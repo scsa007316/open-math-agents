@@ -4,18 +4,6 @@ namespace OMA.S_oeis_a268265
 
 open PowerSeries
 
-section Patterns
-
-variable {k : ℕ} (P : (Fin k → ℕ) → Prop) [DecidablePred P]
-
-/-- The number of surjective patterns g : Fin k → Fin j with the property. -/
-def pc (j : ℕ) : ℕ :=
-  (Finset.univ.filter (fun g : Fin k → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))).card
-
-variable {P}
-
-end Patterns
-
 section Head
 
 variable {k : ℕ} (P : (Fin (k + 1) → ℕ) → Prop) [DecidablePred P]
@@ -29,11 +17,8 @@ theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [Decidable
   refine Finset.sum_congr rfl (fun v _ => ?_)
   symm
   apply Finset.card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
-  · intro h hh
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh ⊢
-    exact ⟨hh, by simp⟩
-  · intro h₁ _ h₂ _ e
-    simpa using congrArg Fin.tail e
+  · simp_all
+  · simp_all
   · intro g hg
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
     obtain ⟨hq, h0⟩ := hg
@@ -43,12 +28,6 @@ theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [Decidable
       exact hq
     · show Fin.cons v (Fin.tail g) = g
       rw [← h0, Fin.cons_self_tail]
-
-/-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
-def pcs (j : ℕ) (v : Fin j) : ℕ :=
-  (Finset.univ.filter (fun h : Fin k → Fin j =>
-    Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
-      P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
 
 end Head
 

@@ -18,8 +18,6 @@ namespace OMA.P_oeis_a236021
 
 open ArithmeticFunction
 
-
-
 def Good (A B n : ℕ) : Prop := A * (sigma 0 n) ^ 131 ≤ B * (sigma 1 n) ^ 50
 
 lemma Good.mul {A B C D m n : ℕ} (h : m.Coprime n) (h1 : Good A B m) (h2 : Good C D n) :
@@ -53,7 +51,7 @@ lemma sgl_ge (p e : ℕ) : p ^ e ≤ sgl p e := by
   | zero => simp [sgl]
   | succ e => simp [sgl]
 
-lemma good_pp {A B p e : ℕ} (hp : p.Prime) (h : A * (e + 1) ^ 131 ≤ B * (sgl p e) ^ 50) :
+lemma good_pp {A B p e : ℕ} (h : A * (e + 1) ^ 131 ≤ B * (sgl p e) ^ 50) (hp : p.Prime := by norm_num) :
     Good A B (p ^ e) := by
   unfold Good
   rw [sigma_zero_apply_prime_pow hp, sigma_one_apply_prime_pow hp, ← sgl_eq]
@@ -144,7 +142,7 @@ lemma rough7 : ∀ n, n ≠ 0 → (∀ p, p.Prime → p ∣ n → 7 ≤ p) → G
     intro _ h
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · simpa using good_one
-    · exact good_pp hp (pp7 (h p hp (dvd_pow_self p hk.ne')) k)
+    · exact good_pp (pp7 (h p hp (dvd_pow_self p hk.ne')) k) hp
   | coprime a b ha hb hab iha ihb =>
     intro hn h
     have := Good.mul hab (iha (by omega) fun p hp hd => h p hp (dvd_mul_of_dvd_left hd b))
@@ -168,41 +166,41 @@ lemma rough29 (n : ℕ) (hn : n ≠ 0) (h1 : n ≠ 1) (h : ∀ p, p.Prime → p 
   obtain ⟨e, n', hd, rfl, hn'⟩ := peel hp hn
   have he : 1 ≤ e := by
     rcases Nat.eq_zero_or_pos e with rfl | he
-    · exact absurd (by simpa using hpn) hd
+    · grind
     · exact he
-  have := Good.mul (cop hp e hd) (good_pp hp (pp29 h29 e he))
+  have := Good.mul (cop hp e hd) (good_pp (pp29 h29 e he) hp)
     (rough7 n' hn' fun q hq hdq => le_trans (by norm_num) (h q hq (dvd_mul_of_dvd_right hdq _)))
   simpa using this
 lemma L2 (e : ℕ) : Good 1 (2 ^ 68) (2 ^ e) :=
-  good_pp Nat.prime_two (ppl (by norm_num) (by norm_num) (by decide +kernel) e)
+  good_pp (ppl (by norm_num) (by norm_num) (by decide +kernel) e) Nat.prime_two
 lemma L3 (e : ℕ) : Good 1 (2 ^ 32) (3 ^ e) :=
-  good_pp Nat.prime_three (ppl (by norm_num) (by norm_num) (by decide +kernel) e)
+  good_pp (ppl (by norm_num) (by norm_num) (by decide +kernel) e) Nat.prime_three
 lemma L5 (e : ℕ) : Good 1 4 (5 ^ e) :=
-  good_pp Nat.prime_five (ppl (by norm_num) (by norm_num) (by decide +kernel) e)
-lemma Lp {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (e : ℕ) : Good 1 1 (p ^ e) :=
-  good_pp hp (pp7 h7 e)
+  good_pp (ppl (by norm_num) (by norm_num) (by decide +kernel) e) Nat.prime_five
+lemma Lp {p : ℕ} (hp : p.Prime) (e : ℕ) (h7 : 7 ≤ p := by norm_num) : Good 1 1 (p ^ e) :=
+  good_pp (pp7 h7 e) hp
 
 lemma B2 (e : ℕ) (he : 8 ≤ e) : Good (2 ^ 34) 1 (2 ^ e) :=
-  good_pp Nat.prime_two (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he) Nat.prime_two
 lemma B3 (e : ℕ) (he : 5 ≤ e) : Good (2 ^ 70) 1 (3 ^ e) :=
-  good_pp Nat.prime_three (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he) Nat.prime_three
 lemma B5 (e : ℕ) (he : 3 ≤ e) : Good (2 ^ 100) 1 (5 ^ e) :=
-  good_pp Nat.prime_five (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he) Nat.prime_five
 lemma B7 (e : ℕ) (he : 3 ≤ e) : Good (2 ^ 102) 1 (7 ^ e) :=
-  good_pp (by norm_num) (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
 lemma B11 (e : ℕ) (he : 2 ≤ e) : Good (2 ^ 102) 1 (11 ^ e) :=
-  good_pp (by norm_num) (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
 lemma B13 (e : ℕ) (he : 2 ≤ e) : Good (2 ^ 102) 1 (13 ^ e) :=
-  good_pp (by norm_num) (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
 lemma B17 (e : ℕ) (he : 2 ≤ e) : Good (2 ^ 102) 1 (17 ^ e) :=
-  good_pp (by norm_num) (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
 lemma B19 (e : ℕ) (he : 2 ≤ e) : Good (2 ^ 102) 1 (19 ^ e) :=
-  good_pp (by norm_num) (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
 lemma B23 (e : ℕ) (he : 2 ≤ e) : Good (2 ^ 102) 1 (23 ^ e) :=
-  good_pp (by norm_num) (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
+  good_pp (ppb (by norm_num) (by norm_num) (by decide +kernel) e he)
 
 lemma E {p : ℕ} (hp : p.Prime) (e : ℕ) : Good ((sgl p e) ^ 50) ((e + 1) ^ 131) (p ^ e) :=
-  good_pp hp (le_of_eq (mul_comm _ _))
+  good_pp (le_of_eq (mul_comm _ _)) hp
 
 def ok (a b c d e f g h i : ℕ) : Bool :=
   !(decide (65520 < 2^a*(3^b*(5^c*(7^d*(11^e*(13^f*(17^g*(19^h*(23^i*1)))))))))) ||
@@ -295,44 +293,44 @@ lemma key_bound (m : ℕ) (hm : 65520 < m) : (sigma 0 m) ^ 131 ≤ (sigma 1 m) ^
   by_cases hv1 : v = 1
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (L3 b) (L5 c) (Lp p7 (by norm_num) d) (Lp p11 (by norm_num) e) (Lp p13 (by norm_num) f) (Lp p17 (by norm_num) g) (Lp p19 (by norm_num) h) (Lp p23 (by norm_num) i) (rough29 v hv hv1 hv29)).done (by norm_num) (by norm_num)
+      (L2 a) (L3 b) (L5 c) (Lp p7 d) (Lp p11 e) (Lp p13 f) (Lp p17 g) (Lp p19 h) (Lp p23 i) (rough29 v hv hv1 hv29)).done (by norm_num) (by norm_num)
   subst hv1
   rcases Nat.lt_or_ge a 8 with s2 | s2
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (B2 a s2) (L3 b) (L5 c) (Lp p7 (by norm_num) d) (Lp p11 (by norm_num) e) (Lp p13 (by norm_num) f) (Lp p17 (by norm_num) g) (Lp p19 (by norm_num) h) (Lp p23 (by norm_num) i) Lv).done (by norm_num) (by norm_num)
+      (B2 a s2) (L3 b) (L5 c) (Lp p7 d) (Lp p11 e) (Lp p13 f) (Lp p17 g) (Lp p19 h) (Lp p23 i) Lv).done (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge b 5 with s3 | s3
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (B3 b s3) (L5 c) (Lp p7 (by norm_num) d) (Lp p11 (by norm_num) e) (Lp p13 (by norm_num) f) (Lp p17 (by norm_num) g) (Lp p19 (by norm_num) h) (Lp p23 (by norm_num) i) Lv).done (by norm_num) (by norm_num)
+      (L2 a) (B3 b s3) (L5 c) (Lp p7 d) (Lp p11 e) (Lp p13 f) (Lp p17 g) (Lp p19 h) (Lp p23 i) Lv).done (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge c 3 with s5 | s5
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (L3 b) (B5 c s5) (Lp p7 (by norm_num) d) (Lp p11 (by norm_num) e) (Lp p13 (by norm_num) f) (Lp p17 (by norm_num) g) (Lp p19 (by norm_num) h) (Lp p23 (by norm_num) i) Lv).done (by norm_num) (by norm_num)
+      (L2 a) (L3 b) (B5 c s5) (Lp p7 d) (Lp p11 e) (Lp p13 f) (Lp p17 g) (Lp p19 h) (Lp p23 i) Lv).done (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge d 3 with s7 | s7
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (L3 b) (L5 c) (B7 d s7) (Lp p11 (by norm_num) e) (Lp p13 (by norm_num) f) (Lp p17 (by norm_num) g) (Lp p19 (by norm_num) h) (Lp p23 (by norm_num) i) Lv).done (by norm_num) (by norm_num)
+      (L2 a) (L3 b) (L5 c) (B7 d s7) (Lp p11 e) (Lp p13 f) (Lp p17 g) (Lp p19 h) (Lp p23 i) Lv).done (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge e 2 with s11 | s11
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (L3 b) (L5 c) (Lp p7 (by norm_num) d) (B11 e s11) (Lp p13 (by norm_num) f) (Lp p17 (by norm_num) g) (Lp p19 (by norm_num) h) (Lp p23 (by norm_num) i) Lv).done (by norm_num) (by norm_num)
+      (L2 a) (L3 b) (L5 c) (Lp p7 d) (B11 e s11) (Lp p13 f) (Lp p17 g) (Lp p19 h) (Lp p23 i) Lv).done (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge f 2 with s13 | s13
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (L3 b) (L5 c) (Lp p7 (by norm_num) d) (Lp p11 (by norm_num) e) (B13 f s13) (Lp p17 (by norm_num) g) (Lp p19 (by norm_num) h) (Lp p23 (by norm_num) i) Lv).done (by norm_num) (by norm_num)
+      (L2 a) (L3 b) (L5 c) (Lp p7 d) (Lp p11 e) (B13 f s13) (Lp p17 g) (Lp p19 h) (Lp p23 i) Lv).done (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge g 2 with s17 | s17
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (L3 b) (L5 c) (Lp p7 (by norm_num) d) (Lp p11 (by norm_num) e) (Lp p13 (by norm_num) f) (B17 g s17) (Lp p19 (by norm_num) h) (Lp p23 (by norm_num) i) Lv).done (by norm_num) (by norm_num)
+      (L2 a) (L3 b) (L5 c) (Lp p7 d) (Lp p11 e) (Lp p13 f) (B17 g s17) (Lp p19 h) (Lp p23 i) Lv).done (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge h 2 with s19 | s19
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (L3 b) (L5 c) (Lp p7 (by norm_num) d) (Lp p11 (by norm_num) e) (Lp p13 (by norm_num) f) (Lp p17 (by norm_num) g) (B19 h s19) (Lp p23 (by norm_num) i) Lv).done (by norm_num) (by norm_num)
+      (L2 a) (L3 b) (L5 c) (Lp p7 d) (Lp p11 e) (Lp p13 f) (Lp p17 g) (B19 h s19) (Lp p23 i) Lv).done (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge i 2 with s23 | s23
   swap
   · exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
-      (L2 a) (L3 b) (L5 c) (Lp p7 (by norm_num) d) (Lp p11 (by norm_num) e) (Lp p13 (by norm_num) f) (Lp p17 (by norm_num) g) (Lp p19 (by norm_num) h) (B23 i s23) Lv).done (by norm_num) (by norm_num)
+      (L2 a) (L3 b) (L5 c) (Lp p7 d) (Lp p11 e) (Lp p13 f) (Lp p17 g) (Lp p19 h) (B23 i s23) Lv).done (by norm_num) (by norm_num)
   exact (assemble (cop p2 a n2) (cop p3 b n3) (cop p5 c n5) (cop p7 d n7) (cop p11 e n11) (cop p13 f n13) (cop p17 g n17) (cop p19 h n19) (cop p23 i n23)
       (E p2 a) (E p3 b) (E p5 c) (E p7 d) (E p11 e) (E p13 f) (E p17 g) (E p19 h) (E p23 i) good_one).done (by positivity)
     (box a b c d e f g h i s2 s3 s5 s7 s11 s13 s17 s19 s23 hm)
@@ -407,10 +405,7 @@ lemma cnt (k : ℕ) : ((Finset.Icc 1 k).filter (fun i => i ∣ 65520)).card ≤
     simp only [Finset.coe_filter, Finset.mem_Icc, Set.mem_setOf_eq] at hd1 hd2 he
     have n11 : ¬ 11 ∣ 5040 := by norm_num
     split_ifs at he with h1 h2 h2
-    · obtain ⟨t1, rfl⟩ := h1
-      obtain ⟨t2, rfl⟩ := h2
-      rw [Nat.mul_div_cancel_left _ (by norm_num), Nat.mul_div_cancel_left _ (by norm_num)] at he
-      omega
+    · grind
     · exact absurd ((Dvd.intro_left _ he).trans (key1 d2 hd2.2 h2)) n11
     · exact absurd ((Dvd.intro_left _ he.symm).trans (key1 d1 hd1.2 h1)) n11
     · exact he

@@ -4,9 +4,7 @@ import Mathlib
 /-!
 # The exceptional prime residue classes in Lehmer's problem
 
-Adapted from the checked A004432 proof by @tarnhold (see proofs/oeis-a004432.lean at
 lefttosolve2/open-math-agents@10beb9078865617c6cffce58a4e4e0e27a77cc83,
-and the definitions from @ShoQo's statement). The bounded-core and inert-mass
 arguments below are reproduced to make this proof independent of other
 submissions. The large composite factor sieve is unnecessary for primes.
 The final step uses the binary representations of the A287164 reduction.
@@ -206,51 +204,6 @@ end A004432Congruence
 
 namespace OMA.S_oeis_a004432
 
-abbrev square_mod_four (a : ℕ) : a ^ 2 % 4 = 0 ∨ a ^ 2 % 4 = 1 := by
-  have h := Nat.mod_lt a (by decide : 0 < 4)
-  have hs : a ^ 2 % 4 = (a % 4) ^ 2 % 4 := by simp [Nat.pow_mod]
-  interval_cases (a % 4) <;> norm_num at * <;> omega
-
-abbrev even_of_three_squares (a b c : ℕ)
-    (h : (a ^ 2 + b ^ 2 + c ^ 2) % 4 = 0) : 2 ∣ a ∧ 2 ∣ b ∧ 2 ∣ c := by
-  have ha := square_mod_four a
-  have hb := square_mod_four b
-  have hc := square_mod_four c
-  have hm : (a ^ 2 % 4 + b ^ 2 % 4 + c ^ 2 % 4) % 4 = 0 := by simpa [Nat.add_mod] using h
-  have ea : a ^ 2 % 4 = 0 := by omega
-  have eb : b ^ 2 % 4 = 0 := by omega
-  have ec : c ^ 2 % 4 = 0 := by omega
-  have even_sq (x : ℕ) (hx : x ^ 2 % 4 = 0) : 2 ∣ x := by
-    have hm2 : x ^ 2 % 2 = 0 := by omega
-    have : x % 2 = 0 := by
-      have ht := Nat.mod_lt x (by decide : 0 < 2)
-      have hs : x ^ 2 % 2 = (x % 2) ^ 2 % 2 := by simp [Nat.pow_mod]
-      interval_cases (x % 2) <;> norm_num at * <;> omega
-    exact Nat.dvd_of_mod_eq_zero this
-  exact ⟨even_sq a ea, even_sq b eb, even_sq c ec⟩
-
-abbrev threeSquares_four (n : ℕ) : IsSumOfThreeSquares (4*n) ↔ IsSumOfThreeSquares n := by
-  constructor
-  · rintro ⟨a,b,c,h⟩
-    have hv : (a^2+b^2+c^2) % 4 = 0 := by rw [← h]; omega
-    obtain ⟨⟨a, rfl⟩,⟨b, rfl⟩,⟨c, rfl⟩⟩ := even_of_three_squares a b c hv
-    refine ⟨a,b,c, ?_⟩
-    nlinarith
-  · rintro ⟨a,b,c,h⟩
-    refine ⟨2*a,2*b,2*c, ?_⟩
-    nlinarith
-
-abbrev distinct_four (n : ℕ) : IsSumOfThreeDistinctNonzeroSquares (4*n) ↔ IsSumOfThreeDistinctNonzeroSquares n := by
-  constructor
-  · rintro ⟨a,b,c,ha,hb,hc,h⟩
-    have hv : (a^2+b^2+c^2) % 4 = 0 := by rw [← h]; omega
-    obtain ⟨⟨a, rfl⟩,⟨b, rfl⟩,⟨c, rfl⟩⟩ := even_of_three_squares a b c hv
-    refine ⟨a,b,c, by omega, by omega, by omega, ?_⟩
-    nlinarith
-  · rintro ⟨a,b,c,ha,hb,hc,h⟩
-    refine ⟨2*a,2*b,2*c, by omega, by omega, by omega, ?_⟩
-    nlinarith
-
 abbrev square_mod_eight (x : ℕ) : x^2 % 8 = 0 ∨ x^2 % 8 = 1 ∨ x^2 % 8 = 4 := by
   have hx : x % 8 < 8 := Nat.mod_lt _ (by decide)
   have he : x^2 % 8 = (x % 8)^2 % 8 := Nat.pow_mod x 2 8
@@ -269,80 +222,6 @@ abbrev sum_three_not_seven (n : ℕ) (hsum : IsSumOfThreeSquares n) : n % 8 ≠ 
   rw [← hm] at hn
   rcases ha with ha | ha | ha <;> rcases hb with hb | hb | hb <;>
     rcases hc with hc | hc | hc <;> norm_num [ha, hb, hc] at hn
-
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 30000 in
-private abbrev finite_nonrepresentation :
-    ∀ a b c : Fin 27, 0 < a.val → a.val < b.val → b.val < c.val →
-      a.val ^ 2 + b.val ^ 2 + c.val ^ 2 ∉ exceptions := by
-  decide +kernel
-
-private abbrev listed_core {s : ℕ} (hs : s ∈ exceptions) :
-    IsSumOfThreeSquares s ∧ ¬ IsSumOfThreeDistinctNonzeroSquares s := by
-  have hbound : s ≤ 697 := by
-    have h : ∀ s ∈ exceptions, s ≤ 697 := by
-      intro s hs
-      fin_cases hs <;> decide
-    exact h s hs
-  constructor
-  · fin_cases hs
-    all_goals first
-    | exact ⟨0, 0, 1, by decide⟩
-    | exact ⟨0, 1, 1, by decide⟩
-    | exact ⟨1, 1, 1, by decide⟩
-    | exact ⟨0, 1, 2, by decide⟩
-    | exact ⟨1, 1, 2, by decide⟩
-    | exact ⟨0, 0, 3, by decide⟩
-    | exact ⟨0, 1, 3, by decide⟩
-    | exact ⟨1, 1, 3, by decide⟩
-    | exact ⟨0, 2, 3, by decide⟩
-    | exact ⟨0, 1, 4, by decide⟩
-    | exact ⟨0, 3, 3, by decide⟩
-    | exact ⟨1, 3, 3, by decide⟩
-    | exact ⟨2, 3, 3, by decide⟩
-    | exact ⟨0, 0, 5, by decide⟩
-    | exact ⟨1, 1, 5, by decide⟩
-    | exact ⟨1, 4, 4, by decide⟩
-    | exact ⟨0, 3, 5, by decide⟩
-    | exact ⟨0, 1, 6, by decide⟩
-    | exact ⟨3, 3, 5, by decide⟩
-    | exact ⟨1, 1, 7, by decide⟩
-    | exact ⟨2, 2, 7, by decide⟩
-    | exact ⟨0, 3, 7, by decide⟩
-    | exact ⟨3, 3, 7, by decide⟩
-    | exact ⟨0, 3, 8, by decide⟩
-    | exact ⟨0, 1, 9, by decide⟩
-    | exact ⟨0, 2, 9, by decide⟩
-    | exact ⟨0, 4, 9, by decide⟩
-    | exact ⟨1, 7, 7, by decide⟩
-    | exact ⟨1, 1, 10, by decide⟩
-    | exact ⟨1, 1, 11, by decide⟩
-    | exact ⟨0, 3, 11, by decide⟩
-    | exact ⟨1, 9, 9, by decide⟩
-    | exact ⟨2, 2, 13, by decide⟩
-    | exact ⟨3, 3, 13, by decide⟩
-    | exact ⟨0, 7, 12, by decide⟩
-    | exact ⟨5, 11, 11, by decide⟩
-    | exact ⟨1, 1, 25, by decide⟩
-    | exact ⟨0, 11, 24, by decide⟩
-  · rintro ⟨a, b, c, ha, hab, hbc, he⟩
-    have hc : c < 27 := by
-      by_contra! h
-      have hh : 27 ^ 2 ≤ c ^ 2 := Nat.pow_le_pow_left h 2
-      omega
-    exact finite_nonrepresentation ⟨a, by omega⟩ ⟨b, by omega⟩ ⟨c, hc⟩
-      ha hab hbc (he ▸ hs)
-
-private abbrev listed_scale (i : ℕ) {s : ℕ} (hs : s ∈ exceptions) :
-    IsSumOfThreeSquares (4 ^ i * s) ∧
-      ¬ IsSumOfThreeDistinctNonzeroSquares (4 ^ i * s) := by
-  induction i with
-  | zero => simpa using listed_core hs
-  | succ i ih =>
-    rw [pow_succ', mul_assoc]
-    exact ⟨(threeSquares_four _).mpr ih.1, mt (distinct_four _).mp ih.2⟩
-
 
 end OMA.S_oeis_a004432
 
@@ -376,7 +255,6 @@ abbrev signed_to_distinct (n : ℕ) (x y z : ℤ)
   | exact ⟨z.natAbs,x.natAbs,y.natAbs,hc,by omega,by omega,by omega⟩
   | exact ⟨z.natAbs,y.natAbs,x.natAbs,hc,by omega,by omega,by omega⟩
   | omega
-
 
 section
 variable {K : Type*} [Field K]
@@ -487,11 +365,6 @@ private abbrev diff_zero {R} [CommRing R] {v w : Vec R} :
     exact Vec.extensional h k j
   · rintro rfl
     exact ⟨rfl,rfl,rfl⟩
-
-set_option maxHeartbeats 4000000 in
-private abbrev dot_comm {R} [CommRing R] (v w : Vec R) : dot v w = dot w v := by
-  unfold dot
-  ring
 
 set_option maxHeartbeats 4000000 in
 private abbrev dot_self {R} [CommRing R] (v : Vec R) : dot v v = lenSq v := by
@@ -1174,12 +1047,6 @@ abbrev primitive_norm_equation_of_bad_split {p n : ℕ} (hn : 0 < n) (h4 : ¬4 �
 
 end A004432Neighbors
 
-abbrev A004432Neighbors.listed_scale_for_determinant (i : ℕ) {s : ℕ}
-    (hs : s ∈ OMA.S_oeis_a004432.exceptions) :
-    OMA.S_oeis_a004432.IsSumOfThreeSquares (4^i*s) ∧
-    ¬OMA.S_oeis_a004432.IsSumOfThreeDistinctNonzeroSquares (4^i*s) :=
-  OMA.S_oeis_a004432.listed_scale i hs
-
 namespace A004432Neighbors
 
 open OMA.S_oeis_a004432
@@ -1440,223 +1307,6 @@ abbrev bounded_core_classification {n : ℕ} (hn : 0 < n) (h4 : ¬4 ∣ n)
     · exact he
     · exact (hbad hd).elim
   · exact (hbad (strict_of_split hn h4 hrep (high_coverage (by omega) hu))).elim
-
-end A004432Neighbors
-
-namespace A004432RationalDescent
-
-open OMA.S_oeis_a004432
-
-private abbrev rounded_remainder (a d : ℤ) (hd : 0 < d) :
-    ∃ q r : ℤ, a = d * q + r ∧ 2 * |r| ≤ d := by
-  have h := Int.mul_ediv_add_emod a d
-  have h0 := Int.emod_nonneg a hd.ne'
-  have hlt := Int.emod_lt_of_pos a hd
-  by_cases hnear : 2 * (a % d) ≤ d
-  · exact ⟨a / d, a % d, by omega, by simpa [abs_of_nonneg h0] using hnear⟩
-  · refine ⟨a / d + 1, a % d - d, ?_, ?_⟩
-    · rw [mul_add, mul_one]
-      omega
-    · rw [abs_of_nonpos (by omega : a % d - d ≤ 0)]
-      omega
-
-private abbrev rounded_square_bound (r d : ℤ) (hd : 0 < d) (hr : 2 * |r| ≤ d) :
-    4 * r^2 ≤ d^2 := by
-  have h := (sq_le_sq₀ (by positivity : 0 ≤ 2 * |r|) hd.le).mpr hr
-  simpa [mul_pow] using h
-
-/-- Rounding the coordinates of an integral-norm rational triple and reflecting
-in the rounding error lowers its common denominator unless it is integral. -/
-private abbrev integral_triple (m : ℕ) (d : ℕ) (hd : 0 < d)
-    (a b c : ℤ) (h : a^2 + b^2 + c^2 = (m : ℤ) * (d : ℤ)^2) :
-    ∃ x y z : ℤ, (m : ℤ) = x^2 + y^2 + z^2 := by
-  induction d using Nat.strong_induction_on generalizing a b c with
-  | h d ih =>
-    let D : ℤ := d
-    have hD : 0 < D := by
-      change (0 : ℤ) < (d : ℤ)
-      exact_mod_cast hd
-    obtain ⟨x, r, ha, hr⟩ := rounded_remainder a D hD
-    obtain ⟨y, s, hb, hs⟩ := rounded_remainder b D hD
-    obtain ⟨z, t, hc, ht⟩ := rounded_remainder c D hD
-    let S := x^2 + y^2 + z^2
-    let T := x*r + y*s + z*t
-    let C := r^2 + s^2 + t^2
-    let e := D * ((m : ℤ) - S) - 2*T
-    have hnorm : D^2*S + 2*D*T + C = (m : ℤ)*D^2 := by
-      calc
-        D^2*S + 2*D*T + C = a^2 + b^2 + c^2 := by
-          rw [ha, hb, hc]
-          dsimp [S, T, C]
-          ring
-        _ = (m : ℤ)*D^2 := h
-    have hCe : C = D*e := by
-      dsimp [e]
-      linear_combination hnorm
-    have hCnonneg : 0 ≤ C := by dsimp [C]; positivity
-    by_cases hzero : C = 0
-    · have hzero' : r^2 + s^2 + t^2 = 0 := hzero
-      have hr0 : r = 0 := by nlinarith [sq_nonneg s, sq_nonneg t]
-      have hs0 : s = 0 := by nlinarith [sq_nonneg r, sq_nonneg t]
-      have ht0 : t = 0 := by nlinarith [sq_nonneg r, sq_nonneg s]
-      have hT : T = 0 := by simp [T, hr0, hs0, ht0]
-      refine ⟨x, y, z, ?_⟩
-      apply mul_left_cancel₀ (pow_ne_zero 2 hD.ne')
-      simpa [hT, hzero, mul_comm] using hnorm.symm
-    · have hCpos : 0 < C := lt_of_le_of_ne hCnonneg (Ne.symm hzero)
-      have hC4 : 4*C ≤ 3*D^2 := by
-        dsimp [C]
-        linarith [rounded_square_bound r D hD hr, rounded_square_bound s D hD hs,
-          rounded_square_bound t D hD ht]
-      have hClt : C < D^2 := by linarith [sq_pos_of_pos hD]
-      have hepos : 0 < e := pos_of_mul_pos_right (hCe ▸ hCpos) hD.le
-      have helt : e < D := (mul_lt_mul_iff_right₀ hD).mp (by rwa [← hCe, ← pow_two])
-      have heNat : (e.toNat : ℤ) = e := Int.toNat_of_nonneg hepos.le
-      have he0 : 0 < e.toNat := by exact_mod_cast (heNat ▸ hepos)
-      have heD : e.toNat < d := by
-        have : (e.toNat : ℤ) < (d : ℤ) := by rw [heNat]; exact helt
-        exact_mod_cast this
-      have hrel : 2*T + D*(S-(m : ℤ)) = -e := by dsimp [e]; ring
-      have hnext : (e*x+(S-(m : ℤ))*r)^2 + (e*y+(S-(m : ℤ))*s)^2 +
-          (e*z+(S-(m : ℤ))*t)^2 = (m : ℤ)*e^2 := by
-        calc
-          _ = e^2*S + 2*e*(S-(m : ℤ))*T + (S-(m : ℤ))^2*C := by
-            dsimp [S, T, C]
-            ring
-          _ = _ := by
-            rw [hCe]
-            linear_combination (e*(S-(m : ℤ)))*hrel
-      apply ih e.toNat heD he0 (e*x+(S-(m : ℤ))*r) (e*y+(S-(m : ℤ))*s) (e*z+(S-(m : ℤ))*t)
-      simpa only [heNat] using hnext
-
-private abbrev natAbs_square (n : ℤ) : ((n.natAbs : ℕ) : ℤ)^2 = n^2 := by
-  rcases Int.natAbs_eq n with h | h
-  · exact congrArg (fun x : ℤ => x^2) h.symm
-  · calc
-      (n.natAbs : ℤ)^2 = (-(n.natAbs : ℤ))^2 := by ring
-      _ = n^2 := congrArg (fun x : ℤ => x^2) h.symm
-
-/-- Dividing a sum of three squares by any nonzero square preserves
-three-square representability when the quotient is integral. -/
-abbrev represented_of_square_mul {d m : ℕ} (hd : 0 < d)
-    (h : IsSumOfThreeSquares (d^2 * m)) : IsSumOfThreeSquares m := by
-  obtain ⟨a, b, c, h⟩ := h
-  have hi : (a : ℤ)^2 + (b : ℤ)^2 + (c : ℤ)^2 = (m : ℤ)*(d : ℤ)^2 := by
-    have h' : a^2 + b^2 + c^2 = m*d^2 := by rw [← h, mul_comm]
-    exact_mod_cast h'
-  obtain ⟨x, y, z, hxyz⟩ := integral_triple m d hd a b c hi
-  refine ⟨x.natAbs, y.natAbs, z.natAbs, ?_⟩
-  have hi' : (m : ℤ) = (x.natAbs : ℤ)^2 + (y.natAbs : ℤ)^2 + (z.natAbs : ℤ)^2 := by
-    simpa only [natAbs_square] using hxyz
-  exact_mod_cast hi'
-
-end A004432RationalDescent
-
-
-
-namespace A004432Neighbors
-
-open OMA.S_oeis_a004432
-
-private abbrev scale_distinct (k m : ℕ) (hk : 0 < k)
-    (hm : IsSumOfThreeDistinctNonzeroSquares m) :
-    IsSumOfThreeDistinctNonzeroSquares (k^2*m) := by
-  obtain ⟨a,b,c,ha,hab,hbc,he⟩ := hm
-  refine ⟨k*a,k*b,k*c, Nat.mul_pos hk ha, Nat.mul_lt_mul_of_pos_left hab hk,
-    Nat.mul_lt_mul_of_pos_left hbc hk, ?_⟩
-  rw [he]
-  ring
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8000 in
-/-- One splitting prime and one strict triple at its square suffice for
-every sufficiently large square multiple of each entry. -/
-private abbrev listed_seed {s : ℕ} (hs : s ∈ exceptions) :
-    ∃ p t a b c : ℕ, p.Prime ∧ 2 < p ∧ p ≤ 41 ∧ 0 < t ∧ t < p ∧
-      (t^2+s)%p=0 ∧ 0<a ∧ a<b ∧ b<c ∧ p^2*s=a^2+b^2+c^2 := by
-  fin_cases hs
-  all_goals first
-  | exact ⟨13,5,3,4,12,by decide +kernel⟩
-  | exact ⟨11,3,1,4,15,by decide +kernel⟩
-  | exact ⟨7,2,1,5,11,by decide +kernel⟩
-  | exact ⟨3,1,2,4,5,by decide +kernel⟩
-  | exact ⟨5,2,1,7,10,by decide +kernel⟩
-  | exact ⟨5,1,2,5,14,by decide +kernel⟩
-  | exact ⟨7,2,3,9,20,by decide +kernel⟩
-  | exact ⟨5,2,1,7,15,by decide +kernel⟩
-  | exact ⟨7,1,3,12,22,by decide +kernel⟩
-  | exact ⟨3,1,2,7,10,by decide +kernel⟩
-  | exact ⟨11,2,3,12,45,by decide +kernel⟩
-  | exact ⟨5,1,3,5,21,by decide +kernel⟩
-  | exact ⟨13,2,3,30,53,by decide +kernel⟩
-  | exact ⟨13,1,7,24,60,by decide +kernel⟩
-  | exact ⟨7,1,1,19,31,by decide +kernel⟩
-  | exact ⟨7,3,1,4,40,by decide +kernel⟩
-  | exact ⟨5,1,3,20,21,by decide +kernel⟩
-  | exact ⟨19,1,12,42,107,by decide +kernel⟩
-  | exact ⟨11,1,1,21,69,by decide +kernel⟩
-  | exact ⟨5,2,1,7,35,by decide +kernel⟩
-  | exact ⟨11,3,2,13,82,by decide +kernel⟩
-  | exact ⟨31,2,17,132,195,by decide +kernel⟩
-  | exact ⟨17,1,3,65,123,by decide +kernel⟩
-  | exact ⟨7,2,2,18,57,by decide +kernel⟩
-  | exact ⟨7,3,11,36,51,by decide +kernel⟩
-  | exact ⟨11,5,6,40,93,by decide +kernel⟩
-  | exact ⟨7,1,3,30,62,by decide +kernel⟩
-  | exact ⟨5,1,1,25,43,by decide +kernel⟩
-  | exact ⟨23,6,2,65,223,by decide +kernel⟩
-  | exact ⟨11,3,7,65,103,by decide +kernel⟩
-  | exact ⟨23,10,9,33,260,by decide +kernel⟩
-  | exact ⟨41,1,15,103,513,by decide +kernel⟩
-  | exact ⟨31,3,4,265,316,by decide +kernel⟩
-  | exact ⟨7,3,1,51,81,by decide +kernel⟩
-  | exact ⟨11,4,4,51,144,by decide +kernel⟩
-  | exact ⟨23,3,1,211,311,by decide +kernel⟩
-  | exact ⟨13,6,1,221,239,by decide +kernel⟩
-  | exact ⟨19,5,12,97,492,by decide +kernel⟩
-
-/-- The same prime works for all square factors of a given listed core.
-The cutoff is four times the square of the largest of the 38 chosen primes. -/
-abbrev strict_large_listed_square {k s : ℕ} (hs : s ∈ exceptions) (hk : 0 < k)
-    (hl : 6724 < k^2*s) (h4 : ¬4 ∣ k^2*s) (hr : IsSumOfThreeSquares (k^2*s)) :
-    IsSumOfThreeDistinctNonzeroSquares (k^2*s) := by
-  obtain ⟨p,t,a,b,c,hp,ho,hp41,ht,htp,hres,ha,hab,hbc,he⟩ := listed_seed hs
-  by_cases hpk : p ∣ k
-  · obtain ⟨j,hj⟩ := hpk
-    have hjpos : 0 < j := by
-      by_contra! hz
-      have hj0 : j = 0 := by omega
-      simp [hj0] at hj
-      omega
-    rw [show k^2*s=j^2*(p^2*s) by rw [hj]; ring]
-    exact scale_distinct j _ hjpos ⟨a,b,c,ha,hab,hbc,he⟩
-  letI : Fact p.Prime := ⟨hp⟩
-  have htz : (t : ZMod p) ≠ 0 := by
-    intro hz
-    exact htp.not_ge (Nat.le_of_dvd ht ((ZMod.natCast_eq_zero_iff t p).mp hz))
-  have hkz : (k : ZMod p) ≠ 0 := fun e => hpk ((ZMod.natCast_eq_zero_iff k p).mp e)
-  have heq : (t : ZMod p)^2+(s : ZMod p)=0 := by
-    simpa using (ZMod.natCast_eq_zero_iff (t^2+s) p).mpr (Nat.dvd_of_mod_eq_zero hres)
-  have hsz : 4*p^2 < k^2*s := by
-    have hh := Nat.pow_le_pow_left hp41 2
-    norm_num at hh
-    omega
-  apply distinct_of_small_split_prime (by omega) h4 hr hp ho hsz
-    ((k : ZMod p)*(t : ZMod p)) (mul_ne_zero hkz htz)
-  push_cast
-  linear_combination (k : ZMod p)^2 * heq
-
-/-- A large counterexample has a squarefree counterexample outside the list
-as its squarefree part. -/
-abbrev large_bad_squarefree_part {n : ℕ} (hl : 6724 < n) (h4 : ¬4 ∣ n)
-    (hr : IsSumOfThreeSquares n) (hb : ¬IsSumOfThreeDistinctNonzeroSquares n) :
-    ∃ s k : ℕ, 0<s ∧ 0<k ∧ n=k^2*s ∧ Squarefree s ∧
-      IsSumOfThreeSquares s ∧ ¬IsSumOfThreeDistinctNonzeroSquares s ∧ s ∉ exceptions := by
-  obtain ⟨s,k,hs,hk,he,hsf⟩ := Nat.sq_mul_squarefree_of_pos (show 0 < n by omega)
-  subst n
-  have hsr := A004432RationalDescent.represented_of_square_mul hk hr
-  exact ⟨s,k,hs,hk,rfl,hsf,hsr,fun h => hb (scale_distinct k s hk h),
-    fun h => hb (strict_large_listed_square h hk hl h4 hr)⟩
 
 end A004432Neighbors
 
@@ -1989,22 +1639,6 @@ abbrev root_count_squarefree {n : ℕ} (hn : Squarefree n) (c : ℕ) :
   have h := root_count_on_primes n.primeFactors
     (fun p hp => (n.mem_primeFactors.mp hp).1) c
   rwa [Nat.prod_primeFactors_of_squarefree hn] at h
-
-/-- Arithmetic endpoint for the determinant route. Here t=log(4n),
-y=log R, S is the weight of split primes, W the ramified weight,
-A is the total and I the inert weight. E bounds the two residual terms. -/
-abbrev determinant_contradiction {t y S W A I Y E : ℝ}
-    (ht : 22 ≤ t) (hy : 4*t ≤ y) (hS : S ≤ 25/128*y+9/128)
-    (hW : W ≤ t/4+1) (hA : y-7/3 < A) (hdecomp : A=I+S+W)
-    (hlo : I-79/18 ≤ Y+E) (hhi : Y+E ≤ 9/16*y+25/96*t+25/24+1) :
-    False := by
-  linarith
-
-/-- The split-prime mass on the interval from q⁴ to q⁵ cannot account
-for the difference of the two total-prime Mertens estimates. -/
-abbrev auxiliary_interval {t S A B : ℝ} (ht : 22 ≤ t) (hA : 5*t-7/3 < A)
-    (hB : B < 4*t+3/2) (hS : S ≤ 1+20/64+45/128*t) : S < A-B := by
-  linarith
 
 end A004432Spacing
 
@@ -2499,12 +2133,6 @@ structure AnalyticSetting (q : ℕ) : Prop where
 def LemmaTwoA : Prop :=
   ∀ m : ℕ, 2 ≤ m → Real.log m - 7 / 3 < A m ∧ A m < Real.log m + 3 / 2
 
-def LemmaTwoTheta : Prop :=
-  ∀ x : ℝ, 1 ≤ x → Chebyshev.theta x < 3 / 2 * x
-
-def LemmaTwoB : Prop :=
-  Summable (fun p : Nat.Primes => Real.log (p : ℕ) / ((p : ℕ) : ℝ) ^ 2) ∧ B < 2 / 3
-
 def Nonvanishing : Prop :=
   ∀ q R : ℕ, AnalyticSetting q → R.Prime → IsInert (cq q) R → q ^ 4 < R → R ≤ q ^ 5 →
     ∃ f : Row R → Col q R, minor q R f ≠ 0
@@ -2845,7 +2473,7 @@ abbrev R_mul_Sof_le {q : ℕ} (R : ℕ) (hq : 0 < q) :
     _ = 48 * (Fintype.card (Node q R) * Jof R) := by ring
 
 abbrev two_ceil_sqrt_add_one_le {x : ℝ} {R : ℕ} (hx : 16 * x ≤ (R : ℝ) ^ 2)
-    (hR : 6 ≤ R) : 2 * ⌈√x⌉₊ + 1 ≤ R := by
+    (hR : 6 ≤ R := by omega) : 2 * ⌈√x⌉₊ + 1 ≤ R := by
   have hR6 : (6 : ℝ) ≤ R := by exact_mod_cast hR
   have hs : √x ≤ (R : ℝ) / 4 := by
     rw [Real.sqrt_le_left (by positivity)]
@@ -2871,7 +2499,7 @@ abbrev two_A0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * A0 q 
   have hmain : 16 * ((R : ℝ) * √q) ≤ (R : ℝ) ^ 2 := by
     have : 16 * √(q : ℝ) ≤ R := by linarith
     nlinarith [mul_le_mul_of_nonneg_left this hR0]
-  exact two_ceil_sqrt_add_one_le hmain (by omega)
+  exact two_ceil_sqrt_add_one_le hmain
 
 abbrev two_B0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * B0 q R + 1 ≤ R := by
   obtain ⟨-, h16⟩ := sixteen_mul_lt hq hR
@@ -2882,7 +2510,7 @@ abbrev two_B0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * B0 q 
     rw [one_pow]; exact_mod_cast (show 1 ≤ q by omega)
   have hdiv : (R : ℝ) / √q ≤ R := div_le_self hR0 h1
   have hmain : 16 * ((R : ℝ) / √q) ≤ (R : ℝ) ^ 2 := by nlinarith
-  exact two_ceil_sqrt_add_one_le hmain (by omega)
+  exact two_ceil_sqrt_add_one_le hmain
 
 abbrev redHom_node_injective {q R : ℕ} (hA : 2 * A0 q R + 1 ≤ R) (hB : 2 * B0 q R + 1 ≤ R) :
     Function.Injective (fun n : Node q R => redHom (cq q) R (node q R n)) := by
@@ -3882,29 +3510,6 @@ abbrev sum_log_div_sq_lt_two_thirds {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime)
     ∑ p ∈ s, log (p : ℝ) / (p : ℝ) ^ 2 < 2 / 3 :=
   (sum_log_div_sq_le hs).trans_lt sumLogDivSqBound_lt
 
-abbrev summable_log_div_sq :
-    Summable fun p : Nat.Primes => log ((p : ℕ) : ℝ) / ((p : ℕ) : ℝ) ^ 2 := by
-  refine summable_of_sum_le (c := sumLogDivSqBound)
-    (fun p => div_nonneg (log_natCast_nonneg _) (sq_nonneg _)) fun u => ?_
-  have h := sum_log_div_sq_le (s := u.map (Function.Embedding.subtype _))
-    (by intro p hp; obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hp; exact q.2)
-  exact (Finset.sum_map u (Function.Embedding.subtype _)
-    fun p : ℕ => log (p : ℝ) / (p : ℝ) ^ 2).symm.trans_le h
-
-abbrev tsum_log_div_sq_lt_two_thirds :
-    ∑' p : Nat.Primes, log ((p : ℕ) : ℝ) / ((p : ℕ) : ℝ) ^ 2 < 2 / 3 := by
-  refine lt_of_le_of_lt ?_ sumLogDivSqBound_lt
-  refine tsum_le_of_sum_le' ?_ fun u => ?_
-  · unfold sumLogDivSqBound
-    have h2 := Real.log_nonneg (show (1 : ℝ) ≤ 2 by norm_num)
-    have h3 := Real.log_nonneg (show (1 : ℝ) ≤ 3 by norm_num)
-    have h5 := Real.log_nonneg (show (1 : ℝ) ≤ 5 by norm_num)
-    positivity
-  · have h := sum_log_div_sq_le (s := u.map (Function.Embedding.subtype _))
-      (by intro p hp; obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hp; exact q.2)
-    exact (Finset.sum_map u (Function.Embedding.subtype _)
-    fun p : ℕ => log (p : ℝ) / (p : ℝ) ^ 2).symm.trans_le h
-
 end A004432Det.Primes
 
 end
@@ -4148,30 +3753,6 @@ abbrev sum_log_div_lt_log_add {m : ℕ} (hm : 1 ≤ m) :
     nlinarith
   exact lt_of_mul_lt_mul_left this hm0.le
 
-abbrev sum_Ioc_eq_sub {m n : ℕ} (hmn : m ≤ n) :
-    ∑ p ∈ (Ioc m n).filter Nat.Prime, log (p : ℝ) / p =
-      ∑ p ∈ primesLE n, log (p : ℝ) / p - ∑ p ∈ primesLE m, log (p : ℝ) / p := by
-  rw [eq_sub_iff_add_eq, ← Finset.sum_filter_add_sum_filter_not (primesLE n) (fun p => m < p)]
-  congr 2
-  · ext p
-    by_cases hp : p.Prime <;> simp only [mem_filter, mem_Ioc, mem_primesLE, hp, and_true,
-      and_false, false_and]
-    omega
-  · ext p
-    by_cases hp : p.Prime <;> simp only [mem_filter, mem_primesLE, not_lt, hp, and_true,
-      and_false, false_and]
-    omega
-
-abbrev log_sub_log_sub_lt_sum_Ioc {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
-    log (n : ℝ) - log (m : ℝ) - 23 / 6 < ∑ p ∈ (Ioc m n).filter Nat.Prime, log (p : ℝ) / p := by
-  rw [sum_Ioc_eq_sub hmn]
-  linarith [log_sub_lt_sum_log_div (hm.trans hmn), sum_log_div_lt_log_add hm]
-
-abbrev sum_log_div_lt_log_add_of_subset {s : Finset ℕ} {n : ℕ} (hs : s ⊆ primesLE n)
-    (hn : 1 ≤ n) : ∑ p ∈ s, log (p : ℝ) / p < log (n : ℝ) + 3 / 2 :=
-  (sum_le_sum_of_subset_of_nonneg hs fun p _ _ =>
-    div_nonneg (log_natCast_nonneg p) p.cast_nonneg).trans_lt (sum_log_div_lt_log_add hn)
-
 end A004432Det.Primes
 
 end
@@ -4181,14 +3762,8 @@ section
 
 namespace A004432Det.Primes
 
-abbrev lemmaTwoTheta : A004432Det.LemmaTwoTheta := fun _ hx =>
-  theta_lt_three_halves_mul (by linarith)
-
 abbrev lemmaTwoA : A004432Det.LemmaTwoA := fun _ hm =>
   ⟨log_sub_lt_sum_log_div (by omega), sum_log_div_lt_log_add (by omega)⟩
-
-abbrev lemmaTwoB : A004432Det.LemmaTwoB :=
-  ⟨summable_log_div_sq, tsum_log_div_sq_lt_two_thirds⟩
 
 end A004432Det.Primes
 
@@ -4208,84 +3783,6 @@ abbrev inert_weight_bound {n R : ℕ} (hn : 8192 ≤ n) (hR : R.Prime)
   exact (divisibilityBound _ _ hq hR he hlo hhi f hf).trans (Size.sizeBound _ _ hq hR he hlo hhi f hf)
 
 end A004432Det
-
-namespace A004432PrimeObstructions
-
-open OMA.S_oeis_a004432
-
-/-- An inert prime dividing the represented value must divide it twice. -/
-private abbrev inert_square_dvd {p k x y : ℕ} [Fact p.Prime]
-    (hinert : legendreSym p (-(k : ℤ)) = -1) (hdiv : p ∣ x ^ 2 + k * y ^ 2) :
-    p * p ∣ x ^ 2 + k * y ^ 2 := by
-  have hdiv' : (p : ℤ) ∣ (x : ℤ) ^ 2 - (-(k : ℤ)) * (y : ℤ) ^ 2 := by
-    rw [neg_mul, sub_neg_eq_add]
-    exact_mod_cast hdiv
-  obtain ⟨hx, hy⟩ := legendreSym.prime_dvd_of_eq_neg_one hinert hdiv'
-  have hx' : p ∣ x := by exact_mod_cast hx
-  have hy' : p ∣ y := by exact_mod_cast hy
-  rw [pow_two, pow_two]
-  exact dvd_add (mul_dvd_mul hx' hx') (dvd_mul_of_dvd_right (mul_dvd_mul hy' hy') k)
-
-/-- Every representation with a zero coordinate or equal coordinates reduces
-to one of the binary forms with discriminant −4 or −8. -/
-abbrev degeneracy {n : ℕ} (hsum : IsSumOfThreeSquares n)
-    (hbad : ¬ IsSumOfThreeDistinctNonzeroSquares n) :
-    (∃ x y : ℕ, n = x ^ 2 + y ^ 2) ∨ (∃ x y : ℕ, n = x ^ 2 + 2 * y ^ 2) := by
-  obtain ⟨a, b, c, hn⟩ := hsum
-  by_cases ha : a = 0
-  · exact Or.inl ⟨b, c, by simpa [ha] using hn⟩
-  by_cases hb : b = 0
-  · exact Or.inl ⟨a, c, by simpa [hb] using hn⟩
-  by_cases hc : c = 0
-  · exact Or.inl ⟨a, b, by simpa [hc] using hn⟩
-  by_cases hab : a = b
-  · exact Or.inr ⟨c, b, by rw [hn, hab]; ring⟩
-  by_cases hac : a = c
-  · exact Or.inr ⟨b, c, by rw [hn, hac]; ring⟩
-  by_cases hbc : b = c
-  · exact Or.inr ⟨a, c, by rw [hn, hbc]; ring⟩
-  exfalso
-  apply hbad
-  rcases lt_or_gt_of_ne hab with hab' | hab' <;>
-    rcases lt_or_gt_of_ne hac with hac' | hac' <;>
-    rcases lt_or_gt_of_ne hbc with hbc' | hbc' <;>
-    first
-    | exact ⟨a, b, c, by omega, by omega, by omega, by rw [hn]⟩
-    | exact ⟨a, c, b, by omega, by omega, by omega, by rw [hn]; ring⟩
-    | exact ⟨b, a, c, by omega, by omega, by omega, by rw [hn]; ring⟩
-    | exact ⟨b, c, a, by omega, by omega, by omega, by rw [hn]; ring⟩
-    | exact ⟨c, a, b, by omega, by omega, by omega, by rw [hn]; ring⟩
-    | exact ⟨c, b, a, by omega, by omega, by omega, by rw [hn]; ring⟩
-
-/-- A prime factor congruent to 3 or 7 modulo 8 excludes the zero-coordinate
-case. A prime factor congruent to 5 or 7 modulo 8 excludes equal coordinates. -/
-abbrev distinct_of_inert_factors {n p q : ℕ} (hsq : Squarefree n)
-    (hsum : IsSumOfThreeSquares n) (hp : p.Prime) (hq : q.Prime)
-    (hpdiv : p ∣ n) (hqdiv : q ∣ n)
-    (hpres : p % 8 = 3 ∨ p % 8 = 7) (hqres : q % 8 = 5 ∨ q % 8 = 7) :
-    IsSumOfThreeDistinctNonzeroSquares n := by
-  let _ : Fact p.Prime := ⟨hp⟩
-  let _ : Fact q.Prime := ⟨hq⟩
-  have hpneg : legendreSym p (-1) = -1 := by
-    rw [legendreSym.at_neg_one (by omega), ZMod.χ₄_nat_three_mod_four (by omega)]
-  have hqneg : legendreSym q (-2) = -1 := by
-    rw [legendreSym.at_neg_two (by omega), ZMod.χ₈'_nat_eq_if_mod_eight]
-    split_ifs <;> omega
-  by_contra hbad
-  rcases degeneracy hsum hbad with ⟨x, y, hn⟩ | ⟨x, y, hn⟩
-  · have hdiv : p ∣ x ^ 2 + 1 * y ^ 2 := by simpa [hn] using hpdiv
-    have hd : p * p ∣ x ^ 2 + 1 * y ^ 2 := inert_square_dvd (by simpa using hpneg) hdiv
-    exact (Nat.squarefree_iff_prime_squarefree.mp hsq p hp) (by simpa [hn] using hd)
-  · have hdiv : q ∣ x ^ 2 + 2 * y ^ 2 := hn ▸ hqdiv
-    have hd : q * q ∣ x ^ 2 + 2 * y ^ 2 := inert_square_dvd (by simpa using hqneg) hdiv
-    exact (Nat.squarefree_iff_prime_squarefree.mp hsq q hq) (hn.symm ▸ hd)
-
-abbrev distinct_of_seven_mod_eight_factor {n p : ℕ} (hsq : Squarefree n)
-    (hsum : IsSumOfThreeSquares n) (hp : p.Prime) (hdiv : p ∣ n) (hres : p % 8 = 7) :
-    IsSumOfThreeDistinctNonzeroSquares n :=
-  distinct_of_inert_factors hsq hsum hp hp hdiv hdiv (Or.inr hres) (Or.inr hres)
-
-end A004432PrimeObstructions
 
 namespace A004432DetComparison
 

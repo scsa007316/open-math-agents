@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a110545
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 namespace HarmonicCover136
 
@@ -37,7 +41,7 @@ theorem bad_fraction {p : ℕ} (hp : p.Prime) {x : ℚ} {a : ℤ} {b : ℕ}
   exact (hp.dvd_mul.mp hmul).resolve_right hb
 
 theorem bad_fraction_num {p : ℕ} (hp : p.Prime) {x : ℚ} {a : ℤ} {b : ℕ}
-    (hb : b ≠ 0) (hx : BadRat p x) (h : x = (a : ℚ) / (b : ℚ)) : p ∣ a.natAbs := by
+    (hb : b ≠ 0) (hx : BadRat p x) (h : x = (a : ℚ) / (b : ℚ) := by simpa using hval) : p ∣ a.natAbs := by
   have hh := cross hb h
   have hh' : p ∣ a.natAbs * x.den := by rw [← hh]; exact dvd_mul_of_dvd_left hx _
   exact (hp.dvd_mul.mp hh').resolve_right (bad_den hp hx)
@@ -98,13 +102,7 @@ theorem missing_scaled {p : ℕ} (hp : p.Prime) (e : ℕ) (a : ℤ) (b : ℕ)
         exact Nat.mul_dvd_mul_left p hd
       have hq : (p : ℚ) ≠ 0 := by exact_mod_cast hp.ne_zero
       have heq : (p : ℚ)^(e+1) * ((a : ℚ)/((p*c : ℕ) : ℚ)) =
-          (p : ℚ)^e * ((a : ℚ)/(c : ℚ)) := by
-        have hc0 : c ≠ 0 := by intro he; subst c; exact hc (dvd_zero _)
-        have hcq : (c : ℚ) ≠ 0 := by exact_mod_cast hc0
-        push_cast
-        rw [pow_succ']
-        field_simp
-        <;> ring
+          (p : ℚ)^e * ((a : ℚ)/(c : ℚ)) := by grind
       rw [heq]
       exact ih c hc
     · apply bad_fraction hp (a := (p : ℤ)^(e+1)*a) (b := b) hb
@@ -124,11 +122,7 @@ theorem scale_diff {p : ℕ} (hp : p.Prime) (e m : ℕ) :
         simp [Nat.succ_div, hd]
       have hmul : (m+1)/p^e * p^e = m+1 := Nat.div_mul_cancel hd
       have hmulq : (( (m+1)/p^e : ℕ) : ℚ) * (p : ℚ)^e = (m+1 : ℕ) := by exact_mod_cast hmul
-      have hq : (((m+1)/p^e : ℕ) : ℚ) ≠ 0 := by
-        intro hz
-        rw [hz, zero_mul] at hmulq
-        have hm : ((m+1 : ℕ) : ℚ) ≠ 0 := by exact_mod_cast (Nat.succ_ne_zero m)
-        exact hm hmulq.symm
+      have hq : (((m+1)/p^e : ℕ) : ℚ) ≠ 0 := by grind
       have hpq : (p : ℚ)^e ≠ 0 := pow_ne_zero _ (by exact_mod_cast hp.ne_zero)
       have hterm : (p : ℚ)^e * (((m+1 : ℕ) : ℚ)⁻¹) =
           (((m/p^e+1 : ℕ) : ℚ)⁻¹) := by
@@ -179,7 +173,7 @@ theorem not_bad_one (p : ℕ) (hp : p.Prime) : ¬ Bad p 1 := by
 theorem not_bad_two {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) : ¬ Bad p 2 := by
   intro h
   have hval : harmonic 2 = (3:ℚ)/2 := by decide +kernel
-  have hh := bad_fraction_num hp (x := harmonic 2) (a := 3) (b := 2) (by decide) h (by simpa using hval)
+  have hh := bad_fraction_num hp (x := harmonic 2) (a := 3) (b := 2) (by decide) h
   have hh' : p ∣ 3 := hh
   have := Nat.le_of_dvd (by decide : 0 < 3) hh'
   omega
@@ -209,9 +203,7 @@ theorem scaled_bad_iff_missing {p : ℕ} (hp : p.Prime) {e : ℕ}
       calc
         (p : ℚ)^e * x = (p : ℚ)^e * ((x.num : ℚ) / (x.den : ℚ)) := by
           rw [Rat.num_div_den]
-        _ = (x.num : ℚ) / (c : ℚ) := by
-          rw [hcast]
-          field_simp [hpq, hcq] <;> ring
+        _ = (x.num : ℚ) / (c : ℚ) := by grind
     have hx : BadRat p x := bad_fraction_num hp hc0 hb hscaled
     exact bad_den hp hx hpd
   · intro h
@@ -232,52 +224,13 @@ theorem quotient_bad_iff {p : ℕ} (hp : p.Prime) {e m : ℕ} (he : 0 < e) :
   · exact missing_bad hp
 
 -- The leading digit controls the exact valuation, not merely a lower bound.
-theorem harmonic_valuation_leading_digit {p f m : ℕ} (hp : p.Prime)
-    (hlo : p^f ≤ m) (hhi : m < p^(f+1))
-    (hk : ¬ p ∣ (harmonic (m / p^f)).num.natAbs) :
-    padicValRat p (harmonic m) = -(f : ℤ) := by
-  have hgood : ¬ Bad p (m / p^f) := hk
-  have hd : p^f ∣ (harmonic m).den := by
-    by_contra h
-    exact hgood (missing_bad hp h)
-  have hbad : Bad p (m / p^(f+1)) := by
-    rw [Nat.div_eq_of_lt hhi]
-    exact bad_zero p
-  have hn : ¬ p^(f+1) ∣ (harmonic m).den :=
-    (quotient_bad_iff hp (Nat.succ_pos f)).mp hbad
-  have hd0 := (harmonic m).den_nz
-  have hfac : (harmonic m).den.factorization p = f := by
-    have h1 := (hp.pow_dvd_iff_le_factorization hd0).mp hd
-    have h2 : ¬ f+1 ≤ (harmonic m).den.factorization p := by
-      intro h
-      exact hn ((hp.pow_dvd_iff_le_factorization hd0).mpr h)
-    omega
-  have hnum : ¬ p ∣ (harmonic m).num.natAbs := by
-    intro h
-    by_cases hf : f = 0
-    · exact hgood (by simpa [hf, Bad, BadRat] using h)
-    · have hx : BadRat p (harmonic m) := h
-      exact bad_den hp hx (dvd_trans (dvd_prime_power_base (by omega : 0 < f)) hd)
-  have hvnum : padicValInt p (harmonic m).num = 0 :=
-    padicValInt.eq_zero_of_not_dvd (fun h => hnum (intdvd.mp h))
-  have hvden : padicValNat p (harmonic m).den = f := by
-    simpa only [Nat.factorization_def (harmonic m).den hp] using hfac
-  simp only [padicValRat_def, hvnum, hvden, Nat.cast_zero, zero_sub]
-
-theorem harmonic_valuation_leading_one {p f m : ℕ} (hp : p.Prime)
-    (hlo : p^f ≤ m) (hhi : m < p^(f+1)) (hk : m / p^f = 1) :
-    padicValRat p (harmonic m) = -(f : ℤ) := by
-  apply harmonic_valuation_leading_digit hp hlo hhi
-  rw [hk]
-  exact not_bad_one p hp
-
 theorem no_adj {p j : ℕ} (hp : p.Prime) (h : Bad p j) : ¬ Bad p (j+1) := by
   intro h'
   have hd := bad_sub hp (x := harmonic (j+1)) (y := harmonic j) h' h
   have hval : harmonic (j+1) - harmonic j = (1:ℚ)/((j+1 : ℕ) : ℚ) := by
     rw [harmonic_succ]
     rw [one_div] <;> ring
-  have hh := bad_fraction_num hp (a := 1) (b := j+1) (Nat.succ_ne_zero _) hd (by simpa using hval)
+  have hh := bad_fraction_num hp (a := 1) (b := j+1) (Nat.succ_ne_zero _) hd
   have hh' : p ∣ 1 := hh
   exact hp.not_dvd_one hh'
 
@@ -317,8 +270,6 @@ private theorem harmonicFast_eq (n : ℕ) : harmonicFast n = harmonic n := by
   | zero => simp [harmonicFast]
   | succ n ih => rw [harmonicFast, harmonic_succ, ih]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 12000 in
 private theorem table_three_fast :
     ∀ j : Fin 69, 3 ∣ (harmonicFast j.val).num.natAbs →
       j.val = 0 ∨ j.val = 2 ∨ j.val = 7 ∨ j.val = 22 := by
@@ -448,10 +399,8 @@ theorem three_shifts (s : Finset ℕ) (L : ℕ)
     rcases mem_union.mp hx with hx | hx
     · rcases mem_union.mp hx with hx | hx
       · have := hl x hx; omega
-      · obtain ⟨y,hy,he⟩ := mem_image.mp hx
-        have := hl y hy; omega
-    · obtain ⟨y,hy,he⟩ := mem_image.mp hx
-      have := hl y hy; omega
+      · grind
+    · grind
   have hcard := card_le_card hsub
   rw [card_range] at hcard
   have he := card_union_add_card_inter (s∪s1) s2
@@ -473,9 +422,9 @@ theorem gap_unique {p t x y : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
     have hle := Nat.le_of_dvd (by omega : 0 < b-a) hba
     omega
   rcases lt_trichotomy x y with h | h | h
-  · exact False.elim (aux x y h hy h1 h2)
+  · grind
   · exact h
-  · exact False.elim (aux y x h hx h2 h1)
+  · grind
 
 theorem block_bound {p t : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) : (Block p t).card ≤ C p := by
   have hh := three_shifts (Block p t) p (fun x hx => (memBlock.mp hx).1) (by
@@ -645,7 +594,6 @@ theorem B_three_mid_one {R : ℕ} (hR : 10 ≤ R) : 10*B 3 R ≤ 3*R := by
   · have := B_three_le R; omega
 
 theorem rho_pos : 0 < rho := by norm_num [rho]
-theorem rho_le : rho ≤ 1 := by norm_num [rho]
 theorem rho_pow_nonneg (i : ℕ) : 0 ≤ rho^i := pow_nonneg (le_of_lt rho_pos) _
 
 def Above (s : Finset ℕ) (p : ℕ) : Finset ℕ := s.filter (fun q => p < q)
@@ -659,7 +607,7 @@ theorem rank_partition {s : Finset ℕ} {p : ℕ} (hp : p∈s) : rank s p+(Below
     ext q
     simp only [mem_union,above_mem,below_mem,mem_erase]
     constructor
-    · rintro (⟨hq,hlt⟩|⟨hq,hlt⟩) <;> exact ⟨by omega,hq⟩
+    · grind
     · rintro ⟨hne,hq⟩
       rcases lt_or_gt_of_ne hne with h|h
       · exact Or.inr ⟨hq,h⟩
@@ -881,7 +829,6 @@ theorem pow5_growth (i : ℕ) (hi : 2 ≤ i) : (4:ℚ) ≤ rho^i*(5:ℚ)^i := by
     _ = (rho*5)^2*1 := by ring
     _ ≤ (rho*5)^2*(rho*5)^t := mul_le_mul_of_nonneg_left h2 (sq_nonneg _)
 
-set_option maxHeartbeats 3000000 in
 theorem B_rank {n p : ℕ} (hp : p∈n.primeFactors) (hd : 2 ≤ n.primeFactors.card) :
     (B p (R n p):ℚ) ≤ W n.primeFactors.card (rank n.primeFactors p)*(R n p:ℚ) := by
   let d := n.primeFactors.card
@@ -1048,7 +995,6 @@ theorem dvd_from_powers {n v : ℕ} (hn : n≠0) (hv : v≠0)
       exact Finsupp.mem_support_iff.mpr hne
     simp [he]
 
-set_option maxHeartbeats 3000000 in
 theorem strong_cover (n : ℕ) (hn : 0 < n) : ∃ m : ℕ, 0 < m ∧ m ≤ n ∧ n∣(harmonic m).den := by
   have hn0 : n≠0 := by omega
   by_cases hd : 2 ≤ n.primeFactors.card

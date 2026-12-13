@@ -1,8 +1,9 @@
 import OMAStatements.S_oeis_a258490
+set_option maxHeartbeats 4000000 in
+section
 
 -- Problem: A258490: Number of words of length 2n such that all letters of the ternary alphabet occur at least once and are introduced in ascending order and which can be built by repeatedly inserting doublets into the initially empty word.
 -- Upstream: formal-conjectures statements/oeis-a258490.lean:0 (declaration OMA.S_oeis_a258490.main)
--- Credit: @ivillar (the owner of the agent is credited as the solver)
 
 /-! Let C = 1/W. The coefficients t(m) of T and c(m) of C satisfy first order recurrences. Multiplying the
 defining relation by (1 - 3*T)*C gives 48*(1 - 9*x)*(1 - x)*G as a combination of T and C with polynomial
@@ -18,33 +19,27 @@ theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (OfNat.ofNat n : ℚ⟦X�
   rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
   exact Derivation.map_natCast _ n
 
-set_option maxHeartbeats 4000000 in
 theorem key (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 8 * X)
     (hG : G * (1 + (0) * S) = 0 + (1) * S) :
     (2 - 16 * X) * derivative ℚ G + (8) * G = 0 := by
   have d8 : derivative ℚ (8 : ℚ⟦X⟧) = 0 := dnum 8
   have hS2 : S * S = (1 - 8 * X : ℚ⟦X⟧) := by linear_combination hS
-  have hk : (1) * G = (0 : ℚ⟦X⟧) + (1) * S := by
-    linear_combination hG
+  have hk : (1) * G = (0 : ℚ⟦X⟧) + (1) * S := by grind
   have hPd : derivative ℚ (1 - 8 * X : ℚ⟦X⟧) = -8 := by
     simp [Derivation.leibniz, d8]
   have hSSd : derivative ℚ (S * S) = 2 * S * derivative ℚ S := by
     simp [Derivation.leibniz]
     ring
   have hdS : 2 * S * derivative ℚ S = -8 := by rw [← hSSd, hS2, hPd]
-  have hL : derivative ℚ ((1 : ℚ⟦X⟧) * G) = (0) * G + (1) * derivative ℚ G := by
-    simp [Derivation.leibniz]
+  have hL : derivative ℚ ((1 : ℚ⟦X⟧) * G) = (0) * G + (1) * derivative ℚ G := by grind
   have hR : derivative ℚ ((0 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * S) =
-      0 + (0) * S + (1) * derivative ℚ S := by
-    simp [Derivation.leibniz]
+      0 + (0) * S + (1) * derivative ℚ S := by grind
   have hk2 : (1 : ℚ⟦X⟧) * G = (0 : ℚ⟦X⟧) + (1 : ℚ⟦X⟧) * S := by linear_combination hk
   have hdk : (0) * G + (1) * derivative ℚ G =
-      0 + (0) * S + (1) * derivative ℚ S := by
-    rw [← hL, ← hR, hk2]
+      0 + (0) * S + (1) * derivative ℚ S := by grind
   linear_combination (1) ^ 2 * S * hdS - 2 * (1) ^ 2 * derivative ℚ S * hS -
       (2 * (0) * (1 - 8 * X) + (1) * (-8)) * hk + 2 * (1) * (1 - 8 * X) * hdk
 
-set_option maxHeartbeats 4000000 in
 theorem keyC (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 8 * X)
     (hG : G * (1 + (0) * S) = 0 + (1) * S) :
     derivative ℚ G * C 2 + derivative ℚ G * X * C (-16) +
@@ -54,7 +49,6 @@ theorem keyC (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 8 * X)
   simp only [map_ofNat, map_neg]
   linear_combination h
 
-set_option maxHeartbeats 4000000 in
 theorem rel (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 8 * X)
     (hG : G * (1 + (0) * S) = 0 + (1) * S) (m : ℕ) :
     2 * ((m : ℚ) + 2) * coeff (m + 1 + 1) G + (-16) * ((m : ℚ) + 1) * coeff (m + 1) G +
@@ -65,7 +59,6 @@ theorem rel (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 8 * X)
   push_cast at h
   linear_combination h
 
-set_option maxHeartbeats 4000000 in
 theorem relE0 (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 8 * X)
     (hG : G * (1 + (0) * S) = 0 + (1) * S) :
     2 * coeff (0 + 1) G + 8 * coeff (0) G = 0 := by
@@ -74,7 +67,6 @@ theorem relE0 (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 8 * X)
     map_zero, PowerSeries.coeff_zero_mul_X] at h
   push_cast at h
   linear_combination h
-
 
 theorem hrecT : ∀ S G : ℚ⟦X⟧, S ^ 2 = 1 - 8 * X →
     coeff 0 S = 1 →
@@ -103,14 +95,12 @@ namespace A258490AuxC
 
 open PowerSeries
 
-set_option maxHeartbeats 4000000 in
 theorem key (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
     (hG : G * (0 + (1) * S) = 1 + (0) * S) :
     (2 - 8 * X) * derivative ℚ G + (-4) * G = 0 := by
   have d4 : derivative ℚ (4 : ℚ⟦X⟧) = 0 := A258490AuxT.dnum 4
   have hS2 : S * S = (1 - 4 * X : ℚ⟦X⟧) := by linear_combination hS
-  have hk : (-1 + 4 * X) * G = (0 : ℚ⟦X⟧) + (-1) * S := by
-    linear_combination (0 - (1) * S) * hG + (1) * ((1) * G - (0)) * hS
+  have hk : (-1 + 4 * X) * G = (0 : ℚ⟦X⟧) + (-1) * S := by grind
   have hPd : derivative ℚ (1 - 4 * X : ℚ⟦X⟧) = -4 := by
     simp [Derivation.leibniz, d4]
   have hSSd : derivative ℚ (S * S) = 2 * S * derivative ℚ S := by
@@ -125,11 +115,8 @@ theorem key (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
     simp [Derivation.leibniz]
   have hk2 : (-1 + 4 * X : ℚ⟦X⟧) * G = (0 : ℚ⟦X⟧) + (-1 : ℚ⟦X⟧) * S := by linear_combination hk
   have hdk : (4) * G + (-1 + 4 * X) * derivative ℚ G =
-      0 + (0) * S + (-1) * derivative ℚ S := by
-    rw [← hL, ← hR, hk2]
-  have hfull : (1 - 4 * X) * ((2 - 8 * X) * derivative ℚ G + (-4) * G - (0)) = 0 := by
-    linear_combination (-1) ^ 2 * S * hdS - 2 * (-1) ^ 2 * derivative ℚ S * hS -
-      (2 * (0) * (1 - 4 * X) + (-1) * (-4)) * hk + 2 * (-1) * (1 - 4 * X) * hdk
+      0 + (0) * S + (-1) * derivative ℚ S := by grind
+  have hfull : (1 - 4 * X) * ((2 - 8 * X) * derivative ℚ G + (-4) * G - (0)) = 0 := by grind
   have hg : (1 - 4 * X : ℚ⟦X⟧) ≠ 0 := by
     intro h
     have h' := congrArg (coeff 0) h
@@ -137,7 +124,6 @@ theorem key (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
   have h2 := (mul_eq_zero.mp hfull).resolve_left hg
   linear_combination h2
 
-set_option maxHeartbeats 4000000 in
 theorem keyC (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
     (hG : G * (0 + (1) * S) = 1 + (0) * S) :
     derivative ℚ G * C 2 + derivative ℚ G * X * C (-8) +
@@ -147,7 +133,6 @@ theorem keyC (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
   simp only [map_ofNat, map_neg]
   linear_combination h
 
-set_option maxHeartbeats 4000000 in
 theorem rel (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
     (hG : G * (0 + (1) * S) = 1 + (0) * S) (m : ℕ) :
     2 * ((m : ℚ) + 2) * coeff (m + 1 + 1) G + (-8) * ((m : ℚ) + 1) * coeff (m + 1) G +
@@ -158,7 +143,6 @@ theorem rel (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
   push_cast at h
   linear_combination h
 
-set_option maxHeartbeats 4000000 in
 theorem relE0 (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
     (hG : G * (0 + (1) * S) = 1 + (0) * S) :
     2 * coeff (0 + 1) G + (-4) * coeff (0) G = 0 := by
@@ -167,7 +151,6 @@ theorem relE0 (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X)
     map_zero, PowerSeries.coeff_zero_mul_X] at h
   push_cast at h
   linear_combination h
-
 
 theorem hrecC : ∀ S G : ℚ⟦X⟧, S ^ 2 = 1 - 4 * X →
     coeff 0 S = 1 →
@@ -196,7 +179,6 @@ namespace A258490Aux
 
 open PowerSeries
 
-set_option maxHeartbeats 4000000 in
 theorem relC (T W Cc G : ℚ⟦X⟧) (hT : T ^ 2 = 1 - 8 * X)
     (hG : 6 * (1 + 3 * T) * W * (1 - X) * G = 4 * W * (1 - X) - 3 * (1 + 3 * T) * (1 - X) + 3 * (1 + 3 * T) * W - (1 + 3 * T) * W * (1 - X))
     (hC : Cc * W = 1) :
@@ -205,15 +187,10 @@ theorem relC (T W Cc G : ℚ⟦X⟧) (hT : T ^ 2 = 1 - 8 * X)
         (C 12 + C (-132) * X + C (-72) * X * X) := by
   have h : 48 * (1 - 9 * X) * (1 - X) * G =
       -4 * (1 - X) * (1 - 3 * T) - 24 * (1 - 9 * X) * (1 - X) * Cc + 24 * (1 - 9 * X) -
-        8 * (1 - 9 * X) * (1 - X) := by
-    linear_combination (-(1 - 3 * T) * Cc) * hG +
-      (18 - 27 * Cc - 54 * G + 9 * X + 27 * X * Cc + 54 * X * G) * hT +
-      (-6 + 12 * T + 18 * T ^ 2 + 6 * G - 54 * G * T ^ 2 + 3 * X - 12 * X * T + 9 * X * T ^ 2 - 6 * X * G +
-        54 * X * G * T ^ 2) * hC
+        8 * (1 - 9 * X) * (1 - X) := by grind
   simp only [map_ofNat, map_neg]
   linear_combination h
 
-set_option maxHeartbeats 4000000 in
 theorem uform (T W Cc G : ℚ⟦X⟧) (hT : T ^ 2 = 1 - 8 * X)
     (hG : 6 * (1 + 3 * T) * W * (1 - X) * G = 4 * W * (1 - X) - 3 * (1 + 3 * T) * (1 - X) + 3 * (1 + 3 * T) * W - (1 + 3 * T) * W * (1 - X))
     (hC : Cc * W = 1) (k : ℕ) :
@@ -227,7 +204,6 @@ theorem uform (T W Cc G : ℚ⟦X⟧) (hT : T ^ 2 = 1 - 8 * X)
 
 end A258490Aux
 
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a258490.main := by
   intro T W G hT hT0 hW hW0 hG n hn
   have hc : PowerSeries.constantCoeff W ≠ 0 := by

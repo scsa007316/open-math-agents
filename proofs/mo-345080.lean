@@ -60,7 +60,7 @@ lemma pos_end (w : TreeWalk k d) : pos w (2 * k) = w.root := by
   rw [w.length_eq] at h
   exact h
 
-lemma adj_pos_succ (w : TreeWalk k d) {i : ℕ} (hi : i < 2 * k) :
+lemma adj_pos_succ (w : TreeWalk k d) {i : ℕ} (hi : i < 2 * k := by omega) :
     w.T.Adj (pos w i) (pos w (i + 1)) := by
   apply w.walk.adj_getVert_succ
   rw [w.length_eq]
@@ -139,8 +139,8 @@ lemma parent_unique (w : TreeWalk k d) {u₁ u₂ v : Fin w.n.val}
     exact getVert_concat_length (pathOf w u₂) h₂
   rw [← hgv₁, hlen, hgv₂]
 
-lemma firstVisit_parent (w : TreeWalk k d) {s₀ : ℕ} (hs₀_pos : 0 < s₀) (hs₀_le : s₀ ≤ 2 * k)
-    (hmin : ∀ s < s₀, pos w s ≠ pos w s₀) :
+lemma firstVisit_parent (w : TreeWalk k d) {s₀ : ℕ} (hs₀_pos : 0 < s₀)
+    (hmin : ∀ s < s₀, pos w s ≠ pos w s₀) (hs₀_le : s₀ ≤ 2 * k := by omega) :
     w.T.Adj (pos w (s₀ - 1)) (pos w s₀) ∧
       depth w (pos w s₀) = depth w (pos w (s₀ - 1)) + 1 := by
   have hlt : s₀ - 1 < 2 * k := by omega
@@ -197,8 +197,7 @@ lemma card_upSet (w : TreeWalk k d) : (upSet w).card = k := by
       ∑ t : Fin (2 * k), (if t ∈ upSet w then (1 : ℤ) else -1) =
         2 * ((upSet w).card : ℤ) - (2 * k : ℤ) := by
     rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const]
-    have h1 : (Finset.univ.filter (fun t : Fin (2 * k) => t ∈ upSet w)) = upSet w := by
-      ext t; simp
+    have h1 : (Finset.univ.filter (fun t : Fin (2 * k) => t ∈ upSet w)) = upSet w := by grind
     have h2 : (Finset.univ.filter (fun t : Fin (2 * k) => t ∉ upSet w)).card + (upSet w).card =
         2 * k := by
       have := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin (2 * k))))
@@ -208,10 +207,7 @@ lemma card_upSet (w : TreeWalk k d) : (upSet w).card = k := by
     rw [h1]
     simp only [nsmul_eq_mul, mul_one, mul_neg]
     omega
-  have hcomb : 2 * ((upSet w).card : ℤ) - (2 * k : ℤ) = 0 := by
-    rw [← hsum_count]
-    convert hsum_zero using 1
-    exact Finset.sum_congr rfl (fun t _ => (hstep t).symm)
+  have hcomb : 2 * ((upSet w).card : ℤ) - (2 * k : ℤ) = 0 := by grind
   omega
 
 noncomputable def children (w : TreeWalk k d) (u : Fin w.n.val) : Finset (Fin w.n.val) := by
@@ -269,8 +265,7 @@ lemma orderIsoOfFin_val_congr {α : Type*} [LinearOrder α] {s t : Finset α} {k
 lemma childRank_congr {w : TreeWalk k d} {i j : ℕ} (hij : i = j)
     (hv₁ : pos w (i + 1) ∈ children w (pos w i))
     (hv₂ : pos w (j + 1) ∈ children w (pos w j)) :
-    childRank w (pos w i) (pos w (i + 1)) hv₁ = childRank w (pos w j) (pos w (j + 1)) hv₂ := by
-  subst hij; rfl
+    childRank w (pos w i) (pos w (i + 1)) hv₁ = childRank w (pos w j) (pos w (j + 1)) hv₂ := by grind
 
 lemma encode_eq_rank {w₁ w₂ : TreeWalk k d} (h : encode w₁ = encode w₂)
     (t : Fin (2 * k)) (ht₁ : t ∈ upSet w₁) (_ht₂ : t ∈ upSet w₂)
@@ -291,36 +286,6 @@ lemma encode_eq_rank {w₁ w₂ : TreeWalk k d} (h : encode w₁ = encode w₂)
   exact (childRank_congr (congrArg Fin.val hm₁) _ hv₁).symm.trans
     (hval.trans (childRank_congr (congrArg Fin.val hm₂) _ hv₂))
 
-lemma depth_pos_eq_of_upSet_eq {w₁ w₂ : TreeWalk k d} (hup : upSet w₁ = upSet w₂) :
-    ∀ t ≤ 2 * k, depth w₁ (pos w₁ t) = depth w₂ (pos w₂ t) := by
-  intro t ht
-  induction t with
-  | zero =>
-    rw [pos_zero, pos_zero, depth_root, depth_root]
-  | succ t ih =>
-    have hlt : t < 2 * k := by omega
-    have ih' := ih (by omega)
-    let tf : Fin (2 * k) := ⟨t, hlt⟩
-    have hadj₁ := adj_pos_succ w₁ hlt
-    have hadj₂ := adj_pos_succ w₂ hlt
-    by_cases hmem : tf ∈ upSet w₁
-    · have hmem₂ : tf ∈ upSet w₂ := hup ▸ hmem
-      have h1 : depth w₁ (pos w₁ (t + 1)) = depth w₁ (pos w₁ t) + 1 := by
-        simpa [upSet, tf] using hmem
-      have h2 : depth w₂ (pos w₂ (t + 1)) = depth w₂ (pos w₂ t) + 1 := by
-        simpa [upSet, tf] using hmem₂
-      omega
-    · have hmem₂ : tf ∉ upSet w₂ := hup ▸ hmem
-      have h1 : depth w₁ (pos w₁ t) = depth w₁ (pos w₁ (t + 1)) + 1 := by
-        rcases depth_adj_cases w₁ hadj₁ with ha | hb
-        · exact absurd (by simpa [upSet, tf] using ha) hmem
-        · exact hb
-      have h2 : depth w₂ (pos w₂ t) = depth w₂ (pos w₂ (t + 1)) + 1 := by
-        rcases depth_adj_cases w₂ hadj₂ with ha | hb
-        · exact absurd (by simpa [upSet, tf] using ha) hmem₂
-        · exact hb
-      omega
-
 lemma pos_eq_iff_step_up {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode w₂)
     {t : ℕ} (hlt : t < 2 * k)
     (ht₁ : (⟨t, hlt⟩ : Fin (2 * k)) ∈ upSet w₁)
@@ -330,8 +295,7 @@ lemma pos_eq_iff_step_up {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode
   classical
   have hup : upSet w₁ = upSet w₂ := encode_eq_upSet henc
   have ht₂ : (⟨t, hlt⟩ : Fin (2 * k)) ∈ upSet w₂ := hup ▸ ht₁
-  have hex_nat : ∃ s : ℕ, pos w₁ s = pos w₁ (t + 1) := by
-    obtain ⟨s, _, hs⟩ := hex; exact ⟨s, hs⟩
+  have hex_nat : ∃ s : ℕ, pos w₁ s = pos w₁ (t + 1) := by grind
   let s₀ := Nat.find hex_nat
   have hs₀_eq : pos w₁ s₀ = pos w₁ (t + 1) := Nat.find_spec hex_nat
   have hs₀_le : s₀ ≤ t := by
@@ -350,7 +314,7 @@ lemma pos_eq_iff_step_up {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode
     have h0' := depth_root w₁
     rw [hs₀_eq] at h0'
     omega
-  obtain ⟨hadj_r, hdep_r⟩ := firstVisit_parent w₁ hs₀_pos (by omega) hs₀_min
+  obtain ⟨hadj_r, hdep_r⟩ := firstVisit_parent w₁ hs₀_pos hs₀_min
   let r₀ := s₀ - 1
   have hr₀_lt : r₀ < t := by omega
   have hr₀_succ : r₀ + 1 = s₀ := by omega
@@ -358,9 +322,9 @@ lemma pos_eq_iff_step_up {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode
   have hadj_t := adj_pos_succ w₁ hlt
   have hpar_eq : pos w₁ r₀ = pos w₁ t := by
     apply parent_unique w₁ (v := pos w₁ (t + 1))
-    · rw [← hs₀_eq]; exact hadj_r
+    · grind
     · exact hadj_t
-    · rw [← hs₀_eq]; exact hdep_r
+    · grind
     · exact hdep_t1
   have hpar_eq₂ : pos w₂ r₀ = pos w₂ t := (ih r₀ (by omega) t le_rfl).1 hpar_eq
   have hr₀_up₁ : (⟨r₀, by omega⟩ : Fin (2 * k)) ∈ upSet w₁ := by
@@ -370,13 +334,11 @@ lemma pos_eq_iff_step_up {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode
   have hr₀_up₂ : (⟨r₀, by omega⟩ : Fin (2 * k)) ∈ upSet w₂ := hup ▸ hr₀_up₁
   have hv₁_r : pos w₁ (r₀ + 1) ∈ children w₁ (pos w₁ r₀) := by
     simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨adj_pos_succ w₁ (by omega), by simpa [upSet] using hr₀_up₁⟩
+    exact ⟨adj_pos_succ w₁, by simpa [upSet] using hr₀_up₁⟩
   have hv₂_r : pos w₂ (r₀ + 1) ∈ children w₂ (pos w₂ r₀) := by
     simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨adj_pos_succ w₂ (by omega), by simpa [upSet] using hr₀_up₂⟩
-  have hv₁_t : pos w₁ (t + 1) ∈ children w₁ (pos w₁ t) := by
-    simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨hadj_t, hdep_t1⟩
+    exact ⟨adj_pos_succ w₂, by simpa [upSet] using hr₀_up₂⟩
+  have hv₁_t : pos w₁ (t + 1) ∈ children w₁ (pos w₁ t) := by grind
   have hv₂_t : pos w₂ (t + 1) ∈ children w₂ (pos w₂ t) := by
     simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨adj_pos_succ w₂ hlt, by simpa [upSet] using ht₂⟩
@@ -384,16 +346,13 @@ lemma pos_eq_iff_step_up {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode
   have hrank_t := encode_eq_rank henc ⟨t, hlt⟩ ht₁ ht₂ hv₁_t hv₂_t
   have hrank_same₁ :
       childRank w₁ (pos w₁ r₀) (pos w₁ (r₀ + 1)) hv₁_r =
-      childRank w₁ (pos w₁ t) (pos w₁ (t + 1)) hv₁_t := by
-    congr 1
+      childRank w₁ (pos w₁ t) (pos w₁ (t + 1)) hv₁_t := by grind
   have hv₂_r' : pos w₂ (r₀ + 1) ∈ children w₂ (pos w₂ t) := hpar_eq₂ ▸ hv₂_r
   have hrank_same₂ :
       childRank w₂ (pos w₂ t) (pos w₂ (r₀ + 1)) hv₂_r' =
       childRank w₂ (pos w₂ t) (pos w₂ (t + 1)) hv₂_t := by
     have hrew : childRank w₂ (pos w₂ t) (pos w₂ (r₀ + 1)) hv₂_r' =
-        childRank w₂ (pos w₂ r₀) (pos w₂ (r₀ + 1)) hv₂_r := by
-      congr 1
-      exact hpar_eq₂.symm
+        childRank w₂ (pos w₂ r₀) (pos w₂ (r₀ + 1)) hv₂_r := by grind
     rw [hrew, ← hrank_r, hrank_same₁, hrank_t]
   have hpos_r2 : pos w₂ (r₀ + 1) = pos w₂ (t + 1) :=
     childRank_injective w₂ (pos w₂ t) _ _ hv₂_r' hv₂_t hrank_same₂
@@ -459,21 +418,19 @@ lemma pos_eq_iff_of_encode_eq {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = e
           rw [hs₀_eq₁] at h0'
           omega
         have hs₀_eq₂ : pos w₂ s₀ = pos w₂ t := (ih' s₀ hs₀_le t le_rfl).1 hs₀_eq₁
-        have hs₀_min₂ : ∀ s < s₀, pos w₂ s ≠ pos w₂ s₀ := by
-          intro s hs heq
-          exact hs₀_min₁ s hs ((ih' s (by omega) s₀ hs₀_le).2 heq)
-        obtain ⟨hadj₁, hdep₁⟩ := firstVisit_parent w₁ hs₀_pos (by omega) hs₀_min₁
-        obtain ⟨hadj₂, hdep₂⟩ := firstVisit_parent w₂ hs₀_pos (by omega) hs₀_min₂
+        have hs₀_min₂ : ∀ s < s₀, pos w₂ s ≠ pos w₂ s₀ := by grind
+        obtain ⟨hadj₁, hdep₁⟩ := firstVisit_parent w₁ hs₀_pos hs₀_min₁
+        obtain ⟨hadj₂, hdep₂⟩ := firstVisit_parent w₂ hs₀_pos hs₀_min₂
         have hpar₁ : pos w₁ (t + 1) = pos w₁ (s₀ - 1) := by
           apply parent_unique w₁ (adj_pos_succ w₁ hlt).symm
-          · rw [← hs₀_eq₁]; exact hadj₁
+          · grind
           · exact hdown₁
-          · rw [← hs₀_eq₁]; exact hdep₁
+          · grind
         have hpar₂ : pos w₂ (t + 1) = pos w₂ (s₀ - 1) := by
           apply parent_unique w₂ (adj_pos_succ w₂ hlt).symm
-          · rw [← hs₀_eq₂]; exact hadj₂
+          · grind
           · exact hdown₂
-          · rw [← hs₀_eq₂]; exact hdep₂
+          · grind
         intro s hs
         rw [hpar₁, hpar₂]
         exact ih' (s₀ - 1) (by omega) s hs
@@ -481,10 +438,9 @@ lemma pos_eq_iff_of_encode_eq {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = e
     rcases Nat.eq_or_lt_of_le hs with rfl | hs_lt <;>
     rcases Nat.eq_or_lt_of_le hs' with rfl | hs'_lt
     · simp
-    · exact hnew s' (by omega)
-    · rw [eq_comm, eq_comm (a := pos w₂ s)]
-      exact hnew s (by omega)
-    · exact ih' s (by omega) s' (by omega)
+    · grind
+    · grind
+    · grind
 
 lemma exists_pos_eq (w : TreeWalk k d) (v : Fin w.n.val) :
     ∃ i ≤ 2 * k, pos w i = v := by
@@ -517,15 +473,14 @@ lemma adj_appears_in_walk (w : TreeWalk k d) {a b : Fin w.n.val} (h : w.T.Adj a 
       have h0' := depth_root w
       rw [hs₀_eq] at h0'
       omega
-    obtain ⟨hadj, hdep⟩ := firstVisit_parent w hs₀_pos hs₀_le hs₀_min
+    obtain ⟨hadj, hdep⟩ := firstVisit_parent w hs₀_pos hs₀_min hs₀_le
     have hpar : pos w (s₀ - 1) = u := by
       apply parent_unique w (by rw [← hs₀_eq]; exact hadj) huv
-      · rw [← hs₀_eq]; exact hdep
+      · grind
       · exact hd
     exact ⟨s₀ - 1, by omega, hpar, by rw [show s₀ - 1 + 1 = s₀ by omega]; exact hs₀_eq⟩
   rcases depth_adj_cases w h with h1 | h2
-  · obtain ⟨i, hi, ha, hb⟩ := aux h h1
-    exact ⟨i, hi, Or.inl ⟨ha, hb⟩⟩
+  · grind
   · obtain ⟨i, hi, hb, ha⟩ := aux h.symm h2
     exact ⟨i, hi, Or.inr ⟨hb, ha⟩⟩
 
