@@ -1,9 +1,12 @@
 import OMAReductions.R_oeis_a000215_R2_H4_R1_H2_R1
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 30000 in
+section
 
-/-! @liangzhang44 previously proved all three prime families in twentyfour_closed
+/-!  previously proved all three prime families in twentyfour_closed
 (Left to Solve notes 872374–872424 on OEIS A000215). The order and geometric-sum
 lemmas through gcd_level below are theirs, from notes 862696 and 862706.
-@BAIPIAOKER with Codex supplied the finite modular certificates below and
 assembled this proof for the merged H1 statement. -/
 
 -- Uses note #862696
@@ -91,7 +94,6 @@ theorem split_test (t p j k v : ℕ) (ht : 0 < t) (hp : p.Prime) (hn : ¬ p ∣ 
   have hgd : v.gcd (2 ^ (t * p ^ j) - 1) = d := hwd ▸ Nat.gcd_mul_of_coprime_of_dvd cop hd
   exact ⟨w, d, hwd, hd, geom_divisor t p j k w ht hp (fun h => hn (h.trans hwv)) hw, hgd.symm⟩
 
-
 /-- If v divides 2^(t p^(j+k)) - 1 and p does not divide v, then the part of v inside
     2^(t p^j) - 1 is congruent to v modulo p^(j+1). -/
 theorem gcd_level (t p j k v : ℕ) (ht : 0 < t) (hp : p.Prime) (hn : ¬ p ∣ v)
@@ -104,7 +106,6 @@ theorem gcd_level (t p j k v : ℕ) (ht : 0 < t) (hp : p.Prime) (hn : ¬ p ∣ v
   exact h1.symm
 
 end HaslerLevels
-
 
 namespace Fermat215
 
@@ -122,7 +123,7 @@ private theorem gcdCongr {x y : Nat} (h : x % firstModulus = y % firstModulus) :
     Nat.gcd x firstModulus = Nat.gcd y firstModulus := by
   rw [Nat.gcd_comm x, Nat.gcd_rec firstModulus x, h, ← Nat.gcd_rec, Nat.gcd_comm]
 
-private theorem predMod (x d : Nat) (hx : 0<x) (hd : 0<d) :
+private theorem predMod (x d : Nat) (hx : 0<x) (hd : 0<d := by decide) :
     (x + (d-1))%d = (x-1)%d := by
   rw [show x+(d-1)=(x-1)+d by omega, Nat.add_mod_right]
 
@@ -132,7 +133,7 @@ private theorem firstTestsCongr {p k l : Nat} (hp : 0 < p)
   have hk : 0 < 24*p^k := Nat.mul_pos (by decide) (Nat.pow_pos hp)
   have hl : 0 < 24*p^l := Nat.mul_pos (by decide) (Nat.pow_pos hp)
   have hm : (24*p^k-1) % firstModulus = (24*p^l-1) % firstModulus := by
-    rw [← predMod _ _ hk (by decide), ← predMod _ _ hl (by decide),
+    rw [← predMod _ _ hk, ← predMod _ _ hl,
       ← Nat.mod_add_mod, h, Nat.mod_add_mod]
   have ha : (24*p^k+1) % firstModulus = (24*p^l+1) % firstModulus := by
     rw [← Nat.mod_add_mod, h, Nat.mod_add_mod]
@@ -153,11 +154,11 @@ private theorem repeatPeriod (f : Nat → Nat) (h : ∀ i, f (i+240) = f i)
   | succ q ih =>
     rw [show i+240*(q+1)=i+240*q+240 by omega, h, ih]
 
-private theorem selectLevelOne {p h r k : Nat} (hp : 0<p) (hk : 0<k)
-    (hd : h ∣ 240)
-    (per : (24*p^241) % firstModulus = (24*p) % firstModulus)
-    (table : ∀ i : Fin 240, FirstTests p (i.val+1) → (i.val+1)%h=r)
-    (ht : FirstTests p k) : k%h=r := by
+private theorem selectLevelOne {p h r k : Nat} (hk : 0<k)
+    
+    
+    
+    (ht : FirstTests p k) (hp : 0<p := by decide) (hd : h ∣ 240 := by decide) (per : (24*p^241) % firstModulus = (24*p) % firstModulus := by decide) (table : ∀ i : Fin 240, FirstTests p (i.val+1) → (i.val+1)%h=r := by decide) : k%h=r := by
   let j := k-1
   have hj : j+1=k := by dsimp [j]; omega
   let f := fun t => 24*p^(t+1) % firstModulus
@@ -171,35 +172,20 @@ private theorem selectLevelOne {p h r k : Nat} (hp : 0<p) (hk : 0<k)
   rw [← Nat.mod_add_mod, Nat.mod_mod_of_dvd _ hd, Nat.mod_add_mod, hj] at ok
   exact ok
 
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 theorem levelOneFive {k : Nat} (hk : 0<k) (ht : FirstTests 5 k) : k%48=1 := by
-  exact selectLevelOne (by decide) hk (by decide) (by decide) (by decide) ht
+  exact selectLevelOne hk ht
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 theorem levelOneSeven {k : Nat} (hk : 0<k) (ht : FirstTests 7 k) : k%24=19 := by
-  exact selectLevelOne (by decide) hk (by decide) (by decide) (by decide) ht
+  exact selectLevelOne hk ht
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 theorem levelOneNineteen {k : Nat} (hk : 0<k) (ht : FirstTests 19 k) : k%12=1 := by
-  exact selectLevelOne (by decide) hk (by decide) (by decide) (by decide) ht
+  exact selectLevelOne hk ht
 
-theorem firstExponentFive : ¬ (24*5^1)^4-1 ∣ 2^(24*5^1)-1 := by
-  intro h
-  have bad := Nat.dvd_trans (by decide : 121 ∣ (24*5^1)^4-1) h
-  exact (by decide : ¬ 121 ∣ 2^(24*5^1)-1) bad
+theorem firstExponentFive : ¬ (24*5^1)^4-1 ∣ 2^(24*5^1)-1 := by grind
 
-theorem firstExponentNineteen : ¬ (24*19^1)^4-1 ∣ 2^(24*19^1)-1 := by
-  intro h
-  have bad := Nat.dvd_trans (by decide : 269 ∣ (24*19^1)^4-1) h
-  exact (by decide : ¬ 269 ∣ 2^(24*19^1)-1) bad
-
+theorem firstExponentNineteen : ¬ (24*19^1)^4-1 ∣ 2^(24*19^1)-1 := by grind
 
 end Fermat215
-
 
 namespace OEIS215Level2
 
@@ -325,12 +311,12 @@ private theorem smallDivisor {Q B : Nat} (hq : Q < B*B) (hqpos : 0 < Q)
   omega
 
 private theorem allowedGcd {a s D c F Q B : Nat} (L : List (Nat × Nat))
-    (apos : 0 < a) (spos : 0 < s) (hc : c ∣ a)
-    (ha : Cong F a 1) (hs : Cong F s 1)
+    
+    
     (prodEq : D = (c^2*(L.map Prod.fst).prod)*(F*Q))
     (checks : L.all (factorOK a s) = true)
-    (qpos : 0 < Q) (qb : Q < B*B)
-    (qprime : ∀ i : Fin B, 2 ≤ i.val → ¬ i.val ∣ Q) (t : Nat) :
+    
+    (qprime : ∀ i : Fin B, 2 ≤ i.val → ¬ i.val ∣ Q) (t : Nat) (apos : 0 < a := by decide) (spos : 0 < s := by decide) (hc : c ∣ a := by decide) (ha : Cong F a 1 := by decide) (hs : Cong F s 1 := by decide) (qpos : 0 < Q := by decide) (qb : Q < B*B := by decide) :
     Nat.gcd (a*s^t-1) D = F ∨ Nat.gcd (a*s^t-1) D = F*Q := by
   let x := a*s^t
   have cx : c ∣ x := Nat.dvd_trans hc (Nat.dvd_mul_right _ _)
@@ -342,7 +328,6 @@ private theorem allowedGcd {a s D c F Q B : Nat} (L : List (Nat × Nat))
   change Nat.gcd (x-1) D = F ∨ Nat.gcd (x-1) D = F*Q
   rw [prodEq, all.symm.gcd_mul_left_cancel_right, hv, Nat.gcd_mul_left]
   rcases smallDivisor qb qpos qprime (Nat.gcd_dvd_right v Q) with h | h <;> simp [h]
-
 
 private def excludes5 : List (Nat × Nat) :=
   [(11,5),
@@ -356,8 +341,6 @@ private def excludes5 : List (Nat × Nat) :=
    (61681,1285),
    (4562284561,95047595)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 theorem levelTwo5 (k : Nat) (hk : k % 48 = 1) :
     Nat.gcd (24*5^k-1) (2^120-1) % 25 ≠ 24 := by
   let t := k/48
@@ -366,8 +349,8 @@ theorem levelTwo5 (k : Nat) (hk : k % 48 = 1) :
   have checks : excludes5.all (factorOK (24*5^1) (5^48)) = true := by decide +kernel
   have qprime : ∀ i : Fin 19, 2 ≤ i.val → ¬ i.val ∣ 331 := by decide +kernel
   have choices := allowedGcd (a := (24*5^1)) (s := (5^48)) (c := 15) (F := 119)
-    (Q := 331) (B := 19) excludes5 (by decide) (by decide) (by decide)
-    (by decide) (by decide) prodEq checks (by decide) (by decide) qprime t
+    (Q := 331) (B := 19) excludes5
+    prodEq checks qprime t
   rw [hk', Nat.pow_add, Nat.pow_mul, ← Nat.mul_assoc]
   rcases choices with hc | hc <;> rw [hc] <;> decide
 
@@ -386,8 +369,6 @@ private def excludes7 : List (Nat × Nat) :=
    (15790321,109655),
    (88959882481,1853330885)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 theorem levelTwo7 (k : Nat) (hk : k % 24 = 19) :
     Nat.gcd (24*7^k-1) (2^168-1) % 49 ≠ 48 := by
   let t := k/24
@@ -396,8 +377,8 @@ theorem levelTwo7 (k : Nat) (hk : k % 24 = 19) :
   have checks : excludes7.all (factorOK (24*7^19) (7^24)) = true := by decide +kernel
   have qprime : ∀ i : Fin 6, 2 ≤ i.val → ¬ i.val ∣ 29 := by decide +kernel
   have choices := allowedGcd (a := (24*7^19)) (s := (7^24)) (c := 21) (F := 13)
-    (Q := 29) (B := 6) excludes7 (by decide) (by decide) (by decide)
-    (by decide) (by decide) prodEq checks (by decide) (by decide) qprime t
+    (Q := 29) (B := 6) excludes7
+    prodEq checks qprime t
   rw [hk', Nat.pow_add, Nat.pow_mul, ← Nat.mul_assoc]
   rcases choices with hc | hc <;> rw [hc] <;> decide
 
@@ -422,8 +403,6 @@ private def excludes19 : List (Nat × Nat) :=
    (24517014940753,1021542289198),
    (29034057164920993379000074993,604876190935854028729168229)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 theorem levelTwo19 (k : Nat) (hk : k % 12 = 1) :
     Nat.gcd (24*19^k-1) (2^456-1) % 361 ≠ 360 := by
   let t := k/12
@@ -432,15 +411,12 @@ theorem levelTwo19 (k : Nat) (hk : k % 12 = 1) :
   have checks : excludes19.all (factorOK (24*19^1) (19^12)) = true := by decide +kernel
   have qprime : ∀ i : Fin 725, 2 ≤ i.val → ¬ i.val ∣ 524287 := by decide +kernel
   have choices := allowedGcd (a := (24*19^1)) (s := (19^12)) (c := 3) (F := 455)
-    (Q := 524287) (B := 725) excludes19 (by decide) (by decide) (by decide)
-    (by decide) (by decide) prodEq checks (by decide) (by decide) qprime t
+    (Q := 524287) (B := 725) excludes19
+    prodEq checks qprime t
   rw [hk', Nat.pow_add, Nat.pow_mul, ← Nat.mul_assoc]
   rcases choices with hc | hc <;> rw [hc] <;> decide
 
-
 end OEIS215Level2
-
-
 
 namespace Fermat215
 
@@ -478,8 +454,8 @@ private theorem neighborsPrimeTo {p x : Nat} (hp : 1<p) (hx : 0<x) (hd : p ∣ x
     fun h => by have := Nat.mod_eq_zero_of_dvd h; omega⟩
 
 /-- Both congruences here are definitionally the conjunction FirstTests p k. -/
-theorem firstConditions {p k : Nat} (hp : 1<p) (hk : 0<k) (lev : GcdLevel p)
-    (ht : (24*p^k)^4-1 ∣ 2^(24*p^k)-1) :
+theorem firstConditions {p k : Nat} (lev : GcdLevel p)
+    (ht : (24*p^k)^4-1 ∣ 2^(24*p^k)-1) (hp : 1<p := by decide) (hk : 0<k := by omega) :
     Nat.gcd (24*p^k-1) 16777215 % p = p-1 ∧
     Nat.gcd (24*p^k+1) 16777215 % p = 1 := by
   have hx : 0<24*p^k := Nat.mul_pos (by decide) (Nat.pow_pos (by omega))
@@ -493,8 +469,8 @@ theorem firstConditions {p k : Nat} (hp : 1<p) (hk : 0<k) (lev : GcdLevel p)
   simp only [Nat.pow_zero, Nat.mul_one, Nat.zero_add, Nat.pow_one] at cm ca
   exact ⟨cm.trans rm, ca.trans ra⟩
 
-theorem secondCondition {p k : Nat} (hp : 1<p) (hk : 2≤k) (lev : GcdLevel p)
-    (ht : (24*p^k)^4-1 ∣ 2^(24*p^k)-1) :
+theorem secondCondition {p k : Nat} (lev : GcdLevel p)
+    (ht : (24*p^k)^4-1 ∣ 2^(24*p^k)-1) (hp : 1<p := by decide) (hk : 2≤k := by omega) :
     Nat.gcd (24*p^k-1) (2^(24*p)-1) % p^2 = p^2-1 := by
   have hx : 0<24*p^k := Nat.mul_pos (by decide) (Nat.pow_pos (by omega))
   have hd : p ∣ 24*p^k := by
@@ -502,13 +478,9 @@ theorem secondCondition {p k : Nat} (hp : 1<p) (hk : 2≤k) (lev : GcdLevel p)
   have nm := (neighborsPrimeTo hp hx hd).1
   have dm := Nat.dvd_trans (neighborsDivide _ hx).1 ht
   have cm := lev 1 (k-1) _ nm (by rw [show 1+(k-1)=k by omega]; exact dm)
-  have h2 : 1<p^2 := by
-    have hb : 2≤p := by omega
-    have := Nat.pow_le_pow_left hb 2
-    omega
+  have h2 : 1<p^2 := by simp_all
   have rm := (neighborResidues h2 hx (powerDivides (p:=p) hk)).1
   simpa only [Nat.pow_one] using cm.trans rm
-
 
 end Fermat215
 
@@ -519,20 +491,17 @@ theorem closeFromGcd (p k : Nat) (hp : p=5 ∨ p=7 ∨ p=19) (hk : k≠0) (lev :
   intro ht
   obtain rfl|rfl|rfl := hp
   · by_cases he : k=1
-    · exact firstExponentFive (he ▸ ht)
-    have hk' := levelOneFive (by omega) (firstConditions (by decide) (by omega) lev ht)
-    exact OEIS215Level2.levelTwo5 k hk' (secondCondition (by decide) (by omega) lev ht)
-  · have hk' := levelOneSeven (by omega) (firstConditions (by decide) (by omega) lev ht)
-    exact OEIS215Level2.levelTwo7 k hk' (secondCondition (by decide) (by omega) lev ht)
+    · simp_all
+    have hk' := levelOneFive (by omega) (firstConditions lev ht)
+    exact OEIS215Level2.levelTwo5 k hk' (secondCondition lev ht)
+  · have hk' := levelOneSeven (by omega) (firstConditions lev ht)
+    exact OEIS215Level2.levelTwo7 k hk' (secondCondition lev ht)
   · by_cases he : k=1
     · exact firstExponentNineteen (he ▸ ht)
-    have hk' := levelOneNineteen (by omega) (firstConditions (by decide) (by omega) lev ht)
-    exact OEIS215Level2.levelTwo19 k hk' (secondCondition (by decide) (by omega) lev ht)
-
+    have hk' := levelOneNineteen (by omega) (firstConditions lev ht)
+    exact OEIS215Level2.levelTwo19 k hk' (secondCondition lev ht)
 
 end Fermat215
-
-
 
 theorem OMA.solution : OMA.R_oeis_a000215_R2_H4_R1_H2_R1.H1 := by
   intro p k hp hk

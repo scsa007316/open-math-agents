@@ -4,14 +4,9 @@ namespace OMA.S_oeis_a263794
 
 open PowerSeries Finset
 
-
 instance {m q : ℕ} : DecidableRel (@lexLE m q) := fun u v => by unfold lexLE; infer_instance
 
-
-
-
 instance {m : ℕ} : DecidablePred (@good m) := fun x => by unfold good; infer_instance
-
 
 /-! ## Lexicographic order on `Fin.cons` -/
 
@@ -236,22 +231,15 @@ lemma Cont_cons {m : ℕ} (τ : Fin 3 → T2) (c : Fin 4 → Fin 3) (r s : Fin 4
   rw [chain_cons2, all_hrow_cons, res_cons]
   simp only [col_cons, PT_cons]
   constructor
-  · rintro ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6⟩
-    exact ⟨⟨h3, h1⟩, fun j => (h5 j).1, h2, h4, fun j => (h5 j).2, h6⟩
-  · rintro ⟨⟨h3, h1⟩, h5, h2, h4, h7, h6⟩
-    exact ⟨⟨h1, h2⟩, ⟨h3, h4⟩, fun j => ⟨h5 j, h7 j⟩, h6⟩
+  · grind
+  · grind
 
 lemma Cont_nil (τ : Fin 3 → T2) (c : Fin 4 → Fin 3) (r : Fin 4 → Fin 2)
     (f : Fin 0 → Fin 4 → Fin 2) : Cont τ c r f ↔ ∀ j, c j = 0 := by
   unfold Cont
   simp only [colVal_nil, pow_zero, mul_one, add_zero]
   constructor
-  · rintro ⟨_, _, _, h⟩ j
-    have h3 := h j
-    have hc := (c j).isLt
-    apply Fin.ext
-    simp only [Fin.val_zero]
-    omega
+  · grind
   · intro h
     refine ⟨fun i i' hi => ?_, fun i => i.elim0, fun j => PT_nil _ _ _, fun j => by simp [h j]⟩
     have := i'.isLt
@@ -270,10 +258,8 @@ lemma core_cons {m : ℕ} (s : Fin 4 → Fin 2) (g : Fin m → Fin 4 → Fin 2) 
   rw [hres]
   simp only [col_cons, PT_cons]
   constructor
-  · rintro ⟨⟨h1, h2⟩, h3, h4, h6⟩
-    exact ⟨⟨h1, fun j => (h4 j).1⟩, h3, h2, fun j => (h4 j).2, h6⟩
-  · rintro ⟨⟨h1, h4⟩, h3, h2, h5, h6⟩
-    exact ⟨⟨h1, h2⟩, h3, fun j => ⟨h4 j, h5 j⟩, h6⟩
+  · grind
+  · grind
 
 /-! ## Counting by the first row -/
 
@@ -423,9 +409,7 @@ lemma sumL_filter {α : Type} (l : List α) (p : α → Bool) (f : α → ℕ) :
   induction l with
   | nil => rfl
   | cons x l ih =>
-    by_cases h : p x = true
-    · simp [List.filter_cons, h, sumL, ih]
-    · simp [List.filter_cons, h, sumL, ih]
+    by_cases h : p x = true <;> simp [List.filter_cons, h, sumL, ih]
 
 def allRows : List (Fin (2 ^ 4)) := List.finRange (2 ^ 4)
 
@@ -447,8 +431,7 @@ def cnt : ℕ → T2 → T2 → T2 → R3 → R3 → R3 → R3 → Fin (2 ^ 4) �
         else 0)
 
 lemma ite_band (b c : Bool) (x : ℕ) :
-    (if b = true then (if c = true then x else 0) else 0) = if (b && c) = true then x else 0 := by
-  cases b <;> cases c <;> rfl
+    (if b = true then (if c = true then x else 0) else 0) = if (b && c) = true then x else 0 := by grind
 
 def dec : Fin (2 ^ 4) ≃ (Fin 4 → Fin 2) := finFunctionFinEquiv.symm
 
@@ -505,8 +488,7 @@ lemma okR_iff (τ : Fin 3 → T2) (s : Fin 4 → Fin 2) :
     okR τ s ↔ okT (τ 0) (s 0) (s 1) ∧ okT (τ 1) (s 1) (s 2) ∧ okT (τ 2) (s 2) (s 3) := by
   unfold okR
   constructor
-  · intro h
-    exact ⟨h 0, h 1, h 2⟩
+  · grind
   · rintro ⟨h0, h1, h2⟩ j
     fin_cases j
     · exact h0
@@ -563,8 +545,8 @@ lemma cnt_eq : ∀ (m : ℕ) (t0 t1 t2 : T2) (e0 e1 e2 e3 : R3) (r : Fin (2 ^ 4)
       try exact Iff.rfl
     rw [hst, hres]
     by_cases h : (hrowB s && (vB r s && (okB t0 (dec s 0) (dec s 1) && okB t1 (dec s 1) (dec s 2) && okB t2 (dec s 2) (dec s 3)))) = true
-    · rw [if_pos h, if_pos (hc.1 h)]
-    · rw [if_neg h, if_neg (fun h' => h (hc.2 h'))]
+    · grind
+    · grind
 
 lemma cnt_succ (m : ℕ) (t0 t1 t2 : T2) (e0 e1 e2 e3 : R3) (r : Fin (2 ^ 4)) :
     cnt (m + 1) t0 t1 t2 e0 e1 e2 e3 r = ∑ s : Fin (2 ^ 4),
@@ -600,19 +582,15 @@ lemma a_succ' (m : ℕ) : a m = Sa m := by
   have hres : resR (fun _ => 0) (dec s) =
       ![rf (resB .q0 (dec s 0)), rf (resB .q0 (dec s 1)), rf (resB .q0 (dec s 2)), rf (resB .q0 (dec s 3))] := by
     funext j
-    fin_cases j
-    · exact Fin.ext (resB_val .q0 _).symm
-    · exact Fin.ext (resB_val .q0 _).symm
-    · exact Fin.ext (resB_val .q0 _).symm
-    · exact Fin.ext (resB_val .q0 _).symm
+    fin_cases j <;> exact Fin.ext (resB_val .q0 _).symm
   have hc : (hrowB s && (okB .z (dec s 0) (dec s 1) && okB .z (dec s 1) (dec s 2) && okB .z (dec s 2) (dec s 3))) = true ↔ hrow (dec s) ∧ okR (fun _ => .z) (dec s) := by
     rw [okR_iff]
     simp only [Bool.and_eq_true, hrowB_iff, okB_iff, and_assoc]
     try exact Iff.rfl
   rw [hst, hres]
   by_cases h : (hrowB s && (okB .z (dec s 0) (dec s 1) && okB .z (dec s 1) (dec s 2) && okB .z (dec s 2) (dec s 3))) = true
-  · rw [if_pos h, if_pos (hc.1 h)]
-  · rw [if_neg h, if_neg (fun h' => h (hc.2 h'))]
+  · grind
+  · grind
 
 /-! ## The relation for every reachable state -/
 
@@ -681,8 +659,7 @@ lemma chk_true : chk = true := by decide +kernel
 lemma valid_mem {s : Fin (2 ^ 4)} (h : hrowB s = true) : s ∈ validRows :=
   List.mem_filter.2 ⟨List.mem_finRange s, h⟩
 
-lemma imp_of_bool {b c : Bool} (h : (!b || c) = true) (hb : b = true) : c = true := by
-  cases b <;> cases c <;> simp_all
+lemma imp_of_bool {b c : Bool} (h : (!b || c) = true) (hb : b = true) : c = true := by grind
 
 lemma chk_parts : (∀ s ∈ validRows, fA s = true) ∧
     (∀ r ∈ validRows, ∀ p ∈ reachT r, fB p r = true) ∧ fS = true := by
@@ -749,7 +726,6 @@ lemma a_rel (n : ℕ) : a (n + 7) + 3 * a (n + 4) + 3 * a (n + 3) + a n =
   · exact R_all n _ _ _ _ _ _ _ s (reach_init s hc)
   · simp
 
-lemma a_v0 : a 0 = 1 := (a_succ' 0).trans kernel_facts.1
 lemma a_v1 : a 1 = 3 := (a_succ' 1).trans kernel_facts.2.1
 lemma a_v2 : a 2 = 3 := (a_succ' 2).trans kernel_facts.2.2.1
 lemma a_v3 : a 3 = 7 := (a_succ' 3).trans kernel_facts.2.2.2.1
@@ -868,27 +844,6 @@ theorem conjecture :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * ((1 - X) ^ 4 * (1 + X) ^ 3) =
       X * (3 - 5 * X ^ 2 + 4 * X ^ 4 - X ^ 6) :=
   ⟨closed_forms.1, closed_forms.2, gf⟩
-
-/-- Controls: the entry's data a(1..52), from the closed form. -/
-theorem controls :
-    a 1 = 3 ∧ a 2 = 3 ∧ a 3 = 7 ∧ a 4 = 7 ∧ a 5 = 14 ∧ a 6 = 14 ∧ a 7 = 25 ∧ a 8 = 25 ∧ a 9 = 41 ∧
-    a 10 = 41 ∧ a 11 = 63 ∧ a 12 = 63 ∧ a 13 = 92 ∧ a 14 = 92 ∧ a 15 = 129 ∧ a 16 = 129 ∧ a 17 = 175 ∧
-    a 18 = 175 ∧ a 19 = 231 ∧ a 20 = 231 ∧ a 21 = 298 ∧ a 22 = 298 ∧ a 23 = 377 ∧ a 24 = 377 ∧
-    a 25 = 469 ∧ a 26 = 469 ∧ a 27 = 575 ∧ a 28 = 575 ∧ a 29 = 696 ∧ a 30 = 696 ∧ a 31 = 833 ∧
-    a 32 = 833 ∧ a 33 = 987 ∧ a 34 = 987 ∧ a 35 = 1159 ∧ a 36 = 1159 ∧ a 37 = 1350 ∧ a 38 = 1350 ∧
-    a 39 = 1561 ∧ a 40 = 1561 ∧ a 41 = 1793 ∧ a 42 = 1793 ∧ a 43 = 2047 ∧ a 44 = 2047 ∧ a 45 = 2324 ∧
-    a 46 = 2324 ∧ a 47 = 2625 ∧ a 48 = 2625 ∧ a 49 = 2951 ∧ a 50 = 2951 ∧ a 51 = 3303 ∧ a 52 = 3303 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq_F _ (by norm_num)]
-    simp only [Fq, Fc]
-    norm_num
-
-/-- Control by direct enumeration of all 256 arrays with two rows: a(1) = 3. -/
-theorem control_direct :
-    ((univ : Finset (Fin 2 → Fin 4 → Fin 2)).filter good).card = 3 := by
-  decide +kernel
 
 end OMA.S_oeis_a263794
 

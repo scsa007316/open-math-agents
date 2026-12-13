@@ -3,7 +3,6 @@ import Mathlib
 
 -- Step Erdos396.erdos_396.R32.H1: the second-octave band (valuation of centralBinom n at a prime p
 -- with 2 p ≤ n < 3 p is [5 p ≤ 2 n]) and the resulting divisibility criterion.
--- Credit: @faddat (helper lemmas from our own Erdos396.erdos_396.R37.H1 proof)
 
 /-! Legendre for `n < p * p` and Kummer with one digit (`Nat.factorization_choose'`, bound 2);
 the criterion sorts each prime above the cutoff into `p > n` (valuation 0), the band `p ≤ n < 2 p`
@@ -47,8 +46,8 @@ theorem cb2 {n p : ℕ} (hp : p.Prime) (h : 2 * n < p * p) :
     show Finset.Ico 1 2 = {1} by decide, Finset.filter_singleton, pow_one, ← two_mul]
   split_ifs <;> simp
 
-theorem part1 (m k n p : ℕ) (hm : 1 ≤ m) (hkn : k < n) (hp : p.Prime) (hmp : 2 * (m + 1) ≤ p)
-    (hkp : k < p) (hlo : m * p ≤ n) (hhi : n < (m + 1) * p) :
+theorem part1 (m k n p : ℕ) (hm : 1 ≤ m) (hkn : k < n) (hp : p.Prime)
+    (hkp : k < p := by omega) (hmp : 2 * (m + 1) ≤ p := by omega) (hlo : m * p ≤ n := by omega) (hhi : n < (m + 1) * p := by omega) :
     (n.centralBinom).factorization p = (if (2 * m + 1) * p ≤ 2 * n then 1 else 0) ∧
     (n.descFactorial (k + 1)).factorization p ≤ 1 := by
   have e1 : 2 * (m + 1) * p ≤ p * p := Nat.mul_le_mul_right p hmp
@@ -68,30 +67,28 @@ theorem clause1 (k n p : ℕ) (h4 : 4 < p) (hp : p.Prime) (hlo : p ≤ n) (hhi :
     (k < p → (n.descFactorial (k + 1)).factorization p ≤ 1) := by
   by_cases hkn : k < n
   · refine ⟨?_, fun hkp => ?_⟩
-    · have := (part1 1 0 n p le_rfl (by omega) hp (by omega) (by omega) (by omega) (by omega)).1
+    · have := (part1 1 0 n p le_rfl (by omega) hp).1
       simpa using this
-    · exact (part1 1 k n p le_rfl hkn hp (by omega) hkp (by omega) (by omega)).2
+    · exact (part1 1 k n p le_rfl hkn hp hkp).2
   · refine ⟨?_, fun _ => ?_⟩
-    · have := (part1 1 0 n p le_rfl (by omega) hp (by omega) (by omega) (by omega) (by omega)).1
+    · have := (part1 1 0 n p le_rfl (by omega) hp).1
       simpa using this
-    · rw [Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)]
-      simp
+    · grind
 
 theorem clause2 (k n p : ℕ) (h6 : 6 < p) (hp : p.Prime) (hlo : 2 * p ≤ n) (hhi : n < 3 * p) :
     (n.centralBinom).factorization p = (if 5 * p ≤ 2 * n then 1 else 0) ∧
     (k < p → (n.descFactorial (k + 1)).factorization p ≤ 1) := by
   by_cases hkn : k < n
   · refine ⟨?_, fun hkp => ?_⟩
-    · have := (part1 2 0 n p (by norm_num) (by omega) hp (by omega) (by omega) (by omega)
-        (by omega)).1
+    · have := (part1 2 0 n p (by norm_num) (by omega) hp
+        ).1
       simpa using this
-    · exact (part1 2 k n p (by norm_num) hkn hp (by omega) hkp (by omega) (by omega)).2
+    · exact (part1 2 k n p (by norm_num) hkn hp hkp).2
   · refine ⟨?_, fun _ => ?_⟩
-    · have := (part1 2 0 n p (by norm_num) (by omega) hp (by omega) (by omega) (by omega)
-        (by omega)).1
+    · have := (part1 2 0 n p (by norm_num) (by omega) hp
+        ).1
       simpa using this
-    · rw [Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)]
-      simp
+    · grind
 
 end E396R32H1
 
@@ -105,10 +102,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R32.H1 := by
   constructor
   · intro h
     refine ⟨fun p _ _ => h p, fun p hp h3 hpn hdvd => ?_, fun p h6 hp h2 h5 hdvd => ?_⟩
-    · have h5 : 4 < p := by
-        have := hp.two_le
-        have : p ≠ 4 := by rintro rfl; exact absurd hp (by decide)
-        omega
+    · have h5 : 4 < p := by grind
       have hc := (clause1 k n p h5 hp hpn (by omega)).1
       rw [if_neg (by omega)] at hc
       have hv := h p
@@ -143,11 +137,11 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R32.H1 := by
           by_cases hb : n < 2 * p
           · obtain ⟨hcb, hdf⟩ := clause1 k n p (by omega) hp hpn hb
             by_cases h3' : 3 * p ≤ 2 * n
-            · rw [hcb, if_pos h3']; exact hdf hkp
-            · exact zero_of (h2 p hp (by omega) hpn)
+            · grind
+            · grind
           · push_neg at hb
             obtain ⟨hcb, hdf⟩ := clause2 k n p h6 hp hb hn3
             by_cases h5 : 5 * p ≤ 2 * n
-            · rw [hcb, if_pos h5]; exact hdf hkp
-            · exact zero_of (h3 p h6 hp hb (by omega))
+            · grind
+            · grind
     · simp [Nat.factorization_eq_zero_of_not_prime _ hp]

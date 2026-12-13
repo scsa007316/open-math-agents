@@ -3,7 +3,6 @@ import Mathlib
 
 -- Step Erdos1052.erdos_1052.R36.H1: the even-exponent 1 (mod 4) law, the valuation at primes
 -- q = 3 (mod 4) through odd-exponent donors only, and non-squareness.
--- Credit: @faddat
 
 /-!
 For even `e`, `p ^ e` is a square: `1 + p ^ e = 2 (mod 4)` for odd `p`, and `p ^ e = -1 (mod r)` forces
@@ -15,20 +14,11 @@ with `a` even: a parity contradiction. A square has all exponents even.
 
 namespace OMA.E1052R36H1
 
-theorem oddpow (p j m : ℕ) (hm : 2 ≤ m) (h : p ^ 2 % m = 1) : p ^ (2 * j + 1) % m = p % m := by
-  rw [pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod, h, one_pow,
-    Nat.one_mod_eq_one.mpr (by omega), one_mul, Nat.mod_mod]
-
 theorem evenpow (p j m : ℕ) (h : p ^ 2 % m = 1) : p ^ (2 * j) % m = 1 % m := by
   rw [pow_mul, Nat.pow_mod, h, one_pow]
 
 theorem sq_mod4 (p : ℕ) (hp : p % 2 = 1) : p ^ 2 % 4 = 1 := by
   have : p % 4 = 1 ∨ p % 4 = 3 := by omega
-  rw [Nat.pow_mod]
-  rcases this with h | h <;> rw [h] <;> norm_num
-
-theorem sq_mod3 (p : ℕ) (hp : p % 3 ≠ 0) : p ^ 2 % 3 = 1 := by
-  have : p % 3 = 1 ∨ p % 3 = 2 := by omega
   rw [Nat.pow_mod]
   rcases this with h | h <;> rw [h] <;> norm_num
 
@@ -107,7 +97,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R36.H1 := by
       · have hev : Even (n.factorization p) := by
           rcases Nat.even_or_odd (n.factorization p) with h | h
           · exact h
-          · exact absurd ⟨hpq, h⟩ hc
+          · grind
         have := r_mod4 p _ q hev hq hq2 hd
         omega
   -- some exponent is odd
@@ -118,8 +108,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R36.H1 := by
       Nat.not_odd_iff_even.mp (hall p hp)
     have h3 : ¬ 3 ∣ n := by
       intro h3
-      have h3' : 3 ∣ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
-        rw [hsig]; exact h3.mul_left 2
+      have h3' : 3 ∣ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by grind
       obtain ⟨p, hp, hd⟩ := (Nat.prime_three.prime.dvd_finset_prod_iff _).mp h3'
       obtain ⟨j, hj⟩ := hall' p hp
       rw [hj, ← two_mul, pow_mul'] at hd
@@ -140,8 +129,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R36.H1 := by
       rw [← hprod, Finset.prod_nat_mod, Finset.prod_congr rfl hq3, Finset.prod_const_one]
       norm_num
     have hw3 : 2 ^ n.primeFactors.card % 3 = 2 := by
-      have e : (∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p)) % 3 = 2 := by
-        rw [hsig, Nat.mul_mod, hn3]
+      have e : (∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p)) % 3 = 2 := by grind
       rw [Finset.prod_nat_mod, Finset.prod_congr rfl (fun p hp => by
         rw [Nat.add_mod, hq3 p hp] : ∀ p ∈ n.primeFactors, (1 + p ^ n.factorization p) % 3 = 2),
         Finset.prod_const] at e
@@ -154,9 +142,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R36.H1 := by
       · exact h
     have hcardO : (n.primeFactors.erase 2).card + 1 = n.primeFactors.card :=
       Finset.card_erase_add_one h2mem
-    have hevO : Even (n.primeFactors.erase 2).card := by
-      obtain ⟨j, hj⟩ := hodd
-      exact ⟨j, by omega⟩
+    have hevO : Even (n.primeFactors.erase 2).card := by grind
     have hq4 : ∀ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) % 4 = 2 := by
       intro p hp
       obtain ⟨j, hj⟩ := hall' p (Finset.mem_of_mem_erase hp)

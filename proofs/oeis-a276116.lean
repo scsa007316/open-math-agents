@@ -20,8 +20,8 @@ theorem inv_exists (A B : ℕ) (hB : 1 ≤ B) (h : Nat.Coprime A B) :
   rw [show (B - 1) * 1 + 1 = B by omega] at h2
   exact (Nat.modEq_zero_iff_dvd.mp (h2.trans (Nat.modEq_zero_iff_dvd.mpr dvd_rfl)))
 
-theorem twoforms (l c d : ℕ) (hl : l.Prime) (hc : ¬ l ∣ c) (t1 t2 : ℕ) (h12 : t1 < t2)
-    (hlt : t2 - t1 < l) (h1 : l ∣ c * t1 + d) (h2 : l ∣ c * t2 + d) : False := by
+theorem twoforms (l c d : ℕ) (hl : l.Prime) (hc : ¬ l ∣ c) (t1 t2 : ℕ)
+    (h1 : l ∣ c * t1 + d) (h2 : l ∣ c * t2 + d) (h12 : t1 < t2 := by norm_num) (hlt : t2 - t1 < l := by omega) : False := by
   have h3 : l ∣ c * (t2 - t1) := by
     have : c * (t2 - t1) = (c * t2 + d) - (c * t1 + d) := by
       rw [Nat.mul_sub]; omega
@@ -47,7 +47,7 @@ theorem adm (A B r s : ℕ) (hrs : B * s = A * r + 1) (hcop : Nat.Coprime A B)
     · exact hr 0 a0
     rcases hl.dvd_mul.1 (hc 1) with a1 | b1
     · exact hr 1 a1
-    exact twoforms l A s hl hA 0 1 (by norm_num) (by omega) b0 b1
+    exact twoforms l A s hl hA 0 1 b0 b1
   by_cases hA : l ∣ A
   · have hs : ∀ t, ¬ l ∣ A * t + s := by
       intro t h
@@ -60,24 +60,22 @@ theorem adm (A B r s : ℕ) (hrs : B * s = A * r + 1) (hcop : Nat.Coprime A B)
     swap; · exact hs 0 b0
     rcases hl.dvd_mul.1 (hc 1) with a1 | b1
     swap; · exact hs 1 b1
-    exact twoforms l B r hl hB 0 1 (by norm_num) (by omega) a0 a1
+    exact twoforms l B r hl hB 0 1 a0 a1
   have hl3 : 3 ≤ l := by
     rcases h2 with h | h
-    · have : l ≠ 2 := by rintro rfl; exact hA h
-      have := hl.two_le; omega
-    · have : l ≠ 2 := by rintro rfl; exact hB h
-      have := hl.two_le; omega
+    · grind
+    · grind
   by_contra hc
   simp only [not_exists, not_not] at hc
   rcases hl.dvd_mul.1 (hc 0) with a0 | b0 <;> rcases hl.dvd_mul.1 (hc 1) with a1 | b1 <;>
     rcases hl.dvd_mul.1 (hc 2) with a2 | b2
   all_goals first
-    | exact twoforms l B r hl hB 0 1 (by norm_num) (by omega) a0 a1
-    | exact twoforms l B r hl hB 0 2 (by norm_num) (by omega) a0 a2
-    | exact twoforms l B r hl hB 1 2 (by norm_num) (by omega) a1 a2
-    | exact twoforms l A s hl hA 0 1 (by norm_num) (by omega) b0 b1
-    | exact twoforms l A s hl hA 0 2 (by norm_num) (by omega) b0 b2
-    | exact twoforms l A s hl hA 1 2 (by norm_num) (by omega) b1 b2
+    | exact twoforms l B r hl hB 0 1 a0 a1
+    | exact twoforms l B r hl hB 0 2 a0 a2
+    | exact twoforms l B r hl hB 1 2 a1 a2
+    | exact twoforms l A s hl hA 0 1 b0 b1
+    | exact twoforms l A s hl hA 0 2 b0 b2
+    | exact twoforms l A s hl hA 1 2 b1 b2
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a276116.main := by
   intro hD n hn
@@ -116,8 +114,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a276116.main := by
       rw [show x = x - 1 + 1 by omega, pow_succ]
       simp only [Nat.add_sub_cancel]
       ring
-    have e2 : n ^ x * ((n + 1) ^ y * t + r) + 1 = (n + 1) ^ y * (n ^ x * t + s) := by
-      rw [mul_add, mul_add, ← hs]; ring
+    have e2 : n ^ x * ((n + 1) ^ y * t + r) + 1 = (n + 1) ^ y * (n ^ x * t + s) := by grind
     rw [e1, e2, cardFactors_mul (by positivity) hp.ne_zero,
       cardFactors_mul (by positivity) hq.ne_zero, cardFactors_apply_prime hp,
       cardFactors_apply_prime hq, cardFactors_pow, cardFactors_pow, ← hx, ← hy, mul_comm]

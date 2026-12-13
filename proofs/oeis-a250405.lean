@@ -4,7 +4,6 @@ import Mathlib
 -- Problem: A250405: numbers k such that the values of Euler phi on the divisors of k are pairwise
 -- distinct and are exactly the proper divisors of k+1. Conjecture: the last term is 4294967295.
 -- Upstream: formal-conjectures statements/oeis-a250405.lean:0 (declaration OMA.S_oeis_a250405.main)
--- Credit: @npnelson (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 /-!
@@ -26,8 +25,8 @@ open Finset OMA.S_oeis_a250405
 open scoped Pointwise
 
 /-- Adjoining a prime `p = 2 ^ a + 1` doubles the set of totients of divisors. -/
-lemma img_step (n p a : ℕ) (hp : p.Prime) (hn : ¬ p ∣ n)
-    (h : n.divisors.image Nat.totient = (range a).image (2 ^ ·)) (hpa : p - 1 = 2 ^ a) :
+lemma img_step (n p a : ℕ)
+    (h : n.divisors.image Nat.totient = (range a).image (2 ^ ·)) (hp : p.Prime := by norm_num) (hn : ¬ p ∣ n := by norm_num) (hpa : p - 1 = 2 ^ a := by norm_num) :
     (n * p).divisors.image Nat.totient = (range (2 * a)).image (2 ^ ·) := by
   have hd : (n * p).divisors = n.divisors ∪ n.divisors.image (· * p) := by
     rw [Nat.divisors_mul, hp.divisors]
@@ -37,11 +36,10 @@ lemma img_step (n p a : ℕ) (hp : p.Prime) (hn : ¬ p ∣ n)
     · rintro ⟨y, hy, z, (rfl | rfl), rfl⟩
       · left
         rwa [mul_one]
-      · right
-        exact ⟨y, hy, rfl⟩
+      · grind
     · rintro (hx | ⟨y, hy, rfl⟩)
-      · exact ⟨x, hx, 1, Or.inl rfl, mul_one x⟩
-      · exact ⟨y, hy, p, Or.inr rfl, rfl⟩
+      · grind
+      · grind
   have hφ : ∀ e ∈ n.divisors, Nat.totient (e * p) = Nat.totient e * 2 ^ a := by
     intro e he
     have hcop : Nat.Coprime e p :=
@@ -55,10 +53,8 @@ lemma img_step (n p a : ℕ) (hp : p.Prime) (hn : ¬ p ∣ n)
       ext x
       simp only [mem_image]
       constructor
-      · rintro ⟨_, ⟨e, he, rfl⟩, rfl⟩
-        exact ⟨_, ⟨e, he, rfl⟩, (hφ e he).symm⟩
-      · rintro ⟨_, ⟨e, he, rfl⟩, rfl⟩
-        exact ⟨_, ⟨e, he, rfl⟩, hφ e he⟩
+      · grind
+      · grind
     rw [h3, h, image_image]
     rfl
   rw [hd, image_union, h, h2]
@@ -66,17 +62,17 @@ lemma img_step (n p a : ℕ) (hp : p.Prime) (hn : ¬ p ∣ n)
   simp only [mem_union, mem_image, mem_range]
   constructor
   · rintro (⟨i, hi, rfl⟩ | ⟨i, hi, rfl⟩)
-    · exact ⟨i, by omega, rfl⟩
+    · grind
     · exact ⟨i + a, by omega, pow_add 2 i a⟩
   · rintro ⟨i, hi, rfl⟩
     rcases lt_or_ge i a with h1 | h1
-    · exact Or.inl ⟨i, h1, rfl⟩
+    · grind
     · refine Or.inr ⟨i - a, by omega, ?_⟩
       rw [← pow_add]
       congr 1
       omega
 
-lemma card_step (n p : ℕ) (hp : p.Prime) (hn : ¬ p ∣ n) :
+lemma card_step (n p : ℕ) (hp : p.Prime := by norm_num) (hn : ¬ p ∣ n := by norm_num) :
     (n * p).divisors.card = 2 * n.divisors.card := by
   have hcop : Nat.Coprime n p :=
     Nat.coprime_comm.1 ((Nat.Prime.coprime_iff_not_dvd hp).2 hn)
@@ -84,24 +80,23 @@ lemma card_step (n p : ℕ) (hp : p.Prime) (hn : ¬ p ∣ n) :
 
 lemma img32 : (4294967295 : ℕ).divisors.image Nat.totient = (range 32).image (2 ^ ·) := by
   have h0 : (1 : ℕ).divisors.image Nat.totient = (range 1).image (2 ^ ·) := by decide
-  have h1 := img_step 1 3 1 (by norm_num) (by norm_num) h0 (by norm_num)
-  have h2 := img_step (1 * 3) 5 (2 * 1) (by norm_num) (by norm_num) h1 (by norm_num)
-  have h3 := img_step (1 * 3 * 5) 17 (2 * (2 * 1)) (by norm_num) (by norm_num) h2 (by norm_num)
-  have h4 := img_step (1 * 3 * 5 * 17) 257 (2 * (2 * (2 * 1))) (by norm_num) (by norm_num) h3
-    (by norm_num)
-  have h5 := img_step (1 * 3 * 5 * 17 * 257) 65537 (2 * (2 * (2 * (2 * 1)))) (by norm_num)
-    (by norm_num) h4 (by norm_num)
+  have h1 := img_step 1 3 1 h0
+  have h2 := img_step (1 * 3) 5 (2 * 1) h1
+  have h3 := img_step (1 * 3 * 5) 17 (2 * (2 * 1)) h2
+  have h4 := img_step (1 * 3 * 5 * 17) 257 (2 * (2 * (2 * 1))) h3
+  have h5 := img_step (1 * 3 * 5 * 17 * 257) 65537 (2 * (2 * (2 * (2 * 1))))
+    h4
   have e : 1 * 3 * 5 * 17 * 257 * 65537 = 4294967295 := by norm_num
   have e2 : 2 * (2 * (2 * (2 * (2 * 1)))) = 32 := by norm_num
   rw [e, e2] at h5
   exact h5
 
 lemma card32 : (4294967295 : ℕ).divisors.card = 32 := by
-  have h1 := card_step 1 3 (by norm_num) (by norm_num)
-  have h2 := card_step (1 * 3) 5 (by norm_num) (by norm_num)
-  have h3 := card_step (1 * 3 * 5) 17 (by norm_num) (by norm_num)
-  have h4 := card_step (1 * 3 * 5 * 17) 257 (by norm_num) (by norm_num)
-  have h5 := card_step (1 * 3 * 5 * 17 * 257) 65537 (by norm_num) (by norm_num)
+  have h1 := card_step 1 3
+  have h2 := card_step (1 * 3) 5
+  have h3 := card_step (1 * 3 * 5) 17
+  have h4 := card_step (1 * 3 * 5 * 17) 257
+  have h5 := card_step (1 * 3 * 5 * 17 * 257) 65537
   have e : 1 * 3 * 5 * 17 * 257 * 65537 = 4294967295 := by norm_num
   rw [e] at h5
   rw [h5, h4, h3, h2, h1, Nat.divisors_one, card_singleton]
@@ -145,10 +140,7 @@ lemma bound (k : ℕ) (hT : T k) : k ≤ 4294967295 := by
     have hlt : q < k + 1 := by
       rcases lt_or_eq_of_le (Nat.le_of_dvd (by omega) hqk) with h | h
       · exact h
-      · exfalso
-        apply hqodd
-        rw [h]
-        omega
+      · grind
     obtain ⟨d, hd, hdq⟩ := hmem' q (Nat.mem_properDivisors.2 ⟨hqk, hlt⟩)
     have hd0 : d ≠ 0 := fun h => hk0 (by
       rw [h] at hd
@@ -206,10 +198,7 @@ lemma bound (k : ℕ) (hT : T k) : k ≤ 4294967295 := by
       exact pow_dvd_pow 2 (by omega)
     have h1 : 2 ^ 2 ^ 6 - 1 ∣ 2 ^ a - 1 := Nat.pow_sub_one_dvd_pow_sub_one 2 h64
     have h2 : 641 ∣ 2 ^ 2 ^ 6 - 1 := by norm_num
-    have h3 : 641 ∣ k := by
-      have hk2 : k = 2 ^ a - 1 := by omega
-      rw [hk2]
-      exact h2.trans h1
+    have h3 : 641 ∣ k := by grind
     obtain ⟨i, hi⟩ := htwo 641 h3
     rw [Nat.totient_prime (by norm_num)] at hi
     have h5 : 5 ∣ 2 ^ i := ⟨128, by omega⟩

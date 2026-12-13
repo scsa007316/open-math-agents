@@ -10,8 +10,12 @@ import Mathlib.Data.List.Nodup
 import Mathlib.Data.Nat.Bitwise
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Tactic.FinCases
+set_option maxHeartbeats 600000000 in
+section
+set_option maxRecDepth 20000 in
+section
+open OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H3_R1_H2_R1_H2_R1_H1_R1 (second_row)
 
--- Credit: @avivorly
 namespace WeightSixteenCubicGeometry
 
 open Finset
@@ -42,29 +46,10 @@ lemma mem_inner (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a b : F
 theorem outer_symm (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a b : Fin 8) :
     b ∈ outer A S a ↔ a ∈ outer A S b := by
   rw [mem_outer, mem_outer]
-  constructor <;> rintro ⟨different, p, outside, on_a, on_b⟩
-  · exact ⟨different.symm,p,outside,on_b,on_a⟩
-  · exact ⟨different.symm,p,outside,on_b,on_a⟩
+  constructor <;> rintro ⟨different, p, outside, on_a, on_b⟩ <;> exact ⟨different.symm,p,outside,on_b,on_a⟩
 
 theorem outer_irrefl (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a : Fin 8) :
     a ∉ outer A S a := by simp [mem_outer]
-
-lemma second_row (A : Fin 8 → Fin 111 → Bool) (p : Fin 111)
-    (rows : (Finset.univ.filter fun l => A l p = true).card = 2)
-    (a : Fin 8) (on_a : A a p = true) : ∃! b, b ≠ a ∧ A b p = true := by
-  let here : Finset (Fin 8) := Finset.univ.filter fun r => A r p = true
-  have contains_a : a ∈ here := Finset.mem_filter.mpr ⟨Finset.mem_univ _,on_a⟩
-  have residual : (here.erase a).card = 1 := by
-    rw [Finset.card_erase_of_mem contains_a]
-    exact Nat.sub_eq_of_eq_add rows
-  obtain ⟨b, represented⟩ := Finset.card_eq_one.mp residual
-  have iff_mem (r : Fin 8) : r ∈ here.erase a ↔ r ≠ a ∧ A r p = true := by
-    simp [here, Finset.mem_erase, Finset.mem_filter]
-  have hb : b ∈ here.erase a := by rw [represented]; exact Finset.mem_singleton_self b
-  refine ⟨b,(iff_mem b).mp hb,fun r hr => ?_⟩
-  have h := (iff_mem r).mpr hr
-  rw [represented] at h
-  exact Finset.mem_singleton.mp h
 
 lemma cardinal_inner (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111))
     (share : ∀ a b, a ≠ b → ∃! p, together A p a b)
@@ -118,12 +103,12 @@ theorem exterior_cubic (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111))
     ext b
     simp only [Finset.mem_union, mem_inner, mem_outer, Finset.mem_erase, Finset.mem_univ, and_true]
     constructor
-    · rintro (⟨different,_⟩ | ⟨different,_⟩) <;> exact different
+    · grind
     · intro different
       obtain ⟨p,on_rows,_⟩ := share a b different.symm
       by_cases inside : p ∈ S
-      · exact Or.inl ⟨different,p,inside,on_rows⟩
-      · exact Or.inr ⟨different,p,inside,on_rows⟩
+      · grind
+      · grind
   have count := Finset.card_union_of_disjoint separated
   rw [total, Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ, Fintype.card_fin, inner_four] at count
   omega
@@ -147,11 +132,9 @@ theorem normalize_first_neighbors (neighbors : Finset (Fin 8)) (size : neighbors
   let restore := Equiv.swap (initial 0) 0
   have restore_mem (j : Fin 8) : restore j ∈ neighbors ↔ j ∈ neighbors := by
     by_cases first : j = initial 0
-    · subst j
-      simpa only [restore, Equiv.swap_apply_left] using iff_of_false zero_outside initialZero
+    · grind
     by_cases second : j = 0
-    · subst j
-      simpa only [restore, Equiv.swap_apply_right] using iff_of_false initialZero zero_outside
+    · grind
     rw [show restore j = j from Equiv.swap_apply_of_ne_of_ne first second]
   refine ⟨initial.trans restore, Equiv.swap_apply_left _ _, ?_⟩
   intro j
@@ -178,25 +161,18 @@ lemma foldr_or_testBit (words : List Nat) (i : Nat) :
       constructor
       · intro h
         rcases h with bit | ⟨n, hn, bit⟩
-        · exact ⟨word, Or.inl rfl, bit⟩
-        · exact ⟨n, Or.inr hn, bit⟩
+        · grind
+        · grind
       · rintro ⟨n, h, bit⟩
         rcases h with rfl | mem
         · exact Or.inl bit
-        · exact Or.inr ⟨n, mem, bit⟩
+        · grind
 
 theorem bitMask_testBit (xs : List α) (chosen : α → Bool) (i : Nat) :
     (bitMask xs chosen).testBit i = true ↔ ∃ x, xs[i]? = some x ∧ chosen x = true := by
   rw [bitMask, foldr_or_testBit]
   constructor
-  · rintro ⟨n, member, set⟩
-    obtain ⟨⟨x,j⟩, hxj, rfl⟩ := List.mem_map.mp member
-    cases hx : chosen x with
-    | false => simp [hx] at set
-    | true =>
-      have ji : j = i := by simpa [hx, Nat.testBit_two_pow] using set
-      subst j
-      exact ⟨x, List.mk_mem_zipIdx_iff_getElem?.mp hxj, hx⟩
+  · grind
   · rintro ⟨x, hx, chosen_x⟩
     refine ⟨2^i, ?_, Nat.testBit_two_pow_self⟩
     apply List.mem_map.mpr
@@ -209,7 +185,6 @@ lemma bitMask_getElem_testBit (xs : List α) (chosen : α → Bool) (i : ℕ) (i
   simp [List.getElem?_eq_getElem in_list]
 
 end FiniteSearchMasks
-
 
 namespace WeightSixteenCubicGraphs
 
@@ -235,7 +210,6 @@ def edgeIndex (i j : Nat) : Nat :=
   let b := max i j
   a * (15-a)/2 + (b-a-1)
 
-
 lemma countBits_correct (steps w : Nat) (S : Finset Nat) (size : S.card ≤ steps)
     (agreement : ∀ i, w.testBit i = true ↔ i ∈ S) : countBits steps w = S.card := by
   induction steps generalizing w S with
@@ -244,25 +218,17 @@ lemma countBits_correct (steps w : Nat) (S : Finset Nat) (size : S.card ≤ step
     exact empty.symm
   | succ n ih =>
     by_cases zero : w = 0
-    · have none : S = ∅ := by
-        ext i
-        rw [← agreement i, zero]
-        simp
+    · have none : S = ∅ := by grind
       simp [countBits, zero, none]
     · let i := w.log2
       have chosen : i ∈ S := (agreement i).mp (Nat.testBit_log2 zero)
       have bit : w.testBit i = true := Nat.testBit_log2 zero
-      have size' : (S.erase i).card ≤ n := by
-        rw [Finset.card_erase_of_mem chosen]
-        omega
+      have size' : (S.erase i).card ≤ n := by grind
       have reduced (j : Nat) :
           (w ^^^ 2^i).testBit j = true ↔ j ∈ S.erase i := by
         by_cases same : j = i
-        · subst j
-          simp [Nat.testBit_xor, Nat.testBit_two_pow_self, bit]
-        · simp only [Nat.testBit_xor, Nat.testBit_two_pow, Ne.symm same, decide_false,
-            Bool.xor_false, Finset.mem_erase]
-          exact (agreement j).trans ⟨fun hit => ⟨same,hit⟩, fun hit => hit.2⟩
+        · grind
+        · grind
       simp only [countBits, if_neg zero]
       change 1 + countBits n (w ^^^ 2^i) = _
       rw [ih _ _ size' reduced, Finset.card_erase_of_mem chosen]
@@ -311,10 +277,6 @@ lemma index_of_pair (v : Fin 8) (i : Fin 28)
       edgeIndex v.val (neighbor v i).val = i.val := by decide +kernel
   exact Numeric v i joined
 
-lemma neighbor_different (v : Fin 8) (i : Fin 28) : neighbor v i ≠ v := by
-  have Numeric : ∀ v : Fin 8, ∀ i : Fin 28, neighbor v i ≠ v := by decide +kernel
-  exact Numeric v i
-
 lemma ordered_pair_exists (v w : Fin 8) (different : v ≠ w) :
     ∃ i : Fin 28, pairOf i = (v,w) ∨ pairOf i = (w,v) := by
   have Numeric : ∀ v w : Fin 8, v ≠ w →
@@ -343,8 +305,7 @@ theorem degree_encode (g : Fin 8 → Fin 8 → Bool) (symm : ∀ x y, g x y = g 
     simpa only [bs, Finset.mem_filter, Finset.mem_univ, true_and] using relevant_bit g symm v i
   have card_eq : bs.card = ns.card := by
     apply Finset.card_bij (fun i _ => neighbor v i)
-    · intro i hi
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ((chosen i).mp hi).2⟩
+    · grind
     · intro i hi j hj eq
       apply Fin.ext
       have left := index_of_pair v i ((chosen i).mp hi).1
@@ -363,13 +324,7 @@ theorem degree_encode (g : Fin 8 → Fin 8 → Bool) (symm : ∀ x y, g x y = g 
   let selected := bs.image Fin.val
   have count_selected : selected.card = bs.card := Finset.card_image_of_injective bs Fin.val_injective
   have bounded : ns.card ≤ 7 := by
-    have inside : ns ⊆ Finset.univ.erase v := by
-      intro w hw
-      refine Finset.mem_erase.mpr ⟨?_,Finset.mem_univ _⟩
-      intro same
-      subst w
-      have active := (Finset.mem_filter.mp hw).2
-      simp [loopfree] at active
+    have inside : ns ⊆ Finset.univ.erase v := by grind
     have count := Finset.card_le_card inside
     rwa [Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ, Fintype.card_fin] at count
   have agreement (i : Nat) :
@@ -379,14 +334,9 @@ theorem degree_encode (g : Fin 8 → Fin 8 → Bool) (symm : ∀ x y, g x y = g 
       · intro hit
         exact Finset.mem_image.mpr ⟨⟨i,within⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hit⟩, rfl⟩
-      · intro hi
-        obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hi
-        exact (Finset.mem_filter.mp hj).2
+      · grind
     · have bit := encode_off g i (Nat.le_of_not_gt within)
-      have absent : i ∉ selected := by
-        intro hi
-        obtain ⟨j,_,same⟩ := Finset.mem_image.mp hi
-        exact within (same ▸ j.isLt)
+      have absent : i ∉ selected := by grind
       simp [bit, absent]
   have values := countBits_correct 7 (encode g &&& rowMask v.val) selected
     (count_selected.trans card_eq ▸ bounded) agreement
@@ -454,26 +404,6 @@ lemma exteriorGraph_degree
     refine ⟨e.symm b, Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩,e.apply_symm_apply b⟩
     simp [exteriorGraph, hb]
 
-theorem encode_exterior_normalized
-    (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111))
-    (share : ∀ a b, a ≠ b → ∃! p, together A p a b)
-    (degree_two : ∀ p ∈ S, (Finset.univ.filter fun l => A l p = true).card = 2)
-    (line_four : ∀ a, (S.filter fun p => A a p = true).card = 4) :
-    ∃ e : Equiv.Perm (Fin 8), e 0 = 0 ∧
-      (encode (exteriorGraph A S e) &&& (2^7-1) = 7) ∧
-      ∀ v < 8, degree (encode (exteriorGraph A S e)) v = 3 := by
-  have actual := exterior_cubic A S share degree_two line_four
-  obtain ⟨e, fixed, across⟩ := normalize_first_neighbors (outer A S 0) (actual 0) (outer_irrefl A S 0)
-  have row (j : Fin 8) : exteriorGraph A S e 0 j = true ↔ j = 1 ∨ j = 2 ∨ j = 3 := by
-    simpa only [exteriorGraph, decide_eq_true_eq, fixed] using across j
-  refine ⟨e,fixed,first_row_encoding _ row,?_⟩
-  intro v small
-  let j : Fin 8 := ⟨v,small⟩
-  change degree (encode (exteriorGraph A S e)) j.val = 3
-  rw [degree_encode _ (exteriorGraph_symm A S e) (exteriorGraph_loopfree A S e),
-    exteriorGraph_degree]
-  exact actual (e j)
-
 end WeightSixteenCubicGraphs
 
 namespace WeightSixteenCubicGraphs
@@ -520,13 +450,8 @@ lemma low_extend (w offset width : Nat) :
   simp only [low, Nat.testBit_lor, Nat.testBit_land, Nat.testBit_two_pow_sub_one,
     Nat.testBit_shiftLeft, Nat.testBit_shiftRight]
   by_cases lower : i<offset
-  · have past : ¬ offset ≤ i := by omega
-    have inside : i<offset+width := by omega
-    simp [lower,past,inside]
-  · have reached : offset ≤ i := by omega
-    have same : i-offset+offset = i := Nat.sub_add_cancel reached
-    have next : i - offset < width ↔ i < offset + width := by omega
-    simp [lower,reached,next]
+  · grind
+  · grind
 
 lemma stage_complete (w : Nat) (v : Fin 7) (nodes : List Nat)
     (previous : low w (offset v) ∈ nodes) (good : degree w v.val = 3) :
@@ -598,12 +523,8 @@ def valid (record : Nat × (Nat × Nat)) : Bool :=
   decide (((List.range 8).map (imageOf record.2.2)).Nodup) &&
     representatives[record.2.1]? == some (moveWord record.1 record.2.2)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 600000000 in
 lemma checked : records.all valid = true := by rfl
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 600000000 in
 lemma covered_all : enumerate.all (fun w => (records.find w).1 == w) = true := by rfl
 
 theorem normalized_classification (w : Nat) (small : w < 2^28) (normal : low w 7 = 7)
@@ -706,8 +627,7 @@ lemma moveWord_bit (w packed bit : Nat) (checked : ((List.range 8).map (imageOf 
     cases active : w.testBit j with
     | false => simp [active] at bit_z
     | true =>
-      have target : edgeIndex (imageOf packed (pairOf addr).1.val) (imageOf packed (pairOf addr).2.val) = bit := by
-        simpa [active, Nat.testBit_two_pow] using bit_z
+      have target : edgeIndex (imageOf packed (pairOf addr).1.val) (imageOf packed (pairOf addr).2.val) = bit := by grind
       exact ⟨addr,active,target⟩
   · rintro ⟨j, active, target⟩
     refine ⟨2^bit, ?_, Nat.testBit_two_pow_self⟩
@@ -728,8 +648,8 @@ theorem encode_after_move (g : Fin 8 → Fin 8 → Bool) (symm : ∀ a b, g a b 
       (encode changed).testBit (movedEdge e i).val = (encode g).testBit i.val := by
     rw [encode_bit, encode_bit]
     rcases movedEdge_endpoints e i with one | two
-    · simp only [changed, one, Equiv.symm_apply_apply]
-    · simpa only [changed, two, Equiv.symm_apply_apply] using symm (pairOf i).2 (pairOf i).1
+    · grind
+    · grind
   apply Nat.eq_of_testBit_eq
   intro bit
   apply Bool.eq_iff_iff.mpr
@@ -740,11 +660,8 @@ theorem encode_after_move (g : Fin 8 → Fin 8 → Bool) (symm : ∀ a b, g a b 
     have reaches : (movedEdge e j).val = bit := congrArg Fin.val placed
     rw [← reaches, agreement]
     constructor
-    · rintro ⟨i, active, target⟩
-      have same := movedEdge_injective e (Fin.ext target)
-      exact same ▸ active
-    · intro active
-      exact ⟨j,active,rfl⟩
+    · grind
+    · grind
   · simp only [encode_off changed bit (Nat.le_of_not_gt small), Bool.false_eq_true, iff_false]
     rintro ⟨j,_,same⟩
     exact small (same ▸ (movedEdge e j).isLt)
@@ -761,14 +678,12 @@ theorem cubic_representative (g : Fin 8 → Fin 8 → Bool)
   let h : Fin 8 → Fin 8 → Bool := fun a b => g (base a) (base b)
   have hSymm (a b : Fin 8) : h a b = h b a := symmetric _ _
   have hLoop (a : Fin 8) : h a a = false := loopfree _
-  have hRow (j : Fin 8) : h 0 j = true ↔ j = 1 ∨ j = 2 ∨ j = 3 := by
-    simpa only [neighbors, h, fixed, Finset.mem_filter, Finset.mem_univ, true_and] using normal j
+  have hRow (j : Fin 8) : h 0 j = true ↔ j = 1 ∨ j = 2 ∨ j = 3 := by grind
   have hDegree (a : Fin 8) : (Finset.univ.filter fun b => h a b = true).card = 3 := by
     refine (show (Finset.univ.filter fun b => h a b = true).card =
         (Finset.univ.filter fun b => g (base a) b = true).card from ?_).trans (degreeThree (base a))
     apply Finset.card_bij (fun b _ => base b)
-    · intro b hb
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hb).2⟩
+    · grind
     · intro b _ c _ eq
       exact base.injective eq
     · intro b hb
@@ -801,7 +716,6 @@ theorem exterior_representative
   exact cubic_representative g (exteriorGraph_symm A S identity) (exteriorGraph_loopfree A S identity) cubic
 
 end WeightSixteenCubicGraphs
-
 
 namespace WeightSixteenTripleProjection
 
@@ -865,8 +779,6 @@ theorem free_internal_neighbors (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fi
     exact ⟨p,hp,((spec p hp).2 b ⟨ne,onBoth.2⟩).symm⟩
 
 end WeightSixteenTripleProjection
-
-
 
 namespace WeightSixteenSaturatedColumn
 
@@ -978,8 +890,6 @@ theorem free_points_on_heavy_line
 
 end WeightSixteenSaturatedColumn
 
-
-
 namespace WeightSixteenTripleNumerics
 
 open Finset
@@ -1001,8 +911,6 @@ def rep (i : Fin 6) : Nat := representatives[i.val]!
 
 def tripleSets : List (Finset (Fin 8)) := [{0,1,2}, {0,1,3}, {0,1,4}, {0,1,5}, {0,1,6}, {0,1,7}, {0,2,3}, {0,2,4}, {0,2,5}, {0,2,6}, {0,2,7}, {0,3,4}, {0,3,5}, {0,3,6}, {0,3,7}, {0,4,5}, {0,4,6}, {0,4,7}, {0,5,6}, {0,5,7}, {0,6,7}, {1,2,3}, {1,2,4}, {1,2,5}, {1,2,6}, {1,2,7}, {1,3,4}, {1,3,5}, {1,3,6}, {1,3,7}, {1,4,5}, {1,4,6}, {1,4,7}, {1,5,6}, {1,5,7}, {1,6,7}, {2,3,4}, {2,3,5}, {2,3,6}, {2,3,7}, {2,4,5}, {2,4,6}, {2,4,7}, {2,5,6}, {2,5,7}, {2,6,7}, {3,4,5}, {3,4,6}, {3,4,7}, {3,5,6}, {3,5,7}, {3,6,7}, {4,5,6}, {4,5,7}, {4,6,7}, {5,6,7}]
 
-set_option maxHeartbeats 25000000 in
-set_option maxRecDepth 4096 in
 lemma card_three_listed : ∀ T : Finset (Fin 8), T.card = 3 → T ∈ tripleSets := by
   decide +kernel
 
@@ -1012,8 +920,6 @@ def verify_excluded (i : Fin 6) : Bool :=
   if permissibleWord (rep i) then true
   else tripleSets.all (fun T => !decide (CanHold (adj (rep i)) T))
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 12000 in
 lemma excluded_checks : ∀ i : Fin 6, verify_excluded i = true := by decide +kernel
 
 theorem verify_one (i : Fin 6) (has : ∃ T : Finset (Fin 8), CanHold (adj (rep i)) T) :
@@ -1030,30 +936,6 @@ theorem verify_one (i : Fin 6) (has : ∃ T : Finset (Fin 8), CanHold (adj (rep 
     have deny := List.all_eq_true.mp data_ T member
     simp only [hT,decide_true,Bool.not_true] at deny
     contradiction
-
-set_option maxHeartbeats 20000000 in
-lemma only_one_triangle_check :
-    tripleSets.all (fun T => !decide (CanHold (adj 0x2e69807) T) || decide (T = {4,5,6})) = true := by rfl
-
-lemma unique_triangle (T : Finset (Fin 8)) (ht : CanHold (adj 0x2e69807) T) : T = {4,5,6} := by
-  have member : T ∈ tripleSets :=
-    card_three_listed T ht.1
-  have h := List.all_eq_true.mp only_one_triangle_check T member
-  simpa only [ht,decide_true,Bool.not_true,Bool.false_or,decide_eq_true_eq] using h
-
-theorem verify_two (i : Fin 6)
-    (has : ∃ T U : Finset (Fin 8), CanHold (adj (rep i)) T ∧ CanHold (adj (rep i)) U ∧ Disjoint T U) :
-      rep i = 0x35a5807 := by
-  obtain ⟨T,U,hT,hU,apart⟩ := has
-  rcases verify_one i ⟨T,hT⟩ with h | h
-  · rw [h] at hT hU
-    have same := (unique_triangle T hT).trans (unique_triangle U hU).symm
-    subst U
-    have zero := (Finset.disjoint_self_iff_empty T).mp apart
-    have card := hT.1
-    rw [zero,Finset.card_empty] at card
-    omega
-  · exact h
 
 lemma representatives_count : representatives.length = 6 := rfl
 
@@ -1086,8 +968,6 @@ lemma recover_adjacency (G : Fin 8 → Fin 8 → Bool) (symm : ∀ a b, G a b = 
   · simpa only [ba] using (show G b a = true ↔ G a b = true by rw [symm b a])
 
 end WeightSixteenTripleNumerics
-
-
 
 namespace WeightSixteenTripleNumerics
 
@@ -1173,8 +1053,6 @@ theorem geometry_allows_triangle (M : Fin 8 ⊕ Fin 72 → Fin 111 → Bool) (S 
 
 end WeightSixteenTripleNumerics
 
-
-
 namespace WeightSixteenTripleNumerics
 
 open Finset WeightSixteenCubicGraphs
@@ -1215,7 +1093,6 @@ lemma word_model_syntax (M : Fin 8 ⊕ Fin 72 → Fin 111 → Bool) (S : Finset 
   exact and_congr (not_congr e.injective.eq_iff.symm) Iff.rfl
 
 end WeightSixteenTripleNumerics
-
 
 theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1.H1 := by
   classical

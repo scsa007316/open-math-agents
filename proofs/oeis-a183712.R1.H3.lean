@@ -1,8 +1,9 @@
 import OMAReductions.R_oeis_a183712_R1
 import Mathlib
+set_option maxHeartbeats 1000000 in
+section
 
 -- Step `oeis-a183712.R1.H3`. The whole problem `oeis-a183712` is already proved on main (`proofs/oeis-a183712.lean`,
--- merged in pull request #41470 by @ppleskov). This file reuses that proof verbatim, renaming its
 -- final theorem to `oma_root_main`, and derives the step from it.
 namespace OMA.Helpers_a183712
 open OMA.S_oeis_a183712
@@ -23,20 +24,6 @@ theorem itF_add (m n : ℕ) (v : Fin K → ℤ) : itF M (m + n) v = itF M m (itF
   | zero => simp [itF]
   | succ m ih => rw [show m + 1 + n = (m + n) + 1 by omega]; simp only [itF, ih]
 
-theorem itF_lin (n : ℕ) (v : Fin K → ℤ) (j : Fin K) :
-    itF M n v j = ∑ i, v i * itF M n (Pi.single i 1) j := by
-  induction n generalizing j with
-  | zero =>
-    simp only [itF, Pi.single_apply]
-    rw [Finset.sum_eq_single j (fun b _ hb => by simp [Ne.symm hb]) (by simp)]
-    simp
-  | succ n ih =>
-    simp only [itF, stepF]
-    simp_rw [ih, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-    ring
-
 def stepL (v : List ℤ) : List ℤ := (List.finRange K).map fun j => ∑ i : Fin K, M i j * v.getD i 0
 
 def itL : ℕ → List ℤ → List ℤ
@@ -56,12 +43,6 @@ theorem itL_eq (n : ℕ) (v : List ℤ) (j : Fin K) :
     simp only [itL, itF, stepL, stepF]
     rw [getD_map_finRange]
     simp_rw [ih]
-
-def basisL (i : Fin K) : List ℤ := (List.finRange K).map fun k => if k = i then 1 else 0
-
-theorem basisL_getD (i k : Fin K) : (basisL i).getD k 0 = (Pi.single i (1 : ℤ) : Fin K → ℤ) k := by
-  unfold basisL
-  rw [getD_map_finRange, Pi.single_apply]
 
 def stepR (g : Fin K → ℤ) : Fin K → ℤ := fun i => ∑ j, M i j * g j
 
@@ -228,10 +209,8 @@ theorem cntR_succ (n : ℕ) (j : Fin 125) : cntR (n + 1) j = ∑ i, Mn i j * cnt
       unfold Mn
       rw [hc]
       by_cases h1 : Ok x
-      · by_cases h3 : BlockOK (x (Fin.last n)) (rowOf j)
-        · rw [if_pos ⟨h1, h3⟩, if_pos h3, if_pos h1]
-        · rw [if_neg (fun h => h3 h.2), if_neg h3, zero_mul]
-      · rw [if_neg (fun h => h1 h.1), if_neg h1, mul_zero]
+      · grind
+      · grind
     simp only [e, Finset.mul_sum]
     rw [Finset.sum_comm]
   · intro r _ hr
@@ -290,7 +269,6 @@ theorem N2 : (N 2 : ℤ) = 340 := by rw [N_val]; decide +kernel
 theorem N3 : (N 3 : ℤ) = 1080 := by rw [N_val]; decide +kernel
 
 open Filter Topology in
-set_option maxHeartbeats 1000000 in
 theorem asym (b : ℕ → ℝ) (h0 : b 0 = 5) (h1 : b 1 = 17) (h2 : b 2 = 54)
     (hrec : ∀ t, b (t + 3) = 3 * b (t + 2) + b (t + 1) - b t) :
     ∃ k c : ℝ, IsGreatest {x : ℝ | x ^ 3 - 3 * x ^ 2 - x + 1 = 0} k ∧
@@ -313,16 +291,14 @@ theorem asym (b : ℕ → ℝ) (h0 : b 0 = 5) (h1 : b 1 = 17) (h2 : b 2 = 54)
   set r2 := (3 - r + s) / 2 with hr2d
   set r3 := (3 - r - s) / 2 with hr3d
   -- the other roots
-  have Q : ∀ x : ℝ, x ^ 3 - 3 * x ^ 2 - x + 1 = (x - r) * (x - r2) * (x - r3) := by
-    intro x; simp only [hr2d, hr3d]; linear_combination (x / 4 - r / 4) * hss + hr
+  have Q : ∀ x : ℝ, x ^ 3 - 3 * x ^ 2 - x + 1 = (x - r) * (x - r2) * (x - r3) := by grind
   have hr2l : 0.3 < r2 := by simp only [hr2d]; linarith
   have hr2u : r2 < 0.52 := by simp only [hr2d]; linarith
   have hr3l : -0.75 < r3 := by simp only [hr3d]; linarith
   have hr3u : r3 < -0.5 := by simp only [hr3d]; linarith
   have root : ∀ y : ℝ, y = r ∨ y = r2 ∨ y = r3 → ∀ t : ℕ, y ^ (t + 3) = 3 * y ^ (t + 2) + y ^ (t + 1) - y ^ t := by
     intro y hy t
-    have h3 : y ^ 3 - 3 * y ^ 2 - y + 1 = 0 := by
-      rw [Q]; rcases hy with rfl | rfl | rfl <;> ring
+    have h3 : y ^ 3 - 3 * y ^ 2 - y + 1 = 0 := by grind
     have : y ^ (t + 3) - 3 * y ^ (t + 2) - y ^ (t + 1) + y ^ t = y ^ t * (y ^ 3 - 3 * y ^ 2 - y + 1) := by ring
     rw [h3, mul_zero] at this; linarith
   have d12 : r - r2 ≠ 0 := by linarith
@@ -420,7 +396,6 @@ theorem asym (b : ℕ → ℝ) (h0 : b 0 = 5) (h1 : b 1 = 17) (h2 : b 2 = 54)
     have := ((tendsto_const_nhds (x := A / r)).add ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one hq2).const_mul (B / r))).add
       ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one hq3).const_mul (C / r))
     simpa using this
-
 
 open Filter Topology in
 theorem sol : ∃ k c : ℝ, IsGreatest {x : ℝ | x ^ 3 - 3 * x ^ 2 - x + 1 = 0} k ∧

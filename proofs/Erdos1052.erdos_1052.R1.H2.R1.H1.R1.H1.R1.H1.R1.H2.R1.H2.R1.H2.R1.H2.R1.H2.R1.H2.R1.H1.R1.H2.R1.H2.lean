@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1
--- Credit: @muhuuh
 
 /-!
 The hypotheses are contradictory. Since `a mod 808 = 404`, `2 ^ 404 + 1` divides `2 ^ a + 1`.
@@ -13,8 +12,8 @@ balance equation forbids.
 namespace OMA.P_Erdos1052_808_two_sources
 
 lemma lucas_ne_one' {p a e r : ℕ}
-    (hpow : (a : ZMod p) ^ e = ((r : ℕ) : ZMod p))
-    (hr : r % p ≠ 1 % p) : (a : ZMod p) ^ e ≠ 1 := by
+    (hpow : (a : ZMod p) ^ e = ((r : ℕ) : ZMod p) := by push_cast; reduce_mod_char)
+    (hr : r % p ≠ 1 % p := by norm_num) : (a : ZMod p) ^ e ≠ 1 := by
   rw [hpow]
   intro h
   have h1 : ((r : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by simpa using h
@@ -32,19 +31,19 @@ theorem prime_813402229 : Nat.Prime 813402229 := by
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (813402229 - 1) / 2 = 406701114 from by norm_num]
-      exact lucas_ne_one' (r := 813402228) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 813402228)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (813402229 - 1) / 3 = 271134076 from by norm_num]
-      exact lucas_ne_one' (r := 317987723) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 317987723)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (813402229 - 1) / 37 = 21983844 from by norm_num]
-      exact lucas_ne_one' (r := 795824218) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 795824218)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (813402229 - 1) / 1831987 = 444 from by norm_num]
-      exact lucas_ne_one' (r := 653316649) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 653316649)
 
 theorem prime_Q : Nat.Prime 2523228945996153559 := by
   refine lucas_primality 2523228945996153559 (3 : ZMod 2523228945996153559) ?_ (fun q hq hd => ?_)
@@ -60,27 +59,27 @@ theorem prime_Q : Nat.Prime 2523228945996153559 := by
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (2523228945996153559 - 1) / 2 = 1261614472998076779 from by norm_num]
-      exact lucas_ne_one' (r := 2523228945996153558) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 2523228945996153558)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (2523228945996153559 - 1) / 3 = 841076315332051186 from by norm_num]
-      exact lucas_ne_one' (r := 1974368488956435147) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 1974368488956435147)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (2523228945996153559 - 1) / 43 = 58679742930143106 from by norm_num]
-      exact lucas_ne_one' (r := 2085504406323798227) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 2085504406323798227)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (2523228945996153559 - 1) / 383 = 6588065133149226 from by norm_num]
-      exact lucas_ne_one' (r := 2363772513326694570) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 2363772513326694570)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (2523228945996153559 - 1) / 31393 = 80375527856406 from by norm_num]
-      exact lucas_ne_one' (r := 332718099501055114) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 332718099501055114)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq prime_813402229).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (2523228945996153559 - 1) / 813402229 = 3102067902 from by norm_num]
-      exact lucas_ne_one' (r := 1688675102040712314) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 1688675102040712314)
 
 theorem prime_P : Nat.Prime 4126631533969610752526181761 := by
   refine lucas_primality 4126631533969610752526181761 (3 : ZMod 4126631533969610752526181761) ?_
@@ -96,27 +95,23 @@ theorem prime_P : Nat.Prime 4126631533969610752526181761 := by
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (4126631533969610752526181761 - 1) / 2 = 2063315766984805376263090880 from by norm_num]
-      exact lucas_ne_one' (r := 4126631533969610752526181760) (by push_cast; reduce_mod_char)
-        (by norm_num)
+      exact lucas_ne_one' (r := 4126631533969610752526181760)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (4126631533969610752526181761 - 1) / 5 = 825326306793922150505236352 from by norm_num]
-      exact lucas_ne_one' (r := 2247408024010062696730800689) (by push_cast; reduce_mod_char)
-        (by norm_num)
+      exact lucas_ne_one' (r := 2247408024010062696730800689)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (4126631533969610752526181761 - 1) / 101 = 40857737960095155965605760 from by norm_num]
-      exact lucas_ne_one' (r := 16777216) (by push_cast; reduce_mod_char) (by norm_num)
+      exact lucas_ne_one' (r := 16777216)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (4126631533969610752526181761 - 1) / 25301 = 163101519069191366053760 from by norm_num]
-      exact lucas_ne_one' (r := 261023812150575871055972966) (by push_cast; reduce_mod_char)
-        (by norm_num)
+      exact lucas_ne_one' (r := 261023812150575871055972966)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq prime_Q).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
       rw [show (4126631533969610752526181761 - 1) / 2523228945996153559 = 1635456640 from by norm_num]
-      exact lucas_ne_one' (r := 2924703268466806144327913459) (by push_cast; reduce_mod_char)
-        (by norm_num)
+      exact lucas_ne_one' (r := 2924703268466806144327913459)
 
 end OMA.P_Erdos1052_808_two_sources
 

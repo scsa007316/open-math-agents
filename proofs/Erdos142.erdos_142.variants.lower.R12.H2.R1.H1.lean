@@ -35,11 +35,7 @@ lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
           card_range]
       · ext x
         simp [smul_eq_mul]
-    have hsub : (((range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) ⊆ S := by
-      intro x hx
-      simp only [Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio] at hx
-      obtain ⟨i, hi, rfl⟩ := hx
-      exact hall i hi
+    have hsub : (((range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) ⊆ S := by grind
     have h1 : (k : ℕ∞) ≤ 1 := h _ hsub hAP
     have h2 : k ≤ 1 := by exact_mod_cast h1
     omega
@@ -52,8 +48,7 @@ lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
         rw [heq]
         ext x
         constructor
-        · rintro ⟨n, -, rfl⟩
-          simp
+        · grind
         · intro hx
           have hx' : x = a := hx
           exact ⟨0, by exact_mod_cast (by omega : 0 < k), by simp [hx']⟩
@@ -70,12 +65,7 @@ lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
 /-- The set of cardinalities whose supremum defines `Erdos142.r k N`. -/
 lemma mem_cards {k N x : ℕ} :
     x ∈ {card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)} ↔
-      ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧ (S : Set ℕ).IsAPOfLengthFree k ∧ S.card = x := by
-  constructor
-  · rintro ⟨S, h1, h2, h3⟩
-    exact ⟨S, h1, h2, h3⟩
-  · rintro ⟨S, h1, h2, h3⟩
-    exact ⟨S, h1, h2, h3⟩
+      ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧ (S : Set ℕ).IsAPOfLengthFree k ∧ S.card = x := by grind
 
 lemma cards_bddAbove (k N : ℕ) : BddAbove
     {card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)} := by
@@ -95,11 +85,6 @@ lemma cards_nonempty (k N : ℕ) :
     {card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)}.Nonempty :=
   ⟨0, mem_cards.2 ⟨∅, by simp, by simpa using empty_free k, by simp⟩⟩
 
-/-- Any admissible set is a lower bound witness for `r k N`. -/
-lemma card_le_r {k N : ℕ} (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N)
-    (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ Erdos142.r k N :=
-  le_csSup (cards_bddAbove k N) (mem_cards.2 ⟨S, hS, hf, rfl⟩)
-
 /-- The supremum defining `r k N` is attained. -/
 lemma exists_card_eq_r (k N : ℕ) : ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧
     (S : Set ℕ).IsAPOfLengthFree k ∧ S.card = Erdos142.r k N :=
@@ -110,7 +95,6 @@ lemma r_le (k N : ℕ) : Erdos142.r k N ≤ N := by
   obtain ⟨S, hS, -, hc⟩ := exists_card_eq_r k N
   rw [← hc]
   simpa using Finset.card_le_card hS
-
 
 lemma free_of_lt_two {k : ℕ} (hk : k < 2) (S : Set ℕ) : S.IsAPOfLengthFree k := by
   interval_cases k
@@ -131,9 +115,7 @@ theorem main : ∀ k N : ℕ, ∀ S : Finset ℕ, S ⊆ Finset.Icc 1 N →
       card_le_max (Finset.Subset.refl S) (free_of_lt_two hk _)
     have h2 := r_le k N
     calc Erdos142.r k N * S.card ≤ N * Finset.maxAPFreeCard k S := Nat.mul_le_mul h2 h1
-      _ ≤ 2 * N * maxAPFreeCard k S := by
-          have := zero_le (N * maxAPFreeCard k S)
-          nlinarith
+      _ ≤ 2 * N * maxAPFreeCard k S := by grind
   · obtain ⟨B, hB, hBfree, hBcard⟩ := exists_card_eq_r k N
     rw [isAPOfLengthFree_iff hk] at hBfree
     have hfib : ∀ t ∈ range (2 * N),
@@ -169,13 +151,7 @@ theorem main : ∀ k N : ℕ, ∀ S : Finset ℕ, S ⊆ Finset.Icc 1 N →
         have h1 : x.1 = y.1 := hxy
         refine Prod.ext h1 ?_
         omega
-    have hmaps : ∀ x ∈ S ×ˢ B, x.1 + N - x.2 ∈ range (2 * N) := by
-      intro x hx
-      obtain ⟨hxS, hxB⟩ := mem_product.1 hx
-      have hs := mem_Icc.1 (hS hxS)
-      have hb := mem_Icc.1 (hB hxB)
-      rw [Finset.mem_range]
-      omega
+    have hmaps : ∀ x ∈ S ×ˢ B, x.1 + N - x.2 ∈ range (2 * N) := by grind
     have hcount := card_eq_sum_card_fiberwise hmaps
     rw [card_product] at hcount
     calc Erdos142.r k N * S.card = S.card * B.card := by rw [hBcard, mul_comm]

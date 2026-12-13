@@ -4,6 +4,10 @@ import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.List.OfFn
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 1000000 in
+section
 
 namespace A245211New
 
@@ -59,16 +63,6 @@ def legacyFastPrefix (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
 def minChoice (r : Nat) (P : Nat → Bool) (xs : List Nat) : Nat :=
   xs.foldr (fun j acc => if P j then Nat.min j acc else acc) r
 
-theorem minChoice_le (r : Nat) (P : Nat → Bool) (xs : List Nat) :
-    minChoice r P xs ≤ r := by
-  induction xs with
-  | nil => exact Nat.le_refl _
-  | cons x xs ih =>
-      simp only [minChoice, List.foldr_cons]
-      split
-      · exact Nat.le_trans (Nat.min_le_right _ _) ih
-      · exact ih
-
 theorem minChoice_le_mem (r : Nat) (P : Nat → Bool) (xs : List Nat) :
     ∀ j ∈ xs, P j = true → minChoice r P xs ≤ j := by
   induction xs with
@@ -78,14 +72,8 @@ theorem minChoice_le_mem (r : Nat) (P : Nat → Bool) (xs : List Nat) :
       simp only [List.mem_cons] at hj
       change (if P x then Nat.min x (minChoice r P xs) else minChoice r P xs) ≤ j
       by_cases hx : P x = true
-      · simp only [hx, ite_true]
-        rcases hj with rfl | hj
-        · exact Nat.min_le_left _ _
-        · exact Nat.le_trans (Nat.min_le_right _ _) (ih j hj hP)
-      · simp only [hx, Bool.false_eq_true, ite_false]
-        rcases hj with rfl | hj
-        · exact False.elim (hx hP)
-        · exact ih j hj hP
+      · grind
+      · grind
 
 theorem minChoice_selected (r : Nat) (P : Nat → Bool) (xs : List Nat) :
     minChoice r P xs = r ∨
@@ -97,18 +85,8 @@ theorem minChoice_selected (r : Nat) (P : Nat → Bool) (xs : List Nat) :
           if P x then Nat.min x (minChoice r P xs) else minChoice r P xs := rfl
       simp only [hstep]
       by_cases hx : P x = true
-      · simp only [hx, ite_true]
-        by_cases hle : x ≤ minChoice r P xs
-        · simpa only [Nat.min_eq_left hle] using
-            (Or.inr ⟨List.mem_cons_self, hx⟩ :
-              x = r ∨ x ∈ x :: xs ∧ P x = true)
-        · have hge : minChoice r P xs ≤ x := by omega
-          have he : Nat.min x (minChoice r P xs) = minChoice r P xs :=
-            Nat.min_eq_right hge
-          rw [he]
-          exact ih.imp_right (fun h => ⟨List.mem_cons_of_mem x h.1, h.2⟩)
-      · simp only [hx, ite_false]
-        exact ih.imp_right (fun h => ⟨List.mem_cons_of_mem x h.1, h.2⟩)
+      · grind
+      · grind
 
 theorem coefficient_one_of_absent (q : Nat) (spec : List (Nat × Nat)) (j : Nat)
     (habs : ∀ tp ∈ spec, tp.2 ≠ j) : coefficient q spec j = 1 := by
@@ -118,9 +96,7 @@ theorem coefficient_one_of_absent (q : Nat) (spec : List (Nat × Nat)) (j : Nat)
   | cons tp spec ih =>
       intro habs
       have ht : tp.2 ≠ j := habs tp (by simp)
-      have hs : ∀ u ∈ spec, u.2 ≠ j := by
-        intro u hu
-        exact habs u (by simp [hu])
+      have hs : ∀ u ∈ spec, u.2 ≠ j := by grind
       change (if tp.2 = j then (tp.1 % q * coefficient q spec j) % q
         else coefficient q spec j) = 1
       simpa only [ht, ite_false] using ih hs
@@ -141,9 +117,6 @@ def canonicalAnchor (r q : Nat) (spec : List (Nat × Nat)) : Nat :=
   minChoice r (fun j => decide (j < r ∧ coefficient q spec j % q = 0))
     (spec.map Prod.snd)
 
-theorem canonicalAnchor_le (r q : Nat) (spec : List (Nat × Nat)) :
-    canonicalAnchor r q spec ≤ r := minChoice_le _ _ _
-
 theorem canonicalAnchor_valid (r q : Nat) (spec : List (Nat × Nat))
     (h : canonicalAnchor r q spec < r) :
     coefficient q spec (canonicalAnchor r q spec) % q = 0 := by
@@ -159,7 +132,7 @@ theorem canonicalAnchor_le_zero (r q : Nat) (hq : 1 < q)
     (hz : coefficient q spec j % q = 0) : canonicalAnchor r q spec ≤ j := by
   apply minChoice_le_mem
   · exact zero_coefficient_mem_positions q hq spec j hz
-  · exact decide_eq_true ⟨hj, hz⟩
+  · grind
 
 theorem range_find_min (r : Nat) (P : Nat → Bool) (a : Nat)
     (ha : (List.range r).find? P = some a) :
@@ -211,8 +184,8 @@ theorem fastAnchorPrefix_eq (r q : Nat) (hq : 1 < q)
   unfold fastAnchorPrefix anchorPrefix
   rw [canonicalAnchor_find r q hq spec]
   by_cases h : canonicalAnchor r q spec < r
-  · simp only [h, ite_true]
-  · simp only [h, ite_false]
+  · grind
+  · grind
 
 def fastPrefix (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
   if q = 3 then fastAnchorPrefix r q spec
@@ -227,7 +200,7 @@ theorem fastPrefix_eq_legacy (r q : Nat) (spec : List (Nat × Nat)) :
   · subst q
     simp only [ite_true]
     exact fastAnchorPrefix_eq r 3 (by decide) spec
-  · simp only [hq, ite_false]
+  · grind
 
 def positionTest (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
   fastPrefix r q spec &&
@@ -237,21 +210,6 @@ def positionTest (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
 def exactSeed (d : Nat → Nat) : Nat → Nat
   | 0 => 0
   | k + 1 => d k * exactSeed d k + 2 ^ k
-
-/-- Reordering tokens leaves every modular coefficient unchanged. -/
-theorem coefficient_perm (q : Nat) {spec spec' : List (Nat × Nat)}
-    (hperm : List.Perm spec spec') (j : Nat) :
-    coefficient q spec j = coefficient q spec' j := by
-  induction hperm with
-  | nil => rfl
-  | cons tp h ih =>
-      simpa only [coefficient, List.foldr_cons] using
-        congrArg (fun acc : Nat =>
-          if tp.2 = j then (tp.1 % q * acc) % q else acc) ih
-  | swap a b spec =>
-      by_cases ha : a.2 = j <;> by_cases hb : b.2 = j <;>
-        simp [coefficient, ha, hb, Nat.mul_comm, Nat.mul_left_comm]
-  | trans h₁ h₂ ih₁ ih₂ => exact ih₁.trans ih₂
 
 end A245211New
 
@@ -512,20 +470,14 @@ theorem allocate_prime_tokens {ι : Type*} [Fintype ι] [DecidableEq ι]
   | cons q L ih =>
       intro hL d hprod
       have hq : q.Prime := hL q (by simp)
-      have htailprime : ∀ t ∈ L, t.Prime := by
-        intro t ht
-        exact hL t (by simp [ht])
+      have htailprime : ∀ t ∈ L, t.Prime := by grind
       have hqdiv : q ∣ ∏ i, d i := by
         rw [hprod, List.prod_cons]
         exact dvd_mul_right q L.prod
       obtain ⟨a, _, ha⟩ := (hq.prime.dvd_finsetProd_iff d).mp hqdiv
       obtain ⟨c, hc⟩ := ha
       let rest : ι → ℕ := fun i => if a = i then c else d i
-      have hpoint (i : ι) : d i = (if a = i then q else 1) * rest i := by
-        by_cases hai : a = i
-        · subst i
-          simpa [rest] using hc
-        · simp [rest, hai]
+      have hpoint (i : ι) : d i = (if a = i then q else 1) * rest i := by grind
       have hsplit : (∏ i, d i) = q * ∏ i, rest i := by
         calc
           (∏ i, d i) = ∏ i, ((if a = i then q else 1) * rest i) :=
@@ -608,8 +560,6 @@ namespace A245211New
 
 open Finset
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem exactSeed_relation (r : Nat) (p d : Nat → Nat)
     (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j) :
     ∀ k ≤ r, 2 ^ k * p k + exactSeed d k =
@@ -624,15 +574,11 @@ theorem exactSeed_relation (r : Nat) (p d : Nat → Nat)
             2 ^ k * (2 * p (k + 1) + 1) + d k * exactSeed d k := by
               simp only [exactSeed, pow_succ]
               ring
-        _ = d k * (2 ^ k * p k + exactSeed d k) := by
-              rw [hrec k (by omega)]
-              ring
+        _ = d k * (2 ^ k * p k + exactSeed d k) := by grind
         _ = (∏ j ∈ range (k + 1), d j) * p 0 := by
               rw [ih (by omega), prod_range_succ]
               ring
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem exactSeed_closed (r : Nat) (p d : Nat → Nat)
     (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j)
     (hclose : p r = p 0)
@@ -642,8 +588,6 @@ theorem exactSeed_closed (r : Nat) (p d : Nat → Nat)
   rw [hclose, hprod] at h
   nlinarith only [h]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem seedStep_correct (r q : Nat) (hq : 1 < q) (c d : Nat → Nat)
     (hc : ∀ j < r, c j % q = d j % q) :
     ∀ k ≤ r, seedStep q c k = (exactSeed d k % q, 2 ^ k % q) := by
@@ -658,29 +602,21 @@ theorem seedStep_correct (r q : Nat) (hq : 1 < q) (c d : Nat → Nat)
         rw [hc k (by omega)]
       · simp [pow_succ, Nat.mul_mod, Nat.mul_comm]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextResidue_correct (q d x y : Nat) (hq : 1 < q) (hodd : Odd q)
     (hrec : 2 * y + 1 = d * x) :
     nextResidue q (d % q) (x % q) = y % q := by
-  have hinv : 2 * ((q + 1) / 2) = q + 1 := by
-    obtain ⟨k, hk⟩ := hodd
-    omega
+  have hinv : 2 * ((q + 1) / 2) = q + 1 := by grind
   have hsum : d * x + (q - 1) = 2 * y + q := by omega
   calc
     nextResidue q (d % q) (x % q) =
         ((d * x + (q - 1)) * ((q + 1) / 2)) % q := by
           simp [nextResidue, Nat.add_mod, Nat.mul_mod]
     _ = ((2 * y + q) * ((q + 1) / 2)) % q := by rw [hsum]
-    _ = ((2 * ((q + 1) / 2)) * y + q * ((q + 1) / 2)) % q := by
-          congr 1
-          ring
+    _ = ((2 * ((q + 1) / 2)) * y + q * ((q + 1) / 2)) % q := by grind
     _ = y % q := by
           rw [hinv]
           simp [Nat.add_mul, Nat.add_mod, Nat.mul_mod]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem walkOK_correct (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (p c d : Nat → Nat)
     (hc : ∀ j < r, c j % q = d j % q)
@@ -706,8 +642,6 @@ theorem walkOK_correct (r q : Nat) (hq : 1 < q) (hodd : Odd q)
       exact ih (j + 1) (by omega)
 
 /- The same cyclic recurrence also closes the checked modular walk. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem closedWalk_correct (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (p c d : Nat → Nat)
     (hc : ∀ j < r, c j % q = d j % q)
@@ -741,8 +675,6 @@ theorem closedWalk_correct (r q : Nat) (hq : 1 < q) (hodd : Odd q)
       simp only [hunit, Bool.true_and, hnext]
       exact ih (j + 1) (by omega)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem closedPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (spec : List (Nat × Nat)) (p d : Nat → Nat)
     (hc : ∀ j < r, coefficient q spec j % q = d j % q)
@@ -756,10 +688,8 @@ theorem closedPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
   exact closedWalk_correct r q hq hodd p _ d hc hrec hclose hcop r 0 (by omega)
 
 /- The original value at the last endpoint agrees with the cyclic extension. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nat_cycle_value_mod (r : Nat) (_hr : 0 < r) (p : Nat → Nat)
-    (hclose : p r = p 0) (k : Nat) (hk : k ≤ r) :
+    (hclose : p r = p 0) (k : Nat) (hk : k ≤ r := by omega) :
     p (k % r) = p k := by
   by_cases hlt : k < r
   · rw [Nat.mod_eq_of_lt hlt]
@@ -769,8 +699,6 @@ theorem nat_cycle_value_mod (r : Nat) (_hr : 0 < r) (p : Nat → Nat)
 
 /- Extending the finite recurrence periodically makes it valid at every
 natural index, including across the original endpoint. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nat_cycle_mod_recurrence (r : Nat) (hr : 0 < r) (p d : Nat → Nat)
     (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j)
     (hclose : p r = p 0) (j : Nat) :
@@ -778,12 +706,10 @@ theorem nat_cycle_mod_recurrence (r : Nat) (hr : 0 < r) (p d : Nat → Nat)
   have hj : j % r < r := Nat.mod_lt j hr
   have hnext : p ((j + 1) % r) = p (j % r + 1) := by
     rw [show (j + 1) % r = (j % r + 1) % r by simp [Nat.add_mod]]
-    exact nat_cycle_value_mod r hr p hclose _ (by omega)
+    exact nat_cycle_value_mod r hr p hclose _
   rw [hnext]
   exact hrec (j % r) hj
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem anchorPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (spec : List (Nat × Nat)) (p d : Nat → Nat)
     (hc : ∀ j < r, coefficient q spec j % q = d j % q)
@@ -813,7 +739,7 @@ theorem anchorPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
           nextResidue q 0 0 := by
         simp [nextResidue, Nat.add_mod, Nat.mul_mod, hzero]
       have hanchor : p ((a + 1) % r) % q = nextResidue q 0 0 := by
-        rw [nat_cycle_value_mod r hr p hclose (a + 1) (by omega)]
+        rw [nat_cycle_value_mod r hr p hclose (a + 1)]
         exact hnext.symm.trans hconstant
       have hw := walkOK_correct (a + 1 + r) q hq hodd
         (fun j => p (j % r))
@@ -827,8 +753,6 @@ theorem anchorPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
 
 /- Every genuine prime cycle passes the inexpensive necessary prefix.
 This uses no product equation; it follows from the cyclic recurrence alone. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem fastPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (spec : List (Nat × Nat)) (p d : Nat → Nat)
     (hc : ∀ j < r, coefficient q spec j % q = d j % q)
@@ -844,8 +768,6 @@ theorem fastPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     · exact closedPrefix_of_nat_cycle r q hq hodd spec p d hc hrec hclose hcop
     · rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem positionTest_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (spec : List (Nat × Nat)) (p d : Nat → Nat)
     (hc : ∀ j < r, coefficient q spec j % q = d j % q)
@@ -865,14 +787,10 @@ theorem positionTest_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
 def cyclicValue {r : Nat} (hr : 0 < r) (f : Fin r → Nat) (j : Nat) : Nat :=
   f ⟨j % r, Nat.mod_lt j hr⟩
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem cyclicValue_at {r : Nat} (hr : 0 < r) (f : Fin r → Nat) (i : Fin r) :
     cyclicValue hr f i.val = f i := by
   simp [cyclicValue, Nat.mod_eq_of_lt i.isLt]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem positionTest_of_cycle {r : Nat} (hr : 0 < r)
     (q : Nat) (hq : 1 < q) (hodd : Odd q)
     (spec : List (Nat × Nat)) (p d : Fin r → Nat)
@@ -967,25 +885,6 @@ theorem coefficient_tokenSpec_mod {r : ℕ} (q : ℕ) (hq : 1 < q)
     coefficient q (tokenSpec L pos) i.val % q = tokenMultiplier L pos i % q := by
   rw [coefficient_mod q hq, coefficient_tokenSpec q hq]
 
-/-- A token with residue one can be deleted, regardless of its position. -/
-theorem coefficient_cons_mod_one (q : ℕ) (hq : 1 < q)
-    (tp : ℕ × ℕ) (spec : List (ℕ × ℕ)) (j : ℕ)
-    (htp : tp.1 % q = 1) :
-    coefficient q (tp :: spec) j = coefficient q spec j := by
-  rw [coefficient_cons, htp]
-  simp [coefficient_mod q hq]
-
-/-- A neutral token may also be removed from the middle of a specification. -/
-theorem coefficient_append_mod_one (q : ℕ) (hq : 1 < q)
-    (before after : List (ℕ × ℕ)) (tp : ℕ × ℕ) (j : ℕ)
-    (htp : tp.1 % q = 1) :
-    coefficient q (before ++ tp :: after) j =
-      coefficient q (before ++ after) j := by
-  induction before with
-  | nil => exact coefficient_cons_mod_one q hq tp after j htp
-  | cons head before ih =>
-      simp only [List.cons_append, coefficient_cons, ih]
-
 /-- All neutral tokens can be filtered out in one step. -/
 theorem coefficient_filter_ne_one (q : ℕ) (hq : 1 < q)
     (spec : List (ℕ × ℕ)) (j : ℕ) :
@@ -1028,11 +927,11 @@ theorem positionTest_filter_ne_one (r q : ℕ) (hq : 1 < q)
 
 /-- A real prime-token cycle passes the checker's full specification. -/
 theorem positionTest_of_token_cycle {r : ℕ} (hr : 0 < r)
-    (q : ℕ) (hq : 1 < q) (hodd : Odd q)
+    (q : ℕ) (hq : 1 < q)
     (L : List ℕ) (pos : Fin L.length → Fin r) (p : Fin r → ℕ)
     (hfactor : L.prod = 2 ^ r + 1)
     (hrec : ∀ i, 2 * p (cycleNext i) + 1 = tokenMultiplier L pos i * p i)
-    (hp : ∀ i, (p i).Prime) (hlarge : ∀ i, q < p i) :
+    (hp : ∀ i, (p i).Prime) (hlarge : ∀ i, q < p i) (hodd : Odd q := by decide) :
     positionTest r q (tokenSpec L pos) = true := by
   apply positionTest_of_cycle hr q hq hodd (tokenSpec L pos) p (tokenMultiplier L pos)
   · exact coefficient_tokenSpec_mod q hq L pos
@@ -1042,16 +941,16 @@ theorem positionTest_of_token_cycle {r : ℕ} (hr : 0 < r)
   · exact hlarge
 
 /-- A real prime-token cycle also passes the shorter projected specification. -/
-theorem positionTest_of_projected_token_cycle {r : ℕ} (hr : 0 < r)
-    (q : ℕ) (hq : 1 < q) (hodd : Odd q)
+theorem positionTest_of_projected_token_cycle {r : ℕ}
+    (q : ℕ)
     (L : List ℕ) (pos : Fin L.length → Fin r) (p : Fin r → ℕ)
     (hfactor : L.prod = 2 ^ r + 1)
     (hrec : ∀ i, 2 * p (cycleNext i) + 1 = tokenMultiplier L pos i * p i)
-    (hp : ∀ i, (p i).Prime) (hlarge : ∀ i, q < p i) :
+    (hp : ∀ i, (p i).Prime) (hlarge : ∀ i, q < p i) (hr : 0 < r := by decide) (hq : 1 < q := by decide) (hodd : Odd q := by decide) :
     positionTest r q (projectedTokenSpec q L pos) = true := by
   unfold projectedTokenSpec
   rw [positionTest_filter_ne_one r q hq]
-  exact positionTest_of_token_cycle hr q hq hodd L pos p hfactor hrec hp hlarge
+  exact positionTest_of_token_cycle hr q hq L pos p hfactor hrec hp hlarge hodd
 
 end A245211New
 
@@ -1098,9 +997,7 @@ theorem powModFuel_eq (m : ℕ) :
     simp [powModFuel]
   | succ fuel ih =>
     intro b e he
-    have hhalf : e / 2 < 2 ^ fuel := by
-      rw [pow_succ] at he
-      omega
+    have hhalf : e / 2 < 2 ^ fuel := by grind
     by_cases h0 : e = 0
     · subst h0
       simp [powModFuel]
@@ -1133,8 +1030,6 @@ theorem prime_of_lucas (p a : ℕ) (L : List ℕ) (hp : 2 ≤ p) (hbound : p < 2
     rw [← Nat.cast_pow, ZMod.val_natCast, ZMod.val_one'' (by omega)] at h
     exact h
 
-
-
 theorem prime_35532364099 : Nat.Prime 35532364099 :=
   prime_of_lucas 35532364099 10 [2, 3, 7, 11, 229, 263, 1277] (by norm_num) (by norm_num)
     (by intro x hx; fin_cases hx <;> norm_num)
@@ -1162,11 +1057,7 @@ theorem mod3_cycle77 (p m : Fin 77 → ℕ) (hp : ∀ i, p i % 3 ≠ 0)
   have hp1 : p 1 % 3 = 1 := by
     have := (step 0).1 h0
     simpa [cycleNext] using this
-  have hm1 : m 1 % 3 = 2 := by
-    have hn := hne 1 (by decide)
-    have hlt : m 1 % 3 < 3 := Nat.mod_lt _ (by norm_num)
-    have h1 := (step 1).2.1
-    omega
+  have hm1 : m 1 % 3 = 2 := by grind
   have hp2 : p 2 % 3 = 2 := by
     have := ((step 1).2.2 hm1).2
     simpa [cycleNext] using this
@@ -1189,8 +1080,7 @@ theorem mod3_cycle77 (p m : Fin 77 → ℕ) (hp : ∀ i, p i % 3 ≠ 0)
   refine ⟨hm1, fun i hi => ?_⟩
   have hpi : p i % 3 = 2 := by
     have := hind (i.val - 2) (by omega)
-    have e : (⟨2 + (i.val - 2), by omega⟩ : Fin 77) = i := by
-      apply Fin.ext; simp; omega
+    have e : (⟨2 + (i.val - 2), by omega⟩ : Fin 77) = i := by grind
     rwa [e] at this
   have hn := hne i (by intro h; subst h; simp at hi)
   have hlt : m i % 3 < 3 := Nat.mod_lt _ (by norm_num)
@@ -1205,60 +1095,35 @@ theorem pattern3 (a b c : ℕ)
     (a = 1 ∧ b = c) ∨ (b = 1 ∧ a = c) ∨ (c = 1 ∧ a = b) := by
   simp only [coefficient_cons, coefficient_nil] at H1 Ha Hb Hc
   by_cases ha1 : a = 1 <;> by_cases hb1 : b = 1 <;> by_cases hc1 : c = 1
-  · exact Or.inl ⟨ha1, by omega⟩
-  · exfalso; simp [ha1, hb1, hc1] at H1
-  · exfalso; simp [ha1, hb1, hc1] at H1
+  · grind
+  · grind
+  · grind
   · -- only a is at position one: the other two must share a position
     refine Or.inl ⟨ha1, ?_⟩
     by_contra hbc
     by_cases hb2 : 2 ≤ b
-    · have h := Hb hb2
-      have e1 : ¬ (0 = b) := by omega
-      have e2 : ¬ (1 = b) := by omega
-      have e3 : ¬ (c = b) := fun h => hbc h.symm
-      simp [ha1, e1, e2, e3] at h
+    · grind
     · by_cases hc2 : 2 ≤ c
-      · have h := Hc hc2
-        have e1 : ¬ (0 = c) := by omega
-        have e2 : ¬ (1 = c) := by omega
-        have e3 : ¬ (b = c) := hbc
-        simp [ha1, e1, e2, e3] at h
+      · grind
       · omega
-  · exfalso; simp [ha1, hb1, hc1] at H1
+  · grind
   · -- only b is at position one
     refine Or.inr (Or.inl ⟨hb1, ?_⟩)
     by_contra hac
     by_cases ha2 : 2 ≤ a
-    · have h := Ha ha2
-      have e1 : ¬ (0 = a) := by omega
-      have e2 : ¬ (1 = a) := by omega
-      have e3 : ¬ (c = a) := fun h => hac h.symm
-      simp [hb1, e1, e2, e3] at h
+    · grind
     · by_cases hc2 : 2 ≤ c
-      · have h := Hc hc2
-        have e1 : ¬ (0 = c) := by omega
-        have e2 : ¬ (1 = c) := by omega
-        have e3 : ¬ (a = c) := hac
-        simp [hb1, e1, e2, e3] at h
+      · grind
       · omega
   · -- only c is at position one
     refine Or.inr (Or.inr ⟨hc1, ?_⟩)
     by_contra hab
     by_cases ha2 : 2 ≤ a
-    · have h := Ha ha2
-      have e1 : ¬ (0 = a) := by omega
-      have e2 : ¬ (1 = a) := by omega
-      have e3 : ¬ (b = a) := fun h => hab h.symm
-      simp [hc1, e1, e2, e3] at h
+    · grind
     · by_cases hb2 : 2 ≤ b
-      · have h := Hb hb2
-        have e1 : ¬ (0 = b) := by omega
-        have e2 : ¬ (1 = b) := by omega
-        have e3 : ¬ (a = b) := hab
-        simp [hc1, e1, e2, e3] at h
+      · grind
       · omega
-  · exfalso; simp [ha1, hb1, hc1] at H1
-
+  · grind
 
 private theorem c77_1_0 :
     ∀ x1 : Fin 77,
@@ -1885,16 +1750,13 @@ private theorem count77_case3 :
 
 abbrev factors77 : List Nat := [3, 43, 617, 683, 78233, 35532364099]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem no_fixed_count77 {n : Nat} (hs : Squarefree n)
     (hr : n.primeFactors.card = 77) : OeisA245211.a n ≠ n := by
   intro ha
   have hprime : ∀ q ∈ factors77, Nat.Prime q := by
     intro q hq
     fin_cases hq <;> first | exact prime_35532364099 | norm_num
-  have hfactor : factors77.prod = 2 ^ 77 + 1 := by
-    norm_num [factors77]
+  have hfactor : factors77.prod = 2 ^ 77 + 1 := by grind
   obtain ⟨pos, p, hzero, hp, hrec⟩ :=
     squarefree_token_cycle hs ha hr (by decide)
       factors77 hprime hfactor (0 : Fin 6)
@@ -1928,10 +1790,7 @@ theorem no_fixed_count77 {n : Nat} (hs : Squarefree n)
   have hne : ∀ i : Fin 77, i ≠ 0 → tokenMultiplier factors77 pos i % 3 ≠ 0 := by
     intro i hi
     rw [← hcoef i]
-    have hi' : ¬ (0 = i.val) := by
-      intro h
-      apply hi
-      exact Fin.ext h.symm
+    have hi' : ¬ (0 = i.val) := by grind
     simp only [coefficient_cons, coefficient_nil, hi', if_false]
     split_ifs <;> norm_num
   obtain ⟨hm1, hmi⟩ := mod3_cycle77 p (tokenMultiplier factors77 pos) hp3 hrec h0 hne
@@ -1939,22 +1798,13 @@ theorem no_fixed_count77 {n : Nat} (hs : Squarefree n)
     have := hcoef 1
     rw [hm1] at this
     exact this
-  have Ha : 2 ≤ (pos 2).val → coefficient 3 [(3, 0), (617, (pos 2).val), (683, (pos 3).val), (78233, (pos 4).val)] (pos 2).val = 1 := by
-    intro h
-    rw [hcoef (pos 2)]
-    exact hmi _ h
-  have Hb : 2 ≤ (pos 3).val → coefficient 3 [(3, 0), (617, (pos 2).val), (683, (pos 3).val), (78233, (pos 4).val)] (pos 3).val = 1 := by
-    intro h
-    rw [hcoef (pos 3)]
-    exact hmi _ h
-  have Hc : 2 ≤ (pos 4).val → coefficient 3 [(3, 0), (617, (pos 2).val), (683, (pos 3).val), (78233, (pos 4).val)] (pos 4).val = 1 := by
-    intro h
-    rw [hcoef (pos 4)]
-    exact hmi _ h
+  have Ha : 2 ≤ (pos 2).val → coefficient 3 [(3, 0), (617, (pos 2).val), (683, (pos 3).val), (78233, (pos 4).val)] (pos 2).val = 1 := by grind
+  have Hb : 2 ≤ (pos 3).val → coefficient 3 [(3, 0), (617, (pos 2).val), (683, (pos 3).val), (78233, (pos 4).val)] (pos 3).val = 1 := by grind
+  have Hc : 2 ≤ (pos 4).val → coefficient 3 [(3, 0), (617, (pos 2).val), (683, (pos 3).val), (78233, (pos 4).val)] (pos 4).val = 1 := by grind
   have hpat := pattern3 _ _ _ H1 Ha Hb Hc
   -- the remaining projections
-  have t11 := positionTest_of_projected_token_cycle (by decide)
-    11 (by decide) (by decide) factors77 pos p hfactor hrec
+  have t11 := positionTest_of_projected_token_cycle
+    11 factors77 pos p hfactor hrec
       (fun i => (hp i).1) (hlarge 11 (by norm_num))
   have ht11 : projectedTokenSpec 11 factors77 pos = [(3, 0), (43, (pos 1).val)] := by
     change (tokenSpec factors77 pos).filter
@@ -1962,8 +1812,8 @@ theorem no_fixed_count77 {n : Nat} (hs : Squarefree n)
     rw [hspec]
     norm_num [List.filter_cons, List.filter_nil]
   rw [ht11] at t11
-  have t7 := positionTest_of_projected_token_cycle (by decide)
-    7 (by decide) (by decide) factors77 pos p hfactor hrec
+  have t7 := positionTest_of_projected_token_cycle
+    7 factors77 pos p hfactor hrec
       (fun i => (hp i).1) (hlarge 7 (by norm_num))
   have ht7 : projectedTokenSpec 7 factors77 pos = [(3, 0), (683, (pos 3).val)] := by
     change (tokenSpec factors77 pos).filter
@@ -1971,8 +1821,8 @@ theorem no_fixed_count77 {n : Nat} (hs : Squarefree n)
     rw [hspec]
     norm_num [List.filter_cons, List.filter_nil]
   rw [ht7] at t7
-  have t229 := positionTest_of_projected_token_cycle (by decide)
-    229 (by decide) (by decide) factors77 pos p hfactor hrec
+  have t229 := positionTest_of_projected_token_cycle
+    229 factors77 pos p hfactor hrec
       (fun i => (hp i).1) (hlarge 229 (by norm_num))
   have ht229 : projectedTokenSpec 229 factors77 pos = [(3, 0), (43, (pos 1).val), (617, (pos 2).val), (683, (pos 3).val), (78233, (pos 4).val)] := by
     change (tokenSpec factors77 pos).filter
@@ -1980,8 +1830,8 @@ theorem no_fixed_count77 {n : Nat} (hs : Squarefree n)
     rw [hspec]
     norm_num [List.filter_cons, List.filter_nil]
   rw [ht229] at t229
-  have t263 := positionTest_of_projected_token_cycle (by decide)
-    263 (by decide) (by decide) factors77 pos p hfactor hrec
+  have t263 := positionTest_of_projected_token_cycle
+    263 factors77 pos p hfactor hrec
       (fun i => (hp i).1) (hlarge 263 (by norm_num))
   have ht263 : projectedTokenSpec 263 factors77 pos = [(3, 0), (43, (pos 1).val), (617, (pos 2).val), (683, (pos 3).val), (78233, (pos 4).val)] := by
     change (tokenSpec factors77 pos).filter
@@ -1990,11 +1840,11 @@ theorem no_fixed_count77 {n : Nat} (hs : Squarefree n)
     norm_num [List.filter_cons, List.filter_nil]
   rw [ht263] at t263
   have t13 := positionTest_of_token_cycle (by decide)
-    13 (by decide) (by decide) factors77 pos p hfactor hrec
+    13 (by decide) factors77 pos p hfactor hrec
       (fun i => (hp i).1) (hlarge 13 (by norm_num))
   rw [hspec] at t13
   have t19 := positionTest_of_token_cycle (by decide)
-    19 (by decide) (by decide) factors77 pos p hfactor hrec
+    19 (by decide) factors77 pos p hfactor hrec
       (fun i => (hp i).1) (hlarge 19 (by norm_num))
   rw [hspec] at t19
   rcases hpat with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩

@@ -8,17 +8,6 @@ def IsGreedy (allowed : Set ℤ) (g : ℕ → ℕ) : Prop :=
   ∀ n : ℕ, (g n : ℤ) - n ∈ allowed ∧ (∀ m < n, g m ≠ g n) ∧
     ∀ k : ℕ, (k : ℤ) - n ∈ allowed → (∀ m < n, g m ≠ k) → g n ≤ k
 
-theorem greedyUnique {A : Set ℤ} {g h : ℕ → ℕ}
-    (hg : IsGreedy A g) (hh : IsGreedy A h) : g = h := by
-  funext n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    obtain ⟨hga, hgu, hgm⟩ := hg n
-    obtain ⟨hha, hhu, hhm⟩ := hh n
-    exact le_antisymm
-      (hgm (h n) hha (fun m hm => by rw [ih m hm]; exact hhu m hm))
-      (hhm (g n) hga (fun m hm => by rw [← ih m hm]; exact hgu m hm))
-
 def blockPerm (c d n : ℕ) : ℕ :=
   if n % (c + d) < d then n + c else n - d
 
@@ -95,8 +84,8 @@ theorem constantProfile {A : Set ℤ} {c d : ℕ} (hd : 0 < d)
   · unfold blockPerm
     change ((if r < d then n + c else n - d : ℕ) : ℤ) - n ∈ A
     split
-    · convert hcA using 1 <;> omega
-    · convert hdA using 1 <;> omega
+    · grind
+    · grind
   · intro k hk hkUnused
     by_contra! hlt
     have hkq : q * w ≤ k := by
@@ -109,7 +98,7 @@ theorem constantProfile {A : Set ℤ} {c d : ℕ} (hd : 0 < d)
       exact hkUnused m (by change m < k / w * w + w at hmb; omega) hm
     change k < (if r < d then n + c else n - d) at hlt
     split at hlt
-    · exact hgap ((k : ℤ) - n) (by omega) (by omega) hk
+    · grind
     · have hkr : k + d - q * w < w := by omega
       have hkn : k + d = q * w + (k + d - q * w) := by omega
       have hre : (k + d) % w = k + d - q * w :=
@@ -121,8 +110,6 @@ theorem constantProfile {A : Set ℤ} {c d : ℕ} (hd : 0 < d)
         rw [if_neg hnot]
         omega
       exact hkUnused (k + d) (by omega) hvalue
-
-
 
 theorem blockPeriod {c d : ℕ} (hd : 0 < d) : AdditivePeriod (blockPerm c d) (c + d) := by
   refine ⟨by omega, 0, ?_⟩
@@ -166,36 +153,7 @@ theorem fullBandGreedy {a b : ℕ} (ha : 0 < a) :
   apply constantProfile ha
   · exact Or.inr le_rfl
   · exact Or.inl le_rfl
-  · intro z hlo hhi hz
-    obtain h | h := hz <;> omega
-
-theorem constantProfileBound {a b : ℕ} {A : Set ℤ} {g : ℕ → ℕ} (ha : 0 < a)
-    (hleft : -(a : ℤ) ∈ A) (hright : (b : ℤ) ∈ A) (hg : IsGreedy A g) :
-    ∃ p ≤ a + b, AdditivePeriod g p := by
-  classical
-  have hex : ∃ i : ℕ, (i : ℤ) ∈ A := ⟨b, hright⟩
-  have hey : ∃ i : ℕ, 0 < i ∧ -(i : ℤ) ∈ A := ⟨a, ha, hleft⟩
-  let c := Nat.find hex
-  let d := Nat.find hey
-  have hcA : (c : ℤ) ∈ A := Nat.find_spec hex
-  have hd0 : 0 < d := (Nat.find_spec hey).1
-  have hdA : -(d : ℤ) ∈ A := (Nat.find_spec hey).2
-  have hc : c ≤ b := Nat.find_min' hex hright
-  have hd : d ≤ a := Nat.find_min' hey ⟨ha, hleft⟩
-  have hgap (z : ℤ) (hl : -(d : ℤ) < z) (hu : z < c) (hz : z ∈ A) : False := by
-    by_cases h0 : 0 ≤ z
-    · have hcz : c ≤ z.toNat := Nat.find_min' hex (by
-        rw [Int.toNat_of_nonneg h0]
-        exact hz)
-      omega
-    · have hcast : ((-z).toNat : ℤ) = -z := Int.toNat_of_nonneg (by omega)
-      have hdz : d ≤ (-z).toNat := Nat.find_min' hey (by
-        refine ⟨by omega, ?_⟩
-        rw [hcast, neg_neg]
-        exact hz)
-      omega
-  have heq : g = blockPerm c d := greedyUnique hg (constantProfile hd0 hcA hdA hgap)
-  exact ⟨c + d, by omega, heq.symm ▸ blockPeriod hd0⟩
+  · grind
 
 end GreedyPeriod
 
@@ -322,8 +280,8 @@ theorem varyingColumnsAfterChoice {R : Type*} [Fintype R] {A : Set ℕ}
         have hm : f i ∈ earlier := Finset.mem_filter.2
           ⟨Finset.mem_image_of_mem f (Finset.mem_univ _), hlt⟩
         exact (not_le_of_gt hi) (Finset.le_max' earlier _ hm)
-      · exact fun hi => ht.2.trans_le hi
-    · exact ⟨x, hunselected x hsel⟩
+      · grind
+    · grind
   · rintro C ⟨hne, hnall, x, rfl⟩
     refine ⟨hne, hnall, ?_⟩
     by_cases hsel : ∃ j, f j = x
@@ -342,14 +300,12 @@ theorem varyingColumnsAfterChoice {R : Type*} [Fintype R] {A : Set ℕ}
       change t ∈ Q i ↔ f j ∈ P i
       rw [← hs, hchosen, chosenColumn hf hcard, hs]
       constructor
-      · exact fun hi => ht.2.trans_le hi
+      · grind
       · intro hi
         have hm : f i ∈ later := Finset.mem_filter.2
           ⟨Finset.mem_image_of_mem f (Finset.mem_univ _), hi⟩
         exact Finset.min'_le later _ hm
-    · exact ⟨x, (hunselected x hsel).symm⟩
-
-
+    · grind
 
 @[simp] theorem mem_shift {S : Finset ℕ} {x : ℕ} : x ∈ shift S ↔ x + 1 ∈ S := by
   rw [shift, Finset.mem_image]
@@ -396,8 +352,6 @@ theorem shiftVaryingColumns {R : Type*} {P : R → Finset ℕ}
       obtain ⟨i, hi⟩ := hnall
       exact (hi (hx ▸ h i)).elim
     | succ x => exact ⟨hne, hnall, x, (hs x).trans hx⟩
-
-
 
 private theorem zeroOccupiedAfterChoice {A : Set ℕ} {P : Finset ℕ} {x : ℕ}
     (h0 : 0 ∈ A) (hx : IsChoice A P x) : 0 ∈ insert x P := by
@@ -452,9 +406,8 @@ theorem transportedMasks {R : Type*} (e : Equiv.Perm R) (P : R → Finset ℕ)
     rw [← hstable]
     obtain ⟨⟨r, hr⟩, ⟨s, hs⟩, x, hx⟩ := h
     refine ⟨⟨e.symm r, ?_⟩, ⟨e.symm s, ?_⟩, x, ?_⟩
-    · simpa only [Set.mem_preimage, e.apply_symm_apply] using hr
-    · change e (e.symm s) ∉ U
-      rwa [e.apply_symm_apply]
+    · grind
+    · grind
     · rw [hpre, hx]
   · intro h
     rw [← hstable] at h
@@ -471,12 +424,12 @@ theorem masksDistinguishRows {R : Type*} {P : R → Finset ℕ} (hP : Function.I
   apply hP
   ext x
   by_cases hr : x ∈ P r <;> by_cases hs : x ∈ P s
-  · exact iff_of_true hr hs
+  · grind
   · have hC : column P x ∈ varyingColumns P := ⟨⟨r, hr⟩, ⟨s, hs⟩, x, rfl⟩
     exact (hs ((h ⟨column P x, hC⟩).1 hr)).elim
   · have hC : column P x ∈ varyingColumns P := ⟨⟨s, hs⟩, ⟨r, hr⟩, x, rfl⟩
     exact (hr ((h ⟨column P x, hC⟩).2 hs)).elim
-  · exact iff_of_false hr hs
+  · grind
 
 theorem varyingColumnCount {R : Type*} {P : R → Finset ℕ} {w : ℕ}
     [Fintype (varyingColumns P)] (hbound : ∀ i, ∀ x ∈ P i, x < w) :
@@ -544,17 +497,6 @@ theorem rowOrderDvdMaskOrder {R : Type*} (e : Equiv.Perm R) (M : Set (Set R))
   have hr := maskPermPower e M h U r (orderOf (maskPerm e M h))
   rw [pow_orderOf_eq_one] at hr
   exact hr.symm
-
-theorem finiteMaskOrder {R : Type*} (e : Equiv.Perm R) (M : Set (Set R)) [Fintype M]
-    (h : ∀ U, U ∈ M ↔ e ⁻¹' U ∈ M)
-    (hsep : ∀ r s : R, (∀ U : M, r ∈ (U : Set R) ↔ s ∈ (U : Set R)) → r = s) :
-    ∃ lengths : Multiset ℕ, lengths.sum ≤ Fintype.card M ∧
-      0 < lengths.lcm ∧ orderOf e ∣ lengths.lcm := by
-  classical
-  let σ := maskPerm e M h
-  refine ⟨σ.cycleType, σ.sum_cycleType_le, ?_⟩
-  rw [Perm.lcm_cycleType]
-  exact ⟨orderOf_pos σ, rowOrderDvdMaskOrder e M h hsep⟩
 
 end GreedyPeriod
 
@@ -666,8 +608,6 @@ namespace GreedyPeriod
 
 open OMA.S_mo_323221
 
-
-
 def used (g : ℕ → ℕ) (n k : ℕ) : Prop := ∃ i < n, g i = k
 
 theorem used_below {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyRun A g)
@@ -702,10 +642,8 @@ theorem greedy_upper {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyRun A g)
   induction n using Nat.strong_induction_on with
   | h n ih =>
     apply h.le_of_fresh n (n + b)
-    · convert hb n using 1 <;> omega
-    · intro i hi he
-      have hle := ih i hi
-      omega
+    · grind
+    · grind
 
 noncomputable def occupied (g : ℕ → ℕ) (a b n : ℕ) : Finset ℕ := by
   classical
@@ -726,8 +664,7 @@ theorem used_succ (g : ℕ → ℕ) (n k : ℕ) :
   constructor
   · rintro ⟨i, hi, he⟩
     by_cases hin : i = n
-    · subst i
-      exact Or.inl he
+    · grind
     · exact Or.inr ⟨i, by omega, he⟩
   · rintro (he | ⟨i, hi, he⟩)
     · exact ⟨n, by omega, he⟩
@@ -782,20 +719,14 @@ theorem window_step {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyRun A g)
   rw [windowStep, mem_shift, Finset.mem_insert, mem_occupied, mem_occupied, used_succ]
   constructor
   · rintro ⟨hi, hneg | hnew | hold⟩
-    · exact Or.inr ⟨by omega, Or.inl (by omega)⟩
-    · by_cases hnat : a ≤ n + 1 + i
-      · exact Or.inl (by omega)
-      · exact Or.inr ⟨by omega, Or.inl (by omega)⟩
+    · grind
+    · grind
     · have hlt : i + 1 < a + b := by
         by_contra! hn
         have ht : n + 1 + i - a = n + b := by omega
         exact unused_top h hb n (ht ▸ hold)
       exact Or.inr ⟨hlt, Or.inr (by convert hold using 2 <;> omega)⟩
-  · intro hm
-    rcases hm with hnew | ⟨hi, hneg | hold⟩
-    · exact ⟨by omega, Or.inr (Or.inl (by omega))⟩
-    · exact ⟨by omega, Or.inl (by omega)⟩
-    · exact ⟨by omega, Or.inr (Or.inr (by convert hold using 2 <;> omega))⟩
+  · grind
 
 theorem occupied_card {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyRun A g)
     {a b : ℕ} (ha : ∀ n, -(a : ℤ) ∈ A n) (hb : ∀ n, (b : ℤ) ∈ A n) (n : ℕ) :
@@ -883,8 +814,6 @@ private theorem fin_rotate_val (q : ℕ) [NeZero q] (i : Fin q) :
     (finRotate q i).val = (i.val + 1) % q := by
   rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
 
-
-
 theorem bounded_window_return {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyRun A g)
     {a b p : ℕ} (ha : ∀ n, -(a : ℤ) ∈ A n) (hb : ∀ n, (b : ℤ) ∈ A n)
     (hA : Function.Periodic A p) :
@@ -943,7 +872,7 @@ theorem greedy_period_bound {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyR
     obtain ⟨i, j, hne, hst⟩ := Finite.exists_ne_map_eq_of_infinite state
     have hes := congrArg Subtype.val hst
     rcases lt_or_gt_of_ne hne with hil | hjl
-    · exact ⟨i, j, hil, hes.symm⟩
+    · grind
     · exact ⟨j, i, hjl, hes⟩
   obtain ⟨n, k, hk, hret⟩ := hre
   have hex : ∃ l : ℕ, 0 < l ∧ occupied g a b (p * (n + l)) = occupied g a b (p * n) := by
@@ -954,10 +883,8 @@ theorem greedy_period_bound {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyR
   have hq : occupied g a b (p * (n + q)) = occupied g a b (p * n) := (Nat.find_spec hex).2
   have hperiod (t : ℕ) := follow_window h ha hb hA hq t
   have hperiodOcc (t : ℕ) :
-      occupied g a b (t + p * n + p * q) = occupied g a b (t + p * n) := by
-    simpa only [Nat.mul_add, add_assoc] using (hperiod t).1
-  have hperiodCh (t : ℕ) : chosen g a (t + p * n + p * q) = chosen g a (t + p * n) := by
-    simpa only [Nat.mul_add, add_assoc] using (hperiod t).2
+      occupied g a b (t + p * n + p * q) = occupied g a b (t + p * n) := by grind
+  have hperiodCh (t : ℕ) : chosen g a (t + p * n + p * q) = chosen g a (t + p * n) := by grind
   refine ⟨q, hq0, ⟨Nat.mul_pos hp hq0, p * n, ?_⟩, ?_⟩
   · intro t ht
     have ht' : t - p * n + p * n = t := Nat.sub_add_cancel ht
@@ -980,8 +907,7 @@ theorem greedy_period_bound {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyR
     apply Fin.ext
     by_contra hne
     have noShortReturn (u v : Fin q) (hlt : u.val < v.val) (he : P 0 u = P 0 v) : False := by
-      have hstart : occupied g a b (p * (n + u.val)) = occupied g a b (p * (n + v.val)) := by
-        simpa [P] using he
+      have hstart : occupied g a b (p * (n + u.val)) = occupied g a b (p * (n + v.val)) := by grind
       have hshift := (follow_window h ha hb hA hstart (p * (q - v.val))).1
       rw [← Nat.mul_add, ← Nat.mul_add] at hshift
       rw [show q - v.val + (n + u.val) = n + (q - v.val + u.val) by omega,
@@ -989,8 +915,8 @@ theorem greedy_period_bound {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyR
       have hmin : q ≤ q - v.val + u.val := Nat.find_min' hex ⟨by omega, hshift⟩
       omega
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact noShortReturn i j hlt hij
-    · exact noShortReturn j i hgt hij.symm
+    · grind
+    · grind
   haveI : NeZero q := ⟨hq0.ne'⟩
   have hProt : P p = P 0 ∘ finRotate q := by
     funext i
@@ -1022,12 +948,6 @@ namespace GreedyPeriod
 
 open OMA.S_mo_323221
 
-
-
-
-
-
-
 theorem columns_internal {w p : ℕ} [NeZero p] (F : Profile w p) (t i : ℕ)
     (hi : i ∈ forbiddenColumns F t) : 0 < i ∧ i < w := by
   obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hi
@@ -1055,14 +975,6 @@ theorem profile_periodic {a b p : ℕ} [NeZero p] (F : Profile (a + b) p) :
     simp
   unfold profileAllowed forbiddenColumns
   rw [hf]
-
-
-
-
-
-
-
-
 
 private theorem mem_profile_candidates {a b p t i : ℕ} [NeZero p] (F : Profile (a + b) p) :
     i ∈ candidates (profileAllowed F) a b t ↔ i ≤ a + b ∧ i ∉ forbiddenColumns F t := by
@@ -1182,8 +1094,7 @@ theorem profile_reproduces {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyRu
         rwa [htime] at hf
       · intro hn
         refine ⟨⟨i - 1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-        · change ((i - 1 + 1 : ℕ) : ℤ) - a ∉ A (n % p)
-          rwa [htime, show i - 1 + 1 = i by omega]
+        · grind
         · change i - 1 + 1 = i
           omega
     simpa [hm]
@@ -1222,22 +1133,6 @@ theorem profile_reproduces {A : ℕ → Set ℤ} {g : ℕ → ℕ} (h : GreedyRu
     (i ≤ a + b ∧ (i : ℤ) - a ∈ A n) at he
   simp only [hi, true_and] at he
   simpa using not_congr he
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 private theorem periodic_of_sample {f : ℕ → ℕ} {D k : ℕ} (hD : 0 < D)
     (hper : Function.Periodic f D)

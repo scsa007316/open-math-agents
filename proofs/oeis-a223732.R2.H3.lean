@@ -1,4 +1,3 @@
--- Credit: @MBimrose
 /-
   oeis-a223732.R2.H3
 
@@ -83,27 +82,11 @@ end OMA.R2H3
 /- ===== [PART] rforms/classes bridge (0 sorry, kernel-checked) ===== -/
 
 namespace OMA.R2H3Bridge
+export OMA.R2H3 (rforms classes)
 open scoped ENNReal
 
 /- the R2 reduction's (private) `reducedForms` predicate, restated: -/
-def rforms (D : ℕ) : Set (ℕ × ℤ × ℕ) :=
-  {q | 0 < q.1 ∧ q.1 ≤ q.2.2 ∧
-    q.2.1.natAbs ≤ q.1 ∧
-    ((q.2.1.natAbs = q.1 ∨ q.1 = q.2.2) → 0 ≤ q.2.1) ∧
-    (4 : ℤ) * (q.1 : ℤ) * (q.2.2 : ℤ) - q.2.1 ^ 2 = (D : ℤ) ∧
-    Nat.gcd q.1 (Nat.gcd q.2.1.natAbs q.2.2) = 1}
-
 /- the canonical reduced/class count (`classes` body, restated): -/
-def classes (D : ℕ) : ℕ :=
-  ∑ a ∈ Finset.range (Nat.sqrt (D / 3) + 1),
-    ((Finset.range (2 * a + 1)).filter fun i : ℕ =>
-      let b : ℤ := (i : ℤ) - a
-      let q := (D : ℤ) + b ^ 2
-      let c := q / (4 * (a : ℤ))
-      0 < a ∧ q % (4 * (a : ℤ)) = 0 ∧ (a : ℤ) ≤ c ∧
-        (b.natAbs = a ∨ (a : ℤ) = c → 0 ≤ b) ∧
-          a.gcd (b.natAbs.gcd c.natAbs) = 1).card
-
 /-! ## Finset presentation of `classes` -/
 
 /-- The per-`a` filter predicate of `classes`, as a named `Prop`
@@ -154,16 +137,14 @@ theorem formOK_iff {D a i : ℕ} :
   · intro ⟨h1, c, heq, hle, hbnd, hgcd⟩
     unfold formOK
     have hq : (D : ℤ) + ((i : ℤ) - a) ^ 2 = 4 * (a : ℤ) * c := by linarith
-    have h4a : (4 : ℤ) * (a : ℤ) ≠ 0 := by
-      have : (0 : ℤ) < a := by exact_mod_cast h1
-      positivity
+    have h4a : (4 : ℤ) * (a : ℤ) ≠ 0 := by grind
     have hdiv : ((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ)) = c := by
       rw [hq]
       exact Int.ediv_eq_of_eq_mul_left h4a (by rw [mul_comm])
     refine ⟨h1, ?_, ?_, ?_, ?_⟩
     · rw [hq]; exact Int.emod_eq_zero_of_dvd ⟨c, rfl⟩
     · rw [hdiv]; exact hle
-    · intro hb; rw [hdiv] at hb; exact hbnd hb
+    · grind
     · rw [hdiv]; exact hgcd
 
 /-! ## The set `rforms D` as the image of `formSet D` -/
@@ -196,50 +177,30 @@ theorem formTripleN_mem {D : ℕ} {x : Σ _ : ℕ, ℕ} (hx : x ∈ formSet D) :
     rw [hq]
     exact Int.ediv_eq_of_eq_mul_left h4a (by rw [mul_comm])
   have hc'nn : (0 : ℤ) ≤ c' := by linarith
-  have hc_cast : (((((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat : ℕ) : ℤ) = c' := by
-    rw [hdiv]
-    exact Int.toNat_of_nonneg hc'nn
+  have hc_cast : (((((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat : ℕ) : ℤ) = c' := by grind
   -- rewriting the goal to the componentwise form
   have hgoal : formTripleN D ⟨a, i⟩ =
       (a, (i : ℤ) - a,
         (((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat) := rfl
   rw [hgoal, mem_rforms]
-  have hba : ((i : ℤ) - a).natAbs ≤ a := by
-    have h1 : (i : ℤ) < 2 * (a : ℤ) + 1 := by exact_mod_cast hi
-    have h2 : (0 : ℤ) ≤ (i : ℤ) := Int.natCast_nonneg i
-    have h3 : |(i : ℤ) - a| ≤ (a : ℤ) := by
-      rw [abs_le]; constructor <;> linarith
-    have h4 : ((((i : ℤ) - a).natAbs : ℕ) : ℤ) ≤ (a : ℤ) := by
-      rw [Int.natCast_natAbs]; exact h3
-    exact_mod_cast h4
+  have hba : ((i : ℤ) - a).natAbs ≤ a := by grind
   refine ⟨ha, ?_, hba, ?_, ?_, ?_⟩
   · -- `a ≤ c`
     have h2 : (a : ℤ) ≤
-        (((((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat : ℕ) : ℤ) := by
-      rw [hc_cast]; exact hle
+        (((((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat : ℕ) : ℤ) := by grind
     exact_mod_cast h2
   · -- boundary condition
     intro hb
     apply hbnd
     rcases hb with h | h
     · exact Or.inl h
-    · refine Or.inr ?_
-      have h2 : (a : ℤ) =
-          (((((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat : ℕ) : ℤ) := by
-        exact_mod_cast h
-      rw [hc_cast] at h2
-      exact h2
+    · grind
   · -- discriminant equation
     rw [hc_cast]
     linarith
   · -- primitivity
     have hcabs : c'.natAbs =
-        (((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat := by
-      have h1 : ((c'.natAbs : ℕ) : ℤ) =
-          (((((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat : ℕ) : ℤ) := by
-        rw [Int.natAbs_of_nonneg hc'nn, hdiv]
-        exact (Int.toNat_of_nonneg hc'nn).symm
-      exact_mod_cast h1
+        (((D : ℤ) + ((i : ℤ) - a) ^ 2) / (4 * (a : ℤ))).toNat := by grind
     rw [← hcabs]
     exact hgcd
 
@@ -250,9 +211,7 @@ theorem formTripleN_injOn {D : ℕ} :
   obtain ⟨ha, hb, -⟩ := h
   have haa : a = a' := ha
   subst haa
-  have hii : i = i' := by
-    have hz : (i : ℤ) = (i' : ℤ) := by linarith
-    exact_mod_cast hz
+  have hii : i = i' := by grind
   subst hii
   rfl
 
@@ -264,16 +223,10 @@ theorem exists_formTripleN {D : ℕ} {q : ℕ × ℤ × ℕ} (hq : q ∈ rforms 
   have haZ : (0 : ℤ) < (a : ℤ) := by exact_mod_cast ha
   have h4a : (4 : ℤ) * (a : ℤ) ≠ 0 := by positivity
   have hacZ : (a : ℤ) ≤ (c : ℤ) := by exact_mod_cast hac
-  have hb_le : -(a : ℤ) ≤ b ∧ b ≤ (a : ℤ) := by
-    have hcast : ((b.natAbs : ℕ) : ℤ) ≤ (a : ℤ) := by exact_mod_cast hba
-    rw [Int.natCast_natAbs] at hcast
-    exact abs_le.mp hcast
+  have hb_le : -(a : ℤ) ≤ b ∧ b ≤ (a : ℤ) := by grind
   have hb0 : 0 ≤ b + a := by linarith [hb_le.1]
   have hii : (((b + a).toNat : ℕ) : ℤ) = b + a := Int.toNat_of_nonneg hb0
-  have hi : (b + a).toNat < 2 * a + 1 := by
-    have hz : (((b + a).toNat : ℕ) : ℤ) < 2 * (a : ℤ) + 1 := by
-      rw [hii]; linarith [hb_le.2]
-    exact_mod_cast hz
+  have hi : (b + a).toNat < 2 * a + 1 := by grind
   have hb' : (((b + a).toNat : ℕ) : ℤ) - a = b := by rw [hii]; ring
   have hq4 : (D : ℤ) + b ^ 2 = 4 * (a : ℤ) * (c : ℤ) := by linarith
   -- bound `a` by `sqrt (D/3)` from the discriminant equation
@@ -283,8 +236,7 @@ theorem exists_formTripleN {D : ℕ} {q : ℕ × ℤ × ℕ} (hq : q ∈ rforms 
   have hprod : (a : ℤ) * (a : ℤ) ≤ (a : ℤ) * (c : ℤ) :=
     mul_le_mul_of_nonneg_left hacZ haZ.le
   have h3Z : 3 * (a : ℤ) ^ 2 ≤ (D : ℤ) := by nlinarith
-  have h3Z' : 3 * ((a : ℤ) * (a : ℤ)) ≤ (D : ℤ) := by
-    rw [pow_two] at h3Z; exact h3Z
+  have h3Z' : 3 * ((a : ℤ) * (a : ℤ)) ≤ (D : ℤ) := by grind
   have h3nat : 3 * (a * a) ≤ D := by exact_mod_cast h3Z'
   have hdiv3 : a * a ≤ D / 3 :=
     (Nat.le_div_iff_mul_le (k := 3) (by norm_num)).mpr (by linarith)
@@ -294,23 +246,14 @@ theorem exists_formTripleN {D : ℕ} {q : ℕ × ℤ × ℕ} (hq : q ∈ rforms 
     rw [formOK_iff]
     refine ⟨ha, (c : ℤ), ?_, hacZ, ?_, ?_⟩
     · rw [hb']; linarith
-    · intro h
-      rw [hb']
-      apply hbnd
-      rw [hb'] at h
-      rcases h with h | h
-      · exact Or.inl h
-      · exact Or.inr (by exact_mod_cast h)
-    · rw [hb']
-      simp only [Int.natAbs_natCast]
-      exact hgcd
+    · grind
+    · grind
   refine ⟨⟨a, (b + a).toNat⟩, ?_, ?_⟩
   · simp only [formSet, Finset.mem_sigma, Finset.mem_range, Finset.mem_filter]
     exact ⟨by omega, hi, hok⟩
   · simp only [formTripleN, Prod.mk.injEq]
     refine ⟨trivial, hb', ?_⟩
-    have hnum : (D : ℤ) + ((((b + a).toNat : ℕ) : ℤ) - (a : ℕ)) ^ 2 = (4 : ℤ) * (a : ℤ) * (c : ℤ) := by
-      rw [hb']; exact hq4
+    have hnum : (D : ℤ) + ((((b + a).toNat : ℕ) : ℤ) - (a : ℕ)) ^ 2 = (4 : ℤ) * (a : ℤ) * (c : ℤ) := by grind
     rw [hnum, Int.mul_ediv_cancel_left (c : ℤ) h4a]
     exact Int.toNat_natCast c
 
@@ -333,7 +276,6 @@ theorem rforms_encard_eq_classes (n : ℕ) (hn : 0 < n) :
 
 end OMA.R2H3Bridge
 
-
 /- ===== [PART] zeroReps decomposition and the primitive two-square count (0 sorry,
    kernel-checked, standard three axioms only). It contains its own copy of the
    `plane_count` block (sha256 f85565ba...), and then
@@ -348,34 +290,6 @@ def plane (n : ℕ) : ℕ :=
     0 < x ∧ 0 < y ∧ x ^ 2 + y ^ 2 = n ∧ x.gcd y = 1).card
 
 def oddPrimes (n : ℕ) : ℕ := (n.primeFactors.erase 2).card
-
-theorem plane_eq_zero_of_prime_mod_four_three {n p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3)
-    (hpn : p ∣ n) : plane n = 0 := by
-  have : Fact p.Prime := ⟨hp⟩
-  unfold plane
-  rw [mul_eq_zero, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-  right
-  rintro x hx
-  simp only [mem_filter, mem_range] at hx
-  obtain ⟨-, hx0, hy0, hsq, hgcd⟩ := hx
-  set y := Nat.sqrt (n - x ^ 2)
-  have hcast : (x : ZMod p) ^ 2 + (y : ZMod p) ^ 2 = 0 := by
-    have h1 : ((x ^ 2 + y ^ 2 : ℕ) : ZMod p) = (n : ZMod p) := by rw [hsq]
-    have hn0 : (n : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff n p).mpr hpn
-    rw [hn0] at h1
-    simpa using h1
-  by_cases hx0' : (x : ZMod p) = 0
-  · have hy0' : (y : ZMod p) = 0 := by
-      have h2 : (y : ZMod p) ^ 2 = 0 := by
-        rw [hx0'] at hcast
-        simpa using hcast
-      exact sq_eq_zero_iff.mp h2
-    have hpx : p ∣ x := (ZMod.natCast_eq_zero_iff x p).mp hx0'
-    have hpy : p ∣ y := (ZMod.natCast_eq_zero_iff y p).mp hy0'
-    have hp1 : p ∣ 1 := hgcd ▸ Nat.dvd_gcd hpx hpy
-    exact hp.not_dvd_one hp1
-  · have hxy : (x : ZMod p) ^ 2 = -((y : ZMod p) ^ 2) := by linear_combination hcast
-    exact absurd hp4 (ZMod.mod_four_ne_three_of_sq_eq_neg_sq hx0' hxy)
 
 /-! ### Counting the roots of `t * t = -1` in `ZMod n` -/
 
@@ -464,27 +378,21 @@ theorem rootCount_prime_pow {p a : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (ha : a �
     have hneg : (-t) * (-t) = -1 := by rw [neg_mul_neg, ht]
     have hne : t ≠ -t := by
       intro h
-      have h2 : (t * t) = -(t * t) := by
-        have h1 := congrArg (fun u => t * u) h
-        rw [mul_neg] at h1
-        exact h1
-      have h3 : (-1 : ZMod (p ^ a)) = 1 := by
-        rw [ht] at h2
-        simpa using h2
+      have h2 : (t * t) = -(t * t) := by grind
+      have h3 : (-1 : ZMod (p ^ a)) = 1 := by grind
       have : Fact (2 < p ^ a) := ⟨by
         have h1 : 3 ≤ p := by have := hp.two_le; omega
         have h2 : p ≤ p ^ a := Nat.le_self_pow ha p
         omega⟩
       exact ZMod.neg_one_ne_one h3
     refine Nat.card_eq_two_iff.mpr ⟨⟨t, ht⟩, ⟨-t, hneg⟩, ?_, ?_⟩
-    · intro heq
-      exact hne (congrArg Subtype.val heq)
+    · grind
     · ext s
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_univ, iff_true]
       rcases s with ⟨s, hs⟩
       rcases root_eq_or_neg hp hp2 ha hs ht with h | h
-      · left; exact Subtype.ext h
-      · right; exact Subtype.ext h
+      · grind
+      · grind
   · left
     rw [Nat.card_eq_zero]
     left
@@ -524,10 +432,7 @@ theorem rootCount_odd : ∀ m : ℕ, Odd m → rootCount m = 0 ∨ rootCount m =
     rintro rfl
     exact (Nat.not_even_iff_odd.mpr hm) (even_iff_two_dvd.mpr hqm)
   obtain ⟨k, s, hqns, hmk⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm0 q hq.one_lt.ne'
-  have hs : s ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hmk
-    exact hm0 hmk
+  have hs : s ≠ 0 := by grind
   have hk : k ≠ 0 := by
     rintro rfl
     rw [pow_zero, one_mul] at hmk
@@ -540,9 +445,7 @@ theorem rootCount_odd : ∀ m : ℕ, Odd m → rootCount m = 0 ∨ rootCount m =
       have hle : q ≤ q ^ k := Nat.le_self_pow hk q
       omega
     simpa using mul_lt_mul_of_pos_right hqk hs0
-  have hsodd : Odd s := by
-    rw [hmk] at hm
-    exact (Nat.odd_mul.mp hm).2
+  have hsodd : Odd s := by grind
   exact rootCount_odd_step hq hq2 hmk hk hs hqns (ih s hsm hsodd)
 
 /-- The root count for `n ≡ 1, 2 (mod 4)`, indexed by the odd prime divisors of `n`. -/
@@ -551,28 +454,19 @@ theorem rootCount_main (n : ℕ) (h4 : n % 4 = 1 ∨ n % 4 = 2) :
   rcases h4 with h4 | h4
   · -- `n` is odd: the factor `2` does not occur in its prime factorization
     have hodd : Odd n := Nat.odd_iff.mpr (by omega)
-    have hnot : 2 ∉ n.primeFactors := by
-      intro hmem
-      have h2dvd : 2 ∣ n := (Nat.mem_primeFactors.mp hmem).2.1
-      exact (Nat.not_even_iff_odd.mpr hodd) (even_iff_two_dvd.mpr h2dvd)
+    have hnot : 2 ∉ n.primeFactors := by grind
     rw [Finset.erase_eq_of_notMem hnot]
     exact rootCount_odd n hodd
   · -- `n = 2 * m` with `m` odd: `2` contributes one root and nothing else
     obtain ⟨m, hm⟩ : ∃ m, n = 2 * m := ⟨n / 2, by omega⟩
     subst hm
-    have hmodd : Odd m := by
-      rw [Nat.odd_iff]
-      omega
+    have hmodd : Odd m := by grind
     have hm0 : m ≠ 0 := by rintro rfl; simp at h4
-    have h2not : 2 ∉ m.primeFactors := by
-      intro hmem
-      have h2dvd : 2 ∣ m := (Nat.mem_primeFactors.mp hmem).2.1
-      exact (Nat.not_even_iff_odd.mpr hmodd) (even_iff_two_dvd.mpr h2dvd)
+    have h2not : 2 ∉ m.primeFactors := by grind
     have hpf : (2 * m).primeFactors = insert 2 m.primeFactors := by
       rw [Nat.primeFactors_mul (by norm_num) hm0, Nat.Prime.primeFactors Nat.prime_two,
         Finset.singleton_union]
-    have herase : (2 * m).primeFactors.erase 2 = m.primeFactors := by
-      rw [hpf, Finset.erase_insert h2not]
+    have herase : (2 * m).primeFactors.erase 2 = m.primeFactors := by grind
     rw [herase, rootCount_mul ((Nat.coprime_two_left).mpr hmodd), rootCount_two, one_mul]
     exact rootCount_odd m hmodd
 
@@ -596,34 +490,16 @@ theorem exists_short_vec {n : ℕ} (hn : 1 < n) (t : ZMod n) :
   refine ⟨(z.1.val : ℤ) - (w.1.val : ℤ), (w.2.val : ℤ) - (z.2.val : ℤ), ?_, ?_, ?_, ?_⟩
   · push_cast
     have h4 : (z.1.val : ZMod n) + t * (z.2.val : ZMod n) -
-        ((w.1.val : ZMod n) + t * (w.2.val : ZMod n)) = 0 := by
-      rw [heq']; ring
+        ((w.1.val : ZMod n) + t * (w.2.val : ZMod n)) = 0 := by grind
     have h5 : (z.1.val : ZMod n) - (w.1.val : ZMod n) -
-        t * ((w.2.val : ZMod n) - (z.2.val : ZMod n)) = 0 := by
-      calc (z.1.val : ZMod n) - (w.1.val : ZMod n) -
-            t * ((w.2.val : ZMod n) - (z.2.val : ZMod n))
-          = (z.1.val : ZMod n) + t * (z.2.val : ZMod n) -
-            ((w.1.val : ZMod n) + t * (w.2.val : ZMod n)) := by ring
-        _ = 0 := h4
+        t * ((w.2.val : ZMod n) - (z.2.val : ZMod n)) = 0 := by grind
     exact sub_eq_zero.mp h5
   · by_contra hc
     push Not at hc
     obtain ⟨h1, h2⟩ := hc
-    refine hzw (Prod.ext ?_ ?_)
-    · exact Fin.ext (by omega)
-    · exact Fin.ext (by omega)
-  · rw [abs_le]
-    have h1 : (z.1.val : ℤ) ≤ s := by have := z.1.isLt; omega
-    have h2 : (w.1.val : ℤ) ≤ s := by have := w.1.isLt; omega
-    have h3 : (0 : ℤ) ≤ z.1.val := by exact_mod_cast Nat.zero_le z.1.val
-    have h4 : (0 : ℤ) ≤ w.1.val := by exact_mod_cast Nat.zero_le w.1.val
-    constructor <;> omega
-  · rw [abs_le]
-    have h1 : (z.2.val : ℤ) ≤ s := by have := z.2.isLt; omega
-    have h2 : (w.2.val : ℤ) ≤ s := by have := w.2.isLt; omega
-    have h3 : (0 : ℤ) ≤ z.2.val := by exact_mod_cast Nat.zero_le z.2.val
-    have h4 : (0 : ℤ) ≤ w.2.val := by exact_mod_cast Nat.zero_le w.2.val
-    constructor <;> omega
+    refine hzw (Prod.ext ?_ ?_) <;> exact Fin.ext (by omega)
+  · grind
+  · grind
 
 /-! ### The norm of a short vector congruent to `(t, 1)` is exactly `n` -/
 
@@ -632,9 +508,7 @@ theorem norm_eq_of_root {n : ℕ} (hn : 3 < n) (hn4 : n % 4 ≠ 0) {t : ZMod n} 
     (ha : |a| ≤ Nat.sqrt n) (hb : |b| ≤ Nat.sqrt n) : a ^ 2 + b ^ 2 = n := by
   have hn0 : (0 : ℤ) < (n : ℤ) := by omega
   have hdvd : ((a ^ 2 + b ^ 2 : ℤ) : ZMod n) = 0 := by
-    have hb' : (t * (b : ZMod n)) ^ 2 = -((b : ZMod n) ^ 2) := by
-      calc (t * (b : ZMod n)) ^ 2 = (t * t) * ((b : ZMod n) ^ 2) := by ring
-        _ = -((b : ZMod n) ^ 2) := by rw [ht]; ring
+    have hb' : (t * (b : ZMod n)) ^ 2 = -((b : ZMod n) ^ 2) := by grind
     push_cast
     rw [hab, hb']
     ring
@@ -1419,21 +1293,7 @@ theorem plane_zero_or (n : ℕ) (hn : 3 < n) (h4 : n % 4 = 1 ∨ n % 4 = 2) :
   · exact Or.inl (by rw [hpl, h])
   · exact Or.inr (by rw [hpl, h]; simp [OMA.A223732ClassBounds.oddPrimes])
 
-/-- **H3, zero case**: for `3 < n` with `n % 8 ∈ {1, 2, 5, 6}` the zero primitive
-three-square count is either `0` or `12 * 2 ^ (#odd prime divisors)`. -/
-theorem zero_card (n : ℕ) (hn : 3 < n)
-    (h8 : n % 8 = 1 ∨ n % 8 = 2 ∨ n % 8 = 5 ∨ n % 8 = 6) :
-    (zreps n).encard = 0 ∨
-      (zreps n).encard = (12 * 2 ^ (n.primeFactors.erase 2).card : ℕ∞) := by
-  have h4 : n % 4 = 1 ∨ n % 4 = 2 := by
-    rcases h8 with h | h | h | h <;> omega
-  rw [zreps_encard_eq_three_plane n hn]
-  rcases plane_zero_or n hn h4 with h | h
-  · exact Or.inl (by simp [h])
-  · exact Or.inr (by rw [h]; push_cast; ring)
-
 end OMA.R2H3Zero
-
 
 /- ===== [PART] genus theory for `genus_hole` =====
    This part is the genus-theory development written for the adjacent step
@@ -1442,7 +1302,6 @@ end OMA.R2H3Zero
    introduces is scoped under `namespace OMA.R2H3Genus`, so nothing else in this file is
    shadowed; the handoff lemma is `OMA.R2H3Genus.two_pow_dvd_classes_aux`. -/
 namespace OMA.R2H3Genus
-
 
 /-! ===== begin original module: SpecR2.lean ===== -/
 
@@ -1453,7 +1312,6 @@ This file intentionally contains definitions only.  The proofs are split between
 The mathematical objects are primitive positive-definite integral binary quadratic
 forms, proper equivalence by the SL(2,Z) action, and Gauss-reduced representatives.
 -/
-
 
 open Finset
 
@@ -1482,11 +1340,6 @@ def proper (f g : ℤ × ℤ × ℤ) : Prop :=
 def Form (D : ℤ) := {q : ℤ × ℤ × ℤ // 0 < q.1 ∧ discrim q.1 q.2.1 q.2.2 = D ∧
   Primitive q.1 q.2.1 q.2.2}
 
-/-- Primitive Gauss-reduced forms of discriminant `D`. -/
-def Reduced (D : ℤ) := {q : ℤ × ℤ × ℤ //
-  IsGaussReduced q.1 q.2.1 q.2.2 ∧ discrim q.1 q.2.1 q.2.2 = D ∧
-    Primitive q.1 q.2.1 q.2.2}
-
 /-- A finite bounding box for the reduced forms of discriminant `D`.
 
 The bound is deliberately generous; `Reduced` proves that it contains every
@@ -1500,11 +1353,6 @@ noncomputable def reducedForms (D : ℤ) : Finset (ℤ × ℤ × ℤ) := by
 
 /-- The number of primitive positive-definite reduced forms of discriminant `D`. -/
 noncomputable def gaussClassNumber (D : ℤ) : ℕ := (reducedForms D).card
-
-/-- The primitive reduced forms fixed by the inverse involution on the class group. -/
-noncomputable def ambiguousReducedForms (D : ℤ) : Finset (ℤ × ℤ × ℤ) := by
-  classical
-  exact (reducedForms D).filter (fun q => q.2.1 = 0 ∨ q.2.1 = q.1 ∨ q.1 = q.2.2)
 
 /-- Number of odd prime divisors. -/
 def oddPrimes (n : ℕ) : ℕ := (n.primeFactors.erase 2).card
@@ -1544,7 +1392,6 @@ def formSet (D : ℕ) : Finset (Σ _ : ℕ, ℕ) :=
 theorem formSet_card (D : ℕ) : (formSet D).card = classes D := by
   rw [formSet, Finset.card_sigma, classes_eq_sum]
 
-
 /-! ===== end original module: SpecR2.lean ===== -/
 
 /-! ===== begin original module: UnitaryDivisors.lean ===== -/
@@ -1570,7 +1417,6 @@ declaring the only unitary divisor of `0` to be `1`; it agrees with `unitaryDivi
 Everything here is a self-contained proof; no `sorry`, `admit`, `axiom`, `opaque` or
 `native_decide` is used.
 -/
-
 
 open Finset
 
@@ -1772,33 +1618,6 @@ theorem card_unitaryDivisors (m : ℕ) (hm : m ≠ 0) :
   rw [unitaryDivisors_eq_image_powerset hm,
     Finset.card_image_of_injOn (blockProd_injOn), Finset.card_powerset]
 
-/-- The degenerate case `m = 0`: `Nat.divisors 0 = ∅`, so there are no unitary divisors. -/
-theorem card_unitaryDivisors_zero : (unitaryDivisors 0).card = 0 := by
-  simp [unitaryDivisors]
-
-/-- Variant of `unitaryDivisors` which declares `1` to be the only unitary divisor of `0`,
-so that the cardinality formula holds for every natural number.  For `m ≠ 0`, `1` is
-already a divisor of `m`, so this agrees with `unitaryDivisors m`. -/
-def unitaryDivisors' (m : ℕ) : Finset ℕ :=
-  (insert 1 m.divisors).filter (fun d => Nat.Coprime d (m / d))
-
-/-- For nonzero `m` the variant agrees with the pinned definition. -/
-theorem unitaryDivisors'_eq (m : ℕ) (hm : m ≠ 0) : unitaryDivisors' m = unitaryDivisors m := by
-  rw [unitaryDivisors', unitaryDivisors, Finset.insert_eq_of_mem (Nat.one_mem_divisors.mpr hm)]
-
-/-- For every `m`, the variant `unitaryDivisors'` has `2 ^ #(m.primeFactors)` elements. -/
-theorem card_unitaryDivisors' (m : ℕ) :
-    (unitaryDivisors' m).card = 2 ^ m.primeFactors.card := by
-  by_cases hm : m = 0
-  · subst hm
-    have h0 : unitaryDivisors' 0 = {1} := by
-      simp [unitaryDivisors']
-    rw [h0, Finset.card_singleton, Nat.primeFactors_zero, Finset.card_empty, pow_zero]
-  · rw [unitaryDivisors'_eq m hm]
-    exact card_unitaryDivisors m hm
-
-
-
 /-! ===== end original module: UnitaryDivisors.lean ===== -/
 
 /-! ===== begin original module: Reduced.lean ===== -/
@@ -1834,7 +1653,6 @@ This file proves, without reference to complex numbers or the upper half plane:
 6. that the finite bounding box of `reducedForms` contains every reduced primitive
    form of its discriminant (`mem_reducedForms`).
 -/
-
 
 /-! ## 1. The algebra of substitution -/
 
@@ -1912,11 +1730,6 @@ theorem primitive_substitute {a b c : ℤ} (h : Primitive a b c) (u v w z : ℤ)
 
 /-! ## 2. Proper equivalence -/
 
-/-- Proper equivalence is a setoid on coefficient triples. -/
-theorem proper.refl (f : ℤ × ℤ × ℤ) : proper f f := by
-  obtain ⟨a, b, c⟩ := f
-  exact ⟨1, 0, 0, 1, by ring, (substitute_zero a b c).symm⟩
-
 theorem proper.symm {f g : ℤ × ℤ × ℤ} (h : proper f g) : proper g f := by
   obtain ⟨a, b, c⟩ := f
   obtain ⟨u, v, w, z, hdet, rfl⟩ := h
@@ -1932,10 +1745,6 @@ theorem proper.trans {f g h : ℤ × ℤ × ℤ} (h1 : proper f g) (h2 : proper 
     rw [key, hd1, hd2]
     ring
   · simpa using substitute_comp a b c u v w z u' v' w' z'
-
-/-- Proper equivalence is an equivalence relation on coefficient triples. -/
-theorem proper.equivalence : Equivalence proper :=
-  ⟨proper.refl, fun h => proper.symm h, fun h1 h2 => proper.trans h1 h2⟩
 
 /-- Properly equivalent forms have the same discriminant. -/
 theorem proper.discrim_eq {f g : ℤ × ℤ × ℤ} (h : proper f g) :
@@ -2033,17 +1842,13 @@ theorem exists_translate_coeff {a b : ℤ} (ha : 0 < a) :
   have hr0 : 0 ≤ r := by rw [hr]; exact Int.emod_nonneg b h2a.ne'
   have hr1 : r < 2 * a := by rw [hr]; exact Int.emod_lt_of_pos b h2a
   by_cases h : r ≤ a
-  · refine ⟨-q, ?_, ?_⟩
-    · have e : b + 2 * a * (-q) = r := by rw [hb]; ring
-      rw [e]; linarith
-    · have e : b + 2 * a * (-q) = r := by rw [hb]; ring
-      rw [e]; linarith
+  · refine ⟨-q, ?_, ?_⟩ <;> (
+      have e : b + 2 * a * (-q) = r := by rw [hb]; ring
+      rw [e]; linarith)
   · push Not at h
-    refine ⟨-q - 1, ?_, ?_⟩
-    · have e : b + 2 * a * (-q - 1) = r - 2 * a := by rw [hb]; ring
-      rw [e]; linarith
-    · have e : b + 2 * a * (-q - 1) = r - 2 * a := by rw [hb]; ring
-      rw [e]; linarith
+    refine ⟨-q - 1, ?_, ?_⟩ <;> (
+      have e : b + 2 * a * (-q - 1) = r - 2 * a := by rw [hb]; ring
+      rw [e]; linarith)
 
 /-- Translation of the second coefficient. -/
 theorem substitute_translate (a b c l : ℤ) :
@@ -2335,7 +2140,6 @@ theorem eq_of_proper_of_reduced {f g : ℤ × ℤ × ℤ} (hf : IsGaussReduced f
       have hb'a : b' = a := (sq_eq_sq₀ hb'0 ha.le).mp hb'sq
       rw [hb'a, hba]
 
-
 /-! ===== end original module: Reduced.lean ===== -/
 
 /-! ===== begin original module: Bridge.lean ===== -/
@@ -2348,15 +2152,6 @@ a finite set after an equivalence with a finite type, then its cardinality is th
 set.  The number-theoretic input is the identification of two-torsion classes with
 ambiguous reduced forms, proved separately from the class-group API.
 -/
-
-
-/-- Cardinality of a subgroup described by a finite set under an equivalence. -/
-theorem card_subgroup_eq_card_finset_of_equiv {G R : Type*} [Group G] (H : Subgroup G)
-    (e : G ≃ R) [Fintype R] (A : Finset R) (h : ∀ x, x ∈ H ↔ e x ∈ A) :
-    Nat.card H = A.card := by
-  classical
-  let eH : H ≃ A := Equiv.subtypeEquiv e (fun x => h x)
-  rw [Nat.card_congr eH, Nat.card_eq_fintype_card, Fintype.card_coe]
 
 /-- Cardinality of a subgroup from a finite-set parametrization.
 
@@ -2385,14 +2180,12 @@ theorem card_subgroup_eq_card_of_finset_param {G S : Type*} [Group G]
     _ = A.card := by
       rw [Nat.card_eq_fintype_card, Fintype.card_coe]
 
-
 /-! ===== end original module: Bridge.lean ===== -/
 
 /-! ===== begin original module: ClassGroup.lean ===== -/
 /-
 Copyright (c) 2026 The OMA contributors.
 Released under Apache 2.0 license as described in the file LICENSE.
-
 
 This part reauthors the remaining half of the closure from scratch against
 `Spec`.  The mathematical object is the group of proper equivalence
@@ -2410,9 +2203,7 @@ clean interfaces.  Internal helpers live in `CG`; the exported API lives in
 `CleanH3`.
 -/
 
-
 open Finset
-
 
 namespace CG
 
@@ -2482,9 +2273,6 @@ theorem proper_trans {f g h : ℤ × ℤ × ℤ} (h₁ : proper f g) (h₂ : pro
   · linear_combination (u' * z' - v' * w') * hd + hd'
   · exact hgh.trans (substitute_substitute a b c u v w z u' v' w' z')
 
-theorem proper_equivalence : Equivalence proper :=
-  ⟨proper_refl, fun h => proper_symm h, fun h₁ h₂ => proper_trans h₁ h₂⟩
-
 theorem proper_discrim {f g : ℤ × ℤ × ℤ} (h : proper f g) :
     discrim g.1 g.2.1 g.2.2 = discrim f.1 f.2.1 f.2.2 := by
   obtain ⟨u, v, w, z, hd, rfl⟩ := h
@@ -2496,28 +2284,6 @@ theorem proper_translate (a b c l : ℤ) :
     proper (a, b, c) (a, b + 2 * a * l, c + b * l + a * l ^ 2) := by
   refine ⟨1, l, 0, 1, by ring, ?_⟩
   rw [substitute_translate]
-
-/-- A translation congruence produces an integral last coefficient, an unchanged
-discriminant and a properly equivalent form. -/
-theorem proper_translate_mod {a b c b' : ℤ} (ha : a ≠ 0) (hb : b' ≡ b [ZMOD 2 * a]) :
-    discrim a b' ((b' ^ 2 - discrim a b c) / (4 * a)) = discrim a b c ∧
-      proper (a, b, c) (a, b', (b' ^ 2 - discrim a b c) / (4 * a)) := by
-  obtain ⟨l, hl⟩ : 2 * a ∣ b' - b := Int.modEq_iff_dvd.mp hb.symm
-  have hb' : b' = b + 2 * a * l := by linarith
-  have key : b' ^ 2 - discrim a b c = 4 * a * (c + b * l + a * l ^ 2) := by
-    rw [hb']; simp only [discrim]; ring
-  have h4 : (4 : ℤ) * a ≠ 0 := by
-    intro hzero
-    exact ha (by linarith)
-  have hc : (b' ^ 2 - discrim a b c) / (4 * a) = c + b * l + a * l ^ 2 := by
-    rw [key]
-    exact Int.mul_ediv_cancel_left _ h4
-  refine ⟨?_, ?_⟩
-  · rw [hc, hb']
-    simp only [discrim]
-    ring
-  · rw [hc, hb']
-    exact proper_translate a b c l
 
 /-- Negating the middle coefficient preserves the discriminant. -/
 theorem discrim_neg_middle (a b c : ℤ) : discrim a (-b) c = discrim a b c := by
@@ -2563,8 +2329,8 @@ theorem exists_modEq_two_mul {a₁ a₂ b₁ b₂ : ℤ} (h : IsCoprime a₁ a�
 
 /-- A form with the same first coefficient, a congruent middle coefficient and
 the same discriminant is properly equivalent. -/
-theorem proper_of_eq_add {a b c B C l : ℤ} (ha : a ≠ 0) (hB : B = b + 2 * a * l)
-    (hd : discrim a B C = discrim a b c) : proper (a, b, c) (a, B, C) := by
+theorem proper_of_eq_add {a b c B C l : ℤ} (ha : a ≠ 0)
+    (hd : discrim a B C = discrim a b c) (hB : B = b + 2 * a * l := by linarith) : proper (a, b, c) (a, B, C) := by
   have h1 : discrim a (b + 2 * a * l) (c + b * l + a * l ^ 2) = discrim a b c := by
     simp only [discrim]; ring
   have hC : C = c + b * l + a * l ^ 2 := by
@@ -2687,7 +2453,7 @@ theorem proper_subst {f : ℤ × ℤ × ℤ} {u v w z : ℤ} (h : u * z - v * w 
   ⟨u, v, w, z, h, rfl⟩
 
 /-- A form with nonsquare discriminant has nonzero first coefficient. -/
-theorem fst_ne_zero_of_not_isSquare {a b c : ℤ} (h : ¬ IsSquare (discrim a b c)) : a ≠ 0 := by
+theorem fst_ne_zero_of_not_isSquare {a b c : ℤ} (h : ¬ IsSquare (discrim a b c) := by rw [h]; exact hD) : a ≠ 0 := by
   rintro rfl
   exact h ⟨b, by simp only [discrim, mul_zero, sub_zero]; ring⟩
 
@@ -2899,7 +2665,7 @@ theorem composition_of_coprime {a₁ a₂ b c₁ c₂ j a₁' a₂' b' c₁' c�
   have hdisc' : discrim a₁' b' c₁' = discrim a₁ b c₁ := proper_discrim h₁
   have hdisc : b' ^ 2 - 4 * a₁' * c₁' = b ^ 2 - 4 * a₁ * c₁ := hdisc'
   have hne : ∀ {a b₀ c : ℤ}, discrim a b₀ c = discrim a₁ b c₁ → a ≠ 0 :=
-    fun h => fst_ne_zero_of_not_isSquare (by rw [h]; exact hD)
+    fun h => fst_ne_zero_of_not_isSquare
   have ha₁ : a₁ ≠ 0 := hne rfl
   have ha₂ : a₂ ≠ 0 := hne (a := a₂) (b₀ := b) (c := c₂) (by
     simp only [discrim]
@@ -2930,23 +2696,23 @@ theorem composition_of_coprime {a₁ a₂ b c₁ c₂ j a₁' a₂' b' c₁' c�
   obtain ⟨m, hm⟩ : a₁ ∣ k := hc₁.dvd_of_dvd_mul_left ⟨a₂ * n, by linear_combination -hac⟩
   have hX : B ^ 2 - (b ^ 2 - 4 * a₁ * c₁) = 4 * (a₁' * a₂') * (a₁ * m) := by rw [hk, hm]
   have E₁ : proper (a₁, b, c₁) (a₁, B, a₂' * (a₁' * m)) :=
-    proper_of_eq_add ha₁ (l := a₂ * l) (by linarith)
+    proper_of_eq_add ha₁ (l := a₂ * l)
       (by simp only [discrim]; linear_combination hX)
   have E₂ : proper (a₁', b', c₁') (a₁', B, a₂' * (a₁ * m)) :=
-    proper_of_eq_add ha₁' (l := a₂' * l') (by linarith)
+    proper_of_eq_add ha₁' (l := a₂' * l')
       (by simp only [discrim]; linear_combination hX - hdisc)
   have E₃ : proper (a₂, b, c₂) (a₂, B, a₁ * n) :=
-    proper_of_eq_add ha₂ (l := a₁ * l) (by linarith)
+    proper_of_eq_add ha₂ (l := a₁ * l)
       (by simp only [discrim]; linear_combination hn + 4 * a₂ * hj₂ - 4 * a₁ * hj₁)
   have E₄ : proper (a₂', b', c₂') (a₂', B, a₁ * (a₁' * m)) :=
-    proper_of_eq_add ha₂' (l := a₁' * l') (by linarith)
+    proper_of_eq_add ha₂' (l := a₁' * l')
       (by simp only [discrim]
           linear_combination hX - hdisc + 4 * a₂' * hj₂' - 4 * a₁' * hj₁')
   have E₅ : proper (a₁ * a₂, b, j) (a₁ * a₂, B, n) :=
-    proper_of_eq_add (mul_ne_zero ha₁ ha₂) (l := l) (by linarith)
+    proper_of_eq_add (mul_ne_zero ha₁ ha₂) (l := l)
       (by simp only [discrim]; linear_combination hn - 4 * a₁ * hj₁)
   have E₆ : proper (a₁' * a₂', b', j') (a₁' * a₂', B, a₁ * m) :=
-    proper_of_eq_add (mul_ne_zero ha₁' ha₂') (l := l') (by linarith)
+    proper_of_eq_add (mul_ne_zero ha₁' ha₂') (l := l')
       (by simp only [discrim]; linear_combination hX - hdisc - 4 * a₁' * hj₁')
   have hA := proper_mul_fst ha₂' (proper_trans (proper_symm E₁) (proper_trans h₁ E₂))
     (Int.isCoprime_iff_gcd_eq_one.mp (hc₂.of_isCoprime_of_dvd_left (Int.gcd_dvd_left _ _)))
@@ -2971,7 +2737,7 @@ theorem composition_class_well_defined
     rw [hj₁', hj₂']
     ring
   have hne : ∀ {a b₀ c : ℤ}, discrim a b₀ c = discrim a₁' b' c₁' → a ≠ 0 :=
-    fun h => fst_ne_zero_of_not_isSquare (by rw [h]; exact hD)
+    fun h => fst_ne_zero_of_not_isSquare
   have hm : a₁' * a₂' * (a₁'' * a₂'') ≠ 0 :=
     mul_ne_zero (mul_ne_zero (hne rfl) (hne hdisc₂))
       (mul_ne_zero (hne (proper_discrim h₁)) (hne ((proper_discrim h₂).trans hdisc₂)))
@@ -2990,7 +2756,6 @@ theorem composition_class_well_defined
   exact proper_trans (proper_symm k₁) k₂
 
 end CG
-
 
 /-! ## The class group of primitive positive definite forms
 
@@ -3083,7 +2848,7 @@ forms `(a₁, b, c₁)` and `(a₂, b, c₂)` is the class of their composition 
 theorem mk_mul_mk {D : ℤ} [Fact (D < 0)] {a₁ a₂ b c₁ c₂ j : ℤ} {ha₁ : 0 < a₁}
     {hd₁ : discrim a₁ b c₁ = D} {hp₁ : Primitive a₁ b c₁} {ha₂ : 0 < a₂}
     {hd₂ : discrim a₂ b c₂ = D} {hp₂ : Primitive a₂ b c₂} (hj₁ : c₁ = j * a₂)
-    (hj₂ : c₂ = j * a₁) {hd : discrim (a₁ * a₂) b j = D} {hp : Primitive (a₁ * a₂) b j} :
+    (hj₂ : c₂ = j * a₁ := by ring) {hd : discrim (a₁ * a₂) b j = D} {hp : Primitive (a₁ * a₂) b j} :
     mk a₁ b c₁ ha₁ hd₁ hp₁ * mk a₂ b c₂ ha₂ hd₂ hp₂ =
       mk (a₁ * a₂) b j (mul_pos ha₁ ha₂) hd hp := by
   obtain ⟨A₁, A₂, B, C₁, C₂, J, hA₁, hD₁, hP₁, hA₂, hD₂, hP₂, hD₃, hP₃, e₁, e₂, hJ₁, hJ₂,
@@ -3120,7 +2885,7 @@ theorem mk_one_eq_one {D : ℤ} [Fact (D % 4 = 0 ∨ D % 4 = 1)] {b c : ℤ} {ha
     {hd : discrim 1 b c = D} {hp : Primitive 1 b c} : mk 1 b c ha hd hp = 1 := by
   rw [one_def, mk_eq_mk_iff]
   obtain ⟨l, hl⟩ := two_dvd_sub_of_discrim_eq (h := discrim_one_form Fact.out |>.trans hd.symm)
-  refine proper_of_eq_add one_ne_zero (l := l) (by linear_combination hl) ?_
+  refine proper_of_eq_add one_ne_zero (l := l) ?_ (by linear_combination hl)
   exact (discrim_one_form Fact.out).trans hd.symm
 
 /-- The identity class is neutral for the product. -/
@@ -3130,7 +2895,7 @@ theorem mul_identity {D : ℤ} [Fact (D < 0)] [Fact (D % 4 = 0 ∨ D % 4 = 1)]
   have hd' : discrim 1 b (a * c) = D := by rw [← hd]; simp only [discrim]; ring
   rw [← mk_one_eq_one (b := b) (c := a * c) (ha := one_pos) (hd := hd')
       (hp := primitive_one_form _ _),
-    mk_mul_mk (j := c) (by ring) (by ring) (hd := by rw [mul_one]; exact hd)
+    mk_mul_mk (j := c) (by ring) (hd := by rw [mul_one]; exact hd)
       (hp := by rw [mul_one]; exact hp), mk_eq_mk_iff, mul_one]
   exact proper_refl _
 
@@ -3176,7 +2941,7 @@ theorem mk_mul_mk_neg {D : ℤ} [Fact (D < 0)] [Fact (D % 4 = 0 ∨ D % 4 = 1)] 
   have hc : 0 < c := c_pos_of ha (by rw [hd]; exact Fact.out)
   have e : mk a (-b) c ha hd' hp' = mk c b a hc hdc hpc := mk_eq_mk_iff.mpr hflip
   have hd₁ : discrim 1 (-b) (a * c) = D := by rw [← hd]; simp only [discrim]; ring
-  rw [e, mk_mul_mk (j := 1) (by ring) (by ring) (hd := by rw [← hd]; simp only [discrim]; ring)
+  rw [e, mk_mul_mk (j := 1) (by ring) (hd := by rw [← hd]; simp only [discrim]; ring)
       (hp := (composition_of_aligned hp hpc (j := 1) (by ring) (by ring)).1),
     ← mk_one_eq_one (b := -b) (c := a * c) (ha := one_pos) (hd := hd₁)
       (hp := primitive_one_form _ _),
@@ -3282,7 +3047,6 @@ noncomputable instance instCommGroup (D : ℤ) [Fact (D < 0)] [Fact (D % 4 = 0 �
     obtain ⟨a, b, c, ha, hd, hp, rfl⟩ := exists_mk x
     rw [inv_mk, mul_comm_class, mk_mul_mk_neg]
   mul_comm := mul_comm_class
-
 
 /-! ## Reduction, cardinality and the inverse criterion -/
 
@@ -3421,23 +3185,6 @@ theorem mk_eq_inv_iff {D : ℤ} [Fact (D < 0)] {a b c : ℤ} {ha : 0 < a}
       rw [inv_mk, mk_eq_mk_iff]
       simpa using proper_flip _ b _
 
-/-- `-4n` is a negative discriminant. -/
-theorem neg_four_mul_lt (n : ℕ) (hn : 0 < n) : (-(4 * (n : ℤ)) : ℤ) < 0 := by
-  have : (0 : ℤ) < (n : ℤ) := by exact_mod_cast hn
-  omega
-
-/-- `-4n` is `0` modulo `4`. -/
-theorem neg_four_mul_mod4 (n : ℕ) : (-(4 * (n : ℤ)) : ℤ) % 4 = 0 ∨ (-(4 * (n : ℤ)) : ℤ) % 4 = 1 := by
-  left; omega
-
-theorem fact_neg_four_mul_lt (n : ℕ) (hn : 0 < n) : Fact ((-(4 * (n : ℤ)) : ℤ) < 0) :=
-  ⟨neg_four_mul_lt n hn⟩
-
-theorem fact_neg_four_mul_mod4 (n : ℕ) :
-    Fact ((-(4 * (n : ℤ)) : ℤ) % 4 = 0 ∨ (-(4 * (n : ℤ)) : ℤ) % 4 = 1) :=
-  ⟨neg_four_mul_mod4 n⟩
-
-
 /-! ===== end original module: ClassGroup.lean ===== -/
 
 /-! ===== begin original module: Classes.lean ===== -/
@@ -3463,7 +3210,6 @@ bijection between the index set `formSet D` and `reducedForms (-D)`:
 Only `Spec` is imported; no statement below is taken from another
 development.
 -/
-
 
 open Finset
 
@@ -3682,7 +3428,6 @@ theorem classes_eq_gaussClassNumber (D : ℕ) (hD : 0 < D) :
       obtain ⟨x, hx, hxq⟩ := exists_formTriple_of_mem hD hq
       exact ⟨x, hx, hxq⟩)
 
-
 /-! ===== end original module: Classes.lean ===== -/
 
 /-! ===== begin original module: AmbiguousCount.lean ===== -/
@@ -3706,7 +3451,6 @@ pairs with `x ≤ y` are half of them, via the involution `(x, y) ↦ (y, x)`.
 
 Everything here is a self-contained proof, with every step checked by the kernel.
 -/
-
 
 open Finset
 
@@ -3867,9 +3611,6 @@ its class is its own inverse, which for reduced forms means `b = 0`, `b = a` or 
 noncomputable def ambiguousForms (d : ℤ) : Finset (ℤ × ℤ × ℤ) :=
   (reducedForms d).filter (fun q => q.2.1 = 0 ∨ q.2.1 = q.1 ∨ q.1 = q.2.2)
 
-theorem ambiguousForms_eq_ambiguousReducedForms (d : ℤ) :
-    ambiguousForms d = ambiguousReducedForms d := rfl
-
 theorem mem_ambiguousForms {d : ℤ} {q : ℤ × ℤ × ℤ} :
     q ∈ ambiguousForms d ↔
       q ∈ reducedForms d ∧ (q.2.1 = 0 ∨ q.2.1 = q.1 ∨ q.1 = q.2.2) :=
@@ -3989,11 +3730,9 @@ theorem card_zeroForm {n : ℕ} :
       exact Finset.mem_filter.2 ⟨zeroForm_mem hp, rfl⟩
   rw [himage, Finset.card_image_of_injOn (fun p _ q _ h => zeroForm_injective h)]
 
-
 /-! ===== end original module: AmbiguousCount.lean ===== -/
 
 /-! ===== begin original module: AmbiguousOne.lean ===== -/
-
 
 open Finset
 
@@ -4050,7 +3789,6 @@ theorem card_ambiguousForms_one : (ambiguousForms (D4 1)).card = 2 ^ oddPrimes 1
   have h0 : oddPrimes 1 = 0 := by rw [oddPrimes, h1]; rfl
   rw [h0, pow_zero]
 
-
 /-! ===== end original module: AmbiguousOne.lean ===== -/
 
 /-! ===== begin original module: AmbiguousEven.lean ===== -/
@@ -4075,7 +3813,6 @@ which are in bijection with the coprime factor pairs of `n`, of which there are
 
 Everything here is a self-contained proof, with every step checked by the kernel.
 -/
-
 
 open Finset
 
@@ -4182,7 +3919,6 @@ theorem card_ambiguous_of_even {n : ℕ} (hn : 1 < n) (h4 : n % 4 = 2) :
     rw [Finset.card_erase_of_mem h2mem]
   rw [hcard, hcp, hoddcard]
 
-
 /-! ===== end original module: AmbiguousEven.lean ===== -/
 
 /-! ===== begin original module: AmbiguousOdd.lean ===== -/
@@ -4205,7 +3941,6 @@ factor pair of `n`, which in turn makes all these forms primitive: a prime divid
 two of the three entries would divide both `x` and `y`.
 
 -/
-
 
 open Finset
 
@@ -4825,7 +4560,6 @@ theorem card_ambiguousForms (n : ℕ) (hn : 0 < n) (h4 : n % 4 = 1 ∨ n % 4 = 2
     · exact card_ambiguous_of_odd (by omega) h4
     · exact card_ambiguous_of_even (by omega) h4
 
-
 /-! ===== end original module: AmbiguousOdd.lean ===== -/
 
 /-! ===== begin original module: Assembly.lean ===== -/
@@ -4838,7 +4572,6 @@ here, so the last step is independent of the details of Gauss composition.  The
 one remaining input is the independently proved identification of the canonical
 class count with the Gauss class number.
 -/
-
 
 /-- Any subgroup whose cardinality is the genus number gives the required divisibility. -/
 theorem two_pow_dvd_classes_of_subgroup_card
@@ -4880,16 +4613,6 @@ theorem two_pow_dvd_classes_of_twoTorsion_card
     2 ^ (oddPrimes n) ∣ classes (4 * n) :=
   two_pow_dvd_classes_of_subgroup_card n hn G (twoTorsionSubgroup G) hclasses hcard h2
 
-/-- The final arithmetic bridge from the discriminant `-4n` back to the R3 target. -/
-theorem two_pow_dvd_classes_aux_of_data
-    (n : ℕ) (hn : 0 < n) (G : Type*) [CommGroup G]
-    (hclasses : classes (4 * n) = gaussClassNumber (-((4 * n : ℕ) : ℤ)))
-    (hcard : Nat.card G = gaussClassNumber (-((4 * n : ℕ) : ℤ)))
-    (h2 : Nat.card (twoTorsionSubgroup G) = 2 ^ (oddPrimes n)) :
-    2 ^ (oddPrimes n) ∣ classes (4 * n) :=
-  two_pow_dvd_classes_of_subgroup_card n hn G (twoTorsionSubgroup G) hclasses hcard h2
-
-
 /-! ===== end original module: Assembly.lean ===== -/
 
 /-! ===== begin original module: TwoTorsion.lean ===== -/
@@ -4902,7 +4625,6 @@ reduced forms.  The only analytic/reduction-theoretic input needed here is the
 criterion for a reduced form to equal its inverse; the cardinality is then a
 completely formal parametrization argument.
 -/
-
 
 /-- In a commutative group, order dividing two is equivalent to being fixed by
 inversion. -/
@@ -4995,7 +4717,6 @@ theorem card_twoTorsionSubgroup_eq_ambiguousForms (hn : 0 < n) :
 
 end
 
-
 /-! ===== end original module: TwoTorsion.lean ===== -/
 
 /-! ===== begin original module: Genus.lean ===== -/
@@ -5007,7 +4728,6 @@ combinatorial count of ambiguous reduced forms.  This file keeps that count as a
 explicit hypothesis, so the full class-group/cardinality assembly can be checked
 independently of the parity-specific computation.
 -/
-
 
 /-- The canonical discriminant used for `n` is `0` modulo `4`. -/
 theorem D4_mod4_aux (n : ℕ) : D4 n % 4 = 0 ∨ D4 n % 4 = 1 := by
@@ -5027,22 +4747,13 @@ theorem two_pow_dvd_classes_aux_of_ambiguousCard
   · exact card_posDefSubgroup (D4 n)
   · rw [card_twoTorsionSubgroup_eq_ambiguousForms n hn, hamb]
 
-/-- The two-torsion subgroup of the form class group has the genus cardinality. -/
-theorem card_twoTorsionSubgroup (n : ℕ) (hn : 0 < n)
-    (h4 : n % 4 = 1 ∨ n % 4 = 2)
-    [Fact (D4 n < 0)] [Fact (D4 n % 4 = 0 ∨ D4 n % 4 = 1)] :
-    Nat.card (twoTorsionSubgroup (PosDefClass (D4 n))) = 2 ^ oddPrimes n := by
-  rw [card_twoTorsionSubgroup_eq_ambiguousForms n hn, card_ambiguousForms n hn h4]
-
 /-- Genus divisibility for the carried H3 congruence classes. -/
 theorem two_pow_dvd_classes_aux (n : ℕ) (hn : 0 < n)
     (h4 : n % 4 = 1 ∨ n % 4 = 2) :
     2 ^ oddPrimes n ∣ classes (4 * n) :=
   two_pow_dvd_classes_aux_of_ambiguousCard n hn h4 (card_ambiguousForms n hn h4)
 
-
 /-! ===== end original module: Genus.lean ===== -/
-
 
 end OMA.R2H3Genus
 
@@ -5087,7 +4798,6 @@ theorem genus_hole (n : ℕ) (hn : 0 < n) (h4 : n % 4 = 1 ∨ n % 4 = 2) :
   | simpa only [classes, OMA.R2H3Genus.classes] using h
   | simpa only [classes, OMA.R2H3Genus.classes, OMA.R2H3Genus.oddPrimes] using h
   | simpa only [OMA.R2H3Genus.classes, OMA.R2H3Genus.oddPrimes] using h
-
 
 /-! ## Assembly -/
 

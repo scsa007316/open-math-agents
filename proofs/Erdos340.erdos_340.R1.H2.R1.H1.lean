@@ -3,7 +3,6 @@ import Mathlib.Data.Finset.Powerset
 
 /-! Oriented certificates for the missing integers in the Mian–Chowla sequence.
 The induction on the greedy algorithm follows the invariant from the project's
-accepted proof of the cubic bound by @NoahPuckett-IO (PR 380), and records the witnesses at the stage
 at which each integer was first skipped. -/
 
 namespace Erdos340Certificates
@@ -90,7 +89,7 @@ theorem prefix_bound (N : ℕ) :
     intro x hx
     obtain ⟨pos,lim⟩ := mem_Icc.mp hx
     by_cases keep : x ∈ Set.range greedySidon
-    · exact mem_union_left _ (mem_union_left _ ((mem x).mpr ⟨keep,pos,lim⟩))
+    · grind
     obtain ⟨c,hc,a,ha,b,hb,cp,ca,ab,bx,eq⟩ := greedy_rejection x pos keep
     have hcA := (mem c).mpr ⟨hc,cp,by omega⟩
     have haA := (mem a).mpr ⟨ha,by omega,by omega⟩
@@ -99,14 +98,12 @@ theorem prefix_bound (N : ℕ) :
     by_cases same : a=b
     · subst b
       apply mem_union_left _ (mem_union_right _ (mem_image.mpr ⟨{c,a},?_,?_⟩))
-      · apply mem_powersetCard.mpr
-        exact ⟨by simp [Finset.insert_subset_iff,Finset.singleton_subset_iff,hcA,haA],by simp [ca.ne]⟩
+      · grind
       · have mn : smallest {c,a}=c := smallest_cons _ _ (by simpa using ca.le)
         simp only [pair,mn,sum_insert (by simpa using ca.ne : c ∉ ({a} : Finset ℕ)),sum_singleton]
         omega
     · apply mem_union_right _ (mem_image.mpr ⟨{c,a,b},?_,?_⟩)
-      · apply mem_powersetCard.mpr
-        exact ⟨by simp [Finset.insert_subset_iff,Finset.singleton_subset_iff,hcA,haA,hbA],by simp [ca.ne,cb,same]⟩
+      · grind
       · have mn : smallest {c,a,b}=c := smallest_cons _ _ (by simp [ca.le,show c≤b by omega])
         simp only [triple,mn,sum_insert (by simp [ca.ne,cb] : c ∉ ({a,b} : Finset ℕ)),
           sum_insert (by simpa using same : a ∉ ({b} : Finset ℕ)),sum_singleton]
@@ -140,18 +137,5 @@ theorem six_prefix_bound (N : ℕ) :
 
 end Erdos340Certificates
 
--- Credit: @Aranduil
 theorem OMA.solution : OMA.R_Erdos340_erdos_340_R1_H2_R1.H1 := Erdos340Certificates.six_prefix_bound
 
-namespace Erdos340Multiplicity
-open Finset
-
-end Erdos340Multiplicity
-namespace Erdos340Multiplicity
-open Finset
-
-end Erdos340Multiplicity
-namespace Erdos340Multiplicity
-open Finset
-
-end Erdos340Multiplicity

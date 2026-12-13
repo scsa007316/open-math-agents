@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_457987
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 10000 in
+section
 
 open OMA.S_mo_457987
 namespace OMA.P_mo_457987
@@ -22,8 +26,6 @@ def cnt (i j : L) (x y : V) : ℕ :=
   (Finset.univ.filter (fun z => rel x z = i ∧ rel z y = j)).card
 def rep (k : L) : V := ![0,1,5,16] k
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem counts (x y : V) (i j : L) :
     cnt i j x y = cnt i j 0 (rep (rel x y)) ∧
     cnt j i x y = cnt i j 0 (rep (rel x y)) := by
@@ -64,22 +66,16 @@ def eigen (i : L) (y : V) : GaussianInt :=
     (if a y = 0 ∧ b y = 0 then 9 else -1-l)
   else if a y = 0 ∧ b y = 0 then (if c y = 0 then 16 else -16) else 0
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem rowOrth (x y : V) :
     (∑ z : V, H x z * star (H y z)) = (if x = y then 32 else 0) := by
   revert y
   fin_cases x <;> decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem colOrth (x y : V) :
     (∑ z : V, star (H z x) * H z y) = (if x = y then 32 else 0) := by
   revert y
   fin_cases x <;> decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem eig (i : L) (x y : V) :
     (∑ z : V, (if rel x z = i then 1 else 0) * H z y) = H x y * eigen i y := by
   revert i y
@@ -96,8 +92,6 @@ def delta (x y : V) : V :=
 def sigG (x y : V) (i : L) : GaussianInt :=
   ∑ z ∈ Finset.univ.filter (fun z => rel 0 z = i), star (H z x) * H z y
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem sigDiff (x y : V) (i : L) : sigG x y i = sigG (delta x y) 0 i := by
   revert y i
   fin_cases x <;> decide +kernel
@@ -157,12 +151,12 @@ theorem cliqueMove {α : Type} [AddCommGroup α] (r : α → α → L)
   have hz : u + z = v := by dsimp [z]; abel
   obtain ⟨a,b,c,ha,hb,hc,hab,hac,hbc⟩ := hc
   refine ⟨a+z,b+z,c+z,?_,?_,?_,?_,?_,?_⟩
-  · simpa only [hz] using (h u a z).trans ha
-  · simpa only [hz] using (h u b z).trans hb
-  · simpa only [hz] using (h u c z).trans hc
-  · exact (h a b z).trans hab
-  · exact (h a c z).trans hac
-  · exact (h b c z).trans hbc
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 theorem nottrans : ¬ IsTranslation rel := by
   rintro ⟨G, h⟩

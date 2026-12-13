@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos1191_erdos_1191_parts_i_R2_H2_R2_H1_R1_H1_R1
 import Mathlib
 
 -- Proof of Erdos1191.erdos_1191.parts.i.R2.H2.R2.H1.R1.H1.R1.H1
--- Credit: @tharunekam
 
 /-! The finite Sidon pair and one-interval inequalities below are credited
 to connoranderson’s accepted reduction Erdos1191.erdos_1191.parts.i.R3.H2.R1,
@@ -57,19 +56,16 @@ lemma sidonCount_mul_pred_le {A : Set ℕ} (hA : IsSidon A) (n : ℕ) :
       simp only [P, Q, Finset.mem_union, Finset.mem_filter, Finset.mem_product, Finset.mem_offDiag]
       constructor
       · rintro (⟨⟨ha, hb⟩, hlt⟩ | ⟨⟨ha, hb⟩, hlt⟩)
-        · exact ⟨ha, hb, ne_of_lt hlt⟩
-        · exact ⟨ha, hb, ne_of_gt hlt⟩
+        · grind
+        · grind
       · rintro ⟨ha, hb, hne⟩
         rcases lt_or_gt_of_ne hne with hlt | hlt
-        · exact Or.inl ⟨⟨ha, hb⟩, hlt⟩
-        · exact Or.inr ⟨⟨ha, hb⟩, hlt⟩
+        · grind
+        · grind
     have hPQ : P.card = Q.card := by
       refine Finset.card_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_
-      · intro p hp
-        simp only [P, Q, Finset.mem_filter, Finset.mem_product] at hp ⊢
-        exact ⟨⟨hp.1.2, hp.1.1⟩, hp.2⟩
-      · intro p₁ _ p₂ _ h
-        exact Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
+      · grind
+      · grind
       · intro q hq
         simp only [P, Q, Finset.mem_filter, Finset.mem_product] at hq ⊢
         exact ⟨(q.2, q.1), ⟨⟨hq.1.2, hq.1.1⟩, hq.2⟩, rfl⟩
@@ -81,7 +77,6 @@ lemma sidonCount_mul_pred_le {A : Set ℕ} (hA : IsSidon A) (n : ℕ) :
     omega
   change S.card * (S.card - 1) ≤ 2 * n
   omega
-
 
 lemma annulus_population_reserve (E D : Finset ℕ) (u L r : ℕ)
     (hr : 0 < r) (hI : ∀ a ∈ E, u ≤ a ∧ a < u+L)
@@ -202,9 +197,7 @@ theorem progression_population_budget {ι : Type*} (I : Finset ι) (A : Set ℕ)
     (fun d => ∃ x ∈ E i, ∃ y ∈ E i, x < y ∧ y-x = d)
   have gap (i : ι) {d : ℕ} (hd : d ∈ D i) :
       ∃ x ∈ E i, ∃ y ∈ E i, x < y ∧ y-x = d := (mem_filter.mp hd).2
-  have pos : ∀ i ∈ I, ∀ d ∈ D i, 0 < d := by
-    intro i _ d hd
-    exact (mem_Ico.mp (mem_filter.mp hd).1).1
+  have pos : ∀ i ∈ I, ∀ d ∈ D i, 0 < d := by grind
   have unique : ∀ i ∈ I, ∀ j ∈ I, ∀ d ∈ D i, d ∈ D j → i = j := by
     intro i hi j hj d hdi hdj
     obtain ⟨a,ha,b,hb,hab,hd⟩ := gap i hdi
@@ -216,7 +209,7 @@ theorem progression_population_budget {ι : Type*} (I : Finset ι) (A : Set ℕ)
         (base j + q*y) + (base i + q*a) := by omega
     rcases sid _ (marks i hi b hb) _ (marks j hj y hy)
         _ (marks j hj x hx) _ (marks i hi a ha) pairs with hpair | hpair
-    · exact apart i hi j hj b hb y hy hpair.1
+    · grind
     · have larger := Nat.mul_lt_mul_of_pos_left hab hq
       have impossible := hpair.1
       omega
@@ -230,8 +223,8 @@ theorem progression_population_budget {ι : Type*} (I : Finset ι) (A : Set ℕ)
       Nat.eq_of_mul_eq_mul_left hq (by omega)
     rcases sid _ (marks i hi a ha) _ (marks i hi b hb)
         _ (marks i hi c hc) _ (marks i hi d hd) eqn' with hpair | hpair
-    · exact Or.inl ⟨inj hpair.1, inj hpair.2⟩
-    · exact Or.inr ⟨inj hpair.1, inj hpair.2⟩
+    · grind
+    · grind
   let reserve (i : ι) := ∑ d ∈ D i, (h-d)
   have fit (i : ι) (hi : i ∈ I) : weight i * (h * (E i).card)^2 ≤
       C * (h * (E i).card + 2 * reserve i) := by
@@ -269,16 +262,11 @@ theorem cutoff_population_budget (S : Finset ℕ) (sid : IsSidon (S : Set ℕ))
       intro x hx
       obtain ⟨hx, hle⟩ := mem_filter.mp hx
       exact mem_filter.mpr ⟨hx, hle.trans (inc (Nat.lt_succ_self i)).le⟩
-    have sets : E i = (S.filter (· ≤ cut (i+1))) \ (S.filter (· ≤ cut i)) := by
-      ext x
-      by_cases hx : x ∈ S <;> simp [E, hx, and_comm]
+    have sets : E i = (S.filter (· ≤ cut (i+1))) \ (S.filter (· ≤ cut i)) := by grind
     rw [sets, card_sdiff_of_subset sub]
   have inside (i : ℕ) (_ : i ∈ I) (x : ℕ) (hx : x ∈ E i) :
-      cut i+1 ≤ x ∧ x < (cut i+1)+(cut (i+1)-cut i) := by
-    obtain ⟨_, low, high⟩ := mem_filter.mp hx
-    omega
-  have marks (i : ℕ) (_ : i ∈ I) (x : ℕ) (hx : x ∈ E i) : 0+1*x ∈ (S : Set ℕ) := by
-    simpa using (mem_filter.mp hx).1
+      cut i+1 ≤ x ∧ x < (cut i+1)+(cut (i+1)-cut i) := by grind
+  have marks (i : ℕ) (_ : i ∈ I) (x : ℕ) (hx : x ∈ E i) : 0+1*x ∈ (S : Set ℕ) := by grind
   have apart (i : ℕ) (_ : i ∈ I) (j : ℕ) (_ : j ∈ I)
       (x : ℕ) (hx : x ∈ E i) (y : ℕ) (hy : y ∈ E j)
       (eqn : 0+1*x=0+1*y) : i=j := by
@@ -295,33 +283,6 @@ theorem cutoff_population_budget (S : Finset ℕ) (sid : IsSidon (S : Set ℕ))
     (fun i => cut i+1) (fun i => cut (i+1)-cut i) weight 1 h C
     (by decide) hh inside marks apart weights
   simpa only [diff] using result
-
-/-- Zero followed by the dyadic endpoints from exponent j onward. -/
-def dyadicCut (j : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | k+1 => 2^(j+k)
-
-theorem dyadicCut_strictMono (j : ℕ) : StrictMono (dyadicCut j) := by
-  apply strictMono_nat_of_lt_succ
-  intro k
-  cases k with
-  | zero => simp [dyadicCut]
-  | succ k =>
-    simp only [dyadicCut, Nat.add_succ, pow_succ]
-    have : 0 < (2:ℕ)^(j+k) := by positivity
-    omega
-
-/-- Exact finite dyadic budget, including the positive initial prefix at index
-zero and any collection of subsequent shells. -/
-theorem dyadic_population_budget (S : Finset ℕ) (sid : IsSidon (S : Set ℕ))
-    (I : Finset ℕ) (j : ℕ) (weight : ℕ → ℕ) (h C : ℕ) (hh : 0 < h)
-    (weights : ∀ i ∈ I, weight i *
-      (dyadicCut j (i+1)-dyadicCut j i + h-1) ≤ C) :
-    let count := fun x => (S.filter (· ≤ x)).card
-    (∑ i ∈ I, weight i * (h * (count (dyadicCut j (i+1)) - count (dyadicCut j i)))^2) ≤
-      C * (h * (∑ i ∈ I, (count (dyadicCut j (i+1)) - count (dyadicCut j i))) +
-      2 * h.choose 2) :=
-  cutoff_population_budget S sid I (dyadicCut j) weight (dyadicCut_strictMono j) h C hh weights
 
 end W96PeakBudget
 
@@ -346,9 +307,7 @@ theorem mass_eq_sum (f : ℕ → ℕ) (k : ℕ) :
     apply congrArg (· + f (k+1)^2)
     apply sum_congr rfl
     intro i hi
-    have e : (k+1)-(i+1) = (k-(i+1))+1 := by
-      have := mem_range.mp hi
-      omega
+    have e : (k+1)-(i+1) = (k-(i+1))+1 := by grind
     rw [e, pow_succ]
     ring
 
@@ -357,11 +316,9 @@ theorem hardy {b delta : ℕ → ℕ} (zero : b 0 = 0)
     (step : ∀ k, b (k+1) = b k + delta (k+1)) (k : ℕ) :
     mass b k + b k ^ 2 ≤ 4 * mass delta k := by
   have convex (x y : ℕ) : 2 * (x+y)^2 ≤ 4*x^2 + 4*y^2 := by
-    rcases le_total x y with h | h
-    · obtain ⟨z,rfl⟩ := Nat.exists_eq_add_of_le h
-      nlinarith [Nat.zero_le (z^2)]
-    · obtain ⟨z,rfl⟩ := Nat.exists_eq_add_of_le h
-      nlinarith [Nat.zero_le (z^2)]
+    rcases le_total x y with h | h <;> (
+      obtain ⟨z,rfl⟩ := Nat.exists_eq_add_of_le h
+      nlinarith [Nat.zero_le (z^2)])
   induction k with
   | zero => simp [mass, zero]
   | succ k ih =>
@@ -381,9 +338,7 @@ theorem checkpoint_mass {b : ℕ → ℕ} {H C n : ℕ}
       have next := lower (n+t+1) (by omega) (by omega)
       change (t+1)*H*4^(n+t+1) ≤ C*(4*mass b (n+t)+b (n+t+1)^2)
       calc
-        _ = 4*(t*H*4^(n+t)) + H*4^(n+t+1) := by
-          rw [pow_succ (4:ℕ) (n+t)]
-          ring
+        _ = 4*(t*H*4^(n+t)) + H*4^(n+t+1) := by grind
         _ ≤ 4*(C*mass b (n+t)) + C*b (n+t+1)^2 :=
           Nat.add_le_add (Nat.mul_le_mul_left 4 prev) next
         _ = _ := by ring
@@ -399,11 +354,7 @@ theorem increment_mass {b delta : ℕ → ℕ} {H d n : ℕ} (hn : 0<n)
   have h := hardy zero step (2*n)
   have hb : mass b (2*n) ≤ 4*mass delta (2*n) := by omega
   have t := c.trans (Nat.mul_le_mul_left (52*d*n) hb)
-  have scaled : n*(H*4^(2*n)) ≤ n*(208*d*mass delta (2*n)) := by
-    calc
-      _ = n*H*4^(2*n) := by ring
-      _ ≤ (52*d*n)*(4*mass delta (2*n)) := t
-      _ = _ := by ring
+  have scaled : n*(H*4^(2*n)) ≤ n*(208*d*mass delta (2*n)) := by grind
   exact Nat.le_of_mul_le_mul_left scaled hn
 
 /-- A large baseline count has doubled by all of the selected late
@@ -465,18 +416,12 @@ theorem count_sq {S : Finset ℕ} (sid : IsSidon (S : Set ℕ)) (pos : 0 ∉ S)
     ext a
     simp only [mem_filter, mem_Icc, mem_coe]
     constructor
-    · rintro ⟨⟨_,hi⟩,ha⟩
-      exact ⟨ha,hi⟩
-    · rintro ⟨ha,hi⟩
-      have ne : a ≠ 0 := fun e => pos (e ▸ ha)
-      exact ⟨⟨by omega,hi⟩,ha⟩
+    · grind
+    · grind
   have bound := CanonicalInput.sidonCount_mul_pred_le sid x
   simp only [eqn] at bound
   rcases lt_or_ge (count S x) 2 with h | h
-  · calc
-      count S x ^ 2 ≤ (1:ℕ)^2 := Nat.pow_le_pow_left (by omega) 2
-      _ = 1 := rfl
-      _ ≤ 4*x := by omega
+  · grind
   · have small : count S x ≤ 2 * (count S x-1) := by omega
     have twice := Nat.mul_le_mul_left (count S x) small
     nlinarith only [bound,twice]
@@ -559,9 +504,7 @@ theorem capacity {S : Finset ℕ} (sid : IsSidon (S : Set ℕ)) (pos : 0 ∉ S)
     rw [add_comm]
     congr 1
     · ring
-    · apply sum_congr rfl
-      intro i hi
-      ring
+    · grind
   have raw := cutoff_population_budget S sid (range (K+1)) cut w
     (quadCut_strictMono hH) h (4^K*(H+h)) hh bound
   change (∑ i ∈ range (K+1), w i*(h*g i)^2) ≤
@@ -705,10 +648,7 @@ theorem near_peak_thin {S : Finset ℕ} (sid : IsSidon (S : Set ℕ)) (pos : 0 �
     omega
   by_contra! fail
   have lower (k : ℕ) (hl : n<k) (hu : k≤2*n) : H*4^k ≤ (52*d*n)*b k^2 := by
-    have inrange : j+2*k ∈ Finset.Icc j (j+4*(j/8)) := by
-      apply Finset.mem_Icc.mpr
-      change j≤j+2*k ∧ j+2*k≤j+4*n
-      omega
+    have inrange : j+2*k ∈ Finset.Icc j (j+4*(j/8)) := by grind
     have tr := fail (j+2*k) inrange
     have shift : 2^(j+2*k) = H*4^k := by
       change 2^(j+2*k) = 2^j*4^k

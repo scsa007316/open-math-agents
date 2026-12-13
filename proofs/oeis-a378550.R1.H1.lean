@@ -57,15 +57,11 @@ theorem sigma_eq_sig (n k : ℕ) (hn : 0 < n) (hk : n ≤ k * k) :
   rw [ArithmeticFunction.sigma_one_apply, ← sum_g, sig_eq, ← Finset.sum_filter]
   symm
   apply Finset.sum_subset
-  · intro d hd
-    rw [Finset.mem_filter, Finset.mem_Icc] at hd
-    exact Nat.mem_divisors.mpr ⟨hd.2, by omega⟩
+  · grind
   · intro d hd hnd
     have hdn := (Nat.mem_divisors.mp hd).1
     have hd0 : 0 < d := Nat.pos_of_mem_divisors hd
-    have hkd : k < d := by
-      by_contra hc
-      exact hnd (Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hd0, by omega⟩, hdn⟩)
+    have hkd : k < d := by grind
     have hlt : n < d * d := by nlinarith
     unfold g
     rw [if_neg (by omega), if_neg (by omega)]
@@ -104,7 +100,7 @@ def okb (n : ℕ) : Bool :=
 
 def allok (lo len : ℕ) : Bool := (List.range len).all fun i => okb (lo + i)
 
-theorem blk (lo len : ℕ) (h : allok lo len = true) (n : ℕ) (h1 : lo ≤ n) (h2 : n < lo + len) :
+theorem blk (lo len : ℕ) (h : allok lo len = true) (n : ℕ) (h1 : lo ≤ n := by omega) (h2 : n < lo + len := by omega) :
     okb n = true := by
   have h3 := List.all_eq_true.mp h (n - lo) (List.mem_range.mpr (by omega))
   rwa [Nat.add_sub_cancel' h1] at h3
@@ -125,16 +121,16 @@ theorem fin : OMA.R_oeis_a378550_R1.H1 := by
   have hok : okb n = true := by
     have hc : (1 ≤ n ∧ n < 1001) ∨ (1001 ≤ n ∧ n < 2001) ∨ (2001 ≤ n ∧ n < 3001) ∨ (3001 ≤ n ∧ n < 4001) ∨ (4001 ≤ n ∧ n < 5001) ∨ (5001 ≤ n ∧ n < 6001) ∨ (6001 ≤ n ∧ n < 7001) ∨ (7001 ≤ n ∧ n < 8001) ∨ (8001 ≤ n ∧ n < 9001) ∨ (9001 ≤ n ∧ n < 10001) := by omega
     rcases hc with h | h | h | h | h | h | h | h | h | h
-    · exact blk 1 1000 c0.down n (by omega) (by omega)
-    · exact blk 1001 1000 c1.down n (by omega) (by omega)
-    · exact blk 2001 1000 c2.down n (by omega) (by omega)
-    · exact blk 3001 1000 c3.down n (by omega) (by omega)
-    · exact blk 4001 1000 c4.down n (by omega) (by omega)
-    · exact blk 5001 1000 c5.down n (by omega) (by omega)
-    · exact blk 6001 1000 c6.down n (by omega) (by omega)
-    · exact blk 7001 1000 c7.down n (by omega) (by omega)
-    · exact blk 8001 1000 c8.down n (by omega) (by omega)
-    · exact blk 9001 1000 c9.down n (by omega) (by omega)
+    · exact blk 1 1000 c0.down n
+    · exact blk 1001 1000 c1.down n
+    · exact blk 2001 1000 c2.down n
+    · exact blk 3001 1000 c3.down n
+    · exact blk 4001 1000 c4.down n
+    · exact blk 5001 1000 c5.down n
+    · exact blk 6001 1000 c6.down n
+    · exact blk 7001 1000 c7.down n
+    · exact blk 8001 1000 c8.down n
+    · exact blk 9001 1000 c9.down n
   have hP := of_decide_eq_true hok
   unfold a pow2Ind nondefInd
   rw [sigma_eq_sig n 100 (by omega) (by omega)]

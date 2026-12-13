@@ -24,8 +24,7 @@ theorem reach_sound (E : Finset (Fin 6 × Fin 6)) :
     intro u v h
     simp only [reach, Bool.or_eq_true, decide_eq_true_eq] at h
     rcases h with h | ⟨w, hw, hr⟩
-    · subst h
-      exact Relation.ReflTransGen.refl
+    · grind
     · exact Relation.ReflTransGen.head hw (ih w v hr)
 
 theorem sc_of (E : Finset (Fin 6 × Fin 6)) (h : ∀ u v : Fin 6, reach E 5 u v = true) :
@@ -46,7 +45,7 @@ def noCycB (E : Finset (Fin 6 × Fin 6)) : Bool :=
     (List.finRange 6).all fun g => !decide ((e, g) ∈ E) || !decide ((g, a) ∈ E) ||
       decide (a = c ∨ a = d ∨ a = e ∨ b = d ∨ b = e ∨ b = g ∨ c = e ∨ c = g ∨ d = g)
 
-theorem noCyc_of (E : Finset (Fin 6 × Fin 6)) (h : noCycB E = true) : NoCyc E := by
+theorem noCyc_of (E : Finset (Fin 6 × Fin 6)) (h : noCycB E = true := by decide +kernel) : NoCyc E := by
   intro a b hab c hbc d hcd e hde g heg hga
   unfold noCycB at h
   rw [List.all_eq_true] at h
@@ -92,15 +91,15 @@ theorem noham_of (E : Finset (Fin 6 × Fin 6)) (h : NoCyc E) : ¬ HasHamiltonCyc
   have inj := hf.1
   have ne : ∀ i j : Fin 6, i ≠ j → f i ≠ f j := fun i j hij hfe => hij (inj hfe)
   rcases key with k | k | k | k | k | k | k | k | k
-  · exact ne 0 2 (by decide) k
-  · exact ne 0 3 (by decide) k
-  · exact ne 0 4 (by decide) k
-  · exact ne 1 3 (by decide) k
-  · exact ne 1 4 (by decide) k
-  · exact ne 1 5 (by decide) k
-  · exact ne 2 4 (by decide) k
-  · exact ne 2 5 (by decide) k
-  · exact ne 3 5 (by decide) k
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 theorem nw_of (E : Finset (Fin 6 × Fin 6)) (a b c d : ℕ)
     (ho : outSeq E = [2, 2, 2, 4, a, b]) (hi : inSeq E = [2, 2, 2, 4, c, d]) :
@@ -112,22 +111,22 @@ theorem nw_of (E : Finset (Fin 6 × Fin 6)) (a b c d : ℕ)
   · constructor <;> right <;> simp [dPlus, dMinus, ho, hi]
 
 theorem cex_of (E : Finset (Fin 6 × Fin 6)) (a b c d : ℕ)
-    (hs : ∀ u v : Fin 6, reach E 5 u v = true)
-    (ho : outSeq E = [2, 2, 2, 4, a, b]) (hi : inSeq E = [2, 2, 2, 4, c, d])
-    (hn : NoCyc E) : IsCounterexample E :=
+    
+    
+    (hn : NoCyc E) (hs : ∀ u v : Fin 6, reach E 5 u v = true := by decide +kernel) (ho : outSeq E = [2, 2, 2, 4, a, b] := by decide +kernel) (hi : inSeq E = [2, 2, 2, 4, c, d] := by decide +kernel) : IsCounterexample E :=
   ⟨by norm_num, sc_of E hs, nw_of E a b c d ho hi, noham_of E hn⟩
 
 theorem c1 : IsCounterexample g1 :=
-  cex_of g1 4 4 4 4 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (noCyc_of _ (by decide +kernel))
+  cex_of g1 4 4 4 4
+    (noCyc_of _)
 
 theorem c2 : IsCounterexample g2 :=
-  cex_of g2 4 5 4 5 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (noCyc_of _ (by decide +kernel))
+  cex_of g2 4 5 4 5
+    (noCyc_of _)
 
 theorem c3 : IsCounterexample g3 :=
-  cex_of g3 4 4 4 4 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (noCyc_of _ (by decide +kernel))
+  cex_of g3 4 4 4 4
+    (noCyc_of _)
 
 end OMA.P369168
 

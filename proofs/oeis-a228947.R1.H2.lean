@@ -26,22 +26,20 @@ def OP (b x : ℤ) : Prop := ∃ k : ℕ, x = b ^ (2 * k + 1)
 private lemma pr {a b c d : ℤ} (h1 : a ≤ b) (h2 : c ≤ d) : 0 ≤ (b - a) * (d - c) :=
   mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)
 
-lemma op_split {b x : ℤ} (j : ℕ) (hb : 1 < b) (hx : OP b x) (hle : b ^ (2 * j + 1) ≤ x) :
+lemma op_split {b x : ℤ} (j : ℕ) (hx : OP b x) (hb : 1 < b := by norm_num) (hle : b ^ (2 * j + 1) ≤ x := by norm_num; linarith) :
     x = b ^ (2 * j + 1) ∨ b ^ (2 * j + 3) ≤ x := by
   obtain ⟨k, rfl⟩ := hx
   have hk : 2 * j + 1 ≤ 2 * k + 1 := (pow_le_pow_iff_right₀ hb).mp hle
   rcases Nat.lt_or_ge j k with h | h
   · right
     exact pow_le_pow_right₀ hb.le (by omega)
-  · left
-    have : k = j := by omega
-    rw [this]
+  · grind
 
 lemma op3 (x : ℤ) (hxo : OP 3 x) (hxq : 3 ≤ x) : x = 3 ∨ 27 ≤ x := by
-  have := op_split 0 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this
+  have := op_split 0 hxo; norm_num at this; exact this
 
 lemma op11 (y : ℤ) (hyo : OP 11 y) (hyq : 11 ≤ y) : y = 11 ∨ 1331 ≤ y := by
-  have := op_split 0 (by norm_num) hyo (by norm_num; linarith); norm_num at this; exact this
+  have := op_split 0 hyo; norm_num at this; exact this
 
 lemma case11 (r y z : ℤ) (hr1 : 13 ≤ r) (hr2 : r ≤ 128) (hro : r % 2 = 1)
     (hyo : OP 11 y) (hzo : OP r z) (hyq : 11 ≤ y) (hzr : r ≤ z)
@@ -72,22 +70,22 @@ lemma case17 (r x y z : ℤ) (hr1 : 19 ≤ r) (hr2 : r ≤ 66) (hro : r % 2 = 1)
     | linarith [pr hx3 hyq, pr hx3 hzr, pr hyq hzr, mul_nonneg (pr hx3 hyq) (sub_nonneg.2 hzr)]
     | rcases op3 x hxo hx3 with rfl | hbx1
       · linarith [pr hyq hzr]
-      · linarith [pr hbx1 hyq, pr hbx1 hzr, pr hyq hzr, mul_nonneg (pr hbx1 hyq) (sub_nonneg.2 hzr)]
+      · grind
     | rcases op3 x hxo hx3 with rfl | hbx1
       · linarith [pr hyq hzr]
       · rcases (show x = 27 ∨ 243 ≤ x by
-            have := op_split 1 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this) with rfl | hbx2
+            have := op_split 1 hxo; norm_num at this; exact this) with rfl | hbx2
         · linarith [pr hyq hzr]
-        · linarith [pr hbx2 hyq, pr hbx2 hzr, pr hyq hzr, mul_nonneg (pr hbx2 hyq) (sub_nonneg.2 hzr)]
+        · grind
     | rcases op3 x hxo hx3 with rfl | hbx1
       · linarith [pr hyq hzr]
       · rcases (show x = 27 ∨ 243 ≤ x by
-            have := op_split 1 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this) with rfl | hbx2
+            have := op_split 1 hxo; norm_num at this; exact this) with rfl | hbx2
         · linarith [pr hyq hzr]
         · rcases (show x = 243 ∨ 2187 ≤ x by
-              have := op_split 2 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this) with rfl | hbx3
+              have := op_split 2 hxo; norm_num at this; exact this) with rfl | hbx3
           · rcases (show y = 17 ∨ 4913 ≤ y by
-                have := op_split 0 (by norm_num) hyo (by norm_num; linarith); norm_num at this; exact this) with rfl | hby4
+                have := op_split 0 hyo; norm_num at this; exact this) with rfl | hby4
             · linarith
             · linarith [pr hby4 hzr]
           · linarith [pr hbx3 hyq, pr hbx3 hzr, pr hyq hzr, mul_nonneg (pr hbx3 hyq) (sub_nonneg.2 hzr)]
@@ -101,19 +99,19 @@ lemma case19 (r x y z : ℤ) (hr1 : 21 ≤ r) (hr2 : r ≤ 46) (hro : r % 2 = 1)
     first
     | rcases op3 x hxo hx3 with rfl | hbx1
       · linarith [pr hyq hzr]
-      · linarith [pr hbx1 hyq, pr hbx1 hzr, pr hyq hzr, mul_nonneg (pr hbx1 hyq) (sub_nonneg.2 hzr)]
+      · grind
     | rcases op3 x hxo hx3 with rfl | hbx1
       · linarith [pr hyq hzr]
       · rcases (show x = 27 ∨ 243 ≤ x by
-            have := op_split 1 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this) with rfl | hbx2
+            have := op_split 1 hxo; norm_num at this; exact this) with rfl | hbx2
         · linarith [pr hyq hzr]
-        · linarith [pr hbx2 hyq, pr hbx2 hzr, pr hyq hzr, mul_nonneg (pr hbx2 hyq) (sub_nonneg.2 hzr)]
+        · grind
     | rcases op3 x hxo hx3 with rfl | hbx1
       · linarith [pr hyq hzr]
       · rcases (show x = 27 ∨ 243 ≤ x by
-            have := op_split 1 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this) with rfl | hbx2
+            have := op_split 1 hxo; norm_num at this; exact this) with rfl | hbx2
         · rcases (show y = 19 ∨ 6859 ≤ y by
-              have := op_split 0 (by norm_num) hyo (by norm_num; linarith); norm_num at this; exact this) with rfl | hby3
+              have := op_split 0 hyo; norm_num at this; exact this) with rfl | hby3
           · linarith
           · linarith [pr hby3 hzr]
         · linarith [pr hbx2 hyq, pr hbx2 hzr, pr hyq hzr, mul_nonneg (pr hbx2 hyq) (sub_nonneg.2 hzr)]
@@ -127,20 +125,20 @@ lemma case23 (r x y z : ℤ) (hr1 : 25 ≤ r) (hr2 : r ≤ 32) (hro : r % 2 = 1)
     first
     | rcases op3 x hxo hx3 with rfl | hbx1
       · linarith [pr hyq hzr]
-      · linarith [pr hbx1 hyq, pr hbx1 hzr, pr hyq hzr, mul_nonneg (pr hbx1 hyq) (sub_nonneg.2 hzr)]
+      · grind
     | rcases op3 x hxo hx3 with rfl | hbx1
       · linarith [pr hyq hzr]
       · rcases (show x = 27 ∨ 243 ≤ x by
-            have := op_split 1 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this) with rfl | hbx2
+            have := op_split 1 hxo; norm_num at this; exact this) with rfl | hbx2
         · linarith [pr hyq hzr]
         · linarith [pr hbx2 hyq, pr hbx2 hzr, pr hyq hzr, mul_nonneg (pr hbx2 hyq) (sub_nonneg.2 hzr)]
 
-lemma one_le_sq_mul {a b : ℤ} (ha : 1 ≤ a) (hb : 1 ≤ b) : 1 ≤ a ^ 2 * b := by
+lemma one_le_sq_mul {a b : ℤ} (ha : 1 ≤ a := by linarith) (hb : 1 ≤ b := by linarith) : 1 ≤ a ^ 2 * b := by
   have h1 : 1 ≤ a ^ 2 := by nlinarith
   have h2 : a ^ 2 * 1 ≤ a ^ 2 * b := mul_le_mul_of_nonneg_left hb (by positivity)
   linarith
 
-lemma op_ge {b x : ℤ} (hb : 1 < b) (hx : OP b x) : b ≤ x := by
+lemma op_ge {b x : ℤ} (hx : OP b x) (hb : 1 < b := by linarith) : b ≤ x := by
   obtain ⟨k, rfl⟩ := hx
   calc b = b ^ 1 := (pow_one b).symm
     _ ≤ b ^ (2 * k + 1) := pow_le_pow_right₀ hb.le (by omega)
@@ -167,13 +165,9 @@ lemma F_nonneg_false (q r x y z : ℤ) (hq5 : 5 ≤ q) (hqr : q < r) (hx3 : 3 �
   have hxy : 0 < x * y := mul_pos hx0 hy0
   obtain ⟨E, hEdef⟩ : ∃ E, E = (9 * q ^ 2 * r ^ 2 - (3 * q * r + 2 * (q - 1) * (r - 1)) *
       (2 * (q - 1) * (r - 1))) * (x * y) - r ^ 2 * (9 * x + q ^ 2 * y - 1) := ⟨_, rfl⟩
-  have hE : z * E = (9 * x - 1) * (q ^ 2 * y - 1) := by
-    rw [hEdef]
-    linear_combination h
+  have hE : z * E = (9 * x - 1) * (q ^ 2 * y - 1) := by grind
   have hEx : E = r ^ 2 * ((-q ^ 2 + 14 * q - 4) * (x * y) - 9 * x - q ^ 2 * y + 1) +
-      x * y * ((3 * q * (2 * (q - 1)) + 2 * (2 * (q - 1)) ^ 2) * r - (2 * (q - 1)) ^ 2) := by
-    rw [hEdef]
-    ring
+      x * y * ((3 * q * (2 * (q - 1)) + 2 * (2 * (q - 1)) ^ 2) * r - (2 * (q - 1)) ^ 2) := by grind
   have hq2 : 25 ≤ q ^ 2 := by nlinarith
   have hqy0 : q ^ 2 * 1 ≤ q ^ 2 * y := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   have hqy : 25 ≤ q ^ 2 * y := by linarith
@@ -209,9 +203,9 @@ lemma core3 (q r x y z : ℤ) (hq5 : 5 ≤ q) (hqr : q < r) (hqo : q % 2 = 1) (h
     (h : (9 * q ^ 2 * r ^ 2 - (3 * q * r + 2 * (q - 1) * (r - 1)) * (2 * (q - 1) * (r - 1))) * (x * y * z) =
       9 * q ^ 2 * (x * y) + 9 * r ^ 2 * (x * z) + q ^ 2 * r ^ 2 * (y * z) - 9 * x - q ^ 2 * y - r ^ 2 * z + 1) :
     False := by
-  have hx3 : 3 ≤ x := op_ge (by norm_num) hxo
-  have hyq : q ≤ y := op_ge (by linarith) hyo
-  have hzr : r ≤ z := op_ge (by linarith) hzo
+  have hx3 : 3 ≤ x := op_ge hxo (by norm_num)
+  have hyq : q ≤ y := op_ge hyo
+  have hzr : r ≤ z := op_ge hzo
   have hx0 : 0 < x := by linarith
   have hy0 : 0 < y := by linarith
   have hz0 : 0 < z := by linarith
@@ -227,7 +221,7 @@ lemma core3 (q r x y z : ℤ) (hq5 : 5 ≤ q) (hqr : q < r) (hqo : q % 2 = 1) (h
     · nlinarith [pr hx3 hyq]
     · norm_num at hqo
     · rcases (show x = 3 ∨ 27 ≤ x by
-        have := op_split 0 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this)
+        have := op_split 0 hxo; norm_num at this; exact this)
         with rfl | hx27
       · have hr128 : r ≤ 128 := by
           by_contra hr
@@ -240,7 +234,7 @@ lemma core3 (q r x y z : ℤ) (hq5 : 5 ≤ q) (hqr : q < r) (hqo : q % 2 = 1) (h
       · nlinarith [pr hx27 hyq]
     · norm_num at hqo
     · rcases (show x = 3 ∨ 27 ≤ x by
-        have := op_split 0 (by norm_num) hxo (by norm_num; linarith); norm_num at this; exact this)
+        have := op_split 0 hxo; norm_num at this; exact this)
         with rfl | hx27
       · have hr44 : r ≤ 44 := by
           by_contra hr
@@ -255,10 +249,10 @@ lemma core3 (q r x y z : ℤ) (hq5 : 5 ≤ q) (hqr : q < r) (hqo : q % 2 = 1) (h
     have hR : 0 < 9 * q ^ 2 * (x * y) + 9 * r ^ 2 * (x * z) + q ^ 2 * r ^ 2 * (y * z) - 9 * x -
         q ^ 2 * y - r ^ 2 * z + 1 := by
       have e1 : 0 ≤ 9 * x * (q ^ 2 * y - 1) :=
-        mul_nonneg (by linarith) (sub_nonneg.2 (one_le_sq_mul (by linarith) (by linarith)))
+        mul_nonneg (by linarith) (sub_nonneg.2 (one_le_sq_mul))
       have e2 : 0 ≤ q ^ 2 * y * (r ^ 2 * z - 1) :=
         mul_nonneg (mul_nonneg (sq_nonneg q) hy0.le)
-          (sub_nonneg.2 (one_le_sq_mul (by linarith) (by linarith)))
+          (sub_nonneg.2 (one_le_sq_mul))
       have e3 : 0 ≤ r ^ 2 * z * (9 * x - 1) :=
         mul_nonneg (mul_nonneg (sq_nonneg r) hz0.le) (by linarith)
       linarith
@@ -319,19 +313,19 @@ lemma core (p q r x y z s t u : ℤ) (hp3 : 3 ≤ p) (hpq : p < q) (hqr : q < r)
   · exact core3 q r x y z (by omega) hqr hqo hro hqc hxo hyo hzo (by linear_combination hid)
   · have hq7 : 7 ≤ q := by omega
     have hr11 : 11 ≤ r := by omega
-    have hx0 : 0 < x := by have := op_ge (by linarith) hxo; linarith
-    have hy0 : 0 < y := by have := op_ge (by linarith) hyo; linarith
-    have hz0 : 0 < z := by have := op_ge (by linarith) hzo; linarith
+    have hx0 : 0 < x := by have := op_ge hxo; linarith
+    have hy0 : 0 < y := by have := op_ge hyo; linarith
+    have hz0 : 0 < z := by have := op_ge hzo; linarith
     have hxyz : 0 < x * y * z := mul_pos (mul_pos hx0 hy0) hz0
     have e1 : 0 ≤ p ^ 2 * x * (q ^ 2 * y - 1) :=
       mul_nonneg (mul_nonneg (sq_nonneg p) hx0.le)
-        (sub_nonneg.2 (one_le_sq_mul (by linarith) (by linarith)))
+        (sub_nonneg.2 (one_le_sq_mul))
     have e2 : 0 ≤ q ^ 2 * y * (r ^ 2 * z - 1) :=
       mul_nonneg (mul_nonneg (sq_nonneg q) hy0.le)
-        (sub_nonneg.2 (one_le_sq_mul (by linarith) (by linarith)))
+        (sub_nonneg.2 (one_le_sq_mul))
     have e3 : 0 ≤ r ^ 2 * z * (p ^ 2 * x - 1) :=
       mul_nonneg (mul_nonneg (sq_nonneg r) hz0.le)
-        (sub_nonneg.2 (one_le_sq_mul (by linarith) (by linarith)))
+        (sub_nonneg.2 (one_le_sq_mul))
     have hlt := D_neg_p5 p q r hp5 hq7 hr11
     have := mul_neg_of_neg_of_pos (sub_neg.2 hlt) hxyz
     linarith
@@ -342,7 +336,7 @@ lemma sigma_pp (p k : ℕ) (hp : p.Prime) : sigma 1 (p ^ k) * (p - 1) + 1 = p ^ 
   have h := geom_sum_mul_add (p - 1) (k + 1)
   rwa [Nat.sub_add_cancel hp.one_le] at h
 
-lemma not_comp {q : ℕ} (hq : q.Prime) (n : ℕ) (hn : ¬ n.Prime) : (q : ℤ) ≠ n := by
+lemma not_comp {q : ℕ} (hq : q.Prime) (n : ℕ) (hn : ¬ n.Prime := by norm_num) : (q : ℤ) ≠ n := by
   intro h
   have : q = n := by exact_mod_cast h
   subst this
@@ -400,9 +394,9 @@ lemma three_primes {p q r a b c : ℕ} (hp : p.Prime) (hq : q.Prime) (hr : r.Pri
   have hqo := Nat.odd_iff.mp (hq.odd_of_ne_two (by omega))
   have hro := Nat.odd_iff.mp (hr.odd_of_ne_two (by omega))
   have hqc : (q : ℤ) ≠ 15 ∧ (q : ℤ) ≠ 21 ∧ (q : ℤ) ≠ 25 ∧ (q : ℤ) ≠ 27 :=
-    ⟨not_comp hq 15 (by norm_num), not_comp hq 21 (by norm_num), not_comp hq 25 (by norm_num),
-      not_comp hq 27 (by norm_num)⟩
-  have hr9 : (r : ℤ) ≠ 9 := not_comp hr 9 (by norm_num)
+    ⟨not_comp hq 15, not_comp hq 21, not_comp hq 25,
+      not_comp hq 27⟩
+  have hr9 : (r : ℤ) ≠ 9 := not_comp hr 9
   zify [hp.one_le, hq.one_le, hr.one_le] at h hs ht hu
   apply core (p : ℤ) (q : ℤ) (r : ℤ) (x : ℤ) (y : ℤ) (z : ℤ) (s : ℤ) (t : ℤ) (u : ℤ)
     (by exact_mod_cast hp3') (by exact_mod_cast hpq) (by exact_mod_cast hqr) (by omega) (by omega)

@@ -1,11 +1,11 @@
 import OMAReductions.R_PartitionParity_bellaiche_nicolas_odd_explicit_R1_H1_R1
+set_option maxRecDepth 100000 in
+section
 
 /-!
 We certify six prefix counts and use nine explicit intervals to prove the
 finite part of Nicolas's bound (Bellaïche–Nicolas, equation (1.14)).
 
-Credit: @connoranderson, with the Euler-product inverse and byte-counting
-argument of @csjune (PR 146025), which credits PR 34634 and its Kolberg proof.
 -/
 open PowerSeries PowerSeries.WithPiTopology Finset
 
@@ -34,7 +34,7 @@ theorem prod_eq_one :
 theorem z_square (z : ℤ) : z^2 ≤ (pentagonal z : ℤ) := by
   have hh := two_mul_natCast_pentagonal z
   rcases le_or_gt z 0 with hn|hp
-  · nlinarith [mul_nonneg_of_nonpos_of_nonpos hn (show z-1≤0 by omega)]
+  · grind
   · nlinarith [mul_nonneg hp.le (show 0≤z-1 by omega)]
 
 lemma mk_bits_xor (a b : ℕ) :
@@ -102,8 +102,7 @@ lemma pentagonal_prefix (K N : ℕ) (hKN : N ≤ (K+1)^2) (n : ℕ) (hn : n < N)
         have := pentagonal_injective he
         omega
       simp [coeff_X_pow, hd]
-    · intro h
-      exact False.elim (h (Finset.mem_range.mpr (by omega)))
+    · grind
   · rw [coeff_pentagonalSeries_eq_zero _ hit]
     apply Finset.sum_eq_zero
     intro i _
@@ -182,7 +181,7 @@ lemma byte_tree (d b : ℕ) :
       apply Finset.sum_congr rfl
       intro i hi
       simp [Nat.testBit_mod_two_pow, Finset.mem_range.mp hi]
-    · simpa only [Nat.testBit_shiftRight] using ih (b >>> 2^(d+3))
+    · grind
 
 lemma count_from_certificate (b m : ℕ) (hc : ∀ i < m, b.testBit i = true ↔ Odd (Nat.partitionNumber i)) :
     ((Finset.range m).filter fun i ↦ Odd (Nat.partitionNumber i)).card =
@@ -208,7 +207,6 @@ lemma count_le {K : ℕ} {x : ℝ} (hx : 0 ≤ x) (hk : ∀ n < K, (n:ℝ) ≤ x
   obtain ⟨ha,hb⟩ := Finset.mem_filter.mp hn
   exact ⟨hk n (Finset.mem_range.mp ha), hb⟩
 
-
 /-- Multiply the sixteen polynomials E(X^(2^j)) in F₂[X]/(X^65536).
 The inverse-product certificate below checks every coefficient independently. -/
 private def bits : ℕ :=
@@ -219,45 +217,38 @@ private def bits : ℕ :=
       let shift := stride * pentagonal ((i:ℤ)-K)
       if shift < 65536 then product ^^^ (acc <<< shift) else product) (2*K+1)) % 2^65536) 16
 
-set_option maxRecDepth 100000 in
 private theorem valid : ∀ i < 65536, bits.testBit i = true ↔ Odd (Nat.partitionNumber i) := by
   apply @certificate bits 65536 256 (by decide)
   decide +kernel
 
-set_option maxRecDepth 100000 in
 private theorem prefix8 :
     ((Finset.range 8).filter fun i ↦ Odd (Nat.partitionNumber i)).card = 7 := by
   rw [count_from_certificate bits 8 (fun i hi ↦ valid i (by omega))]
   rw [show (8:ℕ) = 2^(0+3) by decide, byte_tree 0 bits]
   decide +kernel
 
-set_option maxRecDepth 100000 in
 private theorem prefix13 :
     ((Finset.range 13).filter fun i ↦ Odd (Nat.partitionNumber i)).card = 8 := by
   rw [count_from_certificate bits 13 (fun i hi ↦ valid i (by omega))]
   decide +kernel
 
-set_option maxRecDepth 100000 in
 private theorem prefix19 :
     ((Finset.range 19).filter fun i ↦ Odd (Nat.partitionNumber i)).card = 13 := by
   rw [count_from_certificate bits 19 (fun i hi ↦ valid i (by omega))]
   decide +kernel
 
-set_option maxRecDepth 100000 in
 private theorem prefix64 :
     ((Finset.range 64).filter fun i ↦ Odd (Nat.partitionNumber i)).card = 37 := by
   rw [count_from_certificate bits 64 (fun i hi ↦ valid i (by omega))]
   rw [show (64:ℕ) = 2^(3+3) by decide, byte_tree 3 bits]
   decide +kernel
 
-set_option maxRecDepth 100000 in
 private theorem prefix1024 :
     ((Finset.range 1024).filter fun i ↦ Odd (Nat.partitionNumber i)).card = 537 := by
   rw [count_from_certificate bits 1024 (fun i hi ↦ valid i (by omega))]
   rw [show (1024:ℕ) = 2^(7+3) by decide, byte_tree 7 bits]
   decide +kernel
 
-set_option maxRecDepth 100000 in
 private theorem prefix65536 :
     ((Finset.range 65536).filter fun i ↦ Odd (Nat.partitionNumber i)).card = 32995 := by
   rw [count_from_certificate bits 65536 (fun i hi ↦ valid i (by omega))]
@@ -266,8 +257,8 @@ private theorem prefix65536 :
 
 private theorem interval_bound (A B J C : ℕ) {x : ℝ} (hx : 1 < x)
     (lo : (A:ℝ) ≤ x) (hi : x ≤ (B:ℝ))
-    (powBound : (2:ℕ)^J ≤ A^10)
-    (sqBound : 45700^2*B ≤ (693*J*C)^2) :
+    (powBound : (2:ℕ)^J ≤ A^10 := by decide)
+    (sqBound : 45700^2*B ≤ (693*J*C)^2 := by decide) :
     4.57 * Real.sqrt x / Real.log x ≤ C := by
   have x0 : 0 ≤ x := by linarith
   have hp : (2:ℝ)^J ≤ (A:ℝ)^10 := by exact_mod_cast powBound
@@ -289,8 +280,8 @@ private theorem interval_bound (A B J C : ℕ) {x : ℝ} (hx : 1 < x)
   nlinarith only [u, l]
 
 private theorem lift_count (A M C : ℕ) {x : ℝ} (hlo : (A:ℝ) ≤ x)
-    (hM : M ≤ A+1)
-    (hcard : ((Finset.range M).filter fun n ↦ Odd (Nat.partitionNumber n)).card = C) :
+    
+    (hcard : ((Finset.range M).filter fun n ↦ Odd (Nat.partitionNumber n)).card = C) (hM : M ≤ A+1 := by decide) :
     (C:ℝ) ≤ ({n : ℕ | n ≤ x ∧ Odd (Nat.partitionNumber n)}.ncard : ℝ) := by
   have h := @count_le M x ((Nat.cast_nonneg A).trans hlo) (by
     intro n hn
@@ -303,39 +294,39 @@ theorem finite_range : OMA.R_PartitionParity_bellaiche_nicolas_odd_explicit_R1_H
   have xpos : 1 < x := by linarith
   norm_num at hmax
   by_cases high8 : x ≤ 8
-  · exact (interval_bound 7 8 28 7 xpos h7 high8 (by decide) (by decide)).trans
-      (lift_count 7 8 7 h7 (by decide) prefix8)
+  · exact (interval_bound 7 8 28 7 xpos h7 high8).trans
+      (lift_count 7 8 7 h7 prefix8)
   have h8 : 8 ≤ x := (lt_of_not_ge high8).le
   by_cases high10 : x ≤ 10
-  · exact (interval_bound 8 10 30 7 xpos h8 high10 (by decide) (by decide)).trans
-      (lift_count 8 8 7 h8 (by decide) prefix8)
+  · exact (interval_bound 8 10 30 7 xpos h8 high10).trans
+      (lift_count 8 8 7 h8 prefix8)
   have h10 : 10 ≤ x := (lt_of_not_ge high10).le
   by_cases high12 : x ≤ 12
-  · exact (interval_bound 10 12 33 7 xpos h10 high12 (by decide) (by decide)).trans
-      (lift_count 10 8 7 h10 (by decide) prefix8)
+  · exact (interval_bound 10 12 33 7 xpos h10 high12).trans
+      (lift_count 10 8 7 h10 prefix8)
   have h12 : 12 ≤ x := (lt_of_not_ge high12).le
   by_cases high18 : x ≤ 18
-  · exact (interval_bound 12 18 35 8 xpos h12 high18 (by decide) (by decide)).trans
-      (lift_count 12 13 8 h12 (by decide) prefix13)
+  · exact (interval_bound 12 18 35 8 xpos h12 high18).trans
+      (lift_count 12 13 8 h12 prefix13)
   have h18 : 18 ≤ x := (lt_of_not_ge high18).le
   by_cases high64 : x ≤ 64
-  · exact (interval_bound 18 64 41 13 xpos h18 high64 (by decide) (by decide)).trans
-      (lift_count 18 19 13 h18 (by decide) prefix19)
+  · exact (interval_bound 18 64 41 13 xpos h18 high64).trans
+      (lift_count 18 19 13 h18 prefix19)
   have h64 : 64 ≤ x := (lt_of_not_ge high64).le
   by_cases high1024 : x ≤ 1024
-  · exact (interval_bound 64 1024 60 37 xpos h64 high1024 (by decide) (by decide)).trans
-      (lift_count 64 64 37 h64 (by decide) prefix64)
+  · exact (interval_bound 64 1024 60 37 xpos h64 high1024).trans
+      (lift_count 64 64 37 h64 prefix64)
   have h1024 : 1024 ≤ x := (lt_of_not_ge high1024).le
   by_cases high100000 : x ≤ 100000
-  · exact (interval_bound 1024 100000 100 537 xpos h1024 high100000 (by decide) (by decide)).trans
-      (lift_count 1024 1024 537 h1024 (by decide) prefix1024)
+  · exact (interval_bound 1024 100000 100 537 xpos h1024 high100000).trans
+      (lift_count 1024 1024 537 h1024 prefix1024)
   have h100000 : 100000 ≤ x := (lt_of_not_ge high100000).le
   by_cases high100000000 : x ≤ 100000000
-  · exact (interval_bound 100000 100000000 166 32995 xpos h100000 high100000000 (by decide) (by decide)).trans
-      (lift_count 100000 65536 32995 h100000 (by decide) prefix65536)
+  · exact (interval_bound 100000 100000000 166 32995 xpos h100000 high100000000).trans
+      (lift_count 100000 65536 32995 h100000 prefix65536)
   have h100000000 : 100000000 ≤ x := (lt_of_not_ge high100000000).le
-  exact (interval_bound 100000000 10000000000 255 32995 xpos h100000000 hmax (by decide) (by decide)).trans
-    (lift_count 100000000 65536 32995 h100000000 (by decide) prefix65536)
+  exact (interval_bound 100000000 10000000000 255 32995 xpos h100000000 hmax).trans
+    (lift_count 100000000 65536 32995 h100000000 prefix65536)
 
 end OddParityCertificate
 

@@ -36,15 +36,8 @@ theorem tailFits_of_sorted {xs : Coordinates} {p : ℕ}
     change p ≤ q at hq
     obtain ⟨horder, htail⟩ := List.pairwise_cons.mp horder
     refine ⟨hq, by omega, hprime, hodd, he, ih (by omega) ?_ ?_ htail⟩
-    · intro z hz
-      have hlt := horder z hz
-      have hzodd := (hlocal z (List.mem_cons_of_mem _ hz)).2.1
-      obtain ⟨a, ha⟩ := hodd
-      obtain ⟨b, hb⟩ := hzodd
-      change q < z.1 at hlt
-      omega
-    · intro z hz
-      exact hlocal z (List.mem_cons_of_mem _ hz)
+    · grind
+    · grind
 
 theorem foldr_of_tailFits : ∀ {p : ℕ} {ys : Coordinates}, TailFits p ys →
     ys.foldr (fun x rest cutoff =>
@@ -53,13 +46,6 @@ theorem foldr_of_tailFits : ∀ {p : ℕ} {ys : Coordinates}, TailFits p ys →
   | _, [], _ => trivial
   | _, (_, _) :: _, ⟨h1, h2, h3, h4, h5, h6⟩ => ⟨h1, h2, h3, h4, h5, foldr_of_tailFits h6⟩
 
-def PrimeCoordinates (xs : Coordinates) : Prop :=
-  (∀ x ∈ xs, x.1.Prime) ∧ xs.Pairwise (fun x y => x.1 < y.1)
-
-theorem primeCoordinates_right' {xs ys : Coordinates} (h : PrimeCoordinates (xs ++ ys)) :
-    PrimeCoordinates ys :=
-  ⟨fun x hx => h.1 x (List.mem_append_right _ hx), (List.pairwise_append.mp h.2).2.1⟩
-
 def primeCoordinates (n : ℕ) : List (ℕ × ℕ) :=
   n.primeFactors.sort.map (fun p => (p, n.factorization p))
 
@@ -67,10 +53,8 @@ theorem mem_primeCoordinates {n p a : ℕ} :
     (p, a) ∈ primeCoordinates n ↔ p ∈ n.primeFactors ∧ a = n.factorization p := by
   simp only [primeCoordinates, List.mem_map, Finset.mem_sort, Prod.mk.injEq]
   constructor
-  · rintro ⟨q, hq, rfl, rfl⟩
-    exact ⟨hq, rfl⟩
-  · rintro ⟨hp, rfl⟩
-    exact ⟨p, hp, rfl, rfl⟩
+  · grind
+  · grind
 
 theorem primeCoordinates_pairwise (n : ℕ) :
     (primeCoordinates n).Pairwise (fun x y => x.1 < y.1) := by
@@ -137,7 +121,7 @@ theorem head_of_lower_bound {ls : Coordinates} {x : ℕ × ℕ}
 
 theorem proper_nondef_forbidden {n d : ℕ} (ha : n.Abundant)
     (hprim : ∀ q ∈ n.properDivisors, q.Deficient) (hc : n.primeFactors.card = 8)
-    (hd : d ∣ n) (hcard : d.primeFactors.card ≠ 8) (hab : d.Abundant) : False := by
+    (hd : d ∣ n) (hcard : d.primeFactors.card ≠ 8 := by decide +kernel) (hab : d.Abundant := by decide +kernel) : False := by
   have hne : d ≠ n := fun h => hcard (h.symm ▸ hc)
   have hlt := lt_of_le_of_ne (Nat.le_of_dvd ha.pos hd) hne
   exact (Nat.deficient_iff_not_abundant_and_not_perfect hab.pos.ne').mp
@@ -160,61 +144,47 @@ theorem bridge : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_
     have h25 : 25 ∣ n := (hp5.pow_dvd_iff_le_factorization (k := 2) hn0).mpr (by omega)
     have h231 : 231 ∣ n := (by norm_num : 231 ∣ 1155).trans h1155
     have hd : 5775 ∣ n := (by norm_num : Nat.Coprime 231 25).mul_dvd_of_dvd_of_dvd h231 h25
-    exact proper_nondef_forbidden ha hprim hc hd (by decide +kernel) (by decide +kernel)
+    exact proper_nondef_forbidden ha hprim hc hd
   have h7eq : n.factorization 7 = 1 := by
     by_contra h
     have hpos := hp7.factorization_pos_of_dvd hn0 h7
     have h49 : 49 ∣ n := (hp7.pow_dvd_iff_le_factorization (k := 2) hn0).mpr (by omega)
     have h165 : 165 ∣ n := (by norm_num : 165 ∣ 1155).trans h1155
     have hd : 8085 ∣ n := (by norm_num : Nat.Coprime 165 49).mul_dvd_of_dvd_of_dvd h165 h49
-    exact proper_nondef_forbidden ha hprim hc hd (by decide +kernel) (by decide +kernel)
+    exact proper_nondef_forbidden ha hprim hc hd
   have h11eq : n.factorization 11 = 1 := by
     by_contra h
     have hpos := hp11.factorization_pos_of_dvd hn0 h11
     have h121 : 121 ∣ n := (hp11.pow_dvd_iff_le_factorization (k := 2) hn0).mpr (by omega)
     have h105 : 105 ∣ n := (by norm_num : 105 ∣ 1155).trans h1155
     have hd : 12705 ∣ n := (by norm_num : Nat.Coprime 105 121).mul_dvd_of_dvd_of_dvd h105 h121
-    exact proper_nondef_forbidden ha hprim hc hd (by decide +kernel) (by decide +kernel)
+    exact proper_nondef_forbidden ha hprim hc hd
   have hmem {p : ℕ} (hp : p.Prime) (hd : p ∣ n) : (p, n.factorization p) ∈ primeCoordinates n :=
     mem_primeCoordinates.mpr ⟨Nat.mem_primeFactors.mpr ⟨hp, hd, hn0⟩, rfl⟩
   have hsorted := primeCoordinates_pairwise n
   obtain ⟨y0, hy0, hy0min⟩ := primeCoordinates_three ho hthree
   -- peel 5
-  have h5y0 : (5, n.factorization 5) ∈ y0 := by
-    have hh := hmem hp5 h5
-    rw [hy0] at hh
-    exact (List.mem_cons.mp hh).resolve_left (by simp)
-  have hs0 : y0.Pairwise (fun a b => a.1 < b.1) := by
-    rw [hy0] at hsorted; exact (List.pairwise_cons.mp hsorted).2
+  have h5y0 : (5, n.factorization 5) ∈ y0 := by grind
+  have hs0 : y0.Pairwise (fun a b => a.1 < b.1) := by grind
   obtain ⟨y1, hy1⟩ := head_of_lower_bound hs0 h5y0 hy0min
-  have hs1 : y1.Pairwise (fun a b => a.1 < b.1) := by
-    rw [hy1] at hs0; exact (List.pairwise_cons.mp hs0).2
-  have hin1 {z : ℕ × ℕ} (hz : z ∈ y1) : z ∈ primeCoordinates n := by
-    rw [hy0, hy1]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hz)
+  have hs1 : y1.Pairwise (fun a b => a.1 < b.1) := by grind
+  have hin1 {z : ℕ × ℕ} (hz : z ∈ y1) : z ∈ primeCoordinates n := by grind
   have hgt1 {z : ℕ × ℕ} (hz : z ∈ y1) : 5 < z.1 := by
     rw [hy1] at hs0; exact (List.pairwise_cons.mp hs0).1 z hz
   -- peel 7
-  have h7y1 : (7, n.factorization 7) ∈ y1 := by
-    have hh := hmem hp7 h7
-    rw [hy0, hy1] at hh
-    simpa using hh
+  have h7y1 : (7, n.factorization 7) ∈ y1 := by grind
   obtain ⟨y2, hy2⟩ := head_of_lower_bound hs1 h7y1 (by
     intro v hv
     have hlt := hgt1 hv
     obtain ⟨k, hk⟩ := primeCoordinates_odd ho (hin1 hv)
     change 7 ≤ v.1
     omega)
-  have hs2 : y2.Pairwise (fun a b => a.1 < b.1) := by
-    rw [hy2] at hs1; exact (List.pairwise_cons.mp hs1).2
-  have hin2 {z : ℕ × ℕ} (hz : z ∈ y2) : z ∈ primeCoordinates n := by
-    apply hin1; rw [hy2]; exact List.mem_cons_of_mem _ hz
+  have hs2 : y2.Pairwise (fun a b => a.1 < b.1) := by grind
+  have hin2 {z : ℕ × ℕ} (hz : z ∈ y2) : z ∈ primeCoordinates n := by grind
   have hgt2 {z : ℕ × ℕ} (hz : z ∈ y2) : 7 < z.1 := by
     rw [hy2] at hs1; exact (List.pairwise_cons.mp hs1).1 z hz
   -- peel 11
-  have h11y2 : (11, n.factorization 11) ∈ y2 := by
-    have hh := hmem hp11 h11
-    rw [hy0, hy1, hy2] at hh
-    simpa using hh
+  have h11y2 : (11, n.factorization 11) ∈ y2 := by grind
   obtain ⟨z, hz⟩ := head_of_lower_bound hs2 h11y2 (by
     intro v hv
     have hlt := hgt2 hv
@@ -223,14 +193,11 @@ theorem bridge : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_
     have h9 : v.1 ≠ 9 := fun h => (by norm_num : ¬ Nat.Prime 9) (h ▸ hpv)
     change 11 ≤ v.1
     omega)
-  have hinz {w : ℕ × ℕ} (hw : w ∈ z) : w ∈ primeCoordinates n := by
-    apply hin2; rw [hz]; exact List.mem_cons_of_mem _ hw
+  have hinz {w : ℕ × ℕ} (hw : w ∈ z) : w ∈ primeCoordinates n := by grind
   have hgtz {w : ℕ × ℕ} (hw : w ∈ z) : 11 < w.1 := by
     rw [hz] at hs2; exact (List.pairwise_cons.mp hs2).1 w hw
-  have hszz : z.Pairwise (fun a b => a.1 < b.1) := by
-    rw [hz] at hs2; exact (List.pairwise_cons.mp hs2).2
-  have hcoords : primeCoordinates n = [(3, 1), (5, 1), (7, 1), (11, 1)] ++ z := by
-    rw [hy0, hy1, hy2, hz, h3eq, h5eq, h7eq, h11eq]; rfl
+  have hszz : z.Pairwise (fun a b => a.1 < b.1) := by grind
+  have hcoords : primeCoordinates n = [(3, 1), (5, 1), (7, 1), (11, 1)] ++ z := by grind
   have hzlen : z.length = 4 := by
     have hlen := primeCoordinates_length n
     rw [hc, hcoords, List.length_append] at hlen
@@ -249,9 +216,7 @@ theorem bridge : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_
     rw [← hcoords]
     exact fun x hx => (primeCoordinates_prime_pos hx).1
   have hpair : ([(3, 1), (5, 1), (7, 1), (11, 1)] ++ z).Pairwise
-      (fun (x y : ℕ × ℕ) => x.1 < y.1) := by
-    rw [← hcoords]
-    exact primeCoordinates_pairwise n
+      (fun (x y : ℕ × ℕ) => x.1 < y.1) := by grind
   have hnum : (([(3, 1), (5, 1), (7, 1), (11, 1)] ++ z).map
       fun (x : ℕ × ℕ) => x.1 ^ x.2).prod = n := by
     rw [← hcoords]
