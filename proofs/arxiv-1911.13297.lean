@@ -36,7 +36,7 @@ def starEdge (e : Leaf) : Edge star :=
 lemma star_edge_first (e : Edge star) : first e = 0 := by
   obtain ⟨⟨u,v⟩, huv, h | h⟩ := e
   · exact h.1
-  · exact ((show ¬ u < 0 by simp) (h.1 ▸ huv)).elim
+  · grind
 
 lemma star_edge_second (e : Edge star) : second e ≠ 0 := by
   have h : first e < second e := e.property.1
@@ -52,13 +52,6 @@ lemma starEdge_surjective : Function.Surjective starEdge := by
   obtain ⟨v, hv⟩ := Fin.exists_succ_eq.mpr (star_edge_second e)
   exact ⟨v, Subtype.ext (Prod.ext (star_edge_first e).symm hv)⟩
 
-noncomputable def leafEdgeEquiv : Leaf ≃ Edge star :=
-  Equiv.ofBijective starEdge ⟨starEdge_injective, starEdge_surjective⟩
-
-lemma vertex_cast_injective : Function.Injective (fun e : Leaf => ((vertex e).val : ℝ)) := by
-  intro a b h
-  exact vertex_injective (Fin.ext (Nat.cast_inj.mp h))
-
 noncomputable def pos (v : Fin 8) : ℝ × ℝ :=
   if v = 0 then (0,0) else (1,v.val)
 
@@ -66,7 +59,7 @@ lemma star_planar : IsPlanar star := by
   refine ⟨pos, ?_, ?_, ?_⟩
   · intro u v huv
     by_cases hu : u = 0 <;> by_cases hv : v = 0
-    · exact hu.trans hv.symm
+    · grind
     · have h := congrArg Prod.fst huv
       simp [pos, hu, hv] at h
     · have h := congrArg Prod.fst huv
@@ -78,11 +71,9 @@ lemma star_planar : IsPlanar star := by
     obtain ⟨a,b,ha,hb,hab,hp⟩ := hv
     have h := congrArg Prod.fst hp
     rw [star_edge_first] at h
-    by_cases hv : v = 0
-    · simp [pos, star_edge_second, hv] at h
-      linarith
-    · simp [pos, star_edge_second, hv] at h
-      linarith
+    by_cases hv : v = 0 <;> (
+      simp [pos, star_edge_second, hv] at h
+      linarith)
   · intro e f hef
     refine Set.disjoint_left.mpr ?_
     intro x he hf
@@ -323,7 +314,6 @@ lemma boundary_isChain {i : ℕ} {c : Coefficients G (i + 1)} (hc : IsChain c) :
       (-1 : ℤ) ^ (F.val.filter (fun f => edgeIndex f < edgeIndex e)).card * k)
       (hc H σ τ (fun v => component_mono (Finset.subset_insert e F.val) (hτ v)))
 
-
 noncomputable def active (F : Finset (Edge star)) : Finset (Fin 8) :=
   F.biUnion (fun e => {first e, second e})
 
@@ -402,7 +392,7 @@ lemma chain_agree {i : ℕ} {w : Coefficients star i} (hw : IsChain w) (F : Stat
       by_contra hnv
       have hh := τ.injective (ht (τ v) hnv)
       exact hnv (hh.symm ▸ hv)
-    · exact Or.inl (ht v hv).symm
+    · grind
   simpa [τ] using (hw F p τ hx).symm
 
 noncomputable def basis {i : ℕ} (F : State star i) (p : Perm8) : Coefficients star i :=
@@ -555,25 +545,15 @@ lemma stripe_at {i j : Leaf} (h : i ≠ j) (p q : Perm8) :
       refine ⟨fun v hv => ?_, ?_⟩
       · have hvj : v ≠ vertex j := fun he => hv (he ▸ by simp [T])
         have hvs : v ≠ s := fun he => hv (he.symm ▸ hs)
-        have hvS : v ∉ S := by
-          simpa [S,T,not_or] using (show v ≠ 0 ∧ v ≠ vertex i from
-            ⟨fun he => hv (he ▸ by simp [T]), fun he => hv (he ▸ by simp [T])⟩)
+        have hvS : v ∉ S := by grind
         simpa [Equiv.swap_apply_of_ne_of_ne hvs hvj] using hp v hvS
       · simpa using (hp (vertex j) hj).symm
     · rintro ⟨hp, he⟩ v hv
       by_cases hvj : v = vertex j
       · subst v
         simpa using he.symm
-      · have hvs : v ≠ s := by
-          rintro rfl
-          simp [T] at hs
-          rcases hs with h | h | h
-          · exact hv (by simp [S,h])
-          · exact hv (by simp [S,h])
-          · exact hvj h
-        have hvT : v ∉ T := by
-          simp [S,T,not_or] at hv ⊢
-          exact ⟨hv.1,hv.2,hvj⟩
+      · have hvs : v ≠ s := by grind
+        have hvT : v ∉ T := by grind
         simpa [Equiv.swap_apply_of_ne_of_ne hvs hvj] using hp v hvT
   have h00 := hstep 0 (by simp [T])
   have hii := hstep (vertex i) (by simp [T])
@@ -586,19 +566,14 @@ lemma stripe_at {i j : Leaf} (h : i ≠ j) (p q : Perm8) :
   by_cases hp : AgreeOutside T p q
   · have hk := eq_one_of_outside hp (x := vertex j) (by simp [T])
     have he : q (vertex j) = p 0 ∨ q (vertex j) = p (vertex i) ∨
-        q (vertex j) = p (vertex j) := by
-      simp only [T, Finset.mem_insert, Finset.mem_singleton] at hk
-      rcases hk with hk | hk | hk
-      · exact Or.inl (by simpa using congrArg p hk)
-      · exact Or.inr (Or.inl (by simpa using congrArg p hk))
-      · exact Or.inr (Or.inr (by simpa using congrArg p hk))
+        q (vertex j) = p (vertex j) := by grind
     have ha : p 0 ≠ p (vertex i) := fun he => vertex_ne_zero i (p.injective he).symm
     have hb : p 0 ≠ p (vertex j) := fun he => vertex_ne_zero j (p.injective he).symm
     have hc : p (vertex i) ≠ p (vertex j) := fun he => hji (p.injective he).symm
     rcases he with h0 | hi | hj'
     · simp [hp,h0,ha,hb]
-    · simp [hp,hi,Ne.symm ha,hc]
-    · simp [hp,hj',Ne.symm hb,Ne.symm hc]
+    · grind
+    · grind
   · simp [hp]
 
 lemma pairState_contains (a b : Edge star) (h : a ≠ b) (e : Edge star) :
@@ -656,15 +631,11 @@ lemma boundary_basis_at {i j k : Leaf} (h : i ≠ j) (p q : Perm8) :
       rw [Finset.sum_eq_single e, stripe_other hi, stripe_at (Ne.symm h)]
       · change signedPair (basis F p) q f e = _
         have hF : pairState f e (Ne.symm hef) = F := pairState_comm _ _ _
-        have hSwap : ({0, vertex j, vertex i} : Finset (Fin 8)) = {0, vertex i, vertex j} := by
-          ext x
-          simp [or_comm]
+        have hSwap : ({0, vertex j, vertex i} : Finset (Fin 8)) = {0, vertex i, vertex j} := by grind
         rw [hSwap]
-        rcases lt_or_gt_of_ne h with hl | hl
-        · by_cases ha : AgreeOutside {0, vertex i, vertex j} p q <;>
-            simp [signedPair, Ne.symm hef, hJ, hF, basis, hActive, hl, not_lt_of_gt hl, ha]
-        · by_cases ha : AgreeOutside {0, vertex i, vertex j} p q <;>
-            simp [signedPair, Ne.symm hef, hJ, hF, basis, hActive, hl, not_lt_of_gt hl, ha]
+        rcases lt_or_gt_of_ne h with hl | hl <;> (
+          by_cases ha : AgreeOutside {0, vertex i, vertex j} p q <;>
+            simp [signedPair, Ne.symm hef, hJ, hF, basis, hActive, hl, not_lt_of_gt hl, ha])
       · intro b _ hb
         by_cases he : f = b
         · simp [signedPair, f, he]
@@ -1343,10 +1314,7 @@ lemma fillTail_correct (p : Perm8) {i j : Leaf} (hi : (i = 0 ∧ j = 1) ∨ (i =
         exact hc k
       by_contra hlt
       rcases hi with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> rcases hh (by omega) with h0 | h0 | h0 <;> tauto
-    have hk' : k ∉ ({0,vertex 0,vertex 1} : Finset (Fin 8)) := by
-      simp only [Finset.mem_insert,Finset.mem_singleton]
-      intro hEq
-      rcases hi with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> tauto
+    have hk' : k ∉ ({0,vertex 0,vertex 1} : Finset (Fin 8)) := by grind
     have ht := h k hk'
     rw [← ht]
     let r : Fin 5 := ⟨k.val-3, by have := k.isLt; omega⟩
@@ -1376,10 +1344,8 @@ lemma tailSum_eq_stripe (p : Perm8) {i j : Leaf}
     fun he => (by decide : (0 : Leaf) ≠ 1) (vertex_injective (p.injective he))
   rw [Finset.sum_insert (by simp [h0]),Finset.sum_insert (by simp [h01]),Finset.sum_singleton]
   have hId : AgreeOutside {0,vertex 0,vertex 1} p p := fun _ _ => rfl
-  have hx : vertex j ∈ ({0,vertex 0,vertex 1} : Finset (Fin 8)) := by
-    rcases hi with ⟨_,rfl⟩ | ⟨_,rfl⟩ <;> simp
-  have hy : vertex i ∈ ({0,vertex 0,vertex 1} : Finset (Fin 8)) := by
-    rcases hi with ⟨rfl,_⟩ | ⟨rfl,_⟩ <;> simp
+  have hx : vertex j ∈ ({0,vertex 0,vertex 1} : Finset (Fin 8)) := by grind
+  have hy : vertex i ∈ ({0,vertex 0,vertex 1} : Finset (Fin 8)) := by grind
   have hD := fillTail_correct p hi hId
   have hE : rawWeight i (fillTail j (p 0) (standardFaceTail p)) =
       rawWeight i (p * Equiv.swap 0 (vertex j) : Perm8) := by
@@ -1462,9 +1428,9 @@ lemma tailCheck_leading (y a b c : Fin 8) (hy : y ∈ ({2,4} : Finset (Fin 8)))
 
   · exact tailCheck_2_0 b c h
 
-  · exact tailCheck_2_1 b c h
+  · grind
 
-  · exact tailCheck_2_2 b c h
+  · grind
 
   · exact tailCheck_2_3 b c h
 
@@ -1478,13 +1444,13 @@ lemma tailCheck_leading (y a b c : Fin 8) (hy : y ∈ ({2,4} : Finset (Fin 8)))
 
   · exact tailCheck_4_0 b c h
 
-  · exact tailCheck_4_1 b c h
+  · grind
 
   · exact tailCheck_4_2 b c h
 
   · exact tailCheck_4_3 b c h
 
-  · exact tailCheck_4_4 b c h
+  · grind
 
   · exact tailCheck_4_5 b c h
 
@@ -1517,22 +1483,13 @@ lemma tailShape {t : List (Fin 8)} {y : Fin 8} {r : List (Fin 8)}
               exact ⟨a,b,c,d,e,by rw [ht]⟩
   by_cases ha : a = 0
   · subst a
-    have hb : b ≠ 0 := by
-      intro he
-      subst b
-      simp at hnd
-    have hc : c ≠ 0 := by
-      intro he
-      subst c
-      simp at hnd
+    have hb : b ≠ 0 := by grind
+    have hc : c ≠ 0 := by grind
     simp [nonzeroDigits,hb,hc] at h
     exact Or.inr (Or.inl ⟨d,e,by rw [h.1,h.2.1]⟩)
   · by_cases hb : b = 0
     · subst b
-      have hc : c ≠ 0 := by
-        intro he
-        subst c
-        simp at hnd
+      have hc : c ≠ 0 := by grind
       simp [nonzeroDigits,ha,hc] at h
       exact Or.inr (Or.inr ⟨d,e,by rw [h.1,h.2.1]⟩)
     · simp [nonzeroDigits,ha,hb] at h
@@ -1592,10 +1549,8 @@ lemma stripe_parity {i j : Leaf} (h : i ≠ j) (p : Perm8) :
   rw [hP, show R = affElement r from rfl, moveLeaf_aff, moveLeaf_aff] at h₁ h₂
   have hStd := standardStripe_parity q
   rcases hr with ⟨h₀,h₁'⟩ | ⟨h₀,h₁'⟩
-  · rw [h₀,h₁'] at h₁ h₂
-    exact h₁.trans (hStd.trans h₂.symm)
-  · rw [h₀,h₁'] at h₁ h₂
-    exact h₂.trans (hStd.symm.trans h₁.symm)
+  · grind
+  · grind
 
 lemma pairing_boundary_basis (F : State star 2) (p : Perm8) :
     pairing (boundaryHom (basis F p)) = 0 := by
@@ -1612,7 +1567,7 @@ def unpack (code : ℕ) (i : Fin 8) : Fin 8 :=
   ⟨(code / 8^(7-i.val)) % 8, Nat.mod_lt _ (by decide)⟩
 
 noncomputable def unpackPerm (code : ℕ)
-    (h : ∀ i j : Fin 8, unpack code i = unpack code j → i = j) : Perm8 :=
+    (h : ∀ i j : Fin 8, unpack code i = unpack code j → i = j := by decide) : Perm8 :=
   Equiv.ofBijective (unpack code) (Finite.injective_iff_bijective.mp (fun _ _ h' => h _ _ h'))
 
 lemma concrete_orbitEdge_move (l r : AffParam) {i j : Leaf} {p q : Perm8}
@@ -1627,109 +1582,97 @@ lemma concrete_orbitEdge_move (l r : AffParam) {i j : Leaf} {p q : Perm8}
   exact he x hx.1 hx.2
 
 noncomputable def certAtom : ℕ → Coefficients star 1
-  | 0 => orbitEdge 0 (unpackPerm 342398 (by decide))
-  | 1 => orbitEdge 0 (unpackPerm 342447 (by decide))
-  | 2 => orbitEdge 0 (unpackPerm 342839 (by decide))
-  | 3 => orbitEdge 0 (unpackPerm 343343 (by decide))
-  | 4 => orbitEdge 0 (unpackPerm 343980 (by decide))
-  | 5 => orbitEdge 0 (unpackPerm 346045 (by decide))
-  | 6 => orbitEdge 0 (unpackPerm 347067 (by decide))
-  | 7 => orbitEdge 0 (unpackPerm 347613 (by decide))
-  | 8 => orbitEdge 0 (unpackPerm 347893 (by decide))
-  | 9 => orbitEdge 0 (unpackPerm 348061 (by decide))
-  | 10 => orbitEdge 0 (unpackPerm 350182 (by decide))
-  | 11 => orbitEdge 0 (unpackPerm 350196 (by decide))
-  | 12 => orbitEdge 0 (unpackPerm 350455 (by decide))
-  | 13 => orbitEdge 0 (unpackPerm 354277 (by decide))
-  | 14 => orbitEdge 0 (unpackPerm 354284 (by decide))
-  | 15 => orbitEdge 0 (unpackPerm 355103 (by decide))
-  | 16 => orbitEdge 0 (unpackPerm 355131 (by decide))
-  | 17 => orbitEdge 0 (unpackPerm 355299 (by decide))
-  | 18 => orbitEdge 0 (unpackPerm 358190 (by decide))
-  | 19 => orbitEdge 0 (unpackPerm 358309 (by decide))
-  | 20 => orbitEdge 0 (unpackPerm 358827 (by decide))
-  | 21 => orbitEdge 0 (unpackPerm 359219 (by decide))
-  | 22 => orbitEdge 0 (unpackPerm 359331 (by decide))
-  | 23 => orbitEdge 0 (unpackPerm 359709 (by decide))
-  | 24 => orbitEdge 0 (unpackPerm 2636151 (by decide))
-  | 25 => orbitEdge 0 (unpackPerm 2637159 (by decide))
-  | 26 => orbitEdge 0 (unpackPerm 2637670 (by decide))
-  | 27 => orbitEdge 0 (unpackPerm 2637684 (by decide))
-  | 28 => orbitEdge 0 (unpackPerm 2637740 (by decide))
-  | 29 => orbitEdge 0 (unpackPerm 2639805 (by decide))
-  | 30 => orbitEdge 0 (unpackPerm 2639861 (by decide))
-  | 31 => orbitEdge 0 (unpackPerm 2640827 (by decide))
-  | 32 => orbitEdge 0 (unpackPerm 2640883 (by decide))
-  | 33 => orbitEdge 0 (unpackPerm 2641373 (by decide))
-  | 34 => orbitEdge 0 (unpackPerm 2644215 (by decide))
-  | 35 => orbitEdge 0 (unpackPerm 2644222 (by decide))
-  | 36 => orbitEdge 0 (unpackPerm 2645244 (by decide))
-  | 37 => orbitEdge 0 (unpackPerm 2645734 (by decide))
-  | 38 => orbitEdge 0 (unpackPerm 2645748 (by decide))
-  | 39 => orbitEdge 0 (unpackPerm 2645916 (by decide))
-  | 40 => orbitEdge 0 (unpackPerm 2648037 (by decide))
-  | 41 => orbitEdge 0 (unpackPerm 2648303 (by decide))
-  | 42 => orbitEdge 0 (unpackPerm 2648415 (by decide))
-  | 43 => orbitEdge 0 (unpackPerm 2649836 (by decide))
-  | 44 => orbitEdge 0 (unpackPerm 2649948 (by decide))
-  | 45 => orbitEdge 0 (unpackPerm 2651950 (by decide))
-  | 46 => orbitEdge 0 (unpackPerm 2651957 (by decide))
-  | 47 => orbitEdge 0 (unpackPerm 2652069 (by decide))
-  | 48 => orbitEdge 0 (unpackPerm 2652958 (by decide))
-  | 49 => orbitEdge 0 (unpackPerm 2652979 (by decide))
-  | 50 => orbitEdge 0 (unpackPerm 2653091 (by decide))
-  | 51 => orbitEdge 0 (unpackPerm 2653469 (by decide))
-  | 52 => orbitEdge 0 (unpackPerm 2653483 (by decide))
-  | 53 => orbitEdge 0 (unpackPerm 2736573 (by decide))
-  | 54 => orbitEdge 0 (unpackPerm 2736629 (by decide))
-  | 55 => orbitEdge 0 (unpackPerm 2739079 (by decide))
-  | 56 => orbitEdge 0 (unpackPerm 2739128 (by decide))
-  | 57 => orbitEdge 0 (unpackPerm 2740710 (by decide))
-  | 58 => orbitEdge 0 (unpackPerm 2742726 (by decide))
-  | 59 => orbitEdge 0 (unpackPerm 2744637 (by decide))
-  | 60 => orbitEdge 0 (unpackPerm 2748165 (by decide))
-  | 61 => orbitEdge 0 (unpackPerm 2748725 (by decide))
-  | 62 => orbitEdge 0 (unpackPerm 2751840 (by decide))
-  | 63 => orbitEdge 0 (unpackPerm 2773407 (by decide))
-  | 64 => orbitEdge 0 (unpackPerm 2776515 (by decide))
-  | 65 => orbitEdge 0 (unpackPerm 2777439 (by decide))
-  | 66 => orbitEdge 0 (unpackPerm 2783046 (by decide))
-  | 67 => orbitEdge 0 (unpackPerm 2810339 (by decide))
-  | 68 => orbitEdge 0 (unpackPerm 2811872 (by decide))
-  | 69 => orbitEdge 0 (unpackPerm 2814371 (by decide))
+  | 0 => orbitEdge 0 (unpackPerm 342398)
+  | 1 => orbitEdge 0 (unpackPerm 342447)
+  | 2 => orbitEdge 0 (unpackPerm 342839)
+  | 3 => orbitEdge 0 (unpackPerm 343343)
+  | 4 => orbitEdge 0 (unpackPerm 343980)
+  | 5 => orbitEdge 0 (unpackPerm 346045)
+  | 6 => orbitEdge 0 (unpackPerm 347067)
+  | 7 => orbitEdge 0 (unpackPerm 347613)
+  | 8 => orbitEdge 0 (unpackPerm 347893)
+  | 9 => orbitEdge 0 (unpackPerm 348061)
+  | 10 => orbitEdge 0 (unpackPerm 350182)
+  | 11 => orbitEdge 0 (unpackPerm 350196)
+  | 12 => orbitEdge 0 (unpackPerm 350455)
+  | 13 => orbitEdge 0 (unpackPerm 354277)
+  | 14 => orbitEdge 0 (unpackPerm 354284)
+  | 15 => orbitEdge 0 (unpackPerm 355103)
+  | 16 => orbitEdge 0 (unpackPerm 355131)
+  | 17 => orbitEdge 0 (unpackPerm 355299)
+  | 18 => orbitEdge 0 (unpackPerm 358190)
+  | 19 => orbitEdge 0 (unpackPerm 358309)
+  | 20 => orbitEdge 0 (unpackPerm 358827)
+  | 21 => orbitEdge 0 (unpackPerm 359219)
+  | 22 => orbitEdge 0 (unpackPerm 359331)
+  | 23 => orbitEdge 0 (unpackPerm 359709)
+  | 24 => orbitEdge 0 (unpackPerm 2636151)
+  | 25 => orbitEdge 0 (unpackPerm 2637159)
+  | 26 => orbitEdge 0 (unpackPerm 2637670)
+  | 27 => orbitEdge 0 (unpackPerm 2637684)
+  | 28 => orbitEdge 0 (unpackPerm 2637740)
+  | 29 => orbitEdge 0 (unpackPerm 2639805)
+  | 30 => orbitEdge 0 (unpackPerm 2639861)
+  | 31 => orbitEdge 0 (unpackPerm 2640827)
+  | 32 => orbitEdge 0 (unpackPerm 2640883)
+  | 33 => orbitEdge 0 (unpackPerm 2641373)
+  | 34 => orbitEdge 0 (unpackPerm 2644215)
+  | 35 => orbitEdge 0 (unpackPerm 2644222)
+  | 36 => orbitEdge 0 (unpackPerm 2645244)
+  | 37 => orbitEdge 0 (unpackPerm 2645734)
+  | 38 => orbitEdge 0 (unpackPerm 2645748)
+  | 39 => orbitEdge 0 (unpackPerm 2645916)
+  | 40 => orbitEdge 0 (unpackPerm 2648037)
+  | 41 => orbitEdge 0 (unpackPerm 2648303)
+  | 42 => orbitEdge 0 (unpackPerm 2648415)
+  | 43 => orbitEdge 0 (unpackPerm 2649836)
+  | 44 => orbitEdge 0 (unpackPerm 2649948)
+  | 45 => orbitEdge 0 (unpackPerm 2651950)
+  | 46 => orbitEdge 0 (unpackPerm 2651957)
+  | 47 => orbitEdge 0 (unpackPerm 2652069)
+  | 48 => orbitEdge 0 (unpackPerm 2652958)
+  | 49 => orbitEdge 0 (unpackPerm 2652979)
+  | 50 => orbitEdge 0 (unpackPerm 2653091)
+  | 51 => orbitEdge 0 (unpackPerm 2653469)
+  | 52 => orbitEdge 0 (unpackPerm 2653483)
+  | 53 => orbitEdge 0 (unpackPerm 2736573)
+  | 54 => orbitEdge 0 (unpackPerm 2736629)
+  | 55 => orbitEdge 0 (unpackPerm 2739079)
+  | 56 => orbitEdge 0 (unpackPerm 2739128)
+  | 57 => orbitEdge 0 (unpackPerm 2740710)
+  | 58 => orbitEdge 0 (unpackPerm 2742726)
+  | 59 => orbitEdge 0 (unpackPerm 2744637)
+  | 60 => orbitEdge 0 (unpackPerm 2748165)
+  | 61 => orbitEdge 0 (unpackPerm 2748725)
+  | 62 => orbitEdge 0 (unpackPerm 2751840)
+  | 63 => orbitEdge 0 (unpackPerm 2773407)
+  | 64 => orbitEdge 0 (unpackPerm 2776515)
+  | 65 => orbitEdge 0 (unpackPerm 2777439)
+  | 66 => orbitEdge 0 (unpackPerm 2783046)
+  | 67 => orbitEdge 0 (unpackPerm 2810339)
+  | 68 => orbitEdge 0 (unpackPerm 2811872)
+  | 69 => orbitEdge 0 (unpackPerm 2814371)
   | _ => 0
 
-noncomputable def certPerm1 : Perm8 := unpackPerm 343980 (by decide)
+noncomputable def certPerm1 : Perm8 := unpackPerm 343980
 
-lemma certEdge1_1 : orbitEdge 1 (certPerm1) = orbitEdge 0 (unpackPerm 355103 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (0,6)
-  · decide
-  · decide
+lemma certEdge1_1 : orbitEdge 1 (certPerm1) = orbitEdge 0 (unpackPerm 355103) := by
+  apply concrete_orbitEdge_move (0,6) (0,6) <;> decide
 
-lemma certEdge1_2 : orbitEdge 1 (certPerm1 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2751840 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge1_2 : orbitEdge 1 (certPerm1 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2751840) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge1_3 : orbitEdge 1 (certPerm1 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 347893 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,6)
-  · decide
-  · decide
+lemma certEdge1_3 : orbitEdge 1 (certPerm1 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 347893) := by
+  apply concrete_orbitEdge_move (2,0) (0,6) <;> decide
 
-lemma certEdge1_4 : orbitEdge 0 (certPerm1) = orbitEdge 0 (unpackPerm 343980 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge1_4 : orbitEdge 0 (certPerm1) = orbitEdge 0 (unpackPerm 343980) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge1_5 : orbitEdge 0 (certPerm1 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2637740 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge1_5 : orbitEdge 0 (certPerm1 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2637740) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge1_6 : orbitEdge 0 (certPerm1 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 350196 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,0)
-  · decide
-  · decide
+lemma certEdge1_6 : orbitEdge 0 (certPerm1 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 350196) := by
+  apply concrete_orbitEdge_move (0,6) (2,0) <;> decide
 
 lemma certRow1 : boundaryHom (orbitFace 0 1 certPerm1) =
     (certAtom 15 + certAtom 62 + certAtom 8) - (certAtom 4 + certAtom 28 + certAtom 11) := by
@@ -1738,37 +1681,25 @@ lemma certRow1 : boundaryHom (orbitFace 0 1 certPerm1) =
   rw [certEdge1_1, certEdge1_2, certEdge1_3, certEdge1_4, certEdge1_5, certEdge1_6]
   rfl
 
-noncomputable def certPerm2 : Perm8 := unpackPerm 346045 (by decide)
+noncomputable def certPerm2 : Perm8 := unpackPerm 346045
 
-lemma certEdge2_1 : orbitEdge 1 (certPerm2) = orbitEdge 0 (unpackPerm 350196 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (0,6)
-  · decide
-  · decide
+lemma certEdge2_1 : orbitEdge 1 (certPerm2) = orbitEdge 0 (unpackPerm 350196) := by
+  apply concrete_orbitEdge_move (2,3) (0,6) <;> decide
 
-lemma certEdge2_2 : orbitEdge 1 (certPerm2 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2748725 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge2_2 : orbitEdge 1 (certPerm2 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2748725) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge2_3 : orbitEdge 1 (certPerm2 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 347067 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,3)
-  · decide
-  · decide
+lemma certEdge2_3 : orbitEdge 1 (certPerm2 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 347067) := by
+  apply concrete_orbitEdge_move (2,0) (2,3) <;> decide
 
-lemma certEdge2_4 : orbitEdge 0 (certPerm2) = orbitEdge 0 (unpackPerm 346045 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge2_4 : orbitEdge 0 (certPerm2) = orbitEdge 0 (unpackPerm 346045) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge2_5 : orbitEdge 0 (certPerm2 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2639805 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge2_5 : orbitEdge 0 (certPerm2 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2639805) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge2_6 : orbitEdge 0 (certPerm2 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 343343 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (2,0)
-  · decide
-  · decide
+lemma certEdge2_6 : orbitEdge 0 (certPerm2 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 343343) := by
+  apply concrete_orbitEdge_move (2,3) (2,0) <;> decide
 
 lemma certRow2 : boundaryHom (orbitFace 0 1 certPerm2) =
     (certAtom 11 + certAtom 61 + certAtom 6) - (certAtom 5 + certAtom 29 + certAtom 3) := by
@@ -1777,37 +1708,25 @@ lemma certRow2 : boundaryHom (orbitFace 0 1 certPerm2) =
   rw [certEdge2_1, certEdge2_2, certEdge2_3, certEdge2_4, certEdge2_5, certEdge2_6]
   rfl
 
-noncomputable def certPerm3 : Perm8 := unpackPerm 347613 (by decide)
+noncomputable def certPerm3 : Perm8 := unpackPerm 347613
 
-lemma certEdge3_1 : orbitEdge 1 (certPerm3) = orbitEdge 0 (unpackPerm 342398 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,5)
-  · decide
-  · decide
+lemma certEdge3_1 : orbitEdge 1 (certPerm3) = orbitEdge 0 (unpackPerm 342398) := by
+  apply concrete_orbitEdge_move (0,6) (1,5) <;> decide
 
-lemma certEdge3_2 : orbitEdge 1 (certPerm3 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2739079 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (1,5)
-  · decide
-  · decide
+lemma certEdge3_2 : orbitEdge 1 (certPerm3 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2739079) := by
+  apply concrete_orbitEdge_move (0,0) (1,5) <;> decide
 
-lemma certEdge3_3 : orbitEdge 1 (certPerm3 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 354284 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (1,5)
-  · decide
-  · decide
+lemma certEdge3_3 : orbitEdge 1 (certPerm3 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 354284) := by
+  apply concrete_orbitEdge_move (2,0) (1,5) <;> decide
 
-lemma certEdge3_4 : orbitEdge 0 (certPerm3) = orbitEdge 0 (unpackPerm 347613 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge3_4 : orbitEdge 0 (certPerm3) = orbitEdge 0 (unpackPerm 347613) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge3_5 : orbitEdge 0 (certPerm3 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2641373 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge3_5 : orbitEdge 0 (certPerm3 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2641373) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge3_6 : orbitEdge 0 (certPerm3 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 359709 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (2,0)
-  · decide
-  · decide
+lemma certEdge3_6 : orbitEdge 0 (certPerm3 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 359709) := by
+  apply concrete_orbitEdge_move (2,3) (2,0) <;> decide
 
 lemma certRow3 : boundaryHom (orbitFace 0 1 certPerm3) =
     (certAtom 0 + certAtom 55 + certAtom 14) - (certAtom 7 + certAtom 33 + certAtom 23) := by
@@ -1816,37 +1735,25 @@ lemma certRow3 : boundaryHom (orbitFace 0 1 certPerm3) =
   rw [certEdge3_1, certEdge3_2, certEdge3_3, certEdge3_4, certEdge3_5, certEdge3_6]
   rfl
 
-noncomputable def certPerm4 : Perm8 := unpackPerm 350455 (by decide)
+noncomputable def certPerm4 : Perm8 := unpackPerm 350455
 
-lemma certEdge4_1 : orbitEdge 1 (certPerm4) = orbitEdge 0 (unpackPerm 342447 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (2,3)
-  · decide
-  · decide
+lemma certEdge4_1 : orbitEdge 1 (certPerm4) = orbitEdge 0 (unpackPerm 342447) := by
+  apply concrete_orbitEdge_move (2,3) (2,3) <;> decide
 
-lemma certEdge4_2 : orbitEdge 1 (certPerm4 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2777439 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge4_2 : orbitEdge 1 (certPerm4 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2777439) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge4_3 : orbitEdge 1 (certPerm4 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 359219 (by decide)) := by
-  apply concrete_orbitEdge_move (1,0) (0,6)
-  · decide
-  · decide
+lemma certEdge4_3 : orbitEdge 1 (certPerm4 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 359219) := by
+  apply concrete_orbitEdge_move (1,0) (0,6) <;> decide
 
-lemma certEdge4_4 : orbitEdge 0 (certPerm4) = orbitEdge 0 (unpackPerm 350455 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge4_4 : orbitEdge 0 (certPerm4) = orbitEdge 0 (unpackPerm 350455) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge4_5 : orbitEdge 0 (certPerm4 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2644215 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge4_5 : orbitEdge 0 (certPerm4 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2644215) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge4_6 : orbitEdge 0 (certPerm4 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 359219 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,0)
-  · decide
-  · decide
+lemma certEdge4_6 : orbitEdge 0 (certPerm4 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 359219) := by
+  apply concrete_orbitEdge_move (0,6) (1,0) <;> decide
 
 lemma certRow4 : boundaryHom (orbitFace 0 1 certPerm4) =
     (certAtom 1 + certAtom 65 + certAtom 21) - (certAtom 12 + certAtom 34 + certAtom 21) := by
@@ -1855,37 +1762,25 @@ lemma certRow4 : boundaryHom (orbitFace 0 1 certPerm4) =
   rw [certEdge4_1, certEdge4_2, certEdge4_3, certEdge4_4, certEdge4_5, certEdge4_6]
   rfl
 
-noncomputable def certPerm5 : Perm8 := unpackPerm 351484 (by decide)
+noncomputable def certPerm5 : Perm8 := unpackPerm 351484
 
-lemma certEdge5_1 : orbitEdge 1 (certPerm5) = orbitEdge 0 (unpackPerm 347613 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (2,3)
-  · decide
-  · decide
+lemma certEdge5_1 : orbitEdge 1 (certPerm5) = orbitEdge 0 (unpackPerm 347613) := by
+  apply concrete_orbitEdge_move (1,5) (2,3) <;> decide
 
-lemma certEdge5_2 : orbitEdge 1 (certPerm5 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2811872 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge5_2 : orbitEdge 1 (certPerm5 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2811872) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge5_3 : orbitEdge 1 (certPerm5 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 347067 (by decide)) := by
-  apply concrete_orbitEdge_move (1,0) (0,6)
-  · decide
-  · decide
+lemma certEdge5_3 : orbitEdge 1 (certPerm5 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 347067) := by
+  apply concrete_orbitEdge_move (1,0) (0,6) <;> decide
 
-lemma certEdge5_4 : orbitEdge 0 (certPerm5) = orbitEdge 0 (unpackPerm 350455 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (1,0)
-  · decide
-  · decide
+lemma certEdge5_4 : orbitEdge 0 (certPerm5) = orbitEdge 0 (unpackPerm 350455) := by
+  apply concrete_orbitEdge_move (2,0) (1,0) <;> decide
 
-lemma certEdge5_5 : orbitEdge 0 (certPerm5 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2645244 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge5_5 : orbitEdge 0 (certPerm5 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2645244) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge5_6 : orbitEdge 0 (certPerm5 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 359709 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,0)
-  · decide
-  · decide
+lemma certEdge5_6 : orbitEdge 0 (certPerm5 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 359709) := by
+  apply concrete_orbitEdge_move (0,6) (1,0) <;> decide
 
 lemma certRow5 : boundaryHom (orbitFace 0 1 certPerm5) =
     (certAtom 7 + certAtom 68 + certAtom 6) - (certAtom 12 + certAtom 36 + certAtom 23) := by
@@ -1894,37 +1789,25 @@ lemma certRow5 : boundaryHom (orbitFace 0 1 certPerm5) =
   rw [certEdge5_1, certEdge5_2, certEdge5_3, certEdge5_4, certEdge5_5, certEdge5_6]
   rfl
 
-noncomputable def certPerm6 : Perm8 := unpackPerm 351974 (by decide)
+noncomputable def certPerm6 : Perm8 := unpackPerm 351974
 
-lemma certEdge6_1 : orbitEdge 1 (certPerm6) = orbitEdge 0 (unpackPerm 354277 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (1,5)
-  · decide
-  · decide
+lemma certEdge6_1 : orbitEdge 1 (certPerm6) = orbitEdge 0 (unpackPerm 354277) := by
+  apply concrete_orbitEdge_move (2,3) (1,5) <;> decide
 
-lemma certEdge6_2 : orbitEdge 1 (certPerm6 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2776515 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (1,5)
-  · decide
-  · decide
+lemma certEdge6_2 : orbitEdge 1 (certPerm6 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2776515) := by
+  apply concrete_orbitEdge_move (0,0) (1,5) <;> decide
 
-lemma certEdge6_3 : orbitEdge 1 (certPerm6 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 355299 (by decide)) := by
-  apply concrete_orbitEdge_move (1,0) (0,6)
-  · decide
-  · decide
+lemma certEdge6_3 : orbitEdge 1 (certPerm6 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 355299) := by
+  apply concrete_orbitEdge_move (1,0) (0,6) <;> decide
 
-lemma certEdge6_4 : orbitEdge 0 (certPerm6) = orbitEdge 0 (unpackPerm 350455 (by decide)) := by
-  apply concrete_orbitEdge_move (1,0) (2,0)
-  · decide
-  · decide
+lemma certEdge6_4 : orbitEdge 0 (certPerm6) = orbitEdge 0 (unpackPerm 350455) := by
+  apply concrete_orbitEdge_move (1,0) (2,0) <;> decide
 
-lemma certEdge6_5 : orbitEdge 0 (certPerm6 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2645734 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge6_5 : orbitEdge 0 (certPerm6 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2645734) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge6_6 : orbitEdge 0 (certPerm6 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 358190 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,0)
-  · decide
-  · decide
+lemma certEdge6_6 : orbitEdge 0 (certPerm6 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 358190) := by
+  apply concrete_orbitEdge_move (0,6) (1,0) <;> decide
 
 lemma certRow6 : boundaryHom (orbitFace 0 1 certPerm6) =
     (certAtom 13 + certAtom 64 + certAtom 17) - (certAtom 12 + certAtom 37 + certAtom 18) := by
@@ -1933,37 +1816,25 @@ lemma certRow6 : boundaryHom (orbitFace 0 1 certPerm6) =
   rw [certEdge6_1, certEdge6_2, certEdge6_3, certEdge6_4, certEdge6_5, certEdge6_6]
   rfl
 
-noncomputable def certPerm7 : Perm8 := unpackPerm 352156 (by decide)
+noncomputable def certPerm7 : Perm8 := unpackPerm 352156
 
-lemma certEdge7_1 : orbitEdge 1 (certPerm7) = orbitEdge 0 (unpackPerm 346045 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,5)
-  · decide
-  · decide
+lemma certEdge7_1 : orbitEdge 1 (certPerm7) = orbitEdge 0 (unpackPerm 346045) := by
+  apply concrete_orbitEdge_move (0,6) (1,5) <;> decide
 
-lemma certEdge7_2 : orbitEdge 1 (certPerm7 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2742726 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (1,5)
-  · decide
-  · decide
+lemma certEdge7_2 : orbitEdge 1 (certPerm7 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2742726) := by
+  apply concrete_orbitEdge_move (0,0) (1,5) <;> decide
 
-lemma certEdge7_3 : orbitEdge 1 (certPerm7 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 343343 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (1,5)
-  · decide
-  · decide
+lemma certEdge7_3 : orbitEdge 1 (certPerm7 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 343343) := by
+  apply concrete_orbitEdge_move (2,0) (1,5) <;> decide
 
-lemma certEdge7_4 : orbitEdge 0 (certPerm7) = orbitEdge 0 (unpackPerm 347893 (by decide)) := by
-  apply concrete_orbitEdge_move (1,0) (2,0)
-  · decide
-  · decide
+lemma certEdge7_4 : orbitEdge 0 (certPerm7) = orbitEdge 0 (unpackPerm 347893) := by
+  apply concrete_orbitEdge_move (1,0) (2,0) <;> decide
 
-lemma certEdge7_5 : orbitEdge 0 (certPerm7 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2645916 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge7_5 : orbitEdge 0 (certPerm7 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2645916) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge7_6 : orbitEdge 0 (certPerm7 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 354284 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (1,0)
-  · decide
-  · decide
+lemma certEdge7_6 : orbitEdge 0 (certPerm7 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 354284) := by
+  apply concrete_orbitEdge_move (1,5) (1,0) <;> decide
 
 lemma certRow7 : boundaryHom (orbitFace 0 1 certPerm7) =
     (certAtom 5 + certAtom 58 + certAtom 3) - (certAtom 8 + certAtom 39 + certAtom 14) := by
@@ -1972,37 +1843,25 @@ lemma certRow7 : boundaryHom (orbitFace 0 1 certPerm7) =
   rw [certEdge7_1, certEdge7_2, certEdge7_3, certEdge7_4, certEdge7_5, certEdge7_6]
   rfl
 
-noncomputable def certPerm8 : Perm8 := unpackPerm 354277 (by decide)
+noncomputable def certPerm8 : Perm8 := unpackPerm 354277
 
-lemma certEdge8_1 : orbitEdge 1 (certPerm8) = orbitEdge 0 (unpackPerm 342398 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (0,6)
-  · decide
-  · decide
+lemma certEdge8_1 : orbitEdge 1 (certPerm8) = orbitEdge 0 (unpackPerm 342398) := by
+  apply concrete_orbitEdge_move (1,5) (0,6) <;> decide
 
-lemma certEdge8_2 : orbitEdge 1 (certPerm8 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2736573 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge8_2 : orbitEdge 1 (certPerm8 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2736573) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge8_3 : orbitEdge 1 (certPerm8 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 355299 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,3)
-  · decide
-  · decide
+lemma certEdge8_3 : orbitEdge 1 (certPerm8 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 355299) := by
+  apply concrete_orbitEdge_move (2,0) (2,3) <;> decide
 
-lemma certEdge8_4 : orbitEdge 0 (certPerm8) = orbitEdge 0 (unpackPerm 354277 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge8_4 : orbitEdge 0 (certPerm8) = orbitEdge 0 (unpackPerm 354277) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge8_5 : orbitEdge 0 (certPerm8 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2648037 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge8_5 : orbitEdge 0 (certPerm8 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2648037) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge8_6 : orbitEdge 0 (certPerm8 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 348061 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (2,0)
-  · decide
-  · decide
+lemma certEdge8_6 : orbitEdge 0 (certPerm8 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 348061) := by
+  apply concrete_orbitEdge_move (1,5) (2,0) <;> decide
 
 lemma certRow8 : boundaryHom (orbitFace 0 1 certPerm8) =
     (certAtom 0 + certAtom 53 + certAtom 17) - (certAtom 13 + certAtom 40 + certAtom 9) := by
@@ -2011,37 +1870,25 @@ lemma certRow8 : boundaryHom (orbitFace 0 1 certPerm8) =
   rw [certEdge8_1, certEdge8_2, certEdge8_3, certEdge8_4, certEdge8_5, certEdge8_6]
   rfl
 
-noncomputable def certPerm9 : Perm8 := unpackPerm 354543 (by decide)
+noncomputable def certPerm9 : Perm8 := unpackPerm 354543
 
-lemma certEdge9_1 : orbitEdge 1 (certPerm9) = orbitEdge 0 (unpackPerm 350182 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (0,6)
-  · decide
-  · decide
+lemma certEdge9_1 : orbitEdge 1 (certPerm9) = orbitEdge 0 (unpackPerm 350182) := by
+  apply concrete_orbitEdge_move (1,5) (0,6) <;> decide
 
-lemma certEdge9_2 : orbitEdge 1 (certPerm9 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2773407 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge9_2 : orbitEdge 1 (certPerm9 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2773407) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge9_3 : orbitEdge 1 (certPerm9 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 347613 (by decide)) := by
-  apply concrete_orbitEdge_move (1,0) (1,5)
-  · decide
-  · decide
+lemma certEdge9_3 : orbitEdge 1 (certPerm9 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 347613) := by
+  apply concrete_orbitEdge_move (1,0) (1,5) <;> decide
 
-lemma certEdge9_4 : orbitEdge 0 (certPerm9) = orbitEdge 0 (unpackPerm 350182 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (1,0)
-  · decide
-  · decide
+lemma certEdge9_4 : orbitEdge 0 (certPerm9) = orbitEdge 0 (unpackPerm 350182) := by
+  apply concrete_orbitEdge_move (2,0) (1,0) <;> decide
 
-lemma certEdge9_5 : orbitEdge 0 (certPerm9 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2648303 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge9_5 : orbitEdge 0 (certPerm9 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2648303) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge9_6 : orbitEdge 0 (certPerm9 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 342447 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (2,0)
-  · decide
-  · decide
+lemma certEdge9_6 : orbitEdge 0 (certPerm9 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 342447) := by
+  apply concrete_orbitEdge_move (1,5) (2,0) <;> decide
 
 lemma certRow9 : boundaryHom (orbitFace 0 1 certPerm9) =
     (certAtom 10 + certAtom 63 + certAtom 7) - (certAtom 10 + certAtom 41 + certAtom 1) := by
@@ -2050,37 +1897,25 @@ lemma certRow9 : boundaryHom (orbitFace 0 1 certPerm9) =
   rw [certEdge9_1, certEdge9_2, certEdge9_3, certEdge9_4, certEdge9_5, certEdge9_6]
   rfl
 
-noncomputable def certPerm10 : Perm8 := unpackPerm 354655 (by decide)
+noncomputable def certPerm10 : Perm8 := unpackPerm 354655
 
-lemma certEdge10_1 : orbitEdge 1 (certPerm10) = orbitEdge 0 (unpackPerm 350455 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (2,3)
-  · decide
-  · decide
+lemma certEdge10_1 : orbitEdge 1 (certPerm10) = orbitEdge 0 (unpackPerm 350455) := by
+  apply concrete_orbitEdge_move (2,3) (2,3) <;> decide
 
-lemma certEdge10_2 : orbitEdge 1 (certPerm10 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2748165 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (1,5)
-  · decide
-  · decide
+lemma certEdge10_2 : orbitEdge 1 (certPerm10 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2748165) := by
+  apply concrete_orbitEdge_move (0,0) (1,5) <;> decide
 
-lemma certEdge10_3 : orbitEdge 1 (certPerm10 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 358827 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (1,5)
-  · decide
-  · decide
+lemma certEdge10_3 : orbitEdge 1 (certPerm10 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 358827) := by
+  apply concrete_orbitEdge_move (2,0) (1,5) <;> decide
 
-lemma certEdge10_4 : orbitEdge 0 (certPerm10) = orbitEdge 0 (unpackPerm 342839 (by decide)) := by
-  apply concrete_orbitEdge_move (1,0) (1,0)
-  · decide
-  · decide
+lemma certEdge10_4 : orbitEdge 0 (certPerm10) = orbitEdge 0 (unpackPerm 342839) := by
+  apply concrete_orbitEdge_move (1,0) (1,0) <;> decide
 
-lemma certEdge10_5 : orbitEdge 0 (certPerm10 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2648415 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge10_5 : orbitEdge 0 (certPerm10 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2648415) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge10_6 : orbitEdge 0 (certPerm10 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 358827 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (2,0)
-  · decide
-  · decide
+lemma certEdge10_6 : orbitEdge 0 (certPerm10 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 358827) := by
+  apply concrete_orbitEdge_move (1,5) (2,0) <;> decide
 
 lemma certRow10 : boundaryHom (orbitFace 0 1 certPerm10) =
     (certAtom 12 + certAtom 60 + certAtom 20) - (certAtom 2 + certAtom 42 + certAtom 20) := by
@@ -2089,37 +1924,25 @@ lemma certRow10 : boundaryHom (orbitFace 0 1 certPerm10) =
   rw [certEdge10_1, certEdge10_2, certEdge10_3, certEdge10_4, certEdge10_5, certEdge10_6]
   rfl
 
-noncomputable def certPerm11 : Perm8 := unpackPerm 358190 (by decide)
+noncomputable def certPerm11 : Perm8 := unpackPerm 358190
 
-lemma certEdge11_1 : orbitEdge 1 (certPerm11) = orbitEdge 0 (unpackPerm 348061 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,3)
-  · decide
-  · decide
+lemma certEdge11_1 : orbitEdge 1 (certPerm11) = orbitEdge 0 (unpackPerm 348061) := by
+  apply concrete_orbitEdge_move (0,6) (2,3) <;> decide
 
-lemma certEdge11_2 : orbitEdge 1 (certPerm11 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2740710 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge11_2 : orbitEdge 1 (certPerm11 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2740710) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge11_3 : orbitEdge 1 (certPerm11 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 342839 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,3)
-  · decide
-  · decide
+lemma certEdge11_3 : orbitEdge 1 (certPerm11 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 342839) := by
+  apply concrete_orbitEdge_move (2,0) (2,3) <;> decide
 
-lemma certEdge11_4 : orbitEdge 0 (certPerm11) = orbitEdge 0 (unpackPerm 358190 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge11_4 : orbitEdge 0 (certPerm11) = orbitEdge 0 (unpackPerm 358190) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge11_5 : orbitEdge 0 (certPerm11 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2651950 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge11_5 : orbitEdge 0 (certPerm11 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2651950) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge11_6 : orbitEdge 0 (certPerm11 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 347613 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (1,0)
-  · decide
-  · decide
+lemma certEdge11_6 : orbitEdge 0 (certPerm11 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 347613) := by
+  apply concrete_orbitEdge_move (2,3) (1,0) <;> decide
 
 lemma certRow11 : boundaryHom (orbitFace 0 1 certPerm11) =
     (certAtom 9 + certAtom 57 + certAtom 2) - (certAtom 18 + certAtom 45 + certAtom 7) := by
@@ -2128,37 +1951,25 @@ lemma certRow11 : boundaryHom (orbitFace 0 1 certPerm11) =
   rw [certEdge11_1, certEdge11_2, certEdge11_3, certEdge11_4, certEdge11_5, certEdge11_6]
   rfl
 
-noncomputable def certPerm12 : Perm8 := unpackPerm 358309 (by decide)
+noncomputable def certPerm12 : Perm8 := unpackPerm 358309
 
-lemma certEdge12_1 : orbitEdge 1 (certPerm12) = orbitEdge 0 (unpackPerm 343980 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,3)
-  · decide
-  · decide
+lemma certEdge12_1 : orbitEdge 1 (certPerm12) = orbitEdge 0 (unpackPerm 343980) := by
+  apply concrete_orbitEdge_move (0,6) (2,3) <;> decide
 
-lemma certEdge12_2 : orbitEdge 1 (certPerm12 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2736629 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge12_2 : orbitEdge 1 (certPerm12 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2736629) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge12_3 : orbitEdge 1 (certPerm12 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 355131 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,3)
-  · decide
-  · decide
+lemma certEdge12_3 : orbitEdge 1 (certPerm12 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 355131) := by
+  apply concrete_orbitEdge_move (2,0) (2,3) <;> decide
 
-lemma certEdge12_4 : orbitEdge 0 (certPerm12) = orbitEdge 0 (unpackPerm 358309 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge12_4 : orbitEdge 0 (certPerm12) = orbitEdge 0 (unpackPerm 358309) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge12_5 : orbitEdge 0 (certPerm12 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2652069 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge12_5 : orbitEdge 0 (certPerm12 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2652069) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge12_6 : orbitEdge 0 (certPerm12 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 355131 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (1,0)
-  · decide
-  · decide
+lemma certEdge12_6 : orbitEdge 0 (certPerm12 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 355131) := by
+  apply concrete_orbitEdge_move (1,5) (1,0) <;> decide
 
 lemma certRow12 : boundaryHom (orbitFace 0 1 certPerm12) =
     (certAtom 4 + certAtom 54 + certAtom 16) - (certAtom 19 + certAtom 47 + certAtom 16) := by
@@ -2167,37 +1978,25 @@ lemma certRow12 : boundaryHom (orbitFace 0 1 certPerm12) =
   rw [certEdge12_1, certEdge12_2, certEdge12_3, certEdge12_4, certEdge12_5, certEdge12_6]
   rfl
 
-noncomputable def certPerm13 : Perm8 := unpackPerm 359331 (by decide)
+noncomputable def certPerm13 : Perm8 := unpackPerm 359331
 
-lemma certEdge13_1 : orbitEdge 1 (certPerm13) = orbitEdge 0 (unpackPerm 359331 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (1,5)
-  · decide
-  · decide
+lemma certEdge13_1 : orbitEdge 1 (certPerm13) = orbitEdge 0 (unpackPerm 359331) := by
+  apply concrete_orbitEdge_move (2,3) (1,5) <;> decide
 
-lemma certEdge13_2 : orbitEdge 1 (certPerm13 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2783046 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (1,5)
-  · decide
-  · decide
+lemma certEdge13_2 : orbitEdge 1 (certPerm13 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2783046) := by
+  apply concrete_orbitEdge_move (0,0) (1,5) <;> decide
 
-lemma certEdge13_3 : orbitEdge 1 (certPerm13 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 358309 (by decide)) := by
-  apply concrete_orbitEdge_move (1,0) (2,3)
-  · decide
-  · decide
+lemma certEdge13_3 : orbitEdge 1 (certPerm13 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 358309) := by
+  apply concrete_orbitEdge_move (1,0) (2,3) <;> decide
 
-lemma certEdge13_4 : orbitEdge 0 (certPerm13) = orbitEdge 0 (unpackPerm 359331 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge13_4 : orbitEdge 0 (certPerm13) = orbitEdge 0 (unpackPerm 359331) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge13_5 : orbitEdge 0 (certPerm13 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2653091 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge13_5 : orbitEdge 0 (certPerm13 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2653091) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge13_6 : orbitEdge 0 (certPerm13 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 355103 (by decide)) := by
-  apply concrete_orbitEdge_move (1,5) (1,0)
-  · decide
-  · decide
+lemma certEdge13_6 : orbitEdge 0 (certPerm13 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 355103) := by
+  apply concrete_orbitEdge_move (1,5) (1,0) <;> decide
 
 lemma certRow13 : boundaryHom (orbitFace 0 1 certPerm13) =
     (certAtom 22 + certAtom 66 + certAtom 19) - (certAtom 22 + certAtom 50 + certAtom 15) := by
@@ -2206,37 +2005,25 @@ lemma certRow13 : boundaryHom (orbitFace 0 1 certPerm13) =
   rw [certEdge13_1, certEdge13_2, certEdge13_3, certEdge13_4, certEdge13_5, certEdge13_6]
   rfl
 
-noncomputable def certPerm14 : Perm8 := unpackPerm 2722167 (by decide)
+noncomputable def certPerm14 : Perm8 := unpackPerm 2722167
 
-lemma certEdge14_1 : orbitEdge 1 (certPerm14) = orbitEdge 0 (unpackPerm 2648037 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,6)
-  · decide
-  · decide
+lemma certEdge14_1 : orbitEdge 1 (certPerm14) = orbitEdge 0 (unpackPerm 2648037) := by
+  apply concrete_orbitEdge_move (2,0) (0,6) <;> decide
 
-lemma certEdge14_2 : orbitEdge 1 (certPerm14 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2636151 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (0,6)
-  · decide
-  · decide
+lemma certEdge14_2 : orbitEdge 1 (certPerm14 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2636151) := by
+  apply concrete_orbitEdge_move (0,6) (0,6) <;> decide
 
-lemma certEdge14_3 : orbitEdge 1 (certPerm14 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2640827 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge14_3 : orbitEdge 1 (certPerm14 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2640827) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge14_4 : orbitEdge 0 (certPerm14) = orbitEdge 0 (unpackPerm 2645734 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,0)
-  · decide
-  · decide
+lemma certEdge14_4 : orbitEdge 0 (certPerm14) = orbitEdge 0 (unpackPerm 2645734) := by
+  apply concrete_orbitEdge_move (0,0) (2,0) <;> decide
 
-lemma certEdge14_5 : orbitEdge 0 (certPerm14 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2641373 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,0)
-  · decide
-  · decide
+lemma certEdge14_5 : orbitEdge 0 (certPerm14 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2641373) := by
+  apply concrete_orbitEdge_move (0,6) (2,0) <;> decide
 
-lemma certEdge14_6 : orbitEdge 0 (certPerm14 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2636151 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,0)
-  · decide
-  · decide
+lemma certEdge14_6 : orbitEdge 0 (certPerm14 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2636151) := by
+  apply concrete_orbitEdge_move (2,0) (2,0) <;> decide
 
 lemma certRow14 : boundaryHom (orbitFace 0 1 certPerm14) =
     (certAtom 40 + certAtom 24 + certAtom 31) - (certAtom 37 + certAtom 33 + certAtom 24) := by
@@ -2245,37 +2032,25 @@ lemma certRow14 : boundaryHom (orbitFace 0 1 certPerm14) =
   rw [certEdge14_1, certEdge14_2, certEdge14_3, certEdge14_4, certEdge14_5, certEdge14_6]
   rfl
 
-noncomputable def certPerm15 : Perm8 := unpackPerm 2723686 (by decide)
+noncomputable def certPerm15 : Perm8 := unpackPerm 2723686
 
-lemma certEdge15_1 : orbitEdge 1 (certPerm15) = orbitEdge 0 (unpackPerm 2639805 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,6)
-  · decide
-  · decide
+lemma certEdge15_1 : orbitEdge 1 (certPerm15) = orbitEdge 0 (unpackPerm 2639805) := by
+  apply concrete_orbitEdge_move (2,0) (0,6) <;> decide
 
-lemma certEdge15_2 : orbitEdge 1 (certPerm15 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2648303 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (0,6)
-  · decide
-  · decide
+lemma certEdge15_2 : orbitEdge 1 (certPerm15 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2648303) := by
+  apply concrete_orbitEdge_move (0,6) (0,6) <;> decide
 
-lemma certEdge15_3 : orbitEdge 1 (certPerm15 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2652979 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge15_3 : orbitEdge 1 (certPerm15 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2652979) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge15_4 : orbitEdge 0 (certPerm15) = orbitEdge 0 (unpackPerm 2645244 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,0)
-  · decide
-  · decide
+lemma certEdge15_4 : orbitEdge 0 (certPerm15) = orbitEdge 0 (unpackPerm 2645244) := by
+  apply concrete_orbitEdge_move (0,0) (2,0) <;> decide
 
-lemma certEdge15_5 : orbitEdge 0 (certPerm15 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2640883 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,0)
-  · decide
-  · decide
+lemma certEdge15_5 : orbitEdge 0 (certPerm15 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2640883) := by
+  apply concrete_orbitEdge_move (0,6) (2,0) <;> decide
 
-lemma certEdge15_6 : orbitEdge 0 (certPerm15 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2637670 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,0)
-  · decide
-  · decide
+lemma certEdge15_6 : orbitEdge 0 (certPerm15 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2637670) := by
+  apply concrete_orbitEdge_move (2,0) (2,0) <;> decide
 
 lemma certRow15 : boundaryHom (orbitFace 0 1 certPerm15) =
     (certAtom 29 + certAtom 41 + certAtom 49) - (certAtom 36 + certAtom 32 + certAtom 26) := by
@@ -2284,37 +2059,25 @@ lemma certRow15 : boundaryHom (orbitFace 0 1 certPerm15) =
   rw [certEdge15_1, certEdge15_2, certEdge15_3, certEdge15_4, certEdge15_5, certEdge15_6]
   rfl
 
-noncomputable def certPerm16 : Perm8 := unpackPerm 2723700 (by decide)
+noncomputable def certPerm16 : Perm8 := unpackPerm 2723700
 
-lemma certEdge16_1 : orbitEdge 1 (certPerm16) = orbitEdge 0 (unpackPerm 2639861 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,6)
-  · decide
-  · decide
+lemma certEdge16_1 : orbitEdge 1 (certPerm16) = orbitEdge 0 (unpackPerm 2639861) := by
+  apply concrete_orbitEdge_move (2,0) (0,6) <;> decide
 
-lemma certEdge16_2 : orbitEdge 1 (certPerm16 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2648415 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (0,6)
-  · decide
-  · decide
+lemma certEdge16_2 : orbitEdge 1 (certPerm16 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2648415) := by
+  apply concrete_orbitEdge_move (0,6) (0,6) <;> decide
 
-lemma certEdge16_3 : orbitEdge 1 (certPerm16 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2653091 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge16_3 : orbitEdge 1 (certPerm16 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2653091) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge16_4 : orbitEdge 0 (certPerm16) = orbitEdge 0 (unpackPerm 2644222 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,0)
-  · decide
-  · decide
+lemma certEdge16_4 : orbitEdge 0 (certPerm16) = orbitEdge 0 (unpackPerm 2644222) := by
+  apply concrete_orbitEdge_move (0,0) (2,0) <;> decide
 
-lemma certEdge16_5 : orbitEdge 0 (certPerm16 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2639861 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,0)
-  · decide
-  · decide
+lemma certEdge16_5 : orbitEdge 0 (certPerm16 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2639861) := by
+  apply concrete_orbitEdge_move (0,6) (2,0) <;> decide
 
-lemma certEdge16_6 : orbitEdge 0 (certPerm16 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2637159 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,0)
-  · decide
-  · decide
+lemma certEdge16_6 : orbitEdge 0 (certPerm16 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2637159) := by
+  apply concrete_orbitEdge_move (2,0) (2,0) <;> decide
 
 lemma certRow16 : boundaryHom (orbitFace 0 1 certPerm16) =
     (certAtom 30 + certAtom 42 + certAtom 50) - (certAtom 35 + certAtom 30 + certAtom 25) := by
@@ -2323,37 +2086,25 @@ lemma certRow16 : boundaryHom (orbitFace 0 1 certPerm16) =
   rw [certEdge16_1, certEdge16_2, certEdge16_3, certEdge16_4, certEdge16_5, certEdge16_6]
   rfl
 
-noncomputable def certPerm17 : Perm8 := unpackPerm 2736573 (by decide)
+noncomputable def certPerm17 : Perm8 := unpackPerm 2736573
 
-lemma certEdge17_1 : orbitEdge 1 (certPerm17) = orbitEdge 0 (unpackPerm 2640827 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,3)
-  · decide
-  · decide
+lemma certEdge17_1 : orbitEdge 1 (certPerm17) = orbitEdge 0 (unpackPerm 2640827) := by
+  apply concrete_orbitEdge_move (2,0) (2,3) <;> decide
 
-lemma certEdge17_2 : orbitEdge 1 (certPerm17 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2649836 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,3)
-  · decide
-  · decide
+lemma certEdge17_2 : orbitEdge 1 (certPerm17 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2649836) := by
+  apply concrete_orbitEdge_move (0,6) (2,3) <;> decide
 
-lemma certEdge17_3 : orbitEdge 1 (certPerm17 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2651957 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge17_3 : orbitEdge 1 (certPerm17 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2651957) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge17_4 : orbitEdge 0 (certPerm17) = orbitEdge 0 (unpackPerm 2736573 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge17_4 : orbitEdge 0 (certPerm17) = orbitEdge 0 (unpackPerm 2736573) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge17_5 : orbitEdge 0 (certPerm17 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2742726 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,0)
-  · decide
-  · decide
+lemma certEdge17_5 : orbitEdge 0 (certPerm17 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2742726) := by
+  apply concrete_orbitEdge_move (0,6) (2,0) <;> decide
 
-lemma certEdge17_6 : orbitEdge 0 (certPerm17 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2810339 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,0)
-  · decide
-  · decide
+lemma certEdge17_6 : orbitEdge 0 (certPerm17 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2810339) := by
+  apply concrete_orbitEdge_move (2,0) (0,0) <;> decide
 
 lemma certRow17 : boundaryHom (orbitFace 0 1 certPerm17) =
     (certAtom 31 + certAtom 43 + certAtom 46) - (certAtom 53 + certAtom 58 + certAtom 67) := by
@@ -2362,37 +2113,25 @@ lemma certRow17 : boundaryHom (orbitFace 0 1 certPerm17) =
   rw [certEdge17_1, certEdge17_2, certEdge17_3, certEdge17_4, certEdge17_5, certEdge17_6]
   rfl
 
-noncomputable def certPerm18 : Perm8 := unpackPerm 2739128 (by decide)
+noncomputable def certPerm18 : Perm8 := unpackPerm 2739128
 
-lemma certEdge18_1 : orbitEdge 1 (certPerm18) = orbitEdge 0 (unpackPerm 2739128 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,3)
-  · decide
-  · decide
+lemma certEdge18_1 : orbitEdge 1 (certPerm18) = orbitEdge 0 (unpackPerm 2739128) := by
+  apply concrete_orbitEdge_move (2,0) (2,3) <;> decide
 
-lemma certEdge18_2 : orbitEdge 1 (certPerm18 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2739079 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (0,6)
-  · decide
-  · decide
+lemma certEdge18_2 : orbitEdge 1 (certPerm18 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2739079) := by
+  apply concrete_orbitEdge_move (0,6) (0,6) <;> decide
 
-lemma certEdge18_3 : orbitEdge 1 (certPerm18 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2776515 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge18_3 : orbitEdge 1 (certPerm18 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2776515) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge18_4 : orbitEdge 0 (certPerm18) = orbitEdge 0 (unpackPerm 2739128 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge18_4 : orbitEdge 0 (certPerm18) = orbitEdge 0 (unpackPerm 2739128) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge18_5 : orbitEdge 0 (certPerm18 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2740710 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,0)
-  · decide
-  · decide
+lemma certEdge18_5 : orbitEdge 0 (certPerm18 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2740710) := by
+  apply concrete_orbitEdge_move (0,6) (2,0) <;> decide
 
-lemma certEdge18_6 : orbitEdge 0 (certPerm18 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2811872 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,0)
-  · decide
-  · decide
+lemma certEdge18_6 : orbitEdge 0 (certPerm18 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2811872) := by
+  apply concrete_orbitEdge_move (2,0) (0,0) <;> decide
 
 lemma certRow18 : boundaryHom (orbitFace 0 1 certPerm18) =
     (certAtom 56 + certAtom 55 + certAtom 64) - (certAtom 56 + certAtom 57 + certAtom 68) := by
@@ -2401,37 +2140,25 @@ lemma certRow18 : boundaryHom (orbitFace 0 1 certPerm18) =
   rw [certEdge18_1, certEdge18_2, certEdge18_3, certEdge18_4, certEdge18_5, certEdge18_6]
   rfl
 
-noncomputable def certPerm19 : Perm8 := unpackPerm 2742334 (by decide)
+noncomputable def certPerm19 : Perm8 := unpackPerm 2742334
 
-lemma certEdge19_1 : orbitEdge 1 (certPerm19) = orbitEdge 0 (unpackPerm 2744637 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,6)
-  · decide
-  · decide
+lemma certEdge19_1 : orbitEdge 1 (certPerm19) = orbitEdge 0 (unpackPerm 2744637) := by
+  apply concrete_orbitEdge_move (2,0) (0,6) <;> decide
 
-lemma certEdge19_2 : orbitEdge 1 (certPerm19 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2748165 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,3)
-  · decide
-  · decide
+lemma certEdge19_2 : orbitEdge 1 (certPerm19 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2748165) := by
+  apply concrete_orbitEdge_move (0,6) (2,3) <;> decide
 
-lemma certEdge19_3 : orbitEdge 1 (certPerm19 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2783046 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge19_3 : orbitEdge 1 (certPerm19 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2783046) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge19_4 : orbitEdge 0 (certPerm19) = orbitEdge 0 (unpackPerm 2637684 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (1,0)
-  · decide
-  · decide
+lemma certEdge19_4 : orbitEdge 0 (certPerm19) = orbitEdge 0 (unpackPerm 2637684) := by
+  apply concrete_orbitEdge_move (0,0) (1,0) <;> decide
 
-lemma certEdge19_5 : orbitEdge 0 (certPerm19 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2653483 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,0)
-  · decide
-  · decide
+lemma certEdge19_5 : orbitEdge 0 (certPerm19 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2653483) := by
+  apply concrete_orbitEdge_move (0,6) (1,0) <;> decide
 
-lemma certEdge19_6 : orbitEdge 0 (certPerm19 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2644222 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (1,0)
-  · decide
-  · decide
+lemma certEdge19_6 : orbitEdge 0 (certPerm19 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2644222) := by
+  apply concrete_orbitEdge_move (2,0) (1,0) <;> decide
 
 lemma certRow19 : boundaryHom (orbitFace 0 1 certPerm19) =
     (certAtom 59 + certAtom 60 + certAtom 66) - (certAtom 27 + certAtom 52 + certAtom 35) := by
@@ -2440,37 +2167,25 @@ lemma certRow19 : boundaryHom (orbitFace 0 1 certPerm19) =
   rw [certEdge19_1, certEdge19_2, certEdge19_3, certEdge19_4, certEdge19_5, certEdge19_6]
   rfl
 
-noncomputable def certPerm20 : Perm8 := unpackPerm 2743356 (by decide)
+noncomputable def certPerm20 : Perm8 := unpackPerm 2743356
 
-lemma certEdge20_1 : orbitEdge 1 (certPerm20) = orbitEdge 0 (unpackPerm 2748725 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,6)
-  · decide
-  · decide
+lemma certEdge20_1 : orbitEdge 1 (certPerm20) = orbitEdge 0 (unpackPerm 2748725) := by
+  apply concrete_orbitEdge_move (2,0) (0,6) <;> decide
 
-lemma certEdge20_2 : orbitEdge 1 (certPerm20 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2773407 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (0,6)
-  · decide
-  · decide
+lemma certEdge20_2 : orbitEdge 1 (certPerm20 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2773407) := by
+  apply concrete_orbitEdge_move (0,6) (0,6) <;> decide
 
-lemma certEdge20_3 : orbitEdge 1 (certPerm20 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2810339 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge20_3 : orbitEdge 1 (certPerm20 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2810339) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge20_4 : orbitEdge 0 (certPerm20) = orbitEdge 0 (unpackPerm 2637670 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (1,0)
-  · decide
-  · decide
+lemma certEdge20_4 : orbitEdge 0 (certPerm20) = orbitEdge 0 (unpackPerm 2637670) := by
+  apply concrete_orbitEdge_move (0,0) (1,0) <;> decide
 
-lemma certEdge20_5 : orbitEdge 0 (certPerm20 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2653469 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,0)
-  · decide
-  · decide
+lemma certEdge20_5 : orbitEdge 0 (certPerm20 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2653469) := by
+  apply concrete_orbitEdge_move (0,6) (1,0) <;> decide
 
-lemma certEdge20_6 : orbitEdge 0 (certPerm20 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2644215 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (1,0)
-  · decide
-  · decide
+lemma certEdge20_6 : orbitEdge 0 (certPerm20 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2644215) := by
+  apply concrete_orbitEdge_move (2,0) (1,0) <;> decide
 
 lemma certRow20 : boundaryHom (orbitFace 0 1 certPerm20) =
     (certAtom 61 + certAtom 63 + certAtom 67) - (certAtom 26 + certAtom 51 + certAtom 34) := by
@@ -2479,37 +2194,25 @@ lemma certRow20 : boundaryHom (orbitFace 0 1 certPerm20) =
   rw [certEdge20_1, certEdge20_2, certEdge20_3, certEdge20_4, certEdge20_5, certEdge20_6]
   rfl
 
-noncomputable def certPerm21 : Perm8 := unpackPerm 2743860 (by decide)
+noncomputable def certPerm21 : Perm8 := unpackPerm 2743860
 
-lemma certEdge21_1 : orbitEdge 1 (certPerm21) = orbitEdge 0 (unpackPerm 2736629 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,6)
-  · decide
-  · decide
+lemma certEdge21_1 : orbitEdge 1 (certPerm21) = orbitEdge 0 (unpackPerm 2736629) := by
+  apply concrete_orbitEdge_move (2,0) (0,6) <;> decide
 
-lemma certEdge21_2 : orbitEdge 1 (certPerm21 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2777439 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (0,6)
-  · decide
-  · decide
+lemma certEdge21_2 : orbitEdge 1 (certPerm21 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2777439) := by
+  apply concrete_orbitEdge_move (0,6) (0,6) <;> decide
 
-lemma certEdge21_3 : orbitEdge 1 (certPerm21 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2814371 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge21_3 : orbitEdge 1 (certPerm21 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2814371) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge21_4 : orbitEdge 0 (certPerm21) = orbitEdge 0 (unpackPerm 2637159 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (1,0)
-  · decide
-  · decide
+lemma certEdge21_4 : orbitEdge 0 (certPerm21) = orbitEdge 0 (unpackPerm 2637159) := by
+  apply concrete_orbitEdge_move (0,0) (1,0) <;> decide
 
-lemma certEdge21_5 : orbitEdge 0 (certPerm21 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2652958 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,0)
-  · decide
-  · decide
+lemma certEdge21_5 : orbitEdge 0 (certPerm21 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2652958) := by
+  apply concrete_orbitEdge_move (0,6) (1,0) <;> decide
 
-lemma certEdge21_6 : orbitEdge 0 (certPerm21 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2645748 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (1,0)
-  · decide
-  · decide
+lemma certEdge21_6 : orbitEdge 0 (certPerm21 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2645748) := by
+  apply concrete_orbitEdge_move (2,0) (1,0) <;> decide
 
 lemma certRow21 : boundaryHom (orbitFace 0 1 certPerm21) =
     (certAtom 54 + certAtom 65 + certAtom 69) - (certAtom 25 + certAtom 48 + certAtom 38) := by
@@ -2518,37 +2221,25 @@ lemma certRow21 : boundaryHom (orbitFace 0 1 certPerm21) =
   rw [certEdge21_1, certEdge21_2, certEdge21_3, certEdge21_4, certEdge21_5, certEdge21_6]
   rfl
 
-noncomputable def certPerm22 : Perm8 := unpackPerm 2744637 (by decide)
+noncomputable def certPerm22 : Perm8 := unpackPerm 2744637
 
-lemma certEdge22_1 : orbitEdge 1 (certPerm22) = orbitEdge 0 (unpackPerm 2640883 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (2,3)
-  · decide
-  · decide
+lemma certEdge22_1 : orbitEdge 1 (certPerm22) = orbitEdge 0 (unpackPerm 2640883) := by
+  apply concrete_orbitEdge_move (2,0) (2,3) <;> decide
 
-lemma certEdge22_2 : orbitEdge 1 (certPerm22 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2649948 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (2,3)
-  · decide
-  · decide
+lemma certEdge22_2 : orbitEdge 1 (certPerm22 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2649948) := by
+  apply concrete_orbitEdge_move (0,6) (2,3) <;> decide
 
-lemma certEdge22_3 : orbitEdge 1 (certPerm22 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2652069 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,3)
-  · decide
-  · decide
+lemma certEdge22_3 : orbitEdge 1 (certPerm22 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2652069) := by
+  apply concrete_orbitEdge_move (0,0) (2,3) <;> decide
 
-lemma certEdge22_4 : orbitEdge 0 (certPerm22) = orbitEdge 0 (unpackPerm 2744637 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,0)
-  · decide
-  · decide
+lemma certEdge22_4 : orbitEdge 0 (certPerm22) = orbitEdge 0 (unpackPerm 2744637) := by
+  apply concrete_orbitEdge_move (0,0) (0,0) <;> decide
 
-lemma certEdge22_5 : orbitEdge 0 (certPerm22 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2751840 (by decide)) := by
-  apply concrete_orbitEdge_move (0,6) (1,0)
-  · decide
-  · decide
+lemma certEdge22_5 : orbitEdge 0 (certPerm22 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2751840) := by
+  apply concrete_orbitEdge_move (0,6) (1,0) <;> decide
 
-lemma certEdge22_6 : orbitEdge 0 (certPerm22 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2814371 (by decide)) := by
-  apply concrete_orbitEdge_move (2,0) (0,0)
-  · decide
-  · decide
+lemma certEdge22_6 : orbitEdge 0 (certPerm22 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2814371) := by
+  apply concrete_orbitEdge_move (2,0) (0,0) <;> decide
 
 lemma certRow22 : boundaryHom (orbitFace 0 1 certPerm22) =
     (certAtom 32 + certAtom 44 + certAtom 47) - (certAtom 59 + certAtom 62 + certAtom 69) := by
@@ -2557,37 +2248,25 @@ lemma certRow22 : boundaryHom (orbitFace 0 1 certPerm22) =
   rw [certEdge22_1, certEdge22_2, certEdge22_3, certEdge22_4, certEdge22_5, certEdge22_6]
   rfl
 
-noncomputable def certPerm23 : Perm8 := unpackPerm 2754542 (by decide)
+noncomputable def certPerm23 : Perm8 := unpackPerm 2754542
 
-lemma certEdge23_1 : orbitEdge 1 (certPerm23) = orbitEdge 0 (unpackPerm 2649836 (by decide)) := by
-  apply concrete_orbitEdge_move (1,1) (0,6)
-  · decide
-  · decide
+lemma certEdge23_1 : orbitEdge 1 (certPerm23) = orbitEdge 0 (unpackPerm 2649836) := by
+  apply concrete_orbitEdge_move (1,1) (0,6) <;> decide
 
-lemma certEdge23_2 : orbitEdge 1 (certPerm23 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2645916 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (0,6)
-  · decide
-  · decide
+lemma certEdge23_2 : orbitEdge 1 (certPerm23 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2645916) := by
+  apply concrete_orbitEdge_move (2,3) (0,6) <;> decide
 
-lemma certEdge23_3 : orbitEdge 1 (certPerm23 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2637684 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge23_3 : orbitEdge 1 (certPerm23 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2637684) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge23_4 : orbitEdge 0 (certPerm23) = orbitEdge 0 (unpackPerm 2653469 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,0)
-  · decide
-  · decide
+lemma certEdge23_4 : orbitEdge 0 (certPerm23) = orbitEdge 0 (unpackPerm 2653469) := by
+  apply concrete_orbitEdge_move (0,0) (2,0) <;> decide
 
-lemma certEdge23_5 : orbitEdge 0 (certPerm23 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2651950 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (2,0)
-  · decide
-  · decide
+lemma certEdge23_5 : orbitEdge 0 (certPerm23 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2651950) := by
+  apply concrete_orbitEdge_move (2,3) (2,0) <;> decide
 
-lemma certEdge23_6 : orbitEdge 0 (certPerm23 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2652979 (by decide)) := by
-  apply concrete_orbitEdge_move (1,1) (2,0)
-  · decide
-  · decide
+lemma certEdge23_6 : orbitEdge 0 (certPerm23 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2652979) := by
+  apply concrete_orbitEdge_move (1,1) (2,0) <;> decide
 
 lemma certRow23 : boundaryHom (orbitFace 0 1 certPerm23) =
     (certAtom 43 + certAtom 39 + certAtom 27) - (certAtom 51 + certAtom 45 + certAtom 49) := by
@@ -2596,37 +2275,25 @@ lemma certRow23 : boundaryHom (orbitFace 0 1 certPerm23) =
   rw [certEdge23_1, certEdge23_2, certEdge23_3, certEdge23_4, certEdge23_5, certEdge23_6]
   rfl
 
-noncomputable def certPerm24 : Perm8 := unpackPerm 2754549 (by decide)
+noncomputable def certPerm24 : Perm8 := unpackPerm 2754549
 
-lemma certEdge24_1 : orbitEdge 1 (certPerm24) = orbitEdge 0 (unpackPerm 2649948 (by decide)) := by
-  apply concrete_orbitEdge_move (1,1) (0,6)
-  · decide
-  · decide
+lemma certEdge24_1 : orbitEdge 1 (certPerm24) = orbitEdge 0 (unpackPerm 2649948) := by
+  apply concrete_orbitEdge_move (1,1) (0,6) <;> decide
 
-lemma certEdge24_2 : orbitEdge 1 (certPerm24 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2645748 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (0,6)
-  · decide
-  · decide
+lemma certEdge24_2 : orbitEdge 1 (certPerm24 * Equiv.swap 0 (vertex 0)) = orbitEdge 0 (unpackPerm 2645748) := by
+  apply concrete_orbitEdge_move (2,3) (0,6) <;> decide
 
-lemma certEdge24_3 : orbitEdge 1 (certPerm24 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2637740 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (0,6)
-  · decide
-  · decide
+lemma certEdge24_3 : orbitEdge 1 (certPerm24 * Equiv.swap (vertex 1) (vertex 0)) = orbitEdge 0 (unpackPerm 2637740) := by
+  apply concrete_orbitEdge_move (0,0) (0,6) <;> decide
 
-lemma certEdge24_4 : orbitEdge 0 (certPerm24) = orbitEdge 0 (unpackPerm 2652958 (by decide)) := by
-  apply concrete_orbitEdge_move (0,0) (2,0)
-  · decide
-  · decide
+lemma certEdge24_4 : orbitEdge 0 (certPerm24) = orbitEdge 0 (unpackPerm 2652958) := by
+  apply concrete_orbitEdge_move (0,0) (2,0) <;> decide
 
-lemma certEdge24_5 : orbitEdge 0 (certPerm24 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2653483 (by decide)) := by
-  apply concrete_orbitEdge_move (2,3) (2,0)
-  · decide
-  · decide
+lemma certEdge24_5 : orbitEdge 0 (certPerm24 * Equiv.swap 0 (vertex 1)) = orbitEdge 0 (unpackPerm 2653483) := by
+  apply concrete_orbitEdge_move (2,3) (2,0) <;> decide
 
-lemma certEdge24_6 : orbitEdge 0 (certPerm24 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2651957 (by decide)) := by
-  apply concrete_orbitEdge_move (1,1) (2,0)
-  · decide
-  · decide
+lemma certEdge24_6 : orbitEdge 0 (certPerm24 * Equiv.swap (vertex 0) (vertex 1)) = orbitEdge 0 (unpackPerm 2651957) := by
+  apply concrete_orbitEdge_move (1,1) (2,0) <;> decide
 
 lemma certRow24 : boundaryHom (orbitFace 0 1 certPerm24) =
     (certAtom 44 + certAtom 38 + certAtom 28) - (certAtom 48 + certAtom 52 + certAtom 46) := by

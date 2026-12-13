@@ -33,7 +33,7 @@ with Codex (GPT-6 Astra Pro), November 2026.
 /-! # Beck–Szemerédi–Trotter: a linear lower bound for blocking all determined lines
 
 We prove the crossing inequality by finite sampling, realize planar drawings as grid minors,
-and sum the rich-line bound over multiplicity thresholds. Credit: @JaviSoto. -/
+and sum the rich-line bound over multiplicity thresholds.. -/
 
 /-
 Copyright 2026 The Formal Conjectures Authors.
@@ -113,41 +113,7 @@ theorem determinedLines_eq {s : Finset ℝ²} {L : AffineSubspace ℝ ℝ²} :
       b, (Finset.mem_filter.mp hb).1,
       hab, line_pair_eq hL (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2 hab⟩
 
-open scoped Classical in
-/-- The fiber over a geometric line consists of the ordered pairs of distinct incident points. -/
-theorem pair_fiber_eq {s : Finset ℝ²} {L : AffineSubspace ℝ ℝ²} (hL : IsLine L) :
-    (s.offDiag.filter fun p => line[ℝ, p.1, p.2] = L) =
-      (s.filter fun p => p ∈ L).offDiag := by
-  classical
-  ext p
-  simp only [Finset.mem_filter, Finset.mem_offDiag]
-  constructor
-  · rintro ⟨⟨ha, hb, hab⟩, heq⟩
-    exact ⟨⟨ha, heq ▸ left_mem_affineSpan_pair ℝ p.1 p.2⟩,
-      ⟨hb, heq ▸ right_mem_affineSpan_pair ℝ p.1 p.2⟩, hab⟩
-  · rintro ⟨⟨ha, haL⟩, ⟨hb, hbL⟩, hab⟩
-    exact ⟨⟨ha, hb, hab⟩, line_pair_eq hL haL hbL hab⟩
-
-open scoped Classical in
-/-- Exact double counting: each ordered pair belongs to its unique determined line. -/
-theorem ordered_pair_count (s : Finset ℝ²) :
-    s.card * (s.card - 1) = ∑ L ∈ determinedLines s,
-      (s.filter fun p => p ∈ L).card * ((s.filter fun p => p ∈ L).card - 1) := by
-  classical
-  have h := Finset.card_eq_sum_card_image (fun p : ℝ² × ℝ² => line[ℝ, p.1, p.2]) s.offDiag
-  have hoff : s.offDiag.card = s.card * (s.card - 1) := by
-    rw [Finset.offDiag_card, Nat.mul_sub_left_distrib, Nat.mul_one]
-  rw [hoff] at h
-  calc
-    s.card * (s.card - 1) = _ := h
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro L hL
-      rw [pair_fiber_eq (isLine_of_mem_determinedLines hL), Finset.offDiag_card, Nat.mul_sub_left_distrib, Nat.mul_one]
-
-
 end Erdos211
-
 
 /- # Euler's edge bound for simple graphs drawn by arcs in the plane
 
@@ -156,7 +122,7 @@ together to a fine square grid preserves their intersections and connectedness. 
 the graph as a minor of a finite grid subgraph. Discrete integration identifies grid circulations
 with the differences of face potentials, a property preserved by contracting connected branch
 sets. Rank-nullity and counting the nonzero entries of face boundaries give `E ≤ 3V`.
-Credit: @JaviSoto. -/
+. -/
 
 section
 
@@ -359,7 +325,6 @@ theorem plane_grid_realization {ι : Type*} [Finite ι] (K : ι → Set ℝ²)
     (fun i => (hp i).image _ coords_continuous.continuousOn)).exists
   exact ⟨_,h₁,fun i j => (h₂ i j).trans (Set.disjoint_image_iff coords_injective)⟩
 
-
 end OMA.Grid652
 
 /- Face potentials under deletion and contraction of finite directed networks. -/
@@ -502,14 +467,10 @@ lemma grid_integral (H V : ℤ → ℤ → ℚ)
   refine ⟨c,?_,fun i j => by rw [hv]; ring⟩
   intro i j
   have step (i : ℤ) :
-      (H i j = c (i,j) - c (i,j+1)) ↔ (H (i+1) j = c (i+1,j) - c (i+1,j+1)) := by
-    rw [hv, hv]
-    constructor <;> intro hh <;> linarith [hdiv i j]
+      (H i j = c (i,j) - c (i,j+1)) ↔ (H (i+1) j = c (i+1,j) - c (i+1,j+1)) := by grind
   refine Int.inductionOn' i 0 ?_ (fun n _ => (step n).mp) ?_
   · simp [c,primitive_zero,primitive_succ]
-  · intro n _ ih
-    apply (step (n-1)).mpr
-    simpa using ih
+  · grind
 
 lemma push_inj_apply [Fintype E] (f : E → W) (hf : Function.Injective f) (z : E → ℚ) (e : E) :
     push f z (f e) = z e := by
@@ -617,13 +578,7 @@ lemma circulation_support_card [DecidableEq k] (edge : E → Finset V)
     by_contra! no
     have eq : (M.mulVec z) v = M v e * z e := by
       apply Finset.sum_eq_single e
-      · intro f _ hfe
-        by_cases hf : f ∈ S
-        · have hvf := no f (Finset.mem_erase.mpr ⟨hfe,hf⟩)
-          have hM : M v f = 0 := not_ne_iff.mp (fun hp => hvf ((suppM v f).mp hp))
-          simp [hM]
-        · have hz : z f = 0 := by simpa [S] using hf
-          simp [hz]
+      · grind
       · simp
     have hzero : (M.mulVec z) v = 0 := congrFun hcycle v
     exact (mul_ne_zero ((suppM v e).mpr hv) (hs.mp he)) (eq.symm.trans hzero)
@@ -633,10 +588,7 @@ lemma circulation_support_card [DecidableEq k] (edge : E → Finset V)
     exact hne (funext h)
   obtain ⟨e,he⟩ := hz
   have hem := hs.mpr he
-  have hone : (S.erase e).card ≤ 1 := by
-    rw [Finset.card_erase_of_mem hem]
-    change S.card < 3 at hcard
-    omega
+  have hone : (S.erase e).card ≤ 1 := by grind
   obtain ⟨v,hv⟩ := Finset.card_pos.mp (by rw [two]; decide : 0 < (edge e).card)
   obtain ⟨f,hf,_⟩ := another hem hv
   have sub : edge e ⊆ edge f := by
@@ -803,18 +755,11 @@ lemma before_target (G : SimpleGraph X) {C T : Set X} {a b : C}
       have aS : a.val ∈ S := by simp [S]
       have uS : u.val ∈ S := by simp [S]
       refine ⟨S ∪ D,Set.union_subset ?_ hDC, Or.inl aS,disjoint_union_left.mpr ⟨?_,hd⟩,?_,?_⟩
-      · intro x hx
-        rcases hx with rfl | h
-        · exact a.property
-        · exact h ▸ u.property
-      · intro I hS hT x hx
-        rcases hS hx with he | he
-        · exact ha (he ▸ hT hx)
-        · exact hu (he ▸ hT hx)
+      · grind
+      · grind
       · exact (G.induce_union_connected (G.induce_pair_connected_of_adj au).preconnected hc
           ⟨u.val,uS,huD⟩).preconnected
-      · obtain ⟨x,hx,y,hy,hxy⟩ := tail
-        exact ⟨x,Or.inr hx,y,hy,hxy⟩
+      · grind
 
 lemma patches_reach {G : SimpleGraph X} {A B : Set X} (h : A ⊆ B)
     {x y : A} (p : (G.induce A).Reachable x y) :
@@ -847,12 +792,7 @@ theorem shrink_connectors [Finite E] (G : SimpleGraph X) (s t : E → V)
   let R (v : V) := B v ∪ ⋃ e : {e // s e = v}, D e.val
   have Bsub (v : V) : B v ⊆ R v := Set.subset_union_left
   have Dsub (e : E) : D e ⊆ R (s e) := fun x hx => Or.inr (Set.mem_iUnion.mpr ⟨⟨e,rfl⟩,hx⟩)
-  have avoid' (e : E) (v : V) (h : s e ≠ v) : Disjoint (D e) (B v) := by
-    by_cases ht : t e = v
-    · exact ht ▸ avoid e
-    · apply Disjoint.mono_left (sub e)
-      by_contra! hh
-      exact ((touch e v).mp hh).elim h ht
+  have avoid' (e : E) (v : V) (h : s e ≠ v) : Disjoint (D e) (B v) := by grind
   refine ⟨R,?_,?_,?_⟩
   · intro v
     refine ⟨(Bfin v).union (Set.finite_iUnion fun e => (Cfin e.val).subset (sub e.val)),
@@ -929,28 +869,16 @@ theorem grid_branch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V
     · exact ⟨⟨_,x,hx⟩,⟨_,y,hy⟩,d,Or.inl ⟨rfl,rfl⟩,hd1,hd2⟩
     · exact ⟨⟨_,y,hy⟩,⟨_,x,hx⟩,d,Or.inr ⟨rfl,rfl⟩,hd1,hd2⟩
   choose a b d owners tail head using chooseBridge
-  have pairEq (e : E) : ({(a e).1,(b e).1} : Finset V) = {s e,t e} := by
-    rcases owners e with ⟨ha,hb⟩ | ⟨ha,hb⟩
-    · simp [ha,hb]
-    · rw [ha,hb,Finset.pair_comm]
-  have distinct (e : E) : (a e).1 ≠ (b e).1 := by
-    rcases owners e with ⟨ha,hb⟩ | ⟨ha,hb⟩
-    · simpa [ha,hb] using hne e
-    · simpa [ha,hb] using (hne e).symm
+  have pairEq (e : E) : ({(a e).1,(b e).1} : Finset V) = {s e,t e} := by grind
+  have distinct (e : E) : (a e).1 ≠ (b e).1 := by grind
   let J := {p : W × W // p.1.1 = p.2.1 ∧ ∃ k, gridTail k = pos p.1 ∧ gridHead k = pos p.2}
   have hJ (j : J) := j.property.2
   choose d' jt jh using hJ
   let src : E ⊕ J → W := Sum.elim a (fun j => j.val.1)
   let dst : E ⊕ J → W := Sum.elim b (fun j => j.val.2)
   let key : E ⊕ J → GridEdge := Sum.elim d d'
-  have T (k : E ⊕ J) : gridTail (key k) = pos (src k) := by
-    rcases k with e | j
-    · exact tail e
-    · exact jt j
-  have H (k : E ⊕ J) : gridHead (key k) = pos (dst k) := by
-    rcases k with e | j
-    · exact head e
-    · exact jh j
+  have T (k : E ⊕ J) : gridTail (key k) = pos (src k) := by grind
+  have H (k : E ⊕ J) : gridHead (key k) = pos (dst k) := by grind
   have inj : Function.Injective key := by
     intro k k' he
     have hs := posinj ((T k).symm.trans ((congrArg gridTail he).trans (T k')))
@@ -960,11 +888,9 @@ theorem grid_branch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V
       apply simple
       exact (pairEq e).symm.trans ((congrArg₂ (fun x y : W => ({x.1,y.1} : Finset V)) hs ht).trans
         (pairEq f))
-    · exfalso
-      exact distinct e ((congrArg Sigma.fst hs).trans (i.property.1.trans (congrArg Sigma.fst ht).symm))
-    · exfalso
-      exact distinct f ((congrArg Sigma.fst hs).symm.trans (j.property.1.trans (congrArg Sigma.fst ht)))
-    · exact congrArg Sum.inr (Subtype.ext (Prod.ext hs ht))
+    · grind
+    · grind
+    · grind
   let anchor (v : V) : W := ⟨v, Classical.choose (Rprop v).2.1, Classical.choose_spec (Rprop v).2.1⟩
   let rel (x y : W) := ∃ j : J, src (.inr j) = x ∧ dst (.inr j) = y
   have step {v : V} {x y : R v} (adj : (squareGrid.induce (R v)).Adj x y) :
@@ -979,8 +905,7 @@ theorem grid_branch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V
     | cons adj _ ih => exact .trans _ _ _ (step adj) ih
   apply euler_grid_minor src dst pos posinj key inj (funext T) (funext H) Sigma.fst anchor
     (fun j => j.property.1) _ distinct
-  · intro e f he
-    exact simple ((pairEq e).symm.trans (he.trans (pairEq f)))
+  · grind
   · rintro ⟨v,w⟩
     obtain ⟨p⟩ := (Rprop v).2.2 (anchor v).2 w
     exact joins p
@@ -1229,14 +1154,13 @@ theorem plane_drawing_bound (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
   have touch (e : E) (v : S) : ¬ Disjoint (C e) (B v) ↔ s e = v ∨ t e = v := by
     rw [ht, hed e, Finset.mem_insert, Finset.mem_singleton]
     constructor
-    · exact fun h => h.imp (fun h => Subtype.ext h.symm) (fun h => Subtype.ext h.symm)
+    · grind
     · exact fun h => h.imp (fun h => congrArg Subtype.val h.symm) (fun h => congrArg Subtype.val h.symm)
   simpa using grid_patch_bound s t hne simple B C hB hC hBB hCC touch
 
 end OMA.Grid652
 
 end
-
 
 namespace OMA.Crossing
 
@@ -1397,9 +1321,7 @@ theorem induced_edges {Q : Finset ℝ²} (planar : H1) (E : Finset ℕ) (edge : 
   calc F.card ≤ G.card + (K.image Prod.fst).card := card_le_card_sdiff_add_card
        _ ≤ 3 * S.card + K.card := Nat.add_le_add hgood card_image_le
 
-
 end OMA.R_Erdos1069_erdos_1069_R1
-
 
 /- Consecutive points on rich lines give the straight-line incidence drawing
 in Székely's proof of the Szemerédi–Trotter theorem. -/
@@ -1490,8 +1412,8 @@ theorem mem_iff (i : Fin A.n) (v : Q) : (v : ℝ²) ∈ A.curve i ↔ v ∈ A.ed
       change i.val ≤ j.val at h₁
       change j.val ≤ i.val + 1 at h₂
       by_cases hj' : j.val = i.val
-      · exact Or.inl (Fin.ext hj')
-      · exact Or.inr (Fin.ext (by change j.val = i.val+1; omega))
+      · grind
+      · grind
     have e : A.pt j = v := Subtype.ext hj
     rcases alleq with rfl | rfl <;> simp [edge,← e]
   · intro h
@@ -1511,9 +1433,9 @@ theorem uniqueOutside {i j : Fin A.n} {x : ℝ²} (hx : x ∉ Q)
     have heq := le_antisymm hv (hu.trans ord)
     exact hx (heq ▸ A.vertex_mem v.castSucc)
   rcases lt_trichotomy i j with h | h | h
-  · exact (forbid h hr.2 hs.1).elim
+  · grind
   · exact h
-  · exact (forbid h hs.2 hr.1).elim
+  · grind
 
 theorem simple {i j : Fin A.n} (he : A.edge i = A.edge j) : i = j := by
   have low (u v : Fin A.n) (h : A.edge u = A.edge v) : v ≤ u := by
@@ -1593,7 +1515,6 @@ private lemma four {a b : Tag A} (lines : ∀ l : L, IsLine l.val) (hab : (a,b) 
     exact hz (e ▸ v.property)
   rw [card_union_of_disjoint hd,Chain.edge_card,Chain.edge_card]
 
-
 /-- Draw all segments and number them by natural numbers, as required by the reduction. -/
 theorem drawing : ∀ (Q : Finset ℝ²) (L : Finset (AffineSubspace ℝ ℝ²)) (k : ℕ), 2 ≤ k →
   (∀ l ∈ L, IsLine l ∧ k ≤ ((Q : Set ℝ²) ∩ (l : Set ℝ²)).ncard) →
@@ -1608,11 +1529,7 @@ theorem drawing : ∀ (Q : Finset ℝ²) (L : Finset (AffineSubspace ℝ ℝ²))
   intro Q L k hk hl
   let A (l : L) := (build Q l.val (hl l.val l.property).1 (hk.trans (hl l.val l.property).2)).val
   have hline (l : L) := (hl l.val l.property).1
-  have count (l : L) : k-1 ≤ (A l).n := by
-    have h := (build Q l.val (hl l.val l.property).1 (hk.trans (hl l.val l.property).2)).property
-    change (A l).n + 1 = _ at h
-    have := (hl l.val l.property).2
-    omega
+  have count (l : L) : k-1 ≤ (A l).n := by grind
   let encode (e : Tag A) : ℕ := (Fintype.equivFin (Tag A) e).val
   have inj : Function.Injective encode := Fin.val_injective.comp (Fintype.equivFin _).injective
   let both := Prod.map encode encode
@@ -1654,7 +1571,6 @@ theorem drawing : ∀ (Q : Finset ℝ²) (L : Finset (AffineSubspace ℝ ℝ²))
          _ ≤ ∑ l : L, Fintype.card (Fin (A l).n) := sum_le_sum fun l _ => by simpa using count l
 
 end OMA.Segments1069
-
 
 namespace OMA.ST105
 open Finset EuclideanGeometry
@@ -1752,9 +1668,7 @@ theorem fromPair_right (p q : ℝ²) :
   unfold Secant.fromPair
   split <;> simp only [incident]
   · exact ‹p 0 = q 0›.symm
-  · have hn : q 0 - p 0 ≠ 0 := sub_ne_zero.mpr (Ne.symm ‹p 0 ≠ q 0›)
-    field_simp [hn]
-    ring
+  · grind
 
 private theorem finite_finite_unique {u v u' v' : ℝ} {l l' : Secant}
     (h : Direction.finite u v ≠ Direction.finite u' v')
@@ -2145,7 +2059,6 @@ theorem rich_directions_linear (st : RichLineEstimate) (Q : Finset Direction) (L
   field_simp [ha.ne', hnpos.ne']
   ring
 
-
 end OMA.Erdos101Rich
 
 open OMA.Erdos101Rich
@@ -2389,58 +2302,12 @@ theorem matrixGain_on {S : Finset OMA.Erdos101Gain.Pt} (T : Finset (S×S×S)) (a
   rw [hh]
 
 -- Scalar conservation along paths, adapted from titoreinaldo's PR 46280.
-private theorem conserve {α β : Type*} {E : α → α → Prop} (f : α → β)
-    (edge : ∀ x y, E x y → f x = f y) {x y : α} (h : Relation.EqvGen E x y) :
-    f x = f y := by
-  induction h with
-  | rel a b hab => exact edge a b hab
-  | refl => rfl
-  | symm _ _ _ ih => exact ih.symm
-  | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-
-theorem pivot_balance {S : Finset OMA.Erdos101Gain.Pt} {U : Finset (S×S×S)} {a b : (S×S×S)→ℝˣ}
-    (g : OMA.Erdos101Gain.Pt→OMA.Erdos101Gain.Pt→ℝˣ) (color : OMA.Erdos101Gain.Pt→Fin 3) (u v : OMA.Erdos101Gain.Pt)
-    (hU : ∀ e∈U, color e.1=0 ∧ color e.2.1=1 ∧
-      g e.1 e.2.1=b e/a e ∧ g e.1 e.2.1*g u v=g e.1 v*g u e.2.1) :
-    ∀ x i j, Relation.EqvGen (fun p q : OMA.Erdos101Gain.Pt×ℝˣ =>
-      ∃ e∈U, (e.1:OMA.Erdos101Gain.Pt)=p.1 ∧ (e.2.1:OMA.Erdos101Gain.Pt)=q.1 ∧ b e/a e=q.2/p.2)
-      (x,i) (x,j) → i=j := by
-  intro x i j h
-  let w (z : OMA.Erdos101Gain.Pt) : ℝˣ := if color z=0 then g z v else g u v/g u z
-  have conserved := conserve (fun r : OMA.Erdos101Gain.Pt×ℝˣ => r.2*w r.1) (E := fun p q =>
-    ∃ e∈U, (e.1:OMA.Erdos101Gain.Pt)=p.1 ∧ (e.2.1:OMA.Erdos101Gain.Pt)=q.1 ∧ b e/a e=q.2/p.2) (fun p q pq => ?_) h
-  · exact mul_right_cancel conserved
-  · obtain ⟨e,he,hp,hq,rat⟩ := pq
-    obtain ⟨cx,cy,hg,rect⟩ := hU e he
-    rw [hp] at cx hg rect
-    rw [hq] at cy hg rect
-    have cy' : color q.1≠0 := by rw [cy]; decide
-    simp only [w,if_pos cx,if_neg cy']
-    have ratio : g p.1 q.1=q.2/p.2 := hg.trans rat
-    rw [← eq_div_iff_mul_eq'.mp ratio]
-    calc
-      p.2*g p.1 v = p.2*((g p.1 v*g u q.1)/g u q.1) := by simp
-      _ = _ := by rw [←rect]; simp only [div_eq_mul_inv]; ac_rfl
-
 end
 end OMA.Erdos101Gain
 
 namespace OMA.Erdos101Gain
 open SimpleGraph.TripartiteFromTriangles
 noncomputable section
-
-theorem final_of_pivot {S : Finset OMA.Erdos101Gain.Pt} (T : Finset (S×S×S)) (a b : (S×S×S)→ℝˣ)
-    (hd : ExplicitDisjoint T) (color : OMA.Erdos101Gain.Pt→Fin 3)
-    (hcolor : ∀ e∈T, color e.1=0 ∧ color e.2.1=1 ∧ color e.2.2=2)
-    (u v : OMA.Erdos101Gain.Pt) (U : Finset (S×S×S)) (sub : U⊆T) {δ : ℝ} (size : δ≤(U.card:ℝ))
-    (rect : ∀ e∈U, let g:=matrixGain T a b
-        g e.1 e.2.1*g u v=g e.1 v*g u e.2.1) :
-    ∃ U⊆T, δ≤(U.card:ℝ) ∧ (∀ x i j, Relation.EqvGen (fun p q : OMA.Erdos101Gain.Pt×ℝˣ =>
-      ∃ e∈U, (e.1:OMA.Erdos101Gain.Pt)=p.1 ∧ (e.2.1:OMA.Erdos101Gain.Pt)=q.1 ∧ b e/a e=q.2/p.2) (x,i) (x,j) → i=j) := by
-  refine ⟨U,sub,size,pivot_balance (matrixGain T a b) color u v ?_⟩
-  intro e he
-  have h := hcolor e (sub he)
-  exact ⟨h.1,h.2.1,matrixGain_on T a b hd (sub he),rect e he⟩
 
 end
 end OMA.Erdos101Gain
@@ -2509,14 +2376,6 @@ theorem middle_mem (T : Finset (V × V × V)) {x z : V} (h : (x,z) ∈ graph T) 
 theorem triangle_mem (T : Finset (V × V × V)) {p : V × V} (h : p ∈ graph T) :
     triangle T p ∈ T := middle_mem T h
 
-theorem middle_on (T : Finset (V × V × V)) (hd : ExplicitDisjoint T)
-    {e : V × V × V} (he : e ∈ T) : middle T e.1 e.2.2 = e.2.1 := by
-  exact hd.inj₁ (middle_mem T (mem_image_of_mem _ he)) he
-
-theorem triangle_on (T : Finset (V × V × V)) (hd : ExplicitDisjoint T)
-    {e : V × V × V} (he : e ∈ T) : triangle T (e.1,e.2.2) = e := by
-  exact Prod.ext rfl (Prod.ext (middle_on T hd he) rfl)
-
 theorem middle_row_injective (T : Finset (V × V × V)) (hd : ExplicitDisjoint T)
     (x z z' : V) (hz : (x,z) ∈ graph T) (hz' : (x,z') ∈ graph T)
     (h : middle T x z = middle T x z') : z = z' := by
@@ -2537,16 +2396,6 @@ theorem triangle_injective (T : Finset (V × V × V)) : Function.Injective (tria
   intro p q h
   exact Prod.ext (congrArg (fun e : V × V × V => e.1) h)
     (congrArg (fun e : V × V × V => e.2.2) h)
-
-theorem triangle_image_card (T : Finset (V × V × V)) (A : Finset (V × V)) :
-    (A.image (triangle T)).card = A.card :=
-  card_image_of_injective A (triangle_injective T)
-
-theorem triangle_image_subset (T : Finset (V × V × V)) {A : Finset (V × V)}
-    (hA : A ⊆ graph T) : A.image (triangle T) ⊆ T := by
-  intro e he
-  obtain ⟨p,hp,rfl⟩ := mem_image.mp he
-  exact triangle_mem T (hA hp)
 
 end
 end OMA.Erdos101Marked
@@ -2756,7 +2605,6 @@ theorem wedge_card_le (G : Finset (V × V)) (t : ℝ) :
 
 end Wedges
 
-
 section Signatures
 
 variable {V Q : Type*} [Fintype V] [DecidableEq V] [DecidableEq Q]
@@ -2899,24 +2747,6 @@ theorem dense_pivot (G : Finset (V × V)) (t : ℝ)
       _ = η*n^4 := by ring
       _ ≤ _ := hC
   exact exists_le_of_sum_le hG' hb
-
-theorem collision_distinct_rows (G : Finset (V × V)) (t : ℝ)
-    (column : V → V → V) (dir : V → V → Q)
-    (hcolumn : ∀ x z z' : V, (x,z) ∈ G → (x,z') ∈ G → column x z = column x z' → z = z')
-    {c : (V × V × V) × (V × V × V)}
-    (hc : c ∈ collisions (wedges G t) (signature column dir)) : c.1.1 ≠ c.2.1 := by
-  obtain ⟨h₁,h₂,hne,hkey⟩ := mem_collisions.mp hc
-  obtain ⟨ha,hb,_⟩ := mem_wedges.mp h₁
-  obtain ⟨ha',hb',_⟩ := mem_wedges.mp h₂
-  intro hx
-  apply hne
-  have hleft := congrArg (fun s : Q × V × V => s.2.1) hkey
-  have hright := congrArg (fun s : Q × V × V => s.2.2) hkey
-  change column c.1.1 c.1.2.1 = column c.2.1 c.2.2.1 at hleft
-  change column c.1.1 c.1.2.2 = column c.2.1 c.2.2.2 at hright
-  refine Prod.ext hx (Prod.ext ?_ ?_)
-  · exact hcolumn _ _ _ ha (hx.symm ▸ ha') (hx.symm ▸ hleft)
-  · exact hcolumn _ _ _ hb (hx.symm ▸ hb') (hx.symm ▸ hright)
 
 theorem pivot_opposite_injective (G : Finset (V × V)) (t : ℝ)
     (column : V → V → V) (dir : V → V → Q)

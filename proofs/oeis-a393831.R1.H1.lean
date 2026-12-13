@@ -1,9 +1,7 @@
 import OMAReductions.R_oeis_a393831_R1
 
--- Credit: @manolosake
 
 section
-
 
 section
 
@@ -177,10 +175,8 @@ theorem fixed_on (t : Finset α) :
     ext p
     simp only [mem_filter,mem_univ,true_and,mem_perms_of_finset_iff,mem_compl]
     constructor
-    · intro h x moves inside
-      exact moves (h x inside)
-    · intro h x inside
-      exact by_contra fun moves => h moves inside
+    · grind
+    · grind
   rw [eq,card_perms_of_finset,Finset.card_compl]
 
 private theorem selections (D : Finset α) (r : ℕ) (p : Equiv.Perm α) :
@@ -298,8 +294,8 @@ theorem forest_bound {R E : Type*} [Fintype R] [Fintype E]
   have readDir (p : Equiv.Perm α) (hp : p∈A) (e : E) :
       p (target e) = step (direction p e) (p (source e)) := by
     by_cases h : p (target e)=step true (p (source e))
-    · simpa [direction,h] using h
-    · simpa [direction,h] using (obeys p hp e).resolve_right h
+    · grind
+    · grind
   have bound := bounded_by_record V A obs (by
     intro p hp q hq same
     apply propagate (fun x => p x=q x)
@@ -536,44 +532,11 @@ end
 
 section
 
-namespace SeatingDiagonalLimit
-open Finset SeatingEdgeEvents SeatingFixedMoments
-open scoped Classical BigOperators
-
-variable {α : Type*} [Fintype α] [DecidableEq α]
-
-/-- On a uniform completion with D eligible fixed positions, the exact r-th term is
-choose(D,r) times a factorial. Keeping the first L terms loses at most 1/(L+1)!. -/
-theorem conditional_truncation (D : Finset α) (L : ℕ) :
-    |((univ.filter fun p : Equiv.Perm α => (fixedIn D p).card=0).card:ℝ)/(Fintype.card α).factorial -
-      (∑ k ∈ range (L+1), (-1:ℝ)^k*(D.card.choose k:ℝ)*(Fintype.card α-k).factorial) /
-        (Fintype.card α).factorial| ≤ 1/(L+1).factorial := by
-  classical
-  let N := Fintype.card α
-  have count : ((univ.filter fun p : Equiv.Perm α => (fixedIn D p).card=0).card:ℝ) =
-      ∑ p : Equiv.Perm α, if (fixedIn D p).card=0 then 1 else 0 := by simp
-  have sums : (∑ p : Equiv.Perm α, trunc (fixedIn D p).card L) =
-      ∑ k∈range (L+1),(-1:ℝ)^k*(D.card.choose k:ℝ)*(N-k).factorial := by
-    unfold trunc
-    rw [sum_comm]
-    refine sum_congr rfl fun k _ => ?_
-    rw [←Finset.mul_sum]
-    have h : (∑ p : Equiv.Perm α, ((fixedIn D p).card.choose k:ℝ)) =
-        (D.card.choose k:ℝ)*(N-k).factorial := by exact_mod_cast count_moment D k
-    rw [h,mul_assoc]
-  rw [count,←sums,←sub_div,abs_div,abs_of_nonneg (by positivity : 0≤((Fintype.card α).factorial:ℝ)),
-    ←sum_sub_distrib]
-  refine le_trans ?_ (normalized_bound D (L+1))
-  apply div_le_div_of_nonneg_right _ (by positivity)
-  exact (Finset.abs_sum_le_sum_abs _ _).trans (sum_le_sum fun p _ => real_bound (fixedIn D p).card L)
-
-end SeatingDiagonalLimit
 end
 
 end
 
 section
-
 
 section
 
@@ -709,13 +672,7 @@ theorem integral_iff_modular {n : ℕ} [Fintype V] (s t : E → V) (a : E → �
       calc
         _ = f.val (t e) - f.val (s e) := by rw [hg, hg, roots]; abel
         _ = _ := f.property e
-    · calc
-        |g (t e) - g (s e) - a e| ≤ |g (t e) - g (s e)| + |a e| := abs_sub _ _
-        _ ≤ (|g (t e)| + |g (s e)|) + |a e| := by gcongr; exact abs_sub _ _
-        _ ≤ ((Fintype.card V : ℤ) * M + (Fintype.card V : ℤ) * M) + M :=
-          add_le_add (add_le_add (bg _) (bg _)) (ha _)
-        _ = (2 * (Fintype.card V : ℤ) + 1) * M := by ring
-        _ < n := hn
+    · grind
 
 end SeatingAffineGraph
 end
@@ -1035,35 +992,12 @@ theorem codimension_bound {E V : Type*} [Fintype V] (s t : E → V) (a : E → �
   simpa [envelope,show ¬Fintype.card V < Fintype.card V-h by omega,
     show Fintype.card V - (Fintype.card V-h) = h by omega] using b
 
-theorem top_coefficient {E V : Type*} [Fintype V] (s t : E → V) (a : E → ℤ)
-    (T : Finset E) (proper : ∀ e ∈ T, s e ≠ t e ∨ a e ≠ 0) :
-    (characteristic s t a T).coeff (Fintype.card V) = 1 := by
-  classical
-  induction T using Finset.induction_on with
-  | empty => simp [characteristic_empty]
-  | @insert i T hi ih =>
-    have main := ih (fun e he => proper e (mem_insert_of_mem he))
-    by_cases eq : s i = t i
-    · have hn := (proper i (mem_insert_self ..)).resolve_left (not_not.mpr eq)
-      rw [characteristic_unequal_loop _ _ _ _ _ eq hn,main]
-    · rw [characteristic_deletion _ _ _ _ _ eq, coeff_sub, main]
-      let W := {u : V // u ≠ t i}
-      have small : Fintype.card W < Fintype.card V := by
-        have hn : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨t i⟩
-        simp [W, Fintype.card_subtype_compl,hn]
-      have b := coefficient_envelope T (replace (s i) (t i) eq ∘ s) (replace (s i) (t i) eq ∘ t)
-        (restricted (t i) (a i) s t a) (Fintype.card V)
-      change _ ≤ envelope (Fintype.card W) T.card (Fintype.card V) at b
-      simp only [envelope,if_pos small,abs_nonpos_iff] at b
-      simp [b]
-
 end SeatingAffineGraph
 end
 
 end
 
 section
-
 
 section
 
@@ -1395,15 +1329,7 @@ theorem matching_count {D K : Type*} [Fintype D] [Fintype K] [DecidableEq K] (s 
   let B := univ.image s
   have nB : B.card=Fintype.card D := by simp [B,card_image_of_injective _ hs]
   have same : (univ.filter fun p : Equiv.Perm K => ∀ i, p (s i) = t i) =
-      univ.filter fun p : Equiv.Perm K => ∀ x∈B, p x=q x := by
-    ext p
-    simp only [mem_filter,mem_univ,true_and]
-    constructor
-    · intro h x hx
-      obtain ⟨i,_,rfl⟩ := mem_image.mp hx
-      exact (h i).trans (hq i).symm
-    · intro h i
-      exact (h _ (mem_image.mpr ⟨i,mem_univ _,rfl⟩)).trans (hq i)
+      univ.filter fun p : Equiv.Perm K => ∀ x∈B, p x=q x := by grind
   rw [same,SeatingObservationFibers.agreement,nB]
 
 variable {D V : Type*} [Fintype D] [Fintype V] (P : Pattern D V)
@@ -1504,60 +1430,6 @@ lemma all_offsets (length : R → ℕ) (sign : R → Bool) (e : Event (pattern F
       have h' := j.isLt
       cases sign i <;> simp only [Bool.false_eq_true,ite_false,ite_true,Set.mem_Icc] <;> omega
 
-omit [Fintype F] [Fintype R] in
-private theorem injective_domain (length : R → ℕ) :
-    Function.Injective (domain F length) := by
-  rintro (f|⟨i,j⟩) (g|⟨k,l⟩) eq
-  · congr 1; exact Sum.inl.inj (congrArg Point.coordinate eq)
-  · have h := congrArg Point.coordinate eq; simp [domain] at h
-  · have h := congrArg Point.coordinate eq; simp [domain] at h
-  · have r : i=k := congrArg Prod.fst (Sum.inr.inj (congrArg Point.coordinate eq))
-    subst k
-    have e : (j.val:ℤ) = l.val := congrArg Point.offset eq
-    have same : j=l := Fin.ext (by exact_mod_cast e)
-    subst l; rfl
-
-omit [Fintype F] [Fintype R] in
-private theorem injective_image (length : R → ℕ) (sign : R → Bool) :
-    Function.Injective (imagePt F length sign) := by
-  rintro (f|⟨i,j⟩) (g|⟨k,l⟩) eq
-  · congr 1; exact Sum.inl.inj (congrArg Point.coordinate eq)
-  · have h := congrArg Point.coordinate eq; simp [imagePt] at h
-  · have h := congrArg Point.coordinate eq; simp [imagePt] at h
-  · have r : i=k := congrArg Prod.fst (Sum.inr.inj (congrArg Point.coordinate eq))
-    subst k
-    have e := congrArg Point.offset eq
-    change (if sign i then (j.val:ℤ) else (length i:ℤ)-j.val) =
-      (if sign i then (l.val:ℤ) else (length i:ℤ)-l.val) at e
-    have same : j=l := Fin.ext (by cases hb : sign i <;> simp [hb] at e <;> omega)
-    subst l; rfl
-
-theorem proper (length : R → ℕ) (sign : R → Bool) (e : Event (pattern F length sign)) :
-    source (pattern F length sign) e ≠ target (pattern F length sign) e ∨
-      offset (pattern F length sign) e ≠ 0 := by
-  obtain (ij|ij)|i := e
-  · by_contra! h
-    have same : domain F length ij.val.1 = domain F length ij.val.2 := by
-      cases h1 : domain F length ij.val.1 with | mk x a =>
-        cases h2 : domain F length ij.val.2 with | mk y b =>
-          change (domain F length ij.val.1).coordinate = (domain F length ij.val.2).coordinate ∧
-            (domain F length ij.val.1).offset - (domain F length ij.val.2).offset=0 at h
-          simpa [h1,h2,sub_eq_zero] using h
-    exact ij.property (injective_domain length same)
-  · by_contra! h
-    have same : imagePt F length sign ij.val.1 = imagePt F length sign ij.val.2 := by
-      cases h1 : imagePt F length sign ij.val.1 with | mk x a =>
-        cases h2 : imagePt F length sign ij.val.2 with | mk y b =>
-          change (imagePt F length sign ij.val.1).coordinate = (imagePt F length sign ij.val.2).coordinate ∧
-            (imagePt F length sign ij.val.1).offset - (imagePt F length sign ij.val.2).offset=0 at h
-          simpa [h1,h2,sub_eq_zero] using h
-    exact ij.property (injective_image length sign same)
-  · left
-    obtain ⟨i,hi⟩ := i
-    obtain f|⟨r,j⟩ := i
-    · simp [pattern] at hi
-    · simp [source,target,ends,pattern,domain,imagePt]
-
 end SeatingRods
 end
 
@@ -1626,7 +1498,6 @@ end
 end
 
 section
-
 
 section
 
@@ -1718,16 +1589,6 @@ theorem cover_edge {x : ZMod n} (hx : x∈G.edges) :
     exact ending G y (seg (length G y) hn)
   exact ⟨r,⟨b,le⟩,by change x-b+b=x; abel⟩
 
-theorem cover_vertex {x : ZMod n} (hx : x∈touched G) :
-    ∃ r : ↥(roots G), ∃ j : Fin (length G r.val+1), r.val+j.val=x := by
-  rcases mem_union.mp hx with he|he
-  · obtain ⟨r,j,h⟩ := cover_edge G he
-    exact ⟨r,j.castSucc,h⟩
-  · obtain ⟨z,hz,rfl⟩ := mem_image.mp he
-    obtain ⟨r,j,h⟩ := cover_edge G hz
-    refine ⟨r,j.succ,?_⟩
-    simp only [Fin.val_succ,Nat.cast_add,Nat.cast_one,←add_assoc,h]
-
 theorem indices_unique (r s : ↥(roots G)) (i j : ℕ)
     (hi : i ≤ length G r.val) (hj : j ≤ length G s.val)
     (same : r.val+(i:ZMod n) = s.val+j) : r=s ∧ i=j := by
@@ -1777,22 +1638,6 @@ theorem index_touched (r : ↥(roots G)) (j : ℕ) (hj : j≤length G r.val) : r
     exact mem_union_left _ (mem_filter.mp r.property).1
   | succ j =>
     exact mem_union_right _ (mem_image.mpr ⟨r.val+j,before_end G _ (by omega),by push_cast; abel⟩)
-
-noncomputable def vertexEquiv : ((r : ↥(roots G)) × Fin (length G r.val+1)) ≃ ↥(touched G) := by
-  let f (p : (r : ↥(roots G)) × Fin (length G r.val+1)) : ↥(touched G) :=
-    ⟨p.1.val+p.2.val,index_touched G _ _ (Nat.le_of_lt_succ p.2.isLt)⟩
-  refine Equiv.ofBijective f ⟨?_,?_⟩
-  · intro a b eq
-    exact record_injective G (fun _ => le_rfl) (congrArg Subtype.val eq)
-  · intro x
-    obtain ⟨r,j,h⟩ := cover_vertex G x.property
-    exact ⟨⟨r,j⟩,Subtype.ext h⟩
-
-theorem touched_card : (touched G).card = G.edges.card + (roots G).card := by
-  have h := Fintype.card_congr (vertexEquiv G)
-  simp only [Fintype.card_sigma,Fintype.card_fin,Fintype.card_coe,sum_add_distrib,
-    sum_const,card_univ,nsmul_eq_mul,mul_one,marked_sum] at h
-  exact h.symm
 
 end SeatingRunCoordinates
 end
@@ -2150,7 +1995,6 @@ theorem along_edge (r : R) (i : ℕ) (hi : i<w r) :
   have right := at_index w s f p data r i hi.le
   cases hs : s r <;> simp [hs,Nat.cast_succ,←add_assoc] at left right ⊢ <;> rw [left,right] <;> abel
 
-
 theorem preserves (gap : ZMod n) (hg : gap∉edges (layout w s f p hw data)) : Preserves (marking (layout w s f p hw data) gap hg) p := by
   intro x hx
   obtain ⟨r,j,hr⟩ := (mem_edges (layout w s f p hw data) _).mp hx
@@ -2382,7 +2226,6 @@ end
 
 section
 
-
 section
 
 open Finset SeatingRods SeatingPlacement SeatingTagged
@@ -2399,7 +2242,7 @@ theorem allowed_iff (w : R → ℕ) : w ∈ allowed R k ↔ (∀ r, 0<w r) ∧ �
   classical
   simp only [allowed,mem_filter,Fintype.mem_piFinset,mem_Icc]
   constructor
-  · rintro ⟨hr,e⟩; exact ⟨fun r => (hr r).1,e⟩
+  · grind
   · rintro ⟨h,e⟩
     exact ⟨fun r => ⟨h r,(single_le_sum (fun i _ => Nat.zero_le (w i)) (mem_univ r)).trans e.le⟩,e⟩
 
@@ -2664,7 +2507,7 @@ theorem fiber_moment (V : Finset α) (q : Equiv.Perm α) (r : ℕ) :
   apply (Nat.mul_le_mul_right r.factorial bound).trans
   by_cases hr : r≤Fintype.card α-V.card
   · rw [Nat.mul_right_comm, Nat.choose_mul_factorial_mul_factorial hr]
-  · simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge hr)]
+  · grind
 
 /-- The bound survives conditioning on any event determined by the images on V. -/
 theorem observable_moment (V : Finset α) (A : Finset (Equiv.Perm α))
@@ -2717,8 +2560,7 @@ abbrev transport (n : ℕ) [NeZero n] := (circle n).permCongr
 
 theorem moves_iff (p : Equiv.Perm (Fin n)) : (∀ x, p x≠x) ↔ (∀ z,transport n p z≠z) := by
   constructor
-  · intro h z; obtain ⟨x,rfl⟩ := (circle n).surjective z
-    simpa only [transport_at,ne_eq,Equiv.apply_eq_iff_eq] using h x
+  · grind
   · intro h x; simpa only [transport_at,ne_eq,Equiv.apply_eq_iff_eq] using h (circle n x)
 
 noncomputable def goodEdges (p : Equiv.Perm (ZMod n)) := univ.filter fun x =>
@@ -2798,8 +2640,7 @@ lemma outside (E : Finset (ZMod n)) (p : Equiv.Perm (ZMod n)) :
 theorem sum_possible {M : Type*} [AddCommMonoid M] (k : ℕ) (f : EdgePair n → M) :
     ∑ q∈possible n k, f q = ∑ E∈(univ : Finset (ZMod n)).powersetCard k, ∑ p∈valid E,f (E,p) := by
   classical
-  have fam : (univ : Finset (ZMod n)).powersetCard k = univ.filter (fun E : Finset (ZMod n) => E.card=k) := by
-    ext E; simp
+  have fam : (univ : Finset (ZMod n)).powersetCard k = univ.filter (fun E : Finset (ZMod n) => E.card=k) := by grind
   rw [possible,sum_filter,Fintype.sum_prod_type,fam,sum_filter]
   apply sum_congr rfl
   intro E _
@@ -2830,8 +2671,7 @@ theorem mixed_bound (k r : ℕ) : mixed n k r*r.factorial ≤ (possible n k).car
 
 lemma edge_choices (p : Equiv.Perm (ZMod n)) (k : ℕ) :
     (goodEdges p).card.choose k=∑ E∈(univ : Finset (ZMod n)).powersetCard k, if E⊆goodEdges p then 1 else 0 := by
-  have eq : (goodEdges p).powersetCard k = (univ.powersetCard k).filter fun E => E⊆goodEdges p := by
-    ext E; simp only [mem_filter,mem_powersetCard,subset_univ,true_and,and_comm]
+  have eq : (goodEdges p).powersetCard k = (univ.powersetCard k).filter fun E => E⊆goodEdges p := by grind
   rw [←card_powersetCard,eq]
   simp
 
@@ -3080,7 +2920,6 @@ end
 
 section
 
-
 section
 
 open Finset SeatingPlacement SeatingProfileSeries SeatingRationalProfiles SeatingAffineGraph
@@ -3215,8 +3054,7 @@ theorem rod_error (hc : c≤k) (room : 2*major r k≤n) {w : Fin c → ℕ}
   have ui : Fintype.card (Coord (Fin r) (Fin c))=r+2*c := by rw [coord_card,Fintype.card_fin,Fintype.card_fin]
   have fac := major_geometry (r:=r) hc
   have hv : Fintype.card (Index (Fin r) (Fin c) w) ≤ n := by rw [vi]; omega
-  have lift : (2*(Fintype.card (Coord (Fin r) (Fin c)):ℤ)+1)*(k:ℤ)<(n:ℤ) := by
-    rw [ui]; exact_mod_cast fac.2.1.trans_le room
+  have lift : (2*(Fintype.card (Coord (Fin r) (Fin c)):ℤ)+1)*(k:ℤ)<(n:ℤ) := by grind
   have costB := rod_cost (r:=r) hc hw s
   have small : cost P/n≤1/2 := by
     rw [div_le_div_iff₀ n0 (by norm_num)]

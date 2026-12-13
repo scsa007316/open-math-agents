@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a386921
 
 -- Problem: oeis-a386921
 -- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a386921.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 /- SPDX-License-Identifier: Apache-2.0
@@ -29,18 +28,6 @@ noncomputable section
 open scoped BigOperators ArithmeticFunction ArithmeticFunction.Moebius ArithmeticFunction.omega
 
 open Nat ArithmeticFunction Finset
-
-namespace ArithmeticFunction.IsMultiplicative
-
-variable {R : Type*}
-
-theorem prod_factors_of_mult (f : ArithmeticFunction ℝ)
-    (h_mult : ArithmeticFunction.IsMultiplicative f) {l : ℕ} (hl : Squarefree l) :
-    ∏ a ∈ l.primeFactors, f a = f l := by
-  rw [←IsMultiplicative.map_prod_of_subset_primeFactors h_mult l _ Finset.Subset.rfl,
-    Nat.prod_primeFactors_of_squarefree hl]
-
-end ArithmeticFunction.IsMultiplicative
 
 namespace Aux
 theorem sum_over_dvd_ite {α : Type _} [Ring α] {P : ℕ} (hP : P ≠ 0) {n : ℕ} (hn : n ∣ P)
@@ -87,8 +74,8 @@ theorem moebius_inv_dvd_lower_bound (l m : ℕ) (hm : Squarefree m) :
         hmul]
 
       apply coprime_of_squarefree_mul; rw [hmul]; exact hm
-    · intro d _ hdl; rw [if_neg hdl.symm, smul_zero]
-    · intro h; rw[mem_divisors] at h; exfalso; exact h ⟨hl, (Nat.ne_of_lt hm_pos).symm⟩
+    · grind
+    · grind
   · rw [if_neg hl, sum_eq_zero]; intro d hd
     rw [if_neg, smul_zero]
     by_contra h; rw [←h] at hd; exact hl (dvd_of_mem_divisors hd)
@@ -134,10 +121,6 @@ theorem inv_sub_antitoneOn_Icc
   by_cases hab : a ≤ b
   · exact inv_sub_antitoneOn_gt c |>.mono <| (Set.Icc_subset_Ioi_iff hab).mpr ha
   · simp [hab, Set.Subsingleton.antitoneOn]
-
-theorem inv_antitoneOn_pos {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] :
-    AntitoneOn (fun x:R ↦ x⁻¹) (Set.Ioi 0) := by
-  convert inv_sub_antitoneOn_gt (R:=R) 0; ring
 
 theorem inv_antitoneOn_Icc {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
     (a b : R) (ha : 0 < a) :
@@ -197,8 +180,7 @@ theorem sum_pow_cardDistinctFactors_div_self_le_log_pow {P k : ℕ} (x : ℝ) (h
     (hP : Squarefree P) :
     (∑ d ∈ P.divisors, if d ≤ x then (k:ℝ) ^ (ω d) / (d : ℝ) else (0 : ℝ))
     ≤ (1 + Real.log x) ^ k := by
-  have hx_pos : 0 < x := by
-    linarith
+  have hx_pos : 0 < x := by grind
   calc
     _ = ∑ d ∈ P.divisors,
           ∑ a ∈ Fintype.piFinset fun _i : Fin k => P.divisors,
@@ -222,9 +204,9 @@ theorem sum_pow_cardDistinctFactors_div_self_le_log_pow {P k : ℕ} (x : ℝ) (h
     simp only [div_eq_mul_inv, nsmul_eq_mul, cast_pow, mul_ite, mul_zero]
   · rw [sum_comm]; apply sum_congr rfl; intro a _; rw [sum_eq_single (∏ i, a i)]
     · apply if_ctx_congr _ _ (fun _ => rfl)
-      · rw [Iff.comm, iff_and_self]; exact fun _ => rfl
+      · grind
       · intro; rw [cast_prod, ← prod_inv_distrib]
-    · exact fun d _ hd_ne ↦ if_neg fun h => hd_ne.symm h.1
+    · grind
     · exact fun h ↦ if_neg fun h' => h (mem_divisors.mpr ⟨h'.2, hP.ne_zero⟩)
   · apply sum_le_sum; intro a _
     by_cases h : (∏ i, a i ∣ P)
@@ -327,21 +309,6 @@ end UpperBoundSieve
 
 section SieveLemmas
 
-theorem nu_ne_zero_of_mem_divisors_prodPrimes {d : ℕ} (hd : d ∈ divisors s.prodPrimes) : s.nu d ≠ 0 := by
-  apply _root_.ne_of_gt
-  rw [mem_divisors] at hd
-  apply nu_pos_of_dvd_prodPrimes hd.left
-
-def delta (n : ℕ) : ℝ := if n=1 then 1 else 0
-
-theorem siftedSum_as_delta : siftedSum (s := s) = ∑ d ∈ s.support, s.weights d * delta (Nat.gcd s.prodPrimes d) :=
-  by
-  rw [siftedSum_eq_sum_support_mul_ite]
-  simp only [delta]
-
-theorem nu_lt_self_of_dvd_prodPrimes (d : ℕ) (hdP : d ∣ s.prodPrimes) (hd_ne_one : d ≠ 1) : s.nu d < 1 :=
-  nu_lt_one_of_dvd_prodPrimes hdP hd_ne_one
-
 theorem selbergTerms_pos (l : ℕ) (hl : l ∣ s.prodPrimes) : 0 < (SelbergSieve.selbergTerms s) l := by
   rw [selbergTerms_apply]
   apply mul_pos
@@ -404,10 +371,6 @@ theorem conv_selbergTerms_eq_selbergTerms_mul_nu {d : ℕ} (hd : d ∣ s.prodPri
       · apply Squarefree.squarefree_of_dvd hd s.prodPrimes_squarefree
       · apply _root_.ne_of_gt; rw [mem_divisors] at hl; apply selbergTerms_pos; exact hl.left
     _ = (SelbergSieve.selbergTerms s) d * (s.nu d)⁻¹ := by rw [← nu_eq_conv_one_div_selbergTerms s d hd]
-
-theorem upper_bound_of_UpperBoundSieve (μPlus : UpperBoundSieve) :
-    siftedSum (s := s) ≤ ∑ d ∈ divisors s.prodPrimes, μPlus d * multSum (s := s) d :=
-  siftedSum_le_sum_of_upperMoebius _ μPlus.hμPlus
 
 theorem siftedSum_le_mainSum_errSum_of_UpperBoundSieve (μPlus : UpperBoundSieve) :
     siftedSum (s := s) ≤ s.totalMass * mainSum (s := s) μPlus + errSum (s := s) μPlus := by
@@ -506,7 +469,7 @@ theorem lambdaSquared_mainSum_eq_quad_form (w : ℕ → ℝ) :
   refine _root_.ne_of_gt (nu_pos_of_dvd_prodPrimes ?_)
   trans d1
   · exact Nat.gcd_dvd_left d1 d2
-  · exact dvd_of_mem_divisors hd1
+  · grind
 
 theorem lambdaSquared_mainSum_eq_diag_quad_form (w : ℕ → ℝ) :
     mainSum (s := s) (lambdaSquared w) =
@@ -698,9 +661,7 @@ theorem selbergWeights_eq_dvds_sum (d : ℕ) :
           (selbergTerms_mult _).map_mul_of_coprime <| coprime_comm.mp h.2]
         ring
       ring
-  · intro l _ hdl
-    rw [if_neg, mul_zero]
-    push Not; intro h; contradiction
+  · grind
 
 theorem selbergWeights_diagonalisation (l : ℕ) (hl : l ∈ divisors s.prodPrimes) :
     (∑ d ∈ divisors s.prodPrimes, if l ∣ d then s.nu d * (SelbergSieve.selbergWeights s) d else 0) =
@@ -732,9 +693,8 @@ theorem selbergWeights_diagonalisation (l : ℕ) (hl : l ∈ divisors s.prodPrim
       rw [Aux.moebius_inv_dvd_lower_bound_real s.prodPrimes_squarefree l _ (dvd_of_mem_divisors hk),
         ←ite_and, ite_zero_mul, ite_zero_mul, ← ite_and]
       apply if_ctx_congr _ _ fun _ => rfl
-      · rw [and_comm, eq_comm]; apply and_congr_right
-        intro heq; rw [heq]
-      · intro h; rw [h.1]; ring
+      · grind
+      · grind
 
 def selbergMuPlus : ℕ → ℝ :=
   lambdaSquared (SelbergSieve.selbergWeights s)
@@ -982,17 +942,6 @@ theorem primorial_squarefree (n : ℕ) : Squarefree (primorial n) := by
   simp_rw [Finset.mem_filter];
   exact fun _ h => h.2
 
-theorem zeta_pos_of_prime : ∀ (p : ℕ), Nat.Prime p → (0:ℝ) < (↑ζ:ArithmeticFunction ℝ) p := by
-  intro p hp
-  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, if_neg (Nat.Prime.ne_zero hp)]
-  norm_num
-
-theorem zeta_lt_self_of_prime : ∀ (p : ℕ), Nat.Prime p → (↑ζ:ArithmeticFunction ℝ) p < (p:ℝ) := by
-  intro p hp
-  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, if_neg (Nat.Prime.ne_zero hp)]
-  norm_num;
-  exact Nat.succ_le_iff.mp (Nat.Prime.two_le hp)
-
 theorem prime_dvd_primorial_iff (n p : ℕ) (hp : p.Prime) :
     p ∣ primorial n ↔ p ≤ n := by
   unfold primorial
@@ -1106,7 +1055,7 @@ theorem prod_factors_one_div_compMult_ge (M : ℕ) (f : ArithmeticFunction ℝ)
       ← mul_div_mul_left (c := (-1 : ℝ)) (f p ^ (M + 1) - f p ^ 1)]
     · gcongr
       · apply hf_nonneg
-      · linarith [hf_size p hp.1 hp.2]
+      · grind
       · rw [pow_one]
         have : 0 ≤ f p ^ (M + 1) := by
           apply pow_nonneg
@@ -1114,8 +1063,8 @@ theorem prod_factors_one_div_compMult_ge (M : ℕ) (f : ArithmeticFunction ℝ)
         linarith only [this]
       · linarith only
     · norm_num
-    · apply ne_of_lt <| hf_size p hp.1 hp.2
-    · apply Nat.succ_le_iff.mpr (Nat.succ_pos _)
+    · grind
+    · grind
 
   _ = ∏ p ∈ d.primeFactors, ∑ n ∈ Finset.Icc 1 M, f (p^n)  := by
      simp_rw [hf.apply_pow]
@@ -1139,13 +1088,10 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
         rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_zero]; right
         apply Nat.factorization_eq_zero_of_not_dvd
         rw [Nat.Prime.dvd_iff_eq, ← exists_eq_subtype_mk_iff]
-        · push Not
-          exact fun _ => hq
-        · exact Nat.prime_of_mem_primeFactorsList <| List.mem_toFinset.mp q.2
+        · grind
+        · grind
         · exact (Nat.prime_of_mem_primeFactorsList <| List.mem_toFinset.mp hp).ne_one
-      · intro h
-        exfalso
-        exact h (Finset.mem_attach _ _)
+      · grind
       · exact fun q _ => pow_ne_zero _ (ne_of_gt (Nat.pos_of_mem_primeFactorsList
           (List.mem_toFinset.mp q.2)))
     · rw [dif_neg hp]
@@ -1162,7 +1108,7 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
       refine ⟨?_, hd.ne_zero⟩
       trans q
       · apply Nat.Prime.dvd_of_dvd_pow hpp hp_dvd_pow
-      · apply Nat.dvd_of_mem_primeFactorsList <| List.mem_toFinset.mp hq
+      · grind
 
   have hi_ne_zero : ∀ (a : _) (ha : a ∈ Finset.pi d.primeFactors fun _p => Finset.Icc 1 M),
       i a ha ≠ 0 := by
@@ -1183,13 +1129,12 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
         rw [Nat.factorization_pow, Finsupp.smul_apply]
         simp_rw [Finset.mem_pi, Finset.mem_Icc] at ha
         trans (M • 1)
-        · norm_num
-          exact (ha p hp).2
+        · grind
         · gcongr
           rw [Nat.mem_primeFactors_of_ne_zero hd.ne_zero] at hp
           rw [←Nat.Prime.dvd_iff_one_le_factorization hp.1 hd.ne_zero]
           exact hp.2
-      · rw [dif_neg hp]; norm_num
+      · grind
     · apply pow_ne_zero _ hd.ne_zero
     · rw [Finsupp.le_iff]; intro p hp
       rw [Nat.support_factorization] at hp
@@ -1312,12 +1257,10 @@ theorem selbergBoundingSum_ge_sum_div (s : SelbergSieve) (hP : ∀ p:ℕ, p.Prim
     have hprod_pos : 0 < (∏ p ∈ m.primeFactors, p) := by
       apply Finset.prod_pos;
       intro p hp; exact Nat.pos_of_mem_primeFactorsList <| List.mem_toFinset.mp hp
-    have hprod_ne_zero :  (∏ p ∈ m.primeFactors, p) ^ ⌊s.level⌋₊ ≠ 0 := by
-      apply pow_ne_zero; apply ne_of_gt; apply hprod_pos
+    have hprod_ne_zero :  (∏ p ∈ m.primeFactors, p) ^ ⌊s.level⌋₊ ≠ 0 := by grind
     rw [Finset.mem_biUnion]; simp_rw [Finset.mem_filter, Nat.mem_divisors]
     rw [Finset.mem_Icc, Nat.le_floor_iff] at hm
-    · have hm_ne_zero : m ≠ 0 := by
-        exact ne_of_gt <| Nat.succ_le_iff.mp hm.1
+    · have hm_ne_zero : m ≠ 0 := by grind
       use ∏ p ∈ m.primeFactors, p
       constructor; constructor; constructor
       · apply prod_primes_dvd_of_dvd <;> intro p hp
@@ -1338,10 +1281,7 @@ theorem selbergBoundingSum_ge_sum_div (s : SelbergSieve) (hP : ∀ p:ℕ, p.Prim
       constructor; constructor
       · rw [←Nat.factorization_le_iff_dvd _ hprod_ne_zero, Nat.factorization_pow]
         · intro p
-          have hy_mul_prod_nonneg : 0 ≤ ⌊s.level⌋₊ * (Nat.factorization (∏ p ∈ m.primeFactors, p)) p := by
-            apply mul_nonneg
-            · apply Nat.le_floor; norm_cast; linarith only [s.one_le_level]
-            · norm_num
+          have hy_mul_prod_nonneg : 0 ≤ ⌊s.level⌋₊ * (Nat.factorization (∏ p ∈ m.primeFactors, p)) p := by grind
           trans (Nat.factorization m) p * 1
           · rw [mul_one]
           rw [Finsupp.smul_apply, smul_eq_mul]
@@ -1377,10 +1317,8 @@ theorem selbergBoundingSum_ge_sum_div (s : SelbergSieve) (hP : ∀ p:ℕ, p.Prim
       intro i j n hiP hix hij
       apply Nat.squarefree_dvd_pow i j n (squarefree_of_dvd_prodPrimes hiP)
       exact Trans.trans hix hij
-    have hidvdj : i ∣ j := by
-      apply h i j hi.1.1 hti.2 htj.1.1
-    have hjdvdi : j ∣ i := by
-      apply h j i hj.1.1 htj.2 hti.1.1
+    have hidvdj : i ∣ j := by grind
+    have hjdvdi : j ∣ i := by grind
     exact hij <| Nat.dvd_antisymm hidvdj hjdvdi
 
 theorem boundingSum_ge_sum (s : SelbergSieve) (hnu : s.nu = (ζ : ArithmeticFunction ℝ).pdiv .id)
@@ -1389,8 +1327,7 @@ theorem boundingSum_ge_sum (s : SelbergSieve) (hnu : s.nu = (ζ : ArithmeticFunc
   trans ∑ m ∈ Finset.Icc 1 (Nat.floor <| Real.sqrt s.level), (ζ : ArithmeticFunction ℝ).pdiv .id m
   · rw[←hnu]
     apply selbergBoundingSum_ge_sum_div
-    · intro p hpp hple
-      apply hP p hpp hple
+    · grind
     · rw[hnu]
       exact CompletelyMultiplicative.zeta.pdiv CompletelyMultiplicative.id
     · intro n
@@ -1480,9 +1417,6 @@ def primeInterSieve (x y z : ℝ) (hz : 1 ≤ z) : SelbergSieve where
   level := z
   one_le_level := hz
 
-def primesBetween (a b : ℝ) : ℕ :=
-  (Finset.Icc (Nat.ceil a) (Nat.floor b)).filter Nat.Prime |>.card
-
 variable (x y z : ℝ) (hx : 0 < x) (hy : 0 < y) (hz : 1 ≤ z)
 
 open Classical in
@@ -1494,45 +1428,6 @@ theorem siftedSum_eq_card :
   · exact fun _ _ ↦ rfl
   · exact hz
   · rfl
-
-open Classical in
-theorem primesBetween_subset :
-  (Finset.Icc (Nat.ceil x) (Nat.floor (x+y))).filter Nat.Prime ⊆
-    (Finset.Icc (Nat.ceil x) (Nat.floor (x+y))).filter
-      (fun d ↦ ∀ p : ℕ, p.Prime → p ≤ z → ¬p ∣ d) ∪
-      (Finset.Icc 1 (Nat.floor z)) := by
-  intro p
-  simp only [Finset.mem_filter, Finset.mem_Icc, Nat.ceil_le, Finset.mem_union, and_imp]
-  intro hx hxy hp
-  by_cases hpz : p ≤ z
-  · right
-    rw [Nat.le_floor_iff (by linarith)]
-    have := hp.ne_zero
-    exact ⟨by omega, hpz⟩
-  · refine Or.inl ⟨⟨hx, hxy⟩, fun q hq hqz ↦ ?_⟩
-    rw [hp.dvd_iff_eq (hq.ne_one)]
-    rintro rfl
-    exact hpz hqz
-
-theorem primesBetween_le_siftedSum_add :
-    primesBetween x (x+y) ≤
-      siftedSum (s := toBoundingSieve (self := primeInterSieve x y z hz)) + z := by
-  classical
-  trans ↑((Finset.Icc (Nat.ceil x) (Nat.floor (x+y))).filter
-      (fun d ↦ ∀ p : ℕ, p.Prime → p ≤ z → ¬p ∣ d) ∪
-      (Finset.Icc 1 (Nat.floor z))).card
-  · rw [primesBetween]
-    exact_mod_cast Finset.card_le_card (primesBetween_subset _ _ _)
-  trans ↑((Finset.Icc (Nat.ceil x) (Nat.floor (x+y))).filter
-      (fun d ↦ ∀ p : ℕ, p.Prime → p ≤ z → ¬p ∣ d)).card +
-      ↑(Finset.Icc 1 (Nat.floor z)).card
-  · exact_mod_cast Finset.card_union_le _ _
-  rw [siftedSum_eq_card]
-  gcongr
-  rw [Nat.card_Icc]
-  simp only [add_tsub_cancel_right]
-  apply Nat.floor_le
-  linarith
 
 section Remainder
 
@@ -1682,16 +1577,6 @@ theorem siftedSum_le (hz : 1 < z) :
   · exact boudingSum_ge _ _ _ _
   · exact primeSieve_rem_sum_le x y z hx hy _
 
-include hx hy in
-theorem primesBetween_le (hz : 1 < z) :
-    primesBetween x (x+y) ≤ 2 * y / Real.log z + 6 * z * (1 + Real.log z) ^ 3 := by
-  have : z ≤ z * (1 + Real.log z) ^ 3 := by
-    apply le_mul_of_one_le_right
-    · linarith
-    · apply one_le_pow₀
-      linarith [Real.log_nonneg (by linarith)]
-  linarith [siftedSum_le _ _ _ hx hy hz, primesBetween_le_siftedSum_add x y z hz.le]
-
 end BrunTitchmarsh
 
 end
@@ -1711,9 +1596,7 @@ theorem roughInterval_card_le (t : ℕ) (ht : 0 < t) (y z : ℝ) (hy : 0 < y)
   rw [roughInterval, ← BrunTitchmarsh.siftedSum_eq_card (t : ℝ) y z hz.le]
   exact BrunTitchmarsh.siftedSum_le _ _ _ (by exact_mod_cast ht) hy hz
 
-
 end A386921
-
 
 namespace A386921
 
@@ -1848,7 +1731,6 @@ theorem weight_mean (E : ℕ) : (∑ e ∈ Icc 1 E, W e * (e : ℝ)⁻¹) ≤ me
 
 end A386921
 
-
 namespace A386921
 
 private theorem progression_shifts (e z : ℕ) (he : 0 < e) :
@@ -1922,11 +1804,10 @@ theorem progression_count_le (e Y z : ℕ) (he : 0 < e) (B : ℝ)
       refine (Finset.mem_bipartiteAbove R).mpr ⟨Finset.mem_univ _, ?_⟩
       intro q hq hqz
       by_cases hqe : q ∣ e
-      · have hus : ((j + t (f u) : ℕ) : ZMod e) = u := by
-          rw [Nat.cast_add, htmod]; dsimp [f]; abel
+      · have hus : ((j + t (f u) : ℕ) : ZMod e) = u := by grind
         have hc := (ZMod.isUnit_iff_coprime (j+t (f u)) e).mp (hus ▸ u.isUnit)
         exact fun hd => hq.ne_one (Nat.eq_one_of_dvd_coprimes hc hd hqe)
-      · exact htprime (f u) j (Finset.mem_Icc.mp H'.1).1 H'.2 H.2 q hq hqz hqe
+      · grind
     exact_mod_cast (by simpa [ZMod.card_units_eq_totient] using card :
       e.totient ≤ (T.bipartiteAbove R j).card)
   have upper (v : ZMod e) (_ : v ∈ T) : ((L.bipartiteBelow R v).card : ℝ) ≤ B := by
@@ -1961,7 +1842,6 @@ theorem progression_count_le (e Y z : ℕ) (he : 0 < e) (B : ℝ)
   linarith
 
 end A386921
-
 
 namespace A386921
 
@@ -2074,7 +1954,7 @@ theorem total_le_progressions (x E : ℕ) (hE : ∀ e : ℕ, e*e ≤ x+1 → e �
       obtain ⟨hp,hd⟩ := mem_filter.mp hp
       have hmul := Nat.mul_div_cancel' hd
       refine mem_filter.mpr ⟨mem_Icc.mpr ⟨?_,Nat.div_le_div_right (by have := Nat.le_of_mem_primesLE hp; omega)⟩,?_⟩
-      · exact Nat.div_pos (Nat.le_of_dvd (by omega) hd) (mem_Icc.mp he).1
+      · grind
       · simpa [hmul] using Nat.prime_of_mem_primesLE hp
     · intro a ha b hb hab
       have ha' := Nat.mul_div_cancel' (mem_filter.mp ha).2
@@ -2222,7 +2102,6 @@ theorem total_estimate : ∃ A : ℝ, ∀ᶠ t : ℕ in atTop,
     _ = _ := by field_simp; ring
 
 end A386921
-
 
 namespace A386921
 

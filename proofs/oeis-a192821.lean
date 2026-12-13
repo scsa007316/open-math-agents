@@ -59,8 +59,7 @@ theorem integral_b_div_sq_add_sq {a b : ℝ} (hb : 0 < b) :
     intro x _
     have h1 := (Real.hasDerivAt_arctan (x / b)).comp x ((hasDerivAt_id x).div_const b)
     have hb' : b ≠ 0 := hb.ne'
-    have h2 : (1 / (1 + (x / b) ^ 2) * (1 / b)) = b / (x ^ 2 + b ^ 2) := by
-      field_simp; ring
+    have h2 : (1 / (1 + (x / b) ^ 2) * (1 / b)) = b / (x ^ 2 + b ^ 2) := by grind
     rw [h2] at h1; exact h1
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd]
   · simp [neg_div, Real.arctan_neg]; ring
@@ -101,7 +100,7 @@ theorem inv_sub_inv_vert (y a : ℝ) (ha : 0 < a) :
   field_simp
   ring
 
-theorem ii_inv_horiz {c : ℝ} (hc : c ≠ 0) (x0 x1 : ℝ) :
+theorem ii_inv_horiz {c : ℝ} (x0 x1 : ℝ) (hc : c ≠ 0 := by simp; linarith) :
     IntervalIntegrable (fun x : ℝ => ((x : ℂ) + c * I)⁻¹) volume x0 x1 := by
   apply Continuous.intervalIntegrable
   exact Continuous.inv₀ (by fun_prop) (fun x h => by
@@ -119,8 +118,8 @@ theorem RI_inv_sym {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   have e1 : (∫ x : ℝ in (-a)..a, ((x : ℂ) + ((-b : ℝ) : ℂ) * I)⁻¹) -
       (∫ x : ℝ in (-a)..a, ((x : ℂ) + (b : ℂ) * I)⁻¹)
       = 2 * I * (((2 * Real.arctan (a / b)) : ℝ) : ℂ) := by
-    rw [← intervalIntegral.integral_sub (ii_inv_horiz (by linarith) _ _)
-      (ii_inv_horiz hb.ne' _ _)]
+    rw [← intervalIntegral.integral_sub (ii_inv_horiz _ _ (by linarith))
+      (ii_inv_horiz _ _ hb.ne')]
     simp_rw [inv_sub_inv_horiz _ _ hb]
     rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
       integral_b_div_sq_add_sq hb]
@@ -166,14 +165,6 @@ theorem RI_add {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y
     intervalIntegral.integral_add hf.2.2.1 hg.2.2.1, intervalIntegral.integral_add hf.2.2.2 hg.2.2.2]
   ring
 
-theorem RI_sub {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y1)
-    (hg : RIable g x0 x1 y0 y1) :
-    RI (fun z => f z - g z) x0 x1 y0 y1 = RI f x0 x1 y0 y1 - RI g x0 x1 y0 y1 := by
-  unfold RI
-  rw [intervalIntegral.integral_sub hf.1 hg.1, intervalIntegral.integral_sub hf.2.1 hg.2.1,
-    intervalIntegral.integral_sub hf.2.2.1 hg.2.2.1, intervalIntegral.integral_sub hf.2.2.2 hg.2.2.2]
-  ring
-
 theorem RI_const_mul (k : ℂ) (f : ℂ → ℂ) (x0 x1 y0 y1 : ℝ) :
     RI (fun z => k * f z) x0 x1 y0 y1 = k * RI f x0 x1 y0 y1 := by
   unfold RI
@@ -203,8 +194,8 @@ theorem RI_split {f : ℂ → ℂ} {x0 m x1 y0 y1 : ℝ}
 
 theorem RI_inv {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hac : a ≤ c) :
     RI (fun z => z⁻¹) (-a) c (-b) b = 2 * Real.pi * I := by
-  rw [RI_split (m := a) (ii_inv_horiz (by simp; linarith) _ _) (ii_inv_horiz (by simp; linarith) _ _)
-    (ii_inv_horiz hb.ne' _ _) (ii_inv_horiz hb.ne' _ _), RI_inv_sym ha hb, RI_eq_zero, add_zero]
+  rw [RI_split (m := a) (ii_inv_horiz _ _) (ii_inv_horiz _ _)
+    (ii_inv_horiz _ _ hb.ne') (ii_inv_horiz _ _ hb.ne'), RI_inv_sym ha hb, RI_eq_zero, add_zero]
   intro z hz
   apply DifferentiableAt.differentiableWithinAt
   apply differentiableAt_inv
@@ -322,7 +313,7 @@ theorem head_bound (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
         apply div_le_div_of_nonneg_right _ (by linarith)
         linarith
 
-theorem rpow_neg_mul_exp {X σ : ℝ} (hX : 0 < X) :
+theorem rpow_neg_mul_exp {X σ : ℝ} (hX : 0 < X := by linarith) :
     X ^ (-σ) * Real.exp (σ * Real.log X) = 1 := by
   rw [Real.rpow_def_of_pos hX, ← Real.exp_add]
   simp only [mul_neg, Real.exp_eq_one_iff]
@@ -335,7 +326,7 @@ theorem tail_bound_exp (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| �
     (Real.exp_pos (z.re * Real.log X)).le
   calc _ ≤ _ := h
     _ = B / z.re * (X ^ (-z.re) * Real.exp (z.re * Real.log X)) := by ring
-    _ = B / z.re := by rw [rpow_neg_mul_exp (by linarith), mul_one]
+    _ = B / z.re := by rw [rpow_neg_mul_exp, mul_one]
 
 theorem head_bound_exp (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
     {z : ℂ} (hz : z.re < 0) {X : ℝ} (hX : 1 ≤ X) :
@@ -344,7 +335,7 @@ theorem head_bound_exp (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
     (Real.exp_pos (z.re * Real.log X)).le
   calc _ ≤ _ := h
     _ = B / (-z.re) * (X ^ (-z.re) * Real.exp (z.re * Real.log X)) := by ring
-    _ = B / (-z.re) := by rw [rpow_neg_mul_exp (by linarith), mul_one]
+    _ = B / (-z.re) := by rw [rpow_neg_mul_exp, mul_one]
 
 theorem GX_differentiable (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
     {X : ℝ} (hX : 1 ≤ X) : Differentiable ℂ (GX a X) := by
@@ -479,11 +470,11 @@ theorem memv {c y x0 x1 y0 y1 : ℝ} (hc : c ∈ [[x0, x1]]) (hy : y ∈ [[y0, y
   refine ⟨by simp [mem_reProdIm, hy, hc], fun h => ?_⟩
   have := congrArg Complex.re (mem_singleton_iff.mp h); simp at this; exact hc0 this
 
-theorem uIcc_sub {x a b c d : ℝ} (hab : a ≤ b) (hcd : c ≤ d) (hca : c ≤ a) (hbd : b ≤ d)
-    (hx : x ∈ [[a, b]]) : x ∈ [[c, d]] := by
+theorem uIcc_sub {x a b c d : ℝ} (hab : a ≤ b) (hbd : b ≤ d)
+    (hx : x ∈ [[a, b]]) (hca : c ≤ a := by linarith) (hcd : c ≤ d := by linarith) : x ∈ [[c, d]] := by
   rw [uIcc_of_le hab] at hx; rw [uIcc_of_le hcd]; exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
 
-theorem nb {F : ℝ → ℂ} {C a b : ℝ} (hab : a ≤ b) (h : ∀ x ∈ Ioc a b, ‖F x‖ ≤ C) :
+theorem nb {F : ℝ → ℂ} {C a b : ℝ} (h : ∀ x ∈ Ioc a b, ‖F x‖ ≤ C) (hab : a ≤ b := by linarith) :
     ‖∫ x in a..b, F x‖ ≤ C * (b - a) := by
   have := intervalIntegral.norm_integral_le_of_norm_le_const (f := F) (C := C)
     (fun x hx => h x (by rwa [uIoc_of_le hab] at hx))
@@ -528,9 +519,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
     intro z hz
     rw [mem_reProdIm, uIcc_of_le (by linarith), uIcc_of_le (by linarith)] at hz
     by_cases h0 : 0 ≤ z.re
-    · exact hK0U (by
-        rw [mem_reProdIm, uIcc_of_le hR.le, uIcc_of_le (by linarith)]
-        exact ⟨⟨h0, hz.1.2⟩, hz.2⟩)
+    · grind
     · apply hthick
       refine Metric.mem_cthickening_of_dist_le z ((z.im : ℂ) * I) δ0 _ ?_ ?_
       · rw [mem_reProdIm, uIcc_of_le hR.le, uIcc_of_le (by linarith)]
@@ -580,21 +569,21 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
   have hRδ : -R ≤ -δ := by linarith
   -- integrability
   have fb1 : IntervalIntegrable (fun x : ℝ => f (x + ((-R : ℝ) : ℂ) * I)) volume (-δ) 0 :=
-    ii_h hfc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hmRm hmR0)
+    ii_h hfc (fun x hx => memh (uIcc_sub (by linarith) hR.le hx le_rfl) hmRm hmR0)
   have fb2 : IntervalIntegrable (fun x : ℝ => f (x + ((-R : ℝ) : ℂ) * I)) volume 0 R :=
-    ii_h hfc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hmRm hmR0)
+    ii_h hfc (fun x hx => memh (uIcc_sub hR.le le_rfl hx) hmRm hmR0)
   have ft1 : IntervalIntegrable (fun x : ℝ => f (x + (R : ℂ) * I)) volume (-δ) 0 :=
-    ii_h hfc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hRm hR0)
+    ii_h hfc (fun x hx => memh (uIcc_sub (by linarith) hR.le hx le_rfl) hRm hR0)
   have ft2 : IntervalIntegrable (fun x : ℝ => f (x + (R : ℂ) * I)) volume 0 R :=
-    ii_h hfc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hRm hR0)
+    ii_h hfc (fun x hx => memh (uIcc_sub hR.le le_rfl hx) hRm hR0)
   have gb1 : IntervalIntegrable (fun x : ℝ => g (x + ((-R : ℝ) : ℂ) * I)) volume (-R) 0 :=
-    ii_h hgc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hmRm hmR0)
+    ii_h hgc (fun x hx => memh (uIcc_sub (by linarith) hR.le hx le_rfl) hmRm hmR0)
   have gb2 : IntervalIntegrable (fun x : ℝ => g (x + ((-R : ℝ) : ℂ) * I)) volume 0 R :=
-    ii_h hgc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hmRm hmR0)
+    ii_h hgc (fun x hx => memh (uIcc_sub hR.le le_rfl hx) hmRm hmR0)
   have gt1 : IntervalIntegrable (fun x : ℝ => g (x + (R : ℂ) * I)) volume (-R) 0 :=
-    ii_h hgc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hRm hR0)
+    ii_h hgc (fun x hx => memh (uIcc_sub (by linarith) hR.le hx le_rfl) hRm hR0)
   have gt2 : IntervalIntegrable (fun x : ℝ => g (x + (R : ℂ) * I)) volume 0 R :=
-    ii_h hgc (fun x hx => memh (uIcc_sub hR.le (by linarith) (by linarith) le_rfl hx) hRm hR0)
+    ii_h hgc (fun x hx => memh (uIcc_sub hR.le le_rfl hx) hRm hR0)
   have fr : IntervalIntegrable (fun y : ℝ => f ((R : ℂ) + y * I)) volume (-R) R :=
     ii_v hfc (fun y hy => memv hRmD hy hR0)
   have gr : IntervalIntegrable (fun y : ℝ => g ((R : ℂ) + y * I)) volume (-R) R :=
@@ -615,15 +604,12 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
       ((∫ x in (-δ)..0, f (x + ((-R : ℝ) : ℂ) * I)) - (∫ x in (-δ)..0, f (x + (R : ℂ) * I)) -
         I * (∫ y in (-R)..R, f (((-δ : ℝ) : ℂ) + y * I))) -
       ((∫ x in (-R)..0, g (x + ((-R : ℝ) : ℂ) * I)) - (∫ x in (-R)..0, g (x + (R : ℂ) * I)) -
-        I * (∫ y in (-R)..R, g (((-R : ℝ) : ℂ) + y * I))) := by
-    rw [mul_sub, ← hP1, ← hP2, hA1, hA2, hA3]
-    ring
+        I * (∫ y in (-R)..R, g (((-R : ℝ) : ℂ) + y * I))) := by grind
   -- pointwise bounds
   have hRpos2 : 0 < R ^ 2 := by positivity
   have pA : ∀ z : ℂ, 0 < z.re → z.re ≤ R → |z.im| = R → ‖f z - g z‖ ≤ 3 * B / R ^ 2 := by
     intro z h1 h2 h3
-    have e : f z - g z = (Gint a z - GX a X z) * KN L R z / z := by
-      simp only [hfdef, hgdef, hGeq z h1]; ring
+    have e : f z - g z = (Gint a z - GX a X z) * KN L R z / z := by grind
     rw [e]
     have := pt_gen (L := L) (R := R) (P := Gint a z - GX a X z) (z := z)
       (tail_bound_exp hmeas hbd h1 hX1) (q_top hR h3 (by rw [abs_of_pos h1]; exact h2))
@@ -633,8 +619,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
   have pAv : ∀ z : ℂ, z.re = R → |z.im| ≤ R → ‖f z - g z‖ ≤ 5 * B / R ^ 2 := by
     intro z h1 h3
     have h1' : 0 < z.re := h1 ▸ hR
-    have e : f z - g z = (Gint a z - GX a X z) * KN L R z / z := by
-      simp only [hfdef, hgdef, hGeq z h1']; ring
+    have e : f z - g z = (Gint a z - GX a X z) * KN L R z / z := by grind
     rw [e]
     have := pt_gen (L := L) (R := R) (P := Gint a z - GX a X z) (z := z)
       (tail_bound_exp hmeas hbd h1' hX1) (q_box hR (by rw [h1, abs_of_pos hR]) h3)
@@ -649,9 +634,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
     · have := pt_gen (L := L) (R := R) (P := GX a X z) (z := z)
         (head_bound_exp hbd h2 hX1) (q_top hR h3 hzR) hzn hR (by positivity)
       calc _ ≤ _ := this
-        _ = 3 * B / R ^ 2 := by
-          rw [abs_of_neg h2]; have : z.re ≠ 0 := by linarith
-          field_simp
+        _ = 3 * B / R ^ 2 := by grind
     · have := pt_gen (L := L) (R := R) (P := GX a X z) (z := z) le_rfl (q_top hR h3 hzR) hzn hR
         (by positivity)
       rw [h2] at this
@@ -701,31 +684,31 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
   have habsR : |(-R)| = R := by rw [abs_neg, abs_of_pos hR]
   have n1 : ‖∫ x in (0 : ℝ)..R, (f (x + ((-R : ℝ) : ℂ) * I) - g (x + ((-R : ℝ) : ℂ) * I))‖ ≤
       3 * B / R ^ 2 * (R - 0) :=
-    nb hR.le (fun x hx => pA _ (by simpa using hx.1) (by simpa using hx.2) (by simpa using habsR))
+    nb (fun x hx => pA _ (by simpa using hx.1) (by simpa using hx.2) (by simpa using habsR)) hR.le
   have n2 : ‖∫ x in (0 : ℝ)..R, (f (x + (R : ℂ) * I) - g (x + (R : ℂ) * I))‖ ≤
       3 * B / R ^ 2 * (R - 0) :=
-    nb hR.le (fun x hx => pA _ (by simpa using hx.1) (by simpa using hx.2)
-      (by simp [abs_of_pos hR]))
+    nb (fun x hx => pA _ (by simpa using hx.1) (by simpa using hx.2)
+      (by simp [abs_of_pos hR])) hR.le
   have n3 : ‖∫ y in (-R)..R, (f ((R : ℂ) + y * I) - g ((R : ℂ) + y * I))‖ ≤
       5 * B / R ^ 2 * (R - -R) :=
-    nb (by linarith) (fun y hy => pAv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
+    nb (fun y hy => pAv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
   have n4 : ‖∫ x in (-δ)..0, f (x + ((-R : ℝ) : ℂ) * I)‖ ≤ 3 * M / (R ^ 2 * L) * (0 - -δ) :=
-    nb (by linarith) (fun x hx => pF _ (by simpa using hx.1.le) (by simpa using hx.2)
+    nb (fun x hx => pF _ (by simpa using hx.1.le) (by simpa using hx.2)
       (by simpa using habsR))
   have n5 : ‖∫ x in (-δ)..0, f (x + (R : ℂ) * I)‖ ≤ 3 * M / (R ^ 2 * L) * (0 - -δ) :=
-    nb (by linarith) (fun x hx => pF _ (by simpa using hx.1.le) (by simpa using hx.2)
+    nb (fun x hx => pF _ (by simpa using hx.1.le) (by simpa using hx.2)
       (by simp [abs_of_pos hR]))
   have n6 : ‖∫ y in (-R)..R, f (((-δ : ℝ) : ℂ) + y * I)‖ ≤
       5 * M * Real.exp (-(δ * L)) / δ * (R - -R) :=
-    nb (by linarith) (fun y hy => pFv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
+    nb (fun y hy => pFv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
   have n7 : ‖∫ x in (-R)..0, g (x + ((-R : ℝ) : ℂ) * I)‖ ≤ 3 * B / R ^ 2 * (0 - -R) :=
-    nb (by linarith) (fun x hx => pH _ (by simpa using hx.1.le) (by simpa using hx.2)
+    nb (fun x hx => pH _ (by simpa using hx.1.le) (by simpa using hx.2)
       (by simpa using habsR))
   have n8 : ‖∫ x in (-R)..0, g (x + (R : ℂ) * I)‖ ≤ 3 * B / R ^ 2 * (0 - -R) :=
-    nb (by linarith) (fun x hx => pH _ (by simpa using hx.1.le) (by simpa using hx.2)
+    nb (fun x hx => pH _ (by simpa using hx.1.le) (by simpa using hx.2)
       (by simp [abs_of_pos hR]))
   have n9 : ‖∫ y in (-R)..R, g (((-R : ℝ) : ℂ) + y * I)‖ ≤ 5 * B / R ^ 2 * (R - -R) :=
-    nb (by linarith) (fun y hy => pHv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
+    nb (fun y hy => pHv _ (by simp) (by simpa using abs_le.mpr ⟨hy.1.le, hy.2⟩))
   have hnorm : ‖2 * Real.pi * I * (G 0 - GX a X 0)‖ = 2 * Real.pi * ‖G 0 - GX a X 0‖ := by
     rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos Real.pi_pos]
@@ -977,8 +960,7 @@ theorem psiAP_mono (b : ZMod q) : Monotone (psiAP b) := by
     (Finset.Icc_subset_Icc le_rfl (Nat.floor_le_floor hxy))
   intro k _ _; exact residueClass_nonneg b k
 
-theorem Icc_one_eq_Ioc_zero (n : ℕ) : Finset.Icc 1 n = Finset.Ioc 0 n := by
-  ext k; simp only [Finset.mem_Icc, Finset.mem_Ioc]; omega
+theorem Icc_one_eq_Ioc_zero (n : ℕ) : Finset.Icc 1 n = Finset.Ioc 0 n := by grind
 
 theorem psiAP_le (b : ZMod q) {x : ℝ} (hx : 0 ≤ x) : psiAP b x ≤ (Real.log 4 + 4) * x := by
   refine le_trans ?_ (Chebyshev.psi_le_const_mul_self hx)
@@ -1159,8 +1141,7 @@ theorem tendsto_theta_div : Tendsto (fun x => Chebyshev.theta x / x) atTop (𝓝
       have hsq : Real.sqrt x * Real.sqrt x = x := Real.mul_self_sqrt hx.le
       calc (Chebyshev.psi x - Chebyshev.theta x) / x ≤ C * Real.sqrt x / x :=
             div_le_div_of_nonneg_right (hC x) hx.le
-        _ = C / Real.sqrt x := by
-            rw [div_eq_div_iff hx.ne' hs.ne', mul_assoc, hsq]
+        _ = C / Real.sqrt x := by grind
   have := tendsto_psi_div.sub h0
   simp only [sub_zero] at this
   refine this.congr fun x => ?_
@@ -1198,20 +1179,11 @@ theorem primeCounting_isEquivalent : (fun x : ℝ => (Nat.primeCounting ⌊x⌋�
     (fun x : ℝ => x / Real.log x) :=
   isEquivalent_of_tendsto_one tendsto_primeCounting_div
 
-/-- **Prime Number Theorem** for natural numbers: `π(n) / (n / log n) → 1`. -/
-theorem tendsto_primeCounting_nat : Tendsto
-    (fun n : ℕ => (Nat.primeCounting n : ℝ) / ((n : ℝ) / Real.log n)) atTop (𝓝 1) := by
-  have := tendsto_primeCounting_div.comp tendsto_natCast_atTop_atTop
-  refine this.congr fun n => ?_
-  simp [Function.comp, Nat.floor_natCast]
-
 end pnt
 
 end OMAPNT
 
 end kitPNT
-
-
 
 /-! Paksoy's level-two density and the dyadic consequence of the prime
 number theorem imply Noe's upper bound for level three. -/
@@ -1304,7 +1276,6 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a192821.main := by
 
 end DerivedRamanujan.Bounds
 
-
 namespace DerivedRamanujan
 open Nat Filter OMA.S_oeis_a192821 DerivedRamanujan.Bounds
 open scoped Classical
@@ -1315,13 +1286,7 @@ noncomputable def pref (S : ℕ → Prop) (x : ℕ) :=
 lemma one_step (S : ℕ → Prop) (x : ℕ) : cnt S (x+1) ≤ cnt S x + 1 := by
   classical
   let f := fun t : ℕ => (Finset.Ioc (t/2) t).filter S
-  have sub : f (x+1) ⊆ insert (x+1) (f x) := by
-    intro y hy
-    rcases Finset.mem_filter.mp hy with ⟨interval,s⟩
-    rcases Finset.mem_Ioc.mp interval with ⟨lo,hi⟩
-    by_cases h : y=x+1
-    · exact Finset.mem_insert.mpr (Or.inl h)
-    · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨by omega,by omega⟩,s⟩))
+  have sub : f (x+1) ⊆ insert (x+1) (f x) := by grind
   exact (Finset.card_le_card sub).trans (Finset.card_insert_le _ _)
 
 lemma thresholds_nonempty {S : ℕ → Prop} (hu : Tendsto (cnt S) atTop atTop) (n : ℕ) :
@@ -1340,17 +1305,13 @@ lemma attained {S : ℕ → Prop} (hu : Tendsto (cnt S) atTop atTop) (n : ℕ) (
   change thr S n ∈ Thresholds S n at tr
   have val := tr _ le_rfl
   have zero : cnt S 0=0 := by simp [cnt]
-  have pos : 0<thr S n := by
-    by_contra! h
-    have he : thr S n=0 := by omega
-    rw [he,zero] at val
-    omega
+  have pos : 0<thr S n := by grind
   have prev : cnt S (thr S n-1)<n := by
     by_contra! h
     have before : thr S n ≤ thr S n-1 := (thr_le_iff hu _ _).mpr (by
       intro y hy
       by_cases h' : y=thr S n-1
-      · simpa only [h'] using h
+      · grind
       · exact tr y (by omega))
     omega
   have step := one_step S (thr S n-1)
@@ -1400,7 +1361,6 @@ theorem prefix_eq_tail_min {S : ℕ → Prop} (hu : Tendsto (cnt S) atTop atTop)
   exact prefix_le hu x y hy
 
 end DerivedRamanujan
-
 
 namespace DerivedRamanujan
 open Nat Filter OMA.S_oeis_a192821 DerivedRamanujan.Bounds
@@ -1467,8 +1427,7 @@ lemma pref_prime (x : ℕ) : pref Nat.Prime x = primeCounting x := by
   ext y
   simp only [Finset.mem_filter,Finset.mem_Ioc,Nat.mem_primesLE]
   constructor
-  · rintro ⟨⟨_, h⟩,hp⟩
-    exact ⟨h,hp⟩
+  · grind
   · rintro ⟨h,hp⟩
     exact ⟨⟨hp.pos,h⟩,hp⟩
 
@@ -1486,41 +1445,7 @@ lemma level_two_from_dyadic (dyadic : H2) : H1 := by
 theorem noe_from_dyadic (dyadic : H2) : type_of% @OMA.S_oeis_a192821.main :=
   DerivedRamanujan.Bounds.main (level_two_from_dyadic dyadic) dyadic
 
-lemma thr_tendsto {S : ℕ → Prop} (hu : Tendsto (cnt S) atTop atTop) :
-    Tendsto (thr S) atTop atTop := by
-  apply tendsto_atTop_atTop.mpr
-  intro b
-  refine ⟨b+1,fun n hn => ?_⟩
-  have hn' := (attained hu n (by omega)).2
-  have le : cnt S (thr S n) ≤ thr S n := by
-    classical
-    unfold cnt
-    apply (Finset.card_filter_le _ _).trans
-    simp
-  omega
-
-lemma prime_index_limit {S : ℕ → Prop} {d : ℝ} (hd : 0<d)
-    (limit : Tendsto (fun x : ℕ => (cnt S x : ℝ)/primeCounting x) atTop (nhds d)) :
-    Tendsto (fun n : ℕ => (primeCounting (thr S n) : ℝ)/n) atTop (nhds d⁻¹) := by
-  have hu := unbounded_window hd limit
-  have h := ((transfer_window hd limit).comp (thr_tendsto hu)).inv₀ hd.ne'
-  apply h.congr'
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have val := (attained hu n hn).2
-  have ub := prefix_le hu (thr S n) (thr S n) le_rfl
-  have lb := prefix_ge hu (thr S n) n ((thr_le_iff hu _ _).mp le_rfl)
-  have eq : pref (IsValue (thr S)) (thr S n) = n := by omega
-  dsimp only [Function.comp_apply,Pi.inv_apply]
-  rw [eq,inv_div]
-
-theorem sharp_third (dyadic : H2) :
-    Tendsto (fun n : ℕ => (primeCounting (thr (IsValue R2) n) : ℝ)/n) atTop (nhds 8) := by
-  have h := prime_index_limit (by norm_num : (0:ℝ)<1/8)
-    (dyadic_window_limit (level_two_from_dyadic dyadic) dyadic)
-  simpa using h
-
 end DerivedRamanujan
-
 
 namespace DerivedRamanujan
 open Nat Filter Real Asymptotics OMA.S_oeis_a192821 DerivedRamanujan.Bounds
@@ -1561,9 +1486,3 @@ end DerivedRamanujan
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a192821.main :=
   DerivedRamanujan.noe_from_dyadic (DerivedRamanujan.dyadic_of_pnt OMAPNT.primeCounting_isEquivalent)
-
-theorem DerivedRamanujan.third_prime_index_limit :
-    Filter.Tendsto (fun n : ℕ =>
-      (Nat.primeCounting (OMA.S_oeis_a192821.thr (OMA.S_oeis_a192821.IsValue OMA.S_oeis_a192821.R2) n) : ℝ)/n)
-      Filter.atTop (nhds 8) :=
-  DerivedRamanujan.sharp_third (DerivedRamanujan.dyadic_of_pnt OMAPNT.primeCounting_isEquivalent)

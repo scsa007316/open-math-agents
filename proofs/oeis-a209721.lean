@@ -20,20 +20,6 @@ theorem itF_add (m n : ℕ) (v : Fin K → ℤ) : itF M (m + n) v = itF M m (itF
   | zero => simp [itF]
   | succ m ih => rw [show m + 1 + n = (m + n) + 1 by omega]; simp only [itF, ih]
 
-theorem itF_lin (n : ℕ) (v : Fin K → ℤ) (j : Fin K) :
-    itF M n v j = ∑ i, v i * itF M n (Pi.single i 1) j := by
-  induction n generalizing j with
-  | zero =>
-    simp only [itF, Pi.single_apply]
-    rw [Finset.sum_eq_single j (fun b _ hb => by simp [Ne.symm hb]) (by simp)]
-    simp
-  | succ n ih =>
-    simp only [itF, stepF]
-    simp_rw [ih, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-    ring
-
 def stepL (v : List ℤ) : List ℤ := (List.finRange K).map fun j => ∑ i : Fin K, M i j * v.getD i 0
 
 def itL : ℕ → List ℤ → List ℤ
@@ -53,12 +39,6 @@ theorem itL_eq (n : ℕ) (v : List ℤ) (j : Fin K) :
     simp only [itL, itF, stepL, stepF]
     rw [getD_map_finRange]
     simp_rw [ih]
-
-def basisL (i : Fin K) : List ℤ := (List.finRange K).map fun k => if k = i then 1 else 0
-
-theorem basisL_getD (i k : Fin K) : (basisL i).getD k 0 = (Pi.single i (1 : ℤ) : Fin K → ℤ) k := by
-  unfold basisL
-  rw [getD_map_finRange, Pi.single_apply]
 
 def stepR (g : Fin K → ℤ) : Fin K → ℤ := fun i => ∑ j, M i j * g j
 
@@ -194,9 +174,9 @@ theorem cntR_succ (n : ℕ) (j : Fin 27) : cntR (n + 1) j = ∑ i, Mn i j * cntR
       rw [hc]
       by_cases h1 : Ok x
       · by_cases h3 : BlockOK (x (Fin.last n)) (rowOf j)
-        · rw [if_pos ⟨h1, h3⟩, if_pos h3, if_pos h1]
-        · rw [if_neg (fun h => h3 h.2), if_neg h3, zero_mul]
-      · rw [if_neg (fun h => h1 h.1), if_neg h1, mul_zero]
+        · grind
+        · grind
+      · grind
     simp only [e, Finset.mul_sum]
     rw [Finset.sum_comm]
   · intro r _ hr
@@ -320,15 +300,15 @@ theorem gap2 (k y : ℕ) (hy : y < 2 ^ k) : p (3 * 2 ^ k + y) ↔ y = 0 := by
   · rintro rfl; exact ⟨k, Or.inr (by simp)⟩
 
 open Classical in
-theorem count_one (q : ℕ → Prop) [DecidablePred q] (m : ℕ) (hm : 0 < m) (h : ∀ y < m, q y ↔ y = 0) :
+theorem count_one (q : ℕ → Prop) [DecidablePred q] (m : ℕ) (h : ∀ y < m, q y ↔ y = 0) (hm : 0 < m := by positivity) :
     Nat.count q m = 1 := by
   rw [Nat.count_eq_card_filter_range]
   rw [show (Finset.range m).filter q = {0} from ?_]
   · simp
   · ext y; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
     constructor
-    · rintro ⟨h1, h2⟩; exact (h y h1).mp h2
-    · rintro rfl; exact ⟨hm, (h 0 hm).mpr rfl⟩
+    · grind
+    · grind
 
 open Classical in
 theorem counts (k : ℕ) : Nat.count p (2 ^ (k + 1)) = 2 * k + 1 ∧ Nat.count p (3 * 2 ^ k) = 2 * k + 2 := by
@@ -338,18 +318,16 @@ theorem counts (k : ℕ) : Nat.count p (2 ^ (k + 1)) = 2 * k + 1 ∧ Nat.count p
     have h1 : p 1 := ⟨0, Or.inl rfl⟩
     have h2 : p 2 := ⟨1, Or.inl rfl⟩
     refine ⟨?_, ?_⟩
-    · simp [Nat.count_succ, h0, h1]
-    · simp [Nat.count_succ, h0, h1, h2]
+    · grind
+    · grind
   | succ k ih =>
-    have hA : Nat.count p (3 * 2 ^ k) = Nat.count p (2 ^ (k + 1)) + 1 := by
-      rw [show 3 * 2 ^ k = 2 ^ (k + 1) + 2 ^ k by rw [pow_succ]; ring, Nat.count_add]
-      rw [count_one _ _ (by positivity) (fun y hy => gap1 k y hy)]
+    have hA : Nat.count p (3 * 2 ^ k) = Nat.count p (2 ^ (k + 1)) + 1 := by grind
     have hB : Nat.count p (2 ^ (k + 2)) = Nat.count p (3 * 2 ^ k) + 1 := by
       rw [show 2 ^ (k + 2) = 3 * 2 ^ k + 2 ^ k by rw [pow_succ, pow_succ]; ring, Nat.count_add]
-      rw [count_one _ _ (by positivity) (fun y hy => gap2 k y hy)]
+      rw [count_one _ _ (fun y hy => gap2 k y hy)]
     have hC : Nat.count p (3 * 2 ^ (k + 1)) = Nat.count p (2 ^ (k + 2)) + 1 := by
       rw [show 3 * 2 ^ (k + 1) = 2 ^ (k + 2) + 2 ^ (k + 1) by rw [pow_succ, pow_succ]; ring, Nat.count_add]
-      rw [count_one _ _ (by positivity) (fun y hy => gap1 (k + 1) y hy)]
+      rw [count_one _ _ (fun y hy => gap1 (k + 1) y hy)]
     rw [show k + 1 + 1 = k + 2 by ring]
     omega
 
@@ -360,7 +338,6 @@ theorem nth_odd (k : ℕ) : Nat.nth p (2 * k + 1) = 2 ^ (k + 1) := by
 theorem nth_even (k : ℕ) : Nat.nth p (2 * k + 2) = 3 * 2 ^ k := by
   classical
   rw [← (counts k).2]; exact Nat.nth_count ⟨k, Or.inr rfl⟩
-
 
 theorem A029744_eq (n : ℕ) : A029744 (n + 1) = Nat.nth p n := by
   unfold A029744 p; rfl

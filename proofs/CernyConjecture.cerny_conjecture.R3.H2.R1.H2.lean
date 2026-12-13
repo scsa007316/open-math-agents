@@ -82,11 +82,7 @@ lemma tail_identity (B : Mat n) (x : Fin n → ℝ) (hx : mass x = 0) (d : ℕ �
   apply sum_congr rfl
   intro j hj
   rw [← sum_filter, step, Finset.mul_sum]
-  have h : (range n).filter (fun i => i < j) = range j := by
-    ext i
-    simp only [mem_filter, mem_range]
-    have := mem_range.mp hj
-    omega
+  have h : (range n).filter (fun i => i < j) = range j := by grind
   rw [h]
 
 end CernySpectrum
@@ -174,8 +170,7 @@ lemma equal_short {L : Finset (Arrow n)} {B : Mat n} (hb : Compatible L B)
   obtain ⟨t,ht,hp⟩ := stable htail (allLetters L)
   let P := B + t • allLetters L
   let d (i : ℕ) := mass ((P^(i+1)) *ᵥ x) - mass ((P^i) *ᵥ x)
-  have hd (i : ℕ) : mass ((P^(i+1)) *ᵥ x) = mass ((P^i) *ᵥ x) + d i := by
-    simp [d]
+  have hd (i : ℕ) : mass ((P^(i+1)) *ᵥ x) = mass ((P^i) *ᵥ x) + d i := by grind
   have hn (i : ℕ) (hi : i ∈ range n) : 0 ≤ d i := by
     have hr := mem_range.mp hi
     have hstep (g : Arrow n) (hg : g ∈ L) : 0 ≤ mass (((P^i) *ᵥ x) ∘ g) :=
@@ -315,14 +310,11 @@ theorem spectral_bound {L : Finset (Arrow n)} {B : Mat n} (hn : 2 ≤ n)
         refine ⟨u ++ w, ?_, ?_, ?_⟩
         · intro f hf
           exact (List.mem_append.mp hf).elim (hu f) (hw f)
-        · rw [List.length_append, Nat.succ_mul]
-          omega
+        · grind
         · intro i
           rw [track_append]
           exact (mem_filter.mp (hc' i)).2
-      · have he : S = univ := eq_of_subset_of_card_le (subset_univ _)
-          (by simpa using Nat.le_of_not_lt hlt)
-        exact ⟨[], by simp [valid], by simp, by simp [he]⟩
+      · grind
   have pair : ∃ f ∈ L, ∃ q, 2 ≤ (back f {q}).card := by
     obtain ⟨w,hw,q,hq⟩ := hr
     have hi : ¬ ∀ f ∈ L, Function.Injective f := by
@@ -358,9 +350,8 @@ theorem spectral_bound {L : Finset (Arrow n)} {B : Mat n} (hn : 2 ≤ n)
   · intro g hg'
     rcases List.mem_append.mp hg' with h | h
     · exact hw g h
-    · simpa [List.mem_singleton.mp h] using hf
-  · rw [List.length_append, List.length_singleton]
-    omega
+    · grind
+  · grind
   · intro i
     rw [track_append]
     exact mem_singleton.mp (mem_filter.mp (hg i)).2
@@ -419,7 +410,7 @@ lemma cycle_test (hn : 0 < n) (g : Equiv.Perm (Fin n)) (hc : g.IsCycle)
     apply sum_eq_zero
     intro j hj
     split
-    · exact zero _ (by omega) (mem_range.mp hj)
+    · grind
     · rfl
   rw [hu]
   norm_num
@@ -453,7 +444,7 @@ lemma bellman (hn : 2 ≤ n) (h : Finset (Fin n) → ℕ)
         obtain ⟨w,hw,hs'⟩ := ih _ (by omega : h (S.image f) ≤ k)
         exact ⟨f :: w, valid_cons.mpr ⟨mem_filter.mpr ⟨mem_univ _,hf⟩,hw⟩,
           by simpa [track, image_image] using hs'⟩
-      · exact ⟨[], by simp [valid], by simp [track, Nat.le_of_not_lt hS]⟩
+      · grind
   have hr : Sync L := by
     obtain ⟨w,hw,hc'⟩ := reset (h univ) univ le_rfl
     let a : Fin n := ⟨0,by omega⟩
@@ -483,31 +474,6 @@ end CernySpectrum
 end
 
 noncomputable section
-namespace CernySpectrum
-open Finset Matrix
-variable {n : ℕ}
-
-/-- It suffices to check the column sums and characteristic polynomial
-of a nonnegative sum of letter matrices. Weights may vanish even on
-letters that are indispensable for synchronization. -/
-theorem weighted_bound {L : Finset (Arrow n)} {B : Mat n} (hn : 2 ≤ n)
-    (w : Arrow n → ℝ) (hw : ∀ g ∈ L, 0 ≤ w g)
-    (hb : B = ∑ g ∈ L, (w g) • letter g)
-    (hcol : ∀ j, ∑ i, B i j = 1) (ht : PositiveTails B) (hr : Sync L) :
-    ∃ u, valid L u ∧ u.length ≤ (n-1)^2 ∧ ∃ q, ∀ i, track u i = q := by
-  apply spectral_bound hn _ ht _ hr
-  · intro x f hx
-    rw [hb, Matrix.sum_mulVec]
-    simp only [mass, Function.comp_apply, Finset.sum_apply, Matrix.smul_mulVec,
-      Pi.smul_apply, smul_eq_mul, letter_act]
-    rw [sum_comm]
-    exact sum_nonneg fun g hg => by rw [← mul_sum]; exact mul_nonneg (hw g hg) (hx g hg)
-  · intro x
-    simp only [mass, Matrix.mulVec, dotProduct]
-    rw [sum_comm]
-    simp_rw [← sum_mul, hcol, one_mul]
-
-end CernySpectrum
 end
 
 theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R3_H2_R1.H2 := by

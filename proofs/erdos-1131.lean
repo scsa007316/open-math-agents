@@ -1,14 +1,13 @@
 import OMAStatements.S_erdos_1131
+open OMA.S_erdos_1131 (functional)
 
 /-!
-This proof ports the Chebyshev comparison argument of @seanm27lol and the
 contributors to erdos-1131-lean, under the Apache License, Version 2.0.
 Source: https://github.com/seanm27lol/erdos-1131-lean/tree/31574acf09ae50430c08da92288800fe7d26c7fd
 License: Apache-2.0, reproduced at the end of this file.
 Changes: combined the source modules and updated APIs for the desk toolchain.
 -/
 
--- Credit: @Ciphore
 
 /-!
 # Definitions and elementary facts for Erdős Problem 1131
@@ -26,11 +25,6 @@ namespace Erdos1131
 def Admissible {n : ℕ} (x : Fin n ↪ ℝ) : Prop :=
   ∀ k, x k ∈ Set.Icc (-1 : ℝ) 1
 
-noncomputable def functional {n : ℕ} (x : Fin n ↪ ℝ) : ℝ :=
-  ∫ t in (-1 : ℝ)..1,
-    ∑ k : Fin n,
-      ((Lagrange.basis Finset.univ (x : Fin n → ℝ) k).eval t) ^ 2
-
 def values (n : ℕ) : Set ℝ :=
   {y | ∃ x : Fin n ↪ ℝ, Admissible x ∧ functional x = y}
 
@@ -39,29 +33,6 @@ noncomputable def M (n : ℕ) : ℝ :=
 
 noncomputable def scaledDefect (n : ℕ) : ℝ :=
   ((n + 1 : ℕ) : ℝ) * (2 - M (n + 1))
-
-/-- A canonical admissible configuration, used only to show nonemptiness. -/
-noncomputable def canonicalNodes (n : ℕ) : Fin n ↪ ℝ where
-  toFun k := (k : ℝ) / (n + 1 : ℕ)
-  inj' := by
-    intro i j hij
-    apply Fin.ext
-    have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    exact_mod_cast (div_left_inj' hn).mp hij
-
-theorem canonicalNodes_admissible (n : ℕ) : Admissible (canonicalNodes n) := by
-  intro k
-  constructor
-  · change (-1 : ℝ) ≤ (k : ℝ) / (n + 1 : ℕ)
-    have : 0 ≤ (k : ℝ) / (n + 1 : ℕ) := by positivity
-    linarith
-  · change (k : ℝ) / (n + 1 : ℕ) ≤ 1
-    apply div_le_one_of_le₀
-    · exact_mod_cast (Nat.le_of_lt (k.isLt.trans (Nat.lt_succ_self n)))
-    · positivity
-
-theorem values_nonempty (n : ℕ) : (values n).Nonempty :=
-  ⟨functional (canonicalNodes n), canonicalNodes n, canonicalNodes_admissible n, rfl⟩
 
 theorem functional_nonneg {n : ℕ} (x : Fin n ↪ ℝ) : 0 ≤ functional x := by
   apply intervalIntegral.integral_nonneg_of_forall
@@ -74,29 +45,9 @@ theorem values_bddBelow (n : ℕ) : BddBelow (values n) :=
     rintro y ⟨x, -, rfl⟩
     exact functional_nonneg x⟩
 
-theorem M_nonneg (n : ℕ) : 0 ≤ M n :=
-  le_csInf (values_nonempty n) fun _ hy ↦
-    let ⟨x, _, hxy⟩ := hy
-    hxy ▸ functional_nonneg x
-
 theorem M_le_functional {n : ℕ} (x : Fin n ↪ ℝ) (hx : Admissible x) :
     M n ≤ functional x :=
   csInf_le (values_bddBelow n) ⟨x, hx, rfl⟩
-
-theorem basis_intervalIntegrable {n : ℕ} (x : Fin n ↪ ℝ) (k : Fin n) :
-    IntervalIntegrable
-      (fun t : ℝ ↦ (Lagrange.basis Finset.univ (x : Fin n → ℝ) k).eval t)
-      MeasureTheory.volume (-1) 1 :=
-  (Polynomial.continuous _).intervalIntegrable _ _
-
-theorem sum_sq_intervalIntegrable {n : ℕ} (x : Fin n ↪ ℝ) :
-    IntervalIntegrable
-      (fun t : ℝ ↦
-        ∑ k : Fin n,
-          ((Lagrange.basis Finset.univ (x : Fin n → ℝ) k).eval t) ^ 2)
-      MeasureTheory.volume (-1) 1 := by
-  apply Continuous.intervalIntegrable
-  fun_prop
 
 theorem basis_eval_self {n : ℕ} (x : Fin n ↪ ℝ) (k : Fin n) :
     (Lagrange.basis Finset.univ (x : Fin n → ℝ) k).eval (x k) = 1 := by
@@ -106,33 +57,6 @@ theorem basis_eval_of_ne {n : ℕ} (x : Fin n ↪ ℝ) {j k : Fin n} (hjk : j �
     (Lagrange.basis Finset.univ (x : Fin n → ℝ) k).eval (x j) = 0 := by
   exact Lagrange.eval_basis_of_ne (Ne.symm hjk) (Finset.mem_univ j)
 
-theorem basis_eq_product {n : ℕ} (x : Fin n ↪ ℝ) (k : Fin n) :
-    Lagrange.basis Finset.univ (x : Fin n → ℝ) k =
-      ∏ i ∈ (Finset.univ.erase k),
-        Polynomial.C ((x k - x i)⁻¹) * (Polynomial.X - Polynomial.C (x i)) := by
-  simp only [Lagrange.basis, Lagrange.basisDivisor]
-
-theorem basis_eval_eq_product {n : ℕ} (x : Fin n ↪ ℝ) (k : Fin n) (t : ℝ) :
-    (Lagrange.basis Finset.univ (x : Fin n → ℝ) k).eval t =
-      ∏ i ∈ (Finset.univ.erase k), (t - x i) / (x k - x i) := by
-  rw [basis_eq_product]
-  simp only [Polynomial.eval_prod, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_sub, Polynomial.eval_X, div_eq_inv_mul]
-
-theorem node_sub_ne_zero {n : ℕ} (x : Fin n ↪ ℝ) {i j : Fin n}
-    (hij : i ≠ j) :
-    x i - x j ≠ 0 :=
-  sub_ne_zero.mpr (x.injective.ne hij)
-
-theorem lagrange_denominator_ne_zero {n : ℕ} (x : Fin n ↪ ℝ) (k : Fin n) :
-    ∏ i ∈ Finset.univ.erase k, (x k - x i) ≠ 0 := by
-  apply Finset.prod_ne_zero_iff.mpr
-  intro i hi
-  exact node_sub_ne_zero x (Finset.ne_of_mem_erase hi).symm
-
-theorem sq_eq_abs_sq (a : ℝ) : a ^ 2 = |a| ^ 2 := by
-  rw [sq_abs]
-
 def permuteNodes {n : ℕ} (x : Fin n ↪ ℝ) (e : Fin n ≃ Fin n) : Fin n ↪ ℝ :=
   e.toEmbedding.trans x
 
@@ -140,45 +64,6 @@ def permuteNodes {n : ℕ} (x : Fin n ↪ ℝ) (e : Fin n ≃ Fin n) : Fin n ↪
 theorem permuteNodes_apply {n : ℕ} (x : Fin n ↪ ℝ) (e : Fin n ≃ Fin n) (k : Fin n) :
     permuteNodes x e k = x (e k) :=
   rfl
-
-theorem admissible_permuteNodes {n : ℕ} {x : Fin n ↪ ℝ} (e : Fin n ≃ Fin n)
-    (hx : Admissible x) : Admissible (permuteNodes x e) :=
-  fun k ↦ hx (e k)
-
-theorem basis_permuteNodes {n : ℕ} (x : Fin n ↪ ℝ) (e : Fin n ≃ Fin n)
-    (k : Fin n) :
-    Lagrange.basis Finset.univ (permuteNodes x e : Fin n → ℝ) k =
-      Lagrange.basis Finset.univ (x : Fin n → ℝ) (e k) := by
-  simp only [Lagrange.basis, permuteNodes_apply]
-  apply Finset.prod_equiv e
-  · intro i
-    simp
-  · intro i hi
-    rfl
-
-theorem functional_permuteNodes {n : ℕ} (x : Fin n ↪ ℝ) (e : Fin n ≃ Fin n) :
-    functional (permuteNodes x e) = functional x := by
-  unfold functional
-  congr 1
-  funext t
-  simp_rw [basis_permuteNodes]
-  exact e.sum_comp (fun k : Fin n ↦
-    ((Lagrange.basis Finset.univ (x : Fin n → ℝ) k).eval t) ^ 2)
-
-theorem M_one : M 1 = 2 := by
-  have hvalues : values 1 = {2} := by
-    ext y
-    constructor
-    · rintro ⟨x, -, rfl⟩
-      simp [functional]
-      norm_num
-    · intro hy
-      rw [Set.mem_singleton_iff] at hy
-      subst y
-      exact ⟨canonicalNodes 1, canonicalNodes_admissible 1, by
-        simp [functional]
-        norm_num⟩
-  rw [M, hvalues, csInf_singleton]
 
 end Erdos1131
 
@@ -254,8 +139,7 @@ theorem scaled_comparison_of_functional_le
   have hNrLarge : (24780 : ℝ) ≤ N := by exact_mod_cast hN
   have hdefect :
       107 / (105 * (N : ℝ)) - 118 / (N : ℝ) ^ 2 ≤
-        2 - functional x := by
-    linarith
+        2 - functional x := by grind
   have harithmetic :
       (106 : ℝ) / 105 ≤
         ((N + 1 : ℕ) : ℝ) *
@@ -435,9 +319,7 @@ theorem abs_chebH_entry_le_two (N : ℕ) (i j : Fin (N + 1)) :
 
 theorem chebH_diag (N : ℕ) (i : Fin (N + 1)) :
     chebH N i i = 1 + chebMoment i.val := by
-  have hii : (i.val + i.val) / 2 = i.val := by
-    rw [← Nat.two_mul i.val, Nat.mul_div_cancel_left]
-    norm_num
+  have hii : (i.val + i.val) / 2 = i.val := by grind
   rw [chebH, if_pos (show SameParity i.val i.val from rfl)]
   rw [hii, Nat.dist_self, Nat.zero_div, chebMoment_zero, add_comm]
 
@@ -469,14 +351,8 @@ theorem chebDInvEntry_fin_eq
     · subst i
       simp [chebDInvEntry, hN.ne']
       norm_num
-    · have hival0 : i.val ≠ 0 := by
-        intro h
-        apply hi0
-        exact Fin.ext h
-      have hivalN : i.val ≠ N := by
-        intro h
-        apply hiN
-        exact Fin.ext h
+    · have hival0 : i.val ≠ 0 := by grind
+      have hivalN : i.val ≠ N := by grind
       simp [chebDInvEntry, hi0, hiN, hival0, hivalN]
 
 theorem sum_mul_chebDInvEntry
@@ -490,10 +366,7 @@ theorem sum_mul_chebDInvEntry
         (1 - (if i = 0 then 1 / 2 else 0) -
           (if i = Fin.last N then 1 / 7 else 0))) =
         ∑ i, (f i - (if i = 0 then f i / 2 else 0) -
-          (if i = Fin.last N then f i / 7 else 0)) := by
-            apply Finset.sum_congr rfl
-            intro i _
-            split_ifs <;> ring
+          (if i = Fin.last N then f i / 7 else 0)) := by grind
     _ = (∑ i, f i) - f 0 / 2 - f (Fin.last N) / 7 := by
       simp only [Finset.sum_sub_distrib]
       simp
@@ -677,12 +550,9 @@ theorem sum_dist_div_two_right_le
           (i.val.dist j.val / 2 - 1) + 1 := by omega
     calc
       (1 / 6 : ℝ) ^ (i.val.dist j.val / 2) =
-          (1 / 6 : ℝ) ^ ((i.val.dist j.val / 2 - 1) + 1) := by
-            exact congrArg (fun e : ℕ => (1 / 6 : ℝ) ^ e) hexp
+          (1 / 6 : ℝ) ^ ((i.val.dist j.val / 2 - 1) + 1) := by grind
       _ = (1 / 6 : ℝ) *
-          (1 / 6 : ℝ) ^ (i.val.dist j.val / 2 - 1) := by
-            rw [pow_succ]
-            ring
+          (1 / 6 : ℝ) ^ (i.val.dist j.val / 2 - 1) := by grind
   rw [hshift]
   have hgeom := sum_one_sixth_pow_le
     (sameParityRightIndices N i)
@@ -712,10 +582,8 @@ theorem sum_dist_div_two_le
     simp only [sameParityIndices, sameParityRightIndices,
       Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
-    · rintro ⟨hp, hj⟩
-      exact ⟨hp, Nat.lt_of_not_ge hj⟩
-    · rintro ⟨hp, hj⟩
-      exact ⟨hp, Nat.not_le_of_lt hj⟩
+    · grind
+    · grind
   rw [← Finset.sum_filter_add_sum_filter_not
       (sameParityIndices N i) (fun j => j.val ≤ i.val)
       (fun j => (1 / 6 : ℝ) ^ (i.val.dist j.val / 2)),
@@ -807,7 +675,7 @@ theorem absRowSum_mul_le {m n p : Type*} [Fintype n] [Fintype p]
 
 theorem rowBound_mul {m n p : Type*} [Fintype n] [Fintype p]
     {A : Matrix m n ℝ} {B : Matrix n p ℝ} {c d : ℝ}
-    (hA : RowBound A c) (hB : RowBound B d) (hd : 0 ≤ d) :
+    (hA : RowBound A c) (hB : RowBound B d) (hd : 0 ≤ d := by norm_num) :
     RowBound (A * B) (c * d) := by
   intro i
   refine (absRowSum_mul_le A B i).trans ?_
@@ -850,7 +718,7 @@ theorem rowBound_chebY_of_rowBound_chebK
     (hK : RowBound (chebK N) (13 / 10)) :
     RowBound (chebY N) (13 / (5 * N)) := by
   have hprod : RowBound (chebDInv N * chebK N) (1 * (13 / 10)) :=
-    rowBound_mul (rowBound_chebDInv N) hK (by norm_num)
+    rowBound_mul (rowBound_chebDInv N) hK
   have hsmul := rowBound_smul hprod (2 / (N : ℝ))
   rw [chebY]
   convert hsmul using 1
@@ -933,7 +801,7 @@ theorem rowBound_chebInverseRemainder
     rowBound_mul hY hY (by positivity)
   have hYYZ : RowBound (chebY N * chebY N * chebZ N)
       (((13 / (5 * N : ℝ)) * (13 / (5 * N : ℝ))) * 2) :=
-    rowBound_mul hYY hZ (by norm_num)
+    rowBound_mul hYY hZ
   have hscaledD :
       RowBound ((2 / (N : ℝ)) • chebDInv N) (2 / (N : ℝ)) := by
     have h := rowBound_smul (rowBound_chebDInv N) (2 / (N : ℝ))
@@ -1034,16 +902,10 @@ lemma dist_half_pos_of_mem_sameParityOffDiag
   unfold SameParity at hj
   rcases le_total i.val j.val with hij | hji
   · rw [Nat.dist_eq_sub_of_le hij]
-    have hne : i.val ≠ j.val := by
-      intro h
-      apply hj.2
-      exact Fin.ext h.symm
+    have hne : i.val ≠ j.val := by grind
     omega
   · rw [Nat.dist_comm, Nat.dist_eq_sub_of_le hji]
-    have hne : i.val ≠ j.val := by
-      intro h
-      apply hj.2
-      exact Fin.ext h.symm
+    have hne : i.val ≠ j.val := by grind
     omega
 
 lemma dist_half_le_add_half_of_sameParity
@@ -1165,10 +1027,7 @@ lemma sum_neg_chebMoment_mul_pow_le
           exact_mod_cast hcard
         nlinarith
   let t := s.filter fun x ↦ e x ≠ 1
-  have ht_two : ∀ x ∈ t, 2 ≤ e x := by
-    intro x hx
-    have hx' := (Finset.mem_filter.mp hx)
-    exact (show 1 ≤ e x from hpos x hx'.1).lt_of_ne hx'.2.symm
+  have ht_two : ∀ x ∈ t, 2 ≤ e x := by grind
   have htinj : Set.InjOn (fun x ↦ e x - 2) t := by
     intro a ha b hb hab
     apply hinj (Finset.mem_filter.mp ha).1 (Finset.mem_filter.mp hb).1
@@ -1192,8 +1051,7 @@ lemma sum_neg_chebMoment_mul_pow_le
             rw [← pow_add]
             congr 2
             exact (Nat.add_sub_of_le (ht_two x hx)).symm
-      _ ≤ q ^ 2 * (6 / 5) := by
-        gcongr
+      _ ≤ q ^ 2 * (6 / 5) := by grind
       _ = (1 : ℝ) / 30 := by norm_num
   have htail :
       (∑ x ∈ t, (-chebMoment (e x)) * q ^ (e x)) ≤
@@ -1205,8 +1063,7 @@ lemma sum_neg_chebMoment_mul_pow_le
             exact neg_chebMoment_le_fifteenth (ht_two x hx)
       _ = (1 / 15) * ∑ x ∈ t, q ^ (e x) := by
         rw [Finset.mul_sum]
-      _ ≤ (1 / 15) * (1 / 30) := by
-        gcongr
+      _ ≤ (1 / 15) * (1 / 30) := by grind
       _ = (1 : ℝ) / 450 := by norm_num
   rw [← Finset.sum_filter_add_sum_filter_not
     s (fun x ↦ e x = 1)
@@ -1448,9 +1305,7 @@ lemma neg_chebH_mul_chebK_tail_row_le
       have hp := (mem_sameParityOffDiag_iff.mp hj).1
       have hr := dist_half_pos_of_mem_sameParityOffDiag hj
       have hrs := dist_half_le_add_half_of_sameParity hp
-      have hs : 3 ≤ (i.val + j.val) / 2 := by
-        have : 3 ≤ i.val / 2 := by omega
-        omega
+      have hs : 3 ≤ (i.val + j.val) / 2 := by grind
       have has := neg_chebMoment_le_thirtyFive hs
       have har := neg_chebMoment_le_third (show 1 ≤ i.val.dist j.val / 2 by omega)
       have hqs : 0 ≤ q ^ ((i.val + j.val) / 2) := by positivity
@@ -1485,17 +1340,11 @@ lemma neg_chebH_mul_chebK_tail_row_le
           ((26 / 225 : ℝ) + (1 / 35) * (2 / 5) +
             (2 / 3) *
               ∑ j ∈ sameParityOffDiag N i,
-                q ^ ((i.val + j.val) / 2)) := by
-      gcongr
+                q ^ ((i.val + j.val) / 2)) := by grind
     _ ≤ (1 : ℝ) / 15 +
         (1 / 3) *
           ∑ j ∈ sameParityOffDiag N i,
-            q ^ ((i.val + j.val) / 2) := by
-      have hq :
-          0 ≤ ∑ j ∈ sameParityOffDiag N i,
-            q ^ ((i.val + j.val) / 2) :=
-        Finset.sum_nonneg fun _ _ ↦ by positivity
-      nlinarith
+            q ^ ((i.val + j.val) / 2) := by grind
 
 lemma offDiagRow_ge_of_six_le
     {N : ℕ} (i : Fin (N + 1)) (hi : 6 ≤ i.val) :
@@ -1646,8 +1495,7 @@ lemma interiorIndices_card
     (interiorIndices N).card = N - 1 := by
   have hlast :
       Fin.last N ∈
-        (Finset.univ : Finset (Fin (N + 1))).erase 0 := by
-    simp [Fin.last, hN.ne']
+        (Finset.univ : Finset (Fin (N + 1))).erase 0 := by grind
   rw [interiorIndices, Finset.card_erase_of_mem hlast,
     Finset.card_erase_of_mem (Finset.mem_univ (0 : Fin (N + 1)))]
   simp
@@ -1658,14 +1506,8 @@ lemma mem_interiorIndices
     0 < i.val ∧ i.val < N := by
   simp only [interiorIndices, Finset.mem_erase, Finset.mem_univ,
     and_true] at hi
-  have hi0 : i.val ≠ 0 := by
-    intro h
-    apply hi.2
-    exact Fin.ext h
-  have hiN : i.val ≠ N := by
-    intro h
-    apply hi.1
-    exact Fin.ext h
+  have hi0 : i.val ≠ 0 := by grind
+  have hiN : i.val ≠ N := by grind
   omega
 
 lemma sum_chebMoment_interior_ge
@@ -1674,8 +1516,7 @@ lemma sum_chebMoment_interior_ge
       -(1 : ℝ) / 2 := by
   have hlast :
       Fin.last N ∈
-        (Finset.univ : Finset (Fin (N + 1))).erase 0 := by
-    simp [Fin.last, hN.ne']
+        (Finset.univ : Finset (Fin (N + 1))).erase 0 := by grind
   have hzero := Finset.sum_erase_add
     (Finset.univ : Finset (Fin (N + 1)))
     (fun i ↦ chebMoment i.val)
@@ -1715,8 +1556,7 @@ lemma sum_chebMoment_interior_ge
     apply (div_le_iff₀ hden).2
     nlinarith
   have hnegfrac :
-      -(1 : ℝ) / 2 ≤ -(N : ℝ) / (2 * N + 1) := by
-    simpa only [neg_div] using neg_le_neg hfrac
+      -(1 : ℝ) / 2 ≤ -(N : ℝ) / (2 * N + 1) := by grind
   linarith
 
 lemma chebK_diag (N : ℕ) (i : Fin (N + 1)) :
@@ -1780,8 +1620,7 @@ lemma total_diag_ge
         Finset.sum_const, nsmul_eq_mul]
       ring
     _ ≥ (N : ℝ) / 2 - 3 / 4 := by
-      have hc : ((interiorIndices N).card : ℝ) = (N - 1 : ℕ) := by
-        exact_mod_cast hcard
+      have hc : ((interiorIndices N).card : ℝ) = (N - 1 : ℕ) := by grind
       rw [hc]
       have hNcast : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by
         rw [Nat.cast_sub hN]
@@ -1886,7 +1725,6 @@ theorem trace_firstOrder_lower_bound
 end
 
 end Erdos1131.ChebyshevFirstOrder
-
 
 /-!
 # The explicit Chebyshev comparison nodes
@@ -2020,8 +1858,8 @@ theorem exists_chebQ_root_between {n : ℕ} (hn : 2 ≤ n) (k : Fin n) :
       (0 : ℝ) ∈ [[(chebQ n).eval a, (chebQ n).eval c]] := by
     rw [mem_uIcc]
     rcases (mul_neg_iff.mp hsign) with h | h
-    · exact Or.inr ⟨h.2.le, h.1.le⟩
-    · exact Or.inl ⟨h.1.le, h.2.le⟩
+    · grind
+    · grind
   have hiv :=
     intermediate_value_uIcc
       ((Polynomial.continuous (chebQ n)).continuousOn) hzero
@@ -2409,11 +2247,6 @@ private theorem complexLiftedChebQ_eq_prod_quadratic
   intro i _
   simp [complexQuadratic]
 
-private theorem complexLiftedChebQ_ne_zero {n : ℕ} (hn : 2 ≤ n) :
-    complexLiftedChebQ n ≠ 0 := by
-  rw [complexLiftedChebQ_eq_prod_quadratic hn]
-  exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ complexQuadratic_ne_zero _
-
 private noncomputable def complexLiftedPowerSum (n m : ℕ) : ℂ :=
   ((complexLiftedChebQ n).roots.map fun z ↦ z ^ m).sum
 
@@ -2476,7 +2309,7 @@ private theorem complexLiftedChebQ_monic {n : ℕ} (hn : 2 ≤ n) :
     (fun i : Fin n ↦ complexQuadratic (chebNodes n hn i))
     (fun i _ ↦ complexQuadratic_monic _)
 
-private theorem complexLiftedChebQ_natDegree {n : ℕ} (hn : 2 ≤ n) :
+private theorem complexLiftedChebQ_natDegree {n : ℕ} (hn : 2 ≤ n := by omega) :
     (complexLiftedChebQ n).natDegree = 2 * n := by
   rw [complexLiftedChebQ_eq_prod_quadratic hn]
   calc
@@ -2502,7 +2335,7 @@ private theorem complexLiftedChebQ_coeff (n k : ℕ) :
     Polynomial.coeff_X_pow, Polynomial.coeff_one]
 
 private theorem rootPowerSum_newton (p : ℂ[X]) (hp : p.Monic)
-    {k : ℕ} (hk : 0 < k) (hkdeg : k ≤ p.natDegree) :
+    {k : ℕ} (hkdeg : k ≤ p.natDegree) (hk : 0 < k := by omega) :
     rootPowerSum p k =
       -(k : ℂ) * p.coeff (p.natDegree - k) -
         ∑ a ∈ Finset.HasAntidiagonal.antidiagonal k with a.1 ∈ Set.Ioo 0 k,
@@ -2541,7 +2374,7 @@ private theorem rootPowerSum_newton (p : ℂ[X]) (hp : p.Monic)
       exact (le_trans (le_of_lt hai.2) hkdeg)
 
 private theorem complexLiftedChebQ_coeff_from_top {n k : ℕ}
-    (hk : 0 < k) (hkmax : k ≤ 2 * n - 2) :
+    (hkmax : k ≤ 2 * n - 2) (hk : 0 < k := by omega) :
     (complexLiftedChebQ n).coeff (2 * n - k) =
       -(1 / 6 : ℂ) * (if k = 2 then 1 else 0) -
         (1 / 6 : ℂ) * (if k = 2 * n - 2 then 1 else 0) := by
@@ -2596,7 +2429,7 @@ private theorem complexLiftedChebQ_newton_inner_sum {n k : ℕ}
     simp [hjne]
 
 private theorem complexLiftedPowerSum_recurrence {n k : ℕ}
-    (hn : 2 ≤ n) (hk : 3 ≤ k) (hkmax : k ≤ 2 * n - 2) :
+    (hn : 2 ≤ n) (hkmax : k ≤ 2 * n - 2) (hk : 3 ≤ k := by omega) :
     complexLiftedPowerSum n k =
       (1 / 6 : ℂ) * complexLiftedPowerSum n (k - 2) +
         if k = 2 * n - 2 then (k : ℂ) * (1 / 6 : ℂ) else 0 := by
@@ -2605,9 +2438,9 @@ private theorem complexLiftedPowerSum_recurrence {n k : ℕ}
     omega
   change rootPowerSum (complexLiftedChebQ n) k = _
   rw [rootPowerSum_newton (complexLiftedChebQ n)
-      (complexLiftedChebQ_monic hn) (by omega) hkdeg,
+      (complexLiftedChebQ_monic hn) hkdeg,
     complexLiftedChebQ_natDegree hn,
-    complexLiftedChebQ_coeff_from_top (by omega) hkmax,
+    complexLiftedChebQ_coeff_from_top hkmax,
     complexLiftedChebQ_newton_inner_sum hk hkmax]
   have hk2 : k ≠ 2 := by omega
   have htop2 : 2 * n - 2 ≠ 2 := by omega
@@ -2617,7 +2450,7 @@ private theorem complexLiftedPowerSum_recurrence {n k : ℕ}
   · simp [hk2, htop]
 
 private theorem complexLiftedChebQ_newton_inner_sum_small {n k : ℕ}
-    (hk : 0 < k) (hksmall : k ≤ 2) (hkmax : k ≤ 2 * n - 2) :
+    (hkmax : k ≤ 2 * n - 2) (hk : 0 < k := by omega) (hksmall : k ≤ 2 := by omega) :
     (∑ a ∈ Finset.HasAntidiagonal.antidiagonal k with a.1 ∈ Set.Ioo 0 k,
         (complexLiftedChebQ n).coeff (2 * n - a.1) *
           rootPowerSum (complexLiftedChebQ n) a.2) = 0 := by
@@ -2638,10 +2471,10 @@ private theorem complexLiftedPowerSum_one {n : ℕ} (hn : 2 ≤ n) :
     omega
   change rootPowerSum (complexLiftedChebQ n) 1 = 0
   rw [rootPowerSum_newton (complexLiftedChebQ n)
-      (complexLiftedChebQ_monic hn) (by omega) hkdeg,
+      (complexLiftedChebQ_monic hn) hkdeg,
     complexLiftedChebQ_natDegree hn,
-    complexLiftedChebQ_coeff_from_top (by omega) hkmax,
-    complexLiftedChebQ_newton_inner_sum_small (by omega) (by omega) hkmax]
+    complexLiftedChebQ_coeff_from_top hkmax,
+    complexLiftedChebQ_newton_inner_sum_small hkmax]
   norm_num
   omega
 
@@ -2654,25 +2487,25 @@ private theorem complexLiftedPowerSum_two {n : ℕ} (hn : 3 ≤ n) :
     omega
   change rootPowerSum (complexLiftedChebQ n) 2 = _
   rw [rootPowerSum_newton (complexLiftedChebQ n)
-      (complexLiftedChebQ_monic hn2) (by omega) hkdeg,
+      (complexLiftedChebQ_monic hn2) hkdeg,
     complexLiftedChebQ_natDegree hn2,
-    complexLiftedChebQ_coeff_from_top (by omega) hkmax,
-    complexLiftedChebQ_newton_inner_sum_small (by omega) (by omega) hkmax]
+    complexLiftedChebQ_coeff_from_top hkmax,
+    complexLiftedChebQ_newton_inner_sum_small hkmax]
   have htop : 2 ≠ 2 * n - 2 := by omega
   simp [htop]
 
 private theorem complexLiftedPowerSum_two_at_two :
     complexLiftedPowerSum 2 2 = 4 * (1 / 6 : ℂ) := by
   have hkdeg : 2 ≤ (complexLiftedChebQ 2).natDegree := by
-    rw [complexLiftedChebQ_natDegree (by omega)]
+    rw [complexLiftedChebQ_natDegree]
     omega
   change rootPowerSum (complexLiftedChebQ 2) 2 = _
   rw [rootPowerSum_newton (complexLiftedChebQ 2)
-      (complexLiftedChebQ_monic (by omega)) (by omega) hkdeg,
-    complexLiftedChebQ_natDegree (by omega),
-    complexLiftedChebQ_coeff_from_top (n := 2) (k := 2) (by omega) (by omega),
+      (complexLiftedChebQ_monic (by omega)) hkdeg,
+    complexLiftedChebQ_natDegree,
+    complexLiftedChebQ_coeff_from_top (n := 2) (k := 2) (by omega),
     complexLiftedChebQ_newton_inner_sum_small
-      (n := 2) (k := 2) (by omega) (by omega) (by omega)]
+      (n := 2) (k := 2) (by omega)]
   norm_num
 
 private theorem complexLiftedPowerSum_of_odd {n m : ℕ}
@@ -2684,7 +2517,7 @@ private theorem complexLiftedPowerSum_of_odd {n m : ℕ}
       simpa using complexLiftedPowerSum_one hn
   | succ r ih =>
       rw [complexLiftedPowerSum_recurrence hn (k := 2 * (r + 1) + 1)
-        (by omega) hm]
+        hm]
       have htop : 2 * (r + 1) + 1 ≠ 2 * n - 2 := by omega
       rw [if_neg htop]
       rw [show 2 * (r + 1) + 1 - 2 = 2 * r + 1 by omega,
@@ -2702,7 +2535,7 @@ private theorem complexLiftedPowerSum_even_lt_top {n r : ℕ}
         have hn3 : 3 ≤ n := by omega
         simpa using complexLiftedPowerSum_two hn3
       · rw [complexLiftedPowerSum_recurrence hn (k := 2 * (r + 1))
-          (by omega) (by omega)]
+          (by omega)]
         have htop : 2 * (r + 1) ≠ 2 * n - 2 := by omega
         rw [if_neg htop]
         rw [show 2 * (r + 1) - 2 = 2 * r by omega,
@@ -2718,7 +2551,7 @@ private theorem complexLiftedPowerSum_top {n : ℕ} (hn : 2 ≤ n) :
   · rw [complexLiftedPowerSum_two_at_two]
     ring
   · rw [complexLiftedPowerSum_recurrence (by omega)
-      (k := 2 * n - 2) (by omega) le_rfl, if_pos rfl]
+      (k := 2 * n - 2) le_rfl, if_pos rfl]
     rw [show 2 * n - 2 - 2 = 2 * (n - 2) by omega,
       complexLiftedPowerSum_even_lt_top (by omega) (by omega) le_rfl]
     rw [show n - 1 = (n - 2) + 1 by omega, pow_succ]
@@ -2860,11 +2693,7 @@ theorem integral_eval_T_nat_of_even (n : ℕ) (hn : Even n) :
     (∫ x in (-1 : ℝ)..1, (T ℝ (n : ℤ)).eval x) =
       2 / (1 - (n : ℝ) ^ 2) := by
   have hn_int : Even (n : ℤ) := (Int.even_coe_nat n).mpr hn
-  have hn1 : (n : ℤ) ≠ 1 := by
-    rintro h
-    have : n = 1 := by exact_mod_cast h
-    subst n
-    norm_num at hn
+  have hn1 : (n : ℤ) ≠ 1 := by grind
   have hnneg1 : (n : ℤ) ≠ -1 := by omega
   have hn1_real : (n : ℝ) ≠ 1 := by exact_mod_cast hn1
   have hminus : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.mpr hn1_real
@@ -2958,32 +2787,24 @@ theorem integral_eval_T_mul_T_nat (j k : ℕ) :
           1 / (1 - ((j : ℝ) + (k : ℝ)) ^ 2)
       else 0 := by
   have hparity :
-      Even ((j : ℤ) - (k : ℤ)).natAbs ↔ Even (j + k) := by
-    simp only [Int.natAbs_even, Int.even_sub, Int.even_coe_nat,
-      Nat.even_add]
+      Even ((j : ℤ) - (k : ℤ)).natAbs ↔ Even (j + k) := by grind
   have habs :
       (((j : ℤ) - (k : ℤ)).natAbs : ℝ) =
         |(j : ℝ) - (k : ℝ)| := by
     calc
       (((j : ℤ) - (k : ℤ)).natAbs : ℝ) =
           ((((j : ℤ) - (k : ℤ)).natAbs : ℤ) : ℝ) := by norm_num
-      _ = ((|((j : ℤ) - (k : ℤ))| : ℤ) : ℝ) := by
-        rw [Int.natCast_natAbs]
+      _ = ((|((j : ℤ) - (k : ℤ))| : ℤ) : ℝ) := by grind
       _ = |((((j : ℤ) - (k : ℤ)) : ℤ) : ℝ)| := Int.cast_abs
       _ = |(j : ℝ) - (k : ℝ)| := by push_cast; rfl
   rw [integral_eval_T_mul_T_nat_raw]
   by_cases h : Even (j + k)
-  · simp only [if_pos h, if_pos (hparity.mpr h)]
-    rw [habs, sq_abs]
-    push_cast
-    ring
-  · simp only [if_neg h, if_neg (mt hparity.mp h)]
-    norm_num
+  · grind
+  · grind
 
 end ChebyshevMoment
 
 end Erdos1131
-
 
 /-!
 # Interpolation in the Chebyshev basis
@@ -3179,7 +3000,7 @@ theorem integralGram_eq_chebH (N : ℕ) :
             _ = ((i.val : ℝ) - (j.val : ℝ)) ^ 2 :=
               natCast_dist_sq i.val j.val]
     ring
-  · simp only [if_neg hsame, if_neg (mt hparity.mp hsame)]
+  · grind
 
 /-- The integral of the square of a Chebyshev expansion is its Gram
 quadratic form. -/
@@ -3348,18 +3169,6 @@ theorem chebD_mul_chebDInv
     simp [chebDEntry_mul_chebDInvEntry hN]
   · simp [hij]
 
-theorem chebDInv_mul_chebD
-    {N : ℕ} (hN : 0 < N) :
-    chebDInv N * chebD N = 1 := by
-  rw [chebD, chebDInv, Matrix.diagonal_mul_diagonal]
-  ext i j
-  by_cases hij : i = j
-  · subst j
-    simp only [Matrix.diagonal_apply_eq, Matrix.one_apply_eq]
-    rw [mul_comm]
-    exact chebDEntry_mul_chebDInvEntry hN i
-  · simp [hij]
-
 theorem modelGram_factor
     {N : ℕ} (hN : 0 < N) :
     modelGram N =
@@ -3406,10 +3215,8 @@ theorem chebZ_second_order
   have hfirst := chebZ_eq_one_sub_mul hunit
   calc
     chebZ N = 1 - chebY N * chebZ N := hfirst
-    _ = 1 - chebY N * (1 - chebY N * chebZ N) := by
-      exact congrArg (fun Z => 1 - chebY N * Z) hfirst
-    _ = 1 - chebY N + chebY N * chebY N * chebZ N := by
-      noncomm_ring
+    _ = 1 - chebY N * (1 - chebY N * chebZ N) := by grind
+    _ = 1 - chebY N + chebY N * chebY N * chebZ N := by grind
 
 theorem inv_modelGram
     {N : ℕ} (hN : 0 < N) :
@@ -3447,7 +3254,6 @@ end
 
 end Erdos1131.ChebyshevResolvent
 
-
 /-!
 # The discrete Gram matrix of the Chebyshev comparison nodes
 
@@ -3475,16 +3281,14 @@ theorem two_mul_eval_T_mul_eval_T_nat
   rcases le_total b a with hba | hab
   · have h := congrArg (fun p : ℝ[X] => p.eval x)
       (T_mul_T ℝ (a : ℤ) (b : ℤ))
-    have hsub : (a : ℤ) - (b : ℤ) = ((a - b : ℕ) : ℤ) := by
-      exact (Nat.cast_sub hba).symm
+    have hsub : (a : ℤ) - (b : ℤ) = ((a - b : ℕ) : ℤ) := by grind
     rw [hsub] at h
     rw [Nat.dist_comm, Nat.dist_eq_sub_of_le hba]
     simpa only [eval_add, eval_mul, eval_ofNat, Nat.cast_add,
       mul_assoc] using h
   · have h := congrArg (fun p : ℝ[X] => p.eval x)
       (T_mul_T ℝ (b : ℤ) (a : ℤ))
-    have hsub : (b : ℤ) - (a : ℤ) = ((b - a : ℕ) : ℤ) := by
-      exact (Nat.cast_sub hab).symm
+    have hsub : (b : ℤ) - (a : ℤ) = ((b - a : ℕ) : ℤ) := by grind
     rw [hsub] at h
     rw [Nat.dist_eq_sub_of_le hab]
     simpa only [eval_add, eval_mul, eval_ofNat, Nat.cast_add,
@@ -3602,17 +3406,10 @@ theorem evalGram_eq_modelGram_of_rootSums
           rw [one_div_pow] at htwo
           norm_num at htwo ⊢
           linarith
-    · have hsum_pos : 1 ≤ (j.val + k.val) / 2 := by
-        have hneval : j.val ≠ k.val := fun h => hjk (Fin.ext h)
-        have hhalf :=
-          two_mul_half_add_of_sameParity hpar
-        omega
+    · have hsum_pos : 1 ≤ (j.val + k.val) / 2 := by grind
       have hsum_below : (j.val + k.val) / 2 ≤ N - 1 := by
         have hhalf := two_mul_half_add_of_sameParity hpar
-        have hnotTop : ¬(j.val = N ∧ k.val = N) := by
-          rintro ⟨hj, hk⟩
-          apply hjk
-          exact Fin.ext (hj.trans hk.symm)
+        have hnotTop : ¬(j.val = N ∧ k.val = N) := by grind
         omega
       have hdist_pos : 1 ≤ j.val.dist k.val / 2 := by
         have hhalf := two_mul_half_dist_of_sameParity hpar
@@ -3797,14 +3594,11 @@ theorem trace_modelGram_inv_le
       have htwo : 0 ≤ (2 : ℝ) / N := by positivity
       have hfour : 0 ≤ (4 : ℝ) / N ^ 2 := by positivity
       gcongr
-    _ = 2 - 107 / (105 * (N : ℝ)) + 118 / (N : ℝ) ^ 2 := by
-      field_simp
-      ring
+    _ = 2 - 107 / (105 * (N : ℝ)) + 118 / (N : ℝ) ^ 2 := by grind
 
 end
 
 end Erdos1131.FiniteComparison
-
 
 /-!
 # Erdős Problem 1131
@@ -3853,13 +3647,6 @@ theorem eventual_cheb_comparison :
   refine ⟨chebNodes (N + 1) hn, chebNodes_admissible hn, ?_⟩
   apply scaled_comparison_of_functional_le hN
   exact functional_chebNodes_le (by omega)
-
-/-- A stronger eventual lower bound on the scaled extremal defect. -/
-theorem eventually_scaledDefect_ge :
-    ∀ᶠ N : ℕ in atTop, (106 : ℝ) / 105 ≤ scaledDefect N := by
-  filter_upwards [eventual_cheb_comparison] with N hN
-  obtain ⟨x, hx, hcomparison⟩ := hN
-  exact scaledDefect_ge_of_comparison x hx hcomparison
 
 /-- Erdős Problem 1131, as stated, is false. -/
 theorem not_erdos_1131 :

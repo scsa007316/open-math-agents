@@ -57,23 +57,6 @@ lemma rep5_mod (m k : ℕ) : rep5 (m + k) % 10 ^ k = rep5 k := by
   rw [Nat.add_mul_mod_self_right]
   exact Nat.mod_eq_of_lt (rep5_lt k)
 
-lemma rep5_div (a b : ℕ) : rep5 (a + b) / 10 ^ b = rep5 a := by
-  rw [rep5_shift]
-  rw [add_comm (rep5 a * 10 ^ b) (rep5 b)]
-  rw [mul_comm (rep5 a) (10 ^ b)]
-  rw [Nat.add_mul_div_left _ _ (pow_pos (by decide : (0:ℕ) < 10) b)]
-  rw [Nat.div_eq_of_lt (rep5_lt b)]
-  omega
-
-lemma revK_lt (k x : ℕ) : revK k x < 10 ^ k := by
-  induction k generalizing x with
-  | zero => simp [revK]
-  | succ k ih =>
-      simp only [revK, pow_succ]
-      have h1 : x % 10 < 10 := Nat.mod_lt _ (by decide)
-      have h2 : revK k (x / 10) < 10 ^ k := ih (x / 10)
-      nlinarith
-
 lemma revK_ofDigits (u : List ℕ) (h : ∀ x ∈ u, x < 10) :
     revK u.length (Nat.ofDigits 10 u) = Nat.ofDigits 10 u.reverse := by
   induction u with
@@ -83,12 +66,8 @@ lemma revK_ofDigits (u : List ℕ) (h : ∀ x ∈ u, x < 10) :
       have ht : ∀ x ∈ t, x < 10 := fun x hx => h x (List.mem_cons_of_mem _ hx)
       have ih' := ih ht
       rw [List.length_cons, Nat.ofDigits_cons]
-      have hmod : (d + 10 * Nat.ofDigits 10 t) % 10 = d := by
-        rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hd]
-      have hdiv : (d + 10 * Nat.ofDigits 10 t) / 10 = Nat.ofDigits 10 t := by
-        rw [Nat.add_mul_div_left _ _ (by decide : 0 < 10)]
-        rw [Nat.div_eq_of_lt hd]
-        omega
+      have hmod : (d + 10 * Nat.ofDigits 10 t) % 10 = d := by grind
+      have hdiv : (d + 10 * Nat.ofDigits 10 t) / 10 = Nat.ofDigits 10 t := by grind
       simp only [revK, hmod, hdiv, ih']
       rw [Nat.ofDigits_reverse_cons]
       ring
@@ -135,9 +114,7 @@ lemma revK_digits_low (n l k : ℕ) (hl : l = (Nat.digits 10 n).length) (hk : k 
   have hdiv : n / 10 ^ (l - k) = Nat.ofDigits 10 u := by
     rw [← Nat.ofDigits_digits 10 n]
     exact ofDigits_drop_div ds hds (l - k) (by omega)
-  have hul : u.length = k := by
-    rw [List.length_drop, hlen]
-    omega
+  have hul : u.length = k := by grind
   have hrev : revK k (Nat.ofDigits 10 u) = Nat.ofDigits 10 u.reverse := by
     rw [← hul]
     exact revK_ofDigits u fun x hx => hds x (List.mem_of_mem_drop hx)
@@ -207,33 +184,14 @@ lemma okState_true (n l k : ℕ) (hl : l = (Nat.digits 10 n).length)
       Nat.div_add_mod n (10 ^ (l - k))
     have hdivr : 10 ^ (l - k) * (R n / 10 ^ (l - k)) + R n % 10 ^ (l - k) = R n :=
       Nat.div_add_mod (R n) (10 ^ (l - k))
-    have hle_n : 10 ^ (l - k) * (n / 10 ^ (l - k)) ≤ n := by
-      calc
-        10 ^ (l - k) * (n / 10 ^ (l - k)) ≤
-            10 ^ (l - k) * (n / 10 ^ (l - k)) + n % 10 ^ (l - k) := Nat.le_add_right _ _
-        _ = n := hdivn
-    have hle_r : 10 ^ (l - k) * (R n / 10 ^ (l - k)) ≤ R n := by
-      calc
-        10 ^ (l - k) * (R n / 10 ^ (l - k)) ≤
-            10 ^ (l - k) * (R n / 10 ^ (l - k)) + R n % 10 ^ (l - k) := Nat.le_add_right _ _
-        _ = R n := hdivr
+    have hle_n : 10 ^ (l - k) * (n / 10 ^ (l - k)) ≤ n := by grind
+    have hle_r : 10 ^ (l - k) * (R n / 10 ^ (l - k)) ≤ R n := by grind
     have hmul : (10 ^ (l - k) * (n / 10 ^ (l - k))) *
         (10 ^ (l - k) * (R n / 10 ^ (l - k))) ≤ n * R n := Nat.mul_le_mul hle_n hle_r
     have hkey : (n / 10 ^ (l - k)) * (R n / 10 ^ (l - k)) * (10 ^ (l - k)) ^ 2 ≤
-        rep5 (2 * k) * (10 ^ (l - k)) ^ 2 + rep5 (2 * (l - k)) := by
-      calc
-        (n / 10 ^ (l - k)) * (R n / 10 ^ (l - k)) * (10 ^ (l - k)) ^ 2 =
-            (10 ^ (l - k) * (n / 10 ^ (l - k))) *
-              (10 ^ (l - k) * (R n / 10 ^ (l - k))) := by ring
-        _ ≤ n * R n := hmul
-        _ = rep5 (2 * k) * (10 ^ (l - k)) ^ 2 + rep5 (2 * (l - k)) := hMdecomp
+        rep5 (2 * k) * (10 ^ (l - k)) ^ 2 + rep5 (2 * (l - k)) := by grind
     have hkey2 : (n / 10 ^ (l - k)) * (R n / 10 ^ (l - k)) * (10 ^ (l - k)) ^ 2 <
-        (rep5 (2 * k) + 1) * (10 ^ (l - k)) ^ 2 := by
-      calc
-        _ ≤ rep5 (2 * k) * (10 ^ (l - k)) ^ 2 + rep5 (2 * (l - k)) := hkey
-        _ < rep5 (2 * k) * (10 ^ (l - k)) ^ 2 + (10 ^ (l - k)) ^ 2 :=
-              Nat.add_lt_add_left hrem _
-        _ = (rep5 (2 * k) + 1) * (10 ^ (l - k)) ^ 2 := by ring
+        (rep5 (2 * k) + 1) * (10 ^ (l - k)) ^ 2 := by grind
     have := Nat.lt_of_mul_lt_mul_right hkey2
     omega
   · rw [← hhigh]
@@ -259,9 +217,7 @@ lemma okState_true (n l k : ℕ) (hl : l = (Nat.digits 10 n).length)
               Nat.mul_lt_mul_of_lt_of_lt hlt_n hlt_r
         _ = ((n / 10 ^ (l - k) + 1) * (R n / 10 ^ (l - k) + 1)) *
               (10 ^ (l - k)) ^ 2 := by ring
-    have hbase : rep5 (2 * k) * (10 ^ (l - k)) ^ 2 ≤ n * R n := by
-      rw [hMdecomp]
-      exact Nat.le_add_right _ _
+    have hbase : rep5 (2 * k) * (10 ^ (l - k)) ^ 2 ≤ n * R n := by grind
     have hlt : rep5 (2 * k) * (10 ^ (l - k)) ^ 2 <
         ((n / 10 ^ (l - k) + 1) * (R n / 10 ^ (l - k) + 1)) * (10 ^ (l - k)) ^ 2 :=
       lt_of_le_of_lt hbase hmul2
@@ -300,9 +256,7 @@ lemma mem_states (n l : ℕ) (hl : l = (Nat.digits 10 n).length)
         have hrev1 : revK 1 (n / 10 ^ (l - 1)) = n / 10 ^ (l - 1) := by
           simp [revK, Nat.mod_eq_of_lt hntlt]
         have hlow := revK_digits_low n l 1 hl hl1
-        have hnt : n / 10 ^ (l - 1) = R n % 10 := by
-          rw [← hrev1]
-          simpa using hlow.symm
+        have hnt : n / 10 ^ (l - 1) = R n % 10 := by grind
         have hnb : n % 10 ^ 1 = n % 10 := by norm_num
         rw [hnt, hnb]
         rcases hcase with ⟨h5, h9⟩ | ⟨h9, h5⟩
@@ -331,9 +285,7 @@ lemma mem_states (n l : ℕ) (hl : l = (Nat.digits 10 n).length)
           okState_true n l (j + 1 + 1) hl hM (by omega) (by omega)
         have hok2 : okState (j + 1 + 1)
             (10 * (n / 10 ^ (l - (j + 1))) + (n / 10 ^ (l - (j + 1 + 1))) % 10,
-             (n / 10 ^ (j + 1) % 10) * 10 ^ (j + 1) + n % 10 ^ (j + 1)) = true := by
-          rw [← hnt', ← hnb']
-          exact hok
+             (n / 10 ^ (j + 1) % 10) * 10 ^ (j + 1) + n % 10 ^ (j + 1)) = true := by grind
         rw [hstates, hnt', hnb']
         exact mem_expand hp (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide)) hok2
 

@@ -1,12 +1,12 @@
 /-
 SPDX-License-Identifier: Apache-2.0
 Formal statement by ssepic (upstream commit 041b8867d699e9f00aea8b468b37fbc6d8dd039f).
-Proof from @shubhamphal (PR #185956, commit 9c2e330b103e529a566f9ff75c7205c0d934b47f).
 Source: https://github.com/lefttosolve2/open-math-agents/blob/9c2e330b103e529a566f9ff75c7205c0d934b47f/proofs/mo-233102.lean
 Changes: added source attribution and normalized line endings.
 -/
 
 import OMAStatements.S_mo_233102
+open OMA.S_mo_233102 (kolmogorovWidth)
 
 namespace Mathoverflow233102
 
@@ -14,14 +14,6 @@ open scoped Matrix
 open Filter MeasureTheory Metric Pointwise Topology
 
 /-! ### Public definitions and elementary properties of Kolmogorov widths -/
-
-/-- The `n`-th Kolmogorov width of a bounded linear operator `T : X →L[𝕜] Y` between normed
-spaces over `𝕜`. -/
-noncomputable def kolmogorovWidth {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (n : ℕ) (T : X →L[𝕜] Y) :
-    ℝ :=
-  sInf {δ : ℝ | 0 < δ ∧ ∃ L : Submodule 𝕜 Y, Module.rank 𝕜 L ≤ n ∧
-    T '' closedBall (0 : X) 1 ⊆ (δ : 𝕜) • closedBall (0 : Y) 1 + (L : Set Y)}
 
 /-- The continuous `𝕜`-linear operator on `ℓ¹_m(𝕜)` induced by a real `m × m` matrix `A`. -/
 noncomputable def l1MatrixOp (𝕜 : Type*) [RCLike 𝕜] {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) :
@@ -186,169 +178,6 @@ private lemma l1MatrixOp_orth_opNorm_le {m : ℕ} {A : Matrix (Fin m) (Fin m) �
   rw [hcol, mul_one] at hsq
   exact Real.le_sqrt_of_sq_le hsq
 
-private lemma kolmogorovWidth_prodMap_le_one {n : ℕ}
-    {T : WithLp 1 (Fin (2 * n) → ℝ) →L[ℝ] WithLp 1 (Fin (2 * n) → ℝ)}
-    (hT : T.comp T = -ContinuousLinearMap.id ℝ (WithLp 1 (Fin (2 * n) → ℝ))) :
-    kolmogorovWidth (2 * n) (T.prodMap T) ≤ 1 := by
-  let X := WithLp 1 (Fin (2 * n) → ℝ)
-  let graphMap : X →ₗ[ℝ] X × X := LinearMap.prod LinearMap.id T.toLinearMap
-  let W : Submodule ℝ (X × X) := LinearMap.range graphMap
-  have hrankX : Module.rank ℝ X = (2 * n : ℕ) := by
-    rw [← Module.finrank_eq_rank, LinearEquiv.finrank_eq (WithLp.linearEquiv 1 ℝ (Fin (2 * n) → ℝ)),
-      Module.finrank_fin_fun]
-  have hrank : Module.rank ℝ W ≤ (2 * n : ℕ) :=
-    (rank_range_le graphMap).trans_eq hrankX
-  refine kolmogorovWidth_le_of_mem ⟨one_pos, W, hrank, ?_⟩
-  rintro _ ⟨⟨x₁, x₂⟩, hx, rfl⟩
-  rw [mem_closedBall_zero_iff, Prod.norm_def, sup_le_iff] at hx
-  have hT2 : ∀ x : X, T (T x) = -x := fun x =>
-    DFunLike.congr_fun hT x
-  let v : X := T x₁ + x₂
-  refine ⟨((1 : ℝ) : ℝ) • (-x₂, x₁), ⟨(-x₂, x₁), ?_, rfl⟩, (v, T v), ⟨v, rfl⟩, ?_⟩
-  · rw [mem_closedBall_zero_iff, Prod.norm_def, norm_neg, sup_le_iff]
-    exact ⟨hx.2, hx.1⟩
-  · apply Prod.ext
-    · change (1 : ℝ) • (-x₂) + (T x₁ + x₂) = T x₁
-      simp
-    · change (1 : ℝ) • x₁ + T (T x₁ + x₂) = T x₂
-      rw [map_add, hT2]
-      simp
-
-private lemma kolmogorovWidth_complexification_le_one {n : ℕ}
-    {A : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ} (hA : A * A = -1) :
-    kolmogorovWidth n (l1MatrixOp ℂ A) ≤ 1 := by
-  let X := WithLp 1 (Fin (2 * n) → ℂ)
-  let T : X →L[ℂ] X := l1MatrixOp ℂ A
-  have hT2 : ∀ x : X, T (T x) = -x := fun x =>
-    DFunLike.congr_fun (l1MatrixOp_sq_eq_neg_id ℂ hA) x
-  let Lpos : Submodule ℂ X := LinearMap.ker (T.toLinearMap - Complex.I • LinearMap.id)
-  let Lneg : Submodule ℂ X := LinearMap.ker (T.toLinearMap + Complex.I • LinearMap.id)
-  let conjFun : X → X := fun x => WithLp.toLp 1 (fun i => starRingEnd ℂ (x i))
-  have hconj_inv : ∀ x : X, conjFun (conjFun x) = x := fun x => by
-    ext i; simp [conjFun]
-  have hconj_add : ∀ x y : X, conjFun (x + y) = conjFun x + conjFun y := fun x y => by
-    ext i; change starRingEnd ℂ (x i + y i) = starRingEnd ℂ (x i) + starRingEnd ℂ (y i); simp
-  have hconj_smul : ∀ (c : ℂ) (x : X), conjFun (c • x) = (starRingEnd ℂ c) • conjFun x :=
-    fun c x => by
-      ext i; change starRingEnd ℂ (c * x i) = starRingEnd ℂ c * starRingEnd ℂ (x i); simp
-  have hconjT : ∀ x : X, T (conjFun x) = conjFun (T x) := fun x => by
-    ext i
-    have h1 := l1MatrixOp_apply ℂ A (conjFun x) i
-    have h2 := l1MatrixOp_apply ℂ A x i
-    change (l1MatrixOp ℂ A (conjFun x)) i = starRingEnd ℂ ((l1MatrixOp ℂ A x) i)
-    rw [h1, h2, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    simp [conjFun]
-  have hmemPos : ∀ x : X, x ∈ Lpos ↔ T x = Complex.I • x := fun x => by
-    simp [Lpos, sub_eq_zero]
-  have hmemNeg : ∀ x : X, x ∈ Lneg ↔ T x = (-Complex.I) • x := fun x => by
-    simp [Lneg, add_eq_zero_iff_eq_neg]
-  have hconjPos : ∀ x : X, x ∈ Lpos → conjFun x ∈ Lneg := fun x hx => by
-    rw [hmemPos] at hx
-    rw [hmemNeg, hconjT, hx, hconj_smul]
-    simp
-  have hconjNeg : ∀ x : X, x ∈ Lneg → conjFun x ∈ Lpos := fun x hx => by
-    rw [hmemNeg] at hx
-    rw [hmemPos, hconjT, hx, hconj_smul]
-    simp
-  have hfinEq : Module.finrank ℂ Lpos = Module.finrank ℂ Lneg := by
-    have hle1 : Module.finrank ℂ Lpos ≤ Module.finrank ℂ Lneg := by
-      let b := Module.finBasis ℂ Lpos
-      let v : Fin (Module.finrank ℂ Lpos) → Lneg :=
-        fun i => ⟨conjFun (b i).1, hconjPos (b i).1 (b i).2⟩
-      have hli : LinearIndependent ℂ v := by
-        rw [Fintype.linearIndependent_iff]
-        intro g hg
-        have hval : ∑ i, g i • conjFun (b i).1 = 0 := by
-          have := congr_arg Subtype.val hg
-          simpa [v] using this
-        have hval2 : ∑ i, (starRingEnd ℂ (g i)) • (b i).1 = 0 := by
-          have := congr_arg conjFun hval
-          have hsum : ∀ s : Finset (Fin (Module.finrank ℂ Lpos)),
-              conjFun (∑ i ∈ s, g i • conjFun (b i).1) =
-                ∑ i ∈ s, (starRingEnd ℂ (g i)) • (b i).1 := fun s => by
-            induction s using Finset.induction_on with
-            | empty => ext k; simp [conjFun]
-            | @insert a s ha ih =>
-                rw [Finset.sum_insert ha, Finset.sum_insert ha, hconj_add, ih,
-                  hconj_smul, hconj_inv]
-          rw [hsum] at this
-          simpa [show conjFun 0 = 0 by ext k; simp [conjFun]] using this
-        have hsub : ∑ i, (starRingEnd ℂ (g i)) • b i = 0 :=
-          Subtype.ext (by simpa using hval2)
-        intro i
-        have hi := Fintype.linearIndependent_iff.mp b.linearIndependent _ hsub i
-        simpa using congr_arg (starRingEnd ℂ) hi
-      exact hli.fintype_card_le_finrank.trans_eq' (Fintype.card_fin _)
-    have hle2 : Module.finrank ℂ Lneg ≤ Module.finrank ℂ Lpos := by
-      let b := Module.finBasis ℂ Lneg
-      let v : Fin (Module.finrank ℂ Lneg) → Lpos :=
-        fun i => ⟨conjFun (b i).1, hconjNeg (b i).1 (b i).2⟩
-      have hli : LinearIndependent ℂ v := by
-        rw [Fintype.linearIndependent_iff]
-        intro g hg
-        have hval : ∑ i, g i • conjFun (b i).1 = 0 := by
-          have := congr_arg Subtype.val hg
-          simpa [v] using this
-        have hval2 : ∑ i, (starRingEnd ℂ (g i)) • (b i).1 = 0 := by
-          have := congr_arg conjFun hval
-          have hsum : ∀ s : Finset (Fin (Module.finrank ℂ Lneg)),
-              conjFun (∑ i ∈ s, g i • conjFun (b i).1) =
-                ∑ i ∈ s, (starRingEnd ℂ (g i)) • (b i).1 := fun s => by
-            induction s using Finset.induction_on with
-            | empty => ext k; simp [conjFun]
-            | @insert a s ha ih =>
-                rw [Finset.sum_insert ha, Finset.sum_insert ha, hconj_add, ih,
-                  hconj_smul, hconj_inv]
-          rw [hsum] at this
-          simpa [show conjFun 0 = 0 by ext k; simp [conjFun]] using this
-        have hsub : ∑ i, (starRingEnd ℂ (g i)) • b i = 0 :=
-          Subtype.ext (by simpa using hval2)
-        intro i
-        have hi := Fintype.linearIndependent_iff.mp b.linearIndependent _ hsub i
-        simpa using congr_arg (starRingEnd ℂ) hi
-      exact hli.fintype_card_le_finrank.trans_eq' (Fintype.card_fin _)
-    exact le_antisymm hle1 hle2
-  have hdisj : Lpos ⊓ Lneg = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro x hx
-    have hp : T x = Complex.I • x := (hmemPos x).mp hx.1
-    have hn : T x = (-Complex.I) • x := (hmemNeg x).mp hx.2
-    have h2 : ((2 : ℂ) * Complex.I) • x = 0 := by
-      have hsub : Complex.I • x - (-Complex.I) • x = 0 := by rw [← hp, ← hn, sub_self]
-      rw [neg_smul, sub_neg_eq_add, ← add_smul, ← two_mul] at hsub
-      exact hsub
-    have hne : (2 : ℂ) * Complex.I ≠ 0 := mul_ne_zero two_ne_zero Complex.I_ne_zero
-    exact (smul_eq_zero.mp h2).resolve_left hne
-  have hfinX : Module.finrank ℂ X = 2 * n := by
-    rw [LinearEquiv.finrank_eq (WithLp.linearEquiv 1 ℂ (Fin (2 * n) → ℂ)), Module.finrank_fin_fun]
-  have hsum : Module.finrank ℂ Lpos + Module.finrank ℂ Lneg ≤ 2 * n := by
-    have h1 := Submodule.finrank_sup_add_finrank_inf_eq Lpos Lneg
-    rw [hdisj, finrank_bot, add_zero] at h1
-    have h2 : Module.finrank ℂ ↥(Lpos ⊔ Lneg) ≤ Module.finrank ℂ X :=
-      Submodule.finrank_le (Lpos ⊔ Lneg)
-    omega
-  have hfinLe : Module.finrank ℂ Lpos ≤ n := by omega
-  have hrank : Module.rank ℂ Lpos ≤ (n : ℕ) := by
-    rw [← Module.finrank_eq_rank]
-    exact Nat.cast_le.mpr hfinLe
-  refine kolmogorovWidth_le_of_mem ⟨one_pos, Lpos, hrank, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  rw [mem_closedBall_zero_iff] at hx
-  let y : X := (-Complex.I) • x
-  let l : X := T x + Complex.I • x
-  have hy : y ∈ closedBall (0 : X) 1 := by
-    rw [mem_closedBall_zero_iff, norm_smul, norm_neg, Complex.norm_I, one_mul]
-    exact hx
-  have hl : l ∈ Lpos := by
-    rw [hmemPos]
-    simp only [l, map_add, map_smul, hT2, smul_add, smul_smul, Complex.I_mul_I, neg_one_smul]
-    abel
-  refine ⟨((1 : ℝ) : ℂ) • y, ⟨y, hy, rfl⟩, l, hl, ?_⟩
-  change ((1 : ℝ) : ℂ) • y + l = T x
-  simp only [Complex.ofReal_one, one_smul, y, l, neg_smul]
-  abel
-
 /-! ### Frobenius inner product, spectral weighting, and Ky Fan lower bound -/
 
 private def frobInner {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ) : ℝ :=
@@ -506,12 +335,6 @@ private lemma frobNorm_add_le {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ) :
   rw [h1]
   nlinarith [sq_frobNorm A, sq_frobNorm B]
 
-private lemma frobNorm_sub_le {m : ℕ} (A B C : Matrix (Fin m) (Fin m) ℝ) :
-    frobNorm (A - C) ≤ frobNorm (A - B) + frobNorm (B - C) := by
-  have h : A - C = (A - B) + (B - C) := by abel
-  rw [h]
-  exact frobNorm_add_le _ _
-
 private lemma abs_frobNorm_sub_le {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ) :
     |frobNorm A - frobNorm B| ≤ frobNorm (A - B) := by
   rw [abs_sub_le_iff]
@@ -522,23 +345,6 @@ private lemma abs_frobNorm_sub_le {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ) :
   · have h := frobNorm_add_le (B - A) A
     rw [sub_add_cancel, frobNorm_sub_comm] at h
     linarith
-
-private lemma frobNorm_eq_zero_iff {m : ℕ} {A : Matrix (Fin m) (Fin m) ℝ} :
-    frobNorm A = 0 ↔ A = 0 := by
-  constructor
-  · intro h
-    have hsq : frobNormSq A = 0 := by
-      have := congr_arg (· ^ 2) h
-      simpa [sq_frobNorm] using this
-    rw [frobNormSq_eq_sum] at hsq
-    have hsq' := (Finset.sum_eq_zero_iff_of_nonneg
-      (fun i _ => Finset.sum_nonneg fun j _ => sq_nonneg (A i j))).mp hsq
-    ext i j
-    have hi := (Finset.sum_eq_zero_iff_of_nonneg fun j _ => sq_nonneg (A i j)).mp
-      (hsq' i (Finset.mem_univ i))
-    exact sq_eq_zero_iff.mp (hi j (Finset.mem_univ j))
-  · rintro rfl
-    simp [frobNorm, frobNormSq_eq_sum]
 
 private lemma frobNorm_finset_sum_le {ι : Type*} {m : ℕ} (s : Finset ι)
     (f : ι → Matrix (Fin m) (Fin m) ℝ) :
@@ -568,7 +374,7 @@ private lemma frobNormSq_mul_contraction_left {m : ℕ} {P : Matrix (Fin m) (Fin
 
 private lemma frobNormSq_mul_contraction_right {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ)
     {W : Matrix (Fin m) (Fin m) ℝ}
-    (hW : ∀ x : Fin m → ℝ, dotProduct (Wᵀ *ᵥ x) (Wᵀ *ᵥ x) ≤ dotProduct x x) :
+    (hW : ∀ x : Fin m → ℝ, dotProduct (Wᵀ *ᵥ x) (Wᵀ *ᵥ x) ≤ dotProduct x x := by simpa [hWsym] using hWcon) :
     frobNormSq (A * W) ≤ frobNormSq A := by
   rw [← frobNormSq_transpose, Matrix.transpose_mul, ← frobNormSq_transpose A]
   exact frobNormSq_mul_contraction_left hW Aᵀ
@@ -1360,9 +1166,7 @@ private lemma stdOmega_transpose (n : ℕ) : (stdOmega n)ᵀ = -stdOmega n := by
   by_cases h1 : j.1 + n = i.1
   · have h2 : ¬ (i.1 + n = j.1) := by omega
     simp [h1, h2]
-  · by_cases h2 : i.1 + n = j.1
-    · simp [h1, h2]
-    · simp [h1, h2]
+  · by_cases h2 : i.1 + n = j.1 <;> simp [h1, h2]
 
 private lemma stdOmega_sq (n : ℕ) : stdOmega n * stdOmega n = -1 := by
   ext i j
@@ -1892,7 +1696,7 @@ private lemma weightedWidthFunc_lipschitz {n q : ℕ} (hq : q ≤ 2 * n)
         Real.sqrt_le_sqrt (frobNormSq_mul_contraction_left (orthProj_contraction hP.1 hP.2.1) _)
       have h3 : frobNorm ((conjOmega A - conjOmega B) * W) ≤
           frobNorm (conjOmega A - conjOmega B) :=
-        Real.sqrt_le_sqrt (frobNormSq_mul_contraction_right _ (by simpa [hWsym] using hWcon))
+        Real.sqrt_le_sqrt (frobNormSq_mul_contraction_right _)
       exact ((h1.trans h2).trans h3).trans (conjOmega_lipschitz A B)
     linarith
   rw [abs_sub_le_iff]
@@ -1914,7 +1718,7 @@ private lemma weightedWidthFunc_le_frobNorm_sub {n p q : ℕ} (hpq : p + q = 2 *
     rw [← Matrix.mul_assoc, hUJ, mul_add, hPR, zero_add]
   rw [hid] at h1
   have h2 : frobNorm ((P * (J₀ - J)) * W) ≤ frobNorm (P * (J₀ - J)) :=
-    Real.sqrt_le_sqrt (frobNormSq_mul_contraction_right _ (by simpa [hWsym] using hWcon))
+    Real.sqrt_le_sqrt (frobNormSq_mul_contraction_right _)
   have h3 : frobNorm (P * (J₀ - J)) ≤ frobNorm (J₀ - J) :=
     Real.sqrt_le_sqrt (frobNormSq_mul_contraction_left (orthProj_contraction hP.1 hP.2.1) _)
   exact ((h1.trans h2).trans h3).trans_eq (frobNorm_sub_comm J₀ J)
@@ -6555,162 +6359,6 @@ private lemma exists_skewOrth_matrix_gap_large {n : ℕ} (hn : 32000000 ≤ n) :
     nlinarith [hk_gt]
   exact hV₀ (Set.mem_iUnion₂.mpr ⟨J₀, hJ₀mem, hf_le⟩)
 
-/-- Elementary `1 / √2` lower bound on `kolmogorovWidth n (l1MatrixOp ℝ A)` for every `n ≥ 1` and
-every orthogonal `2n × 2n` matrix `A`. -/
-private lemma kolmogorovWidth_orth_ge_half {n : ℕ} (hn : 1 ≤ n)
-    {A : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ} (hA : Aᵀ * A = 1) :
-    (1 / 2 : ℝ) ≤ kolmogorovWidth n (l1MatrixOp ℝ A) := by
-  refine le_kolmogorovWidth_of_forall fun δ' ⟨hδ'pos, L, hLrank, hsub⟩ => ?_
-  let X1 := WithLp 1 (Fin (2 * n) → ℝ)
-  let T : X1 →L[ℝ] X1 := l1MatrixOp ℝ A
-  have hcol : ∀ j : Fin (2 * n),
-      ∃ (b l : X1), ‖b‖ ≤ 1 ∧ l ∈ L ∧
-        T (WithLp.toLp 1 (Pi.single j (1 : ℝ))) = δ' • b + l := fun j => by
-    let ej : X1 := WithLp.toLp 1 (Pi.single j (1 : ℝ))
-    have hej : ej ∈ closedBall (0 : X1) 1 := by
-      rw [mem_closedBall_zero_iff, PiLp.norm_eq_of_L1, Finset.sum_eq_single j]
-      · simp [ej]
-      · intro i _ hij; simp [ej, hij]
-      · intro hc; exact (hc (Finset.mem_univ j)).elim
-    obtain ⟨_, ⟨b, hb, rfl⟩, l, hl, hEq⟩ := hsub ⟨ej, hej, rfl⟩
-    exact ⟨b, l, mem_closedBall_zero_iff.mp hb, hl, hEq.symm⟩
-  choose b l hb hl hEq using hcol
-  let J : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ := fun i j => -(δ' * b j i)
-  let R : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ := fun i j => l j i
-  have hAJR : A = R - J := by
-    ext i j
-    have h := congr_fun (congr_arg WithLp.ofLp (hEq j)) i
-    have hTej : T (WithLp.toLp 1 (Pi.single j (1 : ℝ))) i = A i j := by
-      rw [l1MatrixOp_apply]; simp [Pi.single_apply]
-    change A i j = l j i - -(δ' * b j i)
-    have h' : T (WithLp.toLp 1 (Pi.single j (1 : ℝ))) i = δ' * b j i + l j i := h
-    linarith
-  have hRrank : Module.finrank ℝ (LinearMap.range (Matrix.toEuclideanLin R)) ≤ n := by
-    let e12 : X1 ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (2 * n)) :=
-      (WithLp.linearEquiv 1 ℝ (Fin (2 * n) → ℝ)).trans
-        (WithLp.linearEquiv 2 ℝ (Fin (2 * n) → ℝ)).symm
-    let L2 : Submodule ℝ (EuclideanSpace ℝ (Fin (2 * n))) := L.map e12.toLinearMap
-    have hrange : LinearMap.range (Matrix.toEuclideanLin R) ≤ L2 := by
-      rintro _ ⟨v, rfl⟩
-      refine ⟨∑ j : Fin (2 * n), v j • l j,
-        Submodule.sum_mem L fun j _ => L.smul_mem (v j) (hl j), ?_⟩
-      ext i
-      symm; change (R *ᵥ v.ofLp) i = (∑ j : Fin (2 * n), v.ofLp j • l j).ofLp i
-      have hrhs : (∑ j : Fin (2 * n), v.ofLp j • l j).ofLp i =
-          ∑ j : Fin (2 * n), v.ofLp j * (l j).ofLp i := by
-        change (WithLp.linearEquiv 1 ℝ (Fin (2 * n) → ℝ) (∑ j, v.ofLp j • l j)) i = _
-        simp [map_sum]
-      rw [hrhs]
-      simp [Matrix.mulVec, dotProduct, R, mul_comm]
-    have hfinL : Module.finrank ℝ L ≤ n :=
-      Nat.cast_le.mp (by rwa [Module.finrank_eq_rank])
-    exact (Submodule.finrank_mono hrange).trans
-      ((LinearEquiv.finrank_map_eq e12 L).trans_le hfinL)
-  obtain ⟨P, ⟨hPs, hPi, hPt⟩, hPR⟩ :=
-    exists_orthProjRank_annihilating (q := n) (by omega : n + n = 2 * n) hRrank
-  have hPA : frobNormSq (P * A) = (n : ℝ) := by
-    have hAAt : A * Aᵀ = 1 := mul_eq_one_comm.mp hA
-    rw [frobNormSq_eq_trace, Matrix.transpose_mul, hPs, ← Matrix.mul_assoc (Aᵀ * P),
-      Matrix.mul_assoc Aᵀ, hPi, Matrix.trace_mul_comm (Aᵀ * P), ← Matrix.mul_assoc,
-      Matrix.trace_mul_comm, hAAt, mul_one, hPt]
-  have hPJ : frobNormSq (P * A) ≤ frobNormSq J := by
-    have h1 : P * A = -(P * J) := by rw [hAJR, mul_sub, hPR, zero_sub]
-    rw [h1, ← sq_frobNorm, frobNorm_neg, sq_frobNorm]
-    exact frobNormSq_mul_contraction_left (orthProj_contraction hPs hPi) J
-  have hJsq : frobNormSq J ≤ 2 * (n : ℝ) * δ' ^ 2 := by
-    rw [frobNormSq_eq_sum, Finset.sum_comm]
-    calc
-      ∑ j : Fin (2 * n), ∑ i : Fin (2 * n), (J i j) ^ 2
-          ≤ ∑ j : Fin (2 * n), (∑ i : Fin (2 * n), |J i j|) ^ 2 :=
-            Finset.sum_le_sum fun j _ => by
-              have h1 : ∑ i : Fin (2 * n), |J i j| ^ 2 ≤ (∑ i : Fin (2 * n), |J i j|) ^ 2 :=
-                Finset.sum_sq_le_sq_sum_of_nonneg fun i _ => abs_nonneg _
-              simpa [sq_abs] using h1
-      _ ≤ ∑ _j : Fin (2 * n), δ' ^ 2 := Finset.sum_le_sum fun j _ => by
-            have hb1 : ∑ i : Fin (2 * n), |b j i| ≤ 1 := by
-              have := hb j; rw [PiLp.norm_eq_of_L1] at this
-              simpa [Real.norm_eq_abs] using this
-            have hcol1 : ∑ i : Fin (2 * n), |J i j| ≤ δ' := by
-              simp only [J, abs_neg, abs_mul, abs_of_pos hδ'pos, ← Finset.mul_sum]
-              exact mul_le_of_le_one_right hδ'pos.le hb1
-            exact pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ => abs_nonneg _) hcol1 2
-      _ = 2 * (n : ℝ) * δ' ^ 2 := by simp [Nat.cast_mul, mul_assoc]
-  have hn' : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hcomb : (n : ℝ) ≤ 2 * (n : ℝ) * δ' ^ 2 := (hPA ▸ hPJ).trans hJsq
-  have hδ2 : (1 / 4 : ℝ) ≤ δ' ^ 2 := by nlinarith
-  nlinarith
-
-/-- Unified quantitative matrix family for all `n ≥ 1`. -/
-private lemma exists_skewOrth_matrix_gap_all :
-    ∃ c : ℝ, 0 < c ∧
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ A : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ,
-          Aᵀ = -A ∧
-          A * A = -1 ∧
-          c * Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1)) ≤
-            kolmogorovWidth n (l1MatrixOp ℝ A) := by
-  let c : ℝ := min ((1 / 16384 : ℝ) / 2) ((1 / 2 : ℝ) * Real.sqrt (Real.log 2 / 32000000))
-  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hc_pos : 0 < c := lt_min (by norm_num) (by positivity)
-  refine ⟨c, hc_pos, fun n hn => ?_⟩
-  have hn' : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  by_cases hlarge : 32000000 ≤ n
-  · obtain ⟨A, hAt, hAsq, hkw⟩ := exists_skewOrth_matrix_gap_large hlarge
-    refine ⟨A, hAt, hAsq, ?_⟩
-    have hlog_le : Real.log (4 * (n : ℝ) + 1) ≤ 4 * Real.log ((n : ℝ) + 1) := by
-      have h1 : 4 * (n : ℝ) + 1 ≤ ((n : ℝ) + 1) ^ 4 := by nlinarith [sq_nonneg (n : ℝ)]
-      calc
-        Real.log (4 * (n : ℝ) + 1) ≤ Real.log (((n : ℝ) + 1) ^ 4) :=
-          Real.log_le_log (by linarith) h1
-        _ = 4 * Real.log ((n : ℝ) + 1) := by rw [Real.log_pow]; norm_num
-    have hlog1 : 0 < Real.log ((n : ℝ) + 1) := Real.log_pos (by linarith)
-    have hlog4 : 0 < Real.log (4 * (n : ℝ) + 1) := Real.log_pos (by linarith)
-    have hsqrt : (1 / 2 : ℝ) * Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1)) ≤
-        Real.sqrt ((n : ℝ) / Real.log (4 * (n : ℝ) + 1)) := by
-      have hdiv : (n : ℝ) / (4 * Real.log ((n : ℝ) + 1)) ≤
-          (n : ℝ) / Real.log (4 * (n : ℝ) + 1) :=
-        div_le_div_of_nonneg_left (Nat.cast_nonneg n) hlog4 hlog_le
-      have heq : (1 / 2 : ℝ) * Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1)) =
-          Real.sqrt ((n : ℝ) / (4 * Real.log ((n : ℝ) + 1))) := by
-        rw [show (n : ℝ) / (4 * Real.log ((n : ℝ) + 1)) =
-          (1 / 4 : ℝ) * ((n : ℝ) / Real.log ((n : ℝ) + 1)) by ring,
-          Real.sqrt_mul (by norm_num)]
-        have hs4 : Real.sqrt (1 / 4 : ℝ) = 1 / 2 := by
-          rw [show (1 / 4 : ℝ) = (1 / 2 : ℝ) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-        rw [hs4]
-      rw [heq]; exact Real.sqrt_le_sqrt hdiv
-    have hcle : c ≤ (1 / 16384 : ℝ) / 2 := min_le_left _ _
-    calc
-      c * Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1))
-          ≤ ((1 / 16384 : ℝ) / 2) * Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1)) :=
-            mul_le_mul_of_nonneg_right hcle (Real.sqrt_nonneg _)
-      _ ≤ (1 / 16384 : ℝ) * Real.sqrt ((n : ℝ) / Real.log (4 * (n : ℝ) + 1)) := by linarith
-      _ ≤ kolmogorovWidth (n + n / 10) (l1MatrixOp ℝ A) := hkw
-      _ ≤ kolmogorovWidth n (l1MatrixOp ℝ A) := kolmogorovWidth_anti (Nat.le_add_right _ _) _
-  · refine ⟨stdOmega n, stdOmega_transpose n, stdOmega_sq n, ?_⟩
-    have hn_lt : (n : ℝ) ≤ 32000000 := by exact_mod_cast (by omega : n ≤ 32000000)
-    have hlog_ge : Real.log 2 ≤ Real.log ((n : ℝ) + 1) :=
-      Real.log_le_log zero_lt_two (by linarith)
-    have hcle : c ≤ (1 / 2 : ℝ) * Real.sqrt (Real.log 2 / 32000000) := min_le_right _ _
-    have hprod : Real.sqrt (Real.log 2 / 32000000) *
-        Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1)) ≤ 1 := by
-      rw [← Real.sqrt_mul (by positivity)]
-      refine Real.sqrt_le_one.mpr ?_
-      have hlog1 : 0 < Real.log ((n : ℝ) + 1) := lt_of_lt_of_le hlog2 hlog_ge
-      rw [div_mul_div_comm, div_le_one (by positivity)]
-      rw [mul_comm (Real.log 2)]
-      exact mul_le_mul hn_lt hlog_ge hlog2.le (by norm_num)
-    calc
-      c * Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1))
-          ≤ (1 / 2 : ℝ) * (Real.sqrt (Real.log 2 / 32000000) *
-              Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1))) := by
-            have := mul_le_mul_of_nonneg_right hcle
-              (Real.sqrt_nonneg ((n : ℝ) / Real.log ((n : ℝ) + 1)))
-            linarith
-      _ ≤ 1 / 2 := by linarith
-      _ ≤ kolmogorovWidth n (l1MatrixOp ℝ (stdOmega n)) :=
-            kolmogorovWidth_orth_ge_half hn (stdOmega_orth n)
-
 /-! ### Block-diagonal compact operator on `ℓ¹(ℕ, ℝ)` -/
 
 private lemma exists_large_block_dim (M k : ℕ) :
@@ -6864,41 +6512,6 @@ private lemma isCompactOperator_singleBlock (M m : ℕ)
   exact hc.comp_clm (S.comp (lpBlockProj M m))
 
 /-! ### Main exported theorems -/
-
-/-- There exists an absolute constant `c > 0` such that for every `n ≥ 1`, some bounded real-linear
-operator `T` on `ℓ¹_{2n}(ℝ)` with `T² = -I` and `‖T‖ ≤ √(2n)` satisfies `δ_{2n}(T × T) ≤ 1` and
-`δ_n(T) ≥ c √(n / log(n + 1))`. -/
-theorem exists_l1_kolmogorovWidth_product_gap :
-    ∃ c : ℝ, 0 < c ∧
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ T : WithLp 1 (Fin (2 * n) → ℝ) →L[ℝ] WithLp 1 (Fin (2 * n) → ℝ),
-          T.comp T = -ContinuousLinearMap.id ℝ (WithLp 1 (Fin (2 * n) → ℝ)) ∧
-          ‖T‖ ≤ Real.sqrt (2 * (n : ℝ)) ∧
-          kolmogorovWidth (2 * n) (T.prodMap T) ≤ 1 ∧
-          c * Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1)) ≤ kolmogorovWidth n T := by
-  obtain ⟨c, hc, hall⟩ := exists_skewOrth_matrix_gap_all
-  refine ⟨c, hc, fun n hn => ?_⟩
-  obtain ⟨A, hAt, hAsq, hkw⟩ := hall n hn
-  have hAorth : Aᵀ * A = 1 := by rw [hAt, neg_mul, hAsq, neg_neg]
-  have hTsq := l1MatrixOp_sq_eq_neg_id ℝ hAsq
-  refine ⟨l1MatrixOp ℝ A, hTsq, ?_, kolmogorovWidth_prodMap_le_one hTsq, hkw⟩
-  simpa [Nat.cast_mul] using l1MatrixOp_orth_opNorm_le hAorth
-
-/-- There exists an absolute constant `c > 0` such that for every `n ≥ 1`, some real `2n × 2n`
-matrix `A` with `A² = -I` satisfies `δ_n(A_ℂ) ≤ 1` on `ℓ¹_{2n}(ℂ)` while
-`δ_n(A_ℝ) ≥ c √(n / log(n + 1))` on `ℓ¹_{2n}(ℝ)`. -/
-theorem exists_l1_complexification_kolmogorovWidth_gap :
-    ∃ c : ℝ, 0 < c ∧
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ A : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ,
-          A * A = -1 ∧
-          kolmogorovWidth n (l1MatrixOp ℂ A) ≤ 1 ∧
-          c * Real.sqrt ((n : ℝ) / Real.log ((n : ℝ) + 1)) ≤
-            kolmogorovWidth n (l1MatrixOp ℝ A) := by
-  obtain ⟨c, hc, hall⟩ := exists_skewOrth_matrix_gap_all
-  refine ⟨c, hc, fun n hn => ?_⟩
-  obtain ⟨A, _, hAsq, hkw⟩ := hall n hn
-  exact ⟨A, hAsq, kolmogorovWidth_complexification_le_one hAsq, hkw⟩
 
 /-- There exists a compact linear operator `T` on the real Banach space `ℓ¹(ℕ, ℝ)` for which no
 constant `c > 0` satisfies `c · δ_n(T) ≤ δ_{2n}(T × T)` for all `n : ℕ`. -/

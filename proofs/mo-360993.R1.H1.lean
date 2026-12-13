@@ -1,6 +1,7 @@
 import OMAReductions.R_mo_360993_R1
+set_option maxHeartbeats 2400000 in
+section
 
--- First proof: merged as PR 66639 by @jackpohladai. Shortened by removing the pasted proofs of the sibling steps R1.H2 and R1.H3 (the Bernstein-Widder / stable-mixture library and the digamma-series cubic inequality); this step is the compact-kernel representation for exponents up to 5/4 and only needs the section kept below.
 
 section
 namespace Mo360993Small
@@ -15,16 +16,11 @@ def seriesNum (v : ℝ) :=
 def lowNum (w v : ℝ) := 105*(v+1)^7 * P w v + seriesNum v * Q w v
 def highNum (w v : ℝ) := 2*v*lowNum w v + 105*(v-1)^9 * Q w v
 
-set_option maxHeartbeats 2400000 in
 theorem lowNum_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 1 ≤ v) : 0 ≤ lowNum w v := by
   by_cases h₃ : v < 3
   · let t := (v-1)/(3-v)
     have ht : 0 ≤ t := div_nonneg (by linarith) (by linarith)
-    have he : v = (1+3*t)/(1+t) := by
-      apply (eq_div_iff (by positivity : (1+t : ℝ) ≠ 0)).2
-      dsimp [t]
-      field_simp [ne_of_gt (sub_pos.mpr h₃)]
-      <;> ring
+    have he : v = (1+3*t)/(1+t) := by grind
     rw [he]
     unfold lowNum P Q seriesNum
     field_simp
@@ -33,11 +29,7 @@ theorem lowNum_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 1 ≤ v) : 0 ≤ lowNum w
   by_cases h₄ : v < 4
   · let t := (v-3)/(4-v)
     have ht : 0 ≤ t := div_nonneg (by linarith) (by linarith)
-    have he : v = (3+4*t)/(1+t) := by
-      apply (eq_div_iff (by positivity : (1+t : ℝ) ≠ 0)).2
-      dsimp [t]
-      field_simp [ne_of_gt (sub_pos.mpr h₄)]
-      <;> ring
+    have he : v = (3+4*t)/(1+t) := by grind
     rw [he]
     unfold lowNum P Q seriesNum
     field_simp
@@ -48,16 +40,11 @@ theorem lowNum_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 1 ≤ v) : 0 ≤ lowNum w
   ring_nf
   positivity
 
-set_option maxHeartbeats 2400000 in
 theorem highNum_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 1 ≤ v) : 0 ≤ highNum w v := by
   by_cases h₃ : v < 3
   · let t := (v-1)/(3-v)
     have ht : 0 ≤ t := div_nonneg (by linarith) (by linarith)
-    have he : v = (1+3*t)/(1+t) := by
-      apply (eq_div_iff (by positivity : (1+t : ℝ) ≠ 0)).2
-      dsimp [t]
-      field_simp [ne_of_gt (sub_pos.mpr h₃)]
-      <;> ring
+    have he : v = (1+3*t)/(1+t) := by grind
     rw [he]
     unfold highNum lowNum P Q seriesNum
     field_simp
@@ -66,11 +53,7 @@ theorem highNum_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 1 ≤ v) : 0 ≤ highNum
   by_cases h₄ : v < 4
   · let t := (v-3)/(4-v)
     have ht : 0 ≤ t := div_nonneg (by linarith) (by linarith)
-    have he : v = (3+4*t)/(1+t) := by
-      apply (eq_div_iff (by positivity : (1+t : ℝ) ≠ 0)).2
-      dsimp [t]
-      field_simp [ne_of_gt (sub_pos.mpr h₄)]
-      <;> ring
+    have he : v = (3+4*t)/(1+t) := by grind
     rw [he]
     unfold highNum lowNum P Q seriesNum
     field_simp
@@ -81,7 +64,6 @@ theorem highNum_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 1 ≤ v) : 0 ≤ highNum
   ring_nf
   positivity
 
-set_option maxHeartbeats 2400000 in
 theorem log_polynomial_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 0 < v) : 0 ≤ P w v + Q w v * Real.log v := by
   by_cases hv₁ : v < 1
   · have hl := Real.log_nonpos hv.le hv₁.le
@@ -97,10 +79,7 @@ theorem log_polynomial_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 0 < v) : 0 ≤ P 
   let z := (v-1)/(v+1)
   have hz : 0 ≤ z := div_nonneg (by linarith) (by linarith)
   have hz' : z < 1 := (div_lt_one (by linarith)).2 (by linarith)
-  have he : (1+z)/(1-z) = v := by
-    dsimp [z]
-    field_simp
-    ring
+  have he : (1+z)/(1-z) = v := by grind
   have lo := Real.sum_range_le_log_div hz hz' 4
   have hi := Real.log_div_le_sum_range_add hz hz' 4
   rw [he] at lo hi
@@ -124,9 +103,7 @@ theorem log_polynomial_nonneg (w v : ℝ) (hw : 0 ≤ w) (hv : 0 < v) : 0 ≤ P 
       field_simp
       linarith
     nlinarith only [hp, mul_nonneg hq (sub_nonneg.mpr hl)]
-  · have hu : Real.log v ≤ seriesNum v / (105*(v+1)^7) + (v-1)^9/(2*v*(v+1)^7) := by
-      rw [heq, ← er, mul_div_assoc]
-      linarith
+  · have hu : Real.log v ≤ seriesNum v / (105*(v+1)^7) + (v-1)^9/(2*v*(v+1)^7) := by grind
     have h := highNum_nonneg w v hw hv₁
     unfold highNum lowNum at h
     have hp : 0 ≤ P w v + Q w v * (seriesNum v / (105*(v+1)^7) + (v-1)^9/(2*v*(v+1)^7)) := by
@@ -160,14 +137,12 @@ def poly4 (a v L : ℝ) := (24 : ℝ)*a^1*v^1 + (-24 : ℝ)*a^1*v^1*L + (24 : �
 
 noncomputable def jet4 (a x : ℝ) := Real.exp (-x^a) / x^5 * poly4 a (x^a) (Real.log (x^a))
 
-set_option maxHeartbeats 2400000 in
 theorem jet_vderiv (a : ℝ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t : ℝ => t^a) (a*x^a/x) x := by
   convert Real.hasDerivAt_rpow_const (p := a) (Or.inl hx.ne') using 1
   rw [Real.rpow_sub hx, Real.rpow_one]
   ring
 
-set_option maxHeartbeats 2400000 in
 theorem jet_logderiv (a : ℝ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t : ℝ => Real.log (t^a)) (a/x) x := by
   have hv := jet_vderiv a hx
@@ -175,7 +150,6 @@ theorem jet_logderiv (a : ℝ) {x : ℝ} (hx : 0 < x) :
   convert (hv.log hv'.ne') using 1
   field_simp
 
-set_option maxHeartbeats 2400000 in
 theorem jet0_deriv (a : ℝ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (jet0 a) (-x*jet1 a x) x := by
   have hv := jet_vderiv a hx
@@ -188,7 +162,6 @@ theorem jet0_deriv (a : ℝ) {x : ℝ} (hx : 0 < x) :
   field_simp
   ring
 
-set_option maxHeartbeats 2400000 in
 theorem jet1_deriv (a : ℝ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (jet1 a) (-jet2 a x) x := by
   have hv := jet_vderiv a hx
@@ -201,7 +174,6 @@ theorem jet1_deriv (a : ℝ) {x : ℝ} (hx : 0 < x) :
   field_simp
   ring
 
-set_option maxHeartbeats 2400000 in
 theorem jet2_deriv (a : ℝ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (jet2 a) (-jet3 a x) x := by
   have hv := jet_vderiv a hx
@@ -214,7 +186,6 @@ theorem jet2_deriv (a : ℝ) {x : ℝ} (hx : 0 < x) :
   field_simp
   ring
 
-set_option maxHeartbeats 2400000 in
 theorem jet3_deriv (a : ℝ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (jet3 a) (-jet4 a x) x := by
   have hv := jet_vderiv a hx
@@ -233,7 +204,6 @@ open Real Set Filter MeasureTheory
 open scoped Topology
 namespace Mo360993Small
 
-set_option maxHeartbeats 2400000 in
 theorem jet4_nonneg {a t : ℝ} (ha : 0 < a) (hab : a ≤ 5/4) (ht : 0 < t) :
     0 ≤ jet4 a t := by
   let w := 5/(4*a)-1
@@ -250,7 +220,6 @@ theorem jet4_nonneg {a t : ℝ} (ha : 0 < a) (hab : a ≤ 5/4) (ht : 0 < t) :
   rw [hpoly]
   positivity
 
-set_option maxHeartbeats 2400000 in
 theorem exp_poly_limit (n : ℕ) :
     Tendsto (fun v : ℝ => v^n*Real.exp (-v)*Real.log v) atTop (𝓝 0) := by
   apply squeeze_zero' _ _ (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero (n+1))
@@ -262,7 +231,6 @@ theorem exp_poly_limit (n : ℕ) :
     nlinarith only [mul_nonneg (mul_nonneg (pow_nonneg (by linarith : 0 ≤ v) n)
       (Real.exp_pos (-v)).le) (sub_nonneg.mpr h)]
 
-set_option maxHeartbeats 2400000 in
 theorem damped0_limit (a : ℝ) :
     Tendsto (fun v : ℝ => Real.exp (-v)*poly0 a v (Real.log v)) atTop (𝓝 0) := by
   have h0 := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 0).const_mul ((2 : ℝ)*a^0)
@@ -271,7 +239,6 @@ theorem damped0_limit (a : ℝ) :
   · funext v; unfold poly0; ring
   · ring
 
-set_option maxHeartbeats 2400000 in
 theorem damped1_limit (a : ℝ) :
     Tendsto (fun v : ℝ => Real.exp (-v)*poly1 a v (Real.log v)) atTop (𝓝 0) := by
   have h0 := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).const_mul ((1 : ℝ)*a^1)
@@ -281,7 +248,6 @@ theorem damped1_limit (a : ℝ) :
   · funext v; unfold poly1; ring
   · ring
 
-set_option maxHeartbeats 2400000 in
 theorem damped2_limit (a : ℝ) :
     Tendsto (fun v : ℝ => Real.exp (-v)*poly2 a v (Real.log v)) atTop (𝓝 0) := by
   have h0 := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).const_mul ((2 : ℝ)*a^1)
@@ -294,7 +260,6 @@ theorem damped2_limit (a : ℝ) :
   · funext v; unfold poly2; ring
   · ring
 
-set_option maxHeartbeats 2400000 in
 theorem damped3_limit (a : ℝ) :
     Tendsto (fun v : ℝ => Real.exp (-v)*poly3 a v (Real.log v)) atTop (𝓝 0) := by
   have h0 := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).const_mul ((6 : ℝ)*a^1)
@@ -314,18 +279,15 @@ theorem damped3_limit (a : ℝ) :
   · funext v; unfold poly3; ring
   · ring
 
-
 noncomputable def compactP (t x : ℝ) := (t^4-6*t^2*x^2+8*t*x^3-3*x^4)/12
 noncomputable def compactD (t x : ℝ) := (4*t^3-12*t*x^2+8*x^3)/12
 noncomputable def compactDD (t x : ℝ) := (12*t^2-12*x^2)/12
 
-set_option maxHeartbeats 2400000 in
 theorem compactP_pos {x t : ℝ} (hx : 0 ≤ x) (ht : x ≤ t) : 0 ≤ compactP t x := by
   have he : compactP t x = (t-x)^3*(t+3*x)/12 := by unfold compactP; ring
   rw [he]
   exact div_nonneg (mul_nonneg (pow_nonneg (sub_nonneg.mpr ht) _) (by linarith)) (by norm_num)
 
-set_option maxHeartbeats 2400000 in
 theorem compact_der (t x : ℝ) :
     HasDerivAt (fun t => compactP t x) (compactD t x) t ∧
     HasDerivAt (fun t => compactD t x) (compactDD t x) t ∧
@@ -341,7 +303,6 @@ theorem compact_der (t x : ℝ) :
 noncomputable def primitive (a x t : ℝ) :=
   compactP t x * jet3 a t + compactD t x * jet2 a t + compactDD t x * jet1 a t + 2*jet0 a t
 
-set_option maxHeartbeats 2400000 in
 theorem primitive_der {t : ℝ} (a x : ℝ) (ht : 0 < t) :
     HasDerivAt (primitive a x) (-(compactP t x * jet4 a t)) t := by
   obtain ⟨h₀,h₁,h₂⟩ := compact_der t x
@@ -352,7 +313,6 @@ theorem primitive_der {t : ℝ} (a x : ℝ) (ht : 0 < t) :
   try simp only [Pi.add_apply, Pi.mul_apply]
   ring
 
-set_option maxHeartbeats 2400000 in
 theorem primitive_limit {a : ℝ} (ha : 0 < a) (x : ℝ) : Tendsto (primitive a x) atTop (𝓝 0) := by
   have h := tendsto_rpow_atTop ha
   have hz : Tendsto (fun t : ℝ => x/t) atTop (𝓝 0) := tendsto_const_nhds.div_atTop tendsto_id
@@ -369,7 +329,6 @@ theorem primitive_limit {a : ℝ} (ha : 0 < a) (x : ℝ) : Tendsto (primitive a 
   unfold primitive compactP compactD compactDD jet0 jet1 jet2 jet3
   field_simp <;> ring
 
-set_option maxHeartbeats 2400000 in
 theorem kernel_mixture {a x : ℝ} (ha : 0 < a) (hab : a ≤ 5/4) (hx : 0 < x) :
     IntegrableOn (fun t => compactP t x * jet4 a t) (Ioi x) ∧
     (∫ t in Ioi x, compactP t x * jet4 a t) = 2*jet0 a x := by
@@ -399,7 +358,6 @@ noncomputable def cosPoly (t w x : ℝ) := (-4*t/w^4)*x^0 + (-t^2/w^2+6/w^4)*x^1
 
 noncomputable def zeroPoly (t x : ℝ) := (t^4/12)*x^1 + (-t^2/6)*x^3 + (t/6)*x^4 + (-1/20)*x^5
 
-set_option maxHeartbeats 2400000 in
 theorem cosineProfile_even (z : ℝ) : cosineProfile |z| = cosineProfile z := by
   rcases le_total 0 z with hz|hz
   · rw [abs_of_nonneg hz]
@@ -410,7 +368,6 @@ theorem cosineProfile_even (z : ℝ) : cosineProfile |z| = cosineProfile z := by
   simp only [neg_eq_zero, h, ↓reduceIte, Real.cos_neg, Real.sin_neg]
   ring
 
-set_option maxHeartbeats 2400000 in
 theorem compact_cosine_integral (t w : ℝ) (ht : 0 < t) :
     (∫ x in (0 : ℝ)..t, Real.cos (w*x)*compactPoly t x) = t^5*cosineProfile |w*t| := by
   rw [cosineProfile_even]
@@ -450,12 +407,10 @@ open scoped Topology ENNReal
 
 noncomputable def triangle (a x t : ℝ) := if x < t then compactP t x * jet4 a t else 0
 
-set_option maxHeartbeats 2400000 in
 theorem triangle_meas (a : ℝ) : Measurable (fun p : ℝ × ℝ => triangle a p.1 p.2) := by
   unfold triangle jet4 compactP poly4
   exact Measurable.ite (measurableSet_lt measurable_fst measurable_snd) (by fun_prop) measurable_const
 
-set_option maxHeartbeats 2400000 in
 theorem triangle_integral {a x : ℝ} (ha : 0 < a) (hab : a ≤ 5/4) (hx : 0 < x) :
     IntegrableOn (triangle a x) (Ioi 0) ∧
     (∫ t in Ioi (0 : ℝ), triangle a x t) = 2*jet0 a x := by
@@ -466,7 +421,6 @@ theorem triangle_integral {a x : ℝ} (ha : 0 < a) (hab : a ≤ 5/4) (hx : 0 < x
   simpa only [IntegrableOn, integrable_indicator_iff measurableSet_Ioi, integral_indicator measurableSet_Ioi,
     Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Ioi, sup_eq_left.mpr hx.le] using h
 
-set_option maxHeartbeats 2400000 in
 theorem log_factor_bound (u : ℝ) (hu : 0 < u) :
     |2 + u * Real.log u| ≤ 11 * Real.exp (u/2) := by
   have h₁ := Real.log_le_sub_one_of_pos hu
@@ -480,7 +434,6 @@ theorem log_factor_bound (u : ℝ) (hu : 0 < u) :
   apply abs_le.mpr
   constructor <;> nlinarith [mul_le_mul_of_nonneg_left h₁ hu.le]
 
-set_option maxHeartbeats 2400000 in
 theorem jet0_integrable {a : ℝ} (ha : 0 < a) : IntegrableOn (jet0 a) (Ioi 0) := by
   have he := integrableOn_rpow_mul_exp_neg_mul_rpow (s := 0) (by norm_num) ha (b := 1/2) (by norm_num)
   simp only [Real.rpow_zero, one_mul] at he
@@ -496,7 +449,6 @@ theorem jet0_integrable {a : ℝ} (ha : 0 < a) : IntegrableOn (jet0 a) (Ioi 0) :
     _ = 11*Real.exp (-(1/2)*v) := by
       rw [show -(1/2)*v = -v+v/2 by ring, Real.exp_add]; ring
 
-set_option maxHeartbeats 2400000 in
 theorem triangle_swap {a : ℝ} (ha : 0 < a) (hab : a ≤ 5/4) :
     Integrable (fun p : ℝ × ℝ => triangle a p.1 p.2)
       ((volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioi (0 : ℝ)))) := by
@@ -514,7 +466,6 @@ theorem triangle_swap {a : ℝ} (ha : 0 < a) (hab : a ≤ 5/4) :
   · exact mul_nonneg (compactP_pos (le_of_lt hx) h.le) (jet4_nonneg ha hab ht)
   · rfl
 
-set_option maxHeartbeats 2400000 in
 theorem triangle_cosine (a w t : ℝ) (ht : 0 < t) :
     (∫ x in Ioi (0 : ℝ), Real.cos (w*x)*triangle a x t) =
       (t^5*jet4 a t)*cosineProfile |w*t| := by
@@ -527,7 +478,6 @@ theorem triangle_cosine (a w t : ℝ) (ht : 0 < t) :
     intervalIntegral.integral_mul_const, compact_cosine_integral t w ht]
   ring
 
-set_option maxHeartbeats 2400000 in
 theorem spectral_small {a : ℝ} (ha : 0 < a) (hab : a ≤ 5/4) :
     ∃ μ : Measure ℝ, IsFiniteMeasure μ ∧
       ∀ w : ℝ, (∫ x : ℝ, Real.cos (w*x)*jet0 a |x|) = ∫ t, cosineProfile |w*t| ∂μ := by

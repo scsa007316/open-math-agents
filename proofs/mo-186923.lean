@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_186923
+set_option maxHeartbeats 0 in
+section
 
 -- Problem: Large subsets of the hypercube with no right angle (MathOverflow 186923)
 -- Upstream: formal-conjectures statements/mo-186923.lean (declaration OMA.S_mo_186923.main)
@@ -54,8 +56,7 @@ theorem loop_sound (U : ℕ → Prop)
     | cons _ hs => exact ih cur e h2 hlen hs hnd hmem
     | cons_cons _ hs =>
       rename_i e'
-      have hperm : (cur ++ v :: e').Perm ((v :: cur) ++ e') := by
-        exact List.perm_middle
+      have hperm : (cur ++ v :: e').Perm ((v :: cur) ++ e') := by grind
       have hnd' : ((v :: cur) ++ e').Nodup := hperm.nodup_iff.mp hnd
       have hmem' : ∀ x ∈ (v :: cur) ++ e', U x := fun x hx => hmem x (hperm.mem_iff.mpr hx)
       have hvU : U v := hmem v (by simp)
@@ -70,10 +71,7 @@ theorem loop_sound (U : ℕ → Prop)
         obtain ⟨_, hnd3, hdis⟩ := hnd2
         have hav : a ≠ v := hdis a ha v (by simp)
         have hac : a ≠ c := hdis a ha c (by simp [hc])
-        have hvc : v ≠ c := by
-          rw [List.nodup_cons] at hnd3
-          intro h
-          exact hnd3.1 (h ▸ hc)
+        have hvc : v ≠ c := by grind
         simp only [okp, Bool.and_eq_true]
         exact ⟨⟨hU a v c haU hvU hcU hac hvc, hU c v a hcU hvU haU hac.symm hav.symm⟩,
           hU c a v hcU haU hvU hvc.symm hav⟩
@@ -96,8 +94,7 @@ theorem go_sound (U : ℕ → Prop)
     intro cur cands e h hlen hsub hnd hmem
     simp only [go, Bool.or_eq_true, decide_eq_true_eq] at h
     rcases h with h | h
-    · have := hsub.length_le
-      omega
+    · grind
     · exact loop_sound U hU (go k) k ih cands cur e h hlen hsub hnd hmem
 
 def loopPre (f : List ℕ → List ℕ → Bool) (cur : List ℕ) : List ℕ → List ℕ → Bool
@@ -127,12 +124,9 @@ theorem of_loop (cur cands : List ℕ) (h : loop (go 7) cur (cands.drop 0) = tru
   have h' : loop (go 7) cur cands = true := by simpa using h
   rw [show (8 : ℕ) = 7 + 1 from rfl, go_succ, h', Bool.or_true]
 
-
-set_option maxHeartbeats 0 in
 theorem s1 : go 8 [2 ^ 1 - 1, 0] (cands 1) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem s2 : go 8 [2 ^ 2 - 1, 0] (cands 2) = true := by
   apply of_loop
   iterate 48
@@ -140,7 +134,6 @@ theorem s2 : go 8 [2 ^ 2 - 1, 0] (cands 2) = true := by
     · as_aux_lemma => decide +kernel
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem s3 : go 8 [2 ^ 3 - 1, 0] (cands 3) = true := by
   apply of_loop
   iterate 58
@@ -148,7 +141,6 @@ theorem s3 : go 8 [2 ^ 3 - 1, 0] (cands 3) = true := by
     · as_aux_lemma => decide +kernel
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem s4 : go 8 [2 ^ 4 - 1, 0] (cands 4) = true := by
   apply of_loop
   iterate 37
@@ -156,15 +148,12 @@ theorem s4 : go 8 [2 ^ 4 - 1, 0] (cands 4) = true := by
     · as_aux_lemma => decide +kernel
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem s5 : go 8 [2 ^ 5 - 1, 0] (cands 5) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem s6 : go 8 [2 ^ 6 - 1, 0] (cands 6) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem s7 : go 8 [2 ^ 7 - 1, 0] (cands 7) = true := by
   decide +kernel
 
@@ -184,18 +173,10 @@ theorem core (S : Finset ℕ) (w : ℕ) (h1 : 1 ≤ w) (h7 : w ≤ 7) (h0 : 0 �
     (hy : 2 ^ w - 1 ∈ S) (hlt : ∀ c ∈ S, c < 128) (hw : ∀ c ∈ S, c ≠ 0 → w ≤ wt c)
     (hU : ∀ a b c, a ∈ S → b ∈ S → c ∈ S → a ≠ c → b ≠ c → ip a b c = true)
     (hcard : 10 ≤ S.card) : False := by
-  have hy0 : 2 ^ w - 1 ≠ 0 := by
-    have : 2 ^ 1 ≤ 2 ^ w := Nat.pow_le_pow_right (by norm_num) h1
-    omega
+  have hy0 : 2 ^ w - 1 ≠ 0 := by grind
   set R : Finset ℕ := (S.erase 0).erase (2 ^ w - 1) with hR
-  have hRcard : 8 ≤ R.card := by
-    have e1 : (S.erase 0).card = S.card - 1 := Finset.card_erase_of_mem h0
-    have e2 : R.card = (S.erase 0).card - 1 :=
-      Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hy0, hy⟩)
-    omega
-  have hRmem : ∀ c, c ∈ R ↔ c ≠ 2 ^ w - 1 ∧ c ≠ 0 ∧ c ∈ S := by
-    intro c
-    simp [hR, Finset.mem_erase]
+  have hRcard : 8 ≤ R.card := by grind
+  have hRmem : ∀ c, c ∈ R ↔ c ≠ 2 ^ w - 1 ∧ c ≠ 0 ∧ c ∈ S := by grind
   have hRc : ∀ c ∈ R, c ∈ cands w := by
     intro c hc
     obtain ⟨c1, c2, c3⟩ := (hRmem c).mp hc
@@ -213,34 +194,20 @@ theorem core (S : Finset ℕ) (w : ℕ) (h1 : 1 ≤ w) (h7 : w ≤ 7) (h0 : 0 �
   have helen : 8 ≤ e.length := by
     rw [← List.toFinset_card_of_nodup hend, hefin]
     exact hRcard
-  have hemem : ∀ c ∈ e, c ≠ 2 ^ w - 1 ∧ c ≠ 0 ∧ c ∈ S := by
-    intro c hc
-    have : c ∈ e.toFinset := List.mem_toFinset.mpr hc
-    rw [hefin] at this
-    exact (hRmem c).mp this
+  have hemem : ∀ c ∈ e, c ≠ 2 ^ w - 1 ∧ c ≠ 0 ∧ c ∈ S := by grind
   have hsub : (e.take 8).Sublist (cands w) :=
     (List.take_sublist 8 e).trans List.filter_sublist
-  have hlen : (e.take 8).length = 8 := by
-    rw [List.length_take]
-    omega
+  have hlen : (e.take 8).length = 8 := by grind
   have htmem : ∀ c ∈ e.take 8, c ≠ 2 ^ w - 1 ∧ c ≠ 0 ∧ c ∈ S :=
     fun c hc => hemem c (List.mem_of_mem_take hc)
-  have hnd2 : ([2 ^ w - 1, 0] ++ e.take 8).Nodup := by
-    rw [List.nodup_append]
-    refine ⟨by simp [hy0], (List.take_sublist 8 e).nodup hend, ?_⟩
-    intro a ha b hb hab
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-    obtain ⟨b1, b2, _⟩ := htmem b hb
-    rcases ha with ha | ha
-    · exact b1 (hab ▸ ha)
-    · exact b2 (hab ▸ ha)
+  have hnd2 : ([2 ^ w - 1, 0] ++ e.take 8).Nodup := by grind
   have hmem2 : ∀ x ∈ [2 ^ w - 1, 0] ++ e.take 8, x ∈ S := by
     intro x hx
     simp only [List.cons_append, List.nil_append, List.mem_cons] at hx
     rcases hx with hx | hx | hx
     · exact hx ▸ hy
     · exact hx ▸ h0
-    · exact (htmem x hx).2.2
+    · grind
   exact go_sound (fun c => c ∈ S) hU 8 [2 ^ w - 1, 0] (cands w) (e.take 8) (search w h1 h7)
     hlen hsub hnd2 hmem2
 
@@ -268,18 +235,6 @@ def Good (C : Finset V) : Prop :=
   (∀ x ∈ C, Bin x) ∧ ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ z → y ≠ z →
     ∑ i, (x i - z i) * (y i - z i) ≠ 0
 
-/-- Nine explicit binary vectors attain the upper bound. -/
-def sample (a : Fin 9) (i : Fin 7) : ℤ :=
-  if ((![0, 3, 122, 102, 85, 73, 49, 45, 30] a : ℕ).testBit i) then 1 else 0
-
-theorem attained : ∃ C : Finset V, C.card = 9 ∧ Good C := by
-  refine ⟨Finset.univ.image sample, by decide +kernel, ?_, ?_⟩
-  · simp only [Finset.forall_mem_image, Finset.mem_univ, true_implies]
-    intro a i
-    simp [sample]
-  · simp only [Finset.forall_mem_image, Finset.mem_univ, true_implies]
-    decide +kernel
-
 theorem wt_enc (x : V) : wt (enc x) = wv x := by
   rw [enc, (encB_spec _).2.2, wv]
   congr 1
@@ -296,8 +251,8 @@ theorem enc_inj {x y : V} (hx : Bin x) (hy : Bin y) (h : enc x = enc y) : x = y 
   have h3 : (y i = 1) ↔ (x i = 1) := by simpa using h1
   rcases hx i with a | a <;> rcases hy i with b | b
   · rw [a, b]
-  · exact absurd (h3.mp b) (by rw [a]; norm_num)
-  · exact absurd (h3.mpr a) (by rw [b]; norm_num)
+  · grind
+  · grind
   · rw [a, b]
 
 theorem ip_enc {x y z : V} (hx : Bin x) (hy : Bin y) (hz : Bin z)
@@ -441,7 +396,7 @@ theorem no10 (C : Finset V) (hC : Good C) (hcard : 10 ≤ C.card) : False := by
     exact enc_inj (hC2.1 a ha) (hC2.1 b hb) hab
   refine core (C2.image enc) (wv y) hwpos hwle ?_ ?_ ?_ ?_ ?_ ?_
   · exact Finset.mem_image.mpr ⟨0, Finset.mem_image.mpr ⟨0, h01, rfl⟩, henc0⟩
-  · exact Finset.mem_image.mpr ⟨y ∘ σ, Finset.mem_image.mpr ⟨y, hy1, rfl⟩, hency⟩
+  · grind
   · intro c hc
     obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hc
     exact (encB_spec _).2.1
@@ -461,8 +416,7 @@ theorem no10 (C : Finset V) (hC : Good C) (hcard : 10 ≤ C.card) : False := by
     obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hc
     exact ip_enc (hC2.1 x hx) (hC2.1 y' hy') (hC2.1 z hz)
       (hC2.2 x hx y' hy' z hz (fun h => hac (h ▸ rfl)) (fun h => hbc (h ▸ rfl)))
-  · rw [Finset.card_image_of_injOn hinjOn, hcard2, hcard1]
-    exact hcard
+  · grind
 
 end OMA.P186923
 

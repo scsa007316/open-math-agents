@@ -13,7 +13,6 @@ well as the polynomial upper bound for every fixed pair of positive part sizes; 
 bound no longer asks for a two-sided Θ estimate.
 -/
 
--- Credit: @dogaozden
 
 namespace OMA.R_erdos_558_R2
 
@@ -37,12 +36,6 @@ def H3 : Prop :=
 def H4 : Prop :=
   ∀ s t : ℕ, 1 ≤ t → (t - 1).factorial + 1 ≤ s →
     (fun k : ℕ => (k : ℝ) ^ t) =O[atTop] (fun k : ℕ => (R k s t : ℝ))
-
-theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_erdos_558.main := by
-  intro h1 h2 h3 h4
-  refine ⟨h1.1, h2, h3, ?_⟩
-  intro s t ht hs
-  exact ⟨h1.2 s t (by omega) ht, h4 s t ht hs⟩
 
 end OMA.R_erdos_558_R2
 
@@ -76,21 +69,14 @@ theorem few_common {m k s t : ℕ} (c : Sym2 (Fin m) → Fin k) (hno : ¬ HasMon
   set A := (univ.filter fun v : Fin m => T ⊆ univ.filter fun u => u ≠ v ∧ c s(v, u) = i)
     with hA
   obtain ⟨S, hS, hcard⟩ := exists_subset_card_eq (show s ≤ A.card by omega)
-  have hSA : ∀ v ∈ S, T ⊆ univ.filter fun u => u ≠ v ∧ c s(v, u) = i := by
-    intro v hv
-    have := hS hv
-    rw [hA, mem_filter] at this
-    exact this.2
+  have hSA : ∀ v ∈ S, T ⊆ univ.filter fun u => u ≠ v ∧ c s(v, u) = i := by grind
   apply hno
   refine ⟨i, S, T, ?_, hcard, hT, ?_⟩
   · rw [Finset.disjoint_left]
     intro v hv hvT
     have := hSA v hv hvT
     simp at this
-  · intro u hu w hw
-    have := hSA u hu hw
-    simp only [mem_filter, mem_univ, true_and] at this
-    exact this.2
+  · grind
 
 theorem upper {m k s t : ℕ} (c : Sym2 (Fin m) → Fin k) (hno : ¬ HasMonoKst c s t) :
     ∑ v : Fin m, ∑ i : Fin k,
@@ -196,9 +182,7 @@ theorem forces_of (k s n m : ℕ) (hk : 1 ≤ k) (hs : 1 ≤ s)
       _ ≤ _ := by gcongr
   -- size of m
   have hm2 : 2 * k * (n + 1) ≤ m := by omega
-  have hmpos : 0 < m := by
-    have : 0 < 2 * k * (n + 1) := by positivity
-    omega
+  have hmpos : 0 < m := by grind
   have h2X : m * m ≤ 2 * X := by
     obtain ⟨q, hq⟩ : ∃ q, m = q + 1 := ⟨m - 1, by omega⟩
     rw [hq, show q + 1 - 1 = q by omega] at hXlow
@@ -256,7 +240,6 @@ section PNTPorts
 
 open Filter Set Real Complex MeasureTheory Function Asymptotics Finset
 open scoped Topology ContDiff FourierTransform
-
 
 theorem integrable_comp_exp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (g : ℝ → E) :
     Integrable (fun x ↦ Real.exp x • g (Real.exp x)) ↔ IntegrableOn g (Ioi 0) := by
@@ -446,10 +429,6 @@ theorem isLittleO_id_iff_tendsto {𝕜 : Type*} [NormedDivisionRing 𝕜] {l : F
     (hf : f 0 = 0) :
     f =o[l] id ↔ Tendsto (fun x ↦ f x / x) l (𝓝 0) :=
   isLittleO_iff_tendsto fun _ hx ↦ by simp_all
-
-lemma HasSubset.Subset.eventuallySubset {α} {l : Filter α} {s t : Set α} (h : s ⊆ t) :
-    s ≤ᶠ[l] t :=
-  .of_forall h
 
 theorem eventually_setIntegral_Ioi_eq_of_eventuallyEq_zero {α E : Type*} [MeasurableSpace α]
     {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] [LinearOrder α] [TopologicalSpace α]
@@ -1057,7 +1036,7 @@ lemma tendsto_sum_div_smooth_real {Ψ : ℝ → ℝ} (hsmooth : ContDiff ℝ ∞
   simp only [comp_apply, ofRealCLM_apply, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero] at this
   exact_mod_cast this
 
-lemma exists_cutoff {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbc : b ≤ c) (hcd : c < d) :
+lemma exists_cutoff {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hcd : c < d) (hbc : b ≤ c := by linarith) :
     ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧ tsupport ψ ⊆ Ioi 0 ∧
       (Icc b c).indicator 1 ≤ ψ ∧ ψ ≤ (Ioo a d).indicator 1 ∧
       ∫ y in Ioi 0, ψ y ∈ Icc (c - b) (d - a) := by
@@ -1072,7 +1051,7 @@ include h in
 
 theorem _root_.IsWienerIkehara.A_nonneg : 0 ≤ A := by
   obtain ⟨ψ, hψ, hcs, hts, hle, -, ⟨hint, -⟩⟩ :=
-    exists_cutoff zero_le_one one_lt_two (by norm_num : (2 : ℝ) ≤ 3) (by norm_num : (3 : ℝ) < 4)
+    exists_cutoff zero_le_one one_lt_two (by norm_num : (3 : ℝ) < 4) (by norm_num : (2 : ℝ) ≤ 3)
   have hψ₀ (y : ℝ) : 0 ≤ ψ y := (indicator_nonneg (fun _ _ ↦ zero_le_one) y).trans (hle y)
   refine nonneg_of_mul_nonneg_left (ge_of_tendsto
     (tendsto_sum_div_smooth_real h hψ hcs hts) ?_) (by linarith)
@@ -1087,7 +1066,7 @@ lemma eventually_lt_sum_range_div {c : ℝ} (hc : c < A) :
     exact this (Ioi_mem_nhds (by grind))
   obtain ⟨ε, hcε, hε, hε'⟩ := (hg.and (Ioc_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 3))).exists
   obtain ⟨ψ, hψ, hcs, hts, -, hle, ⟨hint, -⟩⟩ :=
-    exists_cutoff hε.le (by linarith : ε < 2 * ε) (by linarith) (by linarith : 1 - ε < 1)
+    exists_cutoff hε.le (by linarith : ε < 2 * ε) (by linarith : 1 - ε < 1)
   filter_upwards [(tendsto_sum_div_smooth_real h hψ hcs hts).comp
     tendsto_natCast_atTop_atTop (Ioi_mem_nhds (by nlinarith [h.A_nonneg])
     (a := c)), eventually_gt_atTop 0] with N hN _
@@ -1108,7 +1087,7 @@ lemma eventually_sum_range_div_lt {c : ℝ} (hc : A < c) :
     exact this (Iio_mem_nhds (by grind))
   obtain ⟨ε, hcε, hε, hε'⟩ := (hg.and (Ioc_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 4))).exists
   obtain ⟨ψ, hψ, hcs, hts, hle, -, ⟨-, hint⟩⟩ :=
-    exists_cutoff hε.le (by linarith : ε < 2 * ε) (by linarith) (by linarith : 1 < 1 + ε)
+    exists_cutoff hε.le (by linarith : ε < 2 * ε) (by linarith : 1 < 1 + ε)
   have hcψ : A * ∫ y in Ioi 0, ψ y < c - 2 * C * ε - ε := by nlinarith [h.A_nonneg]
   filter_upwards [(tendsto_sum_div_smooth_real h hψ hcs hts).comp
     tendsto_natCast_atTop_atTop (Iio_mem_nhds hcψ), eventually_gt_atTop 0,
@@ -1236,81 +1215,6 @@ theorem eventually_exists_prime_mem_Ioc_sub {ε : ℝ} (hε : 0 < ε) :
     (eventually_exists_prime_mem_Ioc hε), eventually_ge_atTop 0] with x ⟨p, hp, h1, h2⟩ hx
   exact ⟨p, hp, h1, h2.trans (by rw [id_eq]; nlinarith [mul_nonneg (sq_nonneg ε) hx])⟩
 
-theorem isLittleO_sum_vonMangoldt_with_sum_prime_log_with (P : ℕ → Prop) [DecidablePred P] :
-    (fun x : ℝ ↦ (∑ n ∈ Ioc 0 ⌊x⌋₊ with P n, Λ n) -
-      ∑ p ∈ Ioc 0 ⌊x⌋₊ with p.Prime ∧ P p, log p) =o[atTop] id := by
-  refine (IsBigO.of_bound' (.of_forall fun x ↦ ?_)).trans_isLittleO isLittleO_psi_sub_theta_id
-  rw [Pi.sub_apply, norm_of_nonneg (sub_nonneg.mpr (theta_le_psi x)),
-    psi_sub_theta_eq_sum_not_prime]
-  simp_rw [sum_filter, ← sum_sub_distrib, ite_and]
-  refine (norm_sum_le _ _).trans (sum_le_sum fun n _ ↦ ?_)
-  split_ifs <;> simp [*, ArithmeticFunction.vonMangoldt_apply_prime, abs_of_nonneg]
-
-theorem isLittleO_primeCounting_mul_log_sub_theta :
-    (fun x ↦ (Nat.primeCounting ⌊x⌋₊ : ℝ) * log x - θ x) =o[atTop] id := by
-  refine (integral_theta_div_log_sq_isLittleO.mul_isBigO (isBigO_refl log atTop)).congr' ?_ ?_
-  · filter_upwards [eventually_ge_atTop 2]
-    grind [primeCounting_eq_theta_div_log_add_integral, Real.log_pos]
-  · filter_upwards [eventually_gt_atTop 1] with x hx
-    grind [log_pos hx]
-
-theorem isLittleO_card_prime_with_mul_log_sum_prime_log_with (P : ℕ → Prop) [DecidablePred P] :
-    (fun x : ℝ ↦ (#{p ∈ Ioc 0 ⌊x⌋₊ | p.Prime ∧ P p} : ℝ) * log x -
-      ∑ p ∈ Ioc 0 ⌊x⌋₊ with p.Prime ∧ P p, log p) =o[atTop] id := by
-  refine (IsBigO.of_bound' ?_).trans_isLittleO isLittleO_primeCounting_mul_log_sub_theta
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  have hnonneg (n : ℕ) (hn : n ∈ Ioc 0 ⌊x⌋₊) : 0 ≤ log x - log n :=
-    sub_nonneg.mpr (log_le_log (mod_cast (mem_Ioc.mp hn).1)
-      ((Nat.le_floor_iff hx.le).mp (mem_Ioc.mp hn).2))
-  rw [← nsmul_eq_mul, ← sum_const, ← sum_sub_distrib, Real.norm_of_nonneg <| sum_nonneg <| by grind]
-  calc
-    _ ≤ ∑ p ∈ Ioc 0 ⌊x⌋₊ with p.Prime, _ :=
-      sum_le_sum_of_subset_of_nonneg (by grind) (by grind)
-    _ = (Nat.primeCounting ⌊x⌋₊ : ℝ) * log x - θ x := by
-      rw [sum_sub_distrib, sum_const, nsmul_eq_mul, ← primesLE_eq_filter_Ioc_zero,
-        primesLE_card_eq_primeCounting, theta_eq_sum_primesLE]
-    _ ≤ _ := le_norm_self _
-
-theorem tendsto_sum_log_prime_modEq_div_atTop {q a : ℕ} [NeZero q] (ha : a.Coprime q) :
-    Tendsto (fun x : ℝ ↦ (∑ p ∈ Ioc 0 ⌊x⌋₊ with p.Prime ∧ p ≡ a [MOD q], log p) / x) atTop
-      (𝓝 (φ q)⁻¹) := by
-  have hψ : Tendsto (fun x : ℝ ↦ (∑ n ∈ Ioc 0 ⌊x⌋₊ with n ≡ a [MOD q], Λ n) / x) atTop
-      (𝓝 (φ q)⁻¹) :=
-    (tendsto_sum_modEq_div_atTop ha).congr fun x ↦ by
-      rw [sum_filter, sum_filter, ← add_sum_Ioc_eq_sum_Icc] <;> simp
-  simpa using (hψ.sub (isLittleO_sum_vonMangoldt_with_sum_prime_log_with
-    (· ≡ a [MOD q])).tendsto_div_nhds_zero).congr <| by grind
-
-theorem isEquivalent_primeCounting :
-    (fun x : ℝ ↦ (primeCounting ⌊x⌋₊ : ℝ)) ~[atTop] fun x ↦ x / Real.log x := by
-  have h := tendsto_theta_div_atTop.add
-    isLittleO_primeCounting_mul_log_sub_theta.tendsto_div_nhds_zero
-  rw [add_zero] at h
-  rw [isEquivalent_iff_tendsto_one (by
-    filter_upwards [eventually_gt_atTop 1]; grind [Real.log_pos])]
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 1]
-  grind [Pi.div_apply, Real.log_pos]
-
-theorem tendsto_card_prime_modEq_mul_log_div_atTop {q a : ℕ} [NeZero q] (ha : a.Coprime q) :
-    Tendsto (fun x : ℝ ↦ #{p ∈ Ioc 0 ⌊x⌋₊ | p.Prime ∧ p ≡ a [MOD q]} * Real.log x / x) atTop
-      (𝓝 (φ q)⁻¹) := by
-  simpa using ((tendsto_sum_log_prime_modEq_div_atTop ha).add
-    (isLittleO_card_prime_with_mul_log_sum_prime_log_with
-      (· ≡ a [MOD q])).tendsto_div_nhds_zero).congr fun x ↦ by grind
-
-theorem isEquivalent_card_prime_modEq {q a : ℕ} [NeZero q] (ha : a.Coprime q) :
-    (fun x : ℝ ↦ (#{p ∈ Ioc 0 ⌊x⌋₊ | p.Prime ∧ p ≡ a [MOD q]} : ℝ)) ~[atTop]
-      fun x ↦ x / (φ q * Real.log x) := by
-  have hφ : (φ q : ℝ) ≠ 0 := mod_cast (totient_pos.mpr (NeZero.pos q)).ne'
-  rw [isEquivalent_iff_tendsto_one (by
-    filter_upwards [eventually_gt_atTop 1] with x hx
-    exact div_ne_zero (by linarith) (mul_ne_zero hφ (Real.log_pos hx).ne'))]
-  convert ((tendsto_card_prime_modEq_mul_log_div_atTop ha).const_mul (φ q : ℝ)).congr' ?_
-  · field_simp
-  · filter_upwards [eventually_gt_atTop 1]
-    grind [Pi.div_apply, Real.log_pos]
-
 end PNTAux
 
 namespace K33Up
@@ -1359,9 +1263,7 @@ lemma tri (h : ¬ HasMonoKst c 3 3) (i : Fin k) (v : Fin n) :
       · exact ((mem_nb c).1 h1.1).1 rfl
       · exact ((mem_nb c).1 h1.2).1 rfl
       · exact ((mem_nb c).1 h2.2).1 rfl
-    · have hv : v ∉ ({w, w'} : Finset (Fin n)) := by
-        simp only [mem_insert, mem_singleton, not_or]; exact ⟨hx.1.symm, hx'.1.symm⟩
-      rw [card_insert_of_notMem hv, card_pair hww]
+    · grind
     · intro u hu t ht
       have h1 := hx.2.1 hu
       have h2 := hx'.2.1 hu
@@ -1474,8 +1376,7 @@ lemma paths (i : Fin k) :
     split_ifs with hv
     · simp only [hv, true_and]
       rw [← card_filter]
-      have : (univ.erase v).filter (fun w => w ∈ nb c i u) = (nb c i u).erase v := by
-        ext w; simp [and_comm]
+      have : (univ.erase v).filter (fun w => w ∈ nb c i u) = (nb c i u).erase v := by grind
       rw [this, card_erase_of_mem hv]
     · simp [hv]
   simp_rw [e2]
@@ -1570,9 +1471,7 @@ theorem upper_forces (k n : ℕ) (hn : (k + 3) ^ 3 ≤ n) : Forces k 3 3 n := by
   rw [← hs3] at hk
   have hs3pos : 0 < s ^ 3 := by positivity
   have hk2 : s ^ 3 - 1 ≤ k * (s + 1) ^ 2 := by
-    have e : s ^ 3 * (s ^ 3 - 1) ≤ s ^ 3 * (k * (s + 1) ^ 2) := by
-      have : k * (s ^ 5 + 2 * s ^ 4 + s ^ 3) = s ^ 3 * (k * (s + 1) ^ 2) := by ring
-      rw [this] at hk; exact hk
+    have e : s ^ 3 * (s ^ 3 - 1) ≤ s ^ 3 * (k * (s + 1) ^ 2) := by grind
     exact le_of_mul_le_mul_left e hs3pos
   have hsk : (k : ℝ) + 3 ≤ s := by
     have : ((k : ℝ) + 3) ^ 3 ≤ s ^ 3 := by
@@ -1618,20 +1517,13 @@ lemma not_forces_of {V C : Type} [Fintype V] [DecidableEq V] [Fintype C] [Decida
 lemma quad_three {K : Type*} [Field K] (u b c y1 y2 y3 : K) (hu : u ≠ 0)
     (h12 : y1 ≠ y2) (h13 : y1 ≠ y3) (h23 : y2 ≠ y3)
     (e1 : u * y1 ^ 2 + b * y1 + c = 0) (e2 : u * y2 ^ 2 + b * y2 + c = 0)
-    (e3 : u * y3 ^ 2 + b * y3 + c = 0) : False := by
-  have f12 : (y1 - y2) * (u * (y1 + y2) + b) = 0 := by linear_combination e1 - e2
-  have f13 : (y1 - y3) * (u * (y1 + y3) + b) = 0 := by linear_combination e1 - e3
-  have g12 := (mul_eq_zero.1 f12).resolve_left (sub_ne_zero.2 h12)
-  have g13 := (mul_eq_zero.1 f13).resolve_left (sub_ne_zero.2 h13)
-  have : u * (y2 - y3) = 0 := by linear_combination g12 - g13
-  exact h23 (sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_left hu))
+    (e3 : u * y3 ^ 2 + b * y3 + c = 0) : False := by grind
 
 /-- Two "norm" equations with distinct shifts force a quadratic equation (Lemma 2 of ARS). -/
 lemma two_norm {K : Type*} [Field K] (a1 a2 a1' a2' b1 b2 Y Z : K)
     (h1 : (Y + a1) * (Z + a1') = b1) (h2 : (Y + a2) * (Z + a2') = b2) :
     (-(a1' - a2')) * Y ^ 2 + ((b1 - b2 - a1 * a1' + a2 * a2') + a1' * (a1 - a2) - a1 * (a1' - a2')) * Y
-      + (a1 * ((b1 - b2 - a1 * a1' + a2 * a2') + a1' * (a1 - a2)) - b1 * (a1 - a2)) = 0 := by
-  linear_combination (a1 - a2) * h1 - (Y + a1) * h1 + (Y + a1) * h2
+      + (a1 * ((b1 - b2 - a1 * a1' + a2 * a2') + a1' * (a1 - a2)) - b1 * (a1 - a2)) = 0 := by grind
 
 end K33Low
 namespace K33Low
@@ -1641,10 +1533,7 @@ section FieldAlg
 variable {K : Type*} [Field K] (q : ℕ) [Fact q.Prime] [CharP K q]
 
 lemma ne_zero_of_norm_eq {lam X x d : K} (hl : lam ≠ 0) (hx : x ≠ 0) (hd : d ≠ 0)
-    (h : X ^ (q + 1) = lam * (x * d)) : X ≠ 0 := by
-  rintro rfl
-  rw [zero_pow (Nat.succ_ne_zero q)] at h
-  exact (mul_ne_zero hl (mul_ne_zero hx hd)) h.symm
+    (h : X ^ (q + 1) = lam * (x * d)) : X ≠ 0 := by grind
 
 lemma shift_eq {lam X x Di D3 di d3 : K} (hl : lam ≠ 0) (hx : x ≠ 0) (hd3 : d3 ≠ 0)
     (hne : Di ≠ D3) (h3 : (X + D3) ^ (q + 1) = lam * (x * d3))
@@ -1655,8 +1544,7 @@ lemma shift_eq {lam X x Di D3 di d3 : K} (hl : lam ≠ 0) (hx : x ≠ 0) (hd3 : 
   have hD : Di - D3 ≠ 0 := sub_ne_zero.2 hne
   set Y := (X + D3)⁻¹ with hY
   set α := (Di - D3)⁻¹ with hα
-  have key : X + Di = (X + D3) * (Di - D3) * (Y + α) := by
-    rw [hY, hα]; field_simp; ring
+  have key : X + Di = (X + D3) * (Di - D3) * (Y + α) := by grind
   have hfrob : (Y + α) ^ (q + 1) = (Y + α) * (Y ^ q + α ^ q) := by
     rw [pow_succ, add_pow_char, mul_comm]
   rw [← hfrob]
@@ -1698,11 +1586,7 @@ lemma norm_three {lam : K} (hl : lam ≠ 0)
     (e13 : (X3 + D1) ^ (q + 1) = lam * (x3 * d1)) (e23 : (X3 + D2) ^ (q + 1) = lam * (x3 * d2))
     (e33 : (X3 + D3) ^ (q + 1) = lam * (x3 * d3)) : False := by
   have dist : ∀ {Da Db da db : K}, (Da = Db → da ≠ db) →
-      (X1 + Da) ^ (q + 1) = lam * (x1 * da) → (X1 + Db) ^ (q + 1) = lam * (x1 * db) → Da ≠ Db := by
-    intro Da Db da db hab ea eb hD
-    apply hab hD
-    rw [hD, eb] at ea
-    exact (mul_left_cancel₀ hx1 (mul_left_cancel₀ hl ea)).symm
+      (X1 + Da) ^ (q + 1) = lam * (x1 * da) → (X1 + Db) ^ (q + 1) = lam * (x1 * db) → Da ≠ Db := by grind
   have h12 : D1 ≠ D2 := dist hS12 e11 e21
   have h13 : D1 ≠ D3 := dist hS13 e11 e31
   have h23 : D2 ≠ D3 := dist hS23 e21 e31
@@ -1761,8 +1645,7 @@ lemma gcol_c4 (hr : p ≤ r ^ 2) {a a' b b' : (ZMod p)ˣ} (ha : a ≠ a') (hb : 
     (h1 : gcol p r a b = z) (h2 : gcol p r a b' = z) (h3 : gcol p r a' b = z)
     (h4 : gcol p r a' b' = z) : False := by
   unfold gcol at h1 h2 h3 h4
-  have k : (e1 p r a - e1 p r a') * (e1 p r b - e1 p r b') = 0 := by
-    linear_combination h1 - h2 - h3 + h4
+  have k : (e1 p r a - e1 p r a') * (e1 p r b - e1 p r b') = 0 := by grind
   rcases mul_eq_zero.1 k with k | k
   · have k1 := sub_eq_zero.1 k
     have k2 : e2 p r a = e2 p r a' := by rw [k1] at h1; linear_combination h3 - h1
@@ -1810,16 +1693,14 @@ lemma col_symm (hF : Fintype.card F = p ^ 2) (u v : F × (ZMod p)ˣ) :
   · have h' : v.1 + u.1 = 0 := by rw [add_comm]; exact h
     rw [dif_pos h, dif_pos h']
     congr 1; unfold gcol; ring
-  · have h' : ¬ v.1 + u.1 = 0 := by rw [add_comm]; exact h
-    rw [dif_neg h, dif_neg h']
-    congr 1; apply Subtype.ext; simp only; rw [add_comm, mul_comm]
+  · grind
 
 lemma col_inl (hF : Fintype.card F = p ^ 2) {u v : F × (ZMod p)ˣ} {lam : Lam (F := F) p}
     (h : col r hF u v = Sum.inl lam) :
     (v.1 + u.1) ^ (p + 1) = lam.1 * (ι p v.2 * ι p u.2) := by
   unfold col at h
   by_cases h0 : u.1 + v.1 = 0
-  · rw [dif_pos h0] at h; cases h
+  · grind
   · rw [dif_neg h0] at h
     have := congrArg Subtype.val (Sum.inl_injective h)
     simp only at this
@@ -1830,8 +1711,8 @@ lemma col_inr (hF : Fintype.card F = p ^ 2) {u v : F × (ZMod p)ˣ} {z : ZMod r}
     (h : col r hF u v = Sum.inr z) : u.1 + v.1 = 0 ∧ gcol p r u.2 v.2 = z := by
   unfold col at h
   by_cases h0 : u.1 + v.1 = 0
-  · rw [dif_pos h0] at h; exact ⟨h0, Sum.inr_injective h⟩
-  · rw [dif_neg h0] at h; cases h
+  · grind
+  · grind
 
 lemma snd_ne {u w : F × (ZMod p)ˣ} (h : u ≠ w) (h1 : u.1 = w.1) : ι (F := F) p u.2 ≠ ι p w.2 := by
   intro h2
@@ -2337,10 +2218,10 @@ private theorem ramsey_forces {k s t : ℕ} (hk : 0 < k) : Forces k s t (R k s t
     exact (congrFun hj' i).trans (Finset.mem_filter.mp (hS hi)).2
 
 private theorem ramsey_lower {A B : Type*} [Fintype A] [Fintype B] {k s t : ℕ}
-    (hk : 0 < k) (hs : 0 < s) (ht : 0 < t) (hB : Fintype.card B ≤ k) (col : A → A → B)
+    (hk : 0 < k) (hB : Fintype.card B ≤ k) (col : A → A → B)
     (hsymm : ∀ a b, col a b = col b a)
     (hfree : ∀ (u : Fin s ↪ A) (v : Fin t ↪ A) (i : B),
-      (∀ a b, col (u a) (v b) = i) → False) :
+      (∀ a b, col (u a) (v b) = i) → False) (hs : 0 < s := by omega) (ht : 0 < t := by omega) :
     Fintype.card A < R k s t := by
   classical
   by_contra! h
@@ -2364,7 +2245,7 @@ private theorem ramsey_lower {A B : Type*} [Fintype A] [Fintype B] {k s t : ℕ}
     (hc _ (S' a₀).property _ (T' b₀).property).symm
 
 private theorem star_lower {k s : ℕ} (hk : 0 < k) (hs : 2 ≤ s) : k < R k s 1 := by
-  simpa using (ramsey_lower (A := Fin k) (B := Fin k) (s := s) (t := 1) hk (by omega) (by omega)
+  simpa using (ramsey_lower (A := Fin k) (B := Fin k) (s := s) (t := 1) hk
     (by simp) (· + ·) add_comm (fun u v c h => by
       have h' := (h ⟨0, by omega⟩ 0).trans (h ⟨1, by omega⟩ 0).symm
       have he := u.injective (add_right_cancel h')
@@ -2392,7 +2273,7 @@ private theorem norm_lower {p n k s : ℕ} [Fact p.Prime] (hn : 0 < n) (hk : 2 *
   rw [← hcard]
   have hp := (Fact.out : p.Prime).two_le
   have hs₂ : 2 ≤ s := by have := Nat.factorial_pos n; omega
-  refine ramsey_lower (by omega) (by omega) (by omega) ?_ col ?_ ?_
+  refine ramsey_lower (by omega) ?_ col ?_ ?_
   · have hF : Fintype.card F = p := ZMod.card p
     rw [Fintype.card_sum, hF]
     omega

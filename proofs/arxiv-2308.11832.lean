@@ -11,10 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2308_11832.main := by
     nlinarith [hsq]
   have hb : Real.sqrt (4 - Q ^ 2) / 2 * (Real.sqrt (4 - Q ^ 2) / 2) =
       1 - Q / 2 * (Q / 2) := by linarith
-  constructor
-  · simp only [smul_add, smul_sub, smul_smul]
+  constructor <;> (
+    simp only [smul_add, smul_sub, smul_smul]
     rw [hb]
-    module
-  · simp only [smul_add, smul_sub, smul_smul]
-    rw [hb]
-    module
+    module)

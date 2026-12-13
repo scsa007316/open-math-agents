@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R3_H3_R2
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 /-! A uniform bound of ten for every prime q >= 53 in the binary exponent
 when its dyadic level is one and the only repeated odd component is 5^4.
@@ -65,13 +69,13 @@ theorem partition {I : Type*} [Fintype I] (P : Finset ℕ) (C : I → ℕ) {D : 
     let T := Function.update U i (insert p (U i))
     have memT (j : I) (q : ℕ) : q ∈ T j ↔ q ∈ U j ∨ (j=i ∧ q=p) := by
       by_cases hj : j=i
-      · subst j; simp [T,or_comm]
+      · grind
       · simp [T,hj]
     refine ⟨T,Z,?_,?_,?_,total⟩
     · intro j q hq
       rcases (memT j q).mp hq with h | ⟨_,rfl⟩
-      · exact mem_insert_of_mem (sub j h)
-      · exact mem_insert_self ..
+      · grind
+      · grind
     · intro q hq
       rcases mem_insert.mp hq with same | hq
       · subst q
@@ -82,14 +86,8 @@ theorem partition {I : Type*} [Fintype I] (P : Finset ℕ) (C : I → ℕ) {D : 
           only t (((memT t q).mp ht).elim id (fun h => False.elim (fresh (h.2 ▸ hq))))⟩
     · intro j
       by_cases hj : j=i
-      · subst j
-        have prev := eq i
-        simp [C'] at prev
-        have newp : p ∉ U i := fun h => fresh (sub i h)
-        simp only [T,Function.update_self,prod_insert newp,hk]
-        calc p*k*((p+1)*(∏ r ∈ U i,(r+1))) = p*(k*(p+1)*(∏ r ∈ U i,(r+1))) := by ring
-          _ = Z i*(p*∏ r ∈ U i,r) := by rw [prev]; ring
-      · simpa [C',T,Function.update_of_ne hj] using eq j
+      · grind
+      · grind
 
 private theorem prod_odd_part {I : Type*} (S : Finset I) (Z : I → ℕ) :
     ordCompl[2] (∏ i ∈ S,Z i) = ∏ i ∈ S,ordCompl[2] (Z i) := by
@@ -142,7 +140,7 @@ theorem dyadic_closed {C t : ℕ} {T : Finset ℕ}
       intro x hx
       rcases mem_insert.mp hx with h | h
       · exact h ▸ hr
-      · exact (mem_singleton.mp h) ▸ hs
+      · grind
     have d := prod_dvd_prod_of_subset {r,s} T (fun p : ℕ => p+1) subset
     rw [prod_pair different] at d
     have whole := ((mul_dvd_mul h1 h2).trans d).mul_left C
@@ -162,8 +160,6 @@ namespace ForestMersenneTail
 open scoped BigOperators
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (geom_bound)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem progression {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤ b)
     (hsize : 2^b < q) (hm : ∃ e, q+1 = 2^e) :
     ∃ j : ℕ, q+1 = (4*2^b)*4^j := by
@@ -196,8 +192,6 @@ private theorem progression {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤
 
 /- The Graham bound on a set of Mersenne leaves strictly above a binary threshold.
 The exponents are odd, so the admissible powers form a progression of ratio four. -/
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem leaf_bound {b : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (L : Finset ℕ)
     (leaves : ∀ q ∈ L, q.Prime ∧ 2^b < q ∧ ∃ e, q+1=2^e) :
     (∏ q ∈ L, (((q:ℚ)+1)/(q-1:ℚ))) ≤
@@ -227,8 +221,6 @@ theorem leaf_bound {b : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (L : Finset ℕ)
           simpa using (show 4 ≤ 4*2^b by omega)) (fun _ _ => Nat.zero_le _)
       simpa [f, show (2:ℚ)+1=3 by norm_num] using h
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem required_exceeds (B : ℚ) (hB : 8 ≤ B) (u : ℕ) (hu : 2 ≤ u) :
     4*B/(4*B-3) < (1+1/B)/(1+1/B^u) := by
   have hBpos : 0 < B := by linarith
@@ -248,8 +240,6 @@ private theorem required_exceeds (B : ℚ) (hB : 8 ≤ B) (u : ℕ) (hu : 2 ≤ 
 
 /- A zero-valuation component supported by an odd geometric block cannot
 attain its required abundance using only Mersenne terminal primes. -/
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem no_zero_component {b u : ℕ} (hc : ¬(b+1).Prime) (hb3 : 3 ≤ b) (hu : 2 ≤ u)
     (L : Finset ℕ) (A : ℚ)
     (value : A=(1+1/(2:ℚ)^b)/(1+1/((2:ℚ)^b)^u))
@@ -289,10 +279,7 @@ theorem no_zero_component {b u : ℕ} (hc : ¬(b+1).Prime) (hb3 : 3 ≤ b) (hu :
     have ep : e.Prime := Nat.Prime.of_mersenne (show (mersenne e).Prime by
       have eq : mersenne e=q := by unfold mersenne; omega
       rw [eq]; exact (leaves q hq).1)
-    have ele : b+1 < e := by
-      by_contra! le
-      apply hc
-      rwa [show b+1=e by omega]
+    have ele : b+1 < e := by grind
     have powle := Nat.pow_le_pow_right (by decide : 0<2) (show b+2≤e by omega)
     rw [show b+2=(b+1)+1 by omega,pow_succ] at powle
     have twole : 2≤2^(b+1) := by rw [pow_succ]; have := Nat.one_le_pow b 2 (by decide); omega
@@ -313,8 +300,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
 /- A component closed under all odd successor factors has no available
 geometric block with zero factors of three. -/
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem no_zero_forest {b u : ℕ} (hc : ¬(b+1).Prime) (hb3 : 3 ≤ b) (hu : 2 ≤ u)
     (Q : Finset ℕ) (hQ : ∀ q ∈ Q, q.Prime ∧ q ≠ 2)
     (closed : ∀ p ∈ Q, ∀ q, q.Prime → q ≠ 2 → q ∣ p+1 → q ∈ Q)
@@ -338,10 +323,7 @@ theorem no_zero_forest {b u : ℕ} (hc : ¬(b+1).Prime) (hb3 : 3 ≤ b) (hu : 2 
   have hleaves : ∀ q ∈ L, q.Prime ∧ ∃ e, q+1=2^e := by
     intro q hq
     obtain ⟨hQq,hgq⟩ := Finset.mem_filter.mp hq
-    have hg1 : g q=1 := by
-      by_contra hn
-      obtain ⟨hprime,hodd,_⟩ := (hg q).2.2.1 hn
-      exact hgq (closed q hQq (g q) hprime hodd (hg q).1)
+    have hg1 : g q=1 := by grind
     refine ⟨(hQ _ hQq).1, two_pow_of_no_odd_prime ?_⟩
     intro c hc hc2 hcd
     exact Finset.notMem_empty c ((hg q).2.1 hg1 c hc hc2 hcd)
@@ -358,8 +340,6 @@ theorem no_zero_forest {b u : ℕ} (hc : ¬(b+1).Prime) (hb3 : 3 ≤ b) (hu : 2 
 end ForestMersenneTail
 open scoped BigOperators
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- A factor strictly between one half and two can be an integer power of two
 only when it is one. -/
 theorem eq_reciprocal_of_dyadic {t d : ℕ} {A F : ℚ} (hA : 1 ≤ A) (hAs : A < 2)
@@ -392,27 +372,19 @@ namespace GeometricQuotient
 
 def bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem bump_pos (n : ℕ) : 0 < bump n := by
   unfold bump
   positivity
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem bump_one (n : ℕ) : 1 ≤ bump n := by
   unfold bump
   have h : 0 ≤ 1 / (2 : ℚ)^n := by positivity
   linarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem bump_spec (n : ℕ) : bump n * (2 : ℚ)^n = (2 : ℚ)^n + 1 := by
   unfold bump
   field_simp
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem bump_anti {a b : ℕ} (h : a ≤ b) : bump b ≤ bump a := by
   unfold bump
   have hh := one_div_le_one_div_of_le (by positivity : (0:ℚ) < 2^a)
@@ -421,13 +393,9 @@ theorem bump_anti {a b : ℕ} (h : a ≤ b) : bump b ≤ bump a := by
 
 def corr (b u : ℕ) : ℚ := bump (b * u) / bump b
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem le_mul (b : ℕ) {u : ℕ} (hu : 2 ≤ u) : b ≤ b * u := by
   simpa only [Nat.mul_one] using Nat.mul_le_mul_left b (show 1 ≤ u by omega)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem corr_bounds {b u : ℕ} (hb : 3 ≤ b) (hu : 2 ≤ u) :
     8 / 9 ≤ corr b u ∧ corr b u ≤ 1 := by
   have hbound : bump b ≤ 9/8 := (bump_anti hb).trans (by norm_num [bump])
@@ -436,14 +404,10 @@ theorem corr_bounds {b u : ℕ} (hb : 3 ≤ b) (hu : 2 ≤ u) :
     linarith [bump_one (b*u)]
   · exact (div_le_one (bump_pos b)).2 (bump_anti (le_mul b hu))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem reciprocal (b u : ℕ) :
     1 / corr b u = (1 + 1/(2:ℚ)^b) / (1 + 1/((2:ℚ)^b)^u) := by
   simp [corr, bump, pow_mul]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem step_scalar {b u c : ℕ} (hu : 2 ≤ u)
     (hc : 2^(b*u)+1 = (2^b+1)*c) :
     (c:ℚ) = corr b u * (2:ℚ)^(b*u-b) := by
@@ -463,8 +427,6 @@ theorem step_scalar {b u c : ℕ} (hu : 2 ≤ u)
           (eq_div_iff (bump_pos b).ne').2 vv
     _ = _ := by unfold corr; ring
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem extract_step (b : ℕ) {u : ℕ} (ou : Odd u) :
     ∃ c : ℕ, 2^(b*u)+1 = (2^b+1)*c := by
   have hd : (2^b+1 : ℕ) ∣ 2^(b*u)+1 := by
@@ -690,10 +652,7 @@ theorem OMA.solution :
   have odd : Odd (a/2) := ⟨a/4,by omega⟩
   rw [hv] at odd
   have vo : Odd v := (Nat.odd_mul.mp odd).2
-  have shape : a=2*q^e*v := by
-    calc a = 2*(a/2) := eq
-      _ = 2*(q^e*v) := by rw [hv]
-      _ = _ := by ring
+  have shape : a=2*q^e*v := by grind
   have budget := budget_from_balance entries (by decide : Odd (5^4 : ℕ))
     (by decide : (5:ℕ)^4 ≤ 1+5^4) balance shape vo qo (by omega) (by decide : 1≤2)
   have cycle : q^2 ≡ 1 [MOD 3] := Nat.ModEq.pow_card_sub_one_eq_one Nat.prime_three
