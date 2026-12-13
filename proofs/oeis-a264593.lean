@@ -33,9 +33,6 @@ section
 
 namespace QseriesFormalization
 
-def IsPartition (l : List Nat) : Prop :=
-  l.Pairwise (fun a b => b ≤ a)
-
 def partitionWeight : List Nat → Nat
   | [] => 0
   | n :: l => n + partitionWeight l
@@ -95,10 +92,6 @@ def qPoch (a q : R) : Nat → R
     qPochhammer (R := R) 1 (Nat.succ n) = 0 := by
   simp [qPochhammer]
 
-theorem qPochhammer_five (q : R) :
-    qPochhammer q 5 = (1 - q) * (1 - q ^ 2) * (1 - q ^ 3) * (1 - q ^ 4) * (1 - q ^ 5) := by
-  simp [qPochhammer]
-
 end CommRing
 
 section CommSemiring
@@ -135,10 +128,7 @@ theorem bilateralSum_congr {f g : Int → R} :
   | succ n ih =>
       intro h
       rw [bilateralSum_succ, bilateralSum_succ]
-      have hprev : bilateralSum f n = bilateralSum g n := by
-        exact ih (by
-          intro j hj
-          exact h j (by omega))
+      have hprev : bilateralSum f n = bilateralSum g n := by grind
       have hpos : f (n + 1 : Int) = g (n + 1 : Int) := h (n + 1 : Int) (by omega)
       have hneg : f (-(n + 1 : Int)) = g (-(n + 1 : Int)) := h (-(n + 1 : Int)) (by omega)
       rw [hprev, hpos, hneg]
@@ -187,50 +177,6 @@ noncomputable def D_trunc (q : R) (a : Nat) (N : Nat) : R :=
 @[simp] theorem D_trunc_zero (q : R) (a : Nat) : D_trunc q a 0 = 1 := by
   simp [D_trunc, D_partialSum, natSum]
 
-theorem D_trunc_four (q : R) (a : Nat) :
-    D_trunc q a 4 = D_partialSum q a 4 := rfl
-
-theorem D_trunc_five (q : R) (a : Nat) :
-    D_trunc q a 5 = D_partialSum q a 5 := rfl
-
-theorem D_trunc_six (q : R) (a : Nat) :
-    D_trunc q a 6 = D_partialSum q a 6 := rfl
-
-theorem D_trunc_seven (q : R) (a : Nat) :
-    D_trunc q a 7 = D_partialSum q a 7 := rfl
-
-theorem D_trunc_eight (q : R) (a : Nat) :
-    D_trunc q a 8 = D_partialSum q a 8 := rfl
-
-theorem D_trunc_nine (q : R) (a : Nat) :
-    D_trunc q a 9 = D_partialSum q a 9 := rfl
-
-theorem D_trunc_ten (q : R) (a : Nat) :
-    D_trunc q a 10 = D_partialSum q a 10 := rfl
-
-theorem D_trunc_eleven (q : R) (a : Nat) :
-    D_trunc q a 11 = D_partialSum q a 11 := rfl
-
-theorem D_trunc_twelve (q : R) (a : Nat) :
-    D_trunc q a 12 = D_partialSum q a 12 := rfl
-
-theorem D_trunc_thirteen (q : R) (a : Nat) :
-    D_trunc q a 13 = D_partialSum q a 13 := rfl
-
-theorem D_trunc_fourteen (q : R) (a : Nat) :
-    D_trunc q a 14 = D_partialSum q a 14 := rfl
-
-theorem D_trunc_fifteen (q : R) (a : Nat) :
-    D_trunc q a 15 = D_partialSum q a 15 := rfl
-
-theorem D_trunc_sixteen (q : R) (a : Nat) :
-    D_trunc q a 16 = D_partialSum q a 16 := rfl
-
-theorem D_trunc_seventeen (q : R) (a : Nat) :
-    D_trunc q a 17 = D_partialSum q a 17 := rfl
-
-theorem D_trunc_eighteen (q : R) (a : Nat) :
-    D_trunc q a 18 = D_partialSum q a 18 := rfl
 end Field
 
 end Ch08
@@ -281,20 +227,12 @@ def jacobiSeriesTrunc (q z : R) : Nat → R
         z ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) +
         (Inv.inv z) ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) := rfl
 
-def SatisfiesFunctionalEquation (F : R → R) (q : R) : Prop :=
-  ∀ z : R, F (q * z) = (1 + z) * F z
-
 end Field
 
 section InfiniteForms
 
 open Filter
 open scoped Topology
-
-noncomputable def jacobiInfiniteProduct (q z : ℂ) : ℂ :=
-  ∏' n : ℕ+, (1 - q ^ (2 * n.val)) *
-    (1 + z * q ^ (2 * n.val - 1)) *
-    (1 + z⁻¹ * q ^ (2 * n.val - 1))
 
 def jacobiProductEvenFactor (q : ℂ) (n : ℕ) : ℂ :=
   1 - q ^ (2 * (n + 1))
@@ -313,19 +251,12 @@ noncomputable def jacobiProductPartial (q z : ℂ) (N : ℕ) : ℂ :=
     jacobiProductPartial q z 0 = 1 := by
   simp [jacobiProductPartial]
 
-noncomputable def jacobiInfiniteSeries (q z : ℂ) : ℂ :=
-  ∑' n : ℤ, z ^ n * q ^ (n ^ 2)
-
 noncomputable def jacobiSeriesSymmetricPartial (q z : ℂ) (N : ℕ) : ℂ :=
   ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), z ^ n * q ^ (n ^ 2)
 
 noncomputable def jacobiSeriesSymmetricPairTerm (q z : ℂ) (n : ℕ) : ℂ :=
   z ^ (-(((n + 1 : ℕ) : ℤ))) * q ^ ((-(((n + 1 : ℕ) : ℤ))) ^ 2) +
     z ^ (((n + 1 : ℕ) : ℤ)) * q ^ ((((n + 1 : ℕ) : ℤ)) ^ 2)
-
-noncomputable def jacobiSeriesSymmetricPairNormMajorant (q z : ℂ) (n : ℕ) : ℝ :=
-  ‖z ^ (-(((n + 1 : ℕ) : ℤ))) * q ^ ((-(((n + 1 : ℕ) : ℤ))) ^ 2)‖ +
-    ‖z ^ (((n + 1 : ℕ) : ℤ)) * q ^ ((((n + 1 : ℕ) : ℤ)) ^ 2)‖
 
 noncomputable def jacobiSeriesSymmetricPairPartial (q z : ℂ) (N : ℕ) : ℂ :=
   ∑ n ∈ Finset.range N, jacobiSeriesSymmetricPairTerm q z n
@@ -334,15 +265,9 @@ noncomputable def jacobiSeriesSymmetricPairPartial (q z : ℂ) (N : ℕ) : ℂ :
     jacobiSeriesSymmetricPairPartial q z 0 = 0 := by
   simp [jacobiSeriesSymmetricPairPartial]
 
-noncomputable def jacobiSeriesSymmetricPairTail (q z : ℂ) (M K : ℕ) : ℂ :=
-  ∑ n ∈ Finset.Ico M K, jacobiSeriesSymmetricPairTerm q z n
-
 @[simp] theorem jacobiSeriesSymmetricPartial_zero (q z : ℂ) :
     jacobiSeriesSymmetricPartial q z 0 = 1 := by
   simp [jacobiSeriesSymmetricPartial]
-
-noncomputable def jacobiDifference (q z : ℂ) : ℂ :=
-  jacobiInfiniteProduct q z - jacobiInfiniteSeries q z
 
 end InfiniteForms
 
@@ -357,18 +282,6 @@ section
 namespace QseriesFormalization
 namespace PartI
 namespace Ch03
-
-section CommRing
-
-variable {R : Type*} [CommRing R]
-
-theorem qPochhammer_six (q : R) :
-    qPochhammer q 6 =
-      (1 - q) * (1 - q ^ 2) * (1 - q ^ 3) * (1 - q ^ 4) * (1 - q ^ 5) *
-        (1 - q ^ 6) := by
-  simp [qPochhammer]
-
-end CommRing
 
 section CommSemiring
 
@@ -545,8 +458,7 @@ lemma qBinomialTerm_mul_part (q x : R) (n k : Nat) (hk : k ≤ n) :
     q ^ (n - k) * gaussianBinom q n k * (q ^ (k * (k - 1) / 2) * q ^ k) *
           (x ^ k * x) =
         gaussianBinom q n k * q ^ (k * (k - 1) / 2) * x ^ k *
-          (x * (q ^ (n - k) * q ^ k)) := by
-      ring
+          (x * (q ^ (n - k) * q ^ k)) := by grind
     _ = gaussianBinom q n k * q ^ (k * (k - 1) / 2) * x ^ k * (x * q ^ n) := by
       rw [← pow_add, hn]
 
@@ -652,16 +564,8 @@ theorem gaussianBinom_mul_qPochhammer_eq (q : R) :
             rw [qPochhammer_succ, hpoch_tail]
             ring
           _ = qPochhammer q n * (1 - q ^ (n - k)) +
-                q ^ (n - k) * qPochhammer q n * (1 - q ^ Nat.succ k) := by
-            rw [hleft, hright]
-          _ = qPochhammer q n * (1 - q ^ Nat.succ n) := by
-            calc
-              qPochhammer q n * (1 - q ^ (n - k)) +
-                    q ^ (n - k) * qPochhammer q n * (1 - q ^ Nat.succ k) =
-                  qPochhammer q n * (1 - q ^ (n - k) * q ^ Nat.succ k) := by
-                ring
-              _ = qPochhammer q n * (1 - q ^ Nat.succ n) := by
-                rw [hpow]
+                q ^ (n - k) * qPochhammer q n * (1 - q ^ Nat.succ k) := by grind
+          _ = qPochhammer q n * (1 - q ^ Nat.succ n) := by grind
           _ = qPochhammer q (Nat.succ n) := by
             rw [qPochhammer_succ]
 
@@ -724,22 +628,6 @@ noncomputable def gaussianWeightedPairPartial (q z : ℂ) (N M : ℕ) : ℂ :=
     gaussianWeightedPairPartial q z N 0 = 0 := by
   simp [gaussianWeightedPairPartial]
 
-noncomputable def gaussianWeightedPairTail (q z : ℂ) (N M K : ℕ) : ℂ :=
-  ∑ r ∈ Finset.Ico M K, gaussianWeightedPairTerm q z N r
-
-noncomputable def gaussianWeightedTailSummand (q z : ℂ) (N M k : ℕ) : ℂ :=
-  if M + k < N then
-    qPoch (q ^ 2) (q ^ 2) N * gaussianWeightedPairTerm q z N (M + k)
-  else
-    0
-
-noncomputable def gaussianWeightedSymmetricPartial (q z : ℂ) (N M : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) N + gaussianWeightedPairPartial q z N M
-
-noncomputable def gaussianWeightedLaurentSummand (q z : ℂ) (N k : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) k * z ^ ((k : Int) - (N : Int)) *
-    q ^ (((k : Int) - (N : Int)) ^ 2)
-
 end ComplexLimits
 
 section FiniteJTP
@@ -789,14 +677,9 @@ lemma qPoch_substitute_div_qpow (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) :
             = (1 - z / q ^ Nat.succ n) *
                 qPoch ((z / q ^ Nat.succ n) * q) q n := by
               rw [qPoch_succ_front]
-        _ = (1 - z / q ^ Nat.succ n) * qPoch (z / q ^ n) q n := by
-              have harg : (z / q ^ Nat.succ n) * q = z / q ^ n := by
-                rw [pow_succ]
-                field_simp [hq, hqpow]
-              rw [harg]
+        _ = (1 - z / q ^ Nat.succ n) * qPoch (z / q ^ n) q n := by grind
         _ = ((-z) * (q ^ Nat.succ n)⁻¹ * (1 - z⁻¹ * q ^ Nat.succ n)) *
-              qPoch (z / q ^ n) q n := by
-              rw [one_sub_div_qpow_succ q z hz hq n]
+              qPoch (z / q ^ n) q n := by grind
         _ = ((-z) * (q ^ Nat.succ n)⁻¹ * (1 - z⁻¹ * q ^ Nat.succ n)) *
               ((-z) ^ n * (q ^ triangular n)⁻¹ * qPoch (z⁻¹ * q) q n) := by
               rw [qPoch_substitute_div_qpow q z hz hq n]
@@ -815,16 +698,11 @@ lemma qPoch_substitute_div_qpow_two_mul (q z : R) (hz : z ≠ 0) (hq : q ≠ 0)
         (qPoch (z⁻¹ * q) q n * qPoch z q n) := by
   have hsplit := qPoch_split q (z / q ^ n) (2 * n) n (by omega)
   have hqpow : q ^ n ≠ 0 := pow_ne_zero _ hq
-  have harg : (z / q ^ n) * q ^ n = z := by
-    field_simp [hqpow]
+  have harg : (z / q ^ n) * q ^ n = z := by grind
   calc
     qPoch (z / q ^ n) q (2 * n)
         = qPoch (z / q ^ n) q n * qPoch ((z / q ^ n) * q ^ n) q (2 * n - n) := hsplit
-    _ = qPoch (z / q ^ n) q n * qPoch z q n := by
-          rw [harg]
-          congr 1
-          congr 1
-          omega
+    _ = qPoch (z / q ^ n) q n * qPoch z q n := by grind
     _ = (-z) ^ n * (q ^ triangular n)⁻¹ *
           (qPoch (z⁻¹ * q) q n * qPoch z q n) := by
           rw [qPoch_substitute_div_qpow q z hz hq n]
@@ -958,17 +836,12 @@ theorem finite_jacobi_triple_product (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) (n 
   have hsum := finiteJTPRHS_mul_neg_z_pow q z hz hq n
 
   have h : (-z) ^ n * finiteJTPRHS q z n =
-      (-z) ^ n * (qPoch z q n * qPoch (z⁻¹ * q) q n) := by
-    rw [hsum, hrefl]; ring
+      (-z) ^ n * (qPoch z q n * qPoch (z⁻¹ * q) q n) := by grind
   exact (mul_left_cancel₀ hnz h).symm
 
 end FiniteJTP
 
 end Ch03
-
-namespace Ch02
-
-end Ch02
 
 end PartI
 end QseriesFormalization
@@ -1060,9 +933,7 @@ theorem EFinite_recurrence (q : R) (a N : Nat) :
               q ^ (j ^ 2 + a * j) * gaussianBinom q (N - j) j) := by
     rw [Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j hj => ?_
-    have hjN : j ≤ N := by
-      simp only [Finset.mem_range] at hj
-      omega
+    have hjN : j ≤ N := by grind
     have htop :
         N + 2 - (j + 1) = N + 1 - j := by omega
     rw [htop, EFinite_pascal_term q a N j hjN]
@@ -1079,9 +950,7 @@ theorem EFinite_recurrence (q : R) (a N : Nat) :
     rw [h0, add_comm]
     congr 1
     refine Finset.sum_congr rfl fun j hj => ?_
-    have hjN : j ≤ N := by
-      simp only [Finset.mem_range] at hj
-      omega
+    have hjN : j ≤ N := by grind
     congr 2
     omega
   have h_E_N :
@@ -1631,19 +1500,19 @@ theorem DFinite_recurrence_of_a_le_two (q : R) (a N : Nat) (ha : a ≤ 2) :
   rw [hD2, hD1, hD0]
   linear_combination h
 
-theorem DFinite_recurrence_of_a_le_one (q : R) (a N : Nat) (ha : a ≤ 1) :
+theorem DFinite_recurrence_of_a_le_one (q : R) (a N : Nat) (ha : a ≤ 1 := by omega) :
     DFinite q a (N + 2) =
       DFinite q a (N + 1) + q ^ (N + a + 1) * DFinite q a N := by
   exact DFinite_recurrence_of_a_le_two q a N (by omega)
 
 theorem DFinite_a0_recurrence (q : R) (N : Nat) :
     DFinite q 0 (N + 2) = DFinite q 0 (N + 1) + q ^ (N + 1) * DFinite q 0 N := by
-  simpa using DFinite_recurrence_of_a_le_one q 0 N (by omega)
+  simpa using DFinite_recurrence_of_a_le_one q 0 N
 
 theorem DFinite_a1_recurrence (q : R) (N : Nat) :
     DFinite q 1 (N + 2) = DFinite q 1 (N + 1) + q ^ (N + 2) * DFinite q 1 N := by
   simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
-    DFinite_recurrence_of_a_le_one q 1 N (by omega)
+    DFinite_recurrence_of_a_le_one q 1 N
 
 theorem second_order_recurrence_unique (F G c : Nat → R)
     (h0 : F 0 = G 0) (h1 : F 1 = G 1)
@@ -1694,8 +1563,7 @@ theorem EFinite_eq_DFinite_a0_of_recurrence (q : R)
   refine EFinite_eq_DFinite_of_recurrence q 0 ?_ ?_ ?_
   · simp
   · simp
-  · intro N
-    simpa using hDrec N
+  · grind
 
 theorem EFinite_eq_DFinite_a1_of_recurrence (q : R)
     (hDrec : ∀ N,
@@ -1705,8 +1573,7 @@ theorem EFinite_eq_DFinite_a1_of_recurrence (q : R)
   refine EFinite_eq_DFinite_of_recurrence q 1 ?_ ?_ ?_
   · simp
   · simp
-  · intro N
-    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hDrec N
+  · grind
 
 theorem EFinite_eq_DFinite_a0 (q : R) :
     ∀ N, EFinite q 0 N = DFinite q 0 N :=
@@ -1724,8 +1591,6 @@ end QseriesFormalization
 
 end
 
-
-
 namespace RRglue
 
 open PowerSeries QseriesFormalization
@@ -1739,12 +1604,8 @@ theorem pi_eq_iff {n : ℕ} {a b : A} : π n a = π n b ↔ ∀ m ≤ n, coeff m
   unfold π
   rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, X_pow_dvd_iff]
   constructor
-  · intro h m hm
-    have := h m (by omega)
-    rwa [map_sub, sub_eq_zero] at this
-  · intro h m hm
-    rw [map_sub, sub_eq_zero]
-    exact h m (by omega)
+  · grind
+  · grind
 
 theorem ext_pi {a b : A} (h : ∀ n, π n a = π n b) : a = b := by
   ext m
@@ -1782,10 +1643,8 @@ theorem Eu_congr (p q : ℕ → Prop) [DecidablePred p] [DecidablePred q] (h : �
   unfold Eu
   refine Finset.prod_congr rfl (fun i _ => ?_)
   by_cases h1 : p (i + 1)
-  · have h2 : q (i + 1) := (h _).mp h1
-    simp [h1, h2]
-  · have h2 : ¬ q (i + 1) := fun h2 => h1 ((h _).mpr h2)
-    simp [h1, h2]
+  · grind
+  · grind
 
 theorem Eu_or (p q : ℕ → Prop) [DecidablePred p] [DecidablePred q]
     (hpq : ∀ i, ¬ (p i ∧ q i)) (K : ℕ) :
@@ -1794,9 +1653,8 @@ theorem Eu_or (p q : ℕ → Prop) [DecidablePred p] [DecidablePred q]
   rw [← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl (fun i _ => ?_)
   by_cases h1 : p (i + 1)
-  · have h2 : ¬ q (i + 1) := fun h2 => hpq _ ⟨h1, h2⟩
-    simp [h1, h2]
-  · by_cases h2 : q (i + 1) <;> simp [h1, h2]
+  · grind
+  · grind
 
 theorem constantCoeff_Eu (p : ℕ → Prop) [DecidablePred p] (K : ℕ) :
     constantCoeff (Eu p K) = 1 := by
@@ -2044,11 +1902,7 @@ theorem bil_Icc {R : Type*} [CommSemiring R] (g : ℤ → R) (B : ℕ) :
   | zero => simp [bilateralSum]
   | succ B ih =>
     have hs : Finset.Icc (-((B + 1 : ℕ) : ℤ)) ((B + 1 : ℕ) : ℤ) =
-        insert ((B : ℤ) + 1) (insert (-((B : ℤ) + 1)) (Finset.Icc (-(B : ℤ)) B)) := by
-      ext x
-      simp only [Finset.mem_Icc, Finset.mem_insert]
-      push_cast
-      omega
+        insert ((B : ℤ) + 1) (insert (-((B : ℤ) + 1)) (Finset.Icc (-(B : ℤ)) B)) := by grind
     rw [hs, Finset.sum_insert (by simp; omega), Finset.sum_insert (by simp), ← ih]
     show bilateralSum g B + (g ((B : ℤ) + 1) + g (-((B : ℤ) + 1))) = _
     ring
@@ -2064,17 +1918,11 @@ theorem natSum_range {R : Type*} [CommSemiring R] (g : ℕ → R) (K : ℕ) :
 theorem range_Icc {R : Type*} [AddCommMonoid R] (g : ℤ → R) (m : ℕ) :
     ∑ k ∈ Finset.range (2 * m + 1), g ((k : ℤ) - m) = ∑ l ∈ Finset.Icc (-(m : ℤ)) m, g l := by
   refine Finset.sum_nbij' (fun k => (k : ℤ) - m) (fun l => (l + m).toNat) ?_ ?_ ?_ ?_ ?_
-  · intro k hk
-    simp only [Finset.mem_coe, Finset.mem_range, Finset.mem_Icc] at hk ⊢
-    omega
-  · intro l hl
-    simp only [Finset.mem_coe, Finset.mem_range, Finset.mem_Icc] at hl ⊢
-    omega
+  · grind
+  · grind
   · intro k _
     omega
-  · intro l hl
-    simp only [Finset.mem_coe, Finset.mem_range, Finset.mem_Icc] at hl ⊢
-    omega
+  · grind
   · intro k _
     rfl
 
@@ -2138,9 +1986,7 @@ theorem Θ_stable (a : ℕ) (ha : a ≤ 1) {n B : ℕ} (hB : n ≤ B) : π n (Θ
   rw [map_sum, map_sum]
   symm
   apply Finset.sum_subset
-  · intro x hx
-    simp only [Finset.mem_Icc] at hx ⊢
-    omega
+  · grind
   · intro x hx hx'
     simp only [Finset.mem_Icc, not_and_or, not_le] at hx hx'
     exact pi_theta_term a ha (by rcases hx' with h | h <;> rw [abs_eq_max_neg] <;> omega)
@@ -2189,9 +2035,7 @@ theorem sum_side (a : ℕ) (ha : a ≤ 1) (n : ℕ)
       rw [map_mul, map_one] at g2
       have hu := isUnit_pi_qP 1 n j le_rfl
       simp only [pow_one] at hu
-      have : π n (Pinv j) = π n (gaussianBinom (X : A) (N - j) j) := by
-        apply hu.mul_left_cancel
-        linear_combination g2 - g1
+      have : π n (Pinv j) = π n (gaussianBinom (X : A) (N - j) j) := by grind
       rw [map_mul, map_mul, this]
   rw [hE1, h', ← map_mul, Finset.sum_mul, map_sum]
   -- the alternating side
@@ -2307,8 +2151,8 @@ theorem combine {Q : Type*} [CommRing Q] {g h u v θ : Q} (hv : IsUnit v) (h1 : 
 /-- Rogers-Ramanujan, both identities, in the form `G = H` coefficientwise. -/
 theorem RR (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1))
     (p : ℕ → Prop) [DecidablePred p]
-    (hp : ∀ i, p i ↔ ¬ (i % 5 = 5 % 5 ∨ i % 5 = r % 5 ∨ i % 5 = (5 - r) % 5))
-    (hE : ∀ N, EFinite (ι X) a N = DFinite (ι X) a N) :
+    
+    (hE : ∀ N, EFinite (ι X) a N = DFinite (ι X) a N) (hp : ∀ i, p i ↔ ¬ (i % 5 = 5 % 5 ∨ i % 5 = r % 5 ∨ i % 5 = (5 - r) % 5) := by intro i; constructor <;> intro h <;> omega) :
     H a = PowerSeries.mk fun m => ((Nat.Partition.restricted m p).card : ℤ) := by
   have ha : a ≤ 1 := by omega
   have hr1 : 1 ≤ r := by omega
@@ -2347,10 +2191,8 @@ theorem G_eq_H : ∀ i, G (i + 1) = H i ∧ G (i + 2) = H (i + 1)
   | 0 => by
     refine ⟨?_, ?_⟩
     · exact (RR 0 3 (Or.inl ⟨rfl, rfl⟩) (fun i => i % 5 = 1 ∨ i % 5 = 4)
-        (by intro i; constructor <;> intro h <;> omega)
         (PartII.Ch08.EFinite_eq_DFinite_a0 _)).symm
     · exact (RR 1 1 (Or.inr ⟨rfl, rfl⟩) (fun i => i % 5 = 2 ∨ i % 5 = 3)
-        (by intro i; constructor <;> intro h <;> omega)
         (PartII.Ch08.EFinite_eq_DFinite_a1 _)).symm
   | i + 1 => by
     obtain ⟨h1, h2⟩ := G_eq_H i

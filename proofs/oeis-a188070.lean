@@ -3,7 +3,6 @@ import OMAStatements.S_oeis_a188070
 /-!
 # The partial sums conjecture for A188070
 
-Credit: @chuyeow. Proved with Codex and Claude Code (Fable 5.2).
 
 Write s = (√3 − 1)/2. The nth position of a 1 is n + ⌈n s⌉.
 The peaks before successive reciprocal steps are reversed finite continued
@@ -58,7 +57,7 @@ theorem f_nonneg (k : ℕ) : 0 ≤ f k := Int.floor_nonneg.mpr (mul_nonneg (by p
 @[simp] theorem r_zero : r 0 = 0 := by simp [r]
 
 theorem realize {k : ℕ} {p : ℤ} {x : ℝ} (hx : (k:ℝ)*s = (p:ℝ)+x)
-    (h0 : 0 ≤ x) (h1 : x < 1) : f k = p ∧ r k = x := by
+    (h0 : 0 ≤ x) (h1 : x < 1 := by linarith) : f k = p ∧ r k = x := by
   have h : f k = p := Int.floor_eq_iff.mpr ⟨by linarith, by linarith⟩
   exact ⟨h, by unfold r; rw [h]; linarith⟩
 
@@ -103,15 +102,13 @@ theorem record_parity (k : ℕ) (hk : 0 < k) (he : k % 2 = 0) :
     ∃ j, 0 < j ∧ j < k ∧ j % 2 = 1 ∧ r j < r k := by
   induction k using Nat.strong_induction_on with | h k ih =>
   have fs := s_bounds
-  have h1 := realize (k:=1) (p:=0) (x:=s) (by simp) s_pos.le (by linarith)
-  have h2 := realize (k:=2) (p:=0) (x:=2*s) (by norm_num) (by linarith) (by linarith)
+  have h1 := realize (k:=1) (p:=0) (x:=s) (by simp) s_pos.le
+  have h2 := realize (k:=2) (p:=0) (x:=2*s) (by norm_num) (by linarith)
   by_cases low : k < 4
-  · have : k=2 := by omega
-    subst k
-    exact ⟨1, by decide, by decide, by decide, by rw [h1.2, h2.2]; linarith [s_pos]⟩
-  have h3 := realize (k:=3) (p:=1) (x:=3*s-1) (by norm_num) (by linarith) (by linarith)
+  · grind
+  have h3 := realize (k:=3) (p:=1) (x:=3*s-1) (by norm_num) (by linarith)
   by_cases big : r 3 < r k
-  · exact ⟨3, by decide, by omega, by decide, big⟩
+  · grind
   have hs : r k ≤ d*s := by
     rw [h3.2] at big
     unfold d
@@ -174,8 +171,8 @@ theorem arbitrarily_long (m : ℕ) : ∃ j > m, ∀ i, 0 < i → i ≤ m → r j
     have hlt : r j < r u := by rw [he]; nlinarith [mul_lt_mul_of_pos_right d_bounds.2 (r_pos (show 0<u by omega))]
     refine ⟨j, by omega, fun i hi him => ?_⟩
     rcases Nat.eq_or_lt_of_le him with h|h
-    · simpa [h] using hlt.trans_le hule
-    · exact (hlt.trans_le hua).trans (har i hi (by omega))
+    · grind
+    · grind
 
 end
 end A188070Proof
@@ -189,7 +186,7 @@ def cap (n : ℕ) : ℤ := if n = 0 then 0 else f n+1
 def U (i : ℕ) : ℤ := 1+cap (i+1)-cap i
 
 @[simp] theorem cap_zero : cap 0=0 := by simp [cap]
-theorem cap_pos {n : ℕ} (hn : 0 < n) : cap n=f n+1 := if_neg (by omega)
+theorem cap_pos {n : ℕ} (hn : 0 < n := by omega) : cap n=f n+1 := if_neg (by omega)
 theorem cap_eq_ceil (n : ℕ) : cap n = ⌈(n:ℝ)*s⌉ := by
   rcases Nat.eq_zero_or_pos n with h|h
   · simp [h]
@@ -205,7 +202,7 @@ theorem cap_eq_ceil (n : ℕ) : cap n = ⌈(n:ℝ)*s⌉ := by
   have hf : f 1 = 0 := (realize (k:=1) (p:=0) (x:=s) (by simp) s_pos.le (by linarith [s_bounds.2])).1
   simp [U, cap, hf]
 theorem U_pos_formula {i : ℕ} (hi : 0 < i) : U i=1+f (i+1)-f i := by
-  rw [U, cap_pos (by omega), cap_pos hi]; ring
+  rw [U, cap_pos, cap_pos hi]; ring
 theorem U_digits (i : ℕ) : U i=1 ∨ U i=2 := by
   cases i with
   | zero => simp
@@ -213,11 +210,11 @@ theorem U_digits (i : ℕ) : U i=1 ∨ U i=2 := by
     rw [U_pos_formula (Nat.succ_pos i)]
     rcases step i.succ with h|h <;> rw [h] <;> omega
 
-theorem prefix_formula {m j : ℕ} (hm : 0 < m) (hmj : m ≤ j) :
+theorem prefix_formula {m j : ℕ} (hm : 0 < m) (hmj : m ≤ j := by omega) :
     cap j - cap (j-m) = cap m - (if r m < r j then 1 else 0) := by
   rcases Nat.eq_or_lt_of_le hmj with h|h
   · simp [h]
-  rw [cap_pos (by omega), cap_pos (show 0 < j-m by omega), cap_pos hm]
+  rw [cap_pos, cap_pos (show 0 < j-m by omega), cap_pos hm]
   have hid : ((j-m:ℕ):ℝ)*s = ((f j - f m : ℤ):ℝ)+(r j-r m) := by
     rw [Nat.cast_sub hmj]; unfold r; push_cast; ring
   have hsub := r_pos (show 0 < j-m by omega)
@@ -227,12 +224,12 @@ theorem prefix_formula {m j : ℕ} (hm : 0 < m) (hmj : m ≤ j) :
   have hm1 := r_lt_one m
   by_cases hr : r m < r j
   · rw [if_pos hr]
-    have := (realize hid (by linarith) (by linarith)).1
+    have := (realize hid (by linarith)).1
     omega
   · rw [if_neg hr]
     have hne : r j ≠ r m := by
       intro he
-      have := (realize hid (by linarith) (by linarith)).2
+      have := (realize hid (by linarith)).2
       linarith
     have hh : ((j-m:ℕ):ℝ)*s = ((f j-f m-1:ℤ):ℝ)+(r j-r m+1) := by push_cast at hid ⊢; linarith
     have := (realize hh (by linarith) (by rcases lt_or_eq_of_le (le_of_not_gt hr) with h|h <;> first | linarith | exact (hne h).elim)).1
@@ -241,12 +238,12 @@ theorem prefix_formula {m j : ℕ} (hm : 0 < m) (hmj : m ≤ j) :
 theorem prefix_agree {j m : ℕ} (h : m ≤ j) (hgood : ∀ i, 0 < i → i ≤ m → ¬ r i < r j) :
     ∀ i, i < m → U (j-1-i)=U i := by
   intro i hi
-  have ha := prefix_formula (m:=i+1) (j:=j) (by omega) (by omega)
+  have ha := prefix_formula (m:=i+1) (j:=j) (by omega)
   rw [if_neg (hgood _ (by omega) (by omega))] at ha
   have hb : cap j - cap (j-i) = cap i := by
     by_cases hz : i=0
     · simp [hz]
-    simpa only [if_neg (hgood i (by omega) (by omega)), sub_zero] using prefix_formula (m:=i) (j:=j) (by omega) (by omega)
+    simpa only [if_neg (hgood i (by omega) (by omega)), sub_zero] using prefix_formula (m:=i) (j:=j) (by omega)
   have he : j-1-i+1=j-i := by omega
   have he' : j-1-i=j-(i+1) := by omega
   unfold U
@@ -260,7 +257,7 @@ theorem digit_drop {j m : ℕ} (hm : 0 < m) (hmj : m < j) (hlt : r m < r j)
     by_cases h : m=1
     · simp [h]
     simpa only [if_neg (hgood (m-1) (by omega) (by omega)), sub_zero] using
-      prefix_formula (m:=m-1) (j:=j) (by omega) (by omega)
+      prefix_formula (m:=m-1) (j:=j) (by omega)
   unfold U
   rw [show j-m+1=j-(m-1) by omega, show m-1+1=m by omega]
   omega
@@ -331,13 +328,6 @@ private theorem r_step (j : ℕ) :
     have h' : (f (j+1) : ℝ) = f j + 1 := by exact_mod_cast h
     exact ⟨h, by linarith [r_pos (Nat.succ_pos j)]⟩
 
-private theorem fl2a {j : ℕ} (h : r j + s < 1) :
-    (b j : ℤ) + 3 ≤ ⌊((K j + 1 + 1 : ℕ) : ℝ) * Real.sqrt 3⌋ := by
-  rw [Int.le_floor, key2]
-  push_cast
-  have := mul_pos s_pos (by linarith : 0 < 1 - s - r j)
-  nlinarith [s_quad]
-
 private theorem fl2b {j : ℕ} (hj : 0 < j) (h : 1 < r j + s) :
     ⌊((K j + 1 + 1 : ℕ) : ℝ) * Real.sqrt 3⌋ = (b j : ℤ) + 2 := by
   have := t_bounds hj
@@ -394,13 +384,6 @@ private theorem g_b2 {j : ℕ} (hj : 0 < j) (h : 1 < r j + s) :
     g (b j + 1 + 1) = (g (b j - 1))⁻¹ + 1 + 1 := by
   rw [← g_b1 hj]
   exact g_succ_pos ⟨K j + 1 + 1, by omega, by rw [fl2b hj h]; push_cast; ring⟩
-
-private theorem g_b2' {j : ℕ} (hj : 0 < j) (h : r j + s < 1) :
-    g (b j + 1 + 1) = (g (b j + 1))⁻¹ := by
-  have h1 := fl1 hj
-  have h2 := fl2a h
-  exact g_succ_neg (notIn (K j + 1) _ (by rw [h1]; push_cast; omega)
-    (lt_of_lt_of_le (by push_cast; omega) h2))
 
 private theorem f_one : f 1 = 0 := by
   unfold f
@@ -490,22 +473,6 @@ theorem g_le_H (m : ℕ) : ∃ j, 0 < j ∧ ((g m : ℚ) : ℝ) ≤ H j :=
 theorem g_le_three (m : ℕ) : ((g m : ℚ) : ℝ) ≤ 3 := by
   obtain ⟨j, hj, h⟩ := g_le_H m
   exact h.trans (H_bounds hj).2
-
-theorem c_eq_sSup_H : c = sSup {x : ℝ | ∃ j, 0 < j ∧ H j = x} := by
-  have bg : BddAbove (Set.range fun m => ((g m : ℚ) : ℝ)) :=
-    ⟨3, by rintro _ ⟨m, rfl⟩; exact g_le_three m⟩
-  have bH : BddAbove {x : ℝ | ∃ j, 0 < j ∧ H j = x} :=
-    ⟨3, by rintro _ ⟨j, hj, rfl⟩; exact (H_bounds hj).2⟩
-  unfold c
-  apply le_antisymm
-  · apply csSup_le (Set.range_nonempty _)
-    rintro _ ⟨m, rfl⟩
-    obtain ⟨j, hj, h⟩ := g_le_H m
-    exact h.trans (le_csSup bH ⟨j, hj, rfl⟩)
-  · have ne : {x : ℝ | ∃ j, 0 < j ∧ H j = x}.Nonempty := ⟨H 1, 1, Nat.one_pos, rfl⟩
-    apply csSup_le ne
-    rintro _ ⟨j, hj, rfl⟩
-    exact le_csSup bg (Set.mem_range_self (f := fun m => ((g m : ℚ) : ℝ)) (b j - 1))
 
 end
 end A188070Proof
@@ -666,16 +633,12 @@ theorem H_below {X : ℕ → ℝ} (bx : ∀ i, InBox (X i))
     have ib := box_inv (H_box hp)
     have xb := box_inv (bx (m-1+1))
     have dr : (U (j-m):ℝ)+1=(U (m-1):ℝ) := by exact_mod_cast hd
-    have lt : H (j-(m-1)) < X (m-1) := by
-      rw [show j-(m-1)=j-m+1 by omega]; linarith [ib.2, xb.1]
+    have lt : H (j-(m-1)) < X (m-1) := by grind
     have shared := common_prefix bx rec (show m-1 < j by omega)
       (prefix_agree (show m-1 ≤ j by omega) fun i hi him => good i hi (by omega))
     simpa only [Nat.sub_zero] using transfer (Y:=fun i => H (j-i)) (X:=X) (m-1) shared
       (by simpa [direction, show (m-1)%2=0 by omega] using lt)
-  · have good (i : ℕ) (h0 : 0 < i) (hi : i ≤ j) : ¬ r i < r j := by
-      intro hh
-      have : i ≠ j := by rintro rfl; exact lt_irrefl _ hh
-      exact h ⟨i, h0, by omega, hh⟩
+  · have good (i : ℕ) (h0 : 0 < i) (hi : i ≤ j) : ¬ r i < r j := by grind
     have odd : j%2=1 := by
       by_contra! hn
       obtain ⟨i, h0, hi, _, hl⟩ := record_parity j hj (by omega)
@@ -726,8 +689,7 @@ theorem t_succ (m : ℕ) : A188068 (m + 1) = F (m + 1) - F m := by
   have h1 : ⌊(1 : ℝ) * Real.sqrt 3⌋ = 1 := by
     rw [Int.floor_eq_iff]
     simpa only [one_mul, Int.cast_one, one_add_one_eq_two] using And.intro sqrt_bounds.1.le sqrt_bounds.2
-  have h2 : ((m + 1 : ℕ) : ℝ) * Real.sqrt 3 - 1 * Real.sqrt 3 = (m : ℝ) * Real.sqrt 3 := by
-    push_cast; ring
+  have h2 : ((m + 1 : ℕ) : ℝ) * Real.sqrt 3 - 1 * Real.sqrt 3 = (m : ℝ) * Real.sqrt 3 := by grind
   rw [h2, h1, floor_sqrt, floor_sqrt]
   push_cast; ring
 
@@ -783,8 +745,7 @@ theorem positions (n : ℕ) (hn : 0 < n) :
   have e1 : s * ((c : ℝ) - n * s) < s := by
     have := mul_lt_mul_of_pos_left (show (c : ℝ) - n * s < 1 by linarith) s_pos
     linarith
-  have key : ((N' : ℝ) + 1) * (2 * s) = n + 2 * (s * ((c : ℝ) - n * s)) := by
-    rw [hNR]; linear_combination hq
+  have key : ((N' : ℝ) + 1) * (2 * s) = n + 2 * (s * ((c : ℝ) - n * s)) := by grind
   have sb := s_bounds
   have hF1 : F (N' + 1) = n := by
     apply F_val <;> push_cast <;> rw [key] <;> linarith

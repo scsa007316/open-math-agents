@@ -4,8 +4,6 @@ namespace OMA.S_oeis_a221619
 
 open PowerSeries Finset
 
-
-
 /-- The condition on an array used in `a`. -/
 def Valid {n : ℕ} (f : Fin n → Equiv.Perm (Fin 4)) : Prop :=
   ∀ i j : Fin n, j.val = i.val + 1 → des (f i) ≤ des (f j)
@@ -210,7 +208,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) 
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
   obtain ⟨v1, v2, v3, v4⟩ := values
   rcases Nat.lt_or_ge n 5 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3, v4]
+  · grind
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
     have h := a_rec m
     simp (disch := omega) only [if_pos, if_neg,
@@ -224,11 +222,7 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n →
     (a n : ℚ) = (4 * (4 + 11 ^ (2 + n)) + 5 * (1 + 11 ^ (2 + n)) * n) / 500 := by
   set F : ℕ → ℚ := fun n => (4 * (4 + 11 ^ (2 + n)) + 5 * (1 + 11 ^ (2 + n)) * n) / 500 with hF
   have Frec : ∀ n, F (n + 5) = 24 * F (n + 4) - 166 * F (n + 3) + 264 * F (n + 2) -
-      121 * F (n + 1) := by
-    intro n
-    simp only [hF]
-    push_cast
-    ring
+      121 * F (n + 1) := by grind
   obtain ⟨v1, v2, v3, v4⟩ := values
   have key : ∀ n, (a (n + 1) : ℚ) = F (n + 1) ∧ (a (n + 2) : ℚ) = F (n + 2) ∧
       (a (n + 3) : ℚ) = F (n + 3) ∧ (a (n + 4) : ℚ) = F (n + 4) := by
@@ -250,15 +244,6 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n →
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   exact (key k).1
-
-/-- Controls: a(1..4) = 24, 410, 6120, 85035 by the reduced recursion (the entry's data); and the
-Eulerian numbers 1, 11, 11, 1 by enumeration of the 24 rows. -/
-theorem controls : a 1 = 24 ∧ a 2 = 410 ∧ a 3 = 6120 ∧ a 4 = 85035 ∧
-    (List.range 4).map (fun d => ((univ : Finset (Equiv.Perm (Fin 4))).filter
-      (fun q => des q = d)).card) = [1, 11, 11, 1] := by
-  obtain ⟨v1, v2, v3, v4⟩ := values
-  refine ⟨by exact_mod_cast v1, by exact_mod_cast v2, by exact_mod_cast v3, by exact_mod_cast v4,
-    by decide⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

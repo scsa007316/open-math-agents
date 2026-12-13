@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_277192
 
 -- Problem: A new polygon forcing theorem (MathOverflow 277192).
--- Credit: @changeMa37
 
 namespace OMA.MO277192Geometry
 
@@ -73,8 +72,7 @@ theorem balanced_of_slopes {X : Finset Point} {a b c d : Point}
   · ext p
     simp
     aesop
-  · intro p hp
-    rcases quad_mem.mp hp with rfl | rfl | rfl | rfl <;> assumption
+  · grind
   · apply exposed_independent
     intro p hp
     rcases quad_mem.mp (List.mem_toFinset.mp hp) with rfl | rfl | rfl | rfl
@@ -173,9 +171,8 @@ theorem polygon_of_cup_list {X : Finset Point} {L : List Point} (hL : IsCup L)
     fun p hp => List.mem_toFinset.mpr (hEnds p (List.mem_toFinset.mp hp))
   refine ⟨[a, d], L, rfl, rfl, ?_, hL, hFirst.symm, hLast.symm, ?_, ?_, ?_⟩
   · simp [IsCap, edgeSlopes, had]
-  · simpa using Finset.inter_eq_left.mpr hsub
-  · intro p hp
-    exact hmem p ((List.mem_append.mp hp).elim (hEnds p) id)
+  · grind
+  · grind
   · have hunion : ([a, d] ++ L).toFinset = L.toFinset := by
       rw [List.toFinset_append, Finset.union_eq_right.mpr hsub]
     exact hunion.symm ▸ hind
@@ -191,8 +188,7 @@ theorem polygon_of_cap_list {X : Finset Point} {L : List Point} (hL : IsCap L)
   refine ⟨L, [a, d], rfl, rfl, hL, ?_, hFirst, hLast, ?_, ?_, ?_⟩
   · simp [IsCup, edgeSlopes, had]
   · simpa [List.take_one, hFirst, hLast] using Finset.inter_eq_right.mpr hsub
-  · intro p hp
-    exact hmem p ((List.mem_append.mp hp).elim id (hEnds p))
+  · grind
   · have hunion : (L ++ [a, d]).toFinset = L.toFinset := by
       rw [List.toFinset_append, Finset.union_eq_left.mpr hsub]
     exact hunion.symm ▸ hind
@@ -269,28 +265,6 @@ theorem capTurn_iff_slope_gt {a b c : Point} (hab : a 0 < b 0) (hbc : b 0 < c 0)
   rw [hcap]
   exact ⟨fun h ↦ lt_of_le_of_ne (le_of_not_gt h) hDet, fun h ↦ not_lt_of_gt h⟩
 
-theorem slope_lt_from_turn {a b c : Point} (hab : a 0 < b 0) (hbc : b 0 < c 0)
-    (h : 0 < turn a b c) :
-    S_mo_277192.slope a b < S_mo_277192.slope a c ∧
-      S_mo_277192.slope a c < S_mo_277192.slope b c := by
-  unfold S_mo_277192.slope turn at *
-  constructor
-  · rw [div_lt_div_iff₀ (sub_pos.mpr hab) (sub_pos.mpr (hab.trans hbc))]
-    linarith only [h]
-  · rw [div_lt_div_iff₀ (sub_pos.mpr (hab.trans hbc)) (sub_pos.mpr hbc)]
-    linarith only [h]
-
-theorem slope_gt_from_turn {a b c : Point} (hab : a 0 < b 0) (hbc : b 0 < c 0)
-    (h : turn a b c < 0) :
-    S_mo_277192.slope b c < S_mo_277192.slope a c ∧
-      S_mo_277192.slope a c < S_mo_277192.slope a b := by
-  unfold S_mo_277192.slope turn at *
-  constructor
-  · rw [div_lt_div_iff₀ (sub_pos.mpr hbc) (sub_pos.mpr (hab.trans hbc))]
-    linarith only [h]
-  · rw [div_lt_div_iff₀ (sub_pos.mpr (hab.trans hbc)) (sub_pos.mpr hab)]
-    linarith only [h]
-
 private abbrev Coloring := Point → Point → Point → Bool
 
 /-- All ordered triples of a chain have the same color. -/
@@ -340,18 +314,6 @@ private theorem two_le_chainSize (shade : Coloring) (color : Bool) {Y : Finset P
     (hY : 2 ≤ Y.card) : 2 ≤ chainSize shade color Y := by
   obtain ⟨T, hTY, hT⟩ := Finset.exists_subset_card_eq hY
   exact hT ▸ card_le_chainSize hTY (short_chain shade color T hT.le)
-
-private theorem chainSize_le_erase_add_one (shade : Coloring) (color : Bool)
-    (Y : Finset Point) (p : Point) :
-    chainSize shade color Y ≤ chainSize shade color (Y.erase p) + 1 := by
-  obtain ⟨T, hTY, hT, hcard⟩ := exists_longest_chain shade color Y
-  have hl := card_le_chainSize (Finset.erase_subset_erase p hTY)
-    (chain_subset hT (Finset.erase_subset p T))
-  by_cases hp : p ∈ T
-  · have h := Finset.card_erase_add_one hp
-    omega
-  · rw [Finset.erase_eq_of_notMem hp] at hl
-    omega
 
 private def Splits (shade : Coloring) (X : Finset Point) : Prop :=
   ∀ Y ⊆ X, 2 < Y.card →
@@ -694,7 +656,6 @@ private theorem exists_sorted_chain {X Y : Finset Point} (hX : GeneralPosition X
     exact (cupTurn_iff_slope_lt hab hbc).mp
       (hChain ((hLq a).mp ha) ((hLq b).mp hb) ((hLq c).mp hc) hab hbc)
 
-
 private theorem polygon_of_balanced_quad {X : Finset Point} (hX : GeneralPosition X)
     (hQuad : BalancedQuad X) : HasPolygon X 3 3 := by
   obtain ⟨a, ha, b, hb, c, hc, d, hd, hab, hbd, hac, hcd, hopposite⟩ := hQuad
@@ -768,8 +729,7 @@ theorem forcing_bound : type_of% @OMA.S_mo_277192.main := by
   have hSmall := Nat.mul_le_mul
     (show chainSize isCupTurn true X ≤ l - 1 by omega)
     (show chainSize isCupTurn false X ≤ k - 1 by omega)
-  have hWrong : 2 * X.card ≤ (k - 1) * (l - 1) := by
-    simpa only [Nat.mul_comm (l - 1) (k - 1)] using hBound.trans hSmall
+  have hWrong : 2 * X.card ≤ (k - 1) * (l - 1) := by grind
   omega
 
 end OMA.PolygonForcing

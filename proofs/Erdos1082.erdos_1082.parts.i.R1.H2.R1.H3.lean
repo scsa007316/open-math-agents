@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos1082_erdos_1082_parts_i_R1_H2_R1
 import Mathlib.Algebra.Module.Submodule.Union
+set_option maxHeartbeats 2400000 in
+section
 
 /-!
 # Distance families of a regular polygon
@@ -61,7 +63,6 @@ lemma normalized_trace_poly {L : Type*} [Field L] (u v k h : L) :
         _ = z^(n+2)*((w+h/w)*(w^(n+1)+(h/w)^(n+1))-(w*(h/w))*(w^n+(h/w)^n)) := by rw [hprod]; ring
         _ = _ := by ring
 
-set_option maxHeartbeats 1100000 in
 lemma power_trace_bound {L : Type*} [Field L] [CharZero L] (S : Finset L)
     (m : ℕ) (hm : 2 ≤ m) (u v k h U V K H : L) (hu : u≠0) (hk : k≠0) (hh : h≠0) (hH : H≠0)
     (hs : ∀ z∈S, z≠0 ∧ ∃ w : L, w≠0 ∧ w+h/w=u/z+v*z+k ∧
@@ -103,15 +104,9 @@ lemma power_trace_bound {L : Type*} [Field L] [CharZero L] (S : Finset L)
       simp [R,hd,hh,hB₀] at hzero
     rw [hzero,coeff_zero] at hR₀ hR₁
     by_cases ha : a=0
-    · rw [ha] at hR₁
-      have hz : δ*β*α=0 := by linear_combination hR₁
-      exact (mul_ne_zero (mul_ne_zero hd hβ) hα) hz
-    have ht : δ*α=h^m*a := by
-      apply (mul_left_inj' ha).mp
-      linear_combination -hR₀
-    have he : a*β*H=0 := by
-      dsimp only [δ] at hR₁ ht
-      linear_combination -hR₁+β*ht
+    · grind
+    have ht : δ*α=h^m*a := by grind
+    have he : a*β*H=0 := by grind
     exact (mul_ne_zero (mul_ne_zero ha hβ) hH) he
   have hsub : S⊆R.roots.toFinset := by
     intro z hz
@@ -138,15 +133,12 @@ lemma coprime_laurent_points (T : Finset Circle) (H : Subgroup Circle) (hT : (H:
     (hm : ∀ z∈S, ∃ w∈T, c*(w:ℂ)+d/(w:ℂ)=a/(z:ℂ)+b*(z:ℂ)+k) : S.card≤4*m := by
   classical
   by_cases he : T.card=0
-  · have := Finset.card_le_card hST; omega
+  · grind
   let : NeZero T.card := ⟨he⟩
   obtain ⟨K,hroots,σ,hσ⟩ := automorphism_on_roots T.card m hcop
   have hmem (z : Circle) (hz : z∈T) : (z:ℂ)∈K := hroots _ (finite_subgroup_root _ _ hT z hz)
   let M : Finset ℂ := {a,k,c,d}
-  have hn (v : M) : v.1≠0 := by
-    have ht := v.2
-    simp only [M,Finset.mem_insert,Finset.mem_singleton] at ht
-    rcases ht with he|he|he|he <;> rw [he] <;> assumption
+  have hn (v : M) : v.1≠0 := by grind
   obtain ⟨F,hF⟩ := Module.exists_dual_forall_apply_ne_zero (K:=K) (fun v : M => v.1) hn
   have hfa : F a≠0 := hF ⟨a,by simp [M]⟩
   have hfk : F k≠0 := hF ⟨k,by simp [M]⟩
@@ -178,10 +170,7 @@ lemma coprime_laurent_points (T : Finset Circle) (H : Subgroup Circle) (hT : (H:
     simpa only [div_eq_mul_inv,mul_comm] using he
   have lin := congrArg F he'
   simp only [map_add,LinearMap.map_smul,smul_eq_mul] at lin
-  have eqn : W+h/W = u/lift z+v*lift z+κ := by
-    dsimp only [h,u,v,κ]
-    field_simp [hfc,hw0,hz0] at lin ⊢
-    linear_combination lin
+  have eqn : W+h/W = u/lift z+v*lift z+κ := by grind
   refine ⟨hz0,W,hw0,eqn,?_⟩
   simpa only [map_add,map_mul,map_div₀,hσ (lift z) hrz,hσ W hrw] using congrArg σ eqn
 
@@ -253,11 +242,7 @@ lemma count_few_overlaps {ι α β : Type*} (I : Finset ι) (S : Finset α) (f :
     have ih' := ih hJI'
     let W := S.filter fun x => f i x∉D J
     let Q (j : ι) := S.filter fun x => f i x∈S.image (f j)
-    have hsub : (S.filter fun x => f i x∈D J)⊆J.biUnion Q := by
-      intro x hx
-      obtain ⟨hx,hx'⟩ := Finset.mem_filter.mp hx
-      obtain ⟨j,hj,hj'⟩ := Finset.mem_biUnion.mp hx'
-      exact Finset.mem_biUnion.mpr ⟨j,hj,Finset.mem_filter.mpr ⟨hx,hj'⟩⟩
+    have hsub : (S.filter fun x => f i x∈D J)⊆J.biUnion Q := by grind
     have hbound : (J.biUnion Q).card≤J.card*(4*m) := by
       calc
         _ ≤ ∑ j∈J,(Q j).card := Finset.card_biUnion_le
@@ -271,10 +256,7 @@ lemma count_few_overlaps {ι α β : Type*} (I : Finset ι) (S : Finset α) (f :
       intro y hy hd
       obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hy
       exact (Finset.mem_filter.mp hx).2 hd)
-    have hsub' : W.image (f i) ∪ D J ⊆ D (insert i J) := by
-      change _ ⊆ (insert i J).biUnion _
-      rw [Finset.biUnion_insert]
-      exact Finset.union_subset_union_left (Finset.image_subset_image (Finset.filter_subset _ _))
+    have hsub' : W.image (f i) ∪ D J ⊆ D (insert i J) := by grind
     have hc' := Finset.card_le_card hsub'
     rw [Finset.card_union_of_disjoint hd] at hc'
     rw [Finset.card_insert_of_notMem hi]
@@ -283,6 +265,7 @@ lemma count_few_overlaps {ι α β : Type*} (I : Finset ι) (S : Finset α) (f :
 end Erdos1082GeneralCurve
 
 namespace Erdos1082Uniform
+export Erdos1082GeneralCurve (orbit_norm orbit_fiber_card orbit_image_size)
 
 lemma zero_poly_of_points {L : Type*} [Field L] (S : Finset L) (n : ℕ) (P : Polynomial L)
     (hsize : n<S.card) (hdeg : P.natDegree≤n) (hz : ∀ z∈S,P.eval z=0) : P=0 := by
@@ -328,10 +311,7 @@ lemma linear_trace_rigidity {L : Type*} [Field L] [CharZero L] (S : Finset L) (h
   have hQ := zero_poly_of_points S 4 Q hsz (by dsimp [Q]; compute_degree) (by
     intro z hz
     obtain ⟨hz,w,hw,he,hdw⟩ := eqs z hz
-    have other : A/z+B*z+Cc=δ*w := by
-      calc
-        _=δ*(u/z+v*z+k)-h*(a/z+b*z+c) := by dsimp only [A,B,Cc] <;> ring
-        _=_ := by rw [←he,hdw] <;> ring
+    have other : A/z+B*z+Cc=δ*w := by grind
     have prod : (a/z+b*z+c)*(A/z+B*z+Cc)=δ^2 := by rw [hdw,other]; field_simp [hw] <;> ring
     simp only [Q,eval_add,eval_mul,eval_C,eval_X,eval_pow]
     field_simp [hz] at prod
@@ -350,14 +330,8 @@ lemma linear_trace_rigidity {L : Type*} [Field L] [CharZero L] (S : Finset L) (h
   have splitrow (a A c Cc : L) (zero : a*A=0) (lin : a*Cc+c*A=0) (hn : A+h*a≠0) :
       (a=0 ∧ c=0) ∨ (A=0 ∧ Cc=0) := by
     rcases mul_eq_zero.mp zero with ha|hA
-    · left
-      have hA' : A≠0 := by simpa [ha] using hn
-      have hc : c*A=0 := by simpa [ha] using lin
-      exact ⟨ha,(mul_eq_zero.mp hc).resolve_right hA'⟩
-    · right
-      have ha' : a≠0 := fun he => hn (by simp [hA,he])
-      have hc : a*Cc=0 := by simpa [hA] using lin
-      exact ⟨hA,(mul_eq_zero.mp hc).resolve_left ha'⟩
+    · grind
+    · grind
   exfalso
   rcases splitrow a A c Cc (mul_eq_zero.mpr e₀) e₁ ha with ⟨h₁,h₂⟩|⟨h₁,h₂⟩ <;>
     rcases splitrow b B c Cc (mul_eq_zero.mpr e₄) e₃ hb with ⟨h₃,h₄⟩|⟨h₃,h₄⟩ <;>
@@ -398,9 +372,7 @@ lemma projected_nonzero_relation {ι : Type*} [Fintype ι] (K : IntermediateFiel
     rw [heX,map_add,LinearMap.map_smul,LinearMap.map_smul,smul_eq_mul,smul_eq_mul]
     dsimp only [u,v]
     field_simp [hfc,hz] <;> ring
-  have hlin' : F (X i+k)=F c*(u/z i+v*z i+κ) := by
-    rw [map_add,hlin]
-    dsimp only [κ]; field_simp [hfc] <;> ring
+  have hlin' : F (X i+k)=F c*(u/z i+v*z i+κ) := by grind
   have heY : X i+k = w i • c+(w i)⁻¹ • d := by
     change a/(z i:ℂ)+b*(z i:ℂ)+k=(w i:ℂ)*c+(w i:ℂ)⁻¹*d
     simpa only [div_eq_mul_inv,mul_comm] using (he i).symm
@@ -423,22 +395,7 @@ lemma unique_sign_pattern {L : Type*} [Field L] [CharZero L] (b d : Bool×Bool)
     (x k y K : L) (hx : x≠0) (hy : x+k≠0) (hk : k≠0)
     (h₁ : x=(if b.2 then 1 else -1)*(if b.1 then 1 else -1)*y)
     (h₂ : k=(if b.2 then 1 else -1)*K)
-    (h₃ : x+k=(if d.2 then 1 else -1)*(if d.1 then 1 else -1)*y+(if d.2 then 1 else -1)*K) : b=d := by
-  rcases b with ⟨b,c⟩
-  rcases d with ⟨d,e⟩
-  cases b <;> cases c <;> cases d <;> cases e <;> first | rfl | skip
-  all_goals
-    exfalso
-    simp only [Bool.false_eq_true,if_false,if_true,one_mul,neg_one_mul,mul_one,neg_neg,neg_mul,mul_neg] at h₁ h₂ h₃
-    subst x
-    subst k
-    first
-    | apply hx; linear_combination (1/2)*h₃
-    | apply hx; linear_combination -(1/2)*h₃
-    | apply hy; linear_combination (1/2)*h₃
-    | apply hy; linear_combination -(1/2)*h₃
-    | apply hk; linear_combination (1/2)*h₃
-    | apply hk; linear_combination -(1/2)*h₃
+    (h₃ : x+k=(if d.2 then 1 else -1)*(if d.1 then 1 else -1)*y+(if d.2 then 1 else -1)*K) : b=d := by grind
 
 lemma projected_data {ι : Type*} [Fintype ι] (n r : ℕ) [NeZero n] (hcop : r.Coprime n)
     (z w : ι→ℂ) (iz : Function.Injective z) (hz : ∀ i, (z i)^n=1) (hw : ∀ i,(w i)^n=1)
@@ -465,7 +422,6 @@ lemma projected_data {ι : Type*} [Fintype ι] (n r : ℕ) [NeZero n] (hcop : r.
   intro i
   exact ⟨rfl,rfl,(hzw i).1,(hzw i).2,zroot i,wroot i,hσ _ (zroot i),hσ _ (wroot i),hs i⟩
 
-set_option maxHeartbeats 2400000 in
 lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
     (z w : ι→ℂ) (iz : Function.Injective z) (hz : ∀ i,z i^n=1) (hw : ∀ i,w i^n=1)
     (a b k c d : ℂ) (ha : a≠0) (hb : b≠0) (hk : k≠0) (hc : c≠0) (hd : d≠0)
@@ -505,8 +461,8 @@ lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
           (eps (cls i).2*eps (cls i).1*σ U)/Z i^r+(eps (cls i).2*eps (cls i).1*σ V)*Z i^r+eps (cls i).2*σ C := by
         obtain ⟨_,_,_,_,_,_,hσz,hσw,hrel,_,_⟩ := data i
         apply signed_conjugate σ _ _ _ _ _ _ _ _ _ (epssign _) (epssign _) _ _ hrel
-        · rw [hσz,pow_add,eqZ]
-        · rw [hσw,pow_add,eqW]
+        · grind
+        · grind
       obtain ⟨B,_,hB⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
         (s:=Finset.univ) (fun i (_ : i∈(Finset.univ:Finset ι)) => Finset.mem_univ (cls i))
         (show (Finset.univ:Finset (Bool×Bool)).card*8<(Finset.univ:Finset ι).card by simpa using hbig)
@@ -516,10 +472,7 @@ lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
       let U' := eps B.2*eps B.1*σ U
       let V' := eps B.2*eps B.1*σ V
       let C' := eps B.2*σ C
-      have hmatches (x : K) (hx : x∈S) : x≠0 ∧ ∃ y : K, y≠0 ∧ y+D/y=U/x+V*x+C ∧ y^r+σ D/y^r=U'/x^r+V'*x^r+C' := by
-        obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
-        obtain ⟨_,_,hz',hw',_,_,_,_,hh,_,_⟩ := data i
-        exact ⟨hz',W i,hw',hh,by simpa only [U',V',C',(Finset.mem_filter.mp hi).2] using signrel i⟩
+      have hmatches (x : K) (hx : x∈S) : x≠0 ∧ ∃ y : K, y≠0 ∧ y+D/y=U/x+V*x+C ∧ y^r+σ D/y^r=U'/x^r+V'*x^r+C' := by grind
       by_cases hme : Even m
       · have hr : r=1 := by simp [r,hme]
         have hrig := linear_trace_rigidity S (by omega) U V C D U' V' C' (σ D) hU hV hC
@@ -530,10 +483,7 @@ lemma nonexceptional_torsion {ι : Type*} [Fintype ι] (n : ℕ) (hn : 0<n)
           let X := U/Z i+V*Z i
           let Y := (σ U)/Z i+(σ V)*Z i
           apply unique_sign_pattern B (cls i) X C Y (σ C) hx hy hC
-          · change U/Z i+V*Z i=eps B.2*eps B.1*((σ U)/Z i+(σ V)*Z i)
-            calc
-              _=U'/Z i+V'*Z i := by rw [hU',hV']
-              _=_ := by dsimp only [U',V']; ring
+          · grind
           · exact hC'.symm
           · change X+C=eps (cls i).2*eps (cls i).1*Y+eps (cls i).2*σ C
             dsimp only [X,Y]
@@ -611,10 +561,10 @@ lemma all_torsion_points (T : Finset Circle) (H : Subgroup Circle) (hT : (H:Set 
   have hsub : S⊆G∪F 0∪F (-k) := by
     intro z hz
     by_cases h : X z=0
-    · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hz,h⟩))
+    · grind
     by_cases h' : X z+k=0
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hz,eq_neg_of_add_eq_zero_left h'⟩)
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hz,h,h'⟩))
+    · grind
+    · grind
   have wit (j : G) := hm j.1 (Finset.mem_filter.mp j.2).1
   let w (j : G) := (wit j).choose
   have hG := nonexceptional_torsion T.card (by omega) (fun j : G => (j.1:ℂ)) (fun j => (w j:ℂ))
@@ -626,35 +576,6 @@ lemma all_torsion_points (T : Finset Circle) (H : Subgroup Circle) (hT : (H:Set 
   have := Finset.card_union_le (G∪F 0) (F (-k))
   have := Finset.card_union_le G (F 0)
   have := few 0; have := few (-k); omega
-
-lemma orbit_norm (c p : ℂ) (z : Circle) :
-    ((‖c+p*(z:ℂ)‖^2:ℝ):ℂ) = (Complex.normSq c:ℂ)+(Complex.normSq p:ℂ)+
-        (starRingEnd ℂ c*p)*(z:ℂ)+(c*starRingEnd ℂ p)/(z:ℂ) := by
-  rw [Complex.sq_norm,Complex.normSq_eq_conj_mul_self,Complex.normSq_eq_conj_mul_self,Complex.normSq_eq_conj_mul_self,
-    map_add,map_mul,←Circle.coe_inv_eq_conj,Circle.coe_inv]
-  field_simp [Circle.coe_ne_zero z]
-  ring
-
-lemma orbit_fiber_card (T : Finset Circle) (c p : ℂ) (hc : c≠0) (hp : p≠0) (r : ℝ) :
-    (T.filter fun z : Circle => ‖c+p*(z:ℂ)‖=r).card ≤ 2 := by
-  classical
-  let q := -c/p
-  apply (Finset.card_le_card (t := T.filter fun z : Circle => dist q (z:ℂ)=r/‖p‖) ?_).trans
-    (circle_fibers T q (div_ne_zero (neg_ne_zero.mpr hc) hp) _)
-  intro z hz
-  obtain ⟨hz,he⟩ := Finset.mem_filter.mp hz
-  refine Finset.mem_filter.mpr ⟨hz,?_⟩
-  have heq : q-(z:ℂ) = -(c+p*(z:ℂ))/p := by dsimp [q]; field_simp; ring
-  rw [dist_eq_norm,heq,norm_div,norm_neg,he]
-
-lemma orbit_image_size (S : Finset Circle) (c p : ℂ) (hc : c≠0) (hp : p≠0) :
-    S.card ≤ 2*(S.image fun z : Circle => ‖c+p*(z:ℂ)‖).card := by
-  classical
-  by_contra! h
-  obtain ⟨r,_,hr⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
-    (fun z (hz : z∈S) => Finset.mem_image_of_mem (fun z : Circle => ‖c+p*(z:ℂ)‖) hz)
-    (show (S.image fun z : Circle => ‖c+p*(z:ℂ)‖).card*2<S.card by omega)
-  exact (not_lt_of_ge (orbit_fiber_card S c p hc hp r)) hr
 
 lemma uniform_orbit_intersection (T : Finset Circle) (H : Subgroup Circle) (hT : (H:Set Circle)=T)
     (c p q : ℂ) (hc : c≠0) (hp : p≠0) (hq : q≠0) (hn : ‖p‖≠‖q‖) :

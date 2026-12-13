@@ -1,7 +1,8 @@
 import OMAReductions.R_Erdos1_erdos_1_variants_least_N_9_R2_H2_R1_H2_R1_H3_R1_H1_R1
+set_option maxHeartbeats 0 in
+section
 
 -- Step Erdos1.erdos_1.variants.least_N_9.R2.H2.R1.H2.R1.H3.R1.H1.R1.H2: hypothesis H2 of reduction Erdos1.erdos_1.variants.least_N_9.R2.H2.R1.H2.R1.H3.R1.H1.R1
--- Credit: @aren209
 -- H2 := ∀ A : Finset ℕ, A ⊆ Icc 1 159 → 159 ∈ A → (∃ y ∈ A.erase 159, 146 ≤ y) → (∀ y ∈ A.erase 159, y ≤ 147) → A.card = 9 → 87381 ≤ (∑ x ∈ A, x ^ 2) → 511 ≤ A.sum id → 2 ≤ (A.filter (96 ≤ ·)).card → ∃ S ⊆ A, ∃ T ⊆ A, S ≠ T ∧ S.sum id = T.sum id
 
 namespace OMA.SumDistinct9Fast
@@ -25,7 +26,7 @@ theorem rank_insert {a : ℕ} {A : Finset ℕ} (ha : a ∉ A) (t : ℤ) :
     (if ↑(s.sum id : ℕ) ≤ t - ↑a then _ else _)
   split_ifs <;> omega
 
-theorem rank_mono (A : Finset ℕ) {s t : ℤ} (h : s ≤ t) : rank A s ≤ rank A t := by
+theorem rank_mono (A : Finset ℕ) {s t : ℤ} (h : s ≤ t := by omega) : rank A s ≤ rank A t := by
   unfold rank
   apply sum_le_sum
   intro S _
@@ -72,7 +73,7 @@ theorem sumDistinct_subset {A B : Finset ℕ} {N M : ℕ} (h : Erdos1.IsSumDisti
   exact Subtype.ext hST
 
 theorem exists_rank {A : Finset ℕ} {N : ℕ} (h : Erdos1.IsSumDistinctSet A N)
-    {m : ℕ} (hm : m ≤ 2 ^ A.card) : ∃ t : ℤ, rank A t = m := by
+    {m : ℕ} (hm : m ≤ 2 ^ A.card := by rw [hc]; exact hm) : ∃ t : ℤ, rank A t = m := by
   have htotal : rank A (A.sum id : ℕ) = 2 ^ A.card := by
     unfold rank
     have he (s : Finset ℕ) (hs : s ∈ A.powerset) : ((s.sum id : ℕ) : ℤ) ≤ (A.sum id : ℕ) := by
@@ -135,8 +136,6 @@ def everyFrom (p : ℕ → Bool) (lo : ℕ) : ℕ → Bool
   | 0 => true
   | n+1 => p (lo+n) && everyFrom p lo n
 
-theorem every_zero (p : ℕ → Bool) : every p 0 = true := rfl
-
 theorem every_append {p : ℕ → Bool} {a n : ℕ} (c : ℕ) (h1 : every p a = true)
     (h2 : everyFrom p a n = true) (hc : a+n = c) : every p c = true := by
   subst hc
@@ -153,7 +152,6 @@ def rowCheck (n : ℕ) : Bool :=
   every (fun i => every (fun j => decide
     (expand (n+1) (i+j) ≤ expand n i + max i (expand n j))) (i+1)) (2^n+1)
 
-set_option maxHeartbeats 0 in
 theorem rowsChecked : every rowCheck 8 = true := by decide +kernel
 
 theorem step_table (n : Fin 8) (i j : Fin (2^n.val+1)) (h : j ≤ i) :
@@ -175,7 +173,7 @@ theorem growth (A : Finset ℕ) (w : ℕ) (hw : ∀ x ∈ A, x ≤ w)
     rw [rank_insert ha, rank_insert ha]
     let i := rank A t
     let j := rank A (t-a)
-    have ji : j ≤ i := rank_mono A (by omega)
+    have ji : j ≤ i := rank_mono A
     have hi := rank_le A t
     have hj := rank_le A (t-a)
     have hh := step_table ⟨A.card,by omega⟩ ⟨i, Nat.lt_succ_of_le hi⟩
@@ -262,7 +260,7 @@ def bellExactMax8 (m N : ℕ) : ℕ :=
 theorem bellExactMax8_sound {A : Finset ℕ} {N M : ℕ} (h : Erdos1.IsSumDistinctSet A N)
     (hc : A.card = 9) (hNA : N ∈ A) (hM : ∀ x ∈ A.erase N, x ≤ M) (hMN : M ≤ N)
     (m : ℕ) (hm : m ≤ 512) : bellExactMax8 m N ≤ M := by
-  obtain ⟨t, ht⟩ := exists_rank h (m := m) (by rw [hc]; exact hm)
+  obtain ⟨t, ht⟩ := exists_rank h (m := m)
   let U := A.erase N
   have hNU : N ∉ U := notMem_erase _ _
   have hUeq : insert N U = A := insert_erase hNA
@@ -270,10 +268,10 @@ theorem bellExactMax8_sound {A : Finset ℕ} {N M : ℕ} (h : Erdos1.IsSumDistin
   have hUleN : ∀ x ∈ U, x ≤ N := fun x hx => (hM x hx).trans hMN
   let i := rank U t
   let j := rank U (t - N)
-  have hji : j ≤ i := rank_mono U (by omega)
+  have hji : j ≤ i := rank_mono U
   have hi : i ≤ 256 := by simpa [hUcard] using rank_le U t
   have hij : i + j = m := by rw [← ht, ← hUeq, rank_insert hNU]
-  have hgiN : i ≤ rank U (t + N) := rank_mono U (by omega)
+  have hgiN : i ≤ rank U (t + N) := rank_mono U
   have hgN0 : expand 8 i ≤ rank U (t + N) := by simpa [hUcard] using growth U N hUleN (by omega) t
   have hgN1 : expand 8 j ≤ i := by
     have h1 := growth U N hUleN (by omega) (t - N)
@@ -285,8 +283,8 @@ theorem bellExactMax8_sound {A : Finset ℕ} {N M : ℕ} (h : Erdos1.IsSumDistin
   have heN : t + (N : ℤ) - (N : ℤ) = t := by ring
   rw [heN] at hwinN
   change rank U (t + N) + i ≤ m + N at hwinN
-  have hgiM : i ≤ rank U (t + M) := rank_mono U (by omega)
-  have hgjM : j ≤ rank U (t - N + M) := rank_mono U (by omega)
+  have hgiM : i ≤ rank U (t + M) := rank_mono U
+  have hgjM : j ≤ rank U (t - N + M) := rank_mono U
   have hgM0 : expand 8 i ≤ rank U (t + M) := by simpa [hUcard] using growth U M hM (by omega) t
   have hgM1 : expand 8 j ≤ rank U (t - N + M) := by simpa [hUcard] using growth U M hM (by omega) (t - N)
   have hwinM : rank A (t + M) ≤ m + M := by rw [← ht]; exact window h t M
@@ -331,7 +329,7 @@ theorem envelope_sound (P B : Finset ℕ) (hd : Disjoint P B)
     let i := rank U t
     let j := rank U (t - a)
     let d := rank U (t + M) - i
-    have hji : j ≤ i := rank_mono U (by omega)
+    have hji : j ≤ i := rank_mono U
     have hi := rank_le U t
     rw [hcard] at hi
     have h0 := growth U M hU hsmall t
@@ -390,9 +388,9 @@ theorem envExact8_sound {U B : Finset ℕ} {r w M : ℕ}
   have hPle : ∀ x ∈ P, x ≤ M := fun x hx => hVle x (mem_sdiff.mp hx).1
   let i := rank V t
   let j := rank V (t - M)
-  have hji : j ≤ i := rank_mono V (by omega)
+  have hji : j ≤ i := rank_mono V
   have hi : i ≤ 128 := by simpa [hVcard] using rank_le V t
-  have hgi : i ≤ rank V (t + M) := rank_mono V (by omega)
+  have hgi : i ≤ rank V (t + M) := rank_mono V
   have hg0 : expand 7 i ≤ rank V (t + M) := by simpa [hVcard] using growth V M hVle (by omega) t
   have hg1 : expand 7 j ≤ i := by
     have h1 := growth V M hVle (by omega) (t - M)
@@ -427,7 +425,7 @@ theorem gap_bound_on_subset {A B : Finset ℕ} {N M r m : ℕ}
     (hB : B ⊆ (A.erase N).erase M) (hne : B.Nonempty) (hr : B.card = r)
     (hm : m ≤ 512) :
     bellGap (N - M) m M (envExact8 r) ≤ B.max' hne := by
-  obtain ⟨t, ht⟩ := exists_rank h (m := m) (by rw [hc]; exact hm)
+  obtain ⟨t, ht⟩ := exists_rank h (m := m)
   let U := A.erase N
   have hNU : N ∉ U := notMem_erase _ _
   have hUeq : insert N U = A := insert_erase hNA
@@ -438,13 +436,13 @@ theorem gap_bound_on_subset {A B : Finset ℕ} {N M r m : ℕ}
   have hwM : w ≤ M := hMle w (mem_of_mem_erase (hB (max'_mem B hne)))
   let i := rank U t
   let j := rank U (t - N)
-  have hji : j ≤ i := rank_mono U (by omega)
+  have hji : j ≤ i := rank_mono U
   have hi : i ≤ 256 := by simpa [hUcard] using rank_le U t
   have hij : i + j = m := by rw [← ht, ← hUeq, rank_insert hNU]
-  have hgi : i ≤ rank U (t + M) := rank_mono U (by omega)
+  have hgi : i ≤ rank U (t + M) := rank_mono U
   have hg0 : expand 8 i ≤ rank U (t + M) := by simpa [hUcard] using growth U M hMle (by omega) t
   have hg1 : expand 8 j ≤ rank U (t - N + M) := by simpa [hUcard] using growth U M hMle (by omega) (t - N)
-  have hmono : rank U (t - N + M) ≤ i := rank_mono U (by omega)
+  have hmono : rank U (t - N + M) ≤ i := rank_mono U
   have hwinG : i ≤ rank U (t - N + M) + (N - M) := by
     have hw' := window hUsd (t - N + M) (N - M)
     have hadd : t - (N : ℤ) + (M : ℤ) + ((N - M : ℕ) : ℤ) = t := by omega
@@ -455,7 +453,7 @@ theorem gap_bound_on_subset {A B : Finset ℕ} {N M r m : ℕ}
   rw [hsh] at hwinA
   change rank U (t + M) + rank U (t - N + M) ≤ m + M at hwinA
   let e := rank U (t - N + M) - j
-  have hje : j ≤ rank U (t - N + M) := rank_mono U (by omega)
+  have hje : j ≤ rank U (t - N + M) := rank_mono U
   have helo : max (i - j - (N - M)) (expand 8 j - j) ≤ e := by dsimp [e]; omega
   have hehi : e ≤ min (i - j) (M - (expand 8 i - i)) := by dsimp [e]; omega
   have e0 := envExact8_sound hMA hMle hUcard hB hr hw hwM t (M - e) (by
@@ -597,8 +595,6 @@ noncomputable def levelK (nxt : Nat → Nat → Bool → Bool) (l p F : Nat) (k 
 
 noncomputable def k5V9 (l1 l2 l3 l4 l5 : Nat) := levelK (k4V9 l1 l2 l3 l4) l5
 noncomputable def k6V9 (l1 l2 l3 l4 l5 l6 : Nat) := levelK (k5V9 l1 l2 l3 l4 l5) l6
-noncomputable def k7V9 (l1 l2 l3 l4 l5 l6 l7 : Nat) := levelK (k6V9 l1 l2 l3 l4 l5 l6) l7
-
 theorem pickK_succ_succ (q : Nat → Bool → Bool) (n m : Nat) (k : Bool) :
     pickK q (n+1) (m+1) k = q ((m+1) - ((m+1) &&& m)) (pickK q n ((m+1) &&& m) k) := rfl
 
@@ -729,7 +725,7 @@ theorem fcommon_bit (F a n : ℕ) : (fcommon F (2^a)).testBit n =
   simp only [Nat.testBit_and, Nat.testBit_shiftLeft, Nat.testBit_shiftRight, ge_iff_le]
 
 theorem free_insert_at {c lo hi a : ℕ} {P : Finset ℕ} {F : ℕ}
-    (h : FreeSoundAt c lo hi P F) (ha : a ∉ P) (hlo : a ≤ lo) (hhi : a ≤ hi) (hc : lo ≤ c) :
+    (h : FreeSoundAt c lo hi P F) (ha : a ∉ P) (hlo : a ≤ lo := by omega) (hhi : a ≤ hi := by omega) (hc : lo ≤ c := by omega) :
     FreeSoundAt c (lo - a) (hi - a) (insert a P) (fcommon F (2^a)) := by
   intro n h1 h2 hb
   rw [fcommon_bit] at hb
@@ -748,8 +744,8 @@ theorem free_insert_at {c lo hi a : ℕ} {P : Finset ℕ} {F : ℕ}
     rw [hs']; omega
 
 theorem free_crop {c lo hi c' lo' hi' shift w mask : ℕ} {P : Finset ℕ} {F : ℕ}
-    (h : FreeSoundAt c lo hi P F) (hsh : c' + shift = c) (hlo' : lo' ≤ lo) (hhi' : hi' ≤ hi)
-    (hlo_c : lo' ≤ c') (hw : c' + hi' < w) (hm : mask = maskPow w) :
+    (h : FreeSoundAt c lo hi P F)
+    (hm : mask = maskPow w) (hsh : c' + shift = c := by omega) (hlo' : lo' ≤ lo := by omega) (hhi' : hi' ≤ hi := by omega) (hlo_c : lo' ≤ c' := by omega) (hw : c' + hi' < w := by omega) :
     FreeSoundAt c' lo' hi' P (Nat.land (Nat.shiftRight F shift) mask) := by
   subst hm
   intro n h1 h2 hb
@@ -763,8 +759,8 @@ theorem free_crop {c lo hi c' lo' hi' shift w mask : ℕ} {P : Finset ℕ} {F : 
   obtain ⟨S, hS, T, hT, he⟩ := h (shift + n) (by omega) (by omega) hb
   exact ⟨S, hS, T, hT, by omega⟩
 
-theorem opts_bit_at {c lo hi F x : ℕ} (h1 : lo ≤ x) (h2 : x < hi)
-    (hf : F.testBit (c + x) = true) :
+theorem opts_bit_at {c lo hi F x : ℕ} (h1 : lo ≤ x)
+    (hf : F.testBit (c + x) = true) (h2 : x < hi := by omega) :
     (Nat.land (Nat.shiftRight F c) (Nat.sub (Nat.pow 2 hi) (Nat.pow 2 lo))).testBit x = true := by
   change ((F >>> c) &&& (2^hi - 2^lo)).testBit x = true
   have e2 : 2^hi - 2^lo = 2^lo * (2^(hi - lo) - 1) := by
@@ -775,7 +771,7 @@ theorem opts_bit_at {c lo hi F x : ℕ} (h1 : lo ≤ x) (h2 : x < hi)
 
 theorem free_allowed_at {A P : Finset ℕ} {N c lo hi F x : ℕ}
     (h : Erdos1.IsSumDistinctSet A N) (hP : P ⊆ A) (hF : FreeSoundAt c lo hi P F)
-    (hxP : x ∉ P) (hxA : x ∈ A) (hxhi : x ≤ hi) :
+    (hxP : x ∉ P) (hxA : x ∈ A) (hxhi : x ≤ hi := by omega) :
     F.testBit (c + x) = true := by
   by_contra hb
   obtain ⟨S, hS, T, hT, he⟩ := hF (c + x) (by omega) (by omega) (by simpa using hb)
@@ -798,7 +794,7 @@ def St (A : Finset ℕ) (N M j hi F : ℕ) : Prop :=
     hi ≤ 160 ∧ ∀ x ∈ B, x < hi
 
 theorem st_step {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd) {j hi F : ℕ}
-    (hj : j + 1 ≤ 7) (h : St A N M (j + 1) hi F) :
+    (h : St A N M (j + 1) hi F) (hj : j + 1 ≤ 7 := by decide) :
     ∃ a, bd (j + 1) ≤ a ∧ a < hi ∧ F.testBit (1450 + a) = true ∧
       St A N M j a (fcommon F (Nat.pow 2 a)) := by
   obtain ⟨B, P, hcard, hPcard, hBA, hPA, hdis, hF, hhi160, hlt⟩ := h
@@ -811,9 +807,9 @@ theorem st_step {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M b
   have habd : bd (j + 1) ≤ a := by
     have := c.2.2.2.2 B hBA hne (by omega); rwa [hcard] at this
   have hbit : F.testBit (1450 + a) = true :=
-    free_allowed_at c.1 hPA hF haP haA (by omega)
+    free_allowed_at c.1 hPA hF haP haA
   have hF' : FreeSoundAt 1450 (1450 - (9 - j) * 160) (1450 - (9 - j) * 160) (insert a P) (fcommon F (2^a)) := by
-    have h0 := free_insert_at hF haP (by omega) (by omega) (by omega)
+    have h0 := free_insert_at hF haP
     intro n h1 h2 hb
     exact h0 n (by omega) (by omega) hb
   refine ⟨a, habd, halt, hbit, B.erase a, insert a P, ?_, ?_, (erase_subset _ _).trans hBA,
@@ -854,11 +850,11 @@ theorem k2V9_complete {A B P : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : C
     · exact disjoint_left.mp hdis ha1B hp
   have ha1A : a1 ∈ A := mem_of_mem_erase (mem_of_mem_erase (hBA ha1B))
   have hF' : FreeSoundAt 160 (160 - a2) (320 - a2) (insert a2 P) (fcommon W2 (2^a2)) :=
-    free_insert_at hF ha2P (by omega) (by omega) (by omega)
+    free_insert_at hF ha2P
   have hbit : (fcommon W2 (2^a2)).testBit (160 + a1) = true :=
-    free_allowed_at c.1 (insert_subset_iff.mpr ⟨ha2A, hPA⟩) hF' ha1P' ha1A (by omega)
+    free_allowed_at c.1 (insert_subset_iff.mpr ⟨ha2A, hPA⟩) hF' ha1P' ha1A
   have hopts : (Nat.land (Nat.shiftRight (fcommon W2 (Nat.pow 2 a2)) 160) (Nat.sub (Nat.pow 2 a2) (Nat.pow 2 (bd 1)))).testBit a1 = true :=
-    opts_bit_at ha1bd ha1lt hbit
+    opts_bit_at ha1bd hbit ha1lt
   unfold k2V9
   refine pickK_complete (fun q => by cases Nat.land (Nat.shiftRight (fcommon W2 q) 160) (Nat.sub q (Nat.pow 2 (bd 1))) <;> rfl) ?_ _ _ _ hcand
   intro k'
@@ -932,13 +928,13 @@ theorem k3V9_complete {A B P : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : C
     rwa [hB1card] at this
   let U3 := Nat.land (Nat.shiftRight W3 160) MASK482
   have hU3 : FreeSoundAt 160 160 320 P U3 :=
-    free_crop hF (by omega) (by omega) (by omega) (by omega) (by omega) MASK482_eq
+    free_crop hF MASK482_eq
   have hb1_a1 : (Nat.land (Nat.shiftRight U3 160) (Nat.sub (2^hi) (2^(bd 1)))).testBit a1 = true :=
-    opts_bit_at ha1bd (by omega) (free_allowed_at c.1 hPA hU3 (disjoint_left.mp hdis ha1B) (mem_of_mem_erase (mem_of_mem_erase (hBA ha1B))) (by omega))
+    opts_bit_at ha1bd (free_allowed_at c.1 hPA hU3 (disjoint_left.mp hdis ha1B) (mem_of_mem_erase (mem_of_mem_erase (hBA ha1B))))
   have hb1_a2 : (Nat.land (Nat.shiftRight U3 160) (Nat.sub (2^hi) (2^(bd 1)))).testBit a2 = true :=
-    opts_bit_at (by omega) (by omega) (free_allowed_at c.1 hPA hU3 (disjoint_left.mp hdis ha2B) (mem_of_mem_erase (mem_of_mem_erase (hBA ha2B))) (by omega))
+    opts_bit_at (by omega) (free_allowed_at c.1 hPA hU3 (disjoint_left.mp hdis ha2B) (mem_of_mem_erase (mem_of_mem_erase (hBA ha2B))))
   have hb1_a3 : (Nat.land (Nat.shiftRight U3 160) (Nat.sub (2^hi) (2^(bd 1)))).testBit a3 = true :=
-    opts_bit_at (by omega) ha3lt (free_allowed_at c.1 hPA hU3 ha3P ha3A (by omega))
+    opts_bit_at (by omega) (free_allowed_at c.1 hPA hU3 ha3P ha3A) ha3lt
   unfold k3V9; dsimp only
   change Nat.rec (motive := fun _ => Bool) k _ (Nat.land (Nat.shiftRight U3 160) (Nat.sub (2^hi) (2^(bd 1)))) = true
   cases hb1eq : Nat.land (Nat.shiftRight U3 160) (Nat.sub (2^hi) (2^(bd 1))) with
@@ -971,12 +967,12 @@ theorem k3V9_complete {A B P : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : C
           | succ _ => exact k2V9_mono _ _ _
       · intro k'
         have hU3' : FreeSoundAt 160 (160 - a3) (320 - a3) (insert a3 P) (fcommon U3 (2^a3)) :=
-          free_insert_at hU3 ha3P (by omega) (by omega) (by omega)
+          free_insert_at hU3 ha3P
         have hPA' : insert a3 P ⊆ A := insert_subset_iff.mpr ⟨ha3A, hPA⟩
         have hok1_a1 : (Nat.land (Nat.shiftRight (fcommon U3 (2^a3)) 160) (Nat.sub (2^a3) (2^(bd 1)))).testBit a1 = true :=
-          opts_bit_at ha1bd (by omega) (free_allowed_at c.1 hPA' hU3' (by intro hm; rcases mem_insert.mp hm with h | hp; omega; exact disjoint_left.mp hdis ha1B hp) (mem_of_mem_erase (mem_of_mem_erase (hBA ha1B))) (by omega))
+          opts_bit_at ha1bd (free_allowed_at c.1 hPA' hU3' (by intro hm; rcases mem_insert.mp hm with h | hp; omega; exact disjoint_left.mp hdis ha1B hp) (mem_of_mem_erase (mem_of_mem_erase (hBA ha1B))))
         have hok1_a2 : (Nat.land (Nat.shiftRight (fcommon U3 (2^a3)) 160) (Nat.sub (2^a3) (2^(bd 1)))).testBit a2 = true :=
-          opts_bit_at (by omega) ha2lt (free_allowed_at c.1 hPA' hU3' (by intro hm; rcases mem_insert.mp hm with h | hp; omega; exact disjoint_left.mp hdis ha2B hp) (mem_of_mem_erase (mem_of_mem_erase (hBA ha2B))) (by omega))
+          opts_bit_at (by omega) (free_allowed_at c.1 hPA' hU3' (by intro hm; rcases mem_insert.mp hm with h | hp; omega; exact disjoint_left.mp hdis ha2B hp) (mem_of_mem_erase (mem_of_mem_erase (hBA ha2B)))) ha2lt
         cases hok1eq : Nat.land (Nat.shiftRight (fcommon U3 (2^a3)) 160) (Nat.sub (2^a3) (2^(bd 1))) with
         | zero => rw [hok1eq] at hok1_a1; simp at hok1_a1
         | succ mo =>
@@ -996,9 +992,9 @@ theorem k3V9_complete {A B P : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : C
             dsimp only
             rw [← hcand2eq]
             have hW3' : FreeSoundAt 320 (320 - a3) (480 - a3) (insert a3 P) (fcommon W3 (2^a3)) :=
-              free_insert_at hF ha3P (by omega) (by omega) (by omega)
+              free_insert_at hF ha3P
             have hW2 : FreeSoundAt 160 160 320 (insert a3 P) (Nat.land (Nat.shiftRight (fcommon W3 (2^a3)) 160) MASK482) :=
-              free_crop hW3' (by omega) (by omega) (by omega) (by omega) (by omega) MASK482_eq
+              free_crop hW3' MASK482_eq
             refine k2V9_complete c (hi := a3) (by omega) hB2card ((erase_subset _ _).trans hBA) hPA' ?_ hW2 ?_ hB2ne hcand2_a2 k'
             · refine disjoint_left.mpr fun x hx hp => (mem_insert.mp hp).elim (mem_erase.mp hx).1
                 (disjoint_left.mp hdis (mem_of_mem_erase hx))
@@ -1015,12 +1011,12 @@ theorem k4V9_mono (l1 l2 l3 l4 : ℕ) : Mono (k4V9 l1 l2 l3 l4) :=
 theorem k4V9_complete {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd) :
     Complete A N M 4 (k4V9 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2)) (Nat.pow 2 (bd 3)) (Nat.pow 2 (bd 4))) := by
   intro hi F h k
-  obtain ⟨a, h1, h2, hf, B, P, hBcard, _, hBA, hPA, hdis, hF, ha160, hlt⟩ := st_step c (by decide) h
+  obtain ⟨a, h1, h2, hf, B, P, hBcard, _, hBA, hPA, hdis, hF, ha160, hlt⟩ := st_step c h
   unfold k4V9
-  refine pickK_complete (fun _ => k3V9_mono _ _ _ _ _) ?_ _ _ _ (opts_bit_at h1 h2 hf)
+  refine pickK_complete (fun _ => k3V9_mono _ _ _ _ _) ?_ _ _ _ (opts_bit_at h1 hf h2)
   intro k'
   have hW3 : FreeSoundAt 320 320 480 P (Nat.land (Nat.shiftRight (fcommon F (2^a)) 1130) MASK802) :=
-    free_crop hF (by omega) (by omega) (by omega) (by omega) (by omega) MASK802_eq
+    free_crop hF MASK802_eq
   exact k3V9_complete c ha160 hBcard hBA hPA hdis hW3 hlt k'
 
 theorem level_mono {nxt : Nat → Nat → Bool → Bool} (hm : Mono nxt) (l : ℕ) :
@@ -1031,30 +1027,24 @@ theorem range_true {A : Finset ℕ} {N M j : ℕ} {nxt : Nat → Nat → Bool �
     (hf : F.testBit (1450 + a) = true) (hst : St A N M j a (fcommon F (Nat.pow 2 a))) (k : Bool) :
     levelK nxt (Nat.pow 2 lo) (Nat.pow 2 hi) F k = true :=
   pickK_complete (q := fun q k' => nxt q (fcommon F q) k') (fun q => hm q (fcommon F q))
-    (fun k' => hc a _ hst k') _ _ _ (opts_bit_at h1 h2 hf)
+    (fun k' => hc a _ hst k') _ _ _ (opts_bit_at h1 hf h2)
 
 theorem level_complete {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd) {j : ℕ}
-    (hj : j + 1 ≤ 7) {nxt : Nat → Nat → Bool → Bool} (hc : Complete A N M j nxt) (hm : Mono nxt) :
+    {nxt : Nat → Nat → Bool → Bool} (hc : Complete A N M j nxt) (hm : Mono nxt) (hj : j + 1 ≤ 7 := by decide) :
     Complete A N M (j + 1) (levelK nxt (Nat.pow 2 (bd (j + 1)))) := by
   intro hi F h k
-  obtain ⟨a, h1, h2, hf, hst⟩ := st_step c hj h
+  obtain ⟨a, h1, h2, hf, hst⟩ := st_step c h hj
   exact range_true hc hm h1 h2 hf hst k
 
 theorem k5V9_mono (l1 l2 l3 l4 l5 : ℕ) : Mono (k5V9 l1 l2 l3 l4 l5) := level_mono (k4V9_mono _ _ _ _) l5
 theorem k6V9_mono (l1 l2 l3 l4 l5 l6 : ℕ) : Mono (k6V9 l1 l2 l3 l4 l5 l6) := level_mono (k5V9_mono _ _ _ _ _) l6
-theorem k7V9_mono (l1 l2 l3 l4 l5 l6 l7 : ℕ) : Mono (k7V9 l1 l2 l3 l4 l5 l6 l7) := level_mono (k6V9_mono _ _ _ _ _ _) l7
-
 theorem k5V9_complete {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd) :
     Complete A N M 5 (k5V9 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2)) (Nat.pow 2 (bd 3)) (Nat.pow 2 (bd 4)) (Nat.pow 2 (bd 5))) :=
-  level_complete c (by decide) (k4V9_complete c) (k4V9_mono _ _ _ _)
+  level_complete c (k4V9_complete c) (k4V9_mono _ _ _ _)
 
 theorem k6V9_complete {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd) :
     Complete A N M 6 (k6V9 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2)) (Nat.pow 2 (bd 3)) (Nat.pow 2 (bd 4)) (Nat.pow 2 (bd 5)) (Nat.pow 2 (bd 6))) :=
-  level_complete c (by decide) (k5V9_complete c) (k5V9_mono _ _ _ _ _)
-
-theorem k7V9_complete {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd) :
-    Complete A N M 7 (k7V9 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2)) (Nat.pow 2 (bd 3)) (Nat.pow 2 (bd 4)) (Nat.pow 2 (bd 5)) (Nat.pow 2 (bd 6)) (Nat.pow 2 (bd 7))) :=
-  level_complete c (by decide) (k6V9_complete c) (k6V9_mono _ _ _ _ _ _)
+  level_complete c (k5V9_complete c) (k5V9_mono _ _ _ _ _)
 
 theorem st_start_NM {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd)
     (hNA : N ∈ A) (hMA : M ∈ A.erase N) (hMle : ∀ x ∈ A.erase N, x ≤ M) :
@@ -1066,9 +1056,9 @@ theorem st_start_NM {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N
   have hMN : M ≠ N := (mem_erase.mp hMA).1
   have hMnot : M ∉ ({N} : Finset ℕ) := by simp [hMN]
   have hF1 : FreeSoundAt 1450 (1450 - N) (1450 - N) {N} (fcommon F0 (2^N)) := by
-    simpa using free_insert_at free_empty (notMem_empty N) (by omega) (by omega) (by omega)
+    simpa using free_insert_at free_empty (notMem_empty N)
   have hF2 : FreeSoundAt 1450 (1450 - 2 * 160) (1450 - 2 * 160) P (fcommon (fcommon F0 (2^N)) (2^M)) := by
-    have h0 := free_insert_at hF1 hMnot (by omega) (by omega) (by omega)
+    have h0 := free_insert_at hF1 hMnot
     intro n h1 h2 hb
     exact h0 n (by omega) (by omega) hb
   refine ⟨B, P, ?_, ?_, Subset.rfl, ?_, ?_, hF2, by omega, ?_⟩
@@ -1125,21 +1115,6 @@ theorem R_range {A : Finset ℕ} {N M j : ℕ} {nxt : Nat → Nat → Bool → B
     (hst : St A N M j a (fcommon F (Nat.pow 2 a))) : False :=
   Bool.false_ne_true (hch.symm.trans (range_true hc hm h1 h2 hf hst false))
 
-/-- General R-lemma for disposing of a range [lo, hi) at level 3 (inside k4V9)! -/
-theorem R3_range {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd) {lo hi a F : ℕ}
-    (hch : k4V9 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2)) (Nat.pow 2 (bd 3)) (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false)
-    (h1 : lo ≤ a) (h2 : a < hi) (hf : F.testBit (1450 + a) = true)
-    (hst : St A N M 3 a (fcommon F (Nat.pow 2 a))) : False := by
-  obtain ⟨B, P, hBcard, _, hBA, hPA, hdis, hF, ha160, hlt⟩ := hst
-  have ht : k4V9 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2)) (Nat.pow 2 (bd 3)) (Nat.pow 2 lo) (Nat.pow 2 hi) F false = true := by
-    unfold k4V9
-    refine pickK_complete (fun _ => k3V9_mono _ _ _ _ _) ?_ _ _ _ (opts_bit_at h1 h2 hf)
-    intro k'
-    have hW3 : FreeSoundAt 320 320 480 P (Nat.land (Nat.shiftRight (fcommon F (2^a)) 1130) MASK802) :=
-      free_crop hF (by omega) (by omega) (by omega) (by omega) (by omega) MASK802_eq
-    exact k3V9_complete c ha160 hBcard hBA hPA hdis hW3 hlt k'
-  exact Bool.false_ne_true (hch.symm.trans ht)
-
 theorem rowOK_lt {s : ℕ × ℕ × ℕ × ℕ} {f : ℕ → ℕ → ℕ} {m : ℕ} (hm : m < s.1) :
     rowOK s f m = true := by
   unfold rowOK stageRow
@@ -1148,12 +1123,6 @@ theorem rowOK_lt {s : ℕ × ℕ × ℕ × ℕ} {f : ℕ → ℕ → ℕ} {m : �
 theorem every_lt_start (s : ℕ × ℕ × ℕ × ℕ) (f : ℕ → ℕ → ℕ) :
     every (rowOK s f) s.1 = true :=
   every_intro fun _ hi => rowOK_lt hi
-
-theorem erase_le_pred {A : Finset ℕ} {N : ℕ} (hA : A ⊆ Icc 1 N) :
-    ∀ y ∈ A.erase N, y ≤ N - 1 := fun y hy => by
-  have h1 := (mem_Icc.mp (hA (mem_of_mem_erase hy))).2
-  have h2 := (mem_erase.mp hy).1
-  omega
 
 theorem by_max2 {A : Finset ℕ} {N lo hi : ℕ}
     (hA : A ⊆ Icc 1 N) (hNA : N ∈ A) (hc : A.card = 9)
@@ -1191,9 +1160,6 @@ theorem single_M {P : ℕ → Prop} {k : ℕ} (hk : P k) :
   have heq : M = k := Nat.le_antisymm (Nat.lt_succ_iff.mp h2) h1
   subst heq; exact hk
 
-theorem empty_range {P : ℕ → Prop} {lo hi : ℕ} (h : hi ≤ lo) :
-    ∀ a, lo ≤ a → a < hi → P a := fun _ h1 h2 => False.elim (by omega)
-
 theorem R_range_all {A : Finset ℕ} {N M j : ℕ} {nxt : Nat → Nat → Bool → Bool}
     (hc : Complete A N M j nxt) (hm : Mono nxt) {lo hi F : ℕ}
     (hch : levelK nxt (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false) :
@@ -1201,108 +1167,13 @@ theorem R_range_all {A : Finset ℕ} {N M j : ℕ} {nxt : Nat → Nat → Bool �
       St A N M j a (fcommon F (Nat.pow 2 a)) → False :=
   fun _ h1 h2 hf hst => R_range hc hm hch h1 h2 hf hst
 
-theorem R3_range_all {A : Finset ℕ} {N M : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd) {lo hi F : ℕ}
-    (hch : k4V9 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2)) (Nat.pow 2 (bd 3)) (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false) :
-    ∀ a, lo ≤ a → a < hi → F.testBit (1450 + a) = true →
-      St A N M 3 a (fcommon F (Nat.pow 2 a)) → False :=
-  fun _ h1 h2 hf hst => R3_range c hch h1 h2 hf hst
-
-theorem single_step {A : Finset ℕ} {N M j k F : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd)
-    (hj : j + 1 ≤ 7)
-    (hsub : ∀ a, bd (j + 1) ≤ a → a < k → (fcommon F (Nat.pow 2 k)).testBit (1450 + a) = true →
-      St A N M j a (fcommon (fcommon F (Nat.pow 2 k)) (Nat.pow 2 a)) → False) :
-    ∀ a, k ≤ a → a < k + 1 → F.testBit (1450 + a) = true →
-      St A N M (j + 1) a (fcommon F (Nat.pow 2 a)) → False := by
-  intro a h1 h2 _ hst
-  have heq : a = k := Nat.le_antisymm (Nat.lt_succ_iff.mp h2) h1
-  subst heq
-  obtain ⟨b, hb1, hb2, hbf, hbst⟩ := st_step c hj hst
-  exact hsub b hb1 hb2 hbf hbst
-
 theorem start_range {A : Finset ℕ} {N M hi7 F : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd)
     (hsub : ∀ a, bd 7 ≤ a → a < hi7 → F.testBit (1450 + a) = true →
       St A N M 6 a (fcommon F (Nat.pow 2 a)) → False) :
     ¬ St A N M 7 hi7 F := by
   intro hst
-  obtain ⟨a, ha1, ha2, haf, hast⟩ := st_step c (by decide) hst
+  obtain ⟨a, ha1, ha2, haf, hast⟩ := st_step c hst
   exact hsub a ha1 ha2 haf hast
-
-theorem st_start_NM_hi {A : Finset ℕ} {N M hi7 : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd)
-    (hNA : N ∈ A) (hMA : M ∈ A.erase N) (hhi : hi7 ≤ 160)
-    (hBle : ∀ x ∈ (A.erase N).erase M, x < hi7) :
-    St A N M 7 hi7 (fcommon (fcommon F0 (Nat.pow 2 N)) (Nat.pow 2 M)) := by
-  have hN160 : N ≤ 160 := c.2.2.1
-  have hMNlt : M < N := c.2.2.2.1
-  let B := (A.erase N).erase M
-  let P : Finset ℕ := insert M {N}
-  have hMN : M ≠ N := (mem_erase.mp hMA).1
-  have hMnot : M ∉ ({N} : Finset ℕ) := by simp [hMN]
-  have hF1 : FreeSoundAt 1450 (1450 - N) (1450 - N) {N} (fcommon F0 (2^N)) := by
-    simpa using free_insert_at free_empty (notMem_empty N) (by omega) (by omega) (by omega)
-  have hF2 : FreeSoundAt 1450 (1450 - 2 * 160) (1450 - 2 * 160) P (fcommon (fcommon F0 (2^N)) (2^M)) := by
-    have h0 := free_insert_at hF1 hMnot (by omega) (by omega) (by omega)
-    intro n h1 h2 hb
-    exact h0 n (by omega) (by omega) hb
-  refine ⟨B, P, ?_, ?_, Subset.rfl, ?_, ?_, hF2, hhi, hBle⟩
-  · rw [card_erase_of_mem hMA, card_erase_of_mem hNA, c.2.1]
-  · rw [card_insert_of_notMem hMnot, card_singleton]
-  · exact insert_subset_iff.mpr ⟨mem_of_mem_erase hMA, singleton_subset_iff.mpr hNA⟩
-  · refine disjoint_left.mpr fun x hx hp => ?_
-    rcases mem_insert.mp hp with rfl | hN
-    · exact (mem_erase.mp hx).1 rfl
-    · rw [mem_singleton] at hN; subst hN; exact (mem_erase.mp (mem_of_mem_erase hx)).1 rfl
-
-theorem slice_refute_hi {A : Finset ℕ} {N M hi7 : ℕ} {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut bd : ℕ → ℕ}
-    (hA : A ⊆ Icc 1 N) (hNA : N ∈ A) (hMA : M ∈ A.erase N) (hMle : ∀ x ∈ A.erase N, x ≤ M)
-    (hc : A.card = 9) (hN160 : N ≤ 160) (hMN : M < N) (hhi7 : hi7 ≤ 160)
-    (hBle : ∀ x ∈ (A.erase N).erase M, x < hi7)
-    (hcut : ∀ r, 1 ≤ r → r ≤ 7 → cut r ≤ 512)
-    (hex8 : ∀ r, 1 ≤ r → r ≤ 7 → ∀ m b, lookup (st r (8 - r)) m b ≤ envExact8 r m b)
-    (hbd : ∀ r, 1 ≤ r → r ≤ 7 → bd r ≤ bellGap (N - M) (cut r) M (lookup (st r (8 - r))))
-    (hrej : Ctx A N M bd → ¬ St A N M 7 hi7 (fcommon (fcommon F0 (Nat.pow 2 N)) (Nat.pow 2 M))) :
-    ∃ S ⊆ A, ∃ T ⊆ A, S ≠ T ∧ S.sum id = T.sum id := by
-  by_contra hno
-  have hsd : Erdos1.IsSumDistinctSet A N := by
-    refine ⟨hA, ?_⟩
-    rintro ⟨S, hS⟩ ⟨T, hT⟩ heq
-    apply Subtype.ext
-    by_contra hne
-    exact hno ⟨S, mem_powerset.mp hS, T, mem_powerset.mp hT, hne, heq⟩
-  have c := mk_ctx hsd hc hN160 hNA hMA hMle hMN hcut hex8 hbd
-  exact hrej c (st_start_NM_hi c hNA hMA hhi7 hBle)
-
-theorem start_range_lo {A : Finset ℕ} {N M lo7 hi7 F : ℕ} {bd : ℕ → ℕ} (c : Ctx A N M bd)
-    (hNA : N ∈ A) (hMA : M ∈ A.erase N) (hlo : ∃ y ∈ (A.erase N).erase M, lo7 ≤ y)
-    (hsub : ∀ a, max lo7 (bd 7) ≤ a → a < hi7 → F.testBit (1450 + a) = true →
-      St A N M 6 a (fcommon F (Nat.pow 2 a)) → False) :
-    ¬ St A N M 7 hi7 F := by
-  intro h
-  obtain ⟨B, P, hcard, hPcard, hBA, hPA, hdis, hF, hhi160, hlt⟩ := h
-  have hBcard : ((A.erase N).erase M).card = 7 := by
-    rw [card_erase_of_mem hMA, card_erase_of_mem hNA, c.2.1]
-  have hBeq : B = (A.erase N).erase M := eq_of_subset_of_card_le hBA (by omega)
-  obtain ⟨y, hy, hylo⟩ := hlo
-  have hne : B.Nonempty := card_pos.mp (by omega)
-  let a := B.max' hne
-  have haB : a ∈ B := max'_mem B hne
-  have haP : a ∉ P := disjoint_left.mp hdis haB
-  have haA : a ∈ A := mem_of_mem_erase (mem_of_mem_erase (hBA haB))
-  have halt : a < hi7 := hlt a haB
-  have halo : lo7 ≤ a := hylo.trans (le_max' B y (hBeq ▸ hy))
-  have habd : bd 7 ≤ a := by
-    have := c.2.2.2.2 B hBA hne (by omega); rwa [hcard] at this
-  have hbit : F.testBit (1450 + a) = true :=
-    free_allowed_at c.1 hPA hF haP haA (by omega)
-  have hF' : FreeSoundAt 1450 (1450 - 3 * 160) (1450 - 3 * 160) (insert a P) (fcommon F (2^a)) := by
-    have h0 := free_insert_at hF haP (by omega) (by omega) (by omega)
-    intro n h1 h2 hb; exact h0 n (by omega) (by omega) hb
-  refine hsub a (max_le halo habd) halt hbit ⟨B.erase a, insert a P, ?_, ?_, (erase_subset _ _).trans hBA,
-    insert_subset_iff.mpr ⟨haA, hPA⟩, ?_, hF', by omega, ?_⟩
-  · rw [card_erase_of_mem haB, hcard]
-  · rw [card_insert_of_notMem haP, hPcard]
-  · refine disjoint_left.mpr fun x hx hp => (mem_insert.mp hp).elim (mem_erase.mp hx).1
-      (disjoint_left.mp hdis (mem_of_mem_erase hx))
-  · intro x hx; exact lt_of_le_of_ne (le_max' B x (mem_of_mem_erase hx)) (mem_erase.mp hx).1
 
 end OMA.SumDistinct9Fast
 
@@ -1316,35 +1187,27 @@ def st_1_4 : ℕ × ℕ × ℕ × ℕ := (1, 32, 256, 0x10101010101010101010a010
 def st_1_5 : ℕ × ℕ × ℕ × ℕ := (1, 64, 248, 0x101010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010303000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010101050500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010101010101010508060000000000000000000000000000000000000000000000000000000004010700000000000000000000000000000000000000000001010101010101030808000000000000000000000000000000000000000000000000000000000201090000000000000000000000000000000000000000000101010101010101080a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010101010101010101090b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101010101010101010b0d0000000000000000000000000000000000000000000000000000000004010d00000000000000000000000000000000000000010101010101010101030a0e0000000000000000000000000000000000000000000000000000000002010f00000000000000000000000000000000000000010101010101010101010a0f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101010101010101050b10000000000000000000000000000000000000000000000000000004060a030f00000000000000000000000000000000000000010101010101010305090a1000000000000000000000000000000000000000000000000000000204080311000000000000000000000000000000000000000001010101010101010509120000000000000000000000000000000000000000000000000000000406021200000000000000000000000000000000000101010101010101010103050c130000000000000000000000000000000000000000000000000000000204021400000000000000000000000000000101010101010101010101010101030f140000000000000000000000000000000000000000000000000000000002011500000000000000000000000000000001010101010101010101010101010e150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010101010101010101010101010f150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010101010101010101010101030d160000000000000000000000000000000000000000000000000000000002011700000000000000000000000000000000010101010101010101010101010d170000000000000000000000000000000000000000000000000000000406021600000000000000000000000000000101010101010101010101010103050f170000000000000000000000000000000000000000000000000000020204031700000000000000000000000000000101010101010101010101010303030f16000000000000000000000000000000000000000000000002020204080a061400000000000000000001010101010101010101010101010101010307091415000000000000000000000000000000000000000000000000000000040602160000000000000000000101010101010101010101010101010101030507141600000000000000000000000000000000000000000000000000000204060317000000000000000000000000010101010101010101010101010101030511170000000000000000000000000000000000000000000000000002020204041600000000000000000000000000000101010101010101010101010101030f170000000000000000000000000000000000000000000000000000000002011700000000000000000000000000010101010101010101010101010101011016000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010101010101010101010101010101111500000000000000000000000000000000000000000000000000000000020115000000000000000000010101010101010101010101010101010101010314140000000000000000000000000000000000000000000000000002020204041200000001010101010101010101010101010101010101010101030303051a0f0000000000000000000000000000000000000000000000000002020204041000000101010101010101010101010101010101010101010101010101031b100000000000000000000000000000000000000000000000000000000002010f01000000010101010101010101010101010101010101010101010101011d0d0000000000000000000000000000000000000000000000000000000000000001010101010101010101010101010101010101010101010101010101011d06)
 def st_1_6 : ℕ × ℕ × ℕ × ℕ := (3, 103, 224, 0x6011500000000000000000000000000000000000000000000000101050316000000000000000000000000000000000000000000000000040602160000000000000000000000000000000000000101010103050b0f08150000000000000000000000000000000000000000000002040a0e0416000000000000000000000000000000000000000101010101090d0717000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101021f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010221000000000000000000000000000000000000000000000000000401210000000000000000000000000000000000000000000101010103052200000000000000000000000000000000000000000000000000020123000000000000000000000000000000000000010101010101010108230000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101010101010101050b24000000000000000000000000000000000000000000000000000401250000000000000000000000000000000000000000000001010101042a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000013012400000000000000000000000000000000000000000000000000100125000000000000000000000000000000000000000000000000000f01260000000000000000000000000000000000000000000000000c1002260000000000000000000000000000000000000000000000070b0f0327000000000000000000000000000000000000000000000006080c0328000000000000000000000000000000000000000000000507090d0428000000000000000000000000000000000000000000020204060a052900000000000000000000000000000000000000000101030303070629000000000000000000000000000000000000000002020204080a0628000000000000000000000000000000000001000101010103070909290000000000000000000000000000000000000000000000000406022a0000000000000000000000000000000000010101010101030507092a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010101010432000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101023800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003012a000000000000000000000000000000000000000000020204080a05280000000000000000000000000000000000000000000101010507052900000000000000000000000000000000000000000000000406080329000000000000000000000000000000000000010001030305050708280000000000000000000000000000000000000202040404060606082600000000000000000000000000010001010101010303030505050d270000000000000000000000000000000000000000000000000202022c0000000000000000000000000000000000000000000000010001033300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101390000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000501230000000000000000000000000000000000000000000000000004012400000000000000000000000000000000000000000000000001030224000000000000000000000000000000000000000000000000000201230000000000000000000000000000000000000101010101010001082100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000101010001000109230000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000100010527000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010001032b0000000000000000000000000000000000000000000000040406031501000000000000000000000000000000000000000000030303051a160000000000000000000000000000000000000000000002020204041600000000000000000000000000000000000000000001010101010517000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101041b)
 def st_1_7 : ℕ × ℕ × ℕ × ℕ := (33, 163, 104, 0x2201390000000000000000001b1f023a0000000000000000141a1e033b000000000000000d11171b043c00000000000a0c10141a1e063c0000000005090b0d13171d073d000000020206080c10161a083e00000101010507090d1317093f000000000406080a0e141a073f00000000030305070b11170740000000000002020404040c06420000000000000001030303044400000000000000000002020246000000000000000000010102480000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040404034d0000000000000001030303044e0000000000000002020204044e000001010101010101090d094d0000000000000000060a0e034d01010101010101010105070b4f0000000000000000000004015100000000000000010101010453000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d0f024b0000000000000000080c0e034c000000000000000305090b044d0000000000020204060a0c064d0000000001010101030709074e0000000000000000000406024e0000010101010103050709094d0000000000000000020406034f0000000001010101010101075100000000000000000000000000000000000000000101010104550000000000000000000000000000000000000000000001010259000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000709090b043f00000406060808080a0a0a093c030305050707070909090b0b3c00020204040606060808080a3e000001010303030505050709400000000000020202040404064200000000000000010101030444)
-def st_1_8 : ℕ × ℕ × ℕ × ℕ := (0, 0, 16, 0x0)
 def st_2_1 : ℕ × ℕ × ℕ × ℕ := (1, 8, 240, 0x10101010101010101010101010101011001000000000000000000000000000202020202020202020202020202020f02000000000000000000000000020202020202020202020202020202021003000000000000000000000000000000000000000000000000000000030103000000000000000001010101010101010101010101010101010101011404000000000202020202020202020202020202020202020202020202021804020202020202020202020202020202020202020202020202020202021c03)
 def st_2_2 : ℕ × ℕ × ℕ × ℕ := (1, 16, 240, 0x10101010101010101010101010d01000000000000000000000000000002020202020202020202020202020e02000000000000000000000000000202020202020202020202020202020f03000000000000000000000000000000000000000000000000000000000000000000000000000000000000010101010101010101010101010101041004000000000000000000000000000202020202020202020202020202020f05000000000000000000000000000202020202020202020202020202030f06000000000000000000000000000000000000000000000000000003040206000000000000000000000000000101010101010101010101010101040f07000000000000000000000000020202020202020202020202020202041007000000000000000000000202020202020202020202020202020202051206000000000000000000000000000000000000000000000000000000030107000000000000000001010101010101010101010101010101010101011407000000000202020202020202020202020202020202020202020202021806020202020202020202020202020202020202020202020202020202021c04)
 def st_2_3 : ℕ × ℕ × ℕ × ℕ := (1, 32, 240, 0x101010101010601000000000000000000000000000000000000000000020202020202020702000000000000000000000000000000000000000000020202020202020703000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010101010605000000000000000000000000000000000000000000020202020202050705000000000000000000000000000000000000000000020202020202030706000000000000000000000000000000000000000000000000000000040107000000000000000000000000000000000000000001010101010101040808000000000000000000000000000000000000020202020202020202060a08000000000000000000000000000000000002020202020202020203060b0900000000000000000000000000000000000000000000000000000304020a000000000000000000000000000001010101010101010101010104060e0a000000000000000000000000000002020202020202020202020202040e0b00000000000000000000000002020202020202020202020202020202100b00000000000000000000000000000000000000000000000000000609020a000000000000000000000000000001010101010101010101010104070e0b000000000000000000000000000000020202020202020202020202050d0c000000000000000000000000000002020202020202020202020303030e0c00000000000000000000000000000000000000000000000000030304030d000000000000000000000000000000000101010101010101010104050c0d000000000000000000000000000002020202020202020202020205060e0c000000000000000000000000000002020202020202020202020203060e0d00000000000000000000000000000000000000000000000000030306030d00000000000000000000000001010101010101010101010101040406100c00000000000000000000020202020202020202020202020204040407120a00000000000000000000020202020202020202020202020202020205120b00000000000000000000000000000000000000000000000000000003010b00000000000000000101010101010101010101010101010101010101140a000000000202020202020202020202020202020202020202020202021808020202020202020202020202020202020202020202020202020202021c05)
 def st_2_4 : ℕ × ℕ × ℕ × ℕ := (1, 58, 240, 0x6010600000000000000000000000000000000000000000000000000000004010700000000000000000000000000000000000000000000000000010105030800000000000000000000000000000000000000000000000002020205040900000000000000000000000000000000000000000000000202020203050a00000000000000000000000000000000000000000000000000000408020a00000000000000000000000000000000000000000001010101010408070b00000000000000000000000000000000000000000000000202020206050c00000000000000000000000000000000000000000000000002020306040d00000000000000000000000000000000000000000000000000030408030d00000000000000000000000000000000000000000000000001010406040e00000000000000000000000000000000000000000000000002020204040f00000000000000000000000000000000000000000000000202020202050f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010107051000000000000000000000000000000000000000000002020202050b0e070f0000000000000000000000000000000000000000000202020203090c07100000000000000000000000000000000000000000000000000004070a03110000000000000000000000000000000000000000000000000104050804120000000000000000000000000000000000000000000000020205050605120000000000000000000000000000000000000000000000000303030704130000000000000000000000000000000000000000000000000303040704140000000000000000000000000000000000000000000000010104050905140000000000000000000000000000000000000000000000000202020604150000000000000000000000000000000000000000000000020202060905150000000000000000000000000000000000000000000000000407080c04140000000000000000000000000000000000000000000101010405080c07150000000000000000000000000000000000000000000002020205050906160000000000000000000000000000000000000000000202030303070c07160000000000000000000000000000000000000000000000030304070a0517000000000000000000000000000000000000010101010101040407080a1700000000000000000000000000000002020202020202020205060a0c0d160000000000000000000000000000020202020202020202020305080a0e1700000000000000000000000000000000000000000000000303060608051700000000000000000000000001010101010101010101010404060606101600000000000000000000000002020202020202020202040404070d10101400000000000000000000000000000202020202020202020202050b0e0e150000000000000000000000000000000000000000000000000000060902160000000000000000000000000000010101010101010101010104070a0e16000000000000000000000000000000000002020202020202020205080b17000000000000000000000000000000000000020202020202030303060a17000000000000000000000000000000000000000000000303030404040616000000000000000000000000000000000001010101010101010404050b17000000000000000000000000000000000000020202020202020205060a17000000000000000000000000000000000002020202020203030306070b16000000000000000000000000000000000000000003030304040407080814000000000000000000000000000000010101010101010104040405080d15000000000000000000000000000002020202020202020202020405080e1500000000000000000000000002020202020202020202020202050508101400000000000000000000000000000000000000000000030303060608061200000000000000000000010101010101010101010104040406060609120f00000000000000000000000202020202020202020202020204040407111000000000000000000000020202020202020202020202020202020205121000000000000000000000000000000000000000000000000000000003010f00000000000000000101010101010101010101010101010101010101140d00000000020202020202020202020202020202020202020202020202180a020202020202020202020202020202020202020202020202020202021c06)
 def st_2_5 : ℕ × ℕ × ℕ × ℕ := (2, 87, 80, 0xc011f0000000000070a0b031f00000407080b1014061e0001040507081014071f0000000505060d110520000000000000070b022200000000000000040125000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000140128000000000000001401290000000000000011012a0000000000000e14022a0000000000080c11032b00000000070a0a0e042b00000508080b0f14062a0003030606060a0f072b0300040404080d10082b000405070a0a0d0e072a0000020205050808062d0000000000020303033100000000000000000000000000000000000101370000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a011c000000050508080a051903030306060608080817000101010404040607190000020202020202061b0000000202020202051d000000000000000000000000000000000101022100000000000000020123)
 def st_2_6 : ℕ × ℕ × ℕ × ℕ := (39, 129, 72, 0x280146000000000024280247000000001c2125034800000013191e220449001112171c202806490c0f1015191e25074a0a0d0e11121a1e074b00000f10141b1f054b0000000011181c034c00000000001317024d00000000000011014f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000191e0246000000000014190247000000000b0f1403470000090c1015180546070b0f1212151607440005090d0f10120646000006080b0b0e054800000000060909034a00000000000407024c00000000000004014e)
-def st_2_7 : ℕ × ℕ × ℕ × ℕ := (0, 0, 16, 0x0)
 def st_3_1 : ℕ × ℕ × ℕ × ℕ := (1, 16, 264, 0x101010101010101010101010101010f01000000000000000000000000000000000202020202020202020202020202020f02000000000000000000000000000000000303030303030303030303030303030f03000000000000000000000000000000000303030303030303030303030303030f04000000000000000000000000000000000404040404040404040404040404040f04000000000000000000000000000000000404040404040404040404040404050f05000000000000000000000000000000000303030303030303030303030303050f06000000000000000000000000000000000000000000000000000000000004060206000000000000000000000000000101010101010101010101010101010101051207000000000000000000000202020202020202020202020202020202020202061507000000000000000303030303030303030303030303030303030303030306061806000000000003030303030303030303030303030303030303030303030303031a07000004040404040404040404040404040404040404040404040404040404041d07000004040404040404040404040404040404040404040404040404040404041d06030303030303030303030303030303030303030303030303030303030303031f04)
 def st_3_2 : ℕ × ℕ × ℕ × ℕ := (1, 32, 264, 0x1010101010101010801000000000000000000000000000000000000000000000002020202020202020802000000000000000000000000000000000000000000000003030303030303030803000000000000000000000000000000000000000000000303030303030303030904000000000000000000000000000000000000000000040404040404040404040a05000000000000000000000000000000000000000404040404040404040404050c05000000000000000000000000000000000000030303030303030303030303060d06000000000000000000000000000000000000000000000000000000000000060107000000000000000000000000000000000101010101010101010101010101050f08000000000000000000000000000000000202020202020202020202020202080f08000000000000000000000000000000000003030303030303030303030303070e09000000000000000000000000000000000003030303030303030303030304040e0a000000000000000000000000000000000004040404040404040404040405090e0a000000000000000000000000000000000004040404040404040404040505060e0b000000000000000000000000000000000303030303030303030303050606090f0b00000000000000000000000000000000000000000000000000040606060a0a060a000000000000000000000000000000000001010101010101010105070707070e0b000000000000000000000000000000000002020202020202020202060707080e0c000000000000000000000000000000000003030303030303030303060608090e0c000000000000000000000000000000000003030303030303030303030307090e0d000000000000000000000000000000000404040404040404040404040407090f0d0000000000000000000000000000000404040404040404040404040404080a100c00000000000000000000000000000003030303030303030303030303030509100d00000000000000000000000000000000000000000000000000000000040408030d00000000000000000000000101010101010101010101010101010101050509140c00000000000000020202020202020202020202020202020202020206060909180a00000000000000030303030303030303030303030303030303030303030606180b000000000003030303030303030303030303030303030303030303030303031a0b000004040404040404040404040404040404040404040404040404040404041d0a000004040404040404040404040404040404040404040404040404040404041d08030303030303030303030303030303030303030303030303030303030303031f05)
 def st_3_3 : ℕ × ℕ × ℕ × ℕ := (1, 64, 248, 0x101010000000000000000000000000000000000000000000000000000000202020200000000000000000000000000000000000000000000000000000303030303000000000000000000000000000000000000000000000000000303030304040000000000000000000000000000000000000000000000000404040404050500000000000000000000000000000000000000000000000404040404040606000000000000000000000000000000000000000000030303030303030608060000000000000000000000000000000000000000000000000000000007010700000000000000000000000000000000000000000001010101010101070808000000000000000000000000000000000000000000020202020202020608090000000000000000000000000000000000000000000303030303030303080a000000000000000000000000000000000000000000030303030303040a080a0000000000000000000000000000000000000000000404040404040509080b0000000000000000000000000000000000000000000404040404040506080c0000000000000000000000000000000000000000000303030303030607080d000000000000000000000000000000000000000000000000000006070c030d0000000000000000000000000000000000000000000000010101050809060e0000000000000000000000000000000000000000000000020202020809060f000000000000000000000000000000000000000000000003030307090c060f000000000000000000000000000000000000000000000003030404090906100000000000000000000000000000000000000000000004040405090a0e0710000000000000000000000000000000000000000000040505060a0b0e0f080f00000000000000000000000000000000000000000003050606090b0b0c081000000000000000000000000000000000000000000000040606060a0a0d0711000000000000000000000000000000000000000000010105070707070d08120000000000000000000000000000000000000000000202060707080c0f0812000000000000000000000000000000000000000003030303060608090f0913000000000000000000000000000000000000000303030303030307090d0a14000000000000000000000000000000000004040404040404040407090f0c14000000000000000000000000000000000404040404040404040404040a0d15000000000000000000000000000003030303030303030303030303090d0f1500000000000000000000000000000000000000000000000000060a0c1204140000000000000000000000000000000101010101010101010105070b110e15000000000000000000000000000000020202020202020202020206060c0e16000000000000000000000000000000000303030303030303030303090f0d16000000000000000000000000000000000000030303030303040404080c0b1700000000000000000000000000000000000004040404040404050509090b170000000000000000000000000000000004040404040505050506060e120d160000000000000000000000000000000000030303030505060606070b0f0c170000000000000000000000000000000000000000040406060707080b0c09170000000000000000000000000000010101010101050507070808090f120f160000000000000000000000000000020202020206060808090c0f0f13130f14000000000000000000000000000000030303030303060609090c0c10100e150000000000000000000000000000000303030303030303070909090d0d0e16000000000000000000000000000000000404040404040404080a0a0a0a0d1600000000000000000000000000000000000004040404050505090a0a0b0b170000000000000000000000000000000000000303030505060609090b0c0b17000000000000000000000000000000000000000404060606060a0a0c0d0a160000000000000000000000000000000000010101010505070707070b0d0c170000000000000000000000000000000002020202020206060707070b0d0d170000000000000000000000000000030303030303030306060608080b0d0f160000000000000000000000000003030303030303030307070808080c0e1014000000000000000000000000000004040404040404040404070707090d0f15000000000000000000000000000404040404040404040404040406080c1015000000000000000000000000030303030303030303030303030307070b1114000000000000000000000000000000000000000000000004040408080c06120000000000010101010101010101010101010101010105050509090c0c180f000000000002020202020202020202020202020202020202020606090918100000000000030303030303030303030303030303030303030303030606181000000003030303030303000303030303030303030303030303030303031a0f04040400040400000000000404040404040404040404040404040404041d0d04000000000000000004040404040404040404040404040404040404041d0a00000000000303030303030303030303030303030303030303030303031806)
 def st_3_4 : ℕ × ℕ × ℕ × ℕ := (7, 101, 136, 0xf120216000000000000000000000a0e0f12150515000000000000000000060a0b0e0f12061600000000000000000606090b0b0c13071700000000000000040606060a0a0d130818000000000000000000070707070d1206190000000000000002060707080c0f160819000000000000000000060608090f16061a000000000000000003030307090d14071b000000000000000404040404070910081c000000000000000000040404040b16061c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001701280000000000000000000000000016190228000000000000000000000000121317032900000000000000000000001111131904290000000000000000000e0e1215191c06280000000000000000000e0e0e14161c06290000000000000000090d0d0d13161a072a000000000000000a0a0a0a1014161c082a00000000000000000a0a0b0e101117072b0000000000000009090b0b0e101418082b000000000006060a0a0b0d1114161c0a2a000000000507070700000c0c0f11170b2b0000000206000000070b0b0c0c0c120c2b0300000000000608080b0b0b0f15190f2a0000030307000008080c0e14181a200d2800000000000004000000000007090d092d00000000000000000400000000000407310000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f1102230000000000000000000a0a0c0c0f11062100000000000707070b0b0c0c0c10120a1e000000000606060608080b0b0b0d110b1f0000000303030307070708080a0c100c1f00000404040404040400000707090b0d1f0000000404040404040000000404060c210000000000030303030000000003030a230000000000000000000000000000000000000000000000000000000000000001012d)
 def st_3_5 : ℕ × ℕ × ℕ × ℕ := (53, 157, 136, 0x29013e000000000000000000000000002528023f00000000000000000000002122252c043f000000000000000000001c1f20232a054000000000000000000018191c1d1f260641000000000000001418191c1d1e252c08410000000000000000001719191a2128064200000000000000000018181920262b0642000000000000000000001515161d23054400000000000000000000000000171d024600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000032014400000000000000000000000000262d02450000000000000000000000001c232a034600000000000000000000181a20252c05460000000000000000001214151b21280647000000000000000a101214181c1f26084700000000000000000015181a20273206460000000000000000000000001b222d034700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002529024e000000000000000000001b2024272d054d00000000000000000014161c202228064e00000000000000000011171a1c1d23064e000000000000001016191a1c1f2327084d000000000000000000131616191b1e064f000000000000000000001112131617055100000000000000000000000f11121304530000000d0f0000000000000018181e0c4b0a000000000000000017171b1f25290f4900000000000000181a1e20262a2c320846000000000000000000191d1f25292b06480000000000000000000014181a2024054a00000000000000000000000013151b034c000000000000000000000000001012024e00000000000000000000000000000d0150)
-def st_3_6 : ℕ × ℕ × ℕ × ℕ := (0, 0, 16, 0x0)
 def st_4_1 : ℕ × ℕ × ℕ × ℕ := (1, 32, 240, 0x101010101010601000000000000000000000000000000000000000000020202020202020702000000000000000000000000000000000000000000000303030303030603000000000000000000000000000000000000000000000404040404040604000000000000000000000000000000000000000000000404040404040605000000000000000000000000000000000000000000050505050505050705000000000000000000000000000000000000000000060606060606060706000000000000000000000000000000000000000006060606060606070807000000000000000000000000000000000000000707070707070707070908000000000000000000000000000000000007070707070707070708080b08000000000000000000000000000000000606060606060606060608090c09000000000000000000000000000000070707070707070707070707090d0a0000000000000000000000000007070707070707070707070708080a0f0a000000000000000000000000000000060606060606060606060809090d0b00000000000000000000000000000004040404040404040407090a0a0d0b0000000000000000000000000000000000000000000005080a0a0a0a060a000000000000000000000000000000010101010101010106090b0b0b0d0b000000000000000000000000000000000202020202020202070a0b0b0c0c000000000000000000000000000000030303030303030303080a0a0c0d0c0000000000000000000000000000000004040404040404040408080b0c0d0000000000000000000000000000000404040404040404040404090c0d0d000000000000000000000000000505050505050505050505050a0c0c0f0c00000000000000000000000000000006060606060606060606060a0a0d0d0000000000000000000000000000000606060606060606060606060b0d0d00000000000000000000000000070707070707070707070707070b0b0f0c000000000000000000000007070707070707070707070707070a0a0a110a00000000000000000000000606060606060606060606060606060606110b00000000000000000000070707070707070707070707070707070707120b00000000000000070707070707070707070707070707070707070707150a000000060606060606060606060606060606060606060606060606061908040404040404040404040404040404040404040404040404040404041c05)
 def st_4_2 : ℕ × ℕ × ℕ × ℕ := (1, 58, 240, 0x6010600000000000000000000000000000000000000000000000000000607020700000000000000000000000000000000000000000000000000070708030800000000000000000000000000000000000000000000000007070708040900000000000000000000000000000000000000000000000606060609050a0000000000000000000000000000000000000000000707070707090a070a0000000000000000000000000000000000000000000007070707080b060b0000000000000000000000000000000000000000000000000606090b040c0000000000000000000000000000000000000000000000000404090a040d00000000000000000000000000000000000000000000000000080b0d030d00000000000000000000000000000000000000000000000001060b0c040e00000000000000000000000000000000000000000000000002020a0d040f00000000000000000000000000000000000000000000000003080d0e040f00000000000000000000000000000000000000000000000004040c0e0410000000000000000000000000000000000000000000000005050a0e0e05100000000000000000000000000000000000000000000506060e0f0f0f070f0000000000000000000000000000000000000000000006070c0f10100610000000000000000000000000000000000000000000000000080e10100411000000000000000000000000000000000000000000000000080c0f0f0412000000000000000000000000000000000000000000000000080d0d1204120000000000000000000000000000000000000000000000000909091104130000000000000000000000000000000000000000000000000a0a0a0f04140000000000000000000000000000000000000000000000000a0b0b1304140000000000000000000000000000000000000000000000000b0b0c11041500000000000000000000000000000000000000000000000b0c0c0d1305150000000000000000000000000000000000000000000a0c0c0d1114140714000000000000000000000000000000000000000000000b0d0d0d121206150000000000000000000000000000000000000000000b0c0c0d0d0e0e0716000000000000000000000000000000000000000a0a0c0c0c0c0e0f1409160000000000000000000000000000000000000408080b0d0d0d0d0f100a170000000000000000000000000000000004040404090c0d0d0d0e10140c17000000000000000000000000000505050505050a0c0c0c0e0e1013150f1600000000000000000000000000000000060606060a0a0d0d0d0f0f110c170000000000000000000000000000000000060606060b0d0d0e0e10130b1700000000000000000000000000000000070707070b0b0c0e0f0f14140c16000000000000000000000000000707070707070a0a0a0f10101414140f14000000000000000000000000000000000606060606060b0e101010100c1500000000000000000000000000000000000007070707070c0f1111110a1600000000000000000000000000000000000007070708080d101111120a160000000000000000000000000000000000000606060808090e1010120a170000000000000000000000000000000000000004070709090e0e11120917000000000000000000000000000000000000050508080a0a0f1111130a160000000000000000000000000000000000000101060609090b0f0f120a1700000000000000000000000000000000000002020207070a0a0b0e110a1700000000000000000000000000000000030303030308080a0a0a0f120c1600000000000000000000000000040404040404040808080b0b1012120f14000000000000000000000000000000000404040404040409090c10100c150000000000000000000000000000000000050505050505050a0a0c0e0b150000000000000000000000000000000006060606060606060a0a0a0f0c140000000000000000000000000006060606060606060606060b0b0f0f0f12000000000000000000000007070707070707070707070b0b0b0e0e0e110f000000000000000000000000070707070707070707070707070a0a0a101000000000000000000000000606060606060606060606060606060606111000000000000000000000070707070707070707070707070707070707120f00000000000000070707070707070707070707070707070707070707150d00000006060606060000000006060606060606060606060606060606190a040400000000000000000004040404040404040404040404040404041c06)
 def st_4_3 : ℕ × ℕ × ℕ × ℕ := (4, 88, 72, 0x1b011e00000000001519021f0000001314151d041f0f1313151b1d1e071e00131314171b1c061f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000026260228000000000024240229000000001d1e20032a000000191a1e20042a00001317171a1c052b00131313171818062b00131314141e23062a00121214151a1f062b1313131315161a072c000f0f12131314062f00000b0b0b0f12053200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e13021c0a0a0a0f0f131307190606060b0b0b0f071a00070707070707061c00000007070707041e000000000606060320000000000007070222)
 def st_4_4 : ℕ × ℕ × ℕ × ℕ := (42, 130, 72, 0x3b4302480036393b41434406462e3233393f414207472c2e2f353b3d3e0748002b2c33393b3c064900282f3437383c064900282c30333538064a00000000002f31024c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002526260348002122222731360646001d1d1e1e282d064700191a1a24292e06471a1b1b2024252907470019191b1c20210649000019191a1a1c054b0000000000001a014d)
-def st_4_5 : ℕ × ℕ × ℕ × ℕ := (0, 0, 16, 0x0)
 def st_5_1 : ℕ × ℕ × ℕ × ℕ := (1, 58, 160, 0x6060206000000000000000000000000000000070707030700000000000000000000000000000808080804080000000000000000000000000008080808090509000000000000000000000000090909090909060a000000000000000000000a0a0a0a0a0a0a0a080a0000000000000000000000000a0a0a0a0b0b060b000000000000000000000000000b0b0b0b0c050c000000000000000000000000000b0b0b0c0c050d000000000000000000000000000a0a0c0d0d050d000000000000000000000000000b0b0b0d0e050e000000000000000000000000000c0c0c0c0e050f000000000000000000000000000c0d0d0d0f050f000000000000000000000000000d0d0e0e0e05100000000000000000000000000d0e0e0f0f0f0610000000000000000000000c0e0f0f0f0f0f0f080f0000000000000000000000000f101010101006100000000000000000000000000010111111110511000000000000000000000000000f111111110512000000000000000000000000001012121212051200000000000000000000000000111112121305130000000000000000000000000011111111130514000000000000000000000000001212121214051400000000000000000000000000111212131305150000000000000000000000000f11111314140615000000000000000000000f0f0f12141414140814000000000000000000000010101013151515071500000000000000000000001010111114151507160000000000000000000d0f0f11121214141609160000000000000000000a0d0d10121212121509170000000000000000000a0a0e11131313131609170000000000000000000b0f121313141416160916000000000000000000060c101212141414140917000000000000000000000d1010131515151508170000000000000000000d0d11141515151515091600000000000000000012141414141414141409140000000000000000000f1212151515151515091500000000000000000000000f1315151515150716000000000000000000000010131314141416071600000000000000000000000b101012121215071700000000000000000000000b0b0f0f0f131607170000000000000000000a0a0a0a0a1014161609160000000000000000000b0b0b0b0b0b1114140917000000000000000000000c0c0c0c0c11111508170000000000000000000c0c0c0c0c0c12151509160000000000000000000d0d0d0d121214141409140000000000000000000d0d0d0d0d0d1111110915000000000000000000000c0c0c0c0c0c0c1208150000000000000000000d0d0d0d0d0d0d121209140000000000000d0d0d0d0d0d0d0d0d1111110c1200000c0c0c0c0c0c0c0c0c0c0c0c0f0f0f0f100f0000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0f1000000b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b101000000b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b100f0a0a00000a0a0a0a0a0a0a0a0a0a0a0a0a0a120d0000000008080808080808080808080808080e0a0000050505050505050505050505050505051006)
 def st_5_2 : ℕ × ℕ × ℕ × ℕ := (5, 90, 88, 0x1b011d00000000000000191c021e000000000016171c1d041e000000000000181b1d031f000000001318191d1d051f001010171a1d1e1e1e081e000000000000001b1e02210000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002828022a00000000252528282805280000001f202025252506290000001b0020202020062a000000001f21212127052a000000001d20212122052b0000001d1e20202227062b001c1e1e1e21222628082a001a1a1c1d1f1f2121082c00000000001a1b1e1e042f000000000000000019013200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001117021e0000000c0c12121717061c0d0d0d0d1212121616091a0d0d000d0d0d0d0d11091c000000000c0c0c0c0c051e00000000000a0a0a0a042000000000000000000b0124)
 def st_5_3 : ℕ × ℕ × ℕ × ℕ := (44, 134, 80, 0x440149000000003a3f4445044800000000363c4142044900000000003c3d450349000000003d414545044838383d424246464608463335393d3d43434308473030373a3d3e3e3e08480000003b3e3f3f3f05490000000000003f3f024b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000313102490000002c2c2c383e0548000000002d2d3339044900000000002e333403490000002e2e2f393e05482d2e2f3438393d3f08462b2d2d2f3334383a0847292b2b2b2e2f33330848000000002a2c2c2e044a000000000000002b014c)
-def st_5_4 : ℕ × ℕ × ℕ × ℕ := (0, 0, 16, 0x0)
 def st_6_1 : ℕ × ℕ × ℕ × ℕ := (7, 91, 72, 0x1c1c021c000000001a1c1d031d0000001b1b1b1d041e001c1c1c1c1c1e061e0000001c1d1d1d041f0000001d1d1d1e042100000000001d1d022400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000029012b00000029292929042a28282828282828072826292929292929072923272929292929072a0027272828282a062a00000026262629042b00000000232323032e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000141b021f00000015151b1b041e00151515151a1a061d00001414141414051f0000001212121204210000000000000f0123)
 def st_6_2 : ℕ × ℕ × ℕ × ℕ := (49, 136, 64, 0x45460248000000434446034900004242444604493f3f43454547064800004444444604490000444545450449000044454546044a000000004345024c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003c01480000003d3d44034800003d3d3d3e044900003c3c3e4404493a3a3d3e4345064800003b3d3d3f044900003b3c3e430449000000383a3a034b)
-def st_6_3 : ℕ × ℕ × ℕ × ℕ := (0, 0, 16, 0x0)
 def st_7_1 : ℕ × ℕ × ℕ × ℕ := (44, 135, 80, 0x4701490000000000454548034900000000464648480448000000000046464603490000000047474747044900000000474747470448464646464646464608464747474747474747084748484848484848480848000000484848484805490000000000004949024b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000048014800000000000044470249000000004141454804490000000042464848044800000000004346460349000000003f43434704490000003f3f444747054840404044444646460846404040404043434308473f3f3f3f3f3f3f3f08480000000040404040044a0000000000000040014c)
-def st_7_2 : ℕ × ℕ × ℕ × ℕ := (0, 0, 16, 0x0)
-
 def stTable : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ
   | 1, 1 => st_1_1
   | 1, 2 => st_1_2
@@ -1376,7 +1239,6 @@ def stTable : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ
   | 7, 1 => st_7_1
   | _, _ => (0, 0, 16, 0)
 
-set_option maxHeartbeats 0 in
 def vst_1_1_c0 : Holds (everyFrom (rowOK st_1_1 (fun m b => bell 1 m b (certified stTable 1 0))) 1 3 = true) := ⟨by decide +kernel⟩
 theorem vst_1_1 : verifyStage (stTable 1 1) (fun m b => bell 1 m b (certified stTable 1 0)) = true := by
   refine verifyStage_of_rows st_1_1 (fun m b => bell 1 m b (certified stTable 1 0)) 4 rfl ?_
@@ -1384,7 +1246,6 @@ theorem vst_1_1 : verifyStage (stTable 1 1) (fun m b => bell 1 m b (certified st
   have h1 : every (rowOK st_1_1 (fun m b => bell 1 m b (certified stTable 1 0))) 4 = true := every_append 4 h0 vst_1_1_c0.out rfl
   exact h1
 
-set_option maxHeartbeats 0 in
 def vst_1_2_c0 : Holds (everyFrom (rowOK st_1_2 (fun m b => bell 2 m b (certified stTable 1 1))) 1 7 = true) := ⟨by decide +kernel⟩
 theorem vst_1_2 : verifyStage (stTable 1 2) (fun m b => bell 2 m b (certified stTable 1 1)) = true := by
   refine verifyStage_of_rows st_1_2 (fun m b => bell 2 m b (certified stTable 1 1)) 8 rfl ?_
@@ -1392,7 +1253,6 @@ theorem vst_1_2 : verifyStage (stTable 1 2) (fun m b => bell 2 m b (certified st
   have h1 : every (rowOK st_1_2 (fun m b => bell 2 m b (certified stTable 1 1))) 8 = true := every_append 8 h0 vst_1_2_c0.out rfl
   exact h1
 
-set_option maxHeartbeats 0 in
 def vst_1_3_c0 : Holds (everyFrom (rowOK st_1_3 (fun m b => bell 3 m b (certified stTable 1 2))) 1 15 = true) := ⟨by decide +kernel⟩
 theorem vst_1_3 : verifyStage (stTable 1 3) (fun m b => bell 3 m b (certified stTable 1 2)) = true := by
   refine verifyStage_of_rows st_1_3 (fun m b => bell 3 m b (certified stTable 1 2)) 16 rfl ?_
@@ -1400,9 +1260,7 @@ theorem vst_1_3 : verifyStage (stTable 1 3) (fun m b => bell 3 m b (certified st
   have h1 : every (rowOK st_1_3 (fun m b => bell 3 m b (certified stTable 1 2))) 16 = true := every_append 16 h0 vst_1_3_c0.out rfl
   exact h1
 
-set_option maxHeartbeats 0 in
 def vst_1_4_c0 : Holds (everyFrom (rowOK st_1_4 (fun m b => bell 4 m b (certified stTable 1 3))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_4_c1 : Holds (everyFrom (rowOK st_1_4 (fun m b => bell 4 m b (certified stTable 1 3))) 17 15 = true) := ⟨by decide +kernel⟩
 theorem vst_1_4 : verifyStage (stTable 1 4) (fun m b => bell 4 m b (certified stTable 1 3)) = true := by
   refine verifyStage_of_rows st_1_4 (fun m b => bell 4 m b (certified stTable 1 3)) 32 rfl ?_
@@ -1411,13 +1269,9 @@ theorem vst_1_4 : verifyStage (stTable 1 4) (fun m b => bell 4 m b (certified st
   have h2 : every (rowOK st_1_4 (fun m b => bell 4 m b (certified stTable 1 3))) 32 = true := every_append 32 h1 vst_1_4_c1.out rfl
   exact h2
 
-set_option maxHeartbeats 0 in
 def vst_1_5_c0 : Holds (everyFrom (rowOK st_1_5 (fun m b => bell 5 m b (certified stTable 1 4))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_5_c1 : Holds (everyFrom (rowOK st_1_5 (fun m b => bell 5 m b (certified stTable 1 4))) 17 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_5_c2 : Holds (everyFrom (rowOK st_1_5 (fun m b => bell 5 m b (certified stTable 1 4))) 33 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_5_c3 : Holds (everyFrom (rowOK st_1_5 (fun m b => bell 5 m b (certified stTable 1 4))) 49 15 = true) := ⟨by decide +kernel⟩
 theorem vst_1_5 : verifyStage (stTable 1 5) (fun m b => bell 5 m b (certified stTable 1 4)) = true := by
   refine verifyStage_of_rows st_1_5 (fun m b => bell 5 m b (certified stTable 1 4)) 64 rfl ?_
@@ -1428,19 +1282,12 @@ theorem vst_1_5 : verifyStage (stTable 1 5) (fun m b => bell 5 m b (certified st
   have h4 : every (rowOK st_1_5 (fun m b => bell 5 m b (certified stTable 1 4))) 64 = true := every_append 64 h3 vst_1_5_c3.out rfl
   exact h4
 
-set_option maxHeartbeats 0 in
 def vst_1_6_c0 : Holds (everyFrom (rowOK st_1_6 (fun m b => bell 6 m b (certified stTable 1 5))) 3 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_6_c1 : Holds (everyFrom (rowOK st_1_6 (fun m b => bell 6 m b (certified stTable 1 5))) 19 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_6_c2 : Holds (everyFrom (rowOK st_1_6 (fun m b => bell 6 m b (certified stTable 1 5))) 35 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_6_c3 : Holds (everyFrom (rowOK st_1_6 (fun m b => bell 6 m b (certified stTable 1 5))) 51 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_6_c4 : Holds (everyFrom (rowOK st_1_6 (fun m b => bell 6 m b (certified stTable 1 5))) 67 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_6_c5 : Holds (everyFrom (rowOK st_1_6 (fun m b => bell 6 m b (certified stTable 1 5))) 83 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_6_c6 : Holds (everyFrom (rowOK st_1_6 (fun m b => bell 6 m b (certified stTable 1 5))) 99 4 = true) := ⟨by decide +kernel⟩
 theorem vst_1_6 : verifyStage (stTable 1 6) (fun m b => bell 6 m b (certified stTable 1 5)) = true := by
   refine verifyStage_of_rows st_1_6 (fun m b => bell 6 m b (certified stTable 1 5)) 103 rfl ?_
@@ -1454,23 +1301,14 @@ theorem vst_1_6 : verifyStage (stTable 1 6) (fun m b => bell 6 m b (certified st
   have h7 : every (rowOK st_1_6 (fun m b => bell 6 m b (certified stTable 1 5))) 103 = true := every_append 103 h6 vst_1_6_c6.out rfl
   exact h7
 
-set_option maxHeartbeats 0 in
 def vst_1_7_c0 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 33 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_7_c1 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 49 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_7_c2 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 65 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_7_c3 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 81 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_7_c4 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 97 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_7_c5 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 113 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_7_c6 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 129 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_7_c7 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 145 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_1_7_c8 : Holds (everyFrom (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 161 2 = true) := ⟨by decide +kernel⟩
 theorem vst_1_7 : verifyStage (stTable 1 7) (fun m b => bellExact 7 m b (certified stTable 1 6)) = true := by
   refine verifyStage_of_rows st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6)) 163 rfl ?_
@@ -1486,7 +1324,6 @@ theorem vst_1_7 : verifyStage (stTable 1 7) (fun m b => bellExact 7 m b (certifi
   have h9 : every (rowOK st_1_7 (fun m b => bellExact 7 m b (certified stTable 1 6))) 163 = true := every_append 163 h8 vst_1_7_c8.out rfl
   exact h9
 
-set_option maxHeartbeats 0 in
 def vst_2_1_c0 : Holds (everyFrom (rowOK st_2_1 (fun m b => bell 2 m b (certified stTable 2 0))) 1 7 = true) := ⟨by decide +kernel⟩
 theorem vst_2_1 : verifyStage (stTable 2 1) (fun m b => bell 2 m b (certified stTable 2 0)) = true := by
   refine verifyStage_of_rows st_2_1 (fun m b => bell 2 m b (certified stTable 2 0)) 8 rfl ?_
@@ -1494,7 +1331,6 @@ theorem vst_2_1 : verifyStage (stTable 2 1) (fun m b => bell 2 m b (certified st
   have h1 : every (rowOK st_2_1 (fun m b => bell 2 m b (certified stTable 2 0))) 8 = true := every_append 8 h0 vst_2_1_c0.out rfl
   exact h1
 
-set_option maxHeartbeats 0 in
 def vst_2_2_c0 : Holds (everyFrom (rowOK st_2_2 (fun m b => bell 3 m b (certified stTable 2 1))) 1 15 = true) := ⟨by decide +kernel⟩
 theorem vst_2_2 : verifyStage (stTable 2 2) (fun m b => bell 3 m b (certified stTable 2 1)) = true := by
   refine verifyStage_of_rows st_2_2 (fun m b => bell 3 m b (certified stTable 2 1)) 16 rfl ?_
@@ -1502,9 +1338,7 @@ theorem vst_2_2 : verifyStage (stTable 2 2) (fun m b => bell 3 m b (certified st
   have h1 : every (rowOK st_2_2 (fun m b => bell 3 m b (certified stTable 2 1))) 16 = true := every_append 16 h0 vst_2_2_c0.out rfl
   exact h1
 
-set_option maxHeartbeats 0 in
 def vst_2_3_c0 : Holds (everyFrom (rowOK st_2_3 (fun m b => bell 4 m b (certified stTable 2 2))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_3_c1 : Holds (everyFrom (rowOK st_2_3 (fun m b => bell 4 m b (certified stTable 2 2))) 17 15 = true) := ⟨by decide +kernel⟩
 theorem vst_2_3 : verifyStage (stTable 2 3) (fun m b => bell 4 m b (certified stTable 2 2)) = true := by
   refine verifyStage_of_rows st_2_3 (fun m b => bell 4 m b (certified stTable 2 2)) 32 rfl ?_
@@ -1513,13 +1347,9 @@ theorem vst_2_3 : verifyStage (stTable 2 3) (fun m b => bell 4 m b (certified st
   have h2 : every (rowOK st_2_3 (fun m b => bell 4 m b (certified stTable 2 2))) 32 = true := every_append 32 h1 vst_2_3_c1.out rfl
   exact h2
 
-set_option maxHeartbeats 0 in
 def vst_2_4_c0 : Holds (everyFrom (rowOK st_2_4 (fun m b => bell 5 m b (certified stTable 2 3))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_4_c1 : Holds (everyFrom (rowOK st_2_4 (fun m b => bell 5 m b (certified stTable 2 3))) 17 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_4_c2 : Holds (everyFrom (rowOK st_2_4 (fun m b => bell 5 m b (certified stTable 2 3))) 33 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_4_c3 : Holds (everyFrom (rowOK st_2_4 (fun m b => bell 5 m b (certified stTable 2 3))) 49 9 = true) := ⟨by decide +kernel⟩
 theorem vst_2_4 : verifyStage (stTable 2 4) (fun m b => bell 5 m b (certified stTable 2 3)) = true := by
   refine verifyStage_of_rows st_2_4 (fun m b => bell 5 m b (certified stTable 2 3)) 58 rfl ?_
@@ -1530,17 +1360,11 @@ theorem vst_2_4 : verifyStage (stTable 2 4) (fun m b => bell 5 m b (certified st
   have h4 : every (rowOK st_2_4 (fun m b => bell 5 m b (certified stTable 2 3))) 58 = true := every_append 58 h3 vst_2_4_c3.out rfl
   exact h4
 
-set_option maxHeartbeats 0 in
 def vst_2_5_c0 : Holds (everyFrom (rowOK st_2_5 (fun m b => bell 6 m b (certified stTable 2 4))) 2 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_5_c1 : Holds (everyFrom (rowOK st_2_5 (fun m b => bell 6 m b (certified stTable 2 4))) 18 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_5_c2 : Holds (everyFrom (rowOK st_2_5 (fun m b => bell 6 m b (certified stTable 2 4))) 34 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_5_c3 : Holds (everyFrom (rowOK st_2_5 (fun m b => bell 6 m b (certified stTable 2 4))) 50 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_5_c4 : Holds (everyFrom (rowOK st_2_5 (fun m b => bell 6 m b (certified stTable 2 4))) 66 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_5_c5 : Holds (everyFrom (rowOK st_2_5 (fun m b => bell 6 m b (certified stTable 2 4))) 82 5 = true) := ⟨by decide +kernel⟩
 theorem vst_2_5 : verifyStage (stTable 2 5) (fun m b => bell 6 m b (certified stTable 2 4)) = true := by
   refine verifyStage_of_rows st_2_5 (fun m b => bell 6 m b (certified stTable 2 4)) 87 rfl ?_
@@ -1553,17 +1377,11 @@ theorem vst_2_5 : verifyStage (stTable 2 5) (fun m b => bell 6 m b (certified st
   have h6 : every (rowOK st_2_5 (fun m b => bell 6 m b (certified stTable 2 4))) 87 = true := every_append 87 h5 vst_2_5_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_2_6_c0 : Holds (everyFrom (rowOK st_2_6 (fun m b => bellExact 7 m b (certified stTable 2 5))) 39 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_6_c1 : Holds (everyFrom (rowOK st_2_6 (fun m b => bellExact 7 m b (certified stTable 2 5))) 55 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_6_c2 : Holds (everyFrom (rowOK st_2_6 (fun m b => bellExact 7 m b (certified stTable 2 5))) 71 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_6_c3 : Holds (everyFrom (rowOK st_2_6 (fun m b => bellExact 7 m b (certified stTable 2 5))) 87 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_6_c4 : Holds (everyFrom (rowOK st_2_6 (fun m b => bellExact 7 m b (certified stTable 2 5))) 103 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_2_6_c5 : Holds (everyFrom (rowOK st_2_6 (fun m b => bellExact 7 m b (certified stTable 2 5))) 119 10 = true) := ⟨by decide +kernel⟩
 theorem vst_2_6 : verifyStage (stTable 2 6) (fun m b => bellExact 7 m b (certified stTable 2 5)) = true := by
   refine verifyStage_of_rows st_2_6 (fun m b => bellExact 7 m b (certified stTable 2 5)) 129 rfl ?_
@@ -1576,7 +1394,6 @@ theorem vst_2_6 : verifyStage (stTable 2 6) (fun m b => bellExact 7 m b (certifi
   have h6 : every (rowOK st_2_6 (fun m b => bellExact 7 m b (certified stTable 2 5))) 129 = true := every_append 129 h5 vst_2_6_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_3_1_c0 : Holds (everyFrom (rowOK st_3_1 (fun m b => bell 3 m b (certified stTable 3 0))) 1 15 = true) := ⟨by decide +kernel⟩
 theorem vst_3_1 : verifyStage (stTable 3 1) (fun m b => bell 3 m b (certified stTable 3 0)) = true := by
   refine verifyStage_of_rows st_3_1 (fun m b => bell 3 m b (certified stTable 3 0)) 16 rfl ?_
@@ -1584,9 +1401,7 @@ theorem vst_3_1 : verifyStage (stTable 3 1) (fun m b => bell 3 m b (certified st
   have h1 : every (rowOK st_3_1 (fun m b => bell 3 m b (certified stTable 3 0))) 16 = true := every_append 16 h0 vst_3_1_c0.out rfl
   exact h1
 
-set_option maxHeartbeats 0 in
 def vst_3_2_c0 : Holds (everyFrom (rowOK st_3_2 (fun m b => bell 4 m b (certified stTable 3 1))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_2_c1 : Holds (everyFrom (rowOK st_3_2 (fun m b => bell 4 m b (certified stTable 3 1))) 17 15 = true) := ⟨by decide +kernel⟩
 theorem vst_3_2 : verifyStage (stTable 3 2) (fun m b => bell 4 m b (certified stTable 3 1)) = true := by
   refine verifyStage_of_rows st_3_2 (fun m b => bell 4 m b (certified stTable 3 1)) 32 rfl ?_
@@ -1595,13 +1410,9 @@ theorem vst_3_2 : verifyStage (stTable 3 2) (fun m b => bell 4 m b (certified st
   have h2 : every (rowOK st_3_2 (fun m b => bell 4 m b (certified stTable 3 1))) 32 = true := every_append 32 h1 vst_3_2_c1.out rfl
   exact h2
 
-set_option maxHeartbeats 0 in
 def vst_3_3_c0 : Holds (everyFrom (rowOK st_3_3 (fun m b => bell 5 m b (certified stTable 3 2))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_3_c1 : Holds (everyFrom (rowOK st_3_3 (fun m b => bell 5 m b (certified stTable 3 2))) 17 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_3_c2 : Holds (everyFrom (rowOK st_3_3 (fun m b => bell 5 m b (certified stTable 3 2))) 33 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_3_c3 : Holds (everyFrom (rowOK st_3_3 (fun m b => bell 5 m b (certified stTable 3 2))) 49 15 = true) := ⟨by decide +kernel⟩
 theorem vst_3_3 : verifyStage (stTable 3 3) (fun m b => bell 5 m b (certified stTable 3 2)) = true := by
   refine verifyStage_of_rows st_3_3 (fun m b => bell 5 m b (certified stTable 3 2)) 64 rfl ?_
@@ -1612,17 +1423,11 @@ theorem vst_3_3 : verifyStage (stTable 3 3) (fun m b => bell 5 m b (certified st
   have h4 : every (rowOK st_3_3 (fun m b => bell 5 m b (certified stTable 3 2))) 64 = true := every_append 64 h3 vst_3_3_c3.out rfl
   exact h4
 
-set_option maxHeartbeats 0 in
 def vst_3_4_c0 : Holds (everyFrom (rowOK st_3_4 (fun m b => bell 6 m b (certified stTable 3 3))) 7 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_4_c1 : Holds (everyFrom (rowOK st_3_4 (fun m b => bell 6 m b (certified stTable 3 3))) 23 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_4_c2 : Holds (everyFrom (rowOK st_3_4 (fun m b => bell 6 m b (certified stTable 3 3))) 39 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_4_c3 : Holds (everyFrom (rowOK st_3_4 (fun m b => bell 6 m b (certified stTable 3 3))) 55 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_4_c4 : Holds (everyFrom (rowOK st_3_4 (fun m b => bell 6 m b (certified stTable 3 3))) 71 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_4_c5 : Holds (everyFrom (rowOK st_3_4 (fun m b => bell 6 m b (certified stTable 3 3))) 87 14 = true) := ⟨by decide +kernel⟩
 theorem vst_3_4 : verifyStage (stTable 3 4) (fun m b => bell 6 m b (certified stTable 3 3)) = true := by
   refine verifyStage_of_rows st_3_4 (fun m b => bell 6 m b (certified stTable 3 3)) 101 rfl ?_
@@ -1635,19 +1440,12 @@ theorem vst_3_4 : verifyStage (stTable 3 4) (fun m b => bell 6 m b (certified st
   have h6 : every (rowOK st_3_4 (fun m b => bell 6 m b (certified stTable 3 3))) 101 = true := every_append 101 h5 vst_3_4_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_3_5_c0 : Holds (everyFrom (rowOK st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4))) 53 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_5_c1 : Holds (everyFrom (rowOK st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4))) 69 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_5_c2 : Holds (everyFrom (rowOK st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4))) 85 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_5_c3 : Holds (everyFrom (rowOK st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4))) 101 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_5_c4 : Holds (everyFrom (rowOK st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4))) 117 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_5_c5 : Holds (everyFrom (rowOK st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4))) 133 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_3_5_c6 : Holds (everyFrom (rowOK st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4))) 149 8 = true) := ⟨by decide +kernel⟩
 theorem vst_3_5 : verifyStage (stTable 3 5) (fun m b => bellExact 7 m b (certified stTable 3 4)) = true := by
   refine verifyStage_of_rows st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4)) 157 rfl ?_
@@ -1661,9 +1459,7 @@ theorem vst_3_5 : verifyStage (stTable 3 5) (fun m b => bellExact 7 m b (certifi
   have h7 : every (rowOK st_3_5 (fun m b => bellExact 7 m b (certified stTable 3 4))) 157 = true := every_append 157 h6 vst_3_5_c6.out rfl
   exact h7
 
-set_option maxHeartbeats 0 in
 def vst_4_1_c0 : Holds (everyFrom (rowOK st_4_1 (fun m b => bell 4 m b (certified stTable 4 0))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_1_c1 : Holds (everyFrom (rowOK st_4_1 (fun m b => bell 4 m b (certified stTable 4 0))) 17 15 = true) := ⟨by decide +kernel⟩
 theorem vst_4_1 : verifyStage (stTable 4 1) (fun m b => bell 4 m b (certified stTable 4 0)) = true := by
   refine verifyStage_of_rows st_4_1 (fun m b => bell 4 m b (certified stTable 4 0)) 32 rfl ?_
@@ -1672,13 +1468,9 @@ theorem vst_4_1 : verifyStage (stTable 4 1) (fun m b => bell 4 m b (certified st
   have h2 : every (rowOK st_4_1 (fun m b => bell 4 m b (certified stTable 4 0))) 32 = true := every_append 32 h1 vst_4_1_c1.out rfl
   exact h2
 
-set_option maxHeartbeats 0 in
 def vst_4_2_c0 : Holds (everyFrom (rowOK st_4_2 (fun m b => bell 5 m b (certified stTable 4 1))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_2_c1 : Holds (everyFrom (rowOK st_4_2 (fun m b => bell 5 m b (certified stTable 4 1))) 17 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_2_c2 : Holds (everyFrom (rowOK st_4_2 (fun m b => bell 5 m b (certified stTable 4 1))) 33 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_2_c3 : Holds (everyFrom (rowOK st_4_2 (fun m b => bell 5 m b (certified stTable 4 1))) 49 9 = true) := ⟨by decide +kernel⟩
 theorem vst_4_2 : verifyStage (stTable 4 2) (fun m b => bell 5 m b (certified stTable 4 1)) = true := by
   refine verifyStage_of_rows st_4_2 (fun m b => bell 5 m b (certified stTable 4 1)) 58 rfl ?_
@@ -1689,17 +1481,11 @@ theorem vst_4_2 : verifyStage (stTable 4 2) (fun m b => bell 5 m b (certified st
   have h4 : every (rowOK st_4_2 (fun m b => bell 5 m b (certified stTable 4 1))) 58 = true := every_append 58 h3 vst_4_2_c3.out rfl
   exact h4
 
-set_option maxHeartbeats 0 in
 def vst_4_3_c0 : Holds (everyFrom (rowOK st_4_3 (fun m b => bell 6 m b (certified stTable 4 2))) 4 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_3_c1 : Holds (everyFrom (rowOK st_4_3 (fun m b => bell 6 m b (certified stTable 4 2))) 20 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_3_c2 : Holds (everyFrom (rowOK st_4_3 (fun m b => bell 6 m b (certified stTable 4 2))) 36 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_3_c3 : Holds (everyFrom (rowOK st_4_3 (fun m b => bell 6 m b (certified stTable 4 2))) 52 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_3_c4 : Holds (everyFrom (rowOK st_4_3 (fun m b => bell 6 m b (certified stTable 4 2))) 68 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_3_c5 : Holds (everyFrom (rowOK st_4_3 (fun m b => bell 6 m b (certified stTable 4 2))) 84 4 = true) := ⟨by decide +kernel⟩
 theorem vst_4_3 : verifyStage (stTable 4 3) (fun m b => bell 6 m b (certified stTable 4 2)) = true := by
   refine verifyStage_of_rows st_4_3 (fun m b => bell 6 m b (certified stTable 4 2)) 88 rfl ?_
@@ -1712,17 +1498,11 @@ theorem vst_4_3 : verifyStage (stTable 4 3) (fun m b => bell 6 m b (certified st
   have h6 : every (rowOK st_4_3 (fun m b => bell 6 m b (certified stTable 4 2))) 88 = true := every_append 88 h5 vst_4_3_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_4_4_c0 : Holds (everyFrom (rowOK st_4_4 (fun m b => bellExact 7 m b (certified stTable 4 3))) 42 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_4_c1 : Holds (everyFrom (rowOK st_4_4 (fun m b => bellExact 7 m b (certified stTable 4 3))) 58 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_4_c2 : Holds (everyFrom (rowOK st_4_4 (fun m b => bellExact 7 m b (certified stTable 4 3))) 74 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_4_c3 : Holds (everyFrom (rowOK st_4_4 (fun m b => bellExact 7 m b (certified stTable 4 3))) 90 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_4_c4 : Holds (everyFrom (rowOK st_4_4 (fun m b => bellExact 7 m b (certified stTable 4 3))) 106 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_4_4_c5 : Holds (everyFrom (rowOK st_4_4 (fun m b => bellExact 7 m b (certified stTable 4 3))) 122 8 = true) := ⟨by decide +kernel⟩
 theorem vst_4_4 : verifyStage (stTable 4 4) (fun m b => bellExact 7 m b (certified stTable 4 3)) = true := by
   refine verifyStage_of_rows st_4_4 (fun m b => bellExact 7 m b (certified stTable 4 3)) 130 rfl ?_
@@ -1735,13 +1515,9 @@ theorem vst_4_4 : verifyStage (stTable 4 4) (fun m b => bellExact 7 m b (certifi
   have h6 : every (rowOK st_4_4 (fun m b => bellExact 7 m b (certified stTable 4 3))) 130 = true := every_append 130 h5 vst_4_4_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_5_1_c0 : Holds (everyFrom (rowOK st_5_1 (fun m b => bell 5 m b (certified stTable 5 0))) 1 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_1_c1 : Holds (everyFrom (rowOK st_5_1 (fun m b => bell 5 m b (certified stTable 5 0))) 17 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_1_c2 : Holds (everyFrom (rowOK st_5_1 (fun m b => bell 5 m b (certified stTable 5 0))) 33 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_1_c3 : Holds (everyFrom (rowOK st_5_1 (fun m b => bell 5 m b (certified stTable 5 0))) 49 9 = true) := ⟨by decide +kernel⟩
 theorem vst_5_1 : verifyStage (stTable 5 1) (fun m b => bell 5 m b (certified stTable 5 0)) = true := by
   refine verifyStage_of_rows st_5_1 (fun m b => bell 5 m b (certified stTable 5 0)) 58 rfl ?_
@@ -1752,17 +1528,11 @@ theorem vst_5_1 : verifyStage (stTable 5 1) (fun m b => bell 5 m b (certified st
   have h4 : every (rowOK st_5_1 (fun m b => bell 5 m b (certified stTable 5 0))) 58 = true := every_append 58 h3 vst_5_1_c3.out rfl
   exact h4
 
-set_option maxHeartbeats 0 in
 def vst_5_2_c0 : Holds (everyFrom (rowOK st_5_2 (fun m b => bell 6 m b (certified stTable 5 1))) 5 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_2_c1 : Holds (everyFrom (rowOK st_5_2 (fun m b => bell 6 m b (certified stTable 5 1))) 21 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_2_c2 : Holds (everyFrom (rowOK st_5_2 (fun m b => bell 6 m b (certified stTable 5 1))) 37 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_2_c3 : Holds (everyFrom (rowOK st_5_2 (fun m b => bell 6 m b (certified stTable 5 1))) 53 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_2_c4 : Holds (everyFrom (rowOK st_5_2 (fun m b => bell 6 m b (certified stTable 5 1))) 69 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_2_c5 : Holds (everyFrom (rowOK st_5_2 (fun m b => bell 6 m b (certified stTable 5 1))) 85 5 = true) := ⟨by decide +kernel⟩
 theorem vst_5_2 : verifyStage (stTable 5 2) (fun m b => bell 6 m b (certified stTable 5 1)) = true := by
   refine verifyStage_of_rows st_5_2 (fun m b => bell 6 m b (certified stTable 5 1)) 90 rfl ?_
@@ -1775,17 +1545,11 @@ theorem vst_5_2 : verifyStage (stTable 5 2) (fun m b => bell 6 m b (certified st
   have h6 : every (rowOK st_5_2 (fun m b => bell 6 m b (certified stTable 5 1))) 90 = true := every_append 90 h5 vst_5_2_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_5_3_c0 : Holds (everyFrom (rowOK st_5_3 (fun m b => bellExact 7 m b (certified stTable 5 2))) 44 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_3_c1 : Holds (everyFrom (rowOK st_5_3 (fun m b => bellExact 7 m b (certified stTable 5 2))) 60 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_3_c2 : Holds (everyFrom (rowOK st_5_3 (fun m b => bellExact 7 m b (certified stTable 5 2))) 76 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_3_c3 : Holds (everyFrom (rowOK st_5_3 (fun m b => bellExact 7 m b (certified stTable 5 2))) 92 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_3_c4 : Holds (everyFrom (rowOK st_5_3 (fun m b => bellExact 7 m b (certified stTable 5 2))) 108 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_5_3_c5 : Holds (everyFrom (rowOK st_5_3 (fun m b => bellExact 7 m b (certified stTable 5 2))) 124 10 = true) := ⟨by decide +kernel⟩
 theorem vst_5_3 : verifyStage (stTable 5 3) (fun m b => bellExact 7 m b (certified stTable 5 2)) = true := by
   refine verifyStage_of_rows st_5_3 (fun m b => bellExact 7 m b (certified stTable 5 2)) 134 rfl ?_
@@ -1798,17 +1562,11 @@ theorem vst_5_3 : verifyStage (stTable 5 3) (fun m b => bellExact 7 m b (certifi
   have h6 : every (rowOK st_5_3 (fun m b => bellExact 7 m b (certified stTable 5 2))) 134 = true := every_append 134 h5 vst_5_3_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_6_1_c0 : Holds (everyFrom (rowOK st_6_1 (fun m b => bell 6 m b (certified stTable 6 0))) 7 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_1_c1 : Holds (everyFrom (rowOK st_6_1 (fun m b => bell 6 m b (certified stTable 6 0))) 23 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_1_c2 : Holds (everyFrom (rowOK st_6_1 (fun m b => bell 6 m b (certified stTable 6 0))) 39 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_1_c3 : Holds (everyFrom (rowOK st_6_1 (fun m b => bell 6 m b (certified stTable 6 0))) 55 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_1_c4 : Holds (everyFrom (rowOK st_6_1 (fun m b => bell 6 m b (certified stTable 6 0))) 71 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_1_c5 : Holds (everyFrom (rowOK st_6_1 (fun m b => bell 6 m b (certified stTable 6 0))) 87 4 = true) := ⟨by decide +kernel⟩
 theorem vst_6_1 : verifyStage (stTable 6 1) (fun m b => bell 6 m b (certified stTable 6 0)) = true := by
   refine verifyStage_of_rows st_6_1 (fun m b => bell 6 m b (certified stTable 6 0)) 91 rfl ?_
@@ -1821,17 +1579,11 @@ theorem vst_6_1 : verifyStage (stTable 6 1) (fun m b => bell 6 m b (certified st
   have h6 : every (rowOK st_6_1 (fun m b => bell 6 m b (certified stTable 6 0))) 91 = true := every_append 91 h5 vst_6_1_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_6_2_c0 : Holds (everyFrom (rowOK st_6_2 (fun m b => bellExact 7 m b (certified stTable 6 1))) 49 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_2_c1 : Holds (everyFrom (rowOK st_6_2 (fun m b => bellExact 7 m b (certified stTable 6 1))) 65 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_2_c2 : Holds (everyFrom (rowOK st_6_2 (fun m b => bellExact 7 m b (certified stTable 6 1))) 81 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_2_c3 : Holds (everyFrom (rowOK st_6_2 (fun m b => bellExact 7 m b (certified stTable 6 1))) 97 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_2_c4 : Holds (everyFrom (rowOK st_6_2 (fun m b => bellExact 7 m b (certified stTable 6 1))) 113 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_6_2_c5 : Holds (everyFrom (rowOK st_6_2 (fun m b => bellExact 7 m b (certified stTable 6 1))) 129 7 = true) := ⟨by decide +kernel⟩
 theorem vst_6_2 : verifyStage (stTable 6 2) (fun m b => bellExact 7 m b (certified stTable 6 1)) = true := by
   refine verifyStage_of_rows st_6_2 (fun m b => bellExact 7 m b (certified stTable 6 1)) 136 rfl ?_
@@ -1844,17 +1596,11 @@ theorem vst_6_2 : verifyStage (stTable 6 2) (fun m b => bellExact 7 m b (certifi
   have h6 : every (rowOK st_6_2 (fun m b => bellExact 7 m b (certified stTable 6 1))) 136 = true := every_append 136 h5 vst_6_2_c5.out rfl
   exact h6
 
-set_option maxHeartbeats 0 in
 def vst_7_1_c0 : Holds (everyFrom (rowOK st_7_1 (fun m b => bellExact 7 m b (certified stTable 7 0))) 44 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_7_1_c1 : Holds (everyFrom (rowOK st_7_1 (fun m b => bellExact 7 m b (certified stTable 7 0))) 60 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_7_1_c2 : Holds (everyFrom (rowOK st_7_1 (fun m b => bellExact 7 m b (certified stTable 7 0))) 76 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_7_1_c3 : Holds (everyFrom (rowOK st_7_1 (fun m b => bellExact 7 m b (certified stTable 7 0))) 92 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_7_1_c4 : Holds (everyFrom (rowOK st_7_1 (fun m b => bellExact 7 m b (certified stTable 7 0))) 108 16 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def vst_7_1_c5 : Holds (everyFrom (rowOK st_7_1 (fun m b => bellExact 7 m b (certified stTable 7 0))) 124 11 = true) := ⟨by decide +kernel⟩
 theorem vst_7_1 : verifyStage (stTable 7 1) (fun m b => bellExact 7 m b (certified stTable 7 0)) = true := by
   refine verifyStage_of_rows st_7_1 (fun m b => bellExact 7 m b (certified stTable 7 0)) 135 rfl ?_
@@ -1934,30 +1680,20 @@ theorem hcut_148 : ∀ r, 1 ≤ r → r ≤ 7 → cut_148 r ≤ 512 := by
   intro r hr1 hr7
   have h : r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 7 := by omega
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-set_option maxHeartbeats 0 in
 def hbd_148_chk : Holds (every (fun r => decide (bd_148 r ≤ bellGap 11 (cut_148 r) 148 (lookup (stTable r (8 - r))))) 8 = true) := ⟨by decide +kernel⟩
 theorem hbd_148 : ∀ r, 1 ≤ r → r ≤ 7 → bd_148 r ≤ bellGap (159 - 148) (cut_148 r) 148 (lookup (stTable r (8 - r))) := by
   intro r _ hr7
   exact of_decide_eq_true (every_spec hbd_148_chk.out (by omega))
 def F_148 : Nat := fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 148)
 noncomputable def K6_148 := k6V9 (Nat.pow 2 (bd_148 1)) (Nat.pow 2 (bd_148 2)) (Nat.pow 2 (bd_148 3)) (Nat.pow 2 (bd_148 4)) (Nat.pow 2 (bd_148 5)) (Nat.pow 2 (bd_148 6))
-set_option maxHeartbeats 0 in
 def ch_148_0 : Holds (levelK K6_148 (Nat.pow 2 135) (Nat.pow 2 138) F_148 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_148_1 : Holds (levelK K6_148 (Nat.pow 2 138) (Nat.pow 2 140) F_148 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_148_2 : Holds (levelK K6_148 (Nat.pow 2 140) (Nat.pow 2 142) F_148 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_148_3 : Holds (levelK K6_148 (Nat.pow 2 142) (Nat.pow 2 143) F_148 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_148_4 : Holds (levelK K6_148 (Nat.pow 2 143) (Nat.pow 2 144) F_148 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_148_5 : Holds (levelK K6_148 (Nat.pow 2 144) (Nat.pow 2 145) F_148 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_148_6 : Holds (levelK K6_148 (Nat.pow 2 145) (Nat.pow 2 146) F_148 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_148_7 : Holds (levelK K6_148 (Nat.pow 2 146) (Nat.pow 2 147) F_148 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_148_8 : Holds (levelK K6_148 (Nat.pow 2 147) (Nat.pow 2 148) F_148 false = false) := ⟨by decide +kernel⟩
 theorem solve_M_148 {A : Finset ℕ} (hA : A ⊆ Icc 1 159) (hNA : 159 ∈ A) (hc : A.card = 9)
     (_ : 148 < 159) (hMA : 148 ∈ A.erase 159) (hMle : ∀ y ∈ A.erase 159, y ≤ 148) :
@@ -1987,32 +1723,21 @@ theorem hcut_149 : ∀ r, 1 ≤ r → r ≤ 7 → cut_149 r ≤ 512 := by
   intro r hr1 hr7
   have h : r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 7 := by omega
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-set_option maxHeartbeats 0 in
 def hbd_149_chk : Holds (every (fun r => decide (bd_149 r ≤ bellGap 10 (cut_149 r) 149 (lookup (stTable r (8 - r))))) 8 = true) := ⟨by decide +kernel⟩
 theorem hbd_149 : ∀ r, 1 ≤ r → r ≤ 7 → bd_149 r ≤ bellGap (159 - 149) (cut_149 r) 149 (lookup (stTable r (8 - r))) := by
   intro r _ hr7
   exact of_decide_eq_true (every_spec hbd_149_chk.out (by omega))
 def F_149 : Nat := fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)
 noncomputable def K6_149 := k6V9 (Nat.pow 2 (bd_149 1)) (Nat.pow 2 (bd_149 2)) (Nat.pow 2 (bd_149 3)) (Nat.pow 2 (bd_149 4)) (Nat.pow 2 (bd_149 5)) (Nat.pow 2 (bd_149 6))
-set_option maxHeartbeats 0 in
 def ch_149_0 : Holds (levelK K6_149 (Nat.pow 2 133) (Nat.pow 2 136) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_1 : Holds (levelK K6_149 (Nat.pow 2 136) (Nat.pow 2 139) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_2 : Holds (levelK K6_149 (Nat.pow 2 139) (Nat.pow 2 141) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_3 : Holds (levelK K6_149 (Nat.pow 2 141) (Nat.pow 2 143) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_4 : Holds (levelK K6_149 (Nat.pow 2 143) (Nat.pow 2 144) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_5 : Holds (levelK K6_149 (Nat.pow 2 144) (Nat.pow 2 145) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_6 : Holds (levelK K6_149 (Nat.pow 2 145) (Nat.pow 2 146) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_7 : Holds (levelK K6_149 (Nat.pow 2 146) (Nat.pow 2 147) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_8 : Holds (levelK K6_149 (Nat.pow 2 147) (Nat.pow 2 148) F_149 false = false) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def ch_149_9 : Holds (levelK K6_149 (Nat.pow 2 148) (Nat.pow 2 149) F_149 false = false) := ⟨by decide +kernel⟩
 theorem solve_M_149 {A : Finset ℕ} (hA : A ⊆ Icc 1 159) (hNA : 159 ∈ A) (hc : A.card = 9)
     (_ : 149 < 159) (hMA : 149 ∈ A.erase 159) (hMle : ∀ y ∈ A.erase 159, y ≤ 149) :

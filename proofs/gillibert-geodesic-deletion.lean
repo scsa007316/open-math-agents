@@ -2,7 +2,6 @@ import OMAStatements.S_gillibert_geodesic_deletion
 
 -- Problem: Geodesic deletion conjecture (vertex-transitive graphs)
 -- Upstream: formal-conjectures statements/gillibert-geodesic-deletion.lean:0 (declaration OMA.S_gillibert_geodesic_deletion.main)
--- Credit: @amcolex (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 /-!
@@ -109,11 +108,11 @@ lemma q30 {G : SimpleGraph V} {A B : Finset V}
     have hbA : b ∈ A := by
       rcases hpart b (by simp) with h | h
       · exact h
-      · exact absurd hab (hnoAB a hx b h)
+      · grind
     rw [Walk.support_cons, List.mem_cons] at hz
     rcases hz with rfl | hz
     · exact hx
-    · exact ih hbA (fun t ht => hpart t (by simp [ht])) z hz
+    · grind
 
 lemma q24 {G : SimpleGraph V} {A B : Finset V} {u : V}
     (hnoAB : ∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b) (huA : u ∉ A)
@@ -126,8 +125,8 @@ lemma q24 {G : SimpleGraph V} {A B : Finset V} {u : V}
     by_cases h2u : x₂ = u'
     · exact ⟨x₁, hx, h2u ▸ h12.symm⟩
     · rcases hpart x₂ (by simp) h2u with h | h
-      · exact ih huA h (fun t ht => hpart t (by simp [ht]))
-      · exact absurd h12 (hnoAB x₁ hx x₂ h)
+      · grind
+      · grind
 
 lemma q10 {G : SimpleGraph V} {x y z : V}
     (hxy : G.Reachable x y) (hyz : G.Reachable y z) :
@@ -160,10 +159,7 @@ lemma q11 [Fintype V] {G : SimpleGraph V} {S : Set V}
   let B : Finset V := Finset.univ.filter (fun x => x ∈ S ∧ x ∉ A)
   have ha₀A : a₀ ∈ A := by
     simp [A, ha₀]
-  have hAS : ∀ x ∈ A, x ∈ S := by
-    intro x hx
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    exact hx.1
+  have hAS : ∀ x ∈ A, x ∈ S := by grind
   have hBne : B.Nonempty := by
     by_contra hBe
     rw [Finset.not_nonempty_iff_eq_empty] at hBe
@@ -196,14 +192,8 @@ lemma q11 [Fintype V] {G : SimpleGraph V} {S : Set V}
   have hpart : ∀ x, x ∈ S ↔ x ∈ A ∨ x ∈ B := by
     intro x
     constructor
-    · intro hxS
-      by_cases hxA : x ∈ A
-      · exact Or.inl hxA
-      · exact Or.inr (by simp [B, hxS, hxA])
-    · rintro (hxA | hxB)
-      · exact hAS x hxA
-      · simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at hxB
-        exact hxB.1
+    · grind
+    · grind
   have hdisj : Disjoint A B := by
     rw [Finset.disjoint_left]
     intro x hxA hxB
@@ -217,18 +207,6 @@ lemma q11 [Fintype V] {G : SimpleGraph V} {S : Set V}
       haA.2.trans (Adj.reachable (show (G.induce S).Adj ⟨a, haA.1⟩ ⟨b, hbB.1⟩ from hab))
     exact hbB.2 (by simp [A, hbB.1, hrb])
   exact ⟨A, B, ⟨a₀, ha₀A⟩, hBne, hAconn, hpart, hdisj, hno⟩
-
-lemma q18 {G : SimpleGraph V} {S : Set V} {y t : V}
-    (hy : y ∉ S) (ht : t ∈ S) (w : G.Walk y t) :
-    ∃ (z : V) (hz : z ∉ S) (s : V), s ∈ S ∧ G.Adj z s ∧
-      (G.induce {x | x ∉ S}).Reachable ⟨y, hy⟩ ⟨z, hz⟩ := by
-  induction w with
-  | nil => exact absurd ht hy
-  | @cons a b c hab q ih =>
-    by_cases hb : b ∈ S
-    · exact ⟨a, hy, b, hb, hab, Reachable.refl _⟩
-    · obtain ⟨z, hz, s, hs, hzs, hreach⟩ := ih hb ht
-      exact ⟨z, hz, s, hs, hzs, (Adj.reachable (show (G.induce {x | x ∉ S}).Adj ⟨a, hy⟩ ⟨b, hb⟩ from hab)).trans hreach⟩
 
 lemma q25 {G : SimpleGraph V} {u v : V} (p : G.Walk u v)
     (hgeo : p.length = G.dist u v) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.length) :
@@ -294,9 +272,7 @@ lemma q19 {G : SimpleGraph V} {u v : V} (p : G.Walk u v) (x : V) :
   constructor
   · intro hx
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hx
-    have hi' : i ≤ p.length := by
-      have := p.length_support
-      omega
+    have hi' : i ≤ p.length := by grind
     exact ⟨i, hi', (p.getVert_eq_support_getElem hi').trans rfl⟩
   · rintro ⟨i, _, rfl⟩
     exact p.getVert_mem_support i
@@ -370,11 +346,7 @@ lemma q26 [Fintype V] (G : SimpleGraph V)
     have hlen_split : (w.takeUntil m hm).length + (w.dropUntil m hm).length = w.length := by
       rw [← Walk.length_append, Walk.take_spec]
     have h1 : G.dist r m ≤ (w.takeUntil m hm).length := G.dist_le _
-    have h2 : 1 ≤ (w.dropUntil m hm).length := by
-      have hne : m ≠ x := hx.symm
-      cases hd : w.dropUntil m hm with
-      | nil => exact absurd rfl hne
-      | cons _ _ => simp
+    have h2 : 1 ≤ (w.dropUntil m hm).length := by grind
     have hmax := hm_max x (Finset.mem_univ x)
     omega
   exact (q7 hx hmr.symm).2
@@ -382,99 +354,16 @@ lemma q26 [Fintype V] (G : SimpleGraph V)
 
 lemma q27 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G)
-    (hcard : 2 ≤ Fintype.card V) (v : V) :
+    (v : V) (hcard : 2 ≤ Fintype.card V := by omega) :
     (G.induce {x | x ≠ v}).Connected := by
   obtain ⟨m, hm⟩ := q26 G hconn hcard
   obtain ⟨φ, hφ⟩ := hvt m v
   refine q17 φ (fun x => ?_) hm
   constructor <;> intro h h'
   · exact h (φ.injective (h'.trans hφ.symm))
-  · exact h (by rw [h', hφ])
+  · grind
 
 /-! ### Part 2: The Automorphism-Step Theorem (General Finite Connected Graphs) -/
-
-lemma q8 [Fintype V] {G : SimpleGraph V}
-    (hconn : G.Connected) {u v : V} (p : G.Walk u v) (φ : G ≃g G)
-    (hadj : ∀ x, G.Adj x (φ x)) (hdisj : ∀ x ∈ p.support, φ x ∉ p.support) :
-    (G.induce {x | x ∉ p.support}).Connected := by
-  let S : Set V := {x | x ∈ p.support}
-  have huS : u ∈ S := p.start_mem_support
-  have hsymm_not : ∀ x ∈ S, φ.symm x ∉ S := by
-    intro x hx hmem
-    have := hdisj (φ.symm x) hmem
-    rw [φ.apply_symm_apply] at this
-    exact this hx
-  let r₀ : V := φ.symm u
-  have hr₀ : r₀ ∉ S := hsymm_not u huS
-  have hS_reach : ∀ x (hx : x ∈ S), (G.induce {z | z ∉ S}).Reachable ⟨φ.symm x, hsymm_not x hx⟩ ⟨r₀, hr₀⟩ := by
-    intro x hx
-    have htake : (G.induce S).Reachable ⟨x, hx⟩ ⟨u, huS⟩ := by
-      rw [q7]
-      exact ⟨(p.takeUntil x hx).reverse, fun z hz => Walk.support_takeUntil_subset_support p hx (by simpa using hz)⟩
-    obtain ⟨w, hwS⟩ := (q7 hx huS).1 htake
-    rw [q7]
-    refine ⟨w.map φ.symm.toHom, ?_⟩
-    intro z hz
-    rw [Walk.support_map] at hz
-    obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hz
-    exact hsymm_not t (hwS t ht)
-  let ePerm : Equiv.Perm V := φ.toEquiv
-  have hfin : IsOfFinOrder ePerm := isOfFinOrder_of_finite ePerm
-  have hord_pos : 0 < orderOf ePerm := orderOf_pos_iff.2 hfin
-  have hord_ge2 : 2 ≤ orderOf ePerm := by
-    by_contra hlt
-    have h1 : orderOf ePerm = 1 := by omega
-    have he1 : ePerm = 1 := orderOf_eq_one_iff.1 h1
-    have hfix : φ u = u := by
-      have : ePerm u = u := by simp [he1]
-      exact this
-    have huu : G.Adj u u := by
-      have h := hadj u
-      rwa [hfix] at h
-    exact G.loopless.irrefl u huu
-  have hiter_reach : ∀ k (x : V) (hx : x ∉ S), (ePerm ^ k) x ∈ S →
-      (G.induce {z | z ∉ S}).Reachable ⟨x, hx⟩ ⟨r₀, hr₀⟩ := by
-    intro k
-    induction k with
-    | zero =>
-      intro x hx hmem
-      exact absurd hmem hx
-    | succ k ih =>
-      intro x hx hmem
-      by_cases h1 : φ x ∈ S
-      · have hxeq : x = φ.symm (φ x) := (φ.symm_apply_apply x).symm
-        have hstep := hS_reach (φ x) h1
-        have hsub : (⟨x, hx⟩ : {z | z ∉ S}) = ⟨φ.symm (φ x), hsymm_not (φ x) h1⟩ := Subtype.ext hxeq
-        rw [hsub]
-        exact hstep
-      · have hmem' : (ePerm ^ k) (φ x) ∈ S := by
-          have : (ePerm ^ (k + 1)) x = (ePerm ^ k) (ePerm x) := by
-            rw [pow_succ, Equiv.Perm.mul_apply]
-          simpa [ePerm, this] using hmem
-        have hstep : (G.induce {z | z ∉ S}).Adj ⟨x, hx⟩ ⟨φ x, h1⟩ := hadj x
-        exact (Adj.reachable hstep).trans (ih (φ x) h1 hmem')
-  have hphiS_reach : ∀ s (hs : s ∈ S),
-      (G.induce {z | z ∉ S}).Reachable ⟨φ s, hdisj s hs⟩ ⟨r₀, hr₀⟩ := by
-    intro s hs
-    refine hiter_reach (orderOf ePerm - 1) (φ s) (hdisj s hs) ?_
-    have hpow : (ePerm ^ (orderOf ePerm - 1)) (ePerm s) = (ePerm ^ orderOf ePerm) s := by
-      have hmul : ePerm ^ (orderOf ePerm - 1) * ePerm = ePerm ^ orderOf ePerm := by
-        conv_rhs => rw [← Nat.sub_add_cancel (show 1 ≤ orderOf ePerm by omega)]
-        rw [pow_succ]
-      rw [← Equiv.Perm.mul_apply, hmul]
-    rw [show φ s = ePerm s from rfl, hpow, pow_orderOf_eq_one]
-    exact hs
-  refine q15 hr₀ ?_
-  intro y hy
-  have hyS : y ∉ S := hy
-  obtain ⟨w⟩ := hconn y u
-  obtain ⟨z, hz, s, hs, hzs, hyz⟩ := q18 (S := S) hyS huS w
-  by_cases hφz : φ z ∈ S
-  · exact hyz.trans (hiter_reach 1 z hz (by simpa [ePerm] using hφz))
-  · have hz1 : (G.induce {x | x ∉ S}).Adj ⟨z, hz⟩ ⟨φ z, hφz⟩ := hadj z
-    have hz2 : (G.induce {x | x ∉ S}).Adj ⟨φ z, hφz⟩ ⟨φ s, hdisj s hs⟩ :=
-      φ.map_rel_iff.2 hzs
-    exact hyz.trans ((Adj.reachable hz1).trans ((Adj.reachable hz2).trans (hphiS_reach s hs)))
 
 /-! ### Part 3: Watkins Connectivity Bound (kappa(G) >= min(deg, 4)) & Geodesics of Length <= 2 -/
 
@@ -500,15 +389,12 @@ lemma q5 [Fintype V] {G : SimpleGraph V}
     have hx_notB : x ∉ B := fun hxB => hnoAB a ha.1 x hxB hax
     have hx_notB' : x ∉ B' := fun hxB' => hnoAB' a ha.2 x hxB' hax
     rcases hpart x with hxA | hxB | hxS
+    · grind
+    · grind
     · rcases hpart' x with hxA' | hxB' | hxS'
-      · exact absurd (Finset.mem_inter.2 ⟨hxA, hxA'⟩) hxn
-      · exact absurd hxB' hx_notB'
-      · exact Finset.mem_union_right _ (Finset.mem_inter.2 ⟨hxS', hxA⟩)
-    · exact absurd hxB hx_notB
-    · rcases hpart' x with hxA' | hxB' | hxS'
-      · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_inter.2 ⟨hxS, hxA'⟩))
-      · exact absurd hxB' hx_notB'
-      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_inter.2 ⟨hxS, hxS'⟩))
+      · grind
+      · grind
+      · grind
   have h2 : N2 ⊆ (S ∩ B') ∪ (S ∩ S') ∪ (S' ∩ B) := by
     intro x hx
     simp only [N2, Finset.mem_filter, Finset.mem_univ, true_and] at hx
@@ -517,25 +403,25 @@ lemma q5 [Fintype V] {G : SimpleGraph V}
     have hx_notA : x ∉ A := fun hxA => hnoAB x hxA b hb.1 hbx.symm
     have hx_notA' : x ∉ A' := fun hxA' => hnoAB' x hxA' b hb.2 hbx.symm
     rcases hpart x with hxA | hxB | hxS
-    · exact absurd hxA hx_notA
+    · grind
     · rcases hpart' x with hxA' | hxB' | hxS'
-      · exact absurd hxA' hx_notA'
-      · exact absurd (Finset.mem_inter.2 ⟨hxB, hxB'⟩) hxn
-      · exact Finset.mem_union_right _ (Finset.mem_inter.2 ⟨hxS', hxB⟩)
+      · grind
+      · grind
+      · grind
     · rcases hpart' x with hxA' | hxB' | hxS'
-      · exact absurd hxA' hx_notA'
-      · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_inter.2 ⟨hxS, hxB'⟩))
-      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_inter.2 ⟨hxS, hxS'⟩))
+      · grind
+      · grind
+      · grind
   have hS_decomp : (S ∩ A').card + (S ∩ S').card + (S ∩ B').card = S.card := by
     have hu : (S ∩ A') ∪ (S ∩ S') ∪ (S ∩ B') = S := by
       ext x; simp only [Finset.mem_union, Finset.mem_inter]
       constructor
-      · rintro ((⟨h, _⟩ | ⟨h, _⟩) | ⟨h, _⟩) <;> exact h
+      · grind
       · intro hx
         rcases hpart' x with h | h | h
-        · exact Or.inl (Or.inl ⟨hx, h⟩)
+        · grind
         · exact Or.inr ⟨hx, h⟩
-        · exact Or.inl (Or.inr ⟨hx, h⟩)
+        · grind
     have hd1 : Disjoint (S ∩ A') (S ∩ S') :=
       Disjoint.mono Finset.inter_subset_right Finset.inter_subset_right hdAS'
     have hd2 : Disjoint ((S ∩ A') ∪ (S ∩ S')) (S ∩ B') := by
@@ -550,12 +436,12 @@ lemma q5 [Fintype V] {G : SimpleGraph V}
     have hu : (S' ∩ A) ∪ (S ∩ S') ∪ (S' ∩ B) = S' := by
       ext x; simp only [Finset.mem_union, Finset.mem_inter]
       constructor
-      · rintro ((⟨h, _⟩ | ⟨_, h⟩) | ⟨h, _⟩) <;> exact h
+      · grind
       · intro hx
         rcases hpart x with h | h | h
-        · exact Or.inl (Or.inl ⟨hx, h⟩)
+        · grind
         · exact Or.inr ⟨hx, h⟩
-        · exact Or.inl (Or.inr ⟨h, hx⟩)
+        · grind
     have hd1 : Disjoint (S' ∩ A) (S ∩ S') :=
       Disjoint.mono Finset.inter_subset_right Finset.inter_subset_left hdAS
     have hd2 : Disjoint ((S' ∩ A) ∪ (S ∩ S')) (S' ∩ B) := by
@@ -646,7 +532,7 @@ lemma q2 [Fintype V] {G : SimpleGraph V}
       obtain ⟨v, rfl⟩ := Finset.card_eq_one.1 hSc
       have hEq : {x : V | x ∉ (({v} : Finset V) : Set V)} = {x | x ≠ v} := by ext x; simp
       rw [hEq] at hSsep
-      exact hSsep (q27 hconn hvt (by omega) v)
+      exact hSsep (q27 hconn hvt v)
   have hex_frag : ∃ m, ∃ S A B : Finset V, S.card = k ∧ A.card = m ∧
       A.Nonempty ∧ B.Nonempty ∧ (G.induce (A : Set V)).Connected ∧
       (∀ x, x ∈ A ∨ x ∈ B ∨ x ∈ S) ∧
@@ -1206,7 +1092,7 @@ lemma q21 [Fintype V] {G : SimpleGraph V}
       | cons _ _ => simp at h0
     have heq : {x : V | x ∉ p.support} = {x | x ≠ u} := by ext x; simp [hsupp]
     rw [heq] at hnot
-    exact hnot (q27 hconn hvt (by omega) u)
+    exact hnot (q27 hconn hvt u)
   -- Case p.length = 1: p.support = [u, v]
   by_cases hp1 : p.length = 1
   · have hdeg_le2 : G.degree u ≤ 2 := by
@@ -1218,7 +1104,7 @@ lemma q21 [Fintype V] {G : SimpleGraph V}
       have h := p.adj_getVert_succ (i := 0) (by omega)
       rw [Walk.getVert_zero, show (0 : ℕ) + 1 = p.length by omega, p.getVert_length] at h
       exact h
-    have hv_conn := q27 hconn hvt (by omega) v
+    have hv_conn := q27 hconn hvt v
     obtain ⟨a₀, ha₀⟩ := hA
     obtain ⟨b₀, hb₀⟩ := hB
     have ha₀_ne : a₀ ≠ v := fun h => ((hpart a₀).2 (Or.inl ha₀)) (h ▸ p.end_mem_support)
@@ -1440,7 +1326,7 @@ lemma q21 [Fintype V] {G : SimpleGraph V}
         Finset.card_pair huv_ne, SimpleGraph.card_neighborFinset_eq_degree] at hc
     have := hdeg_le2 v₁
     omega
-  have hv_conn := q27 hconn hvt (by omega) v
+  have hv_conn := q27 hconn hvt v
   obtain ⟨a₀, ha₀⟩ := hA
   obtain ⟨b₀, hb₀⟩ := hB
   have ha₀v : a₀ ≠ v := fun h => ((hpart a₀).2 (Or.inl ha₀)) (h ▸ p.end_mem_support)
@@ -1557,50 +1443,11 @@ lemma q3 [Fintype V] {G : SimpleGraph V}
 
 /-! ### Part 5: ALL Finite Abelian Cayley Graphs -/
 
-
 /-! ### Part 5: The Grand Antipode Block Theorem & Kernel-Disjointness Theorem -/
-
-/-- Diameter of a finite simple graph via `Finset.sup`. -/
-noncomputable def q37 [Fintype V] (G : SimpleGraph V) : ℕ :=
-  Finset.univ.sup (fun p : V × V => G.dist p.1 p.2)
 
 /-- The distance-`r` sphere around a vertex `x`. -/
 def sphere (G : SimpleGraph V) (x : V) (r : ℕ) : Set V :=
   {y : V | G.dist x y = r}
-
-lemma q31 [Fintype V] (G : SimpleGraph V) (x y : V) :
-    G.dist x y ≤ q37 G :=
-  Finset.le_sup (f := fun p : V × V => G.dist p.1 p.2) (Finset.mem_univ (x, y))
-
-lemma q33 [Fintype V] {G : SimpleGraph V}
-    (hconn : G.Connected) (hvt : IsVertexTransitive G) (x : V) :
-    ∃ w : V, G.dist x w = q37 G := by
-  have hne : (Finset.univ : Finset (V × V)).Nonempty := ⟨(x, x), Finset.mem_univ _⟩
-  obtain ⟨⟨u₀, v₀⟩, _, hmax⟩ := Finset.exists_mem_eq_sup Finset.univ hne
-    (fun p : V × V => G.dist p.1 p.2)
-  obtain ⟨φ, hφ⟩ := hvt u₀ x
-  refine ⟨φ v₀, ?_⟩
-  rw [← hφ, q36 φ hconn u₀ v₀, ← hmax]
-  rfl
-
-lemma q29 [Fintype V] {G : SimpleGraph V}
-    (hconn : G.Connected) (hvt : IsVertexTransitive G) (x y : V) (r : ℕ) :
-    (Finset.univ.filter (fun z => G.dist x z = r)).card =
-    (Finset.univ.filter (fun z => G.dist y z = r)).card := by
-  obtain ⟨φ, hφ⟩ := hvt x y
-  refine Finset.card_bij (fun z _ => φ z) ?_ ?_ ?_
-  · intro z hz
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
-    rw [← hφ, q36 φ hconn x z, hz]
-  · intro a _ b _ hab
-    exact φ.injective hab
-  · intro w hw
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
-    refine ⟨φ.symm w, ?_, φ.apply_symm_apply w⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    have := q36 φ hconn x (φ.symm w)
-    rw [hφ, φ.apply_symm_apply] at this
-    omega
 
 lemma q22 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (x y : V) (r : ℕ) :
@@ -1732,7 +1579,7 @@ lemma q0 [Fintype V] {G : SimpleGraph V}
     (φ : G ≃g G) {T : Set V} (hST : ∀ x, x ∈ S ↔ φ x ∈ T)
     {r : V} (hrT : r ∈ T) {H : Finset V}
     (hHreach : ∀ x ∈ H, ∃ hx : x ∈ T, (G.induce T).Reachable ⟨r, hrT⟩ ⟨x, hx⟩)
-    (hcomp_lt : (Finset.univ.filter (fun x => x ∈ T ∧ x ∉ H)).card < A.card) : False := by
+    (hcomp_lt : (Finset.univ.filter (fun x => x ∈ T ∧ x ∉ H)).card < A.card := by convert hcomp_lt) : False := by
   let K : Finset V := Finset.univ.filter (fun x =>
     ∃ hx : x ∈ T, ¬ (G.induce T).Reachable ⟨r, hrT⟩ ⟨x, hx⟩)
   have hKne : K.Nonempty := by
@@ -2060,7 +1907,7 @@ lemma q14 [Fintype V] {G : SimpleGraph V}
     have hadd := Finset.card_sdiff_add_card_eq_card hHsubT
     rw [← hcomp_eq, hTcard, hHcard] at hadd
     omega
-  exact q0 hnot hminK φ hST hvstarT hHreach (by convert hcomp_lt)
+  exact q0 hnot hminK φ hST hvstarT hHreach
 
 /-- Any walk from `a ∈ A` to `b ∈ B` hits `P`, so `G.dist a b` passes through some `v_j ∈ P`. -/
 lemma q16 [Fintype V] {G : SimpleGraph V}
@@ -2398,7 +2245,7 @@ lemma q23 [Fintype V] {G : SimpleGraph V}
           have h2 : (A.erase (φ (p.getVert 0))).card = A.card - 1 := Finset.card_erase_of_mem hφ0_in_A
           have h3 : 1 ≤ A.card := Finset.card_pos.2 hA
           omega
-        exact q0 hnot hminK φ hST huT hHreach (by convert hcomp_lt)
+        exact q0 hnot hminK φ hST huT hHreach
       · -- Subcase 3b: φ v ∉ B, so φ(P) ⊆ A ∪ P and P ∩ φ(P) ⊆ {v, φ v} has card ≤ 2!
         have hφ_sub : ∀ z ∈ p.support, φ z ∈ A ∨ φ z ∈ p.support := by
           intro z hz
@@ -2669,7 +2516,6 @@ lemma q1 [Fintype V] {G : SimpleGraph V}
   by_contra hqn
   exact Nat.find_min hex (hk ▸ hqlt) ⟨u', v', q, hq, hqgeo, rfl, hqn⟩
 
-
 /-- Core finale: given a minimal-length disconnecting geodesic `p : G.Walk u v` (`3 ≤ p.length`),
 a partition `V \ p.support = T ⊔ O` with no edges between `T` and `O`,
 a neighbor `t0 ∈ T` of `u`, a nontrivial `~_{≥ L}`-equivalent `c_any ≠ u` of `u`,
@@ -2850,9 +2696,7 @@ lemma q4 [Fintype V] {G : SimpleGraph V}
     have htri_v1z := q10 (hconn v1 t0) (hconn t0 z)
     rw [SimpleGraph.dist_comm (u := v1) (v := t0)] at htri_v1z
     have htri_uz := q10 (hconn u t0) (hconn t0 z)
-    rcases hms with h1 | h2
-    · refine ⟨hzne, by omega, by omega⟩
-    · refine ⟨hzne, by omega, by omega⟩
+    rcases hms with h1 | h2 <;> refine ⟨hzne, by omega, by omega⟩
   let Zu := Finset.univ.filter (fun z : V => G.dist u z < G.dist c z)
   let Zc := Finset.univ.filter (fun z : V => G.dist c z < G.dist u z)
   let Zt := Finset.univ.filter (fun z : V => G.dist t0 z < G.dist v1 z)

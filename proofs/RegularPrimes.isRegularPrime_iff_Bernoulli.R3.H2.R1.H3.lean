@@ -17,8 +17,6 @@ import Mathlib.RingTheory.Flat.TorsionFree
 /-!
 # Real and relative class-number factorization
 
-Exact-target integration: Hanan Beer (@hananzlt).
-The mathematical formalization is reused from Riccardo Brasca (@riccardobrasca)
 and the KummerCriterion contributors, and from the flt-regular contributors.
 The reused source history includes Ruben Van de Velde, Chris Birkbeck,
 Andrew Yang, and Kim Morrison. Original work remains under Apache 2.0.
@@ -27,7 +25,6 @@ KummerCriterion: https://github.com/riccardobrasca/KummerCriterion/tree/470de714
 flt-regular: https://github.com/leanprover-community/flt-regular/tree/bd81b78ba6e9f1c57215ff096e9e8f45d5d4b54b
 The six dependency modules below are reused from the checked integration in
 Hanan Beer campaign PR6541; their original helper names are retained.
-Reduction: Hanan Beer, PR7356, following @Noctluxis's R3.
 This establishes only the class-number factorization input H3.
 -/
 
@@ -147,16 +144,14 @@ theorem complexConj_sub_mem_zetaPrime [IsCMField K] (x : 𝓞 K) :
   | add x y _ _ hpx hpy =>
     have : (ringOfIntegersComplexConj K (x + y) : 𝓞 K) - (x + y) =
         ((ringOfIntegersComplexConj K x : 𝓞 K) - x) +
-          ((ringOfIntegersComplexConj K y : 𝓞 K) - y) := by
-      push_cast [map_add]; ring
+          ((ringOfIntegersComplexConj K y : 𝓞 K) - y) := by grind
     rw [this]
     exact Ideal.add_mem _ hpx hpy
   | mul x y _ _ hpx hpy =>
     have : (ringOfIntegersComplexConj K (x * y) : 𝓞 K) - (x * y) =
         ((ringOfIntegersComplexConj K x : 𝓞 K) - x) *
             (ringOfIntegersComplexConj K y : 𝓞 K) +
-          x * ((ringOfIntegersComplexConj K y : 𝓞 K) - y) := by
-      push_cast [map_mul]; ring
+          x * ((ringOfIntegersComplexConj K y : 𝓞 K) - y) := by grind
     rw [this]
     exact Ideal.add_mem _
       (Ideal.mul_mem_right _ _ hpx)
@@ -231,10 +226,7 @@ theorem multiplicity_zetaPrime_algebraMap_even [IsCMField K]
     rw [map_sub, map_one, complexConj_apply_zeta]
     linear_combination zeta_toInteger_pow_pred_mul p K
   have hcα_expand : (-hζ.toInteger ^ (p - 1) * (hζ.toInteger - 1) : 𝓞 K) ^ e *
-      ringOfIntegersComplexConj K u = (hζ.toInteger - 1) ^ e * u := by
-    have := hcα
-    rw [hαu, map_mul, map_pow, hc_pi] at this
-    exact this
+      ringOfIntegersComplexConj K u = (hζ.toInteger - 1) ^ e * u := by grind
   have hπ_ne : (hζ.toInteger - 1 : 𝓞 K) ≠ 0 := hπ_prime.ne_zero
   have hcu_eq : ((-hζ.toInteger ^ (p - 1)) ^ e : 𝓞 K) * ringOfIntegersComplexConj K u = u := by
     have hreord : ((hζ.toInteger - 1) ^ e : 𝓞 K) *
@@ -304,9 +296,7 @@ theorem zetaPrimePlus_map_eq [IsCMField K] :
         (algebraMap (𝓞 ((NumberField.maximalRealSubfield K))) (𝓞 K) y) :=
       hfin.pow_dvd_iff_le_multiplicity.mp (by rwa [pow_one])
     have h2le : 2 ≤ multiplicity ((zeta_spec p ℚ K).toInteger - 1 : 𝓞 K)
-        (algebraMap (𝓞 ((NumberField.maximalRealSubfield K))) (𝓞 K) y) := by
-      rcases heven with ⟨k, hk⟩
-      omega
+        (algebraMap (𝓞 ((NumberField.maximalRealSubfield K))) (𝓞 K) y) := by grind
     rw [Ideal.mem_comap, show (zetaPrime p K) ^ 2 =
         Ideal.span {((zeta_spec p ℚ K).toInteger - 1 : 𝓞 K) ^ 2} from
       by rw [zetaPrime, Ideal.span_singleton_pow], Ideal.mem_span_singleton]
@@ -448,9 +438,7 @@ theorem unit_inv_conj_is_root_of_unity (u : (𝓞 K)ˣ) [H : Fact (p.Prime)] (hp
       rw [← map_mul, ← Units.val_mul, ← map_pow, ← Units.val_pow_eq_pow_val, ← map_neg] at hz
       norm_cast at hz
       simpa [hz] using unit_inv_conj_not_neg_zeta_runity hζ u n hp
-  · apply RingHom.IsIntegralElem.mul
-    · exact NumberField.RingOfIntegers.isIntegral_coe _
-    · exact NumberField.RingOfIntegers.isIntegral_coe _
+  · apply RingHom.IsIntegralElem.mul <;> exact NumberField.RingOfIntegers.isIntegral_coe _
   · simp
 end
 end Module3
@@ -656,9 +644,7 @@ theorem multiplicity_zetaPrime_even_of_map_eq_span [IsCMField K]
           Ideal.mem_span_singleton] at hle
         exact hle
   have :
-      Even (Multiset.count P (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {a}))) := by
-    rw [← hIa]
-    simpa [f] using hcount_even
+      Even (Multiset.count P (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {a}))) := by grind
   simpa [e, hcount_span] using this
 end CyclotomicSetup
 end KummerCriterion
@@ -726,11 +712,7 @@ theorem generator_unit_eq_zeta_pow [IsCMField K]
         _ = 1 := by simpa using (Even.neg_one_pow heven : (-1 : (𝓞 K)ˣ) ^ e = 1)
     let u' : (𝓞 K)ˣ := hζ.unit' ^ e * u
     have hcb : ringOfIntegersComplexConj K b = u' * b := by
-      have hcalc : ringOfIntegersComplexConj K (π ^ e * b) = u * (π ^ e * b) := by
-        calc
-          ringOfIntegersComplexConj K (π ^ e * b) = ringOfIntegersComplexConj K a := by rw [hpow]
-          _ = u * a := hu
-          _ = u * (π ^ e * b) := by rw [hpow]
+      have hcalc : ringOfIntegersComplexConj K (π ^ e * b) = u * (π ^ e * b) := by grind
       rw [map_mul, map_pow, hc_pi, mul_pow] at hcalc
       have hcancel : (((γ ^ e : (𝓞 K)ˣ) : 𝓞 K) * ringOfIntegersComplexConj K b) =
           ((u : (𝓞 K)ˣ) : 𝓞 K) * b := by
@@ -748,13 +730,7 @@ theorem generator_unit_eq_zeta_pow [IsCMField K]
           ((((hζ.unit' ^ e : (𝓞 K)ˣ) * u : (𝓞 K)ˣ) : 𝓞 K) * b) := by
         simpa [mul_assoc, mul_left_comm, mul_comm] using hmult
       have hmult' : ringOfIntegersComplexConj K b =
-          ((((hζ.unit' ^ e : (𝓞 K)ˣ) * u : (𝓞 K)ˣ) : 𝓞 K) * b) := by
-        calc
-          ringOfIntegersComplexConj K b =
-              ((((hζ.unit' ^ e : (𝓞 K)ˣ) * γ ^ e : (𝓞 K)ˣ) : 𝓞 K) *
-                ringOfIntegersComplexConj K b) := by rw [hγ_mul_coe]; simp
-          _ =
-              ((((hζ.unit' ^ e : (𝓞 K)ˣ) * u : (𝓞 K)ˣ) : 𝓞 K) * b) := hmult''
+          ((((hζ.unit' ^ e : (𝓞 K)ˣ) * u : (𝓞 K)ˣ) : 𝓞 K) * b) := by grind
       simpa [u', mul_assoc, mul_left_comm, mul_comm] using hmult'
     have hpow_sub : ∀ m : ℕ, (hζ.toInteger ^ m - 1 : 𝓞 K) ∈ P := by
       intro m
@@ -767,8 +743,7 @@ theorem generator_unit_eq_zeta_pow [IsCMField K]
       calc
         hζ.unit' ^ e * u =
             hζ.unit' ^ e * ((-1 : (𝓞 K)ˣ) * hζ.unit' ^ n) := by rw [hu_odd]
-        _ = (-1 : (𝓞 K)ˣ) * (hζ.unit' ^ e * hζ.unit' ^ n) := by
-          simp [mul_left_comm, mul_comm]
+        _ = (-1 : (𝓞 K)ˣ) * (hζ.unit' ^ e * hζ.unit' ^ n) := by grind
         _ = (-1 : (𝓞 K)ˣ) * hζ.unit' ^ (e + n) := by rw [← pow_add]
     have hu'_plus_mem : ((((u' : (𝓞 K)ˣ) : 𝓞 K) + 1) : 𝓞 K) ∈ P := by
       have hu'_plus_eq : (((u' : (𝓞 K)ˣ) : 𝓞 K) + 1 : 𝓞 K) =
@@ -782,9 +757,7 @@ theorem generator_unit_eq_zeta_pow [IsCMField K]
       have hpow_sub' : (1 - hζ.toInteger ^ e * hζ.toInteger ^ n : 𝓞 K) ∈ P := by
         have :
             (1 - hζ.toInteger ^ e * hζ.toInteger ^ n : 𝓞 K) =
-              -(hζ.toInteger ^ (e + n) - 1) := by
-          rw [pow_add]
-          ring
+              -(hζ.toInteger ^ (e + n) - 1) := by grind
         rw [this]
         exact P.neg_mem (hpow_sub (e + n))
       rw [hu'_plus_eq]
@@ -805,8 +778,8 @@ theorem generator_unit_eq_zeta_pow [IsCMField K]
       ring
     exfalso
     rcases (zetaPrime_isPrime p K).mem_or_mem hprod_mem with hunit_mem | hb_mem
-    · exact hu'_minus_not_mem hunit_mem
-    · exact hb_not_mem hb_mem
+    · grind
+    · grind
 include hp_odd in
 theorem exists_conj_fixed_associate_of_zeta_pow [IsCMField K]
     {hζ : IsPrimitiveRoot (IsCyclotomicExtension.zeta p ℚ K) p}
@@ -892,43 +865,6 @@ variable (p : ℕ) [hp : Fact p.Prime] (hp_odd : p ≠ 2)
 include hp_odd in
 theorem isCMField_of_cyclotomic : IsCMField K :=
   Rat.isCMField (S := {p}) _ ⟨p, by grind [hp.1.two_le]⟩
-theorem finrank_K_over_Kplus [IsCMField K] :
-    Module.finrank ((NumberField.maximalRealSubfield K)) K = 2 :=
-  IsQuadraticExtension.finrank_eq_two _ _
-theorem finrank_Kplus_over_rat [IsCMField K] :
-    Module.finrank ℚ ((NumberField.maximalRealSubfield K)) = (p - 1) / 2 := by
-  have h1 : Module.finrank ((NumberField.maximalRealSubfield K)) K = 2 := finrank_K_over_Kplus K
-  have h2 : Module.finrank ℚ K = p - 1 := by
-    rw [IsCyclotomicExtension.finrank K (Polynomial.cyclotomic.irreducible_rat hp.1.pos),
-        Nat.totient_prime hp.1]
-  have htow := Module.finrank_mul_finrank ℚ ((NumberField.maximalRealSubfield K)) K
-  rw [h1, h2] at htow
-  exact (Nat.div_eq_of_eq_mul_left (by omega) htow.symm).symm
-include hp_odd in
-theorem indexRealUnits_eq_one [IsCMField K] :
-    IsCMField.indexRealUnits K = 1 := by
-  have hp2 : 2 < p := lt_of_le_of_ne hp.1.two_le (Ne.symm hp_odd)
-  have hζ := IsCyclotomicExtension.zeta_spec p ℚ K
-  have hzeta_torsion : hζ.unit' ∈ NumberField.Units.torsion K := by
-    refine (CommGroup.mem_torsion _).2 (isOfFinOrder_iff_pow_eq_one.2 ⟨p, by omega, ?_⟩)
-    exact hζ.unit'_pow
-  have hrange :
-      (IsCMField.unitsMulComplexConjInv K).range =
-        (powMonoidHom 2 : NumberField.Units.torsion K →* NumberField.Units.torsion K).range := by
-    refine le_antisymm ?_ ?_
-    · rintro x ⟨u, rfl⟩
-      obtain ⟨m, hm⟩ := unit_inv_conj_is_root_of_unity hζ u hp2
-      refine ⟨⟨hζ.unit' ^ m, (NumberField.Units.torsion K).pow_mem hzeta_torsion m⟩, ?_⟩
-      apply Subtype.ext
-      simpa [pow_two] using! hm.symm
-    · rintro x ⟨u, rfl⟩
-      exact ⟨u, by simp [pow_two]⟩
-  have hrange_idx : (IsCMField.unitsMulComplexConjInv K).range.index = 2 := by
-    rw [hrange, IsCyclic.index_powMonoidHom_range, Nat.gcd_eq_right]
-    exact even_iff_two_dvd.mp (NumberField.Units.even_torsionOrder K)
-  have hmul : IsCMField.indexRealUnits K * 2 = 2 := by
-    simpa [hrange_idx] using IsCMField.indexRealUnits_mul_eq K
-  omega
 noncomputable def h : ℕ := Fintype.card (ClassGroup (𝓞 K))
 noncomputable def hPlus [IsCMField K] : ℕ := Fintype.card (ClassGroup (𝓞 ((NumberField.maximalRealSubfield K))))
 end CyclotomicSetup

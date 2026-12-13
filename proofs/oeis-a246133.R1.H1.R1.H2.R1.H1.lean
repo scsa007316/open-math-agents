@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a246133_R1_H1_R1_H2_R1
 import Mathlib.NumberTheory.Bernoulli
+open OMA.R_oeis_a246133_R1 (dvd_sum_pow cb_mul_fact)
 
 /-!
 # Glaisher's congruence modulo p^4 and Bernoulli numbers
@@ -31,7 +32,7 @@ namespace OMA.GlaisherBernoulli
 
 open Finset
 
-theorem not_dvd_bernoulli_den (p : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) (i : ℕ) (hi : i < p - 1) :
+theorem not_dvd_bernoulli_den (p : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) (i : ℕ) (hi : i < p - 1 := by omega) :
     Nat.Coprime (bernoulli i).den p := by
   rcases eq_or_ne i 0 with rfl | hi0
   · simp [bernoulli_zero]
@@ -73,22 +74,6 @@ theorem not_dvd_bernoulli_den (p : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) (i : ℕ)
   · rw [bernoulli_eq_zero_of_odd hodd (by omega)]
     simp
 
-theorem dvd_sum_pow (p : ℕ) (hp : p.Prime) (i : ℕ) (hi0 : 0 < i) (hi : i < p - 1) :
-    p ∣ ∑ k ∈ Ico 1 p, k ^ i := by
-  have hfact : Fact p.Prime := ⟨hp⟩
-  have h := FiniteField.sum_pow_lt_card_sub_one (K := ZMod p) i (by rwa [ZMod.card])
-  have h2 : ∑ k ∈ range p, ((k : ℕ) : ZMod p) ^ i = ∑ x : ZMod p, x ^ i := by
-    refine Finset.sum_nbij' (fun k => (k : ZMod p)) (fun x => x.val) ?_ ?_ ?_ ?_ ?_
-    · intro k _; exact Finset.mem_univ _
-    · intro x _; exact Finset.mem_range.2 (ZMod.val_lt x)
-    · intro k hk; exact ZMod.val_natCast_of_lt (Finset.mem_range.1 hk)
-    · intro x _; exact ZMod.natCast_zmod_val x
-    · intro k _; rfl
-  rw [h, Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hp.pos] at h2
-  rw [← ZMod.natCast_eq_zero_iff]
-  push_cast
-  simpa [hi0.ne'] using h2
-
 theorem faulhaber_mod_sq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
     ((bernoulli (p - 3)).den : ZMod (p ^ 2)) *
         ∑ k ∈ Ico 1 p, ((k : ℕ) : ZMod (p ^ 2)) ^ (p - 3) =
@@ -104,7 +89,7 @@ theorem faulhaber_mod_sq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
         (Nat.not_dvd_of_pos_of_lt (by omega) (by omega)))
     · refine Nat.Coprime.prod_left fun j hj => ?_
       rw [mem_range] at hj
-      exact not_dvd_bernoulli_den p hp (by omega) j (by omega)
+      exact not_dvd_bernoulli_den p hp (by omega) j
   have hf := sum_range_pow p d
   have hsum_ico : (∑ k ∈ range p, (k : ℚ) ^ d) = ∑ k ∈ Ico 1 p, (k : ℚ) ^ d := by
     rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hp.pos]
@@ -148,13 +133,9 @@ theorem faulhaber_mod_sq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
           ((B : ℚ) * (D : ℚ))
         = (p : ℚ) ^ 2 * ((B : ℚ) * (bernoulli i * ((bernoulli i).den : ℚ)) *
             ((d + 1).choose i : ℚ) * (p : ℚ) ^ (d - 1 - i) * (M i : ℚ)) *
-            (((d : ℚ) + 1) / ((d : ℚ) + 1)) := by
-          rw [hD_eq, hpow]
-          push_cast
-          ring
+            (((d : ℚ) + 1) / ((d : ℚ) + 1)) := by grind
       _ = (p : ℚ) ^ 2 * ((B : ℚ) * ((bernoulli i).num : ℚ) * ((d + 1).choose i : ℚ) *
-            (p : ℚ) ^ (d - 1 - i) * (M i : ℚ)) := by
-          rw [hnum_den, div_self hd1_ne, mul_one]
+            (p : ℚ) ^ (d - 1 - i) * (M i : ℚ)) := by grind
   have hlast_mul : bernoulli d * (p : ℚ) * ((B : ℚ) * (D : ℚ)) =
       (((p : ℤ) * (bernoulli d).num * (D : ℤ) : ℤ) : ℚ) := by
     have hnum_den : bernoulli d * (B : ℚ) = ((bernoulli d).num : ℚ) := by
@@ -181,8 +162,7 @@ theorem faulhaber_mod_sq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
     (ZMod.isUnit_iff_coprime D (p ^ 2)).2 (hD_cop.pow_right 2)
   have hcancel : (D : ZMod (p ^ 2)) *
       ((B : ZMod (p ^ 2)) * ∑ k ∈ Ico 1 p, ((k : ℕ) : ZMod (p ^ 2)) ^ d) =
-      (D : ZMod (p ^ 2)) * ((p : ZMod (p ^ 2)) * ((bernoulli d).num : ZMod (p ^ 2))) := by
-    linear_combination hzmod
+      (D : ZMod (p ^ 2)) * ((p : ZMod (p ^ 2)) * ((bernoulli d).num : ZMod (p ^ 2))) := by grind
   exact hD_unit.mul_left_cancel hcancel
 
 open Polynomial in
@@ -209,8 +189,7 @@ theorem coeff_one_prod_X_add_C {R ι : Type*} [CommRing R] (s : Finset ι) (f g 
       rw [add_mul, coeff_add, coeff_X_mul, coeff_C_mul]
     rw [hc, hP0, hP1]
     calc (∏ i ∈ s, f i) + f a * ((∏ i ∈ s, f i) * ∑ i ∈ s, g i)
-        = (f a * g a) * (∏ i ∈ s, f i) + f a * ((∏ i ∈ s, f i) * ∑ i ∈ s, g i) := by
-          rw [ha1, one_mul]
+        = (f a * g a) * (∏ i ∈ s, f i) + f a * ((∏ i ∈ s, f i) * ∑ i ∈ s, g i) := by grind
       _ = (f a * ∏ i ∈ s, f i) * (g a + ∑ i ∈ s, g i) := by ring
 
 theorem prod_one_add_of_sq_zero {R ι : Type*} [CommRing R] (ε : R) (h : ε * ε = 0)
@@ -231,8 +210,7 @@ theorem mul_eq_of_castHom_eq {p : ℕ} (hp : 0 < p) (x y w : ZMod (p ^ 2))
   have : NeZero p := ⟨hp.ne'⟩
   have : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp.ne'⟩
   have hdvd : p ∣ p ^ 2 := ⟨p, by ring⟩
-  have h1 : ZMod.castHom hdvd (ZMod p) (x - y) = 0 := by
-    rw [map_sub, hxy, sub_self]
+  have h1 : ZMod.castHom hdvd (ZMod p) (x - y) = 0 := by grind
   have hd1 : p ∣ (x - y).val := by
     rw [← ZMod.natCast_zmod_val (x - y), map_natCast] at h1
     exact (ZMod.natCast_eq_zero_iff _ _).1 h1
@@ -274,10 +252,7 @@ theorem poly_bridge (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
         (Nat.not_dvd_of_pos_of_lt (by omega) (by omega)))
   have ha_inv : ∀ k ∈ Ico 1 p, a k * (a k)⁻¹ = 1 := fun k hk =>
     ZMod.coe_mul_inv_eq_one (k * (p - k)) (ha_cop k hk)
-  have hu_inv : ∀ k ∈ Ico 1 p, (- (a k)⁻¹) * u k = 1 := by
-    intro k hk
-    dsimp [u]
-    rw [neg_mul_neg, mul_comm, ha_inv k hk]
+  have hu_inv : ∀ k ∈ Ico 1 p, (- (a k)⁻¹) * u k = 1 := by grind
   let T : Polynomial (ZMod (p ^ 2)) :=
     ∏ j ∈ Ico 1 (h + 1), (X + C (a j))
   have hT_monic : T.Monic :=
@@ -307,9 +282,7 @@ theorem poly_bridge (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
     · have := congrArg ZMod.val hpos
       rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at this
       exact this
-    · have hsum : ((j1 + j2 : ℕ) : ZMod p) = 0 := by
-        push_cast
-        rw [hneg, neg_add_cancel]
+    · have hsum : ((j1 + j2 : ℕ) : ZMod p) = 0 := by grind
       have hdvd_sum := (ZMod.natCast_eq_zero_iff _ _).1 hsum
       have hle := Nat.le_of_dvd (by omega) hdvd_sum
       omega
@@ -357,9 +330,7 @@ theorem poly_bridge (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
       simp [u]
     · have hpk_mem : p - k ∈ Ico 1 (h + 1) := mem_Ico.2 ⟨by omega, by omega⟩
       refine Finset.prod_eq_zero hpk_mem ?_
-      have heq : a (p - k) = a k := by
-        dsimp [a]
-        rw [Nat.sub_sub_self hkp.le, mul_comm]
+      have heq : a (p - k) = a k := by grind
       simp [u, heq]
   have hsum_eval : ∑ k ∈ Ico 1 p, (- (a k)⁻¹) * T.eval (u k) = 0 :=
     Finset.sum_eq_zero fun k hk => by rw [hT_eval_zero k hk, mul_zero]
@@ -587,22 +558,6 @@ theorem poly_bridge (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
     (eq_of_sub_eq_zero (by linear_combination hsum_eval)).symm
   rwa [hh_def] at hres
 
-theorem cb_mul_fact (m : ℕ) :
-    Nat.centralBinom (m + 1) * m.factorial = 2 * ∏ k ∈ Ico 1 (m + 1), (m + 1 + k) := by
-  have h1 := Nat.ascFactorial_eq_factorial_mul_choose (m + 1) (m + 1)
-  rw [Nat.ascFactorial_eq_prod_range, Finset.prod_range_succ] at h1
-  have h2 : ∏ k ∈ Ico 1 (m + 1), (m + 1 + k) = ∏ i ∈ range m, (m + 1 + 1 + i) := by
-    rw [Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel]
-    exact Finset.prod_congr rfl (fun i _ => by ring)
-  have h3 : (m + 1 + (m + 1)).choose (m + 1) = Nat.centralBinom (m + 1) := by
-    rw [Nat.centralBinom_eq_two_mul_choose, two_mul]
-  rw [h3, Nat.factorial_succ] at h1
-  rw [h2]
-  have h4 : (m + 1) * (Nat.centralBinom (m + 1) * m.factorial) =
-      (m + 1) * (2 * ∏ i ∈ range m, (m + 1 + 1 + i)) := by
-    linarith
-  exact Nat.eq_of_mul_eq_mul_left (Nat.succ_pos m) h4
-
 theorem centralBinom_iff_W_zero (p : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) :
     p ^ 4 ∣ Nat.centralBinom p - 2 ↔
       ∑ k ∈ Ico 1 p, (((k * (p - k) : ℕ) : ZMod (p ^ 2)))⁻¹ = 0 := by
@@ -645,10 +600,7 @@ theorem centralBinom_iff_W_zero (p : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) :
       zify [hkp.le]
       ring
     have hcast : ((k * (p - k) + 2 * p ^ 2 : ℕ) : ZMod (p ^ 4)) =
-        A k + 2 * (p : ZMod (p ^ 4)) ^ 2 := by
-      dsimp [A]
-      push_cast
-      ring
+        A k + 2 * (p : ZMod (p ^ 4)) ^ 2 := by grind
     rw [← Nat.cast_mul, hnat, hcast]
     have hi := hA_inv k hk
     linear_combination (-2 * (p : ZMod (p ^ 4)) ^ 2) * hi
@@ -684,10 +636,7 @@ theorem centralBinom_iff_W_zero (p : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) :
     have h : (((p - 1).factorial : ℕ) : ZMod (p ^ 4)) ^ 2 *
         ((Nat.centralBinom p : ℕ) : ZMod (p ^ 4)) ^ 2 =
         (((p - 1).factorial : ℕ) : ZMod (p ^ 4)) ^ 2 *
-          (4 + 8 * (p : ZMod (p ^ 4)) ^ 2 * S4) := by
-      linear_combination
-        (((Nat.centralBinom p : ℕ) : ZMod (p ^ 4)) * (((p - 1).factorial : ℕ) : ZMod (p ^ 4)) +
-          2 * ((∏ k ∈ Ico 1 p, (p + k) : ℕ) : ZMod (p ^ 4))) * hAR + 4 * hprod
+          (4 + 8 * (p : ZMod (p ^ 4)) ^ 2 * S4) := by grind
     exact (hFunit.pow 2).mul_left_cancel h
   have hcb_mod_p : ((Nat.centralBinom p : ℕ) : ZMod p) = 2 := by
     have hAp := congrArg (Nat.cast : ℕ → ZMod p) hA
@@ -817,10 +766,9 @@ theorem glaisher_bernoulli :
   have h1 := poly_bridge p hp hp7
   have h2 := faulhaber_mod_sq p hp hp7
   have hcomb : ((bernoulli (p - 3)).den : ZMod (p ^ 2)) * ((p / 2 - 1 : ℕ) : ZMod (p ^ 2)) * W =
-      (p : ZMod (p ^ 2)) * ((bernoulli (p - 3)).num : ZMod (p ^ 2)) := by
-    rw [mul_assoc, h1, h2]
+      (p : ZMod (p ^ 2)) * ((bernoulli (p - 3)).num : ZMod (p ^ 2)) := by grind
   have hden_cop : Nat.Coprime (bernoulli (p - 3)).den p :=
-    not_dvd_bernoulli_den p hp hp5 (p - 3) (by omega)
+    not_dvd_bernoulli_den p hp hp5 (p - 3)
   have hhm1_cop : Nat.Coprime (p / 2 - 1) p :=
     Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hp).2
       (Nat.not_dvd_of_pos_of_lt (by omega) (by omega)))
@@ -833,7 +781,7 @@ theorem glaisher_bernoulli :
   have hW_iff : W = 0 ↔ (p : ZMod (p ^ 2)) * ((bernoulli (p - 3)).num : ZMod (p ^ 2)) = 0 := by
     rw [← hcomb]
     constructor
-    · intro h0; rw [h0, mul_zero]
+    · grind
     · intro h0; exact hunit.mul_left_cancel (by rw [mul_zero]; exact h0)
   rw [hW_iff]
   have hcast : (p : ZMod (p ^ 2)) * ((bernoulli (p - 3)).num : ZMod (p ^ 2)) =

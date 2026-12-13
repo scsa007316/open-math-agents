@@ -4,7 +4,6 @@ import Mathlib
 /-!
 # An exponentially sparse asymptotic formula for Latin rectangles
 
-Credit: @lastguru-net.
 
 For a k-by-n sign matrix x let P(x) be its rectangular permanent, the signed
 sum over injections of the k rows into the n columns. The proposed leading term is
@@ -24,9 +23,7 @@ estimate concerns its support, without any claim of polynomial running time.
 * `uniform_error` and `finish` give exponential relative accuracy and uniform
   asymptotic equivalence, including the empty rectangle case.
 
-The permanent bound below is adapted from @LordMike and @VinnyMo's assembled
 proof proofs/Erdos499.vanDerWaerden.lean (blob 8df60c94d4ab703045e4a89443bdba6e1bb4e067).
-The row-extension bijection is adapted from @marcusbuffett's
 proofs/Erdos725.erdos_725.variants.yamamoto.lean (blob dadf73c3513acbfb95ab151a697a19993189ade5).
 -/
 
@@ -1178,7 +1175,7 @@ theorem Rect725.vdw : ∀ (n : ℕ) (M : Matrix (Fin n) (Fin n) ℝ), M ∈ doub
 
 end
 
-/- Lower bound for Latin rectangles. The recurrence follows @marcusbuffett's proof of
+/- Lower bound for Latin rectangles. The recurrence follows 's proof of
 Erdos725.erdos_725.variants.yamamoto. -/
 
 namespace Rect725
@@ -1400,116 +1397,6 @@ and bound each symmetric pair of monomials by the two pure powers.
 -/
 
 noncomputable section
-namespace Rect725
-open Finset
-
-private lemma sym_monomial (x y : ℝ) (i j q : ℕ) (h : i+j = 2*q) :
-    x^i * y^j + y^i * x^j ≤ x^(2*q) + y^(2*q) := by
-  have he : Even (2*q) := ⟨q, two_mul q⟩
-  have hn : 0 ≤ (|x|^i - |y|^i) * (|x|^j - |y|^j) := by
-    rcases le_total |x| |y| with hxy | hyx
-    · exact mul_nonneg_of_nonpos_of_nonpos
-        (sub_nonpos.mpr (pow_le_pow_left₀ (abs_nonneg x) hxy _))
-        (sub_nonpos.mpr (pow_le_pow_left₀ (abs_nonneg x) hxy _))
-    · exact mul_nonneg
-        (sub_nonneg.mpr (pow_le_pow_left₀ (abs_nonneg y) hyx _))
-        (sub_nonneg.mpr (pow_le_pow_left₀ (abs_nonneg y) hyx _))
-  apply (add_le_add (le_abs_self (x^i * y^j)) (le_abs_self (y^i * x^j))).trans
-  rw [abs_mul, abs_mul, abs_pow, abs_pow, abs_pow, abs_pow,
-    ← he.pow_abs x, ← he.pow_abs y, ← h, pow_add, pow_add]
-  linarith
-
-private lemma scalar_pair (q : ℕ) (x y s : ℝ) (hxy : x-y = 2*s) (hs : s^2=1) :
-    s*x^(2*q+1) + (-s)*y^(2*q+1) ≤ (2*q+1:ℝ)*(x^(2*q)+y^(2*q)) := by
-  let G (u v : ℝ) := ∑ i ∈ range (2*q+1), u^i * v^(2*q+1-1-i)
-  have he : s*x^(2*q+1) + (-s)*y^(2*q+1) = G x y + G y x := by
-    calc
-      _ = s * (x^(2*q+1) - y^(2*q+1)) := by ring
-      _ = s * (G x y * (2*s)) := by rw [← hxy]; exact congrArg (s * ·) (geom_sum₂_mul x y _).symm
-      _ = G x y + G x y := by linear_combination 2 * G x y * hs
-      _ = _ := congrArg (G x y + ·) (geom_sum₂_comm x y _)
-  rw [he]
-  unfold G
-  rw [← sum_add_distrib]
-  calc
-    _ ≤ ∑ _i ∈ range (2*q+1), (x^(2*q)+y^(2*q)) := by
-      refine sum_le_sum fun i hi => sym_monomial x y _ _ q ?_
-      have := mem_range.mp hi
-      omega
-    _ = _ := by simp [mul_add]
-
-private def flipCoordinate {n : ℕ} (i : Fin n) : Equiv.Perm (Fin n → Bool) :=
-  Function.Involutive.toPerm (fun x j => if i = j then !(x j) else x j) (by
-    intro x
-    funext j
-    by_cases h : i = j <;> simp [h])
-
-private lemma wt_flip {n : ℕ} (i : Fin n) (x : Fin n → Bool) :
-    wt (flipCoordinate i x i) = -wt (x i) := by
-  change wt (if i = i then !(x i) else x i) = _
-  cases x i <;> simp [wt]
-
-private def scalarSum {n : ℕ} (x : Fin n → Bool) : ℝ := ∑ j, wt (x j)
-
-private lemma sum_diff_flip {n : ℕ} (i : Fin n) (x : Fin n → Bool) :
-    scalarSum x - scalarSum (flipCoordinate i x) = 2*wt (x i) := by
-  unfold scalarSum
-  rw [← sum_sub_distrib, sum_eq_single i, wt_flip]
-  · ring
-  · intro j _ hji
-    change wt (x j) - wt (if i = j then !(x j) else x j) = 0
-    rw [if_neg hji.symm, sub_self]
-  · simp
-
-private lemma scalar_coord {n : ℕ} (q : ℕ) (i : Fin n) :
-    (∑ x : Fin n → Bool, wt (x i) * scalarSum x ^ (2*q+1)) ≤
-      (2*q+1:ℝ) * ∑ x : Fin n → Bool, scalarSum x ^ (2*q) := by
-  let F (x : Fin n → Bool) := wt (x i) * scalarSum x ^ (2*q+1)
-  let H (x : Fin n → Bool) := scalarSum x ^ (2*q)
-  have hp (x : Fin n → Bool) :
-      F x + F (flipCoordinate i x) ≤ (2*q+1:ℝ) * (H x + H (flipCoordinate i x)) := by
-    unfold F H
-    rw [wt_flip]
-    exact scalar_pair q _ _ _ (sum_diff_flip i x) (by cases x i <;> norm_num [wt])
-  have h := sum_le_sum (s := univ) (fun x _ => hp x)
-  rw [sum_add_distrib, ← mul_sum, sum_add_distrib, Equiv.sum_comp (flipCoordinate i) F,
-    Equiv.sum_comp (flipCoordinate i) H] at h
-  change (∑ x, F x) ≤ (2*q+1:ℝ) * ∑ x, H x
-  linarith
-
-theorem scalar_moment (n q : ℕ) :
-    (∑ x : Fin n → Bool, (∑ j, wt (x j))^(2*q)) ≤
-    (Fintype.card (Fin n → Bool) : ℝ) * ((2*q:ℝ)*n)^q := by
-  change (∑ x : Fin n → Bool, scalarSum x^(2*q)) ≤ _
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    let C : ℝ := Fintype.card (Fin n → Bool)
-    have hpow : ((2*q:ℝ)*n)^q ≤ ((2*(q+1:ℕ):ℝ)*n)^q := by
-      push_cast
-      gcongr
-      linarith
-    have hc : 0 ≤ C := by unfold C; positivity
-    calc
-      _ = ∑ x : Fin n → Bool, ∑ i, wt (x i) * scalarSum x ^ (2*q+1) := by
-        refine sum_congr rfl fun x _ => ?_
-        rw [← sum_mul, show 2 * (q+1) = (2*q+1)+1 by omega, pow_succ']
-        rfl
-      _ ≤ ∑ _i : Fin n, (2*q+1:ℝ) * ∑ x : Fin n → Bool, scalarSum x ^ (2*q) := by
-        rw [sum_comm]
-        exact sum_le_sum fun i _ => scalar_coord q i
-      _ = (n:ℝ) * ((2*q+1:ℝ) * ∑ x : Fin n → Bool, scalarSum x ^ (2*q)) := by simp
-      _ ≤ (n:ℝ) * ((2*q+1:ℝ) * (C * ((2*(q+1:ℕ):ℝ)*n)^q)) := by
-        apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-        apply mul_le_mul_of_nonneg_left _ (by positivity)
-        exact ih.trans (mul_le_mul_of_nonneg_left hpow hc)
-      _ ≤ (n:ℝ) * ((2*(q+1:ℕ):ℝ) * (C * ((2*(q+1:ℕ):ℝ)*n)^q)) := by
-        push_cast
-        gcongr
-        linarith
-      _ = _ := by unfold C; rw [pow_succ]; ring
-
-end Rect725
 end
 
 /- Compare moments by summing sign monomials before discarding the
@@ -1517,135 +1404,12 @@ restriction to injections. Each monomial is a multiplicative character
 for bitwise xor, so its total is nonnegative. -/
 
 noncomputable section
-namespace Rect725
-open Finset
-
-private lemma xor_weight (a b : Bool) : wt (a ^^ b) = wt a * wt b := by
-  cases a <;> cases b <;> simp [wt]
-
-private def mono725 {k n m : ℕ} (u : Fin m → Fin k → Fin n) (x : Signs k n) : ℝ :=
-  ∏ r : Fin m, ∏ i : Fin k, wt (x (i, u r i))
-
-private lemma mono725_sum_nonneg {k n m : ℕ} (u : Fin m → Fin k → Fin n) :
-    0 ≤ ∑ x : Signs k n, mono725 u x := by
-  by_cases h : ∀ x, 0 ≤ mono725 u x
-  · exact sum_nonneg fun x _ => h x
-  push Not at h
-  obtain ⟨y,hy⟩ := h
-  let T : Signs k n → Signs k n := fun x t => y t ^^ x t
-  have inv : Function.Involutive T := by
-    intro x
-    funext t
-    exact (Bool.xor_assoc (y t) (y t) (x t)).symm.trans (by simp)
-  let e : Signs k n ≃ Signs k n := ⟨T,T,inv,inv⟩
-  have mul : ∀ x, mono725 u (e x) = mono725 u y * mono725 u x := by
-    intro x
-    change mono725 u (T x) = _
-    simp only [mono725, T, xor_weight, prod_mul_distrib]
-  have hz : (mono725 u y - 1) * (∑ x : Signs k n, mono725 u x) = 0 := by
-    rw [sub_mul, one_mul, Finset.mul_sum]
-    simp_rw [← mul]
-    exact sub_eq_zero.mpr (Equiv.sum_comp e (mono725 u))
-  exact le_of_eq ((mul_eq_zero.mp hz).resolve_left (by linarith)).symm
-
-private lemma sum_pow_maps {α : Type} [Fintype α] (f : α → ℝ) (m : ℕ) :
-    (∑ a, f a)^m = ∑ u : Fin m → α, ∏ r : Fin m, f (u r) := by
-  simpa only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using
-    (Fintype.prod_sum (κ := fun _ : Fin m => α) (fun _ a => f a))
-
-theorem compare_moment (k n m : ℕ) :
-    (∑ x : Signs k n, (P x)^m) ≤
-      ∑ x : Signs k n, (∏ i : Fin k, ∑ j : Fin n, wt (x (i,j)))^m := by
-  classical
-  let forget : (Fin m → Fin k ↪ Fin n) → Fin m → Fin k → Fin n :=
-    fun u r i => u r i
-  have hinj : Function.Injective forget := by
-    intro u v huv
-    funext r
-    exact Function.Embedding.ext fun i => congrFun (congrFun huv r) i
-  have lhs (x : Signs k n) : (P x)^m =
-      ∑ u : Fin m → Fin k ↪ Fin n, mono725 (forget u) x :=
-    sum_pow_maps (fun (a : Fin k ↪ Fin n) => ∏ i : Fin k, wt (x (i, a i))) m
-  have rhs (x : Signs k n) : (∏ i : Fin k, ∑ j : Fin n, wt (x (i,j)))^m =
-      ∑ u : Fin m → Fin k → Fin n, mono725 u x := by
-    rw [Fintype.prod_sum (κ := fun _ : Fin k => Fin n) (fun i j => wt (x (i,j)))]
-    exact sum_pow_maps (fun (a : Fin k → Fin n) => ∏ i : Fin k, wt (x (i,a i))) m
-  simp_rw [lhs,rhs]
-  rw [Finset.sum_comm, Finset.sum_comm (f := fun x u => mono725 u x)]
-  calc
-    _ = ∑ u ∈ Finset.univ.image forget, ∑ x : Signs k n, mono725 u x :=
-      (Finset.sum_image hinj.injOn).symm
-    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-      (fun u _ _ => mono725_sum_nonneg u)
-
-end Rect725
 end
 
 /-
 The leading terms are exponentially sparse.
 -/
 noncomputable section
-namespace Rect725
-open Finset
-
-private theorem product_moment (k n m : ℕ) :
-    (∑ x : Signs k n, (∏ i : Fin k, ∑ j : Fin n, wt (x (i,j)))^m) =
-      (∑ y : Fin n → Bool, (∑ j, wt (y j))^m)^k := by
-  let f := fun (_ : Fin k) (y : Fin n → Bool) => (∑ j, wt (y j))^m
-  calc
-    _ = ∑ x : Fin k → Fin n → Bool, ∏ i : Fin k, f i (x i) := by
-      refine Fintype.sum_equiv (Equiv.curry (Fin k) (Fin n) Bool) _ _ ?_
-      intro x
-      rw [← Finset.prod_pow]
-      rfl
-    _ = ∏ i : Fin k, ∑ y : Fin n → Bool, f i y := (Fintype.prod_sum f).symm
-    _ = _ := by simp [f]
-
-/-- At most a fraction 2^(-k⌊n/1024⌋) of all sign matrices enter the approximation. -/
-theorem sparse
-    (k n : ℕ) (hn : 0 < n) :
-    (univ.filter fun x : Signs k n => ((n : ℝ) / 16)^k ≤ |P x|).card *
-      2^(n / 1024 * k) ≤ Fintype.card (Signs k n) := by
-  let S := univ.filter fun x : Signs k n => ((n : ℝ) / 16)^k ≤ |P x|
-  let q := n / 1024
-  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hq : (q : ℝ) * 1024 ≤ n := by exact_mod_cast Nat.div_mul_le_self n 1024
-  have base : (2 * q : ℝ) * n * 2 ≤ ((n : ℝ) / 16)^2 := by
-    nlinarith only [mul_le_mul_of_nonneg_right hq hn'.le]
-  have hstep : (((2 * q : ℝ) * n)^q)^k * 2^(q*k) ≤ (((n : ℝ) / 16)^k)^(2*q) := by
-    rw [pow_mul 2 q k, ← mul_pow, ← mul_pow, pow_mul _ 2 q, ← pow_mul _ k 2, mul_comm k 2,
-      pow_mul, ← pow_mul _ k q, mul_comm k q, pow_mul]
-    exact pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (by positivity) base q) k
-  have cap : (S.card : ℝ) * (((n : ℝ) / 16)^k)^(2*q) ≤
-      (Fintype.card (Signs k n) : ℝ) * (((2 * q : ℝ) * n)^q)^k := by
-    calc
-      _ ≤ ∑ x ∈ S, (P x)^(2*q) := by
-        rw [← nsmul_eq_mul]
-        apply card_nsmul_le_sum
-        intro x hx
-        have h := pow_le_pow_left₀ (by positivity) (mem_filter.mp hx).2 (2*q)
-        rwa [(even_two_mul q).pow_abs] at h
-      _ ≤ ∑ x : Signs k n, (P x)^(2*q) :=
-        sum_le_univ_sum_of_nonneg fun x => (even_two_mul q).pow_nonneg _
-      _ ≤ _ := by
-        refine (compare_moment k n (2*q)).trans ?_
-        rw [product_moment]
-        have h := pow_le_pow_left₀ (sum_nonneg fun _ _ => (even_two_mul q).pow_nonneg _)
-          (scalar_moment n q) k
-        rw [mul_pow] at h
-        rw [Fintype.card_congr (Equiv.curry (Fin k) (Fin n) Bool), Fintype.card_fun,
-          Fintype.card_fin, Nat.cast_pow]
-        exact h
-  have last : (S.card : ℝ) * 2^(q*k) ≤ Fintype.card (Signs k n) := by
-    apply (mul_le_mul_iff_left₀ (show 0 < (((n : ℝ) / 16)^k)^(2*q) by positivity)).mp
-    calc
-      _ = S.card * (((n : ℝ) / 16)^k)^(2*q) * 2^(q*k) := by ring
-      _ ≤ _ := (mul_le_mul_of_nonneg_right cap (by positivity : 0 ≤ (2:ℝ)^(q*k))).trans (by
-        rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left hstep (by positivity))
-  exact_mod_cast last
-
-end Rect725
 end
 
 /-

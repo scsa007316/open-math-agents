@@ -70,12 +70,6 @@ theorem wordRun_length (bs : List Bool) : (wordRun bs).length = bs.length + 1 :=
   | nil => rfl
   | cons fresh bs ih => simp [wordRun, ih, Nat.add_comm]
 
-theorem wordRun_ne_nil (bs : List Bool) : wordRun bs ≠ [] := by
-  have h := wordRun_length bs
-  intro he
-  rw [he] at h
-  simp at h
-
 theorem wordRun_getLastD (bs : List Bool) :
     (wordRun bs).getLastD 0 = ((stateRun bs).headD (0, 0)).2 := by
   cases bs <;> simp [wordRun, stateRun]
@@ -195,10 +189,6 @@ theorem wordRun_mem (bs : List Bool) (x : ℕ) :
       rw [ih]
       omega
 
-theorem wordRun_positive (bs : List Bool) : Positive (wordRun bs) := by
-  intro x hx
-  exact (wordRun_mem bs x).mp hx |>.1
-
 theorem wordRun_max (bs : List Bool) :
     (wordRun bs).foldr max 0 = (stateRun bs).length := by
   apply le_antisymm
@@ -237,9 +227,7 @@ theorem trim_append (l : List ℕ) (x : ℕ) :
     have hi' : i < l.length := List.mem_range.mp hi
     rw [List.getD_append _ _ _ _ hi',List.take_append_of_le_length (Nat.le_of_lt hi')]
   rw [he]
-  have hx : (l ++ [x]).getD l.length 0 = x := by
-    rw [List.getD_append_right _ _ _ _ le_rfl]
-    simp
+  have hx : (l ++ [x]).getD l.length 0 = x := by grind
   simp only [List.filterMap_cons,List.filterMap_nil,hx,List.take_append_length]
   split_ifs <;> rfl
 
@@ -247,14 +235,6 @@ theorem trim_length_le (l : List ℕ) : (trim l).length ≤ l.length := by
   simpa [trim,OMA.S_oeis_a120643.trim] using
     List.length_filterMap_le (fun i => if l.getD i 0 ∈ l.take i then
       some (l.getD i 0) else none) (List.range l.length)
-
-theorem trim_length_lt {l : List ℕ} (hl : l ≠ []) : (trim l).length < l.length := by
-  have hp : 0 < l.length := List.length_pos_iff.mpr hl
-  have h : ((List.range l.length).filterMap (fun i => if l.getD i 0 ∈ l.take i then
-      some (l.getD i 0) else none)).length < (List.range l.length).length := by
-    apply List.length_filterMap_lt_length_iff_exists.mpr
-    exact ⟨0,List.mem_range.mpr hp,by simp⟩
-  simpa [trim,OMA.S_oeis_a120643.trim] using h
 
 theorem restrictedGrowth_append (l : List ℕ) (x : ℕ) :
     (∀ i ∈ Finset.range (l ++ [x]).length,
@@ -275,10 +255,8 @@ theorem restrictedGrowth_append (l : List ℕ) (x : ℕ) :
   · rintro ⟨h,hx⟩ i hi
     have hi' : i ≤ l.length := by simpa using Finset.mem_range.mp hi
     rcases lt_or_eq_of_le hi' with hi' | rfl
-    · rw [List.getD_append _ _ _ _ hi',
-        List.take_append_of_le_length (Nat.le_of_lt hi')]
-      exact h i (Finset.mem_range.mpr hi')
-    · simpa [List.getD_append_right _ _ _ _ le_rfl] using hx
+    · grind
+    · grind
 
 theorem fractal_prefix {l : List ℕ} {x : ℕ} (h : IsFractalInit (l ++ [x])) :
     IsFractalInit l := by
@@ -287,15 +265,6 @@ theorem fractal_prefix {l : List ℕ} {x : ℕ} (h : IsFractalInit (l ++ [x])) :
     rw [trim_append]
     exact ⟨_,rfl⟩
   exact List.prefix_of_prefix_length_le (ht.trans h.2) ⟨[x],rfl⟩ (trim_length_le l)
-
-theorem fractal_append_iff (l : List ℕ) (x : ℕ) :
-    IsFractalInit (l ++ [x]) ↔ IsFractalInit l ∧
-      x ≤ l.foldr max 0 + 1 ∧ trim (l ++ [x]) <+: l ++ [x] := by
-  constructor
-  · intro h
-    exact ⟨fractal_prefix h,((restrictedGrowth_append l x).mp h.1).2,h.2⟩
-  · rintro ⟨h,hx,ht⟩
-    exact ⟨(restrictedGrowth_append l x).mpr ⟨h.1,hx⟩,ht⟩
 
 end OEISA120643Proof
 
@@ -608,29 +577,25 @@ theorem markedMaximum_step (s : List (ℕ × ℕ)) (hs : MarkedMaximum s)
       · intro x hx
         simp only [List.mem_cons] at hx
         rcases hx with rfl | hx
-        · constructor
-          · simp
-          · exact ha
+        · grind
         · exact hL x hx
   | false =>
       induction R using List.reverseRecOn with
       | nil =>
           refine ⟨[], a + 1, L, ?_, by omega, by simp, ?_⟩
           · simp [stateStep]
-          · intro x hx
-            exact ⟨(hL x hx).1, by have := (hL x hx).2; omega⟩
+          · grind
       | append_singleton R z ih =>
           have hz := hR z (by simp)
           refine ⟨(z.1 + 1, z.2) :: L, a, R, ?_, ha, ?_, ?_⟩
-          · have hcat : L ++ (a, 1) :: (R ++ [z]) = (L ++ (a, 1) :: R) ++ [z] := by
-              simp
+          · have hcat : L ++ (a, 1) :: (R ++ [z]) = (L ++ (a, 1) :: R) ++ [z] := by grind
             rw [hcat]
             simp only [stateStep, Bool.false_eq_true, ↓reduceIte, List.getLastD_concat,
               List.dropLast_concat, List.cons_append]
           · intro x hx
             simp only [List.mem_cons] at hx
             rcases hx with rfl | hx
-            · exact ⟨hz.1, by omega⟩
+            · grind
             · exact hL x hx
           · intro x hx
             exact hR x (by simp [hx])
@@ -654,12 +619,9 @@ theorem markedMaximum_head_iff (s : List (ℕ × ℕ)) (hs : MarkedMaximum s) :
   | cons z L =>
       have hz := hL z (by simp)
       constructor
+      · grind
       · intro he
-        have he' : z.2 = 1 := by simpa using he
-        exact False.elim (hz.1 he')
-      · intro he
-        have hmem : a ∈ (((z :: L) ++ (a, 1) :: R).map Prod.fst).tail := by
-          simp
+        have hmem : a ∈ (((z :: L) ++ (a, 1) :: R).map Prod.fst).tail := by grind
         have hlt := he a hmem
         have hlt' : a < z.1 := by simpa using hlt
         exact False.elim (Nat.not_lt_of_ge hz.2 hlt')

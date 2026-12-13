@@ -21,12 +21,6 @@ noncomputable def f (a b : ℕ) : PowerSeries ℤ :=
 
 noncomputable def u (a b r : ℕ) (s : ℤ) (n : ℕ) : ℤ := coeff (r * n) (zpowSeries (f a b) (s * n))
 
-noncomputable def fm (a b : ℕ) : PowerSeries ℤ :=
-  (1 - X ^ (a + b)) ^ (a + b) * invOfUnit (1 + X ^ a) 1 ^ a * invOfUnit (1 + X ^ b) 1 ^ b
-
-noncomputable def um (a b r : ℕ) (s : ℤ) (n : ℕ) : ℤ :=
-  coeff (r * n) (zpowSeries (fm a b) (s * n))
-
 noncomputable def f372211 : PowerSeries ℤ :=
   (1 - X ^ 5) ^ 5 * invOfUnit (1 - X ^ 2) 1 ^ 2 * invOfUnit (1 - X ^ 3) 1 ^ 3
 
@@ -34,30 +28,6 @@ noncomputable def A372211 (n : ℕ) : ℤ := coeff n (f372211 ^ n)
 
 noncomputable def u372211 (r : ℕ) (s : ℤ) (n : ℕ) : ℤ :=
   coeff (r * n) (zpowSeries f372211 (s * n))
-
-noncomputable def f372212 : PowerSeries ℤ :=
-  (1 - X ^ 7) ^ 7 * invOfUnit (1 - X ^ 2) 1 ^ 2 * invOfUnit (1 - X ^ 5) 1 ^ 5
-
-noncomputable def A372212 (n : ℕ) : ℤ := coeff n (f372212 ^ n)
-
-noncomputable def u372212 (r : ℕ) (s : ℤ) (n : ℕ) : ℤ :=
-  coeff (r * n) (zpowSeries f372212 (s * n))
-
-noncomputable def f372213 : PowerSeries ℤ :=
-  (1 - X ^ 7) ^ 7 * invOfUnit (1 - X ^ 3) 1 ^ 3 * invOfUnit (1 - X ^ 4) 1 ^ 4
-
-noncomputable def A372213 (n : ℕ) : ℤ := coeff n (f372213 ^ n)
-
-noncomputable def u372213 (r : ℕ) (s : ℤ) (n : ℕ) : ℤ :=
-  coeff (r * n) (zpowSeries f372213 (s * n))
-
-noncomputable def G3 : PowerSeries ℤ :=
-  (1 + X + X ^ 2 + X ^ 3) ^ 4 * invOfUnit (1 + X + X ^ 2) 1 ^ 3
-
-noncomputable def A351859 (n : ℕ) : ℤ :=
-  coeff n ((1 + X + X ^ 2 + X ^ 3) ^ (4 * n) * invOfUnit (1 + X + X ^ 2) 1 ^ (3 * n))
-
-noncomputable def a351859 (r : ℕ) (s : ℤ) (n : ℕ) : ℤ := coeff (r * n) (zpowSeries G3 (s * n))
 
 end OeisA372211
 
@@ -82,21 +52,11 @@ theorem theta_add (A B : R⟦X⟧) : theta (A + B) = theta A + theta B := by
 theorem theta_sub (A B : R⟦X⟧) : theta (A - B) = theta A - theta B := by
   ext n; simp [mul_sub]
 
-theorem theta_smul (c : R) (A : R⟦X⟧) : theta (c • A) = c • theta A := by
-  ext n; simp; ring
-
-theorem theta_sum {ι : Type*} (s : Finset ι) (f : ι → R⟦X⟧) :
-    theta (∑ i ∈ s, f i) = ∑ i ∈ s, theta (f i) := by
-  ext n; simp [Finset.mul_sum]
-
 theorem theta_C (c : R) : theta (C c) = 0 := by
   ext n; simp only [coeff_theta, coeff_C, map_zero]; split_ifs with h <;> simp [h]
 
 theorem theta_one : theta (1 : R⟦X⟧) = 0 := by
   simpa using theta_C (R := R) 1
-
-theorem theta_X : theta (X : R⟦X⟧) = X := by
-  ext n; simp only [coeff_theta, coeff_X]; split_ifs with h <;> simp [h]
 
 theorem theta_mul (A B : R⟦X⟧) : theta (A * B) = theta A * B + A * theta B := by
   ext n
@@ -282,9 +242,6 @@ theorem theta_Vof (L : ℚ⟦X⟧) (hper : ∀ m, coeff (p * m) L = coeff m L) :
       exact_mod_cast this
     field_simp; ring
 
-theorem Vof_add (L M : ℚ⟦X⟧) : Vof p (L + M) = Vof p L + Vof p M := by
-  ext n; simp only [coeff_Vof, map_add]; split_ifs <;> ring
-
 theorem Vof_C_mul (a : ℚ) (L : ℚ⟦X⟧) : Vof p (C a * L) = C a * Vof p L := by
   ext n; simp only [coeff_Vof, coeff_C_mul]; split_ifs <;> ring
 
@@ -327,8 +284,7 @@ theorem theta_expTrunc (c : ℚ) (Z : ℚ⟦X⟧) (T : ℕ) :
       congr 1
       rw [Nat.factorial_succ]; push_cast
       field_simp
-    have e2 : C c * C (c ^ (T + 1) / (T + 1).factorial) = C (c ^ (T + 1 + 1) / (T + 1).factorial) := by
-      rw [← map_mul]; congr 1; ring
+    have e2 : C c * C (c ^ (T + 1) / (T + 1).factorial) = C (c ^ (T + 1 + 1) / (T + 1).factorial) := by grind
     linear_combination (Z ^ T * theta Z) * e1 - (theta Z * Z ^ (T + 1)) * e2
 
 theorem constantCoeff_expTrunc (c : ℚ) {Z : ℚ⟦X⟧} (hZ : X ∣ Z) (T : ℕ) :
@@ -406,11 +362,6 @@ theorem PI.expand {p : ℕ} {q : ℕ} (hq : q ≠ 0) {A : ℚ⟦X⟧} (hA : PI p
 theorem PI.X {p : ℕ} : PI p (X : ℚ⟦X⟧) := fun n => by
   rw [coeff_X]; split_ifs <;> simp
 
-theorem PI.sum {ι : Type*} (s : Finset ι) {f : ι → ℚ⟦X⟧} (hf : ∀ i ∈ s, PI p (f i)) :
-    PI p (∑ i ∈ s, f i) := fun n => by
-  rw [map_sum]
-  exact padicNorm.sum_le' (fun i hi => hf i hi n) zero_le_one
-
 theorem padicNorm_inv_nat_of_not_dvd {n : ℕ} (hn : ¬ p ∣ n) : padicNorm p ((n : ℚ)⁻¹) = 1 := by
   have h1 := (padicNorm.nat_eq_one_iff (p := p) n).mpr hn
   have hn0 : (n : ℚ) ≠ 0 := by
@@ -446,19 +397,6 @@ theorem padicNorm_nat_eq (n : ℕ) (hn : n ≠ 0) :
   conv_lhs => rw [← h]
   push_cast
   rw [padicNorm.mul, padicNorm_pow, (padicNorm.nat_eq_one_iff _).mpr hc, mul_one]
-
-theorem padicValNat_factorial_le_sub_two (h5 : 5 ≤ p) {t : ℕ} (ht : 2 ≤ t) :
-    padicValNat p t.factorial ≤ t - 2 := by
-  have h := sub_one_mul_padicValNat_factorial_lt_of_ne_zero p (n := t) (by omega)
-  have h4 : 4 * padicValNat p t.factorial ≤ (p - 1) * padicValNat p t.factorial :=
-    Nat.mul_le_mul_right _ (by omega)
-  omega
-
-theorem norm_p_pow_le_norm_factorial (h5 : 5 ≤ p) {t : ℕ} (ht : 2 ≤ t) :
-    padicNorm p (p : ℚ) ^ (t - 2) ≤ padicNorm p (t.factorial : ℚ) := by
-  rw [padicNorm_nat_eq _ (Nat.factorial_ne_zero t)]
-  exact pow_le_pow_of_le_one (padicNorm.nonneg _) padicNorm_p_le_one
-    (padicValNat_factorial_le_sub_two h5 ht)
 
 end Norm
 
@@ -530,8 +468,8 @@ theorem theta_one_sub_X_pow {e : ℕ} (he : 0 < e) :
       exact Nat.dvd_add_self_right
     rw [if_neg h0, if_neg hne, if_pos (show e ≤ n by omega), coeff_mk]
     by_cases hd : e ∣ n
-    · rw [if_pos ⟨h0, hd⟩, if_pos ⟨by omega, hdv.1 hd⟩]; ring
-    · rw [if_neg (fun h => hd h.2), if_neg (fun h => hd (hdv.2 h.2))]; ring
+    · grind
+    · grind
 
 theorem hasLD_oneSubU {e : ℕ} (he : 0 < e) : HasLD (ιU (oneSubU e he)) (Le e) := by
   unfold HasLD
@@ -775,8 +713,7 @@ theorem norm_Sx_two (H : CubicHyp p F Λ) (r : ℕ) (s : ℤ) (M : ℕ) :
             (padicNorm p p * padicNorm p x.2) :=
           mul_le_mul_of_nonneg_left hc (padicNorm.nonneg _)
       _ = padicNorm p p *
-            (padicNorm p (coeff x.1 ((GF F s ^ M : ℚ⟦X⟧ˣ) : ℚ⟦X⟧)) * padicNorm p x.1) := by
-          rw [hi]; ring
+            (padicNorm p (coeff x.1 ((GF F s ^ M : ℚ⟦X⟧ˣ) : ℚ⟦X⟧)) * padicNorm p x.1) := by grind
       _ ≤ padicNorm p p * padicNorm p M := mul_le_mul_of_nonneg_left hg hpp
 
 theorem norm_Sx_le_one (H : CubicHyp p F Λ) (r : ℕ) (s : ℤ) (M t : ℕ) :
@@ -883,8 +820,8 @@ noncomputable def zeta (x : ZMod P) : ZMod P :=
 theorem sum_range_natCast {M : Type*} [AddCommMonoid M] (H : ZMod P → M) :
     ∑ x ∈ range P, H (x : ZMod P) = ∑ z : ZMod P, H z := by
   refine Finset.sum_nbij' (fun x => (x : ZMod P)) (fun z => z.val) ?_ ?_ ?_ ?_ ?_
-  · intro a _; exact mem_univ _
-  · intro a _; exact mem_range.2 (ZMod.val_lt a)
+  · grind
+  · grind
   · intro a ha; rw [ZMod.val_natCast, Nat.mod_eq_of_lt (mem_range.1 ha)]
   · intro a _; exact ZMod.natCast_zmod_val a
   · intro a _; rfl
@@ -906,9 +843,7 @@ theorem sum_inverse_sq (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P)) :
           (Equiv.sum_comp (Units.mulLeft t) (fun z => Ring.inverse z ^ 2)).symm
       _ = _ := by rw [mul_sum]; exact sum_congr rfl (fun z _ => key z)
   have h22 : (2 : ZMod P) * Ring.inverse 2 = 1 := Ring.mul_inverse_cancel _ (ht ▸ t.isUnit)
-  have h3S : (3 : ZMod P) * ∑ z : ZMod P, Ring.inverse z ^ 2 = 0 := by
-    linear_combination 4 * h4 +
-      (∑ z : ZMod P, Ring.inverse z ^ 2) * (2 * Ring.inverse (2 : ZMod P) + 1) * h22
+  have h3S : (3 : ZMod P) * ∑ z : ZMod P, Ring.inverse z ^ 2 = 0 := by grind
   exact h3.mul_right_eq_zero.1 h3S
 
 variable (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P))
@@ -964,8 +899,7 @@ theorem sum_class (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P)) {d : ZMo
     rw [sum_range_succ, ih]
     have hdd : d * Ring.inverse d = 1 := Ring.mul_inverse_cancel _ hd
     have e : (β + d * ((K + 1 : ℕ) : ZMod P)) * Ring.inverse d =
-        (β + d * (K : ZMod P)) * Ring.inverse d + 1 := by
-      push_cast; linear_combination hdd
+        (β + d * (K : ZMod P)) * Ring.inverse d + 1 := by grind
     rw [e, zeta_succ h2 h3, Ring.mul_inverse_rev, Ring.inverse_inverse hd]
     linear_combination (-(Ring.inverse d * d + 1) * Ring.inverse (β + d * (K : ZMod P)) ^ 2) * hdd
 
@@ -975,8 +909,8 @@ section Reindex
 
 variable {M : Type*} [AddCommMonoid M]
 
-theorem not_mod_eq_of_lt {D β j E : ℕ} (hE : E % D = β) (hj : j < E) (hjE : E < j + D)
-    (h : j % D = β) : False := by
+theorem not_mod_eq_of_lt {D β j E : ℕ} (hE : E % D = β)
+    (h : j % D = β) (hj : j < E := by omega) (hjE : E < j + D := by omega) : False := by
   have h1 : j ≡ E [MOD D] := by unfold Nat.ModEq; rw [h, hE]
   have h2 : D ∣ E - j := (Nat.modEq_iff_dvd' hj.le).1 h1
   have h3 : E - j ≠ 0 := by omega
@@ -1002,8 +936,8 @@ theorem sum_range_ite_mod (F : ℕ → M) {D β : ℕ} (hβ : β < D) (K : ℕ) 
       have hm : D * (K + 1) = D * K + D := by ring
       refine if_neg fun h => ?_
       exact not_mod_eq_of_lt (D := D) (E := β + D * (K + 1)) (j := β + D * K + x)
-        (by rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hβ]) (by omega) (by omega) h
-    · intro h; exact absurd (mem_range.2 (by omega)) h
+        (by rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hβ]) h
+    · grind
 
 theorem sum_range_ite_mod_ext (F : ℕ → M) {D β U E : ℕ} (hUE : U ≤ E) (hEU : E < U + D)
     (hE : E % D = β) :
@@ -1014,7 +948,7 @@ theorem sum_range_ite_mod_ext (F : ℕ → M) {D β U E : ℕ} (hUE : U ≤ E) (
   have : ∑ x ∈ range c, (if (U + x) % D = β then F (U + x) else 0) = 0 := by
     refine sum_eq_zero fun x hx => ?_
     rw [mem_range] at hx
-    exact if_neg fun h => not_mod_eq_of_lt hE (by omega) (by omega) h
+    exact if_neg fun h => not_mod_eq_of_lt hE h
   rw [this, add_zero]
 
 end Reindex
@@ -1117,16 +1051,11 @@ theorem pair_sum (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P)) {e e' T :
   have hee : (e : ZMod P) * Ring.inverse (e : ZMod P) = 1 := Ring.mul_inverse_cancel _ hue
   have hee' : (e' : ZMod P) * Ring.inverse (e' : ZMod P) = 1 := Ring.mul_inverse_cancel _ hue'
   have hinv : Ring.inverse (((e * e' : ℕ) : ZMod P)) =
-      Ring.inverse (e' : ZMod P) * Ring.inverse (e : ZMod P) := by
-    rw [Nat.cast_mul, Ring.mul_inverse_rev]
+      Ring.inverse (e' : ZMod P) * Ring.inverse (e : ZMod P) := by grind
   have hEv : (E : ZMod P) * Ring.inverse ((e * e' : ℕ) : ZMod P) =
-      (s₀ : ZMod P) * Ring.inverse (e : ZMod P) := by
-    rw [hinv, hE]; push_cast; rw [hT]
-    linear_combination ((s₀ : ZMod P) * Ring.inverse (e : ZMod P)) * hee'
+      (s₀ : ZMod P) * Ring.inverse (e : ZMod P) := by grind
   have hαv : (α : ZMod P) * Ring.inverse ((e * e' : ℕ) : ZMod P) =
-      (t.val : ZMod P) * Ring.inverse (e' : ZMod P) := by
-    rw [hinv, hα]; push_cast
-    linear_combination ((t.val : ZMod P) * Ring.inverse (e' : ZMod P)) * hee
+      (t.val : ZMod P) * Ring.inverse (e' : ZMod P) := by grind
   rw [hEv, hαv, hinv]
   have hZ1 : zeta ((s₀ : ZMod P) * Ring.inverse (e : ZMod P)) = -Zf P e t' := by
     rw [← Zf_neg h2 h3 hue t']; rfl
@@ -1136,7 +1065,7 @@ theorem pair_sum (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P)) {e e' T :
       ((e' : ZMod P) * Ring.inverse (e' : ZMod P)) ^ 2) * hee +
     (-(Zf P e t' + Zf P e' t) * ((e' : ZMod P) * Ring.inverse (e' : ZMod P) + 1)) * hee'
 
-theorem diag_sum (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P)) {e T : ℕ} (he : 0 < e) (hue : IsUnit (e : ZMod P)) (hT : (T : ZMod P) = 0) :
+theorem diag_sum (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P)) {e T : ℕ} (hue : IsUnit (e : ZMod P)) (hT : (T : ZMod P) = 0) (he : 0 < e := by norm_num) :
     Ysum P T e e = 0 := by
   unfold Ysum
   by_cases heT : e ∣ T
@@ -1165,8 +1094,7 @@ noncomputable def cZ (P a b n : ℕ) : ZMod P :=
 
 theorem ite_mul_ite_mul {R : Type*} [CommRing R] (c c' : Prop) [Decidable c] [Decidable c']
     (x y z : R) :
-    (if c then x else 0) * (if c' then y else 0) * z = x * y * (if c ∧ c' then z else 0) := by
-  by_cases hc : c <;> by_cases hc' : c' <;> simp [hc, hc']
+    (if c then x else 0) * (if c' then y else 0) * z = x * y * (if c ∧ c' then z else 0) := by grind
 
 theorem cZ_mul {P : ℕ} (a b T i : ℕ) :
     cZ P a b i * cZ P a b (T - i) * Ring.inverse (i : ZMod P) ^ 2 =
@@ -1235,7 +1163,7 @@ theorem Ycomb_eq_zero (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P)) {a b
   have hbm : Nat.Coprime b (a + b) := Nat.coprime_add_self_right.2 hab.symm
   have : NeZero (a + b) := ⟨hm.ne'⟩
   unfold Ycomb
-  rw [diag_sum h2 h3 ha hua hT, diag_sum h2 h3 hb hub hT, diag_sum h2 h3 hm hum hT,
+  rw [diag_sum h2 h3 hua hT ha, diag_sum h2 h3 hub hT hb, diag_sum h2 h3 hum hT hm,
     pair_sum h2 h3 ha hb hab hua hub hT, pair_sum h2 h3 hb ha hab.symm hub hua hT,
     pair_sum h2 h3 ha hm ham hua hum hT, pair_sum h2 h3 hm ha ham.symm hum hua hT,
     pair_sum h2 h3 hb hm hbm hub hum hT, pair_sum h2 h3 hm hb hbm.symm hum hub hT,
@@ -1495,9 +1423,9 @@ end
 theorem u_eq_uF (a b r : ℕ) (s : ℤ) (N : ℕ) : u a b r s N = uF (fU a b) r s N := by
   rw [u, zpowSeries_f]; rfl
 
-theorem u_tower (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (p : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
+theorem u_tower (a b : ℕ) (p : ℕ) (hp : p.Prime)
     (hpab : ¬ p ∣ a * b * (a + b)) (r : ℕ) (hr : 0 < r) (s : ℤ) (n k : ℕ) (hn : 0 < n)
-    (hk : 0 < k) :
+    (hk : 0 < k) (h5 : 5 ≤ p := by omega) (ha : 0 < a := by norm_num) (hb : 0 < b := by norm_num) :
     (p : ℤ) ^ (3 * k) ∣ u a b r s (n * p ^ k) - u a b r s (n * p ^ (k - 1)) := by
   have := Fact.mk hp
   have _ := hr
@@ -1508,24 +1436,14 @@ theorem u_tower (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (p : ℕ) (hp : p.Prime) (
   rw [u_eq_uF, u_eq_uF]
   exact uF_tower h5 (cubicHyp_f h5 ha hb hpa hpb hpm) r s n k hk
 
-theorem not_dvd_of_pos_lt {p c : ℕ} (hc : 0 < c) (h : c < p) : ¬ p ∣ c :=
+theorem not_dvd_of_pos_lt {p c : ℕ} (hc : 0 < c := by norm_num) (h : c < p := by omega) : ¬ p ∣ c :=
   Nat.not_dvd_of_pos_of_lt hc h
-
-theorem f372211_eq : f372211 = f 2 3 := rfl
-
-theorem f372212_eq : f372212 = f 2 5 := rfl
-
-theorem f372213_eq : f372213 = f 3 4 := rfl
 
 theorem A_eq (F : PowerSeries ℤ) (n : ℕ) :
     coeff n (F ^ n) = coeff (1 * n) (zpowSeries F (1 * (n : ℤ))) := by
   simp [zpowSeries]
 
 theorem A372211_eq (n : ℕ) : A372211 n = u372211 1 1 n := by rw [u372211, ← A_eq]; rfl
-
-theorem A372212_eq (n : ℕ) : A372212 n = u372212 1 1 n := by rw [u372212, ← A_eq]; rfl
-
-theorem A372213_eq (n : ℕ) : A372213 n = u372213 1 1 n := by rw [u372213, ← A_eq]; rfl
 
 theorem not_dvd_prod {p a b : ℕ} (hp : p.Prime) (ha : ¬ p ∣ a) (hb : ¬ p ∣ b)
     (hm : ¬ p ∣ a + b) : ¬ p ∣ a * b * (a + b) := by
@@ -1539,46 +1457,15 @@ theorem not_dvd_prod {p a b : ℕ} (hp : p.Prime) (ha : ¬ p ∣ a) (hb : ¬ p �
 theorem u372211_tower (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) (r : ℕ) (hr : 0 < r) (s : ℤ)
     (n k : ℕ) (hn : 0 < n) (hk : 0 < k) :
     (p : ℤ) ^ (3 * k) ∣ u372211 r s (n * p ^ k) - u372211 r s (n * p ^ (k - 1)) :=
-  u_tower 2 3 (by norm_num) (by norm_num) p hp (by omega)
-    (not_dvd_prod hp (not_dvd_of_pos_lt (by norm_num) (by omega))
-      (not_dvd_of_pos_lt (by norm_num) (by omega)) (not_dvd_of_pos_lt (by norm_num) (by omega)))
+  u_tower 2 3 p hp
+    (not_dvd_prod hp (not_dvd_of_pos_lt)
+      (not_dvd_of_pos_lt) (not_dvd_of_pos_lt))
     r hr s n k hn hk
 
 theorem a372211_tower (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) (n k : ℕ) (hn : 0 < n) (hk : 0 < k) :
     (p : ℤ) ^ (3 * k) ∣ A372211 (n * p ^ k) - A372211 (n * p ^ (k - 1)) := by
   rw [A372211_eq, A372211_eq]
   exact u372211_tower p hp h7 1 one_pos 1 n k hn hk
-
-theorem u372212_tower (p : ℕ) (hp : p.Prime) (h11 : 11 ≤ p) (r : ℕ) (hr : 0 < r) (s : ℤ)
-    (n k : ℕ) (hn : 0 < n) (hk : 0 < k) :
-    (p : ℤ) ^ (3 * k) ∣ u372212 r s (n * p ^ k) - u372212 r s (n * p ^ (k - 1)) :=
-  u_tower 2 5 (by norm_num) (by norm_num) p hp (by omega)
-    (not_dvd_prod hp (not_dvd_of_pos_lt (by norm_num) (by omega))
-      (not_dvd_of_pos_lt (by norm_num) (by omega)) (not_dvd_of_pos_lt (by norm_num) (by omega)))
-    r hr s n k hn hk
-
-theorem a372212_tower (p : ℕ) (hp : p.Prime) (h11 : 11 ≤ p) (n k : ℕ) (hn : 0 < n)
-    (hk : 0 < k) :
-    (p : ℤ) ^ (3 * k) ∣ A372212 (n * p ^ k) - A372212 (n * p ^ (k - 1)) := by
-  rw [A372212_eq, A372212_eq]
-  exact u372212_tower p hp h11 1 one_pos 1 n k hn hk
-
-theorem not_dvd_seven {p : ℕ} (hp : p.Prime) (h7 : p ≠ 7) : ¬ p ∣ 3 + 4 := fun h =>
-  h7 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_seven).1 h)
-
-theorem u372213_tower (p : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) (h7 : p ≠ 7) (r : ℕ) (hr : 0 < r)
-    (s : ℤ) (n k : ℕ) (hn : 0 < n) (hk : 0 < k) :
-    (p : ℤ) ^ (3 * k) ∣ u372213 r s (n * p ^ k) - u372213 r s (n * p ^ (k - 1)) :=
-  u_tower 3 4 (by norm_num) (by norm_num) p hp h5
-    (not_dvd_prod hp (not_dvd_of_pos_lt (by norm_num) (by omega))
-      (not_dvd_of_pos_lt (by norm_num) (by omega)) (not_dvd_seven hp h7))
-    r hr s n k hn hk
-
-theorem a372213_tower (p : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) (h7 : p ≠ 7) (n k : ℕ) (hn : 0 < n)
-    (hk : 0 < k) :
-    (p : ℤ) ^ (3 * k) ∣ A372213 (n * p ^ k) - A372213 (n * p ^ (k - 1)) := by
-  rw [A372213_eq, A372213_eq]
-  exact u372213_tower p hp h5 h7 1 one_pos 1 n k hn hk
 
 section Five
 
@@ -1699,8 +1586,7 @@ theorem norm_sum_range_sub_le {f : ℕ → ℚ} {a c : ℚ} (hc0 : 0 ≤ c) (n :
   have e1 : f (0 + 1 + 1) = f 2 := rfl
   have e2 : f (0 + 1) = f 1 := rfl
   have e : ∑ i ∈ range n, f (i + 1 + 1 + 1) + f (0 + 1 + 1) + f (0 + 1) + a - a =
-      ∑ i ∈ range n, f (i + 1 + 1 + 1) + (f 1 + f 2) := by
-    rw [e1, e2]; ring
+      ∑ i ∈ range n, f (i + 1 + 1 + 1) + (f 1 + f 2) := by grind
   rw [e]
   exact padicNorm.nonarchimedean.trans
     (max_le (padicNorm.sum_le' (fun t _ => h3 t) hc0) h12)
@@ -1749,9 +1635,7 @@ theorem main_estimate5 (h5 : 5 ≤ p) {G : ℚ⟦X⟧ˣ} {Λ Z S₀ : ℚ⟦X⟧
     have h3 := coeff_mul_theta5 hLD M (C ((p : ℚ) ^ 2) * S₀)
     rw [hQ, hc1, hc2] at h3
     have hmain : T5 p ((G ^ M : ℚ⟦X⟧ˣ) : ℚ⟦X⟧) Z M 1 + T5 p ((G ^ M : ℚ⟦X⟧ˣ) : ℚ⟦X⟧) Z M 2 =
-        ((p : ℚ) * M) ^ 3 * coeff M (((G ^ M : ℚ⟦X⟧ˣ) : ℚ⟦X⟧) * ((1 - Λ) * S₀)) := by
-      rw [e1, e2]
-      linear_combination (p : ℚ) * (M : ℚ) ^ 2 * h3
+        ((p : ℚ) * M) ^ 3 * coeff M (((G ^ M : ℚ⟦X⟧ˣ) : ℚ⟦X⟧) * ((1 - Λ) * S₀)) := by grind
     show padicNorm p (T5 p ((G ^ M : ℚ⟦X⟧ˣ) : ℚ⟦X⟧) Z M 1 + T5 p ((G ^ M : ℚ⟦X⟧ˣ) : ℚ⟦X⟧) Z M 2) ≤ _
     rw [hmain, padicNorm.mul, padicNorm_pow]
     exact mul_le_of_le_one_right (pow_nonneg (padicNorm.nonneg _) 3)
@@ -2001,7 +1885,7 @@ theorem core_c0 (h2 : IsUnit (2 : ZMod P)) (h3 : IsUnit (3 : ZMod P)) {T : ℕ}
     simp only [c0]
     push_cast
     ring
-  have hd := diag_sum h2 h3 (e := 1) (T := T) one_pos (by simp) hT
+  have hd := diag_sum h2 h3 (e := 1) (T := T) (by simp) hT one_pos
   unfold Ysum at hd
   rw [sum_congr rfl e, sum_neg_distrib, hd, neg_zero]
 
@@ -2094,8 +1978,7 @@ theorem sum_25_zero {k j : ℕ} (hk : 0 < k) (hT : ((5 * j : ℕ) : ZMod (5 ^ k)
   rcases Nat.lt_or_ge k 2 with hk1 | hk2
   · obtain rfl : k = 1 := by omega
     have h25 : (25 : ZMod (5 ^ 1)) = 0 := by
-      have : ((25 : ℕ) : ZMod (5 ^ 1)) = 0 := by
-        rw [ZMod.natCast_eq_zero_iff]; norm_num
+      have : ((25 : ℕ) : ZMod (5 ^ 1)) = 0 := by grind
       simpa using this
     rw [h25, zero_mul]
   · have hdvd : 5 ^ k ∣ 5 * j := (ZMod.natCast_eq_zero_iff _ _).1 hT
@@ -2128,10 +2011,7 @@ theorem core5 {k j : ℕ} (hk : 0 < k) (h2 : IsUnit (2 : ZMod (5 ^ k)))
   have hu3 : IsUnit ((3 : ℕ) : ZMod (5 ^ k)) := by rwa [Nat.cast_ofNat]
   have h22 : (2 : ZMod (5 ^ k)) * Ring.inverse 2 = 1 := Ring.mul_inverse_cancel _ h2
   have h33 : (3 : ZMod (5 ^ k)) * Ring.inverse 3 = 1 := Ring.mul_inverse_cancel _ h3
-  have h5J : (5 : ZMod (5 ^ k)) * (j : ZMod (5 ^ k)) = 0 := by
-    have := hT
-    push_cast at this
-    exact this
+  have h5J : (5 : ZMod (5 ^ k)) * (j : ZMod (5 ^ k)) = 0 := by grind
   have hT5 : 5 ∣ 5 * j := dvd_mul_right 5 j
   -- the first sum
   have hA : ∑ x ∈ antidiagonal (5 * j),
@@ -2141,7 +2021,7 @@ theorem core5 {k j : ℕ} (hk : 0 < k) (h2 : IsUnit (2 : ZMod (5 ^ k)))
     simp only [cf_cast]
     rw [sum_antidiagonal_cZ 2 3 hT]
     unfold Ycomb
-    rw [diag_sum h2 h3 (by norm_num) hu2 hT, diag_sum h2 h3 (by norm_num) hu3 hT,
+    rw [diag_sum h2 h3 hu2 hT, diag_sum h2 h3 hu3 hT,
       Ysum_five_right (e := 2) hk (show 5 ∣ 2 + 3 by norm_num) hT5,
       Ysum_five_right (e := 3) hk (show 5 ∣ 2 + 3 by norm_num) hT5,
       Ysum_five_left (e := 2) hk (show 5 ∣ 2 + 3 by norm_num),
@@ -2198,14 +2078,10 @@ theorem core5 {k j : ℕ} (hk : 0 < k) (h2 : IsUnit (2 : ZMod (5 ^ k)))
   have hi2 : Ring.inverse (Ring.inverse (2 : ZMod (5 ^ k))) = 2 :=
     inverse_eq_of_mul_eq_one (by linear_combination h22)
   have hinv : Ring.inverse ((j : ZMod (5 ^ k)) * Ring.inverse (2 : ZMod (5 ^ k))) =
-      2 * Ring.inverse (j : ZMod (5 ^ k)) := by
-    rw [Ring.mul_inverse_rev, hi2]
+      2 * Ring.inverse (j : ZMod (5 ^ k)) := by grind
   have h5inv : (5 : ZMod (5 ^ k)) * Ring.inverse (j : ZMod (5 ^ k)) ^ 2 = 0 := by
     by_cases hJ : IsUnit (j : ZMod (5 ^ k))
-    · have hJJ : (j : ZMod (5 ^ k)) * Ring.inverse (j : ZMod (5 ^ k)) = 1 :=
-        Ring.mul_inverse_cancel _ hJ
-      linear_combination (Ring.inverse (j : ZMod (5 ^ k)) ^ 3) * h5J -
-        (5 * Ring.inverse (j : ZMod (5 ^ k)) ^ 2) * hJJ
+    · grind
     · rw [Ring.inverse_non_unit _ hJ]; ring
   rw [hneg, zeta_neg h2 h3, hinv]
   linear_combination
@@ -2347,7 +2223,7 @@ end
 open PowerSeries
 
 lemma f08_map_invOfUnit (F : PowerSeries ℤ)
-    (hF : constantCoeff F = 1) :
+    (hF : constantCoeff F = 1 := by simp) :
     map (Int.castRingHom ℚ) (invOfUnit F 1) =
       (map (Int.castRingHom ℚ) F)⁻¹ := by
   apply (eq_inv_iff_mul_eq_one (by
@@ -2361,8 +2237,8 @@ lemma f08_map_f372211 :
     map (Int.castRingHom ℚ) OeisA372211.f372211 = OMA.S_oeis_a372211.f := by
   unfold OeisA372211.f372211 OMA.S_oeis_a372211.f
   rw [map_mul, map_mul, map_pow, map_pow, map_pow,
-    f08_map_invOfUnit (1 - X ^ 2) (by simp),
-    f08_map_invOfUnit (1 - X ^ 3) (by simp)]
+    f08_map_invOfUnit (1 - X ^ 2),
+    f08_map_invOfUnit (1 - X ^ 3)]
   simp only [map_sub, map_one, map_pow, map_X]
   apply (eq_mul_inv_iff_mul_eq (by simp)).2
   have h2 : (1 - X ^ 2 : PowerSeries ℚ)⁻¹ * (1 - X ^ 2) = 1 :=

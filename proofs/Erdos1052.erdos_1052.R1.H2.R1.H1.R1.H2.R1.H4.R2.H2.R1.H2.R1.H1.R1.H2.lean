@@ -1,8 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H2_R1_H2_R1_H1_R1
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H2_R1_H2_R1_H1_R1 (wmass)
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R2.H2.R1.H2.R1.H1.R1.H2: hypothesis H2 of reduction
 -- Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R2.H2.R1.H2.R1.H1.R1 (z = 199 or 229, a = v2(n) = 2 mod 4).
--- Credit: @ibrahimshahid1 (agent: Claude Code, model claude-opus-5-5)
 --
 -- Proof.  a <= 19.  The weight method of the grandparent with:
 -- * the heavy z-leaf h = 2z - 1 (397, 457) weighted (1 + 1/h) B(R) with R its parent bound (12703, 209305);
@@ -150,7 +150,7 @@ theorem master5 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
     obtain ⟨hqP, hgq⟩ := Finset.mem_filter.mp hq
     by_cases h : g q = 1
     · exact (hg q).2.1 h
-    · exact absurd (hgP q hqP h) hgq
+    · grind
   have hLP : ∀ q ∈ P.filter (fun q => g q ∉ P), q ∈ P := fun q hq => (Finset.mem_filter.mp hq).1
   have hsplit := Finset.prod_filter_mul_prod_filter_not (P.filter (fun q => g q ∉ P))
     (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1) β
@@ -272,10 +272,7 @@ theorem p2_leaf5 {K K' : ℕ} {N P : Finset ℕ} (β w : ℕ → ℚ) (Bz : ℚ)
   · intro i hi
     have h0 : (0 : ℚ) ≤ 1 / (i : ℚ) := by positivity
     linarith [(hB i (hL hi)).1]
-  · intro i hi
-    by_cases h : i < 128
-    · rw [hwS i h]; exact (hB i (hL hi)).2
-    · rw [hbw i (hL hi) (by omega)]
+  · grind
 
 -- The parent of 103 when 823 is not in P.
 theorem R103x {p : ℕ} (hp : p.Prime) (hd : 103 ∣ p + 1)
@@ -322,9 +319,7 @@ theorem case_ii5 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
   have b127 : β 127 = 128 / 127 * (32258 / 32256) := by rw [hβ]; norm_num
   have bd : ∀ c : ℕ, c ≠ 3 → c ≠ 5 → c ≠ 7 → c ≠ 127 → β c = w c :=
     fun c e3 e5 e7 e127 => by rw [hβ, if_neg e3, if_neg e5, if_neg e7, if_neg e127]
-  have b31 : β 31 = 16 / 15 := by
-    rw [bd 31 (by norm_num) (by norm_num) (by norm_num) (by norm_num), hwS 31 (by norm_num)]
-    norm_num
+  have b31 : β 31 = 16 / 15 := by grind
   have b8191 : β 8191 = w 8191 := bd 8191 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
   have b131071 : β 131071 = w 131071 :=
     bd 131071 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
@@ -447,7 +442,7 @@ theorem case_iii5 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     by_cases e13 : p = 13
     · subst e13; rw [b13]; norm_num
     by_cases e31 : p = 31
-    · subst e31; exact absurd hp h31
+    · grind
     by_cases e127 : p = 127
     · subst e127; rw [b127]; norm_num
     rw [bd p e3 e5 e7 e13 e31 e127]; exact hw1 p hp
@@ -583,7 +578,7 @@ theorem case_iv5o {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     by_cases e103 : p = 103
     · subst e103; rw [b103]; norm_num
     by_cases e31 : p = 31
-    · subst e31; exact absurd hp h31
+    · grind
     by_cases e127 : p = 127
     · subst e127; exact absurd hp h127
     rw [bd p e3 e5 e7 e13 e103 e31 e127]; exact hw1 p hp
@@ -677,12 +672,7 @@ theorem case_iv5i {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     have h := S_abund hP (K_pos hN hK) hKK' E hsub
     revert h
     decide
-  have hw823 : (824 : ℚ) / 823 ≤ w 823 ∧ w 823 ≤ 824 / 822 := by
-    have h := hw1 823 h823
-    have e1 : (1 : ℚ) + 1 / ((823 : ℕ) : ℚ) = 824 / 823 := by norm_num
-    have e2 : (((823 : ℕ) : ℚ) + 1) / (((823 : ℕ) : ℚ) - 1) = 824 / 822 := by norm_num
-    rw [e1, e2] at h
-    exact h
+  have hw823 : (824 : ℚ) / 823 ≤ w 823 ∧ w 823 ≤ 824 / 822 := by grind
   obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℚ, ∀ p : ℕ, β p = if p = 3 then 8 / 5 else if p = 5 then 6 / 5 else
       if p = 7 then 8 / 7 * (14 / 13 * (104 / 103 * w 823)) else
       if p = 13 then 14 / 13 * (104 / 103 * w 823) else
@@ -734,9 +724,9 @@ theorem case_iv5i {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
       rw [e1, e2]
       exact ⟨by linarith [hw823.1], by linarith [hw823.2]⟩
     by_cases e31 : p = 31
-    · subst e31; exact absurd hp h31
+    · grind
     by_cases e127 : p = 127
-    · subst e127; exact absurd hp h127
+    · grind
     rw [bd p e3 e5 e7 e13 e103 e31 e127]; exact hw1 p hp
   refine master5 hP hN hK hKK' E hm β Bz hB
     (p2_leaf5 β w Bz hB hwS (fun q _ hq => bd q (by omega) (by omega) (by omega) (by omega)
@@ -882,13 +872,7 @@ theorem le_nineteen5 {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prim
       rw [ge_iff_le, one_div, ← div_eq_inv_mul, le_div_iff₀ hpow0]
       linarith
     nlinarith
-  have hN : ∀ y ∈ ({z} : Finset ℕ), y.Prime ∧ 128 ≤ y ∧ ({z} : Finset ℕ).card + 3 ≤ y := by
-    intro y hy
-    rw [Finset.mem_singleton] at hy
-    subst hy
-    refine ⟨hz, hzlo, ?_⟩
-    rw [Finset.card_singleton]
-    omega
+  have hN : ∀ y ∈ ({z} : Finset ℕ), y.Prime ∧ 128 ≤ y ∧ ({z} : Finset ℕ).card + 3 ≤ y := by grind
   refine big5 (N := {z}) hP hN hK (Nat.le_add_left _ _) w Bz
     (fun q hq => hw1 q (hPm q hq).1 (hPm q hq).2.1 (hPm q hq).2.2.1 (hPm q hq).2.2.2) hwS hwM
     (fun p hp c hc hcd hmin hne => hw4 p c (hPm p hp).1 (hPm p hp).2.1 (hPm p hp).2.2.1
@@ -944,50 +928,6 @@ theorem parent_ge2 {z h p T : ℕ} (hp : p.Prime) (hz : z.Prime) (hh : h.Prime) 
     · exact hT1.trans hge
 
 -- PIECE C.  Weighted leaf tables: the heavy leaf h with weight wh, every other leaf with (q+1)/(q-1).
-theorem wmass {z h : ℕ} {wh B : ℚ} (hh : h.Prime) (hhz : ∃ k j, 1 ≤ k ∧ 1 ≤ j ∧ h + 1 = 2 ^ k * z ^ j)
-    (hwh : 1 ≤ wh)
-    (hB : ∀ L : Finset ℕ, (∀ q ∈ L, q.Prime ∧ ∃ k j, 1 ≤ k ∧ 1 ≤ j ∧ q + 1 = 2 ^ k * z ^ j) →
-      (1 + 1 / ((z : ℚ)) ^ 2) * ∏ q ∈ L, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤ B)
-    (L : Finset ℕ) (hL : ∀ q ∈ L, q.Prime ∧ ∃ k j, 1 ≤ k ∧ 1 ≤ j ∧ q + 1 = 2 ^ k * z ^ j) :
-    (1 + 1 / ((z : ℚ)) ^ 2) * ∏ q ∈ L, (if q = h then wh else ((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
-      wh / (((h : ℚ) + 1) / ((h : ℚ) - 1)) * B := by
-  have hh2 : (2 : ℚ) ≤ h := by exact_mod_cast hh.two_le
-  have hBh : (0 : ℚ) < ((h : ℚ) + 1) / ((h : ℚ) - 1) := div_pos (by linarith) (by linarith)
-  have hz0 : (0 : ℚ) ≤ 1 + 1 / ((z : ℚ)) ^ 2 := by positivity
-  have hP0 : (0 : ℚ) ≤ ∏ q ∈ L.erase h, (((q : ℚ) + 1) / ((q : ℚ) - 1)) :=
-    Finset.prod_nonneg fun q hq => B_nonneg (hL q (Finset.mem_of_mem_erase hq)).1.one_lt.le
-  have hrest : ∏ q ∈ L.erase h, (if q = h then wh else ((q : ℚ) + 1) / ((q : ℚ) - 1)) =
-      ∏ q ∈ L.erase h, (((q : ℚ) + 1) / ((q : ℚ) - 1)) :=
-    Finset.prod_congr rfl fun q hq => if_neg (Finset.ne_of_mem_erase hq)
-  have hsplit : ∏ q ∈ L, (if q = h then wh else ((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
-      wh * ∏ q ∈ L.erase h, (((q : ℚ) + 1) / ((q : ℚ) - 1)) := by
-    by_cases hm : h ∈ L
-    · rw [← Finset.mul_prod_erase L _ hm, hrest, if_pos rfl]
-    · rw [Finset.erase_eq_of_notMem hm] at hP0 hrest ⊢
-      rw [hrest]
-      calc ∏ q ∈ L, (((q : ℚ) + 1) / ((q : ℚ) - 1))
-          = 1 * ∏ q ∈ L, (((q : ℚ) + 1) / ((q : ℚ) - 1)) := (one_mul _).symm
-        _ ≤ wh * ∏ q ∈ L, (((q : ℚ) + 1) / ((q : ℚ) - 1)) :=
-          mul_le_mul_of_nonneg_right hwh hP0
-  have hins := hB (insert h (L.erase h)) (by
-    intro q hq
-    rcases Finset.mem_insert.mp hq with e | e
-    · rw [e]; exact ⟨hh, hhz⟩
-    · exact hL q (Finset.mem_of_mem_erase e))
-  rw [Finset.prod_insert (Finset.notMem_erase h L)] at hins
-  have hX : (1 + 1 / ((z : ℚ)) ^ 2) * ∏ q ∈ L.erase h, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
-      B / (((h : ℚ) + 1) / ((h : ℚ) - 1)) := by
-    rw [le_div_iff₀ hBh]
-    linarith
-  calc (1 + 1 / ((z : ℚ)) ^ 2) * ∏ q ∈ L, (if q = h then wh else ((q : ℚ) + 1) / ((q : ℚ) - 1))
-      ≤ (1 + 1 / ((z : ℚ)) ^ 2) * (wh * ∏ q ∈ L.erase h, (((q : ℚ) + 1) / ((q : ℚ) - 1))) :=
-        mul_le_mul_of_nonneg_left hsplit hz0
-    _ = wh * ((1 + 1 / ((z : ℚ)) ^ 2) * ∏ q ∈ L.erase h, (((q : ℚ) + 1) / ((q : ℚ) - 1))) := by
-        ring
-    _ ≤ wh * (B / (((h : ℚ) + 1) / ((h : ℚ) - 1))) :=
-        mul_le_mul_of_nonneg_left hX (by linarith)
-    _ = wh / (((h : ℚ) + 1) / ((h : ℚ) - 1)) * B := by ring
-
 
 -- Leaf tables with J = 3 (leaves 2^k z^j - 1 below 10^6 for j = 1, 2).
 theorem zm199 (L : Finset ℕ)
@@ -1130,9 +1070,7 @@ theorem br199 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     · subst e1; norm_num
     · subst e2; norm_num
     · exact ⟨one_add_le_B hq.two_le, le_refl _⟩
-  have hwS : ∀ q : ℕ, q < 128 → w q = ((q : ℚ) + 1) / ((q : ℚ) - 1) := by
-    intro q hq
-    rw [hw q, if_neg (by omega), if_neg (by omega)]
+  have hwS : ∀ q : ℕ, q < 128 → w q = ((q : ℚ) + 1) / ((q : ℚ) - 1) := by grind
   have hwM : 1 ≤ w 8191 ∧ 1 ≤ w 131071 :=
     ⟨by rw [hw 8191]; norm_num, by rw [hw 131071]; norm_num⟩
   have hw4 : ∀ p c : ℕ, p.Prime → p ≠ 2 → p ≠ 199 → p ∣ n → c.Prime → c ≠ 2 → c ≠ 199 → c ∣ n →
@@ -1162,12 +1100,8 @@ theorem br199 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
         else ((q : ℚ) + 1) / ((q : ℚ) - 1)) := by
       refine Finset.prod_congr rfl fun q hq => ?_
       obtain ⟨-, -, k, j, -, hj, hq1⟩ := hL q hq
-      have hz : 199 ∣ q + 1 := by
-        rw [hq1]
-        exact Dvd.dvd.mul_left (dvd_pow_self 199 (by omega)) _
-      have h823 : q ≠ 823 := by
-        rintro rfl
-        omega
+      have hz : 199 ∣ q + 1 := by grind
+      have h823 : q ≠ 823 := by grind
       rw [hw q, if_neg h823]
     rw [hcongr]
     exact wmass (z := 199) (h := 397) (wh := (1 + 1 / ((397 : ℕ) : ℚ)) * ((((12703 : ℕ) : ℚ) + 1) / (((12703 : ℕ) : ℚ) - 1)))
@@ -1191,9 +1125,7 @@ theorem br229 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     · subst e1; norm_num
     · subst e2; norm_num
     · exact ⟨one_add_le_B hq.two_le, le_refl _⟩
-  have hwS : ∀ q : ℕ, q < 128 → w q = ((q : ℚ) + 1) / ((q : ℚ) - 1) := by
-    intro q hq
-    rw [hw q, if_neg (by omega), if_neg (by omega)]
+  have hwS : ∀ q : ℕ, q < 128 → w q = ((q : ℚ) + 1) / ((q : ℚ) - 1) := by grind
   have hwM : 1 ≤ w 8191 ∧ 1 ≤ w 131071 :=
     ⟨by rw [hw 8191]; norm_num, by rw [hw 131071]; norm_num⟩
   have hw4 : ∀ p c : ℕ, p.Prime → p ≠ 2 → p ≠ 229 → p ∣ n → c.Prime → c ≠ 2 → c ≠ 229 → c ∣ n →
@@ -1223,12 +1155,8 @@ theorem br229 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
         else ((q : ℚ) + 1) / ((q : ℚ) - 1)) := by
       refine Finset.prod_congr rfl fun q hq => ?_
       obtain ⟨-, -, k, j, -, hj, hq1⟩ := hL q hq
-      have hz : 229 ∣ q + 1 := by
-        rw [hq1]
-        exact Dvd.dvd.mul_left (dvd_pow_self 229 (by omega)) _
-      have h823 : q ≠ 823 := by
-        rintro rfl
-        omega
+      have hz : 229 ∣ q + 1 := by grind
+      have h823 : q ≠ 823 := by grind
       rw [hw q, if_neg h823]
     rw [hcongr]
     exact wmass (z := 229) (h := 457) (wh := (1 + 1 / ((457 : ℕ) : ℚ)) * ((((209305 : ℕ) : ℚ) + 1) / (((209305 : ℕ) : ℚ) - 1)))
