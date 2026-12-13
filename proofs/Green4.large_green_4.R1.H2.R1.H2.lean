@@ -3,7 +3,6 @@ import Mathlib
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Green4.large_green_4.R1.H2.lean (credits as in the file below)
 -- Copied verbatim up to its theorem OMA.Green4Heavy.certified_mixing, which proves H2 of Green4.large_green_4.R1.H2.R1;
--- its embedded copy of that reduction (source lines 13-909) is dropped, it is imported instead. (proverF2v for @YevhenDiachenko0)
 
 /-! Unconditional approximate containment for sufficiently large product-free
 subsets of alternating groups, the second child of the registered Green4
@@ -92,7 +91,6 @@ theorem eventually_sparse_end_of_pair_min (C : ℝ) (k : ℕ) :
 
 end OMA.Green4Stability
 
-
 namespace OMA.Green4Fourier
 
 theorem sqrt_error_of_three_pairs {m L a b c : ℝ} (hm : 0 < m)
@@ -104,8 +102,7 @@ theorem sqrt_error_of_three_pairs {m L a b c : ℝ} (hm : 0 < m)
   have h₃ := (div_le_iff₀ hm).mp hca
   have hmul := one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le h₁ h₂) h₃
   have hp : 0 ≤ a*b*c := by positivity
-  have hsq : (Real.sqrt (a*b*c))^4 = (a*b*c)^2 := by
-    rw [show 4 = 2*2 by decide, pow_mul, Real.sq_sqrt hp]
+  have hsq : (Real.sqrt (a*b*c))^4 = (a*b*c)^2 := by grind
   have hd : m ≤ (m * Real.sqrt (a*b*c))^4 := calc
     m = m * 1 := by ring
     _ ≤ m * ((a*b*m)*(b*c*m)*(c*a*m)) := mul_le_mul_of_nonneg_left hmul hm.le
@@ -137,7 +134,6 @@ theorem eventually_pair_floor (C : ℝ) (k : ℕ) :
   filter_upwards [eventually_one_le_log_nat] with m hlog
   apply div_le_div_of_nonneg_right _ (by positivity)
   exact one_le_mul_of_one_le_of_one_le (le_max_left _ _) (one_le_pow₀ hlog)
-
 
 end OMA.Green4Fourier
 
@@ -257,16 +253,13 @@ theorem main : H1 → H2 → OMA.R_Green4_large_green_4_R1_H2_R1.H2 := by
     apply le_trans _ (shift_loss hC k m hm)
     simp only [min_le_iff] at mix ⊢
     rcases mix with h | h | h
-    · exact Or.inl (by linarith only [h])
-    · exact Or.inr (Or.inl (by linarith only [h]))
-    · exact Or.inr (Or.inr (by linarith only [h]))
+    · grind
+    · grind
+    · grind
   have productProbability_zero {m : ℕ} (A B D : Set (alternatingGroup (Fin m)))
       (hp : ∀ a ∈ A, ∀ b ∈ B, a*b ∉ D) : productProbability A B D = 0 := by
     have empty : {p : alternatingGroup (Fin m) × alternatingGroup (Fin m) |
-        p.1 ∈ A ∧ p.2 ∈ B ∧ p.1*p.2 ∈ D} = ∅ := by
-      apply Set.eq_empty_iff_forall_notMem.mpr
-      rintro ⟨a,b⟩ ⟨ha,hb,hd⟩
-      exact hp a ha b hb hd
+        p.1 ∈ A ∧ p.2 ∈ B ∧ p.1*p.2 ∈ D} = ∅ := by grind
     simp [productProbability,empty]
   have mixing_of_paper_pair : PaperPairBound → OMA.R_Green4_large_green_4_R1_H2_R1.H2 := by
     rintro ⟨C, hC, k, paper⟩
@@ -405,7 +398,6 @@ theorem choose_two_le_interior {k r : ℕ} (hr : 2 ≤ r) (hkr : r + 2 ≤ k) :
   · rw [← Nat.choose_symm (show r ≤ k by omega)]
     exact lo _ (by omega) (by omega)
 
-
 end OMA.GreenMatching
 end
 
@@ -461,7 +453,6 @@ theorem weight_extreme_of_small_matching [FiniteDimensional K V]
   have hbin := choose_two_le_interior (by omega : 2 ≤ s.card)
     (by omega : s.card+2 ≤ Fintype.card ι)
   omega
-
 
 end OMA.GreenMatching
 end
@@ -524,7 +515,6 @@ theorem joint_span (T : ι → Module.End K V) (hc : ∀ i j x, T i (T j x) = T 
   classical
   exact top_unique fun v _ ↦ partial_joint_span T hc ht p Finset.univ ∅ v (by simp) (fun s y _ hy ↦ hp s y hy)
 
-
 end OMA.GreenMatching
 end
 
@@ -544,7 +534,7 @@ theorem agreeAway_card_le {J s t : Finset ι} (h : agreeAway J s t) : t.card ≤
   apply (Finset.card_le_card ?_).trans (Finset.card_union_le s J)
   intro i hi
   by_cases hj : i ∈ J
-  · exact Finset.mem_union_right _ hj
+  · grind
   · exact Finset.mem_union_left _ ((h i hj).1 hi)
 
 theorem map_lowSpace (T : ι → Module.End K V) (hc : ∀ i j x, T i (T j x) = T j (T i x))
@@ -649,7 +639,6 @@ theorem high_double (T : ι → Module.End K V) {i j : ι} (hij : i ≠ j) {v : 
     rw [ej,map_add,ei]
     abel
 
-
 end OMA.GreenMatching
 end
 
@@ -713,7 +702,6 @@ theorem matching_bands (ρ : Equiv.Perm (MatchPoint ι β) →* Module.End K V)
       rw [map_mul]
       exact h a b ⟨ρ σ v,ih v hv,rfl⟩
   exact ⟨stable _ (fun a b ↦ (swaps a b).1),stable _ (fun a b ↦ (swaps a b).2)⟩
-
 
 end OMA.GreenMatching
 end
@@ -784,11 +772,10 @@ theorem pair_skew_of_factor {f : Perm X → ℝ} (i j : X) (F : X → X → ℝ)
     (relabel : ∀ a b : X, a ≠ b → ∃ σ : Perm X, σ i=a ∧ σ j=b) (a b : X) :
     F a b = -F b a := by
   by_cases hab : a=b
-  · subst b; simp [diagonal]
+  · grind
   obtain ⟨σ,hσi,hσj⟩ := relabel b a (Ne.symm hab)
   have h := difference_skew (f:=f) i j σ
   simpa only [factor,Equiv.Perm.mul_apply,swap_apply_left,swap_apply_right,hσi,hσj] using h
-
 
 end OMA.Green4HighDegree
 end
@@ -855,7 +842,6 @@ theorem pair_factor (w : Perm X → ℝ) (a b : X) (hab : a ≠ b)
   obtain ⟨h₁,h₂⟩ := Classical.choose_spec (pair_relabel a b (σ a) (σ b) hab h)
   exact pair_fibre_eq w a b inv _ _ h₁.symm h₂.symm
 
-
 end OMA.Green4HighDegree
 end
 
@@ -918,7 +904,6 @@ theorem zero_of_swap_gradients [Nonempty X] (f : Perm X → ℝ) (hm : Marginals
   have cardpos : (0:ℝ) < Fintype.card (Perm X) := by exact_mod_cast Fintype.card_pos
   exact fun σ => (same σ).trans ((mul_eq_zero.mp z).resolve_left cardpos.ne')
 
-
 end OMA.Green4HighDegree
 end
 
@@ -940,14 +925,12 @@ theorem edge_triangle (hm : 4 ≤ Fintype.card X) (F : X → X → ℝ)
     F i j + F j k + F k i = 0 := by
   have diag (i : X) : F i i = 0 := by linarith only [skew i i]
   by_cases hij : i=j
-  · subst j; linarith only [diag i,skew k i]
+  · grind
   by_cases hik : i=k
-  · subst k; linarith only [diag i,skew i j]
+  · grind
   by_cases hjk : j=k
-  · subst k; linarith only [diag j,skew i j]
-  have sz : ({i,j,k}:Finset X).card < (Finset.univ : Finset X).card := by
-    rw [Finset.card_univ]
-    exact lt_of_le_of_lt Finset.card_le_three (by omega)
+  · grind
+  have sz : ({i,j,k}:Finset X).card < (Finset.univ : Finset X).card := by grind
   obtain ⟨l,_,hl⟩ := Finset.exists_mem_notMem_of_card_lt_card sz
   have hli : l≠i := fun h => hl (by simp [h])
   have hlj : l≠j := fun h => hl (by simp [h])
@@ -961,17 +944,6 @@ theorem edge_gradient (hm : 4 ≤ Fintype.card X) (F : X → X → ℝ)
     (skew : ∀ i j, F i j = -F j i) (rectangle : RectanglesZero F) (base i j : X) :
     F i j = F i base - F j base := by
   linarith only [edge_triangle hm F skew rectangle i j base, skew base i]
-
-/-- A centered alternating edge kernel cannot have degree one unless it vanishes. -/
-theorem edge_zero_of_centered (hm : 4 ≤ Fintype.card X) (F : X → X → ℝ)
-    (skew : ∀ i j, F i j = -F j i) (rectangle : RectanglesZero F)
-    (rows : ∀ i, ∑ j, F i j = 0) (i j : X) : F i j = 0 := by
-  have point (z : X) : F i z-F j z = F i j := (edge_gradient hm F skew rectangle z i j).symm
-  have sum := Finset.sum_congr (s₁ := (univ : Finset X)) rfl (fun z _ => point z)
-  rw [Finset.sum_sub_distrib, rows, rows] at sum
-  simp only [sub_self, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at sum
-  exact (mul_eq_zero.mp sum.symm).resolve_left (by exact_mod_cast (show Fintype.card X ≠ 0 by omega))
-
 
 end OMA.Green4HighDegree
 end
@@ -1000,7 +972,6 @@ theorem zero_of_double_swap (hm : 4 ≤ Fintype.card X) (f : Perm X → ℝ)
     (hzero : MarginalsZero f) (H : DoubleSwapZero f) : ∀ σ, f σ = 0 := by
   haveI : Nonempty X := Fintype.card_pos_iff.mp (by omega)
   exact zero_of_swap_gradients f hzero (gradient_of_double_swap hm H)
-
 
 end OMA.Green4HighDegree
 end
@@ -1050,53 +1021,7 @@ abbrev Permutation (X : Type*) := Equiv.Perm X
 
 def parity (g : Permutation X) : ℝ := ((Equiv.Perm.sign g : ℤˣ) : ℤ)
 
-theorem parity_mul (g t : Permutation X) : parity (g*t) = parity g * parity t := by
-  simp [parity]
-
-theorem parity_eq_one {g : Permutation X} (h : Equiv.Perm.sign g = 1) : parity g = 1 := by
-  simp [parity,h]
-
-theorem parity_eq_neg_one {g : Permutation X} (h : Equiv.Perm.sign g = -1) : parity g = -1 := by
-  simp [parity,h]
-
-theorem parity_sq (g : Permutation X) : parity g * parity g = 1 := by
-  rcases Int.units_eq_one_or (Equiv.Perm.sign g) with h | h
-  · simp [parity_eq_one h]
-  · simp [parity_eq_neg_one h]
-
 def twist (f : Permutation X → ℝ) : Permutation X → ℝ := fun g => parity g * f g
-
-theorem twist_involutive : Function.Involutive (twist (X := X)) := by
-  intro f
-  funext g
-  simp only [twist, ← mul_assoc, parity_sq, one_mul]
-
-def twistEquiv : (Permutation X → ℝ) ≃ₗ[ℝ] (Permutation X → ℝ) where
-  toFun := twist
-  invFun := twist
-  left_inv := twist_involutive
-  right_inv := twist_involutive
-  map_add' f b := funext fun g => mul_add _ _ _
-  map_smul' c f := by
-    funext g
-    change parity g*(c*f g) = c*(parity g*f g)
-    ring
-
-theorem right_twist (t : Permutation X) (f : Permutation X → ℝ) :
-    (fun g => twist f (g*t)) = parity t • twist (fun g => f (g*t)) := by
-  funext g
-  change parity (g*t) * f (g*t) = parity t * (parity g * f (g*t))
-  rw [parity_mul]
-  ring
-
-theorem twist_stable (W : Submodule ℝ (Permutation X → ℝ))
-    (hs : ∀ (t : Permutation X) (f : Permutation X → ℝ), f ∈ W → (fun g => f (g*t)) ∈ W)
-    (t : Permutation X) (F : Permutation X → ℝ) (hF : F ∈ W.map twistEquiv.toLinearMap) :
-    (fun g => F (g*t)) ∈ W.map twistEquiv.toLinearMap := by
-  rcases hF with ⟨f,hf,rfl⟩
-  change (fun g => twist f (g*t)) ∈ _
-  rw [right_twist]
-  exact Submodule.smul_mem _ _ ⟨_,hs t f hf,rfl⟩
 
 /-- Both lanes of the one-coordinate constraints vanish, so their sum and difference do. -/
 theorem ordinary_and_twisted_marginals (f : Permutation X → ℝ)
@@ -1117,16 +1042,6 @@ theorem ordinary_and_twisted_marginals (f : Permutation X → ℝ)
   constructor
   · simp_rw [fun g => (pt g).1, Finset.sum_add_distrib, he, ho, add_zero]
   · simp_rw [fun g => (pt g).2, Finset.sum_sub_distrib, he, ho, sub_zero]
-
-/-- A double positive difference for two odd elements becomes the ordinary
-double negative difference after applying the sign character. -/
-theorem twist_double_difference (f : Permutation X → ℝ) (g t r : Permutation X)
-    (ht : Equiv.Perm.sign t = -1) (hr : Equiv.Perm.sign r = -1) :
-    twist f g - twist f (g*t) - twist f (g*r) + twist f (g*t*r) =
-      parity g * (f g + f (g*t) + f (g*r) + f (g*t*r)) := by
-  simp only [twist,parity_mul,parity_eq_neg_one ht,parity_eq_neg_one hr]
-  ring
-
 
 end OMA.Green4IndexTwo
 end
@@ -1163,17 +1078,12 @@ def rightRep (W : Submodule ℝ (Perm X → ℝ))
     change x.val (g*(t*s)) = x.val ((g*t)*s)
     rw [mul_assoc]
 
-theorem rightRep_apply (W : Submodule ℝ (Perm X → ℝ))
-    (stable : ∀ (t : Perm X) (x : Perm X → ℝ), x ∈ W → (fun g => x (g*t)) ∈ W)
-    (t : Perm X) (x : W) (g : Perm X) : (rightRep W stable t x).val g = x.val (g*t) := rfl
-
 theorem marginals_of_parity [Fintype X] [DecidableEq X] (f : Perm X → ℝ)
     (h : ∀ (ε : ℤˣ) (i j : X), (∑ g : Perm X,
       if Equiv.Perm.sign g = ε ∧ g i=j then f g else 0) = 0) :
     MarginalsZero f ∧ MarginalsZero (signTwist f) := by
   exact ⟨fun i j => (OMA.Green4IndexTwo.ordinary_and_twisted_marginals f h i j).1,
     fun i j => (OMA.Green4IndexTwo.ordinary_and_twisted_marginals f h i j).2⟩
-
 
 end OMA.Green4HighDegree
 end
@@ -1277,7 +1187,6 @@ theorem flip_test_plus (i j : ι) (v : V)
 
 end Operators
 
-
 end OMA.Green4HighDegree
 end
 
@@ -1323,9 +1232,7 @@ theorem relabel_marginal (e : X ≃ Y) (f : Equiv.Perm X → ℝ)
     _ = _ := by
       apply Finset.sum_congr rfl
       intro h _
-      have cond : e.permCongr h i = j ↔ h (e.symm i) = e.symm j := by
-        change e (h (e.symm i)) = j ↔ _
-        exact e.apply_eq_iff_eq_symm_apply
+      have cond : e.permCongr h i = j ↔ h (e.symm i) = e.symm j := by grind
       have val : relabel e f (e.permCongr h) = f h := congrArg f (e.permCongr.symm_apply_apply h)
       simp only [Equiv.Perm.sign_permCongr, cond, val]
 
@@ -1359,7 +1266,6 @@ theorem symmetric_floor_relabel (e : X ≃ Y) (d : ℕ)
   · intro b hb ε i j
     rcases hb with ⟨f,hf,rfl⟩
     exact (relabel_marginal e f ε i j).trans (marg f hf ε _ _)
-
 
 end OMA.Green4IndexTwo
 end
@@ -1413,7 +1319,6 @@ theorem symmetric_matching_floor (ι β : Type*) [Fintype ι] [DecidableEq ι]
   have h : (⟨f,hf⟩ : W) = 0 := (Submodule.mem_bot ℝ).mp
     (trivial (Submodule.mem_top : (⟨f,hf⟩ : W) ∈ (⊤ : Submodule ℝ W)))
   exact (Submodule.mem_bot ℝ).mpr (congrArg Subtype.val h)
-
 
 end OMA.Green4HighDegree
 end
@@ -1529,9 +1434,7 @@ theorem alternating_cover {X : Type*} [Fintype X] [DecidableEq X] (s : Equiv.Per
     rw [Equiv.Perm.mem_alternatingGroup, map_mul, map_inv, hs, hg'.resolve_left hg]
     norm_num
 
-
 end OMA.Green4IndexTwo
-
 
 /- Restriction of finite permutation sums to either parity, by a coset chart. -/
 
@@ -1578,24 +1481,6 @@ theorem sign_coordinate_sum (F : Equiv.Perm X → ℝ)
         by_cases hg : Equiv.Perm.sign g = Equiv.Perm.sign r <;> simp [test,hg]
       _ = _ := (sum_on_right_coset (alternatingGroup X) r (fun g => if g i=j then F g else 0)).trans (charts r i j)
   · exact Finset.sum_eq_zero fun g _ => if_neg fun hg => hr ⟨g,hg.1⟩
-
-theorem parity_coordinate_sum (F : Equiv.Perm X → ℝ)
-    (charts : ∀ (r : Equiv.Perm X) (i j : X),
-      (∑ h : alternatingGroup X, if ((h.val*r) i = j) then F (h.val*r) else 0) = 0)
-    (b : Bool) (i j : X) :
-    (∑ g : Equiv.Perm X, if (g ∈ alternatingGroup X ↔ b = true) ∧ g i=j then F g else 0) = 0 := by
-  classical
-  cases b with
-  | true => simpa using sign_coordinate_sum F charts 1 i j
-  | false =>
-    have parity (g : Equiv.Perm X) : g ∉ alternatingGroup X ↔ Equiv.Perm.sign g = -1 := by
-      rw [Equiv.Perm.mem_alternatingGroup]
-      rcases Int.units_eq_one_or (Equiv.Perm.sign g) with h | h <;> simp [h]
-    have key (g : Equiv.Perm X) : (g ∈ alternatingGroup X ↔ false = true) ↔ Equiv.Perm.sign g = -1 := by
-      simpa only [Bool.false_eq_true, iff_false] using parity g
-    simp_rw [key]
-    exact sign_coordinate_sum F charts (-1) i j
-
 
 end OMA.Green4IndexTwo
 
@@ -1644,7 +1529,6 @@ theorem alternating_gap_of_symmetric (a b : X) (hab : a ≠ b) (d : ℕ)
   obtain ⟨V,hV,hs,hm,hd⟩ := alternating_lift a b hab W hW stable marg
   exact (symmetric V hV hs hm).trans hd
 
-
 end OMA.Green4IndexTwo
 end
 
@@ -1658,9 +1542,6 @@ def matchAlphabet (m : ℕ) : Fin m ≃ ((Fin (m/2) × Bool) ⊕ Fin (m%2)) :=
     finProdFinEquiv.symm.trans ((Equiv.refl _).prodCongr finTwoEquiv)
   let dimensions : m = (m/2)*2 + m%2 := by omega
   ((finCongr dimensions).trans finSumFinEquiv.symm).trans (pairs.sumCongr (Equiv.refl _))
-
-theorem card_matchAlphabet (m : ℕ) : Fintype.card ((Fin (m/2) × Bool) ⊕ Fin (m%2)) = m := by
-  simpa only [Fintype.card_fin] using (Fintype.card_congr (matchAlphabet m)).symm
 
 /-- Two-element subsets of the matching already give a quadratic lower bound. -/
 theorem sq_le_sixteen_mul_choose_half {m : ℕ} (hm : 8 ≤ m) : m^2 ≤ 16 * (m/2).choose 2 := by
@@ -1676,7 +1557,6 @@ theorem sq_le_sixteen_mul_choose_half {m : ℕ} (hm : 8 ≤ m) : m^2 ≤ 16 * (m
         rw [Nat.choose_two_right,show 4+q-1=3+q by omega]
         omega
       nlinarith only [hf,Nat.zero_le q,Nat.zero_le (q*q)]
-
 
 end OMA.Green4IndexTwo
 end
@@ -1704,7 +1584,6 @@ theorem alternating_quadratic_floor {m : ℕ} (hm : 8 ≤ m)
   have scaled := sq_le_sixteen_mul_choose_half hm
   omega
 
-
 end OMA.Green4IndexTwo
 end
 
@@ -1727,7 +1606,6 @@ theorem alternating_regular_high_gap {m : ℕ} (hm : 10 ≤ m)
   simpa only [Fintype.card_fin] using
     symmetric_matching_floor (Fin (m/2)) (Fin (m%2))
       (by simp only [Fintype.card_fin]; omega)
-
 
 end OMA.Green4HighDegree
 end
@@ -1826,18 +1704,11 @@ theorem one_fibre_card {m : ℕ} (i j : Fin m) :
 
 theorem two_fibre_card {m : ℕ} (i k j l : Fin m) (hik : i ≠ k) (hjl : j ≠ l) :
     {σ : Equiv.Perm (Fin m) | σ i=j ∧ σ k=l}.ncard = (m-2).factorial := by
-  have hm : 2 ≤ m := by
-    by_contra! h
-    apply hik
-    apply Fin.ext
-    have := i.isLt
-    have := k.isLt
-    omega
+  have hm : 2 ≤ m := by grind
   obtain ⟨n,rfl⟩ : ∃ n, m=n+2 := ⟨m-2, by omega⟩
   have h := two_scaled i k j l hik hjl
   apply Nat.eq_of_mul_eq_mul_left (by positivity : 0 < (n+2)*(n+1))
   simpa [Nat.factorial_succ, Nat.mul_assoc] using h
-
 
 end OMA.UniformPerm
 end
@@ -1871,14 +1742,14 @@ theorem weightSum_col {m : ℕ} (f : Equiv.Perm (Fin m) → ℝ) (j : Fin m) :
   intro σ _
   simp [← σ.eq_symm_apply]
 
-theorem centered_row {m : ℕ} (f : Equiv.Perm (Fin m) → ℝ) (hm : 0 < m) (i : Fin m) :
+theorem centered_row {m : ℕ} (f : Equiv.Perm (Fin m) → ℝ) (i : Fin m) (hm : 0 < m := by omega) :
     ∑ j, centered f i j = 0 := by
   simp only [centered,Finset.sum_sub_distrib,weightSum_row,Finset.sum_const,Finset.card_univ,
     Fintype.card_fin,nsmul_eq_mul]
   field_simp [Nat.cast_ne_zero.mpr hm.ne']
   ring
 
-theorem centered_col {m : ℕ} (f : Equiv.Perm (Fin m) → ℝ) (hm : 0 < m) (j : Fin m) :
+theorem centered_col {m : ℕ} (f : Equiv.Perm (Fin m) → ℝ) (j : Fin m) (hm : 0 < m := by omega) :
     ∑ i, centered f i j = 0 := by
   simp only [centered,Finset.sum_sub_distrib,weightSum_col,Finset.sum_const,Finset.card_univ,
     Fintype.card_fin,nsmul_eq_mul]
@@ -1897,7 +1768,6 @@ theorem sum_erase_erase {m : ℕ} (c : Fin m → Fin m → ℝ) (row : ∀ i, �
   have h := Finset.sum_erase_add Finset.univ (fun k => c k j) (Finset.mem_univ i)
   rw [col] at h
   linarith
-
 
 end OMA.Green4Parseval
 end
@@ -1936,8 +1806,7 @@ theorem sum_fibre_indicator {m : ℕ} (A : Set (alternatingGroup (Fin m))) (i j 
   unfold indicator
   have h : σ ∈ Subtype.val '' {g ∈ A | g.val i = j} ↔ σ i = j ∧ σ ∈ Subtype.val '' A := by
     constructor
-    · rintro ⟨g,⟨ha,he⟩,rfl⟩
-      exact ⟨he,g,ha,rfl⟩
+    · grind
     · rintro ⟨he,g,ha,rfl⟩
       exact ⟨g,⟨ha,he⟩,rfl⟩
   by_cases he : σ i = j <;> simp [he,h]
@@ -1966,7 +1835,6 @@ theorem lambda_mul_coefficient (m : ℕ) (hm : 2 ≤ m) (a b : ℝ) :
   rw [hf]
   have hfac : (0:ℝ) < (m-1).factorial := by positivity
   field_simp [hm0.ne', hfac.ne', (sub_pos.mpr hm1).ne']
-
 
 end OMA.Green4Parseval
 end
@@ -2036,9 +1904,7 @@ theorem conditional_linear_expand {m : ℕ} (c : Fin m → Fin m → ℝ) (i j :
   classical
   have h := sum_linear_mul c (fun σ : Equiv.Perm (Fin m) => if σ i=j then (1:ℝ) else 0)
   convert h using 1
-  · apply Finset.sum_congr rfl
-    intro σ _
-    by_cases e : σ i = j <;> simp [e]
+  · grind
   · apply Finset.sum_congr rfl
     intro k _
     apply Finset.sum_congr rfl
@@ -2073,10 +1939,7 @@ theorem conditional_linear {m : ℕ} (c : Fin m → Fin m → ℝ)
     simp only [F, and_self]
     exact_mod_cast OMA.UniformPerm.one_fibre_card i j
   have offrow {l} (h : l ≠ j) : F i l = 0 := by
-    have hz : {σ : Equiv.Perm (Fin m) | σ i = j ∧ σ i = l} = ∅ := by
-      apply Set.eq_empty_iff_forall_notMem.mpr
-      rintro σ ⟨hj,hl⟩
-      exact h (hl.symm.trans hj)
+    have hz : {σ : Equiv.Perm (Fin m) | σ i = j ∧ σ i = l} = ∅ := by grind
     simp [F,hz]
   have offcol {k} (h : k ≠ i) : F k j = 0 := by
     have hz : {σ : Equiv.Perm (Fin m) | σ i = j ∧ σ k = j} = ∅ := by
@@ -2105,7 +1968,6 @@ theorem conditional_linear {m : ℕ} (c : Fin m → Fin m → ℝ)
   rw [fst,rest]
   ring
 
-
 end OMA.Green4Parseval
 end
 
@@ -2131,11 +1993,11 @@ theorem coefficient_frobenius_bound {m : ℕ} (hm : 2 ≤ m) (A : Set (alternati
   have row (i : Fin m) : ∑ j, coefficient A i j = 0 := by
     suffices gain * (∑ j, coefficient A i j) = 0 from (mul_eq_zero.mp this).resolve_left hg.ne'
     simp_rw [Finset.mul_sum, scaled]
-    exact centered_row f (by omega) i
+    exact centered_row f i
   have col (j : Fin m) : ∑ i, coefficient A i j = 0 := by
     suffices gain * (∑ i, coefficient A i j) = 0 from (mul_eq_zero.mp this).resolve_left hg.ne'
     simp_rw [Finset.mul_sum, scaled]
-    exact centered_col f (by omega) j
+    exact centered_col f j
   have hdata (i j : Fin m) : (∑ σ : Equiv.Perm (Fin m), if σ i=j then f σ else 0) =
       gain * coefficient A i j + (∑ σ, f σ) / (m:ℝ) := by
     change weightSum f i j = _
@@ -2155,7 +2017,6 @@ theorem coefficient_frobenius_bound {m : ℕ} (hm : 2 ≤ m) (A : Set (alternati
   rw [← mul_assoc, identity] at result
   rw [← mul_div_assoc, le_div_iff₀ hpos, mul_comm]
   exact result
-
 
 end OMA.Green4Parseval
 end
@@ -2244,11 +2105,11 @@ theorem centered_coefficients {m : ℕ} (hm : 2 ≤ m) (A : Set (alternatingGrou
   · intro i
     apply (mul_eq_zero.mp ?_).resolve_left hg.ne'
     simp_rw [Finset.mul_sum, rescale]
-    exact centered_row _ (by omega) i
+    exact centered_row _ i
   · intro j
     apply (mul_eq_zero.mp ?_).resolve_left hg.ne'
     simp_rw [Finset.mul_sum, rescale]
-    exact centered_col _ (by omega) j
+    exact centered_col _ j
 
 theorem normalized_triple {m : ℕ} (hm : 2 ≤ m)
     (A B D : Set (alternatingGroup (Fin m))) :
@@ -2282,7 +2143,6 @@ theorem normalized_triple {m : ℕ} (hm : 2 ≤ m)
   have hG : G = (m.factorial : ℝ)/((m:ℝ)-1) := lambda_eq m hm
   rw [hG]
   field_simp
-
 
 end OMA.Green4Triple
 end
@@ -2368,19 +2228,13 @@ theorem normalized_product_count {m : ℕ} (A B D : Set (alternatingGroup (Fin m
   unfold productProbability
   congr 1
   have one (a b : alternatingGroup (Fin m)) : indicator D (a*b).val = if a*b ∈ D then 1 else 0 := by
-    have e : (a*b).val ∈ Subtype.val '' D ↔ a*b ∈ D := by
-      constructor
-      · rintro ⟨g,hg,eq⟩
-        exact (Subtype.val_injective eq) ▸ hg
-      · exact fun h => ⟨a*b,h,rfl⟩
+    have e : (a*b).val ∈ Subtype.val '' D ↔ a*b ∈ D := by grind
     simp only [indicator,e]
   simp only [one]
   rw [Set.ncard_eq_toFinset_card']
   let F := (A.toFinset ×ˢ B.toFinset).filter (fun p => p.1 * p.2 ∈ D)
   have he : {p : alternatingGroup (Fin m) × alternatingGroup (Fin m) |
-    p.1 ∈ A ∧ p.2 ∈ B ∧ p.1*p.2 ∈ D}.toFinset = F := by
-    ext p
-    simp [F, and_assoc]
+    p.1 ∈ A ∧ p.2 ∈ B ∧ p.1*p.2 ∈ D}.toFinset = F := by grind
   rw [he]
   simp only [F,Finset.card_filter,Nat.cast_sum,Nat.cast_ite,Nat.cast_one,Nat.cast_zero,Finset.sum_product]
 
@@ -2398,7 +2252,6 @@ theorem residual_identity {m : ℕ} (hm : 2 ≤ m) (A B D : Set (alternatingGrou
   unfold paperMass
   have hp : (m.factorial:ℝ) ≠ 0 := by positivity
   field_simp
-
 
 end OMA.Green4Triple
 end
@@ -2448,16 +2301,6 @@ theorem gram_rightTranslate (f v : G → ℝ) (t : G) :
   rw [transpose_kernel, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     mulVec_rightTranslate, mulVec_rightTranslate]
 
-theorem triple_count (f b d : G → ℝ) :
-    (∑ x, ∑ y, kernel f x y * b y * d x) = ∑ y, ∑ g, f g * b y * d (g*y) := by
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y _
-  calc
-    _ = ∑ g, kernel f (g*y) y * b y * d (g*y) :=
-      (Equiv.sum_comp (Equiv.mulRight y) (fun z => kernel f z y * b y * d z)).symm
-    _ = _ := by simp [kernel,mul_assoc]
-
 section Action
 
 variable [MulAction G X] [DecidableEq X]
@@ -2481,16 +2324,7 @@ theorem mulVec_coordinate (f : G → ℝ) (i j : X) (x : G) :
         exact eq_comm
       simp [kernel,coordinate,test,mul_assoc]
 
-theorem gram_kills_coordinate (f : G → ℝ)
-    (hf : ∀ i j : X, (∑ g : G, if g • i = j then f g else 0) = 0) (i j : X) :
-    ((kernel f)ᵀ * kernel f).mulVec (coordinate i j) = 0 := by
-  have h : (kernel f).mulVec (coordinate i j) = 0 := by
-    funext x
-    exact (mulVec_coordinate f i j x).trans (hf j (x • i))
-  rw [← Matrix.mulVec_mulVec, h, Matrix.mulVec_zero]
-
 end Action
-
 
 end OMA.Green4HighDegree
 end
@@ -2531,11 +2365,6 @@ theorem indicator_energy {G : Type*} [Fintype G] (A : Set G) :
   simp only [energy,ite_pow,one_pow,zero_pow (by decide : (2:ℕ) ≠ 0),Finset.sum_boole,
     Set.filter_mem_univ_eq_toFinset,← Set.ncard_eq_toFinset_card']
 
-theorem inv_indicator_energy {G : Type*} [Group G] [Fintype G] (B : Set G) :
-    energy (fun b => if b⁻¹∈B then 1 else 0) = (B.ncard : ℝ) := by
-  rw [← indicator_energy B]
-  exact Equiv.sum_comp (Equiv.inv G) (fun b => (if b∈B then (1:ℝ) else 0)^2)
-
 theorem normalize_cut {S F X Y Z m L : ℝ} (hF : 0 < F) (hm : 0 < m) (hL : 0 ≤ L)
     (hX : 0 ≤ X) (hY : 0 ≤ Y) (hZ : 0 ≤ Z) (h : S^2*m^2 ≤ L^2*F*X*Y*Z) :
     |S/F^2| ≤ L/m*Real.sqrt ((X/F)*(Y/F)*(Z/F)) := by
@@ -2546,7 +2375,6 @@ theorem normalize_cut {S F X Y Z m L : ℝ} (hF : 0 < F) (hm : 0 < m) (hL : 0 �
     _ = (S^2*m^2)/(m^2*F^4) := by field_simp
     _ ≤ (L^2*F*X*Y*Z)/(m^2*F^4) := div_le_div_of_nonneg_right h (by positivity)
     _ = _ := by field_simp
-
 
 end OMA.Green4Triple
 end
@@ -2605,7 +2433,6 @@ theorem registered_of_residual_cut (gap : HighCutGap)
   exact normalize_cut (by positivity) (by exact_mod_cast (show 0 < m by omega)) hL
     (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _) comparison
 
-
 end OMA.Green4Triple
 end
 
@@ -2614,32 +2441,15 @@ section
 the corresponding symmetric-group count, including coincident coordinates. -/
 
 namespace OMA.Green4Alt
+export OMA.UniformPerm (uniform_card)
 
 open scoped Classical
-
-private theorem uniform_card {G X : Type*} [Group G] [Fintype G] [Fintype X]
-    [MulAction G X] [MulAction.IsPretransitive G X] (x y : X) :
-    Fintype.card X * {g : G | g • x = y}.ncard = Fintype.card G := by
-  classical
-  let F (v : X) := {g : G // g • x = v}
-  have eq (v : X) : Fintype.card (F v) = Fintype.card (F y) := by
-    obtain ⟨b,hb⟩ := MulAction.exists_smul_eq G v y
-    exact Fintype.card_congr {
-      toFun := fun g => ⟨b*g.1, by rw [mul_smul, g.2, hb]⟩
-      invFun := fun g => ⟨b⁻¹*g.1, by rw [mul_smul, g.2, ← hb, inv_smul_smul]⟩
-      left_inv := fun g => Subtype.ext (inv_mul_cancel_left b g.1)
-      right_inv := fun g => Subtype.ext (mul_inv_cancel_left b g.1) }
-  have hsum := Fintype.card_congr (Equiv.sigmaFiberEquiv (fun g : G => g • x))
-  rw [Fintype.card_sigma] at hsum
-  change (∑ v : X, Fintype.card (F v)) = _ at hsum
-  have ey : Fintype.card (F y) = {g : G | g • x = y}.ncard := Set.fintypeCard_eq_ncard _
-  simpa only [eq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.cast_id, ey] using hsum
 
 private def pair {m : ℕ} (i k : Fin m) (h : i ≠ k) : Fin 2 ↪ Fin m where
   toFun := ![i,k]
   inj' := by intro a b e; fin_cases a <;> fin_cases b <;> simp_all
 
-theorem alt_card {m : ℕ} (hm : 2 ≤ m) :
+theorem alt_card {m : ℕ} (hm : 2 ≤ m := by omega) :
     2*Fintype.card (alternatingGroup (Fin m)) = m.factorial := by
   haveI : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.mpr hm
   simpa only [← Nat.card_eq_fintype_card, Nat.card_perm, Nat.card_fin] using
@@ -2654,7 +2464,7 @@ theorem alt_one_card {m : ℕ} (hm : 4 ≤ m) (i j : Fin m) :
   have v := OMA.UniformPerm.one_scaled i j
   rw [OMA.UniformPerm.one_fibre_card] at v
   have eq : m * (2 * {g : alternatingGroup (Fin m) | g.val i=j}.ncard) = m * (m-1).factorial := by
-    rw [← mul_left_comm, u, alt_card (by omega), v]
+    rw [← mul_left_comm, u, alt_card, v]
   exact_mod_cast Nat.eq_of_mul_eq_mul_left (show 0 < m by omega) eq
 
 theorem alt_two_card {m : ℕ} (hm : 4 ≤ m) (i k j l : Fin m) (hik : i ≠ k) (hjl : j ≠ l) :
@@ -2664,17 +2474,7 @@ theorem alt_two_card {m : ℕ} (hm : 4 ≤ m) (i k j l : Fin m) (hik : i ≠ k) 
     alternatingGroup.isMultiplyPretransitive (Fin m)
   letI : MulAction.IsMultiplyPretransitive (alternatingGroup (Fin m)) (Fin m) 2 :=
     MulAction.isMultiplyPretransitive_of_le (n:=Nat.card (Fin m)-2) (by rw [nc]; omega) (Nat.sub_le _ _)
-  letI pairTrans : MulAction.IsPretransitive (alternatingGroup (Fin m)) (Fin 2 ↪ Fin m) := by
-    constructor
-    intro x y
-    obtain ⟨g,hx,hy⟩ := (MulAction.is_two_pretransitive_iff (G:=alternatingGroup (Fin m)) (α:=Fin m)).mp
-      (inferInstance : MulAction.IsMultiplyPretransitive (alternatingGroup (Fin m)) (Fin m) 2)
-      (x.injective.ne (by decide : (0:Fin 2) ≠ 1))
-      (y.injective.ne (by decide : (0:Fin 2) ≠ 1))
-    refine ⟨g, Function.Embedding.ext (fun v => ?_)⟩
-    fin_cases v
-    · exact hx
-    · exact hy
+  letI pairTrans : MulAction.IsPretransitive (alternatingGroup (Fin m)) (Fin 2 ↪ Fin m) := by grind
   have lift : {σ : alternatingGroup (Fin m) | σ • pair i k hik = pair j l hjl} =
       {σ : alternatingGroup (Fin m) | σ.val i=j ∧ σ.val k=l} := by
     ext σ
@@ -2697,7 +2497,7 @@ theorem alt_two_card {m : ℕ} (hm : 4 ≤ m) (i k j l : Fin m) (hik : i ≠ k) 
   rw [OMA.UniformPerm.two_fibre_card i k j l hik hjl] at v
   rw [mul_comm (m-1) m] at counted
   have eq : (m*(m-1)) * (2 * {g : alternatingGroup (Fin m) | g.val i=j ∧ g.val k=l}.ncard) =
-      (m*(m-1)) * (m-2).factorial := by rw [← mul_left_comm,counted,alt_card (by omega),v]
+      (m*(m-1)) * (m-2).factorial := by rw [← mul_left_comm,counted,alt_card,v]
   exact_mod_cast Nat.eq_of_mul_eq_mul_left (Nat.mul_pos (by omega) (by omega)) eq
 
 theorem alt_joint_half {m : ℕ} (hm : 4 ≤ m) (i k j l : Fin m) :
@@ -2720,7 +2520,6 @@ theorem alt_joint_half {m : ℕ} (hm : 4 ≤ m) (i k j l : Fin m) :
       simp
     · rw [alt_two_card hm _ _ _ _ hik hjl, OMA.UniformPerm.two_fibre_card _ _ _ _ hik hjl]
 
-
 end OMA.Green4Alt
 end
 
@@ -2732,6 +2531,7 @@ open Finset OMA.Green4Parseval
 open scoped Classical
 
 namespace OMA.Green4Alt
+export OMA.UniformPerm (uniform_card)
 
 noncomputable def cell {m : ℕ} (f : alternatingGroup (Fin m) → ℝ) (i j : Fin m) : ℝ :=
   ∑ g, if g.val i=j then f g else 0
@@ -2753,7 +2553,6 @@ private theorem weighted_pred {X : Type*} [Fintype X] (P : X → Prop) [Decidabl
   rw [← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul,Set.ncard_eq_toFinset_card']
   have eq : (Finset.univ.filter P) = {x | P x}.toFinset := by ext x; simp
   rw [eq]
-
 
 theorem cells_expand {m : ℕ} {X : Type*} [Fintype X] (v : X → Equiv.Perm (Fin m))
     (c : Fin m → Fin m → ℝ) (i j : Fin m) :
@@ -2783,8 +2582,7 @@ theorem cell_memInd {m : ℕ} (D : Set (alternatingGroup (Fin m))) (i j : Fin m)
   unfold cell memInd
   have eq (g : alternatingGroup (Fin m)) :
       (if g.val i=j then (if g∈D then (1:ℝ) else 0) else 0) =
-        if g ∈ {h ∈ D | h.val i=j} then 1 else 0 := by
-    by_cases p : g∈D <;> simp [p]
+        if g ∈ {h ∈ D | h.val i=j} then 1 else 0 := by grind
   simp_rw [eq]
   rw [Finset.sum_boole,Set.ncard_eq_toFinset_card']
   have fs : (Finset.univ.filter (fun g : alternatingGroup (Fin m) => g ∈ {h ∈ D | h.val i=j})) =
@@ -2860,7 +2658,6 @@ theorem residual_energy {m : ℕ} (hm : 4 ≤ m) (D : Set (alternatingGroup (Fin
   simp only [decomp,sum_add_distrib,← mul_sum,orth,mul_zero,add_zero] at indSq
   linarith
 
-
 end OMA.Green4Alt
 end
 
@@ -2869,17 +2666,14 @@ section
 the exact factorial-normalized estimate in KLM Proposition 2.14. -/
 
 open Filter OMA.Green4HighDegree OMA.Green4Pair OMA.Green4Alt
+open OMA.UniformPerm (uniform_card)
 open scoped Classical
 
 namespace OMA.Green4Triple
 
 theorem residual_even {m : ℕ} (D : Set (alternatingGroup (Fin m))) (g : alternatingGroup (Fin m)) :
     OMA.Green4Alt.residual D g = altResidual D g.val := by
-  have e : g.val ∈ Subtype.val '' D ↔ g ∈ D := by
-    constructor
-    · rintro ⟨a,ha,eq⟩
-      exact Subtype.val_injective eq ▸ ha
-    · exact fun h => ⟨g,h,rfl⟩
+  have e : g.val ∈ Subtype.val '' D ↔ g ∈ D := by grind
   simp only [OMA.Green4Alt.residual,OMA.Green4Alt.memInd,OMA.Green4Alt.mass,altResidual,
     OMA.Green4Parseval.indicator,e,paperMass]
 
@@ -2892,7 +2686,6 @@ theorem registered_of_high_cut (gap : HighCutGap) :
   · intro i j
     simpa only [OMA.Green4Alt.cell, ← residual_even] using residual_cell_zero hm D i j
   · simpa only [energy, ← residual_even] using residual_energy hm D
-
 
 end OMA.Green4Triple
 end
@@ -2966,30 +2759,11 @@ theorem gram_norm_bound (L : E →ₗ[ℝ] F) (d : ℕ)
   have h := rayleigh_mul_le_trace (LinearMap.isPositive_adjoint_comp_self L) d hgap x
   simpa only [LinearMap.comp_apply, LinearMap.adjoint_inner_right, real_inner_self_eq_norm_sq] using h
 
-
 theorem gram_trace_eq_basis_energy {ι : Type*} [Fintype ι] (L : E →ₗ[ℝ] F)
     (b : OrthonormalBasis ι ℝ E) :
     LinearMap.trace ℝ E (L.adjoint.comp L) = ∑ i, ‖L (b i)‖^2 := by
   rw [LinearMap.trace_eq_sum_inner _ b]
   simp only [LinearMap.comp_apply, LinearMap.adjoint_inner_right, real_inner_self_eq_norm_sq]
-
-/-- On a part of the regular representation whose positive Gram eigenspaces
-have dimension at least `d`, the norm loses the factor `sqrt d`. -/
-theorem gram_operator_bound (L : E →ₗ[ℝ] F) (d : ℕ) (hd : 0 < d)
-    (hgap : ∀ u : ℝ, 0 < u → HasEigenvalue (L.adjoint.comp L) u →
-      d ≤ Module.finrank ℝ (eigenspace (L.adjoint.comp L) u)) :
-    ‖L.toContinuousLinearMap‖ ≤ Real.sqrt (LinearMap.trace ℝ E (L.adjoint.comp L) / d) := by
-  have hd' : (0:ℝ) < d := by exact_mod_cast hd
-  have htr : 0 ≤ LinearMap.trace ℝ E (L.adjoint.comp L) := by
-    rw [gram_trace_eq_basis_energy L (stdOrthonormalBasis ℝ E)]
-    exact Finset.sum_nonneg fun _ _ => sq_nonneg _
-  apply ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _)
-  intro x
-  change ‖L x‖ ≤ _
-  apply le_of_sq_le_sq _ (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
-  rw [mul_pow, Real.sq_sqrt (div_nonneg htr hd'.le), div_mul_eq_mul_div, le_div_iff₀ hd']
-  simpa only [mul_comm (d:ℝ) _] using gram_norm_bound L d hgap x
-
 
 end OMA.Green4Multiplicity
 end
@@ -3024,7 +2798,6 @@ theorem gram_bound_of_invariant_gap (L : E →ₗ[ℝ] F) (d : ℕ)
     simpa only [eq, smul_smul, inv_mul_cancel₀ hμ.ne', one_smul] using hmem
   · intro i y hy
     rw [mem_eigenspace_iff, hcomm, mem_eigenspace_iff.mp hy, map_smul]
-
 
 end OMA.Green4Multiplicity
 end
@@ -3085,7 +2858,6 @@ theorem product_test (f a b : G → ℝ) :
     _ = ∑ y : G, a x*b y⁻¹*f (x*y⁻¹) := Finset.sum_congr rfl (fun y _ => by simp [kernel]; ring)
     _ = _ := Equiv.sum_comp (Equiv.inv G) (fun y => a x*b y*f (x*y))
 
-
 end OMA.Green4HighDegree
 end
 
@@ -3120,7 +2892,6 @@ theorem invariant_gap_transport (e : E ≃ₗ[ℝ] P) (ρ : ι → E →ₗ[ℝ]
     rintro i _ ⟨x,hx,rfl⟩
     exact ⟨ρ i x,stab i x hx,equivariance i x⟩
   exact (gap W' hn hin hs).trans_eq (e.finrank_map_eq W)
-
 
 end OMA.Green4Multiplicity
 end
@@ -3198,7 +2969,6 @@ theorem finite_cut_of_dimension_gap {d : ℕ} (gap : GroupDimensionGap G X d) (f
   change ⟪u,(convolutionOp f) v⟫^2 * d ≤ _
   linarith only [ce,be]
 
-
 end OMA.Green4HighDegree
 end
 
@@ -3232,7 +3002,6 @@ theorem registered_of_quadratic_dimension_gap (h : QuadraticDimensionGap) :
     OMA.Green4MixingSpectral.H1 :=
   registered_of_high_cut (cut_gap_of_dimension_gap h)
 
-
 end OMA.Green4Triple
 end
 
@@ -3261,7 +3030,6 @@ theorem quadratic_dimension_gap : OMA.Green4Triple.QuadraticDimensionGap := by
 theorem complete : OMA.Green4MixingSpectral.H1 :=
   OMA.Green4Triple.registered_of_quadratic_dimension_gap quadratic_dimension_gap
 
-
 end OMA.Green4HighDegree
 end
 
@@ -3277,8 +3045,6 @@ Keevash, Lifshitz and Minzer (arXiv:2205.15191), §§3.1–3.4; Sean Eberhard (a
 
 section
 /- The four-term trace bound gives the registered bounded negative-correlation estimate. -/
-
-
 
 section
 
@@ -3347,7 +3113,6 @@ theorem eventually_three_log_error (D L : ℝ) (k : ℕ) (hD : 0 < D) (hL : 0 �
   rw [div_le_div_iff₀ (Real.sqrt_pos.2 hm₀) hD]
   linarith only [mul_le_mul_of_nonneg_right hbound (by positivity : 0 ≤ a*b*c)]
 
-
 end OMA.Green4Fourier
 end
 
@@ -3390,7 +3155,6 @@ theorem eventually_absorb_trace_errors (L : ℝ) (k j : ℕ) (hL : 0 ≤ L) :
   have h₄ := herr a b c alo ha' blo hb' clo hc'
   unfold traceErrors
   linarith only [h₁,h₂,h₃,h₄]
-
 
 end OMA.Green4Fourier
 end
@@ -3452,7 +3216,6 @@ theorem trace_hypothesis_of_four_terms (H : FourTermTraceBound) :
   have analytic := htrace A B D posA posB posD
   linarith only [numerical,analytic]
 
-
 end OMA.Green4Fourier
 end
 end
@@ -3497,7 +3260,6 @@ theorem abs_contraction_le (B : Matrix I K ℝ) (A : Matrix K J ℝ) (D : Matrix
     _ ≤ ‖B*A‖ * ‖D‖ := abs_pairing_le _ _
     _ ≤ _ := mul_le_mul_of_nonneg_right (Matrix.frobenius_norm_mul B A) (norm_nonneg D)
 
-
 theorem contraction_nonneg (B : Matrix I K ℝ) (A : Matrix K J ℝ) (D : Matrix I J ℝ)
     (hB : ∀ i k, 0 ≤ B i k) (hA : ∀ k j, 0 ≤ A k j) (hD : ∀ i j, 0 ≤ D i j) :
     0 ≤ contraction B A D := by
@@ -3532,7 +3294,6 @@ theorem lower_of_signed_parts (Bp Bn : Matrix I K ℝ) (Ap An : Matrix K J ℝ)
     (abs_le.mp (abs_contraction_le Bn Ap Dp)).2, (abs_le.mp (abs_contraction_le Bp An Dp)).2,
     (abs_le.mp (abs_contraction_le Bp Ap Dn)).2, (abs_le.mp (abs_contraction_le Bn An Dn)).2]
 
-
 noncomputable def entryPositive (X : Matrix I J ℝ) : Matrix I J ℝ := X.map (fun x ↦ max x 0)
 
 noncomputable def entryNegative (X : Matrix I J ℝ) : Matrix I J ℝ := X.map (fun x ↦ max (-x) 0)
@@ -3541,9 +3302,8 @@ theorem signed_decomposition (X : Matrix I J ℝ) : entryPositive X - entryNegat
   ext i j
   change max (X i j) 0 - max (-(X i j)) 0 = X i j
   by_cases h : 0 ≤ X i j
-  · simp [max_eq_left h, max_eq_right (neg_nonpos.mpr h)]
-  · have h' := le_of_not_ge h
-    simp [max_eq_right h', max_eq_left (neg_nonneg.mpr h')]
+  · grind
+  · grind
 
 theorem norm_entryPositive_le (X : Matrix I J ℝ) : ‖entryPositive X‖ ≤ ‖X‖ := by
   rw [norm_eq_sqrt_sum, norm_eq_sqrt_sum]
@@ -3571,7 +3331,6 @@ theorem contraction_lower (B : Matrix I K ℝ) (A : Matrix K J ℝ) (D : Matrix 
   apply le_trans _ h
   apply neg_le_neg
   gcongr <;> apply norm_entryPositive_le
-
 
 end OMA.Green4MatrixTrace
 end
@@ -3671,13 +3430,7 @@ theorem norm_errors_le_traceErrors {m L a b c uA uB uC vA vB vC : ℝ} (k : ℕ)
     (by linarith only [vBb]) (by linarith only [vAb]) (by linarith only [vCb])
   have fac : 0 ≤ 4*L^3*(a*b*c)/Real.sqrt m := by positivity
   have logBound := mul_le_mul_of_nonneg_left (log_triple k ha ha' hb hb' hc hc') fac
-  have allneg : vB*vA*vC/(m-1)^2 ≤ 4*L^3*(a*b*c)*Real.log (1/(a*b*c))^(3*k)/Real.sqrt m := by
-    calc
-      _ ≤ _ := den
-      _ = (4*L^3*(a*b*c)/Real.sqrt m) *
-          (Real.log (1/a)^k * Real.log (1/b)^k * Real.log (1/c)^k) := by ring
-      _ ≤ _ := logBound
-      _ = _ := by ring
+  have allneg : vB*vA*vC/(m-1)^2 ≤ 4*L^3*(a*b*c)*Real.log (1/(a*b*c))^(3*k)/Real.sqrt m := by grind
   unfold traceErrors
   simp only [add_div]
   have eA : vA*uB*uC/(m-1)^2 = uB*vA*uC/(m-1)^2 := by ring
@@ -3687,7 +3440,6 @@ theorem norm_errors_le_traceErrors {m L a b c uA uB uC vA vB vC : ℝ} (k : ℕ)
   rw [eB] at sB
   rw [eC] at sC
   linarith only [sA,sB,sC,allneg]
-
 
 end OMA.Green4Fourier
 end
@@ -3739,7 +3491,6 @@ theorem spectral_trace_of_coefficient_bounds (p : FullNormBound) (n : NegativeNo
     OMA.Green4MixingSpectral.H2 :=
   trace_hypothesis_of_four_terms (trace_of_coefficient_bounds p n)
 
-
 end OMA.Green4CoefficientBounds
 end
 
@@ -3762,18 +3513,15 @@ Replays with Lean 4.33.1 and Mathlib revision
 section
 /- One- and two-point fibres of a uniform permutation. -/
 
-
 end
 
 section
 /- Finite permutation marginals and double centering. -/
 
-
 end
 
 section
 /- The indicator on the symmetric group, its fibres and the factorial scale in the first projection. -/
-
 
 end
 
@@ -3794,7 +3542,6 @@ end
 section
 /- Bessel's inequality for the degree-one projection of an alternating-group set,
 with the factorial normalization of Keevash, Lifshitz and Minzer, Lemmas 3.1–3.2. -/
-
 
 end
 end
@@ -3820,7 +3567,6 @@ theorem full_norm_bound : FullNormBound := by
 theorem spectral_trace_of_negative_norm (H : NegativeNormBound) :
     OMA.Green4MixingSpectral.H2 :=
   spectral_trace_of_coefficient_bounds full_norm_bound H
-
 
 end OMA.Green4CoefficientBounds
 end
@@ -3903,14 +3649,6 @@ theorem half_le_log_two : (1:ℝ)/2 ≤ Real.log 2 := by
   norm_num at h ⊢
   linarith
 
-theorem sqrt_log_le_twice_log {a : ℝ} (ha : 0 < a) (ha' : a ≤ 1/2) :
-    Real.sqrt (Real.log (1/a)) ≤ 2*Real.log (1/a) := by
-  have htwo : (2:ℝ) ≤ 1/a := (le_div_iff₀ ha).mpr (by linarith)
-  have hlog := half_le_log_two.trans (Real.log_le_log (by norm_num) htwo)
-  have h := Real.sq_sqrt (show 0 ≤ Real.log (1/a) by linarith)
-  nlinarith [Real.sqrt_nonneg (Real.log (1/a)), sq_nonneg (Real.sqrt (Real.log (1/a)) - 1/2)]
-
-
 end OMA.Green4Entropy
 end
 
@@ -3991,7 +3729,6 @@ theorem neg_norm_from_entropy {m : ℕ} (hm : 2 ≤ m) (A : Set (alternatingGrou
       _ ≤ ((m:ℝ)*(paperMass A)^2)*(4*t)^2 := mul_le_mul_of_nonneg_left q (by positivity)
       _ = _ := by simp only [mul_pow, Real.sq_sqrt (Nat.cast_nonneg m)]; ring
 
-
 end OMA.Green4Entropy
 end
 
@@ -4008,7 +3745,6 @@ theorem negative_norm_of_entropy : IndicatorEntropyBound → NegativeNormBound :
   filter_upwards [h,eventually_ge_atTop 2] with m ent hm
   intro A ha
   simpa only [pow_one,coefficientMatrix] using neg_norm_from_entropy hm A ha (ent A ha)
-
 
 end OMA.Green4Entropy
 end
@@ -4075,7 +3811,6 @@ theorem extremizer (m : ℕ) : ∃ f : Fin m → Fin m → ℝ, Feasible f ∧
     exact hmax hg
   · intro g hg hgy
     exact hmin ⟨hg,hgy.trans hy.2⟩
-
 
 end OMA.Green4Entropy
 end
@@ -4144,7 +3879,6 @@ theorem permanent_le_smooth {m : ℕ} (f : Fin m → Fin m → ℝ) (hf : ∀ i 
   change permanent f + permanent f ≤ permanent (smooth f a b) + permanent (smooth f a b) at paired
   linarith
 
-
 end OMA.Green4Entropy
 end
 
@@ -4202,7 +3936,6 @@ theorem energy_smooth_lt {m : ℕ} {f : Fin m → Fin m → ℝ} (hf : Feasible 
     simp only [g,smooth,if_neg hn]
   linarith only [rowdrop,hrest]
 
-
 end OMA.Green4Entropy
 end
 
@@ -4239,7 +3972,6 @@ theorem permanent_constant_rows_le {m : ℕ} {f : Fin m → Fin m → ℝ} (hf :
   simp only [uniform,Finset.sum_const,Finset.card_univ,Fintype.card_perm,Fintype.card_fin,nsmul_eq_mul]
   simpa only [mul_one] using mul_le_mul_of_nonneg_left row (show 0 ≤ (m.factorial:ℝ) by positivity)
 
-
 end OMA.Green4Entropy
 end
 
@@ -4269,7 +4001,6 @@ theorem logarithm_product_test {G I : Type*} [Fintype I] (S : Finset G)
   have hbound := mul_le_mul_of_nonneg_left hper ha.le
   rw [one_div, Real.log_inv]
   linarith only [hsum,hbound,hcard]
-
 
 end OMA.Green4Entropy
 end
@@ -4301,7 +4032,6 @@ theorem sum_alternating_le_permutations {m : ℕ} (A : Set (alternatingGroup (Fi
     rfl
   rw [transfer]
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun σ _ _ => hf σ)
-
 
 end OMA.Green4Entropy
 end
@@ -4360,7 +4090,6 @@ theorem indicator_entropy_of_permanent : NormalizedPermanentBound → IndicatorE
       mul_le_mul_of_nonneg_left hj (by positivity)
     _ = _ := by field_simp [(cardinal_pos ha).ne']
 
-
 end OMA.Green4Entropy
 end
 
@@ -4391,7 +4120,6 @@ theorem normalized_permanent_bound : NormalizedPermanentBound := by
 
 theorem indicator_entropy : IndicatorEntropyBound :=
   indicator_entropy_of_permanent normalized_permanent_bound
-
 
 end OMA.Green4Entropy
 end

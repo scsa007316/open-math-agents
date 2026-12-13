@@ -1,6 +1,5 @@
 import OMAReductions.R_CongruentNumber_Tunnell_odd_converse_R1_H2_R1
 
--- Credit: @Oceanswave
 
 /-!
 # Proof of `CongruentNumber.Tunnell_odd_converse.R1.H2.R1.H1`
@@ -16,7 +15,7 @@ We prove:
    `2 * |A n| = |B n|` reduces to `|A_box n| = |B_odd_box n|`.
 -/
 
-private lemma int_sq_le_mem_Icc_sqrt {n : ℕ} {t : ℤ} (ht : t ^ 2 ≤ (n : ℤ)) :
+private lemma int_sq_le_mem_Icc_sqrt {n : ℕ} {t : ℤ} (ht : t ^ 2 ≤ (n : ℤ) := by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]) :
     t ∈ Finset.Icc (-(Nat.sqrt n : ℤ)) (Nat.sqrt n : ℤ) := by
   have habs_sq : t.natAbs ^ 2 ≤ n := by
     have h1 : ((t.natAbs ^ 2 : ℕ) : ℤ) = t ^ 2 := by
@@ -91,9 +90,9 @@ theorem OMA.solution : OMA.R_CongruentNumber_Tunnell_odd_converse_R1_H2_R1.H1 :=
       constructor
       · intro h; exact h.2
       · intro h
-        refine ⟨⟨int_sq_le_mem_Icc_sqrt (by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]),
-          int_sq_le_mem_Icc_sqrt (by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]),
-          int_sq_le_mem_Icc_sqrt (by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z])⟩, h⟩
+        refine ⟨⟨int_sq_le_mem_Icc_sqrt,
+          int_sq_le_mem_Icc_sqrt,
+          int_sq_le_mem_Icc_sqrt⟩, h⟩
     have hB_coe : (FB : Set (ℤ × ℤ × ℤ)) = CongruentNumber.B n := by
       ext ⟨x, y, z⟩
       simp only [FB, box, Finset.mem_coe, Finset.mem_filter, Finset.mem_product,
@@ -101,9 +100,9 @@ theorem OMA.solution : OMA.R_CongruentNumber_Tunnell_odd_converse_R1_H2_R1.H1 :=
       constructor
       · intro h; exact h.2
       · intro h
-        refine ⟨⟨int_sq_le_mem_Icc_sqrt (by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]),
-          int_sq_le_mem_Icc_sqrt (by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]),
-          int_sq_le_mem_Icc_sqrt (by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z])⟩, h⟩
+        refine ⟨⟨int_sq_le_mem_Icc_sqrt,
+          int_sq_le_mem_Icc_sqrt,
+          int_sq_le_mem_Icc_sqrt⟩, h⟩
     have hA_card : (CongruentNumber.A n).ncard = FA.card := by
       rw [← hA_coe, Set.ncard_coe_finset]
     have hB_card : (CongruentNumber.B n).ncard = FB.card := by
@@ -115,9 +114,9 @@ theorem OMA.solution : OMA.R_CongruentNumber_Tunnell_odd_converse_R1_H2_R1.H1 :=
       · intro ⟨hbox, heq⟩
         have hpar : z % 2 = 0 ∨ z % 2 = 1 := by omega
         rcases hpar with h0 | h1
-        · exact Or.inl ⟨hbox, heq, h0⟩
-        · exact Or.inr ⟨hbox, heq, h1⟩
-      · rintro (⟨hbox, heq, _⟩ | ⟨hbox, heq, _⟩) <;> exact ⟨hbox, heq⟩
+        · grind
+        · grind
+      · grind
     have hB_disj : Disjoint FBeven FBodd := by
       rw [Finset.disjoint_left]
       intro p h1 h2
@@ -137,10 +136,8 @@ theorem OMA.solution : OMA.R_CongruentNumber_Tunnell_odd_converse_R1_H2_R1.H1 :=
               nlinarith [sq_nonneg x, sq_nonneg y]
             nlinarith [sq_nonneg (z / 2)]
           exact int_sq_le_mem_Icc_sqrt hsq
-        · have hz2 : z = 2 * (z / 2) := by omega
-          rw [hz2] at heq
-          linarith
-        · exact Prod.ext rfl (Prod.ext rfl (by dsimp only; omega))
+        · grind
+        · grind
       · rintro ⟨⟨x', y', w⟩, ⟨⟨hx', hy', _⟩, heq⟩, hpair⟩
         simp only [Prod.mk.injEq] at hpair
         obtain ⟨rfl, rfl, rfl⟩ := hpair

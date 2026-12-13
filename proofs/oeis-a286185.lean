@@ -27,20 +27,6 @@ theorem itF_add (m n : ℕ) (v : Fin K → ℤ) : itF M (m + n) v = itF M m (itF
   | zero => simp [itF]
   | succ m ih => rw [show m + 1 + n = (m + n) + 1 by omega]; simp only [itF, ih]
 
-theorem itF_lin (n : ℕ) (v : Fin K → ℤ) (j : Fin K) :
-    itF M n v j = ∑ i, v i * itF M n (Pi.single i 1) j := by
-  induction n generalizing j with
-  | zero =>
-    simp only [itF, Pi.single_apply]
-    rw [Finset.sum_eq_single j (fun b _ hb => by simp [Ne.symm hb]) (by simp)]
-    simp
-  | succ n ih =>
-    simp only [itF, stepF]
-    simp_rw [ih, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-    ring
-
 def stepL (v : List ℤ) : List ℤ := (List.finRange K).map fun j => ∑ i : Fin K, M i j * v.getD i 0
 
 def itL : ℕ → List ℤ → List ℤ
@@ -60,12 +46,6 @@ theorem itL_eq (n : ℕ) (v : List ℤ) (j : Fin K) :
     simp only [itL, itF, stepL, stepF]
     rw [getD_map_finRange]
     simp_rw [ih]
-
-def basisL (i : Fin K) : List ℤ := (List.finRange K).map fun k => if k = i then 1 else 0
-
-theorem basisL_getD (i k : Fin K) : (basisL i).getD k 0 = (Pi.single i (1 : ℤ) : Fin K → ℤ) k := by
-  unfold basisL
-  rw [getD_map_finRange, Pi.single_apply]
 
 def stepR (g : Fin K → ℤ) : Fin K → ℤ := fun i => ∑ j, M i j * g j
 
@@ -240,48 +220,44 @@ theorem breaks_of (hc : ((GG n R).induce S).Connected) : ∀ i j, brk R S i → 
   have hb2n := b2.2
   let off : Fin n → ℕ := fun j => if (b1 : ℕ) ≤ j then (j : ℕ) - b1 else (j : ℕ) + n - b1
   have off_lt : ∀ j, off j < n := fun j => by have := j.2; simp only [off]; split_ifs <;> omega
-  have off_inj : ∀ j j', off j = off j' → j = j' := by
-    intro j j' h; apply Fin.ext; have := j.2; have := j'.2; simp only [off] at h; split_ifs at h <;> omega
+  have off_inj : ∀ j j', off j = off j' → j = j' := by grind
   have off_b1 : off b1 = 0 := by simp [off]
   have off_nxt : ∀ j, off (nxt j) = if off j + 1 < n then off j + 1 else 0 := by
     intro j
     have := j.2
     simp only [off, nxt]
     split_ifs <;> omega
-  have hD : 1 ≤ off b2 := by
-    by_contra h0
-    exact hne (off_inj _ _ (by omega))
+  have hD : 1 ≤ off b2 := by grind
   let A : Set (Fin n × Fin 2) := {v | 1 ≤ off v.1 ∧ off v.1 ≤ off b2}
   have closed : ∀ p q : S, ((GG n R).induce S).Adj p q → p.1 ∈ A → q.1 ∈ A := by
     intro p q hpq hp
     simp only [SimpleGraph.comap_adj, Function.Embedding.coe_subtype] at hpq
     obtain ⟨_, h | ⟨h, hR⟩ | ⟨h, hR⟩⟩ := hpq
-    · simp only [A, Set.mem_ofPred_eq] at hp ⊢; rw [← h]; exact hp
+    · grind
     · simp only [A, Set.mem_ofPred_eq] at hp ⊢
       rw [h, off_nxt]
       by_cases hlt : off p.1.1 < off b2
-      · rw [if_pos (by have := off_lt b2; omega)]; omega
+      · grind
       · exfalso
         have : p.1.1 = b2 := off_inj _ _ (by omega)
         apply hb2.2
         refine ⟨p.1.2, q.1.2, ?_, ?_, ?_⟩
         · rw [← this]; exact p.2
-        · rw [← this, ← h]; exact q.2
+        · grind
         · rw [← this]; exact hR
     · simp only [A, Set.mem_ofPred_eq] at hp ⊢
       have e := off_nxt q.1.1
       rw [← h] at e
       by_cases h1 : off p.1.1 = 1
       · exfalso
-        have hq0 : off q.1.1 = 0 := by
-          split_ifs at e with hh <;> [omega; (have := off_lt q.1.1; omega)]
+        have hq0 : off q.1.1 = 0 := by grind
         have : q.1.1 = b1 := off_inj _ _ (by rw [hq0, off_b1])
         apply hb1.2
         refine ⟨q.1.2, p.1.2, ?_, ?_, ?_⟩
         · rw [← this]; exact q.2
-        · rw [← this, ← h]; exact p.2
+        · grind
         · rw [← this]; exact hR
-      · split_ifs at e with hh <;> omega
+      · grind
   have reach_closed : ∀ p q : S, ((GG n R).induce S).Reachable p q → p.1 ∈ A → q.1 ∈ A := by
     intro p q hr
     rw [SimpleGraph.reachable_iff_reflTransGen] at hr
@@ -329,8 +305,7 @@ theorem card_sets (P : Finset (Fin n × Fin 2) → Prop) [DecidablePred P] :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
     convert hS
     ext v; simp [setOfWord, has_wordOfSet]
-  · intro g hg
-    simpa using hg
+  · grind
   · intro S _
     ext v; simp [setOfWord, has_wordOfSet]
   · intro g _
@@ -393,7 +368,6 @@ theorem breaks_word {m : ℕ} (g : Fin (m + 1) → Fin 4) :
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, brk_word]
   exact ⟨fun h a ha b hb => h a b ha hb, fun h a b ha hb => h a ha b hb⟩
 
-
 theorem count_conn (m : ℕ) :
     Nat.card {S : Finset (Fin (m + 1) × Fin 2) //
         ((GG (m + 1) (Rof Rl Rw (m + 1))).induce (S : Set (Fin (m + 1) × Fin 2))).Connected} =
@@ -437,20 +411,6 @@ def cntI (m : ℕ) (i : Fin 48) : ℕ :=
   (Finset.univ.filter fun h : Fin (m + 1) → Fin 4 =>
     h 0 = dA i ∧ h (Fin.last m) = dC i ∧ min (lbw Rl h) 2 = dK i).card
 
-def MW (i j : Fin 48) : ℤ :=
-  if dA i = dA j ∧ min (dK i + (if bk Rl (dC i) (dC j) then 1 else 0)) 2 = dK j then 1 else 0
-
-theorem collapse48 (a c : Fin 4) (k : ℕ) (hk : k < 3) (X : Fin 48 → ℕ) :
-    ∑ i : Fin 48, (if a = dA i ∧ c = dC i ∧ k = dK i then X i else 0) = X (enc a c k hk) := by
-  rw [Finset.sum_eq_single (enc a c k hk)]
-  · obtain ⟨h1, h2, h3⟩ := dec_enc a c k hk
-    rw [if_pos ⟨h1.symm, h2.symm, h3.symm⟩]
-  · intro i _ hi
-    rw [if_neg]
-    rintro ⟨h1, h2, h3⟩
-    exact hi (enc_unique i a c k hk ⟨h1.symm, h2.symm, h3.symm⟩)
-  · simp
-
 theorem lbw_snoc {m : ℕ} (h : Fin (m + 1) → Fin 4) (d : Fin 4) :
     lbw Rl (Fin.snoc h d : Fin (m + 2) → Fin 4) = lbw Rl h + (if bk Rl (h (Fin.last m)) d then 1 else 0) := by
   unfold lbw
@@ -459,7 +419,6 @@ theorem lbw_snoc {m : ℕ} (h : Fin (m + 1) → Fin 4) (d : Fin 4) :
   · refine Finset.sum_congr rfl fun j _ => ?_
     rw [Fin.snoc_castSucc, Fin.succ_castSucc, Fin.snoc_castSucc]
   · rw [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last]
-
 
 def MWn (i j : Fin 48) : ℕ :=
   if dA i = dA j ∧ min (dK i + (if bk Rl (dC i) (dC j) then 1 else 0)) 2 = dK j then 1 else 0
@@ -498,11 +457,9 @@ theorem ind_snoc {m : ℕ} (h : Fin (m + 1) → Fin 4) (d : Fin 4) (j : Fin 48) 
   · subst hd
     rw [if_pos rfl]
     by_cases hc : h 0 = dA j ∧ min (lbw Rl h + (if bk Rl (h (Fin.last m)) (dC j) then 1 else 0)) 2 = dK j
-    · rw [if_pos ⟨hc.1, rfl, hc.2⟩, if_pos hc]
-    · rw [if_neg hc, if_neg]
-      intro hh
-      exact hc ⟨hh.1, hh.2.2⟩
-  · rw [if_neg hd, if_neg (fun hh => hd hh.2.1)]
+    · grind
+    · grind
+  · grind
 
 theorem cntI_succ (m : ℕ) (j : Fin 48) : cntI Rl (m + 1) j = ∑ i, MWn Rl i j * cntI Rl m i := by
   unfold cntI
@@ -520,7 +477,6 @@ theorem cntI_succ (m : ℕ) (j : Fin 48) : cntI Rl (m + 1) j = ∑ i, MWn Rl i j
   · intro d _ hd; simp [hd]
   · simp
 
-
 theorem cntI_zero (i : Fin 48) : cntI Rl 0 i = if dA i = dC i ∧ dK i = 0 then 1 else 0 := by
   unfold cntI
   have hl : ∀ h : Fin 1 → Fin 4, lbw Rl h = 0 := fun h => by simp [lbw]
@@ -532,7 +488,7 @@ theorem cntI_zero (i : Fin 48) : cntI Rl 0 i = if dA i = dC i ∧ dK i = 0 then 
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     constructor
     · rintro ⟨h1, -, -⟩; funext x; obtain rfl : x = 0 := Fin.ext (by have := x.2; omega); exact h1
-    · rintro rfl; exact ⟨rfl, hc.1, hc.2.symm⟩
+    · grind
   · rw [if_neg hc, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     rintro h - ⟨h1, h2, h3⟩
     exact hc ⟨h1.symm.trans h2, h3.symm⟩
@@ -551,8 +507,8 @@ theorem card_cond (m : ℕ) (Rw : Fin 2 → Fin 2 → Bool) :
   rw [e1, e2, e3]
   have hm : ∀ c, (min (min (lbw Rl h) 2) 2 + c ≤ 1) ↔ (lbw Rl h + c ≤ 1) := fun c => by omega
   by_cases hc : lbw Rl h + (if bk Rw (h (Fin.last m)) (h 0) then 1 else 0) ≤ 1
-  · rw [if_pos hc, if_pos ((hm _).mpr hc)]
-  · rw [if_neg hc, if_neg (fun hh => hc ((hm _).mp hh))]
+  · grind
+  · grind
 
 theorem card_nonzero (m : ℕ) (Rw : Fin 2 → Fin 2 → Bool) (hRw : bk Rw 0 0 = false) :
     (Finset.univ.filter fun g : Fin (m + 1) → Fin 4 =>
@@ -572,7 +528,7 @@ theorem card_nonzero (m : ℕ) (Rw : Fin 2 → Fin 2 → Bool) (hRw : bk Rw 0 0 
     · intro h
       by_cases hz : ∃ i, g i ≠ 0
       · exact Or.inr ⟨hz, h⟩
-      · push Not at hz; exact Or.inl (funext hz)
+      · grind
   · simp
 
 end Words

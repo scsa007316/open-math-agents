@@ -1,18 +1,15 @@
 import OMAReductions.R_oeis_a333309_R1
 
 -- Step oeis-a333309.R1.H2: hypothesis H2 of reduction oeis-a333309.R1
--- Credit: @Jacklinge12
 -- H2 := FibGaps T
 
-/-! Projection `H2` of the merged root proof `proofs/oeis-a333309.lean` on main (by @weizj99).
+/-! Projection `H2` of the merged root proof `proofs/oeis-a333309.lean` on main ().
 Everything in namespace `A333309` below is copied unchanged from that file, with its credits kept.
 The root's final `OMA.solution` is the pair `⟨A333309.s_gaps, A333309.t_gaps⟩`, and H2 is
 exactly `FibGaps T`, so the step is `A333309.t_gaps`. -/
 
-
 -- Problem: oeis-a333309
 -- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a333309.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 namespace A333309
@@ -90,7 +87,7 @@ theorem sum_band (i j : ℕ) (hi : 1 ≤ i) (hij : i < j) :
   rw [w_eq, w_eq]
   omega
 
-theorem floor_mem (r : ℕ) (hr : 2 ≤ r) : b r ∈ S := by
+theorem floor_mem (r : ℕ) (hr : 2 ≤ r := by omega) : b r ∈ S := by
   refine ⟨1, r, by decide, by omega, ?_⟩
   have h := b_mono (show 1 ≤ r by omega)
   rw [w_eq, w_eq, start_vals.1]
@@ -104,17 +101,6 @@ theorem fib_of_gap (n : ℕ) (h : n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 5) :
   · exact ⟨3, by decide⟩
   · exact ⟨4, by decide⟩
   · exact ⟨5, by decide⟩
-
-theorem s_gaps : FibGaps S := by
-  intro x y hx _ hxy hcon
-  obtain ⟨i, j, hi, hij, hx⟩ := hx
-  have hb := sum_band i j hi hij
-  have hq := floor_mem (i + j) (by omega)
-  have hy : y ≤ b (i + j) := by
-    by_contra! h
-    exact hcon _ (by omega) h hq
-  apply fib_of_gap
-  omega
 
 theorem mark_mem (k : ℕ) (hk : 3 ≤ k) (hd : b (k + 1) = b k + 3) :
     b k - 1 ∈ T := by
@@ -188,7 +174,7 @@ theorem covering_endpoints (n : ℕ) :
   | succ n ih =>
     obtain ⟨h, u, hh, hu, hle, hlt, hlen⟩ := ih
     by_cases hin : 6 + (n + 1) < u
-    · exact ⟨h, u, hh, hu, by omega, hin, hlen⟩
+    · grind
     · obtain ⟨v, hv, huv, hlen'⟩ := following_endpoint hu
       exact ⟨u, v, hu, hv, by omega, by omega, hlen'⟩
 
@@ -196,9 +182,7 @@ theorem t_gaps : FibGaps T := by
   intro x y hx hy hxy hgap
   by_cases hsmall : x < 6
   · have h₆ := endpoint_mem first_endpoint
-    have hy₆ : y ≤ 6 := by
-      by_contra! hlt
-      exact hgap 6 hsmall hlt h₆
+    have hy₆ : y ≤ 6 := by grind
     have h₃ : 3 ∈ T := (initial 3 (by decide)).2 (by omega)
     have hskip : ¬ (x < 3 ∧ 3 < y) := fun h => hgap 3 h.1 h.2 h₃
     have hxs := (initial x (by omega)).1 hx
@@ -214,9 +198,9 @@ theorem t_gaps : FibGaps T := by
     have excl (z : ℕ) (hz : z ∈ T) : z ≠ b k ∧ z ≠ b (k + 1) := by
       constructor
       · rintro rfl
-        exact hz.2 (floor_mem k (by omega))
+        exact hz.2 (floor_mem k)
       · rintro rfl
-        exact hz.2 (floor_mem (k + 1) (by omega))
+        exact hz.2 (floor_mem (k + 1))
     obtain ⟨hx₁, hx₄⟩ := excl x hx
     obtain ⟨hy₁, hy₄⟩ := excl y hy
     exact fib_of_gap _ (by omega)

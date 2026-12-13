@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a397656
 import Mathlib
 import Mathlib.NumberTheory.Height.EllipticCurve
+set_option maxRecDepth 4096 in
+section
 
 -- Source: jobs/r5-elliptic/DivPairs.lean
 section
@@ -138,7 +140,7 @@ theorem pairToPoint_injective {D t : ℕ} (ht : 0 < t) :
   subst a'; subst b'; subst z'
   rfl
 
-noncomputable def strictPairsEquivPositivePoints {D t : ℕ} (hD : 0 < D) (ht : 0 < t) :
+noncomputable def strictPairsEquivPositivePoints {D t : ℕ} (hD : 0 < D) (ht : 0 < t := by decide) :
     StrictPairs (D * t ^ 4) ≃ PositivePoints D t :=
   Equiv.ofBijective (pairToPoint ht) ⟨pairToPoint_injective ht, positivePoint_has_pair hD ht⟩
 
@@ -163,7 +165,6 @@ theorem isogeny_coordinates {D t : ℕ} (p : PositivePoints D t) :
     ring
   · rw [← h, Rat.den_pow]
 
-
 end DivPairsReferee
 
 namespace DivPairsReferee
@@ -183,7 +184,6 @@ noncomputable def diagonal (k : ℕ) : Finset ℕ :=
   (admissible k).filter fun i => i = k / i
 
 end DivPairsReferee
-
 
 namespace DivPairsReferee
 
@@ -224,7 +224,7 @@ private theorem increasing_card_eq_decreasing (k : ℕ) :
     intro i hi
     exact (factor_swap (Finset.mem_filter.mp (Finset.mem_filter.mp hi).1).1).2
 
-noncomputable def increasingEquivStrictPairs {k : ℕ} (hk : 0 < k) :
+noncomputable def increasingEquivStrictPairs {k : ℕ} (hk : 0 < k := by decide) :
     {i // i ∈ increasing k} ≃ StrictPairs k := by
   refine Equiv.ofBijective (fun ⟨i, hi⟩ => ?_) ⟨?_, ?_⟩
   · have ha := (Finset.mem_filter.mp hi).1
@@ -323,7 +323,6 @@ theorem ordered_count_points {D t : ℕ} (hD : 0 < D) (ht : 0 < t) :
     OMA.S_oeis_a397656.b (D * t ^ 4) =
       2 * Nat.card (PositivePoints D t) + if IsSquare (D * t ^ 4) then 1 else 0 := by
   rw [ordered_count (by positivity), Nat.card_congr (strictPairsEquivPositivePoints hD ht)]
-
 
 end DivPairsReferee
 
@@ -485,7 +484,6 @@ theorem odd_order_translate {G : Type*} [AddCommGroup G]
   rw [nsmul_add, smul_comm ℓ j, hq, nsmul_zero, zero_add, hodd, nsmul_zero] at hmul
   exact ht hmul
 
-
 end DivPairsReferee
 
 namespace DivPairsReferee
@@ -521,7 +519,7 @@ theorem unique_integral_2 : Nat.card (PositivePoints 2 1) = 1 := by
     norm_num [Nat.dist]
     decide
   rw [← Nat.card_congr (strictPairsEquivPositivePoints (D := 2) (t := 1)
-    (by decide) (by decide)), ← Nat.card_congr (increasingEquivStrictPairs (by decide)),
+    (by decide)), ← Nat.card_congr (increasingEquivStrictPairs),
     Nat.card_eq_fintype_card, Fintype.card_coe]
   simpa using congrArg Finset.card h
 
@@ -531,7 +529,7 @@ theorem unique_integral_225 : Nat.card (PositivePoints 225 1) = 1 := by
     norm_num [Nat.dist]
     decide
   rw [← Nat.card_congr (strictPairsEquivPositivePoints (D := 225) (t := 1)
-    (by decide) (by decide)), ← Nat.card_congr (increasingEquivStrictPairs (by decide)),
+    (by decide)), ← Nat.card_congr (increasingEquivStrictPairs),
     Nat.card_eq_fintype_card, Fintype.card_coe]
   simpa using congrArg Finset.card h
 
@@ -578,7 +576,6 @@ theorem main_of_curve_inputs
     dsimp [r]
     omega
 
-
 end DivPairsReferee
 
 end
@@ -610,7 +607,7 @@ theorem discriminant_model {R : Type*} [CommRing R] (a c : R) :
 abbrev E (D : ℕ) : Affine ℚ := model 0 (-(D : ℚ))
 abbrev F (D : ℕ) : Affine ℚ := model 0 (4 * (D : ℚ))
 
-theorem E_discriminant_ne_zero {D : ℕ} (hD : 0 < D) : (E D).Δ ≠ 0 := by
+theorem E_discriminant_ne_zero {D : ℕ} (hD : 0 < D := by decide) : (E D).Δ ≠ 0 := by
   have hd : (0 : ℚ) < D := by exact_mod_cast hD
   have h : 0 < (E D).Δ := by
     unfold E
@@ -619,7 +616,7 @@ theorem E_discriminant_ne_zero {D : ℕ} (hD : 0 < D) : (E D).Δ ≠ 0 := by
     positivity
   exact h.ne'
 
-theorem F_discriminant_ne_zero {D : ℕ} (hD : 0 < D) : (F D).Δ ≠ 0 := by
+theorem F_discriminant_ne_zero {D : ℕ} (hD : 0 < D := by decide) : (F D).Δ ≠ 0 := by
   have hd : (D : ℚ) ≠ 0 := by exact_mod_cast hD.ne'
   simp [F, discriminant_model, hd]
 
@@ -632,17 +629,17 @@ noncomputable def xCoord {W : Affine ℚ} : W.Point → ℚ
   | .some x _ _ => x
 
 noncomputable def P₂ : (E 2).Point :=
-  affine (E_discriminant_ne_zero (by decide)) 2 2 (by norm_num [E, equation_model])
+  affine (E_discriminant_ne_zero) 2 2 (by norm_num [E, equation_model])
 noncomputable def P₂₂₅ : (E 225).Point :=
-  affine (E_discriminant_ne_zero (by decide)) 25 100 (by norm_num [E, equation_model])
+  affine (E_discriminant_ne_zero) 25 100 (by norm_num [E, equation_model])
 noncomputable def S : (E 225).Point :=
-  affine (E_discriminant_ne_zero (by decide)) 15 0 (by norm_num [E, equation_model])
+  affine (E_discriminant_ne_zero) 15 0 (by norm_num [E, equation_model])
 noncomputable def Q₂ : (F 2).Point :=
-  affine (F_discriminant_ne_zero (by decide)) 1 3 (by rw [F, equation_model]; norm_num)
+  affine (F_discriminant_ne_zero) 1 3 (by rw [F, equation_model]; norm_num)
 noncomputable def Q₂₂₅ : (F 225).Point :=
-  affine (F_discriminant_ne_zero (by decide)) 16 136 (by rw [F, equation_model]; norm_num)
+  affine (F_discriminant_ne_zero) 16 136 (by rw [F, equation_model]; norm_num)
 noncomputable def T : (F 225).Point :=
-  affine (F_discriminant_ne_zero (by decide)) 0 0 (by norm_num [F, equation_model, model])
+  affine (F_discriminant_ne_zero) 0 0 (by norm_num [F, equation_model, model])
 
 theorem torsion_S : S ≠ 0 ∧ 2 • S = 0 := by
   refine ⟨Affine.Point.some_ne_zero _, ?_⟩
@@ -658,18 +655,7 @@ theorem torsion_T : T ≠ 0 ∧ 2 • T = 0 := by
   apply Affine.Point.add_self_of_Y_eq
   norm_num [Affine.negY, F, model]
 
-theorem translate_P225_x : xCoord (P₂₂₅ + S) = 60 := by
-  unfold P₂₂₅ S affine
-  rw [Affine.Point.add_of_X_ne (by norm_num : (25 : ℚ) ≠ 15)]
-  norm_num [xCoord, Affine.slope, E, model]
-
-theorem translate_P225_ne_zero : P₂₂₅ + S ≠ 0 := by
-  intro h
-  have hx := translate_P225_x
-  rw [h] at hx
-  norm_num [xCoord, Affine.Point.zero_def] at hx
-
-theorem double_x {a c : ℚ} {x y : ℚ} (h : (model a c).Nonsingular x y) (hy : y ≠ 0) :
+theorem double_x {a c : ℚ} {x y : ℚ} (h : (model a c).Nonsingular x y) (hy : y ≠ 0 := by norm_num) :
     xCoord (2 • (Affine.Point.some x y h)) = ((x ^ 2 - c) / (2 * y)) ^ 2 := by
   rw [two_nsmul, Affine.Point.add_self_of_Y_ne (by
     simpa [Affine.negY, model] using (show y ≠ -y by intro he; apply hy; linarith))]
@@ -689,54 +675,6 @@ theorem double_x_square {a c : ℚ} (P : (model a c).Point) :
       simp [xCoord]
     · rw [double_x h hy]
       exact ⟨_, pow_two _⟩
-
-theorem translate_P225_not_double (P : (E 225).Point) : 2 • P ≠ P₂₂₅ + S := by
-  intro h
-  have hx := (congrArg (fun R : (E 225).Point => xCoord R) h).trans translate_P225_x
-  exact (show ¬ IsSquare (60 : ℚ) by norm_num)
-    (hx ▸ double_x_square (a := 0) (c := -(225 : ℚ)) P)
-
-theorem double_P225_shifted_square {x y : ℚ} (h : (E 225).Nonsingular x y) (hy : y ≠ 0) :
-    IsSquare (xCoord (2 • (Affine.Point.some x y h)) - 15) := by
-  change IsSquare (xCoord (2 • (Affine.Point.some x y
-    (W' := model (0 : ℚ) (-(225 : ℚ))) h)) - 15)
-  rw [double_x (a := 0) (c := -(225 : ℚ)) h hy]
-  refine ⟨((x - 15) ^ 2 - 450) / (2 * y), ?_⟩
-  have he : y ^ 2 = x ^ 3 - 225 * x := by
-    have h' := h.1
-    rw [E, equation_model] at h'
-    push_cast at h'
-    simpa [sub_eq_add_neg] using h'
-  field_simp
-  linear_combination -60 * he
-
-theorem P225_not_double (P : (E 225).Point) : 2 • P ≠ P₂₂₅ := by
-  have hP : P₂₂₅ ≠ 0 := Affine.Point.some_ne_zero _
-  cases P with
-  | zero => simpa [← Affine.Point.zero_def] using hP.symm
-  | some x y h =>
-    by_cases hy : y = 0
-    · subst y
-      rw [two_nsmul, Affine.Point.add_self_of_Y_eq (by simp [Affine.negY, E, model])]
-      exact hP.symm
-    · intro hh
-      have hx := congrArg (fun R : (E 225).Point => xCoord R - 15) hh
-      have hs := hx ▸ double_P225_shifted_square h hy
-      change IsSquare ((25 : ℚ) - 15) at hs
-      norm_num at hs
-
-/-- Number of affine solutions, with the projective point at infinity added. -/
-def reductionOrder (p : ℕ) [NeZero p] (D : ZMod p) : ℕ :=
-  1 + (Finset.univ.filter
-    (fun xy : ZMod p × ZMod p => xy.2 ^ 2 = xy.1 ^ 3 - D * xy.1)).card
-
-theorem reduction_orders :
-    reductionOrder 3 2 = 4 ∧ reductionOrder 5 2 = 10 ∧
-    reductionOrder 7 225 = 8 ∧ reductionOrder 11 225 = 12 := by decide
-
-theorem reduction_discriminants :
-    (model (0 : ZMod 3) (-2)).Δ ≠ 0 ∧ (model (0 : ZMod 5) (-2)).Δ ≠ 0 ∧
-    (model (0 : ZMod 7) (-225)).Δ ≠ 0 ∧ (model (0 : ZMod 11) (-225)).Δ ≠ 0 := by decide
 
 private theorem fourth_mod16 : ∀ u : ZMod 16, u ^ 4 = 0 ∨ u ^ 4 = 1 := by decide
 
@@ -763,7 +701,6 @@ theorem positive_quartic_mod27 {d u v w : ZMod 27}
     (hu : u ^ 4 = 0) (hv : 18 * v ^ 4 = 18) : d * u ^ 4 + 18 * v ^ 4 ≠ w ^ 2 := by
   have h : ∀ w : ZMod 27, 18 ≠ w ^ 2 := by decide
   simpa [hu, hv] using h w
-
 
 end DivPairsCurve
 
@@ -844,41 +781,11 @@ theorem excluded_dual_classes_mod27 (d u v w : ℤ) (hd : d = 2 ∨ d = 5)
   rw [hc27] at h27
   exact positive_quartic_mod27 hu27 hv27 h27
 
-
 end DivPairsCurve
 
 namespace DivPairsCurve
 
 open WeierstrassCurve WeierstrassCurve.Affine
-
-theorem reduction_card (p : ℕ) [NeZero p] (D : ZMod p)
-    (hΔ : (model 0 (-D)).Δ ≠ 0) :
-    Nat.card (model 0 (-D)).Point = reductionOrder p D := by
-  classical
-  let s := Finset.univ.filter (fun xy : ZMod p × ZMod p =>
-    xy.2 ^ 2 = xy.1 ^ 3 - D * xy.1)
-  let e : {xy : ZMod p × ZMod p // (model 0 (-D)).Nonsingular xy.1 xy.2} ≃
-      {xy // xy ∈ s} :=
-    Equiv.subtypeEquivProp (by
-      funext xy
-      apply propext
-      rw [← equation_iff_nonsingular_of_Δ_ne_zero hΔ, equation_model]
-      simp [s, sub_eq_add_neg])
-  rw [Nat.card_congr (model 0 (-D)).nonsingularPointEquiv]
-  change Nat.card (Option {xy : ZMod p × ZMod p // (model 0 (-D)).Nonsingular xy.1 xy.2}) = _
-  rw [Nat.card_congr (Equiv.optionCongr e), Nat.card_eq_fintype_card,
-    Fintype.card_option, Fintype.card_coe]
-  simp [reductionOrder, s, add_comm]
-
-theorem exact_reduction_cards :
-    Nat.card (model (0 : ZMod 3) (-2)).Point = 4 ∧
-    Nat.card (model (0 : ZMod 5) (-2)).Point = 10 ∧
-    Nat.card (model (0 : ZMod 7) (-225)).Point = 8 ∧
-    Nat.card (model (0 : ZMod 11) (-225)).Point = 12 := by
-  obtain ⟨h3, h5, h7, h11⟩ := reduction_discriminants
-  obtain ⟨c3, c5, c7, c11⟩ := reduction_orders
-  exact ⟨(reduction_card 3 2 h3).trans c3, (reduction_card 5 2 h5).trans c5,
-    (reduction_card 7 225 h7).trans c7, (reduction_card 11 225 h11).trans c11⟩
 
 /-- An affine point with x in square class d produces the integral descent
 quartic after writing the square multiplier as a rational u/v. -/
@@ -918,7 +825,6 @@ private theorem avoidsSmallSquares_of_squarefree {n : ℕ} (h : Squarefree n) :
 
 private theorem squarefree_divisors_225 :
     ((225 : ℕ).divisors.filter avoidsSmallSquares) = {1, 3, 5, 15} := by decide
-set_option maxRecDepth 4096 in
 private theorem squarefree_divisors_900 :
     ((900 : ℕ).divisors.filter avoidsSmallSquares) = {1, 2, 3, 5, 6, 10, 15, 30} := by decide
 
@@ -969,7 +875,6 @@ theorem positive_descent_candidates {d u v w : ℤ} (hd : 0 < d)
   · exact (excluded_dual_classes_mod16 d u v w (by simp [show d = 15 by omega]) h2 he).elim
   · exact (excluded_dual_classes_mod16 d u v w (by simp [show d = 30 by omega]) h2 he).elim
 
-
 end DivPairsCurve
 
 namespace DivPairsCurve
@@ -993,57 +898,6 @@ theorem valuation_negative_iff_denominator_dvd (p : ℕ) [Fact p.Prime] (x : ℚ
     rw [padicValRat_def, padicValInt.eq_zero_of_not_dvd hnum]
     have hpden := one_le_padicValNat_of_dvd x.den_nz h
     omega
-
-/-- At a nonintegral point on a short integral model, doubling changes
-the x-valuation by exactly the negative of twice the valuation of 2. -/
-theorem nonintegral_double_x_valuation (p : ℕ) [Fact p.Prime] (c : ℤ)
-    {x y : ℚ} (h : (model 0 (c : ℚ)).Nonsingular x y) (hx : padicValRat p x < 0) :
-    padicValRat p (xCoord (2 • (Affine.Point.some x y h))) =
-      padicValRat p x - 2 * padicValRat p (2 : ℚ) := by
-  have hx₀ : x ≠ 0 := by rintro rfl; simp at hx
-  have hc : 0 ≤ padicValRat p (c : ℚ) := by simp
-  have hlt : padicValRat p (x ^ 2) < padicValRat p (c : ℚ) := by
-    rw [padicValRat.pow]
-    omega
-  have hsum : x ^ 2 + (c : ℚ) ≠ 0 := by
-    intro he
-    have heq : x ^ 2 = -(c : ℚ) := eq_neg_of_add_eq_zero_left he
-    have hv := congrArg (padicValRat p) heq
-    rw [padicValRat.neg] at hv
-    exact (ne_of_lt hlt) hv
-  have hdiff : x ^ 2 - (c : ℚ) ≠ 0 := by
-    intro he
-    exact (ne_of_lt hlt) (congrArg (padicValRat p) (sub_eq_zero.mp he))
-  have hplus : padicValRat p (x ^ 2 + (c : ℚ)) = padicValRat p (x ^ 2) := by
-    by_cases hc₀ : (c : ℚ) = 0
-    · simp [hc₀]
-    · exact padicValRat.add_eq_of_lt hsum (pow_ne_zero _ hx₀) hc₀ hlt
-  have hminus : padicValRat p (x ^ 2 - (c : ℚ)) = padicValRat p (x ^ 2) := by
-    by_cases hc₀ : (c : ℚ) = 0
-    · simp [hc₀]
-    · rw [sub_eq_add_neg]
-      exact padicValRat.add_eq_of_lt (by simpa [← sub_eq_add_neg] using hdiff)
-        (pow_ne_zero _ hx₀) (neg_ne_zero.mpr hc₀) (by simpa using hlt)
-  have heq : y ^ 2 = x * (x ^ 2 + (c : ℚ)) := by
-    have he := (equation_model 0 (c : ℚ) x y).mp h.1
-    linear_combination he
-  have hy : y ≠ 0 := by
-    rintro rfl
-    simp [hx₀, hsum] at heq
-  have hvy := congrArg (padicValRat p) heq
-  rw [padicValRat.pow, padicValRat.mul hx₀ hsum, hplus, padicValRat.pow] at hvy
-  rw [double_x h hy, padicValRat.pow, padicValRat.div hdiff (mul_ne_zero (by norm_num) hy),
-    padicValRat.mul (by norm_num) hy, hminus, padicValRat.pow]
-  omega
-
-theorem nonintegral_double_x_valuation_two (c : ℤ) {x y : ℚ}
-    (h : (model 0 (c : ℚ)).Nonsingular x y) (hx : padicValRat 2 x < 0) :
-    padicValRat 2 (xCoord (2 • (Affine.Point.some x y h))) = padicValRat 2 x - 2 := by
-  let _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  rw [nonintegral_double_x_valuation 2 c h hx]
-  rw [show padicValRat 2 (2 : ℚ) = 1 by exact padicValRat.self (by decide)]
-  omega
-
 
 end DivPairsCurve
 
@@ -1117,7 +971,6 @@ noncomputable def positiveSubgroup {D : ℕ} (hD : 0 < D) : AddSubgroup (E D).Po
       | some x y h =>
         rw [Affine.Point.neg_some]
         exact Or.inr hP
-
 
 end DivPairsCurve
 
@@ -1208,7 +1061,6 @@ theorem positive_2torsion_225 (P : (E 225).Point)
           simp only [Affine.negY, E, model, zero_mul, sub_zero]
           intro he; exact hy (by linarith))] at h₂
       exact (Affine.Point.some_ne_zero _ h₂).elim
-
 
 end DivPairsCurve
 
@@ -1366,9 +1218,9 @@ theorem eventual_primitive_of_growth (B rank : ℕ → ℕ)
     (hrank : ∀ p, p.Prime → ∀ j, 0 < j → (p ∣ B j ↔ rank p ∣ j))
     (hval : ∀ p j m, p.Prime → 0 < j → 0 < m → p ∣ B j →
       (B (j * m)).factorization p = (B j).factorization p + m.factorization p)
-    {H C C' : ℝ} (hH : 0 < H) (hC : 0 ≤ C) (hC' : 0 ≤ C')
+    {H C C' : ℝ} (hH : 0 < H)
     (hlower : ∀ j : ℕ, 0 < j → H * (j : ℝ)^2 / 4 - C ≤ Real.log (B j))
-    (hupper : ∀ j : ℕ, 0 < j → Real.log (B j) ≤ H * (j : ℝ)^2 / 2 + C') :
+    (hupper : ∀ j : ℕ, 0 < j → Real.log (B j) ≤ H * (j : ℝ)^2 / 2 + C') (hC : 0 ≤ C := by positivity) (hC' : 0 ≤ C' := by positivity) :
     ∃ N : ℕ, ∀ j > N, PrimitiveAt B j := by
   let δ := H / 144
   have hδ : 0 < δ := by dsimp [δ]; positivity
@@ -1418,7 +1270,6 @@ theorem eventual_primitive_of_growth (B rank : ℕ → ℕ)
   have hCj := mul_le_mul_of_nonneg_left hjR hC
   dsimp [δ] at hbig'
   nlinarith
-
 
 end DivPairsPrimitive
 
@@ -1527,7 +1378,6 @@ theorem quadratic_growth_of_parallelogram {G : Type*} [AddCommGroup G]
   rw [← hquad n, abs_sub_comm]
   exact hclose _
 
-
 end DivPairsPrimitive
 
 end
@@ -1609,16 +1459,6 @@ theorem imagePoint_den {D t : ℕ} (hD : 0 < D) (v : PositivePoints D t) :
   change (v.val.2 ^ 2).den = v.val.2.den ^ 2
   exact Rat.den_pow _ _
 
-theorem imagePoint_two {v : PositivePoints 2 0} (h : v.val = (2, 1)) :
-    imagePoint (by decide) v = Q₂ := by
-  simp [imagePoint, Q₂, affine, h]
-  norm_num
-
-theorem imagePoint_225 {v : PositivePoints 225 0} (h : v.val = (25, 4)) :
-    imagePoint (by decide) v = Q₂₂₅ := by
-  simp [imagePoint, Q₂₂₅, affine, h]
-  norm_num
-
 /-- The integer quartic relation behind the height improvement. -/
 theorem quartic_of_square_x {D : ℕ} {r Y : ℚ}
     (hr : 0 < r) (hY : Y ^ 2 = (r ^ 2) ^ 3 + 4 * (D : ℚ) * r ^ 2) :
@@ -1686,7 +1526,6 @@ theorem height_bounds {D : ℕ} (hD : 0 < D) (v : PositivePoints D 0) :
     have hlog := Real.log_le_log hmaxpos he
     rw [Real.log_mul (by positivity) (by positivity), Real.log_pow] at hlog
     simpa [height, A, B, r, add_comm] using hlog
-
 
 end DivPairsClosure
 
@@ -1771,7 +1610,7 @@ private theorem CurveInputs.fresh (I : CurveInputs D hD Extra Q T) :
   refine eventual_primitive_of_growth I.base I.rank (fun _ hj => I.base_pos hj)
     (fun _ hp j _ => I.rank_spec hp j) I.val_spec hH
     (C := (C + Real.log (2 * (D : ℝ))) / 4) (C' := C / 2)
-    (by positivity) (by positivity) ?_ ?_
+    ?_ ?_
   · intro j hj
     rw [CurveInputs.base, dif_pos hj]
     have hb := (height_bounds hD (I.enumeration (.inl ⟨j, hj⟩))).2
@@ -1927,7 +1766,6 @@ theorem a397656_of_exact_curve_inputs
     (fun _ ht => positiveLabelEquiv I₂ ht unique_integral_2 hq₂ hT₂)
     (fun _ ht => positiveLabelEquiv I₂₂₅ ht unique_integral_225 hq₂₂₅ hT₂₂₅)
 
-
 end DivPairsClosure
 
 namespace DivPairsClosure
@@ -1999,7 +1837,6 @@ theorem quadratic_height_of_affine_parallelogram
   refine ⟨H, C, hH, hC, fun j => ?_⟩
   rw [height_eq_naive hD, hbase]
   exact hc j.val
-
 
 end DivPairsClosure
 
@@ -2082,7 +1919,7 @@ private theorem valuation_add_of_bound {a b : ℚ} {n : ℤ}
   exact padicValRat.add_eq_of_lt he ha hz (hn.trans_le hb)
 
 private theorem valuation_one_add {a : ℚ} {n : ℤ}
-    (ha : AtLeast p n a) (hn : 0 < n) :
+    (ha : AtLeast p n a) (hn : 0 < n := by omega) :
     1 + a ≠ 0 ∧ padicValRat p (1 + a) = 0 := by
   simpa using valuation_add_of_bound (a := 1) one_ne_zero ha (by simpa using hn)
 
@@ -2096,7 +1933,7 @@ private theorem AtLeast.div_unit {a u : ℚ} {n : ℤ}
   exact ha.resolve_left hz
 
 private theorem coordinates_valuation (c : ℤ) {x y : ℚ}
-    (he : y^2 = x^3 + (c : ℚ)*x) (hx : padicValRat p x < 0) :
+    (he : y^2 = x^3 + (c : ℚ)*x) (hx : padicValRat p x < 0 := by omega) :
     x ≠ 0 ∧ y ≠ 0 ∧
       padicValRat p (-x/y) > 0 ∧
       padicValRat p x = -2 * padicValRat p (-x/y) ∧
@@ -2159,7 +1996,7 @@ private theorem chart_line (c : ℤ) {n : ℤ} (hn : 0 < n)
     have hbt : AtLeast p (4*n) ((2 : ℚ)*(c : ℚ)*t₁*w₁) := by
       have htwo : AtLeast p 0 (2 : ℚ) := Or.inr (by norm_cast; simp)
       exact ((htwo.mul hc).mul vt₁ |>.mul vw₁).weaken (by omega)
-    obtain ⟨hu, hv⟩ := valuation_one_add hbt.neg (by omega)
+    obtain ⟨hu, hv⟩ := valuation_one_add hbt.neg
     let u : ℚ := 1 - 2*(c : ℚ)*t₁*w₁
     simp only [← sub_eq_add_neg] at hu hv
     change u ≠ 0 at hu
@@ -2193,7 +2030,7 @@ private theorem chart_line (c : ℤ) {n : ℤ} (hn : 0 < n)
       by rw [ht₂, hw₂, ← ht₁, ← hw₁]; dsimp [m]; ring⟩
   · have hbt : AtLeast p (4*n) ((c : ℚ)*t₁*(w₁+w₂)) :=
       ((hc.mul vt₁).mul (vw₁.add vw₂)).weaken (by omega)
-    obtain ⟨hu, hv⟩ := valuation_one_add hbt.neg (by omega)
+    obtain ⟨hu, hv⟩ := valuation_one_add hbt.neg
     let u : ℚ := 1 - (c : ℚ)*t₁*(w₁+w₂)
     simp only [← sub_eq_add_neg] at hu hv
     change u ≠ 0 at hu
@@ -2282,7 +2119,7 @@ private theorem parameter_bound (c : ℤ) {n : ℤ} (hn : 0 < n)
     change padicValRat p x ≤ -2*n at h
     have he := (equation_model 0 (c : ℚ) x y).mp hxy.1
     simp only [zero_mul, add_zero] at he
-    obtain ⟨_, _, _, hv, _⟩ := coordinates_valuation (p := p) c he (by omega)
+    obtain ⟨_, _, _, hv, _⟩ := coordinates_valuation (p := p) c he
     exact Or.inr (show n ≤ padicValRat p (-x/y) by omega)
 
 /-- At depth `n`, the group law is additive in `t` modulo valuation `5*n`.
@@ -2309,8 +2146,8 @@ private theorem chart_add (c : ℤ) {n : ℤ} (hn : 0 < n)
   have eq₁ := (equation_model 0 (c : ℚ) x₁ y₁).mp e₁.1
   have eq₂ := (equation_model 0 (c : ℚ) x₂ y₂).mp e₂.1
   simp only [zero_mul, add_zero] at eq₁ eq₂
-  obtain ⟨_, hy₁, _, vx₁, vw₁⟩ := coordinates_valuation (p := p) c eq₁ (by omega)
-  obtain ⟨_, hy₂, _, vx₂, vw₂⟩ := coordinates_valuation (p := p) c eq₂ (by omega)
+  obtain ⟨_, hy₁, _, vx₁, vw₁⟩ := coordinates_valuation (p := p) c eq₁
+  obtain ⟨_, hy₂, _, vx₂, vw₂⟩ := coordinates_valuation (p := p) c eq₂
   by_cases hxy : x₁ = x₂ ∧ y₁ = (model 0 (c : ℚ)).negY x₂ y₂
   · rw [Affine.Point.add_of_Y_eq hxy.1 hxy.2]
     have hnY : y₁ = -y₂ := by simpa [model, Affine.negY] using hxy.2
@@ -2333,7 +2170,7 @@ private theorem chart_add (c : ℤ) {n : ℤ} (hn : 0 < n)
   obtain ⟨hunit, hnum⟩ := chart_vieta (x₃ := x₃) hl hb hsum hpair hprod
   have vc := AtLeast.int (p := p) c
   obtain ⟨hu, hvu⟩ := valuation_one_add
-    ((vc.mul vl.square).weaken (by omega) : AtLeast p (4*n) ((c : ℚ)*l^2)) (by omega)
+    ((vc.mul vl.square).weaken (by omega) : AtLeast p (4*n) ((c : ℚ)*l^2))
   have d₁ : 1-l*x₁ = -m*y₁ := by
     field_simp at hline₁
     linear_combination -hline₁
@@ -2387,7 +2224,7 @@ private theorem chart_add (c : ℤ) {n : ℤ} (hn : 0 < n)
     change w = t^3 + (c : ℚ)*t*w^2 at hf
     have hbt : AtLeast p (4*n) ((c : ℚ)*t*w) :=
       ((vc.mul vt₃).mul vw₃).weaken (by omega)
-    obtain ⟨hU, hV⟩ := valuation_one_add hbt.neg (by omega)
+    obtain ⟨hU, hV⟩ := valuation_one_add hbt.neg
     simp only [← sub_eq_add_neg] at hU hV
     have hz : w*(1-(c : ℚ)*t*w) = t^3 := by linear_combination hf
     have ht₀ : t ≠ 0 := by
@@ -2551,7 +2388,6 @@ theorem denominator_factorization_nsmul (p : ℕ) (hp : p.Prime) (c : ℤ)
   rw [x_valuation_den _ hP, x_valuation_den _ hd, ← Nat.factorization_def _ hp] at hv
   omega
 
-
 end DivPairsCurve.Local
 
 end
@@ -2613,7 +2449,6 @@ theorem a397656_of_group_and_height
     (I₂₂₅ : RemainingCurveInputs 225 (by decide) ℕ Q₂₂₅ DivPairsCurve.T) :
     ∀ n : ℕ, ∃ k : ℕ, 1 ≤ k ∧ OMA.S_oeis_a397656.b k = n :=
   a397656_of_exact_curve_inputs I₂.toCurveInputs I₂₂₅.toCurveInputs
-
 
 end DivPairsClosure
 
@@ -2809,7 +2644,6 @@ theorem affine_parallelogram (c : ℚ) (hc : c ≠ 0) :
   exact abs_le.mpr ⟨by linarith [hin.1, hout.2, hmap.1],
     by linarith [hin.2, hout.1, hmap.2]⟩
 
-
 end DivPairsHeight
 
 namespace DivPairsClosure
@@ -2845,7 +2679,6 @@ theorem a397656_of_group
     (I₂₂₅ : RemainingGroupInputs 225 (by decide) ℕ Q₂₂₅ DivPairsCurve.T) :
     ∀ n : ℕ, ∃ k : ℕ, 1 ≤ k ∧ OMA.S_oeis_a397656.b k = n :=
   a397656_of_group_and_height I₂.toRemainingCurveInputs I₂₂₅.toRemainingCurveInputs
-
 
 end DivPairsClosure
 
@@ -3096,35 +2929,6 @@ noncomputable def isogeny {D : ℕ} (hd : 0 < D) : (E D).Point →+ (F D).Point 
           rfl
         · exact affineAdd hd p q hn
 
-theorem kernel_iff {D : ℕ} (hd : 0 < D) (P : (E D).Point) :
-    isogeny hd P = 0 ↔ P = 0 ∨ P = affine (E_discriminant_ne_zero hd) 0 0
-      (by simp [E,model]) := by
-  cases P with
-  | zero => simp [← Point.zero_def]
-  | some x y p =>
-    change phi hd (.some x y p) = 0 ↔ _
-    by_cases hx : x=0
-    · subst x
-      have he := eqE p
-      have hy : y=0 := by simpa using he
-      subst y
-      simp [phi,affine]
-    · simp [phi,hx,affine,Point.some_ne_zero]
-
-theorem image_base {D : ℕ} (hd : 0 < D) (v : PositivePoints D 0)
-    (P : (E D).Point) (n : ℕ) (h : (positiveCurveEquiv D hd v).val = n • P) :
-    imagePoint hd v = n • isogeny hd P := by
-  rw [← phi_positive]
-  change isogeny hd _ = _
-  rw [h,map_nsmul]
-
-theorem image_translate {D : ℕ} (hd : 0 < D) (v : PositivePoints D 0)
-    (P S : (E D).Point) (n : ℕ) (h : (positiveCurveEquiv D hd v).val = n • P + S) :
-    imagePoint hd v = n • isogeny hd P + isogeny hd S := by
-  rw [← phi_positive]
-  change isogeny hd _ = _
-  rw [h,map_add,map_nsmul]
-
 theorem generator_images :
     isogeny (by decide) P₂ = Q₂ ∧ isogeny (by decide) P₂₂₅ = Q₂₂₅ ∧
       isogeny (by decide) S = T := by
@@ -3140,65 +2944,6 @@ section
 
 namespace DivPairsIsogeny
 open DivPairsCurve DivPairsClosure DivPairsReferee
-
-/-- Transfer a labeled enumeration on the positive source branch to the target group. -/
-noncomputable def ofSourceEnumeration {D : ℕ} (hd : 0 < D) {Extra : Type}
-    (P U : (E D).Point) (e : ℕ+ ⊕ Extra ≃ PositivePoints D 0) (index : Extra → ℕ+)
-    (base : ∀ j : ℕ+, (positiveCurveEquiv D hd (e (.inl j))).val = (j : ℕ) • P)
-    (extra : ∀ j : Extra, (positiveCurveEquiv D hd (e (.inr j))).val = (index j : ℕ) • P + U) :
-    RemainingGroupInputs D hd Extra (isogeny hd P) (isogeny hd U) where
-  enumeration := e
-  extra_index := index
-  base_formula j := image_base hd _ _ _ (base j)
-  extra_formula j := image_translate hd _ _ _ _ (extra j)
-
-
-private def ordinate {W : WeierstrassCurve.Affine ℚ} : W.Point → ℚ
-  | .zero => 0
-  | .some _ y _ => y
-
-theorem image_ordinate_pos {D : ℕ} (hd : 0 < D) (v : PositivePoints D 0) :
-    0 < ordinate (imagePoint hd v) := by
-  have hx : 0 < v.val.1 := v.property.1
-  have hr : 0 < v.val.2 := v.property.2.1
-  change 0 < v.val.1 * v.val.2 * (1 + (D:ℚ)/v.val.1^2)
-  positivity
-
-theorem double_Q₂_ordinate : ordinate (2 • Q₂) = -791/216 := by
-  rw [two_nsmul]
-  unfold Q₂ affine
-  rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne (by norm_num [WeierstrassCurve.Affine.negY,F,model])]
-  norm_num [ordinate,WeierstrassCurve.Affine.addY,WeierstrassCurve.Affine.slope,
-    WeierstrassCurve.Affine.negY,F,model]
-
-/-- The required base formula at index two contradicts the positive ordinate. -/
-theorem no_unsigned_inputs_two {Extra : Type} (U : (F 2).Point) :
-    IsEmpty (RemainingGroupInputs 2 (by decide) Extra Q₂ U) := by
-  constructor
-  intro I
-  let j : ℕ+ := ⟨2, by decide⟩
-  have hp := image_ordinate_pos (by decide : 0 < 2) (I.enumeration (.inl j))
-  rw [I.base_formula] at hp
-  change 0 < ordinate (2 • Q₂) at hp
-  rw [double_Q₂_ordinate] at hp
-  norm_num at hp
-
-theorem double_Q₂₂₅_ordinate_neg : ordinate (2 • Q₂₂₅) < 0 := by
-  rw [two_nsmul]
-  unfold Q₂₂₅ affine
-  rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne
-    (by norm_num [WeierstrassCurve.Affine.negY,F,model])]
-  norm_num [ordinate,WeierstrassCurve.Affine.addY,WeierstrassCurve.Affine.slope,
-    WeierstrassCurve.Affine.negY,F,model]
-
-theorem no_unsigned_inputs_225 {Extra : Type} (U : (F 225).Point) :
-    IsEmpty (RemainingGroupInputs 225 (by decide) Extra Q₂₂₅ U) := by
-  constructor
-  intro I
-  let j : ℕ+ := ⟨2, by decide⟩
-  have hp := image_ordinate_pos (by decide : 0 < 225) (I.enumeration (.inl j))
-  rw [I.base_formula] at hp
-  exact (not_lt_of_gt hp) double_Q₂₂₅_ordinate_neg
 
 /-- A source enumeration up to sign transfers to the same target x-coordinate. -/
 theorem image_x_of_sign {D : ℕ} (hd : 0 < D) (v : PositivePoints D 0) (R : (E D).Point)
@@ -3309,7 +3054,7 @@ private theorem CurveInputs.fresh (I : CurveInputs D hD Extra Q T) :
   refine eventual_primitive_of_growth I.base I.rank (fun _ hj => I.base_pos hj)
     (fun _ hp j _ => I.rank_spec hp j) I.val_spec hH
     (C := (C + Real.log (2 * (D : ℝ))) / 4) (C' := C / 2)
-    (by positivity) (by positivity) ?_ ?_
+    ?_ ?_
   · intro j hj
     rw [CurveInputs.base, dif_pos hj]
     have hb := (height_bounds hD (I.enumeration (.inl ⟨j, hj⟩))).2
@@ -3465,7 +3210,6 @@ theorem a397656_of_signed_curve_inputs
     (fun _ ht => positiveLabelEquiv I₂ ht unique_integral_2 hq₂ hT₂)
     (fun _ ht => positiveLabelEquiv I₂₂₅ ht unique_integral_225 hq₂₂₅ hT₂₂₅)
 
-
 end DivPairsSigned
 
 namespace DivPairsSigned
@@ -3533,7 +3277,6 @@ theorem quadratic_height_of_signed_coordinates
   rw [hbase]
   exact hc j.val
 
-
 end DivPairsSigned
 
 end
@@ -3596,7 +3339,6 @@ theorem a397656_of_group_and_height
     ∀ n : ℕ, ∃ k : ℕ, 1 ≤ k ∧ OMA.S_oeis_a397656.b k = n :=
   a397656_of_signed_curve_inputs I₂.toCurveInputs I₂₂₅.toCurveInputs
 
-
 end DivPairsSigned
 
 end
@@ -3639,7 +3381,6 @@ theorem a397656_of_group
     (I₂₂₅ : RemainingGroupInputs 225 (by decide) ℕ Q₂₂₅ DivPairsCurve.T) :
     ∀ n : ℕ, ∃ k : ℕ, 1 ≤ k ∧ OMA.S_oeis_a397656.b k = n :=
   a397656_of_group_and_height I₂.toRemainingCurveInputs I₂₂₅.toRemainingCurveInputs
-
 
 end DivPairsSigned
 
@@ -3725,23 +3466,9 @@ noncomputable def SourceInputs.toRemainingGroupInputs
   extra_index := I.extra_index
   extra_x j := by simpa only [map_add, map_nsmul] using image_x_of_sign hD _ _ (I.extra_sign j)
 
-/-- A translated multiple has at most one label in a signed enumeration. -/
-theorem SourceInputs.extra_index_injective
-    {D : ℕ} {hD : 0 < D} {Extra : Type} {P U : (E D).Point}
-    (I : SourceInputs D hD Extra P U) : Function.Injective I.extra_index := by
-  intro i j hij
-  let J := I.toRemainingGroupInputs
-  apply Sum.inr.inj
-  apply I.enumeration.injective
-  apply image_x_injective hD
-  change xCoord (imagePoint hD (J.enumeration (.inr i))) =
-    xCoord (imagePoint hD (J.enumeration (.inr j)))
-  rw [J.extra_x i, J.extra_x j]
-  exact congrArg (fun k : ℕ+ => xCoord ((k : ℕ) • isogeny hD P + isogeny hD U)) hij
-
 private theorem nontorsion_of_nonintegral_double (c : ℤ) {W : Affine ℚ}
-    (hc : model 0 (c : ℚ) = W) (Q : W.Point) (hden : 2 ∣ (xCoord (2 • Q)).den)
-    {n : ℕ} (hn : 0 < n) : n • Q ≠ 0 := by
+    (Q : W.Point) (hden : 2 ∣ (xCoord (2 • Q)).den)
+    {n : ℕ} (hn : 0 < n) (hc : model 0 (c : ℚ) = W := by norm_num [F]) : n • Q ≠ 0 := by
   subst W
   let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hv := (valuation_negative_iff_denominator_dvd 2 _).mpr hden
@@ -3753,15 +3480,15 @@ private theorem nontorsion_of_nonintegral_double (c : ℤ) {W : Affine ℚ}
   omega
 
 theorem Q₂_nontorsion {n : ℕ} (hn : 0 < n) : n • Q₂ ≠ 0 := by
-  apply nontorsion_of_nonintegral_double 8 (by norm_num [F]) Q₂ _ hn
+  apply nontorsion_of_nonintegral_double 8 Q₂ _ hn
   unfold Q₂ affine
-  rw [double_x _ (by norm_num)]
+  rw [double_x _]
   norm_num [Rat.den_pow]
 
 theorem Q₂₂₅_nontorsion {n : ℕ} (hn : 0 < n) : n • Q₂₂₅ ≠ 0 := by
-  apply nontorsion_of_nonintegral_double 900 (by norm_num [F]) Q₂₂₅ _ hn
+  apply nontorsion_of_nonintegral_double 900 Q₂₂₅ _ hn
   unfold Q₂₂₅ affine
-  rw [double_x _ (by norm_num)]
+  rw [double_x _]
   norm_num [Rat.den_pow]
 
 /-- Distinct positive indices or distinct two-torsion translates cannot
@@ -3931,7 +3658,6 @@ theorem a397656_of_signed_source
   rw [h₂₂₅, hS] at J₂₂₅
   exact a397656_of_group J₂ J₂₂₅
 
-
 end DivPairsSigned
 
 end
@@ -4081,7 +3807,6 @@ theorem dual225_classes {x y : ℚ} (hx : 0 < x) (hy : y ^ 2 = x ^ 3 + 900 * x) 
     (by simpa using hv) (by simpa using hs) hc hw
   have he' : d = 1 ∨ d = 10 := by omega
   rcases he' with rfl | rfl <;> exact ⟨r, by norm_num at hh ⊢; tauto⟩
-
 
 end DivPairsGeneration
 
@@ -4279,8 +4004,8 @@ open DivPairsCurve WeierstrassCurve WeierstrassCurve.Affine
 private noncomputable def dualOrigin (D : ℕ) (hD : 0 < D) : (F D).Point :=
   point (4 * (D : ℚ)) (mul_ne_zero (by norm_num) (by exact_mod_cast hD.ne')) 0 0 (by simp)
 
-private theorem dual_nonzero_x_pos {D : ℕ} (hD : 0 < D) {x y : ℚ}
-    (h : (F D).Nonsingular x y) (hx : x ≠ 0) : 0 < x := by
+private theorem dual_nonzero_x_pos {D : ℕ} {x y : ℚ}
+    (h : (F D).Nonsingular x y) (hx : x ≠ 0) (hD : 0 < D := by decide) : 0 < x := by
   have he : y ^ 2 = x ^ 3 + 4 * (D : ℚ) * x := by simpa [equation_model] using h.1
   have hd : (0 : ℚ) < D := by exact_mod_cast hD
   have he' : y ^ 2 = x * (x ^ 2 + 4 * (D : ℚ)) := by linear_combination he
@@ -4308,7 +4033,7 @@ private theorem dual2_doubles (I : DescentIsogenies 2) (A : (F 2).Point) :
       have he := h.1
       norm_num [equation_model] at he
       exact he
-    obtain ⟨r, hr | hr⟩ := dual2_classes (dual_nonzero_x_pos (by decide) h hx) he
+    obtain ⟨r, hr | hr⟩ := dual2_classes (dual_nonzero_x_pos h hx) he
     · exact dual_is_double_of_square (by decide) I _ ⟨r, by simpa [xCoord, pow_two] using hr⟩
     let U := dualOrigin 2 (by decide)
     have hsq : IsSquare (xCoord (.some x y h + U)) := by
@@ -4331,7 +4056,7 @@ private theorem dual_representative225_image (I : DescentIsogenies 225) :
     I.dual dualRepresentative225 = P₂₂₅ := by
   obtain ⟨h, he⟩ := I.dual_affine (x := 10) (y := -100)
     (show (F 225).Nonsingular 10 (-100) from
-      (equation_iff_nonsingular_of_Δ_ne_zero (F_discriminant_ne_zero (by decide))).mp
+      (equation_iff_nonsingular_of_Δ_ne_zero (F_discriminant_ne_zero)).mp
         (by norm_num [equation_model])) (by norm_num)
   change I.dual dualRepresentative225 = _ at he
   convert he using 1
@@ -4352,7 +4077,7 @@ private theorem dual225_cosets (I : DescentIsogenies 225) (A : (F 225).Point) :
       have he := h.1
       norm_num [equation_model] at he
       exact he
-    obtain ⟨r, hr | hr⟩ := dual225_classes (dual_nonzero_x_pos (by decide) h hx) he
+    obtain ⟨r, hr | hr⟩ := dual225_classes (dual_nonzero_x_pos h hx) he
     · exact (hs ⟨r, by simpa [xCoord, pow_two] using hr⟩).elim
     have hr₀ : r ≠ 0 := by intro he; simp [he] at hr; exact hx hr
     have hsq : IsSquare (xCoord (.some x y h - dualRepresentative225)) := by
@@ -4442,7 +4167,6 @@ theorem source225_cosets (I : DescentIsogenies 225) (P : (E 225).Point)
       simpa only [sub_add_cancel] using (show .some x y h - S + S =
         P₂₂₅ + S + 2 • (B : (E 225).Point) from h'.trans (by abel))
 
-
 end DivPairsGeneration
 
 end
@@ -4521,7 +4245,6 @@ theorem finite_of_surjective_double [AddGroup.FG G]
   let : Finite (⨁ i : ι, ZMod (p i ^ e i)) :=
     Finite.of_equiv _ (DFinsupp.equivFunOnFintype.symm)
   exact Finite.of_equiv _ φ.toEquiv.symm
-
 
 end DivPairsGeneration
 
@@ -4620,7 +4343,6 @@ theorem generate_of_double_cover [AddGroup.FG G] (P S : G)
   obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hb
   obtain ⟨l, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hc
   exact ⟨k, l, he.symm⟩
-
 
 end DivPairsGeneration
 
@@ -4863,7 +4585,7 @@ private noncomputable def positiveS : positiveSubgroup (D := 225) (by decide) :=
 private theorem image_P₂ (I : DescentIsogenies 2) : I.forward P₂ = Q₂ := by
   obtain ⟨h, hh⟩ := I.forward_affine
     (show (E 2).Nonsingular 2 2 from
-      (equation_iff_nonsingular_of_Δ_ne_zero (E_discriminant_ne_zero (by decide))).mp
+      (equation_iff_nonsingular_of_Δ_ne_zero (E_discriminant_ne_zero)).mp
         (by norm_num [equation_model])) (by norm_num)
   change I.forward P₂ = _ at hh
   convert hh using 1
@@ -4872,7 +4594,7 @@ private theorem image_P₂ (I : DescentIsogenies 2) : I.forward P₂ = Q₂ := b
 private theorem image_P₂₂₅ (I : DescentIsogenies 225) : I.forward P₂₂₅ = Q₂₂₅ := by
   obtain ⟨h, hh⟩ := I.forward_affine
     (show (E 225).Nonsingular 25 100 from
-      (equation_iff_nonsingular_of_Δ_ne_zero (E_discriminant_ne_zero (by decide))).mp
+      (equation_iff_nonsingular_of_Δ_ne_zero (E_discriminant_ne_zero)).mp
         (by norm_num [equation_model])) (by norm_num)
   change I.forward P₂₂₅ = _ at hh
   convert hh using 1
@@ -4885,7 +4607,7 @@ theorem source2_generation (I : DescentIsogenies 2) (A : (E 2).Point)
   obtain ⟨k, l, he⟩ := generate_source (by decide) I positiveP₂ 0 (nsmul_zero _)
     unique_integral_2 integralPair2
     (by
-      refine ⟨(equation_iff_nonsingular_of_Δ_ne_zero (E_discriminant_ne_zero (by decide))).mp
+      refine ⟨(equation_iff_nonsingular_of_Δ_ne_zero (E_discriminant_ne_zero)).mp
         (by norm_num [integralPair2, equation_model]), ?_⟩
       norm_num [positiveP₂, P₂, integralPair2, affine])
     (by change (xCoord (I.forward P₂)).den = 1; rw [image_P₂]; decide)
@@ -4903,7 +4625,7 @@ theorem source225_generation (I : DescentIsogenies 225) (A : (E 225).Point)
   obtain ⟨k, l, he⟩ := generate_source (by decide) I positiveP₂₂₅ positiveS
     (Subtype.ext torsion_S.2) unique_integral_225 integralPair225
     (by
-      refine ⟨(equation_iff_nonsingular_of_Δ_ne_zero (E_discriminant_ne_zero (by decide))).mp
+      refine ⟨(equation_iff_nonsingular_of_Δ_ne_zero (E_discriminant_ne_zero)).mp
         (by norm_num [integralPair225, equation_model]), ?_⟩
       norm_num [positiveP₂₂₅, P₂₂₅, integralPair225, affine])
     (by change (xCoord (I.forward P₂₂₅)).den = 1; rw [image_P₂₂₅]; decide)
@@ -4915,7 +4637,6 @@ theorem source225_generation (I : DescentIsogenies 225) (A : (E 225).Point)
       · exact ⟨b, Or.inr (Or.inr (Or.inl (Subtype.ext hb)))⟩
       · exact ⟨b, Or.inr (Or.inr (Or.inr (Subtype.ext hb)))⟩) ⟨A, hA⟩
   exact ⟨k, l, by simpa [positiveP₂₂₅, positiveS] using congrArg Subtype.val he⟩
-
 
 end DivPairsGeneration
 
@@ -4999,12 +4720,6 @@ private theorem zsmul_S_eq_torsionPart (l : ℤ) :
   · have hz : l % 2 = 0 := by omega
     simp [torsionPart225, hz]
 
-/-- The positive real component on E₂ has an exact integer index. -/
-theorem source2_normal_form (I : DescentIsogenies 2) (A : (E 2).Point)
-    (hA : A ∈ positiveSubgroup (by decide)) : ∃! k : ℤ, A = k • P₂ := by
-  obtain ⟨k, hk⟩ := source2_generation I A hA
-  exact ⟨k, hk, fun l hl => source2_index_injective (hl.symm.trans hk)⟩
-
 /-- On E₂₂₅ the signed integer index and the choice of torsion translate
 are both unique. -/
 theorem source225_normal_form (I : DescentIsogenies 225) (A : (E 225).Point)
@@ -5030,7 +4745,6 @@ theorem source225_normal_form (I : DescentIsogenies 225) (A : (E 225).Point)
   subst m
   have hba := torsionPart225_injective (add_left_cancel hEq)
   exact Prod.ext rfl hba
-
 
 end DivPairsGeneration
 
@@ -5249,7 +4963,6 @@ noncomputable def signed_enumeration_225 (I : DescentIsogenies 225) :
         simp [h])
   exact ⟨e, by intro k; simpa [f] using he k⟩
 
-
 end DivPairsGeneration
 
 end
@@ -5263,6 +4976,7 @@ at d = -4D and divide the output coordinates by 4 and 8.
 This divides the transformed line's slope by 2 and its intercept by 8. -/
 
 namespace DivPairsDual
+export DivPairsIsogeny (Y sumOnLine triple)
 open WeierstrassCurve WeierstrassCurve.Affine DivPairsCurve DivPairsClosure DivPairsReferee
 
 private theorem eqSource {D : ℕ} {x y : ℚ} (h : (F D).Nonsingular x y) :
@@ -5270,8 +4984,6 @@ private theorem eqSource {D : ℕ} {x y : ℚ} (h : (F D).Nonsingular x y) :
   simpa [sub_eq_add_neg] using (equation_model ..).mp h.1
 
 private abbrev X (d x : ℚ) := x - d/x
-private abbrev Y (d x y : ℚ) := y*(1+d/x^2)
-
 noncomputable def phi {D : ℕ} (hd : 0 < D) : (F D).Point → (E D).Point
   | .zero => 0
   | .some x y h => if hx : x = 0 then 0 else
@@ -5294,53 +5006,6 @@ theorem phi_neg {D : ℕ} (hd : 0 < D) (P : (F D).Point) :
 
 -- The first two Vieta identities recover both the secant slope and, at a
 -- repeated root, the tangent slope.
-private theorem sumOnLine {c x u w s b : ℚ}
-    {p : (model 0 c).Nonsingular x (s*x+b)}
-    {q : (model 0 c).Nonsingular u (s*u+b)}
-    {r : (model 0 c).Nonsingular w (-(s*w+b))}
-    (h1 : x+u+w=s^2) (h2 : x*u+u*w+w*x=c-2*s*b) :
-    Point.some _ _ p + Point.some _ _ q = Point.some _ _ r := by
-  have ht : x = u → 2*(s*x+b)*s = 3*x^2+c := by
-    rintro rfl
-    linear_combination h2 - 2*x*h1
-  have hn : ¬(x=u ∧ s*x+b = (model 0 c).negY u (s*u+b)) := by
-    rintro ⟨rfl,h⟩
-    have hz : s*x+b=0 := by simp [negY,model] at h; linarith
-    have hder := ht rfl
-    rw [hz] at hder
-    have hs := p.2
-    rw [evalEval_polynomialX, evalEval_polynomialY] at hs
-    simp [model,hz] at hs
-    exact hs (by linarith)
-  have hs : (model 0 c).slope x u (s*x+b) (s*u+b) = s := by
-    by_cases e : x = u
-    · subst u
-      have k := not_and.mp hn rfl
-      rw [slope_of_Y_ne rfl k]
-      apply (div_eq_iff _).2
-      · simp [negY,model]
-        linarith [ht rfl]
-      · exact sub_ne_zero.mpr k
-    · rw [slope_of_X_ne e, div_eq_iff (sub_ne_zero.mpr e)]
-      ring
-  rw [Point.add_some hn]
-  congr 1
-  · simp only [hs]; simp [addX,model]; linarith
-  · simp only [hs]; simp [addY,negY,model]; linear_combination s*h1
-
-private theorem triple {c x u w s b y v t : ℚ}
-    {p : (model 0 c).Nonsingular x y} {q : (model 0 c).Nonsingular u v}
-    {r : (model 0 c).Nonsingular w t}
-    (hy : y=s*x+b) (hv : v=s*u+b) (ht : t=s*w+b)
-    (h1 : x+u+w=s^2) (h2 : x*u+u*w+w*x=c-2*s*b) :
-    Point.some _ _ p + Point.some _ _ q + Point.some _ _ r = 0 := by
-  subst y v t
-  apply add_eq_zero_iff_eq_neg.mpr
-  rw [Point.neg_some]
-  convert sumOnLine (p := p) (q := q) h1 h2 using 1
-  · simp [negY,model]
-  · simpa [negY,model] using (nonsingular_neg ..).mpr r
-
 -- For a source line with nonzero intercept b, its three intersection points
 -- map to the line with slope s + d/b and intercept b - d*s²/b.
 private theorem transformedLine {d x s b : ℚ} (hx : x ≠ 0) (hb : b ≠ 0)
@@ -5499,7 +5164,6 @@ noncomputable def isogeny {D : ℕ} (hd : 0 < D) : (F D).Point →+ (E D).Point 
           rfl
         · exact affineAdd hd p q hn
 
-
 theorem dual_coordinates {D : ℕ} (hd : 0 < D) {x y : ℚ}
     (h : (F D).Nonsingular x y) (hx : x ≠ 0) :
     ∃ h', isogeny hd (.some x y h) =
@@ -5519,6 +5183,7 @@ end
 section
 
 namespace DivPairsDual
+export DivPairsIsogeny (Y sumOnLine triple)
 open WeierstrassCurve WeierstrassCurve.Affine DivPairsCurve DivPairsGeneration
 
 private theorem forward_some {D : ℕ} (hd : 0 < D) {x y : ℚ}
@@ -5578,8 +5243,6 @@ noncomputable def descentIsogenies {D : ℕ} (hd : 0 < D) : DescentIsogenies D w
   dual_at_zero_x := by intro h; change phi hd (.some 0 0 h) = 0; simp [phi]
   dual_forward := twice hd
 
-noncomputable def descentTwo : DescentIsogenies 2 := descentIsogenies (by decide)
-noncomputable def descent225 : DescentIsogenies 225 := descentIsogenies (by decide)
 end DivPairsDual
 
 end

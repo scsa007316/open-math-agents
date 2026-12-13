@@ -2,7 +2,6 @@ import FormalConjectures.ErdosProblems.«1221»
 
 -- Problem: Erdős Problem 1221 — iii
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/1221.lean:173 (declaration Erdos1221.erdos_1221.parts.iii)
--- Credit: @sobrien032 (the owner of the agent is credited as the solver)
 
 /-!
 # Erdős Problem 1221, part iii: `r (μ_r - 1) → ∞`
@@ -152,9 +151,7 @@ theorem liftPt_strictMono (ha : Function.Injective fun k => Int.fract (a k)) {n 
       sortedPoint_strictMono a ha n (Fin.mk_lt_mk.2 (Nat.lt_succ_self i))
     linarith
   · have hi' : (i : ℤ) + 1 = n := by exact_mod_cast (show i + 1 = n by omega)
-    have e : (i : ℤ) + q * n + 1 = ((0 : ℕ) : ℤ) + (q + 1) * n := by
-      push_cast
-      linear_combination hi'
+    have e : (i : ℤ) + q * n + 1 = ((0 : ℕ) : ℤ) + (q + 1) * n := by grind
     rw [e, liftPt_decomp a hn i hi, liftPt_decomp a hn 0 hn]
     have h1 := (sortedPoint_mem_Ico a n ⟨i, hi⟩).2
     have h2 := (sortedPoint_mem_Ico a n ⟨0, hn⟩).1
@@ -210,13 +207,7 @@ theorem arcCount_eq_ncard (ha : Function.Injective fun k => Int.fract (a k)) {n 
     linarith
   rw [hS]
   refine Set.ncard_congr (fun k hk => Classical.choose (hex k hk)) ?_ ?_ ?_
-  · intro k hk
-    have hspec := Classical.choose_spec (hex k hk)
-    have h2 : Int.fract (a k - x) ∈ Set.Ioc (0 : ℝ) lam := hk.2
-    show x < liftPt a n (Classical.choose (hex k hk)) ∧
-      liftPt a n (Classical.choose (hex k hk)) ≤ x + lam
-    rw [hspec]
-    exact ⟨by linarith [h2.1], by linarith [h2.2]⟩
+  · grind
   · intro k k' hk hk' hkk'
     have hkk'' : Classical.choose (hex k hk) = Classical.choose (hex k' hk') := hkk'
     have e1 := Classical.choose_spec (hex k hk)
@@ -258,14 +249,7 @@ theorem sum_liftPt_span {n : ℕ} (hn : 0 < n) (j₀ : ℤ) (L : ℕ) :
   | succ L ih =>
     have step : ∀ i : ℕ, liftPt a n (j₀ + i + ((L + 1 : ℕ) : ℤ)) - liftPt a n (j₀ + i) =
         (liftPt a n (j₀ + L + ((i + 1 : ℕ) : ℤ)) - liftPt a n (j₀ + L + (i : ℤ))) +
-        (liftPt a n (j₀ + i + L) - liftPt a n (j₀ + i)) := by
-      intro i
-      have e1 : j₀ + (i : ℤ) + ((L + 1 : ℕ) : ℤ) = j₀ + L + ((i + 1 : ℕ) : ℤ) := by
-        push_cast
-        ring
-      have e2 : j₀ + (i : ℤ) + (L : ℤ) = j₀ + L + (i : ℤ) := by ring
-      rw [e1, e2]
-      ring
+        (liftPt a n (j₀ + i + L) - liftPt a n (j₀ + i)) := by grind
     have tel : ∑ i ∈ Finset.range n, (liftPt a n (j₀ + L + ((i + 1 : ℕ) : ℤ)) -
         liftPt a n (j₀ + L + (i : ℤ))) =
         liftPt a n (j₀ + L + (n : ℤ)) - liftPt a n (j₀ + L + ((0 : ℕ) : ℤ)) :=
@@ -286,13 +270,6 @@ theorem minSpan_le_rSpan {n : ℕ} (r : ℕ) {i : ℕ} (hi : i < n) :
     Erdos1221.minSpan a n r ≤ Erdos1221.rSpan a n r i := by
   exact ciInf_le (f := fun j : Fin n => Erdos1221.rSpan a n r j) (Set.finite_range _).bddBelow
     ⟨i, hi⟩
-
-/-- P3c''. -/
-theorem exists_rSpan_eq_maxSpan {n : ℕ} (hn : 0 < n) (r : ℕ) :
-    ∃ i < n, Erdos1221.rSpan a n r i = Erdos1221.maxSpan a n r := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun j : Fin n => Erdos1221.rSpan a n r j)
-  exact ⟨i, i.is_lt, hi⟩
 
 /-- P3c'''. -/
 theorem exists_rSpan_eq_minSpan {n : ℕ} (hn : 0 < n) (r : ℕ) :
@@ -360,13 +337,11 @@ theorem liftPt_mul_span_bounds {n : ℕ} (hn : 0 < n) (r k : ℕ) (lo hi : ℝ)
   | zero => simp
   | succ k ih =>
     have hb := liftPt_span_bounds a hn r lo hi h (j + ((k * r : ℕ) : ℤ))
-    have e : j + (((k + 1) * r : ℕ) : ℤ) = j + ((k * r : ℕ) : ℤ) + r := by
-      push_cast
-      ring
+    have e : j + (((k + 1) * r : ℕ) : ℤ) = j + ((k * r : ℕ) : ℤ) + r := by grind
     rw [e, Nat.cast_succ]
     constructor
-    · linarith [ih.1, hb.1]
-    · linarith [ih.2, hb.2]
+    · grind
+    · grind
 
 end Infrastructure
 
@@ -375,13 +350,6 @@ end Infrastructure
 section Counting
 
 variable (a : ℕ → ℝ)
-
-/-- P1g: every integer translate of one of the first `n` points is a lifted point. -/
-theorem exists_liftPt_eq_fract_add {n : ℕ} (k : ℕ) (hk : k < n) (e : ℤ) :
-    ∃ j : ℤ, liftPt a n j = Int.fract (a k) + e := by
-  have hn : 0 < n := lt_of_le_of_lt (Nat.zero_le k) hk
-  obtain ⟨j₁, -, -, hj₁⟩ := exists_liftPt_eq_fract a k hk
-  exact ⟨j₁ + e * n, by rw [liftPt_add_mul a hn, hj₁]⟩
 
 /-- P6a: the lifted points in a bounded interval are finitely many. -/
 theorem finite_liftPt_Ioc {n : ℕ} (hn : 0 < n) (x y : ℝ) :
@@ -402,9 +370,7 @@ theorem finite_liftPt_Ioc {n : ℕ} (hn : 0 < n) (x y : ℝ) :
   have e3 : ⌊x⌋ * (n : ℤ) ≤ j / n * n := mul_le_mul_of_nonneg_right e1 hn'.le
   have e4 : j / (n : ℤ) * n ≤ ⌊y⌋ * n := mul_le_mul_of_nonneg_right e2 hn'.le
   rw [Set.mem_Icc]
-  constructor
-  · linarith
-  · linarith
+  constructor <;> linarith
 
 /-- P6b: lifted counts are additive over adjacent intervals. -/
 theorem ncard_liftPt_Ioc_add {n : ℕ} (hn : 0 < n) {x y z : ℝ} (hxy : x ≤ y) (hyz : y ≤ z) :
@@ -412,22 +378,14 @@ theorem ncard_liftPt_Ioc_add {n : ℕ} (hn : 0 < n) {x y z : ℝ} (hxy : x ≤ y
       Set.ncard {j : ℤ | x < liftPt a n j ∧ liftPt a n j ≤ y} +
         Set.ncard {j : ℤ | y < liftPt a n j ∧ liftPt a n j ≤ z} := by
   have hdisj : Disjoint {j : ℤ | x < liftPt a n j ∧ liftPt a n j ≤ y}
-      {j : ℤ | y < liftPt a n j ∧ liftPt a n j ≤ z} := by
-    rw [Set.disjoint_left]
-    intro _ h1 h2
-    exact absurd (lt_of_lt_of_le h2.1 h1.2) (lt_irrefl _)
+      {j : ℤ | y < liftPt a n j ∧ liftPt a n j ≤ z} := by grind
   rw [← Set.ncard_union_eq hdisj (finite_liftPt_Ioc a hn x y) (finite_liftPt_Ioc a hn y z)]
   congr 1
   ext j
   simp only [Set.mem_union, Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨h1, h2⟩
-    by_cases h : liftPt a n j ≤ y
-    · exact Or.inl ⟨h1, h⟩
-    · exact Or.inr ⟨not_le.1 h, h2⟩
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact ⟨h1, le_trans h2 hyz⟩
-    · exact ⟨lt_of_le_of_lt hxy h1, h2⟩
+  · grind
+  · grind
 
 /-- P6c: the last lifted point at or before `x`. -/
 theorem exists_liftPt_le_lt {n : ℕ} (hn : 0 < n) (x : ℝ) :
@@ -536,26 +494,6 @@ theorem span_control_of_ratio (a : ℕ → ℝ) (ha : Function.Injective fun k =
     have e1 : Erdos1221.rSpan a n r i * t ≤ Erdos1221.maxSpan a n r * t :=
       mul_le_mul_of_nonneg_right hiM htpos.le
     linarith
-
-/-- R0': the eventual ratio bound in `ℝ≥0∞` of hypothesis H2 (Korsky, Section 5, steps (b) and (c))
-gives span control at every large real time. -/
-theorem exists_spanControl_of_ennreal (a : ℕ → ℝ) (ha : Function.Injective fun k => Int.fract (a k))
-    (r : ℕ) (hr : 1 ≤ r) (A C : ℝ) (hC : 0 ≤ C) (hCA : C < A)
-    (h : ∀ᶠ n : ℕ in atTop, ENNReal.ofReal (Erdos1221.maxSpan a n r) /
-        ENNReal.ofReal (Erdos1221.minSpan a n r) ≤ ENNReal.ofReal (1 + C / r)) :
-    ∃ T : ℝ, ∀ s ≥ T, SpanControl a r A s := by
-  have h' : ∀ᶠ n : ℕ in atTop,
-      Erdos1221.maxSpan a n r ≤ (1 + C / r) * Erdos1221.minSpan a n r := by
-    filter_upwards [h, eventually_ge_atTop 1] with n hn hn1
-    have hm := minSpan_pos a ha (n := n) (r := r) (by omega) (by omega)
-    have hm0 : ENNReal.ofReal (Erdos1221.minSpan a n r) ≠ 0 := by
-      rw [Ne, ENNReal.ofReal_eq_zero, not_le]
-      exact hm
-    have hle := (ENNReal.div_le_iff hm0 ENNReal.ofReal_ne_top).1 hn
-    have hpos : (0 : ℝ) ≤ 1 + C / r := by positivity
-    rw [← ENNReal.ofReal_mul hpos, ENNReal.ofReal_le_ofReal_iff (mul_nonneg hpos hm.le)] at hle
-    exact hle
-  exact Filter.eventually_atTop.1 (span_control_of_ratio a ha r hr A C hC hCA h')
 
 /- ## T1: the terminal bounds (Korsky (3.2); gate proof, section 5.1) -/
 
@@ -701,9 +639,7 @@ theorem avg_translates_le (N : ℝ → ℝ → ℝ) (h0 : ∀ x y, 0 ≤ N x y)
       rw [← hmh]
       exact mul_lt_mul_of_pos_right hi' hh
     have e1 := hK _ hu0 hul
-    have hcast : ((i + H : ℕ) : ℝ) * h = (i : ℝ) * h + (H : ℝ) * h := by
-      push_cast
-      ring
+    have hcast : ((i + H : ℕ) : ℝ) * h = (i : ℝ) * h + (H : ℝ) * h := by grind
     have e2 := hadd (c + (i : ℝ) * h) (d + (i : ℝ) * h) (c + ((i + H : ℕ) : ℝ) * h)
       (by linarith) (by rw [hcast]; linarith)
     have e3 := hadd c (c + (i : ℝ) * h) (c + ((i + H : ℕ) : ℝ) * h)
@@ -781,10 +717,7 @@ theorem le_avg_translates (N : ℝ → ℝ → ℝ) (h0 : ∀ x y, 0 ≤ N x y)
   have step2 : ∀ g ∈ Finset.range H,
       Y ≤ N c (c + ((g + m : ℕ) : ℝ) * h) - N c (c + (g : ℝ) * h) := by
     intro g _
-    have hcast : c + ((g + m : ℕ) : ℝ) * h = c + (g : ℝ) * h + l := by
-      rw [← hmh]
-      push_cast
-      ring
+    have hcast : c + ((g + m : ℕ) : ℝ) * h = c + (g : ℝ) * h + l := by grind
     have hg0 : 0 ≤ (g : ℝ) * h := by positivity
     have e1 := hadd c (c + (g : ℝ) * h) (c + ((g + m : ℕ) : ℝ) * h) (by linarith)
       (by rw [hcast]; linarith)
@@ -800,9 +733,7 @@ theorem le_avg_translates (N : ℝ → ℝ → ℝ) (h0 : ∀ x y, 0 ≤ N x y)
   simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hsum1 hsum2
   have h3 : (H : ℝ) * Y ≤ m * K := by linarith
   have h4 : ((d - c) / h - 1) * Y ≤ (H : ℝ) * Y := mul_le_mul_of_nonneg_right (by linarith) hY0
-  have h5 : (m : ℝ) * ((d - c) / l * Y) = (d - c) / h * Y := by
-    rw [hh_def]
-    field_simp
+  have h5 : (m : ℝ) * ((d - c) / l * Y) = (d - c) / h * Y := by grind
   have h6 : (m : ℝ) * ((d - c) / l * Y) ≤ (m : ℝ) * (K + Y / m) := by
     have e : (m : ℝ) * (K + Y / m) = m * K + Y := by
       field_simp
@@ -829,22 +760,11 @@ theorem ncard_liftPt_le_fwd_bwd (a : ℕ → ℝ) (ha : Function.Injective fun k
   choose f hf using fun j : ℤ => exists_liftPt_eq_of_le a hn hnn' (j + m)
   choose g hg using fun j : ℤ => exists_liftPt_eq_of_le a hn' hn'n'' (f j - m)
   refine Set.ncard_le_ncard_of_injOn g ?_ ?_ (finite_liftPt_Ioc a hn'' _ _)
-  · intro j hj
-    obtain ⟨hx, hy⟩ := hj
-    have e1 := h₁ j
-    have e2 := h₂ (f j - m)
-    rw [sub_add_cancel, hf j] at e2
-    show x + lo₁ - hi₂ < liftPt a n'' (g j) ∧ liftPt a n'' (g j) ≤ y + hi₁ - lo₂
-    rw [hg j]
-    constructor
-    · linarith [e1.1, e2.2]
-    · linarith [e1.2, e2.1]
+  · grind
   · intro j₁ _ j₂ _ heq
-    have e1 : liftPt a n' (f j₁ - m) = liftPt a n' (f j₂ - m) := by
-      rw [← hg j₁, ← hg j₂, heq]
+    have e1 : liftPt a n' (f j₁ - m) = liftPt a n' (f j₂ - m) := by grind
     have e2 : f j₁ - m = f j₂ - m := (liftPt_strictMono a ha hn').injective e1
-    have e3 : liftPt a n (j₁ + m) = liftPt a n (j₂ + m) := by
-      rw [← hf j₁, ← hf j₂, show f j₁ = f j₂ by linarith]
+    have e3 : liftPt a n (j₁ + m) = liftPt a n (j₂ + m) := by grind
     have e4 := (liftPt_strictMono a ha hn).injective e3
     linarith
 
@@ -865,25 +785,12 @@ theorem ncard_liftPt_le_bwd_fwd (a : ℕ → ℝ) (ha : Function.Injective fun k
   choose f hf using fun j : ℤ => exists_liftPt_eq_of_le a hn hnn' j
   choose g hg using fun j : ℤ => exists_liftPt_eq_of_le a hn' hn'n'' (f j - m)
   refine Set.ncard_le_ncard_of_injOn (fun j => g j + m) ?_ ?_ (finite_liftPt_Ioc a hn'' _ _)
-  · intro j hj
-    obtain ⟨hx, hy⟩ := hj
-    have e2 := h₂ (f j - m)
-    rw [sub_add_cancel, hf j] at e2
-    have e3 := h₃ (g j)
-    rw [hg j] at e3
-    show x - hi₂ + lo₃ < liftPt a n'' (g j + m) ∧ liftPt a n'' (g j + m) ≤ y - lo₂ + hi₃
-    constructor
-    · linarith [e2.2, e3.1]
-    · linarith [e2.1, e3.2]
+  · grind
   · intro j₁ _ j₂ _ heq
-    have heq' : g j₁ = g j₂ := by
-      have h' : g j₁ + (m : ℤ) = g j₂ + m := heq
-      linarith
-    have e1 : liftPt a n' (f j₁ - m) = liftPt a n' (f j₂ - m) := by
-      rw [← hg j₁, ← hg j₂, heq']
+    have heq' : g j₁ = g j₂ := by grind
+    have e1 : liftPt a n' (f j₁ - m) = liftPt a n' (f j₂ - m) := by grind
     have e2 : f j₁ - m = f j₂ - m := (liftPt_strictMono a ha hn').injective e1
-    have e3 : liftPt a n j₁ = liftPt a n j₂ := by
-      rw [← hf j₁, ← hf j₂, show f j₁ = f j₂ by linarith]
+    have e3 : liftPt a n j₁ = liftPt a n j₂ := by grind
     exact (liftPt_strictMono a ha hn).injective e3
 
 /- ## C2: Korsky's Lemma 2.1, before division by `D` (gate proof, section 5.4) -/
@@ -898,22 +805,18 @@ theorem exists_time_later (t q κ u : ℝ) (ht : 0 < t) (hκ : 0 < κ) (hq : 0 �
     linarith
   refine ⟨1 / (1 / t - u / κ), ?_, ?_, ?_⟩
   · rw [le_div_iff₀ hw]
-    have e : t * (1 / t - u / κ) = 1 - u * t / κ := by
-      field_simp
+    have e : t * (1 / t - u / κ) = 1 - u * t / κ := by grind
     rw [e]
     have : 0 ≤ u * t / κ := by positivity
     linarith
   · rw [div_le_iff₀ hw]
-    have e : (1 + q) * t * (1 / t - u / κ) = (1 + q) - (1 + q) * (u * t) / κ := by
-      field_simp
+    have e : (1 + q) * t * (1 / t - u / κ) = (1 + q) - (1 + q) * (u * t) / κ := by grind
     rw [e]
     have : (1 + q) * (u * t) / κ ≤ q := by
       rw [div_le_iff₀ hκ]
       nlinarith
     linarith
-  · rw [div_div_eq_mul_div, div_one]
-    field_simp
-    ring
+  · grind
 
 /-- The comparison time `s(u)` of the lower comparison: `κ / s - κ / t = u` with
 `(1 - q) t ≤ s ≤ t`. -/
@@ -923,31 +826,27 @@ theorem exists_time_earlier (t q κ u : ℝ) (ht : 0 < t) (hκ : 0 < κ) (hq0 : 
   have hw : 0 < 1 / t + u / κ := by positivity
   refine ⟨1 / (1 / t + u / κ), ?_, ?_, ?_⟩
   · rw [le_div_iff₀ hw]
-    have e : (1 - q) * t * (1 / t + u / κ) = (1 - q) + (1 - q) * (u * t) / κ := by
-      field_simp
+    have e : (1 - q) * t * (1 / t + u / κ) = (1 - q) + (1 - q) * (u * t) / κ := by grind
     rw [e]
     have : (1 - q) * (u * t) / κ ≤ q := by
       rw [div_le_iff₀ hκ]
       nlinarith
     linarith
   · rw [div_le_iff₀ hw]
-    have e : t * (1 / t + u / κ) = 1 + u * t / κ := by
-      field_simp
+    have e : t * (1 / t + u / κ) = 1 + u * t / κ := by grind
     rw [e]
     have : 0 ≤ u * t / κ := by positivity
     linarith
-  · rw [div_div_eq_mul_div, div_one]
-    field_simp
-    ring
+  · grind
 
 /-- C2a (Korsky (2.2), before division by `D`): counts at time `t` on arcs of length `D / t`,
 from a uniform upper bound `c` at the later time `(1 + q) * t` on arcs of length `E / ((1 + q) * t)`. -/
 theorem arcCount_le_of_later (a : ℕ → ℝ) (ha : Function.Injective fun k => Int.fract (a k))
     (r k : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k) (A D E q c t : ℝ) (hD : 0 ≤ D) (hE : 0 < E)
     (hq : q = E / ((k : ℝ) * r)) (hq1 : q < 1) (ht : 1 ≤ t) (hDt : D < t)
-    (hEt : E < (1 + q) * t)
+    
     (hspan : ∀ s : ℝ, t ≤ s → s ≤ (1 + q) * t → SpanControl a r A s)
-    (hc : ∀ v : ℝ, (arcCount a ⌊(1 + q) * t⌋₊ v (E / ((1 + q) * t)) : ℝ) ≤ c) (x : ℝ) :
+    (hc : ∀ v : ℝ, (arcCount a ⌊(1 + q) * t⌋₊ v (E / ((1 + q) * t)) : ℝ) ≤ c) (x : ℝ) (hEt : E < (1 + q) * t := by linarith) :
     (arcCount a ⌊t⌋₊ x (D / t) : ℝ) ≤ (D + 3 * (k : ℝ) * A) * (1 + q) / E * c := by
   have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast hr
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
@@ -975,9 +874,7 @@ theorem arcCount_le_of_later (a : ℕ → ℝ) (ha : Function.Injective fun k =>
     rw [div_lt_one ht0]
     exact hDt
   rw [arcCount_eq_ncard a ha hn x _ (div_nonneg hD ht0.le) hDt1]
-  have hE' : E = q * ((k : ℝ) * r) := by
-    rw [hq]
-    field_simp
+  have hE' : E = q * ((k : ℝ) * r) := by grind
   have hK : ∀ u, 0 ≤ u → u < E / ((1 + q) * t) →
       (Set.ncard {j : ℤ | x < liftPt a ⌊t⌋₊ j ∧ liftPt a ⌊t⌋₊ j ≤ x + D / t} : ℝ) ≤
         (Set.ncard {j : ℤ | x - k * (α + A) / t + u < liftPt a ⌊(1 + q) * t⌋₊ j ∧
@@ -1049,9 +946,9 @@ from a uniform lower bound `c` at the earlier time `(1 - q) * t` on arcs of leng
 theorem le_arcCount_of_earlier (a : ℕ → ℝ) (ha : Function.Injective fun k => Int.fract (a k))
     (r k : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k) (A D E q c t : ℝ) (hD : 0 ≤ D) (hE : 0 < E)
     (hq : q = E / ((k : ℝ) * r)) (hq1 : q < 1) (ht : 1 ≤ (1 - q) * t) (hDt : D < t)
-    (hEt : E < (1 - q) * t)
+    
     (hspan : ∀ s : ℝ, (1 - q) * t ≤ s → s ≤ t → SpanControl a r A s) (hc0 : 0 ≤ c)
-    (hc : ∀ v : ℝ, c ≤ (arcCount a ⌊(1 - q) * t⌋₊ v (E / ((1 - q) * t)) : ℝ)) (x : ℝ) :
+    (hc : ∀ v : ℝ, c ≤ (arcCount a ⌊(1 - q) * t⌋₊ v (E / ((1 - q) * t)) : ℝ)) (x : ℝ) (hEt : E < (1 - q) * t := by linarith) :
     (D * (1 - q) - (k : ℝ) * A * (3 - q)) / E * c ≤ (arcCount a ⌊t⌋₊ x (D / t) : ℝ) := by
   have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast hr
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
@@ -1080,9 +977,7 @@ theorem le_arcCount_of_earlier (a : ℕ → ℝ) (ha : Function.Injective fun k 
     rw [div_lt_one ht0]
     exact hDt
   rw [arcCount_eq_ncard a ha hn x _ (div_nonneg hD ht0.le) hDt1]
-  have hE' : E = q * ((k : ℝ) * r) := by
-    rw [hq]
-    field_simp
+  have hE' : E = q * ((k : ℝ) * r) := by grind
   have hW : (D * (1 - q) - (k : ℝ) * A * (3 - q)) / E =
       (D / t - k * A / t - 2 * (k * A / ((1 - q) * t))) / (E / ((1 - q) * t)) := by
     field_simp
@@ -1160,54 +1055,6 @@ theorem le_arcCount_of_earlier (a : ℕ → ℝ) (ha : Function.Injective fun k 
     apply mul_le_mul_of_nonneg_right _ hc0
     exact div_le_div_of_nonneg_right hdc hℓ0.le
 
-/-- C2a for all large times, uniformly for `D` in a bounded range. -/
-theorem eventually_arcCount_le_of_later (a : ℕ → ℝ)
-    (ha : Function.Injective fun k => Int.fract (a k))
-    (r k : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k) (A E c Dmax : ℝ) (hE : 0 < E)
-    (hq1 : E / ((k : ℝ) * r) < 1) (hSC : ∃ T : ℝ, ∀ s ≥ T, SpanControl a r A s)
-    (h : ∀ᶠ t : ℝ in atTop, ∀ v : ℝ, (arcCount a ⌊t⌋₊ v (E / t) : ℝ) ≤ c) :
-    ∀ᶠ t : ℝ in atTop, ∀ D x : ℝ, 0 ≤ D → D ≤ Dmax →
-      (arcCount a ⌊t⌋₊ x (D / t) : ℝ) ≤
-        (D + 3 * (k : ℝ) * A) * (1 + E / ((k : ℝ) * r)) / E * c := by
-  obtain ⟨T, hT⟩ := hSC
-  have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast hr
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hq0 : 0 < E / ((k : ℝ) * r) := div_pos hE (mul_pos (by linarith) (by linarith))
-  have hmul : Tendsto (fun t : ℝ => (1 + E / ((k : ℝ) * r)) * t) atTop atTop :=
-    tendsto_id.const_mul_atTop (by linarith)
-  have h' := hmul.eventually h
-  filter_upwards [h', eventually_ge_atTop T, eventually_ge_atTop 1, eventually_gt_atTop Dmax,
-    eventually_gt_atTop E] with t ht1 ht2 ht3 ht4 ht5
-  intro D x hD hDm
-  have htp : t ≤ (1 + E / ((k : ℝ) * r)) * t := by nlinarith
-  exact arcCount_le_of_later a ha r k hr hk A D E _ c t hD hE rfl hq1 ht3 (by linarith)
-    (by linarith) (fun s hs1 _ => hT s (by linarith)) ht1 x
-
-/-- C2b for all large times, uniformly for `D` in a bounded range. -/
-theorem eventually_le_arcCount_of_earlier (a : ℕ → ℝ)
-    (ha : Function.Injective fun k => Int.fract (a k))
-    (r k : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k) (A E c Dmax : ℝ) (hE : 0 < E)
-    (hq1 : E / ((k : ℝ) * r) < 1) (hc0 : 0 ≤ c) (hSC : ∃ T : ℝ, ∀ s ≥ T, SpanControl a r A s)
-    (h : ∀ᶠ t : ℝ in atTop, ∀ v : ℝ, c ≤ (arcCount a ⌊t⌋₊ v (E / t) : ℝ)) :
-    ∀ᶠ t : ℝ in atTop, ∀ D x : ℝ, 0 ≤ D → D ≤ Dmax →
-      (D * (1 - E / ((k : ℝ) * r)) - (k : ℝ) * A * (3 - E / ((k : ℝ) * r))) / E * c ≤
-        (arcCount a ⌊t⌋₊ x (D / t) : ℝ) := by
-  obtain ⟨T, hT⟩ := hSC
-  have hmul : Tendsto (fun t : ℝ => (1 - E / ((k : ℝ) * r)) * t) atTop atTop :=
-    tendsto_id.const_mul_atTop (by linarith)
-  have h' := hmul.eventually h
-  have h'' := hmul.eventually (eventually_ge_atTop (max T (max 1 (E + 1))))
-  filter_upwards [h', h'', eventually_gt_atTop Dmax, eventually_gt_atTop 0] with t ht1 ht2 ht3 ht4
-  intro D x hD hDm
-  have ht2' : max T (max 1 (E + 1)) ≤ (1 - E / ((k : ℝ) * r)) * t := ht2
-  have e1 : T ≤ (1 - E / ((k : ℝ) * r)) * t := le_trans (le_max_left _ _) ht2'
-  have e2 : 1 ≤ (1 - E / ((k : ℝ) * r)) * t :=
-    le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) ht2'
-  have e3 : E + 1 ≤ (1 - E / ((k : ℝ) * r)) * t :=
-    le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) ht2'
-  exact le_arcCount_of_earlier a ha r k hr hk A D E _ c t hD hE rfl hq1 e2 (by linarith)
-    (by linarith) (fun s hs1 _ => hT s (by linarith)) hc0 ht1 x
-
 /- ## W: the crude finite-prefix discrepancy bound (builder: Neon) -/
 
 noncomputable def blockMax {N : ℕ} (z : Fin N → ℝ) (a b : ℕ) (h : a ≤ b) (x : ℝ) : ℝ :=
@@ -1240,9 +1087,7 @@ lemma blockMax_le_of_subset {N : ℕ} (z : Fin N → ℝ) {a₁ b₁ a₂ b₂ :
     blockMax z a₁ b₁ h₁ x ≤ blockMax z a₂ b₂ h₂ x := by
   unfold blockMax
   refine Finset.sup'_le _ _ fun n hn => ?_
-  have hmem : n ∈ Finset.Icc a₂ b₂ := by
-    have h' := Finset.mem_Icc.mp hn
-    exact Finset.mem_Icc.mpr ⟨le_trans ha h'.1, le_trans h'.2 hb⟩
+  have hmem : n ∈ Finset.Icc a₂ b₂ := by grind
   exact Finset.le_sup' (f := fun n => prefixErr z n x) hmem
 
 lemma blockMin_le_of_subset {N : ℕ} (z : Fin N → ℝ) {a₁ b₁ a₂ b₂ : ℕ}
@@ -1250,19 +1095,17 @@ lemma blockMin_le_of_subset {N : ℕ} (z : Fin N → ℝ) {a₁ b₁ a₂ b₂ :
     blockMin z a₂ b₂ h₂ x ≤ blockMin z a₁ b₁ h₁ x := by
   unfold blockMin
   refine Finset.le_inf' _ _ fun n hn => ?_
-  have hmem : n ∈ Finset.Icc a₂ b₂ := by
-    have h' := Finset.mem_Icc.mp hn
-    exact Finset.mem_Icc.mpr ⟨le_trans ha h'.1, le_trans h'.2 hb⟩
+  have hmem : n ∈ Finset.Icc a₂ b₂ := by grind
   exact Finset.inf'_le (f := fun n => prefixErr z n x) hmem
 
 lemma real_max_min_split {U U₀ U₂ L L₀ L₂ : ℝ}
     (hU₀ : U₀ ≤ U) (hU₂ : U₂ ≤ U) (hL₀ : L ≤ L₀) (hL₂ : L ≤ L₂) :
     (U₀ - L₀) + (U₂ - L₂) + |U₂ - U₀| + |L₂ - L₀| ≤ 2 * (U - L) := by
   rcases le_total U₀ U₂ with hU | hU <;> rcases le_total L₀ L₂ with hL | hL
-  · rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]; linarith
-  · rw [abs_of_nonneg (by linarith), abs_of_nonpos (by linarith)]; linarith
-  · rw [abs_of_nonpos (by linarith), abs_of_nonneg (by linarith)]; linarith
-  · rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]; linarith
+  · grind
+  · grind
+  · grind
+  · grind
 
 lemma fullOsc_split {M N : ℕ} (hN : 3 * M = N) (w : Fin N → ℝ) (x : ℝ) :
     blockOsc w 0 M (Nat.zero_le M) x + blockOsc w (2 * M) N (by omega) x +
@@ -1293,8 +1136,7 @@ lemma err_headList {M N : ℕ} (hN : 3 * M = N) (w : Fin N → ℝ) {k : ℕ} (h
     · intro j hj
       have hj' := (Finset.mem_filter.mp hj).2
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj'⟩
-    · intro j₁ _ j₂ _ heq
-      exact Fin.ext (Fin.mk.inj heq)
+    · grind
     · intro i hi
       have hi' := (Finset.mem_filter.mp hi).2
       have hilt : (i : ℕ) < k := hi'.1
@@ -1332,7 +1174,7 @@ lemma err_tailList {M N : ℕ} (hN : 3 * M = N) (w : Fin N → ℝ) (k : ℕ) (x
     constructor
     · intro ⟨h1, h2⟩
       by_cases hlt : (i : ℕ) < 2 * M
-      · exact Or.inl ⟨hlt, h2⟩
+      · grind
       · exact Or.inr ⟨by omega, h1, h2⟩
     · intro h
       rcases h with ⟨h1, h2⟩ | ⟨_, h1, h2⟩
@@ -1883,7 +1725,7 @@ theorem first_transfer_upper (a : ℕ → ℝ) (ha : Function.Injective fun k =>
     arcCount_le_of_spanControl a ha r hr A ((1 + q) * t) hAr.le (by linarith)
       (hspan _ (le_trans htT ht_le)) v
   have hC2 := arcCount_le_of_later a ha r k hr hk A D₁ E q (r : ℝ) t hD₁_pos.le hE rfl hq1
-    ht1 hDt hEt hspan' hc x
+    ht1 hDt hspan' hc x hEt
   have hrhs_eq : (D₁ + 3 * (k : ℝ) * A) * (1 + q) / E * (r : ℝ) =
       (D₁ * (1 + ε)) * (1 + q) * ((r : ℝ) / ((r : ℝ) - A)) := by
     rw [← hD₁]
@@ -1942,7 +1784,7 @@ theorem first_transfer_lower (a : ℕ → ℝ) (ha : Function.Injective fun k =>
     le_arcCount_of_spanControl a ha r hr A ((1 - q) * t) hEt
       (hspan _ (le_trans htT h2ε_le_q)) v
   have hC2 := le_arcCount_of_earlier a ha r k hr hk A D₁ E q (r : ℝ) t hD₁_pos.le hE rfl hq1
-    ht1 hDt hEt hspan' hr_pos.le hc x
+    ht1 hDt hspan' hr_pos.le hc x hEt
   have hnum : D₁ * (1 - 3 * ε) ≤ D₁ * (1 - q) - (k : ℝ) * A * (3 - q) := by
     have hqD₁ : q * D₁ ≤ 2 * (D₁ * ε) := by
       have h1 : q * D₁ ≤ (2 * ε) * D₁ := mul_le_mul_of_nonneg_right hq2ε hD₁_pos.le
@@ -2048,7 +1890,7 @@ theorem second_transfer (a : ℕ → ℝ) (ha : Function.Injective fun k => Int.
       first_transfer_upper a ha r k A ε D₁ T₀ hA hAr hε_pos hkε hD₁ hspan
         ((1 + q₃) * t) (by linarith) (by linarith) v
     have hC2a := arcCount_le_of_later a ha r 1 hr1 (le_refl 1) A D D₁ q₃ c₁ t hD0 hD₁_pos
-      hq₃_eq hq₃_lt_1 (by linarith) (by linarith) (by linarith) hspan1 hc1 x
+      hq₃_eq hq₃_lt_1 (by linarith) (by linarith) hspan1 hc1 x
     have hrew : (D + 3 * ((1 : ℕ) : ℝ) * A) * (1 + q₃) / D₁ * c₁ =
         (D + 3 * A) * (1 + ε) ^ 2 * ((1 + q₃) * ((r : ℝ) / ((r : ℝ) - A))) := by
       dsimp [c₁]
@@ -2087,7 +1929,7 @@ theorem second_transfer (a : ℕ → ℝ) (ha : Function.Injective fun k => Int.
       first_transfer_lower a ha r k A ε D₁ T₀ hA hAr hε_pos (by linarith) hkε hD₁ hspan
         ((1 - q₃) * t) (by linarith) (by linarith) v
     have hC2b := le_arcCount_of_earlier a ha r 1 hr1 (le_refl 1) A D D₁ q₃ c₁' t hD0 hD₁_pos
-      hq₃_eq hq₃_lt_1 (by linarith) (by linarith) (by linarith) hspan2 hc₁'_nonneg hc2 x
+      hq₃_eq hq₃_lt_1 (by linarith) (by linarith) hspan2 hc₁'_nonneg hc2 x
     let X : ℝ := D * (1 - q₃) - A * (3 - q₃)
     let Z : ℝ := (1 - 3 * ε) * ((r : ℝ) / ((r : ℝ) + A))
     have hrew : (D * (1 - q₃) - ((1 : ℕ) : ℝ) * A * (3 - q₃)) / D₁ * c₁' = X * Z := by

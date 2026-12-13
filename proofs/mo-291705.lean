@@ -6,69 +6,6 @@ open Finset
 
 noncomputable section
 
-
-
-namespace Network
-
-variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
-
-
-
-
-
-/-- Degree in a loop-deleted quotient with arbitrary parallel edges. -/
-def quotientDegree (G : Network V E) {L : Type*} [DecidableEq L] (label : V → L) (i : L) : ℕ :=
-  (univ.filter (fun e => (label (G.src e)=i ∧ label (G.dst e)≠i) ∨
-                          (label (G.dst e)=i ∧ label (G.src e)≠i))).card
-
-theorem quotient_degree_eq_cut (G : Network V E) {L : Type*} [DecidableEq L] (label : V → L) (i : L) :
-    G.quotientDegree label i = (G.cut (univ.filter (fun v => label v=i))).card := by
-  unfold quotientDegree cut
-  congr 1
-  ext e
-  simp only [mem_filter,mem_univ,true_and]
-  tauto
-
-
-
-
-
-
-
-theorem Trace.balanced {G : Network V E} {P F : Finset (Finset V)} {hist}
-    (run : G.Trace P hist F) (w : Finset V → ℕ) (N : ℕ)
-    (hunion : ∀ A B, w (A∪B)≤w A+w B)
-    (hsmall : ∀ A∈P, 3*w A<N) (hlarge : ∃ A∈F, N≤3*w A) :
-    ∃ Q∈hist, ∃ A∈Q, N≤3*w A ∧ 3*w A≤2*N := by
-  classical
-  induction run with
-  | done P =>
-    obtain ⟨A,hA,h⟩ := hlarge
-    exact False.elim ((hsmall A hA).not_ge h)
-  | @next P Q F hist merge run ih =>
-    by_cases small : ∀ A∈Q, 3*w A<N
-    · obtain ⟨q,hq,A,hA,wA⟩ := ih small hlarge
-      exact ⟨q,List.mem_cons_of_mem _ hq,A,hA,wA⟩
-    · push_neg at small
-      obtain ⟨A,hA,ha⟩ := small
-      obtain ⟨U,hU,W,hW,_,_,eq⟩ := merge
-      have eqA : A=U∪W := by
-        rw [eq,mem_insert] at hA
-        rcases hA with h|h
-        · exact h
-        exact False.elim ((hsmall A (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase h))).not_ge ha)
-      have hin : Q∈hist := by
-        cases run with
-        | done => simp
-        | next => simp
-      refine ⟨Q,List.mem_cons_of_mem _ hin,A,hA,ha,?_⟩
-      rw [eqA]
-      have := hunion U W
-      have := hsmall U hU
-      have := hsmall W hW
-      omega
-
-end Network
 end
 end MO291705
 
@@ -114,8 +51,6 @@ namespace MO291705
 
 open Finset
 noncomputable section
-
-
 
 @[simp] theorem next_cast {n : ℕ} (i : Fin n) : cycleNext i.castSucc=i.succ := by
   ext
@@ -188,20 +123,13 @@ theorem mixed_le (A : Finset V) :
   let pick : (Bool × R) ⊕ C → CylinderEdge r n := Sum.elim
     (fun i => .inl (i.2.1,if i.1 then (up i.2).choose else (down i.2).choose))
     (fun j => .inr (j.1,(col j).choose))
-  have diff (i : R) : (up i).choose ≠ (down i).choose := by
-    intro h
-    exact (down i).choose_spec.1 (h ▸ (up i).choose_spec.1)
+  have diff (i : R) : (up i).choose ≠ (down i).choose := by grind
   have ip : Function.Injective pick := by
     rintro (⟨b,i⟩|i) (⟨d,j⟩|j) h
-    · have h₁ : i=j := Subtype.ext (congrArg Prod.fst (Sum.inl.inj h))
-      subst j
-      cases b <;> cases d <;> simp [pick] at h ⊢
-      · exact diff i h.symm
-      · exact diff i h
+    · grind
     · simp [pick] at h
     · simp [pick] at h
-    · have h₁ : i=j := Subtype.ext (congrArg Prod.fst (Sum.inr.inj h))
-      simp [h₁]
+    · grind
   have ok (v : (Bool × R) ⊕ C) : g.edge (pick v)∈G.cut A := by
     cases v with
     | inr j =>
@@ -246,8 +174,8 @@ theorem medium_pure {r n : ℕ} (height : n+1<2*(r+1)) (S : Finset (Site r n))
     have hm : i∈mixedRows S := by
       apply (mem_mixedRows ..).mpr
       by_cases hi : (i,j)∈S
-      · exact ⟨j,k,hi,by tauto⟩
-      · exact ⟨k,j,by tauto,hi⟩
+      · grind
+      · grind
     simp [e] at hm
   obtain ⟨i,hi⟩ : ∃ i, i∉mixedRows S := by
     by_contra! h
@@ -323,9 +251,7 @@ theorem pure_touches_end {A : Finset V} (hp : Pure (g.marked A)) (marked : (g.ma
   have ve : v.castSucc=b := Fin.ext rfl
   have ue' : u.succ=cycleNext a := by rw [←ue,next_cast]
   have ve' : v.succ=cycleNext b := by rw [←ve,next_cast]
-  have ne : u≠v := by
-    rintro h
-    exact hb ((ue.symm.trans ((congrArg Fin.castSucc h).trans ve)) ▸ ha)
+  have ne : u≠v := by grind
   let pick (ij : Bool × Fin (n+1)) : Fin (n+1) × Fin r := (ij.2,if ij.1 then u else v)
   have hfun (ij : Bool × Fin (n+1)) : g.edge (.inr (pick ij))∈G.cut A := by
     rcases ij with ⟨i,j⟩
@@ -336,10 +262,10 @@ theorem pure_touches_end {A : Finset V} (hp : Pure (g.marked A)) (marked : (g.ma
         fun e => h ((row _ _).symm.trans (e.trans (row _ _)))
       rcases g.vertical j k with ⟨h₁,h₂⟩|⟨h₁,h₂⟩ <;> rw [h₁,h₂]
       · exact hh
-      · exact fun e => hh e.symm
+      · grind
     cases i
-    · exact small (k := v) (by rw [ve,ve']; tauto)
-    · exact small (k := u) (by rw [ue,ue']; tauto)
+    · grind
+    · grind
   let f (ij : Bool × Fin (n+1)) : {e // e∈G.cut A} := ⟨g.edge (.inr (pick ij)),hfun ij⟩
   have hf : Function.Injective f := by
     rintro ⟨i,j⟩ ⟨k,l⟩ he
@@ -374,16 +300,11 @@ theorem Network.Trace.firstHalf {P F : Finset (Finset V)} {hist}
     exact False.elim ((hsmall A hA).not_ge h)
   | @next P Q F hist merge run ih =>
     by_cases small : ∀ A∈Q, 2*w A<N
-    · obtain ⟨p,hp,q,hq,rest⟩ := ih small hlarge
-      exact ⟨p,List.mem_cons_of_mem _ hp,q,List.mem_cons_of_mem _ hq,rest⟩
+    · grind
     · push_neg at small
       obtain ⟨C,hC,hc⟩ := small
       obtain ⟨A,hA,B,hB,hd,_,eq⟩ := merge
-      have eqC : C=A∪B := by
-        rw [eq,mem_insert] at hC
-        rcases hC with h|h
-        · exact h
-        exact False.elim ((hsmall C (mem_of_mem_erase (mem_of_mem_erase h))).not_ge hc)
+      have eqC : C=A∪B := by grind
       have hin : Q∈hist := by cases run <;> simp
       exact ⟨P,by simp,Q,List.mem_cons_of_mem _ hin,A,hA,B,hB,hd,eqC ▸ hC,
         hsmall A hA,hsmall B hB,eqC ▸ hc⟩
@@ -499,8 +420,6 @@ open Finset
 noncomputable section
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E] (G : Network V E)
 
-
-
 theorem valence_sum (A : Finset V) : ∑ a∈A, G.valence a =
     2*(univ.filter (fun e => G.src e∈A ∧ G.dst e∈A)).card+(G.cut A).card := by
   classical
@@ -575,8 +494,8 @@ theorem sweep_next (rank : V → ℕ) (hir : Function.Injective rank) (anchor v 
     · intro h
       by_cases a : rank u≤k
       · exact Or.inl a
-      · exact Or.inr (hir (by omega))
-    · rintro (h|rfl) <;> omega
+      · grind
+    · grind
   have old (u : V) (h : k<rank u) : {u}≠A := by
     intro z
     have : u∈A := z ▸ mem_singleton_self _
@@ -596,12 +515,8 @@ theorem sweep_next (rank : V → ℕ) (hir : Function.Injective rank) (anchor v 
     · rintro (e|⟨dV,dA,dP⟩)
       · exact Or.inl e
       · rcases (mem_sweepState ..).mp dP with h|⟨u,hu,rfl⟩
-        · exact False.elim (dA h)
-        · right
-          refine ⟨u,?_,rfl⟩
-          by_contra! h
-          have eu : u=v := hir (by omega)
-          exact dV (congrArg (fun x : V => ({x}:Finset V)) eu)
+        · grind
+        · grind
   rw [states]
   apply merge_of_adjacent hA hB dis
   obtain ⟨u,hu,e,⟨s,d⟩|⟨s,d⟩⟩ := adj
@@ -626,14 +541,11 @@ theorem sweep_bound (rank : V → ℕ) (hir : Function.Injective rank) (anchor :
     rw [mem_sweepState,pf]
     simp only [starting,mem_image,mem_univ,true_and]
     constructor
-    · rintro (rfl|⟨v,_,rfl⟩)
-      · exact ⟨_,rfl⟩
-      · exact ⟨_,rfl⟩
+    · grind
     · rintro ⟨v,rfl⟩
       by_cases h : 0<rank v
       · exact .inr ⟨v,h,rfl⟩
-      · have e : v=anchor := hir (by omega)
-        exact .inl (e ▸ rfl)
+      · grind
   have finish : sweepState rank T={univ} := by
     have pf : prefixSet rank T=univ := eq_univ_of_forall (fun v => (mem_prefixSet ..).mpr (hT v))
     ext A
@@ -658,9 +570,7 @@ theorem sweep_bound (rank : V → ℕ) (hir : Function.Injective rank) (anchor :
         intro P hP
         rcases List.mem_append.mp hP with h|h
         · exact bound P h
-        · simp only [List.mem_singleton] at h
-          subst P
-          exact safe _
+        · grind
       · have eq : sweepState rank (k+1)=sweepState rank k := by
           have e (v : V) : rank v≠k+1 := fun h => existsV ⟨v,h⟩
           have p : prefixSet rank (k+1)=prefixSet rank k := by
@@ -683,13 +593,6 @@ variable {k : ℕ × ℕ}
 
 open Finset
 
-
-
-
-
-
-
-
 def level : Vertex k → ℕ
   | .lower _ => 0
   | .wall i _ => i.val+1
@@ -704,10 +607,6 @@ def width : Vertex k → ℕ
   | .lower _ | .upper _ => half k
   | .wall _ _ => side k
 
-
-
-
-
 @[simp] theorem level_pathVertex j (t : Fin (height k+2)) : level (pathVertex j t)=t.val := by
   unfold pathVertex
   split
@@ -720,8 +619,6 @@ theorem path_wall_at (j : Fin (side k)) (i : Fin (height k)) :
   simp [pathVertex,hi]
 
 @[simp] theorem level_around (v : Vertex k) : level (around v)=level v := by cases v <;> rfl
-
-
 
 def witness (k : ℕ × ℕ) : CylinderWitness (graph k) (rowPred k) (pred k) where
   site := ⟨fun ij => .wall ij.1 ij.2,by rintro ⟨i,j⟩ ⟨a,b⟩ h; simpa using h⟩
@@ -805,9 +702,9 @@ theorem ring_cut_unique (t : ℕ) {x y : Vertex k}
     omega
   have eq : level x=level y := by
     rcases lt_trichotomy (level x) (level y) with h|h|h
-    · exact False.elim (impossible x y hx hy h)
+    · grind
     · exact h
-    · exact False.elim (impossible y x hy hx h)
+    · grind
   have xx := around_step x
   have yy := around_step y
   have w := equal_width eq
@@ -831,9 +728,9 @@ theorem path_cut_unique (t : ℕ) {j : Fin (side k)} {a b : Fin (height k+1)}
     dsimp at p q r
     omega
   rcases lt_trichotomy a b with h|h|h
-  · exact False.elim (impossible a b ha hb h)
+  · grind
   · exact h
-  · exact False.elim (impossible b a hb ha h)
+  · grind
 
 theorem prefix_bound (t : ℕ) : ((graph k).cut (Network.prefixSet rank t)).card ≤ side k+2 := by
   classical
@@ -1060,12 +957,6 @@ end MO291705.Capped
 
 namespace MO291705.Capped
 variable {k : ℕ × ℕ}
-
-
-
-
-
-
 
 theorem project_onto : Function.Surjective (project (k:=k)) := by
   intro v

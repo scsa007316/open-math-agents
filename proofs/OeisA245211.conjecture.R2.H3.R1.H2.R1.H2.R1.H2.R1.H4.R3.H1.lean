@@ -1,10 +1,11 @@
--- Credit: @MBimrose
 import OMAReductions.R_OeisA245211_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1_H4_R3
 import Mathlib
 import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Data.List.OfFn
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+set_option maxHeartbeats 1600000 in
+section
 
 /-!
 # H1 of the two modular obstructions to the A245211 squarefree fixed point
@@ -23,7 +24,6 @@ namespace A245211B1
 
 def cycleNext {r : ℕ} (i : Fin r) : Fin r :=
   ⟨(i.val + 1) % r, Nat.mod_lt _ (by have hi := i.isLt; omega)⟩
-
 
 /-- The cyclic successor is `(· + 1)` in `Fin r`. -/
 theorem cycleNext_eq_add_one {r : ℕ} [NeZero r] (i : Fin r) : cycleNext i = i + 1 := by
@@ -55,18 +55,12 @@ theorem prod_step_of_inj (p : ι → ℕ) (f : ι → ι) (S : Finset ι)
     (hmap : ∀ i ∈ S, f i ∈ S)
     (hinj : ∀ i ∈ S, ∀ j ∈ S, f i = f j → i = j) :
     (∏ i ∈ S, (2 * p (f i) + 1)) = ∏ i ∈ S, (2 * p i + 1) := by
-  have hsub : S.image f ⊆ S := by
-    intro j hj
-    obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
-    exact hmap i hi
+  have hsub : S.image f ⊆ S := by grind
   have hcard : (S.image f).card = S.card := card_image_of_injOn hinj
   have himg : S.image f = S := eq_of_subset_of_card_le hsub (le_of_eq hcard.symm)
   refine Finset.prod_bij (fun i _ => f i) (fun i hi => hmap i hi) ?_ ?_ (fun i hi => rfl)
-  · exact fun a1 ha1 a2 ha2 heq => hinj a1 ha1 a2 ha2 heq
-  · intro b hb
-    rw [← himg] at hb
-    obtain ⟨a, ha, rfl⟩ := mem_image.mp hb
-    exact ⟨a, ha, rfl⟩
+  · grind
+  · grind
 
 /-- A nonempty set that a prime-divisibility map injects into itself must be
 everything: the multiplier of the restricted product would otherwise exceed
@@ -82,8 +76,7 @@ theorem invariant_eq_univ (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi : Injec
     Finset.prod_dvd_prod_of_dvd _ _ fun i _ => hf i
   obtain ⟨k, hk⟩ := hdiv
   have hper := prod_step_of_inj p f S hmap hinj
-  have hk' : (∏ i ∈ S, (2 * p i + 1)) = k * ∏ i ∈ S, p i := by
-    rw [← hper, hk, mul_comm]
+  have hk' : (∏ i ∈ S, (2 * p i + 1)) = k * ∏ i ∈ S, p i := by grind
   have hkmin : 2 ^ S.card + 1 ≤ k := by
     have hstrict := baseProduct_lt p S hS hp
     rw [hk'] at hstrict
@@ -91,8 +84,7 @@ theorem invariant_eq_univ (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi : Injec
   let T : Finset ι := univ \ S
   have hcover : T ∪ S = univ := sdiff_union_of_subset (subset_univ S)
   have hdisj : Disjoint T S := disjoint_sdiff_self_left
-  have hcard : Fintype.card ι = T.card + S.card := by
-    rw [← card_union_of_disjoint hdisj, hcover, card_univ]
+  have hcard : Fintype.card ι = T.card + S.card := by grind
   have hremaining : (2 ^ Fintype.card ι + 1) * ∏ i ∈ T, p i =
       k * ∏ i ∈ T, (2 * p i + 1) := by
     have htotal := hbalance
@@ -101,11 +93,7 @@ theorem invariant_eq_univ (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi : Injec
     apply Nat.eq_of_mul_eq_mul_right hSpos
     nlinarith only [htotal]
   by_contra hproper
-  have hTne : T.Nonempty := by
-    rcases T.eq_empty_or_nonempty with h | h
-    · exfalso
-      exact hproper (by rw [← hcover, h, empty_union])
-    · exact h
+  have hTne : T.Nonempty := by grind
   have hTpos : 0 < ∏ i ∈ T, p i := prod_pos fun i _ => (hp i).pos
   have hTbound : 2 ^ T.card * (∏ i ∈ T, p i) ≤ ∏ i ∈ T, (2 * p i + 1) := by
     rw [← prod_const, ← prod_mul_distrib]
@@ -122,8 +110,7 @@ theorem invariant_eq_univ (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi : Injec
   have hlow : 2 ^ Fintype.card ι + 2 ≤ k * 2 ^ T.card := by
     have h1 : (2 ^ S.card + 1) * 2 ^ T.card ≤ k * 2 ^ T.card :=
       Nat.mul_le_mul_right _ hkmin
-    have h2 : (2 ^ S.card + 1) * 2 ^ T.card = 2 ^ Fintype.card ι + 2 ^ T.card := by
-      rw [add_mul, one_mul, ← pow_add, Nat.add_comm S.card T.card, ← hcard]
+    have h2 : (2 ^ S.card + 1) * 2 ^ T.card = 2 ^ Fintype.card ι + 2 ^ T.card := by grind
     rw [h2] at h1
     omega
   omega
@@ -160,16 +147,12 @@ theorem successor_equiv (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi : Injecti
     · rcases Nat.eq_or_lt_of_le h with heq0 | hlt0
       · left; omega
       · rcases Nat.lt_or_ge (v - u) g' with hlt | hge
-        · exfalso
-          exact hmin (v - u) hlt ⟨by omega, a' + u, by
-            rw [show a' + u + (v - u) = a' + v by omega]; exact he⟩
+        · grind
         · right; left; omega
     · rcases Nat.eq_or_lt_of_le h with heq0 | hlt0
       · left; omega
       · rcases Nat.lt_or_ge (u - v) g' with hlt | hge
-        · exfalso
-          exact hmin (u - v) hlt ⟨by omega, a' + v, by
-            rw [show a' + v + (u - v) = a' + u by omega]; exact he.symm⟩
+        · grind
         · right; right; omega
   let S : Finset ι := (Finset.range g').image (fun k => f^[a' + k] x)
   have hSmem : ∀ k, k < g' → f^[a' + k] x ∈ S := fun k hk =>
@@ -183,7 +166,7 @@ theorem successor_equiv (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi : Injecti
     obtain ⟨k, hk, rfl⟩ := mem_image.mp hi
     have hk' : k < g' := mem_range.mp hk
     rcases Nat.lt_or_eq_of_le (show k + 1 ≤ g' by omega) with hlt | heq'
-    · rw [hstep k]; exact hSmem (k + 1) hlt
+    · grind
     · rw [hstep k, heq', ← ha']
       exact hSmem 0 hg'pos
   have hSinj : ∀ i ∈ S, ∀ j ∈ S, f i = f j → i = j := by
@@ -194,13 +177,8 @@ theorem successor_equiv (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi : Injecti
     have hl' : l < g' := mem_range.mp hl
     have hle1 : k + 1 ≤ g' := by omega
     have hle2 : l + 1 ≤ g' := by omega
-    have heq2 : f^[a' + (k + 1)] x = f^[a' + (l + 1)] x := by
-      rw [← hstep k, ← hstep l]; exact hfij
-    have hkl : k = l := by
-      rcases hiter (k + 1) (l + 1) hle1 hle2 heq2 with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · omega
-      · omega
-      · omega
+    have heq2 : f^[a' + (k + 1)] x = f^[a' + (l + 1)] x := by grind
+    have hkl : k = l := by grind
     rw [hkl]
   have hS : S = univ := invariant_eq_univ p hp hi hbalance f hf S hSne hSmap hSinj
   have hcardg : Fintype.card ι = g' := by
@@ -222,11 +200,7 @@ theorem successor_equiv (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi : Injecti
       have hj' : j.val < g' := by have := j.isLt; omega
       have hle1 : i.val ≤ g' := by omega
       have hle2 : j.val ≤ g' := by omega
-      have hij' : i.val = j.val := by
-        rcases hiter i.val j.val hle1 hle2 hij with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · exact h
-        · omega
-        · omega
+      have hij' : i.val = j.val := by grind
       exact Fin.ext hij'
     · intro y
       have hy : y ∈ S := by rw [hS]; exact mem_univ y
@@ -277,9 +251,7 @@ theorem cycle_fin [Nonempty ι] (p : ι → ℕ) (hp : ∀ i, (p i).Prime) (hi :
   refine ⟨fun i => p (e i), fun i => d (e i), ?_, ?_, ?_⟩
   · intro i
     exact ⟨hp _, large_prime p hp hsize hbalance _⟩
-  · intro i
-    change 2 * p (e (cycleNext i)) + 1 = d (e i) * p (e i)
-    rw [← he i, hd (e i), mul_comm]
+  · grind
   · have hmul : (∏ i : Fin (Fintype.card ι), (2 * p (e (cycleNext i)) + 1)) =
         (∏ i, d (e i)) * ∏ i, p (e i) := by
       rw [← prod_mul_distrib]
@@ -331,10 +303,7 @@ theorem squarefree_cycle' {n r : ℕ} (hs : Squarefree n)
       apply Fin.ext
       rfl
   refine ⟨fun i => P (Fin.cast hcp.symm i), fun i => d (Fin.cast hcp.symm i), ?_, ?_, ?_⟩
-  · intro i
-    have h := hP (Fin.cast hcp.symm i)
-    rw [show Fintype.card ↥(n.primeFactors) - 1 = r - 1 by omega] at h
-    exact h
+  · grind
   · intro i
     have h := hrec (Fin.cast hcp.symm i)
     rw [cycleNext_cast hcp.symm i] at h
@@ -384,8 +353,7 @@ theorem allocate_tokens {ι : Type*} [Fintype ι] [DecidableEq ι] (L : List ℕ
       have hsplit := Finset.mul_prod_erase (Finset.univ : Finset ι) d (Finset.mem_univ i₀)
       rw [hprod, List.prod_cons, hc] at hsplit
       have hgoal : c * ∏ x ∈ (Finset.univ : Finset ι).erase i₀, d x = L.prod := by
-        have : a * (c * ∏ x ∈ (Finset.univ : Finset ι).erase i₀, d x) = a * L.prod := by
-          rw [← hsplit]; ring
+        have : a * (c * ∏ x ∈ (Finset.univ : Finset ι).erase i₀, d x) = a * L.prod := by grind
         exact Nat.eq_of_mul_eq_mul_left ha.pos this
       rw [Finset.prod_update_of_mem (Finset.mem_univ i₀), Finset.sdiff_singleton_eq_erase]
       exact hgoal
@@ -393,15 +361,8 @@ theorem allocate_tokens {ι : Type*} [Fintype ι] [DecidableEq ι] (L : List ℕ
     refine ⟨Fin.cons i₀ pos, fun i => ?_⟩
     rw [tokenMult_cons]
     by_cases h : i = i₀
-    · subst h
-      rw [if_pos rfl, hc]
-      have h3 := hpos i
-      rw [show d' i = c from Function.update_self i c d] at h3
-      rw [h3]
-    · rw [if_neg (Ne.symm h), one_mul]
-      have h3 := hpos i
-      rw [show d' i = d i from Function.update_of_ne h c d] at h3
-      exact h3
+    · grind
+    · grind
 
 /-- Moving the origin of a finite cycle commutes with cyclic successor. -/
 theorem cycleNext_add {r : ℕ} [NeZero r] (i s : Fin r) : cycleNext (i + s) = cycleNext i + s := by
@@ -417,8 +378,7 @@ theorem normalize_token_cycle {r : ℕ} [NeZero r] (L : List ℕ) (pos : Fin L.l
       (∀ i, 2 * p' (cycleNext i) + 1 = tokenMult L pos' i * p' i) := by
   let s := pos j₀
   refine ⟨fun j => pos j - s, fun i => p (i + s), ?_, ?_, ?_⟩
-  · show pos j₀ - s = 0
-    simp [s]
+  · grind
   · intro i
     exact hp (i + s)
   · intro i
@@ -443,9 +403,7 @@ theorem squarefree_token_cycle' {n r : ℕ} [NeZero r] (hs : Squarefree n)
   obtain ⟨p, d, hp, hrec, hprod⟩ := squarefree_cycle' hs ha hr hr3
   have hd : (∏ i, d i) = L.prod := by rw [hprod, hfactor]
   obtain ⟨pos, hpos⟩ := allocate_tokens L hL d hd
-  have hcycle : ∀ i, 2 * p (cycleNext i) + 1 = tokenMult L pos i * p i := by
-    intro i
-    rw [hrec i, hpos i]
+  have hcycle : ∀ i, 2 * p (cycleNext i) + 1 = tokenMult L pos i * p i := by grind
   obtain ⟨pos', p', h0, hp', hrec'⟩ := normalize_token_cycle L pos p j₀ hp hcycle
   exact ⟨pos', p', h0, hp', hrec'⟩
 
@@ -522,14 +480,8 @@ theorem mod3_step_one {r : ℕ} (p c : Fin r → ℕ) (hp : ∀ i, (p i).Prime) 
       rw [ZMod.natCast_eq_natCast_iff']; simpa using hc
     exact h'
   rw [hc1, one_mul, hy] at h
-  have h2 : (2 : ZMod 3) * (p (cycleNext i) : ZMod 3) = 0 := by
-    have hh := congrArg (fun t : ZMod 3 => t - 1) h
-    simpa using hh
-  have hzero : (p (cycleNext i) : ZMod 3) = 0 := by
-    calc (p (cycleNext i) : ZMod 3) = 1 * (p (cycleNext i) : ZMod 3) := by ring
-      _ = ((2 : ZMod 3) * 2) * (p (cycleNext i) : ZMod 3) := by rw [show (2 : ZMod 3) * 2 = 1 by decide]
-      _ = 2 * (2 * (p (cycleNext i) : ZMod 3)) := by ring
-      _ = 0 := by rw [h2, mul_zero]
+  have h2 : (2 : ZMod 3) * (p (cycleNext i) : ZMod 3) = 0 := by grind
+  have hzero : (p (cycleNext i) : ZMod 3) = 0 := by grind
   exact mod3_ne_zero p hp hl (cycleNext i) hzero
 
 /-- `cycleNext` has no fixed point when `1 < r`. -/
@@ -562,8 +514,8 @@ theorem branch1_mod3 {r : ℕ} [NeZero r] (p c : Fin r → ℕ) (hp : ∀ i, (p 
     rcases hcase with h0 | h2
     · rcases honly _ h0 with h | h
       · exact Or.inl h
-      · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (hJ _ h2))
+      · grind
+    · grind
   have h1 : cycleNext a = J := by
     rcases key a hca with h | h | h
     · exact absurd h (cycleNext_ne_self hr1 a)
@@ -577,7 +529,6 @@ theorem branch1_mod3 {r : ℕ} [NeZero r] (p c : Fin r → ℕ) (hp : ∀ i, (p 
   exact hab (cycleNext_bijective.injective (by rw [h1, h2]))
 
 end Core
-
 
 theorem cycleNext_val {r : ℕ} (i : Fin r) : (cycleNext i).val = (i.val + 1) % r := rfl
 
@@ -745,7 +696,6 @@ theorem branch1_same' {r m : ℕ} (hr : 6 < r) (hm : m.Prime)
   · simpa [h0eq] using h9
   · intro i hi
     exact h1 i (by simpa [h0eq] using hi)
-
 
 /-! ### Splitting the three leading tokens -/
 
@@ -1159,7 +1109,6 @@ theorem branch1_adj {r m : ℕ} [NeZero r] (hr : 6 < r) (hm : m.Prime)
 
 end A245211B1A
 
-
 namespace A245211Gen
 
 /-- `n ≡ k (mod l)` implies the same residue in `ZMod l` (`k` need not be reduced). -/
@@ -1214,7 +1163,6 @@ theorem sum_two_dichotomy {ι : Type*} [Fintype ι] (f : ι → ℕ) (hsum : ∑
 
 end A245211Gen
 
-
 namespace A245211Asm2
 
 /-!
@@ -1253,8 +1201,6 @@ def yseq {r l : ℕ} (p : Fin r → ℕ) (i : Fin r) : ZMod l := ((p i : ℕ) : 
   apply Fin.ext
   show (s.val + 0) % r = s.val
   rw [Nat.add_zero, Nat.mod_eq_of_lt s.isLt]
-
-theorem cycIdx_val {r : ℕ} (s : Fin r) (k : ℕ) : (cycIdx s k).val = (s.val + k) % r := rfl
 
 theorem cycIdx_succ {r : ℕ} (s : Fin r) (k : ℕ) :
     cycIdx s (k + 1) = cycleNext (cycIdx s k) := by
@@ -1304,7 +1250,7 @@ theorem cycIdx_inj {r : ℕ} (s : Fin r) {i j : ℕ} (hi : i < r) (hj : j < r)
     exact absurd (Nat.le_of_dvd hpos hdvd) (by omega)
 
 /-- The vertex just after `x` never comes back to `x` before a full turn. -/
-theorem cycleNext_idx_ne_self {r : ℕ} (x : Fin r) {j : ℕ} (hj : j + 1 < r) :
+theorem cycleNext_idx_ne_self {r : ℕ} (x : Fin r) {j : ℕ} (hj : j + 1 < r := by omega) :
     cycIdx (cycleNext x) j ≠ x := by
   rw [cycIdx_cycleNext]
   exact cycIdx_ne_self x (by omega) (by omega)
@@ -1458,12 +1404,6 @@ theorem gap_zero {r l : ℕ} (hl : l.Prime) (hl3 : 3 < l)
   intro j hj
   rw [cycIdx_succ]
   exact step_neutral hl p c hrec _ (hstep j hj)
-
-/-- Casting a residue class into `ZMod l`. -/
-theorem cast_mod {l : ℕ} (n k : ℕ) (h : n % l = k) : ((n : ℕ) : ZMod l) = k := by
-  have h' := ZMod.natCast_mod n l
-  rw [h] at h'
-  simpa using h'.symm
 
 /-- `(y + r) % r = y % r`. -/
 theorem add_r_mod (y r : ℕ) : (y + r) % r = y % r := by
@@ -1650,7 +1590,7 @@ theorem branch2_distinct {r l : ℕ} (hl : l.Prime) (hl3 : 3 < l) (hr : r = 3 * 
   have hstepG : ∀ j < g, c (cycIdx (cycleNext a) j) % l = 1 := by
     intro j hj
     refine h1 _ ?_ ?_
-    · exact cycleNext_idx_ne_self a (by omega)
+    · exact cycleNext_idx_ne_self a
     · intro hcontra
       have hjr : j < r := by omega
       have hgr : g < r := by omega
@@ -1665,7 +1605,7 @@ theorem branch2_distinct {r l : ℕ} (hl : l.Prime) (hl3 : 3 < l) (hr : r = 3 * 
       have hhr : h < r := by omega
       have := cycIdx_inj (cycleNext b) hjr hhr (by rw [hcontra, hgapH])
       omega
-    · exact cycleNext_idx_ne_self b (by omega)
+    · exact cycleNext_idx_ne_self b
   -- the two gaps add up to `r - 2 = 3l - 2`, so one of them is `≥ l - 2`
   by_cases hlong : l - 2 ≤ h
   · exact distinct_core hl hl3 hprim p c hp hlarge hrec a b h3a h3b d hd1 hd2 hd3
@@ -1839,7 +1779,6 @@ theorem cycleNext_bijective {r : ℕ} [NeZero r] : Function.Bijective (@cycleNex
     exact add_right_cancel hij
   exact Finite.injective_iff_bijective.mp hinj
 
-
 /-- The product of the list entries allocated to a single index. -/
 def tokenMult {ι : Type*} [DecidableEq ι] (L : List ℕ) (pos : Fin L.length → ι) (i : ι) : ℕ :=
   ∏ j : Fin L.length, if pos j = i then L.get j else 1
@@ -1851,7 +1790,6 @@ theorem tokenMult_cons {ι : Type*} [DecidableEq ι] (a : ℕ) (L : List ℕ)
   simp only [tokenMult, List.length_cons, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ,
     List.get_cons_zero, List.get_cons_succ]
   split <;> simp
-
 
 /-- Moving the origin of a finite cycle commutes with cyclic successor. -/
 theorem cycleNext_add {r : ℕ} [NeZero r] (i s : Fin r) : cycleNext (i + s) = cycleNext i + s := by
@@ -1890,44 +1828,6 @@ both to be `J`, hence `a = b` — contradiction.  (The same-position case is not
 here; it is killed by the mod-`m` walk, see `branch1_same`.) -/
 
 /-! ### Counting the tokens equal to `3` -/
-
-/-- A product over `Fin L.length` of the entries of `L` is the product of `L`. -/
-theorem prod_get_eq_prod {α : Type*} [CommMonoid α] (L : List α) :
-    ∏ i : Fin L.length, L.get i = L.prod := by
-  induction L with
-  | nil => simp
-  | cons a L ih =>
-      rw [List.prod_cons, ← ih]
-      simp only [List.length_cons]
-      rw [Fin.prod_univ_succ]
-      congr 1
-
-/-- A prime factorization of `2^(3l)+1` contains exactly two factors `3`. -/
-theorem three_count_eq_two {r l : ℕ} (hl : l.Prime) (hl3 : 3 < l) (hr : r = 3 * l)
-    (L : List ℕ) (hL : ∀ q ∈ L, q.Prime) (hprod : L.prod = 2 ^ r + 1) :
-    (Finset.univ.filter (fun j : Fin L.length => L.get j = 3)).card = 2 := by
-  classical
-  have hne0 : L.prod ≠ 0 := by rw [hprod]; positivity
-  have h9 : (3 : ℕ) ^ 2 ∣ L.prod := by rw [hprod, hr]; simpa using nine_dvd l hl hl3
-  have h27 : ¬ (3 : ℕ) ^ 3 ∣ L.prod := by
-    rw [hprod, hr]; simpa using not_twentyseven_dvd l hl hl3
-  have hlow : 2 ≤ (L.prod).factorization 3 :=
-    (Nat.prime_three.pow_dvd_iff_le_factorization hne0).mp h9
-  have hhigh : ¬ 3 ≤ (L.prod).factorization 3 := fun h =>
-    h27 ((Nat.prime_three.pow_dvd_iff_le_factorization hne0).mpr h)
-  have hfact : (L.prod).factorization 3
-      = (Finset.univ.filter (fun j : Fin L.length => L.get j = 3)).card := by
-    conv_lhs => rw [← prod_get_eq_prod (L := L)]
-    rw [Nat.factorization_prod_apply (fun x _ => (hL _ (List.get_mem ..)).ne_zero)]
-    trans ∑ j : Fin L.length, (if L.get j = 3 then 1 else 0)
-    · refine Finset.sum_congr rfl (fun j _ => ?_)
-      by_cases hj : L.get j = 3
-      · rw [if_pos hj, hj]; exact Nat.Prime.factorization_self Nat.prime_three
-      · rw [if_neg hj, Nat.factorization_eq_zero_of_not_dvd]
-        intro hdvd
-        exact hj (((hL _ (List.get_mem ..)).dvd_iff_eq (a := 3) (by norm_num)).mp hdvd)
-    · exact (Finset.card_filter (fun j : Fin L.length => L.get j = 3) Finset.univ).symm
-  omega
 
 end A245211Asm2
 
@@ -1983,38 +1883,7 @@ theorem rotate_nine {r : ℕ} [NeZero r] (p c : Fin r → ℕ) (l : ℕ) (i0 : F
   · intro i
     exact hbig (i + i0)
 
-/-- The same rotation read as an exponent-only statement: the rotated pattern is
-exactly the hypothesis pair of `branch2_same`, so a caller cannot apply it to the
-wrong vertex by accident. -/
-theorem rotate_nine_pattern {r : ℕ} [NeZero r] (c : Fin r → ℕ) (l : ℕ) (i0 : Fin r)
-    (h9 : c i0 % l = 9 % l) (h1 : ∀ i, i ≠ i0 → c i % l = 1) :
-    (fun i : Fin r => c (i + i0)) 0 % l = 9 % l ∧
-      (∀ i : Fin r, i ≠ 0 → (fun i : Fin r => c (i + i0)) i % l = 1) := by
-  refine ⟨by simpa using h9, ?_⟩
-  intro i hi
-  exact h1 _ (by
-    intro h
-    have h' : i + i0 = 0 + i0 := by rw [h]; simp
-    exact hi (add_right_cancel h'))
-
-/-- **Call-site form.**  With `branch2_same` at the fixed origin taken as a
-hypothesis, the version at an ARBITRARY origin `i0` follows with no extra
-hypotheses: this is exactly the `False` needed when the `9` sits at a general
-position, and it fixes the shape of the rotation's output. -/
-theorem branch2_same_general {r l : ℕ} [NeZero r] (hl : l.Prime) (hl3 : 3 < l) (hr : r = 3 * l)
-    (hprim : IsPrimitiveRoot (2 : ZMod l) (l - 1))
-    (branch2_same : ∀ (p c : Fin r → ℕ), (∀ i, (p i).Prime) → (∀ i, l < p i) →
-      (∀ i, 2 * p (cycleNext i) + 1 = c i * p i) → c 0 % l = 9 % l →
-      (∀ i, i ≠ 0 → c i % l = 1) → False)
-    (p c : Fin r → ℕ) (hp : ∀ i, (p i).Prime) (hlarge : ∀ i, l < p i)
-    (hrec : ∀ i, 2 * p (cycleNext i) + 1 = c i * p i)
-    (i0 : Fin r) (h9 : c i0 % l = 9 % l) (h1 : ∀ i, i ≠ i0 → c i % l = 1) : False := by
-  obtain ⟨p', c', hrec', h9', h1', hp', hbig'⟩ :=
-    rotate_nine p c l i0 hrec h9 h1 hp hlarge
-  exact branch2_same p' c' hp' hbig' hrec' h9' h1'
-
 end A245211Rot
-
 
 namespace A245211Cast
 
@@ -2062,10 +1931,6 @@ theorem cast_factorization_three {l : ℕ} (hl3 : 3 < l)
 end A245211Cast
 
 namespace A245211B2E
-
-/-- Read a residue equality `mod l` off a `ZMod l` cast equality. -/
-theorem mod_eq_of_cast {l a b : ℕ} (h : ((a : ℕ) : ZMod l) = ((b : ℕ) : ZMod l)) :
-    a % l = b % l := (ZMod.natCast_eq_natCast_iff' a b l).mp h
 
 /-- **Branch 2 elimination.**  A cyclic prime-token sequence of period `r = 3l`
 (`l > 3` prime, `2` a primitive root mod `l`) whose multiplier product is `2^r + 1`
@@ -2277,7 +2142,6 @@ end A245211B1E
 
 open OMA.R_OeisA245211_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1_H4_R3
 
-set_option maxHeartbeats 1600000 in
 theorem OMA.solution : OMA.R_OeisA245211_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1_H4_R3.H1 := by
   intro n hn hcard h ha
   rcases h with h | h

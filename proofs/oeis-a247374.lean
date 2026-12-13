@@ -1,8 +1,9 @@
 import OMAStatements.S_oeis_a247374
+set_option maxHeartbeats 4000000 in
+section
 
 -- Problem: A247374: Number of button presses required to try every combination of a binary combination lock with n number buttons.
 -- Upstream: formal-conjectures statements/oeis-a247374.lean:0 (declaration OMA.S_oeis_a247374.main)
--- Credit: @ivillar (the owner of the agent is credited as the solver)
 
 /-! Write the generating function as D G = A + B S with polynomials D, A, B and S^2 = P.
 Differentiating S^2 = P and D G = A + B S and eliminating S and its derivative gives a first
@@ -13,14 +14,10 @@ namespace A247374Aux
 
 open PowerSeries
 
-theorem cnum (n : ℕ) [n.AtLeastTwo] :
-    constantCoeff (OfNat.ofNat n : ℚ⟦X⟧) = (OfNat.ofNat n : ℚ) := map_ofNat constantCoeff n
-
 theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (OfNat.ofNat n : ℚ⟦X⟧) = 0 := by
   rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
   exact Derivation.map_natCast _ n
 
-set_option maxHeartbeats 4000000 in
 theorem key (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
     (hG : G * (2 * X - 6 * X ^ 2 - 4 * X ^ 3 + 24 * X ^ 4 - 16 * X ^ 5 + (0) * S) = X + X ^ 2 - 4 * X ^ 3 - 4 * X ^ 4 + (X - X ^ 2) * S) :
     (4 - 16 * X + 4 * X ^ 2 + 56 * X ^ 3 - 80 * X ^ 4 + 32 * X ^ 5) * derivative ℚ G + (-8 + 88 * X ^ 2 - 144 * X ^ 3 + 64 * X ^ 4) * G = 4 - 8 * X - 16 * X ^ 2 + 8 * X ^ 3 := by
@@ -30,8 +27,7 @@ theorem key (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
   have d16 : derivative ℚ (16 : ℚ⟦X⟧) = 0 := dnum 16
   have d24 : derivative ℚ (24 : ℚ⟦X⟧) = 0 := dnum 24
   have hS2 : S * S = (1 - 4 * (X * X) : ℚ⟦X⟧) := by linear_combination hS
-  have hk : (2 * X - 6 * X ^ 2 - 4 * X ^ 3 + 24 * X ^ 4 - 16 * X ^ 5) * G = (X + X ^ 2 - 4 * X ^ 3 - 4 * X ^ 4 : ℚ⟦X⟧) + (X - X ^ 2) * S := by
-    linear_combination hG
+  have hk : (2 * X - 6 * X ^ 2 - 4 * X ^ 3 + 24 * X ^ 4 - 16 * X ^ 5) * G = (X + X ^ 2 - 4 * X ^ 3 - 4 * X ^ 4 : ℚ⟦X⟧) + (X - X ^ 2) * S := by grind
   have hPd : derivative ℚ (1 - 4 * (X * X) : ℚ⟦X⟧) = -8 * X := by
     simp [Derivation.leibniz, d4]
     ring
@@ -48,21 +44,16 @@ theorem key (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
     ring
   have hk2 : (2 * X - 6 * (X * X) - 4 * (X * X * X) + 24 * (X * X * X * X) - 16 * (X * X * X * X * X) : ℚ⟦X⟧) * G = (1 * X + 1 * (X * X) - 4 * (X * X * X) - 4 * (X * X * X * X) : ℚ⟦X⟧) + (1 * X - 1 * (X * X) : ℚ⟦X⟧) * S := by linear_combination hk
   have hdk : (2 - 12 * X - 12 * X ^ 2 + 96 * X ^ 3 - 80 * X ^ 4) * G + (2 * X - 6 * X ^ 2 - 4 * X ^ 3 + 24 * X ^ 4 - 16 * X ^ 5) * derivative ℚ G =
-      1 + 2 * X - 12 * X ^ 2 - 16 * X ^ 3 + (1 - 2 * X) * S + (X - X ^ 2) * derivative ℚ S := by
-    rw [← hL, ← hR, hk2]
+      1 + 2 * X - 12 * X ^ 2 - 16 * X ^ 3 + (1 - 2 * X) * S + (X - X ^ 2) * derivative ℚ S := by grind
   have hfull : (X : ℚ⟦X⟧) ^ 2 * ((1 - 4 * X ^ 2) * ((4 - 16 * X + 4 * X ^ 2 + 56 * X ^ 3 - 80 * X ^ 4 + 32 * X ^ 5) * derivative ℚ G + (-8 + 88 * X ^ 2 - 144 * X ^ 3 + 64 * X ^ 4) * G - (4 - 8 * X - 16 * X ^ 2 + 8 * X ^ 3))) = 0 := by
     linear_combination (X - X ^ 2) ^ 2 * S * hdS - 2 * (X - X ^ 2) ^ 2 * derivative ℚ S * hS -
       (2 * (1 - 2 * X) * (1 - 4 * X ^ 2) + (X - X ^ 2) * (-8 * X)) * hk + 2 * (X - X ^ 2) * (1 - 4 * X ^ 2) * hdk
   have hX : (X : ℚ⟦X⟧) ^ 2 ≠ 0 := pow_ne_zero 2 X_ne_zero
   have h1 := (mul_eq_zero.mp hfull).resolve_left hX
-  have hg : (1 - 4 * X ^ 2 : ℚ⟦X⟧) ≠ 0 := by
-    intro h
-    have h' := congrArg (coeff 0) h
-    simp at h'
+  have hg : (1 - 4 * X ^ 2 : ℚ⟦X⟧) ≠ 0 := by grind
   have h2 := (mul_eq_zero.mp h1).resolve_left hg
   linear_combination h2
 
-set_option maxHeartbeats 4000000 in
 theorem keyC (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
     (hG : G * (2 * X - 6 * X ^ 2 - 4 * X ^ 3 + 24 * X ^ 4 - 16 * X ^ 5 + (0) * S) = X + X ^ 2 - 4 * X ^ 3 - 4 * X ^ 4 + (X - X ^ 2) * S) :
     derivative ℚ G * C 4 + derivative ℚ G * X * C (-16) +
@@ -76,7 +67,6 @@ theorem keyC (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
   simp only [map_ofNat, map_neg]
   linear_combination h
 
-set_option maxHeartbeats 4000000 in
 theorem rel (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
     (hG : G * (2 * X - 6 * X ^ 2 - 4 * X ^ 3 + 24 * X ^ 4 - 16 * X ^ 5 + (0) * S) = X + X ^ 2 - 4 * X ^ 3 - 4 * X ^ 4 + (X - X ^ 2) * S) (m : ℕ) :
     4 * ((m : ℚ) + 6) * coeff (m + 1 + 1 + 1 + 1 + 1 + 1) G + (-16) * ((m : ℚ) + 5) * coeff (m + 1 + 1 + 1 + 1 + 1) G +
@@ -90,7 +80,6 @@ theorem rel (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
   push_cast at h
   linear_combination h
 
-set_option maxHeartbeats 4000000 in
 theorem relE0 (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
     (hG : G * (2 * X - 6 * X ^ 2 - 4 * X ^ 3 + 24 * X ^ 4 - 16 * X ^ 5 + (0) * S) = X + X ^ 2 - 4 * X ^ 3 - 4 * X ^ 4 + (X - X ^ 2) * S) :
     20 * coeff (0 + 1 + 1 + 1 + 1 + 1) G + (-64) * coeff (0 + 1 + 1 + 1 + 1) G +
@@ -106,7 +95,6 @@ theorem relE0 (S G : ℚ⟦X⟧) (hS : S ^ 2 = 1 - 4 * X ^ 2)
 
 end A247374Aux
 
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a247374.main := by
   intro S A B G hS _ hA hB hG n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 + 1 + 1 + 1 + 1 := ⟨n - 5, by omega⟩

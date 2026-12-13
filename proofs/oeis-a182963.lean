@@ -37,7 +37,6 @@ lemma expLogSeries_ode (C : ℕ → ℤ) :
       simp only [hne, ↓reduceIte, h1, h2]
       ring
 
-
 /-- Integer-coefficient power series `(1 - X^d)^(-m)` for `d ≥ 1` and `m : ℤ`. -/
 noncomputable def eulerFactor (d : ℕ) (m : ℤ) : PowerSeries ℚ :=
   if 0 ≤ m then
@@ -108,8 +107,8 @@ lemma geom_mul_one_sub (d : ℕ) (hd : 1 ≤ d) :
         · intro h; rw [← Nat.sub_add_cancel hle]; exact dvd_add h (dvd_refl d)
         · intro h; exact (Nat.dvd_sub_self_right.mpr (Or.inl h))
       by_cases hdiv : d ∣ n
-      · simp [hdiv, hiff.mpr hdiv]
-      · simp [hdiv, mt hiff.mp hdiv]
+      · grind
+      · grind
     · simp only [hle, ↓reduceIte, sub_zero]
       have hndiv : ¬ d ∣ n := fun h => hle (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) h)
       simp [hndiv]
@@ -141,8 +140,8 @@ lemma eulerFactor_ode (d : ℕ) (hd : 1 ≤ d) (m : ℤ) :
         · intro h; rw [← Nat.sub_add_cancel hle]; exact dvd_add h (dvd_refl d)
         · intro h; exact Nat.dvd_sub_self_right.mpr (Or.inl h)
       by_cases hdiv : d ∣ n
-      · simp [hdiv, hiff.mpr hdiv]
-      · simp [hdiv, mt hiff.mp hdiv]
+      · grind
+      · grind
     · simp only [hle, ↓reduceIte]
       split_ifs with h
       · exfalso; exact hle (Nat.le_of_dvd (Nat.pos_of_ne_zero h.1) h.2)
@@ -172,19 +171,12 @@ lemma eulerFactor_ode (d : ℕ) (hd : 1 ≤ d) (m : ℤ) :
     rw [Derivation.leibniz, Derivation.map_one_eq_zero, mul_zero, mul_add] at hdiff
     simp only [smul_eq_mul] at hdiff
     have h1 : X * (G * derivative ℚ (1 - X ^ d)) =
-        -C (d : ℚ) * X ^ d * G := by
-      calc
-        X * (G * derivative ℚ (1 - X ^ d))
-          = G * (X * derivative ℚ (1 - X ^ d)) := by ring
-        _ = G * (-C (d : ℚ) * X ^ d) := by rw [hd_one_sub]
-        _ = -C (d : ℚ) * X ^ d * G := by ring
+        -C (d : ℚ) * X ^ d * G := by grind
     have h2 : (1 - X ^ d) * (X * derivative ℚ G) =
-        C (d : ℚ) * X ^ d * G := by
-      linear_combination hdiff - h1
+        C (d : ℚ) * X ^ d * G := by grind
     calc
       X * derivative ℚ G
-        = ((1 - X ^ d) * G) * (X * derivative ℚ G) := by
-            rw [hG, one_mul]
+        = ((1 - X ^ d) * G) * (X * derivative ℚ G) := by grind
       _ = G * ((1 - X ^ d) * (X * derivative ℚ G)) := by ring
       _ = G * (C (d : ℚ) * X ^ d * G) := by rw [h2]
       _ = C (d : ℚ) * X ^ d * G * G := by ring
@@ -207,19 +199,14 @@ lemma eulerFactor_ode (d : ℕ) (hd : 1 ≤ d) (m : ℤ) :
         calc
           X * (((k + 1 : ℕ) : PowerSeries ℚ) * (G ^ k * derivative ℚ G))
             = ((k + 1 : ℕ) : PowerSeries ℚ) * G ^ k * (X * derivative ℚ G) := by ring
-          _ = ((k + 1 : ℕ) : PowerSeries ℚ) * G ^ k * (C (d : ℚ) * X ^ d * G * G) := by
-                rw [hdG]
+          _ = ((k + 1 : ℕ) : PowerSeries ℚ) * G ^ k * (C (d : ℚ) * X ^ d * G * G) := by grind
           _ = G ^ (k + 1) * (C ((d : ℚ) * (m : ℚ)) * (X ^ d * G)) := by
                 rw [pow_succ, ← hmk, map_mul, show ((k + 1 : ℕ) : PowerSeries ℚ) =
                   C ((k + 1 : ℕ) : ℚ) by rw [map_natCast]]
                 ring
   · cases hk : (-m).toNat with
     | zero =>
-        have hm0 : (m : ℚ) = 0 := by
-          have h1 : ((-m).toNat : ℤ) = -m := Int.toNat_of_nonneg (by omega)
-          rw [hk] at h1
-          have hmz : m = 0 := by omega
-          exact_mod_cast hmz
+        have hm0 : (m : ℚ) = 0 := by grind
         simp [hm0]
     | succ k =>
         have hmk : ((k + 1 : ℕ) : ℚ) = -(m : ℚ) := by
@@ -235,8 +222,7 @@ lemma eulerFactor_ode (d : ℕ) (hd : 1 ≤ d) (m : ℤ) :
           _ = ((k + 1 : ℕ) : PowerSeries ℚ) * (1 - X ^ d) ^ k *
                 (-C (d : ℚ) * X ^ d) := by rw [hd_one_sub]
           _ = ((k + 1 : ℕ) : PowerSeries ℚ) * (1 - X ^ d) ^ k *
-                (-C (d : ℚ) * X ^ d) * ((1 - X ^ d) * G) := by
-                rw [hG, mul_one]
+                (-C (d : ℚ) * X ^ d) * ((1 - X ^ d) * G) := by grind
           _ = (1 - X ^ d) ^ (k + 1) *
                 (C ((d : ℚ) * (m : ℚ)) * (X ^ d * G)) := by
                 have hm_eq : C (m : ℚ) = -((k + 1 : ℕ) : PowerSeries ℚ) := by
@@ -255,8 +241,7 @@ lemma prod_eulerFactor_ode (N : ℕ) (M : ℕ → ℤ) :
   | zero =>
       simp
   | succ N ih =>
-      have hIcc : Finset.Icc 1 (N + 1) = insert (N + 1) (Finset.Icc 1 N) := by
-        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hIcc : Finset.Icc 1 (N + 1) = insert (N + 1) (Finset.Icc 1 N) := by grind
       have hnot : N + 1 ∉ Finset.Icc 1 N := by simp
       rw [hIcc, Finset.prod_insert hnot, Finset.sum_insert hnot, Derivation.leibniz,
           smul_eq_mul, smul_eq_mul, mul_add]
@@ -271,13 +256,11 @@ lemma prod_eulerFactor_ode (N : ℕ) (M : ℕ → ℤ) :
         _ = F * (P * ∑ d ∈ Finset.Icc 1 N,
                 mk fun n => if n ≠ 0 ∧ d ∣ n then ((d : ℚ) * (M d : ℚ)) else 0) +
               P * (F * mk fun n =>
-                if n ≠ 0 ∧ (N + 1) ∣ n then (((N + 1 : ℕ) : ℚ) * (M (N + 1) : ℚ)) else 0) := by
-              rw [ih, hF]
+                if n ≠ 0 ∧ (N + 1) ∣ n then (((N + 1 : ℕ) : ℚ) * (M (N + 1) : ℚ)) else 0) := by grind
         _ = F * P * (mk (fun n =>
                 if n ≠ 0 ∧ (N + 1) ∣ n then (((N + 1 : ℕ) : ℚ) * (M (N + 1) : ℚ)) else 0) +
               ∑ d ∈ Finset.Icc 1 N,
-                mk fun n => if n ≠ 0 ∧ d ∣ n then ((d : ℚ) * (M d : ℚ)) else 0) := by
-              ring
+                mk fun n => if n ≠ 0 ∧ d ∣ n then ((d : ℚ) * (M d : ℚ)) else 0) := by grind
 
 /-- **Direction ⇐**: If `C(n) = ∑_{d ∣ n} d * M(d)` for some `M : ℕ → ℤ`,
 then `expLogSeries C` has integer coefficients! -/
@@ -336,7 +319,7 @@ lemma isIntegerSeries_of_euler_decomp (C M : ℕ → ℤ)
                 ext d
                 simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_divisors]
                 constructor
-                · intro ⟨_, hd⟩; exact ⟨hd, hm_ne⟩
+                · grind
                 · intro ⟨hd, _⟩
                   exact ⟨⟨Nat.pos_of_dvd_of_pos hd hm_pos,
                     le_trans (Nat.le_of_dvd hm_pos hd) (by omega)⟩, hd⟩
@@ -347,60 +330,6 @@ lemma isIntegerSeries_of_euler_decomp (C M : ℕ → ℤ)
           exact mul_right_cancel₀ hpos hP_ode
   obtain ⟨z, hz⟩ := hP_int N
   exact ⟨z, (hagree N (le_refl N)).symm.trans hz⟩
-
-
-
-/-- Binomial lifting: for any `b : ℤ`, prime `p`, `r ≥ 1`, `p^r ∣ (b^(p^r) - b^(p^(r-1)))`. -/
-lemma pow_prime_pow_sub_dvd {p : ℕ} (hp : p.Prime) (b : ℤ) :
-    ∀ r : ℕ, 1 ≤ r → ((p ^ r : ℕ) : ℤ) ∣ (b ^ (p ^ r) - b ^ (p ^ (r - 1)))
-  | 0, h => by omega
-  | 1, _ => by
-      simp only [pow_one, Nat.sub_self, pow_zero]
-      have : Fact p.Prime := ⟨hp⟩
-      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-      simp [ZMod.pow_card]
-  | r + 2, _ => by
-      have ih := pow_prime_pow_sub_dvd hp b (r + 1) (by omega)
-      simp only [Nat.add_sub_cancel] at ih ⊢
-      obtain ⟨t, ht⟩ := ih
-      set u : ℤ := b ^ (p ^ r)
-      have hbu : b ^ (p ^ (r + 1)) = u + ((p ^ (r + 1) : ℕ) : ℤ) * t := by linarith
-      have hpow1 : b ^ (p ^ (r + 2)) = (b ^ (p ^ (r + 1))) ^ p := by
-        rw [← pow_mul, ← pow_succ]
-      have hpow2 : b ^ (p ^ (r + 1)) = u ^ p := by
-        simp only [u, ← pow_mul, ← pow_succ]
-      have hr2 : r + 2 - 1 = r + 1 := by omega
-      rw [hr2, hpow1]
-      nth_rw 1 [hbu]
-      rw [add_comm u, add_pow, Finset.sum_range_succ', Nat.sub_zero, ← hpow2]
-      simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul,
-        add_sub_cancel_right]
-      refine Finset.dvd_sum fun j hj => ?_
-      have hjlt : j < p := Finset.mem_range.mp hj
-      by_cases hjp : j + 1 = p
-      · rw [hjp]
-        have hdvd : ((p ^ (r + 2) : ℕ) : ℤ) ∣ (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ p := by
-          rw [mul_pow, ← Nat.cast_pow, ← pow_mul]
-          refine dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr (Nat.pow_dvd_pow p ?_)) _
-          have hp2 : 2 ≤ p := hp.two_le
-          nlinarith
-        exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hdvd _) _
-      · have hch : p ∣ Nat.choose p (j + 1) := hp.dvd_choose_self (by omega) (by omega)
-        have hch_z : (p : ℤ) ∣ (Nat.choose p (j + 1) : ℤ) := Int.natCast_dvd_natCast.mpr hch
-        have hpow_z : ((p ^ (r + 1) : ℕ) : ℤ) ∣ (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) := by
-          conv_rhs => rw [pow_succ']
-          exact dvd_mul_of_dvd_left (dvd_mul_right _ t) _
-        have hprod : ((p ^ (r + 2) : ℕ) : ℤ) ∣
-            (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * (Nat.choose p (j + 1) : ℤ) := by
-          rw [pow_succ, Nat.cast_mul]
-          exact mul_dvd_mul hpow_z hch_z
-        have hre : (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * u ^ (p - (j + 1)) *
-            (Nat.choose p (j + 1) : ℤ) =
-            u ^ (p - (j + 1)) * ((((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * (Nat.choose p (j + 1) : ℤ)) := by
-          ring
-        rw [hre]
-        exact dvd_mul_of_dvd_right hprod _
-
 
 /-- Divisibility of the Möbius convolution by `d` from Gauss congruences:
 if `C` satisfies Gauss congruences at all prime powers, then
@@ -610,8 +539,7 @@ lemma isIntegerSeries_of_gauss_cong (C : ℕ → ℤ)
       have hk1 := (Nat.mem_divisors.mp (Finset.mem_sigma.mp hp₁).2).1
       have hk2 := (Nat.mem_divisors.mp (Finset.mem_sigma.mp hp₂).2).1
       have h2eq : p₁.2 = p₂.2 := congr_arg Sigma.fst heq
-      have hdiv : p₁.1 / p₁.2 = p₂.1 / p₂.2 := by
-        simpa [h2eq] using (Sigma.mk.inj_iff.mp heq).2
+      have hdiv : p₁.1 / p₁.2 = p₂.1 / p₂.2 := by grind
       have h1eq : p₁.1 = p₂.1 := by
         rw [← Nat.mul_div_cancel' hk1, ← Nat.mul_div_cancel' hk2, hdiv, h2eq]
       exact Sigma.ext h1eq (heq_of_eq h2eq)
@@ -653,7 +581,6 @@ lemma isIntegerSeries_of_gauss_cong (C : ℕ → ℤ)
       simp [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, hq_pos.ne']
     rw [hmu0, mul_zero]
   · intro h; exfalso; exact h (Nat.mem_divisors.mpr ⟨dvd_refl n, by omega⟩)
-
 
 /-! ### Part 2: Multinomial Power Sums and Cyclic `p`-Group Gauss Congruence -/
 
@@ -811,12 +738,8 @@ lemma card_labeled_mul_prod_fact :
                 have hcard : (Finset.univ.filter fun x => f x = i.succ).card = rest.get i := hf i.succ
                 rw [← hcard]
                 refine Finset.card_bij (fun x _ => x.1) ?_ ?_ ?_
-                · intro ⟨x, hx⟩ hmem
-                  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hmem ⊢
-                  have hne : f x ≠ 0 := fun h0 => hx (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩)
-                  have := congrArg Fin.succ hmem
-                  simpa [Fin.succ_pred] using this
-                · intro ⟨x₁, _⟩ _ ⟨x₂, _⟩ _ h; exact Subtype.ext h
+                · grind
+                · grind
                 · intro x hx
                   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
                   have hxS : x ∉ S.1 := by
@@ -833,21 +756,18 @@ lemma card_labeled_mul_prod_fact :
                   ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
                   by_cases hx : x ∈ S
                   · simp [hx]
-                  · simp [hx, Fin.succ_ne_zero]
+                  · grind
                 rw [hfilt, hS]; rfl
               · intro j
                 have hcard : (Finset.univ.filter fun x => g x = j).card = (a :: rest).get j.succ := hg j
                 rw [← hcard]
                 symm
                 refine Finset.card_bij (fun x _ => x.1) ?_ ?_ ?_
-                · intro ⟨x, hx⟩ hmem
-                  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hmem ⊢
-                  simp [hx, hmem]
-                · intro ⟨x₁, _⟩ _ ⟨x₂, _⟩ _ h; exact Subtype.ext h
+                · grind
+                · grind
                 · intro x hx
                   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-                  have hxS : x ∉ S := by
-                    intro h; simp [h, (Fin.succ_ne_zero j).symm] at hx
+                  have hxS : x ∉ S := by grind
                   refine ⟨⟨x, hxS⟩, ?_, rfl⟩
                   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
                   simp only [hxS, ↓reduceDIte] at hx
@@ -855,16 +775,11 @@ lemma card_labeled_mul_prod_fact :
           left_inv := fun ⟨f, hf⟩ => by
             apply Subtype.ext; funext x
             by_cases hx : f x = 0
-            · have hmem : x ∈ Finset.univ.filter (fun y => f y = 0) :=
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
-              simp [hmem, hx]
-            · have hmem : x ∉ Finset.univ.filter (fun y => f y = 0) := by simp [hx]
-              simp [hmem, Fin.succ_pred]
+            · grind
+            · grind
           right_inv := fun ⟨⟨S, hS⟩, ⟨g, hg⟩⟩ => by
             have hS' : (Finset.univ.filter fun x : α =>
-                (if hx : x ∈ S then (0 : Fin (a :: rest).length) else (g ⟨x, hx⟩).succ) = 0) = S := by
-              ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-              by_cases hx : x ∈ S <;> simp [hx, Fin.succ_ne_zero]
+                (if hx : x ∈ S then (0 : Fin (a :: rest).length) else (g ⟨x, hx⟩).succ) = 0) = S := by grind
             have hsecond : ∀ (S₁ S₂ : { S : Finset α // S.card = a }) (_ : S₁ = S₂)
                 (g₁ : Labeled { x : α // x ∉ S₁.1 } rest) (g₂ : Labeled { x : α // x ∉ S₂.1 } rest),
                 (∀ x (hx₁ : x ∉ S₁.1) (hx₂ : x ∉ S₂.1), g₁.1 ⟨x, hx₁⟩ = g₂.1 ⟨x, hx₂⟩) →

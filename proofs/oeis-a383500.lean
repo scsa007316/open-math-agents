@@ -22,19 +22,13 @@ lemma chain_iff_infix {R : ℕ → ℕ → Prop} {L : List ℕ} :
 lemma fd_spec {m : ℕ} (hm : m ≠ 0) : firstDigit m ∈ Nat.digits 10 m ∧ firstDigit m ≠ 0 := by
   have hlast := Nat.getLast_digit_ne_zero 10 hm
   rcases List.eq_nil_or_concat (Nat.digits 10 m) with h | ⟨L, x, h⟩
-  · exact absurd h (Nat.digits_ne_nil_iff_ne_zero.mpr hm)
+  · grind
   · have hfx : firstDigit m = x := by simp [firstDigit, h]
     refine ⟨by rw [hfx, h]; simp, ?_⟩
     rw [hfx]
-    have hx : (Nat.digits 10 m).getLast (Nat.digits_ne_nil_iff_ne_zero.mpr hm) = x := by
-      simp [h]
+    have hx : (Nat.digits 10 m).getLast (Nat.digits_ne_nil_iff_ne_zero.mpr hm) = x := by grind
     rw [← hx]
     exact hlast
-
-lemma ld_mem {m : ℕ} (hm : m ≠ 0) : lastDigit m ∈ Nat.digits 10 m := by
-  cases hdig : Nat.digits 10 m with
-  | nil => exact absurd hdig (Nat.digits_ne_nil_iff_ne_zero.mpr hm)
-  | cons d ds => simp [lastDigit, hdig]
 
 lemma digit_lt {m d : ℕ} (h : d ∈ Nat.digits 10 m) : d < 10 := Nat.digits_lt_base (by norm_num) h
 
@@ -93,7 +87,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a383500.main := by
     rcases lt_trichotomy i j with h | h | h
     · exact (hne h eq).elim
     · exact h
-    · exact (hne h eq.symm).elim
+    · grind
   have hfree : ∀ {m}, (¬ ∃ n, a n = m) → ∀ n, m ∉ (state n).1 := fun hm n h => by
     rw [hused] at h; obtain ⟨i, _, hi⟩ := Finset.mem_image.1 h; exact hm ⟨i, hi⟩
   have hrange : ∀ m, (∃ n, a n = m) ↔ admissible m := by

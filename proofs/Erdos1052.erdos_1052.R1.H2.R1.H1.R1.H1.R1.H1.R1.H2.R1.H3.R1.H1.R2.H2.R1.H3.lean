@@ -22,6 +22,10 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 250000 in
+section
 
 section
 
@@ -53,10 +57,7 @@ theorem chargeToLeaves {V E : Finset ℕ} (leaves : E ⊆ V) (cost pot : ℕ →
     have hiV := (Finset.mem_sdiff.mp hi).1
     have hjV := (Finset.mem_sdiff.mp hj).1
     exact parentUnique _ (hnext i hi).1 i hiV j hjV (hnext i hi).2 (eq ▸ (hnext j hj).2)
-  have imageSub : I.image next ⊆ V := by
-    intro r hr
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hr
-    exact (hnext i hi).1
+  have imageSub : I.image next ⊆ V := by grind
   have payment : ∑ i ∈ I, pot i ≤ ∑ r ∈ V, (pot r - cost r) := calc
     _ ≤ ∑ i ∈ I, (pot (next i) - cost (next i)) := Finset.sum_le_sum fun i hi =>
       le_sub_iff_add_le'.mpr (edgeBound _ (hnext i hi).1 _ (Finset.mem_sdiff.mp hi).1 (hnext i hi).2)
@@ -178,10 +179,7 @@ theorem tailBudget {V E M : Finset ℕ} (leaves : E ⊆ V) (exceptions : M ⊆ E
     have h2 := (he s hs).2
     rw [heq] at h1
     omega
-  have hU : ∀ u ∈ U, 17 ≤ u := by
-    intro u hu
-    obtain ⟨r, hr, rfl⟩ := Finset.mem_image.mp hu
-    exact (he r hr).1
+  have hU : ∀ u ∈ U, 17 ≤ u := by grind
   have hPure : ∑ r ∈ E \ M, pot r ≤ (1 : ℚ) / 16384 := calc
     _ ≤ ∑ r ∈ E \ M, (4 : ℚ) / (2 : ℚ) ^ exponent r := by
       apply Finset.sum_le_sum
@@ -190,10 +188,7 @@ theorem tailBudget {V E M : Finset ℕ} (leaves : E ⊆ V) (exceptions : M ⊆ E
       rw [← heq]
       dsimp [pot]
       have hd : (0 : ℚ) < ((r : ℚ) + 1) / 2 := by positivity
-      have hrl : ((r : ℚ) + 1) / 2 ≤ max 100000 ((r : ℚ) - 1) := by
-        by_cases h : (r : ℚ) ≤ 3
-        · exact (show ((r : ℚ) + 1) / 2 ≤ 100000 by linarith).trans (le_max_left _ _)
-        · exact (show ((r : ℚ) + 1) / 2 ≤ (r : ℚ) - 1 by linarith).trans (le_max_right _ _)
+      have hrl : ((r : ℚ) + 1) / 2 ≤ max 100000 ((r : ℚ) - 1) := by grind
       refine (div_le_div_of_nonneg_left (by norm_num) hd hrl).trans_eq ?_
       field_simp
       norm_num
@@ -411,15 +406,11 @@ theorem leafPartition (V : Finset ℕ)
   have card₀ : E₀.card ≤ 3 := (Finset.card_le_card smallPure).trans (by decide)
   have cardM : M.card ≤ 5 := (Finset.card_union_le _ _).trans (by omega)
   refine ⟨E, M, hE, hM, cardM, ?_, ?_⟩
-  · intro i hi
-    refine Classical.byContradiction fun h => (Finset.mem_sdiff.mp hi).2 ?_
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hi).1, fun q hq hd => h ⟨q, hq, hd⟩⟩
+  · grind
   · intro r hr
     obtain ⟨hleaf, hnot⟩ := Finset.mem_sdiff.mp hr
     have hn₃ : ¬ 3 ∣ r + 1 := fun h => hnot (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hleaf, h⟩))
-    have hlarge : 100000 < r := by
-      by_contra h
-      exact hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hleaf, hn₃, by omega⟩))
+    have hlarge : 100000 < r := by grind
     obtain ⟨u, hu⟩ := purePower hleaf hn₃
     refine ⟨u, ?_, hu⟩
     by_contra h
@@ -453,11 +444,9 @@ theorem truncatedSupply {V : Finset ℕ} (pr : ∀ p ∈ V, p.Prime ∧ 3 < p) (
   have leOld : (∑ q ∈ A, (q + 1).factorization p) ≤ (∑ q ∈ V, (q + 1).factorization p) :=
     Finset.sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => Nat.zero_le _)
   by_cases hA : p ∈ A
-  · simpa [hA, sub hA] using leOld.trans (ledger p pp pl)
+  · grind
   by_cases mem : p ∈ V
-  · have pB : B < p := by
-      by_contra! small
-      exact hA (Finset.mem_filter.mpr ⟨mem, small⟩)
+  · have pB : B < p := by grind
     have none : ∀ q ∈ A, (q + 1).factorization p = 0 := by
       intro q hq
       apply Nat.factorization_eq_zero_of_not_dvd
@@ -471,7 +460,7 @@ theorem truncatedSupply {V : Finset ℕ} (pr : ∀ p ∈ V, p.Prime ∧ 3 < p) (
       obtain ⟨j, hj⟩ := oq
       omega
     rw [if_neg hA, Finset.sum_eq_zero none]
-  · simpa [hA, mem] using leOld.trans (ledger p pp pl)
+  · grind
 
 theorem wholeSupply {D a b : ℕ} {V : Finset ℕ} (D0 : D ≠ 0)
     (pr : ∀ p ∈ V, p.Prime ∧ 3 < p)
@@ -493,10 +482,7 @@ theorem wholeSupply {D a b : ℕ} {V : Finset ℕ} (D0 : D ≠ 0)
       factorizationPrimeProduct (fun q hq => (pr q hq).1)] at h
     simpa only [Finsupp.single_apply, eq_comm] using h
   constructor
-  · intro p pp pl
-    have h := exactSup p
-    simp only [show p ≠ 2 by omega, show p ≠ 3 by omega, if_false, Nat.zero_add] at h
-    omega
+  · grind
   · have h3 : 3 ∉ V := fun h => (Nat.lt_irrefl _) (pr 3 h).2
     have h := exactSup 3
     simp [h3] at h
@@ -583,10 +569,7 @@ theorem excludesCompletion (hOne : H1) (hTwo : H2)
     (balance : Q * (∏ r ∈ V, (r + 1)) =
       2 ^ (k * (s - 1) - 3) * 3 ^ 2 * (∏ r ∈ V, r)) : False := by
   classical
-  have Q0 : Q ≠ 0 := by
-    intro h
-    have hz : 2 ^ (k * s) + 1 = 0 := hq.trans (by simp [h])
-    exact Nat.succ_ne_zero _ hz
+  have Q0 : Q ≠ 0 := by grind
   have prV : ∀ r ∈ V, r.Prime ∧ 3 < r := fun r hr => ⟨(pr r hr).1, (pr r hr).2.1⟩
   obtain ⟨supply, budget⟩ := FermatPrefixLedger.wholeSupply Q0 prV balance
   obtain ⟨closed, parentUnique⟩ := forestFromSupply prV supply
@@ -599,10 +582,7 @@ theorem excludesCompletion (hOne : H1) (hTwo : H2)
   let W := V.filter (fun r => r ≤ 100000)
   let U := V.filter (fun r => 100000 < r)
   have subW : W ⊆ V := Finset.filter_subset _ _
-  have hW : ∀ r ∈ W, r.Prime ∧ 7 < r ∧ r ≤ 100000 ∧ r ∉ ({547, 137, 23} : Finset ℕ) := by
-    intro r hr
-    exact ⟨(pr r (subW hr)).1, (prBig r (subW hr)).2,
-      (Finset.mem_filter.mp hr).2, (pr r (subW hr)).2.2⟩
+  have hW : ∀ r ∈ W, r.Prime ∧ 7 < r ∧ r ≤ 100000 ∧ r ∉ ({547, 137, 23} : Finset ℕ) := by grind
   have subLedger : ∀ p : ℕ, p.Prime → 3 < p →
       (∑ r ∈ W, (r + 1).factorization p) ≤ if p ∈ W then 1 else 0 :=
     fun p hp h3 => FermatPrefixLedger.truncatedSupply prV 100000 supply p hp h3
@@ -630,9 +610,7 @@ theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_
   intro hOne hTwo
   refine ⟨0, ?_⟩
   intro k s Q hK hs _ _ hq _ _ _ _ V hV balance
-  have hk : 21 ≤ k := by
-    rw [hK]
-    decide
+  have hk : 21 ≤ k := by grind
   exact (excludesCompletion hOne hTwo hk hs hq hV balance).elim
 
 end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1_H1_R2_H2_R1_H3_R1
@@ -648,7 +626,6 @@ open scoped BigOperators
 namespace FermatBudgetOne
 
 private def supplyCount (A : Finset ℕ) (p : ℕ) : ℕ := ∑ q ∈ A, (q + 1).factorization p
-
 
 private def cost (r : ℕ) : ℚ := 1 / ((r : ℚ) + 1)
 
@@ -677,8 +654,6 @@ private theorem growth {r q : ℕ} (rp : r.Prime) (qp : q.Prime) (r7 : 7 < r) (q
     _ ≤ r * t := Nat.mul_le_mul_left _ t2
     _ = q + 1 := ht.symm
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
 private theorem genericEdge {r q : ℕ} (r9 : 9 ≤ r) (grow : 2 * r ≤ q + 1) :
     cost r + generic q ≤ generic r := by
   have h9 : (9 : ℚ) ≤ (r : ℚ) := by exact_mod_cast r9
@@ -701,8 +676,8 @@ private theorem genericAntitone {r q : ℕ} (h : r ≤ q) : generic q ≤ generi
   apply div_le_div_of_nonneg_left (by norm_num : (0 : ℚ) ≤ 9 / 4) (by positivity)
   exact_mod_cast Nat.succ_le_succ h
 
-private theorem oddMultiple {q r : ℕ} (qp : q.Prime) (q7 : 7 < q) (hr : Odd r)
-    (dvd : r ∣ q + 1) : ∃ t : ℕ, 1 ≤ t ∧ q + 1 = (2 * r) * t := by
+private theorem oddMultiple {q r : ℕ} (qp : q.Prime) (q7 : 7 < q)
+    (dvd : r ∣ q + 1) (hr : Odd r := by decide) : ∃ t : ℕ, 1 ≤ t ∧ q + 1 = (2 * r) * t := by
   have qodd := qp.odd_of_ne_two (by omega)
   have two : 2 ∣ q + 1 := by obtain ⟨u, hu⟩ := qodd; omega
   have cop := Nat.coprime_two_left.mpr hr
@@ -714,13 +689,13 @@ private theorem oddMultiple {q r : ℕ} (qp : q.Prime) (q7 : 7 < q) (hr : Odd r)
 
 private theorem parent31 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 31 ∣ q + 1) :
     q = 61 ∨ 123 ≤ q := by
-  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 (by decide) dvd
+  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 dvd
   change q + 1 = 62 * t at eq
   omega
 
 private theorem parent61 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 61 ∣ q + 1) :
     243 ≤ q := by
-  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 (by decide) dvd
+  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 dvd
   change q + 1 = 122 * t at eq
   by_contra! h
   have e : q = 121 := by omega
@@ -728,7 +703,7 @@ private theorem parent61 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 61 ∣ q +
 
 private theorem parent47 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 47 ∣ q + 1) :
     187 ≤ q := by
-  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 (by decide) dvd
+  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 dvd
   change q + 1 = 94 * t at eq
   by_contra! h
   have e : q = 93 := by omega
@@ -736,7 +711,7 @@ private theorem parent47 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 47 ∣ q +
 
 private theorem firstParent11 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 11 ∣ q + 1) :
     q = 43 ∨ 87 ≤ q := by
-  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 (by decide) dvd
+  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 dvd
   change q + 1 = 22 * t at eq
   rcases (show q = 21 ∨ q = 43 ∨ q = 65 ∨ 87 ≤ q by omega) with rfl | rfl | rfl | big
   · exact ((by decide : ¬ Nat.Prime 21) qp).elim
@@ -744,11 +719,9 @@ private theorem firstParent11 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 11 �
   · exact ((by decide : ¬ Nat.Prime 65) qp).elim
   · exact Or.inr big
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
 private theorem spentParent11 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 11 ∣ q + 1)
     (no43 : q ≠ 43) (no3 : ¬ 3 ∣ q + 1) (no5 : ¬ 5 ∣ q + 1) : 241 ≤ q := by
-  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 (by decide) dvd
+  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 dvd
   change q + 1 = 22 * t at eq
   by_contra! h
   rcases (show q = 21 ∨ q = 43 ∨ q = 65 ∨ q = 87 ∨ q = 109 ∨ q = 131 ∨ q = 153 ∨ q = 175 ∨
@@ -764,11 +737,9 @@ private theorem spentParent11 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 11 �
   · exact no3 (by decide)
   · exact (by decide : ¬ Nat.Prime 219) qp
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
 private theorem spentParent43 {q : ℕ} (qp : q.Prime) (q7 : 7 < q) (dvd : 43 ∣ q + 1)
     (no3 : ¬ 3 ∣ q + 1) (no7 : ¬ 7 ∣ q + 1) : 687 ≤ q := by
-  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 (by decide) dvd
+  obtain ⟨t, ht, eq⟩ := oddMultiple qp q7 dvd
   change q + 1 = 86 * t at eq
   by_contra! h
   rcases (show q = 85 ∨ q = 171 ∨ q = 257 ∨ q = 343 ∨ q = 429 ∨ q = 515 ∨ q = 601 by omega) with
@@ -828,8 +799,6 @@ private theorem paidUnique {A : Finset ℕ} (ternary : ∑ r ∈ A, (r + 1).fact
   have := positivePair hi hj h Nat.prime_three di dj
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
 private theorem smallPureCheck {u : ℕ} (u16 : u ≤ 16)
     (outside : (2 ^ u - 1 : ℕ) ∉ ({31, 127, 8191} : Finset ℕ))
     (large : 7 < (2 ^ u - 1 : ℕ)) : ¬ (2 ^ u - 1 : ℕ).Prime := by
@@ -1027,8 +996,6 @@ private theorem inverseLoss {A : Finset ℕ} (positive : ∀ r ∈ A, 0 < r)
   change P ≤ (703 / 625 : ℚ)
   linarith only [cross]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
 theorem budgetOnePrefix (A : Finset ℕ)
     (pr : ∀ r ∈ A, r.Prime ∧ 7 < r ∧ r ≤ 100000 ∧ r ∉ ({23, 137, 547} : Finset ℕ))
     (ledger : ∀ p, p.Prime → 3 < p → supplyCount A p ≤ if p ∈ A then 1 else 0)
@@ -1044,15 +1011,9 @@ theorem budgetOnePrefix (A : Finset ℕ)
   have pureSub : pure ⊆ A := (Finset.filter_subset _ _).trans sub
   have positive (r : ℕ) (hr : r ∈ A) : 0 < r := (pr r hr).1.pos
   have divClosed := closedOfBudget ledger
-  have next : ∀ i ∈ A \ E, ∃ r ∈ A, r ∣ i + 1 := by
-    intro i hi
-    by_contra h
-    exact (Finset.mem_sdiff.mp hi).2 (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hi).1,
-      fun r hr hd => h ⟨r, hr, hd⟩⟩)
+  have next : ∀ i ∈ A \ E, ∃ r ∈ A, r ∣ i + 1 := by grind
   have parentUnique := uniqueOfBudget (fun r hr => ⟨(pr r hr).1, (pr r hr).2.1⟩) ledger
-  have noLeafOdd {r : ℕ} (hr : r ∈ E) : ∀ p : ℕ, p.Prime → 3 < p → ¬ p ∣ r + 1 := by
-    intro p pp pl hd
-    exact (Finset.mem_filter.mp hr).2 p (divClosed r (sub hr) p pp pl hd) hd
+  have noLeafOdd {r : ℕ} (hr : r ∈ E) : ∀ p : ℕ, p.Prime → 3 < p → ¬ p ∣ r + 1 := by grind
   have pureTypes : pure ⊆ ({31, 127, 8191} : Finset ℕ) := by
     intro r hr
     obtain ⟨he, h3⟩ := Finset.mem_filter.mp hr
@@ -1061,10 +1022,7 @@ theorem budgetOnePrefix (A : Finset ℕ)
     obtain ⟨he, hd⟩ := Finset.mem_filter.mp hr
     have hv : (r + 1).factorization 3 = 1 :=
       Nat.le_antisymm ((singleBudget (paidSub hr) 3).trans ternary) (factorPositive Nat.prime_three hd)
-    have e23 : r ≠ 23 := by
-      intro h
-      subst r
-      exact (pr 23 (paidSub hr)).2.2.2 (by decide)
+    have e23 : r ≠ 23 := by grind
     exact paidSmallCases (pr r (paidSub hr)).2.1 e23 (paidShape hv (noLeafOdd he))
   have paidCard : paid.card ≤ 1 := calc
     _ = ∑ _r ∈ paid, (1 : ℕ) := by simp
@@ -1077,10 +1035,7 @@ theorem budgetOnePrefix (A : Finset ℕ)
   have subsetPrice {K : Finset ℕ} (hK : K ⊆ A) : (∏ r ∈ K, (((r : ℚ) + 1) / r)) ≤ 1125001 / 1000000 :=
     (Finset.prod_le_prod_of_subset_of_one_le hK (fun r hr => by positivity) (fun r hr _ =>
       (le_div_iff₀ (by exact_mod_cast positive r hr)).2 (by linarith))).trans upper
-  have forbidLow {p q : ℕ} (pp : p.Prime) (p3 : 3 < p) (p7 : p ≤ 7) (hq : q ∈ A) : ¬ p ∣ q + 1 := by
-    intro dv
-    have tooHigh := (pr p (divClosed q hq p pp p3 dv)).2.1
-    omega
+  have forbidLow {p q : ℕ} (pp : p.Prime) (p3 : 3 < p) (p7 : p ≤ 7) (hq : q ∈ A) : ¬ p ∣ q + 1 := by grind
   apply inverseLoss positive
   by_cases h11 : 11 ∈ A
   · have no31 : 31 ∉ A := by
@@ -1103,8 +1058,8 @@ theorem budgetOnePrefix (A : Finset ℕ)
         have cls := pureTypes hr
         simp only [Finset.mem_insert, Finset.mem_singleton] at cls ⊢
         rcases cls with rfl | rfl | rfl
-        · exact (no31 (pureSub hr)).elim
-        · exact (no127 (pureSub hr)).elim
+        · grind
+        · grind
         · rfl
       have c := FermatTail.chargeToLeaves sub cost potWith43 (fun r _ => costLEWith43 r) next parentUnique
         (fun r hr q hq hd => edgeWith43 (pr r hr).1 (pr q hq).1 (pr r hr).2.1 (pr q hq).2.1 hd
@@ -1116,14 +1071,7 @@ theorem budgetOnePrefix (A : Finset ℕ)
       rw [← split potWith43] at c
       refine c.trans ((add_le_add a b).trans ?_)
       norm_num [potWith43, cap11With43, cap43, generic]
-    · have pureSmall : pure ⊆ ({127, 8191} : Finset ℕ) := by
-        intro r hr
-        have cls := pureTypes hr
-        simp only [Finset.mem_insert, Finset.mem_singleton] at cls ⊢
-        rcases cls with rfl | rfl | rfl
-        · exact (no31 (pureSub hr)).elim
-        · exact Or.inl rfl
-        · exact Or.inr rfl
+    · have pureSmall : pure ⊆ ({127, 8191} : Finset ℕ) := by grind
       have c := FermatTail.chargeToLeaves sub cost potNo43 (fun r _ => costLENo43 r) next parentUnique
         (fun r hr q hq hd => edgeNo43 (pr r hr).1 (pr q hq).1 (pr r hr).2.1 (pr q hq).2.1 hd
           (fun h => h43 (h ▸ hq)) (no3 hq) (forbidLow (by decide : Nat.Prime 5) (by decide) (by decide) hq))
@@ -1137,7 +1085,7 @@ theorem budgetOnePrefix (A : Finset ℕ)
   · have a : (∑ r ∈ paid, potNo11 r) ≤ cap47 := calc
       _ ≤ ∑ _r ∈ paid, cap47 := Finset.sum_le_sum fun r hr => by
         rcases paidTypes r hr with rfl | rfl | big
-        · exact (h11 (paidSub hr)).elim
+        · grind
         · simp [potNo11]
         exact (no11LE r).trans ((genericAntitone big).trans (by norm_num [generic, cap47]))
       _ ≤ cap47 := by
@@ -1152,7 +1100,6 @@ theorem budgetOnePrefix (A : Finset ℕ)
     norm_num [potNo11, cap31, cap47, generic, Finset.sum_insert]
 
 end FermatBudgetOne
-
 
 private theorem budgetOneExact : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1_H1_R2_H2_R1_H3_R1.H1 := by
   intro W pr ledger ternary upper
@@ -1251,11 +1198,9 @@ theorem truncatedSupply {V : Finset ℕ} (pr : ∀ p ∈ V, p.Prime ∧ 3 < p) (
   have leOld : supply A p ≤ supply V p :=
     Finset.sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => Nat.zero_le _)
   by_cases hA : p ∈ A
-  · simpa [hA, sub hA] using leOld.trans (ledger p pp pl)
+  · grind
   by_cases mem : p ∈ V
-  · have pB : B < p := by
-      by_contra! small
-      exact hA (Finset.mem_filter.mpr ⟨mem, small⟩)
+  · have pB : B < p := by grind
     have none : ∀ q ∈ A, (q + 1).factorization p = 0 := by
       intro q hq
       apply Nat.factorization_eq_zero_of_not_dvd
@@ -1269,7 +1214,7 @@ theorem truncatedSupply {V : Finset ℕ} (pr : ∀ p ∈ V, p.Prime ∧ 3 < p) (
       obtain ⟨j, hj⟩ := oq
       omega
     rw [if_neg hA, supply, Finset.sum_eq_zero none]
-  · simpa [hA, mem] using leOld.trans (ledger p pp pl)
+  · grind
 
 theorem wholeSupply {D a b : ℕ} {V : Finset ℕ} (D0 : D ≠ 0)
     (pr : ∀ p ∈ V, p.Prime ∧ 3 < p)
@@ -1291,15 +1236,8 @@ theorem wholeSupply {D a b : ℕ} {V : Finset ℕ} (D0 : D ≠ 0)
       factorizationPrimeProduct (fun q hq => (pr q hq).1)] at h
     simpa only [supply, Finsupp.single_apply, eq_comm] using h
   constructor
-  · intro p pp pl
-    have h := exactSup p
-    simp only [show p ≠ 2 by omega, show p ≠ 3 by omega, if_false, Nat.zero_add] at h
-    omega
-  · have h3 : 3 ∉ V := fun h => (Nat.lt_irrefl _) (pr 3 h).2
-    have h := exactSup 3
-    simp [h3] at h
-    omega
-
+  · grind
+  · grind
 
 end FermatPrefixLedger
 
@@ -1381,15 +1319,6 @@ theorem covered_by_seed_product {T E : Finset ℕ} {a b : ℕ}
   · obtain ⟨q, hq, hqr⟩ := ((pr r hr).1.prime.dvd_finsetProd_iff (fun q => q + 1)).mp hd
     exact ⟨q, hq, (pr r hr).1, (pr r hr).2, hqr⟩
 
-theorem balanced_component {T : Finset ℕ} {p a b : ℕ}
-    (pr : ∀ q ∈ T, q.Prime ∧ 3 < q) (hp : p ∈ T)
-    (closed : ∀ q ∈ T, ∀ r, Child q r → r ∈ T)
-    (balance : p * (∏ q ∈ T, (q + 1)) = 2 ^ a * 3 ^ b * (∏ q ∈ T, q)) :
-    ∀ r, r ∈ T ↔ Reach p r := by
-  have sub : ({p} : Finset ℕ) ⊆ T := Finset.singleton_subset_iff.mpr hp
-  intro r
-  simpa using covered_by_seed_product pr sub closed (by simpa using balance) r
-
 theorem root_of_zero_supply {T : Finset ℕ} {p : ℕ}
     (zero : (∑ q ∈ T, (q + 1).factorization p) = 0) :
     ∀ q ∈ T, ¬ Child q p := by
@@ -1424,8 +1353,7 @@ theorem comparable_of_shared_descendant {T : Finset ℕ}
   | refl => exact Or.inr hbr
   | @tail q r haq hqr ih =>
     rcases hbr.cases_tail with h | ⟨s, hbs, hsr⟩
-    · subst r
-      exact Or.inl (haq.tail hqr)
+    · grind
     · have hq := mem_of_reach closed ha haq
       have hs := mem_of_reach closed hb hbs
       have eq := unique r (closed q hq r hqr) q hq s hs hqr hsr
@@ -1465,8 +1393,8 @@ theorem siblings_disjoint {T : Finset ℕ} (pr : ∀ q ∈ T, q.Prime ∧ 3 < q)
         (child_lt (pr p hp).1 (pr p hp).2 ha)
   intro r har hbr
   rcases comparable_of_shared_descendant closed unique am bm har hbr with hab | hba
-  · exact no_path ha hb hne hab
-  · exact no_path hb ha hne.symm hba
+  · grind
+  · grind
 
 def children (q : ℕ) : Finset ℕ := (q + 1).primeFactors.filter (fun p => 3 < p)
 
@@ -1513,9 +1441,7 @@ theorem shift_factors {p : ℕ}
   calc
     p + 1 = ∏ r ∈ F, r ^ (p + 1).factorization r := Nat.prod_primeFactors_pow_factorization (Nat.succ_ne_zero p)
     _ = ∏ r ∈ G, r ^ (p + 1).factorization r := prodEq
-    _ = _ := by
-      change (∏ r ∈ insert 2 (insert 3 (children p)), r ^ (p + 1).factorization r) = _
-      rw [Finset.prod_insert h23, Finset.prod_insert hc3, kids, mul_assoc]
+    _ = _ := by grind
 
 def closure (q : ℕ) : Finset ℕ :=
   if _h : q.Prime ∧ 3 < q then
@@ -1540,18 +1466,10 @@ theorem mem_closure {p r : ℕ} (pp : p.Prime) (pl : 3 < p) :
         exact path.head e
     · intro hr
       rcases hr.cases_head with eq | ⟨q, e, hq⟩
-      · exact Finset.mem_insert.mpr (.inl eq.symm)
+      · grind
       · let c : {q // q ∈ children p} := ⟨q, mem_children.mpr e⟩
         exact Finset.mem_insert.mpr (.inr (Finset.mem_biUnion.mpr
           ⟨c, Finset.mem_attach _ _, (ih q (child_lt pp pl e) e.1 e.2.1).mpr hq⟩))
-
-theorem balanced_component_eq_closure {T : Finset ℕ} {p a b : ℕ}
-    (pr : ∀ q ∈ T, q.Prime ∧ 3 < q) (hp : p ∈ T)
-    (closed : ∀ q ∈ T, ∀ r, Child q r → r ∈ T)
-    (balance : p * (∏ q ∈ T, (q + 1)) = 2 ^ a * 3 ^ b * (∏ q ∈ T, q)) :
-    T = closure p := by
-  ext r
-  exact (balanced_component pr hp closed balance r).trans (mem_closure (pr p hp).1 (pr p hp).2).symm
 
 theorem prefix_forest {T E : Finset ℕ} {a b : ℕ}
     (pr : ∀ q ∈ T, q.Prime ∧ 3 < q) (sub : E ⊆ T)
@@ -1672,7 +1590,6 @@ theorem leaves_nonempty {p : ℕ} (pp : p.Prime) (pl : 3 < p) : (leaves p).Nonem
       have e := mem_children.mp hq
       obtain ⟨r, hr⟩ := ih q (child_lt pp pl e) e.1 e.2.1
       exact ⟨r, Finset.mem_biUnion.mpr ⟨q, hq, hr⟩⟩
-
 
 end FermatForest
 
@@ -2029,17 +1946,12 @@ def rootOptions : List RootGroup :=
 
 def startingLeaves : List ℕ := [11, 17, 31, 47, 71, 127, 191, 383, 1151, 6143, 8191, 73727]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
 theorem limitsChecked : validate rootOptions = true := by decide
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 50000 in
 theorem boundedArithmetic : verify rootOptions startingLeaves 2 unitRatio = true := by decide
 
 theorem prefixProfileBound {weight : Ratio} (h : Profile rootOptions startingLeaves 2 unitRatio weight) :
     weight.value ≤ 703 / 625 := verifiedProfile h limitsChecked (by decide) boundedArithmetic
-
 
 end FermatFastPrefix
 
@@ -2203,15 +2115,12 @@ theorem oneParentCovered {state : ChildData} {a b : ℕ} (lo : 1 ≤ a) (hi : a 
   · exact (checkedComposite composite valid.2).elim
   · exact List.any_eq_true.mp matched
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 250000 in
 theorem rootCoverageChecked : checkChildProfiles allRows ChildData.empty = true := by decide
 
 theorem parentCovered {state : ChildData} {a b : ℕ} (chosen : ChildProfile allRows ChildData.empty state)
     (lo : 1 ≤ a) (hi : a ≤ 16) (hb : b ≤ 2) (valid : (state.parent a b).valid) :
     ∃ row ∈ allRows, (state.parent a b).sameProfile row = true :=
   oneParentCovered lo hi hb valid (profileChecksShifts chosen rootCoverageChecked)
-
 
 def ChildData.extend (state : ChildData) (rows : List RootRow) : ChildData :=
   rows.foldl ChildData.add state
@@ -2295,8 +2204,6 @@ theorem childProfileOfSublist {chosen options : List RootRow} (pick : chosen.Sub
       exact (List.nodup_append.mp separate).2.2 l old l hl rfl
     simpa [ChildData.accepts, hprod, hcost, List.all_eq_true] using noReuse
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
 theorem rowPrimeKeysNodup : (allRows.map RootRow.prime).Nodup := by decide
 
 def rootMetadata (row : RootRow) : Bool :=
@@ -2304,8 +2211,6 @@ def rootMetadata (row : RootRow) : Bool :=
     row.leaves.Nodup ∧ row.leaves ≠ []) &&
     row.leaves.all startingLeaves.contains
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
 theorem rowsMetadataChecked : allRows.all rootMetadata = true := by decide
 
 theorem rowMetadata {row : RootRow} (mem : row ∈ allRows) :
@@ -2324,7 +2229,6 @@ theorem sameProfileFields {a b : RootRow} (h : a.sameProfile b = true) :
     List.contains_iff_mem, and_assoc] at h
   obtain ⟨prime, cost, weight, ab, ba⟩ := h
   exact ⟨prime, cost, weight, fun p => ⟨ab p, ba p⟩⟩
-
 
 end FermatFastPrefix
 
@@ -2410,17 +2314,6 @@ theorem selectedRowsLeafMem (S : Finset ℕ) (leaves : ℕ → Finset ℕ)
     have hm : row ∈ selectedRows S := memSelectedRows.mpr ⟨hr, e.symm ▸ hq⟩
     exact ⟨row, hm, (agrees row hm p).mpr (e.symm ▸ hp)⟩
 
-theorem selectedRowsLeavesNonempty {S : Finset ℕ}
-    (covered : ∀ q ∈ S, ∃ row ∈ allRows, row.prime = q) (ne : S.Nonempty) :
-    (selectedRows S).flatMap RootRow.leaves ≠ [] := by
-  obtain ⟨q, hq⟩ := ne
-  obtain ⟨row, hr, e⟩ := covered q hq
-  have hm : row ∈ selectedRows S := memSelectedRows.mpr ⟨hr, e.symm ▸ hq⟩
-  obtain ⟨leaf, hl⟩ := List.exists_mem_of_ne_nil _ (rowMetadata hr).1.2.2.2.2.2
-  have hin : leaf ∈ (selectedRows S).flatMap RootRow.leaves := List.mem_flatMap.mpr ⟨row, hm, hl⟩
-  intro eq
-  simp [eq] at hin
-
 def selectedState (S : Finset ℕ) : ChildData := ChildData.empty.extend (selectedRows S)
 
 theorem selectedStatePrime (S : Finset ℕ)
@@ -2462,7 +2355,6 @@ theorem selectedStateProfile (S : Finset ℕ)
     rw [selectedStateLeaves]
     exact selectedRowsLeavesNodup separated
 
-
 end FermatFastPrefix
 
 end
@@ -2474,27 +2366,12 @@ namespace FermatFastPrefix
 def RootGroup.commonLeaf (group : RootGroup) : ℕ :=
   ((group.rows.head?).bind (fun row => row.leaves.head?)).getD 0
 
-theorem commonLeafKeys : rootOptions.map RootGroup.commonLeaf = startingLeaves := by decide
-
 private theorem groupLeavesChecked : rootOptions.all (fun group =>
     group.rows.all (fun row => row.leaves.contains group.commonLeaf)) = true := by decide
 
 theorem groupCommonLeaf {group : RootGroup} (groupMem : group ∈ rootOptions)
     {row : RootRow} (rowMem : row ∈ group.rows) : group.commonLeaf ∈ row.leaves :=
   List.contains_iff_mem.mp ((List.all_eq_true.mp ((List.all_eq_true.mp groupLeavesChecked) group groupMem)) row rowMem)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private theorem allGroupPrimeKeysNodup :
-    (rootOptions.flatMap (fun group => group.rows.map RootRow.prime)).Nodup := by decide
-
-theorem groupPrimeKeysDisjoint : rootOptions.Pairwise (fun g h =>
-    ∀ r ∈ g.rows, ∀ s ∈ h.rows, r.prime ≠ s.prime) := by
-  have disj := (List.nodup_flatMap.mp allGroupPrimeKeysNodup).2
-  refine disj.imp (fun {g h} separated r hr s hs ne => ?_)
-  apply separated (List.mem_map.mpr ⟨r, hr, rfl⟩)
-  exact List.mem_map.mpr ⟨s, hs, ne.symm⟩
-
 
 end FermatFastPrefix
 
@@ -2512,19 +2389,6 @@ inductive MatchedRows : List RootGroup → List RootRow → Prop where
       MatchedRows (group :: groups) selected
   | takeRow {group groups row selected} (belongs : row ∈ group.rows)
       (rest : MatchedRows groups selected) : MatchedRows (group :: groups) (row :: selected)
-
-theorem matchFilterMap (groups : List RootGroup) (pick : RootGroup → Option RootRow)
-    (belongs : ∀ group ∈ groups, ∀ row, pick group = some row → row ∈ group.rows) :
-    MatchedRows groups (groups.filterMap pick) := by
-  induction groups with
-  | nil => exact .empty
-  | cons group groups ih =>
-    have rest := ih (fun g hg row h => belongs g (List.mem_cons_of_mem _ hg) row h)
-    cases selected : pick group with
-    | none => simpa only [List.filterMap_cons, selected] using MatchedRows.skip (group := group) rest
-    | some row =>
-      have member := belongs group (by simp) row selected
-      simpa only [List.filterMap_cons, selected] using MatchedRows.takeRow member rest
 
 theorem orderMatchedRows (groups : List RootGroup) (rows : List RootRow)
     (nodup : rows.Nodup)
@@ -2573,38 +2437,6 @@ theorem orderMatchedRows (groups : List RootGroup) (rows : List RootRow)
         · exact ⟨g, hg, hxg⟩
       obtain ⟨rs, matched, permutation⟩ := ih _ nodup coverageRest commonRest disjoint
       exact ⟨rs, .skip matched, permutation⟩
-
-theorem selectedSublist (table : List RootRow) (distinct : (table.map RootRow.prime).Nodup)
-    (S : Finset ℕ) (row : ℕ → RootRow)
-    (listed : ∀ p ∈ S, row p ∈ table) (key : ∀ p ∈ S, (row p).prime = p) :
-    ∃ sorted : List RootRow, sorted.Sublist table ∧ sorted.Perm (S.toList.map row) := by
-  classical
-  let sorted := table.filter (fun r => decide (r.prime ∈ S))
-  have tableDistinct : table.Nodup := List.Nodup.of_map RootRow.prime distinct
-  have keyInj := (List.nodup_map_iff_inj_on tableDistinct).mp distinct
-  have sub : sorted.Sublist table := List.filter_sublist
-  have ids : ((S.toList.map row).map RootRow.prime) = S.toList := by
-    rw [List.map_map]
-    conv_rhs => rw [← List.map_id S.toList]
-    apply List.map_congr_left
-    intro p hp
-    exact key p (by simpa using hp)
-  have selectedDistinct : (S.toList.map row).Nodup := by
-    apply List.Nodup.of_map RootRow.prime
-    rw [ids]
-    exact S.nodup_toList
-  refine ⟨sorted, sub, (List.perm_ext_iff_of_nodup (tableDistinct.sublist sub) selectedDistinct).2 ?_⟩
-  intro r
-  constructor
-  · intro hr
-    obtain ⟨hrow, htest⟩ := List.mem_filter.mp hr
-    have hkey : r.prime ∈ S := of_decide_eq_true htest
-    exact List.mem_map.mpr ⟨r.prime, by simpa using hkey,
-      keyInj _ (listed _ hkey) _ hrow (key _ hkey)⟩
-  · intro hr
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
-    have member : p ∈ S := by simpa using hp
-    exact List.mem_filter.mpr ⟨listed p member, by simp [key p member, member]⟩
 
 private theorem runningLeFinal (rows : List RootRow) (weight : Ratio)
     (one : ∀ row ∈ rows, 1 ≤ row.ratio.value) :
@@ -2790,7 +2622,6 @@ theorem numerator_children {W : Finset ℕ}
     pow_add, pow_add, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finset.prod_pow_eq_pow_sum]
   ring
 
-set_option maxHeartbeats 800000 in
 theorem every_node_covered {W : Finset ℕ}
     (pr : ∀ q ∈ W, q.Prime ∧ 3 < q) (closed : ∀ q ∈ W, ∀ r, Child q r → r ∈ W)
     (unique : ∀ r ∈ W, ∀ i ∈ W, ∀ j ∈ W, Child i r → Child j r → i = j)
@@ -2903,7 +2734,6 @@ theorem every_node_covered {W : Finset ℕ}
     exact ⟨row, hrow, er.symm.trans pField, ec.symm.trans costField, en.symm.trans numField,
       fun q => (el q).symm.trans (leafField q)⟩
 
-
 end FermatNodeCoverage
 
 end
@@ -2914,14 +2744,6 @@ open scoped BigOperators
 open FermatForest FermatFastPrefix
 
 namespace FermatBudgetTwo
-
-def PrefixTarget : Prop :=
-  ∀ W : Finset ℕ,
-    (∀ r ∈ W, r.Prime ∧ 7 < r ∧ r ≤ 100000 ∧ r ∉ ({547, 137, 23} : Finset ℕ)) →
-    (∀ p : ℕ, p.Prime → 3 < p → (∑ r ∈ W, (r + 1).factorization p) ≤ if p ∈ W then 1 else 0) →
-    (∑ r ∈ W, (r + 1).factorization 3) = 2 →
-    (1000000 : ℚ) / 1125001 ≤ (∏ r ∈ W, (r : ℚ) / ((r : ℚ) + 1)) →
-    (625 : ℚ) / 703 ≤ ∏ r ∈ W, (r : ℚ) / ((r : ℚ) + 1)
 
 private theorem prefixClosed {W : Finset ℕ}
     (ledger : ∀ p, p.Prime → 3 < p → FermatPrefixLedger.supply W p ≤ if p ∈ W then 1 else 0) :
@@ -2976,8 +2798,7 @@ private theorem closureWeight {W : Finset ℕ} (pr : ∀ q ∈ W, q.Prime ∧ 3 
   rw [root, Finset.prod_singleton] at bal
   exact FermatWeightArithmetic.seedWeight (pr p hp).1.pos (fun q hq => (pr q (inc hq)).1.pos) bal
 
-set_option maxHeartbeats 1000000 in
-theorem budgetTwoPrefix : PrefixTarget := by
+theorem budgetTwoPrefix : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1_H1_R2_H2_R1_H3_R1.H2 := by
   intro W pr ledger ternary low
   have primes (r : ℕ) (hr : r ∈ W) : r.Prime ∧ 3 < r :=
     ⟨(pr r hr).1, by have := (pr r hr).2.1; omega⟩
@@ -3060,7 +2881,6 @@ theorem budgetTwoPrefix : PrefixTarget := by
     rowDisjoint costs rowOne (totalWeight.symm ▸ upper)
   rw [totalWeight] at bound
   exact FermatWeightArithmetic.reciprocalGap W positive bound
-
 
 end FermatBudgetTwo
 

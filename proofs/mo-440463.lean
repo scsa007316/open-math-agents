@@ -11,31 +11,31 @@ def mo440463_tC : List (ℕ × ℕ) := [(0, 0), (1, 1), (2, 2), (3, 3), (5, 5), 
 
 def mo440463_tD : List (ℕ × ℕ) := [(0, 0), (1, 1), (2, 2), (3, 3), (5, 5), (8, 8), (13, 13), (21, 21), (34, 34), (55, 55), (89, 89), (144, 144), (233, 233), (377, 377), (593, 919), (610, 610), (987, 987), (1597, 1597), (2584, 2584), (4181, 4181), (6765, 6765), (10946, 1977), (16236, 1397), (16479, 1832), (17711, 8742), (18608, 5073), (24882, 2943), (28657, 1750), (46368, 1523), (48306, 8216), (59669, 5541), (61931, 101), (61993, 3432), (62779, 6834), (63565, 1267), (75025, 3273), (97743, 4743), (99466, 8441), (121393, 4796), (124772, 1297), (127916, 5936), (137001, 7812), (144152, 7333), (157412, 1315), (159202, 6892), (159795, 7811), (160388, 8730), (161397, 8542), (161883, 1786), (175022, 427), (176624, 1158), (177217, 2077), (177810, 2996), (186765, 4729), (196418, 8069), (199418, 1157), (208503, 3033), (211647, 7672), (215026, 4173), (217081, 6856), (223328, 8643), (236953, 528), (238676, 4226), (255155, 6058), (271634, 7890), (272068, 4300), (272854, 7702), (273640, 2135), (276750, 3428), (288113, 753), (290051, 7446), (298884, 629), (311537, 6026), (317811, 3896), (318708, 227), (319940, 7137), (320183, 7572), (329654, 2204), (333835, 6385), (335432, 7982), (335633, 5567), (336042, 8592), (336275, 8825), (336364, 8914), (336398, 8948), (336411, 8961), (336416, 8966), (336418, 8968)]
 
-theorem mo440463_same (m m' n : ℕ) (g h : ℕ → ℕ) (hg : ∀ i < n, Nat.fib i % m' = g (Nat.fib i % m))
-    (hh : ∀ i < n, Nat.fib i % m = h (Nat.fib i % m')) : SamePartition m m' n := by
+theorem mo440463_same (m m' n : ℕ) (g h : ℕ → ℕ) (hg : ∀ i < n, Nat.fib i % m' = g (Nat.fib i % m) := by decide)
+    (hh : ∀ i < n, Nat.fib i % m = h (Nat.fib i % m') := by decide) : SamePartition m m' n := by
   intro i hi j hj
   constructor
-  · intro e; rw [hg i hi, hg j hj, e]
-  · intro e; rw [hh i hi, hh j hj, e]
+  · grind
+  · grind
 
-theorem mo440463_pis (m n : ℕ) (h0 : 0 < n) (h1 : Nat.fib n % m = 0) (h2 : Nat.fib (n + 1) % m = 1 % m)
-    (hlow : ∀ k < n, ¬ (0 < k ∧ Nat.fib k % m = 0 ∧ Nat.fib (k + 1) % m = 1 % m)) : IsPisano m n := by
+theorem mo440463_pis (m n : ℕ) (h0 : 0 < n := by norm_num) (h1 : Nat.fib n % m = 0 := by decide) (h2 : Nat.fib (n + 1) % m = 1 % m := by decide)
+    (hlow : ∀ k < n, ¬ (0 < k ∧ Nat.fib k % m = 0 ∧ Nat.fib (k + 1) % m = 1 % m) := by decide) : IsPisano m n := by
   refine ⟨⟨h0, h1, h2⟩, fun k hk => ?_⟩
   by_contra hc
   exact hlow k (by omega) hk
 
 theorem OMA.solution : type_of% @OMA.S_mo_440463.main := by
-  refine ⟨⟨mo440463_pis 3 8 (by norm_num) (by decide) (by decide) (by decide), by decide⟩,
-    ⟨by norm_num, by norm_num, mo440463_pis 6709 86 (by norm_num) (by decide) (by decide) (by decide),
-      mo440463_pis 144481 86 (by norm_num) (by decide) (by decide) (by decide),
+  refine ⟨⟨mo440463_pis 3 8, by decide⟩,
+    ⟨by norm_num, by norm_num, mo440463_pis 6709 86,
+      mo440463_pis 144481 86,
       mo440463_same 6709 144481 86 (fun v => (mo440463_tA.lookup v).getD 0)
-        (fun v => (mo440463_tB.lookup v).getD 0) (by decide) (by decide)⟩,
+        (fun v => (mo440463_tB.lookup v).getD 0)⟩,
     ⟨by norm_num, by norm_num, by norm_num,
-      mo440463_pis 709 118 (by norm_num) (by decide) (by decide) (by decide),
-      mo440463_pis 8969 118 (by norm_num) (by decide) (by decide) (by decide),
-      mo440463_pis 336419 118 (by norm_num) (by decide) (by decide) (by decide),
+      mo440463_pis 709 118,
+      mo440463_pis 8969 118,
+      mo440463_pis 336419 118,
       mo440463_same 8969 336419 118 (fun v => (mo440463_tC.lookup v).getD 0)
-        (fun v => (mo440463_tD.lookup v).getD 0) (by decide) (by decide), ?_⟩⟩
+        (fun v => (mo440463_tD.lookup v).getD 0), ?_⟩⟩
   intro h
   have := (h 17 (by norm_num) 28 (by norm_num)).mp (by decide)
   revert this

@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a188476
 
 -- Problem: A188476: Diagonal sums of number triangle A188474.
--- Credit: @ceejcake
 
 /-! The summand (j/(a+b-j)) C(a+b-j,a) C(a+b-j,b) of A188474 is the coefficient of x^a y^b in u^j,
 where u = xy + (x+y)u + u^2 (a Lagrange inversion fact, proved here through the local recurrence
@@ -35,13 +34,13 @@ theorem B_zero (j a b : ℕ) (h : a < j ∨ b < j) : B j a b = 0 := by
     · rw [Nat.choose_eq_zero_of_lt (n := a + b - j) (k := b) (by omega)]; simp
     · rw [Nat.choose_eq_zero_of_lt (n := a + b - j) (k := a) (by omega)]; simp
 
-theorem P_zero (j a b : ℕ) (hj : 1 ≤ j) (h : a < j ∨ b < j) : P j a b = 0 := by
+theorem P_zero (j a b : ℕ) (h : a < j ∨ b < j) (hj : 1 ≤ j := by omega) : P j a b = 0 := by
   unfold P; rw [if_neg (by omega)]; exact B_zero j a b h
 
-theorem P_zero_left (j b : ℕ) (hb : 1 ≤ b) : P j 0 b = 0 := by
+theorem P_zero_left (j b : ℕ) (hb : 1 ≤ b := by omega) : P j 0 b = 0 := by
   rcases Nat.eq_zero_or_pos j with rfl | hj
   · unfold P; rw [if_pos rfl, if_neg (by omega)]
-  · exact P_zero j 0 b hj (Or.inl hj)
+  · exact P_zero j 0 b (Or.inl hj) hj
 
 theorem B_pf (j c d : ℕ) (hj : 1 ≤ j) : B j (j + c) (j + d) = pf j c d := by
   obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
@@ -61,7 +60,7 @@ theorem B_pf (j c d : ℕ) (hj : 1 ≤ j) : B j (j + c) (j + d) = pf j c d := by
   push_cast
   field_simp
 
-theorem P_eq (k a b c d : ℕ) (ha : a = k + c) (hb : b = k + d) (h : 1 ≤ k ∨ 1 ≤ c ∨ 1 ≤ d) :
+theorem P_eq (k a b c d : ℕ) (ha : a = k + c := by omega) (hb : b = k + d := by omega) (h : 1 ≤ k ∨ 1 ≤ c ∨ 1 ≤ d := by omega) :
     P k a b = pf k c d := by
   subst ha hb
   rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -147,37 +146,37 @@ theorem P_rec_cd (i c d : ℕ) :
       P i (i + c) (i + d) + P (i + 1) (i + c) (i + 1 + d) + P (i + 1) (i + 1 + c) (i + d) +
         P (i + 1 + 1) (i + 1 + c) (i + 1 + d) := by
   rcases Nat.eq_zero_or_pos c with rfl | hc <;> rcases Nat.eq_zero_or_pos d with rfl | hd
-  · rw [P_eq (i + 1) (i + 1 + 0) (i + 1 + 0) 0 0 (by omega) (by omega) (by omega),
-      P_zero (i + 1) (i + 0) (i + 1 + 0) (by omega) (by omega),
-      P_zero (i + 1) (i + 1 + 0) (i + 0) (by omega) (by omega),
-      P_zero (i + 1 + 1) (i + 1 + 0) (i + 1 + 0) (by omega) (by omega), id_00]
+  · rw [P_eq (i + 1) (i + 1 + 0) (i + 1 + 0) 0 0,
+      P_zero (i + 1) (i + 0) (i + 1 + 0) (by omega),
+      P_zero (i + 1) (i + 1 + 0) (i + 0) (by omega),
+      P_zero (i + 1 + 1) (i + 1 + 0) (i + 1 + 0) (by omega), id_00]
     rcases Nat.eq_zero_or_pos i with rfl | hi
     · simp [P]
     · obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
-      rw [P_eq (k + 1) (k + 1 + 0) (k + 1 + 0) 0 0 (by omega) (by omega) (by omega), id_00]
+      rw [P_eq (k + 1) (k + 1 + 0) (k + 1 + 0) 0 0, id_00]
       ring
   · obtain ⟨d, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
-    rw [P_eq (i + 1) (i + 1 + 0) (i + 1 + (d + 1)) 0 (d + 1) (by omega) (by omega) (by omega),
-      P_eq i (i + 0) (i + (d + 1)) 0 (d + 1) (by omega) (by omega) (by omega),
-      P_zero (i + 1) (i + 0) (i + 1 + (d + 1)) (by omega) (by omega),
-      P_eq (i + 1) (i + 1 + 0) (i + (d + 1)) 0 d (by omega) (by omega) (by omega),
-      P_zero (i + 1 + 1) (i + 1 + 0) (i + 1 + (d + 1)) (by omega) (by omega), id_c0]
+    rw [P_eq (i + 1) (i + 1 + 0) (i + 1 + (d + 1)) 0 (d + 1),
+      P_eq i (i + 0) (i + (d + 1)) 0 (d + 1),
+      P_zero (i + 1) (i + 0) (i + 1 + (d + 1)) (by omega),
+      P_eq (i + 1) (i + 1 + 0) (i + (d + 1)) 0 d,
+      P_zero (i + 1 + 1) (i + 1 + 0) (i + 1 + (d + 1)) (by omega), id_c0]
     ring
   · obtain ⟨c, rfl⟩ : ∃ e, c = e + 1 := ⟨c - 1, by omega⟩
-    rw [P_eq (i + 1) (i + 1 + (c + 1)) (i + 1 + 0) (c + 1) 0 (by omega) (by omega) (by omega),
-      P_eq i (i + (c + 1)) (i + 0) (c + 1) 0 (by omega) (by omega) (by omega),
-      P_eq (i + 1) (i + (c + 1)) (i + 1 + 0) c 0 (by omega) (by omega) (by omega),
-      P_zero (i + 1) (i + 1 + (c + 1)) (i + 0) (by omega) (by omega),
-      P_zero (i + 1 + 1) (i + 1 + (c + 1)) (i + 1 + 0) (by omega) (by omega), id_d0]
+    rw [P_eq (i + 1) (i + 1 + (c + 1)) (i + 1 + 0) (c + 1) 0,
+      P_eq i (i + (c + 1)) (i + 0) (c + 1) 0,
+      P_eq (i + 1) (i + (c + 1)) (i + 1 + 0) c 0,
+      P_zero (i + 1) (i + 1 + (c + 1)) (i + 0) (by omega),
+      P_zero (i + 1 + 1) (i + 1 + (c + 1)) (i + 1 + 0) (by omega), id_d0]
     ring
   · obtain ⟨c, rfl⟩ : ∃ e, c = e + 1 := ⟨c - 1, by omega⟩
     obtain ⟨d, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
-    rw [P_eq (i + 1) (i + 1 + (c + 1)) (i + 1 + (d + 1)) (c + 1) (d + 1) (by omega) (by omega)
-        (by omega),
-      P_eq i (i + (c + 1)) (i + (d + 1)) (c + 1) (d + 1) (by omega) (by omega) (by omega),
-      P_eq (i + 1) (i + (c + 1)) (i + 1 + (d + 1)) c (d + 1) (by omega) (by omega) (by omega),
-      P_eq (i + 1) (i + 1 + (c + 1)) (i + (d + 1)) (c + 1) d (by omega) (by omega) (by omega),
-      P_eq (i + 1 + 1) (i + 1 + (c + 1)) (i + 1 + (d + 1)) c d (by omega) (by omega) (by omega),
+    rw [P_eq (i + 1) (i + 1 + (c + 1)) (i + 1 + (d + 1)) (c + 1) (d + 1)
+        ,
+      P_eq i (i + (c + 1)) (i + (d + 1)) (c + 1) (d + 1),
+      P_eq (i + 1) (i + (c + 1)) (i + 1 + (d + 1)) c (d + 1),
+      P_eq (i + 1) (i + 1 + (c + 1)) (i + (d + 1)) (c + 1) d,
+      P_eq (i + 1 + 1) (i + 1 + (c + 1)) (i + 1 + (d + 1)) c d,
       id_main]
 
 theorem P_rec (j a b : ℕ) (hj : 1 ≤ j) :
@@ -191,37 +190,34 @@ theorem P_rec (j a b : ℕ) (hj : 1 ≤ j) :
     rw [Nat.add_right_comm i c 1, Nat.add_right_comm i d 1]
     exact P_rec_cd i c d
   · have hi : 1 ≤ i := by omega
-    rw [P_zero (i + 1) (a + 1) (b + 1) (by omega) (by omega), P_zero i a b hi (by omega),
-      P_zero (i + 1) a (b + 1) (by omega) (by omega), P_zero (i + 1) (a + 1) b (by omega) (by omega),
-      P_zero (i + 1 + 1) (a + 1) (b + 1) (by omega) (by omega)]
+    rw [P_zero (i + 1) (a + 1) (b + 1) (by omega), P_zero i a b (by omega) hi,
+      P_zero (i + 1) a (b + 1) (by omega), P_zero (i + 1) (a + 1) b (by omega),
+      P_zero (i + 1 + 1) (a + 1) (b + 1) (by omega)]
     ring
 
 /-- Diagonal sums: the coefficient of t^M in u(t,t^2)^j. -/
 def r (j M : ℕ) : ℚ := ∑ b ∈ range (M + 1), P j (M - 2 * b) b
 
-theorem dsum_ext (f : ℕ → ℕ → ℚ) (hf : ∀ b, 1 ≤ b → f 0 b = 0) (M K K' : ℕ) (h1 : M ≤ 2 * K)
-    (h2 : 1 ≤ K) (h3 : K ≤ K') :
+theorem dsum_ext (f : ℕ → ℕ → ℚ) (hf : ∀ b, 1 ≤ b → f 0 b = 0) (M K K' : ℕ) (h1 : M ≤ 2 * K := by omega)
+    (h2 : 1 ≤ K := by omega) (h3 : K ≤ K' := by omega) :
     ∑ b ∈ range K, f (M - 2 * b) b = ∑ b ∈ range K', f (M - 2 * b) b := by
   apply Finset.sum_subset
-  · intro b hb; simp only [mem_range] at hb ⊢; omega
-  · intro b hb hb'
-    simp only [mem_range, not_lt] at hb hb'
-    rw [show M - 2 * b = 0 by omega]
-    exact hf b (by omega)
+  · grind
+  · grind
 
-theorem r_van (j M : ℕ) (h : M < j) : r j M = 0 := by
+theorem r_van (j M : ℕ) (h : M < j := by omega) : r j M = 0 := by
   unfold r
   apply Finset.sum_eq_zero
   intro b _
-  exact P_zero j _ b (by omega) (Or.inl (by omega))
+  exact P_zero j _ b (Or.inl (by omega))
 
-theorem r_low (j M : ℕ) (hj : 1 ≤ j) (hM : M < 3) : r j M = 0 := by
+theorem r_low (j M : ℕ) (hj : 1 ≤ j) (hM : M < 3 := by omega) : r j M = 0 := by
   unfold r
   apply Finset.sum_eq_zero
   intro b hb
   simp only [mem_range] at hb
   rcases Nat.eq_zero_or_pos b with rfl | hb'
-  · exact P_zero j _ 0 hj (Or.inr (by omega))
+  · exact P_zero j _ 0 (Or.inr (by omega)) hj
   · rw [show M - 2 * b = 0 by omega]; exact P_zero_left j b hb'
 
 theorem r_rec (j M : ℕ) (hj : 1 ≤ j) :
@@ -229,25 +225,23 @@ theorem r_rec (j M : ℕ) (hj : 1 ≤ j) :
   have hL : ∀ k, 1 ≤ k → r k (M + 3) = ∑ b ∈ range (M + 3), P k (M + 1 - 2 * b) (b + 1) := by
     intro k hk
     unfold r
-    rw [Finset.sum_range_succ', P_zero k _ 0 hk (Or.inr (by omega)), add_zero]
+    rw [Finset.sum_range_succ', P_zero k _ 0 (Or.inr (by omega)) hk, add_zero]
     apply Finset.sum_congr rfl
     intro b _
     rw [show M + 3 - 2 * (b + 1) = M + 1 - 2 * b by omega]
   have h2 : r j (M + 2) = ∑ b ∈ range (M + 3), P j (M - 2 * b) (b + 1) := by
     unfold r
-    rw [Finset.sum_range_succ', P_zero j _ 0 hj (Or.inr (by omega)), add_zero]
+    rw [Finset.sum_range_succ', P_zero j _ 0 (Or.inr (by omega)) hj, add_zero]
     have : ∀ b, M + 2 - 2 * (b + 1) = M - 2 * b := fun b => by omega
     simp only [this]
-    exact dsum_ext (fun a b => P j a (b + 1)) (fun b _ => P_zero_left j (b + 1) (by omega)) M
-      (M + 2) (M + 3) (by omega) (by omega) (by omega)
+    exact dsum_ext (fun a b => P j a (b + 1)) (fun b _ => P_zero_left j (b + 1)) M
+      (M + 2) (M + 3)
   have h1 : r j (M + 1) = ∑ b ∈ range (M + 3), P j (M + 1 - 2 * b) b := by
     unfold r
-    exact dsum_ext (P j) (fun b hb => P_zero_left j b hb) (M + 1) (M + 1 + 1) (M + 3) (by omega)
-      (by omega) (by omega)
+    exact dsum_ext (P j) (fun b hb => P_zero_left j b hb) (M + 1) (M + 1 + 1) (M + 3)
   have h0 : r (j - 1) M = ∑ b ∈ range (M + 3), P (j - 1) (M - 2 * b) b := by
     unfold r
-    exact dsum_ext (P (j - 1)) (fun b hb => P_zero_left (j - 1) b hb) M (M + 1) (M + 3) (by omega)
-      (by omega) (by omega)
+    exact dsum_ext (P (j - 1)) (fun b hb => P_zero_left (j - 1) b hb) M (M + 1) (M + 3)
   rw [hL j hj, hL (j + 1) (by omega), h2, h1, h0, ← Finset.sum_add_distrib,
     ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
@@ -256,8 +250,8 @@ theorem r_rec (j M : ℕ) (hj : 1 ≤ j) :
   · rw [show M + 1 - 2 * b = (M - 2 * b) + 1 by omega]
     exact P_rec j (M - 2 * b) b hj
   · rw [show M + 1 - 2 * b = 0 by omega, show M - 2 * b = 0 by omega]
-    rw [P_zero_left j (b + 1) (by omega), P_zero_left (j - 1) b (by omega),
-      P_zero_left j b (by omega), P_zero_left (j + 1) (b + 1) (by omega)]
+    rw [P_zero_left j (b + 1), P_zero_left (j - 1) b,
+      P_zero_left j b, P_zero_left (j + 1) (b + 1)]
     ring
 
 noncomputable def Q (j : ℕ) : ℚ⟦X⟧ := PowerSeries.mk (r j)
@@ -280,7 +274,7 @@ theorem Q_rec (j : ℕ) (hj : 1 ≤ j) :
   simp only [coeff_Q]
   rcases Nat.lt_or_ge m 3 with hm | hm
   · rw [if_neg (by omega), r_low j m hj hm, r_low (j + 1) m (by omega) hm,
-      r_low j (m - 1) hj (by omega), r_low j (m - 2) hj (by omega)]
+      r_low j (m - 1) hj, r_low j (m - 2) hj]
     simp
   · obtain ⟨M, rfl⟩ : ∃ M, m = M + 3 := ⟨m - 3, by omega⟩
     rw [if_pos (by omega), if_pos (by omega), if_pos (by omega),
@@ -300,18 +294,9 @@ theorem uniq (R : ℕ → ℚ⟦X⟧) (h0 : R 0 = 0)
         conv_lhs => rw [hrec j hj]
         rw [map_add, map_add, add_mul, map_add, coeff_X_pow_mul', coeff_X_pow_mul',
           coeff_X_pow_mul']
-        have e1 : (if 3 ≤ m then coeff (m - 3) (R (j - 1)) else 0) = 0 := by
-          split_ifs with h
-          · exact ih _ (by omega) _
-          · rfl
-        have e2 : (if 1 ≤ m then coeff (m - 1) (R j) else 0) = 0 := by
-          split_ifs with h
-          · exact ih _ (by omega) _
-          · rfl
-        have e3 : (if 2 ≤ m then coeff (m - 2) (R j) else 0) = 0 := by
-          split_ifs with h
-          · exact ih _ (by omega) _
-          · rfl
+        have e1 : (if 3 ≤ m then coeff (m - 3) (R (j - 1)) else 0) = 0 := by grind
+        have e2 : (if 1 ≤ m then coeff (m - 1) (R j) else 0) = 0 := by grind
+        have e3 : (if 2 ≤ m then coeff (m - 2) (R j) else 0) = 0 := by grind
         rw [e1, e2, e3]
         ring
       have far : ∀ t j, 1 ≤ j → coeff m (R j) = coeff m (R (j + t)) := by
@@ -325,8 +310,7 @@ theorem uniq (R : ℕ → ℚ⟦X⟧) (h0 : R 0 = 0)
       intro j
       rcases Nat.eq_zero_or_pos j with rfl | hj
       · rw [h0, map_zero]
-      · rw [far (m + 1) j hj]
-        exact hvan _ _ (by omega)
+      · grind
   intro j
   ext m
   rw [key m j, map_zero]
@@ -336,11 +320,11 @@ theorem coeff_mul_Q (F : ℚ⟦X⟧) (j m : ℕ) (h : m < j) : coeff m (F * Q j)
   apply Finset.sum_eq_zero
   intro p hp
   rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
-  rw [coeff_Q, r_van j p.2 (by omega), mul_zero]
+  rw [coeff_Q, r_van j p.2, mul_zero]
 
 theorem Q_mul (j k : ℕ) : Q j * Q k = Q (j + k) := by
   have := uniq (fun j => Q j * Q k - Q (j + k)) (by simp [Q_zero]) ?_ ?_ j
-  · exact sub_eq_zero.mp this
+  · grind
   · intro j hj
     have h1 := Q_rec j hj
     have h2 := Q_rec (j + k) (by omega)
@@ -350,7 +334,7 @@ theorem Q_mul (j k : ℕ) : Q j * Q k = Q (j + k) := by
     linear_combination Q k * h1 - h2
   · intro j m hm
     simp only [map_sub]
-    rw [coeff_Q (j + k) m, r_van _ _ (by omega), sub_zero, mul_comm]
+    rw [coeff_Q (j + k) m, r_van _ _, sub_zero, mul_comm]
     exact coeff_mul_Q _ j m hm
 
 noncomputable def HN (N : ℕ) : ℚ⟦X⟧ := ∑ j ∈ range N, (2 : ℚ⟦X⟧) ^ j * Q (j + 1)
@@ -389,10 +373,10 @@ theorem coeff_H_eq (N m : ℕ) (hm : m < N) : coeff m H = coeff m (HN N) := by
   rw [coeff_mk]
   unfold h
   apply Finset.sum_subset
-  · intro j hj; simp only [mem_range] at hj ⊢; omega
+  · grind
   · intro j _ hj
     simp only [mem_range, not_lt] at hj
-    rw [r_van _ _ (by omega), mul_zero]
+    rw [r_van _ _, mul_zero]
 
 theorem H_rel : H = Q 1 + 2 * Q 1 * H := by
   ext m
@@ -416,7 +400,7 @@ theorem cell_eq (n k : ℕ) (hk : 2 * k ≤ n) :
   have ext : ∑ j ∈ range (min k (n - 2 * k) + 1), 2 ^ j * B (j + 1) (n + 1 - 2 * k) (k + 1) =
       ∑ j ∈ range (n + 4), 2 ^ j * B (j + 1) (n + 1 - 2 * k) (k + 1) := by
     apply Finset.sum_subset
-    · intro j hj; simp only [mem_range] at hj ⊢; omega
+    · grind
     · intro j _ hj
       simp only [mem_range, not_lt] at hj
       rw [B_zero _ _ _ (by omega), mul_zero]
@@ -444,11 +428,11 @@ theorem a_eq (n : ℕ) : OMA.S_oeis_a188476.a n = h (n + 3) := by
   have hr : r (j + 1) (n + 3) = ∑ b ∈ range (n + 3), B (j + 1) (n + 1 - 2 * b) (b + 1) := by
     unfold r
     rw [Finset.sum_range_succ' (fun b => P (j + 1) (n + 3 - 2 * b) b),
-      P_zero (j + 1) _ 0 (by omega) (Or.inr (by omega)), add_zero]
+      P_zero (j + 1) _ 0 (Or.inr (by omega)), add_zero]
     simp only [e]
   rw [hr]
   exact dsum_ext (fun a b => B (j + 1) a (b + 1)) (fun b _ => B_zero _ _ _ (Or.inl (by omega)))
-    (n + 1) (n / 2 + 1) (n + 3) (by omega) (by omega) (by omega)
+    (n + 1) (n / 2 + 1) (n + 3)
 
 theorem H_eq : X ^ 3 * PowerSeries.mk OMA.S_oeis_a188476.a = H := by
   ext M
@@ -461,7 +445,7 @@ theorem H_eq : X ^ 3 * PowerSeries.mk OMA.S_oeis_a188476.a = H := by
     symm
     apply Finset.sum_eq_zero
     intro j _
-    rw [r_low _ _ (by omega) (by omega), mul_zero]
+    rw [r_low _ _ (by omega), mul_zero]
 
 theorem quad (G : ℚ⟦X⟧) (hG : X ^ 3 * G = H) :
     (4 * X ^ 6 + 2 * X ^ 5 + 2 * X ^ 4 - X ^ 3) * G ^ 2 + (4 * X ^ 3 + X ^ 2 + X - 1) * G + 1 = 0 := by
