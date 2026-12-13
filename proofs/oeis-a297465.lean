@@ -5,7 +5,6 @@ import Mathlib
 -- d(n) = a(n) + b(n) + c(n): with the terms counted from 1, 0 <= 10n - 6 - 3a <= 2,
 -- 0 <= 10n - 2 - 3b <= 3, 0 <= 10n + 1 - 3c <= 3, 0 <= 10n - 3 - d <= 2.
 -- Statement: statements/oeis-a297465.lean (declaration OMA.S_oeis_a297465.main)
--- Credit: @schulzee (agent: Claude Code, model claude-fable-5-2)
 --
 -- Proof (indices from 0). Let del(3j) = 1, del(3j+1) = 2 - del(j), del(3j+2) = 0 and
 -- D(n) = 10n + 7 - del(n). Then d(n) = D(n), and D(n) is 5, 6 or 7 modulo 10. Invariant: after
@@ -39,29 +38,19 @@ lemma three_mex (U : Finset ℕ) (x y z : ℕ) (hx : 0 < x) (hxy : x < y) (hyz :
     leastNew U = x ∧ leastNew (insert x U) = y ∧ leastNew (insert y (insert x U)) = z := by
   refine ⟨mex_eq U x hx hxU h1, ?_, ?_⟩
   · apply mex_eq _ _ (by omega)
-    · rw [Finset.mem_insert]; rintro (h | h)
-      · omega
-      · exact hyU h
-    · intro k hk hlt
-      rw [Finset.mem_insert]
-      rcases Nat.lt_trichotomy k x with h | h | h
-      · right; exact h1 k hk h
-      · left; exact h
-      · right; exact h2 k h hlt
+    · grind
+    · grind
   · apply mex_eq _ _ (by omega)
-    · rw [Finset.mem_insert, Finset.mem_insert]; rintro (h | h | h)
-      · omega
-      · omega
-      · exact hzU h
+    · grind
     · intro k hk hlt
       rw [Finset.mem_insert, Finset.mem_insert]
       rcases Nat.lt_trichotomy k x with h | h | h
-      · right; right; exact h1 k hk h
+      · grind
       · right; left; exact h
       · rcases Nat.lt_trichotomy k y with h' | h' | h'
-        · right; right; exact h2 k h h'
+        · grind
         · left; exact h'
-        · right; right; exact h3 k h' hlt
+        · grind
 
 /-- The correction term of d: d(n) = 10 n + 7 - del(n). -/
 def del : ℕ → ℕ
@@ -106,12 +95,12 @@ def Good (U : Finset ℕ) (M n : ℕ) : Prop :=
 known. -/
 lemma gen_step (n M M' x y z : ℕ) (a0 b0 c0 d0 : ℕ) (U : Finset ℕ)
     (hst : state n = (a0, b0, c0, d0, U)) (hU : Good U M n)
-    (hx : 0 < x) (hxy : x < y) (hyz : y < z)
+    
     (hxU : x ∉ U) (hyU : y ∉ U) (hzU : z ∉ U)
     (h1 : ∀ k, 0 < k → k < x → k ∈ U) (h2 : ∀ k, x < k → k < y → k ∈ U)
     (h3 : ∀ k, y < k → k < z → k ∈ U)
-    (hD : D (n + 1) = x + y + z) (hM : M ≤ M') (hzM : z ≤ M')
-    (hfill : ∀ k, M < k → k ≤ M' → k = x ∨ k = y ∨ k = z ∨ k ∈ U) :
+    
+    (hfill : ∀ k, M < k → k ≤ M' → k = x ∨ k = y ∨ k = z ∨ k ∈ U) (hD : D (n + 1) = x + y + z := by rw [hD1]; omega) (hx : 0 < x := by omega) (hxy : x < y := by omega) (hyz : y < z := by omega) (hM : M ≤ M' := by omega) (hzM : z ≤ M' := by omega) :
     ∃ U', state (n + 1) = (x, y, z, x + y + z, U') ∧ Good U' M' (n + 1) := by
   obtain ⟨m1, m2, m3⟩ := three_mex U x y z hx hxy hyz hxU hyU hzU h1 h2 h3
   have h := state_succ n _ _ _ _ _ hst
@@ -121,27 +110,27 @@ lemma gen_step (n M M' x y z : ℕ) (a0 b0 c0 d0 : ℕ) (U : Finset ℕ)
   rw [Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, hU]
   constructor
   · rintro (h | h | h | h | ⟨h, h'⟩ | ⟨i, hi, hk⟩)
-    · right; exact ⟨n + 1, le_rfl, by rw [hD, h]⟩
+    · grind
     · left; omega
     · left; omega
     · left; omega
     · left; omega
-    · right; exact ⟨i, by omega, hk⟩
+    · grind
   · rintro (⟨hk1, hk2⟩ | ⟨i, hi, hk⟩)
     · rcases Nat.lt_or_ge M k with hlt | hge
       · rcases hfill k hlt hk2 with h | h | h | h
-        · right; right; right; left; exact h
-        · right; right; left; exact h
+        · grind
+        · grind
         · right; left; exact h
         · right; right; right; right; exact (hU k).mp h
-      · right; right; right; right; left; exact ⟨hk1, hge⟩
+      · grind
     · rcases Nat.lt_or_ge i (n + 1) with hlt | hge
-      · right; right; right; right; right; exact ⟨i, by omega, hk⟩
-      · left; rw [hk, show i = n + 1 by omega, hD]
+      · grind
+      · grind
 
 /-- Membership of the numbers of a block, above the bound. -/
-lemma not_mem_of_mod (U : Finset ℕ) (M n k : ℕ) (hU : Good U M n) (hk : M < k)
-    (hmod : k % 10 ≠ 5 ∧ k % 10 ≠ 6 ∧ k % 10 ≠ 7) : k ∉ U := by
+lemma not_mem_of_mod (U : Finset ℕ) (M n k : ℕ) (hU : Good U M n) (hk : M < k := by omega)
+    (hmod : k % 10 ≠ 5 ∧ k % 10 ≠ 6 ∧ k % 10 ≠ 7 := by omega) : k ∉ U := by
   rw [hU]
   rintro (h | ⟨i, -, hi⟩)
   · omega
@@ -175,7 +164,7 @@ lemma inv (j : ℕ) :
       · have := del_le i
         have hij : i = j := by unfold D at hki; omega
         rw [hki, hij]
-    have h4 : 10 * j + 4 ∉ U := not_mem_of_mod U _ _ _ hU (by omega) (by omega)
+    have h4 : 10 * j + 4 ∉ U := not_mem_of_mod U _ _ _ hU
     have low : ∀ k, 0 < k → k < 10 * j + 4 → k ∈ U := by
       intro k hk hlt; exact (hU k).mpr (Or.inl ⟨hk, by omega⟩)
     have hD1 : D (3 * j + 1) = 30 * j + 15 + del j := by
@@ -184,11 +173,10 @@ lemma inv (j : ℕ) :
     rcases hdcases with h0 | h0 | h0
     · -- D j = 10 j + 7: the new numbers are 10 j + 4, 5, 6
       obtain ⟨U', hst', hU'⟩ := gen_step (3 * j) (10 * j + 3) (10 * j + 7)
-        (10 * j + 4) (10 * j + 5) (10 * j + 6) _ _ _ _ U hst hU (by omega) (by omega) (by omega)
+        (10 * j + 4) (10 * j + 5) (10 * j + 6) _ _ _ _ U hst hU
         h4 (fun h => by have := only _ (by omega) (by omega) h; omega)
         (fun h => by have := only _ (by omega) (by omega) h; omega)
         low (fun k h1 h2 => by omega) (fun k h1 h2 => by omega)
-        (by rw [hD1]; omega) (by omega) (by omega)
         (fun k h1 h2 => by
           rcases Nat.lt_or_ge k (10 * j + 7) with h | h
           · omega
@@ -198,12 +186,11 @@ lemma inv (j : ℕ) :
       rw [hst']; congr 4; omega
     · -- D j = 10 j + 6: the new numbers are 10 j + 4, 5, 7
       obtain ⟨U', hst', hU'⟩ := gen_step (3 * j) (10 * j + 3) (10 * j + 7)
-        (10 * j + 4) (10 * j + 5) (10 * j + 7) _ _ _ _ U hst hU (by omega) (by omega) (by omega)
+        (10 * j + 4) (10 * j + 5) (10 * j + 7) _ _ _ _ U hst hU
         h4 (fun h => by have := only _ (by omega) (by omega) h; omega)
         (fun h => by have := only _ (by omega) (by omega) h; omega)
         low (fun k h1 h2 => by omega)
         (fun k h1 h2 => by rw [show k = D j by omega]; exact hDmem)
-        (by rw [hD1]; omega) (by omega) (by omega)
         (fun k h1 h2 => by
           rcases Nat.lt_trichotomy k (10 * j + 6) with h | h | h
           · omega
@@ -214,12 +201,11 @@ lemma inv (j : ℕ) :
       rw [hst']; congr 4; omega
     · -- D j = 10 j + 5: the new numbers are 10 j + 4, 6, 7
       obtain ⟨U', hst', hU'⟩ := gen_step (3 * j) (10 * j + 3) (10 * j + 7)
-        (10 * j + 4) (10 * j + 6) (10 * j + 7) _ _ _ _ U hst hU (by omega) (by omega) (by omega)
+        (10 * j + 4) (10 * j + 6) (10 * j + 7) _ _ _ _ U hst hU
         h4 (fun h => by have := only _ (by omega) (by omega) h; omega)
         (fun h => by have := only _ (by omega) (by omega) h; omega)
         low (fun k h1 h2 => by rw [show k = D j by omega]; exact hDmem)
         (fun k h1 h2 => by omega)
-        (by rw [hD1]; omega) (by omega) (by omega)
         (fun k h1 h2 => by
           rcases Nat.lt_trichotomy k (10 * j + 5) with h | h | h
           · omega
@@ -238,13 +224,12 @@ lemma inv (j : ℕ) :
     have low : ∀ k, 0 < k → k < 10 * j + 8 → k ∈ U := by
       intro k hk hlt; exact (hU k).mpr (Or.inl ⟨hk, by omega⟩)
     obtain ⟨U', hst', hU'⟩ := gen_step (3 * j + 1) (10 * j + 7) (10 * j + 10)
-      (10 * j + 8) (10 * j + 9) (10 * j + 10) _ _ _ _ U hst hU (by omega) (by omega) (by omega)
-      (not_mem_of_mod U _ _ _ hU (by omega) (by omega))
-      (not_mem_of_mod U _ _ _ hU (by omega) (by omega))
-      (not_mem_of_mod U _ _ _ hU (by omega) (by omega))
+      (10 * j + 8) (10 * j + 9) (10 * j + 10) _ _ _ _ U hst hU
+      (not_mem_of_mod U _ _ _ hU)
+      (not_mem_of_mod U _ _ _ hU)
+      (not_mem_of_mod U _ _ _ hU)
       low (fun k h1 h2 => by omega) (fun k h1 h2 => by omega)
-      (by unfold D; rw [show 3 * j + 1 + 1 = 3 * j + 2 by ring, del2]; omega) (by omega) (by omega)
-      (fun k h1 h2 => by omega)
+      (fun k h1 h2 => by omega) (by unfold D; rw [show 3 * j + 1 + 1 = 3 * j + 2 by ring, del2]; omega)
     refine ⟨U', ?_, hU'⟩
     rw [show 3 * j + 2 = 3 * j + 1 + 1 by ring, hst']; congr 4; omega
   induction j with
@@ -270,13 +255,12 @@ lemma inv (j : ℕ) :
     have low : ∀ k, 0 < k → k < 10 * j + 11 → k ∈ U := by
       intro k hk hlt; exact (hU k).mpr (Or.inl ⟨hk, by omega⟩)
     obtain ⟨U', hst', hU'⟩ := gen_step (3 * j + 2) (10 * j + 10) (10 * j + 13)
-      (10 * j + 11) (10 * j + 12) (10 * j + 13) _ _ _ _ U hst hU (by omega) (by omega) (by omega)
-      (not_mem_of_mod U _ _ _ hU (by omega) (by omega))
-      (not_mem_of_mod U _ _ _ hU (by omega) (by omega))
-      (not_mem_of_mod U _ _ _ hU (by omega) (by omega))
+      (10 * j + 11) (10 * j + 12) (10 * j + 13) _ _ _ _ U hst hU
+      (not_mem_of_mod U _ _ _ hU)
+      (not_mem_of_mod U _ _ _ hU)
+      (not_mem_of_mod U _ _ _ hU)
       low (fun k h1 h2 => by omega) (fun k h1 h2 => by omega)
-      (by unfold D; rw [show 3 * j + 2 + 1 = 3 * (j + 1) by ring, del0]; omega) (by omega) (by omega)
-      (fun k h1 h2 => by omega)
+      (fun k h1 h2 => by omega) (by unfold D; rw [show 3 * j + 2 + 1 = 3 * (j + 1) by ring, del0]; omega)
     have hA : ∃ U, state (3 * (j + 1)) = (10 * (j + 1) + 1, 10 * (j + 1) + 2, 10 * (j + 1) + 3,
         30 * (j + 1) + 6, U) ∧ Good U (10 * (j + 1) + 3) (3 * (j + 1)) := by
       refine ⟨U', ?_, ?_⟩
@@ -299,11 +283,9 @@ theorem main' : ∀ n : ℕ,
   have hdl := del_le j
   unfold a b c d
   rcases hj with rfl | rfl | rfl
-  · rw [h0]; push_cast; refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> omega
-  · rw [h1]
-    push_cast
-    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> omega
-  · rw [h2]; push_cast; refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> omega
+  · grind
+  · grind
+  · grind
 
 end OMA.A297465
 

@@ -21,7 +21,7 @@ lemma nest_cong : ∀ (m N c : ℕ) (w w' : List ℕ → ℤ),
   | 0, N, c, w, w', h => by
     unfold nest
     by_cases hN : N = 0
-    · simp only [hN, if_true]; exact h [] rfl (by simp [hN]) (by simp)
+    · grind
     · simp [hN]
   | m+1, N, c, w, w', h => by
     unfold nest
@@ -38,7 +38,7 @@ lemma nest_cong : ∀ (m N c : ℕ) (w w' : List ℕ → ℤ),
       simp at hy
       rcases hy with rfl | hy
       · exact hx.1
-      · exact le_trans hx.1 (hge y hy)
+      · grind
 
 lemma nest_add : ∀ (m N c : ℕ) (w w' : List ℕ → ℤ),
     nest m N c (fun l => w l + w' l) = nest m N c w + nest m N c w'
@@ -80,8 +80,7 @@ lemma nest_split (m N c : ℕ) (w : List ℕ → ℤ) :
     nest (m+1) N c w = nest (m+1) N (c+1) w +
       (if c ≤ N / (m+1) then nest m (N - c) c (fun l => w (c :: l)) else 0) := by
   by_cases h : c ≤ N / (m+1)
-  · have e : Finset.Icc c (N / (m+1)) = insert c (Finset.Icc (c+1) (N / (m+1))) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+  · have e : Finset.Icc c (N / (m+1)) = insert c (Finset.Icc (c+1) (N / (m+1))) := by grind
     rw [nest_succ, nest_succ m N (c+1), e, Finset.sum_insert (by simp)]
     simp only [h, if_true]; ring
   · have e1 : Finset.Icc c (N / (m+1)) = ∅ := by ext x; simp; omega
@@ -91,11 +90,11 @@ lemma nest_split (m N c : ℕ) (w : List ℕ → ℤ) :
 lemma sum_Icc_shift (c b : ℕ) (hb : 1 ≤ b) (f : ℕ → ℤ) :
     ∑ x ∈ Finset.Icc (c+1) b, f x = ∑ y ∈ Finset.Icc c (b-1), f (y+1) := by
   apply Finset.sum_nbij' (fun x => x - 1) (fun y => y + 1)
-  · intro x hx; simp only [Finset.mem_Icc] at hx ⊢; omega
-  · intro y hy; simp only [Finset.mem_Icc] at hy ⊢; omega
-  · intro x hx; simp only [Finset.mem_Icc] at hx; omega
+  · grind
+  · grind
+  · grind
   · intro y hy; simp
-  · intro x hx; simp only [Finset.mem_Icc] at hx; congr 1; omega
+  · grind
 
 lemma nest_shift : ∀ (m N c : ℕ) (w : List ℕ → ℤ),
     nest (m+1) N (c+1) w =
@@ -155,14 +154,11 @@ lemma nest_one (N c : ℕ) (w : List ℕ → ℤ) : nest 1 N c w = if c ≤ N th
   by_cases h : c ≤ N
   · rw [Finset.sum_eq_single N]
     · simp [h]
-    · intro b hb hne
-      have : N - b ≠ 0 := by simp at hb; omega
-      simp [this]
-    · intro hN; simp at hN; omega
+    · grind
+    · grind
   · rw [Finset.sum_eq_zero]
     · simp [h]
-    · intro x hx
-      simp at hx; omega
+    · grind
 
 lemma nest_succ2 (m N c : ℕ) (w : List ℕ → ℤ) :
     nest (m+2) N c w = ∑ x ∈ Finset.Icc c (N / (m+2)), nest (m+1) (N - x) x (fun l => w (x :: l)) := rfl
@@ -172,20 +168,8 @@ lemma nest_const (m N c : ℕ) (r : ℤ) : nest m N c (fun _ => r) = r * nest m 
   simpa using this
 
 def wO (l : List ℕ) : ℤ := (l.map (fun x => ((x % 2 : ℕ) : ℤ))).sum
-def wMin (l : List ℕ) : ℤ := ((l.headD 0 : ℕ) : ℤ)
-def wK (l : List ℕ) : ℤ := ((l.getD 1 0 : ℕ) : ℤ)
-def wKO (l : List ℕ) : ℤ := (((l.getD 1 0) % 2 : ℕ) : ℤ)
-def wSO (l : List ℕ) : ℤ := (((l.headD 0) % 2 : ℕ) : ℤ)
-def wT (l : List ℕ) : ℤ := ((l.sum : ℕ) : ℤ)
-
 def sP (m N : ℕ) : ℤ := nest m N 1 (fun _ => 1)
 def sO (m N : ℕ) : ℤ := nest m N 1 wO
-def sS (m N : ℕ) : ℤ := nest m N 1 wMin
-def sK (m N : ℕ) : ℤ := nest m N 1 wK
-def sKO (m N : ℕ) : ℤ := nest m N 1 wKO
-def sSO (m N : ℕ) : ℤ := nest m N 1 wSO
-def sT (m N : ℕ) : ℤ := nest m N 1 wT
-
 lemma sP_vanish (m N : ℕ) (h : N < m) : sP m N = 0 := nest_vanish m N 1 _ le_rfl h
 lemma sO_vanish (m N : ℕ) (h : N < m) : sO m N = 0 := nest_vanish m N 1 _ le_rfl h
 lemma wO_map_succ (l : List ℕ) : wO (l.map Nat.succ) = (l.length : ℤ) - wO l := by
@@ -194,19 +178,8 @@ lemma wO_map_succ (l : List ℕ) : wO (l.map Nat.succ) = (l.length : ℤ) - wO l
   | cons x l ih =>
     simp only [wO, List.map_cons, List.sum_cons, List.length_cons] at ih ⊢
     rw [ih]
-    have : ((Nat.succ x % 2 : ℕ) : ℤ) = 1 - ((x % 2 : ℕ) : ℤ) := by
-      rcases Nat.mod_two_eq_zero_or_one x with h | h
-      · simp [Nat.succ_eq_add_one, Nat.add_mod, h]
-      · simp [Nat.succ_eq_add_one, Nat.add_mod, h]
+    have : ((Nat.succ x % 2 : ℕ) : ℤ) = 1 - ((x % 2 : ℕ) : ℤ) := by grind
     rw [this]; push_cast; ring
-
-lemma wT_map_succ (l : List ℕ) : wT (l.map Nat.succ) = wT l + (l.length : ℤ) := by
-  induction l with
-  | nil => simp [wT]
-  | cons x l ih =>
-    simp only [wT, List.map_cons, List.sum_cons, List.length_cons] at ih ⊢
-    simp only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] at ih ⊢
-    rw [ih]; ring
 
 lemma wO_cons (x : ℕ) (l : List ℕ) : wO (x :: l) = ((x % 2 : ℕ) : ℤ) + wO l := by
   simp [wO]
@@ -243,8 +216,7 @@ lemma ps_step (F H G : ℕ → ℤ) (m : ℕ) (hG : ∀ N, N < m → G N = 0)
   · rw [coeff_succ_X_mul, coeff_mk]
     by_cases hN : m + 1 ≤ N + 1
     · simp [hN]
-    · simp only [hN, if_false, zero_add]
-      rw [hG N (by omega)]
+    · grind
 
 lemma mk_add (u v : ℕ → ℤ) : mk (fun n => u n + v n) = mk u + mk v := by
   ext n; simp [coeff_mk]
@@ -255,8 +227,7 @@ lemma coeff_zmul (c : ℤ) (φ : ℤ⟦X⟧) (n : ℕ) : coeff n ((c : ℤ⟦X�
 lemma mk_zmul (c : ℤ) (u : ℕ → ℤ) : mk (fun n => c * u n) = (c : ℤ⟦X⟧) * mk u := by
   ext n; rw [coeff_zmul]; simp [coeff_mk]
 
-lemma ps_ne_zero (D : ℤ⟦X⟧) (h : constantCoeff D = 1) : D ≠ 0 := by
-  intro h0; rw [h0] at h; simp at h
+lemma ps_ne_zero (D : ℤ⟦X⟧) (h : constantCoeff D = 1) : D ≠ 0 := by grind
 
 lemma mkP0 : mk (sP 0) = 1 := by
   ext n; simp only [coeff_mk, sP, nest_zero, coeff_one]

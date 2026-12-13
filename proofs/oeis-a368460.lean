@@ -1,11 +1,12 @@
 import OMAStatements.S_oeis_a368460
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
-/- Proof of A368460. Bacher counting identity by @CubeJerry and contributors as credited below. The weighted Chebyshev estimates are adapted from PrimeNumberTheoremAnd, IEANTN/Chebyshev.lean, commit 471f10c8164d59ed782680c5cd5d884e632e43c9. This proof combines them with a finite prime chain to obtain the two witnesses p^2 and p*q. -/
-
-
+/- Proof of A368460. Bacher counting identity by  and contributors as credited below. The weighted Chebyshev estimates are adapted from PrimeNumberTheoremAnd, IEANTN/Chebyshev.lean, commit 471f10c8164d59ed782680c5cd5d884e632e43c9. This proof combines them with a finite prime chain to obtain the two witnesses p^2 and p*q. -/
 
 /-!
-Proof of OEIS A368207, contributed by @CubeJerry.
 
 The new counting argument classifies all sublattices of Z² of index n.
 Each Bacher representation gives a unique standard black basis. A reflected
@@ -80,7 +81,7 @@ theorem lin_lin (u v : V) (a b c d k l : ℤ) :
       lin u v (k * a + l * c) (k * b + l * d) := by
   apply Prod.ext <;> simp only [lin] <;> ring
 
-theorem span_change (u v : V) (a b c d : ℤ) (h : a * d - b * c = 1) :
+theorem span_change (u v : V) (a b c d : ℤ) (h : a * d - b * c = 1 := by ring) :
     span (lin u v a b) (lin u v c d) = span u v := by
   ext w
   constructor
@@ -89,14 +90,8 @@ theorem span_change (u v : V) (a b c d : ℤ) (h : a * d - b * c = 1) :
   · rintro ⟨k,l,rfl⟩
     refine ⟨d*k-c*l,-b*k+a*l,?_⟩
     rw [lin_lin]
-    have h₁ : (d*k-c*l)*a+(-b*k+a*l)*c=k := by
-      calc
-        _ = k*(a*d-b*c) := by ring
-        _ = k := by rw [h]; ring
-    have h₂ : (d*k-c*l)*b+(-b*k+a*l)*d=l := by
-      calc
-        _ = l*(a*d-b*c) := by ring
-        _ = l := by rw [h]; ring
+    have h₁ : (d*k-c*l)*a+(-b*k+a*l)*c=k := by grind
+    have h₂ : (d*k-c*l)*b+(-b*k+a*l)*d=l := by grind
     rw [h₁,h₂]
 
 end A368207Lattice
@@ -284,8 +279,7 @@ lemma hermiteMap_surjective {n : ℕ} (hn : 0 < n) :
   have hgg : (g.toNat : ℤ)=g := Int.toNat_of_nonneg hg.le
   have hrr : (r.toNat : ℤ)=r := Int.toNat_of_nonneg hr
   have hdpos : 0 < d := by omega
-  have hprod : d*g.toNat=n := by
-    exact_mod_cast (show (d:ℤ)*(g.toNat:ℤ)=(n:ℤ) by rw [hd,hgg]; exact he)
+  have hprod : d*g.toNat=n := by grind
   have hdm : d∈n.divisors := Nat.mem_divisors.mpr ⟨⟨g.toNat,hprod.symm⟩,hn.ne'⟩
   have hdiv : n/d=g.toNat := by rw [←hprod,Nat.mul_div_right _ hdpos]
   have hrlt : r.toNat<d := by omega
@@ -378,10 +372,7 @@ theorem minimal_coeff_gcd {L : Set V} {u v w : V}
   have hpw : 0 < height w := Nat.pos_of_ne_zero ((height_zero_iff w).not.mpr hw.2.1)
   have hm := hw.2.2 z hz hz0
   rw [hheight] at hm hpw
-  have hg : 0 < Int.gcd k l := by
-    by_contra hg
-    have h0 : Int.gcd k l = 0 := by omega
-    simp only [h0,zero_mul,lt_self_iff_false] at hpw
+  have hg : 0 < Int.gcd k l := by grind
   nlinarith
 
 theorem extend_minimal {L : Set V} {u v w : V}
@@ -562,22 +553,16 @@ theorem balanced_basis_unique
   have hAA : 0 < A := lt_of_le_of_lt hC hCA
   have hBB : 0 < B := lt_of_le_of_lt hC hCB
   have hn : 0 < a * b + c * d := by positivity
-  have haeq : (a * b + c * d) * α = b * A + d * C := by
-    rw [hAeq, hCeq]; ring
-  have hdeq : (a * b + c * d) * δ = c * D + a * B := by
-    rw [hDeq, hBeq]; ring
+  have haeq : (a * b + c * d) * α = b * A + d * C := by grind
+  have hdeq : (a * b + c * d) * δ = c * D + a * B := by grind
   have hα : 0 < α := by
     have : 0 < (a * b + c * d) * α := by rw [haeq]; positivity
     exact pos_of_mul_pos_right this hn.le
   have hδ : 0 < δ := by
     have : 0 < (a * b + c * d) * δ := by rw [hdeq]; positivity
     exact pos_of_mul_pos_right this hn.le
-  have hcInv : c = δ * C - β * B := by
-    rw [hCeq, hBeq]
-    linear_combination -c * hdet
-  have hdInv : d = γ * A + α * D := by
-    rw [hAeq, hDeq]
-    linear_combination -d * hdet
+  have hcInv : c = δ * C - β * B := by grind
+  have hdInv : d = γ * A + α * D := by grind
   have hprod : β * γ = 0 := by
     have hp : 0 ≤ β * γ := by have := mul_pos hα hδ; omega
     by_contra he
@@ -710,14 +695,10 @@ lemma opposite_transition {a b c d A B C D α β γ δ : ℤ}
   rcases h with ⟨hc,hd,hca,hda,hcb,hdb⟩
   rcases H with ⟨hC,hD,hCA,hDA,hCB,hDB⟩
   have hn : 0 < a*b+c*d := by positivity
-  have hαeq : (a*b+c*d)*α=b*A-d*C := by
-    linear_combination -b*hAeq-d*hCeq
-  have hδeq : (a*b+c*d)*δ=a*B-c*D := by
-    linear_combination -a*hBeq+c*hDeq
-  have hβeq : (a*b+c*d)*β= -c*A-a*C := by
-    linear_combination c*hAeq-a*hCeq
-  have hγeq : (a*b+c*d)*γ=b*D+d*B := by
-    linear_combination -b*hDeq-d*hBeq
+  have hαeq : (a*b+c*d)*α=b*A-d*C := by grind
+  have hδeq : (a*b+c*d)*δ=a*B-c*D := by grind
+  have hβeq : (a*b+c*d)*β= -c*A-a*C := by grind
+  have hγeq : (a*b+c*d)*γ=b*D+d*B := by grind
   have hα : 0 < α := by
     apply pos_of_mul_pos_right (a := a*b+c*d) _ hn.le
     rw [hαeq]
@@ -739,8 +720,7 @@ lemma opposite_transition {a b c d A B C D α β γ δ : ℤ}
   have hβγ : β*γ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hβ hγ
   have hα1 : α=1 := by
     nlinarith only [hdet,hβγ,hα,mul_nonneg hα.le (show 0 ≤ δ-1 by omega)]
-  have hδ1 : δ=1 := by
-    nlinarith only [hdet,hβγ,hδ,mul_nonneg hδ.le (show 0 ≤ α-1 by omega)]
+  have hδ1 : δ=1 := by grind
   have hzero : β*γ=0 := by nlinarith only [hdet,hα1,hδ1]
   exact ⟨hα1,hδ1,mul_eq_zero.mp hzero⟩
 
@@ -785,7 +765,7 @@ lemma black_white_axes {L : Set V} (hb : Black L) (hw : White L) :
           nlinarith only [hDeq,hD,hdpos]
         have hp := mul_nonneg ha.le (show 0 ≤ γ-1 by omega)
         nlinarith only [hDeq,hDB,hB,hp]
-    · simpa only [hc0] using hspan
+    · grind
   · have hd0 : d=0 := by simp only [hγ,mul_zero,zero_sub] at hDeq; omega
     have hA : A=a := by simpa only [hd0,zero_mul,sub_zero] using hAeq
     refine Or.inr ⟨a,b,c,hc,hca,hcb,?_,?_⟩
@@ -799,7 +779,7 @@ lemma black_white_axes {L : Set V} (hb : Black L) (hw : White L) :
           nlinarith only [hCeq,hC,hcpos,hp]
         have hp := mul_nonneg hb.le (show 0 ≤ -β-1 by omega)
         nlinarith only [hCeq,hCA,hA,hp]
-    · simpa only [hd0,neg_zero] using hspan
+    · grind
 
 lemma horizontal_colored {L : Set V} (h : Horizontal L) : Black L ∧ White L := by
   obtain ⟨a,b,d,hd,hda,hdb,hcond,hspan⟩ := h
@@ -814,7 +794,7 @@ lemma horizontal_colored {L : Set V} (h : Horizontal L) : Black L ∧ White L :=
     have hstd : Standard a b 0 (a-d) := by
       refine ⟨le_rfl,by omega,ha,by omega,hb,hbound⟩
     refine ⟨a,b,0,a-d,hstd,?_⟩
-    have hchange := span_change (a,0) (-d,b) 1 0 1 1 (by ring)
+    have hchange := span_change (a,0) (-d,b) 1 0 1 1
     have hcol : lin (a,0) (-d,b) 1 1 = (a-d,b) := by
       apply Prod.ext <;> simp [lin,sub_eq_add_neg]
     rw [lin_one_zero,hcol] at hchange
@@ -835,7 +815,7 @@ lemma vertical_colored {L : Set V} (h : Vertical L) : Black L ∧ White L := by
     have hstd : Standard a b (b-c) 0 := by
       refine ⟨by omega,le_rfl,hbound,ha,by omega,hb⟩
     refine ⟨a,b,b-c,0,hstd,?_⟩
-    have hchange := span_change (a,c) (0,b) 1 (-1) 0 1 (by ring)
+    have hchange := span_change (a,c) (0,b) 1 (-1) 0 1
     have hcol : lin (a,c) (0,b) 1 (-1) = (a,-(b-c)) := by
       apply Prod.ext <;> simp [lin,sub_eq_add_neg]
     rw [hcol,lin_zero_one] at hchange
@@ -1055,10 +1035,8 @@ lemma representationBlack_injective (n : ℕ) :
   have h := standard_basis_unique (representation_standard x) (representation_standard y) hs
   apply Subtype.ext
   apply Prod.ext
-  · exact Int.natCast_inj.mp h.2.2.1
-  · apply Prod.ext
-    · exact Int.natCast_inj.mp h.2.2.2
-    · exact Prod.ext (Int.natCast_inj.mp h.1) (Int.natCast_inj.mp h.2.1)
+  · grind
+  · grind
 
 lemma representationBlack_surjective {n : ℕ} (_hn : 0 < n) :
     Function.Surjective (@representationBlack n) := by
@@ -1078,9 +1056,7 @@ lemma representationBlack_surjective {n : ℕ} (_hn : 0 < n) :
   have hbN : (b.toNat : ℤ)=b := Int.toNat_of_nonneg hb.le
   have hcN : (c.toNat : ℤ)=c := Int.toNat_of_nonneg hc
   have hdN : (d.toNat : ℤ)=d := Int.toNat_of_nonneg hd
-  have hprodN : c.toNat*d.toNat+a.toNat*b.toNat=n := by
-    exact_mod_cast (show (c.toNat:ℤ)*(d.toNat:ℤ)+(a.toNat:ℤ)*(b.toNat:ℤ)=(n:ℤ) by
-      rw [haN,hbN,hcN,hdN,add_comm]; exact hprod)
+  have hprodN : c.toNat*d.toNat+a.toNat*b.toNat=n := by grind
   have ha_bound : a ≤ (n:ℤ) := by
     nlinarith only [hprod,mul_nonneg hc hd,mul_nonneg ha.le (show 0 ≤ b-1 by omega)]
   have hb_bound : b ≤ (n:ℤ) := by
@@ -1093,8 +1069,7 @@ lemma representationBlack_surjective {n : ℕ} (_hn : 0 < n) :
     · omega
     · omega
     · omega
-    · apply lt_min_iff.mpr
-      constructor <;> apply max_lt_iff.mpr <;> constructor <;> omega
+    · grind
   refine ⟨⟨(c.toNat,d.toNat,a.toNat,b.toNat),hq⟩,?_⟩
   apply Subtype.ext
   apply Subtype.ext
@@ -1137,9 +1112,7 @@ theorem card_two_predicates {α : Type*} [Finite α] (P Q : α → Prop) :
   simp only [Nat.card_eq_fintype_card,Fintype.card_subtype]
   let s := Finset.univ.filter P
   let t := Finset.univ.filter Q
-  have hi : s ∩ t = Finset.univ.filter (fun x => P x ∧ Q x) := by
-    ext x
-    simp [s,t]
+  have hi : s ∩ t = Finset.univ.filter (fun x => P x ∧ Q x) := by grind
   have hc : (s ∪ t)ᶜ = Finset.univ.filter (fun x => ¬P x ∧ ¬Q x) := by
     ext x
     simp [s,t]
@@ -1223,9 +1196,7 @@ theorem weight_on_divisor (n d : ℕ) (hd : d ∈ n.divisors) :
     constructor <;> intro hh <;> nlinarith
   have h₃ : d = n / d ↔ d ^ 2 = n := by
     constructor
-    · intro hh
-      rw [← hmul, ← hh]
-      simp [pow_two]
+    · grind
     · intro hh
       exact Nat.eq_of_mul_eq_mul_left hdpos (by nlinarith)
   simp only [w, h₁, h₂, h₃]
@@ -1310,9 +1281,7 @@ theorem diagonal_count_identity (n : ℕ) :
     have hm : d * (n / d) = n := Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd)
     have heq : d < n / d ∧ n / d = 2 * d ↔ n = 2 * d ^ 2 := by
       constructor
-      · rintro ⟨_, hh⟩
-        rw [hh] at hm
-        nlinarith
+      · grind
       · intro hh
         have he : n / d = 2 * d :=
           Nat.eq_of_mul_eq_mul_left hp (by nlinarith)
@@ -1345,8 +1314,8 @@ theorem horizontalMap_spec {n : ℕ} (x : HorizontalData n) :
   simp only [horizontalResidues,Finset.mem_filter,Finset.mem_range] at hm
   refine ⟨(x.1.val:ℤ),(n/x.1.val:ℕ),(x.2.val:ℤ),by omega,by omega,by omega,?_,rfl⟩
   rcases hm.2 with h0 | h0
-  · exact Or.inl (by exact_mod_cast h0)
-  · exact Or.inr (by omega)
+  · grind
+  · grind
 
 theorem horizontalMap_standard {n : ℕ} (x : HorizontalData n) :
     Standard (x.1.val:ℤ) (n/x.1.val:ℕ) 0 (x.2.val:ℤ) := by
@@ -1370,7 +1339,7 @@ theorem horizontalMap_injective {n : ℕ} : Function.Injective (@horizontalMap n
       rfl
 
 theorem lattice_det_eq {n : ℕ} (L : Lattice n) {u v : V}
-    (hs : span u v=L.val) (hp : 0<det u v) : det u v=(n:ℤ) := by
+    (hs : span u v=L.val) (hp : 0<det u v := by simpa [det] using mul_pos ha hb) : det u v=(n:ℤ) := by
   obtain ⟨U,W,hUW,hdet⟩ := L.property
   have hpos : 0≤det U W := by rw [hdet]; positivity
   exact (det_eq_of_span_eq (hs.trans hUW.symm) hp.le hpos).trans hdet
@@ -1381,7 +1350,7 @@ theorem horizontalMap_surjective {n : ℕ} (hn : 0<n) (L : Lattice n)
   have ha : 0<a := lt_of_le_of_lt hd hda
   have hb : 0<b := lt_of_le_of_lt hd hdb
   have hdet : det (a,0) (-d,b)=(n:ℤ) :=
-    lattice_det_eq L hspan (by simpa [det] using mul_pos ha hb)
+    lattice_det_eq L hspan
   have hab : a*b=(n:ℤ) := by simpa [det] using hdet
   let A := a.toNat
   let B := b.toNat
@@ -1390,8 +1359,7 @@ theorem horizontalMap_surjective {n : ℕ} (hn : 0<n) (L : Lattice n)
   have hB : (B:ℤ)=b := Int.toNat_of_nonneg hb.le
   have hD : (D:ℤ)=d := Int.toNat_of_nonneg hd
   have hAp : 0<A := by omega
-  have hprod : A*B=n := by
-    exact_mod_cast (show (A:ℤ)*(B:ℤ)=(n:ℤ) by rw [hA,hB]; exact hab)
+  have hprod : A*B=n := by grind
   have hAm : A∈n.divisors := Nat.mem_divisors.mpr ⟨⟨B,hprod.symm⟩,hn.ne'⟩
   have hdiv : n/A=B := by rw [← hprod,Nat.mul_div_right _ hAp]
   have hres : D∈horizontalResidues A (n/A) := by
@@ -1458,15 +1426,14 @@ theorem rectangleMap_surjective {n : ℕ} (hn : 0<n) (L : Lattice n)
     (hL : Rectangular L.val) : ∃ d, rectangleMap d=L := by
   obtain ⟨a,b,ha,hb,hspan⟩ := hL
   have hdet : det (a,0) (0,b)=(n:ℤ) :=
-    lattice_det_eq L hspan (by simpa [det] using mul_pos ha hb)
+    lattice_det_eq L hspan
   have hab : a*b=(n:ℤ) := by simpa [det] using hdet
   let A := a.toNat
   let B := b.toNat
   have hA : (A:ℤ)=a := Int.toNat_of_nonneg ha.le
   have hB : (B:ℤ)=b := Int.toNat_of_nonneg hb.le
   have hAp : 0<A := by omega
-  have hprod : A*B=n := by
-    exact_mod_cast (show (A:ℤ)*(B:ℤ)=(n:ℤ) by rw [hA,hB]; exact hab)
+  have hprod : A*B=n := by grind
   have hAm : A∈n.divisors := Nat.mem_divisors.mpr ⟨⟨B,hprod.symm⟩,hn.ne'⟩
   have hdiv : n/A=B := by rw [←hprod,Nat.mul_div_right _ hAp]
   refine ⟨⟨A,hAm⟩,?_⟩
@@ -1549,7 +1516,7 @@ theorem normalize_minimal_horizontal {L : Set V} {u v : V} {a c : ℤ}
       nlinarith only [hdiv]
     · simp [lin,b]
   have hspan : span (a,c) (-d,b) = L := by
-    have hh := span_change (a,c) z 1 0 k 1 (by ring)
+    have hh := span_change (a,c) z 1 0 k 1
     rw [lin_one_zero,hcol] at hh
     exact hh.trans hzs
   have hdet : det (a,c) (-d,b) = det u v := by
@@ -1562,13 +1529,10 @@ theorem normalize_minimal_horizontal {L : Set V} {u v : V} {a c : ℤ}
     rw [← hdet,h] at hh
     simp [det] at hh
   have hnorm := minimal_norm_le hm (hspan ▸ right_mem_span (a,c) (-d,b)) hz0
-  have hab : a ≤ |b| := by
-    simp only [abs_of_nonneg ha.le,abs_of_nonneg hc,abs_neg,abs_of_nonneg hd,
-      max_eq_left hca.le] at hnorm
-    exact (le_max_iff.mp hnorm).resolve_left (not_le.mpr hda)
+  have hab : a ≤ |b| := by grind
   have hba : a ≤ b := by
     by_cases hb : 0 ≤ b
-    · simpa only [abs_of_nonneg hb] using hab
+    · grind
     · have hb' : b ≤ -a := by rw [abs_of_nonpos (le_of_not_ge hb)] at hab; omega
       have hprod₁ := mul_le_mul_of_nonneg_left hda.le hc
       have hprod₂ := mul_lt_mul_of_pos_right hca ha
@@ -1599,9 +1563,7 @@ theorem colored_of_minimal_horizontal {L : Set V} {u v w : V}
     (hs : span u v = L) (hn : 0 < det u v) (hm : Minimal L w)
     (hh : w.2.natAbs < w.1.natAbs) : Black L ∨ White L := by
   rcases w with ⟨a,c⟩
-  have habs : |c| < |a| := by
-    have h := Int.ofNat_lt.mpr hh
-    simpa only [Int.natCast_natAbs] using h
+  have habs : |c| < |a| := by grind
   by_cases ha : 0 ≤ a
   · exact colored_of_minimal_right hs hn hm
       (by simpa only [abs_of_nonneg ha] using habs)
@@ -1639,8 +1601,7 @@ theorem coefficients_zero_of_rectangle {a b c d k l : ℤ}
     · have hlb := mul_le_mul_of_nonneg_right (show l ≤ -1 by omega) hb.le
       have hkc := mul_nonpos_of_nonpos_of_nonneg hk.le hc
       nlinarith only [hy.1,hlb,hkc]
-    · simp only [zero_mul,sub_zero] at hx
-      nlinarith only [hx.1,hka]
+    · grind
     · have hld := mul_nonneg hl.le hd
       nlinarith only [hx.1,hka,hld]
   · rcases lt_trichotomy l 0 with hl | rfl | hl
@@ -1655,8 +1616,7 @@ theorem coefficients_zero_of_rectangle {a b c d k l : ℤ}
     rcases lt_trichotomy l 0 with hl | rfl | hl
     · have hld := mul_nonpos_of_nonpos_of_nonneg hl.le hd
       nlinarith only [hx.2,hka,hld]
-    · simp only [zero_mul,sub_zero] at hx
-      nlinarith only [hx.2,hka]
+    · grind
     · have hlb := mul_le_mul_of_nonneg_right (show 1 ≤ l by omega) hb.le
       have hkc := mul_nonneg hk.le hc
       nlinarith only [hy.2,hlb,hkc]
@@ -2058,7 +2018,7 @@ theorem diagonal_basis_of_minimal {L : Set V} {u v : V} {d : ℤ}
     have hdiv := Int.ediv_mul_add_emod (-z.1) d
     apply Prod.ext <;> dsimp [lin,k,t,e] <;> nlinarith only [hdiv]
   have hsp : span (d,d) (-t,e-t) = L := by
-    have hh := span_change (d,d) z 1 0 k 1 (by ring)
+    have hh := span_change (d,d) z 1 0 k 1
     rw [lin_one_zero,hcol] at hh
     exact hh.trans hzs
   exact ⟨e,t,he,ht,htd,hde,hsp⟩
@@ -2235,11 +2195,6 @@ theorem diagonalMap_missing {n : ℕ} (x : DiagonalData n) :
     ¬ Black (diagonalMap x).val ∧ ¬ White (diagonalMap x).val := by
   obtain ⟨hd, he, ht0, htd, hg⟩ := diagonalData_good x
   exact good_diagonal_missing _ _ _ hd he ht0 htd hg
-
-theorem diagonalMap_minimum {n : ℕ} (x : DiagonalData n) :
-    Minimal (diagonalMap x).val ((x.1.val : ℤ), (x.1.val : ℤ)) := by
-  obtain ⟨hd, he, ht0, htd, hg⟩ := diagonalData_good x
-  exact ((diagonal_square_criterion _ _ _ hd he ht0 htd).mpr hg).1
 
 theorem diagonal_reflection_forces_boundary
     (d e t D E T : ℤ)
@@ -2437,20 +2392,14 @@ theorem divisor_identity : ∀ n : ℕ, 0 < n → 2 * (A368207Lattice.representa
 
 end A368207Final
 
-
-
-
-
 /- Adapted from PrimeNumberTheoremAnd/IEANTN/Chebyshev.lean at 471f10c8164d59ed782680c5cd5d884e632e43c9; Apache License 2.0. This adaptation changes the imports, numerical constants and estimates. -/
 namespace Chebyshev
 
 open Real Finsupp Finset
 open ArithmeticFunction hiding log
 
-
 private lemma Ioc_eq_Icc {N : ℕ} : Ioc 0 N = Icc 1 N := by
   ext n; simp only [mem_Ioc, mem_Icc]; omega
-
 
 noncomputable def T (x : ℝ) : ℝ :=
   ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, log n
@@ -2571,7 +2520,7 @@ private lemma E_nu_expand (y : ℝ) :
   grind [sum_single_index, sum_sub_index]
 
 /-- The classical sandwich `k * ⌊y/k⌋₊ ≤ ⌊y⌋₊ < k * ⌊y/k⌋₊ + k` for `k ≥ 1` and `y ≥ 0`. -/
-private lemma floor_div_bounds {y : ℝ} (hy : 0 ≤ y) {k : ℕ} (hk : 1 ≤ k) :
+private lemma floor_div_bounds {y : ℝ} (hy : 0 ≤ y) {k : ℕ} (hk : 1 ≤ k := by norm_num) :
     k * ⌊y / k⌋₊ ≤ ⌊y⌋₊ ∧ ⌊y⌋₊ < k * ⌊y / k⌋₊ + k := by
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk
   have hdivnn : 0 ≤ y / k := div_nonneg hy hk'.le
@@ -2586,18 +2535,15 @@ private lemma floor_div_bounds {y : ℝ} (hy : 0 ≤ y) {k : ℕ} (hk : 1 ≤ k)
     have : (⌊y⌋₊ : ℝ) < (k : ℝ) * (⌊y / k⌋₊ + 1) := (Nat.floor_le hy).trans_lt hy_lt
     exact_mod_cast this
 
-theorem nu_sum_div_eq_zero : ν.sum (fun n w ↦ w / n) = 0 := by
-  norm_num [ν, add_div, sum_add_index', sub_div, sum_sub_index]
-
 theorem E_nu_eq_one (x : ℝ) (hx : x ∈ Set.Ico 1 6) : E ν x = 1 := by
   obtain ⟨h1, h6⟩ := hx
   have hx0 : (0 : ℝ) ≤ x := by linarith
   simp only [E_nu_expand, Nat.floor_eq_zero.mpr (by linarith : x / 30 < 1)]
   have hflb : 1 ≤ ⌊x⌋₊ := by rwa [Nat.one_le_floor_iff]
   have hfub : ⌊x⌋₊ ≤ 5 := Nat.lt_succ_iff.mp (Nat.floor_lt' (by grind) |>.mpr h6)
-  have h2 := floor_div_bounds hx0 (k := 2) (by norm_num)
-  have h3 := floor_div_bounds hx0 (k := 3) (by norm_num)
-  have h5 := floor_div_bounds hx0 (k := 5) (by norm_num)
+  have h2 := floor_div_bounds hx0 (k := 2)
+  have h3 := floor_div_bounds hx0 (k := 3)
+  have h5 := floor_div_bounds hx0 (k := 5)
   push_cast at h2 h3 h5
   rw [show ⌊x⌋₊ = ⌊x / 2⌋₊ + ⌊x / 3⌋₊ + ⌊x / 5⌋₊ + 1 by omega]
   grind
@@ -2613,9 +2559,9 @@ theorem E_nu_period (x : ℝ) (hx : x ≥ 0) : E ν (x + 30) = E ν x := by
 theorem E_nu_bound (x : ℝ) (hx : x ≥ 0) : 0 ≤ E ν x ∧ E ν x ≤ 1 := by
   have : ∀ y, 0 ≤ y → y < 30 → 0 ≤ E ν y ∧ E ν y ≤ 1 := fun y hy0 hy30 ↦ by
     simp only [E_nu_expand, Nat.floor_eq_zero.mpr (by linarith : y / 30 < 1), Nat.cast_zero, add_zero]
-    have h2 := floor_div_bounds hy0 (k := 2) (by norm_num)
-    have h3 := floor_div_bounds hy0 (k := 3) (by norm_num)
-    have h5 := floor_div_bounds hy0 (k := 5) (by norm_num)
+    have h2 := floor_div_bounds hy0 (k := 2)
+    have h3 := floor_div_bounds hy0 (k := 3)
+    have h5 := floor_div_bounds hy0 (k := 5)
     push_cast at h2 h3 h5
     have hfy : ⌊y⌋₊ < 30 := Nat.floor_lt' (by norm_num) |>.mpr (by exact_mod_cast hy30)
     have hlb : ⌊y/2⌋₊ + ⌊y/3⌋₊ + ⌊y/5⌋₊ ≤ ⌊y⌋₊ := by omega
@@ -2770,11 +2716,7 @@ theorem psi_diff_upper (x : ℝ) (hx : 30 ≤ x) : ψ x - ψ (x / 6) ≤ a * x +
   have h2 := abs_sub_le_iff.mp (U_bound x hx)
   linarith [psi_diff_le_weighted x (by linarith), h2.2]
 
-
 end Chebyshev
-
-
-
 
 namespace BacherPrimeGap
 open Real Chebyshev
@@ -2841,178 +2783,63 @@ theorem large_interval (x : ℝ) (hx : 600000000 ≤ x) :
   exact hh.false
 end BacherPrimeGap
 
-
-
-
 namespace BacherPrimeGap
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_13 : Nat.Prime 13 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_17 : Nat.Prime 17 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_23 : Nat.Prime 23 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_31 : Nat.Prime 31 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_43 : Nat.Prime 43 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_59 : Nat.Prime 59 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_79 : Nat.Prime 79 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_109 : Nat.Prime 109 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_151 : Nat.Prime 151 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_211 : Nat.Prime 211 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_293 : Nat.Prime 293 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_409 : Nat.Prime 409 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_571 : Nat.Prime 571 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_797 : Nat.Prime 797 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_1109 : Nat.Prime 1109 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_1549 : Nat.Prime 1549 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_2161 : Nat.Prime 2161 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_3023 : Nat.Prime 3023 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_4231 : Nat.Prime 4231 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_5923 : Nat.Prime 5923 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_8291 : Nat.Prime 8291 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_11597 : Nat.Prime 11597 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_16231 : Nat.Prime 16231 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_22721 : Nat.Prime 22721 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_31799 : Nat.Prime 31799 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_44507 : Nat.Prime 44507 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_62303 : Nat.Prime 62303 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_87223 : Nat.Prime 87223 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_122099 : Nat.Prime 122099 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_170927 : Nat.Prime 170927 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_239297 : Nat.Prime 239297 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_335009 : Nat.Prime 335009 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_469009 : Nat.Prime 469009 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_656609 : Nat.Prime 656609 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_919249 : Nat.Prime 919249 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_1286941 : Nat.Prime 1286941 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_1801717 : Nat.Prime 1801717 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_2522393 : Nat.Prime 2522393 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_3531347 : Nat.Prime 3531347 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_4943843 : Nat.Prime 4943843 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_6921353 : Nat.Prime 6921353 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_9689891 : Nat.Prime 9689891 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_13565833 : Nat.Prime 13565833 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_18992161 : Nat.Prime 18992161 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_26589023 : Nat.Prime 26589023 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_37224613 : Nat.Prime 37224613 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_52114453 : Nat.Prime 52114453 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_72960233 : Nat.Prime 72960233 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_102144299 : Nat.Prime 102144299 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_143002009 : Nat.Prime 143002009 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_200202799 : Nat.Prime 200202799 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_280283881 : Nat.Prime 280283881 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_392397427 : Nat.Prime 392397427 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_549356387 : Nat.Prime 549356387 := by norm_num1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private theorem cert_769098931 : Nat.Prime 769098931 := by norm_num1
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 theorem small_interval {n : ℕ} (h : 11 ≤ n) (hmax : n < 600000000) :
     ∃ r : ℕ, r.Prime ∧ n < r ∧ 5*r < 7*n := by
   by_cases h13 : n < 13
@@ -3128,7 +2955,6 @@ theorem small_interval {n : ℕ} (h : 11 ≤ n) (hmax : n < 600000000) :
   omega
 end BacherPrimeGap
 
-
 namespace OMA.S_oeis_a368460
 
 open A368207Boundary
@@ -3190,7 +3016,6 @@ theorem two_witnesses {n : ℕ} (hp : (prime n).Prime) (hq : (prime (n+1)).Prime
          p*q, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨h1.le, h2⟩, hm⟩, h1.ne⟩
 
 end OMA.S_oeis_a368460
-
 
 namespace OMA.S_oeis_a368460
 

@@ -1,10 +1,7 @@
 import OMAStatements.S_oeis_a272397
 import Mathlib
 
-
-
 open Finset PowerSeries
-
 
 namespace KR9
 
@@ -24,14 +21,14 @@ lemma q_pow_ne_zero (k : ℕ) : q ^ k ≠ 0 := pow_ne_zero _ q_ne_zero
 lemma coeff_q_pow (k : ℕ) (i : ℤ) : (q ^ k).coeff i = if i = k then 1 else 0 := by
   rw [q_pow, HahnSeries.coeff_single]; split_ifs <;> simp_all
 
-lemma q_pow_sub_ne {a b : ℕ} (h : a ≠ b) : q ^ a - q ^ b ≠ 0 := by
+lemma q_pow_sub_ne {a b : ℕ} (h : a ≠ b := by omega) : q ^ a - q ^ b ≠ 0 := by
   intro h0
   have := congrArg (fun x : K => x.coeff (a : ℤ)) h0
   simp only [HahnSeries.coeff_sub, coeff_q_pow, HahnSeries.coeff_zero] at this
   have hb : ((a : ℤ) = (b : ℤ)) = False := by simp [h]
   simp [hb] at this
 
-lemma one_sub_q_pow_ne {d : ℕ} (h : d ≠ 0) : (1 : K) - q ^ d ≠ 0 := by
+lemma one_sub_q_pow_ne {d : ℕ} (h : d ≠ 0 := by omega) : (1 : K) - q ^ d ≠ 0 := by
   have := q_pow_sub_ne (a := 0) (b := d) (Ne.symm h)
   simpa using this
 
@@ -84,7 +81,7 @@ lemma small_prod {ι : Type*} (s : Finset ι) (f : ι → K) (h : ∀ i ∈ s, S
     rw [Finset.prod_insert ha]
     simpa using small_mul (h a (mem_insert_self _ _)) (ih fun i hi => h i (mem_insert_of_mem hi))
 
-lemma small_coeff {L : ℤ} {x : K} (hx : Small L x) {i : ℤ} (hi : i < L) : x.coeff i = 0 :=
+lemma small_coeff {L : ℤ} {x : K} (hx : Small L x) {i : ℤ} (hi : i < L := by omega) : x.coeff i = 0 :=
   HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le (by exact_mod_cast hi) hx)
 
 lemma small_of_coeff {L : ℤ} {x : K} (h : ∀ i < L, x.coeff i = 0) : Small L x := by
@@ -96,9 +93,6 @@ lemma small_of_coeff {L : ℤ} {x : K} (h : ∀ i < L, x.coeff i = 0) : Small L 
       exact hx (HahnSeries.coeff_order_eq_zero.1 (h _ (not_le.1 hc)))
     rw [← HahnSeries.order_eq_orderTop_of_ne_zero hx]
     exact_mod_cast this
-
-lemma small_iff {L : ℤ} {x : K} : Small L x ↔ ∀ i < L, x.coeff i = 0 :=
-  ⟨fun h _ hi => small_coeff h hi, small_of_coeff⟩
 
 /-- every Laurent series is bounded below -/
 lemma exists_small (x : K) : ∃ v : ℤ, Small v x := by
@@ -122,18 +116,18 @@ lemma exists_small_finset {ι : Type*} (s : Finset ι) (f : ι → K) :
     · exact small_mono (min_le_right _ _) hw
     · exact small_mono (min_le_left _ _) (hv i hi)
 
-lemma small_inv {L : ℤ} {u : K} (hL : 1 ≤ L) (hu : Small L (u - 1)) :
+lemma small_inv {L : ℤ} {u : K} (hu : Small L (u - 1)) (hL : 1 ≤ L := by exact_mod_cast hL1) :
     Small 0 u⁻¹ ∧ Small L (u⁻¹ - 1) := by
   have h0 : Small 0 u := by
     have := small_add (small_mono (by omega) hu) small_one
     simpa using this
   have hu0 : u ≠ 0 := by
     intro h; rw [h] at hu
-    have := small_coeff hu (i := 0) (by omega)
+    have := small_coeff hu (i := 0)
     simp at this
   -- orderTop u = 0
   have hc : u.coeff 0 = 1 := by
-    have := small_coeff hu (i := 0) (by omega)
+    have := small_coeff hu (i := 0)
     simp [sub_eq_zero] at this
     simpa using this
   have hord : u.orderTop = 0 := by
@@ -157,15 +151,6 @@ lemma small_mul_left {L : ℤ} {x y : K} (hx : Small 0 x) (hy : Small L y) : Sma
 
 lemma small_mul_right {L : ℤ} {x y : K} (hx : Small L x) (hy : Small 0 y) : Small L (x * y) := by
   simpa using small_mul hx hy
-
-/-- if `x ≡ x'` and `y ≡ y'` modulo `q^L` (all power series) then `x y ≡ x' y'` -/
-lemma small_mul_congr {L : ℤ} {x x' y y' : K} (hx : Small 0 x) (hy' : Small 0 y')
-    (h1 : Small L (x - x')) (h2 : Small L (y - y')) : Small L (x * y - x' * y') := by
-  have : x * y - x' * y' = x * (y - y') + (x - x') * y' := by ring
-  rw [this]
-  exact small_add (small_mul_left hx h2) (small_mul_right h1 hy')
-
-
 
 /-! ## Truncated equality of power series -/
 
@@ -229,8 +214,7 @@ lemma Adm.mono {d : ℕ → ℕ} (hd : Adm d) {i j : ℕ} (h : i ≤ j) : d i �
   | succ j ih =>
     rcases Nat.lt_or_ge i (j + 1) with h' | h'
     · exact le_trans (ih (by omega)) (hd j).2
-    · have : i = j + 1 := by omega
-      subst this; exact le_rfl
+    · grind
 
 lemma Adm.shift {d : ℕ → ℕ} (hd : Adm d) (J : ℕ) : Adm (fun j => d (j + J)) := by
   intro j
@@ -278,8 +262,7 @@ lemma pinf_tail {d : ℕ → ℕ} (hd : Adm d) (J : ℕ) :
     rw [ih, pinf_step (hd.shift J)]
     unfold fprod; rw [Finset.prod_range_succ]
     simp only [zero_add]
-    have : (fun j => d (j + 1 + J)) = fun j => d (j + (J + 1)) := by
-      funext j; congr 1; omega
+    have : (fun j => d (j + 1 + J)) = fun j => d (j + (J + 1)) := by grind
     rw [this]; ring
 
 lemma pinf_eqUpTo_one {d : ℕ → ℕ} (hd : Adm d) {m : ℕ} (hm : m < d 0) :
@@ -287,16 +270,10 @@ lemma pinf_eqUpTo_one {d : ℕ → ℕ} (hd : Adm d) {m : ℕ} (hm : m < d 0) :
   refine (pinf_eqUpTo hd (m := m) (J := m + 1) le_rfl).trans ?_
   exact eqUpTo_prod_one_sub _ _ (fun j _ => lt_of_lt_of_le hm (hd.mono (Nat.zero_le j)))
 
-lemma constantCoeff_pinf {d : ℕ → ℕ} (hd : Adm d) : constantCoeff (pinf d) = 1 := by
-  have := pinf_eqUpTo_one hd (m := 0) (by have := hd.ge 0; omega) 0 le_rfl
-  rw [← coeff_zero_eq_constantCoeff_apply]; simpa using this
-
 /-- arithmetic progressions `b, b+s, b+2s, ...` -/
 lemma adm_ap {b s : ℕ} (hb : 1 ≤ b) (hs : 1 ≤ s) : Adm (fun j => b + s * j) := by
   intro j
-  refine ⟨?_, ?_⟩
-  · nlinarith
-  · nlinarith
+  refine ⟨?_, ?_⟩ <;> nlinarith
 
 end KR9
 
@@ -338,21 +315,21 @@ lemma small_ofPS_sub {m : ℕ} {f g : ℚ⟦X⟧} (h : EqUpTo m f g) :
 lemma eq_of_small_all {x : K} (h : ∀ L : ℕ, Small L x) : x = 0 := by
   ext i
   rcases lt_or_ge i 0 with h0 | h0
-  · exact small_coeff (h 0) (by omega)
+  · exact small_coeff (h 0)
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h0
-    exact small_coeff (h (n + 1)) (by omega)
+    exact small_coeff (h (n + 1))
 
 /-- `(q^b ; q^s)_∞` -/
 noncomputable def P (b s : ℕ) : K := ofPS (pinf (fun j => b + s * j))
 
-lemma P_step {b s : ℕ} (hb : 1 ≤ b) (hs : 1 ≤ s) : P b s = (1 - q ^ b) * P (b + s) s := by
+lemma P_step {b s : ℕ} (hb : 1 ≤ b := by omega) (hs : 1 ≤ s := by norm_num) : P b s = (1 - q ^ b) * P (b + s) s := by
   unfold P
   rw [pinf_step (adm_ap hb hs)]
   simp only [map_mul, map_sub, map_one, map_pow, ofPS_X, mul_zero, add_zero]
   congr 3
   funext j; ring
 
-lemma P_tail {b s : ℕ} (hb : 1 ≤ b) (hs : 1 ≤ s) (J : ℕ) :
+lemma P_tail {b s : ℕ} (hb : 1 ≤ b) (J : ℕ) (hs : 1 ≤ s := by norm_num) :
     P b s = (∏ j ∈ range J, (1 - q ^ (b + s * j))) * P (b + s * J) s := by
   unfold P
   rw [pinf_tail (adm_ap hb hs) J]
@@ -360,7 +337,7 @@ lemma P_tail {b s : ℕ} (hb : 1 ≤ b) (hs : 1 ≤ s) (J : ℕ) :
   congr 3
   funext j; ring
 
-lemma P_small {b s : ℕ} (hb : 1 ≤ b) (hs : 1 ≤ s) : Small b (P b s - 1) := by
+lemma P_small {b s : ℕ} (hs : 1 ≤ s) (hb : 1 ≤ b := by omega) : Small b (P b s - 1) := by
   have h := pinf_eqUpTo_one (adm_ap hb hs) (m := b - 1) (by simp; omega)
   have := small_ofPS_sub h
   rw [map_one] at this
@@ -370,9 +347,9 @@ lemma P_small {b s : ℕ} (hb : 1 ≤ b) (hs : 1 ≤ s) : Small b (P b s - 1) :=
 
 lemma P_ps (b s : ℕ) : Small 0 (P b s) := small_ofPS _
 
-lemma P_ne_zero {b s : ℕ} (hb : 1 ≤ b) (hs : 1 ≤ s) : P b s ≠ 0 := by
+lemma P_ne_zero {b s : ℕ} (hb : 1 ≤ b := by norm_num) (hs : 1 ≤ s := by norm_num) : P b s ≠ 0 := by
   intro h
-  have := small_coeff (P_small hb hs) (i := 0) (by omega)
+  have := small_coeff (P_small hs hb) (i := 0)
   rw [h] at this; simp at this
 
 end KR9
@@ -380,7 +357,6 @@ end KR9
 namespace KR9
 open Finset
 section DDgen
-
 
 variable {F : Type*} [Field F]
 
@@ -396,19 +372,17 @@ lemma ddi_self (z : ℕ → F) (f : ℕ → F) (i : ℕ) : ddi z f i i = f i := 
   simp [ddi, lw]
 
 /-- removing the left end point -/
-lemma lw_left {z : ℕ → F} {n i j k : ℕ} (hz : Inj z n) (hj : j ≤ n) (hik : i < k) (hkj : k ≤ j) :
+lemma lw_left {z : ℕ → F} {n i j k : ℕ} (hz : Inj z n) (hj : j ≤ n) (hkj : k ≤ j) (hik : i < k := by omega) :
     (z k - z i) * lw z i j k = lw z (i + 1) j k := by
   unfold lw
-  have : (Icc i j).erase k = insert i ((Icc (i + 1) j).erase k) := by
-    ext x; simp only [mem_erase, mem_Icc, mem_insert]; omega
+  have : (Icc i j).erase k = insert i ((Icc (i + 1) j).erase k) := by grind
   rw [this, prod_insert (by simp), mul_inv, ← mul_assoc, mul_inv_cancel₀ (hz k (by omega) i (by omega) (by omega)), one_mul]
 
 /-- removing the right end point -/
 lemma lw_right {z : ℕ → F} {n i j k : ℕ} (hz : Inj z n) (hj : j ≤ n) (hik : i ≤ k) (hkj : k < j) :
     (z k - z j) * lw z i j k = lw z i (j - 1) k := by
   unfold lw
-  have : (Icc i j).erase k = insert j ((Icc i (j - 1)).erase k) := by
-    ext x; simp only [mem_erase, mem_Icc, mem_insert]; omega
+  have : (Icc i j).erase k = insert j ((Icc i (j - 1)).erase k) := by grind
   rw [this, prod_insert (by simp; omega), mul_inv, ← mul_assoc, mul_inv_cancel₀ (hz k (by omega) j hj (by omega)), one_mul]
 
 lemma sum_Icc_split_left (f : ℕ → F) {i j : ℕ} (h : i ≤ j) :
@@ -438,7 +412,7 @@ lemma ddi_one {z : ℕ → F} {n : ℕ} (hz : Inj z n) :
     congr 1
     · rw [sum_Icc_split_left _ (by omega : i ≤ j), sub_self, zero_mul, zero_add]
       exact sum_congr rfl fun k hk => by
-        rw [mem_Icc] at hk; exact lw_left hz hjn (by omega) hk.2
+        rw [mem_Icc] at hk; exact lw_left hz hjn hk.2
     · rw [sum_Icc_split_right _ (by omega : i < j), sub_self, zero_mul, zero_add]
       exact sum_congr rfl fun k hk => by
         rw [mem_Icc] at hk; exact lw_right hz hjn hk.1 (by omega)
@@ -468,7 +442,7 @@ lemma ddi_linear {z : ℕ → F} {n : ℕ} (hz : Inj z n) (f : ℕ → F) (α β
   rw [sum_Icc_split_left _ (by omega : i ≤ j), sub_self, zero_mul, mul_zero, mul_zero, zero_add,
     mul_sum]
   exact sum_congr rfl fun k hk => by
-    rw [mem_Icc] at hk; rw [lw_left hz hjn (by omega) hk.2]
+    rw [mem_Icc] at hk; rw [lw_left hz hjn hk.2]
 
 end DDgen
 end KR9
@@ -529,8 +503,7 @@ lemma Q9_mul_hb : ∀ J m, Q9 m * hb J m = ∏ i ∈ range m, (1 - q ^ (9 * (J +
       ring
     have e2 : ∏ i ∈ range (m + 1), (1 - q ^ (9 * (J + 1 + i))) = R * (1 - q ^ (9 * (J + 1 + m))) := by
       rw [prod_range_succ]
-    have e3 : q ^ (9 * (J + 1 + m)) = q ^ (9 * J) * q ^ (9 * (m + 1)) := by
-      rw [← pow_add]; congr 1; ring
+    have e3 : q ^ (9 * (J + 1 + m)) = q ^ (9 * J) * q ^ (9 * (m + 1)) := by grind
     rw [hrec, mul_add, h1, e1, e2, e3, hQ]
     have : Q9 m * (1 - q ^ (9 * (m + 1))) * (q ^ (9 * J) * hb (J + 1) m) =
         q ^ (9 * J) * (1 - q ^ (9 * (m + 1))) * (Q9 m * hb (J + 1) m) := by ring
@@ -542,7 +515,7 @@ lemma Q9_small (m : ℕ) : Small 9 (Q9 m - 1) := by
   have := small_prod_one_sub (range m) (fun i => 9 * (i + 1)) 9 (fun i _ => by omega)
   simpa using this
 
-lemma Q9_inv (m : ℕ) : Small 0 (Q9 m)⁻¹ ∧ Small 9 ((Q9 m)⁻¹ - 1) := small_inv (by norm_num) (Q9_small m)
+lemma Q9_inv (m : ℕ) : Small 0 (Q9 m)⁻¹ ∧ Small 9 ((Q9 m)⁻¹ - 1) := small_inv (Q9_small m) (by norm_num)
 
 lemma Q9_ne_zero (m : ℕ) : Q9 m ≠ 0 := by
   intro h; have := small_coeff (Q9_small m) (i := 0) (by norm_num)
@@ -565,7 +538,7 @@ noncomputable def FJ (J k : ℕ) : K := (∏ j ∈ range J, ((1 - q ^ (a k + 9 *
 
 variable {a b n L c}
 
-lemma ell_eq (hc : ∀ k ≤ n, a k + b k = c) (J : ℕ) {k : ℕ} (hk : k ≤ n) :
+lemma ell_eq (hc : ∀ k ≤ n, a k + b k = c) (J : ℕ) {k : ℕ} (hk : k ≤ n := by omega) :
     (1 - q ^ (a k + 9 * J)) * (1 - q ^ (b k + 9 * J)) =
       (1 + q ^ (c + 18 * J)) - q ^ (9 * J) * zz a b k := by
   unfold zz
@@ -573,23 +546,23 @@ lemma ell_eq (hc : ∀ k ≤ n, a k + b k = c) (J : ℕ) {k : ℕ} (hk : k ≤ n
     rw [← pow_add, ← hc k hk]; ring_nf
   rw [this]; ring_nf
 
-lemma ell_small (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (J : ℕ) {k : ℕ} (hk : k ≤ n) :
+lemma ell_small (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (J : ℕ) {k : ℕ} (hk : k ≤ n := by omega) :
     Small L ((1 - q ^ (a k + 9 * J)) * (1 - q ^ (b k + 9 * J)) - 1) := by
   have := small_prod_one_sub ({0, 1} : Finset ℕ) (fun i => if i = 0 then a k + 9 * J else b k + 9 * J)
     L (fun i _ => by have := hL k hk; split_ifs <;> omega)
   simpa [prod_pair] using this
 
-lemma ell_ne (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L) (J : ℕ) {k : ℕ} (hk : k ≤ n) :
+lemma ell_ne (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L) (J : ℕ) {k : ℕ} (hk : k ≤ n := by omega) :
     (1 - q ^ (a k + 9 * J)) * (1 - q ^ (b k + 9 * J)) ≠ 0 := by
   intro h
-  have := small_coeff (ell_small hL J hk) (i := 0) (by omega)
+  have := small_coeff (ell_small hL J hk) (i := 0)
   rw [h] at this; simp at this
 
 lemma FJ_succ' (J k : ℕ) :
     FJ a b (J + 1) k = FJ a b J k * ((1 - q ^ (a k + 9 * J)) * (1 - q ^ (b k + 9 * J)))⁻¹ := by
   unfold FJ; rw [prod_range_succ, mul_inv]
 
-lemma FJ_succ (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L) (J : ℕ) {k : ℕ} (hk : k ≤ n) :
+lemma FJ_succ (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L) (J : ℕ) {k : ℕ} (hk : k ≤ n := by omega) :
     FJ a b J k = ((1 - q ^ (a k + 9 * J)) * (1 - q ^ (b k + 9 * J))) * FJ a b (J + 1) k := by
   rw [FJ_succ', mul_comm (FJ a b J k), ← mul_assoc, mul_inv_cancel₀ (ell_ne hL hL1 J hk), one_mul]
 
@@ -613,7 +586,7 @@ lemma FJ_small (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L) (J : 
   have hs := small_prod_sub_one (range J)
     (fun j => (1 - q ^ (a k + 9 * j)) * (1 - q ^ (b k + 9 * j))) (L := L) (by positivity)
     (fun j _ => ell_small hL j hk)
-  exact (small_inv (by exact_mod_cast hL1) hs).1
+  exact (small_inv hs).1
 
 /-- the main induction -/
 lemma est_J (hz : Inj (zz a b) n) (hc : ∀ k ≤ n, a k + b k = c)
@@ -640,10 +613,10 @@ lemma est_J (hz : Inj (zz a b) n) (hc : ∀ k ≤ n, a k + b k = c)
     | zero =>
       intro i hi
       simp only [add_zero, ddi_self]
-      have hF := FJ_succ hL hL1 J (k := i) (by omega)
-      have hinv := small_inv (by exact_mod_cast hL1) (ell_small hL J (k := i) (by omega))
+      have hF := FJ_succ hL hL1 J (k := i)
+      have hinv := small_inv (ell_small hL J (k := i))
       have hFJ : FJ a b (J + 1) i = FJ a b J i * ((1 - q ^ (a i + 9 * J)) * (1 - q ^ (b i + 9 * J)))⁻¹ := by
-        rw [hF, mul_comm, ← mul_assoc, inv_mul_cancel₀ (ell_ne hL hL1 J (by omega)), one_mul]
+        rw [hF, mul_comm, ← mul_assoc, inv_mul_cancel₀ (ell_ne hL hL1 J), one_mul]
       refine ⟨FJ_small hL hL1 _ (by omega), ?_⟩
       have h1 := (ih 0 i (by omega)).2
       rw [add_zero, ddi_self, hb_zero] at h1
@@ -670,14 +643,13 @@ lemma est_J (hz : Inj (zz a b) n) (hc : ∀ k ≤ n, a k + b k = c)
           unfold ddi
           refine sum_congr rfl fun k hk => ?_
           rw [mem_Icc] at hk
-          rw [FJ_succ hL hL1 J (k := k) (by omega), ell_eq hc J (k := k) (by omega)]
-        rw [e2, ddi_linear hz _ _ _ (by omega) hid, ← ell_eq hc J (k := i) (by omega)]
-      have hℓne : ℓ ≠ 0 := ell_ne hL hL1 J (by omega)
-      have hinv := small_inv (by exact_mod_cast hL1) (ell_small hL J (k := i) (by omega))
+          rw [FJ_succ hL hL1 J (k := k), ell_eq hc J (k := k)]
+        rw [e2, ddi_linear hz _ _ _ (by omega) hid, ← ell_eq hc J (k := i)]
+      have hℓne : ℓ ≠ 0 := ell_ne hL hL1 J
+      have hinv := small_inv (ell_small hL J (k := i))
       have hsolve : ddi (zz a b) (FJ a b (J + 1)) i (i + (d + 1)) =
           (ddi (zz a b) (FJ a b J) i (i + (d + 1)) +
-            q ^ (9 * J) * ddi (zz a b) (FJ a b (J + 1)) (i + 1) (i + (d + 1))) * ℓ⁻¹ := by
-        rw [hrel]; field_simp; ring
+            q ^ (9 * J) * ddi (zz a b) (FJ a b (J + 1)) (i + 1) (i + (d + 1))) * ℓ⁻¹ := by grind
       have hA := ih (d + 1) i hid
       have hB := ihd (i + 1) (by omega)
       have hidx : i + 1 + d = i + (d + 1) := by ring
@@ -714,19 +686,18 @@ lemma tail_approx (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L) (J
     Small (L + 9 * J) ((P (a k) 9 * P (b k) 9)⁻¹ - FJ a b J k) := by
   have ha1 : 1 ≤ a k := le_trans hL1 (hL k hk).1
   have hb1 : 1 ≤ b k := le_trans hL1 (hL k hk).2
-  have hPa := P_tail ha1 (by norm_num : 1 ≤ 9) J
-  have hPb := P_tail hb1 (by norm_num : 1 ≤ 9) J
+  have hPa := P_tail ha1 J (by norm_num : 1 ≤ 9)
+  have hPb := P_tail hb1 J (by norm_num : 1 ≤ 9)
   set u := P (a k + 9 * J) 9 * P (b k + 9 * J) 9 with hu
-  have hsa := P_small (b := a k + 9 * J) (by omega) (by norm_num : 1 ≤ 9)
-  have hsb := P_small (b := b k + 9 * J) (by omega) (by norm_num : 1 ≤ 9)
+  have hsa := P_small (b := a k + 9 * J) (by norm_num : 1 ≤ 9)
+  have hsb := P_small (b := b k + 9 * J) (by norm_num : 1 ≤ 9)
   have hu1 : Small (L + 9 * J) (u - 1) := by
-    have e : u - 1 = (P (a k + 9 * J) 9 - 1) * P (b k + 9 * J) 9 + (P (b k + 9 * J) 9 - 1) := by
-      rw [hu]; ring
+    have e : u - 1 = (P (a k + 9 * J) 9 - 1) * P (b k + 9 * J) 9 + (P (b k + 9 * J) 9 - 1) := by grind
     rw [e]
     refine small_add (small_mul_right (small_mono ?_ hsa) (P_ps _ _)) (small_mono ?_ hsb)
-    · have := (hL k hk).1; push_cast; omega
-    · have := (hL k hk).2; push_cast; omega
-  have hinv := small_inv (by push_cast; omega) hu1
+    · grind
+    · grind
+  have hinv := small_inv hu1 (by push_cast; omega)
   have hF : (P (a k) 9 * P (b k) 9)⁻¹ = FJ a b J k * u⁻¹ := by
     rw [hPa, hPb, FJ, hu, prod_mul_distrib]
     rw [show ((∏ j ∈ range J, (1 - q ^ (a k + 9 * j))) * P (a k + 9 * J) 9 *
@@ -741,13 +712,12 @@ lemma tail_approx (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L) (J
 
 /-- **Estimate** (Xia, Lemma 2.2, coefficientwise form) -/
 theorem est_inf (hz : Inj (zz a b) n) (hc : ∀ k ≤ n, a k + b k = c)
-    (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L) :
+    (hL : ∀ k ≤ n, L ≤ a k ∧ L ≤ b k) (hL1 : 1 ≤ L := by omega) :
     Small 0 (∑ k ∈ Icc 0 n, (P (a k) 9 * P (b k) 9)⁻¹ * lw (zz a b) 0 n k) ∧
     Small L (∑ k ∈ Icc 0 n, (P (a k) 9 * P (b k) 9)⁻¹ * lw (zz a b) 0 n k - (Q9 n)⁻¹) := by
   obtain ⟨v, hv⟩ := exists_small_finset (Icc 0 n) (fun k => lw (zz a b) 0 n k)
   set J : ℕ := Int.toNat ((L : ℤ) - v) + L with hJ
-  have hJ1 : (L : ℤ) - v ≤ 9 * J := by
-    have := Int.self_le_toNat ((L : ℤ) - v); push_cast [hJ]; omega
+  have hJ1 : (L : ℤ) - v ≤ 9 * J := by grind
   have hJ2 : (L : ℤ) ≤ 9 * J := by push_cast [hJ]; omega
   set D := ∑ k ∈ Icc 0 n, (P (a k) 9 * P (b k) 9)⁻¹ * lw (zz a b) 0 n k
   have hDJ : Small (L + 9 * J + v) (D - ddi (zz a b) (FJ a b J) 0 n) := by
@@ -784,13 +754,12 @@ lemma mem_ap {s len e : ℕ} : e ∈ ap s len ↔ s ≤ e ∧ e < s + 3 * len �
 lemma ap_eq_image (s len : ℕ) : ap s len = (range len).image (fun k => s + 3 * k) := by
   ext e; simp only [mem_ap, mem_image, mem_range]; constructor
   · rintro ⟨h1, h2, h3⟩; exact ⟨(e - s) / 3, by omega, by omega⟩
-  · rintro ⟨k, hk, rfl⟩; omega
+  · grind
 
 lemma ap_card (s len : ℕ) : (ap s len).card = len := by
   rw [ap_eq_image, card_image_of_injective _ (fun a b h => by simp at h; omega), card_range]
 
-lemma Icc_zero_eq_range (n : ℕ) : Icc 0 n = range (n + 1) := by
-  ext; simp only [mem_Icc, mem_range]; omega
+lemma Icc_zero_eq_range (n : ℕ) : Icc 0 n = range (n + 1) := by grind
 
 /-! ## Evaluated products -/
 
@@ -807,13 +776,13 @@ noncomputable def DD (N a0 nn : ℕ) : K :=
 lemma Phi_step {N e : ℕ} (h1 : 1 ≤ e) (h : e < 9 * N) :
     Phi (N + 1) e = Phi N e * (1 - q ^ (9 * N - e)) := by
   unfold Phi
-  have hs := P_step (b := 9 * N - e) (s := 9) (by omega) (by norm_num)
+  have hs := P_step (b := 9 * N - e) (s := 9)
   have e1 : 9 * N - e + 9 = 9 * (N + 1) - e := by omega
   rw [e1] at hs
   rw [hs]
-  have h0 : (1 : K) - q ^ (9 * N - e) ≠ 0 := one_sub_q_pow_ne (by omega)
-  have hP1 := P_ne_zero (b := e) (s := 9) h1 (by norm_num)
-  have hP2 := P_ne_zero (b := 9 * (N + 1) - e) (s := 9) (by omega) (by norm_num)
+  have h0 : (1 : K) - q ^ (9 * N - e) ≠ 0 := one_sub_q_pow_ne
+  have hP1 := P_ne_zero (b := e) (s := 9) h1
+  have hP2 := P_ne_zero (b := 9 * (N + 1) - e) (s := 9) (by omega)
   field_simp
 
 /-- `Ψ(q^e) = 1/(q^e, q^{9-e}; q^9)_∞`, normalised via `Φ_N` -/
@@ -822,7 +791,7 @@ noncomputable def psiN (N e : ℕ) : K := Phi N e * q ^ (e * (N - 1)) / ∏ i �
 noncomputable def Psi (e : ℕ) : K := psiN e e
 
 lemma prod_Ico_ne {e N : ℕ} (he : e % 9 ≠ 0) : ∏ i ∈ Ico 1 N, (q ^ e - q ^ (9 * i)) ≠ 0 :=
-  prod_ne_zero_iff.2 fun i _ => q_pow_sub_ne (by omega)
+  prod_ne_zero_iff.2 fun i _ => q_pow_sub_ne
 
 lemma psiN_succ {N e : ℕ} (h1 : 1 ≤ e) (h : e < 9 * N) (he : e % 9 ≠ 0) :
     psiN (N + 1) e = psiN N e := by
@@ -831,7 +800,7 @@ lemma psiN_succ {N e : ℕ} (h1 : 1 ≤ e) (h : e < 9 * N) (he : e % 9 ≠ 0) :
   rw [Phi_step h1 h, prod_Ico_succ_top (by omega : 1 ≤ M + 1)]
   simp only [Nat.add_sub_cancel]
   have h0 := prod_Ico_ne (N := M + 1) he
-  have h3 : q ^ e - q ^ (9 * (M + 1)) ≠ 0 := q_pow_sub_ne (by omega)
+  have h3 : q ^ e - q ^ (9 * (M + 1)) ≠ 0 := q_pow_sub_ne
   rw [div_eq_div_iff (mul_ne_zero h0 h3) h0]
   have e2 : q ^ (9 * (M + 1)) = q ^ (9 * (M + 1) - e) * q ^ e := by rw [← pow_add]; congr 1; omega
   have e3 : q ^ (e * (M + 1)) = q ^ (e * M) * q ^ e := by rw [← pow_add, Nat.mul_succ]
@@ -845,7 +814,7 @@ lemma psiN_eq {e : ℕ} (h1 : 1 ≤ e) (he : e % 9 ≠ 0) :
   | base => rfl
   | succ M hM ih => rw [psiN_succ h1 (by omega) he, ih]
 
-lemma Phi_Psi {N e : ℕ} (h1 : 1 ≤ e) (h : e < 9 * N) (he : e % 9 ≠ 0) :
+lemma Phi_Psi {N e : ℕ} (h1 : 1 ≤ e) (he : e % 9 ≠ 0 := by omega) (h : e < 9 * N := by omega) :
     Phi N e * q ^ (e * (N - 1)) = Psi e * ∏ i ∈ Ico 1 N, (q ^ e - q ^ (9 * i)) := by
   have key : psiN N e = Psi e := by
     unfold Psi
@@ -858,20 +827,20 @@ lemma Phi_Psi {N e : ℕ} (h1 : 1 ≤ e) (h : e < 9 * N) (he : e % 9 ≠ 0) :
 lemma Psi_shift {e : ℕ} (h1 : 1 ≤ e) (he : e % 9 ≠ 0) : Psi (e + 9) = -q ^ e * Psi e := by
   -- use N = e + 2
   set N := e + 2 with hN
-  have hA := Phi_Psi (N := N) (e := e) h1 (by omega) he
-  have hB := Phi_Psi (N := N) (e := e + 9) (by omega) (by omega) (by omega)
+  have hA := Phi_Psi (N := N) (e := e) h1 he
+  have hB := Phi_Psi (N := N) (e := e + 9) (by omega)
   -- Phi N (e+9) * (1 - q^(9N-e-9)) = Phi N e * (1 - q^e)
-  have hPe := P_step (b := e) (s := 9) h1 (by norm_num)
-  have hPf := P_step (b := 9 * N - (e + 9)) (s := 9) (by omega) (by norm_num)
+  have hPe := P_step (b := e) (s := 9) h1
+  have hPf := P_step (b := 9 * N - (e + 9)) (s := 9)
   have ef : 9 * N - (e + 9) + 9 = 9 * N - e := by omega
   rw [ef] at hPf
   have hPhi : Phi N (e + 9) * (1 - q ^ (9 * N - (e + 9))) = Phi N e * (1 - q ^ e) := by
     unfold Phi
     rw [hPe, hPf]
-    have := P_ne_zero (b := e + 9) (s := 9) (by omega) (by norm_num)
-    have := P_ne_zero (b := 9 * N - e) (s := 9) (by omega) (by norm_num)
-    have := one_sub_q_pow_ne (d := e) (by omega)
-    have := one_sub_q_pow_ne (d := 9 * N - (e + 9)) (by omega)
+    have := P_ne_zero (b := e + 9) (s := 9) (by omega)
+    have := P_ne_zero (b := 9 * N - e) (s := 9) (by omega)
+    have := one_sub_q_pow_ne (d := e)
+    have := one_sub_q_pow_ne (d := 9 * N - (e + 9))
     field_simp
   -- products
   have hprod : ∏ i ∈ Ico 1 N, (q ^ (e + 9) - q ^ (9 * i)) =
@@ -888,7 +857,7 @@ lemma Psi_shift {e : ℕ} (h1 : 1 ≤ e) (he : e % 9 ≠ 0) : Psi (e + 9) = -q ^
     simp only [Nat.sub_self, mul_zero, pow_zero]
     congr 1
     refine prod_nbij (fun i => i - 1) ?_ ?_ ?_ ?_
-    · intro i hi; simp at hi ⊢; omega
+    · grind
     · intro a ha b hb h; simp at ha hb h; omega
     · intro i hi; simp at hi ⊢; exact ⟨i + 1, by omega, by omega⟩
     · intro i hi; rfl
@@ -907,11 +876,10 @@ lemma Psi_shift {e : ℕ} (h1 : 1 ≤ e) (he : e % 9 ≠ 0) : Psi (e + 9) = -q ^
   set Q := q ^ (e * (N - 1)) with hQ
   have h0 : PP ≠ 0 := prod_Ico_ne (N := N - 1) he
   have hx1 : u - 1 ≠ 0 := by
-    have := q_pow_sub_ne (a := e) (b := 0) (by omega); simpa using this
-  have hx2 : (1 : K) - W ≠ 0 := one_sub_q_pow_ne (by omega)
+    have := q_pow_sub_ne (a := e) (b := 0); simpa using this
+  have hx2 : (1 : K) - W ≠ 0 := one_sub_q_pow_ne
   have hZne : Z ≠ 0 := q_pow_ne_zero _
-  have hF : Z * (u - 1) * PP * (1 - W) ≠ 0 := by
-    apply mul_ne_zero (mul_ne_zero (mul_ne_zero hZne hx1) h0) hx2
+  have hF : Z * (u - 1) * PP * (1 - W) ≠ 0 := by grind
   apply mul_right_cancel₀ hF
   linear_combination (-(1 - W)) * hB + (Q * Z) * hPhi + (Z * (1 - u)) * hA + (Z * (u - 1) * Psi e * PP) * hq9
 
@@ -934,17 +902,13 @@ lemma RS_add (P1 P2 : Finset ℕ) (A B : ℕ → K) :
     RS P1 P2 (fun e => A e + B e) = RS P1 P2 A + RS P1 P2 B := by
   unfold RS; rw [← sum_add_distrib]; exact sum_congr rfl fun e _ => by ring
 
-lemma RS_smul (P1 P2 : Finset ℕ) (c : K) (A : ℕ → K) :
-    RS P1 P2 (fun e => c * A e) = c * RS P1 P2 A := by
-  unfold RS; rw [mul_sum]; exact sum_congr rfl fun e _ => by ring
-
 lemma prod_sub_ne {e : ℕ} {S : Finset ℕ} (h : e ∉ S) : ∏ f ∈ S, (q ^ e - q ^ f) ≠ 0 :=
   prod_ne_zero_iff.2 fun f hf => q_pow_sub_ne (fun h' => h (h' ▸ hf))
 
-lemma piece_sum {W1 W2 P1 P2 : Finset ℕ} {A F : ℕ → K} (h1 : P1 ⊆ W1) (h2 : P2 ⊆ W2)
+lemma piece_sum {W1 W2 P1 P2 : Finset ℕ} {A F : ℕ → K}
     (hd : ∀ e ∈ W1, e ∉ W2)
     (hF : ∀ e ∈ W1, F e = A e * (∏ f ∈ W1 \ P1, (q ^ e - q ^ f)) *
-      ∏ f ∈ W2 \ P2, (q ^ e - q ^ f)) :
+      ∏ f ∈ W2 \ P2, (q ^ e - q ^ f)) (h1 : P1 ⊆ W1 := by intro f hf; rw [mem_ap] at hf ⊢; omega) (h2 : P2 ⊆ W2 := by intro f hf; rw [mem_ap] at hf ⊢; omega) :
     RS W1 W2 F = RS P1 P2 A := by
   unfold RS
   rw [← sum_sdiff h1]
@@ -959,15 +923,7 @@ lemma piece_sum {W1 W2 P1 P2 : Finset ℕ} {A F : ℕ → K} (h1 : P1 ⊆ W1) (h
   intro e he
   have heW : e ∈ W1 := h1 he
   rw [hF e heW]
-  have hs1 : W1.erase e = (P1.erase e) ∪ (W1 \ P1) := by
-    ext f; simp only [mem_erase, mem_union, mem_sdiff]; constructor
-    · rintro ⟨hfe, hf⟩
-      by_cases hfp : f ∈ P1
-      · exact Or.inl ⟨hfe, hfp⟩
-      · exact Or.inr ⟨hf, hfp⟩
-    · rintro (⟨hfe, hf⟩ | ⟨hf, hfp⟩)
-      · exact ⟨hfe, h1 hf⟩
-      · exact ⟨fun h => hfp (h ▸ he), hf⟩
+  have hs1 : W1.erase e = (P1.erase e) ∪ (W1 \ P1) := by grind
   have hdisj : Disjoint (P1.erase e) (W1 \ P1) := by
     rw [disjoint_left]; intro f hf hf'; exact (mem_sdiff.1 hf').2 (mem_of_mem_erase hf)
   rw [hs1, prod_union hdisj, ← prod_sdiff h2]
@@ -995,13 +951,9 @@ lemma Pi9_succ (M : ℕ) (t : K) : Pi9 (M + 1) t = Pi9 M t * (t - q ^ (9 * (M + 
 lemma Pi9_shift (M : ℕ) (t : K) : Pi9 (M + 1) (q ^ 9 * t) = q ^ (9 * (M + 1)) * (t - 1) * Pi9 M t := by
   unfold Pi9
   rw [prod_range_succ']
-  have : ∀ i ∈ range M, q ^ 9 * t - q ^ (9 * (i + 1 + 1)) = q ^ 9 * (t - q ^ (9 * (i + 1))) := by
-    intro i _; ring
+  have : ∀ i ∈ range M, q ^ 9 * t - q ^ (9 * (i + 1 + 1)) = q ^ 9 * (t - q ^ (9 * (i + 1))) := by grind
   rw [prod_congr rfl this, prod_mul_distrib, prod_const, card_range]
   ring
-
-lemma Pi9_ne {M e : ℕ} (he : e % 9 ≠ 0) : Pi9 M (q ^ e) ≠ 0 :=
-  prod_ne_zero_iff.2 fun i _ => q_pow_sub_ne (by omega)
 
 /-- numerator of the kernel for `N = M + 1` and `nn = M + d` -/
 noncomputable def AG (M d : ℕ) (t : K) : K := t ^ d * Pi9 M t * (t ^ 2 - q ^ (9 * (M + 1)))
@@ -1011,23 +963,16 @@ lemma ap_refl (M d a0 : ℕ) (htop : a0 + 3 * (M + d) < 9 * (M + 1)) :
       (range (M + d + 1)).image (fun l => 9 * (M + 1) - (a0 + 3 * l)) := by
   ext f; simp only [mem_ap, mem_image, mem_range]; constructor
   · rintro ⟨h1, h2, h3⟩; exact ⟨(9 * (M + 1) - a0 - f) / 3, by omega, by omega⟩
-  · rintro ⟨l, hl, rfl⟩; omega
+  · grind
 
-lemma z_diff {N e f : ℕ} (he : e ≤ 9 * N) (hf : f ≤ 9 * N) :
+lemma z_diff {N e f : ℕ} (he : e ≤ 9 * N := by omega) (hf : f ≤ 9 * N := by omega) :
     q ^ e * (zN N e - zN N f) = (q ^ e - q ^ f) * (q ^ e - q ^ (9 * N - f)) := by
   have h1 : q ^ e * q ^ (9 * N - e) = q ^ (9 * N) := by rw [← pow_add]; congr 1; omega
   have h2 : q ^ f * q ^ (9 * N - f) = q ^ (9 * N) := by rw [← pow_add]; congr 1; omega
   unfold zN; linear_combination h1 - h2
 
-lemma Psi_eq_psiN {N e : ℕ} (h1 : 1 ≤ e) (he : e % 9 ≠ 0) (h : e < 9 * N) :
-    Psi e = psiN N e := by
-  unfold Psi
-  rcases le_total N e with hNe | hNe
-  · exact psiN_eq h1 he N e h hNe
-  · exact (psiN_eq h1 he e N (by omega) hNe).symm
-
-lemma lag_res (M d a0 : ℕ) (ha : 1 ≤ a0) (h3 : a0 % 3 = 1)
-    (htop : a0 + 3 * (M + d) < 9 * (M + 1)) :
+lemma lag_res (M d a0 : ℕ) (ha : 1 ≤ a0 := by omega) (h3 : a0 % 3 = 1 := by omega)
+    (htop : a0 + 3 * (M + d) < 9 * (M + 1) := by omega) :
     RS (ap a0 (M + d + 1)) (ap (9 * (M + 1) - a0 - 3 * (M + d)) (M + d + 1))
       (fun e => AG M d (q ^ e)) = DD (M + 1) a0 (M + d) := by
   have hinj : Function.Injective (fun k : ℕ => a0 + 3 * k) := fun a b h => by
@@ -1046,8 +991,7 @@ lemma lag_res (M d a0 : ℕ) (ha : 1 ≤ a0) (h3 : a0 % 3 = 1)
   have hC := (mul_prod_erase (range (M + d + 1))
     (fun l => q ^ (a0 + 3 * k) - q ^ (9 * (M + 1) - (a0 + 3 * l))) hk).symm
   rw [hC]
-  have hcard : ((range (M + d + 1)).erase k).card = M + d := by
-    rw [card_erase_of_mem hk, card_range]; simp
+  have hcard : ((range (M + d + 1)).erase k).card = M + d := by grind
   have hZ : q ^ ((a0 + 3 * k) * (M + d)) *
       ∏ l ∈ (range (M + d + 1)).erase k, (zN (M + 1) (a0 + 3 * k) - zN (M + 1) (a0 + 3 * l)) =
       (∏ l ∈ (range (M + d + 1)).erase k, (q ^ (a0 + 3 * k) - q ^ (a0 + 3 * l))) *
@@ -1060,8 +1004,8 @@ lemma lag_res (M d a0 : ℕ) (ha : 1 ≤ a0) (h3 : a0 % 3 = 1)
     apply prod_congr rfl
     intro l hl
     have hl' : l < M + d + 1 := mem_range.1 (mem_of_mem_erase hl)
-    exact z_diff (by omega) (by omega)
-  have hPsi := Phi_Psi (N := M + 1) (e := a0 + 3 * k) (by omega) (by omega) (by omega)
+    exact z_diff
+  have hPsi := Phi_Psi (N := M + 1) (e := a0 + 3 * k) (by omega)
   rw [← Pi9_eq_Ico, Nat.add_sub_cancel] at hPsi
   have hsq : q ^ (a0 + 3 * k) * q ^ (9 * (M + 1) - (a0 + 3 * k)) = q ^ (9 * (M + 1)) := by
     rw [← pow_add]; congr 1; omega
@@ -1076,9 +1020,8 @@ lemma lag_res (M d a0 : ℕ) (ha : 1 ≤ a0) (h3 : a0 % 3 = 1)
     have := (mem_erase.1 hl).1; omega)
   have hC' : C' ≠ 0 := prod_ne_zero_iff.2 fun l hl => q_pow_sub_ne (by
     have := mem_range.1 (mem_of_mem_erase hl); omega)
-  have hr0 : q ^ e - r ≠ 0 := q_pow_sub_ne (by omega)
-  have hZ0 : Z ≠ 0 := by
-    intro h0; rw [h0, mul_zero] at hZ; exact mul_ne_zero hB hC' hZ.symm
+  have hr0 : q ^ e - r ≠ 0 := q_pow_sub_ne
+  have hZ0 : Z ≠ 0 := by grind
   have hden : q ^ e * B * ((q ^ e - r) * C') ≠ 0 :=
     mul_ne_zero (mul_ne_zero hq hB) (mul_ne_zero hr0 hC')
   unfold AG
@@ -1091,7 +1034,7 @@ lemma lag_res (M d a0 : ℕ) (ha : 1 ≤ a0) (h3 : a0 % 3 = 1)
 lemma ap_shift9 (s len : ℕ) : ap (s + 9) len = (ap s len).image (· + 9) := by
   ext f; simp only [mem_ap, mem_image]; constructor
   · rintro ⟨h1, h2, h3⟩; exact ⟨f - 9, ⟨by omega, by omega, by omega⟩, by omega⟩
-  · rintro ⟨g, ⟨h1, h2, h3⟩, rfl⟩; omega
+  · grind
 
 lemma prod_shift9 (S : Finset ℕ) (e : ℕ) :
     ∏ f ∈ S.image (· + 9), (q ^ (e + 9) - q ^ f) = q ^ (9 * S.card) * ∏ f ∈ S, (q ^ e - q ^ f) := by
@@ -1107,9 +1050,9 @@ lemma prod_shift9_erase (S : Finset ℕ) {e : ℕ} (he : e ∈ S) :
     (image_erase hinj S e).symm
   rw [this, prod_shift9, card_erase_of_mem he]
 
-lemma tele (s1 s2 len1 len2 : ℕ) (h1 : 1 ≤ s1) (h3 : s1 % 3 = 1) (h2 : s2 % 3 = 2)
+lemma tele (s1 s2 len1 len2 : ℕ)
     (AH AHs : ℕ → K)
-    (hrel : ∀ e ∈ ap s1 len1, q ^ e * AH (e + 9) = AHs e * q ^ (9 * (len1 + len2))) :
+    (hrel : ∀ e ∈ ap s1 len1, q ^ e * AH (e + 9) = AHs e * q ^ (9 * (len1 + len2))) (h1 : 1 ≤ s1 := by omega) (h3 : s1 % 3 = 1 := by omega) (h2 : s2 % 3 = 2 := by omega) :
     RS (ap (s1 + 9) len1) (ap (s2 + 9) len2) AH + RS (ap s1 len1) (ap s2 len2) AHs = 0 := by
   unfold RS
   have hinj : Function.Injective (fun x : ℕ => x + 9) := fun a b h => by simpa using h
@@ -1136,8 +1079,7 @@ namespace KR9
 open Finset
 
 lemma prod3' {a b c : ℕ} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (g : ℕ → K) :
-    ∏ f ∈ ({a, b, c} : Finset ℕ), g f = g a * (g b * g c) := by
-  rw [prod_insert (by simp [hab, hac]), prod_pair hbc]
+    ∏ f ∈ ({a, b, c} : Finset ℕ), g f = g a * (g b * g c) := by grind
 
 lemma prod4' {a b c d : ℕ} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d)
     (hcd : c ≠ d) (g : ℕ → K) :
@@ -1289,31 +1231,31 @@ lemma r1_DD (n : ℕ) :
     intro e he he'; rw [mem_ap] at he he'; omega
   have e1 : RS (ap (3 * n + 4) (n + 4)) (ap (3 * n + 2) (n + 4)) (r1F1 n) = DD (n + 1) (3 * n + 4) (n + 0) :=
     (piece_sum (P1 := ap (3 * n + 4) (n + 0 + 1)) (P2 := ap (9 * (n + 1) - (3 * n + 4) - 3 * (n + 0)) (n + 0 + 1))
-      (A := fun e => AG n 0 (q ^ e)) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)).trans
-      (lag_res (n) 0 (3 * n + 4) (by omega) (by omega) (by omega))
+      (A := fun e => AG n 0 (q ^ e))
+      hd (fun e _ => rfl)).trans
+      (lag_res (n) 0 (3 * n + 4))
   have e2 : RS (ap (3 * n + 4) (n + 4)) (ap (3 * n + 2) (n + 4)) (r1F2 n) = DD (n + 1) (3 * n + 4) (n + 1) :=
     (piece_sum (P1 := ap (3 * n + 4) (n + 1 + 1)) (P2 := ap (9 * (n + 1) - (3 * n + 4) - 3 * (n + 1)) (n + 1 + 1))
-      (A := fun e => AG n 1 (q ^ e)) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)).trans
-      (lag_res (n) 1 (3 * n + 4) (by omega) (by omega) (by omega))
+      (A := fun e => AG n 1 (q ^ e))
+      hd (fun e _ => rfl)).trans
+      (lag_res (n) 1 (3 * n + 4))
   have e3 : RS (ap (3 * n + 4) (n + 4)) (ap (3 * n + 2) (n + 4)) (r1F3 n) = DD (n + 1 + 1) (3 * n + 7) (n + 1 + 0) :=
     (piece_sum (P1 := ap (3 * n + 7) (n + 1 + 0 + 1)) (P2 := ap (9 * (n + 1 + 1) - (3 * n + 7) - 3 * (n + 1 + 0)) (n + 1 + 0 + 1))
-      (A := fun e => AG (n + 1) 0 (q ^ e)) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)).trans
-      (lag_res (n + 1) 0 (3 * n + 7) (by omega) (by omega) (by omega))
+      (A := fun e => AG (n + 1) 0 (q ^ e))
+      hd (fun e _ => rfl)).trans
+      (lag_res (n + 1) 0 (3 * n + 7))
   have e4 : RS (ap (3 * n + 4) (n + 4)) (ap (3 * n + 2) (n + 4)) (r1F4 n) = DD (n + 1 + 1) (3 * n + 7) (n + 1 + 1) :=
     (piece_sum (P1 := ap (3 * n + 7) (n + 1 + 1 + 1)) (P2 := ap (9 * (n + 1 + 1) - (3 * n + 7) - 3 * (n + 1 + 1)) (n + 1 + 1 + 1))
-      (A := fun e => AG (n + 1) 1 (q ^ e)) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)).trans
-      (lag_res (n + 1) 1 (3 * n + 7) (by omega) (by omega) (by omega))
+      (A := fun e => AG (n + 1) 1 (q ^ e))
+      hd (fun e _ => rfl)).trans
+      (lag_res (n + 1) 1 (3 * n + 7))
   have e5 : RS (ap (3 * n + 4) (n + 4)) (ap (3 * n + 2) (n + 4)) (r1F5 n) = RS (ap (3 * n + 4 + 9) (n + 1)) (ap (3 * n + 2 + 9) (n + 1)) (r1AH n) :=
-    piece_sum (A := r1AH n) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)
+    piece_sum (A := r1AH n)
+      hd (fun e _ => rfl)
   have e6 : RS (ap (3 * n + 4) (n + 4)) (ap (3 * n + 2) (n + 4)) (r1F6 n) = RS (ap (3 * n + 4) (n + 1)) (ap (3 * n + 2) (n + 1)) (r1AHs n) :=
-    piece_sum (A := r1AHs n) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)
-  have e7 := tele (3 * n + 4) (3 * n + 2) (n + 1) (n + 1) (by omega) (by omega) (by omega) (r1AH n) (r1AHs n)
+    piece_sum (A := r1AHs n)
+      hd (fun e _ => rfl)
+  have e7 := tele (3 * n + 4) (3 * n + 2) (n + 1) (n + 1) (r1AH n) (r1AHs n)
     (fun e _ => r1_hrel n e)
   have key := RS_congr (P1 := ap (3 * n + 4) (n + 4)) (P2 := ap (3 * n + 2) (n + 4)) (fun e _ => r1_pt n e)
   rw [RS_lin4, RS_add, e1, e2, e3, e4, e5, e6, e7] at key
@@ -1468,31 +1410,31 @@ lemma r2_DD (m : ℕ) :
     intro e he he'; rw [mem_ap] at he he'; omega
   have e1 : RS (ap (3 * m + 4) (m + 5)) (ap (3 * m + 2) (m + 6)) (r2F1 m) = DD (m + 1) (3 * m + 4) (m + 1) :=
     (piece_sum (P1 := ap (3 * m + 4) (m + 1 + 1)) (P2 := ap (9 * (m + 1) - (3 * m + 4) - 3 * (m + 1)) (m + 1 + 1))
-      (A := fun e => AG m 1 (q ^ e)) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)).trans
-      (lag_res (m) 1 (3 * m + 4) (by omega) (by omega) (by omega))
+      (A := fun e => AG m 1 (q ^ e))
+      hd (fun e _ => rfl)).trans
+      (lag_res (m) 1 (3 * m + 4))
   have e2 : RS (ap (3 * m + 4) (m + 5)) (ap (3 * m + 2) (m + 6)) (r2F2 m) = DD (m + 1 + 1) (3 * m + 7) (m + 1 + 0) :=
     (piece_sum (P1 := ap (3 * m + 7) (m + 1 + 0 + 1)) (P2 := ap (9 * (m + 1 + 1) - (3 * m + 7) - 3 * (m + 1 + 0)) (m + 1 + 0 + 1))
-      (A := fun e => AG (m + 1) 0 (q ^ e)) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)).trans
-      (lag_res (m + 1) 0 (3 * m + 7) (by omega) (by omega) (by omega))
+      (A := fun e => AG (m + 1) 0 (q ^ e))
+      hd (fun e _ => rfl)).trans
+      (lag_res (m + 1) 0 (3 * m + 7))
   have e3 : RS (ap (3 * m + 4) (m + 5)) (ap (3 * m + 2) (m + 6)) (r2F3 m) = DD (m + 1 + 1) (3 * m + 7) (m + 1 + 1) :=
     (piece_sum (P1 := ap (3 * m + 7) (m + 1 + 1 + 1)) (P2 := ap (9 * (m + 1 + 1) - (3 * m + 7) - 3 * (m + 1 + 1)) (m + 1 + 1 + 1))
-      (A := fun e => AG (m + 1) 1 (q ^ e)) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)).trans
-      (lag_res (m + 1) 1 (3 * m + 7) (by omega) (by omega) (by omega))
+      (A := fun e => AG (m + 1) 1 (q ^ e))
+      hd (fun e _ => rfl)).trans
+      (lag_res (m + 1) 1 (3 * m + 7))
   have e4 : RS (ap (3 * m + 4) (m + 5)) (ap (3 * m + 2) (m + 6)) (r2F4 m) = DD (m + 1 + 1 + 1) (3 * m + 10) (m + 1 + 1 + 0) :=
     (piece_sum (P1 := ap (3 * m + 10) (m + 1 + 1 + 0 + 1)) (P2 := ap (9 * (m + 1 + 1 + 1) - (3 * m + 10) - 3 * (m + 1 + 1 + 0)) (m + 1 + 1 + 0 + 1))
-      (A := fun e => AG (m + 1 + 1) 0 (q ^ e)) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)).trans
-      (lag_res (m + 1 + 1) 0 (3 * m + 10) (by omega) (by omega) (by omega))
+      (A := fun e => AG (m + 1 + 1) 0 (q ^ e))
+      hd (fun e _ => rfl)).trans
+      (lag_res (m + 1 + 1) 0 (3 * m + 10))
   have e5 : RS (ap (3 * m + 4) (m + 5)) (ap (3 * m + 2) (m + 6)) (r2F5 m) = RS (ap (3 * m + 4 + 9) (m + 2)) (ap (3 * m + 2 + 9) (m + 3)) (r2AH m) :=
-    piece_sum (A := r2AH m) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)
+    piece_sum (A := r2AH m)
+      hd (fun e _ => rfl)
   have e6 : RS (ap (3 * m + 4) (m + 5)) (ap (3 * m + 2) (m + 6)) (r2F6 m) = RS (ap (3 * m + 4) (m + 2)) (ap (3 * m + 2) (m + 3)) (r2AHs m) :=
-    piece_sum (A := r2AHs m) (by intro f hf; rw [mem_ap] at hf ⊢; omega)
-      (by intro f hf; rw [mem_ap] at hf ⊢; omega) hd (fun e _ => rfl)
-  have e7 := tele (3 * m + 4) (3 * m + 2) (m + 2) (m + 3) (by omega) (by omega) (by omega) (r2AH m) (r2AHs m)
+    piece_sum (A := r2AHs m)
+      hd (fun e _ => rfl)
+  have e7 := tele (3 * m + 4) (3 * m + 2) (m + 2) (m + 3) (r2AH m) (r2AHs m)
     (fun e _ => r2_hrel m e)
   have key := RS_congr (P1 := ap (3 * m + 4) (m + 5)) (P2 := ap (3 * m + 2) (m + 6)) (fun e _ => r2_pt m e)
   rw [RS_lin4, RS_add, e1, e2, e3, e4, e5, e6, e7] at key
@@ -1565,19 +1507,19 @@ lemma small_one_sub_q_pow (k : ℕ) : Small 0 (1 - q ^ k) :=
   small_sub small_one (small_mono (by omega) (small_q_pow k))
 
 lemma small_E9 : Small 0 E9 :=
-  small_mul_left (P_ps 9 9) (small_inv (L := 3) (by norm_num)
-    (P_small (b := 3) (s := 3) (by norm_num) (by norm_num))).1
+  small_mul_left (P_ps 9 9) (small_inv (L := 3)
+    (P_small (b := 3) (s := 3) (by norm_num) (by norm_num)) (by norm_num)).1
 
 lemma small_Q3 (n : ℕ) : Small 0 (Q3 n) := by
   have := small_prod (range n) (fun i => 1 - q ^ (3 * (i + 1))) (fun i _ => small_one_sub_q_pow _)
   simpa [Q3] using this
 
 lemma Q3_ne_zero (n : ℕ) : Q3 n ≠ 0 :=
-  prod_ne_zero_iff.2 fun i _ => one_sub_q_pow_ne (by omega)
+  prod_ne_zero_iff.2 fun i _ => one_sub_q_pow_ne
 
 lemma ratio (n : ℕ) : E9 * Q3 n * (Q9 n)⁻¹ = P (9 + 9 * n) 9 * (P (3 + 3 * n) 3)⁻¹ := by
-  have h9 := P_tail (b := 9) (s := 9) (by norm_num) (by norm_num) n
-  have h3 := P_tail (b := 3) (s := 3) (by norm_num) (by norm_num) n
+  have h9 := P_tail (b := 9) (s := 9) (by norm_num) n
+  have h3 := P_tail (b := 3) (s := 3) (by norm_num) n
   have e9 : ∏ j ∈ range n, (1 - q ^ (9 + 9 * j)) = Q9 n :=
     prod_congr rfl fun j _ => by rw [show 9 + 9 * j = 9 * (j + 1) by ring]
   have e3 : ∏ j ∈ range n, (1 - q ^ (3 + 3 * j)) = Q3 n :=
@@ -1587,36 +1529,36 @@ lemma ratio (n : ℕ) : E9 * Q3 n * (Q9 n)⁻¹ = P (9 + 9 * n) 9 * (P (3 + 3 * 
   rw [h9, h3]
   have hQ9 := Q9_ne_zero n
   have hQ3 := Q3_ne_zero n
-  have hP3 := P_ne_zero (b := 3 + 3 * n) (s := 3) (by omega) (by norm_num)
+  have hP3 := P_ne_zero (b := 3 + 3 * n) (s := 3) (by omega)
   field_simp
 
 lemma ratio_small (n : ℕ) : Small ((3 * n + 3 : ℕ) : ℤ) (E9 * Q3 n * (Q9 n)⁻¹ - 1) := by
   rw [ratio]
-  have h9 := P_small (b := 9 + 9 * n) (s := 9) (by omega) (by norm_num)
-  have h3 := small_inv (L := ((3 + 3 * n : ℕ) : ℤ)) (by omega)
-    (P_small (b := 3 + 3 * n) (s := 3) (by omega) (by norm_num))
+  have h9 := P_small (b := 9 + 9 * n) (s := 9) (by norm_num)
+  have h3 := small_inv (L := ((3 + 3 * n : ℕ) : ℤ))
+    (P_small (b := 3 + 3 * n) (s := 3) (by norm_num)) (by omega)
   exact small_one_mul (small_mono (by omega) h9) (small_mono (by omega) h3.2) h3.1
 
-lemma zN_inj {N a0 nn : ℕ} (h3 : a0 % 3 = 1) (htop : a0 + 3 * nn ≤ 9 * N) :
+lemma zN_inj {N a0 nn : ℕ} (h3 : a0 % 3 = 1 := by omega) (htop : a0 + 3 * nn ≤ 9 * N := by omega) :
     Inj (fun k => zN N (a0 + 3 * k)) nn := by
   intro k hk l hl hkl h0
   simp only at h0
-  have := z_diff (N := N) (e := a0 + 3 * k) (f := a0 + 3 * l) (by omega) (by omega)
+  have := z_diff (N := N) (e := a0 + 3 * k) (f := a0 + 3 * l)
   rw [h0, mul_zero] at this
-  exact mul_ne_zero (q_pow_sub_ne (by omega)) (q_pow_sub_ne (by omega)) this.symm
+  exact mul_ne_zero (q_pow_sub_ne) (q_pow_sub_ne) this.symm
 
 lemma DC_est (n : ℕ) :
     Small 0 (DC n) ∧ Small ((3 * n + 4 : ℕ) : ℤ) (DC n - (Q9 n)⁻¹) :=
   est_inf (a := fun k => 3 * n + 4 + 3 * k) (b := fun k => 9 * (n + 1) - (3 * n + 4 + 3 * k))
-    (n := n) (c := 9 * (n + 1)) (L := 3 * n + 4) (zN_inj (by omega) (by omega))
-    (fun k hk => by omega) (fun k hk => by omega) (by omega)
+    (n := n) (c := 9 * (n + 1)) (L := 3 * n + 4) (zN_inj)
+    (fun k hk => by omega) (fun k hk => by omega)
 
 lemma DA_est (m : ℕ) :
     Small 0 (DA (m + 1)) ∧ Small ((3 * m + 2 : ℕ) : ℤ) (DA (m + 1) - (Q9 (m + 1))⁻¹) :=
   est_inf (a := fun k => 3 * (m + 1) + 1 + 3 * k)
     (b := fun k => 9 * (m + 1) - (3 * (m + 1) + 1 + 3 * k))
-    (n := m + 1) (c := 9 * (m + 1)) (L := 3 * m + 2) (zN_inj (by omega) (by omega))
-    (fun k hk => by omega) (fun k hk => by omega) (by omega)
+    (n := m + 1) (c := 9 * (m + 1)) (L := 3 * m + 2) (zN_inj)
+    (fun k hk => by omega) (fun k hk => by omega)
 
 lemma Cs_est (n : ℕ) : Small ((3 * n + 3 : ℕ) : ℤ) (Cs n - 1) := by
   have h : Cs n - 1 = (E9 * Q3 n) * (DC n - (Q9 n)⁻¹) + (E9 * Q3 n * (Q9 n)⁻¹ - 1) := by
@@ -1679,7 +1621,7 @@ lemma hasProd_pinf {d : ℕ → ℕ} (hd : Adm d) :
     exact this
   exact ((pinf_eqUpTo hd (m := m) (J := m + 1) le_rfl).trans h1.symm) m le_rfl
 
-lemma hasProd_class (r : ℕ) (hr : 1 ≤ r) (hr9 : r < 9) :
+lemma hasProd_class (r : ℕ) (hr : 1 ≤ r := by norm_num) (hr9 : r < 9 := by norm_num) :
     HasProd (fun i : ℕ => if (i + 1) % 9 = r then (1 - X ^ (i + 1) : ℚ⟦X⟧) else 1)
       (pinf (fun j => r + 9 * j)) := by
   have hg : Function.Injective (fun j : ℕ => r - 1 + 9 * j) := fun a b h => by
@@ -1704,10 +1646,10 @@ lemma gen_a :
         pinf (fun j => 8 + 9 * j)) = 1 := by
   have hA := Nat.Partition.hasProd_powerSeriesMk_card_restricted ℚ
     (fun i => i % 9 = 1 ∨ i % 9 = 3 ∨ i % 9 = 6 ∨ i % 9 = 8)
-  have h1 := hasProd_class 1 (by norm_num) (by norm_num)
-  have h3 := hasProd_class 3 (by norm_num) (by norm_num)
-  have h6 := hasProd_class 6 (by norm_num) (by norm_num)
-  have h8 := hasProd_class 8 (by norm_num) (by norm_num)
+  have h1 := hasProd_class 1
+  have h3 := hasProd_class 3
+  have h6 := hasProd_class 6
+  have h8 := hasProd_class 8
   have hT := hA.mul (((h1.mul h3).mul h6).mul h8)
   have hone : (fun i : ℕ => (if (i + 1) % 9 = 1 ∨ (i + 1) % 9 = 3 ∨ (i + 1) % 9 = 6 ∨
       (i + 1) % 9 = 8 then ∑' j : ℕ, (X : ℚ⟦X⟧) ^ ((i + 1) * j) else 1) *
@@ -1748,10 +1690,10 @@ lemma P33_split : P 3 3 = P 3 9 * P 6 9 * P 9 9 := by
   rw [← sub_eq_zero]
   apply eq_of_small_all
   intro L
-  have t33 := P_tail (b := 3) (s := 3) (by norm_num) (by norm_num) (3 * L)
-  have t39 := P_tail (b := 3) (s := 9) (by norm_num) (by norm_num) L
-  have t69 := P_tail (b := 6) (s := 9) (by norm_num) (by norm_num) L
-  have t99 := P_tail (b := 9) (s := 9) (by norm_num) (by norm_num) L
+  have t33 := P_tail (b := 3) (s := 3) (by norm_num) (3 * L)
+  have t39 := P_tail (b := 3) (s := 9) (by norm_num) L
+  have t69 := P_tail (b := 6) (s := 9) (by norm_num) L
+  have t99 := P_tail (b := 9) (s := 9) (by norm_num) L
   rw [t33, t39, t69, t99, prod_split3, prod_mul_distrib, prod_mul_distrib]
   set F1 := ∏ j ∈ range L, (1 - q ^ (3 + 9 * j))
   set F2 := ∏ j ∈ range L, (1 - q ^ (6 + 9 * j))
@@ -1759,10 +1701,10 @@ lemma P33_split : P 3 3 = P 3 9 * P 6 9 * P 9 9 := by
   have hF : Small 0 (F1 * F2 * F3) :=
     small_mul_left (small_mul_left (small_prod_one_sub' _ _) (small_prod_one_sub' _ _))
       (small_prod_one_sub' _ _)
-  have hx := P_small (b := 3 + 3 * (3 * L)) (s := 3) (by omega) (by norm_num)
-  have hy := P_small (b := 3 + 9 * L) (s := 9) (by omega) (by norm_num)
-  have hz := P_small (b := 6 + 9 * L) (s := 9) (by omega) (by norm_num)
-  have hw := P_small (b := 9 + 9 * L) (s := 9) (by omega) (by norm_num)
+  have hx := P_small (b := 3 + 3 * (3 * L)) (s := 3) (by norm_num)
+  have hy := P_small (b := 3 + 9 * L) (s := 9) (by norm_num)
+  have hz := P_small (b := 6 + 9 * L) (s := 9) (by norm_num)
+  have hw := P_small (b := 9 + 9 * L) (s := 9) (by norm_num)
   have hyz := small_one_mul (L := L) (small_mono (by omega) hy) (small_mono (by omega) hz) (P_ps _ _)
   have hyzw := small_one_mul (L := L) hyz (small_mono (by omega) hw) (P_ps _ _)
   have hdiff : Small L (P (3 + 3 * (3 * L)) 3 -
@@ -1817,21 +1759,21 @@ lemma As0_eq : As 0 = (P 1 9 * P 3 9 * P 6 9 * P 8 9)⁻¹ := by
   have hw1 : (q ^ 7 + q ^ 11) - (q ^ 10 + q ^ 8) = q ^ 7 * (1 - q) * (1 - q ^ 3) := by ring
   have hw2 : (q ^ 10 + q ^ 8) - (q ^ 7 + q ^ 11) = -(q ^ 7 * (1 - q) * (1 - q ^ 3)) := by ring
   rw [hz1, hz2, hw1, hw2]
-  rw [P_step (b := 2) (s := 9) (by norm_num) (by norm_num),
-    P_step (b := 1) (s := 9) (by norm_num) (by norm_num)]
+  rw [P_step (b := 2) (s := 9) (by norm_num),
+    P_step (b := 1) (s := 9) (by norm_num)]
   have hq := q_ne_zero
   have h1 : (1 : K) - q ≠ 0 := by simpa using one_sub_q_pow_ne (d := 1) one_ne_zero
   have h2 : (1 : K) - q ^ 2 ≠ 0 := one_sub_q_pow_ne (by norm_num)
   have h3 : (1 : K) - q ^ 3 ≠ 0 := one_sub_q_pow_ne (by norm_num)
-  have p4 := P_ne_zero (b := 4) (s := 9) (by norm_num) (by norm_num)
-  have p5 := P_ne_zero (b := 5) (s := 9) (by norm_num) (by norm_num)
-  have p7 := P_ne_zero (b := 7) (s := 9) (by norm_num) (by norm_num)
-  have p8 := P_ne_zero (b := 8) (s := 9) (by norm_num) (by norm_num)
-  have p10 := P_ne_zero (b := 10) (s := 9) (by norm_num) (by norm_num)
-  have p11 := P_ne_zero (b := 11) (s := 9) (by norm_num) (by norm_num)
-  have p3 := P_ne_zero (b := 3) (s := 9) (by norm_num) (by norm_num)
-  have p6 := P_ne_zero (b := 6) (s := 9) (by norm_num) (by norm_num)
-  have p9 := P_ne_zero (b := 9) (s := 9) (by norm_num) (by norm_num)
+  have p4 := P_ne_zero (b := 4) (s := 9)
+  have p5 := P_ne_zero (b := 5) (s := 9)
+  have p7 := P_ne_zero (b := 7) (s := 9)
+  have p8 := P_ne_zero (b := 8) (s := 9)
+  have p10 := P_ne_zero (b := 10) (s := 9)
+  have p11 := P_ne_zero (b := 11) (s := 9)
+  have p3 := P_ne_zero (b := 3) (s := 9)
+  have p6 := P_ne_zero (b := 6) (s := 9)
+  have p9 := P_ne_zero (b := 9) (s := 9)
   simp only [show 1 + 9 = 10 by norm_num, show 2 + 9 = 11 by norm_num, pow_one]
   field_simp
   ring
@@ -1867,7 +1809,7 @@ lemma mem_ILf (f : ℕ) : ∀ (m n : ℕ) (l : List ℕ), 1 ≤ m →
       rw [mem_singleton]
       constructor
       · rintro rfl; exact ⟨⟨List.Pairwise.nil, by simp, rfl⟩, le_rfl⟩
-      · rintro ⟨_, hlen⟩; exact List.length_eq_zero_iff.1 (by omega)
+      · grind
     · simp only [notMem_empty, false_iff]
       rintro ⟨⟨_, _, hs⟩, hlen⟩
       have := List.length_eq_zero_iff.1 (by omega : l.length = 0)
@@ -1893,9 +1835,9 @@ lemma mem_ILf (f : ℕ) : ∀ (m n : ℕ) (l : List ℕ), 1 ≤ m →
         · intro x hx'
           rcases List.mem_cons.1 hx' with rfl | hx'
           · exact ha1
-          · exact le_trans ha1 (hx x hx')
-        · simp only [List.sum_cons]; omega
-        · simp only [List.length_cons]; omega
+          · grind
+        · grind
+        · grind
       · rintro ⟨⟨hp, hx, hs⟩, hlen⟩
         cases l with
         | nil => simp at hs; omega
@@ -1944,22 +1886,17 @@ lemma T_split (P : List ℕ → Prop) {m : ℕ} (hm : 1 ≤ m) (N : ℕ) :
           obtain ⟨hp1, hp2⟩ := List.pairwise_cons.1 hp
           have ha := hx a (by simp)
           by_cases hae : a = m
-          · subst hae
-            refine Or.inr ⟨l', ⟨⟨hp2, hp1, ?_⟩, hP⟩, rfl⟩
-            simp only [List.sum_cons] at hs; omega
+          · grind
           · refine Or.inl ⟨⟨hp, ?_, hs⟩, hP⟩
             intro x hx'
             rcases List.mem_cons.1 hx' with rfl | hx'
             · omega
-            · have := hp1 x hx'; omega
+            · grind
       · rintro (⟨⟨hp, hx, hs⟩, hP⟩ | ⟨l', ⟨⟨hp, hx, hs⟩, hP⟩, rfl⟩)
-        · exact ⟨⟨hp, fun x hx' => by have := hx x hx'; omega, hs⟩, hP⟩
+        · grind
         · refine ⟨⟨List.pairwise_cons.2 ⟨hx, hp⟩, ?_, ?_⟩, hP⟩
-          · intro x hx'
-            rcases List.mem_cons.1 hx' with rfl | hx'
-            · exact le_rfl
-            · exact hx x hx'
-          · simp only [List.sum_cons]; omega
+          · grind
+          · grind
     rw [hU, card_union_of_disjoint, card_image_of_injective _ List.cons_injective]
     rw [disjoint_left]
     intro l h1 h2
@@ -1977,8 +1914,7 @@ lemma T_split (P : List ℕ → Prop) {m : ℕ} (hm : 1 ≤ m) (N : ℕ) :
         have h1 := hx x hx'
         have h2 : x ≤ l.sum := List.le_sum_of_mem hx'
         omega
-      · rintro ⟨⟨hp, hx, hs⟩, hP⟩
-        exact ⟨⟨hp, fun x hx' => by have := hx x hx'; omega, hs⟩, hP⟩
+      · grind
     rw [hU, add_zero]
 
 /-! ## Generating functions of restricted lists -/
@@ -1994,7 +1930,7 @@ lemma ofPS_mk_split {f g h : ℕ → ℚ} {k : ℕ} (hf : ∀ n, f n = g n + if 
     split_ifs <;> simp
   rw [this, map_add, map_mul, map_pow, ofPS_X]
 
-lemma G_split (P : List ℕ → Prop) {m : ℕ} (hm : 1 ≤ m) :
+lemma G_split (P : List ℕ → Prop) {m : ℕ} (hm : 1 ≤ m := by omega) :
     G P m = G P (m + 1) + q ^ m * G (fun l => P (m :: l)) m := by
   unfold G
   apply ofPS_mk_split
@@ -2020,7 +1956,7 @@ lemma G_zero {P : List ℕ → Prop} (m : ℕ) (h : ∀ l, ¬ P l) : G P m = 0 :
   have h0 : PowerSeries.mk (fun _ : ℕ => (0 : ℚ)) = 0 := by ext; simp
   rw [h0, map_zero]
 
-lemma G_skip {P : List ℕ → Prop} {m : ℕ} (hm : 1 ≤ m) (h : ∀ l, ¬ P (m :: l)) :
+lemma G_skip {P : List ℕ → Prop} {m : ℕ} (h : ∀ l, ¬ P (m :: l)) (hm : 1 ≤ m := by omega) :
     G P m = G P (m + 1) := by
   rw [G_split P hm, G_zero m h, mul_zero, add_zero]
 
@@ -2036,12 +1972,10 @@ lemma V_cons2 (a b : ℕ) (l : List ℕ) :
 
 lemma V_nil : V [] := by simp [V]
 
-lemma V_single (a : ℕ) : V [a] := by simp [V]
-
-lemma V_pair_false {a b : ℕ} {l : List ℕ} (h1 : b - a ≤ 1) (h3 : ¬ 3 ∣ a + b) :
+lemma V_pair_false {a b : ℕ} {l : List ℕ} (h1 : b - a ≤ 1 := by omega) (h3 : ¬ 3 ∣ a + b := by omega) :
     ¬ V (a :: b :: l) := fun h => h3 (((V_cons2 a b l).1 h).1 h1)
 
-lemma V_dist_false {a b c : ℕ} {l : List ℕ} (h : c - a < 3) : ¬ V (a :: b :: c :: l) := fun hv => by
+lemma V_dist_false {a b c : ℕ} {l : List ℕ} (h : c - a < 3 := by omega) : ¬ V (a :: b :: c :: l) := fun hv => by
   have := ((V_cons2 a b (c :: l)).1 hv).2.1 c (by simp)
   omega
 
@@ -2061,7 +1995,7 @@ lemma V_cons_iff3 {a : ℕ} {l : List ℕ} (hx : ∀ x ∈ l, a + 3 ≤ x) : V (
       omega
 
 lemma V_cons_iff2 {a : ℕ} {l : List ℕ} (hp : l.Pairwise (· ≤ ·)) (hx : ∀ x ∈ l, a + 2 ≤ x)
-    (hbad : ¬ 3 ∣ 2 * a + 4) : V (a :: l) ↔ V l := by
+    (hbad : ¬ 3 ∣ 2 * a + 4 := by omega) : V (a :: l) ↔ V l := by
   rcases l with _ | ⟨b, l⟩
   · simp [V]
   · rw [V_cons2]
@@ -2085,13 +2019,13 @@ lemma V_cons_iff2 {a : ℕ} {l : List ℕ} (hp : l.Pairwise (· ≤ ·)) (hx : �
 /-! ## The recurrences of the sum side -/
 
 lemma S1gen (a : ℕ) (ha : a % 3 = 2) : G V a = G V (a + 1) + q ^ a * G V (a + 2) := by
-  have e1 : G V a = G V (a + 1) + q ^ a * G (fun l => V (a :: l)) a := G_split V (by omega)
+  have e1 : G V a = G V (a + 1) + q ^ a * G (fun l => V (a :: l)) a := G_split V
   have e2 : G (fun l => V (a :: l)) a = G (fun l => V (a :: l)) (a + 1) :=
-    G_skip (by omega) (fun l => V_pair_false (by omega) (by omega))
+    G_skip (fun l => V_pair_false)
   have e3 : G (fun l => V (a :: l)) (a + 1) = G (fun l => V (a :: l)) (a + 2) :=
-    G_skip (by omega) (fun l => V_pair_false (by omega) (by omega))
+    G_skip (fun l => V_pair_false)
   have e4 : G (fun l => V (a :: l)) (a + 2) = G V (a + 2) :=
-    G_congr (by omega) (fun l hp hx => V_cons_iff2 hp hx (by omega))
+    G_congr (by omega) (fun l hp hx => V_cons_iff2 hp hx)
   rw [e1, e2, e3, e4]
 
 lemma S3gen (a : ℕ) (ha : a % 3 = 0) (ha1 : 1 ≤ a) :
@@ -2100,15 +2034,15 @@ lemma S3gen (a : ℕ) (ha : a % 3 = 0) (ha1 : 1 ≤ a) :
   have e1 : G (fun l => V (a :: l)) a = G (fun l => V (a :: l)) (a + 1) +
       q ^ a * G (fun l => V (a :: a :: l)) a := G_split _ ha1
   have e2 : G (fun l => V (a :: l)) (a + 1) = G (fun l => V (a :: l)) (a + 2) :=
-    G_skip (by omega) (fun l => V_pair_false (by omega) (by omega))
+    G_skip (fun l => V_pair_false)
   have e3 : G (fun l => V (a :: l)) (a + 2) = G V (a + 2) :=
-    G_congr (by omega) (fun l hp hx => V_cons_iff2 hp hx (by omega))
+    G_congr (by omega) (fun l hp hx => V_cons_iff2 hp hx)
   have e4 : G (fun l => V (a :: a :: l)) a = G (fun l => V (a :: a :: l)) (a + 1) :=
-    G_skip ha1 (fun l => V_dist_false (by omega))
+    G_skip (fun l => V_dist_false) ha1
   have e5 : G (fun l => V (a :: a :: l)) (a + 1) = G (fun l => V (a :: a :: l)) (a + 2) :=
-    G_skip (by omega) (fun l => V_dist_false (by omega))
+    G_skip (fun l => V_dist_false)
   have e6 : G (fun l => V (a :: a :: l)) (a + 2) = G (fun l => V (a :: a :: l)) (a + 3) :=
-    G_skip (by omega) (fun l => V_dist_false (by omega))
+    G_skip (fun l => V_dist_false)
   have e7 : G (fun l => V (a :: a :: l)) (a + 3) = G V (a + 3) := by
     apply G_congr (by omega)
     intro l hp hx
@@ -2123,13 +2057,13 @@ lemma S3gen (a : ℕ) (ha : a % 3 = 0) (ha1 : 1 ≤ a) :
 
 lemma S2gen (a : ℕ) (ha : a % 3 = 1) :
     G V a + q ^ (3 * a + 4) * G V (a + 5) = (1 + q ^ a) * G V (a + 1) := by
-  have e0 : G V a = G V (a + 1) + q ^ a * G (fun l => V (a :: l)) a := G_split V (by omega)
+  have e0 : G V a = G V (a + 1) + q ^ a * G (fun l => V (a :: l)) a := G_split V
   have e1 : G (fun l => V (a :: l)) a = G (fun l => V (a :: l)) (a + 1) :=
-    G_skip (by omega) (fun l => V_pair_false (by omega) (by omega))
+    G_skip (fun l => V_pair_false)
   have e2 : G (fun l => V (a :: l)) (a + 1) = G (fun l => V (a :: l)) (a + 2) +
-      q ^ (a + 1) * G (fun l => V (a :: (a + 1) :: l)) (a + 1) := G_split _ (by omega)
+      q ^ (a + 1) * G (fun l => V (a :: (a + 1) :: l)) (a + 1) := G_split _
   have e3 : G V (a + 1) = G V (a + 2) + q ^ (a + 1) * G (fun l => V ((a + 1) :: l)) (a + 1) :=
-    G_split V (by omega)
+    G_split V
   have e4 : G (fun l => V (a :: (a + 1) :: l)) (a + 1) = G (fun l => V ((a + 1) :: l)) (a + 1) := by
     apply G_congr (by omega)
     intro l hp hx
@@ -2145,14 +2079,14 @@ lemma S2gen (a : ℕ) (ha : a % 3 = 1) :
         have := V_pair_of h
         omega
   have e5 : G (fun l => V (a :: l)) (a + 2) = G (fun l => V (a :: l)) (a + 3) +
-      q ^ (a + 2) * G (fun l => V (a :: (a + 2) :: l)) (a + 2) := G_split _ (by omega)
+      q ^ (a + 2) * G (fun l => V (a :: (a + 2) :: l)) (a + 2) := G_split _
   have e6 : G V (a + 2) = G V (a + 3) + q ^ (a + 2) * G (fun l => V ((a + 2) :: l)) (a + 2) :=
-    G_split V (by omega)
+    G_split V
   have e7 : G (fun l => V (a :: l)) (a + 3) = G V (a + 3) :=
     G_congr (by omega) (fun l _ hx => V_cons_iff3 hx)
   have e8 : G (fun l => V (a :: (a + 2) :: l)) (a + 2) =
       G (fun l => V (a :: (a + 2) :: l)) (a + 3) :=
-    G_skip (by omega) (fun l => V_dist_false (by omega))
+    G_skip (fun l => V_dist_false)
   have e9 : G (fun l => V (a :: (a + 2) :: l)) (a + 3) = G (fun l => V ((a + 2) :: l)) (a + 3) := by
     apply G_congr (by omega)
     intro l hp hx
@@ -2163,16 +2097,16 @@ lemma S2gen (a : ℕ) (ha : a % 3 = 1) :
       exact ⟨fun _ => by omega, fun c hc => by
         have := hx c (List.mem_of_mem_head? hc); omega, h⟩
   have e10 : G (fun l => V ((a + 2) :: l)) (a + 2) = G (fun l => V ((a + 2) :: l)) (a + 3) +
-      q ^ (a + 2) * G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 2) := G_split _ (by omega)
+      q ^ (a + 2) * G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 2) := G_split _
   have e11 : G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 2) =
       G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 3) :=
-    G_skip (by omega) (fun l => V_dist_false (by omega))
+    G_skip (fun l => V_dist_false)
   have e12 : G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 3) =
       G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 4) :=
-    G_skip (by omega) (fun l => V_dist_false (by omega))
+    G_skip (fun l => V_dist_false)
   have e13 : G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 4) =
       G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 5) :=
-    G_skip (by omega) (fun l => V_dist_false (by omega))
+    G_skip (fun l => V_dist_false)
   have e14 : G (fun l => V ((a + 2) :: (a + 2) :: l)) (a + 5) = G V (a + 5) := by
     apply G_congr (by omega)
     intro l hp hx
@@ -2209,7 +2143,7 @@ lemma T_lt {P : List ℕ → Prop} {m n : ℕ} (hm : 1 ≤ m) (h0 : 0 < n) (hn :
     have := List.le_sum_of_mem (List.mem_cons_self (a := a) (l := l))
     omega
 
-lemma G_small (m : ℕ) (hm : 1 ≤ m) : Small (m : ℤ) (G V m - 1) := by
+lemma G_small (m : ℕ) (hm : 1 ≤ m := by omega) : Small (m : ℤ) (G V m - 1) := by
   have h : EqUpTo (m - 1) (PowerSeries.mk fun n => (T V m n : ℚ)) 1 := by
     intro k hk
     rw [PowerSeries.coeff_mk, PowerSeries.coeff_one]
@@ -2273,7 +2207,7 @@ lemma SCI_iff_V : ∀ l : List ℕ, SCI l ↔ V l
   | [a] => by simp [SCI, V]
   | a :: b :: l => by rw [SCI_cons2, V_cons2, SCI_iff_V (b :: l)]
 
-lemma getD_rev (l : List ℕ) {i : ℕ} (hi : i < l.length) :
+lemma getD_rev (l : List ℕ) {i : ℕ} (hi : i < l.length := by omega) :
     l.reverse.getD i 0 = l.getD (l.length - 1 - i) 0 := by
   rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getD_eq_getElem _ _ (by omega),
     List.getElem_reverse]
@@ -2285,23 +2219,23 @@ lemma SumCond_rev (l : List ℕ) : OMA.S_oeis_a272397.SumCond l.reverse ↔ SCI 
   · rintro ⟨h1, h2⟩
     refine ⟨fun i hi => ?_, fun i hi hle => ?_⟩
     · have := h1 (l.length - 3 - i) (by omega)
-      rw [getD_rev l (by omega), getD_rev l (by omega),
+      rw [getD_rev l, getD_rev l,
         show l.length - 1 - (l.length - 3 - i) = i + 2 by omega,
         show l.length - 1 - (l.length - 3 - i + 2) = i by omega] at this
       exact this
     · have := h2 (l.length - 2 - i) (by omega)
-      rw [getD_rev l (by omega), getD_rev l (by omega),
+      rw [getD_rev l, getD_rev l,
         show l.length - 1 - (l.length - 2 - i) = i + 1 by omega,
         show l.length - 1 - (l.length - 2 - i + 1) = i by omega] at this
       rw [add_comm]; exact this hle
   · rintro ⟨h1, h2⟩
     refine ⟨fun i hi => ?_, fun i hi hle => ?_⟩
-    · rw [getD_rev l (by omega), getD_rev l (by omega)]
+    · rw [getD_rev l, getD_rev l]
       have := h1 (l.length - 3 - i) (by omega)
       rw [show l.length - 3 - i + 2 = l.length - 1 - i by omega] at this
       rw [show l.length - 1 - (i + 2) = l.length - 3 - i by omega]
       exact this
-    · rw [getD_rev l (by omega), getD_rev l (by omega)] at hle ⊢
+    · rw [getD_rev l, getD_rev l] at hle ⊢
       have := h2 (l.length - 2 - i) (by omega)
       rw [show l.length - 2 - i + 1 = l.length - 1 - i by omega] at this
       rw [show l.length - 1 - (i + 1) = l.length - 2 - i by omega] at hle ⊢
@@ -2394,9 +2328,9 @@ lemma down_iter (L : ℤ) : ∀ k N : ℕ, (Small L (dA (N + k)) ∧ Small L (dB
 
 lemma top_level (M : ℕ) : Small ((3 * M + 2 : ℕ) : ℤ) (dA (M + 1)) ∧
     Small ((3 * M + 2 : ℕ) : ℤ) (dB (M + 1)) ∧ Small ((3 * M + 2 : ℕ) : ℤ) (dC (M + 1)) := by
-  have hU := G_small (3 * (M + 1) + 1) (by omega)
-  have hV := G_small (3 * (M + 1) + 2) (by omega)
-  have hW := G_small (3 * (M + 1) + 3) (by omega)
+  have hU := G_small (3 * (M + 1) + 1)
+  have hV := G_small (3 * (M + 1) + 2)
+  have hW := G_small (3 * (M + 1) + 3)
   refine ⟨?_, ?_, ?_⟩
   · have e : dA (M + 1) = (G V (3 * (M + 1) + 1) - 1) - (As1 (M + 1) - 1) := by
       unfold dA Us; simp only [As]; ring

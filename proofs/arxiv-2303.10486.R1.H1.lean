@@ -1,4 +1,6 @@
 import OMAReductions.R_arxiv_2303_10486_R1
+set_option maxHeartbeats 800000 in
+section
 
 -- We use two alternating differentials. Both act on functions on finite subsets.
 -- The identity for takeOut provides the contraction in both directions.
@@ -27,11 +29,9 @@ lemma sg_erase (s : Finset A) (i : A) {j : A} (hj : j ∈ s) :
 lemma sg_pair (s : Finset A) {i j : A} (hi : i ∈ s) (hj : j ∈ s) (hne : i ≠ j) :
     sg s i * sg (s.erase i) j = -(sg s j * sg (s.erase j) i : R) := by
   rw [sg_erase s i hj, sg_erase s j hi]
-  rcases lt_or_gt_of_ne hne with h|h
-  · rw [if_pos h, if_neg (not_lt.mpr h.le)]
-    ring
-  · rw [if_pos h, if_neg (not_lt.mpr h.le)]
-    ring
+  rcases lt_or_gt_of_ne hne with h|h <;> (
+    rw [if_pos h, if_neg (not_lt.mpr h.le)]
+    ring)
 
 def extMul (a : A → R) (f : Finset A → R) (s : Finset A) : R :=
   ∑ i ∈ s, sg s i * a i * f (s.erase i)
@@ -205,7 +205,6 @@ namespace LexCore
 open Finset
 variable {d : ℕ} {K : Type} [Field K]
 
-abbrev Ix (d : ℕ) := Fin d
 abbrev V (d : ℕ) := Fin d ⊕ₗ WithTop (Fin d)
 abbrev Face (d : ℕ) := Finset (V d)
 abbrev Zvec (d : ℕ) := Fin d → ℤ
@@ -477,8 +476,6 @@ def xs (d : ℕ) : Face d := univ.image x
 @[simp] lemma cx (d : ℕ) : (xs d).card = d := by
   rw [xs, card_image_of_injective _ (fun _ _ => xeq.mp)]
   simp
-
-lemma noB_xs : ¬hasB (xs d) := by simp [hasB,xs]
 
 lemma sub_xs {s : Face d} (hn : ¬hasB s) : s ⊆ xs d := by
   intro w hw
@@ -1082,53 +1079,6 @@ lemma top_bound {j : Fin d} (hf : First v j) (hq : ∀ i, q i < 0)
       sum_insert (by simp),add_comm (q j)]
   omega
 
-def wtWitness (j : Fin d) (i : Fin d) : ℤ :=
-  if i.val = 0 then (j.val : ℤ) - d else -1
-
-lemma witness_neg (j i : Fin d) : wtWitness j i < 0 := by
-  unfold wtWitness
-  split <;> omega
-
-lemma witness_deg (j : Fin d) : deg (wtWitness j) = (j.val:ℤ)+1-2*d := by
-  let i : Fin d := ⟨0,by have := j.isLt;omega⟩
-  have he : wtWitness j = fun k => (-1:ℤ) + if i = k then (j.val:ℤ)+1-d else 0 := by
-    ext k
-    have hi : i.val = 0 := rfl
-    unfold wtWitness
-    split_ifs <;> omega
-  rw [he]
-  simp [deg,sum_add_distrib]
-  ring
-
-lemma witness_wt {j : Fin d} (hf : First v j) :
-    ∀ i, wt v (wtWitness j) (1-d) i < 0 := by
-  have hz : left v (wtWitness j) (1-d) j.val = 0 := by
-    rw [left_prefix hf]
-    let i : Fin d := ⟨0,by have := j.isLt;omega⟩
-    have hi : i.val = 0 := rfl
-    have hij : i < j := by have := hf.ge;omega
-    have he : wtWitness j = fun k => (-1:ℤ) + if i = k then (j.val:ℤ)+1-d else 0 := by
-      ext k
-      unfold wtWitness
-      split_ifs <;> omega
-    rw [he]
-    simp [sum_add_distrib,hij]
-    ring
-  intro i
-  rw [wt]
-  rcases lt_or_ge i j with hi|hi
-  · simpa [hf.prev i hi] using witness_neg j i
-  have hs : ∀ n, j.val ≤ n → n ≤ d → 0 ≤ left v (wtWitness j) (1-d) n := by
-    intro n hle hd
-    induction n, hle using Nat.le_induction with
-    | base => exact hz.ge
-    | succ n _ ih =>
-      rw [left,dif_pos (show n < d from hd)]
-      exact sub_nonneg.mpr ((witness_neg j _).le.trans
-        (mul_nonneg (by positivity) (ih (by omega))))
-  exact sub_neg.mpr ((witness_neg j _).trans_le
-    (mul_nonneg (by positivity) (hs i.val hi i.isLt.le)))
-
 end LexCore
 
 -- Use finitely supported Laurent polynomials. OK records a twist u, a lower
@@ -1176,22 +1126,6 @@ lemma OK.sub (hz : OK v u a s z) (hy : OK v u a s y) : OK v u a s (z-y) := by
 
 lemma OK.up {t : Face d} (hz : OK v u a s z) (hs : s ⊆ t) : OK v u a t z :=
   fun p hp => ⟨(hz p hp).1,good_up hs (hz p hp).2⟩
-
-lemma OK.weaken (hz : OK v u a s z) (hw : w ≤ u) (hc : c ≤ a) : OK v w c s z := by
-  intro p hp
-  have hv : ∀ i, wt v p u i ≤ wt v p w i := by
-    have hle (n : ℕ) : left v p w n ≤ left v p u n := by
-      induction n with
-      | zero => exact hw
-      | succ n ih =>
-        simp only [left]
-        split
-        · exact sub_le_sub (mul_le_mul_of_nonneg_left ih (by positivity)) le_rfl
-        exact ih
-    intro i
-    exact sub_le_sub_left (mul_le_mul_of_nonneg_left (hle _) (by positivity)) _
-  obtain ⟨he,hg⟩ := hz p hp
-  exact ⟨hc.trans he,hg.1,fun i he' => hg.2 i ((hv i).trans_lt he')⟩
 
 lemma OK.mul (hz : OK v u a s z) (hy : OK v w c s y) : OK v (u+w) (a+c) s (z*y) := by
   intro p hp
@@ -1645,17 +1579,11 @@ structure Units (v : Nvec d) (δ : ℤ) (F : I → LR d K) (c : LR d K) where
   aux : ∀ s, mixed s → OK v 0 (-δ) s (y s)
   law : ∀ s, mixed s → (∑ i, e s i * F i) + y s * c = 1
 
-omit [LinearOrder I] [Fintype I] in
-lemma step_scale (c : LR d K) (z w : Grid I d (LR d K)) :
-    vert (0 - (z - scale c w)) = scale c (vert w) - vert z := by
-  rw [v_sub,v_zero,v_sub,v_scale,zero_sub,neg_sub]
-
 omit [LinearOrder I] in
-lemma box_above (hz : Box v u a r n z) (hr : Fintype.card I < r) : z = 0 := by
+lemma box_above (hz : Box v u a r n z) (hr : Fintype.card I < r := by omega) : z = 0 := by
   funext t s
   exact by_contra fun he => by have := hz.col t s he; omega
 
-set_option maxHeartbeats 800000 in
 lemma descend (data : Units v δ F c) (hf : First v j)
     (hu : u = 1-r) (ha : r+1 = d → d ≤ Fintype.card I → -δ+a > (-1+u) + j.val - d)
     (future : ∀ m : ℕ, r+m+1 = d → d ≤ Fintype.card I → -(m+1:ℤ)*δ+a > (-(m+1:ℤ)+u) + j.val - d)
@@ -1666,7 +1594,7 @@ lemma descend (data : Units v δ F c) (hf : First v j)
     ∃ l, Box v (-1+u) (-δ+a) (r+1) (r+1) l ∧ vert (horiz F l) = z := by
   induction fuel generalizing r z w u a with
   | zero =>
-    rw [box_above hz (by omega)]
+    rw [box_above hz]
     exact ⟨0,box_zero,by simp⟩
   | succ m ih =>
     let A := H data.e z + E data.y w
@@ -2000,78 +1928,6 @@ variable {d n r : ℕ} {K : Type} [Field K] {v : Nvec d} {u a δ : ℤ} {j : Fin
   {I : Type} [LinearOrder I] [Fintype I] {R : Type} [CommRing R]
   {z w : Grid I d (LR d K)} {F : I → LR d K} {c : LR d K}
 
-def Hard (v : Nvec d) (δ : ℤ) (F : I → LR d K) (u a : ℤ) (r : ℕ)
-    (z : Grid I d (LR d K)) : Prop :=
-  ∀ l y, Box v u a r r l → Box v (-1+u) (-δ+a) (r+1) (r+1) y →
-    z ≠ vert l + horiz F y
-
-lemma hard_step (data : Units v δ F 0)
-    (hz : Box v u a (r+1) (r+2) z) (h : Hard v δ F u a (r+1) z)
-    {l : Grid I d (LR d K)} (hl : Box v u a (r+1) (r+1) l)
-    (hv' : Box v u a (r+1) (r+2) (vert l))
-    (he : horiz F z = vert (horiz F l)) : False := by
-  let x := z - vert l
-  have hx : Box v u a (r+1) (r+2) x := hz.sub hv'
-  have hh : horiz F x = 0 := by rw [show x = z - vert l by rfl,h_sub,hv,he,sub_self]
-  have hr := he_id data.law x (hx.mixed (by omega))
-  have hp : horiz F (H data.e x) = x := by
-    simpa [hh,show H data.e 0 = 0 by ext; simp [H,hom,takeOut],
-      show scale 0 x = 0 by funext t s;simp [scale],
-      show E (I:=I) data.y 0 = 0 by funext t s;simp [E]] using hr
-  apply h _ _ hl (hx.H (by omega) data.inv)
-  rw [hp,show x = z - vert l by rfl,add_sub_cancel]
-
-lemma hard_down (data : Units v δ F 0) (hf : First v j) (hd : 2 ≤ δ)
-    (hu : u = 1-(r+2:ℤ))
-    (ha : a = cut δ j - 1 - (r+2:ℤ)*δ)
-    (hz : Box v u a (r+2) (r+3) z) (hc : vert (horiz F z) = 0)
-    (h : Hard v δ F u a (r+2) z) :
-    ∃ y, Box v (1+u) (δ+a) (r+1) (r+2) y ∧ vert y = horiz F z ∧
-      Hard v δ F (1+u) (δ+a) (r+1) y := by
-  have hh := hz.horiz data.pos
-  have hh' : vert (horiz F z) = 0 := hc
-  have hh'' : ∀ q, δ+a ≤ deg q → Admissible v q (wt v q (1+u)) (r+2) := by
-    intro q hq
-    apply weights_ok (by omega) (by omega)
-    intro he hn ht
-    have hb := top_bound hf hn ht
-    rw [ha] at hq
-    have hd' : (r:ℤ)+2 = d := by omega
-    rw [hd'] at hq
-    unfold cut at hq
-    linarith
-  obtain ⟨y,hy,hye⟩ := hh.fill (by omega) hh' hh''
-  refine ⟨y,hy,hye,?_⟩
-  intro l w _ hw e
-  rw [show -1+(1+u) = u by ring,show -δ+(δ+a) = a by ring] at hw
-  apply hard_step data hz h hw (hw.vert (by omega))
-  rw [← hye,e]
-  funext t s
-  change diff (vert l t + horiz F w t) s = _
-  rw [diff_add,show diff (vert l t) s = 0 from diff_sq _ _,zero_add]
-  rfl
-
-lemma hard_one (data : Units v δ F 0) (hf : First v j) (hd : 2 ≤ δ)
-    (hu : u = 1-(r+1:ℤ))
-    (ha : a = cut δ j - 1 - (r+1:ℤ)*δ)
-    (hz : Box v u a (r+1) (r+2) z)
-    (hc : vert (horiz F z) = 0)
-    (h : Hard v δ F u a (r+1) z) :
-    ∃ y, Box v 0 (cut δ j - 1 - δ) 1 2 y ∧ vert (horiz F y) = 0 ∧
-      Hard v δ F 0 (cut δ j - 1 - δ) 1 y := by
-  induction r generalizing z u a with
-  | zero =>
-    norm_num at hu ha
-    subst u a
-    exact ⟨z,hz,hc,h⟩
-  | succ r ih =>
-    push_cast at hu ha
-    have hu' : u = 1-(r+2:ℤ) := by omega
-    have ha' : a = cut δ j - 1 - (r+2:ℤ)*δ := by rw [ha];ring
-    obtain ⟨y,hy,hye,hh⟩ := hard_down data hf hd hu' ha' hz hc h
-    exact ih (u:=1+u) (a:=δ+a) (by omega) (by rw [ha'];ring) hy
-      (by rw [← hv,hye,h_sq]) hh
-
 end LexCore
 
 -- Place the extremal Laurent monomial on the full X face. Its differential
@@ -2082,118 +1938,6 @@ variable {d n r : ℕ} {K : Type} [Field K] {v : Nvec d} {u a δ : ℤ} {j : Fin
   {I : Type} [LinearOrder I] [Fintype I] {R : Type} [CommRing R]
   {z w : Grid I d (LR d K)} {F : I → LR d K}
 
-def peak (j : Fin d) (s : Face d) : LR d K :=
-  if s = xs d then AddMonoidAlgebra.single (wtWitness j) 1 else 0
-
-lemma peak_ne (s : Face d) (h : peak (K:=K) j s ≠ 0) : s = xs d := by
-  by_contra hn
-  simp [peak,hn] at h
-
-lemma peak_level (j : Fin d) (δ : ℤ) :
-    Level v (1-d) (cut δ j - 1 - d*δ) (d+1) (diff (peak (K:=K) j)) := by
-  have ht (s : Face d) (hs : diff (peak (K:=K) j) s ≠ 0) :
-      s.card = d+1 ∧ xs d ⊆ s := by
-    rw [diff_apply] at hs
-    obtain ⟨i,hi,he⟩ := exists_ne_zero_of_sum_ne_zero hs
-    have e := peak_ne _ (right_ne_zero_of_mul he)
-    have hsub := erase_subset i s
-    have hc := card_erase_add_one hi
-    exact ⟨hc.symm.trans (congrArg (·+1) ((congrArg Finset.card e).trans (cx d))),e ▸ hsub⟩
-  refine ⟨fun s h => (ht s h).1,?_,fun _ s h => ⟨j,(ht s h).2 (mx j)⟩,?_⟩
-  · intro s h
-    by_contra hn
-    have := card_le_card (sub_xs hn)
-    rw [(ht s h).1,cx] at this
-    omega
-  · intro s
-    rw [if_neg (by have := j.isLt;omega : d+1 ≠ 1)]
-    by_cases h : diff (peak (K:=K) j) s = 0
-    · rw [h];exact okZero
-    rw [diff_apply]
-    apply okSum
-    intro i _
-    apply OK.sign
-    unfold peak
-    split
-    · apply okSingle
-      · rw [witness_deg,cut];linarith
-      have he (k : Fin d) := (ht s h).2 (mx k)
-      exact ⟨fun k _ => .inl (he k),fun k _ => .inl (he k)⟩
-    exact okZero
-
-lemma peak_not (hf : First v j) (f : Face d → LR d K)
-    (hl : Level v (1-d) a d f) (he : diff (peak j) = diff f) : False := by
-  let q := wtWitness j
-  let g := fun s => (peak (K:=K) j s - f s).coeff q
-  have hd : d ≠ 1 := by have := hf.ge;omega
-  have hg : Covers (good v q (wt v q (1-d))) g := by
-    intro s hs
-    by_cases h : s = xs d
-    · subst s
-      exact ⟨fun i _ => .inl (mx i),fun i _ => .inl (mx i)⟩
-    have ho := hl.spec s
-    rw [if_neg hd] at ho
-    exact (ho q (by simpa [g,peak,h] using hs)).2
-  have hc (s) : diff g s = 0 := by
-    change diff (fun t : Face d => ((peak (K:=K) j - f) t).coeff q) s = 0
-    rw [← cf_diff,diff_sub,he,sub_self]
-    simp
-  obtain ⟨k,hk,hke⟩ := all_negative_fill (witness_wt hf) hg hc
-  have he' := hke (xs d) trivial
-  have hz : diff k (xs d) = 0 := by
-    rw [diff_apply]
-    apply sum_eq_zero
-    intro i hi
-    have hs : k ((xs d).erase i) = 0 := by
-      by_contra hn
-      have hsub := erase_subset i (xs d)
-      have hh' := good_xs_eq (noB_down hsub noB_xs) (hk _ hn) (witness_neg j)
-      exact notMem_erase i (xs d) (by rw [hh'];exact hi)
-    erw [hs,mul_zero]
-  have hy : f (xs d) = 0 := by_contra fun hn => noB_xs (hl.bside _ hn)
-  rw [hz] at he'
-  simp [g,peak,hy,q,AddMonoidAlgebra.coeff_single] at he'
-
-def peakGrid (I : Type) [DecidableEq I] (j : Fin d) (t : Finset I) : Face d → LR d K :=
-  if t = ∅ then diff (peak j) else 0
-
-lemma peak_box (he : Fintype.card I = d) (j : Fin d) (δ : ℤ) :
-    Box v (1-d) (cut δ j - 1 - d*δ) d (d+1) (peakGrid (K:=K) I j) := by
-  constructor
-  · intro t
-    by_cases h : t = ∅
-    · simpa only [peakGrid,h,if_true] using peak_level (K:=K) (v:=v) j δ
-    · simpa only [peakGrid,h,if_false] using
-        (level_zero (K:=K) (v:=v) (u:=1-d) (a:=cut δ j - 1 - d*δ) (n:=d+1))
-  · intro t s hs
-    by_cases h : t = ∅
-    · simp [h,he]
-    simp [peakGrid,h] at hs
-
-lemma peak_hard (he : Fintype.card I = d) (hf : First v j) :
-    Hard v δ F (1-d) (cut δ j - 1 - d*δ) d (peakGrid I j) := by
-  intro l y hl hy h
-  rw [box_above hy (by omega),h_zero,add_zero] at h
-  apply peak_not hf _ (hl.lev ∅)
-  funext s
-  simpa [peakGrid,vert] using congrFun (congrFun h ∅) s
-
-lemma get_hard (he : Fintype.card I = d) (data : Units v δ F 0) (hf : First v j)
-    (hd : 2 ≤ δ) : ∃ y, Box v 0 (cut δ j - 1 - δ) 1 2 y ∧ vert (horiz F y) = 0 ∧
-      Hard v δ F 0 (cut δ j - 1 - δ) 1 y := by
-  have hc : vert (peakGrid (K:=K) I j) = 0 := by
-    funext t s
-    by_cases ht : t = ∅
-    · simpa only [vert,peakGrid,ht,if_true,Pi.zero_apply] using diff_sq (peak (K:=K) j) s
-    simp [peakGrid,vert,diff_apply,ht]
-  have hz := peak_box (K:=K) (v:=v) he j δ
-  have hh := peak_hard (F:=F) (δ:=δ) he hf
-  have hn : d-1+1 = d := by have := j.isLt;omega
-  apply hard_one (r:=d-1) data hf hd (u:=1-d) (a:=cut δ j - 1 - d*δ)
-    (by omega) (by rw [show ((d-1:ℕ):ℤ)+1 = d by omega])
-    (by rw [show d-1+2 = d+1 by omega,hn];exact hz) (by rw [← hv,hc,h_zero])
-  rwa [hn]
-
 end LexCore
 
 -- Identify a closed mixed cochain on pairs with the differential of a single
@@ -2203,74 +1947,6 @@ open Finset
 variable {d n r : ℕ} {K : Type} [Field K] {v : Nvec d} {u a δ : ℤ} {j : Fin d}
   {I : Type} [LinearOrder I] [Fintype I] {R : Type} [CommRing R]
   {z w : Grid I d (LR d K)} {F : I → LR d K}
-
-lemma pure_two {f : Face d → R} (hf : inDegree 2 f) (hm : Covers mixed f)
-    (hc : ∀ s, diff f s = 0) (i : Fin d) :
-    ∃ p, f = diff (base p) := by
-  let g := takeOut (x i) f
-  have hg : diff g = f := by
-    funext s
-    have he := extMul_takeOut (fun _ => 1) (x i) f s
-    have hz : extMul (fun _ => 1) f = 0 := funext hc
-    rw [hz] at he
-    simpa [g,diff,takeOut] using he
-  let p := g {star d}
-  have hs (s) (h : g s ≠ 0) : s.card = 1 ∧ hasB s := by
-    unfold g takeOut at h
-    split at h
-    next => contradiction
-    next hn =>
-      have hz := right_ne_zero_of_mul h
-      have hcard := hf _ hz
-      erw [card_insert_of_notMem hn] at hcard
-      refine ⟨by omega,?_⟩
-      have h' := (hm _ hz).2
-      simpa [hasB] using h'
-  suffices g = base p by exact ⟨p,by rw [← this,hg]⟩
-  funext s
-  by_cases h : s.card = 1 ∧ hasB s
-  · rw [base,if_pos h]
-    obtain ⟨w,hw⟩ := card_eq_one.mp h.1
-    subst s
-    by_cases he : w = star d
-    · rw [he]
-    have ht : ¬mixed (insert (star d) {w}) := by
-      intro h'
-      obtain ⟨k,hk⟩ := h'.1
-      have hkw : x k = w := by simpa using hk
-      have hb := h.2
-      subst w
-      simp [hasB] at hb
-    have heq : diff (g - base (d:=d) p) (insert (star d) {w}) = 0 := by
-      rw [diff_sub,hg,diff_base_pure _ _ ht,
-        show f (insert (star d) {w}) = 0 from by_contra (fun e => ht (hm _ e)),sub_zero]
-    have hne : star d ∉ ({w} : Face d) := by simp [(Ne.symm he)]
-    have hz : (g - base (d:=d) p) {star d} = 0 := by simp [base,hasB,p]
-    erw [diff_apply,sum_insert hne,erase_insert hne,sum_singleton,erase_insert_of_ne (Ne.symm he),
-      erase_singleton,hz,mul_zero,add_zero] at heq
-    have h0 : (g - base (d:=d) p) {w} = 0 := by
-      rw [← one_mul ((g - base (d:=d) p) {w}),← sg_sq (insert (star d) {w}) (star d),
-        mul_assoc,heq,mul_zero]
-    exact (sub_eq_zero.mp h0).trans (by rw [base,if_pos h])
-  rw [base,if_neg h]
-  exact by_contra fun e => h (hs _ e)
-
-lemma pair_ok {p : LR d K} (hf : Level v 1 a 2 (diff (base p))) (i : Fin d) (w : V d)
-    (hb : hasB {w}) : OK v 1 a (insert (x i) {w}) p := by
-  have he : x i ≠ w := by rintro rfl; simp [hasB] at hb
-  let s := insert (x i) ({w} : Face d)
-  have hi : x i ∉ ({w} : Face d) := by simp [he]
-  have hr : diff (base p) s = sg s (x i) * p := by
-    unfold s
-    erw [diff_apply,sum_insert hi,erase_insert hi,sum_singleton,erase_insert_of_ne he,
-      erase_singleton]
-    simp [base,hasB] at *
-    grind
-  have ho := hf.spec s
-  rw [if_neg (by decide : 2 ≠ 1),hr] at ho
-  have ht := ho.sign s (x i)
-  rw [← mul_assoc,sg_sq,one_mul] at ht
-  exact ht
 
 lemma good_empty_iff {q h : Zvec d} :
     good v q h ∅ ↔ (∀ i, 0 ≤ q i) ∧ ∀ i, 0 ≤ h i := by
@@ -2286,47 +1962,6 @@ lemma prefix_same {q : Zvec d} (v : Nvec d) (n : ℕ)
     · rw [h _ (by simp)];ring
     rfl
 
-lemma almost_lex {q : Zvec d} (hq : ∀ i, 0 ≤ q i)
-    (hdeg : (∑ i, (v i:ℤ)) ≤ deg q)
-    (hh : ∀ i : Fin d, i.val+1 < d → 0 ≤ wt v q 1 i) :
-    ∀ i, 0 ≤ wt v q 1 i := by
-  by_cases he : ∀ i, q i = v i
-  · intro i
-    simp [wt,prefix_same v i.val (fun j _ => he j),he i]
-  push Not at he
-  obtain ⟨i,hi⟩ := he
-  let S := univ.filter fun i => q i ≠ v i
-  have hn : S.Nonempty := ⟨i,by simp [S,hi]⟩
-  let k := S.min' hn
-  have hk : q k ≠ v k := (mem_filter.mp (min'_mem S hn)).2
-  have hp (j) (hj : j < k) : q j = v j := by
-    by_contra h
-    exact hj.not_ge (min'_le S j (mem_filter.mpr ⟨mem_univ _,h⟩))
-  have hr : left v q 1 k.val = 1 := prefix_same v _ hp
-  have hlt : v k < q k := by
-    by_contra! h
-    have hneg : q k < v k := lt_of_le_of_ne h hk
-    have hn' : ¬k.val+1 < d := by
-      intro hl
-      have := hh k hl
-      rw [wt,hr,mul_one] at this
-      omega
-    apply hdeg.not_gt
-    apply sum_lt_sum _ ⟨k,mem_univ _,hneg⟩
-    intro j _
-    rcases lt_or_eq_of_le (show j ≤ k by omega) with hj|rfl
-    · exact (hp j hj).le
-    exact h
-  intro j
-  rcases lt_trichotomy j k with hj|rfl|hj
-  · exact hh j (by omega)
-  · rw [wt,hr,mul_one];omega
-  have hr' : left v q 1 j.val ≤ 0 := by
-    apply left_nonpos (m:=k.val+1) hj j.isLt.le _ (fun t _ _ => hq t)
-    rw [left_step,wt,hr,mul_one]
-    omega
-  exact sub_nonneg.mpr ((mul_nonpos_of_nonneg_of_nonpos (by positivity) hr').trans (hq j))
-
 end LexCore
 
 -- At degree cut - 1 the extremal class produces an element without a global
@@ -2341,55 +1976,6 @@ lemma cut_ge (hf : First v j) (hd : 2 ≤ δ) : δ+1 ≤ cut δ j := by
   have ht : (2:ℤ) ≤ d := by omega
   unfold cut
   nlinarith
-
-lemma from_two (hf : First v j) (hd : (∑ i,(v i:ℤ)) ≤ a)
-    {p : LR d K} (hl : Level v 1 a 2 (diff (base p))) : OK v 1 a ∅ p := by
-  let k : Fin d := ⟨0,by have := j.isLt;omega⟩
-  let l : Fin d := ⟨d-1,by have := j.isLt;omega⟩
-  have hk : k.val = 0 := rfl
-  have hl' : l.val = d-1 := rfl
-  have hkj : k < j := by have := hf.ge;omega
-  have hv := hf.prev k hkj
-  intro q hq
-  obtain ⟨ha,hx⟩ := pair_ok hl l (star d) (by simp [hasB]) q hq
-  obtain ⟨_,hb⟩ := pair_ok hl k (b k) (by simp [hasB]) q hq
-  refine ⟨ha,good_empty_iff.mpr ?_⟩
-  have hn : ∀ i, 0 ≤ q i := by
-    intro i
-    by_contra! h
-    by_cases e : i = k
-    · subst i
-      have hne : k ≠ l := by omega
-      simpa [hv,hne] using hx.1 k h
-    have ht := hb.1 i h
-    simp [e] at ht
-    have := ht.2
-    omega
-  refine ⟨hn,almost_lex hn (hd.trans ha) ?_⟩
-  intro i hi
-  by_contra! h
-  have hne : i ≠ l := by omega
-  have ht := hx.2 i h
-  simp [hne] at ht
-  have := ht.2
-  omega
-
-lemma missing (he : Fintype.card I = d) (data : Units v δ F 0)
-    (hf : First v j) (hd : 2 ≤ δ) (hv : (∑ i,(v i:ℤ)) = δ) :
-    ∃ p, OK v 1 (cut δ j - 1) ∅ p ∧
-      ¬∃ P : I → LR d K, (∀ i, OK v 0 (cut δ j - 1 - δ) ∅ (P i)) ∧ ∑ i, P i * F i = p := by
-  obtain ⟨y,hy,hc,hh⟩ := get_hard he data hf hd
-  have hz := hy.horiz data.pos
-  rw [add_zero,show δ+(cut δ j - 1 - δ) = cut δ j - 1 by ring] at hz
-  obtain ⟨p,hp⟩ := pure_two (hz.lev univ).size
-    (hz.mixed (by decide) univ) (fun s => congrFun (congrFun hc univ) s) j
-  have hl := hz.lev univ
-  rw [hp] at hl
-  refine ⟨p,from_two hf (by have := cut_ge hf hd;omega) hl,?_⟩
-  rintro ⟨P,hP,hpe⟩
-  apply hard_step data hy hh (row_box hP) (row_D hP)
-  rw [row_h hP data.pos,hpe,roof_v]
-  exact (full_eval hz).trans (congrArg roof hp)
 
 end LexCore
 
@@ -2540,11 +2126,6 @@ lemma finite_vec (d δ : ℕ) : {a : Nvec d | (∑ i, a i) = δ}.Finite := by
   apply h.subset
   intro a ha
   exact ⟨ff a, by simpa [Finsupp.degree_eq_sum] using ha,by ext; simp⟩
-
-lemma basis_finite (L : Ideal (Poly d K)) (δ : ℕ) : (BasisSet L δ).Finite := by
-  apply ((finite_vec d δ).image (term (K:=K))).subset
-  rintro p ⟨a,ha,_,rfl⟩
-  exact ⟨a,ha,rfl⟩
 
 lemma get_segment (hl : IsLexSegment L δ) (hne : L ≠ ⊥) : ∃ v, Segment L δ v := by
   classical
@@ -2706,7 +2287,6 @@ lemma coord_prime (K : Type) [Field K] (d n : ℕ) : (coord K d n).IsPrime := by
   rw [coord_eq]
   exact RingHom.ker_isPrime _
 
-set_option maxHeartbeats 600000 in
 lemma coord_height (K : Type) [Field K] {n : ℕ} (hn : n ≤ d) :
     (coord K d n).height = n := by
   classical
@@ -2861,9 +2441,6 @@ lemma valid_Lm (h : Segment L δ v) {p : Poly d K} :
     | mem_mul_mem x hx y hy =>
       simpa using valid_mul (valid_in h hx) ((valid_pow n y (v:=v)).mpr hy)
     | add _ _ _ _ h₁ h₂ => exact valid_add h₁ h₂
-
-lemma valid_L (h : Segment L δ v) {p : Poly d K} : Valid v 1 δ p ↔ p ∈ L := by
-  simpa using (valid_Lm (n:=0) (p:=p) h)
 
 lemma LM_iff (h : Segment L δ v) {p : Poly d K} :
     p ∈ L * homogeneousMaximal d K ^ n ↔ p ∈ L ∧ p ∈ homogeneousMaximal d K ^ (δ+n) := by
@@ -3086,23 +2663,6 @@ lemma embed_valid (h : Segment L δ v) (hr : reduces (Ideal.span (Set.range F)) 
     ∀ i, OK v 1 δ ∅ (embed F i) :=
   fun i => valid_in h (hr.1 (Ideal.subset_span (Set.mem_range_self i)))
 
-def append (c : Poly d K) (F : I → Poly d K) : WithTop I → Poly d K :=
-  fun i => (show Option I from i).elim c F
-
-lemma append_span (c : Poly d K) (F : I → Poly d K) :
-    Ideal.span (Set.range (append c F)) = Ideal.span {c} ⊔ Ideal.span (Set.range F) := by
-  rw [← Ideal.span_union]
-  congr 1
-  ext p
-  constructor
-  · rintro ⟨i,rfl⟩
-    induction i using WithTop.recTopCoe
-    · exact .inl rfl
-    · rename_i i; exact .inr ⟨i,rfl⟩
-  · rintro (rfl|⟨i,rfl⟩)
-    · exact ⟨⊤,rfl⟩
-    · exact ⟨↑i,rfl⟩
-
 variable [Fintype I]
 
 lemma units_of_reduce (h : Segment L δ v) (hr : reduces (Ideal.span (Set.range F)) L) :
@@ -3117,40 +2677,6 @@ lemma units_of_reduce (h : Segment L δ v) (hr : reduces (Ideal.span (Set.range 
   choose e he using he
   exact ⟨⟨e,0,embed_valid h hr,fun s hs => (he s hs).1,fun _ _ => okZero,
     fun s hs => by simp [(he s hs).2]⟩⟩
-
-lemma units_extra (h : Segment L δ v) {c : Poly d K}
-    (hr : reduces (Ideal.span (Set.range (append c F))) L) (hc : Valid v 2 δ c) :
-    Nonempty (Units v δ (embed F) (inc K d c)) := by
-  classical
-  have he (s : Face d) : ∃ e : WithTop I → LR d K, mixed s →
-      (∀ i, OK v (-1) (-δ) s (e i)) ∧
-        e ⊤ * inc K d c + (∑ i : I, e ↑i * embed F i) = 1 := by
-    by_cases hs : mixed s
-    · obtain ⟨e,hg,hh⟩ := local_inverse h hr s hs
-      refine ⟨e,fun _ => ⟨hg,?_⟩⟩
-      change (∑ i : Option I, e i * inc K d (append c F i)) = _ at hh
-      rw [Fintype.sum_option] at hh
-      exact hh
-    exact ⟨0,fun ht => (hs ht).elim⟩
-  choose e he using he
-  let b := inc K d c
-  refine ⟨⟨fun s i => e s ↑i + (e s ⊤ * b) * e s ↑i,
-    fun s => e s ⊤ * b * e s ⊤,
-    fun i => embed_valid h hr (↑i : WithTop I),?_,?_,?_⟩⟩
-  · intro s hs i
-    have ht := (he s hs).1
-    have hy := ((ht ⊤).mul (OK.up hc (empty_subset s))).mul (ht ↑i)
-    apply (ht ↑i).add
-    exact hy.weaken (by norm_num) (by linarith)
-  · intro s hs
-    have ht := (he s hs).1
-    have hy := ((ht ⊤).mul (OK.up hc (empty_subset s))).mul (ht ⊤)
-    exact hy.weaken (by norm_num) (by linarith)
-  intro s hs
-  have hz : e s ⊤ * b + (∑ i : I, e s ↑i * embed F i) = 1 := (he s hs).2
-  simp only [add_mul,sum_add_distrib,mul_assoc,← mul_sum]
-  change _ + _ + _ * (b * (_ * b)) = 1
-  linear_combination (1 + e s ⊤ * b) * hz
 
 end LexCore
 

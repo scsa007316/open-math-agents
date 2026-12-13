@@ -86,34 +86,10 @@ lemma sum_compVerts {E : Finset (Sym2 V)} {S : Finset V} (f : V → ℝ) :
     ext v
     simp only [comps, compVerts, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter]
     constructor
-    · rintro ⟨_, _, hvS, _⟩; exact hvS
-    · intro hv; exact ⟨_, ⟨v, hv, rfl⟩, hv, rfl⟩
+    · grind
+    · grind
   · intro C₁ _ C₂ _ hne
     exact compVerts_disjoint hne
-
-omit [Fintype V] in
-lemma sum_compVerts_nat {E : Finset (Sym2 V)} {S : Finset V} (f : V → ℕ) :
-    ∑ C ∈ comps E S, ∑ v ∈ compVerts E S C, f v = ∑ v ∈ S, f v := by
-  classical
-  rw [← Finset.sum_biUnion]
-  · congr 1
-    ext v
-    simp only [comps, compVerts, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter]
-    constructor
-    · rintro ⟨_, _, hvS, _⟩; exact hvS
-    · intro hv; exact ⟨_, ⟨v, hv, rfl⟩, hv, rfl⟩
-  · intro C₁ _ C₂ _ hne
-    exact compVerts_disjoint hne
-
-omit [DecidableEq V] in
-lemma degIn_le_degree (H : SimpleGraph V) [DecidableRel H.Adj] (S : Finset V) (v : V) :
-    degIn H S v ≤ H.degree v := by
-  classical
-  rw [degIn, ← H.card_neighborFinset_eq_degree]
-  apply Finset.card_le_card
-  intro w hw
-  simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hw ⊢
-  exact hw.2
 
 omit [DecidableEq V] in
 lemma degIn_univ (H : SimpleGraph V) [DecidableRel H.Adj] (v : V) :
@@ -192,106 +168,6 @@ lemma P_pos {H : SimpleGraph V} {S : Finset V} {d : ℕ} {x : ℝ}
     (hdeg : ∀ v ∈ S, degIn H S v ≤ d) (hx : (d : ℝ) + 1 ≤ x) :
     0 < P H S x :=
   lt_of_lt_of_le zero_lt_one (P_ge_one hdeg hx)
-
-lemma P_isolated {H : SimpleGraph V} {S : Finset V} {u : V} (hu : u ∈ S)
-    (hiso : ∀ w ∈ S, ¬ H.Adj u w) (x : ℝ) :
-    P H S x = x * P H (S.erase u) x := by
-  classical
-  have hedges : edgesIn H S = edgesIn H (S.erase u) := by
-    ext e
-    simp only [mem_edgesIn]
-    constructor
-    · rintro ⟨he, hmem⟩
-      refine ⟨he, fun v hv => Finset.mem_erase.mpr ⟨?_, hmem v hv⟩⟩
-      intro hvu
-      subst hvu
-      induction e using Sym2.ind with | _ a b =>
-      simp only [Sym2.mem_iff] at hv
-      rcases hv with rfl | rfl
-      · exact hiso b (hmem b (by simp)) (by simpa using he)
-      · exact hiso a (hmem a (by simp)) (by simpa [Sym2.eq_swap] using he)
-    · rintro ⟨he, hmem⟩
-      exact ⟨he, fun v hv => Finset.mem_of_mem_erase (hmem v hv)⟩
-  have hfor : forestsIn H S = forestsIn H (S.erase u) := by
-    ext E
-    simp [mem_forestsIn, hedges]
-  have hdeg_u : degIn H S u = 0 := by
-    rw [degIn, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro w hw
-    exact hiso w hw
-  have hdeg_other : ∀ v ∈ S.erase u, degIn H S v = degIn H (S.erase u) v := by
-    intro v hv
-    simp only [degIn]
-    congr 1
-    ext w
-    simp only [Finset.mem_filter, Finset.mem_erase]
-    constructor
-    · rintro ⟨hwS, hadj⟩
-      refine ⟨⟨?_, hwS⟩, hadj⟩
-      intro hwu
-      subst hwu
-      exact hiso v (Finset.mem_of_mem_erase hv) hadj.symm
-    · rintro ⟨⟨_, hwS⟩, hadj⟩
-      exact ⟨hwS, hadj⟩
-  rw [P, hfor, P, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro E hE
-  have hEsub : E ⊆ edgesIn H (S.erase u) := (mem_forestsIn.mp hE).1
-  have hisoE : ∀ w, ¬ (graphOf E).Adj u w := by
-    intro w hadj
-    rw [graphOf, SimpleGraph.fromEdgeSet_adj] at hadj
-    have hmem := (mem_edgesIn.mp (hEsub hadj.1)).2 u (by simp)
-    exact (Finset.mem_erase.mp hmem).1 rfl
-  let Cu : (graphOf E).ConnectedComponent := (graphOf E).connectedComponentMk u
-  have hcomps : comps E S = insert Cu (comps E (S.erase u)) := by
-    rw [comps, comps, ← Finset.insert_erase hu, Finset.image_insert]
-    simp [Cu]
-  have hCu_not_mem : Cu ∉ comps E (S.erase u) := by
-    simp only [comps, Finset.mem_image, Finset.mem_erase]
-    rintro ⟨v, ⟨hne, _⟩, hv⟩
-    have hreach : (graphOf E).Reachable u v :=
-      (SimpleGraph.ConnectedComponent.eq.mp hv).symm
-    rcases hreach with ⟨w⟩
-    rcases w with ⟨⟩ | ⟨hadj, _⟩
-    · exact hne rfl
-    · exact hisoE _ hadj
-  have hcompVerts_u : compVerts E S Cu = {u} := by
-    ext v
-    simp only [compVerts, Finset.mem_filter, Finset.mem_singleton]
-    constructor
-    · rintro ⟨_, hv⟩
-      have hreach : (graphOf E).Reachable u v :=
-        (SimpleGraph.ConnectedComponent.eq.mp hv).symm
-      rcases hreach with ⟨w⟩
-      rcases w with ⟨⟩ | ⟨hadj, _⟩
-      · rfl
-      · exact False.elim (hisoE _ hadj)
-    · rintro rfl
-      exact ⟨hu, rfl⟩
-  have hcompVerts_other : ∀ C ∈ comps E (S.erase u),
-      compVerts E S C = compVerts E (S.erase u) C := by
-    intro C hC
-    ext v
-    simp only [compVerts, Finset.mem_filter, Finset.mem_erase]
-    constructor
-    · rintro ⟨hvS, hvC⟩
-      refine ⟨⟨?_, hvS⟩, hvC⟩
-      intro hvu
-      rcases hvu with rfl
-      rw [← hvC] at hC
-      exact hCu_not_mem hC
-    · rintro ⟨⟨_, hvS⟩, hvC⟩
-      exact ⟨hvS, hvC⟩
-  rw [hcomps, Finset.prod_insert hCu_not_mem, hcompVerts_u, Finset.sum_singleton, hdeg_u]
-  have hhead : (1 : ℝ) + (x - 1 - ((0 : ℕ) : ℝ)) = x := by simp
-  rw [hhead]
-  congr 1
-  apply Finset.prod_congr rfl
-  intro C hC
-  rw [hcompVerts_other C hC]
-  refine congrArg (1 + ·) (Finset.sum_congr rfl fun v hv => ?_)
-  have hv' : v ∈ S.erase u := (Finset.mem_filter.mp hv).1
-  rw [hdeg_other v hv']
 
 lemma P_tendsto_div_pow {n d : ℕ} (hn : 0 < n) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hreg : G.IsRegularOfDegree d) :
@@ -377,12 +253,8 @@ lemma P_tendsto_div_pow {n d : ℕ} (hn : 0 < n) (G : SimpleGraph (Fin n)) [Deci
       ext C
       simp only [Finset.mem_image, Finset.mem_univ, Finset.mem_erase, ne_eq]
       constructor
-      · rintro ⟨w, _, rfl⟩
-        by_cases hwu : w = u
-        · exact ⟨v, ⟨huv_ne.symm, trivial⟩, hwu ▸ hmk.symm⟩
-        · exact ⟨w, ⟨hwu, trivial⟩, rfl⟩
-      · rintro ⟨w, _, rfl⟩
-        exact ⟨w, trivial, rfl⟩
+      · grind
+      · grind
     have hcard_le : (comps E Finset.univ).card ≤ n - 1 := by
       rw [himg]
       calc ((Finset.univ.erase u).image (graphOf E).connectedComponentMk).card
@@ -401,15 +273,7 @@ lemma P_tendsto_div_pow {n d : ℕ} (hn : 0 < n) (G : SimpleGraph (Fin n)) [Deci
         have hcv_card : ((compVerts E Finset.univ C).card : ℝ) ≤ n := by
           exact_mod_cast (Finset.card_le_univ _).trans_eq (Fintype.card_fin n)
         rw [Finset.sum_const, nsmul_eq_mul, Real.norm_eq_abs]
-        have hxd : |x - 1 - (d : ℝ)| ≤ x + 1 + (d : ℝ) := by
-          have h1 : x - 1 - (d : ℝ) = x + (-1 - (d : ℝ)) := by ring
-          rw [h1]
-          calc |x + (-1 - (d : ℝ))| ≤ |x| + |-1 - (d : ℝ)| := abs_add_le _ _
-            _ = x + (1 + (d : ℝ)) := by
-                rw [abs_of_pos hx0]
-                have hneg : -1 - (d : ℝ) ≤ 0 := by linarith [Nat.cast_nonneg (α := ℝ) d]
-                rw [abs_of_nonpos hneg]; ring
-            _ = x + 1 + (d : ℝ) := by ring
+        have hxd : |x - 1 - (d : ℝ)| ≤ x + 1 + (d : ℝ) := by grind
         have htri : |1 + ((compVerts E Finset.univ C).card : ℝ) * (x - 1 - (d : ℝ))| ≤
             1 + ((compVerts E Finset.univ C).card : ℝ) * (x + 1 + (d : ℝ)) := by
           calc |1 + ((compVerts E Finset.univ C).card : ℝ) * (x - 1 - (d : ℝ))|
@@ -474,17 +338,13 @@ lemma isSimplePathIn_finite (H : SimpleGraph V) (S : Finset V) :
     intro l₁ hl₁ l₂ hl₂ heq
     have hlen₁ : l₁.length ≤ Fintype.card V := hl₁.2.1.length_le_card
     have hlen₂ : l₂.length ≤ Fintype.card V := hl₂.2.1.length_le_card
-    have hlen : l₁.length = l₂.length := by
-      have hfst := congrArg (fun p => (p.1 : ℕ)) heq
-      simpa [f, Nat.min_eq_left hlen₁, Nat.min_eq_left hlen₂] using hfst
+    have hlen : l₁.length = l₂.length := by grind
     have hsnd := congrArg Prod.snd heq
     apply List.ext_getElem?
     intro i
     by_cases hi : i < Fintype.card V
     · exact congrFun hsnd ⟨i, hi⟩
-    · have hi₁ : l₁.length ≤ i := le_trans hlen₁ (le_of_not_gt hi)
-      have hi₂ : l₂.length ≤ i := le_trans hlen₂ (le_of_not_gt hi)
-      rw [List.getElem?_eq_none hi₁, List.getElem?_eq_none hi₂]
+    · grind
   exact Set.Finite.of_finite_image (Set.toFinite _) hf
 
 noncomputable def simplePathsFrom (H : SimpleGraph V) (S : Finset V) (u : V) :
@@ -525,11 +385,8 @@ lemma mem_pathEdges_endpoints {p : List V} {e : Sym2 V} (he : e ∈ pathEdges p)
     | cons b t' =>
       simp only [pathEdges, Finset.mem_insert] at he
       rcases he with rfl | he'
-      · intro v hv
-        simp only [Sym2.mem_iff] at hv
-        rcases hv with rfl | rfl <;> simp
-      · intro v hv
-        exact List.mem_cons_of_mem a (ih he' v hv)
+      · grind
+      · grind
 
 lemma pathEdges_subset_edgesIn {H : SimpleGraph V} {S : Finset V} {p : List V}
     (hp : IsSimplePathIn H S p) :
@@ -549,8 +406,8 @@ lemma pathEdges_subset_edgesIn {H : SimpleGraph V} {S : Finset V} {p : List V}
         refine ⟨hchain.1, fun v hv => ?_⟩
         simp only [Sym2.mem_iff] at hv
         rcases hv with hva | hvb
-        · rw [hva]; exact hS a (by simp)
-        · rw [hvb]; exact hS b (by simp)
+        · grind
+        · grind
       · exact ih ⟨List.cons_ne_nil b t', (List.nodup_cons.mp hnd).2,
           fun v hv => hS v (List.mem_cons_of_mem a hv), hchain.2⟩ he'
 
@@ -614,12 +471,7 @@ lemma isAcyclic_insert_of_not_reachable {E : Finset (Sym2 V)} {a b : V}
       rw [← SimpleGraph.Walk.edges_append, hspec]
     have hnodup : c'.edges.Nodup := hc'.edges_nodup
     rw [← hedges, List.nodup_append] at hnodup
-    have hnot_both : s(a, b) ∉ p₁.edges ∨ s(a, b) ∉ p₂.edges := by
-      by_cases h1 : s(a, b) ∈ p₁.edges
-      · right
-        intro h2
-        exact hnodup.2.2 s(a, b) h1 s(a, b) h2 rfl
-      · exact Or.inl h1
+    have hnot_both : s(a, b) ∉ p₁.edges ∨ s(a, b) ∉ p₂.edges := by grind
     have htransfer : ∀ {x y : V} (q : (graphOf (insert s(a, b) E)).Walk x y),
         s(a, b) ∉ q.edges → (graphOf E).Reachable x y := by
       intro x y q hq
@@ -630,11 +482,11 @@ lemma isAcyclic_insert_of_not_reachable {E : Finset (Sym2 V)} {a b : V}
       rcases he_mem with ⟨he_ins, hnd⟩
       simp only [Finset.mem_coe, Finset.mem_insert] at he_ins
       rcases he_ins with rfl | heE
-      · exact False.elim (hq he)
+      · grind
       · rw [graphOf, SimpleGraph.edgeSet_fromEdgeSet]
         exact ⟨heE, hnd⟩
     rcases hnot_both with h1 | h2
-    · exact hnot (htransfer p₁ h1)
+    · grind
     · exact hnot (htransfer p₂ h2).symm
   · have htr_sub : ∀ e ∈ c.edges, e ∈ (graphOf E).edgeSet := fun e he => by
       have he_mem := c.edges_subset_edgeSet he
@@ -642,7 +494,7 @@ lemma isAcyclic_insert_of_not_reachable {E : Finset (Sym2 V)} {a b : V}
       rcases he_mem with ⟨he_ins, hnd⟩
       simp only [Finset.mem_coe, Finset.mem_insert] at he_ins
       rcases he_ins with rfl | heE
-      · exact False.elim (hmem he)
+      · grind
       · rw [graphOf, SimpleGraph.edgeSet_fromEdgeSet]
         exact ⟨heE, hnd⟩
     have hc_tr : (c.transfer (graphOf E) htr_sub).IsCycle := by
@@ -783,7 +635,7 @@ lemma reachable_iff_existsUnique_pathEdges {H : SimpleGraph V} {S : Finset V} {E
                 exact hhd
               subst hz
               exact (graphOf_adj_of_subset (fun e he => (mem_edgesIn.mp (hE.1 he)).1)).mp hadj
-            · exact ih (by simpa [hsupp] using he'')
+            · grind
       exact hwalk q he
     refine ⟨p, ⟨hp_mem, hps⟩, ?_⟩
     rintro p' ⟨hp'_mem, hp'_sub⟩
@@ -881,10 +733,8 @@ lemma crossEdges_biUnion {H : SimpleGraph V} {E' : Finset (Sym2 V)} {S K : Finse
   simp only [Finset.mem_biUnion, mem_crossEdges, comps, compVerts, Finset.mem_image,
     Finset.mem_filter]
   constructor
-  · rintro ⟨_, ⟨_, _, rfl⟩, heH, u, ⟨hu, _⟩, k, hk, rfl⟩
-    exact ⟨heH, u, hu, k, hk, rfl⟩
-  · rintro ⟨heH, u, hu, k, hk, rfl⟩
-    exact ⟨_, ⟨u, hu, rfl⟩, heH, u, ⟨hu, rfl⟩, k, hk, rfl⟩
+  · grind
+  · grind
 
 lemma card_crossEdges {H : SimpleGraph V} {U K : Finset V} (hUK : Disjoint U K) :
     (crossEdges H U K).card = ∑ u ∈ U, degIn H K u := by
@@ -908,7 +758,7 @@ lemma card_crossEdges {H : SimpleGraph V} {U K : Finset V} (hUK : Disjoint U K) 
     rw [Sym2.eq_iff] at heq
     rcases heq with ⟨_, h⟩ | ⟨_, h⟩
     · exact h
-    · exact False.elim (H.ne_of_adj hk₁.2 h.symm)
+    · grind
   · intro u₁ hu₁ u₂ hu₂ hne
     change Disjoint _ _
     rw [Finset.disjoint_left]
@@ -950,8 +800,8 @@ lemma sum_goodSubsets_prod {α β : Type*} [DecidableEq α] [DecidableEq β]
       intro Y hY
       simp only [choices, Finset.mem_insert, Finset.mem_image] at hY
       rcases hY with rfl | ⟨e, he, rfl⟩
-      · exact ⟨Finset.empty_subset _, by simp⟩
-      · exact ⟨Finset.singleton_subset_iff.mpr he, by simp⟩
+      · grind
+      · grind
     have hdisj_XY : ∀ X' ∈ goodSubsets ℳ' E_C, ∀ Y ∈ choices, Disjoint X' Y := by
       intro X' hX' Y hY
       rw [goodSubsets, Finset.mem_filter, Finset.mem_powerset] at hX'

@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a226812
+open OMA.S_oeis_a226812 (IsTerm)
 
 /-!
 # A226812 (Zhi-Wei Sun, 2023): every n >= 1 other than 1, 3, 5, 6, 8, 12, 27 is a sum of distinct numbers
@@ -14,12 +15,9 @@ Construction: Astra (A226812 SHARED.md and A/); Lean formalization: Opus.
 
 namespace A226812
 
-
 /-- the statement body, for an arbitrary term predicate -/
 def GoodP (P : ℕ → Prop) (n : ℕ) : Prop :=
   ∃ T : Finset ℕ, (∀ x ∈ T, P x) ∧ (∀ x ∈ T, ∀ y ∈ T, x ≠ y → ¬ x ∣ y) ∧ ∑ x ∈ T, x = n
-
-def IsTerm (x : ℕ) : Prop := ∃ j k : ℕ, x = 3 ^ j + 6 ^ k
 
 abbrev Good (n : ℕ) : Prop := GoodP IsTerm n
 
@@ -89,16 +87,6 @@ theorem ext_opt {L : List ℕ} {C w d : ℕ} (h : ∀ n, C ≤ n → n < C + w �
   · obtain ⟨t, ht, hs⟩ := h (n - d) (by omega) (by omega)
     exact ⟨d :: t, ht.cons_cons d, by simp [hs]; omega⟩
 
-/-- the switch gadget: exactly one of x, x + d (fresh) shifts the interval by x and widens it by d -/
-theorem ext_switch {L : List ℕ} {C w x d : ℕ} (h : ∀ n, C ≤ n → n < C + w → SS L n) (hd : d ≤ w) :
-    ∀ n, C + x ≤ n → n < C + x + w + d → SS (x :: (x + d) :: L) n := by
-  intro n h1 h2
-  rcases Nat.lt_or_ge n (C + x + w) with h3 | h3
-  · obtain ⟨t, ht, hs⟩ := h (n - x) (by omega) (by omega)
-    exact ⟨x :: t, (ht.cons (x + d)).cons_cons x, by simp [hs]; omega⟩
-  · obtain ⟨t, ht, hs⟩ := h (n - x - d) (by omega) (by omega)
-    exact ⟨(x + d) :: t, (ht.cons_cons (x + d)).cons x, by simp [hs]; omega⟩
-
 /-- sequential optional extensions: each next cell is at most the current width -/
 def extOK : ℕ → List ℕ → Bool
   | _, [] => true
@@ -128,7 +116,7 @@ theorem inv_one : Inv 1 [] := by
   refine ⟨[], List.Sublist.slnil, ?_⟩
   rcases m with _ | m
   · rfl
-  · simp [Nat.testBit_succ] at hm
+  · grind
 
 theorem inv_step (b v : ℕ) (pre : List ℕ) (h : Inv b pre) : Inv (b ||| (b <<< v)) (v :: pre) := by
   intro m hm
@@ -161,15 +149,6 @@ theorem winOK_sound (x lo k : ℕ) (h : winOK x lo k = true) (n : ℕ) (h1 : lo 
   have hk : n - lo < k := by omega
   simp only [hk, decide_true, Bool.true_and] at this
   rwa [show lo + (n - lo) = n by omega] at this
-
-/-- all bits `n < N` outside the exception list `E` are set -/
-def bitsOK (x N : ℕ) (E : List ℕ) : Bool :=
-  (List.range N).all fun n => E.contains n || x.testBit n
-
-theorem bitsOK_sound (x N : ℕ) (E : List ℕ) (h : bitsOK x N E = true) (n : ℕ) (hn : n < N)
-    (hE : n ∉ E) : x.testBit n = true := by
-  simp only [bitsOK, List.all_eq_true, List.mem_range, Bool.or_eq_true, List.contains_iff_mem] at h
-  exact (h n hn).resolve_left hE
 
 /-! ## Cell engine: cells of any type, value map `f`, with a freshness side condition -/
 
@@ -209,7 +188,7 @@ theorem cov_opt {U : α → Prop} {C w : ℕ} (h : Cov f U C w) (p : α) (hp : �
     rwa [show f p + (n - f p) = n by omega] at this
 
 theorem cov_switch {U : α → Prop} {C w d : ℕ} (h : Cov f U C w) (p1 p2 : α)
-    (hp1 : ¬ U p1) (hp2 : ¬ U p2) (hd : f p2 = f p1 + d) (hdw : d ≤ w) :
+    (hp1 : ¬ U p1) (hp2 : ¬ U p2) (hd : f p2 = f p1 + d) (hdw : d ≤ w := by rw [pow_succ]; omega) :
     Cov f (fun z => (U z ∨ z = p1) ∨ z = p2) (C + f p1) (w + d) := by
   intro n h1 h2
   rcases Nat.lt_or_ge n (C + f p1 + w) with h3 | h3
@@ -269,13 +248,8 @@ theorem goodP_of_rep {P : ℕ → Prop} {U : α → Prop} (hP : ∀ p, U p → P
   obtain ⟨t, hnd, hmem, hs⟩ := h
   refine goodP_of_list (t.map f) n ?_ ?_ ?_ hs
   · exact hnd.map_on fun x hx y hy hxy => hg x y (hmem x hx) (hmem y hy) (hxy ▸ dvd_refl _)
-  · intro x hx
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
-    exact hP p (hmem p hp)
-  · intro x hx y hy hxy
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
-    obtain ⟨p', hp', rfl⟩ := List.mem_map.1 hy
-    rw [hg p p' (hmem p hp) (hmem p' hp') hxy]
+  · grind
+  · grind
 
 end Cells
 
@@ -283,15 +257,6 @@ end Cells
 def val (p : ℕ × ℕ) : ℕ := 3 ^ p.1 + 6 ^ p.2
 
 theorem isTerm_val (p : ℕ × ℕ) : IsTerm (val p) := ⟨p.1, p.2, rfl⟩
-
-/-- explicit witnesses from exponent pairs -/
-theorem good_of_pairs (ps : List (ℕ × ℕ)) (n : ℕ)
-    (h : pairOK (ps.map val) = true ∧ (ps.map val).sum = n) : Good n := by
-  obtain ⟨hnd, hac⟩ := pairOK_sound _ h.1
-  refine goodP_of_list _ n hnd ?_ hac h.2
-  intro x hx
-  obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
-  exact isTerm_val p
 
 /-! ## Finite base (Astra, A/base-certificate.txt): 149..2065048051855153576767185396492849 and the small numbers below 149 -/
 
@@ -402,8 +367,7 @@ theorem guard {q : ℕ} (hq : 6 ^ 17 * 3 ^ 11 ≤ q) {p p' : ℕ × ℕ} (h1 : A
         Int.natCast_dvd_natCast.2 h
       have h2 := dvd_sub h1 (dvd_mul_left ((3 ^ a + 6 ^ j * q : ℕ) : ℤ) (6 ^ (e + 1)))
       have e' : ((3 ^ c + 6 ^ (j + e + 1) * q : ℕ) : ℤ) -
-          6 ^ (e + 1) * ((3 ^ a + 6 ^ j * q : ℕ) : ℤ) = (3 : ℤ) ^ c - 6 ^ (e + 1) * 3 ^ a := by
-        push_cast; ring
+          6 ^ (e + 1) * ((3 ^ a + 6 ^ j * q : ℕ) : ℤ) = (3 : ℤ) ^ c - 6 ^ (e + 1) * 3 ^ a := by grind
       rwa [e'] at h2
     have h0 := Int.eq_zero_of_abs_lt_dvd hz (by
       rw [abs_lt]
@@ -415,9 +379,7 @@ theorem guard {q : ℕ} (hq : 6 ^ 17 * 3 ^ 11 ≤ q) {p p' : ℕ × ℕ} (h1 : A
       have : (1 : ℤ) ≤ 3 ^ c := by exact_mod_cast h2c
       push_cast
       constructor <;> linarith)
-    have heq : 3 ^ c = 6 ^ (e + 1) * 3 ^ a := by
-      have : (3 : ℤ) ^ c = 6 ^ (e + 1) * 3 ^ a := by linarith
-      exact_mod_cast this
+    have heq : 3 ^ c = 6 ^ (e + 1) * 3 ^ a := by grind
     apply not_two_dvd_three_pow c
     rw [heq, pow_succ]
     exact Dvd.dvd.mul_right (Dvd.dvd.mul_left (by norm_num) _) _
@@ -427,8 +389,7 @@ theorem guard {q : ℕ} (hq : 6 ^ 17 * 3 ^ 11 ≤ q) {p p' : ℕ × ℕ} (h1 : A
       rcases m with _ | _ | m
       · simp at hm
       · rfl
-      · have := hq1 j
-        nlinarith
+      · grind
     subst hm1
     have : 3 ^ c = 3 ^ a := by omega
     exact Prod.ext (Nat.pow_right_injective (by norm_num : 2 ≤ 3) this).symm rfl
@@ -479,7 +440,7 @@ theorem sw_fresh (m t r : ℕ) (ht : t < 3) (hr : r = m ∨ r = m + 1) :
     ¬ (GU (r, sw m + t) ∨ SwU m (r, sw m + t)) := by
   rintro (h | ⟨a, ha, t', ht', h | h⟩)
   · have := (gu_region h).2; simp only [sw] at this; omega
-  · simp only [Prod.mk.injEq, sw] at h; omega
+  · grind
   · simp only [Prod.mk.injEq, sw] at h; omega
 
 theorem fresh2 {U : ℕ × ℕ → Prop} {z p1 p2 : ℕ × ℕ} (h : ¬ U z) (h1 : z ≠ p1) (h2 : z ≠ p2) :
@@ -506,7 +467,7 @@ theorem cov_sw (q : ℕ) : ∀ m, Cov (cv q) (fun p => GU p ∨ SwU m p)
     have hf : ∀ t r, t < 3 → (r = m ∨ r = m + 1) → ¬ (GU (r, sw m + t) ∨ SwU m (r, sw m + t)) :=
       fun t r ht hr => sw_fresh m t r ht hr
     have s1 := cov_switch ih (m, sw m + 0) (m + 1, sw m + 0) (hf 0 m (by omega) (Or.inl rfl))
-      (hf 0 (m + 1) (by omega) (Or.inr rfl)) (hd _) (by rw [pow_succ]; omega)
+      (hf 0 (m + 1) (by omega) (Or.inr rfl)) (hd _)
     let U0 : ℕ × ℕ → Prop := fun p => GU p ∨ SwU m p
     let U1 : ℕ × ℕ → Prop := fun z => (U0 z ∨ z = (m, sw m + 0)) ∨ z = (m + 1, sw m + 0)
     have n1 : ((m, sw m + 1) : ℕ × ℕ) ≠ (m, sw m + 0) := by simp
@@ -516,7 +477,6 @@ theorem cov_sw (q : ℕ) : ∀ m, Cov (cv q) (fun p => GU p ∨ SwU m p)
     have s2 := cov_switch s1 (m, sw m + 1) (m + 1, sw m + 1)
       (fresh2 (U := U0) (hf 1 m (by omega) (Or.inl rfl)) n1 n2)
       (fresh2 (U := U0) (hf 1 (m + 1) (by omega) (Or.inr rfl)) n3 n4) (hd _)
-      (by rw [pow_succ]; omega)
     have o1 : ((m, sw m + 2) : ℕ × ℕ) ≠ (m, sw m + 0) := by simp
     have o2 : ((m, sw m + 2) : ℕ × ℕ) ≠ (m + 1, sw m + 0) := by simp
     have o3 : ((m, sw m + 2) : ℕ × ℕ) ≠ (m, sw m + 1) := by simp
@@ -529,12 +489,10 @@ theorem cov_sw (q : ℕ) : ∀ m, Cov (cv q) (fun p => GU p ∨ SwU m p)
       (fresh2 (U := U1) (fresh2 (U := U0) (hf 2 m (by omega) (Or.inl rfl)) o1 o2) o3 o4)
       (fresh2 (U := U1) (fresh2 (U := U0) (hf 2 (m + 1) (by omega) (Or.inr rfl)) o5 o6) o7 o8)
       (hd _)
-      (by rw [pow_succ]; omega)
     have eC : 423 + 510 * q + T3 m + Tq m * q + cv q (m, sw m + 0) + cv q (m, sw m + 1) +
         cv q (m, sw m + 2) = 423 + 510 * q + T3 (m + 1) + Tq (m + 1) * q := by
       simp only [cv, T3, Tq, pow_succ, pow_add]; ring
-    have eW : 3 ^ (m + 1) - 1 + 2 * 3 ^ m + 2 * 3 ^ m + 2 * 3 ^ m = 3 ^ (m + 1 + 1) - 1 := by
-      simp only [pow_succ]; omega
+    have eW : 3 ^ (m + 1) - 1 + 2 * 3 ^ m + 2 * 3 ^ m + 2 * 3 ^ m = 3 ^ (m + 1 + 1) - 1 := by grind
     rw [eC, eW] at s3
     refine cov_mono ?_ s3
     rintro z (((((((hz | hz) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl)
@@ -568,7 +526,7 @@ theorem mem_topOpt {k : ℕ} {p : ℕ × ℕ} : p ∈ topOpt k ↔ 1 ≤ p.1 ∧
   obtain ⟨a, j⟩ := p
   simp only [topOpt, List.mem_map, List.mem_range'_1, Prod.mk.injEq]
   constructor
-  · rintro ⟨b, hb, rfl, rfl⟩; omega
+  · grind
   · rintro ⟨h1, h2, rfl⟩; exact ⟨a, by omega, rfl, rfl⟩
 
 theorem opts_nodup (k : ℕ) : (opts k).Nodup := by
@@ -588,8 +546,8 @@ theorem opts_fresh (k : ℕ) : ∀ o ∈ opts k, ¬ (GU o ∨ SwU k o) := by
     rcases ho with ho | ho
     · rcases fixed_region o ho with h | h | rfl
       · exact Or.inl h
-      · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr rfl)
+      · grind
+      · grind
     · exact Or.inr (Or.inr (mem_topOpt.1 ho).2.2)
   rcases hU with hU | hU
   · have := gu_region hU; omega

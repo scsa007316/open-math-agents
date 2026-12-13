@@ -97,77 +97,6 @@ theorem Core.least_shift {s v B r : ℕ} {X K : Finset ℕ} (c : Core s v B X)
     rw [h30, pow_zero, mul_one]
     exact hself.symm
 
-theorem extract {p s v B : ℕ} (hodd : Odd p) (hs : s ≤ p) (hB : B < 2^p) {T : Finset ℕ}
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r)
-    (E : (2^p+1)*(∏ r ∈ T, (r+1)) = 2^(p-s)*3^v*(∏ r ∈ T, r)) : Core s v B T := by
-  classical
-  have hpow : 2^(p+1) = 2^(p-s) * 2^(s+1) := by rw [← pow_add]; congr 1; omega
-  have E' : (2^p+1) * 2^(s+1) * ∏ r ∈ T, (r+1) = 2^(p+1) * 3^v * ∏ r ∈ T, r := by
-    rw [hpow, mul_right_comm, E]; ring
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 3^v → c ∈ ({3} : Finset ℕ) := fun c hc hd =>
-    Finset.mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_three).mp
-      (hc.dvd_of_dvd_pow hd))
-  obtain ⟨F1, -, F3, -, -, F6, -, -⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.facts
-    (fun r hr => ⟨(hT r hr).1, by have := (hT r hr).2; omega⟩) hK E'
-  have hn3 {t : ℕ} (ht : t ≠ 3) : t ∉ ({3} : Finset ℕ) := by simpa using ht
-  obtain ⟨d, hsource, _⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.exists_quot_mod (z := 2) hodd
-  change 1+2^p = 3*d at hsource
-  have hA0 : ∀ r ∈ T, r+1 ≠ 0 := fun _ _ => Nat.succ_ne_zero _
-  have hP0 : (∏ r ∈ T, (r+1)) ≠ 0 := Finset.prod_ne_zero_iff.mpr hA0
-  have hD0 : (∏ r ∈ T, r) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun r hr => (hT r hr).1.ne_zero)
-  have hA3 : (∏ r ∈ T, (r+1)).factorization 3 = spent T := by
-    rw [Nat.factorization_prod hA0, Finsupp.finsetSum_apply]; rfl
-  have hD3 : (∏ r ∈ T, r).factorization 3 = 0 := by
-    apply Nat.factorization_eq_zero_of_not_dvd
-    intro h
-    obtain ⟨q, hq, hd⟩ := (Nat.prime_three.prime.dvd_finsetProd_iff _).mp h
-    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hT q hq).1).mp hd
-    have := (hT q hq).2
-    omega
-  have h3seed : 1 ≤ (2^p+1).factorization 3 :=
-    (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp
-      ⟨d, by rw [Nat.add_comm]; exact hsource⟩
-  have hcount : (2^p+1).factorization 3 + spent T = v := by
-    have h := congrArg (fun n => n.factorization 3) E
-    rw [Nat.factorization_mul (by positivity) hP0, Nat.factorization_mul (by positivity) hD0,
-      Nat.factorization_mul (by positivity) (by positivity)] at h
-    simp only [Finsupp.coe_add, Pi.add_apply, hA3, hD3, Nat.factorization_pow,
-      Nat.prime_two.factorization, Nat.prime_three.factorization, Finsupp.smul_apply,
-      Finsupp.single_apply, smul_eq_mul] at h
-    norm_num at h
-    omega
-  have hEq : ((2:ℚ)^p+1) * ∏ r ∈ T, ((r:ℚ)+1) = 2^(p-s) * 3^v * ∏ r ∈ T, (r:ℚ) := by
-    have h := congrArg (Nat.cast : ℕ → ℚ) E
-    push_cast at h
-    exact h
-  have hDpos : (0:ℚ) < ∏ r ∈ T, (r:ℚ) :=
-    Finset.prod_pos (fun r hr => by exact_mod_cast (hT r hr).1.pos)
-  have hw : weight T * ∏ r ∈ T, (r:ℚ) = ∏ r ∈ T, ((r:ℚ)+1) := by
-    rw [weight, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl (fun r hr => ?_)
-    have : (r:ℚ) ≠ 0 := by exact_mod_cast (hT r hr).1.ne_zero
-    field_simp
-  have h2p : (2:ℚ)^p = 2^(p-s) * 2^s := by rw [← pow_add, Nat.sub_add_cancel hs]
-  have key : ((2:ℚ)^p+1) * weight T = target s v * 2^p := by
-    apply mul_right_cancel₀ hDpos.ne'
-    rw [mul_assoc, hw, hEq, target, h2p]
-    field_simp
-  have ht : 0 < target s v := by unfold target; positivity
-  have hBp : (B:ℚ) < 2^p := by exact_mod_cast hB
-  have h2pos : (0:ℚ) < 2^p := by positivity
-  refine ⟨hT, fun r hr t ht ht2 ht3 hd => ⟨F1 t ht ht2 (hn3 ht3) r hr hd, F6 t ht ht2 (hn3 ht3) r hr⟩,
-    fun t ht r hr u hu hd hd' => F3 t (hT t ht).1 (by have := (hT t ht).2; omega)
-      (hn3 (by have := (hT t ht).2; omega)) r hr u hu hd hd',
-    by omega, ?_, ?_⟩
-  · have hpos : 0 < ((2:ℚ)^p+1) * (((B:ℚ)+1) * weight T - B * target s v) := by
-      have e : ((2:ℚ)^p+1) * (((B:ℚ)+1) * weight T - B * target s v) = target s v * (2^p - B) := by
-        linear_combination ((B:ℚ)+1) * key
-      rw [e]
-      exact mul_pos ht (by linarith)
-    have := pos_of_mul_pos_right hpos (by positivity)
-    linarith
-  · nlinarith
-
 end Odd23Bridge
 
 namespace TernaryCheck
@@ -430,8 +359,7 @@ theorem leaf_form {p : ℕ} (hp : IsLeaf p) :
   have hm : p+1 ≠ 0 := by omega
   set c := ordCompl[2] (p+1) with hc
   have he : 2^(p+1).factorization 2 * c = p+1 := Nat.ordProj_mul_ordCompl_eq_self (p+1) 2
-  have hc0 : c ≠ 0 := by
-    intro h0; rw [h0, mul_zero] at he; omega
+  have hc0 : c ≠ 0 := by grind
   have hcq : c = 3 ^ c.primeFactorsList.length := by
     apply Nat.eq_prime_pow_of_unique_prime_dvd hc0
     intro d hd hdc
@@ -517,10 +445,7 @@ theorem shift_split {n : ℕ} (hn : n ≠ 0) :
   have hsmall : (∏ t ∈ n.primeFactors.filter (fun t => ¬ (t ≠ 2 ∧ t ≠ 3)), t^n.factorization t) =
       ∏ t ∈ ({2, 3} : Finset ℕ), t^n.factorization t := by
     apply Finset.prod_subset
-    · intro t ht
-      have := (Finset.mem_filter.mp ht).2
-      simp only [Finset.mem_insert, Finset.mem_singleton]
-      omega
+    · grind
     · intro t ht hnot
       simp only [Finset.mem_insert, Finset.mem_singleton] at ht
       have hprime : t.Prime := by rcases ht with rfl | rfl <;> norm_num
@@ -528,8 +453,7 @@ theorem shift_split {n : ℕ} (hn : n ≠ 0) :
         ⟨Nat.mem_primeFactors.mpr ⟨hprime, hd, hn⟩, by omega⟩)
       rw [Nat.factorization_eq_zero_of_not_dvd hnd, pow_zero]
   have hpair : ∏ t ∈ ({2, 3} : Finset ℕ), t^n.factorization t =
-      2^n.factorization 2 * 3^n.factorization 3 := by
-    rw [Finset.prod_pair (by decide)]
+      2^n.factorization 2 * 3^n.factorization 3 := by grind
   rw [hsmall, hpair] at hself
   change (∏ t ∈ odd3 n, t^n.factorization t) * (2^n.factorization 2 * 3^n.factorization 3) = n
     at hself
@@ -700,8 +624,7 @@ theorem prod_le_bottoms (c : Support X) {R : Finset ℕ} (hR : R ⊆ X) :
     set C : ℚ := (bigChild p : ℚ) with hC
     have hC2 : (2:ℚ) ≤ C := by rw [hC]; exact_mod_cast hc
     have h1 : (0:ℚ) < 1 - mass X p := by linarith
-    have e : 1 - (1 + C * mass X p) / (C + 1) = C * (1 - mass X p) / (C + 1) := by
-      field_simp; ring
+    have e : 1 - (1 + C * mass X p) / (C + 1) = C * (1 - mass X p) / (C + 1) := by grind
     rw [e]
     apply le_of_eq
     field_simp
@@ -940,7 +863,7 @@ end Support
 
 def cdiv (a b : ℕ) : ℕ := (a + b - 1) / b
 
-theorem le_cdiv {a b : ℕ} (hb : 0 < b) : (a:ℚ) / b ≤ cdiv a b := by
+theorem le_cdiv {a b : ℕ} (hb : 0 < b := by omega) : (a:ℚ) / b ≤ cdiv a b := by
   have h : a ≤ b * cdiv a b := by
     unfold cdiv
     have e := Nat.div_add_mod (a + b - 1) b
@@ -1001,10 +924,7 @@ theorem scan_spec (c : Support X) {P L r : ℕ} {keep : ℕ → Bool} {f : ℕ �
       · exact (hG (L-n) (by omega) (by omega)).trans (by exact_mod_cast h1)
       · exact h
     · rw [if_neg h1]
-      have hacc : acc ≤ (if keep (2*r*(L-n)-1) then max acc (f (2*r*(L-n)-1)) else acc) := by
-        split
-        · exact le_max_left _ _
-        · exact le_rfl
+      have hacc : acc ≤ (if keep (2*r*(L-n)-1) then max acc (f (2*r*(L-n)-1)) else acc) := by grind
       apply ih _ (by omega)
       rcases lt_trichotomy (L-n) m with hlt | heq | hgt
       · exact Or.inl hlt
@@ -1028,7 +948,7 @@ theorem mass_le_pathMass (c : Support X) {P L : ℕ} {keep : ℕ → Bool}
     calc (P:ℚ) * mass X r ≤ P * (2 / ((r:ℚ) + 1)) :=
           mul_le_mul_of_nonneg_left (mass_le_two c r hr) (by positivity)
       _ = ((2*P : ℕ):ℚ) / ((r+1 : ℕ):ℚ) := by push_cast; ring
-      _ ≤ cdiv (2*P) (r+1) := le_cdiv (by omega)
+      _ ≤ cdiv (2*P) (r+1) := le_cdiv
   | succ d ih =>
     intro r hr
     rw [pathMass]
@@ -1051,7 +971,7 @@ theorem mass_le_pathMass (c : Support X) {P L : ℕ} {keep : ℕ → Bool}
       calc (P:ℚ) * mass X r ≤ P * ((1 + r * ((S:ℚ) / P)) / ((r:ℚ) + 1)) :=
             mul_le_mul_of_nonneg_left hM (by positivity)
         _ = ((P + r * S : ℕ):ℚ) / ((r+1 : ℕ):ℚ) := by push_cast; field_simp
-        _ ≤ cdiv (P + r * S) (r+1) := le_cdiv (by omega)
+        _ ≤ cdiv (P + r * S) (r+1) := le_cdiv
 
 end Support
 
@@ -1158,7 +1078,7 @@ theorem insCand_sorted (x : Cand) :
       intro z hz
       rcases List.mem_cons.mp hz with rfl | hz
       · exact hxy
-      · exact hxy.trans (hy z hz)
+      · grind
     · rw [TernaryCheck.ble_false hxy, cond_false]
       refine List.Pairwise.cons ?_ (ih hys)
       intro z hz
@@ -1196,9 +1116,7 @@ theorem loop_spec {E : ℕ} {cut : ℕ → Bool} {rec : ℕ → ℕ → List ℕ
     by_cases hc : (Nat.blt E p || cut (p - 1)) = true
     · left
       refine ⟨(p, g, e), List.mem_cons_self, ?_, ?_⟩
-      · rcases List.mem_cons.mp hx with rfl | hx
-        · exact le_rfl
-        · exact hy x hx
+      · grind
       · rcases Bool.or_eq_true_iff.mp hc with h1 | h1
         · exact Or.inl (TernaryCheck.blt_iff.mp h1)
         · exact Or.inr h1
@@ -1208,7 +1126,7 @@ theorem loop_spec {E : ℕ} {cut : ℕ → Bool} {rec : ℕ → ℕ → List ℕ
       rcases List.mem_cons.mp hx with rfl | hx
       · exact Or.inr h1
       · rcases ih _ hrest h2 x hx with ⟨z, hz, hzx, hz'⟩ | h
-        · exact Or.inl ⟨z, List.mem_cons_of_mem _ hz, hzx, hz'⟩
+        · grind
         · exact Or.inr h
 
 theorem findEnd_spec {C : Cfg} {num den t sp : ℕ} :
@@ -1225,8 +1143,8 @@ theorem findEnd_spec {C : Cfg} {num den t sp : ℕ} :
     rw [TernaryCheck.ble_false hb, cond_false] at h
     cases hf : forcesNext C num den t sp E0 <;> rw [hf] at h <;>
       simp only [cond_true, cond_false] at h
-    · obtain ⟨a, b, c⟩ := ih _ _ h; exact ⟨a, b, by omega⟩
-    · cases h; exact ⟨hf, by omega, le_rfl⟩
+    · grind
+    · grind
 
 end SharpCheck
 
@@ -1286,7 +1204,7 @@ theorem sum_le_knap (w : ℕ → ℕ) :
         intro q hq
         obtain ⟨hqr, hqF⟩ := Finset.mem_erase.mp hq
         rcases List.mem_cons.mp (hF q hqF) with h | h
-        · exact absurd (Prod.mk.inj h).1 hqr
+        · grind
         · exact h
       have hih := ih (b - j) (F.erase r) cost hrest (by omega)
       simp only [knap, if_pos hjb]
@@ -1295,14 +1213,12 @@ theorem sum_le_knap (w : ℕ → ℕ) :
     · have hrest : ∀ q ∈ F, (q, cost q) ∈ rest := by
         intro q hq
         rcases List.mem_cons.mp (hF q hq) with h | h
-        · obtain ⟨h1, h2⟩ := Prod.mk.inj h
-          subst h1
-          exact absurd ⟨hq, h2⟩ htake
+        · grind
         · exact h
       have hih := ih b F cost hrest hb
       simp only [knap]
       split
-      · exact le_max_of_le_left hih
+      · grind
       · exact hih
 
 theorem sum_le_knapBest {w : ℕ → ℕ} {b : ℕ} {items : List (ℕ × ℕ)} {F : Finset ℕ}
@@ -1331,7 +1247,7 @@ theorem mass_le_free (c : Support X) {P E q : ℕ} (hq : q ∈ X) (hE : E < q) :
         mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left (by norm_num) (by positivity) hq')
           (by positivity)
     _ = ((2*P : ℕ):ℚ) / ((E+2 : ℕ):ℚ) := by push_cast; ring
-    _ ≤ cdiv (2*P) (E+2) := le_cdiv (by omega)
+    _ ≤ cdiv (2*P) (E+2) := le_cdiv
 
 end Support
 
@@ -1799,11 +1715,6 @@ theorem mem_leaves {B f q a j : ℕ} (ha : 1 ≤ a) (hq : q + 1 = 2^a * 3^j) (hB
 
 end FeCheck
 
-namespace BalanceProfile
-
-open TernarySupport (weight spent tops)
-end BalanceProfile
-
 namespace SharpCheck
 
 open TernaryCheck (Cand update ble_iff blt_iff ble_false blt_false)
@@ -2114,26 +2025,7 @@ theorem root_inv {s v B : ℕ} {X : Finset ℕ} (c : Data s v B X) : Inv X 1 1 [
   · rw [hK]; rfl
   · rw [hK]; rfl
 
-def Refuted (C : Cfg) (st : TernaryCheck.State) : Prop :=
-  ∀ X : Finset ℕ, Data C.s C.v C.B X → CutOK C X →
-    Inv X st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 → False
-
-theorem refuted_of_run {C : Cfg} (hv : 1 ≤ C.v) {fr : SharpCheck.Frontier}
-    (hfr : ∀ st ∈ fr, Refuted C st) {st : TernaryCheck.State}
-    (h : FeCheck.run C fr 96 st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 ≠ 0) : Refuted C st :=
-  fun X c cut hI => run_sound c hv cut fr (fun st' hs => hfr st' hs X c cut) 96 _ _ _ _ _ h hI
-
-theorem false_of_refuted {C : Cfg} (hcut : ∀ X, Data C.s C.v C.B X → CutOK C X)
-    (h : Refuted C FeCheck.rootState) {X : Finset ℕ} (c : Data C.s C.v C.B X) : False :=
-  h X c (hcut X c) (root_inv c)
-
 end FeCert
-
-namespace BalanceProfile
-
-open TernaryPaths
-open TernarySupport (tops spent)
-end BalanceProfile
 
 namespace BalanceProfile
 
@@ -2216,28 +2108,9 @@ theorem attachSum_eq (P : ℕ) (pm : ℕ → ℕ) (E n : ℕ) (cs : List Cand) {
 
 end BalanceProfile
 
-namespace BalanceProfile
-
-open TernarySupport (weight tops)
-open TernaryPaths
-open SharpCheck (Cfg)
-end BalanceProfile
-
 namespace TernaryCheck
 
 end TernaryCheck
-
-namespace TernaryCert
-open TernaryData
-
-end TernaryCert
-
-namespace BalanceProfile
-
-open TernaryPaths
-open TernarySupport (spent)
-open SharpCheck (Cfg)
-end BalanceProfile
 
 open scoped BigOperators
 
@@ -2325,7 +2198,7 @@ theorem leaf_sum_le (c : Support X) {v B n P : ℕ} (hv : 1 ≤ v)
     calc (P:ℚ) * ∑ q ∈ G, mass X q ≤ P * (4 * (((v - 1 - spent K : ℕ) : ℚ) + 1) / ((B:ℚ) + 2)) :=
           mul_le_mul_of_nonneg_left hGm (by positivity)
       _ = ((4 * P * (v - 1 - spent K + 1) : ℕ) : ℚ) / ((B + 2 : ℕ) : ℚ) := by push_cast; ring
-      _ ≤ _ := le_cdiv (by omega)
+      _ ≤ _ := le_cdiv
   rw [← Finset.sum_filter_add_sum_filter_not Lf (· ≤ B), mul_add]
   push_cast
   linarith
@@ -2548,11 +2421,6 @@ theorem odd_cuts {s v bits : ℕ} {X : Finset ℕ} (c : Data s v (2^bits) X) (hv
     exact FeCheck.keep_of_prime (c.prime y hy).1 (c.prime y hy).2 (c.excl y hy)
   · have := (c.prime q hq).2
     omega
-
-theorem false_of_odd {s v bits : ℕ} (hv : 1 ≤ v)
-    (hr : Refuted (oddCfg s v bits) FeCheck.rootState) {X : Finset ℕ}
-    (c : Data s v (2^bits) X) : False :=
-  false_of_refuted (C := oddCfg s v bits) (fun _ c => odd_cuts c hv) hr c
 
 end FeCert
 
@@ -3264,46 +3132,9 @@ end FeFast
 namespace FeCert
 
 open SharpCheck (Cfg Frontier)
-def FrontierOK (C : Cfg) : Frontier → Prop
-  | [] => True
-  | st :: rest => Refuted C st ∧ FrontierOK C rest
-
-theorem forall_of_frontierOK {C : Cfg} : ∀ {fr : Frontier}, FrontierOK C fr →
-    ∀ st ∈ fr, Refuted C st := by
-  intro fr
-  induction fr with
-  | nil => intro _ st h; simp at h
-  | cons a rest ih =>
-    intro h st hs
-    rcases List.mem_cons.mp hs with rfl | hs
-    · exact h.1
-    · exact ih h.2 st hs
-
 end FeCert
 
 open scoped BigOperators
-
-namespace FeBackend
-
-open OddIndexData (weight)
-open OddIndexStructure (target)
-theorem core_mono {s v B B' : ℕ} {X : Finset ℕ} (h : B' ≤ B) (c : Odd23Bridge.Core s v B X) :
-    Odd23Bridge.Core s v B' X := by
-  refine ⟨c.prime, c.closed, c.unique, c.budget, ?_, c.window.2⟩
-  obtain ⟨hlo, hup⟩ := c.window
-  have hB : (B' : ℚ) ≤ B := by exact_mod_cast h
-  nlinarith [mul_nonneg (sub_nonneg.mpr hB) (sub_nonneg.mpr hup.le)]
-
-theorem backend_of_refuted {bits : ℕ} (hb : bits ≤ 144)
-    (hr : FeCert.Refuted (FeCert.oddCfg 7 5 bits) FeCheck.rootState) :
-    ∀ X : Finset ℕ, Odd23Bridge.Core 7 5 (2^144) X → 23 ∉ X → 137 ∉ X → 547 ∉ X → False := by
-  intro X c h23 h137 h547
-  have c' : Odd23Bridge.Core 7 5 (2^bits) X :=
-    core_mono (Nat.pow_le_pow_right (by norm_num) hb) c
-  refine FeCert.false_of_odd (by norm_num) hr (FeCert.Data.of_core c' fun r hr => ?_)
-  exact ⟨fun h => h23 (h ▸ hr), fun h => h137 (h ▸ hr), fun h => h547 (h ▸ hr)⟩
-
-end FeBackend
 
 namespace FeTab
 
@@ -3434,7 +3265,6 @@ theorem erase_core {s v a r B : ℕ} {Q : Finset ℕ} (hQ : ∀ q ∈ Q, q.Prime
           linear_combination key2
       _ < target s v * (((2:ℚ)^a+1) * ((r:ℚ)+1)) :=
           mul_lt_mul_of_pos_left (by nlinarith) htg
-
 
 end FermatErase
 
@@ -3567,30 +3397,6 @@ theorem weight_inj {A B : Finset ℕ} (hA : ∀ p ∈ A, p.Prime ∧ 3 < p)
     (hB : ∀ p ∈ B, p.Prime ∧ 3 < p) (hw : weight A = weight B) : A = B :=
   weight_inj_aux _ rfl hA hB hw
 
-theorem excl_le {Q : Finset ℕ → Prop} {H : ℕ} {K : Finset ℕ} (hQ : ∀ X, Q X → X.filter (· ≤ H) = K)
-    {C : SharpCheck.Cfg} {st : TernaryCheck.State} (hle : st.2.2.2.1 ≤ H)
-    (hw : (st.1 : ℚ) / st.2.1 ≠ weight (K.filter (· ≤ st.2.2.2.1))) : RefutedP Q C st := by
-  intro X hX _ _ hI
-  apply hw
-  rw [hI.2.1, ← hQ X hX, Finset.filter_filter]
-  congr 2
-  ext x
-  constructor
-  · intro h; exact ⟨le_trans h hle, h⟩
-  · intro h; exact h.2
-
-theorem excl_gt {Q : Finset ℕ → Prop} {H : ℕ} {K : Finset ℕ} (hQ : ∀ X, Q X → X.filter (· ≤ H) = K)
-    {C : SharpCheck.Cfg} {st : TernaryCheck.State} (hgt : H < st.2.2.2.1)
-    (hw : (st.1 : ℚ) / st.2.1 < weight K) : RefutedP Q C st := by
-  intro X hX _ _ hI
-  have hsub : X.filter (· ≤ H) ⊆ X.filter (· ≤ st.2.2.2.1) := by
-    intro x hx
-    rw [Finset.mem_filter] at hx ⊢
-    exact ⟨hx.1, by omega⟩
-  have := SharpCheck.weight_mono' hsub
-  rw [hQ X hX, ← hI.2.1] at this
-  linarith
-
 theorem excl_ne {Q : Finset ℕ → Prop} {H : ℕ} {K : Finset ℕ} (hQ : ∀ X, Q X → X.filter (· ≤ H) ≠ K)
     (hK : ∀ p ∈ K, p.Prime ∧ 3 < p) {C : SharpCheck.Cfg} {st : TernaryCheck.State}
     (hH : st.2.2.2.1 = H) (hw : (st.1 : ℚ) / st.2.1 = weight K) : RefutedP Q C st := by
@@ -3598,7 +3404,6 @@ theorem excl_ne {Q : Finset ℕ → Prop} {H : ℕ} {K : Finset ℕ} (hQ : ∀ X
   apply hQ X hX
   apply weight_inj (fun p hp => c.prime p (Finset.mem_filter.mp hp).1) hK
   rw [← hH, ← hI.2.1, hw]
-
 
 end FeSplit
 

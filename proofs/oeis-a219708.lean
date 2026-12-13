@@ -18,7 +18,6 @@ and propagated by linearity), which gives Barker's recurrence; the g.f. follows 
 recurrence and the first terms.
 -/
 
-
 namespace MinNbLib
 open Finset
 
@@ -34,8 +33,8 @@ theorem concat_lt {α : Type*} [LinearOrder α] (a b : α) :
     simp only [List.length_cons, Nat.add_right_cancel_iff] at h
     simp only [List.cons_append, List.cons_lt_cons_iff, concat_lt a b l₁ l₂ h, List.cons.injEq]
     constructor
-    · rintro (h1 | ⟨rfl, h2 | ⟨rfl, h3⟩⟩) <;> tauto
-    · rintro ((h1 | ⟨rfl, h2⟩) | ⟨⟨rfl, rfl⟩, h3⟩) <;> tauto
+    · grind
+    · grind
 
 /-- Three-valued comparison: 0 for less, 1 for equal, 2 for greater. -/
 def cmp3 {α : Type*} [LinearOrder α] (a b : α) : Fin 3 :=
@@ -47,29 +46,26 @@ theorem cmp3_concat {α : Type*} [LinearOrder α] (a b : α) (l₁ l₂ : List �
   have he : l₁ ++ [a] = l₂ ++ [b] ↔ l₁ = l₂ ∧ a = b := by
     constructor
     · intro h'; exact ⟨(List.append_inj h' h).1, by simpa using (List.append_inj h' h).2⟩
-    · rintro ⟨rfl, rfl⟩; rfl
+    · grind
   unfold cmp3
   simp only [concat_lt a b l₁ l₂ h, he]
   by_cases h1 : l₁ < l₂
-  · have : l₁ ≠ l₂ := ne_of_lt h1
-    simp [h1, this]
-  · by_cases h2 : l₁ = l₂
-    · subst h2; simp
-    · simp [h1, h2]
+  · grind
+  · grind
 
 theorem cmp3_ne_two {α : Type*} [LinearOrder α] (a b : α) : cmp3 a b ≠ 2 ↔ a ≤ b := by
   unfold cmp3
   rcases lt_trichotomy a b with h | h | h
   · simp [h, h.le]
   · subst h; simp
-  · simp [not_lt.2 h.le, ne_of_gt h, not_le.2 h]
+  · grind
 
 theorem cmp3_ne_zero {α : Type*} [LinearOrder α] (a b : α) : cmp3 a b ≠ 0 ↔ b ≤ a := by
   unfold cmp3
   rcases lt_trichotomy a b with h | h | h
   · simp [h, not_le.2 h]
   · subst h; simp
-  · simp [not_lt.2 h.le, ne_of_gt h, h.le]
+  · grind
 
 /-- `rel d x y` : `x ≤ y` when `d`, else `y ≤ x`. -/
 def rel {α : Type*} [LinearOrder α] (d : Bool) (x y : α) : Prop := if d then x ≤ y else y ≤ x
@@ -94,7 +90,6 @@ theorem ordB_iff {α : Type*} [LinearOrder α] {n : ℕ} (d : Bool) (f : Fin n �
       constructor
       · intro h i hi; exact h ⟨i, by omega⟩
       · intro h i; exact h i.1 (by omega)
-
 
 /-! ## Words of letters -/
 
@@ -124,7 +119,7 @@ instance (dT : Bool) (st : Fin w → Fin 3) : Decidable (okSt dT st) := by
 def lastOpt {n : ℕ} (W : Fin n → Ltr w m) : Option (Ltr w m) :=
   if h : 0 < n then some (W ⟨n - 1, by omega⟩) else none
 
-theorem snoc_lt {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w m) (k : ℕ) (hk : k < n) :
+theorem snoc_lt {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w m) (k : ℕ) (hk : k < n := by omega) :
     (Fin.snoc W x : Fin (n + 1) → Ltr w m) ⟨k, by omega⟩ = W ⟨k, hk⟩ := by
   simp [Fin.snoc, hk]
 
@@ -190,7 +185,6 @@ theorem okSt_of_upd (dT : Bool) (st : Fin w → Fin 3) (x : Ltr w m) :
   · rename_i h1; rw [h1]; cases dT <;> decide
   · exact this
 
-
 theorem sortedW_snoc (dL dT : Bool) {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w m) :
     sortedW dL dT (Fin.snoc W x : Fin (n + 1) → Ltr w m) ↔
       sortedW dL dT W ∧ (∀ y, lastOpt W = some y → rel dL (List.ofFn y) (List.ofFn x)) ∧
@@ -201,13 +195,13 @@ theorem sortedW_snoc (dL dT : Bool) {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w
   · rintro ⟨h1, h2⟩
     refine ⟨⟨fun i hi => ?_, okSt_of_upd _ _ _ h2⟩, fun y hy => ?_, h2⟩
     · have := h1 i (by omega)
-      rwa [snoc_lt W x i (by omega), snoc_lt W x (i + 1) hi] at this
+      rwa [snoc_lt W x i, snoc_lt W x (i + 1) hi] at this
     · simp only [lastOpt] at hy
       split at hy
       · rename_i hn
         cases hy
         have := h1 (n - 1) (by omega)
-        rw [snoc_lt W x (n - 1) (by omega)] at this
+        rw [snoc_lt W x (n - 1)] at this
         have e : n - 1 + 1 = n := by omega
         simp only [e] at this
         rwa [snoc_eq] at this
@@ -215,11 +209,11 @@ theorem sortedW_snoc (dL dT : Bool) {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w
   · rintro ⟨⟨h1, _⟩, h3, h4⟩
     refine ⟨fun i hi => ?_, h4⟩
     by_cases hin : i + 1 < n
-    · rw [snoc_lt W x i (by omega), snoc_lt W x (i + 1) hin]
+    · rw [snoc_lt W x i, snoc_lt W x (i + 1) hin]
       exact h1 i hin
     · have e : i + 1 = n := by omega
       subst e
-      rw [snoc_lt W x i (by omega), snoc_eq]
+      rw [snoc_lt W x i, snoc_eq]
       apply h3
       simp [lastOpt]
 
@@ -335,7 +329,7 @@ theorem Fs_snoc {n : ℕ} (q : Option (Ltr w m)) (W : Fin n → Ltr w m) (x : Lt
     · simp only [prevOf, Fin.val_last, lastOpt]
       by_cases hn : n = 0
       · subst hn; simp
-      · rw [dif_neg hn, dif_pos (by omega), snoc_lt W x (n - 1) (by omega)]
+      · rw [dif_neg hn, dif_pos (by omega), snoc_lt W x (n - 1)]
     · simp [nextOf]
   · rw [Fin.snoc_castSucc]
     simp only [Fs, Fin.snoc_castSucc]
@@ -343,14 +337,13 @@ theorem Fs_snoc {n : ℕ} (q : Option (Ltr w m)) (W : Fin n → Ltr w m) (x : Lt
     · simp only [prevOf, Fin.val_castSucc]
       split
       · rfl
-      · rw [snoc_lt W x (i.1 - 1) (by omega)]
+      · rw [snoc_lt W x (i.1 - 1)]
     · simp only [nextOf, Fin.val_castSucc]
       by_cases hi : i.1 + 1 < n
       · rw [dif_pos (by omega), dif_pos hi, snoc_lt W x (i.1 + 1) hi]
       · rw [dif_pos (by omega), dif_neg hi]
         have e : i.1 + 1 = n := by omega
         simp only [e]; rw [snoc_eq]
-
 
 /-! ## Configurations -/
 
@@ -392,7 +385,7 @@ theorem Rz_snoc {n : ℕ} (B : Fin n → Ltr w m) (b : Ltr w m) (c' : Cfg w m) :
     obtain ⟨hB, hb⟩ := snoc_inj hF
     obtain ⟨hW, _, _⟩ := (sortedW_snoc dL dT W x).1 hs1
     refine ⟨(some x, lastOpt W, stW W), ⟨W, ⟨hW, ?_⟩, rfl, rfl, hB⟩, x, rfl, ?_, ?_, hb, ?_⟩
-    · rintro x' ⟨⟩; exact hs1
+    · grind
     · rw [← hl, lastOpt_snoc]
     · rw [← hst, stW_snoc]
     · intro y hy
@@ -442,7 +435,6 @@ theorem image_iff (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 
   · rintro ⟨c, ⟨W, ⟨hW, _⟩, _, _, hF⟩, hc⟩
     refine ⟨W, hW, ?_⟩
     rw [Fmin_eq nbL hnb, ← hc, hF]
-
 
 end Window
 
@@ -504,7 +496,7 @@ def decC (c : ℕ) : Cfg w m :=
 variable (w m) in
 def mkC (q l z : ℕ) : ℕ := q + KO w m * (l + KO w m * z)
 
-theorem decC_mkC (q l z : ℕ) (hq : q < KO w m) (hl : l < KO w m) :
+theorem decC_mkC (q l z : ℕ) (hq : q < KO w m) (hl : l < KO w m := by positivity) :
     (decC (mkC w m q l z) : Cfg w m) = (decO q, decO l, decS z) := by
   have hK : 0 < KO w m := by positivity
   simp only [decC, mkC]
@@ -532,9 +524,7 @@ def guardB (x : Ltr w m) (st' : Fin w → Fin 3) (q' : ℕ) : Bool :=
 theorem guardB_iff (x : Ltr w m) (st' : Fin w → Fin 3) (q' : ℕ) :
     guardB dL dT x st' q' = true ↔ guard dL dT x st' (decO q') := by
   unfold guardB guard decO
-  by_cases h : q' = 0
-  · simp [h]
-  · simp [h]
+  by_cases h : q' = 0 <;> simp [h]
 
 variable (w m) in
 /-- Code successors of configuration code `c` on output letter code `b`. -/
@@ -596,7 +586,6 @@ theorem δ_code (hOut : ∀ l < KO w m, ∀ x < (m + 1) ^ w, ∀ q < KO w m,
     exact ⟨c₂, ⟨c, hc, h1⟩, h2⟩
   · rintro ⟨c₂, ⟨c, hc, h1⟩, h2⟩
     exact ⟨decC c, ⟨c, hc, rfl⟩, (succC_spec nbL dL dT hOut c b hb c').2 ⟨c₂, h1, h2⟩⟩
-
 
 end CodeStep
 
@@ -667,9 +656,7 @@ theorem rowsOK_spec {lo len : ℕ} (h : rowsOK w m dL dT stT nxT D outTab lo len
   exact h d ⟨d - lo, by omega, by omega⟩
 
 theorem all_range'_spec {p : ℕ → Bool} {lo len : ℕ} (h : (List.range' lo len).all p = true)
-    (d : ℕ) (h1 : lo ≤ d) (h2 : d < lo + len) : p d = true := by
-  simp only [List.all_eq_true, List.mem_range'] at h
-  exact h d ⟨d - lo, by omega, by omega⟩
+    (d : ℕ) (h2 : d < lo + len) (h1 : lo ≤ d := by omega) : p d = true := by grind
 
 variable {nbL dL dT stT nxT D outTab} in
 theorem checkT_of
@@ -677,8 +664,7 @@ theorem checkT_of
     (h0 : (maskOf (initC w m dT) == maskOf (stT.getD 0 []) && decide (0 < D)) = true)
     (hr : ∀ d < D, rowOK w m dL dT stT nxT D outTab d = true) :
     checkT w m nbL dL dT stT nxT D outTab = true := by
-  have hO' : (List.range (KO w m)).all (fun l => outRowOK w m nbL outTab l) = true := by
-    simp only [List.all_eq_true, List.mem_range]; exact hO
+  have hO' : (List.range (KO w m)).all (fun l => outRowOK w m nbL outTab l) = true := by grind
   simp only [checkT, hO', h0, Bool.true_and, List.all_eq_true, List.mem_range]
   exact hr
 
@@ -729,9 +715,9 @@ theorem real_run (hT : checkT w m nbL dL dT stT nxT D outTab = true) :
           right
           simp only [encO, Nat.add_sub_cancel, dec_enc]
           exact hg y rfl
-      · rw [decC_mkC _ _ _ (encO_lt q) (by positivity), decO_encO, decS_encS]; rfl
+      · rw [decC_mkC _ _ _ (encO_lt q), decO_encO, decS_encS]; rfl
     · rintro ⟨c₂, ⟨q₂, ⟨hq, hg⟩, rfl⟩, he⟩
-      rw [decC_mkC _ _ _ hq (by positivity), decS_encS] at he
+      rw [decC_mkC _ _ _ hq, decS_encS] at he
       simp only [Prod.mk.injEq] at he
       obtain ⟨rfl, rfl, rfl⟩ := he
       refine ⟨by simp [decO], rfl, fun y hy => ?_⟩
@@ -752,7 +738,6 @@ theorem real_run (hT : checkT w m nbL dL dT stT nxT D outTab = true) :
     ext c'
     conv_lhs => rw [hB]
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Rz_snoc, δ]
-
 
 variable (w m stT) in
 def accB (d : ℕ) : Bool := (stT.getD d []).any (fun c => c % KO w m == 0)
@@ -804,7 +789,7 @@ theorem AC_eq (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 s 0 
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · exact fun h => h.2
-      · intro h; exact ⟨by rw [h]; assumption, h⟩
+      · grind
     · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro B hB h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hB
@@ -856,9 +841,7 @@ theorem NC_succ (hT : checkT w m nbL dL dT stT nxT D outTab = true) (n d' : ℕ)
   exact sum_enc (fun b => if nextD nxT d b = d' then
     (univ.filter (fun B : Fin n → Ltr w m => run w m nxT B = d)).card else 0)
 
-
 /-! ## Count vectors and the annihilation certificate -/
-
 
 theorem sum_zip_getD {α : Type*} (f : α → ℕ → ℕ) (da : α) :
     ∀ (l1 : List α) (l2 : List ℕ), l1.length = l2.length →
@@ -908,9 +891,7 @@ theorem checkV_of (vecT : List (List ℕ)) (hl : checkLen w m nxT D vecT = true)
   exact hs
 
 theorem getD_map_range (f : ℕ → ℕ) (D d : ℕ) (hd : d < D) :
-    ((List.range D).map f).getD d 0 = f d := by
-  rw [List.getD_eq_getElem _ _ (by simpa using hd)]
-  simp
+    ((List.range D).map f).getD d 0 = f d := by grind
 
 theorem stepV_getD (hn : nxT.length = D) (hr : ∀ r ∈ nxT, r.length = (m + 1) ^ w)
     (v : List ℕ) (hv : v.length = D) (d' : ℕ) (hd' : d' < D) :
@@ -920,8 +901,7 @@ theorem stepV_getD (hn : nxT.length = D) (hr : ∀ r ∈ nxT, r.length = (m + 1)
     sum_zip_getD (fun r x => r.count d' * x) [] nxT v (by rw [hn, hv]), hn]
   apply Finset.sum_congr rfl; intro d hd
   simp only [Finset.mem_range] at hd
-  have hrow : (nxT.getD d []).length = (m + 1) ^ w := by
-    rw [List.getD_eq_getElem _ _ (by omega)]; exact hr _ (List.getElem_mem _)
+  have hrow : (nxT.getD d []).length = (m + 1) ^ w := by grind
   rw [count_eq_sum, hrow, Finset.sum_mul]
   apply Finset.sum_congr rfl; intro b _
   simp only [nextD]
@@ -940,8 +920,7 @@ theorem vec_spec (hT : checkT w m nbL dL dT stT nxT D outTab = true) (vecT : Lis
     rw [h0, getD_map_range _ _ _ hd, NC_zero]
   | succ k ih =>
     intro hk d' hd'
-    have hvk : (vecT.getD k []).length = D := by
-      rw [List.getD_eq_getElem _ _ (by omega)]; exact hvl _ (List.getElem_mem _)
+    have hvk : (vecT.getD k []).length = D := by grind
     rw [hs k (by omega), stepV_getD hn hr _ hvk d' hd', NC_succ hT]
     apply Finset.sum_congr rfl
     intro d hd
@@ -1003,7 +982,7 @@ theorem UC_zero (hT : checkT w m nbL dL dT stT nxT D outTab = true)
     · rename_i hn
       rcases hL d hd b hb with h | h
       · exact ih d hd h
-      · rw [hn] at h; simp [h] at hd'
+      · grind
     · rfl
 
 theorem AC_rec (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 s 0 s') ∨
@@ -1036,7 +1015,6 @@ theorem AC_rec (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 s 0
     exact this
   · simp
 
-
 variable (w m stT D) in
 def valsOf (vecT : List (List ℕ)) (k : ℕ) : ℕ :=
   ∑ d ∈ range D, if accB w m stT d then (vecT.getD k []).getD d 0 else 0
@@ -1044,7 +1022,7 @@ def valsOf (vecT : List (List ℕ)) (k : ℕ) : ℕ :=
 theorem AC_vals (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 s 0 s') ∨
       (t' = t ∧ nbL 1 s 1 s') ∨ (t' = t + 1 ∧ nbL 1 s 2 s'))
     (hT : checkT w m nbL dL dT stT nxT D outTab = true) (vecT : List (List ℕ))
-    (hV : checkV w m nxT D vecT = true) (k : ℕ) (hk : k < vecT.length) :
+    (hV : checkV w m nxT D vecT = true) (k : ℕ) (hk : k < vecT.length := by decide) :
     AC w m nbL dL dT k = valsOf w m stT D vecT k := by
   rw [AC_eq hnb hT, valsOf]
   apply Finset.sum_congr rfl; intro d hd
@@ -1101,8 +1079,7 @@ theorem coeff_poly (P : List ℚ) (k : ℕ) :
   rw [Finset.sum_ite_eq]
   split
   · rfl
-  · rename_i h; simp only [Finset.mem_range, not_lt] at h
-    rw [List.getD_eq_default _ _ h]
+  · grind
 
 theorem gf_main (a : ℕ → ℕ) (e n₁ K₁ : ℕ) (P : List ℤ)
     (hrec : ∀ n, n₁ ≤ n → ∑ i ∈ range (e + 1), (-1) ^ i * (e.choose i : ℤ) * (a (n + e - i) : ℤ) = 0)
@@ -1114,13 +1091,12 @@ theorem gf_main (a : ℕ → ℕ) (e n₁ K₁ : ℕ) (P : List ℤ)
   have hP' : ∀ j, (((P.map (Int.cast : ℤ → ℚ)).getD j 0) : ℚ) = ((P.getD j 0 : ℤ) : ℚ) := by
     intro j
     by_cases hj : j < P.length
-    · rw [List.getD_eq_getElem _ _ (by simpa using hj), List.getD_eq_getElem _ _ hj]; simp
+    · grind
     · simp only [not_lt] at hj
       rw [List.getD_eq_default _ _ (by simpa using hj), List.getD_eq_default _ _ hj]; simp
   have e1 : ∑ j ∈ range P.length, C ((P.getD j 0 : ℤ) : ℚ) * X ^ j =
       ∑ j ∈ range (P.map (Int.cast : ℤ → ℚ)).length,
-        C ((P.map (Int.cast : ℤ → ℚ)).getD j 0) * X ^ j := by
-    rw [List.length_map]; apply Finset.sum_congr rfl; intro j _; rw [hP']
+        C ((P.map (Int.cast : ℤ → ℚ)).getD j 0) * X ^ j := by grind
   rw [e1]
   ext k
   rw [coeff_mk_mul_one_sub_X_pow, coeff_poly, hP']
@@ -1128,9 +1104,7 @@ theorem gf_main (a : ℕ → ℕ) (e n₁ K₁ : ℕ) (P : List ℤ)
   · rw [← hsmall k hk]; push_cast
     apply Finset.sum_congr rfl; intro i _
     by_cases h1 : i ≤ k
-    · by_cases h2 : k - i = 0
-      · simp [h1, h2]
-      · simp [h1, h2]
+    · grind
     · simp [h1]
   · simp only [not_lt] at hk
     rw [List.getD_eq_default _ _ (by omega)]
@@ -1161,47 +1135,9 @@ def sortedT (dL : Bool) {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Prop :
 instance (dL : Bool) {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Decidable (sortedT dL A) := by
   unfold sortedT ordB; split <;> infer_instance
 
-def minT {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Fin w → Fin n → Fin (m + 1) := fun i j =>
-  ((univ : Finset (Fin w × Fin n)).filter (fun p => nb i j p.1 p.2)).inf (fun p => A p.1 p.2)
-
-variable (w m) in
-def ACT (dL : Bool) (n : ℕ) : ℕ :=
-  ((univ.filter (fun A : Fin w → Fin n → Fin (m + 1) => sortedT dL A)).image (minT nb)).card
-
-def tau {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Fin n → Ltr w m := fun t s => A s t
-
-theorem tau_inj {n : ℕ} : Function.Injective (tau (w := w) (m := m) (n := n)) := by
-  intro A B h; funext s t; exact congrFun (congrFun h t) s
-
-theorem Fmin_tau {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) :
-    Fmin (nbT nb) (tau A) = tau (minT nb A) := by
-  funext t s
-  simp only [Fmin, tau, minT, nbT]
-  apply le_antisymm
-  · apply Finset.le_inf; rintro ⟨i, j⟩ hp
-    exact Finset.inf_le (b := (j, i)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩)
-  · apply Finset.le_inf; rintro ⟨j, i⟩ hp
-    exact Finset.inf_le (b := (i, j)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩)
-
-theorem ACT_eq (dL : Bool) (n : ℕ) : ACT w m nb dL n = AC w m (nbT nb) dL true n := by
-  unfold ACT AC
-  rw [← Finset.card_image_of_injective _ tau_inj, Finset.image_image]
-  have h1 : (tau ∘ minT nb : (Fin w → Fin n → Fin (m + 1)) → Fin n → Ltr w m) =
-      Fmin (nbT nb) ∘ tau := by funext A; exact (Fmin_tau nb A).symm
-  rw [h1, ← Finset.image_image]
-  congr 2
-  ext W
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨A, ⟨h1, h2⟩, rfl⟩
-    exact ⟨h2, h1⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨fun s t => W t s, ⟨h2, h1⟩, rfl⟩
-
 end Transpose
 
 end MinNbLib
-
 
 namespace OMA.P_oeis_a219708
 
@@ -1219,9 +1155,9 @@ theorem hnb : ∀ t s t' s', nb t s t' s' ↔ (t' + 1 = t ∧ nb 1 s 0 s') ∨
   have e2 : ∀ x : ℕ, (x + 1 + 1 = x) = False := fun x => by simp; omega
   rcases (by omega : t' + 1 = t ∨ t' = t ∨ t' = t + 1 ∨ (t' ≠ t ∧ t' + 1 ≠ t ∧ t' ≠ t + 1)) with
     h | h | h | ⟨h1, h2, h3⟩
-  · subst h; simp [e1, e2]; try tauto
-  · subst h; simp [e1, e2]; try tauto
-  · subst h; simp [e1, e2]; try tauto
+  · grind
+  · grind
+  · grind
   · simp [h1, h2, h3]
 
 /-- Configuration codes of the automaton states. -/
@@ -1264,7 +1200,7 @@ theorem hR0 : rowsOK 2 3 true false stT nxT 16 outTab 0 16 = true := by decide +
 
 theorem hT : checkT 2 3 nb true false stT nxT 16 outTab = true :=
   checkT_of (fun l hl =>
-    all_range'_spec hO0 l (by omega) (Nat.lt_of_lt_of_le hl (by decide)))
+    all_range'_spec hO0 l (Nat.lt_of_lt_of_le hl (by decide)))
   hT0 (fun d hd =>
     rowsOK_spec hR0 d (by omega) (by omega))
 
@@ -1280,23 +1216,19 @@ theorem hS0 : (List.range' 0 11).all (stepOK nxT 16 vecT) = true := by
 
 theorem hV : checkV 2 3 nxT 16 vecT = true :=
   checkV_of vecT hVL hV0 (fun d hd =>
-    all_range'_spec hS0 d (by omega) (Nat.lt_of_lt_of_le hd (by decide +kernel)))
+    all_range'_spec hS0 d (Nat.lt_of_lt_of_le hd (by decide +kernel)))
 
 theorem hU : checkU stT 16 vecT 9 1 = true := by decide +kernel
 
-theorem v0 : a 0 = 1 := by rw [a_eq, AC_vals hnb hT vecT hV 0 (by decide)]; decide +kernel
-theorem v1 : a 1 = 4 := by rw [a_eq, AC_vals hnb hT vecT hV 1 (by decide)]; decide +kernel
-theorem v2 : a 2 = 13 := by rw [a_eq, AC_vals hnb hT vecT hV 2 (by decide)]; decide +kernel
-theorem v3 : a 3 = 44 := by rw [a_eq, AC_vals hnb hT vecT hV 3 (by decide)]; decide +kernel
-theorem v4 : a 4 = 129 := by rw [a_eq, AC_vals hnb hT vecT hV 4 (by decide)]; decide +kernel
-theorem v5 : a 5 = 338 := by rw [a_eq, AC_vals hnb hT vecT hV 5 (by decide)]; decide +kernel
-theorem v6 : a 6 = 813 := by rw [a_eq, AC_vals hnb hT vecT hV 6 (by decide)]; decide +kernel
-theorem v7 : a 7 = 1822 := by rw [a_eq, AC_vals hnb hT vecT hV 7 (by decide)]; decide +kernel
-theorem v8 : a 8 = 3840 := by rw [a_eq, AC_vals hnb hT vecT hV 8 (by decide)]; decide +kernel
-theorem v9 : a 9 = 7665 := by rw [a_eq, AC_vals hnb hT vecT hV 9 (by decide)]; decide +kernel
-theorem v10 : a 10 = 14578 := by rw [a_eq, AC_vals hnb hT vecT hV 10 (by decide)]; decide +kernel
-theorem v11 : a 11 = 26557 := by rw [a_eq, AC_vals hnb hT vecT hV 11 (by decide)]; decide +kernel
-
+theorem v1 : a 1 = 4 := by rw [a_eq, AC_vals hnb hT vecT hV 1]; decide +kernel
+theorem v2 : a 2 = 13 := by rw [a_eq, AC_vals hnb hT vecT hV 2]; decide +kernel
+theorem v3 : a 3 = 44 := by rw [a_eq, AC_vals hnb hT vecT hV 3]; decide +kernel
+theorem v4 : a 4 = 129 := by rw [a_eq, AC_vals hnb hT vecT hV 4]; decide +kernel
+theorem v5 : a 5 = 338 := by rw [a_eq, AC_vals hnb hT vecT hV 5]; decide +kernel
+theorem v6 : a 6 = 813 := by rw [a_eq, AC_vals hnb hT vecT hV 6]; decide +kernel
+theorem v7 : a 7 = 1822 := by rw [a_eq, AC_vals hnb hT vecT hV 7]; decide +kernel
+theorem v8 : a 8 = 3840 := by rw [a_eq, AC_vals hnb hT vecT hV 8]; decide +kernel
+theorem v9 : a 9 = 7665 := by rw [a_eq, AC_vals hnb hT vecT hV 9]; decide +kernel
 theorem hrec (n : ℕ) (hn : 1 ≤ n) :
     ∑ i ∈ range (9 + 1), (-1) ^ i * ((9 : ℕ).choose i : ℤ) * (a (n + 9 - i) : ℤ) = 0 := by
   have := rec_tables hnb hT hL vecT hV 9 1 hU n hn

@@ -2,11 +2,6 @@ import OMAStatements.S_oeis_a311647
 
 namespace OMA.S_oeis_a311647
 
-
-
-
-
-
 /-- The vertex of class s in the cell (x, y) of the translation lattice is (x, y, s). -/
 abbrev V := ℤ × ℤ × Fin 12
 
@@ -69,8 +64,7 @@ theorem F_le_all (v : V) (t : ℤ) (h : ∀ i, pot v i ≤ t) : F v ≤ t :=
   F_le v t (h 0) (h 1) (h 2) (h 3) (h 4) (h 5) (h 6) (h 7) (h 8) (h 9)
 
 theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = pot v i) :
-    ∃ i, max a b = pot v i := by
-  rcases max_choice a b with h | h <;> rw [h] <;> assumption
+    ∃ i, max a b = pot v i := by grind
 
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩
@@ -116,10 +110,8 @@ theorem farkas (x y : ℤ) (s : Fin 12) (a1 b1 a2 b2 a3 b3 i0 : Fin 10) (t1 t2 t
   have e2 := mul_le_mul_of_nonneg_left h2 hl2
   have e3 := mul_le_mul_of_nonneg_left h3 hl3
   have e0 := mul_le_mul_of_nonneg_left h0 hl0
-  have hx' : (l1 * (Ac a1 - Ac b1) + l2 * (Ac a2 - Ac b2) + l3 * (Ac a3 - Ac b3) - l0 * Ac i0) * x = 0 := by
-    rw [hx, zero_mul]
-  have hy' : (l1 * (Bc a1 - Bc b1) + l2 * (Bc a2 - Bc b2) + l3 * (Bc a3 - Bc b3) - l0 * Bc i0) * y = 0 := by
-    rw [hy, zero_mul]
+  have hx' : (l1 * (Ac a1 - Ac b1) + l2 * (Ac a2 - Ac b2) + l3 * (Ac a3 - Ac b3) - l0 * Ac i0) * x = 0 := by grind
+  have hy' : (l1 * (Bc a1 - Bc b1) + l2 * (Bc a2 - Bc b2) + l3 * (Bc a3 - Bc b3) - l0 * Bc i0) * y = 0 := by grind
   simp only [pot] at e1 e2 e3 e0
   nlinarith [e1, e2, e3, e0, hx', hy', hk]
 
@@ -394,12 +386,7 @@ theorem side_ok (s : Fin 12) (t : Fin 10) (kl kr : Fin 4) (i : ℕ) (hrep : repB
   have h' := h t
   rw [hsp] at h'
   simp only [Bool.not_true, Bool.false_or, Bool.and_eq_true] at h'
-  have key : sideOK t kl kr i = true := by
-    rcases hi with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-    · exact h'.1.1.1
-    · exact h'.1.1.2
-    · exact h'.1.2
-    · exact h'.2
+  have key : sideOK t kl kr i = true := by grind
   unfold sideOK at key
   rw [hl, hr] at key
   simp only [Bool.and_self, Bool.not_true, Bool.false_or, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
@@ -536,7 +523,7 @@ theorem far_step (s : Fin 12) (t : Fin 10) (x y : ℤ) (h : F (x, y, s) = pot (x
   have hs : ∀ (m : ℤ) k, (m < 0 → c k ≤ 1) →
       m * (c k : ℤ) ≤ m * (pot (x, y, s) t - pot (x, y, s) (nb t k)) := fun m k hk => by
     by_cases hm : m < 0
-    · exact le_of_eq (by rw [e k (hk hm)])
+    · grind
     · exact mul_le_mul_of_nonneg_left (q k) (by omega)
   have hcv : ∀ k, cv (c 0) (c 1) (c 2) (c 3) k = c k := by
     intro k
@@ -605,10 +592,7 @@ theorem far_step (s : Fin 12) (t : Fin 10) (x y : ℤ) (h : F (x, y, s) = pot (x
     · subst hjt
       omega
     by_cases hjn : ∃ k, j = nb t k
-    · obtain ⟨k, rfl⟩ := hjn
-      have := hdk k
-      have := q k
-      omega
+    · grind
     push Not at hjn
     have hf := far_ok s t j hrep hjt hjn
     have := far s t j hf.1 hf.2 x y h hF
@@ -641,7 +625,7 @@ theorem farkas_ub (x y : ℤ) (s : Fin 12) (a1 a2 a3 : Fin 10) (t l1 l2 l3 px py
       l1 * Bc a1 + l2 * Bc a2 + l3 * Bc a3 + lq * py = 0 ∧
       0 < l1 * (Cc s a1 - t) + l2 * (Cc s a2 - t) + l3 * (Cc s a3 - t) + lq * q)
     (h1 : pot (x, y, s) a1 ≤ t) (h2 : pot (x, y, s) a2 ≤ t) (h3 : pot (x, y, s) a3 ≤ t)
-    (h4 : px * x + py * y + q ≤ 0) : False := by
+    (h4 : px * x + py * y + q ≤ 0 := by omega) : False := by
   obtain ⟨hl1, hl2, hl3, hlq, hx, hy, hk⟩ := hc
   have e1 := mul_le_mul_of_nonneg_left h1 hl1
   have e2 := mul_le_mul_of_nonneg_left h2 hl2
@@ -689,20 +673,20 @@ theorem near_box (x y : ℤ) (s : Fin 12) (hF : F (x, y, s) ≤ R0c s) :
     -(BXn s : ℤ) ≤ x ∧ x ≤ BXn s ∧ -(BYn s : ℤ) ≤ y ∧ y ≤ BYn s := by
   have u := fun k => (le_F (x, y, s) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y s 0 9 0 (R0c s) 1 2 0 (1) (0) ((BXn s : ℤ) + 1) 12 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, nb_c0 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 4 7 0 (R0c s) 4 1 0 (-1) (0) ((BXn s : ℤ) + 1) 18 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, nb_c1 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 2 3 0 (R0c s) 1 2 0 (0) (1) ((BYn s : ℤ) + 1) 12 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, nb_c2 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 7 8 0 (R0c s) 1 2 0 (0) (-1) ((BYn s : ℤ) + 1) 12 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, nb_c3 s⟩ (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 0 9 0 (R0c s) 1 2 0 (1) (0) ((BXn s : ℤ) + 1) 12 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, nb_c0 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 4 7 0 (R0c s) 4 1 0 (-1) (0) ((BXn s : ℤ) + 1) 18 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, nb_c1 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 2 3 0 (R0c s) 1 2 0 (0) (1) ((BYn s : ℤ) + 1) 12 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, nb_c2 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 7 8 0 (R0c s) 1 2 0 (0) (-1) ((BYn s : ℤ) + 1) 12 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, nb_c3 s⟩ (u _) (u _) (u _)
 
 /-- Every vertex with F at most 3 lies in the cells |x| ≤ 1, |y| ≤ 1. -/
 theorem small_box (x y : ℤ) (s : Fin 12) (hF : F (x, y, s) ≤ 3) :
     -1 ≤ x ∧ x ≤ 1 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, s) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y s 3 9 0 (3) 1 4 0 (1) (0) (2) 15 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, sb_c0 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 4 8 0 (3) 4 1 0 (-1) (0) (2) 15 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, sb_c1 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 3 9 0 (3) 4 1 0 (0) (1) (2) 15 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, sb_c2 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 7 9 0 (3) 4 2 0 (0) (-1) (2) 18 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, sb_c3 s⟩ (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 3 9 0 (3) 1 4 0 (1) (0) (2) 15 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, sb_c0 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 4 8 0 (3) 4 1 0 (-1) (0) (2) 15 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, sb_c1 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 3 9 0 (3) 4 1 0 (0) (1) (2) 15 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, sb_c2 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 7 9 0 (3) 4 2 0 (0) (-1) (2) 18 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, sb_c3 s⟩ (u _) (u _) (u _)
 
 theorem F_nonneg (v : V) : 0 ≤ F v := by
   obtain ⟨x, y, s⟩ := v
@@ -727,10 +711,7 @@ theorem fv_out (x y : ℤ) (s : Fin 12) (h : ¬ obox x y = true) : fv (x, y, s) 
   rw [if_neg h]
 
 theorem fv_of (v : V) (h : ∀ o ∈ O, o.1 ≠ v) : fv v = F v := by
-  have hn : O.find? (fun o => decide (o.1 = v)) = none := by
-    rw [List.find?_eq_none]
-    intro o ho
-    simpa using h o ho
+  have hn : O.find? (fun o => decide (o.1 = v)) = none := by grind
   unfold fv
   split_ifs
   · simp [hn]
@@ -773,8 +754,8 @@ theorem O_ok : ∀ o ∈ O, F o.1 < 3 ∧ 0 ≤ fv o.1 ∧ fv o.1 < 3 ∧ ∀ e 
     List.all_eq_true] at h
   obtain ⟨⟨h1, h2, h3⟩, h4⟩ := h
   refine ⟨h1, h2, h3, fun e he => ⟨fun hc => ?_, fun hc => ?_⟩⟩
-  · exact (h4 e he).1.resolve_left (not_not.2 hc)
-  · exact (h4 e he).2.resolve_left (not_not.2 hc)
+  · grind
+  · grind
 
 theorem adj_cases (u w : V) (h : G.Adj u w) : ∃ e ∈ E,
     (e.1 = u.2.2 ∧ w = (u.1 + e.2.2.1, u.2.1 + e.2.2.2, e.2.1)) ∨
@@ -783,28 +764,22 @@ theorem adj_cases (u w : V) (h : G.Adj u w) : ∃ e ∈ E,
   obtain ⟨x, y, s⟩ := u
   obtain ⟨x', y', s'⟩ := w
   obtain ⟨-, ⟨e, he, h1, h2, h3, h4⟩ | ⟨e, he, h1, h2, h3, h4⟩⟩ := h
-  · simp only at h1 h2 h3 h4
-    exact ⟨e, he, Or.inl ⟨h1.symm, by rw [h2, h3, h4]⟩⟩
-  · simp only at h1 h2 h3 h4
-    refine ⟨e, he, Or.inr ⟨h2.symm, ?_⟩⟩
-    rw [h1, h3, h4]
-    simp
+  · grind
+  · grind
 
 theorem lip_fv (u w : V) (h : G.Adj u w) : fv w ≤ fv u + 1 := by
   by_cases hu : ∃ o ∈ O, o.1 = u
   · obtain ⟨o, ho, rfl⟩ := hu
     obtain ⟨-, -, -, hO⟩ := O_ok o ho
     obtain ⟨e, he, ⟨h1, rfl⟩ | ⟨h1, rfl⟩⟩ := adj_cases o.1 w h
-    · exact ((hO e he).1 h1).1
-    · exact ((hO e he).2 h1).1
+    · grind
+    · grind
   by_cases hw : ∃ o ∈ O, o.1 = w
   · obtain ⟨o, ho, rfl⟩ := hw
     obtain ⟨-, -, -, hO⟩ := O_ok o ho
     obtain ⟨e, he, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩ := adj_cases o.1 u h.symm
-    · rw [h2]
-      exact ((hO e he).1 h1).2
-    · rw [h2]
-      exact ((hO e he).2 h1).2
+    · grind
+    · grind
   push Not at hu hw
   rw [fv_of u hu, fv_of w hw]
   exact lip u w h
@@ -1030,9 +1005,7 @@ theorem dist_eq_of_potential {W : Type*} (H : SimpleGraph W) (w0 : W) (f : W →
         omega
     | succ n ih =>
       intro v hv
-      have hv0 : v ≠ w0 := by
-        rintro rfl
-        omega
+      have hv0 : v ≠ w0 := by grind
       obtain ⟨w, hvw, hw⟩ := hdesc v hv0
       obtain ⟨p, hp⟩ := ih w (by omega)
       exact ⟨p.concat hvw.symm, by rw [SimpleGraph.Walk.length_concat, hp]⟩
@@ -1110,8 +1083,7 @@ theorem mem_boxS (v : V) (h : (fv v).toNat ≤ 3) : v ∈ boxS v.2.2 := by
   obtain ⟨h1, h2, h3, h4⟩ := small_box x y s hb
   rw [boxS, Finset.mem_map]
   refine ⟨((x + 1).toNat, (y + 1).toNat), ?_, ?_⟩
-  · simp only [Finset.mem_product, Finset.mem_range]
-    omega
+  · grind
   · show ((((x + 1).toNat : ℕ) : ℤ) - 1, (((y + 1).toNat : ℕ) : ℤ) - 1, s) = (x, y, s)
     rw [Prod.mk.injEq, Prod.mk.injEq]
     exact ⟨by omega, by omega, rfl⟩
@@ -1134,8 +1106,7 @@ theorem a_small (n : ℕ) (hn : n ≤ 3) : a n = ∑ s : Fin 12, ((boxS s).filte
   constructor
   · intro h
     exact ⟨v.2.2, Finset.mem_univ _, Finset.mem_filter.2 ⟨mem_boxS v (by omega), h⟩⟩
-  · rintro ⟨s, -, hs⟩
-    exact (Finset.mem_filter.1 hs).2
+  · grind
 
 /-- The number of vertices of class s at distance n, for n < 3. -/
 def smallT (s : Fin 12) (n : ℕ) : ℕ := tgetN 1199331116638795858177 2 (Nat.add (Nat.mul s.val 3) n)
@@ -1162,7 +1133,6 @@ theorem small_vals : (List.range 3).map a = [1, 4, 8] := by
     exact of_decide_eq_true (h n (List.mem_range.2 hn))
   rw [List.map_congr_left hc]
   decide +kernel
-
 
 /-! ## Counting the spheres
 
@@ -1193,12 +1163,8 @@ theorem allR_iff (n : ℕ) (f : ℕ → Bool) : allR n f = true ↔ ∀ k, k < n
     show (f n && allR n f) = true ↔ _
     rw [Bool.and_eq_true, ih]
     constructor
-    · rintro ⟨h1, h2⟩ k hk
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hk with h | h
-      · exact h2 k h
-      · exact h ▸ h1
-    · intro h
-      exact ⟨h n (Nat.lt_succ_self n), fun k hk => h k (Nat.lt_succ_of_lt hk)⟩
+    · grind
+    · grind
 
 /-- f 0 + ... + f (n - 1), by the recursor of ℕ. -/
 noncomputable def sumR (n : ℕ) (f : ℕ → ℕ) : ℕ := Nat.rec 0 (fun k acc => Nat.add (f k) acc) n
@@ -1236,9 +1202,8 @@ theorem le_maxR (n : ℕ) (f : ℕ → ℕ) (k : ℕ) (hk : k < n) : f k ≤ max
   | succ n ih =>
     rw [maxR_succ]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hk with h | h
-    · exact le_trans (ih h) (le_max_right _ _)
-    · rw [h]
-      exact le_max_left _ _
+    · grind
+    · grind
 
 theorem nmod (x y : ℕ) : Nat.mod x y = x % y := rfl
 
@@ -1247,8 +1212,8 @@ theorem ndiv (x y : ℕ) : Nat.div x y = x / y := rfl
 /-- f a && ... && f (a + w - 1): one piece of a kernel check. -/
 noncomputable def allI (a w : ℕ) (f : ℕ → Bool) : Bool := allR w fun t => f (Nat.add a t)
 
-theorem allI_get (a w : ℕ) (f : ℕ → Bool) (h : allI a w f = true) (k : ℕ) (h1 : a ≤ k)
-    (h2 : k < a + w) : f k = true := by
+theorem allI_get (a w : ℕ) (f : ℕ → Bool) (h : allI a w f = true) (k : ℕ) (h1 : a ≤ k := by omega)
+    (h2 : k < a + w := by omega) : f k = true := by
   have := (allR_iff _ _).1 h (k - a) (by omega)
   rwa [Nat.add_eq, Nat.add_sub_cancel' h1] at this
 
@@ -1319,8 +1284,8 @@ theorem par_inv (v : V) (i : Fin 10) :
   have hb := (prim i).2.2.2
   simp only [par, Prod.mk.injEq, and_true]
   constructor
-  · linear_combination (-x) * hb
-  · linear_combination (-y) * hb
+  · grind
+  · grind
 
 theorem pot_lev (v : V) (i : Fin 10) : pot v i = gc i * (Ap i * v.1 + Bp i * v.2.1) + Cc v.2.2 i := by
   obtain ⟨h1, h2, -, -⟩ := prim i
@@ -1335,9 +1300,7 @@ theorem par_inj (s : Fin 12) (i : Fin 10) (c : ℤ) : Function.Injective (par s 
   have h1 : Bp i * (u - u') = 0 := by linarith [h.1]
   have h2 : Ap i * (u - u') = 0 := by linarith [h.2.1]
   have h3 : (u - u') = (u - u') * (al i * Ap i + be i * Bp i) := by rw [hb, mul_one]
-  have : u - u' = 0 := by
-    rw [h3]
-    linear_combination (al i) * h2 + (be i) * h1
+  have : u - u' = 0 := by grind
   linarith
 
 /-- Some facet attains the maximum. -/
@@ -1364,12 +1327,11 @@ theorem fi_iff (v : V) (i : Fin 10) : fi v = i ↔ pot v i = F v ∧ ∀ j, j < 
   · rintro ⟨h1, h2⟩
     obtain ⟨g1, g2⟩ := fi_spec v
     rcases lt_trichotomy (fi v) i with h | h | h
-    · exact absurd g1 (ne_of_lt (h2 _ h))
+    · grind
     · exact h
-    · exact absurd h1 (ne_of_lt (g2 _ h))
+    · grind
 
-theorem ite01 (c : Prop) [Decidable c] : (0 : ℤ) ≤ (if c then 1 else 0) ∧ (if c then 1 else 0 : ℤ) ≤ 1 := by
-  split_ifs <;> norm_num
+theorem ite01 (c : Prop) [Decidable c] : (0 : ℤ) ≤ (if c then 1 else 0) ∧ (if c then 1 else 0 : ℤ) ≤ 1 := by grind
 
 /-- On the sphere F = n, the first maximal facet is i exactly when potential i is n and every
 potential j is at most n - [j < i]. -/
@@ -1463,7 +1425,7 @@ noncomputable def certS (s : ℕ) : Bool := allR 10 fun i => allR 10 fun j => ne
 /-! The constant parts, checked by the kernel in pieces of consecutive classes. -/
 
 theorem cert_ok (s : ℕ) (hs : s < 12) : certS s = true := by
-  exact allI_get _ _ _ (by decide +kernel : allI 0 12 certS = true) s (by omega) (by omega)
+  exact allI_get _ _ _ (by decide +kernel : allI 0 12 certS = true) s
 
 theorem beq_ff (x y : ℕ) (h : x ≠ y) : Nat.beq x y = false := by
   cases hb : Nat.beq x y
@@ -1587,17 +1549,14 @@ theorem par_piece (s : Fin 12) (i : Fin 10) (n u : ℤ) (hn : 6 ≤ n)
   by_cases e1 : j = i - 1
   · rw [e1]; exact hh
   by_cases e2 : j = i
-  · simp only [e2, hi', lt_irrefl, if_false, sub_zero, le_refl]
+  · grind
   by_cases e3 : j = i + 1
   · rw [e3]; exact hk
   obtain ⟨c1, c2, c3, c0, cx, cy⟩ := certG_ok i j e1 e2 e3
   have cc := certC_ok s i j e1 e2 e3
   simp only [certC] at cc
   by_contra hne
-  have f3 : pot (par s i (lev s i n) u) i ≤ pot (par s i (lev s i n) u) j := by
-    have := (ite01 (j < i)).2
-    rw [hi']
-    linarith [not_le.1 hne]
+  have f3 : pot (par s i (lev s i n) u) i ≤ pot (par s i (lev s i n) u) j := by grind
   exact farkas4 (par s i (lev s i n) u) (i - 1) i (i + 1) j _ _ 6 _ _ _ _ ⟨c1, c2, c3, c0⟩ cx cy cc
     (by rw [hi']; exact hh) (by rw [hi']; exact hk) f3 (by rw [hi']; exact hn)
 
@@ -1731,11 +1690,8 @@ theorem cnt_eq_sum (n : ℤ) : cnt n = ∑ p : Fin 12 × Fin 10, (PF p.1 p.2 n).
   apply Finset.filter_congr
   intro v _
   constructor
-  · rintro ⟨h1, h2⟩
-    rw [← h2]
-    exact ⟨rfl, h1, rfl⟩
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨h2, by rw [h1, h3]⟩
+  · grind
+  · grind
 
 /-- The closed form of the sphere size: the sum of the piece lengths. -/
 def S (n : ℤ) : ℤ := ∑ p : Fin 12 × Fin 10, inner p.1 p.2 n
@@ -1922,10 +1878,7 @@ theorem inner_nat (s : Fin 12) (i : Fin 10) (r : ℕ) (hr : r < 60) :
   rw [inner, innerZ]
   by_cases hd : divN s.val i.val r = true
   · rw [if_pos ((div_nat s i r).2 hd), if_pos hd]
-    have hg0 : 0 < gcV i.val := by
-      have := (prim i).2.2.1
-      rw [show gc i = ((gcV i.val : ℕ) : ℤ) from rfl] at this
-      exact_mod_cast this
+    have hg0 : 0 < gcV i.val := by grind
     have hd' : (PP s.val i.val + r) % gcV i.val = 0 := by
       simpa only [divN, Nat.beq_eq, Nat.add_eq, nmod] using hd
     have hτ : tauN s.val i.val r ≤ LqV i.val := by
@@ -1998,13 +1951,6 @@ theorem b_shift (n : ℕ) (hn : 3 ≤ n) : b (n + 60) = b n + 4 * dv (n - 3) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 15)]
   ring
 
-/-- b on the residue class of 3 + j mod 15. -/
-theorem b_res (k j : ℕ) (hj : j < 15) : b (15 * k + (3 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (15 * k + (3 + j) < 3) by omega),
-    show 15 * k + (3 + j) - 3 = j + 15 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 15), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 6 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 60 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -2022,11 +1968,11 @@ theorem period_facts (r : ℕ) (hr : r < 60) :
     (sumR 12 fun s => sumR 10 fun i => cond (divN s i r) (mhkV i) 0) = 4 * dv (3 + r) := by
   have h : periodR r = true := by
     rcases (show r < 12 ∨ (12 ≤ r ∧ r < 24) ∨ (24 ≤ r ∧ r < 36) ∨ (36 ≤ r ∧ r < 48) ∨ 48 ≤ r by omega) with h | h | h | h | h
-    · exact allI_get _ _ _ (by decide +kernel : allI 0 12 periodR = true) r (by omega) (by omega)
-    · exact allI_get _ _ _ (by decide +kernel : allI 12 12 periodR = true) r (by omega) (by omega)
-    · exact allI_get _ _ _ (by decide +kernel : allI 24 12 periodR = true) r (by omega) (by omega)
-    · exact allI_get _ _ _ (by decide +kernel : allI 36 12 periodR = true) r (by omega) (by omega)
-    · exact allI_get _ _ _ (by decide +kernel : allI 48 12 periodR = true) r (by omega) (by omega)
+    · exact allI_get _ _ _ (by decide +kernel : allI 0 12 periodR = true) r
+    · exact allI_get _ _ _ (by decide +kernel : allI 12 12 periodR = true) r
+    · exact allI_get _ _ _ (by decide +kernel : allI 24 12 periodR = true) r
+    · exact allI_get _ _ _ (by decide +kernel : allI 36 12 periodR = true) r
+    · exact allI_get _ _ _ (by decide +kernel : allI 48 12 periodR = true) r
   simp only [periodR, Bool.and_eq_true, Nat.beq_eq, Nat.add_eq, Nat.mul_eq, Nat.sub_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine ⟨fun s hs i hi hd => ?_, h2, h3⟩
@@ -2175,7 +2121,7 @@ noncomputable def smallR (f : ℕ) : Bool := Nat.beq (cntB f) (b f)
 
 theorem small_eq (n : ℕ) (h1 : 3 ≤ n) (h2 : n < 6) : cntB n = b n := by
   have h : smallR n = true := by
-    exact allI_get _ _ _ (by decide +kernel : allI 3 3 smallR = true) n (by omega) (by omega)
+    exact allI_get _ _ _ (by decide +kernel : allI 3 3 smallR = true) n
   simpa only [smallR, Nat.beq_eq] using h
 
 /-- The box points by natural-number coordinates. -/
@@ -2257,62 +2203,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-theorem dconst_base : ∀ r : ℕ, r < 15 → dtabV r = 66 := (by decide +kernel : ∀ r : ℕ, r < 15 → dtabV r = 66)
-
-theorem dv_const : ∀ t : ℕ, dv t = 66 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 15) = a(n) + 66 for n ≥ 3. -/
-theorem a_step (n : ℕ) (hn : 3 ≤ n) : a (n + 15) = a n + 66 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-theorem a_closed (k : ℕ) :
-    a (15 * k + 3) = 66 * k + 12 ∧
-    a (15 * k + 4) = 66 * k + 19 ∧
-    a (15 * k + 5) = 66 * k + 22 ∧
-    a (15 * k + 6) = 66 * k + 25 ∧
-    a (15 * k + 7) = 66 * k + 32 ∧
-    a (15 * k + 8) = 66 * k + 35 ∧
-    a (15 * k + 9) = 66 * k + 39 ∧
-    a (15 * k + 10) = 66 * k + 45 ∧
-    a (15 * k + 11) = 66 * k + 48 ∧
-    a (15 * k + 12) = 66 * k + 52 ∧
-    a (15 * k + 13) = 66 * k + 58 ∧
-    a (15 * k + 14) = 66 * k + 62 ∧
-    a (15 * k + 15) = 66 * k + 65 ∧
-    a (15 * k + 16) = 66 * k + 71 ∧
-    a (15 * k + 17) = 66 * k + 75  := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := (by decide +kernel : dv 0 = 66 ∧ tblV 0 = 12 ∧ dv 1 = 66 ∧ tblV 1 = 19 ∧ dv 2 = 66 ∧ tblV 2 = 22 ∧ dv 3 = 66 ∧ tblV 3 = 25 ∧ dv 4 = 66 ∧ tblV 4 = 32 ∧ dv 5 = 66 ∧ tblV 5 = 35 ∧ dv 6 = 66 ∧ tblV 6 = 39 ∧ dv 7 = 66 ∧ tblV 7 = 45)
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29⟩ := (by decide +kernel : dv 8 = 66 ∧ tblV 8 = 48 ∧ dv 9 = 66 ∧ tblV 9 = 52 ∧ dv 10 = 66 ∧ tblV 10 = 58 ∧ dv 11 = 66 ∧ tblV 11 = 62 ∧ dv 12 = 66 ∧ tblV 12 = 65 ∧ dv 13 = 66 ∧ tblV 13 = 71 ∧ dv 14 = 66 ∧ tblV 14 = 75)
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 15 * k + 3 = 15 * k + (3 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 15 * k + 4 = 15 * k + (3 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 15 * k + 5 = 15 * k + (3 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 15 * k + 6 = 15 * k + (3 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 15 * k + 7 = 15 * k + (3 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 15 * k + 8 = 15 * k + (3 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 15 * k + 9 = 15 * k + (3 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 15 * k + 10 = 15 * k + (3 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-  · rw [show 15 * k + 11 = 15 * k + (3 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 15 * k + 12 = 15 * k + (3 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 15 * k + 13 = 15 * k + (3 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 15 * k + 14 = 15 * k + (3 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 15 * k + 15 = 15 * k + (3 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 15 * k + 16 = 15 * k + (3 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 15 * k + 17 = 15 * k + (3 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 12, 19, 22, 25, 32, 35, 39, 45, 48, 52, 58, 62, 65, 71, 75, 78, 85, 88, 91, 98, 101, 105, 111, 114, 118, 124, 128, 131, 137, 141, 144, 151, 154, 157, 164, 167, 171, 177, 180, 184, 190, 194, 197, 203, 207, 210, 217] := by
-  rw [show a = b from funext a_eq_b]
-  exact (by decide +kernel : (List.range 50).map b = [1, 4, 8, 12, 19, 22, 25, 32, 35, 39, 45, 48, 52, 58, 62, 65, 71, 75, 78, 85, 88, 91, 98, 101, 105, 111, 114, 118, 124, 128, 131, 137, 141, 144, 151, 154, 157, 164, 167, 171, 177, 180, 184, 190, 194, 197, 203, 207, 210, 217])
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2457,31 +2349,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 8 - X ^ 5 - X ^ 3 + 1)
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 3) + a (n - 5) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 12, 19, 22, 25, 32, 35, 39, 45, 48, 52, 58, 62, 65, 71, 75, 78, 85, 88, 91, 98, 101, 105, 111, 114, 118, 124, 128, 131, 137, 141, 144, 151, 154, 157, 164, 167, 171, 177, 180, 184, 190, 194, 197, 203, 207, 210, 217] := Count.controls
-
-/-- The step a(n + 15) = a(n) + 66 for n ≥ 3. -/
-theorem a_step (n : ℕ) (hn : 3 ≤ n) : a (n + 15) = a n + 66 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 15, for n ≥ 3. -/
-theorem a_closed (k : ℕ) :
-    a (15 * k + 3) = 66 * k + 12 ∧
-    a (15 * k + 4) = 66 * k + 19 ∧
-    a (15 * k + 5) = 66 * k + 22 ∧
-    a (15 * k + 6) = 66 * k + 25 ∧
-    a (15 * k + 7) = 66 * k + 32 ∧
-    a (15 * k + 8) = 66 * k + 35 ∧
-    a (15 * k + 9) = 66 * k + 39 ∧
-    a (15 * k + 10) = 66 * k + 45 ∧
-    a (15 * k + 11) = 66 * k + 48 ∧
-    a (15 * k + 12) = 66 * k + 52 ∧
-    a (15 * k + 13) = 66 * k + 58 ∧
-    a (15 * k + 14) = 66 * k + 62 ∧
-    a (15 * k + 15) = 66 * k + 65 ∧
-    a (15 * k + 16) = 66 * k + 71 ∧
-    a (15 * k + 17) = 66 * k + 75 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

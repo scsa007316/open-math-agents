@@ -37,7 +37,7 @@ theorem key_symm (r x y : ℕ) (hx : x < 2 * r + 1) (hy : y < 2 * r + 1) (hxy : 
     key r x y = key r y x := by
   unfold key; split_ifs <;> omega
 
-theorem nx_lt {r p : ℕ} (hp : p < 2 * r) : nx r p = p + 1 := by
+theorem nx_lt {r p : ℕ} (hp : p < 2 * r := by omega) : nx r p = p + 1 := by
   unfold nx; rw [if_neg (by omega)]
 
 theorem nx_top (r : ℕ) : nx r (2 * r) = 0 := by
@@ -46,10 +46,10 @@ theorem nx_top (r : ℕ) : nx r (2 * r) = 0 := by
 theorem zz_zero (r c : ℕ) : zz r c 0 = 2 * r := by
   unfold zz; rw [if_pos rfl]
 
-theorem zz_even {r c p : ℕ} (h : p % 2 = 0) (hp : p ≠ 0) : zz r c p = c + p / 2 := by
+theorem zz_even {r c p : ℕ} (h : p % 2 = 0 := by omega) (hp : p ≠ 0 := by omega) : zz r c p = c + p / 2 := by
   unfold zz; rw [if_neg hp, if_pos h]
 
-theorem zz_odd {r c p : ℕ} (h : p % 2 = 1) :
+theorem zz_odd {r c p : ℕ} (h : p % 2 = 1 := by omega) :
     zz r c p = if (p - 1) / 2 ≤ c then c - (p - 1) / 2 else c + 2 * r - (p - 1) / 2 := by
   unfold zz; rw [if_neg (by omega), if_neg (by omega)]
 
@@ -57,23 +57,23 @@ theorem key_rim {r x y : ℕ} (hx : x < 2 * r) (hy : y < 2 * r) :
     key r x y = if x + y < 2 * r then (x + y) / 2 else (x + y - 2 * r) / 2 := by
   unfold key; rw [if_neg (by omega), if_neg (by omega)]
 
-theorem zz_rim {r c p : ℕ} (hc : c < r) (h1 : 1 ≤ p) (hp : p < 2 * r + 1) : zz r c p < 2 * r := by
+theorem zz_rim {r c p : ℕ} (hc : c < r) (hp : p < 2 * r + 1) (h1 : 1 ≤ p := by omega) : zz r c p < 2 * r := by
   unfold zz; split_ifs <;> omega
 
 theorem key_edge {r c p : ℕ} (hc : c < r) (hp : p < 2 * r + 1) :
     key r (zz r c p) (zz r c (nx r p)) = c := by
   rcases Nat.eq_zero_or_pos p with rfl | hp0
-  · rw [nx_lt (by omega), zz_zero, zz_odd (by omega)]
+  · rw [nx_lt, zz_zero, zz_odd]
     unfold key; simp only [if_pos rfl]; split_ifs <;> omega
   by_cases htop : p = 2 * r
   · subst htop
-    rw [nx_top, zz_zero, zz_even (by omega) (by omega)]
+    rw [nx_top, zz_zero, zz_even]
     unfold key; split_ifs <;> omega
-  rw [nx_lt (by omega), key_rim (zz_rim hc (by omega) hp) (zz_rim hc (by omega) (by omega))]
+  rw [nx_lt, key_rim (zz_rim hc hp) (zz_rim hc (by omega))]
   rcases Nat.mod_two_eq_zero_or_one p with he | ho
-  · rw [zz_even he (by omega), zz_odd (by omega)]
+  · rw [zz_even he, zz_odd]
     split_ifs <;> omega
-  · rw [zz_odd ho, zz_even (by omega) (by omega)]
+  · rw [zz_odd ho, zz_even]
     split_ifs <;> omega
 
 theorem exists_edge {r x y : ℕ} (hx : x < 2 * r + 1) (hy : y < 2 * r + 1) (hxy : x ≠ y) :
@@ -86,9 +86,9 @@ theorem exists_edge {r x y : ℕ} (hx : x < 2 * r + 1) (hy : y < 2 * r + 1) (hxy
     by_cases h : x < r
     · refine ⟨x, 0, h, by omega, Or.inr ⟨?_, ?_⟩⟩
       · rw [zz_zero, hy]
-      · rw [nx_lt (by omega), zz_odd (by omega)]; split_ifs <;> omega
+      · rw [nx_lt, zz_odd]; split_ifs <;> omega
     · refine ⟨x - r, 2 * r, by omega, by omega, Or.inl ⟨?_, ?_⟩⟩
-      · rw [zz_even (by omega) (by omega)]; omega
+      · rw [zz_even]; omega
       · rw [nx_top, zz_zero, hy]
   by_cases hy2 : y = 2 * r
   · exact hub x y (by omega) hy2
@@ -107,34 +107,31 @@ theorem exists_edge {r x y : ℕ} (hx : x < 2 * r + 1) (hy : y < 2 * r + 1) (hxy
     have hs' : s < 2 * r := by rw [hs]; split_ifs <;> omega
     by_cases hev : s % 2 = 0
     · by_cases hdr : d < r
-      · have hd0 : d ≠ 0 := by
-          intro h0; rw [hd] at h0; rw [hs] at hs'; split_ifs at h0 hs hs' <;> omega
+      · have hd0 : d ≠ 0 := by grind
         left; refine ⟨c, 2 * d, by omega, by omega, ?_, ?_⟩
-        · rw [zz_even (by omega) (by omega)]; split_ifs at hd <;> omega
-        · rw [nx_lt (by omega), zz_odd (by omega)]
+        · rw [zz_even]; split_ifs at hd <;> omega
+        · rw [nx_lt, zz_odd]
           split_ifs at hd hs ⊢ <;> omega
-      · have he0 : e ≠ 0 ∧ e < r := by
-          rw [he]; rw [hd] at hdr; split_ifs at hdr hs ⊢ <;> omega
+      · have he0 : e ≠ 0 ∧ e < r := by grind
         right; refine ⟨c, 2 * e, by omega, by omega, ?_, ?_⟩
-        · rw [zz_even (by omega) (by omega)]; split_ifs at he <;> omega
-        · rw [nx_lt (by omega), zz_odd (by omega)]
+        · rw [zz_even]; split_ifs at he <;> omega
+        · rw [nx_lt, zz_odd]
           split_ifs at hd he hs ⊢ <;> omega
     · by_cases hdr : 1 ≤ d ∧ d ≤ r
       · right; refine ⟨c, 2 * d - 1, by omega, by omega, ?_, ?_⟩
-        · rw [zz_odd (by omega)]
+        · rw [zz_odd]
           split_ifs at hd hs ⊢ <;> omega
-        · rw [nx_lt (by omega), zz_even (by omega) (by omega)]
+        · rw [nx_lt, zz_even]
           split_ifs at hd <;> omega
-      · have he1 : 1 ≤ e ∧ e ≤ r := by
-          rw [he]; rw [hd] at hdr; split_ifs at hdr hs ⊢ <;> omega
+      · have he1 : 1 ≤ e ∧ e ≤ r := by grind
         left; refine ⟨c, 2 * e - 1, by omega, by omega, ?_, ?_⟩
-        · rw [zz_odd (by omega)]
+        · rw [zz_odd]
           split_ifs at he hs ⊢ <;> omega
-        · rw [nx_lt (by omega), zz_even (by omega) (by omega)]
+        · rw [nx_lt, zz_even]
           split_ifs at he <;> omega
   rcases rim x y (by omega) (by omega) hxy with ⟨c, p, hc, hp, h1, h2⟩ | ⟨c, p, hc, hp, h1, h2⟩
-  · exact ⟨c, p, hc, hp, Or.inl ⟨h1, h2⟩⟩
-  · exact ⟨c, p, hc, hp, Or.inr ⟨h1, h2⟩⟩
+  · grind
+  · grind
 
 theorem nx_lt' {r p : ℕ} (hp : p < 2 * r + 1) : nx r p < 2 * r + 1 := by
   unfold nx; split_ifs <;> omega
@@ -155,9 +152,7 @@ theorem window_two {n : ℕ} (σ : Equiv.Perm (Fin n)) (i : Fin n) :
     Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton, Fin.exists_fin_two,
     Fin.val_zero, Fin.val_one]
   rw [h0]
-  constructor
-  · rintro (h | h) <;> [exact Or.inl h.symm; exact Or.inr h.symm]
-  · rintro (h | h) <;> [exact Or.inl h.symm; exact Or.inr h.symm]
+  constructor <;> (rintro (h | h) <;> [exact Or.inl h.symm; exact Or.inr h.symm])
 
 theorem pair_cases {α : Type*} [DecidableEq α] {a b x y : α} (hxy : x ≠ y)
     (h : ({a, b} : Finset α) = {x, y}) : (a = x ∧ b = y) ∨ (a = y ∧ b = x) := by
@@ -167,10 +162,10 @@ theorem pair_cases {α : Type*} [DecidableEq α] {a b x y : α} (hxy : x ≠ y)
   have hy : y ∈ ({a, b} : Finset α) := h.symm ▸ by simp
   simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hx hy
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-  · exact absurd (hy.elim id id).symm hxy
-  · exact Or.inl ⟨rfl, rfl⟩
-  · exact Or.inr ⟨rfl, rfl⟩
-  · exact absurd (hx.elim id id) hxy
+  · grind
+  · grind
+  · grind
+  · grind
 
 end OMA.WaleckiK2
 

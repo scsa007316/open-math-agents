@@ -9,6 +9,10 @@ import Mathlib.Combinatorics.SimpleGraph.Sum
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Data.List.Sort
 import Mathlib.Combinatorics.SimpleGraph.Finite
+set_option maxHeartbeats 5000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /-
 Original proof developed for this submission.
@@ -85,25 +89,18 @@ lemma assemble {N : ℕ} (C : SimpleGraph (Fin N)) (S : Finset (Fin N))
   have hinj : Function.Injective put := by
     intro i j hij
     by_cases hip : i = p <;> by_cases hjp : j = p
-    · exact hip.trans hjp.symm
+    · grind
     · by_cases hjq : j = q
-      · simp only [put, dif_pos hip, dif_neg hjp, dif_pos hjq] at hij
-        exact (hxy hij).elim
-      · simp only [put, dif_pos hip, dif_neg hjp, dif_neg hjq] at hij
-        exact (hx (hij ▸ (e.symm _).2)).elim
+      · grind
+      · grind
     · by_cases hiq : i = q
-      · simp only [put, dif_neg hip, dif_pos hiq, dif_pos hjp] at hij
-        exact (hxy hij.symm).elim
-      · simp only [put, dif_neg hip, dif_neg hiq, dif_pos hjp] at hij
-        exact (hx (hij.symm ▸ (e.symm _).2)).elim
+      · grind
+      · grind
     · by_cases hiq : i = q <;> by_cases hjq : j = q
-      · exact hiq.trans hjq.symm
-      · simp only [put, dif_neg hip, dif_pos hiq, dif_neg hjp, dif_neg hjq] at hij
-        exact (hy (hij ▸ (e.symm _).2)).elim
-      · simp only [put, dif_neg hip, dif_neg hiq, dif_neg hjp, dif_pos hjq] at hij
-        exact (hy (hij.symm ▸ (e.symm _).2)).elim
-      · simp only [put, dif_neg hip, dif_neg hiq, dif_neg hjp, dif_neg hjq] at hij
-        exact congrArg Subtype.val (e.symm.injective (Subtype.ext hij))
+      · grind
+      · grind
+      · grind
+      · grind
   have cover : ∀ i j, C.Adj (put i) (put j) → allowed i j = true := by
     intro i j hadj
     by_cases hip : i = p <;> by_cases hjp : j = p
@@ -111,10 +108,8 @@ lemma assemble {N : ℕ} (C : SimpleGraph (Fin N)) (S : Finset (Fin N))
       exact (C.loopless.irrefl (put p) hadj).elim
     · subst i
       by_cases hjq : j = q
-      · subst j
-        exact hedge (by simpa [put, hpq, hpq.symm] using hadj)
-      · simp only [put, dif_pos rfl, dif_neg hjp, dif_neg hjq] at hadj
-        simpa using hex (e.symm ⟨j, hjp, hjq⟩) hadj
+      · grind
+      · grind
     · subst j
       by_cases hiq : i = q
       · subst i
@@ -126,9 +121,7 @@ lemma assemble {N : ℕ} (C : SimpleGraph (Fin N)) (S : Finset (Fin N))
     · by_cases hiq : i = q <;> by_cases hjq : j = q
       · subst i; subst j
         exact (C.loopless.irrefl (put q) hadj).elim
-      · subst i
-        simp only [put, dif_neg hpq.symm, dif_neg hjp, dif_neg hjq] at hadj
-        simpa using hey (e.symm ⟨j, hjp, hjq⟩) hadj
+      · grind
       · subst j
         simp only [put, dif_neg hip, dif_neg hiq, dif_neg hpq.symm] at hadj
         rw [allowed_symm]
@@ -190,14 +183,12 @@ lemma pair_by_slots {N : ℕ} (C : SimpleGraph (Fin N)) (S : Finset (Fin N))
   apply assemble C S hind x y hx hy hxy p q hpq e hedge
   · intro u hu
     have hfmem := hf ⟨u, Or.inl hu⟩
-    have hcol : color ⟨u, Or.inl hu⟩ ≠ 2 := by
-      by_cases hv : C.Adj y u.1 <;> simp [color, hu, hv]
+    have hcol : color ⟨u, Or.inl hu⟩ ≠ 2 := by grind
     rw [he u (Or.inl hu)]
     exact (hslots _ _ hfmem).1 hcol
   · intro u hu
     have hfmem := hf ⟨u, Or.inr hu⟩
-    have hcol : color ⟨u, Or.inr hu⟩ ≠ 1 := by
-      by_cases hv : C.Adj x u.1 <;> simp [color, hu, hv]
+    have hcol : color ⟨u, Or.inr hu⟩ ≠ 1 := by grind
     rw [he u (Or.inr hu)]
     exact (hslots _ _ hfmem).2 hcol
 
@@ -269,7 +260,7 @@ lemma pair_zero {N : ℕ} (C : SimpleGraph (Fin N)) (S : Finset (Fin N))
   apply pair_by_slots C S hS hind x y hx hy hxy 7 3 (by decide) (by decide) slots
   · unfold Pairwise
     decide
-  · simpa [slots] using hi.le
+  · grind
   · have h := (Finset.card_le_card (Finset.sdiff_subset :
         (S.filter (C.Adj x)) \ (S.filter (C.Adj y)) ⊆ S.filter (C.Adj x))).trans hdx
     simpa [slots] using h
@@ -294,13 +285,9 @@ lemma pair_one {N : ℕ} (C : SimpleGraph (Fin N)) (ht : C.CliqueFree 3)
   · unfold Pairwise
     decide
   · simpa [slots] using hi.le
-  · have h : ((S.filter (C.Adj x)) \ (S.filter (C.Adj y))).card ≤ 2 := by
-      rw [Finset.card_sdiff, Finset.inter_comm, hi]
-      omega
+  · have h : ((S.filter (C.Adj x)) \ (S.filter (C.Adj y))).card ≤ 2 := by grind
     simpa [slots] using h
-  · have h : ((S.filter (C.Adj y)) \ (S.filter (C.Adj x))).card ≤ 3 := by
-      rw [Finset.card_sdiff, hi]
-      omega
+  · have h : ((S.filter (C.Adj y)) \ (S.filter (C.Adj x))).card ≤ 3 := by grind
     simpa [slots] using h
   · decide
   · intro h
@@ -320,13 +307,9 @@ lemma pair_two {N : ℕ} (C : SimpleGraph (Fin N)) (ht : C.CliqueFree 3)
   · unfold Pairwise
     decide
   · simpa [slots] using hi.le
-  · have h : ((S.filter (C.Adj x)) \ (S.filter (C.Adj y))).card ≤ 2 := by
-      rw [Finset.card_sdiff, Finset.inter_comm, hi]
-      omega
+  · have h : ((S.filter (C.Adj x)) \ (S.filter (C.Adj y))).card ≤ 2 := by grind
     simpa [slots] using h
-  · have h : ((S.filter (C.Adj y)) \ (S.filter (C.Adj x))).card ≤ 2 := by
-      rw [Finset.card_sdiff, hi]
-      omega
+  · have h : ((S.filter (C.Adj y)) \ (S.filter (C.Adj x))).card ≤ 2 := by grind
     simpa [slots] using h
   · decide
   · intro h
@@ -405,9 +388,7 @@ lemma structure_of_pair_rules {N : ℕ} (C : SimpleGraph (Fin N)) (ht : C.Clique
     by_contra h
     have hge : 5 ≤ (hood w.1).card := by omega
     have hsmall := union_bound w.1 v.1 y.1 hwv hwy
-    have hne : v.1 ≠ y.1 := by
-      intro heq
-      exact hyv (Subtype.ext heq.symm)
+    have hne : v.1 ≠ y.1 := by grind
     have hnot : ¬ C.Adj v.1 y.1 :=
       C.isIndepSet_neighborSet_of_triangleFree ht w.1 hwv hwy hne
     exact uSmall v.1 v.2 y.1 y.2 hne hnot (by change (hood v.1 ∪ hood y.1).card ≤ 5; omega)
@@ -418,15 +399,9 @@ lemma structure_of_pair_rules {N : ℕ} (C : SimpleGraph (Fin N)) (ht : C.Clique
   have hne : w.1 ≠ x.1 := fun h => hwx (Subtype.ext h)
   have hw4 := deg_le_four v w y hvw.symm hwy hyv
   have hx4 := deg_le_four v x z hvx.symm hxz hzv
-  have hwge : 4 ≤ (hood w.1).card := by
-    by_contra h
-    exact dSmall w.1 w.2 x.1 x.2 hne (by change (hood w.1).card ≤ 3; omega) hx4
-  have hxge : 4 ≤ (hood x.1).card := by
-    by_contra h
-    exact dSmall x.1 x.2 w.1 w.2 hne.symm (by change (hood x.1).card ≤ 3; omega) hw4
-  have hvge : 4 ≤ (hood v.1).card := by
-    by_contra h
-    exact dSmall v.1 v.2 w.1 w.2 hvw.ne (by change (hood v.1).card ≤ 3; omega) hw4
+  have hwge : 4 ≤ (hood w.1).card := by grind
+  have hxge : 4 ≤ (hood x.1).card := by grind
+  have hvge : 4 ≤ (hood v.1).card := by grind
   have hcard := Finset.card_union_add_card_inter (hood w.1) (hood x.1)
   have hbound := union_bound v.1 w.1 x.1 hvw hvx
   apply overlap w.1 w.2 x.1 x.2 hne hw4 hx4
@@ -594,9 +569,6 @@ namespace LTSForest13
 instance forestFintype (ss : List (ℕ × ℕ)) : Fintype (forestV ss) :=
   Fintype.ofEquiv (Fin (forestSize ss)) (flattenEquiv ss).symm
 
-theorem card_forestV (ss : List (ℕ × ℕ)) : Fintype.card (forestV ss) = forestSize ss := by
-  rw [Fintype.card_congr (flattenEquiv ss), Fintype.card_fin]
-
 @[simp] theorem flatten_inl_val (s : ℕ × ℕ) (ss : List (ℕ × ℕ))
     (i : Fin (typeSize s)) :
     (flattenEquiv (s :: ss) (Sum.inl i)).val = i.val := rfl
@@ -695,8 +667,6 @@ def data00 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 0, 0, 0, 0, 0, 6], certMap 23136224887126),
    ([0, 0, 0, 0, 0, 0, 0, 1, 1, 1], certMap 15220917821963)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data00_valid : ∀ c ∈ data00, GoodCertificate c := by decide
 
 def data01 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -711,8 +681,6 @@ def data01 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 0, 0, 0, 1, 6], certMap 23136088932118),
    ([0, 0, 0, 0, 0, 0, 2, 3], certMap 15358776311784)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data01_valid : ∀ c ∈ data01, GoodCertificate c := by decide
 
 def data02 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -727,8 +695,6 @@ def data02 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 0, 0, 1, 7], certMap 19207328135627),
    ([0, 0, 0, 0, 0, 1, 8], certMap 21191250968399)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data02_valid : ∀ c ∈ data02, GoodCertificate c := by decide
 
 def data03 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -743,8 +709,6 @@ def data03 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 0, 0, 15], certMap 21194775313237),
    ([0, 0, 0, 0, 0, 16], certMap 23136292833745)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data03_valid : ∀ c ∈ data03, GoodCertificate c := by decide
 
 def data04 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -759,8 +723,6 @@ def data04 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 0, 2, 2, 2], certMap 22388679798206),
    ([0, 0, 0, 0, 2, 7], certMap 22982531756123)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data04_valid : ∀ c ∈ data04, GoodCertificate c := by decide
 
 def data05 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -775,8 +737,6 @@ def data05 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 0, 19], certMap 21194784966854),
    ([0, 0, 0, 0, 20], certMap 23136292862306)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data05_valid : ∀ c ∈ data05, GoodCertificate c := by decide
 
 def data06 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -791,8 +751,6 @@ def data06 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 1, 2, 6], certMap 23135886533986),
    ([0, 0, 0, 1, 3, 3], certMap 12838348175389)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data06_valid : ∀ c ∈ data06, GoodCertificate c := by decide
 
 def data07 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -807,8 +765,6 @@ def data07 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 2, 10], certMap 22986610407348),
    ([0, 0, 0, 2, 11], certMap 21194450384604)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data07_valid : ∀ c ∈ data07, GoodCertificate c := by decide
 
 def data08 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -823,8 +779,6 @@ def data08 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 0, 5, 6], certMap 23135887272826),
    ([0, 0, 0, 6, 6], certMap 22538904605139)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data08_valid : ∀ c ∈ data08, GoodCertificate c := by decide
 
 def data09 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -839,8 +793,6 @@ def data09 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 1, 1, 2, 3], certMap 15317227939620),
    ([0, 0, 1, 1, 2, 4], certMap 22320087982653)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data09_valid : ∀ c ∈ data09, GoodCertificate c := by decide
 
 def data10 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -855,8 +807,6 @@ def data10 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 1, 3, 6], certMap 23135818642954),
    ([0, 0, 1, 4, 5], certMap 13026470797634)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data10_valid : ∀ c ∈ data10, GoodCertificate c := by decide
 
 def data11 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -871,8 +821,6 @@ def data11 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 2, 3, 4], certMap 14324296675197),
    ([0, 0, 2, 4, 4], certMap 15347316751165)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data11_valid : ∀ c ∈ data11, GoodCertificate c := by decide
 
 def data12 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -887,8 +835,6 @@ def data12 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 4, 11], certMap 23136263390424),
    ([0, 0, 4, 12], certMap 23136292378656)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data12_valid : ∀ c ∈ data12, GoodCertificate c := by decide
 
 def data13 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -903,8 +849,6 @@ def data13 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 0, 28], certMap 19253278642432),
    ([0, 0, 29], certMap 21194785766560)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data13_valid : ∀ c ∈ data13, GoodCertificate c := by decide
 
 def data14 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -919,8 +863,6 @@ def data14 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 1, 1, 2, 5], certMap 20381597644738),
    ([0, 1, 1, 2, 6], certMap 22182731076706)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data14_valid : ∀ c ∈ data14, GoodCertificate c := by decide
 
 def data15 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -935,8 +877,6 @@ def data15 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 1, 2, 2, 4], certMap 14749857291237),
    ([0, 1, 2, 10], certMap 21895534395504)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data15_valid : ∀ c ∈ data15, GoodCertificate c := by decide
 
 def data16 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -951,8 +891,6 @@ def data16 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 1, 5, 5], certMap 11087667090807),
    ([0, 1, 5, 6], certMap 21907015517650)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data16_valid : ∀ c ∈ data16, GoodCertificate c := by decide
 
 def data17 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -967,8 +905,6 @@ def data17 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 2, 2, 8], certMap 12532637895623),
    ([0, 2, 2, 9], certMap 12532676281607)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data17_valid : ∀ c ∈ data17, GoodCertificate c := by decide
 
 def data18 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -983,8 +919,6 @@ def data18 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 3, 3, 3], certMap 6896374920869),
    ([0, 3, 3, 4], certMap 22595781964029)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data18_valid : ∀ c ∈ data18, GoodCertificate c := by decide
 
 def data19 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -999,8 +933,6 @@ def data19 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 4, 15], certMap 23136291977605),
    ([0, 4, 16], certMap 23136292147957)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data19_valid : ∀ c ∈ data19, GoodCertificate c := by decide
 
 def data20 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1015,8 +947,6 @@ def data20 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([0, 7, 9], certMap 23136258361139),
    ([0, 8, 8], certMap 20597392741925)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data20_valid : ∀ c ∈ data20, GoodCertificate c := by decide
 
 def data21 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1031,8 +961,6 @@ def data21 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([1, 1, 1, 1, 1, 2], certMap 22319746382024),
    ([1, 1, 1, 1, 5], certMap 20519491429294)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data21_valid : ∀ c ∈ data21, GoodCertificate c := by decide
 
 def data22 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1047,8 +975,6 @@ def data22 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([1, 1, 2, 8], certMap 20243719443419),
    ([1, 1, 2, 9], certMap 22044910797095)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data22_valid : ∀ c ∈ data22, GoodCertificate c := by decide
 
 def data23 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1063,8 +989,6 @@ def data23 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([1, 2, 2, 5], certMap 12810034754038),
    ([1, 2, 2, 6], certMap 12819881444398)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data23_valid : ∀ c ∈ data23, GoodCertificate c := by decide
 
 def data24 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1079,8 +1003,6 @@ def data24 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([1, 3, 11], certMap 21198056750964),
    ([1, 3, 12], certMap 23136290865768)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data24_valid : ∀ c ∈ data24, GoodCertificate c := by decide
 
 def data25 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1095,8 +1017,6 @@ def data25 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([1, 6, 9], certMap 11027720678567),
    ([1, 26], certMap 21734734062292)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data25_valid : ∀ c ∈ data25, GoodCertificate c := by decide
 
 def data26 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1111,8 +1031,6 @@ def data26 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([2, 2, 12], certMap 10740515713824),
    ([2, 3, 7], certMap 10476161009951)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data26_valid : ∀ c ∈ data26, GoodCertificate c := by decide
 
 def data27 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1127,8 +1045,6 @@ def data27 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([2, 21], certMap 22630855458723),
    ([2, 22], certMap 17254374650283)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data27_valid : ∀ c ∈ data27, GoodCertificate c := by decide
 
 def data28 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1143,8 +1059,6 @@ def data28 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([3, 18], certMap 19678344615098),
    ([3, 19], certMap 21194788396730)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data28_valid : ∀ c ∈ data28, GoodCertificate c := by decide
 
 def data29 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1159,8 +1073,6 @@ def data29 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([5, 14], certMap 19298973821881),
    ([5, 15], certMap 21481989872941)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data29_valid : ∀ c ∈ data29, GoodCertificate c := by decide
 
 def data30 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1175,8 +1087,6 @@ def data30 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([8, 10], certMap 18509006164686),
    ([8, 11], certMap 8948354947992)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data30_valid : ∀ c ∈ data30, GoodCertificate c := by decide
 
 def data31 : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1191,8 +1101,6 @@ def data31 : List (List ℕ × (Fin 12 → Fin 13)) :=
    ([41], certMap 19253278699890),
    ([42], certMap 23136292864686)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem data31_valid : ∀ c ∈ data31, GoodCertificate c := by decide
 
 def allData : List (List ℕ × (Fin 12 → Fin 13)) :=
@@ -1236,8 +1144,6 @@ theorem allData_valid : ∀ c ∈ allData, GoodCertificate c := by
   · exact data30_valid c hc
   · exact data31_valid c hc
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 theorem enum_eq_data : enumForests 13 13 0 = allData.map Prod.fst := by decide
 
 theorem sorted_embedding (xs : List ℕ)
@@ -1259,8 +1165,6 @@ end LTSForest13
 
 namespace LTSForest13
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 theorem catalog_small_complete : ∀ a b : Fin 13,
     (b.val = 0 ∨ (0 < b.val ∧ b.val ≤ a.val)) →
     typeSize (a.val, b.val) ≤ 13 → (a.val, b.val) ∈ catalog := by decide
@@ -1643,7 +1547,6 @@ private theorem assemble_double {V : Type} (G : SimpleGraph V)
     · rw [hlg j z hiz]
       simpa only [put, doublePut, Fin.cases_zero, Fin.cases_succ,
           Fin.addCases_left, Fin.addCases_right] using hrange (0 : Fin (a + b + 1)).succ
-
 
 theorem double_component {V : Type} [Fintype V] (G : SimpleGraph V)
     (hbr : Branching G) (v w : V) (hvw : G.Adj v w)

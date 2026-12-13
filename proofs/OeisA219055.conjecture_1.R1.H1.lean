@@ -1,6 +1,9 @@
 import OMAReductions.R_OeisA219055_conjecture_1_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 40000 in
+section
 
--- Segmented prime masks adapted from @Genbox.
 namespace ColtonSieve
 
 open Finset
@@ -142,46 +145,11 @@ private lemma encoded_bit {width : Nat} (hw : 0 < width) (len i : Nat) (f : Nat 
         simp
       · exact Or.inr ⟨j, by omega, he, hf⟩
 
-private lemma encoded_mod {width len : Nat} (hw : 2 ≤ width)
-    (hlen : len < 2^width-1) (f : Nat → Bool) :
-    encoded width len f % (2^width-1) = ∑ i ∈ range len, (f i).toNat := by
-  let b : Nat := 2^width
-  have hb : 4 ≤ b := by
-    simpa [b] using Nat.pow_le_pow_right (by decide : 0 < (2 : Nat)) hw
-  have hm : b ≡ 1 [MOD b-1] := by
-    have he : b-1+1 = b := by omega
-    calc
-      b = b-1+1 := he.symm
-      _ ≡ 0+1 [MOD b-1] := (Nat.modEq_zero_iff_dvd.mpr (dvd_refl (b-1))).add_right 1
-  have hrel : encoded width len f ≡ (∑ i ∈ range len, (f i).toNat) [MOD b-1] := by
-    induction len with
-    | zero => simp [encoded, Nat.ModEq]
-    | succ len ih =>
-      have hi : encoded width len f ≡ (∑ i ∈ range len, (f i).toNat) [MOD b-1] :=
-        ih (by omega)
-      unfold encoded at *
-      rw [sum_range_succ, sum_range_succ]
-      apply hi.add
-      cases hf : f len
-      · simp [Nat.ModEq]
-      · simp only [if_true, Bool.toNat_true]
-        rw [Nat.pow_mul]
-        have hp := hm.pow len
-        simpa [b] using hp
-  have hs : (∑ i ∈ range len, (f i).toNat) ≤ len := by
-    calc
-      _ ≤ ∑ i ∈ range len, (1:Nat) := sum_le_sum <| fun i hi => by cases f i <;> decide
-      _ = len := by simp
-  unfold Nat.ModEq at hrel
-  exact hrel.trans (Nat.mod_eq_of_lt (hs.trans_lt hlen))
-
 private def eligibleDivisors : List Nat :=
   (List.range 10002).filter (fun p => decide (2 ≤ p ∧ (p ≤ 64 ∨ Nat.Coprime p (Nat.factorial 64))))
 
 private def smallDivisors : List Nat := eligibleDivisors
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
 private theorem smallDivisors_eq : smallDivisors = eligibleDivisors := by decide +kernel
 
 private lemma mem_smallDivisors {p : Nat} :
@@ -375,10 +343,8 @@ private def rows20 : List Nat := [105907, 105971, 105977, 106013, 106103, 106123
 private def rows21 : List Nat := [112571, 112577, 112583, 112657, 112913, 112921, 113011, 113017, 113021, 113083, 113111, 113117, 113143, 113147, 113153, 113161, 113167, 113171, 113227, 113357, 113717, 113777, 113837, 113903, 113957, 113963, 113983, 114067, 114077, 114083, 114161, 114193, 114197, 114371, 114467, 114473, 114487, 114547, 114571, 114593, 114643, 114743, 114827, 114883, 114967, 115013, 115061, 115117, 115127, 115303, 115321, 115331, 115337, 115547, 115597, 115631, 115657, 115727, 115751, 115757, 115763, 115771, 115777, 115831, 115853, 115873, 115877, 115981, 116041, 116101, 116107, 116273, 116381, 116437, 116531, 116533, 116657, 116681, 116741, 116791, 116797, 116827, 116923, 116927, 116953, 117017, 117037, 117127, 117203, 117431, 117437, 117497, 117511, 117571, 117673, 117703, 117721, 117751, 117757, 117773, 117833, 117877, 117883, 117911, 117973, 118037, 118051, 118163, 118213, 118247, 118253, 118423, 118457, 118543, 118583, 118681, 118751, 118891, 118897, 118901, 118907, 118967, 119027, 119033, 119083, 119101, 119173, 119227]
 private def rows22 : List Nat := [119237, 119291, 119293, 119551, 119557, 119563, 119611, 119627, 119653, 119671, 119923, 120011, 120041, 120091]
 private def candidates : List Nat := rows0 ++ rows1 ++ rows2 ++ rows3 ++ rows4 ++ rows5 ++ rows6 ++ rows7 ++ rows8 ++ rows9 ++ rows10 ++ rows11 ++ rows12 ++ rows13 ++ rows14 ++ rows15 ++ rows16 ++ rows17 ++ rows18 ++ rows19 ++ rows20 ++ rows21 ++ rows22
-set_option maxRecDepth 16000 in
 private def allChecked : PLift (candidates.all validQ = true) := ⟨by decide +kernel⟩
 private lemma candidates_valid (q : Nat) (h : q ∈ candidates) : q.Prime ∧ (q+6).Prime := valid_sound (List.all_eq_true.mp allChecked.down q h)
-
 
 private def trim (word cut : Nat) : Nat := (word >>> cut) <<< cut
 
@@ -457,10 +423,10 @@ private def pass (lo len base n0 n1 : Nat) : Bool :=
     (goal &&& cover w (lo-base) lo (1+mode) (candidates.take count)) == goal
   ok 0 n0 && ok 1 n1
 
-private lemma pass_spec {lo len base n0 n1 n : Nat} (hb : 2 ≤ base) (hs : base ≤ lo)
-    (hu : lo+len ≤ 100020001) (hp : lo%2=0) (hn : lo ≤ n) (hn' : n < lo+len)
+private lemma pass_spec {lo len base n0 n1 n : Nat}
+    (hn : lo ≤ n) (hn' : n < lo+len)
     (ht : ((Even n ∧ 8012 < n) ∨ (Odd n ∧ 15727 < n)))
-    (cert : pass lo len base n0 n1 = true) : 0 < OeisA219055.a n := by
+    (cert : pass lo len base n0 n1 = true) (hb : 2 ≤ base := by decide) (hs : base ≤ lo := by decide) (hu : lo+len ≤ 100020001 := by decide) (hp : lo%2=0 := by decide) : 0 < OeisA219055.a n := by
   let i := n-lo
   let mode := n%2
   let c := 1+mode
@@ -500,678 +466,581 @@ private theorem combine {lo mid hi : Nat} (a : Good lo mid) (b : Good mid hi) : 
   · exact a n hl h ht
   · exact b n (by omega) hh ht
 
-
-set_option maxRecDepth 10000 in
 private def checked0 : PLift (pass 8000 1040576 2 1000 1426 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf0 : Good 8000 1048576 := fun _ hl hh ht =>
   pass_spec (lo := 8000) (len := 1040576) (base := 2) (n0 := 1000) (n1 := 1426)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked0.down
+    hl hh ht checked0.down
 
-set_option maxRecDepth 10000 in
 private def checked1 : PLift (pass 1048576 1048576 961356 1369 1285 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf1 : Good 1048576 2097152 := fun _ hl hh ht =>
   pass_spec (lo := 1048576) (len := 1048576) (base := 961356) (n0 := 1369) (n1 := 1285)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked1.down
+    hl hh ht checked1.down
 
-set_option maxRecDepth 10000 in
 private def checked2 : PLift (pass 2097152 1048576 2021052 1413 1152 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf2 : Good 2097152 3145728 := fun _ hl hh ht =>
   pass_spec (lo := 2097152) (len := 1048576) (base := 2021052) (n0 := 1413) (n1 := 1152)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked2.down
+    hl hh ht checked2.down
 
-set_option maxRecDepth 10000 in
 private def checked3 : PLift (pass 3145728 1048576 3052588 1547 1347 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf3 : Good 3145728 4194304 := fun _ hl hh ht =>
   pass_spec (lo := 3145728) (len := 1048576) (base := 3052588) (n0 := 1547) (n1 := 1347)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked3.down
+    hl hh ht checked3.down
 
-set_option maxRecDepth 10000 in
 private def checked4 : PLift (pass 4194304 1048576 4094204 2115 1420 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf4 : Good 4194304 5242880 := fun _ hl hh ht =>
   pass_spec (lo := 4194304) (len := 1048576) (base := 4094204) (n0 := 2115) (n1 := 1420)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked4.down
+    hl hh ht checked4.down
 
-set_option maxRecDepth 10000 in
 private def checked5 : PLift (pass 5242880 1048576 5158080 1682 1256 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf5 : Good 5242880 6291456 := fun _ hl hh ht =>
   pass_spec (lo := 5242880) (len := 1048576) (base := 5158080) (n0 := 1682) (n1 := 1256)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked5.down
+    hl hh ht checked5.down
 
-set_option maxRecDepth 10000 in
 private def checked6 : PLift (pass 6291456 1048576 6202936 1353 1299 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf6 : Good 6291456 7340032 := fun _ hl hh ht =>
   pass_spec (lo := 6291456) (len := 1048576) (base := 6202936) (n0 := 1353) (n1 := 1299)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked6.down
+    hl hh ht checked6.down
 
-set_option maxRecDepth 10000 in
 private def checked7 : PLift (pass 7340032 1048576 7224192 1571 1586 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf7 : Good 7340032 8388608 := fun _ hl hh ht =>
   pass_spec (lo := 7340032) (len := 1048576) (base := 7224192) (n0 := 1571) (n1 := 1586)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked7.down
+    hl hh ht checked7.down
 
-set_option maxRecDepth 10000 in
 private def checked8 : PLift (pass 8388608 1048576 8275668 1427 1555 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf8 : Good 8388608 9437184 := fun _ hl hh ht =>
   pass_spec (lo := 8388608) (len := 1048576) (base := 8275668) (n0 := 1427) (n1 := 1555)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked8.down
+    hl hh ht checked8.down
 
-set_option maxRecDepth 10000 in
 private def checked9 : PLift (pass 9437184 1048576 9346324 1567 1322 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf9 : Good 9437184 10485760 := fun _ hl hh ht =>
   pass_spec (lo := 9437184) (len := 1048576) (base := 9346324) (n0 := 1567) (n1 := 1322)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked9.down
+    hl hh ht checked9.down
 
-set_option maxRecDepth 10000 in
 private def checked10 : PLift (pass 10485760 1048576 10389440 1702 1381 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf10 : Good 10485760 11534336 := fun _ hl hh ht =>
   pass_spec (lo := 10485760) (len := 1048576) (base := 10389440) (n0 := 1702) (n1 := 1381)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked10.down
+    hl hh ht checked10.down
 
-set_option maxRecDepth 10000 in
 private def checked11 : PLift (pass 11534336 1048576 11438016 2302 1381 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf11 : Good 11534336 12582912 := fun _ hl hh ht =>
   pass_spec (lo := 11534336) (len := 1048576) (base := 11438016) (n0 := 2302) (n1 := 1381)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked11.down
+    hl hh ht checked11.down
 
-set_option maxRecDepth 10000 in
 private def checked12 : PLift (pass 12582912 1048576 12469372 1789 1562 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf12 : Good 12582912 13631488 := fun _ hl hh ht =>
   pass_spec (lo := 12582912) (len := 1048576) (base := 12469372) (n0 := 1789) (n1 := 1562)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked12.down
+    hl hh ht checked12.down
 
-set_option maxRecDepth 10000 in
 private def checked13 : PLift (pass 13631488 1048576 13534428 2333 1387 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf13 : Good 13631488 14680064 := fun _ hl hh ht =>
   pass_spec (lo := 13631488) (len := 1048576) (base := 13534428) (n0 := 2333) (n1 := 1387)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked13.down
+    hl hh ht checked13.down
 
-set_option maxRecDepth 10000 in
 private def checked14 : PLift (pass 14680064 1048576 14574124 1623 1481 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf14 : Good 14680064 15728640 := fun _ hl hh ht =>
   pass_spec (lo := 14680064) (len := 1048576) (base := 14574124) (n0 := 1623) (n1 := 1481)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked14.down
+    hl hh ht checked14.down
 
-set_option maxRecDepth 10000 in
 private def checked15 : PLift (pass 15728640 1048576 15610480 1486 1611 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf15 : Good 15728640 16777216 := fun _ hl hh ht =>
   pass_spec (lo := 15728640) (len := 1048576) (base := 15610480) (n0 := 1486) (n1 := 1611)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked15.down
+    hl hh ht checked15.down
 
-set_option maxRecDepth 10000 in
 private def checked16 : PLift (pass 16777216 1048576 16650276 1953 1707 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf16 : Good 16777216 17825792 := fun _ hl hh ht =>
   pass_spec (lo := 16777216) (len := 1048576) (base := 16650276) (n0 := 1953) (n1 := 1707)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked16.down
+    hl hh ht checked16.down
 
-set_option maxRecDepth 10000 in
 private def checked17 : PLift (pass 17825792 1048576 17734792 1678 1325 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf17 : Good 17825792 18874368 := fun _ hl hh ht =>
   pass_spec (lo := 17825792) (len := 1048576) (base := 17734792) (n0 := 1678) (n1 := 1325)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked17.down
+    hl hh ht checked17.down
 
-set_option maxRecDepth 10000 in
 private def checked18 : PLift (pass 18874368 1048576 18748228 1917 1698 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf18 : Good 18874368 19922944 := fun _ hl hh ht =>
   pass_spec (lo := 18874368) (len := 1048576) (base := 18748228) (n0 := 1917) (n1 := 1698)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked18.down
+    hl hh ht checked18.down
 
-set_option maxRecDepth 10000 in
 private def checked19 : PLift (pass 19922944 1048576 19805484 1714 1603 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf19 : Good 19922944 20971520 := fun _ hl hh ht =>
   pass_spec (lo := 19922944) (len := 1048576) (base := 19805484) (n0 := 1714) (n1 := 1603)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked19.down
+    hl hh ht checked19.down
 
-set_option maxRecDepth 10000 in
 private def checked20 : PLift (pass 20971520 1048576 20828640 1629 1860 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf20 : Good 20971520 22020096 := fun _ hl hh ht =>
   pass_spec (lo := 20971520) (len := 1048576) (base := 20828640) (n0 := 1629) (n1 := 1860)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked20.down
+    hl hh ht checked20.down
 
-set_option maxRecDepth 10000 in
 private def checked21 : PLift (pass 22020096 1048576 21868096 1961 1960 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf21 : Good 22020096 23068672 := fun _ hl hh ht =>
   pass_spec (lo := 22020096) (len := 1048576) (base := 21868096) (n0 := 1961) (n1 := 1960)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked21.down
+    hl hh ht checked21.down
 
-set_option maxRecDepth 10000 in
 private def checked22 : PLift (pass 23068672 1048576 22932692 1901 1793 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf22 : Good 23068672 24117248 := fun _ hl hh ht =>
   pass_spec (lo := 23068672) (len := 1048576) (base := 22932692) (n0 := 1901) (n1 := 1793)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked22.down
+    hl hh ht checked22.down
 
-set_option maxRecDepth 10000 in
 private def checked23 : PLift (pass 24117248 1048576 23996808 2096 1636 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf23 : Good 24117248 25165824 := fun _ hl hh ht =>
   pass_spec (lo := 24117248) (len := 1048576) (base := 23996808) (n0 := 2096) (n1 := 1636)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked23.down
+    hl hh ht checked23.down
 
-set_option maxRecDepth 10000 in
 private def checked24 : PLift (pass 25165824 1048576 25047664 1979 1611 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf24 : Good 25165824 26214400 := fun _ hl hh ht =>
   pass_spec (lo := 25165824) (len := 1048576) (base := 25047664) (n0 := 1979) (n1 := 1611)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked24.down
+    hl hh ht checked24.down
 
-set_option maxRecDepth 10000 in
 private def checked25 : PLift (pass 26214400 1048576 26110100 2108 1466 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf25 : Good 26214400 27262976 := fun _ hl hh ht =>
   pass_spec (lo := 26214400) (len := 1048576) (base := 26110100) (n0 := 2108) (n1 := 1466)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked25.down
+    hl hh ht checked25.down
 
-set_option maxRecDepth 10000 in
 private def checked26 : PLift (pass 27262976 1048576 27131056 1776 1758 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf26 : Good 27262976 28311552 := fun _ hl hh ht =>
   pass_spec (lo := 27262976) (len := 1048576) (base := 27131056) (n0 := 1776) (n1 := 1758)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked26.down
+    hl hh ht checked26.down
 
-set_option maxRecDepth 10000 in
 private def checked27 : PLift (pass 28311552 1048576 28178792 1844 1764 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf27 : Good 28311552 29360128 := fun _ hl hh ht =>
   pass_spec (lo := 28311552) (len := 1048576) (base := 28178792) (n0 := 1844) (n1 := 1764)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked27.down
+    hl hh ht checked27.down
 
-set_option maxRecDepth 10000 in
 private def checked28 : PLift (pass 29360128 1048576 29219888 1928 1832 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf28 : Good 29360128 30408704 := fun _ hl hh ht =>
   pass_spec (lo := 29360128) (len := 1048576) (base := 29219888) (n0 := 1928) (n1 := 1832)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked28.down
+    hl hh ht checked28.down
 
-set_option maxRecDepth 10000 in
 private def checked29 : PLift (pass 30408704 1048576 30291244 1818 1603 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf29 : Good 30408704 31457280 := fun _ hl hh ht =>
   pass_spec (lo := 30408704) (len := 1048576) (base := 30291244) (n0 := 1818) (n1 := 1603)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked29.down
+    hl hh ht checked29.down
 
-set_option maxRecDepth 10000 in
 private def checked30 : PLift (pass 31457280 1048576 31343740 2063 1562 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf30 : Good 31457280 32505856 := fun _ hl hh ht =>
   pass_spec (lo := 31457280) (len := 1048576) (base := 31343740) (n0 := 2063) (n1 := 1562)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked30.down
+    hl hh ht checked30.down
 
-set_option maxRecDepth 10000 in
 private def checked31 : PLift (pass 32505856 1048576 32357136 2026 1925 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf31 : Good 32505856 33554432 := fun _ hl hh ht =>
   pass_spec (lo := 32505856) (len := 1048576) (base := 32357136) (n0 := 2026) (n1 := 1925)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked31.down
+    hl hh ht checked31.down
 
-set_option maxRecDepth 10000 in
 private def checked32 : PLift (pass 33554432 1048576 33429172 1855 1691 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf32 : Good 33554432 34603008 := fun _ hl hh ht =>
   pass_spec (lo := 33554432) (len := 1048576) (base := 33429172) (n0 := 1855) (n1 := 1691)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked32.down
+    hl hh ht checked32.down
 
-set_option maxRecDepth 10000 in
 private def checked33 : PLift (pass 34603008 1048576 34477208 1742 1694 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf33 : Good 34603008 35651584 := fun _ hl hh ht =>
   pass_spec (lo := 34603008) (len := 1048576) (base := 34477208) (n0 := 1742) (n1 := 1694)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked33.down
+    hl hh ht checked33.down
 
-set_option maxRecDepth 10000 in
 private def checked34 : PLift (pass 35651584 1048576 35512664 1862 1819 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf34 : Good 35651584 36700160 := fun _ hl hh ht =>
   pass_spec (lo := 35651584) (len := 1048576) (base := 35512664) (n0 := 1862) (n1 := 1819)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked34.down
+    hl hh ht checked34.down
 
-set_option maxRecDepth 10000 in
 private def checked35 : PLift (pass 36700160 1048576 36574960 1989 1690 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf35 : Good 36700160 37748736 := fun _ hl hh ht =>
   pass_spec (lo := 36700160) (len := 1048576) (base := 36574960) (n0 := 1989) (n1 := 1690)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked35.down
+    hl hh ht checked35.down
 
-set_option maxRecDepth 10000 in
 private def checked36 : PLift (pass 37748736 1048576 37628296 1893 1636 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf36 : Good 37748736 38797312 := fun _ hl hh ht =>
   pass_spec (lo := 37748736) (len := 1048576) (base := 37628296) (n0 := 1893) (n1 := 1636)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked36.down
+    hl hh ht checked36.down
 
-set_option maxRecDepth 10000 in
 private def checked37 : PLift (pass 38797312 1048576 38641352 1622 1998 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf37 : Good 38797312 39845888 := fun _ hl hh ht =>
   pass_spec (lo := 38797312) (len := 1048576) (base := 38641352) (n0 := 1622) (n1 := 1998)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked37.down
+    hl hh ht checked37.down
 
-set_option maxRecDepth 10000 in
 private def checked38 : PLift (pass 39845888 1048576 39729408 1856 1594 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf38 : Good 39845888 40894464 := fun _ hl hh ht =>
   pass_spec (lo := 39845888) (len := 1048576) (base := 39729408) (n0 := 1856) (n1 := 1594)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked38.down
+    hl hh ht checked38.down
 
-set_option maxRecDepth 10000 in
 private def checked39 : PLift (pass 40894464 1048576 40695044 2096 2438 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf39 : Good 40894464 41943040 := fun _ hl hh ht =>
   pass_spec (lo := 40894464) (len := 1048576) (base := 40695044) (n0 := 2096) (n1 := 2438)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked39.down
+    hl hh ht checked39.down
 
-set_option maxRecDepth 10000 in
 private def checked40 : PLift (pass 41943040 1048576 41790720 2104 1962 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf40 : Good 41943040 42991616 := fun _ hl hh ht =>
   pass_spec (lo := 41943040) (len := 1048576) (base := 41790720) (n0 := 2104) (n1 := 1962)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked40.down
+    hl hh ht checked40.down
 
-set_option maxRecDepth 10000 in
 private def checked41 : PLift (pass 42991616 1048576 42840036 1851 1956 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf41 : Good 42991616 44040192 := fun _ hl hh ht =>
   pass_spec (lo := 42991616) (len := 1048576) (base := 42840036) (n0 := 1851) (n1 := 1956)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked41.down
+    hl hh ht checked41.down
 
-set_option maxRecDepth 10000 in
 private def checked42 : PLift (pass 44040192 1048576 43923112 1842 1597 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf42 : Good 44040192 45088768 := fun _ hl hh ht =>
   pass_spec (lo := 44040192) (len := 1048576) (base := 43923112) (n0 := 1842) (n1 := 1597)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked42.down
+    hl hh ht checked42.down
 
-set_option maxRecDepth 10000 in
 private def checked43 : PLift (pass 45088768 1048576 44923788 1663 2094 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf43 : Good 45088768 46137344 := fun _ hl hh ht =>
   pass_spec (lo := 45088768) (len := 1048576) (base := 44923788) (n0 := 1663) (n1 := 2094)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked43.down
+    hl hh ht checked43.down
 
-set_option maxRecDepth 10000 in
 private def checked44 : PLift (pass 46137344 1048576 46011204 2492 1698 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf44 : Good 46137344 47185920 := fun _ hl hh ht =>
   pass_spec (lo := 46137344) (len := 1048576) (base := 46011204) (n0 := 2492) (n1 := 1698)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked44.down
+    hl hh ht checked44.down
 
-set_option maxRecDepth 10000 in
 private def checked45 : PLift (pass 47185920 1048576 47039440 2046 1898 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf45 : Good 47185920 48234496 := fun _ hl hh ht =>
   pass_spec (lo := 47185920) (len := 1048576) (base := 47039440) (n0 := 2046) (n1 := 1898)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked45.down
+    hl hh ht checked45.down
 
-set_option maxRecDepth 10000 in
 private def checked46 : PLift (pass 48234496 1048576 48088236 2068 1897 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf46 : Good 48234496 49283072 := fun _ hl hh ht =>
   pass_spec (lo := 48234496) (len := 1048576) (base := 48088236) (n0 := 2068) (n1 := 1897)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked46.down
+    hl hh ht checked46.down
 
-set_option maxRecDepth 10000 in
 private def checked47 : PLift (pass 49283072 1048576 49144672 1933 1815 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf47 : Good 49283072 50331648 := fun _ hl hh ht =>
   pass_spec (lo := 49283072) (len := 1048576) (base := 49144672) (n0 := 1933) (n1 := 1815)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked47.down
+    hl hh ht checked47.down
 
-set_option maxRecDepth 10000 in
 private def checked48 : PLift (pass 50331648 1048576 50175688 1947 1998 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf48 : Good 50331648 51380224 := fun _ hl hh ht =>
   pass_spec (lo := 50331648) (len := 1048576) (base := 50175688) (n0 := 1947) (n1 := 1998)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked48.down
+    hl hh ht checked48.down
 
-set_option maxRecDepth 10000 in
 private def checked49 : PLift (pass 51380224 1048576 51235224 1811 1882 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf49 : Good 51380224 52428800 := fun _ hl hh ht =>
   pass_spec (lo := 51380224) (len := 1048576) (base := 51235224) (n0 := 1811) (n1 := 1882)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked49.down
+    hl hh ht checked49.down
 
-set_option maxRecDepth 10000 in
 private def checked50 : PLift (pass 52428800 1048576 52264860 2030 2081 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf50 : Good 52428800 53477376 := fun _ hl hh ht =>
   pass_spec (lo := 52428800) (len := 1048576) (base := 52264860) (n0 := 2030) (n1 := 2081)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked50.down
+    hl hh ht checked50.down
 
-set_option maxRecDepth 10000 in
 private def checked51 : PLift (pass 53477376 1048576 53342516 2565 1780 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf51 : Good 53477376 54525952 := fun _ hl hh ht =>
   pass_spec (lo := 53477376) (len := 1048576) (base := 53342516) (n0 := 2565) (n1 := 1780)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked51.down
+    hl hh ht checked51.down
 
-set_option maxRecDepth 10000 in
 private def checked52 : PLift (pass 54525952 1048576 54383252 2335 1857 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf52 : Good 54525952 55574528 := fun _ hl hh ht =>
   pass_spec (lo := 54525952) (len := 1048576) (base := 54383252) (n0 := 2335) (n1 := 1857)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked52.down
+    hl hh ht checked52.down
 
-set_option maxRecDepth 10000 in
 private def checked53 : PLift (pass 55574528 1048576 55389808 1974 2294 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf53 : Good 55574528 56623104 := fun _ hl hh ht =>
   pass_spec (lo := 55574528) (len := 1048576) (base := 55389808) (n0 := 1974) (n1 := 2294)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked53.down
+    hl hh ht checked53.down
 
-set_option maxRecDepth 10000 in
 private def checked54 : PLift (pass 56623104 1048576 56498504 1813 1683 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf54 : Good 56623104 57671680 := fun _ hl hh ht =>
   pass_spec (lo := 56623104) (len := 1048576) (base := 56498504) (n0 := 1813) (n1 := 1683)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked54.down
+    hl hh ht checked54.down
 
-set_option maxRecDepth 10000 in
 private def checked55 : PLift (pass 57671680 1048576 57517640 2444 1978 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf55 : Good 57671680 58720256 := fun _ hl hh ht =>
   pass_spec (lo := 57671680) (len := 1048576) (base := 57517640) (n0 := 2444) (n1 := 1978)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked55.down
+    hl hh ht checked55.down
 
-set_option maxRecDepth 10000 in
 private def checked56 : PLift (pass 58720256 1048576 58574796 1913 1887 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf56 : Good 58720256 59768832 := fun _ hl hh ht =>
   pass_spec (lo := 58720256) (len := 1048576) (base := 58574796) (n0 := 1913) (n1 := 1887)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked56.down
+    hl hh ht checked56.down
 
-set_option maxRecDepth 10000 in
 private def checked57 : PLift (pass 59768832 1048576 59612512 1788 1999 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf57 : Good 59768832 60817408 := fun _ hl hh ht =>
   pass_spec (lo := 59768832) (len := 1048576) (base := 59612512) (n0 := 1788) (n1 := 1999)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked57.down
+    hl hh ht checked57.down
 
-set_option maxRecDepth 10000 in
 private def checked58 : PLift (pass 60817408 1048576 60692208 2481 1690 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf58 : Good 60817408 61865984 := fun _ hl hh ht =>
   pass_spec (lo := 60817408) (len := 1048576) (base := 60692208) (n0 := 2481) (n1 := 1690)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked58.down
+    hl hh ht checked58.down
 
-set_option maxRecDepth 10000 in
 private def checked59 : PLift (pass 61865984 1048576 61725624 1993 1834 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf59 : Good 61865984 62914560 := fun _ hl hh ht =>
   pass_spec (lo := 61865984) (len := 1048576) (base := 61725624) (n0 := 1993) (n1 := 1834)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked59.down
+    hl hh ht checked59.down
 
-set_option maxRecDepth 10000 in
 private def checked60 : PLift (pass 62914560 1048576 62782640 2076 1758 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf60 : Good 62914560 63963136 := fun _ hl hh ht =>
   pass_spec (lo := 62914560) (len := 1048576) (base := 62782640) (n0 := 2076) (n1 := 1758)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked60.down
+    hl hh ht checked60.down
 
-set_option maxRecDepth 10000 in
 private def checked61 : PLift (pass 63963136 1048576 63784356 2247 2225 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf61 : Good 63963136 65011712 := fun _ hl hh ht =>
   pass_spec (lo := 63963136) (len := 1048576) (base := 63784356) (n0 := 2247) (n1 := 2225)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked61.down
+    hl hh ht checked61.down
 
-set_option maxRecDepth 10000 in
 private def checked62 : PLift (pass 65011712 1048576 64881372 1996 1741 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf62 : Good 65011712 66060288 := fun _ hl hh ht =>
   pass_spec (lo := 65011712) (len := 1048576) (base := 64881372) (n0 := 1996) (n1 := 1741)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked62.down
+    hl hh ht checked62.down
 
-set_option maxRecDepth 10000 in
 private def checked63 : PLift (pass 66060288 1048576 65901988 2077 2018 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf63 : Good 66060288 67108864 := fun _ hl hh ht =>
   pass_spec (lo := 66060288) (len := 1048576) (base := 65901988) (n0 := 2077) (n1 := 2018)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked63.down
+    hl hh ht checked63.down
 
-set_option maxRecDepth 10000 in
 private def checked64 : PLift (pass 67108864 1048576 66971984 2079 1798 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf64 : Good 67108864 68157440 := fun _ hl hh ht =>
   pass_spec (lo := 67108864) (len := 1048576) (base := 66971984) (n0 := 2079) (n1 := 1798)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked64.down
+    hl hh ht checked64.down
 
-set_option maxRecDepth 10000 in
 private def checked65 : PLift (pass 68157440 1048576 67993740 2206 2078 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf65 : Good 68157440 69206016 := fun _ hl hh ht =>
   pass_spec (lo := 68157440) (len := 1048576) (base := 67993740) (n0 := 2206) (n1 := 2078)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked65.down
+    hl hh ht checked65.down
 
-set_option maxRecDepth 10000 in
 private def checked66 : PLift (pass 69206016 1048576 69061396 2372 1880 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf66 : Good 69206016 70254592 := fun _ hl hh ht =>
   pass_spec (lo := 69206016) (len := 1048576) (base := 69061396) (n0 := 2372) (n1 := 1880)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked66.down
+    hl hh ht checked66.down
 
-set_option maxRecDepth 10000 in
 private def checked67 : PLift (pass 70254592 1048576 70130172 1863 1681 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf67 : Good 70254592 71303168 := fun _ hl hh ht =>
   pass_spec (lo := 70254592) (len := 1048576) (base := 70130172) (n0 := 1863) (n1 := 1681)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked67.down
+    hl hh ht checked67.down
 
-set_option maxRecDepth 10000 in
 private def checked68 : PLift (pass 71303168 1048576 71164768 2237 1815 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf68 : Good 71303168 72351744 := fun _ hl hh ht =>
   pass_spec (lo := 71303168) (len := 1048576) (base := 71164768) (n0 := 2237) (n1 := 1815)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked68.down
+    hl hh ht checked68.down
 
-set_option maxRecDepth 10000 in
 private def checked69 : PLift (pass 72351744 1048576 72149864 1843 2463 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf69 : Good 72351744 73400320 := fun _ hl hh ht =>
   pass_spec (lo := 72351744) (len := 1048576) (base := 72149864) (n0 := 1843) (n1 := 2463)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked69.down
+    hl hh ht checked69.down
 
-set_option maxRecDepth 10000 in
 private def checked70 : PLift (pass 73400320 1048576 73270260 1789 1738 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf70 : Good 73400320 74448896 := fun _ hl hh ht =>
   pass_spec (lo := 73400320) (len := 1048576) (base := 73270260) (n0 := 1789) (n1 := 1738)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked70.down
+    hl hh ht checked70.down
 
-set_option maxRecDepth 10000 in
 private def checked71 : PLift (pass 74448896 1048576 74303256 2098 1889 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf71 : Good 74448896 75497472 := fun _ hl hh ht =>
   pass_spec (lo := 74448896) (len := 1048576) (base := 74303256) (n0 := 2098) (n1 := 1889)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked71.down
+    hl hh ht checked71.down
 
-set_option maxRecDepth 10000 in
 private def checked72 : PLift (pass 75497472 1048576 75350992 2262 1898 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf72 : Good 75497472 76546048 := fun _ hl hh ht =>
   pass_spec (lo := 75497472) (len := 1048576) (base := 75350992) (n0 := 2262) (n1 := 1898)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked72.down
+    hl hh ht checked72.down
 
-set_option maxRecDepth 10000 in
 private def checked73 : PLift (pass 76546048 1048576 76396248 2098 1935 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf73 : Good 76546048 77594624 := fun _ hl hh ht =>
   pass_spec (lo := 76546048) (len := 1048576) (base := 76396248) (n0 := 2098) (n1 := 1935)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked73.down
+    hl hh ht checked73.down
 
-set_option maxRecDepth 10000 in
 private def checked74 : PLift (pass 77594624 1048576 77396844 1952 2423 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf74 : Good 77594624 78643200 := fun _ hl hh ht =>
   pass_spec (lo := 77594624) (len := 1048576) (base := 77396844) (n0 := 1952) (n1 := 2423)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked74.down
+    hl hh ht checked74.down
 
-set_option maxRecDepth 10000 in
 private def checked75 : PLift (pass 78643200 1048576 78519760 2277 1668 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf75 : Good 78643200 79691776 := fun _ hl hh ht =>
   pass_spec (lo := 78643200) (len := 1048576) (base := 78519760) (n0 := 2277) (n1 := 1668)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked75.down
+    hl hh ht checked75.down
 
-set_option maxRecDepth 10000 in
 private def checked76 : PLift (pass 79691776 1048576 79563116 2061 1728 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf76 : Good 79691776 80740352 := fun _ hl hh ht =>
   pass_spec (lo := 79691776) (len := 1048576) (base := 79563116) (n0 := 2061) (n1 := 1728)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked76.down
+    hl hh ht checked76.down
 
-set_option maxRecDepth 10000 in
 private def checked77 : PLift (pass 80740352 1048576 80610012 2367 1741 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf77 : Good 80740352 81788928 := fun _ hl hh ht =>
   pass_spec (lo := 80740352) (len := 1048576) (base := 80610012) (n0 := 2367) (n1 := 1741)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked77.down
+    hl hh ht checked77.down
 
-set_option maxRecDepth 10000 in
 private def checked78 : PLift (pass 81788928 1048576 81665488 1829 1668 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf78 : Good 81788928 82837504 := fun _ hl hh ht =>
   pass_spec (lo := 81788928) (len := 1048576) (base := 81665488) (n0 := 1829) (n1 := 1668)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked78.down
+    hl hh ht checked78.down
 
-set_option maxRecDepth 10000 in
 private def checked79 : PLift (pass 82837504 1048576 82701984 2153 1786 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf79 : Good 82837504 83886080 := fun _ hl hh ht =>
   pass_spec (lo := 82837504) (len := 1048576) (base := 82701984) (n0 := 2153) (n1 := 1786)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked79.down
+    hl hh ht checked79.down
 
-set_option maxRecDepth 10000 in
 private def checked80 : PLift (pass 83886080 1048576 83710980 1993 2191 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf80 : Good 83886080 84934656 := fun _ hl hh ht =>
   pass_spec (lo := 83886080) (len := 1048576) (base := 83710980) (n0 := 1993) (n1 := 2191)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked80.down
+    hl hh ht checked80.down
 
-set_option maxRecDepth 10000 in
 private def checked81 : PLift (pass 84934656 1048576 84808456 2089 1700 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf81 : Good 84934656 85983232 := fun _ hl hh ht =>
   pass_spec (lo := 84934656) (len := 1048576) (base := 84808456) (n0 := 2089) (n1 := 1700)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked81.down
+    hl hh ht checked81.down
 
-set_option maxRecDepth 10000 in
 private def checked82 : PLift (pass 85983232 1048576 85837152 1993 1895 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf82 : Good 85983232 87031808 := fun _ hl hh ht =>
   pass_spec (lo := 85983232) (len := 1048576) (base := 85837152) (n0 := 1993) (n1 := 1895)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked82.down
+    hl hh ht checked82.down
 
-set_option maxRecDepth 10000 in
 private def checked83 : PLift (pass 87031808 1048576 86891568 2830 1832 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf83 : Good 87031808 88080384 := fun _ hl hh ht =>
   pass_spec (lo := 87031808) (len := 1048576) (base := 86891568) (n0 := 2830) (n1 := 1832)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked83.down
+    hl hh ht checked83.down
 
-set_option maxRecDepth 10000 in
 private def checked84 : PLift (pass 88080384 1048576 87876464 2383 2485 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf84 : Good 88080384 89128960 := fun _ hl hh ht =>
   pass_spec (lo := 88080384) (len := 1048576) (base := 87876464) (n0 := 2383) (n1 := 2485)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked84.down
+    hl hh ht checked84.down
 
-set_option maxRecDepth 10000 in
 private def checked85 : PLift (pass 89128960 1048576 89001240 2074 1720 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf85 : Good 89128960 90177536 := fun _ hl hh ht =>
   pass_spec (lo := 89128960) (len := 1048576) (base := 89001240) (n0 := 2074) (n1 := 1720)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked85.down
+    hl hh ht checked85.down
 
-set_option maxRecDepth 10000 in
 private def checked86 : PLift (pass 90177536 1048576 90012756 2419 2091 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf86 : Good 90177536 91226112 := fun _ hl hh ht =>
   pass_spec (lo := 90177536) (len := 1048576) (base := 90012756) (n0 := 2419) (n1 := 2091)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked86.down
+    hl hh ht checked86.down
 
-set_option maxRecDepth 10000 in
 private def checked87 : PLift (pass 91226112 1048576 91095532 1847 1743 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf87 : Good 91226112 92274688 := fun _ hl hh ht =>
   pass_spec (lo := 91226112) (len := 1048576) (base := 91095532) (n0 := 1847) (n1 := 1743)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked87.down
+    hl hh ht checked87.down
 
-set_option maxRecDepth 10000 in
 private def checked88 : PLift (pass 92274688 1048576 92146028 1810 1728 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf88 : Good 92274688 93323264 := fun _ hl hh ht =>
   pass_spec (lo := 92274688) (len := 1048576) (base := 92146028) (n0 := 1810) (n1 := 1728)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked88.down
+    hl hh ht checked88.down
 
-set_option maxRecDepth 10000 in
 private def checked89 : PLift (pass 93323264 1048576 93194604 2271 1728 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf89 : Good 93323264 94371840 := fun _ hl hh ht =>
   pass_spec (lo := 93323264) (len := 1048576) (base := 93194604) (n0 := 2271) (n1 := 1728)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked89.down
+    hl hh ht checked89.down
 
-set_option maxRecDepth 10000 in
 private def checked90 : PLift (pass 94371840 1048576 94205380 2546 2110 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf90 : Good 94371840 95420416 := fun _ hl hh ht =>
   pass_spec (lo := 94371840) (len := 1048576) (base := 94205380) (n0 := 2546) (n1 := 2110)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked90.down
+    hl hh ht checked90.down
 
-set_option maxRecDepth 10000 in
 private def checked91 : PLift (pass 95420416 1048576 95268416 2277 1960 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf91 : Good 95420416 96468992 := fun _ hl hh ht =>
   pass_spec (lo := 95420416) (len := 1048576) (base := 95268416) (n0 := 2277) (n1 := 1960)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked91.down
+    hl hh ht checked91.down
 
-set_option maxRecDepth 10000 in
 private def checked92 : PLift (pass 96468992 1048576 96326472 2074 1852 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf92 : Good 96468992 97517568 := fun _ hl hh ht =>
   pass_spec (lo := 96468992) (len := 1048576) (base := 96326472) (n0 := 2074) (n1 := 1852)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked92.down
+    hl hh ht checked92.down
 
-set_option maxRecDepth 10000 in
 private def checked93 : PLift (pass 97517568 1048576 97364588 2269 1968 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf93 : Good 97517568 98566144 := fun _ hl hh ht =>
   pass_spec (lo := 97517568) (len := 1048576) (base := 97364588) (n0 := 2269) (n1 := 1968)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked93.down
+    hl hh ht checked93.down
 
-set_option maxRecDepth 10000 in
 private def checked94 : PLift (pass 98566144 1048576 98384564 2292 2259 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf94 : Good 98566144 99614720 := fun _ hl hh ht =>
   pass_spec (lo := 98566144) (len := 1048576) (base := 98384564) (n0 := 2292) (n1 := 2259)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked94.down
+    hl hh ht checked94.down
 
-set_option maxRecDepth 10000 in
 private def checked95 : PLift (pass 99614720 385281 99490300 2319 1681 = true) := ⟨by decide +kernel⟩
 
 private theorem leaf95 : Good 99614720 100000001 := fun _ hl hh ht =>
   pass_spec (lo := 99614720) (len := 385281) (base := 99490300) (n0 := 2319) (n1 := 1681)
-    (by decide) (by decide) (by decide) (by decide) hl hh ht checked95.down
+    hl hh ht checked95.down
 private theorem group0_0 : Good 8000 2097152 := combine leaf0 leaf1
 private theorem group0_1 : Good 2097152 4194304 := combine leaf2 leaf3
 private theorem group0_2 : Good 4194304 6291456 := combine leaf4 leaf5
