@@ -1,8 +1,8 @@
 import OMAReductions.R_Erdos101_erdos_101_R7_H2_R3
 import Mathlib
+open OMA.R_Erdos101_erdos_101_R7 (four_lines_finite four_points line_through)
 
 -- Step Erdos101.erdos_101.R7.H2.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R7.H2.R3
--- Credit: @futurum-dev
 -- four_lines_finite, four_points, line_through, line_mem_four_of_subset are copied from the merged reduction
 -- Erdos101.erdos_101.R5 and pencil_bound from the merged reduction Erdos101.erdos_101.R1; uses
 -- parallel_four_lines_cap of the reduction file.
@@ -18,27 +18,6 @@ namespace OMA101Obl
 open EuclideanGeometry
 open scoped Classical
 
-lemma four_lines_finite (S : Finset ℝ²) :
-    (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
-  apply (S.finite_toSet.image2 (fun p q => line[ℝ, p, q]) S.finite_toSet).subset
-  rintro L ⟨⟨p, hp, q, hq, _, he⟩, _⟩
-  exact ⟨p, hp, q, hq, he⟩
-
-lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (S.filter (fun p => p ∈ L)).card = 4 := by
-  have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
-    ext p
-    simp [and_comm]
-  rw [← Set.ncard_coe_finset, he]
-  exact hL.2
-
-lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
-    (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : line[ℝ, p, q] = L := by
-  obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
-  exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
-
 lemma line_mem_four_of_subset {V S : Finset ℝ²} (hVS : V ⊆ S)
     {L : AffineSubspace ℝ ℝ²} (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²))
     (hsub : S.filter (fun p => p ∈ L) ⊆ V) :
@@ -48,8 +27,7 @@ lemma line_mem_four_of_subset {V S : Finset ℝ²} (hVS : V ⊆ S)
     ext p
     simp only [Finset.mem_filter]
     constructor
-    · rintro ⟨hpV, hpL⟩
-      exact ⟨hVS hpV, hpL⟩
+    · grind
     · rintro ⟨hpS, hpL⟩
       exact ⟨hsub (Finset.mem_filter.mpr ⟨hpS, hpL⟩), hpL⟩
   have hgt : 1 < (S.filter (fun p => p ∈ L)).card := by omega
@@ -84,18 +62,13 @@ lemma pencil_bound {S : Finset ℝ²} {A : Finset (AffineSubspace ℝ ℝ²)}
   have hcard (L) (hL : L ∈ pencil) : (others L).card = 3 := by
     obtain ⟨hLA, hpL⟩ := Finset.mem_filter.mp hL
     rw [Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hp, hpL⟩), four_points (hA L hLA)]
-  have hsub : pencil.biUnion others ⊆ S.erase p := by
-    intro q hq
-    obtain ⟨L, _, hq⟩ := Finset.mem_biUnion.mp hq
-    obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp hq
-    exact Finset.mem_erase.mpr ⟨hne, (Finset.mem_filter.mp hmem).1⟩
+  have hsub : pencil.biUnion others ⊆ S.erase p := by grind
   calc
     3 * pencil.card = ∑ L ∈ pencil, (others L).card := by
       simp [Finset.sum_congr rfl hcard, mul_comm]
     _ = (pencil.biUnion others).card := (Finset.card_biUnion hdisj).symm
     _ ≤ (S.erase p).card := Finset.card_le_card hsub
     _ = S.card - 1 := Finset.card_erase_of_mem hp
-
 
 lemma coreL (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (θ : ℝ) (hθ : 0 ≤ θ) :
     ∃ A' ⊆ G, (G.card : ℝ) ≤ (A'.card : ℝ) + θ * (T.card : ℝ) ∧

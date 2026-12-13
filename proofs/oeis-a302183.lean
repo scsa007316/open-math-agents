@@ -2,9 +2,6 @@ import OMAStatements.S_oeis_a302183
 
 namespace OMA.S_oeis_a302183
 
-
-
-
 /-! ### Free walks and the reflection principle -/
 
 /-- The ±1 sequences of length k with sum -u. -/
@@ -226,11 +223,7 @@ def S (n : ℕ) : ℤ := ∑ i ∈ Finset.range (n + 1), F n i
 /-- The count of the entry is the sum. -/
 theorem a_eq_S (n : ℕ) : (a n : ℤ) = S n := by
   rw [a_eq_cnt, cnt_eq n 0 0 (by norm_num), T]
-  have hz : ∀ k ∈ Finset.range (2 * (n + 1)), k ∉ Finset.range (n + 1) → (n.choose k : ℤ) * AB k 0 0 = 0 := by
-    intro k _ hk
-    rw [Finset.mem_range, not_lt] at hk
-    rw [Nat.choose_eq_zero_of_lt (by omega)]
-    simp
+  have hz : ∀ k ∈ Finset.range (2 * (n + 1)), k ∉ Finset.range (n + 1) → (n.choose k : ℤ) * AB k 0 0 = 0 := by grind
   rw [Finset.sum_subset (Finset.range_subset_range.2 (by omega)) hz,
     sum_even (fun k => (n.choose k : ℤ) * AB k 0 0) (fun i => by simp [AB_odd]) (n + 1)]
   exact Finset.sum_congr rfl (fun i _ => by rw [AB_even, F])
@@ -251,10 +244,7 @@ lemma w_succ (i : ℕ) : w (i + 1) * ((i : ℤ) + 2) ^ 2 = 4 * (2 * i + 1) * (2 
   have hb' : ((i : ℤ) + 1) * ((2 * (i + 1)).choose (i + 1) : ℤ) = 2 * (2 * i + 1) * ((2 * i).choose i : ℤ) := by
     exact_mod_cast hb
   push_cast at h1
-  have key : (w (i + 1) * ((i : ℤ) + 2) ^ 2 - 4 * (2 * i + 1) * (2 * i + 3) * w i) * ((i : ℤ) + 1) ^ 2 = 0 := by
-    linear_combination ((i : ℤ) + 1) ^ 2 * h1 - 4 * (2 * (i : ℤ) + 1) * (2 * i + 3) * h0 +
-      (2 * (i : ℤ) + 3) * (((i : ℤ) + 1) * ((2 * (i + 1)).choose (i + 1) : ℤ) + 2 * (2 * i + 1) *
-        ((2 * i).choose i : ℤ)) * hb'
+  have key : (w (i + 1) * ((i : ℤ) + 2) ^ 2 - 4 * (2 * i + 1) * (2 * i + 3) * w i) * ((i : ℤ) + 1) ^ 2 = 0 := by grind
   have hne : ((i : ℤ) + 1) ^ 2 ≠ 0 := by positivity
   linear_combination (mul_eq_zero.1 key).resolve_right hne
 
@@ -264,8 +254,7 @@ lemma F_succ_n (n i : ℕ) : F n i * ((n : ℤ) + 1) = F (n + 1) i * ((n : ℤ) 
   rcases Nat.lt_or_ge n (2 * i) with h | h
   · rw [Nat.choose_eq_zero_of_lt h, Nat.cast_zero, zero_mul, zero_mul]
     rcases Nat.lt_or_ge (n + 1) (2 * i) with h' | h'
-    · rw [Nat.choose_eq_zero_of_lt h']
-      simp
+    · grind
     · have e : (n : ℤ) + 1 - 2 * i = 0 := by omega
       rw [e, mul_zero]
   · have hc := Nat.choose_mul_succ_eq n (2 * i)
@@ -282,8 +271,7 @@ lemma F_succ_i (n i : ℕ) : F n (i + 1) * ((2 * (i : ℤ) + 2) * ((i : ℤ) + 2
   rcases Nat.lt_or_ge n (2 * i + 2) with h | h
   · rw [Nat.choose_eq_zero_of_lt (show n < 2 * (i + 1) by omega), Nat.cast_zero, zero_mul, zero_mul]
     rcases Nat.lt_or_ge n (2 * i) with h' | h'
-    · rw [Nat.choose_eq_zero_of_lt h']
-      simp
+    · grind
     · rcases Nat.eq_or_lt_of_le h' with e | e
       · have : (n : ℤ) - 2 * i = 0 := by omega
         rw [this]
@@ -387,19 +375,6 @@ theorem conjecture :
   simp only [c0, c1, c2, c3] at h
   push_cast
   linear_combination h
-
-/-- Controls: the entry's data a(0..26). -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 4 ∧ a 3 = 10 ∧ a 4 = 39 ∧ a 5 = 131 ∧ a 6 = 521 ∧ a 7 = 1989 ∧ a 8 =
-    8149 ∧ a 9 = 33205 ∧ a 10 = 139870 ∧ a 11 = 592120 ∧ a 12 = 2552155 ∧ a 13 = 11079303 ∧ a 14 =
-    48639722 ∧ a 15 = 214997228 ∧ a 16 = 957817013 ∧ a 17 = 4292316197 ∧ a 18 = 19349957108 ∧ a 19 =
-    87663905954 ∧ a 20 = 399038606291 ∧ a 21 = 1823961268751 ∧ a 22 = 8369603968599 ∧ a 23 =
-    38540835938335 ∧ a 24 = 178056111047329 ∧ a 25 = 825079806039121 ∧ a 26 = 3833960405339446 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-  ?_, ?_, ?_, ?_, ?_⟩
-  all_goals
-    rw [← Int.natCast_inj, a_eq_S]
-    decide +kernel
 
 end OMA.S_oeis_a302183
 

@@ -9,7 +9,6 @@ import Mathlib.Order.Zorn
 import Mathlib.Tactic.Ring
 
 -- Step proof for Erdos949.erdos_949.R3.H2 (the regular-cardinal case of the merged R3 step).
--- Credit: @MBimrose
 -- The below-continuum clause is our own derivation (restrict to a k-dimensional rational
 -- subspace and apply the no-counterexample theorem there); the at-continuum clause is an
 -- attributed adaptation of Dominik-O22/erdos949-regular @ 28b5289 (Apache-2.0), as recorded
@@ -21,7 +20,6 @@ import Mathlib.Tactic.Ring
 the carried canonical target file; it is included here verbatim with its attribution.
 `E949RegularBelow` and `Erdos949Lead.regular_below_continuum` are our own (subspace
 restriction), and they are the only part of H2 not already covered by the port. -/
-
 
 /-!
 # Erdős 949 when the continuum is regular
@@ -157,9 +155,7 @@ lemma dyadic_mem (D : Set V) (hmid : ∀ x ∈ D, ∀ y ∈ D, (1 / 2 : ℚ) •
   | succ n ih =>
     intro k hk
     rcases Nat.even_or_odd' k with ⟨m, rfl | rfl⟩
-    · have := ih m (by rw [pow_succ] at hk; omega)
-      convert this using 2
-      push_cast; rw [pow_succ]; field_simp
+    · grind
     · have h1 := ih m (by rw [pow_succ] at hk; omega)
       have h2 := ih (m + 1) (by rw [pow_succ] at hk; omega)
       have := hmid _ h1 _ h2
@@ -175,8 +171,6 @@ def Brl (S : Set V) (r : ℚ) (l : V) : Set V := {a | a ∉ S ∧ a + a ∉ S �
 
 /-- The fibre of `S` over the line through `e`, scaled by `q`. -/
 def Xq (S : Set V) (W : Submodule ℚ V) (e : V) (q : ℚ) : Set V := {y | y ∈ W ∧ q • (e + y) ∈ S}
-
-lemma half_add_half (z : V) : (1 / 2 : ℚ) • z + (1 / 2 : ℚ) • z = z := by rw [← add_smul]; norm_num
 
 lemma Ez_small (S : Set V) (hS : SumFree S) (hg : NoGood S) (z : V) : #(Ez S z) < #V := by
   have hinj : Function.Injective (fun b : V => b + (1 / 2 : ℚ) • z) := add_left_injective _
@@ -331,11 +325,11 @@ omit [Module ℚ V] hS hg hreg hunc in
 lemma pigeon (X Y : Set V) (p d : V) (h0 : p ∈ X ∪ Y) (h1 : p + d ∈ X ∪ Y) (h2 : p + d + d ∈ X ∪ Y) :
     ∃ a b : V, ((a ∈ X ∧ b ∈ X) ∨ (a ∈ Y ∧ b ∈ Y)) ∧ (a - b = d ∨ a - b = d + d) := by
   rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
-  · exact ⟨p + d, p, Or.inl ⟨h1, h0⟩, Or.inl (by abel)⟩
-  · exact ⟨p + d, p, Or.inl ⟨h1, h0⟩, Or.inl (by abel)⟩
-  · exact ⟨p + d + d, p, Or.inl ⟨h2, h0⟩, Or.inr (by abel)⟩
+  · grind
+  · grind
+  · grind
   · exact ⟨p + d + d, p + d, Or.inr ⟨h2, h1⟩, Or.inl (by abel)⟩
-  · exact ⟨p + d + d, p + d, Or.inl ⟨h2, h1⟩, Or.inl (by abel)⟩
+  · grind
   · exact ⟨p + d + d, p, Or.inr ⟨h2, h0⟩, Or.inr (by abel)⟩
   · exact ⟨p + d, p, Or.inr ⟨h1, h0⟩, Or.inl (by abel)⟩
   · exact ⟨p + d, p, Or.inr ⟨h1, h0⟩, Or.inl (by abel)⟩
@@ -395,8 +389,8 @@ lemma mult_not_mem (W : Submodule ℚ V) (hE : ∀ z ∈ W, Ez S z ⊆ W)
       push_cast; rw [pow_add]; field_simp; norm_num
       congr 1; ring
   rcases hab with ⟨ha, hb⟩ | ⟨ha, hb⟩
-  · exact fin J le_rfl ha hb
-  · exact fin (J + 1) (Nat.le_succ J) ha hb
+  · grind
+  · grind
 
 /-- Lemma 2 for every dyadic `r ≥ 0`. -/
 lemma Brl_small (n k : ℕ) (l : V) : #(Brl S ((k : ℚ) / 2 ^ n) l) < #V := by
@@ -464,7 +458,7 @@ lemma Tq_small (q : ℕ) (hq : q ≠ 0) :
   by_contra hT
   have hq0 : (q : ℚ) ≠ 0 := by exact_mod_cast hq
   refine greedy S ((fun f : V => (q : ℚ) • f) '' {f | f ∈ S ∧ (q : ℚ) • f ∉ S ∧ (2 * q : ℚ) • f ∉ S}) hg ?_ ?_ ?_
-  · rintro _ ⟨f, hf, rfl⟩; exact hf.2.1
+  · grind
   · rintro _ ⟨f, hf, rfl⟩
     have h2 := hf.2.2
     change (q : ℚ) • f + (q : ℚ) • f ∉ S
@@ -514,17 +508,17 @@ theorem no_counterexample : False := by
   have n2 : (2 : ℚ) • f ∉ S := by have := add 1 1 f1 f1; norm_num at this; exact this
   have f4 : (4 : ℚ) • f ∈ S := by
     rcases h2 with h | h
-    · exact absurd (by exact_mod_cast h) n2
+    · grind
     · norm_num at h; exact h
   have n3 : (3 : ℚ) • f ∉ S := fun h => by have := add 1 3 f1 h; norm_num at this; exact this f4
   have f6 : (6 : ℚ) • f ∈ S := by
     rcases h3 with h | h
-    · exact absurd (by exact_mod_cast h) n3
+    · grind
     · norm_num at h; exact h
   have n5 : (5 : ℚ) • f ∉ S := by have := add 1 4 f1 f4; norm_num at this; exact this
   have f10 : (10 : ℚ) • f ∈ S := by
     rcases h5 with h | h
-    · exact absurd (by exact_mod_cast h) n5
+    · grind
     · norm_num at h; exact h
   have := add 4 6 f4 f6
   norm_num at this
@@ -544,12 +538,6 @@ theorem erdos_949_of_isRegular (hreg : Cardinal.continuum.{0}.IsRegular) :
   refine lt_of_le_of_ne (mk_set_le A) fun h => hc ⟨A, fun a ha => hA a ha, h.trans hV, ?_⟩
   rintro _ ⟨a, ha, b, hb, rfl⟩
   exact hAA a ha b hb
-
-open scoped Pointwise in
-/-- Under the continuum hypothesis the answer to Erdős 949 is yes. -/
-theorem erdos_949_of_CH (hCH : Cardinal.continuum.{0} = ℵ₁) :
-    ∀ S : Set ℝ, (∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) → ∃ A ⊆ Sᶜ, #A = 𝔠 ∧ A + A ⊆ Sᶜ :=
-  erdos_949_of_isRegular (hCH ▸ isRegular_aleph_one)
 
 end Erdos949Regular
 
@@ -638,33 +626,6 @@ def midFiber (S : Set ℝ) (d : ℝ) : Set ℝ :=
 
 @[simp] lemma mem_midFiber (S : Set ℝ) (d z : ℝ) :
     z ∈ midFiber S d ↔ z - d ∈ S ∧ z + d ∈ S ∧ z ∉ S := Iff.rfl
-
-/-- A midpoint fibre of size at least `k` is itself a witness of size at least `k`: it lies
-outside `S`, and `z + w = (z - d) + (w + d)` is a sum of two points of `S`. -/
-theorem good_of_large_fiber_k (S : Set ℝ) {d : ℝ} (k : Cardinal.{0}) (hsf : SF S)
-    (hbig : k ≤ #{z : ℝ | z - d ∈ S ∧ z + d ∈ S ∧ z ∉ S}) :
-    ∃ A ⊆ Sᶜ, k ≤ #A ∧ A + A ⊆ Sᶜ := by
-  refine ⟨{z : ℝ | z - d ∈ S ∧ z + d ∈ S ∧ z ∉ S}, ?_, hbig, ?_⟩
-  · intro z hz
-    exact hz.2.2
-  · rw [Set.add_subset_iff]
-    intro x hx y hy
-    have hsum : (x - d) + (y + d) ∉ S := hsf (x - d) hx.1 (y + d) hy.2.1
-    rw [show (x - d) + (y + d) = x + y by ring] at hsum
-    exact hsum
-
-/-- The `𝔠`-sized single-fibre witness. -/
-theorem win_of_large_fiber (S : Set ℝ) {d : ℝ} (hsf : SF S)
-    (hbig : 𝔠 ≤ #{z : ℝ | z - d ∈ S ∧ z + d ∈ S ∧ z ∉ S}) : Win S := by
-  obtain ⟨A, hA, hk, hAA⟩ := good_of_large_fiber_k S 𝔠 hsf hbig
-  exact ⟨A, hA, le_antisymm ((Cardinal.mk_set_le A).trans_eq Cardinal.mk_real) hk, hAA⟩
-
-/-- `Small` is incompatible with a `𝔠`-sized fibre, so the single-fibre lemma is not a
-shortcut past the small-fibre case. -/
-theorem not_small_of_large_fiber (S : Set ℝ) {d : ℝ}
-    (hbig : 𝔠 ≤ #{z : ℝ | z - d ∈ S ∧ z + d ∈ S ∧ z ∉ S}) : ¬ Small S := by
-  intro hsmall
-  exact absurd (hsmall d) (not_lt.2 hbig)
 
 /-- R3.H2 below the continuum: owner `regular-below`. -/
 theorem regular_below_continuum :

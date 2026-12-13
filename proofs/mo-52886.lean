@@ -6,13 +6,6 @@ private def dot (p q : Point) : Int := p.1*q.1+p.2*q.2
 
 theorem actDir_parity : ∀ g d : Fin 8, (actDir g d).val % 2 = d.val % 2 := by decide
 
-theorem nonidentity_rotation_fixes_no_dir :
-    ∀ g d : Fin 8, g ≠ 0 → g.val < 4 → actDir g d ≠ d := by decide
-
-theorem reflection_fixed_dirs :
-    ∀ g d : Fin 8, 4 ≤ g.val → (actDir g d = d ↔ d.val = g.val-4 ∨ d.val = g.val) := by
-  decide
-
 theorem fixed_directions_parallel : ∀ (g d e : Fin 8), g ≠ 0 →
     actDir g d = d → actDir g e = e → d = e ∨ plus (point d) (point e) = (0,0) := by decide
 
@@ -241,8 +234,7 @@ theorem walks_nodup (a b : Nat) : (walks a b).Nodup := by
     | succ n ih =>
       apply List.pairwise_flatMap.mpr
       constructor
-      · intro d hd
-        exact nodup_map_inj _ _ (fun _ _ h => (List.cons.inj h).2) ih
+      · grind
       · apply List.Pairwise.imp _ dirs_nodup
         intro x y h v hv w hw
         obtain ⟨v',_,rfl⟩ := List.mem_map.mp hv
@@ -279,19 +271,6 @@ private theorem representative_multiplicity (ws : List Word) (w : Word) (hw : w 
   intro g _
   simp only [Function.comp_apply, isRepresentative, rep_action, hh, beq_iff_eq, Option.some.injEq, word_product]
   exact ⟨fun e => (inject_word h _ _ e).symm, fun e => congrArg (actWord h) e.symm⟩
-
-/-- Each anchored legal walk shares its square-symmetry orbit with exactly one
-    word counted by the representative predicate. -/
-theorem unique_representative (a b : Nat) (w : Word) (hw : w ∈ walks a b) :
-    ∃ v, v ∈ walks a b ∧ sameShape w v ∧ isRepresentative (walks a b) v ∧
-      ∀ u, sameShape w u → isRepresentative (walks a b) u → u = v := by
-  obtain ⟨g,hg⟩ := rep_exists (walks a b) w hw
-  refine ⟨actWord g w,(walk_action ..).2 hw,(same_iff ..).2 ⟨g,rfl⟩,?_,?_⟩
-  · simp only [isRepresentative, rep_action, hg, beq_self_eq_true]
-  · intro u hu hr
-    obtain ⟨h,rfl⟩ := (same_iff ..).1 hu
-    simp only [isRepresentative, rep_action, hg, beq_iff_eq, Option.some.injEq] at hr
-    exact hr.symm
 
 private theorem swap_counts (xs : List α) (ys : List β) (p : α → β → Bool) :
     (xs.map (fun x => ys.countP (p x))).sum =

@@ -4,13 +4,10 @@ import Mathlib.Data.Finset.Max
 import Mathlib.Data.Fintype.Sum
 
 -- Step Erdos628.erdos_628.R1.H1.R1.H2.R1.H1: hypothesis H1 of reduction Erdos628.erdos_628.R1.H1.R1.H2.R1
--- Credit: @Stackcalw
 -- H1 := ∀ (n k : ℕ) (G : SimpleGraph (Fin n)),     G.chromaticNumber = (k : ℕ∞) → G.CliqueFree 4 → ¬ G.CliqueFree 3 →     (∀ v : Fin n, (G.induce ({v}ᶜ : Set (Fin n))).chromaticNumber < (k : ℕ∞)) →     k = 5 →     ∃ s : Set (Fin n), (G.induce s).chromaticNumber ≥ (2 : ℕ∞) ∧       (G.induce sᶜ).chromaticNumber ≥ ((k - 1 : ℕ) : ℕ∞)
 --
 -- This step follows at once from Erdos628.erdos_628.R1.H1.R1.H2,
--- already proved by @justusklocke-cloud (proofs/Erdos628.erdos_628.R1.H1.R1.H2.lean).
 -- Everything before the final theorem is that proof, copied unchanged except that its last theorem is
--- renamed OMAParent.parentSolution (credit @justusklocke-cloud and the sources it names); only the final
 -- theorem is new.
 
 /-!
@@ -104,29 +101,6 @@ theorem common_card_ge_of_colorable_compl {V : Type*} [Fintype V] (G : SimpleGra
     exact large.not_ge (colorable_of_missed_class G s C j misses).chromaticNumber_le
   simpa only [Fintype.card_fin, Fintype.card_coe] using Fintype.card_le_of_surjective color hSurj
 
-theorem split_of_small_common {V : Type*} [Fintype V] (G : SimpleGraph V)
-    (k a b : ℕ) (chrom : G.chromaticNumber = (k : ℕ∞)) (hb : 2 ≤ b) (hab : a + b = k + 1)
-    (s : Finset V) (clique : G.IsNClique a s)
-    (few : (univ.filter (fun v => ∀ u ∈ s, G.Adj v u)).card < b - 1) :
-    ∃ t : Set V, (a : ℕ∞) ≤ (G.induce t).chromaticNumber ∧
-      (b : ℕ∞) ≤ (G.induce tᶜ).chromaticNumber := by
-  refine ⟨(s : Set V), ?_, ?_⟩
-  · rw [induce_eq_top.mpr clique.isClique, chromaticNumber_top]
-    change (a : ℕ∞) ≤ (Fintype.card s : ℕ)
-    simp only [Fintype.card_coe, clique.card_eq, le_refl]
-  · by_contra! inadequate
-    let m := b - 1
-    have hb' : b = m + 1 := by dsimp [m]; omega
-    have C : (G.induce (s : Set V)ᶜ).Colorable m := by
-      apply chromaticNumber_le_iff_colorable.mp
-      apply ENat.lt_natCast_add_one_iff.mp
-      rw [← Nat.cast_one, ← Nat.cast_add, ← hb']
-      exact inadequate
-    have hl : ((s.card + ((b - 1) - 1) : ℕ) : ℕ∞) < G.chromaticNumber := by
-      rw [chrom, ENat.natCast_lt_natCast, clique.card_eq]
-      omega
-    exact few.not_ge (common_card_ge_of_colorable_compl G s (b - 1) hl C)
-
 end OMA.Erdos628Recolor
 
 namespace OMA.Erdos628UniqueThree
@@ -142,7 +116,7 @@ theorem ProperOn.mono {V α : Type*} {G : SimpleGraph V} {s t : Finset V} {c : V
   fun u hu v hv hadj => h u (hst hu) v (hst hv) hadj
 
 theorem properOn_iff_colorable {V : Type*} (G : SimpleGraph V) (s : Finset V) {m : ℕ}
-    (hm : 0 < m) :
+    (hm : 0 < m := by decide) :
     (∃ c : V → Fin m, ProperOn G s c) ↔ (G.induce (s : Set V)).Colorable m := by
   classical
   constructor
@@ -166,7 +140,7 @@ theorem uniqueThree_of_clique {V : Type*} (G : SimpleGraph V) (s : Finset V)
     (G.induce (s : Set V)).colorable_of_fintype.mono (by
       change Fintype.card s ≤ 3
       simpa only [Fintype.card_coe] using hcard)
-  refine ⟨(properOn_iff_colorable G s (by decide)).mpr hc, ?_⟩
+  refine ⟨(properOn_iff_colorable G s).mpr hc, ?_⟩
   intro c d hc hd u hu v hv
   by_cases heq : u = v
   · subst v
@@ -183,7 +157,7 @@ theorem uniqueThree_insert_of_triangle {V : Type*} [DecidableEq V] (G : SimpleGr
     (hxy : G.Adj x y) (hzx : G.Adj z x) (hzy : G.Adj z y)
     (hcolor : (G.induce (insert z s : Finset V)).Colorable 3) :
     UniqueThree G (insert z s) := by
-  refine ⟨(properOn_iff_colorable G (insert z s) (by decide)).mpr hcolor, ?_⟩
+  refine ⟨(properOn_iff_colorable G (insert z s)).mpr hcolor, ?_⟩
   intro c d hc hd
   have hx' : x ∈ insert z s := mem_insert_of_mem hx
   have hy' : y ∈ insert z s := mem_insert_of_mem hy
@@ -197,15 +171,10 @@ theorem uniqueThree_insert_of_triangle {V : Type*} [DecidableEq V] (G : SimpleGr
     exact and_congr (not_congr (old w hw x hx)) (not_congr (old w hw y hy))
   intro u hu v hv
   rcases mem_insert.mp hu with he | huold
-  · subst u
-    rcases mem_insert.mp hv with he | hvold
-    · subst v
-      simp
-    · exact fixed v hvold
+  · grind
   · rcases mem_insert.mp hv with he | hvold
-    · subst v
-      simpa only [eq_comm] using fixed u huold
-    · exact old u huold v hvold
+    · grind
+    · grind
 
 section Prefix
 
@@ -284,9 +253,7 @@ theorem exists_terminal_prefix [Fintype V] {x y : V} (hxy : G.Adj x y) :
     cases hsBuilt with
     | empty => simp at hcard
     | @insert t z ht hzt hprev _ =>
-      have hne : t ≠ ∅ := by
-        intro ht'
-        simp [ht'] at hcard
+      have hne : t ≠ ∅ := by grind
       obtain ⟨w, hw, hzw⟩ := hprev.resolve_left hne
       let neighbors := t.filter (G.Adj z)
       have hN : neighbors.Nonempty := ⟨w, mem_filter.mpr ⟨hw, hzw⟩⟩
@@ -408,7 +375,7 @@ theorem exists_bad_extensions {V : Type*} [Fintype V] [DecidableEq V] (G : Simpl
     apply hterm z hz ⟨x, hxs, hzx⟩
     apply uniqueThree_insert_of_triangle G hs hxs hys hxy hzx hzy
     rwa [Finset.coe_insert]
-  exact ⟨(s : Set V), (properOn_iff_colorable G s (by decide)).mp hs.1,
+  exact ⟨(s : Set V), (properOn_iff_colorable G s).mp hs.1,
     x, y, u, v, hxy, huv, hux, huy, hvx, hvy, hbad u hu hux huy, hbad v hv hvx hvy⟩
 
 end OMA.Erdos628UniqueThree
@@ -458,17 +425,15 @@ theorem four_clique_of_two_extensions {V : Type*} (G : SimpleGraph V) (S : Set V
       intro a ha
       simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
       constructor
-      · rintro rfl
-        exact (Set.mem_insert_iff.mp ha).elim hie hi
-      · rintro rfl
-        exact (Set.mem_insert_iff.mp ha).elim hje hj
+      · grind
+      · grind
     exact hbad ((hdelete i j hij).of_hom (G.induceHomOfLE hsub).toHom)
   have uv : G.Adj u v := by
     rcases forced u hbadU with hiu | hju <;> rcases forced v hbadV with hiv | hjv
-    · exact (huv (hiu.symm.trans hiv)).elim
+    · grind
     · exact hiu ▸ hjv ▸ hij
     · exact hju ▸ hiv ▸ hij.symm
-    · exact (huv (hju.symm.trans hjv)).elim
+    · grind
   let T : Finset V := {x, z, u, v}
   have hxu : x ≠ u := hux.symm.ne
   have hxv : x ≠ v := hvx.symm.ne
@@ -598,16 +563,8 @@ theorem split_of_large_clique {V : Type*} [Fintype V] (G : SimpleGraph V)
     rw [card_insert_of_notMem hn, card_erase_of_mem hvL, hL.card_eq]
     omega
   have hL'valid : L' ∈ G.cliqueFinset b := mem_cliqueFinset_iff.mpr ⟨hL'clique, hL'card⟩
-  have hnewInter : L' ∩ X = (L ∩ X).erase v := by
-    change insert w (L.erase v) ∩ X = (L ∩ X).erase v
-    rw [insert_inter_of_notMem hwX]
-    ext u
-    simp only [mem_inter, mem_erase]
-    tauto
-  have hlt : (L' ∩ X).card < (L ∩ X).card := by
-    rw [hnewInter, card_erase_of_mem hv]
-    have hp : 0 < (L ∩ X).card := card_pos.mpr ⟨v, hv⟩
-    omega
+  have hnewInter : L' ∩ X = (L ∩ X).erase v := by grind
+  have hlt : (L' ∩ X).card < (L ∩ X).card := by grind
   exact (not_lt_of_ge (hmin L' hL'valid)) hlt
 
 end OMA.Erdos628K5CliqueExchange

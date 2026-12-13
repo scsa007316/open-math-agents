@@ -38,9 +38,7 @@ lemma not_basis_of_private {h : ℕ} {A : Set ℕ} {t : ℕ → ℕ}
   have hsum := Set.isAsymptoticAddBasisOfOrder_iff_sum_atTop.mp hbas
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hsum
   have hB0 : (B \ {0}).Infinite := hB.sdiff (Set.finite_singleton 0)
-  have hsub : B \ {0} ⊆ {a | a ∈ A ∧ a ≠ 0} := by
-    intro x hx
-    exact ⟨hBA hx.1, fun h0 => hx.2 (by simp [h0])⟩
+  have hsub : B \ {0} ⊆ {a | a ∈ A ∧ a ≠ 0} := by grind
   have hinj : Set.InjOn t (B \ {0}) := ht.mono hsub
   obtain ⟨_, ⟨b, hb, rfl⟩, hlarge⟩ := (hB0.image hinj).exists_gt N
   obtain ⟨f, hf, hs⟩ := hN (t b) hlarge.le
@@ -63,16 +61,6 @@ theorem not_erdos_881_of_residueTrap {k : ℕ} (hk : ResidueTrap k) :
     ⟨hbasis, fun B hBA hB hC => hno B hBA hB (hC.mono (Nat.le_succ k))⟩
   obtain ⟨B, hBA, hB, hC⟩ := H k A hmin
   exact hno B hBA hB hC
-
-/-- The explicit negation. -/
-theorem explicit_negation_of_residueTrap {k : ℕ} (hk : ResidueTrap k) :
-    ∃ (k : ℕ) (A : Set ℕ), Erdos881.IsMinimalAsymptoticAddBasisOfOrder k A ∧
-      ∀ B ⊆ A, B.Infinite → ¬ (A \ B).IsAsymptoticAddBasisOfOrder (k + 1) := by
-  by_contra hcon
-  push Not at hcon
-  exact not_erdos_881_of_residueTrap hk fun k A hA =>
-    let ⟨B, h1, h2, h3⟩ := hcon k A hA
-    ⟨B, h1, h2, h3⟩
 
 /-! ## Section 1: states, extension step, extension step implies P(k) -/
 
@@ -107,126 +95,6 @@ structure IsState (k T : ℕ) (s : St) : Prop where
   zero_class : ∀ x ∈ s.O, x % s.Q = 0 → x = 0
   rich : ∀ r < s.Q, r ≠ 0 → r ≠ s.b → ∃ x ∈ s.O, ∃ y ∈ s.O, x ≠ y ∧
     4 * x ≤ s.v ∧ 4 * y ≤ s.v ∧ x % s.Q = r ∧ y % s.Q = r
-
-/-- The extension step. -/
-def ExtensionStep (k : ℕ) : Prop :=
-  ∃ v₀ : ℕ, ∀ (T : ℕ) (s : St), IsState k T s → v₀ ≤ s.v →
-    ∀ b' ∈ s.O, b' ≠ 0 → 4 * b' ≤ s.v →
-      ∃ (n : ℕ) (s' : St), IsState k T s' ∧ s.v ^ (100 * (k - 1)) ≤ n ∧ s'.b = b' ∧
-        s.O ⊆ s'.O ∧ (∀ x ∈ s'.O, x ∉ s.O → s.v < 4 * k * x) ∧ 4 * k * n < s'.v ∧
-        ¬ IsSum (k + 1) ({x | x ∈ s'.O ∧ x ≤ n} \ {s.b}) n
-
-/-- The initial state. -/
-def InitialState (k : ℕ) : Prop :=
-  ∀ v₀ : ℕ, ∃ (T : ℕ) (s : St), IsState k T s ∧ v₀ ≤ s.v
-
-theorem residueTrap_of_extension {k : ℕ} (hk : 2 ≤ k) (hI : InitialState k)
-    (hE : ExtensionStep k) : ResidueTrap k := by
-  classical
-  obtain ⟨v₀, hext⟩ := hE
-  obtain ⟨T, s₀, hs₀, hv₀⟩ := hI v₀
-  have key : ∀ (j : ℕ) (s : {s : St // IsState k T s ∧ v₀ ≤ s.v}),
-      ∃ p : ℕ × {s : St // IsState k T s ∧ v₀ ≤ s.v},
-        s.1.v ≤ p.1 ∧ (j ∈ s.1.O → j ≠ 0 → 4 * j ≤ s.1.v → p.2.1.b = j) ∧
-        s.1.O ⊆ p.2.1.O ∧ (∀ x ∈ p.2.1.O, x ∉ s.1.O → s.1.v < 4 * k * x) ∧
-        4 * k * p.1 < p.2.1.v ∧
-        ¬ IsSum (k + 1) ({x | x ∈ p.2.1.O ∧ x ≤ p.1} \ {s.1.b}) p.1 := by
-    rintro j ⟨s, hs, hv⟩
-    have main : ∀ b' ∈ s.O, b' ≠ 0 → 4 * b' ≤ s.v →
-        ∃ p : ℕ × {s : St // IsState k T s ∧ v₀ ≤ s.v},
-          s.v ≤ p.1 ∧ p.2.1.b = b' ∧
-          s.O ⊆ p.2.1.O ∧ (∀ x ∈ p.2.1.O, x ∉ s.O → s.v < 4 * k * x) ∧
-          4 * k * p.1 < p.2.1.v ∧
-          ¬ IsSum (k + 1) ({x | x ∈ p.2.1.O ∧ x ≤ p.1} \ {s.b}) p.1 := by
-      intro b' hb' h0 h4
-      obtain ⟨n, s', hs', hn, hb, hsub, hnew, hlt, hpr⟩ := hext T s hs hv b' hb' h0 h4
-      have hvn : s.v ≤ n := le_trans (Nat.le_self_pow (by omega) s.v) hn
-      have hnk : n ≤ 4 * k * n := Nat.le_mul_of_pos_left n (by omega)
-      exact ⟨(n, ⟨s', hs', by omega⟩), hvn, hb, hsub, hnew, hlt, hpr⟩
-    by_cases hj : j ∈ s.O ∧ j ≠ 0 ∧ 4 * j ≤ s.v
-    · obtain ⟨p, h1, h2, h3⟩ := main j hj.1 hj.2.1 hj.2.2
-      exact ⟨p, h1, fun _ _ _ => h2, h3⟩
-    · obtain ⟨p, h1, -, h3⟩ := main s.b hs.b_mem (Nat.pos_iff_ne_zero.mp hs.b_pos) hs.b_le
-      exact ⟨p, h1, fun a b c => absurd ⟨a, b, c⟩ hj, h3⟩
-  choose F hF using key
-  let sq : ℕ → {s : St // IsState k T s ∧ v₀ ≤ s.v} := fun j =>
-    Nat.rec (motive := fun _ => {s : St // IsState k T s ∧ v₀ ≤ s.v}) ⟨s₀, hs₀, hv₀⟩
-      (fun i s => (F (Nat.unpair i).1 s).2) j
-  let N : ℕ → ℕ := fun j => (F (Nat.unpair j).1 (sq j)).1
-  have hsq : ∀ j, sq (j + 1) = (F (Nat.unpair j).1 (sq j)).2 := fun j => rfl
-  have hvN : ∀ j, (sq j).1.v ≤ N j := fun j => (hF (Nat.unpair j).1 (sq j)).1
-  have hbj : ∀ j, (Nat.unpair j).1 ∈ (sq j).1.O → (Nat.unpair j).1 ≠ 0 →
-      4 * (Nat.unpair j).1 ≤ (sq j).1.v → (sq (j + 1)).1.b = (Nat.unpair j).1 :=
-    fun j => (hF (Nat.unpair j).1 (sq j)).2.1
-  have hO : ∀ j, (sq j).1.O ⊆ (sq (j + 1)).1.O :=
-    fun j => (hF (Nat.unpair j).1 (sq j)).2.2.1
-  have hnew : ∀ j, ∀ x ∈ (sq (j + 1)).1.O, x ∉ (sq j).1.O → (sq j).1.v < 4 * k * x :=
-    fun j => (hF (Nat.unpair j).1 (sq j)).2.2.2.1
-  have hNv : ∀ j, 4 * k * N j < (sq (j + 1)).1.v :=
-    fun j => (hF (Nat.unpair j).1 (sq j)).2.2.2.2.1
-  have hpr : ∀ j, ¬ IsSum (k + 1) ({x | x ∈ (sq (j + 1)).1.O ∧ x ≤ N j} \ {(sq j).1.b}) (N j) :=
-    fun j => (hF (Nat.unpair j).1 (sq j)).2.2.2.2.2
-  have hk4 : ∀ x : ℕ, x ≤ 4 * k * x := fun x => Nat.le_mul_of_pos_left x (by omega)
-  have hvlt : ∀ j, (sq j).1.v < (sq (j + 1)).1.v := fun j =>
-    lt_of_le_of_lt ((hvN j).trans (hk4 (N j))) (hNv j)
-  have hvmono : StrictMono fun j => (sq j).1.v := strictMono_nat_of_lt_succ hvlt
-  have hNmono : StrictMono N := strictMono_nat_of_lt_succ fun j =>
-    lt_of_lt_of_le (lt_of_le_of_lt (hk4 (N j)) (hNv j)) (hvN (j + 1))
-  have hOmono : Monotone fun j => (sq j).1.O := monotone_nat_of_le_succ hO
-  -- an element of a later stage that is absent at stage `i` is large
-  have hlate : ∀ i d x, x ∈ (sq (i + d)).1.O → x ∉ (sq i).1.O → (sq i).1.v < 4 * k * x := by
-    intro i d
-    induction d with
-    | zero => intro x hx hx'; exact absurd hx hx'
-    | succ d ih =>
-      intro x hx hx'
-      by_cases h : x ∈ (sq (i + d)).1.O
-      · exact ih x h hx'
-      · exact lt_of_le_of_lt (hvmono.monotone (Nat.le_add_right i d)) (hnew (i + d) x hx h)
-  have hstay : ∀ i j x, x ∈ (sq j).1.O → 4 * k * x ≤ (sq i).1.v → x ∈ (sq i).1.O := by
-    intro i j x hx hle
-    by_contra hxi
-    rcases le_total j i with hji | hij
-    · exact hxi (hOmono hji hx)
-    · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
-      exact absurd (hlate i d x hx hxi) (not_lt.mpr hle)
-  let A : Set ℕ := {x | ∃ j, x ∈ (sq j).1.O}
-  -- every nonzero element of `A` is the special element of some stage
-  have hserve : ∀ a, a ∈ A ∧ a ≠ 0 → ∃ j, (sq j).1.b = a := by
-    rintro a ⟨⟨i, hi⟩, h0⟩
-    let j := Nat.pair a (max i (4 * a))
-    have hja : (Nat.unpair j).1 = a := by simp [j]
-    have hij : max i (4 * a) ≤ j := Nat.right_le_pair a _
-    have hav : 4 * a ≤ (sq j).1.v :=
-      ((le_max_right i (4 * a)).trans hij).trans (hvmono.le_apply (x := j))
-    have hmem : a ∈ (sq j).1.O := hOmono ((le_max_left i (4 * a)).trans hij) hi
-    refine ⟨j + 1, ?_⟩
-    have := hbj j (by rw [hja]; exact hmem) (by rw [hja]; exact h0) (by rw [hja]; exact hav)
-    rw [this, hja]
-  have hpriv : ∀ j, ¬ IsSum (k + 1) (A \ {(sq j).1.b}) (N j) := by
-    rintro j ⟨f, hf, hs⟩
-    refine hpr j ⟨f, fun i => ⟨⟨?_, ?_⟩, (hf i).2⟩, hs⟩
-    · obtain ⟨l, hl⟩ := (hf i).1
-      have hle : f i ≤ N j := hs ▸ Finset.single_le_sum (f := f) (fun _ _ => Nat.zero_le _)
-        (Finset.mem_univ i)
-      exact hstay (j + 1) l (f i) hl
-        ((Nat.mul_le_mul_left (4 * k) hle).trans (hNv j).le)
-    · exact hs ▸ Finset.single_le_sum (f := f) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-  let J : ℕ → ℕ := fun a => if h : ∃ j, (sq j).1.b = a then Nat.find h else 0
-  have hJ : ∀ a, (∃ j, (sq j).1.b = a) → (sq (J a)).1.b = a := by
-    intro a h
-    have : J a = Nat.find h := by simp only [J, dif_pos h]
-    rw [this]
-    exact Nat.find_spec h
-  refine ⟨A, T, ⟨0, (sq 0).2.1.zero⟩, ?_, fun a => N (J a), ?_, ?_⟩
-  · intro n hn
-    exact ((sq n).2.1.cover n hn (hvmono.le_apply (x := n))).mono fun x hx => ⟨n, hx⟩
-  · intro a ha a' ha' heq
-    have hJJ : J a = J a' := hNmono.injective heq
-    rw [← hJ a (hserve a ha), ← hJ a' (hserve a' ha'), hJJ]
-  · intro a ha h0
-    have h := hpriv (J a)
-    rwa [hJ a (hserve a ⟨ha, h0⟩)] at h
 
 end Erdos881No
 
@@ -324,9 +192,7 @@ theorem residueTrap_of_stage {k κ T₀ : ℕ} {σ : Type*} (P : σ → Prop) (O
   · intro a ha a' ha' heq
     have hJJ : J a = J a' := hNmono.injective heq
     rw [← hJ a (hserve a ha), ← hJ a' (hserve a' ha'), hJJ]
-  · intro a ha h0
-    have h := hpriv (J a)
-    rwa [hJ a (hserve a ⟨ha, h0⟩)] at h
+  · grind
 
 end Erdos881No
 
@@ -356,8 +222,7 @@ theorem card_linear_mul_le (α : ι → ℤ) {a : ι} (ha : α a ≠ 0) (τ : �
     have hz := Fintype.mem_piFinset.mp (mem_filter.mp h'.1).1
     refine mem_coe.mpr (Fintype.mem_piFinset.mpr fun i => ?_)
     by_cases hi : i = a
-    · subst hi
-      simpa using h'.2
+    · grind
     · simpa [hi] using hz i
   · rintro ⟨z, t⟩ h ⟨z', t'⟩ h' heq
     have hz := (mem_filter.mp (mem_product.mp (mem_coe.mp h)).1).2
@@ -380,9 +245,7 @@ theorem card_two_linear_mul_le (α β : ι → ℤ) {a b : ι} (hdet : α a * β
     (σ τ : ℤ) :
     #{z ∈ Fintype.piFinset J | ∑ i, α i * (z i : ℤ) = σ ∧ ∑ i, β i * (z i : ℤ) = τ} *
       (#(J a) * #(J b)) ≤ #(Fintype.piFinset J) := by
-  have hab : a ≠ b := by
-    rintro rfl
-    exact hdet (by ring)
+  have hab : a ≠ b := by grind
   rw [← card_product, ← card_product]
   refine card_le_card_of_injOn
     (fun p => Function.update (Function.update p.1 a p.2.1) b p.2.2) ?_ ?_
@@ -392,12 +255,8 @@ theorem card_two_linear_mul_le (α β : ι → ℤ) {a b : ι} (hdet : α a * β
     have htu := mem_product.mp h'.2
     refine mem_coe.mpr (Fintype.mem_piFinset.mpr fun i => ?_)
     by_cases hib : i = b
-    · subst hib
-      simpa using htu.2
-    · by_cases hia : i = a
-      · subst hia
-        simpa [hib] using htu.1
-      · simpa [hia, hib] using hz i
+    · grind
+    · grind
   · rintro ⟨z, t, u⟩ h ⟨z', t', u'⟩ h' heq
     obtain ⟨hz1, hz2⟩ := (mem_filter.mp (mem_product.mp (mem_coe.mp h)).1).2
     obtain ⟨hz1', hz2'⟩ := (mem_filter.mp (mem_product.mp (mem_coe.mp h')).1).2
@@ -423,18 +282,12 @@ theorem card_two_linear_mul_le (α β : ι → ℤ) {a b : ι} (hdet : α a * β
     have hy0 : y = 0 := by
       have : (α a * β b - α b * β a) * y = 0 := by linear_combination α a * f2 - β a * f1
       exact (mul_eq_zero.mp this).resolve_left hdet
-    have hza : z a = z' a := by
-      have : (z a : ℤ) = z' a := by linarith
-      exact_mod_cast this
-    have hzb : z b = z' b := by
-      have : (z b : ℤ) = z' b := by linarith
-      exact_mod_cast this
+    have hza : z a = z' a := by grind
+    have hzb : z b = z' b := by grind
     have hzz : z = z' := funext fun i => by
       by_cases hia : i = a
       · rw [hia]; exact hza
-      · by_cases hib : i = b
-        · rw [hib]; exact hzb
-        · exact hoff i hia hib
+      · grind
     rw [hzz, ht, hu]
 
 /-- L3: a form with coefficient `±1` at `a`, modulo `q'`. -/
@@ -444,14 +297,7 @@ theorem card_congr_mul_le (α : ι → ℤ) {a : ι} (ha : α a = 1 ∨ α a = -
       c * #(Fintype.piFinset J) := by
   rw [← card_product]
   refine card_le_mul_card_image_of_maps_to (f := fun p => Function.update p.1 a p.2) ?_ c ?_
-  · rintro ⟨z, t⟩ h
-    have h' := mem_product.mp h
-    have hz := Fintype.mem_piFinset.mp (mem_filter.mp h'.1).1
-    refine Fintype.mem_piFinset.mpr fun i => ?_
-    by_cases hi : i = a
-    · subst hi
-      simpa using h'.2
-    · simpa [hi] using hz i
+  · grind
   · intro w _
     rcases eq_empty_or_nonempty
       {p ∈ ({z ∈ Fintype.piFinset J | (q' : ℤ) ∣ ∑ i, α i * (z i : ℤ) - r} ×ˢ J a) |
@@ -496,9 +342,7 @@ theorem pow_mul_le_pow_succ (D c K : ℕ) : D ^ K * (D + c + K * c) ≤ (D + c) 
   induction K with
   | zero => simp
   | succ K ih =>
-    have h1 : D * (D + c + (K + 1) * c) ≤ (D + c) * (D + c + K * c) := by
-      have : (D + c) * (D + c + K * c) = D * (D + c + (K + 1) * c) + (c * c + K * c * c) := by ring
-      omega
+    have h1 : D * (D + c + (K + 1) * c) ≤ (D + c) * (D + c + K * c) := by grind
     calc D ^ (K + 1) * (D + c + (K + 1) * c) = D ^ K * (D * (D + c + (K + 1) * c)) := by ring
       _ ≤ D ^ K * ((D + c) * (D + c + K * c)) := Nat.mul_le_mul_left _ h1
       _ = (D + c) * (D ^ K * (D + c + K * c)) := by ring
@@ -514,23 +358,6 @@ theorem card_avoid {K : ℕ} (Jb C : Finset ℕ) (hC : C ⊆ Jb) :
     simp only [mem_filter, Fintype.mem_piFinset, mem_sdiff]
     exact ⟨fun h a => ⟨h.1 a, h.2 a⟩, fun h => ⟨fun a => (h a).1, fun a => (h a).2⟩⟩
   rw [this, Fintype.card_piFinset, prod_const, card_univ, Fintype.card_fin, card_sdiff_of_subset hC]
-
-/-- L5 (choice): at most seven bad sets, each at most an eighth, do not cover. -/
-theorem exists_good {β κ : Type*} [DecidableEq β] (Ω : Finset β) (hΩ : Ω.Nonempty)
-    (I : Finset κ) (hI : #I ≤ 7) (Bad : κ → Finset β) (hBad : ∀ i ∈ I, 8 * #(Bad i) ≤ #Ω) :
-    ∃ z ∈ Ω, ∀ i ∈ I, z ∉ Bad i := by
-  by_contra hcon
-  push Not at hcon
-  have hsub : Ω ⊆ I.biUnion Bad := fun z hz => by
-    obtain ⟨i, hi, hb⟩ := hcon z hz
-    exact mem_biUnion.mpr ⟨i, hi, hb⟩
-  have h1 : #Ω ≤ ∑ i ∈ I, #(Bad i) := (card_le_card hsub).trans card_biUnion_le
-  have h2 : 8 * ∑ i ∈ I, #(Bad i) ≤ #I * #Ω := by
-    rw [mul_sum, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum hBad
-  have h3 : 0 < #Ω := card_pos.mpr hΩ
-  have h4 : #I * #Ω ≤ 7 * #Ω := Nat.mul_le_mul_right _ hI
-  omega
 
 end Erdos881No
 
@@ -605,7 +432,7 @@ def atomVal {Λ : Type*} {Old : Finset ℕ} (val : Λ → ℕ) : Option (Old ⊕
   | some (Sum.inl x) => x
   | some (Sum.inr l) => val l
 
-lemma exists_fin (m : ℕ) (u : Multiset ℕ) (h : u.card = m) :
+lemma exists_fin (m : ℕ) (u : Multiset ℕ) (h : u.card = m := by simp only [Multiset.card_add, Multiset.card_replicate]; omega) :
     ∃ a : Fin m → ℕ, (univ : Finset (Fin m)).val.map a = u := by
   obtain ⟨l, rfl⟩ := Quot.exists_rep u
   have hl : l.length = m := h
@@ -617,7 +444,7 @@ lemma exists_fin (m : ℕ) (u : Multiset ℕ) (h : u.card = m) :
 /-- A multiset of at most five naturals, padded with zeros to a function on `Fin 5`. -/
 lemma exists_fin5 (s : Multiset ℕ) (hs : s.card ≤ 5) :
     ∃ a : Fin 5 → ℕ, (univ : Finset (Fin 5)).val.map a = s + Multiset.replicate (5 - s.card) 0 :=
-  exists_fin 5 _ (by simp only [Multiset.card_add, Multiset.card_replicate]; omega)
+  exists_fin 5 _
 
 /-- L6: B5 from codes. -/
 theorem B5_of_codes {Λ : Type*} [DecidableEq Λ] (Old : Finset ℕ) (hOld : B5 (Old : Set ℕ))
@@ -639,28 +466,19 @@ theorem B5_of_codes {Λ : Type*} [DecidableEq Λ] (Old : Finset ℕ) (hOld : B5 
     · simp [lift, hxO, atomVal]
     · by_cases h0 : x = 0
       · subst h0; rw [hlift0 hxO]; rfl
-      · have hr : ∃ l, val l = x := by
-          rcases hx with (hx | hx) | hx
-          · exact absurd (mem_coe.mp hx) hxO
-          · exact hx
-          · exact absurd hx h0
+      · have hr : ∃ l, val l = x := by grind
         simp only [lift, dif_neg hxO, dif_pos hr, if_neg h0, atomVal]
         exact hr.choose_spec
   -- the atom of a new value determines the value
   have hnew : ∀ x, x ∉ Old → x ≠ 0 → (∃ l, val l = x) →
       ∃ l, lift x = some (Sum.inr l) ∧ ∀ y, lift y = some (Sum.inr l) ↔ y = x := by
     intro x hxO h0 hr
-    have hx : lift x = some (Sum.inr hr.choose) := by
-      simp only [lift, dif_neg hxO, dif_pos hr, if_neg h0]
+    have hx : lift x = some (Sum.inr hr.choose) := by grind
     refine ⟨hr.choose, hx, fun y => ⟨fun hy => ?_, fun hy => hy ▸ hx⟩⟩
     have hyO : y ∉ Old := fun hyO => by simp [lift, hyO] at hy
-    have hyr : ∃ l, val l = y := by
-      by_contra hyr
-      simp [lift, hyO, hyr] at hy
+    have hyr : ∃ l, val l = y := by grind
     have hy0 : y ≠ 0 := fun hy0 => by simp [lift, hyO, hyr, hy0] at hy
-    have hy' : hyr.choose = hr.choose := by
-      simpa only [lift, dif_neg hyO, dif_pos hyr, if_neg hy0, Option.some.injEq,
-        Sum.inr.injEq] using hy
+    have hy' : hyr.choose = hr.choose := by grind
     rw [← hyr.choose_spec, hy', hr.choose_spec]
   intro s t hs ht hcs hct hst
   obtain ⟨a, ha⟩ := exists_fin5 s hcs
@@ -674,7 +492,7 @@ theorem B5_of_codes {Λ : Type*} [DecidableEq Λ] (Old : Finset ℕ) (hOld : B5 
     have : f i ∈ u + Multiset.replicate (5 - u.card) 0 := by
       rw [← hf]; exact Multiset.mem_map_of_mem f (mem_univ i)
     rcases Multiset.mem_add.mp this with h1 | h1
-    · exact Or.inl (hu _ h1).1
+    · grind
     · exact Or.inr (Multiset.eq_of_mem_replicate h1)
   have sum_of : ∀ (u : Multiset ℕ) (f : Fin 5 → ℕ),
       (univ : Finset (Fin 5)).val.map f = u + Multiset.replicate (5 - u.card) 0 →
@@ -705,11 +523,11 @@ theorem B5_of_codes {Λ : Type*} [DecidableEq Λ] (Old : Finset ℕ) (hOld : B5 
       exact hne
     · have hxs : x ∉ s := fun hx => by
         rcases (hs x hx).1 with h1 | h1
-        · exact hxO (mem_coe.mp h1)
+        · grind
         · exact hr h1
       have hxt : x ∉ t := fun hx => by
         rcases (ht x hx).1 with h1 | h1
-        · exact hxO (mem_coe.mp h1)
+        · grind
         · exact hr h1
       rw [Multiset.count_eq_zero_of_notMem hxs, Multiset.count_eq_zero_of_notMem hxt]
   have hnewpart : s.filter (· ∉ Old) = t.filter (· ∉ Old) := by
@@ -733,11 +551,7 @@ theorem B5_of_codes {Λ : Type*} [DecidableEq Λ] (Old : Finset ℕ) (hOld : B5 
       exact ⟨mem_coe.mpr h2, (hs x h1).2⟩
     · obtain ⟨h1, h2⟩ := Multiset.mem_filter.mp hx
       exact ⟨mem_coe.mpr h2, (ht x h1).2⟩
-    · have e1 := congrArg Multiset.sum es
-      have e2 := congrArg Multiset.sum et
-      rw [Multiset.sum_add] at e1 e2
-      rw [hnewpart] at e1
-      omega
+    · grind
   rw [← es, ← et, hold, hnewpart]
 
 end Erdos881No
@@ -965,23 +779,12 @@ theorem bel_card_le_image_add {α β : Type*} [DecidableEq α] [DecidableEq β] 
     · simp only [h, if_false]
       refine inr_mem_disjSum.mpr (mem_filter.mpr ⟨mem_product.mpr ⟨haS, ?_⟩, ?_, ?_⟩)
       · simpa [h1] using h2
-      · intro hEq
-        apply h
-        rw [h1] at hEq ⊢
-        simp only [Option.getD_some] at hEq
-        rw [← hEq]
-      · simpa [h1] using h3.symm
+      · grind
+      · grind
   · intro a ha b hb hab
     by_cases h : g (f a) = some a
-    · by_cases h' : g (f b) = some b
-      · simp only [h, h', if_true, Sum.inl.injEq] at hab
-        rw [hab] at h
-        exact Option.some.inj (h.symm.trans h')
-      · simp [h, h'] at hab
-    · by_cases h' : g (f b) = some b
-      · simp [h, h'] at hab
-      · simp only [h, h', if_false, Sum.inr.injEq, Prod.mk.injEq] at hab
-        exact hab.1
+    · grind
+    · grind
 
 theorem bel_exists_fin {α : Type*} (m : ℕ) (u : Multiset α) (h : u.card = m) :
     ∃ a : Fin m → α, (univ : Finset (Fin m)).val.map a = u := by
@@ -1008,10 +811,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Old : Finset ℕ}
 lemma bel_atomVal_eq (val : ι → ℕ) (x : Option (Old ⊕ ι)) :
     atomVal val x = atomVal (fun _ : ι => 0) x +
       ∑ l, (if x = some (Sum.inr l) then 1 else 0) * val l := by
-  rcases x with _ | (x | l0)
-  · simp [atomVal]
-  · simp [atomVal]
-  · simp [atomVal]
+  rcases x with _ | (x | l0) <;> simp [atomVal]
 
 lemma bel_atomVal_sum {m : ℕ} (val : ι → ℕ) (p : Fin m → Option (Old ⊕ ι)) :
     ∑ i, atomVal val (p i) = ∑ i, atomVal (fun _ : ι => 0) (p i) +
@@ -1191,10 +991,7 @@ theorem bel_sum_coll {K D : ℕ} (J : Lab K → Finset ℕ) (hD : ∀ l, D ≤ #
   · intro p
     by_cases hp : p.1 = p.2
     · have h0 : {z ∈ Fintype.piFinset J | p.1 ≠ p.2 ∧
-          ysum (fun q => z (Sum.inl q)) p.1 = ysum (fun q => z (Sum.inl q)) p.2} = ∅ := by
-        rw [filter_eq_empty_iff]
-        intro z _ hz
-        exact hz.1 hp
+          ysum (fun q => z (Sum.inl q)) p.1 = ysum (fun q => z (Sum.inl q)) p.2} = ∅ := by grind
       rw [h0]
       simp
     · obtain ⟨r0, hr0⟩ := Function.ne_iff.mp hp
@@ -1332,11 +1129,8 @@ theorem bel_miss_total {K M : ℕ} (JY : Fin 15 × Fin K → Finset ℕ) (Jb : F
         obtain ⟨hΩ, hg, hm⟩ := hBad z (mem_coe.mp hz)
         have hΩ' := Fintype.mem_piFinset.mp hΩ
         refine mem_coe.mpr (mem_biUnion.mpr ⟨fun q => z (Sum.inl q), ?_, ?_⟩)
-        · rw [hF]
-          exact mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun q => hΩ' (Sum.inl q), hg⟩
-        · refine mem_product.mpr ⟨mem_singleton.mpr rfl, ?_⟩
-          rw [hX]
-          exact mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun a => hΩ' (Sum.inr a), hm⟩
+        · grind
+        · grind
       · intro z _ z' _ h
         obtain ⟨e1, e2⟩ := Prod.mk.inj h
         funext l
@@ -1354,16 +1148,13 @@ theorem bel_miss_total {K M : ℕ} (JY : Fin 15 × Fin K → Finset ℕ) (Jb : F
       #(Fintype.piFinset JY) * #Jb ^ K := by
     rw [Fintype.card_piFinset, Fintype.card_piFinset, Fintype.prod_sum_type]
     simp
-  have hFle : #F ≤ #(Fintype.piFinset JY) := by
-    rw [hF]
-    exact card_filter_le _ _
+  have hFle : #F ≤ #(Fintype.piFinset JY) := by grind
   calc #Bad * (K * M) ≤ (∑ y ∈ F, #(X y)) * (K * M) := Nat.mul_le_mul_right _ h1
     _ = ∑ y ∈ F, #(X y) * (K * M) := sum_mul _ _ _
     _ ≤ ∑ _y ∈ F, 2 * #Jb * #Jb ^ K := sum_le_sum h2
     _ = #F * (2 * #Jb * #Jb ^ K) := by rw [sum_const, smul_eq_mul]
     _ ≤ #(Fintype.piFinset JY) * (2 * #Jb * #Jb ^ K) := Nat.mul_le_mul_right _ hFle
-    _ = 2 * #Jb * #(Fintype.piFinset (Sum.elim JY fun _ : Fin K => Jb)) := by
-        rw [hΩ]; ring
+    _ = 2 * #Jb * #(Fintype.piFinset (Sum.elim JY fun _ : Fin K => Jb)) := by grind
 
 /-! ## Spoiled representations -/
 
@@ -1446,10 +1237,7 @@ theorem bel_rs_card {K D : ℕ} (J : Lab K → Finset ℕ) (hD : ∀ l, D ≤ #(
       refine hb ⟨b, ?_⟩
       rw [hαℓ, one_mul]
       exact sub_ne_zero.mpr hne
-    have hβℓ : (1 : ℤ) ≤ β (rsLab ρ a o0) := by
-      rw [hβ, if_pos rfl]
-      have : (0 : ℤ) ≤ (n (rsLab ρ a o0) : ℤ) := Int.natCast_nonneg _
-      linarith
+    have hβℓ : (1 : ℤ) ≤ β (rsLab ρ a o0) := by grind
     have hα1 : ∑ l, α l = 16 := by
       have := hαsum fun _ => 1
       simp only [mul_one] at this
@@ -1468,16 +1256,8 @@ theorem bel_rs_card {K D : ℕ} (J : Lab K → Finset ℕ) (hD : ∀ l, D ≤ #(
       rw [hn1]
       refine (sum_le_sum fun i _ => bel_ind_le (c' i)).trans ?_
       simp
-    have hn3 : ∑ l, n l = 15 := by
-      have h3 : ((∑ l, n l : ℕ) : ℤ) ≤ 15 := by exact_mod_cast hn2
-      have h4 : (15 : ℤ) ≤ ((∑ l, n l : ℕ) : ℤ) := by linarith
-      have h5 : 15 ≤ ∑ l, n l := by exact_mod_cast h4
-      exact le_antisymm hn2 h5
-    have hβ3 : β (rsLab ρ a o0) = 1 := by
-      have : (16 : ℤ) * β (rsLab ρ a o0) = 16 := by
-        rw [← hβ2, hβ1, hn3]
-        norm_num
-      linarith
+    have hn3 : ∑ l, n l = 15 := by grind
+    have hβ3 : β (rsLab ρ a o0) = 1 := by grind
     have hall : ∀ i, ∃ l, c' i = some (Sum.inr l) := by
       intro i
       refine bel_ind_eq (c' i) (le_antisymm (bel_ind_le _) ?_)
@@ -1540,7 +1320,7 @@ theorem bel_lift {K : ℕ} (G : Finset ℕ) (z : Lab K → ℕ) (t : Multiset �
 
 /-! ## One phase, with numeric hypotheses -/
 
-lemma bel_scale {x D N W m : ℕ} (hD : 0 < D) (h : x * D ≤ N * W) (h2 : m * N ≤ D) :
+lemma bel_scale {x D N W m : ℕ} (h : x * D ≤ N * W) (h2 : m * N ≤ D) (hD : 0 < D := by positivity) :
     m * x ≤ W := by
   refine Nat.le_of_mul_le_mul_right ?_ hD
   calc m * x * D = m * (x * D) := by ring
@@ -1572,10 +1352,7 @@ theorem bel_abstract {K D A c Q Q' : ℕ} (Js Jb U G H Tt Old : Finset ℕ) (hK 
   obtain ⟨J, hJ⟩ : ∃ J : Lab K → Finset ℕ, J = Sum.elim (fun _ => Js) (fun _ => Jb) := ⟨_, rfl⟩
   have hJl : ∀ q, J (Sum.inl q) = Js := fun q => by rw [hJ]; rfl
   have hJr : ∀ a, J (Sum.inr a) = Jb := fun a => by rw [hJ]; rfl
-  have hDJ : ∀ l, D ≤ #(J l) := by
-    rintro (q | a)
-    · rw [hJl]; exact hJs
-    · rw [hJr]; exact hJb
+  have hDJ : ∀ l, D ≤ #(J l) := by grind
   obtain ⟨Ω, hΩ⟩ : ∃ Ω : Finset (Lab K → ℕ), Ω = Fintype.piFinset J := ⟨_, rfl⟩
   have hΩ0 : 0 < #Ω := by
     rw [hΩ, Fintype.card_piFinset]
@@ -1609,16 +1386,15 @@ theorem bel_abstract {K D A c Q Q' : ℕ} (Js Jb U G H Tt Old : Finset ℕ) (hK 
       obtain ⟨h1, h2⟩ := mem_filter.mp hz
       exact ⟨hΩ ▸ h1, (hP1 z).mp h2⟩)
     rw [bel_card_lab, ← hΩ] at h
-    exact bel_scale hD0 h n1
+    exact bel_scale h n1 hD0
   -- event 2
   have b2 : 8 * #(Ω.filter fun z => K ^ 15 ≤ 4 * bcoll fun q => z (Sum.inl q)) ≤ #Ω := by
     have h1 := bel_markov Ω (fun z => 4 * bcoll fun q => z (Sum.inl q)) (K ^ 15)
     rw [← mul_sum] at h1
     have h2 := bel_sum_coll J hDJ
     rw [← hΩ] at h2
-    refine bel_scale (D := K ^ 15 * D) (N := 4 * K ^ 30) (by positivity) ?_ ?_
-    · calc _ = #(Ω.filter fun z => K ^ 15 ≤ 4 * bcoll fun q => z (Sum.inl q)) * K ^ 15 * D := by
-            ring
+    refine bel_scale (D := K ^ 15 * D) (N := 4 * K ^ 30) ?_ ?_
+    · calc _ = #(Ω.filter fun z => K ^ 15 ≤ 4 * bcoll fun q => z (Sum.inl q)) * K ^ 15 * D := by grind
         _ ≤ 4 * (∑ z ∈ Ω, bcoll fun q => z (Sum.inl q)) * D := Nat.mul_le_mul_right D h1
         _ = 4 * ((∑ z ∈ Ω, bcoll fun q => z (Sum.inl q)) * D) := by ring
         _ ≤ 4 * (K ^ 30 * #Ω) := Nat.mul_le_mul_left 4 h2
@@ -1631,15 +1407,13 @@ theorem bel_abstract {K D A c Q Q' : ℕ} (Js Jb U G H Tt Old : Finset ℕ) (hK 
     rw [← mul_sum] at h1
     have h2 := bel_sum_cong (q' := Q') (c := c) J hDJ (fun q t₀ => by rw [hJl]; exact hcls t₀)
     rw [← hΩ] at h2
-    refine bel_scale (D := K ^ 30 * D) (N := 16 * (K ^ 15 * D + K ^ 30 * c)) (by positivity) ?_ ?_
-    · calc _ = #(Ω.filter fun z => K ^ 30 ≤ 16 * bcong Q' fun q => z (Sum.inl q)) * K ^ 30 * D := by
-            ring
+    refine bel_scale (D := K ^ 30 * D) (N := 16 * (K ^ 15 * D + K ^ 30 * c)) ?_ ?_
+    · calc _ = #(Ω.filter fun z => K ^ 30 ≤ 16 * bcong Q' fun q => z (Sum.inl q)) * K ^ 30 * D := by grind
         _ ≤ 16 * (∑ z ∈ Ω, bcong Q' fun q => z (Sum.inl q)) * D := Nat.mul_le_mul_right D h1
         _ = 16 * ((∑ z ∈ Ω, bcong Q' fun q => z (Sum.inl q)) * D) := by ring
         _ ≤ 16 * ((K ^ 15 * D + K ^ 30 * c) * #Ω) := Nat.mul_le_mul_left 16 h2
         _ = 16 * (K ^ 15 * D + K ^ 30 * c) * #Ω := by ring
-    · calc 8 * (16 * (K ^ 15 * D + K ^ 30 * c)) = 128 * (K ^ 15 * D + K ^ 30 * c) := by ring
-        _ ≤ K ^ 30 * D := n3
+    · grind
   -- one target
   have bu : ∀ u ∈ U, 8 * A * #(Ω.filter fun z => Pm u z ∨ Ph u z ∨ Pt u z) ≤ #Ω := by
     intro u hu
@@ -1656,7 +1430,7 @@ theorem bel_abstract {K D A c Q Q' : ℕ} (Js Jb U G H Tt Old : Finset ℕ) (hK 
           rw [hΩ, hJ] at h1
           exact h1)
       rw [← hJ, ← hΩ] at h
-      refine bel_scale (D := K * K ^ 15) (N := 2 * #Jb) (by positivity) h ?_
+      refine bel_scale (D := K * K ^ 15) (N := 2 * #Jb) h ?_
       calc 16 * A * (2 * #Jb) = 32 * (A * #Jb) := by ring
         _ ≤ K ^ 16 := n4
         _ = K * K ^ 15 := by ring
@@ -1666,7 +1440,7 @@ theorem bel_abstract {K D A c Q Q' : ℕ} (Js Jb U G H Tt Old : Finset ℕ) (hK 
           obtain ⟨h1, h2⟩ := mem_filter.mp hz
           exact ⟨hΩ ▸ h1, (hPh u z).mp h2⟩)
       rw [← hΩ] at h
-      refine bel_scale (by positivity) h ?_
+      refine bel_scale h ?_
       rw [Nat.mul_assoc]
       exact n5
     have ht : 32 * A * #(Ω.filter (Pt u)) ≤ #Ω := by
@@ -1680,7 +1454,7 @@ theorem bel_abstract {K D A c Q Q' : ℕ} (Js Jb U G H Tt Old : Finset ℕ) (hK 
           obtain ⟨h1, h2⟩ := mem_filter.mp hz
           exact ⟨hΩ ▸ h1, (hPt u z).mp h2⟩)
       rw [← hΩ] at h
-      refine bel_scale (by positivity) h ?_
+      refine bel_scale h ?_
       rw [Nat.mul_assoc]
       exact n6
     refine bel_nat3 hm hh ht ?_
@@ -1905,7 +1679,7 @@ lemma bel_al_card {Q Q' b' a b : ℕ} (hcop : Nat.Coprime Q Q') (hQ' : 1024 ≤ 
 
 /-! ## Numbers -/
 
-lemma bel_pow_le {A c m n : ℕ} (hA : 1 ≤ A) (hc : c ≤ A) (h : m < n) : c * A ^ m ≤ A ^ n :=
+lemma bel_pow_le {A c m n : ℕ} (hA : 1 ≤ A) (hc : c ≤ A) (h : m < n := by norm_num) : c * A ^ m ≤ A ^ n :=
   calc c * A ^ m ≤ A * A ^ m := Nat.mul_le_mul_right _ hc
     _ = A ^ (m + 1) := by ring
     _ ≤ A ^ n := Nat.pow_le_pow_right hA h
@@ -1913,14 +1687,14 @@ lemma bel_pow_le {A c m n : ℕ} (hA : 1 ≤ A) (hc : c ≤ A) (h : m < n) : c *
 lemma bel_n1 {A E o : ℕ} (hA : 2 ^ 256 ≤ A) (hE : A ^ 94 = 128 * E) (ho : o ≤ A ^ 8) :
     8 * (o + 16 * A ^ 6 + 1) ^ 10 ≤ E := by
   have hA1 : 1 ≤ A := le_trans (by norm_num) hA
-  have h1 : 16 * A ^ 6 ≤ A ^ 8 := bel_pow_le hA1 (le_trans (by norm_num) hA) (by norm_num)
+  have h1 : 16 * A ^ 6 ≤ A ^ 8 := bel_pow_le hA1 (le_trans (by norm_num) hA)
   have h2 : 1 ≤ A ^ 8 := Nat.one_le_pow _ _ hA1
   have h3 : o + 16 * A ^ 6 + 1 ≤ 3 * A ^ 8 := by omega
   have h4 : 128 * (8 * (o + 16 * A ^ 6 + 1) ^ 10) ≤ 128 * E := by
     calc 128 * (8 * (o + 16 * A ^ 6 + 1) ^ 10) ≤ 128 * (8 * (3 * A ^ 8) ^ 10) :=
           Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h3 10))
       _ = 128 * 8 * 3 ^ 10 * A ^ 80 := by ring
-      _ ≤ A ^ 94 := bel_pow_le hA1 (le_trans (by norm_num) hA) (by norm_num)
+      _ ≤ A ^ 94 := bel_pow_le hA1 (le_trans (by norm_num) hA)
       _ = 128 * E := hE
   omega
 
@@ -1929,7 +1703,7 @@ lemma bel_n2 {A E : ℕ} (hA : 2 ^ 256 ≤ A) (hE : A ^ 94 = 128 * E) :
   have hA1 : 1 ≤ A := le_trans (by norm_num) hA
   have h4 : 128 * (32 * (A ^ 6) ^ 15) ≤ 128 * E := by
     calc 128 * (32 * (A ^ 6) ^ 15) = 4096 * A ^ 90 := by ring
-      _ ≤ A ^ 94 := bel_pow_le hA1 (le_trans (by norm_num) hA) (by norm_num)
+      _ ≤ A ^ 94 := bel_pow_le hA1 (le_trans (by norm_num) hA)
       _ = 128 * E := hE
   omega
 
@@ -1939,9 +1713,7 @@ lemma bel_n3 {K E c : ℕ} (h1 : 512 * K ^ 15 ≤ K ^ 30) (h2 : 512 * c ≤ 2 * 
   have h4 : K ^ 30 * (512 * c) ≤ K ^ 30 * (2 * E) := Nat.mul_le_mul_left _ h2
   have e : 4 * (128 * (K ^ 15 * E + K ^ 30 * c)) = 512 * K ^ 15 * E + K ^ 30 * (512 * c) := by ring
   have e2 : K ^ 30 * (2 * E) = 2 * (K ^ 30 * E) := by ring
-  have h5 : 4 * (128 * (K ^ 15 * E + K ^ 30 * c)) ≤ 3 * (K ^ 30 * E) := by
-    rw [e]
-    linarith
+  have h5 : 4 * (128 * (K ^ 15 * E + K ^ 30 * c)) ≤ 3 * (K ^ 30 * E) := by grind
   have h6 : 3 * (K ^ 30 * E) ≤ 4 * (K ^ 30 * E) := Nat.mul_le_mul_right _ (by norm_num)
   exact Nat.le_of_mul_le_mul_left (h5.trans h6) (by norm_num)
 
@@ -1951,7 +1723,7 @@ lemma bel_n4 {A j : ℕ} (hA : 2 ^ 256 ≤ A) (hj : j ≤ 2 ^ 94 * A ^ 94) :
   calc 32 * (A * j) ≤ 32 * (A * (2 ^ 94 * A ^ 94)) :=
         Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hj)
     _ = 2 ^ 99 * A ^ 95 := by ring
-    _ ≤ A ^ 96 := bel_pow_le hA1 (le_trans (by norm_num) hA) (by norm_num)
+    _ ≤ A ^ 96 := bel_pow_le hA1 (le_trans (by norm_num) hA)
     _ = (A ^ 6) ^ 16 := by ring
 
 lemma bel_n5 {A E g h S0 : ℕ} (hA : 2 ^ 256 * (S0 + 1) ≤ A) (hE : A ^ 94 = 128 * E)
@@ -1961,9 +1733,7 @@ lemma bel_n5 {A E g h S0 : ℕ} (hA : 2 ^ 256 * (S0 + 1) ≤ A) (hE : A ^ 94 = 1
     (Nat.le_mul_of_pos_right _ (Nat.succ_pos _))) hA
   have h2 : 1 ≤ A ^ 6 := Nat.one_le_pow _ _ hA1
   have h3 : g + 16 * A ^ 6 + 1 ≤ 4096 * A ^ 6 := by omega
-  have h4 : 2 ^ 203 * S0 ≤ A := by
-    refine le_trans ?_ hA
-    exact Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) (by norm_num)) (Nat.le_succ _)
+  have h4 : 2 ^ 203 * S0 ≤ A := by grind
   have h5 : 16384 * (32 * (A * ((A ^ 6) ^ 16 * (16 * ((g + 16 * A ^ 6 + 1) ^ 15 * h))))) ≤
       16384 * (E * E) := by
     calc 16384 * (32 * (A * ((A ^ 6) ^ 16 * (16 * ((g + 16 * A ^ 6 + 1) ^ 15 * h)))))
@@ -1972,7 +1742,7 @@ lemma bel_n5 {A E g h S0 : ℕ} (hA : 2 ^ 256 * (S0 + 1) ≤ A) (hE : A ^ 94 = 1
             (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _
               (Nat.mul_le_mul (Nat.pow_le_pow_left h3 15) hh)))))
       _ = 2 ^ 203 * S0 * A ^ 187 := by ring
-      _ ≤ A ^ 188 := bel_pow_le hA1 h4 (by norm_num)
+      _ ≤ A ^ 188 := bel_pow_le hA1 h4
       _ = A ^ 94 * A ^ 94 := by ring
       _ = 16384 * (E * E) := by rw [hE]; ring
   exact Nat.le_of_mul_le_mul_left h5 (by norm_num)
@@ -2019,7 +1789,7 @@ theorem BEL : BELStmt := by
       exact h3
     exact h2
   have hEbig : 512 ≤ E := by
-    have h1 : 65536 * A ^ 0 ≤ A ^ 94 := bel_pow_le hA1 (le_trans (by norm_num) hA) (by norm_num)
+    have h1 : 65536 * A ^ 0 ≤ A ^ 94 := bel_pow_le hA1 (le_trans (by norm_num) hA)
     rw [hE, pow_zero] at h1
     omega
   obtain ⟨Js, hJsdef⟩ : ∃ Js : Finset ℕ, ∀ z, z ∈ Js ↔
@@ -2028,9 +1798,7 @@ theorem BEL : BELStmt := by
   obtain ⟨Jb, hJbdef⟩ : ∃ Jb : Finset ℕ, ∀ z, z ∈ Jb ↔
       (64 * E < z ∧ z ≤ hi i) ∧ Al Q Q' b' z :=
     ⟨(Ioc (64 * E) (hi i)).filter (Al Q Q' b'), fun z => by rw [mem_filter, mem_Ioc]⟩
-  have hhiE : 128 * E ≤ hi i := by
-    rw [hhiA, hE]
-    exact Nat.le_mul_of_pos_left _ (by norm_num)
+  have hhiE : 128 * E ≤ hi i := by grind
   have hJs : E ≤ #Js := by
     have := bel_al_card hcop hQ' (by omega) Js hJsdef
     omega
@@ -2088,7 +1856,7 @@ theorem BEL : BELStmt := by
     (bel_n3
       (by
         rw [hKA, ← pow_mul, ← pow_mul]
-        exact bel_pow_le hA1 (le_trans (by norm_num) hA) (by norm_num))
+        exact bel_pow_le hA1 (le_trans (by norm_num) hA))
       (by
         have hdiv : (4 * E - 2 * E) / Q' ≤ (4 * E - 2 * E) / 1024 :=
           Nat.div_le_div_left hQ' (by norm_num)
@@ -2104,14 +1872,7 @@ theorem BEL : BELStmt := by
       exact bel_n5 hAS hE (hKA ▸ hGc) hTa)
   obtain ⟨V, Bad, hV1, hV2, hV3, hV4, hB1, hB2, hB3⟩ := hmain
   refine ⟨V, Bad, fun z hz => ?_, hV2, hV3, hV4, hB1, ?_, hB3⟩
-  · rcases mem_union.mp (hV1 z hz) with h | h
-    · obtain ⟨⟨h1, h2⟩, h3⟩ := (hJsdef z).mp h
-      refine ⟨?_, ?_, h3⟩
-      · rw [hloA, hE]; omega
-      · omega
-    · obtain ⟨⟨h1, h2⟩, h3⟩ := (hJbdef z).mp h
-      refine ⟨?_, h2, h3⟩
-      rw [hloA, hE]; omega
+  · grind
   · rw [← hAdef]
     exact hB2
 
@@ -2153,8 +1914,7 @@ theorem LEV_iterate_phase {R : ℕ → Prop} {Free : Finset ℕ → Prop} {Q A c
     · have e : oldU Q Old ∅ = Old := by simp [oldU]
       rw [e]
       exact hB
-    · intro u hu hu'
-      exact absurd hu hu'
+    · grind
   | succ j ih =>
     intro hj
     obtain ⟨X, W, hXR, hXc, hXB, hXF, hWU, hWc, hXs⟩ := ih (Nat.le_of_succ_le hj)
@@ -2216,10 +1976,8 @@ theorem LEV (h : BELStmt) : LEVStmt := by
   have hloT : 1 ≤ lo i := by
     unfold lo
     exact Nat.one_le_pow _ _ (by norm_num)
-  have hO1 : #Old + 95 * (16 * 64 ^ i) ≤ (4 ^ i) ^ 4 := by
-    first | omega | linarith
-  have hG1 : #G + 95 * (16 * 64 ^ i) ≤ 3040 * 64 ^ i := by
-    first | omega | linarith
+  have hO1 : #Old + 95 * (16 * 64 ^ i) ≤ (4 ^ i) ^ 4 := by grind
+  have hG1 : #G + 95 * (16 * 64 ^ i) ≤ 3040 * 64 ^ i := by grind
   obtain ⟨X, W, hXR, hXc, hXB, hXF, -, hWc, hXs⟩ :=
     LEV_iterate_phase (R := fun z => lo i < 64 * z ∧ z ≤ hi i ∧ Al Q Q' b' z)
       (Free := ForbFree H Ta) (Q := Q) (A := 2 ^ i) (c := 16 * 64 ^ i) (cO := (4 ^ i) ^ 4)
@@ -2498,10 +2256,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Old : Finset ℕ}
 lemma PLANT_p2_atomVal_eq (val : ι → ℕ) (x : Option (Old ⊕ ι)) :
     atomVal val x = atomVal (fun _ : ι => 0) x +
       ∑ l, (if x = some (Sum.inr l) then 1 else 0) * val l := by
-  rcases x with _ | (x | l0)
-  · simp [atomVal]
-  · simp [atomVal]
-  · simp [atomVal]
+  rcases x with _ | (x | l0) <;> simp [atomVal]
 
 lemma PLANT_p2_atomVal_sum {m : ℕ} (val : ι → ℕ) (p : Fin m → Option (Old ⊕ ι)) :
     ∑ i, atomVal val (p i) = ∑ i, atomVal (fun _ : ι => 0) (p i) +
@@ -2793,9 +2548,7 @@ lemma p3ow_some {α : Type*} (v : α → ℕ) (a : α) : p3ow v (some a) = v a :
 
 lemma p3ow_sum {α : Type*} [Fintype α] [DecidableEq α] (v : α → ℕ) (x : Option α) :
     p3ow v x = ∑ l, (if x = some l then 1 else 0) * v l := by
-  rcases x with _ | a
-  · simp [p3ow]
-  · simp [p3ow]
+  rcases x with _ | a <;> simp [p3ow]
 
 lemma p3_cnt {α : Type*} [Fintype α] [DecidableEq α] {k : ℕ} (v : α → ℕ)
     (c : Fin k → Option α) : ∑ i, p3ow v (c i) = ∑ l, #{i | c i = some l} * v l := by
@@ -3186,7 +2939,7 @@ lemma p3_num {A o x g D : ℕ} (hA : 2 ^ 256 * ((1 + o) ^ 18 * (1 + g) ^ 16) ≤
           generalize (1 + g) ^ 16 = Y
           ring
       _ ≤ A ^ 94 := by
-          refine bel_pow_le hA1 (le_trans (Nat.mul_le_mul_right _ ?_) hA) (by norm_num)
+          refine bel_pow_le hA1 (le_trans (Nat.mul_le_mul_right _ ?_) hA)
           exact Nat.pow_le_pow_right (by norm_num) (by norm_num)
   omega
 
@@ -3274,7 +3027,7 @@ theorem PLANT_p3 : PLANT_P3Stmt := by
   · have h := p3_count (Q := Q) (n := n) (O := O) (Xs := Xs) hQ J hD (fun γ : ↥Ka => (γ : ℕ)) val
       hv hlast Bad fun z hz => (hBad z).mp hz
     rw [Fintype.card_coe, ← hΩ] at h
-    refine bel_scale hD0 h (le_trans (Nat.mul_le_mul_right _ (by norm_num : 8 ≤ 16)) ?_)
+    refine bel_scale h (le_trans (Nat.mul_le_mul_right _ (by norm_num : 8 ≤ 16)) ?_) hD0
     refine p3_num (A := 2 ^ i) hC ?_ ?_
     · rw [← p3_K]
       exact hXs
@@ -3914,7 +3667,6 @@ lemma stage_Ta (Q n b : ℕ) (hQ : 0 < Q) (O : Finset ℕ) (h0 : 0 ∈ O) :
     rw [Fintype.card_piFinset, prod_const, card_univ, Fintype.card_fin]
   · intro y Γ hc hΓ h
     obtain ⟨g, hg⟩ := exists_fin 18 (Γ + Multiset.replicate (18 - Γ.card) 0)
-      (by simp only [Multiset.card_add, Multiset.card_replicate]; omega)
     have hsum : ∑ i, g i = Γ.sum := by
       have : ∑ i, g i = ((univ : Finset (Fin 18)).val.map g).sum := rfl
       rw [this, hg]; simp
@@ -4017,7 +3769,7 @@ lemma hi_eq (i : ℕ) : hi i = lo (i + 1) := by
   congr 1
   ring
 
-lemma lo_mono {i j : ℕ} (h : i ≤ j) : lo i ≤ lo j := by
+lemma lo_mono {i j : ℕ} (h : i ≤ j := by omega) : lo i ≤ lo j := by
   unfold lo
   exact Nat.pow_le_pow_right (by norm_num) (by omega)
 
@@ -4152,7 +3904,7 @@ lemma stage_pow4 (i : ℕ) : (4 ^ i) ^ 4 = 256 ^ i := by
   rw [← pow_mul, mul_comm, pow_mul]
   norm_num
 
-lemma stage_lt_pow {c : ℕ} (hc : 1 < c) (i : ℕ) : i < c ^ i := Nat.lt_pow_self hc
+lemma stage_lt_pow {c : ℕ} (i : ℕ) (hc : 1 < c := by norm_num) : i < c ^ i := Nat.lt_pow_self hc
 
 lemma stage_KE {m : ℕ} (hm : 256 ≤ m) : 256 * 64 ^ m ≤ 256 ^ m := by
   rw [stage_pow256]
@@ -4240,7 +3992,7 @@ lemma stage_level {Q Q' i₂ : ℕ} (hQ : 0 < Q) (hQ' : 0 < Q') (hi4 : 4 * Q' �
   classical
   have hex : ∃ j, 3 * (Q * hi i₂) < 4 * (Q' * lo j) := by
     refine ⟨3 * (Q * hi i₂), ?_⟩
-    have h1 : 3 * (Q * hi i₂) < 2 ^ (3 * (Q * hi i₂)) := stage_lt_pow (by norm_num) _
+    have h1 : 3 * (Q * hi i₂) < 2 ^ (3 * (Q * hi i₂)) := stage_lt_pow _
     have h2 := two_pow_le_lo (3 * (Q * hi i₂))
     have h3 : lo (3 * (Q * hi i₂)) ≤ Q' * lo (3 * (Q * hi i₂)) := Nat.le_mul_of_pos_left _ hQ'
     omega
@@ -4248,7 +4000,7 @@ lemma stage_level {Q Q' i₂ : ℕ} (hQ : 0 < Q) (hQ' : 0 < Q') (hi4 : 4 * Q' �
       ∀ t' < t, ¬ 3 * (Q * hi i₂) < 4 * (Q' * lo t') :=
     ⟨Nat.find hex, Nat.find_spec hex, fun t' h => Nat.find_min hex h⟩
   have hbig : 4 * Q' ≤ 3 * (Q * hi i₂) := by
-    have h1 : i₂ < 2 ^ i₂ := stage_lt_pow (by norm_num) _
+    have h1 : i₂ < 2 ^ i₂ := stage_lt_pow _
     have h2 := two_pow_le_lo i₂
     have h3 : lo i₂ ≤ hi i₂ := by rw [hi_eq]; exact lo_mono (Nat.le_succ i₂)
     have h4 : hi i₂ ≤ Q * hi i₂ := Nat.le_mul_of_pos_left _ hQ
@@ -4274,10 +4026,10 @@ lemma stage_num4 {e x i₁ i₂ j Q' : ℕ} (hQ' : 0 < Q') (he : 4 * e ≤ 256 ^
   have hd : 25600 * Q' ≤ d := by omega
   constructor
   · have h1 : 4 * Q' ≤ 256 ^ d := by
-      have := stage_lt_pow (c := 256) (by norm_num) d
+      have := stage_lt_pow (c := 256) d
       omega
     have h2 : 25600 * Q' ≤ 4 ^ (i₁ + 1 + d) := by
-      have := stage_lt_pow (c := 4) (by norm_num) (i₁ + 1 + d)
+      have := stage_lt_pow (c := 4) (i₁ + 1 + d)
       omega
     have h3 : 256 ^ (i₁ + 1) * (4 * Q') ≤ 256 ^ (i₁ + 1 + d) := by
       rw [pow_add 256 (i₁ + 1) d]; exact Nat.mul_le_mul_left _ h1
@@ -4299,7 +4051,7 @@ lemma stage_num4 {e x i₁ i₂ j Q' : ℕ} (hQ' : 0 < Q') (he : 4 * e ≤ 256 ^
     obtain ⟨c, hc⟩ := Nat.exists_eq_add_of_le (show j ≤ i₁ + 1 + d by omega)
     rw [hc, pow_add, mul_comm] at h
     have h1 : 256 ^ c ≤ 2 * Q' := Nat.le_of_mul_le_mul_right h (by positivity)
-    have h2 := stage_lt_pow (c := 256) (by norm_num) c
+    have h2 := stage_lt_pow (c := 256) c
     omega
 
 end Erdos881No
@@ -4430,11 +4182,11 @@ namespace Erdos881No
 
 lemma stage_pick (i a c d e : ℕ) :
     ∃ j, i ≤ j ∧ a ≤ 2 ^ j ∧ c ≤ 2 ^ j ∧ d ≤ 2 ^ j ∧ e ≤ 2 ^ j := by
-  have h := stage_lt_pow (c := 2) (by norm_num) (i + a + c + d + e)
+  have h := stage_lt_pow (c := 2) (i + a + c + d + e)
   exact ⟨i + a + c + d + e, by omega, by omega, by omega, by omega, by omega⟩
 
-lemma hi_mono {i j : ℕ} (h : i ≤ j) : hi i ≤ hi j := by
-  rw [hi_eq, hi_eq]; exact lo_mono (by omega)
+lemma hi_mono {i j : ℕ} (h : i ≤ j := by omega) : hi i ≤ hi j := by
+  rw [hi_eq, hi_eq]; exact lo_mono
 
 theorem stage_step (hLEV : LEVStmt) (hLOW : LOWStmt) (hPL : PLANTStmt) : StageStmt := by
   classical
@@ -4450,7 +4202,7 @@ theorem stage_step (hLEV : LEVStmt) (hLOW : LOWStmt) (hPL : PLANTStmt) : StageSt
     unfold C1 at h
     exact (Nat.pow_le_pow_iff_right (by norm_num)).mp h
   have hia_lo : s.ia < lo s.ia :=
-    (stage_lt_pow (by norm_num) s.ia).trans_le (two_pow_le_lo s.ia)
+    (stage_lt_pow s.ia).trans_le (two_pow_le_lo s.ia)
   have hQlo : s.Q * 3 ≤ s.Q * lo s.ia := Nat.mul_le_mul_left _ (by omega)
   have hlov : 1024 * lo s.ia ≤ s.Q * lo s.ia := Nat.mul_le_mul_right _ hQ1024
   have hlo_le := hs.lo_le
@@ -4612,7 +4364,7 @@ theorem stage_step (hLEV : LEVStmt) (hLOW : LOWStmt) (hPL : PLANTStmt) : StageSt
   -- levels above
   obtain ⟨i₂, hi₂⟩ : ∃ i₂, i₂ = m + 1 + 1 + 25600 * Q' + kap * n + 4 * Tr.sup id + 1 := ⟨_, rfl⟩
   have hi₂v : i₂ < s.Q * hi i₂ := by
-    have h1 : i₂ < 2 ^ i₂ := stage_lt_pow (by norm_num) _
+    have h1 : i₂ < 2 ^ i₂ := stage_lt_pow _
     have h2 := two_pow_le_lo i₂
     have h3 : lo i₂ ≤ hi i₂ := by rw [hi_eq]; exact lo_mono (Nat.le_succ i₂)
     have h4 : hi i₂ ≤ s.Q * hi i₂ := Nat.le_mul_of_pos_left _ hQ
@@ -4661,17 +4413,17 @@ theorem stage_step (hLEV : LEVStmt) (hLOW : LOWStmt) (hPL : PLANTStmt) : StageSt
     simp only [mem_union] at hz
     rcases hz with ((h | h) | h) | h
     · obtain ⟨a1, a2, a3⟩ := hX₁ z h
-      exact ⟨a1, a2.trans (hi_mono (by omega)), a3⟩
+      exact ⟨a1, a2.trans (hi_mono), a3⟩
     · obtain ⟨a1, a2, a3⟩ := hX₂ z h
-      exact ⟨(lo_mono (by omega)).trans_lt a1, a2.trans (hi_mono (by omega)), a3⟩
+      exact ⟨(lo_mono).trans_lt a1, a2.trans (hi_mono), a3⟩
     · obtain ⟨a1, a2, a3⟩ := hP z h
-      have h1 : lo s.ia ≤ lo (m + 1) := lo_mono (by omega)
+      have h1 : lo s.ia ≤ lo (m + 1) := lo_mono
       have h2 : 13 * lo (m + 1) ≤ hi (m + 1) := by
         unfold hi
         exact Nat.mul_le_mul_right _ (by norm_num)
-      exact ⟨by omega, (a2.trans h2).trans (hi_mono (by omega)), a3⟩
+      exact ⟨by omega, (a2.trans h2).trans (hi_mono), a3⟩
     · obtain ⟨a1, a2, a3⟩ := hX₃ z h
-      exact ⟨(lo_mono (by omega)).trans_lt a1, a2, a3⟩
+      exact ⟨(lo_mono).trans_lt a1, a2, a3⟩
   have hvn : s.v ≤ n := by omega
   have hOO' : ∀ x ∈ s.O, x ∈ O' := fun x hx => (hmemO' x).mpr (Or.inl hx)
   have hsup : ∀ x ∈ Tr, x ≤ Tr.sup id := fun x hx => le_sup (f := id) hx

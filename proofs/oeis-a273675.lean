@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a273675
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
 
 namespace A273675Aux
 
@@ -55,7 +57,6 @@ lemma tr_2_3 : ∀ (i j : ℤ) (c n1 n2 n3 n4 : Bool), p2 i j = c → p2 (i + 1)
       Bool.toNat_false, Nat.testBit_eq_decide_div_mod_eq] at h0 h1 h2 h3 h4 ⊢ <;>
     norm_num <;> omega
 
-set_option maxHeartbeats 4000000 in
 lemma tr_d (t : ℕ) (ht : 3 ≤ t) : ∀ (i j : ℤ) (c n1 n2 n3 n4 : Bool), pd t i j = c →
     pd t (i + 1) j = n1 → pd t (i - 1) j = n2 → pd t i (j + 1) = n3 → pd t i (j - 1) = n4 →
     pd (t + 1) i j =
@@ -114,10 +115,7 @@ lemma tri (t : ℕ) : ∑ i ∈ Finset.range (2 * t + 1), (min i (2 * t - i) + 1
     rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 1 + 1 by ring, Finset.sum_range_succ,
       Finset.sum_range_succ']
     have h : ∀ i ∈ Finset.range (2 * k + 1),
-        min (i + 1) (2 * (k + 1) - (i + 1)) + 1 = (min i (2 * k - i) + 1) + 1 := by
-      intro i hi
-      have := Finset.mem_range.mp hi
-      omega
+        min (i + 1) (2 * (k + 1) - (i + 1)) + 1 = (min i (2 * k - i) + 1) + 1 := by grind
     rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, ih]
     have e1 : min 0 (2 * (k + 1) - 0) + 1 = 1 := by omega
     have e2 : min (2 * k + 1 + 1) (2 * (k + 1) - (2 * k + 1 + 1)) + 1 = 1 := by omega
@@ -146,9 +144,7 @@ lemma compl2 (p : ℤ → ℤ → Bool) (t : ℕ) :
     rw [← Finset.sum_add_distrib]
     have h2 : ∀ j ∈ Finset.range (2 * t + 1),
         (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 1 else 0) +
-        (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 0 else 1) = 1 := by
-      intro j _
-      split_ifs <;> rfl
+        (if p ((i : ℤ) - (t : ℤ)) ((j : ℤ) - (t : ℤ)) then 0 else 1) = 1 := by grind
     rw [Finset.sum_congr rfl h2]
     simp
   rw [Finset.sum_congr rfl h]
@@ -179,16 +175,14 @@ lemma onN (t : ℕ) (ht : 3 ≤ t) :
   simp only [cN t ht, pd]
   have h1 := compl2 (dmb t) t
   rw [dia_total] at h1
-  have h4 : ∀ b : Bool, (if (!b) = true then (1 : ℕ) else 0) = (if b = true then 0 else 1) := by
-    intro b
-    cases b <;> rfl
+  have h4 : ∀ b : Bool, (if (!b) = true then (1 : ℕ) else 0) = (if b = true then 0 else 1) := by grind
   simp only [h4]
   have h3 := congrArg (fun z : ℕ => (z : ℤ)) h1
   push_cast at h3 ⊢
   linarith
 
 open OMA.S_oeis_a273675 in
-lemma onQ (t : ℕ) (ht : 3 ≤ t) :
+lemma onQ (t : ℕ) (ht : 3 ≤ t := by norm_num) :
     (onCount 833 t : ℚ) = (2 * (t : ℚ) + 1) ^ 2 - ((t : ℚ) + 1) ^ 2 := by
   have h := onN t ht
   have h2 : ((onCount 833 t : ℤ) : ℚ) = (2 * (t : ℚ) + 1) ^ 2 - ((t : ℚ) + 1) ^ 2 := by
@@ -215,27 +209,15 @@ lemma oq2 : (onCount 833 2 : ℚ) = 17 := by
 
 open OMA.S_oeis_a273675 in
 lemma oq3 : (onCount 833 3 : ℚ) = 33 := by
-  rw [onQ 3 (by norm_num)]; norm_num
+  rw [onQ 3]; norm_num
 
 open OMA.S_oeis_a273675 in
 lemma oq4 : (onCount 833 4 : ℚ) = 56 := by
-  rw [onQ 4 (by norm_num)]; norm_num
+  rw [onQ 4]; norm_num
 
 open OMA.S_oeis_a273675 in
 lemma oq5 : (onCount 833 5 : ℚ) = 85 := by
-  rw [onQ 5 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a273675 in
-lemma oq6 : (onCount 833 6 : ℚ) = 120 := by
-  rw [onQ 6 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a273675 in
-lemma oq7 : (onCount 833 7 : ℚ) = 161 := by
-  rw [onQ 7 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a273675 in
-lemma oq8 : (onCount 833 8 : ℚ) = 208 := by
-  rw [onQ 8 (by norm_num)]; norm_num
+  rw [onQ 5]; norm_num
 
 open OMA.S_oeis_a273675 in
 lemma e0 : (a 0 : ℚ) = 1 := by
@@ -262,16 +244,11 @@ lemma e5 : (a 5 : ℚ) = 85 := by
   unfold a; push_cast; rw [oq5]
 
 open OMA.S_oeis_a273675 in
-lemma e6 : (a 6 : ℚ) = 120 := by
-  unfold a; push_cast; rw [oq6]
-
-open OMA.S_oeis_a273675 in
 lemma aQ (n : ℕ) (hn : 3 ≤ n) : (a n : ℚ) = (2 * (n : ℚ) + 1) ^ 2 - ((n : ℚ) + 1) ^ 2 := by
   unfold a; push_cast; rw [onQ n (by omega)]
 
 end A273675Aux
 
-set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a273675 A273675Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273675.main := by
   refine ⟨?_, ?_, ?_⟩

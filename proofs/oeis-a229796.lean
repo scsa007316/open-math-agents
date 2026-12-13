@@ -4,10 +4,6 @@ namespace OMA.S_oeis_a229796
 
 open PowerSeries
 
-
-
-
-
 section Patterns
 
 variable {k : ℕ} (P : (Fin k → ℕ) → Prop) [DecidablePred P]
@@ -141,16 +137,6 @@ theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [Decidable
       exact hq
     · show Fin.cons v (Fin.tail g) = g
       rw [← h0, Fin.cons_self_tail]
-
-/-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
-def pcs (j : ℕ) (v : Fin j) : ℕ :=
-  (Finset.univ.filter (fun h : Fin k → Fin j =>
-    Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
-      P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
-
-theorem pc_succ (j : ℕ) : pc P j = ∑ v : Fin j, pcs P j v := by
-  unfold pc pcs
-  exact card_by_head (fun g : Fin (k + 1) → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))
 
 end Head
 
@@ -397,11 +383,7 @@ lemma dpL_bad (rev : Bool) (N L p : ℕ) (s : St) (h : bad s = true) : dpL rev N
 
 /-- An updated comparison that is still undecided was undecided before. -/
 lemma eq_of_upd (c : Prop) [Decidable c] (o x : Ordering) (h : (if c then o.then x else o) = .eq) :
-    o = .eq := by
-  by_cases hc : c
-  · rw [if_pos hc] at h
-    cases o <;> simp_all [Ordering.then]
-  · rwa [if_neg hc] at h
+    o = .eq := by grind
 
 /-- The comparison update gives the same result from any entry that agrees with the true one
 whenever the comparison is undecided. -/
@@ -413,7 +395,7 @@ lemma upd_congr (c : Prop) [Decidable c] (o x x' : Ordering) (ho : o ≠ .gt)
     · rfl
     · rw [h hc rfl]
     · exact absurd rfl ho
-  · rw [if_neg hc, if_neg hc]
+  · grind
 
 theorem dpF_eq (rev : Bool) (N : ℕ) : ∀ (L p a' b' c' a b c : ℕ) (o1 o2 o3 o4 : Ordering),
     o1 ≠ .gt → o2 ≠ .gt → o3 ≠ .gt → o4 ≠ .gt →
@@ -453,8 +435,8 @@ theorem dpF_eq (rev : Bool) (N : ℕ) : ∀ (L p a' b' c' a b c : ℕ) (o1 o2 o3
       apply hb'
       simp only [needB, needA, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h ⊢
       rcases h with ⟨q1, q2⟩ | ⟨q1, q2⟩
-      · exact Or.inl ⟨q1, e1 q2⟩
-      · exact Or.inr ⟨q1, e2 q2⟩
+      · grind
+      · grind
     have hB : needB (p + 1) O1 O2 = true → (if needB (p + 1) O1 O2 = true then c' else 0) = c := by
       intro h
       rw [if_pos h]
@@ -462,8 +444,8 @@ theorem dpF_eq (rev : Bool) (N : ℕ) : ∀ (L p a' b' c' a b c : ℕ) (o1 o2 o3
       simp only [needB, needC, needA, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq,
         show p + 1 + 1 = p + 2 by ring] at h ⊢
       rcases h with ⟨q1, q2⟩ | ⟨q1, q2⟩
-      · exact Or.inr (Or.inl ⟨q1, e1 q2⟩)
-      · exact Or.inr (Or.inr ⟨q1, e2 q2⟩)
+      · grind
+      · grind
     have hC : needC (p + 1) O1 O2 O3 O4 = true →
         (if needC (p + 1) O1 O2 O3 O4 = true then v else 0) = v := fun h => if_pos h
     by_cases g1 : O1 = .gt
@@ -656,22 +638,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (1 / 20) * n ^ 9 + (11 / 24) * n ^ 8 + (329 / 180) * n ^ 7 + (1601 / 360) * n ^ 6 + (545 / 72) * n ^ 5 + (347 / 36) * n ^ 4 + (3367 / 360) * n ^ 3 + (313 / 45) * n ^ 2 + (37 / 10) * n + 1 := by
-  rw [a_eq]
-  ring
-
-/-- Controls: the entry's data a(1..22). -/
-theorem controls : a 1 = 45 ∧ a 2 = 1169 ∧ a 3 = 14178 ∧ a 4 = 102251 ∧ a 5 = 520017 ∧
-    a 6 = 2066505 ∧ a 7 = 6842284 ∧ a 8 = 19692165 ∧ a 9 = 50724037 ∧ a 10 = 119421753 ∧
-    a 11 = 261015470 ∧ a 12 = 535936479 ∧ a 13 = 1043365337 ∧ a 14 = 1940082033 ∧
-    a 15 = 3466044984 ∧ a 16 = 5978361865 ∧ a 17 = 9995569629 ∧ a 18 = 16254413569 ∧
-    a 19 = 25781605914 ∧ a 20 = 39983353235 ∧ a 21 = 60755768865 ∧ a 22 = 90619631609 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

@@ -42,12 +42,8 @@ lemma coveringRadius_congr {Ω Ω' : Type*} {X : ℕ → Ω → ℤ × ℤ} {Y :
   ext r
   simp only [Set.mem_setOf_eq]
   constructor
-  · intro hc x hx
-    obtain ⟨k, hk, hpos⟩ := hc x hx
-    exact ⟨k, hk, (hp k hk).symm.trans hpos⟩
-  · intro hc x hx
-    obtain ⟨k, hk, hpos⟩ := hc x hx
-    exact ⟨k, hk, (hp k hk).trans hpos⟩
+  · grind
+  · grind
 
 lemma measurable_coveringRadius {Ω : Type*} [MeasurableSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
     (hX : ∀ k, Measurable (X k)) (n : ℕ) : Measurable fun ω ↦ coveringRadius X n ω := by
@@ -126,9 +122,7 @@ lemma det_pre {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {m : ℕ} {A : Set (�
       (fun ω (i : Fin m) ↦ X (j + i) ω) ⁻¹' {z | ext m z ∈ A} := by
   ext ω
   simp only [Set.mem_setOf_eq, Set.mem_preimage]
-  constructor
-  · exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
-  · exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
+  constructor <;> exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
 
 lemma meas_window {Ω : Type} [MeasureSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
     (hX : IsSimpleRandomWalkSteps X) (m j : ℕ) :
@@ -165,9 +159,7 @@ lemma preA {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {t : ℕ} {A : Set (ℕ �
       {z | (fun i ↦ if h : i ∈ Finset.range t then z ⟨i, h⟩ else 0) ∈ A} := by
   ext ω
   simp only [Set.mem_setOf_eq, Set.mem_preimage]
-  constructor
-  · exact hA _ _ fun i hi ↦ by simp [hi, path]
-  · exact hA _ _ fun i hi ↦ by simp [hi, path]
+  constructor <;> exact hA _ _ fun i hi ↦ by simp [hi, path]
 
 lemma preB {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {t s : ℕ} {B : Set (ℕ → ℤ × ℤ)} (hB : Det s B) :
     {ω | sh t (path X ω) ∈ B} = (fun ω (i : Finset.Ico t (t + s)) ↦ X i ω) ⁻¹'
@@ -582,16 +574,15 @@ lemma renewal_step (hX : IsSimpleRandomWalkSteps X) (n k : ℕ) (hk : 1 ≤ k) :
       refine ⟨Nat.find hex, ⟨(Nat.find_spec hex).1, (Nat.find_spec hex).2.1⟩,
         (Nat.find_spec hex).2.2, fun r hr1 hr2 hr ↦ ?_⟩
       exact Nat.find_min hex hr2 ⟨hr1, by have := (Nat.find_spec hex).2.1; omega, hr⟩
-    · rintro ⟨t, ⟨h1, h2⟩, ht, -⟩
-      exact ⟨t, h1, h2, ht⟩
+    · grind
   have hdisj : Set.PairwiseDisjoint (↑(Finset.Icc 1 n)) fun t ↦ {ω | path X ω ∈ FR t} := by
     intro a ha b hb hab
     rw [Function.onFun, Set.disjoint_left]
     intro ω h1 h2
     simp only [Set.mem_setOf_eq, FR] at h1 h2
     rcases lt_or_gt_of_ne hab with h | h
-    · exact h2.2 a (Finset.mem_Icc.mp ha).1 h h1.1
-    · exact h1.2 b (Finset.mem_Icc.mp hb).1 h h2.1
+    · grind
+    · grind
   have hmeasFR : ∀ t, MeasurableSet {ω | path X ω ∈ FR t} := fun t ↦ by
     rw [path_eq]; exact det_meas hX (det_FR t) 0
   have hsum : ℙ {ω | path X ω ∈ NoRet n}ᶜ = ∑ t ∈ Finset.Icc 1 n, ℙ {ω | path X ω ∈ FR t} := by
@@ -736,16 +727,12 @@ lemma prob_pos_ge (hX : IsSimpleRandomWalkSteps X) :
         have : path X ω t = e := h2
         rw [h1, this]; abel
       rcases hω with ((h | h) | h) | h <;> exact key _ h
-    have hd : ∀ e e', e ≠ e' → Disjoint (E e) (E e') := by
-      intro e e' hne
-      rw [Set.disjoint_left]
-      rintro ω ⟨-, h1⟩ ⟨-, h2⟩
-      exact hne ((show path X ω t = e from h1).symm.trans h2)
+    have hd : ∀ e e', e ≠ e' → Disjoint (E e) (E e') := by grind
     have hsum : ℙ (E (1, 0)) + ℙ (E (-1, 0)) + ℙ (E (0, 1)) + ℙ (E (0, -1)) ≤
         ℙ {ω | pos (path X ω) (t + 1) = x} := by
       refine le_trans (le_of_eq ?_) (measure_mono hsub)
       rw [measure_union _ (hEm _), measure_union _ (hEm _), measure_union _ (hEm _)]
-      · exact hd _ _ (by decide)
+      · grind
       · exact Disjoint.union_left (hd _ _ (by decide)) (hd _ _ (by decide))
       · exact Disjoint.union_left (Disjoint.union_left (hd _ _ (by decide))
           (hd _ _ (by decide))) (hd _ _ (by decide))
@@ -914,8 +901,7 @@ lemma q_le (hX : IsSimpleRandomWalkSteps X) (M : ℕ) :
   have h2 := green_ge hX M
   have h3 : q X (2 * M) * (Real.log (M + 1) / π) ≤ 1 :=
     le_trans (mul_le_mul_of_nonneg_left h2 (q_nonneg _)) h1
-  have e : q X (2 * M) * Real.log (M + 1) = q X (2 * M) * (Real.log (M + 1) / π) * π := by
-    rw [mul_assoc, div_mul_cancel₀ _ hpi.ne']
+  have e : q X (2 * M) * Real.log (M + 1) = q X (2 * M) * (Real.log (M + 1) / π) * π := by grind
   rw [e]
   nlinarith
 
@@ -963,16 +949,15 @@ lemma compl_noRet (hX : IsSimpleRandomWalkSteps X) (n : ℕ) :
       refine ⟨Nat.find hex, ⟨(Nat.find_spec hex).1, (Nat.find_spec hex).2.1⟩,
         (Nat.find_spec hex).2.2, fun r hr1 hr2 hr ↦ ?_⟩
       exact Nat.find_min hex hr2 ⟨hr1, by have := (Nat.find_spec hex).2.1; omega, hr⟩
-    · rintro ⟨t, ⟨h1, h2⟩, ht, -⟩
-      exact ⟨t, h1, h2, ht⟩
+    · grind
   have hdisj : Set.PairwiseDisjoint (↑(Finset.Icc 1 n)) fun t ↦ {ω | path X ω ∈ FR t} := by
     intro a ha b hb hab
     rw [Function.onFun, Set.disjoint_left]
     intro ω h1 h2
     simp only [Set.mem_setOf_eq, FR] at h1 h2
     rcases lt_or_gt_of_ne hab with h | h
-    · exact h2.2 a (Finset.mem_Icc.mp ha).1 h h1.1
-    · exact h1.2 b (Finset.mem_Icc.mp hb).1 h h2.1
+    · grind
+    · grind
   rw [hU, measure_biUnion_finset hdisj fun t _ ↦ by rw [path_eq]; exact det_meas hX (det_FR t) 0]
 
 lemma renewal_lower (hX : IsSimpleRandomWalkSteps X) (s : ℕ) :
@@ -991,8 +976,8 @@ lemma renewal_lower (hX : IsSimpleRandomWalkSteps X) (s : ℕ) :
       rintro ω ⟨h1, -⟩ ⟨h2, -⟩
       simp only [FR, Set.mem_setOf_eq] at h1 h2
       rcases lt_or_gt_of_ne hab with h | h
-      · exact h2.2 a (Finset.mem_Icc.mp ha).1 h h1.1
-      · exact h1.2 b (Finset.mem_Icc.mp hb).1 h h2.1
+      · grind
+      · grind
     calc ℙ {ω | path X ω ∈ NoRet s}ᶜ ^ (k + 1)
         = ℙ {ω | path X ω ∈ NoRet s}ᶜ * ℙ {ω | path X ω ∈ NoRet s}ᶜ ^ k := pow_succ' _ _
       _ ≤ ℙ {ω | path X ω ∈ NoRet s}ᶜ * ℙ {ω | path X ω ∈ Vis (k * s) (k + 1)} := by
@@ -1027,7 +1012,6 @@ open OMA.H1Proof Real Filter
 
 end OMA.H3Proof
 
-
 namespace OMA.C64
 open OMA.H1Proof OMA.H3Proof Real
 
@@ -1050,9 +1034,7 @@ lemma choose_near (j : ℕ) (hj : 1 ≤ j) :
     have hpos : (0 : ℝ) < j + k + 1 := by positivity
     have hcb : (0 : ℝ) ≤ j.centralBinom := by positivity
     have hf : ((2 * j).choose (j + k + 1) : ℝ) =
-        ((2 * j).choose (j + k) : ℝ) * ((j - k) / (j + k + 1)) := by
-      rw [mul_div_assoc', eq_div_iff hpos.ne']
-      exact hrec'
+        ((2 * j).choose (j + k) : ℝ) * ((j - k) / (j + k + 1)) := by grind
     rw [show j + (k + 1) = j + k + 1 by ring, hf]
     have hρ0 : 0 ≤ ((j : ℝ) - k) / (j + k + 1) := by
       have : (k : ℝ) + 1 ≤ j := by exact_mod_cast hk
@@ -1083,8 +1065,7 @@ lemma choose_near (j : ℕ) (hj : 1 ≤ j) :
           have h2 : (2 * (k : ℝ) ^ 2 + 2 * k + 1) / j ≤ 2 * ((k + 1 : ℕ) : ℝ) ^ 2 / j := by
             gcongr; push_cast; nlinarith
           linarith
-      _ = ((j.centralBinom : ℝ) * (1 - 2 * (k : ℝ) ^ 2 / j)) * (1 - (2 * k + 1) / (j : ℝ)) := by
-          ring
+      _ = ((j.centralBinom : ℝ) * (1 - 2 * (k : ℝ) ^ 2 / j)) * (1 - (2 * k + 1) / (j : ℝ)) := by grind
       _ ≤ ((2 * j).choose (j + k) : ℝ) * (1 - (2 * k + 1) / (j : ℝ)) := by gcongr
       _ ≤ ((2 * j).choose (j + k) : ℝ) * (((j : ℝ) - k) / (j + k + 1)) := by gcongr
 
@@ -1129,7 +1110,7 @@ lemma c_even_ge (j : ℕ) (hj : 1 ≤ j) (u : ℤ) (hu : Even u) (hu2 : u ^ 2 �
     have hkj : k' ≤ j := by nlinarith
     have e : c (2 * j) (k + k) = c (2 * j) (2 * ((j + k' : ℕ) : ℤ) - ((2 * j : ℕ) : ℤ)) := by
       rcases le_or_gt 0 k with h | h
-      · rw [abs_of_nonneg h] at hk'; congr 1; push_cast; rw [hk']; ring
+      · grind
       · rw [abs_of_neg h] at hk'
         rw [← c_symm]; congr 1; push_cast; rw [hk']; ring
     rw [e, c_choose]
@@ -1152,9 +1133,7 @@ lemma prob_even_ge (hX : IsSimpleRandomWalkSteps X) (a b : ℤ) (j : ℕ) (hj : 
   have h4 : (4 : ℝ≥0∞).toReal = 4 := by norm_num
   rw [h4, pow_mul] at h'
   norm_num at h'
-  have hpar2 : Even (a - b) := by
-    have : a - b = (a + b) - 2 * b := by ring
-    rw [this]; exact hpar.sub (even_two_mul b)
+  have hpar2 : Even (a - b) := by grind
   have h1 := c_even_ge j hj (a + b) hpar hu
   have h2 := c_even_ge j hj (a - b) hpar2 hv
   have hcb0 : (0 : ℝ) ≤ (j.centralBinom : ℝ) / 2 := by positivity
@@ -1167,8 +1146,7 @@ lemma prob_even_ge (hX : IsSimpleRandomWalkSteps X) (a b : ℤ) (j : ℕ) (hj : 
   set P := (ℙ {ω | pos (path X ω) (2 * j) = (a, b)}).toReal
   have : (j.centralBinom : ℝ) ^ 2 / 16 ^ j ≤ 4 * P := by
     rw [div_le_iff₀ h16]; nlinarith
-  have e : 1 / (4 * π * ((j : ℝ) + 1)) = (1 / (π * ((j : ℝ) + 1))) / 4 := by
-    rw [div_div, show π * ((j : ℝ) + 1) * 4 = 4 * π * ((j : ℝ) + 1) by ring]
+  have e : 1 / (4 * π * ((j : ℝ) + 1)) = (1 / (π * ((j : ℝ) + 1))) / 4 := by grind
   rw [e]
   linarith
 
@@ -1210,15 +1188,12 @@ lemma pair_ge (hX : IsSimpleRandomWalkSteps X) (a b : ℤ) (j : ℕ)
     have h4 : 1 / (16 * π * ((j : ℝ) + 1)) ≤ 1 / (4 * π * ((j : ℝ) + 1)) := by
       gcongr; norm_num
     linarith [hv0 (a, b) (2 * j + 1)]
-  · have hpar' : Even (a - 1 + b) := by
-      have : a - 1 + b = (a + b) - 1 := by ring
-      rw [this]; exact hpar.sub_odd odd_one
+  · have hpar' : Even (a - 1 + b) := by grind
     have h1 := prob_even_ge hX (a - 1) b j hj1 hpar' (hA.2.2.1.trans hj) (hA.2.2.2.trans hj)
     have h2 := prob_succ_ge hX (2 * j) (a, b) (1, 0) (by simp [steps])
     have e : ((a, b) : ℤ × ℤ) - (1, 0) = (a - 1, b) := by simp
     rw [e] at h2
-    have h3 : 1 / (16 * π * ((j : ℝ) + 1)) = 1 / (4 * π * ((j : ℝ) + 1)) / 4 := by
-      rw [div_div, show 4 * π * ((j : ℝ) + 1) * 4 = 16 * π * ((j : ℝ) + 1) by ring]
+    have h3 : 1 / (16 * π * ((j : ℝ) + 1)) = 1 / (4 * π * ((j : ℝ) + 1)) / 4 := by grind
     linarith [hv0 (a, b) (2 * j)]
 
 end OMA.C64
@@ -1327,10 +1302,7 @@ lemma last_zero (hX : IsSimpleRandomWalkSteps X) (x : ℤ × ℤ) (hx : x ≠ 0)
         set t := Z.max' ⟨0, hZ0⟩
         have htZ := Finset.mem_filter.mp (Finset.max'_mem Z ⟨0, hZ0⟩)
         have htτ : t ≤ τ := by have := Finset.mem_range.mp htZ.1; omega
-        have htne : t ≠ τ := by
-          intro h
-          have h0 : pos (path X ω) τ = 0 := h ▸ htZ.2
-          exact hx (hτ.2.symm.trans h0)
+        have htne : t ≠ τ := by grind
         refine Set.mem_iUnion₂.mpr ⟨t, Finset.mem_range.mpr (by omega), htZ.2,
           τ - t, by omega, ?_, fun s hs1 hs2 hs ↦ ?_⟩
         · rw [pos_sh _ htZ.2, show t + (τ - t) = τ by omega]; exact hτ.2
@@ -1388,8 +1360,8 @@ lemma rb_sum_le (hX : IsSimpleRandomWalkSteps X) (x : ℤ × ℤ) (n m : ℕ) :
     rintro ω ⟨h1, -⟩ ⟨h2, -⟩
     simp only [Set.mem_setOf_eq, FR] at h1 h2
     rcases lt_or_gt_of_ne hab with h | h
-    · exact h2.2 a (Finset.mem_Icc.mp ha).1 h h1.1
-    · exact h1.2 b (Finset.mem_Icc.mp hb).1 h h2.1
+    · grind
+    · grind
   have hd2 : Disjoint (⋃ t ∈ Finset.Icc 1 n, {ω | path X ω ∈ RB x t}) {ω | path X ω ∈ A x m} := by
     rw [Set.disjoint_left]
     intro ω hω hA
@@ -1591,10 +1563,7 @@ lemma h_lower (hX : IsSimpleRandomWalkSteps X) (r : ℕ) (hr : 4 ≤ Real.log r)
   have hJM : J ≤ M + 1 := by
     have h1 : 2 * (r : ℝ) + 1 ≤ (r : ℝ) ^ 2 := by nlinarith
     have h2 : (2 * (r : ℝ) + 1) ^ 2 ≤ ((r : ℝ) ^ 2) ^ 2 := pow_le_pow_left₀ (by positivity) h1 2
-    have : ((J : ℕ) : ℝ) ≤ M := by
-      rw [hJ, hM]; push_cast
-      calc (2 * (r : ℝ) + 1) ^ 2 ≤ ((r : ℝ) ^ 2) ^ 2 := h2
-        _ = (r : ℝ) ^ 4 := by ring
+    have : ((J : ℕ) : ℝ) ≤ M := by grind
     have : J ≤ M := by exact_mod_cast this
     omega
   -- lower bound on the expected visits to x
@@ -1840,8 +1809,7 @@ lemma lower_fixed (hX : IsSimpleRandomWalkSteps X) (ε : ℝ) (hε : 0 < ε) (h�
       have : δ * ℓ * q X (2 * M) = δ * (q X (2 * M) * ℓ) := by ring
       rw [this]
       calc δ * (q X (2 * M) * ℓ) ≤ δ * (2 * π) := by gcongr
-        _ = ε / 8 := by
-          rw [hδ, show ε / (16 * π) * (2 * π) = ε * (π / π) / 8 by ring, div_self hpi.ne', mul_one]
+        _ = ε / 8 := by grind
     calc (K : ℝ) * q X (2 * M) ≤ (δ * ℓ + 1) * q X (2 * M) := by gcongr
       _ = δ * ℓ * q X (2 * M) + q X (2 * M) := by ring
       _ ≤ ε / 4 := by linarith
@@ -1887,14 +1855,12 @@ lemma lower_fixed (hX : IsSimpleRandomWalkSteps X) (ε : ℝ) (hε : 0 < ε) (h�
             have hpos : 0 < Real.exp (4 * √ℓ) := Real.exp_pos _
             rw [← div_eq_mul_inv, div_le_iff₀ hpos]
             have h6 : 100 / ε * ε = 100 := div_mul_cancel₀ _ hε.ne'
-            have h5 : ε / 4 * (100 / ε) = 25 := by
-              rw [show ε / 4 * (100 / ε) = (100 / ε * ε) / 4 by ring, h6]; norm_num
+            have h5 : ε / 4 * (100 / ε) = 25 := by grind
             calc (25 : ℝ) = ε / 4 * (100 / ε) := h5.symm
               _ ≤ ε / 4 * Real.exp (4 * √ℓ) := by gcongr
           calc (2 * (r : ℝ) + 1) ^ 2 * Real.exp (-(K / (300 * Real.log r)))
               ≤ 25 * E ^ 2 * Real.exp (-(K / (300 * Real.log r))) := by gcongr
-            _ = 25 * (Real.exp (2 * (c * √ℓ)) * Real.exp (-(K / (300 * Real.log r)))) := by
-                rw [h2]; ring
+            _ = 25 * (Real.exp (2 * (c * √ℓ)) * Real.exp (-(K / (300 * Real.log r)))) := by grind
             _ ≤ 25 * Real.exp (-(4 * √ℓ)) := by gcongr
             _ ≤ ε / 4 := h4
   -- combine
@@ -2174,9 +2140,7 @@ theorem main : H1 → H2 → OMA.R_Erdos1164_erdos_1164_R1.H2 := by
     rw [Finset.card_image_of_injective]
     · simp
     · intro a b hab
-      have h1' : (a * d : ℕ) = b * d := by
-        have := congrArg Prod.fst hab
-        simpa using this
+      have h1' : (a * d : ℕ) = b * d := by grind
       exact Nat.eq_of_mul_eq_mul_right (by omega) h1'
   have hS_sub : (S : Set (ℤ × ℤ)) ⊆ closedDisc r := by
     intro x hx
@@ -2207,13 +2171,9 @@ theorem main : H1 → H2 → OMA.R_Erdos1164_erdos_1164_R1.H2 := by
       rcases Finset.mem_insert.mp hw with rfl | hwS
       · refine ⟨0, by omega, ?_⟩
         ext <;> simp
-      · obtain ⟨iw, hiw, rfl⟩ := Finset.mem_image.mp hwS
-        exact ⟨iw, (Finset.mem_Icc.mp hiw).2, rfl⟩
+      · grind
     obtain ⟨iw, -, rfl⟩ := hw_ex
-    have hne : iw ≠ jz := by
-      intro heq
-      subst heq
-      exact hwz rfl
+    have hne : iw ≠ jz := by grind
     have hzw_eq : (((jz * d : ℕ) : ℤ), (0 : ℤ)) - (((iw * d : ℕ) : ℤ), (0 : ℤ)) =
         (((jz : ℤ) - iw) * (d : ℤ), (0 : ℤ)) := by
       ext <;> simp <;> ring
@@ -2222,10 +2182,7 @@ theorem main : H1 → H2 → OMA.R_Erdos1164_erdos_1164_R1.H2 := by
       dvd_mul_of_dvd_right (Int.natCast_dvd_natCast.mpr hd_even) _
     have habs : (d : ℤ) ≤ |((jz : ℤ) - iw) * (d : ℤ)| := by
       rw [abs_mul, abs_of_nonneg (Int.natCast_nonneg d)]
-      have h1' : (1 : ℤ) ≤ |(jz : ℤ) - iw| := by
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · rw [abs_of_pos (by omega)]; omega
-        · rw [abs_of_neg (by omega)]; omega
+      have h1' : (1 : ℤ) ≤ |(jz : ℤ) - iw| := by grind
       calc (d : ℤ) = 1 * (d : ℤ) := (one_mul _).symm
         _ ≤ |(jz : ℤ) - iw| * (d : ℤ) := mul_le_mul_of_nonneg_right h1' (Int.natCast_nonneg d)
     have hbound := hc₀_bound hX n d hd_ge_4 hd_le_n (((jz : ℤ) - iw) * (d : ℤ)) hdiv habs
@@ -2244,14 +2201,11 @@ theorem main : H1 → H2 → OMA.R_Erdos1164_erdos_1164_R1.H2 := by
       calc ((1 / 4 : ℝ) * C * Real.sqrt (Real.log n)) ^ 2
           = ((1 / 4 : ℝ) * C * Real.sqrt (Real.log n)) * ((1 / 4 : ℝ) * C * Real.sqrt (Real.log n)) := sq _
         _ ≤ Real.log d * Real.log M := mul_le_mul hlogd_low hlogM_low h0 hlogd_pos.le
-    have hsq : ((1 / 4 : ℝ) * C * Real.sqrt (Real.log n)) ^ 2 = (1 / 16 : ℝ) * C ^ 2 * Real.log n := by
-      rw [mul_pow, mul_pow, Real.sq_sqrt hlogn_pos.le]
-      ring
+    have hsq : ((1 / 4 : ℝ) * C * Real.sqrt (Real.log n)) ^ 2 = (1 / 16 : ℝ) * C ^ 2 * Real.log n := by grind
     rw [hsq] at hmul
     have hln_ne : Real.log n ≠ 0 := hlogn_pos.ne'
     have hc2_nonneg : (0 : ℝ) ≤ c / 2 := by positivity
-    calc (c / 32) * C ^ 2 = (c / 2) * ((1 / 16 : ℝ) * C ^ 2 * Real.log n) / Real.log n := by
-          field_simp [hln_ne]; norm_num
+    calc (c / 32) * C ^ 2 = (c / 2) * ((1 / 16 : ℝ) * C ^ 2 * Real.log n) / Real.log n := by grind
       _ ≤ (c / 2) * (Real.log d * Real.log M) / Real.log n := by gcongr
       _ = (c * Real.log d / Real.log n / 2) * Real.log M := by ring
   have hprob_small : (ℙ {ω | ∀ x ∈ S, ∃ k ≤ n, position X k ω = x}).toReal ≤ ε := by
@@ -2287,65 +2241,25 @@ open scoped ENNReal
 open Erdos1165
 
 namespace OMA.AxisGreen
-
-/-- Partial sums of a step sequence. -/
-def pos (y : ℕ → ℤ × ℤ) (t : ℕ) : ℤ × ℤ := ∑ i ∈ Finset.range t, y i
-
-def sh (t : ℕ) (y : ℕ → ℤ × ℤ) : ℕ → ℤ × ℤ := fun i ↦ y (t + i)
-
-def path {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) (ω : Ω) : ℕ → ℤ × ℤ := fun i ↦ X i ω
-
-/-- `A` depends only on the first `m` coordinates. -/
-def Det (m : ℕ) (A : Set (ℕ → ℤ × ℤ)) : Prop :=
-  ∀ y y' : ℕ → ℤ × ℤ, (∀ i < m, y i = y' i) → y ∈ A → y' ∈ A
-
-lemma pos_shift (y : ℕ → ℤ × ℤ) (t s : ℕ) : pos y (t + s) = pos y t + pos (sh t y) s :=
-  Finset.sum_range_add _ _ _
-
-lemma pos_congr {y y' : ℕ → ℤ × ℤ} {m t : ℕ} (h : ∀ i < m, y i = y' i) (ht : t ≤ m) :
-    pos y t = pos y' t :=
-  Finset.sum_congr rfl fun i hi ↦ h i (by rw [Finset.mem_range] at hi; omega)
+export OMA.H1Proof (pos sh path Det pos_shift pos_congr meas_window sh_zero path_eq stepsF steps_eq prob_step prob_step_eq prob_step_bad pos_succ cb_sq_le pos_zero)
 
 /-- extension by zero of a finite window -/
 def ext (m : ℕ) (z : Fin m → ℤ × ℤ) : ℕ → ℤ × ℤ := fun i ↦ if h : i < m then z ⟨i, h⟩ else 0
 
-lemma map_window {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)]
-    {X : ℕ → Ω → ℤ × ℤ} (hX : IsSimpleRandomWalkSteps X) (n j : ℕ) :
-    Measure.map (fun ω (i : Fin n) ↦ X (j + i) ω) ℙ =
-      Measure.pi (fun _ : Fin n ↦ Measure.map (X 0) ℙ) := by
-  have hind : ProbabilityTheory.iIndepFun (fun i : Fin n ↦ X (j + i)) ℙ :=
-    hX.indep.precomp (g := fun i : Fin n ↦ j + (i : ℕ)) fun a b h ↦ Fin.ext (by simpa using h)
-  rw [(ProbabilityTheory.iIndepFun_iff_map_fun_eq_pi_map
-    fun i ↦ (hX.measurable _).aemeasurable).mp hind]
-  congr 1
-  funext i
-  exact Eq.trans (hX.isUniform (j + i)) (Eq.symm (hX.isUniform 0))
+alias map_window := OMA.H1Proof.map_window
 
 lemma det_pre {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {m : ℕ} {A : Set (ℕ → ℤ × ℤ)} (hA : Det m A)
     (j : ℕ) : {ω | sh j (path X ω) ∈ A} =
       (fun ω (i : Fin m) ↦ X (j + i) ω) ⁻¹' {z | ext m z ∈ A} := by
   ext ω
   simp only [Set.mem_ofPred_eq, Set.mem_preimage]
-  constructor
-  · exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
-  · exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
-
-lemma meas_window {Ω : Type} [MeasureSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
-    (hX : IsSimpleRandomWalkSteps X) (m j : ℕ) :
-    Measurable (fun ω (i : Fin m) ↦ X (j + i) ω) :=
-  measurable_pi_iff.mpr fun _ ↦ hX.measurable _
+  constructor <;> exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
 
 lemma det_meas {Ω : Type} [MeasureSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
     (hX : IsSimpleRandomWalkSteps X) {m : ℕ} {A : Set (ℕ → ℤ × ℤ)} (hA : Det m A) (j : ℕ) :
     MeasurableSet {ω | sh j (path X ω) ∈ A} := by
   rw [det_pre X hA j]
   exact meas_window hX m j (Set.to_countable _).measurableSet
-
-lemma sh_zero (y : ℕ → ℤ × ℤ) : sh 0 y = y := funext fun i ↦ by simp [sh]
-
-lemma path_eq {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) (A : Set (ℕ → ℤ × ℤ)) :
-    {ω | path X ω ∈ A} = {ω | sh 0 (path X ω) ∈ A} := by
-  simp only [sh_zero]
 
 /-- fixed-time Markov property: shifting does not change probabilities -/
 lemma prob_shift {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)]
@@ -2356,15 +2270,12 @@ lemma prob_shift {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Meas
   rw [path_eq, det_pre X hA, det_pre X hA, ← Measure.map_apply (meas_window hX m j) hT,
     ← Measure.map_apply (meas_window hX m 0) hT, map_window hX, map_window hX]
 
-
 lemma preA {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {t : ℕ} {A : Set (ℕ → ℤ × ℤ)} (hA : Det t A) :
     {ω | path X ω ∈ A} = (fun ω (i : Finset.range t) ↦ X i ω) ⁻¹'
       {z | (fun i ↦ if h : i ∈ Finset.range t then z ⟨i, h⟩ else 0) ∈ A} := by
   ext ω
   simp only [Set.mem_ofPred_eq, Set.mem_preimage]
-  constructor
-  · exact hA _ _ fun i hi ↦ by simp [hi, path]
-  · exact hA _ _ fun i hi ↦ by simp [hi, path]
+  constructor <;> exact hA _ _ fun i hi ↦ by simp [hi, path]
 
 lemma preB {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {t s : ℕ} {B : Set (ℕ → ℤ × ℤ)} (hB : Det s B) :
     {ω | sh t (path X ω) ∈ B} = (fun ω (i : Finset.Ico t (t + s)) ↦ X i ω) ⁻¹'
@@ -2400,7 +2311,6 @@ lemma prob_block {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Meas
   rw [hset, ← prob_shift hX hB t, preA X hA, preB X hB]
   exact hind.measure_inter_preimage_eq_mul _ _ (Set.to_countable _).measurableSet
     (Set.to_countable _).measurableSet
-
 
 /-- number of `±1` paths of length `t` ending at `u` -/
 def c : ℕ → ℤ → ℕ
@@ -2458,31 +2368,6 @@ lemma c_step (t : ℕ) (a b : ℤ) :
     show a + (b + 1) = a + b + 1 by ring, show a - (b + 1) = a - b - 1 by ring]
   ring
 
-
-def stepsF : Finset (ℤ × ℤ) := {(1, 0), (-1, 0), (0, 1), (0, -1)}
-
-lemma steps_eq : steps = (stepsF : Set (ℤ × ℤ)) := by
-  simp [steps, stepsF]
-
-lemma prob_step {Ω : Type} [MeasureSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
-    (hX : IsSimpleRandomWalkSteps X) (k : ℕ) (S : Set (ℤ × ℤ)) :
-    ℙ (X k ⁻¹' S) = (4 : ℝ≥0∞)⁻¹ * Measure.count (steps ∩ S) := by
-  have hu : Measure.map (X k) ℙ = ProbabilityTheory.cond Measure.count steps := hX.isUniform k
-  rw [← Measure.map_apply (hX.measurable k) (Set.to_countable S).measurableSet, hu,
-    ProbabilityTheory.cond_apply (Set.to_countable _).measurableSet, steps_eq,
-    Measure.count_apply_finset]
-  rfl
-
-lemma prob_step_eq {Ω : Type} [MeasureSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
-    (hX : IsSimpleRandomWalkSteps X) (k : ℕ) {e : ℤ × ℤ} (he : e ∈ steps) :
-    ℙ (X k ⁻¹' {e}) = (4 : ℝ≥0∞)⁻¹ := by
-  rw [prob_step hX, Set.inter_eq_right.mpr (Set.singleton_subset_iff.mpr he),
-    Measure.count_singleton, mul_one]
-
-lemma prob_step_bad {Ω : Type} [MeasureSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
-    (hX : IsSimpleRandomWalkSteps X) (k : ℕ) : ℙ (X k ⁻¹' stepsᶜ) = 0 := by
-  rw [prob_step hX, Set.inter_compl_self, measure_empty, mul_zero]
-
 lemma det_pos (t : ℕ) (z : ℤ × ℤ) : Det t {y | pos y t = z} := fun y y' h hy ↦ by
   simp only [Set.mem_ofPred_eq] at hy ⊢
   rw [← pos_congr h le_rfl, hy]
@@ -2499,9 +2384,6 @@ lemma prob_pos_step {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : M
   rw [prob_block hX (det_pos t (x - e)) (det_zero e)]
   congr 1
   exact prob_step_eq hX 0 he
-
-lemma pos_succ (y : ℕ → ℤ × ℤ) (t : ℕ) : pos y (t + 1) = pos y t + y t :=
-  Finset.sum_range_succ _ _
 
 /-- the return probability bound, in counting form -/
 lemma prob_pos_le {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)]
@@ -2585,38 +2467,6 @@ lemma prob_pos_le {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Mea
       _ = ((c (t + 1) (a + b) * c (t + 1) (a - b) : ℕ) : ℝ≥0∞) := by
         rw [c_step]; push_cast; ring
 
-
-lemma cb_sq_le (j : ℕ) (hj : 1 ≤ j) :
-    ((j.centralBinom : ℝ)) ^ 2 / 16 ^ j ≤ 1 / (Real.pi * j) := by
-  have hf : (0 : ℝ) < (j.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos j
-  have hfac : ((2 * j).factorial : ℝ) = (j.centralBinom : ℝ) * (j.factorial : ℝ) ^ 2 := by
-    have h := Nat.choose_mul_factorial_mul_factorial (show j ≤ 2 * j by omega)
-    rw [show 2 * j - j = j by omega] at h
-    rw [Nat.centralBinom_eq_two_mul_choose, ← h]
-    push_cast; ring
-  have hcb : (0 : ℝ) < (j.centralBinom : ℝ) := by exact_mod_cast Nat.centralBinom_pos j
-  have hj' : (1 : ℝ) ≤ j := by exact_mod_cast hj
-  have hW := Real.Wallis.W_eq_factorial_ratio j
-  rw [hfac] at hW
-  have hW2 : Real.Wallis.W j * ((j.centralBinom : ℝ) ^ 2 * (2 * j + 1)) = 16 ^ j := by
-    rw [hW, div_mul_eq_mul_div, div_eq_iff (by positivity)]
-    rw [show (16 : ℝ) ^ j = 2 ^ (4 * j) by rw [pow_mul]; norm_num]
-    ring
-  have hle := Real.Wallis.le_W j
-  have h1 : Real.pi * j / (2 * j + 1) ≤ (2 * (j : ℝ) + 1) / (2 * j + 2) * (Real.pi / 2) := by
-    rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
-    have : (2 * (j : ℝ) + 1) * Real.pi * (2 * j + 1) =
-        Real.pi * j * ((2 * j + 2) * 2) + Real.pi := by ring
-    rw [this]
-    linarith [Real.pi_pos]
-  have h2 : Real.pi * j ≤ Real.Wallis.W j * (2 * j + 1) := by
-    have := h1.trans hle
-    rwa [div_le_iff₀ (by positivity)] at this
-  rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul, ← hW2]
-  calc (j.centralBinom : ℝ) ^ 2 * (Real.pi * j)
-      ≤ (j.centralBinom : ℝ) ^ 2 * (Real.Wallis.W j * (2 * j + 1)) := by gcongr
-    _ = Real.Wallis.W j * ((j.centralBinom : ℝ) ^ 2 * (2 * j + 1)) := by ring
-
 /-- return probability, as a real number -/
 noncomputable def u {Ω : Type} [MeasureSpace Ω] (X : ℕ → Ω → ℤ × ℤ) (t : ℕ) : ℝ :=
   (ℙ {ω | pos (path X ω) t = 0}).toReal
@@ -2680,7 +2530,6 @@ lemma u_le {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω
   · rw [u_odd hX]
     positivity
 
-lemma pos_zero (y : ℕ → ℤ × ℤ) : pos y 0 = 0 := by simp [pos]
 variable {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)]
     {X : ℕ → Ω → ℤ × ℤ}
 
@@ -2728,16 +2577,12 @@ lemma prob_pos_ge (hX : IsSimpleRandomWalkSteps X) :
         have : path X ω t = e := h2
         rw [h1, this]; abel
       rcases hω with ((h | h) | h) | h <;> exact key _ h
-    have hd : ∀ e e', e ≠ e' → Disjoint (E e) (E e') := by
-      intro e e' hne
-      rw [Set.disjoint_left]
-      rintro ω ⟨-, h1⟩ ⟨-, h2⟩
-      exact hne ((show path X ω t = e from h1).symm.trans h2)
+    have hd : ∀ e e', e ≠ e' → Disjoint (E e) (E e') := by grind
     have hsum : ℙ (E (1, 0)) + ℙ (E (-1, 0)) + ℙ (E (0, 1)) + ℙ (E (0, -1)) ≤
         ℙ {ω | pos (path X ω) (t + 1) = x} := by
       refine le_trans (le_of_eq ?_) (measure_mono hsub)
       rw [measure_union _ (hEm _), measure_union _ (hEm _), measure_union _ (hEm _)]
-      · exact hd _ _ (by decide)
+      · grind
       · exact Disjoint.union_left (hd _ _ (by decide)) (hd _ _ (by decide))
       · exact Disjoint.union_left (Disjoint.union_left (hd _ _ (by decide))
           (hd _ _ (by decide))) (hd _ _ (by decide))
@@ -3045,8 +2890,8 @@ lemma green_gap (hX : IsSimpleRandomWalkSteps X) {n d : ℕ} (hd : 4 ≤ d) (hdn
 end OMA.AxisGreen
 
 open OMA.AxisGreen Real
+open OMA.H1Proof (pos sh path Det pos_shift pos_congr meas_window sh_zero path_eq stepsF steps_eq prob_step prob_step_eq prob_step_bad pos_succ cb_sq_le pos_zero)
 
--- Credit: @MrSeizy
 lemma h2_h1_solution : OMA.R_Erdos1164_erdos_1164_R1_H2_R1.H1 := by
   refine ⟨1 / (8 * π), by positivity, ?_⟩
   intro Ω _ _ X hX n d hd hdn a ha had
@@ -3087,65 +2932,25 @@ open scoped ENNReal
 open Erdos1165
 
 namespace OMA.DiscountedCover
-
-/-- Partial sums of a step sequence. -/
-def pos (y : ℕ → ℤ × ℤ) (t : ℕ) : ℤ × ℤ := ∑ i ∈ Finset.range t, y i
-
-def sh (t : ℕ) (y : ℕ → ℤ × ℤ) : ℕ → ℤ × ℤ := fun i ↦ y (t + i)
-
-def path {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) (ω : Ω) : ℕ → ℤ × ℤ := fun i ↦ X i ω
-
-/-- `A` depends only on the first `m` coordinates. -/
-def Det (m : ℕ) (A : Set (ℕ → ℤ × ℤ)) : Prop :=
-  ∀ y y' : ℕ → ℤ × ℤ, (∀ i < m, y i = y' i) → y ∈ A → y' ∈ A
-
-lemma pos_shift (y : ℕ → ℤ × ℤ) (t s : ℕ) : pos y (t + s) = pos y t + pos (sh t y) s :=
-  Finset.sum_range_add _ _ _
-
-lemma pos_congr {y y' : ℕ → ℤ × ℤ} {m t : ℕ} (h : ∀ i < m, y i = y' i) (ht : t ≤ m) :
-    pos y t = pos y' t :=
-  Finset.sum_congr rfl fun i hi ↦ h i (by rw [Finset.mem_range] at hi; omega)
+export OMA.H1Proof (pos sh path Det pos_shift pos_congr meas_window sh_zero path_eq)
 
 /-- extension by zero of a finite window -/
 def ext (m : ℕ) (z : Fin m → ℤ × ℤ) : ℕ → ℤ × ℤ := fun i ↦ if h : i < m then z ⟨i, h⟩ else 0
 
-lemma map_window {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)]
-    {X : ℕ → Ω → ℤ × ℤ} (hX : IsSimpleRandomWalkSteps X) (n j : ℕ) :
-    Measure.map (fun ω (i : Fin n) ↦ X (j + i) ω) ℙ =
-      Measure.pi (fun _ : Fin n ↦ Measure.map (X 0) ℙ) := by
-  have hind : ProbabilityTheory.iIndepFun (fun i : Fin n ↦ X (j + i)) ℙ :=
-    hX.indep.precomp (g := fun i : Fin n ↦ j + (i : ℕ)) fun a b h ↦ Fin.ext (by simpa using h)
-  rw [(ProbabilityTheory.iIndepFun_iff_map_fun_eq_pi_map
-    fun i ↦ (hX.measurable _).aemeasurable).mp hind]
-  congr 1
-  funext i
-  exact Eq.trans (hX.isUniform (j + i)) (Eq.symm (hX.isUniform 0))
+alias map_window := OMA.H1Proof.map_window
 
 lemma det_pre {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {m : ℕ} {A : Set (ℕ → ℤ × ℤ)} (hA : Det m A)
     (j : ℕ) : {ω | sh j (path X ω) ∈ A} =
       (fun ω (i : Fin m) ↦ X (j + i) ω) ⁻¹' {z | ext m z ∈ A} := by
   ext ω
   simp only [Set.mem_ofPred_eq, Set.mem_preimage]
-  constructor
-  · exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
-  · exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
-
-lemma meas_window {Ω : Type} [MeasureSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
-    (hX : IsSimpleRandomWalkSteps X) (m j : ℕ) :
-    Measurable (fun ω (i : Fin m) ↦ X (j + i) ω) :=
-  measurable_pi_iff.mpr fun _ ↦ hX.measurable _
+  constructor <;> exact hA _ _ fun i hi ↦ by simp [ext, hi, sh, path]
 
 lemma det_meas {Ω : Type} [MeasureSpace Ω] {X : ℕ → Ω → ℤ × ℤ}
     (hX : IsSimpleRandomWalkSteps X) {m : ℕ} {A : Set (ℕ → ℤ × ℤ)} (hA : Det m A) (j : ℕ) :
     MeasurableSet {ω | sh j (path X ω) ∈ A} := by
   rw [det_pre X hA j]
   exact meas_window hX m j (Set.to_countable _).measurableSet
-
-lemma sh_zero (y : ℕ → ℤ × ℤ) : sh 0 y = y := funext fun i ↦ by simp [sh]
-
-lemma path_eq {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) (A : Set (ℕ → ℤ × ℤ)) :
-    {ω | path X ω ∈ A} = {ω | sh 0 (path X ω) ∈ A} := by
-  simp only [sh_zero]
 
 /-- fixed-time Markov property: shifting does not change probabilities -/
 lemma prob_shift {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)]
@@ -3161,9 +2966,7 @@ lemma preA {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {t : ℕ} {A : Set (ℕ �
       {z | (fun i ↦ if h : i ∈ Finset.range t then z ⟨i, h⟩ else 0) ∈ A} := by
   ext ω
   simp only [Set.mem_ofPred_eq, Set.mem_preimage]
-  constructor
-  · exact hA _ _ fun i hi ↦ by simp [hi, path]
-  · exact hA _ _ fun i hi ↦ by simp [hi, path]
+  constructor <;> exact hA _ _ fun i hi ↦ by simp [hi, path]
 
 lemma preB {Ω : Type} (X : ℕ → Ω → ℤ × ℤ) {t s : ℕ} {B : Set (ℕ → ℤ × ℤ)} (hB : Det s B) :
     {ω | sh t (path X ω) ∈ B} = (fun ω (i : Finset.Ico t (t + s)) ↦ X i ω) ⁻¹'
@@ -3304,7 +3107,7 @@ lemma first_split {A : Finset Site} {z : Site} (hz : z ∈ A) {t : ℕ} :
   apply hf.2 (max i k) (max_lt hi hk)
   intro x hx
   by_cases h : x = z
-  · exact ⟨k, le_max_right .., he'.trans h.symm⟩
+  · grind
   · obtain ⟨a, ha, he⟩ := hd x (Finset.mem_erase.mpr ⟨h, hx⟩)
     exact ⟨a, ha.trans (le_max_left ..), he⟩
 
@@ -3575,9 +3378,9 @@ lemma weight_bound (hX : IsSimpleRandomWalkSteps X) {S : Finset Site} (h0 : 0 �
     have h0A : 0 ∉ A := fun h ↦ h0 (hA h)
     have hrec := recurrence (n := n) hX ha h0A hs hq hq' (fun z hz w hw ↦ by
       apply hh z (hA hz) w
-      · exact Finset.insert_subset_insert 0 (Finset.erase_subset _ _ |>.trans hA) hw
+      · grind
       · rcases Finset.mem_insert.mp hw with rfl | hw'
-        · exact fun he ↦ h0A (he ▸ hz)
+        · grind
         · exact Finset.ne_of_mem_erase hw')
     have he (z : Site) (hz : z ∈ A) :
         weight X s n (first (A.erase z)) ≤ Real.exp (-q*Real.log A.card) := by
@@ -3621,6 +3424,7 @@ lemma discount_quarter (n : ℕ) (hn : 2 ≤ n) : 1/4 ≤ (1 - (1 : ℝ)/n)^n :=
 end OMA.DiscountedCover
 
 open OMA.DiscountedCover
+open OMA.H1Proof (pos sh path Det pos_shift pos_congr meas_window sh_zero path_eq)
 
 lemma h2_h2_solution : OMA.R_Erdos1164_erdos_1164_R1_H2_R1.H2 := by
   intro Ω _ _ X hX n hn S hS h0 q hq hq' hh

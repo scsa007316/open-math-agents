@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a350400_R1_H1_R1_H3_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 65536 in
+section
 
 /-! Prime sieve adapted from the merged A350399 H1 proof by LordMike (KT_Tools). -/
 namespace A350400Certificate
@@ -14,12 +18,8 @@ theorem allBelow_spec (p : ℕ → Bool) (n : ℕ) :
   | succ n ih =>
     simp only [allBelow, Bool.and_eq_true, ih]
     constructor
-    · rintro ⟨h1, h2⟩ x hx
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hx with h | h
-      · exact h2 x h
-      · exact h ▸ h1
-    · intro h
-      exact ⟨h n (Nat.lt_succ_self n), fun x hx => h x (Nat.lt_succ_of_lt hx)⟩
+    · grind
+    · grind
 
 /-- Bits at the multiples of `p` below `p * 2 ^ j`. -/
 def dbl (p : ℕ) : ℕ → ℕ
@@ -132,7 +132,7 @@ theorem sieve_spec (N B : ℕ) (L : List ℕ) (h : sieveOK N B L = true) (i : �
     have hqL : q ∈ L := by
       rcases hA q hqB with (h | h) | h
       · have := hq.two_le; omega
-      · exact absurd hq (sound q h)
+      · grind
       · exact h
     have hne : q ≠ i := fun e => hnp (e ▸ hq)
     obtain ⟨m, hm⟩ := hqd
@@ -140,20 +140,17 @@ theorem sieve_spec (N B : ℕ) (L : List ℕ) (h : sieveOK N B L = true) (i : �
       rcases m with _ | _ | m
       · simp at hm; omega
       · simp at hm; omega
-      · rw [hm]; nlinarith [hq.two_le]
+      · grind
     have hN := (hL q hqL).2
     have : (cm N L).testBit i = true :=
       (cm_testBit N L hpos i).2 ⟨q, hqL, hm2, ⟨m, hm⟩, by omega⟩
     rw [hf] at this
     cases this
-  · intro hpr
-    by_contra hc
-    exact sound i (by simpa using hc) hpr
+  · grind
 
 theorem testBit_eq_shift (M i : ℕ) : M.testBit i = decide (Nat.mod (Nat.shiftRight M i) 2 = 1) := by
   rw [Nat.testBit_eq_decide_div_mod_eq, ← Nat.shiftRight_eq_div_pow]
   rfl
-
 
 def primeBit (mask i : ℕ) : Bool :=
   Nat.blt 1 i && Nat.beq (Nat.mod (Nat.shiftRight mask i) 2) 0
@@ -187,7 +184,7 @@ theorem count_eq_card (test : ℕ → Bool) (n : ℕ) :
   | succ n ih =>
     rw [count, ih, Finset.range_add_one, Finset.filter_insert]
     by_cases h : test n = true
-    · simp [h, Finset.card_insert_of_notMem, Finset.mem_filter]
+    · grind
     · simp [h]
 
 def residueTest (mask k p : ℕ) : Bool :=
@@ -344,8 +341,6 @@ private def primes0 : List ℕ := [
   3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923,
   3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057,
   4073, 4079, 4091, 4093]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered0 : (List.range' 0 4096).filter (primeBit mask) = primes0 := by
   have h : withVal mask (fun m => (List.range' 0 4096).filter (primeBit m)) = primes0 := by
     decide +kernel
@@ -381,8 +376,6 @@ private def primes1 : List ℕ := [
   7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853, 7867, 7873, 7877, 7879,
   7883, 7901, 7907, 7919, 7927, 7933, 7937, 7949, 7951, 7963, 7993, 8009, 8011, 8017, 8039, 8053,
   8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8147, 8161, 8167, 8171, 8179, 8191]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered1 : (List.range' 4096 4096).filter (primeBit mask) = primes1 := by
   have h : withVal mask (fun m => (List.range' 4096 4096).filter (primeBit m)) = primes1 := by
     decide +kernel
@@ -417,8 +410,6 @@ private def primes2 : List ℕ := [
   11927, 11933, 11939, 11941, 11953, 11959, 11969, 11971, 11981, 11987, 12007, 12011, 12037, 12041, 12043, 12049,
   12071, 12073, 12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157, 12161, 12163, 12197, 12203, 12211,
   12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered2 : (List.range' 8192 4096).filter (primeBit mask) = primes2 := by
   have h : withVal mask (fun m => (List.range' 8192 4096).filter (primeBit m)) = primes2 := by
     decide +kernel
@@ -452,8 +443,6 @@ private def primes3 : List ℕ := [
   15907, 15913, 15919, 15923, 15937, 15959, 15971, 15973, 15991, 16001, 16007, 16033, 16057, 16061, 16063, 16067,
   16069, 16073, 16087, 16091, 16097, 16103, 16111, 16127, 16139, 16141, 16183, 16187, 16189, 16193, 16217, 16223,
   16229, 16231, 16249, 16253, 16267, 16273, 16301, 16319, 16333, 16339, 16349, 16361, 16363, 16369, 16381]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered3 : (List.range' 12288 4096).filter (primeBit mask) = primes3 := by
   have h : withVal mask (fun m => (List.range' 12288 4096).filter (primeBit m)) = primes3 := by
     decide +kernel
@@ -486,8 +475,6 @@ private def primes4 : List ℕ := [
   20063, 20071, 20089, 20101, 20107, 20113, 20117, 20123, 20129, 20143, 20147, 20149, 20161, 20173, 20177, 20183,
   20201, 20219, 20231, 20233, 20249, 20261, 20269, 20287, 20297, 20323, 20327, 20333, 20341, 20347, 20353, 20357,
   20359, 20369, 20389, 20393, 20399, 20407, 20411, 20431, 20441, 20443, 20477, 20479]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered4 : (List.range' 16384 4096).filter (primeBit mask) = primes4 := by
   have h : withVal mask (fun m => (List.range' 16384 4096).filter (primeBit m)) = primes4 := by
     decide +kernel
@@ -520,8 +507,6 @@ private def primes5 : List ℕ := [
   24097, 24103, 24107, 24109, 24113, 24121, 24133, 24137, 24151, 24169, 24179, 24181, 24197, 24203, 24223, 24229,
   24239, 24247, 24251, 24281, 24317, 24329, 24337, 24359, 24371, 24373, 24379, 24391, 24407, 24413, 24419, 24421,
   24439, 24443, 24469, 24473, 24481, 24499, 24509, 24517, 24527, 24533, 24547, 24551, 24571]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered5 : (List.range' 20480 4096).filter (primeBit mask) = primes5 := by
   have h : withVal mask (fun m => (List.range' 20480 4096).filter (primeBit m)) = primes5 := by
     decide +kernel
@@ -553,8 +538,6 @@ private def primes6 : List ℕ := [
   28277, 28279, 28283, 28289, 28297, 28307, 28309, 28319, 28349, 28351, 28387, 28393, 28403, 28409, 28411, 28429,
   28433, 28439, 28447, 28463, 28477, 28493, 28499, 28513, 28517, 28537, 28541, 28547, 28549, 28559, 28571, 28573,
   28579, 28591, 28597, 28603, 28607, 28619, 28621, 28627, 28631, 28643, 28649, 28657, 28661, 28663, 28669]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered6 : (List.range' 24576 4096).filter (primeBit mask) = primes6 := by
   have h : withVal mask (fun m => (List.range' 24576 4096).filter (primeBit m)) = primes6 := by
     decide +kernel
@@ -586,8 +569,6 @@ private def primes7 : List ℕ := [
   32401, 32411, 32413, 32423, 32429, 32441, 32443, 32467, 32479, 32491, 32497, 32503, 32507, 32531, 32533, 32537,
   32561, 32563, 32569, 32573, 32579, 32587, 32603, 32609, 32611, 32621, 32633, 32647, 32653, 32687, 32693, 32707,
   32713, 32717, 32719, 32749]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered7 : (List.range' 28672 4096).filter (primeBit mask) = primes7 := by
   have h : withVal mask (fun m => (List.range' 28672 4096).filter (primeBit m)) = primes7 := by
     decide +kernel
@@ -619,8 +600,6 @@ private def primes8 : List ℕ := [
   36467, 36469, 36473, 36479, 36493, 36497, 36523, 36527, 36529, 36541, 36551, 36559, 36563, 36571, 36583, 36587,
   36599, 36607, 36629, 36637, 36643, 36653, 36671, 36677, 36683, 36691, 36697, 36709, 36713, 36721, 36739, 36749,
   36761, 36767, 36779, 36781, 36787, 36791, 36793, 36809, 36821, 36833, 36847, 36857]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered8 : (List.range' 32768 4096).filter (primeBit mask) = primes8 := by
   have h : withVal mask (fun m => (List.range' 32768 4096).filter (primeBit m)) = primes8 := by
     decide +kernel
@@ -651,8 +630,6 @@ private def primes9 : List ℕ := [
   40493, 40499, 40507, 40519, 40529, 40531, 40543, 40559, 40577, 40583, 40591, 40597, 40609, 40627, 40637, 40639,
   40693, 40697, 40699, 40709, 40739, 40751, 40759, 40763, 40771, 40787, 40801, 40813, 40819, 40823, 40829, 40841,
   40847, 40849, 40853, 40867, 40879, 40883, 40897, 40903, 40927, 40933, 40939, 40949]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered9 : (List.range' 36864 4096).filter (primeBit mask) = primes9 := by
   have h : withVal mask (fun m => (List.range' 36864 4096).filter (primeBit m)) = primes9 := by
     decide +kernel
@@ -684,8 +661,6 @@ private def primes10 : List ℕ := [
   44647, 44651, 44657, 44683, 44687, 44699, 44701, 44711, 44729, 44741, 44753, 44771, 44773, 44777, 44789, 44797,
   44809, 44819, 44839, 44843, 44851, 44867, 44879, 44887, 44893, 44909, 44917, 44927, 44939, 44953, 44959, 44963,
   44971, 44983, 44987, 45007, 45013, 45053]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered10 : (List.range' 40960 4096).filter (primeBit mask) = primes10 := by
   have h : withVal mask (fun m => (List.range' 40960 4096).filter (primeBit m)) = primes10 := by
     decide +kernel
@@ -716,8 +691,6 @@ private def primes11 : List ℕ := [
   48779, 48781, 48787, 48799, 48809, 48817, 48821, 48823, 48847, 48857, 48859, 48869, 48871, 48883, 48889, 48907,
   48947, 48953, 48973, 48989, 48991, 49003, 49009, 49019, 49031, 49033, 49037, 49043, 49057, 49069, 49081, 49103,
   49109, 49117, 49121, 49123, 49139]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered11 : (List.range' 45056 4096).filter (primeBit mask) = primes11 := by
   have h : withVal mask (fun m => (List.range' 45056 4096).filter (primeBit m)) = primes11 := by
     decide +kernel
@@ -748,8 +721,6 @@ private def primes12 : List ℕ := [
   52783, 52807, 52813, 52817, 52837, 52859, 52861, 52879, 52883, 52889, 52901, 52903, 52919, 52937, 52951, 52957,
   52963, 52967, 52973, 52981, 52999, 53003, 53017, 53047, 53051, 53069, 53077, 53087, 53089, 53093, 53101, 53113,
   53117, 53129, 53147, 53149, 53161, 53171, 53173, 53189, 53197, 53201, 53231, 53233, 53239]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered12 : (List.range' 49152 4096).filter (primeBit mask) = primes12 := by
   have h : withVal mask (fun m => (List.range' 49152 4096).filter (primeBit m)) = primes12 := by
     decide +kernel
@@ -780,8 +751,6 @@ private def primes13 : List ℕ := [
   56897, 56909, 56911, 56921, 56923, 56929, 56941, 56951, 56957, 56963, 56983, 56989, 56993, 56999, 57037, 57041,
   57047, 57059, 57073, 57077, 57089, 57097, 57107, 57119, 57131, 57139, 57143, 57149, 57163, 57173, 57179, 57191,
   57193, 57203, 57221, 57223, 57241, 57251, 57259, 57269, 57271, 57283, 57287, 57301, 57329, 57331]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered13 : (List.range' 53248 4096).filter (primeBit mask) = primes13 := by
   have h : withVal mask (fun m => (List.range' 53248 4096).filter (primeBit m)) = primes13 := by
     decide +kernel
@@ -811,8 +780,6 @@ private def primes14 : List ℕ := [
   60889, 60899, 60901, 60913, 60917, 60919, 60923, 60937, 60943, 60953, 60961, 61001, 61007, 61027, 61031, 61043,
   61051, 61057, 61091, 61099, 61121, 61129, 61141, 61151, 61153, 61169, 61211, 61223, 61231, 61253, 61261, 61283,
   61291, 61297, 61331, 61333, 61339, 61343, 61357, 61363, 61379, 61381, 61403, 61409, 61417]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered14 : (List.range' 57344 4096).filter (primeBit mask) = primes14 := by
   have h : withVal mask (fun m => (List.range' 57344 4096).filter (primeBit m)) = primes14 := by
     decide +kernel
@@ -842,8 +809,6 @@ private def primes15 : List ℕ := [
   65063, 65071, 65089, 65099, 65101, 65111, 65119, 65123, 65129, 65141, 65147, 65167, 65171, 65173, 65179, 65183,
   65203, 65213, 65239, 65257, 65267, 65269, 65287, 65293, 65309, 65323, 65327, 65353, 65357, 65371, 65381, 65393,
   65407, 65413, 65419, 65423, 65437, 65447, 65449, 65479, 65497, 65519, 65521]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered15 : (List.range' 61440 4096).filter (primeBit mask) = primes15 := by
   have h : withVal mask (fun m => (List.range' 61440 4096).filter (primeBit m)) = primes15 := by
     decide +kernel
@@ -873,8 +838,6 @@ private def primes16 : List ℕ := [
   69109, 69119, 69127, 69143, 69149, 69151, 69163, 69191, 69193, 69197, 69203, 69221, 69233, 69239, 69247, 69257,
   69259, 69263, 69313, 69317, 69337, 69341, 69371, 69379, 69383, 69389, 69401, 69403, 69427, 69431, 69439, 69457,
   69463, 69467, 69473, 69481, 69491, 69493, 69497, 69499, 69539, 69557, 69593, 69623]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered16 : (List.range' 65536 4096).filter (primeBit mask) = primes16 := by
   have h : withVal mask (fun m => (List.range' 65536 4096).filter (primeBit m)) = primes16 := by
     decide +kernel
@@ -905,8 +868,6 @@ private def primes17 : List ℕ := [
   73331, 73351, 73361, 73363, 73369, 73379, 73387, 73417, 73421, 73433, 73453, 73459, 73471, 73477, 73483, 73517,
   73523, 73529, 73547, 73553, 73561, 73571, 73583, 73589, 73597, 73607, 73609, 73613, 73637, 73643, 73651, 73673,
   73679, 73681, 73693, 73699, 73709, 73721, 73727]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered17 : (List.range' 69632 4096).filter (primeBit mask) = primes17 := by
   have h : withVal mask (fun m => (List.range' 69632 4096).filter (primeBit m)) = primes17 := by
     decide +kernel
@@ -936,8 +897,6 @@ private def primes18 : List ℕ := [
   77369, 77377, 77383, 77417, 77419, 77431, 77447, 77471, 77477, 77479, 77489, 77491, 77509, 77513, 77521, 77527,
   77543, 77549, 77551, 77557, 77563, 77569, 77573, 77587, 77591, 77611, 77617, 77621, 77641, 77647, 77659, 77681,
   77687, 77689, 77699, 77711, 77713, 77719, 77723, 77731, 77743, 77747, 77761, 77773, 77783, 77797, 77801, 77813]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered18 : (List.range' 73728 4096).filter (primeBit mask) = primes18 := by
   have h : withVal mask (fun m => (List.range' 73728 4096).filter (primeBit m)) = primes18 := by
     decide +kernel
@@ -967,8 +926,6 @@ private def primes19 : List ℕ := [
   81463, 81509, 81517, 81527, 81533, 81547, 81551, 81553, 81559, 81563, 81569, 81611, 81619, 81629, 81637, 81647,
   81649, 81667, 81671, 81677, 81689, 81701, 81703, 81707, 81727, 81737, 81749, 81761, 81769, 81773, 81799, 81817,
   81839, 81847, 81853, 81869, 81883, 81899, 81901, 81919]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered19 : (List.range' 77824 4096).filter (primeBit mask) = primes19 := by
   have h : withVal mask (fun m => (List.range' 77824 4096).filter (primeBit m)) = primes19 := by
     decide +kernel
@@ -998,8 +955,6 @@ private def primes20 : List ℕ := [
   85601, 85607, 85619, 85621, 85627, 85639, 85643, 85661, 85667, 85669, 85691, 85703, 85711, 85717, 85733, 85751,
   85781, 85793, 85817, 85819, 85829, 85831, 85837, 85843, 85847, 85853, 85889, 85903, 85909, 85931, 85933, 85991,
   85999, 86011]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem covered20 : (List.range' 81920 4096).filter (primeBit mask) = primes20 := by
   have h : withVal mask (fun m => (List.range' 81920 4096).filter (primeBit m)) = primes20 := by
     decide +kernel
@@ -1037,7 +992,7 @@ private def batchOK (mask start len : ℕ) (ks : Array ℕ) : Bool :=
 
 private theorem batch_sound {start len : ℕ} {ks : Array ℕ}
     (check : withVal mask (fun m => batchOK m start len ks) = true)
-    (n : ℕ) (hl : start ≤ n) (hu : n < start + len) :
+    (n : ℕ) (hl : start ≤ n := by omega) (hu : n < start + len := by omega) :
     ∃ k : ℕ, 0 < k ∧ OMA.S_oeis_a350400.b k = n := by
   rw [withVal_eq, batchOK, allBelow_spec] at check
   have h := check (n - start) (by omega)
@@ -1045,194 +1000,130 @@ private theorem batch_sound {start len : ℕ} {ks : Array ℕ}
   exact witnessOK_sound sieveChecked (by decide) cover h
 
 private def witnessBatch0 : Array ℕ := #[49035, 79845]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked0 : withVal mask (fun m => batchOK m 816 2 witnessBatch0) = true := by
   decide +kernel
 
 private def witnessBatch1 : Array ℕ := #[40950, 41895]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked1 : withVal mask (fun m => batchOK m 818 2 witnessBatch1) = true := by
   decide +kernel
 
 private def witnessBatch2 : Array ℕ := #[47040, 50085]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked2 : withVal mask (fun m => batchOK m 820 2 witnessBatch2) = true := by
   decide +kernel
 
 private def witnessBatch3 : Array ℕ := #[49245, 57255]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked3 : withVal mask (fun m => batchOK m 822 2 witnessBatch3) = true := by
   decide +kernel
 
 private def witnessBatch4 : Array ℕ := #[50400, 51450]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked4 : withVal mask (fun m => batchOK m 824 2 witnessBatch4) = true := by
   decide +kernel
 
 private def witnessBatch5 : Array ℕ := #[51030, 45675]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked5 : withVal mask (fun m => batchOK m 826 2 witnessBatch5) = true := by
   decide +kernel
 
 private def witnessBatch6 : Array ℕ := #[55230, 51480]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked6 : withVal mask (fun m => batchOK m 828 2 witnessBatch6) = true := by
   decide +kernel
 
 private def witnessBatch7 : Array ℕ := #[67485, 40755]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked7 : withVal mask (fun m => batchOK m 830 2 witnessBatch7) = true := by
   decide +kernel
 
 private def witnessBatch8 : Array ℕ := #[48720, 58140]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked8 : withVal mask (fun m => batchOK m 832 2 witnessBatch8) = true := by
   decide +kernel
 
 private def witnessBatch9 : Array ℕ := #[76275, 42840]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked9 : withVal mask (fun m => batchOK m 834 2 witnessBatch9) = true := by
   decide +kernel
 
 private def witnessBatch10 : Array ℕ := #[56490, 43680]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked10 : withVal mask (fun m => batchOK m 836 2 witnessBatch10) = true := by
   decide +kernel
 
 private def witnessBatch11 : Array ℕ := #[51555, 56070]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked11 : withVal mask (fun m => batchOK m 838 2 witnessBatch11) = true := by
   decide +kernel
 
 private def witnessBatch12 : Array ℕ := #[65715, 41580]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked12 : withVal mask (fun m => batchOK m 840 2 witnessBatch12) = true := by
   decide +kernel
 
 private def witnessBatch13 : Array ℕ := #[49350, 51135]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked13 : withVal mask (fun m => batchOK m 842 2 witnessBatch13) = true := by
   decide +kernel
 
 private def witnessBatch14 : Array ℕ := #[59235, 53445]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked14 : withVal mask (fun m => batchOK m 844 2 witnessBatch14) = true := by
   decide +kernel
 
 private def witnessBatch15 : Array ℕ := #[63195, 33495]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked15 : withVal mask (fun m => batchOK m 846 2 witnessBatch15) = true := by
   decide +kernel
 
 private def witnessBatch16 : Array ℕ := #[63375, 66825]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked16 : withVal mask (fun m => batchOK m 848 2 witnessBatch16) = true := by
   decide +kernel
 
 private def witnessBatch17 : Array ℕ := #[56355, 65325]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked17 : withVal mask (fun m => batchOK m 850 2 witnessBatch17) = true := by
   decide +kernel
 
 private def witnessBatch18 : Array ℕ := #[82230, 52815]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked18 : withVal mask (fun m => batchOK m 852 2 witnessBatch18) = true := by
   decide +kernel
 
 private def witnessBatch19 : Array ℕ := #[77040, 50925]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked19 : withVal mask (fun m => batchOK m 854 2 witnessBatch19) = true := by
   decide +kernel
 
 private def witnessBatch20 : Array ℕ := #[48825, 65010]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked20 : withVal mask (fun m => batchOK m 856 2 witnessBatch20) = true := by
   decide +kernel
 
 private def witnessBatch21 : Array ℕ := #[56280, 46200]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked21 : withVal mask (fun m => batchOK m 858 2 witnessBatch21) = true := by
   decide +kernel
 
 private def witnessBatch22 : Array ℕ := #[56925, 55650]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked22 : withVal mask (fun m => batchOK m 860 2 witnessBatch22) = true := by
   decide +kernel
 
 private def witnessBatch23 : Array ℕ := #[40425, 61050]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked23 : withVal mask (fun m => batchOK m 862 2 witnessBatch23) = true := by
   decide +kernel
 
 private def witnessBatch24 : Array ℕ := #[59280, 42315]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked24 : withVal mask (fun m => batchOK m 864 2 witnessBatch24) = true := by
   decide +kernel
 
 private def witnessBatch25 : Array ℕ := #[54075, 52500]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked25 : withVal mask (fun m => batchOK m 866 2 witnessBatch25) = true := by
   decide +kernel
 
 private def witnessBatch26 : Array ℕ := #[60390, 82890]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked26 : withVal mask (fun m => batchOK m 868 2 witnessBatch26) = true := by
   decide +kernel
 
 private def witnessBatch27 : Array ℕ := #[66975, 59565]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked27 : withVal mask (fun m => batchOK m 870 2 witnessBatch27) = true := by
   decide +kernel
 
 private def witnessBatch28 : Array ℕ := #[53025, 70686]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked28 : withVal mask (fun m => batchOK m 872 2 witnessBatch28) = true := by
   decide +kernel
 
 private def witnessBatch29 : Array ℕ := #[54390, 65550]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked29 : withVal mask (fun m => batchOK m 874 2 witnessBatch29) = true := by
   decide +kernel
 
 private def witnessBatch30 : Array ℕ := #[67815, 73695]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked30 : withVal mask (fun m => batchOK m 876 2 witnessBatch30) = true := by
   decide +kernel
 
 private def witnessBatch31 : Array ℕ := #[68820, 84795]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 private theorem checked31 : withVal mask (fun m => batchOK m 878 2 witnessBatch31) = true := by
   decide +kernel
 
@@ -1242,35 +1133,35 @@ theorem OMA.solution : OMA.R_oeis_a350400_R1_H1_R1_H3_R1.H2 := by
       ∃ j : ℕ, 408 ≤ j ∧ j ≤ 439 ∧ j * 2 ≤ n ∧ n < (j + 1) * 2 :=
     ⟨n / 2, by omega, by omega, by omega, by omega⟩
   interval_cases j
-  · exact batch_sound checked0 n (by omega) (by omega)
-  · exact batch_sound checked1 n (by omega) (by omega)
-  · exact batch_sound checked2 n (by omega) (by omega)
-  · exact batch_sound checked3 n (by omega) (by omega)
-  · exact batch_sound checked4 n (by omega) (by omega)
-  · exact batch_sound checked5 n (by omega) (by omega)
-  · exact batch_sound checked6 n (by omega) (by omega)
-  · exact batch_sound checked7 n (by omega) (by omega)
-  · exact batch_sound checked8 n (by omega) (by omega)
-  · exact batch_sound checked9 n (by omega) (by omega)
-  · exact batch_sound checked10 n (by omega) (by omega)
-  · exact batch_sound checked11 n (by omega) (by omega)
-  · exact batch_sound checked12 n (by omega) (by omega)
-  · exact batch_sound checked13 n (by omega) (by omega)
-  · exact batch_sound checked14 n (by omega) (by omega)
-  · exact batch_sound checked15 n (by omega) (by omega)
-  · exact batch_sound checked16 n (by omega) (by omega)
-  · exact batch_sound checked17 n (by omega) (by omega)
-  · exact batch_sound checked18 n (by omega) (by omega)
-  · exact batch_sound checked19 n (by omega) (by omega)
-  · exact batch_sound checked20 n (by omega) (by omega)
-  · exact batch_sound checked21 n (by omega) (by omega)
-  · exact batch_sound checked22 n (by omega) (by omega)
-  · exact batch_sound checked23 n (by omega) (by omega)
-  · exact batch_sound checked24 n (by omega) (by omega)
-  · exact batch_sound checked25 n (by omega) (by omega)
-  · exact batch_sound checked26 n (by omega) (by omega)
-  · exact batch_sound checked27 n (by omega) (by omega)
-  · exact batch_sound checked28 n (by omega) (by omega)
-  · exact batch_sound checked29 n (by omega) (by omega)
-  · exact batch_sound checked30 n (by omega) (by omega)
-  · exact batch_sound checked31 n (by omega) (by omega)
+  · exact batch_sound checked0 n
+  · exact batch_sound checked1 n
+  · exact batch_sound checked2 n
+  · exact batch_sound checked3 n
+  · exact batch_sound checked4 n
+  · exact batch_sound checked5 n
+  · exact batch_sound checked6 n
+  · exact batch_sound checked7 n
+  · exact batch_sound checked8 n
+  · exact batch_sound checked9 n
+  · exact batch_sound checked10 n
+  · exact batch_sound checked11 n
+  · exact batch_sound checked12 n
+  · exact batch_sound checked13 n
+  · exact batch_sound checked14 n
+  · exact batch_sound checked15 n
+  · exact batch_sound checked16 n
+  · exact batch_sound checked17 n
+  · exact batch_sound checked18 n
+  · exact batch_sound checked19 n
+  · exact batch_sound checked20 n
+  · exact batch_sound checked21 n
+  · exact batch_sound checked22 n
+  · exact batch_sound checked23 n
+  · exact batch_sound checked24 n
+  · exact batch_sound checked25 n
+  · exact batch_sound checked26 n
+  · exact batch_sound checked27 n
+  · exact batch_sound checked28 n
+  · exact batch_sound checked29 n
+  · exact batch_sound checked30 n
+  · exact batch_sound checked31 n

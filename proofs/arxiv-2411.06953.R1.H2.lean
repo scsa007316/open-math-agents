@@ -1,8 +1,9 @@
 import OMAReductions.R_arxiv_2411_06953_R1
 import Mathlib
+set_option maxHeartbeats 1700000 in
+section
 
 -- Step arxiv-2411.06953.R1.H2: hypothesis H2 of reduction arxiv-2411.06953.R1
--- Credit: @sobrien032
 -- Found by GPT-6.3-Astra (gpt-6.3-astra, Codex CLI), Dec 12, 2026.
 
 open Filter Topology Set
@@ -167,7 +168,6 @@ lemma near_of_push (ha : Valid a) (hx : |x| < 1) (hy : |y| < 1)
   apply pair_near (change_valid ha n hd) hw hz hwx hzy hfw hfz
   rintro rfl
   simp [hfw] at hprod
-
 
 lemma Near.symm (h : Near x y) : Near y x := by
   intro ε he
@@ -448,16 +448,6 @@ lemma ev_coeff (ha : Valid a) (hx : |x| < 1) : ev (coeff a) x = F a x := by
   rw [((coeff_bd ha).sum hx).tsum_eq_zero_add]
   simp only [coeff,pow_zero,mul_one]
 
-lemma E_coeff (ha : Valid a) : E (coeff a) ≤ 5 := by
-  have h := summable_geometric_of_lt_one (by norm_num : (0:ℝ) ≤ 4/5) (by norm_num)
-  calc
-    E (coeff a) ≤ ∑' n : ℕ, (4/5 : ℝ)^n := by
-      apply ((coeff_bd ha).sq).tsum_le_tsum _ h
-      intro i
-      apply mul_le_of_le_one_left (by positivity)
-      simpa only [sq_abs,one_pow] using pow_le_pow_left₀ (abs_nonneg _) (coeff_abs ha i) 2
-    _ = 5 := by rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]; norm_num
-
 end Rosler
 namespace Rosler
 
@@ -519,81 +509,8 @@ lemma pull_other (hf : Bd f) (hx : |x| < 1) (hy : |y| < 1) (hne : y ≠ x)
   rw [ev_div hf hx hf0 hy] at hfy
   rw [ev_pull hf hx hy,(mul_eq_zero.mp hfy).resolve_left (sub_ne_zero.mpr hne),mul_zero]
 
-lemma double_transfer (ha : Valid a) (hx : |x| < 1) (hy : |y| < 1)
-    (hne : y ≠ x) (hp : |x*y| ≤ 1/2) (hax : F a x = 0) (hay : F a y = 0)
-    (hcx : ¬ Cross a x) (hcy : ¬ Cross a y) :
-    ev (pull (pull (pull (coeff a) x) x) y) y = 0 := by
-  have hf := coeff_bd ha
-  have hg := hf.pull hx
-  have hk := hg.pull hx
-  have hf0 := (ev_coeff ha hx).trans hax
-  have hfy := (ev_coeff ha hy).trans hay
-  have hg0 := pull_touch ha hx hax hcx
-  have hgy := pull_other hf hx hy hne hf0 hfy
-  have hky := pull_other hg hx hy hne hg0 hgy
-  have h1 : 1 + -5/4*x*y ≠ 0 := by
-    linarith [(abs_le.mp hp).2]
-  have h2 : (y-x)^2 * ev (divRoot (pull (pull (coeff a) x) x) y) y = 0 := by
-    apply touch_zero (u := fun t => (t-x)^2 * ev (divRoot (pull (pull (coeff a) x) x) y) t)
-      (w := fun t => (1 + -5/4*x*t)^2) hy hcy
-    · exact (continuousAt_id.sub continuousAt_const |>.pow 2).mul ((hk.divRoot hy).cont hy)
-    · fun_prop
-    · exact pow_ne_zero _ h1
-    · intro t ht
-      rw [← ev_coeff ha ht]
-      have hh1 := ev_div hf hx hf0 ht
-      have hh2 := ev_div hg hx hg0 ht
-      have hh3 := ev_div hk hy hky ht
-      have hh4 := ev_pull hf hx ht
-      have hh5 := ev_pull hg hx ht
-      linear_combination (1 + -5/4*x*t)^2 * hh1 - (t-x)*(1 + -5/4*x*t) * hh4 +
-        (t-x)*(1 + -5/4*x*t) * hh2 - (t-x)^2 * hh5 + (t-x)^2 * hh3
-  rw [ev_pull hk hy hy,(mul_eq_zero.mp h2).resolve_left (pow_ne_zero _ (sub_ne_zero.mpr hne)),mul_zero]
-
 end Rosler
 
-namespace Rosler
-
-variable {x y : ℝ} {a : ℕ → ℤ}
-
-lemma four_estimate (x y v : ℝ) (hp : |x*y| ≤ 1/2)
-    (hv : (4/5)^4 * v^2 ≤ 5) (h : 1 = (x*y)^2 * v) : False := by
-  have hp2 : (x*y)^4 ≤ (1/2 : ℝ)^4 := by
-    simpa only [← abs_pow, abs_of_nonneg (show 0 ≤ (x*y)^4 by positivity)] using
-      pow_le_pow_left₀ (abs_nonneg (x*y)) hp 4
-  have h3 := mul_le_mul_of_nonneg_right hp2 (sq_nonneg v)
-  have h4 : (x*y)^4 * v^2 = 1 := by
-    calc
-      _ = ((x*y)^2 * v)^2 := by ring
-      _ = 1 := by rw [← h,one_pow]
-  linarith
-
-lemma one_crosses (ha : Valid a) (hx : |x| < 1) (hy : |y| < 1)
-    (hne : x ≠ y) (hp : |x*y| ≤ 1/2) (hax : F a x = 0) (hay : F a y = 0) :
-    Cross a x ∨ Cross a y := by
-  by_contra! hn
-  have hf := coeff_bd ha
-  have hg := hf.pull hx
-  have hk := hg.pull hx
-  have hl := hk.pull hy
-  have hm := hl.pull hy
-  have hf0 := (ev_coeff ha hx).trans hax
-  have hfy := (ev_coeff ha hy).trans hay
-  have hg0 := pull_touch ha hx hax hn.1
-  have hgy := pull_other hf hx hy hne.symm hf0 hfy
-  have hky := pull_other hg hx hy hne.symm hg0 hgy
-  have hly := double_transfer ha hx hy hne.symm hp hax hay hn.1 hn.2
-  apply four_estimate x y (pull (pull (pull (pull (coeff a) x) x) y) y 0) hp
-  · have he := E_coeff ha
-    rw [E_pull hf hx hf0, E_pull hg hx hg0, E_pull hk hy hky, E_pull hl hy hly] at he
-    linarith [E_lower hm]
-  · calc
-      (1:ℝ) = coeff a 0 := by rfl
-      _ = _ := by
-        rw [const_pull hf hx hf0,const_pull hg hx hg0,const_pull hk hy hky,const_pull hl hy hly]
-        ring
-
-end Rosler
 namespace Rosler
 
 abbrev Bits := ℕ → Bool
@@ -824,28 +741,6 @@ lemma root_half (ha : Valid a) (hx : |x| < 1) (hax : F a x = 0) : 1/2 ≤ |x| :=
     inv_mul_eq_div,le_div_iff₀ (sub_pos.mpr hx)] at ht
   linarith
 
-lemma diagonal_joint (hx : |x| < 1) (hp : 1/2 < |x|) : Joint x x := by
-  by_contra hn
-  obtain ⟨δ,hδ,hg⟩ := gap hx hx hn
-  have hx' := abs_pos.mp (lt_trans (by norm_num : (0:ℝ) < 1/2) hp)
-  have h1 : 1 < 2 * |x| := by linarith
-  obtain ⟨n,hn⟩ := pow_unbounded_of_one_lt (2 * (1-|x|)⁻¹ / δ + 1) h1
-  let m : (Fin n → Bool) → Fin (width x δ n) := fun v => bin hx hδ n (pad v)
-  have hi : Function.Injective m := by
-    intro v w he
-    funext i
-    by_contra hne
-    have hh : ∃ j < n, pad v j ≠ pad w j :=
-      ⟨i.val,i.isLt,by simpa [pad,i.isLt] using hne⟩
-    have hs := (prefix_gap hx hx hδ hg n _ _ hh).elim id id
-    exact (not_lt.mpr hs) (bin_dist hx hx' hδ he)
-  have h := Fintype.card_le_of_injective m hi
-  simp only [Fintype.card_fun,Fintype.card_bool,Fintype.card_fin] at h
-  have ht : (2:ℝ)^n ≤ width x δ n := by exact_mod_cast h
-  rw [mul_pow] at hn
-  exact (not_le.mpr hn) ((mul_le_mul_of_nonneg_right ht (by positivity : 0 ≤ |x|^n)).trans
-    (width_bound hx hx' hδ n))
-
 lemma increase_abs (hx : |x| < 1) (he : 0 < ε) :
     ∃ z : ℝ, |x| < |z| ∧ |z| < 1 ∧ |z-x| < ε := by
   obtain ⟨t,ht,hb⟩ := exists_between (lt_min he (sub_pos.mpr hx))
@@ -859,14 +754,6 @@ lemma increase_abs (hx : |x| < 1) (he : 0 < ε) :
       exact hb
     exact ⟨x-t,by rw [abs_of_nonpos h,abs_of_neg (by linarith : x-t < 0)]; linarith,
       inside hi⟩
-
-lemma diagonal_near (h : Joint x x) : Near x x := by
-  obtain ⟨hx,_,a,ha,hax,_⟩ := h
-  intro ε he
-  obtain ⟨z,hz,hz1,hz2⟩ := increase_abs hx he
-  refine ⟨(z,z),diagonal_joint hz1 ((root_half ha hx hax).trans_lt hz),
-    fun h => hz.ne (congrArg abs (congrArg Prod.fst h)).symm,?_⟩
-  simpa only [Prod.dist_eq,Real.dist_eq,max_self] using hz2
 
 lemma area_near (hx : |x| < 1) (hy : |y| < 1) (hp : 1/2 ≤ |x*y|) : Near x y := by
   have hy' : y ≠ 0 := by rintro rfl; norm_num at hp
@@ -929,9 +816,7 @@ lemma Near.neg (h : Near x y) : Near (-x) (-y) := by
 lemma Cross.neg (h : Cross a x) : Cross (flip a) (-x) := by
   intro ε he
   obtain ⟨u,v,hu,hv,h1,h2⟩ := h ε he
-  refine ⟨-u,-v,?_,?_,by rwa [F_flip,neg_neg],by rwa [F_flip,neg_neg]⟩
-  · rwa [neg_sub_neg,abs_sub_comm]
-  · rwa [neg_sub_neg,abs_sub_comm]
+  refine ⟨-u,-v,?_,?_,by rwa [F_flip,neg_neg],by rwa [F_flip,neg_neg]⟩ <;> rwa [neg_sub_neg,abs_sub_comm]
 
 lemma iso_no_root (hx : |x| < 1) (hy : |y| < 1) (ha : Valid a) (hay : F a y = 0)
     (h : ¬ Near x y) : ∃ δ > 0, ∀ u : ℝ, |u-x| < δ → u ≠ x → F a u ≠ 0 := by
@@ -980,19 +865,6 @@ lemma obstruction_of_cross (ha : Valid a) (hx : |x| < 1) (hy : |y| < 1)
     intro hh
     exact h (by simpa only [neg_neg] using hh.neg)
   · exact Or.inl ⟨hpos,blocked_of_isolated ha hx hy hpos hax hay hc h⟩
-
-lemma obstruction (ha : Valid a) (hx : |x| < 1) (hy : |y| < 1)
-    (hax : F a x = 0) (hay : F a y = 0) (h : ¬ Near x y) :
-    x ≠ y ∧ |x*y| < 1/2 ∧
-      ((Obstruction a x ∧ Cross a y) ∨ (Obstruction a y ∧ Cross a x)) := by
-  have hne : x ≠ y := by
-    rintro rfl
-    exact h (diagonal_near ⟨hx,hy,a,ha,hax,hay⟩)
-  have hp : |x*y| < 1/2 := lt_of_not_ge (mt (area_near hx hy) h)
-  refine ⟨hne,hp,?_⟩
-  rcases one_crosses ha hx hy hne hp.le hax hay with hc|hc
-  · exact Or.inr ⟨obstruction_of_cross ha hy hx hay hax hc (fun hn => h hn.symm),hc⟩
-  · exact Or.inl ⟨obstruction_of_cross ha hx hy hax hay hc h,hc⟩
 
 end Rosler
 
@@ -2048,7 +1920,6 @@ lemma testT4 (hc : Valid c) (hz : F c t = 0)
   norm_num at he h1 ⊢
   linarith only [he,h1]
 
-set_option maxHeartbeats 600000 in
 lemma testT (hc : Valid c) (hz : F c t = 0)
     (ht : 0 < t) (ht1 : t < 1) (hn : ¬ Cross c t) (k : ℕ)
     (hd : d ≤ (c 0:ℝ)) (he : e ≤ (c 2:ℝ)) (hg : g ≤ (c 4:ℝ)) :
@@ -2143,7 +2014,6 @@ end Rosler.Fiber
 
 namespace Rosler.Fiber
 
-set_option maxHeartbeats 700000 in
 lemma sCert0 {u : ℝ} (hu : 0 < u) (hq : polyS u (-1) (-1) 1 ≤ 0) : 775/1000 < u := by
   by_contra! he
   have h : 0 ≤ 775/1000-u := sub_nonneg.mpr he
@@ -2158,7 +2028,6 @@ lemma sCert0 {u : ℝ} (hu : 0 < u) (hq : polyS u (-1) (-1) 1 ≤ 0) : 775/1000 
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma tCert0 {u : ℝ} (hu : 0 < u) (hq : polyT u 4 (-1) (-1) (-1) ≤ 0) : 646/1000 < u := by
   by_contra! he
   have h : 0 ≤ 646/1000-u := sub_nonneg.mpr he
@@ -2172,7 +2041,6 @@ lemma tCert0 {u : ℝ} (hu : 0 < u) (hq : polyT u 4 (-1) (-1) (-1) ≤ 0) : 646/
     mul_nonneg (pow_nonneg hu.le 4) (pow_nonneg h 1),
     pow_pos hu 5]
 
-set_option maxHeartbeats 700000 in
 lemma sCert1 {u : ℝ} (hu : 0 < u) (hq : polyS u (-1) 0 1 ≤ 0) : 743/1000 < u := by
   by_contra! he
   have h : 0 ≤ 743/1000-u := sub_nonneg.mpr he
@@ -2187,7 +2055,6 @@ lemma sCert1 {u : ℝ} (hu : 0 < u) (hq : polyS u (-1) 0 1 ≤ 0) : 743/1000 < u
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma sCert2 {u : ℝ} (hu : 0 < u) (hq : polyS u (-1) 1 (-1) ≤ 0) : 745/1000 < u := by
   by_contra! he
   have h : 0 ≤ 745/1000-u := sub_nonneg.mpr he
@@ -2202,7 +2069,6 @@ lemma sCert2 {u : ℝ} (hu : 0 < u) (hq : polyS u (-1) 1 (-1) ≤ 0) : 745/1000 
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma tCert2 {u : ℝ} (hu : 0 < u) (hq : polyT u 6 (-1) 1 (-1) ≤ 0) : 690/1000 < u := by
   by_contra! he
   have h : 0 ≤ 690/1000-u := sub_nonneg.mpr he
@@ -2218,7 +2084,6 @@ lemma tCert2 {u : ℝ} (hu : 0 < u) (hq : polyT u 6 (-1) 1 (-1) ≤ 0) : 690/100
     mul_nonneg (pow_nonneg hu.le 6) (pow_nonneg h 1),
     pow_pos hu 7]
 
-set_option maxHeartbeats 700000 in
 lemma sCert3 {u : ℝ} (hu : 0 < u) (hq : polyS u (-1) 1 1 ≤ 0) : 707/1000 < u := by
   by_contra! he
   have h : 0 ≤ 707/1000-u := sub_nonneg.mpr he
@@ -2233,7 +2098,6 @@ lemma sCert3 {u : ℝ} (hu : 0 < u) (hq : polyS u (-1) 1 1 ≤ 0) : 707/1000 < u
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma tCert3 {u : ℝ} (hu : 0 < u) (hq : polyT u 7 (-1) 1 0 ≤ 0) : 708/1000 < u := by
   by_contra! he
   have h : 0 ≤ 708/1000-u := sub_nonneg.mpr he
@@ -2250,7 +2114,6 @@ lemma tCert3 {u : ℝ} (hu : 0 < u) (hq : polyT u 7 (-1) 1 0 ≤ 0) : 708/1000 <
     mul_nonneg (pow_nonneg hu.le 7) (pow_nonneg h 1),
     pow_pos hu 8]
 
-set_option maxHeartbeats 700000 in
 lemma sCert4 {u : ℝ} (hu : 0 < u) (hq : polyS u 0 (-1) 1 ≤ 0) : 700/1000 < u := by
   by_contra! he
   have h : 0 ≤ 700/1000-u := sub_nonneg.mpr he
@@ -2265,7 +2128,6 @@ lemma sCert4 {u : ℝ} (hu : 0 < u) (hq : polyS u 0 (-1) 1 ≤ 0) : 700/1000 < u
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma tCert4 {u : ℝ} (hu : 0 < u) (hq : polyT u 6 0 (-1) (-1) ≤ 0) : 730/1000 < u := by
   by_contra! he
   have h : 0 ≤ 730/1000-u := sub_nonneg.mpr he
@@ -2281,7 +2143,6 @@ lemma tCert4 {u : ℝ} (hu : 0 < u) (hq : polyT u 6 0 (-1) (-1) ≤ 0) : 730/100
     mul_nonneg (pow_nonneg hu.le 6) (pow_nonneg h 1),
     pow_pos hu 7]
 
-set_option maxHeartbeats 700000 in
 lemma sCert5 {u : ℝ} (hu : 0 < u) (hq : polyS u 0 0 1 ≤ 0) : 660/1000 < u := by
   by_contra! he
   have h : 0 ≤ 660/1000-u := sub_nonneg.mpr he
@@ -2296,7 +2157,6 @@ lemma sCert5 {u : ℝ} (hu : 0 < u) (hq : polyS u 0 0 1 ≤ 0) : 660/1000 < u :=
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma tCert5 {u : ℝ} (hu : 0 < u) (hq : polyT u 7 0 0 (-1) ≤ 0) : 760/1000 < u := by
   by_contra! he
   have h : 0 ≤ 760/1000-u := sub_nonneg.mpr he
@@ -2313,7 +2173,6 @@ lemma tCert5 {u : ℝ} (hu : 0 < u) (hq : polyT u 7 0 0 (-1) ≤ 0) : 760/1000 <
     mul_nonneg (pow_nonneg hu.le 7) (pow_nonneg h 1),
     pow_pos hu 8]
 
-set_option maxHeartbeats 700000 in
 lemma sCert6 {u : ℝ} (hu : 0 < u) (hq : polyS u 0 1 0 ≤ 0) : 630/1000 < u := by
   by_contra! he
   have h : 0 ≤ 630/1000-u := sub_nonneg.mpr he
@@ -2328,7 +2187,6 @@ lemma sCert6 {u : ℝ} (hu : 0 < u) (hq : polyS u 0 1 0 ≤ 0) : 630/1000 < u :=
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma tCert6 {u : ℝ} (hu : 0 < u) (hq : polyT u 9 0 1 (-1) ≤ 0) : 800/1000 < u := by
   by_contra! he
   have h : 0 ≤ 800/1000-u := sub_nonneg.mpr he
@@ -2347,7 +2205,6 @@ lemma tCert6 {u : ℝ} (hu : 0 < u) (hq : polyT u 9 0 1 (-1) ≤ 0) : 800/1000 <
     mul_nonneg (pow_nonneg hu.le 9) (pow_nonneg h 1),
     pow_pos hu 10]
 
-set_option maxHeartbeats 700000 in
 lemma sCert7 {u : ℝ} (hu : 0 < u) (hq : polyS u 0 1 1 ≤ 0) : 617/1000 < u := by
   by_contra! he
   have h : 0 ≤ 617/1000-u := sub_nonneg.mpr he
@@ -2362,7 +2219,6 @@ lemma sCert7 {u : ℝ} (hu : 0 < u) (hq : polyS u 0 1 1 ≤ 0) : 617/1000 < u :=
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma tCert7 {u : ℝ} (hu : 0 < u) (hq : polyT u 9 0 1 1 ≤ 0) : 820/1000 < u := by
   by_contra! he
   have h : 0 ≤ 820/1000-u := sub_nonneg.mpr he
@@ -2381,7 +2237,6 @@ lemma tCert7 {u : ℝ} (hu : 0 < u) (hq : polyT u 9 0 1 1 ≤ 0) : 820/1000 < u 
     mul_nonneg (pow_nonneg hu.le 9) (pow_nonneg h 1),
     pow_pos hu 10]
 
-set_option maxHeartbeats 700000 in
 lemma sCert8 {u : ℝ} (hu : 0 < u) (hq : polyS u 1 (-1) (-1) ≤ 0) : 627/1000 < u := by
   by_contra! he
   have h : 0 ≤ 627/1000-u := sub_nonneg.mpr he
@@ -2396,7 +2251,6 @@ lemma sCert8 {u : ℝ} (hu : 0 < u) (hq : polyS u 1 (-1) (-1) ≤ 0) : 627/1000 
     mul_nonneg (pow_nonneg hu.le 5) (pow_nonneg h 1),
     pow_pos hu 6]
 
-set_option maxHeartbeats 700000 in
 lemma tCert8 {u : ℝ} (hu : 0 < u) (hq : polyT u 8 1 (-1) (-1) ≤ 0) : 800/1000 < u := by
   by_contra! he
   have h : 0 ≤ 800/1000-u := sub_nonneg.mpr he
@@ -2414,7 +2268,6 @@ lemma tCert8 {u : ℝ} (hu : 0 < u) (hq : polyT u 8 1 (-1) (-1) ≤ 0) : 800/100
     mul_nonneg (pow_nonneg hu.le 8) (pow_nonneg h 1),
     pow_pos hu 9]
 
-set_option maxHeartbeats 700000 in
 lemma tCert9 {u : ℝ} (hu : 0 < u) (hq : polyT u 8 1 (-1) 0 ≤ 0) : 810/1000 < u := by
   by_contra! he
   have h : 0 ≤ 810/1000-u := sub_nonneg.mpr he
@@ -2432,7 +2285,6 @@ lemma tCert9 {u : ℝ} (hu : 0 < u) (hq : polyT u 8 1 (-1) 0 ≤ 0) : 810/1000 <
     mul_nonneg (pow_nonneg hu.le 8) (pow_nonneg h 1),
     pow_pos hu 9]
 
-set_option maxHeartbeats 700000 in
 lemma tCert10 {u : ℝ} (hu : 0 < u) (hq : polyT u 8 1 0 (-1) ≤ 0) : 810/1000 < u := by
   by_contra! he
   have h : 0 ≤ 810/1000-u := sub_nonneg.mpr he
@@ -2456,7 +2308,6 @@ namespace Rosler.Fiber
 
 variable {c : Dig} {s t : ℝ}
 
-set_option maxHeartbeats 1700000 in
 lemma big_touch (hc : Valid c) (hs : 0 < s) (hs1 : s < 1) (ht : 0 < t) (ht1 : t < 1)
     (hx : F c (-s) = 0) (hy : F c t = 0) (hn : ¬ Cross c t) (hp : s*t < 1/2) :
     81/100 < t := by

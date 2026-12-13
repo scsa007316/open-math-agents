@@ -15,7 +15,7 @@ open OMA.S_oeis_a293823 Finset
 
 lemma six {P : Fin 6 → Prop} : (∀ i, P i) ↔ P 0 ∧ P 1 ∧ P 2 ∧ P 3 ∧ P 4 ∧ P 5 := by
   constructor
-  · intro h; exact ⟨h 0, h 1, h 2, h 3, h 4, h 5⟩
+  · grind
   · rintro ⟨h0, h1, h2, h3, h4, h5⟩ i
     fin_cases i
     · exact h0
@@ -30,8 +30,7 @@ lemma mem_Q {n : ℕ} {v : Fin 6 → ℕ} :
   simp only [Q, mem_filter, Fintype.mem_piFinset, mem_range, Fin.sum_univ_six]
   constructor
   · exact fun h => h.2
-  · intro h; refine ⟨fun i => ?_, h⟩
-    have := h.1 i; omega
+  · grind
 
 abbrev G := Multiplicative (Fin 6)
 abbrev X (n : ℕ) := {v : Fin 6 → ℕ // v ∈ Q n}
@@ -114,7 +113,7 @@ lemma fix_eq (n : ℕ) (k : Fin 6) : fixCount n (Multiplicative.ofAdd k) =
   · intro x hx
     rw [mem_filter, fix_iff] at hx
     exact mem_filter.2 ⟨x.2, hx.2⟩
-  · intro x _ y _ h; exact Subtype.ext h
+  · grind
   · intro v hv
     rw [mem_filter] at hv
     exact ⟨⟨v, hv.1⟩, by rw [mem_filter, fix_iff]; exact ⟨mem_univ _, hv.2⟩, rfl⟩
@@ -136,7 +135,7 @@ lemma per3 (v : Fin 6 → ℕ) :
   simp only [Fin.isValue, Fin.reduceAdd]
   constructor <;> intro h <;> omega
 
-lemma fix15 (n : ℕ) (hn : 1 ≤ n) (k : Fin 6) (hk : k = 1 ∨ k = 5) :
+lemma fix15 (n : ℕ) (k : Fin 6) (hk : k = 1 ∨ k = 5) (hn : 1 ≤ n := by omega) :
     fixCount n (Multiplicative.ofAdd k) = if 6 ∣ n then 1 else 0 := by
   rw [fix_eq]
   have key : ∀ v ∈ Q n, (∀ i, v (i + k) = v i) → ∀ i, 6 * v i = n := by
@@ -155,7 +154,7 @@ lemma fix15 (n : ℕ) (hn : 1 ≤ n) (k : Fin 6) (hk : k = 1 ∨ k = 5) :
     ext v; simp only [mem_filter, mem_singleton]
     constructor
     · rintro ⟨hv, h⟩; funext i; have := key v hv h i; omega
-    · rintro rfl; exact ⟨hm, fun i => rfl⟩
+    · grind
   · rw [card_eq_zero, filter_eq_empty_iff]
     intro v hv h
     exact h6 ⟨v 0, (key v hv h 0).symm⟩
@@ -216,7 +215,7 @@ lemma SF (s : ℕ) : 5 * ∑ j ∈ range (s + 1), ((j + 1) * (j + 2) * (j + 3) *
   | zero => simp
   | succ s ih => rw [sum_range_succ, mul_add, ih]; ring
 
-lemma D2N (s t : ℕ) (ht : t ≤ s) :
+lemma D2N (s t : ℕ) (ht : t ≤ s := by omega) :
     2 * ((range (s + 1) ×ˢ range (s + 1)).filter (fun p : ℕ × ℕ => p.1 + p.2 ≤ t)).card =
       (t + 1) * (t + 2) := by
   rw [card_filter_prod]
@@ -244,7 +243,7 @@ lemma D3B (s t : ℕ) (ht : t ≤ s) :
       if a ≤ t then (t - a + 1) * (t - a + 2) else 0 := by
     intro a ha
     split_ifs with h
-    · rw [← D2N s (t - a) (by omega)]
+    · rw [← D2N s (t - a)]
       congr 2; apply filter_congr; intro q _; simp only; omega
     · rw [show ((range (s + 1) ×ˢ range (s + 1)).filter
           (fun q : ℕ × ℕ => (a, q).1 + (a, q).2.1 + (a, q).2.2 ≤ t)) = ∅ by
@@ -326,7 +325,7 @@ lemma fix3 (n : ℕ) (hn : 6 ≤ n) :
         have := hp 0; have := hp 1; have := hp 2
         funext i; fin_cases i <;> simp <;> omega
       · intro x _; simp
-    rw [hcard, D2N n (n / 2 - 3) (by omega)]
+    rw [hcard, D2N n (n / 2 - 3)]
     obtain ⟨q, hq⟩ : ∃ q, n / 2 = q + 3 := ⟨n / 2 - 3, by omega⟩
     rw [hq, show q + 3 - 3 = q by omega, show q + 3 - 1 = q + 2 by omega,
       show q + 3 - 2 = q + 1 by omega]
@@ -443,14 +442,14 @@ lemma split (n : ℕ) : (comp n).card = (Q n).card + 6 * (E n 0).card := by
   have hQ : (comp n).filter (fun v => ∀ i, ¬ n ≤ 2 * v i) = Q n := by
     ext v; simp only [mem_filter, mem_comp, mem_Q, not_le]
     constructor
-    · rintro ⟨⟨h, hs⟩, h'⟩; exact ⟨fun i => ⟨h i, h' i⟩, hs⟩
-    · rintro ⟨h, hs⟩; exact ⟨⟨fun i => (h i).1, hs⟩, fun i => (h i).2⟩
+    · grind
+    · grind
   have hU : (comp n).filter (fun v => ¬ ∀ i, ¬ n ≤ 2 * v i) =
       (univ : Finset (Fin 6)).biUnion (fun k => E n k) := by
     ext v; simp only [mem_filter, mem_biUnion, mem_univ, true_and, E, not_forall, not_not]
     constructor
-    · rintro ⟨hv, k, hk⟩; exact ⟨k, hv, hk⟩
-    · rintro ⟨k, hv, hk⟩; exact ⟨hv, k, hk⟩
+    · grind
+    · grind
   have hd : ((univ : Finset (Fin 6)) : Set (Fin 6)).PairwiseDisjoint (fun k => E n k) := by
     intro i _ j _ hij
     rw [Function.onFun, disjoint_left]
@@ -477,8 +476,8 @@ lemma burnside (n : ℕ) (hn : 6 ≤ n) : Fintype.card (MulAction.orbitRel.Quoti
     (Fintype.sum_equiv Multiplicative.ofAdd _ _ (fun _ => rfl)).symm
   rw [hG] at hb
   simp only [hfix] at hb
-  rw [hsum, Fin.sum_univ_six, fix_zero_eq, fix15 n (by omega) 1 (Or.inl rfl),
-    fix24 n 2 (Or.inl rfl), fix24 n 4 (Or.inr rfl), fix15 n (by omega) 5 (Or.inr rfl)] at hb
+  rw [hsum, Fin.sum_univ_six, fix_zero_eq, fix15 n 1 (Or.inl rfl),
+    fix24 n 2 (Or.inl rfl), fix24 n 4 (Or.inr rfl), fix15 n 5 (Or.inr rfl)] at hb
   change _ = Fintype.card (MulAction.orbitRel.Quotient G (X n)) * 6 at hb
   omega
 
@@ -556,11 +555,10 @@ lemma a_eq_F (N : ℕ) : (a N : ℚ) = F N := by
         rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega), Nat.cast_sub (by omega)] at h3'
         push_cast at h3' ⊢
         linear_combination h3' / 2
-      · have : fixCount N (Multiplicative.ofAdd 3) = 0 := by omega
-        rw [this]; simp
+      · grind
     linear_combination (hb' + 2 * hI1 + 2 * hI2 + hI3 + hc / 120 - hE / 20 - hs') / 6
 
-lemma F_val (p c : ℕ) (hc : 6 ≤ c) : F (6 * p + c) =
+lemma F_val (p c : ℕ) (hc : 6 ≤ c := by norm_num) : F (6 * p + c) =
     (((((6 * p + c : ℕ) : ℚ) - 1) * ((6 * p + c : ℕ) - 2) * ((6 * p + c : ℕ) - 3) *
         ((6 * p + c : ℕ) - 4) * ((6 * p + c : ℕ) - 5)
       - 6 * (((3 * p + c / 2 : ℕ) : ℚ) * ((3 * p + c / 2 : ℕ) - 1) * ((3 * p + c / 2 : ℕ) - 2) *
@@ -596,47 +594,44 @@ lemma F20 : F 20 = 1692 := by norm_num [F]
 lemma F21 : F 21 = 2334 := by norm_num [F]
 lemma F22 : F 22 = 2937 := by norm_num [F]
 
-lemma d2 (p k : ℕ) : (2 ∣ 6 * p + k) ↔ 2 ∣ k := by
-  rw [Nat.add_comm, ← Nat.dvd_add_iff_left (show 2 ∣ 6 * p from ⟨3 * p, by ring⟩)]
+lemma d2 (p k : ℕ) : (2 ∣ 6 * p + k) ↔ 2 ∣ k := by grind
 
-lemma d3 (p k : ℕ) : (3 ∣ 6 * p + k) ↔ 3 ∣ k := by
-  rw [Nat.add_comm, ← Nat.dvd_add_iff_left (show 3 ∣ 6 * p from ⟨2 * p, by ring⟩)]
+lemma d3 (p k : ℕ) : (3 ∣ 6 * p + k) ↔ 3 ∣ k := by grind
 
-lemma d6 (p k : ℕ) : (6 ∣ 6 * p + k) ↔ 6 ∣ k := by
-  rw [Nat.add_comm, ← Nat.dvd_add_iff_left (show 6 ∣ 6 * p from ⟨p, by ring⟩)]
+lemma d6 (p k : ℕ) : (6 ∣ 6 * p + k) ↔ 6 ∣ k := by grind
 
 lemma rec23 (p : ℕ) : F (6 * p + 23) - 4 * F (6 * p + 21) - F (6 * p + 20) + 6 * F (6 * p + 19) + 4 * F (6 * p + 18) - 5 * F (6 * p + 17) - 6 * F (6 * p + 16) + 5 * F (6 * p + 15) + 5 * F (6 * p + 14) - 6 * F (6 * p + 13) - 5 * F (6 * p + 12) + 4 * F (6 * p + 11) + 6 * F (6 * p + 10) - F (6 * p + 9) - 4 * F (6 * p + 8) + F (6 * p + 6) = 0 := by
-  rw [F_val p 23 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 15 (by norm_num), F_val p 14 (by norm_num), F_val p 13 (by norm_num), F_val p 12 (by norm_num), F_val p 11 (by norm_num), F_val p 10 (by norm_num), F_val p 9 (by norm_num), F_val p 8 (by norm_num), F_val p 6 (by norm_num)]
+  rw [F_val p 23, F_val p 21, F_val p 20, F_val p 19, F_val p 18, F_val p 17, F_val p 16, F_val p 15, F_val p 14, F_val p 13, F_val p 12, F_val p 11, F_val p 10, F_val p 9, F_val p 8, F_val p 6]
   simp only [d2, d3, d6, Nat.reduceDiv]
   push_cast
   ring
 
 lemma rec24 (p : ℕ) : F (6 * p + 24) - 4 * F (6 * p + 22) - F (6 * p + 21) + 6 * F (6 * p + 20) + 4 * F (6 * p + 19) - 5 * F (6 * p + 18) - 6 * F (6 * p + 17) + 5 * F (6 * p + 16) + 5 * F (6 * p + 15) - 6 * F (6 * p + 14) - 5 * F (6 * p + 13) + 4 * F (6 * p + 12) + 6 * F (6 * p + 11) - F (6 * p + 10) - 4 * F (6 * p + 9) + F (6 * p + 7) = 0 := by
-  rw [F_val p 24 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 15 (by norm_num), F_val p 14 (by norm_num), F_val p 13 (by norm_num), F_val p 12 (by norm_num), F_val p 11 (by norm_num), F_val p 10 (by norm_num), F_val p 9 (by norm_num), F_val p 7 (by norm_num)]
+  rw [F_val p 24, F_val p 22, F_val p 21, F_val p 20, F_val p 19, F_val p 18, F_val p 17, F_val p 16, F_val p 15, F_val p 14, F_val p 13, F_val p 12, F_val p 11, F_val p 10, F_val p 9, F_val p 7]
   simp only [d2, d3, d6, Nat.reduceDiv]
   push_cast
   ring
 
 lemma rec25 (p : ℕ) : F (6 * p + 25) - 4 * F (6 * p + 23) - F (6 * p + 22) + 6 * F (6 * p + 21) + 4 * F (6 * p + 20) - 5 * F (6 * p + 19) - 6 * F (6 * p + 18) + 5 * F (6 * p + 17) + 5 * F (6 * p + 16) - 6 * F (6 * p + 15) - 5 * F (6 * p + 14) + 4 * F (6 * p + 13) + 6 * F (6 * p + 12) - F (6 * p + 11) - 4 * F (6 * p + 10) + F (6 * p + 8) = 0 := by
-  rw [F_val p 25 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 15 (by norm_num), F_val p 14 (by norm_num), F_val p 13 (by norm_num), F_val p 12 (by norm_num), F_val p 11 (by norm_num), F_val p 10 (by norm_num), F_val p 8 (by norm_num)]
+  rw [F_val p 25, F_val p 23, F_val p 22, F_val p 21, F_val p 20, F_val p 19, F_val p 18, F_val p 17, F_val p 16, F_val p 15, F_val p 14, F_val p 13, F_val p 12, F_val p 11, F_val p 10, F_val p 8]
   simp only [d2, d3, d6, Nat.reduceDiv]
   push_cast
   ring
 
 lemma rec26 (p : ℕ) : F (6 * p + 26) - 4 * F (6 * p + 24) - F (6 * p + 23) + 6 * F (6 * p + 22) + 4 * F (6 * p + 21) - 5 * F (6 * p + 20) - 6 * F (6 * p + 19) + 5 * F (6 * p + 18) + 5 * F (6 * p + 17) - 6 * F (6 * p + 16) - 5 * F (6 * p + 15) + 4 * F (6 * p + 14) + 6 * F (6 * p + 13) - F (6 * p + 12) - 4 * F (6 * p + 11) + F (6 * p + 9) = 0 := by
-  rw [F_val p 26 (by norm_num), F_val p 24 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 15 (by norm_num), F_val p 14 (by norm_num), F_val p 13 (by norm_num), F_val p 12 (by norm_num), F_val p 11 (by norm_num), F_val p 9 (by norm_num)]
+  rw [F_val p 26, F_val p 24, F_val p 23, F_val p 22, F_val p 21, F_val p 20, F_val p 19, F_val p 18, F_val p 17, F_val p 16, F_val p 15, F_val p 14, F_val p 13, F_val p 12, F_val p 11, F_val p 9]
   simp only [d2, d3, d6, Nat.reduceDiv]
   push_cast
   ring
 
 lemma rec27 (p : ℕ) : F (6 * p + 27) - 4 * F (6 * p + 25) - F (6 * p + 24) + 6 * F (6 * p + 23) + 4 * F (6 * p + 22) - 5 * F (6 * p + 21) - 6 * F (6 * p + 20) + 5 * F (6 * p + 19) + 5 * F (6 * p + 18) - 6 * F (6 * p + 17) - 5 * F (6 * p + 16) + 4 * F (6 * p + 15) + 6 * F (6 * p + 14) - F (6 * p + 13) - 4 * F (6 * p + 12) + F (6 * p + 10) = 0 := by
-  rw [F_val p 27 (by norm_num), F_val p 25 (by norm_num), F_val p 24 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 15 (by norm_num), F_val p 14 (by norm_num), F_val p 13 (by norm_num), F_val p 12 (by norm_num), F_val p 10 (by norm_num)]
+  rw [F_val p 27, F_val p 25, F_val p 24, F_val p 23, F_val p 22, F_val p 21, F_val p 20, F_val p 19, F_val p 18, F_val p 17, F_val p 16, F_val p 15, F_val p 14, F_val p 13, F_val p 12, F_val p 10]
   simp only [d2, d3, d6, Nat.reduceDiv]
   push_cast
   ring
 
 lemma rec28 (p : ℕ) : F (6 * p + 28) - 4 * F (6 * p + 26) - F (6 * p + 25) + 6 * F (6 * p + 24) + 4 * F (6 * p + 23) - 5 * F (6 * p + 22) - 6 * F (6 * p + 21) + 5 * F (6 * p + 20) + 5 * F (6 * p + 19) - 6 * F (6 * p + 18) - 5 * F (6 * p + 17) + 4 * F (6 * p + 16) + 6 * F (6 * p + 15) - F (6 * p + 14) - 4 * F (6 * p + 13) + F (6 * p + 11) = 0 := by
-  rw [F_val p 28 (by norm_num), F_val p 26 (by norm_num), F_val p 25 (by norm_num), F_val p 24 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 15 (by norm_num), F_val p 14 (by norm_num), F_val p 13 (by norm_num), F_val p 11 (by norm_num)]
+  rw [F_val p 28, F_val p 26, F_val p 25, F_val p 24, F_val p 23, F_val p 22, F_val p 21, F_val p 20, F_val p 19, F_val p 18, F_val p 17, F_val p 16, F_val p 15, F_val p 14, F_val p 13, F_val p 11]
   simp only [d2, d3, d6, Nat.reduceDiv]
   push_cast
   ring

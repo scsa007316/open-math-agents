@@ -17,7 +17,6 @@ digit is then shown not to be a cube by an integer cube root `s` with `s³ ≤ d
 with GMP (`decide +kernel`, no `native_decide`).
 -/
 
--- Credit: @prathameshnium
 
 namespace OMA.OeisA41_R1_H2_R1_H1
 
@@ -126,15 +125,6 @@ lemma coeff_pN (j : ℕ) : coeff (pN j) (pentagonalSeries ℤ) = sgn j := by
   rw [pN, coeff_pentagonalSeries_pentagonal, Int.negOnePow_neg]
   simp [neg_one_pow_eq_sgn, negOnePow_natCast]
 
-lemma abs_coeff_le_one (i : ℕ) : |coeff i (pentagonalSeries ℤ)| ≤ 1 := by
-  by_cases hi : i ∈ Set.range pentagonal
-  · obtain ⟨k, rfl⟩ := hi
-    rw [coeff_pentagonalSeries_pentagonal]
-    rcases Int.even_or_odd k with h | h
-    · rw [Int.negOnePow_even _ h]; simp
-    · rw [Int.negOnePow_odd _ h]; simp
-  · rw [coeff_pentagonalSeries_eq_zero _ hi]; simp
-
 lemma pP_inj : Function.Injective pP := fun a c h => by
   have := pentagonal_injective h
   exact_mod_cast this
@@ -180,10 +170,8 @@ lemma sum_reindex (N J b : ℕ) (hJ1 : N < pentagonal ((J : ℤ) + 1))
   apply Finset.sum_subset
   · intro i hi
     rcases Finset.mem_union.1 hi with h | h
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 h
-      exact Finset.mem_range.2 (by have := (Finset.mem_filter.1 ha).2; omega)
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 h
-      exact Finset.mem_range.2 (by have := (Finset.mem_filter.1 ha).2.2; omega)
+    · grind
+    · grind
   · intro i hi hni
     have hiN : i ≤ N := by have := Finset.mem_range.1 hi; omega
     by_contra hne
@@ -213,13 +201,6 @@ lemma sum_reindex (N J b : ℕ) (hJ1 : N < pentagonal ((J : ℤ) + 1))
       apply Finset.mem_union_right
       exact Finset.mem_image.2
         ⟨c, Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), hc0, hiN⟩, rfl⟩
-
-lemma eval_trunc (N : ℕ) (x : ℤ) :
-    (trunc (N + 1) (pentagonalSeries ℤ)).eval x =
-      ∑ i ∈ Finset.range (N + 1), coeff i (pentagonalSeries ℤ) * x ^ i := by
-  rw [Polynomial.eval_eq_sum_range' (natDegree_trunc_lt _ N)]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [coeff_trunc, if_pos (Finset.mem_range.1 hi)]
 
 /-! ## Reading coefficients off as digits -/
 
@@ -443,9 +424,7 @@ theorem no_cube (k : ℕ) (hk : k ≤ 5000) :
   have hx : (xn : ℤ) = xinv := Int.toNat_of_nonneg h0
   have hb : (0 : ℤ) < bb := by exact_mod_cast (show 0 < bb by have := bb_pos; omega)
   have hBB : BB = (bb : ℤ) ^ (N0 + 1) := by rw [BB, Nat.cast_pow]
-  have hB1 : (1 : ℤ) < BB := by
-    rw [BB]
-    exact_mod_cast Nat.one_lt_pow (by norm_num [N0]) bb_pos
+  have hB1 : (1 : ℤ) < BB := by grind
   -- the digits of `P(bb)` are the partition numbers
   have hd : ∀ i < N0 + 1,
       0 ≤ (Nat.partitionNumber i : ℤ) ∧ (Nat.partitionNumber i : ℤ) < bb := by
@@ -480,9 +459,7 @@ theorem no_cube (k : ℕ) (hk : k ≤ 5000) :
   have hdig := g2 k hk'
   rw [hPx, ← hx] at hdig
   have hnat : Nat.partitionNumber k = xn / bb ^ k % bb := by
-    have : ((xn / bb ^ k % bb : ℕ) : ℤ) = (Nat.partitionNumber k : ℤ) := by
-      push_cast
-      exact hdig
+    have : ((xn / bb ^ k % bb : ℕ) : ℤ) = (Nat.partitionNumber k : ℤ) := by grind
     exact_mod_cast this.symm
   have hok := chk_spec bb 20 (N0 + 1) xn h3 k hk'
   rw [← hnat] at hok
