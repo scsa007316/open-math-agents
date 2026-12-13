@@ -1,15 +1,10 @@
 import OMAStatements.S_oeis_a223197
+set_option maxHeartbeats 4000000 in
+section
 
 namespace OMA.S_oeis_a223197
 
 open PowerSeries Finset
-
-
-
-
-
-
-
 
 /-- Rows valid and consecutive rows compatible. -/
 def Valid {n : ℕ} (f : Fin n → Fin 6 × Fin 6 × Fin 6) : Prop :=
@@ -136,10 +131,8 @@ lemma W_succ (n : ℕ) (r : Fin 6 × Fin 6 × Fin 6) :
     ext g
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
-    · rintro ⟨⟨_, hg⟩, h0⟩
-      exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨⟨hrs.1, h0 ▸ hrs.2⟩, hg⟩, h0⟩
+    · grind
+    · grind
   · rw [Finset.card_eq_zero]
     ext g
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
@@ -152,7 +145,6 @@ def MASK : ℕ := 16371367740
 /-- Fast adjacency. -/
 def adjB (x y : Fin 6) : Bool := Nat.testBit MASK (6 * x.val + y.val)
 
-set_option maxHeartbeats 4000000 in
 lemma adj_iff : ∀ x y : Fin 6, adj x y ↔ adjB x y = true := by
   decide +kernel
 
@@ -206,8 +198,7 @@ lemma succ_eq (r : Fin 6 × Fin 6 × Fin 6) (hr : hrowB r = true) (g : Fin 6 × 
     intro s
     by_cases hs : hrowB s = true
     · simp [hrow_iff, ok_iff, hr, hs]
-    · have h0 : g s = 0 := hg s (by simpa using hs)
-      simp [h0]
+    · grind
   rw [Finset.sum_congr rfl (fun s _ => e1 s), Fintype.sum_prod_type]
   unfold succSum
   refine Finset.sum_congr rfl (fun x _ => ?_)
@@ -223,12 +214,10 @@ lemma succ_eq (r : Fin 6 × Fin 6 × Fin 6) (hr : hrowB r = true) (g : Fin 6 × 
 def dtab (r : Fin 6 × Fin 6 × Fin 6) : ℕ :=
   if hrowB r = true then (if adjB r.1 r.2.2 = true then 32 else 40) else 0
 
-set_option maxHeartbeats 4000000 in
 lemma one_check : ∀ x y : Fin 6, adjB x y = true → ∀ z : Fin 6, adjB y z = true →
     succSum (x, y, z) (fun s => if hrowB s = true then 1 else 0) = dtab (x, y, z) := by
   decide +kernel
 
-set_option maxHeartbeats 4000000 in
 lemma base_check : ∀ x y : Fin 6, adjB x y = true → ∀ z : Fin 6, adjB y z = true →
     succSum (x, y, z) dtab + 128 = 40 * dtab (x, y, z) := by
   decide +kernel
@@ -322,10 +311,8 @@ noncomputable def Gf (n : ℕ) : ℝ := (20 - 4 * Real.sqrt 17) ^ n * (-3 + Real
 lemma Gf_rec (n : ℕ) : Gf (n + 2) = 40 * Gf (n + 1) - 128 * Gf n := by
   have s2 : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
   unfold Gf
-  have h1 : (20 - 4 * Real.sqrt 17) ^ 2 = 40 * (20 - 4 * Real.sqrt 17) - 128 := by
-    linear_combination 16 * s2
-  have h2 : (4 * (5 + Real.sqrt 17)) ^ 2 = 40 * (4 * (5 + Real.sqrt 17)) - 128 := by
-    linear_combination 16 * s2
+  have h1 : (20 - 4 * Real.sqrt 17) ^ 2 = 40 * (20 - 4 * Real.sqrt 17) - 128 := by grind
+  have h2 : (4 * (5 + Real.sqrt 17)) ^ 2 = 40 * (4 * (5 + Real.sqrt 17)) - 128 := by grind
   simp only [pow_add, h1, h2, pow_one]
   ring
 
@@ -375,17 +362,6 @@ theorem conjecture :
       ((20 - 4 * Real.sqrt 17) ^ n * (-3 + Real.sqrt 17) +
         (3 + Real.sqrt 17) * (4 * (5 + Real.sqrt 17)) ^ n) / (4 * Real.sqrt 17) :=
   ⟨gf, closed_form⟩
-
-/-- Controls: the entry's terms a(1..10), from the recurrence and a(1), a(2). -/
-theorem controls : a 1 = 16 ∧ a 2 = 576 ∧ a 3 = 20992 ∧ a 4 = 765952 ∧ a 5 = 27951104 ∧ a 6 = 1020002304 ∧ a 7 = 37222350848 ∧ a 8 = 1358333739008 ∧ a 9 = 49568888651776 ∧ a 10 = 1808888827478016 := by
-  have r0 := a_rec 0; have r1 := a_rec 1; have r2 := a_rec 2; have r3 := a_rec 3; have r4 := a_rec 4; have r5 := a_rec 5; have r6 := a_rec 6; have r7 := a_rec 7
-  have h1 := a_one; have h2 := a_two
-  norm_num at r0 r1 r2 r3 r4 r5 r6 r7
-  omega
-
-/-- Control on the graph: every face shares an edge with exactly 4 faces. -/
-theorem graph_controls : ∀ x : Fin 6, ((univ : Finset (Fin 6)).filter (adj x)).card = 4 := by
-  decide +kernel
 
 end OMA.S_oeis_a223197
 

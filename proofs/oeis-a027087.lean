@@ -18,7 +18,6 @@ namespace OMA.S_oeis_a027087
 
 open Finset PowerSeries
 
-
 /-! ### The operator θ = X d/dX on rational power series -/
 
 /-- θ multiplies the n-th coefficient by n. -/
@@ -90,9 +89,6 @@ lemma M_quad : M = 1 + X * M + X ^ 2 * M ^ 2 := by
     rw [mz, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, ← Fin.sum_univ_eq_sum_range]
     simp
 
-lemma M_const : constantCoeff M = 1 := by
-  simp [M, ← coeff_zero_eq_constantCoeff_apply, mz]
-
 /-- θ M from the quadratic: (1 - 2X - 3X^2) θ M = (3X^2 + 3X - 2) M + 2. -/
 lemma θM : (1 - 2 * X - 3 * X ^ 2) * θ M = (3 * X ^ 2 + 3 * X - 2) * M + 2 := by
   have hq := M_quad
@@ -100,12 +96,6 @@ lemma θM : (1 - 2 * X - 3 * X ^ 2) * θ M = (3 * X ^ 2 + 3 * X - 2) * M + 2 := 
   rw [θ_add, θ_add, θ_one, θ_mul, θ_mul, θ_X, θ_X_pow, pow_two M, θ_mul] at h
   push_cast at h
   linear_combination (1 - X - 2 * X ^ 2 * M) * h + (2 + 4 * X ^ 2 * M + 4 * X ^ 2 * θ M) * hq
-
-lemma M_ne_zero : M ≠ 0 := by
-  intro h
-  have := M_const
-  rw [h, map_zero] at this
-  exact zero_ne_one this
 
 /-- The coefficients of A * B up to K only see those of B up to K. -/
 lemma coeff_mul_low (A B : ℚ⟦X⟧) (K : ℕ) (h : ∀ j ≤ K, coeff j B = 0) : coeff K (A * B) = 0 := by
@@ -132,15 +122,12 @@ lemma θ_neg (F : ℚ⟦X⟧) : θ (-F) = -θ F := by
   ext n
   simp [coeff_θ]
 
-lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G ≠ 0 := by
-  intro hG
-  rw [hG, map_zero] at h
-  exact h rfl
+lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G ≠ 0 := by grind
 
 /-- The polynomial sum_i cs_i X^i. -/
 noncomputable def pl (cs : List ℚ) : ℚ⟦X⟧ := ∑ i ∈ range cs.length, C (cs.getD i 0) * X ^ i
 
-lemma coeff_pl_mul (cs : List ℚ) (G : ℚ⟦X⟧) (n : ℕ) (h : cs.length ≤ n + 1) :
+lemma coeff_pl_mul (cs : List ℚ) (G : ℚ⟦X⟧) (n : ℕ) (h : cs.length ≤ n + 1 := by norm_num; omega) :
     coeff n (pl cs * G) = ∑ i ∈ range cs.length, cs.getD i 0 * coeff (n - i) G := by
   unfold pl
   rw [sum_mul, map_sum]
@@ -156,11 +143,6 @@ lemma coeff_pl_big (cs : List ℚ) (n : ℕ) (h : cs.length ≤ n) : coeff n (pl
   rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
 
 /-! ### The array A027082 -/
-
-lemma T_big (n k : ℕ) (h : 2 * n < k) : T n k = 0 := by
-  cases n with
-  | zero => simp only [T]; rw [if_neg (by omega)]
-  | succ n => rw [T, if_pos h]
 
 lemma T_low (n k : ℕ) (h1 : 1 ≤ n) (h2 : k < 3) : T n k = 1 := by
   cases n with
@@ -178,13 +160,13 @@ lemma T_rec (n k : ℕ) (h1 : 3 ≤ k) (h2 : k < 2 * (n + 1)) :
 /-- u(n, d) = T(n, 2n - d): the d-th diagonal from the right edge (0 for d > 2n). -/
 def u (n d : ℕ) : ℕ := if d ≤ 2 * n then T n (2 * n - d) else 0
 
-lemma u_big (n d : ℕ) (h : 2 * n < d) : u n d = 0 := by
+lemma u_big (n d : ℕ) (h : 2 * n < d := by omega) : u n d = 0 := by
   rw [u, if_neg (by omega)]
 
-lemma u_eqT (n d : ℕ) (h : d ≤ 2 * n) : u n d = T n (2 * n - d) := by
+lemma u_eqT (n d : ℕ) (h : d ≤ 2 * n := by omega) : u n d = T n (2 * n - d) := by
   rw [u, if_pos h]
 
-lemma u_low (n d : ℕ) (hn : 1 ≤ n) (h1 : d ≤ 2 * n) (h2 : 2 * n < d + 3) : u n d = 1 := by
+lemma u_low (n d : ℕ) (hn : 1 ≤ n := by omega) (h1 : d ≤ 2 * n := by omega) (h2 : 2 * n < d + 3 := by omega) : u n d = 1 := by
   rw [u_eqT n d h1]
   exact T_low n _ hn (by omega)
 
@@ -192,8 +174,8 @@ lemma u_low (n d : ℕ) (hn : 1 ≤ n) (h1 : d ≤ 2 * n) (h2 : 2 * n < d + 3) :
 lemma u_edge (n : ℕ) : u (n + 1) 0 = u n 0 + u n 1 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · decide
-  · rw [u_eqT (n + 1) 0 (by omega), Nat.sub_zero, T_edge n hn, u_eqT n 0 (by omega),
-      u_eqT n 1 (by omega), Nat.sub_zero, add_comm]
+  · rw [u_eqT (n + 1) 0, Nat.sub_zero, T_edge n hn, u_eqT n 0,
+      u_eqT n 1, Nat.sub_zero, add_comm]
 
 lemma u_rec (n d : ℕ) (h1 : 1 ≤ d) (h2 : d + 1 ≤ 2 * n) :
     u (n + 1) d = u n (d - 1) + u n d + u n (d + 1) := by
@@ -214,7 +196,7 @@ lemma coeff_rowP (n e : ℕ) : (rowP n).coeff e = (u n e : ℚ) := by
   split_ifs with h
   · rfl
   · rw [mem_range] at h
-    rw [u_big n e (by omega)]
+    rw [u_big n e]
     simp
 
 /-- The row recursion as a polynomial identity. -/
@@ -246,27 +228,27 @@ lemma row_poly (n : ℕ) (hn : 1 ≤ n) :
   · subst h
     simp only [if_pos (show 1 ≤ 2 * n + 1 by omega), if_neg (show ¬ 2 * n + 1 = 0 by omega),
       if_true, if_neg (show ¬ 2 * n + 1 = 2 * n + 3 by omega), if_pos (show 2 ≤ 2 * n + 1 by omega)]
-    rw [u_low (n + 1) _ (by omega) (by omega) (by omega), u_big n (2 * n + 1) (by omega),
-      u_low n _ hn (by omega) (by omega), u_low n (2 * n + 1 - 2) hn (by omega) (by omega)]
+    rw [u_low (n + 1) _, u_big n (2 * n + 1),
+      u_low n _ hn, u_low n (2 * n + 1 - 2) hn]
     norm_num
   · subst h
     simp only [if_pos (show 1 ≤ 2 * n + 2 by omega), if_neg (show ¬ 2 * n + 2 = 0 by omega),
       if_neg (show ¬ 2 * n + 2 = 2 * n + 1 by omega), if_neg (show ¬ 2 * n + 2 = 2 * n + 3 by omega),
       if_pos (show 2 ≤ 2 * n + 2 by omega)]
-    rw [u_low (n + 1) _ (by omega) (by omega) (by omega), u_big n (2 * n + 2) (by omega),
-      u_big n (2 * n + 2 - 1) (by omega), u_low n (2 * n + 2 - 2) hn (by omega) (by omega)]
+    rw [u_low (n + 1) _, u_big n (2 * n + 2),
+      u_big n (2 * n + 2 - 1), u_low n (2 * n + 2 - 2) hn]
     norm_num
   · subst h
     simp only [if_pos (show 1 ≤ 2 * n + 3 by omega), if_neg (show ¬ 2 * n + 3 = 0 by omega),
       if_neg (show ¬ 2 * n + 3 = 2 * n + 1 by omega), if_true, if_pos (show 2 ≤ 2 * n + 3 by omega)]
-    rw [u_low (n + 1) _ (by omega) (by omega) (by omega), u_big n (2 * n + 3) (by omega),
-      u_big n (2 * n + 3 - 1) (by omega), u_big n (2 * n + 3 - 2) (by omega)]
+    rw [u_low (n + 1) _, u_big n (2 * n + 3),
+      u_big n (2 * n + 3 - 1), u_big n (2 * n + 3 - 2)]
     norm_num
   · simp only [if_pos (show 1 ≤ e by omega), if_neg (show ¬ e = 0 by omega),
       if_neg (show ¬ e = 2 * n + 1 by omega), if_neg (show ¬ e = 2 * n + 3 by omega),
       if_pos (show 2 ≤ e by omega)]
-    rw [u_big (n + 1) _ (by omega), u_big n e (by omega), u_big n (e - 1) (by omega),
-      u_big n (e - 2) (by omega)]
+    rw [u_big (n + 1) _, u_big n e, u_big n (e - 1),
+      u_big n (e - 2)]
     norm_num
 
 /-- The row polynomial at the kernel root X M. -/
@@ -325,9 +307,7 @@ lemma low0 (N j : ℕ) (hj : j ≤ N) :
       split_ifs with h
       · rw [← map_natCast C, coeff_C, if_neg (by omega)]
       · rfl
-    · intro h
-      rw [mem_range] at h
-      omega
+    · grind
 
 /-- The kernel identity: the boundary terms of the row recursion, summed. -/
 lemma kernel : (1 - X * (X * M) ^ 2) * (X * M * M) =
@@ -357,15 +337,6 @@ lemma kernel : (1 - X * (X * M) ^ 2) * (X * M * M) =
     intro j hj
     rw [map_sub, low0 K j hj, sub_self]
   rwa [map_sub, sub_eq_zero] at h0
-
-/-- The right edge along the diagonals: F_0 = 1 + X (F_0 + F_1). -/
-lemma vert0 : F 0 = 1 + X * (F 0 + F 1) := by
-  ext n
-  rcases n with _ | m
-  · have : u 0 0 = 1 := by decide
-    simp [F, this]
-  · simp only [map_add, coeff_succ_X_mul, F, coeff_mk, coeff_one, u_edge m]
-    simp
 
 /-! ### The diagonals -/
 
@@ -432,7 +403,7 @@ theorem recur : ∀ n : ℕ, 7 ≤ n →
     3 * (n : ℤ) * (a n : ℤ) + 3 * (-5 * (n : ℤ) + 3) * (a (n - 1) : ℤ) + (7 * (n : ℤ) - 4) * (a (n - 2) : ℤ) + (25 * (n : ℤ) - 67) * (a (n - 3) : ℤ) + (17 * (n : ℤ) - 44) * (a (n - 4) : ℤ) + (19 * (n : ℤ) - 97) * (a (n - 5) : ℤ) + (5 * (n : ℤ) - 32) * (a (n - 6) : ℤ) + 3 * ((n : ℤ) - 7) * (a (n - 7) : ℤ) = 0 := by
   intro n hn
   have h := congrArg (coeff n) ode
-  rw [map_add, coeff_pl_mul _ _ _ (by norm_num; omega), coeff_pl_mul _ _ _ (by norm_num; omega), coeff_pl_big _ _ (by norm_num; omega)] at h
+  rw [map_add, coeff_pl_mul _ _ _, coeff_pl_mul _ _ _, coeff_pl_big _ _ (by norm_num; omega)] at h
   simp only [coeff_θ, F, coeff_mk, sum_range_succ, sum_range_zero, zero_add, List.getD_cons_zero,
     List.getD_cons_succ, List.length_cons, List.length_nil, Nat.sub_zero] at h
   have c1 : ((n - 1 : ℕ) : ℚ) = (n : ℚ) - 1 := by

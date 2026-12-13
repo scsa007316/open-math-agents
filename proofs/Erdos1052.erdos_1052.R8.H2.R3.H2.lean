@@ -1,13 +1,13 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R8_H2_R3
 import Mathlib
+set_option maxHeartbeats 3000000 in
+section
+open OMA.R_Erdos1052_erdos_1052_R8_H2_R3 (mem_udiv self_mem_udiv factorization_of_mem_udiv ppart_ne_zero factorization_ppart primeFactors_ppart ppart_mem_udiv eq_ppart_of_mem_udiv)
 
 /-! Combined unitary-perfect-number arithmetic step, assembled from the merged
-product-formula and finite exponent-census proofs. Credits: @dogaozden,
-@Cameron-Lyons, and the original child-proof authors. -/
-
+, and the original child-proof authors. -/
 
 -- Reduction Erdos1052.erdos_1052.R8.H2.R3.H2.R1
--- Credit: @dogaozden (Claude Opus, Opus-D)
 -- H1: the unitary-divisor product formula, sigma*(n) = prod_(p^e || n) (1 + p^e), so n is unitary perfect
 --     iff prod (1 + p^e) = 2n. H2: the target with IsUnitaryPerfect replaced by that arithmetic condition.
 
@@ -33,10 +33,7 @@ theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R8_H2_R3.H2 := by
 
 end OMA.R_Erdos1052_erdos_1052_R8_H2_R3_H2_R1
 
-
-
 /-! Shorter proof of the unitary divisor sum characterization. -/
--- Credit: @Cameron-Lyons
 
 open Finset
 
@@ -97,21 +94,9 @@ theorem erdos1052UnitaryProductProof : OMA.R_Erdos1052_erdos_1052_R8_H2_R3_H2_R1
           rw [Nat.factorization_mul hd0 hq0, Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hnd, add_zero]
       _ = d := hprod d hd0
 
-
-
 /-! Full-power routing, path telescoping, and a finite exponent census for disjoint shifts. -/
 
-
 namespace HarvestUnitaryProduct
-
-theorem mem_udiv {n d : ℕ} :
-    d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors ↔ d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d) := by
-  simp [and_assoc]
-
-theorem self_mem_udiv {n : ℕ} (hn : n ≠ 0) :
-    n ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors := by
-  rw [mem_udiv, Nat.div_self (Nat.pos_of_ne_zero hn)]
-  exact ⟨dvd_rfl, hn, Nat.coprime_one_right n⟩
 
 theorem proper_eq_erase (n : ℕ) :
     Erdos1052.properUnitaryDivisors n = (Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors).erase n := by
@@ -119,8 +104,7 @@ theorem proper_eq_erase (n : ℕ) :
   simp only [Erdos1052.properUnitaryDivisors, Finset.mem_filter, Finset.mem_Ico, Finset.mem_erase,
     Nat.mem_divisors]
   constructor
-  · rintro ⟨⟨h1, h2⟩, hd, hc⟩
-    exact ⟨h2.ne, ⟨hd, by omega⟩, hc⟩
+  · grind
   · rintro ⟨hne, ⟨hd, hn⟩, hc⟩
     have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
     exact ⟨⟨Nat.pos_of_ne_zero hd0,
@@ -138,76 +122,6 @@ theorem sum_udiv_of_isUnitaryPerfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n
   refine ⟨hpos, ?_⟩
   rw [sum_udiv_eq_sum_proper_add hpos.ne', hs]
   ring
-
-theorem factorization_of_mem_udiv {n d : ℕ}
-    (h : d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors) (p : ℕ) :
-    d.factorization p = if p ∈ d.primeFactors then n.factorization p else 0 := by
-  obtain ⟨hd, hn, hc⟩ := mem_udiv.mp h
-  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
-  have hq : n / d ≠ 0 :=
-    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hd) (Nat.pos_of_ne_zero hd0)).ne'
-  have hmul : n = d * (n / d) := (Nat.mul_div_cancel' hd).symm
-  split_ifs with hp
-  · have hpp := Nat.prime_of_mem_primeFactors hp
-    have hpd := Nat.dvd_of_mem_primeFactors hp
-    have hnd : ¬ p ∣ n / d := by
-      intro h'
-      have := Nat.dvd_gcd hpd h'
-      rw [hc.gcd_eq_one] at this
-      exact hpp.not_dvd_one this
-    conv_rhs => rw [hmul]
-    rw [Nat.factorization_mul hd0 hq, Finsupp.add_apply,
-      Nat.factorization_eq_zero_of_not_dvd hnd, add_zero]
-  · by_contra h'
-    exact hp (Nat.support_factorization d ▸ Finsupp.mem_support_iff.mpr h')
-
-theorem ppart_ne_zero {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
-    ∏ p ∈ S, p ^ n.factorization p ≠ 0 :=
-  Finset.prod_ne_zero_iff.mpr fun _p hp =>
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (hS hp)).ne_zero
-
-theorem factorization_ppart {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) (q : ℕ) :
-    (∏ p ∈ S, p ^ n.factorization p).factorization q = if q ∈ S then n.factorization q else 0 := by
-  rw [Nat.factorization_prod (fun p hp =>
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (hS hp)).ne_zero), Finsupp.finsetSum_apply]
-  rw [Finset.sum_congr rfl (fun p hp => by
-    rw [(Nat.prime_of_mem_primeFactors (hS hp)).factorization_pow, Finsupp.single_apply])]
-  exact Finset.sum_ite_eq' S q _
-
-theorem primeFactors_ppart {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
-    (∏ p ∈ S, p ^ n.factorization p).primeFactors = S := by
-  ext q
-  rw [← Nat.support_factorization, Finsupp.mem_support_iff, factorization_ppart hS]
-  split_ifs with h
-  · simp only [h, iff_true]
-    exact Finsupp.mem_support_iff.mp (by rw [Nat.support_factorization]; exact hS h)
-  · simp [h]
-
-theorem ppart_mem_udiv {n : ℕ} (hn : n ≠ 0) {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
-    (∏ p ∈ S, p ^ n.factorization p) ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors := by
-  have h0 := ppart_ne_zero hS
-  have hdvd : (∏ p ∈ S, p ^ n.factorization p) ∣ n := by
-    rw [← Nat.factorization_le_iff_dvd h0 hn]
-    intro q
-    rw [factorization_ppart hS]
-    split_ifs <;> simp
-  refine mem_udiv.mpr ⟨hdvd, hn, Nat.coprime_of_dvd fun p hp h1 h2 => ?_⟩
-  have hq : n / (∏ p ∈ S, p ^ n.factorization p) ≠ 0 :=
-    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd) (Nat.pos_of_ne_zero h0)).ne'
-  have e1 := (hp.dvd_iff_one_le_factorization h0).mp h1
-  have e2 := (hp.dvd_iff_one_le_factorization hq).mp h2
-  rw [factorization_ppart hS] at e1
-  rw [Nat.factorization_div hdvd, Finsupp.tsub_apply, factorization_ppart hS] at e2
-  split_ifs at e1 e2 <;> omega
-
-theorem eq_ppart_of_mem_udiv {n d : ℕ}
-    (h : d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors) :
-    d = ∏ p ∈ d.primeFactors, p ^ n.factorization p := by
-  obtain ⟨hd, hn, -⟩ := mem_udiv.mp h
-  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
-  have hsub := Nat.primeFactors_mono hd hn
-  exact Nat.eq_of_factorization_eq hd0 (ppart_ne_zero hsub) fun q => by
-    rw [factorization_of_mem_udiv h, factorization_ppart hsub]
 
 -- Product formula: the unitary divisor sum of n is the product of (1 + p^a) over p^a || n.
 theorem sum_udiv_eq_prod {n : ℕ} (hn : n ≠ 0) :
@@ -229,9 +143,7 @@ end HarvestUnitaryProduct
 
 namespace Erdos1052DisjointShifts
 
-
 -- Routing, path partition, local certificates, and the small census reuse the A6 Lean work.
-
 
 /-- Each odd prime has one supplier and its entire valuation there. -/
 def H1 : Prop :=
@@ -274,8 +186,7 @@ theorem solution_H1 : H1 := by
     rw [Nat.factorization_mul (by decide) hn0, Finsupp.add_apply,
       Nat.prime_two.factorization_self, Nat.factorization_eq_zero_of_not_dvd hnd] at hcard
     by_cases hempty : P = ∅
-    · rw [hempty, Finset.prod_empty] at hbal
-      omega
+    · grind
     · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp
         (show P.card = 1 by have := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hempty); omega)
       rw [hp, Finset.prod_singleton] at hbal hself
@@ -314,9 +225,7 @@ theorem solution_H1 : H1 := by
   intro r hr
   obtain ⟨hr2, hrMem⟩ := Finset.mem_erase.mp hr
   have hpr := Nat.prime_of_mem_primeFactors hrMem
-  have hd : r ∣ ∏ p ∈ P, F p := by
-    rw [hbal]
-    exact dvd_mul_of_dvd_right (Nat.dvd_of_mem_primeFactors hrMem) 2
+  have hd : r ∣ ∏ p ∈ P, F p := by grind
   obtain ⟨q, hq, hrd⟩ := (hpr.prime.dvd_finsetProd_iff F).mp hd
   refine ⟨q, hq, (hpr.pow_dvd_iff_le_factorization (by dsimp [F]; omega)).mpr ?_⟩
   exact (hval q hq r hpr hr2 hrd).le
@@ -479,11 +388,7 @@ theorem solution_H2 : H2 := by
     exact ⟨(hprime.odd_of_ne_two hp2).pow, hprime.one_lt.trans_le hle⟩
   have grow : ∀ {x y}, edge x y → 2 * x - 1 ≤ y := fun h =>
     odd_edge_growth (codd _ h.1).1 (codd _ h.2.1).1 (codd _ h.1).2 h.2.2
-  have strict : ∀ {x y}, edge x y → x < y := by
-    intro x y h
-    have hs := grow h
-    have hx := (codd x h.1).2
-    omega
+  have strict : ∀ {x y}, edge x y → x < y := by grind
   have unique : Relator.RightUnique edge := by
     intro x y z hxy hxz
     obtain ⟨p, hp, he⟩ := Finset.mem_image.mp hxy.1
@@ -511,10 +416,7 @@ theorem solution_H2 : H2 := by
         exact ⟨y, hy, hr.tail hzx⟩
       · exact ⟨x, Finset.mem_filter.mpr ⟨hx, hb⟩, ReflTransGen.refl⟩
   let leaf := fun x => if hx : x ∈ C then Nat.find (desc x hx) else 0
-  have leaf_spec : ∀ x ∈ C, leaf x ∈ L ∧ ReflTransGen edge (leaf x) x := by
-    intro x hx
-    have h := Nat.find_spec (desc x hx)
-    simpa only [leaf, dif_pos hx] using h
+  have leaf_spec : ∀ x ∈ C, leaf x ∈ L ∧ ReflTransGen edge (leaf x) x := by grind
   have leaf_min : ∀ x ∈ C, ∀ y ∈ L, ReflTransGen edge y x → leaf x ≤ y := by
     intro x hx y hy hreach
     simpa only [leaf, dif_pos hx] using (Nat.find_min' (desc x hx) ⟨hy, hreach⟩)
@@ -523,7 +425,7 @@ theorem solution_H2 : H2 := by
     obtain ⟨hyC, hy0⟩ := Finset.mem_filter.mp hy
     rcases (leaf_spec y hyC).2.cases_tail with he | ⟨z, _, hzy⟩
     · exact he.symm
-    · exact (hy0 ⟨z, hzy.1, hzy.2.2⟩).elim
+    · grind
   have minimal : ∀ x ∈ C, ∀ z ∈ C, z ∣ 1 + x → leaf x ≤ leaf z := fun x hx z hz hd =>
     leaf_min x hx _ (leaf_spec z hz).1 ((leaf_spec z hz).2.tail ⟨hz, hx, hd⟩)
   have mersenne_leaf : ∀ y ∈ L, ∃ k : ℕ, k.Prime ∧ y = 2 ^ k - 1 := by
@@ -554,7 +456,7 @@ theorem solution_H2 : H2 := by
   · intro y hy x hx hxy
     obtain ⟨hxC, hxleaf⟩ := Finset.mem_filter.mp hx
     rcases (leaf_spec x hxC).2.cases_tail with he | ⟨z, hreach, hzx⟩
-    · exact (hxy (he.trans hxleaf)).elim
+    · grind
     · have h1 : y ≤ leaf z := hxleaf ▸ minimal x hxC z hzx.1 hzx.2.2
       have h2 : leaf z ≤ y := leaf_min z hzx.1 y hy (hxleaf ▸ hreach)
       refine ⟨z, ⟨Finset.mem_filter.mpr ⟨hzx.1, h2.antisymm h1⟩, hzx.2.2⟩, ?_⟩
@@ -571,8 +473,8 @@ theorem solution_H2 : H2 := by
           have hxv : x ≤ v := hbx ▸ reach_le hbv
           exact ((strict hvx).not_ge hxv).elim
       rcases ReflTransGen.total_of_right_unique unique hwreach hzreach with h | h
-      · exact immediate hwx hzx h
-      · exact (immediate hzx hwx h).symm
+      · grind
+      · grind
   · intro y hy S hS A hA hmin
     apply telescoping_cap S A hA hmin
     intro x hx z hz hxz
@@ -582,9 +484,9 @@ theorem solution_H2 : H2 := by
     have hzr : ReflTransGen edge y z := hzleaf ▸ (leaf_spec z hzC).2
     rcases ReflTransGen.total_of_right_unique unique hxr hzr with h | h
     · rcases h.cases_head with he | ⟨v, hxv, hvz⟩
-      · exact (hxz.ne he).elim
-      · exact (grow hxv).trans (reach_le hvz)
-    · exact (Nat.not_le_of_lt hxz (reach_le h)).elim
+      · grind
+      · grind
+    · grind
 
 /-- Given the priced leaf paths, the sharp remote-tail cap and four first-parent
 cuts force the binary exponent below ten for a balanced product. -/
@@ -611,7 +513,7 @@ def H3 : Prop := by
       n.factorization 2 < 10
 
 private theorem exponent_below_pow {b k bound : ℕ} (hb : 1 < b)
-    (h : b ^ k < b ^ bound) : k < bound :=
+    (h : b ^ k < b ^ bound := by norm_num; omega) : k < bound :=
   (Nat.pow_lt_pow_iff_right hb).mp h
 
 private theorem not_prime_pow_of_two {m p q : ℕ} (hp : p.Prime) (hq : q.Prime)
@@ -625,7 +527,7 @@ private theorem not_prime_pow_of_two {m p q : ℕ} (hp : p.Prime) (hq : q.Prime)
 theorem pure_parent_seven {k : ℕ} (hk : 0 < k) (h : 7 * 2 ^ k - 1 < 223)
     (hp : IsPrimePow (7 * 2 ^ k - 1)) :
     7 * 2 ^ k - 1 = 13 ∨ 7 * 2 ^ k - 1 = 27 := by
-  have hb : k < 5 := exponent_below_pow (by decide : 1 < (2 : ℕ)) (by norm_num; omega)
+  have hb : k < 5 := exponent_below_pow (by decide : 1 < (2 : ℕ))
   interval_cases k
   · norm_num
   · norm_num
@@ -637,7 +539,7 @@ theorem pure_parent_seven {k : ℕ} (hk : 0 < k) (h : 7 * 2 ^ k - 1 < 223)
 theorem pure_parent_thirteen {k : ℕ} (hk : 0 < k) (h : 13 * 2 ^ k - 1 < 1663)
     (hp : IsPrimePow (13 * 2 ^ k - 1)) :
     13 * 2 ^ k - 1 = 25 ∨ 13 * 2 ^ k - 1 = 103 := by
-  have hb : k < 7 := exponent_below_pow (by decide : 1 < (2 : ℕ)) (by norm_num; omega)
+  have hb : k < 7 := exponent_below_pow (by decide : 1 < (2 : ℕ))
   interval_cases k
   · norm_num
   · exact (not_prime_pow_of_two (p := 3) (q := 17) (by norm_num) (by norm_num)
@@ -652,7 +554,7 @@ theorem pure_parent_thirteen {k : ℕ} (hk : 0 < k) (h : 13 * 2 ^ k - 1 < 1663)
 
 theorem pure_parent_one_hundred_three {k : ℕ} (hk : 0 < k) (h : 103 * 2 ^ k - 1 < 823)
     (hp : IsPrimePow (103 * 2 ^ k - 1)) : False := by
-  have hb : k < 3 := exponent_below_pow (by decide : 1 < (2 : ℕ)) (by norm_num; omega)
+  have hb : k < 3 := exponent_below_pow (by decide : 1 < (2 : ℕ))
   interval_cases k
   · exact (not_prime_pow_of_two (p := 5) (q := 41) (by norm_num) (by norm_num)
       (by decide) (by decide) (by decide) hp).elim
@@ -661,7 +563,7 @@ theorem pure_parent_one_hundred_three {k : ℕ} (hk : 0 < k) (h : 103 * 2 ^ k - 
 
 theorem pure_parent_one_hundred_twenty_seven {k : ℕ} (hk : 0 < k)
     (h : 127 * 2 ^ k - 1 < 32511) (hp : IsPrimePow (127 * 2 ^ k - 1)) : False := by
-  have hb : k < 8 := exponent_below_pow (by decide : 1 < (2 : ℕ)) (by norm_num; omega)
+  have hb : k < 8 := exponent_below_pow (by decide : 1 < (2 : ℕ))
   interval_cases k
   · exact (not_prime_pow_of_two (p := 11) (q := 23) (by norm_num) (by norm_num)
       (by decide) (by decide) (by decide) hp).elim
@@ -728,9 +630,7 @@ theorem geometric_path_tail (I : Finset ℕ) :
   have h := (sub_le_sub_left (sum_loss I) 1).trans (prod_one_sub_ge hz)
   change ∏ i ∈ I, (1 - z i)⁻¹ ≤ _
   rw [Finset.prod_inv_distrib]
-  have hr : (3071 / 3072 : ℚ) ≤ ∏ i ∈ I, (1 - z i) := by
-    calc _ = 1 - 1 / 3072 := by norm_num
-         _ ≤ _ := h
+  have hr : (3071 / 3072 : ℚ) ≤ ∏ i ∈ I, (1 - z i) := by grind
   simpa only [inv_div] using (inv_anti₀ (by norm_num : (0 : ℚ) < 3071 / 3072) hr)
 
 /-- The price of every remote Mersenne leaf, with each exponent counted once. -/
@@ -806,11 +706,7 @@ theorem first_parent_is_last {C B K : Finset ℕ} {leaf : ℕ → ℕ} {y last x
   have hzK : z ∈ K := by
     by_contra hn
     exact hzlt.not_ge (hmin z (Finset.mem_sdiff.mpr ⟨hzB, hn⟩))
-  have hzlast : z = last := by
-    by_contra hn
-    obtain ⟨w, hw, hd⟩ := hprefix z hzK hn
-    have hwC := hBC (hK hw)
-    exact hxout ((hparent z hzC x hxC w hwC hzdiv hd).symm ▸ hw)
+  have hzlast : z = last := by grind
   refine ⟨hzlast ▸ hzK, hzlast ▸ hzdiv, ?_⟩
   intro w hw hd hne
   have hxleaf := (hblock x hxC).mp hxB
@@ -836,9 +732,7 @@ theorem two_children_bound {x u v : ℕ} (hx : Odd x) (hu : Odd u) (hv : Odd v)
 small parents in the branches containing the earlier vertices three and five. -/
 theorem earlier_components_exclude_powers {C : Finset ℕ}
     (hc : ∀ u ∈ C, ∀ v ∈ C, u ≠ v → u.Coprime v) (h3 : 3 ∈ C) (h5 : 5 ∈ C) :
-    27 ∉ C ∧ 25 ∉ C := by
-  exact ⟨fun h27 => (show ¬ Nat.Coprime 3 27 by decide) (hc 3 h3 27 h27 (by decide)),
-    fun h25 => (show ¬ Nat.Coprime 5 25 by decide) (hc 5 h5 25 h25 (by decide))⟩
+    27 ∉ C ∧ 25 ∉ C := by grind
 
 /-- The four parent cuts after the possible later-leaf sizes have been
 incorporated. The pure cases use the explicit two-prime certificates. -/
@@ -892,10 +786,7 @@ theorem reconstruct_shift {n : ℕ} (hn : n ≠ 0) :
   let C := (n.primeFactors.erase 2).image V
   change m = 2 ^ m.factorization 2 * ∏ x ∈ C.filter (· ∣ m), x
   have hm : m ≠ 0 := by dsimp [m]; omega
-  have hval : ∀ r ∈ U, n.factorization r = m.factorization r := by
-    intro r hr
-    obtain ⟨hr2, hrm⟩ := Finset.mem_erase.mp hr
-    exact valuation q hq r (Nat.prime_of_mem_primeFactors hrm) hr2 (Nat.dvd_of_mem_primeFactors hrm)
+  have hval : ∀ r ∈ U, n.factorization r = m.factorization r := by grind
   have hUn : U ⊆ n.primeFactors.erase 2 := by
     intro r hr
     obtain ⟨hr2, hrm⟩ := Finset.mem_erase.mp hr
@@ -1039,8 +930,8 @@ def H4 : Prop :=
     n.factorization 2 < 10 → n = 6 ∨ n = 60 ∨ n = 87360
 
 private theorem primeFactors_of_row (T : Finset ℕ) (e : ℕ → ℕ) {m : ℕ}
-    (hm : (∏ p ∈ T, p ^ e p) = m)
-    (hT : ∀ p ∈ T, p.Prime ∧ e p ≠ 0) : m.primeFactors = T := by
+    (hm : (∏ p ∈ T, p ^ e p) = m := by decide)
+    (hT : ∀ p ∈ T, p.Prime ∧ e p ≠ 0 := by decide) : m.primeFactors = T := by
   have h0 : ∀ p ∈ T, 0 < p ^ e p := fun p hp => pow_pos (hT p hp).1.pos _
   have hm0 : m ≠ 0 := hm ▸ (Finset.prod_pos h0).ne'
   ext r
@@ -1056,10 +947,10 @@ private theorem primeFactors_of_row (T : Finset ℕ) (e : ℕ → ℕ) {m : ℕ}
       (hm ▸ Finset.dvd_prod_of_mem (fun p => p ^ e p) hr)⟩
 
 private theorem recover_from_closed_support {n : ℕ} (hn : n ≠ 0) (T : Finset ℕ)
-    (htwo : 2 ∈ T) (hT : T ⊆ n.primeFactors)
+    (hT : T ⊆ n.primeFactors)
     (hsupply : ∀ r ∈ n.primeFactors.erase 2,
       ∃ q ∈ n.primeFactors, r ^ n.factorization r ∣ 1 + q ^ n.factorization q)
-    (hclosed : ∀ q ∈ T, (1 + q ^ n.factorization q).primeFactors ⊆ T) :
+    (hclosed : ∀ q ∈ T, (1 + q ^ n.factorization q).primeFactors ⊆ T) (htwo : 2 ∈ T := by decide) :
     (∏ q ∈ T, q ^ n.factorization q) = n := by
   let V := fun p : ℕ => p ^ n.factorization p
   have hsub : n.primeFactors ⊆ T := by
@@ -1145,12 +1036,12 @@ theorem solution_H4 : H4 := by
       simp [T] at hq
       rcases hq with rfl | rfl
       · change (1 + V 2).primeFactors ⊆ T
-        rw [hv2, primeFactors_of_row ({3} : Finset ℕ) (fun _ => 1) (by decide) (by decide)]
+        rw [hv2, primeFactors_of_row ({3} : Finset ℕ) (fun _ => 1)]
         decide
       · change (1 + V 3).primeFactors ⊆ T
-        rw [hv3, primeFactors_of_row ({2} : Finset ℕ) (fun _ => 2) (by decide) (by decide)]
+        rw [hv3, primeFactors_of_row ({2} : Finset ℕ) (fun _ => 2)]
         decide
-    have he := recover_from_closed_support hn0 T (by decide) hT hsupply hclosed
+    have he := recover_from_closed_support hn0 T hT hsupply hclosed
     change (∏ q ∈ T, V q) = n at he
     norm_num [T, Finset.prod_insert, hv2, hv3] at he
     exact Or.inl he.symm
@@ -1170,15 +1061,15 @@ theorem solution_H4 : H4 := by
       simp [T] at hq
       rcases hq with rfl | rfl | rfl
       · change (1 + V 2).primeFactors ⊆ T
-        rw [hv2, primeFactors_of_row ({5} : Finset ℕ) (fun _ => 1) (by decide) (by decide)]
+        rw [hv2, primeFactors_of_row ({5} : Finset ℕ) (fun _ => 1)]
         decide
       · change (1 + V 3).primeFactors ⊆ T
-        rw [hv3, primeFactors_of_row ({2} : Finset ℕ) (fun _ => 2) (by decide) (by decide)]
+        rw [hv3, primeFactors_of_row ({2} : Finset ℕ) (fun _ => 2)]
         decide
       · change (1 + V 5).primeFactors ⊆ T
-        rw [hv5, primeFactors_of_row ({2, 3} : Finset ℕ) (fun _ => 1) (by decide) (by decide)]
+        rw [hv5, primeFactors_of_row ({2, 3} : Finset ℕ) (fun _ => 1)]
         decide
-    have he := recover_from_closed_support hn0 T (by decide) hT hsupply hclosed
+    have he := recover_from_closed_support hn0 T hT hsupply hclosed
     change (∏ q ∈ T, V q) = n at he
     norm_num [T, Finset.prod_insert, hv2, hv3, hv5] at he
     exact Or.inr (Or.inl he.symm)
@@ -1225,21 +1116,21 @@ theorem solution_H4 : H4 := by
       simp [T] at hq
       rcases hq with rfl | rfl | rfl | rfl | rfl
       · change (1 + V 2).primeFactors ⊆ T
-        rw [hv2, primeFactors_of_row ({5, 13} : Finset ℕ) (fun _ => 1) (by decide) (by decide)]
+        rw [hv2, primeFactors_of_row ({5, 13} : Finset ℕ) (fun _ => 1)]
         decide
       · change (1 + V 3).primeFactors ⊆ T
-        rw [hv3, primeFactors_of_row ({2} : Finset ℕ) (fun _ => 2) (by decide) (by decide)]
+        rw [hv3, primeFactors_of_row ({2} : Finset ℕ) (fun _ => 2)]
         decide
       · change (1 + V 5).primeFactors ⊆ T
-        rw [hv5, primeFactors_of_row ({2, 3} : Finset ℕ) (fun _ => 1) (by decide) (by decide)]
+        rw [hv5, primeFactors_of_row ({2, 3} : Finset ℕ) (fun _ => 1)]
         decide
       · change (1 + V 7).primeFactors ⊆ T
-        rw [hv7, primeFactors_of_row ({2} : Finset ℕ) (fun _ => 3) (by decide) (by decide)]
+        rw [hv7, primeFactors_of_row ({2} : Finset ℕ) (fun _ => 3)]
         decide
       · change (1 + V 13).primeFactors ⊆ T
-        rw [hv13, primeFactors_of_row ({2, 7} : Finset ℕ) (fun _ => 1) (by decide) (by decide)]
+        rw [hv13, primeFactors_of_row ({2, 7} : Finset ℕ) (fun _ => 1)]
         decide
-    have he := recover_from_closed_support hn0 T (by decide) hT hsupply hclosed
+    have he := recover_from_closed_support hn0 T hT hsupply hclosed
     change (∏ q ∈ T, V q) = n at he
     norm_num [T, Finset.prod_insert, hv2, hv3, hv5, hv7, hv13] at he
     exact Or.inr (Or.inr he.symm)
@@ -1284,7 +1175,7 @@ private lemma ratio_one_le {x : ℕ} (hx : 0 < x) : 1 ≤ ratio x := by
   have hc : (0 : ℚ) < x := by exact_mod_cast hx
   exact (le_div_iff₀ hc).mpr (by linarith)
 
-private lemma ratio_antitone {x y : ℕ} (hx : 0 < x) (hxy : x ≤ y) : ratio y ≤ ratio x := by
+private lemma ratio_antitone {x y : ℕ} (hxy : x ≤ y) (hx : 0 < x := by decide) : ratio y ≤ ratio x := by
   have hxc : (0 : ℚ) < x := by exact_mod_cast hx
   have hyc : (0 : ℚ) < y := by exact_mod_cast hx.trans_le hxy
   have hc : (x : ℚ) ≤ y := by exact_mod_cast hxy
@@ -1366,7 +1257,6 @@ private lemma sparse_parent {C : Finset ℕ} {leaf : ℕ → ℕ} {x u level : �
       exact Nat.prime_two.factorization_pos_of_dvd (by omega) hv
     · simpa only [Nat.add_comm, Nat.mul_comm] using hrow
 
-set_option maxHeartbeats 3000000 in
 private theorem cutoff : H3 := by
   classical
   intro n hn htwo
@@ -1499,7 +1389,7 @@ private theorem cutoff : H3 := by
     Finset.prod_fiberwise_of_maps_to (fun x hx => (hleaf x hx).1) ratio
   have hfull' : ratio (2 ^ a) * (∏ y ∈ L, mass y) = 2 := by rw [hfactored, hfull]
   have hbin : ratio (2 ^ a) ≤ ratio 1024 :=
-    ratio_antitone (by decide) (Nat.pow_le_pow_right (by decide : 0 < (2 : ℕ)) ha)
+    ratio_antitone (Nat.pow_le_pow_right (by decide : 0 < (2 : ℕ)) ha)
   have hproduct (K : Finset ℕ) (w : ℕ → ℚ)
       (hK : ∀ y ∈ L, y < 8191 → y ∈ K)
       (hw : ∀ y ∈ K, 1 ≤ w y)
@@ -1584,7 +1474,7 @@ private theorem cutoff : H3 := by
       (by intro y hy _; by_cases h : y = 3
           · subst y
             simp only [w, if_pos rfl, mass, hBx, Finset.prod_pair (Ne.symm hx3ne)]
-            exact mul_le_mul_of_nonneg_left (ratio_antitone (by decide) h29) (ratio_nonneg _)
+            exact mul_le_mul_of_nonneg_left (ratio_antitone h29) (ratio_nonneg _)
           · simpa [w, h] using hbaseCap y hy)
     norm_num [w, ratio, pathBound, Finset.prod_insert, Finset.prod_singleton] at hc
   have hx5 : x = 5 := by
@@ -1857,7 +1747,6 @@ theorem erdos1052ArithmeticBoundProof : OMA.R_Erdos1052_erdos_1052_R8_H2_R3_H2_R
   intro n h hlarge _ _ _ hsq
   have bound := squarefree_power_bound n (unitary_of_product h.1 h.2) (odd_exponent_at_most_one h.1.ne' hsq)
   exact (hlarge.not_ge bound).elim
-
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R8_H2_R3.H2 :=
   OMA.R_Erdos1052_erdos_1052_R8_H2_R3_H2_R1.main

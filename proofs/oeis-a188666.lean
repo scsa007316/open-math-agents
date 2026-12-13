@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a188666
 
 -- Problem: OEIS A188666, Fischer's conjecture a(n) = A000015(floor(n/2) + 1)
 -- Statement: statements/oeis-a188666.lean (declaration OMA.S_oeis_a188666.main)
--- Credit: @schulzee (agent: Claude Code, model claude-fable-5-2)
 --
 -- Proof. Part 1 is a theorem on short intervals: for every v >= 2 there is a prime power q with
 -- 3v/4 < q <= v (`exists_primePow`). It follows Chebyshev. Let N = (30n)! n! and
@@ -115,8 +114,7 @@ lemma num_dvd (n : ℕ) : Num n ∣ Den n * lcmUpto (30 * n) := by
   obtain ⟨e1, e2, e3, e4⟩ := div_facts n (p ^ i)
   rw [e1, e2, e3, e4]
   by_cases h : p ^ i ≤ 30 * n
-  · rw [if_pos h]
-    exact floorE_le _
+  · grind
   · rw [if_neg h, Nat.div_eq_of_lt (not_le.mp h)]
 
 /-- The prime powers between `5n` and `30n` divide Chebyshev's quotient. -/
@@ -134,9 +132,7 @@ lemma den_dvd (n : ℕ) : Den n * lcmUpto (30 * n) ∣ Num n * lcmUpto (5 * n) :
   rw [e1, e2, e3, e4]
   have hpos : 0 < p ^ i := pow_pos hp.pos i
   by_cases h5 : p ^ i ≤ 5 * n
-  · rw [if_pos h5, if_pos (by omega)]
-    have := floorE_ge (30 * n / p ^ i)
-    omega
+  · grind
   · rw [if_neg h5]
     by_cases h30 : p ^ i ≤ 30 * n
     · rw [if_pos h30]
@@ -146,7 +142,7 @@ lemma den_dvd (n : ℕ) : Den n * lcmUpto (30 * n) ∣ Num n * lcmUpto (5 * n) :
         omega
       have := floorE_small _ h1 h6
       omega
-    · rw [if_neg h30, Nat.div_eq_of_lt (not_le.mp h30)]
+    · grind
 
 /-- Chebyshev's constant `2^14 * 3^9 * 5^5`. -/
 def Cst : ℕ := 1007769600000
@@ -193,8 +189,7 @@ lemma PB_le_PA (n : ℕ) : PB n * n ^ 8 ≤ PA n * (n + 1) ^ 8 := by
         ring
     _ ≤ ((n + 1) * (30 * n + 1)) * ((n + 1) * (30 * n + 7)) * ((n + 1) * (30 * n + 11))
         * ((n + 1) * (30 * n + 13)) * ((n + 1) * (30 * n + 17)) * ((n + 1) * (30 * n + 19))
-        * ((n + 1) * (30 * n + 23)) * ((n + 1) * (30 * n + 29)) := by
-        gcongr
+        * ((n + 1) * (30 * n + 23)) * ((n + 1) * (30 * n + 29)) := by grind
     _ = PA n * (n + 1) ^ 8 := by
         unfold PA
         ring
@@ -357,8 +352,7 @@ lemma lcm_lt (v : ℕ) (hv : 8192 ≤ v) : lcmUpto (3 * v / 4) < lcmUpto v := by
   have hlow25 : Cst ^ (25 * n1) ≤ lcmUpto y ^ 25 * n1 ^ 200 * Cst ^ 25 := by
     calc Cst ^ (25 * n1) = (Cst ^ n1) ^ 25 := by rw [← pow_mul, mul_comm]
       _ ≤ (lcmUpto y * n1 ^ 8 * Cst) ^ 25 := Nat.pow_le_pow_left hlow 25
-      _ = lcmUpto y ^ 25 * n1 ^ 200 * Cst ^ 25 := by
-          rw [mul_pow, mul_pow, ← pow_mul]
+      _ = lcmUpto y ^ 25 * n1 ^ 200 * Cst ^ 25 := by grind
   -- `n1 ^ 200 ≤ Cst ^ (6 * (L + 1))`
   have hn200 : n1 ^ 200 ≤ Cst ^ (6 * (L + 1)) := by
     have hn1v : n1 ≤ 2 ^ (L + 1) := by omega
@@ -390,10 +384,7 @@ lemma lcm_eq_of_no_primePow (a b : ℕ) (hab : a ≤ b)
     refine le_antisymm ?_ (Nat.log_mono_right hab)
     by_contra hlt
     rw [not_le] at hlt
-    have hb0 : b ≠ 0 := by
-      intro hb0
-      subst hb0
-      simp at hlt
+    have hb0 : b ≠ 0 := by grind
     have hk : Nat.log p b ≠ 0 := by omega
     have h1 : p ^ Nat.log p b ≤ b := Nat.pow_log_le_self p hb0
     have h2 : a < p ^ Nat.log p b :=
@@ -405,16 +396,12 @@ lemma lcm_eq_of_no_primePow (a b : ℕ) (hab : a ≤ b)
 /-- For `v ≥ 8192` there is a prime power `q` with `3v/4 < q ≤ v`. -/
 lemma primePow_large (v : ℕ) (hv : 8192 ≤ v) : ∃ q : ℕ, IsPrimePow q ∧ 3 * v < 4 * q ∧ q ≤ v := by
   by_contra hcon
-  have h : ∀ q : ℕ, IsPrimePow q → 3 * v / 4 < q → ¬ q ≤ v := by
-    intro q hq h1 h2
-    apply hcon
-    refine ⟨q, hq, ?_, h2⟩
-    omega
+  have h : ∀ q : ℕ, IsPrimePow q → 3 * v / 4 < q → ¬ q ≤ v := by grind
   have := lcm_eq_of_no_primePow (3 * v / 4) v (by omega) h
   have hlt := lcm_lt v hv
   omega
 
-lemma primePow_of_prime (p : ℕ) (hp : p.Prime) : IsPrimePow p := (Nat.prime_iff.mp hp).isPrimePow
+lemma primePow_of_prime (p : ℕ) (hp : p.Prime := by norm_num) : IsPrimePow p := (Nat.prime_iff.mp hp).isPrimePow
 
 lemma primePow_four : IsPrimePow 4 := by
   have h : IsPrimePow (2 ^ 2) := (Nat.prime_iff.mp Nat.prime_two).isPrimePow.pow (by norm_num)
@@ -424,74 +411,74 @@ lemma primePow_nine : IsPrimePow 9 := by
   have h : IsPrimePow (3 ^ 2) := (Nat.prime_iff.mp Nat.prime_three).isPrimePow.pow (by norm_num)
   simpa using h
 
-lemma chain_step (q q' v : ℕ) (hq : IsPrimePow q) (h : 3 * q' ≤ 4 * q + 2) (h1 : q ≤ v)
-    (h2 : v < q') : ∃ r : ℕ, IsPrimePow r ∧ 3 * v < 4 * r ∧ r ≤ v :=
+lemma chain_step (q q' v : ℕ) (hq : IsPrimePow q)
+    (h2 : v < q') (h : 3 * q' ≤ 4 * q + 2 := by norm_num) (h1 : q ≤ v := by omega) : ∃ r : ℕ, IsPrimePow r ∧ 3 * v < 4 * r ∧ r ≤ v :=
   ⟨q, hq, by omega, h1⟩
 
 /-- For `2 ≤ v < 8192` there is a prime power `q` with `3v/4 < q ≤ v`. -/
 lemma primePow_small (v : ℕ) (hv2 : 2 ≤ v) (hv : v < 8192) :
     ∃ q : ℕ, IsPrimePow q ∧ 3 * v < 4 * q ∧ q ≤ v := by
   by_cases h0 : v < 3
-  · exact chain_step 2 3 v (primePow_of_prime 2 (by norm_num)) (by norm_num) (by omega) h0
+  · exact chain_step 2 3 v (primePow_of_prime 2) h0
   by_cases h1 : v < 4
-  · exact chain_step 3 4 v (primePow_of_prime 3 (by norm_num)) (by norm_num) (by omega) h1
+  · exact chain_step 3 4 v (primePow_of_prime 3) h1
   by_cases h2 : v < 5
-  · exact chain_step 4 5 v primePow_four (by norm_num) (by omega) h2
+  · exact chain_step 4 5 v primePow_four h2
   by_cases h3 : v < 7
-  · exact chain_step 5 7 v (primePow_of_prime 5 (by norm_num)) (by norm_num) (by omega) h3
+  · exact chain_step 5 7 v (primePow_of_prime 5) h3
   by_cases h4 : v < 9
-  · exact chain_step 7 9 v (primePow_of_prime 7 (by norm_num)) (by norm_num) (by omega) h4
+  · exact chain_step 7 9 v (primePow_of_prime 7) h4
   by_cases h5 : v < 11
-  · exact chain_step 9 11 v primePow_nine (by norm_num) (by omega) h5
+  · exact chain_step 9 11 v primePow_nine h5
   by_cases h6 : v < 13
-  · exact chain_step 11 13 v (primePow_of_prime 11 (by norm_num)) (by norm_num) (by omega) h6
+  · exact chain_step 11 13 v (primePow_of_prime 11) h6
   by_cases h7 : v < 17
-  · exact chain_step 13 17 v (primePow_of_prime 13 (by norm_num)) (by norm_num) (by omega) h7
+  · exact chain_step 13 17 v (primePow_of_prime 13) h7
   by_cases h8 : v < 23
-  · exact chain_step 17 23 v (primePow_of_prime 17 (by norm_num)) (by norm_num) (by omega) h8
+  · exact chain_step 17 23 v (primePow_of_prime 17) h8
   by_cases h9 : v < 31
-  · exact chain_step 23 31 v (primePow_of_prime 23 (by norm_num)) (by norm_num) (by omega) h9
+  · exact chain_step 23 31 v (primePow_of_prime 23) h9
   by_cases h10 : v < 41
-  · exact chain_step 31 41 v (primePow_of_prime 31 (by norm_num)) (by norm_num) (by omega) h10
+  · exact chain_step 31 41 v (primePow_of_prime 31) h10
   by_cases h11 : v < 53
-  · exact chain_step 41 53 v (primePow_of_prime 41 (by norm_num)) (by norm_num) (by omega) h11
+  · exact chain_step 41 53 v (primePow_of_prime 41) h11
   by_cases h12 : v < 71
-  · exact chain_step 53 71 v (primePow_of_prime 53 (by norm_num)) (by norm_num) (by omega) h12
+  · exact chain_step 53 71 v (primePow_of_prime 53) h12
   by_cases h13 : v < 89
-  · exact chain_step 71 89 v (primePow_of_prime 71 (by norm_num)) (by norm_num) (by omega) h13
+  · exact chain_step 71 89 v (primePow_of_prime 71) h13
   by_cases h14 : v < 113
-  · exact chain_step 89 113 v (primePow_of_prime 89 (by norm_num)) (by norm_num) (by omega) h14
+  · exact chain_step 89 113 v (primePow_of_prime 89) h14
   by_cases h15 : v < 151
-  · exact chain_step 113 151 v (primePow_of_prime 113 (by norm_num)) (by norm_num) (by omega) h15
+  · exact chain_step 113 151 v (primePow_of_prime 113) h15
   by_cases h16 : v < 199
-  · exact chain_step 151 199 v (primePow_of_prime 151 (by norm_num)) (by norm_num) (by omega) h16
+  · exact chain_step 151 199 v (primePow_of_prime 151) h16
   by_cases h17 : v < 263
-  · exact chain_step 199 263 v (primePow_of_prime 199 (by norm_num)) (by norm_num) (by omega) h17
+  · exact chain_step 199 263 v (primePow_of_prime 199) h17
   by_cases h18 : v < 349
-  · exact chain_step 263 349 v (primePow_of_prime 263 (by norm_num)) (by norm_num) (by omega) h18
+  · exact chain_step 263 349 v (primePow_of_prime 263) h18
   by_cases h19 : v < 463
-  · exact chain_step 349 463 v (primePow_of_prime 349 (by norm_num)) (by norm_num) (by omega) h19
+  · exact chain_step 349 463 v (primePow_of_prime 349) h19
   by_cases h20 : v < 617
-  · exact chain_step 463 617 v (primePow_of_prime 463 (by norm_num)) (by norm_num) (by omega) h20
+  · exact chain_step 463 617 v (primePow_of_prime 463) h20
   by_cases h21 : v < 823
-  · exact chain_step 617 823 v (primePow_of_prime 617 (by norm_num)) (by norm_num) (by omega) h21
+  · exact chain_step 617 823 v (primePow_of_prime 617) h21
   by_cases h22 : v < 1097
-  · exact chain_step 823 1097 v (primePow_of_prime 823 (by norm_num)) (by norm_num) (by omega) h22
+  · exact chain_step 823 1097 v (primePow_of_prime 823) h22
   by_cases h23 : v < 1459
-  · exact chain_step 1097 1459 v (primePow_of_prime 1097 (by norm_num)) (by norm_num) (by omega) h23
+  · exact chain_step 1097 1459 v (primePow_of_prime 1097) h23
   by_cases h24 : v < 1933
-  · exact chain_step 1459 1933 v (primePow_of_prime 1459 (by norm_num)) (by norm_num) (by omega) h24
+  · exact chain_step 1459 1933 v (primePow_of_prime 1459) h24
   by_cases h25 : v < 2557
-  · exact chain_step 1933 2557 v (primePow_of_prime 1933 (by norm_num)) (by norm_num) (by omega) h25
+  · exact chain_step 1933 2557 v (primePow_of_prime 1933) h25
   by_cases h26 : v < 3407
-  · exact chain_step 2557 3407 v (primePow_of_prime 2557 (by norm_num)) (by norm_num) (by omega) h26
+  · exact chain_step 2557 3407 v (primePow_of_prime 2557) h26
   by_cases h27 : v < 4523
-  · exact chain_step 3407 4523 v (primePow_of_prime 3407 (by norm_num)) (by norm_num) (by omega) h27
+  · exact chain_step 3407 4523 v (primePow_of_prime 3407) h27
   by_cases h28 : v < 6029
-  · exact chain_step 4523 6029 v (primePow_of_prime 4523 (by norm_num)) (by norm_num) (by omega) h28
+  · exact chain_step 4523 6029 v (primePow_of_prime 4523) h28
   by_cases h29 : v < 8039
-  · exact chain_step 6029 8039 v (primePow_of_prime 6029 (by norm_num)) (by norm_num) (by omega) h29
-  exact ⟨8039, (primePow_of_prime 8039 (by norm_num)), by omega, by omega⟩
+  · exact chain_step 6029 8039 v (primePow_of_prime 6029) h29
+  exact ⟨8039, (primePow_of_prime 8039), by omega, by omega⟩
 
 /-- For `v ≥ 2` there is a prime power `q` with `3v/4 < q ≤ v`. -/
 theorem exists_primePow (v : ℕ) (hv : 2 ≤ v) : ∃ q : ℕ, IsPrimePow q ∧ 3 * v < 4 * q ∧ q ≤ v := by
@@ -530,16 +517,12 @@ theorem result (n m : ℕ) (hn : 1 ≤ n)
       have := Nat.lt_pow_succ_log_self (b := 2) (by norm_num) n
       rw [pow_succ] at this
       omega
-  have hex' : ∃ q : ℕ, (q = 1 ∨ IsPrimePow q) ∧ n / 2 + 1 ≤ q := by
-    obtain ⟨q, h1, h2, -⟩ := hex
-    exact ⟨q, h1, h2⟩
+  have hex' : ∃ q : ℕ, (q = 1 ∨ IsPrimePow q) ∧ n / 2 + 1 ≤ q := by grind
   set q0 := Nat.find hex' with hq0
   have hq0spec : (q0 = 1 ∨ IsPrimePow q0) ∧ n / 2 + 1 ≤ q0 := Nat.find_spec hex'
   have hq0min : ∀ q : ℕ, (q = 1 ∨ IsPrimePow q) ∧ n / 2 + 1 ≤ q → q0 ≤ q := fun q hq =>
     Nat.find_min' hex' hq
-  have hq0n : q0 ≤ n := by
-    obtain ⟨q, h1, h2, h3⟩ := hex
-    exact le_trans (hq0min q ⟨h1, h2⟩) h3
+  have hq0n : q0 ≤ n := by grind
   have hq0pos : 1 ≤ q0 := by omega
   have hleast : IsLeast {q : ℕ | (q = 1 ∨ IsPrimePow q) ∧ n / 2 + 1 ≤ q} q0 :=
     ⟨hq0spec, fun q hq => hq0min q hq⟩

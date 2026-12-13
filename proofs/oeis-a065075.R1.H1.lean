@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a065075_R1
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 The entries below select witnesses for the finite coverage criterion of the
@@ -119,8 +123,6 @@ private def verified (m : ℕ) : Bool :=
 private def block (j : ℕ) : Bool :=
   (List.range 5).all (fun i => verified (101 + 5 * j + i))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_00 : (k : ℕ) → k < 20 → block (0 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -144,8 +146,6 @@ private theorem group_00 : (k : ℕ) → k < 20 → block (0 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_01 : (k : ℕ) → k < 20 → block (20 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -169,8 +169,6 @@ private theorem group_01 : (k : ℕ) → k < 20 → block (20 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_02 : (k : ℕ) → k < 20 → block (40 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -194,8 +192,6 @@ private theorem group_02 : (k : ℕ) → k < 20 → block (40 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_03 : (k : ℕ) → k < 20 → block (60 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -219,8 +215,6 @@ private theorem group_03 : (k : ℕ) → k < 20 → block (60 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_04 : (k : ℕ) → k < 20 → block (80 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -244,8 +238,6 @@ private theorem group_04 : (k : ℕ) → k < 20 → block (80 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_05 : (k : ℕ) → k < 20 → block (100 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -269,8 +261,6 @@ private theorem group_05 : (k : ℕ) → k < 20 → block (100 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_06 : (k : ℕ) → k < 20 → block (120 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -294,8 +284,6 @@ private theorem group_06 : (k : ℕ) → k < 20 → block (120 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_07 : (k : ℕ) → k < 20 → block (140 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -319,8 +307,6 @@ private theorem group_07 : (k : ℕ) → k < 20 → block (140 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_08 : (k : ℕ) → k < 20 → block (160 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -344,8 +330,6 @@ private theorem group_08 : (k : ℕ) → k < 20 → block (160 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_09 : (k : ℕ) → k < 20 → block (180 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -369,8 +353,6 @@ private theorem group_09 : (k : ℕ) → k < 20 → block (180 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_10 : (k : ℕ) → k < 20 → block (200 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -394,8 +376,6 @@ private theorem group_10 : (k : ℕ) → k < 20 → block (200 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_11 : (k : ℕ) → k < 20 → block (220 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -419,8 +399,6 @@ private theorem group_11 : (k : ℕ) → k < 20 → block (220 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_12 : (k : ℕ) → k < 20 → block (240 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -444,8 +422,6 @@ private theorem group_12 : (k : ℕ) → k < 20 → block (240 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_13 : (k : ℕ) → k < 20 → block (260 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -469,8 +445,6 @@ private theorem group_13 : (k : ℕ) → k < 20 → block (260 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_14 : (k : ℕ) → k < 20 → block (280 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -494,8 +468,6 @@ private theorem group_14 : (k : ℕ) → k < 20 → block (280 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_15 : (k : ℕ) → k < 20 → block (300 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -519,8 +491,6 @@ private theorem group_15 : (k : ℕ) → k < 20 → block (300 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_16 : (k : ℕ) → k < 20 → block (320 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -544,8 +514,6 @@ private theorem group_16 : (k : ℕ) → k < 20 → block (320 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_17 : (k : ℕ) → k < 20 → block (340 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel
@@ -569,8 +537,6 @@ private theorem group_17 : (k : ℕ) → k < 20 → block (340 + k) = true
   | 19, _ => by as_aux_lemma => decide +kernel
   | k + 20, hk => by omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem group_18 : (k : ℕ) → k < 20 → block (360 + k) = true
   | 0, _ => by as_aux_lemma => decide +kernel
   | 1, _ => by as_aux_lemma => decide +kernel

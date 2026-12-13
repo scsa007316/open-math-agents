@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a347753
 import Mathlib.Tactic
+open OMA.S_oeis_a347753 (Corner Point Vertex cy cz point noncollinear linearValue Cutting)
 
 /-! # The four vertex rails of a row of cubes
 
@@ -10,7 +11,6 @@ has at most one corner height outside the allowed interval.
 -/
 
 namespace Conjectures.CubePlanes
-abbrev Corner := Fin 4
 abbrev Heights := ℤ × ℤ × ℤ
 abbrev Triple (n : ℕ) := Fin (n+1) × Fin (n+1) × Fin (n+1)
 
@@ -34,9 +34,7 @@ theorem lift_enough {n : ℕ} (t : Triple n) : Enough n (liftTriple t) := by
   intro i j h
   by_cases hi : i.val<3
   · exact Or.inl (lift_inside t ⟨_,hi⟩)
-  · have hj : j.val<3 := by
-      by_contra! bad
-      exact h (Fin.ext (by omega))
+  · have hj : j.val<3 := by grind
     exact Or.inr (lift_inside t ⟨j.val,hj⟩)
 
 def boundFin {n : ℕ} (x : ℤ) (h : inside n x) : Fin (n+1) :=
@@ -291,14 +289,6 @@ linearly independent, tested by their three two-by-two minors.
 -/
 
 namespace Conjectures.CubePlanes
-abbrev Point := ℝ × ℝ × ℝ
-abbrev Vertex (n : ℕ) := Fin (n+1) × Corner
-
-def cy : Corner → ℝ | 0 => 0 | 1 => 1 | 2 => 0 | 3 => 1
-def cz : Corner → ℝ | 0 => 0 | 1 => 0 | 2 => 1 | 3 => 1
-
-def point {n : ℕ} (u : Vertex n) : Point := (u.1.val,cy u.2,cz u.2)
-
 inductive Plane
   | graph (a b c : ℝ)
   | slant (a b : ℝ)
@@ -312,23 +302,6 @@ def eval : Plane → Point → ℝ
   | .level a,(_,_,z) => z-a
 
 def carrier (p : Plane) : Set Point := {q | eval p q=0}
-
-theorem normalize (a b c d : ℝ) (hn : a≠0 ∨ b≠0 ∨ c≠0) :
-    ∃ p : Plane, ∀ x y z : ℝ, (x,y,z)∈carrier p ↔ a*x+b*y+c*z=d := by
-  by_cases ha : a=0
-  · subst a
-    by_cases hb : b=0
-    · subst b
-      have hc : c≠0 := by simpa using hn
-      refine ⟨.level (d/c),?_⟩
-      intro x y z; change z-d/c=0 ↔ _
-      field_simp; constructor <;> intro h <;> linarith
-    · refine ⟨.slant (d/b) (-c/b),?_⟩
-      intro x y z; change y-(d/b+(-c/b)*z)=0 ↔ _
-      field_simp; constructor <;> intro h <;> linarith
-  · refine ⟨.graph (d/a) ((d-b)/a) ((d-c)/a),?_⟩
-    intro x y z; change x-affine _ _ _ _ _=0 ↔ _
-    unfold affine; field_simp; constructor <;> intro h <;> linarith
 
 theorem eval_iff {p q : Plane} (h : carrier p=carrier q) (x y z : ℝ) :
     eval p (x,y,z)=0 ↔ eval q (x,y,z)=0 := Set.ext_iff.mp h _
@@ -362,11 +335,6 @@ theorem carrier_inj : Function.Injective carrier := by
     | graph A B C => simp only [eval] at e0 e1; linarith
     | slant A B => simp only [eval] at e0 e2; linarith
     | level A => simp [eval] at e0; congr 1 <;> linarith
-
-def noncollinear (u v w : Point) : Prop :=
-  (v.2.1-u.2.1)*(w.2.2-u.2.2)≠(w.2.1-u.2.1)*(v.2.2-u.2.2) ∨
-  (v.1-u.1)*(w.2.1-u.2.1)≠(w.1-u.1)*(v.2.1-u.2.1) ∨
-  (v.1-u.1)*(w.2.2-u.2.2)≠(w.1-u.1)*(v.2.2-u.2.2)
 
 def Through (n : ℕ) (p : Plane) := ∃ u v w : Vertex n,
   eval p (point u)=0 ∧ eval p (point v)=0 ∧ eval p (point w)=0 ∧
@@ -452,7 +420,7 @@ theorem choose_three {P : Corner → Prop} (en : ∀ i j, i≠j → P i ∨ P j)
   by_cases a : P 0
   · by_cases b : P 1
     · by_cases c : P 2
-      · exact ⟨0,1,2,by decide,by decide,by decide,a,b,c⟩
+      · grind
       · exact ⟨0,1,3,by decide,by decide,by decide,a,b,(en 2 3 (by decide)).resolve_left c⟩
     · have pc := fun (i : Corner) (h : 1≠i) => (en 1 i h).resolve_left b
       exact ⟨0,2,3,by decide,by decide,by decide,a,pc _ (by decide),pc _ (by decide)⟩
@@ -467,12 +435,12 @@ theorem through_graph (n : ℕ) (a b c : ℝ) :
     have yes (s : Vertex n) (h : eval (.graph a b c) (point s)=0) : Located n a b c s.2 :=
       ⟨s.1,(sub_eq_zero.mp h).symm⟩
     rcases hits _ _ _ _ _ uv uw vw hij with e|e|e|e|e|e
-    · exact Or.inl (e ▸ yes u hu)
-    · exact Or.inl (e ▸ yes v hv)
-    · exact Or.inl (e ▸ yes w hw)
-    · exact Or.inr (e ▸ yes u hu)
-    · exact Or.inr (e ▸ yes v hv)
-    · exact Or.inr (e ▸ yes w hw)
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
   · intro en
     obtain ⟨i,j,k,ij,ik,jk,⟨x,hx⟩,⟨y,hy⟩,⟨z,hz⟩⟩:=choose_three en
     exact ⟨(x,i),(y,j),(z,k),sub_eq_zero.mpr hx.symm,sub_eq_zero.mpr hy.symm,
@@ -685,14 +653,6 @@ theorem shannon (n : ℕ) (hn : 0<n) :
   rw [real_count,← Nat.card_congr (Equiv.ofBijective (realized n hn)
     ⟨fun _ _ h => cutPlane_inj n (congrArg Subtype.val h),realized_surj n hn⟩)]
   exact graph_count n
-
-def linearValue (a b c : ℝ) (q : Point) := a*q.1+b*q.2.1+c*q.2.2
-
-def Cutting (n : ℕ) (P : Set Point) : Prop := ∃ a b c d : ℝ,
-  (a≠0 ∨ b≠0 ∨ c≠0) ∧ P={q | linearValue a b c q=d} ∧
-  (∃ u v w : Vertex n,point u∈P ∧ point v∈P ∧ point w∈P ∧
-    noncollinear (point u) (point v) (point w)) ∧
-  (∃ u v : Vertex n,linearValue a b c (point u)<d ∧ d<linearValue a b c (point v))
 
 theorem scaled_normal (a b c d : ℝ) (hn : a≠0 ∨ b≠0 ∨ c≠0) :
     ∃ (p : Plane) (k : ℝ), k≠0 ∧ ∀ q : Point,

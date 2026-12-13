@@ -21,13 +21,6 @@ namespace LR8
 
 /-! ## Kernel helpers -/
 
-/-- `force x f = f x`, but the kernel evaluates `x` once before continuing. -/
-def force {α : Type} (x : ℕ) (f : ℕ → α) : α :=
-  Nat.rec (motive := fun _ => α) (f 0) (fun m _ => f (m + 1)) x
-
-theorem force_eq {α : Type} (x : ℕ) (f : ℕ → α) : force x f = f x := by
-  cases x <;> rfl
-
 /-- Run `f lo`, `f (lo + 1)`, ..., `f (lo + n - 1)` on a state, stopping at the first `none`. -/
 def forUp {σ : Type} (f : ℕ → σ → Option σ) : ℕ → ℕ → σ → Option σ :=
   Nat.rec (motive := fun _ => ℕ → σ → Option σ) (fun _ s => some s)
@@ -48,11 +41,11 @@ theorem forUp_sound {σ : Type} {f : ℕ → σ → Option σ} {P : ℕ → Prop
       | some s'' => forUp f n (lo + 1) s'') := rfl
     rw [e] at h
     rcases hfl : f lo s with _ | s1
-    · rw [hfl] at h; exact absurd h (by simp)
+    · grind
     · rw [hfl] at h
       rcases Nat.eq_or_lt_of_le h1 with h3 | h3
-      · subst h3; exact hf _ _ _ hfl
-      · exact ih (lo + 1) s1 s' h a h3 (by omega)
+      · grind
+      · grind
 
 /-- Run `f` over the entries of a list on a state, stopping at the first `none`. -/
 def forL {σ : Type} (f : ℕ → σ → Option σ) : List ℕ → σ → Option σ :=
@@ -74,11 +67,8 @@ theorem forL_sound {σ : Type} {f : ℕ → σ → Option σ} {P : ℕ → Prop}
       | some s'' => forL f l s'') := rfl
     rw [e] at h
     rcases hfd : f d s with _ | s1
-    · rw [hfd] at h; exact absurd h (by simp)
-    · rw [hfd] at h
-      rcases List.mem_cons.mp ha with rfl | ha
-      · exact hf _ _ _ hfd
-      · exact ih s1 s' h a ha
+    · grind
+    · grind
 
 /-! ## Slot sums -/
 
@@ -113,16 +103,11 @@ theorem testBit_slots {B : ℕ} {f : ℕ → ℕ} {n : ℕ} (hf : ∀ a < n, f a
     · have h4 : B * (a + 1) ≤ B * n := Nat.mul_le_mul_left B h
       have : B * a + r < B * n := by rw [Nat.mul_add, Nat.mul_one] at h4; omega
       rw [if_pos this, ih (fun a' ha' => hf a' (by omega)) h]
-    · have hn : a = n := by omega
-      subst hn
-      rw [if_neg (by omega), Nat.add_sub_cancel_left]
+    · grind
 
 theorem testBit_slots_of_lt {B : ℕ} {f : ℕ → ℕ} {n : ℕ} (hf : ∀ a < n, f a < 2 ^ B) {i : ℕ}
     (hi : i < B * n) : (slots B f n).testBit i = (f (i / B)).testBit (i % B) := by
-  have hB : 0 < B := by
-    rcases Nat.eq_zero_or_pos B with h | h
-    · subst h; simp at hi
-    · exact h
+  have hB : 0 < B := by grind
   have := testBit_slots hf (a := i / B) (r := i % B)
     ((Nat.div_lt_iff_lt_mul hB).mpr (by rwa [Nat.mul_comm])) (Nat.mod_lt _ hB)
   rwa [Nat.div_add_mod] at this
@@ -236,10 +221,7 @@ theorem testBit_zeroBits_gen (W n m : ℕ) (rows : ℕ → ℕ) (hrow : ∀ a, r
       slots (W + 1) (fun _ => 2 ^ W - 1) n =
       slots (W + 1) (fun a' => (m &&& rows a') + (2 ^ W - 1)) n := by
     rw [hU, slots_add]
-  have hb : ∀ a' < n, (m &&& rows a') + (2 ^ W - 1) < 2 ^ (W + 1) := by
-    intro a' _
-    have := hand a'
-    omega
+  have hb : ∀ a' < n, (m &&& rows a') + (2 ^ W - 1) < 2 ^ (W + 1) := by grind
   have hg : ∀ a' < n, 2 ^ W < 2 ^ (W + 1) := fun _ _ => pow_lt_pow_succ' _
   rw [zeroBits_eq, Nat.testBit_xor, Nat.testBit_and, hY,
     testBit_slots hb ha (by omega), testBit_slots hg ha (by omega),
@@ -349,8 +331,7 @@ theorem step_bit (A acc st r b : ℕ) (hacc : acc < 2 ^ st) (hr : r < st) (hb : 
       (r + st * b) = (A.testBit b && acc.testBit r) := by
   rw [Nat.testBit_or]
   interval_cases b
-  · have : (bif A.testBit 1 then acc <<< st else 0).testBit r = false := by
-      cases A.testBit 1 <;> simp [Nat.testBit_shiftLeft, show ¬ st ≤ r from by omega]
+  · have : (bif A.testBit 1 then acc <<< st else 0).testBit r = false := by grind
     rw [Nat.mul_zero, Nat.add_zero, this, Bool.or_false]
     cases A.testBit 0 <;> simp
   · have : (bif A.testBit 0 then acc else 0).testBit (r + st) = false := by
@@ -388,7 +369,7 @@ theorem goB_spec : ∀ (As bs : List ℕ) (st acc r : ℕ), As.length = bs.lengt
       simp only [allB]
       cases A.testBit b <;> cases acc.testBit r <;> simp
 
-theorem testBit_boxB (As bs : List ℕ) (hl : As.length = bs.length) (hbs : ∀ b ∈ bs, b < 2) :
+theorem testBit_boxB (As bs : List ℕ) (hl : As.length = bs.length := by simp) (hbs : ∀ b ∈ bs, b < 2 := by simpa using fun i hi => hb i hi) :
     (boxB As).testBit (idxB bs) = allB As bs := by
   have := goB_spec As bs 1 1 0 hl hbs (by norm_num) (by norm_num)
   rw [Nat.zero_add, Nat.one_mul] at this
@@ -444,7 +425,7 @@ theorem testBit_orB {p L : ℕ} {t : List ℕ} {u : ℕ → ℕ} {g : ℕ} :
 theorem box_ok {p L : ℕ} {t : List ℕ} {u b : ℕ → ℕ} {d : ℕ} (hb : ∀ i < 7, b i < 2)
     (h : (boxB (masks p L t u d)).testBit (idxB ((List.range 7).map b)) = true) :
     ∀ i < 7, okL p L ((d - 1) % 128) ((d - 1) / 128) (t.getD i 0) (u i + L / 2 * b i) = true := by
-  rw [masks, testBit_boxB _ _ (by simp) (by simpa using fun i hi => hb i hi)] at h
+  rw [masks, testBit_boxB _ _] at h
   intro i hi
   rw [← testBit_allow _ _ _ _ _ _ _ (hb i hi)]
   exact allB_range _ _ h i hi
@@ -463,8 +444,7 @@ theorem mem_of_maskOf {g : ℕ} : ∀ ds : List ℕ, (maskOf ds).testBit g = tru
     · refine ⟨d, by simp, ?_⟩
       rw [Nat.one_shiftLeft, Nat.testBit_two_pow] at h'
       exact of_decide_eq_true h'
-    · obtain ⟨d', hd', he⟩ := ih h'
-      exact ⟨d', by simp [hd'], he⟩
+    · grind
 
 /-- The lift bits with some slot `u + (L/2) b = 0` (`u i = 0` and `b i = 0`). -/
 def zmask (u : ℕ → ℕ) : ℕ :=
@@ -473,7 +453,7 @@ def zmask (u : ℕ → ℕ) : ℕ :=
 theorem testBit_zmask {u b : ℕ → ℕ} (hb : ∀ i < 7, b i < 2) (i : ℕ) (hi : i < 7) (hu : u i = 0)
     (hbi : b i = 0) : (zmask u).testBit (idxB ((List.range 7).map b)) = true := by
   have hlt := idxB_range_lt b hb
-  rw [zmask, Nat.testBit_xor, testBit_boxB _ _ (by simp) (by simpa using fun i hi => hb i hi)]
+  rw [zmask, Nat.testBit_xor, testBit_boxB _ _]
   have h1 : (2 ^ 128 - 1).testBit (idxB ((List.range 7).map b)) = true := by
     rw [Nat.testBit_two_pow_sub_one]; simpa using hlt
   have h2 : allB ((List.range 7).map (fun i => bif Nat.beq (u i) 0 then 2 else 3))
@@ -523,8 +503,7 @@ def liftCheck (p : ℕ) (t : List ℕ) (n : ℕ) : Bool :=
   Nat.beq (maskOf us.1) U && (forL (fun d m => check4 p t (d - 1) m) us.1 us.2).isSome
 
 theorem uncovered {T O g : ℕ} (hT : T.testBit g = true) (hO : O.testBit g = false) :
-    (T ^^^ (T &&& O)).testBit g = true := by
-  rw [Nat.testBit_xor, Nat.testBit_and, hT, hO]; rfl
+    (T ^^^ (T &&& O)).testBit g = true := by grind
 
 theorem Q_of_lift {p : ℕ} {t : List ℕ} {n : ℕ} (hl : liftCheck p t n = true) :
     Q p t := by
@@ -589,7 +568,7 @@ theorem Q_of_lift {p : ℕ} {t : List ℕ} {n : ℕ} (hl : liftCheck p t n = tru
     testBit_zmask hb4 j8 j8.isLt (by rw [hu' j8 j8.isLt]; omega) (by simp only [b4]; omega)
   cases hcb : Nat.beq (maskOf (readL 130 (readL 128 m).2).1)
       (zmask u ^^^ (zmask u &&& orB p 4 t u (readL 128 m).1))
-  · rw [hcb, cond_false] at hm; simp at hm
+  · grind
   rw [hcb, cond_true] at hm
   have hU4' := Nat.eq_of_beq_eq_true hcb
   by_cases hc4 : (orB p 4 t u (readL 128 m).1).testBit g4 = true
@@ -618,12 +597,9 @@ theorem Q_of_lift {p : ℕ} {t : List ℕ} {n : ℕ} (hl : liftCheck p t n = tru
     testBit_zmask hb8 j8 j8.isLt (by rw [hv' j8 j8.isLt]; omega) (by simp only [b8]; omega)
   simp only [check8] at hk
   cases hcb8 : Nat.beq (zmask v &&& orB p 8 t v (readL 128 k).1) (zmask v)
-  · rw [hcb8, cond_false] at hk; simp at hk
+  · grind
   have hsub := Nat.eq_of_beq_eq_true hcb8
-  have hc8 : (orB p 8 t v (readL 128 k).1).testBit (idxB ((List.range 7).map b8)) = true := by
-    have := congrArg (fun z => z.testBit (idxB ((List.range 7).map b8))) hsub
-    simp only [Nat.testBit_and, hT8, Bool.true_and] at this
-    exact this
+  have hc8 : (orB p 8 t v (readL 128 k).1).testBit (idxB ((List.range 7).map b8)) = true := by grind
   obtain ⟨d, hd⟩ := testBit_orB _ hc8
   have := box_ok hb8 hd
   refine fin 8 1 ((d - 1) % 128) ((d - 1) / 128) (by norm_num) (by norm_num) (fun i hi => ?_)
@@ -667,11 +643,6 @@ def mainCheck2 (p a1 lo2 n2 : ℕ) (cs : List ℕ) : Option (List ℕ) :=
       (h + 1 - a3) a3 s)
     (h + 1 - a2) a2 s)
   n2 lo2 cs
-
-/-- Sorted tuples `(1, a1, ..., a6)`, `lo ≤ a1 < lo + n`, `a6 ≤ h = p / 2`: either the vectorized
-level `p` test finds a lonely time `s / p`, or the next certificate proves the lifts. -/
-def mainCheck (p lo n : ℕ) (cs : List ℕ) : Option (List ℕ) :=
-  forUp (fun a1 s => mainCheck2 p a1 a1 (p / 2 + 1 - a1) s) n lo cs
 
 theorem Q_of_mask {p a1 a2 a3 a4 a5 a6 : ℕ}
     (hne : row p (p / 2 + 1) 1 &&& row p (p / 2 + 1) a1 &&& row p (p / 2 + 1) a2 &&&
@@ -745,28 +716,17 @@ theorem mainCheck2_sound {p a1 lo2 n2 : ℕ} {cs cs' : List ℕ} (h : mainCheck2
       f5 s5 s5' hs5 f6 n56 (by omega) n56 n6
     intro g6 s6 s6' hs6 hg6 hg6'
     cases hbit : K.testBit ((p / 2 + 1 + 1) * (g6 - f5) + (p / 2 + 1))
-    · exact hgood g6 hg6 hg6' hbit
+    · grind
     · rw [hbit, cond_true] at hs6
       unfold liftStep at hs6
       split at hs6
       · simp at hs6
       · rename_i c cs
         cases hl : liftCheck p [1, a1, c2, d3, e4, f5, g6] c
-        · rw [hl] at hs6; simp at hs6
+        · grind
         · exact Q_of_lift hl
   · have hk : K = 0 := Nat.eq_of_beq_eq_true hk0
     exact hgood f6 n56 n6 (by rw [hk]; simp)
-
-theorem mainCheck_sound {p lo n : ℕ} {cs cs' : List ℕ} (h : mainCheck p lo n cs = some cs') :
-    ∀ a1 a2 a3 a4 a5 a6, lo ≤ a1 → a1 < lo + n → 1 ≤ a1 → a1 ≤ a2 → a2 ≤ a3 → a3 ≤ a4 →
-      a4 ≤ a5 → a5 ≤ a6 → a6 ≤ p / 2 → Q p [1, a1, a2, a3, a4, a5, a6] := by
-  simp only [mainCheck] at h
-  intro a1 a2 a3 a4 a5 a6 hlo hhi h1 h12 h23 h34 h45 h56 h6
-  refine forUp_sound (P := fun a1 => 1 ≤ a1 → ∀ a2 a3 a4 a5 a6, a1 ≤ a2 → a2 ≤ a3 → a3 ≤ a4 →
-      a4 ≤ a5 → a5 ≤ a6 → a6 ≤ p / 2 → Q p [1, a1, a2, a3, a4, a5, a6]) ?_ n lo cs cs' h
-    a1 hlo hhi h1 a2 a3 a4 a5 a6 h12 h23 h34 h45 h56 h6
-  intro a1 s s1 hs h1 a2 a3 a4 a5 a6 h12 h23 h34 h45 h56 h6
-  exact mainCheck2_sound hs a2 a3 a4 a5 a6 h12 (by omega) h1 h12 h23 h34 h45 h56 h6
 
 /-- The leaf statement for the sorted tuples with `a 1 = a1` and `lo2 ≤ a 2 < lo2 + n2`. -/
 theorem leaf2 {p a1 lo2 n2 : ℕ} {cs cs' : List ℕ} (h : mainCheck2 p a1 lo2 n2 cs = some cs') :
@@ -786,25 +746,6 @@ theorem leaf2 {p a1 lo2 n2 : ℕ} {cs cs' : List ℕ} (h : mainCheck2 p a1 lo2 n
   fin_cases i
   · simp [h0]
   · simp [ha1]
-  all_goals rfl
-
-/-- The leaf statement for the sorted tuples with `lo ≤ a 1 < lo + n`. -/
-theorem leaf {p lo n : ℕ} {cs cs' : List ℕ} (h : mainCheck p lo n cs = some cs') :
-    ∀ a : Fin 7 → ℕ, lo ≤ a 1 → a 1 < lo + n → a 0 = 1 → Monotone a → a 6 ≤ p / 2 →
-      ∀ y : Fin 7 → ℕ, (∀ i, y i % p = a i) →
-      1 ≤ (Finset.univ.filter (fun i => 2 ∣ y i)).card →
-      (Finset.univ.filter (fun i => 2 ∣ y i)).card ≤ 5 → (∃ i, 8 ∣ y i) →
-      ∃ s : ℕ, ∀ i, p ≤ s * y i % (8 * p) ∧ s * y i % (8 * p) ≤ 7 * p := by
-  intro a hlo hhi h0 hmono h6 y hy
-  have m : ∀ i j : Fin 7, i ≤ j → a i ≤ a j := fun i j hij => hmono hij
-  have hQ := mainCheck_sound h (a 1) (a 2) (a 3) (a 4) (a 5) (a 6) hlo hhi
-    (by have := m 0 1 (by decide); omega) (m 1 2 (by decide)) (m 2 3 (by decide))
-    (m 3 4 (by decide)) (m 4 5 (by decide)) (m 5 6 (by decide)) h6
-  apply hQ y
-  intro i
-  rw [hy i]
-  fin_cases i
-  · simp [h0]
   all_goals rfl
 
 -- p = 151, a1 = 7, a2 in [7, 9], 0 certified tuples

@@ -1,6 +1,7 @@
 import OMAReductions.R_oeis_a343419_R2
+set_option maxHeartbeats 500000000 in
+section
 
--- Step oeis-a343419.R2.H2, by @mrkombat.
 -- A gap has a fixed direction if every pair at this distance is ordered
 -- in the same way. The two sets of directed gaps form a profile.
 -- Turn.good_of_both and Turn.both_of_good characterize the mixed profiles.
@@ -12,7 +13,6 @@ import OMAReductions.R_oeis_a343419_R2
 -- Strips.lower_all supplies the savings using counts of terminal words.
 -- Chains.upper_all bounds the semigroups via paired residue classes and
 -- finite transfer matrices. All numerical checks are made in the kernel.
--- The proof uses the localization idea of @brennanmceachran, note 2397225
 -- on oeis-a343419, and the standard encoding by Kunz coordinates.
 
 namespace GapOrder
@@ -235,7 +235,6 @@ lemma necessary (h : Slice (b+u) b D) : LocalData u b D := by
         ⟨fun hh => hh.2.2,fun hh => ⟨by omega,hl,hh⟩⟩⟩
 
 -- Middle positions inherit the largest label of a low predecessor.
--- This implements the localization construction of @brennanmceachran,
 -- LeftToSolve parent note 2397225. Ties are resolved by the index.
 def preds (u : ℕ) (D : Profile) (x : ℕ) : Finset ℕ :=
   (Finset.range u).filter fun i => x-i ∈ D.2
@@ -246,7 +245,7 @@ def liftRank (u b : ℕ) (D : Profile) (r : ℕ → ℕ) (x : ℕ) : ℕ :=
 lemma edge_eq {r : ℕ → ℕ} {x : ℕ} (he : Edge u b x) :
     liftRank u b D r x = r x + 1 := if_pos he
 
-lemma mid_eq {r : ℕ → ℕ} {x : ℕ} (hx : u ≤ x) (hx' : x < b) :
+lemma mid_eq {r : ℕ → ℕ} {x : ℕ} (hx : u ≤ x) (hx' : x < b := by omega) :
     liftRank u b D r x = (preds u D x).sup fun i => r i + 1 :=
   if_neg (by unfold Edge; omega)
 
@@ -260,10 +259,10 @@ lemma lift_up (h : LocalData u b D) {r : ℕ → ℕ} (e : Border u b D r)
     by_cases hy : b ≤ x+d
     · rw [edge_eq (Or.inr hy)]
       exact Nat.add_le_add_right (e.up d hd x lx hy hx) 1
-    · rw [mid_eq (by omega) (by omega)]
+    · rw [mid_eq (by omega)]
       apply Finset.le_sup (b := x)
       simp [preds,lx,hd]
-  · rw [mid_eq (by omega) (by omega)]
+  · rw [mid_eq (by omega)]
     apply Finset.sup_le
     intro i hi
     simp only [preds,Finset.mem_filter,Finset.mem_range] at hi
@@ -273,7 +272,7 @@ lemma lift_up (h : LocalData u b D) {r : ℕ → ℕ} (e : Border u b D r)
       have hstep := e.up _ ht i hi.1 (by omega) (by omega)
       rw [show i + (x-i+d) = x+d by omega] at hstep
       omega
-    · rw [mid_eq (by omega) (by omega)]
+    · rw [mid_eq (by omega)]
       apply Finset.le_sup (b := i)
       exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi.1, by
         rw [show x+d-i = x-i+d by omega]
@@ -314,7 +313,7 @@ lemma high_low (h : LocalData u b D) (e : Border u b D r) :
     rw [Nat.sub_add_cancel high] at p
     have q := hm (j+d-b) (Finset.mem_range.mpr (by omega))
     omega
-  rw [mid_eq (by omega) (by omega)]
+  rw [mid_eq (by omega)]
   apply (Finset.sup_lt_iff (by exact Nat.zero_lt_succ _)).mpr
   intro i hi
   simp only [preds,Finset.mem_filter,Finset.mem_range] at hi
@@ -472,24 +471,6 @@ lemma layer_iff : D ∈ layer n u ↔ u ≤ n ∧ LocalData u (n-u) D := by
     unfold offset
     omega
 
-lemma sum_F (n : ℕ) : ∑ u ∈ Finset.range n, F n u = (normed n).card := by
-  unfold F layer
-  rw [Finset.sum_card_fiberwise_eq_card_filter]
-  rw [Finset.filter_true_of_mem (fun D h => Finset.mem_range.mpr (offset_bounds h).2)]
-
-theorem mixed_formula (n : ℕ) : (both n).card = 2 * ∑ u ∈ Finset.range n, F n u := by
-  rw [sum_F,card_both]
-
-theorem mixed_equiv : H2 ↔ ∀ n, 16 ≤ n →
-    (∑ u ∈ Finset.range n, F n u) ≤ 2 * ∑ u ∈ Finset.range (n-1), F (n-1) u := by
-  rw [bridge]
-  apply forall_congr'
-  intro n
-  apply forall_congr'
-  intro _
-  rw [mixed_formula,mixed_formula]
-  omega
-
 end
 end GapOrder
 
@@ -594,7 +575,7 @@ def loLab (n b c : ℕ) (D : Profile) (r : ℕ → ℕ) (i : ℕ) :=
     ceiling (cap n r) fun x => ∃ a ∈ D.2, a < b ∧ b ≤ i+a ∧ hiLab n b c D r (i+a) = x
 
 lemma hi_inner (h : Cut n b c D) (e : Core n b c D r)
-    {s i : ℕ} (hs : s ∈ D.1) (hb : b ≤ s) (hi : i < pivot n c) (ht : i+s < n) :
+    {s i : ℕ} (hs : s ∈ D.1) (hb : b ≤ s) (hi : i < pivot n c) (ht : i+s < n := by omega) :
     hiLab n b c D r (i+s) ≤ r i := by
   have hc := h.limit
   unfold hiLab
@@ -606,7 +587,7 @@ lemma hi_inner (h : Cut n b c D) (e : Core n b c D r)
       omega
   next => exact ceil_le ⟨i,hi,s,hs,hb,rfl,rfl⟩
 
-lemma hi_bound (n b c : ℕ) (D : Profile) (r : ℕ → ℕ) {j : ℕ} (hj : j < n) :
+lemma hi_bound (n b c : ℕ) (D : Profile) (r : ℕ → ℕ) {j : ℕ} (hj : j < n := by unfold i; omega) :
     hiLab n b c D r j ≤ cap n r := by
   unfold hiLab
   split
@@ -630,7 +611,7 @@ lemma lab_down (h : Cut n b c D) (e : Core n b c D r)
     have eq : k+(s+(t-a)) = i+s := by omega
     have hx := h.triple _ hs _ ht' _ ha (by omega) (by omega) (by omega)
     rw [← eq]
-    exact hi_inner h e hx (by omega) hk (by omega)
+    exact hi_inner h e hx (by omega) hk
 
 lemma lab_up (h : Cut n b c D) {a i : ℕ} (ha : a ∈ D.2) (hab : a < b)
     (hj : b ≤ i+a) : loLab n b c D r i ≤ hiLab n b c D r (i+a) := by
@@ -648,14 +629,14 @@ variable {n b c : ℕ} {D : Profile} {r : ℕ → ℕ}
 
 def pack (n x k : ℕ) := (2*n+2)*x + k
 
-lemma pack_lt {x y k l : ℕ} (hx : x < y) (hk : k < 2*n+2) :
+lemma pack_lt {x y k l : ℕ} (hx : x < y) (hk : k < 2*n+2 := by omega) :
     pack n x k < pack n y l := by
   have hm := Nat.mul_le_mul_left (2*n+2) (show x+1 ≤ y from hx)
   rw [Nat.mul_add,Nat.mul_one] at hm
   unfold pack
   omega
 
-lemma pack_mono {x y k l : ℕ} (hx : x ≤ y) (hk : k < l) :
+lemma pack_mono {x y k l : ℕ} (hx : x ≤ y) (hk : k < l := by omega) :
     pack n x k < pack n y l :=
   Nat.add_lt_add_of_le_of_lt (Nat.mul_le_mul_left _ hx) hk
 
@@ -674,27 +655,27 @@ lemma fill_inj (h : Cut n b c D) {i j : ℕ} (hi : i+b < n) (hj : j+b < n)
     (he : fill n b c D r i = fill n b c D r j) : i = j := by
   rw [fill_low h hi,fill_low h hj] at he
   rcases lt_trichotomy (loLab n b c D r i) (loLab n b c D r j) with ht|ht|ht
-  · exact False.elim ((pack_lt ht (by omega)).ne he)
+  · exact False.elim ((pack_lt ht).ne he)
   · rw [ht] at he
     unfold pack at he
     omega
-  · exact False.elim ((pack_lt ht (by omega)).ne he.symm)
+  · exact False.elim ((pack_lt ht).ne he.symm)
 
 lemma fill_down (h : Cut n b c D) (e : Core n b c D r)
     {s i : ℕ} (hs : s ∈ D.1) (hb : b ≤ s) (ht : i+s < n) :
     fill n b c D r (i+s) < fill n b c D r i := by
   rw [fill_high (by omega : b ≤ i+s),fill_low h (by omega : i+b < n)]
-  exact pack_mono (lab_down h e hs hb ht) (by omega)
+  exact pack_mono (lab_down h e hs hb ht)
 
 lemma fill_up (h : Cut n b c D) (e : Core n b c D r)
     {a i : ℕ} (ha : a ∈ D.2) (hi : i+b < n) (hj : b ≤ i+a) (ht : i+a < n) :
     fill n b c D r i < fill n b c D r (i+a) := by
   rw [fill_low h hi,fill_high hj]
   rcases h.gap a ha with hl|hl
-  · exact pack_mono (lab_up h ha hl hj) (by omega)
+  · exact pack_mono (lab_up h ha hl hj)
   · rw [loLab,if_pos (by unfold pivot; omega : i < pivot n c),
       hiLab,if_pos (by omega : c ≤ i+a)]
-    exact pack_lt (e.up a ha hl i ht) (by omega)
+    exact pack_lt (e.up a ha hl i ht)
 
 lemma fill_missing_up (h : Cut n b c D) (e : Core n b c D r)
     {d : ℕ} (hd : b ≤ d) (hl : d < n) (hm : d ∉ D.2) :
@@ -707,7 +688,7 @@ lemma fill_missing_up (h : Cut n b c D) (e : Core n b c D r)
     rw [fill_low h (by omega : i+b < n),fill_high (by omega : b ≤ i+d),
       loLab,if_pos (by unfold pivot; omega : i < pivot n c),
       hiLab,if_pos (by omega : c ≤ i+d)]
-    exact pack_lt hh (by omega)
+    exact pack_lt hh
   by_cases hcn : c = n
   · have last : n-1 ∈ D.1 := h.last.resolve_right fun ha => by
       rcases h.gap _ ha with h1|h1 <;> omega
@@ -719,23 +700,23 @@ lemma fill_missing_up (h : Cut n b c D) (e : Core n b c D r)
       have hp : pivot n c = 1 := by unfold pivot; omega
       have q : hiLab n b c D r (i+d) ≤ r 0 := by
         rw [show i+d = 0+(n-1) by unfold i; omega]
-        exact hi_inner h e last (by omega) (by omega) (by omega)
+        exact hi_inner h e last (by omega) (by omega)
       unfold loLab
       split
       next hx => rwa [show x = 0 by omega]
       next hx =>
-        apply le_ceil (hi_bound _ _ _ _ _ (by unfold i; omega))
+        apply le_ceil (hi_bound _ _ _ _ _)
         rintro _ ⟨a,ha,hab,hxa,rfl⟩
         by_cases hxn : x+a < n
         · conv_rhs => unfold hiLab
           rw [if_neg (by omega : ¬ c ≤ x+a)]
-          apply le_ceil (hi_bound _ _ _ _ _ (by unfold i; omega))
+          apply le_ceil (hi_bound _ _ _ _ _)
           rintro _ ⟨k,hk,_,_,_,_,rfl⟩
           rwa [show k = 0 by omega]
         · exfalso
           exact False.elim (by omega)
     rw [fill_high hj,fill_low h hi]
-    exact pack_mono (hh i hi) (by omega)
+    exact pack_mono (hh i hi)
   · let i := n-c
     have hi : i+b < n := by unfold i; omega
     have hd' : i+d < n := by unfold i; omega
@@ -749,7 +730,7 @@ lemma fill_missing_up (h : Cut n b c D) (e : Core n b c D r)
       omega
     refine ⟨i,hd',?_⟩
     rw [fill_low h hi,fill_high (by omega : b ≤ i+d),he]
-    exact pack_mono (hi_bound _ _ _ _ _ hd') (by omega)
+    exact pack_mono (hi_bound _ _ _ _ _ hd')
 
 lemma fill_missing_down (h : Cut n b c D) (e : Core n b c D r)
     {d : ℕ} (hd : b ≤ d) (hl : d < n) (hm : d ∉ D.1) :
@@ -762,7 +743,7 @@ lemma fill_missing_down (h : Cut n b c D) (e : Core n b c D r)
     rw [fill_low h (by omega : i+b < n),fill_high (by omega : b ≤ i+d),
       loLab,if_pos (by unfold pivot; omega : i < pivot n c),
       hiLab,if_pos (by omega : c ≤ i+d)]
-    exact pack_lt hh (by omega)
+    exact pack_lt hh
   obtain ⟨i,hi,hmin⟩ := Finset.exists_min_image (Finset.range (pivot n c)) r
     ⟨0,Finset.mem_range.mpr (by unfold pivot; omega)⟩
   rw [Finset.mem_range] at hi
@@ -790,7 +771,7 @@ lemma fill_missing_down (h : Cut n b c D) (e : Core n b c D r)
       exact lt_of_le_of_ne (hmin k (Finset.mem_range.mpr hk)) hne
   refine ⟨i,ht,?_⟩
   rw [fill_low h hi',fill_high (by omega : b ≤ i+d),loLab,if_pos hi]
-  exact pack_lt inc (by omega)
+  exact pack_lt inc
 
 theorem extend_frame (h : Cut n b c D) (e : Core n b c D r) :
     Frame n b D (fill n b c D r) :=
@@ -942,7 +923,7 @@ open scoped Classical
 noncomputable section
 variable {n b u : ℕ} {D : Profile}
 
-lemma profile_rules (hn : 2 ≤ n) (h : D ∈ profiles n) : Rules n D := by
+lemma profile_rules (h : D ∈ profiles n) (hn : 2 ≤ n := by omega) : Rules n D := by
   obtain ⟨r,rfl⟩ := mem_profiles.mp h
   refine ⟨?_,?_,?_,?_⟩
   · rcases lt_or_ge (r (n-1)) (r 0) with h|h
@@ -986,7 +967,7 @@ theorem slice_iff_arithmetic : Slice n b D ↔ Arithmetic n b D := by
     have ha := h.add
     have hr := h.rise
     rw [Nat.add_sub_of_le hbn.le] at hf ha hr
-    refine ⟨profile_rules (by omega) hs.1,h.first,h.earlier,hf,?_,ha⟩
+    refine ⟨profile_rules hs.1,h.first,h.earlier,hf,?_,ha⟩
     intro d hd
     have := hr _ hd
     omega
@@ -1012,37 +993,6 @@ lemma mem_pool {S : Set ℕ} (h : ∀ d ∈ S, 0 < d ∧ d < n) : S ∈ pool n :
   ext d
   simp only [s,Finset.mem_coe,Finset.mem_filter,Finset.mem_Ico]
   exact ⟨fun h => h.2,fun hd => ⟨h d hd,hd⟩⟩
-
-def words (n : ℕ) : Finset Profile :=
-  ((pool n) ×ˢ (pool n)).filter fun D => ∃ b, Arithmetic n b D
-
-lemma normed_eq_words (n : ℕ) : normed n = words n := by
-  ext D
-  rw [mem_normed,slice_iff_arithmetic,words,Finset.mem_filter,Finset.mem_product]
-  constructor
-  · intro h
-    obtain ⟨a,_,ha⟩ := h.earlier
-    refine ⟨⟨mem_pool ?_,mem_pool h.rise⟩,_,h⟩
-    intro d hd
-    have := h.fall _ hd
-    omega
-  · rintro ⟨_,b,h⟩
-    have he : sInf D.1 = b :=
-      le_antisymm (Nat.sInf_le h.first) (h.fall _ (Nat.sInf_mem ⟨_,h.first⟩)).1
-    rwa [he]
-
-theorem count_words (n : ℕ) : (both n).card = 2 * (words n).card := by
-  rw [card_both,normed_eq_words]
-
-theorem doubling_iff : OMA.R_oeis_a343419_R2.H2 ↔
-    ∀ n, 16 ≤ n → (words n).card ≤ 2 * (words (n-1)).card := by
-  rw [bridge]
-  apply forall_congr'
-  intro n
-  apply forall_congr'
-  intro _
-  rw [count_words,count_words]
-  omega
 
 end
 end GapOrder
@@ -1086,7 +1036,7 @@ lemma good_of_both (h : D ∈ both (n+1)) : Good n D := by
   have hpos : 0 < d ∧ d < n+1 := by
     obtain ⟨r,rfl⟩ := mem_profiles.mp hm
     exact ⟨hd.1,hd.2.1⟩
-  have hr := profile_rules (by omega) hm
+  have hr := profile_rules hm
   obtain ⟨r,rfl⟩ := mem_profiles.mp hm
   refine ⟨by simpa using hr.last,hr.disj,
     fun d hd => ⟨hd.1,Nat.le_of_lt_succ hd.2.1⟩,
@@ -1643,8 +1593,6 @@ lemma patched {p s : ℕ} (h : Run L D p s) : ∃ T ∈ both (L+1), Route L D T 
   exact ⟨p,(py (lt_trans h.lt h.lim)).mpr (Or.inl h.y)⟩
 
 def inside (L : ℕ) := (both (L+2)).filter (Present L)
-def fresh (L : ℕ) := both (L+2) \ inside L
-
 def Sends (L : ℕ) (D : Profile) (t : Profile × Bool) :=
   if t.2 then Route L D.swap t.1.swap else Route L D t.1
 
@@ -1673,40 +1621,7 @@ lemma sends_unique {t : Profile × Bool} (h : Sends L D t) (f : Sends L E t) : D
   · rw [if_neg he] at f
     exact route_unique h f
 
-theorem interior_bound (L : ℕ) : (inside L).card ≤ 2 * (both (L+1)).card := by
-  have he : ((both (L+1)) ×ˢ (Finset.univ : Finset Bool)).card =
-      2 * (both (L+1)).card := by simp [Nat.mul_comm]
-  rw [← he]
-  let g : Profile → Profile × Bool :=
-    fun D => if h : D ∈ inside L then (sends_exists h).choose else (D,false)
-  have hg (D : Profile) (h : D ∈ inside L) :
-      g D ∈ (both (L+1) ×ˢ (Finset.univ : Finset Bool)) ∧ Sends L D (g D) := by
-    rw [show g D = (sends_exists h).choose by simp [g,h]]
-    exact (sends_exists h).choose_spec
-  apply Finset.card_le_card_of_injOn g
-  · exact fun D hd => (hg D hd).1
-  · intro D hd E he hde
-    apply sends_unique (hg D hd).2
-    rw [hde]
-    exact (hg E he).2
-
 def room (L : ℕ) := 2 * (both (L+1)).card - (inside L).card
-
-theorem fresh_iff : OMA.R_oeis_a343419_R2.H2 ↔ ∀ L, 14 ≤ L → (fresh L).card ≤ room L := by
-  rw [bridge]
-  have key (L : ℕ) : (both (L+2)).card ≤ 2 * (both (L+1)).card ↔
-      (fresh L).card ≤ room L := by
-    have hd : (fresh L).card + (inside L).card = (both (L+2)).card :=
-      Finset.card_sdiff_add_card_eq_card (Finset.filter_subset _ _)
-    have := interior_bound L
-    unfold room
-    omega
-  constructor
-  · intro h L hl
-    exact (key L).mp (h _ (by omega : 16 ≤ L+2))
-  · intro h n hn
-    have hf := (key (n-2)).mpr (h _ (by omega))
-    rwa [show n-2+2 = n by omega,show n-2+1 = n-1 by omega] at hf
 
 end
 end GapOrder.Turn
@@ -1794,7 +1709,7 @@ theorem restricted_bound (L : ℕ) (P : ℕ → ℕ → Prop) [DecidableRel P] :
     rw [hde]
     exact (hg E (Finset.mem_filter.mp he).1).2
 
-lemma layer_as_filter {n u : ℕ} (hu : u ≤ n) : layer n u =
+lemma layer_as_filter {n u : ℕ} (hu : u ≤ n := by omega) : layer n u =
     (both n).filter fun D => sInf D.2 < sInf D.1 ∧ sInf D.1 = n-u := by
   ext D
   unfold layer normed
@@ -1807,26 +1722,6 @@ lemma layer_as_filter {n u : ℕ} (hu : u ≤ n) : layer n u =
     exact ⟨hm,hlt,by omega⟩
   · rintro ⟨hm,hlt,he⟩
     exact ⟨⟨hm,hlt⟩,by omega⟩
-
-theorem layer_bound (n u : ℕ) (hu : 2 ≤ u) (hn : u ≤ n) :
-    F n u ≤ 2 * F (n-1) (u-1) := by
-  let P := fun x y : ℕ => y < x ∧ x = n-u
-  have h := restricted_bound (n-2) P
-  have h1 : ((inside (n-2)).filter fun D => P (sInf D.1) (sInf D.2)) = layer n u := by
-    rw [layer_as_filter hn,inside,show n-2+2 = n by omega]
-    ext D
-    rw [Finset.mem_filter,Finset.mem_filter,Finset.mem_filter]
-    unfold P
-    constructor
-    · exact fun h => ⟨h.1.1,h.2⟩
-    · rintro ⟨hm,hlt,he⟩
-      obtain ⟨_,ha,hb⟩ := Finset.mem_filter.mp hm
-      exact ⟨⟨hm,⟨_,Nat.sInf_mem (Set.nonempty_iff_ne_empty.mpr ha),by omega⟩,
-        ⟨_,Nat.sInf_mem (Set.nonempty_iff_ne_empty.mpr hb),by omega⟩⟩,hlt,he⟩
-  rw [h1,show n-2+1 = n-1 by omega] at h
-  unfold F
-  rw [layer_as_filter (by omega : u-1 ≤ n-1),show n-1-(u-1) = n-u by omega]
-  exact h
 
 end
 end GapOrder.Turn
@@ -1896,63 +1791,6 @@ theorem first_count (g : ℕ) : F (g+1) 1 = (ends g).card := by
     exact Prod.ext (first_character.mp hd).1.symm rfl
   · intro S hs; rfl
 
-lemma layer_zero (n : ℕ) : F n 0 = 0 := by
-  unfold F
-  apply Finset.card_eq_zero.mpr
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro D hd
-  obtain ⟨h,he⟩ := Finset.mem_filter.mp hd
-  have := offset_bounds h
-  omega
-
-def saving (n u : ℕ) := 2 * F (n-1) (u-1) - F n u
-
-lemma saving_add (hu : 2 ≤ u) (hn : u ≤ n) :
-    F n u + saving n u = 2 * F (n-1) (u-1) := by
-  have := layer_bound n u hu hn
-  unfold saving
-  omega
-
-lemma account (L : ℕ) : (normed (L+2)).card +
-    (∑ i ∈ Finset.range L, saving (L+2) (i+2)) =
-    (ends (L+1)).card + 2 * (normed (L+1)).card := by
-  rw [← sum_F,← sum_F]
-  rw [Finset.sum_range_succ',Finset.sum_range_succ' (n := L) (f := fun i => F (L+2) (i+1)),
-    Finset.sum_range_succ' (n := L) (f := F (L+1))]
-  rw [layer_zero,layer_zero,add_zero,add_zero,first_count (L+1)]
-  rw [add_comm (∑ i ∈ Finset.range L, F (L+2) (i+1+1)),add_assoc,← Finset.sum_add_distrib,
-    Finset.mul_sum]
-  apply congrArg (_ + ·)
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [Finset.mem_range] at hi
-  exact saving_add (by omega : 2 ≤ i+2) (by omega : i+2 ≤ L+2)
-
-theorem savings_iff : OMA.R_oeis_a343419_R2.H2 ↔
-    ∀ L, 14 ≤ L → (ends (L+1)).card ≤ ∑ i ∈ Finset.range L, saving (L+2) (i+2) := by
-  rw [bridge]
-  constructor
-  · intro h L hl
-    have ht := h (L+2) (by omega)
-    rw [show L+2-1 = L+1 by omega,card_both,card_both] at ht
-    have := account L
-    omega
-  · intro h n hn
-    have ht := h (n-2) (by omega)
-    have he := account (n-2)
-    rw [show n-2+2 = n by omega,show n-2+1 = n-1 by omega] at ht he
-    rw [card_both,card_both]
-    omega
-
-theorem sufficient_head (K : ℕ)
-    (h : ∀ L, 14 ≤ L → (ends (L+1)).card ≤
-      ∑ i ∈ Finset.range (min K L), saving (L+2) (i+2)) :
-    OMA.R_oeis_a343419_R2.H2 := by
-  apply savings_iff.mpr
-  intro L hl
-  exact le_trans (h L hl) (Finset.sum_le_sum_of_subset
-    (Finset.range_mono (min_le_right _ _)))
-
 end
 end GapOrder.Turn
 
@@ -1962,100 +1800,8 @@ noncomputable section
 variable {L g : ℕ} {S : Set ℕ} {D : Profile}
 
 def absent (g : ℕ) := (ends g).filter fun S => g-1 ∉ S
-def adjacent (g : ℕ) := (ends g).filter fun S => g-1 ∈ S
-
-lemma partition (g : ℕ) : (adjacent g).card + (absent g).card = (ends g).card :=
-  Finset.card_filter_add_card_filter_not (fun S => g-1 ∈ S)
-
-lemma mem_absent : S ∈ absent (L+1) ↔ S ∈ ends (L+1) ∧ L ∉ S := by
-  simp [absent]
-
 lemma ends_bounds (h : S ∈ ends g) {x : ℕ} (hx : x ∈ S) : 0 < x ∧ x < g :=
   pool_bound (Finset.mem_filter.mp h).1 hx
-
-lemma absent_bounds (h : S ∈ absent (L+1)) {x : ℕ} (hx : x ∈ S) : 0 < x ∧ x < L := by
-  obtain ⟨he,hn⟩ := mem_absent.mp h
-  have := ends_bounds he hx
-  have : x ≠ L := fun he => hn (he ▸ hx)
-  omega
-
-lemma absent_sub (L : ℕ) : absent (L+1) ⊆ ends L := by
-  intro S h
-  obtain ⟨_,hne,ha⟩ := Finset.mem_filter.mp (mem_absent.mp h).1
-  exact Finset.mem_filter.mpr ⟨mem_pool fun _ => absent_bounds h,hne,
-    fun x hx y hy ht => ha _ hx _ hy (by omega)⟩
-
-def leftWord (L : ℕ) (S : Set ℕ) : Profile := ({L,L+1}, S)
-def rightWord (L : ℕ) (S : Set ℕ) : Profile := ({L}, insert (L+1) S)
-
-lemma left_valid (h : S ∈ absent (L+1)) : leftWord L S ∈ layer (L+2) 2 := by
-  rw [layer_arithmetic,Nat.add_sub_cancel]
-  obtain ⟨_,⟨a,ha⟩,hadd⟩ := Finset.mem_filter.mp (mem_absent.mp h).1
-  have he (x : ℕ) (hx : x ∈ (leftWord L S).1) : x = L ∨ x = L+1 := hx
-  refine ⟨by omega,⟨Or.inl (Or.inr rfl),?_,?_,?_⟩,Or.inl rfl,⟨a,ha,(absent_bounds h ha).2⟩,
-    ?_,?_,?_⟩
-  · intro x hx hy
-    have := he x hx
-    have := absent_bounds h hy
-    omega
-  · intro x hx y hy z hz hz1 hz2 ht
-    have := he x hx
-    have := he y hy
-    exact Or.inr (show x+(y-z) = L+1 by omega)
-  · intro x hx y hy z hz hz1 hz2 ht
-    have := he z hz
-    have := absent_bounds h hx
-    omega
-  · intro x hx
-    have := he x hx
-    omega
-  · intro x hx
-    have := absent_bounds h hx
-    omega
-  · exact fun x hx y hy ht => hadd _ hx _ hy (by omega)
-
-lemma right_valid (h : S ∈ absent L) : rightWord L S ∈ layer (L+2) 2 := by
-  rw [layer_arithmetic,Nat.add_sub_cancel]
-  obtain ⟨h0,hn⟩ := Finset.mem_filter.mp h
-  obtain ⟨_,⟨a,ha⟩,hadd⟩ := Finset.mem_filter.mp h0
-  have he (x : ℕ) (hx : x ∈ (rightWord L S).1) : x = L := hx
-  have hr (x : ℕ) (hx : x ∈ (rightWord L S).2) : x = L+1 ∨ (0 < x ∧ x < L-1) := by
-    rcases hx with e|hx
-    · exact Or.inl e
-    have := ends_bounds h0 hx
-    have hne : x ≠ L-1 := fun he => hn (he ▸ hx)
-    right
-    omega
-  refine ⟨by omega,⟨Or.inr (Or.inl rfl),?_,?_,?_⟩,rfl,⟨a,Or.inr ha,(ends_bounds h0 ha).2⟩,
-    ?_,?_,?_⟩
-  · intro x hx hy
-    have := he x hx
-    have := hr x hy
-    omega
-  · intro x hx y hy z hz hz1 hz2 ht
-    have := he x hx
-    have := he y hy
-    have := hr z hz
-    omega
-  · intro x hx y hy z hz hz1 hz2 ht
-    have := he z hz
-    have := hr x hx
-    have := hr y hy
-    omega
-  · intro x hx
-    have := he x hx
-    omega
-  · intro x hx
-    have := hr x hx
-    omega
-  · intro x hx y hy ht
-    have := hr x hx
-    have := hr y hy
-    by_cases heq : x+y = L+1
-    · exact Or.inl heq
-    have hx' : x ∈ S := Or.resolve_left hx (by omega)
-    have hy' : y ∈ S := Or.resolve_left hy (by omega)
-    exact Or.inr (hadd _ hx' _ hy' (by omega))
 
 end
 end GapOrder.Turn
@@ -2065,96 +1811,6 @@ open scoped Classical
 noncomputable section
 variable {L : ℕ} {S : Set ℕ} {D : Profile}
 
-lemma second_cases (hd : D ∈ layer (L+2) 2) :
-    (∃ S ∈ absent (L+1), leftWord L S = D) ∨ (∃ S ∈ absent L, rightWord L S = D) := by
-  rw [layer_arithmetic,Nat.add_sub_cancel] at hd
-  obtain ⟨_,h⟩ := hd
-  have hd' : L ∉ D.2 := h.rules.disj _ h.first
-  have he (x : ℕ) (hx : x ∈ D.1) : x = L ∨ x = L+1 := by have := h.fall x hx; omega
-  have hh (x : ℕ) (hx : x ∈ D.2) : 0 < x ∧ (x < L ∨ x = L+1) := by
-    have := h.rise x hx
-    have : x ≠ L := fun e => hd' (e ▸ hx)
-    omega
-  obtain ⟨a,ha,ha'⟩ := h.earlier
-  rcases h.rules.last with hf|hr
-  · change L+1 ∈ D.1 at hf
-    have hl (x : ℕ) (hx : x ∈ D.2) : 0 < x ∧ x < L+1 := by
-      have := hh x hx
-      have : x ≠ L+1 := fun e => h.rules.disj _ hf (e ▸ hx)
-      omega
-    refine Or.inl ⟨D.2,mem_absent.mpr ⟨Finset.mem_filter.mpr ⟨mem_pool hl,⟨a,ha⟩,
-      fun x hx y hy ht => h.add x hx y hy (by omega)⟩,hd'⟩,Prod.ext ?_ rfl⟩
-    ext x
-    exact ⟨by rintro (rfl|rfl); exact h.first; exact hf,he x⟩
-  · change L+1 ∈ D.2 at hr
-    let S := {x | x ∈ D.2 ∧ x < L}
-    have hl (x : ℕ) (hx : x ∈ S) : 0 < x ∧ x < L := ⟨(hh _ hx.1).1,hx.2⟩
-    refine Or.inr ⟨S,Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
-      ⟨mem_pool hl,⟨a,ha,ha'⟩,?_⟩,?_⟩,Prod.ext ?_ ?_⟩
-    · intro x hx y hy ht
-      have hm := h.add _ hx.1 _ hy.1 (by omega : x+y < L+2)
-      have : x+y ≠ L := fun e => hd' (e ▸ hm)
-      exact ⟨hm,by omega⟩
-    · intro hs
-      have he' := hl _ hs
-      have hu := h.rules.fall _ h.first _ h.first _ hs.1 hs.2 hs.2 (by omega)
-      exact h.rules.disj _ hu (by rwa [show L+(L-(L-1)) = L+1 by omega])
-    · ext x
-      rw [show (rightWord L S).1 = {L} by rfl,Set.mem_singleton_iff]
-      exact ⟨fun e => e.symm ▸ h.first,fun hx =>
-        (he x hx).resolve_right fun e => h.rules.disj _ hx (e.symm ▸ hr)⟩
-    · ext x
-      change x = L+1 ∨ (x ∈ D.2 ∧ x < L) ↔ x ∈ D.2
-      exact ⟨by rintro (rfl|hx); exact hr; exact hx.1,fun hx =>
-        (hh x hx).2.symm.imp_right fun ha => ⟨hx,ha⟩⟩
-
-theorem second_count (L : ℕ) :
-    F (L+2) 2 = (absent (L+1)).card + (absent L).card := by
-  have he : layer (L+2) 2 =
-      (absent (L+1)).image (leftWord L) ∪ (absent L).image (rightWord L) := by
-    ext D
-    rw [Finset.mem_union,Finset.mem_image,Finset.mem_image]
-    refine ⟨second_cases,?_⟩
-    rintro (⟨S,hs,rfl⟩|⟨S,hs,rfl⟩)
-    · exact left_valid hs
-    · exact right_valid hs
-  have hd : Disjoint ((absent (L+1)).image (leftWord L)) ((absent L).image (rightWord L)) := by
-    apply Finset.disjoint_left.mpr
-    intro D h1 h2
-    obtain ⟨S,_,rfl⟩ := Finset.mem_image.mp h1
-    obtain ⟨T,_,he⟩ := Finset.mem_image.mp h2
-    have hm : L+1 ∈ (rightWord L T).1 := he.symm ▸ (show L+1 ∈ (leftWord L S).1 from Or.inr rfl)
-    exact Nat.succ_ne_self _ hm
-  have hl : Set.InjOn (leftWord L) (absent (L+1) : Set (Set ℕ)) :=
-    fun _ _ _ _ h => congrArg Prod.snd h
-  have hr : Set.InjOn (rightWord L) (absent L : Set (Set ℕ)) := by
-    intro S hs T ht h
-    have eq := congrArg Prod.snd h
-    have lt1 : L+1 ∉ S := fun hm => by
-      have := ends_bounds (Finset.mem_filter.mp hs).1 hm
-      omega
-    have lt2 : L+1 ∉ T := fun hm => by
-      have := ends_bounds (Finset.mem_filter.mp ht).1 hm
-      omega
-    ext x
-    by_cases heq : x = L+1
-    · subst x; exact iff_of_false lt1 lt2
-    simpa [rightWord,heq] using Set.ext_iff.mp eq x
-  unfold F
-  rw [he,Finset.card_union_of_disjoint hd,Finset.card_image_of_injOn hl,
-    Finset.card_image_of_injOn hr]
-
-def forced (L : ℕ) := ends L \ absent (L+1)
-
-theorem second_saving (L : ℕ) :
-    saving (L+2) 2 = (forced L).card + (adjacent L).card := by
-  have hs := saving_add (n := L+2) (u := 2) le_rfl (by omega)
-  rw [second_count,show L+2-1 = L+1 by omega,show 2-1 = 1 by rfl,first_count] at hs
-  have hp := partition L
-  have ht : (forced L).card + (absent (L+1)).card = (ends L).card :=
-    Finset.card_sdiff_add_card_eq_card (absent_sub L)
-  omega
-
 end
 end GapOrder.Turn
 
@@ -2163,76 +1819,8 @@ open scoped Classical
 noncomputable section
 variable {L g d : ℕ} {S T : Set ℕ}
 
-lemma avoids (h : S ∈ ends g) {x y : ℕ} (hx : x ∈ S) (hy : y ∈ S) : x+y ≠ g := by
-  intro e
-  have ht := (Finset.mem_filter.mp h).2.2 x hx y hy e.le
-  have := ends_bounds h ht
-  omega
-
 def paired (L : ℕ) := (absent (L+1)).filter fun S => sInf S + sInf S < L+1
 def high (L : ℕ) := absent (L+1) \ paired L
-def partner (L : ℕ) (S : Set ℕ) := insert (L+1-sInf S) S
-
-lemma paired_info (h : S ∈ paired L) : S ∈ absent (L+1) ∧ sInf S ∈ S ∧
-    sInf S + sInf S < L+1 ∧ L+1-sInf S ∉ S ∧ 1 < sInf S := by
-  obtain ⟨hs,hl⟩ := Finset.mem_filter.mp h
-  have he := absent_sub L hs
-  have hm := Nat.sInf_mem (Finset.mem_filter.mp he).2.1
-  have hb := ends_bounds he hm
-  refine ⟨hs,hm,hl,fun hd => avoids (mem_absent.mp hs).1 hm hd (by omega),?_⟩
-  by_contra! hh
-  have hall (x : ℕ) (hx : 0 < x) (hx' : x ≤ L) : x ∈ S := by
-    induction x with
-    | zero => omega
-    | succ x ih =>
-      by_cases hx0 : x = 0
-      · rwa [show x+1 = sInf S by omega]
-      rw [show x+1 = x+sInf S by omega]
-      exact (Finset.mem_filter.mp he).2.2 _ (ih (by omega) (by omega)) _ hm (by omega)
-  exact (mem_absent.mp hs).2 (hall _ (by omega) le_rfl)
-
-lemma partner_min (h : S ∈ paired L) : sInf (partner L S) = sInf S := by
-  obtain ⟨_,hm,hlt,_⟩ := paired_info h
-  refine minimum_preserved ⟨_,hm⟩ (Or.inr hm) ?_
-  rintro d (hd|hd)
-  · exact ⟨_,hm,by omega⟩
-  · exact ⟨d,hd,le_rfl⟩
-
-lemma partner_forced (h : S ∈ paired L) : partner L S ∈ forced L := by
-  obtain ⟨hs,hm,hlt,_,h1⟩ := paired_info h
-  have he := absent_sub L hs
-  have hbd : ∀ x ∈ partner L S, 0 < x ∧ x < L := by
-    rintro x (hx|hx)
-    · omega
-    · exact ends_bounds he hx
-  refine Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr
-    ⟨mem_pool hbd,⟨_,Or.inr hm⟩,?_⟩,?_⟩
-  · rintro x (hx|hx) y (hy|hy) ht
-    · omega
-    · have := Nat.sInf_le hy
-      omega
-    · have := Nat.sInf_le hx
-      omega
-    · exact Or.inr ((Finset.mem_filter.mp he).2.2 _ hx _ hy ht)
-  · intro ht
-    exact avoids (mem_absent.mp ht).1 (Or.inr hm)
-      (show L+1-sInf S ∈ partner L S from Or.inl rfl) (by omega)
-
-lemma partner_inj {S T : Set ℕ} (h : S ∈ paired L) (k : T ∈ paired L)
-    (e : partner L S = partner L T) : S = T := by
-  have he := partner_min h
-  rw [e,partner_min k] at he
-  have hn := (paired_info h).2.2.2.1
-  have hn' := (paired_info k).2.2.2.1
-  ext x
-  by_cases hx : x = L+1-sInf S
-  · subst x; rw [he] at hn'; exact iff_of_false hn hn'
-  simpa [partner,he,hx] using Set.ext_iff.mp e x
-
-theorem paired_le (L : ℕ) : (paired L).card ≤ (forced L).card :=
-  Finset.card_le_card_of_injOn (partner L) (fun _ => partner_forced)
-    fun _ hx _ hy => partner_inj hx hy
-
 end
 end GapOrder.Turn
 
@@ -2240,117 +1828,6 @@ namespace GapOrder.Turn
 open scoped Classical
 noncomputable section
 variable {L k : ℕ} {S T : Set ℕ}
-
-lemma mem_high : S ∈ high L ↔ S.Nonempty ∧ ∀ x ∈ S, (L+1)/2 < x ∧ x < L := by
-  constructor
-  · intro h
-    obtain ⟨ha,hb⟩ := Finset.mem_sdiff.mp h
-    have he := (mem_absent.mp ha).1
-    have hn := (Finset.mem_filter.mp he).2.1
-    have hm := Nat.sInf_mem hn
-    have hlt : ¬ sInf S+sInf S < L+1 := fun e => hb (Finset.mem_filter.mpr ⟨ha,e⟩)
-    have hne := avoids he hm hm
-    refine ⟨hn,fun x hx => ⟨?_,(absent_bounds ha hx).2⟩⟩
-    have := Nat.sInf_le hx
-    omega
-  · rintro ⟨hn,ht⟩
-    refine Finset.mem_sdiff.mpr ⟨mem_absent.mpr ⟨Finset.mem_filter.mpr ⟨mem_pool ?_,hn,?_⟩,
-      fun he => (lt_irrefl _ (ht _ he).2)⟩,?_⟩
-    · intro x hx
-      have := ht x hx
-      omega
-    · intro x hx y hy h
-      have := ht x hx
-      have := ht y hy
-      omega
-    · intro h
-      have := (Finset.mem_filter.mp h).2
-      have := ht _ (Nat.sInf_mem hn)
-      omega
-
-theorem high_count (L : ℕ) : (high L).card + 1 = 2 ^ (L-((L+1)/2+1)) := by
-  let I := Finset.Ico ((L+1)/2+1) L
-  let U := I.powerset.erase ∅
-  have eq : U.image (fun s : Finset ℕ => (s : Set ℕ)) = high L := by
-    ext S
-    rw [Finset.mem_image,mem_high]
-    constructor
-    · rintro ⟨T,hT,rfl⟩
-      obtain ⟨hne,ht⟩ := Finset.mem_erase.mp hT
-      refine ⟨Finset.nonempty_iff_ne_empty.mpr hne,fun x hx => ?_⟩
-      have := Finset.mem_Ico.mp (Finset.mem_powerset.mp ht hx)
-      omega
-    · rintro ⟨⟨a,ha⟩,ht⟩
-      let T := I.filter fun x => x ∈ S
-      have hm (x : ℕ) (hx : x ∈ S) : x ∈ T := by
-        have := ht x hx
-        exact Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr (by omega),hx⟩
-      refine ⟨T,Finset.mem_erase.mpr ⟨Finset.nonempty_iff_ne_empty.mp ⟨a,hm a ha⟩,
-        Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩,?_⟩
-      ext x
-      exact ⟨fun hx => (Finset.mem_filter.mp hx).2,hm x⟩
-  rw [← eq,Finset.card_image_of_injective _ Finset.coe_injective]
-  have hne : (∅ : Finset ℕ) ∈ I.powerset := Finset.mem_powerset.mpr (Finset.empty_subset _)
-  rw [show U.card + 1 = I.powerset.card from Finset.card_erase_add_one hne,
-    Finset.card_powerset,Nat.card_Ico]
-
-def middle (k : ℕ) (S : Set ℕ) := insert k S
-
-lemma middle_info (h : S ∈ high L) (he : k+k = L+1) (hk : 2 ≤ k) :
-    middle k S ∈ forced L ∧ sInf (middle k S) = k ∧ k ∉ S := by
-  have hh := (mem_high.mp h).2
-  have bd (x : ℕ) (hx : x ∈ middle k S) : k ≤ x ∧ x < L := by
-    rcases hx with e|hx
-    · omega
-    · have := hh _ hx
-      omega
-  have hm : k ∈ middle k S := Or.inl rfl
-  have hn : (middle k S).Nonempty := ⟨k,hm⟩
-  refine ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨mem_pool ?_,hn,?_⟩,?_⟩,
-    le_antisymm (Nat.sInf_le hm) (bd _ (Nat.sInf_mem hn)).1,?_⟩
-  · intro x hx
-    have := bd x hx
-    omega
-  · intro x hx y hy ht
-    have := bd _ hx
-    have := bd _ hy
-    omega
-  · intro ha
-    exact avoids (mem_absent.mp ha).1 hm hm he
-  · intro hx
-    have := hh k hx
-    omega
-
-theorem even_absent_le (he : k+k = L+1) (hk : 2 ≤ k) :
-    (absent (L+1)).card ≤ (forced L).card := by
-  let f := fun S : Set ℕ => if S ∈ paired L then partner L S else middle k S
-  have info (S : Set ℕ) (hs : S ∈ absent (L+1)) :
-      f S ∈ forced L ∧ ((S ∈ paired L ∧ f S = partner L S ∧ sInf (f S) < k) ∨
-        (f S = middle k S ∧ sInf (f S) = k ∧ k ∉ S)) := by
-    unfold f
-    split
-    · rename_i h
-      have hh := (paired_info h).2.2.1
-      rw [partner_min h]
-      exact ⟨partner_forced h,Or.inl ⟨h,rfl,by omega⟩⟩
-    · rename_i h
-      obtain ⟨ha,hb,hc⟩ := middle_info (Finset.mem_sdiff.mpr ⟨hs,h⟩) he hk
-      exact ⟨ha,Or.inr ⟨rfl,hb,hc⟩⟩
-  apply Finset.card_le_card_of_injOn f
-  · exact fun S hs => (info S hs).1
-  · intro S hs T ht eq
-    have hmin := congrArg sInf eq
-    rcases (info S hs).2 with ⟨a,b,c⟩|⟨a,b,c⟩ <;>
-      rcases (info T ht).2 with ⟨d,e,i⟩|⟨d,e,i⟩
-    · rw [b,e] at eq
-      exact partner_inj a d eq
-    · omega
-    · omega
-    · rw [a,d] at eq
-      ext x
-      by_cases h : x = k
-      · subst x; exact iff_of_false c i
-      simpa [middle,h] using Set.ext_iff.mp eq x
 
 end
 end GapOrder.Turn
@@ -2742,38 +2219,17 @@ theorem total_eq (n : ℕ) : (both (n+1)).card = total (n+1) := by
   rw [← he]
   exact count_tail n (by omega) start
 
-theorem h2_count : OMA.R_oeis_a343419_R2.H2 ↔
-    ∀ n, 16 ≤ n → total n ≤ 2 * total (n-1) := by
-  rw [bridge]
-  apply forall_congr'
-  intro n
-  apply forall_congr'
-  intro hn
-  have h := total_eq (n-1)
-  have h' := total_eq (n-2)
-  rw [show n-1+1 = n by omega] at h
-  rw [show n-2+1 = n-1 by omega] at h'
-  rw [h,h']
-
 end
 end GapOrder.Eval
 
 namespace GapOrder.Eval
-set_option maxHeartbeats 6000000 in
 theorem value15 : total 15 = 528 := by decide +kernel
-set_option maxHeartbeats 6000000 in
 theorem value16 : total 16 = 958 := by decide +kernel
-set_option maxHeartbeats 6000000 in
 theorem value17 : total 17 = 1118 := by decide +kernel
-set_option maxHeartbeats 6000000 in
 theorem value18 : total 18 = 2174 := by decide +kernel
-set_option maxHeartbeats 6000000 in
 theorem value19 : total 19 = 2402 := by decide +kernel
-set_option maxHeartbeats 6000000 in
 theorem value20 : total 20 = 4604 := by decide +kernel
-set_option maxHeartbeats 6000000 in
 theorem value21 : total 21 = 5254 := by decide +kernel
-set_option maxHeartbeats 6000000 in
 theorem value22 : total 22 = 9302 := by decide +kernel
 
 theorem initial (n : ℕ) (hl : 16 ≤ n) (hr : n ≤ 22) : total n ≤ 2 * total (n-1) := by
@@ -2794,77 +2250,9 @@ theorem initial_mixed (n : ℕ) (hl : 16 ≤ n) (hr : n ≤ 22) :
   rw [h,h']
   exact Eval.initial n hl hr
 
-theorem remaining_iff : OMA.R_oeis_a343419_R2.H2 ↔
-    ∀ L, 21 ≤ L → (ends (L+1)).card ≤ ∑ i ∈ Finset.range L, saving (L+2) (i+2) := by
-  constructor
-  · exact fun h L hl => savings_iff.mp h L (by omega)
-  · intro h
-    apply savings_iff.mpr
-    intro L hl
-    by_cases hL : 21 ≤ L
-    · exact h L hL
-    have ht := initial_mixed (L+2) (by omega) (by omega)
-    rw [show L+2-1 = L+1 by omega,card_both,card_both] at ht
-    have := account L
-    omega
-
 -- The complement construction pays for paired sets at every length.
 -- When L+1 is even it also pays for the entire upper half.
-def paid (L : ℕ) :=
-  if Even (L+1) then (absent (L+1)).card else (paired L).card
-def unused (L : ℕ) := (forced L).card - paid L
-def deficit (L : ℕ) :=
-  (adjacent (L+1)).card +
-    (if Even (L+1) then 0 else 2 ^ (L-((L+1)/2+1)) - 1)
-
-lemma paid_info (L : ℕ) (hl : 21 ≤ L) : paid L ≤ (forced L).card ∧
-    deficit L + paid L = (ends (L+1)).card := by
-  have h := partition (L+1)
-  unfold paid deficit
-  split
-  · rename_i he
-    obtain ⟨k,hk⟩ := he
-    exact ⟨even_absent_le hk.symm (by omega),by omega⟩
-  · have hh := high_count L
-    have he : (high L).card + (paired L).card = (absent (L+1)).card :=
-      Finset.card_sdiff_add_card_eq_card (Finset.filter_subset _ _)
-    exact ⟨paired_le L,by omega⟩
-
-lemma cancel_paid (L U : ℕ) (hl : 21 ≤ L) :
-    (ends (L+1)).card ≤ U + saving (L+2) 2 ↔
-    deficit L ≤ (adjacent L).card + unused L + U := by
-  rw [second_saving]
-  obtain ⟨h1,h2⟩ := paid_info L hl
-  unfold unused
-  omega
-
-theorem deficit_iff : OMA.R_oeis_a343419_R2.H2 ↔
-    ∀ L, 21 ≤ L → deficit L ≤ (adjacent L).card + unused L +
-      ∑ i ∈ Finset.range (L-1), saving (L+2) (i+3) := by
-  rw [remaining_iff]
-  apply forall_congr'
-  intro L
-  apply forall_congr'
-  intro hl
-  have he := Finset.sum_range_succ' (n := L-1) (f := fun i => saving (L+2) (i+2))
-  rw [show L-1+1 = L by omega] at he
-  rw [he]
-  exact cancel_paid L _ hl
-
 -- Only three further nonnegative savings are used in this sufficient condition.
-theorem through_five (h : ∀ L, 21 ≤ L → deficit L ≤ (adjacent L).card + unused L +
-    saving (L+2) 3 + saving (L+2) 4 + saving (L+2) 5) :
-    OMA.R_oeis_a343419_R2.H2 := by
-  apply deficit_iff.mpr
-  intro L hl
-  have he : ∑ i ∈ Finset.range 3, saving (L+2) (i+3) ≤
-      ∑ i ∈ Finset.range (L-1), saving (L+2) (i+3) :=
-    Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
-  simp only [Finset.sum_range_succ,Finset.sum_range_zero,zero_add] at he
-  rw [show 1+3 = 4 by rfl,show 2+3 = 5 by rfl] at he
-  have := h L hl
-  omega
-
 end
 end GapOrder.Turn
 
@@ -3270,29 +2658,17 @@ open scoped Classical
 noncomputable section
 variable {A B : Set ℕ} {t n p q x y f g k v H m : ℕ} {a b l r s : Bool} {D : Profile}
 variable {c : ℕ}
-set_option maxHeartbeats 8000000 in
 lemma amt0 : amount 11 false 0 = 3102 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt1 : amount 10 false 0 = 1474 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt2 : amount 11 true 0 = 3206 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt3 : amount 10 true 0 = 1520 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt4 : amount 11 true 512 = 729 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt5 : amount 10 true 512 = 324 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt6 : amount 11 true 1024 = 692 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt7 : amount 10 true 1024 = 1520 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt8 : amount 11 true 1536 = 157 := by decide +kernel
-set_option maxHeartbeats 8000000 in
 lemma amt9 : amount 10 true 1536 = 324 := by decide +kernel
 
-lemma main0 (s : Bool) : amount 11 s 0 ≤ 2 * amount 10 s 0 + 166 := by
-  cases s <;> simp only [amt0,amt1,amt2,amt3] <;> decide
 lemma main1 : amount 11 true (2^9) = 729 ∧ amount 10 true (2^9) = 324 :=
   ⟨amt4,amt5⟩
 lemma main2 : amount 11 true (2^10) = 692 ∧ amount 10 true (2^10) = 1520 :=
@@ -3497,42 +2873,7 @@ noncomputable section
 variable {A B : Set ℕ} {t n p q x y f g k v H m : ℕ} {a b l r s : Bool} {D : Profile}
 variable {c : ℕ}
 
-def large (n m : ℕ) := (normed (n+1)).filter fun D => m ≤ sInf D.2
-def small (n m : ℕ) := (normed (n+1)).filter fun D => sInf D.2 < m
-def early (n m c : ℕ) := (large n m).filter fun D => sInf D.1 ≤ c+5
 def reserve (g : ℕ) := (if Even g then 2182 else 78) * 2^(g/2-11) + 12
-
-lemma split_min (n m : ℕ) : (large n m).card + (small n m).card = (normed (n+1)).card := by
-  simpa only [large,small,not_le] using Finset.card_filter_add_card_filter_not
-    (s := normed (n+1)) (fun D => m ≤ sInf D.2)
-
-lemma split_large (n m c : ℕ) :
-    (early n m c).card + (arena n m c).card = (large n m).card := by
-  have he : arena n m c = (large n m).filter fun D => ¬ sInf D.1 ≤ c+5 := by
-    ext D
-    rw [arena,large,Finset.mem_filter,Finset.mem_filter,Finset.mem_filter,and_assoc,not_le]
-  rw [he]
-  exact Finset.card_filter_add_card_filter_not _
-
-lemma early_le (c m : ℕ) :
-    (early (c+11) m c).card ≤ 2 * (early (c+10) m c).card := by
-  let P := fun x y : ℕ => y < x ∧ m ≤ y ∧ x ≤ c+5
-  have h := restricted_bound (c+10) P
-  have left : ((inside (c+10)).filter fun D => P (sInf D.1) (sInf D.2)) =
-      early (c+11) m c := by
-    ext D
-    simp only [early,large,normed,inside,Finset.mem_filter,P]
-    constructor
-    · exact fun ⟨⟨hd,_⟩,he,ha,hb⟩ => ⟨⟨⟨hd,he⟩,ha⟩,hb⟩
-    · rintro ⟨⟨⟨hd,he⟩,ha⟩,hb⟩
-      obtain ⟨_,hx,hy⟩ := Finset.mem_filter.mp hd
-      exact ⟨⟨hd,⟨_,Nat.sInf_mem (Set.nonempty_iff_ne_empty.mpr hx),by omega⟩,
-        ⟨_,Nat.sInf_mem (Set.nonempty_iff_ne_empty.mpr hy),by omega⟩⟩,he,ha,hb⟩
-  have right : ((both (c+10+1)).filter fun D => P (sInf D.1) (sInf D.2)) =
-      early (c+10) m c := by
-    ext D
-    simp only [early,large,normed,Finset.mem_filter,P,and_assoc]
-  rwa [left,right] at h
 
 theorem arena_reserve (g : ℕ) (hg : 22 ≤ g) :
     (arena g (g/2) (g-11)).card + reserve g = 2 * (arena (g-1) (g/2) (g-11)).card := by
@@ -3552,46 +2893,6 @@ theorem arena_reserve (g : ℕ) (hg : 22 ≤ g) :
       show g-11-(g/2+1) = g/2-11 by omega,add_assoc] at h
     exact h
 
-theorem large_bound (g : ℕ) (hg : 22 ≤ g) :
-    (large g (g/2)).card + reserve g ≤ 2 * (large (g-1) (g/2)).card := by
-  have h := early_le (g-11) (g/2)
-  rw [show g-11+11 = g by omega,show g-11+10 = g-1 by omega] at h
-  have := arena_reserve g hg
-  rw [← split_large g (g/2) (g-11),← split_large (g-1) (g/2) (g-11)]
-  omega
-
-def credit (g : ℕ) := 2 * (early (g-1) (g/2) (g-11)).card - (early g (g/2) (g-11)).card
-
-theorem lower_iff : OMA.R_oeis_a343419_R2.H2 ↔ ∀ g, 22 ≤ g →
-    (small g (g/2)).card ≤ 2 * (small (g-1) (g/2)).card + reserve g + credit g := by
-  have key (g : ℕ) (hg : 22 ≤ g) : (both (g+1)).card ≤ 2 * (both g).card ↔
-      (small g (g/2)).card ≤ 2 * (small (g-1) (g/2)).card + reserve g + credit g := by
-    have h := early_le (g-11) (g/2)
-    rw [show g-11+11 = g by omega,show g-11+10 = g-1 by omega] at h
-    have hs := split_min (g-1) (g/2)
-    rw [show g-1+1 = g by omega] at hs
-    have ht := split_min g (g/2)
-    have := split_large g (g/2) (g-11)
-    have := split_large (g-1) (g/2) (g-11)
-    have := arena_reserve g hg
-    rw [card_both,card_both]
-    unfold credit
-    omega
-  rw [bridge]
-  constructor
-  · intro h g hg
-    exact (key g hg).mp (h (g+1) (by omega))
-  · intro h n hn
-    by_cases hl : n ≤ 22
-    · exact initial_mixed n hn hl
-    have he := (key (n-1) (by omega)).mpr (h _ (by omega))
-    rwa [show n-1+1 = n by omega] at he
-
-theorem lower_suffices (h : ∀ g, 22 ≤ g →
-    (small g (g/2)).card ≤ 2 * (small (g-1) (g/2)).card + reserve g) :
-    OMA.R_oeis_a343419_R2.H2 :=
-  lower_iff.mpr (fun g hg => le_trans (h g hg) (Nat.le_add_right _ _))
-
 end
 end GapOrder.Small
 
@@ -3602,11 +2903,7 @@ noncomputable section
 variable {g m x y z : ℕ} {S T : Set ℕ}
 
 def mult (g m : ℕ) := (ends g).filter fun S => sInf S = m
-def keys (g m : ℕ) := ((Finset.range m).erase 0).erase (g%m)
 def res (m z : ℕ) (S : Set ℕ) := {x | x ∈ S ∧ x%m = z}
-def code (g m : ℕ) (S : Set ℕ) (z : ↥(keys g m)) : Fin (g/m+1) :=
-  ⟨min (sInf (res m z.val S) / m) (g/m), Nat.lt_succ_of_le (min_le_right _ _)⟩
-
 lemma mult_info (h : S ∈ mult g m) : S ∈ ends g ∧ m ∈ S ∧ 0 < m ∧
     ∀ x ∈ S, m ≤ x := by
   obtain ⟨he,rfl⟩ := Finset.mem_filter.mp h
@@ -3636,63 +2933,6 @@ lemma no_last (h : S ∈ mult g m) (hx : x ∈ S) : x%m ≠ g%m := by
   have := forward h hx (ends_bounds he hx).2.le le_rfl e
   exact (lt_irrefl g) (ends_bounds he this).2
 
-lemma code_le (h : S ∈ mult g m) (ht : T ∈ mult g m) (he : code g m S = code g m T) :
-    S ⊆ T := by
-  intro x hx
-  obtain ⟨hs,_,hm,hb⟩ := mult_info h
-  have hxl := ends_bounds hs hx
-  obtain ⟨ht',hm',_,_⟩ := mult_info ht
-  by_cases h0 : x%m = 0
-  · exact forward ht hm' (hb x hx) hxl.2.le (by rw [Nat.mod_self,h0])
-  have hk : x%m ∈ keys g m := Finset.mem_erase.mpr ⟨no_last h hx,Finset.mem_erase.mpr
-    ⟨h0,Finset.mem_range.mpr (Nat.mod_lt _ hm)⟩⟩
-  have heq := congrArg Fin.val (congrFun he ⟨x%m,hk⟩)
-  change min (sInf (res m (x%m) S) / m) (g/m) =
-    min (sInf (res m (x%m) T) / m) (g/m) at heq
-  have hx' : x ∈ res m (x%m) S := ⟨hx,rfl⟩
-  have h1 := Nat.sInf_mem (show (res m (x%m) S).Nonempty from ⟨_,hx'⟩)
-  have h2 := Nat.sInf_le hx'
-  have hl : sInf (res m (x%m) S) / m ≤ g/m := Nat.div_le_div_right (le_trans h2 hxl.2.le)
-  rw [min_eq_left hl] at heq
-  have hne : (res m (x%m) T).Nonempty := by
-    by_contra hn
-    have hem := Set.not_nonempty_iff_eq_empty.mp hn
-    have hp : 1 ≤ sInf (res m (x%m) S) / m :=
-      (Nat.le_div_iff_mul_le hm).mpr (by simpa using hb _ h1.1)
-    rw [hem,Nat.sInf_empty,Nat.zero_div,zero_min] at heq
-    omega
-  have h3 := Nat.sInf_mem hne
-  have hl' : sInf (res m (x%m) T) / m ≤ g/m := Nat.div_le_div_right (ends_bounds ht' h3.1).2.le
-  rw [min_eq_left hl'] at heq
-  have eq : sInf (res m (x%m) S) = sInf (res m (x%m) T) := by
-    have h4 := Nat.mod_add_div (sInf (res m (x%m) S)) m
-    have h5 := Nat.mod_add_div (sInf (res m (x%m) T)) m
-    rw [h1.2,heq] at h4
-    rw [h3.2] at h5
-    omega
-  rw [eq] at h2
-  exact forward ht h3.1 h2 hxl.2.le h3.2
-
-theorem mult_bound (g m : ℕ) : (mult g m).card ≤ (g/m+1)^(m-2) := by
-  by_cases hne : (mult g m).Nonempty
-  · obtain ⟨S,h⟩ := hne
-    obtain ⟨_,hm,hp,_⟩ := mult_info h
-    have hz : g%m ≠ 0 := by
-      have := no_last h hm
-      rw [Nat.mod_self] at this
-      exact Ne.symm this
-    have he : (keys g m).card = m-2 := by
-      have hg : g%m ∈ (Finset.range m).erase 0 :=
-        Finset.mem_erase.mpr ⟨hz,Finset.mem_range.mpr (Nat.mod_lt _ hp)⟩
-      rw [keys,Finset.card_erase_of_mem hg,Finset.card_erase_of_mem
-        (Finset.mem_range.mpr hp),Finset.card_range]
-      omega
-    have hc : (mult g m).card ≤ (Finset.univ : Finset (↥(keys g m) → Fin (g/m+1))).card :=
-      Finset.card_le_card_of_injOn (code g m) (fun _ _ => Finset.mem_univ _)
-        (fun _ ha _ hb e => Set.Subset.antisymm (code_le ha hb e) (code_le hb ha e.symm))
-    simpa [Fintype.card_fun,he] using hc
-  · simp [Finset.not_nonempty_iff_eq_empty.mp hne]
-
 end
 end GapOrder.Apery
 
@@ -3701,101 +2941,6 @@ open Turn
 open scoped Classical
 noncomputable section
 variable {g m x y z : ℕ} {S T : Set ℕ}
-
-lemma sq_growth (q : ℕ) (h : 7 ≤ q) : (q+1)^2 ≤ 2^(q-1) := by
-  induction q, h using Nat.le_induction with
-  | base => decide
-  | succ q h ih =>
-    rw [show q+1-1 = q-1+1 by omega,pow_succ 2 (q-1)]
-    nlinarith
-
-lemma power_budget (j q : ℕ) (hq : 7 ≤ q) (hg : (j+2)*q ≤ g) :
-    (q+1)^j ≤ 2^(g/2-7-j/2) := by
-  have h0 : j*q + 2*q ≤ g := by simpa only [add_mul] using hg
-  have h1 : j*q = j*(q-1) + j := by
-    calc
-      _ = j*((q-1)+1) := by rw [Nat.sub_add_cancel (by omega)]
-      _ = _ := by ring
-  have h2 : (q-1)*j ≤ (g/2-7-j/2)*2 := by
-    rw [mul_comm (q-1)]
-    by_cases he : j % 2 = 0
-    · have e : (j*q) % 2 = 0 := by rw [Nat.mul_mod,he,zero_mul,Nat.zero_mod]
-      omega
-    · omega
-  have h3 : ((q+1)^j)^2 ≤ ((2 : ℕ)^(g/2-7-j/2))^2 := by
-    rw [← pow_mul,mul_comm j 2,pow_mul,← pow_mul 2 (g/2-7-j/2) 2]
-    exact le_trans (Nat.pow_le_pow_left (sq_growth q hq) j)
-      (by rw [← pow_mul]; exact Nat.pow_le_pow_right (by decide) h2)
-  exact le_of_not_gt (fun e => not_lt.mpr h3 (Nat.pow_lt_pow_left e (by decide)))
-
-def budget (g j : ℕ) := (if j % 2 = 0 then 4 else 3) * 2^(g/2-7-j/2)
-
-lemma budget_step (j : ℕ) (hg : 7*(j+2) ≤ g) (hb : 22 ≤ g) :
-    (mult g (j+2)).card + budget g (j+1) ≤ budget g j := by
-  have hq : 7 ≤ g/(j+2) := (Nat.le_div_iff_mul_le (by omega)).mpr hg
-  have h := mult_bound g (j+2)
-  rw [Nat.add_sub_cancel] at h
-  have hh := le_trans h (power_budget j _ hq (Nat.mul_div_le g _))
-  unfold budget
-  by_cases e : j % 2 = 0
-  · rw [if_pos e,if_neg (by omega : (j+1)%2 ≠ 0),show (j+1)/2 = j/2 by omega]
-    omega
-  · rw [if_neg e,if_pos (by omega : (j+1)%2 = 0)]
-    have ht : 2^(g/2-7-j/2) = 2^(g/2-7-(j+1)/2)*2 := by
-      rw [← pow_succ,show g/2-7-(j+1)/2+1 = g/2-7-j/2 by omega]
-    omega
-
-lemma bound_sum (N g : ℕ) (hg : 22 ≤ g) (hn : 7*(N+1) ≤ g) :
-    (∑ i ∈ Finset.range N, (mult g (i+2)).card) + budget g N ≤ budget g 0 := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [Finset.sum_range_succ]
-    have := ih (by omega)
-    have := budget_step N (g := g) (by omega) hg
-    omega
-
-def tiny (g : ℕ) := (ends g).filter fun S => 7*sInf S ≤ g
-
-lemma min_two (h : S ∈ ends g) : 2 ≤ sInf S := by
-  have he := Nat.sInf_mem (Finset.mem_filter.mp h).2.1
-  have h0 := (ends_bounds h he).1
-  by_contra! hh
-  have := no_last (m := sInf S) (Finset.mem_filter.mpr ⟨h,rfl⟩) he
-  rw [show sInf S = 1 by omega,Nat.mod_one,Nat.mod_one] at this
-  contradiction
-
-theorem tiny_bound (g : ℕ) (hg : 22 ≤ g) : (tiny g).card ≤ 64 * 2^(g/2-11) := by
-  let N := g/7-1
-  have h := bound_sum N g hg (by unfold N; omega)
-  have e := Finset.sum_card_fiberwise_eq_card_filter (ends g) (Finset.range N)
-    (fun S : Set ℕ => sInf S - 2)
-  have hh : ((ends g).filter fun S => sInf S-2 ∈ Finset.range N) = tiny g := by
-    ext S
-    rw [tiny,Finset.mem_filter,Finset.mem_filter,Finset.mem_range]
-    apply and_congr_right
-    intro hs
-    have := min_two hs
-    rw [mul_comm 7,← Nat.le_div_iff_mul_le (by decide : 0 < 7)]
-    unfold N
-    omega
-  rw [hh] at e
-  have he : (tiny g).card = ∑ i ∈ Finset.range N, (mult g (i+2)).card := by
-    rw [← e]
-    apply Finset.sum_congr rfl
-    intro i _
-    congr 1
-    ext S
-    rw [mult,Finset.mem_filter,Finset.mem_filter]
-    apply and_congr_right
-    intro hs
-    have := min_two hs
-    omega
-  have hb : budget g 0 = 64 * 2^(g/2-11) := by
-    simp only [budget,Nat.zero_mod,if_true,Nat.zero_div,Nat.sub_zero]
-    rw [show g/2-7 = g/2-11+4 by omega,pow_add]
-    ring
-  omega
 
 end
 end GapOrder.Apery
@@ -3808,97 +2953,7 @@ variable {g m x y z : ℕ} {S T : Set ℕ}
 
 open _root_.GapOrder.Small
 
-def bottom (n g : ℕ) := (normed (n+1)).filter fun D => 7*sInf D.2 ≤ g
-def middleRange (n g : ℕ) :=
-  (small n (g/2)).filter fun D => g < 7*sInf D.2
-
-lemma split_lower (n g : ℕ) (hg : 22 ≤ g) :
-    (bottom n g).card + (middleRange n g).card = (small n (g/2)).card := by
-  have he : bottom n g = (small n (g/2)).filter fun D => 7*sInf D.2 ≤ g := by
-    ext D
-    rw [bottom,small,Finset.mem_filter,Finset.mem_filter,Finset.mem_filter]
-    exact ⟨fun h => ⟨⟨h.1,by have := h.2; omega⟩,h.2⟩,fun h => ⟨h.1.1,h.2⟩⟩
-  rw [he,middleRange]
-  simpa only [not_le] using Finset.card_filter_add_card_filter_not
-    (s := small n (g/2)) (fun D => 7*sInf D.2 ≤ g)
-
-lemma insertion_count (g : ℕ) :
-    ((bottom g g).filter fun D => sInf D.1 = g).card = (tiny g).card := by
-  have he : (bottom g g).filter (fun D => sInf D.1 = g) =
-      (layer (g+1) 1).filter fun D => 7*sInf D.2 ≤ g := by
-    ext D
-    rw [layer_as_filter (by omega),bottom,normed,Finset.mem_filter,Finset.mem_filter,
-        Finset.mem_filter,Finset.mem_filter,Finset.mem_filter,Nat.add_sub_cancel]
-    tauto
-  rw [he]
-  refine Finset.card_bij' (fun D _ => D.2) (fun S _ => ({g},S)) ?_ ?_ ?_ ?_
-  · intro D hd
-    obtain ⟨hm,hb⟩ := Finset.mem_filter.mp hd
-    exact Finset.mem_filter.mpr ⟨(first_character.mp hm).2,hb⟩
-  · intro S hs
-    obtain ⟨hm,hb⟩ := Finset.mem_filter.mp hs
-    exact Finset.mem_filter.mpr ⟨first_character.mpr ⟨rfl,hm⟩,hb⟩
-  · intro D hd
-    exact Prod.ext (first_character.mp (Finset.mem_filter.mp hd).1).1.symm rfl
-  · intro S hs; rfl
-
-theorem bottom_le (g : ℕ) (hg : 22 ≤ g) : (bottom g g).card ≤
-    2 * (bottom (g-1) g).card + 64 * 2^(g/2-11) := by
-  let P := fun x y : ℕ => y < x ∧ 7*y ≤ g
-  have h := restricted_bound (g-1) P
-  have he : ((inside (g-1)).filter fun D => P (sInf D.1) (sInf D.2)) =
-      (bottom g g).filter fun D => ¬ sInf D.1 = g := by
-    ext D
-    rw [inside,bottom,normed,show g-1+2 = g+1 by omega]
-    rw [Finset.mem_filter,Finset.mem_filter,Finset.mem_filter,Finset.mem_filter,Finset.mem_filter]
-    constructor
-    · rintro ⟨⟨hm,⟨x,hx,hl⟩,_⟩,he,hb⟩
-      have := Nat.sInf_le hx
-      exact ⟨⟨⟨hm,he⟩,hb⟩,by omega⟩
-    · rintro ⟨⟨⟨hd,he⟩,ha⟩,hb⟩
-      have hs := (good_of_both hd)
-      obtain ⟨_,hx,hy⟩ := Finset.mem_filter.mp hd
-      have hx' := Nat.sInf_mem (Set.nonempty_iff_ne_empty.mpr hx)
-      have := hs.bdX _ hx'
-      exact ⟨⟨hd,⟨_,hx',by omega⟩,⟨_,Nat.sInf_mem (Set.nonempty_iff_ne_empty.mpr hy),by omega⟩⟩,
-        he,ha⟩
-  have ht : ((both (g-1+1)).filter fun D => P (sInf D.1) (sInf D.2)) =
-      bottom (g-1) g := by
-    ext D
-    simp only [bottom,normed,Finset.mem_filter,P,and_assoc]
-  rw [he,ht] at h
-  have hp := Finset.card_filter_add_card_filter_not (s := bottom g g) (fun D => sInf D.1 = g)
-  rw [insertion_count] at hp
-  have := tiny_bound g hg
-  omega
-
-def allowance (g : ℕ) := (if Even g then 2118 else 14) * 2^(g/2-11) + 12
-
-lemma balance (g : ℕ) : allowance g + 64 * 2^(g/2-11) = reserve g := by
-  unfold allowance reserve
-  split <;> omega
-
-theorem extremes (g : ℕ) (hg : 22 ≤ g) :
-    (large g (g/2)).card + (bottom g g).card + allowance g ≤
-      2 * ((large (g-1) (g/2)).card + (bottom (g-1) g).card) := by
-  have := large_bound g hg
-  have := bottom_le g hg
-  have := balance g
-  omega
-
 -- The same g is used on both sides of the inequality to fix the cutoffs.
-theorem middle_suffices
-    (h : ∀ g, 22 ≤ g → (middleRange g g).card ≤
-       2 * (middleRange (g-1) g).card + allowance g) :
-    OMA.R_oeis_a343419_R2.H2 := by
-  apply lower_suffices
-  intro g hg
-  rw [← split_lower g g hg,← split_lower (g-1) g hg]
-  have := h g hg
-  have := bottom_le g hg
-  have := balance g
-  omega
-
 end
 end GapOrder.Apery
 
@@ -3963,7 +3018,7 @@ lemma original (g : ℕ) : (normed (g+1)).card =
   let U := (normed (g+1)).filter fun D => sInf D.1 < g
   have he : ((normed (g+1)).filter fun D => ¬ sInf D.1 < g) = layer (g+1) 1 := by
     ext D
-    rw [layer_as_filter (by omega),normed,Finset.mem_filter,Finset.mem_filter,
+    rw [layer_as_filter,normed,Finset.mem_filter,Finset.mem_filter,
         Finset.mem_filter,Nat.add_sub_cancel]
     constructor
     · rintro ⟨⟨hd,he⟩,hm⟩
@@ -4027,7 +3082,7 @@ lemma empty_local (H k : ℕ) : Local H k 0 ∅ ∅ false false false 2 2 0 0 0 
 
 lemma one_sided (g : ℕ) (hg : 1 ≤ g) : base (g-1) g 0 ∅ ∅ = layer (g+1) 1 := by
   ext D
-  rw [base_mem,Finset.mem_filter,layer_as_filter (by omega),Finset.mem_filter,Nat.add_sub_cancel]
+  rw [base_mem,Finset.mem_filter,layer_as_filter,Finset.mem_filter,Nat.add_sub_cancel]
   constructor
   · rintro ⟨⟨hd,hf⟩,_⟩
     have hx := Nat.sInf_mem (Set.nonempty_iff_ne_empty.mpr (Finset.mem_filter.mp hd).2.1)
@@ -4047,19 +3102,17 @@ lemma one_sided (g : ℕ) (hg : 1 ≤ g) : base (g-1) g 0 ∅ ∅ = layer (g+1) 
 
 def frobeniusCount (g : ℕ) := 1 + scan g (g-1) false false false 2 2 0 0 0 0
 
-theorem frobenius_eq (g : ℕ) (hg : 1 ≤ g) : (ends g).card + 1 = frobeniusCount g := by
+theorem frobenius_eq (g : ℕ) (hg : 1 ≤ g := by decide) : (ends g).card + 1 = frobeniusCount g := by
   rw [← first_count, F, ← one_sided g hg, count_tail g (by omega) (empty_local (g-1) g),
     Nat.sub_zero,add_comm]
   rfl
 
-set_option maxHeartbeats 40000000 in
 theorem frobenius23 : (ends 23).card + 1 = 4096 := by
-  rw [frobenius_eq _ (by decide)]
+  rw [frobenius_eq _]
   decide +kernel
 
-set_option maxHeartbeats 40000000 in
 theorem frobenius25 : (ends 25).card + 1 = 8273 := by
-  rw [frobenius_eq _ (by decide)]
+  rw [frobenius_eq _]
   decide +kernel
 
 end
@@ -4083,11 +3136,6 @@ theorem fr_remainder
     rw [frobenius25,rate,if_neg (by norm_num [Nat.even_iff])]
     decide
   exact h g hg h23 h25
-
-theorem finish (upper : ∀ g, 22 ≤ g → g ≠ 23 → g ≠ 25 →
-       1000 * ((ends g).card + 1) ≤ rate g * 2^(g/2))
-    (lower : HeadBound) : OMA.R_oeis_a343419_R2.H2 :=
-  from_certificates (fr_remainder upper) lower
 
 end
 end GapOrder.Certificate
@@ -4531,7 +3579,6 @@ lemma direct_ok (h : direct g = true) : UpperAt g := by
 
 def directCase (g : ℕ) := Even g ∧ (g ≤ 42 ∨ g = 48 ∨ g = 54)
 
-set_option maxHeartbeats 10000000 in
 theorem direct_short (h : 22 ≤ g) (hd : directCase g) : UpperAt g := by
   apply direct_ok
   obtain ⟨⟨k,hk⟩,hd⟩ := hd
@@ -4584,7 +3631,7 @@ lemma corner_current (hg : 22 ≤ g) :
   have ht : C.filter (fun D => ¬ sInf D.1 < g) =
       (layer (g+1) 1).filter (fun D => g/2 ≤ sInf D.2) := by
     ext D
-    rw [layer_as_filter (by omega)]
+    rw [layer_as_filter]
     simp only [C,arena,normed,Finset.mem_filter,Nat.add_sub_cancel]
     constructor
     · rintro ⟨⟨⟨hd,he⟩,hm,_⟩,hl⟩
@@ -4653,39 +3700,6 @@ noncomputable section
 variable {g m x y z L a u : ℕ} {S T : Set ℕ}
 
 open _root_.GapOrder.Certificate
-
-theorem short_result (hg : 22 ≤ g) (hs : g < 54) (hd : directCase g) :
-    (both (g+1)).card ≤ 2 * (both g).card := by
-  have he : 1000 * ((ends g).card + 1) ≤ 1000 * fund g :=
-    le_trans (direct_short hg hd) (even_lower_short hg hs hd.1)
-  unfold fund at he
-  have := outside g hg
-  rw [card_both,card_both,original,previous]
-  omega
-
-theorem base_advanced (n : ℕ) (hn : 16 ≤ n)
-    (h : n ≤ 22 ∨ (n ≤ 43 ∧ Odd n) ∨ n = 49) :
-    (both n).card ≤ 2 * (both (n-1)).card := by
-  by_cases hs : n ≤ 22
-  · exact initial_mixed n hn hs
-  have hh : Even (n-1) := by
-    rw [Nat.even_iff]
-    rcases h with h|⟨_,⟨k,hk⟩⟩|h <;> omega
-  have he := short_result (g := n-1) (by omega) (by omega) ⟨hh,by omega⟩
-  rw [Nat.sub_add_cancel (by omega)] at he
-  exact he
-
-theorem finish_advanced
-    (up : ∀ g, 22 ≤ g → ¬ directCase g → g ≠ 23 → g ≠ 25 → UpperAt g)
-    (lo : ∀ g, 22 ≤ g → (54 ≤ g ∨ ¬ Even g) → LowerAt g) :
-    OMA.R_oeis_a343419_R2.H2 := by
-  apply from_certificates (upper_input up)
-  intro g hg
-  by_cases hs : g < 54
-  · by_cases he : Even g
-    · exact even_lower_short hg hs he
-    · exact lo g hg (Or.inr he)
-  · exact lo g hg (Or.inl (by omega))
 
 end
 end GapOrder.Apery
@@ -4945,8 +3959,8 @@ lemma base_single (_hm : m ≤ g-H) (hh : H ≤ g) (n : ℕ) :
     have h : m ∈ D.2 := (hy m le_rfl).mpr rfl
     exact Set.mem_singleton_iff.mp ((hy _ (Nat.sInf_le h)).mp (Nat.sInf_mem ⟨_,h⟩))
 
-theorem strip_count (hg : g = m+m+w) (hw : w < K) (hm : K ≤ m) (hh : H ≤ K)
-    (hk : 0 < k) (hk' : k ≤ K) (ht : 2*H ≤ K+1) :
+theorem strip_count (hg : g = m+m+w)
+    (hk' : k ≤ K := by omega) (hw : w < K := by omega) (hm : K ≤ m := by omega) (hh : H ≤ K := by omega) (hk : 0 < k := by omega) (ht : 2*H ≤ K+1 := by omega) :
     (strip g m H (g-K+k)).card = 2^(m-K) * coeff w K H k := by
   rw [base_single (by omega) (by omega),show g-H = g-K+(K-H) by omega]
   have hb : RangeAt m m {m} := ⟨rfl,fun x hx => by
@@ -4962,7 +3976,7 @@ theorem strip_count (hg : g = m+m+w) (hw : w < K) (hm : K ≤ m) (hh : H ≤ K)
 def narrow (g m H n : ℕ) :=
   ((strip g m H n).filter fun D => sInf D.1 < g).card
 
-lemma no_new (hg : 0 < g) : narrow g m H (g-1) = (strip g m H (g-1)).card := by
+lemma no_new (hg : 0 < g := by omega) : narrow g m H (g-1) = (strip g m H (g-1)).card := by
   unfold narrow
   rw [Finset.filter_true_of_mem]
   intro D hd
@@ -4970,7 +3984,7 @@ lemma no_new (hg : 0 < g) : narrow g m H (g-1) = (strip g m H (g-1)).card := by
   unfold offset at h
   omega
 
-lemma no_new_top (hh : 1 ≤ H) :
+lemma no_new_top (hh : 1 ≤ H := by omega) :
     narrow g m H g + (strip g m 1 g).card = (strip g m H g).card := by
   have he : (strip g m H g).filter (fun D => ¬ sInf D.1 < g) = strip g m 1 g := by
     ext D
@@ -4990,17 +4004,14 @@ theorem narrow_gain (he : g = m+m+w) (hw : w < m) (hh : 2 ≤ H) (hm : 2*H-1 ≤
     2 * narrow g m H (g-1) - narrow g m H g = 2^(m-depth w H) * unitGain w H := by
   let K := depth w H
   have hk : K = max (w+1) (2*H-1) := rfl
-  have ha := strip_count (K := K) (k := K-1) (H := H) he (by omega) (by omega)
-    (by omega) (by omega) (by omega) (by omega)
-  have hb := strip_count (K := K) (k := K) (H := H) he (by omega) (by omega)
-    (by omega) (by omega) (by omega) (by omega)
-  have hc := strip_count (K := K) (k := K) (H := 1) he (by omega) (by omega)
-    (by omega) (by omega) (by omega) (by omega)
+  have ha := strip_count (K := K) (k := K-1) (H := H) he
+  have hb := strip_count (K := K) (k := K) (H := H) he
+  have hc := strip_count (K := K) (k := K) (H := 1) he
   rw [show g-K+(K-1) = g-1 by omega] at ha
   rw [show g-K+K = g by omega] at hb hc
-  have hl := no_new_top (g := g) (m := m) (H := H) (by omega)
+  have hl := no_new_top (g := g) (m := m) (H := H)
   rw [hc,hb] at hl
-  rw [no_new (by omega),ha]
+  rw [no_new,ha]
   change _ = 2^(m-K) * (2 * coeff w K H (K-1) + coeff w K 1 K - coeff w K H K)
   rw [Nat.mul_sub_left_distrib,mul_add,mul_left_comm (2^(m-K)) 2]
   omega
@@ -5103,14 +4114,14 @@ lemma row_mass (g m H n : ℕ) : mass g n (row g m H) = narrow g m H n := by
   unfold row
   tauto
 
-lemma row_gain (he : g = m+m+w) (hw : w < m) (hh : 2 ≤ H) (hm : 2*H-1 ≤ m) :
+lemma row_gain (he : g = m+m+w) (hw : w < m) (hh : 2 ≤ H) (hm : 2*H-1 ≤ m := by omega) :
     gain g (row g m H) = 2^(m-depth w H) * unitGain w H := by
   rw [gain,row_mass,row_mass,narrow_gain he hw hh hm]
 
 open _root_.GapOrder.Certificate _root_.GapOrder.Apery
 
-lemma high_strip (hk : 0 < k) (hk' : k ≤ K) (hm : K ≤ m) (hg : m+K ≤ g)
-    (hu : g < m+m) (hh : H ≤ K) (ht : 2*H ≤ K+1) :
+lemma high_strip (hm : K ≤ m) (hg : m+K ≤ g)
+    (hu : g < m+m) (ht : 2*H ≤ K+1) (hk : 0 < k := by omega) (hk' : k ≤ K := by omega) (hh : H ≤ K := by omega) :
     (strip g m H (g-K+k)).card = 2^(g-K-m) * suffixCount k (K-H) 0 := by
   rw [base_single (by omega) (by omega),show g-H = g-K+(K-H) by omega]
   have hb : RangeAt m m {m} := ⟨rfl,fun x hx => by
@@ -5132,14 +4143,14 @@ def topUnit (K H : ℕ) :=
 lemma top_row (hm : K ≤ m) (hg : m+K ≤ g) (hu : g < m+m)
     (hh : 2 ≤ H) (ht : 2*H ≤ K+1) :
     gain g (row g m H) = 2^(g-K-m) * topUnit K H := by
-  have ha := high_strip (k := K-1) (H := H) (by omega) (by omega) hm hg hu (by omega) ht
-  have hb := high_strip (k := K) (H := H) (by omega) (by omega) hm hg hu (by omega) ht
-  have hc := high_strip (k := K) (H := 1) (by omega) (by omega) hm hg hu (by omega) (by omega)
+  have ha := high_strip (k := K-1) (H := H) hm hg hu ht
+  have hb := high_strip (k := K) (H := H) hm hg hu ht
+  have hc := high_strip (k := K) (H := 1) hm hg hu (by omega)
   rw [show g-K+(K-1) = g-1 by omega] at ha
   rw [show g-K+K = g by omega] at hb hc
-  have hl := no_new_top (g := g) (m := m) (H := H) (by omega)
+  have hl := no_new_top (g := g) (m := m) (H := H)
   rw [hc,hb] at hl
-  rw [gain,row_mass,row_mass,no_new (by omega),ha,topUnit,
+  rw [gain,row_mass,row_mass,no_new,ha,topUnit,
     Nat.mul_sub_left_distrib,mul_add,mul_left_comm (2^(g-K-m)) 2]
   omega
 
@@ -5166,7 +4177,6 @@ lemma top_sum (j : ℕ) (ha : K ≤ m) (hg : m+K+j = g) (hu : g < m+m+2)
     rw [hs,hr,add_assoc,h,pow_succ]
     ring
 
-set_option maxHeartbeats 60000000 in
 theorem even_units : topUnit 11 6 = 858 ∧ unitGain 0 6 = 2348 ∧ unitGain 2 6 = 1264 := by
   constructor
   · decide +kernel
@@ -5188,9 +4198,9 @@ theorem lower_even_large (hg : 54 ≤ g) (he : Even g) : LowerAt g := by
   obtain ⟨t,ht⟩ := he
   have he : Even g := ⟨t,ht⟩
   have hx := row_gain (m := g/2) (w := 0) (H := 6) (g := g)
-    (by omega) (by omega) (by omega) (by omega)
+    (by omega) (by omega) (by omega)
   have hy := row_gain (m := g/2-1) (w := 2) (H := 6) (g := g)
-    (by omega) (by omega) (by omega) (by omega)
+    (by omega) (by omega) (by omega)
   have hz := top_sum (g/2-11) (m := g/2) (K := 11) (H := 6) (g := g)
     (by omega) (by omega) (by omega) (by omega) (by omega)
   obtain ⟨hu,h0,h2⟩ := even_units
@@ -5507,57 +4517,46 @@ open scoped Classical
 noncomputable section
 variable {n m t c K H r s i d v w g k : ℕ} {B : Set ℕ} {D : Profile}
 
-set_option maxHeartbeats 500000000 in
 theorem unit_5_3 : unitGain 3 5 = 248 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_5_5 : unitGain 5 5 = 512 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_4_7 : unitGain 7 4 = 462 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_5_7 : unitGain 7 5 = 990 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_5_9 : unitGain 9 5 = 3462 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_6_1 : unitGain 1 6 = 922 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_6_3 : unitGain 3 6 = 1072 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_6_5 : unitGain 5 6 = 2048 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_6_7 : unitGain 7 6 = 4040 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_6_9 : unitGain 9 6 = 7084 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 theorem unit_6_11 : unitGain 11 6 = 23738 := by
   rw [fast_eq (by decide) (by decide)]
   decide +kernel
@@ -5635,8 +4634,7 @@ lemma edge_lower (hg : 22 ≤ g) (he : g = g/2+g/2+1) :
       exact ⟨fun h => ⟨h.1.1,by omega⟩,fun h => ⟨⟨h.1,by omega⟩,by omega⟩⟩
     rw [← ha,← hb]
     exact (Finset.card_filter_add_card_filter_not _).symm
-  have hc := strip_count (K := 2) (H := 1) (k := 2) (w := 1) he (by omega)
-    (by omega) (by omega) (by omega) (by omega) (by omega)
+  have hc := strip_count (K := 2) (H := 1) (k := 2) (w := 1) he
   rw [Nat.sub_add_cancel (by omega),show coeff 1 2 1 2 = 1 by decide +kernel,mul_one] at hc
   have hb : (strip g (g/2) 1 g).card ≤ (mult g (g/2)).card := by
     have first (D : Profile) (hd : D ∈ strip g (g/2) 1 g) :
@@ -5646,7 +4644,7 @@ lemma edge_lower (hg : 22 ≤ g) (he : g = g/2+g/2+1) :
       have hx := Nat.sInf_mem (Set.nonempty_iff_ne_empty.mpr (Finset.mem_filter.mp hd').2.1)
       have := (good_of_both hd').bdX _ hx
       have ha : D ∈ layer (g+1) 1 := by
-        rw [layer_as_filter (by omega),Finset.mem_filter]
+        rw [layer_as_filter,Finset.mem_filter]
         exact ⟨hd',he',by omega⟩
       exact ⟨(first_character.mp ha).1,Finset.mem_filter.mpr ⟨(first_character.mp ha).2,hm⟩⟩
     exact Finset.card_le_card_of_injOn (fun D => D.2) (fun D h => (first D h).2)
@@ -5692,10 +4690,10 @@ variable {n m t c K H r s i d v w g k : ℕ} {B : Set ℕ} {D : Profile}
 open _root_.GapOrder.Certificate _root_.GapOrder.Apery
 variable {j A E C : ℕ}
 lemma short_add (hg : 22 ≤ g) (he : g = g/2+g/2+1) (hs : g < 54)
-    (h : Lower g j A) (hh : 2 ≤ H) (hb : H ≤ 6)
-    (hl : 2*j+3 < g/2-(j+1)) (hm : 2*H-1 ≤ g/2-(j+1))
-    (hu : unitGain (2*j+3) H = E) (hd : j+1+depth (2*j+3) H ≤ 32)
-    (hc : C = A+2^(32-(j+1+depth (2*j+3) H))*E) : Lower g (j+1) C := by
+    (h : Lower g j A)
+    
+    (hu : unitGain (2*j+3) H = E) (hh : 2 ≤ H := by decide) (hb : H ≤ 6 := by decide) (hl : 2*j+3 < g/2-(j+1) := by omega) (hm : 2*H-1 ≤ g/2-(j+1) := by omega) (hd : j+1+depth (2*j+3) H ≤ 32 := by decide)
+    (hc : C = A+2^(32-(j+1+depth (2*j+3) H))*E := by decide) : Lower g (j+1) C := by
   apply Lower.step hg he h (m := g/2-(j+1)) (by omega) hl hh hm _ rfl hd hu hc
   intro b h1
   rw [part,if_pos hs]
@@ -5706,12 +4704,12 @@ lemma short_23 (hg : 23 ≤ g) (hb : g ≤ 23) (he : g = g/2+g/2+1) :
   have hl : 22 ≤ g := by omega
   have hs : g < 54 := by omega
   have h0 := lower_center hl he hs
-  have h1 : Lower g 1 6572474368 := short_add hl he hs h0 (by decide) (by decide) (by omega)
-    (by omega) unit_5_3 (by decide) (by decide)
-  have h2 : Lower g 2 7646216192 := short_add hl he hs h1 (by decide) (by decide) (by omega)
-    (by omega) unit_5_5 (by decide) (by decide)
-  have h3 : Lower g 3 8615100416 := short_add hl he hs h2 (by decide) (by decide) (by omega)
-    (by omega) unit_4_7 (by decide) (by decide)
+  have h1 : Lower g 1 6572474368 := short_add hl he hs h0
+    unit_5_3
+  have h2 : Lower g 2 7646216192 := short_add hl he hs h1
+    unit_5_5
+  have h3 : Lower g 3 8615100416 := short_add hl he hs h2
+    unit_4_7
   apply Lower.done (by omega) h3
   have ho : ¬ Even g := by rintro ⟨k,hk⟩; omega
   rw [rate,if_neg ho]
@@ -5722,12 +4720,12 @@ lemma short_25 (hg : 25 ≤ g) (hb : g ≤ 27) (he : g = g/2+g/2+1) :
   have hl : 22 ≤ g := by omega
   have hs : g < 54 := by omega
   have h0 := lower_center hl he hs
-  have h1 : Lower g 1 6656360448 := short_add hl he hs h0 (by decide) (by decide) (by omega)
-    (by omega) unit_6_3 (by decide) (by decide)
-  have h2 : Lower g 2 7730102272 := short_add hl he hs h1 (by decide) (by decide) (by omega)
-    (by omega) unit_5_5 (by decide) (by decide)
-  have h3 : Lower g 3 8768192512 := short_add hl he hs h2 (by decide) (by decide) (by omega)
-    (by omega) unit_5_7 (by decide) (by decide)
+  have h1 : Lower g 1 6656360448 := short_add hl he hs h0
+    unit_6_3
+  have h2 : Lower g 2 7730102272 := short_add hl he hs h1
+    unit_5_5
+  have h3 : Lower g 3 8768192512 := short_add hl he hs h2
+    unit_5_7
   apply Lower.done (by omega) h3
   have ho : ¬ Even g := by rintro ⟨k,hk⟩; omega
   rw [rate,if_neg ho]
@@ -5738,14 +4736,14 @@ lemma short_29 (hg : 29 ≤ g) (hb : g ≤ 29) (he : g = g/2+g/2+1) :
   have hl : 22 ≤ g := by omega
   have hs : g < 54 := by omega
   have h0 := lower_center hl he hs
-  have h1 : Lower g 1 6656360448 := short_add hl he hs h0 (by decide) (by decide) (by omega)
-    (by omega) unit_6_3 (by decide) (by decide)
-  have h2 : Lower g 2 7730102272 := short_add hl he hs h1 (by decide) (by decide) (by omega)
-    (by omega) unit_6_5 (by decide) (by decide)
-  have h3 : Lower g 3 8789164032 := short_add hl he hs h2 (by decide) (by decide) (by omega)
-    (by omega) unit_6_7 (by decide) (by decide)
-  have h4 : Lower g 4 9696706560 := short_add hl he hs h3 (by decide) (by decide) (by omega)
-    (by omega) unit_5_9 (by decide) (by decide)
+  have h1 : Lower g 1 6656360448 := short_add hl he hs h0
+    unit_6_3
+  have h2 : Lower g 2 7730102272 := short_add hl he hs h1
+    unit_6_5
+  have h3 : Lower g 3 8789164032 := short_add hl he hs h2
+    unit_6_7
+  have h4 : Lower g 4 9696706560 := short_add hl he hs h3
+    unit_5_9
   apply Lower.done (by omega) h4
   have ho : ¬ Even g := by rintro ⟨k,hk⟩; omega
   rw [rate,if_neg ho]
@@ -5756,14 +4754,14 @@ lemma short_31 (hg : 31 ≤ g) (hb : g ≤ 33) (he : g = g/2+g/2+1) :
   have hl : 22 ≤ g := by omega
   have hs : g < 54 := by omega
   have h0 := lower_center hl he hs
-  have h1 : Lower g 1 6656360448 := short_add hl he hs h0 (by decide) (by decide) (by omega)
-    (by omega) unit_6_3 (by decide) (by decide)
-  have h2 : Lower g 2 7730102272 := short_add hl he hs h1 (by decide) (by decide) (by omega)
-    (by omega) unit_6_5 (by decide) (by decide)
-  have h3 : Lower g 3 8789164032 := short_add hl he hs h2 (by decide) (by decide) (by omega)
-    (by omega) unit_6_7 (by decide) (by decide)
-  have h4 : Lower g 4 9717678080 := short_add hl he hs h3 (by decide) (by decide) (by omega)
-    (by omega) unit_6_9 (by decide) (by decide)
+  have h1 : Lower g 1 6656360448 := short_add hl he hs h0
+    unit_6_3
+  have h2 : Lower g 2 7730102272 := short_add hl he hs h1
+    unit_6_5
+  have h3 : Lower g 3 8789164032 := short_add hl he hs h2
+    unit_6_7
+  have h4 : Lower g 4 9717678080 := short_add hl he hs h3
+    unit_6_9
   apply Lower.done (by omega) h4
   have ho : ¬ Even g := by rintro ⟨k,hk⟩; omega
   rw [rate,if_neg ho]
@@ -5774,16 +4772,16 @@ lemma short_35 (hg : 35 ≤ g) (hb : g ≤ 39) (he : g = g/2+g/2+1) :
   have hl : 22 ≤ g := by omega
   have hs : g < 54 := by omega
   have h0 := lower_center hl he hs
-  have h1 : Lower g 1 6656360448 := short_add hl he hs h0 (by decide) (by decide) (by omega)
-    (by omega) unit_6_3 (by decide) (by decide)
-  have h2 : Lower g 2 7730102272 := short_add hl he hs h1 (by decide) (by decide) (by omega)
-    (by omega) unit_6_5 (by decide) (by decide)
-  have h3 : Lower g 3 8789164032 := short_add hl he hs h2 (by decide) (by decide) (by omega)
-    (by omega) unit_6_7 (by decide) (by decide)
-  have h4 : Lower g 4 9717678080 := short_add hl he hs h3 (by decide) (by decide) (by omega)
-    (by omega) unit_6_9 (by decide) (by decide)
-  have h5 : Lower g 5 10495524864 := short_add hl he hs h4 (by decide) (by decide) (by omega)
-    (by omega) unit_6_11 (by decide) (by decide)
+  have h1 : Lower g 1 6656360448 := short_add hl he hs h0
+    unit_6_3
+  have h2 : Lower g 2 7730102272 := short_add hl he hs h1
+    unit_6_5
+  have h3 : Lower g 3 8789164032 := short_add hl he hs h2
+    unit_6_7
+  have h4 : Lower g 4 9717678080 := short_add hl he hs h3
+    unit_6_9
+  have h5 : Lower g 5 10495524864 := short_add hl he hs h4
+    unit_6_11
   apply Lower.done (by omega) h5
   have ho : ¬ Even g := by rintro ⟨k,hk⟩; omega
   rw [rate,if_neg ho]
@@ -5794,18 +4792,18 @@ lemma short_41 (u13 : unitGain 13 6 = 152508) (hg : 41 ≤ g) (hb : g ≤ 45) (h
   have hl : 22 ≤ g := by omega
   have hs : g < 54 := by omega
   have h0 := lower_center hl he hs
-  have h1 : Lower g 1 6656360448 := short_add hl he hs h0 (by decide) (by decide) (by omega)
-    (by omega) unit_6_3 (by decide) (by decide)
-  have h2 : Lower g 2 7730102272 := short_add hl he hs h1 (by decide) (by decide) (by omega)
-    (by omega) unit_6_5 (by decide) (by decide)
-  have h3 : Lower g 3 8789164032 := short_add hl he hs h2 (by decide) (by decide) (by omega)
-    (by omega) unit_6_7 (by decide) (by decide)
-  have h4 : Lower g 4 9717678080 := short_add hl he hs h3 (by decide) (by decide) (by omega)
-    (by omega) unit_6_9 (by decide) (by decide)
-  have h5 : Lower g 5 10495524864 := short_add hl he hs h4 (by decide) (by decide) (by omega)
-    (by omega) unit_6_11 (by decide) (by decide)
-  have h6 : Lower g 6 11120197632 := short_add hl he hs h5 (by decide) (by decide) (by omega)
-    (by omega) u13 (by decide) (by decide)
+  have h1 : Lower g 1 6656360448 := short_add hl he hs h0
+    unit_6_3
+  have h2 : Lower g 2 7730102272 := short_add hl he hs h1
+    unit_6_5
+  have h3 : Lower g 3 8789164032 := short_add hl he hs h2
+    unit_6_7
+  have h4 : Lower g 4 9717678080 := short_add hl he hs h3
+    unit_6_9
+  have h5 : Lower g 5 10495524864 := short_add hl he hs h4
+    unit_6_11
+  have h6 : Lower g 6 11120197632 := short_add hl he hs h5
+    u13
   apply Lower.done (by omega) h6
   have ho : ¬ Even g := by rintro ⟨k,hk⟩; omega
   rw [rate,if_neg ho]
@@ -5816,20 +4814,20 @@ lemma short_47 (u13 : unitGain 13 6 = 152508) (u15 : unitGain 15 6 = 1021844) (h
   have hl : 22 ≤ g := by omega
   have hs : g < 54 := by omega
   have h0 := lower_center hl he hs
-  have h1 : Lower g 1 6656360448 := short_add hl he hs h0 (by decide) (by decide) (by omega)
-    (by omega) unit_6_3 (by decide) (by decide)
-  have h2 : Lower g 2 7730102272 := short_add hl he hs h1 (by decide) (by decide) (by omega)
-    (by omega) unit_6_5 (by decide) (by decide)
-  have h3 : Lower g 3 8789164032 := short_add hl he hs h2 (by decide) (by decide) (by omega)
-    (by omega) unit_6_7 (by decide) (by decide)
-  have h4 : Lower g 4 9717678080 := short_add hl he hs h3 (by decide) (by decide) (by omega)
-    (by omega) unit_6_9 (by decide) (by decide)
-  have h5 : Lower g 5 10495524864 := short_add hl he hs h4 (by decide) (by decide) (by omega)
-    (by omega) unit_6_11 (by decide) (by decide)
-  have h6 : Lower g 6 11120197632 := short_add hl he hs h5 (by decide) (by decide) (by omega)
-    (by omega) u13 (by decide) (by decide)
-  have h7 : Lower g 7 11643381760 := short_add hl he hs h6 (by decide) (by decide) (by omega)
-    (by omega) u15 (by decide) (by decide)
+  have h1 : Lower g 1 6656360448 := short_add hl he hs h0
+    unit_6_3
+  have h2 : Lower g 2 7730102272 := short_add hl he hs h1
+    unit_6_5
+  have h3 : Lower g 3 8789164032 := short_add hl he hs h2
+    unit_6_7
+  have h4 : Lower g 4 9717678080 := short_add hl he hs h3
+    unit_6_9
+  have h5 : Lower g 5 10495524864 := short_add hl he hs h4
+    unit_6_11
+  have h6 : Lower g 6 11120197632 := short_add hl he hs h5
+    u13
+  have h7 : Lower g 7 11643381760 := short_add hl he hs h6
+    u15
   apply Lower.done (by omega) h7
   have ho : ¬ Even g := by rintro ⟨k,hk⟩; omega
   rw [rate,if_neg ho]
@@ -5840,22 +4838,22 @@ lemma short_53 (u13 : unitGain 13 6 = 152508) (u15 : unitGain 15 6 = 1021844) (u
   have hl : 22 ≤ g := by omega
   have hs : g < 54 := by omega
   have h0 := lower_center hl he hs
-  have h1 : Lower g 1 6656360448 := short_add hl he hs h0 (by decide) (by decide) (by omega)
-    (by omega) unit_6_3 (by decide) (by decide)
-  have h2 : Lower g 2 7730102272 := short_add hl he hs h1 (by decide) (by decide) (by omega)
-    (by omega) unit_6_5 (by decide) (by decide)
-  have h3 : Lower g 3 8789164032 := short_add hl he hs h2 (by decide) (by decide) (by omega)
-    (by omega) unit_6_7 (by decide) (by decide)
-  have h4 : Lower g 4 9717678080 := short_add hl he hs h3 (by decide) (by decide) (by omega)
-    (by omega) unit_6_9 (by decide) (by decide)
-  have h5 : Lower g 5 10495524864 := short_add hl he hs h4 (by decide) (by decide) (by omega)
-    (by omega) unit_6_11 (by decide) (by decide)
-  have h6 : Lower g 6 11120197632 := short_add hl he hs h5 (by decide) (by decide) (by omega)
-    (by omega) u13 (by decide) (by decide)
-  have h7 : Lower g 7 11643381760 := short_add hl he hs h6 (by decide) (by decide) (by omega)
-    (by omega) u15 (by decide) (by decide)
-  have h8 : Lower g 8 12059110528 := short_add hl he hs h7 (by decide) (by decide) (by omega)
-    (by omega) u17 (by decide) (by decide)
+  have h1 : Lower g 1 6656360448 := short_add hl he hs h0
+    unit_6_3
+  have h2 : Lower g 2 7730102272 := short_add hl he hs h1
+    unit_6_5
+  have h3 : Lower g 3 8789164032 := short_add hl he hs h2
+    unit_6_7
+  have h4 : Lower g 4 9717678080 := short_add hl he hs h3
+    unit_6_9
+  have h5 : Lower g 5 10495524864 := short_add hl he hs h4
+    unit_6_11
+  have h6 : Lower g 6 11120197632 := short_add hl he hs h5
+    u13
+  have h7 : Lower g 7 11643381760 := short_add hl he hs h6
+    u15
+  have h8 : Lower g 8 12059110528 := short_add hl he hs h7
+    u17
   apply Lower.done (by omega) h8
   have ho : ¬ Even g := by rintro ⟨k,hk⟩; omega
   rw [rate,if_neg ho]
@@ -5874,10 +4872,10 @@ open _root_.GapOrder.Certificate _root_.GapOrder.Apery
 variable {j A E C : ℕ}
 
 lemma high_initial (hg : 54 ≤ g) (he : g = g/2+g/2+1)
-    (hw : width g = H) (hh : 2 ≤ H) (hK : 2*H-1 = K) (hk : K ≤ g/2)
-    (hd : g/2 ≥ d) (ht : d ≤ 32)
-    (hc : C + 2^(32-d) * topUnit K H ≤ 2^(32-K) * (2 * topUnit K H + unitGain 1 H))
-    (hk' : K ≤ 32) : Lower g 0 C := by
+    (hw : width g = H)
+    
+    (hc : C + 2^(32-d) * topUnit K H ≤ 2^(32-K) * (2 * topUnit K H + unitGain 1 H)) (hh : 2 ≤ H := by decide) (hK : 2*H-1 = K := by decide) (hk : K ≤ g/2 := by omega) (hd : g/2 ≥ d := by omega) (ht : d ≤ 32 := by decide)
+    (hk' : K ≤ 32 := by decide) : Lower g 0 C := by
   have hs : gain g (row g (g/2) H) + gain g (top g K H (g/2)) ≤ gain g (sliceAt g 0) := by
     let P := fun b m => row g (g/2) H b m ∨ top g K H (g/2) b m
     rw [← gain_split (R := P) (by omega : 0 < g) (fun _ _ => Iff.rfl)
@@ -5887,7 +4885,7 @@ lemma high_initial (hg : 54 ≤ g) (he : g = g/2+g/2+1)
     unfold P row top at h
     rw [sliceAt,part,if_neg (by omega),hw]
     omega
-  have h1 := row_gain (H := H) (w := 1) he (by omega) hh (by omega)
+  have h1 := row_gain (H := H) (w := 1) he (by omega) hh
   have h2 := top_sum (g/2-K+1) (g := g) hk (by omega) (by omega) hh (by omega)
   rw [show depth 1 H = K by unfold depth;omega] at h1
   rw [pow_succ,mul_assoc] at h2
@@ -5905,11 +4903,11 @@ lemma high_initial (hg : 54 ≤ g) (he : g = g/2+g/2+1)
   omega
 
 lemma long_add (hg : 54 ≤ g) (he : g = g/2+g/2+1)
-    (h : Lower g j A) (hh : 2 ≤ H) (hb : H ≤ width g)
-    (hr : j+1 ≤ radius g)
-    (hl : 2*j+3 < g/2-(j+1)) (hm : 2*width g-1 ≤ g/2-(j+1))
-    (hu : unitGain (2*j+3) H = E) (hd : j+1+depth (2*j+3) H ≤ 32)
-    (hc : C = A+2^(32-(j+1+depth (2*j+3) H))*E) : Lower g (j+1) C := by
+    (h : Lower g j A)
+    
+    
+    (hu : unitGain (2*j+3) H = E) (hh : 2 ≤ H := by decide) (hb : H ≤ width g := by omega) (hr : j+1 ≤ radius g := by omega) (hl : 2*j+3 < g/2-(j+1) := by omega) (hm : 2*width g-1 ≤ g/2-(j+1) := by omega) (hd : j+1+depth (2*j+3) H ≤ 32 := by decide)
+    (hc : C = A+2^(32-(j+1+depth (2*j+3) H))*E := by decide) : Lower g (j+1) C := by
   apply Lower.step (by omega) he h (m := g/2-(j+1)) (by omega) hl hh (by omega) _ rfl hd hu hc
   intro b h1
   rw [part,if_neg (by omega)]
@@ -5922,24 +4920,24 @@ lemma long_6 (hg : 54 ≤ g) (hb : g < 119) (he : g = g/2+g/2+1)
   have hw : width g = 6 := by simp [width,ho,hb]
   have hr : radius g = 8 := by simp [radius,ho,hb]
   have ha : 54 ≤ g := by omega
-  have h0 : Lower g 0 5532259520 := high_initial (K := 11) (d := 27) ha he hw (by decide)
-    (by decide) (by omega) (by omega) (by decide) (by rw [even_units.1,unit_6_1];decide) (by decide)
-  have h1 : Lower g 1 6656332992 := long_add ha he h0 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_3 (by decide) (by decide)
-  have h2 : Lower g 2 7730074816 := long_add ha he h1 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_5 (by decide) (by decide)
-  have h3 : Lower g 3 8789136576 := long_add ha he h2 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_7 (by decide) (by decide)
-  have h4 : Lower g 4 9717650624 := long_add ha he h3 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_9 (by decide) (by decide)
-  have h5 : Lower g 5 10495497408 := long_add ha he h4 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_11 (by decide) (by decide)
-  have h6 : Lower g 6 11120170176 := long_add ha he h5 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u13 (by decide) (by decide)
-  have h7 : Lower g 7 11643354304 := long_add ha he h6 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u15 (by decide) (by decide)
-  have h8 : Lower g 8 12059083072 := long_add ha he h7 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u17 (by decide) (by decide)
+  have h0 : Lower g 0 5532259520 := high_initial (K := 11) (d := 27) ha he hw
+    (by rw [even_units.1,unit_6_1];decide)
+  have h1 : Lower g 1 6656332992 := long_add ha he h0
+    unit_6_3
+  have h2 : Lower g 2 7730074816 := long_add ha he h1
+    unit_6_5
+  have h3 : Lower g 3 8789136576 := long_add ha he h2
+    unit_6_7
+  have h4 : Lower g 4 9717650624 := long_add ha he h3
+    unit_6_9
+  have h5 : Lower g 5 10495497408 := long_add ha he h4
+    unit_6_11
+  have h6 : Lower g 6 11120170176 := long_add ha he h5
+    u13
+  have h7 : Lower g 7 11643354304 := long_add ha he h6
+    u15
+  have h8 : Lower g 8 12059083072 := long_add ha he h7
+    u17
   apply Lower.done (by omega) h8
   rw [rate,if_neg ho]
   split_ifs <;> omega
@@ -5953,28 +4951,28 @@ lemma long_8 (hg : 119 ≤ g) (he : g = g/2+g/2+1)
   have hw : width g = 8 := by simp [width,ho,show ¬ g < 119 by omega]
   have hr : radius g = 10 := by simp [radius,ho,show ¬ g < 119 by omega]
   have ha : 54 ≤ g := by omega
-  have h0 : Lower g 0 6189466520 := high_initial (K := 15) (d := 32) ha he hw (by decide)
-    (by decide) (by omega) (by omega) (by decide) (by rw [ut,u1];decide) (by decide)
-  have h1 : Lower g 1 7413416856 := long_add ha he h0 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u3 (by decide) (by decide)
-  have h2 : Lower g 2 8487158680 := long_add ha he h1 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_5 (by decide) (by decide)
-  have h3 : Lower g 3 9546220440 := long_add ha he h2 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_7 (by decide) (by decide)
-  have h4 : Lower g 4 10474734488 := long_add ha he h3 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_9 (by decide) (by decide)
-  have h5 : Lower g 5 11252581272 := long_add ha he h4 (by decide) (by omega)
-    (by omega) (by omega) (by omega) unit_6_11 (by decide) (by decide)
-  have h6 : Lower g 6 11877254040 := long_add ha he h5 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u13 (by decide) (by decide)
-  have h7 : Lower g 7 12400438168 := long_add ha he h6 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u15 (by decide) (by decide)
-  have h8 : Lower g 8 12816166936 := long_add ha he h7 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u17 (by decide) (by decide)
-  have h9 : Lower g 9 13147775096 := long_add ha he h8 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u19 (by decide) (by decide)
-  have h10 : Lower g 10 13415509124 := long_add ha he h9 (by decide) (by omega)
-    (by omega) (by omega) (by omega) u21 (by decide) (by decide)
+  have h0 : Lower g 0 6189466520 := high_initial (K := 15) (d := 32) ha he hw
+    (by rw [ut,u1];decide)
+  have h1 : Lower g 1 7413416856 := long_add ha he h0
+    u3
+  have h2 : Lower g 2 8487158680 := long_add ha he h1
+    unit_6_5
+  have h3 : Lower g 3 9546220440 := long_add ha he h2
+    unit_6_7
+  have h4 : Lower g 4 10474734488 := long_add ha he h3
+    unit_6_9
+  have h5 : Lower g 5 11252581272 := long_add ha he h4
+    unit_6_11
+  have h6 : Lower g 6 11877254040 := long_add ha he h5
+    u13
+  have h7 : Lower g 7 12400438168 := long_add ha he h6
+    u15
+  have h8 : Lower g 8 12816166936 := long_add ha he h7
+    u17
+  have h9 : Lower g 9 13147775096 := long_add ha he h8
+    u19
+  have h10 : Lower g 10 13415509124 := long_add ha he h9
+    u21
   apply Lower.done (by omega) h10
   rw [rate,if_neg ho]
   split_ifs <;> omega
@@ -6499,8 +5497,8 @@ def combo (j H δ : ℕ) :=
 def compressed (w H : ℕ) := let j := w/2
   2 * combo j H 1 + combo j 1 0 - combo j H 0
 
-lemma combo_eq (hj : 5 ≤ j) (hk : j ≤ 10) (hd : δ ≤ 1) (hh : 1 ≤ H) (hh' : H ≤ 6)
-    (hb : suffixCount (11-δ) (11-H) 0 ≤ 3206) :
+lemma combo_eq (hj : 5 ≤ j) (hk : j ≤ 10) (hd : δ ≤ 1) (hh : 1 ≤ H)
+    (hb : suffixCount (11-δ) (11-H) 0 ≤ 3206) (hh' : H ≤ 6 := by decide) :
     coeff (j+j+1) (j+j+2) H (j+j+2-δ) = combo j H δ := by
   rw [smallCoeff_eq (t := 11-δ) (by omega) (by omega) (by omega) (by omega) (by omega)]
   unfold smallCoeff combo
@@ -6517,7 +5515,6 @@ lemma combo_eq (hj : 5 ≤ j) (hk : j ≤ 10) (hd : δ ≤ 1) (hh : 1 ≤ H) (hh
     show j+j+2-(j+j+1+1) = 0 by omega]
   exact hc
 
-set_option maxHeartbeats 10000000 in
 lemma single_bound : suffixCount 11 10 0 ≤ 3206 := by decide +kernel
 
 theorem compressed_eq (hj : 5 ≤ j) (hk : j ≤ 10) :
@@ -6527,9 +5524,9 @@ theorem compressed_eq (hj : 5 ≤ j) (hk : j ≤ 10) :
   dsimp only [unitGain,compressed]
   rw [show depth (j+j+1) 6 = j+j+2 by unfold depth;omega,
     show (j+j+1)/2 = j by omega,combo_eq (H := 6) (δ := 1) hj hk (by decide)
-      (by decide) (by decide) hs]
-  have h1 := combo_eq (H := 1) (δ := 0) hj hk (by decide) (by decide) (by decide) single_bound
-  have h2 := combo_eq (H := 6) (δ := 0) hj hk (by decide) (by decide) (by decide) hl
+      (by decide) hs]
+  have h1 := combo_eq (H := 1) (δ := 0) hj hk (by decide) (by decide) single_bound
+  have h2 := combo_eq (H := 6) (δ := 0) hj hk (by decide) (by decide) hl
   simp only [Nat.sub_zero] at h1 h2
   rw [h1,h2]
 
@@ -6541,12 +5538,10 @@ open Turn Eval _root_.GapOrder.Small
 open scoped Classical
 noncomputable section
 variable {n m t c K H r s i d v w g k : ℕ} {B : Set ℕ} {D : Profile}
-set_option maxHeartbeats 500000000 in
 lemma large_13 : unitGain 13 6 = 152508 := by
   rw [compressed_eq (j := 6) (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 lemma large_15 : unitGain 15 6 = 1021844 := by
   rw [compressed_eq (j := 7) (by decide) (by decide)]
   decide +kernel
@@ -6559,17 +5554,14 @@ open Turn Eval _root_.GapOrder.Small
 open scoped Classical
 noncomputable section
 variable {n m t c K H r s i d v w g k : ℕ} {B : Set ℕ} {D : Profile}
-set_option maxHeartbeats 500000000 in
 lemma large_17 : unitGain 17 6 = 6495762 := by
   rw [compressed_eq (j := 8) (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 lemma large_19 : unitGain 19 6 = 41451020 := by
   rw [compressed_eq (j := 9) (by decide) (by decide)]
   decide +kernel
 
-set_option maxHeartbeats 500000000 in
 lemma large_21 : unitGain 21 6 = 267734028 := by
   rw [compressed_eq (j := 10) (by decide) (by decide)]
   decide +kernel
@@ -6608,103 +5600,71 @@ lemma joined {k v A B : ℕ} (q : ℕ) (hk : 3 ≤ k)
     (ha : cut k v (q <<< 1) = A) (hb : cut k v ((q <<< 1) ||| 2) = B) :
     cut (k+1) (v+1) q = (A+B) % span 4 := by
   rw [cut_step _ _ _ hk,ha,hb]
-set_option maxHeartbeats 50000000 in
 lemma sect14_0 : cut 9 3 0 = 0xc00004c00000d0000cd00000f0000900000520002130000250000a800002f0001b90000790001a20001ba0006e4 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_1 : cut 9 3 2 = 0x20000420000020000c200000200008300004200020300000e00008f00001000019400004800016600014a00064e := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_2 : cut 9 3 4 = 0x50000450000050000c500000600008700004700020800001500009600001900019f000057000175000179000683 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_3 : cut 9 3 6 = 0x20000420000020000c200000200008300004200020300000e00008f000010000194000046000164000146000644 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_4 : cut 9 3 8 = 0x50000450000050000c50000060000870000460002070000150000980000190001a300005700018000017000069a := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_5 : cut 9 3 10 = 0x20000420000020000c200000200008300004200020300000e00008f000010000194000046000164000144000648 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_6 : cut 9 3 12 = 0x50000450000050000c500000600008700004600020700001500009600001900019f00005700017500017000067a := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_7 : cut 9 3 14 = 0x20000420000020000c200000200008300004200020300000e00008f000010000194000046000164000144000642 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_8 : cut 9 3 16 = 0xc00004c00000d0000cd00000f0000900000520002130000250000a800002f0001b90000790001a20001ba0006e4 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_9 : cut 9 3 18 = 0x20000420000020000c200000200008300004200020300000e00008f00001000019400004800016600014a00064e := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_10 : cut 9 3 20 = 0x50000450000050000c500000600008700004700020800001500009600001900019f000057000175000179000683 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_11 : cut 9 3 22 = 0x20000420000020000c200000200008300004200020300000e00008f000010000194000046000164000146000644 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_12 : cut 9 3 24 = 0x50000450000050000c50000060000870000460002070000150000980000190001a300005700018000017000069a := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_13 : cut 9 3 26 = 0x20000420000020000c200000200008300004200020300000e00008f000010000194000046000164000144000648 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_14 : cut 9 3 28 = 0x50000450000050000c500000600008700004600020700001500009600001900019f00005700017500017000067a := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect14_15 : cut 9 3 30 = 0x20000420000020000c200000200008300004200020300000e00008f000010000194000046000164000144000642 := by decide +kernel
 
 lemma packed14 : cut 13 7 0 = 0x46000446000048000c4800005200086200045a00206a0001380009500001740019d400053000173c00165600672e := by
   exact (joined 0 (by decide) (joined 0 (by decide) (joined 0 (by decide) (joined 0 (by decide) sect14_0 sect14_1) (joined 2 (by decide) sect14_2 sect14_3)) (joined 2 (by decide) (joined 4 (by decide) sect14_4 sect14_5) (joined 6 (by decide) sect14_6 sect14_7))) (joined 2 (by decide) (joined 4 (by decide) (joined 8 (by decide) sect14_8 sect14_9) (joined 10 (by decide) sect14_10 sect14_11)) (joined 6 (by decide) (joined 12 (by decide) sect14_12 sect14_13) (joined 14 (by decide) sect14_14 sect14_15))))
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_0 : cut 10 3 0 = 0x1e00009f0000210001a400002700012d0000b000043b00005500015f00006b00038900010a00036b00039e000e45 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_1 : cut 10 3 2 = 0x700008700000700018700000800010a00008900040b00002400012600002a0003340000a00002de0002ca000cf3 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_2 : cut 10 3 4 = 0x700008700000700018700000800010a00008800040b0000230001270000290003370000a10002e80002c1000d17 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_3 : cut 10 3 6 = 0x700008700000700018700000800010a00008800040a00002300012500002900033300009e0002da0002b7000cd6 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_4 : cut 10 3 8 = 0xe00008e00000f00019000001100011300009500041a00003300013700003f0003520000c1000308000318000d7f := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_5 : cut 10 3 10 = 0x700008700000700018700000800010a00008900040b00002300012500002900033300009d0002d90002c4000ce7 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_6 : cut 10 3 12 = 0x700008700000700018700000800010a00008800040b00002300012700002900033700009d0002e40002b9000d07 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_7 : cut 10 3 14 = 0x700008700000700018700000800010a00008800040a00002300012500002900033300009d0002d90002b5000cd2 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_8 : cut 10 3 16 = 0xe00008f00000f00019200001100011700009400041f00003300013d00003f00035d0000c1000322000304000dab := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_9 : cut 10 3 18 = 0x700008700000700018700000800010a00008900040b00002300012500002900033300009d0002db0002bf000ce8 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_10 : cut 10 3 20 = 0x700008700000700018700000800010a00008800040b00002300012700002900033700009d0002e40002b4000d0a := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_11 : cut 10 3 22 = 0x700008700000700018700000800010a00008800040a00002300012500002900033300009d0002d90002b4000cd3 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_12 : cut 10 3 24 = 0xe00008e00000f00019000001100011300009400041900003300013700003f0003520000c1000308000304000d6b := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_13 : cut 10 3 26 = 0x700008700000700018700000800010a00008900040b00002300012500002900033300009d0002d90002bf000ce2 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_14 : cut 10 3 28 = 0x700008700000700018700000800010a00008800040b00002300012700002900033700009d0002e40002b4000d02 := by decide +kernel
 
-set_option maxHeartbeats 50000000 in
 lemma sect15_15 : cut 10 3 30 = 0x700008700000700018700000800010a00008800040a00002300012500002900033300009d0002d90002b4000cd1 := by decide +kernel
 
 lemma packed15 : cut 14 7 0 = 0x9c00089e0000a20018aa0000ba0010e20008d100410d0002930012cf0003150033ff000ab1002f01002d8000d1f4 := by
@@ -6743,7 +5703,6 @@ lemma unit_cost (w : ℕ) (hw : depth w 8 = 15) :
   rw [hw,coeff_cost,coeff_cost,coeff_cost]
   rfl
 
-set_option maxHeartbeats 2000000 in
 lemma eight_generic (f g h : ℕ → ℕ) (A B : ℕ)
     (packed14 : A = 0x46000446000048000c4800005200086200045a00206a0001380009500001740019d400053000173c00165600672e)
     (packed15 : B = 0x9c00089e0000a20018aa0000ba0010e20008d100410d0002930012cf0003150033ff000ab1002f01002d8000d1f4)
@@ -6805,10 +5764,6 @@ theorem lower_from_five
 theorem lower_all : ∀ g, 22 ≤ g → LowerAt g :=
   lower_from_five large_13 large_15 large_17 large_19 large_21
 
-theorem finish_upper (up : ∀ g, 22 ≤ g → ¬ directCase g → g ≠ 23 → g ≠ 25 → UpperAt g) :
-    OMA.R_oeis_a343419_R2.H2 :=
-  from_certificates (upper_input up) lower_all
-
 end
 end GapOrder.Strips
 
@@ -6834,8 +5789,7 @@ lemma mult_strip_le (g m : ℕ) : (mult g m).card ≤ (strip g m 1 g).card := by
 
 lemma exact_two (hg : g = m+m+w) (hw : w < m) :
     (mult g m).card ≤ 2^(m-(w+1)) * coeff w (w+1) 1 (w+1) := by
-  have h := strip_count (K := w+1) (k := w+1) (H := 1) hg (by omega) (by omega)
-    (by omega) (by omega) le_rfl (by omega)
+  have h := strip_count (K := w+1) (k := w+1) (H := 1) hg le_rfl
   rw [Nat.sub_add_cancel (by omega : w+1 ≤ g)] at h
   exact le_trans (mult_strip_le g m) h.le
 
@@ -6851,10 +5805,9 @@ def shortVal : ℕ → ℕ
 
 lemma top_combo (hk : 5 ≤ j) (hh : j ≤ 10) :
     coeff (j+j+1) (j+j+2) 1 (j+j+2) = combo j 1 0 := by
-  have h := combo_eq (δ := 0) (H := 1) hk hh (by decide) (by decide) (by decide) single_bound
+  have h := combo_eq (δ := 0) (H := 1) hk hh (by decide) (by decide) single_bound
   simpa only [Nat.sub_zero] using h
 
-set_option maxHeartbeats 500000000 in
 lemma exact_short (ht : t ≤ 7) :
     coeff (t+t+1) (t+t+2) 1 (t+t+2) = shortVal t := by
   by_cases h : 5 ≤ t
@@ -7674,7 +6627,6 @@ lemma use_batch (hc : batch a k = true) (h : a ≤ g) (h' : g < a+k) : UpperAt g
     rw [show g = a+k by omega]
     exact subtotal_ok (of_decide_eq_true hc.2)
 
-set_option maxHeartbeats 300000000 in
 lemma range_26 : batch 26 26 = true := by decide +kernel
 
 end
@@ -7685,25 +6637,18 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_52 : batch 52 7 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_59 : batch 59 7 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_66 : batch 66 4 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_70 : batch 70 4 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_74 : batch 74 4 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_78 : batch 78 4 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_82 : batch 82 3 = true := by decide +kernel
 
 end
@@ -7714,25 +6659,18 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_85 : batch 85 3 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_88 : batch 88 3 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_91 : batch 91 3 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_94 : batch 94 3 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_97 : batch 97 3 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_100 : batch 100 3 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_103 : batch 103 3 = true := by decide +kernel
 
 end
@@ -7743,34 +6681,24 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_106 : batch 106 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_108 : batch 108 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_110 : batch 110 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_112 : batch 112 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_114 : batch 114 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_116 : batch 116 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_118 : batch 118 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_120 : batch 120 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_122 : batch 122 2 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_124 : batch 124 2 = true := by decide +kernel
 
 end
@@ -7781,37 +6709,26 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_126 : batch 126 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_127 : batch 127 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_128 : batch 128 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_129 : batch 129 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_130 : batch 130 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_131 : batch 131 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_132 : batch 132 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_133 : batch 133 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_134 : batch 134 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_135 : batch 135 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_136 : batch 136 1 = true := by decide +kernel
 
 end
@@ -7853,7 +6770,6 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 2000000 in
 lemma ways_two (hs : s ≤ 2) (ha : a ≤ 2) (hk : 1 ≤ k) :
     3^(k-1) * ways k s a ≤ price a * price s * 20^(k-1) := by
   induction k, hk using Nat.le_induction with
@@ -7871,7 +6787,6 @@ lemma ways_two (hs : s ≤ 2) (ha : a ≤ 2) (hk : 1 ≤ k) :
         _ ≤ price a * price s * 20^(k-1) * 20 := Nat.mul_le_mul_right _ ih
         _ = _ := by ring
 
-set_option maxHeartbeats 2000000 in
 lemma ways_one (hs : s ≤ 1) (ha : a ≤ 2) (k : ℕ) :
     3^k * ways k (3+s) a ≤ price a * 20^k * 2^s := by
   induction k with
@@ -8139,31 +7054,22 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_137 : batch 137 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_138 : batch 138 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_139 : batch 139 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_140 : batch 140 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_141 : batch 141 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_142 : batch 142 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_143 : batch 143 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_144 : batch 144 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_145 : batch 145 1 = true := by decide +kernel
 
 end
@@ -8174,22 +7080,16 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_146 : batch 146 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_147 : batch 147 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_148 : batch 148 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_149 : batch 149 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_150 : batch 150 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_151 : batch 151 1 = true := by decide +kernel
 
 end
@@ -8200,22 +7100,16 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_152 : batch 152 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_153 : batch 153 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_154 : batch 154 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_155 : batch 155 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_156 : batch 156 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_157 : batch 157 1 = true := by decide +kernel
 
 end
@@ -8226,19 +7120,14 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_158 : batch 158 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_159 : batch 159 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_160 : batch 160 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_161 : batch 161 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_162 : batch 162 1 = true := by decide +kernel
 
 end
@@ -8256,7 +7145,6 @@ def headNumer (e : ℕ) : ℕ → ℕ
   | 0 => 0
   | k+1 => 8 * (headNumer e k + initialPrice e k)
 
-set_option maxHeartbeats 300000000 in
 lemma head_cap (he : a ≤ 1) :
     100 * headNumer a 20 ≤ 677 * 8^20 * 2^a := by
   interval_cases a <;> decide +kernel
@@ -8795,16 +7683,12 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_163 : batch 163 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_164 : batch 164 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_165 : batch 165 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_166 : batch 166 1 = true := by decide +kernel
 
 end
@@ -8816,22 +7700,16 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_167 : batch 167 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_168 : batch 168 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_169 : batch 169 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_170 : batch 170 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_171 : batch 171 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_172 : batch 172 1 = true := by decide +kernel
 
 end
@@ -8843,19 +7721,14 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_173 : batch 173 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_174 : batch 174 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_175 : batch 175 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_176 : batch 176 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_177 : batch 177 1 = true := by decide +kernel
 
 end
@@ -8867,19 +7740,14 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_178 : batch 178 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_179 : batch 179 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_180 : batch 180 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_181 : batch 181 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_182 : batch 182 1 = true := by decide +kernel
 
 end
@@ -8891,16 +7759,12 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_183 : batch 183 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_184 : batch 184 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_185 : batch 185 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_186 : batch 186 1 = true := by decide +kernel
 
 end
@@ -8912,19 +7776,14 @@ open scoped Classical
 noncomputable section
 variable {g m n d a b i j k l r s t u v w x y L : ℕ} {f h : ℕ → ℕ} {S : Set ℕ}
 
-set_option maxHeartbeats 300000000 in
 lemma range_187 : batch 187 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_188 : batch 188 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_189 : batch 189 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_190 : batch 190 1 = true := by decide +kernel
 
-set_option maxHeartbeats 300000000 in
 lemma range_191 : batch 191 1 = true := by decide +kernel
 
 end

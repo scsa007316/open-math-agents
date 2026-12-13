@@ -1,19 +1,17 @@
 import OMAReductions.R_OeisA117545_conjecture_R1_H1_R1
+set_option maxRecDepth 22000 in
+section
 
 -- Step OeisA117545.conjecture.R1.H1.R1.H1: hypothesis H1 of reduction OeisA117545.conjecture.R1.H1.R1
--- Credit: @noaholland
 --
 -- This step follows at once from OeisA117545.conjecture.R1.H1,
--- already proved by @Kay0k1 (proofs/OeisA117545.conjecture.R1.H1.lean).
 -- Everything before the final theorem is that proof, copied unchanged except that its last theorem is
--- renamed OMAParent.parentSolution (credit @Kay0k1 and the sources it names). Only the final
 -- theorem is new.
 
 /-!
 The witness indices are from the A117545 b-file. Kernel evaluation checks
 each cyclotomic value using the product identity over the divisors, and
 checks its primality certificate. The Lucas verifier is adapted from
-@ehsanmok, and the elliptic verifier from the A072849 proof and
 Kim Morrison's hex-ecpp. Copyright (c) 2026 Lean FRO, LLC.
 The upstream license appears at the end of this file.
 -/
@@ -23,7 +21,6 @@ namespace Hex.ECPP
 def bitLength (n : ℕ) := n.log2 + 1
 theorem lt_two_pow_bitLength (n : ℕ) : n < 2 ^ bitLength n := by
   simpa [bitLength, Nat.log2_eq_log_two] using (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n)
-
 
 /-- Coordinates used when checking a primality certificate's scalar
 multiplication: either the point at infinity or a finite pair of natural
@@ -101,10 +98,6 @@ theorem checkedAdd_facts {n a b : Nat} {P Q R : Point}
       rcases h with ⟨⟨hcan, hcurve⟩, rfl, rfl⟩
       exact ⟨rfl, hcan, hcurve⟩
 
-/-- Modular subtraction returns a canonical residue for a positive modulus. -/
-theorem modSub_lt {n a b : Nat} (hn : 0 < n) : modSub n a b < n := by
-  exact Nat.mod_lt _ hn
-
 theorem addWithInverse_spec {n x₁ y₁ x₂ d v : Nat}
     {ws rest : List Nat} {R : Point}
     (h : addWithInverse n x₁ y₁ x₂ d v ws = some (R, rest)) :
@@ -120,8 +113,7 @@ theorem addWithInverse_spec {n x₁ y₁ x₂ d v : Nat}
   · contradiction
   · rename_i hguard
     simp only [Bool.not_eq_true'] at hguard
-    have hvalid : (u < n && d * u % n == 1) = true := by
-      cases hb : (u < n && d * u % n == 1) <;> simp_all
+    have hvalid : (u < n && d * u % n == 1) = true := by grind
     simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hvalid
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     exact ⟨u, trivial, hvalid.1, hvalid.2, h.1.symm⟩
@@ -152,48 +144,6 @@ def replayDone (n a b q : Nat) (Q : Point) (inverses : List Nat) : Bool :=
   | some (.infinity, []) => true
   | _ => false
 
-/-- Every point returned by an accepted replay prefix is a canonical point
-on the supplied curve. The induction follows the actual bit schedule. -/
-theorem replayBits_facts {n a b q : Nat} (Q : Point) :
-    ∀ bits R S ws rest,
-      R.canonical n = true → R.onCurve n a b = true →
-      replayBits n a b q Q bits R ws = some (S, rest) →
-      S.canonical n = true ∧ S.onCurve n a b = true
-  | 0, R, S, ws, rest, hcan, hcurve, h => by
-      simp only [replayBits, Option.some.injEq, Prod.mk.injEq] at h
-      rcases h with ⟨rfl, rfl⟩
-      exact ⟨hcan, hcurve⟩
-  | bits + 1, R, S, ws, rest, _, _, h => by
-      cases hD : checkedAdd? n a b R R ws with
-      | none => simp [replayBits, hD] at h
-      | some pair =>
-          rcases pair with ⟨D, ws₁⟩
-          have hDf := checkedAdd_facts hD
-          cases hbit : q.testBit bits with
-          | false =>
-              have hrec : replayBits n a b q Q bits D ws₁ =
-                  some (S, rest) := by
-                simpa [replayBits, hD, hbit] using h
-              exact replayBits_facts Q bits D S ws₁ rest hDf.2.1 hDf.2.2 hrec
-          | true =>
-              cases hT : checkedAdd? n a b D Q ws₁ with
-              | none => simp [replayBits, hD, hbit, hT] at h
-              | some pair =>
-                  rcases pair with ⟨T, ws₂⟩
-                  have hTf := checkedAdd_facts hT
-                  have hrec : replayBits n a b q Q bits T ws₂ =
-                      some (S, rest) := by
-                    simpa [replayBits, hD, hbit, hT] using h
-                  exact replayBits_facts Q bits T S ws₂ rest
-                    hTf.2.1 hTf.2.2 hrec
-
-/-- A successful scalar replay returns canonical coordinates satisfying the curve equation. -/
-theorem replay_facts {n a b q : Nat} {Q S : Point} {ws rest : List Nat}
-    (h : replay n a b q Q ws = some (S, rest)) :
-    S.canonical n = true ∧ S.onCurve n a b = true := by
-  exact replayBits_facts Q (bitLength q) .infinity S ws rest
-    (by rfl) (by rfl) h
-
 /-- Scalar acceptance means infinity with no unused inverse witnesses. -/
 theorem replayDone_eq_true_iff {n a b q : Nat} {Q : Point}
     {inverses : List Nat} :
@@ -212,7 +162,6 @@ theorem bit_mod_succ (q k : Nat) :
       q % 2 ^ k + (q.testBit k).toNat * 2 ^ k := by
   rw [Nat.mod_pow_succ, Nat.toNat_testBit, Nat.mul_comm]
 
-
 open WeierstrassCurve
 
 /-- The short Weierstrass curve supplied by an ECPP step, reduced modulo `p`. -/
@@ -229,11 +178,9 @@ theorem prime_divisor_gt_three {p n : ℕ} (prime : p.Prime) (hp : p ∣ n)
   have hp2 := prime.two_le
   by_contra h
   have hsmall : p = 2 ∨ p = 3 := by omega
-  rcases hsmall with rfl | rfl
-  · obtain ⟨k, rfl⟩ := hp
-    rcases hmod with hmod | hmod <;> omega
-  · obtain ⟨k, rfl⟩ := hp
-    rcases hmod with hmod | hmod <;> omega
+  rcases hsmall with rfl | rfl <;> (
+    obtain ⟨k, rfl⟩ := hp
+    rcases hmod with hmod | hmod <;> omega)
 
 /-- Reduction modulo a multiple of `p` preserves the residue in `ZMod p`. -/
 theorem cast_mod {p n : ℕ} (hp : p ∣ n) (t : ℕ) :
@@ -305,14 +252,8 @@ theorem shortCurve_elliptic {p n a b inv : ℕ} (prime : p.Prime)
   letI : Fact p.Prime := ⟨prime⟩
   have hcast := congrArg (fun t : ℕ => (t : ZMod p)) h
   simp only [cast_mod hp, Nat.cast_mul, Nat.cast_add, Nat.cast_one] at hcast
-  have hfactor : (4 * (a : ZMod p) ^ 3 + 27 * (b : ZMod p) ^ 2) * inv = 1 := by
-    calc
-      _ = (4 * (a : ZMod p) * a * a + 27 * (b : ZMod p) * b) * inv := by ring
-      _ = 1 := hcast
-  have hD : (4 * (a : ZMod p) ^ 3 + 27 * (b : ZMod p) ^ 2) ≠ 0 := by
-    intro hz
-    have hzero : (0 : ZMod p) = 1 := by simpa only [hz, zero_mul] using hfactor
-    exact zero_ne_one hzero
+  have hfactor : (4 * (a : ZMod p) ^ 3 + 27 * (b : ZMod p) ^ 2) * inv = 1 := by grind
+  have hD : (4 * (a : ZMod p) ^ 3 + 27 * (b : ZMod p) ^ 2) ≠ 0 := by grind
   have h16 : (16 : ZMod p) ≠ 0 := by
     intro hz
     have hdiv : p ∣ 16 := (ZMod.natCast_eq_zero_iff 16 p).mp hz
@@ -378,17 +319,13 @@ theorem tangent_slope {p n a b x y u : ℕ} [Fact p.Prime]
         (((2 * y) % n : ℕ) : ZMod p) := by
   have hdu := congrArg (fun t : ℕ => (t : ZMod p)) hu
   simp only [cast_mod hp, Nat.cast_mul, Nat.cast_one] at hdu
-  have h2y : (2 : ZMod p) * y ≠ 0 := by
-    intro hz
-    simp [hz] at hdu
+  have h2y : (2 : ZMod p) * y ≠ 0 := by grind
   have hne : (y : ZMod p) ≠ (shortCurve p a b).toAffine.negY x y := by
     intro hy
     simp only [WeierstrassCurve.Affine.negY, shortCurve, zero_mul,
       sub_zero] at hy
     apply h2y
-    have hsum : (y : ZMod p) + y = 0 := by
-      nth_rw 1 [hy]
-      exact neg_add_cancel _
+    have hsum : (y : ZMod p) + y = 0 := by grind
     simpa only [two_mul] using hsum
   rw [WeierstrassCurve.Affine.slope, if_pos rfl, if_neg hne,
     cast_mod hp, cast_mod hp]
@@ -410,9 +347,7 @@ theorem formula_rep {p a b x₁ y₁ x₂ y₂ X Y : ℕ} [Fact p.Prime]
     (Point.affine X Y).Rep p a b
       (.some _ _ h₁ + .some _ _ h₂) := by
   have hsum := (shortCurve p a b).toAffine.nonsingular_add h₁ h₂ hxy
-  have hXY : (shortCurve p a b).toAffine.Nonsingular (X : ZMod p) (Y : ZMod p) := by
-    rw [hx, hy]
-    exact hsum
+  have hXY : (shortCurve p a b).toAffine.Nonsingular (X : ZMod p) (Y : ZMod p) := by grind
   refine ⟨hXY, ?_⟩
   rw [WeierstrassCurve.Affine.Point.add_some hxy]
   simp only [← hx, ← hy]
@@ -430,11 +365,7 @@ theorem secant_rep {p n a b x₁ y₁ x₂ y₂ : ℕ} [Fact p.Prime]
   have hduF := congrArg (fun t : ℕ => (t : ZMod p)) hdu
   simp only [cast_mod hp, Nat.cast_mul, Nat.cast_one,
     cast_modSub hp hn] at hduF
-  have hneq : (x₁ : ZMod p) ≠ x₂ := by
-    intro heq
-    have hz : (x₂ : ZMod p) - x₁ = 0 := sub_eq_zero.mpr heq.symm
-    rw [hz] at hduF
-    simp at hduF
+  have hneq : (x₁ : ZMod p) ≠ x₂ := by grind
   obtain ⟨X, Y, rfl, hx, hy⟩ := addWithInverse_reduced hp hn h
   have hslope := secant_slope (a := a) (b := b)
     (x₁ := x₁) (y₁ := y₁) (x₂ := x₂) (y₂ := y₂) hp hn hneq
@@ -473,9 +404,7 @@ theorem tangent_rep {p n a b x y : ℕ} [Fact p.Prime]
     simp only [WeierstrassCurve.Affine.negY, shortCurve, zero_mul,
       sub_zero] at heq
     have hz : (2 : ZMod p) * y = 0 := by
-      have hsum : (y : ZMod p) + y = 0 := by
-        nth_rw 1 [heq]
-        exact neg_add_cancel _
+      have hsum : (y : ZMod p) + y = 0 := by grind
       simpa only [two_mul] using hsum
     norm_num only [Nat.cast_ofNat] at hduF
     rw [hz] at hduF
@@ -551,7 +480,6 @@ theorem add_rep {p n a b : ℕ} [Fact p.Prime] (hp : p ∣ n) (hn : 0 < n)
           simpa [add?, hx] using h
         exact secant_rep hp hn h₁ h₂ h'
 
-
 /-- A nonzero point annihilated by a prime has that order, which divides the
 cardinality of its finite group. -/
 theorem prime_order_dvd_card {G : Type*} [AddGroup G] [Fintype G]
@@ -567,7 +495,6 @@ theorem prime_order_le_card {G : Type*} [AddGroup G] [Fintype G]
     {q : ℕ} (hq : q.Prime) {Q : G} (hne : Q ≠ 0) (hzero : q • Q = 0) :
     q ≤ Fintype.card G := by
   exact Nat.le_of_dvd Fintype.card_pos (prime_order_dvd_card hq hne hzero)
-
 
 /-- The structurally recursive raw replay computes the canonical binary
 prefix of the scalar in the actual elliptic-curve group. -/
@@ -630,7 +557,6 @@ theorem replay_zero {p n a b q : ℕ} [Fact p.Prime] (hp : p ∣ n) (hn : 0 < n)
     (q % 2 ^ bitLength q) • V = 0 at hrep
   simpa [Nat.mod_eq_of_lt (lt_two_pow_bitLength q)] using hrep
 
-
 end Hex.ECPP
 
 namespace Hex.ECPP.Hints
@@ -638,17 +564,6 @@ namespace Hex.ECPP.Hints
 structure Frac where
   num : Nat
   den : Nat
-
-def Frac.lit (k : Nat) : Frac := ⟨k,1⟩
-def Frac.plus (n : Nat) (a b : Frac) : Frac :=
-  ⟨(a.num*b.den+b.num*a.den)%n, a.den*b.den%n⟩
-def Frac.minus (n : Nat) (a b : Frac) : Frac :=
-  ⟨modSub n (a.num*b.den) (b.num*a.den), a.den*b.den%n⟩
-def Frac.times (n : Nat) (a b : Frac) : Frac :=
-  ⟨a.num*b.num%n, a.den*b.den%n⟩
-def Frac.recip (a : Frac) : Frac := ⟨a.den,a.num⟩
-
-abbrev FPoint := Option (Frac × Frac)
 
 -- Each division records its denominator and preceding product for one batch inversion.
 structure Trail where
@@ -658,39 +573,9 @@ structure Trail where
 def Trail.record (n : Nat) (t : Trail) (d : Frac) : Trail :=
   ⟨t.prod*d.num%n,(t.prod*d.den%n,d.num)::t.steps⟩
 
-def add (n a : Nat) (left right : FPoint) (t : Trail) : FPoint × Trail :=
-  match left,right with
-  | none,Q => (Q,t)
-  | P,none => (P,t)
-  | some (x,y), some (u,v) =>
-    let dx := u.minus n x
-    if dx.num == 0 && (y.plus n v).num == 0 then (none,t)
-    else
-      let d := if dx.num == 0 then (Frac.lit 2).times n y else dx
-      let top := if dx.num == 0 then
-        (((Frac.lit 3).times n x).times n x).plus n (Frac.lit a)
-        else v.minus n y
-      let s := top.times n d.recip
-      let X := ((s.times n s).minus n x).minus n u
-      let Y := (s.times n (x.minus n X)).minus n y
-      (some (X,Y), t.record n d)
-
-def loop (n a q : Nat) (Q : FPoint) : Nat → FPoint → Trail → Trail
-  | 0,_,t => t
-  | k+1,R,t =>
-    let (D,t) := add n a R R t
-    let (S,t) := if q.testBit k then add n a D Q t else (D,t)
-    loop n a q Q k S t
-
-def denominators (n a q x y : Nat) : Trail :=
-  loop n a q (some (.lit x,.lit y)) (bitLength q) none ⟨1,[]⟩
-
 def recover (n inv : Nat) (steps : List (Nat × Nat)) : List Nat :=
   (steps.foldl (fun (acc : Nat × List Nat) (pair : Nat × Nat) =>
     ((acc.1 * pair.2)%n, ((acc.1 * pair.1)%n)::acc.2)) (inv,[])).2
-
-def batch (n a q x y inv : Nat) : List Nat :=
-  recover n inv (denominators n a q x y).steps
 
 end Hex.ECPP.Hints
 namespace Hex.ECPP
@@ -820,7 +705,6 @@ private theorem lcmTree_dvd (d s n : Nat) (hl : s ≤ n) (hh : n < s+2^d) :
       omega
 
 private def common : Nat := 0x1094414ed827f923201e433cf44b3f27fe7f593c0ffea385ac9db3d2c5e6a5841129f383697633df2e501fa6178da8bc84e55e7c52d621ab3ef84fbba452f0911f20ef1640945c763f89aa3bb8a433fe19411050c3b3702bc3aebdf5ea6d1b3464e8325dd983c33bdab618f0702839b2a11e1c503626fdb7425179097c459f88d499ae41781fe2fc118bf5663c0145b3c268178b628ecbd6d256d57a6ff66756dac1a9a9542864374199cc8d96092d3f070a153bfba280c1ff5c32dc13181c9996aaf10c8843687226f275c85457f4a8a5952f973ad380c92462faec931daeaf7f391a7e4e540713661b22fa9482011830a0d6d679050bc7c42f67ee702d9b7a339ba28c207939635340e0ee4e80a44191622e0254391d24593f6438f83e853b518f788f7782d302c2adec86e875748c6b2254c5cbdc807e346e91226d7e1985cfdff8052d2f20aa00992b6f5ef5aae5c43345fa71872ec7d67f940b8d3dbdd958909ac6a72c092aad671bb7df6742267ed5feaa1133be0c6c631665e3251991d66706c9230915eb6a9553a108b49c1a44dedd50841d5800909e3e7fb57d7336d3fa00d777337e75b16cc5ee5ffb04caebaeeeeb4bf06b31edea5f7f666fb017dff86837c6ff2cc6b16988da65dc0944c2f8b8412199b484c6ad6629798549af72b59b7717b8fb943b04dee5701ec6bce52011deee1f83422e066a82d008203bf7c8b2d99b56cdb69a74598ce27dfeebeed72632769291d3d87eb871ce29ac2abe006656ebde044421c81d25f409fe7828fa712c9d5cb366a4aa4b18853684dc8951c78fa7f1a7eac7f0500bcb9cc3c5300a27d58e845fdcb1dfbc14c1fe96170f811d2f59a6452c9b0e3d06f27c6b5bb68eae8687986005267e3fd57a9949d1cefa2684561410b22bcaa2675c87c53de23048ab5a83439dad22d98f40f58e024528db2e25702dcd378bea3ad34a5e76160e52fa497ee7d05335a15ea54d4d8595d029415d0429d351cb6bb4d00dac0ffd70d72fe494f431c2e3f3bdc7c466bcddf1af94bca8ca406c1f100870d1f33d8bea034131cdee3c8350a5b59812f4c5b7f67d4086d8e313616099ece3dfd17790a0a449baa7f11a627233c653aead83bd4ae6df68c08a335dc6f748c956afd60b21da5a9b689ffb57fee14b30923b1a6490261f3214f9d46f96641e686eccaaa0906e400f80905fd0c8937e56c7865bb032ad4236950e00e49df13e49d7a7e0a65341ca9aa37c075011cf250c6d1e7fb71575823aa1a2ae30a2969b7792fe77f051a281f42c4521e91bbd7a8711de4d71e2b940779879bc820d9771febb64108a9e65874327c25e3cb5fe1fb700749359ba770874b338ba8cdcbd8bc455b22c986de81b07a0822ad6e444cc0df6d0ea7d6d8d30745063eb223abfa3bbf917e85b2bf591f769fb53201e9c7069d88df95841e6d8ee67bbb557e30da88847707c5f42d17b3a7bc8c9fc949cf49c6795e68b5a478f12e923218098a6dcce910a248827264d240b24d08ce9cdb395184eca107b7e7718962709e5ad2b92cda7f3e9a8ddc9f8c918b8a5e6165d355e8e9c0ceff3d97ea8e4cb03008f71e67c36a345fe6b4f2784a61f64b89fa40fd2193c3fab992cc88dfd9a7088d6501dc9897f9f3ccfad4e3c253ea2a2675ccff8c6390ecbd38f4889f5a2f1e4454e94af0434ff5fab4a077b3120924d482d1f2f0e336a3bcc00929b60de60937cca787421c95d9ae76c41ef159204ecf9fdcec2f30f06a41aca2c5fcce2e3d0c7dd9161b3df0b34377fce129d75e39b1fd1e40b92feebd426df7f0240c9a473536f787d460201dec7c7f42489f451ae1d357f715e886dfc3b17ff110ba3c5345e4fcbd66fe5dfb6129662564814fca9e910537955bf402f113f8548fe7e373f2dcbeaef3bd4e787d5fd4e4c5be487c5ff87e55a2eb41aeb94aa096e8d055fc258e9a963ed90d0bea89cd6ac082eec41541c4786bf941bb1c87e3b82c6879ef23d70ea599fe5addc7991c972a4e3f08881414a854f7e8cef7c264256d4c1653198970c5c6f55a6161c67aab4d6cae0aa84262680926db58df0d4227952716a4eea0efb450596482da591e39daeba573afeb5b5186d8ea02757f0b77ac16172460c00a4cb87b0ccb27dafd69cadcf16d1fd9ba32732d68169584ff6784dd029457bfd87cb9cae5e567ce30cc8e1ac64df3bb06a5fa47dd528d241de934ab1319910688bca2b06135bb46bad012a0afa0d75e6df6e683f6365065227efa5c0b3aa034ec69d8ddda518eb560e23787ae2b3d53f9705e6d9a90e6a5ae483523ba98cb5743fdab8045319a42878d2090606c643b93c2479f786620a86007f136bdbcde46a9d18882e0956ea56e101b6ecf9774501b17a1d73e5973c326388a1dea89bb9775eca3132e1eacf31e0c704f81dbf9c63138e0afb8d66b34e099affaba85e18f95449549d51227040adbc0aea7da6f8cf2fad9bd8de099cde4612e311bd88dc79d3ed56643eee5b5a6c0902a2f93d8eb5e45ed79e2508bbb54c62e9d463c380a30d654c9f723ebd5f1b8441d11925ab7c3f3d7e7a48c78e6ac5af00f827a08088162c43119cac069c53c79137141c95b3de92c0721ac6a88fae47f1a7ab58094b2bbaf2bc40c7e29daf7850dde425511cfffb59afa545836e37e0eb0ebd105edcc29249169d2e83cee318225347dc8f4f42934388074eedb6323b990f5cb55776c2bdddfa702e9ca42cb20be1ed32baa1d6e1cade3cda187cade3b5d686d59db07ad75bcefbc82e30be6cca467ec7291a39fcb2e2fd8b0232bebbcc92eebb0d7c543bd22a9af4807dc20c9387f33e0b161b83644e18dcf38b98fe103c7bb87721b86164eaeef1f32c7b8c5ff823464ad91fad62f8c9e82a955888ecd860098c133c099515ef1429232f94e25e6512deded6043c1720e4c6c5d5aea65cd3e764ac6ef9b4ccda87ab9f1c85a59dbe0a95acdd6b2d053836be860a0f17a54ae59f68c3025357b9d5dc851f1540f7b47faeae2c8d22b5f967b17dc416ef24cebe74e8ef0a0cb48e68dc123864cf973798e8e7e714e90390062e0ae38ca2d873ab74fb4656e60d67902698ee0570d3072a29a398f63ad4cea193876f67fa09e2df388964cd757da9e876aee33024a98cec33a9d88831d0d7d7496fd1cc6c86eec1f96bc3a0f228c059d7405719f6b9091b276478ff00721f18588011558946e0a3b250a45a5ecaf24a1fd9e8cd743400a91fcb92297485d48beed0623c268e2b21085450b121eac2c7165663bc728c209db5c5cda792eca084a2a9d1a2eab043909c454c1a1283b80eb9af8f23255c1d1ccdf813aa15c87dc83941f7f812085b744752907b413931cee654d58ccc22b6799f0ecc57d5c3d8b4f9fff2e7763c23442b48d4a72d07b1aed7b74e6acd77421be63fe0a4c8ae1d07977b257ea164db09a717e03ab536da37edc8fa6c3b1201ccfe2097fc48e6c1a402af5288a9335b0a6814ae308f02b5ced9e32be78e77346001b71313738f7e46206d591d2304b195dd32ee51ab7acc03ffba1d387de19539e33b1389e3c72925c32df0c1685928b1ba6ba9e030870c317b10dafba9c7a5bebaa9b9b5e4a2e1830fec795a05eeb686804e461676c997580cb4591a9b15ff58a3e5b0d404ef3ed1b8ba1cdc293e363dcdbdae5ed463a3a85fc2c597ed18e639a463984db476d68833cf095c01d0ed8eec3790756dfce13229857efdb04bb5aabd983ad6f0cbee5b231e1f03b232ad1bb038e33d453800ad4cf717f22c8ef8dd8fafe52c8a278502e1f0b4af2e3de7d6e2e073be0132b97c0a58f0a76ad62353e6627800389fbe39cde85ca6b075940983f81cd5568511fc5864a5866850f4f596166983a51d1cdc0a40149a5a5bd242cf9008905206a8005ed030d0e1086d30fab6fec8e0cc43f892a4ff81863b300f777d249947f3a1099f2068e5043c0c101bae74c9970e08a94a8e2df86613ed4e5afc32007aaf85c27a0d888c055490f501114a5d6a714caddd482d73b7aea3c0ef37b82601e5461156c4d284101d4310ff78624a8445a647f9c475cce8cd3abb7d6f591defccdc23b3c3e3d23f719c70db405ac06fa2c16b25d94b822630277ff7faa4c0efdc2ff21a0674856a6621b6d5185b382495a69e88a9835d3c2e95beabe38624d062bc013d1b89d67a9ade700aa2457c3a2e5d9a2c7262dc47d37d49fd2c9c1350986b1c58b3b61c6ea82132a0f78f8e485aa26c8891ce3f5c014a140f9e95f268eeeda0ff48584dcb8d38de7acb4b339752026afda70a13a81c40df5cd1f54bcb0c8201c4bd926cdb7b31ed3fe806b6abb1c9d6940d732f997f3d44e03145b126d47a229ec6820e6a5153fca1e677f18534384a87cad435319a9cd6f19df894ae2cbef5d762f9c66e0cbcceee1f737d55e3b1229ed2be74783be9b44cede079727f4fe701fdecd229d723f44b7a625e6cdd3165cc372376abceaf0b8caf0b59739d50ac071f5a630cb885af9e788a8e460366890b5cb0ee8629e2feb2453f4ee99390ea07f6562b346efdb9d631a0412b38f52929c37d01da06504fd061d8c0f5a760a03813cebcb32bbc99b27f8814907c874c5aa86d54ec407f865cfaa334f9c4fb7698ce36c44c926a417ea8d37669c19427a1e47bfc60b95f7ffefc5d751c6e5d63ddc2e1653dbccb6b76c34aaea85cbea9863186054d4c706d6d6b4081cd9fb9efcef5035da60dbe9e05f6443cb89bc0140b11f0ec6631a24198cbf787a3c87099c5cfb7734b1728889d530fb4ae2376b5b3b7f18598d76dc9c6d532a820e5aeaac6f4eeddaea9e3c595f1cc8de9d6a48f65466ebac6bb01dc091979e3cdb10cb561f1c042b8b187021a0e08fc593ef8bb43706afabb48f8639becb4ff6f56ed0e11137d987730945d1bb9c79a8c28eadf9889ff2b8f2f586c4bce339196b1286e96350ba09ffa6aececcbe710afe5aeab11d69e567ef3066f2a041cd8520f3df46f23b5656fbbcd36360adf6f310083612485d90c2bcafe6d1f0b12625ad1bd42fb5d250c4debf951cbf45604975dd1ce6b97f00ec73f8db202fea2cbd84c8adbb006f815603ddad30794b31ff429af6a7b234fca3be01fa15d1ca7b602df0d9bb72de60fca03498966d5fb88a9afb74e902e5440636167cb9fffed1e2447f976d881dea6c3593e8687681294479761faadb7063df8231ed2457d94c07d16cd8b453da0269a792691312aa587ad2144ce12a3b9e77c7a92cbfeb9fab0b32bbaf7a798439422a97d057960cada1c0833f1ff8b3bca317584c5ffb3bc75ed603fc9451ddb0728ed4458e7cf1881f23d07175a458a7aee312878da1b1bb9ebcc2a96c61f31b40137a762d56e6021b950409dde9cd37c5298dcf36b6ce934593bf61105868b037e1cd6d43e6d2443e4a531069d7b493111386bf64c0f6e4ceab878b35cd8b225eb1216a85ac1301c7956977edfeffac1ca3a459a4724dd83dac8b39e35e0deb7d34166ad439f582351ad6911c7e31298916fe625df9bb009d261a034af32f6256250cce46fbfc333083ea9cd97b4a8e5c57c0a588aa4c46c62f7372693966638983631dfcd3d93bd2a151b6d0374a33f834ab60b0a7fcbd778b1467c36e3d527b275e7aa39c5764a17b4f8af6e61e8356f7dd01c08aeaeef42ab2f15c5bc235663ad18e1630fc680bc1e8fb5f5f2b8a9f07e39dfacb5ce7b19f7c855bfa78a2b0a563767b96fc5aeae7cfecfe2961d31091b8d2a0132e714b0d6cb35cf898491b1fe54bdc7d105d0964f02f18452eeedc0ae2c9e4cdff235ba08e29666f808b5d4e26cbba7a82e8b596b4325400e4493f6cadc937c24dab97142e223169d5b378b7c125fc7927a72e1124c049414b5b3a5e6649942fd2234a54bb698dd46e14ca6fbf9d46214915c8663a73d5359fef76fc6b5f31dbc0f5e1cddd9874652ca0d8a79f229f08343b994058d74aed362d54d6e3d7114c8550525f12b4c26edea4aefecb26be559eb7e4c725423b0bee67983839c153c31103ae4d48b98f5f753cfa552c9a8a59c5401a5a8d10f093212632803c70b34c56ba19935d931a2b5ef4839bb963d3d4da6b62f127001c403590798e25e0a738756041ce32ffa6cb9807c6ee9e6055bd8120b7a15da0930c8cec668d0364bd52b06ff01897e6db54e07e2d84deb9699799e5f19c65d9c2d9452fd767b355caa3705e85c17498b128d23ba3330dac4d88555f30ad45c5316c0fdf83a008ba417cd2ad270a351357ae619c51f22ffd34add56cec64d73d6aea58ca2596e4fc475efd0e3ec9e329ee857b78bf28c625071fcbaccc42f00138bda9159a20a7bc97825c2db7bfb2f5b96c25940ea77041f516245f51bb145e48e679efd59433877f6bf368a8cdda6d6b7997348be95b9b40b754e35a2d86e7873aad14944344d8c112af8fdc8fb714f0549b2f367e1a2f1f64f800128c37276381fb6d76d988978f3aa1efa87f4a70844d14481f027500f2e55cce2d5946009e77de10d989656926a9ca23c41e9fb4f95d6bdab8796b2cdc8ba74540f0c26385e26f63a734f34235cf885cf4d40423e80613f03cc5da0d1076eef743656c29594fb897a8a0e91a8a18d4f87a897122d2fbd8fe020af565259e57bd37a2af1e4b247946d79dc191846c8fbf719018d567fb2a4fdea577e2cc55844801185d5ef43c286dcc7f972219d9436555882322b1247aa581fc6703508a41cf3ab46c737d307b5da8bac333582abe7fccd17a076eff7b5e34cfac737eb16ede8466e232cccef912e6de970823f4410e90a20fcb3004275642aeada951362807f21f7170ee13e8deff0dc9b69b1badf5a1653167c9ab01dbdf2385fbdc8b7e4bf710670b003efba31c2bff3c29fbfbc1999a953aa1457e0e652dec83b299b1e5c4dbaf339b6f88c3abefdf4a1738fb9940fb6ef32b72dbef03cdef8e5166a1816b738619cb3d8e7dd659062a05eb0c3005399c6f30639afb62c8aeacb5b5ac10dca8369bee3958c5e4062c095a97be7436158c4ac3a75c2b798add2442ed78cc78a8689847ee1d79e3ce553f294303db4a4983a9954cffb5b3b0e24a0d6bec199f8a0ee4c2b41d9c5bdde71be217f9b1182bb5320a27aea9f448dec4b368208a1d68df0f3bc36c93d5dd4667629e3d60b08a5fac64254f1be3e3c4c91b04bcfbccf413c39bbbb838c5d4d4e9b287201dafe2ea59a4442a142922a278f78e227f2e481b6e657d99f495ff754628c8447b616576c58f888bb7267bc1a4ec2d00fb1cd0e9884b27a3f2b95f6715f160ec7eea2a7641838fecf9ebe03baaed61cca593a4556c1e9f15da1ff3da9d77582299952780b5bacc28fe1a277017bd22463e761f6152b0d78c0bb7c9bff47030bed4552ce94b428810d2e5d6a93d046f212eb62571914a699a27f8f65c90d65dbbd0e67c6fe5c6e38e0057aa35ab1ae4873d214634b071743ee63b446f119a27a6a3f8f8cb5738bbee7f4c7cf8af70f7130bf895eba7924a35fe79626961b2e3fda89d561837bf3932fa1760608c19e898a9ce216ea4721c99567bd21457abcfdd9caebc5d3d38113aba3c27540c699d7d2056c4a0a9bcf51e447fcef34d7bf32d2b7d0c9f85c90f8860a352c4287f1700e6dcf661e9fd358b3e3b695a6f72078f1534b0b82fc1e1b0174a78be62730fb4b18ced4b770f6f5081a52a53da348e83c20cfe0776623868e129572e47e8911f77b13468ebbcfe02978f3d6cc4a42e8144c6960dc596235f402fc93e4892344d34133f679ba38ac9cb3daac5306e701bd8298662b715d6a12a5301c95d4df1e95d1dd716d141efb4f74b50a2d582a7e36c3969abcd07a3cc0646d6ad83b4f1e1b620954f6c4ad8e01daf46e0b6f7dfddf78ea3a111abd50590b4e9391de37d9602af8742824108302a5db8aba3f017cd0fa34afb284da0e526469337c32d3e938d0442d6cbe540658667c738bae862c366e39211f0e931d807d770b84ab2fa8e900f63686b4096b9a9d756873c820d9643682104e7a3ebdf9857ddd2116e6e0ff06d6fb073e53b3f2bec8ed927d4ea24640fd3a203e5265da4b2298b3f5aaedad18f0716cc70e8ab9056865082402017987e4281f2ad193c1203c3d302db7be2956cd7e0f17609296fd5c93c6790d9c1678d5a6584ddfdf9dc29405ae38b82522cc40d8a483171965998dd777de83665729e3fbae3ebe3783f410cf78045886bdad757d3381c3cf3d80f9f3acd7f808351c7bf720d9e273cda55def0aed46b22123905d7b19e2ce26decb234c9973c75f6c906fa057db592a3783c10e0aa453d1d791771dc14bc7ab244469e7c6e354df48b7e8d9ce2c4b489e50c3f3e20ec7d03b83c0032b3f2f9731b2a7f02ad105de4bdb16534c3a92a0d8a2819665c74b2bfdb23a0f0b2d8350d4b95d58be9f4284893ffc2b744563eb396f72ddb46c2bafbb79c5c49010a21533f74b84ba428fcd391d9ec6286dbf92795ab4db1657112f15987358ea12c26fb15d4f6d5e36fc254806fe7751f15956b20b967ca4396bbf16cd8c004153590ab90d55fe2180d430dffe1d057bc1b51954bc9ccdc86adb5360ebc5abccc954aded9f7589ffbb7bf27874ebe2826d43c25d2e6831f7596c5cc2334112698c6e3f1a57572ebe1e591f96c9bd57b3615b16d7dd565836cdb06e347e3b6691b55ba66e6b6c445aad2384ce95dde0653a02dcc2316a6318d31e64896395ae5c68eb5344bc9eebcd09cbbb9e6cb9b60224be9ca1ea3f88130d4b363b95fd82ba789bde825867f824a88df3f538be31b7443a129b355c9f23e098d345488244edc5f3c3d93e3252fe7922345c178d8e1763176199fa64bf151a5979988e6bcde76ef6efab0f9547f06a1535c5840a0d133502361214e205b206d04a2a728b233ba5c802551c400eeaccf7d05333df0ff481a49461e36f2e4d59ccbdafdd884e360aeedb73ef76b881cdb9e472f0fa01e4e2f1fdd32beb52f2ad85235332c5869f4b2e311b507c8efa68ac9f81216fa45fbbc7ce0d89dc973678cd992c063ba9bb79c353061d36128f75cbf66fd2fcd2de12f4bfdfdf46cc09e823a0566d8baf561aeb21f62a2dad44ec5bcb1b7ba985486354abf5662c5893792477e636d336dd1f4a0133326bade90c147227494f002d4572250d17535e2367d71043c5efc33b74bd3472a32fa2659f8094cabd2e6a291f729eb6cdc7249150548f947925bb84b2ca3b0dec3bb6f56a707c84c21edce1b217fb97167a979e765085c23340db960d4d52b21d0e7ad52c42b84ec7f68d88498a6acf7b75790ff36f08118e11ac4154fe6080b6a4986f78bc6bcf65ade5829ff7e12a7d831807ce57f5bcc32781830bc43b65d3021cc5af7cba673f8569bd4145d1a50801559a7ee2ce9a42ecc76ce27e6b9a5b66becab6ea124f7ce124f70cd735d3d0d0307a23cd61db4f11248c74f997c3cf610ab550bb88c10f04b78a4e7cf4bc461d367636fe52849308a5110c924ac531a910b913634d219c6f746fbb97856c60a188b9f1ec80e3aa3fa9b688513adfdd33aea109305a0d7fb66e350aa03de6e0839fb44e942bbd2bf0417331e0498124dc2390b0a4519dbb9a36c596e29b5d39a915dd50e44d031ebefe4cd3630cb52368b5da46480e8f8a7028ea967a5a2008fa21542ba44f9a06848fb4d2405d86e168df2bb1ffe8ce63af77d192a6acb8652f3b20a87e56678b191365aa3f8a960404bb05ec1af71f09ce91216bb8b2353125271c0aa0e47bf7f6139caf935dfe87a7fb5050d96515859158119610efd6ed38d5aa19a7185b12fe1981f2c9223c6378a1125ec0d8e196be0d83463f4c73298f515d8ebaf5c39fa7e722912585aa5711a922a06bc7e3df71d0e84ca64c42434504a81ffe5ac200551b87505c688e8052b58db67b0c34a055fcc9effe0903a0ebc11683058082b64cd1de9e36aaebc6ab762fb8117614113a42a66ab7821eab4a793a6c4510c460e2bf36bd0963f2f3df29083a1168e26d3d5403fc1678e3582ed2bafb90d5a0277524fcdab70e8f61a27c4cbe6462a8e1b4b860d74d7ab6620645718a8969f8c4f7d8dcc7bd4167ec48cedf9f9aaa5b88b6663162f42230936fdb8d0d109055ab1618d0b7d15934901ed0b3db501188145bae62a9fa93bbe9cf95c2c1d4107138b30fe116fbd971bcd9a4a07c7295d5f4634bb87a9bdcdcd4d006cee0196fdc8f6b1530eabe61895097eadfabc91909b28f22a33de93515c8089769be7f972dd3483e8b55408d0dd0a05a8c4631ecf3da2e6f3371a75ad88094d163f3adbfc1f73a08fd6fc1eb1a04d714b086903104928d5096eda3be8ef64f8b2c4b2066b927868844c046791deb2873008b2beb8cf8e0c8ee433f108a424954b21a8eaa177bf8da8bace81fa48cab228ca17cdf33c842b6eb2e8ca1d0b2158cefe48a587f81c0b961d660958faab050174440efd127afc4450c4848602938d50dc07c9e47745369b1e38ff7f348b72fd5e7e6c148ffdff625dfee2a1ab7157e3cf00bb096155dec2a94daa4eac928442f63db66c29866724be10e6d412a26cb5088468cd198f7271483873e09eb17b81c4ac34110ebc11490903c50ccad6069fe3f3c1b0953dfecca82ec0f08d63a613856600b2c9a5d9264e2c9e69b3c8834888911bbf64d479f96b6a4c371dce8fc2a04db2639f8f1290834d89c37772ebc39045bec2f51e250472a7022c57dead1d780cf2666d3b0aab19904d9e60beb70c446cc62f9efc9177c05a4eba659cc039bcd1735451e6ae290a82872f261364ba3a2e392bde0ce49bbde67416985cf6f7c6d12f54e4d0d95e65ab0847575014911fdd41c4c96798e87a7f56b2aec0cc6e36be7da510981d300dce11817b31d1e9fae917b5d8b52d0fa2609af8ef55933e1878b7ad25e1636de6866c8e0587bbe03685bbb9bd027747d8eff7042c7a0d8ce944eb14f9ebdbfbf658c6fca9a270527ecb6edc1e3d9dc4d9fe2cb69173847ec4fc4645cca83215a52580ca29ab7c11b2a070cfa86f10fc83f31f5a26a7a3783fdb3d4818bae5c561f7bd80a3ca5258ee28a1a60b8f49f62f5cba62164064ead27d034212df9671600c052c25ba1e160b3e183c404f9cb48f0bdbf9ca141bc9068f24ffd1a97b46f9164e36db9b7cf2bc82ab8ec5f2e07ae1e0b53c8603dfdae0a8fd901dce658b242fa2c5947388419d12125cf314af2c8fb0313581d86e779bd35e93d87043e8785b0bea9d7e17db069026bc017ebda0fe84e4d18bead555b276ccabd532831ee6b859a1fe1aa7b6e69c1986fe9bbc9e703c6265343854264a669dd42232eafec15b563dd6fb6721a6145361ce5bd6b961456725f5964c0eb6d2cd7b25e39b083351789aa0ed4fda6ab99442eae35f28c5aa6a52fcc4045fefb05e1545206dbf1f215804a727630475cea09c6b0d36a729e8c926ef7bf72b613de6cf973707ffefa8bd12b61a7c5dc15e6665c8686e18043adb48b9a5560827864df7ba104c4bb6bb9ebf6ccb8a1445eaa7e40c9ee63a3d7cc1aca23afab4d6b2b670f906c60fd43116c1399d17afdad8fe3cd0f4ca9b8d4a8888a5c992a615c76b8b52d5c0c4aeb1a49e909a561bd25b093e74c44dea6ac45ebefb8556c193ce5605098095195c4d32887a387187b7a7cfcce0382caf086eea50161381475090ad244f4b4f174ee9e2cbed72b601f4ada179575cc18fc125ce730eb7a64903b434b090043319f7ab5d45a3065bf3b7a0f06560403e01f6a1d9d90629ee56226099d432936dfe0e0c00bd9e4aacba725b204363ba31ace60d4c4e730985bf918cdcba9e41ec7e3c9de616c9032cd71a4e90f04f36185ff6b18098e56aa5b3d6c611cd2f11c2b45893ee7e0a377509b9210f865c43d1ef75cd05580c7b30f6aff9adfd4489fbc081b491217e44dfc85409943de783ee9764bd075703954aaa7f28b41bfd052cdc3f461cd471bba26b37585d79b5acab9e89774b0748be6e9861dc9f04947f07740a90cc6a92ac69e73e018581ba241c27e520c51d4f058fb0427ca558b5be01a9a08e9d15f95ceb80863c973f290a3138139be56d87b075feddb9746f611198b1f11afc9664880ec2879a45a974047afbe34c0b782ebb5b7486521d443b6d10238651d5ac74a63be653c8fe753b361cb2cd4ccf9e00cb1f225a41aa107f53495013a79002f8e3ba6c685a2251ec6eed42eacdbea6f844d5d8d166a2dfcf9e6d5a2ef08c083692eba1ca7e8c4cc5acf895ebfbfc8b877a139d23c889d716696904d92890b44aa799c9d01afa105c04ad50a6d4e426332195d3a9a88d00e8c45b18089f16f244ec8de1d73adc1276ed222fed62cf4e6fcdd5d7ae35c3ad0461a8e723ded4c8af69fa36f795619d829f14971a052a41e06ca4cec591f1dd37ae404b7dcd4fe5bb569db6c75031760fd67931a3afb82982bb98d1d886e483ccc2176d50d9c5a9393815b531a69916595fabf097632bd3993b45cdfd4bf8e0b4139730684fee0b2a6d654802b9f40d62aca045ca06134a8f6b8e7a2934a4855385f230a32aea89dbacda3a7019630e4f18000d760dcb0355ded99400b828ef97b865a567260e29cd97640002228a04cae90e3993456f887ab66a762854876bf659b5ebfb7e26cab7a5bebea12c715de6eac82722b4bcbc3574f5992bc683844c9b3d39a60d812318154dc8f34b46cc3b41dbfb4b4b1d62d46879a738442a6739145b916c2fe3cd57f7c126112bb55db908fe46bb62945bccddad056ccd12e7c7d77e51551264b44126d4b29a0ba497e38521f729b48d33a971af6234c87b874500985678b14b06cd63814c5495d1b4acc5726e79798749fc0c67725a7a7b173e191aea93602dd2b95d0ff562cb297757640330c12ce73a14dde11d5a2d21db86a80f915037456964b77845f562aa2fb0205bfff5a59f4d1f2c46fb2f27096e3f78d0de15620135f21f553ae6681df1f4a1ca8371c5ee4a241a4196d660e31fc2fdc5032e9800c4d37214d391092dfd7695a487a3ea478d7135ba6c8705f30654c03b96553cd23f3403b0ee352f178f028cb433eeb701fda69d5537fa3e539e94952169afb9b0d1ebd615ea6d36b1b671e7a8cfad368a5f196802190a82ffee6870ac0fc7d356af0c2279a83a15c63358a566b287a9337da458cd3a94510b056090f1428981b021b2c52ef3ec2fb453b185df85ad5cdfe37531a8d61bee3df8fe5260ae50d685039c96a640e931c70648312731408d1d5d4eb00049af8c7c2fcce72c1c14329c335b611b177aeba0accb5fada532b3cd7f1803f55da1c5ca40fb65fde0cc9fe53300e2169f226bcdf53a000676ed2316f08bd43df55d138a0d824ab3ac5cfd9d22543442764ef1d37f68317b9daf9b24f5d8513004cbc15a37aff449067c8ff4ffd09755675f97ee7319b0624fdb1e8ee03c2d9745eaf7c6e4c189b921f0af0734c2af821f9c9c79295ee386923cd8577a67e691a08e71b2449f1c2fc1ab344ebe888c853fa8984bd4bf8312b3a94a0e6f35e211d4fc8267e142f913e914692a11faa96f9702e81c23e503400668085a34a1ff6bcdfcadcc36a612cbe7ec14477b0956b8141433440d58ce9873bb3763468d2752d9dd2777f76c9015fc6a9ec0f16cde91216983ca6251eb99a96cb93faa7b8d34319d5caa9d8bd1eb8ead1976751834ecf4f500899312b425e86ade3764df8ee3161c58cace1c76a8a02d74335de921e1aa4b4ec7d2d6dac59a104ac59701d8abae2433abeea3a7c2c946d70cd4f25f7f64628bf8ffd06ac711b6c0eb9386f6b5c5438c743bb54a426d6a9d2d317c95ca6ee3817ce0eb65b7ed8652b9ff27e40fe7149057db963694323312a6cd982e64a1976a0d2c408c5de2df4bd8c0a4d393aafda7b7e3c93eae4e67e12400a38426b39976234c957aecfc21f69af87e433145b15acd738865920a25c9f3c1c0bc0e59645c47a6a0c1b1eb482d6181f3d87839952e47685fda33ca6f25f369f984bb402863437872dd266efb3112c922ed7bfc2a3a51f6664ce434eca8764c50b67d2f7b24e5e44ee4ac8e910ee44229251092a84ca8d1e89b3000bce949554aae77f4a1b0f0a6a515430053e9d73e7541ecac028f9073e450c09b192d9ce419a6b8f21fcbb82a4aece5d4edc8dff3ff8aa51aa7875576a953e78e49a744bcf8525c52e219f7e14cd8c6bc4cb70af1d3a5c177aaaa2f05f165c00cd8ef5ad52bc8ffb29eecaf42c7b0a7f53b8eeb650470caf7352f1bcc25d212c3193c5a501bfe6ee7fbe31c4a9853886da69f9fa8ae6f13fdf8fe27d8bdead3e8a9df9d3323b4c30a7dd6785add1065afda2431dddef3b7bda9318c3657773d97c367708311116b26ca9943ba1128873e87ca2d6031bb479b0c9021161194801863afaef98a81b227d1722a089255862a7b0b3b0479bf70fbb6e199fb8932aba190476c58d79eae4fdcd6453803118ea8356259a6a0cf41f6ac6e486b1404d3243fade1c9fecbc2752eb75d3ea90ac5cdf9288827a33b06ff1d27cba81c725211c84cfce515618ec6e87cf1a63ff7f7116bdfc2bb52938cda5a856dddb22bdf73a0e10ea21daa998eb54d527e5c4f95811132a60496e56e9064611c198ed7be515654a7c39a429ee6788bf64c11f0844c38a51ff6256acba10c5e98aeb2f0d764142cef4e5e9070622315bbbf6bba331f3843376d8e09290fd0702d5bbf2d1b11d177331ff26d5360022d356cbbf4176ceb1c9b6b1b01889b8e80539610186ef7444bb1873e217f44688f7a685ccf6902369914e31ef7345ef48434cd5f51684fe8f074be0094541481df68674201f3f71b157a57a067b4604423a5f59e1c272e9ea0da17085d87948d3ddd0b3e3cd9cb3e3f91029a695a624e4f7d6dc7aed221c0ddf897e96cbbc9db68324f74209ec61309be526e1422217b0a8abf76761bd0fa914a673bacb04a83e460caa251c92368da0cc895096b1aa40611358195a73e4a8adc4f65db49f29d350eeeba9d319eddc89217393a9e7fed7a22a1a8a9d1d23964ae6994110f0b1d60acf6c185d8ca7e03c4b7301e57e952f835b8819f8a8f55f881a19a48837899b1e9c2e53db1e7c7bad7fea03ed693b18a99564d3a52334b6af485ba39fc52333e765332d141b927384aa131d75ab0382fd6f0923329d856405efeccf4b9e2ca2b7fc5419071fea4038bca488752520bed425e692da2ffe0a810be72ed0198168ab5f655271bbbb92f2c88917c0fb1a5eb9829cb8a63e47f64d4c8f7cd38b5572ee07d523404bc220ba3cdf0c556e88b63f01b2947e6d6cab330ae9057f4523c4de1674519b4a735c6bf146dda3eeb57bdacf73d7ec54fdf92cb27950481c86dc68740d3ad1fc7a5671e12e2756f04f7fbf37b3d5c41a1628b1751d7fb1cc7317166ae1f4eb131b78ebcecd98ebf4f30aa1eeafa06c88ece32178a45e82f3f4e5259c30e908473a86285a4d955fd2986d47243f8e1f3d1d217a473615ef5d37cbe5fe3b2a89f0292f2ce2b6ae92a96dcdd1414363f5556f7e155f96e5063e8dfaec23220556bb0a9e9717429667da7075545419e0cb9a6bc01a3d388735c406733c95af035e1e045934d51de0d3f31d31a5485d19aed13cf83fec7f939571f496d4305a8afcccd7568c3a1fceb64525a617f32d3e9ddf3f60fb8645b797a756b611a709dcd3bff7e1dc48f1fa4c4977bdce30db6e4eeba64f479d07681066ab19d5c321613a4e98f7a8f535826f322daccf877509c353c4c82be93f0233b6dd891a33823dc0fa39df54ec70654f3e04dab9c2118f02bf14abd22ac3e2f1b9934479c7c889cc6cf652fcbf3c1578df01f8ff813dc0d6b01c359a4087125e8562dd0e82b21fec350be76f1fa3630c9fad32046cdf00faa1c1398d5fe37dcd54ad0db739a3cfbdd6acbe0b861318c9dbb2cbc78814e9b4e00684b82cf743f9720de8f3e1920593dd12d6625cb3045289eff382b4ebbfb22923245f3a7c4a3385da33c6da7b314d19ffb3aec5b5e1e8c53f748654f43ef629322ad64f3a637d8f520fa6bd69cc9f7b26e7289fab03f716a9d7e350ed2b2356b321baa6691b4b7c113601627fd610c8311987127eff14f0666e036c1ab847ffa41eb74f5ddf055703c13ddd813864342ac76d6a00bf56471b91fd5385ae2f54efbfc54440a316fec102681593a0b50c71161da4f0104f44ecde303ea01b23ef6079e67d0f33c9cd6d17ea948f59a31c4e40ab649006526fd268b47c611cb55b7ef7705978d6699ca9b79f8bec585ec504b8197feda1f2020e0fb98bfdea2fc02ddf5935bf9aa331ad5fdbd98753e078a82d05fcc199400746a1e2b275274001ca6c9f64bab9246c49e3a7adb516cead51271919301025a653352d760a175811dedc12a8e1e75e41403895ae2e7d0ef604b85d93a5044e9757f8784d27844f8d20bc89310386a80417f640e8a191eedc73cc852050c2893e22ee559d60a0e091699d1f34add36f36962dafd3d17ebc991aa288eeba478b0ad2f5c14fb6d527736481c9f9f26a0d69219d0285b58e94d51b2c1f755c39f0c89fcab922ae4349e229c3c963ac67a0f22d99f1a738604036d1d4e086946d24998dd86e2535b5bcd40e6a5790cbd8d71c61158c08ebf2dc42f0f5841da196d48dc8e4bda989eb5f8b199416cb828d1b7931bb0ea3f0000
-set_option maxRecDepth 4000 in
 private def common_cert : PLift (common = lcmTree 16 1) := ⟨by decide +kernel⟩
 
 private def common256 : Nat := 0x7199517ad55ab8e6c471d107bcd3305f56b7f6e299f8b7570c646756fcb051558e3430a5b3eef622ac3c1d93300
@@ -1023,93 +907,49 @@ private def ecAt (i : Nat) : Bool :=
   ecCheck z.n z.a z.x z.y z.q z.hint
 
 private def nRows : Nat := 44
-set_option maxRecDepth 18000 in
 private def e0 : PLift (ecAt 0=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e1 : PLift (ecAt 1=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e2 : PLift (ecAt 2=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e3 : PLift (ecAt 3=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e4 : PLift (ecAt 4=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e5 : PLift (ecAt 5=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e6 : PLift (ecAt 6=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e7 : PLift (ecAt 7=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e8 : PLift (ecAt 8=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e9 : PLift (ecAt 9=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e10 : PLift (ecAt 10=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e11 : PLift (ecAt 11=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e12 : PLift (ecAt 12=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e13 : PLift (ecAt 13=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e14 : PLift (ecAt 14=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e15 : PLift (ecAt 15=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e16 : PLift (ecAt 16=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e17 : PLift (ecAt 17=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e18 : PLift (ecAt 18=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e19 : PLift (ecAt 19=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e20 : PLift (ecAt 20=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e21 : PLift (ecAt 21=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e22 : PLift (ecAt 22=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e23 : PLift (ecAt 23=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e24 : PLift (ecAt 24=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e25 : PLift (ecAt 25=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e26 : PLift (ecAt 26=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e27 : PLift (ecAt 27=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e28 : PLift (ecAt 28=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e29 : PLift (ecAt 29=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e30 : PLift (ecAt 30=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e31 : PLift (ecAt 31=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e32 : PLift (ecAt 32=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e33 : PLift (ecAt 33=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e34 : PLift (ecAt 34=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e35 : PLift (ecAt 35=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e36 : PLift (ecAt 36=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e37 : PLift (ecAt 37=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e38 : PLift (ecAt 38=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e39 : PLift (ecAt 39=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e40 : PLift (ecAt 40=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e41 : PLift (ecAt 41=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e42 : PLift (ecAt 42=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
 private def e43 : PLift (ecAt 43=true) := ⟨by decide +kernel⟩
 private lemma checkedRow {i : Nat} (hi : i<nRows) : ecAt i=true := by
   change i < 44 at hi
@@ -1182,7 +1022,6 @@ private def parse : Nat → Nat → Option (Nat × Nat)
       let (q,s) ← parse k t
       result (ecRow j).n s (decide (j<nRows ∧ (ecRow j).q=q))
 
-
 private theorem parse_sound {k w p r : Nat} (h : parse k w = some (p,r)) : p.Prime := by
   induction k generalizing w p r with
   | zero => simp [parse] at h
@@ -1216,7 +1055,6 @@ private theorem parse_sound {k w p r : Nat} (h : parse k w = some (p,r)) : p.Pri
           have hp : (ecRow j).q.Prime := by rw [show (ecRow j).q = q from heq]; exact ih hq
           exact eq ▸ ec_sound (a:=(ecRow j).a) (x:=(ecRow j).x) (y:=(ecRow j).y) (hint:=(ecRow j).hint) hp (checkedRow hj)
 
-
 private def takePrime (p rest : Nat) : Option Nat :=
   if p < 2^32 then (if smallOK p then some rest else none)
   else do
@@ -1235,8 +1073,6 @@ private lemma takePrime_sound {p rest s : Nat} (h : takePrime p rest = some s) :
       obtain ⟨q,t⟩ := z
       simp [hh] at h
       exact h.1 ▸ parse_sound hh
-
-
 
 private def value (n : ℕ) : ℕ → ℕ → ℤ
   | 0,_ => 1
@@ -1266,7 +1102,6 @@ private theorem value_sound {n k f : ℕ} (hn : 2 ≤ n) (hk : 0 < k) (hf : k �
       have ⟨hdiv,hlen⟩ := Nat.mem_properDivisors.mp hd
       exact ih (Nat.pos_of_dvd_of_pos hdiv hk) (by omega)
     rw [hs,← evalFactor,Int.mul_ediv_cancel _ nonzero]
-
 
 private def rows : Array (Nat × Nat) := #[
 (2,0),
@@ -1600,105 +1435,55 @@ private theorem join {a b c : Nat} (l : Span a b) (r : Span b c) : Span a c := b
 private theorem span {a k : Nat} (h : PLift ((List.range' a k).all testRow=true)) : Span a (a+k) := by
   intro n hl hh
   exact List.all_eq_true.mp h.down n (List.mem_range'.mpr ⟨n-a,by omega,by simp;omega⟩)
-set_option maxRecDepth 22000 in
 private def r0 : PLift ((List.range' 2 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r1 : PLift ((List.range' 8 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r2 : PLift ((List.range' 14 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r3 : PLift ((List.range' 20 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r4 : PLift ((List.range' 26 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r5 : PLift ((List.range' 32 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r6 : PLift ((List.range' 38 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r7 : PLift ((List.range' 44 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r8 : PLift ((List.range' 50 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r9 : PLift ((List.range' 56 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r10 : PLift ((List.range' 62 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r11 : PLift ((List.range' 68 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r12 : PLift ((List.range' 74 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r13 : PLift ((List.range' 80 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r14 : PLift ((List.range' 86 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r15 : PLift ((List.range' 92 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r16 : PLift ((List.range' 98 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r17 : PLift ((List.range' 104 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r18 : PLift ((List.range' 110 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r19 : PLift ((List.range' 116 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r20 : PLift ((List.range' 122 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r21 : PLift ((List.range' 128 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r22 : PLift ((List.range' 134 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r23 : PLift ((List.range' 140 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r24 : PLift ((List.range' 146 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r25 : PLift ((List.range' 152 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r26 : PLift ((List.range' 158 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r27 : PLift ((List.range' 164 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r28 : PLift ((List.range' 170 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r29 : PLift ((List.range' 176 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r30 : PLift ((List.range' 182 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r31 : PLift ((List.range' 188 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r32 : PLift ((List.range' 194 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r33 : PLift ((List.range' 200 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r34 : PLift ((List.range' 206 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r35 : PLift ((List.range' 212 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r36 : PLift ((List.range' 218 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r37 : PLift ((List.range' 224 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r38 : PLift ((List.range' 230 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r39 : PLift ((List.range' 236 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r40 : PLift ((List.range' 242 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r41 : PLift ((List.range' 248 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r42 : PLift ((List.range' 254 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r43 : PLift ((List.range' 260 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r44 : PLift ((List.range' 266 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r45 : PLift ((List.range' 272 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r46 : PLift ((List.range' 278 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r47 : PLift ((List.range' 284 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r48 : PLift ((List.range' 290 6).all testRow=true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 22000 in
 private def r49 : PLift ((List.range' 296 5).all testRow=true) := ⟨by decide +kernel⟩
 private theorem part0_0 : Span 2 98 := (join (join (join (join (span r0) (span r1)) (join (span r2) (span r3))) (join (join (span r4) (span r5)) (join (span r6) (span r7)))) (join (join (join (span r8) (span r9)) (join (span r10) (span r11))) (join (join (span r12) (span r13)) (join (span r14) (span r15)))))
 private theorem part0_1 : Span 98 194 := (join (join (join (join (span r16) (span r17)) (join (span r18) (span r19))) (join (join (span r20) (span r21)) (join (span r22) (span r23)))) (join (join (join (span r24) (span r25)) (join (span r26) (span r27))) (join (join (span r28) (span r29)) (join (span r30) (span r31)))))

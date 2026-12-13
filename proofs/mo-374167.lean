@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_374167
 import Mathlib
 -- Problem: Existence of a strong antichain in P(omega)/fin (mo-374167).
--- Credit: @mjkang-estrella
 -- Adapted under Apache-2.0 from OpenAI's Lean formalization of
 -- "A Counterexample to the Infinite Matroid Packing/Covering Conjecture":
 -- https://github.com/openai/math/tree/adc7f1241b42e322a6451854ab7e4b4c146bf78a/lean/OAI/Combinatorics/InfiniteMatroid
@@ -25,20 +24,6 @@ namespace InfiniteMatroidCounterexample
 
 abbrev D := (m : ℕ) × ((Fin m → Bool) → Bool)
 abbrev E0 := D × Bool
-abbrev E := ℤ × D
-
-def contractOnto {α : Type*} (M : Matroid α) (C : Set α) : Matroid α :=
-  (M.dual ↾ C).dual
-
-def HasPackingCovering {α : Type*} (M₀ M₁ : Matroid α) : Prop :=
-  ∃ P C S₀ S₁ I₀ I₁ : Set α,
-    Disjoint P C ∧ P ∪ C = M₀.E ∧ M₁.E = M₀.E ∧
-    S₀ ⊆ P ∧ S₁ ⊆ P ∧ Disjoint S₀ S₁ ∧
-    (M₀ ↾ P).Spanning S₀ ∧ (M₁ ↾ P).Spanning S₁ ∧
-    I₀ ⊆ C ∧ I₁ ⊆ C ∧
-    (contractOnto M₀ C).Indep I₀ ∧
-    (contractOnto M₁ C).Indep I₁ ∧ I₀ ∪ I₁ = C
-
 end InfiniteMatroidCounterexample
 
 end OAI
@@ -182,15 +167,6 @@ lemma modSubset_of_subset {X Y : Set α} (h : X ⊆ Y) : K.ModSubset X Y := by
 lemma modSubset_trans {X Y Z : Set α} (hXY : K.ModSubset X Y) (hYZ : K.ModSubset Y Z) :
     K.ModSubset X Z := by
   exact K.mono (K.union hXY hYZ) (by intro x; simp only [Set.mem_sdiff, mem_union]; tauto)
-
-lemma modSubset_congr {X X' Y Y' : Set α} (hX : K.small (X ∆ X'))
-    (hY : K.small (Y ∆ Y')) : K.ModSubset X Y ↔ K.ModSubset X' Y' := by
-  have hXX' : K.ModSubset X X' := K.mono hX (by simp [symmDiff_def])
-  have hX'X : K.ModSubset X' X := K.mono hX (by simp [symmDiff_def])
-  have hYY' : K.ModSubset Y Y' := K.mono hY (by simp [symmDiff_def])
-  have hY'Y : K.ModSubset Y' Y := K.mono hY (by simp [symmDiff_def])
-  exact ⟨fun h ↦ K.modSubset_trans (K.modSubset_trans hX'X h) hYY',
-    fun h ↦ K.modSubset_trans (K.modSubset_trans hXX' h) hY'Y⟩
 
 end SubsetIdeal
 
@@ -382,11 +358,6 @@ noncomputable def wBlock (m : ℕ) : Finset E0 := (dBlock m).product Finset.univ
 @[simp] lemma card_wBlock (m : ℕ) : (wBlock m).card = 2 * 2 ^ (2 ^ m) := by
   simp [wBlock, mul_comm]
 
-lemma dBlock_disjoint : Pairwise (fun i j ↦ Disjoint (dBlock i) (dBlock j)) := by
-  intro i j hij
-  classical
-  exact Finset.disjoint_left.mpr fun x hxi hxj ↦ hij ((mem_dBlock x i).mp hxi |>.symm.trans ((mem_dBlock x j).mp hxj))
-
 lemma wBlock_disjoint : Pairwise (fun i j ↦ Disjoint (wBlock i) (wBlock j)) := by
   intro i j hij
   classical
@@ -555,23 +526,10 @@ lemma small_finite {X : Set E0} (hX : X.Finite) : Small X := by
     simp [density, finiteDensity, hempty]
   exact (tendsto_congr' heq).mpr tendsto_const_nhds
 
-lemma small_univ_false : ¬ Small (univ : Set E0) := by
-  have h1 : density univ = fun _ ↦ 1 := by
-    ext m
-    have hc : ((wBlock m).card : ℝ) ≠ 0 := by simp
-    simp only [density, finiteDensity, traceFinset_univ, div_self hc]
-  intro h
-  rw [Small, h1] at h
-  have : (1 : ℝ) = 0 := tendsto_nhds_unique tendsto_const_nhds h
-  norm_num at this
-
 def SameClass (T X : Set E0) : Prop := Small (X ∆ T)
 
 lemma sameClass_refl (T : Set E0) : SameClass T T := by
   simpa [SameClass] using small_empty
-
-lemma sameClass_symm {T X : Set E0} (h : SameClass T X) : SameClass X T := by
-  simpa [SameClass, symmDiff_comm] using h
 
 lemma sameClass_trans {T X Y : Set E0} (hX : SameClass T X) (hY : SameClass X Y) : SameClass T Y := by
   exact small_subset (small_union hX hY) (by intro x; simp only [mem_symmDiff, mem_union]; tauto)
@@ -1114,9 +1072,6 @@ lemma dProbe_abs_bdd (T X : Set E0) : BddAbove (Set.range (fun m ↦ |dProbe T X
   refine ⟨1, ?_⟩
   rintro _ ⟨m, rfl⟩
   exact abs_le.mpr (dProbe_bounds T X m)
-
-lemma errorTail_nonneg (T X : Set E0) (n : ℕ) : 0 ≤ errorTail T X n :=
-  (abs_nonneg _).trans (le_tailSup (dProbe_abs_bdd T X) le_rfl)
 
 lemma abs_dProbe_le_errorTail (T X : Set E0) {n m : ℕ} (hnm : n ≤ m) :
     |dProbe T X m| ≤ errorTail T X n := le_tailSup (dProbe_abs_bdd T X) hnm
@@ -1663,11 +1618,6 @@ lemma probeLiminf_finite_change {α : Type*} {f : ℕ → Set α → ℝ}
   rw [← ereal_liminf_add_real]
   exact liminf_congr (h.mono fun n hn ↦ by simp [hn, EReal.coe_add])
 
-lemma probeLiminf_mono {α : Type*} {f : ℕ → Set α → ℝ}
-    {X Y : Set α} (h : ∀ n, f n X ≤ f n Y) :
-    probeLiminf f X ≤ probeLiminf f Y := by
-  exact liminf_le_liminf (Eventually.of_forall fun n ↦ EReal.coe_le_coe_iff.mpr (h n))
-
 lemma probeLiminf_le_zero {α : Type*} {f : ℕ → Set α → ℝ} {X : Set α}
     (h : ∀ j, ∃ n ≥ j, f n X ≤ 0) : probeLiminf f X ≤ 0 := by
   apply liminf_le_of_frequently_le'
@@ -1956,28 +1906,6 @@ lemma fProbe_interpolation {T I Y : Set E0} (hI : SameClass T I) (hY : SameClass
 def LocalLower (T : Set E0) : Set (Set E0) :=
   {X | SameClass T X ∧ LowerBasis (fProbe T) X}
 
-lemma localLower_antichain (T : Set E0) :
-    ∀ ⦃X Y⦄, X ∈ LocalLower T → Y ∈ LocalLower T → X ⊆ Y → X = Y := by
-  intro X Y hX hY hXY
-  by_contra hne
-  obtain ⟨e, heY, heX⟩ := Set.not_subset.mp (fun hYX ↦ hne (Subset.antisymm hXY hYX))
-  have hs : probeLiminf (fProbe T) (insert e X) = probeLiminf (fProbe T) X + 1 := by
-    have heq : insert e X \ X = {e} := by ext x; simp [heX]
-    have he := finite_change_eventually (T := T) (subset_insert e X)
-      (show (insert e X \ X).Finite by rw [heq]; exact finite_singleton e)
-    simp only [heq, ncard_singleton, Nat.cast_one] at he
-    simpa using probeLiminf_finite_change he
-  have hm := probeLiminf_mono (fun n ↦ fProbe_mono T (Set.insert_subset heY hXY) n)
-  rw [hs] at hm
-  have : (0 : EReal) < probeLiminf (fProbe T) X + 1 := by
-    have hh := EReal.add_lt_add_right_coe hX.2.1 1
-    have hz : (-1 : EReal) + 1 = 0 := by
-      change ((-1 : ℝ) : EReal) + ((1 : ℝ) : EReal) = 0
-      rw [← EReal.coe_add]
-      norm_num
-    simpa only [EReal.coe_one, hz] using hh
-  exact (this.trans_le hm).not_ge hY.2.2
-
 end InfiniteMatroidCounterexample
 end
 
@@ -2037,29 +1965,6 @@ lemma localLower_self (T : Set E0) : T ∈ LocalLower T := by
     simp [fProbe, pProbe, hd, (ht n).1, (ht n).2]
   simp [LowerBasis, probeLiminf, hz]
 
-lemma localLower_swap {T B : Set E0} (hB : B ∈ LocalLower T)
-    (e : E0) (he : e ∈ B) (f : E0) (hf : f ∉ B) : insert f (B \ {e}) ∈ LocalLower T := by
-  have heq : B \ (B \ {e}) = {e} := by ext x; simp only [Set.mem_sdiff, Set.mem_singleton_iff]; aesop
-  have hfq : insert f (B \ {e}) \ (B \ {e}) = {f} := by
-    ext x
-    simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]
-    have : f ∉ B \ {e} := fun h ↦ hf h.1
-    aesop
-  have h1 := finite_change_eventually (T := T) (Set.sdiff_subset : B \ {e} ⊆ B)
-    (show (B \ (B \ {e})).Finite by rw [heq]; exact finite_singleton e)
-  have h2 := finite_change_eventually (T := T) (subset_insert f (B \ {e}))
-    (show (insert f (B \ {e}) \ (B \ {e})).Finite by rw [hfq]; exact finite_singleton f)
-  simp only [heq, hfq, ncard_singleton, Nat.cast_one] at h1 h2
-  have hevent : ∀ᶠ n in atTop, fProbe T n (insert f (B \ {e})) = fProbe T n B + 0 := by
-    filter_upwards [h1,h2] with n hn1 hn2
-    rw [hn2, hn1, add_zero]
-  have hlim := probeLiminf_finite_change hevent
-  simp only [EReal.coe_zero, add_zero] at hlim
-  refine ⟨?_,by simpa only [LowerBasis,hlim] using hB.2⟩
-  have hclass := sameClass_add (sameClass_delete hB.1 (small_finite (finite_singleton e)))
-    (small_finite (finite_singleton f))
-  simpa only [Set.union_singleton] using hclass
-
 lemma localLower_correct_up {T X G : Set E0} (hX : SameClass T X)
     (hG : ¬ Small G) (hGX : G ⊆ Xᶜ) (hlo : probeLiminf (fProbe T) X ≤ -1) :
     ∃ B ∈ LocalLower T, X ⊆ B ∧ B ⊆ X ∪ G := by
@@ -2080,18 +1985,6 @@ lemma localLower_correct_down {T X G : Set E0} (hX : SameClass T X)
 
 /-- Upper rule with its complement identity built into the definition. -/
 def LocalUpper (T : Set E0) : Set (Set E0) := {X | Xᶜ ∈ LocalLower Tᶜ}
-
-lemma localUpper_iff (T X : Set E0) : X ∈ LocalUpper T ↔
-    SameClass T X ∧ 0 ≤ limsup (fun n ↦ (fProbe T n X : EReal)) atTop ∧
-      limsup (fun n ↦ (fProbe T n X : EReal)) atTop < 1 := by
-  have hc : SameClass Tᶜ Xᶜ ↔ SameClass T X :=
-    ⟨fun h ↦ by simpa using sameClass_compl h, sameClass_compl⟩
-  have he : probeLiminf (fProbe Tᶜ) Xᶜ = -limsup (fun n ↦ (fProbe T n X : EReal)) atTop := by
-    simp only [probeLiminf, fProbe_compl, EReal.coe_neg]
-    exact EReal.liminf_neg
-  simp only [LocalUpper, Set.mem_ofPred_eq, LocalLower, LowerBasis, hc, he]
-  simp only [EReal.neg_le_zero, EReal.lt_neg_comm, neg_neg]
-  tauto
 
 def LocalRule (upper : Bool) (T : Set E0) : Set (Set E0) :=
   if upper then LocalUpper T else LocalLower T
@@ -2115,31 +2008,6 @@ lemma localRule_compl {s : Bool} {T X : Set E0} (h : X ∈ LocalRule s T) :
   cases s with
   | false => simpa [LocalRule,LocalUpper] using h
   | true => exact h
-
-lemma localRule_antichain (s : Bool) (T : Set E0) :
-    ∀ ⦃X Y⦄, X ∈ LocalRule s T → Y ∈ LocalRule s T → X ⊆ Y → X = Y := by
-  cases s with
-  | false => exact localLower_antichain T
-  | true =>
-    intro X Y hX hY hXY
-    have he := localLower_antichain Tᶜ hY hX (compl_subset_compl.mpr hXY)
-    exact compl_injective he.symm
-
-lemma localRule_swap {s : Bool} {T B : Set E0} (hB : B ∈ LocalRule s T)
-    (e : E0) (he : e ∈ B) (f : E0) (hf : f ∉ B) : insert f (B \ {e}) ∈ LocalRule s T := by
-  cases s with
-  | false => exact localLower_swap hB e he f hf
-  | true =>
-    have hc : (insert f (B \ {e}))ᶜ = insert e (Bᶜ \ {f}) := by
-      ext x
-      simp only [mem_compl_iff, Set.mem_insert_iff, Set.mem_sdiff, Set.mem_singleton_iff]
-      have hx1 : x = e → x ∈ B := fun h ↦ h ▸ he
-      have hx2 : x = f → x ∉ B := fun h ↦ h ▸ hf
-      tauto
-    change (insert f (B \ {e}))ᶜ ∈ LocalLower Tᶜ
-    rw [hc]
-    change Bᶜ ∈ LocalLower Tᶜ at hB
-    exact localLower_swap hB f hf e (by simpa using he)
 
 lemma localLower_interval {T I Y : Set E0} (hT : ¬ Small T) (hTc : ¬ Small Tᶜ)
     (hIY : I ⊆ Y) (hI : SameClass T I) (hY : SameClass T Y) :
@@ -2221,25 +2089,6 @@ lemma localRule_lower_endpoint (s : Bool) {T I Y : Set E0} (hT : ¬ Small T) (_h
     · refine ⟨Bᶜ,?_,Or.inl ?_⟩
       · simpa [LocalRule,LocalUpper] using hB
       · simpa using compl_subset_compl.mpr hYB
-
-lemma localRule_upper_endpoint (s : Bool) {T I Y : Set E0} (_hT : ¬ Small T) (hTc : ¬ Small Tᶜ)
-    (hIY : I ⊆ Y) (hY : SameClass T Y) (hgap : ¬ Small (Y \ I)) :
-    ∃ B ∈ LocalRule s T, (I ⊆ B ∧ B ⊆ Y) ∨ Y ⊆ B := by
-  cases s with
-  | false => exact localLower_upper_endpoint hTc hIY hY hgap
-  | true =>
-    have hg : ¬ Small (Iᶜ \ Yᶜ) := by
-      have he : Iᶜ \ Yᶜ = Y \ I := by ext x; simp only [Set.mem_sdiff,mem_compl_iff]; tauto
-      rwa [he]
-    obtain ⟨B,hB,hBI | ⟨hIB,hBY⟩⟩ := localLower_lower_endpoint hTc
-      (compl_subset_compl.mpr hIY) (sameClass_compl hY) hg
-    · refine ⟨Bᶜ,?_,Or.inr ?_⟩
-      · simpa [LocalRule,LocalUpper] using hB
-      · simpa using compl_subset_compl.mpr hBI
-    · refine ⟨Bᶜ,?_,Or.inl ⟨?_,?_⟩⟩
-      · simpa [LocalRule,LocalUpper] using hB
-      · simpa using compl_subset_compl.mpr hBY
-      · simpa using compl_subset_compl.mpr hIB
 
 end InfiniteMatroidCounterexample
 end
@@ -2543,7 +2392,6 @@ def tagA (t : CIndex) : ColumnTag := (t,0)
 def tagB (t : CIndex) : ColumnTag := (t,1)
 def tagG (t : CIndex) : ColumnTag := (t,2)
 def AColumn (t : CIndex) : Set D := column (tagA t)
-def BColumn (t : CIndex) : Set D := column (tagB t)
 def GColumn (t : CIndex) : Set D := column (tagG t)
 
 def Ameet (F : Finset CIndex) : Set D := {x | ∀ t ∈ F, x ∈ AColumn t}
@@ -2656,10 +2504,6 @@ lemma density_liftD (X : Set D) (m : ℕ) : density (liftD X) m = dDensity X m :
   rw [density, finiteDensity, he]
   simp [dDensity, finiteDensity, wBlock]
   ring
-
-lemma small_liftD_iff (X : Set D) : Small (liftD X) ↔ DSmall X := by
-  have he : density (liftD X) = dDensity X := funext (density_liftD X)
-  rw [Small, DSmall, he]
 
 def DCell (t : CIndex) (k : Bool) : Set D :=
   {x | x.2 (prefixString (columnString (tagA t)) x.1) = false ∧
@@ -2832,8 +2676,6 @@ def KSmall0 (X : Set E0) : Prop := ∀ b, KSmall (slice X b)
 lemma small_kSmall0 {X : Set E0} (h : Small X) : KSmall0 X := fun b ↦ dSmall_kSmall (small_slice h b)
 lemma kSmall0_mono {X Y : Set E0} (hY : KSmall0 Y) (hXY : X ⊆ Y) : KSmall0 X :=
   fun b ↦ kSmall_mono (hY b) (slice_mono hXY b)
-lemma kSmall0_union {X Y : Set E0} (hX : KSmall0 X) (hY : KSmall0 Y) : KSmall0 (X ∪ Y) :=
-  fun b ↦ kSmall_union (hX b) (hY b)
 lemma hCell_kSmall0 (t : CIndex) (k : Bool) : KSmall0 (HCell t k) := by
   intro b
   exact kSmall_mono (AColumn_compl_kSmall t) (dCell_subset_Acompl t k)
@@ -2873,9 +2715,6 @@ lemma upper_mono {X Y : Set E0} (hX : R.Upper X) (hXY : X ⊆ Y) : R.Upper Y := 
 lemma lower_mono {X Y : Set E0} (hY : R.Lower Y) (hXY : X ⊆ Y) : R.Lower X :=
   R.upper_mono hY (compl_subset_compl.mpr hXY)
 
-lemma upper_univ : R.Upper univ := by
-  simpa [Upper] using (show (Set.univ : Set D) ∈ R.ultra from Filter.univ_mem)
-lemma lower_empty : R.Lower ∅ := by simpa [Lower] using R.upper_univ
 lemma upper_not_lower {X : Set E0} (hX : R.Upper X) : ¬ R.Lower X := by
   intro hL
   have hu : (slice X false)ᶜ ∈ R.ultra := hL.1
@@ -3101,13 +2940,6 @@ open Set Filter
 open scoped Topology symmDiff
 namespace InfiniteMatroidCounterexample
 
-lemma sameClass_iff_differences (T X : Set E0) : SameClass T X ↔ Small (X \ T) ∧ Small (T \ X) := by
-  constructor
-  · intro h
-    exact ⟨small_subset h (by intro x hx; exact Or.inl hx),small_subset h (by intro x hx; exact Or.inr hx)⟩
-  · rintro ⟨h1,h2⟩
-    exact small_union h1 h2
-
 lemma sameClass_of_small_gap {T I Y : Set E0} (hI : SameClass T I) (hIY : I ⊆ Y)
     (hgap : Small (Y \ I)) : SameClass T Y := by
   apply sameClass_trans hI
@@ -3116,14 +2948,6 @@ lemma sameClass_of_small_gap {T I Y : Set E0} (hI : SameClass T I) (hIY : I ⊆ 
   rcases hx with hx|hx
   · exact hx
   · exact (hx.2 (hIY hx.1)).elim
-
-lemma small_sdiff_of_class_subset {T S X Y : Set E0} (hX : SameClass T X)
-    (hY : SameClass S Y) (hXY : X ⊆ Y) : Small (T \ S) := by
-  apply small_subset (small_union hX hY)
-  intro x hx
-  have hxy := @hXY x
-  simp only [Set.mem_sdiff,Set.mem_union,Set.mem_symmDiff] at hx ⊢
-  tauto
 
 def Outcome (I Y B : Set E0) : Prop := B ⊆ I ∨ (I ⊆ B ∧ B ⊆ Y) ∨ Y ⊆ B
 lemma outcome_compl {I Y B : Set E0} (h : Outcome I Y B) : Outcome Yᶜ Iᶜ Bᶜ := by
@@ -3193,27 +3017,6 @@ structure GoodPrototypes (P : Set Prototype) : Prop where
   admissible : ∀ p ∈ P, R.Admissible p.1
   flip_closed : ∀ p ∈ P, flipPrototype p ∈ P
   separated : ∀ p ∈ P, ∀ q ∈ P, p ≠ q → ¬ Small (p.1 \ q.1)
-
-lemma good_empty : R.GoodPrototypes ∅ := ⟨by simp,by simp,by simp⟩
-
-lemma bases_compl_closed {P : Set Prototype} (hP : R.GoodPrototypes P) :
-    ∀ ⦃B⦄, B ∈ PrototypeBases P → Bᶜ ∈ PrototypeBases P := by
-  rintro B ⟨p,hp,hB⟩
-  exact ⟨flipPrototype p,hP.flip_closed p hp,localRule_compl hB⟩
-
-lemma bases_antichain {P : Set Prototype} (hP : R.GoodPrototypes P) :
-    ∀ ⦃B C⦄, B ∈ PrototypeBases P → C ∈ PrototypeBases P → B ⊆ C → B = C := by
-  rintro B C ⟨p,hp,hB⟩ ⟨q,hq,hC⟩ hBC
-  by_cases he : p = q
-  · subst q
-    exact localRule_antichain p.2 p.1 hB hC hBC
-  · exact (hP.separated p hp q hq he
-      (small_sdiff_of_class_subset (localRule_class hB) (localRule_class hC) hBC)).elim
-
-lemma bases_swap {P : Set Prototype} :
-    ∀ ⦃B⦄, B ∈ PrototypeBases P → ∀ e ∈ B, ∀ f ∉ B, insert f (B \ {e}) ∈ PrototypeBases P := by
-  rintro B ⟨p,hp,hB⟩ e he f hf
-  exact ⟨p,hp,localRule_swap hB e he f hf⟩
 
 variable (hK : R.ideal = KIdeal)
 include hK
@@ -3407,10 +3210,6 @@ lemma initial_subset_all (f : CIndex → Option (Set E0)) (a : CIndex) :
   · obtain ⟨c,hc⟩ := mem_iUnion.mp hp
     exact mem_iUnion.mpr ⟨c,hc⟩
   · exact mem_iUnion.mpr ⟨a,hp⟩
-lemma past_cardinal (f : CIndex → Option (Set E0)) (a : CIndex) :
-    Cardinal.mk (pastPrototypes f a) < Cardinal.continuum :=
-  finite_union_small (cindex_predecessors a) _ (fun b ↦ stagePrototypes_finite (f b))
-
 lemma exists_interval_enumeration :
     ∃ e : CIndex → (Set E0 × Set E0), Function.Surjective e := by
   classical
@@ -3527,14 +3326,11 @@ lemma exists_complete_prototypes : ∃ P : Set Prototype,
   have hs := R.assembled_meets hK e a (by simpa [ha] using hIY)
   simpa [ha] using hs
 
-
 end RankModel
 end InfiniteMatroidCounterexample
 end
 
 end OAI
-
-
 
 namespace OAI
 section
