@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a287186
+set_option maxHeartbeats 3000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 namespace Proof_S_oeis_a287186
 
@@ -89,11 +93,9 @@ lemma letters_begin (j : ℕ) (odd : Bool) :
   | succ j ih =>
     obtain ⟨xs, hx⟩ := ih
     rw [show 2*(j+1) = 2*j+2 by omega]
-    cases odd
-    · simp only [seed] at hx ⊢
-      simp [letters, rule, hx]
-    · simp only [seed] at hx ⊢
-      simp [letters, rule, hx]
+    cases odd <;> (
+      simp only [seed] at hx ⊢
+      simp [letters, rule, hx])
 
 lemma stage_decompose (odd : Bool) (k j : ℕ) :
     ∃ xs : List Tile, stage odd (k+j) =
@@ -126,26 +128,18 @@ lemma split_count (w : List Bool) (bit : Bool) (n : ℕ)
       · exact ⟨[], xs, rfl, by simpa using h⟩
       · obtain ⟨u,v, hu, hv⟩ := ih (n-1) (by omega) (by omega)
         exact ⟨bit::u, v, by simp [hu], by simp; omega⟩
-    · have hcount : (x :: xs).count bit = xs.count bit := by simp [hx]
-      obtain ⟨u,v, hu, hv⟩ := ih n hn (by omega)
-      exact ⟨x::u, v, by simp [hu], by simpa [hx] using hv⟩
+    · grind
 
 lemma split_unique (bit : Bool) (u v u' v' : List Bool)
     (he : u ++ bit :: v = u' ++ bit :: v')
     (hc : u.count bit = u'.count bit) : u.length = u'.length := by
-  rcases List.append_eq_append_iff.mp he with ⟨w, rfl, hw⟩ | ⟨w, rfl, hw⟩
-  · cases w with
+  rcases List.append_eq_append_iff.mp he with ⟨w, rfl, hw⟩ | ⟨w, rfl, hw⟩ <;> (
+    cases w with
     | nil => simp
     | cons x xs =>
       simp only [List.cons_append, List.cons.injEq] at hw
       rcases hw with ⟨rfl, _⟩
-      simp at hc
-  · cases w with
-    | nil => simp
-    | cons x xs =>
-      simp only [List.cons_append, List.cons.injEq] at hw
-      rcases hw with ⟨rfl, _⟩
-      simp at hc
+      simp at hc)
 
 lemma occurs_le_unique {odd bit : Bool} {n p q k j : ℕ}
     (hkj : k ≤ j) {u v u' v' : List Bool}
@@ -176,8 +170,8 @@ lemma position_occurs (odd bit : Bool) {n : ℕ} (hn : 0 < n) :
     Occurs odd bit n (position odd bit n) :=
   Nat.sInf_mem (occurs_exists odd bit hn)
 
-lemma ratio_of_occurs {odd bit : Bool} {n p : ℕ} (hn : 0 < n)
-    (h : Occurs odd bit n p) : ratio odd bit n = (p : ℝ)/n := by
+lemma ratio_of_occurs {odd bit : Bool} {n p : ℕ}
+    (h : Occurs odd bit n p) (hn : 0 < n := by decide) : ratio odd bit n = (p : ℝ)/n := by
   have hp := occurs_unique (position_occurs odd bit hn) h
   simp [ratio, hp]
 
@@ -255,11 +249,11 @@ lemma scan_tiles (bit : Bool) (a b d : ℤ) (k : ℕ) (xs : List Tile)
     omega
 
 lemma checked_bound (odd bit : Bool) (a b d : ℤ) (s : ℕ)
-    (hfirst : scan bit a b (block 8 (seed odd)) s 0 = true)
-    (hbank : d ≤ charge bit a b (block 8 (seed odd)))
-    (hblocks : ∀ x, 0 ≤ charge bit a b (block 8 x) ∧
-      scan bit a b (block 8 x) 0 d = true)
-    {n : ℕ} (hn : s + 1 ≤ n) :
+    
+    
+    
+    {n : ℕ} (hn : s + 1 ≤ n) (hfirst : scan bit a b (block 8 (seed odd)) s 0 = true := by decide) (hbank : d ≤ charge bit a b (block 8 (seed odd)) := by decide) (hblocks : ∀ x, 0 ≤ charge bit a b (block 8 x) ∧
+      scan bit a b (block 8 x) 0 d = true := by intro x; cases x <;> decide) :
     0 ≤ a * (position odd bit n : ℤ) + b * (n : ℤ) := by
   obtain ⟨k,u,v,hk,hc,hp⟩ := position_occurs odd bit (by omega : 0 < n)
   obtain ⟨tail, ht⟩ := stage_mono odd (show k ≤ 4+k by omega)
@@ -282,8 +276,8 @@ lemma lower_ratio {odd bit : Bool} {n A B : ℕ} (hn : 0 < n) (hA : 0 < A)
   rw [ratio, div_le_div_iff₀ hA' hn']
   linarith
 
-lemma upper_ratio {odd bit : Bool} {n A B : ℕ} (hn : 0 < n) (hA : 0 < A)
-    (h : 0 ≤ -(A : ℤ) * (position odd bit n : ℤ) + (B : ℤ) * (n : ℤ)) :
+lemma upper_ratio {odd bit : Bool} {n A B : ℕ} (hn : 0 < n)
+    (h : 0 ≤ -(A : ℤ) * (position odd bit n : ℤ) + (B : ℤ) * (n : ℤ)) (hA : 0 < A := by decide) :
     ratio odd bit n ≤ (B : ℝ) / A := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hA' : (0 : ℝ) < A := by exact_mod_cast hA
@@ -292,70 +286,60 @@ lemma upper_ratio {odd bit : Bool} {n A B : ℕ} (hn : 0 < n) (hA : 0 < A)
   rw [ratio, div_le_div_iff₀ hn' hA']
   linarith
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 lemma odd_one_bounds (n : ℕ) (hn : 3 ≤ n) :
     16/3 ≤ ratio true true n ∧ ratio true true n ≤ 6 := by
   constructor
   · apply lower_ratio (A := 3) (B := 16) (by omega) (by decide)
     simpa [sub_eq_add_neg, neg_mul] using
-      checked_bound true true 3 (-16) 13 2 (by decide) (by decide)
-        (by intro x; cases x <;> decide) hn
-  · simpa using upper_ratio (A := 1) (B := 6) (by omega) (by decide)
-      (checked_bound true true (-1) 6 0 2 (by decide) (by decide)
-        (by intro x; cases x <;> decide) hn)
+      checked_bound true true 3 (-16) 13 2
+        hn
+  · simpa using upper_ratio (A := 1) (B := 6) (by omega)
+      (checked_bound true true (-1) 6 0 2
+        hn)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 lemma odd_zero_bounds (n : ℕ) (hn : 1 ≤ n) :
     8/7 ≤ ratio true false n ∧ ratio true false n ≤ 2 := by
   constructor
   · apply lower_ratio (A := 7) (B := 8) hn (by decide)
     simpa [sub_eq_add_neg, neg_mul] using
-      checked_bound true false 7 (-8) 3 0 (by decide) (by decide)
-        (by intro x; cases x <;> decide) hn
-  · simpa using upper_ratio (A := 1) (B := 2) hn (by decide)
-      (checked_bound true false (-1) 2 0 0 (by decide) (by decide)
-        (by intro x; cases x <;> decide) hn)
+      checked_bound true false 7 (-8) 3 0
+        hn
+  · simpa using upper_ratio (A := 1) (B := 2) hn
+      (checked_bound true false (-1) 2 0 0
+        hn)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 lemma even_one_bounds (n : ℕ) (hn : 1 ≤ n) :
     4 ≤ ratio false true n ∧ ratio false true n ≤ 600/101 := by
   constructor
   · simpa using lower_ratio (A := 1) (B := 4) hn (by decide)
       (by simpa [sub_eq_add_neg, neg_mul] using
-          checked_bound false true 1 (-4) 3 0 (by decide) (by decide)
-            (by intro x; cases x <;> decide) hn)
-  · exact upper_ratio (A := 101) (B := 600) hn (by decide)
-      (checked_bound false true (-101) 600 42 0 (by decide) (by decide)
-        (by intro x; cases x <;> decide) hn)
+          checked_bound false true 1 (-4) 3 0
+            hn)
+  · exact upper_ratio (A := 101) (B := 600) hn
+      (checked_bound false true (-101) 600 42 0
+        hn)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 lemma even_zero_bounds (n : ℕ) (hn : 1 ≤ n) :
     1 ≤ ratio false false n ∧ ratio false false n ≤ 13/10 := by
   constructor
   · simpa using lower_ratio (A := 1) (B := 1) hn (by decide)
       (by simpa [sub_eq_add_neg, neg_mul] using
-          checked_bound false false 1 (-1) 0 0 (by decide) (by decide)
-            (by intro x; cases x <;> decide) hn)
-  · exact upper_ratio (A := 10) (B := 13) hn (by decide)
-      (checked_bound false false (-10) 13 7 0 (by decide) (by decide)
-        (by intro x; cases x <;> decide) hn)
+          checked_bound false false 1 (-1) 0 0
+            hn)
+  · exact upper_ratio (A := 10) (B := 13) hn
+      (checked_bound false false (-10) 13 7 0
+        hn)
 
 def witnessCheck (odd bit : Bool) (k n p : ℕ) : Prop :=
   let w := block (2*k) (seed odd)
   let u := w.take (p-1)
   w = u ++ bit :: w.drop p ∧ n = u.count bit + 1 ∧ p = u.length + 1
 
-lemma witness (odd bit : Bool) (k n p : ℕ) (h : witnessCheck odd bit k n p) :
+lemma witness (odd bit : Bool) (k n p : ℕ) (h : witnessCheck odd bit k n p := by unfold witnessCheck; decide) :
     Occurs odd bit n p := by
   unfold witnessCheck at h
   exact ⟨k, _, _, stage_block odd k |>.trans h.1, h.2⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 lemma sharp_bounds :
     extremal true true 3 3 7 (16/3) 6 ∧
     extremal true false 1 7 1 (8/7) 2 ∧
@@ -363,25 +347,24 @@ lemma sharp_bounds :
     extremal false false 1 1 10 1 (13/10) := by
   refine ⟨⟨odd_one_bounds, ?_, ?_⟩, ⟨odd_zero_bounds, ?_, ?_⟩,
     ⟨even_one_bounds, ?_, ?_⟩, ⟨even_zero_bounds, ?_, ?_⟩⟩
-  · exact ratio_of_occurs (by decide) (witness true true 2 3 16 (by unfold witnessCheck; decide))
-  · rw [ratio_of_occurs (by decide) (witness true true 3 7 42 (by unfold witnessCheck; decide))]
+  · exact ratio_of_occurs (witness true true 2 3 16)
+  · rw [ratio_of_occurs (witness true true 3 7 42)]
     norm_num
-  · exact ratio_of_occurs (by decide) (witness true false 1 7 8 (by unfold witnessCheck; decide))
-  · rw [ratio_of_occurs (by decide) (witness true false 0 1 2 (by unfold witnessCheck; decide))]
+  · exact ratio_of_occurs (witness true false 1 7 8)
+  · rw [ratio_of_occurs (witness true false 0 1 2)]
     norm_num
-  · rw [ratio_of_occurs (by decide) (witness false true 0 1 4 (by unfold witnessCheck; decide))]
+  · rw [ratio_of_occurs (witness false true 0 1 4)]
     norm_num
-  · exact ratio_of_occurs (by decide) (witness false true 4 101 600 (by unfold witnessCheck; decide))
-  · rw [ratio_of_occurs (by decide) (witness false false 0 1 1 (by unfold witnessCheck; decide))]
+  · exact ratio_of_occurs (witness false true 4 101 600)
+  · rw [ratio_of_occurs (witness false false 0 1 1)]
     norm_num
-  · exact ratio_of_occurs (by decide) (witness false false 1 10 13 (by unfold witnessCheck; decide))
+  · exact ratio_of_occurs (witness false false 1 10 13)
 
 lemma root_exists :
     ∃ l : ℝ, 176929/100000 ≤ l ∧ l ≤ 176930/100000 ∧ l^3 = 2*l+2 := by
   let f : ℝ → ℝ := fun x => x^3 - (2*x+2)
   have hf : Continuous f := by dsimp [f]; fun_prop
-  have hz : (0 : ℝ) ∈ Set.Icc (f (176929/100000)) (f (176930/100000)) := by
-    constructor <;> norm_num [f]
+  have hz : (0 : ℝ) ∈ Set.Icc (f (176929/100000)) (f (176930/100000)) := by grind
   obtain ⟨l, hl, he⟩ := intermediate_value_Icc
     (by norm_num : (176929/100000 : ℝ) ≤ 176930/100000) hf.continuousOn hz
   exact ⟨l, hl.1, hl.2, by dsimp [f] at he; linarith⟩
@@ -456,12 +439,8 @@ lemma err_growth {l : ℝ} (hlo : 176929/100000 ≤ l) (hhi : l ≤ 176930/10000
   have hm := slope_range hlo hhi
   have hL := mul_nonneg (sub_nonneg.mpr hlo) (show 0 ≤ l+176929/100000 by linarith)
   have hU := mul_nonneg (sub_nonneg.mpr hhi) (show 0 ≤ 176930/100000+l by linarith)
-  have h₁ : |2-2*l| ≤ 8/5 := by
-    rw [abs_of_nonpos (by linarith)]
-    linarith
-  have h₂ : |2*(l^2-2)| ≤ 12/5 := by
-    rw [abs_le]
-    constructor <;> nlinarith only [hL, hU]
+  have h₁ : |2-2*l| ≤ 8/5 := by grind
+  have h₂ : |2*(l^2-2)| ≤ 12/5 := by grind
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hn : n < 4
@@ -496,7 +475,7 @@ lemma mass_growth (n : ℕ) : (8/5 : ℝ)^n ≤ mass n := by
           nlinarith [pow_nonneg (by norm_num : (0:ℝ) ≤ 8/5) k]
         _ ≤ 2*mass (k+1) + 2*mass k := by
           gcongr
-          · exact ih (k+1) (by omega)
+          · grind
           · exact ih k (by omega)
 
 lemma small_blocks {l δ : ℝ} (hlo : 176929/100000 ≤ l) (hhi : l ≤ 176930/100000)
@@ -572,10 +551,7 @@ lemma defect_initial (m δ C : ℝ) (k : ℕ) (hδ : 0 ≤ δ) (hC : 0 ≤ C)
           simp only [List.length_append, Nat.cast_add]
           ring
 
-lemma bit_counts (w : List Bool) : w.count false + w.count true = w.length := by
-  induction w with
-  | nil => rfl
-  | cons x xs ih => cases x <;> simp <;> omega
+lemma bit_counts (w : List Bool) : w.count false + w.count true = w.length := by grind
 
 lemma either_defect (m : ℝ) (hm : 2 ≤ m) (bit : Bool) (w : List Bool) :
     |(w.length : ℝ) - (if bit then m else m/(m-1))*(w.count bit : ℝ)| ≤ |defect m w| := by

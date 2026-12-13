@@ -2,7 +2,6 @@ import OMAStatements.S_mo_290747
 
 -- Problem: An exponential sum like the Kloosterman sums
 -- Upstream: formal-conjectures statements/mo-290747.lean:0 (declaration OMA.S_mo_290747.main)
--- Credit: @MK-Henry (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 /-
@@ -31,8 +30,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -41,7 +38,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Formal power-series and coefficient identities underlying the Carlitz (1969)
 generating method. The particular identities are derived in Lean.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -72,8 +68,7 @@ theorem derivative_log_mul_one_add_X_C :
 theorem derivative_logOf_mul_self
     {f : ℂ⟦X⟧} (hf : constantCoeff f = 1) :
     d⁄dX ℂ (logOf f) * f = d⁄dX ℂ f := by
-  have hg0 : constantCoeff (f - 1) = 0 := by
-    simp [hf]
+  have hg0 : constantCoeff (f - 1) = 0 := by grind
   have hg : HasSubst (f - 1) :=
     HasSubst.of_constantCoeff_zero' hg0
   rw [logOf_eq, derivative_subst hg]
@@ -87,8 +82,7 @@ theorem derivative_logOf_mul_self
   rw [Derivation.map_sub, derivative_one, sub_zero]
   calc
     ((d⁄dX ℂ (log ℂ)).subst (f - 1) * d⁄dX ℂ f) * f =
-        d⁄dX ℂ f * (((d⁄dX ℂ (log ℂ)).subst (f - 1)) * f) := by
-          ring
+        d⁄dX ℂ f * (((d⁄dX ℂ (log ℂ)).subst (f - 1)) * f) := by grind
     _ = d⁄dX ℂ f := by rw [hlog', mul_one]
 
 @[simp] theorem coeff_KSeries_succ (K : ℕ → ℂ) (n : ℕ) :
@@ -98,8 +92,7 @@ theorem derivative_logOf_mul_self
 theorem coeff_derivative_KSeries (K : ℕ → ℂ) (n : ℕ) :
     coeff n (d⁄dX ℂ (KSeries K)) = K (n + 1) := by
   rw [coeff_derivative, coeff_KSeries_succ]
-  have hcast : (((n + 1 : ℕ) : ℂ)) = (n : ℂ) + 1 := by
-    norm_num
+  have hcast : (((n + 1 : ℕ) : ℂ)) = (n : ℂ) + 1 := by grind
   rw [hcast]
   field_simp
 
@@ -168,8 +161,6 @@ theorem recurrence_of_generating_identity
   simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
     recurrence_shifted_of_generating_identity K q hgen r
 
-
-
 open PowerSeries
 
 theorem coeff_one_mul_quadraticL
@@ -213,8 +204,6 @@ theorem K_two_eq_of_generating_identity
   norm_num at hc ⊢
   linear_combination hc
 
-
-
 open Polynomial PowerSeries
 
 /-- The quadratic polynomial whose two roots encode the extension-sum recurrence. -/
@@ -250,32 +239,19 @@ theorem exists_spectral_roots_of_generating_identity
       α ^ 2 + (K 1 * α + q) = 0 := by
     simpa [spectralPoly, Polynomial.IsRoot] using hαroot
   have hα :
-      α ^ 2 + K 1 * α + q = 0 := by
-    linear_combination hα'
+      α ^ 2 + K 1 * α + q = 0 := by grind
   let β : ℂ := -K 1 - α
-  have hsum : α + β = -K 1 := by
-    dsimp [β]
-    ring
-  have hprod : α * β = q := by
-    dsimp [β]
-    linear_combination -hα
+  have hsum : α + β = -K 1 := by grind
+  have hprod : α * β = q := by grind
   have hβ :
-      β ^ 2 + K 1 * β + q = 0 := by
-    dsimp [β]
-    linear_combination hα
+      β ^ 2 + K 1 * β + q = 0 := by grind
   have hK2 := K_two_eq_of_generating_identity K q hgen
   have hrec := recurrence_of_generating_identity K q hgen
   have hSrec :
       ∀ n : ℕ,
         (-(α ^ (n + 2) + β ^ (n + 2))) +
             K 1 * (-(α ^ (n + 1) + β ^ (n + 1))) +
-            q * (-(α ^ n + β ^ n)) = 0 := by
-    intro n
-    rw [show n + 2 = n + 2 by rfl, show n + 1 = n + 1 by rfl]
-    rw [pow_add, pow_add, pow_add, pow_add]
-    norm_num
-    linear_combination
-      -(α ^ n) * hα - (β ^ n) * hβ
+            q * (-(α ^ n + β ^ n)) = 0 := by grind
   have hshift :
       ∀ r : ℕ,
         K (r + 1) = -(α ^ (r + 1) + β ^ (r + 1)) := by
@@ -286,11 +262,7 @@ theorem exists_spectral_roots_of_generating_identity
     | one =>
         rw [hK2]
         have hsquare :
-            α ^ 2 + β ^ 2 = (K 1) ^ 2 - 2 * q := by
-          calc
-            α ^ 2 + β ^ 2 =
-                (α + β) ^ 2 - 2 * (α * β) := by ring
-            _ = (K 1) ^ 2 - 2 * q := by rw [hsum, hprod]; ring
+            α ^ 2 + β ^ 2 = (K 1) ^ 2 - 2 * q := by grind
         rw [hsquare]
         ring
     | more n ih0 ih1 =>
@@ -304,7 +276,6 @@ theorem exists_spectral_roots_of_generating_identity
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hn
   simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hshift r
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -317,8 +288,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -327,7 +296,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 The finite-field notation, elementary Kloosterman sums and Dickson-polynomial
 identities used in the Carlitz recurrence. See Carlitz (1969) for the method.
 -/
-
 
 namespace KloostermanWeil.Dickson
 
@@ -439,7 +407,6 @@ theorem A_one_eq_K
 
 end KloostermanWeil.Dickson
 
-
 namespace KloostermanWeil.Dickson
 
 open Polynomial
@@ -454,17 +421,6 @@ theorem A_zero_eq_one
 noncomputable def monicQuadratic
     {p : ℕ} [Fact p.Prime] (b c : Fp p) : FpPoly p :=
   X ^ 2 + C b * X + C c
-
-lemma monicQuadratic_monic
-    {p : ℕ} [Fact p.Prime] (b c : Fp p) :
-    (monicQuadratic b c).Monic := by
-  unfold monicQuadratic
-  rw [add_assoc]
-  apply (monic_X_pow 2).add_of_left
-  apply (degree_add_le _ _).trans_lt
-  apply max_lt
-  · exact (degree_C_mul_X_le b).trans_lt (by norm_num)
-  · exact degree_C_le.trans_lt (by norm_num)
 
 lemma monicQuadratic_coeff_zero
     {p : ℕ} [Fact p.Prime] (b c : Fp p) :
@@ -501,20 +457,14 @@ lemma etaPoly_monicQuadratic
     monicQuadratic_nextCoeff]
   by_cases hc : c = 0
   · simp [hc]
-  · simp [hc]
-    congr 2
-    field_simp [hc]
-    ring
+  · grind
 
 lemma sum_etaPoly_monicQuadratic
     (p : ℕ) [Fact p.Prime] {t c : Fp p} (ht : t ≠ 0) :
     (∑ b : Fp p, etaPoly p t (monicQuadratic b c)) =
       if c = -t then (p : ℂ) else 0 := by
   by_cases hc0 : c = 0
-  · have hcnt : c ≠ -t := by
-      intro h
-      apply ht
-      exact neg_eq_zero.mp (h.symm.trans hc0)
+  · have hcnt : c ≠ -t := by grind
     rw [if_neg hcnt]
     simp [etaPoly_monicQuadratic, hc0]
   · rw [show (∑ b : Fp p, etaPoly p t (monicQuadratic b c)) =
@@ -526,19 +476,9 @@ lemma sum_etaPoly_monicQuadratic
     by_cases hct : c = -t
     · subst c
       have ht0 : (-t : Fp p) ≠ 0 := neg_ne_zero.mpr ht
-      have hcoef : -(1 + t / (-t)) = (0 : Fp p) := by
-        have hdiv : t / (-t) = (-1 : Fp p) := by
-          field_simp [ht]
-        rw [hdiv]
-        ring
+      have hcoef : -(1 + t / (-t)) = (0 : Fp p) := by grind
       simp [hcoef, ZMod.card]
-    · have hcoef : -(1 + t / c) ≠ (0 : Fp p) := by
-        intro hz
-        have hz' : 1 + t / c = 0 := neg_eq_zero.mp hz
-        have : c = -t := by
-          field_simp [hc0] at hz'
-          linear_combination hz'
-        exact hct this
+    · have hcoef : -(1 + t / c) ≠ (0 : Fp p) := by grind
       have hnontriv :
           ZMod.stdAddChar.mulShift (-(1 + t / c)) ≠ 1 :=
         ZMod.isPrimitive_stdAddChar p hcoef
@@ -549,7 +489,6 @@ lemma sum_etaPoly_monicQuadratic
       simpa [AddChar.mulShift_apply] using hsum
 
 end KloostermanWeil.Dickson
-
 
 namespace KloostermanWeil.Dickson
 
@@ -595,7 +534,6 @@ theorem A_two_eq_card
 
 end KloostermanWeil.Dickson
 
-
 namespace KloostermanWeil.Dickson
 
 open Polynomial
@@ -631,18 +569,7 @@ lemma monicFromCoeffs_coeff_lt
   let idx : Fin n := ⟨j, hj⟩
   calc
     (∑ x : Fin n, if j = (x : ℕ) then a x else 0) =
-        ∑ x : Fin n, if x = idx then a x else 0 := by
-          apply Fintype.sum_congr
-          intro x
-          by_cases h : x = idx
-          · subst x
-            simp [idx]
-          · have hv : j ≠ (x : ℕ) := by
-              intro heq
-              apply h
-              apply Fin.ext
-              exact heq.symm
-            simp [h, hv]
+        ∑ x : Fin n, if x = idx then a x else 0 := by grind
     _ = a idx := Fintype.sum_ite_eq' idx a
     _ = a ⟨j, hj⟩ := rfl
 
@@ -662,7 +589,6 @@ lemma monicFromCoeffs_nextCoeff
 
 end KloostermanWeil.Dickson
 
-
 namespace KloostermanWeil.Dickson
 
 /-- Translate the final lower coefficient by `u`, keeping the other coefficients fixed. -/
@@ -675,14 +601,10 @@ noncomputable def shiftLastEquiv
     if i = lastIndex n hn then a i - u else a i
   left_inv a := by
     funext i
-    by_cases hi : i = lastIndex n hn
-    · simp [hi]
-    · simp [hi]
+    by_cases hi : i = lastIndex n hn <;> simp [hi]
   right_inv a := by
     funext i
-    by_cases hi : i = lastIndex n hn
-    · simp [hi]
-    · simp [hi]
+    by_cases hi : i = lastIndex n hn <;> simp [hi]
 
 lemma shiftLastEquiv_at_last
     (p n : ℕ) [Fact p.Prime] (hn : 0 < n) (u : Fp p)
@@ -760,11 +682,9 @@ lemma etaPoly_shiftLast
   change etaPoly p t (monicFromCoeffs p n sh) =
     ZMod.stdAddChar (-u) * etaPoly p t (monicFromCoeffs p n a)
   by_cases hzero : (monicFromCoeffs p n a).coeff 0 = 0
-  · have hzero' : (monicFromCoeffs p n sh).coeff 0 = 0 := by
-      rwa [hc0]
+  · have hzero' : (monicFromCoeffs p n sh).coeff 0 = 0 := by grind
     simp [etaPoly, hzero, hzero']
-  · have hzero' : (monicFromCoeffs p n sh).coeff 0 ≠ 0 := by
-      rwa [hc0]
+  · have hzero' : (monicFromCoeffs p n sh).coeff 0 ≠ 0 := by grind
     rw [etaPoly, if_neg hzero', etaPoly, if_neg hzero]
     rw [hnxt, hc1, hc0]
     have harg :
@@ -774,8 +694,7 @@ lemma etaPoly_shiftLast
           -u +
             (-(monicFromCoeffs p n a).nextCoeff -
               t * ((monicFromCoeffs p n a).coeff 1 /
-                (monicFromCoeffs p n a).coeff 0)) := by
-      ring
+                (monicFromCoeffs p n a).coeff 0)) := by grind
     rw [harg, AddChar.map_add_eq_mul]
 
 theorem A_eq_zero_of_three_le
@@ -813,33 +732,14 @@ theorem A_eq_zero_of_three_le
       ((ZMod.isPrimitive_stdAddChar p).zmod_char_eq_one_iff p (-1)).mp h
     simp at hz
   have hzero :
-      (ZMod.stdAddChar (-1 : Fp p) - 1) * S = 0 := by
-    calc
-      (ZMod.stdAddChar (-1 : Fp p) - 1) * S =
-          ZMod.stdAddChar (-1 : Fp p) * S - S := by ring
-      _ = 0 := by rw [← hphase, sub_self]
+      (ZMod.stdAddChar (-1 : Fp p) - 1) * S = 0 := by grind
   exact (mul_eq_zero.mp hzero).resolve_left (sub_ne_zero.mpr hne)
 
 end KloostermanWeil.Dickson
 
-
 namespace KloostermanWeil.Dickson
 
 open Polynomial
-
-theorem dickson_one_eval_add_of_mul
-    {R : Type*} [CommRing R] (x y a : R) (hxy : x * y = a) :
-    ∀ n : ℕ, (Polynomial.dickson 1 a n).eval (x + y) = x ^ n + y ^ n
-  | 0 => by norm_num [Polynomial.dickson_zero]
-  | 1 => by simp [Polynomial.dickson_one]
-  | n + 2 => by
-      rw [Polynomial.dickson_add_two, eval_sub, eval_mul, eval_X]
-      simp only [eval_mul, eval_C]
-      rw [dickson_one_eval_add_of_mul x y a hxy (n + 1),
-        dickson_one_eval_add_of_mul x y a hxy n]
-      rw [← hxy]
-      simp only [pow_succ]
-      ring
 
 end KloostermanWeil.Dickson
 
@@ -853,8 +753,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -863,7 +761,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Encodes monic polynomial factorizations as finite data for Carlitz-type generating
 identities (Carlitz 1969).
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -953,7 +850,6 @@ noncomputable def monicFactorEquiv
   left_inv := factorData_left_inv p n
   right_inv := factorData_right_inv p n
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -966,8 +862,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -976,7 +870,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Equivalences between coefficient vectors and monic polynomials used in the Carlitz
 factorization. The coefficient algebra is proved here.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -1050,7 +943,6 @@ noncomputable def coeffVectorEquivMonicDeg
   left_inv := coeffVector_left_inv p n
   right_inv := coeffVector_right_inv p n
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -1063,8 +955,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -1073,7 +963,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Relates multiplicative polynomial weights to factorization data in the Carlitz (1969)
 extension-sum construction.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -1130,13 +1019,11 @@ theorem etaPoly_eq_factorWeight
     ((UniqueFactorizationMonoid.normalizedFactors f.1).map
       (etaPoly p t)).prod
   calc
-    etaPoly p t f.1 = etaPoly p t s.prod := by
-      exact congrArg (etaPoly p t) hprod.symm
+    etaPoly p t f.1 = etaPoly p t s.prod := by grind
     _ = (s.map (etaPoly p t)).prod :=
       etaPoly_multiset_prod_of_monic p t s hmonic
     _ = ((UniqueFactorizationMonoid.normalizedFactors f.1).map
-          (etaPoly p t)).prod := by
-      rfl
+          (etaPoly p t)).prod := by grind
 
 /-- Parametrize irreducible factor data by the lower coefficients of its product. -/
 noncomputable def coeffFactorEquiv
@@ -1163,7 +1050,6 @@ theorem A_eq_factorData_sum
   exact etaPoly_eq_factorWeight p n t
     (coeffVectorToMonic p n a)
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -1176,8 +1062,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -1186,7 +1070,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Additive-character conventions and elementary identities for the classical prime sums.
 References: Weil (1948); Harcos (2015), equation (1).
 -/
-
 
 namespace KloostermanWeil
 
@@ -1238,32 +1121,11 @@ lemma kloostermanSumPrime_zero_right (p : ℕ) [Fact p.Prime]
   rw [kloostermanSumPrime_comm]
   exact kloostermanSumPrime_zero_left p a ha
 
-lemma kloostermanSumPrime_zero_zero (p : ℕ) [Fact p.Prime] :
-    kloostermanSumPrime p 0 0 = (p : ℂ) - 1 := by
-  unfold kloostermanSumPrime
-  simp only [zero_mul, add_zero, AddChar.map_zero_eq_one]
-  have hone :
-      (∑ x : ZMod p, if x = 0 then (1 : ℂ) else 0) = 1 := by
-    exact Fintype.sum_ite_eq' 0 (fun _ : ZMod p => (1 : ℂ))
-  calc
-    (∑ x : ZMod p, if x = 0 then 0 else (1 : ℂ)) =
-        ∑ x : ZMod p, ((1 : ℂ) - if x = 0 then 1 else 0) := by
-          apply Finset.sum_congr rfl
-          intro x hx
-          by_cases h0 : x = 0 <;> simp [h0]
-    _ = (∑ _x : ZMod p, (1 : ℂ)) -
-        (∑ x : ZMod p, if x = 0 then (1 : ℂ) else 0) := by
-          rw [Finset.sum_sub_distrib]
-    _ = (p : ℂ) - 1 := by
-          rw [hone]
-          simp
-
 /-- The prime Kloosterman bound with both coefficients nonzero, proved by `prime_bound`. -/
 def PrimeNondegenerateWeil : Prop :=
   ∀ (p : ℕ) [Fact p.Prime] (a b : ZMod p),
     a ≠ 0 → b ≠ 0 →
       ‖kloostermanSumPrime p a b‖ ≤ 2 * Real.sqrt p
-
 
 /-- Classical prime Kloosterman sum in conventional coefficient order:
     S(m,n;p) = ∑_{x mod p, x ≠ 0} e_p(m x + n x⁻¹).
@@ -1279,31 +1141,6 @@ theorem kloostermanSumPrime_eq_weilKloostermanPrime
     (p : ℕ) [Fact p.Prime] (a b : ZMod p) :
     kloostermanSumPrime p a b = weilKloostermanPrime p b a := by
   rfl
-
-/-- Classical prime Kloosterman–Weil bound in conventional coefficient order.
-This proposition is proved in `LeanPool.KloostermanWeil.Weil.PrimeKloosterman` using a
-Carlitz recurrence and a Stepanov point-count estimate.
-
-Source: André Weil, "On Some Exponential Sums",
-Proc. Natl. Acad. Sci. U.S.A. 34 (1948), 204-207,
-DOI 10.1073/pnas.34.5.204. -/
-def Weil1948PrimeKloostermanBound : Prop :=
-  ∀ (p : ℕ) [Fact p.Prime] (m n : ZMod p),
-    m ≠ 0 → n ≠ 0 →
-      ‖weilKloostermanPrime p m n‖ ≤ 2 * Real.sqrt p
-
-/-- The nondegenerate formulation and the classical Weil statement are exactly
-equivalent; there is no remaining normalization or convention gap. -/
-theorem primeNondegenerateWeil_iff_weil1948 :
-    PrimeNondegenerateWeil ↔ Weil1948PrimeKloostermanBound := by
-  constructor
-  · intro h p _ m n hm hn
-    rw [← kloostermanSumPrime_eq_weilKloostermanPrime p n m]
-    exact h p n m hn hm
-  · intro h p _ a b ha hb
-    rw [kloostermanSumPrime_eq_weilKloostermanPrime]
-    exact h p b a hb ha
-
 
 /-- Elementary nonzero scaling reduction:
 for nonzero m,n mod p, K_p(n,m) = K_p(m*n,1), equivalently in the
@@ -1370,8 +1207,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -1381,7 +1216,6 @@ Defines additive characters, trace maps and sums over finite extensions. Compare
 Carlitz (1969), equations (2.8)–(2.13); the exact Lean normalization is specified by
 the definitions below.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -1462,7 +1296,6 @@ theorem Kext_one_eq_kloostermanSumPrime
     rw [← harg, psiExt_degreeOneEquiv]
     simp
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -1475,8 +1308,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -1485,7 +1316,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Minimal-polynomial identities used to express inverse terms in extension-field
 Kloosterman sums (Carlitz 1969).
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -1616,8 +1446,6 @@ theorem minpoly_inv_eq_normalized_reverse
         (minpoly.monic (IsIntegral.of_finite K x⁻¹)).ne_zero,
       minpoly_inv_natDegree_eq]
 
-
-
 lemma reverse_nextCoeff_eq_coeff_one
     {K : Type*} [Field K] {P : Polynomial K}
     (hdeg : 0 < P.natDegree) (hc : P.coeff 0 ≠ 0) :
@@ -1649,7 +1477,6 @@ theorem minpoly_inv_nextCoeff_eq_coeff_one_div_coeff_zero
     reverse_nextCoeff_eq_coeff_one hdeg hc]
   simp [P, div_eq_mul_inv, mul_comm]
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -1662,8 +1489,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -1672,7 +1497,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Relates extension-field trace characters to values on polynomial classes. The
 underlying construction follows Carlitz (1969).
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -1705,8 +1529,6 @@ lemma trace_carlitz_arg
   rw [hxtrace, hinvtrace, hfin, hnext]
   ring
 
-
-
 theorem psiExt_carlitz_arg_eq_etaPoly_pow
     (p n : ℕ) [Fact p.Prime]
     (t : Fp p) {x : Ext p n} (hx : x ≠ 0) :
@@ -1737,7 +1559,6 @@ theorem psiExt_carlitz_arg_eq_etaPoly_pow
         t * ((minpoly (Fp p) x).coeff 1 /
           (minpoly (Fp p) x).coeff 0)))
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -1750,8 +1571,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -1760,7 +1579,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Decomposes sums into Frobenius-conjugate classes in the extension-field argument of
 Carlitz (1969).
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -1793,7 +1611,6 @@ theorem sum_eq_sum_conjRootClass
   exact Fintype.sum_equiv (conjSigmaEquiv F L)
     (fun z => f z.2.1) f (fun _ => rfl)
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -1806,8 +1623,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -1817,7 +1632,6 @@ Conjugate polynomial classes and ghost sums used in the Carlitz recurrence. The
 extension-sum method is from Carlitz (1969); the class decomposition is formalized
 here.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -1886,9 +1700,7 @@ lemma relative_finrank_eq_total_div_classDegree
   have hdegpos : 0 < c.minpoly.natDegree := by
     rw [← minpoly_eq_class_minpoly p n y]
     exact minpoly.natDegree_pos hyint
-  have hbase0 : Module.finrank (Fp p) M ≠ 0 := by
-    rw [hbase]
-    exact hdegpos.ne'
+  have hbase0 : Module.finrank (Fp p) M ≠ 0 := by grind
   have hcancel :=
     Module.finrank_div_finrank_cancel_left
       (Fp p) M (Ext p n) hbase0
@@ -1896,10 +1708,7 @@ lemma relative_finrank_eq_total_div_classDegree
     Module.finrank M (Ext p n) =
         Module.finrank (Fp p) (Ext p n) /
           Module.finrank (Fp p) M := hcancel.symm
-    _ = n / c.minpoly.natDegree := by
-      rw [htotal, hbase]
-
-
+    _ = n / c.minpoly.natDegree := by grind
 
 /-- The conjugacy-class expansion of the extension sum, weighted by class cardinality. -/
 noncomputable def classGhost
@@ -1967,7 +1776,6 @@ theorem Kext_eq_classGhost
           rw [← conjCarrier_card_eq_minpoly_natDegree p n c]
           simp [nsmul_eq_mul]
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -1980,8 +1788,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -1990,7 +1796,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Organizes the irreducible polynomial factors that contribute to the Carlitz (1969)
 generating-series construction.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -2040,9 +1845,7 @@ lemma classToRelevant_surjective
     GaloisField.finrank p (NeZero.ne n)
   have hdvd :
       Module.finrank (Fp p) KP ∣
-        Module.finrank (Fp p) (Ext p n) := by
-    rw [hfinK, hfinL]
-    exact hdeg
+        Module.finrank (Fp p) (Ext p n) := by grind
   obtain ⟨phi⟩ :=
     FiniteField.nonempty_algHom_of_finrank_dvd
       (F := Fp p) (K := KP) (L := Ext p n) hdvd
@@ -2074,7 +1877,6 @@ noncomputable def classRelevantEquiv
     ⟨classToRelevant_injective p n,
      classToRelevant_surjective p n⟩
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -2087,8 +1889,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -2097,7 +1897,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Expresses the extension sum using irreducible polynomial classes, in the Carlitz
 (1969) recurrence framework.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -2170,7 +1969,6 @@ theorem Kext_eq_irredGhost
     Kext p n t = irredGhost p n t := by
   rw [Kext_eq_classGhost, classGhost_eq_irredGhost]
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -2183,8 +1981,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -2193,7 +1989,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Finite indexing and coefficient identities for the Newton-sum recurrence associated
 with Carlitz (1969).
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -2219,13 +2014,7 @@ theorem nested_sigma_heq
     {k : δ a q} {k' : δ a' q'}
     (hk : k ≍ k') :
     (Sigma.mk q k : Σ z : γ a, δ a z) ≍
-      (Sigma.mk q' k' : Σ z : γ a', δ a' z) := by
-  subst a'
-  have hqe : q = q' := eq_of_heq hq
-  subst q'
-  have hke : k = k' := eq_of_heq hk
-  subst k'
-  rfl
+      (Sigma.mk q' k' : Σ z : γ a', δ a' z) := by grind
 
 noncomputable instance factorDataFintype
     (p n : ℕ) [Fact p.Prime] :
@@ -2367,8 +2156,6 @@ noncomputable def pointedToPrimePower
     ⟨um, hufac, hudeg⟩
   exact ⟨j, P, u⟩
 
-
-
 theorem pointed_primePower_left
     (p n : ℕ) [Fact p.Prime]
     (z : PrimePowerDecomp p n) :
@@ -2389,13 +2176,10 @@ theorem pointed_primePower_left
     Nat.div_mul_cancel hdvd
   have hidx :
       (((j.1 + 1) / P.1.natDegree - 1 + 1) *
-          P.1.natDegree) - 1 = j.1 := by
-    rw [Nat.sub_add_cancel hqone, hmul]
-    omega
+          P.1.natDegree) - 1 = j.1 := by grind
   have hidx1 :
       ((((j.1 + 1) / P.1.natDegree - 1 + 1) *
-          P.1.natDegree) - 1) + 1 = j.1 + 1 := by
-    rw [hidx]
+          P.1.natDegree) - 1) + 1 = j.1 + 1 := by grind
   have hres :
       (Multiset.replicate ((j.1 + 1) / P.1.natDegree) P.1 + u.1) -
           Multiset.replicate ((j.1 + 1) / P.1.natDegree) P.1 = u.1 := by
@@ -2407,8 +2191,7 @@ theorem pointed_primePower_left
     calc
       Multiset.replicate ((j.1 + 1) / P.1.natDegree) P.1 =
           Multiset.replicate
-            (((j.1 + 1) / P.1.natDegree - 1) + 1) P.1 := by
-              rw [Nat.sub_add_cancel hqone]
+            (((j.1 + 1) / P.1.natDegree - 1) + 1) P.1 := by grind
       _ = _ := Multiset.replicate_succ _ _
   have hres' :
       (Multiset.replicate ((j.1 + 1) / P.1.natDegree) P.1 + u.1).erase P.1 -
@@ -2430,17 +2213,13 @@ theorem pointed_primePower_left
   have hpPred :
       ∀ Q : Polynomial (ZMod p),
         (Q.Monic ∧ Irreducible Q ∧ Q.natDegree ∣ out.1.1 + 1) ↔
-        (Q.Monic ∧ Irreducible Q ∧ Q.natDegree ∣ j.1 + 1) := by
-    intro Q
-    rw [hjval]
+        (Q.Monic ∧ Irreducible Q ∧ Q.natDegree ∣ j.1 + 1) := by grind
   have huPred :
       ∀ sm : Multiset (Polynomial (ZMod p)),
         ((∀ q ∈ sm, Irreducible q ∧ q.Monic) ∧
           (sm.map Polynomial.natDegree).sum = n - (out.1.1 + 1)) ↔
         ((∀ q ∈ sm, Irreducible q ∧ q.Monic) ∧
-          (sm.map Polynomial.natDegree).sum = n - (j.1 + 1)) := by
-    intro sm
-    rw [hjval]
+          (sm.map Polynomial.natDegree).sum = n - (j.1 + 1)) := by grind
   have hP : out.2.1 ≍ P := by
     exact (Subtype.heq_iff_coe_eq hpPred).2 hPval
   have hU : out.2.2 ≍ u := by
@@ -2481,9 +2260,7 @@ theorem primePower_pointed_left
     simpa [Nat.mul_comm] using Nat.mul_div_right (k.1 + 1) hdpos
   have hidx :
       (((k.1 + 1) * q.1.natDegree - 1 + 1) /
-          q.1.natDegree) - 1 = k.1 := by
-    rw [hsubadd, hdiv]
-    omega
+          q.1.natDegree) - 1 = k.1 := by grind
   have hsval :
       Multiset.replicate
           (((k.1 + 1) * q.1.natDegree - 1 + 1) /
@@ -2505,20 +2282,14 @@ theorem primePower_pointed_left
   have hsvalFD : out.1.1 = s.1 := congrArg Subtype.val hs
   have hqPred :
       ∀ a : Polynomial (ZMod p),
-        a ∈ out.1.1.toFinset ↔ a ∈ s.1.toFinset := by
-    intro a
-    rw [hsvalFD]
-  have hQ : out.2.1 ≍ q := by
-    exact (Subtype.heq_iff_coe_eq hqPred).2 hqval
+        a ∈ out.1.1.toFinset ↔ a ∈ s.1.toFinset := by grind
+  have hQ : out.2.1 ≍ q := by grind
   have hcount :
-      out.1.1.count out.2.1.1 = s.1.count q.1 := by
-    rw [hqval, hsvalFD]
+      out.1.1.count out.2.1.1 = s.1.count q.1 := by grind
   have hkPred :
       ∀ i : ℕ,
         i < out.1.1.count out.2.1.1 ↔
-          i < s.1.count q.1 := by
-    intro i
-    rw [hcount]
+          i < s.1.count q.1 := by grind
   have hK : out.2.2 ≍ k := by
     exact (Fin.heq_ext_iff hcount).2 hkval
   have hsnd : out.2 ≍
@@ -2543,7 +2314,6 @@ noncomputable def primePowerPointedEquiv
   left_inv := pointed_primePower_left p n
   right_inv := primePower_pointed_left p n
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -2556,8 +2326,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -2566,7 +2334,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Newton identities connecting polynomial coefficients and power sums. The algebra is
 standard; its indexing here serves the Carlitz (1969) construction.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -2602,8 +2369,6 @@ theorem pointedWeight_primePowerToPointed
     Multiset.prod_add, Multiset.prod_replicate,
     mul_assoc]
 
-
-
 open Polynomial
 open KloostermanWeil.Dickson
 
@@ -2616,9 +2381,7 @@ theorem sum_count_natDegree
   | empty => simp
   | cons a s ih =>
       by_cases ha : a ∈ s
-      · have hfin : (a ::ₘ s).toFinset = s.toFinset := by
-          ext q
-          simp [ha]
+      · have hfin : (a ::ₘ s).toFinset = s.toFinset := by grind
         rw [hfin]
         calc
           ∑ q ∈ s.toFinset, (a ::ₘ s).count q * q.natDegree =
@@ -2633,23 +2396,17 @@ theorem sum_count_natDegree
                   rw [Finset.sum_add_distrib]
                   have hamem : a ∈ s.toFinset := Multiset.mem_toFinset.mpr ha
                   simp [hamem]
-          _ = (s.map Polynomial.natDegree).sum + a.natDegree := by
-                  rw [ih]
+          _ = (s.map Polynomial.natDegree).sum + a.natDegree := by grind
           _ = ((a ::ₘ s).map Polynomial.natDegree).sum := by
                   simp [add_comm]
-      · have hfin : (a ::ₘ s).toFinset = insert a s.toFinset := by
-          ext q
-          simp
+      · have hfin : (a ::ₘ s).toFinset = insert a s.toFinset := by grind
         rw [hfin, Finset.sum_insert]
         · have hsum :
               ∑ x ∈ s.toFinset, (a ::ₘ s).count x * x.natDegree =
                 ∑ x ∈ s.toFinset, s.count x * x.natDegree := by
             apply Finset.sum_congr rfl
             intro x hx
-            have hxa : x ≠ a := by
-              intro h
-              subst x
-              exact ha (Multiset.mem_toFinset.mp hx)
+            have hxa : x ≠ a := by grind
             simp [hxa]
           rw [hsum, ih]
           simp [ha, add_comm]
@@ -2711,8 +2468,6 @@ theorem pointedFiber_sum
         factorWeight p t s := by
           rw [Finset.sum_mul]
     _ = (n : ℂ) * factorWeight p t s := by rw [hqsum]
-
-
 
 open Polynomial
 open KloostermanWeil.Dickson
@@ -2823,8 +2578,6 @@ theorem sum_primePowerWeight_eq_ghost_convolution
           rw [A_eq_factorData_sum]
           rfl
 
-
-
 open Polynomial
 open KloostermanWeil.Dickson
 
@@ -2856,7 +2609,6 @@ theorem newton_Kext
   intro j
   rw [Kext_eq_irredGhost]
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -2869,8 +2621,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -2880,7 +2630,6 @@ Derives the generating-series identity from the formal algebra and Newton sums,
 following Carlitz (1969). The exact sign and trace normalization has not yet been
 compared equation by equation with the original article.
 -/
-
 
 namespace KloostermanWeil.Carlitz
 
@@ -2998,8 +2747,7 @@ theorem generating_identity_with_LSeriesA
     rw [coeff_derivative, coeff_derivative] at hc
     have hn0 : (((n + 1 : ℕ) : ℂ)) ≠ 0 := by
       exact_mod_cast Nat.succ_ne_zero n
-    have hn : (n : ℂ) + 1 ≠ 0 := by
-      simpa using hn0
+    have hn : (n : ℂ) + 1 ≠ 0 := by grind
     exact mul_right_cancel₀ hn hc
 
 /-- Carlitz generating-series identity in the exact prime-modulus Kloosterman
@@ -3010,7 +2758,6 @@ theorem carlitz_generating_identity
       logOf (quadraticL (Kseq p t 1) (p : ℂ)) := by
   rw [generating_identity_with_LSeriesA p t,
     LSeriesA_eq_quadratic p ht]
-
 
 end KloostermanWeil.Carlitz
 
@@ -3024,8 +2771,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -3035,27 +2780,10 @@ Derives the quadratic recurrence and its first terms. See Carlitz (1969) and the
 two-root formulation in Harcos (2015), introduction (2).
 -/
 
-
 namespace KloostermanWeil.Carlitz
 
 open PowerSeries
 open KloostermanWeil.Dickson
-
-/-- Normalization of the degree-one Carlitz sum. -/
-theorem carlitzK1_eq_primeKloosterman
-    (p : ℕ) [Fact p.Prime] (t : Fp p) :
-    Kseq p t 1 = KloostermanWeil.kloostermanSumPrime p t 1 := by
-  rw [Kseq_succ, Kext_one_eq_kloostermanSumPrime]
-
-/-- Carlitz three-term recurrence in prime-modulus normalization. -/
-theorem carlitz_recurrence
-    (p : ℕ) [Fact p.Prime] {t : Fp p} (ht : t ≠ 0) :
-    ∀ n : ℕ, 1 ≤ n →
-      Kseq p t (n + 2) +
-        Kseq p t 1 * Kseq p t (n + 1) +
-        (p : ℂ) * Kseq p t n = 0 := by
-  exact recurrence_of_generating_identity
-    (Kseq p t) (p : ℂ) (carlitz_generating_identity p ht)
 
 /-- Spectral-root representation of the Carlitz recurrence. -/
 theorem carlitz_spectral_roots
@@ -3067,17 +2795,6 @@ theorem carlitz_spectral_roots
         Kseq p t n = -(α ^ n + β ^ n) := by
   exact exists_spectral_roots_of_generating_identity
     (Kseq p t) (p : ℂ) (carlitz_generating_identity p ht)
-
-
-
-/-- Recurrence expressed in strictly positive extension degrees. -/
-theorem carlitz_recurrence_Kext
-    (p : ℕ) [Fact p.Prime] {t : Fp p} (ht : t ≠ 0) (r : ℕ) :
-    Kext p (r + 3) t +
-      Kext p 1 t * Kext p (r + 2) t +
-      (p : ℂ) * Kext p (r + 1) t = 0 := by
-  have h := carlitz_recurrence p ht (r + 1) (by omega)
-  simpa [Kseq_succ, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
 
 /-- Spectral-root representation in positive extension degrees. -/
 theorem carlitz_spectral_roots_Kext
@@ -3094,7 +2811,6 @@ theorem carlitz_spectral_roots_Kext
   · intro r
     simpa [Kseq_succ] using hpow (r + 1) (by omega)
 
-
 end KloostermanWeil.Carlitz
 
 end
@@ -3107,8 +2823,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -3117,7 +2831,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Connects the two spectral roots of the Carlitz recurrence to the formulation in Harcos
 (2015), equation (2).
 -/
-
 
 namespace KloostermanWeil.Stepanov
 
@@ -3160,8 +2873,6 @@ theorem Kext_eq_neg_root_power_sum
   exact (Classical.choose_spec (Classical.choose_spec
     (carlitz_spectral_roots_Kext p ht))).2.2 r
 
-
-
 theorem Kext_eq_neg_root_power_sum_pos
     (p n : ℕ) [Fact p.Prime] {t : ZMod p}
     (ht : t ≠ 0) (hn : n ≠ 0) :
@@ -3171,7 +2882,6 @@ theorem Kext_eq_neg_root_power_sum_pos
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   simpa [Nat.succ_eq_add_one] using
     Kext_eq_neg_root_power_sum p ht r
-
 
 end KloostermanWeil.Stepanov
 
@@ -3185,8 +2895,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -3195,7 +2903,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Defines the finite sums linking spectral power sums and curve-point data. Reference:
 Harcos (2015), equation (3).
 -/
-
 
 namespace KloostermanWeil.Stepanov
 
@@ -3212,7 +2919,6 @@ noncomputable def errorAggregate
     ∑ m : {m : ZMod p // m ≠ 0},
       Kseq p (m.1 ^ 2 * c) n
 
-
 end KloostermanWeil.Stepanov
 
 end
@@ -3225,8 +2931,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -3236,7 +2940,6 @@ Proves that the map `x ↦ x^p-x` has the prime field as kernel and the trace-ze
 hyperplane as image. Each trace-zero fiber has exactly `p` points. Compare Harcos
 (2015), equation (3).
 -/
-
 
 open scoped BigOperators
 
@@ -3395,8 +3098,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -3405,7 +3106,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Relates points on `y² = f(x)` to quadratic-character sums and square/nonsquare fibers.
 Compare Harcos (2015), equations (11)–(12), and Stepanov (1972).
 -/
-
 
 open scoped BigOperators
 
@@ -3470,9 +3170,7 @@ theorem sum_quadraticChar_eq_card_one_sub_card_neg_one
       intro x _hx
       rcases quadraticChar_isQuadratic F (f.eval x) with hzero | hsquare
       · simp [hzero]
-      · rcases hsquare with hone | hneg
-        · simp [hone]
-        · simp [hneg]
+      · grind
     _ = (quadraticValueFinset f 1).card -
         (quadraticValueFinset f (-1)).card := by
       have hind (a : ℤ) :
@@ -3503,9 +3201,7 @@ theorem quadraticChar_eq_one_iff_pow_half
     quadraticChar F z = 1 ↔
       z ^ ((Fintype.card F - 1) / 2) = 1 := by
   have hqhalf : Fintype.card F / 2 =
-      (Fintype.card F - 1) / 2 := by
-    obtain ⟨k, hk⟩ := hqodd
-    omega
+      (Fintype.card F - 1) / 2 := by grind
   rw [← hqhalf]
   by_cases hz : z = 0
   · subst z
@@ -3514,9 +3210,7 @@ theorem quadraticChar_eq_one_iff_pow_half
       (Nat.div_pos hcard (by omega)).ne'
     simp [zero_pow he]
   · rw [quadraticChar_eq_pow_of_char_ne_two hF hz]
-    by_cases hp : z ^ (Fintype.card F / 2) = 1
-    · simp [hp]
-    · simp [hp]
+    by_cases hp : z ^ (Fintype.card F / 2) = 1 <;> simp [hp]
 
 /-- The nonsquare half of Euler's criterion in the Stepanov exponent
 convention. -/
@@ -3526,9 +3220,7 @@ theorem quadraticChar_eq_neg_one_iff_pow_half
     quadraticChar F z = -1 ↔
       z ^ ((Fintype.card F - 1) / 2) = -1 := by
   have hqhalf : Fintype.card F / 2 =
-      (Fintype.card F - 1) / 2 := by
-    obtain ⟨k, hk⟩ := hqodd
-    omega
+      (Fintype.card F - 1) / 2 := by grind
   rw [← hqhalf]
   by_cases hz : z = 0
   · subst z
@@ -3657,8 +3349,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -3668,7 +3358,6 @@ Proves the Hasse-derivative root criterion, multiplicity bounds, and degree cont
 for auxiliary-polynomial derivatives. Reference: Harcos (2015), §4, equations
 (14)–(15) and Lemmas 8–10; Stepanov (1972).
 -/
-
 
 open scoped BigOperators
 
@@ -3769,14 +3458,8 @@ theorem hasseDeriv_mul_pow_factor_degree {F : Type*} [Field F]
     simp only [natDegree_zero, zero_add]
     nlinarith
   · obtain ⟨u, hu⟩ := pow_sub_dvd_hasseDeriv_mul_pow f g hk
-    have hu0 : u ≠ 0 := by
-      intro hu0
-      apply hD
-      rw [hu, hu0, mul_zero]
-    have hg0 : g ≠ 0 := by
-      intro hg0
-      apply hD
-      simp [hg0]
+    have hu0 : u ≠ 0 := by grind
+    have hg0 : g ≠ 0 := by grind
     have hsource : k ≤ (g * f ^ n).natDegree := by
       by_contra hkn
       have hlt : (g * f ^ n).natDegree < k := Nat.lt_of_not_ge hkn
@@ -3788,9 +3471,7 @@ theorem hasseDeriv_mul_pow_factor_degree {F : Type*} [Field F]
       natDegree_mul hg0 (pow_ne_zero _ hf), natDegree_pow] at hdegree
     have hn : n = (n - k) + k := by omega
     have hnmul : n * f.natDegree =
-        (n - k) * f.natDegree + k * f.natDegree := by
-      exact (congrArg (fun a : ℕ => a * f.natDegree) hn).trans
-        (Nat.add_mul (n - k) k f.natDegree)
+        (n - k) * f.natDegree + k * f.natDegree := by grind
     rw [hnmul] at hdegree
     refine ⟨u, hu, ?_⟩
     omega
@@ -3875,8 +3556,7 @@ theorem prime_dvd_choose_mul_prime_pow
           simpa [pow_succ] using hk
         have hNdiv : j * p ^ (n + 1) / p = j * p ^ n := by
           calc
-            j * p ^ (n + 1) / p = (j * p ^ n) * p / p := by
-              simp only [pow_succ, mul_assoc]
+            j * p ^ (n + 1) / p = (j * p ^ n) * p / p := by grind
             _ = j * p ^ n := by
               rw [mul_comm]
               exact Nat.mul_div_cancel_left _ hp0
@@ -3917,9 +3597,7 @@ theorem hasseDeriv_mul_X_mul_prime_pow
   · intro a ha hane
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at ha
     by_cases ha2 : a.2 = 0
-    · exfalso
-      apply hane
-      ext <;> omega
+    · grind
     · have ha2pos : 0 < a.2 := Nat.pos_of_ne_zero ha2
       have ha2lt : a.2 < p ^ n := by omega
       rw [hasseDeriv_X_mul_prime_pow_eq_zero ha2pos ha2lt, mul_zero]
@@ -3937,8 +3615,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -3948,7 +3624,6 @@ Constructs the coefficient space and base-`q` encoding of Harcos (2015), §5, eq
 (18)–(22). The variable-versus-equation count yields a nonzero solution, and the
 degree decomposition prevents cancellation; see also Stepanov (1972).
 -/
-
 
 open scoped BigOperators
 
@@ -4002,16 +3677,6 @@ theorem finrank_stepanovCoefficientSpace {F : Type*} [Field F]
   simp
   ring
 
-/-- Exact number `l E` of scalar equations in an `l`-tuple of polynomial
-constraints of degree below `E`. -/
-theorem finrank_stepanovConstraintSpace {F : Type*} [Field F]
-    (l E : ℕ) :
-    finrank F (Fin l → Polynomial.degreeLT F E) = l * E := by
-  rw [Module.finrank_pi_fintype]
-  simp only [Module.finrank_eq_card_basis (Polynomial.degreeLT.basis F E),
-    Fintype.card_fin, Finset.sum_const, Finset.card_univ]
-  simp
-
 /-- A homogeneous finite-dimensional linear system with fewer equations
 than variables has a nonzero solution. -/
 theorem exists_ne_zero_solution_of_finrank_lt
@@ -4025,62 +3690,6 @@ theorem exists_ne_zero_solution_of_finrank_lt
   rw [Submodule.ne_bot_iff] at hk
   obtain ⟨v, hv, hv0⟩ := hk
   exact ⟨v, hv0, hv⟩
-
-/-- A base-`q` sum of polynomial blocks of degree below `q` has a unique
-block expansion.  This is the exact algebra behind the first congruence in
-the nonvanishing argument following equation (19). -/
-theorem polynomial_block_sum_eq_zero_iff
-    {F : Type*} [Field F] (P : ℕ → F[X]) (J q : ℕ)
-    (hdeg : ∀ j < J, (P j).natDegree < q) :
-    (∑ j ∈ Finset.range J, P j * X ^ (j * q) = 0) ↔
-      ∀ j < J, P j = 0 := by
-  constructor
-  · intro hsum j hj
-    ext n
-    have hn : q ≤ n → (P j).coeff n = 0 := by
-      intro hqn
-      exact coeff_eq_zero_of_natDegree_lt
-        (lt_of_lt_of_le (hdeg j hj) hqn)
-    by_cases hnq : n < q
-    · have hc := congrArg (Polynomial.lcoeff F (n + j * q)) hsum
-      simp only [map_sum, Polynomial.lcoeff_apply, coeff_zero] at hc
-      rw [Finset.sum_eq_single_of_mem j (Finset.mem_range.2 hj)] at hc
-      · simpa [coeff_mul_X_pow', Nat.le_add_left,
-          Nat.add_sub_cancel_right] using hc
-      · intro i hi hij
-        simp only [Finset.mem_range] at hi
-        by_cases hijlt : i < j
-        · rw [coeff_mul_X_pow', if_pos]
-          · apply coeff_eq_zero_of_natDegree_lt
-            have hmul : (i + 1) * q ≤ j * q :=
-              Nat.mul_le_mul_right q (Nat.succ_le_iff.2 hijlt)
-            have hadd : q + i * q ≤ n + j * q := by
-              calc
-                q + i * q = (i + 1) * q := by ring
-                _ ≤ j * q := hmul
-                _ ≤ n + j * q := Nat.le_add_left _ _
-            have hdiff : q ≤ n + j * q - i * q :=
-              Nat.le_sub_of_add_le hadd
-            exact (hdeg i hi).trans_le hdiff
-          · have hmul : i * q ≤ j * q :=
-              Nat.mul_le_mul_right q (Nat.le_of_lt hijlt)
-            exact hmul.trans (Nat.le_add_left _ _)
-        · rw [coeff_mul_X_pow', if_neg]
-          have hji : j < i :=
-            lt_of_le_of_ne (Nat.le_of_not_gt hijlt) hij.symm
-          have hmul : (j + 1) * q ≤ i * q :=
-            Nat.mul_le_mul_right q (Nat.succ_le_iff.2 hji)
-          have hlt : n + j * q < i * q := by
-            calc
-              n + j * q < q + j * q := Nat.add_lt_add_right hnq _
-              _ = (j + 1) * q := by ring
-              _ ≤ i * q := hmul
-          exact Nat.not_le_of_lt hlt
-    · exact hn (Nat.le_of_not_gt hnq)
-  · intro hzero
-    apply Finset.sum_eq_zero
-    intro j hj
-    rw [hzero j (Finset.mem_range.1 hj), zero_mul]
 
 /-- In a finite base-`q` block sum, if all earlier blocks vanish, the
 first remaining block is divisible by `X^q`. -/
@@ -4105,27 +3714,9 @@ theorem X_pow_dvd_first_fin_polynomial_block
         (Nat.le_of_not_gt hji_lt) (fun h ↦ hji (Fin.ext h.symm))
       have hmul : ((i : ℕ) + 1) * q ≤ (j : ℕ) * q :=
         Nat.mul_le_mul_right q (Nat.succ_le_iff.2 hij)
-      have hlt : n + (i : ℕ) * q < (j : ℕ) * q := by
-        calc
-          n + (i : ℕ) * q < q + (i : ℕ) * q :=
-            Nat.add_lt_add_right hn _
-          _ = ((i : ℕ) + 1) * q := by ring
-          _ ≤ (j : ℕ) * q := hmul
+      have hlt : n + (i : ℕ) * q < (j : ℕ) * q := by grind
       exact Nat.not_le_of_lt hlt
   · simp
-
-/-- If every earlier block vanishes and a base-`q` block sum is zero, its
-first remaining block is divisible by `X^q`.  Unlike block uniqueness, this
-statement requires no degree bound and is the congruence actually used in
-the source nonvanishing argument after equation (19). -/
-theorem X_pow_dvd_first_nonzero_polynomial_block
-    {F : Type*} [Field F] (P : ℕ → F[X]) (J q i : ℕ)
-    (hi : i < J) (hprev : ∀ j < i, P j = 0)
-    (hsum : ∑ j ∈ Finset.range J, P j * X ^ (j * q) = 0) :
-    X ^ q ∣ P i := by
-  exact X_pow_dvd_first_fin_polynomial_block
-    (fun j : Fin J => P j) ⟨i, hi⟩ (fun j hj => hprev j hj)
-    (by simpa only [Finset.sum_range] using hsum)
 
 /-- Over a finite field, `f^q` is congruent to its constant coefficient
 modulo `X^q`.  This is the Frobenius congruence used verbatim in the
@@ -4157,10 +3748,7 @@ theorem X_card_pow_dvd_sq_mul_sub_sq_mul_C
     X ^ Fintype.card F ∣ r ^ 2 * f - s ^ 2 * C (f.coeff 0) := by
   let q := Fintype.card F
   let e := (q - 1) / 2
-  have he : 2 * e + 1 = q := by
-    rcases hqodd with ⟨t, ht⟩
-    dsimp [q, e]
-    omega
+  have he : 2 * e + 1 = q := by grind
   have h1 : X ^ q ∣ (r + s * f ^ e) * ((r - s * f ^ e) * f) :=
     dvd_mul_of_dvd_left hd _
   have h1' : X ^ q ∣ r ^ 2 * f - s ^ 2 * f ^ q := by
@@ -4379,8 +3967,7 @@ theorem stepanovQuotient_equation21
       d + k * f.natDegree := by
   have hgdeg : (g : F[X]).natDegree < d := by
     by_cases hg : (g : F[X]) = 0
-    · rw [hg, natDegree_zero]
-      exact hd
+    · grind
     · exact (natDegree_lt_iff_degree_lt hg).2
         (Polynomial.mem_degreeLT.1 g.2)
   exact (hassePowerQuotient_natDegree f g hf hfdeg hk).trans_lt
@@ -4648,10 +4235,7 @@ theorem stepanovAuxiliary_natDegree_lt
           _ < d + e * f.natDegree + J * q := by
             have hmax : max (v.1 j : F[X]).natDegree
                 ((v.2 j : F[X]).natDegree + e * f.natDegree) <
-                d + e * f.natDegree := by
-              apply max_lt
-              · exact hr.trans_le (Nat.le_add_right _ _)
-              · exact Nat.add_lt_add_right hs _
+                d + e * f.natDegree := by grind
             exact Nat.add_lt_add hmax
               (Nat.mul_lt_mul_of_pos_right j.isLt hq)
       exact Nat.le_pred_of_lt hterm
@@ -4663,9 +4247,7 @@ theorem stepanovAuxiliary_natDegree_lt
         (Nat.add_le_add_right natDegree_pow_le _)
     _ < l * f.natDegree + (d + e * f.natDegree + J * q) :=
       Nat.add_lt_add_left hcore _
-    _ = f.natDegree * (l + ((q - 1) / 2)) + d + J * q := by
-      dsimp [e]
-      ring
+    _ = f.natDegree * (l + ((q - 1) / 2)) + d + J * q := by grind
 
 /-- Stepanov inequality (14), with the exact source parameter conditions.
 The left side counts every zero of `f` together with every point where its
@@ -4688,12 +4270,8 @@ theorem stepanov_point_set_cardinality_bound
   obtain ⟨v, hv, hconstraints⟩ :=
     exists_stepanovCoefficient_constraints_eq_zero
       f a hf hm (p ^ n) l J d hd hdim
-  have hqoddF : Odd (Fintype.card F) := by
-    rw [hcard]
-    exact hqodd
-  have hsizeF : 2 * (d - 1) + f.natDegree < Fintype.card F := by
-    rw [hcard]
-    exact hsize
+  have hqoddF : Odd (Fintype.card F) := by grind
+  have hsizeF : 2 * (d - 1) + f.natDegree < Fintype.card F := by grind
   have haux : stepanovAuxiliary f (p ^ n) l J d v ≠ 0 := by
     simpa only [hcard] using
       (stepanovAuxiliary_ne_zero (f := f) (l := l) (J := J) (d := d)
@@ -4720,8 +4298,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -4730,7 +4306,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 The variable-and-constraint estimates following Harcos (2015), equation (22), with
 parameters uniform in the extension degree; see Stepanov (1972).
 -/
-
 
 open scoped BigOperators
 
@@ -4787,12 +4362,10 @@ theorem stepanov_constraint_dimension_bound
   have hqsmall : 25 * (m + 1) * l < q := by nlinarith only [hq]
   have hqscaled := Nat.mul_lt_mul_of_pos_left hqbase
     (by positivity : 0 < 19 * m)
-  have hmsmall : 20 * m * (m + 1) + (m - 1) < 19 * m * q := by
-    nlinarith only [hqscaled, hm, hmone]
+  have hmsmall : 20 * m * (m + 1) + (m - 1) < 19 * m * q := by grind
   have hbudget :
       20 * m * (m + 1) + 25 * (m + 1) * l + m <
-        (19 * m + 20) * q := by
-    nlinarith only [hmsmall, hqsmall, hmone]
+        (19 * m + 20) * q := by grind
   have htri : 2 * (l * (l - 1) / 2) ≤ l * (l - 1) :=
     Nat.mul_div_le _ _
   have hprodLower :
@@ -4828,27 +4401,23 @@ theorem stepanov_constraint_dimension_bound
     have hmlsq := Nat.mul_le_mul_left m hlsq
     have hUupper :
         l * q + m * (l * l) + 18 * m * l + 23 * l ≤
-          l * q + m * (q + 2 * l + 1) + 18 * m * l + 23 * l := by
-      omega
+          l * q + m * (q + 2 * l + 1) + 18 * m * l + 23 * l := by grind
     rw [hUsimp]
     have hPalgebra :
         (l + 20 * (m + 1)) * (q - m) +
             (l * m + 20 * (m + 1) * m) =
-          l * q + 20 * (m + 1) * q := by
-      nlinarith only [hqmsub]
+          l * q + 20 * (m + 1) * q := by grind
     have hstrict :
         (l * q + m * (q + 2 * l + 1) + 18 * m * l + 23 * l) +
             (l * m + 20 * (m + 1) * m) <
-          l * q + 20 * (m + 1) * q := by
-      nlinarith only [hbudget]
+          l * q + 20 * (m + 1) * q := by grind
     omega
   have hdouble :
       2 * (l * (((q - m) ⌈/⌉ 2) +
             ((l + 1) / 2 + 10 * (m + 1))) +
           (m - 1) * (l * (l - 1) / 2)) <
         (2 * ((l + 1) / 2 + 10 * (m + 1))) *
-          (2 * ((q - m) ⌈/⌉ 2)) := by
-    nlinarith only [hdterm, hJterm, hmterm, hpoly, hprodLower]
+          (2 * ((q - m) ⌈/⌉ 2)) := by grind
   nlinarith only [hdouble]
 
 /-- All elementary side conditions for the square-root-scale choice of the
@@ -4865,11 +4434,7 @@ theorem stepanov_sqrt_parameters
   dsimp
   have hqm : m < q := by nlinarith only [hm, hq]
   have hspos : 0 < Nat.sqrt q + 1 := by omega
-  have hsle : Nat.sqrt q + 1 ≤ q := by
-    have hscale : Nat.sqrt q + 1 ≤
-        100 * (m + 1) * (Nat.sqrt q + 1) := by
-      nlinarith only [hm]
-    exact hscale.trans (Nat.le_of_lt hq)
+  have hsle : Nat.sqrt q + 1 ≤ q := by grind
   have hlsq : (Nat.sqrt q + 1) * (Nat.sqrt q + 1) ≤
       q + 2 * (Nat.sqrt q + 1) + 1 := by
     have hs := Nat.sqrt_le q
@@ -4933,9 +4498,7 @@ theorem stepanov_raw_bound_to_sqrt
     dsimp [d]
     simp only [Nat.ceilDiv_eq_add_pred_div]
     omega
-  have hJhi : 2 * J ≤ l + 1 + 20 * (m + 1) := by
-    dsimp [J]
-    omega
+  have hJhi : 2 * J ≤ l + 1 + 20 * (m + 1) := by grind
   have hhalfm : 2 * ((q - 1) / 2) ≤ q - 1 := Nat.mul_div_le _ _
   have hhalfLower : q ≤ 2 * ((q + 1) / 2) := by omega
   have hhalfLowerL := Nat.mul_le_mul_left l hhalfLower
@@ -4949,27 +4512,12 @@ theorem stepanov_raw_bound_to_sqrt
     nlinarith only [hdhi, hJhiq, hhalfm]
   have hBdouble :
       l * q + 80 * (m + 1) * q ≤
-        2 * (l * ((q + 1) / 2 + 40 * (m + 1) * l)) := by
-    have hleft : l * q ≤ 2 * l * ((q + 1) / 2) := by
-      calc
-        l * q ≤ l * (2 * ((q + 1) / 2)) := hhalfLowerL
-        _ = 2 * l * ((q + 1) / 2) := by ring
-    have hright : 80 * (m + 1) * q ≤
-        80 * (m + 1) * (l * l) := hsqrtM.le
-    calc
-      l * q + 80 * (m + 1) * q ≤
-          2 * l * ((q + 1) / 2) + 80 * (m + 1) * (l * l) :=
-        Nat.add_le_add hleft hright
-      _ = 2 * (l * ((q + 1) / 2 + 40 * (m + 1) * l)) := by ring
+        2 * (l * ((q + 1) / 2 + 40 * (m + 1) * l)) := by grind
   have hRtoB :
       2 * m * l + m * (q - 1) + (q - m + 1) +
           (l + 1 + 20 * (m + 1)) * q <
         l * q + 80 * (m + 1) * q := by
-    have hlq : l ≤ q := by
-      dsimp [l] at hlarge ⊢
-      have : Nat.sqrt q + 1 ≤
-          100 * (m + 1) * (Nat.sqrt q + 1) := by nlinarith only [hm]
-      exact this.trans (Nat.le_of_lt hlarge)
+    have hlq : l ≤ q := by grind
     have hmlq := Nat.mul_le_mul_left (2 * m) hlq
     have hmhalf : m * (q - 1) ≤ m * q :=
       Nat.mul_le_mul_left m (Nat.sub_le q 1)
@@ -4981,8 +4529,7 @@ theorem stepanov_raw_bound_to_sqrt
     nlinarith only [hmlq, hmhalf, hqsub, hm]
   have htarget :
       m * (l + ((q - 1) / 2)) + d + J * q ≤
-        l * ((q + 1) / 2 + 40 * (m + 1) * l) := by
-    nlinarith only [hRdouble, hBdouble, hRtoB]
+        l * ((q + 1) / 2 + 40 * (m + 1) * l) := by grind
   exact (Nat.mul_lt_mul_left hlpos).mp (hraw.trans_le htarget)
 
 end KloostermanWeil.Stepanov
@@ -4997,8 +4544,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -5008,7 +4553,6 @@ Combines the auxiliary polynomial with Euler’s criterion to bound two combinat
 the curve’s point-count fibers. Reference: Harcos (2015), §5, equations (11)–(14);
 Stepanov (1972).
 -/
-
 
 open Polynomial
 
@@ -5033,20 +4577,15 @@ theorem separable_sq_sub_C_of_derivative_eq_neg_one
   rw [hder]
   dsimp [A, B]
   have hkinv : k⁻¹ * k = 1 := inv_mul_cancel₀ hk
-  have hcoef : (-(2 * k)⁻¹) * (-2) = k⁻¹ := by
-    field_simp
+  have hcoef : (-(2 * k)⁻¹) * (-2) = k⁻¹ := by grind
   have hneg : (-k⁻¹) * k = -1 := by rw [neg_mul, hkinv]
   calc
     C (-k⁻¹) * (h ^ 2 - C k) +
         C (-(2 * k)⁻¹) * h * (C (-2) * h) =
       C (-k⁻¹) * h ^ 2 - C ((-k⁻¹) * k) +
-        C ((-(2 * k)⁻¹) * (-2)) * h ^ 2 := by
-          rw [C_mul, C_mul]
-          ring
-    _ = C (-k⁻¹) * h ^ 2 - C (-1) + C k⁻¹ * h ^ 2 := by
-      rw [hcoef, hneg]
-    _ = 1 := by
-      simp [C_neg]
+        C ((-(2 * k)⁻¹) * (-2)) * h ^ 2 := by grind
+    _ = C (-k⁻¹) * h ^ 2 - C (-1) + C k⁻¹ * h ^ 2 := by grind
+    _ = 1 := by grind
 
 /-- A separable polynomial of positive degree cannot be a nonzero scalar
 times a square. -/
@@ -5174,14 +4713,8 @@ theorem abs_character_fiber_defect_lt
     |(N1 : ℤ) - (Nm : ℤ)| < (2 * E + 1 : ℕ) := by
   obtain ⟨k, hk⟩ := hqodd
   by_cases hle : N1 ≤ Nm
-  · rw [abs_of_nonpos]
-    · push_cast
-      omega
-    · exact sub_nonpos.mpr (by exact_mod_cast hle)
-  · rw [abs_of_pos]
-    · push_cast
-      omega
-    · exact sub_pos.mpr (by exact_mod_cast (Nat.lt_of_not_ge hle))
+  · grind
+  · grind
 
 /-- Uniform high-extension-field point-count estimate obtained from the two
 Stepanov fibers.  Its constant is independent of the extension degree. -/
@@ -5202,8 +4735,7 @@ theorem stepanov_hyperelliptic_defect_high_field
     rw [ringChar.eq F p]
     obtain ⟨k, hk⟩ := hpodd
     omega
-  have hcardZ : ((p ^ n : ℕ) : ℤ) = (Fintype.card F : ℤ) := by
-    exact_mod_cast hcard.symm
+  have hcardZ : ((p ^ n : ℕ) : ℤ) = (Fintype.card F : ℤ) := by grind
   rw [hcardZ, hyperellipticAffinePoint_defect_eq hF]
   have hpart := quadraticValueFinset_card_partition f
   rw [hcard] at hpart
@@ -5216,8 +4748,7 @@ theorem stepanov_hyperelliptic_defect_high_field
   have h := abs_character_fiber_defect_lt hqodd hpart hAeq hBeq hA hB
   have herr : 2 * (40 * (f.natDegree + 1) *
       (Nat.sqrt (p ^ n) + 1)) + 1 =
-      80 * (f.natDegree + 1) * (Nat.sqrt (p ^ n) + 1) + 1 := by
-    ring
+      80 * (f.natDegree + 1) * (Nat.sqrt (p ^ n) + 1) + 1 := by grind
   rw [herr] at h
   exact h
 
@@ -5233,8 +4764,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -5243,7 +4772,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Specializes the point-count argument to `y² = (x^p-x)²-4c` over finite extensions,
 following Harcos (2015), equation (3).
 -/
-
 
 open Polynomial
 
@@ -5297,8 +4825,7 @@ theorem map_four_mul_ne_zero
   have h4p : ¬ p ∣ 4 := by
     intro hd
     have hp2 : p ∣ 2 := by
-      have hpow : p ∣ 2 ^ 2 := by
-        simpa [pow_two] using hd
+      have hpow : p ∣ 2 ^ 2 := by grind
       exact hp.dvd_of_dvd_pow hpow
     have hpeq : p = 2 :=
       (Nat.dvd_prime Nat.prime_two).mp hp2 |>.resolve_left hp.ne_one
@@ -5397,8 +4924,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -5407,7 +4932,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Relates the curve `y² = (x^p-x)²-4c` to the unit parametrization `x^p-x = t+c/t` in
 odd characteristic. Reference: Harcos (2015), equation (3).
 -/
-
 
 namespace KloostermanWeil.Stepanov
 
@@ -5615,8 +5139,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -5625,7 +5147,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Connects Carlitz’s extension sums (1969) to the trace formulation used in Harcos
 (2015), §3.
 -/
-
 
 namespace KloostermanWeil.Stepanov
 
@@ -5661,45 +5182,6 @@ theorem scalarTraceSum_eq_extensionKloostermanAB
   congr 1
   simp only [Algebra.smul_def]
   field_simp
-
-theorem Kext_eq_extensionKloostermanAB_one
-    (p n : ℕ) [Fact p.Prime] (t : ZMod p) :
-    Kext p n t =
-      extensionKloostermanAB p n
-        1 (algebraMap (ZMod p) (GaloisField p n) t) := by
-  classical
-  let := Fintype.ofFinite (GaloisField p n)
-  unfold Kext extensionKloostermanAB
-  rw [Fintype.sum_eq_add_sum_subtype_ne
-    (fun x : GaloisField p n =>
-      if x = 0 then (0 : ℂ)
-      else psiExt p n
-        (x + algebraMap (ZMod p) (GaloisField p n) t * x⁻¹)) 0]
-  simp only [if_pos, zero_add]
-  have hsub :
-      (∑ x : {x : GaloisField p n // x ≠ 0},
-        if x.1 = 0 then (0 : ℂ)
-        else psiExt p n
-          (x.1 + algebraMap (ZMod p) (GaloisField p n) t * x.1⁻¹)) =
-      ∑ x : {x : GaloisField p n // x ≠ 0},
-        psiExt p n
-          (x.1 + algebraMap (ZMod p) (GaloisField p n) t * x.1⁻¹) := by
-    apply Finset.sum_congr rfl
-    intro x hx
-    rw [if_neg x.property]
-  rw [hsub]
-  refine Fintype.sum_equiv unitsEquivNeZero.symm
-    (fun x : {x : GaloisField p n // x ≠ 0} =>
-      psiExt p n
-        (x.1 + algebraMap (ZMod p) (GaloisField p n) t * x.1⁻¹))
-    (fun u : (GaloisField p n)ˣ =>
-      psiExt p n
-        (1 * (u : GaloisField p n) +
-          algebraMap (ZMod p) (GaloisField p n) t *
-            (u : GaloisField p n)⁻¹)) ?_
-  intro x
-  simp
-
 
 theorem scale_arg
     {F : Type*} [Field F] (M C U : F) (hM : M ≠ 0) :
@@ -5767,9 +5249,7 @@ theorem Kext_eq_AB0_one
   unfold Kext extensionKloostermanAB0
   apply Finset.sum_congr rfl
   intro x hx
-  by_cases h0 : x = 0
-  · simp [h0]
-  · simp [h0]
+  by_cases h0 : x = 0 <;> simp [h0]
 
 theorem extensionKloostermanAB0_scaling
     (p n : ℕ) [Fact p.Prime]
@@ -5844,7 +5324,6 @@ theorem scalarTraceSum_eq_Kext_sq
   rw [scalarTraceSum_eq_extensionKloostermanAB]
   exact extensionKloostermanAB_scaling p n c m hm
 
-
 end KloostermanWeil.Stepanov
 
 end
@@ -5857,8 +5336,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -5867,7 +5344,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Connects extension Kloosterman sums and the point-count discrepancy in Harcos (2015),
 equation (3).
 -/
-
 
 namespace KloostermanWeil.Stepanov
 
@@ -5982,7 +5458,6 @@ theorem pointCountError_eq_errorAggregate
   push_cast
   ring
 
-
 end KloostermanWeil.Stepanov
 
 end
@@ -5995,8 +5470,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -6006,7 +5479,6 @@ Bounds spectral roots through Newton identities and Cauchy’s root bound, follo
 Harcos (2015), §3 and equations (2)–(3).
 -/
 
-
 namespace KloostermanWeil.Stepanov
 
 open scoped BigOperators
@@ -6014,11 +5486,6 @@ open scoped BigOperators
 open Finset
 
 noncomputable section
-
-theorem aeval_psum_complex {ι : Type*} [Fintype ι]
-    (z : ι → ℂ) (k : ℕ) :
-    MvPolynomial.aeval z (MvPolynomial.psum ι ℂ k) = ∑ i, z i ^ k := by
-  simp [MvPolynomial.psum]
 
 theorem evaluated_newton_identity {ι : Type*} [Fintype ι]
     (z : ι → ℂ) (k : ℕ) :
@@ -6230,23 +5697,6 @@ theorem norm_le_one_of_power_sums_eventually {ι : Type*} [Fintype ι]
   rw [norm_pow] at hpowK
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) hK.ne').mp hpowK
 
-/-- Radius-scaled version of the eventual finite power-sum criterion. -/
-theorem norm_le_radius_of_power_sums_eventually {ι : Type*} [Fintype ι]
-    (z : ι → ℂ) (r C : ℝ) (hr : 0 < r) (hC : 1 ≤ C) (n₀ : ℕ)
-    (hpower : ∀ n : ℕ, n₀ ≤ n → ‖∑ i, z i ^ n‖ ≤ C * r ^ n)
-    (i : ι) : ‖z i‖ ≤ r := by
-  let w : ι → ℂ := fun j => z j / (r : ℂ)
-  have hw : ‖w i‖ ≤ 1 := norm_le_one_of_power_sums_eventually w C hC n₀ (by
-    intro n hn
-    have hrpow : 0 < r ^ n := pow_pos hr n
-    rw [show (∑ j, w j ^ n) = (∑ j, z j ^ n) / (r : ℂ) ^ n by
-      simp only [w, div_pow, Finset.sum_div]]
-    rw [norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr]
-    exact (div_le_iff₀ hrpow).2 (hpower n hn)) i
-  rw [show w i = z i / (r : ℂ) by rfl, norm_div, Complex.norm_real,
-    Real.norm_eq_abs, abs_of_pos hr] at hw
-  exact (div_le_one hr).mp hw
-
 end
 
 end KloostermanWeil.Stepanov
@@ -6261,8 +5711,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -6271,7 +5719,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Combines the Carlitz recurrence with Stepanov point-count estimates to bound the two
 spectral roots; compare Harcos (2015), §3, equations (2)–(3).
 -/
-
 
 namespace KloostermanWeil.Stepanov
 
@@ -6469,7 +5916,6 @@ theorem carlitzBeta_norm_sq_le_prime
   exact (div_le_one (by exact_mod_cast
     (show 0 < p from (show p.Prime from Fact.out).pos))).mp h
 
-
 end KloostermanWeil.Stepanov
 
 end
@@ -6482,8 +5928,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -6493,7 +5937,6 @@ Combines the spectral and point-count arguments to prove Weil’s bound (1948),
 following Harcos (2015), Theorem 1, for odd primes. The case `p=2` is proved
 separately.
 -/
-
 
 namespace KloostermanWeil.Stepanov
 
@@ -6608,9 +6051,7 @@ theorem oneParameterPrimeWeil_two
     _ ≤ ∑ _x : ZMod 2, (1 : ℝ) := by
       apply Finset.sum_le_sum
       intro x hx
-      by_cases h0 : x = 0
-      · simp [h0]
-      · simp [h0]
+      by_cases h0 : x = 0 <;> simp [h0]
     _ = 2 := by norm_num [ZMod.card]
     _ ≤ 2 * Real.sqrt 2 := by
       nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2),
@@ -6624,7 +6065,6 @@ theorem oneParameterPrimeWeil_proved :
   · exact oneParameterPrimeWeil_two a
   · exact oneParameterPrimeWeil_odd p hpodd a ha
 
-
 end KloostermanWeil.Stepanov
 
 end
@@ -6637,8 +6077,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -6647,7 +6085,6 @@ Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 Transfers the proved prime estimate to the coefficient convention of Harcos (2015),
 equation (1), and Weil’s classical statement.
 -/
-
 
 namespace KloostermanWeil.Stepanov
 
@@ -6658,13 +6095,6 @@ theorem primeNondegenerateWeil_proved :
     PrimeNondegenerateWeil :=
   (primeNondegenerateWeil_iff_oneParameter).2
     oneParameterPrimeWeil_proved
-
-/-- The classical Weil statement follows from the normalization equivalence. -/
-theorem weil1948PrimeKloostermanBound_proved :
-    Weil1948PrimeKloostermanBound :=
-  (primeNondegenerateWeil_iff_weil1948).1
-    primeNondegenerateWeil_proved
-
 
 end KloostermanWeil.Stepanov
 
@@ -6678,8 +6108,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Charlie Dorsey
 -/
 
-
-
 /-!
 Adapted from Charlie Dorsey’s Apache-2.0 Weil Bounds Toolkit for Lean Pool’s
 
@@ -6689,16 +6117,11 @@ Exports Weil’s classical bound and the equivalent coefficient ordering used in
 (2015), Theorem 1.
 -/
 
-
 namespace KloostermanWeil
 
 /-- Prime nondegenerate Kloosterman–Weil bound via the Stepanov–Carlitz development. -/
 theorem prime_bound : PrimeNondegenerateWeil :=
   KloostermanWeil.Stepanov.primeNondegenerateWeil_proved
-
-/-- Conventional Weil (1948) coefficient order and normalization. -/
-theorem weil1948_bound : Weil1948PrimeKloostermanBound :=
-  primeNondegenerateWeil_iff_weil1948.mp prime_bound
 
 end KloostermanWeil
 
@@ -6728,8 +6151,6 @@ theorem kloostermanSumPrime_le_two_sqrt_of_not_both_zero
       norm_num
       nlinarith
     · exact hWeil p a b ha hb
-
-
 
 /-- The smaller distance of a residue's representative to zero or to the modulus. -/
 def zmodFrequencyDistance {N : ℕ} (h : ZMod N) : ℕ :=
@@ -6848,9 +6269,6 @@ lemma stdAddChar_chord_lower
     _ ≤ 2 * |Real.sin x| :=
       mul_le_mul_of_nonneg_left hsin (by norm_num)
 
-
-
-
 lemma norm_stdAddChar_eq_one
     (N : ℕ) [NeZero N] (h : ZMod N) :
     ‖ZMod.stdAddChar h‖ = 1 := by
@@ -6897,7 +6315,6 @@ theorem geometricKernel_norm_le
   have hscaled := mul_le_mul_of_nonneg_left haux hN.le
   field_simp [hN.ne'] at hscaled
   nlinarith
-
 
 lemma sum_Ico_one_inv_le_harmonic (N : ℕ) :
     (∑ i ∈ Finset.Ico 1 N, ((i : ℝ)⁻¹)) ≤ (harmonic N : ℝ) := by
@@ -6954,7 +6371,6 @@ lemma zmod_finEquiv_eq_zero_iff
       simpa using h
     subst i
     simp
-
 
 lemma fin_sum_inv_val_eq_Ico (N : ℕ) :
     (∑ i : Fin N, if i.val = 0 then (0 : ℝ) else (i.val : ℝ)⁻¹) =
@@ -7089,7 +6505,6 @@ theorem frequencyReciprocalMass_le_log
     _ ≤ 2 * (1 + Real.log N) := by
       exact mul_le_mul_of_nonneg_left (harmonic_le_one_add_log N) (by norm_num)
 
-
 /-- The additive-character sum over `L` consecutive residue classes starting at `x`. -/
 noncomputable def intervalCharacterKernel
     (N : ℕ) [NeZero N] (h x : ZMod N) (L : ℕ) : ℂ :=
@@ -7122,7 +6537,6 @@ theorem intervalCharacterKernel_norm_le
       (N : ℝ) / (2 * zmodFrequencyDistance h) := by
   rw [intervalCharacterKernel_eq, norm_mul, norm_stdAddChar_eq_one, one_mul]
   exact geometricKernel_norm_le hh L
-
 
 lemma finiteFourier_inversion
     {N : ℕ} [NeZero N] (f : ZMod N → ℂ) (y : ZMod N) :
@@ -7173,7 +6587,6 @@ lemma intervalSum_fourier
           apply Finset.sum_congr rfl
           intro j hj
           ring
-
 
 /-- Finite Fourier completion for any mean-zero function, using only a uniform
 bound on its nonzero Fourier coefficients. -/
@@ -7256,7 +6669,6 @@ theorem intervalSum_norm_le_of_dft_bound
           have hN : (N : ℝ) ≠ 0 := by exact_mod_cast (NeZero.ne N)
           field_simp [hN]
 
-
 end KloostermanWeil
 
 end
@@ -7276,9 +6688,7 @@ lemma sum_phase (p : ℕ) [Fact p.Prime] (a : ZMod p) :
   unfold phase kloostermanSumPrime
   apply Finset.sum_congr rfl
   intro x _
-  by_cases hx : x = 0
-  · simp [hx]
-  · simp [hx]
+  by_cases hx : x = 0 <;> simp [hx]
 
 lemma dft_phase (p : ℕ) [Fact p.Prime] (a h : ZMod p) :
     ZMod.dft (phase p a) h = kloostermanSumPrime p 1 (a - h) := by

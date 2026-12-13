@@ -1,11 +1,14 @@
 import OMAReductions.R_oeis_a254576_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 8000 in
+section
 
 /-!
 # Density cap |L| >= 113 (child H1 of the split reduction
 oeis-a254576.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1, PR #234721)
 
-Credit: @El-Mallakh
 
 Statement (child H1): for n with n != 0, Squarefree n, n odd, 3 and 5 not dividing n,
 n + 1 = 3 * phi(n) and omega(n) >= 98, at least 113 prime factors of n exceed 541.
@@ -39,63 +42,6 @@ def smallPrimes : List ℕ :=
    263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353,
    359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449,
    457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523]
-
-/-- Bset is the finset of those 96 primes. -/
-def Bset : Finset ℕ := smallPrimes.toFinset
-
-lemma nodup96 : smallPrimes.Nodup := by
-  set_option maxRecDepth 8000 in
-  decide +kernel
-
-lemma card96 : Bset.card = 96 := by
-  set_option maxRecDepth 8000 in
-  decide +kernel
-
-lemma bounds96 : ∀ q ∈ Bset, 7 ≤ q ∧ q ≤ 523 := by
-  set_option maxRecDepth 8000 in
-  decide +kernel
-
-lemma covers96 : ∀ q < 541, 7 ≤ q → q ∉ Bset → ¬ q.Prime := by
-  set_option maxRecDepth 8000 in
-  decide +kernel
-
-/-- R96 = product of the 96 smallest primes >= 7 (216 digits). -/
-def R96 : ℕ := smallPrimes.prod
-
-/-- M96 = phi(R96) = product of (p - 1) over the same 96 primes. -/
-def M96 : ℕ := (smallPrimes.map (· - 1)).prod
-
-lemma prod_Bset_id : ∏ q ∈ Bset, q = R96 := by
-  rw [Bset, List.prod_toFinset _ nodup96, List.map_id']
-  rfl
-
-lemma prod_Bset_pred : ∏ q ∈ Bset, (q - 1) = M96 := by
-  rw [Bset, List.prod_toFinset _ nodup96]
-  rfl
-
-lemma R96_pos : 0 < R96 := by
-  have h : 0 < ∏ q ∈ Bset, q :=
-    Finset.prod_pos fun q hq => by have := bounds96 q hq; omega
-  rwa [prod_Bset_id] at h
-
-/-- m96 = M96 / R96 > 1/3, cross-multiplied: R96 < 3 * M96. -/
-lemma three_M96_gt_R96 : R96 < 3 * M96 := by
-  set_option maxRecDepth 8000 in
-  decide +kernel
-
-/-- E-1 core certificate (all-integer form): with gap := 10521*M96 - 3508*R96 > 0,
-    R96 < 7^96 * gap. This is exactly the contradiction obtained from a hypothetical
-    prime factor r >= 3508 via r*(3M-R) = 3M+1, M/R >= m96 and R >= 7^96. -/
-lemma e1_cert : R96 < 7 ^ 96 * (10521 * M96 - 3508 * R96) := by
-  set_option maxRecDepth 8000 in
-  decide +kernel
-
-/-- F1-family kill: for q = R96 * r with r a prime outside Bset, the equation
-    q + 1 = 3*phi(q) forces r * (3*M96 - R96) = 3*M96 + 1, i.e.
-    r = (3*M96+1)/(3*M96-R96) ~ 3507.946..., which is not an integer. -/
-lemma f1_cert : ¬ (3 * M96 - R96) ∣ (3 * M96 + 1) := by
-  set_option maxRecDepth 8000 in
-  decide +kernel
 
 -- ===================== 97-base (new) =====================
 
@@ -133,16 +79,6 @@ lemma prod_Bset97_pred : ∏ q ∈ Bset97, (q - 1) = M97 := by
   rw [Bset97, List.prod_toFinset _ nodup97]
   rfl
 
-lemma R97_pos : 0 < R97 := by
-  have h : 0 < ∏ q ∈ Bset97, q :=
-    Finset.prod_pos fun q hq => by have := bounds97 q hq; omega
-  rwa [prod_Bset97_id] at h
-
-/-- The density cut at 97: 3 * m97 < 1 (exact integer certificate). -/
-lemma c97 : 3 * M97 < R97 := by
-  set_option maxRecDepth 8000 in
-  decide +kernel
-
 -- ===================== W machinery (copied from the merged file) =====================
 
 /-- Euler product over a finset, as an exact rational. -/
@@ -158,8 +94,7 @@ lemma phi_eq_prod_pred (q : ℕ) (hq0 : q ≠ 0) (hsq : Squarefree q) :
     q.totient = ∏ p ∈ q.primeFactors, (p - 1) := by
   have h1 := Nat.totient_mul_prod_primeFactors q
   rw [Nat.prod_primeFactors_of_squarefree hsq] at h1
-  have h2 : q.totient * q = (∏ p ∈ q.primeFactors, (p - 1)) * q := by
-    rw [Nat.mul_comm (∏ p ∈ q.primeFactors, (p - 1)) q]; exact h1
+  have h2 : q.totient * q = (∏ p ∈ q.primeFactors, (p - 1)) * q := by grind
   exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hq0) h2
 
 /-- L3 (per-prime Giuga system, divisibility form): under q + 1 = 3*phi(q)
@@ -182,10 +117,7 @@ lemma giuga_dvd (q : ℕ) (hq0 : q ≠ 0) (hsq : Squarefree q) (heq : q + 1 = 3 
   have hsum : q + 1 + 3 * P = 3 * r * P := by omega
   have hd1 : r ∣ q := Nat.dvd_of_mem_primeFactors hr
   obtain ⟨k, hk⟩ := hd1
-  have hC : r * (3 * P) = r * k + 1 + 3 * P := by
-    calc r * (3 * P) = 3 * r * P := by ring
-      _ = q + 1 + 3 * P := hsum.symm
-      _ = r * k + 1 + 3 * P := by rw [hk]
+  have hC : r * (3 * P) = r * k + 1 + 3 * P := by grind
   have hle : k ≤ 3 * P := by
     by_contra hlt
     have hlt' : 3 * P < k := by omega
@@ -206,12 +138,11 @@ lemma factors_ge_7 (n : ℕ) (hodd : n % 2 = 1) (h3 : ¬ 3 ∣ n) (h5 : ¬ 5 ∣
   have hq7 : q < 7 := by omega
   have h2 := hqp.two_le
   interval_cases q
-  · rw [Nat.dvd_iff_mod_eq_zero] at hqd
-    omega
+  · grind
   · exact h3 hqd
-  · exact absurd hqp (by norm_num)
+  · grind
   · exact h5 hqd
-  · exact absurd hqp (by norm_num)
+  · grind
 lemma pairwise_no_dvd_pred (n : ℕ) (hn0 : n ≠ 0) (hsq : Squarefree n)
     (heq : n + 1 = 3 * n.totient) (p q : ℕ)
     (hp : p ∈ n.primeFactors) (hq : q ∈ n.primeFactors) (hne : p ≠ q) :
@@ -380,9 +311,7 @@ lemma boost_U12fin : ∏ q ∈ U12fin, (q : ℚ) / (q - 1) = (BN : ℚ) / (BD : 
     rw [hterm, ← Nat.cast_prod, prod_U12fin_pred]
   rw [h1, h2]
 
-lemma boost_pair711 : ∏ q ∈ ({7, 11} : Finset ℕ), (q : ℚ) / (q - 1) = 77 / 60 := by
-  rw [Finset.prod_pair (by norm_num : (7 : ℕ) ≠ 11)]
-  norm_num
+lemma boost_pair711 : ∏ q ∈ ({7, 11} : Finset ℕ), (q : ℚ) / (q - 1) = 77 / 60 := by grind
 
 /-- The four-branch (7,11) witness case analysis: any O' satisfying the two cover
     clauses has boost(O') = prod q/(q-1) >= B = BN/BD. Branch products:
@@ -421,16 +350,14 @@ lemma boost7_11 (O' : Finset ℕ) (hO7 : ∀ q ∈ O', 7 ≤ q)
     rw [div_le_div_iff₀ hBD0 (by norm_num : (0 : ℚ) < 60)]
     exact_mod_cast cert_a
   have hBle_b : (BN : ℚ) / BD ≤ (7 : ℚ) / 6 * ((W11N : ℚ) / (W11D : ℚ)) := by
-    have heq : (7 : ℚ) / 6 * ((W11N : ℚ) / (W11D : ℚ)) = (7 * W11N : ℚ) / (6 * W11D : ℚ) := by
-      field_simp
+    have heq : (7 : ℚ) / 6 * ((W11N : ℚ) / (W11D : ℚ)) = (7 * W11N : ℚ) / (6 * W11D : ℚ) := by grind
     have hBD0 : (0 : ℚ) < BD := Nat.cast_pos.mpr (by decide +kernel : 0 < BD)
     have h6W : (0 : ℚ) < 6 * W11D :=
       mul_pos (by norm_num) (Nat.cast_pos.mpr (by decide +kernel : 0 < W11D))
     rw [heq, div_le_div_iff₀ hBD0 h6W]
     exact_mod_cast cert_b
   have hBle_c : (BN : ℚ) / BD ≤ ((W7N : ℚ) / (W7D : ℚ)) * ((11 : ℚ) / 10) := by
-    have heq : ((W7N : ℚ) / (W7D : ℚ)) * ((11 : ℚ) / 10) = (11 * W7N : ℚ) / (10 * W7D : ℚ) := by
-      field_simp
+    have heq : ((W7N : ℚ) / (W7D : ℚ)) * ((11 : ℚ) / 10) = (11 * W7N : ℚ) / (10 * W7D : ℚ) := by grind
     have hBD0 : (0 : ℚ) < BD := Nat.cast_pos.mpr (by decide +kernel : 0 < BD)
     have h10W : (0 : ℚ) < 10 * W7D :=
       mul_pos (by norm_num) (Nat.cast_pos.mpr (by decide +kernel : 0 < W7D))
@@ -439,12 +366,7 @@ lemma boost7_11 (O' : Finset ℕ) (hO7 : ∀ q ∈ O', 7 ≤ q)
   by_cases h7' : 7 ∈ O'
   · by_cases h11' : 11 ∈ O'
     · -- (a) {7,11} subset O'
-      have hpair : ({7, 11} : Finset ℕ) ⊆ O' := by
-        have h7s : ({7} : Finset ℕ) ⊆ O' := Finset.singleton_subset_iff.mpr h7'
-        have h11s : ({11} : Finset ℕ) ⊆ O' := Finset.singleton_subset_iff.mpr h11'
-        have : ({7, 11} : Finset ℕ) = ({7} : Finset ℕ) ∪ {11} := by ext <;> simp
-        rw [this]
-        exact Finset.union_subset h7s h11s
+      have hpair : ({7, 11} : Finset ℕ) ⊆ O' := by grind
       calc (BN : ℚ) / BD ≤ 77 / 60 := hBle_a
         _ = ∏ q ∈ ({7, 11} : Finset ℕ), (q : ℚ) / (q - 1) := boost_pair711.symm
         _ ≤ ∏ q ∈ O', (q : ℚ) / (q - 1) := hsub_le hpair
@@ -455,8 +377,7 @@ lemma boost7_11 (O' : Finset ℕ) (hO7 : ∀ q ∈ O', 7 ≤ q)
         exact seven_not_W11
       have hsub : ({7} : Finset ℕ) ∪ W11fin ⊆ O' :=
         Finset.union_subset (Finset.singleton_subset_iff.mpr h7') hW11
-      have hs7 : ∏ q ∈ ({7} : Finset ℕ), (q : ℚ) / (q - 1) = (7 : ℚ) / 6 := by
-        rw [Finset.prod_singleton]; norm_num
+      have hs7 : ∏ q ∈ ({7} : Finset ℕ), (q : ℚ) / (q - 1) = (7 : ℚ) / 6 := by grind
       calc (BN : ℚ) / BD ≤ (7 : ℚ) / 6 * ((W11N : ℚ) / (W11D : ℚ)) := hBle_b
         _ = (∏ q ∈ ({7} : Finset ℕ), (q : ℚ) / (q - 1)) * (∏ q ∈ W11fin, (q : ℚ) / (q - 1)) := by
           rw [hs7, boost_W11fin]
@@ -472,8 +393,7 @@ lemma boost7_11 (O' : Finset ℕ) (hO7 : ∀ q ∈ O', 7 ≤ q)
         exact eleven_not_W7
       have hsub : W7fin ∪ ({11} : Finset ℕ) ⊆ O' :=
         Finset.union_subset hW7 (Finset.singleton_subset_iff.mpr h11')
-      have hs11 : ∏ q ∈ ({11} : Finset ℕ), (q : ℚ) / (q - 1) = (11 : ℚ) / 10 := by
-        rw [Finset.prod_singleton]; norm_num
+      have hs11 : ∏ q ∈ ({11} : Finset ℕ), (q : ℚ) / (q - 1) = (11 : ℚ) / 10 := by grind
       calc (BN : ℚ) / BD ≤ ((W7N : ℚ) / (W7D : ℚ)) * ((11 : ℚ) / 10) := hBle_c
         _ = (∏ q ∈ W7fin, (q : ℚ) / (q - 1)) * (∏ q ∈ ({11} : Finset ℕ), (q : ℚ) / (q - 1)) := by
           rw [boost_W7fin, hs11]
@@ -503,11 +423,7 @@ lemma cover_clause (n : ℕ) (hn0 : n ≠ 0) (hsq : Squarefree n) (heq : n + 1 =
     · exfalso
       have hqp : q ∈ n.primeFactors := (Finset.mem_inter.mp hqA).1
       have hwp : w ∈ n.primeFactors := (Finset.mem_inter.mp hwA).1
-      have hne : q ≠ w := by
-        intro h
-        have := hWqgt w hw
-        rw [h] at this
-        omega
+      have hne : q ≠ w := by grind
       have hdvd : q ∣ w - 1 := by
         have hmod : w % q = 1 := hWqM w hw
         have hd : w = q * (w / q) + 1 := by
@@ -516,9 +432,8 @@ lemma cover_clause (n : ℕ) (hn0 : n ≠ 0) (hsq : Squarefree n) (heq : n + 1 =
         use w / q
         omega
       exact pairwise_no_dvd_pred n hn0 hsq heq q w hqp hwp hne hdvd
-    · exact Finset.mem_sdiff.mpr ⟨hwB, hwA⟩
-  · left
-    exact Finset.mem_sdiff.mpr ⟨hqB, hqA⟩
+    · grind
+  · grind
 
 -- ===================== T71: density cap |L| >= 113 (H1 child of reduction PR #234721) =====================
 
@@ -531,8 +446,6 @@ theorem density_cap_cert :
       set_option maxRecDepth 8000 in
       decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
 theorem density_cap_solution : OMA.R_oeis_a254576_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
   intro n hn0 hsq hodd h3 h5 heq' hge98
   by_contra hnot
@@ -578,10 +491,7 @@ theorem density_cap_solution : OMA.R_oeis_a254576_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_
     rw [hphi3]
     have hnq : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn0
     field_simp
-  have hAL : A ∪ L = n.primeFactors := by
-    ext x
-    simp only [hAdef, hLdef, Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
-    tauto
+  have hAL : A ∪ L = n.primeFactors := by grind
   have hdisjAL : Disjoint A L := by
     rw [Finset.disjoint_iff_inter_eq_empty, hLdef]
     ext x
@@ -603,10 +513,7 @@ theorem density_cap_solution : OMA.R_oeis_a254576_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_
   -- P(A) = m97 * boost(O) >= m97 * B
   have hm97 : ∏ q ∈ Bset97, (1 - (q : ℚ)⁻¹) = (M97 : ℚ) / (R97 : ℚ) := by
     rw [prod_one_sub_inv Bset97 (fun q h => (bounds97 q h).1), prod_Bset97_pred, prod_Bset97_id]
-  have hAO : A ∪ O = Bset97 := by
-    ext x
-    simp only [hAdef, hOdef, Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
-    tauto
+  have hAO : A ∪ O = Bset97 := by grind
   have hdisjAO : Disjoint A O := by
     rw [Finset.disjoint_iff_inter_eq_empty, hOdef]
     ext x

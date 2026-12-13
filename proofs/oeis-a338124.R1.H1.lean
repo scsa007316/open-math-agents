@@ -5,21 +5,23 @@ import Mathlib.Data.Nat.Squarefree
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.Tactic
-
+set_option maxHeartbeats 7000000 in
+section
+set_option maxRecDepth 8192 in
+section
+open OMA.S_oeis_a338124 (Ray)
 
 /- A338124. Subdivision of the ray traces gives the edge count from the
 proper pair and triple crossings. Pair crossings are counted by lattice
 triangles. Triple crossings satisfy a six-term relation between roots of
 unity. The final coordinate homeomorphism identifies the geometric count
-with the real coordinate pairs in the merged statement. Credit: @rongou. -/
-
+with the real coordinate pairs in the merged statement.. -/
 
 /-!
 # A338124: Edges formed by rays from three equally spaced points
 
 Source: https://oeis.org/A338124, Lars Blomberg (CC BY-SA 4.0).
 Drawing convention: https://oeis.org/A338122.
-Credit: @rongou
 
 The first ray from each vertex of an equilateral triangle points away from the
 center. A ray stops upon reaching either of the other two starting points.
@@ -34,8 +36,6 @@ noncomputable def turn (j k : ℕ) : ℂ :=
   Complex.exp (((2 * Real.pi * (j : ℝ) / (k : ℝ) : ℝ) : ℂ) * Complex.I)
 
 noncomputable def origin (s : Fin 3) : ℂ := turn s.val 3
-
-abbrev Ray (n : ℕ) := Fin 3 × Fin n
 
 noncomputable def direction {n : ℕ} (r : Ray n) : ℂ := origin r.1 * turn r.2.val n
 
@@ -63,37 +63,7 @@ noncomputable def edgeCount (n : ℕ) : ℕ :=
   Nat.card (ConnectedComponents ↥(drawing n \ vertex n)) +
     if 3 ≤ n then Nat.card {r : Ray n // reachesBoundary r} else 0
 
-/-- The numerator and denominator in Blomberg's residue table. -/
-def quadraticRow (n : ℕ) : ℤ × ℤ :=
-  let x : ℤ := n
-  match n % 12 with
-  | 1 | 5 => (6*x^2 + 21*x - 3, 4)
-  | 2 | 10 => (3*x^2 + 3*x + 12, 2)
-  | 3 => (6*x^2 + 9*x + 15, 4)
-  | 6 => (3*x^2 - 6*x + 48, 2)
-  | 7 => (6*x^2 + 21*x + 39, 4)
-  | 9 => (6*x^2 + 9*x + 33, 4)
-  | 11 => (6*x^2 + 21*x - 9, 4)
-  | 4 | 8 =>
-    match n % 24 with
-    | 4 | 20 => (3*x^2 - 6*x + 48, 2)
-    | _ => (3*x^2 - 6*x + 84, 2)
-  | _ =>
-    match n % 120 with
-    | 0 => (3*x^2 - 33*x - 12, 2)
-    | 12 | 36 | 84 | 108 => (3*x^2 - 33*x + 240, 2)
-    | 60 => (3*x^2 - 33*x - 48, 2)
-    | _ => (3*x^2 - 33*x + 276, 2)
-
-def prediction : Prop :=
-    (∀ n : ℕ, 78 < n →
-      edgeCount n + edgeCount (n-4) + edgeCount (n-72) + edgeCount (n-76) =
-      4320 + edgeCount (n-12) + edgeCount (n-16) + edgeCount (n-60) + edgeCount (n-64)) ∧
-    (∀ n : ℕ, 3 ≤ n → n ≤ 800 →
-      (quadraticRow n).2 * (edgeCount n : ℤ) = (quadraticRow n).1)
-
 end ThreeRays.Model
-
 
 namespace ThreeRays
 open ThreeRays.Model
@@ -165,7 +135,6 @@ theorem chords_from (s : Fin 3) :
 
 end ThreeRays
 
-
 namespace ThreeRays.Edges
 open ThreeRays.Model
 
@@ -180,11 +149,9 @@ lemma realSign_ne_zero (t : ℝ) : realSign t≠0 ↔ t≠0 := by
   · simp [realSign,h,h.ne',not_lt_of_gt h]
 
 lemma positive_quotient {d x : ℝ} (hd : d≠0) : 0<x/d ↔ realSign x=realSign d := by
-  rcases lt_or_gt_of_ne hd with hd|hd
-  · rcases lt_trichotomy x 0 with hx|hx|hx <;>
-      simp [div_pos_iff,realSign,hx,hd,not_lt_of_ge (le_of_lt hd)] <;> linarith
-  · rcases lt_trichotomy x 0 with hx|hx|hx <;>
-      simp [div_pos_iff,realSign,hx,hd,not_lt_of_ge (le_of_lt hd)] <;> linarith
+  rcases lt_or_gt_of_ne hd with hd|hd <;> (
+    rcases lt_trichotomy x 0 with hx|hx|hx <;>
+      simp [div_pos_iff,realSign,hx,hd,not_lt_of_ge (le_of_lt hd)] <;> linarith)
 
 lemma parameters_iff (p q a b : ℂ) (t u : ℝ) (hd : wedge a b≠0) :
     p+(t:ℂ)*a=q+(u:ℂ)*b ↔
@@ -226,7 +193,6 @@ theorem positive_intersection (p q a b : ℂ) :
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays.PairCount
 
 def angSign (n t : ℤ) : ℤ :=
@@ -239,61 +205,7 @@ lemma sign_pos {n x : ℤ} (hn : 0<n) :
   simp only [angSign]
   split_ifs <;> norm_num <;> omega
 
-lemma sign_neg {n x : ℤ} (hn : 0<n) :
-    angSign n x= -1 ↔ 6*n<x%(12*n) ∧ x%(12*n)<12*n := by
-  have := Int.emod_lt_of_pos x (show 0<12*n by omega)
-  have h₀ := Int.emod_nonneg x (show 12*n≠0 by omega)
-  simp only [angSign]
-  split_ifs <;> norm_num <;> omega
-
-lemma sign_local {n x y : ℤ} (hn : 0<n) (hx : 0≤x) (hy : 0≤y)
-    (dx : x<6*n) (dy : y<6*n) :
-    (angSign n (y-x)=1 ↔ x<y) ∧ (angSign n (y-x)= -1 ↔ y<x) := by
-  rw [sign_pos hn, sign_neg hn]
-  by_cases h : 0≤y-x
-  · rw [Int.emod_eq_of_lt h (by omega)]
-    omega
-  · have shifted : (y-x)%(12*n)=(y-x+12*n)%(12*n) := by simp
-    rw [shifted,Int.emod_eq_of_lt (by omega) (by omega)]
-    omega
-
-def inOrder (n t w : ℤ) : Prop :=
-  0<(t%(12*n)) ∧ (t%(12*n))<(w%(12*n)) ∧ (w%(12*n))<6*n
-
-set_option maxHeartbeats 2500000 in
-/-- The crossing test on the angular circle splits into the ordered positive
-half and the reflected negative half. Here t and w are measured from the chord. -/
-theorem cross_iff {n t w : ℤ} (hn : 0<n) :
-    (angSign n (w-t)≠0 ∧ angSign n t=angSign n (w-t) ∧ angSign n w=angSign n (w-t)) ↔
-    inOrder n t w ∨ inOrder n (-t) (-w) := by
-  let m:=12*n
-  let x:=t%m
-  let y:=w%m
-  have hm : 0 < m := by dsimp [m];omega
-  have hx : 0≤x := Int.emod_nonneg _ (by omega)
-  have hy : 0≤y := Int.emod_nonneg _ (by omega)
-  have bx : x < m := Int.emod_lt_of_pos _ hm
-  have by' : y < m := Int.emod_lt_of_pos _ hm
-  have diff : (w-t)%m=(y-x)%m := Int.sub_emod _ _ _
-  have neg (a : ℤ) : (-a)%m=(if a%m=0 then 0 else m-a%m) := by
-    simp only [Int.neg_emod,Int.dvd_iff_emod_eq_zero,Int.natCast_natAbs,abs_of_pos hm]
-  have dpos : (y-x)%m=(if x≤y then y-x else y-x+m) := by
-    split_ifs with h
-    · exact Int.emod_eq_of_lt (by omega) (by omega)
-    · have sh : (y-x)%m=(y-x+m)%m := by simp
-      rw [sh,Int.emod_eq_of_lt (by omega) (by omega)]
-  let sgn := fun z : ℤ => if z=0 ∨ z=6*n then (0:ℤ) else if z<6*n then 1 else -1
-  change (sgn ((w-t)%m)≠0 ∧ sgn x=sgn ((w-t)%m) ∧ sgn y=sgn ((w-t)%m)) ↔
-    (0<x ∧ x<y ∧ y<6*n) ∨ (0<(-t)%m ∧ (-t)%m<(-w)%m ∧ (-w)%m<6*n)
-  rw [diff,dpos,neg t,neg w]
-  change _ ↔ (0<x ∧ x<y ∧ y<6*n) ∨
-    (0<(if x=0 then 0 else m-x) ∧ (if x=0 then 0 else m-x)<(if y=0 then 0 else m-y) ∧ (if y=0 then 0 else m-y)<6*n)
-  clear_value x y
-  dsimp only [m,sgn] at *
-  split_ifs <;> norm_num at * <;> omega
-
 end ThreeRays.PairCount
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Real
@@ -389,118 +301,17 @@ lemma vector_ray {n : ℕ} (hn : 0<n) (r : Ray n) :
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays.PairCount
-
-/-- Integer grid of circumference 12n, translated by a fixed phase. -/
-def Grid (n : ℕ) (c : ℤ) := {x : ℤ // 0≤x ∧ x<12*(n:ℤ) ∧ x%12=c%12}
 
 def pos (n : ℕ) (c : ℤ) (i : Fin n) : ℤ := (12*(i.val:ℤ)+c)%(12*(n:ℤ))
 
-lemma mod_twelve (n : ℕ) (z : ℤ) : z%(12*(n:ℤ))%12=z%12 :=
-  Int.emod_emod_of_dvd _ ⟨n,rfl⟩
-
-lemma pos_phase (n : ℕ) (c : ℤ) (i : Fin n) : pos n c i%12=c%12 := by
-  rw [pos,mod_twelve,Int.add_emod]
-  simp
-
-def gridEquiv (n : ℕ) (hn : 0<n) (c : ℤ) : Fin n ≃ Grid n c where
-  toFun i := ⟨pos n c i,Int.emod_nonneg _ (by omega),Int.emod_lt_of_pos _ (by omega),pos_phase n c i⟩
-  invFun x :=
-    let z:=(x.val-c)%(12*(n:ℤ))
-    have h : 0≤z := Int.emod_nonneg _ (by omega)
-    have l : z<12*(n:ℤ) := Int.emod_lt_of_pos _ (by omega)
-    ⟨(z/12).toNat,by omega⟩
-  left_inv i := by
-    apply Fin.ext
-    have hi : 0≤12*(i.val:ℤ) := by positivity
-    have li : 12*(i.val:ℤ)<12*(n:ℤ) := by exact_mod_cast Nat.mul_lt_mul_of_pos_left i.isLt (by decide : 0<12)
-    simp only [pos,Int.emod_sub_emod,add_sub_cancel_right,Int.emod_eq_of_lt hi li]
-    omega
-  right_inv x := by
-    apply Subtype.ext
-    have h0 := x.property.1
-    have h1 := x.property.2.1
-    have h2 := x.property.2.2
-    let z:=(x.val-c)%(12*(n:ℤ))
-    have hz : 0≤z := Int.emod_nonneg _ (by omega)
-    have hdiv : z%12=0 := by
-      dsimp [z]
-      rw [mod_twelve,Int.sub_emod,h2,sub_self,Int.zero_emod]
-    have hr : 12*((z/12).toNat:ℤ)=z := by omega
-    change (12*((z/12).toNat:ℤ)+c)%(12*(n:ℤ))=x.val
-    rw [hr]
-    dsimp [z]
-    rw [Int.emod_add_emod,sub_add_cancel,Int.emod_eq_of_lt h0 h1]
-
 end ThreeRays.PairCount
-
 
 namespace ThreeRays.PairCount
 
-def flip {n : ℕ} (i : Fin n) : Fin n := if h : i.val=0 then i else ⟨n-i.val,by omega⟩
-
-lemma flip_invol {n : ℕ} (i : Fin n) : flip (flip i)=i := by
-  by_cases h : i.val=0
-  · simp [flip,h]
-  · have a:=i.isLt
-    have k : n-i.val≠0 := by omega
-    apply Fin.ext
-    simp [flip,h,k]
-    omega
-
-def flipE (n : ℕ) : Fin n ≃ Fin n := ⟨flip,flip,flip_invol,flip_invol⟩
-
-lemma flip_pos {n : ℕ} (i : Fin n) (c : ℤ) :
-    pos n (-c) (flip i)=(-(12*(i.val:ℤ)+c))%(12*(n:ℤ)) := by
-  by_cases h : i.val=0
-  · simp [flip,pos,h]
-  · have k : i.val≤n := le_of_lt i.isLt
-    have fi : (flip i).val=n-i.val := by simp [flip,h]
-    unfold pos
-    rw [fi,Nat.cast_sub k]
-    rw [show 12*((n:ℤ)-i.val)+ -c = -(12*(i.val:ℤ)+c)+12*n by ring]
-    simp
-
 def active (n i : ℕ) : Prop := 12*i≠5*n ∧ 12*i≠7*n
 
-lemma one_turn {n t : ℤ} (hn : 0<n) (lo : -(12*n)<t) (hi : t<12*n) :
-    t%(12*n) = if t<0 then t+12*n else t := by
-  split_ifs with h
-  · have e : t%(12*n)=(t+12*n)%(12*n) := by simp
-    rw [e,Int.emod_eq_of_lt (by omega) (by omega)]
-  · exact Int.emod_eq_of_lt (by omega) hi
-
-def tdir {n : ℕ} (i : Fin n) : ℤ := 12*(i.val:ℤ)-5*n
-def wdir {n : ℕ} (i : Fin n) : ℤ := 12*(i.val:ℤ)-n
-
-lemma active_pos {n : ℕ} (i j : Fin n) (h : inOrder n (tdir i) (wdir j)) :
-    (active n i.val ∧ active n j.val) ↔
-       (tdir i)%(12*(n:ℤ))≠2*(n:ℤ) ∧ (wdir j)%(12*(n:ℤ))≠4*(n:ℤ) := by
-  have hi:=i.isLt
-  have hj:=j.isLt
-  have hn : 0<(n:ℤ) := by omega
-  unfold inOrder tdir wdir at h
-  unfold tdir wdir active
-  have e:=one_turn (t:=12*(i.val:ℤ)-5*n) hn (by omega) (by omega)
-  have f:=one_turn (t:=12*(j.val:ℤ)-n) hn (by omega) (by omega)
-  rw [e,f] at h ⊢
-  split_ifs at * <;> omega
-
-lemma active_neg {n : ℕ} (i j : Fin n) (h : inOrder n (-(tdir i)) (-(wdir j))) :
-    active n i.val ∧ active n j.val := by
-  have hi:=i.isLt
-  have hj:=j.isLt
-  have hn : 0<(n:ℤ) := by omega
-  unfold inOrder tdir wdir at h
-  unfold active
-  have e:=one_turn (t:=-(12*(i.val:ℤ)-5*n)) hn (by omega) (by omega)
-  have f:=one_turn (t:=-(12*(j.val:ℤ)-n)) hn (by omega) (by omega)
-  rw [e,f] at h
-  split_ifs at h <;> omega
-
 end ThreeRays.PairCount
-
 
 namespace ThreeRays
 open ThreeRays.Model
@@ -585,7 +396,6 @@ theorem reaches_iff {n : ℕ} (r : Ray n) :
 
 end ThreeRays
 
-
 namespace ThreeRays
 open ThreeRays.Model
 
@@ -647,7 +457,6 @@ theorem boundary_count (n : ℕ) :
 
 end ThreeRays
 
-
 namespace ThreeRays.Edges
 open ThreeRays.Model
 
@@ -657,7 +466,7 @@ def offset (s v : Fin 3) : ℕ := if v.val=(s.val+1)%3 then 5 else 7
 
 def chordAngle (n : ℕ) (s v : Fin 3) : ℤ := 4*(n:ℤ)*s.val+offset s v*(n:ℤ)
 
-lemma chord_direction {n : ℕ} (hn : 0<n) (s v : Fin 3) (distinct : s≠v) :
+lemma chord_direction {n : ℕ} (hn : 0<n) (s v : Fin 3) (distinct : s≠v := by decide) :
     origin v-origin s=(Real.sqrt 3:ℂ)*vector n (chordAngle n s v) := by
   rw [chordAngle,vector_add,vector_origin hn,vector_chord hn]
   have cases3 : ∀ s v : Fin 3, s≠v → v=s+1 ∨ v=s+2 := by decide
@@ -715,7 +524,6 @@ lemma unique_parameters {n : ℕ} (r s : Ray n) (h : wedge (direction r) (direct
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays.Edges
 open ThreeRays.Model
 
@@ -765,7 +573,7 @@ lemma realSign_pos (x : ℝ) : realSign x=1 ↔ 0<x := by
   · simp [realSign,h]
   · simp [realSign,h];split <;>decide
 
-lemma positive_local {n x : ℤ} (hn : 0<n) (lo : -6*n≤x) (hi : x<12*n) :
+lemma positive_local {n x : ℤ} (hn : 0<n) (lo : -6*n≤x := by omega) (hi : x<12*n := by omega) :
     PairCount.angSign n x=1 ↔ 0<x ∧ x<6*n := by
   rw [PairCount.sign_pos hn]
   by_cases h : 0≤x
@@ -780,11 +588,10 @@ lemma direction_cone {n : ℕ} (hn : 0<n) (i : Fin n) :
     5*n<12*i.val ∧ 12*i.val<7*n := by
   have pn : (0:ℤ)<n:=by omega
   have a:=i.isLt
-  rw [positive_local pn (by omega) (by omega),positive_local pn (by omega) (by omega)]
+  rw [positive_local pn,positive_local pn]
   omega
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays
 open ThreeRays.Model
@@ -850,7 +657,6 @@ theorem third_line_iff {n : ℕ} {a b c : Ray n} {z : ℂ} (ha : z ∈ trace a) 
 
 end ThreeRays
 
-
 namespace ThreeRays.Edges
 open Set
 
@@ -892,7 +698,6 @@ noncomputable def open_partition_components {X I : Type*} [TopologicalSpace X] (
   · exact conn
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open Set Topology
@@ -1014,13 +819,7 @@ noncomputable def cutComponents (U : Set ℝ) (ne : U.Nonempty) (op : IsOpen U)
   rw [im]
   exact gap_connected _ oc _ _
 
-theorem cut_component_count (U : Set ℝ) (ne : U.Nonempty) (op : IsOpen U)
-    (oc : OrdConnected U) (F : Finset ℝ) (sub : (F:Set ℝ)⊆U) :
-    Nat.card (ConnectedComponents ↥(U\(F:Set ℝ)))=F.card+1 := by
-  rw [Nat.card_congr (cutComponents U ne op oc F sub),Nat.card_eq_fintype_card,Fintype.card_option,Fintype.card_coe]
-
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set Topology ComplexConjugate
@@ -1089,7 +888,6 @@ theorem trace_closed {n : ℕ} (r : Ray n) : IsClosed (trace r) := by
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays.Edges
 open ThreeRays.Model ComplexConjugate
 
@@ -1140,34 +938,7 @@ lemma directions_parallel {n : ℕ} (a b : Ray n) (parallel : wedge (direction a
   · left;rw [form,h] at product;simpa using product.symm
   · right;rw [form,h] at product;simpa using product.symm
 
-theorem active_cross_nonparallel {n : ℕ} (r s : Ray n) (diff : r.1≠s.1)
-    (hr : reachesBoundary r) (hs : reachesBoundary s) {t u : ℝ} (ht : 0<t) (hu : 0<u)
-    (eq : point r t=point s u) : wedge (direction r) (direction s)≠0 := by
-  intro par
-  rcases directions_parallel r s par with same|neg
-  · rcases lt_trichotomy t u with lt|e|lt
-    · apply hs _ (u-t) diff (sub_pos.2 lt)
-      unfold point at eq ⊢
-      rw [same] at eq
-      push_cast
-      linear_combination -eq
-    · subst u
-      unfold point at eq
-      rw [same] at eq
-      exact diff (origin_injective (add_right_cancel eq))
-    · apply hr _ (t-u) (Ne.symm diff) (sub_pos.2 lt)
-      unfold point at eq ⊢
-      rw [same] at eq ⊢
-      push_cast
-      linear_combination eq
-  · apply hr _ (t+u) (Ne.symm diff) (add_pos ht hu)
-    unfold point at eq ⊢
-    rw [neg] at eq ⊢
-    push_cast
-    linear_combination eq
-
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set
@@ -1241,7 +1012,6 @@ lemma drawing_tracks (n : ℕ) : drawing n=⋃ s : Tracks n, trace s.val := by
     exact ⟨s.val,hs⟩
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set
@@ -1328,7 +1098,6 @@ lemma unique_regular_track {n : ℕ} {z : ℂ} (h : z∉vertex n) (r s : Tracks 
   exact h (Or.inr ⟨r.val,s.val,a,b,sub_ne_zero.mp w⟩)
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set Topology
@@ -1431,7 +1200,6 @@ theorem vertex_neighbor {n : ℕ} {z : ℂ} (r : Tracks n) (away : z∉range ori
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays.Edges
 open ThreeRays.Model
 
@@ -1440,9 +1208,9 @@ lemma pos_vectors {n : ℕ} (hn : 0<n) (a b : ℤ) :
   rw [←realSign_pos,vector_wedge,measure_sign hn]
 
 lemma left_arm {n : ℕ} (hn : 0<n) : origin 1-origin 0=(Real.sqrt 3:ℂ)*vector n (5*(n:ℤ)) := by
-  simpa [chordAngle,offset] using chord_direction hn (0:Fin 3) 1 (by decide)
+  simpa [chordAngle,offset] using chord_direction hn (0:Fin 3) 1
 lemma right_arm {n : ℕ} (hn : 0<n) : origin 2-origin 0=(Real.sqrt 3:ℂ)*vector n (7*(n:ℤ)) := by
-  simpa [chordAngle,offset] using chord_direction hn (0:Fin 3) 2 (by decide)
+  simpa [chordAngle,offset] using chord_direction hn (0:Fin 3) 2
 
 lemma sector_positive {n : ℕ} (hn : 0<n) :
     0<wedge (origin 1-origin 0) (origin 2-origin 0) := by
@@ -1450,7 +1218,7 @@ lemma sector_positive {n : ℕ} (hn : 0<n) :
   rw [left_arm hn,right_arm hn,wedge_scale,wedge_scale_right]
   apply mul_pos rt
   apply mul_pos rt
-  rw [pos_vectors hn,positive_local (by exact_mod_cast hn) (by omega) (by omega)]
+  rw [pos_vectors hn,positive_local (by exact_mod_cast hn)]
   omega
 
 theorem opposite_side {n : ℕ} (hn : 0<n) (i : Fin n) :
@@ -1478,7 +1246,6 @@ lemma segment_parameter {n : ℕ} (r : Ray n) (s : Fin 3) (e : point r (Real.sqr
   linear_combination (v:ℂ)*e
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open Set Topology
@@ -1537,7 +1304,6 @@ theorem subdivision_count {I : Type*} [Fintype I] (X : Set ℂ) (B : I→Set ℂ
   simp [Nat.card_eq_fintype_card,Finset.sum_add_distrib]
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set Topology
@@ -1615,7 +1381,6 @@ theorem actual_subdivision (n : ℕ) :
   exact mem_iUnion.mp p
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set
@@ -1709,7 +1474,6 @@ lemma rotate_touches {n : ℕ} (k : Fin 3) (r s : Tracks n) :
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays.Edges
 open ThreeRays.Model Set
 
@@ -1799,7 +1563,6 @@ theorem cuts_and_companions {n : ℕ} (r : Tracks n) :
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays.Edges
 open ThreeRays.Model Set
 
@@ -1874,7 +1637,6 @@ lemma forward_side_touch {n : ℕ} (hn : 0<n) (i j : DirectionIndex n) (side : 1
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays.Edges
 open ThreeRays.Model
 
@@ -1934,7 +1696,6 @@ theorem last_pair_count (n : ℕ) :
   simpa only [Nat.card_sigma,Nat.card_eq_finsetCard,Nat.card_prod,Nat.card_fin] using e
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set
@@ -2017,7 +1778,6 @@ theorem geometric_subdivision (n : ℕ) :
   omega
 
 end ThreeRays.Edges
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set
@@ -2107,7 +1867,6 @@ lemma corrected_pair_count (n : ℕ) (hn : 3≤n) :
 
 end ThreeRays.Edges
 
-
 namespace ThreeRays
 open ThreeRays.Model
 open ComplexConjugate
@@ -2171,7 +1930,6 @@ theorem six_root_criterion {n : ℕ} (i j k : Fin n) :
     linear_combination h
 
 end ThreeRays
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model Set
@@ -2253,7 +2011,6 @@ def tripleCountEquiv (n : ℕ) (hn : 0<n) : BaseTriple n ≃ ProperTriples n whe
 
 end ThreeRays.Edges
 
-
 /- The directions are represented on a circle of 12n angle units. A proper
 intersection between two unbounded rays is determined by the signs of three
 sines. For a triple, equilateral rotation symmetry gives the six-root relation.
@@ -2282,176 +2039,12 @@ def H1 : Prop := ∀ n : ℕ, 3 ≤ n →
   (edgeCount n : ℤ) = (if n%12=0 then 7*(n:ℤ)-15 else 6*(n:ℤ)) + 6*(P:ℤ)-3*(T:ℤ)
 
 /- Pair crossings between the first two pencils of unbounded rays. -/
-def H2 : Prop := ∀ n : ℕ, 3 ≤ n →
-  let sign := fun t : ℤ =>
-    let x := t % (12*(n:ℤ))
-    if x=0 ∨ x=6*(n:ℤ) then (0:ℤ) else if x<6*(n:ℤ) then 1 else -1
-  let active := fun i : ℕ => 12*i≠5*n ∧ 12*i≠7*n
-  let hit := fun (s i v j : ℕ) =>
-    let a : ℤ := 4*(n:ℤ)*s+12*i
-    let b : ℤ := 4*(n:ℤ)*v+12*j
-    let c : ℤ := 4*(n:ℤ)*s+(if v=(s+1)%3 then 5 else 7)*(n:ℤ)
-    active i ∧ active j ∧ sign (b-a)≠0 ∧ sign (a-c)=sign (b-a) ∧ sign (b-c)=sign (b-a)
-  let P := Nat.card {ij : Fin n × Fin n // hit 0 ij.1.val 1 ij.2.val}
-  12*(P:ℤ) = (let x : ℤ := n
-   match n%12 with
-   | 0 => 3*x^2-26*x+60
-   | 1 | 11 => 3*x^2-3
-   | 3 | 9 => 3*x^2-6*x+3
-   | 5 | 7 => 3*x^2+9
-   | 6 => 3*x^2-6*x
-   | _ => 3*x^2)
-
 /- Exact triple crossings from three ray pencils, with the unbounded directions selected. -/
-def H3 : Prop := ∀ n : ℕ, 3 ≤ n →
-  let sign := fun t : ℤ =>
-    let x := t % (12*(n:ℤ))
-    if x=0 ∨ x=6*(n:ℤ) then (0:ℤ) else if x<6*(n:ℤ) then 1 else -1
-  let active := fun i : ℕ => 12*i≠5*n ∧ 12*i≠7*n
-  let hit := fun (s i v j : ℕ) =>
-    let a : ℤ := 4*(n:ℤ)*s+12*i
-    let b : ℤ := 4*(n:ℤ)*v+12*j
-    let c : ℤ := 4*(n:ℤ)*s+(if v=(s+1)%3 then 5 else 7)*(n:ℤ)
-    active i ∧ active j ∧ sign (b-a)≠0 ∧ sign (a-c)=sign (b-a) ∧ sign (b-c)=sign (b-a)
-  let u := fun i : Fin n => turn i.val n ^ 2
-  let T := Nat.card {ijk : Fin n × Fin n × Fin n //
-    let (i,j,k) := ijk
-    hit 0 i.val 1 j.val ∧ hit 0 i.val 2 k.val ∧ hit 1 j.val 2 k.val ∧
-      u i+u j+u k=u i*u j+u j*u k+u k*u i}
-  4*(T:ℤ) = (let x : ℤ := n
-   match n%12 with
-   | 1 => x-1
-   | 2 | 10 => 6*x-8
-   | 3 => x-3
-   | 5 => x+7
-   | 6 => 8*x-32
-   | 7 => x-7
-   | 9 => x-9
-   | 11 => x+1
-   | 4 | 8 => if n%24=4 ∨ n%24=20 then 12*x-32 else 12*x-56
-   | _ => match n%120 with
-      | 0 => 14*x+28
-      | 12 | 36 | 84 | 108 => 14*x-140
-      | 60 => 14*x+52
-      | _ => 14*x-164)
-
 section
-
-set_option maxHeartbeats 5000000 in
-private lemma counts_to_row (n : ℕ) (E P T : ℤ)
-    (edges : E = (if n%12=0 then 7*(n:ℤ)-15 else 6*(n:ℤ)) + 6*(P:ℤ)-3*(T:ℤ))
-    (pairs : 12*P = (let x : ℤ := n
-   match n%12 with
-   | 0 => 3*x^2-26*x+60
-   | 1 | 11 => 3*x^2-3
-   | 3 | 9 => 3*x^2-6*x+3
-   | 5 | 7 => 3*x^2+9
-   | 6 => 3*x^2-6*x
-   | _ => 3*x^2))
-    (triples : 4*T = (let x : ℤ := n
-   match n%12 with
-   | 1 => x-1
-   | 2 | 10 => 6*x-8
-   | 3 => x-3
-   | 5 => x+7
-   | 6 => 8*x-32
-   | 7 => x-7
-   | 9 => x-9
-   | 11 => x+1
-   | 4 | 8 => if n%24=4 ∨ n%24=20 then 12*x-32 else 12*x-56
-   | _ => match n%120 with
-      | 0 => 14*x+28
-      | 12 | 36 | 84 | 108 => 14*x-140
-      | 60 => 14*x+52
-      | _ => 14*x-164)) :
-    (quadraticRow n).2 * E = (quadraticRow n).1 := by
-  have hz12 : n%12=(n%120)%12 := by omega
-  have hz24 : n%24=(n%120)%24 := by omega
-  unfold quadraticRow
-  simp only [hz12,hz24] at edges pairs triples ⊢
-  generalize hz : n%120=j at edges pairs triples ⊢
-  have bounded : j < 120 := hz ▸ Nat.mod_lt n (by decide)
-  interval_cases j <;> norm_num at edges pairs triples ⊢ <;> linarith
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 7000000 in
-private lemma recurrence_of_rows (f : ℕ → ℕ)
-    (data : ∀ n, 3 ≤ n → (quadraticRow n).2 * (f n : ℤ) = (quadraticRow n).1) (n : ℕ) (hn : 78 < n) :
-    f n + f (n-4) + f (n-72) + f (n-76) =
-    4320 + f (n-12) + f (n-16) + f (n-60) + f (n-64) := by
-  let scaled := fun n : ℕ => (4 / (quadraticRow n).2) * (quadraticRow n).1
-  have scale_iff (n v : ℕ) :
-      (quadraticRow n).2 * (v : ℤ) = (quadraticRow n).1 ↔ 4*(v : ℤ) = scaled n := by
-    unfold scaled quadraticRow
-    repeat' first | split | (norm_num <;> omega)
-  have third_difference (n : ℕ) :
-      scaled (n+360) - 3*scaled (n+240) + 3*scaled (n+120) - scaled n = 0 := by
-    unfold scaled quadraticRow
-    simp only [show (n+120)%12=n%12 by omega,
-      show (n+120)%24=n%24 by omega,
-      show (n+120)%120=n%120 by omega,
-      show (n+240)%12=n%12 by omega,
-      show (n+240)%24=n%24 by omega,
-      show (n+240)%120=n%120 by omega,
-      show (n+360)%12=n%12 by omega,
-      show (n+360)%24=n%24 by omega,
-      show (n+360)%120=n%120 by omega, Nat.cast_add, Nat.cast_ofNat]
-    repeat' first | split | (norm_num <;> ring)
-  let defect := fun j : ℕ =>
-    scaled (j+79) + scaled (j+75) + scaled (j+7) + scaled (j+3) -
-        scaled (j+67) - scaled (j+63) - scaled (j+19) - scaled (j+15) - 17280
-  have defect_difference (j : ℕ) :
-      defect (j+360) - 3*defect (j+240) + 3*defect (j+120) - defect j = 0 := by
-    have a := third_difference (j+79)
-    have b := third_difference (j+75)
-    have c := third_difference (j+7)
-    have d := third_difference (j+3)
-    have e := third_difference (j+67)
-    have f := third_difference (j+63)
-    have g := third_difference (j+19)
-    have h := third_difference (j+15)
-    unfold defect
-    simp only [Nat.add_assoc, Nat.reduceAdd] at *
-    linear_combination a + b + c + d - e - f - g - h
-  have initial_defects: (List.range 360).all (fun j => decide (defect j = 0)) = true := by
-    dsimp only [defect,scaled]
-    decide +kernel
-  have defect_zero (j : ℕ) : defect j = 0 := by
-    induction j using Nat.strong_induction_on with
-    | h j ih =>
-      by_cases small : j < 360
-      · exact of_decide_eq_true (List.all_eq_true.mp initial_defects j (List.mem_range.mpr small))
-      · have h := defect_difference (j-360)
-        rw [show j-360+360=j by omega, ih (j-360+240) (by omega), ih (j-360+120) (by omega),
-          ih (j-360) (by omega)] at h
-        omega
-  obtain ⟨j,rfl⟩ : ∃ j, n=j+79 := ⟨n-79, by omega⟩
-  have zeros := defect_zero j
-  unfold defect at zeros
-  have s79 := (scale_iff (j+79) (f (j+79))).1 (data (j+79) (by omega))
-  have s75 := (scale_iff (j+75) (f (j+75))).1 (data (j+75) (by omega))
-  have s7 := (scale_iff (j+7) (f (j+7))).1 (data (j+7) (by omega))
-  have s3 := (scale_iff (j+3) (f (j+3))).1 (data (j+3) (by omega))
-  have s67 := (scale_iff (j+67) (f (j+67))).1 (data (j+67) (by omega))
-  have s63 := (scale_iff (j+63) (f (j+63))).1 (data (j+63) (by omega))
-  have s19 := (scale_iff (j+19) (f (j+19))).1 (data (j+19) (by omega))
-  have s15 := (scale_iff (j+15) (f (j+15))).1 (data (j+15) (by omega))
-  simp only [show j+79-4=j+75 by omega, show j+79-72=j+7 by omega, show j+79-76=j+3 by omega, show j+79-12=j+67 by omega, show j+79-16=j+63 by omega, show j+79-60=j+19 by omega, show j+79-64=j+15 by omega]
-  exact_mod_cast (show (f (j+79) : ℤ) + f (j+75) + f (j+7) + f (j+3) =
-      4320 + f (j+67) + f (j+63) + f (j+19) + f (j+15) by linarith)
 
 end
 
-theorem main : H1 → H2 → H3 → ThreeRays.Model.prediction := by
-  intro h₁ h₂ h₃
-  have rows (n : ℕ) (hn : 3 ≤ n) :
-      (quadraticRow n).2*(edgeCount n : ℤ)=(quadraticRow n).1 :=
-    counts_to_row n _ _ _ (h₁ n hn) (h₂ n hn) (h₃ n hn)
-  exact ⟨recurrence_of_rows edgeCount rows, fun n hn _ => rows n hn⟩
-
 end ThreeRays.Reduction
-
-
 
 namespace ThreeRays.Edges
 open ThreeRays.Model
@@ -2590,7 +2183,7 @@ private lemma redSign_mod_eq (n : ℕ) (t u : ℤ) (h : t % (12 * (n : ℤ)) = u
     redSign n t = redSign n u := by
   simp only [redSign, h]
 
-private lemma redSign_of_lt {n : ℕ} {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 12 * (n : ℤ)) :
+private lemma redSign_of_lt {n : ℕ} {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 12 * (n : ℤ) := by omega) :
     redSign n z = if z = 0 ∨ z = 6 * (n : ℤ) then 0 else if z < 6 * (n : ℤ) then 1 else -1 := by
   unfold redSign
   dsimp only
@@ -2616,10 +2209,10 @@ private lemma redSign_add_six (n : ℕ) (hn : 0 < n) (t : ℤ) :
   rw [ht_eq, redSign_of_lt hr0 hr1]
   split_ifs at hmod with hlt
   · rw [redSign_mod_eq n (t + 6 * (n : ℤ)) (r + 6 * (n : ℤ)) (hmod.trans (Int.emod_eq_of_lt (by omega) (by omega)).symm),
-        redSign_of_lt (by omega) (by omega)]
+        redSign_of_lt (by omega)]
     split_ifs <;> omega
   · rw [redSign_mod_eq n (t + 6 * (n : ℤ)) (r - 6 * (n : ℤ)) (hmod.trans (Int.emod_eq_of_lt (by omega) (by omega)).symm),
-        redSign_of_lt (by omega) (by omega)]
+        redSign_of_lt (by omega)]
     split_ifs <;> omega
 
 private lemma redSign_neg (n : ℕ) (hn : 0 < n) (t : ℤ) :
@@ -2642,7 +2235,7 @@ private lemma redSign_neg (n : ℕ) (hn : 0 < n) (t : ℤ) :
       have : -t = (12 * (n : ℤ) - r) + (12 * (n : ℤ)) * (-(t / (12 * (n : ℤ))) - 1) := by
         linear_combination hq
       rw [this, Int.add_mul_emod_self_left]
-    rw [redSign_mod_eq n (-t) (12 * (n : ℤ) - r) hnt, redSign_of_lt (by omega) (by omega)]
+    rw [redSign_mod_eq n (-t) (12 * (n : ℤ) - r) hnt, redSign_of_lt (by omega)]
     split_ifs <;> omega
 
 private lemma redSign_eq_one_iff {n : ℕ} {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 12 * (n : ℤ)) :

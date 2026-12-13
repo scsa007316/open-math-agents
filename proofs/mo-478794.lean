@@ -74,15 +74,6 @@ lemma wmod_hom_neg {U V : WMod R n} (f : WModHom U V) (u : U.Carrier) :
   apply wmod_neg_unique V
   rw [← f.map_add, wmod_add_right_neg, wmod_hom_zero]
 
-lemma wmod_eq_zero_of_add_self (U : WMod R n) (half : R.Carrier) (hhalf : R.add half half = R.one)
-    {u : U.Carrier} (h : U.add u u = U.zero) : u = U.zero := by
-  calc u = U.smul R.one u := (U.one_smul u).symm
-    _ = U.smul (R.add half half) u := by rw [hhalf]
-    _ = U.add (U.smul half u) (U.smul half u) := U.add_smul half half u
-    _ = U.smul half (U.add u u) := (U.smul_add half u u).symm
-    _ = U.smul half U.zero := by rw [h]
-    _ = U.zero := wmod_smul_zero U half
-
 lemma ymod_add_zero {i : Fin (n + 1)} (V : YoungMod R n i) (u : V.Carrier) :
     V.add u V.zero = u := by rw [V.add_comm, V.zero_add]
 
@@ -178,22 +169,6 @@ lemma hyperOct_ext {n : Nat} {x y : HyperOct n}
 lemma perm_ext {α : Type} {p q : Equiv.Perm α} (h : ∀ a, p a = q a) : p = q :=
   Equiv.ext h
 
-lemma hyperMul_assoc {n : Nat} (x y z : HyperOct n) :
-    hyperMul (hyperMul x y) z = hyperMul x (hyperMul y z) := by
-  apply hyperOct_ext
-  · funext k; simp only [hyperMul, Equiv.symm_trans_apply, Bool.xor_assoc]
-  · apply perm_ext; intro k; rfl
-
-lemma hyperOne_mul {n : Nat} (x : HyperOct n) : hyperMul (hyperOne n) x = x := by
-  apply hyperOct_ext
-  · funext k; simp only [hyperMul, hyperOne, Equiv.refl_symm, Equiv.refl_apply, Bool.false_xor]
-  · apply perm_ext; intro k; rfl
-
-lemma hyperMul_one {n : Nat} (x : HyperOct n) : hyperMul x (hyperOne n) = x := by
-  apply hyperOct_ext
-  · funext k; simp only [hyperMul, hyperOne, Bool.xor_false]
-  · apply perm_ext; intro k; rfl
-
 lemma signGen_mul_self {n : Nat} (j : Fin n) :
     hyperMul (signGen j) (signGen j) = hyperOne n := by
   apply hyperOct_ext
@@ -220,15 +195,8 @@ lemma permEmbed_mul_signGen {n : Nat} (π : Equiv.Perm (Fin n)) (j : Fin n) :
   · funext k
     simp only [hyperMul, permEmbed, signGen, Equiv.refl_symm, Equiv.refl_apply, Bool.false_xor, Bool.xor_false]
     by_cases h : k = π j
-    · subst h; rw [Equiv.symm_apply_apply]; simp
-    · have h' : π.symm k ≠ j := fun heq => h (by rw [← heq, Equiv.apply_symm_apply])
-      simp [h, h']
-  · apply perm_ext; intro k; rfl
-
-lemma hyper_decomp {n : Nat} (g : HyperOct n) :
-    g = hyperMul ⟨g.sgn, Equiv.refl (Fin n)⟩ (permEmbed g.perm) := by
-  apply hyperOct_ext
-  · funext k; simp only [hyperMul, permEmbed, Equiv.refl_symm, Equiv.refl_apply, Bool.xor_false]
+    · grind
+    · grind
   · apply perm_ext; intro k; rfl
 
 lemma youngGroup_ext {n : Nat} {i : Fin (n + 1)} {x y : YoungGroup n i}
@@ -241,7 +209,7 @@ lemma youngPerm_one (n : Nat) (i : Fin (n + 1)) :
   simp only [youngPerm, youngPermFwd, youngOne, Equiv.coe_fn_mk, Equiv.refl_apply]
   by_cases h : j.val < i.val
   · rw [dif_pos h]
-  · rw [dif_neg h]; apply Fin.ext; dsimp only; omega
+  · grind
 
 lemma youngPerm_mul {n : Nat} {i : Fin (n + 1)} (x y : YoungGroup n i) :
     youngPerm (youngMul x y) = (youngPerm y).trans (youngPerm x) := by
@@ -276,8 +244,8 @@ lemma youngPerm_lt_iff {n : Nat} {i : Fin (n + 1)} (g : YoungGroup n i) (j : Fin
     (youngPerm g j).val < i.val ↔ j.val < i.val := by
   simp only [youngPerm, youngPermFwd, Equiv.coe_fn_mk]
   by_cases h : j.val < i.val
-  · rw [dif_pos h]; exact ⟨fun _ => h, fun _ => (g.left ⟨j.val, h⟩).isLt⟩
-  · rw [dif_neg h]; dsimp only; constructor <;> intro h' <;> omega
+  · grind
+  · grind
 
 lemma youngPerm_inj {n : Nat} {i : Fin (n + 1)} {x y : YoungGroup n i}
     (h : youngPerm x = youngPerm y) : x = y := by
@@ -358,8 +326,7 @@ lemma natSum_ite_eq {m : Nat} (a : Fin m) (f : Fin m → Nat) :
         apply natSum_congr; intro i
         by_cases h : i = a0
         · subst h; simp
-        · have hs : i.succ ≠ a0.succ := fun heq => h (Fin.succ_inj.mp heq)
-          simp [h, hs]
+        · grind
       rw [htl, ih a0]
 
 lemma natSum_perm {m : Nat} (π : Equiv.Perm (Fin m)) (f : Fin m → Nat) :
@@ -371,9 +338,8 @@ lemma natSum_perm {m : Nat} (π : Equiv.Perm (Fin m)) (f : Fin m → Nat) :
   have hcond : ∀ i : Fin m, (if j = π i then f j else 0) = (if i = π.symm j then f j else 0) := by
     intro i
     by_cases h : i = π.symm j
-    · subst h; rw [Equiv.apply_symm_apply]; simp
-    · have hne : j ≠ π i := fun heq => h (by rw [heq, Equiv.symm_apply_apply])
-      simp [h, hne]
+    · grind
+    · grind
   rw [natSum_congr hcond, natSum_ite_eq]
 
 def boolCount {n : Nat} (I : Fin n → Bool) : Nat :=
@@ -503,7 +469,7 @@ lemma sigmaInvFun_inj {n : Nat} (I : Fin n → Bool) (j1 j2 : Fin n)
     · exact False.elim (Nat.ne_of_lt (rankTrue_strict_mono I hlt h1) hval)
     · by_cases hgt : j2.val < j1.val
       · exact False.elim (Nat.ne_of_lt (rankTrue_strict_mono I hgt h2) hval.symm)
-      · exact Fin.ext (by omega)
+      · grind
   · rw [dif_pos h1, dif_neg h2] at hval
     dsimp only at hval
     have hlt := rankTrue_lt_boolCount I j1 h1
@@ -521,7 +487,7 @@ lemma sigmaInvFun_inj {n : Nat} (I : Fin n → Bool) (j1 j2 : Fin n)
     · exact False.elim (Nat.ne_of_lt (rankFalse_strict_mono I hlt hf1) hrf)
     · by_cases hgt : j2.val < j1.val
       · exact False.elim (Nat.ne_of_lt (rankFalse_strict_mono I hgt hf2) hrf.symm)
-      · exact Fin.ext (by omega)
+      · grind
 
 /-- Canonical order-preserving coset representative `σ_I ∈ S_n` sending
 `{0, ..., |I|-1}` onto `{j | I j = true}` and `{|I|, ..., n-1}` onto `{j | I j = false}`. -/
@@ -538,7 +504,7 @@ lemma sigma_symm_lt_iff {n : Nat} (I : Fin n → Bool) (j : Fin n) :
   · rw [dif_neg h]; dsimp only
     constructor
     · intro hlt; omega
-    · intro ht; exact False.elim (h ht)
+    · grind
 
 lemma sigma_true_iff {n : Nat} (I : Fin n → Bool) (r : Fin n) :
     I (sigma I r) = true ↔ r.val < (popcount I).val := by
@@ -570,10 +536,8 @@ lemma natSum_lt_count {m : Nat} (k : Nat) (hk : k ≤ m) :
           natSum (fun i : Fin m => if i.val < k then 1 else 0) := by
         apply natSum_congr; intro i
         by_cases h : i.val < k
-        · have hs : i.succ.val < k + 1 := Nat.succ_lt_succ h
-          rw [if_pos hs, if_pos h]
-        · have hs : ¬ (i.succ.val < k + 1) := fun h' => h (Nat.lt_of_succ_lt_succ h')
-          rw [if_neg hs, if_neg h]
+        · grind
+        · grind
       rw [htl, ih k (Nat.le_of_succ_le_succ hk)]
       omega
 
@@ -581,8 +545,7 @@ lemma popcount_canonSubset (n : Nat) (i : Fin (n + 1)) :
     popcount (canonSubset n i) = i := by
   apply Fin.ext
   change natSum (fun j : Fin n => if decide (j.val < i.val) then 1 else 0) = i.val
-  have h : ∀ j : Fin n, (if decide (j.val < i.val) then 1 else 0) = (if j.val < i.val then 1 else 0) := by
-    intro j; by_cases hj : j.val < i.val <;> simp [hj]
+  have h : ∀ j : Fin n, (if decide (j.val < i.val) then 1 else 0) = (if j.val < i.val then 1 else 0) := by grind
   rw [natSum_congr h, natSum_lt_count i.val (Nat.le_of_lt_succ i.isLt)]
 
 lemma sigma_canonSubset (n : Nat) (i : Fin (n + 1)) :
@@ -941,7 +904,6 @@ end SignParity
 
 section Projections
 
-
 def subsetSum {M : Type} (zero : M) (add : M → M → M) : ∀ {n : Nat}, ((Fin n → Bool) → M) → M
   | 0, f => f Fin.elim0
   | _ + 1, f =>
@@ -1087,15 +1049,6 @@ lemma projStep_smul {R : RingData} {n : Nat} (half : R.Carrier) (U : WMod R n)
     _ = U.smul (R.mul r half) _ := by rw [R.mul_comm half r]
     _ = U.smul r (U.smul half _) := U.mul_smul r half _
 
-lemma projStep_hom {R : RingData} {n : Nat} (half : R.Carrier) {U V : WMod R n}
-    (f : WModHom U V) (j : Fin n) (b : Bool) (u : U.Carrier) :
-    f.toFun (projStep half U j b u) = projStep half V j b (f.toFun u) := by
-  simp only [projStep, f.map_smul, f.map_add]
-  congr 2
-  cases b
-  · simp only [Bool.false_eq_true, ↓reduceIte, wmod_hom_neg, f.map_act]
-  · simp only [↓reduceIte, f.map_act]
-
 lemma projStep_sum_bool {R : RingData} {n : Nat} (half : R.Carrier) (hhalf : R.add half half = R.one)
     (U : WMod R n) (j : Fin n) (u : U.Carrier) :
     U.add (projStep half U j true u) (projStep half U j false u) = u := by
@@ -1172,13 +1125,6 @@ lemma projPrefix_smul {R : RingData} {n : Nat} (half : R.Carrier) (U : WMod R n)
   induction k with
   | zero => rfl
   | succ k ih => simp only [projPrefix, ih (Nat.le_of_lt hk), projStep_smul]
-
-lemma projPrefix_hom {R : RingData} {n : Nat} (half : R.Carrier) {U V : WMod R n}
-    (f : WModHom U V) (k : Nat) (hk : k ≤ n) (I : Fin n → Bool) (u : U.Carrier) :
-    f.toFun (projPrefix half U k hk I u) = projPrefix half V k hk I (f.toFun u) := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp only [projPrefix, projStep_hom, ih (Nat.le_of_lt hk)]
 
 lemma projPrefix_eig {R : RingData} {n : Nat} (half : R.Carrier) (U : WMod R n)
     (k : Nat) (hk : k ≤ n) (I : Fin n → Bool) (u : U.Carrier) (j : Fin n) (hj : j.val < k) :
@@ -1260,11 +1206,6 @@ lemma projI_smul {R : RingData} {n : Nat} (half : R.Carrier) (U : WMod R n)
     (I : Fin n → Bool) (r : R.Carrier) (u : U.Carrier) :
     projI half U I (U.smul r u) = U.smul r (projI half U I u) :=
   projPrefix_smul half U n (Nat.le_refl n) I r u
-
-lemma projI_hom {R : RingData} {n : Nat} (half : R.Carrier) {U V : WMod R n}
-    (f : WModHom U V) (I : Fin n → Bool) (u : U.Carrier) :
-    f.toFun (projI half U I u) = projI half V I (f.toFun u) :=
-  projPrefix_hom half f n (Nat.le_refl n) I u
 
 lemma projI_eig {R : RingData} {n : Nat} (half : R.Carrier) (U : WMod R n)
     (I : Fin n → Bool) (u : U.Carrier) (j : Fin n) :
@@ -1371,48 +1312,11 @@ lemma wmod_act_ite_bool {R : RingData} {n : Nat} (U : WMod R n) (g : HyperOct n)
   · exact wmod_act_neg U g x
   · rfl
 
-/-- Equivariance of projections under `S_n`: `π · (e_I · u) = e_{π·I} · (π · u)`. -/
-lemma projI_perm_equiv {R : RingData} {n : Nat} (half : R.Carrier) (hhalf : R.add half half = R.one)
-    (U : WMod R n) (π : Equiv.Perm (Fin n)) (I : Fin n → Bool) (u : U.Carrier) :
-    U.act (permEmbed π) (projI half U I u) = projI half U (permSubset π I) (U.act (permEmbed π) u) := by
-  have heig : ∀ J : Fin n → Bool, ∀ j : Fin n,
-      U.act (signGen j) (U.act (permEmbed π) (projI half U J u)) =
-      if permSubset π J j then U.act (permEmbed π) (projI half U J u)
-      else U.neg (U.act (permEmbed π) (projI half U J u)) := by
-    intro J j
-    have hconj : hyperMul (signGen j) (permEmbed π) = hyperMul (permEmbed π) (signGen (π.symm j)) := by
-      have h := permEmbed_mul_signGen π (π.symm j)
-      rw [Equiv.apply_symm_apply] at h
-      exact h.symm
-    rw [← U.act_mul, hconj, U.act_mul, projI_eig]
-    exact wmod_act_ite_bool U (permEmbed π) (J (π.symm j)) (projI half U J u)
-  symm
-  calc projI half U (permSubset π I) (U.act (permEmbed π) u)
-      = projI half U (permSubset π I) (U.act (permEmbed π) (subsetSum U.zero U.add (fun J => projI half U J u))) := by
-          rw [subsetSum_projI half hhalf U u]
-    _ = projI half U (permSubset π I) (subsetSum U.zero U.add (fun J => U.act (permEmbed π) (projI half U J u))) := by
-          rw [subsetSum_map U.zero U.add U.zero U.add (U.act (permEmbed π)) (U.act_add _)]
-    _ = subsetSum U.zero U.add (fun J => projI half U (permSubset π I) (U.act (permEmbed π) (projI half U J u))) :=
-          subsetSum_map U.zero U.add U.zero U.add (projI half U (permSubset π I)) (projI_add half U _) _
-    _ = subsetSum U.zero U.add (fun J => if J = I then U.act (permEmbed π) (projI half U J u) else U.zero) := by
-          apply subsetSum_congr; intro J
-          rw [projI_of_eig half hhalf U (permSubset π I) (permSubset π J) _ (heig J)]
-          by_cases hJI : J = I
-          · subst hJI; rw [if_pos rfl, if_pos rfl]
-          · have hne : permSubset π I ≠ permSubset π J := fun heq => hJI (funext fun k => by
-              have h1 := congrFun heq (π k)
-              simp only [permSubset, Equiv.symm_apply_apply] at h1
-              exact h1.symm)
-            rw [if_neg hne, if_neg hJI]
-    _ = U.act (permEmbed π) (projI half U I u) :=
-          subsetSum_ite_eq U I (fun J => U.act (permEmbed π) (projI half U J u))
-
 end Projections
 
 /-! ### Section 6: The Explicit Eigenspace Equivalence `Φ : Mod(R[W_n]) ≃ ∏ Mod(R[S_i × S_{n-i}]) : Ψ` -/
 
 section MoritaEquiv
-
 
 variable {R : RingData} {n : Nat}
 

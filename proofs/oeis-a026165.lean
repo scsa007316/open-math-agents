@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a026165
 import Mathlib
 
--- Credit: @hermitokatt (Lean proof with Claude Code)
 
 /-!
 Proof of R. J. Mathar's recurrence for A026165 (walks from 2 with first step ±1, free end).
@@ -103,10 +102,10 @@ theorem mem_X_succ (k L h y : ℕ) (hk : k < L + 1) (s : Fin (L + 2) → ℕ) :
   constructor
   · rintro ⟨h0, hN, h1, h2⟩
     refine ⟨s ⟨L, by omega⟩, fun i => s ⟨i.val, by omega⟩, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-    · intro i hi; exact h0 _ hi
-    · intro i hi; exact congrArg s (Fin.ext (by simp at hi ⊢; omega))
-    · intro i j hij hj; exact h1 _ _ hij hj
-    · intro i j hij hj; exact h2 _ _ hij hj
+    · grind
+    · grind
+    · grind
+    · grind
     · have e := h2 ⟨L, by omega⟩ ⟨L + 1, by omega⟩ rfl hk
       rw [hN ⟨L + 1, by omega⟩ (by simp)] at e
       exact e
@@ -141,8 +140,8 @@ theorem X_zero (k L h : ℕ) (hk : k < L + 1) :
   · rintro ⟨z, t, ht, hz, rfl⟩
     have : z = 0 ∨ z = 1 := by rw [abs_le] at hz; omega
     rcases this with rfl | rfl
-    · exact Or.inl ⟨t, ht, rfl⟩
-    · exact Or.inr ⟨t, ht, rfl⟩
+    · grind
+    · grind
   · rintro (⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩)
     · exact ⟨0, t, ht, by rw [abs_le]; omega, rfl⟩
     · exact ⟨1, t, ht, by rw [abs_le]; omega, rfl⟩
@@ -156,15 +155,15 @@ theorem X_pos (k L h y : ℕ) (hk : k < L + 1) :
   · rintro ⟨z, t, ht, hz, rfl⟩
     have : z = y ∨ z = y + 1 ∨ z = y + 2 := by rw [abs_le] at hz; omega
     rcases this with rfl | rfl | rfl
-    · exact Or.inl (Or.inl ⟨t, ht, rfl⟩)
+    · grind
     · exact Or.inl (Or.inr ⟨t, ht, rfl⟩)
-    · exact Or.inr ⟨t, ht, rfl⟩
+    · grind
   · rintro ((⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩) | ⟨t, ht, rfl⟩)
-    · exact ⟨y, t, ht, by rw [abs_le]; omega, rfl⟩
-    · exact ⟨y + 1, t, ht, by rw [abs_le]; omega, rfl⟩
+    · grind
+    · grind
     · exact ⟨y + 2, t, ht, by rw [abs_le]; omega, rfl⟩
 
-theorem disj (k L h y z w : ℕ) (hzw : z ≠ w) :
+theorem disj (k L h y z w : ℕ) (hzw : z ≠ w := by omega) :
     Disjoint (ext L y '' X k (L + 1) h z) (ext L y '' X k (L + 1) h w) := by
   rw [Set.disjoint_left]
   rintro s ⟨t, ht, rfl⟩ ⟨t', ht', e⟩
@@ -178,24 +177,24 @@ noncomputable def x (k L h y : ℕ) : ℕ := (X k (L + 1) h y).ncard
 
 theorem x_len0 (k h y : ℕ) : x k 0 h y = if y = h then 1 else 0 := X_one k h y
 
-theorem x_top (k L h y : ℕ) (hy : h + L < y) : x k L h y = 0 := by
+theorem x_top (k L h y : ℕ) (hy : h + L < y := by omega) : x k L h y = 0 := by
   unfold x; rw [X_top k L h y hy, Set.ncard_empty]
 
-theorem xr0 (k L h : ℕ) (hk : k < L + 1) : x k (L + 1) h 0 = x k L h 0 + x k L h 1 := by
+theorem xr0 (k L h : ℕ) (hk : k < L + 1 := by omega) : x k (L + 1) h 0 = x k L h 0 + x k L h 1 := by
   unfold x
-  rw [X_zero k L h hk, Set.ncard_union_eq (disj k L h 0 0 1 (by omega))
+  rw [X_zero k L h hk, Set.ncard_union_eq (disj k L h 0 0 1)
     ((X_finite _ _ _ _).image _) ((X_finite _ _ _ _).image _),
     Set.ncard_image_of_injective _ (ext_inj _ _), Set.ncard_image_of_injective _ (ext_inj _ _)]
 
-theorem xrp (k L h y : ℕ) (hk : k < L + 1) :
+theorem xrp (k L h y : ℕ) (hk : k < L + 1 := by omega) :
     x k (L + 1) h (y + 1) = x k L h y + x k L h (y + 1) + x k L h (y + 2) := by
   unfold x
   have fA := (X_finite k (L + 1) h y).image (ext L (y + 1))
   have fB := (X_finite k (L + 1) h (y + 1)).image (ext L (y + 1))
   have fC := (X_finite k (L + 1) h (y + 2)).image (ext L (y + 1))
-  have dAB := disj k L h (y + 1) y (y + 1) (by omega)
-  have dAC := disj k L h (y + 1) y (y + 2) (by omega)
-  have dBC := disj k L h (y + 1) (y + 1) (y + 2) (by omega)
+  have dAB := disj k L h (y + 1) y (y + 1)
+  have dAC := disj k L h (y + 1) y (y + 2)
+  have dBC := disj k L h (y + 1) (y + 1) (y + 2)
   rw [X_pos k L h y hk,
     Set.ncard_union_eq (Set.disjoint_union_left.2 ⟨dAC, dBC⟩) (fA.union fB) fC,
     Set.ncard_union_eq dAB fA fB, Set.ncard_image_of_injective _ (ext_inj _ _),
@@ -216,17 +215,10 @@ theorem X_two (h y : ℕ) :
         · rw [if_neg hi]; exact hs.2.1 i (by have := i.isLt; omega)
       · rintro rfl
         refine ⟨fun i hi => ?_, fun i hi => ?_, ?_, ?_⟩
-        · show (if i.val = 0 then h else y) = h
-          rw [if_pos hi]
-        · show (if i.val = 0 then h else y) = y
-          rw [if_neg (show ¬ i.val = 0 by omega)]
-        · intro i j hij hj
-          have hi0 : i.val = 0 := by omega
-          show |((if j.val = 0 then h else y : ℕ) : ℤ) - ((if i.val = 0 then h else y : ℕ) : ℤ)| = 1
-          rw [if_pos hi0, if_neg (show ¬ j.val = 0 by omega), abs_eq zero_le_one]
-          omega
-        · intro i j hij hj
-          exact absurd hj (by have := j.isLt; omega)
+        · grind
+        · grind
+        · grind
+        · grind
     rw [this, Set.ncard_singleton]
     split_ifs <;> omega
   · have : X 1 2 h y = ∅ := by
@@ -251,12 +243,12 @@ theorem G (h L : ℕ) : ∀ y, x 1 (L + 1) (h + 1) y = x 0 L h y + x 0 L (h + 2)
     intro y
     cases y with
     | zero =>
-      rw [xr0 1 (L + 1) (h + 1) (by omega), ih 0, ih 1, xr0 0 L h (by omega),
-        xr0 0 L (h + 2) (by omega)]
+      rw [xr0 1 (L + 1) (h + 1), ih 0, ih 1, xr0 0 L h,
+        xr0 0 L (h + 2)]
       ring
     | succ y =>
-      rw [xrp 1 (L + 1) (h + 1) y (by omega), ih y, ih (y + 1), ih (y + 2), xrp 0 L h y (by omega),
-        xrp 0 L (h + 2) y (by omega)]
+      rw [xrp 1 (L + 1) (h + 1) y, ih y, ih (y + 1), ih (y + 2), xrp 0 L h y,
+        xrp 0 L (h + 2) y]
       ring
 
 /-- Trinomial coefficients: `T L d` is the coefficient of `x^d` in `(x⁻¹ + 1 + x)^L`. -/
@@ -268,7 +260,7 @@ theorem T_zero (d : ℤ) : T 0 d = if d = 0 then 1 else 0 := rfl
 
 theorem T_succ (L : ℕ) (d : ℤ) : T (L + 1) d = T L (d - 1) + T L d + T L (d + 1) := rfl
 
-theorem T_succ' (L : ℕ) (d a b : ℤ) (ha : a = d - 1) (hb : b = d + 1) :
+theorem T_succ' (L : ℕ) (d a b : ℤ) (ha : a = d - 1) (hb : b = d + 1 := by norm_num) :
     T (L + 1) d = T L a + T L d + T L b := by
   subst ha hb; exact T_succ L d
 
@@ -280,7 +272,7 @@ theorem T_symm (L : ℕ) : ∀ d, T L (-d) = T L d := by
     rw [T_succ, T_succ, show -d - 1 = -(d + 1) by ring, show -d + 1 = -(d - 1) by ring, ih, ih, ih]
     ring
 
-theorem T_symm' (L : ℕ) (d e : ℤ) (h : e = -d) : T L e = T L d := by rw [h, T_symm]
+theorem T_symm' (L : ℕ) (d e : ℤ) (h : e = -d := by norm_num) : T L e = T L d := by rw [h, T_symm]
 
 /-- The row relation `(L+d+1) T(L,d+1) + d T(L,d) - (L-d+1) T(L,d-1) = 0`. -/
 theorem T_rel (L : ℕ) : ∀ d : ℤ,
@@ -318,31 +310,31 @@ theorem x0_closed (L : ℕ) : ∀ (h y : ℕ) (a b : ℤ), a = (y : ℤ) - h →
     intro h y a b ha hb
     cases y with
     | zero =>
-      rw [xr0 0 L h (by omega), Nat.cast_add, ih h 0 a b (by omega) (by omega),
+      rw [xr0 0 L h, Nat.cast_add, ih h 0 a b (by omega) (by omega),
         ih h 1 (a + 1) (b + 1) (by omega) (by omega), T_succ L a, T_succ L b,
         T_symm' L (b - 1) (a - 1) (by omega)]
       ring
     | succ y =>
-      rw [xrp 0 L h y (by omega), Nat.cast_add, Nat.cast_add,
+      rw [xrp 0 L h y, Nat.cast_add, Nat.cast_add,
         ih h y (a - 1) (b - 1) (by omega) (by omega), ih h (y + 1) a b ha hb,
         ih h (y + 2) (a + 1) (b + 1) (by omega) (by omega), T_succ L a, T_succ L b]
       ring
 
 theorem TU (l : ℕ) : T (l + 1) 0 = T l 0 + 2 * T l 1 := by
-  rw [T_succ' l 0 (-1) 1 (by norm_num) (by norm_num), T_symm' l 1 (-1) (by norm_num)]; ring
+  rw [T_succ' l 0 (-1) 1 (by norm_num), T_symm' l 1 (-1)]; ring
 
 theorem TV (l : ℕ) : T (l + 1) 1 = T l 0 + T l 1 + T l 2 :=
-  T_succ' l 1 0 2 (by norm_num) (by norm_num)
+  T_succ' l 1 0 2 (by norm_num)
 
-theorem T_relZ (l : ℕ) (L : ℤ) (hL : L = l) (c d e : ℤ) (hd : d = c + 1) (he : e = c - 1) :
+theorem T_relZ (l : ℕ) (L : ℤ) (c d e : ℤ) (hL : L = l := by omega) (hd : d = c + 1 := by norm_num) (he : e = c - 1 := by norm_num) :
     (L + c + 1) * T l d + c * T l c - (L - c + 1) * T l e = 0 := by
   subst hL; exact T_rel' l c d e hd he
 
-theorem xr00 (L h : ℕ) : x 0 (L + 1) h 0 = x 0 L h 0 + x 0 L h 1 := xr0 0 L h (by omega)
+theorem xr00 (L h : ℕ) : x 0 (L + 1) h 0 = x 0 L h 0 + x 0 L h 1 := xr0 0 L h
 
 theorem xrp0 (L h y : ℕ) :
     x 0 (L + 1) h (y + 1) = x 0 L h y + x 0 L h (y + 1) + x 0 L h (y + 2) :=
-  xrp 0 L h y (by omega)
+  xrp 0 L h y
 
 /-- Free end: every walk extends in three ways, except those ending at `0` (two ways). -/
 theorem P_succN (L h : ℕ) (hh : h ≤ 4) :
@@ -360,14 +352,14 @@ theorem P_succN (L h : ℕ) (hh : h ≤ 4) :
       ∑ y ∈ Finset.range (L + 6), x 0 L h y + x 0 L h (L + 6) := Finset.sum_range_succ _ _
   have e5 : ∑ y ∈ Finset.range (L + 7), x 0 L h y =
       ∑ y ∈ Finset.range (L + 6), x 0 L h (y + 1) + x 0 L h 0 := Finset.sum_range_succ' _ _
-  rw [x_top 0 L h (L + 5) (by omega)] at e3
-  rw [x_top 0 L h (L + 6) (by omega)] at e4
+  rw [x_top 0 L h (L + 5)] at e3
+  rw [x_top 0 L h (L + 6)] at e4
   omega
 
 /-- The number of Motzkin prefixes of length `L` from `h` (for `h ≤ 4`). -/
 noncomputable def P (L h : ℕ) : ℤ := ∑ y ∈ Finset.range (L + 5), (x 0 L h y : ℤ)
 
-theorem P_succ (L h : ℕ) (hh : h ≤ 4) : P (L + 1) h + (x 0 L h 0 : ℤ) = 3 * P L h := by
+theorem P_succ (L h : ℕ) (hh : h ≤ 4 := by omega) : P (L + 1) h + (x 0 L h 0 : ℤ) = 3 * P L h := by
   unfold P
   exact_mod_cast P_succN L h hh
 
@@ -375,27 +367,27 @@ theorem P1 (L : ℕ) : P L 1 = T L 0 + 2 * T L 1 + T L 2 := by
   induction L with
   | zero => simp [P, x_len0, T_zero]
   | succ L ih =>
-    have e := P_succ L 1 (by omega)
+    have e := P_succ L 1
     have c := x0_closed L 1 0 (-1) 3 (by norm_num) (by norm_num)
-    have p0 := T_succ' L 0 (-1) 1 (by norm_num) (by norm_num)
-    have p1 := T_succ' L 1 0 2 (by norm_num) (by norm_num)
-    have p2 := T_succ' L 2 1 3 (by norm_num) (by norm_num)
-    have s1 := T_symm' L 1 (-1) (by norm_num)
+    have p0 := T_succ' L 0 (-1) 1 (by norm_num)
+    have p1 := T_succ' L 1 0 2 (by norm_num)
+    have p2 := T_succ' L 2 1 3 (by norm_num)
+    have s1 := T_symm' L 1 (-1)
     linarith
 
 theorem P3 (L : ℕ) : P L 3 = T L 0 + 2 * T L 1 + 2 * T L 2 + 2 * T L 3 + T L 4 := by
   induction L with
   | zero => simp [P, x_len0, T_zero]
   | succ L ih =>
-    have e := P_succ L 3 (by omega)
+    have e := P_succ L 3
     have c := x0_closed L 3 0 (-3) 5 (by norm_num) (by norm_num)
-    have p0 := T_succ' L 0 (-1) 1 (by norm_num) (by norm_num)
-    have p1 := T_succ' L 1 0 2 (by norm_num) (by norm_num)
-    have p2 := T_succ' L 2 1 3 (by norm_num) (by norm_num)
-    have p3 := T_succ' L 3 2 4 (by norm_num) (by norm_num)
-    have p4 := T_succ' L 4 3 5 (by norm_num) (by norm_num)
-    have s1 := T_symm' L 1 (-1) (by norm_num)
-    have s3 := T_symm' L 3 (-3) (by norm_num)
+    have p0 := T_succ' L 0 (-1) 1 (by norm_num)
+    have p1 := T_succ' L 1 0 2 (by norm_num)
+    have p2 := T_succ' L 2 1 3 (by norm_num)
+    have p3 := T_succ' L 3 2 4 (by norm_num)
+    have p4 := T_succ' L 4 3 5 (by norm_num)
+    have s1 := T_symm' L 1 (-1)
+    have s3 := T_symm' L 3 (-3)
     linarith
 
 theorem mem_X_last (n : ℕ) (s : Fin (n + 1) → ℕ) (hs : s ∈ walks n) :
@@ -471,29 +463,29 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026165.main := by
     have h4 : a (m + 5 - 4) = 2 * T m 0 + 4 * T m 1 + 3 * T m 2 + 2 * T m 3 + T m 4 := by
       rw [show m + 5 - 4 = m + 1 by omega]; exact a_closed (m)
     rw [h0, h1, h2, h3, h4]
-    have r0_2 := T_relZ (m) (m : ℤ) (by omega) 1 2 0 (by norm_num) (by norm_num)
-    have r0_3 := T_relZ (m) (m : ℤ) (by omega) 2 3 1 (by norm_num) (by norm_num)
-    have r0_4 := T_relZ (m) (m : ℤ) (by omega) 3 4 2 (by norm_num) (by norm_num)
+    have r0_2 := T_relZ (m) (m : ℤ) 1 2 0
+    have r0_3 := T_relZ (m) (m : ℤ) 2 3 1
+    have r0_4 := T_relZ (m) (m : ℤ) 3 4 2
     have u1 : T (m + 1) 0 = T m 0 + 2 * T m 1 := TU (m)
     have v1 : T (m + 1) 1 = T m 0 + T m 1 + T m 2 := TV (m)
-    have r1_2 := T_relZ (m + 1) ((m : ℤ) + 1) (by omega) 1 2 0 (by norm_num) (by norm_num)
-    have r1_3 := T_relZ (m + 1) ((m : ℤ) + 1) (by omega) 2 3 1 (by norm_num) (by norm_num)
-    have r1_4 := T_relZ (m + 1) ((m : ℤ) + 1) (by omega) 3 4 2 (by norm_num) (by norm_num)
+    have r1_2 := T_relZ (m + 1) ((m : ℤ) + 1) 1 2 0
+    have r1_3 := T_relZ (m + 1) ((m : ℤ) + 1) 2 3 1
+    have r1_4 := T_relZ (m + 1) ((m : ℤ) + 1) 3 4 2
     have u2 : T (m + 2) 0 = T (m + 1) 0 + 2 * T (m + 1) 1 := TU (m + 1)
     have v2 : T (m + 2) 1 = T (m + 1) 0 + T (m + 1) 1 + T (m + 1) 2 := TV (m + 1)
-    have r2_2 := T_relZ (m + 2) ((m : ℤ) + 2) (by omega) 1 2 0 (by norm_num) (by norm_num)
-    have r2_3 := T_relZ (m + 2) ((m : ℤ) + 2) (by omega) 2 3 1 (by norm_num) (by norm_num)
-    have r2_4 := T_relZ (m + 2) ((m : ℤ) + 2) (by omega) 3 4 2 (by norm_num) (by norm_num)
+    have r2_2 := T_relZ (m + 2) ((m : ℤ) + 2) 1 2 0
+    have r2_3 := T_relZ (m + 2) ((m : ℤ) + 2) 2 3 1
+    have r2_4 := T_relZ (m + 2) ((m : ℤ) + 2) 3 4 2
     have u3 : T (m + 3) 0 = T (m + 2) 0 + 2 * T (m + 2) 1 := TU (m + 2)
     have v3 : T (m + 3) 1 = T (m + 2) 0 + T (m + 2) 1 + T (m + 2) 2 := TV (m + 2)
-    have r3_2 := T_relZ (m + 3) ((m : ℤ) + 3) (by omega) 1 2 0 (by norm_num) (by norm_num)
-    have r3_3 := T_relZ (m + 3) ((m : ℤ) + 3) (by omega) 2 3 1 (by norm_num) (by norm_num)
-    have r3_4 := T_relZ (m + 3) ((m : ℤ) + 3) (by omega) 3 4 2 (by norm_num) (by norm_num)
+    have r3_2 := T_relZ (m + 3) ((m : ℤ) + 3) 1 2 0
+    have r3_3 := T_relZ (m + 3) ((m : ℤ) + 3) 2 3 1
+    have r3_4 := T_relZ (m + 3) ((m : ℤ) + 3) 3 4 2
     have u4 : T (m + 4) 0 = T (m + 3) 0 + 2 * T (m + 3) 1 := TU (m + 3)
     have v4 : T (m + 4) 1 = T (m + 3) 0 + T (m + 3) 1 + T (m + 3) 2 := TV (m + 3)
-    have r4_2 := T_relZ (m + 4) ((m : ℤ) + 4) (by omega) 1 2 0 (by norm_num) (by norm_num)
-    have r4_3 := T_relZ (m + 4) ((m : ℤ) + 4) (by omega) 2 3 1 (by norm_num) (by norm_num)
-    have r4_4 := T_relZ (m + 4) ((m : ℤ) + 4) (by omega) 3 4 2 (by norm_num) (by norm_num)
+    have r4_2 := T_relZ (m + 4) ((m : ℤ) + 4) 1 2 0
+    have r4_3 := T_relZ (m + 4) ((m : ℤ) + 4) 2 3 1
+    have r4_4 := T_relZ (m + 4) ((m : ℤ) + 4) 3 4 2
     push_cast
     have hD : (1 * ((m : ℤ) + 3) * ((m : ℤ) + 4) * ((m : ℤ) + 5) * ((m : ℤ) + 6) * ((m : ℤ) + 7) : ℤ) ≠ 0 := by positivity
     refine (mul_eq_zero.mp ?_).resolve_left hD

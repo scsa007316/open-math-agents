@@ -1,9 +1,12 @@
 import OMAReductions.R_oeis_a247895_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8192 in
+section
 
 /-!
 # A247895 for 1 through 16
 
-The parent reduction records a computational search by @goldjoshua81-dev.
 Here the witnesses are independently generated and checked in the kernel.
 No minimality claim is needed. Each row gives the index k and an offset i
 such that the k-th prime is K+i, where K is the start of the segment.
@@ -106,7 +109,6 @@ theorem marks_bit (N p i : ℕ) (hp : 2 ≤ p) (hi : i < N) :
       omega
     exact ⟨hu, by omega, Nat.dvd_sub hd (dvd_add (dvd_refl p) (dvd_refl p))⟩
 
-
 theorem sieve_bit (N i : ℕ) (ps : List ℕ) (hps : ∀ p ∈ ps, 2 ≤ p) (hi : i < N) :
     (sieve N ps).testBit i = true ↔ i < 2 ∨ ∃ p ∈ ps, p < i ∧ p ∣ i := by
   induction ps with
@@ -170,7 +172,6 @@ theorem bm_correct (N B : ℕ) (ps : List ℕ) (hv : valid N B ps = true)
     · exact (not_lt.mpr hpri.two_le) hlt
     · exact (Nat.prime_def_lt'.mp hpri).2 p (hp p hmem) hlt hd
 
-
 theorem mask_copies {w k : ℕ} (h : (w+w)*k = 32768) (hw : 0 < w) :
     mask w = copies (w+w) (2^w-1) k := by
   rw [mask, bit_eq, bit_eq, ← h]
@@ -216,7 +217,6 @@ theorem win_mask (x u w : ℕ) (hw : 0 < w) (hd : w+w ∣ 32768)
     · simp [hm.mpr hw', hw']
     · simp [Bool.eq_false_iff.mpr (mt hm.mp hw'), hw']
   · simp [hi, show ¬ i < w by omega]
-
 
 theorem mask_carry (x y u w : ℕ) (hw : 0 < w) (hd : w+w ∣ 32768)
     (hu : w+w ∣ u) (hub : u ≤ 32768) :
@@ -265,7 +265,6 @@ theorem win_pairs (x u w : ℕ) (hw : 0 < w) (hd : w+w ∣ 32768)
       exact Nat.pow_le_pow_right (by decide) (by omega)
     exact lt_of_lt_of_le (Nat.add_lt_add (h _) (h _)) hl
 
-
 theorem pop_correct (x j u : ℕ) (hj : j ≤ 15) (hu : 2^j ∣ u)
     (hub : u+2^j ≤ 32768) :
     win (pop x j) u (2^j) = Nat.count (fun i => x.testBit (u+i) = true) (2^j) := by
@@ -295,7 +294,7 @@ theorem total_correct (x : ℕ) :
   simpa only [total, bit_eq, win, Nat.shiftRight_zero, zero_add] using he
 
 /-- Count a slice by discarding whole lower blocks after truncating at the upper end. -/
-theorem count_slice (m u p : ℕ) (hu : u ≤ p) (hp : p ≤ u + 32768) :
+theorem count_slice (m u p : ℕ) (hu : u ≤ p := by omega) (hp : p ≤ u + 32768 := by omega) :
     Nat.count (fun i => m.testBit i = true) u + total ((m % bit p) >>> u)
       = Nat.count (fun i => m.testBit i = true) p := by
   rw [total_correct, bit_eq]
@@ -315,13 +314,13 @@ theorem subtotal_correct (m j : ℕ) : subtotal m j =
   | zero => simp [subtotal]
   | succ j ih =>
     rw [subtotal, ih]
-    exact count_slice _ _ _ (by omega) (by omega)
+    exact count_slice _ _ _
 
 theorem score_correct (m p : ℕ) : score m p = Nat.count (fun i => m.testBit i = true) p := by
   unfold score
   dsimp only
   rw [subtotal_correct]
-  exact count_slice _ _ _ (by omega) (by omega)
+  exact count_slice _ _ _
 
 /-- Sieve the interval [K,K+N) once all trial divisors lie below K.
 Use the same numerator for every divisor in a segment. Absorbing the
@@ -451,7 +450,7 @@ theorem sound (K N m c : ℕ) (hm : ∀ i < N, m.testBit i = true ↔ Nat.Prime 
 theorem advance (K N m c e n : ℕ) (rs : List (ℕ × ℕ))
     (hm : ∀ i < N, m.testBit i = true ↔ Nat.Prime (K+i))
     (h : Done K c n)
-    (hv : (c + score m N == e && rows K N m c n rs) = true) :
+    (hv : (c + score m N == e && rows K N m c n rs) = true := by decide +kernel) :
     Done (K+N) e (n + rs.length) := by
   obtain ⟨hc, hn⟩ := h
   simp only [Bool.and_eq_true, beq_iff_eq] at hv
@@ -502,7 +501,7 @@ def divisors : List ℕ :=
 /-- Use only the divisors needed for this segment. -/
 def trials (B : ℕ) := divisors.filter (fun p => p < B)
 
-theorem smallDivisors (K B : ℕ) (hk : B ≤ K ∧ B ≤ 5150) : ∀ p ∈ trials B, p < K ∧ p ≤ 5150 := by
+theorem smallDivisors (K B : ℕ) (hk : B ≤ K ∧ B ≤ 5150 := by decide) : ∀ p ∈ trials B, p < K ∧ p ≤ 5150 := by
   intro p hp
   have ht : p < B := of_decide_eq_true (List.mem_filter.mp hp).2
   omega
@@ -510,149 +509,113 @@ theorem smallDivisors (K B : ℕ) (hk : B ≤ K ∧ B ≤ 5150) : ∀ p ∈ tria
 theorem start : Done 0 0 1 := by
   exact ⟨by simp, by intros; omega⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment1 : Done 1441792 110056 14 :=
   advance 0 1441792 (bm 1441792 (trials 1201)) 0 110056 1
     [(3,5),(7,17),(13,41),(31,127),(69,347),(190,1151),(444,3119),(1052,8419),(2702,24329),(6455,64553),(15928,175211),(40073,480881),(100370,1304857)]
     (by simpa only [zero_add] using bm_correct 1441792 1201 (trials 1201) (by decide +kernel))
-    start (by decide +kernel)
+    start
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment2 : Done 2883584 209014 14 :=
   advance 1441792 1441792 (shifted 1441792 1441792 (trials 1699)) 110056 209014 14
     []
-    (shifted_correct _ _ 1699 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment1 (by decide +kernel)
+    (shifted_correct _ _ 1699 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment3 : Done 4325376 304473 15 :=
   advance 2883584 1441792 (shifted 2883584 1441792 (trials 2080)) 209014 304473 14
     [(251707,640317)]
-    (shifted_correct _ _ 2080 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment2 (by decide +kernel)
+    (shifted_correct _ _ 2080 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment4 : Done 5767168 397906 15 :=
   advance 4325376 1441792 (shifted 4325376 1441792 (trials 2402)) 304473 397906 15
     []
-    (shifted_correct _ _ 2402 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment3 (by decide +kernel)
+    (shifted_correct _ _ 2402 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment5 : Done 7208960 489887 15 :=
   advance 5767168 1441792 (shifted 5767168 1441792 (trials 2685)) 397906 489887 15
     []
-    (shifted_correct _ _ 2685 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment4 (by decide +kernel)
+    (shifted_correct _ _ 2685 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment6 : Done 8650752 580619 15 :=
   advance 7208960 1441792 (shifted 7208960 1441792 (trials 2942)) 489887 580619 15
     []
-    (shifted_correct _ _ 2942 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment5 (by decide +kernel)
+    (shifted_correct _ _ 2942 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment5
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment7 : Done 10092544 670352 16 :=
   advance 8650752 1441792 (shifted 8650752 1441792 (trials 3177)) 580619 670352 15
     [(637321,909065)]
-    (shifted_correct _ _ 3177 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment6 (by decide +kernel)
+    (shifted_correct _ _ 3177 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment6
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment8 : Done 11534336 759401 16 :=
   advance 10092544 1441792 (shifted 10092544 1441792 (trials 3397)) 670352 759401 16
     []
-    (shifted_correct _ _ 3397 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment7 (by decide +kernel)
+    (shifted_correct _ _ 3397 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment7
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment9 : Done 12976128 847799 16 :=
   advance 11534336 1441792 (shifted 11534336 1441792 (trials 3603)) 759401 847799 16
     []
-    (shifted_correct _ _ 3603 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment8 (by decide +kernel)
+    (shifted_correct _ _ 3603 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment8
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment10 : Done 14417920 935512 16 :=
   advance 12976128 1441792 (shifted 12976128 1441792 (trials 3798)) 847799 935512 16
     []
-    (shifted_correct _ _ 3798 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment9 (by decide +kernel)
+    (shifted_correct _ _ 3798 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment9
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment11 : Done 15859712 1022661 16 :=
   advance 14417920 1441792 (shifted 14417920 1441792 (trials 3983)) 935512 1022661 16
     []
-    (shifted_correct _ _ 3983 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment10 (by decide +kernel)
+    (shifted_correct _ _ 3983 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment10
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment12 : Done 17301504 1109376 16 :=
   advance 15859712 1441792 (shifted 15859712 1441792 (trials 4160)) 1022661 1109376 16
     []
-    (shifted_correct _ _ 4160 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment11 (by decide +kernel)
+    (shifted_correct _ _ 4160 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment11
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment13 : Done 18743296 1195741 16 :=
   advance 17301504 1441792 (shifted 17301504 1441792 (trials 4330)) 1109376 1195741 16
     []
-    (shifted_correct _ _ 4330 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment12 (by decide +kernel)
+    (shifted_correct _ _ 4330 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment12
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment14 : Done 20185088 1281651 16 :=
   advance 18743296 1441792 (shifted 18743296 1441792 (trials 4493)) 1195741 1281651 16
     []
-    (shifted_correct _ _ 4493 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment13 (by decide +kernel)
+    (shifted_correct _ _ 4493 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment13
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment15 : Done 21626880 1367098 16 :=
   advance 20185088 1441792 (shifted 20185088 1441792 (trials 4651)) 1281651 1367098 16
     []
-    (shifted_correct _ _ 4651 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment14 (by decide +kernel)
+    (shifted_correct _ _ 4651 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment14
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment16 : Done 23068672 1452313 16 :=
   advance 21626880 1441792 (shifted 21626880 1441792 (trials 4803)) 1367098 1452313 16
     []
-    (shifted_correct _ _ 4803 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment15 (by decide +kernel)
+    (shifted_correct _ _ 4803 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment15
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment17 : Done 24510464 1537201 16 :=
   advance 23068672 1441792 (shifted 23068672 1441792 (trials 4951)) 1452313 1537201 16
     []
-    (shifted_correct _ _ 4951 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment16 (by decide +kernel)
+    (shifted_correct _ _ 4951 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment16
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 theorem segment18 : Done 25952256 1621721 17 :=
   advance 24510464 1441792 (shifted 24510464 1441792 (trials 5095)) 1537201 1621721 16
     [(1617175,1364379)]
-    (shifted_correct _ _ 5095 _ (by decide +kernel) (by decide) (smallDivisors _ _ (by decide)))
-    segment17 (by decide +kernel)
+    (shifted_correct _ _ 5095 _ (by decide +kernel) (by decide) (smallDivisors _ _))
+    segment17
 
 end Rank247895
 

@@ -76,9 +76,7 @@ lemma exists_induced_chromaticNumber_eq {V : Type} [Fintype V] [DecidableEq V]
         exact not_lt_of_ge (by simp) hlt
       rcases hne with ⟨v, hv⟩
       let S' : Finset V := S.erase v
-      have hcard' : S'.card ≤ k := by
-        have hlt_card : S'.card < S.card := Finset.card_erase_lt_of_mem hv
-        omega
+      have hcard' : S'.card ≤ k := by grind
       have hstep : (G.induce (S : Set V)).chromaticNumber ≤
           (G.induce (S' : Set V)).chromaticNumber + 1 := by
         by_cases hcol : ∃ m : ℕ, (G.induce (S' : Set V)).Colorable m
@@ -101,10 +99,8 @@ lemma exists_induced_chromaticNumber_eq {V : Type} [Fintype V] [DecidableEq V]
             · have : a = b := Subtype.ext (ha.trans hb.symm)
               subst this
               exact absurd hab ((G.induce _).loopless.irrefl a)
-            · simp [ha, hb, Fin.ext_iff]
-              exact (Fin.isLt _).ne'
-            · simp [ha, hb, Fin.ext_iff]
-              exact (Fin.isLt _).ne
+            · grind
+            · grind
             · simp only [ha, ↓reduceDIte, hb]
               intro hcast
               have hceq : c ⟨a.1, Finset.mem_erase.mpr ⟨ha, a.2⟩⟩ =
@@ -281,21 +277,6 @@ lemma continuous_qnormalize_comp {α : Type*} [TopologicalSpace α] {F : α → 
     exact Real.sqrt_ne_zero'.mpr ((qnormSq_pos_iff (F a)).mpr (hne a))
   exact (h1.mul (continuous_fst.comp hF)).prodMk (h1.mul (continuous_snd.comp hF))
 
-lemma qnormalize_smul_pos {p : ℂ × ℂ} {c : ℝ} (hc : 0 < c) (hp : p ≠ 0) :
-    qnormalize ((c : ℂ) * p.1, (c : ℂ) * p.2) (by
-      intro h
-      apply hp
-      ext <;> [have := congrArg Prod.fst h; have := congrArg Prod.snd h] <;>
-        simp_all [Complex.ofReal_eq_zero.not.mpr hc.ne']) = qnormalize p hp := by
-  ext1
-  have hpos : 0 < qnormSq p := (qnormSq_pos_iff p).mpr hp
-  have hsq : Real.sqrt (qnormSq ((c : ℂ) * p.1, (c : ℂ) * p.2)) = c * Real.sqrt (qnormSq p) := by
-    rw [qnormSq_smul, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq hc.le]
-  dsimp [qnormalize]
-  rw [hsq, mul_inv]
-  have hc' : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc.ne'
-  ext <;> push_cast <;> simp [hc', mul_left_comm, mul_assoc]
-
 lemma qnormalize_unit (w : S3) : qnormalize w.1 (by
     intro h; have := w.2; simp [h, qnormSq] at this) = w := by
   ext1
@@ -321,15 +302,6 @@ lemma s3Mul_s3Inv (a : S3) : s3Mul a (s3Inv a) = s3One := by
   ext1; simp [s3Mul, s3Inv, s3One, qone, qmul_qconj, a.2]
 lemma s3Inv_s3Mul (a : S3) : s3Mul (s3Inv a) a = s3One := by
   ext1; simp [s3Mul, s3Inv, s3One, qone, qconj_qmul, a.2]
-
-lemma s3Neg_mul (a b : S3) : s3Mul (s3Neg a) (s3Neg b) = s3Mul a b := by
-  ext1; ext <;> simp [s3Mul, s3Neg, qmul]
-
-lemma s3Neg_s3Mul_left (a b : S3) : s3Mul (s3Neg a) b = s3Neg (s3Mul a b) := by
-  ext1; ext <;> simp [s3Mul, s3Neg, qmul] <;> ring
-
-lemma s3Neg_s3Mul_right (a b : S3) : s3Mul a (s3Neg b) = s3Neg (s3Mul a b) := by
-  ext1; ext <;> simp [s3Mul, s3Neg, qmul] <;> ring
 
 lemma continuous_s3Mul : Continuous (fun p : S3 × S3 => s3Mul p.1 p.2) := by
   refine Continuous.subtype_mk ?_ _
@@ -371,9 +343,7 @@ lemma ω_pow_three : ω ^ 3 = 1 := by
     ring_nf; norm_num
   · simp only [ω, pow_succ, pow_zero, one_mul, Complex.mul_re, Complex.mul_im, Complex.one_im]
     ring_nf
-    have h3 : Real.sqrt 3 ^ 3 = 3 * Real.sqrt 3 := by
-      calc Real.sqrt 3 ^ 3 = Real.sqrt 3 ^ 2 * Real.sqrt 3 := by ring
-        _ = 3 * Real.sqrt 3 := by rw [Real.sq_sqrt (by norm_num)]
+    have h3 : Real.sqrt 3 ^ 3 = 3 * Real.sqrt 3 := by grind
     rw [h3]
     ring
 
@@ -431,12 +401,6 @@ lemma continuous_s3Act (g : ZMod 2 × ZMod 3) : Continuous (s3Act g) := by
   have h : Continuous (Subtype.val : S3 → ℂ × ℂ) := continuous_subtype_val
   unfold actZ6
   fun_prop
-
-lemma qnormSq_sub_s3Act (g : ZMod 2 × ZMod 3) (p q : ℂ × ℂ) :
-    qnormSq (actZ6 g p - actZ6 g q) = qnormSq (p - q) := by
-  simp only [qnormSq, actZ6, Prod.fst_sub, Prod.snd_sub, ← mul_sub,
-    Complex.normSq_mul]
-  simp [normSq_ω]
 
 noncomputable def αS3 : S3 → S3 := s3Act (1, 1)
 
@@ -556,7 +520,7 @@ lemma s3Color_ne_of_borsuk_adj {w₁ w₂ : S3}
       linarith
     linarith [three_le_qnormSq_sub_αS3 y]
   rcases hadj with h | h
-  · exact hcontra w₁ w₂ hle1 h
+  · grind
   · have hle1' : qnormSq (w₂.1 - w₁.1) ≤ 1 := by
       have : w₂.1 - w₁.1 = -(w₁.1 - w₂.1) := by abel
       rw [this, qnormSq_neg]; exact hle1
@@ -582,26 +546,17 @@ lemma HomotopyS3.trans {f g k : S3 → S3} (h1 : HomotopyS3 f g) (h2 : HomotopyS
   · refine Continuous.if_le ?_ ?_ continuous_snd continuous_const ?_
     · exact hC1.comp (continuous_fst.prodMk (continuous_const.mul continuous_snd))
     · exact hC2.comp (continuous_fst.prodMk ((continuous_const.mul continuous_snd).sub continuous_const))
-    · intro p hp
-      have hp' : p.2 = 1 / 2 := hp
-      simp [hp', h11, h20]
-  · intro w
-    have hle : (0 : ℝ) ≤ 1 / 2 := by norm_num
-    simp only [hle, ↓reduceIte, mul_zero]
-    exact h10 w
-  · intro w
-    have hnot : ¬ ((1 : ℝ) ≤ 1 / 2) := by norm_num
-    simp only [hnot, ↓reduceIte]
-    have h2' : (2 : ℝ) * 1 - 1 = 1 := by norm_num
-    rw [h2', h21]
+    · grind
+  · grind
+  · grind
 
 lemma HomotopyS3.mul {f₁ g₁ f₂ g₂ : S3 → S3} (h1 : HomotopyS3 f₁ g₁) (h2 : HomotopyS3 f₂ g₂) :
     HomotopyS3 (fun w => s3Mul (f₁ w) (f₂ w)) (fun w => s3Mul (g₁ w) (g₂ w)) := by
   rcases h1 with ⟨H1, hC1, h10, h11⟩
   rcases h2 with ⟨H2, hC2, h20, h21⟩
   refine ⟨fun p => s3Mul (H1 p) (H2 p), continuous_s3Mul.comp (hC1.prodMk hC2), ?_, ?_⟩
-  · intro w; simp [h10, h20]
-  · intro w; simp [h11, h21]
+  · grind
+  · grind
 
 lemma HomotopyS3.neg {f g : S3 → S3} (h : HomotopyS3 f g) :
     HomotopyS3 (fun w => s3Neg (f w)) (fun w => s3Neg (g w)) := by
@@ -632,9 +587,7 @@ lemma homotopyS3_of_no_neg_ray (F G : S3 → ℂ × ℂ) (hFc : Continuous F) (h
     have hf : Continuous (fun p : S3 × ℝ => F p.1) := hFc.comp continuous_fst
     have hg : Continuous (fun p : S3 × ℝ => G p.1) := hGc.comp continuous_fst
     dsimp [H₀]
-    refine Continuous.add ?_ ?_
-    · unfold rsmulC2; fun_prop
-    · unfold rsmulC2; fun_prop
+    refine Continuous.add ?_ ?_ <;> (unfold rsmulC2; fun_prop)
   have hH₀_ne : ∀ p : S3 × ℝ, H₀ p ≠ 0 := by
     rintro ⟨w, r⟩ hzero
     set t := max 0 (min 1 r)
@@ -677,11 +630,6 @@ lemma homotopyS3_of_no_neg_ray (F G : S3 → ℂ × ℂ) (hFc : Continuous F) (h
 
 def qdot (p q : ℂ × ℂ) : ℝ :=
   p.1.re * q.1.re + p.1.im * q.1.im + p.2.re * q.2.re + p.2.im * q.2.im
-
-lemma qdot_rsmul_right (c : ℝ) (p q : ℂ × ℂ) :
-    qdot p (rsmulC2 c q) = c * qdot p q := by
-  simp only [qdot, rsmulC2, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
-  ring
 
 lemma qdot_rsmul_left (c : ℝ) (p q : ℂ × ℂ) :
     qdot (rsmulC2 c p) q = c * qdot p q := by
@@ -734,17 +682,6 @@ lemma s3Act_qnormalize (g : ZMod 2 × ZMod 3) (p : ℂ × ℂ) (hp : p ≠ 0) :
   rw [hq]
   dsimp [actZ6]
   ext <;> ring
-
-lemma s3Inv_qnormalize (p : ℂ × ℂ) (hp : p ≠ 0) :
-    s3Inv (qnormalize p hp) =
-      qnormalize (qconj p) (by
-        rwa [← qnormSq_pos_iff, qnormSq_qconj, qnormSq_pos_iff]) := by
-  have hq := qnormSq_qconj p
-  ext1
-  dsimp [s3Inv, qnormalize]
-  rw [hq]
-  dsimp [qconj]
-  ext <;> simp
 
 lemma star_ω_sq : (star ω) ^ 2 = ω := by
   apply Complex.ext
@@ -920,9 +857,7 @@ lemma homotopyS3_sq :
       have hz1 : w.1.1 = 0 := cpow_eq_zero ((mul_eq_zero.mp hfac).resolve_left hc1)
       apply S3.val_ne_zero w
       ext <;> simp [hz1, hz2]
-    · have hid : Complex.I = -((c : ℂ)) * (w.1.1 + star w.1.1) := by
-        apply mul_right_cancel₀ hz2
-        linear_combination h2
+    · have hid : Complex.I = -((c : ℂ)) * (w.1.1 + star w.1.1) := by grind
       have him := congrArg Complex.im hid
       simp only [Complex.I_im, Complex.mul_im, Complex.neg_re, Complex.neg_im,
         Complex.ofReal_re, Complex.ofReal_im, Complex.add_re, Complex.add_im,
@@ -983,26 +918,16 @@ lemma homotopyS3_cube_neg :
       have hz1 : w.1.1 = 0 := cpow_eq_zero ((mul_eq_zero.mp hfac).resolve_left hc1)
       apply S3.val_ne_zero w
       ext <;> simp [hz1, hz2]
-    · have hid : Complex.I = -((c : ℂ)) * (w.1.1 ^ 2 + star w.1.1) := by
-        apply mul_right_cancel₀ hz2
-        linear_combination h2
+    · have hid : Complex.I = -((c : ℂ)) * (w.1.1 ^ 2 + star w.1.1) := by grind
       have hre := congrArg Complex.re hid
       have him := congrArg Complex.im hid
       simp only [Complex.I_re, Complex.I_im, Complex.mul_re, Complex.mul_im,
         Complex.neg_re, Complex.neg_im, Complex.ofReal_re, Complex.ofReal_im,
         Complex.add_re, Complex.add_im, pow_two, Complex.star_def,
         Complex.conj_re, Complex.conj_im] at hre him
-      have hsq : w.1.1.re ^ 2 - w.1.1.im ^ 2 + w.1.1.re = 0 := by
-        nlinarith
-      have hyne : w.1.1.im ≠ 0 := by
-        intro hy0
-        rw [hy0] at him
-        linarith
-      have h2xne : 2 * w.1.1.re - 1 ≠ 0 := by
-        intro hx0
-        have : w.1.1.re = 1 / 2 := by linarith
-        rw [this] at him
-        linarith
+      have hsq : w.1.1.re ^ 2 - w.1.1.im ^ 2 + w.1.1.re = 0 := by grind
+      have hyne : w.1.1.im ≠ 0 := by grind
+      have h2xne : 2 * w.1.1.re - 1 ≠ 0 := by grind
       have hreal : ((1 + c : ℝ) : ℂ) * w.1.1 ^ 3 = ((c * Complex.normSq w.1.2 : ℝ) : ℂ) := by
         have hmc : w.1.2 * star w.1.2 = (Complex.normSq w.1.2 : ℂ) := Complex.mul_conj w.1.2
         rw [hmc] at h1
@@ -1011,16 +936,10 @@ lemma homotopyS3_cube_neg :
       have hcube_im := congrArg Complex.im hreal
       simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.ofReal_im,
         zero_mul, add_zero, pow_succ, pow_zero, one_mul, Complex.mul_re] at hcube_im
-      have h3xy : 3 * w.1.1.re ^ 2 - w.1.1.im ^ 2 = 0 := by
-        have hfac : (1 + c) * w.1.1.im * (3 * w.1.1.re ^ 2 - w.1.1.im ^ 2) = 0 := by
-          linarith
-        have hc1 : (1 + c) * w.1.1.im ≠ 0 := mul_ne_zero (by linarith) hyne
-        exact (mul_eq_zero.mp hfac).resolve_left hc1
+      have h3xy : 3 * w.1.1.re ^ 2 - w.1.1.im ^ 2 = 0 := by grind
       have hx_eq : w.1.1.re * (2 * w.1.1.re - 1) = 0 := by linarith
       rcases mul_eq_zero.mp hx_eq with hx0 | hx_half
-      · rw [hx0] at h3xy
-        have : w.1.1.im = 0 := by nlinarith
-        exact hyne this
+      · grind
       · exact h2xne hx_half
   have h34 : HomotopyS3 (fun w => qnormalize (F3 w) (hF30 w))
       (fun w => s3Mul (s3Mul w w) w) := by
@@ -1104,9 +1023,7 @@ lemma continuous_q1 : Continuous q1 := by
 
 lemma p1_neg (z : ℂ) : p1 (-z) = -p1 z := by
   simp only [p1, Complex.normSq_neg]
-  split_ifs
-  · ring
-  · ring
+  split_ifs <;> ring
 
 lemma q1_mul_ω (z : ℂ) : q1 (ω * z) = ω * q1 z := by
   simp only [q1, Complex.normSq_mul, normSq_ω, one_mul]
@@ -1362,21 +1279,6 @@ def joinAct {m : ℕ} {G : Type} [Fintype G] [AddCommGroup G] (h : G) (w : JoinS
       _ = ∑ p : Fin m × G, w.1 p := Fintype.sum_equiv e (fun p => w.1 (e p)) w.1 (fun _ => rfl)
       _ = 1 := w.2.2.1⟩
 
-lemma joinAct_zero {m : ℕ} {G : Type} [Fintype G] [AddCommGroup G] (w : JoinSpace m G) :
-    joinAct 0 w = w := by
-  apply JoinSpace.ext; intro p; simp [joinAct]
-
-lemma joinAct_add {m : ℕ} {G : Type} [Fintype G] [AddCommGroup G] (h₁ h₂ : G) (w : JoinSpace m G) :
-    joinAct (h₁ + h₂) w = joinAct h₁ (joinAct h₂ w) := by
-  apply JoinSpace.ext; intro p
-  simp [joinAct, sub_sub]
-
-lemma continuous_joinAct {m : ℕ} {G : Type} [Fintype G] [AddCommGroup G] (h : G) :
-    Continuous (joinAct (m := m) h) := by
-  refine Continuous.subtype_mk ?_ _
-  refine continuous_pi fun p => ?_
-  exact (continuous_apply (p.1, p.2 - h)).comp continuous_subtype_val
-
 def prodJoin {m : ℕ} (p : JoinSpace m (ZMod 2) × JoinSpace m (ZMod 3)) :
     JoinSpace (m * m) (ZMod 2 × ZMod 3) :=
   ⟨fun q =>
@@ -1469,17 +1371,10 @@ lemma exists_unique_of_join_one {G : Type} [Fintype G] (w : JoinSpace 1 G) :
     linarith
   rcases hne with ⟨g₀, hg₀⟩
   refine ⟨g₀, ?_, ?_⟩
-  · have hzero : ∀ g ∈ Finset.univ, g ≠ g₀ → w.1 (0, g) = 0 := by
-      intro g _ hne'
-      have hmul := w.2.2.2 0 g₀ g hne'.symm
-      exact (mul_eq_zero.mp hmul).resolve_left hg₀
+  · have hzero : ∀ g ∈ Finset.univ, g ≠ g₀ → w.1 (0, g) = 0 := by grind
     rw [Finset.sum_eq_single g₀ hzero (fun h => absurd (Finset.mem_univ g₀) h)] at hsum
     exact hsum
-  · intro g hg
-    by_contra hne'
-    have hmul := w.2.2.2 0 g₀ g (Ne.symm hne')
-    rw [hg, mul_one] at hmul
-    exact hg₀ hmul
+  · grind
 
 noncomputable def tLast {k : ℕ} {G : Type} [Fintype G] (w : JoinSpace (k + 2) G) : ℝ :=
   ∑ g : G, w.1 (Fin.last (k + 1), g)
@@ -1489,24 +1384,13 @@ lemma continuous_tLast {k : ℕ} {G : Type} [Fintype G] :
   unfold tLast
   exact continuous_finsetSum _ fun g _ => (continuous_apply (Fin.last (k + 1), g)).comp continuous_subtype_val
 
-lemma tLast_nonneg {k : ℕ} {G : Type} [Fintype G] (w : JoinSpace (k + 2) G) : 0 ≤ tLast w :=
-  Finset.sum_nonneg fun _ _ => w.2.1 _
-
-lemma tLast_le_one {k : ℕ} {G : Type} [Fintype G] (w : JoinSpace (k + 2) G) : tLast w ≤ 1 := by
-  have hsum := w.2.2.1
-  rw [Fintype.sum_prod_type, Fin.sum_univ_castSucc] at hsum
-  have hpos : 0 ≤ ∑ i : Fin (k + 1), ∑ g : G, w.1 (i.castSucc, g) :=
-    Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun g _ => w.2.1 _
-  change (∑ i : Fin (k + 1), ∑ g : G, w.1 (i.castSucc, g)) + tLast w = 1 at hsum
-  linarith
-
 lemma tLast_joinAct {k : ℕ} {G : Type} [Fintype G] [AddCommGroup G] (h : G)
     (w : JoinSpace (k + 2) G) : tLast (joinAct h w) = tLast w := by
   dsimp [tLast, joinAct]
   exact Fintype.sum_equiv (Equiv.subRight h) _ _ fun _ => rfl
 
 lemma exists_unique_pos_last {k : ℕ} {G : Type} [Fintype G] (w : JoinSpace (k + 2) G)
-    (ht : 0 < tLast w) : ∃! g : G, 0 < w.1 (Fin.last (k + 1), g) := by
+    (ht : 0 < tLast w := by linarith) : ∃! g : G, 0 < w.1 (Fin.last (k + 1), g) := by
   have hne : ∃ g : G, 0 < w.1 (Fin.last (k + 1), g) := by
     by_contra hall
     push Not at hall
@@ -1565,11 +1449,7 @@ lemma exists_joinMapToS3 (k : ℕ) :
     have hF0_val : ∀ w (g₀ : ZMod 2 × ZMod 3), w.1 (0, g₀) = 1 →
         F0_raw w = (s3Act g₀ s3One).1 := by
       intro w g₀ hg₀
-      have hzero : ∀ g : ZMod 2 × ZMod 3, g ≠ g₀ → w.1 (0, g) = 0 := by
-        intro g hne
-        have hmul := w.2.2.2 0 g₀ g hne.symm
-        rw [hg₀, one_mul] at hmul
-        exact hmul
+      have hzero : ∀ g : ZMod 2 × ZMod 3, g ≠ g₀ → w.1 (0, g) = 0 := by grind
       ext <;> dsimp [F0_raw] <;>
         rw [Finset.sum_eq_single g₀
           (fun g _ hne => by simp [hzero g hne])
@@ -1581,11 +1461,9 @@ lemma exists_joinMapToS3 (k : ℕ) :
       rw [hF0_val w g₀ hg₀]
       exact S3.val_ne_zero _
     have hF0_cont : Continuous F0_raw := by
-      refine Continuous.prodMk ?_ ?_
-      · refine continuous_finsetSum _ fun g _ => ?_
-        exact (Complex.continuous_ofReal.comp ((continuous_apply (0, g)).comp continuous_subtype_val)).mul continuous_const
-      · refine continuous_finsetSum _ fun g _ => ?_
-        exact (Complex.continuous_ofReal.comp ((continuous_apply (0, g)).comp continuous_subtype_val)).mul continuous_const
+      refine Continuous.prodMk ?_ ?_ <;> (
+        refine continuous_finsetSum _ fun g _ => ?_
+        exact (Complex.continuous_ofReal.comp ((continuous_apply (0, g)).comp continuous_subtype_val)).mul continuous_const)
     refine ⟨fun w => qnormalize (F0_raw w) (hF0_ne w),
       continuous_qnormalize_comp hF0_cont hF0_ne, ?_⟩
     intro g w
@@ -1595,13 +1473,11 @@ lemma exists_joinMapToS3 (k : ℕ) :
     have h1 : qnormalize (F0_raw (joinAct g w)) (hF0_ne (joinAct g w)) = s3Act (g₀ + g) s3One := by
       have hne' : (s3Act (g₀ + g) s3One).1 ≠ 0 := S3.val_ne_zero _
       have heq : qnormalize (F0_raw (joinAct g w)) (hF0_ne (joinAct g w)) =
-          qnormalize (s3Act (g₀ + g) s3One).1 hne' := by
-        ext1; dsimp [qnormalize]; rw [hF0_val (joinAct g w) (g₀ + g) hg₀']
+          qnormalize (s3Act (g₀ + g) s3One).1 hne' := by grind
       rw [heq, qnormalize_unit]
     have h2 : qnormalize (F0_raw w) (hF0_ne w) = s3Act g₀ s3One := by
       have hne' : (s3Act g₀ s3One).1 ≠ 0 := S3.val_ne_zero _
-      have heq : qnormalize (F0_raw w) (hF0_ne w) = qnormalize (s3Act g₀ s3One).1 hne' := by
-        ext1; dsimp [qnormalize]; rw [hF0_val w g₀ hg₀]
+      have heq : qnormalize (F0_raw w) (hF0_ne w) = qnormalize (s3Act g₀ s3One).1 hne' := by grind
       rw [heq, qnormalize_unit]
     dsimp only
     rw [h1, h2, add_comm g₀ g, s3Act_add]
@@ -1612,10 +1488,10 @@ lemma exists_joinMapToS3 (k : ℕ) :
       if ht1 : tLast w ≤ 1 / 3 then
         ψS3 (f (projInit w (by linarith)))
       else if ht2 : 2 / 3 ≤ tLast w then
-        let g := Classical.choose (exists_unique_pos_last w (by linarith))
+        let g := Classical.choose (exists_unique_pos_last w)
         s3Act g s3One
       else
-        let g := Classical.choose (exists_unique_pos_last w (by linarith))
+        let g := Classical.choose (exists_unique_pos_last w)
         s3Act g (Hclamp (s3Act (-g) (f (projInit w (by linarith)))) (tLast w))
     have hf'_mid : ∀ (w : JoinSpace (k + 2) G) (g : G),
         0 < w.1 (Fin.last (k + 1), g) → ∀ (ht : tLast w < 1),
@@ -1631,7 +1507,7 @@ lemma exists_joinMapToS3 (k : ℕ) :
         have hgeq : g = Classical.choose (exists_unique_pos_last w hpos) := hspec.2 g hg
         by_cases ht2 : 2 / 3 ≤ tLast w
         · rw [dif_pos ht2, Hclamp_of_ge_two_thirds _ ht2, hgeq]
-        · rw [dif_neg ht2, hgeq]
+        · grind
     have hf'_top : ∀ (w : JoinSpace (k + 2) G) (g : G),
         2 / 3 ≤ w.1 (Fin.last (k + 1), g) → f' w = s3Act g s3One := by
       intro w g hg
@@ -1684,9 +1560,7 @@ lemma exists_joinMapToS3 (k : ℕ) :
           have hU_mem : w ∈ U := by change 2 / 3 < w.1 (Fin.last (k + 1), g); linarith
           have hcontOn : ContinuousOn f' U := by
             rw [continuousOn_iff_continuous_domRestrict]
-            have hres : U.domRestrict f' = fun _ : U => s3Act g s3One := by
-              funext u
-              exact hf'_top u.1 g u.2.le
+            have hres : U.domRestrict f' = fun _ : U => s3Act g s3One := by grind
             rw [hres]
             exact continuous_const
           exact hcontOn.continuousAt (hU_open.mem_nhds hU_mem)
@@ -1827,14 +1701,9 @@ lemma GSimpComplex.step_iterate_isSimplex {p : ℕ} (K : GSimpComplex p) (k : �
   | zero => simpa using hσ
   | succ k ih =>
     rw [Function.iterate_succ']
-    have heq : σ.image (K.step ∘ (K.step^[k])) = (σ.image (K.step^[k])).image K.step := by
-      rw [Finset.image_image]
+    have heq : σ.image (K.step ∘ (K.step^[k])) = (σ.image (K.step^[k])).image K.step := by grind
     rw [heq]
     exact K.step_isSimplex ih
-
-lemma GSimpComplex.step_iterate_add {p : ℕ} (K : GSimpComplex p) (a b : ℕ) (v : K.V) :
-    (K.step^[a + b]) v = (K.step^[a]) ((K.step^[b]) v) :=
-  Function.iterate_add_apply K.step a b v
 
 lemma GSimpComplex.step_iterate_mod {p : ℕ} (K : GSimpComplex p) (k : ℕ) (v : K.V) :
     (K.step^[k]) v = (K.step^[k % p]) v := by
@@ -1973,14 +1842,6 @@ def supp (m p : ℕ) (hp : 2 ≤ p) [NeZero p] :
   | 0, v => {v}
   | r + 1, σ => σ.1.biUnion (supp m p hp r)
 
-lemma supp_nonempty (m p : ℕ) (hp : 2 ≤ p) [NeZero p] :
-    ∀ r (v : (iterSubdiv hp r (baseComplex m p hp)).V), (supp m p hp r v).Nonempty
-  | 0, v => Finset.singleton_nonempty v
-  | r + 1, σ => by
-    rcases (iterSubdiv hp r (baseComplex m p hp)).nonempty_of_isSimplex σ.2 with ⟨u, hu⟩
-    rcases supp_nonempty m p hp r u with ⟨x, hx⟩
-    exact ⟨x, Finset.mem_biUnion.mpr ⟨u, hu, hx⟩⟩
-
 lemma iterSubdiv_simplex_bound (m p : ℕ) (hp : 2 ≤ p) [NeZero p] :
     ∀ r (τ : Finset (iterSubdiv hp r (baseComplex m p hp)).V),
       (iterSubdiv hp r (baseComplex m p hp)).IsSimplex τ →
@@ -2102,9 +1963,7 @@ lemma geomRaw_step (m p : ℕ) (hp : 2 ≤ p) [NeZero p] :
     have heqv : (baseStep m p) v = q ↔ v = (q.1, q.2 - 1) := by
       change (v.1, v.2 + 1) = q ↔ v = (q.1, q.2 - 1)
       rw [Prod.ext_iff, Prod.ext_iff]
-      constructor <;> rintro ⟨h1, h2⟩ <;> refine ⟨h1, ?_⟩
-      · linear_combination h2
-      · linear_combination h2
+      constructor <;> rintro ⟨h1, h2⟩ <;> refine ⟨h1, ?_⟩ <;> linear_combination h2
     dsimp [iterSubdiv, baseComplex, geomRaw]
     simp only [heqv]
   | r + 1, σ, q => by
@@ -2305,11 +2164,7 @@ lemma coloring_gives_equivariant_simplicial_map {p : ℕ} (hp : p = 2 ∨ p = 3)
       have hstep : K.step v = (K.step^[(1 : ZMod p).val]) v := by
         rw [h1, Function.iterate_one]
       rw [hstep, K.step_iterate_zmod hp0 (j - 1) 1 v, sub_add_cancel]
-  have hminCol_step : ∀ v, minCol (K.step v) = minCol v := by
-    intro v
-    dsimp [minCol]
-    congr 1
-    exact horbit_eq v
+  have hminCol_step : ∀ v, minCol (K.step v) = minCol v := by grind
   let f : K.V → Fin c × ZMod p := fun v => (minCol v, -(jMin v))
   refine ⟨f, ?_, ?_⟩
   · intro v
@@ -2327,12 +2182,9 @@ lemma coloring_gives_equivariant_simplicial_map {p : ℕ} (hp : p = 2 ∨ p = 3)
     by_contra hne
     have hgu_gv : (f u).2 ≠ (f v).2 := fun h2 => hne (Prod.ext hcol_eq h2)
     have h1 : (1 : ZMod p).val = 1 := by rcases hp with rfl | rfl <;> rfl
-    have hcol_uv : col ((K.step^[(jMin u).val]) u) = col ((K.step^[(jMin v).val]) v) := by
-      rw [hjMin_spec u, hjMin_spec v]
-      exact hcol_eq
+    have hcol_uv : col ((K.step^[(jMin u).val]) u) = col ((K.step^[(jMin v).val]) v) := by grind
     have hdiff : jMin u - jMin v = 1 ∨ jMin v - jMin u = 1 := by
-      have hne' : jMin u ≠ jMin v := by
-        intro heq; apply hgu_gv; dsimp [f]; rw [heq]
+      have hne' : jMin u ≠ jMin v := by grind
       rcases hp with rfl | rfl
       · have hz2 : ∀ a b : ZMod 2, a ≠ b → a - b = 1 ∨ b - a = 1 := by decide
         exact hz2 _ _ hne'
@@ -2376,10 +2228,6 @@ abbrev SimpChain {p : ℕ} (K : GSimpComplex p) (k : ℕ) : Type :=
 def simpBasis {p : ℕ} {K : GSimpComplex p} {k : ℕ} (u : Fin (k + 1) → K.V) : SimpChain K k :=
   fun w => if w = u then 1 else 0
 
-lemma simpBasis_self {p : ℕ} {K : GSimpComplex p} {k : ℕ} (u : Fin (k + 1) → K.V) :
-    simpBasis (K := K) u u = 1 := by
-  simp [simpBasis]
-
 lemma simpBasis_ne {p : ℕ} {K : GSimpComplex p} {k : ℕ} {u w : Fin (k + 1) → K.V}
     (h : w ≠ u) : simpBasis (K := K) u w = 0 := by
   simp [simpBasis, h]
@@ -2414,12 +2262,6 @@ lemma linExt_sub {p : ℕ} {K : GSimpComplex p} {k : ℕ} {M : Type*}
     (c₁ c₂ : SimpChain K k) :
     linExt F (c₁ - c₂) = linExt F c₁ - linExt F c₂ := by
   simp [linExt, sub_smul, Finset.sum_sub_distrib]
-
-lemma linExt_neg {p : ℕ} {K : GSimpComplex p} {k : ℕ} {M : Type*}
-    [AddCommGroup M] [Module (ZMod p) M] (F : (Fin (k + 1) → K.V) → M)
-    (c : SimpChain K k) :
-    linExt F (-c) = -linExt F c := by
-  simp [linExt, Finset.sum_neg_distrib]
 
 lemma linExt_smul {p : ℕ} {K : GSimpComplex p} {k : ℕ} {M : Type*}
     [AddCommGroup M] [Module (ZMod p) M] (F : (Fin (k + 1) → K.V) → M)
@@ -2539,12 +2381,6 @@ lemma pushChain_basis {p : ℕ} {K L : GSimpComplex p} (f : K.V → L.V) (k : �
 lemma pushChain_zero {p : ℕ} {K L : GSimpComplex p} (f : K.V → L.V) (k : ℕ) :
     pushChain (K := K) (L := L) f k 0 = 0 := linExt_zero _
 
-lemma pushChain_add {p : ℕ} {K L : GSimpComplex p} (f : K.V → L.V) (k : ℕ)
-    (c₁ c₂ : SimpChain K k) :
-    pushChain (K := K) (L := L) f k (c₁ + c₂) =
-      pushChain (K := K) (L := L) f k c₁ + pushChain (K := K) (L := L) f k c₂ :=
-  linExt_add _ c₁ c₂
-
 lemma pushChain_sub {p : ℕ} {K L : GSimpComplex p} (f : K.V → L.V) (k : ℕ)
     (c₁ c₂ : SimpChain K k) :
     pushChain (K := K) (L := L) f k (c₁ - c₂) =
@@ -2599,21 +2435,9 @@ lemma chainAug_basis {p : ℕ} (K : GSimpComplex p) (u : Fin 1 → K.V) :
     chainAug K (simpBasis u) = 1 := by
   rw [chainAug_eq_linExt, linExt_basis]
 
-lemma chainAug_zero {p : ℕ} (K : GSimpComplex p) :
-    chainAug K (0 : SimpChain K 0) = 0 := by
-  simp [chainAug]
-
-lemma chainAug_add {p : ℕ} (K : GSimpComplex p) (c₁ c₂ : SimpChain K 0) :
-    chainAug K (c₁ + c₂) = chainAug K c₁ + chainAug K c₂ := by
-  simp [chainAug, Finset.sum_add_distrib]
-
 lemma chainAug_sub {p : ℕ} (K : GSimpComplex p) (c₁ c₂ : SimpChain K 0) :
     chainAug K (c₁ - c₂) = chainAug K c₁ - chainAug K c₂ := by
   simp [chainAug, Finset.sum_sub_distrib]
-
-lemma chainAug_smul {p : ℕ} (K : GSimpComplex p) (a : ZMod p) (c : SimpChain K 0) :
-    chainAug K (a • c) = a * chainAug K c := by
-  rw [chainAug_eq_linExt, linExt_smul, ← chainAug_eq_linExt, smul_eq_mul]
 
 lemma chainAug_pushChain {p : ℕ} {K L : GSimpComplex p} (f : K.V → L.V) (c : SimpChain K 0) :
     chainAug L (pushChain (K := K) (L := L) f 0 c) = chainAug K c := by
@@ -2632,18 +2456,8 @@ lemma chainBdry_basis {p : ℕ} (K : GSimpComplex p) (k : ℕ) (u : Fin (k + 2) 
     chainBdry K k (simpBasis u) = bdryBasis u :=
   linExt_basis _ u
 
-lemma chainBdry_zero {p : ℕ} (K : GSimpComplex p) (k : ℕ) :
-    chainBdry K k 0 = 0 := linExt_zero _
-
-lemma chainBdry_add {p : ℕ} (K : GSimpComplex p) (k : ℕ) (c₁ c₂ : SimpChain K (k + 1)) :
-    chainBdry K k (c₁ + c₂) = chainBdry K k c₁ + chainBdry K k c₂ := linExt_add _ c₁ c₂
-
 lemma chainBdry_sub {p : ℕ} (K : GSimpComplex p) (k : ℕ) (c₁ c₂ : SimpChain K (k + 1)) :
     chainBdry K k (c₁ - c₂) = chainBdry K k c₁ - chainBdry K k c₂ := linExt_sub _ c₁ c₂
-
-lemma chainBdry_smul {p : ℕ} (K : GSimpComplex p) (k : ℕ) (a : ZMod p)
-    (c : SimpChain K (k + 1)) :
-    chainBdry K k (a • c) = a • chainBdry K k c := linExt_smul _ a c
 
 lemma chainBdry_sum {p : ℕ} (K : GSimpComplex p) (k : ℕ) {ι : Type*}
     (s : Finset ι) (g : ι → SimpChain K (k + 1)) :
@@ -2659,8 +2473,7 @@ lemma chainAug_bdry {p : ℕ} (K : GSimpComplex p) (c : SimpChain K 1) :
     simp only [linExt_smul, linExt_basis, Fin.val_zero, Fin.val_one, pow_zero, pow_one, smul_eq_mul]
     ring
   calc linExt (fun u => linExt (fun _ => (1 : ZMod p)) (bdryBasis u)) c
-      = linExt (fun _ => (0 : ZMod p)) c := by
-          congr 1; funext u; exact hzero u
+      = linExt (fun _ => (0 : ZMod p)) c := by grind
     _ = 0 := by simp [linExt]
 
 lemma chainBdry_pushChain {p : ℕ} {K L : GSimpComplex p} (f : K.V → L.V) (k : ℕ)
@@ -2684,18 +2497,12 @@ lemma validTuple_comp_succAbove {p : ℕ} {K : GSimpComplex p} {k : ℕ}
   dsimp [ValidTuple] at hu ⊢
   refine K.subset_of_isSimplex hu ?_ ?_
   · exact ⟨u (i.succAbove 0), Finset.mem_image_of_mem _ (Finset.mem_univ 0)⟩
-  · intro x hx
-    rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩
-    exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
+  · grind
 
 lemma bdryBasis_valid {p : ℕ} {K : GSimpComplex p} {k : ℕ} {u : Fin (k + 2) → K.V}
     (hu : ValidTuple K (k + 1) u) : ValidChain K k (bdryBasis u) := by
   refine validChain_sum Finset.univ _ fun i _ => ?_
   exact validChain_smul _ (validChain_basis (validTuple_comp_succAbove hu i))
-
-lemma chainBdry_valid {p : ℕ} {K : GSimpComplex p} {k : ℕ} {c : SimpChain K (k + 1)}
-    (hc : ValidChain K (k + 1) c) : ValidChain K k (chainBdry K k c) :=
-  validChain_linExt _ hc fun _ hu => bdryBasis_valid hu
 
 private lemma succAbove_comm_of_le {k : ℕ} (a : Fin (k + 3)) (b : Fin (k + 2))
     (hab : a.val ≤ b.val) :
@@ -2731,73 +2538,32 @@ lemma chainBdry_bdry {p : ℕ} (K : GSimpComplex p) (k : ℕ) (c : SimpChain K (
           have h1 := q.1.isLt
           omega⟩))
         ?_ ?_ ?_ ?_ ?_
-      · intro q hq
-        rw [Finset.mem_filter] at hq
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_⟩
-        dsimp
-        omega
-      · intro q hq
-        rw [Finset.mem_filter] at hq
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_⟩
-        dsimp
-        omega
-      · intro q hq
-        rw [Finset.mem_filter] at hq
-        have h1 : q.1.val ≤ k + 1 := Nat.le_trans hq.2 (Nat.lt_succ_iff.mp q.2.isLt)
-        ext <;> simp [min_eq_left h1]
-      · intro q hq
-        rw [Finset.mem_filter] at hq
-        have hlt : q.2.val < q.1.val := Nat.lt_of_not_le hq.2
-        have hle : q.1.val - 1 ≤ k + 1 := by have := q.1.isLt; omega
-        ext <;> simp [min_eq_left (Nat.le_trans (Nat.le_pred_of_lt hlt) hle)]
-        omega
+      · grind
+      · grind
+      · grind
+      · grind
       · intro q hq
         rw [Finset.mem_filter] at hq
         dsimp [f]
         have h1 : q.1.val ≤ k + 1 := Nat.le_trans hq.2 (Nat.lt_succ_iff.mp q.2.isLt)
         have hcomp := succAbove_comm_of_le q.1 q.2 hq.2
         have hucomp : u ∘ q.1.succAbove ∘ q.2.succAbove =
-            u ∘ q.2.succ.succAbove ∘ (⟨min q.1.val (k + 1), by omega⟩ : Fin (k + 2)).succAbove := by
-          have heq : (⟨min q.1.val (k + 1), by omega⟩ : Fin (k + 2)) =
-              ⟨q.1.val, by have := q.2.isLt; omega⟩ := by
-            ext; exact min_eq_left h1
-          rw [heq, hcomp]
+            u ∘ q.2.succ.succAbove ∘ (⟨min q.1.val (k + 1), by omega⟩ : Fin (k + 2)).succAbove := by grind
         rw [hucomp, ← neg_smul]
         congr 1
         simp only [pow_succ, min_eq_left h1]
         ring
     rw [hmatch, neg_add_cancel]
   calc linExt (fun u => linExt bdryBasis (bdryBasis u)) c
-      = linExt (fun _ => (0 : SimpChain K k)) c := by
-          congr 1; funext u; exact hzero u
+      = linExt (fun _ => (0 : SimpChain K k)) c := by grind
     _ = 0 := by simp [linExt]
 
 def chainCone {p : ℕ} {K : GSimpComplex p} (v : K.V) (k : ℕ) :
     SimpChain K k → SimpChain K (k + 1) :=
   linExt (fun u => simpBasis (Fin.cons v u))
 
-lemma chainCone_basis {p : ℕ} {K : GSimpComplex p} (v : K.V) (k : ℕ) (u : Fin (k + 1) → K.V) :
-    chainCone (K := K) v k (simpBasis u) = simpBasis (Fin.cons v u) :=
-  linExt_basis _ u
-
 lemma chainCone_zero {p : ℕ} {K : GSimpComplex p} (v : K.V) (k : ℕ) :
     chainCone (K := K) v k 0 = 0 := linExt_zero _
-
-lemma chainCone_add {p : ℕ} {K : GSimpComplex p} (v : K.V) (k : ℕ) (c₁ c₂ : SimpChain K k) :
-    chainCone (K := K) v k (c₁ + c₂) = chainCone v k c₁ + chainCone v k c₂ := linExt_add _ c₁ c₂
-
-lemma chainCone_sub {p : ℕ} {K : GSimpComplex p} (v : K.V) (k : ℕ) (c₁ c₂ : SimpChain K k) :
-    chainCone (K := K) v k (c₁ - c₂) = chainCone v k c₁ - chainCone v k c₂ := linExt_sub _ c₁ c₂
-
-lemma chainCone_smul {p : ℕ} {K : GSimpComplex p} (v : K.V) (k : ℕ)
-    (a : ZMod p) (c : SimpChain K k) :
-    chainCone (K := K) v k (a • c) = a • chainCone v k c := linExt_smul _ a c
-
-lemma chainCone_sum {p : ℕ} {K : GSimpComplex p} (v : K.V) (k : ℕ)
-    {ι : Type*} (s : Finset ι) (g : ι → SimpChain K k) :
-    chainCone (K := K) v k (∑ i ∈ s, g i) = ∑ i ∈ s, chainCone v k (g i) := linExt_sum _ s g
 
 lemma pushChain_cone {p : ℕ} {K L : GSimpComplex p} (f : K.V → L.V) (v : K.V) (k : ℕ)
     (c : SimpChain K k) :
@@ -3127,7 +2893,7 @@ lemma barySdBasis_support {p : ℕ} (hp : 2 ≤ p) (K : GSimpComplex p) :
       rcases Finset.mem_image.mp ha with ⟨ia, _, rfl⟩
       rcases Finset.mem_image.mp hb with ⟨ib, _, rfl⟩
       refine Fin.cases ?_ (fun ia' => ?_) ia <;> refine Fin.cases ?_ (fun ib' => ?_) ib
-      · exact Or.inl Finset.Subset.rfl
+      · grind
       · exact Or.inr (hsub_all ib'.succ)
       · exact Or.inl (hsub_all ia'.succ)
       · exact ih.1.2 _ (Finset.mem_image_of_mem _ (Finset.mem_univ ia')) _
@@ -3150,7 +2916,7 @@ lemma chainAug_barySd {p : ℕ} (hp : 2 ≤ p) (K : GSimpComplex p) (c : SimpCha
       simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_singleton]
       constructor
       · rintro ⟨i, rfl⟩; rw [Fin.eq_zero i]
-      · intro h; exact ⟨0, h.symm⟩
+      · grind
     rw [himg]
     exact K.singleton_isSimplex (u 0)
   dsimp [barySdBasis]
@@ -3202,8 +2968,7 @@ lemma barySdBasis_step {p : ℕ} (hp : 2 ≤ p) (K : GSimpComplex p) :
       barySdBasis hp K k (K.step ∘ u) = stepChain (barySubdiv hp K) k (barySdBasis hp K k u)
   | 0, u => by
     dsimp [barySdBasis, stepChain]
-    have himg : Finset.univ.image (K.step ∘ u) = (Finset.univ.image u).image K.step := by
-      rw [Finset.image_image]
+    have himg : Finset.univ.image (K.step ∘ u) = (Finset.univ.image u).image K.step := by grind
     by_cases h : K.IsSimplex (Finset.univ.image u)
     · have h' : K.IsSimplex (Finset.univ.image (K.step ∘ u)) := by
         rw [himg]; exact K.step_isSimplex h
@@ -3215,8 +2980,7 @@ lemma barySdBasis_step {p : ℕ} (hp : 2 ≤ p) (K : GSimpComplex p) :
       rw [dif_neg h', dif_neg h, pushChain_zero]
   | k + 1, u => by
     dsimp [barySdBasis, stepChain]
-    have himg : Finset.univ.image (K.step ∘ u) = (Finset.univ.image u).image K.step := by
-      rw [Finset.image_image]
+    have himg : Finset.univ.image (K.step ∘ u) = (Finset.univ.image u).image K.step := by grind
     by_cases h : K.IsSimplex (Finset.univ.image u)
     · have h' : K.IsSimplex (Finset.univ.image (K.step ∘ u)) := by
         rw [himg]; exact K.step_isSimplex h
@@ -3394,13 +3158,7 @@ lemma baseZ_support (m p : ℕ) (hp : 2 ≤ p) [NeZero p] :
     rw [Finset.sum_apply] at hu
     obtain ⟨z, _, hz⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu
     rw [Pi.smul_apply, smul_eq_mul] at hz
-    have hDz : DChain (baseComplex m p hp) k k (baseZ m p hp k (by omega)) z ≠ 0 := by
-      intro h0
-      apply hz
-      change DChain (baseComplex m p hp) k k (baseZ m p hp k (by omega)) z *
-        simpBasis (Fin.cons (α := fun _ => (baseComplex m p hp).V)
-          ((⟨k + 1, hk⟩, 0) : (baseComplex m p hp).V) z) u = 0
-      rw [h0, zero_mul]
+    have hDz : DChain (baseComplex m p hp) k k (baseZ m p hp k (by omega)) z ≠ 0 := by grind
     have hu_eq : u = Fin.cons (α := fun _ => (baseComplex m p hp).V)
         ((⟨k + 1, hk⟩, 0) : (baseComplex m p hp).V) z := by
       by_contra hne
@@ -3717,11 +3475,7 @@ lemma chainBdry_sortChain (c p : ℕ) (hp : 2 ≤ p) [NeZero p] (k : ℕ)
         (Finset.mem_image_of_mem _ (Finset.mem_univ j)) hij_fst
     let s₁ : Equiv.Perm (Fin (k + 2)) := Equiv.swap (0 : Fin (k + 2)) i
     let j' : Fin (k + 2) := s₁ j
-    have hj'_ne : j' ≠ 0 := by
-      intro h0
-      apply hij_ne
-      have h1 : s₁ j' = s₁ 0 := congrArg s₁ h0
-      simpa [j', s₁] using h1.symm
+    have hj'_ne : j' ≠ 0 := by grind
     let π : Equiv.Perm (Fin (k + 2)) := s₁ * Equiv.swap (1 : Fin (k + 2)) j'
     have hπ0 : π 0 = i := by
       change s₁ (Equiv.swap (1 : Fin (k + 2)) j' 0) = i
@@ -3732,9 +3486,7 @@ lemma chainBdry_sortChain (c p : ℕ) (hp : 2 ≤ p) [NeZero p] (k : ℕ)
       rw [Equiv.swap_apply_left]
       simp [j', s₁]
     let v : Fin (k + 2) → Fin c × ZMod p := u ∘ π
-    have hv01 : v 0 = v 1 := by
-      dsimp [v]
-      rw [hπ0, hπ1, hij_eq]
+    have hv01 : v 0 = v 1 := by grind
     have hperm_u : u = v ∘ ⇑π⁻¹ := by
       funext x; simp [v]
     rw [hperm_u]
@@ -3771,19 +3523,13 @@ lemma chainBdry_sortChain (c p : ℕ) (hp : 2 ≤ p) [NeZero p] (k : ℕ)
         have h0 : m.succ.succ.succAbove (0 : Fin (k + 1)) = 0 := by
           ext; simp [Fin.succAbove]
         have h1 : m.succ.succ.succAbove one' = 1 := by
-          have h1lt : one'.castSucc < m.succ.succ := by
-            change (1 : ℕ) < m.val + 2
-            omega
+          have h1lt : one'.castSucc < m.succ.succ := by grind
           rw [Fin.succAbove_of_castSucc_lt _ _ h1lt]
           ext
           change (1 : ℕ) = (1 : Fin (k + 2)).val
           simp [Nat.mod_eq_of_lt (by omega : 1 < k + 2)]
         rw [h0, h1, hv01]
-      have h01_ne : (0 : Fin (k + 1)) ≠ one' := by
-        intro h
-        have := congrArg Fin.val h
-        dsimp [one'] at this
-        omega
+      have h01_ne : (0 : Fin (k + 1)) ≠ one' := by grind
       exact h01_ne h01
     have hsum_rest : ∑ m : Fin k,
         ((-1 : ZMod p) ^ ((m.succ.succ : Fin (k + 2)) : ℕ)) •
@@ -3911,9 +3657,6 @@ lemma pShift_pBasis {p : ℕ} (a g : ZMod p) :
   simp only [heq]
 
 lemma pShift_zero {p : ℕ} (a : ZMod p) : pShift a (0 : PChain p) = 0 := rfl
-
-lemma pShift_add {p : ℕ} (a : ZMod p) (x y : PChain p) :
-    pShift a (x + y) = pShift a x + pShift a y := rfl
 
 lemma pShift_sub {p : ℕ} (a : ZMod p) (x y : PChain p) :
     pShift a (x - y) = pShift a x - pShift a y := rfl
@@ -4054,12 +3797,6 @@ def shiftTuple {c p k : ℕ} (g : ZMod p) (u : Fin (k + 1) → Fin c × ZMod p) 
 def normTuple {c p k : ℕ} (u : Fin (k + 1) → Fin c × ZMod p) :
     Fin (k + 1) → Fin c × ZMod p :=
   shiftTuple (-(u 0).2) u
-
-lemma shiftTuple_add {c p k : ℕ} (g₁ g₂ : ZMod p) (u : Fin (k + 1) → Fin c × ZMod p) :
-    shiftTuple g₁ (shiftTuple g₂ u) = shiftTuple (g₂ + g₁) u := by
-  ext i
-  · rfl
-  · simp [shiftTuple, add_assoc]
 
 lemma normTuple_shiftTuple {c p k : ℕ} (g : ZMod p) (u : Fin (k + 1) → Fin c × ZMod p) :
     normTuple (shiftTuple g u) = normTuple u := by
@@ -4332,7 +4069,7 @@ lemma no_equivariant_simplicial_map_iterSubdiv
     hsd_valid hsd_aug hsd_bdry f' hf_eq hf_simp'
 
 lemma chromaticNumber_ge_of_iterSubdiv (m p : ℕ) (hp : p = 2 ∨ p = 3)
-    (hp2 : 2 ≤ p) [NeZero p] (r : ℕ) :
+    [NeZero p] (r : ℕ) (hp2 : 2 ≤ p := by norm_num) :
     (m : ℕ∞) ≤ (borsukGraph (iterSubdiv hp2 r (baseComplex m p hp2))).chromaticNumber := by
   set K := iterSubdiv hp2 r (baseComplex m p hp2)
   by_cases htop : (borsukGraph K).chromaticNumber = ⊤
@@ -4409,9 +4146,9 @@ lemma exists_high_chi_product_256 :
   let H := borsukGraph K₃
   refine ⟨K₂.V, K₃.V, K₂.finV, K₃.finV, G, H, ?_, ?_, ?_⟩
   · exact (Nat.cast_le.mpr hnm).trans
-      (chromaticNumber_ge_of_iterSubdiv m 2 (Or.inl rfl) (by norm_num) r)
+      (chromaticNumber_ge_of_iterSubdiv m 2 (Or.inl rfl) r)
   · exact (Nat.cast_le.mpr hnm).trans
-      (chromaticNumber_ge_of_iterSubdiv m 3 (Or.inr rfl) (by norm_num) r)
+      (chromaticNumber_ge_of_iterSubdiv m 3 (Or.inr rfl) r)
   · let e256 : (Fin 4 × Fin 4 × Fin 4 × Fin 4) ≃ Fin 256 :=
       (Fintype.equivFin (Fin 4 × Fin 4 × Fin 4 × Fin 4)).trans
         (Fin.castOrderIso (by simp)).toEquiv
@@ -4464,9 +4201,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1911_12015.main :=
   reduce_to_ge ⟨256, exists_high_chi_product_256⟩
 
 end MainTheorem
-
-
-
-
-
 

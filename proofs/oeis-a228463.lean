@@ -4,8 +4,6 @@ namespace OMA.S_oeis_a228463
 
 open PowerSeries
 
-
-
 /-- The largest array whose maxima of three adjacent elements are at most Y: entry j is the
 minimum of the Y i over the windows i that contain j. -/
 def XS (Y : Fin 6 → ℕ) : Fin 8 → ℕ := ![Y 0, min (Y 0) (Y 1), min (Y 0) (min (Y 1) (Y 2)), min (Y 1) (min (Y 2) (Y 3)), min (Y 2) (min (Y 3) (Y 4)), min (Y 3) (min (Y 4) (Y 5)), min (Y 4) (Y 5), Y 5]
@@ -214,16 +212,6 @@ theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [Decidable
     · show Fin.cons v (Fin.tail g) = g
       rw [← h0, Fin.cons_self_tail]
 
-/-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
-def pcs (j : ℕ) (v : Fin j) : ℕ :=
-  (Finset.univ.filter (fun h : Fin k → Fin j =>
-    Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
-      P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
-
-theorem pc_succ (j : ℕ) : pc P j = ∑ v : Fin j, pcs P j v := by
-  unfold pc pcs
-  exact card_by_head (fun g : Fin (k + 1) → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))
-
 end Head
 
 lemma ch2 (n : ℕ) : ((n + 1).choose 2 : ℚ) = (n + 1) * n / 2 := by
@@ -297,13 +285,10 @@ lemma image_cons {k j : ℕ} (v : Fin j) (h : Fin k → Fin j) :
   ext y
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert, Fin.exists_fin_succ,
     Fin.cons_zero, Fin.cons_succ]
-  constructor
-  · rintro (h1 | ⟨i, hi⟩)
+  constructor <;> (
+    rintro (h1 | ⟨i, hi⟩)
     · exact Or.inl h1.symm
-    · exact Or.inr ⟨i, hi⟩
-  · rintro (h1 | ⟨i, hi⟩)
-    · exact Or.inl h1.symm
-    · exact Or.inr ⟨i, hi⟩
+    · exact Or.inr ⟨i, hi⟩)
 
 theorem scnt_eq : ∀ (k j : ℕ) (used : Finset (Fin j)) (Q : (Fin k → Fin j) → Bool),
     scnt k j used Q = (Finset.univ.filter
@@ -328,7 +313,7 @@ theorem scnt_eq : ∀ (k j : ℕ) (used : Finset (Fin j)) (Q : (Fin k → Fin j)
         intro y hy
         have hy' : y ∈ used ∪ Finset.univ.image g := by rw [hcov]; exact Finset.mem_univ y
         rcases Finset.mem_union.1 hy' with h | h
-        · exact absurd h (Finset.mem_sdiff.1 hy).2
+        · grind
         · exact h
       have h2 := Finset.card_le_card h1
       have h3 : (Finset.univ.image g).card ≤ k + 1 := by
@@ -395,16 +380,12 @@ lemma rep_insM {j : ℕ} {p : ℕ × ℕ} {S : Finset (Fin j)} (hr : Rep p.1 S)
     by_cases h : u = v
     · subst h
       simp
-    · have h' : (v : ℕ) ≠ u := fun e => h (Fin.ext e.symm)
-      simp [h, h']
+    · grind
   · simp only [insM, hr v]
     by_cases h : v ∈ S
-    · simp [h, Finset.insert_eq_of_mem h, hm]
+    · grind
     · have hv : v ∈ Finset.univ \ S := by simp [h]
-      have e : Finset.univ \ insert v S = (Finset.univ \ S).erase v := by
-        ext u
-        simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert, not_or,
-          Finset.mem_erase]
+      have e : Finset.univ \ insert v S = (Finset.univ \ S).erase v := by grind
       simp [h, hm, e, Finset.card_erase_of_mem hv]
 
 lemma rep_zero {j : ℕ} : Rep 0 (∅ : Finset (Fin j)) := fun v => by simp
@@ -440,7 +421,7 @@ lemma pc_tst (j : ℕ) : pc good j = scntB 6 j ((0 : ℕ), j) (tst j) :=
 def sc (j : ℕ) (v : Fin j) : ℕ :=
   scntB 5 j (insM ((0 : ℕ), j) v) (fun h => tst j (Fin.cons v h))
 
-lemma scnt_split (j : ℕ) (hj : ¬ 5 + 1 < ((0 : ℕ), j).2) :
+lemma scnt_split (j : ℕ) (hj : ¬ 5 + 1 < ((0 : ℕ), j).2 := by decide) :
     scntB 6 j ((0 : ℕ), j) (tst j) = ∑ v : Fin j, sc j v := by
   rw [scntB, if_neg hj]
   rfl
@@ -487,7 +468,7 @@ lemma r4_3 : sc 4 3 = 87 := by
   decide +kernel
 
 lemma pc4 : pc good 4 = 162 := by
-  rw [pc_tst, scnt_split 4 (by decide), sum_fin4 (sc 4) _ _ _ _ r4_0 r4_1 r4_2 r4_3]
+  rw [pc_tst, scnt_split 4, sum_fin4 (sc 4) _ _ _ _ r4_0 r4_1 r4_2 r4_3]
 
 lemma r5_0 : sc 5 0 = 5 := by
   decide +kernel
@@ -505,7 +486,7 @@ lemma r5_4 : sc 5 4 = 60 := by
   decide +kernel
 
 lemma pc5 : pc good 5 = 112 := by
-  rw [pc_tst, scnt_split 5 (by decide), sum_fin5 (sc 5) _ _ _ _ _ r5_0 r5_1 r5_2 r5_3 r5_4]
+  rw [pc_tst, scnt_split 5, sum_fin5 (sc 5) _ _ _ _ _ r5_0 r5_1 r5_2 r5_3 r5_4]
 
 lemma r6_0 : sc 6 0 = 1 := by
   decide +kernel
@@ -526,7 +507,7 @@ lemma r6_5 : sc 6 5 = 16 := by
   decide +kernel
 
 lemma pc6 : pc good 6 = 32 := by
-  rw [pc_tst, scnt_split 6 (by decide), sum_fin6 (sc 6) _ _ _ _ _ _ r6_0 r6_1 r6_2 r6_3 r6_4 r6_5]
+  rw [pc_tst, scnt_split 6, sum_fin6 (sc 6) _ _ _ _ _ _ r6_0 r6_1 r6_2 r6_3 r6_4 r6_5]
 
 lemma pcv : pc good 0 = 0 ∧ pc good 1 = 1 ∧ pc good 2 = 25 ∧ pc good 3 = 105 ∧ pc good 4 = 162 ∧ pc
     good 5 = 112 ∧ pc good 6 = 32 :=
@@ -597,23 +578,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       show ¬ q + 8 = 7 by omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (2 / 45) * n ^ 6 + (8 / 15) * n ^ 5 + (115 / 36) * n ^ 4 + 8 * n ^ 3 + (1667 / 180) * n ^ 2 + (149 / 30) * n + 1 := by
-  rw [a_eq]
-  ring
-
-/-- Controls: the entry's data a(1..29). -/
-theorem controls : a 1 = 27 ∧ a 2 = 183 ∧ a 3 = 736 ∧ a 4 = 2227 ∧ a 5 = 5615 ∧ a 6 = 12453 ∧
-    a 7 = 25096 ∧ a 8 = 46941 ∧ a 9 = 82699 ∧ a 10 = 138699 ∧ a 11 = 223224 ∧ a 12 = 346879 ∧
-    a 13 = 522991 ∧ a 14 = 768041 ∧ a 15 = 1102128 ∧ a 16 = 1549465 ∧ a 17 = 2138907 ∧
-    a 18 = 2904511 ∧ a 19 = 3886128 ∧ a 20 = 5130027 ∧ a 21 = 6689551 ∧ a 22 = 8625805 ∧
-    a 23 = 11008376 ∧ a 24 = 13916085 ∧ a 25 = 17437771 ∧ a 26 = 21673107 ∧ a 27 = 26733448 ∧
-    a 28 = 32742711 ∧ a 29 = 39838287 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

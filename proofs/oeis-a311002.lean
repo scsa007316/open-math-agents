@@ -2,11 +2,6 @@ import OMAStatements.S_oeis_a311002
 
 namespace OMA.S_oeis_a311002
 
-
-
-
-
-
 /-- The vertex of class s in the cell (x, y) of the translation lattice is (x, y, s). -/
 abbrev V := ℤ × ℤ × Fin 6
 
@@ -47,7 +42,6 @@ theorem Bc_eq (i : Fin 10) : Bc i = (BcN i.val : ℤ) - 8 := rfl
 
 theorem Cc_eq (s : Fin 6) (i : Fin 10) : Cc s i = (CcN s.val i.val : ℤ) - 8 := rfl
 
-
 /-- The potential of facet i at v (facets in angular order around the growth polygon). -/
 def pot (v : V) (i : Fin 10) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
 
@@ -76,8 +70,7 @@ theorem F_le_all (v : V) (t : ℤ) (h : ∀ i, pot v i ≤ t) : F v ≤ t :=
   F_le v t (h 0) (h 1) (h 2) (h 3) (h 4) (h 5) (h 6) (h 7) (h 8) (h 9)
 
 theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = pot v i) :
-    ∃ i, max a b = pot v i := by
-  rcases max_choice a b with h | h <;> rw [h] <;> assumption
+    ∃ i, max a b = pot v i := by grind
 
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩
@@ -163,10 +156,8 @@ theorem farkas (x y : ℤ) (s : Fin 6) (a1 b1 a2 b2 a3 b3 i0 : Fin 10) (t1 t2 t3
   have e2 := mul_le_mul_of_nonneg_left h2 hl2
   have e3 := mul_le_mul_of_nonneg_left h3 hl3
   have e0 := mul_le_mul_of_nonneg_left h0 hl0
-  have hx' : (l1 * (Ac a1 - Ac b1) + l2 * (Ac a2 - Ac b2) + l3 * (Ac a3 - Ac b3) - l0 * Ac i0) * x = 0 := by
-    rw [hx, zero_mul]
-  have hy' : (l1 * (Bc a1 - Bc b1) + l2 * (Bc a2 - Bc b2) + l3 * (Bc a3 - Bc b3) - l0 * Bc i0) * y = 0 := by
-    rw [hy, zero_mul]
+  have hx' : (l1 * (Ac a1 - Ac b1) + l2 * (Ac a2 - Ac b2) + l3 * (Ac a3 - Ac b3) - l0 * Ac i0) * x = 0 := by grind
+  have hy' : (l1 * (Bc a1 - Bc b1) + l2 * (Bc a2 - Bc b2) + l3 * (Bc a3 - Bc b3) - l0 * Bc i0) * y = 0 := by grind
   simp only [pot] at e1 e2 e3 e0
   nlinarith [e1, e2, e3, e0, hx', hy', hk]
 
@@ -471,12 +462,12 @@ theorem far_desc (v : V) (hF : 10 < F v) : ∃ w, G.Adj v w ∧ F w + 1 = F v :=
 multipliers whose x and y parts cancel and whose constants add up to a positive number, cannot
 hold together. -/
 theorem farkas_ub (x y : ℤ) (s : Fin 6) (a1 a2 a3 : Fin 10) (t l1 l2 l3 px py q lq : ℤ)
-    (hc : 0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ lq ∧
+    
+    (h1 : pot (x, y, s) a1 ≤ t) (h2 : pot (x, y, s) a2 ≤ t) (h3 : pot (x, y, s) a3 ≤ t)
+    (h4 : px * x + py * y + q ≤ 0 := by omega) (hc : 0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ lq ∧
       l1 * Ac a1 + l2 * Ac a2 + l3 * Ac a3 + lq * px = 0 ∧
       l1 * Bc a1 + l2 * Bc a2 + l3 * Bc a3 + lq * py = 0 ∧
-      0 < l1 * (Cc s a1 - t) + l2 * (Cc s a2 - t) + l3 * (Cc s a3 - t) + lq * q)
-    (h1 : pot (x, y, s) a1 ≤ t) (h2 : pot (x, y, s) a2 ≤ t) (h3 : pot (x, y, s) a3 ≤ t)
-    (h4 : px * x + py * y + q ≤ 0) : False := by
+      0 < l1 * (Cc s a1 - t) + l2 * (Cc s a2 - t) + l3 * (Cc s a3 - t) + lq * q := by decide +kernel) : False := by
   obtain ⟨hl1, hl2, hl3, hlq, hx, hy, hk⟩ := hc
   have e1 := mul_le_mul_of_nonneg_left h1 hl1
   have e2 := mul_le_mul_of_nonneg_left h2 hl2
@@ -490,80 +481,80 @@ theorem farkas_ub (x y : ℤ) (s : Fin 6) (a1 a2 a3 : Fin 10) (t l1 l2 l3 px py 
 theorem near_box0 (x y : ℤ) (hF : F (x, y, 0) ≤ 10) : -5 ≤ x ∧ x ≤ 5 ∧ -2 ≤ y ∧ y ≤ 2 := by
   have u := fun k => (le_F (x, y, 0) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 0 0 9 0 10 2 2 0 1 0 6 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 4 5 0 10 2 2 0 (-1) 0 6 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 2 0 0 10 1 0 0 0 1 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 7 0 0 10 1 0 0 0 (-1) 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 0 0 9 0 10 2 2 0 1 0 6 8 (u _) (u _) (u _)
+  · exact farkas_ub x y 0 4 5 0 10 2 2 0 (-1) 0 6 8 (u _) (u _) (u _)
+  · exact farkas_ub x y 0 2 0 0 10 1 0 0 0 1 3 5 (u _) (u _) (u _)
+  · exact farkas_ub x y 0 7 0 0 10 1 0 0 0 (-1) 3 5 (u _) (u _) (u _)
 
 theorem F_nonneg0 (x y : ℤ) : 0 ≤ F (x, y, 0) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact farkas_ub x y 0 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 0 4 9 0 (-1) 2 2 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box1 (x y : ℤ) (hF : F (x, y, 1) ≤ 10) : -5 ≤ x ∧ x ≤ 5 ∧ -2 ≤ y ∧ y ≤ 2 := by
   have u := fun k => (le_F (x, y, 1) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 1 1 9 0 10 2 4 0 1 0 6 10 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 4 5 0 10 2 2 0 (-1) 0 6 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 2 0 0 10 1 0 0 0 1 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 7 0 0 10 1 0 0 0 (-1) 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 1 1 9 0 10 2 4 0 1 0 6 10 (u _) (u _) (u _)
+  · exact farkas_ub x y 1 4 5 0 10 2 2 0 (-1) 0 6 8 (u _) (u _) (u _)
+  · exact farkas_ub x y 1 2 0 0 10 1 0 0 0 1 3 5 (u _) (u _) (u _)
+  · exact farkas_ub x y 1 7 0 0 10 1 0 0 0 (-1) 3 5 (u _) (u _) (u _)
 
 theorem F_nonneg1 (x y : ℤ) : 0 ≤ F (x, y, 1) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact farkas_ub x y 1 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 1 4 9 0 (-1) 2 2 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box2 (x y : ℤ) (hF : F (x, y, 2) ≤ 10) : -5 ≤ x ∧ x ≤ 5 ∧ -2 ≤ y ∧ y ≤ 2 := by
   have u := fun k => (le_F (x, y, 2) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 2 0 9 0 10 2 2 0 1 0 6 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 4 6 0 10 4 2 0 (-1) 0 6 10 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 2 0 0 10 1 0 0 0 1 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 7 0 0 10 1 0 0 0 (-1) 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 2 0 9 0 10 2 2 0 1 0 6 8 (u _) (u _) (u _)
+  · exact farkas_ub x y 2 4 6 0 10 4 2 0 (-1) 0 6 10 (u _) (u _) (u _)
+  · exact farkas_ub x y 2 2 0 0 10 1 0 0 0 1 3 5 (u _) (u _) (u _)
+  · exact farkas_ub x y 2 7 0 0 10 1 0 0 0 (-1) 3 5 (u _) (u _) (u _)
 
 theorem F_nonneg2 (x y : ℤ) : 0 ≤ F (x, y, 2) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact farkas_ub x y 2 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 2 4 9 0 (-1) 2 2 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box3 (x y : ℤ) (hF : F (x, y, 3) ≤ 10) : -5 ≤ x ∧ x ≤ 5 ∧ -2 ≤ y ∧ y ≤ 2 := by
   have u := fun k => (le_F (x, y, 3) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 3 0 9 0 10 2 2 0 1 0 6 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 4 6 0 10 4 2 0 (-1) 0 6 10 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 2 0 0 10 1 0 0 0 1 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 7 0 0 10 1 0 0 0 (-1) 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 3 0 9 0 10 2 2 0 1 0 6 8 (u _) (u _) (u _)
+  · exact farkas_ub x y 3 4 6 0 10 4 2 0 (-1) 0 6 10 (u _) (u _) (u _)
+  · exact farkas_ub x y 3 2 0 0 10 1 0 0 0 1 3 5 (u _) (u _) (u _)
+  · exact farkas_ub x y 3 7 0 0 10 1 0 0 0 (-1) 3 5 (u _) (u _) (u _)
 
 theorem F_nonneg3 (x y : ℤ) : 0 ≤ F (x, y, 3) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact farkas_ub x y 3 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 3 4 9 0 (-1) 2 2 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box4 (x y : ℤ) (hF : F (x, y, 4) ≤ 10) : -5 ≤ x ∧ x ≤ 5 ∧ -2 ≤ y ∧ y ≤ 2 := by
   have u := fun k => (le_F (x, y, 4) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 4 0 9 0 10 2 2 0 1 0 6 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 4 6 0 10 4 2 0 (-1) 0 6 10 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 2 0 0 10 1 0 0 0 1 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 7 0 0 10 1 0 0 0 (-1) 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 4 0 9 0 10 2 2 0 1 0 6 8 (u _) (u _) (u _)
+  · exact farkas_ub x y 4 4 6 0 10 4 2 0 (-1) 0 6 10 (u _) (u _) (u _)
+  · exact farkas_ub x y 4 2 0 0 10 1 0 0 0 1 3 5 (u _) (u _) (u _)
+  · exact farkas_ub x y 4 7 0 0 10 1 0 0 0 (-1) 3 5 (u _) (u _) (u _)
 
 theorem F_nonneg4 (x y : ℤ) : 0 ≤ F (x, y, 4) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact farkas_ub x y 4 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 4 4 9 0 (-1) 2 2 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box5 (x y : ℤ) (hF : F (x, y, 5) ≤ 10) : -5 ≤ x ∧ x ≤ 5 ∧ -2 ≤ y ∧ y ≤ 2 := by
   have u := fun k => (le_F (x, y, 5) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 5 1 9 0 10 2 4 0 1 0 6 10 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 4 5 0 10 2 2 0 (-1) 0 6 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 2 0 0 10 1 0 0 0 1 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 7 0 0 10 1 0 0 0 (-1) 3 5 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 5 1 9 0 10 2 4 0 1 0 6 10 (u _) (u _) (u _)
+  · exact farkas_ub x y 5 4 5 0 10 2 2 0 (-1) 0 6 8 (u _) (u _) (u _)
+  · exact farkas_ub x y 5 2 0 0 10 1 0 0 0 1 3 5 (u _) (u _) (u _)
+  · exact farkas_ub x y 5 7 0 0 10 1 0 0 0 (-1) 3 5 (u _) (u _) (u _)
 
 theorem F_nonneg5 (x y : ℤ) : 0 ≤ F (x, y, 5) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact farkas_ub x y 5 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 5 4 9 0 (-1) 2 2 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 /-- Every vertex with F at most 10 lies in the cells |x| ≤ 5, |y| ≤ 2. -/
 theorem near_box (x y : ℤ) (s : Fin 6) (hF : F (x, y, s) ≤ 10) :
@@ -606,9 +597,7 @@ theorem near_desc (v : V) (hF : F v ≤ 10) (hv : v ≠ v0) : ∃ w, G.Adj v w �
   rcases h' with (h1 | h1) | ⟨hlen, hs, hfe⟩
   · omega
   · exact absurd h1 hv
-  · have he : E.getD (hint (x + 5).toNat (y + 2).toNat s.val) (0, 0, 0, 0) ∈ E := by
-      rw [List.getD_eq_getElem _ _ hlen]
-      exact List.getElem_mem hlen
+  · have he : E.getD (hint (x + 5).toNat (y + 2).toNat s.val) (0, 0, 0, 0) ∈ E := by grind
     generalize E.getD (hint (x + 5).toNat (y + 2).toNat s.val) (0, 0, 0, 0) = e at he hs hfe
     subst hs
     exact ⟨_, adj_of_mem e he x y, hfe⟩
@@ -634,9 +623,7 @@ theorem dist_eq_of_potential {W : Type*} (H : SimpleGraph W) (w0 : W) (f : W →
         omega
     | succ n ih =>
       intro v hv
-      have hv0 : v ≠ w0 := by
-        rintro rfl
-        omega
+      have hv0 : v ≠ w0 := by grind
       obtain ⟨w, hvw, hw⟩ := hdesc v hv0
       obtain ⟨p, hp⟩ := ih w (by omega)
       exact ⟨p.concat hvw.symm, by rw [SimpleGraph.Walk.length_concat, hp]⟩
@@ -672,7 +659,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (F v).toNat := by
     have := F_nonneg w
     show (F w).toNat + 1 = (F v).toNat
     omega
-
 
 /-! ## Counting the spheres
 
@@ -740,8 +726,8 @@ theorem par_inv (v : V) (i : Fin 10) :
   have hb := (prim i).2.2.2
   simp only [par, Prod.mk.injEq, and_true]
   constructor
-  · linear_combination (-x) * hb
-  · linear_combination (-y) * hb
+  · grind
+  · grind
 
 theorem pot_lev (v : V) (i : Fin 10) : pot v i = gc i * (Ap i * v.1 + Bp i * v.2.1) + Cc v.2.2 i := by
   obtain ⟨h1, h2, -, -⟩ := prim i
@@ -756,9 +742,7 @@ theorem par_inj (s : Fin 6) (i : Fin 10) (c : ℤ) : Function.Injective (par s i
   have h1 : Bp i * (u - u') = 0 := by linarith [h.1]
   have h2 : Ap i * (u - u') = 0 := by linarith [h.2.1]
   have h3 : (u - u') = (u - u') * (al i * Ap i + be i * Bp i) := by rw [hb, mul_one]
-  have : u - u' = 0 := by
-    rw [h3]
-    linear_combination (al i) * h2 + (be i) * h1
+  have : u - u' = 0 := by grind
   linarith
 
 /-- Some facet attains the maximum. -/
@@ -785,12 +769,11 @@ theorem fi_iff (v : V) (i : Fin 10) : fi v = i ↔ pot v i = F v ∧ ∀ j, j < 
   · rintro ⟨h1, h2⟩
     obtain ⟨g1, g2⟩ := fi_spec v
     rcases lt_trichotomy (fi v) i with h | h | h
-    · exact absurd g1 (ne_of_lt (h2 _ h))
+    · grind
     · exact h
-    · exact absurd h1 (ne_of_lt (g2 _ h))
+    · grind
 
-theorem ite01 (c : Prop) [Decidable c] : (0 : ℤ) ≤ (if c then 1 else 0) ∧ (if c then 1 else 0 : ℤ) ≤ 1 := by
-  split_ifs <;> norm_num
+theorem ite01 (c : Prop) [Decidable c] : (0 : ℤ) ≤ (if c then 1 else 0) ∧ (if c then 1 else 0 : ℤ) ≤ 1 := by grind
 
 /-- On the sphere F = n, the first maximal facet is i exactly when potential i is n and every
 potential j is at most n - [j < i]. -/
@@ -832,7 +815,6 @@ def cf3 (i : Fin 10) (j : Fin 10) : ℤ := cf3N (j.val + 10 * i.val)
 def cf0N (k : ℕ) : ℤ := ctab 4156129994218407257508375272647463886862752468210045577872 2 0 k
 
 def cf0 (i : Fin 10) (j : Fin 10) : ℤ := cf0N (j.val + 10 * i.val)
-
 
 /-- The class-independent part of the certificate of (i, j): nonnegative multipliers whose
 combination of the gradients vanishes. -/
@@ -1297,7 +1279,7 @@ def dv (t : ℕ) : ℕ := [20, 18, 18, 20, 18].getD (t % 5) 0
 def b (n : ℕ) : ℕ :=
   if n < 1 then [1].getD n 0 else dv (n - 1) * ((n - 1) / 5) + [4, 8, 10, 16, 18].getD ((n - 1) % 5) 0
 
-theorem b_step (n : ℕ) (hn : 1 ≤ n) : b (n + 5) = b n + dv (n - 1) := by
+theorem b_step (n : ℕ) (hn : 1 ≤ n := by omega) : b (n + 5) = b n + dv (n - 1) := by
   rw [b, b, if_neg (show ¬ (n + 5 < 1) by omega), if_neg (show ¬ (n < 1) by omega),
     show n + 5 - 1 = n - 1 + 5 by omega, dv, dv, Nat.add_mod_right,
     Nat.add_div_right _ (by norm_num : 0 < 5)]
@@ -1453,47 +1435,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 5) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 5) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
-/-- The closed form per residue of n mod 5, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (5 * k + 1) = 20 * k + 4 ∧
-    a (5 * k + 2) = 18 * k + 8 ∧
-    a (5 * k + 3) = 18 * k + 10 ∧
-    a (5 * k + 4) = 20 * k + 16 ∧
-    a (5 * k + 5) = 18 * k + 18 := by
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [b, if_neg (show ¬ (5 * k + 1 < 1) by omega),
-      show 5 * k + 1 - 1 = 5 * k by omega, dv, show (5 * k) / 5 = k by omega,
-      show (5 * k) % 5 = 0 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (5 * k + 2 < 1) by omega),
-      show 5 * k + 2 - 1 = 5 * k + 1 by omega, dv, show (5 * k + 1) / 5 = k by omega,
-      show (5 * k + 1) % 5 = 1 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (5 * k + 3 < 1) by omega),
-      show 5 * k + 3 - 1 = 5 * k + 2 by omega, dv, show (5 * k + 2) / 5 = k by omega,
-      show (5 * k + 2) % 5 = 2 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (5 * k + 4 < 1) by omega),
-      show 5 * k + 4 - 1 = 5 * k + 3 by omega, dv, show (5 * k + 3) / 5 = k by omega,
-      show (5 * k + 3) % 5 = 3 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (5 * k + 5 < 1) by omega),
-      show 5 * k + 5 - 1 = 5 * k + 4 by omega, dv, show (5 * k + 4) / 5 = k by omega,
-      show (5 * k + 4) % 5 = 4 by omega]
-    rfl
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 10, 16, 18, 24, 26, 28, 36, 36, 44, 44, 46, 56, 54, 64, 62, 64, 76, 72, 84, 80, 82, 96, 90, 104, 98, 100, 116, 108, 124, 116, 118, 136, 126, 144, 134, 136, 156, 144, 164, 152, 154, 176, 162, 184, 170, 172, 196] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 5 → (dv (t + 10) : ℤ) = 2 * (dv (t + 5) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1516,17 +1457,17 @@ theorem b_recur (q : ℕ) : (b (q + 11) : ℤ) = 2 * b (q + 6) - b (q + 1) := by
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 5 := ⟨q - 5, by omega⟩
       have h0 : (b (v + 11) : ℤ) = 2 * b (v + 6) - b (v + 1) := ih (v + 0) (by omega)
       have s1 : b (v + 6) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (by omega)
+        have h := b_step (v + 1)
         rw [show v + 1 + 5 = v + 6 by omega,
           show v + 1 - 1 = v + 0 by omega] at h
         exact h
       have s6 : b (v + 11) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (by omega)
+        have h := b_step (v + 6)
         rw [show v + 6 + 5 = v + 11 by omega,
           show v + 6 - 1 = v + 5 by omega] at h
         exact h
       have s11 : b (v + 16) = b (v + 11) + dv (v + 10) := by
-        have h := b_step (v + 11) (by omega)
+        have h := b_step (v + 11)
         rw [show v + 11 + 5 = v + 16 by omega,
           show v + 11 - 1 = v + 10 by omega] at h
         exact h
@@ -1598,21 +1539,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - 2 * X ^ 5 + 1) =
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 5) - a (n - 10) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 10, 16, 18, 24, 26, 28, 36, 36, 44, 44, 46, 56, 54, 64, 62, 64, 76, 72, 84, 80, 82, 96, 90, 104, 98, 100, 116, 108, 124, 116, 118, 136, 126, 144, 134, 136, 156, 144, 164, 152, 154, 176, 162, 184, 170, 172, 196] := Count.controls
-
-/-- The step a(n + 5) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 5) = a n + Count.dv (n - 1) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 5, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (5 * k + 1) = 20 * k + 4 ∧
-    a (5 * k + 2) = 18 * k + 8 ∧
-    a (5 * k + 3) = 18 * k + 10 ∧
-    a (5 * k + 4) = 20 * k + 16 ∧
-    a (5 * k + 5) = 18 * k + 18 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

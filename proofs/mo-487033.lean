@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_487033
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-! wCU (mo-487033, plan step S2): a multivariate Kronecker identity checker.
 Polynomial expressions `PE` in five variables. To prove `e.ev v = 0` for all `v` in every commutative ring,
@@ -137,9 +141,7 @@ theorem maj_toMv : ∀ e : PE, Maj (toMv e) (toMv (ab e))
   | c z => by
       intro μ
       simp only [ab, toMv_c, coeff_C]
-      split_ifs
-      · simp
-      · simp
+      split_ifs <;> simp
   | x i => by
       intro μ
       simp only [ab, toMv, ev, coeff_X]
@@ -226,8 +228,7 @@ theorem kron (p : MvPolynomial (Fin 5) ℤ) (D s : Fin 5 → ℕ) (Y : ℤ) (N :
   have hc0 : coeff μ0 p ≠ 0 := mem_support_iff.mp hμ0
   have hcb := hc μ0
   by_cases hR0 : R = 0
-  · rw [hR0, mul_zero, add_zero] at h0
-    exact hc0 h0
+  · grind
   · have h1 : |coeff μ0 p| = Y * |R| := by
       rw [show coeff μ0 p = -(Y * R) by linarith, abs_neg, abs_mul, abs_of_pos hYpos]
     have h2 : 1 ≤ |R| := Int.one_le_abs hR0
@@ -358,7 +359,6 @@ def sR : Fin 5 → ℕ
   | 3 => 11592
   | 4 => 104328
 
-
 theorem inj_box : ∀ μ ν : Fin 5 →₀ ℕ, (∀ i, μ i ≤ Dbox i) → (∀ i, ν i ≤ Dbox i) →
     ∑ i, sR i * μ i = ∑ i, sR i * ν i → μ = ν := by
   intro μ ν hμ hν h
@@ -375,14 +375,12 @@ theorem inj_box : ∀ μ ν : Fin 5 →₀ ℕ, (∀ i, μ i ≤ Dbox i) → (�
   · show μ 3 = ν 3; omega
   · show μ 4 = ν 4; omega
 
-set_option maxRecDepth 100000 in
 theorem ID_chk : PE.chk 86 Dbox sR ID = true := by decide +kernel
 
 theorem ID_zero {R : Type*} [CommRing R] (v : Fin 5 → R) : ID.ev v = 0 :=
   PE.chk_sound _ Dbox sR inj_box ID ID_chk v
 
 end WCU487
-
 
 /-! wCU (mo-487033, plan steps L1/L2): Pochhammer-type products and their shift identities, all multiplicative
 (no division), used to turn the certificate identity of the half-lattice series into a polynomial identity. -/
@@ -518,18 +516,8 @@ theorem Bph_shift (n : ℕ) (b t2 t3 t4 : ℂ) :
         * (fA n (ph4 b t2 t3 t4 - 1) * ((n : ℂ) + ph4 b t2 t3 t4)) := by ring
     _ = _ := by rw [h1, h2, h3, h4]; ring
 
-/-- the P-free normalised term `G = c Ath / Bph` shifts by the rational factor `RA LB / (LA RB)` -/
-theorem G_shift (c : ℂ) (m n : ℕ) (b t2 t3 t4 : ℂ) (h0 : Bph n b t2 t3 t4 ≠ 0) (h2 : Bph n (b + 2) t2 t3 t4 ≠ 0) :
-    c * Ath m (b + 2) t2 t3 t4 / Bph n (b + 2) t2 t3 t4 * (LA m b t2 t3 t4 * RB n b t2 t3 t4)
-      = c * Ath m b t2 t3 t4 / Bph n b t2 t3 t4 * (RA m b t2 t3 t4 * LB n b t2 t3 t4) := by
-  have hA := Ath_shift m b t2 t3 t4
-  have hB := Bph_shift n b t2 t3 t4
-  field_simp
-  linear_combination c * RB n b t2 t3 t4 * Bph n b t2 t3 t4 * hA - c * Ath m b t2 t3 t4 * RA m b t2 t3 t4 * hB
-
 end
 end WCU487
-
 
 /-! wCU (mo-487033, plan step L3): from the kernel-checked polynomial identity `ID_zero` to the cleared certificate
 identity in the coordinates `θ = (b, t2, t3, t4)`. `PC`, `Pk`, `NC` are copied from our wBK file
@@ -709,7 +697,6 @@ theorem fl11 : (cubM (2 * vK + 1 + uu)).ev (pt k b t2 t3 t4)
   rw [cubM_ev]; simp only [uu, ev_add', ev_mul', ev_ofNat', ev_vK, ev_vY, ev_vQ1, ph1, ph2, ph3]; push_cast; ring
 theorem fl12 : (2 * vK + 1 + vY - vQ1).ev (pt k b t2 t3 t4) = 2 * k + 1 - ph4 b t2 t3 t4 := by
   simp only [ev_add', ev_sub', ev_mul', ev_ofNat', ev_vK, ev_vY, ev_vQ1, ph4]; push_cast; ring
-theorem fl13 : (vK - 2 - 2 * vY).ev (pt k b t2 t3 t4) = k - 2 - b := fl7 k b t2 t3 t4
 theorem fl14 : (cubM vK).ev (pt k b t2 t3 t4) = (k - t2) * (k - t3) * (k - t4) := by rw [cubM_ev, ev_vK]
 theorem fl15 : (cubP vK).ev (pt k b t2 t3 t4) = (k + t2) * (k + t3) * (k + t4) := by rw [cubP_ev, ev_vK]
 theorem fl16 : (cubP (2 * vK - 1 - uu)).ev (pt k b t2 t3 t4)
@@ -760,7 +747,6 @@ end pts
 
 end WCU487
 
-
 /-! wCU (mo-487033, plan steps L2/L3): the certificate identity of the half-lattice series,
 `a_k(b+2) - a_k(b) = R_{k+1}(b) - R_k(b)` with `a_k = G_k P(k;φ)`, `R_k = G_k F4(k)`, `k = j+1`. -/
 
@@ -793,9 +779,6 @@ def Y4 (x b t2 t3 t4 : ℂ) : ℂ :=
 def LAx (x b t2 t3 t4 : ℂ) : ℂ :=
   L (x - 2 - b) * L (x - 1 - b) * L (x - 1 - ta1 b t2 t3 t4) * L (x - 1 - ta2 b t2 t3 t4)
     * L (x - 1 - ta3 b t2 t3 t4) * L (x - 1 - ta4 b t2 t3 t4)
-def RBx (x b t2 t3 t4 : ℂ) : ℂ :=
-  L (2 * x + 1 + ph1 b t2 t3 t4) * L (2 * x + 1 + ph2 b t2 t3 t4) * L (2 * x + 1 + ph3 b t2 t3 t4)
-    * L (2 * x + 1 - ph4 b t2 t3 t4)
 /-- `F4(k) = ρ_C(k - 1/2) / P(k;φ)` with the `P_C` factor cancelled -/
 def F4 (x b t2 t3 t4 : ℂ) : ℂ :=
   (2 * x - 1) * NC (x - 1 / 2) b t2 t3 t4 * Y4 x b t2 t3 t4 / (16 * x ^ 8 * LAx x b t2 t3 t4)
@@ -918,24 +901,17 @@ theorem cert_step (j : ℕ) (b t2 t3 t4 : ℂ)
     rw [eq_div_iff (mul_ne_zero hLA' hPph), rel_reg]; ring
   have hAs := Ath_shift j b t2 t3 t4
   have hBs := Bph_shift (2 * j + 2) b t2 t3 t4
-  have hLB : LB (2 * j + 2) b t2 t3 t4 ≠ 0 := by
-    intro h; rw [h, mul_zero] at hBs; exact mul_ne_zero hB hRB hBs.symm
-  have hA2 : Ath j (b + 2) t2 t3 t4 = Ath j b t2 t3 t4 * RA j b t2 t3 t4 / LA j b t2 t3 t4 := by
-    rw [eq_div_iff hLA]; exact hAs
+  have hLB : LB (2 * j + 2) b t2 t3 t4 ≠ 0 := by grind
+  have hA2 : Ath j (b + 2) t2 t3 t4 = Ath j b t2 t3 t4 * RA j b t2 t3 t4 / LA j b t2 t3 t4 := by grind
   have hB2' : Bph (2 * j + 2) (b + 2) t2 t3 t4 = Bph (2 * j + 2) b t2 t3 t4 * RB (2 * j + 2) b t2 t3 t4
-      / LB (2 * j + 2) b t2 t3 t4 := by
-    rw [eq_div_iff hLB]; exact hBs
+      / LB (2 * j + 2) b t2 t3 t4 := by grind
   have hc : ((j + 1 : ℕ) : ℂ) + 1 = (j : ℂ) + 1 + 1 := by push_cast; ring
   simp only [aT, Rt, Gt, F4]
   rw [hc, Ath_succ, Bph_succ, hA2, hB2', hPk, hX3, rel_N1, rel_X4, rel_D1, rel_LAx]
   rw [show (j : ℂ) + 1 + 1 - 1 / 2 = (j : ℂ) + 1 + 1 / 2 by ring]
   simp only [ckc]
-  have h3 : (3 + (j : ℂ) * 2) ≠ 0 := by
-    have : (3 + (j : ℝ) * 2) ≠ 0 := by positivity
-    exact_mod_cast this
-  have h3' : (2 * (j : ℂ) + 3) ≠ 0 := by
-    have : (2 * (j : ℝ) + 3) ≠ 0 := by positivity
-    exact_mod_cast this
+  have h3 : (3 + (j : ℂ) * 2) ≠ 0 := by grind
+  have h3' : (2 * (j : ℂ) + 3) ≠ 0 := by grind
   field_simp
   ring_nf
   field_simp
@@ -943,7 +919,6 @@ theorem cert_step (j : ℕ) (b t2 t3 t4 : ℂ)
 
 end
 end WCU487
-
 
 /-! wCU (mo-487033, plan step S5): uniform bounds for the normalised terms on the strip `|Re b| ≤ 11/10`,
 `t2, t3, t4` real with `|t_i| ≤ 1/30` (Shalev's Lemma 'pair' argument, cumulative pairing). -/
@@ -984,9 +959,6 @@ theorem norm_le_of_im {z w : ℂ} (h : z.im = w.im) (hr : |z.re| ≤ |w.re|) : �
 theorem norm_le_two_of_im {z w : ℂ} (h : z.im = 2 * w.im) (hr : |z.re| ≤ 2 * |w.re|) : ‖z‖ ≤ 2 * ‖w‖ := by
   have := norm_le_of_im (z := z) (w := 2 * w) (by simp [h]) (by simpa [abs_mul] using hr)
   simpa [norm_mul] using this
-
-/-- a lower bound by the real part -/
-theorem re_le_norm' (z : ℂ) : |z.re| ≤ ‖z‖ := Complex.abs_re_le_norm z
 
 /-- the strip hypotheses -/
 structure Strip (b t2 t3 t4 : ℂ) : Prop where
@@ -1053,7 +1025,6 @@ theorem pair2 (j l : ℕ) {v : ℂ} (hv : v.im = b.im / 2) (hv' : |v.re - b.re /
 
 end strip
 
-
 /-- generic product comparison -/
 theorem norm_qqs_le (u v : ℂ) (a a' j : ℕ) (c : ℝ) (hc : 0 ≤ c)
     (hfac : ∀ l : ℕ, l < j → ‖((a : ℂ) + l + 1 + u) * ((a : ℂ) + l + 1 - u)‖
@@ -1098,7 +1069,6 @@ theorem fac_real_le (t : ℂ) (ht : t.im = 0) (ht' : |t.re| ≤ 1 / 30) (l : ℕ
 
 end
 end WCU487
-
 
 namespace WCU487
 noncomputable section
@@ -1161,7 +1131,6 @@ theorem S_ph4 : (-ph4 b t2 t3 t4).im = b.im / 2 ∧ |(-ph4 b t2 t3 t4).re - b.re
 theorem re_small {v : ℂ} (h : |v.re - b.re / 2| ≤ 1 / 20) : |v.re| ≤ 3 / 5 := by
   have hs := S.hs; rw [abs_le] at *; constructor <;> linarith
 
-set_option maxHeartbeats 4000000 in
 /-- **uniform bound** for `Ath j / DQ (2j+2)` on the strip (Shalev's pairing), multiplicative form -/
 theorem Ath_DQ_le (j : ℕ) :
     ‖Ath j b t2 t3 t4‖ * ((4 / 25) ^ 4 * (∏ l ∈ range (j + 1), ((j : ℝ) + l + 1) ^ 2) ^ 3)
@@ -1267,7 +1236,6 @@ end strip2
 end
 end WCU487
 
-
 namespace WCU487
 noncomputable section
 open Finset
@@ -1347,9 +1315,7 @@ theorem ckc_norm_le : ∀ j : ℕ, ‖ckc j‖ ≤ 2 * 16 ^ j * ((j : ℝ) + 1) 
         positivity
       simp only [ckc]
       rw [norm_mul, hρ]
-      have hq : 0 ≤ 2 * (4 * x + 1) * (4 * x - 1) * (x + 1) ^ 8 / ((2 * x + 1) * x ^ 9) := by
-        have : 0 ≤ 4 * x - 1 := by linarith
-        positivity
+      have hq : 0 ≤ 2 * (4 * x + 1) * (4 * x - 1) * (x + 1) ^ 8 / ((2 * x + 1) * x ^ 9) := by grind
       calc ‖ckc j‖ * (2 * (4 * x + 1) * (4 * x - 1) * (x + 1) ^ 8 / ((2 * x + 1) * x ^ 9))
           ≤ (2 * 16 ^ j * x ^ 9) * (2 * (4 * x + 1) * (4 * x - 1) * (x + 1) ^ 8 / ((2 * x + 1) * x ^ 9)) :=
             mul_le_mul_of_nonneg_right ih hq
@@ -1359,8 +1325,7 @@ theorem ckc_norm_le : ∀ j : ℕ, ‖ckc j‖ ≤ 2 * 16 ^ j * ((j : ℝ) + 1) 
             gcongr
             rw [div_le_iff₀ (by positivity)]
             nlinarith
-        _ = 2 * 16 ^ (j + 1) * (((j + 1 : ℕ) : ℝ) + 1) ^ 9 := by
-            rw [hx]; push_cast; ring
+        _ = 2 * 16 ^ (j + 1) * (((j + 1 : ℕ) : ℝ) + 1) ^ 9 := by grind
 
 /-- `4^j j! ≤ (j+1)(j+2)⋯(2j+1)` -/
 theorem fact_ineq (j : ℕ) :
@@ -1390,7 +1355,6 @@ theorem fact_ineq (j : ℕ) :
 
 end
 end WCU487
-
 
 namespace WCU487
 noncomputable section
@@ -1422,8 +1386,7 @@ theorem bT_le {b t2 t3 t4 : ℂ} (S : Strip b t2 t3 t4) (j : ℕ) (P : ℂ) (hD 
         ≤ (X * 4 ^ j * (25 / 4) ^ 4 / (4 ^ j) ^ 6 * ‖DQ (2 * j + 2) b t2 t3 t4‖) * ((4 / 25) ^ 4 * (Fj ^ 2) ^ 3) := by
       refine hA.trans ?_
       have e : (X * 4 ^ j * (25 / 4) ^ 4 / (4 ^ j) ^ 6 * ‖DQ (2 * j + 2) b t2 t3 t4‖) * ((4 / 25) ^ 4 * (Fj ^ 2) ^ 3)
-          = X * (4 ^ j * (Fj ^ 6 / (4 ^ j) ^ 6)) * ‖DQ (2 * j + 2) b t2 t3 t4‖ := by
-        field_simp
+          = X * (4 ^ j * (Fj ^ 6 / (4 ^ j) ^ 6)) * ‖DQ (2 * j + 2) b t2 t3 t4‖ := by grind
       rw [e]
       gcongr
       rw [le_div_iff₀ (by positivity)]
@@ -1523,7 +1486,6 @@ theorem Pk_bound (j : ℕ) (b t2 t3 t4 : ℂ) :
 end
 end WCU487
 
-
 /-! wCU (mo-487033, plan steps L4/L5): the function `B` and its periodicity `B(b+2) = B(b)` on the strip
 (certificate `cert_step` + telescoping + the boundary identity at `k = 1`). -/
 
@@ -1616,12 +1578,6 @@ def Bf (b t2 t3 t4 : ℂ) : ℂ :=
 
 theorem ne_zero_of_im {z : ℂ} (h : z.im ≠ 0) : z ≠ 0 := fun h' => h (by rw [h']; simp)
 
-theorem qq_ne_im (x : ℂ) (hx : x.im ≠ 0) (n : ℕ) : qq x n ≠ 0 := by
-  simp only [qq, Q]
-  refine mul_ne_zero (prod_ne_zero_iff.2 fun l _ => ne_zero_of_im ?_) (prod_ne_zero_iff.2 fun l _ => ne_zero_of_im ?_)
-  · simpa using hx
-  · simpa using hx
-
 theorem qq_ne_re (x : ℂ) (hx : |x.re| < 1) (n : ℕ) : qq x n ≠ 0 := by
   rw [abs_lt] at hx
   simp only [qq, Q]
@@ -1648,7 +1604,7 @@ theorem DQ_ne_strip (n : ℕ) : DQ n b t2 t3 t4 ≠ 0 := by
 end stripfacts
 
 /-- `∑ (j+1)^k r^j` converges -/
-theorem summ_poly_geom (k : ℕ) {r : ℝ} (h0 : 0 < r) (h1 : r < 1) :
+theorem summ_poly_geom (k : ℕ) {r : ℝ} (h0 : 0 < r) (h1 : r < 1 := by norm_num) :
     Summable (fun n : ℕ => ((n : ℝ) + 1) ^ k * r ^ n) := by
   have h1' : ‖r‖ < 1 := by rw [Real.norm_of_nonneg h0.le]; exact h1
   have hs0 : Summable (fun n : ℕ => (n : ℝ) ^ k * r ^ n) := summable_pow_mul_geometric_of_norm_lt_one k h1'
@@ -1692,7 +1648,7 @@ theorem tm_le {b t2 t3 t4 : ℂ} (S : Strip b t2 t3 t4) (j : ℕ) :
         ring
 
 theorem tm_summable {b t2 t3 t4 : ℂ} (S : Strip b t2 t3 t4) : Summable (fun j => tm j b t2 t3 t4) :=
-  Summable.of_norm_bounded (((summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 64) (by norm_num)).mul_left Kt).mul_right
+  Summable.of_norm_bounded (((summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 64)).mul_left Kt).mul_right
     ((1 + ‖b‖ + ‖t2‖ + ‖t3‖ + ‖t4‖) ^ 45 * ‖xiP b t2 t3 t4‖ * ‖gP b t2 t3 t4‖)) (tm_le S)
 
 /-- the sum of `∑ (j+1)^13 64^{-j}` -/
@@ -1701,7 +1657,7 @@ def Z13 : ℝ := ∑' n : ℕ, ((n : ℝ) + 1) ^ 13 * (1 / 64) ^ n
 theorem tsum_tm_le {b t2 t3 t4 : ℂ} (S : Strip b t2 t3 t4) :
     ‖∑' j, tm j b t2 t3 t4‖ ≤ Kt * Z13 *
       ((1 + ‖b‖ + ‖t2‖ + ‖t3‖ + ‖t4‖) ^ 45 * ‖xiP b t2 t3 t4‖ * ‖gP b t2 t3 t4‖) := by
-  have hs := ((summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 64) (by norm_num)).hasSum.mul_left Kt).mul_right
+  have hs := ((summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 64)).hasSum.mul_left Kt).mul_right
     ((1 + ‖b‖ + ‖t2‖ + ‖t3‖ + ‖t4‖) ^ 45 * ‖xiP b t2 t3 t4‖ * ‖gP b t2 t3 t4‖)
   exact (tm_summable S).hasSum.norm_le_of_bounded hs (tm_le S)
 
@@ -1726,8 +1682,7 @@ theorem sinT_shift (b t2 t3 t4 : ℂ) : sinT (b + 2) t2 t3 t4 = sinT b t2 t3 t4 
 
 theorem tm_eq (j : ℕ) (b t2 t3 t4 : ℂ) (hP : phP b t2 t3 t4 ≠ 0) :
     tm j b t2 t3 t4 = aT j b t2 t3 t4 * sinPh b t2 t3 t4 := by
-  have e : phP b t2 t3 t4 / (phP b t2 t3 t4 * DQ (2 * j + 2) b t2 t3 t4) = 1 / DQ (2 * j + 2) b t2 t3 t4 := by
-    rw [div_mul_eq_div_div, div_self hP]
+  have e : phP b t2 t3 t4 / (phP b t2 t3 t4 * DQ (2 * j + 2) b t2 t3 t4) = 1 / DQ (2 * j + 2) b t2 t3 t4 := by grind
   rw [← gP_mul]
   simp only [tm, aT, Gt, Bph_eq]
   calc ckc j * Ath j b t2 t3 t4 * (Pk ((j : ℂ) + 1) (ph1 b t2 t3 t4) (ph2 b t2 t3 t4) (ph3 b t2 t3 t4)
@@ -1735,8 +1690,7 @@ theorem tm_eq (j : ℕ) (b t2 t3 t4 : ℂ) (hP : phP b t2 t3 t4 ≠ 0) :
       = ckc j * Ath j b t2 t3 t4 * Pk ((j : ℂ) + 1) (ph1 b t2 t3 t4) (ph2 b t2 t3 t4) (ph3 b t2 t3 t4)
         (ph4 b t2 t3 t4) * gP b t2 t3 t4 * (1 / DQ (2 * j + 2) b t2 t3 t4) := by ring
     _ = ckc j * Ath j b t2 t3 t4 * Pk ((j : ℂ) + 1) (ph1 b t2 t3 t4) (ph2 b t2 t3 t4) (ph3 b t2 t3 t4)
-        (ph4 b t2 t3 t4) * gP b t2 t3 t4 * (phP b t2 t3 t4 / (phP b t2 t3 t4 * DQ (2 * j + 2) b t2 t3 t4)) := by
-        rw [e]
+        (ph4 b t2 t3 t4) * gP b t2 t3 t4 * (phP b t2 t3 t4 / (phP b t2 t3 t4 * DQ (2 * j + 2) b t2 t3 t4)) := by grind
     _ = _ := by ring
 
 /-! growth of `F4` in `k` (for `R_N → 0`) -/
@@ -1948,7 +1902,7 @@ theorem Rt_tendsto {b t2 t3 t4 : ℂ} (S : Strip b t2 t3 t4) (hP : phP b t2 t3 t
   obtain ⟨C, hC⟩ := F4_le b t2 t3 t4
   set R := 1 + ‖b‖ + ‖t2‖ + ‖t3‖ + ‖t4‖ with hR
   obtain ⟨K, hKd⟩ : ∃ K : ℝ, K = 2 * (25 / 4) ^ 4 * ‖xiP b t2 t3 t4‖ / ‖phP b t2 t3 t4‖ * C := ⟨_, rfl⟩
-  have h0 := (summ_poly_geom 12 (by norm_num : (0 : ℝ) < 1 / 64) (by norm_num)).tendsto_atTop_zero
+  have h0 := (summ_poly_geom 12 (by norm_num : (0 : ℝ) < 1 / 64)).tendsto_atTop_zero
   have hK : Tendsto (fun n : ℕ => K * (((n : ℝ) + 1) ^ 12 * (1 / 64) ^ n)) atTop (𝓝 0) := by
     simpa using h0.const_mul K
   refine squeeze_zero_norm' ?_ hK
@@ -2060,8 +2014,7 @@ theorem Bf_per {b t2 t3 t4 : ℂ} (S : Strip b t2 t3 t4) (S2 : Strip (b + 2) t2 
     rw [eq_div_iff hP2, gP_mul, sinPh_shift]
   have hg1 : gP b t2 t3 t4 = sinPh b t2 t3 t4 / phP b t2 t3 t4 := by rw [eq_div_iff hP, gP_mul]
   have hts : ∑' j, tm j (b + 2) t2 t3 t4
-      = ∑' j, tm j b t2 t3 t4 + sinPh b t2 t3 t4 * (0 - Rt 0 b t2 t3 t4) := by
-    rw [← heq]; ring
+      = ∑' j, tm j b t2 t3 t4 + sinPh b t2 t3 t4 * (0 - Rt 0 b t2 t3 t4) := by grind
   simp only [Bf]
   rw [sinT_shift, hts, hg2, hg1, hbd]
   ring
@@ -2088,10 +2041,7 @@ lemma ef_add_L {L : ℝ} (hL : L ≠ 0) (k : ℤ) (z : ℂ) : ef L k (z + L) = e
   unfold ef
   have hL' : (L : ℂ) ≠ 0 := by exact_mod_cast hL
   have h : -(2 * Real.pi * I * k) * (z + L) / L
-      = -(2 * Real.pi * I * k) * z / L + ((-k : ℤ) : ℂ) * (2 * Real.pi * I) := by
-    push_cast
-    field_simp
-    ring
+      = -(2 * Real.pi * I * k) * z / L + ((-k : ℤ) : ℂ) * (2 * Real.pi * I) := by grind
   rw [h, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
 lemma norm_ef {L : ℝ} (k : ℤ) (z : ℂ) : ‖ef L k z‖ = Real.exp (2 * Real.pi * k * z.im / L) := by
@@ -2104,49 +2054,6 @@ lemma differentiable_ef (L : ℝ) (k : ℤ) : Differentiable ℂ (ef L k) := by
   unfold ef
   fun_prop
 
-/-- The horizontal-line integrals of a periodic entire function times `ef` do not depend on the line. -/
-lemma line_eq {B : ℂ → ℂ} {L : ℝ} (hL : 0 < L) (hB : Differentiable ℂ B)
-    (hper : ∀ z, B (z + L) = B z) (k : ℤ) (t : ℝ) :
-    ∫ s in (0:ℝ)..L, ef L k (s + t * I) * B (s + t * I) = ∫ s in (0:ℝ)..L, ef L k s * B s := by
-  set f : ℂ → ℂ := fun z => ef L k z * B z with hfdef
-  have hf : Differentiable ℂ f := (differentiable_ef L k).mul hB
-  have h := Complex.integral_boundary_rect_eq_zero_of_differentiableOn f 0 (L + t * I)
-    hf.differentiableOn
-  have h1 : ((L : ℂ) + t * I).re = L := by simp
-  have h2 : ((L : ℂ) + t * I).im = t := by simp
-  rw [h1, h2, Complex.zero_re, Complex.zero_im] at h
-  have hp : ∀ y : ℝ, f ((L : ℂ) + y * I) = f (((0 : ℝ) : ℂ) + y * I) := by
-    intro y
-    simp only [hfdef, ofReal_zero, zero_add]
-    have : (L : ℂ) + y * I = y * I + L := by ring
-    rw [this, ef_add_L hL.ne', hper]
-  have hv : (∫ y : ℝ in (0:ℝ)..t, f ((L : ℂ) + y * I)) = ∫ y : ℝ in (0:ℝ)..t, f (((0:ℝ) : ℂ) + y * I) :=
-    intervalIntegral.integral_congr (fun y _ => hp y)
-  rw [hv] at h
-  have h3 : (∫ x : ℝ in (0:ℝ)..L, f ((x : ℂ) + ((0:ℝ) : ℂ) * I)) = ∫ x : ℝ in (0:ℝ)..L, f x := by
-    apply intervalIntegral.integral_congr
-    intro x _
-    simp
-  rw [h3] at h
-  have h4 : (∫ x : ℝ in (0:ℝ)..L, f ((x : ℂ) + t * I)) = ∫ x : ℝ in (0:ℝ)..L, f x := by
-    linear_combination -h
-  simpa [hfdef] using h4
-
-lemma norm_line_le {B : ℂ → ℂ} {L C a : ℝ} (hL : 0 < L)
-    (hgr : ∀ z : ℂ, ‖B z‖ ≤ C * Real.exp (a * |z.im|)) (k : ℤ) (t : ℝ) :
-    ‖∫ s in (0:ℝ)..L, ef L k (s + t * I) * B (s + t * I)‖
-      ≤ Real.exp (2 * Real.pi * k * t / L) * (C * Real.exp (a * |t|)) * L := by
-  have := intervalIntegral.norm_integral_le_of_norm_le_const
-    (a := 0) (b := L) (C := Real.exp (2 * Real.pi * k * t / L) * (C * Real.exp (a * |t|)))
-    (f := fun s : ℝ => ef L k (s + t * I) * B (s + t * I)) ?_
-  · simpa [abs_of_pos hL] using this
-  intro x _
-  rw [norm_mul, norm_ef]
-  have him : ((x : ℂ) + t * I).im = t := by simp
-  rw [him]
-  gcongr
-  simpa [him] using hgr ((x : ℂ) + t * I)
-
 lemma eq_zero_of_le_exp {x M c : ℝ} (hc : 0 < c) (h : ∀ T : ℝ, 0 ≤ T → x ≤ M * Real.exp (-(c * T))) :
     x ≤ 0 := by
   have ht : Tendsto (fun T : ℝ => M * Real.exp (-(c * T))) atTop (𝓝 (M * 0)) := by
@@ -2158,161 +2065,6 @@ lemma eq_zero_of_le_exp {x M c : ℝ} (hc : 0 < c) (h : ∀ T : ℝ, 0 ≤ T →
   apply ge_of_tendsto ht
   filter_upwards [eventually_ge_atTop (0:ℝ)] with T hT
   exact h T hT
-
-/-- High Fourier coefficients vanish. -/
-lemma coeff_zero {B : ℂ → ℂ} {L : ℝ} (hL : 0 < L) (hB : Differentiable ℂ B)
-    (hper : ∀ z, B (z + L) = B z) (K : ℕ) (C a : ℝ) (ha : a * L < 2 * Real.pi * (K + 1))
-    (hgr : ∀ z : ℂ, ‖B z‖ ≤ C * Real.exp (a * |z.im|)) (k : ℤ) (hk : (K : ℤ) < |k|) :
-    ∫ s in (0:ℝ)..L, ef L k s * B s = 0 := by
-  rw [← norm_le_zero_iff]
-  have hk' : ((K : ℝ) + 1) ≤ |(k : ℝ)| := by
-    have : (K : ℤ) + 1 ≤ |k| := hk
-    have h2 : ((K : ℤ) + 1 : ℝ) ≤ ((|k| : ℤ) : ℝ) := by exact_mod_cast this
-    simpa [Int.cast_abs] using h2
-  have hpos : 0 < 2 * Real.pi * |(k : ℝ)| / L - a := by
-    rw [sub_pos, lt_div_iff₀ hL]
-    have : 2 * Real.pi * ((K : ℝ) + 1) ≤ 2 * Real.pi * |(k : ℝ)| := by
-      apply mul_le_mul_of_nonneg_left hk' (by positivity)
-    linarith
-  apply eq_zero_of_le_exp hpos (M := C * L)
-  intro T hT
-  rcases lt_or_gt_of_ne (show (k : ℝ) ≠ 0 by
-      intro h0; rw [h0, abs_zero] at hk'; linarith [(Nat.cast_nonneg K : (0:ℝ) ≤ K)]) with hneg | hposk
-  · -- k < 0: use the line Im = T
-    have hle := norm_line_le (B := B) hL hgr k T
-    rw [line_eq hL hB hper k T] at hle
-    refine hle.trans (le_of_eq ?_)
-    rw [abs_of_neg hneg, abs_of_nonneg hT]
-    rw [show Real.exp (2 * Real.pi * k * T / L) * (C * Real.exp (a * T)) * L
-        = C * L * (Real.exp (2 * Real.pi * k * T / L) * Real.exp (a * T)) by ring, ← Real.exp_add]
-    congr 2
-    field_simp
-    ring
-  · -- k > 0: use the line Im = -T
-    have hle := norm_line_le (B := B) hL hgr k (-T)
-    rw [line_eq hL hB hper k (-T)] at hle
-    refine hle.trans (le_of_eq ?_)
-    rw [abs_of_pos hposk, abs_neg, abs_of_nonneg hT]
-    rw [show Real.exp (2 * Real.pi * k * -T / L) * (C * Real.exp (a * T)) * L
-        = C * L * (Real.exp (2 * Real.pi * k * -T / L) * Real.exp (a * T)) by ring, ← Real.exp_add]
-    congr 2
-    field_simp
-    ring
-
-/-- **Periodicity count** (real form): an entire `L`-periodic function of exponential type
-`a < 2π(K+1)/L` in the imaginary direction that vanishes at `2K+1` real points, pairwise distinct
-modulo `L`, vanishes on `ℝ`. -/
-theorem periodic_count {B : ℂ → ℂ} {L : ℝ} (hL : 0 < L) (hB : Differentiable ℂ B)
-    (hper : ∀ z, B (z + L) = B z) (K : ℕ) (C a : ℝ) (ha : a * L < 2 * Real.pi * (K + 1))
-    (hgr : ∀ z : ℂ, ‖B z‖ ≤ C * Real.exp (a * |z.im|))
-    (x : Fin (2 * K + 1) → ℝ) (hx : ∀ i j, i ≠ j → ∀ m : ℤ, x i - x j ≠ m * L)
-    (hz : ∀ i, B (x i) = 0) : ∀ y : ℝ, B y = 0 := by
-  have : Fact (0 < L) := ⟨hL⟩
-  have hgper : Function.Periodic (fun s : ℝ => B s) L := by
-    intro s
-    simp only
-    push_cast
-    exact hper s
-  let F : C(AddCircle L, ℂ) :=
-    ⟨hgper.lift, continuous_coinduced_dom.mpr (hB.continuous.comp continuous_ofReal)⟩
-  have hFs : ∀ s : ℝ, F s = B s := by
-    intro s
-    simp only [F, ContinuousMap.coe_mk, Function.Periodic.lift_coe]
-  have hFc : ∀ n : ℤ, fourierCoeff F n = (1 / L : ℂ) * ∫ s in (0:ℝ)..L, ef L n s * B s := by
-    intro n
-    rw [fourierCoeff_eq_intervalIntegral F n 0, zero_add]
-    have hpt : ∀ s : ℝ, fourier (-n) (s : AddCircle L) • F s = ef L n s * B s := by
-      intro s
-      rw [fourier_coe_apply, smul_eq_mul, hFs]
-      unfold ef
-      congr 2
-      push_cast
-      ring
-    rw [intervalIntegral.integral_congr (fun s _ => hpt s), Complex.real_smul]
-    push_cast
-    ring
-  set s : Finset ℤ := (Finset.range (2 * K + 1)).image (fun j : ℕ => (j : ℤ) - K) with hsdef
-  have hout : ∀ n ∉ s, fourierCoeff F n = 0 := by
-    intro n hn
-    have hk : (K : ℤ) < |n| := by
-      by_contra hle
-      push Not at hle
-      have hb := abs_le.mp hle
-      apply hn
-      rw [hsdef, Finset.mem_image]
-      refine ⟨(n + K).toNat, ?_, ?_⟩
-      · rw [Finset.mem_range, Int.toNat_lt (by omega)]
-        push_cast
-        omega
-      · rw [Int.toNat_of_nonneg (by omega)]
-        ring
-    rw [hFc n, coeff_zero hL hB hper K C a ha hgr n hk, mul_zero]
-  have hsum : Summable (fourierCoeff F) := summable_of_ne_finset_zero hout
-  have hrep : ∀ y : ℝ, B y = ∑ n ∈ s, fourierCoeff F n * Complex.exp (2 * Real.pi * I * n * y / L) := by
-    intro y
-    have h1 := has_pointwise_sum_fourier_series_of_summable hsum (y : AddCircle L)
-    have h2 : HasSum (fun i => fourierCoeff F i • fourier i (y : AddCircle L))
-        (∑ n ∈ s, fourierCoeff F n • fourier n (y : AddCircle L)) :=
-      hasSum_sum_of_ne_finset_zero (fun n hn => by simp [hout n hn])
-    have h3 := h1.unique h2
-    rw [hFs] at h3
-    rw [h3]
-    apply Finset.sum_congr rfl
-    intro n _
-    rw [smul_eq_mul, fourier_coe_apply]
-  have hinjK : Set.InjOn (fun j : ℕ => (j : ℤ) - K) (Finset.range (2 * K + 1) : Set ℕ) := by
-    intro i _ j _ hij
-    simp only at hij
-    omega
-  set c : ℕ → ℂ := fun j => fourierCoeff F ((j : ℤ) - K) with hc
-  set q : ℝ → ℂ := fun y => Complex.exp (2 * Real.pi * I * y / L) with hq
-  set E : ℝ → ℂ := fun y => Complex.exp (-(2 * Real.pi * I * K * y / L)) with hE
-  set Q : ℂ[X] := ∑ j ∈ Finset.range (2 * K + 1), Polynomial.C (c j) * X ^ j with hQ
-  have hBQ : ∀ y : ℝ, B y = E y * Q.eval (q y) := by
-    intro y
-    rw [hrep y, hsdef, Finset.sum_image hinjK, hQ, Polynomial.eval_finsetSum, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    simp only [hc, hq, hE, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
-      Polynomial.eval_X]
-    rw [← Complex.exp_nat_mul, mul_left_comm, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  have hdeg : Q.natDegree ≤ 2 * K := by
-    rw [hQ]
-    apply Polynomial.natDegree_sum_le_of_forall_le
-    intro j hj
-    rw [Finset.mem_range] at hj
-    exact (Polynomial.natDegree_C_mul_X_pow_le (c j) j).trans (by omega)
-  have hinj : Function.Injective (fun i : Fin (2 * K + 1) => q (x i)) := by
-    intro i j hij
-    by_contra hne
-    simp only [hq] at hij
-    obtain ⟨m, hm⟩ := Complex.exp_eq_exp_iff_exists_int.mp hij
-    apply hx i j hne m
-    have hL' : (L : ℂ) ≠ 0 := by exact_mod_cast hL.ne'
-    have h2pi : (2 * Real.pi * I : ℂ) ≠ 0 := by
-      have : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-      simp [this, Complex.I_ne_zero]
-    have e1 : (2 * Real.pi * I * (x i : ℂ) / L) * L = 2 * Real.pi * I * (x i : ℂ) :=
-      div_mul_cancel₀ _ hL'
-    have e2 : (2 * Real.pi * I * (x j : ℂ) / L) * L = 2 * Real.pi * I * (x j : ℂ) :=
-      div_mul_cancel₀ _ hL'
-    have hm' : (2 * Real.pi * I : ℂ) * ((x i : ℂ) - x j) = (2 * Real.pi * I : ℂ) * (m * L) := by
-      linear_combination (L : ℂ) * hm - e1 + e2
-    have := mul_left_cancel₀ h2pi hm'
-    exact_mod_cast this
-  have heval : ∀ i : Fin (2 * K + 1), Q.eval (q (x i)) = 0 := by
-    intro i
-    have h0 := hz i
-    rw [hBQ] at h0
-    exact (mul_eq_zero.mp h0).resolve_left (Complex.exp_ne_zero _)
-  have hQ0 : Q = 0 := Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero Q hinj heval
-    (by rw [Fintype.card_fin]; omega)
-  intro y
-  rw [hBQ y, hQ0, Polynomial.eval_zero, mul_zero]
-
 
 /-! ### Strip version: `B` only holomorphic on the closed strip `0 ≤ re z ≤ L`. -/
 
@@ -2351,8 +2103,7 @@ lemma line_eq_strip {B : ℂ → ℂ} {L : ℝ} (hL : 0 < L) (hB : Differentiabl
     intro x _
     simp
   rw [h3] at h
-  have h4 : (∫ x : ℝ in (0:ℝ)..L, f ((x : ℂ) + t * I)) = ∫ x : ℝ in (0:ℝ)..L, f x := by
-    linear_combination -h
+  have h4 : (∫ x : ℝ in (0:ℝ)..L, f ((x : ℂ) + t * I)) = ∫ x : ℝ in (0:ℝ)..L, f x := by grind
   simpa [hfdef] using h4
 
 lemma norm_line_le_strip {B : ℂ → ℂ} {L C a : ℝ} (hL : 0 < L)
@@ -2362,7 +2113,7 @@ lemma norm_line_le_strip {B : ℂ → ℂ} {L C a : ℝ} (hL : 0 < L)
   have := intervalIntegral.norm_integral_le_of_norm_le_const
     (a := 0) (b := L) (C := Real.exp (2 * Real.pi * k * t / L) * (C * Real.exp (a * |t|)))
     (f := fun s : ℝ => ef L k (s + t * I) * B (s + t * I)) ?_
-  · simpa [abs_of_pos hL] using this
+  · grind
   intro x hx
   rw [Set.uIoc_of_le hL.le] at hx
   rw [norm_mul, norm_ef]
@@ -2470,11 +2221,8 @@ theorem periodic_count_strip {B : ℂ → ℂ} {L : ℝ} (hL : 0 < L)
       apply hn
       rw [hsdef, Finset.mem_image]
       refine ⟨(n + K).toNat, ?_, ?_⟩
-      · rw [Finset.mem_range, Int.toNat_lt (by omega)]
-        push_cast
-        omega
-      · rw [Int.toNat_of_nonneg (by omega)]
-        ring
+      · grind
+      · grind
     rw [hFc n, coeff_zero_strip hL hB hper K C a ha hgr n hk, mul_zero]
   have hsum : Summable (fourierCoeff F) := summable_of_ne_finset_zero hout
   have hrep : ∀ y ∈ Set.Ico (0:ℝ) L,
@@ -2521,16 +2269,13 @@ theorem periodic_count_strip {B : ℂ → ℂ} {L : ℝ} (hL : 0 < L)
       div_mul_cancel₀ _ hL'
     have e2 : (2 * Real.pi * I * (x j : ℂ) / L) * L = 2 * Real.pi * I * (x j : ℂ) :=
       div_mul_cancel₀ _ hL'
-    have hm' : (2 * Real.pi * I : ℂ) * ((x i : ℂ) - x j) = (2 * Real.pi * I : ℂ) * (m * L) := by
-      linear_combination (L : ℂ) * hm - e1 + e2
+    have hm' : (2 * Real.pi * I : ℂ) * ((x i : ℂ) - x j) = (2 * Real.pi * I : ℂ) * (m * L) := by grind
     have hc' := mul_left_cancel₀ h2pi hm'
     have hreal : x i - x j = m * L := by exact_mod_cast hc'
     have hi := hxI i
     have hj := hxI j
     have hm0 : m = 0 := by
-      have hlt : |(m : ℝ) * L| < L := by
-        rw [← hreal, abs_lt]
-        constructor <;> linarith [hi.1, hi.2, hj.1, hj.2]
+      have hlt : |(m : ℝ) * L| < L := by grind
       rw [abs_mul, abs_of_pos hL] at hlt
       have h1 : |(m : ℝ)| < 1 := by
         by_contra hge
@@ -2561,14 +2306,11 @@ theorem periodic_count_strip {B : ℂ → ℂ} {L : ℝ} (hL : 0 < L)
     rw [hBQ y hy, hQ0, Polynomial.eval_zero, mul_zero]
   intro y hy
   rcases eq_or_lt_of_le hy.2 with hyL | hyL
-  · rw [hyL, hper0]
-    have := hzero 0 ⟨le_refl _, hL⟩
-    simpa using this
-  · exact hzero y ⟨hy.1, hyL⟩
+  · grind
+  · grind
 
 end WBKCount
 end WBKCountSec
-
 
 /-! wCU (mo-487033, plan steps L6-L10): `B` is holomorphic on the strip, of exponential type `2π+1`,
 2-periodic, has 5 (trivial) zeros mod 2 for generic real `t`, hence vanishes on the strip. -/
@@ -2626,9 +2368,6 @@ theorem d_tauP : Differentiable ℂ (fun z => tauP (f1 z) (f2 z) (f3 z) (f4 z)) 
 
 theorem d_sinT : Differentiable ℂ (fun z => sinT (f1 z) (f2 z) (f3 z) (f4 z)) := by
   simp only [sinT, ta1, ta2, ta3, ta4]; fun_prop
-
-theorem d_phP : Differentiable ℂ (fun z => phP (f1 z) (f2 z) (f3 z) (f4 z)) := by
-  simp only [phP, ph1, ph2, ph3, ph4]; fun_prop
 
 theorem d_tm (j : ℕ) (z : ℂ) (hD : DQ (2 * j + 2) (f1 z) (f2 z) (f3 z) (f4 z) ≠ 0) :
     DifferentiableAt ℂ (fun z => tm j (f1 z) (f2 z) (f3 z) (f4 z)) z := by
@@ -2734,8 +2473,8 @@ theorem Ub_conv : Convex ℝ Ub := by
     ext z; simp [Ub, Complex.mem_reProdIm]
   rw [e]; exact (convex_Ioo _ _).linear_preimage _
 
-theorem strip_of {b : ℂ} (hb : |b.re| ≤ 11 / 10) {r2 r3 r4 : ℝ} (h2 : |r2| ≤ 1 / 30) (h3 : |r3| ≤ 1 / 30)
-    (h4 : |r4| ≤ 1 / 30) : Strip b r2 r3 r4 :=
+theorem strip_of {b : ℂ} {r2 r3 r4 : ℝ} (h2 : |r2| ≤ 1 / 30) (h3 : |r3| ≤ 1 / 30)
+    (h4 : |r4| ≤ 1 / 30) (hb : |b.re| ≤ 11 / 10 := by norm_num) : Strip b r2 r3 r4 :=
   ⟨hb, by simp, by simp, by simp, by simpa using h2, by simpa using h3, by simpa using h4⟩
 
 section realt
@@ -2752,7 +2491,7 @@ theorem Bf_diffOn : DifferentiableOn ℂ (fun b => Bf b r2 r3 r4) Ub := by
   set W : ℝ := R0 ^ 45 * R0 ^ 8 * (Cg * Real.exp (Real.pi * R0)) ^ 4 with hW
   have hbound : ∀ j : ℕ, ∀ w ∈ V, ‖tm j w r2 r3 r4‖ ≤ Kt * (((j : ℝ) + 1) ^ 13 * (1 / 64) ^ j) * W := by
     intro j w hw
-    have hS : Strip w r2 r3 r4 := strip_of (le_of_lt (mem_Ub.1 hw.1)) h2 h3 h4
+    have hS : Strip w r2 r3 r4 := strip_of h2 h3 h4 (le_of_lt (mem_Ub.1 hw.1))
     have hR : 1 + ‖w‖ + ‖(r2 : ℂ)‖ + ‖(r3 : ℂ)‖ + ‖(r4 : ℂ)‖ ≤ R0 := by
       have hw1 : dist w b0 < 1 := hw.2
       rw [dist_eq_norm] at hw1
@@ -2771,10 +2510,10 @@ theorem Bf_diffOn : DifferentiableOn ℂ (fun b => Bf b r2 r3 r4) Ub := by
     exact mul_le_mul_of_nonneg_left (mul_le_mul (mul_le_mul x1 x2 (norm_nonneg _) (by positivity)) x3
       (norm_nonneg _) (by positivity)) hK
   have hsumm : Summable (fun j : ℕ => Kt * (((j : ℝ) + 1) ^ 13 * (1 / 64) ^ j) * W) :=
-    ((summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 64) (by norm_num)).mul_left Kt).mul_right W
+    ((summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 64)).mul_left Kt).mul_right W
   have hdiff : ∀ j : ℕ, DifferentiableOn ℂ (fun w => tm j w r2 r3 r4) V := by
     intro j w hw
-    have hS : Strip w r2 r3 r4 := strip_of (le_of_lt (mem_Ub.1 hw.1)) h2 h3 h4
+    have hS : Strip w r2 r3 r4 := strip_of h2 h3 h4 (le_of_lt (mem_Ub.1 hw.1))
     exact (d_tm differentiable_fun_id (differentiable_const _) (differentiable_const _) (differentiable_const _)
       j w (DQ_ne_strip hS _)).differentiableWithinAt
   have hs := Complex.differentiableOn_tsum_of_summable_norm hsumm hdiff hV hbound
@@ -2790,7 +2529,7 @@ theorem Bf_diffOn : DifferentiableOn ℂ (fun b => Bf b r2 r3 r4) Ub := by
 theorem Bf_growth : ∃ C : ℝ, ∀ b : ℂ, |b.re| ≤ 11 / 10 →
     ‖Bf b r2 r3 r4‖ ≤ C * Real.exp ((2 * Real.pi + 1) * |b.im|) := by
   refine ⟨(Cg ^ 4 + Kt * Z13 * Cg ^ 4 + 1) * ((Nat.factorial 53 : ℕ) : ℝ) * Real.exp 3, fun b hb => ?_⟩
-  have S := strip_of hb h2 h3 h4
+  have S := strip_of h2 h3 h4 hb
   set y := |b.im| with hy
   set R := 1 + ‖b‖ + ‖(r2 : ℂ)‖ + ‖(r3 : ℂ)‖ + ‖(r4 : ℂ)‖ with hR
   clear_value y R
@@ -2851,8 +2590,8 @@ theorem Bf_hper : ∀ y : ℝ, Bf ((y : ℂ) * Complex.I + ((2 : ℝ) : ℂ) - 1
   have hne : ∀ y : ℝ, y ≠ 0 → Bf ((y : ℂ) * Complex.I + ((2 : ℝ) : ℂ) - 1) r2 r3 r4
       = Bf ((y : ℂ) * Complex.I - 1) r2 r3 r4 := by
     intro y hy
-    have hS : Strip ((y : ℂ) * Complex.I - 1) r2 r3 r4 := strip_of (by norm_num) h2 h3 h4
-    have hS2 : Strip ((y : ℂ) * Complex.I - 1 + 2) r2 r3 r4 := strip_of (by norm_num) h2 h3 h4
+    have hS : Strip ((y : ℂ) * Complex.I - 1) r2 r3 r4 := strip_of h2 h3 h4
+    have hS2 : Strip ((y : ℂ) * Complex.I - 1 + 2) r2 r3 r4 := strip_of h2 h3 h4
     have him : ((y : ℂ) * Complex.I - 1).im ≠ 0 := by simpa using hy
     rw [show (y : ℂ) * Complex.I + ((2 : ℝ) : ℂ) - 1 = (y : ℂ) * Complex.I - 1 + 2 by push_cast; ring]
     exact Bf_per hS hS2 him
@@ -2965,7 +2704,6 @@ theorem Bf_eq_zero (r2 r3 r4 : ℝ) (h2 : |r2| ≤ 1 / 30) (h3 : |r3| ≤ 1 / 30
 end
 end WCU487
 
-
 /-! wCU (mo-487033, plan steps L11/L12): small-ball bounds, holomorphy in each variable, and the identity
 theorem in `t2, t3, t4`: `B ≡ 0` for all small complex `(b, t2, t3, t4)`. -/
 
@@ -3020,8 +2758,7 @@ theorem sb_ta4 : ‖ta4 b t2 t3 t4‖ ≤ 1 / 5 := by
   have := nh4 b (-t2) (-t3) t4; rw [norm_neg, norm_neg] at this
   rw [show ta4 b t2 t3 t4 = (b + -t2 + -t3 + t4) / 2 by unfold ta4; ring]; linarith
 
-theorem sb_R : 1 + ‖b‖ + ‖t2‖ + ‖t3‖ + ‖t4‖ ≤ 7 / 5 := by
-  obtain ⟨h1, h2, h3, h4⟩ := H; linarith
+theorem sb_R : 1 + ‖b‖ + ‖t2‖ + ‖t3‖ + ‖t4‖ ≤ 7 / 5 := by grind
 
 theorem DQ_ne_sb (n : ℕ) : DQ n b t2 t3 t4 ≠ 0 := by
   have e : ∀ x : ℂ, ‖x‖ ≤ 1 / 5 → |x.re| < 1 := fun x hx => by
@@ -3078,8 +2815,7 @@ theorem qq_ge (x : ℂ) (hx : ‖x‖ ≤ 1 / 5) :
         linarith
       calc ((4 / 5) ^ (n + 1)) ^ 2 * ((∏ l ∈ range n, ((l : ℝ) + 1)) * ((n : ℝ) + 1)) ^ 2
           = (((4 / 5) ^ n) ^ 2 * (∏ l ∈ range n, ((l : ℝ) + 1)) ^ 2)
-            * ((4 / 5 * ((n : ℝ) + 1)) * (4 / 5 * ((n : ℝ) + 1))) := by
-            ring
+            * ((4 / 5 * ((n : ℝ) + 1)) * (4 / 5 * ((n : ℝ) + 1))) := by grind
         _ ≤ _ := by gcongr
 
 /-- `∏_{ξ ∈ θ, τ} qq(ξ, j)` (so that `Ath j = xiP · Aq j`) -/
@@ -3106,10 +2842,7 @@ theorem fac2 (j : ℕ) : 4 ^ j * (∏ l ∈ range j, ((l : ℝ) + 1)) ^ 2 ≤ �
   have e1 : ∏ l ∈ range (2 * j + 2), ((l : ℝ) + 1) = (∏ l ∈ range (2 * j + 1), ((l : ℝ) + 1)) * (2 * j + 2) := by
     rw [prod_range_succ]; push_cast; ring
   have e2 : ∏ l ∈ range (2 * j + 1), ((l : ℝ) + 1)
-      = (∏ l ∈ range j, ((l : ℝ) + 1)) * ∏ l ∈ range (j + 1), ((j : ℝ) + l + 1) := by
-    rw [show 2 * j + 1 = j + (j + 1) by ring, hsplit]
-    congr 1
-    exact prod_congr rfl fun l _ => by push_cast; ring
+      = (∏ l ∈ range j, ((l : ℝ) + 1)) * ∏ l ∈ range (j + 1), ((j : ℝ) + l + 1) := by grind
   have hF : 0 ≤ ∏ l ∈ range j, ((l : ℝ) + 1) := by positivity
   have hP : 0 ≤ ∏ l ∈ range (j + 1), ((j : ℝ) + l + 1) := by positivity
   rw [e1, e2]
@@ -3184,8 +2917,6 @@ theorem cAq_le {b t2 t3 t4 : ℂ} (H : SB b t2 t3 t4) (j : ℕ) :
 
 def K2 : ℝ := 2 * (5 / 4) ^ 16 * (NBr / 2 ^ 24 * (7 / 5) ^ 45)
 
-theorem K2_nonneg : 0 ≤ K2 := by unfold K2; have := NBr_nonneg; positivity
-
 theorem Tq_le {b t2 t3 t4 : ℂ} (H : SB b t2 t3 t4) (j : ℕ) :
     ‖Tq j b t2 t3 t4‖ ≤ K2 * (((j : ℝ) + 1) ^ 13 * (1 / 6) ^ j) := by
   have hD := DQ_ne_sb H (2 * j + 2)
@@ -3207,7 +2938,7 @@ theorem Tq_le {b t2 t3 t4 : ℂ} (H : SB b t2 t3 t4) (j : ℕ) :
     _ = K2 * (((j : ℝ) + 1) ^ 13 * (1 / 6) ^ j) * ‖DQ (2 * j + 2) b t2 t3 t4‖ := by unfold K2; ring
 
 theorem Tq_summable {b t2 t3 t4 : ℂ} (H : SB b t2 t3 t4) : Summable (fun j => Tq j b t2 t3 t4) :=
-  Summable.of_norm_bounded ((summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 6) (by norm_num)).mul_left K2)
+  Summable.of_norm_bounded ((summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 6)).mul_left K2)
     (Tq_le H)
 
 /-! holomorphy of `B` on the small ball, in any affine slot -/
@@ -3232,7 +2963,7 @@ theorem Bf_diff_sb {f1 f2 f3 f4 : ℂ → ℂ} (h1 : Differentiable ℂ f1) (h2 
     (hsb : ∀ z ∈ V, SB (f1 z) (f2 z) (f3 z) (f4 z)) :
     DifferentiableOn ℂ (fun z => Bf (f1 z) (f2 z) (f3 z) (f4 z)) V := by
   have hsumm : Summable (fun j : ℕ => W2 * (((j : ℝ) + 1) ^ 13 * (1 / 6) ^ j)) :=
-    (summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 6) (by norm_num)).mul_left W2
+    (summ_poly_geom 13 (by norm_num : (0 : ℝ) < 1 / 6)).mul_left W2
   have hdiff : ∀ j : ℕ, DifferentiableOn ℂ (fun z => tm j (f1 z) (f2 z) (f3 z) (f4 z)) V :=
     fun j z hz => (d_tm h1 h2 h3 h4 j z (DQ_ne_sb (hsb z hz) _)).differentiableWithinAt
   have hs := Complex.differentiableOn_tsum_of_summable_norm hsumm hdiff hV (fun j z hz => tm_le_sb (hsb z hz) j)
@@ -3267,9 +2998,6 @@ theorem id_step (F : ℂ → ℂ) (hF : DifferentiableOn ℂ F (Metric.ball 0 (1
 theorem absne {X s : ℝ} (hs : 0 ≤ s) (h : s < |X|) : X ≠ s ∧ X ≠ -s :=
   ⟨fun e => by rw [e, abs_of_nonneg hs] at h; linarith, fun e => by rw [e, abs_neg, abs_of_nonneg hs] at h; linarith⟩
 
-theorem nrm_real_lt {s : ℝ} (h0 : 0 ≤ s) (h : s < 1 / 30) : ‖(s : ℂ)‖ < 1 / 10 := by
-  rw [Complex.norm_real, Real.norm_of_nonneg h0]; linarith
-
 /-- step 1: `t3, t4` real generic, `t2` complex -/
 theorem step1 (b t2 : ℂ) (r3 r4 : ℝ) (hb : ‖b‖ < 1 / 10) (h2 : ‖t2‖ < 1 / 10) (h3 : |r3| < 1 / 30)
     (h4 : |r4| < 1 / 30) (n3 : r3 ≠ 0) (n4 : r4 ≠ 0) (p : r3 + r4 ≠ 0) (q : r3 - r4 ≠ 0) :
@@ -3278,9 +3006,7 @@ theorem step1 (b t2 : ℂ) (r3 r4 : ℝ) (hb : ‖b‖ < 1 / 10) (h2 : ‖t2‖ 
   have n3' : ‖(r3 : ℂ)‖ < 1 / 10 := by rw [Complex.norm_real, Real.norm_eq_abs]; linarith
   have n4' : ‖(r4 : ℂ)‖ < 1 / 10 := by rw [Complex.norm_real, Real.norm_eq_abs]; linarith
   set m := min (min |r3| |r4|) (min |r3 + r4| (min |r3 - r4| (1 / 30))) with hm
-  have hm0 : 0 < m := by
-    simp only [hm, lt_min_iff]
-    exact ⟨⟨abs_pos.2 n3, abs_pos.2 n4⟩, abs_pos.2 p, abs_pos.2 q, by norm_num⟩
+  have hm0 : 0 < m := by grind
   have key := id_step (fun z => Bf b z r3 r4)
     (Bf_diff_sb (f1 := fun _ => b) (f2 := fun z => z) (f3 := fun _ => (r3 : ℂ)) (f4 := fun _ => (r4 : ℂ))
       (differentiable_const _) differentiable_fun_id (differentiable_const _) (differentiable_const _)
@@ -3351,7 +3077,6 @@ theorem HM_Tq (b t2 t3 t4 : ℂ) (H : SB b t2 t3 t4) :
 end
 end WCU487
 
-
 /-! wCU (mo-487033): the closed form of `ckc` and `Tq j = T_{j+1}` in the product form of the statement
 (`wC`, `TkC` below are the defs handed to the extraction helper). -/
 
@@ -3396,12 +3121,10 @@ theorem ckc_closed : ∀ j : ℕ,
         have : (2 * ((j : ℝ) + 1) + 1 + 1) ≠ 0 := by positivity
         exact_mod_cast this
       have p3 : (4 * ((j : ℂ) + 1) - 1) ≠ 0 := by
-        have : (4 * ((j : ℝ) + 1) - 1) ≠ 0 := by
-          have : (0 : ℝ) ≤ j := Nat.cast_nonneg j; linarith
+        have : (4 * ((j : ℝ) + 1) - 1) ≠ 0 := by grind
         exact_mod_cast this
       have p4 : (4 * ((j : ℂ) + 1 + 1) - 1) ≠ 0 := by
-        have : (4 * ((j : ℝ) + 1 + 1) - 1) ≠ 0 := by
-          have : (0 : ℝ) ≤ j := Nat.cast_nonneg j; linarith
+        have : (4 * ((j : ℝ) + 1 + 1) - 1) ≠ 0 := by grind
         exact_mod_cast this
       have hx0 : ((j : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero j
       have hc : ((j + 1 : ℕ) : ℂ) + 1 = (j : ℂ) + 1 + 1 := by push_cast; ring
@@ -3456,8 +3179,7 @@ theorem ckc_w (j : ℕ) :
   have hkC : ((k : ℕ) : ℂ) = (j : ℂ) + 1 := by rw [hk]; push_cast; ring
   rw [hkC]
   have p3 : (4 * ((j : ℂ) + 1) - 1) ≠ 0 := by
-    have : (4 * ((j : ℝ) + 1) - 1) ≠ 0 := by
-      have : (0 : ℝ) ≤ j := Nat.cast_nonneg j; linarith
+    have : (4 * ((j : ℝ) + 1) - 1) ≠ 0 := by grind
     exact_mod_cast this
   have p5 : ((j : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero j
   have p6 : (j.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero j
@@ -3489,7 +3211,6 @@ termwise (Cauchy estimates, `sum_TS`) and, via `HM` and sin(πz) = πz·snc(z²)
 Directions: v1 = (2,2,2,4) gives (2); v2 = (5-3i,1+3i,1+3i,3+3i) (e1 = 0) gives (3) and (4).
 Appended after shift.lean + bridge.lean (uses ph1..ph4, ta1..ta4, PC, es1..es4, Pk; defines nothing of theirs). -/
 
-
 noncomputable section
 namespace WCU487.Ext
 open Filter Topology Asymptotics Finset Metric
@@ -3511,7 +3232,7 @@ def pol (c : ℕ → ℂ) (N : ℕ) : Polynomial ℂ := ∑ n ∈ range N, Polyn
 theorem pol_eval (c : ℕ → ℂ) (N : ℕ) (z : ℂ) : (pol c N).eval z = ps c N z := by
   simp [pol, ps, Polynomial.eval_finsetSum]
 
-theorem pol_coeff (c : ℕ → ℂ) (N m : ℕ) (hm : m < N) : (pol c N).coeff m = c m := by
+theorem pol_coeff (c : ℕ → ℂ) (N m : ℕ) (hm : m < N := by omega) : (pol c N).coeff m = c m := by
   simp [pol, Polynomial.finsetSum_coeff, hm]
 
 theorem ps_cont (c : ℕ → ℂ) (N : ℕ) : Continuous (ps c N) := by
@@ -3538,7 +3259,7 @@ theorem ps_mul_sub (c d : ℕ → ℂ) (N : ℕ) :
     rw [Polynomial.coeff_sub, Polynomial.coeff_mul, pol_coeff _ _ _ hm, sub_eq_zero]
     refine sum_congr rfl fun x hx => ?_
     have h1 := mem_antidiagonal.1 hx
-    rw [pol_coeff _ _ _ (by omega), pol_coeff _ _ _ (by omega)]
+    rw [pol_coeff _ _ _, pol_coeff _ _ _]
   obtain ⟨s, hs⟩ := hdvd
   have key : ∀ z, ps c N z * ps d N z - ps (cv c d) N z = z ^ N * s.eval z := by
     intro z
@@ -3560,10 +3281,6 @@ theorem ts_mul (hf : TS N f c) (hg : TS N g d) : TS N (fun z => f z * g z) (cv c
   simp only [mul_one] at h1; simp only [one_mul] at h2
   refine ((h1.add h2).add (ps_mul_sub c d N)).congr' (Eventually.of_forall fun z => ?_) EventuallyEq.rfl
   simp only; ring
-
-theorem ts_add (hf : TS N f c) (hg : TS N g d) : TS N (fun z => f z + g z) (fun n => c n + d n) := by
-  refine (IsBigO.add hf hg).congr' (Eventually.of_forall fun z => ?_) EventuallyEq.rfl
-  simp only [ps, add_mul, sum_add_distrib]; try ring
 
 theorem ts_sub (hf : TS N f c) (hg : TS N g d) : TS N (fun z => f z - g z) (fun n => c n - d n) := by
   refine (IsBigO.sub hf hg).congr' (Eventually.of_forall fun z => ?_) EventuallyEq.rfl
@@ -3625,7 +3342,7 @@ theorem ps_zero_of_O : ∀ (N : ℕ) (e : ℕ → ℂ), (fun z => ps e N z) =O[�
     intro n hn
     rcases n with _ | n
     · exact h0
-    · exact ih _ h1 n (by omega)
+    · grind
 
 theorem ts_unique (hc : TS N f c) (hd : TS N f d) : ∀ n < N, c n = d n := by
   have h' : (fun z => ps (fun n => c n - d n) N z) =O[𝓝[≠] 0] fun z => z ^ N := by
@@ -3745,8 +3462,6 @@ theorem sum_TS (F : ℕ → ℂ → ℂ) (R : ℝ) (hR : 0 < R) (Bk : ℕ → �
   have h3 := h1.norm_le_of_bounded h2 (fun k => taylor_bound (F k) R (Bk k) hR (hF k) (hb k) N z hz)
   calc _ ≤ 2 * (∑' k, Bk k) * (2 / R * ‖z‖) ^ N := h3
     _ = 2 * (∑' k, Bk k) * (2 / R) ^ N * ‖z ^ N‖ := by rw [norm_pow]; ring
-
-
 
 /-! ### E3. products of linear factors: `∏ (1 - β z) = exp(-∑ β z - ∑ β² z²/2 - ∑ β³ z³/3) + O(z⁴)` -/
 
@@ -4058,11 +3773,11 @@ theorem PU_diff (k : ℕ) (b t2 t3 t4 : ℂ) : Differentiable ℂ (PU k b t2 t3 
   unfold PU; simp only [PC]; fun_prop
 
 /-- uniform bound of the terms on the disc `‖u‖ < 1/100` -/
-theorem Fk_bound (k : ℕ) (hk : 1 ≤ k) (b t2 t3 t4 : ℂ)
+theorem Fk_bound (k : ℕ) (b t2 t3 t4 : ℂ)
     (hx : ∀ j, ‖xs b t2 t3 t4 j‖ ≤ 50) (hy : ∀ j, ‖ys b t2 t3 t4 j‖ ≤ 50)
     (hE1 : ‖ee1 b t2 t3 t4‖ ≤ 100) (hE2 : ‖ee2 b t2 t3 t4‖ ≤ 100 ^ 2)
     (hE3 : ‖ee3 b t2 t3 t4‖ ≤ 100 ^ 3) (hE4 : ‖ee4 b t2 t3 t4‖ ≤ 100 ^ 4)
-    (u : ℂ) (hu : u ∈ ball (0:ℂ) (1 / 100)) :
+    (u : ℂ) (hu : u ∈ ball (0:ℂ) (1 / 100)) (hk : 1 ≤ k := by omega) :
     0 < ‖G (2 * k) (ys b t2 t3 t4) u‖ ∧
       ‖Fk k b t2 t3 t4 u‖ ≤ 6561 * 10 ^ 6 * Real.exp 16 * ((k:ℝ) ^ 12 * (1 / 4096) ^ k) := by
   rw [mem_ball, dist_zero_right] at hu
@@ -4113,7 +3828,6 @@ theorem Fk_diff (k : ℕ) (b t2 t3 t4 : ℂ)
   rw [h]
   exact ((((differentiable_const _).mul (PU_diff k b t2 t3 t4)).mul (G_diff _ _ _)).differentiableOn).div
     (G_diff _ _ _).differentiableOn hD
-
 
 /-! ### E5. Taylor coefficients of one term, and of the series -/
 
@@ -4174,8 +3888,8 @@ def Cs (b t2 t3 t4 : ℂ) (n : ℕ) : ℂ := ∑' j, iteratedDeriv n (Fk (j + 1)
 
 theorem dir_main (b t2 t3 t4 : ℂ)
     (hx : ∀ j, ‖xs b t2 t3 t4 j‖ ≤ 50) (hy : ∀ j, ‖ys b t2 t3 t4 j‖ ≤ 50)
-    (hE1 : ‖ee1 b t2 t3 t4‖ ≤ 100) (hE2 : ‖ee2 b t2 t3 t4‖ ≤ 100 ^ 2)
-    (hE3 : ‖ee3 b t2 t3 t4‖ ≤ 100 ^ 3) (hE4 : ‖ee4 b t2 t3 t4‖ ≤ 100 ^ 4) :
+    (hE1 : ‖ee1 b t2 t3 t4‖ ≤ 100 := by rw [e1]; norm_num) (hE2 : ‖ee2 b t2 t3 t4‖ ≤ 100 ^ 2 := by rw [e2]; norm_num)
+    (hE3 : ‖ee3 b t2 t3 t4‖ ≤ 100 ^ 3 := by rw [e3]; norm_num) (hE4 : ‖ee4 b t2 t3 t4‖ ≤ 100 ^ 4 := by rw [e4]; norm_num) :
     (∀ u ∈ ball (0:ℂ) (1 / 100), Summable fun j => Fk (j + 1) b t2 t3 t4 u) ∧
     (∀ n < 4, HasSum (fun j => coefF (j + 1) b t2 t3 t4 n) (Cs b t2 t3 t4 n)) ∧
     TS 4 (fun u => ∑' j, Fk (j + 1) b t2 t3 t4 u) (Cs b t2 t3 t4) := by
@@ -4185,10 +3899,10 @@ theorem dir_main (b t2 t3 t4 : ℂ)
       summable_pow_mul_geometric_of_norm_lt_one 12 (by norm_num)
     exact ((summable_nat_add_iff 1).2 h1).mul_left _
   have hb : ∀ j, ∀ z ∈ ball (0:ℂ) (1 / 100), ‖Fk (j + 1) b t2 t3 t4 z‖ ≤ Bk j := fun j z hz =>
-    (Fk_bound (j + 1) (by omega) b t2 t3 t4 hx hy hE1 hE2 hE3 hE4 z hz).2
+    (Fk_bound (j + 1) b t2 t3 t4 hx hy hE1 hE2 hE3 hE4 z hz).2
   have hF : ∀ j, DifferentiableOn ℂ (Fk (j + 1) b t2 t3 t4) (ball 0 (1 / 100)) := fun j =>
     Fk_diff _ _ _ _ _ fun u hu =>
-      norm_pos_iff.1 (Fk_bound (j + 1) (by omega) b t2 t3 t4 hx hy hE1 hE2 hE3 hE4 u hu).1
+      norm_pos_iff.1 (Fk_bound (j + 1) b t2 t3 t4 hx hy hE1 hE2 hE3 hE4 u hu).1
   have hsm : ∀ u ∈ ball (0:ℂ) (1 / 100), Summable fun j => Fk (j + 1) b t2 t3 t4 u := fun u hu =>
     Summable.of_norm_bounded hBk fun j => hb j u hu
   obtain ⟨hs1, hs2⟩ := sum_TS (fun j => Fk (j + 1) b t2 t3 t4) (1 / 100) (by norm_num) Bk hBk hF hb
@@ -4329,7 +4043,6 @@ theorem rhs_TS (y1 y2 y3 y4 z1 z2 z3 z4 Θ : ℂ) (S : ℂ → ℂ) (C : ℕ →
   intro n hn
   exact ts_unique h' h0 n hn
 
-
 /-! ### E7. Sun's identities (2)-(4) -/
 
 /-- copy of `OMA.S_mo_487033.harm` -/
@@ -4393,7 +4106,7 @@ theorem id4 (k : ℂ) (hk : k ≠ 0) :
   unfold Pc; field_simp; ring
 
 /-- `x ↦ HasSum` transfer: complex multiples of a real series -/
-theorem hasSum_real (t : ℕ → ℝ) (c : ℂ) (hc : c ≠ 0) (x : ℝ) (h : HasSum (fun j => c * (t j : ℂ)) (c * x)) :
+theorem hasSum_real (t : ℕ → ℝ) (c : ℂ) (x : ℝ) (h : HasSum (fun j => c * (t j : ℂ)) (c * x)) (hc : c ≠ 0 := by norm_num) :
     HasSum t x := by
   rw [hasSum_mul_left_iff hc] at h; exact Complex.hasSum_ofReal.1 h
 
@@ -4417,8 +4130,7 @@ theorem sun2 (δ : ℝ) (hδ : 0 < δ) (HM : HMp δ) : HasSum t2 (Real.pi ^ 6 / 
   have e2 : ee2 2 2 2 4 = 270 := by simp only [ee2, es2, h1, h2, h3, h4]; norm_num
   have e3 : ee3 2 2 2 4 = 972 := by simp only [ee3, es3, h1, h2, h3, h4]; norm_num
   have e4 : ee4 2 2 2 4 = 729 := by simp only [ee4, es4, h1, h2, h3, h4]; norm_num
-  obtain ⟨-, hsum, hTS⟩ := dir_main 2 2 2 4 hx hy (by rw [e1]; norm_num) (by rw [e2]; norm_num)
-    (by rw [e3]; norm_num) (by rw [e4]; norm_num)
+  obtain ⟨-, hsum, hTS⟩ := dir_main 2 2 2 4 hx hy
   have hE := line_identity δ hδ HM 2 2 2 4 (by rw [h1, h2, h3, h4, h5, h6, h7, h8]; norm_num)
   simp only [Aprod, Bprod, h1, h2, h3, h4, h5, h6, h7, h8] at hE
   have hr := rhs_TS _ _ _ _ _ _ _ _ _ _ _ 2 (ts_mono (by norm_num) hTS) hE
@@ -4442,7 +4154,7 @@ theorem sun2 (δ : ℝ) (hδ : 0 < δ) (HM : HMp δ) : HasSum t2 (Real.pi ^ 6 / 
     linear_combination (28 * ((wst (j + 1) : ℝ) : ℂ)) * hid
   have hs2 := hsum 1 (by norm_num)
   rw [hC1] at hs2
-  refine hasSum_real t2 28 (by norm_num) _ ?_
+  refine hasSum_real t2 28 _ ?_
   have ex : (28:ℂ) * ((Real.pi ^ 6 / 189 : ℝ) : ℂ) = 28 * ((Real.pi : ℂ) ^ 6 / 189) := by push_cast; ring
   rw [ex, show (fun j => (28:ℂ) * ((t2 j : ℝ) : ℂ)) = fun j => coefF (j + 1) 2 2 2 4 1 from
     funext fun j => (hco j).symm]
@@ -4485,8 +4197,7 @@ theorem sun34 (δ : ℝ) (hδ : 0 < δ) (HM : HMp δ) :
   have e2 : ee2 vb vt vt vt' = -912 := by simp only [ee2, es2, h1, h2, h3, h4]; linear_combination 1296 * Complex.I_sq
   have e3 : ee3 vb vt vt vt' = -12800 := by simp only [ee3, es3, h1, h2, h3, h4]; linear_combination 13824 * Complex.I_sq
   have e4 : ee4 vb vt vt vt' = -36864 := by simp only [ee4, es4, h1, h2, h3, h4]; linear_combination 36864 * Complex.I_sq
-  obtain ⟨-, hsum, hTS⟩ := dir_main vb vt vt vt' hx hy (by rw [e1]; norm_num) (by rw [e2]; norm_num)
-    (by rw [e3]; norm_num) (by rw [e4]; norm_num)
+  obtain ⟨-, hsum, hTS⟩ := dir_main vb vt vt vt' hx hy
   have hnz : ph1 vb vt vt vt' * ph2 vb vt vt vt' * ph3 vb vt vt vt' * ph4 vb vt vt vt' * (ta1 vb vt vt vt' * ta2 vb vt vt vt' * ta3 vb vt vt vt'
       * ta4 vb vt vt vt') ≠ 0 := by
     rw [h1, h2, h3, h4, h5, h6, h7, h8]
@@ -4580,14 +4291,14 @@ theorem sun34 (δ : ℝ) (hδ : 0 < δ) (HM : HMp δ) :
   constructor
   · have hs2 := hsum 2 (by norm_num)
     rw [hC2] at hs2
-    refine hasSum_real t3 912 (by norm_num) _ ?_
+    refine hasSum_real t3 912 _ ?_
     have ex : (912:ℂ) * ((Real.pi ^ 8 / 1350 : ℝ) : ℂ) = 912 * ((Real.pi : ℂ) ^ 8 / 1350) := by push_cast; ring
     rw [ex, show (fun j => (912:ℂ) * ((t3 j : ℝ) : ℂ)) = fun j => coefF (j + 1) vb vt vt vt' 2 from
       funext fun j => (hco3 j).symm]
     exact hs2
   · have hs3 := hsum 3 (by norm_num)
     rw [hC3] at hs3
-    refine hasSum_real t4 (-12800) (by norm_num) _ ?_
+    refine hasSum_real t4 (-12800) _ ?_
     have ex : (-12800:ℂ) * ((2 * Real.pi ^ 10 / 31185 : ℝ) : ℂ) = -12800 * (2 * (Real.pi : ℂ) ^ 10 / 31185) := by
       push_cast; ring
     rw [ex, show (fun j => (-12800:ℂ) * ((t4 j : ℝ) : ℂ)) = fun j => coefF (j + 1) vb vt vt vt' 3 from
@@ -4618,7 +4329,6 @@ theorem extract (δ : ℝ) (hδ : 0 < δ)
 
 end WCU487.Ext
 end
-
 
 theorem OMA.solution : type_of% @OMA.S_mo_487033.main := by
   have H := WCU487.Ext.extract (1 / 10) (by norm_num) (fun b t2 t3 t4 hb h2 h3 h4 => by

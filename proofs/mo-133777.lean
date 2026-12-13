@@ -31,13 +31,12 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Set.Lattice
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Max
+open OMA.S_mo_133777 (Plane Plane)
 
 /- Disk.lean -/
 
 namespace Hex133777
 open Set
-abbrev Plane := EuclideanSpace ℝ (Fin 2)
-
 def pt (x y : ℝ) : Plane := WithLp.toLp 2 ![x,y]
 @[simp] theorem pt_x (x y : ℝ) : pt x y 0 = x := rfl
 @[simp] theorem pt_y (x y : ℝ) : pt x y 1 = y := rfl
@@ -276,8 +275,6 @@ end Hex133777
 namespace Hex133777Geom
 open Set MeasureTheory
 
-abbrev Plane := EuclideanSpace ℝ (Fin 2)
-
 def pt (x y : ℝ) : Plane := WithLp.toLp 2 ![x,y]
 @[simp] theorem pt_x (x y : ℝ) : pt x y 0 = x := rfl
 @[simp] theorem pt_y (x y : ℝ) : pt x y 1 = y := rfl
@@ -292,7 +289,6 @@ theorem pt_ext {p q : Plane} (hx : p 0 = q 0) (hy : p 1 = q 1) : p = q := by
 def top : Set Plane := {p | 0 ≤ p 1 ∧ 2 * p 1 ≤ p 0 ∧ p 0 + p 1 ≤ 3}
 def bot : Set Plane := {p | p 1 ≤ 0 ∧ 2 ≤ p 0 ∧ p 0 - 3 * p 1 ≤ 5}
 def P : Set Plane := top ∪ bot
-
 
 noncomputable def B0 : Fin 3 → Plane := ![pt 0 0, pt 1 0, pt 0 1]
 def triangle (a b c : Plane) : Set Plane := convexHull ℝ (Set.range ![a,b,c])
@@ -377,7 +373,7 @@ theorem triAff_image (a b c : Plane) : triAff a b c '' simplex2 = triangle a b c
   rw [AffineMap.image_convexHull, ← Set.range_comp,triAff_corners]
   rfl
 
-theorem triangle_independent (a b c : Plane) (hc : det3 a b c ≠ 0) :
+theorem triangle_independent (a b c : Plane) (hc : det3 a b c ≠ 0 := by norm_num [det3,A,C,U,F,V,D]) :
     AffineIndependent ℝ ![a,b,c] := by
   have hd : LinearMap.det (triLin a b c) ≠ 0 := by simpa [triLin_det] using hc
   have hL : Function.Injective (triLin a b c) :=
@@ -496,26 +492,14 @@ theorem P_three : P = leftPart ∪ midPart ∪ rightPart := by
     (((0≤p 1 ∧ 2*p 1≤p 0 ∧ p 0≤2) ∨
       (2≤p 0 ∧ p 0+p 1≤3 ∧ p 0-p 1≤3)) ∨ (p 1≤0 ∧ 3≤p 0-p 1 ∧ p 0-3*p 1≤5))
   constructor
-  · rintro (⟨h₀,h₁,h₂⟩|⟨h₀,h₁,h₂⟩)
-    · by_cases h : p 0≤2
-      · exact Or.inl (Or.inl ⟨h₀,h₁,h⟩)
-      · exact Or.inl (Or.inr ⟨by linarith,h₂,by linarith⟩)
-    · by_cases h : p 0-p 1≤3
-      · exact Or.inl (Or.inr ⟨h₁,by linarith,h⟩)
-      · exact Or.inr ⟨h₀,by linarith,h₂⟩
-  · rintro ((⟨h₀,h₁,h₂⟩|⟨h₀,h₁,h₂⟩)|⟨h₀,h₁,h₂⟩)
-    · exact Or.inl ⟨h₀,h₁,by linarith⟩
-    · rcases le_total 0 (p 1) with h|h
-      · exact Or.inl ⟨h,by linarith,h₁⟩
-      · exact Or.inr ⟨h,h₀,by linarith⟩
-    · exact Or.inr ⟨h₀,by linarith,h₂⟩
+  · grind
+  · grind
 
 end Hex133777Geom
 
 /- PositiveBundleLite.lean -/
 
 open MeasureTheory
-
 
 namespace Hex133777Geom
 open Set MeasureTheory
@@ -556,11 +540,9 @@ theorem separates_interior {S T : Set Plane} {u v k : ℝ} (h : u ≠ 0 ∨ v �
     exact (not_lt_of_ge (hT p (interior_subset hq))) hlt)
 
 theorem disj_two : Disjoint (interior bot) (interior top) := by
-  refine separates_interior (u:=0) (v:=1) (k:=0) (Or.inr one_ne_zero) ?_ ?_
-  · intro p hp
-    simpa using hp.1
-  · intro p hp
-    simpa using hp.1
+  refine separates_interior (u:=0) (v:=1) (k:=0) (Or.inr one_ne_zero) ?_ ?_ <;> (
+    intro p hp
+    simpa using hp.1)
 
 theorem disj_left_mid : Disjoint (interior leftPart) (interior midPart) := by
   refine separates_interior (u:=1) (v:=0) (k:=2) (Or.inl one_ne_zero) ?_ ?_
@@ -592,7 +574,7 @@ theorem hasTwo : OMA.S_mo_133777.HasEquidissection P 2 := by
   refine ⟨coordsTwo, ?_, ?_, ?_, ?_⟩
   · intro i
     fin_cases i <;>
-      exact triangle_independent _ _ _ (by norm_num [det3,A,C,U,F,V,D])
+      exact triangle_independent _ _ _
   · ext p
     simp only [Set.mem_iUnion]
     constructor
@@ -630,7 +612,7 @@ theorem hasThree : OMA.S_mo_133777.HasEquidissection P 3 := by
   refine ⟨coordsThree, ?_, ?_, ?_, ?_⟩
   · intro i
     fin_cases i <;>
-      exact triangle_independent _ _ _ (by norm_num [det3,A,C,U,F,V,D])
+      exact triangle_independent _ _ _
   · ext p
     rw [P_three]
     simp only [Set.mem_iUnion]
@@ -782,7 +764,7 @@ theorem ccwOrder_det (v : Fin 3 → Plane) (h : |det3 (v 0) (v 1) (v 2)| = 6/5) 
     det3 (ccwOrder v 0) (ccwOrder v 1) (ccwOrder v 2) = 6/5 := by
   unfold ccwOrder
   split_ifs with h₀
-  · rwa [abs_of_nonneg h₀] at h
+  · grind
   · have hh : det3 (v 0) (v 2) (v 1) = -(det3 (v 0) (v 1) (v 2)) := by
       unfold det3; ring
     have h₁ : Equiv.swap (1 : Fin 3) 2 0 = 0 := by decide
@@ -805,7 +787,7 @@ theorem extract_ccw_start (h : OMA.S_mo_133777.HasEquidissection P 5) :
       triangle (w i 0) (w i 1) (w i 2) = convexHull ℝ (Set.range (v i)) := by
     simp only [triangle,vec3_eta,w,ccwOrder_range]
   refine ⟨w,?_,?_,fun i => ccwOrder_det (v i) (hdet i)⟩
-  · simpa only [he] using hu
+  · grind
   · intro i j hn
     simpa only [he] using hdis hn
 
@@ -953,11 +935,9 @@ theorem affine_germ {a b r : ℝ} (hr : 0 < r) (hR : r < signRadius a b) :
       _ < r*(|b|+1) := mul_lt_mul_of_pos_left (by linarith) hr
       _ < |a| := (lt_div_iff₀ hden).mp hR
     rcases lt_or_gt_of_ne ha with hneg|hpos
-    · have hsum : a+r*b < 0 := by
-        linarith [(le_abs_self (r*b)).trans_lt hbnd, abs_of_neg hneg]
+    · have hsum : a+r*b < 0 := by grind
       simp [germNonneg,germPos,ha, hneg.not_gt,hsum.not_ge,hsum.not_gt]
-    · have hsum : 0 < a+r*b := by
-        linarith [(abs_lt.mp hbnd).1,abs_of_pos hpos]
+    · have hsum : 0 < a+r*b := by grind
       simp [germNonneg,germPos,hpos,hsum,hsum.le]
 
 /-- A local cone can be defined using oriented edge tests alone. -/
@@ -1026,61 +1006,6 @@ theorem uniform_germs {ι : Type*} [Fintype ι] (T : ι → OrientedTri) (p d : 
   exact ⟨δ,hδ,fun r hr hR i => (T i).germ p d hr
     (hR.trans_le (hbound i (Finset.mem_univ _)))⟩
 
-/-- Closed membership of two finite triangle unions agrees pointwise on all local directions. -/
-theorem equal_fan_union {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (T : ι → OrientedTri) (Q : κ → OrientedTri)
-    (h : (⋃ i, (T i).region) = ⋃ j, (Q j).region) (p d : Plane) :
-    (∃ i, (T i).closedCone p d) ↔ ∃ j, (Q j).closedCone p d := by
-  obtain ⟨δ,hδ,hT⟩ := uniform_germs T p d
-  obtain ⟨η,hη,hQ⟩ := uniform_germs Q p d
-  let r := min δ η / 2
-  have hmin : 0 < min δ η := lt_min_iff.mpr ⟨hδ,hη⟩
-  have hr : 0 < r := half_pos hmin
-  have hm : r < min δ η := half_lt_self hmin
-  have h1 := hT r hr (hm.trans_le (min_le_left _ _))
-  have h2 := hQ r hr (hm.trans_le (min_le_right _ _))
-  constructor
-  · rintro ⟨i,hi⟩
-    have hU : rayAt p d r ∈ ⋃ i, (T i).region := Set.mem_iUnion.mpr ⟨i,(h1 i).1.mpr hi⟩
-    rw [h] at hU
-    obtain ⟨j,hj⟩ := Set.mem_iUnion.mp hU
-    exact ⟨j,(h2 j).1.mp hj⟩
-  · rintro ⟨j,hj⟩
-    have hU : rayAt p d r ∈ ⋃ j, (Q j).region := Set.mem_iUnion.mpr ⟨j,(h2 j).1.mpr hj⟩
-    rw [←h] at hU
-    obtain ⟨i,hi⟩ := Set.mem_iUnion.mp hU
-    exact ⟨i,(h1 i).1.mp hi⟩
-
-/-- Strict germs of distinct tiles are disjoint without any angle theorem. -/
-theorem distinct_fan_open {ι : Type*} [Fintype ι] (T : ι → OrientedTri)
-    (h : ∀ ⦃i j⦄, i ≠ j → Disjoint (interior (T i).region) (interior (T j).region))
-    (p d : Plane) {i j : ι} (hij : i ≠ j)
-    (hi : (T i).openCone p d) (hj : (T j).openCone p d) : False := by
-  obtain ⟨δ,hδ,hT⟩ := uniform_germs T p d
-  have hr := half_pos hδ
-  have hR := half_lt_self hδ
-  exact Set.disjoint_left.mp (h hij) ((hT _ hr hR i).2.mpr hi) ((hT _ hr hR j).2.mpr hj)
-
-
-theorem germPos_imp_nonneg {a b : ℝ} (h : germPos a b) : germNonneg a b := by
-  rcases h with ha|⟨ha,hb⟩
-  · exact Or.inl ha
-  · exact Or.inr ⟨ha,hb.le⟩
-
-theorem germNonneg_imp_pos {a b : ℝ} (hb : b ≠ 0) (h : germNonneg a b) : germPos a b := by
-  rcases h with ha|⟨ha,hb'⟩
-  · exact Or.inl ha
-  · exact Or.inr ⟨ha,lt_of_le_of_ne hb' (Ne.symm hb)⟩
-
-theorem OrientedTri.open_imp_closed {T : OrientedTri} {p d : Plane}
-    (h : T.openCone p d) : T.closedCone p d :=
-  ⟨germPos_imp_nonneg h.1,germPos_imp_nonneg h.2.1,germPos_imp_nonneg h.2.2⟩
-
-theorem OrientedTri.closed_imp_open {T : OrientedTri} {p d : Plane}
-    (hab : sideSlope T.a T.b d ≠ 0) (hbc : sideSlope T.b T.c d ≠ 0)
-    (hca : sideSlope T.c T.a d ≠ 0) (h : T.closedCone p d) : T.openCone p d :=
-  ⟨germNonneg_imp_pos hab h.1,germNonneg_imp_pos hbc h.2.1,germNonneg_imp_pos hca h.2.2⟩
-
 theorem OrientedTri.closed_base {T : OrientedTri} {p d : Plane}
     (h : T.closedCone p d) : p ∈ T.region := by
   have hn {a b : ℝ} (hab : germNonneg a b) : 0 ≤ a := by
@@ -1089,36 +1014,11 @@ theorem OrientedTri.closed_base {T : OrientedTri} {p d : Plane}
     · exact he.ge
   exact (tri_orient_iff T.ccw).mpr ⟨hn h.1,hn h.2.1,hn h.2.2⟩
 
-private theorem det_self_left (a b : Plane) : det3 a b a = 0 := by simp [det3]
-
-private theorem det_self_right (a b : Plane) : det3 a b b = 0 := by unfold det3; ring
-
-theorem OrientedTri.germ_at_corner (T : OrientedTri) (d : Plane) :
-    (T.closedCone T.a d ↔ 0 ≤ sideSlope T.a T.b d ∧ 0 ≤ sideSlope T.c T.a d) ∧
-    (T.openCone T.a d ↔ 0 < sideSlope T.a T.b d ∧ 0 < sideSlope T.c T.a d) := by
-  have hbc : 0 < det3 T.b T.c T.a := (det_cyclic T.a T.b T.c) ▸ T.ccw
-  simp [OrientedTri.closedCone,OrientedTri.openCone,germNonneg,germPos,det_self_left,
-    det_self_right,hbc]
-
 theorem OrientedTri.germ_at_flat {T : OrientedTri} {p d : Plane}
     (hab : det3 T.a T.b p = 0) (hbc : 0 < det3 T.b T.c p) (hca : 0 < det3 T.c T.a p) :
     (T.closedCone p d ↔ 0 ≤ sideSlope T.a T.b d) ∧
     (T.openCone p d ↔ 0 < sideSlope T.a T.b d) := by
   simp [OrientedTri.closedCone,OrientedTri.openCone,germNonneg,germPos,hab,hbc,hca]
-
-theorem unique_transverse_owner {ι : Type*} [Fintype ι] (T : ι → OrientedTri)
-    (h : ∀ ⦃i j⦄, i ≠ j → Disjoint (interior (T i).region) (interior (T j).region))
-    {p d : Plane} (hd : ∀ i, sideSlope (T i).a (T i).b d ≠ 0 ∧
-      sideSlope (T i).b (T i).c d ≠ 0 ∧ sideSlope (T i).c (T i).a d ≠ 0) :
-    (∃ i, (T i).closedCone p d) ↔ ∃! i, (T i).openCone p d := by
-  constructor
-  · rintro ⟨i,hi⟩
-    have hi' := OrientedTri.closed_imp_open (hd i).1 (hd i).2.1 (hd i).2.2 hi
-    refine ⟨i,hi',fun j hj => ?_⟩
-    by_contra hjne
-    exact distinct_fan_open T h p d hjne hj hi'
-  · rintro ⟨i,hi,_⟩
-    exact ⟨i,OrientedTri.open_imp_closed hi⟩
 
 end Hex133777Geom
 
@@ -1181,31 +1081,26 @@ theorem betweenX_strict_as_mix {a b x : ℝ} (hx₀ : min a b<x) (hx₁ : x<max 
     rw [hz,zero_mul,sub_zero,one_mul,zero_add] at he
     subst x
     rcases le_total a b with h|h
-    · exact (lt_irrefl b) (by simpa only [max_eq_right h] using hx₁)
-    · exact (lt_irrefl b) (by simpa only [min_eq_right h] using hx₀)
+    · grind
+    · grind
   · by_contra hn
     have hz : weight=1 := le_antisymm hl₁ (le_of_not_gt hn)
     rw [hz,one_mul,sub_self,zero_mul,add_zero] at he
     subst x
     rcases le_total a b with h|h
-    · exact (lt_irrefl a) (by simpa only [min_eq_left h] using hx₀)
-    · exact (lt_irrefl a) (by simpa only [max_eq_left h] using hx₁)
+    · grind
+    · grind
 
 theorem triangle_swap_tail (a b c : Plane) : triangle a c b = triangle a b c := by
   unfold triangle
   congr 1
   ext p
-  constructor
-  · rintro ⟨i,rfl⟩
+  constructor <;> (
+    rintro ⟨i,rfl⟩
     fin_cases i
     · exact ⟨0,rfl⟩
     · exact ⟨2,rfl⟩
-    · exact ⟨1,rfl⟩
-  · rintro ⟨i,rfl⟩
-    fin_cases i
-    · exact ⟨0,rfl⟩
-    · exact ⟨2,rfl⟩
-    · exact ⟨1,rfl⟩
+    · exact ⟨1,rfl⟩)
 
 theorem triangle_cycle (a b c : Plane) : triangle b c a = triangle a b c := by
   unfold triangle
@@ -1526,11 +1421,7 @@ theorem triangle_height_bounds {a b c p : Plane} (hAB : a 1≤b 1)
   have h₄ : 0≤s*(c 1-b 1) := mul_nonneg hs (sub_nonneg.mpr hBC)
   exact ⟨by linarith,by linarith⟩
 
-theorem interval_width_abs (x y : ℝ) : max x y-min x y = |x-y| := by
-  rcases le_total x y with h|h
-  · rw [max_eq_right h,min_eq_left h,abs_of_nonpos (sub_nonpos.mpr h)]
-    ring
-  · rw [max_eq_left h,min_eq_right h,abs_of_nonneg (sub_nonneg.mpr h)]
+theorem interval_width_abs (x y : ℝ) : max x y-min x y = |x-y| := by grind
 
 end Hex133777Geom
 
@@ -1607,13 +1498,6 @@ theorem span_pos (hA : area2≠0) : Q.a 1<Q.c 1 := by
   apply Q.det_ne_zero hA
   simp [det3,h₂,h₃]
 
-theorem range_of_subset (h : S⊆P) : -1≤Q.a 1 ∧ Q.c 1≤1 := by
-  have ha : Q.a∈S := (congrArg (fun U : Set Plane => Q.a∈U) Q.region).mp
-    (triangle_has_vertex Q.a Q.b Q.c 0)
-  have hc : Q.c∈S := (congrArg (fun U : Set Plane => Q.c∈U) Q.region).mp
-    (triangle_has_vertex Q.a Q.b Q.c 2)
-  exact ⟨(P_height_bounds (h ha)).1,(P_height_bounds (h hc)).2⟩
-
 noncomputable def profileWidth (y : ℝ) : ℝ :=
   if y≤Q.a 1 then 0
   else if y<Q.b 1 then (area2/(Q.c 1-Q.a 1))*(y-Q.a 1)/(Q.b 1-Q.a 1)
@@ -1638,14 +1522,8 @@ theorem section_at_generic (hA : area2≠0) {y : ℝ}
           (congrArg (fun U : Set Plane => pt x y∈U) Q.region.symm).mp hx
         have hBound := (triangle_height_bounds Q.low_mid Q.mid_high hp).1
         exact False.elim (hlt.not_ge hBound)
-      · intro hx
-        have h₁ : (1:ℝ)≤x := hx.1
-        have h₂ : x≤0 := hx.2
-        linarith
-    · intro x hx
-      have h₁ : (1:ℝ)<x := hx.1
-      have h₂ : x<0 := hx.2
-      linarith
+      · grind
+    · grind
   by_cases hMid : y<Q.b 1
   · have ha : Q.a 1<y := lt_of_not_ge hLo
     have hb : Q.a 1<Q.b 1 := ha.trans hMid
@@ -1694,14 +1572,8 @@ theorem section_at_generic (hA : area2≠0) {y : ℝ}
           (congrArg (fun U : Set Plane => pt x y∈U) Q.region.symm).mp hx
         have hBound := (triangle_height_bounds Q.low_mid Q.mid_high hp).2
         exact False.elim (hgt.not_ge hBound)
-      · intro hx
-        have h₁ : (1:ℝ)≤x := hx.1
-        have h₂ : x≤0 := hx.2
-        linarith
-    · intro x hx
-      have h₁ : (1:ℝ)<x := hx.1
-      have h₂ : x<0 := hx.2
-      linarith
+      · grind
+    · grind
 
 end SortedYTriangle
 
@@ -1717,16 +1589,6 @@ def TileAbove (S : Set Plane) : Prop := ∀ p ∈ S, 0 ≤ p 1
 def TileBelow (S : Set Plane) : Prop := ∀ p ∈ S, p 1 ≤ 0
 def TileCrosses (S : Set Plane) : Prop :=
   (∃ p ∈ S, p 1 < 0) ∧ (∃ p ∈ S, 0 < p 1)
-
-theorem not_crossing_either_side {S : Set Plane} (hN : ¬TileCrosses S) :
-    TileAbove S ∨ TileBelow S := by
-  by_cases hPos : ∃ p ∈ S, 0<p 1
-  · left
-    intro p hp
-    exact le_of_not_gt (fun h => hN ⟨⟨p,hp,h⟩,hPos⟩)
-  · right
-    intro p hp
-    exact le_of_not_gt (fun h => hPos ⟨p,hp,h⟩)
 
 theorem no_crossing_with_upper {S : Set Plane} (hN : ¬ TileCrosses S)
     (hP : ∃ p ∈ S, 0 < p 1) : TileAbove S := by
@@ -2205,10 +2067,7 @@ theorem exists_crossing_tile (T : Fin 5→OrientedTri)
     ENNReal.toReal_ofReal (by norm_num : (0:ℝ)≤6/5)] at hR
   have hMu : 0 < (volume simplex2).toReal :=
     ENNReal.toReal_pos simplex2_mpos.ne' simplex2_mfinite.ne
-  have hK : (Ids.card:ℝ)*(6/5)=3 := by
-    apply mul_right_cancel₀ hMu.ne'
-    rw [mul_assoc]
-    exact hR.symm
+  have hK : (Ids.card:ℝ)*(6/5)=3 := by grind
   have hK' : (Ids.card:ℝ)*6=15 := by linarith
   have hh : Ids.card*6=15 := by exact_mod_cast hK'
   omega
@@ -2593,33 +2452,6 @@ theorem lower_full_tail_base (T : Fin 5→OrientedTri) (hP : P=⋃ j,(T j).regio
   have h5 : (5:ℝ)∈Icc Z.left Z.right := hAll (by norm_num)
   exact ⟨i,Z,hI,hZ,le_antisymm h3.1 hBounds.1,le_antisymm hBounds.2 h5.2⟩
 
-/-- The two exposed straight tails are bases of distinct tiles, each of
-vertical span three fifths. Their horizontal apex positions do not matter. -/
-theorem exact_two_seam_bases (T : Fin 5→OrientedTri) (hP : P=⋃ j,(T j).region)
-    (hD : ∀ ⦃i j⦄, i≠j → Disjoint (interior (T i).region) (interior (T j).region))
-    (hA : ∀ i, det3 (T i).a (T i).b (T i).c=6/5) :
-    ∃ upper lower : Fin 5, upper≠lower ∧ ∃ α β : ℝ,
-      (T upper).region = triangle A F (pt α (3/5)) ∧
-      (T lower).region = triangle C D (pt β (-3/5)) := by
-  have hSeam := seam_crossing_coverage T hP hD hA
-  obtain ⟨i,Zi,hI,hi,hil,hir⟩ := upper_full_tail_base T hP hD hA hSeam
-  obtain ⟨j,Zj,hJ,hj,hjl,hjr⟩ := lower_full_tail_base T hP hD hA hSeam
-  have hN : i≠j := by
-    intro h
-    subst j
-    exact hj.not_ge (hI _ Zj.apex_mem)
-  have hiY := Zi.width_fixes_height (by rw [hil,hir] <;> norm_num)
-  have hjY := Zj.width_fixes_height (by rw [hjl,hjr] <;> norm_num)
-  rw [abs_of_pos hi] at hiY
-  rw [abs_of_neg hj] at hjY
-  have hiA : Zi.apex=pt (Zi.apex 0) (3/5) := pt_ext (by simp) (by simpa using hiY)
-  have hjA : Zj.apex=pt (Zj.apex 0) (-3/5) := pt_ext (by simp) (by simp; linarith)
-  have hRi := Zi.region
-  have hRj := Zj.region
-  rw [hil,hir,hiA] at hRi
-  rw [hjl,hjr,hjA] at hRj
-  exact ⟨i,j,hN,Zi.apex 0,Zj.apex 0,hRi.symm,hRj.symm⟩
-
 /-- Preserve the actual cap base witnesses and the seam coverage in the
 form used by the exact width/profile adapter. -/
 theorem two_exposed_bases_with_seam (T : Fin 5→OrientedTri) (hP : P=⋃ j,(T j).region)
@@ -2697,11 +2529,9 @@ theorem base_difference (x : ℝ) (js : List Jet) :
     by_cases he : j.atHeight= x
     · simp [base,valueJump,activeAt,he] at ih ⊢
       linarith
-    · by_cases hl : j.atHeight< x
-      · simp [base,valueJump,activeAt,he,hl] at ih ⊢
-        linarith
-      · simp [base,valueJump,activeAt,he,hl] at ih ⊢
-        linarith
+    · by_cases hl : j.atHeight< x <;> (
+        simp [base,valueJump,activeAt,he,hl] at ih ⊢
+        linarith)
 
 theorem slope_difference (x : ℝ) (js : List Jet) :
     slope true x js - slope false x js = slopeJump x js := by
@@ -2711,11 +2541,9 @@ theorem slope_difference (x : ℝ) (js : List Jet) :
     by_cases he : j.atHeight= x
     · simp [slope,slopeJump,activeAt,he] at ih ⊢
       linarith
-    · by_cases hl : j.atHeight< x
-      · simp [slope,slopeJump,activeAt,he,hl] at ih ⊢
-        linarith
-      · simp [slope,slopeJump,activeAt,he,hl] at ih ⊢
-        linarith
+    · by_cases hl : j.atHeight< x <;> (
+        simp [slope,slopeJump,activeAt,he,hl] at ih ⊢
+        linarith)
 
 noncomputable def radius (x : ℝ) : List ℝ → ℝ
   | [] => 1
@@ -2729,8 +2557,7 @@ theorem radius_spec (x : ℝ) (ys : List ℝ) :
     have hp : 0<(if y= x then 1 else |y-x|) := by
       split
       · norm_num
-      · rename_i he
-        exact abs_pos.mpr (sub_ne_zero.mpr he)
+      · grind
     refine ⟨lt_min hp ih.1,?_⟩
     intro z hz hne
     rcases List.mem_cons.mp hz with hz|hz
@@ -2763,22 +2590,21 @@ theorem eval_near {x d : ℝ} {js : List Jet} (_hd : d ≠0)
       by_cases he : j.atHeight= x
       · rw [he]
         constructor <;> intro h
-        · exact Or.inr ⟨by linarith,rfl⟩
-        · rcases h with h|h <;> linarith
+        · grind
+        · grind
       · have hc := hNear j List.mem_cons_self he
         have hdle := le_abs_self d
         have hdneg := neg_le_abs d
         by_cases ht : j.atHeight< x
-        · rw [abs_of_neg (sub_neg.mpr ht)] at hc
-          exact ⟨fun _ => Or.inl ht,fun _ => by linarith⟩
+        · grind
         · have ht' : x< j.atHeight := lt_of_le_of_ne (le_of_not_gt ht) (Ne.symm he)
           rw [abs_of_pos (sub_pos.mpr ht')] at hc
           constructor
           · intro he'
             linarith
           · rintro (hu|⟨_,hu⟩)
-            · exact False.elim (ht hu)
-            · exact False.elim (he hu)
+            · grind
+            · grind
     have hE : j.eval (x+d) =
       (if activeAt (decide (0< d)) x j then j.mass+j.bend*(x-j.atHeight) else 0) +
       (if activeAt (decide (0< d)) x j then j.bend else 0)*d := by
@@ -2815,12 +2641,8 @@ theorem jumps_equal_of_generic_eq (js ks : List Jet) (E : List ℝ)
   have hN₂ := h1 (-r/2) (by linarith) (by rw [abs_of_neg (by linarith)]; linarith)
   simp only [decide_eq_true (show 0< r/4 by positivity),decide_eq_true (show 0< r/2 by positivity)] at hP₁ hP₂
   simp only [decide_eq_false (show ¬0< -r/4 by linarith),decide_eq_false (show ¬0< -r/2 by linarith)] at hN₁ hN₂
-  have hS₁ : slope true x js= slope true x ks := by
-    have hp : (slope true x js-slope true x ks)*r=0 := by linear_combination 4*(hP₂-hP₁)
-    exact sub_eq_zero.mp ((mul_eq_zero.mp hp).resolve_right hr.ne')
-  have hS₂ : slope false x js= slope false x ks := by
-    have hp : (slope false x js-slope false x ks)*r=0 := by linear_combination 4*(hN₁-hN₂)
-    exact sub_eq_zero.mp ((mul_eq_zero.mp hp).resolve_right hr.ne')
+  have hS₁ : slope true x js= slope true x ks := by grind
+  have hS₂ : slope false x js= slope false x ks := by grind
   rw [hS₁] at hP₁
   rw [hS₂] at hN₁
   have hB₁ : base true x js= base true x ks := by linarith
@@ -3174,10 +2996,6 @@ namespace HexSlice
 theorem sum_has_positive {v : Fin 3→ℝ} (h : 0<∑ i,v i) : ∃ i,0< v i := by
   by_contra! hn
   exact (not_lt_of_ge (Finset.sum_nonpos fun i _ => hn i)) h
-
-theorem sum_has_negative {v : Fin 3→ℝ} (h : (∑ i,v i)<0) : ∃ i,v i<0 := by
-  by_contra! hn
-  exact (not_lt_of_ge (Finset.sum_nonneg fun i _ => hn i)) h
 
 theorem no_horizontal_bottom {S : Fin 3→Shape} (h : Generic S) (i : Fin 3) :
     (S i).a ≠ (S i).b := by
@@ -3593,10 +3411,6 @@ theorem remaining_card {u v : Fin 5} (hne : u ≠ v) : (remaining u v).card=3 :=
 noncomputable def remainingIndex {u v : Fin 5} (hne : u ≠ v) : Fin 3 ≃ ↥(remaining u v) :=
   (Finset.equivFinOfCardEq (remaining_card hne)).symm
 
-theorem remainingIndex_ne {u v : Fin 5} (hne : u ≠ v) (i : Fin 3) :
-    (remainingIndex hne i : Fin 5) ≠ u ∧ (remainingIndex hne i : Fin 5) ≠ v :=
-  mem_remaining.mp (remainingIndex hne i).2
-
 theorem remainingIndex_surj {u v i : Fin 5} (hne : u ≠ v) (hi : i ≠ u ∧ i ≠ v) :
     ∃ j : Fin 3, (remainingIndex hne j : Fin 5)= i := by
   exact ⟨(remainingIndex hne).symm ⟨i,mem_remaining.mpr hi⟩,
@@ -3629,23 +3443,6 @@ theorem sum_five_split {u v : Fin 5} (hne : u ≠ v) {M : Type*} [AddCommMonoid 
   rw [sum_remaining_index hne,←hu,←hv']
   simp only [remaining]
   ac_rfl
-
-theorem mem_five_union_split {α : Type*} {u v : Fin 5} (hne : u ≠ v)
-    (S : Fin 5→Set α) (x : α) :
-    x∈(⋃ i,S i) ↔ x∈S u ∨ x∈S v ∨ ∃ j : Fin 3, x∈S (remainingIndex hne j) := by
-  constructor
-  · intro hx
-    obtain ⟨i,hi⟩ := Set.mem_iUnion.mp hx
-    by_cases hu : i= u
-    · exact Or.inl (hu ▸ hi)
-    · by_cases hv : i= v
-      · exact Or.inr (Or.inl (hv ▸ hi))
-      · obtain ⟨j,hj⟩ := remainingIndex_surj hne ⟨hu,hv⟩
-        exact Or.inr (Or.inr ⟨j,hj.symm ▸ hi⟩)
-  · rintro (hu|hv|⟨j,hj⟩)
-    · exact Set.mem_iUnion.mpr ⟨u,hu⟩
-    · exact Set.mem_iUnion.mpr ⟨v,hv⟩
-    · exact Set.mem_iUnion.mpr ⟨_,hj⟩
 
 /-- The polygon is the upper/lower profile with total base length 3.
 The two forced base tiles have base length 2 and vertical span 3/5. -/
@@ -3892,17 +3689,6 @@ theorem reference_section_generic {y : ℝ} (hy : y ≠ 0) :
     congr 1
     ring
 
-theorem reference_seam_full_section : horizontalSlice P 0 = Icc 0 5 := by
-  ext x
-  change ((0 ≤ (0:ℝ) ∧ 2*0 ≤ x ∧ x+0 ≤ 3) ∨
-      ((0:ℝ) ≤ 0 ∧ 2 ≤ x ∧ x-3*0 ≤ 5)) ↔ (0 ≤ x ∧ x ≤ 5)
-  constructor
-  · rintro (⟨_,hl,hr⟩ | ⟨_,hl,hr⟩) <;> exact ⟨by linarith,by linarith⟩
-  · rintro ⟨hl,hr⟩
-    by_cases hx : x ≤ 3
-    · exact Or.inl ⟨le_rfl,by linarith,by linarith⟩
-    · exact Or.inr ⟨le_rfl,by linarith,by linarith⟩
-
 end Hex133777Geom
 
 /- CapWidths.lean -/
@@ -4122,17 +3908,6 @@ theorem toShape_width (Q : SortedYTriangle S (6/5))
       · simp only [if_neg ha,if_neg hb,if_pos hc,div_eq_mul_inv]
         ring
       · simp [ha,hb,hc]
-
-/-- Read the already-proved interval geometrically and as the matching
-scalar width with its three normalized heights. -/
-theorem toShape_section (Q : SortedYTriangle S (6/5))
-    (hStrip : ∀ p∈S, -1≤p 1 ∧ p 1≤1) {t : ℝ}
-    (ht : t≠(Q.toShape hStrip).a ∧ t≠(Q.toShape hStrip).b ∧ t≠(Q.toShape hStrip).c) :
-    ∃ l r : ℝ, horizontalSlice S t=Icc l r ∧
-      (∀ x∈Ioo l r, pt x t∈interior S) ∧
-      max 0 (r-l)=HexSlice.width (Q.toShape hStrip) t := by
-  rw [Q.toShape_width]
-  exact Q.section_at_generic (by norm_num) ht.1 ht.2.1 ht.2.2
 
 end Hex133777Geom.SortedYTriangle
 

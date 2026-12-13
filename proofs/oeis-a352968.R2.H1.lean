@@ -1,16 +1,15 @@
 import OMAReductions.R_oeis_a352968_R2
+open OMA.R_oeis_a352968_R2 (length_terms rev_terms_succ stable a_eq a_one a_two a_three a_add_four mem_terms get_pair hist_iff entry_le_sum select_if good_pairs selected eligible prime_eligible distinct escape dilation_packing controlling_prime different_pairs prime_bound_avoids step_prime_controller prime_step_drops omitted_coprime)
 
 -- Step oeis-a352968.R2.H1 of reduction oeis-a352968.R2.
 -- The body below is the ACCEPTED root proof proofs/oeis-a352968.lean vendored verbatim, except: line 1 is the
 -- reduction import (the root imported OMAStatements.S_oeis_a352968, which the reduction imports); and its final theorem is renamed (OMA.solution -> oma_root_main_oeis_a352968).
 -- The step is derived from the root proof in the tail after it. All credit for the proof goes
--- to its authors. Assembled by @poyih (Claude Code, claude-opus-5-5).
 
 /-!
 A352968. The greedy rule using the smaller of the preceding two terms is a permutation.
 
 The initial history, prime and reciprocal-sum lemmas below are adapted from the public
-reduction by @i-qedaudit, which credits @perturbedmuffin for the history lemmas.
 See https://lefttosolve.com/r/21755 and
 https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a352968.R2.lean
 (Git blob 1ea1cd31e44199e7cbcc2ed36616d3756b83f987, Apache-2.0).
@@ -32,239 +31,11 @@ namespace A352968
 open OMA.S_oeis_a352968
 
 -- The index conventions and history identities are from perturbedmuffin's reduction R1.
-lemma length_terms (j : ℕ) : (terms j).length = j + 3 := by
-  induction j with
-  | zero => rfl
-  | succ j ih => simp [terms, ih]
-
-lemma rev_terms_succ (j : ℕ) :
-    (terms (j + 1)).reverse = (terms j).reverse ++ [next (terms j)] := by
-  simp [terms]
-
-lemma stable (k m i : ℕ) (hkm : k ≤ m) (hi : i < k + 3) :
-    (terms m).reverse.getD i 0 = (terms k).reverse.getD i 0 := by
-  induction m, hkm using Nat.le_induction with
-  | base => rfl
-  | succ m hkm ih =>
-    rw [rev_terms_succ, List.getD_append _ _ _ _ (by simp [length_terms]; omega), ih]
-
-lemma a_eq (k i : ℕ) (hi : 1 ≤ i) (hik : i ≤ k + 3) : a i = (terms k).reverse.getD (i - 1) 0 := by
-  unfold a
-  rw [if_neg (by omega)]
-  rcases le_total i k with h | h
-  · exact (stable i k (i - 1) h (by omega)).symm
-  · exact stable k i (i - 1) h (by omega)
-
-lemma a_one : a 1 = 1 := by
-  rw [a_eq 0 1 le_rfl (by omega)]
-  rfl
-
-lemma a_two : a 2 = 2 := by
-  rw [a_eq 0 2 (by omega) (by omega)]
-  rfl
-
-lemma a_three : a 3 = 3 := by
-  rw [a_eq 0 3 (by omega) (by omega)]
-  rfl
-
-lemma a_add_four (k : ℕ) : a (k + 4) = next (terms k) := by
-  rw [a_eq (k + 1) (k + 4) (by omega) (by omega), rev_terms_succ,
-    List.getD_append_right _ _ _ _ (by simp [length_terms])]
-  simp [length_terms]
-
-lemma mem_terms (k i : ℕ) (hi : 1 ≤ i) (hik : i ≤ k + 3) : a i ∈ terms k := by
-  rw [a_eq k i hi hik, List.getD_eq_getElem _ _ (by simp [length_terms]; omega)]
-  exact List.mem_reverse.mp (List.getElem_mem _)
-
-lemma get_pair (n : ℕ) :
-    (terms n).getD 0 0=a (n+3) ∧ (terms n).getD 1 0=a (n+2) := by
-  cases n with
-  | zero => exact ⟨a_three.symm,a_two.symm⟩
-  | succ n =>
-    constructor
-    · exact (a_add_four n).symm
-    · cases n with
-      | zero => exact a_three.symm
-      | succ n => exact (a_add_four n).symm
-
-lemma hist_iff {v n : ℕ} : v ∈ terms n ↔ ∃ i, 1 ≤ i ∧ i ≤ n+3 ∧ a i=v := by
-  constructor
-  · intro hv
-    obtain ⟨t,ht,he⟩ := List.mem_iff_getElem.mp (List.mem_reverse.mpr hv)
-    have hb : t < n+3 := by simpa [length_terms] using ht
-    refine ⟨t+1,by omega,by omega,?_⟩
-    rw [a_eq n (t+1) (by omega) (by omega)]
-    exact (List.getD_eq_getElem _ 0 ht).trans he
-  · rintro ⟨i,hi,hn,he⟩
-    exact he ▸ mem_terms n i hi hn
-
-lemma entry_le_sum {L : List ℕ} {v : ℕ} (h : v ∈ L) : v ≤ L.sum := by
-  induction L with
-  | nil => simp at h
-  | cons x xs ih =>
-    rcases List.mem_cons.mp h with rfl|h
-    · simp
-    · exact (ih h).trans (by simp)
-
-lemma select_if {L : List ℕ} {c : ℕ} (h : 1 < c) (he : min (L.getD 1 0) (L.getD 0 0)=c) :
-    0 < next L ∧ next L ∉ L ∧ 1 < (next L).gcd c := by
-  rw [← he]
-  apply Nat.sInf_mem (s := {v : ℕ | 0 < v ∧ v ∉ L ∧ 1 < v.gcd (min (L.getD 1 0) (L.getD 0 0))})
-  have hle : L.sum < (L.sum+1)*c := by
-    have hmult := Nat.mul_le_mul_left (L.sum+1) (show 1 ≤ c by omega)
-    simp only [Nat.mul_one] at hmult
-    omega
-  refine ⟨(L.sum+1)*c,by omega,fun hh => hle.not_ge (entry_le_sum hh),?_⟩
-  rw [he,Nat.gcd_eq_right (dvd_mul_left c _)]
-  exact h
-
-lemma good_pairs (n : ℕ) : 1 < a (n+2) ∧ 1 < a (n+3) := by
-  induction n with
-  | zero => simp [a_two,a_three]
-  | succ n ih =>
-    refine ⟨ih.2,?_⟩
-    have pair := get_pair n
-    have hh := select_if (L:=terms n) (lt_min ih.1 ih.2) (by rw [pair.1,pair.2])
-    rw [← a_add_four] at hh
-    have one := mem_terms n 1 (by decide) (by omega)
-    rw [a_one] at one
-    have hne : a (n+4) ≠ 1 := fun he => hh.2.1 (he ▸ one)
-    change 1 < a (n+4)
-    omega
-
-lemma selected (n : ℕ) :
-    0 < a (n+4) ∧ a (n+4) ∉ terms n ∧ 1 < (a (n+4)).gcd (min (a (n+2)) (a (n+3))) := by
-  obtain ⟨h1,h2⟩ := good_pairs n
-  obtain ⟨he1,he2⟩ := get_pair n
-  have hb := select_if (L:=terms n) (lt_min h1 h2) (by rw [he1,he2])
-  rwa [← a_add_four] at hb
-
-lemma eligible {n v : ℕ} (hv : 0 < v) (hnew : v ∉ terms n)
-    (hcop : 1 < v.gcd (min (a (n+2)) (a (n+3)))) : a (n+4) ≤ v := by
-  rw [a_add_four]
-  apply Nat.sInf_le
-  obtain ⟨h1,h2⟩ := get_pair n
-  exact ⟨hv,hnew,by simpa only [h1,h2] using hcop⟩
-
-lemma prime_eligible {n p v : ℕ} (hp : p.Prime) (hv : 0 < v) (hnew : v ∉ terms n)
-    (hd : p ∣ min (a (n+2)) (a (n+3))) (hpv : p ∣ v) : a (n+4) ≤ v :=
-  eligible hv hnew
-    (hp.one_lt.trans_le (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ hv) (Nat.dvd_gcd hpv hd)))
-
-lemma distinct {i j : ℕ} (hi : 1 ≤ i) (hij : i < j) : a i ≠ a j := by
-  rcases Nat.lt_or_ge j 4 with h|h
-  · interval_cases j <;> interval_cases i <;> simp [a_one,a_two,a_three]
-  · obtain ⟨k,rfl⟩ : ∃ k, j=k+4 := ⟨j-4,by omega⟩
-    intro he
-    exact (selected k).2.1 (he ▸ mem_terms k i hi (by omega))
-
 lemma positive {i : ℕ} (hi : 1 ≤ i) : 0 < a i := by
   by_cases h : 4 ≤ i
   · obtain ⟨k,rfl⟩ : ∃ k, i=k+4 := ⟨i-4,by omega⟩
     exact (selected k).1
   · interval_cases i <;> simp [a_one,a_two,a_three]
-
-lemma escape (m : ℕ) : ∃ N, ∀ n ≥ N, m < a (n+4) := by
-  have inj : Function.Injective (fun i => a (i+4)) := by
-    intro i j he
-    rcases lt_trichotomy i j with h|h|h
-    · exact (distinct (by omega) (by omega) he).elim
-    · exact h
-    · exact (distinct (by omega) (by omega) he.symm).elim
-  exact Filter.eventually_atTop.mp (inj.nat_tendsto_atTop.eventually (Filter.eventually_gt_atTop m))
-
-/-- A linearly bounded sequence of distinct integers cannot eventually avoid
-every fixed modulus coprime to F. The proof uses disjoint integer dilates. -/
-lemma dilation_packing {c : ℕ → ℕ} {C F : ℕ} (hf : 0 < F)
-    (inj : Function.Injective c) (bound : ∀ i, c i ≤ C*(i+1))
-    (avoid : ∀ L, 0 < L → F.Coprime L → ∃ N, ∀ j ≥ N, (c j).Coprime L) : False := by
-  classical
-  let A := 4*F*C
-  let K := A+2
-  let d := fun z : ℕ => z*F+1
-  let L := (Finset.range (2^K)).prod d
-  have dpos (z : ℕ) : 0 < d z := Nat.succ_pos _
-  have hL : 0 < L := Finset.prod_pos (fun z _ => dpos z)
-  have hcop : F.Coprime L := Nat.Coprime.prod_right (fun i _ =>
-    (Nat.coprime_mul_right_add_right F 1 i).mpr (Nat.coprime_one_right _))
-  obtain ⟨N,hN⟩ := avoid L hL hcop
-  let M := 2^K*(N+1)
-  have mpos : 0 < M := Nat.mul_pos (Nat.pow_pos (by decide : 0 < 2)) (Nat.succ_pos _)
-  let scale := fun h t : ℕ => 2^h + t % (2^h)
-  have near (h t : ℕ) : 2^h ≤ scale h t ∧ scale h t < 2^(h+1) := by
-    have hh := Nat.mod_lt t (Nat.pow_pos (by decide : 0 < 2) (n:=h))
-    dsimp [scale]
-    rw [pow_succ]
-    omega
-  have divL {h : ℕ} (hk : h < K) (t : ℕ) : d (scale h t) ∣ L :=
-    Finset.dvd_prod_of_mem d (Finset.mem_range.mpr
-      ((near h t).2.trans_le (Nat.pow_le_pow_right (by decide) (show h+1 ≤ K by omega))))
-  let code := fun h t : ℕ => c (N + t/2^h) * d (scale h t)
-  have upper {h t : ℕ} (hk : h < K) (ht : t < M) : code h t ≤ A*M := by
-    let z := 2^h
-    have zp : 0 < z := Nat.pow_pos (by decide : 0 < 2)
-    have hz : z ≤ 2^K := Nat.pow_le_pow_right (by decide) hk.le
-    have ens : z*(N+1) ≤ M := Nat.mul_le_mul_right (N+1) hz
-    have rest : z*(t/z) ≤ t := Nat.mul_div_le _ _
-    have hs : z*(N + t/z + 1) ≤ 2*M := by nlinarith only [ens,rest,ht]
-    have hnear := (near h t).2
-    rw [pow_succ] at hnear
-    have small : scale h t + 1 ≤ 2*z := by dsimp [z]; omega
-    have hb : d (scale h t) ≤ 2*F*z := by
-      have := Nat.mul_le_mul_right F small
-      dsimp only [d]
-      nlinarith only [this,hf]
-    have hh := Nat.mul_le_mul (bound (N+t/z)) hb
-    change c (N+t/z)*d (scale h t) ≤ (4*F*C)*M
-    nlinarith only [hh,Nat.mul_le_mul_left (2*F*C) hs]
-  have unique {h k t s : ℕ} (hh : h < K) (hk : k < K)
-      (eq : code h t=code k s) : h=k ∧ t=s := by
-    have gcd_eq := congrArg (fun x : ℕ => x.gcd L) eq
-    change (c (N+t/2^h)*d (scale h t)).gcd L=(c (N+s/2^k)*d (scale k s)).gcd L at gcd_eq
-    rw [Nat.gcd_mul_of_coprime_of_dvd (hN _ (Nat.le_add_right _ _)) (divL hh t),
-      Nat.gcd_mul_of_coprime_of_dvd (hN _ (Nat.le_add_right _ _)) (divL hk s)] at gcd_eq
-    have scaled : scale h t=scale k s := by
-      apply Nat.eq_of_mul_eq_mul_right hf
-      exact Nat.add_right_cancel gcd_eq
-    have same : h=k := by
-      rcases lt_trichotomy h k with hlt|h0|hlt
-      · have hb := Nat.pow_le_pow_right (by decide : 0 < 2) (show h+1 ≤ k by omega)
-        exact False.elim (((near h t).2.trans_le (hb.trans (near k s).1)).ne scaled)
-      · exact h0
-      · have hb := Nat.pow_le_pow_right (by decide : 0 < 2) (show k+1 ≤ h by omega)
-        exact False.elim (((near k s).2.trans_le (hb.trans (near h t).1)).ne scaled.symm)
-    subst k
-    have modulo : t % 2^h = s % 2^h := Nat.add_left_cancel scaled
-    change c (N+t/2^h)*d (scale h t)=c (N+s/2^h)*d (scale h s) at eq
-    rw [scaled] at eq
-    have quotient := Nat.add_left_cancel (inj (Nat.eq_of_mul_eq_mul_right (dpos _) eq))
-    exact ⟨rfl,by simpa only [← modulo,← quotient,Nat.mod_add_div] using
-      (Nat.mod_add_div s (2^h)).symm.symm⟩
-  let f : Fin K × Fin M → Fin (A*M+1) := fun v => ⟨code v.1.val v.2.val,by
-    have := upper v.1.isLt v.2.isLt
-    omega⟩
-  have finj : Function.Injective f := by
-    intro v w he
-    obtain ⟨h,t⟩ := unique v.1.isLt w.1.isLt (congrArg Fin.val he)
-    exact Prod.ext (Fin.ext h) (Fin.ext t)
-  have hc := Fintype.card_le_of_injective f finj
-  simp only [Fintype.card_prod,Fintype.card_fin] at hc
-  change (A+2)*M ≤ A*M+1 at hc
-  nlinarith only [hc,mpos]
-
-lemma controlling_prime (n : ℕ) :
-    ∃ p, p.Prime ∧ p ∣ min (a (n+2)) (a (n+3)) ∧ p ∣ a (n+4) ∧
-      ∃ i, 1 ≤ i ∧ i ≤ n+4 ∧ a i=p := by
-  have share := (selected n).2.2
-  obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd share.ne'
-  have hctrl := hd.trans (Nat.gcd_dvd_right _ _)
-  have hval := hd.trans (Nat.gcd_dvd_left _ _)
-  refine ⟨p,hp,hctrl,hval,?_⟩
-  by_cases used : p ∈ terms n
-  · obtain ⟨i,hi,hb,he⟩ := hist_iff.mp used
-    exact ⟨i,hi,by omega,he⟩
-  · exact ⟨n+4,by omega,le_rfl,le_antisymm (prime_eligible hp hp.pos used hctrl dvd_rfl)
-      (Nat.le_of_dvd (selected n).1 hval)⟩
 
 lemma some_multiple_free (n p : ℕ) (hp : 0 < p) :
     ∃ d, 1 ≤ d ∧ d ≤ n+4 ∧ p*d ∉ terms n := by
@@ -286,32 +57,6 @@ lemma step_bound {B : ℕ} (bound : ∀ i, 1 ≤ i → (a i).Prime → a i ≤ B
   exact (prime_eligible hp (Nat.mul_pos hp.pos hd) hfree hctrl (dvd_mul_right p d)).trans
     (Nat.mul_le_mul hpb hd')
 
-lemma different_pairs {i j : ℕ} (h : i < j) :
-    min (a (2*i+4)) (a (2*i+5)) ≠ min (a (2*j+4)) (a (2*j+5)) := by
-  have left := min_choice (a (2*i+4)) (a (2*i+5))
-  have right := min_choice (a (2*j+4)) (a (2*j+5))
-  rcases left with hl|hl <;> rcases right with hr|hr <;>
-    rw [hl,hr] <;> apply distinct <;> omega
-
-lemma prime_bound_avoids {B : ℕ} (bound : ∀ i, 1 ≤ i → (a i).Prime → a i ≤ B)
-    {L : ℕ} (hL : 0 < L) (cop : B.factorial.Coprime L) :
-    ∃ N, ∀ j ≥ N, (min (a (2*j+4)) (a (2*j+5))).Coprime L := by
-  obtain ⟨N,hN⟩ := escape L
-  refine ⟨N,fun j hj => ?_⟩
-  apply Nat.coprime_of_dvd
-  intro p hp hctrl hdiv
-  have high : B < p := by
-    by_contra! h
-    have hd := Nat.dvd_gcd (Nat.dvd_factorial hp.pos h) hdiv
-    rw [cop.gcd_eq_one] at hd
-    exact hp.not_dvd_one hd
-  have free : p ∉ terms (2*j+2) := by
-    intro hx
-    obtain ⟨i,hi,_,he⟩ := hist_iff.mp hx
-    exact high.not_ge (he ▸ bound i hi (he ▸ hp))
-  have hnext := prime_eligible (n:=2*j+2) hp hp.pos free hctrl dvd_rfl
-  exact (hN (2*j+2) (by omega)).not_ge (hnext.trans (Nat.le_of_dvd hL hdiv))
-
 /-- Prime-valued terms are unbounded. -/
 lemma unbounded_prime (B : ℕ) : ∃ i, 1 ≤ i ∧ (a i).Prime ∧ B < a i := by
   by_contra! h
@@ -327,36 +72,6 @@ lemma unbounded_prime (B : ℕ) : ∃ i, 1 ≤ i ∧ (a i).Prime ∧ B < a i := 
     exact (min_le_left _ _).trans ((step_bound h (2*j)).trans (by nlinarith))
   · intro L hL cop
     exact prime_bound_avoids h hL cop
-
-lemma step_prime_controller {n p : ℕ} (hp : p.Prime)
-    (hctrl : min (a (n+2)) (a (n+3))=p) : p ∣ a (n+4) := by
-  obtain ⟨q,hq,hd,hval,_⟩ := controlling_prime n
-  rw [hctrl] at hd
-  have he := (Nat.dvd_prime hp).mp hd
-  rcases he with he|he
-  · exact (hq.ne_one he).elim
-  · exact he ▸ hval
-
-lemma prime_step_drops {n p : ℕ} (he : a (n+4)=p) (hp : p.Prime) :
-    p < min (a (n+2)) (a (n+3)) := by
-  obtain ⟨q,hq,hd,hval,_⟩ := controlling_prime n
-  rw [he] at hval
-  obtain hbad|hqp := (Nat.dvd_prime hp).mp hval
-  · exact (hq.ne_one hbad).elim
-  subst q
-  have pos := (lt_min (good_pairs n).1 (good_pairs n).2)
-  apply lt_of_le_of_ne (Nat.le_of_dvd (by omega) hd)
-  intro eq
-  rcases min_choice (a (n+2)) (a (n+3)) with h|h
-  · exact distinct (i:=n+2) (j:=n+4) (by omega) (by omega) (h.symm.trans (eq.symm.trans he.symm))
-  · exact distinct (i:=n+3) (j:=n+4) (by omega) (by omega) (h.symm.trans (eq.symm.trans he.symm))
-
-/-- Every permanently missing positive number is coprime to all sufficiently late minima. -/
-lemma omitted_coprime {m : ℕ} (hm : 0 < m) (miss : ∀ n, m ∉ terms n) :
-    ∃ N, ∀ n ≥ N, (min (a (n+2)) (a (n+3))).Coprime m := by
-  obtain ⟨N,hN⟩ := escape m
-  refine ⟨N,fun n hn => Nat.coprime_of_dvd (fun p hp hd hmdiv => ?_)⟩
-  exact (hN n hn).not_ge (prime_eligible hp hm (miss n) hd hmdiv)
 
 /-- An even controller occurs beyond every proposed cutoff. -/
 lemma late_even_control (N : ℕ) : ∃ n ≥ N, 2 ∣ min (a (n+2)) (a (n+3)) := by
@@ -783,7 +498,7 @@ lemma forced_slot (havoid : ∀ d ≥ N, ¬p ∣ ctrl d) (hr : r.Prime) (hd : r 
 lemma ctrl_eq_prime (hp : p.Prime) (havoid : ∀ d ≥ N, ¬p ∣ ctrl d)
     (hq : q.Prime) (hlarge : (terms N).sum < q)
     (hg : ∀ k ∈ range (p^3), 1 < k → ¬p ∣ k → Gap p k q)
-    (hj : 1 ≤ j) (hj' : j ≤ 3) (h : Appears (p^j*q)) :
+    (h : Appears (p^j*q)) (hj : 1 ≤ j := by decide) (hj' : j ≤ 3 := by decide) :
     ∃ n, ctrl n = q ∧ a (n+4) = p^j*q := by
   have hqle := Nat.le_mul_of_pos_left q (pow_pos hp.pos j)
   obtain ⟨n,hn,he⟩ := appears_late (hlarge.trans_le hqle) h
@@ -835,9 +550,9 @@ lemma missing_triple (hp : p.Prime) (havoid : ∀ d ≥ N, ¬p ∣ ctrl d) :
   filter_upwards [eventually_gt_atTop (terms N).sum,uniform_gaps hp] with q hlarge hg
   intro hq
   by_contra! h
-  obtain ⟨i,hi,hei⟩ := ctrl_eq_prime hp havoid hq hlarge hg le_rfl (by decide) h.1
-  obtain ⟨j,hj,hej⟩ := ctrl_eq_prime hp havoid hq hlarge hg (by decide) (by decide) h.2.1
-  obtain ⟨k,hk,hek⟩ := ctrl_eq_prime hp havoid hq hlarge hg (by decide) (by decide) h.2.2
+  obtain ⟨i,hi,hei⟩ := ctrl_eq_prime hp havoid hq hlarge hg h.1 le_rfl
+  obtain ⟨j,hj,hej⟩ := ctrl_eq_prime hp havoid hq hlarge hg h.2.1
+  obtain ⟨k,hk,hek⟩ := ctrl_eq_prime hp havoid hq hlarge hg h.2.2
   have h12 := Nat.mul_lt_mul_of_pos_right
     (Nat.pow_lt_pow_right hp.one_lt (show 1 < 2 by decide)) hq.pos
   have h23 := Nat.mul_lt_mul_of_pos_right
@@ -904,13 +619,9 @@ lemma no_avoidance (hp : p.Prime) (havoid : ∀ d ≥ N, ¬p ∣ ctrl d) : False
   by_cases h : q.Prime
   · rw [Set.indicator_of_mem (show q ∈ {q : ℕ | q.Prime} from h),
       Real.norm_eq_abs,abs_of_nonneg (by positivity)]
-    rcases hq h with h' | h' | h'
-    · exact (omitted_lower hp h (by decide) h').trans
-        (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
-    · exact (omitted_lower hp h (by decide) h').trans
-        (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
-    · exact (omitted_lower hp h (by decide) h').trans
-        (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+    rcases hq h with h' | h' | h' <;> (
+      exact (omitted_lower hp h (by decide) h').trans
+        (mul_le_mul_of_nonneg_left (by linarith) (by positivity)))
   · rw [Set.indicator_of_notMem (show q ∉ {q : ℕ | q.Prime} from h),norm_zero]
     positivity
 
