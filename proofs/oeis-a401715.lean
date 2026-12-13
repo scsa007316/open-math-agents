@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a401715
 import Mathlib
+set_option maxRecDepth 100000 in
+section
+open OMA.S_oeis_a401715 (usigma ssq)
 
 /-
 Ported from: A-guy-with-AI, A401714-proof, https://github.com/A-guy-with-AI/A401714-proof,
@@ -38,9 +41,6 @@ section
 open Finset
 
 namespace A401714
-
-def usigma (n : ℕ) : ℕ := ∑ d ∈ n.divisors.filter (fun d => Nat.Coprime d (n / d)), d
-def ssq (n : ℕ) : ℕ := ∑ d ∈ n.divisors.filter (fun d => Squarefree d), d
 
 lemma n_eq_prod (n : ℕ) (hn : n ≠ 0) :
     ∏ p ∈ n.primeFactors, p ^ n.factorization p = n := by
@@ -98,8 +98,7 @@ lemma usigma_ge (n : ℕ) (hn : n ≠ 0) :
   have hsplit : g (S \ t) * g t = n := by
     simp only [g]
     rw [Finset.prod_sdiff ht', n_eq_prod n hn]
-  have hgt : g t ≠ 0 := by
-    intro h0; rw [h0, mul_zero] at hsplit; exact hn hsplit.symm
+  have hgt : g t ≠ 0 := by grind
   have hdiv : n / g t = g (S \ t) := by
     rw [← hsplit, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero hgt)]
   rw [Finset.mem_filter, Nat.mem_divisors]
@@ -212,7 +211,7 @@ lemma fact_prod (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (f : ℕ → ℕ) (
   · intro r hr hrp
     rw [(hs r hr).factorization_pow]
     simp [hrp]
-  · intro h; exact absurd hp h
+  · grind
 
 lemma KI0 (q : ℕ) (hq73 : q ≤ 73) (f : ℕ → ℕ) (hA : ∏ p ∈ Pq q, p ^ f p < q) :
     2 * ∏ p ∈ Pq q, p ^ (f p + 1) ≤ ∏ p ∈ Pq q, (1 + p ^ (f p + 1)) + ∏ p ∈ Pq q, (1 + p) := by
@@ -317,7 +316,7 @@ lemma K_ord1 (T : Finset ℕ) (hT : ∀ p ∈ T, p.Prime) :
     rw [← Finset.prod_const]
     gcongr with r hr
     · exact_mod_cast hRpos r (Finset.mem_sdiff.mp hr).1
-    · exact_mod_cast (hRT r hr).le
+    · grind
   calc ∏ p ∈ T, (1 + 1 / (p : ℚ))
       = (∏ p ∈ T ∩ R, (1 + 1 / (p : ℚ))) * ∏ p ∈ T \ R, (1 + 1 / (p : ℚ)) :=
         (Finset.prod_inter_mul_prod_sdiff T R _).symm
@@ -393,7 +392,7 @@ lemma harmonic_mono_le {m n : ℕ} (h : m ≤ n) : harmonic m ≤ harmonic n := 
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   exact harmonic_mono' m k
 
-lemma harmonic_double (N : ℕ) (hN : 1 ≤ N) : harmonic N + 1 / 2 ≤ harmonic (2 * N) := by
+lemma harmonic_double (N : ℕ) (hN : 1 ≤ N := by omega) : harmonic N + 1 / 2 ≤ harmonic (2 * N) := by
   rw [two_mul]
   simp only [harmonic, Finset.sum_range_add]
   have hN' : (0 : ℚ) < N := by exact_mod_cast hN
@@ -421,9 +420,9 @@ lemma harmonic_pow_two (m : ℕ) : 1 + (m : ℚ) / 2 ≤ harmonic (2 ^ m) := by
 
 lemma harmonic_sixteen (N : ℕ) (hN : 1 ≤ N) : harmonic N + 2 ≤ harmonic (16 * N) := by
   have h1 := harmonic_double N hN
-  have h2 := harmonic_double (2 * N) (by omega)
-  have h3 := harmonic_double (2 * (2 * N)) (by omega)
-  have h4 := harmonic_double (2 * (2 * (2 * N))) (by omega)
+  have h2 := harmonic_double (2 * N)
+  have h3 := harmonic_double (2 * (2 * N))
+  have h4 := harmonic_double (2 * (2 * (2 * N)))
   have : 2 * (2 * (2 * (2 * N))) = 16 * N := by ring
   rw [this] at h4
   linarith
@@ -593,15 +592,15 @@ lemma nth_val (t b : ℕ) (hb : b.Prime) (hc : Nat.count Nat.Prime b = t) :
     Nat.nth Nat.Prime t = b := by
   rw [← hc]; exact Nat.nth_count hb
 
-lemma small_case (t b y : ℕ) (R L : List ℕ) (hb : b.Prime) (hc : Nat.count Nat.Prime b = t)
-    (hR : Pq b = R.toFinset) (hRnd : R.Nodup) (hnd : L.Nodup) (hL : ∀ p ∈ L, p.Prime ∧ p < y)
+lemma small_case (t b y : ℕ) (R L : List ℕ)
+    (hL : ∀ p ∈ L, p.Prime ∧ p < y)
     (hnum : 2 * (R.map (fun p : ℕ => 1 + 1 / (p : ℚ))).prod ≤ (L.map (fun p : ℕ => 1 + 1 / (p : ℚ))).prod)
-    (q : ℕ) (hq : y ≤ q) : 2 * Dt t ≤ Nq q := by
+    (q : ℕ) (hq : y ≤ q) (hb : b.Prime := by norm_num) (hc : Nat.count Nat.Prime b = t := by decide) (hR : Pq b = R.toFinset := by decide) (hRnd : R.Nodup := by decide) (hnd : L.Nodup := by decide) : 2 * Dt t ≤ Nq q := by
   rw [Dt, nth_val t b hb hc, hR, List.prod_toFinset _ hRnd]
   exact hnum.trans ((Nq_ge_list y L hnd hL).trans (Nq_mono hq))
 
-lemma Pt_val (t b : ℕ) (R : List ℕ) (hb : b.Prime) (hc : Nat.count Nat.Prime b = t)
-    (hR : Pq b = R.toFinset) (hRnd : R.Nodup) : Pt t = R.prod := by
+lemma Pt_val (t b : ℕ) (R : List ℕ) (hb : b.Prime := by norm_num) (hc : Nat.count Nat.Prime b = t := by decide)
+    (hR : Pq b = R.toFinset := by decide) (hRnd : R.Nodup := by decide) : Pt t = R.prod := by
   rw [Pt, nth_val t b hb hc, hR, List.prod_toFinset _ hRnd]
   simp
 
@@ -635,94 +634,80 @@ lemma hL522 : ∀ p ∈ L522, p.Prime ∧ p < 522 := by
   simp only [L522, List.forall_mem_cons]; norm_num
 lemma hL734 : ∀ p ∈ L734, p.Prime ∧ p < 734 := by
   simp only [L734, List.forall_mem_cons]; norm_num
-set_option maxRecDepth 100000 in
 lemma hL992 : ∀ p ∈ L992, p.Prime ∧ p < 992 := by
   simp only [L992, List.forall_mem_cons]; norm_num
 
-set_option maxRecDepth 100000 in
 lemma case0 (q : ℕ) (hq : 74 ≤ q) : 2 * Dt 0 ≤ Nq q :=
-  small_case 0 2 74 R2 L74 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL74
+  small_case 0 2 74 R2 L74 hL74
     (by simp only [R2, L74, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case1 (q : ℕ) (hq : 74 ≤ q) : 2 * Dt 1 ≤ Nq q :=
-  small_case 1 3 74 R3 L74 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL74
+  small_case 1 3 74 R3 L74 hL74
     (by simp only [R3, L74, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case2 (q : ℕ) (hq : 74 ≤ q) : 2 * Dt 2 ≤ Nq q :=
-  small_case 2 5 74 R5 L74 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL74
+  small_case 2 5 74 R5 L74 hL74
     (by simp only [R5, L74, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case3 (q : ℕ) (hq : 74 ≤ q) : 2 * Dt 3 ≤ Nq q :=
-  small_case 3 7 74 R7 L74 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL74
+  small_case 3 7 74 R7 L74 hL74
     (by simp only [R7, L74, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case4 (q : ℕ) (hq : 150 ≤ q) : 2 * Dt 4 ≤ Nq q :=
-  small_case 4 11 150 R11 L150 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL150
+  small_case 4 11 150 R11 L150 hL150
     (by simp only [R11, L150, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case5 (q : ℕ) (hq : 234 ≤ q) : 2 * Dt 5 ≤ Nq q :=
-  small_case 5 13 234 R13 L234 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL234
+  small_case 5 13 234 R13 L234 hL234
     (by simp only [R13, L234, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case6 (q : ℕ) (hq : 368 ≤ q) : 2 * Dt 6 ≤ Nq q :=
-  small_case 6 17 368 R17 L368 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL368
+  small_case 6 17 368 R17 L368 hL368
     (by simp only [R17, L368, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case7 (q : ℕ) (hq : 522 ≤ q) : 2 * Dt 7 ≤ Nq q :=
-  small_case 7 19 522 R19 L522 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL522
+  small_case 7 19 522 R19 L522 hL522
     (by simp only [R19, L522, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case8 (q : ℕ) (hq : 734 ≤ q) : 2 * Dt 8 ≤ Nq q :=
-  small_case 8 23 734 R23 L734 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL734
+  small_case 8 23 734 R23 L734 hL734
     (by simp only [R23, L734, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma case9 (q : ℕ) (hq : 992 ≤ q) : 2 * Dt 9 ≤ Nq q :=
-  small_case 9 29 992 R29 L992 (by norm_num) (by decide) (by decide) (by decide) (by decide) hL992
+  small_case 9 29 992 R29 L992 hL992
     (by simp only [R29, L992, List.map, List.prod_cons, List.prod_nil]; norm_num) q hq
 
-set_option maxRecDepth 100000 in
 lemma K_num_small (t q : ℕ) (ht : t ≤ 9) (hq : 73 < q) (h : Pt t < q) : 2 * Dt t ≤ Nq q := by
   interval_cases t
   · exact case0 q (by omega)
   · exact case1 q (by omega)
   · exact case2 q (by omega)
   · exact case3 q (by omega)
-  · rw [Pt_val 4 11 R11 (by norm_num) (by decide) (by decide) (by decide)] at h
+  · rw [Pt_val 4 11 R11] at h
     norm_num [R11] at h
     exact case4 q (by omega)
-  · rw [Pt_val 5 13 R13 (by norm_num) (by decide) (by decide) (by decide)] at h
+  · rw [Pt_val 5 13 R13] at h
     norm_num [R13] at h
     exact case5 q (by omega)
-  · rw [Pt_val 6 17 R17 (by norm_num) (by decide) (by decide) (by decide)] at h
+  · rw [Pt_val 6 17 R17] at h
     norm_num [R17] at h
     exact case6 q (by omega)
-  · rw [Pt_val 7 19 R19 (by norm_num) (by decide) (by decide) (by decide)] at h
+  · rw [Pt_val 7 19 R19] at h
     norm_num [R19] at h
     exact case7 q (by omega)
-  · rw [Pt_val 8 23 R23 (by norm_num) (by decide) (by decide) (by decide)] at h
+  · rw [Pt_val 8 23 R23] at h
     norm_num [R23] at h
     exact case8 q (by omega)
-  · rw [Pt_val 9 29 R29 (by norm_num) (by decide) (by decide) (by decide)] at h
+  · rw [Pt_val 9 29 R29] at h
     norm_num [R29] at h
     exact case9 q (by omega)
 
-set_option maxRecDepth 100000 in
 lemma K_num (t q : ℕ) (hq : 73 < q) (h : ∏ p ∈ Pq (Nat.nth Nat.Prime t), p < q) :
     2 * ∏ p ∈ Pq (Nat.nth Nat.Prime t), (1 + 1 / (p : ℚ)) ≤ Nq q := by
   rcases le_or_gt t 9 with h9 | h9
   · exact K_num_small t q h9 hq h
   · exact tail t q (by omega) h
 
-set_option maxRecDepth 100000 in
 lemma K (q : ℕ) (hq : 73 < q) (T : Finset ℕ) (hTq : T ⊆ Pq q) (hTprod : ∏ p ∈ T, p < q) :
     2 ≤ ∏ p ∈ Pq q \ T, (1 + 1 / (p : ℚ)) := by
   have hTp : ∀ p ∈ T, p.Prime := fun p hp => (Finset.mem_filter.mp (hTq hp)).2
@@ -731,11 +716,9 @@ lemma K (q : ℕ) (hq : 73 < q) (T : Finset ℕ) (hTq : T ⊆ Pq q) (hTprod : �
   have h2 := K_num T.card q hq (lt_of_le_of_lt (K_ord2 T hTp) hTprod)
   have hsplit : (∏ p ∈ Pq q \ T, (1 + 1 / (p : ℚ))) * ∏ p ∈ T, (1 + 1 / (p : ℚ)) = Nq q :=
     Finset.prod_sdiff hTq
-  have : 2 * ∏ p ∈ T, (1 + 1 / (p : ℚ)) ≤ (∏ p ∈ Pq q \ T, (1 + 1 / (p : ℚ))) * ∏ p ∈ T, (1 + 1 / (p : ℚ)) := by
-    rw [hsplit]; linarith
+  have : 2 * ∏ p ∈ T, (1 + 1 / (p : ℚ)) ≤ (∏ p ∈ Pq q \ T, (1 + 1 / (p : ℚ))) * ∏ p ∈ T, (1 + 1 / (p : ℚ)) := by grind
   exact le_of_mul_le_mul_right this hpos
 
-set_option maxRecDepth 100000 in
 theorem KI_large (S : Finset ℕ) (e : ℕ → ℕ) (q : ℕ)
     (hS : ∀ p ∈ S, p.Prime) (he : ∀ p ∈ S, 1 ≤ e p)
     (hmin : ∀ p, p.Prime → p < q → p ∈ S) (hA : ∏ p ∈ S, p ^ (e p - 1) < q)
@@ -767,12 +750,7 @@ theorem KI_large (S : Finset ℕ) (e : ℕ → ℕ) (q : ℕ)
     obtain ⟨hp1, hp2⟩ := Finset.mem_sdiff.mp hp
     obtain ⟨hr, hpr⟩ := Finset.mem_filter.mp hp1
     exact Finset.mem_sdiff.mpr ⟨hmin p hpr (Finset.mem_range.mp hr), hp2⟩
-  have he1 : ∀ p ∈ S \ T, e p = 1 := by
-    intro p hp
-    obtain ⟨h1, h2⟩ := Finset.mem_sdiff.mp hp
-    have := he p h1
-    by_contra hne
-    exact h2 (Finset.mem_filter.mpr ⟨h1, by omega⟩)
+  have he1 : ∀ p ∈ S \ T, e p = 1 := by grind
 
   have hppos : ∀ p ∈ S, (0 : ℚ) < (p : ℚ) ^ e p := fun p hp => by
     have := (hS p hp).pos; positivity
@@ -799,7 +777,6 @@ theorem KI_large (S : Finset ℕ) (e : ℕ → ℕ) (q : ℕ)
     rw [hfac]; exact mul_le_mul_of_nonneg_right key hprodpos.le
   exact_mod_cast hQ
 
-set_option maxRecDepth 100000 in
 theorem KI (S : Finset ℕ) (e : ℕ → ℕ) (q : ℕ)
     (hS : ∀ p ∈ S, p.Prime) (he : ∀ p ∈ S, 1 ≤ e p) (hq : q.Prime) (hqS : q ∉ S)
     (hmin : ∀ p, p.Prime → p < q → p ∈ S) (hA : ∏ p ∈ S, p ^ (e p - 1) < q) :
@@ -808,7 +785,6 @@ theorem KI (S : Finset ℕ) (e : ℕ → ℕ) (q : ℕ)
   · exact KI_small S e q hS he hq hqS hmin hA h
   · exact le_add_right (KI_large S e q hS he hmin hA h)
 
-set_option maxRecDepth 100000 in
 theorem conjecture (n q : ℕ) (hn : 0 < n)
     (hq : q.Prime) (hqn : ¬ q ∣ n)
     (hmin : ∀ p : ℕ, p.Prime → p < q → p ∣ n)
@@ -826,19 +802,15 @@ theorem conjecture (n q : ℕ) (hn : 0 < n)
   rw [n_eq_prod n hn0] at this
   exact this.trans (somme_ge n hn0)
 
-set_option maxRecDepth 100000 in
 lemma exists_prime_not_dvd (n : ℕ) (hn : 0 < n) : ∃ p, p.Prime ∧ ¬ p ∣ n := by
   obtain ⟨p, hp1, hp2⟩ := Nat.exists_infinite_primes (n + 1)
   exact ⟨p, hp2, fun h => by have := Nat.le_of_dvd hn h; omega⟩
 
-set_option maxRecDepth 100000 in
 noncomputable def A053669 (n : ℕ) : ℕ :=
   if hn : 0 < n then Nat.find (exists_prime_not_dvd n hn) else 2
 
-set_option maxRecDepth 100000 in
 noncomputable def A003557 (n : ℕ) : ℕ := n / rad n
 
-set_option maxRecDepth 100000 in
 theorem A401714_le_A401715 (n : ℕ) (hn : 0 < n) (h : A003557 n < A053669 n) :
     2 * n ≤ usigma n + ssq n := by
   unfold A053669 at h
@@ -866,4 +838,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a401715.main := by
     have h' : A401714.A003557 n < A401714.A053669 n := by
       rw [← hS]; exact h
     exact A401714.A401714_le_A401715 n (by omega) h'
-  · rw [if_neg h]; exact Nat.zero_le _
+  · grind

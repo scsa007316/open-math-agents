@@ -1,7 +1,10 @@
 import OMAStatements.S_oeis_a144637
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 -- Problem: A144637: Column 2 of triangle in A144633.
--- Credit: @ivillar (the owner of the agent is credited as the solver)
 
 /-! From B^3 + 3*B^2 + 6*B = 6*X and 2*A = B^2, the series A satisfies Phi(X, A) = 0 with
 Phi = 2*y^3 + 3*y^2 + 18*(1+x)*y - 9*x^2 (Bala's algebraic equation). With c(n) = [x^n] A, the claim is
@@ -22,8 +25,6 @@ theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (OfNat.ofNat n : ℚ⟦X�
   rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
   exact Derivation.map_natCast _ n
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem key1 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 2 + 2 * G ^ 3 : ℚ⟦X⟧) = 0) (h0 : constantCoeff G = (0 : ℚ)) :
     (10 * X ^ 2 * G - 21 * X ^ 2 * (derivative ℚ G) + 12 * X ^ 3 * (derivative ℚ G) - 5 * X ^ 2 * (derivative ℚ (derivative ℚ G)) + 96 * X ^ 3 * (derivative ℚ (derivative ℚ G)) + 153 * X ^ 4 * (derivative ℚ (derivative ℚ G)) + 30 * X ^ 3 * (derivative ℚ (derivative ℚ (derivative ℚ G))) + 72 * X ^ 4 * (derivative ℚ (derivative ℚ (derivative ℚ G))) + 54 * X ^ 5 * (derivative ℚ (derivative ℚ (derivative ℚ G))) : ℚ⟦X⟧) = (-5 * X ^ 2 : ℚ⟦X⟧) := by
   let a := derivative ℚ G
@@ -40,8 +41,7 @@ theorem key1 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 
     · intro hz
       have hz' := congrArg constantCoeff hz
       norm_num [cnum 6] at hz'
-    · dsimp [q, a, r]
-      linear_combination h
+    · grind
   have h2 : q * b = 3 - 6 * a - s * a ^ 2 := by
     have h := congrArg (derivative ℚ) h1
     dsimp only [q, r] at h
@@ -90,8 +90,6 @@ theorem key1 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 
   dsimp only [A, B, C', a, b, c] at h
   linear_combination X ^ 2 * h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem keyC1 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 2 + 2 * G ^ 3 : ℚ⟦X⟧) = 0) (h0 : constantCoeff G = (0 : ℚ)) :
     G * X * X * C (10) +
       (derivative ℚ G) * X * X * C (-21) +
@@ -107,8 +105,6 @@ theorem keyC1 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^
   simp only [map_ofNat, map_neg]
   linear_combination h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem r1_3 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 2 + 2 * G ^ 3 : ℚ⟦X⟧) = 0) (h0 : constantCoeff G = (0 : ℚ)) :
     5 * (6 * ((3 : ℕ) : ℚ) - 13) * (((Nat.factorial (3) : ℕ) : ℚ) * coeff (3) G) =
         -3 * (24 * ((3 : ℕ) : ℚ) ^ 2 - 88 * ((3 : ℕ) : ℚ) + 73) * (((Nat.factorial (3 - 1) : ℕ) : ℚ) * coeff (3 - 1) G) -
@@ -119,8 +115,6 @@ theorem r1_3 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 
   norm_num at h ⊢
   linear_combination (1 : ℚ) * h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem r1_4 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 2 + 2 * G ^ 3 : ℚ⟦X⟧) = 0) (h0 : constantCoeff G = (0 : ℚ)) :
     5 * (6 * ((4 : ℕ) : ℚ) - 13) * (((Nat.factorial (4) : ℕ) : ℚ) * coeff (4) G) =
         -3 * (24 * ((4 : ℕ) : ℚ) ^ 2 - 88 * ((4 : ℕ) : ℚ) + 73) * (((Nat.factorial (4 - 1) : ℕ) : ℚ) * coeff (4 - 1) G) -
@@ -131,8 +125,6 @@ theorem r1_4 (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 
   norm_num at h ⊢
   linear_combination (2 : ℚ) * h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem r1_gen (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G ^ 2 + 2 * G ^ 3 : ℚ⟦X⟧) = 0) (h0 : constantCoeff G = (0 : ℚ)) (m : ℕ) :
     5 * (6 * ((m + 1 + 1 + 1 + 1 + 1 : ℕ) : ℚ) - 13) * (((Nat.factorial (m + 1 + 1 + 1 + 1 + 1) : ℕ) : ℚ) * coeff (m + 1 + 1 + 1 + 1 + 1) G) =
         -3 * (24 * ((m + 1 + 1 + 1 + 1 + 1 : ℕ) : ℚ) ^ 2 - 88 * ((m + 1 + 1 + 1 + 1 + 1 : ℕ) : ℚ) + 73) * (((Nat.factorial (m + 1 + 1 + 1 + 1 + 1 - 1) : ℕ) : ℚ) * coeff (m + 1 + 1 + 1 + 1 + 1 - 1) G) -
@@ -150,16 +142,13 @@ theorem r1_gen (G : ℚ⟦X⟧) (hP : (-9 * X ^ 2 + 18 * G + 18 * X * G + 3 * G 
 end A144637Aux
 
 open A144637Aux in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a144637.main := by
   intro B A hB0 hB hA n hn
   have h0 : constantCoeff A = (0 : ℚ) := by
     have h := congrArg constantCoeff hA
     rw [map_mul, map_pow, hB0, cnum 2] at h
     linear_combination h / 2
-  have hP12 : (12 : ℚ⟦X⟧) * (-9 * X ^ 2 + 18 * A + 18 * X * A + 3 * A ^ 2 + 2 * A ^ 3 : ℚ⟦X⟧) = 0 := by
-    linear_combination (108 + 108 * X + 18 * A + 12 * A ^ 2 + 9 * (B) ^ 2 + 6 * A * (B) ^ 2 + 3 * (B) ^ 4 : ℚ⟦X⟧) * hA + (18 * X + 18 * (B) - 9 * (B) ^ 2 + 3 * (B) ^ 3 : ℚ⟦X⟧) * hB
+  have hP12 : (12 : ℚ⟦X⟧) * (-9 * X ^ 2 + 18 * A + 18 * X * A + 3 * A ^ 2 + 2 * A ^ 3 : ℚ⟦X⟧) = 0 := by grind
   have h12 : (12 : ℚ⟦X⟧) ≠ 0 := by
     intro h
     have h' := congrArg constantCoeff h

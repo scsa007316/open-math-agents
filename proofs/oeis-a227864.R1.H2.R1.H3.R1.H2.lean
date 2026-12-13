@@ -13,17 +13,6 @@ def unit : Solution₁ 6 := .mk 5 2 (by decide)
 def P (j : ℤ) : ℤ := (unit^j).x+2*(unit^j).y
 def Q (j : ℤ) : ℤ := (unit^j).x+3*(unit^j).y
 
-theorem next (j : ℤ) : P (j+1)=5*P j+4*Q j ∧ Q (j+1)=6*P j+5*Q j := by
-  unfold P Q
-  simp only [zpow_add_one,x_mul,y_mul,unit,x_mk,y_mk]
-  constructor <;> ring
-
-theorem reflect (j : ℤ) : P (-j-1)=P j ∧ Q (-j-1)= -Q j := by
-  unfold P Q
-  rw [show -j-1= -(j+1) by omega,zpow_neg,zpow_add_one,x_inv,y_inv,x_mul,y_mul]
-  simp only [unit,x_mk,y_mk]
-  constructor <;> ring
-
 private theorem fundamental : IsFundamental unit := by
   refine ⟨by decide,by decide,?_⟩
   intro a ha
@@ -281,13 +270,11 @@ theorem square_index {j : ℕ} {v : ℤ} (square : P j = v ^ 2) :
   have row := checkCover_spec 840 cover_840 (j % 840) (Nat.mod_lt _ (by decide))
   simp only [rowOk, Bool.or_eq_true] at row
   rcases row with ok | hit
-  · have eq : (2 * (j % 840) + 1) % 840 = (2 * j + 1) % 840 := by omega
-    simpa [eq] using ok
+  · grind
   · obtain ⟨⟨q, L, badR⟩, hmem, hr⟩ := List.any_eq_true.mp hit
     exact (bad_contradiction square hmem hr).elim
 
 end A227864.MixedThree
-
 
 /-! A period dividing six times an odd index, modulo twice its real coefficient plus one. -/
 
@@ -308,7 +295,7 @@ theorem odd_power (k : ℕ) :
   rw [show 2*k+1=k+k+1 by omega,pow_succ,pow_add,zpow_natCast]
   simp only [x_mul,y_mul,unit,x_mk,y_mk] at norm ⊢
   constructor
-  · linear_combination -norm
+  · grind
   · ring
 
 theorem double_coords (r : ℕ) :
@@ -435,15 +422,13 @@ private theorem choose_from {n b c a : ℕ} (form : n=b*(5*c)) (lb : 1<b)
     rw [Nat.mul_mod]
     rcases cr with h₂|h₄ <;> rcases target with rfl|rfl <;> omega
 
-theorem choose_index (t : ℕ) (pos : 0<t) {a : ℕ} (target : a=2 ∨ a=4) :
+theorem choose_index (t : ℕ) {a : ℕ} (target : a=2 ∨ a=4) (pos : 0<t := by omega) :
     ∃ r : ℕ, 0<r ∧ 420*t ≡ a*(4*r+1) [MOD 6*(4*r+1)] := by
   obtain ⟨v,m,off,eq⟩:=Nat.exists_eq_pow_mul_and_not_dvd pos.ne' 3 (by decide)
   let h:=3*3^v
   have odd : Odd h := (by decide : Odd 3).mul ((by decide : Odd 3).pow)
   have odd' := Nat.odd_iff.mp odd
-  have large : 1<h := by
-    have hp : 0<(3:ℕ)^v := by positivity
-    dsimp [h]; omega
+  have large : 1<h := by grind
   by_cases one : h%4=1
   · apply choose_from (b:=h) (c:=28*m) _ large one (by omega) (by omega) target
     rw [eq]; dsimp [h]; ring
@@ -493,8 +478,7 @@ theorem exclude_at_period {r j : ℕ} (rp : 0<r)
     dsimp [D]; rw [am]; omega
   obtain ⟨pk,qk⟩:=double_coords r
   rw [←ax,←by'] at pk qk
-  have dval : (D:ℤ)=2*P ((2*r:ℕ):ℤ)+1 := by
-    rw [pk]; linear_combination defD+backZ
+  have dval : (D:ℤ)=2*P ((2*r:ℕ):ℤ)+1 := by grind
   have id : 2*(2*r)+1=4*r+1 := by omega
   have tr:=index_transfer (k:=2*r) dval (by simpa only [id] using idx)
   have before : (E:ℤ) ≡ -2*(P ((2*r:ℕ):ℤ)-2*Q ((2*r:ℕ):ℤ)) [ZMOD D] := by
@@ -509,11 +493,11 @@ theorem exclude_one_classes {j : ℕ} (jp : 0<j)
     (res : (2*j+1)%840=1 ∨ (2*j+1)%840=839) : ∀ w : ℤ, P j≠w^2 := by
   rcases res with plus|minus
   · have id : 420*(j/420)=j := by omega
-    obtain ⟨r,rp,mod⟩:=choose_index (j/420) (by omega) (a:=2) (Or.inl rfl)
+    obtain ⟨r,rp,mod⟩:=choose_index (j/420) (a:=2) (Or.inl rfl)
     rw [id] at mod
     exact exclude_at_period rp (Or.inl mod)
   · have id : 420*((j+1)/420)=j+1 := by omega
-    obtain ⟨r,rp,mod⟩:=choose_index ((j+1)/420) (by omega) (a:=4) (Or.inr rfl)
+    obtain ⟨r,rp,mod⟩:=choose_index ((j+1)/420) (a:=4) (Or.inr rfl)
     rw [id] at mod
     exact exclude_at_period rp (Or.inr mod)
 
@@ -612,10 +596,7 @@ theorem only_square_indices {j : ℕ} {v : ℤ} (sq : P j=v^2) : j=0 ∨ j=1 := 
 /-- The positive solutions of the quartic first classified by Richard T. Bumby in 1967. -/
 theorem bumby {v x : ℕ} (eq : 3*v^4=2*x^2+1) :
     (v=1 ∧ x=1) ∨ (v=3 ∧ x=11) := by
-  have pos : 0<v := by
-    by_contra! h
-    have zero : v=0 := by omega
-    simp [zero] at eq
+  have pos : 0<v := by grind
   obtain ⟨j,hp,hq⟩:=represents (x:=x) (y:=v^2) (by positivity)
     (by convert eq using 1; ring)
   have hpZ : P j=(v:ℤ)^2 := by simpa using hp
@@ -632,24 +613,6 @@ theorem bumby {v x : ℕ} (eq : 3*v^4=2*x^2+1) :
     rw [qbase] at hq
     right
     exact ⟨Nat.pow_left_injective (by decide : 2≠0) (by exact_mod_cast hpZ.symm),by omega⟩
-
-/-- Above the site's cutoff, the complementary norm to three is never a fourth power. -/
-theorem no_fourth_complement {x v : ℕ} (large : 2000<2*x+1) :
-    2*x^2+1≠3*v^4 := by
-  intro eq
-  rcases bumby eq.symm with h|h <;> omega
-
-theorem no_fourth_in_mixed {z w : Zsqrtd (-2)} (real : (z*w).re=1)
-    (imag : 0<(z*w).im) (small : z.norm.natAbs=3)
-    (large : 2000<2*(z*w).im.toNat+1) (v : ℕ) : w.norm.natAbs≠v^4 := by
-  intro fourth
-  let x:=(z*w).im.toNat
-  have xi : (x:ℤ)=(z*w).im:=Int.toNat_of_nonneg imag.le
-  have norm : (z*w).norm=((2*x^2+1:ℕ):ℤ) := by
-    rw [Zsqrtd.norm_def,real,←xi]; push_cast; ring
-  have n:=congrArg Int.natAbs norm
-  rw [Zsqrtd.norm_mul,Int.natAbs_mul,small,fourth,Int.natAbs_natCast] at n
-  exact no_fourth_complement large n.symm
 
 end A227864.MixedThree
 theorem OMA.solution : OMA.R_oeis_a227864_R1_H2_R1_H3_R1.H2 := by

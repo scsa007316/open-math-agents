@@ -1,9 +1,5 @@
 import OMAStatements.S_oeis_a368341
 
-
-
-
-
 namespace A368207Lattice
 
 abbrev V := ℤ × ℤ
@@ -56,7 +52,7 @@ theorem lin_lin (u v : V) (a b c d k l : ℤ) :
       q42 u v (k * a + l * c) (k * b + l * d) := by
   apply Prod.ext <;> simp only [q42] <;> ring
 
-theorem q37 (u v : V) (a b c d : ℤ) (h : a * d - b * c = 1) :
+theorem q37 (u v : V) (a b c d : ℤ) (h : a * d - b * c = 1 := by ring) :
     q2 (q42 u v a b) (q42 u v c d) = q2 u v := by
   ext w
   constructor
@@ -65,19 +61,11 @@ theorem q37 (u v : V) (a b c d : ℤ) (h : a * d - b * c = 1) :
   · rintro ⟨k,l,rfl⟩
     refine ⟨d*k-c*l,-b*k+a*l,?_⟩
     rw [lin_lin]
-    have h₁ : (d*k-c*l)*a+(-b*k+a*l)*c=k := by
-      calc
-        _ = k*(a*d-b*c) := by ring
-        _ = k := by rw [h]; ring
-    have h₂ : (d*k-c*l)*b+(-b*k+a*l)*d=l := by
-      calc
-        _ = l*(a*d-b*c) := by ring
-        _ = l := by rw [h]; ring
+    have h₁ : (d*k-c*l)*a+(-b*k+a*l)*c=k := by grind
+    have h₂ : (d*k-c*l)*b+(-b*k+a*l)*d=l := by grind
     rw [h₁,h₂]
 
 end A368207Lattice
-
-
 
 namespace A368207Lattice
 
@@ -203,8 +191,6 @@ lemma lattice_hnf {n : ℕ} (hn : 0 < n) (L : q1 n) :
 
 end A368207Lattice
 
-
-
 namespace A368207Lattice
 
 open Finset
@@ -260,8 +246,7 @@ lemma hermiteMap_surjective {n : ℕ} (hn : 0 < n) :
   have hgg : (g.toNat : ℤ)=g := Int.toNat_of_nonneg hg.le
   have hrr : (r.toNat : ℤ)=r := Int.toNat_of_nonneg hr
   have hdpos : 0 < d := by omega
-  have hprod : d*g.toNat=n := by
-    exact_mod_cast (show (d:ℤ)*(g.toNat:ℤ)=(n:ℤ) by rw [hd,hgg]; exact he)
+  have hprod : d*g.toNat=n := by grind
   have hdm : d∈n.divisors := Nat.mem_divisors.mpr ⟨⟨g.toNat,hprod.symm⟩,hn.ne'⟩
   have hdiv : n/d=g.toNat := by rw [←hprod,Nat.mul_div_right _ hdpos]
   have hrlt : r.toNat<d := by omega
@@ -285,8 +270,6 @@ lemma lattice_card {n : ℕ} (hn : 0 < n) :
   exact Finset.sum_coe_sort n.divisors id
 
 end A368207Lattice
-
-
 
 namespace A368207Lattice
 
@@ -354,10 +337,7 @@ theorem minimal_coeff_gcd {L : Set V} {u v w : V}
   have hpw : 0 < q5 w := Nat.pos_of_ne_zero ((height_zero_iff w).not.mpr hw.2.1)
   have hm := hw.2.2 z hz hz0
   rw [hheight] at hm hpw
-  have hg : 0 < Int.gcd k l := by
-    by_contra hg
-    have h0 : Int.gcd k l = 0 := by omega
-    simp only [h0,zero_mul,lt_self_iff_false] at hpw
+  have hg : 0 < Int.gcd k l := by grind
   nlinarith
 
 theorem extend_minimal {L : Set V} {u v w : V}
@@ -378,8 +358,6 @@ theorem extend_minimal {L : Set V} {u v w : V}
   · rw [hkl,det_lin,hd,one_mul]
 
 end A368207Lattice
-
-
 
 namespace A368207Lattice
 
@@ -510,9 +488,6 @@ theorem swapV_basis {L : Set V} {u v : V} (hs : q2 u v = L) :
 
 end A368207Lattice
 
-
-
-
 namespace BacherResearch
 
 theorem balanced_basis_unique
@@ -531,22 +506,16 @@ theorem balanced_basis_unique
   have hAA : 0 < A := lt_of_le_of_lt hC hCA
   have hBB : 0 < B := lt_of_le_of_lt hC hCB
   have hn : 0 < a * b + c * d := by positivity
-  have haeq : (a * b + c * d) * α = b * A + d * C := by
-    rw [hAeq, hCeq]; ring
-  have hdeq : (a * b + c * d) * δ = c * D + a * B := by
-    rw [hDeq, hBeq]; ring
+  have haeq : (a * b + c * d) * α = b * A + d * C := by grind
+  have hdeq : (a * b + c * d) * δ = c * D + a * B := by grind
   have hα : 0 < α := by
     have : 0 < (a * b + c * d) * α := by rw [haeq]; positivity
     exact pos_of_mul_pos_right this hn.le
   have hδ : 0 < δ := by
     have : 0 < (a * b + c * d) * δ := by rw [hdeq]; positivity
     exact pos_of_mul_pos_right this hn.le
-  have hcInv : c = δ * C - β * B := by
-    rw [hCeq, hBeq]
-    linear_combination -c * hdet
-  have hdInv : d = γ * A + α * D := by
-    rw [hAeq, hDeq]
-    linear_combination -d * hdet
+  have hcInv : c = δ * C - β * B := by grind
+  have hdInv : d = γ * A + α * D := by grind
   have hprod : β * γ = 0 := by
     have hp : 0 ≤ β * γ := by have := mul_pos hα hδ; omega
     by_contra he
@@ -592,8 +561,6 @@ theorem balanced_basis_unique
     exact ⟨hα1, hβ0, hγ, hδ1⟩
 
 end BacherResearch
-
-
 
 namespace A368207Axes
 
@@ -678,14 +645,10 @@ lemma opposite_transition {a b c d A B C D α β γ δ : ℤ}
   rcases h with ⟨hc,hd,hca,hda,hcb,hdb⟩
   rcases H with ⟨hC,hD,hCA,hDA,hCB,hDB⟩
   have hn : 0 < a*b+c*d := by positivity
-  have hαeq : (a*b+c*d)*α=b*A-d*C := by
-    linear_combination -b*hAeq-d*hCeq
-  have hδeq : (a*b+c*d)*δ=a*B-c*D := by
-    linear_combination -a*hBeq+c*hDeq
-  have hβeq : (a*b+c*d)*β= -c*A-a*C := by
-    linear_combination c*hAeq-a*hCeq
-  have hγeq : (a*b+c*d)*γ=b*D+d*B := by
-    linear_combination -b*hDeq-d*hBeq
+  have hαeq : (a*b+c*d)*α=b*A-d*C := by grind
+  have hδeq : (a*b+c*d)*δ=a*B-c*D := by grind
+  have hβeq : (a*b+c*d)*β= -c*A-a*C := by grind
+  have hγeq : (a*b+c*d)*γ=b*D+d*B := by grind
   have hα : 0 < α := by
     apply pos_of_mul_pos_right (a := a*b+c*d) _ hn.le
     rw [hαeq]
@@ -782,7 +745,7 @@ lemma horizontal_colored {L : Set V} (h : q10 L) : q19 L ∧ q24 L := by
     have hstd : q14 a b 0 (a-d) := by
       refine ⟨le_rfl,by omega,ha,by omega,hb,hbound⟩
     refine ⟨a,b,0,a-d,hstd,?_⟩
-    have hchange := q37 (a,0) (-d,b) 1 0 1 1 (by ring)
+    have hchange := q37 (a,0) (-d,b) 1 0 1 1
     have hcol : q42 (a,0) (-d,b) 1 1 = (a-d,b) := by
       apply Prod.ext <;> simp [q42,sub_eq_add_neg]
     rw [lin_one_zero,hcol] at hchange
@@ -803,7 +766,7 @@ lemma vertical_colored {L : Set V} (h : q27 L) : q19 L ∧ q24 L := by
     have hstd : q14 a b (b-c) 0 := by
       refine ⟨by omega,le_rfl,hbound,ha,by omega,hb⟩
     refine ⟨a,b,b-c,0,hstd,?_⟩
-    have hchange := q37 (a,c) (0,b) 1 (-1) 0 1 (by ring)
+    have hchange := q37 (a,c) (0,b) 1 (-1) 0 1
     have hcol : q42 (a,c) (0,b) 1 (-1) = (a,-(b-c)) := by
       apply Prod.ext <;> simp [q42,sub_eq_add_neg]
     rw [hcol,lin_zero_one] at hchange
@@ -923,8 +886,6 @@ theorem horizontal_rotateMap_iff {n : ℕ} (L : q1 n) :
 
 end A368207Axes
 
-
-
 namespace A368207Lattice
 
 def q7 {n : ℕ} (L : q1 n) : q1 n :=
@@ -968,8 +929,6 @@ theorem latticeReflect_injective (n : ℕ) :
   · exact black_reflect
 
 end A368207Lattice
-
-
 
 namespace A368207Lattice
 
@@ -1093,8 +1052,6 @@ lemma white_lattices_card {n : ℕ} (hn : 0 < n) :
 
 end A368207Lattice
 
-
-
 namespace A368207Lattice
 
 theorem card_two_predicates {α : Type*} [Finite α] (P Q : α → Prop) :
@@ -1132,15 +1089,11 @@ theorem two_color_count {n : ℕ} (hn : 0 < n) :
 
 end A368207Lattice
 
-
-
 namespace A368207Boundary
 
 open Finset
 
-
 def h (d e : ℕ) : ℕ := max 1 (2 * min d e - d)
-
 
 def j (d e : ℕ) : ℕ :=
   if d < e then
@@ -1148,7 +1101,6 @@ def j (d e : ℕ) : ℕ :=
     else if e = 2 * d then 2 * d - 1
     else 2 * d
   else 0
-
 
 def w (d e : ℕ) : ℕ :=
   if e ≤ 2 * d ∧ d < 2 * e then
@@ -1202,7 +1154,6 @@ theorem sum_w_eq_correction (n : ℕ) :
     (∑ d ∈ n.divisors, w d (n / d)) = q30 n := by
   rw [q30, Finset.sum_filter]
   exact Finset.sum_congr rfl (fun d hd => weight_on_divisor n d hd)
-
 
 theorem boundary_identity (n : ℕ) :
     2 * q25 n = n.divisors.card + missing n + q30 n := by
@@ -1291,8 +1242,6 @@ theorem diagonal_count_identity (n : ℕ) :
 
 end A368207Boundary
 
-
-
 namespace A368207AxisCard
 
 open A368207Lattice A368207Axes A368207Boundary
@@ -1338,7 +1287,7 @@ theorem horizontalMap_injective {n : ℕ} : Function.Injective (@horizontalMap n
       rfl
 
 theorem lattice_det_eq {n : ℕ} (L : q1 n) {u v : V}
-    (hs : q2 u v=L.val) (hp : 0<q36 u v) : q36 u v=(n:ℤ) := by
+    (hs : q2 u v=L.val) (hp : 0<q36 u v := by simpa [q36] using mul_pos ha hb) : q36 u v=(n:ℤ) := by
   obtain ⟨U,W,hUW,hdet⟩ := L.property
   have hpos : 0≤q36 U W := by rw [hdet]; positivity
   exact (det_eq_of_span_eq (hs.trans hUW.symm) hp.le hpos).trans hdet
@@ -1349,7 +1298,7 @@ theorem horizontalMap_surjective {n : ℕ} (hn : 0<n) (L : q1 n)
   have ha : 0<a := lt_of_le_of_lt hd hda
   have hb : 0<b := lt_of_le_of_lt hd hdb
   have hdet : q36 (a,0) (-d,b)=(n:ℤ) :=
-    lattice_det_eq L hspan (by simpa [q36] using mul_pos ha hb)
+    lattice_det_eq L hspan
   have hab : a*b=(n:ℤ) := by simpa [q36] using hdet
   let A := a.toNat
   let B := b.toNat
@@ -1426,7 +1375,7 @@ theorem rectangleMap_surjective {n : ℕ} (hn : 0<n) (L : q1 n)
     (hL : Rectangular L.val) : ∃ d, rectangleMap d=L := by
   obtain ⟨a,b,ha,hb,hspan⟩ := hL
   have hdet : q36 (a,0) (0,b)=(n:ℤ) :=
-    lattice_det_eq L hspan (by simpa [q36] using mul_pos ha hb)
+    lattice_det_eq L hspan
   have hab : a*b=(n:ℤ) := by simpa [q36] using hdet
   let A := a.toNat
   let B := b.toNat
@@ -1494,8 +1443,6 @@ theorem colored_intersection_card {n : ℕ} (hn : 0<n) :
 
 end A368207AxisCard
 
-
-
 namespace A368207Lattice
 
 theorem q45 {L : Set V} {u v : V} {a c : ℤ}
@@ -1517,7 +1464,7 @@ theorem q45 {L : Set V} {u v : V} {a c : ℤ}
       nlinarith only [hdiv]
     · simp [q42,b]
   have hspan : q2 (a,c) (-d,b) = L := by
-    have hh := q37 (a,c) z 1 0 k 1 (by ring)
+    have hh := q37 (a,c) z 1 0 k 1
     rw [lin_one_zero,hcol] at hh
     exact hh.trans hzs
   have hdet : q36 (a,c) (-d,b) = q36 u v := by
@@ -1592,8 +1539,6 @@ theorem colored_of_minimal_not_diagonal {L : Set V} {u v w : V}
     · exact Or.inl (by simpa only [image_swapV_swapV] using white_swapV hw)
 
 end A368207Lattice
-
-
 
 namespace A368207Lattice
 
@@ -1708,8 +1653,6 @@ theorem q15 {L : Set V} {u v : V}
       exact hd (h w hm)
 
 end A368207Lattice
-
-
 
 namespace A368207Lattice
 
@@ -1957,7 +1900,6 @@ theorem diag_difference_dvd (d e t : ℤ) (v : V)
   dsimp [q42]
   ring
 
-
 theorem diag_span_injective (d e t D E T : ℤ)
     (hd : 0 < d) (he : 0 < e) (hD : 0 < D) (hE : 0 < E)
     (ht0 : 0 ≤ t) (htd : t < d) (hT0 : 0 ≤ T) (hTD : T < D)
@@ -2003,8 +1945,6 @@ theorem diag_span_injective (d e t D E T : ℤ)
 
 end A368207Lattice
 
-
-
 namespace A368207Lattice
 
 theorem diagonal_basis_of_minimal {L : Set V} {u v : V} {d : ℤ}
@@ -2026,7 +1966,7 @@ theorem diagonal_basis_of_minimal {L : Set V} {u v : V} {d : ℤ}
     have hdiv := Int.ediv_mul_add_emod (-z.1) d
     apply Prod.ext <;> dsimp [q42,k,t,e] <;> nlinarith only [hdiv]
   have hsp : q2 (d,d) (-t,e-t) = L := by
-    have hh := q37 (d,d) z 1 0 k 1 (by ring)
+    have hh := q37 (d,d) z 1 0 k 1
     rw [lin_one_zero,hcol] at hh
     exact hh.trans hzs
   exact ⟨e,t,he,ht,htd,hde,hsp⟩
@@ -2127,10 +2067,6 @@ theorem missing_diagonal_parameters {L : Set V} {u v : V}
 
 end A368207Lattice
 
-
-
-
-
 namespace A368207Lattice
 
 open Finset A368207Boundary
@@ -2197,11 +2133,6 @@ theorem diagonalMap_missing {n : ℕ} (x : q12 n) :
     ¬ q19 (q23 x).val ∧ ¬ q24 (q23 x).val := by
   obtain ⟨hd, he, ht0, htd, hg⟩ := q22 x
   exact good_diagonal_missing _ _ _ hd he ht0 htd hg
-
-theorem diagonalMap_minimum {n : ℕ} (x : q12 n) :
-    q4 (q23 x).val ((x.1.val : ℤ), (x.1.val : ℤ)) := by
-  obtain ⟨hd, he, ht0, htd, hg⟩ := q22 x
-  exact ((q8 _ _ _ hd he ht0 htd).mpr hg).1
 
 theorem diagonal_reflection_forces_boundary
     (d e t D E T : ℤ)
@@ -2384,118 +2315,6 @@ theorem missing_lattice_card {n : ℕ} (hn : 0 < n) :
 
 end A368207Lattice
 
-
-
-namespace A368207DivisorLimit
-
-open Finset Filter Topology
-
-lemma cube_le_eight_two_pow (e : ℕ) : (e + 1) ^ 3 ≤ 8 * 2 ^ e := by
-  have h (k : ℕ) : (k + 4) ^ 3 ≤ 8 * 2 ^ (k + 3) := by
-    induction k with
-    | zero => norm_num
-    | succ k ih =>
-      have hs : (k + 5) ^ 3 ≤ 2 * (k + 4) ^ 3 := by
-        calc
-          (k + 5) ^ 3 ≤ (k + 5) ^ 3 + (k ^ 3 + 9 * k ^ 2 + 21 * k + 3) :=
-            Nat.le_add_right _ _
-          _ = 2 * (k + 4) ^ 3 := by ring
-      have hm := Nat.mul_le_mul_left 2 ih
-      have hp : 8 * 2 ^ (k + 1 + 3) = 2 * (8 * 2 ^ (k + 3)) := by
-        rw [show k + 1 + 3 = (k + 3) + 1 by omega, pow_succ]
-        ring
-      simpa only [Nat.succ_eq_add_one, show k + 1 + 4 = k + 5 by omega, hp]
-        using hs.trans hm
-  rcases e with _ | _ | _ | k
-  · norm_num
-  · norm_num
-  · norm_num
-  · simpa only [Nat.succ_eq_add_one, Nat.add_assoc] using h k
-
-lemma cube_le_prime_pow (p e : ℕ) (hp : 8 ≤ p) : (e + 1) ^ 3 ≤ p ^ e := by
-  induction e with
-  | zero => simp
-  | succ e ih =>
-    have hle : e + 2 ≤ 2 * (e + 1) := by omega
-    calc
-      (e + 1 + 1) ^ 3 ≤ (2 * (e + 1)) ^ 3 := Nat.pow_le_pow_left hle 3
-      _ = 8 * (e + 1) ^ 3 := by ring
-      _ ≤ 8 * p ^ e := Nat.mul_le_mul_left 8 ih
-      _ ≤ p * p ^ e := Nat.mul_le_mul_right _ hp
-      _ = p ^ (e + 1) := (pow_succ' p e).symm
-
-lemma factor_bound (p e : ℕ) (hp : p.Prime) :
-    (e + 1) ^ 3 ≤ (if p < 8 then 8 else 1) * p ^ e := by
-  split_ifs with h
-  · exact (cube_le_eight_two_pow e).trans
-      (Nat.mul_le_mul_left 8 (Nat.pow_le_pow_left hp.two_le e))
-  · simpa using cube_le_prime_pow p e (by omega)
-
-lemma divisor_cube_bound (n : ℕ) : n.divisors.card ^ 3 ≤ 8 ^ 8 * n := by
-  by_cases hn : n = 0
-  · subst n; simp
-  rw [Nat.card_divisors hn, ← Finset.prod_pow]
-  calc
-    ∏ p ∈ n.primeFactors, (n.factorization p + 1) ^ 3
-        ≤ ∏ p ∈ n.primeFactors,
-          (if p < 8 then 8 else 1) * p ^ n.factorization p := by
-      exact prod_le_prod' fun p hp => factor_bound p _ (Nat.prime_of_mem_primeFactors hp)
-    _ = (∏ p ∈ n.primeFactors, if p < 8 then 8 else 1) * n := by
-      rw [Finset.prod_mul_distrib, ← Nat.prod_primeFactors_pow_factorization hn]
-    _ ≤ 8 ^ 8 * n := by
-      apply Nat.mul_le_mul_right
-      have hc : (n.primeFactors.filter (fun p => p < 8)).card ≤ 8 := by
-        calc
-          _ ≤ (Finset.range 8).card := card_le_card (by
-            intro p hp
-            exact mem_range.mpr (mem_filter.mp hp).2)
-          _ = 8 := card_range 8
-      have he : (∏ p ∈ n.primeFactors, if p < 8 then 8 else 1) =
-          8 ^ (n.primeFactors.filter (fun p => p < 8)).card := by
-        simp only [Finset.prod_ite, Finset.prod_const, one_pow, mul_one]
-      rw [he]
-      exact Nat.pow_le_pow_right (by omega) hc
-
-theorem divisor_ratio_tendsto :
-    Tendsto (fun n : ℕ => (n.divisors.card : ℝ) / Real.sqrt n) atTop (𝓝 0) := by
-  apply Metric.tendsto_atTop.mpr
-  intro ε hε
-  let C : ℝ := 8 ^ 8
-  let M : ℝ := C / ε ^ 3
-  obtain ⟨N, hN⟩ := exists_nat_gt (M ^ 2 + 1)
-  refine ⟨N, ?_⟩
-  intro n hn
-  have hnR : (N : ℝ) ≤ n := by exact_mod_cast hn
-  have hnb : M ^ 2 + 1 < (n : ℝ) := hN.trans_le hnR
-  have hnpos : 0 < (n : ℝ) := by nlinarith [sq_nonneg M]
-  have hspos : 0 < Real.sqrt n := Real.sqrt_pos.mpr hnpos
-  have hsq := Real.sq_sqrt hnpos.le
-  have hM : M < Real.sqrt n := by nlinarith [sq_nonneg M]
-  have he3 : 0 < ε ^ 3 := pow_pos hε _
-  have hlarge : C < ε ^ 3 * Real.sqrt n := by
-    have hh := (div_lt_iff₀ he3).mp hM
-    simpa only [mul_comm] using hh
-  have hbound : (n.divisors.card : ℝ) ^ 3 ≤ C * n := by
-    dsimp [C]
-    exact_mod_cast divisor_cube_bound n
-  have hnonneg : 0 ≤ (n.divisors.card : ℝ) / Real.sqrt n := by positivity
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg hnonneg]
-  by_contra hnot
-  have hlow : ε * Real.sqrt n ≤ (n.divisors.card : ℝ) :=
-    (le_div_iff₀ hspos).mp (le_of_not_gt hnot)
-  have hcube := pow_le_pow_left₀ (show 0 ≤ ε * Real.sqrt n by positivity) hlow 3
-  have hmul := mul_lt_mul_of_pos_right hlarge hnpos
-  have hident : (ε * Real.sqrt n) ^ 3 = (ε ^ 3 * Real.sqrt n) * n := by
-    calc
-      _ = (ε ^ 3 * Real.sqrt n) * (Real.sqrt n) ^ 2 := by ring
-      _ = _ := by rw [hsq]
-  rw [hident] at hcube
-  exact (not_lt_of_ge (hbound.trans' hcube)) hmul
-
-end A368207DivisorLimit
-
-
-
 namespace A368207Final
 
 theorem divisor_identity : ∀ n : ℕ, 0 < n → 2 * OMA.S_oeis_a368341.a n = ArithmeticFunction.sigma 1 n + A368207Boundary.q30 n := by
@@ -2510,7 +2329,6 @@ theorem divisor_identity : ∀ n : ℕ, 0 < n → 2 * OMA.S_oeis_a368341.a n = A
   omega
 
 end A368207Final
-
 
 namespace A368207Boundary
 open Finset

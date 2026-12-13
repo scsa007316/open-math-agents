@@ -42,10 +42,10 @@ theorem amp_bounds {a : ℝ} (ha : 0 ≤ a) (ht : a ≤ a₀) :
   unfold amp ampSlope
   norm_num [s,K,abs_le]
   constructor
-  · nlinarith [sq_nonneg a]
+  · grind
   constructor
   · nlinarith [sq_nonneg a]
-  · constructor <;> nlinarith
+  · grind
 
 theorem inner_time_bound {a q : ℝ} (ha : 0 < a) (ht : a ≤ a₀)
     (hq : 0 ≤ q) (hs : q ≤ s) :
@@ -59,9 +59,7 @@ theorem inner_time_bound {a q : ℝ} (ha : 0 < a) (ht : a ≤ a₀)
     linarith
   have hqq : q^2+a ≤ s^2+a₀ := by nlinarith [sq_le_sq' (by linarith : -s ≤ q) hs]
   have hh := mul_le_mul hratio hqq (by positivity) (by norm_num [K])
-  have hinner : 1 - ampSlope a/amp a*(q^2+a) ≤ 1+(2*K/19)*(s^2+a₀) := by
-    rw [neg_div] at hh
-    linarith
+  have hinner : 1 - ampSlope a/amp a*(q^2+a) ≤ 1+(2*K/19)*(s^2+a₀) := by grind
   have hfactor : rate*q/2 ≤ rate*s/2 := by gcongr
   calc
     _ ≤ rate*q/2*(1+(2*K/19)*(s^2+a₀)) :=
@@ -95,14 +93,6 @@ theorem joint_value (a : ℝ) (ha : 0 < a) :
   unfold amp core
   field_simp [show s^2+a ≠ 0 by positivity, show s ≠ 0 by norm_num [s]]
 
-theorem scalar_cap_residual (y U : ℝ) (hy : 0 < y) (hU : U ≤ 20) :
-    -20/y - 20*y + U < 0 := by
-  have hh : 20 < 20/y + 20*y := by
-    field_simp [hy.ne']
-    nlinarith [sq_nonneg (y-1)]
-  rw [neg_div]
-  linarith
-
 theorem inner_margin (h D Z speed : ℝ) (hD : 16*h ≤ D)
     (hZ : Z ≤ 1) (ht : speed ≤ 1) : 2 ≤ 4-16*h+D-Z-speed := by linarith
 
@@ -116,13 +106,6 @@ theorem delayed_margin (a h : ℝ) (ha : 0 ≤ a) (ht : a ≤ a₀) (hh : 0 ≤ 
 theorem outer_margin (q D Z : ℝ) (hq : q ≤ 1)
     (hD : 20-(1-q) ≤ D) (hZ : Z ≤ 20-10*(1-q)) :
     rate*(1-q) ≤ D-Z := by unfold rate; linarith
-
-theorem shell_mass (a q : ℝ) (ha : 0 < a) (ht : a ≤ a₀) (hq : q^2 = a) :
-    9 < amp a * core q a := by
-  have hc := (amp_bounds ha.le ht).1
-  have hhalf : core q a = 1/2 := by unfold core; rw [hq]; field_simp; ring
-  rw [hhalf]
-  linarith
 
 /-- The time lag in the settling equation preserves a quantitative mass floor. -/
 theorem relaxation_lower (B D : ℝ → ℝ) (L T : ℝ) (hL : 0 ≤ L) (hT : 0 ≤ T)
@@ -154,26 +137,6 @@ theorem relaxation_lower (B D : ℝ → ℝ) (L T : ℝ) (hL : 0 ≤ L) (hT : 0 
   have fin : 0 ≤ Real.exp T * ((1+L)*D T-B T) := base.trans hFT
   exact sub_nonneg.mp (nonneg_of_mul_nonneg_right fin (Real.exp_pos T))
 
-/-- At the joining radius U minus the barrier has a downward jump of its slope.
-    Such a point cannot be the first contact from above. -/
-theorem no_min_at_downward_corner (f : ℝ → ℝ) (x left right : ℝ)
-    (hl : HasDerivWithinAt f left (Set.Iio x) x)
-    (hr : HasDerivWithinAt f right (Set.Ioi x) x)
-    (jump : right < left) : ¬ IsLocalMin f x := by
-  intro h
-  have near : ∀ᶠ y in nhds x, f x ≤ f y := h
-  have l : left ≤ 0 := by
-    apply le_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 hl)
-    filter_upwards [near.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with y hy hxy
-    rw [slope_def_field]
-    exact div_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hy) (sub_nonpos.mpr (le_of_lt hxy))
-  have r : 0 ≤ right := by
-    apply ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 hr)
-    filter_upwards [near.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with y hy hxy
-    rw [slope_def_field]
-    exact div_nonneg (sub_nonneg.mpr hy) (sub_nonneg.mpr (le_of_lt hxy))
-  linarith
-
 open Filter MeasureTheory Topology
 
 def width (t : ℝ) : ℝ := a₀ * Real.exp (-rate*t)
@@ -201,20 +164,6 @@ theorem full_mass_at_fixed_radius (q : ℝ) (hq : 0 < q) (U : ℝ → ℝ)
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' _ tendsto_const_nhds hb hm
   simpa [Function.comp_def, initial] using cont.tendsto.comp width_zero
 
-/-- A disk mass bound at every fixed radius gives full weak convergence,
-    without assuming in advance the existence of a subsequential limit. -/
-theorem weak_dirac_of_ball_mass {X : Type*} [MetricSpace X] [MeasurableSpace X]
-    [BorelSpace X] (o : X) (μ : ℕ → ProbabilityMeasure X)
-    (balls : ∀ r > 0, Tendsto (fun n => (μ n : Measure X) (Metric.ball o r))
-      atTop (𝓝 1)) : Tendsto μ atTop (𝓝 (diracProba o)) := by
-  apply tendsto_of_forall_isOpen_le_liminf'
-  intro G hG
-  by_cases ho : o ∈ G
-  · obtain ⟨r,hr,hsub⟩ := Metric.isOpen_iff.mp hG o ho
-    rw [diracProba_toMeasure_apply_of_mem ho, ← (balls r hr).liminf_eq]
-    exact Filter.liminf_le_liminf (Eventually.of_forall fun n => measure_mono (μ := (μ n : Measure X)) hsub) (by isBoundedDefault) (by isBoundedDefault)
-  · simp [diracProba_toMeasure_apply' o hG.measurableSet, ho]
-
 /-- Spatial derivatives of the inner profile on the actual squared-radius coordinate. -/
 theorem core_derivatives (q a : ℝ) (ha : 0 < a) :
     HasDerivAt (fun x => core x a) (2*a*q/(q^2+a)^2) q ∧
@@ -239,9 +188,6 @@ theorem diffusion_value (q a : ℝ) (hq : 0 < q) (ha : 0 < a) :
   ring
 
 end SogaBarrier
-
-
-
 
 end
 end Mod_Barrier
@@ -325,10 +271,7 @@ theorem weighted_comparison {T s k : ℝ} (hT : 0 ≤ T) (hk : 0 < k)
   suffices h : 0 ≤ m by
     exact fun p hp => ⟨h.trans (floors p hp).1, h.trans (floors p hp).2⟩
   by_contra! hneg
-  have interior : ¬ (q=0 ∨ q=1 ∨ t=0) := by
-    intro h
-    obtain ⟨hf,hg⟩ := edges (q,t) hqt h
-    exact (not_le.mpr hneg) (le_min hf hg)
+  have interior : ¬ (q=0 ∨ q=1 ∨ t=0) := by grind
   have qi : q ∈ Ioo (0:ℝ) 1 :=
     ⟨lt_of_le_of_ne hqt.1.1 (fun h => interior (Or.inl h.symm)),
      lt_of_le_of_ne hqt.1.2 (fun h => interior (Or.inr (Or.inl h)))⟩
@@ -478,8 +421,7 @@ theorem radial_mass_barrier {T s k : ℝ} (hT : 0 ≤ T) (hk : 0 < k)
   let G : Field := fun p => V p - D p
   have H : ∀ p ∈ Strip T, 0 ≤ F p ∧ 0 ≤ G p := by
     apply mass_comparison (k := k) (s := s) hT hk F G (hu.sub hb) (hv.sub hd)
-    · intro p hp h
-      exact ⟨sub_nonneg.mpr (edge p hp h).1,sub_nonneg.mpr (edge p hp h).2⟩
+    · grind
     · intro t ht
       obtain ⟨du,l,r,hj,hdu,hl,hr⟩ := join_deriv t ht
       exact ⟨du-l,du-r,by linarith,hdu.hasDerivWithinAt.sub hl,hdu.hasDerivWithinAt.sub hr⟩
@@ -532,9 +474,7 @@ theorem signal_cap {T : ℝ} (hT : 0 ≤ T) (Z U : Field) (hz : ContinuousOn Z (
   suffices h : 0 ≤ F (q,t) by
     exact fun p hp => sub_nonneg.mp (h.trans (hm hp))
   by_contra! hn
-  have interior : ¬ (q=0 ∨ q=1 ∨ t=0) := by
-    intro h
-    exact hn.not_ge (sub_nonneg.mpr (edge (q,t) hqt h))
+  have interior : ¬ (q=0 ∨ q=1 ∨ t=0) := by grind
   have qi : q ∈ Ioo (0:ℝ) 1 :=
     ⟨lt_of_le_of_ne hqt.1.1 (fun h => interior (Or.inl h.symm)),
      lt_of_le_of_ne hqt.1.2 (fun h => interior (Or.inr (Or.inl h)))⟩
@@ -641,29 +581,6 @@ theorem classical_mass_relaxation {r R t : ℝ} (hr : r ≤ R) (ht : 0 < t)
   rw [← sub_div]
   exact hd.div_const Real.pi
 
-/-- The first evolution equation integrated over a disk, before the spatial flux reduction. -/
-theorem classical_mass_diffusion {r R t : ℝ} (hr : r ≤ R) (ht : 0 < t)
-    {u₀ v₀ w₀ : R2 → ℝ} {u v w : R2 → ℝ → ℝ}
-    (h : IsRadialClassicalSolution R u₀ v₀ w₀ u v w) :
-    HasDerivAt (mass u r)
-      ((∫ x in disk r, laplacian (fun y => u y t) x -
-        chemotaxisDiv (fun y => u y t) (fun y => w y t) x) / Real.pi) t := by
-  obtain ⟨cu,_,_,_,_,_,_,_,_,_,_,_,pde,_,_⟩ := h
-  obtain ⟨hc,_,_,_,diff,dc⟩ := cu
-  have hd := diskIntegral_time hr ht u (fun x τ => deriv (u x) τ) hc dc (by
-    intro x hx τ hτ
-    exact (((diff x (ball_subset_closedBall hx)).contDiffAt (Ioi_mem_nhds hτ)).differentiableAt
-      (by norm_num)).hasDerivAt)
-  have eq := setIntegral_congr_fun (μ := (volume : Measure R2))
-    (f := fun x => deriv (u x) t) (g := fun x => laplacian (fun y => u y t) x -
-      chemotaxisDiv (fun y => u y t) (fun y => w y t) x)
-    (measurableSet_ball (x := (0 : R2)) (ε := r))
-    (fun x hx => (pde x (ball_subset_ball hr hx) t ht).1)
-  unfold mass disk at *
-  rw [eq] at hd
-  exact hd.div_const Real.pi
-
-
 private def axis (s : ℝ) : R2 := s • basisVec 0
 
 private theorem norm_axis (s : ℝ) : ‖axis s‖ = |s| := by
@@ -743,7 +660,6 @@ theorem density_from_disk_mass {R q : ℝ} (hq : 0 < q) (hr : Real.sqrt q < R)
   apply ((derivH.const_mul 2).congr_of_eventuallyEq close).congr_deriv
   rw [gx]
   field_simp
-
 
 /-- Squared-radius profile, evaluated on the positive coordinate ray. -/
 def profile (g : R2 → ℝ) (q : ℝ) := g (axis (Real.sqrt q))
@@ -843,7 +759,6 @@ theorem classical_radial_operator {R : ℝ} {g w : R2 → ℝ} (hg : IsRadial R 
   have hs := EuclideanSpace.real_norm_sq_eq x
   rw [Fin.sum_univ_two] at hs
   linear_combination 4 * deriv (fluxCoeff g w) (‖x‖^2) * (hs.symm)
-
 
 private def edgePoint (q : ℝ) := axis (Real.sqrt q)
 
@@ -1280,10 +1195,6 @@ theorem initial_signal_residual {q M e : ℝ} (hq : q ∈ Ioo (0:ℝ) 1)
 
 end SogaDiskMass
 
-
-
-
-
 end
 end Mod_DiskMass
 
@@ -1535,7 +1446,6 @@ theorem classical_signal_cap_of_initial_mass
   have bound := signal_bound_of_increments (classical_pheromone_mass hq ht sol) (inc q hq t ht.le)
   simpa using bound
 
-
 end SogaSignalCap
 end
 end Mod_SignalCap
@@ -1695,7 +1605,7 @@ theorem initial_comparison_for_data {u v w : R2 → ℝ → ℝ}
   have hb := initial_barrier hq
   split_ifs with hqs
   · exact ⟨hb.1,hb.1⟩
-  · exact ⟨hb.2 (le_of_not_ge hqs),hb.2 (le_of_not_ge hqs)⟩
+  · grind
 
 /-- For the explicit data, the registered positive radial classical solution
 alone implies the cap for the precise signal used by the flight equation. -/
@@ -1764,38 +1674,6 @@ private theorem dw {q : ℝ} (hq : 0 ≤ q) :
   dsimp
   field_simp
   ring
-
-private theorem dslope_one : HasDerivAt densityAt 0 1 := by
-  have i := hasDerivAt_id (1:ℝ)
-  have hp : (1+d)^2 ≠ 0 := by have := dpos; positivity
-  have b := (hasDerivAt_const (1:ℝ) (20*(1+d)*d)).div ((i.add_const d).pow 2) hp
-  have c := (((hasDerivAt_const (1:ℝ) (1:ℝ)).sub (i.const_mul 4)).add
-    ((i.pow 2).const_mul 3)).const_mul k
-  apply (b.add c).congr_deriv
-  norm_num [k,d,a₀]
-
-private theorem normal_of_flat_profile {f : ℝ → ℝ} (hf : HasDerivAt f 0 1)
-    {x : R2} (hx : x ∈ boundaryCircle 1) :
-    outwardNormalDeriv 1 (fun y => f (‖y‖^2)) x = 0 := by
-  have hn : ‖x‖ = 1 := by simpa [boundaryCircle, mem_sphere] using hx
-  have hi : (interior (closedDisk 1)).Nonempty :=
-    ⟨0, (isOpen_ball.subset_interior_iff.mpr ball_subset_closedBall) (mem_ball_self (by norm_num : (0:ℝ)<1))⟩
-  have uniq := uniqueDiffOn_convex (convex_closedBall (0:R2) 1) hi
-  have hmem : x ∈ closedDisk 1 := by simp [closedDisk,mem_closedBall,hn] 
-  have h : HasDerivAt f 0 (‖x‖^2) := by simpa [hn] using hf
-  have df := (h.comp_hasFDerivAt x (hasStrictFDerivAt_norm_sq x).hasFDerivAt).hasFDerivWithinAt
-    (s:=closedDisk 1)
-  change (fderivWithin ℝ (f ∘ (fun y : R2 => ‖y‖^2)) (closedDisk 1) x) (1⁻¹ • x) = 0
-  rw [df.fderivWithin (uniq x hmem)]
-  simp
-
-/-- Both normal derivatives are zero in the definition used by the registered statement. -/
-theorem initial_neumann {x : R2} (hx : x ∈ boundaryCircle 1) :
-    outwardNormalDeriv 1 density x = 0 ∧ outwardNormalDeriv 1 pheromone x = 0 := by
-  constructor
-  · exact normal_of_flat_profile dslope_one hx
-  · apply normal_of_flat_profile (f:=pheromoneAt) _ hx
-    simpa using (dw (q:=1) (by norm_num))
 
 /-- The data are smooth across the entire closed disk. -/
 theorem regular_data : ContDiff ℝ ⊤ density ∧ ContDiff ℝ ⊤ pheromone := by
@@ -1910,7 +1788,7 @@ theorem initial_comparison_for_data {u v w : R2 → ℝ → ℝ}
   have hb := initial_barrier hq
   split_ifs with hqs
   · exact ⟨hb.1,hb.1⟩
-  · exact ⟨hb.2 (le_of_not_ge hqs),hb.2 (le_of_not_ge hqs)⟩
+  · grind
 
 /-- For the explicit data, the registered positive radial classical solution
 alone implies the cap for the precise signal used by the flight equation. -/
@@ -1934,7 +1812,6 @@ theorem signal_cap_for_data {u v w : R2 → ℝ → ℝ}
     rw [ew.deriv.deriv_eq, iv q hq.2.le, disk_population hq.1.le, initial_curvature hq]
 
 end SogaCompatibleData
-
 
 end
 end Mod_CompatibleData
@@ -2341,11 +2218,7 @@ theorem grows (sol : IsRadialClassicalSolution 1 density density pheromone u v w
   let r := Real.sqrt q
   have rp : 0 < r := Real.sqrt_pos.mpr qp
   have r1 : r ≤ 1 := Real.sqrt_le_one.mpr q1
-  have ub : q*|M| ≤ 1 := by
-    unfold q
-    rw [div_mul_eq_mul_div]
-    apply (div_le_iff₀ hp).mpr
-    linarith
+  have ub : q*|M| ≤ 1 := by grind
   have hi := (disk_limit sol rp r1).eventually (eventually_gt_nhds
     (show Real.pi < 20*Real.pi by linarith [Real.pi_pos]))
   obtain ⟨t,ht,hT,hp'⟩ := (hi.and ((eventually_gt_atTop T).and (eventually_gt_atTop (0:ℝ)))).exists
@@ -2433,29 +2306,7 @@ theorem classical_concentration {u v w : R2 → ℝ → ℝ}
   intro ξ cξ
   simpa only [zero_mul,integral_zero,add_zero,Function.comp_def] using (test_limit sol ξ cξ).comp lim
 
-/-- With global existence for the compatible data, the conclusion is literally the registered main statement. -/
-theorem target_of_existence
-    (h : ∃ u v w : R2 → ℝ → ℝ, IsRadialClassicalSolution 1 density density pheromone u v w) :
-    ∃ (R : ℝ), 0 < R ∧
-    ∃ (u₀ v₀ w₀ : R2 → ℝ) (u v w : R2 → ℝ → ℝ),
-      IsValidRadialInitialData R u₀ v₀ w₀ ∧
-      IsRadialClassicalSolution R u₀ v₀ w₀ u v w ∧
-      IsGrowUp R u ∧
-      ∃ (t : ℕ → ℝ) (m : ℝ) (f : R2 → ℝ),
-        (∀ k, 0 < t k) ∧
-        Tendsto t atTop atTop ∧
-        8 * Real.pi < m ∧
-        IntegrableOn f (disk R) volume ∧
-        ContinuousOn f (closedDisk R \ {0}) ∧
-        (∀ x ∈ disk R, 0 ≤ f x) ∧
-        WeakStarConcentratesAtOrigin R u t m f := by
-  obtain ⟨u,v,w,sol⟩ := h
-  obtain ⟨gu,pt,tt,gt,weak⟩ := classical_concentration sol
-  exact ⟨1,by norm_num,density,density,pheromone,u,v,w,valid_data,sol,gu,times,20*Real.pi,
-    fun _ => 0,pt,tt,gt,integrable_zero _ _ _,continuousOn_const,fun _ _ => le_rfl,weak⟩
-
 end SogaConcentration
-
 
 end
 end Mod_Concentration

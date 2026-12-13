@@ -1,8 +1,9 @@
 import OMAReductions.R_oeis_a225400_R1
 import Mathlib
+set_option maxRecDepth 8192 in
+section
 
 /-! Finite proof of A225400 for all counts from 0 through 100.
-Credit: @ordinarybob (Solver B).
 
 Take a divisor B of M = 72,201,776,446,800, the least common multiple of
 1 through 31. If Q and P = 2BQ-1 are prime and Q > 2B+1, a proper
@@ -156,12 +157,8 @@ lemma PrimeTree.found (t : PrimeTree) (f : Entry → Bool) (ha : t.allP f=true)
     obtain ⟨hl,hd⟩ := Bool.and_eq_true_iff.mp hh
     simp only [PrimeTree.find] at hc
     split at hc
-    · rename_i eq
-      cases hc
-      exact ⟨eq.symm,hd⟩
-    · split at hc
-      · exact ihl hl hc
-      · exact ihr hr hc
+    · grind
+    · grind
 
 def available (tree : PrimeTree) (n : ℕ) : Bool :=
   if n≤3000 then decide n.Prime else (tree.find n).isSome
@@ -177,7 +174,7 @@ theorem tree_sound (t : PrimeTree) (numerical : t.allP Entry.test=true)
     intro member
     unfold available at member
     split at member
-    · exact of_decide_eq_true member
+    · grind
     · cases e : t.find n with
       | none => simp [e] at member
       | some c =>
@@ -383,318 +380,192 @@ def center_62 : Entry := ⟨43316743,9127,23198115,[(9127,1)]⟩
 def branch_62 := PrimeTree.fork branch_30 center_62 branch_61
 
 def primeIndex := branch_62
-set_option maxRecDepth 8192 in
 theorem branch_0_numerical : branch_0.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_1_numerical : branch_1.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_2_numerical : branch_2.allP Entry.test=true :=
   @forkOK branch_0 branch_1 center_2 Entry.test branch_0_numerical (by decide +kernel) branch_1_numerical
-set_option maxRecDepth 8192 in
 theorem branch_3_numerical : branch_3.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_4_numerical : branch_4.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_5_numerical : branch_5.allP Entry.test=true :=
   @forkOK branch_3 branch_4 center_5 Entry.test branch_3_numerical (by decide +kernel) branch_4_numerical
-set_option maxRecDepth 8192 in
 theorem branch_6_numerical : branch_6.allP Entry.test=true :=
   @forkOK branch_2 branch_5 center_6 Entry.test branch_2_numerical (by decide +kernel) branch_5_numerical
-set_option maxRecDepth 8192 in
 theorem branch_7_numerical : branch_7.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_8_numerical : branch_8.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_9_numerical : branch_9.allP Entry.test=true :=
   @forkOK branch_7 branch_8 center_9 Entry.test branch_7_numerical (by decide +kernel) branch_8_numerical
-set_option maxRecDepth 8192 in
 theorem branch_10_numerical : branch_10.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_11_numerical : branch_11.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_12_numerical : branch_12.allP Entry.test=true :=
   @forkOK branch_10 branch_11 center_12 Entry.test branch_10_numerical (by decide +kernel) branch_11_numerical
-set_option maxRecDepth 8192 in
 theorem branch_13_numerical : branch_13.allP Entry.test=true :=
   @forkOK branch_9 branch_12 center_13 Entry.test branch_9_numerical (by decide +kernel) branch_12_numerical
-set_option maxRecDepth 8192 in
 theorem branch_14_numerical : branch_14.allP Entry.test=true :=
   @forkOK branch_6 branch_13 center_14 Entry.test branch_6_numerical (by decide +kernel) branch_13_numerical
-set_option maxRecDepth 8192 in
 theorem branch_15_numerical : branch_15.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_16_numerical : branch_16.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_17_numerical : branch_17.allP Entry.test=true :=
   @forkOK branch_15 branch_16 center_17 Entry.test branch_15_numerical (by decide +kernel) branch_16_numerical
-set_option maxRecDepth 8192 in
 theorem branch_18_numerical : branch_18.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_19_numerical : branch_19.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_20_numerical : branch_20.allP Entry.test=true :=
   @forkOK branch_18 branch_19 center_20 Entry.test branch_18_numerical (by decide +kernel) branch_19_numerical
-set_option maxRecDepth 8192 in
 theorem branch_21_numerical : branch_21.allP Entry.test=true :=
   @forkOK branch_17 branch_20 center_21 Entry.test branch_17_numerical (by decide +kernel) branch_20_numerical
-set_option maxRecDepth 8192 in
 theorem branch_22_numerical : branch_22.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_23_numerical : branch_23.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_24_numerical : branch_24.allP Entry.test=true :=
   @forkOK branch_22 branch_23 center_24 Entry.test branch_22_numerical (by decide +kernel) branch_23_numerical
-set_option maxRecDepth 8192 in
 theorem branch_25_numerical : branch_25.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_26_numerical : branch_26.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_27_numerical : branch_27.allP Entry.test=true :=
   @forkOK branch_25 branch_26 center_27 Entry.test branch_25_numerical (by decide +kernel) branch_26_numerical
-set_option maxRecDepth 8192 in
 theorem branch_28_numerical : branch_28.allP Entry.test=true :=
   @forkOK branch_24 branch_27 center_28 Entry.test branch_24_numerical (by decide +kernel) branch_27_numerical
-set_option maxRecDepth 8192 in
 theorem branch_29_numerical : branch_29.allP Entry.test=true :=
   @forkOK branch_21 branch_28 center_29 Entry.test branch_21_numerical (by decide +kernel) branch_28_numerical
-set_option maxRecDepth 8192 in
 theorem branch_30_numerical : branch_30.allP Entry.test=true :=
   @forkOK branch_14 branch_29 center_30 Entry.test branch_14_numerical (by decide +kernel) branch_29_numerical
-set_option maxRecDepth 8192 in
 theorem branch_31_numerical : branch_31.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_32_numerical : branch_32.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_33_numerical : branch_33.allP Entry.test=true :=
   @forkOK branch_31 branch_32 center_33 Entry.test branch_31_numerical (by decide +kernel) branch_32_numerical
-set_option maxRecDepth 8192 in
 theorem branch_34_numerical : branch_34.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_35_numerical : branch_35.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_36_numerical : branch_36.allP Entry.test=true :=
   @forkOK branch_34 branch_35 center_36 Entry.test branch_34_numerical (by decide +kernel) branch_35_numerical
-set_option maxRecDepth 8192 in
 theorem branch_37_numerical : branch_37.allP Entry.test=true :=
   @forkOK branch_33 branch_36 center_37 Entry.test branch_33_numerical (by decide +kernel) branch_36_numerical
-set_option maxRecDepth 8192 in
 theorem branch_38_numerical : branch_38.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_39_numerical : branch_39.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_40_numerical : branch_40.allP Entry.test=true :=
   @forkOK branch_38 branch_39 center_40 Entry.test branch_38_numerical (by decide +kernel) branch_39_numerical
-set_option maxRecDepth 8192 in
 theorem branch_41_numerical : branch_41.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_42_numerical : branch_42.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_43_numerical : branch_43.allP Entry.test=true :=
   @forkOK branch_41 branch_42 center_43 Entry.test branch_41_numerical (by decide +kernel) branch_42_numerical
-set_option maxRecDepth 8192 in
 theorem branch_44_numerical : branch_44.allP Entry.test=true :=
   @forkOK branch_40 branch_43 center_44 Entry.test branch_40_numerical (by decide +kernel) branch_43_numerical
-set_option maxRecDepth 8192 in
 theorem branch_45_numerical : branch_45.allP Entry.test=true :=
   @forkOK branch_37 branch_44 center_45 Entry.test branch_37_numerical (by decide +kernel) branch_44_numerical
-set_option maxRecDepth 8192 in
 theorem branch_46_numerical : branch_46.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_47_numerical : branch_47.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_48_numerical : branch_48.allP Entry.test=true :=
   @forkOK branch_46 branch_47 center_48 Entry.test branch_46_numerical (by decide +kernel) branch_47_numerical
-set_option maxRecDepth 8192 in
 theorem branch_49_numerical : branch_49.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_50_numerical : branch_50.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_51_numerical : branch_51.allP Entry.test=true :=
   @forkOK branch_49 branch_50 center_51 Entry.test branch_49_numerical (by decide +kernel) branch_50_numerical
-set_option maxRecDepth 8192 in
 theorem branch_52_numerical : branch_52.allP Entry.test=true :=
   @forkOK branch_48 branch_51 center_52 Entry.test branch_48_numerical (by decide +kernel) branch_51_numerical
-set_option maxRecDepth 8192 in
 theorem branch_53_numerical : branch_53.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_54_numerical : branch_54.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_55_numerical : branch_55.allP Entry.test=true :=
   @forkOK branch_53 branch_54 center_55 Entry.test branch_53_numerical (by decide +kernel) branch_54_numerical
-set_option maxRecDepth 8192 in
 theorem branch_56_numerical : branch_56.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_57_numerical : branch_57.allP Entry.test=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_58_numerical : branch_58.allP Entry.test=true :=
   @forkOK branch_56 branch_57 center_58 Entry.test branch_56_numerical (by decide +kernel) branch_57_numerical
-set_option maxRecDepth 8192 in
 theorem branch_59_numerical : branch_59.allP Entry.test=true :=
   @forkOK branch_55 branch_58 center_59 Entry.test branch_55_numerical (by decide +kernel) branch_58_numerical
-set_option maxRecDepth 8192 in
 theorem branch_60_numerical : branch_60.allP Entry.test=true :=
   @forkOK branch_52 branch_59 center_60 Entry.test branch_52_numerical (by decide +kernel) branch_59_numerical
-set_option maxRecDepth 8192 in
 theorem branch_61_numerical : branch_61.allP Entry.test=true :=
   @forkOK branch_45 branch_60 center_61 Entry.test branch_45_numerical (by decide +kernel) branch_60_numerical
-set_option maxRecDepth 8192 in
 theorem branch_62_numerical : branch_62.allP Entry.test=true :=
   @forkOK branch_30 branch_61 center_62 Entry.test branch_30_numerical (by decide +kernel) branch_61_numerical
-set_option maxRecDepth 8192 in
 theorem branch_0_links : branch_0.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_1_links : branch_1.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_2_links : branch_2.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_0 branch_1 center_2 (Entry.linked primeIndex) branch_0_links (by decide +kernel) branch_1_links
-set_option maxRecDepth 8192 in
 theorem branch_3_links : branch_3.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_4_links : branch_4.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_5_links : branch_5.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_3 branch_4 center_5 (Entry.linked primeIndex) branch_3_links (by decide +kernel) branch_4_links
-set_option maxRecDepth 8192 in
 theorem branch_6_links : branch_6.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_2 branch_5 center_6 (Entry.linked primeIndex) branch_2_links (by decide +kernel) branch_5_links
-set_option maxRecDepth 8192 in
 theorem branch_7_links : branch_7.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_8_links : branch_8.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_9_links : branch_9.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_7 branch_8 center_9 (Entry.linked primeIndex) branch_7_links (by decide +kernel) branch_8_links
-set_option maxRecDepth 8192 in
 theorem branch_10_links : branch_10.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_11_links : branch_11.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_12_links : branch_12.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_10 branch_11 center_12 (Entry.linked primeIndex) branch_10_links (by decide +kernel) branch_11_links
-set_option maxRecDepth 8192 in
 theorem branch_13_links : branch_13.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_9 branch_12 center_13 (Entry.linked primeIndex) branch_9_links (by decide +kernel) branch_12_links
-set_option maxRecDepth 8192 in
 theorem branch_14_links : branch_14.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_6 branch_13 center_14 (Entry.linked primeIndex) branch_6_links (by decide +kernel) branch_13_links
-set_option maxRecDepth 8192 in
 theorem branch_15_links : branch_15.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_16_links : branch_16.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_17_links : branch_17.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_15 branch_16 center_17 (Entry.linked primeIndex) branch_15_links (by decide +kernel) branch_16_links
-set_option maxRecDepth 8192 in
 theorem branch_18_links : branch_18.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_19_links : branch_19.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_20_links : branch_20.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_18 branch_19 center_20 (Entry.linked primeIndex) branch_18_links (by decide +kernel) branch_19_links
-set_option maxRecDepth 8192 in
 theorem branch_21_links : branch_21.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_17 branch_20 center_21 (Entry.linked primeIndex) branch_17_links (by decide +kernel) branch_20_links
-set_option maxRecDepth 8192 in
 theorem branch_22_links : branch_22.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_23_links : branch_23.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_24_links : branch_24.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_22 branch_23 center_24 (Entry.linked primeIndex) branch_22_links (by decide +kernel) branch_23_links
-set_option maxRecDepth 8192 in
 theorem branch_25_links : branch_25.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_26_links : branch_26.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_27_links : branch_27.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_25 branch_26 center_27 (Entry.linked primeIndex) branch_25_links (by decide +kernel) branch_26_links
-set_option maxRecDepth 8192 in
 theorem branch_28_links : branch_28.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_24 branch_27 center_28 (Entry.linked primeIndex) branch_24_links (by decide +kernel) branch_27_links
-set_option maxRecDepth 8192 in
 theorem branch_29_links : branch_29.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_21 branch_28 center_29 (Entry.linked primeIndex) branch_21_links (by decide +kernel) branch_28_links
-set_option maxRecDepth 8192 in
 theorem branch_30_links : branch_30.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_14 branch_29 center_30 (Entry.linked primeIndex) branch_14_links (by decide +kernel) branch_29_links
-set_option maxRecDepth 8192 in
 theorem branch_31_links : branch_31.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_32_links : branch_32.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_33_links : branch_33.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_31 branch_32 center_33 (Entry.linked primeIndex) branch_31_links (by decide +kernel) branch_32_links
-set_option maxRecDepth 8192 in
 theorem branch_34_links : branch_34.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_35_links : branch_35.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_36_links : branch_36.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_34 branch_35 center_36 (Entry.linked primeIndex) branch_34_links (by decide +kernel) branch_35_links
-set_option maxRecDepth 8192 in
 theorem branch_37_links : branch_37.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_33 branch_36 center_37 (Entry.linked primeIndex) branch_33_links (by decide +kernel) branch_36_links
-set_option maxRecDepth 8192 in
 theorem branch_38_links : branch_38.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_39_links : branch_39.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_40_links : branch_40.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_38 branch_39 center_40 (Entry.linked primeIndex) branch_38_links (by decide +kernel) branch_39_links
-set_option maxRecDepth 8192 in
 theorem branch_41_links : branch_41.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_42_links : branch_42.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_43_links : branch_43.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_41 branch_42 center_43 (Entry.linked primeIndex) branch_41_links (by decide +kernel) branch_42_links
-set_option maxRecDepth 8192 in
 theorem branch_44_links : branch_44.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_40 branch_43 center_44 (Entry.linked primeIndex) branch_40_links (by decide +kernel) branch_43_links
-set_option maxRecDepth 8192 in
 theorem branch_45_links : branch_45.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_37 branch_44 center_45 (Entry.linked primeIndex) branch_37_links (by decide +kernel) branch_44_links
-set_option maxRecDepth 8192 in
 theorem branch_46_links : branch_46.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_47_links : branch_47.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_48_links : branch_48.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_46 branch_47 center_48 (Entry.linked primeIndex) branch_46_links (by decide +kernel) branch_47_links
-set_option maxRecDepth 8192 in
 theorem branch_49_links : branch_49.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_50_links : branch_50.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_51_links : branch_51.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_49 branch_50 center_51 (Entry.linked primeIndex) branch_49_links (by decide +kernel) branch_50_links
-set_option maxRecDepth 8192 in
 theorem branch_52_links : branch_52.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_48 branch_51 center_52 (Entry.linked primeIndex) branch_48_links (by decide +kernel) branch_51_links
-set_option maxRecDepth 8192 in
 theorem branch_53_links : branch_53.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_54_links : branch_54.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_55_links : branch_55.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_53 branch_54 center_55 (Entry.linked primeIndex) branch_53_links (by decide +kernel) branch_54_links
-set_option maxRecDepth 8192 in
 theorem branch_56_links : branch_56.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_57_links : branch_57.allP (Entry.linked primeIndex)=true := by decide +kernel
-set_option maxRecDepth 8192 in
 theorem branch_58_links : branch_58.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_56 branch_57 center_58 (Entry.linked primeIndex) branch_56_links (by decide +kernel) branch_57_links
-set_option maxRecDepth 8192 in
 theorem branch_59_links : branch_59.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_55 branch_58 center_59 (Entry.linked primeIndex) branch_55_links (by decide +kernel) branch_58_links
-set_option maxRecDepth 8192 in
 theorem branch_60_links : branch_60.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_52 branch_59 center_60 (Entry.linked primeIndex) branch_52_links (by decide +kernel) branch_59_links
-set_option maxRecDepth 8192 in
 theorem branch_61_links : branch_61.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_45 branch_60 center_61 (Entry.linked primeIndex) branch_45_links (by decide +kernel) branch_60_links
-set_option maxRecDepth 8192 in
 theorem branch_62_links : branch_62.allP (Entry.linked primeIndex)=true :=
   @forkOK branch_30 branch_61 center_62 (Entry.linked primeIndex) branch_30_links (by decide +kernel) branch_61_links
 theorem certified_prime : ∀ p : ℕ, available primeIndex p=true → p.Prime :=
@@ -707,7 +578,7 @@ open OMA.S_oeis_a225400
 lemma twice_tri (k : ℕ) : 2*tri k=k*(k+1) := by
   have even : 2∣k*(k+1) := by
     by_cases h : 2∣k
-    · exact dvd_mul_of_dvd_left h _
+    · grind
     · exact dvd_mul_of_dvd_right (by omega : 2∣k+1) _
   exact Nat.mul_div_cancel' even
 
@@ -756,9 +627,7 @@ theorem divisor_transfer {B Q P k : ℕ} (bp : 0<B) (qp : Q.Prime) (pp : P.Prime
       have h' := (Nat.mul_dvd_mul_iff_right pp.pos).mp dv
       have one : B*Q-1∣1 := by
         have d1 := Nat.dvd_sub h' (dvd_refl (B*Q-1))
-        have val : B*Q-(B*Q-1)=1 := by
-          have pos := Nat.mul_pos bp qp.pos
-          omega
+        have val : B*Q-(B*Q-1)=1 := by grind
         rwa [val] at d1
       have bound := Nat.le_of_dvd (by decide : 0<1) one
       have qq : Q≤B*Q := Nat.le_mul_of_pos_left Q bp
@@ -779,8 +648,7 @@ theorem divisor_transfer {B Q P k : ℕ} (bp : 0<B) (qp : Q.Prime) (pp : P.Prime
 end SolverBTriangular
 
 namespace SolverBTriangular
-
-abbrev Factor := ℕ × ℕ
+export SolverBOrderCertificates (Factor)
 
 def fprod : List Factor → ℕ
   | [] => 1
@@ -826,6 +694,7 @@ lemma whole_factors (ts : List Factor) (pr : ∀ t ∈ ts,t.1.Prime) {d : ℕ} (
 end SolverBTriangular
 
 namespace SolverBTriangular
+export SolverBOrderCertificates (Factor)
 open OMA.S_oeis_a225400
 
 def master : ℕ := 72201776446800
@@ -843,53 +712,37 @@ def covers (d : ℕ) := if tri (backIndex d)=d ∧ 1<backIndex d then indices.co
 def rightOK (x : ℕ) := rightVals.all (fun y => covers (x*y))
 
 def left_0 : List ℕ := [1,5,25,3]
-set_option maxRecDepth 8192 in
 theorem scan_0 : left_0.all rightOK=true := by decide +kernel
 def left_1 : List ℕ := [15,75,9,45]
-set_option maxRecDepth 8192 in
 theorem scan_1 : left_1.all rightOK=true := by decide +kernel
 def left_2 : List ℕ := [225,27,135,675]
-set_option maxRecDepth 8192 in
 theorem scan_2 : left_2.all rightOK=true := by decide +kernel
 def left_3 : List ℕ := [2,10,50,6]
-set_option maxRecDepth 8192 in
 theorem scan_3 : left_3.all rightOK=true := by decide +kernel
 def left_4 : List ℕ := [30,150,18,90]
-set_option maxRecDepth 8192 in
 theorem scan_4 : left_4.all rightOK=true := by decide +kernel
 def left_5 : List ℕ := [450,54,270,1350]
-set_option maxRecDepth 8192 in
 theorem scan_5 : left_5.all rightOK=true := by decide +kernel
 def left_6 : List ℕ := [4,20,100,12]
-set_option maxRecDepth 8192 in
 theorem scan_6 : left_6.all rightOK=true := by decide +kernel
 def left_7 : List ℕ := [60,300,36,180]
-set_option maxRecDepth 8192 in
 theorem scan_7 : left_7.all rightOK=true := by decide +kernel
 def left_8 : List ℕ := [900,108,540,2700]
-set_option maxRecDepth 8192 in
 theorem scan_8 : left_8.all rightOK=true := by decide +kernel
 def left_9 : List ℕ := [8,40,200,24]
-set_option maxRecDepth 8192 in
 theorem scan_9 : left_9.all rightOK=true := by decide +kernel
 def left_10 : List ℕ := [120,600,72,360]
-set_option maxRecDepth 8192 in
 theorem scan_10 : left_10.all rightOK=true := by decide +kernel
 def left_11 : List ℕ := [1800,216,1080,5400]
-set_option maxRecDepth 8192 in
 theorem scan_11 : left_11.all rightOK=true := by decide +kernel
 def left_12 : List ℕ := [16,80,400,48]
-set_option maxRecDepth 8192 in
 theorem scan_12 : left_12.all rightOK=true := by decide +kernel
 def left_13 : List ℕ := [240,1200,144,720]
-set_option maxRecDepth 8192 in
 theorem scan_13 : left_13.all rightOK=true := by decide +kernel
 def left_14 : List ℕ := [3600,432,2160,10800]
-set_option maxRecDepth 8192 in
 theorem scan_14 : left_14.all rightOK=true := by decide +kernel
 def leftVals := left_0 ++ left_1 ++ left_2 ++ left_3 ++ left_4 ++ left_5 ++ left_6 ++ left_7 ++ left_8 ++ left_9 ++ left_10 ++ left_11 ++ left_12 ++ left_13 ++ left_14
-lemma appendOK {xs ys : List ℕ} (hx : xs.all rightOK=true) (hy : ys.all rightOK=true) : (xs++ys).all rightOK=true := by
-  simp only [List.all_append,hx,hy,Bool.true_and]
+lemma appendOK {xs ys : List ℕ} (hx : xs.all rightOK=true) (hy : ys.all rightOK=true) : (xs++ys).all rightOK=true := by grind
 theorem scans : leftVals.all rightOK=true := (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK (appendOK scan_0 scan_1) scan_2) scan_3) scan_4) scan_5) scan_6) scan_7) scan_8) scan_9) scan_10) scan_11) scan_12) scan_13) scan_14)
 theorem leftEq : leftVals=factorDivs leftFs := by decide +kernel
 theorem rightEq : rightVals=factorDivs rightFs := by decide +kernel
@@ -929,6 +782,7 @@ theorem count_transfer {B Q P : ℕ} (bp : 0<B) (qp : Q.Prime) (pp : P.Prime)
 end SolverBTriangular
 
 namespace SolverBTriangular
+export SolverBOrderCertificates (Factor)
 open OMA.S_oeis_a225400 SolverBTriangularPrimes
 structure Witness where
   target : ℕ
@@ -1041,7 +895,6 @@ def witnessOK (w : Witness) :=
   (available primeIndex w.q && available primeIndex w.p) &&
   decide (0<w.divisor ∧ 2*w.divisor+1<w.q ∧ w.p+1=2*(w.divisor*w.q) ∧
     w.divisor∣master ∧ (selected w.divisor).length=w.target)
-set_option maxRecDepth 8192 in
 theorem allWitnesses : witnesses.all witnessOK=true := by decide +kernel
 theorem coverage : witnesses.map Witness.target=List.range 101 := by decide +kernel
 theorem finite_counts (n : ℕ) (hi : n ≤ 100) : ∃ m : ℕ, A225399 m=n := by
