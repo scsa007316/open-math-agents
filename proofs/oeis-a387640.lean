@@ -27,7 +27,7 @@ private lemma terms_reverse_getD_of_le (k m n : ℕ) (hkm : k ≤ m) (hn : n < k
     have hle : k ≤ m := hkm
     rw [terms_reverse_getD_eq m n (by omega), ih]
 
-private lemma A386482_eq_getD {n k : ℕ} (hn : 1 ≤ n) (hk : n ≤ k + 2) :
+private lemma A386482_eq_getD {n k : ℕ} (hn : 1 ≤ n) (hk : n ≤ k + 2 := by omega) :
     A386482 n = (terms k).reverse.getD (n - 1) 0 := by
   unfold A386482
   by_cases h : k ≤ n
@@ -35,15 +35,15 @@ private lemma A386482_eq_getD {n k : ℕ} (hn : 1 ≤ n) (hk : n ≤ k + 2) :
   · exact (terms_reverse_getD_of_le n k (n - 1) (by omega) (by omega)).symm
 
 private lemma A386482_one : A386482 1 = 1 := by
-  rw [A386482_eq_getD (k := 0) (by omega) (by omega)]
+  rw [A386482_eq_getD (k := 0) (by omega)]
   rfl
 
 private lemma A386482_two : A386482 2 = 2 := by
-  rw [A386482_eq_getD (k := 0) (by omega) (by omega)]
+  rw [A386482_eq_getD (k := 0) (by omega)]
   rfl
 
 private lemma A386482_succ_add_two (k : ℕ) : A386482 (k + 3) = next (terms k) := by
-  rw [A386482_eq_getD (k := k + 1) (by omega) (by omega)]
+  rw [A386482_eq_getD (k := k + 1) (by omega)]
   rw [terms_reverse_append]
   have hlen : (terms k).reverse.length = k + 2 := by simp [terms_length]
   simp [List.getD_eq_getElem?_getD, List.getElem?_append_right (le_of_eq hlen), hlen]
@@ -66,7 +66,7 @@ private lemma mem_terms_iff (k x : ℕ) :
     rcases hx with ⟨j, hj, rfl⟩
     have hlen : (terms k).reverse.length = k + 2 := by simp [terms_length]
     refine ⟨j + 1, by omega, by omega, ?_⟩
-    rw [A386482_eq_getD (k := k) (by omega) (by omega)]
+    rw [A386482_eq_getD (k := k) (by omega)]
     simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]
   · rintro ⟨i, hi1, hi2, rfl⟩
     rw [A386482_eq_getD hi1 hi2]
@@ -222,38 +222,6 @@ private lemma even_descent_block {s m u : ℕ} (hs : 2 ≤ s) (hum : u ≤ m) (h
           rw [ih e (by omega) (by omega)]
           omega)
       rw [hstep, show m - d - 1 = m - (d + 1) by omega]
-
-private lemma even_appears_le {M : ℕ} (hM : ∃ t, 1 ≤ t ∧ A386482 t = 2 * M) :
-    ∀ j : ℕ, 1 ≤ j → j ≤ M → ∃ t, 1 ≤ t ∧ A386482 t = 2 * j := by
-  intro j hj1 hjM
-  by_contra hno
-  push Not at hno
-  let S : Set ℕ := {t | 1 ≤ t ∧ ∃ m : ℕ, j < m ∧ A386482 t = 2 * m}
-  have hSne : S.Nonempty := by
-    rcases hM with ⟨t, ht1, ht2⟩
-    have hjlt : j < M := by
-      rcases lt_or_eq_of_le hjM with hlt | rfl
-      · exact hlt
-      · exact False.elim (hno t ht1 ht2)
-    exact ⟨t, ht1, M, hjlt, ht2⟩
-  let s := sInf S
-  have hs_mem : s ∈ S := Nat.sInf_mem hSne
-  rcases hs_mem with ⟨hs1, m, hjm, hcur⟩
-  have hs2 : 2 ≤ s := by
-    by_contra hlt
-    have hs_eq : s = 1 := by omega
-    rw [hs_eq, A386482_one] at hcur
-    omega
-  have hunused : ∀ r : ℕ, j ≤ r → r < m → ∀ i : ℕ, 1 ≤ i → i < s → A386482 i ≠ 2 * r := by
-    intro r hr1 hr2 i hi1 his heq
-    by_cases hrj : r = j
-    · subst hrj; exact hno i hi1 heq
-    · have hiS : i ∈ S := ⟨hi1, r, by omega, heq⟩
-      exact absurd (Nat.sInf_le hiS) (by omega)
-  have hdesc := even_descent_block hs2 (by omega) hj1 hcur hunused (m - j) (le_refl _)
-  have hsub : m - (m - j) = j := by omega
-  rw [hsub] at hdesc
-  exact hno (s + (m - j)) (by omega) hdesc
 
 private lemma even_block_exists {x : ℕ} (hx : 2 ≤ x)
     (hex : ∃ t, 1 ≤ t ∧ A386482 t = 2 * x) :
@@ -496,20 +464,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a387640.main := by
       (Set.finite_le_nat L).subset fun q h => by change q ≤ L; rcases h.2 with rfl | hlt <;> omega
     have hfin_block : P_block.Finite :=
       (Set.finite_le_nat M).subset fun _ h => h.2.2.2
-    have hdisj : Disjoint P_below P_block := by
-      rw [Set.disjoint_left]
-      rintro q ⟨_, hq2 | hqL⟩ ⟨_, hgt2, hgeL, _⟩ <;> omega
+    have hdisj : Disjoint P_below P_block := by grind
     have hunion : P_below ∪ P_block = {q : ℕ | q.Prime ∧ q ≤ M} := by
       ext q
       simp only [Set.mem_union, Set.mem_setOf_eq, P_below, P_block]
       constructor
-      · rintro (⟨hq, rfl | hqL⟩ | ⟨hq, _, _, hqM⟩)
-        · exact ⟨hq, by omega⟩
-        · exact ⟨hq, by omega⟩
-        · exact ⟨hq, hqM⟩
+      · grind
       · rintro ⟨hq, hqM⟩
         by_cases hq2 : q = 2
-        · exact Or.inl ⟨hq, Or.inl hq2⟩
+        · grind
         · by_cases hqL : q < L
           · exact Or.inl ⟨hq, Or.inr hqL⟩
           · exact Or.inr ⟨hq, by have := hq.two_le; omega, by omega, hqM⟩
@@ -564,9 +527,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a387640.main := by
             have hfq := (hblock_firstIdx q hq_blk).2
             have hyM := hy.2.2.2
             refine ⟨hq_blk, ?_⟩
-            rcases hord with hlt | ⟨heq, hltq⟩
-            · omega
-            · omega
+            rcases hord with hlt | ⟨heq, hltq⟩ <;> omega
         · rintro (hq_b | ⟨hq_blk, hyq⟩)
           · obtain ⟨happ_q, hlt_s⟩ := hbelow_lt q hq_b
             have hfy := (hblock_firstIdx y hy).2

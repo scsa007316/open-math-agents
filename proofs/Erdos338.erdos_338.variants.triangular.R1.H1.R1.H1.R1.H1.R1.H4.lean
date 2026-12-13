@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos338_erdos_338_variants_triangular_R1_H1_R1_H1_R1_H1_R1
 
-/-! The quaternion model, eigenline count, and eight representatives per line are adapted from @ysanatomic (Yordan), merged Tunnell even-twist proof 3112a07, via @marcusbuffett in the merged Erdős 338 squares proof. We apply them to conjugation of trace-zero quaternions to count primitive ternary representations. -/
+/-! The quaternion model, eigenline count, and eight representatives per line are adapted from  (Yordan), merged Tunnell even-twist proof 3112a07, via  in the merged Erdős 338 squares proof. We apply them to conjugation of trace-zero quaternions to count primitive ternary representations. -/
 
 section
 
@@ -10,12 +10,9 @@ namespace TunnellQuaternion
 
 open Finset Quaternion
 
-
 abbrev QInt := Quaternion ℤ
 
 lemma normSq_mk (a b c d : ℤ) : Quaternion.normSq (⟨a,b,c,d⟩:QInt) = a^2+b^2+c^2+d^2 := Quaternion.normSq_def' _
-
-lemma neg_mk (a b c d : ℤ) : -(⟨a,b,c,d⟩:QInt) = ⟨-a,-b,-c,-d⟩ := rfl
 
 abbrev coordsEquiv := Quaternion.equivProd ℤ
 
@@ -186,8 +183,8 @@ lemma line_unique (M : M2 K) (h : M≠0) (hd : M.det=0) : ∃! l, inLine l M := 
       rw [Matrix.det_fin_two] at hd
       fin_cases j <;> fin_cases k
       · rfl
-      · change M 1 1 * M 0 0 = M 1 0 * M 0 1; linear_combination hd
-      · change M 1 0 * M 0 1 = M 1 1 * M 0 0; linear_combination -hd
+      · grind
+      · grind
       · rfl
     · rintro (_|r) he
       · exact False.elim (hj (he j))
@@ -222,33 +219,10 @@ lemma adj_mul_zero_iff {l : Option K} {A : M2 K} (hA : A≠0)
       have h₁ := congrArg (fun M:M2 K => M 1 j) h
       simp [Matrix.mul_apply,Fin.sum_univ_two,hdl] at h₀ h₁
       fin_cases i
-      · apply mul_left_cancel₀ hi
-        change A 0 0 * B 1 j = A 0 0 * (r*B 0 j)
-        linear_combination h₁
-      · apply mul_left_cancel₀ hi
-        change A 0 1 * B 1 j = A 0 1 * (r*B 0 j)
-        linear_combination -h₀
+      · grind
+      · grind
     · intro h; change ∀ j, B 1 j=r*B 0 j at h
       ext i j; fin_cases i <;> simp [Matrix.mul_apply,Fin.sum_univ_two,hdl,h] <;> ring
-
-lemma reversed_product_zero {A B : M2 K} (ha : A.det=0) (hb : B.det=0)
-    (hab : A*B≠0) (htr : (A*B).trace=0) : B*A=0 := by
-  obtain ⟨l,hl,_⟩ := line_unique A (by rintro rfl; simp at hab) ha
-  obtain ⟨m,hm,_⟩ := line_unique B (by rintro rfl; simp at hab) hb
-  rw [←line_factored hl,←line_factored hm] at hab htr ⊢
-  let u := direction l
-  let v := rowOf l A
-  let x := direction m
-  let y := rowOf m B
-  have mul (a b c d : V2 K) : vecMulVec a b * vecMulVec c d = (b ⬝ᵥ c) • vecMulVec a d := by
-    rw [Matrix.vecMulVec_mul_vecMulVec]
-    ext i j
-    simp [mul_left_comm]
-  rw [mul] at hab htr ⊢
-  have hd : (v ⬝ᵥ x) ≠ 0 := by intro h; exact hab (by rw [show rowOf l A ⬝ᵥ direction m = 0 from h,zero_smul])
-  rw [Matrix.trace_smul,Matrix.trace_vecMulVec] at htr
-  have e := (mul_eq_zero.mp htr).resolve_left hd
-  rw [dotProduct_comm, e,zero_smul]
 
 end TunnellQuaternion
 
@@ -261,7 +235,6 @@ section
 namespace TunnellQuaternion
 
 open Quaternion
-
 
 def redFun (p : ℕ) (q : Quaternion ℤ) : Quaternion (ZMod p) := ⟨q.re,q.imI,q.imJ,q.imK⟩
 
@@ -364,10 +337,10 @@ theorem find_generator {p : ℕ} (hp : p.Prime) (ho : p ≠ 2) (S : Set (Quatern
     · rw [hv,sq] at hlt
       have := lt_of_mul_lt_mul_left hlt (by positivity : (0:ℤ) ≤ p)
       omega
-    · rw [Int.toNat_of_nonneg hpos.le,hv,mul_comm]
+    · grind
   obtain ⟨m,⟨hm0,hmp,x,hx,hxs⟩,minimal⟩ := Nat.findX initial
   by_cases hm1 : m=1
-  · subst m; exact ⟨x,by simpa using hx,hxs⟩
+  · grind
   have hm : 1 < m := by omega
   have hp0 : (0:ℤ) < p := by exact_mod_cast hp.pos
   have hm0' : (0:ℤ) < m := by exact_mod_cast hm0
@@ -425,7 +398,6 @@ theorem find_generator {p : ℕ} (hp : p.Prime) (ho : p ≠ 2) (S : Set (Quatern
     apply mul_left_cancel₀ (pow_ne_zero 2 hm0'.ne') (b := normSq y)
     linear_combination -hnorm
 
-
 end TunnellQuaternion
 
 end
@@ -438,40 +410,12 @@ open Matrix
 
 abbrev Mat (p : ℕ) := Matrix (Fin 2) (Fin 2) (ZMod p)
 
-def vec {p : ℕ} : Option (ZMod p) → Fin 2 → ZMod p
-  | none => ![0, 1]
-  | some r => ![1, r]
-
 def invariant {p : ℕ} (W : Mat p) : Option (ZMod p) → Prop
   | none => W 0 1 = 0
   | some r => W 1 0 + W 1 1 * r = r * (W 0 0 + W 0 1 * r)
 
 instance {p : ℕ} [NeZero p] (W : Mat p) (l : Option (ZMod p)) : Decidable (invariant W l) := by
   cases l <;> unfold invariant <;> infer_instance
-
-theorem invariant_iff {p : ℕ} (W : Mat p) (l : Option (ZMod p)) : invariant W l ↔
-    ∃ k : ZMod p, W.mulVec (vec l) = k • vec l := by
-  cases l with
-  | none =>
-    constructor
-    · intro h
-      refine ⟨W 1 1, ?_⟩
-      ext i
-      fin_cases i <;> simp_all [vec, invariant, Matrix.mulVec, Matrix.vecHead, Matrix.vecTail]
-    · rintro ⟨k, h⟩
-      simpa [vec, invariant, Matrix.mulVec, Matrix.vecHead, Matrix.vecTail] using congrFun h 0
-  | some r =>
-    constructor
-    · intro h
-      refine ⟨W 0 0 + W 0 1 * r, ?_⟩
-      ext i
-      fin_cases i <;> simp_all [vec, invariant, Matrix.mulVec, Matrix.vecHead, Matrix.vecTail, mul_comm]
-    · rintro ⟨k, h⟩
-      have h0 := congrFun h 0
-      have h1 := congrFun h 1
-      simp [vec, Matrix.mulVec, Matrix.vecHead, Matrix.vecTail] at h0 h1
-      rw [← h0] at h1
-      simpa [invariant, mul_comm] using h1
 
 theorem card_invariant {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (W : Mat p)
     (ht : W.trace = 0) :
@@ -524,11 +468,9 @@ theorem card_invariant {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (W : Mat p)
       change W 1 0 + W 1 1*r = r*(W 0 0 + W 0 1*r) ↔ _
       rw [hd,hdet]
       constructor
+      · grind
       · intro h
-        linear_combination -W 0 1*h
-      · intro h
-        have e : W 0 1*(W 1 0 + -W 0 0*r-r*(W 0 0 + W 0 1*r))=0 := by
-          linear_combination -h
+        have e : W 0 1*(W 1 0 + -W 0 0*r-r*(W 0 0 + W 0 1*r))=0 := by grind
         exact sub_eq_zero.mp ((mul_eq_zero.mp e).resolve_left hb)
     have hcard : (Finset.univ.filter (invariant W)).card =
         {x : ZMod p | x^2 = -W.det}.toFinset.card := by
@@ -764,11 +706,10 @@ open scoped Classical
 
 noncomputable section
 
-lemma quat_left_cancel {q u v : QInt} (hq : normSq q≠0) (h : q*u=q*v) : u=v := by
+lemma quat_left_cancel {q u v : QInt} (h : q*u=q*v) (hq : normSq q≠0 := by rwa [normSq_star]) : u=v := by
   apply scalar_cancel (normSq q) hq
   have he := congrArg (star q * ·) h
   simpa only [←mul_assoc, star_mul_self,coe_mul_eq_smul] using he
-
 
 end
 end TunnellQuaternion
@@ -790,10 +731,10 @@ private lemma rotate_inj (q : QInt) (hq : normSq q ≠ 0) : Function.Injective
   intro x y he
   have he' := congrArg star he
   simp only [star_mul,star_star] at he'
-  have h1 := quat_left_cancel (q:=star q) (by rwa [normSq_star]) he'
+  have h1 := quat_left_cancel (q:=star q) he'
   have h2 := congrArg star h1
   simp only [star_mul,star_star] at h2
-  exact quat_left_cancel (by rwa [normSq_star]) h2
+  exact quat_left_cancel h2
 
 private lemma data_mem {p n : ℕ} {x : QInt} (hx : x ∈ primitive p n) :
     normSq x=n ∧ x.re=0 ∧ red p x ≠ 0 := by
@@ -900,7 +841,6 @@ private lemma nilpotent_lift {p n : ℕ} [Fact p.Prime] (hp : p ≠ 2) (hd : p �
   omega
 
 end ThreeSquareLift
-
 
 namespace ThreeSquareLift
 open Finset Quaternion TunnellQuaternion
@@ -1017,7 +957,6 @@ private lemma scaled {p n : ℕ} (hp : 0 < p) :
 
 end ThreeSquareLift
 
-
 namespace ThreeSquareLift
 open Finset Quaternion TunnellQuaternion
 open scoped Classical
@@ -1053,5 +992,4 @@ theorem OMA.solution : OMA.R_Erdos338_erdos_338_variants_triangular_R1_H1_R1_H1_
   rw [count_signs h2,count_signs h4,count_signs hn4] at cb
   change (p+1)*(natShell (p^2*n)).card ≤ (natShell (p^4*n)).card+p*(natShell n).card
   nlinarith only [cb]
-
 

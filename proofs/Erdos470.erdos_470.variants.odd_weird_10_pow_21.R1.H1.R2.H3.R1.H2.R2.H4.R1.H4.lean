@@ -7,6 +7,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Tauto
+set_option maxHeartbeats 400000000 in
+section
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H2.R2.H4.R1.H4: hypothesis H4 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H2.R2.H4.R1
 -- The divisor-interval certificate machinery (Covered, Grow, Dense, Rest, checkTail and the
@@ -21,10 +23,6 @@ open Finset ArithmeticFunction
 open scoped BigOperators
 
 def LIMIT : ℕ := 10 ^ 21
-
-lemma sigma_one_prime_pow_one {p : ℕ} (hp : p.Prime) : sigma 1 (p ^ 1) = p + 1 := by
-  rw [sigma_one_apply_prime_pow hp, Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one]
-  omega
 
 lemma sigma_prime_pow_succ {p : ℕ} (hp : p.Prime) (e : ℕ) :
     sigma 1 (p ^ (e + 1)) = sigma 1 (p ^ e) * p + 1 := by
@@ -41,9 +39,7 @@ lemma sigma_prime_pow_mul_pred_add_one {p : ℕ} (hp : p.Prime) (e : ℕ) :
     have := hp.two_le; omega
   | succ e ih =>
     rw [sigma_prime_pow_succ hp, add_mul, one_mul, mul_right_comm, pow_succ]
-    have h1 : sigma 1 (p ^ e) * (p - 1) * p + p = p ^ (e + 1) * p := by
-      have : (sigma 1 (p ^ e) * (p - 1) + 1) * p = p ^ (e + 1) * p := congrArg (· * p) ih
-      linarith
+    have h1 : sigma 1 (p ^ e) * (p - 1) * p + p = p ^ (e + 1) * p := by grind
     have := hp.two_le; omega
 
 lemma sigma_prime_pow_mul_pred_lt {p : ℕ} (hp : p.Prime) (e : ℕ) :
@@ -94,7 +90,6 @@ lemma powSum_eq_sigma {p : ℕ} (hp : p.Prime) (e : ℕ) : powSum p e = sigma 1 
   | zero => simp [powSum]
   | succ e ih => rw [powSum, ih, sigma_prime_pow_succ hp]
 
-
 lemma sigma_deficient {n d : ℕ} (hprim : ∀ d ∈ n.properDivisors, d.Deficient)
     (hd : d ∣ n) (hlt : d < n) : sigma 1 d < 2 * d := by
   have hdef := hprim d (Nat.mem_properDivisors.mpr ⟨hd, hlt⟩)
@@ -140,10 +135,8 @@ lemma excess_lt_sigma_ordCompl3 {n : ℕ} (hn0 : n ≠ 0) (hk : 1 ≤ n.factoriz
     rw [hn_eq, isMultiplicative_sigma.map_mul_of_coprime hcop]
   have hsm : sigma 1 m = sigma 1 (3 ^ (k - 1)) * sigma 1 u :=
     isMultiplicative_sigma.map_mul_of_coprime hcop1
-  have hsplit : sigma 1 n = sigma 1 u + 3 * sigma 1 m := by
-    rw [hsn, hsm, hsig3]; ring
+  have hsplit : sigma 1 n = sigma 1 u + 3 * sigma 1 m := by grind
   omega
-
 
 -- Stage 2: subset-sum coverage.
 
@@ -151,7 +144,7 @@ def Covered (D : Finset ℕ) (a b : ℕ) : Prop :=
   ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ D, ∑ d ∈ t, d = x
 
 lemma subsetSumIntervalInsert {D : Finset ℕ} {v a b : ℕ}
-    (hv : v ∉ D) (hcover : Covered D a b) (hstep : a + v ≤ b + 1) :
+    (hv : v ∉ D) (hcover : Covered D a b) (hstep : a + v ≤ b + 1 := by omega) :
     Covered (insert v D) a (b + v) := by
   intro x hlo hhi
   by_cases hxb : x ≤ b
@@ -215,9 +208,7 @@ lemma covered_mul_add {D E : Finset ℕ} {p C S T : ℕ}
           omega
         change x - p * y ≤ S - C
         rw [hy_eq]; omega
-      · have hy_eq : y = T - C := min_eq_left (by omega)
-        change x - p * y ≤ S - C
-        rw [hy_eq]; omega
+      · grind
     obtain ⟨t1, ht1, hts1⟩ := hcovD z (by omega) hz_hi
     obtain ⟨t2, ht2, hts2⟩ := hcovE y hy_lo hy_hi
     have hdisj' : Disjoint t1 (t2.image (p * ·)) :=
@@ -309,7 +300,7 @@ lemma subsetSum_of_testBit : ∀ {l : List ℕ} {x : ℕ},
       have hdt : d ∉ t := fun hm => hnot (List.mem_toFinset.mp (ht hm))
       refine ⟨insert d t, ?_, ?_⟩
       · rw [List.toFinset_cons]; exact Finset.insert_subset_insert d ht
-      · rw [Finset.sum_insert hdt, hts]; omega
+      · grind
 
 def strictlyInc : List ℕ → Bool
   | [] => true
@@ -335,32 +326,6 @@ def checkGreedy (C : ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | S, d :: rest => decide (2 * C + d ≤ S + 1) && checkGreedy C (S + d) rest
 
-lemma checkGreedy_sound : ∀ {rest : List ℕ} {D : Finset ℕ} {C S : ℕ},
-    checkGreedy C S rest = true →
-    rest.Nodup →
-    (∀ d ∈ rest, d ∉ D) →
-    C ≤ S →
-    Covered D C (S - C) →
-    Covered (D ∪ rest.toFinset) C (S + rest.sum - C)
-  | [], D, C, S, _, _, _, _, hcov => by simpa using hcov
-  | d :: rest, D, C, S, hchk, hnd, hdisj, hCS, hcov => by
-    simp only [checkGreedy, Bool.and_eq_true, decide_eq_true_eq] at hchk
-    obtain ⟨hnot, hnd'⟩ := List.nodup_cons.mp hnd
-    have hdD : d ∉ D := hdisj d (by simp)
-    have hcov1 : Covered (insert d D) C (S + d - C) := by
-      rw [show S + d - C = S - C + d by omega]
-      exact subsetSumIntervalInsert hdD hcov (by omega)
-    have hdisj' : ∀ x ∈ rest, x ∉ insert d D := by
-      intro x hx hmem
-      rcases Finset.mem_insert.mp hmem with rfl | hD
-      · exact hnot hx
-      · exact hdisj x (by simp [hx]) hD
-    have hrec := checkGreedy_sound hchk.2 hnd' hdisj' (by omega) hcov1
-    have hunion : insert d D ∪ rest.toFinset = D ∪ (d :: rest).toFinset := by
-      ext x; simp [List.toFinset_cons]
-    rw [hunion] at hrec
-    simpa [List.sum_cons, add_assoc] using hrec
-
 def checkBitsRange (bits C B : ℕ) : Bool :=
   let len := B - C + 1
   let mask := (1 <<< len) - 1
@@ -385,11 +350,6 @@ def insSort : List ℕ → List ℕ
   | [] => []
   | a :: as => insNat a (insSort as)
 
-def properDivsFromFactors (ps : List ℕ) (m : ℕ) : List ℕ :=
-  let all := ps.foldl (fun acc p => acc.flatMap fun x => [x, x * p]) [1]
-  insSort (all.filter (· < m))
-
-
 -- Keep a greedy insertion ordering from the short interval found by the bitset.
 -- This ordering lets us insert scaled divisors even when the two layers overlap.
 inductive Grow (P : Finset ℕ) : Finset ℕ → Prop
@@ -404,7 +364,7 @@ lemma Grow.covered {P D : Finset ℕ} (h : Grow P D)
   | start => exact hP
   | @insert D d hD hd hb ih =>
     rw [Finset.sum_insert hd, show d + (∑ x ∈ D, x) - 66 = (∑ x ∈ D, x) - 66 + d by omega]
-    exact subsetSumIntervalInsert hd ih (by omega)
+    exact subsetSumIntervalInsert hd ih
 
 lemma checkGreedy_grow {P : Finset ℕ} :
     ∀ {rest : List ℕ} {D : Finset ℕ},
@@ -415,13 +375,8 @@ lemma checkGreedy_grow {P : Finset ℕ} :
     simp only [checkGreedy, Bool.and_eq_true, decide_eq_true_eq] at hchk
     obtain ⟨hnot, hnd'⟩ := List.nodup_cons.mp hnd
     have hd : d ∉ D := hdisj d (by simp)
-    have hnext : checkGreedy 66 (∑ x ∈ insert d D, x) rest = true := by
-      simpa [Finset.sum_insert hd, Nat.add_comm] using hchk.2
-    have hdisj' : ∀ x ∈ rest, x ∉ insert d D := by
-      intro x hx hm
-      rcases Finset.mem_insert.mp hm with rfl | hm
-      · exact hnot hx
-      · exact hdisj x (by simp [hx]) hm
+    have hnext : checkGreedy 66 (∑ x ∈ insert d D, x) rest = true := by grind
+    have hdisj' : ∀ x ∈ rest, x ∉ insert d D := by grind
     have hg := checkGreedy_grow hnext hnd' hdisj' (h.insert hd hchk.1)
     have heq : insert d D ∪ rest.toFinset = D ∪ (d :: rest).toFinset := by
       ext x
@@ -500,7 +455,7 @@ lemma grow_union_of_small {P D E : Finset ℕ} (hD : Grow P D)
     change (∑ x ∈ D, x) ≤ ∑ x ∈ D ∪ E, x at hsum
     rw [Finset.union_insert]
     by_cases hm : d ∈ D ∪ E
-    · simpa [Finset.insert_eq_of_mem hm] using hg
+    · grind
     · exact hg.insert hm (by omega)
 
 lemma grow_union_image {P D E : Finset ℕ} {p : ℕ} (hp : 0 < p) (hD : Grow P D)
@@ -515,7 +470,7 @@ lemma grow_union_image {P D E : Finset ℕ} {p : ℕ} (hp : 0 < p) (hD : Grow P 
   | @insert E d _ _ hstep ih =>
     rw [Finset.image_insert, Finset.union_insert]
     by_cases hd : p * d ∈ D ∪ E.image (p * ·)
-    · simpa [Finset.insert_eq_of_mem hd] using ih
+    · grind
     · apply ih.insert hd
       have hsum := Finset.sum_le_sum_of_subset (f := id)
         (Finset.subset_union_right (s₁ := D) (s₂ := E.image (p * ·)))
@@ -560,7 +515,6 @@ lemma extend_pow {P : Finset ℕ} {m p : ℕ} (hp : 0 < p) (hp43 : p ≤ 43)
   | succ k ih =>
     rw [pow_succ, ← mul_assoc]
     exact extend_once hp hp43 hP ih
-
 
 structure TailData (n m s a : ℕ) : Prop where
   prime : s.Prime
@@ -622,7 +576,6 @@ lemma TailData.tail_gap_lt {n m s a : ℕ} (h : TailData n m s a) :
   zify [hm.le, show 1 ≤ s by omega] at hh ⊢
   linarith only [hh]
 
-
 lemma sigma_list_prod {ps : List ℕ} (hnd : ps.Nodup) (hpr : ∀ p ∈ ps, Nat.Prime p) (f : ℕ → ℕ) :
     sigma 1 ((ps.map fun p => p ^ f p).prod) = (ps.map fun p => sigma 1 (p ^ f p)).prod := by
   rw [← List.prod_toFinset _ hnd, ← List.prod_toFinset _ hnd]
@@ -634,7 +587,6 @@ lemma sigma_list_prod {ps : List ℕ} (hnd : ps.Nodup) (hpr : ∀ p ∈ ps, Nat.
 lemma pow_eq_one_mul {p e : ℕ} (h : 1 ≤ e) : p ^ e = p * p ^ (e - 1) := by
   conv_lhs => rw [show e = (e - 1) + 1 by omega]
   rw [pow_succ']
-
 
 -- The numeric tests use a fixed prefix and ordered lower bounds for the unfixed primes.
 def oddNum : ℕ → ℕ → ℕ
@@ -816,7 +768,6 @@ lemma checkPowers_sound {n m s a b fuel : ℕ} (h : TailData n m s a)
       rw [← sigma_one_apply, h.sigma_eq, h.eq_mul] at hab
       omega
 
-
 def Dense (m : ℕ) : Prop :=
   ∃ D : Finset ℕ, D ⊆ m.properDivisors ∧
     2 * m + 198 ≤ 3 * ∑ d ∈ D, d ∧
@@ -964,10 +915,7 @@ lemma Rest.sigma_eq {n m : ℕ} {ps : List ℕ} (h : Rest n m ps) :
   rw [isMultiplicative_sigma.map_mul_of_coprime hc]
   exact congrArg (sigma 1 m * ·) (sigma_list_prod hnd h.prime _)
 
-lemma oddGap {p q : ℕ} (hp : Odd p) (hq : Odd q) (hlt : p < q) : p + 2 ≤ q := by
-  obtain ⟨a, ha⟩ := hp
-  obtain ⟨b, hb⟩ := hq
-  omega
+lemma oddGap {p q : ℕ} (hp : Odd p) (hq : Odd q) (hlt : p < q) : p + 2 ≤ q := by grind
 
 lemma Rest.lower_next {n m p lo : ℕ} {ps : List ℕ}
     (h : Rest n m (p :: ps)) (hlo : lo ≤ p) : ∀ q ∈ ps, lo + 2 ≤ q := by
@@ -1054,7 +1002,7 @@ lemma trial_of_prime {p : ℕ} (hp : p.Prime) (fuel d : ℕ) (hd : 2 ≤ d) :
     · rfl
     · rename_i h
       rw [if_neg]
-      · exact ih (d + 2) (by omega)
+      · grind
       · intro hmod
         rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero hmod) with h1 | h1
         · omega
@@ -1080,7 +1028,7 @@ lemma prime_not_dvd_prod_of_lt {p : ℕ} (hp : p.Prime) (ps : List ℕ)
     rw [List.prod_cons] at h
     rcases hp.dvd_mul.mp h with hd | hd
     · exact (not_le_of_gt (hsmall q (by simp)).2) (Nat.le_of_dvd (hsmall q (by simp)).1 hd)
-    · exact ih (fun x hx => hsmall x (by simp [hx])) hd
+    · grind
 
 lemma isPrimeB_of_prime {p : ℕ} (hp : p.Prime) : isPrimeB p = true := by
   unfold isPrimeB
@@ -1200,10 +1148,7 @@ lemma skipExcess_sound {holes : List ℕ} {n m : ℕ} {ps : List ℕ} (P : Probl
         _ < T := by simpa [add_comm] using ht.2
       let A := v * (2 * m)
       have hmod : (v * E + A % T * Q) % T = 0 := by
-        have hsum : v * E + A * Q = T * (v * sigProd n ps) := by
-          have h := congrArg (v * ·) hEQ
-          simp only [Nat.mul_add, A] at h ⊢
-          linarith only [h]
+        have hsum : v * E + A * Q = T * (v * sigProd n ps) := by grind
         have h0 : (v * E + A * Q) % T = 0 := by rw [hsum, Nat.mul_mod_right]
         have hcong : A % T ≡ A [MOD T] := by simp [Nat.ModEq]
         have h0' : v * E + A * Q ≡ 0 [MOD T] := by simpa [Nat.ModEq] using h0
@@ -1228,9 +1173,7 @@ lemma Rest.floor_push {n m m₀ p lo : ℕ} {ps : List ℕ} (h : Rest n m (p :: 
   exact Nat.mul_le_mul hm (hlo.trans hpow)
 
 lemma cap_lift {b m p : ℕ} (hb : b = 2 * m / 198) (hp : p < b) :
-    (p + 1) * 198 ≤ 2 * m := by
-  have hdiv := Nat.mul_div_le (2 * m) 198
-  omega
+    (p + 1) * 198 ≤ 2 * m := by grind
 
 lemma sizeCovered_sound {n m m₀ lo : ℕ} {ps : List ℕ} (P : Problem n) (h : Rest n m ps)
     (hm : Dense m) (hm₀ : m₀ ≤ m) (hlo : ∀ p ∈ ps, lo ≤ p)
@@ -1305,8 +1248,7 @@ lemma walkOdd_sound {prune test : ℕ → Bool} {lo i cnt : ℕ} (hi : i < cnt)
       | succ i =>
         rw [show lo + 2 * (i + 1) = lo + 2 + 2 * i by omega] at hp ⊢
         exact ih (by omega) (fun z hz => hp z (by omega)) hc
-    · rw [if_neg hh] at hc
-      exact (hp lo le_rfl (by omega) hc).elim
+    · grind
 
 lemma scanOdd_sound {prune test : ℕ → Bool} {fuel lo i cnt : ℕ} (hi : i < cnt)
     (hp : ∀ q, lo ≤ q → q ≤ lo + 2 * i → prune q = true → False)
@@ -1320,7 +1262,7 @@ lemma scanOdd_sound {prune test : ℕ → Bool} {fuel lo i cnt : ℕ} (hi : i < 
     · simp only [Bool.and_eq_true] at hc
       have hsplit := hc
       by_cases hleft : i < cnt / 2
-      · exact ih hleft hp hsplit.1
+      · grind
       · have heq : lo + 2 * i = (lo + 2 * (cnt / 2)) + 2 * (i - cnt / 2) := by omega
         rw [heq] at hp ⊢
         exact ih (by omega) (fun z hz => hp z (by omega)) hsplit.2
@@ -1373,8 +1315,7 @@ lemma checkLast_sound {holes : List ℕ} {n m p lo : ℕ} {done : Bool} (P : Pro
       have heq := congrArg (p * ·) hge
       have hsg : p * g < T := by linarith only [hab, heq]
       have he : sigma 1 n - 2 * n = T - p * g := by
-        have hident : T * (p + 1) = 2 * (m * p) + (T - p * g) := by
-          linarith only [heq, Nat.sub_add_cancel hsg.le]
+        have hident : T * (p + 1) = 2 * (m * p) + (T - p * g) := by grind
         rw [hs, hn, hident, Nat.add_sub_cancel_left]
       by_contra! hlt
       rw [he] at hlt
@@ -1427,7 +1368,6 @@ lemma checkLast_sound {holes : List ℕ} {n m p lo : ℕ} {done : Bool} (P : Pro
       simp [not_lt.mpr hlo, not_le.mpr htail, not_le.mpr hsz, isPrimeB_of_prime ht.prime] at hpow
       exact checkPowers_sound ht P.size h2 hpow
 
-set_option maxHeartbeats 1000000 in
 lemma checkTail_sound {holes : List ℕ} {n : ℕ} (P : Problem n) :
     ∀ {ps m lo done}, Rest n m ps → 2 ≤ lo → (∀ p ∈ ps, lo ≤ p) → Dense m →
       (done = true → ExcessAdmissible holes n) →
@@ -1441,8 +1381,7 @@ lemma checkTail_sound {holes : List ℕ} {n : ℕ} (P : Problem n) :
     have hdead : ¬ dead 1 lo m (sigma 1 m) = true :=
       fun hh => dead_sound P h hlo0 hlo hh
     rw [List.length_cons, List.length_nil, checkTail] at hc
-    have hb : ¬ (decide (2 * m ≤ sigma 1 m) || dead 1 lo m (sigma 1 m)) = true := by
-      simp [not_le.mpr hdef, hdead]
+    have hb : ¬ (decide (2 * m ≤ sigma 1 m) || dead 1 lo m (sigma 1 m)) = true := by grind
     rw [if_neg hb] at hc
     by_cases hw : done = true ∧ 400000000000 ≤ m
     · exact ⟨h.dense_of_large P hm hw.2, hd hw.1⟩
@@ -1509,31 +1448,6 @@ lemma checkTail_sound {holes : List ℕ} {n : ℕ} (P : Problem n) :
 
 def minThree (r s : ℕ) : ℕ := if r = 19 then 4 else if s = 19 then 2 else 3
 
-lemma initialRest {n r s t : ℕ} {ps : List ℕ} (P : Problem n) (ho : Odd n)
-    (hs : n.primeFactors.sort = 3 :: 13 :: r :: s :: t :: ps) :
-    Rest n (3 ^ n.factorization 3) (13 :: r :: s :: t :: ps) := by
-  have hsort : (3 :: 13 :: r :: s :: t :: ps).Pairwise (· < ·) :=
-    hs ▸ List.sortedLT_iff_pairwise.mp (Finset.sortedLT_sort n.primeFactors)
-  have hpair := List.pairwise_cons.mp hsort
-  have hmem (p : ℕ) (hp : p ∈ 13 :: r :: s :: t :: ps) : p ∈ n.primeFactors := by
-    rw [← Finset.mem_sort (r := (· ≤ ·)), hs]
-    exact List.mem_cons_of_mem _ hp
-  refine ⟨hpair.2, fun p hp => Nat.prime_of_mem_primeFactors (hmem p hp),
-    fun p hp => ho.of_dvd_nat (Nat.dvd_of_mem_primeFactors (hmem p hp)), ?_, ?_, ?_⟩
-  · intro p hp
-    have hq := hmem p hp
-    exact (Nat.prime_of_mem_primeFactors hq).factorization_pos_of_dvd
-      P.abundant.pos.ne' (Nat.dvd_of_mem_primeFactors hq)
-  · intro p hp hd
-    have hpp := Nat.prime_of_mem_primeFactors (hmem p hp)
-    have h' := (Nat.prime_dvd_prime_iff_eq hpp Nat.prime_three).mp (hpp.dvd_of_dvd_pow hd)
-    exact (hpair.1 p hp).ne h'.symm
-  · have he := Nat.prod_primeFactors_pow_factorization P.abundant.pos.ne'
-    rw [← Finset.sort_toFinset n.primeFactors (· ≤ ·),
-      List.prod_toFinset _ (Finset.sort_nodup n.primeFactors (· ≤ ·)), hs] at he
-    exact he
-
-set_option maxHeartbeats 800000 in
 lemma firstDense {n r s t k : ℕ} {ps : List ℕ}
     (h : Rest n (3 ^ n.factorization 3) (13 :: r :: s :: t :: ps))
     (hr : r ≤ 43) (hs : s ≤ 43) (ht : t ≤ 43) (h3 : minThree r s ≤ n.factorization 3)
@@ -1602,13 +1516,12 @@ lemma reserve_step {n m p B : ℕ} {ps : List ℕ}
     have hp := h.exp p (by simp)
     omega) p) hB
 
-set_option maxHeartbeats 1000000 in
 lemma checkCore_sound {n r s t k j : ℕ} {ps : List ℕ} (P : Problem n)
     (h : Rest n (3 ^ n.factorization 3) (13 :: r :: s :: t :: ps))
-    (hlen : ps.length = j) (hj : 1 ≤ j) (hr : r ≤ 43) (hs : s ≤ 43) (ht : t ≤ 43)
-    (h3 : minThree r s ≤ n.factorization 3) (h3pos : 1 ≤ n.factorization 3)
+    (hlen : ps.length = j)
+    (h3 : minThree r s ≤ n.factorization 3)
     (hb : checkBase (minThree r s) r s t k = true) (hsum : checkHoles r s t = true)
-    (hc : checkCore j r s t (n.factorization 3) = true) : n.Pseudoperfect := by
+    (hc : checkCore j r s t (n.factorization 3) = true) (hj : 1 ≤ j := by norm_num) (hr : r ≤ 43 := by norm_num) (hs : s ≤ 43 := by norm_num) (ht : t ≤ 43 := by norm_num) (h3pos : 1 ≤ n.factorization 3 := by omega) : n.Pseudoperfect := by
   let m₀ := 3 ^ n.factorization 3
   let m₁ := m₀ * 13 ^ n.factorization 13
   let m₂ := m₁ * r ^ n.factorization r
@@ -1658,7 +1571,6 @@ lemma checkCore_sound {n r s t k j : ℕ} {ps : List ℕ} (P : Problem n)
         · simpa only [pow_one] using pow_dvd_pow s (h.exp s (by simp))
         · simpa only [pow_one] using pow_dvd_pow t (h.exp t (by simp))
       exact smallPseudo P hsum (hdiv.trans h₄.m_dvd) (not_le.mp hlarge) he
-
 
 -- New front-end for this leaf: ordering of the prime factors and the ratio cuts.
 
@@ -1716,7 +1628,7 @@ lemma ratio_false {n m : ℕ} {ps bs : List ℕ} (P : Problem n) (h : Rest n m p
 lemma ratio_false3 {n : ℕ} {ps bs : List ℕ} (P : Problem n)
     (h : Rest n (3 ^ n.factorization 3) ps)
     (hb : List.Forall₂ (fun p b => 2 ≤ b ∧ b ≤ p) ps bs)
-    (hT : 3 * bs.prod ≤ 4 * (bs.map (· - 1)).prod) : False := by
+    (hT : 3 * bs.prod ≤ 4 * (bs.map (· - 1)).prod := by decide +kernel) : False := by
   apply ratio_false P h hb
   have h3 := sigma_prime_pow_mul_pred_lt Nat.prime_three (n.factorization 3)
   set S := sigma 1 (3 ^ n.factorization 3)
@@ -1792,8 +1704,8 @@ lemma sort_shape7 {n : ℕ} (hn : n ≠ 0) (ho : Odd n) (hcard : n.primeFactors.
 
 lemma bounds6 {p1 p2 p3 p4 p5 p6 b1 b2 b3 b4 b5 b6 : ℕ}
     (h1 : b1 ≤ p1) (h2 : b2 ≤ p2) (h3 : b3 ≤ p3) (h4 : b4 ≤ p4) (h5 : b5 ≤ p5)
-    (h6 : b6 ≤ p6) (l1 : 2 ≤ b1) (l2 : 2 ≤ b2) (l3 : 2 ≤ b3) (l4 : 2 ≤ b4)
-    (l5 : 2 ≤ b5) (l6 : 2 ≤ b6) :
+    (h6 : b6 ≤ p6) (l1 : 2 ≤ b1 := by norm_num) (l2 : 2 ≤ b2 := by norm_num) (l3 : 2 ≤ b3 := by norm_num) (l4 : 2 ≤ b4 := by norm_num)
+    (l5 : 2 ≤ b5 := by norm_num) (l6 : 2 ≤ b6 := by norm_num) :
     List.Forall₂ (fun p b => 2 ≤ b ∧ b ≤ p) [p1, p2, p3, p4, p5, p6] [b1, b2, b3, b4, b5, b6] :=
   .cons ⟨l1, h1⟩ (.cons ⟨l2, h2⟩ (.cons ⟨l3, h3⟩ (.cons ⟨l4, h4⟩ (.cons ⟨l5, h5⟩
     (.cons ⟨l6, h6⟩ .nil)))))
@@ -1801,7 +1713,6 @@ lemma bounds6 {p1 p2 p3 p4 p5 p6 b1 b2 b3 b4 b5 b6 : ℕ}
 lemma seed_17_19_23 : checkBase 2 17 19 23 10 = true := by decide +kernel
 lemma holes_17_19_23 : checkHoles 17 19 23 = true := by decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_17_19_23 {a : ℕ} (hlo : 2 ≤ a) (hhi : a ≤ 21) :
     checkCore 2 17 19 23 a = true := by
   interval_cases a <;> decide +kernel
@@ -1809,7 +1720,6 @@ lemma checked_17_19_23 {a : ℕ} (hlo : 2 ≤ a) (hhi : a ≤ 21) :
 lemma seed_17_19_29 : checkBase 2 17 19 29 10 = true := by decide +kernel
 lemma holes_17_19_29 : checkHoles 17 19 29 = true := by decide +kernel
 
-set_option maxHeartbeats 400000000 in
 lemma checked_17_19_29 {a : ℕ} (hlo : 2 ≤ a) (hhi : a ≤ 21) :
     checkCore 2 17 19 29 a = true := by
   interval_cases a <;> decide +kernel
@@ -1861,7 +1771,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     have hu := prime_ge (lo := 30) (hi := 31) huP (by omega) (by decide)
     have hv := prime_ge (lo := 32) (hi := 37) hvP (by omega) (by decide)
     exact ratio_false3 (bs := [17, 19, 23, 29, 31, 37]) P h
-      (bounds6 hq hr hs ht hu hv (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)) (by decide +kernel)
+      (bounds6 hq hr hs ht hu hv)
   subst hq
   have hr17 := prime_ge (lo := 14) (hi := 17) hrP (by omega) (by decide)
   rcases (show r = 17 ∨ 19 ≤ r by
@@ -1875,7 +1785,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     have hu := prime_ge (lo := 30) (hi := 31) huP (by omega) (by decide)
     have hv := prime_ge (lo := 32) (hi := 37) hvP (by omega) (by decide)
     exact ratio_false3 (bs := [13, 19, 23, 29, 31, 37]) P h
-      (bounds6 le_rfl hr hs ht hu hv (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)) (by decide +kernel)
+      (bounds6 le_rfl hr hs ht hu hv)
   subst hr
   have hs19 := prime_ge (lo := 18) (hi := 19) hsP (by omega) (by decide)
   rcases (show s = 19 ∨ 23 ≤ s by
@@ -1888,7 +1798,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     have hu := prime_ge (lo := 30) (hi := 31) huP (by omega) (by decide)
     have hv := prime_ge (lo := 32) (hi := 37) hvP (by omega) (by decide)
     exact ratio_false3 (bs := [13, 17, 23, 29, 31, 37]) P h
-      (bounds6 le_rfl le_rfl hs ht hu hv (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)) (by decide +kernel)
+      (bounds6 le_rfl le_rfl hs ht hu hv)
   subst hs
   have ht23 := prime_ge (lo := 20) (hi := 23) htP (by omega) (by decide)
   have hm3 : minThree 17 19 ≤ n.factorization 3 := by
@@ -1903,13 +1813,13 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
       · exact Or.inr (Or.inr (prime_ge (lo := 30) (hi := 31) htP (by omega) (by decide))))
     with ht | ht | ht
   · subst ht
-    exact checkCore_sound P h rfl (by norm_num) (by norm_num) (by norm_num) (by norm_num) hm3
-      (by omega) seed_17_19_23 holes_17_19_23 (checked_17_19_23 htwo (by omega))
+    exact checkCore_sound P h rfl hm3
+      seed_17_19_23 holes_17_19_23 (checked_17_19_23 htwo (by omega))
   · subst ht
-    exact checkCore_sound P h rfl (by norm_num) (by norm_num) (by norm_num) (by norm_num) hm3
-      (by omega) seed_17_19_29 holes_17_19_29 (checked_17_19_29 htwo (by omega))
+    exact checkCore_sound P h rfl hm3
+      seed_17_19_29 holes_17_19_29 (checked_17_19_29 htwo (by omega))
   · exfalso
     have hu := prime_ge (lo := 32) (hi := 37) huP (by omega) (by decide)
     have hv := prime_ge (lo := 38) (hi := 41) hvP (by omega) (by decide)
     exact ratio_false3 (bs := [13, 17, 19, 31, 37, 41]) P h
-      (bounds6 le_rfl le_rfl le_rfl ht hu hv (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)) (by decide +kernel)
+      (bounds6 le_rfl le_rfl le_rfl ht hu hv)

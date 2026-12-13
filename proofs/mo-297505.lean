@@ -6,7 +6,6 @@ import Mathlib
 
 The planar-drawing machinery (Euler edge bound for drawings, crossing inequality by sampling, and the
 rich-line estimate `OMA.ST105.rich`: lines with ≥ k points number O(n²/k³ + n/k)) is reused from the merged
-proof of `Erdos105.erdos_105.variants.beck_szemeredi_trotter` (credit: @JaviSoto), made self-contained here.
 
 New in this file: the incidence bound. Lines with at most √n points are handled by a layer-cake sum above a
 cut K, bounding each level by the rich-line estimate and summing ∑_{k>K} 1/k³ ≤ 1/(2K²) by telescoping; the
@@ -85,41 +84,7 @@ theorem determinedLines_eq {s : Finset (EuclideanSpace ℝ (Fin 2))} {L : Affine
       b, (Finset.mem_filter.mp hb).1,
       hab, line_pair_eq hL (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2 hab⟩
 
-open scoped Classical in
-/-- The fiber over a geometric line consists of the ordered pairs of distinct incident points. -/
-theorem pair_fiber_eq {s : Finset (EuclideanSpace ℝ (Fin 2))} {L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))} (hL : IsLine L) :
-    (s.offDiag.filter fun p => line[ℝ, p.1, p.2] = L) =
-      (s.filter fun p => p ∈ L).offDiag := by
-  classical
-  ext p
-  simp only [Finset.mem_filter, Finset.mem_offDiag]
-  constructor
-  · rintro ⟨⟨ha, hb, hab⟩, heq⟩
-    exact ⟨⟨ha, heq ▸ left_mem_affineSpan_pair ℝ p.1 p.2⟩,
-      ⟨hb, heq ▸ right_mem_affineSpan_pair ℝ p.1 p.2⟩, hab⟩
-  · rintro ⟨⟨ha, haL⟩, ⟨hb, hbL⟩, hab⟩
-    exact ⟨⟨ha, hb, hab⟩, line_pair_eq hL haL hbL hab⟩
-
-open scoped Classical in
-/-- Exact double counting: each ordered pair belongs to its unique determined line. -/
-theorem ordered_pair_count (s : Finset (EuclideanSpace ℝ (Fin 2))) :
-    s.card * (s.card - 1) = ∑ L ∈ determinedLines s,
-      (s.filter fun p => p ∈ L).card * ((s.filter fun p => p ∈ L).card - 1) := by
-  classical
-  have h := Finset.card_eq_sum_card_image (fun p : (EuclideanSpace ℝ (Fin 2)) × (EuclideanSpace ℝ (Fin 2)) => line[ℝ, p.1, p.2]) s.offDiag
-  have hoff : s.offDiag.card = s.card * (s.card - 1) := by
-    rw [Finset.offDiag_card, Nat.mul_sub_left_distrib, Nat.mul_one]
-  rw [hoff] at h
-  calc
-    s.card * (s.card - 1) = _ := h
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro L hL
-      rw [pair_fiber_eq (isLine_of_mem_determinedLines hL), Finset.offDiag_card, Nat.mul_sub_left_distrib, Nat.mul_one]
-
-
 end Erdos211
-
 
 /- # Euler's edge bound for simple graphs drawn by arcs in the plane
 
@@ -128,7 +93,7 @@ together to a fine square grid preserves their intersections and connectedness. 
 the graph as a minor of a finite grid subgraph. Discrete integration identifies grid circulations
 with the differences of face potentials, a property preserved by contracting connected branch
 sets. Rank-nullity and counting the nonzero entries of face boundaries give `E ≤ 3V`.
-Credit: @JaviSoto. -/
+. -/
 
 section
 
@@ -331,7 +296,6 @@ theorem plane_grid_realization {ι : Type*} [Finite ι] (K : ι → Set (Euclide
     (fun i => (hp i).image _ coords_continuous.continuousOn)).exists
   exact ⟨_,h₁,fun i j => (h₂ i j).trans (Set.disjoint_image_iff coords_injective)⟩
 
-
 end OMA.Grid652
 
 /- Face potentials under deletion and contraction of finite directed networks. -/
@@ -474,14 +438,10 @@ lemma grid_integral (H V : ℤ → ℤ → ℚ)
   refine ⟨c,?_,fun i j => by rw [hv]; ring⟩
   intro i j
   have step (i : ℤ) :
-      (H i j = c (i,j) - c (i,j+1)) ↔ (H (i+1) j = c (i+1,j) - c (i+1,j+1)) := by
-    rw [hv, hv]
-    constructor <;> intro hh <;> linarith [hdiv i j]
+      (H i j = c (i,j) - c (i,j+1)) ↔ (H (i+1) j = c (i+1,j) - c (i+1,j+1)) := by grind
   refine Int.inductionOn' i 0 ?_ (fun n _ => (step n).mp) ?_
   · simp [c,primitive_zero,primitive_succ]
-  · intro n _ ih
-    apply (step (n-1)).mpr
-    simpa using ih
+  · grind
 
 lemma push_inj_apply [Fintype E] (f : E → W) (hf : Function.Injective f) (z : E → ℚ) (e : E) :
     push f z (f e) = z e := by
@@ -591,11 +551,8 @@ lemma circulation_support_card [DecidableEq k] (edge : E → Finset V)
       apply Finset.sum_eq_single e
       · intro f _ hfe
         by_cases hf : f ∈ S
-        · have hvf := no f (Finset.mem_erase.mpr ⟨hfe,hf⟩)
-          have hM : M v f = 0 := not_ne_iff.mp (fun hp => hvf ((suppM v f).mp hp))
-          simp [hM]
-        · have hz : z f = 0 := by simpa [S] using hf
-          simp [hz]
+        · grind
+        · grind
       · simp
     have hzero : (M.mulVec z) v = 0 := congrFun hcycle v
     exact (mul_ne_zero ((suppM v e).mpr hv) (hs.mp he)) (eq.symm.trans hzero)
@@ -605,10 +562,7 @@ lemma circulation_support_card [DecidableEq k] (edge : E → Finset V)
     exact hne (funext h)
   obtain ⟨e,he⟩ := hz
   have hem := hs.mpr he
-  have hone : (S.erase e).card ≤ 1 := by
-    rw [Finset.card_erase_of_mem hem]
-    change S.card < 3 at hcard
-    omega
+  have hone : (S.erase e).card ≤ 1 := by grind
   obtain ⟨v,hv⟩ := Finset.card_pos.mp (by rw [two]; decide : 0 < (edge e).card)
   obtain ⟨f,hf,_⟩ := another hem hv
   have sub : edge e ⊆ edge f := by
@@ -775,18 +729,11 @@ lemma before_target (G : SimpleGraph X) {C T : Set X} {a b : C}
       have aS : a.val ∈ S := by simp [S]
       have uS : u.val ∈ S := by simp [S]
       refine ⟨S ∪ D,Set.union_subset ?_ hDC, Or.inl aS,disjoint_union_left.mpr ⟨?_,hd⟩,?_,?_⟩
-      · intro x hx
-        rcases hx with rfl | h
-        · exact a.property
-        · exact h ▸ u.property
-      · intro I hS hT x hx
-        rcases hS hx with he | he
-        · exact ha (he ▸ hT hx)
-        · exact hu (he ▸ hT hx)
+      · grind
+      · grind
       · exact (G.induce_union_connected (G.induce_pair_connected_of_adj au).preconnected hc
           ⟨u.val,uS,huD⟩).preconnected
-      · obtain ⟨x,hx,y,hy,hxy⟩ := tail
-        exact ⟨x,Or.inr hx,y,hy,hxy⟩
+      · grind
 
 lemma patches_reach {G : SimpleGraph X} {A B : Set X} (h : A ⊆ B)
     {x y : A} (p : (G.induce A).Reachable x y) :
@@ -822,9 +769,7 @@ theorem shrink_connectors [Finite E] (G : SimpleGraph X) (s t : E → V)
   have avoid' (e : E) (v : V) (h : s e ≠ v) : Disjoint (D e) (B v) := by
     by_cases ht : t e = v
     · exact ht ▸ avoid e
-    · apply Disjoint.mono_left (sub e)
-      by_contra! hh
-      exact ((touch e v).mp hh).elim h ht
+    · grind
   refine ⟨R,?_,?_,?_⟩
   · intro v
     refine ⟨(Bfin v).union (Set.finite_iUnion fun e => (Cfin e.val).subset (sub e.val)),
@@ -1209,7 +1154,6 @@ end OMA.Grid652
 
 end
 
-
 namespace OMA.Crossing
 
 open Finset
@@ -1328,21 +1272,6 @@ def H1 : Prop :=
   (∀ i ∈ E, ∀ j ∈ E, i ≠ j → curve i ∩ curve j ⊆ Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) →
   E.card ≤ 3 * S.card
 
-/-- Consecutive points on each line yield distinct edges. Two different
-lines have at most one proper crossing, while segments on the same line have
-disjoint interiors. The ordered exceptional pairs are counted here. -/
-def H2 : Prop :=
-  ∀ (Q : Finset (EuclideanSpace ℝ (Fin 2))) (L : Finset (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))) (k : ℕ), 2 ≤ k →
-  (∀ l ∈ L, IsLine l ∧ k ≤ ((Q : Set (EuclideanSpace ℝ (Fin 2))) ∩ (l : Set (EuclideanSpace ℝ (Fin 2)))).ncard) →
-  ∃ (E : Finset ℕ) (edge : ℕ → Finset Q) (curve : ℕ → Set (EuclideanSpace ℝ (Fin 2))) (C : Finset (ℕ × ℕ)),
-  (∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
-    curve i = segment ℝ (x : (EuclideanSpace ℝ (Fin 2))) (y : (EuclideanSpace ℝ (Fin 2))) ∧
-    ∀ v : Q, (v : (EuclideanSpace ℝ (Fin 2))) ∈ curve i → v ∈ edge i) ∧
-  Set.InjOn edge (E : Set ℕ) ∧
-  (∀ i ∈ E, ∀ j ∈ E, i ≠ j → (i,j) ∉ C → curve i ∩ curve j ⊆ Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) ∧
-  (∀ ij ∈ C, (edge ij.1 ∪ edge ij.2).card = 4) ∧
-  (k-1)*L.card ≤ E.card ∧ C.card ≤ L.card^2
-
 /-- Removing the first edge of each crossing suffices for every induced subdrawing. -/
 theorem induced_edges {Q : Finset (EuclideanSpace ℝ (Fin 2))} (planar : H1) (E : Finset ℕ) (edge : ℕ → Finset Q)
     (curve : ℕ → Set (EuclideanSpace ℝ (Fin 2))) (C : Finset (ℕ × ℕ))
@@ -1369,9 +1298,7 @@ theorem induced_edges {Q : Finset (EuclideanSpace ℝ (Fin 2))} (planar : H1) (E
   calc F.card ≤ G.card + (K.image Prod.fst).card := card_le_card_sdiff_add_card
        _ ≤ 3 * S.card + K.card := Nat.add_le_add hgood card_image_le
 
-
 end OMA.R_Erdos1069_erdos_1069_R1
-
 
 /- Consecutive points on rich lines give the straight-line incidence drawing
 in Székely's proof of the Szemerédi–Trotter theorem. -/
@@ -1565,7 +1492,6 @@ private lemma four {a b : Tag A} (lines : ∀ l : L, IsLine l.val) (hab : (a,b) 
     exact hz (e ▸ v.property)
   rw [card_union_of_disjoint hd,Chain.edge_card,Chain.edge_card]
 
-
 /-- Draw all segments and number them by natural numbers, as required by the reduction. -/
 theorem drawing : ∀ (Q : Finset (EuclideanSpace ℝ (Fin 2))) (L : Finset (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))) (k : ℕ), 2 ≤ k →
   (∀ l ∈ L, IsLine l ∧ k ≤ ((Q : Set (EuclideanSpace ℝ (Fin 2))) ∩ (l : Set (EuclideanSpace ℝ (Fin 2)))).ncard) →
@@ -1627,7 +1553,6 @@ theorem drawing : ∀ (Q : Finset (EuclideanSpace ℝ (Fin 2))) (L : Finset (Aff
 
 end OMA.Segments1069
 
-
 namespace OMA.ST105
 open Finset EuclideanGeometry
 open scoped EuclideanGeometry Classical
@@ -1686,57 +1611,8 @@ theorem rich (Q : Finset (EuclideanSpace ℝ (Fin 2))) (L : Finset (AffineSubspa
     nlinarith only [small, Nat.zero_le (Q.card^2), Nat.zero_le (k^2*Q.card)]
 end OMA.ST105
 
-
 /- Beck's lower bound for blocking all the lines of a noncollinear point set,
 from the rich-line estimate and a telescoping sum of multiplicities. -/
-namespace OMA.Beck105
-open Finset
-open scoped Classical EuclideanGeometry
-
-private abbrev cutoff : ℕ := 18432
-private abbrev level (j : ℕ) := cutoff + j + 1
-
-/-- The square counts ordered pairs. Points in layers above the cutoff add
-at most twice the layer index each. -/
-private lemma layers (r b : ℕ) :
-    (min r (cutoff+b))^2 ≤ cutoff*r +
-      ∑ j ∈ range b, if level j ≤ r then 2*level j else 0 := by
-  induction b with
-  | zero =>
-    simp only [range_zero, sum_empty, add_zero, sq]
-    exact Nat.mul_le_mul (min_le_right _ _) (min_le_left _ _)
-  | succ b ih =>
-    rw [sum_range_succ]
-    by_cases h : level b ≤ r
-    · rw [if_pos h]
-      have h' : cutoff+b ≤ r := by dsimp [level] at h; omega
-      rw [min_eq_right h'] at ih
-      rw [min_eq_right (by simpa [level,Nat.add_assoc] using h : cutoff+b.succ ≤ r)]
-      dsimp [level] at *
-      nlinarith only [ih]
-    · rw [if_neg h,add_zero]
-      have h' : r ≤ cutoff+b := by dsimp [level] at h; omega
-      rw [min_eq_left h'] at ih
-      rwa [min_eq_left (show r ≤ cutoff + b.succ by omega)]
-
-private lemma weighted_threshold {k r n : ℕ} (hk : 2 ≤ k)
-    (h : k^3*r ≤ 2304*(n^2+k^2*n)) :
-    (2:ℝ)*k*r ≤ 4608*n^2*(1/((k:ℝ)-1)-1/k) + 4608*n := by
-  have hp : (0:ℝ) < k := by exact_mod_cast (show 0<k by omega)
-  have h₁ : (0:ℝ) < (k:ℝ)-1 := sub_pos.mpr (by exact_mod_cast (show 1<k by omega))
-  have H : (k:ℝ)^3*r ≤ 2304*((n:ℝ)^2+(k:ℝ)^2*n) := by exact_mod_cast h
-  have diff : 1/((k:ℝ)-1)-1/k = 1/((k-1)*k) := by
-    field_simp [hp.ne',h₁.ne']; ring
-  have cmp : 1/(k:ℝ)^2 ≤ 1/((k-1)*k) :=
-    one_div_le_one_div_of_le (mul_pos h₁ hp) (by nlinarith)
-  rw [diff]
-  calc (2:ℝ)*k*r = 2*((k:ℝ)^3*r) / k^2 := by field_simp
-       _ ≤ 2*(2304*((n:ℝ)^2+k^2*n))/k^2 := by gcongr
-       _ = 4608*n^2*(1/(k:ℝ)^2)+4608*n := by field_simp; ring
-       _ ≤ _ := by gcongr
-
-end OMA.Beck105
-
 
 namespace OMA.Proof_mo_297505
 

@@ -17,8 +17,7 @@ def Z (g : ℤ → ℤ → Bool) (t : ℕ) : List (List Bool) :=
       g ((ix : ℤ) - ↑t) ((iy : ℤ) - ↑t)
 
 lemma q7 {α : Type} (n : ℕ) (f : ℕ → α) (i : ℕ) (d : α) (hi : i < n) :
-    ((List.range n).map f).getD i d = f i := by
-  simp [List.getD, hi]
+    ((List.range n).map f).getD i d = f i := by grind
 
 lemma q18 {α β γ : Type} (xs : List α) (c : α → β) (f : β → γ) :
     List.map f (List.flatMap (fun a => [c a]) xs) = List.map (fun a => f (c a)) xs := by
@@ -26,8 +25,7 @@ lemma q18 {α β γ : Type} (xs : List α) (c : α → β) (f : β → γ) :
   | nil => rfl
   | cons x xs ih => simp [ih]
 
-lemma q19 (z : ℤ) : |z| - 1 ≤ |z - 1| ∧ |z| - 1 ≤ |z + 1| := by
-  cases abs_cases z <;> cases abs_cases (z - 1) <;> cases abs_cases (z + 1) <;> omega
+lemma q19 (z : ℤ) : |z| - 1 ≤ |z - 1| ∧ |z| - 1 ≤ |z + 1| := by grind
 
 lemma q21 (r : ℕ) (hr0 : applyRule r false false false false false = false) (t : ℕ) :
     ∀ x y : ℤ, (t : ℤ) < |x| + |y| → J r t x y = false := by
@@ -58,9 +56,7 @@ lemma X (t : ℕ) (g : ℤ → ℤ → Bool)
     have hix_eq : (((x + ↑t).toNat : ℤ) - ↑t) = x := by omega
     unfold Z
     rw [q7 _ _ _ _ hiy, q7 _ _ _ _ hix, hix_eq, hiy_eq]
-  · symm
-    apply hg
-    cases abs_cases x <;> cases abs_cases y <;> omega
+  · grind
 
 lemma F (r : ℕ) (hr0 : applyRule r false false false false false = false) (t : ℕ) :
     stageCfg r t = (false, Z (J r t) t) := by
@@ -101,12 +97,9 @@ lemma q16 (t : ℕ) : j t 0 1 = A t 0 1 := by
 lemma U (t : ℕ) (x y : ℤ) (h : (t : ℤ) < |x| + |y|) :
     j t x y = false := by
   unfold j A
-  have hlt : t < x.natAbs + y.natAbs := by
-    cases abs_cases x <;> cases abs_cases y <;> omega
+  have hlt : t < x.natAbs + y.natAbs := by grind
   split_ifs with h0
-  · subst h0
-    have hne : ¬(x.natAbs = 0 ∧ y.natAbs = 0) := by omega
-    exact decide_eq_false hne
+  · grind
   · rfl
 
 lemma q22 (r : ℕ) (hr : r = 950 ∨ r = 1014) (t : ℕ) (ht : t < 7) :
@@ -197,22 +190,22 @@ lemma q3 (r : ℕ) (hr : r = 950 ∨ r = 1014) (c : Bool) :
   rcases hr with rfl | rfl <;> cases c <;> decide
 
 -- 4. Branch helpers for A (t >= 1) and binomial parities
-lemma G {t u v : ℕ} (ht : 1 ≤ t) (h : t < u + v) : A t u v = false := by
+lemma G {t u v : ℕ} (ht : 1 ≤ t := by omega) (h : t < u + v := by omega) : A t u v = false := by
   unfold A; split_ifs <;> first | rfl | omega
 
-lemma I {t u v : ℕ} (ht : 1 ≤ t) (h : u + v = t) : A t u v = true := by
+lemma I {t u v : ℕ} (h : u + v = t := by omega) (ht : 1 ≤ t := by omega) : A t u v = true := by
   unfold A; split_ifs <;> first | rfl | omega
 
-lemma E {t u v : ℕ} (ht : 1 ≤ t) (h : u + v = t - 1) :
+lemma E {t u v : ℕ} (ht : 1 ≤ t := by omega) (h : u + v = t - 1 := by omega) :
     A t u v = decide (Nat.choose (t + 1) (u + 1) % 2 = 0) := by
   unfold A; split_ifs <;> first | rfl | omega
 
-lemma q0 {t u v : ℕ} (ht : 2 ≤ t) (h : u + v ≤ t - 2) :
+lemma q0 {t u v : ℕ} (ht : 2 ≤ t) (h : u + v ≤ t - 2 := by omega) :
     A t u v = decide ¬(t % 4 = 3 ∧ 7 ≤ t ∧ u + v = t - 3 ∧ (u = 0 ∨ v = 0)) := by
   unfold A; split_ifs <;> first | rfl | omega
 
-lemma l {t u v : ℕ} (ht : 2 ≤ t) (h : u + v ≤ t - 2)
-    (hno : ¬(t % 4 = 3 ∧ 7 ≤ t ∧ u + v = t - 3 ∧ (u = 0 ∨ v = 0))) :
+lemma l {t u v : ℕ} (ht : 2 ≤ t := by omega) (h : u + v ≤ t - 2 := by omega)
+    (hno : ¬(t % 4 = 3 ∧ 7 ≤ t ∧ u + v = t - 3 ∧ (u = 0 ∨ v = 0)) := by omega) :
     A t u v = true := by
   rw [q0 ht h]
   exact decide_eq_true hno
@@ -256,10 +249,10 @@ lemma q6 (r : ℕ) (hr : r = 950 ∨ r = 1014) (t : ℕ) (ht : 6 ≤ t)
       a + b = t - 2 ∨ a + b = t - 3 ∨ a + b ≤ t - 4) with
       hL | hL | hL | hL | hL | hL | hL
   · -- Case 1: t + 2 <= a + b
-    rw [G (by omega) (by omega)]
+    rw [G]
     unfold K
     have hc : j t (a : ℤ) (b : ℤ) = false := by
-      rw [o, G (by omega) (by omega)]
+      rw [o, G]
     have hn : j t (a : ℤ) ((b : ℤ) - 1) = false := by
       apply U; cases abs_cases (a : ℤ) <;> cases abs_cases ((b : ℤ) - 1) <;> omega
     have hs : j t (a : ℤ) ((b : ℤ) + 1) = false := by
@@ -271,37 +264,37 @@ lemma q6 (r : ℕ) (hr : r = 950 ∨ r = 1014) (t : ℕ) (ht : 6 ≤ t)
     rw [hc, hn, hs, hw, he]
     exact P r hr
   · -- Case 2: a + b = t + 1
-    rw [I (by omega) hL]
+    rw [I hL]
     have hb1 : 1 ≤ b := by omega
     have hbm1 : ((b : ℤ) - 1) = ((b - 1 : ℕ) : ℤ) := by omega
     have hbp1 : ((b : ℤ) + 1) = ((b + 1 : ℕ) : ℤ) := by omega
     have hap1 : ((a : ℤ) + 1) = ((a + 1 : ℕ) : ℤ) := by omega
     unfold K
-    rw [o, G (by omega) (by omega),
-        hbm1, o, I (by omega) (by omega),
-        hbp1, o, G (by omega) (by omega),
-        hap1, o, G (by omega) (by omega)]
+    rw [o, G,
+        hbm1, o, I,
+        hbp1, o, G,
+        hap1, o, G]
     rcases Nat.eq_zero_or_pos a with rfl | ha1
     · simp only [Nat.cast_zero, zero_sub, p, B]
-      rw [G (by omega) (by omega)]
+      rw [G]
       apply q1 r hr; simp
     · have ham1 : ((a : ℤ) - 1) = ((a - 1 : ℕ) : ℤ) := by omega
-      rw [ham1, o, I (by omega) (by omega)]
+      rw [ham1, o, I]
       apply q1 r hr; simp
   · -- Case 3: a + b = t
-    rw [E (by omega) (by omega)]
+    rw [E]
     have hb1 : 1 ≤ b := by omega
     have hbm1 : ((b : ℤ) - 1) = ((b - 1 : ℕ) : ℤ) := by omega
     have hbp1 : ((b : ℤ) + 1) = ((b + 1 : ℕ) : ℤ) := by omega
     have hap1 : ((a : ℤ) + 1) = ((a + 1 : ℕ) : ℤ) := by omega
     unfold K
-    rw [o, I (by omega) hL,
-        hbm1, o, E (by omega) (by omega),
-        hbp1, o, G (by omega) (by omega),
-        hap1, o, G (by omega) (by omega)]
+    rw [o, I hL,
+        hbm1, o, E,
+        hbp1, o, G,
+        hap1, o, G]
     rcases Nat.eq_zero_or_pos a with rfl | ha1
     · simp only [Nat.cast_zero, zero_sub, zero_add, p, B]
-      rw [G (by omega) (by omega), Q r hr]
+      rw [G, Q r hr]
       simp only [Nat.choose_one_right, Bool.toNat_false, add_zero]
       rcases Nat.mod_two_eq_zero_or_one t with ht2 | ht2
       · have h1 : (t + 1) % 2 = 1 := by omega
@@ -312,46 +305,44 @@ lemma q6 (r : ℕ) (hr : r = 950 ∨ r = 1014) (t : ℕ) (ht : 6 ≤ t)
         simp [h1, h2]
     · have ham1 : ((a : ℤ) - 1) = ((a - 1 : ℕ) : ℤ) := by omega
       have ha_sub : a - 1 + 1 = a := by omega
-      rw [ham1, o, E (by omega) (by omega), ha_sub, Q r hr]
+      rw [ham1, o, E, ha_sub, Q r hr]
       have hpascal : Nat.choose (t + 1 + 1) (a + 1) =
           Nat.choose (t + 1) a + Nat.choose (t + 1) (a + 1) :=
         Nat.choose_succ_succ (t + 1) a
       rw [hpascal]
       rcases Nat.mod_two_eq_zero_or_one (Nat.choose (t + 1) a) with hp1 | hp1 <;>
         rcases Nat.mod_two_eq_zero_or_one (Nat.choose (t + 1) (a + 1)) with hp2 | hp2
-      · have hs : (Nat.choose (t + 1) a + Nat.choose (t + 1) (a + 1)) % 2 = 0 := by omega
-        simp [hp1, hp2, hs]
+      · grind
       · have hs : (Nat.choose (t + 1) a + Nat.choose (t + 1) (a + 1)) % 2 = 1 := by omega
         simp [hp1, hp2, hs]
       · have hs : (Nat.choose (t + 1) a + Nat.choose (t + 1) (a + 1)) % 2 = 1 := by omega
         simp [hp1, hp2, hs]
-      · have hs : (Nat.choose (t + 1) a + Nat.choose (t + 1) (a + 1)) % 2 = 0 := by omega
-        simp [hp1, hp2, hs]
+      · grind
   · -- Case 4: a + b = t - 1 (all 4 neighbors are true!)
-    rw [l (by omega) (by omega) (by omega)]
+    rw [l]
     have hb1 : 1 ≤ b := by omega
     have hbm1 : ((b : ℤ) - 1) = ((b - 1 : ℕ) : ℤ) := by omega
     have hbp1 : ((b : ℤ) + 1) = ((b + 1 : ℕ) : ℤ) := by omega
     have hap1 : ((a : ℤ) + 1) = ((a + 1 : ℕ) : ℤ) := by omega
     unfold K
     have hn : j t (a : ℤ) ((b : ℤ) - 1) = true := by
-      rw [hbm1, o, l (by omega) (by omega) (by omega)]
+      rw [hbm1, o, l]
     have hs : j t (a : ℤ) ((b : ℤ) + 1) = true := by
-      rw [hbp1, o, I (by omega) (by omega)]
+      rw [hbp1, o, I]
     have he : j t ((a : ℤ) + 1) (b : ℤ) = true := by
-      rw [hap1, o, I (by omega) (by omega)]
+      rw [hap1, o, I]
     have hw : j t ((a : ℤ) - 1) (b : ℤ) = true := by
       rcases Nat.eq_zero_or_pos a with rfl | ha1
       · simp only [Nat.cast_zero, zero_sub, p, B]
-        exact I (by omega) (by omega)
+        exact I
       · have ham1 : ((a : ℤ) - 1) = ((a - 1 : ℕ) : ℤ) := by omega
-        rw [ham1, o, l (by omega) (by omega) (by omega)]
+        rw [ham1, o, l]
     rw [hn, hs, hw, he]
     exact q3 r hr _
   · -- Case 5: a + b = t - 2
     have hb2 : 2 ≤ b := by omega
     have hc : j t (a : ℤ) (b : ℤ) = true := by
-      rw [o, l (by omega) (by omega) (by omega)]
+      rw [o, l]
     have hbm1 : ((b : ℤ) - 1) = ((b - 1 : ℕ) : ℤ) := by omega
     have hbp1 : ((b : ℤ) + 1) = ((b + 1 : ℕ) : ℤ) := by omega
     have hap1 : ((a : ℤ) + 1) = ((a + 1 : ℕ) : ℤ) := by omega
@@ -359,12 +350,12 @@ lemma q6 (r : ℕ) (hr : r = 950 ∨ r = 1014) (t : ℕ) (ht : 6 ≤ t)
     rw [hc, Q r hr]
     rcases Nat.eq_zero_or_pos a with rfl | ha1
     · -- Subcase a = 0, b = t - 2
-      rw [q0 (by omega) (by omega)]
+      rw [q0 (by omega)]
       simp only [Nat.cast_zero, zero_sub, zero_add, hbm1, hbp1,
         p, q14, B]
-      rw [q0 (by omega) (by omega),
-          E (by omega) (by omega),
-          E (by omega) (by omega),
+      rw [q0 (by omega),
+          E,
+          E,
           Nat.choose_one_right]
       have hsub3 : 0 + (b - 1) = t - 3 := by omega
       simp only [hsub3, true_or, and_true]
@@ -377,64 +368,60 @@ lemma q6 (r : ℕ) (hr : r = 950 ∨ r = 1014) (t : ℕ) (ht : 6 ≤ t)
         have hiff := q4 t
         rcases Nat.mod_two_eq_zero_or_one (Nat.choose (t + 1) 2) with hc2 | hc2 <;>
           rcases Nat.mod_two_eq_zero_or_one (t + 1) with ht12 | ht12
-        · have hmod : (t + 1) % 4 ≠ 3 := by omega
-          simp [hc2, ht12, hmod]
-        · have hne2 : t % 4 ≠ 2 := by intro hm2; exact absurd (hiff.mpr hm2).1 (by omega)
-          have hmod : (t + 1) % 4 ≠ 3 := by omega
-          simp [hc2, ht12, hmod]
-        · have hmod : (t + 1) % 4 ≠ 3 := by omega
-          simp [hc2, ht12, hmod]
+        · grind
+        · grind
+        · grind
         · have hm2 : t % 4 = 2 := hiff.mp ⟨hc2, ht12⟩
           have hmod : (t + 1) % 4 = 3 := by omega
           have ht7 : 7 ≤ t + 1 := by omega
           have hb_eq : b = t + 1 - 3 := by omega
           simp [hc2, ht12, hmod, ht7, hb_eq]
     · -- Subcase 1 <= a <= b, a + b = t - 2
-      rw [l (by omega) (by omega) (by omega)]
+      rw [l]
       have ham1 : ((a : ℤ) - 1) = ((a - 1 : ℕ) : ℤ) := by omega
       have hn : j t (a : ℤ) ((b : ℤ) - 1) = true := by
-        rw [hbm1, o, l (by omega) (by omega) (by omega)]
+        rw [hbm1, o, l]
       rw [hn, Bool.toNat_true]
       rcases (by omega : a = 1 ∨ 2 ≤ a) with rfl | ha2
       · by_cases ht3 : t % 4 = 3
         · have hs : j t ((1 : ℕ) : ℤ) ((b : ℤ) + 1) = true := by
-            rw [hbp1, o, E (by omega) (by omega)]
+            rw [hbp1, o, E]
             simp [S t ht3]
           rw [hs, Bool.toNat_true]
           simp only [decide_eq_true_eq]; omega
         · have hw : j t (((1 : ℕ) : ℤ) - 1) (b : ℤ) = true := by
-            rw [ham1, o, l (by omega) (by omega) (by omega)]
+            rw [ham1, o, l]
           rw [hw, Bool.toNat_true]
           simp only [decide_eq_true_eq]; omega
       · have hw : j t ((a : ℤ) - 1) (b : ℤ) = true := by
-          rw [ham1, o, l (by omega) (by omega) (by omega)]
+          rw [ham1, o, l]
         rw [hw, Bool.toNat_true]
         simp only [decide_eq_true_eq]; omega
   · -- Case 6: a + b = t - 3 (all 4 neighbors are true!)
-    rw [l (by omega) (by omega) (by omega)]
+    rw [l]
     have hb2 : 2 ≤ b := by omega
     have hbm1 : ((b : ℤ) - 1) = ((b - 1 : ℕ) : ℤ) := by omega
     have hbp1 : ((b : ℤ) + 1) = ((b + 1 : ℕ) : ℤ) := by omega
     have hap1 : ((a : ℤ) + 1) = ((a + 1 : ℕ) : ℤ) := by omega
     unfold K
     have hn : j t (a : ℤ) ((b : ℤ) - 1) = true := by
-      rw [hbm1, o, l (by omega) (by omega) (by omega)]
+      rw [hbm1, o, l]
     have hs : j t (a : ℤ) ((b : ℤ) + 1) = true := by
-      rw [hbp1, o, l (by omega) (by omega) (by omega)]
+      rw [hbp1, o, l]
     have he : j t ((a : ℤ) + 1) (b : ℤ) = true := by
-      rw [hap1, o, l (by omega) (by omega) (by omega)]
+      rw [hap1, o, l]
     have hw : j t ((a : ℤ) - 1) (b : ℤ) = true := by
       rcases Nat.eq_zero_or_pos a with rfl | ha1
       · simp only [Nat.cast_zero, zero_sub, p, B]
-        exact l (by omega) (by omega) (by omega)
+        exact l
       · have ham1 : ((a : ℤ) - 1) = ((a - 1 : ℕ) : ℤ) := by omega
-        rw [ham1, o, l (by omega) (by omega) (by omega)]
+        rw [ham1, o, l]
     rw [hn, hs, hw, he]
     exact q3 r hr _
   · -- Case 7: a + b <= t - 4
-    rw [l (by omega) (by omega) (by omega)]
+    rw [l]
     have hc : j t (a : ℤ) (b : ℤ) = true := by
-      rw [o, l (by omega) (by omega) (by omega)]
+      rw [o, l]
     unfold K
     rw [hc, Q r hr]
     rcases Nat.eq_zero_or_pos b with rfl | hb1
@@ -443,23 +430,23 @@ lemma q6 (r : ℕ) (hr : r = 950 ∨ r = 1014) (t : ℕ) (ht : 6 ≤ t)
       simp only [Nat.cast_zero, zero_sub, zero_add, D, p]
       have hs : j t 0 1 = true := by
         rw [q16]
-        exact l (by omega) (by omega) (by omega)
+        exact l
       have he : j t 1 0 = true := by
         rw [H, hs]
       rw [hs, he]
       decide
     · have hap1 : ((a : ℤ) + 1) = ((a + 1 : ℕ) : ℤ) := by omega
       have he : j t ((a : ℤ) + 1) (b : ℤ) = true := by
-        rw [hap1, o, l (by omega) (by omega) (by omega)]
+        rw [hap1, o, l]
       rcases Nat.eq_zero_or_pos a with rfl | ha1
       · have hw : j t (((0 : ℕ) : ℤ) - 1) (b : ℤ) = true := by
           simp only [Nat.cast_zero, zero_sub, p, B]
-          exact l (by omega) (by omega) (by omega)
+          exact l
         rw [hw, he, Bool.toNat_true]
         simp only [decide_eq_true_eq]; omega
       · have hbp1 : ((b : ℤ) + 1) = ((b + 1 : ℕ) : ℤ) := by omega
         have hs : j t (a : ℤ) ((b : ℤ) + 1) = true := by
-          rw [hbp1, o, l (by omega) (by omega) (by omega)]
+          rw [hbp1, o, l]
         rw [hs, he, Bool.toNat_true]
         simp only [decide_eq_true_eq]; omega
 

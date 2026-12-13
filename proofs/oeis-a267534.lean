@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a267534
 import Mathlib
 -- oeis-a267534: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 /-! Legendre three-squares theorem and Cauchy lemma, self-contained on Mathlib. Route: Nathanson, Additive Number Theory: The Classical Bases, chapter 1. -/
 
@@ -44,10 +43,7 @@ theorem not_sum_three_sq_of_form (a b : ℕ) (x y z : ℤ) :
     omega
   | succ a ih =>
     intro h
-    have h4 : (x ^ 2 + y ^ 2 + z ^ 2) % 4 = 0 := by
-      rw [h]; push_cast
-      have : (4 : ℤ) ^ (a + 1) * (8 * (b : ℤ) + 7) = 4 * (4 ^ a * (8 * (b : ℤ) + 7)) := by ring
-      rw [this]; omega
+    have h4 : (x ^ 2 + y ^ 2 + z ^ 2) % 4 = 0 := by grind
     obtain ⟨hx, hy, hz⟩ := even_of_sum_three_sq_mod_four x y z h4
     obtain ⟨x', rfl⟩ : ∃ x', x = 2 * x' := ⟨x / 2, by omega⟩
     obtain ⟨y', rfl⟩ : ∃ y', y = 2 * y' := ⟨y / 2, by omega⟩
@@ -147,9 +143,7 @@ theorem bred : ∀ n : ℕ, ∀ A B C : ℤ, A ≤ n → 0 < A → 0 < A * C - B
           by_contra h
           rw [not_lt] at h
           nlinarith [mul_nonneg hA.le (neg_nonneg.mpr h), sq_nonneg B1]
-        have hD2 : 0 < C1 * A - (-B1) ^ 2 := by
-          have : C1 * A - (-B1) ^ 2 = A * C1 - B1 ^ 2 := by ring
-          linarith
+        have hD2 : 0 < C1 * A - (-B1) ^ 2 := by grind
         have h := ih C1 (-B1) A (by omega) hC1pos hD2
         refine BRed.comp 0 (-1) 1 0 (by ring) ?_ ?_ ?_ h <;> simp only [bA, bB] <;> ring
     refine BRed.comp 1 (-k) 0 1 (by ring) ?_ ?_ ?_ key
@@ -218,8 +212,7 @@ theorem IsSum3.of_subst {f g : ℤ → ℤ → ℤ → ℤ} (m11 m12 m13 m21 m22
 theorem tern_one (a12 a13 a22 a23 a33 : ℤ) (h2 : 0 < a22 - a12 ^ 2)
     (h3 : a22 * a33 + 2 * a12 * a13 * a23 - a23 ^ 2 - a22 * a13 ^ 2 - a33 * a12 ^ 2 = 1) :
     IsSum3 (tform 1 a12 a13 a22 a23 a33) := by
-  have hD : (a22 - a12 ^ 2) * (a33 - a13 ^ 2) - (a23 - a12 * a13) ^ 2 = 1 := by
-    linear_combination h3
+  have hD : (a22 - a12 ^ 2) * (a33 - a13 ^ 2) - (a23 - a12 * a13) ^ 2 = 1 := by grind
   obtain ⟨p, q, r, s, hd, hpos, hl, hu, hle, hdet⟩ :=
     bred_bound (a22 - a12 ^ 2) (a23 - a12 * a13) (a33 - a13 ^ 2) h2 (by rw [hD]; norm_num)
   rw [hD] at hdet
@@ -387,12 +380,8 @@ lemma jacobi_p_d (p d : ℕ) (hd8 : d % 8 = 1 ∨ d % 8 = 3) (hdvd : d ∣ 2 * p
   rw [jacobiSym.mul_left, jacobiSym.at_two hdodd, jacobiSym.at_neg_one hdodd,
     ZMod.χ₈_nat_eq_if_mod_eight, ZMod.χ₄_nat_eq_if_mod_four] at h3
   rcases hd8 with h | h
-  · have h2 : d % 2 = 1 := by omega
-    have h4 : d % 4 = 1 := by omega
-    simpa [h, h2, h4] using h3
-  · have h2 : d % 2 = 1 := by omega
-    have h4 : d % 4 = 3 := by omega
-    simpa [h, h2, h4] using h3
+  · grind
+  · grind
 
 /-- Second reciprocity computation. -/
 lemma jacobi_case_two (p d : ℕ)
@@ -410,8 +399,8 @@ lemma jacobi_case_two (p d : ℕ)
       jacobiSym.quadratic_reciprocity_three_mod_four hd4 hp4, hpd]; rfl
 
 /-- Dirichlet in the shape we need. -/
-lemma exists_prime_in_progression (N r : ℕ) (hN : 0 < N) (hr : r.Coprime (4 * N))
-    (hlt : r < 4 * N) : ∃ p j : ℕ, p.Prime ∧ p = 4 * N * j + r := by
+lemma exists_prime_in_progression (N r : ℕ) (hr : r.Coprime (4 * N))
+    (hlt : r < 4 * N) (hN : 0 < N := by omega) : ∃ p j : ℕ, p.Prime ∧ p = 4 * N * j + r := by
   obtain ⟨p, -, hp, hmod⟩ :=
     Nat.forall_exists_prime_gt_and_modEq 0 (q := 4 * N) (a := r) (by omega) hr
   refine ⟨p, p / (4 * N), hp, ?_⟩
@@ -423,7 +412,7 @@ lemma exists_prime_in_progression (N r : ℕ) (hN : 0 < N) (hr : r.Coprime (4 * 
   exact h1.symm
 
 /-- Coprimality from a linear relation. -/
-lemma coprime_four_mul (N r a b : ℕ) (hodd : r % 2 = 1) (h : a * r + 1 = b * N) :
+lemma coprime_four_mul (N r a b : ℕ) (h : a * r + 1 = b * N) (hodd : r % 2 = 1 := by omega) :
     r.Coprime (4 * N) := by
   apply Nat.Coprime.mul_right
   · have : Nat.Coprime r (2 ^ 2) :=
@@ -454,55 +443,40 @@ lemma lift_two (p d : ℕ) (hp2 : p % 2 = 1) (hd : d % 2 = 1) (b0 : ℤ)
   exact ⟨2 * k ^ 2 + 2 * k + m + 1, by rw [hk, hm]; ring⟩
 
 /-- The odd case, uniformly in the auxiliary data. -/
-lemma arith_odd (N r c : ℕ) (hN : 2 ≤ N) (hrel : 2 * r + 1 = c * N) (hc : c % 2 = 1)
-    (hres : (r % 4 = 1 ∧ (c % 8 = 1 ∨ c % 8 = 3)) ∨ (r % 4 = 3 ∧ c % 8 = 3))
-    (hlt : r < 4 * N) :
+lemma arith_odd (N r c : ℕ) (hN : 2 ≤ N) (hrel : 2 * r + 1 = c * N := by omega) (hc : c % 2 = 1 := by omega)
+    (hres : (r % 4 = 1 ∧ (c % 8 = 1 ∨ c % 8 = 3)) ∨ (r % 4 = 3 ∧ c % 8 = 3) := by omega)
+    (hlt : r < 4 * N := by omega) :
     ∃ d b : ℤ, 0 < d ∧ 0 < d * N - 1 ∧ (d * N - 1) ∣ b ^ 2 + d := by
-  have hcop : r.Coprime (4 * N) := coprime_four_mul N r 2 c (by omega) hrel
-  obtain ⟨p, j, hp, hpeq⟩ := exists_prime_in_progression N r (by omega) hcop hlt
-  have hp4 : p % 4 = r % 4 := by
-    rw [hpeq, mul_assoc, Nat.mul_add_mod]
-  have hdN : (8 * j + c) * N = 2 * p + 1 := by
-    rw [hpeq]; linear_combination -hrel
+  have hcop : r.Coprime (4 * N) := coprime_four_mul N r 2 c hrel
+  obtain ⟨p, j, hp, hpeq⟩ := exists_prime_in_progression N r hcop hlt
+  have hp4 : p % 4 = r % 4 := by grind
+  have hdN : (8 * j + c) * N = 2 * p + 1 := by grind
   have hd8 : (8 * j + c) % 8 = c % 8 := by rw [Nat.mul_add_mod]
   have hjac : J(-((8 * j + c : ℕ) : ℤ) | p) = 1 :=
     jacobi_case_two p (8 * j + c) (by omega) ⟨N, hdN.symm⟩
   obtain ⟨b0, hb0⟩ := exists_sq_of_jacobi p (8 * j + c) hp hjac
   obtain ⟨b, hb⟩ := lift_two p (8 * j + c) (by omega) (by omega) b0 hb0
-  have hdN' : (((8 * j + c : ℕ) : ℤ)) * N - 1 = 2 * p := by
-    have : (((8 * j + c) * N : ℕ) : ℤ) = ((2 * p + 1 : ℕ) : ℤ) := by rw [hdN]
-    push_cast at this ⊢
-    linarith
+  have hdN' : (((8 * j + c : ℕ) : ℤ)) * N - 1 = 2 * p := by grind
   refine ⟨((8 * j + c : ℕ) : ℤ), b, ?_, ?_, ?_⟩
-  · have : 0 < 8 * j + c := by omega
-    exact_mod_cast this
-  · rw [hdN']
-    have := hp.pos
-    positivity
+  · grind
+  · grind
   · rw [hdN']; exact hb
 
 /-- The case `N = 2` mod `4`. -/
 lemma arith_even (N : ℕ) (hN : N % 4 = 2) :
     ∃ d b : ℤ, 0 < d ∧ 0 < d * N - 1 ∧ (d * N - 1) ∣ b ^ 2 + d := by
   obtain ⟨r, rfl⟩ : ∃ r, N = r + 1 := ⟨N - 1, by omega⟩
-  have hcop : r.Coprime (4 * (r + 1)) := coprime_four_mul (r + 1) r 1 1 (by omega) (by ring)
-  obtain ⟨p, j, hp, hpeq⟩ := exists_prime_in_progression (r + 1) r (by omega) hcop (by omega)
-  have hp4 : p % 4 = 1 := by
-    rw [hpeq, mul_assoc, Nat.mul_add_mod]; omega
-  have hdN : (4 * j + 1) * (r + 1) = p + 1 := by
-    rw [hpeq]; ring
+  have hcop : r.Coprime (4 * (r + 1)) := coprime_four_mul (r + 1) r 1 1 (by ring)
+  obtain ⟨p, j, hp, hpeq⟩ := exists_prime_in_progression (r + 1) r hcop (by omega)
+  have hp4 : p % 4 = 1 := by grind
+  have hdN : (4 * j + 1) * (r + 1) = p + 1 := by grind
   have hjac : J(-((4 * j + 1 : ℕ) : ℤ) | p) = 1 :=
     jacobi_case_one p (4 * j + 1) hp4 (by omega) ⟨r + 1, hdN.symm⟩
   obtain ⟨b, hb⟩ := exists_sq_of_jacobi p (4 * j + 1) hp hjac
-  have hdN' : (((4 * j + 1 : ℕ) : ℤ)) * ((r + 1 : ℕ) : ℤ) - 1 = p := by
-    have : (((4 * j + 1) * (r + 1) : ℕ) : ℤ) = ((p + 1 : ℕ) : ℤ) := by rw [hdN]
-    push_cast at this ⊢
-    linarith
+  have hdN' : (((4 * j + 1 : ℕ) : ℤ)) * ((r + 1 : ℕ) : ℤ) - 1 = p := by grind
   refine ⟨((4 * j + 1 : ℕ) : ℤ), b, ?_, ?_, ?_⟩
-  · have : 0 < 4 * j + 1 := by omega
-    exact_mod_cast this
-  · rw [hdN']
-    exact_mod_cast hp.pos
+  · grind
+  · grind
   · rw [hdN']; exact hb
 
 theorem arith_main (n : ℤ) (hn : 2 ≤ n) (h4 : n % 4 ≠ 0) (h8 : n % 8 ≠ 7) :
@@ -512,9 +486,9 @@ theorem arith_main (n : ℤ) (hn : 2 ≤ n) (h4 : n % 4 ≠ 0) (h8 : n % 8 ≠ 7
   have hcases : n % 4 = 2 ∨ n % 8 = 1 ∨ n % 8 = 3 ∨ n % 8 = 5 := by omega
   rcases hcases with h | h | h | h
   · exact arith_even n h
-  · exact arith_odd n ((3 * n - 1) / 2) 3 hN (by omega) (by omega) (by omega) (by omega)
-  · exact arith_odd n ((n - 1) / 2) 1 hN (by omega) (by omega) (by omega) (by omega)
-  · exact arith_odd n ((3 * n - 1) / 2) 3 hN (by omega) (by omega) (by omega) (by omega)
+  · exact arith_odd n ((3 * n - 1) / 2) 3 hN
+  · exact arith_odd n ((n - 1) / 2) 1 hN
+  · exact arith_odd n ((3 * n - 1) / 2) 3 hN
 
 end ThreeSquares
 
@@ -522,9 +496,8 @@ end ThreeSquares
 
 namespace ThreeSquares
 
-
 /-- A nonnegative integer that is not divisible by 4 and not 7 mod 8 is a sum of three squares. -/
-theorem sum_three_sq_of_good (n : ℤ) (hn : 0 ≤ n) (h4 : n % 4 ≠ 0) (h8 : n % 8 ≠ 7) :
+theorem sum_three_sq_of_good (n : ℤ) (hn : 0 ≤ n := by positivity) (h4 : n % 4 ≠ 0 := by omega) (h8 : n % 8 ≠ 7 := by omega) :
     ∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = n := by
   rcases lt_or_ge n 2 with hlt | hge
   · have h1 : n = 1 := by omega
@@ -559,44 +532,15 @@ theorem sum_three_squares_iff (n : ℕ) :
         intro h7
         exact h ⟨a, m / 8, by congr 1; omega⟩
       have hm : ∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = (m : ℤ) :=
-        sum_three_sq_of_good m (by positivity) (by omega) (by omega)
+        sum_three_sq_of_good m
       clear h hn
       induction a with
       | zero => simpa using hm
       | succ a ih =>
         have := sum_three_sq_four_mul _ ih
-        have e : ((4 ^ (a + 1) * m : ℕ) : ℤ) = 4 * ((4 ^ a * m : ℕ) : ℤ) := by
-          push_cast; ring
+        have e : ((4 ^ (a + 1) * m : ℕ) : ℤ) = 4 * ((4 ^ a * m : ℕ) : ℤ) := by grind
         rw [e]
         exact this
-
-/-- Squares modulo 8, together with the parity information. -/
-theorem sq_mod_eight_parity (x : ℤ) :
-    (x ^ 2 % 8 = 0 ∧ x % 2 = 0) ∨ (x ^ 2 % 8 = 1 ∧ x % 2 = 1) ∨ (x ^ 2 % 8 = 4 ∧ x % 2 = 0) := by
-  have h : x % 8 = 0 ∨ x % 8 = 1 ∨ x % 8 = 2 ∨ x % 8 = 3 ∨ x % 8 = 4 ∨ x % 8 = 5 ∨
-      x % 8 = 6 ∨ x % 8 = 7 := by omega
-  have h2 : x % 2 = 0 ∨ x % 2 = 1 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> rcases h2 with h2 | h2 <;>
-    first
-      | omega
-      | (simp [pow_two, Int.mul_emod, h, h2])
-
-/-- A natural number that is 3 mod 8 is a sum of three odd squares. -/
-theorem sum_three_odd_squares (n : ℕ) (h : n % 8 = 3) :
-    ∃ x y z : ℕ, Odd x ∧ Odd y ∧ Odd z ∧ x ^ 2 + y ^ 2 + z ^ 2 = n := by
-  obtain ⟨x, y, z, hxyz⟩ := sum_three_sq_of_good (n : ℤ) (by positivity) (by omega) (by omega)
-  have key : x % 2 = 1 ∧ y % 2 = 1 ∧ z % 2 = 1 := by
-    rcases sq_mod_eight_parity x with ⟨hx, hx'⟩ | ⟨hx, hx'⟩ | ⟨hx, hx'⟩ <;>
-    rcases sq_mod_eight_parity y with ⟨hy, hy'⟩ | ⟨hy, hy'⟩ | ⟨hy, hy'⟩ <;>
-    rcases sq_mod_eight_parity z with ⟨hz, hz'⟩ | ⟨hz, hz'⟩ | ⟨hz, hz'⟩ <;>
-    omega
-  obtain ⟨hx, hy, hz⟩ := key
-  refine ⟨x.natAbs, y.natAbs, z.natAbs, ?_, ?_, ?_, ?_⟩
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hx
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hy
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hz
-  · zify
-    simpa [sq_abs] using hxyz
 
 end ThreeSquares
 
@@ -631,7 +575,7 @@ lemma lm_mod (n : ℕ) : lm n = lm (n % 48) := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     by_cases h : n < 48
-    · rw [Nat.mod_eq_of_lt h]
+    · grind
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 48 := ⟨n - 48, by omega⟩
       rw [lm_period, ih m (by omega), Nat.add_mod_right]
 
@@ -647,11 +591,8 @@ lemma form_iff (L : ℕ) (h0 : L % 8 ≠ 0) :
   · rintro ⟨a, b, h⟩
     rcases a with _ | _ | a
     · left; simp at h; omega
-    · right; simp at h; omega
-    · exfalso
-      have e : L = 16 * (4 ^ a * (8 * b + 7)) := by rw [h]; ring
-      generalize 4 ^ a * (8 * b + 7) = t at e
-      omega
+    · grind
+    · grind
   · rintro (h | h)
     · exact ⟨0, L / 8, by simp; omega⟩
     · exact ⟨1, L / 32, by simp; omega⟩

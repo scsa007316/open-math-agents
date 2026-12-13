@@ -1,6 +1,9 @@
 import OMAReductions.R_mo_514243_R2
+set_option maxHeartbeats 20000000 in
+section
+set_option maxRecDepth 100000 in
+section
 -- Credit: the pivot/cone wedge certificate technique follows the merged
--- proofs/mse-4815847.R1.H1.lean by @YOHSUKE-TAKAHASHI (twin problem); the code, the packed-digit
 -- row sums, the pivot encoding and the kernel computation here are independent.
 
 namespace MO514243H1
@@ -16,9 +19,7 @@ def Gw (w M : ℕ) : ℕ := (2 ^ (w * M) - 1) / (2 ^ w - 1)
 def Vw (w M r : ℕ) : ℕ := Gw w M * (2 ^ w + 1) ^ r
 
 lemma Gw_eq (w M : ℕ) (hw : 1 ≤ w) : Gw w M = ∑ i ∈ range M, (2 ^ w) ^ i := by
-  have h2 : 2 ≤ 2 ^ w := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ w := Nat.pow_le_pow_right (by norm_num) hw
+  have h2 : 2 ≤ 2 ^ w := by grind
   rw [Nat.geomSum_eq h2 M, ← pow_mul]; rfl
 
 lemma g_zero_right (r : ℕ) : g r 0 = 1 := by simp [g]
@@ -146,8 +147,7 @@ theorem interval_digits (w M r lo hi : ℕ) (hr : r < w) (h1 : 1 ≤ lo) (h2 : l
   unfold g
   have hlo : lo - 1 + 1 = lo := by omega
   rw [hlo, ← Finset.sum_range_add_sum_Ico _ (show lo ≤ hi + 1 by omega)]
-  have : Finset.Ico lo (hi + 1) = Finset.Icc lo hi := by
-    ext x; simp only [Finset.mem_Ico, Finset.mem_Icc]; omega
+  have : Finset.Ico lo (hi + 1) = Finset.Icc lo hi := by grind
   rw [this]; omega
 
 open OMA.S_mo_514243
@@ -173,8 +173,7 @@ lemma mass_rows (n : ℕ) (a1 b1 a2 b2 r0 k0 : ℤ) :
   rw [Finset.filter_filter, Finset.sum_filter, Finset.sum_product]
   refine Finset.sum_congr rfl (fun r hr => ?_)
   rw [Finset.mem_Icc] at hr
-  have e : Icc 1 (r - 1) = (range (n + 1)).filter (fun k => 1 ≤ k ∧ k < r) := by
-    ext k; simp only [Finset.mem_Icc, Finset.mem_filter, Finset.mem_range]; omega
+  have e : Icc 1 (r - 1) = (range (n + 1)).filter (fun k => 1 ≤ k ∧ k < r) := by grind
   rw [e, Finset.filter_filter, Finset.sum_filter]
 
 /-- Total weight. -/
@@ -183,12 +182,11 @@ def Tsum (n : ℕ) : ℕ := ∑ q ∈ cells n, q.1.choose q.2
 /-- Closed form of the total weight used by the checker. -/
 def Tf (n : ℕ) : ℕ := 2 ^ (n + 2) - 2 * n - 4
 
-lemma row_total (r : ℕ) (hr : 1 ≤ r) : ∑ k ∈ Icc 1 (r - 1), r.choose k + 2 = 2 ^ r := by
+lemma row_total (r : ℕ) (hr : 1 ≤ r := by omega) : ∑ k ∈ Icc 1 (r - 1), r.choose k + 2 = 2 ^ r := by
   obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
   have h := Nat.sum_range_choose (s + 1)
   rw [Finset.sum_range_succ, Finset.sum_range_succ', Nat.choose_self, Nat.choose_zero_right] at h
-  have e : Icc 1 (s + 1 - 1) = Ico 1 (s + 1) := by
-    ext k; simp only [Finset.mem_Icc, Finset.mem_Ico]; omega
+  have e : Icc 1 (s + 1 - 1) = Ico 1 (s + 1) := by grind
   rw [e, Finset.sum_Ico_eq_sum_range]
   have hc : ∀ k, 1 + k = k + 1 := fun k => Nat.add_comm 1 k
   simp only [hc, Nat.add_sub_cancel]
@@ -222,7 +220,7 @@ lemma Tsum_eq (n : ℕ) : Tsum n = Tf n := by
     have : (Icc 1 (r - 1)).filter (fun k => inW 0 0 0 0 0 0 r k) = Icc 1 (r - 1) := by
       ext k; simp [inW]
     rw [this]
-    have := row_total r (by omega)
+    have := row_total r
     omega
   rw [Finset.sum_congr rfl hrow, sum_rows_closed]
   rfl
@@ -372,7 +370,7 @@ lemma rowMass_le_sum (a1 b1 a2 b2 r0 k0 : ℤ) (r : ℕ) :
 
 lemma tri (a b r0 k0 r x z : ℤ) (h1 : a * (2 - r0) + b * (1 - k0) ≤ 0)
     (h2 : a * (r - r0) + b * (1 - k0) ≤ 0) (h3 : a * (r - r0) + b * (r - 1 - k0) ≤ 0)
-    (hx1 : 2 ≤ x) (hx2 : x ≤ r) (hz1 : 1 ≤ z) (hz2 : z ≤ x - 1) :
+    (hx1 : 2 ≤ x := by omega) (hx2 : x ≤ r := by omega) (hz1 : 1 ≤ z := by omega) (hz2 : z ≤ x - 1 := by omega) :
     a * (x - r0) + b * (z - k0) ≤ 0 := by
   have e : (r - 2) * (a * (x - r0) + b * (z - k0)) =
       (r - x) * (a * (2 - r0) + b * (1 - k0)) + (x - z - 1) * (a * (r - r0) + b * (1 - k0)) +
@@ -381,9 +379,7 @@ lemma tri (a b r0 k0 r x z : ℤ) (h1 : a * (2 - r0) + b * (1 - k0) ≤ 0)
   have t2 := mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ x - z - 1 by linarith) h2
   have t3 := mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ z - 1 by linarith) h3
   rcases eq_or_lt_of_le (show 2 ≤ r by linarith) with hr | hr
-  · have hx : x = 2 := by linarith
-    have hz : z = 1 := by linarith
-    subst hx hz; exact h1
+  · grind
   · by_contra hc
     push Not at hc
     have := mul_pos (show 0 < r - 2 by linarith) hc
@@ -418,10 +414,10 @@ lemma corners_sum (ap1 an1 bp1 bn1 ap2 an2 bp2 bn2 r0 k0 r : ℕ) (hr : 2 ≤ r)
       apply Finset.filter_true_of_mem
       intro k hk
       rw [Finset.mem_Icc] at hk
-      exact ⟨tri _ _ _ _ _ _ _ c1 c2 c3 (by omega) (by omega) (by omega) (by omega),
-        tri _ _ _ _ _ _ _ c4 c5 c6 (by omega) (by omega) (by omega) (by omega)⟩
+      exact ⟨tri _ _ _ _ _ _ _ c1 c2 c3,
+        tri _ _ _ _ _ _ _ c4 c5 c6⟩
     rw [this]
-    have := row_total r' (by omega)
+    have := row_total r'
     omega
   rw [Finset.sum_congr rfl hrow]
   obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
@@ -487,68 +483,15 @@ lemma wcheck_sound (n T : ℕ) (a1 b1 a2 b2 : ℤ) (r0 k0 : ℕ) (hn : 1 ≤ n)
 
 abbrev Cone := (ℤ × ℤ) × (ℤ × ℤ) × (ℕ × ℕ)
 
-def chainOK : ℤ × ℤ → List Cone → Bool
-  | s, [] => decide (s = (-1, 0))
-  | s, c :: cs => decide (c.1 = s) && chainOK c.2.1 cs
-
-lemma cover (w : ℤ × ℤ) (hv : 0 ≤ w.2) : ∀ (cs : List Cone) (c : Cone) (s : ℤ × ℤ),
-    chainOK s (c :: cs) = true → 0 ≤ cross s w →
-      ∃ c' ∈ c :: cs, 0 ≤ cross c'.1 w ∧ 0 ≤ cross w c'.2.1 := by
-  intro cs
-  induction cs with
-  | nil =>
-    intro c s h hs
-    simp only [chainOK, Bool.and_eq_true, decide_eq_true_eq] at h
-    refine ⟨c, by simp, by rw [h.1]; exact hs, ?_⟩
-    rw [h.2]; unfold cross; simp; exact hv
-  | cons c2 cs ih =>
-    intro c s h hs
-    rw [chainOK, Bool.and_eq_true, decide_eq_true_eq] at h
-    by_cases hc : 0 ≤ cross w c.2.1
-    · exact ⟨c, by simp, by rw [h.1]; exact hs, hc⟩
-    · have : 0 ≤ cross c.2.1 w := by unfold cross at hc ⊢; linarith
-      obtain ⟨c', hc', h'⟩ := ih c2 c.2.1 h.2 this
-      exact ⟨c', List.mem_cons_of_mem _ hc', h'⟩
-
 def perpN (P Q : ℕ × ℕ) : ℤ × ℤ :=
   if (Q.1:ℤ) - P.1 < 0 then ((Q.2:ℤ) - P.2, -((Q.1:ℤ) - P.1))
   else if (Q.1:ℤ) - P.1 = 0 ∧ (Q.2:ℤ) - P.2 = 0 then (0, 1)
   else (-((Q.2:ℤ) - P.2), (Q.1:ℤ) - P.1)
 
-def conesGo : ℤ × ℤ → List (ℕ × ℕ) → List Cone
-  | _, [] => []
-  | s, [P] => [(s, (-1, 0), P)]
-  | s, P :: Q :: rest => (s, perpN P Q, P) :: conesGo (perpN P Q) (Q :: rest)
-
 def coneOK (n T : ℕ) (c : Cone) : Bool :=
   decide (0 < c.1.1 * c.2.1.2 - c.2.1.1 * c.1.2) &&
   wcheck n T c.1.1 c.1.2 c.2.1.1 c.2.1.2 c.2.2.1 c.2.2.2 &&
   wcheck n T (-c.1.1) (-c.1.2) (-c.2.1.1) (-c.2.1.2) c.2.2.1 c.2.2.2
-
-def check (n : ℕ) (ps : List (ℕ × ℕ)) : Bool :=
-  chainOK (1, 0) (conesGo (1, 0) ps) && (conesGo (1, 0) ps).all (coneOK n (Tf n))
-
-theorem main_of_check (n : ℕ) (hn1 : 1 ≤ n) (ps : List (ℕ × ℕ))
-    (h : check n ps = true) (u v d : ℤ) (hv : 0 ≤ v) :
-    (∑ q ∈ (cells n).filter (fun q => d < u * (q.1:ℤ) + v * q.2), q.1.choose q.2) ≠
-      ∑ q ∈ (cells n).filter (fun q => u * (q.1:ℤ) + v * q.2 ≤ d), q.1.choose q.2 := by
-  unfold check at h
-  rw [Bool.and_eq_true] at h
-  obtain ⟨hc, ha⟩ := h
-  generalize conesGo (1, 0) ps = cs at hc ha
-  cases cs with
-  | nil => simp [chainOK] at hc
-  | cons c cs =>
-    obtain ⟨c', hmem, hB, hA⟩ := cover (u, v) hv cs c (1, 0) hc (by simp [cross]; exact hv)
-    have hok := List.all_eq_true.mp ha c' hmem
-    simp only [coneOK, Bool.and_eq_true, decide_eq_true_eq] at hok
-    obtain ⟨⟨hD, hm⟩, hp⟩ := hok
-    have hm' := wcheck_sound n _ _ _ _ _ _ _ hn1 hm
-    have hp' := wcheck_sound n _ _ _ _ _ _ _ hn1 hp
-    rw [← Tsum_eq] at hm' hp'
-    simp only [cross] at hA hB
-    exact wedge n u v d _ _ _ _ _ _ hD (by linarith) (by linarith) hm' hp'
-
 
 /-! ## Half of the normals suffice
 
@@ -583,7 +526,7 @@ lemma cover2 (w : ℤ × ℤ) (hv : 0 ≤ w.2) (hw : 0 ≤ 2 * w.1 + w.2) :
     intro c s h hs
     rw [chainE, Bool.and_eq_true, decide_eq_true_eq] at h
     by_cases hc : 0 ≤ cross w c.2.1
-    · exact ⟨c, by simp, by rw [h.1]; exact hs, hc⟩
+    · grind
     · have : 0 ≤ cross c.2.1 w := by unfold cross at hc ⊢; linarith
       obtain ⟨c', hc', h'⟩ := ih c2 c.2.1 h.2 this
       exact ⟨c', List.mem_cons_of_mem _ hc', h'⟩
@@ -635,12 +578,8 @@ lemma sum_mirror (n : ℕ) (p : ℕ × ℕ → Prop) [DecidablePred p] :
   · intro q hq
     rw [Finset.mem_filter] at hq ⊢
     exact ⟨mem_cells_mirror n q hq.1, hq.2⟩
-  · intro q hq
-    have h1 := hc q (Finset.mem_filter.mp hq).1
-    ext <;> simp; omega
-  · intro q hq
-    have h1 := hc q (Finset.mem_filter.mp hq).1
-    ext <;> simp; omega
+  · grind
+  · grind
   · intro q hq
     have h1 := hc q (Finset.mem_filter.mp hq).1
     exact (Nat.choose_symm h1.le).symm
@@ -663,19 +602,16 @@ theorem pos_case (n : ℕ) (hn1 : 1 ≤ n) (ps : List (ℕ × ℕ)) (h : check2 
         (cells n).filter (fun q : ℕ × ℕ => (-u - v) * (q.1:ℤ) + v * q.2 ≤ -d - 1) := by
       refine Finset.filter_congr (fun q hq => ?_)
       have h1 := hc q hq
-      have e : u * (q.1:ℤ) + v * ((q.1 - q.2 : ℕ) : ℤ) = -((-u - v) * (q.1:ℤ) + v * q.2) := by
-        push_cast [Nat.cast_sub h1.le]; ring
+      have e : u * (q.1:ℤ) + v * ((q.1 - q.2 : ℕ) : ℤ) = -((-u - v) * (q.1:ℤ) + v * q.2) := by grind
       rw [e]; generalize (-u - v) * (q.1:ℤ) + v * q.2 = t; omega
     have e2 : (cells n).filter (fun q : ℕ × ℕ => u * (q.1:ℤ) + v * ((q.1 - q.2 : ℕ) : ℤ) ≤ d) =
         (cells n).filter (fun q : ℕ × ℕ => -d - 1 < (-u - v) * (q.1:ℤ) + v * q.2) := by
       refine Finset.filter_congr (fun q hq => ?_)
       have h1 := hc q hq
-      have e : u * (q.1:ℤ) + v * ((q.1 - q.2 : ℕ) : ℤ) = -((-u - v) * (q.1:ℤ) + v * q.2) := by
-        push_cast [Nat.cast_sub h1.le]; ring
+      have e : u * (q.1:ℤ) + v * ((q.1 - q.2 : ℕ) : ℤ) = -((-u - v) * (q.1:ℤ) + v * q.2) := by grind
       rw [e]; generalize (-u - v) * (q.1:ℤ) + v * q.2 = t; omega
     rw [e1, e2]
     exact Ne.symm h'
-
 
 /-! ## Decoding the pivot lists
 
@@ -971,8 +907,6 @@ def tbl : List (List ℕ) := [
 def pivots (n : ℕ) : List (ℕ × ℕ) :=
   if n ≤ 1 then [(2, 1), (3, 2)] else halfOf (n + 1) (tbl.getD (n - 2) [])
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /-- All 249 certificates, checked one after the other by the kernel. -/
 theorem allChecks (n : ℕ) (h1 : 1 ≤ n) (h2 : n ≤ 249) : check2 n (pivots n) = true := by
   interval_cases n <;> decide +kernel
@@ -989,14 +923,8 @@ theorem OMA.solution : OMA.R_mo_514243_R2.H1 := by
         ∑ q ∈ (cells n).filter (fun q => -u * (q.1:ℤ) + -v * q.2 ≤ -d - 1), q.1.choose q.2 :=
       pos_case n hn1 (pivots n) (allChecks n hn1 hn2) (-u) (-v) (-d - 1) (by omega)
     have e1 : (cells n).filter (fun q : ℕ × ℕ => -d - 1 < -u * (q.1:ℤ) + -v * q.2) =
-        (cells n).filter (fun q : ℕ × ℕ => u * (q.1:ℤ) + v * q.2 ≤ d) := by
-      refine Finset.filter_congr (fun q _ => ?_)
-      have e : -u * (q.1:ℤ) + -v * q.2 = -(u * q.1 + v * q.2) := by ring
-      rw [e]; generalize u * (q.1:ℤ) + v * q.2 = t; omega
+        (cells n).filter (fun q : ℕ × ℕ => u * (q.1:ℤ) + v * q.2 ≤ d) := by grind
     have e2 : (cells n).filter (fun q : ℕ × ℕ => -u * (q.1:ℤ) + -v * q.2 ≤ -d - 1) =
-        (cells n).filter (fun q : ℕ × ℕ => d < u * (q.1:ℤ) + v * q.2) := by
-      refine Finset.filter_congr (fun q _ => ?_)
-      have e : -u * (q.1:ℤ) + -v * q.2 = -(u * q.1 + v * q.2) := by ring
-      rw [e]; generalize u * (q.1:ℤ) + v * q.2 = t; omega
+        (cells n).filter (fun q : ℕ × ℕ => d < u * (q.1:ℤ) + v * q.2) := by grind
     rw [e1, e2] at h
     exact Ne.symm h
