@@ -1,7 +1,10 @@
 import OMAReductions.R_oeis_a109132_R1
 import Mathlib
+set_option maxHeartbeats 1000000 in
+section
+set_option maxRecDepth 6000 in
+section
 
--- Credit: @manolosake
 -- The computable Lucas checker is adapted from ehsanmok's checker.
 
 namespace A109132Certificates
@@ -32,14 +35,14 @@ def checkLucas (p a : ℕ) (L : List (ℕ × ℕ)) : Bool :=
   (L.map (fun qk => qk.1 ^ qk.2)).prod == p - 1 && modPow 400 a (p - 1) p == 1 &&
     L.all (fun qk => modPow 400 a ((p - 1) / qk.1) p != 1)
 
-theorem primeFromLucas (p a : ℕ) (L : List (ℕ × ℕ)) (hc : checkLucas p a L = true) (hp : 1 < p)
-    (hL : ∀ qk ∈ L, qk.1.Prime) : p.Prime := by
+theorem primeFromLucas (p a : ℕ) (L : List (ℕ × ℕ)) (hc : checkLucas p a L = true := by decide +kernel) (hp : 1 < p := by decide)
+    (hL : ∀ qk ∈ L, qk.1.Prime := by decide) : p.Prime := by
   simp only [checkLucas, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, bne_iff_ne, ne_eq,
     modPow_eq] at hc
   obtain ⟨⟨hprod, hpow⟩, hall⟩ := hc
   have h1 : (1 : ℕ) % p = 1 := Nat.mod_eq_of_lt hp
   apply lucas_primality p (a : ZMod p)
-  · rw [← Nat.cast_pow, ← ZMod.natCast_mod, hpow, Nat.cast_one]
+  · grind
   · intro q hq hdvd heq
     rw [← hprod] at hdvd
     obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp hdvd
@@ -61,22 +64,16 @@ private def firstPrimeFactors : List (ℕ × ℕ) := [
   (19, 4), (23, 3), (29, 2), (31, 2), (37, 2), (41, 1), (43, 1),
   (47, 1), (53, 1), (59, 1), (61, 1), (67, 1), (71, 1), (73, 1)]
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1000000 in
 private theorem firstPrime_prime : firstPrime.Prime :=
-  primeFromLucas firstPrime 89 firstPrimeFactors (by decide +kernel) (by decide)
-    (by decide)
+  primeFromLucas firstPrime 89 firstPrimeFactors
 
 private def secondPrimeFactors : List (ℕ × ℕ) := [
   (2, 73), (3, 34), (5, 18), (7, 12), (11, 7), (13, 5), (17, 4),
   (19, 4), (23, 3), (29, 2), (31, 2), (37, 2), (41, 1), (43, 1),
   (47, 1), (53, 1), (59, 1), (61, 1), (67, 1), (71, 1), (73, 1)]
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1000000 in
 private theorem secondPrime_prime : secondPrime.Prime :=
-  primeFromLucas secondPrime 109 secondPrimeFactors (by decide +kernel) (by decide)
-    (by decide)
+  primeFromLucas secondPrime 109 secondPrimeFactors
 
 end A109132Certificates
 

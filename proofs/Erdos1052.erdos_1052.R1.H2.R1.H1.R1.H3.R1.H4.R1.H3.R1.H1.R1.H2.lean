@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H3_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 namespace OddComponentEstimate
 
@@ -30,7 +34,7 @@ def weight (p : ℕ) : ℚ :=
   if p = 241 then 200949/200000 else
   generic p
 
-lemma large_weight {p : ℕ} (h : 257 ≤ p) : weight p = generic p := by
+lemma large_weight {p : ℕ} (h : 257 ≤ p := by omega) : weight p = generic p := by
   simp only [weight, if_neg (show p ≠ 3 by omega),
     if_neg (show p ≠ 7 by omega),
     if_neg (show p ≠ 13 by omega),
@@ -77,7 +81,7 @@ lemma uniform_weight {p : ℕ} (hp : p.Prime) (hr : p % 3 = 1) :
         1 + 1 / (t.val : ℚ) ≤ weight t.val ∧ weight t.val ≤ generic t.val := by decide +kernel
     exact cert ⟨p, hs⟩ hr hp
   · have he : weight p = generic p := by
-      exact large_weight (by omega)
+      exact large_weight
     refine ⟨?_, he.le⟩
     rw [he]
     exact OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.one_add_le_B hp.two_le
@@ -146,7 +150,6 @@ lemma clean_step {c p : ℕ} (hc : c.Prime) (hcr : c % 3 = 1) (hp : p.Prime)
     nlinarith
 
 end OddComponentEstimate
-
 
 namespace OddComponentEstimate
 open Finset
@@ -247,15 +250,11 @@ lemma cost_nonnegative (u j : ℕ) : 0 ≤ termCost u j := by
   · exact le_max_left _ _
   · exact le_rfl
 
-lemma mass_nonnegative {u : ℕ} (hu : 1 ≤ u) : 0 ≤ primeMass u := by
-  have h : (1 : ℚ) ≤ u := by exact_mod_cast hu
-  exact add_nonneg (Finset.sum_nonneg fun j _ => cost_nonnegative u j) (div_nonneg (by norm_num) (by linarith))
-
 lemma weight_upper {p : ℕ} (hp : 5 ≤ p) : weight p ≤ generic p := by
   by_cases h : p < 257
   · have t : ∀ i : Fin 257, 5 ≤ i.val → weight i.val ≤ generic i.val := by decide +kernel
     exact t ⟨p,h⟩ hp
-  · exact (large_weight (by omega)).le
+  · exact (large_weight).le
 
 lemma fiber_mass {u : ℕ} (hu : 5 ≤ u) (Q : Finset ℕ)
     (prime : ∀ p ∈ Q, p.Prime ∧ p % 3 = 1)
@@ -332,9 +331,7 @@ def envelope (r j : ℕ) : ℚ :=
 lemma term_envelope {u : ℕ} (hu : 25 ≤ u) (j : ℕ) :
     termCost u j * (u : ℚ) ≤ envelope (u % 3) j := by
   let t := 2^(j+1)
-  have ht : 2 ≤ t := by
-    dsimp [t]
-    exact (show 2^1 ≤ 2^(j+1) from Nat.pow_le_pow_right (by decide) (by omega))
+  have ht : 2 ≤ t := by grind
   let q := t*u-1
   have hqu : q+1 = t*u := Nat.sub_add_cancel (by nlinarith)
   have hq : 5 ≤ q := by nlinarith
@@ -420,14 +417,9 @@ lemma budget_sum (f : ℕ → ℚ) {T : Finset ℕ} {lo cut hi : ℕ} {t : ℚ}
     symm
     apply Finset.sum_subset (Finset.filter_subset _ _)
     intro p hp hn
-    have large : cut ≤ p := by
-      by_contra! hlt
-      exact hn (Finset.mem_filter.mpr ⟨hp,hlt⟩)
+    have large : cut ≤ p := by grind
     exact max_eq_left (sub_nonpos.mpr (tail p large))
-  have within : T.filter (· < cut) ⊆ W := by
-    intro p hp
-    obtain ⟨mem,lt⟩ := mem_filter.mp hp
-    exact mem_filter.mpr ⟨mem_Ico.mpr ⟨(pr p mem).2,lt⟩,(pr p mem).1⟩
+  have within : T.filter (· < cut) ⊆ W := by grind
   calc
     _ ≤ ∑ p ∈ T, (t+h p) := sum_le_sum fun p _ => by
       have z := le_max_right (0:ℚ) (f p-t)
@@ -484,10 +476,7 @@ lemma nontrivial_fibers {L S : Finset ℕ} (u : ℕ → ℕ)
       (primeMass p + 29/20*(5/4 / ((p:ℚ)-1)-1/(p:ℚ))) : ℚ) : ℝ) := by
   classical
   let V := (L.image u).filter (fun v => ¬ v.Prime)
-  have info {v} (hv : v ∈ V) : v ≠ 0 ∧ v ≠ 1 ∧ ¬v.Prime ∧ ∀ p, p.Prime → p ∣ v → p ∈ S := by
-    obtain ⟨im,co⟩ := mem_filter.mp hv
-    obtain ⟨q,hq,rfl⟩ := mem_image.mp im
-    exact ⟨(factors q hq).1,(factors q hq).2.1,co,(factors q hq).2.2⟩
+  have info {v} (hv : v ∈ V) : v ≠ 0 ∧ v ≠ 1 ∧ ¬v.Prime ∧ ∀ p, p.Prime → p ∣ v → p ∈ S := by grind
   have large {v} (hv : v ∈ V) : 25 ≤ v := by
     obtain ⟨pos,one,comp,fac⟩ := info hv
     have p := Nat.minFac_prime one
@@ -499,19 +488,16 @@ lemma nontrivial_fibers {L S : Finset ℕ} (u : ℕ → ℕ)
     intro q hq
     by_cases h : (u q).Prime
     · exact mem_union_left _ ((factors q hq).2.2 _ h dvd_rfl)
-    · exact mem_union_right _ (mem_filter.mpr ⟨mem_image_of_mem _ hq,h⟩)
+    · grind
   have hU {v : ℕ} (hv : v ∈ S ∪ V) : 5 ≤ v := by
     rcases mem_union.mp hv with h | h
     · exact (base _ h).2
-    · exact (show 5 ≤ 25 by decide).trans (large h)
+    · grind
   have byfiber {v} (hv : v ∈ S ∪ V) :
       (∏ q ∈ L.filter (fun q => u q = v), (weight q : ℝ)) ≤ Real.exp (primeMass v : ℚ) := by
     apply fiber_mass (hU hv)
-    · intro q hq
-      exact prime _ (mem_filter.mp hq).1
-    · intro q hq
-      obtain ⟨j,hj⟩ := form _ (mem_filter.mp hq).1
-      exact ⟨j,(mem_filter.mp hq).2 ▸ hj⟩
+    · grind
+    · grind
   rw [← prod_fiberwise_of_maps_to bitmap (fun p => (weight p : ℝ))]
   apply le_trans (prod_le_prod (fun v hv => prod_nonneg fun q hq => by
     obtain ⟨pr,hr⟩ := prime _ (mem_filter.mp hq).1
@@ -559,11 +545,7 @@ lemma leaf_product {L S : Finset ℕ} (prime : ∀ q ∈ L, q.Prime ∧ q % 3 = 
     have qne : q ≠ 2 := by rintro rfl; omega
     have ev := Nat.odd_iff.mp (h.1.odd_of_ne_two qne)
     have ou := Nat.odd_iff.mp (odd q)
-    have hk : K q ≠ 0 := by
-      intro z
-      have e := eq q
-      rw [z,pow_zero,one_mul] at e
-      omega
+    have hk : K q ≠ 0 := by grind
     exact ⟨K q - 1, by rw [show K q - 1 + 1 = K q by omega]; exact eq q⟩) (by
     intro q hq
     refine ⟨by obtain ⟨k,hk⟩ := odd q; omega,(mem_filter.mp hq).2,?_⟩
@@ -605,15 +587,10 @@ lemma close_pressure {n : ℕ} {S : Finset ℕ} (perfect : Erdos1052.IsUnitaryPe
       ⟨pp,ne,(pp.pow_dvd_iff_le_factorization nz).mpr h⟩)
     omega
   let P := (n.primeFactors.erase 2).filter (fun p => p ∉ S)
-  have mem {p} (hp : p ∈ P) : p ∈ n.primeFactors ∧ p ≠ 2 ∧ p ∉ S := by
-    obtain ⟨hm,out⟩ := mem_filter.mp hp
-    exact ⟨mem_of_mem_erase hm,ne_of_mem_erase hm,out⟩
+  have mem {p} (hp : p ∈ P) : p ∈ n.primeFactors ∧ p ≠ 2 ∧ p ∉ S := by grind
   have pprime {p} (hp : p ∈ P) := Nat.prime_of_mem_primeFactors (mem hp).1
   have residue {p} (hp : p ∈ P) := clean p (mem hp).1 (mem hp).2.1 (une p (mem hp).1 (mem hp).2.1 (mem hp).2.2)
-  have ids : (n.primeFactors.erase 2).filter (fun p => p ∈ S) = S := by
-    ext p
-    exact ⟨fun h => (mem_filter.mp h).2, fun h => mem_filter.mpr
-      ⟨mem_erase.mpr ⟨(base h).2.1,support h⟩,h⟩⟩
+  have ids : (n.primeFactors.erase 2).filter (fun p => p ∈ S) = S := by grind
   let D := ∏ p ∈ S, p^n.factorization p
   let U := ∏ p ∈ S, (1+p^n.factorization p)
   have den : 0 < D := prod_pos (fun p hp => pow_pos (base hp).1.pos _)
@@ -679,7 +656,7 @@ def precision : ℕ := 10000000
 
 def upward (x y : ℕ) := (x+y-1)/y
 
-lemma upward_bound {x y : ℕ} (hy : 0 < y) : (x:ℚ)/(y:ℚ) ≤ upward x y := by
+lemma upward_bound {x y : ℕ} (hy : 0 < y := by omega) : (x:ℚ)/(y:ℚ) ≤ upward x y := by
   have h : x ≤ upward x y * y := by
     unfold upward
     have hr := Nat.mod_lt (x+y-1) hy
@@ -703,11 +680,9 @@ lemma digitFee_bound {p : ℕ} (hp : 129 ≤ p) (j : ℕ) :
     ((if candidates q then upward (2*precision) (q-1) else 0 : ℕ):ℚ)
   by_cases h : candidates q = true
   · simp only [h, if_true, large_weight big, generic]
-    have eq : ((q:ℚ)+1)/((q:ℚ)-1)-1 = 2/((q:ℚ)-1) := by
-      rw [div_sub_one (by linarith)]
-      congr 1 <;> ring
+    have eq : ((q:ℚ)+1)/((q:ℚ)-1)-1 = 2/((q:ℚ)-1) := by grind
     rw [eq, max_eq_right (div_nonneg (by norm_num) (by linarith)), ← mul_div_assoc]
-    have ce := upward_bound (x := 2*precision) (y := q-1) (by omega)
+    have ce := upward_bound (x := 2*precision) (y := q-1)
     push_cast [Nat.cast_sub (show 1 ≤ q by omega)] at ce
     simpa only [mul_comm (precision:ℚ) 2] using ce
   · simp [h]
@@ -725,16 +700,14 @@ lemma fullFee_bound {p : ℕ} (hp : 5 ≤ p) : (precision:ℚ)*charge p ≤ full
     have : (5:ℚ) ≤ p := by exact_mod_cast hp
     linarith
   have c := upward_bound (x := precision) (y := p^2) (by positivity)
-  have d := upward_bound (x := 2*precision) (y := 128*p-2) (by omega)
+  have d := upward_bound (x := 2*precision) (y := 128*p-2)
   have e := upward_bound (x := 29*precision*(p+4)) (y := 80*p*(p-1)) (by
     exact Nat.mul_pos (Nat.mul_pos (by decide) (by omega)) (by omega))
   have digits := sum_le_sum (s := range 7) (fun j _ => digitFee_bound big j)
   rw [← mul_sum] at digits
   push_cast [Nat.cast_sub (show 1 ≤ p by omega), Nat.cast_sub (show 2 ≤ 128*p by omega)] at c d e
   have correction : (precision:ℚ)*(29/20*(5/4/((p:ℚ)-1)-1/p)) =
-      (29*precision*((p:ℚ)+4))/(80*p*((p:ℚ)-1)) := by
-    field_simp [pos.ne',pos1.ne']
-    <;> ring
+      (29*precision*((p:ℚ)+4))/(80*p*((p:ℚ)-1)) := by grind
   rw [fullFee, if_neg small]
   push_cast
   unfold charge primeMass
@@ -746,7 +719,7 @@ lemma fullFee_bound {p : ℕ} (hp : 5 ≤ p) : (precision:ℚ)*charge p ≤ full
 def gapFee (p : ℕ) := upward precision (p-1)
 
 lemma gapFee_bound {p : ℕ} (hp : 5 ≤ p) : (precision:ℚ)*(1/((p:ℚ)-1)) ≤ gapFee p := by
-  have top := upward_bound (x := precision) (y := p-1) (by omega)
+  have top := upward_bound (x := precision) (y := p-1)
   push_cast [Nat.cast_sub (show 1 ≤ p by omega)] at top
   change (precision:ℚ)*(1/((p:ℚ)-1)) ≤ _
   rw [mul_one_div]
@@ -830,122 +803,70 @@ lemma int_budget {S : Finset ℕ} {lo hi cut r a b : ℕ}
     change (10000000:ℚ) * _ ≤ _ at ch gp
     constructor <;> unfold precision at * <;> linarith
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band0 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 2 ≤ S.card) (u : S.card ≤ 2) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 26) (a := 3299408) (b := 2500000) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 26) (a := 3299408) (b := 2500000) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band1 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 3 ≤ S.card) (u : S.card ≤ 4) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 26) (a := 819861) (b := 833333) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 26) (a := 819861) (b := 833333) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band2 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 5 ≤ S.card) (u : S.card ≤ 8) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 72) (a := 279979) (b := 333333) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 72) (a := 279979) (b := 333333) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band3 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 9 ≤ S.card) (u : S.card ≤ 11) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 110) (a := 182619) (b := 217391) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 110) (a := 182619) (b := 217391) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band4 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 12 ≤ S.card) (u : S.card ≤ 15) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 187) (a := 107016) (b := 142857) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 187) (a := 107016) (b := 142857) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band5 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 16 ≤ S.card) (u : S.card ≤ 19) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 276) (a := 72520) (b := 104166) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 276) (a := 72520) (b := 104166) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band6 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 20 ≤ S.card) (u : S.card ≤ 25) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 329) (a := 60823) (b := 76923) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 329) (a := 60823) (b := 76923) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band7 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 26 ≤ S.card) (u : S.card ≤ 30) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 441) (a := 45366) (b := 61728) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 441) (a := 45366) (b := 61728) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band8 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 31 ≤ S.card) (u : S.card ≤ 43) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 601) (a := 33319) (b := 41666) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 601) (a := 33319) (b := 41666) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band9 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 44 ≤ S.card) (u : S.card ≤ 64) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 1056) (a := 18944) (b := 25773) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 1056) (a := 18944) (b := 25773) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band10 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 65 ≤ S.card) (u : S.card ≤ 106) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 1884) (a := 10619) (b := 14662) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 1884) (a := 10619) (b := 14662) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band11 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 107 ≤ S.card) (u : S.card ≤ 214) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 3977) (a := 5030) (b := 6535) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 3977) (a := 5030) (b := 6535) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band12 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 215 ≤ S.card) (u : S.card ≤ 254) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 5244) (a := 3814) (b := 5035) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 5244) (a := 3814) (b := 5035) h hr hs l u (by decide) <;> decide +kernel
 
 lemma finite_budgets {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (low : 2 ≤ S.card) (high : S.card ≤ 254) :

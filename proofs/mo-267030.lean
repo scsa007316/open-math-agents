@@ -2,9 +2,6 @@ import OMAStatements.S_mo_267030
 
 open OMA.S_mo_267030
 
-namespace OMA.P_mo_267030
-end OMA.P_mo_267030
-
 theorem OMA.solution : type_of% @OMA.S_mo_267030.main := by
   intro C
   refine ⟨⌈C⌉₊ + 2, by omega, ?_⟩
@@ -25,8 +22,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_267030.main := by
   · have hdiv : (m * k + (m - 1)) / m = k := by
       apply Nat.div_eq_of_lt_le
       · nlinarith
-      · have : m - 1 < m := by omega
-        nlinarith
+      · grind
     have hcount : count m ((m * k + (m - 1) : ℕ) : ℝ) = m * k := by
       unfold count
       rw [Nat.floor_div_eq_div, hdiv, Finset.sum_const, Finset.card_range, smul_eq_mul]

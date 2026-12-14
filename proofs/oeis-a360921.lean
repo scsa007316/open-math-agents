@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a360921
 import Mathlib.Algebra.BigOperators.Intervals
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 6000 in
+section
 
 section
 
@@ -98,12 +102,8 @@ theorem isTree_of_parent {V : Type*} [Finite V] (G : SimpleGraph V)
     intro u v h
     have hh : s(u.1, parent u.1) = s(v.1, parent v.1) := congrArg Subtype.val h
     rcases Sym2.eq_iff.mp hh with hs | hs
-    · exact Subtype.ext hs.1
-    · have hu := (hparent u.1 u.2).2
-      have hv := (hparent v.1 v.2).2
-      rw [hs.2] at hu
-      rw [← hs.1] at hv
-      omega
+    · grind
+    · grind
   have surj : Function.Surjective edge := by
     rintro ⟨e, he⟩
     induction e using Sym2.ind with
@@ -184,12 +184,8 @@ theorem seedTree (s : Seed) (hr : seedRoot s ∈ seedLive s)
     have hvu := he v d (hd.symm ▸ u.2) (hd.symm ▸ h)
     rw [hd] at hvu
     rcases hvu with hv | hu
-    · left
-      exact ⟨fun h => hv.1 (congrArg Subtype.val h),
-        Subtype.ext (by simpa [parent, hv.1] using hv.2)⟩
-    · right
-      exact ⟨fun h => hu.1 (congrArg Subtype.val h),
-        Subtype.ext (by simpa [parent, hu.1] using hu.2)⟩
+    · grind
+    · grind
 
 def liveAt (s : Seed) (p : Cell) : Bool :=
   decide (p.1 < s.width ∧ p.2 < s.width) && !(s.erased.testBit (seedCode s p))
@@ -215,7 +211,7 @@ private def checkSeed (s : Seed) : Bool :=
         !liveAt s (x,y) ||
           (downCheck s (x,y) && (List.finRange 4).all fun d => acrossCheck s (x,y) (candidate (x,y) d))
 
-theorem checkedSeedTree (s : Seed) (verify : checkSeed s = true) :
+theorem checkedSeedTree (s : Seed) (verify : checkSeed s = true := by decide) :
     (lattice.induce (↑(seedLive s) : Set Cell)).IsTree := by
   simp only [checkSeed,Bool.and_eq_true] at verify
   have checks (p : (↑(seedLive s) : Set Cell)) :
@@ -235,7 +231,6 @@ theorem checkedSeedTree (s : Seed) (verify : checkSeed s = true) :
     have hl := (liveAt_spec s _).mpr hm
     simpa [acrossCheck,hl,ha] using hd
 
-
 def seed1 : Seed :=
   { width := 1
     erased := 0
@@ -243,10 +238,8 @@ def seed1 : Seed :=
     predecessors := 0
     rootCode := 0 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed1_tree : (lattice.induce (↑(seedLive seed1) : Set Cell)).IsTree :=
-  checkedSeedTree seed1 (by decide)
+  checkedSeedTree seed1
 
 theorem seed1_card : (seedLive seed1).card + bound 1 = 1^2 := by decide
 
@@ -257,10 +250,8 @@ def seed2 : Seed :=
     predecessors := 1073741824
     rootCode := 0 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed2_tree : (lattice.induce (↑(seedLive seed2) : Set Cell)).IsTree :=
-  checkedSeedTree seed2 (by decide)
+  checkedSeedTree seed2
 
 theorem seed2_card : (seedLive seed2).card + bound 2 = 2^2 := by decide
 
@@ -271,10 +262,8 @@ def seed3 : Seed :=
     predecessors := 6054073833290684978692096
     rootCode := 0 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed3_tree : (lattice.induce (↑(seedLive seed3) : Set Cell)).IsTree :=
-  checkedSeedTree seed3 (by decide)
+  checkedSeedTree seed3
 
 theorem seed3_card : (seedLive seed3).card + bound 3 = 3^2 := by decide
 
@@ -285,10 +274,8 @@ def seed4 : Seed :=
     predecessors := 15701134760537003491814882615914198910284858369
     rootCode := 1 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed4_tree : (lattice.induce (↑(seedLive seed4) : Set Cell)).IsTree :=
-  checkedSeedTree seed4 (by decide)
+  checkedSeedTree seed4
 
 theorem seed4_card : (seedLive seed4).card + bound 4 = 4^2 := by decide
 
@@ -299,10 +286,8 @@ def seed5 : Seed :=
     predecessors := 33611543499994501904807497387086127718681285940233995965308487828096679936
     rootCode := 0 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed5_tree : (lattice.induce (↑(seedLive seed5) : Set Cell)).IsTree :=
-  checkedSeedTree seed5 (by decide)
+  checkedSeedTree seed5
 
 theorem seed5_card : (seedLive seed5).card + bound 5 = 5^2 := by decide
 
@@ -313,10 +298,8 @@ def seed6 : Seed :=
     predecessors := 78052934578455716739757871594482694592348348014695524513550529236285339908874718567244745078316621534069761
     rootCode := 1 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed6_tree : (lattice.induce (↑(seedLive seed6) : Set Cell)).IsTree :=
-  checkedSeedTree seed6 (by decide)
+  checkedSeedTree seed6
 
 theorem seed6_card : (seedLive seed6).card + bound 6 = 6^2 := by decide
 
@@ -327,10 +310,8 @@ def seed7 : Seed :=
     predecessors := 128138025631428976552281705972972007706645009745586903576995320930193733224154168709391261030768040084154658921474162631216064981900465011478758401
     rootCode := 1 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed7_tree : (lattice.induce (↑(seedLive seed7) : Set Cell)).IsTree :=
-  checkedSeedTree seed7 (by decide)
+  checkedSeedTree seed7
 
 theorem seed7_card : (seedLive seed7).card + bound 7 = 7^2 := by decide
 
@@ -341,10 +322,8 @@ def seed8 : Seed :=
     predecessors := 245057569105259011969236507998318573834691992432617929084294015396925507629373577983165804559626609604343298250126218398840789089454634683336886634793754951800061416800356536982818942868259841
     rootCode := 1 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed8_tree : (lattice.induce (↑(seedLive seed8) : Set Cell)).IsTree :=
-  checkedSeedTree seed8 (by decide)
+  checkedSeedTree seed8
 
 theorem seed8_card : (seedLive seed8).card + bound 8 = 8^2 := by decide
 
@@ -355,10 +334,8 @@ def seed9 : Seed :=
     predecessors := 473950466216905834773265182140083260711523444621851905485063750428355717226122687650563163609894460159629263260858502160536409415270028922686909359733592210198607800497345301965530268654059671900284268172594722971705392608982574483269810651136
     rootCode := 0 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed9_tree : (lattice.induce (↑(seedLive seed9) : Set Cell)).IsTree :=
-  checkedSeedTree seed9 (by decide)
+  checkedSeedTree seed9
 
 theorem seed9_card : (seedLive seed9).card + bound 9 = 9^2 := by decide
 
@@ -369,10 +346,8 @@ def seed11 : Seed :=
     predecessors := 1878834007279192538472269489829394914483415306697663350076028163223017534374015275006243711733110708790332712350935901688737395009250160256339761577089625480013675252580130283237334405330549395273829726242298128816867480772463495211098784412089088241475671662894307270382633826317644279110436452278422959058911245320962138681372595438806931502911783071025191714816
     rootCode := 0 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed11_tree : (lattice.induce (↑(seedLive seed11) : Set Cell)).IsTree :=
-  checkedSeedTree seed11 (by decide)
+  checkedSeedTree seed11
 
 theorem seed11_card : (seedLive seed11).card + bound 11 = 11^2 := by decide
 
@@ -383,13 +358,9 @@ def seed13 : Seed :=
     predecessors := 8340350526332148336406807150783924715258636215306269488258604430324290830843656748034995094391061208325253225804656503200167961781033465531775749809141619488638216284198588443349801817205565852083986739265654261292665815078157157504401436702745248108291636725776292511269417423161665746787254338611748807699340829585313321095081915017262434459067781103302465909121913761360077176298776423970082181003089248157697870071482732332527817794458812835778017551037143497245586511679297904201277238038158551393763328
     rootCode := 0 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed13_tree : (lattice.induce (↑(seedLive seed13) : Set Cell)).IsTree :=
-  checkedSeedTree seed13 (by decide)
+  checkedSeedTree seed13
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 4000000 in
 theorem seed13_card : (seedLive seed13).card + bound 13 = 13^2 := by decide
 
 def seed15 : Seed :=
@@ -399,13 +370,9 @@ def seed15 : Seed :=
     predecessors := 42441559374319838272286816024736355537501831673123680105820149364573425933135359864820122163865411077244172568093162601412639515021377498172825463081486820383478589344245448101825243685448383452713158508172165026074637933712251939548053653644727813195459284551893008873439180538909253194552882474712642500894467442651739192782509018372673823370419666933155429067248995309319446670789153671657016095396812650206612489518939890723981471676832990001710392157621259976911067851147072297162078089919703505016892992309894664199601250527108669143305970836623408585129139665736926018444592950838385588530187707725054617137218846134871409710272112711271550807456407300357817718784655360
     rootCode := 0 }
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
 theorem seed15_tree : (lattice.induce (↑(seedLive seed15) : Set Cell)).IsTree :=
-  checkedSeedTree seed15 (by decide)
+  checkedSeedTree seed15
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 4000000 in
 theorem seed15_card : (seedLive seed15).card + bound 15 = 15^2 := by decide
 
 theorem seed_subset (s : Seed) : seedLive s ⊆ board s.width :=
@@ -506,8 +473,7 @@ theorem patch_edge_delta {U V A B : Finset Cell} (hA : A ⊆ U) (hB : B ⊆ V)
     simp only [Finset.mem_sdiff, mem_edges]
     by_cases h : lattice.Adj p q
     · simp only [h, and_true]
-      have pp : p ∈ U ∧ p ∉ A ↔ p ∈ V ∧ p ∉ B := by
-        simpa [Finset.mem_sdiff] using Iff.of_eq (congrArg (fun T : Finset Cell => p ∈ T) hExt)
+      have pp : p ∈ U ∧ p ∉ A ↔ p ∈ V ∧ p ∉ B := by grind
       have qq : q ∈ U ∧ q ∉ A ↔ q ∈ V ∧ q ∉ B := by
         simpa [Finset.mem_sdiff] using Iff.of_eq (congrArg (fun T : Finset Cell => q ∈ T) hExt)
       have hpa (hp : p ∈ U ∧ p ∉ A) : q ∈ A ↔ q ∈ B :=
@@ -515,24 +481,8 @@ theorem patch_edge_delta {U V A B : Finset Cell} (hA : A ⊆ U) (hB : B ⊆ V)
       have hqa (hq : q ∈ U ∧ q ∉ A) : p ∈ A ↔ p ∈ B :=
         hCross q (Finset.mem_sdiff.mpr hq) p h.symm
       constructor
-      · intro hs
-        by_cases hp : p ∈ A
-        · have hq : q ∈ U ∧ q ∉ A := ⟨hs.1.2, fun hq => hs.2 ⟨hp, hq⟩⟩
-          exact ⟨⟨hB ((hqa hq).mp hp), (qq.mp hq).1⟩, fun h' => (qq.mp hq).2 h'.2⟩
-        · have px := pp.mp ⟨hs.1.1, hp⟩
-          refine ⟨⟨px.1, ?_⟩, fun h' => px.2 h'.1⟩
-          by_cases hq : q ∈ A
-          · exact hB ((hpa ⟨hs.1.1, hp⟩).mp hq)
-          · exact (qq.mp ⟨hs.1.2, hq⟩).1
-      · intro hs
-        by_cases hp : p ∈ B
-        · have hq : q ∈ U ∧ q ∉ A := qq.mpr ⟨hs.1.2, fun hq => hs.2 ⟨hp, hq⟩⟩
-          exact ⟨⟨hA ((hqa hq).mpr hp), hq.1⟩, fun h' => hq.2 h'.2⟩
-        · have px := pp.mpr ⟨hs.1.1, hp⟩
-          refine ⟨⟨px.1, ?_⟩, fun h' => px.2 h'.1⟩
-          by_cases hq : q ∈ B
-          · exact hA ((hpa px).mpr hq)
-          · exact (qq.mpr ⟨hs.1.2, hq⟩).1
+      · grind
+      · grind
     · simp [h]
 
 def includePlot {S T : Finset Cell} (hST : S ⊆ T) :
@@ -575,7 +525,7 @@ theorem replace_patch {U V A B : Finset Cell}
       · simp [fold, hp, hq]
       · exact (boundCase q p h.symm (Finset.mem_sdiff.mpr ⟨q.2, hq⟩) hp).symm
     · by_cases hq : q.1 ∈ A
-      · exact boundCase p q h (Finset.mem_sdiff.mpr ⟨p.2, hp⟩) hq
+      · grind
       · have adj : VG.Adj (fold p) (fold q) := by
           have hl : lattice.Adj p.1 q.1 := h
           simpa [VG, fold, hp, hq] using hl
@@ -620,9 +570,7 @@ theorem replace_patch_by_edits {U A F K : Finset Cell}
     (not_incident : ∀ p ∈ U \ A, ∀ q ∈ F ∪ K, ¬ lattice.Adj p q) :
     (lattice.induce (↑((U \ F) ∪ K) : Set Cell)).IsTree := by
   apply replace_patch whole previous replacement incl
-  · intro p hp
-    simp only [Finset.mem_union,Finset.mem_sdiff] at hp ⊢
-    exact hp.elim (fun h => Or.inl ⟨incl h.1,h.2⟩) Or.inr
+  · grind
   · ext p
     simp only [Finset.mem_union,Finset.mem_sdiff]
     by_cases hpU : p ∈ U <;> by_cases hpA : p ∈ A <;>
@@ -634,10 +582,7 @@ theorem replace_patch_by_edits {U A F K : Finset Cell}
       | exact (hpU (incl hpA)).elim
       | exact (hpA (drop hpF)).elim
       | exact (Finset.disjoint_left.mp disjoint hpK (Finset.mem_sdiff.mpr ⟨hpU,hpA⟩)).elim
-  · intro p hp q h
-    have missF : q ∉ F := fun hq => (not_incident p hp q (Finset.mem_union_left K hq)) h
-    have missK : q ∉ K := fun hq => (not_incident p hp q (Finset.mem_union_right F hq)) h
-    simp [missF,missK]
+  · grind
 
 end GridConstruct
 
@@ -701,15 +646,8 @@ theorem grid_degree_add_loss {n : ℕ} (v : Fin n × Fin n) :
   omega
 
 theorem path_loss_sum (m : ℕ) : ∑ i : Fin (m+1), endpointLoss i = 2 := by
-  have first (i : Fin (m+1)) : i.val=0 ↔ i=0 := by
-    constructor
-    · intro hi; exact Fin.ext hi
-    · rintro rfl; rfl
-  have last (i : Fin (m+1)) : i.val+1=m+1 ↔ i=Fin.last m := by
-    rw [Nat.add_right_cancel_iff]
-    constructor
-    · intro hi; exact Fin.ext hi
-    · rintro rfl; rfl
+  have first (i : Fin (m+1)) : i.val=0 ↔ i=0 := by grind
+  have last (i : Fin (m+1)) : i.val+1=m+1 ↔ i=Fin.last m := by grind
   simp only [endpointLoss,first,last,Finset.sum_add_distrib]
   simp
 
@@ -849,13 +787,13 @@ theorem rim_two {m : ℕ} (v : Fin (m+2) × Fin (m+2)) (hv : 0 < boundaryLoss v)
     refine ⟨(j,y),(k,y),Or.inl ⟨hj,rfl⟩,Or.inl ⟨hk,rfl⟩,?_,?_,?_⟩
     · unfold boundaryLoss; dsimp; omega
     · unfold boundaryLoss; dsimp; omega
-    · exact fun h => hjk (congrArg Prod.fst h)
+    · grind
   by_cases hy : endpointLoss y = 0
   · obtain ⟨j,k,hj,hk,hjk⟩ := choose_two hy
     refine ⟨(x,j),(x,k),Or.inr ⟨hj,rfl⟩,Or.inr ⟨hk,rfl⟩,?_,?_,?_⟩
     · unfold boundaryLoss; dsimp; omega
     · unfold boundaryLoss; dsimp; omega
-    · exact fun h => hjk (congrArg Prod.snd h)
+    · grind
   obtain ⟨j,hj⟩ := choose_one m x
   obtain ⟨k,hk⟩ := choose_one m y
   refine ⟨(j,y),(x,k),Or.inl ⟨hj,rfl⟩,Or.inr ⟨hk,rfl⟩,?_,?_,?_⟩
@@ -919,9 +857,7 @@ theorem boundary_deletion {m : ℕ} (R : Finset (Fin (m+2) × Fin (m+2)))
   classical
   by_contra! none
   let B : Set (Fin (m+2) × Fin (m+2)) := {v | 0 < boundaryLoss v}
-  have inc : B ⊆ (R : Set _)ᶜ := by
-    intro v hv hr
-    exact (Nat.not_lt_of_ge (none v hr)) hv
+  have inc : B ⊆ (R : Set _)ᶜ := by grind
   have forest := h.embedding ((grid (m+2)).induceHomOfLE inc)
   have : Nonempty B := ⟨⟨(0,0),by simp [B,boundaryLoss,endpointLoss]⟩⟩
   apply not_acyclic_of_two_neighbors ((grid (m+2)).induce B) _ forest
@@ -1041,8 +977,7 @@ theorem no_even_rails {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V
         (fun h => sep _ _ (congrArg Subtype.val h))
         (fun h => sep _ _ (congrArg Subtype.val h).symm)
         (rung i (by omega)) (edgeI i hi) (edgeO i hi) (rung (i+1) (by omega))
-    · intro h hn
-      exact indep _ (not_not.mp h) _ hn (edgeI i hi)
+    · grind
   exact (alternate_odd k (fun i => inner i ∉ R) rule).mp right left
 
 theorem exceptional_boundary_impossible (k : ℕ) (hk : 1 ≤ k)
@@ -1060,17 +995,13 @@ theorem exceptional_boundary_impossible (k : ℕ) (hk : 1 ≤ k)
     · refine ⟨⟨n-1,by dsimp [n]; omega⟩,⟨n-2,by dsimp [n]; omega⟩,?_,?_,?_,?_⟩
       · simp [endpointLoss,n]
       · rw [pathGraph_adj]; right; dsimp [n]; omega
-      · intro he; have hh := congrArg Fin.val he; dsimp [n] at hh; omega
-      · intro he; have hh := congrArg Fin.val he; dsimp [n] at hh; omega
+      · grind
+      · grind
     · refine ⟨⟨0,by dsimp [n]; omega⟩,⟨1,by dsimp [n]; omega⟩,?_,?_,?_,?_⟩
       · simp [endpointLoss]
       · rw [pathGraph_adj]; left; rfl
-      · intro he
-        have hh : 0 = r.1.val := congrArg Fin.val he
-        omega
-      · intro he
-        have hh : 1 = r.1.val := congrArg Fin.val he
-        omega
+      · grind
+      · grind
   obtain ⟨x,z,xend,xz,xne,zne⟩ := cols
   have survives (a b : Fin n) (hne : a ≠ r.1) (hp : 0 < boundaryLoss (a,b)) : (a,b) ∉ R := by
     intro h
@@ -1201,7 +1132,7 @@ theorem of_target_tree (m : ℕ)
   apply extrema_eq
   intro R hR
   by_cases enough : target (m+2) ≤ R.card
-  · exact ⟨S,hS,by omega⟩
+  · grind
   have acyclic : ((grid (m+2)).induce (↑(Rᶜ) : Set (Fin (m+2) × Fin (m+2)))).IsAcyclic := by
     rw [Finset.coe_compl]
     exact hR
@@ -1302,11 +1233,11 @@ theorem platform_of_constructions (P : ℕ → Prop)
     exact one_grid
   have exists_tree : TreeAt n := by
     by_cases hs : n ≤ 9
-    · exact small n (by omega) hs
+    · grind
     by_cases od : n%2=1
-    · exact odd_tree n (by omega) od (stable n (by omega) od)
+    · grind
     by_cases four : n%6=4
-    · exact four_tree n four
+    · grind
     have hm : 9 ≤ n-3 := by omega
     have rh : (n-3)%6=3 ∨ (n-3)%6=5 := by omega
     have om : (n-3)%2=1 := by omega
@@ -1515,10 +1446,8 @@ theorem patch_before_subset {m w : ℕ} {S : Finset Cell}
   have ht : y-w < m := by omega
   refine (shifted_membership S w (x,y)).mpr ⟨hw,?_⟩
   rcases kind with hrow | hcol | ⟨hwidth,hcorner⟩
-  · have zero : y-w=0 := by omega
-    simpa only [zero] using (rims x hx).1
-  · have last : x=m-1 := by omega
-    simpa only [last] using (rims (y-w) ht).2
+  · grind
+  · grind
   · have hfinite : ∀ p ∈ oldCornerLive, windowSix (p.1,p.2+6) := by
       rintro ⟨x,y⟩ hp
       simp only [oldCornerLive,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at hp
@@ -1651,7 +1580,6 @@ theorem join_six_skip (m : ℕ) (hm : 11 ≤ m) (S : Finset Cell) :
       have x : 3 < m := by omega
       exact hn (by simp [outsideSixErased,x])
 
-set_option maxHeartbeats 1000000 in
 theorem join_six_window (m : ℕ) (hm : 11 ≤ m) (S : Finset Cell) :
     ∀ x y, windowSix (x,y+6) → ((x,y) ∈ joinSix m S ↔ (x,y) ∈ oldCornerLive) := by
   intro x y h
@@ -1692,10 +1620,10 @@ theorem small_realizes (n : ℕ) (hn : 2 ≤ n) (small : n ≤ 9) : GridForest.T
 theorem stable_seed (s : Seed) (width : 2 ≤ s.width)
     (tree : (lattice.induce (seedLive s : Set Cell)).IsTree)
     (size : (seedLive s).card + bound s.width = s.width^2)
-    (rims : ∀ i : Fin s.width, (liveAt s (i.val,0) && liveAt s (s.width-1,i.val)) = true)
-    (skip : liveAt s (3,1) = false)
+    
+    
     (window : 11 ≤ s.width → ∀ x : Fin 6, ∀ y : Fin 5,
-      windowSix (x.val,y.val+6) → ((liveAt s (x.val,y.val)=true) ↔ (x.val,y.val)∈oldCornerLive)) :
+      windowSix (x.val,y.val+6) → ((liveAt s (x.val,y.val)=true) ↔ (x.val,y.val)∈oldCornerLive) := by intro _; decide) (rims : ∀ i : Fin s.width, (liveAt s (i.val,0) && liveAt s (s.width-1,i.val)) = true := by decide) (skip : liveAt s (3,1) = false := by decide) :
     joinedInvariant s.width := by
   refine ⟨seedLive s,seed_subset s,tree,?_,?_,?_,?_⟩
   · simpa only [size_bound_at_least_two s.width width] using size
@@ -1711,25 +1639,17 @@ theorem stable_seed (s : Seed) (width : 2 ≤ s.width)
     have coords : x < 6 ∧ y < 5 := by unfold windowSix at hxy; dsimp at hxy; omega
     exact (liveAt_spec s _).symm.trans (window h ⟨x,coords.1⟩ ⟨y,coords.2⟩ hxy)
 
-set_option maxRecDepth 5000 in
 theorem stable9 : joinedInvariant 9 :=
-  stable_seed seed9 (by decide) seed9_tree seed9_card (by decide) (by decide)
-    (by intro impossible; change 11 ≤ 9 at impossible; omega)
+  stable_seed seed9 (by decide) seed9_tree seed9_card (by intro impossible; change 11 ≤ 9 at impossible; omega)
 
-set_option maxRecDepth 5000 in
 theorem stable11 : joinedInvariant 11 :=
-  stable_seed seed11 (by decide) seed11_tree seed11_card (by decide) (by decide)
-    (by intro _; decide)
+  stable_seed seed11 (by decide) seed11_tree seed11_card
 
-set_option maxRecDepth 5000 in
 theorem stable13 : joinedInvariant 13 :=
-  stable_seed seed13 (by decide) seed13_tree seed13_card (by decide) (by decide)
-    (by intro _; decide)
+  stable_seed seed13 (by decide) seed13_tree seed13_card
 
-set_option maxRecDepth 5000 in
 theorem stable15 : joinedInvariant 15 :=
-  stable_seed seed15 (by decide) seed15_tree seed15_card (by decide) (by decide)
-    (by intro _; decide)
+  stable_seed seed15 (by decide) seed15_tree seed15_card
 
 end GridConstruct
 
@@ -1980,7 +1900,6 @@ private def erasuresSixRow (m y : ℕ) : Finset ℕ :=
   else if y=m+4 then rightThree m
   else if (m+5-y)%2=0 then rightInner m else rightOuter m
 
-set_option maxHeartbeats 1500000 in
 private theorem erasuresSix_entry (m x y : ℕ) (hm : 11 ≤ m) (odd : m%2=1) (hy : y < m+6) :
     (x,y) ∈ outsideErased m 6 (outsideSixErased m) ↔ x ∈ erasuresSixRow m y := by
   unfold outsideErased outsideBoard erasuresSixRow
@@ -2058,7 +1977,6 @@ private theorem erasuresSix_low (m : ℕ) (hm : 11 ≤ m) (odd : m%2=1) :
   simp [Finset.sum_range_succ,erasuresSixRow,c1,c2,c5,corner]
   omega
 
-set_option maxHeartbeats 800000 in
 private theorem erasuresSix_high (m : ℕ) (hm : 11 ≤ m) :
     (∑ i ∈ Finset.range m, (erasuresSixRow m (6+i)).card)=2*m-1 := by
   let F (i : ℕ) := (erasuresSixRow m (6+i)).card
@@ -2157,9 +2075,7 @@ theorem isTree_of_tree_fibers
     intro d e he
     obtain ⟨x,hx,hxu⟩ := unique (outer d)
     have hd : d.val = x := hxu d.val ⟨rfl,rfl⟩
-    have hs : project e.val.fst = (outer d).fst ∧ project e.val.snd = (outer d).snd := by
-      rw [he]
-      exact ⟨rfl,rfl⟩
+    have hs : project e.val.fst = (outer d).fst ∧ project e.val.snd = (outer d).snd := by grind
     exact Subtype.ext (hd.trans (hxu e.val hs).symm)
   have localReach (u v : V) (h : project u = project v) : G.Reachable u v :=
     ((fiber (project v)).connected ⟨u,h⟩ ⟨v,rfl⟩).map
@@ -2230,11 +2146,6 @@ def liftAxis (cut extra x : ℕ) : ℕ :=
 theorem compress_lift (cut extra x : ℕ) :
     compressAxis cut extra (liftAxis cut extra x) = x := by
   unfold compressAxis liftAxis
-  split_ifs <;> omega
-
-theorem axis_after_cut (cut extra x : ℕ) :
-    cut < compressAxis cut extra x ↔ cut+extra < x := by
-  unfold compressAxis
   split_ifs <;> omega
 
 theorem compress_axis_step (cut extra x : ℕ) :
@@ -2365,11 +2276,7 @@ theorem tree_of_horizontal_rail (S : Finset Cell) (left right y : ℕ)
   · intro p q hadj
     have h : lattice.Adj p.val q.val := hadj
     have fromLeaf (a b : (S : Set Cell)) (off : a.val.2 ≠ y)
-        (edge : lattice.Adj a.val b.val) : a ≠ root ∧ parent a=b := by
-      have hn : a.val ≠ (left,y) := fun e => off (congrArg Prod.snd e)
-      refine ⟨fun e => hn (congrArg Subtype.val e),Subtype.ext ?_⟩
-      have endEq := (leaves a.val a.property off).2 b.val b.property edge
-      simpa [parent,hn,railParent,off] using endEq.symm
+        (edge : lattice.Adj a.val b.val) : a ≠ root ∧ parent a=b := by grind
     by_cases pOn : p.val.2=y
     · by_cases qOn : q.val.2=y
       · have pm := span p.val p.property
@@ -2381,18 +2288,15 @@ theorem tree_of_horizontal_rail (S : Finset Cell) (left right y : ℕ)
         have toPrev (a b : (S : Set Cell)) (onA : a.val.2=y) (onB : b.val.2=y)
             (level : b.val.1+1=a.val.1) (lvl : left ≤ b.val.1) :
             a ≠ root ∧ parent a=b := by
-          have hn : a.val ≠ (left,y) := by
-            intro e
-            have el : a.val.1=left := congrArg Prod.fst e
-            omega
+          have hn : a.val ≠ (left,y) := by grind
           refine ⟨fun e => hn (congrArg Subtype.val e),Subtype.ext ?_⟩
           have e : (a.val.1-1,y)=b.val := Prod.ext (by omega) onB.symm
           simpa [parent,hn,railParent,onA] using e
         rcases direction with d|d
-        · exact Or.inr (toPrev q p qOn pOn d pm.1)
-        · exact Or.inl (toPrev p q pOn qOn d qm.1)
+        · grind
+        · grind
       · exact Or.inr (fromLeaf q p qOn h.symm)
-    · exact Or.inl (fromLeaf p q pOn h)
+    · grind
 
 def patchFiber (S : Finset Cell) (project : Cell → Cell) (q : Cell) : Finset Cell :=
   S.filter fun p => project p=q
@@ -2491,50 +2395,26 @@ namespace GridConstruct
 
 open SimpleGraph
 
-private def joinBefore3 : Seed := ⟨12, 20906608258158501157596000597954900810268671, 442704475244129922343871074989998146389553095386933475224815663079236406970678991511932371145871250485411927341957256570982931701469756633346053934189050295301642840154241560254416090043624103940290035048037004528729800316632775515013467655063786062280349297057625635898831160972121179504179367270118628161471316839269016864931780825908104679785768917351878317754894575163169523485753827771701704918396650411522360296341504, 3541635801953039378750968599919985171033161305538152609143123382014978571331228907411974532445694762743133225611784682893594699228361991382526087402803553138998474317098986116062278882535251083229643212152205776686555030165472344676819312934807458471444444098077150749952424202906006559180247042337418937340677758919840507101466543643552982094660022142945779657953116650896500090890997213925559165609689253726486803699990528, 36⟩
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 10000000 in
-theorem joinBefore3_tree : (lattice.induce (↑(patchBefore 9 3) : Set Cell)).IsTree := by
-  have geometry : (patchBefore 9 3) = seedLive joinBefore3 := by decide
-  rw [geometry]
-  exact checkedSeedTree joinBefore3 (by decide)
-
 private def joinAfter3 : Seed := ⟨12, 6964558289662874619646741977788816404332546, 831863667706741856686202528987856806915777620168368932295910311475394092371561698547914280596153798333593425918291189723925606955910819782252154857415140157026541395149378188935153353648378675382627759297794528256871558590076978012943201806492347551121451437816166406190598483611821176292332847695436742563718146289528874479331723997418949645808163180827118697099778661817145736176897221220598543573540548885402497002077198575730688, 3891934639370542299511751661695724402807448563677964830038939181682412310482236838644090908045083411462565148771367184915478541861591930204020476213826464381729511477042853745428082315257983896522849613939891390588918301785998543377977928440570305146211253692441884202011369630176007368611263474461725160920389595024335461760570834990607559605680062891870336377272126426445403071101346303652240673604218842778306907429167274396745728, 0⟩
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 10000000 in
 theorem joinAfter3_tree : (lattice.induce (↑(patchAfterThree 9) : Set Cell)).IsTree := by
   have geometry : (patchAfterThree 9) = seedLive joinAfter3 := by decide
   rw [geometry]
-  exact checkedSeedTree joinAfter3 (by decide)
-
-private def joinBefore6 : Seed := ⟨17, 986875737964668362221711823740562118449587519645068032644479636529618185664434536447999, 16055275716704701912323509979208912123432003194888251489754659879331362303791386660925203051177887730574982919540630935744793791349871921252448595072332353199341340722693427457272689970967594886052286287248589969064885166807161384244122576483158773521886848201010163237166479362511354943323367900378578184834553999363355435832619950821199682206594287052076891995735559753808834296722213414059251437518905410244580603108835473683967765315263347182264075103411756829468403976795080431252097952465147904843304731962551913743861399009307838873258768292205230448182202647854317483357906969990184052508289019253615955394554566923752854937579564535307280024061797929502444780027082886823868257177796633684893764582188040650806584711013069461266051041182863221056142548700377687107933709947505725537534997601018744721143712401533636196877473183473938370396160, 212732403246337300338286507224518085635474042332269330227750445913241584228649328499047826801730800389873696631745606833429322628609941069087028062401481092156034751937773500810671734086532729476304091232269409806437256200619543729459635945069179844550863764935217138623594650903623912888527053084131166996879800836140091234696674549977726075863413982940651548331596153240281738696041131581978675778782118716549179000387034311954252350083523930815918340923039710558143922538154251139931151476151291878966534944516049303449206104644303163114126279966078669610428669697652430453603459031997218895659846360996506704362459456564909532077402762641859817754751692124398375637587801062657370557363560753266700225114727342902061976674159556866871217735063759397246254466939284759306910580813741477090244664164974748491161501304399243522859498789397045077606400, 102⟩
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 10000000 in
-theorem joinBefore6_tree : (lattice.induce (↑(patchBefore 11 6) : Set Cell)).IsTree := by
-  have geometry : (patchBefore 11 6) = seedLive joinBefore6 := by decide
-  rw [geometry]
-  exact checkedSeedTree joinBefore6 (by decide)
+  exact checkedSeedTree joinAfter3
 
 private def joinAfter6 : Seed := ⟨17, 7765636248781512550421262017912032844465994380871585308595876908147934218219892768768, 29646612703290199267439961197518563919760876299258234786361289203661046976965251392119634412994892926302986469229768518901716178957518929383450161870989015323344677925431472099161137023314501774618922537441687561535908779056267356359987486293105918905635076451645090142916950485473067555535232756816618433626806062935608219439237353281238690659061768513605930679356625295975001643111462811259180252877650928254594433686603890668441362717553842380261965502831222245982032814631273241827101921264104082570627046477337624771356938312975011838296505663590578296768998975135860973478468171459561041687764421364083959171910716590445501703478083881828570460599429461591016586276785551346388421971576080982859254573827666338346248155467209538624149845634286924674316856523163904954664104718477439552897452633992795339813347914121625448446107685748525750462535088569491442893824, 251077461308468821879706022247432322127107441669542518661893367358597149624076097904677678849353725246256920821534264250936913492289312038692096551249726033655067859656446071066992814343687415274697661036988413015675316249962507324031850847153558792655094879654462295417815093988618968278671397169836934514901299002454118698036620796317033075380483589555689016684298350997259210033885741709965810515668730910066072072529152424875952783087345096798432415957186900343941901781091339634779657987669504406908349726317519976618634488303058500755521839005391388719819365482060905877024258576692352355238458248916700682145036340025345681888925252710275033826923337304502675265422721492580222035313656071743207864837959839513046329261189367167278995307772499533824483597133918850266801623410795920395058242885943616616507049087679805676188308196149657038207859859810783996149760, 0⟩
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 10000000 in
 theorem joinAfter6_tree : (lattice.induce (↑(patchAfterSix 11) : Set Cell)).IsTree := by
   have geometry : (patchAfterSix 11) = seedLive joinAfter6 := by decide
   rw [geometry]
-  exact checkedSeedTree joinAfter6 (by decide)
+  exact checkedSeedTree joinAfter6
 
 private def cornerPatch : Seed := ⟨6, 68527016576, 13279972187307385679594317762314564351874267380687676708302240910893002962155602944, 39839923811295663827791296003308220495899773838049269574959969040223815801471238144, 0⟩
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 10000000 in
 theorem cornerPatch_tree : (lattice.induce (↑(oldCornerLive) : Set Cell)).IsTree := by
   have geometry : (oldCornerLive) = seedLive cornerPatch := by decide
   rw [geometry]
-  exact checkedSeedTree cornerPatch (by decide)
+  exact checkedSeedTree cornerPatch
 
 end GridConstruct
 
@@ -2556,7 +2436,7 @@ private theorem mem_elbow {m start : ℕ} {p : Cell} :
 private def elbowParent (p : Cell) : Cell :=
   if p.2=0 then (p.1-1,0) else (p.1,p.2-1)
 
-private theorem elbow_tree (m start : ℕ) (within : start < m) :
+private theorem elbow_tree (m start : ℕ) (within : start < m := by omega) :
     (lattice.induce (elbow m start : Set Cell)).IsTree := by
   classical
   let E := elbow m start
@@ -2627,7 +2507,7 @@ theorem before_three_tree (m : ℕ) (hm : 9 ≤ m) :
     ext p
     simp [oldPatch,mem_elbow,and_assoc]
   rw [patchBefore,e]
-  exact shiftUp_tree 3 (elbow_tree m 0 (by omega))
+  exact shiftUp_tree 3 (elbow_tree m 0)
 
 private theorem corner_bounds (p : Cell) (h : p ∈ oldCornerLive) :
     p.1 ≤ 5 ∧ p.2 ≤ 4 := by
@@ -2641,7 +2521,7 @@ private theorem corner_last (p : Cell) (h : p ∈ oldCornerLive) (hx : 5 ≤ p.1
   simp only [oldCornerLive,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at h ⊢
   omega
 
-private theorem corner_bottom (x : ℕ) (hx : x ≤ 5) : (x,0) ∈ oldCornerLive := by
+private theorem corner_bottom (x : ℕ) (hx : x ≤ 5 := by decide) : (x,0) ∈ oldCornerLive := by
   interval_cases x <;> decide
 
 private theorem old_six_split (m : ℕ) (hm : 11 ≤ m) :
@@ -2672,7 +2552,7 @@ private theorem corner_elbow_cross (m : ℕ) (hm : 11 ≤ m) {p q : Cell}
     have xx : p.1=5 := by omega
     have yy : p.2=0 := by omega
     have pos : p=(5,0) := Prod.ext xx yy
-    exact off (pos.symm ▸ corner_bottom 5 (by decide))
+    exact off (pos.symm ▸ corner_bottom 5)
   have bound := corner_bounds q hq
   change (p.2=q.2 ∧ (p.1+1=q.1 ∨ q.1+1=p.1)) ∨
     (p.1=q.1 ∧ (p.2+1=q.2 ∨ q.2+1=p.2)) at adj
@@ -2696,7 +2576,7 @@ theorem before_six_tree (m : ℕ) (hm : 11 ≤ m) :
   let tip : Cell := (5,0)
   let U := oldCornerLive ∪ elbow m 5
   let project (p : Cell) := if p∈oldCornerLive then p else tip
-  have tip_corner : tip ∈ oldCornerLive := corner_bottom 5 (by decide)
+  have tip_corner : tip ∈ oldCornerLive := corner_bottom 5
   have tip_elbow : tip ∈ elbow m 5 := by
     apply mem_elbow.mpr
     change 5 < m ∧ 0 < m ∧ 5 ≤ 5 ∧ (0=0 ∨ 5+1=m)
@@ -2708,10 +2588,9 @@ theorem before_six_tree (m : ℕ) (hm : 11 ≤ m) :
     by_cases qc : q ∈ oldCornerLive
     · have qt := corner_elbow_cross m hm pe off qc adj
       simp [project,off,qc,qt,tip]
-    · simp [project,off,qc]
+    · grind
   apply tree_of_patch_projection U oldCornerLive project cornerPatch_tree
-  · intro p hp
-    by_cases inCorner : p ∈ oldCornerLive <;> simp [project,inCorner,tip_corner]
+  · grind
   · intro q hq
     by_cases isTip : q=tip
     · subst q
@@ -2720,29 +2599,23 @@ theorem before_six_tree (m : ℕ) (hm : 11 ≤ m) :
         rw [patchFiber,Finset.mem_filter,Finset.mem_union]
         by_cases pc : p∈oldCornerLive
         · constructor
-          · rintro ⟨_,h⟩
-            rw [fixes pc] at h
-            exact h.symm ▸ tip_elbow
+          · grind
           · intro h
             have pt := corner_last p pc (mem_elbow.mp h).2.2.1
             exact ⟨Or.inl pc,(fixes pc).trans pt⟩
         · simp [project,pc]
       rw [fiber]
-      exact elbow_tree m 5 (by omega)
+      exact elbow_tree m 5
     · have fiber : patchFiber U project q = {q} := by
         ext p
         rw [patchFiber,Finset.mem_filter,Finset.mem_union,Finset.mem_singleton]
         by_cases pc : p∈oldCornerLive
         · simp [project,pc]
-        · have qq : p ≠ q := fun e => pc (e.symm ▸ hq)
-          have other : tip ≠ q := fun e => isTip e.symm
-          simp [project,pc,other,qq]
+        · grind
       rw [fiber]
       exact singleton_tree q
   · intro p hp q hq adj ne
-    have pc : p∈oldCornerLive := by
-      by_contra np
-      exact ne (cross hp np hq adj)
+    have pc : p∈oldCornerLive := by grind
     have qc : q∈oldCornerLive := by
       by_contra nq
       exact ne (cross hq nq hp adj.symm).symm
@@ -2967,10 +2840,8 @@ theorem horizontal_join_crossing (six : Bool) (extra x y : ℕ) (span : 6 ≤ x 
     simp
   · rw [horizontal_corridor_project six extra (x+1) y ⟨by omega,by omega⟩,fixed]
     by_cases h : x=6+extra
-    · have hq : x+1=7+extra := by omega
-      simp only [if_pos h,if_pos hq]
-    · have hq : x+1 ≠ 7+extra := by omega
-      simp [h,hq]
+    · grind
+    · grind
 
 theorem horizontal_join_same_column (six : Bool) (extra x y : ℕ)
     (ins : 6 < x ∧ x ≤ 6+extra)
@@ -2985,7 +2856,7 @@ theorem horizontal_join_same_column (six : Bool) (extra x y : ℕ)
   simp only [if_neg (by omega : x ≠ 6),eq]
 
 theorem leaf_one_step (six : Bool) (x y t : ℕ) (hLive : horizontalAllowed six x y)
-    (hOff : y ≠ t) (hp : horizontalTrack six y=t) :
+    (hOff : y ≠ t) (hp : horizontalTrack six y=t := by simpa only [if_neg away] using mapped) :
     y+1=t ∨ t+1=y := by
   cases six <;>
     simp only [horizontalAllowed,horizontalTrack,Bool.true_and,Bool.false_and,
@@ -3001,13 +2872,10 @@ theorem horizontal_leaf_only_parent (six : Bool) (cut extra x y z r t : ℕ)
     (adj : lattice.Adj (x,y) (z,r)) : (z,r)=(x,t) := by
   change (y=r ∧ (x+1=z ∨ z+1=x)) ∨ (x=z ∧ (y+1=r ∨ r+1=y)) at adj
   simp only [Prod.mk.injEq]
-  have xAway : x ≠ cut := by
-    intro h
-    exact off (by simpa [h] using hm)
+  have xAway : x ≠ cut := by grind
   simp only [if_neg xAway] at hm
   by_cases zAt : z=cut
-  · rw [if_pos zAt] at hn
-    omega
+  · grind
   · simp only [if_neg zAt] at hn
     cases six <;>
       simp only [horizontalAllowed,horizontalTrack,Bool.true_and,Bool.false_and,
@@ -3041,7 +2909,7 @@ theorem after_horizontal_fiber_tree (six : Bool) (extra t : ℕ) (track : horizo
     have away : x ≠ 6 := by
       intro e
       exact hOff (by simpa [e] using mapped)
-    have step := leaf_one_step six x y t chosen hOff (by simpa only [if_neg away] using mapped)
+    have step := leaf_one_step six x y t chosen hOff
     refine ⟨Or.inr ⟨rfl,step⟩,?_⟩
     rintro ⟨z,r⟩ hq adj
     obtain ⟨otherSpan,otherChosen,otherMap⟩ := inc hq
@@ -3063,7 +2931,7 @@ private theorem vertical_same_tracks (six : Bool) (j : ℕ) :
   cases six <;> simp [verticalTrack,horizontalTrack] <;> split_ifs <;> omega
 
 theorem after_vertical_shape (six : Bool) (extra j y : ℕ) (even : extra%2=0)
-    (rangeY : capCut six ≤ y ∧ y ≤ capCut six+extra+1) :
+    (rangeY : capCut six ≤ y ∧ y ≤ capCut six+extra+1 := by omega) :
     (joinBase six+extra-1+j,y) ∈ afterPatch six (joinBase six+extra) ↔
       horizontalAllowed six y j := by
   cases six
@@ -3218,7 +3086,7 @@ theorem after_vertical_fiber_tree (six : Bool) (extra t : ℕ) (even : extra%2=0
     have away : y ≠ start := by
       intro e
       exact jt (by simpa [e] using mapped)
-    have step := leaf_one_step six y j t chosen jt (by simpa only [if_neg away] using mapped)
+    have step := leaf_one_step six y j t chosen jt
     constructor
     · rw [hx,translated_transpose_adj]
       exact Or.inr ⟨rfl,step⟩
@@ -3263,7 +3131,7 @@ private theorem compress_before_cut (c e y : ℕ) (h : y ≤ c) : compressAxis c
   if_pos h
 
 theorem side_switch_below_cut (six : Bool) (e x y : ℕ)
-    (atSide : x+2=joinBase six+e) (present : (x,y) ∈ afterPatch six (joinBase six+e)) :
+    (present : (x,y) ∈ afterPatch six (joinBase six+e)) (atSide : x+2=joinBase six+e := by omega) :
     y < capCut six := by
   cases six
   · change x+2=9+e at atSide
@@ -3348,7 +3216,6 @@ theorem lift_three_membership (extra x y : ℕ) (even : extra%2=0) :
     Prod.mk.injEq,Prod.fst,Prod.snd,Nat.reduceEqDiff,false_and,and_false,or_false,
     outsideThreeErased] <;> omega
 
-set_option maxHeartbeats 1200000 in
 theorem lift_six_membership (extra x y : ℕ) (even : extra%2=0) :
     liftJoin true extra (x,y) ∈ patchAfterSix (11+extra) ↔ (x,y) ∈ patchAfterSix 11 := by
   change (liftAxis 6 extra x,if 11 ≤ x+1 then liftAxis 8 extra y else y) ∈
@@ -3465,7 +3332,7 @@ theorem after_patch_maps (six : Bool) (e : ℕ) (even : e%2=0) (p : Cell)
         (selected_track six 6 _ track).1
       simpa only [Nat.add_zero] using mem
     · rw [eq]
-      have mem := (after_vertical_shape six 0 t (capCut six) (by decide) (by omega)).mpr
+      have mem := (after_vertical_shape six 0 t (capCut six) (by decide)).mpr
         (selected_track six (capCut six) t track).1
       simpa only [Nat.add_zero] using mem
 
@@ -3558,7 +3425,7 @@ theorem horizontal_projection (six : Bool) (e x y : ℕ) (even : e%2=0)
       set p := projectJoin six e (x,y) with hp
       set q := projectJoin six e (x+1,y) with hq
       have edge := ordinary_horizontal_edge six e x y ao bo
-        (fun hv => Nat.le_of_lt (side_switch_below_cut six e x y hv a))
+        (fun hv => Nat.le_of_lt (side_switch_below_cut six e x y a hv))
       rw [← hp,← hq] at edge
       have ux : p.1=compressAxis 6 e x :=
         congrArg Prod.fst ((hp.trans (project_ordinary six e _ ao)))
@@ -3589,7 +3456,7 @@ theorem horizontal_projection (six : Bool) (e x y : ℕ) (even : e%2=0)
             (by simpa only [← eq] using a) (by simpa only [← eq'] using b))
       · have nextLeft : ¬ joinBase six+e ≤ x+2 := by
           intro h
-          have low := side_switch_below_cut six e x y (by omega) a
+          have low := side_switch_below_cut six e x y a
           omega
         have ao : ordinaryJoin six e (x,y) := ⟨by change ¬ (6 < x ∧ x ≤ 6+e); omega,
           fun h => False.elim (right h)⟩
@@ -3687,7 +3554,7 @@ private theorem horizontal_lift_witness (six : Bool) (e x y : ℕ) (even : e%2=0
     exact ⟨live,fineB,edge,mapA,mapB⟩
   · rw [horizontalSource,if_neg bridge]
     have side (h : x+2=joinBase six) : y ≤ capCut six := by
-      exact Nat.le_of_lt (side_switch_below_cut six 0 x y (by omega)
+      exact Nat.le_of_lt (side_switch_below_cut six 0 x y
         (by simpa only [Nat.add_zero] using a))
     exact ⟨(lift_after_membership six e even (x,y)).mpr a,fineB,
       lift_horizontal_edge six e x y bridge side,project_lift_join six e _,mapB⟩
@@ -3712,12 +3579,12 @@ private theorem vertical_lift_witness (six : Bool) (e x y : ℕ) (even : e%2=0)
       simpa only [Nat.add_zero,← xx] using a
     have b0 : (joinBase six+0-1+j,capCut six+1) ∈ afterPatch six (joinBase six+0) := by
       simpa only [Nat.add_zero,← xx] using b
-    have aShape := (after_vertical_shape six 0 j (capCut six) (by decide) (by omega)).mp a0
-    have bShape := (after_vertical_shape six 0 j (capCut six+1) (by decide) (by omega)).mp b0
+    have aShape := (after_vertical_shape six 0 j (capCut six) (by decide)).mp a0
+    have bShape := (after_vertical_shape six 0 j (capCut six+1) (by decide)).mp b0
     have track := shared_track_on_consecutive_slices six (capCut six) j aShape bShape
     have choice := selected_track six (capCut six+e) j track
     have lx : liftAxis 6 e x=joinBase six+e-1+j := by rw [xx,lift_right_axis]
-    have t := (after_vertical_shape six e j (capCut six+e) even (by omega)).mpr choice.1
+    have t := (after_vertical_shape six e j (capCut six+e) even).mpr choice.1
     have tAdj : lattice.Adj (liftAxis 6 e x,capCut six+e) (liftJoin six e (x,capCut six+1)) := by
       rw [lx,xx,join_vertical_top]
       exact Or.inr ⟨rfl,Or.inl rfl⟩
@@ -3909,7 +3776,6 @@ def fourHeight (n : ℕ) (p : Cell) : ℕ :=
   else if y%6=4 then y-1+x
   else n+y+2+(n-1-x)
 
-set_option maxHeartbeats 5000000 in
 theorem four_parent (n x y : ℕ) (hn : n % 6 = 4) (hv : (x,y) ∈ fourTree n)
     (hr : (x,y) ≠ ((0,1) : Cell)) :
     fourParent n x y ∈ fourTree n ∧
@@ -3940,7 +3806,6 @@ def fourOriented (n : ℕ) (p q : Cell) : Prop :=
   (p ≠ (0,1) ∧ fourParent n p.1 p.2 = q) ∨
   (q ≠ (0,1) ∧ fourParent n q.1 q.2 = p)
 
-set_option maxHeartbeats 2000000 in
 theorem four_horizontal (n x y : ℕ) (hn : n % 6 = 4)
     (hp : (x,y) ∈ fourTree n) (hq : (x+1,y) ∈ fourTree n) :
     fourOriented n (x,y) (x+1,y) := by
@@ -3954,7 +3819,6 @@ theorem four_horizontal (n x y : ℕ) (hn : n % 6 = 4)
       (try simp only [ne_eq,Prod.mk.injEq,Nat.reduceEqDiff,true_and,and_true,false_and,and_false,
         or_false,false_or,or_true,true_or,not_true_eq_false,not_false_eq_true] at hp hq ⊢) <;> omega
 
-set_option maxHeartbeats 3000000 in
 theorem four_vertical (n x y : ℕ) (hn : n % 6 = 4)
     (hp : (x,y) ∈ fourTree n) (hq : (x,y+1) ∈ fourTree n) :
     fourOriented n (x,y) (x,y+1) := by

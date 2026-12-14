@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R3_H2_R2_H2_R1
 import Mathlib
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (S_mem)
 
 /-!
 # Bounding a prime index on the largest-child path
@@ -22,19 +23,6 @@ Fixed257ActualDivisorCount; merged here for a standalone Mathlib replay. -/
 /- Supply facts from the published original-balance reduction. -/
 namespace OriginalSupply
 open Finset
-theorem S_mem {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
-    (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p)
-    {c : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hcz : c ∉ N)
-    (hd : c ∣ (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1)) : c ∈ P := by
-  rw [E] at hd
-  rcases (Nat.Prime.dvd_mul hc).mp hd with h | h
-  · rcases (Nat.Prime.dvd_mul hc).mp h with h | h
-    · exact absurd ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
-    · exact absurd (hK c hc h) hcz
-  · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp h
-    rwa [(Nat.prime_dvd_prime_iff_eq hc (hP p hp).1).mp hcp]
-
 theorem S_sq {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
     (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p)
@@ -47,7 +35,7 @@ theorem S_sq {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p 
   rcases (Nat.Prime.dvd_mul hc).mp h1 with h | h
   · rcases (Nat.Prime.dvd_mul hc).mp h with h | h
     · exact absurd ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
-    · exact absurd (hK c hc h) hcz
+    · grind
   · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp h
     have := (Nat.prime_dvd_prime_iff_eq hc (hP p (Finset.mem_of_mem_erase hp)).1).mp hcp
     exact (Finset.ne_of_mem_erase hp) this.symm
@@ -76,7 +64,7 @@ theorem facts {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p
       intro x hx
       rcases Finset.mem_insert.mp hx with rfl | hx
       · exact hp
-      · rw [Finset.mem_singleton.mp hx]; exact hp'
+      · grind
     have h1 : (p + 1) * (p' + 1) ∣ ∏ x ∈ P, (x + 1) := by
       have := Finset.prod_dvd_prod_of_subset _ _ (fun x => x + 1) hsub
       rwa [Finset.prod_pair hne] at this
@@ -98,7 +86,6 @@ theorem facts {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p
     have h := (mul_dvd_mul hd (hd'.trans (Finset.dvd_prod_of_mem (fun p => p + 1) hp))).mul_left
       (2 ^ m + 1)
     rwa [← mul_assoc] at h
-
 
 end OriginalSupply
 open Finset
@@ -129,16 +116,13 @@ private theorem fact_prod_primes {T : Finset ℕ} (hT : ∀ p∈T,p.Prime) (q : 
       simpa only [pow_one] using fact_pow_apply (hT p hp) 1 q
     _ = _ := Finset.sum_ite_eq' T q (fun _ => 1)
 
-
 /-- All ordinary shifts together spend exactly the repeat exponent less the seed charge. -/
 theorem all_charge {a e : ℕ} {P : Finset ℕ}
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
     (he : 0<e) (seed : (2^a+1).factorization 257=1) :
     1+∑p∈P,(p+1).factorization 257=e := by
-  have nz : ¬257∣1+257^e := by
-    rw [add_comm,Nat.dvd_add_right (dvd_pow_self 257 he.ne')]
-    decide
+  have nz : ¬257∣1+257^e := by grind
   have hprod : ∏p∈P,(p+1) ≠ 0 := prod_ne_zero_iff.mpr fun p _ => Nat.succ_ne_zero p
   have hplain : ∏p∈P,p ≠ 0 := prod_ne_zero_iff.mpr fun p hp => (hP p hp).1.ne_zero
   have no : 257∉P := fun hp => (hP 257 hp).2.2 rfl
@@ -153,7 +137,6 @@ theorem all_charge {a e : ℕ} {P : Finset ℕ}
     fact_pow_apply Nat.prime_two,fact_pow_apply (by norm_num : Nat.Prime 257),
     fact_prod_primes (fun p hp => (hP p hp).1) 257,if_neg no] at eq
   simpa using eq
-
 
 end Fixed257CanonicalFibre
 
@@ -240,29 +223,6 @@ theorem recurring_small_prime {M : ℕ} (large : 1<M) (oddM : Odd M) :
   · exact ⟨x,h,by dsimp [x]; omega,transfer rem⟩
   · exact ⟨x+L,by dsimp [x]; omega,by omega,transfer (by simpa using rem)⟩
 
-/-- Every interior integer height between successive path primes is a
-dyadic multiple of the lower prime. This general arithmetic version
-allows that dyadic multiple to be supplied as C. -/
-theorem interpolate {M h k C : ℕ} (hk : 0<k) (hc : 0<C)
-    (step : binaryCeil M (h+k)+1 = 2^k*C) : binaryCeil M h=C := by
-  let A := 2^(h+k)/M
-  have high : A+2=2^k*C := step
-  have two : 2≤2^k := by
-    change 2^1≤2^k
-    exact Nat.pow_le_pow_right (by decide) hk
-  have one : C-1+1=C := by omega
-  have low : (C-1)*2^k+2^k=2^k*C := by
-    calc
-      (C-1)*2^k+2^k = (C-1+1)*2^k := by rw [Nat.add_mul,Nat.one_mul]
-      _ = _ := by rw [one,Nat.mul_comm]
-  have div : A/2^k=C-1 := Nat.div_eq_of_lt_le (by omega) (by rw [one,Nat.mul_comm]; omega)
-  have scale : A/2^k=2^h/M := by
-    dsimp [A]
-    rw [Nat.div_div_eq_div_mul, Nat.mul_comm M, ←Nat.div_div_eq_div_mul,
-      pow_add, Nat.mul_div_cancel _ (by omega : 0<2^k)]
-  unfold binaryCeil
-  omega
-
 /-- A segment all of whose prefixes are primes greater than 2M after
 removing powers of two has fewer than 2M² integer heights. -/
 theorem span_lt {M lo hi : ℕ} (large : 1<M) (oddM : Odd M)
@@ -295,10 +255,7 @@ theorem descend {p M D N b h q : ℕ}
     (oddM : Odd M) (oddH : Odd h) (oddQ : Odd q) :
     ∃ d : ℕ, 0<d ∧ Odd d ∧ d≤M*h ∧ 2^b*d=D+M ∧
       b<N ∧ (M*h)*q=2^(N-b)+d := by
-  have total : 2^b*(M*h*q)=2^N+(D+M) := by
-    calc
-      _ = M*(p+1) := by rw [edge]; ring
-      _ = _ := by rw [Nat.mul_add,state]; omega
+  have total : 2^b*(M*h*q)=2^N+(D+M) := by grind
   have high : b<N := by
     by_contra! low
     have dv : 2^N ∣ 2^b*(M*h*q) :=
@@ -349,10 +306,7 @@ theorem interior {M n b d q : ℕ} (hm : 0<M) (hd : 0<d)
   have bound := Nat.mul_le_mul_right d divPower
   apply ceil_of_carry (D:=2^j*d) hm (by positivity)
   · nlinarith
-  · rw [pow_add]
-    calc
-      M*(2^j*q) = 2^j*(M*q) := by ring
-      _ = _ := by rw [child]; ring
+  · grind
 
 /-- A run consists of adjacent high vertices. An edge presents the data
 derived from the product balance by the carry descent theorem. -/
@@ -432,10 +386,7 @@ theorem follow {p cost : ℕ} (path : Path p cost) {M N D H I T : ℕ}
       omega
     have span := CeilingUnaryBlock.span_lt (by omega : 1<M) oddM good
     have linear := Nat.mul_le_mul_right M large
-    have spent : 2*(I-(N-b))≤5*M*M := by
-      have split : I-(N-b)=(I-T)+(T-N)+b := by omega
-      rw [split]
-      nlinarith [show T-N<2*M*M by omega]
+    have spent : 2*(I-(N-b))≤5*M*M := by grind
     by_cases low : N-b≤2*H
     · have split : I=(I-(N-b))+(N-b) := by omega
       have sq := Nat.mul_self_le_mul_self bounded
@@ -481,7 +432,6 @@ theorem root_bound {p cost M N H : ℕ} (path : Path p cost) (prime : p.Prime)
     LargestChildIntermediate.ceil_of_carry (by omega : 0<M) (by decide : 0<1) (by omega : 1≤M) initial⟩
 
 end LargestChildPathBound
-
 
 /- Canonical largest-child paths in a subfactor of the binary seed.
 The supply and valuation identities come from Fixed257ActualDivisorCount
@@ -591,15 +541,11 @@ theorem forest_of_balance {a e F : ℕ} {P : Finset ℕ}
     simpa [Nat.factorization_eq_zero_of_not_dvd f2,Nat.factorization_eq_zero_of_not_dvd f257] using packed
   · intro p hp
     apply grouped (Nat.succ_ne_zero p) (fun r hr => hP r (mem_filter.mp hr).1)
-    · intro r pr ne2 ne257
-      exact ⟨fun rd => mem_filter.mpr ⟨sh r pr ne2 (excl ne257) p hp rd,rd⟩,
-        fun mem => (mem_filter.mp mem).2⟩
+    · grind
     · intro r hr sq
       obtain ⟨pr,ne2,ne257⟩ := hP r (mem_filter.mp hr).1
       exact csq r pr ne2 (excl ne257) p hp (by simpa [pow_two] using sq)
-  · intro r hr
-    obtain ⟨pr,ne2,ne257⟩ := hP r hr
-    exact unique r pr ne2 (excl ne257)
+  · grind
   · intro r hr
     obtain ⟨hm,rd⟩ := mem_filter.mp hr
     obtain ⟨pr,ne2,ne257⟩ := hP r hm
@@ -638,9 +584,8 @@ theorem trace_properties (G : Forest P F e) {p : ℕ} {xs : List ℕ} (t : Trace
     · intro q h
       rcases List.mem_cons.mp h with rfl|h
       · exact ⟨mem,le_rfl⟩
-      · exact ⟨(ih.1 q h).1,(ih.1 q h).2.trans small.le⟩
-    · intro q h
-      exact (ih.1 q h).2.trans_lt small
+      · grind
+    · grind
 
 /-- Every visited prime is in the canonical ordinary descendant set. -/
 theorem trace_descendants {p : ℕ} {xs : List ℕ} (t : Trace P p xs)
@@ -747,7 +692,6 @@ theorem actual_spine (G : Forest P F e) (big : 1<F) :
 
 end LargestChildForest
 
-
 namespace LargestChildForest
 open Finset
 
@@ -805,7 +749,6 @@ theorem multiplier_odd {P : Finset ℕ} {e F : ℕ} (G : Forest P F e) (p : ℕ)
 
 end LargestChildForest
 
-
 namespace LargestChildForest
 open Finset
 
@@ -857,10 +800,7 @@ theorem prime_index_spine_bound {m e l : ℕ} {P : Finset ℕ}
   have g : ∀r∈R,r∈P := fun _ hr => (mem_filter.mp (Finset.mem_of_mem_erase hr)).1
   have oddR := odd_product G g
   have hm : Odd M := (by decide : Odd 257).mul oddR
-  have lb : 5≤M := by
-    have h := Nat.mul_le_mul_left 257 oddR.pos
-    dsimp [M]
-    omega
+  have lb : 5≤M := by grind
   have nonempty : (factors P (primeFibre l)).Nonempty := by
     by_contra no
     have f := G.root_product

@@ -2,7 +2,6 @@ import OMAReductions.R_Green69_green_69_variants_elekes_szabo_R1_H2_R1
 
 -- Step Green69.green_69.variants.elekes_szabo.R1.H2.R1.H1: the dense range of the Elekes–Szabó conjecture.
 -- n points, no four collinear, at least 4 n^2 / 25 triple lines: ten points lie on a cubic.
--- Credit: @chris01-dev
 
 /-!
 Dense range of the Elekes–Szabó conjecture, via the dual line arrangement swept by slope.
@@ -118,12 +117,8 @@ lemma sign_aux {d t a b : ℝ} (hd : 0 < d) (hs : a - b = d * t) :
     nlinarith
   · have h0 := mul_pos hd h
     linarith
-  · have h0 : d * t = 0 := by rw [← hs, h, sub_self]
-    rcases mul_eq_zero.mp h0 with h1 | h1
-    · linarith
-    · exact h1
-  · rw [h, mul_zero] at hs
-    linarith
+  · grind
+  · grind
   · by_contra hc
     have h0 : 0 ≤ d * t := mul_nonneg hd.le (by linarith)
     linarith
@@ -136,15 +131,8 @@ lemma rp_mem_of_lt {P Q : ℝ × ℝ} (h : sl lam Q < sl lam P) (x : ℝ) :
       cx lam P Q ≤ x := by
   obtain ⟨h1, h2, h3⟩ := sign_aux (sub_pos.mpr h) (ht_sub lam P Q (ne_of_gt h) x)
   constructor
-  · rintro (h4 | ⟨h4, -⟩)
-    · linarith [h1.mp h4]
-    · linarith [h2.mp h4]
-  · intro h4
-    rcases lt_or_eq_of_le h4 with h5 | h5
-    · left
-      exact h1.mpr (by linarith)
-    · right
-      exact ⟨h2.mpr (by linarith), h⟩
+  · grind
+  · grind
 
 lemma rp_mem_of_gt {P Q : ℝ × ℝ} (h : sl lam P < sl lam Q) (x : ℝ) :
     (ht lam Q x < ht lam P x ∨ (ht lam Q x = ht lam P x ∧ sl lam Q < sl lam P)) ↔
@@ -153,24 +141,16 @@ lemma rp_mem_of_gt {P Q : ℝ × ℝ} (h : sl lam P < sl lam Q) (x : ℝ) :
   rw [cx_comm lam Q P] at hs
   obtain ⟨h1, h2, h3⟩ := sign_aux (sub_pos.mpr h) hs
   constructor
-  · rintro (h4 | ⟨-, h4⟩)
-    · linarith [h3.mp h4]
-    · linarith
-  · intro h4
-    left
-    exact h3.mpr (by linarith)
+  · grind
+  · grind
 
 lemma rm_mem_of_lt {P Q : ℝ × ℝ} (h : sl lam Q < sl lam P) (x : ℝ) :
     (ht lam Q x < ht lam P x ∨ (ht lam Q x = ht lam P x ∧ sl lam P < sl lam Q)) ↔
       cx lam P Q < x := by
   obtain ⟨h1, h2, h3⟩ := sign_aux (sub_pos.mpr h) (ht_sub lam P Q (ne_of_gt h) x)
   constructor
-  · rintro (h4 | ⟨-, h4⟩)
-    · linarith [h1.mp h4]
-    · linarith
-  · intro h4
-    left
-    exact h1.mpr (by linarith)
+  · grind
+  · grind
 
 lemma rm_mem_of_gt {P Q : ℝ × ℝ} (h : sl lam P < sl lam Q) (x : ℝ) :
     (ht lam Q x < ht lam P x ∨ (ht lam Q x = ht lam P x ∧ sl lam P < sl lam Q)) ↔
@@ -179,15 +159,8 @@ lemma rm_mem_of_gt {P Q : ℝ × ℝ} (h : sl lam P < sl lam Q) (x : ℝ) :
   rw [cx_comm lam Q P] at hs
   obtain ⟨h1, h2, h3⟩ := sign_aux (sub_pos.mpr h) hs
   constructor
-  · rintro (h4 | ⟨h4, -⟩)
-    · linarith [h3.mp h4]
-    · linarith [h2.mp h4.symm]
-  · intro h4
-    rcases lt_or_eq_of_le h4 with h5 | h5
-    · left
-      exact h3.mpr (by linarith)
-    · right
-      exact ⟨(h2.mpr (by linarith)).symm, h⟩
+  · grind
+  · grind
 
 /-- Two points of `A` have equal height at `x` iff `x` is their crossing abscissa. -/
 lemma ht_eq_iff (hinj : Set.InjOn (sl lam) A) {P Q : ℝ × ℝ} (hP : P ∈ A) (hQ : Q ∈ A)
@@ -196,29 +169,8 @@ lemma ht_eq_iff (hinj : Set.InjOn (sl lam) A) {P Q : ℝ × ℝ} (hP : P ∈ A) 
   have hs := ht_sub lam P Q hne x
   have hd : sl lam P - sl lam Q ≠ 0 := sub_ne_zero.mpr hne
   constructor
-  · intro h
-    have h0 : (sl lam P - sl lam Q) * (x - cx lam P Q) = 0 := by rw [← hs, h, sub_self]
-    rcases mul_eq_zero.mp h0 with h1 | h1
-    · exact absurd h1 hd
-    · linarith
-  · intro h
-    have h0 : x - cx lam P Q = 0 := by linarith
-    rw [h0, mul_zero] at hs
-    linarith
-
-lemma rm_lt (x : ℝ) {P : ℝ × ℝ} (hP : P ∈ A) : rm A lam x P < #A := by
-  unfold rm
-  refine lt_of_le_of_lt (Finset.card_le_card (?_ : _ ⊆ A.erase P))
-    (Finset.card_erase_lt_of_mem hP)
-  intro Q hQ
-  rw [Finset.mem_filter] at hQ
-  rw [Finset.mem_erase]
-  refine ⟨?_, hQ.1⟩
-  intro hQP
-  rw [hQP] at hQ
-  rcases hQ.2 with h | ⟨-, h⟩
-  · exact lt_irrefl _ h
-  · exact lt_irrefl _ h
+  · grind
+  · grind
 
 lemma rp_lt (x : ℝ) {P : ℝ × ℝ} (hP : P ∈ A) : rp A lam x P < #A := by
   unfold rp
@@ -230,9 +182,7 @@ lemma rp_lt (x : ℝ) {P : ℝ × ℝ} (hP : P ∈ A) : rp A lam x P < #A := by
   refine ⟨?_, hQ.1⟩
   intro hQP
   rw [hQP] at hQ
-  rcases hQ.2 with h | ⟨-, h⟩
-  · exact lt_irrefl _ h
-  · exact lt_irrefl _ h
+  rcases hQ.2 with h | ⟨-, h⟩ <;> exact lt_irrefl _ h
 
 /-- The number of elements below a given one, for a strict total order on a finset, is an
 injective function. -/
@@ -244,19 +194,14 @@ lemma rank_injOn {α : Type*} (S : Finset α) (R : α → α → Prop) (F : α �
   have key : ∀ a ∈ S, ∀ b ∈ S, R a b → #(F a) < #(F b) := by
     intro a ha b hb hab
     apply Finset.card_lt_card
-    have hsub : F a ⊆ F b := by
-      intro Q hQ
-      rw [hF] at hQ ⊢
-      exact ⟨hQ.1, htr _ _ _ hQ.2 hab⟩
+    have hsub : F a ⊆ F b := by grind
     rw [Finset.ssubset_iff_of_subset hsub]
     exact ⟨a, (hF b a).mpr ⟨ha, hab⟩, fun h => hirr a ((hF a a).mp h).2⟩
   intro P hP Q hQ h
   by_contra hne
   rcases htot P hP Q hQ hne with h1 | h1
-  · have h2 := key P hP Q hQ h1
-    omega
-  · have h2 := key Q hQ P hP h1
-    omega
+  · grind
+  · grind
 
 lemma rm_injOn (hinj : Set.InjOn (sl lam) A) (x : ℝ) : Set.InjOn (rm A lam x) A := by
   intro P hP P' hP' h
@@ -265,26 +210,14 @@ lemma rm_injOn (hinj : Set.InjOn (sl lam) A) (x : ℝ) : Set.InjOn (rm A lam x) 
     (fun P => A.filter fun Q =>
       ht lam Q x < ht lam P x ∨ (ht lam Q x = ht lam P x ∧ sl lam P < sl lam Q))
     (fun P Q => Finset.mem_filter) ?_ ?_ ?_ P hP P' hP' h
-  · rintro a (h1 | ⟨-, h1⟩)
-    · exact lt_irrefl _ h1
-    · exact lt_irrefl _ h1
-  · rintro a b c (h1 | ⟨h1, h3⟩) (h2 | ⟨h2, h4⟩)
-    · left
-      linarith
-    · left
-      linarith
-    · left
-      linarith
-    · right
-      exact ⟨h1.trans h2, h4.trans h3⟩
+  · grind
+  · grind
   · intro a ha b hb hab
     have hne : sl lam a ≠ sl lam b := fun h0 => hab (hinj ha hb h0)
     rcases lt_trichotomy (ht lam a x) (ht lam b x) with h1 | h1 | h1
-    · exact Or.inl (Or.inl h1)
-    · rcases lt_or_gt_of_ne hne with h2 | h2
-      · exact Or.inr (Or.inr ⟨h1.symm, h2⟩)
-      · exact Or.inl (Or.inr ⟨h1, h2⟩)
-    · exact Or.inr (Or.inl h1)
+    · grind
+    · grind
+    · grind
 
 lemma rp_injOn (hinj : Set.InjOn (sl lam) A) (x : ℝ) : Set.InjOn (rp A lam x) A := by
   intro P hP P' hP' h
@@ -293,40 +226,14 @@ lemma rp_injOn (hinj : Set.InjOn (sl lam) A) (x : ℝ) : Set.InjOn (rp A lam x) 
     (fun P => A.filter fun Q =>
       ht lam Q x < ht lam P x ∨ (ht lam Q x = ht lam P x ∧ sl lam Q < sl lam P))
     (fun P Q => Finset.mem_filter) ?_ ?_ ?_ P hP P' hP' h
-  · rintro a (h1 | ⟨-, h1⟩)
-    · exact lt_irrefl _ h1
-    · exact lt_irrefl _ h1
-  · rintro a b c (h1 | ⟨h1, h3⟩) (h2 | ⟨h2, h4⟩)
-    · left
-      linarith
-    · left
-      linarith
-    · left
-      linarith
-    · right
-      exact ⟨h1.trans h2, h3.trans h4⟩
+  · grind
+  · grind
   · intro a ha b hb hab
     have hne : sl lam a ≠ sl lam b := fun h0 => hab (hinj ha hb h0)
     rcases lt_trichotomy (ht lam a x) (ht lam b x) with h1 | h1 | h1
-    · exact Or.inl (Or.inl h1)
-    · rcases lt_or_gt_of_ne hne with h2 | h2
-      · exact Or.inl (Or.inr ⟨h1, h2⟩)
-      · exact Or.inr (Or.inr ⟨h1.symm, h2⟩)
-    · exact Or.inr (Or.inl h1)
-
-lemma exists_rm_eq (hinj : Set.InjOn (sl lam) A) (x : ℝ) {r : ℕ} (hr : r < #A) :
-    ∃ P ∈ A, rm A lam x P = r := by
-  have himg : A.image (rm A lam x) = Finset.range #A := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro s hs
-      rw [Finset.mem_image] at hs
-      obtain ⟨P, hP, rfl⟩ := hs
-      exact Finset.mem_range.mpr (rm_lt x hP)
-    · rw [Finset.card_image_of_injOn (rm_injOn hinj x), Finset.card_range]
-  have hmem : r ∈ A.image (rm A lam x) := by
-    rw [himg]
-    exact Finset.mem_range.mpr hr
-  exact Finset.mem_image.mp hmem
+    · grind
+    · grind
+    · grind
 
 lemma exists_rp_eq (hinj : Set.InjOn (sl lam) A) (x : ℝ) {r : ℕ} (hr : r < #A) :
     ∃ P ∈ A, rp A lam x P = r := by
@@ -337,9 +244,7 @@ lemma exists_rp_eq (hinj : Set.InjOn (sl lam) A) (x : ℝ) {r : ℕ} (hr : r < #
       obtain ⟨P, hP, rfl⟩ := hs
       exact Finset.mem_range.mpr (rp_lt x hP)
     · rw [Finset.card_image_of_injOn (rp_injOn hinj x), Finset.card_range]
-  have hmem : r ∈ A.image (rp A lam x) := by
-    rw [himg]
-    exact Finset.mem_range.mpr hr
+  have hmem : r ∈ A.image (rp A lam x) := by grind
   exact Finset.mem_image.mp hmem
 
 /-- Ranks do not change on an interval without crossings. -/
@@ -358,39 +263,12 @@ lemma rp_eq_rm (hinj : Set.InjOn (sl lam) A) {P : ℝ × ℝ} (hP : P ∈ A) {x 
       constructor
       · intro h1
         linarith
-      · intro h1
-        by_contra h2
-        exact hc ⟨not_le.mp h2, h1⟩
+      · grind
     · rw [rp_mem_of_gt h, rm_mem_of_gt h]
       constructor
-      · intro h1
-        by_contra h2
-        exact hc ⟨h1, not_le.mp h2⟩
+      · grind
       · intro h1
         linarith
-
-/-- A point with no crossing at `x` keeps its rank there. -/
-lemma rm_eq_rp (hinj : Set.InjOn (sl lam) A) {P : ℝ × ℝ} (hP : P ∈ A) {x : ℝ}
-    (hno : ∀ Q ∈ A, Q ≠ P → cx lam P Q ≠ x) : rm A lam x P = rp A lam x P := by
-  unfold rp rm
-  refine congrArg Finset.card (Finset.filter_congr fun Q hQ => ?_)
-  by_cases hQP : Q = P
-  · rw [hQP]
-  · have hne : sl lam Q ≠ sl lam P := fun h => hQP (hinj hQ hP h)
-    have hc := hno Q hQ hQP
-    rcases lt_or_gt_of_ne hne with h | h
-    · rw [rp_mem_of_lt h, rm_mem_of_lt h]
-      constructor
-      · intro h1
-        exact le_of_lt h1
-      · intro h1
-        exact lt_of_le_of_ne h1 hc
-    · rw [rp_mem_of_gt h, rm_mem_of_gt h]
-      constructor
-      · intro h1
-        exact lt_of_le_of_ne h1 (Ne.symm hc)
-      · intro h1
-        exact le_of_lt h1
 
 lemma blk_subset (A : Finset (ℝ × ℝ)) (lam : ℝ) (v : ℝ × ℝ) : blk A lam v ⊆ A := by
   unfold blk
@@ -462,15 +340,6 @@ lemma bet_le_rp {v P : ℝ × ℝ} (hP : P ∈ blk A lam v) : bet A lam v ≤ rp
   rw [rp_blk hP]
   exact Nat.le_add_right _ _
 
-lemma rp_lt_bet_add {v P : ℝ × ℝ} (hP : P ∈ blk A lam v) :
-    rp A lam v.1 P < bet A lam v + #(blk A lam v) := by
-  rw [rp_blk hP]
-  have h : #((blk A lam v).filter fun Q => sl lam Q < sl lam P) < #(blk A lam v) := by
-    apply Finset.card_lt_card
-    rw [Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)]
-    exact ⟨P, hP, fun h => lt_irrefl _ (Finset.mem_filter.mp h).2⟩
-  omega
-
 /-- A crossing reverses the block. -/
 lemma rm_add_rp (hinj : Set.InjOn (sl lam) A) {v P : ℝ × ℝ} (hP : P ∈ blk A lam v) :
     rm A lam v.1 P + rp A lam v.1 P + 1 = 2 * bet A lam v + #(blk A lam v) := by
@@ -491,17 +360,9 @@ lemma rm_add_rp (hinj : Set.InjOn (sl lam) A) {v P : ℝ × ℝ} (hP : P ∈ blk
           exact ⟨hQ, h⟩
         · left
           exact ⟨hQ, h⟩
-    · rintro (h | ⟨h, -⟩ | ⟨h, -⟩)
-      · rw [h]
-        exact hP
-      · exact h
-      · exact h
+    · grind
   have hnot : P ∉ ((blk A lam v).filter fun Q => sl lam P < sl lam Q) ∪
-      ((blk A lam v).filter fun Q => sl lam Q < sl lam P) := by
-    simp only [Finset.mem_union, Finset.mem_filter]
-    rintro (⟨-, h⟩ | ⟨-, h⟩)
-    · exact lt_irrefl _ h
-    · exact lt_irrefl _ h
+      ((blk A lam v).filter fun Q => sl lam Q < sl lam P) := by grind
   have hdis : Disjoint ((blk A lam v).filter fun Q => sl lam P < sl lam Q)
       ((blk A lam v).filter fun Q => sl lam Q < sl lam P) :=
     Finset.disjoint_filter.mpr fun Q _ h1 h2 => lt_asymm h1 h2
@@ -515,7 +376,7 @@ lemma rm_add_rp (hinj : Set.InjOn (sl lam) A) {v P : ℝ × ℝ} (hP : P ∈ blk
 
 /-- A point whose rank before `v.1` is in the range of the block of `v` belongs to it. -/
 lemma mem_blk_of_rm {v P : ℝ × ℝ} (hP : P ∈ A) (h1 : bet A lam v ≤ rm A lam v.1 P)
-    (h2 : rm A lam v.1 P < bet A lam v + #(blk A lam v)) : P ∈ blk A lam v := by
+    (h2 : rm A lam v.1 P < bet A lam v + #(blk A lam v) := by omega) : P ∈ blk A lam v := by
   rw [mem_blk]
   refine ⟨hP, ?_⟩
   rcases lt_trichotomy (ht lam P v.1) v.2 with h | h | h
@@ -525,15 +386,8 @@ lemma mem_blk_of_rm {v P : ℝ × ℝ} (hP : P ∈ A) (h1 : bet A lam v ≤ rm A
       apply Finset.card_lt_card
       rw [Finset.ssubset_iff_of_subset]
       · refine ⟨P, Finset.mem_filter.mpr ⟨hP, h⟩, fun h4 => ?_⟩
-        rcases (Finset.mem_filter.mp h4).2 with h5 | ⟨-, h5⟩
-        · exact lt_irrefl _ h5
-        · exact lt_irrefl _ h5
-      · intro Q hQ
-        rw [Finset.mem_filter] at hQ ⊢
-        refine ⟨hQ.1, ?_⟩
-        rcases hQ.2 with h5 | ⟨h5, -⟩
-        · linarith
-        · linarith
+        rcases (Finset.mem_filter.mp h4).2 with h5 | ⟨-, h5⟩ <;> exact lt_irrefl _ h5
+      · grind
     omega
   · exact h
   · exfalso
@@ -557,15 +411,8 @@ lemma mem_blk_of_rp {v P : ℝ × ℝ} (hP : P ∈ A) (h1 : bet A lam v ≤ rp A
       apply Finset.card_lt_card
       rw [Finset.ssubset_iff_of_subset]
       · refine ⟨P, Finset.mem_filter.mpr ⟨hP, h⟩, fun h4 => ?_⟩
-        rcases (Finset.mem_filter.mp h4).2 with h5 | ⟨-, h5⟩
-        · exact lt_irrefl _ h5
-        · exact lt_irrefl _ h5
-      · intro Q hQ
-        rw [Finset.mem_filter] at hQ ⊢
-        refine ⟨hQ.1, ?_⟩
-        rcases hQ.2 with h5 | ⟨h5, -⟩
-        · linarith
-        · linarith
+        rcases (Finset.mem_filter.mp h4).2 with h5 | ⟨-, h5⟩ <;> exact lt_irrefl _ h5
+      · grind
     omega
   · exact h
   · exfalso
@@ -578,16 +425,8 @@ lemma mem_blk_of_rp {v P : ℝ × ℝ} (hP : P ∈ A) (h1 : bet A lam v ≤ rp A
       exact ⟨hQ.1, Or.inl (lt_of_le_of_lt hQ.2 h)⟩
     omega
 
-lemma exists_mem_blk_rm (hinj : Set.InjOn (sl lam) A) {v : ℝ × ℝ} {r : ℕ}
-    (h1 : bet A lam v ≤ r) (h2 : r < bet A lam v + #(blk A lam v)) :
-    ∃ P ∈ blk A lam v, rm A lam v.1 P = r := by
-  have hr : r < #A := lt_of_lt_of_le h2 (bet_add_card_le A lam v)
-  obtain ⟨P, hP, hPr⟩ := exists_rm_eq hinj v.1 hr
-  rw [← hPr] at h1 h2
-  exact ⟨P, mem_blk_of_rm hP h1 h2, hPr⟩
-
 lemma exists_mem_blk_rp (hinj : Set.InjOn (sl lam) A) {v : ℝ × ℝ} {r : ℕ}
-    (h1 : bet A lam v ≤ r) (h2 : r < bet A lam v + #(blk A lam v)) :
+    (h1 : bet A lam v ≤ r := by omega) (h2 : r < bet A lam v + #(blk A lam v) := by omega) :
     ∃ P ∈ blk A lam v, rp A lam v.1 P = r := by
   have hr : r < #A := lt_of_lt_of_le h2 (bet_add_card_le A lam v)
   obtain ⟨P, hP, hPr⟩ := exists_rp_eq hinj v.1 hr
@@ -759,8 +598,8 @@ lemma tri_face (hinj : Set.InjOn (sl lam) A) {g : ℕ} {C T C' : ℝ × ℝ}
   obtain ⟨hcC1, hcC2⟩ : bet A lam C < g ∧ g < bet A lam C + #(blk A lam C) := hcC
   obtain ⟨hcD1, hcD2⟩ : bet A lam C' < g ∧ g < bet A lam C' + #(blk A lam C') := hcC'
   have hCC' : C.1 < C'.1 := lt_trans hCT hTC'
-  obtain ⟨w, hwC, hw⟩ := exists_mem_blk_rp hinj (v := C) (r := g - 1) (by omega) (by omega)
-  obtain ⟨u, huC, hu⟩ := exists_mem_blk_rp hinj (v := C) (r := g) (by omega) (by omega)
+  obtain ⟨w, hwC, hw⟩ := exists_mem_blk_rp hinj (v := C) (r := g - 1)
+  obtain ⟨u, huC, hu⟩ := exists_mem_blk_rp hinj (v := C) (r := g)
   have hwA := blk_subset A lam C hwC
   have huA := blk_subset A lam C huC
   have hw0 : rp A lam C.1 w + 1 = g := by omega
@@ -797,17 +636,17 @@ lemma tri_face (hinj : Set.InjOn (sl lam) A) {g : ℕ} {C T C' : ℝ × ℝ}
         rw [heT] at hb
         exact hnb hb
     obtain ⟨hw1, hw2⟩ := occ_low hinj hCC' hno1 hwA hw0
-    have hwD : w ∈ blk A lam C' := mem_blk_of_rm hwA (by omega) (by omega)
+    have hwD : w ∈ blk A lam C' := mem_blk_of_rm hwA (by omega)
     obtain ⟨hu1, hu2⟩ := occ_high hinj hCT
       (fun e he h1 h2 => ⟨fun hc => hnoL e he h1 h2 (Or.inl hc),
         fun hb => hnoL e he h1 h2 (Or.inr (Or.inl hb))⟩) huA hu
-    have huT : u ∈ blk A lam T := mem_blk_of_rm huA (by omega) (by omega)
-    obtain ⟨u2, hu2T, hu2r⟩ := exists_mem_blk_rp hinj (v := T) (r := g) (by omega) (by omega)
+    have huT : u ∈ blk A lam T := mem_blk_of_rm huA (by omega)
+    obtain ⟨u2, hu2T, hu2r⟩ := exists_mem_blk_rp hinj (v := T) (r := g)
     have hu2A := blk_subset A lam T hu2T
     obtain ⟨hu21, hu22⟩ := occ_high hinj hTC'
       (fun e he h1 h2 => ⟨fun hc => hnoR e he h1 h2 (Or.inl hc),
         fun hb => hnoR e he h1 h2 (Or.inr (Or.inl hb))⟩) hu2A hu2r
-    have hu2D : u2 ∈ blk A lam C' := mem_blk_of_rm hu2A (by omega) (by omega)
+    have hu2D : u2 ∈ blk A lam C' := mem_blk_of_rm hu2A (by omega)
     exact ⟨u, u2, w, ⟨huC, huT, hCT, hu1⟩, ⟨hu2T, hu2D, hTC', hu21⟩, ⟨hwC, hwD, hCC', hw1⟩,
       Or.inl ⟨hTA, hu, hu2, hu2r, hu22, hw0, hw2⟩⟩
   · have hTB1 : bet A lam T + #(blk A lam T) = g := hTB
@@ -830,19 +669,19 @@ lemma tri_face (hinj : Set.InjOn (sl lam) A) {g : ℕ} {C T C' : ℝ × ℝ}
         rw [heT] at hb
         exact hna hb
     obtain ⟨hu1, hu2⟩ := occ_high hinj hCC' hno1 huA hu
-    have huD : u ∈ blk A lam C' := mem_blk_of_rm huA (by omega) (by omega)
+    have huD : u ∈ blk A lam C' := mem_blk_of_rm huA (by omega)
     obtain ⟨hw1, hw2⟩ := occ_low hinj hCT
       (fun e he h1 h2 => ⟨fun hc => hnoL e he h1 h2 (Or.inl hc),
         fun hb => hnoL e he h1 h2 (Or.inr (Or.inr hb))⟩) hwA hw0
-    have hwT : w ∈ blk A lam T := mem_blk_of_rm hwA (by omega) (by omega)
+    have hwT : w ∈ blk A lam T := mem_blk_of_rm hwA (by omega)
     obtain ⟨w2, hw2T, hw2r⟩ :=
-      exists_mem_blk_rp hinj (v := T) (r := g - 1) (by omega) (by omega)
+      exists_mem_blk_rp hinj (v := T) (r := g - 1)
     have hw2A := blk_subset A lam T hw2T
     have hw20 : rp A lam T.1 w2 + 1 = g := by omega
     obtain ⟨hw21, hw22⟩ := occ_low hinj hTC'
       (fun e he h1 h2 => ⟨fun hc => hnoR e he h1 h2 (Or.inl hc),
         fun hb => hnoR e he h1 h2 (Or.inr (Or.inr hb))⟩) hw2A hw20
-    have hw2D : w2 ∈ blk A lam C' := mem_blk_of_rm hw2A (by omega) (by omega)
+    have hw2D : w2 ∈ blk A lam C' := mem_blk_of_rm hw2A (by omega)
     exact ⟨w, w2, u, ⟨hwC, hwT, hCT, hw1⟩, ⟨hw2T, hw2D, hTC', hw21⟩, ⟨huC, huD, hCC', hu1⟩,
       Or.inr ⟨hTB, hw0, hw2, hw20, hw22, hu, hu2⟩⟩
 
@@ -1163,13 +1002,10 @@ lemma abs_count (hinjC : ∀ C ∈ Cut, ∀ C' ∈ Cut, f C = f C' → C = C')
 lemma aTri_neg (f : α → ℝ) (Cut Tch : Finset α) (C T C' : α) :
     ATri (fun a => - f a) Cut Tch C' T C ↔ ATri f Cut Tch C T C' := by
   simp only [ATri]
-  constructor
-  · rintro ⟨h1, h2, h3, h4, h5, h6⟩
+  constructor <;> (
+    rintro ⟨h1, h2, h3, h4, h5, h6⟩
     exact ⟨h3, h2, h1, by linarith, by linarith,
-      fun e he h7 h8 => h6 e he (by linarith) (by linarith)⟩
-  · rintro ⟨h1, h2, h3, h4, h5, h6⟩
-    exact ⟨h3, h2, h1, by linarith, by linarith,
-      fun e he h7 h8 => h6 e he (by linarith) (by linarith)⟩
+      fun e he h7 h8 => h6 e he (by linarith) (by linarith)⟩)
 
 lemma abs_count_L (hinjC : ∀ C ∈ Cut, ∀ C' ∈ Cut, f C = f C' → C = C')
     (hCT : ∀ C ∈ Cut, ∀ T ∈ Tch, f C ≠ f T)
@@ -1259,8 +1095,8 @@ lemma ev_between (hinj : Set.InjOn (sl lam) A) {g : ℕ} {C C' : ℝ × ℝ} (hC
     fun e he h1 h2 hev => hcon ⟨e, he, hev, h1, h2⟩
   obtain ⟨hb1, hb2⟩ := hC
   obtain ⟨hb3, hb4⟩ := hC'
-  obtain ⟨w, hw, hwr⟩ := exists_mem_blk_rp hinj (v := C) (r := g - 1) (by omega) (by omega)
-  obtain ⟨u, hu, hur⟩ := exists_mem_blk_rp hinj (v := C) (r := g) (by omega) (by omega)
+  obtain ⟨w, hw, hwr⟩ := exists_mem_blk_rp hinj (v := C) (r := g - 1)
+  obtain ⟨u, hu, hur⟩ := exists_mem_blk_rp hinj (v := C) (r := g)
   have hwA := blk_subset A lam C hw
   have huA := blk_subset A lam C hu
   obtain ⟨-, hw'⟩ := occ_low hinj hlt
@@ -1269,8 +1105,8 @@ lemma ev_between (hinj : Set.InjOn (sl lam) A) {g : ℕ} {C C' : ℝ × ℝ} (hC
   obtain ⟨-, hu'⟩ := occ_high hinj hlt
     (fun e he h1 h2 => ⟨fun h => hno e he h1 h2 (Or.inl h),
       fun h => hno e he h1 h2 (Or.inr (Or.inl h))⟩) huA hur
-  have hw2 : w ∈ blk A lam C' := mem_blk_of_rm hwA (by omega) (by omega)
-  have hu2 : u ∈ blk A lam C' := mem_blk_of_rm huA (by omega) (by omega)
+  have hw2 : w ∈ blk A lam C' := mem_blk_of_rm hwA (by omega)
+  have hu2 : u ∈ blk A lam C' := mem_blk_of_rm huA (by omega)
   have hne : w ≠ u := by
     rintro rfl
     omega
@@ -1347,11 +1183,9 @@ lemma rp_left (hinj : Set.InjOn (sl lam) A) {P : ℝ × ℝ} (hP : P ∈ A) :
     · rw [rp_mem_of_gt h]
       exact ⟨fun _ => h, fun _ => hb.1⟩
     · rw [rp_mem_of_lt h]
-      constructor
-      · intro h'
-        linarith
-      · intro h'
-        linarith
+      constructor <;> (
+        intro h'
+        linarith)
 
 lemma rm_right (hinj : Set.InjOn (sl lam) A) {P : ℝ × ℝ} (hP : P ∈ A) :
     rm A lam (xR A lam) P = #(A.filter fun Q => sl lam Q < sl lam P) := by
@@ -1366,11 +1200,9 @@ lemma rm_right (hinj : Set.InjOn (sl lam) A) {P : ℝ × ℝ} (hP : P ∈ A) :
     have hsl : sl lam P ≠ sl lam Q := fun h => hPQ (hinj hP hQ h)
     rcases lt_or_gt_of_ne hsl with h | h
     · rw [rm_mem_of_gt h]
-      constructor
-      · intro h'
-        linarith
-      · intro h'
-        linarith
+      constructor <;> (
+        intro h'
+        linarith)
     · rw [rm_mem_of_lt h]
       exact ⟨fun _ => h, fun _ => hb.2⟩
 
@@ -1388,9 +1220,7 @@ lemma rp_left_add_rm_right (hinj : Set.InjOn (sl lam) A) {P : ℝ × ℝ} (hP : 
     ext Q
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_erase]
     constructor
-    · rintro (⟨hQ, h⟩ | ⟨hQ, h⟩)
-      · exact ⟨fun hQP => by rw [hQP] at h; exact lt_irrefl _ h, hQ⟩
-      · exact ⟨fun hQP => by rw [hQP] at h; exact lt_irrefl _ h, hQ⟩
+    · rintro (⟨hQ, h⟩ | ⟨hQ, h⟩) <;> (exact ⟨fun hQP => by rw [hQP] at h; exact lt_irrefl _ h, hQ⟩)
     · rintro ⟨hne, hQ⟩
       have hsl : sl lam P ≠ sl lam Q := fun h => hne (hinj hQ hP h.symm)
       rcases lt_or_gt_of_ne hsl with h | h
@@ -1530,8 +1360,8 @@ lemma glue (hinj : Set.InjOn (sl lam) A) (hk : ∀ v : ℝ × ℝ, #(blk A lam v
       have h4 := hL'min C hC
       linarith
     exact ⟨hc, fun h => ht (Or.inl h), fun h => ht (Or.inr h)⟩
-  obtain ⟨w, hw, hwr⟩ := exists_mem_blk_rp hinj (v := L) (r := g - 1) (by omega) (by omega)
-  obtain ⟨u, hu, hur⟩ := exists_mem_blk_rp hinj (v := L) (r := g) (by omega) (by omega)
+  obtain ⟨w, hw, hwr⟩ := exists_mem_blk_rp hinj (v := L) (r := g - 1)
+  obtain ⟨u, hu, hur⟩ := exists_mem_blk_rp hinj (v := L) (r := g)
   have hwA := blk_subset A lam L hw
   have huA := blk_subset A lam L hu
   have hLx := (lt_xR hLV).1
@@ -1549,8 +1379,8 @@ lemma glue (hinj : Set.InjOn (sl lam) A) (hk : ∀ v : ℝ × ℝ, #(blk A lam v
   obtain ⟨hwL, hw2⟩ := occ_high hinj hL'x
     (fun e he h1 h2 => ⟨(hnoL e he h1 h2).1, (hnoL e he h1 h2).2.1⟩) hwA
     (by omega : rp A lam (- xR A lam) w = #A - g)
-  have hw3 : w ∈ blk A lam L' := mem_blk_of_rm hwA (by omega) (by omega)
-  have hu3 : u ∈ blk A lam L' := mem_blk_of_rm huA (by omega) (by omega)
+  have hw3 : w ∈ blk A lam L' := mem_blk_of_rm hwA (by omega)
+  have hu3 : u ∈ blk A lam L' := mem_blk_of_rm huA (by omega)
   have hne : w ≠ u := by
     rintro rfl
     omega
@@ -1772,7 +1602,7 @@ lemma mem_badS {g : ℕ} {v : ℝ × ℝ} : v ∈ badS A lam g ↔
   rw [badS, Finset.mem_union, Finset.mem_union, or_assoc]
 
 lemma clauseR (hinj : Set.InjOn (sl lam) A) (hk : ∀ v : ℝ × ℝ, #(blk A lam v) ≤ 3)
-    {v : ℝ × ℝ} (hv : v ∈ verts A lam) {g : ℕ} (hc : cuts A lam g v) :
+    {v : ℝ × ℝ} (hv : v ∈ verts A lam) {g : ℕ} (hc : cuts A lam g v := by unfold cuts; omega) :
     (∃ T C', Tri A lam g v T C' ∧ #(blk A lam T) = 3 ∧ #(blk A lam C') = 3) ∨
       v ∈ badS A lam g ∨
       (∃ D ∈ (verts A lam).filter (fun w => #(blk A lam w) = 2), Nb A lam v D) := by
@@ -1795,7 +1625,7 @@ lemma clauseR (hinj : Set.InjOn (sl lam) A) (hk : ∀ v : ℝ × ℝ, #(blk A la
     exact ⟨⟨hv, hc⟩, fun ⟨T, C', hT⟩ => h ⟨T, C', (atri_iff g v T C').1 hT⟩⟩
 
 lemma clauseL (hinj : Set.InjOn (sl lam) A) (hk : ∀ v : ℝ × ℝ, #(blk A lam v) ≤ 3)
-    {v : ℝ × ℝ} (hv : v ∈ verts A lam) {g : ℕ} (hc : cuts A lam g v) :
+    {v : ℝ × ℝ} (hv : v ∈ verts A lam) {g : ℕ} (hc : cuts A lam g v := by unfold cuts; omega) :
     (∃ C T, Tri A lam g C T v ∧ #(blk A lam C) = 3 ∧ #(blk A lam T) = 3) ∨
       v ∈ badS A lam g ∨
       (∃ D ∈ (verts A lam).filter (fun w => #(blk A lam w) = 2), Nb A lam v D) := by
@@ -1868,19 +1698,19 @@ theorem exists_good (A : Finset (ℝ × ℝ)) (lam : ℝ) (hinj : Set.InjOn (sl 
         exact hU (Finset.mem_biUnion.2 ⟨g, Finset.mem_range.2 (by omega), hmem⟩)
       apply hno
       refine ⟨v, hvV, hk3, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rcases clauseR hinj hk hvV (g := bet A lam v + 1) (by unfold cuts; omega) with h | h | h
+      · rcases clauseR hinj hk hvV (g := bet A lam v + 1) with h | h | h
         · exact h
         · exact absurd h (hU' _ (by omega))
         · exact absurd h hN
-      · rcases clauseL hinj hk hvV (g := bet A lam v + 1) (by unfold cuts; omega) with h | h | h
+      · rcases clauseL hinj hk hvV (g := bet A lam v + 1) with h | h | h
         · exact h
         · exact absurd h (hU' _ (by omega))
         · exact absurd h hN
-      · rcases clauseR hinj hk hvV (g := bet A lam v + 2) (by unfold cuts; omega) with h | h | h
+      · rcases clauseR hinj hk hvV (g := bet A lam v + 2) with h | h | h
         · exact h
         · exact absurd h (hU' _ (by omega))
         · exact absurd h hN
-      · rcases clauseL hinj hk hvV (g := bet A lam v + 2) (by unfold cuts; omega) with h | h | h
+      · rcases clauseL hinj hk hvV (g := bet A lam v + 2) with h | h | h
         · exact h
         · exact absurd h (hU' _ (by omega))
         · exact absurd h hN
@@ -2204,7 +2034,7 @@ lemma tri_bot (hinj : Set.InjOn (sl lam) A) {v C C' Pl Pr : ℝ × ℝ}
   · unfold tchB at ht
     omega
 
-lemma ne_of_val {f : ℝ × ℝ → ℕ} {s t : ℝ × ℝ} (h : f s ≠ f t) : s ≠ t :=
+lemma ne_of_val {f : ℝ × ℝ → ℕ} {s t : ℝ × ℝ} (h : f s ≠ f t := by omega) : s ≠ t :=
   fun e => h (e ▸ rfl)
 
 end loc
@@ -2217,11 +2047,11 @@ theorem ten_of_good (A : Finset (ℝ × ℝ)) (lam : ℝ) (hinj : Set.InjOn (sl 
   have _ := hk
   obtain ⟨-, h3, ⟨T1, C1, hRL, hRL1, -⟩, ⟨C2, T2, hLL, -, hLL2⟩, ⟨T3, C3, hRH, hRH1, -⟩,
     ⟨C4, T4, hLH, -, hLH2⟩, ⟨C5, C5', hBo, -, -⟩, ⟨C6, C6', hTo, -, -⟩⟩ := hv
-  obtain ⟨P1, hP1, r1⟩ := exists_mem_blk_rp hinj (v := v) (r := bet A lam v) le_rfl (by omega)
+  obtain ⟨P1, hP1, r1⟩ := exists_mem_blk_rp hinj (v := v) (r := bet A lam v) le_rfl
   obtain ⟨P2, hP2, r2⟩ :=
-    exists_mem_blk_rp hinj (v := v) (r := bet A lam v + 1) (by omega) (by omega)
+    exists_mem_blk_rp hinj (v := v) (r := bet A lam v + 1)
   obtain ⟨P3, hP3, r3⟩ :=
-    exists_mem_blk_rp hinj (v := v) (r := bet A lam v + 2) (by omega) (by omega)
+    exists_mem_blk_rp hinj (v := v) (r := bet A lam v + 2)
   have m1 := rm_add_rp hinj hP1
   have m2 := rm_add_rp hinj hP2
   have m3 := rm_add_rp hinj hP3
@@ -2229,9 +2059,9 @@ theorem ten_of_good (A : Finset (ℝ × ℝ)) (lam : ℝ) (hinj : Set.InjOn (sl 
   have q1 : rm A lam v.1 P1 = bet A lam v + 2 := by omega
   have q2 : rm A lam v.1 P2 = bet A lam v + 1 := by omega
   have q3 : rm A lam v.1 P3 = bet A lam v := by omega
-  have d12 : P1 ≠ P2 := ne_of_val (f := rp A lam v.1) (by omega)
-  have d13 : P1 ≠ P3 := ne_of_val (f := rp A lam v.1) (by omega)
-  have d23 : P2 ≠ P3 := ne_of_val (f := rp A lam v.1) (by omega)
+  have d12 : P1 ≠ P2 := ne_of_val (f := rp A lam v.1)
+  have d13 : P1 ≠ P3 := ne_of_val (f := rp A lam v.1)
+  have d23 : P2 ≠ P3 := ne_of_val (f := rp A lam v.1)
   clear m1 m2 m3
   obtain ⟨N1, N2, s12, hN1, hN2, a1, a2, s12N1, s12N2, k1, k2⟩ :=
     tri_right hinj hRL hRL1 hP1 hP2 (by rw [r1]) r2

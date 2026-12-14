@@ -7,8 +7,11 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Tauto
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 4096 in
+section
 
--- Credit: @zianyan233
 -- The divisor-sum, coverage and exponent-box lemmas follow the seven-prime H4 proof.
 
 namespace OMA.OddWeirdSix13
@@ -37,9 +40,7 @@ lemma sigma_prime_pow_mul_pred_add_one {p : ℕ} (hp : p.Prime) (e : ℕ) :
     have := hp.two_le; omega
   | succ e ih =>
     rw [sigma_prime_pow_succ hp, add_mul, one_mul, mul_right_comm, pow_succ]
-    have h1 : sigma 1 (p ^ e) * (p - 1) * p + p = p ^ (e + 1) * p := by
-      have : (sigma 1 (p ^ e) * (p - 1) + 1) * p = p ^ (e + 1) * p := congrArg (· * p) ih
-      linarith
+    have h1 : sigma 1 (p ^ e) * (p - 1) * p + p = p ^ (e + 1) * p := by grind
     have := hp.two_le; omega
 
 lemma sigma_prime_pow_mul_pred_lt {p : ℕ} (hp : p.Prime) (e : ℕ) :
@@ -210,7 +211,6 @@ private theorem threeDvd {n : ℕ} (ha : n.Abundant) (h3 : n.factorization 3 = 1
     3 ∣ n := by
   simpa using (Nat.prime_three.pow_dvd_iff_le_factorization (k := 1) ha.pos.ne').mpr h3.ge
 
-
 lemma sorted_support {n : ℕ} (ho : Odd n) (ha : n.Abundant)
     (hc : n.primeFactors.card = 6) (h3 : n.factorization 3 = 1) (h5 : 5 ∣ n)
     (h7 : ¬ 7 ∣ n) (h11 : ¬ 11 ∣ n) (h13 : 13 ∣ n) :
@@ -220,8 +220,7 @@ lemma sorted_support {n : ℕ} (ho : Odd n) (ha : n.Abundant)
   obtain ⟨a, as, haList, haLen⟩ := List.length_eq_succ_iff.mp hlen
   obtain ⟨b, bs, hbList, hbLen⟩ := List.length_eq_succ_iff.mp haLen
   obtain ⟨c, q, r, s, hrest⟩ := List.length_eq_four.mp hbLen
-  have hs : n.primeFactors.sort = [a, b, c, q, r, s] := by
-    rw [← haList, ← hbList, hrest]
+  have hs : n.primeFactors.sort = [a, b, c, q, r, s] := by grind
   have mem {x : ℕ} (hx : x ∈ [a, b, c, q, r, s]) : x.Prime ∧ x ∣ n ∧ Odd x := by
     have hm : x ∈ n.primeFactors := by simpa only [← hs, Finset.mem_sort] using hx
     have hd := Nat.dvd_of_mem_primeFactors hm
@@ -270,7 +269,7 @@ lemma sorted_support {n : ℕ} (ho : Odd n) (ha : n.Abundant)
 lemma ceiling_bound {n q r s a b c : ℕ} (ha : n.Abundant)
     (h3 : n.factorization 3 = 1) (hs : n.primeFactors.sort = [3, 5, 13, q, r, s])
     (haq : a ≤ q) (hbr : b ≤ r) (hcs : c ≤ s)
-    (ha2 : 2 ≤ a) (hb2 : 2 ≤ b) (hc2 : 2 ≤ c) :
+    (ha2 : 2 ≤ a) (hb2 : 2 ≤ b) (hc2 : 2 ≤ c := by decide) :
     2 < (65 / 36 : ℚ) * ceiling a * ceiling b * ceiling c := by
   have htail := tailBound n (bs := [5, 13, a, b, c]) (ps := [5, 13, q, r, s])
     (.cons ⟨by decide, le_rfl⟩ (.cons ⟨by decide, le_rfl⟩
@@ -332,13 +331,13 @@ lemma classify_pairs {n q r s : ℕ} (ho : Odd n) (ha : n.Abundant)
     by_contra! h
     have hr31 : 31 ≤ r := by omega
     have hs37 := primeGeOfGap hsp (show 31 < s by omega) (by decide +kernel : PrimeGap 31 37)
-    have hbad := ceiling_bound ha h3 hs h hr31 hs37 (by decide) (by decide) (by decide)
+    have hbad := ceiling_bound ha h3 hs h hr31 hs37 (by decide) (by decide)
     norm_num [ceiling] at hbad
   have hr47 : r < 47 := by
     by_contra! h
     have hs53 := primeGeOfGap hsp (show 47 < s by omega) (by decide +kernel : PrimeGap 47 53)
     have hbad := ceiling_bound ha h3 hs hq17 h hs53
-      (by decide) (by decide) (by decide)
+      (by decide) (by decide)
     norm_num [ceiling] at hbad
   have hqc : q = 17 ∨ q = 19 ∨ q = 23 := by
     have hcheck : ∀ k : Fin 29, 17 ≤ k.val → k.val.Prime →
@@ -390,7 +389,7 @@ def Covered (D : Finset ℕ) (a b : ℕ) : Prop :=
   ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ D, ∑ d ∈ t, d = x
 
 lemma subsetSumIntervalInsert {D : Finset ℕ} {v a b : ℕ}
-    (hv : v ∉ D) (hcover : Covered D a b) (hstep : a + v ≤ b + 1) :
+    (hv : v ∉ D) (hcover : Covered D a b) (hstep : a + v ≤ b + 1 := by omega) :
     Covered (insert v D) a (b + v) := by
   intro x hlo hhi
   by_cases hxb : x ≤ b
@@ -454,9 +453,7 @@ lemma covered_mul_add {D E : Finset ℕ} {p C S T : ℕ}
           omega
         change x - p * y ≤ S - C
         rw [hy_eq]; omega
-      · have hy_eq : y = T - C := min_eq_left (by omega)
-        change x - p * y ≤ S - C
-        rw [hy_eq]; omega
+      · grind
     obtain ⟨t1, ht1, hts1⟩ := hcovD z (by omega) hz_hi
     obtain ⟨t2, ht2, hts2⟩ := hcovE y hy_lo hy_hi
     have hdisj' : Disjoint t1 (t2.image (p * ·)) :=
@@ -547,7 +544,7 @@ lemma subsetSum_of_testBit : ∀ {l : List ℕ} {x : ℕ},
       have hdt : d ∉ t := fun hm => hnot (List.mem_toFinset.mp (ht hm))
       refine ⟨insert d t, ?_, ?_⟩
       · rw [List.toFinset_cons]; exact Finset.insert_subset_insert d ht
-      · rw [Finset.sum_insert hdt, hts]; omega
+      · grind
 
 def strictlyInc : List ℕ → Bool
   | [] => true
@@ -572,32 +569,6 @@ lemma strictlyInc_nodup {l : List ℕ} (h : strictlyInc l = true) : l.Nodup :=
 def checkGreedy (C : ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | S, d :: rest => decide (2 * C + d ≤ S + 1) && checkGreedy C (S + d) rest
-
-lemma checkGreedy_sound : ∀ {rest : List ℕ} {D : Finset ℕ} {C S : ℕ},
-    checkGreedy C S rest = true →
-    rest.Nodup →
-    (∀ d ∈ rest, d ∉ D) →
-    C ≤ S →
-    Covered D C (S - C) →
-    Covered (D ∪ rest.toFinset) C (S + rest.sum - C)
-  | [], D, C, S, _, _, _, _, hcov => by simpa using hcov
-  | d :: rest, D, C, S, hchk, hnd, hdisj, hCS, hcov => by
-    simp only [checkGreedy, Bool.and_eq_true, decide_eq_true_eq] at hchk
-    obtain ⟨hnot, hnd'⟩ := List.nodup_cons.mp hnd
-    have hdD : d ∉ D := hdisj d (by simp)
-    have hcov1 : Covered (insert d D) C (S + d - C) := by
-      rw [show S + d - C = S - C + d by omega]
-      exact subsetSumIntervalInsert hdD hcov (by omega)
-    have hdisj' : ∀ x ∈ rest, x ∉ insert d D := by
-      intro x hx hmem
-      rcases Finset.mem_insert.mp hmem with rfl | hD
-      · exact hnot hx
-      · exact hdisj x (by simp [hx]) hD
-    have hrec := checkGreedy_sound hchk.2 hnd' hdisj' (by omega) hcov1
-    have hunion : insert d D ∪ rest.toFinset = D ∪ (d :: rest).toFinset := by
-      ext x; simp [List.toFinset_cons]
-    rw [hunion] at hrec
-    simpa [List.sum_cons, add_assoc] using hrec
 
 def checkBitsRange (bits C B : ℕ) : Bool :=
   let len := B - C + 1
@@ -627,7 +598,6 @@ def properDivsFromFactors (ps : List ℕ) (m : ℕ) : List ℕ :=
   let all := ps.foldl (fun acc p => acc.flatMap fun x => [x, x * p]) [1]
   insSort (all.filter (· < m))
 
-
 -- Keep a greedy insertion ordering from the short interval found by the bitset.
 -- This ordering lets us insert scaled divisors even when the two layers overlap.
 inductive Grow (P : Finset ℕ) : Finset ℕ → Prop
@@ -642,7 +612,7 @@ lemma Grow.covered {P D : Finset ℕ} (h : Grow P D)
   | start => exact hP
   | @insert D d hD hd hb ih =>
     rw [Finset.sum_insert hd, show d + (∑ x ∈ D, x) - 66 = (∑ x ∈ D, x) - 66 + d by omega]
-    exact subsetSumIntervalInsert hd ih (by omega)
+    exact subsetSumIntervalInsert hd ih
 
 lemma checkGreedy_grow {P : Finset ℕ} :
     ∀ {rest : List ℕ} {D : Finset ℕ},
@@ -653,13 +623,8 @@ lemma checkGreedy_grow {P : Finset ℕ} :
     simp only [checkGreedy, Bool.and_eq_true, decide_eq_true_eq] at hchk
     obtain ⟨hnot, hnd'⟩ := List.nodup_cons.mp hnd
     have hd : d ∉ D := hdisj d (by simp)
-    have hnext : checkGreedy 66 (∑ x ∈ insert d D, x) rest = true := by
-      simpa [Finset.sum_insert hd, Nat.add_comm] using hchk.2
-    have hdisj' : ∀ x ∈ rest, x ∉ insert d D := by
-      intro x hx hm
-      rcases Finset.mem_insert.mp hm with rfl | hm
-      · exact hnot hx
-      · exact hdisj x (by simp [hx]) hm
+    have hnext : checkGreedy 66 (∑ x ∈ insert d D, x) rest = true := by grind
+    have hdisj' : ∀ x ∈ rest, x ∉ insert d D := by grind
     have hg := checkGreedy_grow hnext hnd' hdisj' (h.insert hd hchk.1)
     have heq : insert d D ∪ rest.toFinset = D ∪ (d :: rest).toFinset := by
       ext x
@@ -734,7 +699,7 @@ lemma grow_union_of_small {P D E : Finset ℕ} (hD : Grow P D)
     change (∑ x ∈ D, x) ≤ ∑ x ∈ D ∪ E, x at hsum
     rw [Finset.union_insert]
     by_cases hm : d ∈ D ∪ E
-    · simpa [Finset.insert_eq_of_mem hm] using hg
+    · grind
     · exact hg.insert hm (by omega)
 
 lemma grow_union_image {P D E : Finset ℕ} {p : ℕ} (hp : 0 < p) (hD : Grow P D)
@@ -749,7 +714,7 @@ lemma grow_union_image {P D E : Finset ℕ} {p : ℕ} (hp : 0 < p) (hD : Grow P 
   | @insert E d _ _ hstep ih =>
     rw [Finset.image_insert, Finset.union_insert]
     by_cases hd : p * d ∈ D ∪ E.image (p * ·)
-    · simpa [Finset.insert_eq_of_mem hd] using ih
+    · grind
     · apply ih.insert hd
       have hsum := Finset.sum_le_sum_of_subset (f := id)
         (Finset.subset_union_right (s₁ := D) (s₂ := E.image (p * ·)))
@@ -795,7 +760,6 @@ lemma extend_pow {P : Finset ℕ} {m p : ℕ} (hp : 0 < p) (hp43 : p ≤ 43)
     rw [pow_succ, ← mul_assoc]
     exact extend_once hp hp43 hP ih
 
-set_option maxHeartbeats 800000 in
 lemma finish_coverage {P : Finset ℕ} {n m s e : ℕ} (hs : s.Prime) (hfree : ¬ s ∣ m)
     (hn : n = m * s ^ e) (ha : n.Abundant) (h3 : n.factorization 3 = 1)
     (hprim : ∀ d ∈ n.properDivisors, d.Deficient)
@@ -805,12 +769,7 @@ lemma finish_coverage {P : Finset ℕ} {n m s e : ℕ} (hs : s.Prime) (hfree : �
   obtain ⟨D, hD, hg, hS, hmass⟩ := hm
   -- For a large fresh prime, its abundance bound grows the available budget with m.
   have hsmall := Nat.mul_le_mul_left s hgap
-  have hstep : (s + 2) * 66 ≤ (∑ x ∈ D, x) + 1 := by
-    by_cases h3s : 3 ≤ s
-    · nlinarith only [hsmall, htail, hmass, h3s]
-    · have he : s = 2 := by have := hs.two_le; omega
-      subst s
-      omega
+  have hstep : (s + 2) * 66 ≤ (∑ x ∈ D, x) + 1 := by grind
   have hdvd : ∀ d ∈ D, d ∣ m ∧ d < m := fun _ hd => Nat.mem_properDivisors.mp (hD hd)
   have haux : ∀ d ∈ D, d ∣ m ∧ d < m ∧ ¬ s ∣ d := by
     intro d hd
@@ -959,10 +918,10 @@ lemma setSlot_split (f : ℕ → ℕ) :
     · intro s hs; rcases List.mem_cons.mp hs with rfl | hs; exact hp; exact hpr' s hs
     · by_cases heq : f p = e
       · left; intro s hs; rcases List.mem_cons.mp hs with rfl | hs
-        · dsimp only at hfit0 ⊢; exact ⟨hfit0.1, fun _ => heq⟩
+        · grind
         · exact hfits' s hs
       · right; intro s hs; rcases List.mem_cons.mp hs with rfl | hs
-        · dsimp only at hfit0 ⊢; exact ⟨by omega, by simp⟩
+        · grind
         · exact hfits' s hs
   | x :: xs, i + 1, p, e, hget, hpw, hpr, hfits => by
     simp only [List.getElem?_cons_succ] at hget
@@ -999,7 +958,6 @@ lemma boxUbDen_pos : ∀ {slots : List (ℕ × ℕ × Bool)},
     · have := hp.two_le; simp; omega
     · simp; exact pow_pos hp.pos e
 
-
 -- For a fixed prefix m, put T = sigma m and g = 2*m - T.
 -- At exponent one the excess is T - s*g. A positive excess below 66
 -- admits at most one s when 66 ≤ g. At higher exponents, deficiency
@@ -1025,7 +983,7 @@ lemma nextCandidate_ge (k lo : ℕ) : lo ≤ nextCandidate k lo := by
     rw [nextCandidate]
     split
     · exact le_rfl
-    · exact (Nat.le_succ lo).trans (ih _)
+    · grind
 
 lemma nextCandidate_le {p : ℕ} (hp : p.Prime) (k : ℕ) {lo : ℕ} (hle : lo ≤ p) :
     nextCandidate k lo ≤ p := by
@@ -1170,8 +1128,7 @@ lemma checkLinear_sound {n m s a lo : ℕ} (h : TailData n m s a) (hlo : lo ≤ 
   have hg_eq : g + T = 2 * m := by omega
   have hmul := congrArg (s * ·) hg_eq
   have hsg : s * g < T := by linarith only [hmul, hab]
-  have hsum' : T * (s + 1) = 2 * (m * s) + (T - s * g) := by
-    linarith only [hmul, Nat.sub_add_cancel hsg.le]
+  have hsum' : T * (s + 1) = 2 * (m * s) + (T - s * g) := by grind
   rw [hsum, heq, hsum', Nat.add_sub_cancel_left]
   by_contra! hex
   have hbound : (T - 1) / g = s := by
@@ -1220,9 +1177,7 @@ lemma checkExact_sound {n m s a lo cap : ℕ} (h : TailData n m s a)
   set T := sigma 1 m
   set g := 2 * m - T
   have hg : 0 < g := by omega
-  have hg_eq : g + T = 2 * m := by
-    have hdef : T < 2 * m := h.prefix_deficient dvd_rfl
-    omega
+  have hg_eq : g + T = 2 * m := by grind
   have hc_eq : s = tailCut m T := by
     apply le_antisymm _ hcut
     have hs : 1 ≤ s := h.prime.pos
@@ -1245,10 +1200,7 @@ lemma checkExact_sound {n m s a lo cap : ℕ} (h : TailData n m s a)
     have hq := (Nat.le_div_iff_mul_le hg).mpr hh
     change T / g + 1 ≤ s at hcut
     omega
-  have hb : checkPowers m T s 20 2 = true := by
-    have hh := hc.2
-    rw [← hc_eq] at hh
-    simpa only [hlo, htail, decide_true, Bool.and_eq_true, and_self, ↓reduceIte] using hh
+  have hb : checkPowers m T s 20 2 = true := by grind
   exact ⟨hcap, hgap, checkPowers_sound h hn he hb⟩
 
 lemma ratio_mono {U V lo s : ℕ} (hlo : 0 < lo) (hs : lo ≤ s)
@@ -1338,7 +1290,6 @@ lemma TailData.bottom_eq {n m s a M : ℕ} (h : TailData n m s a) (hM : M ∣ m)
   have hSame := le_antisymm (Nat.le_of_dvd h.m_pos hM) (Nat.le_of_mul_le_mul_right hh h.prime.pos)
   exact ⟨hSame, by simpa only [hSame] using he.symm⟩
 
-set_option maxHeartbeats 800000 in
 lemma checkBox_sound {n m s a cap : ℕ} (h : TailData n m s a) (hn : n < LIMIT) :
     ∀ {fuel lo : ℕ} {slots : List (ℕ × ℕ × Bool)}, 0 < lo → lo ≤ s →
       BoxWitness n.factorization slots m → checkBox cap fuel lo slots = true →
@@ -1403,86 +1354,58 @@ lemma checkBox_sound {n m s a cap : ℕ} (h : TailData n m s a) (hn : n < LIMIT)
 def initSlots (q r : ℕ) : List (ℕ × ℕ × Bool) :=
   [(3, 1, true), (5, 1, false), (13, 1, false), (q, 1, false), (r, 1, false)]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_17_19 :
     checkBase 17 19 = true ∧ checkBox (tailHi 17 19) 32 (tailLo 19) (initSlots 17 19) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_17_23 :
     checkBase 17 23 = true ∧ checkBox (tailHi 17 23) 32 (tailLo 23) (initSlots 17 23) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_17_29 :
     checkBase 17 29 = true ∧ checkBox (tailHi 17 29) 32 (tailLo 29) (initSlots 17 29) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_17_31 :
     checkBase 17 31 = true ∧ checkBox (tailHi 17 31) 32 (tailLo 31) (initSlots 17 31) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_17_37 :
     checkBase 17 37 = true ∧ checkBox (tailHi 17 37) 32 (tailLo 37) (initSlots 17 37) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_17_41 :
     checkBase 17 41 = true ∧ checkBox (tailHi 17 41) 32 (tailLo 41) (initSlots 17 41) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_17_43 :
     checkBase 17 43 = true ∧ checkBox (tailHi 17 43) 32 (tailLo 43) (initSlots 17 43) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_19_23 :
     checkBase 19 23 = true ∧ checkBox (tailHi 19 23) 32 (tailLo 23) (initSlots 19 23) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_19_29 :
     checkBase 19 29 = true ∧ checkBox (tailHi 19 29) 32 (tailLo 29) (initSlots 19 29) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_19_31 :
     checkBase 19 31 = true ∧ checkBox (tailHi 19 31) 32 (tailLo 31) (initSlots 19 31) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_19_37 :
     checkBase 19 37 = true ∧ checkBox (tailHi 19 37) 32 (tailLo 37) (initSlots 19 37) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_19_41 :
     checkBase 19 41 = true ∧ checkBox (tailHi 19 41) 32 (tailLo 41) (initSlots 19 41) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_23_29 :
     checkBase 23 29 = true ∧ checkBox (tailHi 23 29) 32 (tailLo 29) (initSlots 23 29) = true := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma checked_23_31 :
     checkBase 23 31 = true ∧ checkBox (tailHi 23 31) 32 (tailLo 31) (initSlots 23 31) = true := by
   decide +kernel
@@ -1518,7 +1441,6 @@ lemma pow_eq_one_mul {p e : ℕ} (h : 1 ≤ e) : p ^ e = p * p ^ (e - 1) := by
   conv_lhs => rw [show e = (e - 1) + 1 by omega]
   rw [pow_succ']
 
-set_option maxHeartbeats 900000 in
 lemma finish_case {n q r s : ℕ} (hn : n < LIMIT) (ha : n.Abundant)
     (hprim : ∀ d ∈ n.properDivisors, d.Deficient) (h3 : n.factorization 3 = 1)
     (hsort : n.primeFactors.sort = [3, 5, 13, q, r, s])
@@ -1539,10 +1461,7 @@ lemma finish_case {n q r s : ℕ} (hn : n < LIMIT) (ha : n.Abundant)
   have hse : 1 ≤ f s := hsp.factorization_pos_of_dvd ha.pos.ne' (Nat.dvd_of_mem_primeFactors hsm)
   have hq : q.Prime := hpPr q (by simp [ps])
   have hr : r.Prime := hpPr r (by simp [ps])
-  have htotal : (ps ++ [s]).Pairwise (· < ·) := by
-    change ([3, 5, 13, q, r, s] : List ℕ).Pairwise (· < ·)
-    rw [← hsort]
-    exact List.sortedLT_iff_pairwise.mp (Finset.sortedLT_sort n.primeFactors)
+  have htotal : (ps ++ [s]).Pairwise (· < ·) := by grind
   have horder : ps.Pairwise (· < ·) := (List.pairwise_append.mp htotal).1
   have hnd : ps.Nodup := horder.imp Nat.ne_of_lt
   have hn_eq : n = m * s ^ f s := by
@@ -1557,9 +1476,7 @@ lemma finish_case {n q r s : ℕ} (hn : n < LIMIT) (ha : n.Abundant)
     apply Nat.Coprime.prod_right
     intro p hp
     have hpl := List.mem_toFinset.mp hp
-    have hlt : p < s := by
-      simp only [ps, List.mem_cons, List.not_mem_nil, or_false] at hpl
-      rcases hpl with rfl | rfl | rfl | rfl | rfl <;> omega
+    have hlt : p < s := by grind
     exact ((Nat.coprime_primes hsp (hpPr p hpl)).mpr (Ne.symm hlt.ne)).pow_right _
   have htail : TailData n m s (f s) := ⟨hsp, hse, hsp.coprime_iff_not_dvd.mp hscop, hn_eq, ha, hprim⟩
   obtain ⟨hr43, hbase, hbox⟩ := pairChecks hpairs
@@ -1574,8 +1491,8 @@ lemma finish_case {n q r s : ℕ} (hn : n < LIMIT) (ha : n.Abundant)
       simp only [initSlots, List.mem_cons, List.not_mem_nil, or_false] at hint
       rcases hint with rfl | rfl | rfl | rfl | rfl
       · simp [f, h3]
-      · exact ⟨hf 5 (by simp [ps]), by simp⟩
-      · exact ⟨hf 13 (by simp [ps]), by simp⟩
+      · grind
+      · grind
       · exact ⟨hf q (by simp [ps]), by simp⟩
       · exact ⟨hf r (by simp [ps]), by simp⟩
   have hlo0 : 0 < tailLo r := by unfold tailLo; split_ifs <;> decide

@@ -9,11 +9,6 @@ namespace Pa166696
 theorem nC (n : ℕ) [n.AtLeastTwo] : (OfNat.ofNat n : PowerSeries ℚ) = C (OfNat.ofNat n : ℚ) :=
   (map_ofNat C n).symm
 
-theorem cXd (F : PowerSeries ℚ) (k : ℕ) : coeff k (X * d⁄dX ℚ F) = coeff k F * k := by
-  rcases k with _ | k
-  · simp
-  · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
-
 noncomputable def cat : PowerSeries ℚ := map (Nat.castRingHom ℚ) catalanSeries
 
 theorem cat_eq : cat ^ 2 * X + 1 = cat := by
@@ -29,7 +24,7 @@ theorem sqrt_exists (u : PowerSeries ℚ) (hu : constantCoeff u = 0) :
   have hc := congrArg (substAlgHom ha) cat_eq
   rw [map_add, map_mul, map_pow, map_one, substAlgHom_X] at hc
   refine ⟨1 - 2 * u * substAlgHom ha cat, ?_, ?_⟩
-  · linear_combination (4 * u) * hc
+  · grind
   · simp [hu]
 
 theorem exists_gf : ∃ S A, IsGF S A := by
@@ -40,12 +35,11 @@ theorem exists_gf : ∃ S A, IsGF S A := by
   have hinv := PowerSeries.mul_inv_cancel (4 : PowerSeries ℚ) hW
   refine ⟨S, B * (4)⁻¹, ?_, hS0, ?_⟩
   · linear_combination hS - (1 - (1 - 14 * X + 27 * X ^ 2 - 14 * X ^ 3 + X ^ 4)) * h4
-  · linear_combination (X * B) * hinv - hB
+  · grind
 
 theorem quad (S0 A : PowerSeries ℚ) (h : IsGF S0 A) : (X * 2) * A ^ 2 + (-1 + 3 * X - X ^ 2) * A + (1 - 2 * X + X ^ 2) = 0 := by
   obtain ⟨hS, _, hA⟩ := h
-  have h2 : (2 * (4 * X)) * ((X * 2) * A ^ 2 + (-1 + 3 * X - X ^ 2) * A + (1 - 2 * X + X ^ 2)) = 0 := by
-    linear_combination hS + (4 * X * A - (1 - 3 * X + X ^ 2) - S0) * hA
+  have h2 : (2 * (4 * X)) * ((X * 2) * A ^ 2 + (-1 + 3 * X - X ^ 2) * A + (1 - 2 * X + X ^ 2)) = 0 := by grind
   have hne : (2 * (4 * X) : PowerSeries ℚ) ≠ 0 := by
     simp [X_ne_zero, sub_eq_zero]; and_intros <;> intro h <;> simpa [nC] using congrArg constantCoeff h
   exact (mul_eq_zero.mp h2).resolve_left hne

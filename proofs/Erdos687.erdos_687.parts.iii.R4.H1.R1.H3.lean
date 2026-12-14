@@ -3,7 +3,6 @@ import OMAReductions.R_Erdos687_erdos_687_parts_iii_R4_H1_R1
 import Mathlib
 
 -- Proof of Erdos687.erdos_687.parts.iii.R3.H1.R2.H3
--- Credit: @carterleffen
 
 /-!
 # Prime extraction from the second difference of `ψ₁`
@@ -17,13 +16,7 @@ section
 namespace Cramer
 open ArithmeticFunction Finset
 noncomputable def vdr (n : ℕ) : ℝ := ∑ k ∈ range n, (Λ k : ℝ) * ((n : ℝ) - k)
-lemma viB (n : ℕ) (hn : 1 ≤ n) :
-    vdr n = n * ∑ k ∈ range n, (Λ k : ℝ) * (1 - (k : ℝ) / n) := by
-  rw [vdr, mul_sum]
-  refine sum_congr rfl fun k _ => ?_
-  have : (n : ℝ) ≠ 0 := by positivity
-  field_simp
-lemma veh {n N : ℕ} (hn : n ≤ N) :
+lemma veh {n N : ℕ} (hn : n ≤ N := by omega) :
     vdr n = ∑ k ∈ range N, (Λ k : ℝ) * max ((n : ℝ) - k) 0 := by
   rw [vdr]
   rw [← sum_subset (range_subset_range.mpr hn)]
@@ -37,8 +30,8 @@ theorem vgv (a h : ℕ) :
     vdr (a + 2 * h) - 2 * vdr (a + h) + vdr a
       ≤ h * ∑ k ∈ Ico a (a + 2 * h), (Λ k : ℝ) := by
   set b := a + 2 * h
-  rw [veh (N := b) le_rfl, veh (N := b) (by omega),
-    veh (n := a) (N := b) (by omega), mul_sum, ← sum_sub_distrib,
+  rw [veh (N := b) le_rfl, veh (N := b),
+    veh (n := a) (N := b), mul_sum, ← sum_sub_distrib,
     ← sum_add_distrib]
   rw [← sum_range_add_sum_Ico _ (show a ≤ b by omega)]
   have h0 : ∑ k ∈ range a, ((Λ k : ℝ) * max ((b : ℝ) - k) 0 - 2 * ((Λ k : ℝ) *
@@ -62,10 +55,8 @@ theorem vgv (a h : ℕ) :
   push_cast
   have key : max ((a : ℝ) + 2 * h - k) 0 - 2 * max ((a : ℝ) + h - k) 0 ≤ h := by
     rcases le_total ((a : ℝ) + h) k with h1 | h1
-    · rw [max_eq_right (show (a : ℝ) + h - k ≤ 0 by linarith),
-        max_eq_left (show (0 : ℝ) ≤ a + 2 * h - k by linarith)]; linarith
-    · rw [max_eq_left (show (0 : ℝ) ≤ a + h - k by linarith),
-        max_eq_left (show (0 : ℝ) ≤ a + 2 * h - k by linarith)]; linarith
+    · grind
+    · grind
   nlinarith
 end Cramer
 end

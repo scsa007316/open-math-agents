@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R3_H2_R1_H1_R1
 import Mathlib.NumberTheory.LucasPrimality
+set_option maxRecDepth 16000 in
+section
 
 /-! Two distinct simple prime components force a second copy of the same odd prime.
 The shift and two-component product lemmas are from jannces in reduction 75606.
@@ -24,7 +26,6 @@ lemma eval_power {a m e v : ℕ}
     (a:ZMod m)^e=(v:ZMod m) := by
   have h := square_trace a m e.bits.reverse 0 1 (by simp)
   simpa only [cert] using h
-
 
 lemma prime_certificate (n a : ℕ) (L : List (ℕ×ℕ×ℕ))
     (prod : (L.map (fun c => c.1^c.2.1)).prod=n-1)
@@ -51,16 +52,10 @@ lemma prime_certificate (n a : ℕ) (L : List (ℕ×ℕ×ℕ))
 lemma cert_11 : Nat.Prime 11 := by norm_num
 lemma cert_2 : Nat.Prime 2 := by norm_num
 lemma cert_37 : Nat.Prime 37 := by norm_num
-lemma cert_59 : Nat.Prime 59 := by norm_num
-lemma cert_773 : Nat.Prime 773 := by norm_num
 lemma cert_729713 : Nat.Prime 729713 := by norm_num
 lemma cert_3 : Nat.Prime 3 := by norm_num
 lemma cert_5 : Nat.Prime 5 := by norm_num
-lemma cert_7 : Nat.Prime 7 := by norm_num
-lemma cert_61 : Nat.Prime 61 := by norm_num
-lemma cert_227 : Nat.Prime 227 := by norm_num
 lemma cert_193859 : Nat.Prime 193859 := by norm_num
-set_option maxRecDepth 16000 in
 lemma cert_2512412641 : Nat.Prime 2512412641 := by
   apply prime_certificate 2512412641 13 [(2,5,2512412640),(3,4,1064243141),(5,1,2215561977),(193859,1,734040309)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
   intro u hu
@@ -70,7 +65,6 @@ lemma cert_2512412641 : Nat.Prime 2512412641 := by
   · exact cert_3
   · exact cert_5
   · exact cert_193859
-set_option maxRecDepth 16000 in
 lemma cert_135667172247150443 : Nat.Prime 135667172247150443 := by
   apply prime_certificate 135667172247150443 2 [(2,1,135667172247150442),(37,1,21654613330893959),(729713,1,120587047099571396),(2512412641,1,97325080803092768)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
   intro u hu
@@ -88,7 +82,6 @@ lemma cert_683 : Nat.Prime 683 := by norm_num
 lemma cert_2113 : Nat.Prime 2113 := by norm_num
 lemma cert_1913 : Nat.Prime 1913 := by norm_num
 lemma cert_8707 : Nat.Prime 8707 := by norm_num
-set_option maxRecDepth 16000 in
 lemma cert_2931542417 : Nat.Prime 2931542417 := by
   apply prime_certificate 2931542417 3 [(2,4,2931542416),(11,1,1363424879),(1913,1,1273031522),(8707,1,1179572524)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
   intro u hu
@@ -98,7 +91,6 @@ lemma cert_2931542417 : Nat.Prime 2931542417 := by
   · exact cert_11
   · exact cert_1913
   · exact cert_8707
-set_option maxRecDepth 16000 in
 lemma cert_291280009243618888211558641 : Nat.Prime 291280009243618888211558641 := by
   apply prime_certificate 291280009243618888211558641 17 [(2,4,291280009243618888211558640),(3,1,196862240352772859638815643),(5,1,226422760817323650608589186),(23,1,1099511627776),(89,1,244541012352108629298555847),(353,1,122682591409445444172767863),(397,1,102296552950312578359460701),(683,1,203876141923365505088160050),(2113,1,106468545151370911547646210),(2931542417,1,205488228518351039590322151)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
   intro u hu

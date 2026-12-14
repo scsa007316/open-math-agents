@@ -18,8 +18,7 @@ lemma card_eq_coeff (k m N : ℕ) :
     ((#{f ∈ Fintype.piFinset (fun _ : Fin k => range m) | ∑ i, f i = N} : ℕ) : ℤ) =
       coeff N ((∑ t ∈ range m, (X : PowerSeries ℤ) ^ t) ^ k) := by
   have : (∑ t ∈ range m, (X : PowerSeries ℤ) ^ t) ^ k =
-      ∏ _i : Fin k, ∑ t ∈ range m, (X : PowerSeries ℤ) ^ t := by
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      ∏ _i : Fin k, ∑ t ∈ range m, (X : PowerSeries ℤ) ^ t := by simp_all
   rw [this, Finset.prod_univ_sum]
   simp_rw [Finset.prod_pow_eq_pow_sum, map_sum, coeff_X_pow]
   rw [Finset.sum_boole]
@@ -52,14 +51,6 @@ lemma choose_six (b : ℕ) :
   rw [h, Nat.cast_mul] at h2
   simp [descPochhammer_succ_right, Nat.factorial] at h2
   linear_combination -h2 / 720
-
-lemma choose_five (b : ℕ) :
-    ((b.choose 5 : ℕ) : ℚ) = b * (b - 1) * (b - 2) * (b - 3) * (b - 4) / 120 := by
-  have h := Nat.descFactorial_eq_factorial_mul_choose b 5
-  have h2 := descPochhammer_eval_eq_descFactorial ℚ b 5
-  rw [h, Nat.cast_mul] at h2
-  simp [descPochhammer_succ_right, Nat.factorial] at h2
-  linear_combination -h2 / 120
 
 /-- shift labels from -n..n to 0..2n -/
 lemma shift_card (k n : ℕ) :
@@ -109,10 +100,7 @@ lemma T7 (n : ℕ) (hn : 1 ≤ n) :
     show 7 * n - (2 * n + 1) * 1 + 6 = 5 * n + 5 by omega,
     show 7 * n - (2 * n + 1) * 2 + 6 = 3 * n + 4 by omega] at h
   have h3 : (if (2 * n + 1) * 3 ≤ 7 * n then ((7 * n - (2 * n + 1) * 3 + 6).choose 6 : ℤ) else 0)
-      = ((n + 3).choose 6 : ℤ) := by
-    split_ifs with hh
-    · rw [show 7 * n - (2 * n + 1) * 3 + 6 = n + 3 by omega]
-    · rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
+      = ((n + 3).choose 6 : ℤ) := by grind
   rw [h3, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at h
   rw [shift_card]
   have h' : ((#{f ∈ Fintype.piFinset (fun _ : Fin 7 => range (2 * n + 1)) | ∑ i, f i = 7 * n} : ℕ) : ℚ)
@@ -178,10 +166,9 @@ lemma burnside (n : ℕ) :
   rw [this, a_eq, Nat.card_eq_fintype_card (α := Fin 7), Fintype.card_fin]
 
 lemma fix0 (n : ℕ) : #{f ∈ S7 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 0) = f i} =
-    #{f ∈ Fintype.piFinset (fun _ : Fin 7 => Icc (-(n : ℤ)) n) | ∑ i, f i = 0} := by
-  congr 1; ext f; simp
+    #{f ∈ Fintype.piFinset (fun _ : Fin 7 => Icc (-(n : ℤ)) n) | ∑ i, f i = 0} := by simp_all
 
-lemma fixg (n : ℕ) (g : Fin 7) (hg : g ≠ 0) :
+lemma fixg (n : ℕ) (g : Fin 7) (hg : g ≠ 0 := by decide) :
     #{f ∈ S7 n | ∑ i, f i = 0 ∧ ∀ i, f (i + g) = f i} = 1 := by
   rw [Finset.card_eq_one]; refine ⟨0, ?_⟩
   ext f
@@ -195,7 +182,7 @@ lemma fixg (n : ℕ) (g : Fin 7) (hg : g ≠ 0) :
     all_goals
       simp [Fin.sum_univ_seven] at hs h0 h1 h2 h3 h4 h5 h6
       funext i; fin_cases i <;> simp <;> omega
-  · rintro rfl; simp [Fintype.mem_piFinset]
+  · simp_all
 
 lemma a_formula (n : ℕ) (hn : 1 ≤ n) :
     (a n : ℚ) = (((7 * n + 6).choose 6 : ℚ) - 7 * ((5 * n + 5).choose 6 : ℚ) +
@@ -203,8 +190,8 @@ lemma a_formula (n : ℕ) (hn : 1 ≤ n) :
   have hb := burnside n
   rw [Fin.sum_univ_seven] at hb
   simp only [fix_card] at hb
-  rw [fix0, fixg n 1 (by decide), fixg n 2 (by decide), fixg n 3 (by decide), fixg n 4 (by decide),
-    fixg n 5 (by decide), fixg n 6 (by decide)] at hb
+  rw [fix0, fixg n 1, fixg n 2, fixg n 3, fixg n 4,
+    fixg n 5, fixg n 6] at hb
   have hq : ((a n * 7 : ℕ) : ℚ) = _ := congrArg (fun x : ℕ => (x : ℚ)) hb.symm
   push_cast at hq
   rw [T7 n hn] at hq

@@ -1,12 +1,13 @@
 /-
 SPDX-License-Identifier: Apache-2.0
 Formal statement by romechenko (upstream commit 20fa3f883e75984a3f62eb47bec93a436f9bea8e).
-Proof from @aliuyar1234 (PR #184578, commit f8f9b1999cda7afdac18c72cb1bc86382e5a703f).
 Source: https://github.com/lefttosolve2/open-math-agents/blob/f8f9b1999cda7afdac18c72cb1bc86382e5a703f/proofs/arxiv-2103.08881.lean
 Changes: added source attribution and normalized line endings.
 -/
 
 import OMAStatements.S_arxiv_2103_08881
+set_option maxHeartbeats 8000000 in
+section
 
 namespace DiracRectangle
 
@@ -91,41 +92,6 @@ theorem dirichlet_robin_energy {a b k p : ℝ} {g : ℝ → ℝ}
   · linarith
   · rw [show k*(b-a)+(y-k*(b-a)) = y by ring]
     exact hy.le
-
-/-- Two Robin endpoints, using a cosine multiplier on a centered interval. -/
-theorem cosine_robin_energy {L k p : ℝ} {g : ℝ → ℝ} (hL : 0 ≤ L) (hk : 0 ≤ k)
-    (hangle : k*L < Real.pi/2) (hrobin : 0 ≤ p*Real.cos (k*L)-k*Real.sin (k*L))
-    (hg : AbsolutelyContinuousOnInterval g (-L) L)
-    (hg₂ : IntervalIntegrable (fun x => deriv g x ^ 2) volume (-L) L) :
-    k^2*(∫ x in -L..L, g x^2) ≤ (∫ x in -L..L, deriv g x^2)+p*(g (-L)^2+g L^2) := by
-  let r := fun x : ℝ => -(k*Real.sin (k*x))/Real.cos (k*x)
-  have hab : -L ≤ L := by linarith
-  have hc (x : ℝ) (hx : x ∈ Icc (-L) L) : 0 < Real.cos (k*x) := by
-    apply Real.cos_pos_of_mem_Ioo
-    constructor <;> nlinarith [mul_le_mul_of_nonneg_left hx.1 hk, mul_le_mul_of_nonneg_left hx.2 hk]
-  have hr : ContDiffOn ℝ 1 r (uIcc (-L) L) := by
-    apply ContDiffOn.div
-    · fun_prop
-    · fun_prop
-    · intro x hx
-      exact (hc x (by simpa [uIcc_of_le hab] using hx)).ne'
-  have hode (x : ℝ) (hx : x ∈ Icc (-L) L) : HasDerivAt r (-(k^2)-r x^2) x := by
-    have ht : HasDerivAt (fun z : ℝ => k*z) k x := by
-      simpa using (hasDerivAt_id x).const_mul k
-    apply (((ht.sin.const_mul k).neg).div ht.cos (hc x hx).ne').congr_deriv
-    unfold r
-    field_simp [(hc x hx).ne']
-    simp only [Pi.neg_apply]
-    ring
-  have he := riccati_energy hab hg hr.absolutelyContinuousOnInterval hg₂ hode
-  have H := hc L ⟨hab,le_rfl⟩
-  have hrb : -p ≤ r L := by
-    apply (le_div_iff₀ H).mpr
-    linarith
-  have hrl : r (-L) = -r L := by simp [r,neg_div]
-  rw [hrl] at he
-  nlinarith only [he,mul_nonneg (show 0 ≤ p+r L by linarith) (sq_nonneg (g L)),
-    mul_nonneg (show 0 ≤ p+r L by linarith) (sq_nonneg (g (-L)))]
 
 end DiracRectangle
 
@@ -293,16 +259,6 @@ theorem four_modes (R : V →ₗ[ℂ] V) (v : V) :
   simp only [mode]
   match_scalars <;> ring_nf
   norm_num [Complex.I_sq]
-
-/-- Selection rule for an even or an odd form under rotation. -/
-theorem character_pair_zero (R : V →ₗ[ℂ] V) (B : V →ₛₗ[starRingEnd ℂ] V →ₗ[ℂ] ℂ)
-    {sign w z : ℂ} {u v : V} (hu : R u = w • u) (hv : R v = z • v)
-    (hB : B (R u) (R v) = sign * B u v) (hne : star w * z ≠ sign) : B u v = 0 := by
-  rw [hu,hv] at hB
-  simp only [map_smulₛₗ, LinearMap.smul_apply, starRingEnd_apply,
-    smul_eq_mul] at hB
-  apply (mul_eq_zero.mp (show (star w*z-sign)*B u v = 0 by linear_combination hB)).resolve_left
-  exact sub_ne_zero.mpr hne
 
 /-- On a low/high pair the positivity of a shifted directional energy on
 l+t*r gives the cross estimate, including either zero diagonal case. -/
@@ -526,10 +482,6 @@ private theorem from_derivative {f : ℝ → ℝ} (hf : ∀ x, HasDerivAt f (der
     (fun x _ => (hf x).differentiableAt.differentiableWithinAt)
     (fun x h => hd x (interior_subset h))
   simpa [h0] using hm (show (0 : ℝ) ∈ Ici 0 by simp) hx hx
-
-def trig0 {K : Type*} [Field K] (_x : K) : K := 1
-
-theorem trig0_bound {x : ℝ} : Real.cos x ≤ trig0 x := Real.cos_le_one x
 
 def trig1 {K : Type*} [Field K] (x : K) : K := x
 
@@ -779,7 +731,7 @@ theorem aspectH_mono {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :
   field_simp
   nlinarith
 
-theorem aspectC_eq (a : ℝ) (ha : 0 < a) : aspectC a = 2 * aspectH a ^ 2 - 1 := by
+theorem aspectC_eq (a : ℝ) (ha : 0 < a := by linarith) : aspectC a = 2 * aspectH a ^ 2 - 1 := by
   unfold aspectC aspectH
   field_simp
   ring
@@ -794,7 +746,7 @@ theorem aspectC_mono {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :
   have h := aspectH_mono ha hab
   have h₁ := aspectH_mono (a := 1) le_rfl ha
   rw [show aspectH 1 = 1 by norm_num [aspectH]] at h₁
-  rw [aspectC_eq a (by linarith), aspectC_eq b (by linarith)]
+  rw [aspectC_eq a, aspectC_eq b]
   nlinarith [sq_nonneg (aspectH b - aspectH a),
     mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ aspectH a by linarith)]
 
@@ -816,7 +768,7 @@ theorem sector_weights {a : ℝ} (ha : 1 ≤ a) (hb : a ≤ 8/5) :
   have hprod := mul_pos hα hc
   have hsq := mul_nonneg (sub_nonneg.mpr c₂)
     (show 0 ≤ 9442 / 6400 + aspectC a by linarith)
-  have heq := aspectC_eq a (by linarith)
+  have heq := aspectC_eq a
   constructor
   · apply sub_nonneg.mpr
     apply (div_le_iff₀ hprod).mpr
@@ -916,23 +868,12 @@ namespace DiracRectangle
 
 def slope0 : ℚ := 365993116320/131276958337
 def intercept0 : ℚ := 130045837120/18753851191
-def slope1 : ℚ := 254265287424/98486460193
-def intercept1 : ℚ := 685447086336/98486460193
 def slope2 : ℚ := 3151790700/1318117631
 def intercept2 : ℚ := 101944668440/14499293941
-def slope3 : ℚ := 35701855040/17386012003
-def intercept3 : ℚ := 379810779520/52158036009
 def slope4 : ℚ := 538397502720/352679687299
 def intercept4 : ℚ := 8524627339520/1058039061897
-def slope5 : ℚ := 359679922560/311820356483
-def intercept5 : ℚ := 8399413507840/935461069449
-def slope6 : ℚ := 92817914880/132820109413
-def intercept6 : ℚ := 1427547686400/132820109413
 def slope7 : ℚ := 88420150080/233667559789
 def intercept7 : ℚ := 2982300700160/233667559789
-def slope8 : ℚ := 21669155520/107387268083
-def intercept8 : ℚ := 4663583225600/322161804249
-
 def upperLine (i : Nat) (m : ℚ) : ℚ := match i with
   | 0 => intercept0+m*slope0
   | 1 => intercept2+m*slope2
@@ -1056,58 +997,6 @@ theorem triangle_sine {L s k p : ℝ} (hs : 0 ≤ s) (hsL : s ≤ L) (hk : 0 < k
     · rw [show k*(L-s)+k*s = k*L by ring]
       exact hrobin.le
 
-/-- Fubini over the upper triangle via an indicator on the enclosing square. -/
-theorem triangle_swap {L : ℝ} (hL : 0 ≤ L) (f : ℝ → ℝ → ℝ)
-    (hf : Integrable (fun z : ℝ × ℝ => if z.1 ≤ z.2 then f z.1 z.2 else 0)
-      ((volume.restrict (Ioc 0 L)).prod (volume.restrict (Ioc 0 L)))) :
-    (∫ s in 0..L, ∫ t in s..L, f s t) = ∫ t in 0..L, ∫ s in 0..t, f s t := by
-  have h := integral_integral_swap (f := fun s t => if s ≤ t then f s t else 0) hf
-  rw [intervalIntegral.integral_of_le hL, intervalIntegral.integral_of_le hL]
-  refine Eq.trans ?_ (h.trans ?_)
-  · apply setIntegral_congr_fun measurableSet_Ioc
-    intro s hs
-    dsimp only
-    rw [intervalIntegral.integral_of_le hs.2]
-    have he : Ioc 0 L ∩ Ici s = Icc s L := by ext t; simp; grind [hs.1]
-    change _ = ∫ t in Ioc 0 L, (Ici s).indicator (f s) t
-    rw [setIntegral_indicator measurableSet_Ici, he, integral_Icc_eq_integral_Ioc]
-  · symm
-    apply setIntegral_congr_fun measurableSet_Ioc
-    intro t ht
-    dsimp only
-    rw [intervalIntegral.integral_of_le ht.1.le]
-    have he : Ioc 0 L ∩ Iic t = Ioc 0 t := by ext s; simp; grind [ht.2]
-    change _ = ∫ s in Ioc 0 L, (Iic t).indicator (fun s => f s t) s
-    rw [setIntegral_indicator measurableSet_Iic, he]
-
-/-- The gap on 0 ≤ s ≤ t ≤ L. For an even-even antisymmetric function this
-triangle represents one eighth of the full centered square. -/
-theorem triangle_energy {L e o p : ℝ} (hL : 0 ≤ L) (he : 0 ≤ e)
-    (heL : e*L < Real.pi/2) (ho : 0 < o) (hoL : o*L < Real.pi)
-    (hsign : 0 < o*Real.cos (o*L)+p*Real.sin (o*L)) (f : ℝ → ℝ → ℝ)
-    (hz : ∀ t ∈ Icc 0 L, f t t = 0)
-    (hx : ∀ t ∈ Icc 0 L, AbsolutelyContinuousOnInterval (fun s => f s t) 0 t)
-    (hy : ∀ s ∈ Icc 0 L, AbsolutelyContinuousOnInterval (f s) s L)
-    (hx₂ : ∀ t ∈ Icc 0 L, IntervalIntegrable (fun s => deriv (fun z => f z t) s^2) volume 0 t)
-    (hy₂ : ∀ s ∈ Icc 0 L, IntervalIntegrable (fun t => deriv (f s) t^2) volume s L)
-    (hf : Integrable (fun z : ℝ × ℝ => if z.1 ≤ z.2 then f z.1 z.2^2 else 0)
-      ((volume.restrict (Ioc 0 L)).prod (volume.restrict (Ioc 0 L))))
-    (hNx : IntervalIntegrable (fun t => ∫ s in 0..t, f s t^2) volume 0 L)
-    (hNy : IntervalIntegrable (fun s => ∫ t in s..L, f s t^2) volume 0 L)
-    (hX : IntervalIntegrable (fun t => ∫ s in 0..t, deriv (fun z => f z t) s^2) volume 0 L)
-    (hY : IntervalIntegrable (fun s => ∫ t in s..L, deriv (f s) t^2) volume 0 L)
-    (hB : IntervalIntegrable (fun s => f s L^2) volume 0 L) :
-    (e^2+o^2)*(∫ s in 0..L, ∫ t in s..L, f s t^2) ≤
-      (∫ t in 0..L, ∫ s in 0..t, deriv (fun z => f z t) s^2) +
-      (∫ s in 0..L, ∫ t in s..L, deriv (f s) t^2) + p*(∫ s in 0..L, f s L^2) := by
-  have Hx := intervalIntegral.integral_mono_on hL (hNx.const_mul (e^2)) hX
-    (fun t ht => triangle_cosine ht.1 ht.2 he heL (hx t ht) (hz t ht) (hx₂ t ht))
-  have Hy := intervalIntegral.integral_mono_on hL (hNy.const_mul (o^2)) (hY.add (hB.const_mul p))
-    (fun s hs => triangle_sine hs.1 hs.2 ho hoL hsign (hy s hs) (hz s hs) (hy₂ s hs))
-  simp only [intervalIntegral.integral_const_mul, intervalIntegral.integral_add hY (hB.const_mul p)] at Hx Hy
-  rw [← triangle_swap hL (fun s t => f s t^2) hf] at Hx
-  linarith only [Hx,Hy]
-
 end DiracRectangle
 
 namespace DiracRectangle
@@ -1195,7 +1084,7 @@ theorem squareTurn_four (j : squareSpace) :
   change (rotate (rotate (rotate (rotate j.val.1))),_,_) = j.val
   simp [squareTurn,jetTurn,negrot,rotate_four]
 
-theorem square_character_mode {w : ℂ} (hw : w^4=1) (v : squareSpace) :
+theorem square_character_mode {w : ℂ} (v : squareSpace) (hw : w^4=1 := by norm_num) :
     squareTurn (mode squareTurn w v) = w • mode squareTurn w v :=
   mode_character squareTurn squareTurn_four hw v
 
@@ -1333,12 +1222,6 @@ theorem rayleigh_nonempty (m : ℝ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   rw [integral_dilate a b hp hq (fun w => normSq (u w)),inv_mul_cancel₀ ha.ne',inv_mul_cancel₀ hb.ne']
   exact
     (mul_pos (inv_pos.mpr (mul_pos hp hq)) hN)
-
-theorem lowest_nonneg (m : ℝ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    0 ≤ lowestEigenvalueSq m a b := by
-  apply le_csInf (rayleigh_nonempty m ha hb)
-  rintro r ⟨u,x,y,_,hn,rfl⟩
-  exact div_nonneg (integral_nonneg fun _ => add_nonneg (Complex.normSq_nonneg _) (Complex.normSq_nonneg _)) hn.le
 
 theorem cosine_cap (m : ℝ) : lowestEigenvalueSq m 1 1 - m^2 ≤ 987/50 := by
   have h := lowest_le_witness (cosine_rayleigh m)
@@ -1572,7 +1455,6 @@ private def rawLeaf (near tail : Bool) (m₀ m₁ a₀ a₁ : BoxRatio) (i j k l
     zd (m₀*a₀) j && zd (m₀/a₁) k &&
       BoxRatio.less U ((d/(a₁*a₁)+(a₀*a₀)*2*(f k*f k))/2)
 
-
 private theorem rawLeaf_eq (near tail : Bool) (m₀ m₁ a₀ a₁ : BoxRatio) (i j k l : ℕ) :
     rawLeaf near tail m₀ m₁ a₀ a₁ i j k l = leafOK near tail m₀.value m₁.value a₀.value a₁.value i j k l := by
   have h1 : BoxRatio.value 1 = 1 := by decide +kernel
@@ -1582,7 +1464,6 @@ private theorem rawLeaf_eq (near tail : Bool) (m₀ m₁ a₀ a₁ : BoxRatio) (
   have fr (z : ℕ) : BoxRatio.value ⟨z,1000,by decide⟩ = freq z := by simp [BoxRatio.value,freq]
   cases near <;> cases tail <;> simp [rawLeaf,fr,zd_eq,ze_eq,zo_eq,rawLine_eq,leafOK,ratH,ratC,BoxRatio.less_eq,BoxRatio.ofRat_value,
     BoxRatio.add,BoxRatio.sub,BoxRatio.mul,BoxRatio.div,h1,h2,h117,h200,pow_two]
-
 
 /-- All witness endpoints have a denominator dividing 40960. Each split also checks its midpoint. -/
 private def atGrid (n : ℕ) : BoxRatio := ⟨n, 40960, by decide⟩
@@ -1619,9 +1500,9 @@ theorem gridBoxes_sound {near tail : Bool} {m₀ m₁ a₀ a₁ : ℕ} (t : BoxT
     exact ⟨hu hl,hv hr⟩
 
 theorem gridBoxes_cert {near tail : Bool} {m₀ m₁ a₀ a₁ : ℕ} {lo hi left right : ℚ}
-    (t : BoxTree) (h₁ : (atGrid m₀).value = lo) (h₂ : (atGrid m₁).value = hi)
-    (h₃ : (atGrid a₀).value = left) (h₄ : (atGrid a₁).value = right)
-    (h : gridBoxes near tail m₀ m₁ a₀ a₁ t = true) :
+    (t : BoxTree) (h₁ : (atGrid m₀).value = lo := by decide +kernel) (h₂ : (atGrid m₁).value = hi := by decide +kernel)
+    (h₃ : (atGrid a₀).value = left := by decide +kernel) (h₄ : (atGrid a₁).value = right := by decide +kernel)
+    (h : gridBoxes near tail m₀ m₁ a₀ a₁ t = true := by decide +kernel) :
     boxesOK near tail lo hi left right t = true := by
   rw [← h₁, ← h₂, ← h₃, ← h₄]
   exact gridBoxes_sound t h
@@ -1710,7 +1591,6 @@ def trialOK (f : Nodes) (g b : ℚ) : Bool :=
   f.size == 4 && f.all (fun r => r.size == 81) && edgeOK f &&
     decide (0 < N) && decide (0 ≤ b) &&
     decide ((80*G : ℚ) = g*N) && decide ((720*T : ℚ) = b*N)
-
 
 open scoped BigOperators
 
@@ -2311,20 +2191,6 @@ theorem antisymmetric_robin_square_with_derivative {L e o p : ℝ} (hL : 0 ≤ L
     · simp [h.le,not_le_of_gt h,heq,add_mul,add_comm]
   linarith only [IH,HR]
 
-theorem antisymmetric_robin_square {L e o p : ℝ} (hL : 0 ≤ L)
-    (he : 0 ≤ e) (heL : e*L < Real.pi/2) (ho : 0 < o) (hoL : o*L < Real.pi)
-    (hrobin : 0 < o*Real.cos (o*L)+p*Real.sin (o*L))
-    (f : ℝ → ℝ → ℝ)
-    (hs : ∀ᵐ t ∂quadrantMeasure L, ∀ᵐ s ∂quadrantMeasure L, f t s = -f s t)
-    (hc : ∀ᵐ t ∂quadrantMeasure L, AbsolutelyContinuousOnInterval (f t) 0 L)
-    (hf : Integrable (fun z : ℝ × ℝ => f z.1 z.2^2) ((quadrantMeasure L).prod (quadrantMeasure L)))
-    (hd : Integrable (fun z : ℝ × ℝ => deriv (f z.1) z.2^2) ((quadrantMeasure L).prod (quadrantMeasure L)))
-    (hb : Integrable (fun t => f t L^2) (quadrantMeasure L)) :
-    (e^2+o^2)*(∫ z, f z.1 z.2^2 ∂(quadrantMeasure L).prod (quadrantMeasure L)) ≤
-      2*((∫ z, deriv (f z.1) z.2^2 ∂(quadrantMeasure L).prod (quadrantMeasure L))+p*(∫ t, f t L^2 ∂quadrantMeasure L)) :=
-  antisymmetric_robin_square_with_derivative hL he heL ho hoL hrobin f _ hs hc hf
-    (Filter.Eventually.of_forall fun _ => Filter.Eventually.of_forall fun _ => rfl) hd hb
-
 end DiracRectangle
 
 namespace DiracRectangle
@@ -2420,7 +2286,7 @@ theorem cellArc_node (e : Fin 4) (i : Fin 9) (j : Fin 3) :
   simp
 
 private theorem join_cell (i : Fin 9) (e f : Fin 4) (hef : f.val = e.val+1)
-    (ht : cellStart f = cellStart e+cellWidth e) :
+    (ht : cellStart f = cellStart e+cellWidth e := by norm_num [cellStart,cellWidth]) :
     (cellArc i e).val (cellStart f) = (cellArc i f).val (cellStart f) := by
   have h₁ := cellArc_node e i 2
   have h₂ := cellArc_node f i 0
@@ -2433,15 +2299,15 @@ private theorem join_cell (i : Fin 9) (e f : Fin 4) (hef : f.val = e.val+1)
 
 noncomputable def meshArc (i : Fin 9) : MeshArc :=
   let g₂ := glueArc (cellStart 3) (cellArc i 2) (cellArc i 3)
-    (join_cell i 2 3 rfl (by norm_num [cellStart,cellWidth]))
+    (join_cell i 2 3 rfl)
   let g₁ := glueArc (cellStart 2) (cellArc i 1) g₂ (by
     change _ = if cellStart 3 ≤ cellStart 2 then _ else _
     rw [if_neg (by norm_num [cellStart] : ¬cellStart 3 ≤ cellStart 2)]
-    exact join_cell i 1 2 rfl (by norm_num [cellStart,cellWidth]))
+    exact join_cell i 1 2 rfl)
   glueArc (cellStart 1) (cellArc i 0) g₁ (by
     change _ = if cellStart 2 ≤ cellStart 1 then _ else _
     rw [if_neg (by norm_num [cellStart] : ¬cellStart 2 ≤ cellStart 1)]
-    exact join_cell i 0 1 rfl (by norm_num [cellStart,cellWidth]))
+    exact join_cell i 0 1 rfl)
 
 theorem mesh_node (e : Fin 4) (i : Fin 9) (j : Fin 3) :
     (meshArc i).val (cellStart e+cellWidth e*((j : ℝ)/2)) =
@@ -2708,16 +2574,12 @@ def nearFiniteLR : BoxTree := .splitMass (.splitMass (.splitMass (.splitSide (.l
 def nearFiniteL : BoxTree := .splitMass nearFiniteLL nearFiniteLR
 def nearFiniteR : BoxTree := .splitMass (.leaf 3 2528 1287 2609) (.leaf 3 2680 1367 2749)
 def nearFinite : BoxTree := .splitMass nearFiniteL nearFiniteR
-set_option maxHeartbeats 8000000 in
 theorem nearFinite_ok : boxesOK true false 0 16 1 (8/5) nearFinite = true :=
-  gridBoxes_cert (m₀ := 0) (m₁ := 655360) (a₀ := 40960) (a₁ := 65536) nearFinite (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  gridBoxes_cert (m₀ := 0) (m₁ := 655360) (a₀ := 40960) (a₁ := 65536) nearFinite
 
 def nearTail : BoxTree := .leaf 9 2773 1412 2832
-set_option maxHeartbeats 8000000 in
 theorem nearTail_ok : boxesOK true true 16 16 1 (8/5) nearTail = true :=
-  gridBoxes_cert (m₀ := 655360) (m₁ := 655360) (a₀ := 40960) (a₁ := 65536) nearTail (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  gridBoxes_cert (m₀ := 655360) (m₁ := 655360) (a₀ := 40960) (a₁ := 65536) nearTail
 
 def farFiniteLLLLL : BoxTree := .splitSide (.splitMass (.splitSide (.splitMass (.splitSide (.splitMass (.splitMass (.leaf 0 1570 1570 0) (.leaf 0 1631 1594 0)) (.leaf 1 1688 1616 0)) (.leaf 1 1570 1570 0)) (.splitMass (.leaf 1 1790 1655 0) (.leaf 1 1879 1694 0))) (.leaf 1 1570 1570 0)) (.splitSide (.splitMass (.leaf 1 1958 1732 0) (.leaf 1 2091 1801 0)) (.leaf 1 1990 1718 0))) (.leaf 1 1570 1570 0)
 def farFiniteLLLLR : BoxTree := .splitSide (.splitMass (.splitSide (.leaf 2 2199 1864 0) (.leaf 2 2240 1842 0)) (.leaf 2 2363 1947 0)) (.leaf 2 2278 1806 0)
@@ -2730,16 +2592,12 @@ def farFiniteLR : BoxTree := .splitSide (.splitMass (.splitSide (.leaf 3 2737 22
 def farFiniteL : BoxTree := .splitMass farFiniteLL farFiniteLR
 def farFiniteR : BoxTree := .splitSide (.splitMass (.leaf 3 2917 2515 0) (.leaf 3 2987 2668 0)) (.leaf 3 2980 2407 0)
 def farFinite : BoxTree := .splitMass farFiniteL farFiniteR
-set_option maxHeartbeats 8000000 in
 theorem farFinite_ok : boxesOK false false 0 16 (8/5) 3 farFinite = true :=
-  gridBoxes_cert (m₀ := 0) (m₁ := 655360) (a₀ := 65536) (a₁ := 122880) farFinite (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  gridBoxes_cert (m₀ := 0) (m₁ := 655360) (a₀ := 65536) (a₁ := 122880) farFinite
 
 def farTail : BoxTree := .splitSide (.leaf 9 3024 2763 0) (.leaf 9 3058 2676 0)
-set_option maxHeartbeats 8000000 in
 theorem farTail_ok : boxesOK false true 16 16 (8/5) 3 farTail = true :=
-  gridBoxes_cert (m₀ := 655360) (m₁ := 655360) (a₀ := 65536) (a₁ := 122880) farTail (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  gridBoxes_cert (m₀ := 655360) (m₁ := 655360) (a₀ := 65536) (a₁ := 122880) farTail
 
 end DiracRectangle
 
@@ -2977,15 +2835,6 @@ theorem tensor_gram_prod {μ ν : Measure ℝ} [SFinite μ] [SFinite ν] (L : Sp
   simp only [term,integral_const_mul]
   rw [integral_prod_mul (fun t => F i.1 t*F j.1 t) (fun t => G i.2 t*G j.2 t)]
 
-theorem tensor_gram (L : Spinor →L[ℝ] ℝ) (v : Grid) {F G : Fin 9 → ℝ → ℝ}
-    (hF : ∀ i, MemLp (F i) 2 (volume.restrict (sideInterval 1)))
-    (hG : ∀ i, MemLp (G i) 2 (volume.restrict (sideInterval 1))) :
-    (∫ z, L (tensorField F G v z)^2 ∂rectangleMeasure 1 1) =
-      ∑ i : Fin 9 × Fin 9, ∑ j : Fin 9 × Fin 9,
-        (L (v i.1 i.2)*L (v j.1 j.2))*(meshGram F i.1 j.1*meshGram G i.2 j.2) := by
-  rw [rectangle_prod]
-  exact tensor_gram_prod L v hF hG
-
 noncomputable def spinCoord : Fin 4 → Spinor →L[ℝ] ℝ :=
   ![Complex.reCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ),
     Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ),
@@ -3030,7 +2879,6 @@ theorem axisFlux_x (u d : Spinor) : axisFlux true u d = fluxX u d := by
 
 theorem axisFlux_y (u d : Spinor) : axisFlux false u d = fluxY u d := rfl
 
-
 theorem axisFlux_integrable {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {u d : α → Spinor} (hu : MemLp u 2 μ) (hd : MemLp d 2 μ) (s : Bool) :
     Integrable (fun z => axisFlux s (u z) (d z)) μ := by
@@ -3059,9 +2907,9 @@ private theorem endpoint_flux (s : Bool) (v w : Spinor) (hv : v.2 = axisLower s*
 /-- On almost every slice the flux is the sum of the two squared endpoint
 norms of its absolutely continuous representative. -/
 theorem line_boundary_mass {a : ℝ} (ha : 0 ≤ a) (s : Bool)
-    {g d : ℝ → Spinor} (ht : HasLineTraces a g d (axisLower s) (-axisLower s))
+    {g d : ℝ → Spinor}
     (hu : MemLp g 2 (volume.restrict (sideInterval a)))
-    (hd : MemLp d 2 (volume.restrict (sideInterval a))) :
+    (hd : MemLp d 2 (volume.restrict (sideInterval a))) (ht : HasLineTraces a g d (axisLower s) (-axisLower s) := by simpa [axisLower] using ht) :
     ∃ v : Spinor, v.2 = axisLower s*v.1 ∧
       (∀ᵐ t ∂volume.restrict (sideInterval a), g t = v + ∫ z in -(a/2)..t, d z) ∧
       let w := v+∫ z in -(a/2)..a/2, d z
@@ -3111,14 +2959,14 @@ theorem boundary_mass_nonneg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
   · rw [integral_prod_symm _ X]
     apply integral_nonneg_of_ae
     filter_upwards [hTx,(memLp_slices hu).2,(memLp_slices hx).2] with t ht hu' hd'
-    obtain ⟨v,_,_,_,he⟩ := line_boundary_mass ha true (by simpa [axisLower] using ht) hu' hd'
+    obtain ⟨v,_,_,_,he⟩ := line_boundary_mass ha true hu' hd'
     rw [he]
     exact add_nonneg (add_nonneg (Complex.normSq_nonneg _) (Complex.normSq_nonneg _))
       (add_nonneg (Complex.normSq_nonneg _) (Complex.normSq_nonneg _))
   · rw [integral_prod _ Y]
     apply integral_nonneg_of_ae
     filter_upwards [hTy,(memLp_slices hu).1,(memLp_slices hy).1] with t ht hu' hd'
-    obtain ⟨v,_,_,_,he⟩ := line_boundary_mass hb false (by simpa [axisLower] using ht) hu' hd'
+    obtain ⟨v,_,_,_,he⟩ := line_boundary_mass hb false hu' hd'
     rw [he]
     exact add_nonneg (add_nonneg (Complex.normSq_nonneg _) (Complex.normSq_nonneg _))
       (add_nonneg (Complex.normSq_nonneg _) (Complex.normSq_nonneg _))
@@ -3141,8 +2989,8 @@ structure TrialBounds (m E : ℝ) : Prop where
   cap : E ≤ 987/50
   trial : ∀ (i : Nat) (r : ℚ), m ≤ r → E ≤ (upperLine i r : ℝ)
 
-theorem line_rational {d H : ℝ → ℝ} (hb : FrequencyBounds d H) {p : ℚ} (hp : 0 ≤ p)
-    {j : Nat} (hj : diracTest p j = true) :
+theorem line_rational {d H : ℝ → ℝ} (hb : FrequencyBounds d H) {p : ℚ}
+    {j : Nat} (hj : diracTest p j = true) (hp : 0 ≤ p := by positivity) :
     2*(freq j : ℝ)^2 ≤ d p := by
   obtain ⟨h₁,h₂,h₃⟩ := diracTest_sound hp hj
   exact hb.line (by exact_mod_cast hp) h₁ h₂ h₃
@@ -3161,9 +3009,9 @@ private theorem ratC_cast (x : ℚ) : (ratC x : ℝ) = aspectC (x : ℝ) := by
   simp [ratC,aspectC,one_div]
 
 private theorem find_leaf {near : Bool} {A B : ℚ} {m a E : ℝ} (hm : 0 ≤ m)
-    (ha : ↑A ≤ a) (ha' : a ≤ ↑B) (ht : TrialBounds m E)
+    (ht : TrialBounds m E)
     {t₁ t₂ : BoxTree} (hf : boxesOK near false 0 16 A B t₁ = true)
-    (hi : boxesOK near true 16 16 A B t₂ = true) :
+    (hi : boxesOK near true 16 16 A B t₂ = true) (ha : ↑A ≤ a := by simpa using ha) (ha' : a ≤ ↑B := by simpa using ha') :
     ∃ (tail : Bool) (lo hi left right : ℚ) (i j k l : Nat),
       ↑lo ≤ m ∧ ↑left ≤ a ∧ a ≤ ↑right ∧ A ≤ left ∧ right ≤ B ∧ 0 ≤ lo ∧
       E ≤ ((if tail then (987/50 : ℚ) else upperLine i hi) : ℝ) ∧
@@ -3224,7 +3072,7 @@ theorem near_certificate {d H : ℝ → ℝ} (hb : FrequencyBounds d H)
     E ≤ (1-alpha)*aspectC a*H (m*((1-alpha)*aspectH a+alpha/(2*aspectH a))/((1-alpha)*aspectC a))+
       alpha*aspectC a*d (m/(2*aspectH a)) := by
   obtain ⟨tail,lo,hi,left,right,i,j,k,l,hm',hal,har,h₀,_,hlo,hU,hok⟩ :=
-    find_leaf (A := 1) (B := 8/5) hm (by simpa using ha) (by simpa using ha') ht nearFinite_ok nearTail_ok
+    find_leaf (A := 1) (B := 8/5) hm ht nearFinite_ok nearTail_ok
   have hl : 0 < left := by linarith
   have hh : 0 < right := by exact_mod_cast (show (0 : ℝ) < ↑right by linarith)
   have hc : 0 < ratC right := by unfold ratC; positivity
@@ -3232,7 +3080,7 @@ theorem near_certificate {d H : ℝ → ℝ} (hb : FrequencyBounds d H)
   have hg : 0 < ratH left := by unfold ratH; positivity
   simp only [leafOK, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨⟨hj,hk⟩,hl'⟩,h1⟩,h2⟩ := hok
-  have hD := line_rational hb (by positivity) hj
+  have hD := line_rational hb hj
   have hS := scalar_rational hb (by positivity) hk hl'
   push_cast at hD hS
   simp only [ratH_cast,ratC_cast] at hD hS
@@ -3249,7 +3097,7 @@ theorem far_certificate {d H : ℝ → ℝ} (hb : FrequencyBounds d H)
     {m a E : ℝ} (ht : TrialBounds m E) (hm : 0 ≤ m) (ha : 8/5 ≤ a) (ha' : a ≤ 3) :
     E ≤ (d (m*a)/a^2 + a^2*d (m/a))/2 := by
   obtain ⟨tail,lo,hi,left,right,i,j,k,l,hm',hal,har,h₀,_,hlo,hU,hok⟩ :=
-    find_leaf (A := 8/5) (B := 3) hm (by simpa using ha) (by simpa using ha') ht farFinite_ok farTail_ok
+    find_leaf (A := 8/5) (B := 3) hm ht farFinite_ok farTail_ok
   have hl : 0 < left := by linarith
   have hl' : (0 : ℝ) < left := by exact_mod_cast hl
   have ha₁ : 0 < a := hl'.trans_le hal
@@ -3257,8 +3105,8 @@ theorem far_certificate {d H : ℝ → ℝ} (hb : FrequencyBounds d H)
   have hrq : 0 < right := by exact_mod_cast hr
   simp only [leafOK, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨hj,hk⟩,hslack⟩ := hok
-  have hj' := line_rational hb (by positivity) hj
-  have hk' := line_rational hb (by positivity) hk
+  have hj' := line_rational hb hj
+  have hk' := line_rational hb hk
   push_cast at hj' hk'
   have hj'' := hj'.trans (hb.d_mono (show (lo : ℝ)*left ≤ m*a by gcongr))
   have hk'' := hk'.trans (hb.d_mono (show (lo : ℝ)/right ≤ m/a by gcongr))
@@ -3626,12 +3474,12 @@ theorem elongated_comparison {a m : ℝ} (ha : 3 ≤ a) (hm : 0 ≤ m)
 
 private theorem continuous_line_flux {a : ℝ} (ha : 0 < a) (s : Bool)
     {g d : ℝ → Spinor} (hg : Continuous g)
-    (ht : HasLineTraces a g d (axisLower s) (-axisLower s))
+    
     (hu : MemLp g 2 (volume.restrict (sideInterval a)))
-    (hd : MemLp d 2 (volume.restrict (sideInterval a))) :
+    (hd : MemLp d 2 (volume.restrict (sideInterval a))) (ht : HasLineTraces a g d (axisLower s) (-axisLower s) := by simpa [axisLower] using ht) :
     (∫ t in sideInterval a, axisFlux s (g t) (d t)) =
       normSq (g (-(a/2))) + normSq (g (a/2)) := by
-  obtain ⟨v,_,he,_,hF⟩ := line_boundary_mass ha.le s ht hu hd
+  obtain ⟨v,_,he,_,hF⟩ := line_boundary_mass ha.le s hu hd ht
   have hab : -(a/2) < a/2 := by linarith
   change g =ᵐ[volume.restrict (Ioo (-(a/2)) (a/2))] _ at he
   rw [restrict_Ioo_eq_restrict_Icc] at he
@@ -3655,11 +3503,11 @@ theorem continuous_sideMass {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {u x y : Spino
   · apply integral_congr_ae
     filter_upwards [h.2.2.2.1,(memLp_slices h.1).2,(memLp_slices h.2.1).2] with t ht hu' hd
     exact continuous_line_flux ha true (hu.comp (continuous_id.prodMk continuous_const))
-      (by simpa [axisLower] using ht) hu' hd
+      hu' hd
   · apply integral_congr_ae
     filter_upwards [h.2.2.2.2,(memLp_slices h.1).1,(memLp_slices h.2.2.1).1] with t ht hu' hd
     exact continuous_line_flux hb false (hu.comp (continuous_const.prodMk continuous_id))
-      (by simpa [axisLower] using ht) hu' hd
+      hu' hd
 
 end DiracRectangle
 
@@ -3806,81 +3654,6 @@ open Set MeasureTheory OMA.S_arxiv_2103_08881
 
 noncomputable def boundaryCurrent (u v : Spinor) := (star u.2*v.2-star u.1*v.1).im
 
-private theorem current_deriv {f g : ℝ → Spinor} {df dg : Spinor} {t : ℝ}
-    (hf : HasDerivAt f df t) (hg : HasDerivAt g dg t) :
-    HasDerivAt (fun s => boundaryCurrent (f s) (g s))
-      (boundaryCurrent df (g t)+boundaryCurrent (f t) dg) t := by
-  let derivCoord (L : Spinor →L[ℝ] ℂ) := ((L.hasFDerivAt.comp_hasDerivAt t hf).star.mul
-    (L.hasFDerivAt.comp_hasDerivAt t hg))
-  have H := Complex.imCLM.hasFDerivAt.comp_hasDerivAt t
-    ((derivCoord (ContinuousLinearMap.snd ℝ ℂ ℂ)).sub (derivCoord (ContinuousLinearMap.fst ℝ ℂ ℂ)))
-  apply H.congr_deriv
-  simp [boundaryCurrent,Complex.mul_im]; ring
-
-private theorem current_edge {k : ℂ} (hk : star k*k = 1) {f : ℝ → Spinor} {v : Spinor} {a t : ℝ}
-    (ht : t ∈ sideInterval a) (h : ∀ z ∈ sideInterval a, (f z).2 = k*(f z).1)
-    (hd : HasDerivAt f v t) : boundaryCurrent (f t) v = 0 := by
-  have H := ((ContinuousLinearMap.fst ℝ ℂ ℂ).hasFDerivAt.comp_hasDerivAt t hd).const_mul k
-  have he : (fun z => (f z).2) =ᶠ[nhds t] (fun z => k*(f z).1) := by
-    filter_upwards [isOpen_Ioo.mem_nhds ht] with z hz using h z hz
-  have hv : v.2 = k*v.1 := ((ContinuousLinearMap.snd ℝ ℂ ℂ).hasFDerivAt.comp_hasDerivAt t hd).unique
-    (H.congr_of_eventuallyEq he)
-  simp only [boundaryCurrent,h t ht,hv,star_mul']
-  rw [show star k * star (f t).1 * (k*v.1) = (star k*k)*(star (f t).1*v.1) by ring,hk]
-  simp
-
-private theorem current_diff (x y : Spinor) :
-    boundaryCurrent x y - boundaryCurrent y x = greenDensity x y := by
-  simp [boundaryCurrent,greenDensity,Complex.mul_re,Complex.mul_im]; ring
-
-private theorem rectangle_integrable_cont {a b : ℝ} {f : ℝ × ℝ → ℝ} (hc : Continuous f) :
-    Integrable f (rectangleMeasure a b) := by
-  apply (hc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
-    (Set.prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self)
-
-/-- Green cancellation for classical jets with commuting mixed derivatives and
-the four prescribed boundary values. The tangential conditions are derived by
-differentiating along each open side. -/
-theorem smooth_green {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) {u x y w : SpinorField}
-    (hu : Continuous u) (hx : Continuous x) (hy : Continuous y) (hw : Continuous w)
-    (hux : ∀ s t, HasDerivAt (fun z => u (z,t)) (x (s,t)) s)
-    (huy : ∀ s t, HasDerivAt (fun z => u (s,z)) (y (s,t)) t)
-    (hyx : ∀ s t, HasDerivAt (fun z => y (z,t)) (w (s,t)) s)
-    (hxy : ∀ s t, HasDerivAt (fun z => x (s,z)) (w (s,t)) t)
-    (hl : ∀ t ∈ sideInterval b, (u (-(a/2),t)).2 = -Complex.I*(u (-(a/2),t)).1)
-    (hr : ∀ t ∈ sideInterval b, (u (a/2,t)).2 = Complex.I*(u (a/2,t)).1)
-    (hd : ∀ s ∈ sideInterval a, (u (s,-(b/2))).2 = 1*(u (s,-(b/2))).1)
-    (ht : ∀ s ∈ sideInterval a, (u (s,b/2)).2 = -1*(u (s,b/2)).1) :
-    (∫ z, greenDensity (x z) (y z) ∂rectangleMeasure a b) = 0 := by
-  let A := fun z => boundaryCurrent (x z) (y z)+boundaryCurrent (u z) (w z)
-  let B := fun z => boundaryCurrent (y z) (x z)+boundaryCurrent (u z) (w z)
-  have cc {f g : SpinorField} (hf : Continuous f) (hg : Continuous g) :
-      Continuous (fun z => boundaryCurrent (f z) (g z)) :=
-    Complex.continuous_im.comp ((hf.snd.star.mul hg.snd).sub (hf.fst.star.mul hg.fst))
-  have cA : Continuous A := (cc hx hy).add (cc hu hw)
-  have cB : Continuous B := (cc hy hx).add (cc hu hw)
-  have hA := rectangle_integrable_cont (a := a) (b := b) cA
-  have hB := rectangle_integrable_cont (a := a) (b := b) cB
-  have he (z) : greenDensity (x z) (y z) = A z-B z := by
-    simp [A,B,← current_diff]
-  simp_rw [he]
-  rw [integral_sub hA hB, rectangle_prod] at *
-  rw [integral_prod_symm _ hA, integral_prod _ hB]
-  have h₁ : ∀ᵐ t ∂volume.restrict (sideInterval b), (∫ s in sideInterval a, A (s,t)) = 0 := by
-    filter_upwards [ae_restrict_mem (μ := volume) (show MeasurableSet (sideInterval b) from measurableSet_Ioo)] with t hmem
-    rw [side_integral a ha,intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun z _ => current_deriv (hux z t) (hyx z t)) ((cA.comp (continuous_id.prodMk continuous_const)).intervalIntegrable _ _)]
-    rw [current_edge (k := Complex.I) (by simp) hmem hr (huy _ _),
-      current_edge (k := -Complex.I) (by simp) hmem hl (huy _ _), sub_zero]
-  have h₂ : ∀ᵐ s ∂volume.restrict (sideInterval a), (∫ t in sideInterval b, B (s,t)) = 0 := by
-    filter_upwards [ae_restrict_mem (μ := volume) (show MeasurableSet (sideInterval a) from measurableSet_Ioo)] with s hmem
-    rw [side_integral b hb,intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun z _ => current_deriv (huy s z) (hxy s z)) ((cB.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _)]
-    rw [current_edge (k := -1) (by simp) hmem ht (hux _ _),
-      current_edge (k := 1) (by simp) hmem hd (hux _ _), sub_zero]
-  rw [integral_congr_ae (g := fun _ => 0) h₁,integral_congr_ae (g := fun _ => 0) h₂]
-  simp
-
 noncomputable def traceDefect (k : ℂ) (z : Spinor) := z.2-k*z.1
 
 theorem corner_coercivity {k l : ℂ} (hl : ‖l‖ = 1) (hkl : 1 ≤ ‖k-l‖) (z : Spinor) :
@@ -3957,10 +3730,10 @@ def cornerInterval (a r : ℝ) := Ioo (-(a/2)) (-(a/2)+r)
 private theorem corner_sub {a r : ℝ} (h : r ≤ a) : cornerInterval a r ⊆ sideInterval a :=
   Ioo_subset_Ioo_right (by linarith)
 
-private theorem corner_slice {a r : ℝ} (hr : 0 < r) (ha : r ≤ a) {k l : ℂ} (hk : ‖k‖ = 1)
+private theorem corner_slice {a r : ℝ} (hr : 0 < r) (ha : r ≤ a) {k l : ℂ}
     {g d : ℝ → Spinor} (h : HasLineTraces a g d k l)
     (hi : IntegrableOn (fun t => ‖traceDefect k (g t)‖^2) (cornerInterval a r))
-    (hd : IntegrableOn (fun t => ‖d t‖^2) (cornerInterval a r)) :
+    (hd : IntegrableOn (fun t => ‖d t‖^2) (cornerInterval a r)) (hk : ‖k‖ = 1 := by simp) :
     (∫ t in cornerInterval a r, ‖traceDefect k (g t)‖^2) ≤
       4*r^2*(∫ t in cornerInterval a r, ‖d t‖^2) := by
   let c := -(a/2)
@@ -4018,11 +3791,11 @@ theorem corner_square_estimate {a b r : ℝ} (hr : 0 < r) (ha : r ≤ a) (hb : r
   have Hx := integral_mono_ae L.integral_prod_right (X.integral_prod_right.const_mul (4*r^2)) (by
     filter_upwards [ae_mono (Measure.restrict_mono (corner_sub hb) le_rfl) hTx,
       L.prod_left_ae,X.prod_left_ae] with t ht hL hX
-    exact corner_slice hr ha (by simp) ht hL hX)
+    exact corner_slice hr ha ht hL hX)
   have Hy := integral_mono_ae B.integral_prod_left (Y.integral_prod_left.const_mul (4*r^2)) (by
     filter_upwards [ae_mono (Measure.restrict_mono (corner_sub ha) le_rfl) hTy,
       B.prod_right_ae,Y.prod_right_ae] with t ht hB hY
-    exact corner_slice hr hb (by simp) ht hB hY)
+    exact corner_slice hr hb ht hB hY)
   rw [integral_const_mul,← integral_prod_symm _ L,← integral_prod_symm _ X] at Hx
   rw [integral_const_mul,← integral_prod _ B,← integral_prod _ Y] at Hy
   change (∫ z, ‖u z‖^2 ∂μ) ≤ 32*r^2*((∫ z, ‖x z‖^2 ∂μ)+(∫ z, ‖y z‖^2 ∂μ))
@@ -4227,21 +4000,6 @@ theorem greenPair_integral {α : Type*} [MeasurableSpace α] {μ : Measure α}
   have hg (v : Spinor) : g v = v.2 := rfl
   simpa only [integral_const_mul,Pi.sub_apply,Complex.reCLM_apply,hf,hg] using hr.symm
 
-/-- It suffices to approximate the pair of derivative fields together in
-the product of the two L² spaces. -/
-theorem green_of_closure {a b : ℝ} {S : Set (Lp Spinor 2 (rectangleMeasure a b) × Lp Spinor 2 (rectangleMeasure a b))}
-    (hS : ∀ z ∈ S, greenPair (rectangleMeasure a b) z.1 z.2 = 0)
-    (hclose : ∀ u x y : SpinorField, ∀ h : IsDiracDomain a b u x y,
-      (h.2.1.toLp x,h.2.2.1.toLp y) ∈ closure S) : GreenCancellation a b := by
-  intro u x y h
-  apply (greenPair_integral h.2.1 h.2.2.1).symm.trans
-  let μ := rectangleMeasure a b
-  let T := {z : Lp Spinor 2 μ × Lp Spinor 2 μ | greenPair μ z.1 z.2 = 0}
-  have hc : IsClosed T := isClosed_eq (greenPair_continuous μ) continuous_const
-  have hsub : S ⊆ T := by intro z hz; exact hS z hz
-  have he : (h.2.1.toLp x,h.2.2.1.toLp y) ∈ T := (closure_minimal hsub hc) (hclose u x y h)
-  exact he
-
 end DiracRectangle
 
 namespace DiracRectangle
@@ -4396,41 +4154,6 @@ theorem green_of_square (hG : GreenCancellation 1 1) {a b : ℝ}
     integral_dilate 1 1 ha hb (fun z => greenDensity (x z) (y z)), mul_one,
     ← mul_assoc,mul_inv_cancel₀ (mul_pos ha hb).ne',one_mul] using H
 
-/-- The lower-left corner square after n counterclockwise quarter turns. -/
-noncomputable def turnedCorner (n : ℕ) (r : ℝ) :=
-  Measure.map (turnEquiv^[n]) (cornerMeasure 1 1 r)
-
-private theorem norm_rotate_iterate (u : SpinorField) (n : ℕ) (z : ℝ × ℝ) :
-    ‖(rotate^[n]) u z‖ = ‖u ((turnEquiv^[n]) z)‖ := by
-  induction n generalizing z with
-  | zero => rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply]
-    change max ‖Complex.I*((rotate^[n]) u (turnEquiv z)).1‖
-      ‖((rotate^[n]) u (turnEquiv z)).2‖ = _
-    rw [norm_mul,Complex.norm_I,one_mul]
-    exact ih _
-
-private theorem turn_domain_iterate (n : ℕ) (j : squareSpace) :
-    ((squareTurn^[n]) j).val.1 = (rotate^[n]) j.val.1 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    exact congrArg rotate ih
-
-theorem turned_corner_cutoff_error {ι : Type*} {l : Filter ι} {r : ι → ℝ}
-    (hr : Tendsto r l (nhds 0)) (hp : ∀ i, 0 < r i) (hs : ∀ i, r i ≤ 1)
-    (n : ℕ) (j : squareSpace) :
-    Tendsto (fun i => (∫ z, ‖j.val.1 z‖^2 ∂turnedCorner n (r i))/(r i)^2) l (nhds 0) := by
-  have emb : MeasurableEmbedding (turnEquiv^[n]) := by
-    induction n with
-    | zero => exact MeasurableEmbedding.id
-    | succ k ih => rw [Function.iterate_succ']
-                   exact turnEquiv.measurableEmbedding.comp ih
-  have H := corner_cutoff_error hr hp hs hs ((squareTurn^[n]) j).property
-  simpa only [turnedCorner,emb.integral_map,turn_domain_iterate,norm_rotate_iterate] using H
-
 end DiracRectangle
 
 namespace DiracRectangle
@@ -4442,7 +4165,6 @@ theorem square_reduction (green : GreenCancellation 1 1)
       lowestEigenvalueSq m 1 1 ≤ lowestEigenvalueSq m a a⁻¹) :
     type_of% @OMA.S_arxiv_2103_08881.main :=
   assemble_rectangle_comparisons (fun _ _ => green_of_square green) (fun m _ => concrete_trials m) near
-
 
 def swapAxis (k : Fin 5) : Fin 5 := ![0,2,1,4,3] k
 
@@ -4701,12 +4423,12 @@ private theorem all_character_comparison (green : GreenCancellation 1 1) (high :
   let r := mode squareTurn (-1) j
   let u := mode squareTurn Complex.I j
   let v := mode squareTurn (-Complex.I) j
-  have L : squareTurn l = l := by simpa [l] using square_character_mode (w := 1) (by norm_num) j
+  have L : squareTurn l = l := by simpa [l] using square_character_mode (w := 1) j
   have R : squareTurn r = -r := by
-    exact (square_character_mode (w := -1) (by norm_num) j).trans (neg_one_smul ℂ r)
-  have U : squareTurn u = Complex.I • u := square_character_mode (by norm_num [Complex.I_sq,pow_succ]) j
+    exact (square_character_mode (w := -1) j).trans (neg_one_smul ℂ r)
+  have U : squareTurn u = Complex.I • u := square_character_mode j (by norm_num [Complex.I_sq,pow_succ])
   have V : squareTurn v = -(Complex.I • v) := by
-    exact (square_character_mode (w := -Complex.I) (by norm_num [Complex.I_sq,pow_succ]) j).trans (neg_smul Complex.I v)
+    exact (square_character_mode (w := -Complex.I) j (by norm_num [Complex.I_sq,pow_succ])).trans (neg_smul Complex.I v)
   have C₁ := opposite_comparison (w := 1) green high (L.trans (one_smul ℂ l).symm)
     (by simpa only [one_smul] using R) (by intro k z; rw [one_smul]) (Or.inl R) hm ha ha'
   have C₂ := opposite_comparison green high U V squareForm_I (Or.inr V) hm ha ha'
@@ -4790,7 +4512,6 @@ private theorem measurable_row_primitive {d : SpinorField} (hd : Measurable d) (
   rw [integral_indicator measurableSet_Ioc,integral_indicator measurableSet_Ioc]
   rfl
 
-set_option maxHeartbeats 1500000 in
 /-- A jointly measurable choice of the continuous vertical representatives, including
 both endpoint values. Averaging the difference from the primitive recovers the
 integration constant on each good row because the interval has length one. -/
@@ -4828,7 +4549,7 @@ theorem square_rows (j : squareSpace) :
         normSq (f (x,a)) + normSq (f (x,b)) := by
     filter_upwards [hT,(memLp_slices hu).1,(memLp_slices hd).1,ae_ae_of_ae_prod eu,
       ae_ae_of_ae_prod ed] with x ht hu' hd' hux hdx
-    obtain ⟨v,hv,hg,hw,he⟩ := line_boundary_mass zero_le_one false ht hu' hd'
+    obtain ⟨v,hv,hg,hw,he⟩ := line_boundary_mass zero_le_one false hu' hd' ht
     have hI := ht.1
     have H (t : ℝ) (ht' : t ∈ Icc a b) : P (x,t) = ∫ s in a..t, j.val.2.2 (x,s) := by
       apply intervalIntegral.integral_congr_ae
@@ -4881,7 +4602,6 @@ namespace DiracRectangle
 
 open Set MeasureTheory OMA.S_arxiv_2103_08881
 
-set_option maxHeartbeats 1500000 in
 private theorem ac_primitive {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {a b : ℝ} (hab : a ≤ b) {F D : ℝ → E}
     (hF : AbsolutelyContinuousOnInterval F a b) (hD : IntervalIntegrable D volume a b)
@@ -4901,7 +4621,6 @@ private theorem ac_primitive {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
   have H := (hc t (by rwa [uIcc_of_le hab])).trans (hc a (by simp)).symm
   simpa [G,sub_eq_iff_eq_add] using H
 
-set_option maxHeartbeats 1500000 in
 /-- Scalar localization preserves each endpoint subspace and differentiates by
 the product rule on the original almost-everywhere line representative. -/
 theorem cutoff_trace {a : ℝ} (ha : 0 ≤ a) {u d : ℝ → Spinor} {k l : ℂ}
@@ -5262,123 +4981,6 @@ theorem green_of_clear_corners
   have F : P 0 := down 0 (down 1 (down 2 (down 3 H)))
   intro u x y h
   exact F ⟨(u,x,y),h⟩ (fun n hn => by omega)
-
-/-- Reflection of spinors across a side with trace multiplier k. -/
-noncomputable def sideMirror (k : ℂ) : Spinor →L[ℂ] Spinor :=
-  ((star k) • ContinuousLinearMap.snd ℂ ℂ ℂ).prod (k • ContinuousLinearMap.fst ℂ ℂ ℂ)
-
-theorem sideMirror_fixed {k : ℂ} (hk : star k*k = 1) (v : Spinor) :
-    sideMirror k v = v ↔ v.2 = k*v.1 := by
-  constructor
-  · intro h
-    exact (congrArg Prod.snd h).symm
-  · intro h
-    apply Prod.ext
-    · change star k * v.2 = v.1
-      rw [h,← mul_assoc,hk,one_mul]
-    · exact h.symm
-
-theorem sideMirror_twice {k : ℂ} (hk : star k*k = 1) (v : Spinor) :
-    sideMirror k (sideMirror k v) = v := by
-  apply Prod.ext
-  · change star k*(k*v.1) = _
-    rw [← mul_assoc,hk,one_mul]
-  · change k*(star k*v.2) = _
-    rw [← mul_assoc,mul_comm k,hk,one_mul]
-
-noncomputable def reflectNormal (J : Spinor →L[ℂ] Spinor) (u : ℝ → Spinor) (t : ℝ) :=
-  if t < 0 then J (u (-t)) else u t
-
-noncomputable def reflectDerivative (J : Spinor →L[ℂ] Spinor) (d : ℝ → Spinor) (t : ℝ) :=
-  if t < 0 then -J (d (-t)) else d t
-
-/-- Gluing across a flat side, written in the normal coordinate with the
-interface at zero. The same primitive passes through the interface and has the
-reflected derivative with the required minus sign on the negative half. -/
-theorem reflect_normal_primitive {L : ℝ} (hL : 0 ≤ L) {u d : ℝ → Spinor}
-    (J : Spinor →L[ℂ] Spinor) (id' : IntervalIntegrable d volume 0 L)
-    (fixed : J (u 0) = u 0) (h : ∀ t ∈ Icc 0 L, u t = u 0 + ∫ s in 0..t, d s) :
-    IntervalIntegrable (reflectDerivative J d) volume (-L) L ∧
-    ∀ t ∈ Icc (-L) L, reflectNormal J u t = u 0 + ∫ s in 0..t, reflectDerivative J d s := by
-  have posPart {b : ℝ} (hb : 0 ≤ b) :
-      reflectDerivative J d =ᵐ[volume.restrict (uIoc 0 b)] d := by
-    rw [uIoc_of_le hb]
-    filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := 0) (b := b))]
-      with t ht using if_neg (not_lt.mpr ht.1.le)
-  have negPart {b : ℝ} (hb : b ≤ 0) :
-      reflectDerivative J d =ᵐ[volume.restrict (uIoc 0 b)] fun s => -J (d (-s)) := by
-    rw [uIoc_comm,uIoc_of_le hb]
-    filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := b) (b := 0)),
-      ae_restrict_of_ae (s := Ioc b 0) (volume.ae_ne 0)]
-      with t ht hn using if_pos (lt_of_le_of_ne ht.2 hn)
-  have JI : IntervalIntegrable (fun s => J (d s)) volume 0 L :=
-    ⟨J.integrable_comp id'.1,J.integrable_comp id'.2⟩
-  have negI : IntervalIntegrable (fun s => -J (d (-s))) volume 0 (-L) := by
-    simpa only [neg_zero,Pi.neg_def] using ((IntervalIntegrable.iff_comp_neg).mp JI).neg
-  refine ⟨((intervalIntegrable_congr_ae (negPart (neg_nonpos.mpr hL))).mpr negI).symm.trans
-    ((intervalIntegrable_congr_ae (posPart hL)).mpr id'),?_⟩
-  intro t ht
-  by_cases hn : t < 0
-  · have hm : -t ∈ Icc 0 L := ⟨neg_nonneg.mpr hn.le,neg_le.mp ht.1⟩
-    have hi : IntervalIntegrable d volume 0 (-t) :=
-      id'.mono_set (uIcc_subset_uIcc_left (by rwa [uIcc_of_le hL]))
-    rw [reflectNormal,if_pos hn,h (-t) hm,map_add,fixed,← J.intervalIntegral_comp_comm hi,
-      intervalIntegral.integral_congr_ae ((ae_restrict_iff' measurableSet_uIoc).mp (negPart hn.le)),
-      intervalIntegral.integral_neg,intervalIntegral.integral_comp_neg (fun s => J (d s)),neg_zero,intervalIntegral.integral_symm (-t) 0]
-  · rw [reflectNormal,if_neg hn,h t ⟨le_of_not_gt hn,ht.2⟩,
-      intervalIntegral.integral_congr_ae ((ae_restrict_iff' measurableSet_uIoc).mp (posPart (le_of_not_gt hn)))]
-
-/-- At a center on the flat side, averaging a reflected spinor with a kernel
-even in the normal variable preserves the exact trace multiplier. -/
-theorem reflected_average_trace {k : ℂ} (hk : star k*k = 1) {u : SpinorField}
-    {w : ℝ × ℝ → ℝ} (hw : ∀ z : ℝ × ℝ, w (-z.1,z.2) = w z)
-    (hu : ∀ᵐ z ∂volume, u (-z.1,z.2) = sideMirror k (u z))
-    (hi : Integrable (fun z => w z • u z)) :
-    let v := ∫ z, w z • u z
-    v.2 = k*v.1 := by
-  apply (sideMirror_fixed hk _).1
-  let J := (sideMirror k).restrictScalars ℝ
-  change J (∫ z, w z • u z) = _
-  rw [← J.integral_comp_comm hi]
-  have N := (Measure.measurePreserving_neg (volume : Measure ℝ)).prod (MeasurePreserving.id (volume : Measure ℝ))
-  have e : MeasurableEmbedding (id : ℝ → ℝ) := MeasurableEmbedding.id
-  apply Eq.trans _ (N.integral_comp (measurableEmbedding_neg.prodMap e) (fun z => w z • u z))
-  apply integral_congr_ae
-  filter_upwards [hu] with z h
-  change J (w z • u z) = w (-z.1,z.2) • u (-z.1,z.2)
-  rw [map_smul,hw,h]
-  rfl
-
-/-- For a compactly supported row kernel the derivative can be moved from
-the kernel to the given weak line derivative. The endpoint terms vanish
-whenever the translated kernel is zero at the integration endpoints. -/
-theorem row_kernel_derivative {a b s : ℝ} (hab : a ≤ b) {u d : ℝ → Spinor}
-    (hu : AbsolutelyContinuousOnInterval u a b)
-    (hd : ∀ᵐ t ∂volume.restrict (Ioo a b), HasDerivAt u (d t) t)
-    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (ha : φ (s-a) = 0) (hb : φ (s-b) = 0)
-    (I : IntervalIntegrable (fun t => deriv φ (s-t) • u t) volume a b)
-    (J : IntervalIntegrable (fun t => φ (s-t) • d t) volume a b) :
-    (∫ t in a..b, deriv φ (s-t) • u t) = ∫ t in a..b, φ (s-t) • d t := by
-  let ψ := fun t => φ (s-t)
-  have hc : ContDiff ℝ 1 ψ := hφ.comp (contDiff_const.sub contDiff_id)
-  have F : AbsolutelyContinuousOnInterval (ψ • u) a b :=
-    hc.contDiffOn.absolutelyContinuousOnInterval.smul hu
-  let A := fun t => deriv φ (s-t) • u t
-  let B := fun t => ψ t • d t
-  have H : ∀ᵐ t ∂volume.restrict (Ioo a b), HasDerivAt (ψ • u) ((B-A) t) t := by
-    filter_upwards [hd] with t ht
-    have dψ : HasDerivAt ψ (-(deriv φ (s-t))) t := by
-      simpa only [zero_sub,mul_neg,mul_one,Function.comp_def,Pi.sub_apply,id_eq] using
-        ((hφ.differentiable (by norm_num) (s-t)).hasDerivAt.comp t ((hasDerivAt_const t s).sub (hasDerivAt_id t)))
-    apply (dψ.smul ht).congr_deriv
-    simp [A,B,sub_eq_add_neg]
-  have E := ac_primitive hab F (J.sub I) H b ⟨hab,le_rfl⟩
-  have E' : (0 : Spinor) = (∫ t in a..b, B t)-(∫ t in a..b, A t) := by
-    change φ (s-b) • u b = φ (s-a) • u a + ∫ t in a..b, B t-A t at E
-    rw [intervalIntegral.integral_sub (show IntervalIntegrable B volume a b from J)
-      (show IntervalIntegrable A volume a b from I)] at E
-    simpa only [ha,hb,zero_smul,zero_add] using E
-  exact (sub_eq_zero.mp E'.symm).symm
 
 open Filter
 
@@ -6122,24 +5724,6 @@ private theorem ee_antisymmetric {j : squareSpace}
   filter_upwards [H,S.quasiMeasurePreserving.ae H] with z he he'
   rw [he,show parityField false false f z.swap = _ from he',Prod.swap,
     (high_parity_laws hj z.1 z.2).1,map_neg,neg_neg]
-
-/-- For the measurable continuous representatives of a high jet, the even-even
-projection has a genuine zero diagonal trace on almost every positive row. -/
-theorem high_even_diagonal {j : squareSpace}
-    (hj : squareTurn j = -j ∨ squareTurn j = -(Complex.I • j)) {f : SpinorField}
-    (hf : f =ᵐ[rectangleMeasure 1 1] j.val.1)
-    (hc : ∀ᵐ x ∂squareSide, AbsolutelyContinuousOnInterval (fun t => f (x,t)) (-(1/2)) (1/2))
-    (L : Spinor →L[ℝ] ℝ) :
-    ∀ᵐ x ∂quadrantMeasure (1/2), L (parityField false false f (x,x)) = 0 := by
-  apply antisymmetric_diagonal_ae (f := fun x t => L (parityField false false f (x,t)))
-  · exact ee_antisymmetric hj hf L
-  · have ac := hc.and ((side_neg 1).quasiMeasurePreserving.ae hc)
-    have mem : ∀ᵐ x ∂quadrantMeasure (1/2), x ∈ Ioo 0 (1/2) := by
-      rw [quadrantMeasure,← restrict_Ioo_eq_restrict_Ioc]; exact ae_restrict_mem measurableSet_Ioo
-    filter_upwards [ae_mono quadrant_sub ac,mem] with x hx hmem
-    apply (ac_comp_coordinate (parity_ac hx.1 hx.2 false false) L).continuousOn.continuousAt
-    rw [uIcc_of_le (by norm_num : -(1/2 : ℝ) ≤ 1/2)]
-    exact Icc_mem_nhds (by linarith [hmem.1]) hmem.2
 
 private noncomputable abbrev halfSide := quadrantMeasure (1/2)
 private noncomputable abbrev halfSquare := halfSide.prod halfSide
