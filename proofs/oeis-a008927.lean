@@ -118,17 +118,6 @@ lemma q6 (n : ℕ) :
       push_cast
       ring
 
-lemma coin_fourth_average (n : ℕ) :
-    q2 n (fun w => q0 w ^ 4) = 3 * (n : ℝ) ^ 2 - 2 * n := by
-  rw [q2, (q6 n).2]
-  exact mul_div_cancel_left₀ _ (by positivity)
-
-lemma coin_fourth_average_le (n : ℕ) :
-    q2 n (fun w => q0 w ^ 4) ≤ 3 * (n : ℝ) ^ 2 := by
-  rw [coin_fourth_average]
-  have hn : (0 : ℝ) ≤ n := by positivity
-  linarith
-
 lemma q7 (n : ℕ) {r : ℝ} (hr : 0 < r) :
     ((Finset.univ.filter (fun w : Fin n → Bool => r ≤ |q0 w|)).card : ℝ) /
         (2 : ℝ) ^ n ≤ 3 * (n : ℝ) ^ 2 / r ^ 4 := by
@@ -150,29 +139,6 @@ lemma q7 (n : ℕ) {r : ℝ} (hr : 0 < r) :
     (by positivity : 0 < r ^ 4)).mpr
   have hn : (0 : ℝ) ≤ n := by positivity
   nlinarith [pow_pos (by norm_num : (0 : ℝ) < 2) n]
-
-lemma coin_count_tail_bound {n : ℕ} (hn : 0 < n) {ε : ℝ} (hε : 0 < ε) :
-    ((Finset.univ.filter (fun w : Fin n → Bool =>
-        ε * n ≤ |(q1 w : ℝ) - n / 2|)).card : ℝ) / (2 : ℝ) ^ n ≤
-      3 / (16 * ε ^ 4 * (n : ℝ) ^ 2) := by
-  classical
-  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
-  have hfilter :
-      Finset.univ.filter (fun w : Fin n → Bool =>
-        ε * n ≤ |(q1 w : ℝ) - n / 2|) =
-      Finset.univ.filter (fun w : Fin n → Bool => 2 * ε * n ≤ |q0 w|) := by
-    ext w
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [q5]
-    have h : 2 * (q1 w : ℝ) - n = 2 * ((q1 w : ℝ) - n / 2) := by ring
-    rw [h, abs_mul]
-    norm_num
-    constructor <;> intro h <;> linarith
-  rw [hfilter]
-  have ht := q7 n (r := 2 * ε * n) (by positivity)
-  convert ht using 1
-  field_simp
-  ring
 
 end qn18
 
@@ -220,11 +186,8 @@ lemma q15 {n : ℕ} (w : Word n) (i : Fin n) :
     i.val + 1 ∈ q8 w ↔ w i = true := by
   rw [q14]
   constructor
-  · rintro ⟨j, hj, he⟩
-    have hji : j = i := Fin.ext (by omega)
-    simpa [hji] using hj
-  · intro hi
-    exact ⟨i, hi, rfl⟩
+  · grind
+  · grind
 
 lemma q16 {n : ℕ} (w : Word n) : q8 w ⊆ Icc 1 n := by
   intro d hd
@@ -256,21 +219,9 @@ lemma q18 {s : Finset ℕ} {a b x y : ℕ}
   classical
   constructor
   · rintro ⟨hx, hy, hxy, hnext⟩
-    have hxs : x ∈ s := by
-      rcases mem_insert.mp hx with rfl | hx
-      · rcases mem_insert.mp hy with rfl | hy
-        · omega
-        · have := ha y hy; omega
-      · exact hx
+    have hxs : x ∈ s := by grind
     rcases mem_insert.mp hy with rfl | hy
-    · right
-      have hxb := hmax x hxs
-      have hba := ha b hb
-      have he : x = b := by
-        by_contra he
-        have hh := hnext b (mem_insert_of_mem hb) (by omega)
-        omega
-      exact ⟨he, rfl⟩
+    · grind
     · left
       exact ⟨hxs, hy, hxy, fun z hz hz' => hnext z (mem_insert_of_mem hz) hz'⟩
   · rintro (⟨hx, hy, hxy, hnext⟩ | ⟨hxb, hya⟩)
@@ -285,7 +236,7 @@ lemma q18 {s : Finset ℕ} {a b x y : ℕ}
       intro z hz hbz
       rcases mem_insert.mp hz with rfl | hz
       · exact le_refl _
-      · have := hmax z hz; omega
+      · grind
 
 lemma starSet_insert_max {s : Finset ℕ} {a b : ℕ}
     (ha : ∀ z ∈ s, z < a) (hb : b ∈ s) (hmax : ∀ z ∈ s, z ≤ b)
@@ -312,8 +263,8 @@ lemma starSet_insert_max {s : Finset ℕ} {a b : ℕ}
     refine ⟨mem_insert_of_mem h1, ?_⟩
     intro x y hxy
     rcases (q18 ha hb hmax).mp hxy with hxy | ⟨rfl, rfl⟩
-    · exact mem_insert_of_mem (hg x y hxy)
-    · exact mem_insert_of_mem hd
+    · grind
+    · grind
 
 lemma starSet_singleton (x : ℕ) : q9 {x} ↔ x = 1 := by
   constructor
@@ -344,30 +295,22 @@ lemma q19 {l : List ℕ} (hs : l.Pairwise (· > ·))
         rcases List.mem_cons.mp (List.mem_toFinset.mp hz) with rfl | hz
         · exact le_refl _
         · exact (List.pairwise_cons.mp hpair.2).1 z hz |>.le
-      have ha : ∀ z ∈ (y :: ys).toFinset, z < x := by
-        intro z hz
-        exact hpair.1 z (List.mem_toFinset.mp hz)
+      have ha : ∀ z ∈ (y :: ys).toFinset, z < x := by grind
       have hpos : 0 < y := hp y (by simp)
       have hxy : y < x := hpair.1 y (by simp)
       rw [List.toFinset_cons, starSet_insert_max ha hy hmax hpos]
       simp only [OMA.S_oeis_a008927.isStarChain, Bool.and_eq_true, List.any_eq_true,
         beq_iff_eq, htail, List.mem_toFinset]
       constructor
-      · rintro ⟨⟨z, hz, he⟩, ht⟩
-        refine ⟨ht, ?_⟩
-        have : x - y = z := by omega
-        simpa [this] using hz
-      · rintro ⟨ht, hd⟩
-        exact ⟨⟨x-y, hd, by omega⟩, ht⟩
-
+      · grind
+      · grind
 
 def q20 (n : ℕ) : List ℕ := (List.range' 1 n).reverse
 
 lemma q21 {n x : ℕ} : x ∈ q20 n ↔ 1 ≤ x ∧ x ≤ n := by
   simp [q20, List.mem_range']
   constructor
-  · rintro ⟨i, hi, rfl⟩
-    omega
+  · grind
   · rintro ⟨h1, hn⟩
     exact ⟨x-1, by omega, by omega⟩
 
@@ -478,7 +421,6 @@ lemma B_probability (n : ℕ) :
   simp only [q13, prob]
   field_simp
 
-
 lemma q29 (n : ℕ) : q20 (n+1) = (n+1) :: q20 n := by
   simp [q20, List.range'_concat, Nat.add_comm]
 
@@ -571,10 +513,6 @@ open Finset
 
 namespace qn18
 
-lemma prob_nonneg (n : ℕ) (P : Word n → Prop) : 0 ≤ prob n P := by
-  unfold prob
-  positivity
-
 lemma q30 {n : ℕ} {P Q : Word n → Prop} (h : ∀ w, P w → Q w) :
     prob n P ≤ prob n Q := by
   classical
@@ -660,9 +598,7 @@ lemma q34 {n : ℕ} (P Z : Finset ℕ)
   have himage : s.image (fun i => i.val + 1) = P ∪ Z := by
     ext d
     constructor
-    · rintro hd
-      rcases Finset.mem_image.mp hd with ⟨i, hi, rfl⟩
-      exact (Finset.mem_filter.mp hi).2
+    · grind
     · intro hd
       have hbnd : d ∈ Finset.Icc 1 n :=
         (Finset.mem_union.mp hd).elim (fun h => hP h) (fun h => hZ h)
@@ -741,9 +677,7 @@ lemma power_difference_bounds (m : ℕ) {x y : ℝ} (hy : 0 ≤ y) (hyx : y ≤ 
     constructor
     · calc
         ((m + 1 : ℕ) + 1 : ℝ) * (x - y) * y ^ (m + 1) =
-            y * ((m + 1 : ℝ) * (x - y) * y ^ m) + (x - y) * y ^ (m + 1) := by
-          push_cast
-          ring
+            y * ((m + 1 : ℝ) * (x - y) * y ^ m) + (x - y) * y ^ (m + 1) := by grind
         _ ≤ y * (x ^ (m + 1) - y ^ (m + 1)) + (x - y) * y ^ (m + 1) := by
           gcongr
           exact ih.1
@@ -756,9 +690,7 @@ lemma power_difference_bounds (m : ℕ) {x y : ℝ} (hy : 0 ≤ y) (hyx : y ≤ 
         _ ≤ x * ((m + 1 : ℝ) * (x - y) * x ^ m) + (x - y) * x ^ (m + 1) := by
           gcongr
           exact ih.2
-        _ = ((m + 1 : ℕ) + 1 : ℝ) * (x - y) * x ^ (m + 1) := by
-          push_cast
-          ring
+        _ = ((m + 1 : ℕ) + 1 : ℝ) * (x - y) * x ^ (m + 1) := by grind
 
 lemma q37 {M : ℕ} (hM : 0 < M) (m : ℕ) :
     q36 m ≤ q35 M m ∧ q35 M m ≤ q36 m + 1 / M := by
@@ -768,10 +700,7 @@ lemma q37 {M : ℕ} (hM : 0 < M) (m : ℕ) :
   let f : ℕ → ℝ := fun j => 1 - (j : ℝ) / (2 * M)
   have hf0 : f 0 = 1 := by simp [f]
   have hfM : f M = 1 / 2 := by dsimp [f]; field_simp; ring
-  have hstep (j : ℕ) : f j - f (j + 1) = 1 / (2 * M) := by
-    dsimp [f]
-    push_cast
-    ring
+  have hstep (j : ℕ) : f j - f (j + 1) = 1 / (2 * M) := by grind
   have hfj {j : ℕ} (hj : j ≤ M) : 0 ≤ f j := by
     have hjr : (j : ℝ) ≤ M := by exact_mod_cast hj
     dsimp [f]
@@ -853,7 +782,7 @@ lemma averageMain_scaled_tendsto {m : ℕ → ℕ} {c : ℝ} (hc : 0 < c)
   · funext n
     dsimp [q36]
     ring
-  · simp [div_eq_mul_inv]
+  · grind
 
 /-- A uniform grid whose size grows faster than `n` has the same scaled average as its
 integral, whenever the number of tested gaps is asymptotically `c*n`. -/
@@ -921,8 +850,7 @@ lemma forbidden_eq_zero_image {n : ℕ} (w : Word n) :
     have hiw : w i = false := (Finset.mem_filter.mp hi).2
     apply Finset.mem_sdiff.mpr
     constructor
-    · simp only [Finset.mem_Icc]
-      constructor <;> omega
+    · grind
     · rw [q15]
       simp [hiw]
 
@@ -955,11 +883,7 @@ lemma sum_dyadicMass (n : ℕ) (f : ℝ → ℝ) :
     rw [show (2 : ℕ) ^ (n + 1) = 2 ^ n + 2 ^ n by rw [pow_succ]; omega,
       Finset.sum_range_add]
     congr 1
-    · apply Finset.sum_congr rfl
-      intro j hj
-      congr 1
-      rw [pow_succ]
-      ring
+    · grind
     · apply Finset.sum_congr rfl
       intro j hj
       congr 1
@@ -983,11 +907,7 @@ lemma conditional_prefix_average (L : ℕ) (hL : 0 < L) (f : ℝ → ℝ) :
   simp only [↓reduceIte, Bool.false_eq_true, zero_add, add_zero]
   rw [sum_dyadicMass n (fun x => f (x / 2))]
   have hsum : (∑ j ∈ Finset.range (2 ^ n), f (((j : ℝ) / (2 : ℝ) ^ n) / 2)) =
-      ∑ j ∈ Finset.range (2 ^ n), f ((j : ℝ) / (2 * (2 : ℝ) ^ n)) := by
-    apply Finset.sum_congr rfl
-    intro j hj
-    congr 1
-    ring
+      ∑ j ∈ Finset.range (2 ^ n), f ((j : ℝ) / (2 * (2 : ℝ) ^ n)) := by grind
   rw [hsum, pow_succ]
   field_simp
 
@@ -1256,11 +1176,7 @@ lemma scaled_bad_prefix_tendsto :
   have he := ((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 4).comp hL4).const_mul 4096
   simp only [mul_zero] at he
   have he' : Tendsto (fun n : ℕ => 16 * (cutL n : ℝ) ^ 4 * Real.exp (-(cutL n : ℝ) / 4))
-      atTop (𝓝 0) := by
-    convert he using 1
-    funext n
-    dsimp [Function.comp_def]
-    ring
+      atTop (𝓝 0) := by grind
   have hm := q63.eventually
     (lt_mem_nhds (by norm_num : (1 / 4 : ℝ) < 1 / 2))
   apply squeeze_zero' _ _ he'
@@ -1449,10 +1365,7 @@ lemma q73 {n a K : ℕ} {w : Word n} :
 lemma prob_zeroRun {n a K : ℕ} (ha : a + K ≤ n) :
     prob n (q69 a K) = (1 / 2 : ℝ) ^ K := by
   classical
-  have hz : Finset.Icc (a + 1) (a + K) ⊆ Finset.Icc 1 n := by
-    intro z hz
-    have hh := Finset.mem_Icc.mp hz
-    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+  have hz : Finset.Icc (a + 1) (a + K) ⊆ Finset.Icc 1 n := by grind
   have hc : (Finset.Icc (a + 1) (a + K)).card = K := by
     rw [Nat.card_Icc]
     omega
@@ -1467,14 +1380,8 @@ lemma prob_zeroRun {n a K : ℕ} (ha : a + K ≤ n) :
 lemma prob_prefix_zeroRun {n a K : ℕ} (hKa : K ≤ a) (ha : a + K ≤ n) :
     prob n (fun w => q68 K w ∧ q69 a K w) = (1 / 2 : ℝ) ^ (2 * K) := by
   classical
-  have hp : Finset.Icc 1 K ⊆ Finset.Icc 1 n := by
-    intro z hz
-    have hh := Finset.mem_Icc.mp hz
-    exact Finset.mem_Icc.mpr ⟨hh.1, by omega⟩
-  have hz : Finset.Icc (a + 1) (a + K) ⊆ Finset.Icc 1 n := by
-    intro z hz
-    have hh := Finset.mem_Icc.mp hz
-    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+  have hp : Finset.Icc 1 K ⊆ Finset.Icc 1 n := by grind
+  have hz : Finset.Icc (a + 1) (a + K) ⊆ Finset.Icc 1 n := by grind
   have hd : Disjoint (Finset.Icc 1 K) (Finset.Icc (a + 1) (a + K)) := by
     apply Finset.disjoint_left.mpr
     intro z hp hz
@@ -1512,10 +1419,7 @@ lemma prob_prefix_early_le {n K L : ℕ} (hK : 1 ≤ K) :
     rw [Nat.card_Icc]
     omega
   calc
-    _ ≤ prob n (fun w => ∃ a ∈ Finset.Icc K L, P a w) := by
-      apply q30
-      rintro w ⟨hq, a, ha, han, hz⟩
-      exact ⟨a, ha, hq, han, hz⟩
+    _ ≤ prob n (fun w => ∃ a ∈ Finset.Icc K L, P a w) := by grind
     _ ≤ ∑ a ∈ Finset.Icc K L, prob n (P a) := q32 _ _
     _ ≤ ∑ _a ∈ Finset.Icc K L, (1 / 2 : ℝ) ^ (2 * K) :=
       Finset.sum_le_sum hpoint
@@ -1577,9 +1481,9 @@ lemma prob_eligibleTail_le {n K L : ℕ} (hK : 1 ≤ K) :
     · exact Or.inl hs
     by_cases hq : q68 K w
     · rcases eligible_discrepancy hq hw hs with he | ht
-      · exact Or.inr (Or.inr (Or.inl ⟨hq, he⟩))
-      · exact Or.inr (Or.inr (Or.inr ht))
-    · exact Or.inr (Or.inl ⟨hw, hq⟩)
+      · grind
+      · grind
+    · grind
   have h1 := q31 (n := n) S (fun w => B w ∨ E w ∨ T w)
   have h2 := q31 (n := n) B (fun w => E w ∨ T w)
   have h3 := q31 (n := n) E T
@@ -1639,7 +1543,7 @@ lemma q75 {L N d : ℕ} (u : Word L) (v : Word N) (hd : d ≤ L) :
     · rcases mem_image.mp h with ⟨z, hz, he⟩
       have hzpos := (mem_Icc.mp (q16 v hz)).1
       omega
-  · exact mem_union_left _
+  · grind
 
 lemma q76 {L N d : ℕ} (u : Word L) (v : Word N) (hd : 0 < d) :
     L+d ∈ q8 (Fin.append u v) ↔ d ∈ q8 v := by
@@ -1649,11 +1553,8 @@ lemma q76 {L N d : ℕ} (u : Word L) (v : Word N) (hd : 0 < d) :
     rcases mem_union.mp h with h | h
     · have hh := (mem_Icc.mp (q16 u h)).2
       omega
-    · rcases mem_image.mp h with ⟨z, hz, he⟩
-      have : z = d := by omega
-      simpa [this] using hz
-  · intro h
-    exact mem_union_right _ (mem_image.mpr ⟨d, h, rfl⟩)
+    · grind
+  · grind
 
 lemma q77 {L N x y : ℕ} (u : Word L) (v : Word N) (hx : 0 < x) :
     Gap (q8 (Fin.append u v)) (L+x) (L+y) ↔ Gap (q8 v) x y := by
@@ -1764,11 +1665,6 @@ lemma q80 (n : ℕ) {f g : Word n → ℝ} (h : ∀ w, f w ≤ g w) :
   apply div_le_div_of_nonneg_right _ (by positivity)
   exact Finset.sum_le_sum (fun w hw => h w)
 
-lemma coinAverage_nonneg (n : ℕ) {f : Word n → ℝ} (h : ∀ w, 0 ≤ f w) :
-    0 ≤ q2 n f := by
-  apply div_nonneg _ (by positivity)
-  exact Finset.sum_nonneg (fun w hw => h w)
-
 lemma q81 (n : ℕ) (c : ℝ) : q2 n (fun _ => c) = c := by
   simp [q2]
 
@@ -1779,16 +1675,6 @@ lemma coinAverage_add (n : ℕ) (f g : Word n → ℝ) :
 lemma coinAverage_sub (n : ℕ) (f g : Word n → ℝ) :
     q2 n (fun w => f w - g w) = q2 n f - q2 n g := by
   simp only [q2, Finset.sum_sub_distrib, sub_div]
-
-lemma coinAverage_mul_const (n : ℕ) (f : Word n → ℝ) (c : ℝ) :
-    q2 n (fun w => f w * c) = q2 n f * c := by
-  simp only [q2, ← Finset.sum_mul]
-  ring
-
-lemma coinAverage_const_mul (n : ℕ) (f : Word n → ℝ) (c : ℝ) :
-    q2 n (fun w => c * f w) = c * q2 n f := by
-  simp only [q2, ← Finset.mul_sum]
-  ring
 
 end qn18
 
@@ -1836,10 +1722,8 @@ lemma prob_bad_prefix_eq {K L N : ℕ} (hL : 0 < L) (hKL : K ≤ L) :
     apply propext
     rw [q78 u v hL, prefixOnes_append_iff u v hKL]
     constructor
-    · rintro ⟨⟨h1, ht⟩, hq⟩
-      exact ⟨⟨h1, hq⟩, ht⟩
-    · rintro ⟨⟨h1, hq⟩, ht⟩
-      exact ⟨⟨h1, ht⟩, hq⟩
+    · grind
+    · grind
   rw [he, q82]
   split_ifs <;> rfl
 
@@ -1874,7 +1758,7 @@ lemma finite_chain_sandwich {L N K mlo mhi : ℕ}
     have h := q80 L (f := fun u => lo u - δ) (g := tail) (by
       intro u
       by_cases hu : 1 ∈ q8 u
-      · simpa [lo, tail, hu] using hlo u
+      · grind
       · simp [lo, tail, hu, hδ])
     simpa only [coinAverage_sub, q81] using h
   have hupp : q2 L tail ≤ q2 L hi + δ := by
@@ -1998,7 +1882,7 @@ lemma gapWeight_nonneg (n : ℕ) (d : Fin (n + 1)) : 0 ≤ q84 n d := by
 lemma q94 {n : ℕ} (g : q83 n) : 0 ≤ q85 g := by
   exact Finset.prod_nonneg (fun _ _ => gapWeight_nonneg _ _)
 
-lemma q95 {n : ℕ} (d : Fin (n + 1)) (hd : d.val + 1 ≤ n) :
+lemma q95 {n : ℕ} (d : Fin (n + 1)) (hd : d.val + 1 ≤ n := by simpa only [Fin.val_castSucc] using Nat.succ_le_of_lt d.isLt) :
     q84 n d = (1 / 2 : ℝ) ^ (d.val + 1) := by
   simp [q84, Nat.min_eq_left hd]
 
@@ -2009,7 +1893,7 @@ lemma q97 (n : ℕ) : (∑ d : Fin (n + 1), q84 n d) = 1 := by
   rw [Fin.sum_univ_castSucc]
   have hmain : (∑ d : Fin n, q84 n d.castSucc) = 1 - (1 / 2 : ℝ) ^ n := by
     have hrewrite (d : Fin n) : q84 n d.castSucc = (1 / 2 : ℝ) ^ (d.val + 1) :=
-      q95 _ (by simpa only [Fin.val_castSucc] using Nat.succ_le_of_lt d.isLt)
+      q95 _
     simp_rw [hrewrite]
     rw [Fin.sum_univ_eq_sum_range (fun j : ℕ => (1 / 2 : ℝ) ^ (j + 1)) n]
     simp_rw [pow_succ]
@@ -2025,15 +1909,9 @@ lemma q98 {n : ℕ} (P : Fin (n + 1) → Fin (n + 1) → Prop)
       ∏ i, ∑ d ∈ Finset.univ.filter (P i), q84 n d := by
   classical
   have hs : Finset.univ.filter (fun g : q83 n => ∀ i, P i (g i)) =
-      Fintype.piFinset (fun i => Finset.univ.filter (P i)) := by
-    ext g
-    simp
+      Fintype.piFinset (fun i => Finset.univ.filter (P i)) := by grind
   rw [hs]
   exact (Finset.prod_univ_sum _ (fun _ d => q84 n d)).symm
-
-lemma q99 (n : ℕ) : (∑ g : q83 n, q85 g) = 1 := by
-  have h := q98 (n := n) (fun _ _ => True)
-  simpa [q97] using h
 
 lemma gapWeight_tail {n r : ℕ} (hr : r ≤ n) :
     (∑ d : Fin (n + 1), if r < d.val + 1 then q84 n d else 0) =
@@ -2045,17 +1923,14 @@ lemma gapWeight_tail {n r : ℕ} (hr : r ≤ n) :
   have hmain : (∑ d : Fin n, if r < d.castSucc.val + 1 then q84 n d.castSucc else 0) =
       (1 / 2 : ℝ) ^ r - (1 / 2 : ℝ) ^ n := by
     have hp (d : Fin n) : q84 n d.castSucc = (1 / 2 : ℝ) ^ (d.val + 1) :=
-      q95 _ (by simpa only [Fin.val_castSucc] using Nat.succ_le_of_lt d.isLt)
+      q95 _
     simp_rw [hp]
     simp only [Fin.val_castSucc, Nat.lt_succ_iff]
     rw [Fin.sum_univ_eq_sum_range (fun j : ℕ => if r ≤ j then (1 / 2 : ℝ) ^ (j + 1) else 0) n]
     rw [← Finset.sum_filter]
-    have hs : (Finset.range n).filter (fun j => r ≤ j) = Finset.Ico r n := by
-      ext j; simp; omega
+    have hs : (Finset.range n).filter (fun j => r ≤ j) = Finset.Ico r n := by grind
     rw [hs]
-    have ht (j : ℕ) : (1 / 2 : ℝ) ^ (j + 1) = (1 / 2 : ℝ) ^ j - (1 / 2 : ℝ) ^ (j + 1) := by
-      rw [pow_succ]
-      ring
+    have ht (j : ℕ) : (1 / 2 : ℝ) ^ (j + 1) = (1 / 2 : ℝ) ^ j - (1 / 2 : ℝ) ^ (j + 1) := by grind
     calc
       _ = ∑ j ∈ Ico r n, ((1 / 2 : ℝ) ^ j - (1 / 2 : ℝ) ^ (j + 1)) :=
         Finset.sum_congr rfl (fun j _ => ht j)
@@ -2079,7 +1954,7 @@ lemma q102 {n : ℕ} (w : Word n) :
   simp [q100]
 
 lemma q103 {n : ℕ} (w : Word n) {j : ℕ}
-    (hj : 1 ≤ j) (hjr : j ≤ (q8 w).card) : q100 w j ∈ q8 w := by
+    (hjr : j ≤ (q8 w).card) (hj : 1 ≤ j := by omega) : q100 w j ∈ q8 w := by
   simp only [q100, show j ≠ 0 by omega, hjr]
   exact Finset.orderEmbOfFin_mem _ _ _
 
@@ -2098,7 +1973,7 @@ lemma q105 {n : ℕ} (w : Word n) {i j : ℕ}
   · subst i
     rw [q101]
     by_cases hj : j ≤ (q8 w).card
-    · exact (Finset.mem_Icc.mp (q16 w (q103 w (by omega) hj))).1
+    · exact (Finset.mem_Icc.mp (q16 w (q103 w hj))).1
     · have he : j = (q8 w).card + 1 := by omega
       rw [he, q102]
       omega
@@ -2110,15 +1985,14 @@ lemma q105 {n : ℕ} (w : Word n) {i j : ℕ}
       omega
     · have he : j = (q8 w).card + 1 := by omega
       rw [he, q102]
-      have hm := Finset.mem_Icc.mp (q16 w (q103 w (by omega) hi'))
+      have hm := Finset.mem_Icc.mp (q16 w (q103 w hi'))
       omega
 
 lemma q106 {n : ℕ} (w : Word n) {j : ℕ} (hj : j ≤ (q8 w).card) :
     q100 w j ≤ n := by
   by_cases hzero : j = 0
   · simp [hzero, q101]
-  · exact (Finset.mem_Icc.mp (q16 w (q103 w (by omega) hj))).2
-
+  · exact (Finset.mem_Icc.mp (q16 w (q103 w hj))).2
 
 lemma q107 {n : ℕ} (w : Word n) : (q8 w).card ≤ n := by
   have h := Finset.card_le_card (q16 w)
@@ -2138,14 +2012,14 @@ lemma q108 {n : ℕ} (w : Word n) {j d : ℕ}
       omega
   rcases lt_or_eq_of_le (Nat.succ_le_of_lt hjk) with hlt | heq
   · exact (q105 w hlt (by omega)).le.trans_eq hkd
-  · exact (congrArg (q100 w) heq).le.trans hkd.le
+  · grind
 
 lemma q109 {n : ℕ} (w : Word n) {d : ℕ} (hd : d ∈ q8 w) :
     d ≤ q100 w (q8 w).card := by
   rcases q104 w hd with ⟨j, hj, hjr, hje⟩
   rcases lt_or_eq_of_le hjr with hlt | heq
   · exact hje.symm.le.trans (q105 w hlt (by omega)).le
-  · simpa [heq] using hje.symm.le
+  · grind
 
 noncomputable abbrev q110 {n : ℕ} (w : Word n)
     (i d : Fin (n + 1)) : Prop :=
@@ -2171,7 +2045,7 @@ lemma q111 {n : ℕ} (g : q83 n) (w : Word n) :
         have hprev := ih (by omega)
         have hnext : q100 w (j + 1) ∈ q8 (q87 g) := by
           rw [hs]
-          exact q103 w (by omega) hj
+          exact q103 w hj
         rcases (q93 g _).mp hnext with ⟨k, hk, hke, hkn⟩
         have hjk : j < k := by
           have hpj := q105 w (Nat.lt_succ_self j) (by omega)
@@ -2247,11 +2121,10 @@ lemma q111 {n : ℕ} (g : q83 n) (w : Word n) :
         have hle := (q91 g).monotone (show r + 1 ≤ k by omega)
         omega
       rw [hp k hkr] at hkd
-      exact hkd ▸ q103 w hk hkr
+      exact hkd ▸ q103 w hkr hk
     · intro hd
       rcases q104 w hd with ⟨k, hk, hkr, hkd⟩
       exact ⟨k, hk, (hp k hkr).trans hkd, (mem_Icc.mp (q16 w hd)).2⟩
-
 
 lemma gapWeight_exact {n d : ℕ} (hd : 1 ≤ d) (hdn : d ≤ n) :
     (∑ x : Fin (n + 1), if x.val + 1 = d then q84 n x else 0) =
@@ -2261,12 +2134,7 @@ lemma gapWeight_exact {n d : ℕ} (hd : 1 ≤ d) (hdn : d ≤ n) :
   have hx : x.val + 1 = d := by dsimp [x]; omega
   rw [Finset.sum_eq_single x]
   · rw [if_pos hx, q95 x (by omega), hx]
-  · intro y _ hy
-    apply if_neg
-    intro he
-    apply hy
-    apply Fin.ext
-    omega
+  · grind
   · simp
 
 noncomputable def q112 {n : ℕ} (w : Word n) (i : Fin (n + 1)) : ℕ :=
@@ -2317,12 +2185,10 @@ lemma sum_fiberExponent {n : ℕ} (w : Word n) : (∑ i, q112 w i) = n := by
       (if j < r then q100 w (j + 1) - q100 w j
         else if j = r then n - q100 w r else 0) =
       (if j < r then q100 w (j + 1) - q100 w j else 0) +
-        (if j = r then n - q100 w r else 0) := by
-    split_ifs <;> omega
+        (if j = r then n - q100 w r else 0) := by grind
   simp_rw [he]
   rw [sum_add_distrib]
-  have hfilter : (range (n + 1)).filter (fun j => j < r) = range r := by
-    ext j; simp; omega
+  have hfilter : (range (n + 1)).filter (fun j => j < r) = range r := by grind
   rw [← sum_filter, hfilter, ht r le_rfl]
   have hsingle : (∑ j ∈ range (n + 1), if j = r then n - q100 w r else 0) =
       n - q100 w r := by simp [show r < n + 1 by omega]
@@ -2338,7 +2204,6 @@ lemma gapWord_fiber_weight {n : ℕ} (w : Word n) :
   rw [q98 (n := n) (q110 w)]
   simp_rw [coordinate_fiber_weight]
   rw [Finset.prod_pow_eq_pow_sum, sum_fiberExponent]
-
 
 lemma gapWord_probability {n : ℕ} (P : Word n → Prop) [DecidablePred P] :
     (∑ g ∈ Finset.univ.filter (fun g : q83 n => P (q87 g)), q85 g) =
@@ -2357,7 +2222,6 @@ lemma gapWord_probability {n : ℕ} (P : Word n → Prop) [DecidablePred P] :
         ext w
         simp
       · simp
-
 
 end qn18
 
@@ -2378,16 +2242,11 @@ lemma q114 (n : ℕ) (P : q83 n → Prop) :
     q113 n P = ∑ g, if P g then q85 g else 0 := by
   simp [q113, Finset.sum_filter]
 
-lemma vectorProb_nonneg (n : ℕ) (P : q83 n → Prop) : 0 ≤ q113 n P := by
-  classical
-  exact Finset.sum_nonneg (fun g _ => q94 g)
-
 lemma q115 {n : ℕ} {P Q : q83 n → Prop} (h : ∀ g, P g → Q g) :
     q113 n P ≤ q113 n Q := by
   classical
   apply Finset.sum_le_sum_of_subset_of_nonneg
-  · intro g hg
-    exact Finset.mem_filter.mpr ⟨mem_univ _, h g (Finset.mem_filter.mp hg).2⟩
+  · grind
   · intro g hg hgn
     exact q94 g
 
@@ -2398,20 +2257,6 @@ lemma q116 {n : ℕ} (P Q : q83 n → Prop) :
   apply Finset.sum_le_sum
   intro g hg
   by_cases hp : P g <;> by_cases hq : Q g <;> simp [hp, hq, q94]
-
-lemma vectorProb_true (n : ℕ) : q113 n (fun _ => True) = 1 := by
-  simp [q113, q99]
-
-lemma vectorProb_compl {n : ℕ} (P : q83 n → Prop) :
-    q113 n (fun g => ¬ P g) = 1 - q113 n P := by
-  classical
-  have h : q113 n P + q113 n (fun g => ¬ P g) = 1 := by
-    rw [q114, q114, ← Finset.sum_add_distrib]
-    convert q99 n using 1
-    apply Finset.sum_congr rfl
-    intro g hg
-    by_cases hp : P g <;> simp [hp]
-  linarith
 
 lemma gapWeight_bad {n : ℕ} (F : Finset ℕ) (hF : F ⊆ Icc 1 n) :
     (∑ d ∈ Finset.univ.filter (fun d : Fin (n+1) => d.val+1 ∈ F), q84 n d) =
@@ -2448,7 +2293,6 @@ lemma gapWeight_good {n : ℕ} (F : Finset ℕ) (hF : F ⊆ Icc 1 n) :
     by_cases hf : d.val+1 ∈ F <;> simp [hf]
   rw [gapWeight_bad F hF] at hsplit
   linarith
-
 
 def q117 (F : Finset ℕ) (m : ℕ) {n : ℕ} (g : q83 n) : Prop :=
   ∀ i : Fin (n+1), 1 ≤ i.val → i.val ≤ m → (g i).val+1 ∉ F
@@ -2505,8 +2349,8 @@ lemma q119 {n : ℕ} (w : Word n) :
 lemma gap_wordPosition {n j : ℕ} (w : Word n) (hj : 1 ≤ j)
     (hjr : j < (q8 w).card) :
     Gap (q8 w) (q100 w j) (q100 w (j + 1)) := by
-  refine ⟨q103 w hj hjr.le,
-    q103 w (by omega) (by omega),
+  refine ⟨q103 w hjr.le hj,
+    q103 w (by omega),
     q105 w (by omega) (by omega), ?_⟩
   intro z hz hxz
   exact q108 w hjr hz hxz
@@ -2527,7 +2371,7 @@ lemma gap_eq_wordPosition {n x y : ℕ} (w : Word n)
     q108 w hjlt hg.2.1 (by rw [hjx]; exact hg.2.2.1)
   have hynx : y ≤ q100 w (j + 1) := by
     apply hg.2.2.2
-    · exact q103 w (by omega) (by omega)
+    · exact q103 w (by omega)
     · rw [← hjx]
       exact q105 w (by omega) (by omega)
   exact ⟨j, hj, hjlt, hjx, le_antisymm hnxy hynx⟩

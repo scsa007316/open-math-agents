@@ -36,11 +36,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
   set T := (A ×ˢ Finset.Icc 1 N).filter
     (fun p : ℕ × ℕ => p.1 + p.2 ∈ A ∧ p.1 + 2 * p.2 ∈ A ∧ 12 ∣ p.2) with hT
   set Q := (A ×ˢ A).filter (fun p : ℕ × ℕ => p.1 % 12 = p.2 % 12) with hQ
-  have hTmem : ∀ p ∈ T, p.1 ∈ A ∧ 0 < p.2 ∧ p.1 + p.2 ∈ A ∧ p.1 + 2 * p.2 ∈ A ∧ 12 ∣ p.2 := by
-    intro p hp
-    obtain ⟨h1, h2, h3, h4⟩ := mem_filter.mp hp
-    obtain ⟨h5, h6⟩ := mem_product.mp h1
-    exact ⟨h5, (mem_Icc.mp h6).1, h2, h3, h4⟩
+  have hTmem : ∀ p ∈ T, p.1 ∈ A ∧ 0 < p.2 ∧ p.1 + p.2 ∈ A ∧ p.1 + 2 * p.2 ∈ A ∧ 12 ∣ p.2 := by grind
   -- Q as sum of squares
   have hQcard : Q.card = ∑ r : Fin 12, (A.filter (fun x => x % 12 = r.val)).card ^ 2 := by
     rw [hQ, card_eq_sum_card_fiberwise (f := fun p : ℕ × ℕ => (⟨p.1 % 12, Nat.mod_lt _ (by norm_num)⟩ : Fin 12))
@@ -51,10 +47,8 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
     ext p
     simp only [mem_filter, mem_product, Fin.ext_iff]
     constructor
-    · rintro ⟨⟨⟨a, b⟩, e⟩, e'⟩
-      exact ⟨⟨a, e'⟩, ⟨b, by omega⟩⟩
-    · rintro ⟨⟨a, e⟩, ⟨b, e'⟩⟩
-      exact ⟨⟨⟨a, b⟩, by omega⟩, e⟩
+    · grind
+    · grind
   -- five disjoint families inside Q
   set I1 := T.image (fun p : ℕ × ℕ => (p.1, p.1 + p.2)) with hI1
   set I2 := T.image (fun p : ℕ × ℕ => (p.1 + p.2, p.1 + 2 * p.2)) with hI2
@@ -93,14 +87,10 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
     simp only [mem_union, hI1, hI2, hI3, hI4, hI5, mem_image] at hz
     rw [hQ, mem_filter, mem_product]
     rcases hz with (((⟨p, hp, rfl⟩ | ⟨p, hp, rfl⟩) | ⟨p, hp, rfl⟩) | ⟨p, hp, rfl⟩) | ⟨a, ha, rfl⟩
-    · obtain ⟨h0, _, h1, h2, h3⟩ := hTmem p hp
-      exact ⟨⟨h0, h1⟩, by simp only; omega⟩
-    · obtain ⟨h0, _, h1, h2, h3⟩ := hTmem p hp
-      exact ⟨⟨h1, h2⟩, by simp only; omega⟩
-    · obtain ⟨h0, _, h1, h2, h3⟩ := hTmem p hp
-      exact ⟨⟨h1, h0⟩, by simp only; omega⟩
-    · obtain ⟨h0, _, h1, h2, h3⟩ := hTmem p hp
-      exact ⟨⟨h2, h1⟩, by simp only; omega⟩
+    · grind
+    · grind
+    · grind
+    · grind
     · exact ⟨⟨ha, ha⟩, rfl⟩
   have d12 : Disjoint I1 I2 := by
     rw [disjoint_left]
@@ -116,28 +106,9 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
     obtain ⟨q, hq, e⟩ := mem_image.mp h2
     simp only [Prod.mk.injEq] at e
     exact key p hp q hq (by omega) (by omega)
-  have hlt : ∀ z ∈ I1 ∪ I2, z.1 < z.2 := by
-    intro z hz
-    rcases mem_union.mp hz with h | h
-    · obtain ⟨p, hp, rfl⟩ := mem_image.mp h
-      have := (hTmem p hp).2.1
-      simp only; omega
-    · obtain ⟨p, hp, rfl⟩ := mem_image.mp h
-      have := (hTmem p hp).2.1
-      simp only; omega
-  have hgt : ∀ z ∈ I3 ∪ I4, z.2 < z.1 := by
-    intro z hz
-    rcases mem_union.mp hz with h | h
-    · obtain ⟨p, hp, rfl⟩ := mem_image.mp h
-      have := (hTmem p hp).2.1
-      simp only; omega
-    · obtain ⟨p, hp, rfl⟩ := mem_image.mp h
-      have := (hTmem p hp).2.1
-      simp only; omega
-  have heq : ∀ z ∈ I5, z.1 = z.2 := by
-    intro z hz
-    obtain ⟨a, _, rfl⟩ := mem_image.mp hz
-    rfl
+  have hlt : ∀ z ∈ I1 ∪ I2, z.1 < z.2 := by grind
+  have hgt : ∀ z ∈ I3 ∪ I4, z.2 < z.1 := by grind
+  have heq : ∀ z ∈ I5, z.1 = z.2 := by grind
   have dA : Disjoint (I1 ∪ I2) (I3 ∪ I4) := by
     rw [disjoint_left]
     intro z h1 h2
@@ -152,8 +123,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
     · have := hlt z h; omega
     · have := hgt z h; omega
   have hcard : (I1 ∪ I2 ∪ I3 ∪ I4 ∪ I5).card = 4 * T.card + A.card := by
-    have e : I1 ∪ I2 ∪ I3 ∪ I4 ∪ I5 = (I1 ∪ I2 ∪ (I3 ∪ I4)) ∪ I5 := by
-      simp only [union_assoc]
+    have e : I1 ∪ I2 ∪ I3 ∪ I4 ∪ I5 = (I1 ∪ I2 ∪ (I3 ∪ I4)) ∪ I5 := by grind
     rw [e, card_union_of_disjoint dB, card_union_of_disjoint dA, card_union_of_disjoint d12,
       card_union_of_disjoint d34, c1, c2, c3, c4, c5]
     ring

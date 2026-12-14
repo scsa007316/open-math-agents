@@ -26,13 +26,6 @@ lemma s_ne_zero_of_mem_A {s : ℂ} (hs : s ∈ A) : s ≠ 0 := by
   simp [A] at hs
   linarith
 
-lemma G_deriv (s : ℂ) : HasDerivAt G (s^2 - 1) s := by
-  have h1 : HasDerivAt (fun s : ℂ => s^3/3) (s^2) s :=
-    ((hasDerivAt_pow 3 s).div_const (3:ℂ)).congr_deriv (by ring)
-  have h2 : HasDerivAt (fun s : ℂ => s) (1:ℂ) s := hasDerivAt_id s
-  unfold G
-  exact h1.sub h2
-
 lemma J_deriv (s : ℂ) (hs : s ≠ 0) : HasDerivAt J (1 - s⁻¹^2) s := by
   have h1 : HasDerivAt (fun s : ℂ => s) (1:ℂ) s := hasDerivAt_id s
   have h2 : HasDerivAt (fun s : ℂ => s⁻¹) (-(s^2)⁻¹) s := hasDerivAt_inv hs
@@ -47,10 +40,9 @@ lemma G_inj : Set.InjOn G A := by
   have hsub : G s - G t = 0 := sub_eq_zero.mpr h
   rw [hfac] at hsub
   rcases mul_eq_zero.mp hsub with h1 | h2
-  · exact sub_eq_zero.mp h1
+  · grind
   · exfalso
-    have h3 : s^2 + s*t + t^2 = 3 := by
-      linear_combination 3 * h2
+    have h3 : s^2 + s*t + t^2 = 3 := by grind
     have hnorm : ‖s^2 + s*t + t^2‖ = 3 := by
       rw [h3]
       norm_num
@@ -80,11 +72,9 @@ lemma J_inj : Set.InjOn J A := by
   have hsub : J s - J t = 0 := sub_eq_zero.mpr h
   rw [hfac] at hsub
   rcases mul_eq_zero.mp hsub with h1 | h2
-  · exact sub_eq_zero.mp h1
+  · grind
   · exfalso
-    have h3 : s*t = 1 := by
-      have := sub_eq_zero.mp h2
-      exact inv_eq_one.mp this.symm
+    have h3 : s*t = 1 := by grind
     have hnorm : ‖s*t‖ = 1 := by
       rw [h3]
       norm_num
@@ -148,9 +138,7 @@ lemma f_deriv {z : ℂ} (hz : z ∈ U) :
   have hcomp := hJ.comp z hinv
   unfold f
   apply hcomp.congr_deriv
-  have h2 : (1:ℂ) - s⁻¹^2 = (s^2 - 1)/s^2 := by
-    rw [inv_pow]
-    field_simp [hs0]
+  have h2 : (1:ℂ) - s⁻¹^2 = (s^2 - 1)/s^2 := by grind
   rw [h2]
   rw [div_mul_eq_mul_div, mul_inv_cancel₀ hne, one_div, inv_pow]
 
@@ -177,12 +165,8 @@ lemma density_eq {z : ℂ} (hz : z ∈ U) : (‖deriv f z‖ ^ 2)⁻¹ = ‖Func
 
 lemma dist_sum (s : ℂ) (hs : s ≠ 0) :
     dist (J s) 2 + dist (J s) (-2) = 2 * (‖s‖ + ‖s‖⁻¹) := by
-  have h1 : s + s⁻¹ - 2 = (s - 1)^2/s := by
-    field_simp [hs]
-    ring
-  have h2 : s + s⁻¹ - (-2) = (s + 1)^2/s := by
-    field_simp [hs]
-    ring
+  have h1 : s + s⁻¹ - 2 = (s - 1)^2/s := by grind
+  have h2 : s + s⁻¹ - (-2) = (s + 1)^2/s := by grind
   have hd1 : dist (J s) 2 = ‖s - 1‖^2/‖s‖ := by
     unfold J
     rw [dist_eq_norm, h1, norm_div, norm_pow]
@@ -205,13 +189,8 @@ lemma ellipse_iff (ρ : ℝ) (hρ : 1/4 < ρ ∧ ρ < 1/2) (w : ℂ) :
   · intro hw
     obtain ⟨δ, hδ⟩ := Complex.isSquare (w^2 - 4)
     set s := (w + δ)/2 with hsdef
-    have hs_quad : s^2 - w*s + 1 = 0 := by
-      change ((w + δ)/2)^2 - w*((w + δ)/2) + 1 = 0
-      linear_combination (-1/4 : ℂ) * hδ
-    have hs0 : s ≠ 0 := by
-      intro h
-      rw [h] at hs_quad
-      simp at hs_quad
+    have hs_quad : s^2 - w*s + 1 = 0 := by grind
+    have hs0 : s ≠ 0 := by grind
     have hJs : J s = w := by
       unfold J
       field_simp [hs0]
@@ -219,25 +198,19 @@ lemma ellipse_iff (ρ : ℝ) (hρ : 1/4 < ρ ∧ ρ < 1/2) (w : ℂ) :
     have hd := dist_sum s hs0
     rw [hJs] at hd
     have hw' : dist w 2 + dist w (-2) = 2 * (ρ + ρ⁻¹) := hw
-    have hr : ‖s‖ + ‖s‖⁻¹ = ρ + ρ⁻¹ := by
-      have h2 : 2 * (‖s‖ + ‖s‖⁻¹) = 2 * (ρ + ρ⁻¹) := hd.symm.trans hw'
-      linarith
+    have hr : ‖s‖ + ‖s‖⁻¹ = ρ + ρ⁻¹ := by grind
     have hρ0 : 0 < ρ := by linarith [hρ.1]
     have hr0 : 0 < ‖s‖ := norm_pos_iff.mpr hs0
     have hfactor : (‖s‖ - ρ) * (1 - (‖s‖*ρ)⁻¹) = 0 := by
       calc (‖s‖ - ρ) * (1 - (‖s‖*ρ)⁻¹)
           = (‖s‖ - ρ) - (‖s‖ - ρ)*(‖s‖*ρ)⁻¹ := by ring
-        _ = (‖s‖ - ρ) - (ρ⁻¹ - ‖s‖⁻¹) := by
-            congr 1
-            field_simp [hr0.ne', hρ0.ne']
+        _ = (‖s‖ - ρ) - (ρ⁻¹ - ‖s‖⁻¹) := by grind
         _ = (‖s‖ + ‖s‖⁻¹) - (ρ + ρ⁻¹) := by ring
         _ = 0 := by rw [hr]; ring
     rcases mul_eq_zero.mp hfactor with h | h
     · have hnorm : ‖s‖ = ρ := sub_eq_zero.mp h
       exact ⟨s, ⟨by rw [hnorm]; exact hρ.1, by rw [hnorm]; exact hρ.2⟩, hnorm, hJs⟩
-    · have hprod : ‖s‖*ρ = 1 := by
-        have := sub_eq_zero.mp h
-        exact inv_eq_one.mp this.symm
+    · have hprod : ‖s‖*ρ = 1 := by grind
       have hnorm : ‖s‖ = ρ⁻¹ := eq_inv_of_mul_eq_one_left hprod
       refine ⟨s⁻¹, ?_, ?_, ?_⟩
       · constructor

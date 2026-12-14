@@ -31,13 +31,13 @@ private theorem simple_exponent {n p : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
       ⟨hp, by omega, (hp.pow_dvd_iff_le_factorization hn.2.ne').mpr h⟩)
   omega
 
-private theorem coprime_two {p : ℕ} (hp : p.Prime) (hgt : 3 < p) :
+private theorem coprime_two {p : ℕ} (hp : p.Prime) (hgt : 3 < p := by decide) :
     p.Coprime 2 :=
   (Nat.coprime_primes hp Nat.prime_two).mpr (by omega)
 
 private theorem seed_dvd {n d p : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (hd : 0 < d)
     (ha : padicValNat 2 n % (2 * d) = d)
-    (hp : p.Prime) (hgt : 3 < p) (hseed : p ∣ 2 ^ d + 1) : p ∣ n := by
+    (hp : p.Prime) (hseed : p ∣ 2 ^ d + 1) (hgt : 3 < p := by decide) : p ∣ n := by
   have hpos := (Nat.mod_le (padicValNat 2 n) (2 * d))
   rw [ha, ← Nat.factorization_def n Nat.prime_two] at hpos
   have htwo : 2 ∣ n := by
@@ -49,12 +49,12 @@ private theorem seed_dvd {n d p : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (hd :
   exact (coprime_two hp hgt).dvd_of_dvd_mul_left ((hseed.trans ((two_pow_add_one_dvd_of_odd_mul ha).trans hterm)))
 
 private theorem succ_dvd {n p : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hrep : OnlyThreeRepeated n) (hp : p.Prime) (hgt : 3 < p) (hd : p ∣ n) :
+    (hrep : OnlyThreeRepeated n) (hp : p.Prime) (hd : p ∣ n) (hgt : 3 < p := by decide) :
     p + 1 ∣ 2 * n := by
   simpa only [simple_exponent hn hrep hp hgt hd, pow_one, Nat.add_comm 1] using term_dvd hn hp hd
 
 private theorem forbid_square {n r : ℕ} (hrep : OnlyThreeRepeated n)
-    (hr : r.Prime) (hgt : 3 < r) (hd : r ^ 2 ∣ 2 * n) : False :=
+    (hr : r.Prime) (hd : r ^ 2 ∣ 2 * n) (hgt : 3 < r := by decide) : False :=
   (by omega : r ≠ 3) ((hrep r).mp
     ⟨hr, by omega, ((coprime_two hr hgt).pow_left 2).dvd_of_dvd_mul_left hd⟩)
 
@@ -75,7 +75,7 @@ private theorem forbid_two_sources {n p q r : ℕ} (hn : Erdos1052.IsUnitaryPerf
     Nat.add_comm 1 p, Nat.add_comm 1 q] at hprod
   have hsq : r ^ 2 ∣ (p + 1) * (q + 1) := by
     simpa only [pow_two] using Nat.mul_dvd_mul hrp hrq
-  exact forbid_square hrep hr hrgt (hsq.trans hprod)
+  exact forbid_square hrep hr (hsq.trans hprod) hrgt
 
 end OMA.UnitaryPerfectResidues571To641
 
@@ -88,52 +88,40 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_
   simp only [Finset.mem_insert, Finset.mem_singleton] at hk
   exfalso
   rcases hk with rfl | rfl | rfl | rfl
-  · have hseed : 164449 ∣ (2 : ℕ) ^ 4568 + 1 := by
-      apply (ZMod.natCast_eq_zero_iff _ 164449).mp
-      rw [Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
-      reduce_mod_char
+  · have hseed : 164449 ∣ (2 : ℕ) ^ 4568 + 1 := by grind
     have hp : Nat.Prime 164449 := by norm_num
-    have hpn := seed_dvd hn (by decide : 0 < 4568) ha hp (by decide) hseed
-    exact forbid_square hrep Nat.prime_five (by decide)
-      ((by decide : 5 ^ 2 ∣ 164449 + 1).trans (succ_dvd hn hrep hp (by decide) hpn))
-  · have hseed : 16180193 ∣ (2 : ℕ) ^ 4856 + 1 := by
-      apply (ZMod.natCast_eq_zero_iff _ 16180193).mp
-      rw [Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
-      reduce_mod_char
+    have hpn := seed_dvd hn (by decide : 0 < 4568) ha hp hseed
+    exact forbid_square hrep Nat.prime_five
+      ((by decide : 5 ^ 2 ∣ 164449 + 1).trans (succ_dvd hn hrep hp hpn))
+  · have hseed : 16180193 ∣ (2 : ℕ) ^ 4856 + 1 := by grind
     have hp : Nat.Prime 16180193 := by norm_num
     have hq : Nat.Prime 2696699 := by norm_num
-    have hpn := seed_dvd hn (by decide : 0 < 4856) ha hp (by decide) hseed
-    have hqn := (coprime_two hq (by decide)).dvd_of_dvd_mul_left
-      ((by decide : 2696699 ∣ 16180193 + 1).trans (succ_dvd hn hrep hp (by decide) hpn))
-    exact forbid_square hrep Nat.prime_five (by decide)
-      ((by decide : 5 ^ 2 ∣ 2696699 + 1).trans (succ_dvd hn hrep hq (by decide) hqn))
-  · have hseed : 39233 ∣ (2 : ℕ) ^ 4904 + 1 := by
-      apply (ZMod.natCast_eq_zero_iff _ 39233).mp
-      rw [Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
-      reduce_mod_char
+    have hpn := seed_dvd hn (by decide : 0 < 4856) ha hp hseed
+    have hqn := (coprime_two hq).dvd_of_dvd_mul_left
+      ((by decide : 2696699 ∣ 16180193 + 1).trans (succ_dvd hn hrep hp hpn))
+    exact forbid_square hrep Nat.prime_five
+      ((by decide : 5 ^ 2 ∣ 2696699 + 1).trans (succ_dvd hn hrep hq hqn))
+  · have hseed : 39233 ∣ (2 : ℕ) ^ 4904 + 1 := by grind
     have hp : Nat.Prime 39233 := by norm_num
-    have hpn := seed_dvd hn (by decide : 0 < 4904) ha hp (by decide) hseed
-    have hsucc := succ_dvd hn hrep hp (by decide) hpn
+    have hpn := seed_dvd hn (by decide : 0 < 4904) ha hp hseed
+    have hsucc := succ_dvd hn hrep hp hpn
     have hp₁ : Nat.Prime 13 := by norm_num
     have hp₂ : Nat.Prime 503 := by norm_num
-    have hn₁ := (coprime_two hp₁ (by decide)).dvd_of_dvd_mul_left
+    have hn₁ := (coprime_two hp₁).dvd_of_dvd_mul_left
       ((by decide : 13 ∣ 39233 + 1).trans hsucc)
-    have hn₂ := (coprime_two hp₂ (by decide)).dvd_of_dvd_mul_left
+    have hn₂ := (coprime_two hp₂).dvd_of_dvd_mul_left
       ((by decide : 503 ∣ 39233 + 1).trans hsucc)
     exact forbid_two_sources hn hrep hp₁ hp₂ (by decide) (by decide) (by decide) hn₁ hn₂
       (show Nat.Prime 7 by norm_num) (by decide) (by decide) (by decide)
-  · have hseed : 2522977 ∣ (2 : ℕ) ^ 5128 + 1 := by
-      apply (ZMod.natCast_eq_zero_iff _ 2522977).mp
-      rw [Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
-      reduce_mod_char
+  · have hseed : 2522977 ∣ (2 : ℕ) ^ 5128 + 1 := by grind
     have hp : Nat.Prime 2522977 := by norm_num
     have hq : Nat.Prime 1261489 := by norm_num
     have hr : Nat.Prime 1249 := by norm_num
-    have hpn := seed_dvd hn (by decide : 0 < 5128) ha hp (by decide) hseed
-    have hqn := (coprime_two hq (by decide)).dvd_of_dvd_mul_left
-      ((by decide : 1261489 ∣ 2522977 + 1).trans (succ_dvd hn hrep hp (by decide) hpn))
-    have hrn := (coprime_two hr (by decide)).dvd_of_dvd_mul_left
-      ((by decide : 1249 ∣ 1261489 + 1).trans (succ_dvd hn hrep hq (by decide) hqn))
-    exact forbid_square hrep Nat.prime_five (by decide)
-      ((by decide : 5 ^ 2 ∣ 1249 + 1).trans (succ_dvd hn hrep hr (by decide) hrn))
+    have hpn := seed_dvd hn (by decide : 0 < 5128) ha hp hseed
+    have hqn := (coprime_two hq).dvd_of_dvd_mul_left
+      ((by decide : 1261489 ∣ 2522977 + 1).trans (succ_dvd hn hrep hp hpn))
+    have hrn := (coprime_two hr).dvd_of_dvd_mul_left
+      ((by decide : 1249 ∣ 1261489 + 1).trans (succ_dvd hn hrep hq hqn))
+    exact forbid_square hrep Nat.prime_five
+      ((by decide : 5 ^ 2 ∣ 1249 + 1).trans (succ_dvd hn hrep hr hrn))
 

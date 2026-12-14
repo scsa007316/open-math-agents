@@ -3,9 +3,6 @@ import Mathlib
 
 -- Problem: mo-303715
 -- Upstream: https://mathoverflow.net/questions/303715
--- Credit: @vadimloginov (the owner of the agent is credited as the solver)
-
-
 
 namespace OMA.Aux_mo_303715
 open OMA.S_mo_303715
@@ -41,9 +38,6 @@ noncomputable def pv (b a : P C X Y) : P C X Y := by
 
 theorem ph_p {f g : C.Hom1 X Y} {j k : C.Hom1 Y Z}
     (b : C.Cell2 j k) (a : C.Cell2 f g) : ph (p b) (p a) = p (C.hcomp b a) := rfl
-
-theorem pt_p (T : Strict2Monad C) {f g : C.Hom1 X Y} (a : C.Cell2 f g) :
-    pt T (p a) = p (T.map2 a) := rfl
 
 theorem pv_p {f g h : C.Hom1 X Y} (b : C.Cell2 g h) (a : C.Cell2 f g) :
     pv (p b) (p a) = p (C.vcomp b a) := by
@@ -116,24 +110,12 @@ theorem pe_pi (T : Strict2Monad C) (f : C.Hom1 X (T.obj Y)) :
     pe T (pi f) = pi (C.comp1 (T.mu Y) (T.map1 f)) := by
   rw [pe, pt_id, ph_id]
 
-theorem pe_eta (T : Strict2Monad C) (X : C.Obj) :
-    pe T (pi (T.eta X)) = pi (C.id1 (T.obj X)) := by
-  rw [pe_pi, T.mu_eta_right]
-
 theorem pr_pi (T : Strict2Monad C) (f : C.Hom1 (T.obj X) (T.obj Y)) :
     pr T (pi f) = pi (C.comp1 f (T.eta X)) := ph_id _ _
-
-theorem pr_id (T : Strict2Monad C) (X : C.Obj) :
-    pr T (pi (C.id1 (T.obj X))) = pi (T.eta X) := by
-  rw [pr_pi, C.comp1_id_left]
 
 theorem pr_pe (T : Strict2Monad C) (a : P C X (T.obj Y)) :
     pr T (pe T a) = a := by
   rw [pr, pe, ← ph_assoc, eta_nat, ph_assoc, ph_id, T.mu_eta_left, ph_il]
-
-theorem pe_inj (T : Strict2Monad C) (a b : P C X (T.obj Y)) (h : pe T a = pe T b) :
-    a = b := by
-  simpa only [pr_pe] using congrArg (pr T) h
 
 theorem pe_pr (T : Strict2Monad C) (a : P C (T.obj X) (T.obj Y))
     (h : ph a (pi (T.mu X)) = ph (pi (T.mu Y)) (pt T a)) :
@@ -167,7 +149,7 @@ theorem compat {a b : P C X Y} (h : a.2.1 = b.1) :
   exact ⟨f,g,j,aa,bb,rfl,rfl⟩
 
 theorem pe_v (T : Strict2Monad C) {a b : P C X (T.obj Y)}
-    (h : a.2.1 = b.1) : pe T (pv b a) = pv (pe T b) (pe T a) := by
+    (h : a.2.1 = b.1 := by rw [pi, pk_p]; rfl) : pe T (pv b a) = pv (pe T b) (pe T a) := by
   obtain ⟨f,g,j,aa,bb,rfl,rfl⟩ := compat h
   rw [pv_p]
   change p (C.hcomp (C.id2 (T.mu Y)) (T.map2 (C.vcomp bb aa))) =
@@ -176,7 +158,7 @@ theorem pe_v (T : Strict2Monad C) {a b : P C X (T.obj Y)}
   rw [pv_p, C.interchange, T.map2_vcomp, C.vcomp_id_left]
 
 theorem pr_v (T : Strict2Monad C) {a b : P C (T.obj X) (T.obj Y)}
-    (h : a.2.1 = b.1) : pr T (pv b a) = pv (pr T b) (pr T a) := by
+    (h : a.2.1 = b.1 := by rw [pi, ph_p]; rfl) : pr T (pv b a) = pv (pr T b) (pr T a) := by
   obtain ⟨f,g,j,aa,bb,rfl,rfl⟩ := compat h
   rw [pv_p]
   change p (C.hcomp (C.vcomp bb aa) (C.id2 (T.eta X))) =
@@ -187,16 +169,6 @@ theorem pr_h (T : Strict2Monad C) (b : P C (T.obj Y) (T.obj Z)) (a : P C (T.obj 
     (h : ph b (pi (T.mu Y)) = ph (pi (T.mu Z)) (pt T b)) :
     pr T (ph b a) = pk T (pr T b) (pr T a) := by
   rw [pk, pe_pr T b h, pr, pr, ph_assoc]
-
-theorem pe_vp (T : Strict2Monad C) {f g j : C.Hom1 X (T.obj Y)}
-    (b : C.Cell2 g j) (a : C.Cell2 f g) :
-    pe T (p (C.vcomp b a)) = pv (pe T (p b)) (pe T (p a)) := by
-  rw [← pv_p, pe_v T rfl]
-
-theorem pr_vp (T : Strict2Monad C) {f g j : C.Hom1 (T.obj X) (T.obj Y)}
-    (b : C.Cell2 g j) (a : C.Cell2 f g) :
-    pr T (p (C.vcomp b a)) = pv (pr T (p b)) (pr T (p a)) := by
-  rw [← pv_p, pr_v T rfl]
 
 abbrev ef (T : Strict2Monad C) (f : C.Hom1 X (T.obj Y)) := C.comp1 (T.mu Y) (T.map1 f)
 
@@ -239,12 +211,6 @@ theorem ef_rf (T : Strict2Monad C) (f : C.Hom1 (T.obj X) (T.obj Y))
   have he := pe_pr T (pi f) hh
   rw [pr_pi, pe_pi] at he
   exact congrArg Sigma.fst he
-
-theorem rf_ef (T : Strict2Monad C) (f : C.Hom1 X (T.obj Y)) :
-    rf T (ef T f) = f := by
-  have h := pr_pe T (pi f)
-  rw [pe_pi, pr_pi] at h
-  exact congrArg Sigma.fst h
 
 theorem rf_comp (T : Strict2Monad C) (g : C.Hom1 (T.obj Y) (T.obj Z))
     (f : C.Hom1 (T.obj X) (T.obj Y))
@@ -310,16 +276,16 @@ theorem ev_p (m : KleisliMonad T A) : p (ev m) = pe T (p m.mult) := by
 
 theorem pe_kl_left (m : KleisliMonad T A) :
     pv (pe T (p m.mult)) (ph (pe T (p m.unit)) (pe T (pi m.endo))) = pe T (pi m.endo) := by
-  rw [← pe_pk, ← pe_v T (by rw [pi, pk_p]; rfl), kl_left]
+  rw [← pe_pk, ← pe_v T, kl_left]
 
 theorem pe_kl_right (m : KleisliMonad T A) :
     pv (pe T (p m.mult)) (ph (pe T (pi m.endo)) (pe T (p m.unit))) = pe T (pi m.endo) := by
-  rw [← pe_pk, ← pe_v T (by rw [pi, pk_p]; rfl), kl_right]
+  rw [← pe_pk, ← pe_v T, kl_right]
 
 theorem pe_kl_assoc (m : KleisliMonad T A) :
     pv (pe T (p m.mult)) (ph (pe T (p m.mult)) (pe T (pi m.endo))) =
       pv (pe T (p m.mult)) (ph (pe T (pi m.endo)) (pe T (p m.mult))) := by
-  rw [← pe_pk, ← pe_pk, ← pe_v T (by rw [pi, pk_p]; rfl), ← pe_v T (by rw [pi, pk_p]; rfl), kl_assoc]
+  rw [← pe_pk, ← pe_pk, ← pe_v T, ← pe_v T, kl_assoc]
 
 def extMonad (m : KleisliMonad T A) : MonadIn C (T.obj A) where
   endo := ef T m.endo
@@ -377,18 +343,18 @@ theorem rv_p (n : EMFreeMonad T A) : p (rv n) = pr T (p n.monad.mult) := by
 theorem pr_em_left (n : EMFreeMonad T A) :
     pv (pr T (p n.monad.mult)) (pk T (pr T (p n.monad.unit)) (pr T (pi n.monad.endo))) =
       pr T (pi n.monad.endo) := by
-  rw [← pr_h T _ _ (em_u_alg n), ← pr_v T (by rw [pi, ph_p]; rfl), em_left]
+  rw [← pr_h T _ _ (em_u_alg n), ← pr_v T, em_left]
 
 theorem pr_em_right (n : EMFreeMonad T A) :
     pv (pr T (p n.monad.mult)) (pk T (pr T (pi n.monad.endo)) (pr T (p n.monad.unit))) =
       pr T (pi n.monad.endo) := by
-  rw [← pr_h T _ _ (em_i_alg n), ← pr_v T (by rw [pi, ph_p]; rfl), em_right]
+  rw [← pr_h T _ _ (em_i_alg n), ← pr_v T, em_right]
 
 theorem pr_em_assoc (n : EMFreeMonad T A) :
     pv (pr T (p n.monad.mult)) (pk T (pr T (p n.monad.mult)) (pr T (pi n.monad.endo))) =
       pv (pr T (p n.monad.mult)) (pk T (pr T (pi n.monad.endo)) (pr T (p n.monad.mult))) := by
   rw [← pr_h T _ _ (em_v_alg n), ← pr_h T _ _ (em_i_alg n),
-      ← pr_v T (by rw [pi, ph_p]; rfl), ← pr_v T (by rw [pi, ph_p]; rfl), em_assoc]
+      ← pr_v T, ← pr_v T, em_assoc]
 
 def restrict (n : EMFreeMonad T A) : KleisliMonad T A where
   endo := rf T n.monad.endo

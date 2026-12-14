@@ -240,8 +240,8 @@ private theorem cageReverse {s : Shape} {u v : {c // c ∈ s}}
   | refl => exact .refl
   | tail _ he ih => exact (Relation.ReflTransGen.single (r := fun a b : {c // c ∈ s} => adjacent a.val b.val) (cageSymm he)).trans ih
 
-private theorem cageInsert {s : Shape} (hs : polyomino s) (x y : Cell) (hy : y ∈ s)
-    (hxy : adjacent x y) : polyomino (insert x s) := by
+private theorem cageInsert {s : Shape} (hs : polyomino s) (x y : Cell) (hy : y ∈ s := by decide)
+    (hxy : adjacent x y := by unfold adjacent; decide) : polyomino (insert x s) := by
   let incl (a : {c // c ∈ s}) : {c // c ∈ insert x s} := ⟨a, Finset.mem_insert_of_mem a.property⟩
   let r := incl ⟨y,hy⟩
   have reach (v : {c // c ∈ insert x s}) :
@@ -262,58 +262,58 @@ private theorem cageBasePoly : polyomino cageBase := by
 
 private def cage1 : Shape := insert (1, 0) cageBase
 private theorem cage1Poly : polyomino cage1 :=
-  cageInsert cageBasePoly (1, 0) (0, 0) (by decide) (by unfold adjacent; decide)
+  cageInsert cageBasePoly (1, 0) (0, 0)
 
 private def cage2 : Shape := insert (2, 0) cage1
 private theorem cage2Poly : polyomino cage2 :=
-  cageInsert cage1Poly (2, 0) (1, 0) (by decide) (by unfold adjacent; decide)
+  cageInsert cage1Poly (2, 0) (1, 0)
 
 private def cage3 : Shape := insert (3, 0) cage2
 private theorem cage3Poly : polyomino cage3 :=
-  cageInsert cage2Poly (3, 0) (2, 0) (by decide) (by unfold adjacent; decide)
+  cageInsert cage2Poly (3, 0) (2, 0)
 
 private def cage4 : Shape := insert (4, 0) cage3
 private theorem cage4Poly : polyomino cage4 :=
-  cageInsert cage3Poly (4, 0) (3, 0) (by decide) (by unfold adjacent; decide)
+  cageInsert cage3Poly (4, 0) (3, 0)
 
 private def cage5 : Shape := insert (0, 1) cage4
 private theorem cage5Poly : polyomino cage5 :=
-  cageInsert cage4Poly (0, 1) (0, 0) (by decide) (by unfold adjacent; decide)
+  cageInsert cage4Poly (0, 1) (0, 0)
 
 private def cage6 : Shape := insert (2, 1) cage5
 private theorem cage6Poly : polyomino cage6 :=
-  cageInsert cage5Poly (2, 1) (2, 0) (by decide) (by unfold adjacent; decide)
+  cageInsert cage5Poly (2, 1) (2, 0)
 
 private def cage7 : Shape := insert (4, 1) cage6
 private theorem cage7Poly : polyomino cage7 :=
-  cageInsert cage6Poly (4, 1) (4, 0) (by decide) (by unfold adjacent; decide)
+  cageInsert cage6Poly (4, 1) (4, 0)
 
 private def cage8 : Shape := insert (0, 2) cage7
 private theorem cage8Poly : polyomino cage8 :=
-  cageInsert cage7Poly (0, 2) (0, 1) (by decide) (by unfold adjacent; decide)
+  cageInsert cage7Poly (0, 2) (0, 1)
 
 private def cage9 : Shape := insert (1, 2) cage8
 private theorem cage9Poly : polyomino cage9 :=
-  cageInsert cage8Poly (1, 2) (0, 2) (by decide) (by unfold adjacent; decide)
+  cageInsert cage8Poly (1, 2) (0, 2)
 
 private def cage10 : Shape := insert (2, 2) cage9
 private theorem cage10Poly : polyomino cage10 :=
-  cageInsert cage9Poly (2, 2) (2, 1) (by decide) (by unfold adjacent; decide)
+  cageInsert cage9Poly (2, 2) (2, 1)
 
 private def cage11 : Shape := insert (3, 2) cage10
 private theorem cage11Poly : polyomino cage11 :=
-  cageInsert cage10Poly (3, 2) (2, 2) (by decide) (by unfold adjacent; decide)
+  cageInsert cage10Poly (3, 2) (2, 2)
 
 private def cage12 : Shape := insert (4, 2) cage11
 private theorem cage12Poly : polyomino cage12 :=
-  cageInsert cage11Poly (4, 2) (4, 1) (by decide) (by unfold adjacent; decide)
+  cageInsert cage11Poly (4, 2) (4, 1)
 
 private def cage13 : Shape := insert (5, 0) cage12
 private theorem cage13Poly : polyomino cage13 :=
-  cageInsert cage12Poly (5, 0) (4, 0) (by decide) (by unfold adjacent; decide)
+  cageInsert cage12Poly (5, 0) (4, 0)
 
 private theorem allFour (s : Shape) (a b : ℤ)
-    (hl : (a-1,b) ∈ s) (hr : (a+1,b) ∈ s) (hd : (a,b-1) ∈ s) (hu : (a,b+1) ∈ s) :
+    (hl : (a-1,b) ∈ s := by decide) (hr : (a+1,b) ∈ s := by decide) (hd : (a,b-1) ∈ s := by decide) (hu : (a,b+1) ∈ s := by decide) :
     ∀ z, adjacent (a,b) z → z ∈ s := by
   rintro ⟨u,v⟩ h
   change (a=u ∧ (b+1=v ∨ v+1=b)) ∨ (b=v ∧ (a+1=u ∨ u+1=a)) at h
@@ -325,13 +325,13 @@ private theorem allFour (s : Shape) (a b : ℤ)
 
 private theorem cage12Bad : badShape cage12 := by
   refine ⟨(1,1),(3,1),by decide,by decide,by decide,?_,?_⟩
-  · exact allFour _ 1 1 (by decide) (by decide) (by decide) (by decide)
-  · exact allFour _ 3 1 (by decide) (by decide) (by decide) (by decide)
+  · exact allFour _ 1 1
+  · exact allFour _ 3 1
 
 private theorem cage13Bad : badShape cage13 := by
   refine ⟨(1,1),(3,1),by decide,by decide,by decide,?_,?_⟩
-  · exact allFour _ 1 1 (by decide) (by decide) (by decide) (by decide)
-  · exact allFour _ 3 1 (by decide) (by decide) (by decide) (by decide)
+  · exact allFour _ 1 1
+  · exact allFour _ 3 1
 
 theorem two_bad_shapes : ∃ A B : Shape, polyomino A ∧ polyomino B ∧ badShape A ∧
     badShape B ∧ A.card ≠ B.card :=
@@ -443,21 +443,9 @@ theorem exchange_competitor
   have hbig : x.card<C.card := by omega
   have aR : ∀ t ∈ R, ¬congruent A t := fun t ht => hAmiss t (hr ht)
   have a0 : A ∉ R := fun ht => aR A ht (exchange_refl A)
-  have bs : ∀ t ∈ insert A R, ¬congruent B t := by
-    intro t ht hc
-    rcases Finset.mem_insert.mp ht with rfl|ht
-    · exact hab (ccard hc).symm
-    · exact hBmiss t (hr ht) hc
+  have bs : ∀ t ∈ insert A R, ¬congruent B t := by grind
   have b0 : B ∉ insert A R := fun ht => bs B ht (exchange_refl B)
-  have cs : ∀ t ∈ insert B (insert A R), ¬congruent C t := by
-    intro t ht hc
-    have ce := ccard hc
-    rcases Finset.mem_insert.mp ht with rfl|ht
-    · omega
-    rcases Finset.mem_insert.mp ht with rfl|ht
-    · omega
-    · have := hmax t (hr ht)
-      omega
+  have cs : ∀ t ∈ insert B (insert A R), ¬congruent C t := by grind
   have c0 : C ∉ insert B (insert A R) := fun ht => cs C ht (exchange_refl C)
   refine ⟨insert C (insert B (insert A R)),exchange_insert csymm
     (exchange_insert csymm (exchange_insert csymm hrp hA aR) hB bs) hC cs,?_,?_⟩
@@ -466,11 +454,7 @@ theorem exchange_competitor
     have h2 := (tiles.erase x).sum_erase_add (fun a : Shape => a.card) hy'
     change (∑ a ∈ R, a.card) + y.card = _ at h2
     omega
-  · rw [Finset.card_insert_of_notMem c0,Finset.card_insert_of_notMem b0,Finset.card_insert_of_notMem a0]
-    have h1 := Finset.card_erase_add_one hx
-    have h2 := Finset.card_erase_add_one hy'
-    change R.card+1=_ at h2
-    omega
+  · grind
 
 private theorem area_of_dissection {n : ℕ} {tiles : Finset Shape} (h : dissects n tiles) :
     (∑ a ∈ tiles, a.card) = n^2 := by

@@ -198,12 +198,10 @@ theorem grid_crossing_cut {n w k : ℕ} {a b : Fin n × Fin w}
   rw [boxProd_adj, pathGraph_adj]
   constructor
   · rintro (⟨hr | hr, hc⟩ | ⟨_, hr⟩)
-    · exact ⟨by omega, by omega, hc⟩
+    · grind
     · omega
-    · have he := congrArg Fin.val hr
-      omega
-  · rintro ⟨hr,hb',hc⟩
-    exact Or.inl ⟨Or.inl (hr.trans hb'.symm),hc⟩
+    · grind
+  · grind
 
 theorem grid_crossing {n w k : ℕ} {a b : Fin n × Fin w}
     (ha : a.1.val < k) (hb : b.1.val = k) :
@@ -212,30 +210,6 @@ theorem grid_crossing {n w k : ℕ} {a b : Fin n × Fin w}
   rw [grid_crossing_cut ha (by omega)]
   simp [hb]
 
-/-- A connected prefix cannot contain a component stranded strictly above
-the row that meets an appended occupied row. -/
-theorem prefix_reaches_row {n w k : ℕ} {S : Set (Fin n × Fin w)}
-    (hconn : ((pathGraph n □ pathGraph w).induce S).Preconnected)
-    (hboundary : ∃ x ∈ S, k ≤ x.1.val) :
-    let earlier : Set S := {x | x.val.1.val < k}
-    ∀ x : earlier, ∃ y : earlier, ((pathGraph n □ pathGraph w).induce S |>.induce earlier).Reachable x y ∧
-      y.val.val.1.val + 1 = k := by
-  let G := (pathGraph n □ pathGraph w).induce S
-  let earlier : Set S := {x | x.val.1.val < k}
-  have mem (x : S) : x ∈ earlier ↔ x.val.1.val < k := Iff.rfl
-  change ∀ x : earlier, ∃ y : earlier, (G.induce earlier).Reachable x y ∧ y.val.val.1.val + 1 = k
-  classical
-  obtain ⟨b,hb,hbr⟩ := hboundary
-  let : Nonempty (earlierᶜ : Set S) := ⟨⟨⟨b,hb⟩, by
-    change ¬ b.1.val < k
-    exact not_lt_of_ge hbr⟩⟩
-  intro x
-  obtain ⟨y,c,hy,hc⟩ := (preconnected_split_iff G earlier).mp hconn |>.1 x
-  have hylt : y.val.val.1.val < k := (mem y.val).mp y.property
-  have hcge : k ≤ c.val.val.1.val :=
-    le_of_not_gt (fun h => c.property ((mem c.val).mpr h))
-  exact ⟨y,hy,((grid_crossing_cut hylt hcge).mp hc).1⟩
-
 /-- A connected set that meets the top and bottom rows meets every intermediate
 row. This justifies the use of nonempty masks at every stage of the transfer. -/
 theorem every_intermediate_row {n w : ℕ} {S : Set (Fin n × Fin w)}
@@ -243,8 +217,7 @@ theorem every_intermediate_row {n w : ℕ} {S : Set (Fin n × Fin w)}
     (htop : ∃ x ∈ S, x.1.val = 0) (hbottom : ∃ x ∈ S, x.1.val = n-1)
     (k : Fin n) : ∃ x ∈ S, x.1 = k := by
   by_cases hk : k.val = 0
-  · obtain ⟨x,hx,hr⟩ := htop
-    exact ⟨x,hx,Fin.ext (hr.trans hk.symm)⟩
+  · grind
   classical
   let G := (pathGraph n □ pathGraph w).induce S
   let earlier : Set S := {x | x.val.1.val < k.val}
@@ -271,37 +244,24 @@ theorem frontier_relation {R : Fin 3 → Fin 3 → Prop} {present : Fin 3 → Pr
     R i j ↔ present i ∧ present j ∧
       (i.val ≤ j.val + 1 ∧ j.val ≤ i.val + 1 ∨ R 0 2) := by
   let nearby := i.val ≤ j.val + 1 ∧ j.val ≤ i.val + 1
-  have houter (h : ¬ nearby) : (i = 0 ∧ j = 2) ∨ (i = 2 ∧ j = 0) := by
-    simp only [Fin.ext_iff, Fin.val_zero, Fin.val_two]
-    have := i.isLt
-    have := j.isLt
-    dsimp [nearby] at h
-    omega
+  have houter (h : ¬ nearby) : (i = 0 ∧ j = 2) ∨ (i = 2 ∧ j = 0) := by grind
   constructor
   · intro hij
     refine ⟨(hvalid i j hij).1,(hvalid i j hij).2,?_⟩
     by_cases hclose : nearby
     · exact Or.inl hclose
-    · right
-      rcases houter hclose with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-      · exact hij
-      · exact hsymm _ _ hij
+    · grind
   · rintro ⟨hi,hj, h⟩
     by_cases hclose : nearby
     · dsimp [nearby] at hclose
       obtain hEq | hAdj | hAdj :
           i.val = j.val ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val := by omega
-      · obtain rfl : i = j := Fin.ext hEq
-        exact hrefl _ hi
-      · exact hadj _ _ hAdj hi hj
-      · exact hsymm _ _ (hadj _ _ hAdj hj hi)
-    · have hends := h.resolve_left hclose
-      rcases houter hclose with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-      · exact hends
-      · exact hsymm _ _ hends
+      · grind
+      · grind
+      · grind
+    · grind
 
 end ThreeColumnTransfer
-
 
 namespace ThreeColumnTransfer
 open Finset
@@ -404,15 +364,9 @@ def predecessorEquiv {n : ℕ} {k j : Fin n} (hk : j.val + 1 = k.val) :
 
 /-- Before row zero the only board is empty. -/
 theorem earlier_empty {n : ℕ} {k : Fin n} (hk : k.val = 0) (S : Earlier n k) :
-    S.val = ∅ := by
-  apply eq_empty_iff_forall_notMem.mpr
-  intro p hp
-  have hlt := S.property p hp
-  change p.1.val < k.val at hlt
-  omega
+    S.val = ∅ := by grind
 
 end ThreeColumnTransfer
-
 
 namespace ThreeColumnTransfer
 
@@ -425,10 +379,6 @@ structure RowState where
   deriving DecidableEq
 
 def mask (n : ℕ) : Fin 8 := ⟨n % 8, Nat.mod_lt _ (by decide)⟩
-
-def representative (state : Fin 6) : RowState :=
-  ![⟨mask 1,false⟩,⟨mask 2,false⟩,⟨mask 3,false⟩,
-    ⟨mask 5,false⟩,⟨mask 7,false⟩,⟨mask 5,true⟩] state
 
 /-- Which reflection class contains the row's component pattern. -/
 def stateClass (state : RowState) : Fin 6 :=
@@ -490,13 +440,7 @@ theorem decode_encode_row (R : Finset (Fin 3)) : decodeRow (encodeRow R) = R := 
 def rowMaskEquiv : Finset (Fin 3) ≃ Fin 8 :=
   ⟨encodeRow, decodeRow, decode_encode_row, encode_decode_row⟩
 
-theorem encode_inter (R S : Finset (Fin 3)) :
-    (encodeRow (R ∩ S)).val = (encodeRow R).val &&& (encodeRow S).val := by
-  revert R S
-  decide
-
 end ThreeColumnTransfer
-
 
 namespace ThreeColumnTransfer
 
@@ -799,15 +743,9 @@ theorem frontierReach_iff_state (T : Through n j) (i c : Fin 3) :
     simp only [hs, Bool.true_eq_false, false_or]
     constructor
     · rintro ⟨hi,hj, near | endReach⟩
-      · refine ⟨hi,hj,Fin.ext ?_⟩
-        have hi1 : i.val ≠ 1 := fun h => hm ((show i = 1 from Fin.ext h) ▸ hi)
-        have hj1 : c.val ≠ 1 := fun h => hm ((show c = 1 from Fin.ext h) ▸ hj)
-        have := i.isLt
-        have := c.isLt
-        omega
+      · grind
       · exact False.elim (((split_iff T).1 hs).2.2 endReach)
-    · rintro ⟨hi,hj,rfl⟩
-      exact ⟨hi,hj,Or.inl ⟨by omega,by omega⟩⟩
+    · grind
   · have hs' : (boardState T).splitOuter = false := Bool.eq_false_iff.mpr hs
     rw [close]
     simp only [hs', true_or, and_true]
@@ -817,11 +755,7 @@ theorem frontierReach_iff_state (T : Through n j) (i c : Fin 3) :
     by_cases hn : i.val ≤ c.val + 1 ∧ c.val ≤ i.val + 1
     · exact Or.inl hn
     · right
-      have houter : (i = 0 ∧ c = 2) ∨ (c = 0 ∧ i = 2) := by
-        simp only [Fin.ext_iff,Fin.val_zero,Fin.val_two]
-        have := i.isLt
-        have := c.isLt
-        omega
+      have houter : (i = 0 ∧ c = 2) ∨ (c = 0 ∧ i = 2) := by grind
       by_contra h
       apply hs
       apply (split_iff T).2
@@ -883,12 +817,8 @@ theorem live_attach_mask_iff (S : Earlier n k) (R : Finset (Fin 3))
     Finset.nonempty_iff_ne_empty.trans (not_congr (mask_zero R)).symm
   rw [nz]
   by_cases bad : (encodeRow R).val = 0 ∨ f
-  · rw [if_pos bad]
-    simp only [Option.isSome_none, Bool.false_eq_true, iff_false]
-    tauto
-  · rw [if_neg bad]
-    simp only [Option.isSome_some, iff_true]
-    tauto
+  · grind
+  · grind
 
 /-- When the new row has only the two outer columns, its ends reach
 each other exactly when the old ends were occupied and connected. -/
@@ -913,11 +843,7 @@ theorem frontier_attach_ends_iff (S : Earlier n k) (R : Finset (Fin 3))
     have hx1 : x.val.val ≠ 1 := fun h => h1 ((show x.val = 1 from Fin.ext h) ▸ x.property)
     have hh : x.val.val = 0 ∨ x.val.val = 2 := by omega
     exact hh.imp (fun a => Subtype.ext (Fin.ext a)) (fun a => Subtype.ext (Fin.ext a))
-  have different : b ≠ c := by
-    intro e
-    have hh := congrArg (fun z : Fresh R => z.val.val) e
-    change (0 : ℕ) = 2 at hh
-    omega
+  have different : b ≠ c := by grind
   have gap : ¬ newEdge R b c := by
     change ¬ (pathGraph 3).Adj (0 : Fin 3) 2
     rw [pathGraph_adj]
@@ -988,8 +914,7 @@ theorem appendRow_eq_actual (S : Earlier n k) (R : Finset (Fin 3))
   change Live (attachRow S R) ↔ (if ps then none else some predicted).isSome = true at he
   change (if ps then none else some predicted) = _
   by_cases hf : ps
-  · rw [if_pos hf] at he ⊢
-    rw [if_neg (fun h => by have := he.1 h; contradiction)]
+  · grind
   · rw [if_neg hf] at he ⊢
     rw [if_pos (he.2 rfl)]
     have hs : predicted = boardState (attachRow S R) := by
@@ -1018,9 +943,7 @@ theorem liveFull_attach_iff (S : Earlier n k) (R : Finset (Fin 3))
     LiveFull (attachRow S R) ↔
       LiveFull (predecessorEquiv hk S) ∧ Live (attachRow S R) := by
   let T := predecessorEquiv hk S
-  have ltK : j < k := by
-    change j.val < k.val
-    omega
+  have ltK : j < k := by grind
   constructor
   · rintro ⟨live,rows⟩
     have priorRows (i : Fin n) (hi : i ≤ j) : ∃ p ∈ T.val, p.1 = i := by
@@ -1038,10 +961,7 @@ theorem liveFull_attach_iff (S : Earlier n k) (R : Finset (Fin 3))
     refine ⟨live,?_⟩
     intro i hi
     rcases hi.lt_or_eq with hlt | rfl
-    · have hj : i ≤ j := by
-        change i.val < k.val at hlt
-        change i.val ≤ j.val
-        omega
+    · have hj : i ≤ j := by grind
       obtain ⟨p,hp,he⟩ := priorRows i hj
       exact ⟨p, mem_union_left _ hp,he⟩
     · obtain ⟨c,hc⟩ := live.1
@@ -1243,7 +1163,6 @@ theorem classCount_zero (hk : k.val = 0) (c : Fin 6) :
         stateClass (boardState (attachRow (emptyEarlier k) (decodeRow m))) = c then 1 else 0)
   simp only [initial_live hk m,initial_state m]
 
-
 end
 end ThreeColumnTransfer
 
@@ -1368,7 +1287,6 @@ private theorem a_succ (r : ℕ) : (a (r+1) : ℤ) = connectedCount (trajectory 
   simp only [classCount_trajectory]
   change (∑ d : Fin 6, if d = 5 then 0 else trajectory r d) = _
   simp [Fin.sum_univ_succ, connectedCount, add_assoc]
-
 
 end
 end ThreeColumnTransfer

@@ -1,7 +1,8 @@
 import OMAReductions.R_oeis_a338790_R1_H2_R2
+set_option maxRecDepth 200000 in
+section
 
 -- Step oeis-a338790.R1.H2.R2.H1: hypothesis H1 of reduction oeis-a338790.R1.H2.R2
--- Credit: @zlutao663939-hub
 -- H1 := ∀ n : ℕ, 0 < n → 4 ∣ n → (∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ p ^ 2 ∣ n) → n.primeFactors.card ≤ 4 → rad n ^ 2 ≠ sigma 1 n
 
 namespace OMA.P_oeis_a338790_R1_H2_R2_H1
@@ -38,15 +39,12 @@ lemma sigma_one_prime_pow_eq {q : ℕ} (hq : q.Prime) (b : ℕ) :
     sigma 1 (q ^ b) = sigmaPP q b := by
   rw [sigmaPP_eq_sum, sigma_one_apply_prime_pow hq]
 
-lemma sigmaPP_gt_pow {q b : ℕ} (_hq : 2 ≤ q) (hb : 1 ≤ b) : q ^ b < sigmaPP q b := by
+lemma sigmaPP_gt_pow {q b : ℕ} (hb : 1 ≤ b) (_hq : 2 ≤ q := by omega) : q ^ b < sigmaPP q b := by
   rw [sigmaPP_eq_sum]
   have h0 : 0 ∈ Finset.range (b + 1) := Finset.mem_range.mpr (by omega)
   have hb' : b ∈ Finset.range (b + 1) := Finset.mem_range.mpr (by omega)
   have hne : (0 : ℕ) ≠ b := by omega
-  have hsub : ({0, b} : Finset ℕ) ⊆ Finset.range (b + 1) := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> assumption
+  have hsub : ({0, b} : Finset ℕ) ⊆ Finset.range (b + 1) := by grind
   have hsum := Finset.sum_le_sum_of_subset (f := fun i => q ^ i) hsub
   rw [Finset.sum_pair hne] at hsum
   simp only [pow_zero] at hsum
@@ -83,47 +81,6 @@ lemma sigmaPP_two (a : ℕ) : sigmaPP 2 a = 2 ^ (a + 1) - 1 := by
 
 lemma sigma_two_pow (a : ℕ) : sigma 1 (2 ^ a) = 2 ^ (a + 1) - 1 := by
   rw [sigma_one_prime_pow_eq Nat.prime_two, sigmaPP_two]
-
-/-- 若 x 整除 4 * p^2（p 为奇素数），则 x = 2^u * p^z 且 u, z ≤ 2。 -/
-lemma factor_dvd_four_p2 {p x : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
-    (hdvd : x ∣ 4 * p ^ 2) :
-    ∃ u z, u ≤ 2 ∧ z ≤ 2 ∧ x = 2 ^ u * p ^ z := by
-  have hp0 : 0 < p := hp.pos
-  have hne : 4 * p ^ 2 ≠ 0 := by positivity
-  have hx0 : x ≠ 0 := ne_zero_of_dvd_ne_zero hne hdvd
-  have hsub : x.primeFactors ⊆ {2, p} := by
-    intro r hr
-    have hrp : r.Prime := Nat.prime_of_mem_primeFactors hr
-    have hrd : r ∣ 4 * p ^ 2 := dvd_trans (Nat.dvd_of_mem_primeFactors hr) hdvd
-    rw [show 4 * p ^ 2 = 2 ^ 2 * p ^ 2 by norm_num] at hrd
-    rcases hrp.dvd_mul.mp hrd with h1 | h2
-    · have := (Nat.prime_dvd_prime_iff_eq hrp Nat.prime_two).mp (hrp.dvd_of_dvd_pow h1)
-      simp [this]
-    · have := (Nat.prime_dvd_prime_iff_eq hrp hp).mp (hrp.dvd_of_dvd_pow h2)
-      simp [this]
-  have hprod : x = ∏ r ∈ ({2, p} : Finset ℕ), r ^ x.factorization r := by
-    conv_lhs => rw [← Nat.prod_factorization_pow_eq_self hx0]
-    rw [Finsupp.prod]
-    apply Finset.prod_subset hsub
-    intro r _ hr
-    have : x.factorization r = 0 := by
-      by_contra h0
-      exact hr (Nat.support_factorization x ▸ Finsupp.mem_support_iff.mpr h0)
-    simp [this]
-  rw [Finset.prod_pair hp2.symm] at hprod
-  have hle := Nat.factorization_le_iff_dvd hx0 hne |>.mpr hdvd
-  have h2 : (4 * p ^ 2).factorization 2 = 2 := by
-    rw [show 4 * p ^ 2 = 2 ^ 2 * p ^ 2 by norm_num,
-        Nat.factorization_mul (by positivity) (by positivity), Finsupp.add_apply,
-        Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow hp]
-    simp [hp2]
-  have hpv : (4 * p ^ 2).factorization p = 2 := by
-    rw [show 4 * p ^ 2 = 2 ^ 2 * p ^ 2 by norm_num,
-        Nat.factorization_mul (by positivity) (by positivity), Finsupp.add_apply,
-        Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow hp]
-    simp [hp2.symm]
-  exact ⟨x.factorization 2, x.factorization p,
-    by linarith [hle 2], by linarith [hle p], hprod⟩
 
 /-- 若 x 整除 4 * p^2 * q^2（p, q 为不同奇素数），则 x = 2^u * p^z * q^w 且指数均 ≤ 2。 -/
 lemma factor_dvd_four_p2_q2 {p q x : ℕ} (hp : p.Prime) (hq : q.Prime)
@@ -343,12 +300,7 @@ lemma case_card_one {a p q b : ℕ}
   have hM7 : 7 ≤ 2 ^ (a + 1) - 1 := by
     have : 2 ^ 3 ≤ 2 ^ (a + 1) := Nat.pow_le_pow_right (by omega) (by omega)
     omega
-  have hModd : (2 ^ (a + 1) - 1) % 2 = 1 := by
-    have h2ge : 2 ≤ 2 ^ (a + 1) := by
-      have : 2 ^ 1 ≤ 2 ^ (a + 1) := Nat.pow_le_pow_right (by omega) (by omega)
-      omega
-    have h2even : 2 ∣ 2 ^ (a + 1) := dvd_pow_self 2 (by omega)
-    omega
+  have hModd : (2 ^ (a + 1) - 1) % 2 = 1 := by grind
   -- 分解 p + 1
   have hp1_dvd : p + 1 ∣ 4 * p ^ 2 * q ^ 2 := ⟨(2 ^ (a + 1) - 1) * sigmaPP q b, by linarith⟩
   rcases factor_dvd_four_p2_q2 hp hq hp2 hq2 hpq hp1_dvd with ⟨u, zp, w, hu2, _, hw2, hp1_eq⟩
@@ -376,12 +328,7 @@ lemma case_card_one {a p q b : ℕ}
     exact hq.not_dvd_one ((sigmaPP_coprime q b).gcd_eq_one ▸ Nat.dvd_gcd hqd (dvd_refl q))
   rw [hwq0, pow_zero, mul_one] at hsq_eq
   -- 由 2-adic 赋值推出 u + v = 2
-  have heq' : 2 ^ 2 * p ^ 2 * q ^ 2 = (2 ^ (a + 1) - 1) * 2 ^ (u + v) * p ^ z * q ^ w := by
-    calc 2 ^ 2 * p ^ 2 * q ^ 2 = 4 * p ^ 2 * q ^ 2 := by ring
-      _ = (2 ^ (a + 1) - 1) * (p + 1) * sigmaPP q b := heq
-      _ = (2 ^ (a + 1) - 1) * (2 ^ u * q ^ w) * (2 ^ v * p ^ z) := by rw [hp1_eq, hsq_eq]
-      _ = (2 ^ (a + 1) - 1) * (2 ^ u * 2 ^ v) * p ^ z * q ^ w := by ring
-      _ = (2 ^ (a + 1) - 1) * 2 ^ (u + v) * p ^ z * q ^ w := by rw [← pow_add]
+  have heq' : 2 ^ 2 * p ^ 2 * q ^ 2 = (2 ^ (a + 1) - 1) * 2 ^ (u + v) * p ^ z * q ^ w := by grind
   have huv : u + v = 2 := by
     have hf := congrArg (fun t => t.factorization 2) heq'
     have hne1 : 2 ^ (a + 1) - 1 ≠ 0 := by omega
@@ -423,8 +370,8 @@ lemma case_card_one {a p q b : ℕ}
     have hpz_odd : p ^ z % 2 = 1 := by rw [Nat.pow_mod, hp_odd]; simp
     have hv1 : v = 0 ∨ v = 1 := by omega
     rcases hv1 with rfl | rfl
-    · simp only [pow_zero, one_mul] at hmod; omega
-    · simp only [pow_one] at hmod; omega
+    · grind
+    · grind
   -- 排除 p = 3
   by_cases hp3eq : p = 3
   · subst hp3eq
@@ -434,16 +381,14 @@ lemma case_card_one {a p q b : ℕ}
       have h2u : 2 ≤ 2 ^ u := le_trans (by omega) (Nat.pow_le_pow_right (by omega) hu1)
       nlinarith
     rw [hw0, pow_zero, mul_one] at hp1_eq
-    have hu2eq : u = 2 := by
-      have : u = 1 ∨ u = 2 := by omega
-      rcases this with rfl | rfl <;> omega
+    have hu2eq : u = 2 := by grind
     have hv0 : v = 0 := by omega
     have hb2 : 2 ≤ b := by omega
     have hsq_ge : 3 ^ 2 < sigmaPP q b := by
       have hq5 : 5 ≤ q := by omega
       calc 3 ^ 2 < q ^ 2 := by nlinarith
         _ ≤ q ^ b := Nat.pow_le_pow_right (by omega) hb2
-        _ < sigmaPP q b := sigmaPP_gt_pow (by omega) hb
+        _ < sigmaPP q b := sigmaPP_gt_pow hb
     rw [hsq_eq, hv0, pow_zero, one_mul] at hsq_ge
     have : 3 ^ z ≤ 3 ^ 2 := Nat.pow_le_pow_right (by omega) hz2
     omega
@@ -453,19 +398,14 @@ lemma case_card_one {a p q b : ℕ}
     by_contra h
     have hw0 : w = 0 := by omega
     rw [hw0, pow_zero, mul_one] at hp1_eq
-    have : 2 ^ u ≤ 4 := by
-      have : 2 ^ u ≤ 2 ^ 2 := Nat.pow_le_pow_right (by omega) hu2
-      omega
+    have : 2 ^ u ≤ 4 := by grind
     omega
   have hz1 : 1 ≤ z := by
     by_contra h
     have hz0 : z = 0 := by omega
     rw [hz0, pow_zero, mul_one] at hsq_eq
-    have hlt : q ^ b < 2 ^ v := hsq_eq ▸ sigmaPP_gt_pow (by omega) hb
-    have h2v : 2 ^ v ≤ 2 := by
-      have : v ≤ 1 := by omega
-      have : 2 ^ v ≤ 2 ^ 1 := Nat.pow_le_pow_right (by omega) this
-      omega
+    have hlt : q ^ b < 2 ^ v := hsq_eq ▸ sigmaPP_gt_pow hb
+    have h2v : 2 ^ v ≤ 2 := by grind
     have hqb : 3 ≤ q ^ b := le_trans hq3 (le_self_pow₀ (by omega) (by omega))
     omega
   -- 证明 b > z * w
@@ -479,17 +419,10 @@ lemma case_card_one {a p q b : ℕ}
         _ ≤ (6 * p) ^ z := Nat.pow_le_pow_left (by linarith) z
         _ = 6 ^ z * p ^ z := mul_pow 6 p z
     have hpow_lt : q ^ (z * w) < q ^ b := by
-      have hcoeff : 3 * 6 ^ z < 2 * 2 ^ v * (5 * 2 ^ u) ^ z := by
-        have h2u : 2 ≤ 2 ^ u := by simpa using Nat.pow_le_pow_right (by omega : 0 < 2) hu1
-        have h2v : 1 ≤ 2 ^ v := Nat.one_le_pow v 2 (by omega)
-        have hz12 : z = 1 ∨ z = 2 := by omega
-        rcases hz12 with rfl | rfl
-        · nlinarith only [h2u, h2v]
-        · nlinarith only [h2u, h2v]
+      have hcoeff : 3 * 6 ^ z < 2 * 2 ^ v * (5 * 2 ^ u) ^ z := by grind
       have hmul : 3 * 6 ^ z * q ^ (z * w) < 3 * 6 ^ z * q ^ b := by
         calc 3 * 6 ^ z * q ^ (z * w)
-            < 2 * 2 ^ v * (5 * 2 ^ u) ^ z * q ^ (z * w) := by
-              exact Nat.mul_lt_mul_of_pos_right hcoeff (by positivity)
+            < 2 * 2 ^ v * (5 * 2 ^ u) ^ z * q ^ (z * w) := by grind
           _ = 2 * 2 ^ v * ((5 * 2 ^ u) ^ z * q ^ (z * w)) := by ring
           _ ≤ 2 * 2 ^ v * (6 ^ z * p ^ z) := Nat.mul_le_mul_left _ h6pz
           _ = 6 ^ z * (2 * (2 ^ v * p ^ z)) := by ring
@@ -500,7 +433,7 @@ lemma case_card_one {a p q b : ℕ}
     omega
   -- 证明 q^(b - z*w) < 2^(v + u*z) ≤ 16，故 q < 16 且 b ≤ 6
   have hqA_lt : q ^ (b - z * w) < 2 ^ (v + u * z) := by
-    have hgt := sigmaPP_gt_pow (by omega : 2 ≤ q) hb
+    have hgt := sigmaPP_gt_pow hb (by omega : 2 ≤ q)
     rw [hsq_eq] at hgt
     have hp_lt : p < 2 ^ u * q ^ w := by omega
     have hpz_lt : p ^ z < (2 ^ u) ^ z * q ^ (z * w) := by
@@ -651,7 +584,6 @@ def checkAllTuples : Bool :=
     ) 0 (3 - u)
   ) 1 2
 
-set_option maxRecDepth 200000 in
 lemma checkAllTuples_ok : checkAllTuples = true := by decide +kernel
 
 lemma checkAllTuples_spec {u v l w t d e z s A C : ℕ}
@@ -673,13 +605,7 @@ lemma checkAllTuples_spec {u v l w t d e z s A C : ℕ}
   have h7 := allRangeAux_spec _ 0 3 z h6 (by omega) (by omega)
   have h8 := allRangeAux_spec _ 0 (3 - z) s h7 (by omega) (by omega)
   have hcond_f : ((z + s == 2 && w + t == 2 && d + e == 2) ||
-      (w == 0 && d == 0) || (z == 0 && e == 0) || (s == 0 && t == 0)) = false := by
-    simp only [Bool.or_eq_false_iff, Bool.and_eq_false_iff, beq_eq_false_iff_ne]
-    refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
-    · by_contra h; push Not at h; exact hnot_all2 ⟨h.1.1, h.1.2, h.2⟩
-    · by_contra h; push Not at h; exact hwd h
-    · by_contra h; push Not at h; exact hze h
-    · by_contra h; push Not at h; exact hst h
+      (w == 0 && d == 0) || (z == 0 && e == 0) || (s == 0 && t == 0)) = false := by grind
   rw [hcond_f] at h8
   simp only [Bool.false_eq_true, ite_false] at h8
   have h9 := allRangeAux_spec _ 1 15 A h8 (by omega) (by omega)
@@ -1005,17 +931,15 @@ lemma case_card_two_p3 {a q r b c : ℕ}
   have hb2 : 2 ≤ b := by have := sigmaPP_mod_two hq_odd b; omega
   have hc2 : 2 ≤ c := by have := sigmaPP_mod_two hr_odd c; omega
   have hsq_gt : q ^ 2 < sigmaPP q b :=
-    lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hb2) (sigmaPP_gt_pow (by omega) hb)
+    lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hb2) (sigmaPP_gt_pow hb)
   have hsr_gt : r ^ 2 < sigmaPP r c :=
-    lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hc2) (sigmaPP_gt_pow (by omega) hc)
+    lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hc2) (sigmaPP_gt_pow hc)
   -- 推出 2^(a+1) - 1 < 9，结合 a ≥ 2 唯一得到 a = 2，即 2^(a+1) - 1 = 7
   have hMlt9 : 2 ^ (a + 1) - 1 < 9 := by
     have h1 : (2 ^ (a + 1) - 1) * (q ^ 2 * r ^ 2) < 9 * (q ^ 2 * r ^ 2) := by
       have hprod : q ^ 2 * r ^ 2 < sigmaPP q b * sigmaPP r c :=
         Nat.mul_lt_mul_of_lt_of_lt hsq_gt hsr_gt
-      have hMpos : 0 < 2 ^ (a + 1) - 1 := by
-        have : 2 ^ 3 ≤ 2 ^ (a + 1) := Nat.pow_le_pow_right (by omega) (by omega)
-        omega
+      have hMpos : 0 < 2 ^ (a + 1) - 1 := by grind
       calc (2 ^ (a + 1) - 1) * (q ^ 2 * r ^ 2)
           < (2 ^ (a + 1) - 1) * (sigmaPP q b * sigmaPP r c) :=
             Nat.mul_lt_mul_of_pos_left hprod hMpos
@@ -1046,9 +970,9 @@ lemma case_card_two_p3 {a q r b c : ℕ}
       by_contra h
       have hey3 : 3 ≤ ey := by omega
       have h73 : 7 ^ 3 < sigmaPP 7 ey :=
-        lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hey3) (sigmaPP_gt_pow (by omega) (by omega))
+        lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hey3) (sigmaPP_gt_pow (by omega))
       have hx2 : x ^ 2 < sigmaPP x ex :=
-        lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hex2) (sigmaPP_gt_pow (by omega) (by omega))
+        lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hex2) (sigmaPP_gt_pow (by omega))
       nlinarith
     subst hey_eq
     have h57 : sigmaPP 7 2 = 57 := by decide
@@ -1058,7 +982,7 @@ lemma case_card_two_p3 {a q r b c : ℕ}
       by_contra h
       have hex3 : 3 ≤ ex := by omega
       have hx3 : x ^ 3 < sigmaPP x ex :=
-        lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hex3) (sigmaPP_gt_pow (by omega) (by omega))
+        lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hex3) (sigmaPP_gt_pow (by omega))
       nlinarith
     subst hex_eq
     have hsig2 : sigmaPP x 2 = x ^ 2 + x + 1 := by simp [sigmaPP]; ring
@@ -1069,8 +993,8 @@ lemma case_card_two_p3 {a q r b c : ℕ}
     · nlinarith only [hquad, hle]
     · nlinarith only [hquad, hge]
   rcases h7qr with rfl | rfl
-  · exact hkill hr5 hc2 hb2 heq7
-  · exact hkill hq5 hb2 hc2 (by linarith)
+  · grind
+  · grind
 
 /-- |S| = 2 一般情形。 -/
 lemma case_card_two {a p q r b c : ℕ}
@@ -1215,7 +1139,7 @@ lemma case_card_two {a p q r b c : ℕ}
   have hze : ¬(z = 0 ∧ e = 0) := by
     rintro ⟨rfl, rfl⟩
     simp only [pow_zero, mul_one] at hsq_eq
-    have hlt := hsq_eq ▸ sigmaPP_gt_pow (by omega : 2 ≤ q) hb
+    have hlt := hsq_eq ▸ sigmaPP_gt_pow hb (by omega : 2 ≤ q)
     have hqb : 3 ≤ q ^ b := le_trans hq3 (le_self_pow₀ (by omega) (by omega))
     have h2v : 2 ^ v ≤ 2 := by
       calc 2 ^ v ≤ 2 ^ 1 := Nat.pow_le_pow_right (by omega) (by omega)
@@ -1224,7 +1148,7 @@ lemma case_card_two {a p q r b c : ℕ}
   have hst : ¬(s = 0 ∧ t = 0) := by
     rintro ⟨rfl, rfl⟩
     simp only [pow_zero, mul_one] at hsr_eq
-    have hlt := hsr_eq ▸ sigmaPP_gt_pow (by omega : 2 ≤ r) hc
+    have hlt := hsr_eq ▸ sigmaPP_gt_pow hc (by omega : 2 ≤ r)
     have hrc : 3 ≤ r ^ c := le_trans hr3 (le_self_pow₀ (by omega) (by omega))
     have h2l : 2 ^ l ≤ 2 := by
       calc 2 ^ l ≤ 2 ^ 1 := Nat.pow_le_pow_right (by omega) (by omega)
@@ -1357,7 +1281,7 @@ lemma case_card_two {a p q r b c : ℕ}
     exact Nat.lt_of_mul_lt_mul_right h'
   have hp_lt : p < 2 ^ u * q ^ w * r ^ d := by omega
   have huq : q ^ A < 2 ^ (v + u * z) * r ^ (z * d + e) := by
-    have hgt := hsq_eq ▸ sigmaPP_gt_pow (by omega : 2 ≤ q) hb
+    have hgt := hsq_eq ▸ sigmaPP_gt_pow hb (by omega : 2 ≤ q)
     have hpz_le : p ^ z ≤ (2 ^ u) ^ z * q ^ (z * w) * r ^ (z * d) := by
       calc p ^ z ≤ (2 ^ u * q ^ w * r ^ d) ^ z := Nat.pow_le_pow_left (le_of_lt hp_lt) z
         _ = (2 ^ u) ^ z * q ^ (z * w) * r ^ (z * d) := by
@@ -1371,7 +1295,7 @@ lemma case_card_two {a p q r b c : ℕ}
             rw [pow_add, pow_add, pow_mul]; ring
     exact Nat.lt_of_mul_lt_mul_right hmul
   have hur : r ^ C < 2 ^ (l + u * s) * q ^ (s * w + t) := by
-    have hgt := hsr_eq ▸ sigmaPP_gt_pow (by omega : 2 ≤ r) hc
+    have hgt := hsr_eq ▸ sigmaPP_gt_pow hc (by omega : 2 ≤ r)
     have hps_le : p ^ s ≤ (2 ^ u) ^ s * q ^ (s * w) * r ^ (s * d) := by
       calc p ^ s ≤ (2 ^ u * q ^ w * r ^ d) ^ s := Nat.pow_le_pow_left (le_of_lt hp_lt) s
         _ = (2 ^ u) ^ s * q ^ (s * w) * r ^ (s * d) := by

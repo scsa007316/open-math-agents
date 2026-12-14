@@ -14,6 +14,8 @@ import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.RingTheory.Polynomial.Chebyshev
 import Mathlib.RingTheory.LaurentSeries
+set_option maxHeartbeats 1500000 in
+section
 
 -- The rational-certificate strategy and the polynomial recurrence and moment
 -- lemmas are adapted from Claude's proofs for A336981 and A336982.
@@ -73,8 +75,7 @@ lemma coeff_sym1 (b c : ℤ) (n : ℕ) :
   simp only [coeff_quad_mul, coeff_C_mul, coeff_lin_mul, coeff_X_mul_derivative] at h
   push_cast at h
   have h2 : ((n : ℤ) + 2) * (((X ^ 2 + C b * X + C c : ℤ[X]) ^ (n + 1)).coeff n -
-      c * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (n + 1)).coeff (n + 2)) = 0 := by
-    linear_combination (-1 : ℤ) * h
+      c * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (n + 1)).coeff (n + 2)) = 0 := by grind
   have hn : ((n : ℤ) + 2) ≠ 0 := by positivity
   rcases mul_eq_zero.mp h2 with h3 | h3
   · exact absurd h3 hn
@@ -96,29 +97,6 @@ lemma coeff_down (b c : ℤ) (n m : ℕ) :
   have h := congrArg (fun p => p.coeff m) key
   simp only [coeff_C_mul, coeff_add, coeff_sub, coeff_X_mul_derivative, coeff_derivative] at h
   linear_combination h
-
-lemma T_zero (b c : ℤ) : ((X ^ 2 + C b * X + C c : ℤ[X]) ^ 0).coeff 0 = 1 := by
-  simp
-
-lemma T_one (b c : ℤ) : ((X ^ 2 + C b * X + C c : ℤ[X]) ^ 1).coeff 1 = b := by
-  show ((X ^ 2 + C b * X + C c : ℤ[X]) ^ 1).coeff 1 = b
-  rw [pow_one, coeff_add, coeff_add, coeff_X_pow, coeff_C_mul, coeff_X_one, coeff_C]
-  norm_num
-
-/-- 2 c [x^(n+1)] f^n = T_(n+1) - b T_n. -/
-lemma T_half_up (b c : ℤ) (n : ℕ) :
-    2 * c * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ n).coeff (n + 1) = ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (n + 1)).coeff (n + 1) - b * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ n).coeff n := by
-  cases n with
-  | zero =>
-    rw [T_one, T_zero]
-    simp [coeff_one]
-  | succ k =>
-    have hU := coeff_up b c (k + 1) k
-    have hS := coeff_sym1 b c k
-    show 2 * c * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (k + 1)).coeff (k + 2) =
-      ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (k + 1 + 1)).coeff (k + 2) -
-        b * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (k + 1)).coeff (k + 1)
-    linear_combination (-1 : ℤ) * hU - hS
 
 /-- 2 [x^n] f^(n+1) = T_(n+2) - b T_(n+1). -/
 lemma T_half_low (b c : ℤ) (n : ℕ) :
@@ -152,8 +130,7 @@ lemma coeff_pair (j m : ℕ) (hm : m ≤ j) :
   · intro l hl hne
     have hh : 2 * m ≠ 2 * l := by omega
     simp [← pow_mul, coeff_X_pow, hh, Ne.symm hh]
-  · intro h
-    exact (h (Finset.mem_range.mpr (by omega))).elim
+  · grind
 
 lemma coeff_pair_odd (j m : ℕ) (hm : ¬ Even m) :
     ((X ^ 2 + 1 : ℤ[X]) ^ j).coeff m = 0 := by
@@ -270,7 +247,7 @@ lemma coeff_X_mul_pderiv (i : Fin 2) (d : Fin 2 →₀ ℕ) (f : MvPowerSeries (
       · subst hj
         simp
         omega
-      · simp [Finsupp.single_eq_of_ne hj]
+      · grind
     rw [h1]
     simp
 
@@ -319,7 +296,6 @@ lemma coeff_ofNat_mul (d : Fin 2 →₀ ℕ) (n : ℕ) [n.AtLeastTwo] (F : MvPow
   have e : (OfNat.ofNat n : MvPowerSeries (Fin 2) ℤ) = C (OfNat.ofNat n : ℤ) := (map_ofNat C n).symm
   rw [e, coeff_C_mul]
 
-
 lemma coeff_num2 (d : Fin 2 →₀ ℕ) (f : MvPowerSeries (Fin 2) ℤ) :
     coeff d (2 * f) = 2 * coeff d f := coeff_ofNat_mul d 2 f
 
@@ -343,7 +319,6 @@ lemma coeff_num44 (d : Fin 2 →₀ ℕ) (f : MvPowerSeries (Fin 2) ℤ) :
 
 lemma coeff_num210 (d : Fin 2 →₀ ℕ) (f : MvPowerSeries (Fin 2) ℤ) :
     coeff d (210 * f) = 210 * coeff d f := coeff_ofNat_mul d 210 f
-
 
 lemma alt_succ (w : ℕ → ℚ) (n : ℕ) :
     ∑ k ∈ Finset.range (n + 1), w k * (-1) ^ (n + 1 - 1 - k) =
@@ -375,10 +350,7 @@ lemma a_recurrence (n : ℕ) :
   have hdn : 2 * ((n+1 : ℕ) : ℚ) * (Nat.centralBinom (n+1) : ℚ) ≠ 0 := by
     have := Nat.centralBinom_pos (n+1)
     positivity
-  have hnext : a (n+1) * (4 * (2 * (n : ℚ)+1) * (Nat.centralBinom n : ℚ)) = S (n+1) := by
-    rw [show 4*(2*(n : ℚ)+1)*(Nat.centralBinom n : ℚ) =
-      2 * ((n+1 : ℕ) : ℚ) * (Nat.centralBinom (n+1) : ℚ) by push_cast; linear_combination -2 * hc]
-    rw [hd, div_mul_cancel₀ _ hdn]
+  have hnext : a (n+1) * (4 * (2 * (n : ℚ)+1) * (Nat.centralBinom n : ℚ)) = S (n+1) := by grind
   have hprev : a n * (2 * (n : ℚ) * (Nat.centralBinom n : ℚ)) = S n := by
     by_cases h : n = 0
     · subst n; simp [S]
@@ -446,7 +418,6 @@ lemma a_positive (n : ℕ) : 0 < a (n+1) := by
     change 0 < 2 * ((n+1 : ℕ) : ℚ) * (Nat.centralBinom (n+1) : ℚ)
     positivity)
 
-
 section
 variable (ix : ℕ → ℕ → (Fin 2 →₀ ℕ))
 variable (hix : ∀ m k, ix m k = Finsupp.single 0 m + Finsupp.single 1 k)
@@ -486,13 +457,8 @@ lemma pde_b : Db ((1 - 2 * (X 0 * X 1) - 3 * (X 0 * X 1)^2) * xi) =
     · simp only [coeff_u_mul_succ ix hix, coeff_v_mul_succ ix hix, hxi]
       have hr := tri_rec k
       by_cases hkm : k ≤ m
-      · have e3 : m + 1 + 1 - (k + 1 + 1) = m - k := by omega
-        have e4 : m + 1 - (k + 1) = m - k := by omega
-        rw [if_pos (by omega), if_pos (by omega), if_pos hkm, e3, e4]
-        push_cast
-        linear_combination -(Nat.centralBinom (m - k) : ℤ) * hr
-      · rw [if_neg (by omega), if_neg (by omega), if_neg hkm]
-        ring
+      · grind
+      · grind
 
 lemma cb_rec (j : ℕ) : ((j : ℤ) + 1) * (Nat.centralBinom (j + 1) : ℤ) =
     2 * (2 * (j : ℤ) + 1) * (Nat.centralBinom j : ℤ) := by
@@ -520,12 +486,7 @@ lemma pde_a : Da ((1 - 4 * X 0) * xi) = (2 * X 0) * xi := by
         show k + j - k = j by omega]
       push_cast
       linear_combination -(T k : ℤ) * cb_rec j
-    · by_cases h' : k = m + 1
-      · subst k
-        rw [if_pos (by omega), if_neg (by omega)]
-        simp
-      · rw [if_neg (by omega), if_neg h]
-        ring
+    · grind
 
 include hix hDb hxi in
 lemma ibp_b (H : MvPowerSeries (Fin 2) ℤ) (n m : ℕ) :
@@ -556,7 +517,6 @@ lemma ibp_a (G : MvPowerSeries (Fin 2) ℤ) (n k : ℕ) :
   ring
 end
 
-
 section
 variable {R : Type*} [CommRing R]
 
@@ -567,77 +527,44 @@ lemma derivative_inverse {Base : Type*} [CommSemiring Base] [Algebra Base R] (D 
   simp only [smul_eq_mul] at hh
   linear_combination z*hh - (D z)*h
 
-lemma unit_cancel (p z x y : R) (h : p*z=1) (he : p*x=p*y) : x=y := by
-  linear_combination z*he-(x-y)*h
+lemma unit_cancel (p z x y : R) (h : p*z=1) (he : p*x=p*y) : x=y := by grind
 
 end
-
 
 section
 variable {R : Type*} [CommRing R]
 
-set_option maxHeartbeats 1500000 in
 lemma alg_e0 (u v r ip iq ik : R) (hr : u*v = r)
     (hp : (1+r-v)*ip=1) (hq : (1-4*r+4*r^2+3*v+3*v*r)*iq=1) (hk : (1+r)*ik=1) :
-    -6 * ik ^ 2 * r * (-3 * r ^ 2 - 2 * r + 1) - 6 * ik * (1 - r) = ik * (18 * r ^ 2 - 6) := by
-  apply unit_cancel (1+r) _ _ _ hk
-  apply unit_cancel (1+r) _ _ _ hk
-  linear_combination (6 * ik * r * (r + 1) ^ 2 * (3 * r - 1)) * hk
+    -6 * ik ^ 2 * r * (-3 * r ^ 2 - 2 * r + 1) - 6 * ik * (1 - r) = ik * (18 * r ^ 2 - 6) := by grind
 
-set_option maxHeartbeats 1500000 in
 lemma alg_c0 (u v r ip iq ik : R) (hr : u*v = r)
     (hp : (1+r-v)*ip=1) (hq : (1-4*r+4*r^2+3*v+3*v*r)*iq=1) (hk : (1+r)*ik=1) :
-    ik * (18 * r ^ 2 - 6) * (r * u + 4) + 12 * ik * (-3 * r ^ 2 - 2 * r + 1) = ik * (18 * r ^ 3 * u + 36 * r ^ 2 - 6 * r * u - 24 * r - 12) := by
-  ring
+    ik * (18 * r ^ 2 - 6) * (r * u + 4) + 12 * ik * (-3 * r ^ 2 - 2 * r + 1) = ik * (18 * r ^ 3 * u + 36 * r ^ 2 - 6 * r * u - 24 * r - 12) := by grind
 
-set_option maxHeartbeats 1500000 in
 lemma alg_e1 (u v r ip iq ik : R) (hr : u*v = r)
     (hp : (1+r-v)*ip=1) (hq : (1-4*r+4*r^2+3*v+3*v*r)*iq=1) (hk : (1+r)*ik=1) :
-    ip * (1 - r) * (5 * r + 10) + v * (ip * (1 - 2 * u) * (5 * r + 10) + (1 - 4 * u) * (5 * ip ^ 2 * r * v + 10 * ip ^ 2 * v)) + (-3 * r ^ 2 - 2 * r + 1) * (5 * ip ^ 2 * r ^ 2 - 5 * ip ^ 2 * r * v + 10 * ip ^ 2 * r - 10 * ip ^ 2 * v - 5 * ip * r) = ip * (-10 * r - 10) * (3 * r - 1) := by
-  apply unit_cancel (1+r-v) _ _ _ hp
-  apply unit_cancel (1+r-v) _ _ _ hp
-  linear_combination (-5 * (r + 2) * (3 * ip * r ^ 4 - 6 * ip * r ^ 3 * v + 5 * ip * r ^ 3 + 3 * ip * r ^ 2 * v ^ 2 - 7 * ip * r ^ 2 * v + ip * r ^ 2 + 4 * ip * r * u * v ^ 2 + ip * r * v ^ 2 - ip * r - 4 * ip * u * v ^ 3 + 4 * ip * u * v ^ 2 + ip * v ^ 3 - 2 * ip * v ^ 2 + ip * v - 2 * r ^ 2 + 2 * r * u * v - 2 * r * v - 2 * r + 2 * u * v ^ 2 + 2 * u * v)) * hp + (-10 * (r + 2) * (r + v + 1)) * hr
+    ip * (1 - r) * (5 * r + 10) + v * (ip * (1 - 2 * u) * (5 * r + 10) + (1 - 4 * u) * (5 * ip ^ 2 * r * v + 10 * ip ^ 2 * v)) + (-3 * r ^ 2 - 2 * r + 1) * (5 * ip ^ 2 * r ^ 2 - 5 * ip ^ 2 * r * v + 10 * ip ^ 2 * r - 10 * ip ^ 2 * v - 5 * ip * r) = ip * (-10 * r - 10) * (3 * r - 1) := by grind
 
-set_option maxHeartbeats 1500000 in
 lemma alg_c1 (u v r ip iq ik : R) (hr : u*v = r)
     (hp : (1+r-v)*ip=1) (hq : (1-4*r+4*r^2+3*v+3*v*r)*iq=1) (hk : (1+r)*ik=1) :
-    -2 * ip * v * (1 - 4 * u) * (5 * r + 10) + ip * (-10 * r - 10) * (3 * r - 1) * (r * u + 4) - 2 * ip * (5 * r + 10) * (-3 * r ^ 2 - 2 * r + 1) = -30 * r ^ 2 * u + 10 * r * u + 10 * r + 20 := by
-  apply unit_cancel (1+r-v) _ _ _ hp
-  linear_combination (-10 * (3 * r ^ 3 * u - 3 * r ^ 3 + 2 * r ^ 2 * u + 4 * r ^ 2 - 4 * r * u * v - r * u + r * v + 5 * r - 8 * u * v + 2 * v - 2)) * hp + (-10 * (r + 1) * (3 * r - 8)) * hr
+    -2 * ip * v * (1 - 4 * u) * (5 * r + 10) + ip * (-10 * r - 10) * (3 * r - 1) * (r * u + 4) - 2 * ip * (5 * r + 10) * (-3 * r ^ 2 - 2 * r + 1) = -30 * r ^ 2 * u + 10 * r * u + 10 * r + 20 := by grind
 
-set_option maxHeartbeats 1500000 in
 lemma alg_e2 (u v r ip iq ik : R) (hr : u*v = r)
     (hp : (1+r-v)*ip=1) (hq : (1-4*r+4*r^2+3*v+3*v*r)*iq=1) (hk : (1+r)*ik=1) :
-    ik * iq * (1 - 2 * r) * (1 - r) * (2 * r - 4) * (4 * r + 1) + v * (iq * (1 - 3 * r) * (1 - 2 * u) * (12 - 6 * r) + (1 - 4 * u) * (-54 * iq ^ 2 * r ^ 3 * v + 72 * iq ^ 2 * r ^ 2 * v + 90 * iq ^ 2 * r * v - 36 * iq ^ 2 * v)) + (-3 * r ^ 2 - 2 * r + 1) * (-16 * ik ^ 2 * iq * r ^ 4 + 36 * ik ^ 2 * iq * r ^ 3 - 6 * ik ^ 2 * iq * r ^ 2 - 4 * ik ^ 2 * iq * r - 128 * ik * iq ^ 2 * r ^ 5 - 96 * ik * iq ^ 2 * r ^ 4 * v + 352 * ik * iq ^ 2 * r ^ 4 + 168 * ik * iq ^ 2 * r ^ 3 * v - 192 * ik * iq ^ 2 * r ^ 3 + 72 * ik * iq ^ 2 * r ^ 2 * v - 8 * ik * iq ^ 2 * r ^ 2 - 42 * ik * iq ^ 2 * r * v + 16 * ik * iq ^ 2 * r - 12 * ik * iq ^ 2 * v + 48 * ik * iq * r ^ 3 - 72 * ik * iq * r ^ 2 + 6 * ik * iq * r) = -4 * ik * iq * (2 * r - 1) ^ 2 * (2 * r + 1) * (4 * r + 1) := by
-  apply unit_cancel (1-4*r+4*r^2+3*v+3*v*r) _ _ _ hq
-  apply unit_cancel (1-4*r+4*r^2+3*v+3*v*r) _ _ _ hq
-  apply unit_cancel (1+r) _ _ _ hk
-  apply unit_cancel (1+r) _ _ _ hk
-  linear_combination (2 * (r - 2) * (r + 1) ^ 2 * (3 * r - 1) * (32 * ik ^ 2 * r ^ 6 + 24 * ik ^ 2 * r ^ 5 * v - 8 * ik ^ 2 * r ^ 5 + 42 * ik ^ 2 * r ^ 4 * v - 28 * ik ^ 2 * r ^ 4 + 9 * ik ^ 2 * r ^ 3 * v + 14 * ik ^ 2 * r ^ 3 - 12 * ik ^ 2 * r ^ 2 * v + ik ^ 2 * r ^ 2 - 3 * ik ^ 2 * r * v - ik ^ 2 * r + 256 * ik * iq * r ^ 7 + 384 * ik * iq * r ^ 6 * v - 192 * ik * iq * r ^ 6 + 144 * ik * iq * r ^ 5 * v ^ 2 + 288 * ik * iq * r ^ 5 * v - 192 * ik * iq * r ^ 5 + 324 * ik * iq * r ^ 4 * v ^ 2 - 288 * ik * iq * r ^ 4 * v + 224 * ik * iq * r ^ 4 + 180 * ik * iq * r ^ 3 * v ^ 2 - 132 * ik * iq * r ^ 3 * v - 48 * ik * iq * r ^ 3 - 45 * ik * iq * r ^ 2 * v ^ 2 + 72 * ik * iq * r ^ 2 * v - 12 * ik * iq * r ^ 2 - 54 * ik * iq * r * v ^ 2 + 9 * ik * iq * r * v + 4 * ik * iq * r - 9 * ik * iq * v ^ 2 - 3 * ik * iq * v - 32 * ik * r ^ 5 - 24 * ik * r ^ 4 * v + 64 * ik * r ^ 4 - 48 * ik * r ^ 3 * v - 12 * ik * r ^ 3 - 27 * ik * r ^ 2 * v - 20 * ik * r ^ 2 - 6 * ik * r * v + 7 * ik * r - 3 * ik * v + 144 * iq * r ^ 3 * u * v ^ 2 - 36 * iq * r ^ 3 * v ^ 2 + 108 * iq * r ^ 2 * u * v ^ 3 - 27 * iq * r ^ 2 * v ^ 3 + 216 * iq * r * u * v ^ 3 - 108 * iq * r * u * v ^ 2 - 54 * iq * r * v ^ 3 + 27 * iq * r * v ^ 2 + 108 * iq * u * v ^ 3 + 36 * iq * u * v ^ 2 - 27 * iq * v ^ 3 - 9 * iq * v ^ 2 - 24 * r ^ 2 * u * v + 12 * r ^ 2 * v + 18 * r * u * v ^ 2 + 24 * r * u * v - 12 * r * v + 18 * u * v ^ 2 - 6 * u * v + 3 * v)) * hq + (2 * (r - 2) * (r + 1) ^ 2 * (3 * r - 1) * (32 * ik * r ^ 5 + 24 * ik * r ^ 4 * v - 40 * ik * r ^ 4 + 18 * ik * r ^ 3 * v + 12 * ik * r ^ 3 - 9 * ik * r ^ 2 * v + 2 * ik * r ^ 2 - 3 * ik * r * v - ik * r + 24 * r ^ 3 - 30 * r ^ 2 * v - 24 * r ^ 2 - 6 * r * v + 6 * r - 3 * v)) * hk + (-12 * (r - 2) * (r + 1) ^ 2 * (3 * r - 1) * (4 * r ^ 2 - 3 * r * v - 4 * r - 3 * v + 1)) * hr
+    ik * iq * (1 - 2 * r) * (1 - r) * (2 * r - 4) * (4 * r + 1) + v * (iq * (1 - 3 * r) * (1 - 2 * u) * (12 - 6 * r) + (1 - 4 * u) * (-54 * iq ^ 2 * r ^ 3 * v + 72 * iq ^ 2 * r ^ 2 * v + 90 * iq ^ 2 * r * v - 36 * iq ^ 2 * v)) + (-3 * r ^ 2 - 2 * r + 1) * (-16 * ik ^ 2 * iq * r ^ 4 + 36 * ik ^ 2 * iq * r ^ 3 - 6 * ik ^ 2 * iq * r ^ 2 - 4 * ik ^ 2 * iq * r - 128 * ik * iq ^ 2 * r ^ 5 - 96 * ik * iq ^ 2 * r ^ 4 * v + 352 * ik * iq ^ 2 * r ^ 4 + 168 * ik * iq ^ 2 * r ^ 3 * v - 192 * ik * iq ^ 2 * r ^ 3 + 72 * ik * iq ^ 2 * r ^ 2 * v - 8 * ik * iq ^ 2 * r ^ 2 - 42 * ik * iq ^ 2 * r * v + 16 * ik * iq ^ 2 * r - 12 * ik * iq ^ 2 * v + 48 * ik * iq * r ^ 3 - 72 * ik * iq * r ^ 2 + 6 * ik * iq * r) = -4 * ik * iq * (2 * r - 1) ^ 2 * (2 * r + 1) * (4 * r + 1) := by grind
 
-set_option maxHeartbeats 1500000 in
 lemma alg_c2 (u v r ip iq ik : R) (hr : u*v = r)
     (hp : (1+r-v)*ip=1) (hq : (1-4*r+4*r^2+3*v+3*v*r)*iq=1) (hk : (1+r)*ik=1) :
-    -2 * ik * iq * (1 - 2 * r) * (2 * r - 4) * (4 * r + 1) * (-3 * r ^ 2 - 2 * r + 1) - 4 * ik * iq * (2 * r - 1) ^ 2 * (2 * r + 1) * (4 * r + 1) * (r * u + 4) - 2 * iq * v * (1 - 3 * r) * (1 - 4 * u) * (12 - 6 * r) = ik * (-32 * r ^ 3 * u - 24 * r ^ 2 * u - 12 * r ^ 2 - 4 * r * u + 28 * r - 8) := by
-  apply unit_cancel (1-4*r+4*r^2+3*v+3*v*r) _ _ _ hq
-  apply unit_cancel (1+r) _ _ _ hk
-  linear_combination (-4 * (r + 1) * (32 * ik * r ^ 5 * u + 24 * ik * r ^ 5 - 8 * ik * r ^ 4 * u + 90 * ik * r ^ 4 - 12 * ik * r ^ 3 * u - 67 * ik * r ^ 3 + 2 * ik * r ^ 2 * u - 18 * ik * r ^ 2 + ik * r * u + 9 * ik * r + 2 * ik - 36 * r ^ 2 * u * v + 9 * r ^ 2 * v + 84 * r * u * v - 21 * r * v - 24 * u * v + 6 * v)) * hq + (-12 * (r + 1) * (8 * r ^ 4 - 8 * r ^ 3 * u * v + 18 * r ^ 3 - 6 * r ^ 2 * u * v - 3 * r ^ 2 * v - 27 * r ^ 2 - r * u * v + 7 * r * v + 8 * r - 2 * v)) * hk + (12 * (r + 1) * (2 * r - 1) * (4 * r ^ 2 + 11 * r - 8)) * hr
+    -2 * ik * iq * (1 - 2 * r) * (2 * r - 4) * (4 * r + 1) * (-3 * r ^ 2 - 2 * r + 1) - 4 * ik * iq * (2 * r - 1) ^ 2 * (2 * r + 1) * (4 * r + 1) * (r * u + 4) - 2 * iq * v * (1 - 3 * r) * (1 - 4 * u) * (12 - 6 * r) = ik * (-32 * r ^ 3 * u - 24 * r ^ 2 * u - 12 * r ^ 2 - 4 * r * u + 28 * r - 8) := by grind
 
-set_option maxHeartbeats 1500000 in
 lemma alg_J (u v r ip iq ik : R) (hr : u*v = r)
     (hp : (1+r-v)*ip=1) (hq : (1-4*r+4*r^2+3*v+3*v*r)*iq=1) (hk : (1+r)*ik=1) :
-    -4 * ik * iq * (2 * r - 1) ^ 2 * (2 * r + 1) * (4 * r + 1) + ik * (18 * r ^ 2 - 6) + ip * (-10 * r - 10) * (3 * r - 1) + 44 * r = 2 * v * (ip * (-20 * r + 5 * v) - iq * (-24 * r ^ 2 + 18 * r * v - 60 * r + 18 * v) + 11) := by
-  apply unit_cancel (1+r-v) _ _ _ hp
-  apply unit_cancel (1-4*r+4*r^2+3*v+3*v*r) _ _ _ hq
-  apply unit_cancel (1+r) _ _ _ hk
-  linear_combination (-10 * (r + 1) * (r - v + 1) * (3 * r - v - 1) * (4 * r ^ 2 + 3 * r * v - 4 * r + 3 * v + 1)) * hp + (-4 * (r + 1) * (r - v + 1) * (32 * ik * r ^ 4 - 8 * ik * r ^ 3 - 12 * ik * r ^ 2 + 2 * ik * r + ik + 12 * r ^ 2 * v - 9 * r * v ^ 2 + 30 * r * v - 9 * v ^ 2)) * hq + (-2 * (r + 1) * (r - v + 1) * (28 * r ^ 3 - 27 * r ^ 2 * v - 8 * r ^ 2 - 13 * r + 9 * v + 5)) * hk
+    -4 * ik * iq * (2 * r - 1) ^ 2 * (2 * r + 1) * (4 * r + 1) + ik * (18 * r ^ 2 - 6) + ip * (-10 * r - 10) * (3 * r - 1) + 44 * r = 2 * v * (ip * (-20 * r + 5 * v) - iq * (-24 * r ^ 2 + 18 * r * v - 60 * r + 18 * v) + 11) := by grind
 
-set_option maxHeartbeats 1500000 in
 lemma alg_rhs (u v r ip iq ik : R) (hr : u*v = r)
     (hp : (1+r-v)*ip=1) (hq : (1-4*r+4*r^2+3*v+3*v*r)*iq=1) (hk : (1+r)*ik=1) :
-    ik * (18 * r ^ 3 * u + 36 * r ^ 2 - 6 * r * u - 24 * r - 12) + ik * (-32 * r ^ 3 * u - 24 * r ^ 2 * u - 12 * r ^ 2 - 4 * r * u + 28 * r - 8) - 30 * r ^ 2 * u + 10 * r * u + 44 * r * (r * u + 4) + 10 * r + 20 = 210 * r := by
-  apply unit_cancel (1+r) _ _ _ hk
-  linear_combination (-2 * (r + 1) * (7 * r ^ 2 * u + 5 * r * u - 12 * r + 10)) * hk
+    ik * (18 * r ^ 3 * u + 36 * r ^ 2 - 6 * r * u - 24 * r - 12) + ik * (-32 * r ^ 3 * u - 24 * r ^ 2 * u - 12 * r ^ 2 - 4 * r * u + 28 * r - 8) - 30 * r ^ 2 * u + 10 * r * u + 44 * r * (r * u + 4) + 10 * r + 20 = 210 * r := by grind
 
 variable {Base : Type*} [CommSemiring Base] [Algebra Base R]
 variable (Da Db : Derivation Base R R)
@@ -690,8 +617,7 @@ lemma rational_certificate
     simp [map_add, map_sub, Derivation.leibniz, Derivation.leibniz_pow,
       Da_r, Db_r, Da_v, Db_v, Da_p, Da_q, Db_p, Db_q, Db_k, smul_eq_mul, d2, d3, d4, d5, d6, d10, d12]
     linear_combination alg_e0 u v r ip iq ik hr hp hq hk
-  have c0 : (4+u*r)*(ik * (18 * r ^ 2 - 6)) - 2*(v*(1-4*u)*(0)+(1-2*r-3*r^2)*(-6 * ik)) = ik * (18 * r ^ 3 * u + 36 * r ^ 2 - 6 * r * u - 24 * r - 12) := by
-    linear_combination alg_c0 u v r ip iq ik hr hp hq hk
+  have c0 : (4+u*r)*(ik * (18 * r ^ 2 - 6)) - 2*(v*(1-4*u)*(0)+(1-2*r-3*r^2)*(-6 * ik)) = ik * (18 * r ^ 3 * u + 36 * r ^ 2 - 6 * r * u - 24 * r - 12) := by grind
   have e1 : v*((1-2*u)*(ip * (5 * r + 10))+(1-4*u)*Da (ip * (5 * r + 10))) +
       (1-r)*(ip * (5 * r + 10))+(1-2*r-3*r^2)*Db (ip * (5 * r + 10)) = ip * (-10 * r - 10) * (3 * r - 1) := by
     simp [map_add, map_sub, Derivation.leibniz, Derivation.leibniz_pow,
@@ -716,7 +642,6 @@ lemma rational_certificate
   · linear_combination (4+u*r)*(e0 + e1 + e2) + c0 + c1 + c2 + alg_rhs u v r ip iq ik hr hp hq hk
 
 end
-
 
 section
 variable (ix : ℕ → ℕ → (Fin 2 →₀ ℕ))
@@ -790,8 +715,7 @@ lemma coeff_matches (G H E S : MvPowerSeries (Fin 2) ℤ)
       coeff_r_xi ix hix xi hxi (n+1)
     rw [hsc] at hs
     have hr : (4*((n+1 : ℕ) : ℤ)+2)*coeff d (E*xi) + ((n+1 : ℕ) : ℤ)*coeff (ix (2*n+1) (n+1)) (E*xi) =
-       (210*((n+1 : ℕ) : ℤ)+88)*((T (n+1) : ℤ)*(Nat.centralBinom (n+1) : ℤ)) := by
-      linear_combination ((n+1 : ℕ) : ℤ)*hs+2*hb
+       (210*((n+1 : ℕ) : ℤ)+88)*((T (n+1) : ℤ)*(Nat.centralBinom (n+1) : ℤ)) := by grind
     have hrat : (4*((n+1 : ℕ) : ℚ)+2)*((coeff d (E*xi) : ℤ) : ℚ) + ((n+1 : ℕ) : ℚ) *
         ((coeff (ix (2*n+1) (n+1)) (E*xi) : ℤ) : ℚ) =
        (210*((n+1 : ℕ) : ℚ)+88)*((T (n+1) : ℚ)*(Nat.centralBinom (n+1) : ℚ)) := by exact_mod_cast hr
@@ -815,9 +739,7 @@ lemma J_even (ip iq : MvPowerSeries (Fin 2) ℤ)
       iq*(-24*(X 0*X 1)^2+18*(X 0*X 1)*X 1-60*(X 0*X 1)+18*X 1))*xi) := by
   let r : MvPowerSeries (Fin 2) ℤ := X 0*X 1
   let J0 : MvPowerSeries (Fin 2) ℤ := (11+ip*(-20*r+5*X 1))*xi
-  have he : J0+ X 0*(X 1*J0) - X 1*J0 = xi*11 - 9*(X 0*(X 1*xi)) - 6*(X 1*xi) := by
-    dsimp [J0,r]
-    linear_combination ((-20*(X 0*X 1)+5*X 1)*xi)*hp
+  have he : J0+ X 0*(X 1*J0) - X 1*J0 = xi*11 - 9*(X 0*(X 1*xi)) - 6*(X 1*xi) := by grind
   have hmain (j i : ℕ) (hi : j < i) : (2 : ℤ) ∣ coeff (ix i j) J0 := by
     induction j generalizing i with
     | zero =>
@@ -846,16 +768,13 @@ lemma J_even (ip iq : MvPowerSeries (Fin 2) ℤ)
       refine ⟨11*x - 9*y - 3*coeff (ix (i+1) j) xi-z+w,?_⟩
       linarith
   have hsplit : ((11+ip*(-20*r+5*X 1) - iq*(-24*r^2+18*r*X 1-60*r+18*X 1))*xi) =
-      J0 - 2*(iq*(-12*r^2+9*r*X 1-30*r+9*X 1)*xi) := by
-    dsimp [J0]
-    ring
+      J0 - 2*(iq*(-12*r^2+9*r*X 1-30*r+9*X 1)*xi) := by grind
   change (2 : ℤ) ∣ coeff (ix m k) ((11+ip*(-20*r+5*X 1) -
       iq*(-24*r^2+18*r*X 1-60*r+18*X 1))*xi)
   rw [hsplit,map_sub,coeff_num2]
   exact dvd_sub (hmain k m hm) (dvd_mul_right _ _)
 end
 
-set_option maxHeartbeats 1500000 in
 lemma positive_integer (n : ℕ) : ∃ m : ℕ, 0 < m ∧ a (n+1) = m := by
   let ix (m k : ℕ) : Fin 2 →₀ ℕ := Finsupp.single 0 m + Finsupp.single 1 k
   let xi : MvPowerSeries (Fin 2) ℤ := fun d =>
@@ -895,9 +814,7 @@ lemma positive_integer (n : ℕ) : ∃ m : ℕ, 0 < m ∧ a (n+1) = m := by
   have h := J_even ix (fun _ _ => rfl) xi hxi ip iq hp (2*n+1) n (by omega)
   have h' : (2 : ℤ) ∣ coeff (ix (2*n+1) n) (J*xi) := by
     have hs : J = 11+ip*(-20*(X 0*X 1)+5*X 1)-
-       iq*(-24*(X 0*X 1)^2+18*(X 0*X 1)*X 1-60*(X 0*X 1)+18*X 1) := by
-      dsimp [J,r,v,u]
-      ring
+       iq*(-24*(X 0*X 1)^2+18*(X 0*X 1)*X 1-60*(X 0*X 1)+18*X 1) := by grind
     rwa [hs]
   obtain ⟨z,hz⟩ := h'
   have he : E*xi = 2*(X 1*(J*xi)) := by rw [hJ]; change 2*X 1*J*xi= _; ring
@@ -925,7 +842,6 @@ noncomputable def liftJ : MvPowerSeries (Fin 2) ℤ :=
   let iq := invOfUnit (1 - 4*r + 4*r^2 + 3*v + 3*v*r) (1 : ℤˣ)
   ip*(-20*r+5*v)-iq*(-24*r^2+18*r*v-60*r+18*v)+11
 
-set_option maxHeartbeats 1500000 in
 lemma lift_coefficient (n : ℕ) :
     ((coeff (liftIndex (2*n+1) n) (liftJ * liftMoment) : ℤ) : ℚ) = 2*a (n+1) := by
   let ix (m k : ℕ) : Fin 2 →₀ ℕ := Finsupp.single 0 m + Finsupp.single 1 k
@@ -1257,77 +1173,6 @@ lemma linearGeom_inv {R : Type*} [CommRing R] (a : R) :
   | zero => simp
   | succ n => rw [coeff_succ_X_mul]; simp [pow_succ', coeff_one]
 
-lemma quadraticGeom_inv {R : Type*} [CommRing R] (a b : R) :
-    (1-C (a+b)*X+C (a*b)*X^2) * (linearGeom a * linearGeom b) = 1 := by
-  have h : (1-C (a+b)*X+C (a*b)*X^2 : PowerSeries R) = (1-C a*X)*(1-C b*X) := by
-    rw [map_add, map_mul]
-    ring
-  rw [h, mul_mul_mul_comm, linearGeom_inv, linearGeom_inv, one_mul]
-
-lemma coeff_linearGeom_mul {R : Type*} [CommRing R] (a b : R) (n : ℕ) :
-    coeff n (linearGeom a * linearGeom b) = ∑ i ∈ Finset.range (n+1), a^i*b^(n-i) := by
-  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  simp only [coeff_linearGeom]
-
-lemma coeff_quadratic_inverse {R : Type*} [CommRing R] (a b : R) (n : ℕ)
-    (f : PowerSeries R) (hf : (1-C (a+b)*X+C (a*b)*X^2) * f=1) :
-    coeff n f = ∑ i ∈ Finset.range (n+1), a^i*b^(n-i) := by
-  have he : f = linearGeom a * linearGeom b := by
-    linear_combination (linearGeom a * linearGeom b)*hf - f * (quadraticGeom_inv a b)
-  rw [he, coeff_linearGeom_mul]
-
-lemma quadratic_inverse_prime {R : Type*} [CommRing R] [IsDomain R]
-    (p : ℕ) [Fact p.Prime] [CharP R p] (a b : R) (hab : a ≠ b)
-    (f : PowerSeries R) (hf : (1-C (a+b)*X+C (a*b)*X^2) * f=1) :
-    coeff (p-1) f = (a-b)^(p-1) := by
-  have hp := Fact.out (p := p.Prime)
-  rw [coeff_quadratic_inverse a b _ f hf, show p-1+1=p by have := hp.pos; omega]
-  apply mul_right_cancel₀ (sub_ne_zero.mpr hab)
-  rw [geom_sum₂_mul, ← pow_succ, show p-1+1=p by have := hp.pos; omega, sub_pow_char]
-
-lemma quadratic_inverse_discriminant {R : Type*} [CommRing R] [IsDomain R]
-    (p : ℕ) [Fact p.Prime] [CharP R p] (ho : Odd p) (a b : R) (hab : a ≠ b)
-    (f : PowerSeries R) (hf : (1-C (a+b)*X+C (a*b)*X^2) * f=1) :
-    coeff (p-1) f = ((a+b)^2-4*a*b)^((p-1)/2) := by
-  rw [quadratic_inverse_prime p a b hab f hf, show (a+b)^2-4*a*b=(a-b)^2 by ring, ← pow_mul]
-  have h := Nat.odd_iff.mp ho
-  congr 1
-  omega
-
-def splitB {K : Type*} [Field K] (x : K) : K := 1-2/(1+x)+1/(1+3*x)
-
-lemma splitB_numer {K : Type*} [Field K] (x : K)
-    (h1 : 1+x ≠ 0) (h3 : 1+3*x ≠ 0) :
-    splitB x = x*(3*x-1)/((1+x)*(1+3*x)) := by
-  apply (eq_div_iff (mul_ne_zero h1 h3)).2
-  unfold splitB
-  have e1 := div_mul_cancel₀ (2 : K) h1
-  have e3 := div_mul_cancel₀ (1 : K) h3
-  linear_combination -(1+3*x)*e1 + (1+x)*e3
-
-lemma splitB_mul_parameter {K : Type*} [Field K] (x : K)
-    (h1 : 1+x ≠ 0) (h3 : 1+3*x ≠ 0) :
-    splitB x * (-1-3*x) = -(x*(3*x-1)/(1+x)) := by
-  rw [splitB_numer x h1 h3, show -1-3*x = -(1+3*x) by ring, mul_neg,
-    ← div_div, div_mul_cancel₀ _ h3]
-
-lemma reciprocal_quadratic_factor {K : Type*} [Field K] (x r : K) (hx : x ≠ 0) :
-    1+(3*(x+2+x⁻¹)-4)*r+(3*(x+2+x⁻¹)+4)*r^2 =
-      (1-(-1-3*x)*r)*(1-(-1-3*x⁻¹)*r) := by
-  field_simp
-  ring
-
-lemma reciprocal_quadratic_numer {K : Type*} [Field K] (x r : K)
-    (hx : x ≠ 0) (h1 : 1+x ≠ 0) (h3 : 1+3*x ≠ 0)
-    (hi1 : 1+x⁻¹ ≠ 0) (hi3 : 1+3*x⁻¹ ≠ 0) :
-    splitB x * (-1-3*x)*(1-(-1-3*x⁻¹)*r) +
-      splitB x⁻¹ * (-1-3*x⁻¹)*(1-(-1-3*x)*r) =
-      -((3*(x+2+x⁻¹)-10)+(3*(x+2+x⁻¹)-4)*r) := by
-  have he : 1+x⁻¹ = (1+x)/x := by field_simp; ring
-  rw [splitB_mul_parameter x h1 h3, splitB_mul_parameter x⁻¹ hi1 hi3, he]
-  field_simp [h1,hx]
-  ring
-
 end A181147Lift
 
 namespace A181147Lift
@@ -1474,8 +1319,7 @@ lemma finiteLogLift_cast (p : ℕ) [Fact p.Prime] (x : ZMod p) :
         ((-1 : ZMod p)^j)^2 * (x^(j+1) * (↑(j+1) : ZMod p)⁻¹) := by ring
     _ = _ := by rw [h, one_mul]
 
-lemma cube_pow {R : Type*} [CommRing R] (w : R) (hw : w^2+w+1=0) : w^3=1 := by
-  linear_combination (w-1)*hw
+lemma cube_pow {R : Type*} [CommRing R] (w : R) (hw : w^2+w+1=0) : w^3=1 := by grind
 
 lemma one_sub_cube_pow {R : Type*} [CommRing R] (p : ℕ) (w : R)
     (hw : w^2+w+1=0) (h1 : p % 6 = 1 ∨ p % 6 = 5) :
@@ -1497,20 +1341,6 @@ lemma one_sub_cube_pow {R : Type*} [CommRing R] (p : ℕ) (w : R)
     have hr : p%3=2 := by omega
     rw [hm,hr,if_neg (by decide : (2 : ℕ) ≠ 1)]
     linear_combination -((-3 : R)^m) * (cube_pow w hw)
-
-lemma finiteLogLift_neg_cube {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
-    (p : ℕ) (hp : p.Prime) (ho : Odd p) (w : R) (hw : w^2+w+1=0)
-    (hm : p%3=1 ∨ p%3=2) : finiteLogLift p (-w)=0 := by
-  have h := finiteLogLift_exact p hp ho (-w)
-  rw [ho.neg_pow, show 1 - -w = -(w^2) by linear_combination hw, ho.neg_pow, pow_right_comm,
-    pow_eq_pow_mod p (cube_pow w hw)] at h
-  have hs : 1 + w^(p%3) + (w^(p%3))^2 = 0 := by
-    rcases hm with hm | hm
-    · rw [hm, pow_one]; linear_combination hw
-    · rw [hm]; linear_combination hw + w * (cube_pow w hw)
-  apply mul_left_cancel₀ (Nat.cast_ne_zero.mpr hp.ne_zero : (p : R) ≠ 0)
-  rw [mul_zero]
-  linear_combination h + hs
 
 lemma finiteLogLift_cube {R : Type*} [CommRing R] (p : ℕ) (hp : p.Prime) (ho : Odd p)
     (w : R) (hw : w^2+w+1=0) (hm : p%6=1 ∨ p%6=5) :
@@ -1619,9 +1449,7 @@ lemma cyclotomic_quotients (p : ℕ) [Fact p.Prime] (h3 : 3 < p) :
     rw [hd, ← pow_two, ← Int.cast_pow, hcc]
     simp
   have hg : (p : ℤ)*g=1-c*d := by simpa [g,mul_comm] using Int.ediv_mul_cancel hdvd
-  have he : (3 : ℤ)^(p-1)-1 = (p : ℤ)*(-(g*(1+c*d))) := by
-    rw [← hdd, show (p : ℤ)*(-(g*(1+c*d))) = -((p : ℤ)*g)*(1+c*d) by ring, hg]
-    linear_combination -d^2*hcc
+  have he : (3 : ℤ)^(p-1)-1 = (p : ℤ)*(-(g*(1+c*d))) := by grind
   have hq : (p : ℤ)*q=3^(p-1)-1 := by
     simpa [q,mul_comm] using Int.ediv_mul_cancel (show (p : ℤ) ∣ (3 : ℤ)^(p-1)-1 from ⟨_,he⟩)
   refine ⟨hg,hq,?_⟩
@@ -1631,15 +1459,6 @@ lemma cyclotomic_quotients (p : ℕ) [Fact p.Prime] (h3 : 3 < p) :
   rw [hq']
   push_cast
   rw [hd, ← pow_two, ← Int.cast_pow, hcc, Int.cast_one]
-  ring
-
-lemma assemble_residue (p : ℕ) (chi t P Q c twice : ZMod (p^2))
-    (hc : c = 2) (ht : t = chi * (3 : ZMod (p^2)) ^ (p-1))
-    (hP : P = 1 - chi - chi * ((3 : ZMod (p^2))^(p-1) - 1))
-    (hQ : Q = -2 * chi * ((3 : ZMod (p^2))^(p-1) - 1))
-    (hdecomp : twice = 11 * c * t + 10 * P + 12 * Q) :
-    twice = 2 * (5 + 6 * chi * (2 - (3 : ZMod (p^2))^(p-1))) := by
-  rw [hdecomp, hc, ht, hP, hQ]
   ring
 
 end A181147Lift
@@ -1720,7 +1539,7 @@ lemma finiteLog_coeff (p : ℕ) [Fact p.Prime] (j : ℕ) :
   split_ifs with hj
   · rw [Finset.sum_eq_single j]
     · simp
-    · intro k _ h; simp [Ne.symm h]
+    · grind
     · simp [hj]
   · apply Finset.sum_eq_zero
     intro k hk
@@ -1738,7 +1557,7 @@ lemma log_cube_coeff (p : ℕ) [Fact p.Prime] (j : ℕ) :
 def triWeight (k : ℕ) : ℤ := if 3 ∣ k then -2 else 1
 
 lemma log_cube_coeff_as_inv (p : ℕ) [Fact p.Prime] (h3 : 3 < p) (j : ℕ)
-    (hj : 0 < j) (hj' : j < 2*p) :
+    (hj : 0 < j) (hj' : j < 2*p := by omega) :
     (finiteLogLift p ((X : (ZMod p)[X])^3)).coeff j =
       if 3 ∣ j then (3 : ZMod p)*(j : ZMod p)⁻¹ else 0 := by
   rw [log_cube_coeff]
@@ -1754,10 +1573,10 @@ lemma log_cube_coeff_as_inv (p : ℕ) [Fact p.Prime] (h3 : 3 < p) (j : ℕ)
       rw [← Nat.cast_ofNat, Ne, ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero, Nat.mod_eq_of_lt h3]
       decide
     rw [he,mul_inv_rev, mul_left_comm, mul_inv_cancel₀ hz, mul_one]
-  · rw [if_neg h,if_neg h]
+  · grind
 
 lemma tri_lift_coeff_identity (p : ℕ) [Fact p.Prime] (ho : Odd p) (D : ℤ[X])
-    (hD : tri (X : ℤ[X])^p-tri (X^p)=C (p : ℤ)*D) (j : ℕ) (hj : j < 2*p) :
+    (hD : tri (X : ℤ[X])^p-tri (X^p)=C (p : ℤ)*D) (j : ℕ) (hj : j < 2*p := by omega) :
     let F := finiteLogLift p (X : (ZMod p)[X])
     let G := finiteLogLift p ((X : (ZMod p)[X])^3)
     (D.coeff j : ZMod p) - (if p ≤ j then (D.coeff (j-p) : ZMod p) else 0) =
@@ -1772,20 +1591,20 @@ lemma tri_lift_coeff_identity (p : ℕ) [Fact p.Prime] (ho : Odd p) (D : ℤ[X])
 lemma tri_lift_coeff_low (p : ℕ) [Fact p.Prime] (h3 : 3 < p) (ho : Odd p) (D : ℤ[X])
     (hD : tri (X : ℤ[X])^p-tri (X^p)=C (p : ℤ)*D) (k : ℕ) (hk : 0<k) (hkp : k<p) :
     (D.coeff k : ZMod p) = (triWeight k : ZMod p) * (k : ZMod p)⁻¹ := by
-  have H := tri_lift_coeff_identity p ho D hD k (by omega)
+  have H := tri_lift_coeff_identity p ho D hD k
   simp only [if_neg (not_le.mpr hkp),sub_zero,add_zero] at H
-  rw [H, finiteLog_coeff, if_pos (Finset.mem_Ico.mpr ⟨hk,hkp⟩), log_cube_coeff_as_inv p h3 k hk (by omega)]
+  rw [H, finiteLog_coeff, if_pos (Finset.mem_Ico.mpr ⟨hk,hkp⟩), log_cube_coeff_as_inv p h3 k hk]
   unfold triWeight
   split_ifs <;> push_cast <;> ring
 
 lemma tri_lift_coeff_high (p : ℕ) [Fact p.Prime] (h3 : 3 < p) (ho : Odd p) (D : ℤ[X])
-    (hD : tri (X : ℤ[X])^p-tri (X^p)=C (p : ℤ)*D) (k : ℕ) (hk : 0<k) (hkp : k<p) :
+    (hD : tri (X : ℤ[X])^p-tri (X^p)=C (p : ℤ)*D) (k : ℕ) (hkp : k<p) (hk : 0<k := by omega) :
     (D.coeff (p+k) : ZMod p) = ((triWeight k + triWeight (p+k) : ℤ) : ZMod p)*(k : ZMod p)⁻¹ := by
-  have H := tri_lift_coeff_identity p ho D hD (p+k) (by omega)
+  have H := tri_lift_coeff_identity p ho D hD (p+k)
   simp only [if_pos (by omega : p ≤ p+k),show p+k-p=k by omega] at H
   rw [tri_lift_coeff_low p h3 ho D hD k hk hkp, finiteLog_coeff, finiteLog_coeff,
     if_neg (by rw [Finset.mem_Ico]; omega), if_pos (Finset.mem_Ico.mpr ⟨hk,hkp⟩),
-    log_cube_coeff_as_inv p h3 (p+k) (by omega) (by omega), Nat.cast_add, ZMod.natCast_self, zero_add] at H
+    log_cube_coeff_as_inv p h3 (p+k) (by omega), Nat.cast_add, ZMod.natCast_self, zero_add] at H
   unfold triWeight at H ⊢
   split_ifs at H ⊢ <;> push_cast at H ⊢ <;> linear_combination H
 
@@ -2111,8 +1930,8 @@ lemma tri_pow_pred_coeff (p k : ℕ) (hp : 0<p) :
   have hm := Finset.mem_range.mp hj
   rw [show k-j+1=k+1-j by omega]
 
-lemma tri_lift_coeff_exact (p n : ℕ) (hn0 : n ≠ 0) (hn1 : n ≠ p) (hn2 : n ≠ p*2)
-    (D : ℤ[X]) (hD : tri (Polynomial.X : ℤ[X])^p-tri (Polynomial.X^p)=Polynomial.C (p : ℤ)*D) :
+lemma tri_lift_coeff_exact (p n : ℕ)
+    (D : ℤ[X]) (hD : tri (Polynomial.X : ℤ[X])^p-tri (Polynomial.X^p)=Polynomial.C (p : ℤ)*D) (hn0 : n ≠ 0 := by omega) (hn1 : n ≠ p := by omega) (hn2 : n ≠ p*2 := by omega) :
     (tri (Polynomial.X : ℤ[X])^p).coeff n = (p : ℤ)*D.coeff n := by
   have h := congrArg (fun x : ℤ[X] => x.coeff n) hD
   simp only [Polynomial.coeff_sub,Polynomial.coeff_C_mul] at h
@@ -2136,7 +1955,7 @@ lemma tri_pred_exact (p : ℕ) (hp : 0<p) (D : ℤ[X])
   apply Finset.sum_congr rfl
   intro k hk
   have hm := Finset.mem_Ico.mp hk
-  rw [tri_lift_coeff_exact p k (by omega) (by omega) (by omega) D hD,mul_assoc]
+  rw [tri_lift_coeff_exact p k D hD,mul_assoc]
 
 lemma harmonic_plain_one (p : ℕ) [Fact p.Prime] (h3 : 3<p) :
     (∑ k ∈ Finset.Ico 1 p, (k : ZMod p)⁻¹)=0 := by
@@ -2220,19 +2039,12 @@ lemma coeff_tri_middle (n : ℕ) :
     split_ifs <;> simp
   rw [hfilter]
   apply Finset.sum_bij (fun k _ => k/2)
-  · intro k hk
-    have hl := Finset.mem_range.mp (Finset.mem_filter.mp hk).1
-    exact Finset.mem_range.mpr (by omega)
-  · intro k hk l hl h
-    have h1 := (Finset.mem_filter.mp hk).2
-    have h2 := (Finset.mem_filter.mp hl).2
-    omega
+  · grind
+  · grind
   · intro j hj
     have h := Finset.mem_range.mp hj
     exact ⟨2*j,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),dvd_mul_right _ _⟩,by omega⟩
-  · intro k hk
-    have h := (Finset.mem_filter.mp hk).2
-    rw [show 2*(k/2)=k by omega,mul_comm]
+  · grind
 
 def triDeviation (p : ℕ) (D : ℤ[X]) (s : ℤ) : ℤ :=
   ∑ k ∈ Finset.Ico 1 p, s^k*D.coeff (p+k)*kappa k
@@ -2247,7 +2059,7 @@ lemma triDeviation_mod (p : ℕ) [Fact p.Prime] (h3 : 3<p) (D : ℤ[X]) (s : ℤ
   apply Finset.sum_congr rfl
   intro k hk
   have hm := Finset.mem_Ico.mp hk
-  rw [tri_lift_coeff_high p h3 ho D hD k (by omega) hm.2]
+  rw [tri_lift_coeff_high p h3 ho D hD k hm.2]
   simp only [triHarmonicWeight,Int.cast_mul,Int.cast_add]
   ring
 
@@ -2551,8 +2363,7 @@ lemma trinomial_kernel {R : Type*} [CommRing R] (p : ℕ) (hp : 0<p) (z : R) :
   let g := chebSeries z
   have hInv : (f-y)*g=1 := chebSeries_inverse z
   have h := geom_sum₂_mul f y p
-  have he : (∑ j ∈ Finset.range p, f^j*y^(p-1-j)) = f^p*g-y^p*g := by
-    linear_combination -(∑ j ∈ Finset.range p, f^j*y^(p-1-j))*hInv + g*h
+  have he : (∑ j ∈ Finset.range p, f^j*y^(p-1-j)) = f^p*g-y^p*g := by grind
   have hf (n : ℕ) : (((tri (X : R[X]))^n : R[X]) : PS R) = f^n := by
     simp [f,x,tri]
   have he' := congrArg (PowerSeries.coeff (p-1) (R := R)) he
@@ -2621,9 +2432,7 @@ lemma triSum_expansion {R : Type*} [CommRing R] (p : ℕ) (hp : 0<p) (z : R) (D 
     Finset.mul_sum]
   congr 1
   apply Finset.sum_nbij' (fun j => p-j) (fun k => p-k)
-  · intro j hj
-    simp only [Finset.mem_Ico] at hj ⊢
-    omega
+  · grind
   · intro k hk
     simp only [Finset.mem_Ico] at hk ⊢
     omega
@@ -2636,7 +2445,7 @@ lemma triSum_expansion {R : Type*} [CommRing R] (p : ℕ) (hp : 0<p) (z : R) (D 
   · intro j hj
     have hj' := Finset.mem_Ico.mp hj
     rw [show p-1-j=p-j-1 by omega,tri_pow_mirror p j (by omega),← hmap,
-      tri_lift_coeff_exact p (2*p-j) (by omega) (by omega) (by omega) D hD,
+      tri_lift_coeff_exact p (2*p-j) D hD,
       show 2*p-j=p+(p-j) by omega,Int.cast_mul,Int.cast_natCast]
     ring
 
@@ -2803,7 +2612,7 @@ lemma hA_shift {R : Type*} [CommRing R] (p : ℕ) (F : HS R) : ((hA R)^p*F).coef
     (((1+hMono 1)^(2*p))*F).coeff (p : ℤ) := by
   rw [hA_eq,mul_pow,← pow_mul,hMono_pow,mul_neg_one, mul_assoc,HahnSeries.coeff_single_mul,one_mul,zero_sub,neg_neg]
 
-lemma coeff_hMono_mul_power {R : Type*} [CommRing R] (F : PowerSeries R) (m : ℤ) (n : ℕ) (h : m≤n) :
+lemma coeff_hMono_mul_power {R : Type*} [CommRing R] (F : PowerSeries R) (m : ℤ) (n : ℕ) (h : m≤n := by omega) :
     (hMono m * powerToHahn R F).coeff (n : ℤ) = PowerSeries.coeff ((n-m : ℤ).toNat) F := by
   rw [HahnSeries.coeff_single_mul,one_mul]
   have hn : 0 ≤ (n:ℤ)-m := by omega
@@ -3058,7 +2867,6 @@ lemma coeff_bSeries_poly {R : Type*} [CommRing R] (u : R) (hu : (-3)*u=1) (F : R
     coeff_geom_poly _ _ hu _ _ hF.le, Polynomial.coeff_coe, coeff_eq_zero_of_natDegree_lt hF]
   ring
 
-
 lemma log_series_const {R : Type*} [CommRing R] (p : ℕ) :
     PowerSeries.coeff 0 (finiteLogLift p (-(PowerSeries.X : PS R)))=0 := by
   rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]
@@ -3241,7 +3049,6 @@ lemma qPolynomial_exists (p : ℕ) [Fact p.Prime] (h3 : 3<p) :
   rw [hL,hM,map_neg,map_one]
   linear_combination (1+X)*X*(3*X-1)*M*(X*heC+C e*hC-C u*heC)
 
-set_option maxHeartbeats 600000 in
 lemma qLog_series_coefficient (p : ℕ) [Fact p.Prime] (h3 : 3<p) :
     let R := ZMod p
     let q := ((2 : ℤ)^(p-1)-1)/(p : ℤ)
@@ -3550,12 +3357,6 @@ lemma pW_geom {R : Type*} [CommRing R] (w : R) (hw : w^2+w+1=0) :
   change 2*linearGeom (-1)-(2+x)*U = _
   linear_combination U*hZ-(linearGeom w+linearGeom (w^2))*hU
 
-lemma coeff_pW_geom {R : Type*} [CommRing R] (w : R) (hw : w^2+w+1=0) (n : ℕ) :
-    PowerSeries.coeff n (pW : PS R)=2*(-1 : R)^n-w^n-(w^2)^n := by
-  rw [pW_geom w hw]
-  simp only [map_sub,show (2 : PS R)=PowerSeries.C (2 : R) by exact (map_ofNat _ _).symm,
-    PowerSeries.coeff_C_mul,coeff_linearGeom]
-
 lemma coeff_pW_zero {R : Type*} [CommRing R] : PowerSeries.coeff 0 (pW : PS R)=0 := by
   have hg : PowerSeries.constantCoeff (linearGeom (-1 : R))=1 := by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply,coeff_linearGeom,pow_zero]
@@ -3820,7 +3621,7 @@ lemma pW_harmonic_zero (p : ℕ) [Fact p.Prime] (h3 : 3<p) (D : ℤ[X])
     apply Finset.sum_congr rfl
     intro k hk
     have hl := Finset.mem_Ico.mp hk
-    rw [tri_lift_coeff_high p h3 ho D hD k (by omega) hl.2]
+    rw [tri_lift_coeff_high p h3 ho D hD k hl.2]
     change (↑(E k) : R)*(k : R)⁻¹*↑(pWval k)=_
     ring
   rw [hS]
@@ -4041,7 +3842,7 @@ lemma pPart_exact (p : ℕ) (hp : 0<p) (D : ℤ[X])
       show y^k=hMono (-(k:ℤ)) by change (hMono (-1) : HS ℤ)^k=_; rw [hMono_pow,mul_neg_one],
       show f B*(W*(hMono (k:ℤ)-hMono (-(k:ℤ)))) =
         hMono (k:ℤ)*f (B*pW)-hMono (-(k:ℤ))*f (B*pW) by rw [map_mul]; change _ = _; dsimp only [W]; ring,
-      HahnSeries.coeff_sub,coeff_hMono_mul_power _ _ _ (by omega),coeff_hMono_mul_power _ _ _ (by omega)]
+      HahnSeries.coeff_sub,coeff_hMono_mul_power _ _ _,coeff_hMono_mul_power _ _ _]
     simp [pDiff,B,show ((p:ℤ)-(k:ℤ)).toNat=p-k by omega,
       show ((p:ℤ)+(k:ℤ)).toNat=p+k by omega]
   rw [hd p (le_refl p)]
@@ -4167,7 +3968,7 @@ lemma qIntegral_as_cleared (p : ℕ) (hp : 0<p) :
       simp only [S,map_shortTri,map_sub,map_mul,map_neg,map_one,map_ofNat,hx]
     simp only [qCleared,hMono_pow,mul_neg_one,map_mul,map_pow,map_add,map_sub,map_one,map_ofNat,hx,hS,mul_assoc]
   change _ = (qCleared p z (hMono (-1))).coeff 0
-  rw [h,show (0:ℤ)=(0:ℕ) by rfl,coeff_hMono_mul_power _ _ _ (by omega)]
+  rw [h,show (0:ℤ)=(0:ℕ) by rfl,coeff_hMono_mul_power _ _ _]
   simp
 
 lemma qPart_exact (p : ℕ) (hp : 0<p) : binMoment p (qPart (p-1))=12*qIntegral p := by

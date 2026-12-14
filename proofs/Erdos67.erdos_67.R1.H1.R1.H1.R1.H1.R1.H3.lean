@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos67_erdos_67_R1_H1_R1_H1_R1_H1_R1
 import Mathlib
+open OMA.R_Erdos67_erdos_67_R1_H1_R1_H1_R1_H1_R1 (eventually_log_pow_le_sqrt)
 
 open Finset Real
 open scoped ArithmeticFunction.omega ArithmeticFunction.vonMangoldt Classical
@@ -10,10 +11,9 @@ open scoped ArithmeticFunction.omega ArithmeticFunction.vonMangoldt Classical
 Brun's pure sieve (Bonferroni truncation) on each interval `[P_j, Q_j]`, Mertens' second theorem for
 `∏ (1 - 1/p) ≪ log P / log Q`, a factorial tail bound, and a union bound using
 `log P_j / log Q_j = (log P₁ / log Q₁) / j²`. Mertens and Bonferroni lemmas copied from the merged proof
-`proofs/Erdos1100.erdos_1100.parts.i.lean` (credit: @siraustin). -/
+`proofs/Erdos1100.erdos_1100.parts.i.lean` (credit: ). -/
 
 namespace SieveDev
-
 
 /-- Auxiliary function `F(k) = k log k - k` for elementary Stirling bounds. -/
 private noncomputable def stirF (k : ℕ) : ℝ :=
@@ -690,117 +690,6 @@ lemma mertens_second_Ioc_nat {a b : ℕ} (ha : 2 ≤ a) (hab : a ≤ b) :
     ring_nf; linarith
   linarith
 
-/-- Upper bound `∑_{p ≤ N} 1/p ≤ log (log N) + 400` for all `N ≥ 3`. -/
-lemma sum_inv_primes_le (N : ℕ) (hN : 3 ≤ N) :
-    ∑ p ∈ (Icc 1 N).filter Nat.Prime, (1 : ℝ) / (p : ℝ) ≤ log (log (N : ℝ)) + 400 := by
-  have hsplit : (Icc 1 N).filter Nat.Prime =
-      insert 2 ((Ioc 2 N).filter Nat.Prime) := by
-    ext p
-    simp only [mem_filter, mem_Icc, mem_insert, mem_Ioc]
-    constructor
-    · rintro ⟨⟨hp1, hpN⟩, hp⟩
-      rcases eq_or_lt_of_le hp.two_le with rfl | hgt
-      · left; rfl
-      · right; exact ⟨⟨hgt, hpN⟩, hp⟩
-    · rintro (rfl | ⟨⟨hgt, hpN⟩, hp⟩)
-      · exact ⟨⟨by omega, by omega⟩, Nat.prime_two⟩
-      · exact ⟨⟨by omega, hpN⟩, hp⟩
-  rw [hsplit, sum_insert (by simp)]
-  have hm := mertens_second_Ioc_nat (a := 2) (b := N) le_rfl (by omega)
-  rw [abs_le] at hm
-  have hlog2_pos : 0 < log (2 : ℝ) := log_pos (by norm_num)
-  have hlog2_ge : (1 : ℝ) / 2 ≤ log (2 : ℝ) := by
-    have h := log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < (1 : ℝ) / 2)
-    rw [log_div (by norm_num) (by norm_num), log_one, zero_sub] at h
-    linarith
-  have hlog2_le : log (2 : ℝ) ≤ 1 := by
-    have := log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2); linarith
-  have hlogN_pos : 0 < log (N : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < N))
-  have hll2 : -log (log (2 : ℝ)) ≤ 1 := by
-    have := log_le_sub_one_of_pos (div_pos one_pos hlog2_pos)
-    rw [log_div one_ne_zero hlog2_pos.ne', log_one, zero_sub] at this
-    have hinv : 1 / log (2 : ℝ) ≤ 2 := by rw [div_le_iff₀ hlog2_pos]; linarith
-    linarith
-  have hdiv160 : 160 / log (2 : ℝ) ≤ 320 := by
-    rw [div_le_iff₀ hlog2_pos]; linarith
-  have hlog_div : log (log (N : ℝ) / log (2 : ℝ)) =
-      log (log (N : ℝ)) - log (log (2 : ℝ)) :=
-    log_div hlogN_pos.ne' hlog2_pos.ne'
-  push_cast at hm ⊢
-  linarith [hm.2, hlog_div, hll2, hdiv160]
-
-/-- Sum of `ω n` over `n < N` is bounded by `N * (log (log N) + 400)` for `N ≥ 3`. -/
-lemma sum_omega_le (N : ℕ) (hN : 3 ≤ N) :
-    ∑ n ∈ range N, (ω n : ℝ) ≤ (N : ℝ) * (log (log (N : ℝ)) + 400) := by
-  have hω_eq : ∀ n ∈ range N, (ω n : ℝ) =
-      ∑ p ∈ (Icc 1 N).filter Nat.Prime, if p ∣ n ∧ 0 < n then (1 : ℝ) else 0 := by
-    intro n hn
-    have hn_lt : n < N := mem_range.mp hn
-    rcases Nat.eq_zero_or_pos n with rfl | hn_pos
-    · simp
-    · rw [ArithmeticFunction.cardDistinctFactors_apply, ← List.card_toFinset]
-      change (n.primeFactors.card : ℝ) = _
-      rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]
-      congr 1; congr 1
-      ext p
-      simp only [Nat.mem_primeFactors, mem_filter, mem_Icc]
-      constructor
-      · rintro ⟨hp, hpn, -⟩
-        exact ⟨⟨⟨hp.pos, le_trans (Nat.le_of_dvd hn_pos hpn) (le_of_lt hn_lt)⟩, hp⟩, hpn, hn_pos⟩
-      · rintro ⟨⟨-, hp⟩, hpn, -⟩
-        exact ⟨hp, hpn, hn_pos.ne'⟩
-  calc ∑ n ∈ range N, (ω n : ℝ)
-      = ∑ n ∈ range N, ∑ p ∈ (Icc 1 N).filter Nat.Prime,
-          if p ∣ n ∧ 0 < n then (1 : ℝ) else 0 := sum_congr rfl hω_eq
-    _ = ∑ p ∈ (Icc 1 N).filter Nat.Prime, ∑ n ∈ range N,
-          if p ∣ n ∧ 0 < n then (1 : ℝ) else 0 := sum_comm
-    _ ≤ ∑ p ∈ (Icc 1 N).filter Nat.Prime, (N : ℝ) / (p : ℝ) := by
-          refine sum_le_sum fun p hp => ?_
-          have hp_pos : 0 < p := (mem_filter.mp hp).2.pos
-          rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]
-          have hsub : (range N).filter (fun n => p ∣ n ∧ 0 < n) ⊆
-              (Icc 1 (N / p)).image (fun k => p * k) := by
-            intro n hn
-            simp only [mem_filter, mem_range, mem_image, mem_Icc] at hn ⊢
-            obtain ⟨hnN, ⟨k, rfl⟩, hpos⟩ := hn
-            refine ⟨k, ⟨?_, ?_⟩, rfl⟩
-            · by_contra hk0; push Not at hk0; interval_cases k; simp at hpos
-            · exact (Nat.le_div_iff_mul_le hp_pos).mpr (by rw [mul_comm]; omega)
-          have hcard : ((range N).filter (fun n => p ∣ n ∧ 0 < n)).card ≤ N / p := by
-            calc _ ≤ ((Icc 1 (N / p)).image (fun k => p * k)).card := card_le_card hsub
-              _ ≤ (Icc 1 (N / p)).card := card_image_le
-              _ = N / p := by rw [Nat.card_Icc]; exact Nat.add_sub_cancel (N / p) 1
-          calc (((range N).filter (fun n => p ∣ n ∧ 0 < n)).card : ℝ)
-              ≤ ((N / p : ℕ) : ℝ) := by exact_mod_cast hcard
-            _ ≤ (N : ℝ) / (p : ℝ) := by
-                rw [le_div_iff₀ (by positivity)]
-                exact_mod_cast Nat.div_mul_le_self N p
-    _ = (N : ℝ) * ∑ p ∈ (Icc 1 N).filter Nat.Prime, (1 : ℝ) / (p : ℝ) := by
-          rw [mul_sum]; refine sum_congr rfl fun p _ => by ring
-    _ ≤ (N : ℝ) * (log (log (N : ℝ)) + 400) :=
-          mul_le_mul_of_nonneg_left (sum_inv_primes_le N hN) (Nat.cast_nonneg N)
-
-/-- Bound on `∑_{p ≤ Y} log p / (p - 1) ≤ 2 * log Y + 120` for `Y ≥ 1`. -/
-lemma sum_prime_log_div_sub_one (Y : ℕ) (hY : 1 ≤ Y) :
-    ∑ p ∈ (Icc 1 Y).filter Nat.Prime, log (p : ℝ) / ((p : ℝ) - 1) ≤
-      2 * log (Y : ℝ) + 120 := by
-  have h1 : ∑ p ∈ (Icc 1 Y).filter Nat.Prime, log (p : ℝ) / ((p : ℝ) - 1) ≤
-      2 * ∑ p ∈ (Icc 1 Y).filter Nat.Prime, log (p : ℝ) / (p : ℝ) := by
-    rw [mul_sum]
-    refine sum_le_sum fun p hp => ?_
-    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (mem_filter.mp hp).2.two_le
-    have hlog_nn : 0 ≤ log (p : ℝ) := log_nonneg (by linarith)
-    have hsub_pos : (0 : ℝ) < (p : ℝ) - 1 := by linarith
-    have hp_pos : (0 : ℝ) < (p : ℝ) := by linarith
-    rw [show 2 * (log (p : ℝ) / (p : ℝ)) = log (p : ℝ) * (2 / (p : ℝ)) by ring,
-        show log (p : ℝ) / ((p : ℝ) - 1) = log (p : ℝ) * (1 / ((p : ℝ) - 1)) by ring]
-    refine mul_le_mul_of_nonneg_left ?_ hlog_nn
-    rw [div_le_div_iff₀ hsub_pos hp_pos]
-    linarith
-  have hm := mertens_first_nat Y hY
-  rw [abs_le] at hm
-  linarith [h1, hm.2]
-
 /- ## Section 3: Finite-Degree Bonferroni (Truncated Inclusion-Exclusion) -/
 
 /-- Exact alternating binomial partial sum:
@@ -828,15 +717,11 @@ lemma bonferroni_indicator (r d₀ : ℕ) :
     (if r = 0 then (1 : ℝ) else 0) ≤
       ∑ k ∈ range (2 * d₀ + 1), ((-1 : ℝ) ^ k * (Nat.choose r k : ℝ)) := by
   rcases eq_or_ne r 0 with rfl | hr0
-  · constructor
-    · rw [sum_eq_single 0]
+  · constructor <;> (
+      rw [sum_eq_single 0]
       · simp
       · intro k _ hk; simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hk)]
-      · simp
-    · rw [sum_eq_single 0]
-      · simp
-      · intro k _ hk; simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hk)]
-      · simp
+      · simp)
   · have hr1 : 1 ≤ r := Nat.pos_of_ne_zero hr0
     simp only [if_neg hr0]
     constructor
@@ -1167,7 +1052,6 @@ lemma coprime_count_bonferroni (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (M d
   · have hm2 := mul_le_mul_of_nonneg_left ht2.2 hMnn
     linarith [hhigh_bonf, hf2.2, hm2]
 
-
 /-! ## New: tail of the exponential series -/
 
 lemma tail_term (L : ℝ) (hL : 0 ≤ L) (k : ℕ) (hk : 2 * Real.exp 1 * L ≤ k) (hk1 : 1 ≤ k) :
@@ -1390,16 +1274,6 @@ lemma interval_count (X P Q : ℝ) (hX : 0 ≤ X) (hP : 10 < P) (hPQ : P ^ 2 < Q
       (∑ p ∈ S, (1 : ℝ) / p) ^ k / (Nat.factorial k : ℝ) ≤ X * (2 * (1 / 2) ^ (2 * d₀ + 1)) :=
     mul_le_mul hM htail htail0 hX
   linarith [hb.2]
-
-lemma eventually_log_pow_le_sqrt (k : ℕ) (δ : ℝ) (hδ : 0 < δ) :
-    ∀ᶠ x : ℝ in Filter.atTop, Real.log x ^ k ≤ δ * Real.sqrt x := by
-  have h := (isLittleO_log_rpow_rpow_atTop (k : ℝ) (by norm_num : (0 : ℝ) < 1 / 2)).bound hδ
-  filter_upwards [h, Filter.eventually_ge_atTop (1 : ℝ)] with x hx hx1
-  have hlog : 0 ≤ Real.log x := Real.log_nonneg hx1
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
-    abs_of_nonneg (by positivity), Real.rpow_natCast] at hx
-  rw [Real.sqrt_eq_rpow]
-  exact hx
 
 lemma poly_ineq (r : ℝ) (hr : 1000 ≤ r) : (6 * r + 490) * (r ^ 2 + 2) ≤ r ^ 4 - r := by
   nlinarith [sq_nonneg (r - 1000), mul_nonneg (by linarith : (0:ℝ) ≤ r - 1000) (by linarith : (0:ℝ) ≤ r),

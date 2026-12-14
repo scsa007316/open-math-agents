@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a108716
 import Mathlib
 
--- Proof of Colin Barker's conjectures in OEIS A108716 (statement by @ivillar).
 -- Idea (Robert Israel's remark in the entry): the three numbers cot(θ)^2 for θ = Pi/14, 3*Pi/14, 5*Pi/14
 -- are the roots of t^3 - 21*t^2 + 35*t - 7. Indeed cos(7θ) = c^7 - 21c^5s^2 + 35c^3s^4 - 7cs^6
 -- (angle addition) vanishes there, and dividing by c*s^6 gives the cubic in cot(θ)^2. So each power sum
@@ -29,7 +28,7 @@ theorem cos7 (θ : ℝ) :
   simp only [cos_add, sin_add]
   ring
 
-theorem root (θ : ℝ) (h0 : 0 < θ) (h1 : θ < π / 2) (h7 : cos (7 * θ) = 0) :
+theorem root (θ : ℝ) (h7 : cos (7 * θ) = 0) (h0 : 0 < θ := by positivity) (h1 : θ < π / 2 := by linarith [pi_pos]) :
     r θ ^ 3 - 21 * r θ ^ 2 + 35 * r θ - 7 = 0 := by
   have hc : cos θ ≠ 0 := (cos_pos_of_mem_Ioo ⟨by linarith, h1⟩).ne'
   have hs : sin θ ≠ 0 := (sin_pos_of_pos_of_lt_pi h0 (by linarith)).ne'
@@ -49,7 +48,7 @@ theorem root (θ : ℝ) (h0 : 0 < θ) (h1 : θ < π / 2) (h7 : cos (7 * θ) = 0)
     field_simp
   rw [e, hnum, zero_div]
 
-theorem r_anti (x y : ℝ) (hx : 0 < x) (hxy : x < y) (hy : y < π / 2) : r y < r x := by
+theorem r_anti (x y : ℝ) (hx : 0 < x := by positivity) (hxy : x < y := by linarith [pi_pos]) (hy : y < π / 2 := by linarith [pi_pos]) : r y < r x := by
   have t1 : 0 < tan x := tan_pos_of_pos_of_lt_pi_div_two hx (by linarith)
   have t2 : 0 < tan y := tan_pos_of_pos_of_lt_pi_div_two (by linarith) hy
   have t12 : tan x < tan y := tan_lt_tan_of_lt_of_lt_pi_div_two (by linarith) hy hxy
@@ -59,14 +58,14 @@ theorem r_anti (x y : ℝ) (hx : 0 < x) (hxy : x < y) (hy : y < π / 2) : r y < 
   nlinarith
 
 theorem h1 : r (π / 14) ^ 3 - 21 * r (π / 14) ^ 2 + 35 * r (π / 14) - 7 = 0 :=
-  root _ (by positivity) (by linarith [pi_pos]) (by
+  root _ (by
     rw [show 7 * (π / 14) = π / 2 by ring]; exact cos_pi_div_two)
 
 theorem h2 : r (3 * π / 14) ^ 3 - 21 * r (3 * π / 14) ^ 2 + 35 * r (3 * π / 14) - 7 = 0 :=
-  root _ (by positivity) (by linarith [pi_pos]) (cos_eq_zero_iff.mpr ⟨1, by push_cast; ring⟩)
+  root _ (cos_eq_zero_iff.mpr ⟨1, by push_cast; ring⟩)
 
 theorem h3 : r (5 * π / 14) ^ 3 - 21 * r (5 * π / 14) ^ 2 + 35 * r (5 * π / 14) - 7 = 0 :=
-  root _ (by positivity) (by linarith [pi_pos]) (cos_eq_zero_iff.mpr ⟨2, by push_cast; ring⟩)
+  root _ (cos_eq_zero_iff.mpr ⟨2, by push_cast; ring⟩)
 
 theorem vieta : r (π / 14) + r (3 * π / 14) + r (5 * π / 14) = 21 ∧
     r (π / 14) * r (3 * π / 14) + r (π / 14) * r (5 * π / 14) +
@@ -74,8 +73,8 @@ theorem vieta : r (π / 14) + r (3 * π / 14) + r (5 * π / 14) = 21 ∧
   set u := r (π / 14)
   set v := r (3 * π / 14)
   set w := r (5 * π / 14)
-  have hvu : v < u := r_anti _ _ (by positivity) (by linarith [pi_pos]) (by linarith [pi_pos])
-  have hwv : w < v := r_anti _ _ (by positivity) (by linarith [pi_pos]) (by linarith [pi_pos])
+  have hvu : v < u := r_anti _ _
+  have hwv : w < v := r_anti _ _
   have q12 : u ^ 2 + u * v + v ^ 2 - 21 * (u + v) + 35 = 0 := by
     have hm : (u - v) * (u ^ 2 + u * v + v ^ 2 - 21 * (u + v) + 35) = 0 := by
       linear_combination h1 - h2
@@ -84,10 +83,7 @@ theorem vieta : r (π / 14) + r (3 * π / 14) + r (5 * π / 14) = 21 ∧
     have hm : (u - w) * (u ^ 2 + u * w + w ^ 2 - 21 * (u + w) + 35) = 0 := by
       linear_combination h1 - h3
     exact (mul_eq_zero.mp hm).resolve_left (by linarith)
-  have e1 : u + v + w = 21 := by
-    have hm : (v - w) * (u + v + w - 21) = 0 := by linear_combination q12 - q13
-    have := (mul_eq_zero.mp hm).resolve_left (by linarith)
-    linarith
+  have e1 : u + v + w = 21 := by grind
   refine ⟨e1, ?_⟩
   have hw : w = 21 - u - v := by linarith
   rw [hw]
@@ -119,7 +115,7 @@ theorem key : PowerSeries.mk a *
   simp only [F, map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
     PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
   by_cases hn : n ≤ 2
-  · interval_cases n <;> norm_num [a0, a1, a2]
+  · grind
   · obtain ⟨j, rfl⟩ : ∃ j, n = j + 3 := ⟨n - 3, by omega⟩
     have hrec : a (j + 3) = 21 * a (j + 2) - 35 * a (j + 1) + 7 * a j := by
       rw [a_eq, a_eq, a_eq, a_eq]

@@ -1,8 +1,10 @@
 import OMAReductions.R_OeisA215926_conjecture_1_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+open OMA.R_OeisA215926_conjecture_1_R1_H1_R1 (geom_mod_period geom_mod_self)
 
 -- Step OeisA215926.conjecture_1.R1.H1.R1.H1
--- Credit: @chinwas
 
 /-!
 # Odd almost perfect numbers have at least five distinct prime factors
@@ -41,39 +43,6 @@ def gs (q n : ℕ) : ℕ := (q ^ n - 1) / (q - 1)
 
 theorem gs_eq {q : ℕ} (hq : 2 ≤ q) (n : ℕ) : gs q n = ∑ i ∈ range n, q ^ i :=
   (Nat.geomSum_eq hq n).symm
-
-/-- Geometric sums are periodic modulo `m` once a full period sums to a multiple of `m`. -/
-theorem geom_mod_period (x m T : ℕ) (hT : 0 < T) (hdvd : m ∣ ∑ i ∈ range T, x ^ i) (n : ℕ) :
-    (∑ i ∈ range n, x ^ i) ≡ (∑ i ∈ range (n % T), x ^ i) [MOD m] := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases hn : n < T
-    · rw [Nat.mod_eq_of_lt hn]
-    · obtain ⟨t, rfl⟩ : ∃ t, n = t + T := ⟨n - T, by omega⟩
-      obtain ⟨j, hj⟩ := hdvd
-      have hsplit : ∑ i ∈ range (t + T), x ^ i =
-          ∑ i ∈ range t, x ^ i + m * (x ^ t * j) := by
-        rw [Finset.sum_range_add]
-        congr 1
-        rw [show m * (x ^ t * j) = x ^ t * (m * j) by ring, ← hj, Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [pow_add]
-      unfold Nat.ModEq
-      rw [hsplit, Nat.add_mul_mod_self_left, Nat.add_mod_right]
-      exact ih t (by omega)
-
-/-- `1 + x + ⋯ + x^n ≡ 1 (mod x)`. -/
-theorem geom_mod_self (x n : ℕ) : (∑ i ∈ range (n + 1), x ^ i) ≡ 1 [MOD x] := by
-  rw [Finset.sum_range_succ', pow_zero]
-  have : ∑ i ∈ range n, x ^ (i + 1) = x * ∑ i ∈ range n, x ^ i := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  rw [this]
-  unfold Nat.ModEq
-  simp [Nat.add_mod]
 
 /-- `1 + x + ⋯ + x^(n+1) ≡ 1 + x (mod x²)`. -/
 theorem geom_mod_sq (x n : ℕ) : (∑ i ∈ range (n + 2), x ^ i) ≡ 1 + x [MOD x * x] := by
@@ -312,7 +281,6 @@ theorem kill (qs : List ℕ) (cs cx : ℕ) (stages : List Stage)
     (h : 1 + cs * pG qs es = 2 * cx * pP qs es) : False :=
   run_sound qs cs cx es hl he h stages _ _ (by simp) (by rw [res_ones qs es hl]; simp) hrun
 
-
 /-- Congruence certificates: for each prime set, the stages of the sieve. -/
 def a := [([1, 1, 1, 1], [(3, [1, 1, 1, 1])])]
 def b := [([2, 1, 1, 1], [(5, [2, 1, 1, 1])])]
@@ -386,9 +354,9 @@ theorem certs_ok : certs.all (fun x => run x.1 1 1 (x.1.map fun _ => 1) [x.1.map
   decide +kernel
 
 /-- No listed prime set carries an odd almost perfect number. -/
-theorem killKey (qs : List ℕ) (hq : qs ∈ certs.map Prod.fst) (a b c d : ℕ) (ha : 1 ≤ a)
+theorem killKey (qs : List ℕ) (a b c d : ℕ) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
-    (h : 1 + pG qs [a, b, c, d] = 2 * pP qs [a, b, c, d]) : False := by
+    (h : 1 + pG qs [a, b, c, d] = 2 * pP qs [a, b, c, d]) (hq : qs ∈ certs.map Prod.fst := by decide +kernel) : False := by
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hq
   have hrun := List.all_eq_true.1 certs_ok x hx
   have hlen : x.1.length = 4 := by
@@ -422,22 +390,19 @@ theorem pfacts {q e : ℕ} (hq : 3 ≤ q) (he : 1 ≤ e) :
 /-- `(q² + q + 1) X ≤ q² S`. -/
 theorem lo2 (q S X : ℤ) (hq : 3 ≤ q) (e : (q - 1) * S + 1 = q * X) (hX : q ^ 2 ≤ X) :
     (q ^ 2 + q + 1) * X ≤ q ^ 2 * S := by
-  have key : (q - 1) * (q ^ 2 * S - (q ^ 2 + q + 1) * X) = X - q ^ 2 := by
-    linear_combination q ^ 2 * e
+  have key : (q - 1) * (q ^ 2 * S - (q ^ 2 + q + 1) * X) = X - q ^ 2 := by grind
   have h0 : 0 ≤ (q - 1) * (q ^ 2 * S - (q ^ 2 + q + 1) * X) := by rw [key]; linarith
   nlinarith
 
 /-- `(q⁴ + q³ + q² + q + 1) X ≤ q⁴ S` once `X ≥ q⁴`. -/
 theorem lo4 (q S X : ℤ) (hq : 3 ≤ q) (e : (q - 1) * S + 1 = q * X) (hX : q ^ 4 ≤ X) :
     (q ^ 4 + q ^ 3 + q ^ 2 + q + 1) * X ≤ q ^ 4 * S := by
-  have key : (q - 1) * (q ^ 4 * S - (q ^ 4 + q ^ 3 + q ^ 2 + q + 1) * X) = X - q ^ 4 := by
-    linear_combination q ^ 4 * e
-  have h0 : 0 ≤ (q - 1) * (q ^ 4 * S - (q ^ 4 + q ^ 3 + q ^ 2 + q + 1) * X) := by
-    rw [key]; linarith
+  have key : (q - 1) * (q ^ 4 * S - (q ^ 4 + q ^ 3 + q ^ 2 + q + 1) * X) = X - q ^ 4 := by grind
+  have h0 : 0 ≤ (q - 1) * (q ^ 4 * S - (q ^ 4 + q ^ 3 + q ^ 2 + q + 1) * X) := by grind
   nlinarith
 
-theorem mul4_le (a0 a1 a2 a3 b0 b1 b2 b3 : ℤ) (h0 : a0 ≤ b0) (h1 : a1 ≤ b1) (h2 : a2 ≤ b2)
-    (h3 : a3 ≤ b3) (n0 : 0 ≤ a0) (n1 : 0 ≤ a1) (n2 : 0 ≤ a2) (n3 : 0 ≤ a3) :
+theorem mul4_le (a0 a1 a2 a3 b0 b1 b2 b3 : ℤ) (h0 : a0 ≤ b0) (h1 : a1 ≤ b1)
+    (h3 : a3 ≤ b3) (n0 : 0 ≤ a0) (n1 : 0 ≤ a1) (n2 : 0 ≤ a2) (n3 : 0 ≤ a3) (h2 : a2 ≤ b2 := by linarith) :
     a0 * a1 * a2 * a3 ≤ b0 * b1 * b2 * b3 := by
   have u := mul_le_mul h0 h1 n1 (n0.trans h0)
   have v := mul_le_mul u h2 n2 (mul_nonneg (n0.trans h0) (n1.trans h1))
@@ -446,7 +411,7 @@ theorem mul4_le (a0 a1 a2 a3 b0 b1 b2 b3 : ℤ) (h0 : a0 ≤ b0) (h1 : a1 ≤ b1
 theorem quartic_lt (y0 y1 y2 y3 : ℤ) (h0 : 1 ≤ y0) (h1 : 1 ≤ y1) (h2 : 1 ≤ y2) (h3 : 1 ≤ y3) :
     (y0 - 1) * (y1 - 1) * (y2 - 1) * (y3 - 1) < y0 * y1 * y2 * y3 := by
   have a := mul4_le (y0 - 1) (y1 - 1) (y2 - 1) (y3 - 1) y0 y1 y2 (y3 - 1) (by linarith)
-    (by linarith) (by linarith) le_rfl (by linarith) (by linarith) (by linarith) (by linarith)
+    (by linarith) le_rfl (by linarith) (by linarith) (by linarith) (by linarith)
   have b : 1 ≤ y0 * y1 * y2 := by
     have := mul_le_mul h0 h1 zero_le_one (by linarith)
     have := mul_le_mul this h2 zero_le_one (by nlinarith)
@@ -478,9 +443,9 @@ theorem hi_bound (P0 P1 P2 P3 X0 X1 X2 X3 S0 S1 S2 S3 : ℤ)
   have hlt := quartic_lt (P0 * X0) (P1 * X1) (P2 * X2) (P3 * X3) (by nlinarith) (by nlinarith)
     (by nlinarith) (by nlinarith)
   have hQK := mul4_le (P0 - 1) (P1 - 1) (P2 - 1) (P3 - 1) X0 X1 X2 X3 (by linarith) (by linarith)
-    (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith)
+    (by linarith) (by linarith) (by linarith) (by linarith) (by linarith)
   have hK : 0 ≤ X0 * X1 * X2 * X3 := by
-    have := mul4_le 0 0 0 0 X0 X1 X2 X3 (by linarith) (by linarith) (by linarith) (by linarith)
+    have := mul4_le 0 0 0 0 X0 X1 X2 X3 (by linarith) (by linarith) (by linarith)
       le_rfl le_rfl le_rfl le_rfl
     simpa using this
   have hNK : P0 * X0 * (P1 * X1) * (P2 * X2) * (P3 * X3) =
@@ -497,8 +462,8 @@ theorem mono4 (x0 x1 x2 x3 c0 c1 c2 c3 : ℤ) (h0 : c0 ≤ x0) (h1 : c1 ≤ x1) 
     x0 * x1 * x2 * x3 < 2 * ((x0 - 1) * (x1 - 1) * (x2 - 1) * (x3 - 1)) := by
   have k : ∀ x c : ℤ, c ≤ x → 2 ≤ c → x * (c - 1) ≤ c * (x - 1) := fun x c h g => by nlinarith
   have p : ∀ x c : ℤ, c ≤ x → 2 ≤ c → 0 ≤ x * (c - 1) := fun x c h g => by nlinarith
-  have A := mul4_le _ _ _ _ _ _ _ _ (k _ _ h0 g0) (k _ _ h1 g1) (k _ _ h2 g2) (k _ _ h3 g3)
-    (p _ _ h0 g0) (p _ _ h1 g1) (p _ _ h2 g2) (p _ _ h3 g3)
+  have A := mul4_le _ _ _ _ _ _ _ _ (k _ _ h0 g0) (k _ _ h1 g1) (k _ _ h3 g3)
+    (p _ _ h0 g0) (p _ _ h1 g1) (p _ _ h2 g2) (p _ _ h3 g3) (k _ _ h2 g2)
   have r1 : x0 * (c0 - 1) * (x1 * (c1 - 1)) * (x2 * (c2 - 1)) * (x3 * (c3 - 1)) =
       (x0 * x1 * x2 * x3) * ((c0 - 1) * (c1 - 1) * (c2 - 1) * (c3 - 1)) := by ring
   have r2 : c0 * (x0 - 1) * (c1 * (x1 - 1)) * (c2 * (x2 - 1)) * (c3 * (x3 - 1)) =
@@ -506,11 +471,11 @@ theorem mono4 (x0 x1 x2 x3 c0 c1 c2 c3 : ℤ) (h0 : c0 ≤ x0) (h1 : c1 ≤ x1) 
   rw [r1, r2] at A
   have hCm : 0 < (c0 - 1) * (c1 - 1) * (c2 - 1) * (c3 - 1) := by
     have := mul4_le 1 1 1 1 (c0 - 1) (c1 - 1) (c2 - 1) (c3 - 1) (by linarith) (by linarith)
-      (by linarith) (by linarith) zero_le_one zero_le_one zero_le_one zero_le_one
+      (by linarith) zero_le_one zero_le_one zero_le_one zero_le_one
     linarith
   have hXm : 0 < (x0 - 1) * (x1 - 1) * (x2 - 1) * (x3 - 1) := by
     have := mul4_le 1 1 1 1 (x0 - 1) (x1 - 1) (x2 - 1) (x3 - 1) (by linarith) (by linarith)
-      (by linarith) (by linarith) zero_le_one zero_le_one zero_le_one zero_le_one
+      (by linarith) zero_le_one zero_le_one zero_le_one zero_le_one
     linarith
   generalize (c0 - 1) * (c1 - 1) * (c2 - 1) * (c3 - 1) = Cm at A hCm hc
   generalize (x0 - 1) * (x1 - 1) * (x2 - 1) * (x3 - 1) = Xm at A hXm ⊢
@@ -549,24 +514,20 @@ theorem hi_cases (p0 p1 p2 p3 : ℕ) (hp1 : p1.Prime) (hp2 : p2.Prime)
       rcases (by omega : p2 = 7 ∨ p2 = 11 ∨ p2 = 13 ∨ p2 = 17 ∨ p2 = 19 ∨ p2 = 23 ∨ p2 = 29 ∨
           31 ≤ p2) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | h31
       · exact Or.inl rfl
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inr (Or.inr (Or.inl rfl))
+      · grind
+      · grind
       · rcases (by omega : p3 ≤ 256 ∨ 257 ≤ p3) with h | h
-        · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h⟩)))
-        · exact (bad 3 5 17 257 le_rfl le_rfl le_rfl h (by norm_num) (by norm_num) (by norm_num)
-            (by norm_num) (by norm_num)).elim
+        · grind
+        · grind
       · rcases (by omega : p3 ≤ 96 ∨ 97 ≤ p3) with h | h
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h⟩))))
-        · exact (bad 3 5 19 97 le_rfl le_rfl le_rfl h (by norm_num) (by norm_num) (by norm_num)
-            (by norm_num) (by norm_num)).elim
+        · grind
+        · grind
       · rcases (by omega : p3 ≤ 50 ∨ 51 ≤ p3) with h | h
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, h⟩)))))
-        · exact (bad 3 5 23 51 le_rfl le_rfl le_rfl h (by norm_num) (by norm_num) (by norm_num)
-            (by norm_num) (by norm_num)).elim
+        · grind
+        · grind
       · rcases (by omega : p3 ≤ 34 ∨ 35 ≤ p3) with h | h
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, h⟩)))))
-        · exact (bad 3 5 29 35 le_rfl le_rfl le_rfl h (by norm_num) (by norm_num) (by norm_num)
-            (by norm_num) (by norm_num)).elim
+        · grind
+        · grind
       · exact (bad 3 5 31 33 le_rfl le_rfl h31 (by omega) (by norm_num) (by norm_num) (by norm_num)
           (by norm_num) (by norm_num)).elim
     · right
@@ -575,12 +536,10 @@ theorem hi_cases (p0 p1 p2 p3 : ℕ) (hp1 : p1.Prime) (hp2 : p2.Prime)
       rcases (by omega : p2 = 11 ∨ p2 = 13 ∨ 17 ≤ p2) with rfl | rfl | h17
       · rcases (by omega : p3 ≤ 26 ∨ 27 ≤ p3) with h | h
         · exact Or.inl ⟨rfl, h⟩
-        · exact (bad 3 7 11 27 le_rfl le_rfl le_rfl h (by norm_num) (by norm_num) (by norm_num)
-            (by norm_num) (by norm_num)).elim
+        · grind
       · rcases (by omega : p3 ≤ 19 ∨ 20 ≤ p3) with h | h
         · exact Or.inr ⟨rfl, h⟩
-        · exact (bad 3 7 13 20 le_rfl le_rfl le_rfl h (by norm_num) (by norm_num) (by norm_num)
-            (by norm_num) (by norm_num)).elim
+        · grind
       · exact (bad 3 7 17 19 le_rfl le_rfl h17 (by omega) (by norm_num) (by norm_num) (by norm_num)
           (by norm_num) (by norm_num)).elim
     · exact (bad 3 11 13 15 le_rfl h11 (by omega) (by omega) (by norm_num) (by norm_num)
@@ -597,8 +556,8 @@ theorem lo_contra (S0 S1 S2 S3 X0 X1 X2 X3 c0 c1 c2 d0 d1 d2 : ℤ)
     (hK : 0 < X0 * X1 * X2 * X3)
     (hcd : 2 * (d0 * d1 * d2) < c0 * c1 * c2)
     (h : 1 + S0 * S1 * S2 * S3 = 2 * (X0 * X1 * X2 * X3)) : False := by
-  have A := mul4_le _ _ _ _ _ _ _ _ h0 h1 h2 h3 (by positivity) (by positivity) (by positivity)
-    n3.le
+  have A := mul4_le _ _ _ _ _ _ _ _ h0 h1 h3 (by positivity) (by positivity) (by positivity)
+    n3.le h2
   have r1 : c0 * X0 * (c1 * X1) * (c2 * X2) * X3 = (c0 * c1 * c2) * (X0 * X1 * X2 * X3) := by ring
   have r2 : d0 * S0 * (d1 * S1) * (d2 * S2) * S3 = (d0 * d1 * d2) * (S0 * S1 * S2 * S3) := by ring
   rw [r1, r2] at A
@@ -616,8 +575,7 @@ theorem d_arg (X1 X2 X3 S1 S2 S3 p : ℤ) (hp : 3 ≤ p) (hpodd : p % 2 = 1)
     (h : 1 + 13 * S1 * S2 * S3 = 2 * (9 * X1 * X2 * X3)) :
     p * (18 * (X1 * X2) - 13 * (S1 * S2)) < 18 * (X1 * X2) := by
   have key : X3 * (18 * (X1 * X2) - p * (18 * (X1 * X2) - 13 * (S1 * S2))) =
-      13 * (S1 * S2) - p + 1 := by
-    linear_combination (p - 1) * h - (13 * (S1 * S2)) * e3
+      13 * (S1 * S2) - p + 1 := by grind
   generalize X1 * X2 = Y at key ⊢
   generalize S1 * S2 = Z at key hS ⊢
   rcases lt_trichotomy (18 * Y - p * (18 * Y - 13 * Z)) 0 with ht | ht | ht
@@ -625,9 +583,7 @@ theorem d_arg (X1 X2 X3 S1 S2 S3 p : ℤ) (hp : 3 ≤ p) (hpodd : p % 2 = 1)
     nlinarith
   · rw [ht, mul_zero] at key
     have e : (p - 1) * (18 * Y - p) = 0 := by linear_combination -ht - p * key
-    rcases mul_eq_zero.1 e with e | e
-    · omega
-    · omega
+    rcases mul_eq_zero.1 e with e | e <;> omega
   · linarith
 
 theorem bound11 (X1 X2 S1 S2 p : ℤ) (hp : 3 ≤ p) (e1 : 4 * S1 + 1 = 5 * X1)
@@ -658,79 +614,69 @@ theorem bound13 (X1 X2 S1 S2 p : ℤ) (hp : 3 ≤ p) (e1 : 4 * S1 + 1 = 5 * X1)
     mul_nonneg (by linarith) (by linarith)
   nlinarith
 
-
 /-! ### The fourth prime, family by family -/
 
-set_option maxHeartbeats 4000000 in
 theorem fam17 (p a b c d : ℕ) (hp : p.Prime) (h1 : 17 < p) (h2 : p ≤ 256) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : 1 + pG [3, 5, 17, p] [a, b, c, d] = 2 * pP [3, 5, 17, p] [a, b, c, d]) : False := by
   interval_cases p <;> first
     | (norm_num at hp; done)
-    | exact killKey _ (by decide +kernel) a b c d ha hb hc hd h
+    | exact killKey _ a b c d ha hb hc hd h
 
-set_option maxHeartbeats 4000000 in
 theorem fam19 (p a b c d : ℕ) (hp : p.Prime) (h1 : 19 < p) (h2 : p ≤ 96) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : 1 + pG [3, 5, 19, p] [a, b, c, d] = 2 * pP [3, 5, 19, p] [a, b, c, d]) : False := by
   interval_cases p <;> first
     | (norm_num at hp; done)
-    | exact killKey _ (by decide +kernel) a b c d ha hb hc hd h
+    | exact killKey _ a b c d ha hb hc hd h
 
-set_option maxHeartbeats 4000000 in
 theorem fam23 (p a b c d : ℕ) (hp : p.Prime) (h1 : 23 < p) (h2 : p ≤ 50) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : 1 + pG [3, 5, 23, p] [a, b, c, d] = 2 * pP [3, 5, 23, p] [a, b, c, d]) : False := by
   interval_cases p <;> first
     | (norm_num at hp; done)
-    | exact killKey _ (by decide +kernel) a b c d ha hb hc hd h
+    | exact killKey _ a b c d ha hb hc hd h
 
-set_option maxHeartbeats 4000000 in
 theorem fam29 (p a b c d : ℕ) (hp : p.Prime) (h1 : 29 < p) (h2 : p ≤ 34) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : 1 + pG [3, 5, 29, p] [a, b, c, d] = 2 * pP [3, 5, 29, p] [a, b, c, d]) : False := by
   interval_cases p <;> first
     | (norm_num at hp; done)
-    | exact killKey _ (by decide +kernel) a b c d ha hb hc hd h
+    | exact killKey _ a b c d ha hb hc hd h
 
-set_option maxHeartbeats 4000000 in
 theorem fam7_11 (p a b c d : ℕ) (hp : p.Prime) (h1 : 11 < p) (h2 : p ≤ 26) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : 1 + pG [3, 7, 11, p] [a, b, c, d] = 2 * pP [3, 7, 11, p] [a, b, c, d]) : False := by
   interval_cases p <;> first
     | (norm_num at hp; done)
-    | exact killKey _ (by decide +kernel) a b c d ha hb hc hd h
+    | exact killKey _ a b c d ha hb hc hd h
 
-set_option maxHeartbeats 4000000 in
 theorem fam7_13 (p a b c d : ℕ) (hp : p.Prime) (h1 : 13 < p) (h2 : p ≤ 19) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : 1 + pG [3, 7, 13, p] [a, b, c, d] = 2 * pP [3, 7, 13, p] [a, b, c, d]) : False := by
   interval_cases p <;> first
     | (norm_num at hp; done)
-    | exact killKey _ (by decide +kernel) a b c d ha hb hc hd h
+    | exact killKey _ a b c d ha hb hc hd h
 
-set_option maxHeartbeats 4000000 in
 theorem fam11 (p a b c d : ℕ) (hp : p.Prime) (h1 : 11 < p) (h2 : p < 144) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : 1 + pG [3, 5, 11, p] [a, b, c, d] = 2 * pP [3, 5, 11, p] [a, b, c, d]) : False := by
   interval_cases p <;> first
     | (norm_num at hp; done)
-    | exact killKey _ (by decide +kernel) a b c d ha hb hc hd h
+    | exact killKey _ a b c d ha hb hc hd h
 
-set_option maxHeartbeats 4000000 in
 theorem fam13 (p a b c d : ℕ) (hp : p.Prime) (h1 : 13 < p) (h2 : p < 46) (ha : 1 ≤ a)
     (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : 1 + pG [3, 5, 13, p] [a, b, c, d] = 2 * pP [3, 5, 13, p] [a, b, c, d]) : False := by
   interval_cases p <;> first
     | (norm_num at hp; done)
-    | exact killKey _ (by decide +kernel) a b c d ha hb hc hd h
+    | exact killKey _ a b c d ha hb hc hd h
 
 /-! ### Four sorted primes -/
 
 theorem le_gs (q S X : ℤ) (hq : 3 ≤ q) (e : (q - 1) * S + 1 = q * X) (hX : 1 ≤ X) : X ≤ S := by
   nlinarith
 
-set_option maxHeartbeats 4000000 in
 theorem core4 (p0 p1 p2 p3 a b c d : ℕ) (hp0 : p0.Prime) (hp1 : p1.Prime) (hp2 : p2.Prime)
     (hp3 : p3.Prime) (h01 : p0 < p1) (h12 : p1 < p2) (h23 : p2 < p3) (o0 : p0 % 2 = 1)
     (o1 : p1 % 2 = 1) (o2 : p2 % 2 = 1) (o3 : p3 % 2 = 1)

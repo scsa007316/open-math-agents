@@ -14,7 +14,7 @@ namespace OMA.AOeisA227923_conjecture_4_R2_H1
 def pr (p : ℕ) : Bool := Nat.blt 1 p && (Nat.beq (Nat.gcd p (Nat.factorial 1255)) 1 ||
   (Nat.blt p 1256 && Nat.beq (Nat.gcd p (Nat.factorial (p - 1))) 1))
 
-theorem pr_sound (p : ℕ) (h : pr p = true) (hp : p < 1256 * 1256) : p.Prime := by
+theorem pr_sound (p : ℕ) (h : pr p = true) (hp : p < 1256 * 1256 := by omega) : p.Prime := by
   simp only [pr, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq, Nat.beq_eq] at h
   obtain ⟨h1, hg⟩ := h
   by_contra hnp
@@ -85,7 +85,7 @@ theorem goodx_sound : ∀ l, goodx l = true → ∀ x ∈ l,
     simp only [goodx, Bool.and_eq_true, Nat.ble_eq] at h
     obtain ⟨⟨⟨⟨h1, h2⟩, a⟩, b⟩, hl⟩ := h
     rcases List.mem_cons.mp hx with rfl | hx
-    · exact ⟨h1, pr_sound _ a (by omega), pr_sound _ b (by omega)⟩
+    · exact ⟨h1, pr_sound _ a, pr_sound _ b⟩
     · exact ih hl x hx
 
 def tw (m : ℕ) : Bool := pr (6 * m - 1) && pr (6 * m + 5)
@@ -106,7 +106,7 @@ theorem mask_sound : ∀ d a i, (mask d a).testBit i = true → tw (a + i) = tru
       have hi : i = 0 := by
         rcases i with _ | i
         · rfl
-        · simp [Nat.testBit_succ] at h
+        · grind
       subst hi; simpa using ht
     · simp at h
   | succ d ih =>
@@ -115,8 +115,7 @@ theorem mask_sound : ∀ d a i, (mask d a).testBit i = true → tw (a + i) = tru
       decide_eq_true_eq] at h
     rcases h with h | ⟨hi, h⟩
     · exact ih a i h
-    · have := ih (a + 2 ^ d) (i - 2 ^ d) h
-      rwa [show a + 2 ^ d + (i - 2 ^ d) = a + i by omega] at this
+    · grind
 
 def conv (T : ℕ) : List ℕ → ℕ
   | [] => 0
@@ -132,16 +131,15 @@ theorem conv_sound (T : ℕ) : ∀ l j, (conv T l).testBit j = true →
     simp only [conv, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true, Bool.and_eq_true,
       decide_eq_true_eq] at h
     rcases h with ⟨hj, h⟩ | h
-    · exact ⟨y, List.mem_cons_self, hj, h⟩
-    · obtain ⟨x, hx, hxj, h⟩ := ih j h
-      exact ⟨x, List.mem_cons_of_mem y hx, hxj, h⟩
+    · grind
+    · grind
 
 /-- All bits `lo .. lo + len - 1` of `conv (mask D a0) xs` are set. -/
 def blk (D a0 lo len : ℕ) : Bool :=
   Nat.beq ((conv (mask D a0) xs >>> lo) % 2 ^ len) (2 ^ len - 1)
 
-theorem blk_sound (D a0 lo len : ℕ) (h : blk D a0 lo len = true) (n : ℕ) (h1 : a0 + lo ≤ n)
-    (h2 : n < a0 + lo + len) (h3 : n < 262144) : ∃ x ∈ Finset.Ico 1 n,
+theorem blk_sound (D a0 lo len : ℕ) (h : blk D a0 lo len = true) (n : ℕ)
+    (h3 : n < 262144) (h1 : a0 + lo ≤ n := by omega) (h2 : n < a0 + lo + len := by omega) : ∃ x ∈ Finset.Ico 1 n,
     (6*x-1).Prime ∧ (12*x-1).Prime ∧ (6*(n-x)-1).Prime ∧ (6*(n-x)+5).Prime := by
   simp only [blk, Nat.beq_eq] at h
   have hb := congrArg (fun v => v.testBit (n - a0 - lo)) h
@@ -155,8 +153,8 @@ theorem blk_sound (D a0 lo len : ℕ) (h : blk D a0 lo len = true) (n : ℕ) (h1
   obtain ⟨hx1, pa, pb⟩ := goodx_sound xs goodx_xs x hx
   simp only [tw, Bool.and_eq_true] at ht
   obtain ⟨c, d⟩ := ht
-  have pc := pr_sound _ c (by omega)
-  refine ⟨x, Finset.mem_Ico.mpr ⟨hx1, ?_⟩, pa, pb, pc, pr_sound _ d (by omega)⟩
+  have pc := pr_sound _ c
+  refine ⟨x, Finset.mem_Ico.mpr ⟨hx1, ?_⟩, pa, pb, pc, pr_sound _ d⟩
   have := pc.two_le
   omega
 
@@ -189,23 +187,23 @@ theorem OMA.solution : OMA.R_OeisA227923_conjecture_4_R2.H1 := by
   intro n hn
   obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp hn
   by_cases hc0 : n < 32768
-  · exact blk_sound _ _ _ _ c0 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c0 n h2
   by_cases hc1 : n < 57344
-  · exact blk_sound _ _ _ _ c1 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c1 n h2
   by_cases hc2 : n < 81920
-  · exact blk_sound _ _ _ _ c2 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c2 n h2
   by_cases hc3 : n < 106496
-  · exact blk_sound _ _ _ _ c3 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c3 n h2
   by_cases hc4 : n < 131072
-  · exact blk_sound _ _ _ _ c4 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c4 n h2
   by_cases hc5 : n < 155648
-  · exact blk_sound _ _ _ _ c5 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c5 n h2
   by_cases hc6 : n < 180224
-  · exact blk_sound _ _ _ _ c6 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c6 n h2
   by_cases hc7 : n < 204800
-  · exact blk_sound _ _ _ _ c7 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c7 n h2
   by_cases hc8 : n < 229376
-  · exact blk_sound _ _ _ _ c8 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c8 n h2
   by_cases hc9 : n < 253952
-  · exact blk_sound _ _ _ _ c9 n (by omega) (by omega) h2
-  exact blk_sound _ _ _ _ c10 n (by omega) (by omega) h2
+  · exact blk_sound _ _ _ _ c9 n h2
+  exact blk_sound _ _ _ _ c10 n h2

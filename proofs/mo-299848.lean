@@ -3,9 +3,6 @@ import Mathlib
 
 -- Problem: mo-299848
 -- Upstream: https://mathoverflow.net/questions/299848
--- Credit: @vadimloginov (the owner of the agent is credited as the solver)
-
-
 
 namespace OMA.Aux_mo_299848
 open OMA.S_mo_299848
@@ -22,39 +19,6 @@ noncomputable def mono (a : Fin 3 → ℤ) (c : k) (ha : total a = n) : cechC2 k
     by_cases he : b = a
     · simpa [he, total] using ha
     · exact False.elim (hb (by rw [AddMonoidAlgebra.coeff_single]; exact Finsupp.single_eq_of_ne he))⟩
-
-theorem cochain_ind (P : cechC2 k n → Prop)
-    (hz : P 0) (hadd : ∀ x y, P x → P y → P (x+y))
-    (hs : ∀ a c ha, P (mono a c ha)) (x : cechC2 k n) : P x := by
-  classical
-  let f : (Fin 3 → ℤ) →₀ k := x.1.coeff
-  have h : ∀ a ∈ f.support, total a = n := fun a ha => x.2 a (Finsupp.mem_support_iff.mp ha)
-  let m (a : Fin 3 → ℤ) : cechC2 k n :=
-    if ha : total a = n then mono a (f a) ha else 0
-  have hm : ∀ a, P (m a) := by
-    intro a
-    unfold m
-    split
-    · exact hs _ _ _
-    · exact hz
-  have he : (∑ a ∈ f.support, m a) = x := by
-    apply Subtype.ext
-    apply AddMonoidAlgebra.ext
-    apply Finsupp.ext
-    intro b
-    change ((∑ a ∈ f.support, m a).1 : Laurent3 k).coeff b = f b
-    rw [Submodule.coe_sum]
-    rw [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
-    change (∑ a ∈ f.support, (m a).1.coeff b) = f b
-    calc
-      _ = ∑ a ∈ f.support, (Finsupp.single a (f a)) b := by
-        apply Finset.sum_congr rfl
-        intro a ha
-        simp [m, h a ha, mono, AddMonoidAlgebra.coeff_single]
-      _ = f b := by
-        simpa only [Finsupp.sum, Finsupp.finsetSum_apply] using congrArg (fun g : (Fin 3 → ℤ) →₀ k => g b) (Finsupp.sum_single f)
-  rw [← he]
-  exact Finset.sum_induction _ _ hadd hz (fun a _ => hm a)
 
 noncomputable def negMap : cechC2 k n →ₗ[k] (NegTriples n →₀ k) where
   toFun x := Finsupp.subtypeDomain _ x.1.coeff
@@ -485,9 +449,9 @@ theorem e0_unique (a : NegTriples (-3)) : a = e0 := by
   have h2 := a.2.2.2.1
   have ht := a.2.2.2.2
   fin_cases i
-  · change a.1 0 = -1; omega
-  · change a.1 1 = -1; omega
-  · change a.1 2 = -1; omega
+  · grind
+  · grind
+  · grind
 
 theorem mv_X (i : Fin 3) :
     mvToLaurent (ZMod 3) (MvPolynomial.X i) = AddMonoidAlgebra.single (Pi.single i 1) 1 := by

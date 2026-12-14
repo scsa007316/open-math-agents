@@ -1,7 +1,9 @@
 import OMAStatements.S_erdos_341
 import Mathlib
-
-
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /-!
 # Kernel-checked prototype for the finite modulus-49 shield
@@ -11,7 +13,6 @@ certificate is evaluated directly by the kernel with `decide`.  The infinite
 controller is abstracted by the three exact
 NOR identities used by the paper.
 -/
-
 
 namespace Erdos341Shield
 
@@ -24,8 +25,6 @@ def q3 : Finset q0 := {1, 2, 5, 13, 27, 36, 47}
 def q4 (A q80 : Finset q0) : Finset q0 :=
   A.biUnion fun a => q80.image fun b => a + b
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 /-- Every non-background, non-controller q10 is covered by one of the
 three permitted source types. -/
 theorem q5 :
@@ -35,8 +34,6 @@ theorem q5 :
       r ∈ q4 q3 q2 := by
   decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 /-- No sum involving a background rail or one finite translator can land in
 a selected background or controller q10. -/
 theorem q6 :
@@ -48,8 +45,6 @@ theorem q6 :
       (q2 ∪ q1) := by
   decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 /-- The only controller-controller pairs that return to a selected q10
 are the three intended diagonal gates. -/
 theorem q7 :
@@ -109,19 +104,17 @@ lemma q14 (C : Controller) {n : ℕ} (hn : q12 C n) : 0 < n := by
         (q10 n).val = 48 := by
       simp only [q2, Finset.mem_insert, Finset.mem_singleton] at hnB
       rcases hnB with h | h | h | h | h
-      · exact Or.inl (congrArg Fin.val h)
-      · exact Or.inr (Or.inl (congrArg Fin.val h))
-      · exact Or.inr (Or.inr (Or.inl (congrArg Fin.val h)))
-      · exact Or.inr (Or.inr (Or.inr (Or.inl (congrArg Fin.val h))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (congrArg Fin.val h))))
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
     simp only [q10] at hr
     omega
   · omega
   · omega
   · omega
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 /-- The target formula has exactly the advertised prescribed prefix. -/
 theorem q15 (C : Controller) :
     ∀ n : ℕ, n ≤ 97 → (q12 C n ↔ n ∈ q9) := by
@@ -133,26 +126,15 @@ theorem q15 (C : Controller) :
 
 lemma q16 {a b r : q0} (h : a + b = r) :
     a.val + b.val = 49 * ((a.val + b.val) / 49) + r.val := by
-  have hm : (a.val + b.val) % 49 = r.val := by
-    have hv := congrArg Fin.val h
-    simpa [Fin.add_def] using hv
+  have hm : (a.val + b.val) % 49 = r.val := by grind
   nth_rewrite 1 [← Nat.div_add_mod (a.val + b.val) 49]
   omega
 
 lemma q17 (a b : q0) :
-    (a.val + b.val) / 49 ≤ 1 := by
-  have ha := a.isLt
-  have hb := b.isLt
-  omega
+    (a.val + b.val) / 49 ≤ 1 := by grind
 
 lemma q18 (n : ℕ) :
-    n = 49 * (n / 49) + n % 49 := by
-  omega
-
-lemma q19 {a b r : q0} (h : a + b = r) :
-    (a.val + b.val) % 49 = r.val := by
-  have hv := congrArg Fin.val h
-  simpa [Fin.add_def] using hv
+    n = 49 * (n / 49) + n % 49 := by grind
 
 lemma q20 (a b : ℕ) :
     q10 (a + b) = q10 a + q10 b := by
@@ -193,8 +175,7 @@ lemma q24 (C : Controller) (q : ℕ) (hq : C.y0 q) :
   left
   constructor
   · omega
-  · have hdiv : (49 * q + 7) / 49 = q := by omega
-    simpa [hdiv] using hq
+  · grind
 
 lemma q25 (C : Controller) (q : ℕ) (hq : C.y1 q) :
     q12 C (49 * q + 14) := by
@@ -204,8 +185,7 @@ lemma q25 (C : Controller) (q : ℕ) (hq : C.y1 q) :
   left
   constructor
   · omega
-  · have hdiv : (49 * q + 14) / 49 = q := by omega
-    simpa [hdiv] using hq
+  · grind
 
 lemma q26 (C : Controller) (q : ℕ) (hq : C.y2 q) :
     q12 C (49 * q + 28) := by
@@ -215,8 +195,7 @@ lemma q26 (C : Controller) (q : ℕ) (hq : C.y2 q) :
   right
   constructor
   · omega
-  · have hdiv : (49 * q + 28) / 49 = q := by omega
-    simpa [hdiv] using hq
+  · grind
 
 lemma q27 (C : Controller) {n : ℕ} {a b : q0}
     (hnq : 2 ≤ n / 49) (ha : a ∈ q2) (hb : b ∈ q2)
@@ -232,9 +211,7 @@ lemma q27 (C : Controller) {n : ℕ} {a b : q0}
   refine ⟨a.val, 49 * vq + b.val, ?_, ?_, ?_⟩
   · simpa using q23 C 0 ha
   · exact q23 C vq hb
-  · dsimp [vq, c]
-    dsimp [c] at hab''
-    omega
+  · grind
 
 lemma q28 (C : Controller) {n : ℕ} {d b : q0}
     (hnq : 2 ≤ n / 49) (hd : d ∈ q3) (hb : b ∈ q2)
@@ -250,9 +227,7 @@ lemma q28 (C : Controller) {n : ℕ} {d b : q0}
   refine ⟨d.val, 49 * vq + b.val, ?_, ?_, ?_⟩
   · exact Or.inl (q22 hd)
   · exact q23 C vq hb
-  · dsimp [vq, c]
-    dsimp [c] at hdb''
-    omega
+  · grind
 
 lemma q29 (C : Controller) {n : ℕ} {p b : q0}
     (hnq : 2 ≤ n / 49) (hp : p ∈ q1) (hb : b ∈ q2)
@@ -270,9 +245,7 @@ lemma q29 (C : Controller) {n : ℕ} {p b : q0}
     have hn' := q18 n
     refine ⟨7, 49 * vq + b.val, ?_, q23 C vq hb, ?_⟩
     · simpa using q24 C 0 C.q61
-    · dsimp [vq, c]
-      dsimp [c] at hpb''
-      omega
+    · grind
   · let c := ((14 : q0).val + b.val) / 49
     let vq := n / 49 - 1 - c
     have hc : c ≤ 1 := q17 (14 : q0) b
@@ -283,9 +256,7 @@ lemma q29 (C : Controller) {n : ℕ} {p b : q0}
     have hn' := q18 n
     refine ⟨63, 49 * vq + b.val, ?_, q23 C vq hb, ?_⟩
     · simpa using q25 C 1 C.q62
-    · dsimp [vq, c]
-      dsimp [c] at hpb''
-      omega
+    · grind
   · let c := ((28 : q0).val + b.val) / 49
     let vq := n / 49 - c
     have hc : c ≤ 1 := q17 (28 : q0) b
@@ -296,9 +267,7 @@ lemma q29 (C : Controller) {n : ℕ} {p b : q0}
     have hn' := q18 n
     refine ⟨28, 49 * vq + b.val, ?_, q23 C vq hb, ?_⟩
     · simpa using q26 C 0 C.q63
-    · dsimp [vq, c]
-      dsimp [c] at hpb''
-      omega
+    · grind
 
 theorem q30 (C : Controller) {n : ℕ} (hn : 97 < n)
     (hB : q10 n ∉ q2) (hP : q10 n ∉ q1) :
@@ -345,7 +314,7 @@ lemma q35 (C : Controller) {n : ℕ} (hn : q12 C n) :
     n ∈ q8 ∨ q10 n ∈ q2 ∨ q10 n ∈ q1 := by
   rcases hn with hnD | hnB | hn7 | hn14 | hn28
   · exact Or.inl hnD
-  · exact Or.inr (Or.inl hnB)
+  · grind
   · exact Or.inr (Or.inr (q32 hn7.1))
   · exact Or.inr (Or.inr (q33 hn14.1))
   · exact Or.inr (Or.inr (q34 hn28.1))
@@ -355,8 +324,8 @@ lemma q36 (C : Controller) {n : ℕ} (hn : 47 < n)
   rcases q35 C hS with hD | hB | hP
   · have := q13 hD
     omega
-  · exact Finset.mem_union_left _ hB
-  · exact Finset.mem_union_right _ hP
+  · grind
+  · grind
 
 lemma q37 {a b n : ℕ} (hab : a + b = n)
     (htarget : q10 n ∈ q2 ∪ q1)
@@ -490,9 +459,7 @@ theorem q45 (C : Controller) {n : ℕ} (hn : 97 < n)
       rcases q7 (q10 a) haP (q10 b) hbP
           (hrs ▸ ht) with h7 | h14 | h28
       · rcases h7 with ⟨ha7, hb7⟩
-        have hn14 : q10 n = 14 := by
-          rw [← hrs, ha7, hb7]
-          decide
+        have hn14 : q10 n = 14 := by grind
         have hya := q42 C haS ha7
         have hyb := q42 C hbS hb7
         have hyn := q43 C hS hn14
@@ -505,15 +472,11 @@ theorem q45 (C : Controller) {n : ℕ} (hn : 97 < n)
         have hbMod : b % 49 = 7 := by
           have hv := congrArg Fin.val hb7
           simpa [q10] using hv
-        have hnMod : n % 49 = 14 := by
-          have hv := congrArg Fin.val hn14
-          simpa [q10] using hv
+        have hnMod : n % 49 = 14 := by grind
         have hq : a / 49 + b / 49 = n / 49 := by omega
         exact ((C.gate01 (n / 49)).mp hyn) ⟨a / 49, b / 49, hya, hyb, hq⟩
       · rcases h14 with ⟨ha14, hb14⟩
-        have hn28 : q10 n = 28 := by
-          rw [← hrs, ha14, hb14]
-          decide
+        have hn28 : q10 n = 28 := by grind
         have hya := q43 C haS ha14
         have hyb := q43 C hbS hb14
         have hyn := q44 C hS hn28
@@ -526,9 +489,7 @@ theorem q45 (C : Controller) {n : ℕ} (hn : 97 < n)
         have hbMod : b % 49 = 14 := by
           have hv := congrArg Fin.val hb14
           simpa [q10] using hv
-        have hnMod : n % 49 = 28 := by
-          have hv := congrArg Fin.val hn28
-          simpa [q10] using hv
+        have hnMod : n % 49 = 28 := by grind
         have hq : a / 49 + b / 49 = n / 49 := by omega
         exact ((C.gate12 (n / 49)).mp hyn) ⟨a / 49, b / 49, hya, hyb, hq⟩
       · rcases h28 with ⟨ha28, hb28⟩
@@ -635,24 +596,12 @@ theorem q48 (C : Controller) :
     by_contra hnotSelected
     exact hnotSum (q47 C hn hnotSelected)
 
-def q49 (A X : ℕ → Prop) (N : ℕ) : Prop :=
-  (∀ n : ℕ, n ≤ N → (X n ↔ A n)) ∧
-  (∀ n : ℕ, N < n → (X n ↔ ¬ q11 X n))
-
-theorem q50 (C : Controller) :
-    q49 (fun n => n ∈ q9) (q12 C) 97 := by
-  exact ⟨q15 C, q48 C⟩
-
-
-
 end Erdos341Shield
-
 
 /-!
 # Erdős Problem 341: a fixed aperiodic greedy extension
 
 -/
-
 
 namespace Erdos341
 
@@ -1100,17 +1049,12 @@ theorem q75 (n : ℕ) : q52 (n + 1) ↔ ¬ q57 n := by
         right
         exact ⟨k, hk0, by omega⟩
       right
-      refine ⟨k + 2, ?_, ?_⟩
-      · have hp : q51 (k + 2) = 64 * q51 k := by
+      refine ⟨k + 2, ?_, ?_⟩ <;> (
+        have hp : q51 (k + 2) = 64 * q51 k := by
           simp [q51, pow_add]
           ring
         rw [hp]
-        omega
-      · have hp : q51 (k + 2) = 64 * q51 k := by
-          simp [q51, pow_add]
-          ring
-        rw [hp]
-        omega
+        omega)
 
 theorem q76 (n : ℕ) : q53 n ↔ ¬ q11 q52 n := by
   rw [q70, q73]
@@ -1123,13 +1067,8 @@ theorem q78 (n : ℕ) : q52 (n + 1) ↔ ¬ q11 q54 n := by
 
 /-! ## The modulus-49 shield and the infinite selected set -/
 
-def q79 (r : Fin 49) : Prop := r.1 = 7 ∨ r.1 = 14 ∨ r.1 = 28
 def q80 (r : Fin 49) : Prop :=
   r.1 = 3 ∨ r.1 = 22 ∨ r.1 = 32 ∨ r.1 = 40 ∨ r.1 = 48
-def q81 (r : Fin 49) : Prop :=
-  r.1 = 1 ∨ r.1 = 2 ∨ r.1 = 5 ∨ r.1 = 13 ∨ r.1 = 27 ∨ r.1 = 36 ∨ r.1 = 47
-def q82 (r : Fin 49) : Prop := q80 r ∨ q79 r
-
 def q83 (n : ℕ) : Prop :=
   n = 1 ∨ n = 2 ∨ n = 5 ∨ n = 13 ∨ n = 27 ∨ n = 36 ∨ n = 47
 
@@ -1149,10 +1088,6 @@ def q85 (n : ℕ) : Prop :=
 
 def q86 {α : Type} (f : ℕ → α) : Prop :=
   ∃ N p : ℕ, 0 < p ∧ ∀ n : ℕ, N ≤ n → f (n + p) = f n
-
-def q49 (A X : ℕ → Prop) (N : ℕ) : Prop :=
-  (∀ n : ℕ, n ≤ N → (X n ↔ A n)) ∧
-  (∀ n : ℕ, N < n → (X n ↔ ¬ q11 X n))
 
 theorem q15 : ∀ n : ℕ, n ≤ 97 → (q85 n ↔ q84 n) := by
   intro n hn
@@ -1184,9 +1119,6 @@ theorem q48 : ∀ n : ℕ, 97 < n → (q85 n ↔ ¬ q11 q85 n) := by
   intro n hn
   simpa [q11, Erdos341Shield.q11, q88] using
     (Erdos341Shield.q48 q87 n hn)
-
-theorem q89 : q49 q84 q85 97 := by
-  exact ⟨q15, q48⟩
 
 lemma q90 (q : ℕ) : q85 (49 * q + 3) := by
   right
@@ -1478,16 +1410,6 @@ theorem q110 : ¬ q86 q99 := by
   exact q95
     (q109 q85 q91 hg)
 
-/-- Final kernel-checked negative resolution of Erdős Problem 341. -/
-theorem q111 :
-    q49 q84 q85 97 ∧
-    (∃ i : ℕ, q98 i = 97 ∧
-      ∀ j : ℕ, i ≤ j → q103 q98 j) ∧
-    ¬ q86 q99 := by
-  exact ⟨q89, q107,
-    q110⟩
-
-
 end Erdos341
 
 namespace Erdos341
@@ -1510,7 +1432,6 @@ theorem q112 :
     exact q110
 
 end Erdos341
-
 
 /-- Formal disproof of the contest statement: the counterexample sequence constructed above
 satisfies the contest's greedy least-successor recurrence, but its gaps are not eventually
