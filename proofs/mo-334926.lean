@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_334926
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8192 in
+section
+set_option synthInstance.maxHeartbeats 0 in
+section
+set_option synthInstance.maxSize 4096 in
+section
 
 open OMA.S_mo_334926
 
@@ -27,15 +35,15 @@ def torusD (s : Finset (Fin 7)) : ℕ :=
   if s.card = 1 then 0 else if s.card = 2 then 1 else if s.card = 3 then 2 else 3
 
 def mkC {V : Type} [DecidableEq V] (F : Finset (Finset V)) (D : Finset V → ℕ)
-    (hn : ∀ f ∈ F, f.Nonempty)
-    (h0 : ∀ f ∈ F, D f = 0 ↔ f.card = 1)
-    (h1 : ∀ f ∈ F, D f = 1 ↔ f.card = 2)
-    (hv : ∀ f ∈ F, ∀ v ∈ f, ({v} : Finset V) ∈ F)
-    (hm : ∀ f ∈ F, ∀ g ∈ F, f ⊂ g → D f < D g)
+    (hn : ∀ f ∈ F, f.Nonempty := by decide +kernel)
+    (h0 : ∀ f ∈ F, D f = 0 ↔ f.card = 1 := by decide +kernel)
+    (h1 : ∀ f ∈ F, D f = 1 ↔ f.card = 2 := by decide +kernel)
+    (hv : ∀ f ∈ F, ∀ v ∈ f, ({v} : Finset V) ∈ F := by decide +kernel)
+    (hm : ∀ f ∈ F, ∀ g ∈ F, f ⊂ g → D f < D g := by decide +kernel)
     (hg : ∀ f ∈ F, 0 < D f →
       (∃ g ∈ F, g ⊆ f ∧ D g = D f - 1) ∧
-      ∀ v ∈ f, ∃ g ∈ F, g ⊆ f ∧ D g = D f - 1 ∧ v ∈ g)
-    (hi : ∀ f ∈ F, ∀ g ∈ F, (f ∩ g).Nonempty → f ∩ g ∈ F) :
+      ∀ v ∈ f, ∃ g ∈ F, g ⊆ f ∧ D g = D f - 1 ∧ v ∈ g := by decide +kernel)
+    (hi : ∀ f ∈ F, ∀ g ∈ F, (f ∩ g).Nonempty → f ∩ g ∈ F := by decide +kernel) :
     CombinatorialFaceComplex V where
   faces := F
   dim := D
@@ -61,17 +69,11 @@ def mkC {V : Type} [DecidableEq V] (F : Finset (Finset V)) (D : Finset V → ℕ
     have hB := aux _ hi' _ hg inter_subset_right
     exact ⟨hi', le_min hA.1 hB.1, hA.2.trans inter_eq_left, hB.2.trans inter_eq_right⟩
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 def cube : CombinatorialFaceComplex (Bool × Bool × Bool) :=
-  mkC cubeF cubeD (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  mkC cubeF cubeD
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 def torus : CombinatorialFaceComplex (Fin 7) :=
-  mkC torusF torusD (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  mkC torusF torusD
 
 theorem euler_small {V : Type} [DecidableEq V] (K : CombinatorialFaceComplex V)
     (f : Finset V) (hf : f ∈ K.faces) (hp : 1 ≤ K.dim f) (hd : K.dim f ≤ 2)
@@ -95,9 +97,7 @@ theorem euler_small {V : Type} [DecidableEq V] (K : CombinatorialFaceComplex V)
     · rintro ⟨v,hv,rfl⟩
       have hm := K.vertex_mem f hf v hv
       have hz := (K.dim_zero_iff _ hm).mpr (card_singleton _)
-      have hs : ({v} : Finset V) ⊂ f := by
-        apply Finset.ssubset_iff_subset_ne.mpr
-        exact ⟨singleton_subset_iff.mpr hv, by intro he; rw [he] at hz; omega⟩
+      have hs : ({v} : Finset V) ⊂ f := by grind
       exact ⟨mem_filter.mpr ⟨hm,hs⟩,hz⟩
   have hcard : A.card = f.card := by
     rw [hA, card_image_of_injective]
@@ -106,10 +106,7 @@ theorem euler_small {V : Type} [DecidableEq V] (K : CombinatorialFaceComplex V)
     unfold boundaryEuler
     change (∑ g ∈ B, (-1 : ℤ) ^ K.dim g) = _
     have heq : ∀ g ∈ B, (-1 : ℤ) ^ K.dim g =
-        (if K.dim g = 0 then 1 else 0) - (if K.dim g = 1 then 1 else 0) := by
-      intro g hg
-      have h := hD g hg
-      interval_cases K.dim g <;> norm_num
+        (if K.dim g = 0 then 1 else 0) - (if K.dim g = 1 then 1 else 0) := by grind
     rw [sum_congr rfl heq, sum_sub_distrib]
     simp [A, E, sum_boole]
   rcases (show K.dim f = 1 ∨ K.dim f = 2 by omega) with h | h
@@ -130,11 +127,7 @@ theorem euler_small {V : Type} [DecidableEq V] (K : CombinatorialFaceComplex V)
           apply sum_congr rfl
           intro e he
           rw [sum_boole]
-          have hfilt : f.filter (fun v => v ∈ e) = e := by
-            ext v
-            have hs := (hB e (mem_filter.mp he).1).2.le
-            simp only [mem_filter]
-            exact ⟨fun t => t.2, fun t => ⟨hs t,t⟩⟩
+          have hfilt : f.filter (fun v => v ∈ e) = e := by grind
           simp [hfilt]
     have hleft : ∑ v ∈ f, ((E.filter fun e => v ∈ e).card) = f.card * 2 := by
       apply sum_const_nat
@@ -152,10 +145,6 @@ end OMA.P_mo_334926
 
 open OMA.P_mo_334926
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OMA.S_mo_334926.main := by
   refine ⟨?_, ⟨cube, ?_, ?_, cubeV, ?_, ?_, ?_, ?_, ?_⟩,
     ⟨torus, ?_, ?_, ?_, ?_, torusV, ?_, ?_, ?_⟩, ?_⟩

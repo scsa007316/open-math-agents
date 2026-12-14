@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a252979
+set_option maxHeartbeats 10000000 in
+section
 
 namespace OMA.S_oeis_a252979
 
@@ -37,8 +39,7 @@ theorem le_dist {n : ℕ} {x : Fin n → Fin 4 → ℕ} (h : good n x) :
     have hi0 := i.isLt
     have hj0 := j.isLt
     by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0
-    · rw [h1 i j hi hj]
-      exact Nat.zero_le _
+    · grind
     · have e := h3 i ⟨j.val - 1, by omega⟩ j (by simp only; omega)
       have p := ih (i.val + (j.val - 1)) (by omega) i ⟨j.val - 1, by omega⟩ rfl
       simp only [step01] at e
@@ -96,9 +97,7 @@ theorem rowA (i : ℕ) (r : Fin 4 → Fin 6) :
   constructor
   · rintro ⟨⟨-, h3⟩, hb⟩
     refine ⟨fun j => ?_, fun j h => ?_⟩
-    · have := hb j
-      have := (r j).isLt
-      omega
+    · grind
     · have e : max i (j.val + 1) - (r ⟨j.val + 1, h⟩ : ℕ) = max i j.val - r j ∨
           max i (j.val + 1) - (r ⟨j.val + 1, h⟩ : ℕ) = max i j.val - r j + 1 := h3 j ⟨j.val + 1, h⟩ rfl
       have b1 := hb j
@@ -110,20 +109,8 @@ theorem rowA (i : ℕ) (r : Fin 4 → Fin 6) :
     refine ⟨⟨fun j hi hj => ?_, fun j j' hj => ?_⟩, fun j => ?_⟩
     · have := hb j
       omega
-    · have h : j.val + 1 < 4 := by have := j'.isLt; omega
-      have hj' : j' = ⟨j.val + 1, h⟩ := Fin.ext hj
-      rw [hj']
-      show max i (j.val + 1) - (r ⟨j.val + 1, h⟩ : ℕ) = max i j.val - r j ∨
-        max i (j.val + 1) - (r ⟨j.val + 1, h⟩ : ℕ) = max i j.val - r j + 1
-      have e := hs j h
-      have b1 := hb j
-      have b2 : (r ⟨j.val + 1, h⟩ : ℕ) ≤ max (min i 5) (j.val + 1) := hb ⟨j.val + 1, h⟩
-      have := (r j).isLt
-      have := (r ⟨j.val + 1, h⟩).isLt
-      split_ifs at e <;> omega
-    · have := (r j).isLt
-      have := hb j
-      omega
+    · grind
+    · grind
 
 theorem rowB (i : ℕ) (p r : Fin 4 → Fin 6) (hp : ∀ j : Fin 4, (p j : ℕ) ≤ max i j.val)
     (hr : ∀ j : Fin 4, (r j : ℕ) ≤ max (i + 1) j.val) :
@@ -133,13 +120,7 @@ theorem rowB (i : ℕ) (p r : Fin 4 → Fin 6) (hp : ∀ j : Fin 4, (p j : ℕ) 
   constructor
   · rintro ⟨h1, h2⟩
     refine ⟨fun j => ?_, fun j h => ?_⟩
-    · have e := h1 j
-      have := hp j
-      have := hr j
-      have := (p j).isLt
-      have := (r j).isLt
-      have := j.isLt
-      split_ifs <;> omega
+    · grind
     · have e : max (i + 1) (j.val + 1) - (r ⟨j.val + 1, h⟩ : ℕ) = max i j.val - p j ∨
           max (i + 1) (j.val + 1) - (r ⟨j.val + 1, h⟩ : ℕ) = max i j.val - p j + 1 :=
         h2 j ⟨j.val + 1, h⟩ rfl
@@ -150,24 +131,8 @@ theorem rowB (i : ℕ) (p r : Fin 4 → Fin 6) (hp : ∀ j : Fin 4, (p j : ℕ) 
       omega
   · rintro ⟨h1, h2⟩
     refine ⟨fun j => ?_, fun j j' hj => ?_⟩
-    · have e := h1 j
-      have := hp j
-      have := hr j
-      have := (p j).isLt
-      have := (r j).isLt
-      have := j.isLt
-      split_ifs at e <;> omega
-    · have h : j.val + 1 < 4 := by have := j'.isLt; omega
-      have hj' : j' = ⟨j.val + 1, h⟩ := Fin.ext hj
-      rw [hj']
-      show max (i + 1) (j.val + 1) - (r ⟨j.val + 1, h⟩ : ℕ) = max i j.val - p j ∨
-        max (i + 1) (j.val + 1) - (r ⟨j.val + 1, h⟩ : ℕ) = max i j.val - p j + 1
-      have e := h2 j h
-      have := hp j
-      have b2 : (r ⟨j.val + 1, h⟩ : ℕ) ≤ max (i + 1) (j.val + 1) := hr ⟨j.val + 1, h⟩
-      have := (p j).isLt
-      have := (r ⟨j.val + 1, h⟩).isLt
-      omega
+    · grind
+    · grind
 
 theorem bound_of_ZA {i : ℕ} {r : Fin 4 → Fin 6} (h : ZA (min i 5) r = true) (j : Fin 4) :
     (r j : ℕ) ≤ max i j.val :=
@@ -262,10 +227,7 @@ theorem set_eq (n : ℕ) : {x : Fin n → Fin 4 → ℕ | good n x} =
     · have e : vals i'.val (z i') = vals (i.val + 1) (z i') := by rw [hi]
       rw [← rowB i.val (z i) (z i') (hb i) (fun j => by rw [← hi]; exact hb i' j), ← e, hv, hv]
       exact hx.1.2 i i' hi
-    · have := hq i j hi hj
-      have := hd i j
-      simp only [z]
-      omega
+    · grind
   · rintro ⟨z, ⟨hz, hl⟩, rfl⟩
     rw [good_iff]
     refine ⟨⟨fun i => ((rowA _ _).2 (hz.1 i)).1, fun i i' hi => ?_⟩, fun i j hi hj => ?_⟩
@@ -318,11 +280,7 @@ theorem GZ_snoc (m : ℕ) (y : Fin (m + 1) → Fin 4 → Fin 6) (t : Fin 4 → F
       | cast i => simpa only [Fin.snoc_castSucc, Fin.coe_castSucc] using hA i
     · induction i' using Fin.lastCases with
       | last =>
-        have hi : i = Fin.castSucc (Fin.last m) := by
-          apply Fin.ext
-          simp only [Fin.val_last] at h
-          simp only [Fin.coe_castSucc, Fin.val_last]
-          omega
+        have hi : i = Fin.castSucc (Fin.last m) := by grind
         subst hi
         simpa only [Fin.snoc_last, Fin.snoc_castSucc, Fin.coe_castSucc, Fin.val_last] using hl
       | cast i'' =>
@@ -341,16 +299,10 @@ theorem GZ_one (z : Fin (0 + 1) → Fin 4 → Fin 6) : GZ (0 + 1) z ↔ ZA 0 (z 
     simpa using hA 0
   · intro h
     refine ⟨fun i => ?_, fun i i' hi => ?_⟩
-    · have hi : i = 0 := by
-        ext
-        simp only [Fin.val_zero]
-        have := i.isLt
-        omega
+    · have hi : i = 0 := by grind
       subst hi
       simpa using h
-    · have := i.isLt
-      have := i'.isLt
-      omega
+    · grind
 
 theorem sum_snoc (m : ℕ) (f : (Fin (m + 1 + 1) → Fin 4 → Fin 6) → ℕ) :
     ∑ z : Fin (m + 1 + 1) → Fin 4 → Fin 6, f z =
@@ -383,9 +335,7 @@ theorem a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 4 → Fin 6,
     intro r
     unfold Cnt
     by_cases hr : (r 3 : ℕ) = 2
-    · rw [if_pos hr]
-      refine Finset.sum_congr rfl (fun z _ => ?_)
-      simp only [hr, true_and]
+    · grind
     · rw [if_neg hr]
       symm
       refine Finset.sum_eq_zero (fun z _ => ?_)
@@ -393,9 +343,8 @@ theorem a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 4 → Fin 6,
   rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_comm]
   refine Finset.sum_congr rfl (fun z _ => ?_)
   rw [Finset.sum_eq_single (z (Fin.last n))]
-  · by_cases h1 : GZ (n + 1) z <;> by_cases h2 : (z (Fin.last n) 3 : ℕ) = 2 <;> simp [h1, h2]
-  · intro r _ hr
-    simp [Ne.symm hr]
+  · grind
+  · grind
   · simp
 
 theorem Cnt_zero (r : Fin 4 → Fin 6) : Cnt 0 r = if ZA 0 r = true then 1 else 0 := by
@@ -432,19 +381,15 @@ theorem Cnt_succ (m : ℕ) (r : Fin 4 → Fin 6) :
     intro p
     unfold Cnt
     split_ifs with h
-    · refine Finset.sum_congr rfl (fun y _ => ?_)
-      simp [h]
+    · grind
     · symm
       refine Finset.sum_eq_zero (fun y _ => ?_)
       simp [h]
   rw [lhs, Finset.sum_congr rfl (fun p _ => rhs p), Finset.sum_comm]
   refine Finset.sum_congr rfl (fun y _ => ?_)
   rw [Finset.sum_eq_single (y (Fin.last m))]
-  · simp only [and_true, Bool.and_eq_true]
-    by_cases h1 : GZ (m + 1) y <;> by_cases h2 : ZA (min (m + 1) 5) r = true <;>
-      by_cases h3 : ZB (min m 5) (y (Fin.last m)) r = true <;> simp [h1, h2, h3]
-  · intro p _ hp
-    simp [Ne.symm hp]
+  · grind
+  · grind
   · simp
 
 /-- From row 5 on the transfer does not depend on the row. -/
@@ -479,15 +424,10 @@ theorem sum_pred (c : ℕ) (r : Fin 4 → Fin 6) (f : (Fin 4 → Fin 6) → ℕ)
         (if (valid c r e && ZB c (pred c r e) r) = true then f (pred c r e) else 0) =
       ∑ p : Fin 4 → Fin 6, (if ZB c p r = true then f p else 0) := by
   apply Finset.sum_bij_ne_zero (fun e _ _ => pred c r e)
-  · intro e _ _
-    exact Finset.mem_univ _
+  · grind
   · intro e₁ _ h₁ e₂ _ h₂ he
-    have v₁ : valid c r e₁ = true := by
-      by_contra hv
-      exact h₁ (by simp [hv])
-    have v₂ : valid c r e₂ = true := by
-      by_contra hv
-      exact h₂ (by simp [hv])
+    have v₁ : valid c r e₁ = true := by grind
+    have v₂ : valid c r e₂ = true := by grind
     rw [valid_iff] at v₁ v₂
     funext j
     have hj := congrArg Fin.val (congrFun he j)
@@ -499,9 +439,7 @@ theorem sum_pred (c : ℕ) (r : Fin 4 → Fin 6) (f : (Fin 4 → Fin 6) → ℕ)
     apply Fin.ext
     split_ifs at a1 a2 hj <;> omega
   · intro p _ hp
-    have hz : ZB c p r = true := by
-      by_contra h
-      exact hp (by simp [h])
+    have hz : ZB c p r = true := by grind
     let e : Fin 4 → Fin 2 := fun j =>
       ⟨(p j : ℕ) + (if j.val ≤ c then 1 else 0) - r j, by
         have := ZB_down hz j
@@ -524,9 +462,7 @@ theorem sum_pred (c : ℕ) (r : Fin 4 → Fin 6) (f : (Fin 4 → Fin 6) → ℕ)
     rw [hpe]
     simpa [hv, hz] using hp
   · intro e _ h
-    have v : valid c r e = true := by
-      by_contra hv
-      exact h (by simp [hv])
+    have v : valid c r e = true := by grind
     simp [v]
 
 /-- The contribution of the candidate `pred c r e` to the count of r. -/
@@ -612,7 +548,6 @@ def t8 (r : Fin 4 → Fin 6) : ℕ := T 8 >>> (21 * code r) % 2097152
 
 def t9 (r : Fin 4 → Fin 6) : ℕ := T 9 >>> (21 * code r) % 2097152
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt0 (r : Fin 4 → Fin 6) : Cnt 0 r = t0 r := by
   have h : ∀ c0 c1 c2 c3 : Fin 6,
       (if ZA 0 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36 + (c3 : ℕ) * 216)) = true then 1 else 0) = t0 (dig 6 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 6 + (c2 : ℕ) * 36 + (c3 : ℕ) * 216)) := by
@@ -620,7 +555,6 @@ lemma Cnt0 (r : Fin 4 → Fin 6) : Cnt 0 r = t0 r := by
   rw [Cnt_zero, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt1 (r : Fin 4 → Fin 6) : Cnt 1 r = t1 r := by
   have hf : Cnt 0 = t0 := funext Cnt0
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -630,7 +564,6 @@ lemma Cnt1 (r : Fin 4 → Fin 6) : Cnt 1 r = t1 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt2 (r : Fin 4 → Fin 6) : Cnt 2 r = t2 r := by
   have hf : Cnt 1 = t1 := funext Cnt1
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -640,7 +573,6 @@ lemma Cnt2 (r : Fin 4 → Fin 6) : Cnt 2 r = t2 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt3 (r : Fin 4 → Fin 6) : Cnt 3 r = t3 r := by
   have hf : Cnt 2 = t2 := funext Cnt2
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -650,7 +582,6 @@ lemma Cnt3 (r : Fin 4 → Fin 6) : Cnt 3 r = t3 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt4 (r : Fin 4 → Fin 6) : Cnt 4 r = t4 r := by
   have hf : Cnt 3 = t3 := funext Cnt3
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -660,7 +591,6 @@ lemma Cnt4 (r : Fin 4 → Fin 6) : Cnt 4 r = t4 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt5 (r : Fin 4 → Fin 6) : Cnt 5 r = t5 r := by
   have hf : Cnt 4 = t4 := funext Cnt4
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -670,7 +600,6 @@ lemma Cnt5 (r : Fin 4 → Fin 6) : Cnt 5 r = t5 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt6 (r : Fin 4 → Fin 6) : Cnt 6 r = t6 r := by
   have hf : Cnt 5 = t5 := funext Cnt5
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -680,7 +609,6 @@ lemma Cnt6 (r : Fin 4 → Fin 6) : Cnt 6 r = t6 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt7 (r : Fin 4 → Fin 6) : Cnt 7 r = t7 r := by
   have hf : Cnt 6 = t6 := funext Cnt6
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -690,7 +618,6 @@ lemma Cnt7 (r : Fin 4 → Fin 6) : Cnt 7 r = t7 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt8 (r : Fin 4 → Fin 6) : Cnt 8 r = t8 r := by
   have hf : Cnt 7 = t7 := funext Cnt7
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -700,7 +627,6 @@ lemma Cnt8 (r : Fin 4 → Fin 6) : Cnt 8 r = t8 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 lemma Cnt9 (r : Fin 4 → Fin 6) : Cnt 9 r = t9 r := by
   have hf : Cnt 8 = t8 := funext Cnt8
   have h : ∀ c0 c1 c2 c3 : Fin 6,
@@ -710,7 +636,6 @@ lemma Cnt9 (r : Fin 4 → Fin 6) : Cnt 9 r = t9 r := by
   rw [Cnt_sp, hf, ← dig_code r]
   exact h (r 0) (r 1) (r 2) (r 3)
 
-set_option maxHeartbeats 10000000 in
 /-- The difference equation of order 3 on the deficit rows ending with at most 2 (the
 others never reach the lower right condition), from m = 6 on. -/
 theorem Cnt_rec (m : ℕ) : ∀ r : Fin 4 → Fin 6, (r 3 : ℕ) ≤ 2 → (Cnt (m + 9) r : ℤ) = 3 * Cnt (m + 8) r - 3 * Cnt (m + 7) r + Cnt (m + 6) r := by
@@ -748,55 +673,46 @@ theorem a_rec (m : ℕ) : (a (m + 9 + 1) : ℤ) = 3 * a (m + 8 + 1) - 3 * a (m +
   · exact Cnt_rec m r (le_of_eq hq)
   · simp
 
-set_option maxHeartbeats 10000000 in
 lemma v1 : a 1 = 3 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt0]
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 lemma v2 : a 2 = 13 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt1]
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 lemma v3 : a 3 = 33 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt2]
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 lemma v4 : a 4 = 68 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt3]
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 lemma v5 : a 5 = 1247 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt4]
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 lemma v6 : a 6 = 8487 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt5]
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 lemma v7 : a 7 = 27905 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt6]
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 lemma v8 : a 8 = 62977 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt7]
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 lemma v9 : a 9 = 114433 := by
   rw [a_succ, sum_dig 6 (by norm_num)]
   simp only [Cnt8]

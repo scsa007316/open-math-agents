@@ -56,9 +56,7 @@ lemma small_bound (m r : ℕ) (hm : 6 ≤ m) (hr : 2 ≤ r) (hrm : r ≤ m) :
     have := Nat.div_add_mod m r
     have := Nat.mod_lt m (by omega : 0 < r)
     rw [mul_add, mul_one]; omega
-  have hj : 2 ≤ m / r + 1 := by
-    have : 1 ≤ m / r := (Nat.one_le_div_iff (by omega)).2 hrm
-    omega
+  have hj : 2 ≤ m / r + 1 := by grind
   have key : (r * (m / r + 1)) ^ 2 ≤ 4 * r ^ (m / r + 1) := by
     rcases Nat.lt_or_ge r 3 with h3 | h3
     · have hr2 : r = 2 := by omega
@@ -105,7 +103,7 @@ lemma core (m N : ℕ) (hm : 6 ≤ m) (hN : 0 < N) (hb : 4 * N < (m + 1) ^ 2)
   have hrD := Nat.minFac_dvd D
   obtain ⟨s, hs⟩ := hrD
   by_cases hs1 : s = 1
-  · rw [hs, hs1, mul_one]; exact hr
+  · grind
   · exfalso
     have hs0 : s ≠ 0 := by intro h; rw [h, mul_zero] at hs; exact hD0 hs
     have hq := Nat.minFac_prime hs1
@@ -134,18 +132,9 @@ lemma pow8 (m : ℕ) (hm : 44 ≤ m) : (m + 1) ^ 8 < 2 ^ m := by
 
 lemma countK_big (m : ℕ) (hm : 44 ≤ m) : m - 2 < Nat.count Nat.Prime (((m + 1) ^ 2 - 1) / 4) := by
   set K := ((m + 1) ^ 2 - 1) / 4 with hK
-  have hK4 : (m + 1) ^ 2 ≤ 4 * K + 4 := by
-    have := Nat.div_add_mod ((m + 1) ^ 2 - 1) 4
-    have := Nat.mod_lt ((m + 1) ^ 2 - 1) (by norm_num : 0 < 4)
-    have : 1 ≤ (m + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
-    omega
-  have hK1 : 4 * K + 1 ≤ (m + 1) ^ 2 := by
-    have := Nat.div_mul_le_self ((m + 1) ^ 2 - 1) 4
-    have : 1 ≤ (m + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
-    omega
-  have hKpos : 2 ≤ K := by
-    have : 2025 ≤ (m + 1) ^ 2 := by nlinarith
-    omega
+  have hK4 : (m + 1) ^ 2 ≤ 4 * K + 4 := by grind
+  have hK1 : 4 * K + 1 ≤ (m + 1) ^ 2 := by grind
+  have hKpos : 2 ≤ K := by grind
   set x := K - 1 with hx
   have hxK : x + 1 = K := by omega
   have hpi : Nat.primeCounting x = Nat.count Nat.Prime K := by
@@ -190,8 +179,8 @@ lemma countK_big (m : ℕ) (hm : 44 ≤ m) : m - 2 < Nat.count Nat.Prime (((m + 
     exact_mod_cast this
   nlinarith
 
-lemma blk (a b Ka m : ℕ) (hKa : Ka ≤ ((a + 1) ^ 2 - 1) / 4) (ham : a ≤ m) (hmb : m < b)
-    (hc : b - 3 < Nat.count Nat.Prime Ka) : m - 2 < Nat.count Nat.Prime (((m + 1) ^ 2 - 1) / 4) := by
+lemma blk (a b Ka m : ℕ) (ham : a ≤ m) (hmb : m < b) (hKa : Ka ≤ ((a + 1) ^ 2 - 1) / 4 := by norm_num)
+    (hc : b - 3 < Nat.count Nat.Prime Ka := by decide +kernel) : m - 2 < Nat.count Nat.Prime (((m + 1) ^ 2 - 1) / 4) := by
   have h1 : Ka ≤ ((m + 1) ^ 2 - 1) / 4 :=
     hKa.trans (Nat.div_le_div_right (Nat.sub_le_sub_right (Nat.pow_le_pow_left (by omega) 2) 1))
   have := Nat.count_monotone Nat.Prime h1
@@ -200,20 +189,20 @@ lemma blk (a b Ka m : ℕ) (hKa : Ka ≤ ((a + 1) ^ 2 - 1) / 4) (ham : a ≤ m) 
 lemma countK (m : ℕ) (hm : 6 ≤ m) : m - 2 < Nat.count Nat.Prime (((m + 1) ^ 2 - 1) / 4) := by
   rcases Nat.lt_or_ge m 44 with h | h
   · rcases Nat.lt_or_ge m 7 with h1 | h1
-    · exact blk 6 7 12 m (by norm_num) hm h1 (by decide +kernel)
+    · exact blk 6 7 12 m hm h1
     rcases Nat.lt_or_ge m 8 with h2 | h2
-    · exact blk 7 8 15 m (by norm_num) h1 h2 (by decide +kernel)
+    · exact blk 7 8 15 m h1 h2
     rcases Nat.lt_or_ge m 10 with h3 | h3
-    · exact blk 8 10 20 m (by norm_num) h2 h3 (by decide +kernel)
+    · exact blk 8 10 20 m h2 h3
     rcases Nat.lt_or_ge m 12 with h4 | h4
-    · exact blk 10 12 30 m (by norm_num) h3 h4 (by decide +kernel)
+    · exact blk 10 12 30 m h3 h4
     rcases Nat.lt_or_ge m 15 with h5 | h5
-    · exact blk 12 15 42 m (by norm_num) h4 h5 (by decide +kernel)
+    · exact blk 12 15 42 m h4 h5
     rcases Nat.lt_or_ge m 20 with h6 | h6
-    · exact blk 15 20 63 m (by norm_num) h5 h6 (by decide +kernel)
+    · exact blk 15 20 63 m h5 h6
     rcases Nat.lt_or_ge m 31 with h7 | h7
-    · exact blk 20 31 110 m (by norm_num) h6 h7 (by decide +kernel)
-    · exact blk 31 44 255 m (by norm_num) h7 h (by decide +kernel)
+    · exact blk 20 31 110 m h6 h7
+    · exact blk 31 44 255 m h7 h
   · exact countK_big m h
 
 lemma pbound (m : ℕ) (hm : 6 ≤ m) : 4 * (Nat.nth Nat.Prime (m - 2) + 1) < (m + 1) ^ 2 := by

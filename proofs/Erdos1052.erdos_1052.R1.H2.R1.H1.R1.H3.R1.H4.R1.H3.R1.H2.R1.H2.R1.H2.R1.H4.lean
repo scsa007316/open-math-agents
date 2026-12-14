@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H3_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 5000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 namespace OddComponentEstimate
 
@@ -30,7 +34,7 @@ def weight (p : ℕ) : ℚ :=
   if p = 241 then 200949/200000 else
   generic p
 
-lemma large_weight {p : ℕ} (h : 257 ≤ p) : weight p = generic p := by
+lemma large_weight {p : ℕ} (h : 257 ≤ p := by omega) : weight p = generic p := by
   simp only [weight, if_neg (show p ≠ 3 by omega),
     if_neg (show p ≠ 7 by omega),
     if_neg (show p ≠ 13 by omega),
@@ -77,7 +81,7 @@ lemma uniform_weight {p : ℕ} (hp : p.Prime) (hr : p % 3 = 1) :
         1 + 1 / (t.val : ℚ) ≤ weight t.val ∧ weight t.val ≤ generic t.val := by decide +kernel
     exact cert ⟨p, hs⟩ hr hp
   · have he : weight p = generic p := by
-      exact large_weight (by omega)
+      exact large_weight
     refine ⟨?_, he.le⟩
     rw [he]
     exact OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.one_add_le_B hp.two_le
@@ -146,7 +150,6 @@ lemma clean_step {c p : ℕ} (hc : c.Prime) (hcr : c % 3 = 1) (hp : p.Prime)
     nlinarith
 
 end OddComponentEstimate
-
 
 namespace OddComponentEstimate
 open Finset
@@ -247,15 +250,11 @@ lemma cost_nonnegative (u j : ℕ) : 0 ≤ termCost u j := by
   · exact le_max_left _ _
   · exact le_rfl
 
-lemma mass_nonnegative {u : ℕ} (hu : 1 ≤ u) : 0 ≤ primeMass u := by
-  have h : (1 : ℚ) ≤ u := by exact_mod_cast hu
-  exact add_nonneg (Finset.sum_nonneg fun j _ => cost_nonnegative u j) (div_nonneg (by norm_num) (by linarith))
-
 lemma weight_upper {p : ℕ} (hp : 5 ≤ p) : weight p ≤ generic p := by
   by_cases h : p < 257
   · have t : ∀ i : Fin 257, 5 ≤ i.val → weight i.val ≤ generic i.val := by decide +kernel
     exact t ⟨p,h⟩ hp
-  · exact (large_weight (by omega)).le
+  · exact (large_weight).le
 
 lemma fiber_mass {u : ℕ} (hu : 5 ≤ u) (Q : Finset ℕ)
     (prime : ∀ p ∈ Q, p.Prime ∧ p % 3 = 1)
@@ -679,7 +678,7 @@ def precision : ℕ := 10000000
 
 def upward (x y : ℕ) := (x+y-1)/y
 
-lemma upward_bound {x y : ℕ} (hy : 0 < y) : (x:ℚ)/(y:ℚ) ≤ upward x y := by
+lemma upward_bound {x y : ℕ} (hy : 0 < y := by omega) : (x:ℚ)/(y:ℚ) ≤ upward x y := by
   have h : x ≤ upward x y * y := by
     unfold upward
     have hr := Nat.mod_lt (x+y-1) hy
@@ -707,7 +706,7 @@ lemma digitFee_bound {p : ℕ} (hp : 129 ≤ p) (j : ℕ) :
       rw [div_sub_one (by linarith)]
       congr 1 <;> ring
     rw [eq, max_eq_right (div_nonneg (by norm_num) (by linarith)), ← mul_div_assoc]
-    have ce := upward_bound (x := 2*precision) (y := q-1) (by omega)
+    have ce := upward_bound (x := 2*precision) (y := q-1)
     push_cast [Nat.cast_sub (show 1 ≤ q by omega)] at ce
     simpa only [mul_comm (precision:ℚ) 2] using ce
   · simp [h]
@@ -725,7 +724,7 @@ lemma fullFee_bound {p : ℕ} (hp : 5 ≤ p) : (precision:ℚ)*charge p ≤ full
     have : (5:ℚ) ≤ p := by exact_mod_cast hp
     linarith
   have c := upward_bound (x := precision) (y := p^2) (by positivity)
-  have d := upward_bound (x := 2*precision) (y := 128*p-2) (by omega)
+  have d := upward_bound (x := 2*precision) (y := 128*p-2)
   have e := upward_bound (x := 29*precision*(p+4)) (y := 80*p*(p-1)) (by
     exact Nat.mul_pos (Nat.mul_pos (by decide) (by omega)) (by omega))
   have digits := sum_le_sum (s := range 7) (fun j _ => digitFee_bound big j)
@@ -746,7 +745,7 @@ lemma fullFee_bound {p : ℕ} (hp : 5 ≤ p) : (precision:ℚ)*charge p ≤ full
 def gapFee (p : ℕ) := upward precision (p-1)
 
 lemma gapFee_bound {p : ℕ} (hp : 5 ≤ p) : (precision:ℚ)*(1/((p:ℚ)-1)) ≤ gapFee p := by
-  have top := upward_bound (x := precision) (y := p-1) (by omega)
+  have top := upward_bound (x := precision) (y := p-1)
   push_cast [Nat.cast_sub (show 1 ≤ p by omega)] at top
   change (precision:ℚ)*(1/((p:ℚ)-1)) ≤ _
   rw [mul_one_div]
@@ -830,122 +829,70 @@ lemma int_budget {S : Finset ℕ} {lo hi cut r a b : ℕ}
     change (10000000:ℚ) * _ ≤ _ at ch gp
     constructor <;> unfold precision at * <;> linarith
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band0 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 2 ≤ S.card) (u : S.card ≤ 2) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 26) (a := 3299408) (b := 2500000) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 26) (a := 3299408) (b := 2500000) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band1 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 3 ≤ S.card) (u : S.card ≤ 4) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 26) (a := 819861) (b := 833333) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 26) (a := 819861) (b := 833333) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band2 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 5 ≤ S.card) (u : S.card ≤ 8) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 72) (a := 279979) (b := 333333) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 72) (a := 279979) (b := 333333) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band3 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 9 ≤ S.card) (u : S.card ≤ 11) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 110) (a := 182619) (b := 217391) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 110) (a := 182619) (b := 217391) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band4 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 12 ≤ S.card) (u : S.card ≤ 15) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 187) (a := 107016) (b := 142857) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 187) (a := 107016) (b := 142857) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band5 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 16 ≤ S.card) (u : S.card ≤ 19) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 276) (a := 72520) (b := 104166) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 276) (a := 72520) (b := 104166) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band6 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 20 ≤ S.card) (u : S.card ≤ 25) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 329) (a := 60823) (b := 76923) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 329) (a := 60823) (b := 76923) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band7 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 26 ≤ S.card) (u : S.card ≤ 30) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 441) (a := 45366) (b := 61728) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 441) (a := 45366) (b := 61728) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band8 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 31 ≤ S.card) (u : S.card ≤ 43) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 601) (a := 33319) (b := 41666) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 601) (a := 33319) (b := 41666) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band9 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 44 ≤ S.card) (u : S.card ≤ 64) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 1056) (a := 18944) (b := 25773) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 1056) (a := 18944) (b := 25773) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band10 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 65 ≤ S.card) (u : S.card ≤ 106) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 1884) (a := 10619) (b := 14662) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 1884) (a := 10619) (b := 14662) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band11 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 107 ≤ S.card) (u : S.card ≤ 214) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 3977) (a := 5030) (b := 6535) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 3977) (a := 5030) (b := 6535) h hr hs l u (by decide) <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private lemma band12 {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (l : 215 ≤ S.card) (u : S.card ≤ 254) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
-  apply int_budget (cut := 5244) (a := 3814) (b := 5035) h hr hs l u (by decide)
-  · decide +kernel
-  · decide +kernel
+  apply int_budget (cut := 5244) (a := 3814) (b := 5035) h hr hs l u (by decide) <;> decide +kernel
 
 lemma finite_budgets {S : Finset ℕ} {r : ℕ} (h : r ∈ S) (hr : 257 ≤ r)
     (hs : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p) (low : 2 ≤ S.card) (high : S.card ≤ 254) :
@@ -1205,9 +1152,9 @@ def permittedResidues := (range 2310).filter (fun r => admissible r = true)
 
 lemma wide_caps {S : Finset ℕ} {lo hi : ℕ}
     (pr : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p)
-    (lb : 255 ≤ lo) (kl : lo ≤ S.card) (kh : S.card ≤ hi)
+    (kh : S.card ≤ hi)
     (cert : 175*hi + total permittedResidues wheelPrice lo 175 ≤ 409*lo ∧
-      180*hi + total permittedResidues (fun _ => 1005) lo 180 ≤ 425*lo) :
+      180*hi + total permittedResidues (fun _ => 1005) lo 180 ≤ 425*lo) (lb : 255 ≤ lo := by decide) (kl : lo ≤ S.card := by omega) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
   have wh {r : ℕ} (hr : r ∈ permittedResidues) : r < 2310 := mem_range.mp (mem_filter.mp hr).1
   have far {p : ℕ} (hp : p ∈ S) : 257 ≤ p := by have := (pr p hp).2; omega
@@ -1220,295 +1167,211 @@ lemma wide_caps {S : Finset ℕ} {lo hi : ℕ}
       (fun p hp => ⟨by have := (pr p hp).2; omega,ok hp,gapWheel (far hp)⟩) kh cert.2
     linarith
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck0 :
     175*296 + total permittedResidues wheelPrice 255 175 ≤ 409*255 ∧
     180*296 + total permittedResidues (fun _ => 1005) 255 180 ≤ 425*255 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck1 :
     175*347 + total permittedResidues wheelPrice 297 175 ≤ 409*297 ∧
     180*347 + total permittedResidues (fun _ => 1005) 297 180 ≤ 425*297 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck2 :
     175*398 + total permittedResidues wheelPrice 348 175 ≤ 409*348 ∧
     180*398 + total permittedResidues (fun _ => 1005) 348 180 ≤ 425*348 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck3 :
     175*465 + total permittedResidues wheelPrice 399 175 ≤ 409*399 ∧
     180*465 + total permittedResidues (fun _ => 1005) 399 180 ≤ 425*399 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck4 :
     175*531 + total permittedResidues wheelPrice 466 175 ≤ 409*466 ∧
     180*531 + total permittedResidues (fun _ => 1005) 466 180 ≤ 425*466 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck5 :
     175*595 + total permittedResidues wheelPrice 532 175 ≤ 409*532 ∧
     180*595 + total permittedResidues (fun _ => 1005) 532 180 ≤ 425*532 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck6 :
     175*676 + total permittedResidues wheelPrice 596 175 ≤ 409*596 ∧
     180*676 + total permittedResidues (fun _ => 1005) 596 180 ≤ 425*596 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck7 :
     175*766 + total permittedResidues wheelPrice 677 175 ≤ 409*677 ∧
     180*766 + total permittedResidues (fun _ => 1005) 677 180 ≤ 425*677 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck8 :
     175*870 + total permittedResidues wheelPrice 767 175 ≤ 409*767 ∧
     180*870 + total permittedResidues (fun _ => 1005) 767 180 ≤ 425*767 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck9 :
     175*992 + total permittedResidues wheelPrice 871 175 ≤ 409*871 ∧
     180*992 + total permittedResidues (fun _ => 1005) 871 180 ≤ 425*871 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck10 :
     175*1131 + total permittedResidues wheelPrice 993 175 ≤ 409*993 ∧
     180*1131 + total permittedResidues (fun _ => 1005) 993 180 ≤ 425*993 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck11 :
     175*1288 + total permittedResidues wheelPrice 1132 175 ≤ 409*1132 ∧
     180*1288 + total permittedResidues (fun _ => 1005) 1132 180 ≤ 425*1132 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck12 :
     175*1468 + total permittedResidues wheelPrice 1289 175 ≤ 409*1289 ∧
     180*1468 + total permittedResidues (fun _ => 1005) 1289 180 ≤ 425*1289 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck13 :
     175*1667 + total permittedResidues wheelPrice 1469 175 ≤ 409*1469 ∧
     180*1667 + total permittedResidues (fun _ => 1005) 1469 180 ≤ 425*1469 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck14 :
     175*1909 + total permittedResidues wheelPrice 1668 175 ≤ 409*1668 ∧
     180*1909 + total permittedResidues (fun _ => 1005) 1668 180 ≤ 425*1668 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck15 :
     175*2184 + total permittedResidues wheelPrice 1910 175 ≤ 409*1910 ∧
     180*2184 + total permittedResidues (fun _ => 1005) 1910 180 ≤ 425*1910 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck16 :
     175*2501 + total permittedResidues wheelPrice 2185 175 ≤ 409*2185 ∧
     180*2501 + total permittedResidues (fun _ => 1005) 2185 180 ≤ 425*2185 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck17 :
     175*2852 + total permittedResidues wheelPrice 2502 175 ≤ 409*2502 ∧
     180*2852 + total permittedResidues (fun _ => 1005) 2502 180 ≤ 425*2502 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck18 :
     175*3246 + total permittedResidues wheelPrice 2853 175 ≤ 409*2853 ∧
     180*3246 + total permittedResidues (fun _ => 1005) 2853 180 ≤ 425*2853 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck19 :
     175*3700 + total permittedResidues wheelPrice 3247 175 ≤ 409*3247 ∧
     180*3700 + total permittedResidues (fun _ => 1005) 3247 180 ≤ 425*3247 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck20 :
     175*4222 + total permittedResidues wheelPrice 3701 175 ≤ 409*3701 ∧
     180*4222 + total permittedResidues (fun _ => 1005) 3701 180 ≤ 425*3701 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck21 :
     175*4820 + total permittedResidues wheelPrice 4223 175 ≤ 409*4223 ∧
     180*4820 + total permittedResidues (fun _ => 1005) 4223 180 ≤ 425*4223 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck22 :
     175*5505 + total permittedResidues wheelPrice 4821 175 ≤ 409*4821 ∧
     180*5505 + total permittedResidues (fun _ => 1005) 4821 180 ≤ 425*4821 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck23 :
     175*6290 + total permittedResidues wheelPrice 5506 175 ≤ 409*5506 ∧
     180*6290 + total permittedResidues (fun _ => 1005) 5506 180 ≤ 425*5506 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck24 :
     175*7193 + total permittedResidues wheelPrice 6291 175 ≤ 409*6291 ∧
     180*7193 + total permittedResidues (fun _ => 1005) 6291 180 ≤ 425*6291 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck25 :
     175*8219 + total permittedResidues wheelPrice 7194 175 ≤ 409*7194 ∧
     180*8219 + total permittedResidues (fun _ => 1005) 7194 180 ≤ 425*7194 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck26 :
     175*9382 + total permittedResidues wheelPrice 8220 175 ≤ 409*8220 ∧
     180*9382 + total permittedResidues (fun _ => 1005) 8220 180 ≤ 425*8220 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck27 :
     175*10706 + total permittedResidues wheelPrice 9383 175 ≤ 409*9383 ∧
     180*10706 + total permittedResidues (fun _ => 1005) 9383 180 ≤ 425*9383 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck28 :
     175*12215 + total permittedResidues wheelPrice 10707 175 ≤ 409*10707 ∧
     180*12215 + total permittedResidues (fun _ => 1005) 10707 180 ≤ 425*10707 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck29 :
     175*13938 + total permittedResidues wheelPrice 12216 175 ≤ 409*12216 ∧
     180*13938 + total permittedResidues (fun _ => 1005) 12216 180 ≤ 425*12216 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck30 :
     175*15913 + total permittedResidues wheelPrice 13939 175 ≤ 409*13939 ∧
     180*15913 + total permittedResidues (fun _ => 1005) 13939 180 ≤ 425*13939 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck31 :
     175*18160 + total permittedResidues wheelPrice 15914 175 ≤ 409*15914 ∧
     180*18160 + total permittedResidues (fun _ => 1005) 15914 180 ≤ 425*15914 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck32 :
     175*20725 + total permittedResidues wheelPrice 18161 175 ≤ 409*18161 ∧
     180*20725 + total permittedResidues (fun _ => 1005) 18161 180 ≤ 425*18161 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck33 :
     175*23668 + total permittedResidues wheelPrice 20726 175 ≤ 409*20726 ∧
     180*23668 + total permittedResidues (fun _ => 1005) 20726 180 ≤ 425*20726 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck34 :
     175*27013 + total permittedResidues wheelPrice 23669 175 ≤ 409*23669 ∧
     180*27013 + total permittedResidues (fun _ => 1005) 23669 180 ≤ 425*23669 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck35 :
     175*30835 + total permittedResidues wheelPrice 27014 175 ≤ 409*27014 ∧
     180*30835 + total permittedResidues (fun _ => 1005) 27014 180 ≤ 425*27014 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck36 :
     175*35191 + total permittedResidues wheelPrice 30836 175 ≤ 409*30836 ∧
     180*35191 + total permittedResidues (fun _ => 1005) 30836 180 ≤ 425*30836 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck37 :
     175*40163 + total permittedResidues wheelPrice 35192 175 ≤ 409*35192 ∧
     180*40163 + total permittedResidues (fun _ => 1005) 35192 180 ≤ 425*35192 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck38 :
     175*45856 + total permittedResidues wheelPrice 40164 175 ≤ 409*40164 ∧
     180*45856 + total permittedResidues (fun _ => 1005) 40164 180 ≤ 425*40164 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck39 :
     175*52348 + total permittedResidues wheelPrice 45857 175 ≤ 409*45857 ∧
     180*52348 + total permittedResidues (fun _ => 1005) 45857 180 ≤ 425*45857 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck40 :
     175*59752 + total permittedResidues wheelPrice 52349 175 ≤ 409*52349 ∧
     180*59752 + total permittedResidues (fun _ => 1005) 52349 180 ≤ 425*52349 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 private lemma gridCheck41 :
     175*65534 + total permittedResidues wheelPrice 59753 175 ≤ 409*59753 ∧
     180*65534 + total permittedResidues (fun _ => 1005) 59753 180 ≤ 425*59753 := by
@@ -1518,88 +1381,88 @@ lemma all_wide {S : Finset ℕ} (pr : ∀ p ∈ S, p.Prime ∧ S.card+3 ≤ p)
     (lo : 255 ≤ S.card) (hi : S.card ≤ 65534) :
     (∑ p ∈ S, charge p) ≤ 409/1000 ∧ (∑ p ∈ S, inverseGap p) ≤ 17/40 := by
   by_cases h0 : S.card ≤ 296
-  · exact wide_caps pr (by decide) (by omega) h0 gridCheck0
+  · exact wide_caps pr h0 gridCheck0
   by_cases h1 : S.card ≤ 347
-  · exact wide_caps pr (by decide) (by omega) h1 gridCheck1
+  · exact wide_caps pr h1 gridCheck1
   by_cases h2 : S.card ≤ 398
-  · exact wide_caps pr (by decide) (by omega) h2 gridCheck2
+  · exact wide_caps pr h2 gridCheck2
   by_cases h3 : S.card ≤ 465
-  · exact wide_caps pr (by decide) (by omega) h3 gridCheck3
+  · exact wide_caps pr h3 gridCheck3
   by_cases h4 : S.card ≤ 531
-  · exact wide_caps pr (by decide) (by omega) h4 gridCheck4
+  · exact wide_caps pr h4 gridCheck4
   by_cases h5 : S.card ≤ 595
-  · exact wide_caps pr (by decide) (by omega) h5 gridCheck5
+  · exact wide_caps pr h5 gridCheck5
   by_cases h6 : S.card ≤ 676
-  · exact wide_caps pr (by decide) (by omega) h6 gridCheck6
+  · exact wide_caps pr h6 gridCheck6
   by_cases h7 : S.card ≤ 766
-  · exact wide_caps pr (by decide) (by omega) h7 gridCheck7
+  · exact wide_caps pr h7 gridCheck7
   by_cases h8 : S.card ≤ 870
-  · exact wide_caps pr (by decide) (by omega) h8 gridCheck8
+  · exact wide_caps pr h8 gridCheck8
   by_cases h9 : S.card ≤ 992
-  · exact wide_caps pr (by decide) (by omega) h9 gridCheck9
+  · exact wide_caps pr h9 gridCheck9
   by_cases h10 : S.card ≤ 1131
-  · exact wide_caps pr (by decide) (by omega) h10 gridCheck10
+  · exact wide_caps pr h10 gridCheck10
   by_cases h11 : S.card ≤ 1288
-  · exact wide_caps pr (by decide) (by omega) h11 gridCheck11
+  · exact wide_caps pr h11 gridCheck11
   by_cases h12 : S.card ≤ 1468
-  · exact wide_caps pr (by decide) (by omega) h12 gridCheck12
+  · exact wide_caps pr h12 gridCheck12
   by_cases h13 : S.card ≤ 1667
-  · exact wide_caps pr (by decide) (by omega) h13 gridCheck13
+  · exact wide_caps pr h13 gridCheck13
   by_cases h14 : S.card ≤ 1909
-  · exact wide_caps pr (by decide) (by omega) h14 gridCheck14
+  · exact wide_caps pr h14 gridCheck14
   by_cases h15 : S.card ≤ 2184
-  · exact wide_caps pr (by decide) (by omega) h15 gridCheck15
+  · exact wide_caps pr h15 gridCheck15
   by_cases h16 : S.card ≤ 2501
-  · exact wide_caps pr (by decide) (by omega) h16 gridCheck16
+  · exact wide_caps pr h16 gridCheck16
   by_cases h17 : S.card ≤ 2852
-  · exact wide_caps pr (by decide) (by omega) h17 gridCheck17
+  · exact wide_caps pr h17 gridCheck17
   by_cases h18 : S.card ≤ 3246
-  · exact wide_caps pr (by decide) (by omega) h18 gridCheck18
+  · exact wide_caps pr h18 gridCheck18
   by_cases h19 : S.card ≤ 3700
-  · exact wide_caps pr (by decide) (by omega) h19 gridCheck19
+  · exact wide_caps pr h19 gridCheck19
   by_cases h20 : S.card ≤ 4222
-  · exact wide_caps pr (by decide) (by omega) h20 gridCheck20
+  · exact wide_caps pr h20 gridCheck20
   by_cases h21 : S.card ≤ 4820
-  · exact wide_caps pr (by decide) (by omega) h21 gridCheck21
+  · exact wide_caps pr h21 gridCheck21
   by_cases h22 : S.card ≤ 5505
-  · exact wide_caps pr (by decide) (by omega) h22 gridCheck22
+  · exact wide_caps pr h22 gridCheck22
   by_cases h23 : S.card ≤ 6290
-  · exact wide_caps pr (by decide) (by omega) h23 gridCheck23
+  · exact wide_caps pr h23 gridCheck23
   by_cases h24 : S.card ≤ 7193
-  · exact wide_caps pr (by decide) (by omega) h24 gridCheck24
+  · exact wide_caps pr h24 gridCheck24
   by_cases h25 : S.card ≤ 8219
-  · exact wide_caps pr (by decide) (by omega) h25 gridCheck25
+  · exact wide_caps pr h25 gridCheck25
   by_cases h26 : S.card ≤ 9382
-  · exact wide_caps pr (by decide) (by omega) h26 gridCheck26
+  · exact wide_caps pr h26 gridCheck26
   by_cases h27 : S.card ≤ 10706
-  · exact wide_caps pr (by decide) (by omega) h27 gridCheck27
+  · exact wide_caps pr h27 gridCheck27
   by_cases h28 : S.card ≤ 12215
-  · exact wide_caps pr (by decide) (by omega) h28 gridCheck28
+  · exact wide_caps pr h28 gridCheck28
   by_cases h29 : S.card ≤ 13938
-  · exact wide_caps pr (by decide) (by omega) h29 gridCheck29
+  · exact wide_caps pr h29 gridCheck29
   by_cases h30 : S.card ≤ 15913
-  · exact wide_caps pr (by decide) (by omega) h30 gridCheck30
+  · exact wide_caps pr h30 gridCheck30
   by_cases h31 : S.card ≤ 18160
-  · exact wide_caps pr (by decide) (by omega) h31 gridCheck31
+  · exact wide_caps pr h31 gridCheck31
   by_cases h32 : S.card ≤ 20725
-  · exact wide_caps pr (by decide) (by omega) h32 gridCheck32
+  · exact wide_caps pr h32 gridCheck32
   by_cases h33 : S.card ≤ 23668
-  · exact wide_caps pr (by decide) (by omega) h33 gridCheck33
+  · exact wide_caps pr h33 gridCheck33
   by_cases h34 : S.card ≤ 27013
-  · exact wide_caps pr (by decide) (by omega) h34 gridCheck34
+  · exact wide_caps pr h34 gridCheck34
   by_cases h35 : S.card ≤ 30835
-  · exact wide_caps pr (by decide) (by omega) h35 gridCheck35
+  · exact wide_caps pr h35 gridCheck35
   by_cases h36 : S.card ≤ 35191
-  · exact wide_caps pr (by decide) (by omega) h36 gridCheck36
+  · exact wide_caps pr h36 gridCheck36
   by_cases h37 : S.card ≤ 40163
-  · exact wide_caps pr (by decide) (by omega) h37 gridCheck37
+  · exact wide_caps pr h37 gridCheck37
   by_cases h38 : S.card ≤ 45856
-  · exact wide_caps pr (by decide) (by omega) h38 gridCheck38
+  · exact wide_caps pr h38 gridCheck38
   by_cases h39 : S.card ≤ 52348
-  · exact wide_caps pr (by decide) (by omega) h39 gridCheck39
+  · exact wide_caps pr h39 gridCheck39
   by_cases h40 : S.card ≤ 59752
-  · exact wide_caps pr (by decide) (by omega) h40 gridCheck40
-  exact wide_caps pr (by decide) (by omega) hi gridCheck41
+  · exact wide_caps pr h40 gridCheck40
+  exact wide_caps pr hi gridCheck41
 
 end OddComponentEstimate
 theorem oma_aux_6b64683701 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H3_R1_H2_R1_H2_R1.H2 := by

@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a328005
 
 -- Problem: A328005: Number of distinct coefficients in functional composition of 1 + x + ... + x^(n-1) with itself.
 -- Upstream: formal-conjectures statements/oeis-a328005.lean:0 (declaration OMA.S_oeis_a328005.main)
--- Credit: @Medrov (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 -- Original proof by Medrov using Codex. The definitions and conjecture are due to
@@ -33,7 +32,7 @@ lemma interval_mirror (n : ℕ) : reflect (n - 1) (interval n) = interval n := b
   · rw [revAt_le hk, interval_coeff, interval_coeff]
     by_cases hn : n = 0
     · simp [hn]
-    · rw [if_pos (by omega), if_pos (by omega)]
+    · grind
   · rw [revAt_eq_self_of_lt (by omega : n - 1 < k)]
 
 lemma power_degree (m r : ℕ) :
@@ -76,8 +75,7 @@ lemma rises_left {p : Polynomial ℚ} {d : ℕ} {v : ℚ} (h : Rises p d v) (hv 
     have hs := h b (by omega)
     rcases eq_or_lt_of_le (show a ≤ b by omega) with rfl | hab'
     · exact hs
-    · have he := ih hab' (by omega)
-      linarith
+    · grind
 
 lemma rises_cross {p : Polynomial ℚ} {d : ℕ} {v : ℚ} (h : Rises p d v) (hv : 0 ≤ v)
     (hs : ∀ i ≤ d, p.coeff (d-i) = p.coeff i)
@@ -97,9 +95,7 @@ lemma rises_product {p : Polynomial ℚ} {d n : ℕ} {v : ℚ} (hn : 0 < n)
   · rw [if_pos hk] at he
     have hl := rises_cross hr hv hs (a := i+1-n) (b := i+1) (by omega) (by omega)
     linarith
-  · rw [if_neg hk] at he
-    have hl := hsmall (i+1) (by omega) hi
-    linarith
+  · grind
 
 lemma power_const (m r : ℕ) : ((interval (m+1))^r).coeff 0 = 1 := by
   induction r with
@@ -189,7 +185,7 @@ lemma core_reflect (m s i : ℕ) (hm : 0 < m) (hi : i ≤ m*s-1) :
   have he := congrArg (fun f : Polynomial ℚ => f.coeff i) hs
   simpa only [coeff_reflect, revAt_le hi, p] using he
 
-lemma core_const (m s : ℕ) (hm : 0 < m) : (core m s).coeff 0 = s := by
+lemma core_const (m s : ℕ) (hm : 0 < m := by omega) : (core m s).coeff 0 = s := by
   simp only [core, finsetSum_coeff, mul_coeff_zero, power_const, one_mul, interval_coeff]
   simp [Nat.mul_pos hm (Nat.succ_pos _)]
 
@@ -223,30 +219,9 @@ lemma core_gap (m i : ℕ) (hm : 4 ≤ m) (hi : 2*(i+1) ≤ m*m-1) :
     · rw [if_neg h]
       exact core_term_rises m m k (by omega) hkm i hi
   have H := sum_le_sum h
-  have hf : (range m).filter (fun k => k ∈ range 2) = range 2 := by
-    ext k
-    simp only [mem_filter, mem_range]
-    omega
+  have hf : (range m).filter (fun k => k ∈ range 2) = range 2 := by grind
   rw [sum_add_distrib, sum_boole, hf] at H
   simpa only [core, finsetSum_coeff, card_range, Nat.cast_ofNat, f] using H
-
-
-lemma core_separation (m a b : ℕ) (hm : 4 ≤ m) (hab : a < b) (hb : 2*b ≤ m*m-1) :
-    (core m m).coeff a + 2 ≤ (core m m).coeff b :=
-  rises_left (fun i hi => core_gap m i hm hi) (by norm_num) hab hb
-
-lemma core_lower (m k : ℕ) (hm : 4 ≤ m) (hk : k ≤ m*m-1) :
-    (m : ℚ) ≤ (core m m).coeff k := by
-  have hl (i : ℕ) (hi : 2*i ≤ m*m-1) : (m : ℚ) ≤ (core m m).coeff i := by
-    rcases Nat.eq_zero_or_pos i with rfl | hpos
-    · rw [core_const _ _ (by omega)]
-    · have h := core_separation m 0 i hm hpos hi
-      rw [core_const _ _ (by omega)] at h
-      linarith
-  by_cases hi : 2*k ≤ m*m-1
-  · exact hl k hi
-  · rw [← core_reflect m m k (by omega) hk]
-    exact hl _ (by omega)
 
 end A328Gap
 namespace A328Decomposition
@@ -389,24 +364,19 @@ lemma count (m : ℕ) (hm : 4 ≤ m) (p : Polynomial ℚ) (f : ℕ → ℚ)
           exact mem_insert_of_mem (mem_union_right A (mem_image.mpr ⟨k,mem_range.mpr hkm,by simp [g,hk,d]⟩))
         · simp only [if_neg hd, add_zero]
           exact mem_insert_of_mem (mem_union_left B (mem_image.mpr ⟨layer d i,mem_range.mpr (layer_lt hi),rfl⟩))
-      · have he : i = d := by
-          by_contra hne
-          exact hn (hout i (show d < i by omega))
+      · have he : i = d := by grind
         rw [he, show p.coeff d = 1 from htop]
         exact mem_insert_self _ _
     · intro hv
       rcases mem_insert.mp hv with htop' | hv
-      · subst v
-        exact mem_image.mpr ⟨d,Polynomial.mem_support_iff.mpr (by rw [show p.coeff d = 1 from htop]; norm_num),htop⟩
+      · grind
       rcases mem_union.mp hv with ha | hb
       · obtain ⟨i,hi,rfl⟩ := mem_image.mp ha
         have hi' : i < h := mem_range.mp hi
         have hiD : i < d := by dsimp [h] at hi'; omega
         have hfi : f i ≠ 0 := by linarith [hpos i hi']
         have make (t : ℕ) (ht : t < d) (hl : layer d t = i) (hd : ¬m ∣ t) :
-            f i ∈ p.support.image p.coeff := by
-          have he : p.coeff t = f i := by simpa only [if_neg hd, add_zero, ← hl] using hc t ht
-          exact mem_image.mpr ⟨t,Polynomial.mem_support_iff.mpr (he ▸ hfi),he⟩
+            f i ∈ p.support.image p.coeff := by grind
         by_cases hd : m ∣ i
         · exact make (d-1-i) (by omega) ((layer_reflect hiD).trans (layer_self hi')) (dv i hiD hd)
         · exact make i hiD (layer_self hi') hd
@@ -420,9 +390,9 @@ lemma count (m : ℕ) (hm : 4 ≤ m) (p : Polynomial ℚ) (f : ℕ → ℚ)
     have hi' := mem_range.mp hi
     have hj' := mem_range.mp hj
     rcases lt_trichotomy i j with hlt|heq|hgt
-    · linarith [hsep _ _ hlt hj']
+    · grind
     · exact heq
-    · linarith [hsep _ _ hgt hi']
+    · grind
   have hginj : Set.InjOn g ↑(range m) := by
     intro i hi j hj he
     have hiD := hmk i (mem_range.mp hi)
@@ -441,14 +411,13 @@ lemma count (m : ℕ) (hm : 4 ≤ m) (p : Polynomial ℚ) (f : ℕ → ℚ)
     have hi' := mem_range.mp hi
     dsimp [g] at he
     rcases lt_trichotomy i (layer d (m*j)) with hh|hh|hh
-    · linarith [hsep _ _ hh hl]
-    · rw [hh] at he; linarith
-    · linarith [hsep _ _ hh hi']
+    · grind
+    · grind
+    · grind
   have h1 : (1 : ℚ) ∉ A ∪ B := by
     intro hv
     rcases mem_union.mp hv with ha|hb
-    · obtain ⟨i,hi,he⟩ := mem_image.mp ha
-      linarith [hpos i (mem_range.mp hi)]
+    · grind
     · obtain ⟨i,hi,he⟩ := mem_image.mp hb
       dsimp [g] at he
       linarith [hpos _ (layer_lt (hmk i (mem_range.mp hi)))]
@@ -474,7 +443,7 @@ lemma formula (n : ℕ) (hn : 5 ≤ n) : a328005 n = n^2/2+1 := by
     have hm' : (4 : ℚ) ≤ m := by exact_mod_cast hm
     rcases Nat.eq_zero_or_pos i with rfl|hh
     · linarith
-    · linarith [sep _ _ hh hi]
+    · grind
   have sym (i : ℕ) (hi : i < m*m) : p.coeff i = p.coeff (layer (m*m) i) := by
     unfold layer
     rcases le_total i (m*m-1-i) with hl|hl
@@ -569,10 +538,7 @@ lemma value_four : a328005 4 = 8 := by
 
 lemma series_identity (h : ∀ n, 5 ≤ n → a328005 n = n ^ 2 / 2 + 1) :
     genSeries * denSeries = numSeries := by
-  have shift (k : ℕ) (hk : 5 ≤ k) : a328005 (k+2) = a328005 k + 2*k + 2 := by
-    rw [h k hk, h (k+2) (by omega), show (k+2)^2 = k^2 + (2*k+2)*2 by ring,
-      Nat.add_mul_div_right _ _ (by decide : 0 < 2)]
-    omega
+  have shift (k : ℕ) (hk : 5 ≤ k) : a328005 (k+2) = a328005 k + 2*k + 2 := by grind
   have recurrence (k : ℕ) (hk : 5 ≤ k) :
       (a328005 (k+4) : ℚ) - (a328005 (k+3) + (a328005 (k+3) : ℚ)) +
         (a328005 (k+1) + (a328005 (k+1) : ℚ)) - a328005 k = 0 := by

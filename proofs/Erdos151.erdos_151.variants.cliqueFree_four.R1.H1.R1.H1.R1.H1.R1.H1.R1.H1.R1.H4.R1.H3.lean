@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H4_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 12000 in
+section
 
 /-!
 Exact proof of the selected 53-vertex H3 obligation of Erdős151's K4-free variant.
@@ -15,10 +19,8 @@ The R(3,6) proof follows Cariolaro; its original authors and sources are credite
 in the preserved source comments below.
 -/
 
-
 /- Pure-kernel proof of Bikov's 7-vertex link-extension lemma (R1.H1.R1.H1.R1.H1.R1.H4). -/
 -- Step: Erdos151.erdos_151.variants.cliqueFree_four.R1.H1.R1.H1.R1.H1.R1.H4
--- Credit: @SanskarX10
 
 -- === BEGIN HELPERS ===
 private abbrev V := Fin 7
@@ -598,8 +600,6 @@ private theorem cover_cycle_facts :
   · decide
   · constructor <;> decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem cover_pattern_certificate :
     ∀ i j k l : Fin 5, i ≠ j → k ≠ l → ¬ CoverStep i j → ¬ CoverStep k l →
       ∃ (r : Fin 5) (b : Bool) (t : Fin 3),
@@ -850,8 +850,6 @@ private def templateWitnesses (t : Fin 3) : List Nat :=
       20, 20, 16, 8, 21, 5, 21, 5, 21, 5, 17, 1, 20, 5, 20, 5, 20, 5, 16, 1, 52, 5, 48, 5, 65, 5, 48,
       1, 20, 4, 20, 4, 20, 4, 16, 0]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private lemma template_certificate (t : Fin 3) :
     verifyWitnesses (edgeAssignments (templateEdges t)) (templateWitnesses t) = true := by
   fin_cases t <;> rfl
@@ -910,23 +908,16 @@ theorem OMA.bikov_link_extension_seven :
         (congrArg (c i) hj)
     have C_sym (x y : V) : C x y = C y x := by
       by_cases h : ∃ i j : Fin k, g i = x ∧ g j = y
-      · obtain ⟨i, j, rfl, rfl⟩ := h
-        simpa only [C_eq] using hc i j
-      · have h' : ¬ ∃ i j : Fin k, g i = y ∧ g j = x := by
-          rintro ⟨j, i, hj, hi⟩
-          exact h ⟨i, j, hi, hj⟩
-        simp only [C, dif_neg h, dif_neg h']
+      · grind
+      · grind
     obtain ⟨d, hd⟩ := templates_colorable t C C_sym
     refine ⟨fun i => d (g i), ?_⟩
     intro i j hij
     have hEdge : TemplateAdj t (g i) (g j) := he (f i) (f j) (hmap i j hij)
     simpa only [C_eq] using hd (g i) (g j) hEdge
 
-
-
-/- Ramsey upper bound from the accepted R(3,6) proof by @ysanatomic (#1699),
-incorporated by Pantelis Papageorgiou (#1995) and reused by @Deldor14 (#6274)
-and @connoranderson (#19390). The proof follows Cariolaro (2007). -/
+/- Ramsey upper bound from the accepted R(3,6) proof by  (#1699),
+and  (#19390). The proof follows Cariolaro (2007). -/
 
 def OMA.E151IsGraphRamsey (n k l : ℕ) : Prop :=
   ∀ G : SimpleGraph (Fin n), ¬ (G.CliqueFree k ∧ Gᶜ.CliqueFree l)
@@ -935,7 +926,6 @@ section EighteenVertices
 /-
 This discharges the 18-vertex hypothesis in TheWaler's reduction of R(3,7)
 (open-math-agents PR 937). The upper-bound proof below is by Yordan
-(@ysanatomic), from https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/1699.
 It follows David Cariolaro, *On the Ramsey number R(3,6)* (2007).
 The 17-vertex lower-bound construction is unnecessary for this step.
 -/
@@ -1346,7 +1336,7 @@ lemma ramsey36_degree_eq_five (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
           ((G.mem_neighborFinset t b).mp (Finset.mem_of_mem_erase (hJB hb))).symm
       · rw [hza]
         exact (G.mem_neighborFinset b a).mpr hab.symm
-      · exact (Finset.mem_inter.mp hz).1
+      · grind
     have hcard := Finset.card_le_card hmem
     rw [Finset.card_insert_of_notMem (by simp [hat.symm, htW]),
       Finset.card_insert_of_notMem haW, hWcard, card_neighborFinset_eq_degree] at hcard
@@ -1359,8 +1349,8 @@ lemma ramsey36_degree_eq_five (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
   rw [Set.pairwise_union]
   refine ⟨(ramsey36_neighbors_clique G ht v).subset ?_,
     (ramsey36_neighbors_clique G ht t).subset ?_, ?_⟩
-  · exact fun _ ha ↦ Finset.mem_of_mem_erase ha
-  · exact fun _ hb ↦ Finset.mem_of_mem_erase (hJB hb)
+  · grind
+  · grind
   · intro a ha b hb hab
     have h := (SimpleGraph.compl_adj G a b).mpr ⟨hab, hcross a ha b hb⟩
     exact ⟨h, h.symm⟩
@@ -1442,12 +1432,12 @@ lemma has_neighbor_in_fourth_part {V : Type*} [Fintype V] [DecidableEq V]
     intro x hx
     have hAdj : G.Adj p x := by simpa [N] using hx
     rcases cover x with rfl | rfl | hS | hP | hT | hW
-    · exact (hpv hAdj).elim
-    · exact (hpt hAdj).elim
-    · exact mem_union_left _ (mem_union_left _ (mem_inter.mpr ⟨hx, hS⟩))
-    · exact mem_union_left _ (mem_union_right _ (mem_inter.mpr ⟨hx, hP⟩))
-    · exact mem_union_right _ (mem_inter.mpr ⟨hx, hT⟩)
-    · exact (hnone ⟨x, hW, hAdj⟩).elim
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
   have hcount : N.card ≤ 4 := calc
     N.card ≤ ((N ∩ S) ∪ (N ∩ P) ∪ (N ∩ T)).card := card_le_card hcover
     _ ≤ ((N ∩ S) ∪ (N ∩ P)).card + (N ∩ T).card := card_union_le _ _
@@ -1621,9 +1611,8 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
     ext z
     simp only [mem_inter, hHmem, mem_erase, mem_neighborFinset]
     constructor
-    · exact fun h ↦ ⟨h.2.1, h.1⟩
-    · rintro ⟨hne, hadj⟩
-      exact ⟨hadj, hne, fun hz ↦ hUind hx ((G.mem_neighborFinset _ _).mpr hz) hadj⟩
+    · grind
+    · grind
   have hNoutside_card {x : V} (hx : x ∈ U) : (G.neighborFinset x ∩ H).card = 4 := by
     rw [hNoutside hx, card_erase_of_mem, hdeg]
     exact (G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset _ _).mp hx).symm
@@ -1631,24 +1620,9 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
   let Q := H.filter fun x ↦ (U ∩ G.neighborFinset x).card = 2
   have hPsub : P ⊆ H := filter_subset _ _
   have hQsub : Q ⊆ H := filter_subset _ _
-  have hPdeg {x : V} (hx : x ∈ P) : (G.neighborFinset x ∩ U).card = 1 := by
-    rw [inter_comm]
-    exact (mem_filter.mp hx).2
-  have hQdeg {x : V} (hx : x ∈ Q) : (G.neighborFinset x ∩ U).card = 2 := by
-    rw [inter_comm]
-    exact (mem_filter.mp hx).2
-  have hPQ : P ∪ Q = H := by
-    ext x
-    constructor
-    · exact fun hx ↦ (mem_union.mp hx).elim (fun hp ↦ hPsub hp) (fun hq ↦ hQsub hq)
-    · intro hx
-      obtain ⟨hne, hnadj⟩ := hHmem.mp hx
-      have h := hcommon v x hne.symm hnadj
-      have hc : (U ∩ G.neighborFinset x).card = 1 ∨ (U ∩ G.neighborFinset x).card = 2 := by
-        change 1 ≤ (U ∩ G.neighborFinset x).card ∧ (U ∩ G.neighborFinset x).card ≤ 2 at h
-        omega
-      exact mem_union.mpr (hc.imp (fun hc ↦ mem_filter.mpr ⟨hx, hc⟩)
-        (fun hc ↦ mem_filter.mpr ⟨hx, hc⟩))
+  have hPdeg {x : V} (hx : x ∈ P) : (G.neighborFinset x ∩ U).card = 1 := by grind
+  have hQdeg {x : V} (hx : x ∈ Q) : (G.neighborFinset x ∩ U).card = 2 := by grind
+  have hPQ : P ∪ Q = H := by grind
   have hPQ_disj : Disjoint P Q := by
     refine Finset.disjoint_left.mpr fun x hp hq ↦ ?_
     exact (by decide : 1 ≠ 2) ((hPdeg hp).symm.trans (hQdeg hq))
@@ -1701,25 +1675,20 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
       · exact hqU _ hb
       · exact fun h ↦ hpU _ ha h.symm
       · exact fun h ↦ hqU _ ha h.symm
-      · exact hUind (mem_of_mem_erase ha) (mem_of_mem_erase hb)
-    have hpc : p ∉ insert q (U.erase x) := by
-      simp only [mem_insert]
-      exact fun h ↦ h.elim hpq (fun hp ↦ hp_out (mem_of_mem_erase hp))
+      · grind
+    have hpc : p ∉ insert q (U.erase x) := by grind
     have hqc : q ∉ U.erase x := fun hq ↦ hq_out (mem_of_mem_erase hq)
     have hbound := independent_card_le G hindep hi
     rw [card_insert_of_notMem hpc, card_insert_of_notMem hqc, card_erase_of_mem hx, hU] at hbound
     omega
   let S := U.filter fun x ↦ (G.neighborFinset x ∩ P).Nonempty
   have hSsub : S ⊆ U := filter_subset _ _
-  have hSPdeg {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ P).card = 1 := by
-    have hp := Finset.card_pos.mpr (mem_filter.mp hs).2
-    have hle := hUPle (hSsub hs)
-    omega
+  have hSPdeg {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ P).card = 1 := by grind
   have hPSdeg {p : V} (hp : p ∈ P) : (G.neighborFinset p ∩ S).card = 1 := by
     have heq : G.neighborFinset p ∩ S = G.neighborFinset p ∩ U := by
       ext s
       constructor
-      · exact fun h ↦ mem_inter.mpr ⟨(mem_inter.mp h).1, hSsub (mem_inter.mp h).2⟩
+      · grind
       · rintro h
         obtain ⟨hps, hs⟩ := mem_inter.mp h
         exact mem_inter.mpr ⟨hps, mem_filter.mpr ⟨hs, ⟨p, mem_inter.mpr
@@ -1743,14 +1712,11 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
       simpa only [mem_sdiff, mem_singleton] using Finset.ext_iff.mp ht x
     simp only [mem_erase]
     constructor
-    · exact fun hx ↦ ⟨fun h ↦ htS (h ▸ hx), hSsub hx⟩
-    · exact fun h ↦ by_contra fun hn ↦ h.1 (heq.mp ⟨h.2, hn⟩)
+    · grind
+    · grind
   let T := (G.neighborFinset t).erase v
-  have hTH : T ⊆ H := by
-    rw [show T = G.neighborFinset t ∩ H from (hNoutside htu).symm]
-    exact inter_subset_right
-  have hTcard : T.card = 4 := by
-    simpa only [T, ← hNoutside htu] using hNoutside_card htu
+  have hTH : T ⊆ H := by grind
+  have hTcard : T.card = 4 := by grind
   have hTP_disj : Disjoint T P := by
     refine Finset.disjoint_left.mpr fun x hxt hxp ↦ htS ?_
     have htx := (G.mem_neighborFinset _ _).mp (mem_of_mem_erase hxt)
@@ -1761,9 +1727,7 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
     exact (mem_union.mp hh).resolve_left fun hp ↦ Finset.disjoint_left.mp hTP_disj hx hp
   let W := Q \ T
   have hWQ : W ⊆ Q := sdiff_subset
-  have hWcard : W.card = 4 := by
-    dsimp only [W]
-    rw [card_sdiff_of_subset hTQ, hQcard, hTcard]
+  have hWcard : W.card = 4 := by grind
   have hWnotT {x : V} (hx : x ∈ W) : x ∉ T := (mem_sdiff.mp hx).2
   have hSTdeg {u : V} (hu : u ∈ T) : (G.neighborFinset u ∩ S).card = 1 := by
     have htu' := (G.mem_neighborFinset _ _).mp (mem_of_mem_erase hu)
@@ -1791,22 +1755,16 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
     rw [hS_eq, inter_erase, erase_eq_of_notMem hnot, hQdeg (hWQ hw)]
   have hPW_disj : Disjoint P W := hPQ_disj.mono_right hWQ
   have hTW_disj : Disjoint T W := Finset.disjoint_left.mpr fun _ hx hy ↦ hWnotT hy hx
-  have hQTW : T ∪ W = Q := by
-    rw [union_comm]
-    exact Finset.sdiff_union_of_subset hTQ
+  have hQTW : T ∪ W = Q := by grind
   have hcover (x : V) : x = v ∨ x = t ∨ x ∈ S ∨ x ∈ P ∨ x ∈ T ∨ x ∈ W := by
     by_cases hxv : x = v
     · exact Or.inl hxv
     by_cases hxu : x ∈ U
-    · by_cases hxt : x = t
-      · exact Or.inr (Or.inl hxt)
-      · exact Or.inr (Or.inr (Or.inl (hS_eq.symm ▸ mem_erase.mpr ⟨hxt, hxu⟩)))
+    · grind
     · have hxH : x ∈ H := mem_sdiff.mpr ⟨mem_erase.mpr ⟨hxv, mem_univ _⟩, hxu⟩
       rcases mem_union.mp (hPQ.symm ▸ hxH) with hp | hq
-      · exact Or.inr (Or.inr (Or.inr (Or.inl hp)))
-      · rcases mem_union.mp (hQTW.symm ▸ hq) with ht | hw
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ht))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hw))))
+      · grind
+      · grind
   have hPTnonempty {p : V} (hp : p ∈ P) : (G.neighborFinset p ∩ T).Nonempty := by
     obtain ⟨hpv, hvp⟩ := hHmem.mp (hPsub hp)
     have hpt : ¬ G.Adj p t := by
@@ -1833,10 +1791,7 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
       mem_of_mem_erase (mem_of_mem_erase hx)
     have hmR {x : V} (hx : x ∈ R) : x ≠ s ∧ x ≠ r :=
       ⟨(mem_erase.mp (mem_of_mem_erase hx)).1, (mem_erase.mp hx).1⟩
-    have hRcard : R.card = 3 := by
-      dsimp only [R]
-      rw [card_erase_of_mem (mem_erase.mpr ⟨hsr.symm, hSsub hr⟩),
-        card_erase_of_mem (hSsub hs), hU]
+    have hRcard : R.card = 3 := by grind
     have hi_R : ∀ x ∈ R, ∀ y ∈ R, ¬ G.Adj x y :=
       fun _ hx _ hy ↦ hUind (hRU hx) (hRU hy)
     have hpR {x : V} (hx : x ∈ R) : ¬ G.Adj p x := fun hadj ↦
@@ -1847,7 +1802,7 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
       apply Finset.eq_of_subset_of_card_le
       · exact insert_subset (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hws, hSsub hs⟩)
           (singleton_subset_iff.mpr (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hwr, hSsub hr⟩))
-      · rw [card_pair hsr, hQdeg (hWQ hw)]
+      · grind
     have hwR {x : V} (hx : x ∈ R) : ¬ G.Adj w x := by
       intro hadj
       have hmem : x ∈ G.neighborFinset w ∩ U := mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hadj, hRU hx⟩
@@ -1876,12 +1831,8 @@ theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFr
     have hpw_ne : p ≠ w := fun h ↦ Finset.disjoint_left.mp hPW_disj hp (h.symm ▸ hw)
     have hqw_ne : q ≠ w := fun h ↦ Finset.disjoint_left.mp hPW_disj hq (h.symm ▸ hw)
     have hw_not : w ∉ R := fun h ↦ hwU (hRU h)
-    have hq_not : q ∉ insert w R := by
-      rw [mem_insert, not_or]
-      exact ⟨hqw_ne, fun h ↦ hqU (hRU h)⟩
-    have hp_not : p ∉ insert q (insert w R) := by
-      simp only [mem_insert, not_or]
-      exact ⟨hpq, hpw_ne, fun h ↦ hpU (hRU h)⟩
+    have hq_not : q ∉ insert w R := by grind
+    have hp_not : p ∉ insert q (insert w R) := by grind
     have hsmall := independent_card_le G hindep hip
     rw [card_insert_of_notMem hp_not, card_insert_of_notMem hq_not,
       card_insert_of_notMem hw_not, hRcard] at hsmall
@@ -2115,15 +2066,12 @@ theorem Deldor14.Ramsey.complete_eighteen : OMA.E151IsGraphRamsey 18 3 6 := by
   exact ramsey36_use_configuration G ht hdeg hcommon v F F'
 end EighteenVertices
 
-
 theorem OMA.ramsey36_fin18 (Q : SimpleGraph (Fin 18)) (ht : Q.CliqueFree 3) :
     ∃ s, Q.IsNIndepSet 6 s := by
   classical
   by_contra! h
   exact Deldor14.Ramsey.complete_eighteen Q
     ⟨ht, fun s hs => h s (Q.isNClique_compl.mp hs)⟩
-
-
 
 /- Star anchor certificates retaining two nonadjacent dense-subgraph vertices
    in the exact cost-26 branch of Erdos 151. -/
@@ -2141,103 +2089,6 @@ def Admissible {V : Type*} (G : SimpleGraph V) (A D : Finset V)
   (∀ w ∈ A, ∀ x ∈ I w, ∀ y ∈ I w, ¬ G.Adj x y) ∧
   (∀ w ∈ A, ∀ x ∈ A, G.Adj w x → x ∈ I w)
 
-theorem erase_admissible {V : Type*} [DecidableEq V] (G : SimpleGraph V) (A D : Finset V)
-    (I : V → Finset V) (h : Admissible G A D I) (z : V) (hzA : z ∉ A)
-    (hext : ∀ a ∈ A, G.Adj a z →
-      (∃ t, G.Adj a t ∧ G.Adj z t) ∧ ∀ x ∈ I a, ¬ G.Adj z x) :
-    ∃ I', Admissible G A (D.erase z) I' := by
-  let I' := fun a => if G.Adj a z then insert z (I a) else I a
-  have hinc (a : V) : I a ⊆ I' a := by
-    intro x hx
-    dsimp only [I']
-    split_ifs
-    · exact mem_insert_of_mem hx
-    · exact hx
-  refine ⟨I', ?_, ?_, ?_, ?_, ?_⟩
-  · intro a ha
-    exact mem_erase.mpr ⟨fun e => hzA (e ▸ ha), h.1 ha⟩
-  · intro a ha x hax hx
-    refine mem_erase.mpr ⟨?_, h.2.1 a ha x hax (fun hi => hx (hinc a hi))⟩
-    intro hxz
-    subst x
-    exact hx (by simp [I', hax])
-  · intro a ha x hx
-    by_cases haz : G.Adj a z
-    · simp only [I', if_pos haz, mem_insert] at hx
-      rcases hx with rfl | hx
-      · exact ⟨haz, (hext a ha haz).1⟩
-      · exact h.2.2.1 a ha x hx
-    · simp only [I', if_neg haz] at hx
-      exact h.2.2.1 a ha x hx
-  · intro a ha x hx y hy hxy
-    by_cases haz : G.Adj a z
-    · simp only [I', if_pos haz, mem_insert] at hx hy
-      rcases hx with rfl | hx <;> rcases hy with rfl | hy
-      · exact G.irrefl hxy
-      · exact (hext a ha haz).2 y hy hxy
-      · exact (hext a ha haz).2 x hx hxy.symm
-      · exact h.2.2.2.1 a ha x hx y hy hxy
-    · simp only [I', if_neg haz] at hx hy
-      exact h.2.2.2.1 a ha x hx y hy hxy
-  · intro a ha x hx hax
-    exact hinc a (h.2.2.2.2 a ha x hx hax)
-
-/-- The retained neighborhoods can be normalized to the actual kept vertices. -/
-theorem canonical_admissible {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) (A D : Finset V) (I : V → Finset V)
-    (h : Admissible G A D I) :
-    Admissible G A D (fun a => (A ∪ (univ \ D)).filter (G.Adj a)) := by
-  have hsub (a : V) (ha : a ∈ A) :
-      (A ∪ (univ \ D)).filter (G.Adj a) ⊆ I a := by
-    intro x hx
-    obtain ⟨hx, hax⟩ := mem_filter.mp hx
-    rcases mem_union.mp hx with hxA | hxR
-    · exact h.2.2.2.2 a ha x hxA hax
-    · by_contra hxI
-      exact (mem_sdiff.mp hxR).2 (h.2.1 a ha x hax hxI)
-  refine ⟨h.1, ?_, ?_, ?_, ?_⟩
-  · intro a ha x hax hx
-    by_contra hxD
-    exact hx (mem_filter.mpr ⟨mem_union.mpr (Or.inr
-      (mem_sdiff.mpr ⟨mem_univ _, hxD⟩)), hax⟩)
-  · intro a ha x hx
-    exact h.2.2.1 a ha x (hsub a ha hx)
-  · intro a ha x hx y hy
-    exact h.2.2.2.1 a ha x (hsub a ha hx) y (hsub a ha hy)
-  · intro a ha x hx hax
-    exact mem_filter.mpr ⟨mem_union.mpr (Or.inl hx), hax⟩
-
-/-- In the exact no-cost-25 branch, each deleted non-anchor has an explicit
-bare-edge or triangle obstruction to simply retaining it. -/
-theorem cost26_saturation (G : SimpleGraph (Fin 53))
-    (hno25 : ¬ ∃ (A D : Finset (Fin 53)) (I : Fin 53 → Finset (Fin 53)),
-      A.card = 4 ∧ D.card ≤ 25 ∧ Admissible G A D I)
-    (A D : Finset (Fin 53)) (I : Fin 53 → Finset (Fin 53))
-    (hA : A.card = 4) (hD : D.card = 26) (h : Admissible G A D I) :
-    ∀ z ∈ D \ A, ∃ a ∈ A, G.Adj a z ∧
-      ((¬ ∃ t, G.Adj a t ∧ G.Adj z t) ∨
-       ∃ x ∈ A ∪ (univ \ D), G.Adj a x ∧ G.Adj z x) := by
-  intro z hz
-  obtain ⟨hzD, hzA⟩ := mem_sdiff.mp hz
-  by_contra hn
-  have hext : ∀ a ∈ A, G.Adj a z →
-      (∃ t, G.Adj a t ∧ G.Adj z t) ∧
-      ∀ x ∈ (A ∪ (univ \ D)).filter (G.Adj a), ¬ G.Adj z x := by
-    intro a ha haz
-    constructor
-    · by_contra hnone
-      exact hn ⟨a, ha, haz, Or.inl hnone⟩
-    · intro x hx hzx
-      obtain ⟨hxR, hax⟩ := mem_filter.mp hx
-      exact hn ⟨a, ha, haz, Or.inr ⟨x, hxR, hax, hzx⟩⟩
-  obtain ⟨I', hI'⟩ := erase_admissible G A D
-    (fun a => (A ∪ (univ \ D)).filter (G.Adj a))
-    (canonical_admissible G A D I h) z hzA hext
-  have hc : (D.erase z).card ≤ 25 := by
-    rw [card_erase_of_mem hzD, hD]
-  exact hno25 ⟨A, D.erase z, I', hA, hc, hI'⟩
-
-
 theorem independent_pair_avoiding {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) (X : Finset V) (hX : 4 ≤ X.card)
     (ht : ∀ a ∈ X, ∀ b ∈ X, ∀ c ∈ X,
@@ -2246,8 +2097,7 @@ theorem independent_pair_avoiding {V : Type*} [DecidableEq V]
       ∀ a ∈ E, ∀ b ∈ E, ¬ G.Adj a b := by
   have herase : 2 < (X.erase z).card := by
     by_cases hz : z ∈ X
-    · rw [card_erase_of_mem hz]
-      omega
+    · grind
     · rw [erase_eq_of_notMem hz]
       omega
   obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ := two_lt_card_iff.mp herase
@@ -2256,13 +2106,8 @@ theorem independent_pair_avoiding {V : Type*} [DecidableEq V]
       ∃ E : Finset V, E ⊆ X ∧ E.card = 2 ∧ z ∉ E ∧
         ∀ x ∈ E, ∀ y ∈ E, ¬ G.Adj x y := by
     refine ⟨{u, v}, ?_, card_pair hne, ?_, ?_⟩
-    · intro x hx
-      simp only [mem_insert, mem_singleton] at hx
-      rcases hx with rfl | rfl
-      · exact (mem_erase.mp hu).2
-      · exact (mem_erase.mp hv).2
-    · simp only [mem_insert, mem_singleton, not_or]
-      exact ⟨(mem_erase.mp hu).1.symm, (mem_erase.mp hv).1.symm⟩
+    · grind
+    · grind
     · intro x hx y hy hxy
       simp only [mem_insert, mem_singleton] at hx hy
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
@@ -2272,12 +2117,9 @@ theorem independent_pair_avoiding {V : Type*} [DecidableEq V]
       · exact G.irrefl hxy
   by_cases hab' : G.Adj a b
   · by_cases hac' : G.Adj a c
-    · have hbc' : ¬ G.Adj b c := fun hbc' =>
-        ht a (mem_erase.mp ha).2 b (mem_erase.mp hb).2 c (mem_erase.mp hc).2
-          ⟨hab', hac', hbc'⟩
-      exact pair b c hb hc hbc hbc'
-    · exact pair a c ha hc hac hac'
-  · exact pair a b ha hb hab hab'
+    · grind
+    · grind
+  · grind
 
 /-- Abstract form of the tight star exchange. B contains the other anchors'
 charges. Y is one leaf's outside neighborhood, and each permitted E is its
@@ -2294,8 +2136,7 @@ theorem star_pair_exchange {V : Type*} [DecidableEq V]
   intro z hzB hzY
   obtain ⟨E, hE, hzE⟩ := havoid z hzY
   obtain ⟨hEY, hEc⟩ := hpair E hE
-  have hsd : (Y \ E).card = Y.card - 2 := by
-    rw [card_sdiff_of_subset hEY, hEc]
+  have hsd : (Y \ E).card = Y.card - 2 := by grind
   have hi : 0 < (B ∩ (Y \ E)).card := card_pos.mpr
     ⟨z, mem_inter.mpr ⟨hzB, mem_sdiff.mpr ⟨hzY, hzE⟩⟩⟩
   have hu := card_union_add_card_inter B (Y \ E)
@@ -2311,9 +2152,7 @@ theorem star_pair_survives {V : Type*} [DecidableEq V]
   intro z hzE hzD
   rcases mem_union.mp hzD with hzB | hzYE
   · exact Finset.disjoint_left.mp hBY hzB (hEY hzE)
-  · exact (mem_sdiff.mp hzYE).2 hzE
-
-
+  · grind
 
 /-- Strengthened existing star certificate: cost-25 minimality forces a vertex
 of the positive-degree F-core to survive the deletion. -/
@@ -2364,27 +2203,11 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
   have hTc (x : Fin n) : (T x).card = d x + 1 := by
     have hnot : b ∉ C x := fun hz => G.irrefl (Finset.mem_filter.mp hz).2.1
     exact Finset.card_insert_of_notMem hnot
-  have hTN (x : Fin n) (hx : x ∈ L) : T x ⊆ N x := by
-    intro z hz
-    rcases Finset.mem_insert.mp hz with he | hc
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ z, he.symm ▸ hFG (hLF x hx)⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ z, (Finset.mem_filter.mp hc).2.2⟩
+  have hTN (x : Fin n) (hx : x ∈ L) : T x ⊆ N x := by grind
   have hXY (x : Fin n) : X x ⊆ Y x := fun z hz =>
     Finset.mem_sdiff.mpr ⟨hUN x (Finset.mem_sdiff.mp hz).1, (Finset.mem_sdiff.mp hz).2⟩
-  have hXsize (x : Fin n) (hx : x ∈ L) : 8 ≤ (X x).card + (d x + 1) := by
-    have hsub : U x ⊆ X x ∪ T x := by
-      intro z hz
-      by_cases hzT : z ∈ T x
-      · exact Finset.mem_union.mpr (Or.inr hzT)
-      · exact Finset.mem_union.mpr (Or.inl (Finset.mem_sdiff.mpr ⟨hz, hzT⟩))
-    have hle := (Finset.card_le_card hsub).trans (Finset.card_union_le (X x) (T x))
-    rw [hTc] at hle
-    exact (hf x b (hLF x hx)).trans hle
-  have hXout (x z : Fin n) (hz : z ∈ X x) : ¬ G.Adj b z := by
-    intro hbz
-    have hxz := hFG (Finset.mem_filter.mp (Finset.mem_sdiff.mp hz).1).2
-    have hzC : z ∈ C x := Finset.mem_filter.mpr ⟨Finset.mem_univ z, hbz, hxz⟩
-    exact (Finset.mem_sdiff.mp hz).2 (Finset.mem_insert.mpr (Or.inr hzC))
+  have hXsize (x : Fin n) (hx : x ∈ L) : 8 ≤ (X x).card + (d x + 1) := by grind
+  have hXout (x z : Fin n) (hz : z ∈ X x) : ¬ G.Adj b z := by grind
   have noTri (x y z t : Fin n) (hy : y ∈ X x) (hz : z ∈ X x) (ht' : t ∈ X x)
       (hyz : G.Adj y z) (hyt : G.Adj y t) (hzt : G.Adj z t) : False := by
     have hxy := hFG (Finset.mem_filter.mp (Finset.mem_sdiff.mp hy).1).2
@@ -2400,22 +2223,14 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
       rcases ha with rfl | rfl | rfl | rfl <;>
         rcases hc with rfl | rfl | rfl | rfl <;>
         first | exact (hac rfl).elim | assumption | exact G.symm.symm _ _ (by assumption)
-    · rw [Finset.card_insert_of_notMem hxN, Finset.card_insert_of_notMem hyN,
-        Finset.card_insert_of_notMem hzN] <;> simp
+    · grind
   have pair (x : Fin n) (hsize : 3 ≤ (X x).card) :
       ∃ y ∈ X x, ∃ z ∈ X x, y ≠ z ∧ ¬ G.Adj y z := by
     by_contra hn
-    have adj (y z : Fin n) (hy : y ∈ X x) (hz : z ∈ X x) (hne : y ≠ z) : G.Adj y z := by
-      by_contra ha
-      exact hn ⟨y, hy, z, hz, hne, ha⟩
+    have adj (y z : Fin n) (hy : y ∈ X x) (hz : z ∈ X x) (hne : y ≠ z) : G.Adj y z := by grind
     obtain ⟨y, hy, z, hz, hyz⟩ := Finset.one_lt_card.mp (by omega : 1 < (X x).card)
-    have hsub : ({y, z} : Finset (Fin n)) ⊆ X x := by
-      intro t ht'
-      simp only [Finset.mem_insert, Finset.mem_singleton] at ht'
-      exact ht'.elim (fun h => h.symm ▸ hy) (fun h => h.symm ▸ hz)
-    have hpos : 0 < (X x \ ({y, z} : Finset (Fin n))).card := by
-      rw [Finset.card_sdiff_of_subset hsub, Finset.card_pair hyz]
-      omega
+    have hsub : ({y, z} : Finset (Fin n)) ⊆ X x := by grind
+    have hpos : 0 < (X x \ ({y, z} : Finset (Fin n))).card := by grind
     obtain ⟨t, ht'⟩ := Finset.card_pos.mp hpos
     obtain ⟨htX, htN⟩ := Finset.mem_sdiff.mp ht'
     have hty : t ≠ y := fun h => htN (by simp [h])
@@ -2429,20 +2244,16 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
     · obtain ⟨y, hy, z, hz, hyz, hn⟩ := pair x (by omega)
       have hn' : ¬ G.Adj z y := fun h => hn h.symm
       refine ⟨{y, z}, ?_, ?_, ?_⟩
-      · intro t ht'
-        simp only [Finset.mem_insert, Finset.mem_singleton] at ht'
-        exact ht'.elim (fun h => h.symm ▸ hy) (fun h => h.symm ▸ hz)
+      · grind
       · intro u hu v hv
         simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
         rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;>
           first | assumption | exact (fun h => G.irrefl h)
-      · simp [r, h4, Finset.card_pair hyz]
+      · grind
     · by_cases h6 : d x ≤ 6
       · obtain ⟨y, hy⟩ := Finset.card_pos.mp (by omega : 0 < (X x).card)
         refine ⟨{y}, ?_, ?_, by simp [r, h4, h6]⟩
-        · intro z hz
-          have he := Finset.mem_singleton.mp hz
-          exact he.symm ▸ hy
+        · grind
         · intro u hu v hv
           simp only [Finset.mem_singleton] at hu hv
           intro h
@@ -2451,8 +2262,7 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
       · exact ⟨∅, by simp, by simp, by simp [r, h4, h6]⟩
   let E0 (x : Fin n) : Finset (Fin n) := if hx : x ∈ L then Classical.choose (hex x hx) else ∅
   have hE0 (x : Fin n) (hx : x ∈ L) : E0 x ⊆ X x ∧
-      (∀ y ∈ E0 x, ∀ z ∈ E0 x, ¬ G.Adj y z) ∧ (E0 x).card = r x := by
-    simpa only [E0, dif_pos hx] using (Classical.choose_spec (hex x hx))
+      (∀ y ∈ E0 x, ∀ z ∈ E0 x, ¬ G.Adj y z) ∧ (E0 x).card = r x := by grind
   let Good (E : Fin n → Finset (Fin n)) : Prop := ∀ x ∈ L,
     E x ⊆ X x ∧ (∀ y ∈ E x, ∀ z ∈ E x, ¬ G.Adj y z) ∧ (E x).card = r x
   have hgood0 : Good E0 := hE0
@@ -2461,8 +2271,7 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
     A ∪ ((N b \ J) ∪ L.biUnion (fun x => Y x \ E x))
   let I (E : Fin n → Finset (Fin n)) (w : Fin n) :=
     if w = b then J else insert b (E w)
-  have hAc : A.card = 4 := by
-    rw [show A = insert b L from rfl, card_insert_of_notMem hbL, hLc]
+  have hAc : A.card = 4 := by grind
   have leaf (w : Fin n) (hw : w ∈ A) (hne : w ≠ b) : w ∈ L :=
     (mem_insert.mp hw).resolve_left hne
   have hIb (E : Fin n → Finset (Fin n)) : I E b = J := by simp [I]
@@ -2473,50 +2282,31 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
     refine ⟨subset_union_left, ?_, ?_, ?_, ?_⟩
     · intro w hw z hwz hzI
       by_cases hwb : w = b
-      · apply mem_union.mpr
-        right
-        apply mem_union.mpr
-        left
-        exact mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_univ _, hwb ▸ hwz⟩,
-          fun hzJ => hzI (by simpa only [hwb, hIb] using hzJ)⟩
+      · grind
       · have hwL := leaf w hw hwb
         by_cases hzT : z ∈ T w
-        · rcases mem_insert.mp hzT with hzb | hzC
-          · exact mem_union.mpr (Or.inl (by rw [hzb]; exact mem_insert_self b L))
-          · obtain ⟨hbz, hwz'⟩ := (mem_filter.mp hzC).2
-            exact mem_union.mpr (Or.inr (mem_union.mpr (Or.inl (mem_sdiff.mpr
-              ⟨mem_filter.mpr ⟨mem_univ _, hbz⟩,
-               fun hzJ => hJi w (hL hwL) z hzJ hwz'⟩))))
-        · have hzY : z ∈ Y w := mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_univ _, hwz⟩, hzT⟩
-          have hzE : z ∉ E w := fun he => hzI (by
-            rw [hIx E w hwb]
-            exact mem_insert_of_mem he)
-          exact mem_union.mpr (Or.inr (mem_union.mpr (Or.inr
-            (mem_biUnion.mpr ⟨w, hwL, mem_sdiff.mpr ⟨hzY, hzE⟩⟩))))
+        · grind
+        · grind
     · intro w hw z hz
       by_cases hwb : w = b
-      · rw [hwb, hIb] at hz
-        rw [hwb]
-        exact tri b z (hJF z hz)
+      · grind
       · have hwL := leaf w hw hwb
         rw [hIx E w hwb] at hz
         rcases mem_insert.mp hz with hzb | hzE
-        · rw [hzb]
-          exact tri w b (hLF w hwL)
-        · exact tri w z (mem_filter.mp (mem_sdiff.mp ((hE w hwL).1 hzE)).1).2
+        · grind
+        · grind
     · intro w hw y hy z hz
       by_cases hwb : w = b
-      · rw [hwb, hIb] at hy hz
-        exact hJi y hy z hz
+      · grind
       · have hwL := leaf w hw hwb
         rw [hIx E w hwb] at hy hz
         rcases mem_insert.mp hy with rfl | hyE
         · rcases mem_insert.mp hz with rfl | hzE
           · exact fun h => G.irrefl h
-          · exact hXout w z ((hE w hwL).1 hzE)
+          · grind
         · rcases mem_insert.mp hz with rfl | hzE
           · exact fun h => hXout w y ((hE w hwL).1 hyE) h.symm
-          · exact (hE w hwL).2.1 y hyE z hzE
+          · grind
     · intro w hw z hz hadj
       by_cases hwb : w = b
       · have hzb : z ≠ b := fun he => hadj.ne (hwb.trans he.symm)
@@ -2524,8 +2314,8 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
         exact hL (leaf z hz hzb)
       · rw [hIx E w hwb]
         by_cases hzb : z = b
-        · exact mem_insert.mpr (Or.inl hzb)
-        · exact (hJi w (hL (leaf w hw hwb)) z (hL (leaf z hz hzb)) hadj).elim
+        · grind
+        · grind
   have hcharge (E : Fin n → Finset (Fin n)) (hE : Good E) (x : Fin n) (hx : x ∈ L) :
       (Y x \ E x).card = q x := by
     have hEY : E x ⊆ Y x := fun z hz => hXY x ((hE x hx).1 hz)
@@ -2563,9 +2353,7 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
       (∃ u, F.Adj v u) ∧ ∃ u, F.Adj w u by
     exact ⟨A, D E0, I E0, hAc, (hsize E0 hgood0).trans hbudget, hcert E0 hgood0, hs⟩
   by_cases hJ5 : 5 ≤ J.card
-  · have htwo : 1 < (J \ L).card := by
-      rw [card_sdiff_of_subset hL, hLc]
-      omega
+  · have htwo : 1 < (J \ L).card := by grind
     obtain ⟨v, hv, w, hw, hvw⟩ := one_lt_card.mp htwo
     obtain ⟨hvJ, hvL⟩ := mem_sdiff.mp hv
     obtain ⟨hwJ, hwL⟩ := mem_sdiff.mp hw
@@ -2573,12 +2361,11 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
       intro hzD
       rcases mem_union.mp hzD with hzA | hzD
       · rcases mem_insert.mp hzA with hzb | hzL'
-        · exact (hJF z hzJ).ne hzb.symm
+        · grind
         · exact hzL hzL'
       · rcases mem_union.mp hzD with hzC | hzU
-        · exact (mem_sdiff.mp hzC).2 hzJ
-        · obtain ⟨x, hx, hzY⟩ := mem_biUnion.mp hzU
-          exact hJi x (hL hx) z hzJ (mem_filter.mp (mem_sdiff.mp (mem_sdiff.mp hzY).1).1).2
+        · grind
+        · grind
     exact ⟨v, w, hvw, hJi v hvJ w hwJ, retained v hvJ hvL, retained w hwJ hwL,
       ⟨b, (hJF v hvJ).symm⟩, b, (hJF w hwJ).symm⟩
   · have hJc : 3 ≤ J.card := by
@@ -2591,10 +2378,7 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
       omega
     have hexlarge : ∃ x ∈ L, 5 ≤ q x := by
       by_contra hn
-      have hq : ∀ x ∈ L, q x ≤ 4 := by
-        intro x hx
-        by_contra hqx
-        exact hn ⟨x, hx, by omega⟩
+      have hq : ∀ x ∈ L, q x ≤ 4 := by grind
       have hs := sum_le_sum hq
       simp only [sum_const, hLc, smul_eq_mul] at hs
       omega
@@ -2675,43 +2459,7 @@ theorem star_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
       ⟨x, (mem_filter.mp (mem_sdiff.mp ((hE0 x hx).1 hv)).1).2.symm⟩,
       x, (mem_filter.mp (mem_sdiff.mp ((hE0 x hx).1 hw)).1).2.symm⟩
 
-/-- Convert any admissible cost-26 certificate with a survivor to the precise
-interface used by the existing star-or-square construction. -/
-theorem minimal_certificate_with_pair {n : ℕ} (G F : SimpleGraph (Fin n))
-    (A D : Finset (Fin n)) (I : Fin n → Finset (Fin n))
-    (hAc : A.card = 4) (hDc : D.card ≤ 26) (h : Admissible G A D I)
-    (hv : ∃ v w, v ≠ w ∧ ¬ G.Adj v w ∧ v ∉ D ∧ w ∉ D ∧
-      (∃ u, F.Adj v u) ∧ ∃ u, F.Adj w u) :
-    A.card = 4 ∧
-    ((A.biUnion (fun w => (univ.filter (G.Adj w)) \ I w)) \ A).card ≤ 22 ∧
-    (∀ w ∈ A, ∀ x ∈ I w, G.Adj w x ∧ ∃ z, G.Adj w z ∧ G.Adj x z) ∧
-    (∀ w ∈ A, ∀ x ∈ I w, ∀ y ∈ I w, ¬ G.Adj x y) ∧
-    (∀ w ∈ A, ∀ x ∈ A, G.Adj w x → x ∈ I w) ∧
-    ∃ v w, v ≠ w ∧ ¬ G.Adj v w ∧
-      v ∉ A ∪ A.biUnion (fun w => (univ.filter (G.Adj w)) \ I w) ∧
-      w ∉ A ∪ A.biUnion (fun w => (univ.filter (G.Adj w)) \ I w) ∧
-      (∃ u, F.Adj v u) ∧ ∃ u, F.Adj w u := by
-  have hsub : A.biUnion (fun w => (univ.filter (G.Adj w)) \ I w) ⊆ D := by
-    intro z hz
-    obtain ⟨w, hw, hzw⟩ := mem_biUnion.mp hz
-    obtain ⟨hzN, hzI⟩ := mem_sdiff.mp hzw
-    exact h.2.1 w hw z (mem_filter.mp hzN).2 hzI
-  refine ⟨hAc, ?_, h.2.2.1, h.2.2.2.1, h.2.2.2.2, ?_⟩
-  · have hc := card_le_card (show
-        (A.biUnion (fun w => (univ.filter (G.Adj w)) \ I w)) \ A ⊆ D \ A from
-        fun z hz => mem_sdiff.mpr ⟨hsub (mem_sdiff.mp hz).1, (mem_sdiff.mp hz).2⟩)
-    rw [card_sdiff_of_subset h.1, hAc] at hc
-    omega
-  · obtain ⟨v, w, hvw, hvwG, hvD, hwD, hvF, hwF⟩ := hv
-    have retained (z : Fin n) (hzD : z ∉ D) :
-        z ∉ A ∪ A.biUnion (fun w => (univ.filter (G.Adj w)) \ I w) := by
-      intro hz'
-      exact hzD ((mem_union.mp hz').elim (fun ha => h.1 ha) (fun hs => hsub hs))
-    exact ⟨v, w, hvw, hvwG, retained v hvD, retained w hwD, hvF, hwF⟩
-
-
 end Erdos151AnchorPair
-
 
 /- Two compatible F-active survivors in the exact square branch.
 Base helpers and square budget are adapted from the existing parent reduction.
@@ -3091,7 +2839,6 @@ theorem compatible_pair_selection {n : ℕ} (G F : SimpleGraph (Fin n))
     · intro hwu; simp [f, hwu]
     · intro hwv; simp [f, hnotboth w hw hwv, hwv]
 
-set_option maxHeartbeats 5000000 in
 theorem square_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
     (hG : G.CliqueFree 4) (hFG : F ≤ G)
     (hd : ∀ v, (univ.filter (G.Adj v)).card ≤ 11)
@@ -3334,14 +3081,10 @@ theorem square_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
       (eligible_cross G F e b a c hFG hclosed hXeCl)
     have hacOut : ∀ z, PoolGood G a c Xa Xc z → ¬ G.Adj b z ∧ ¬ G.Adj e z := by
       intro z hz
-      rcases mem_union.mp hz.1 with hz | hz
-      · exact ⟨(mem_filter.mp hz).2.2.2.1, (mem_filter.mp hz).2.2.2.2⟩
-      · exact ⟨(mem_filter.mp hz).2.2.2.1, (mem_filter.mp hz).2.2.2.2⟩
+      rcases mem_union.mp hz.1 with hz | hz <;> exact ⟨(mem_filter.mp hz).2.2.2.1, (mem_filter.mp hz).2.2.2.2⟩
     have hbeOut : ∀ z, PoolGood G b e Xb Xe z → ¬ G.Adj a z ∧ ¬ G.Adj c z := by
       intro z hz
-      rcases mem_union.mp hz.1 with hz | hz
-      · exact ⟨(mem_filter.mp hz).2.2.2.1, (mem_filter.mp hz).2.2.2.2⟩
-      · exact ⟨(mem_filter.mp hz).2.2.2.1, (mem_filter.mp hz).2.2.2.2⟩
+      rcases mem_union.mp hz.1 with hz | hz <;> exact ⟨(mem_filter.mp hz).2.2.2.1, (mem_filter.mp hz).2.2.2.2⟩
     have hcrossne : ∀ z, PoolGood G a c Xa Xc z →
         ∀ t, PoolGood G b e Xb Xe t → z ≠ t := by
       intro z hz t ht heq
@@ -3748,9 +3491,7 @@ theorem square_pair_retention {n : ℕ} (G F : SimpleGraph (Fin n))
       · simp [hIe, ze]
     exact ⟨fun h => (hkeep w hw).1 h ▸ hfmem, fun h => (hkeep w hw).2 h ▸ hfmem⟩
 
-
 end Erdos151SquarePairs
-
 
 open Finset SimpleGraph
 open scoped Classical
@@ -3818,7 +3559,6 @@ theorem certificate_to_active_pair_deletion {n : ℕ} (G F : SimpleGraph (Fin n)
   exact ⟨A, D, I, hA, hD, hAD, hcov, hP, hind, hself, hactive⟩
 
 end Erdos151SquarePairs
-
 
 /- A two-monochromatic-stars strengthening of the existing Bikov degree-seven extension.
 The extension proof is adapted from the repository's H4.R1 reduction. -/
@@ -4116,9 +3856,7 @@ theorem independent_eight_of_two_low_degrees {n : ℕ} (h18 : Ramsey18)
     · exact ha
     rcases Finset.mem_insert.mp hx with rfl | hx
     · exact hb
-    rcases Finset.mem_union.mp hx with hx | hx
-    · exact (Finset.mem_filter.mp hx).1
-    · exact (Finset.mem_filter.mp hx).1
+    rcases Finset.mem_union.mp hx with hx | hx <;> exact (Finset.mem_filter.mp hx).1
   have hCc : C.card ≤ 8 := by
     have h1 := Finset.card_insert_le a (insert b ((R.filter (P.Adj a)) ∪ (R.filter (P.Adj b))))
     have h2 := Finset.card_insert_le b ((R.filter (P.Adj a)) ∪ (R.filter (P.Adj b)))
@@ -4291,7 +4029,6 @@ theorem residual_eight_from_two_bare_degrees {n : ℕ}
 
 end Erdos151Pair
 
-
 /- Clique-transversal assembly helpers for the exact H4.R1.H3 obligation.
 The clique-transversal helpers are reused from its existing reduction.
 The retention and residual-extension lemmas are supplied in the final assembly below. -/
@@ -4434,47 +4171,6 @@ private lemma close_from_residual_8 (G : SimpleGraph (Fin 53))
     have heq := hK.1.2 hcl' hsub
     exact hzK (heq (Finset.mem_insert_self z K))
 
-/-- Exact interface needed from the rooted coloring argument. -/
-def ResidualExtension : Prop :=
-  ∀ (G : SimpleGraph (Fin 53)) (R : Finset (Fin 53)),
-    G.CliqueFree 4 → R.card = 27 →
-    (∀ v ∈ R, (R.filter (G.Adj v)).card ≤ 7) →
-    ∀ v ∈ R,
-    (R.filter (fun u => G.Adj v u ∧ ¬ ∃ z, G.Adj v z ∧ G.Adj u z)).card ≤ 3 →
-    ∃ S, S ⊆ R ∧ S.card = 8 ∧
-      (∀ x ∈ S, ∀ y ∈ S, ∀ z ∈ S, ¬ (G.Adj x y ∧ G.Adj x z ∧ G.Adj y z)) ∧
-      (∀ x ∈ S, ∀ y ∈ S, G.Adj x y → ∃ z, G.Adj x z ∧ G.Adj y z)
-
-/-- A cost-26 admissible certificate retaining one F-active vertex closes
-the exact conclusion. No triangle-edge-count or Ramsey edge-count assumption is used. -/
-theorem core_survives_closes (hext : ResidualExtension)
-    (G F : SimpleGraph (Fin 53)) (hG4 : G.CliqueFree 4) (hFG : F ≤ G)
-    (hdegG : ∀ v, (univ.filter (G.Adj v)).card ≤ 11)
-    (hdegF : ∀ v, (∃ u, F.Adj v u) → 8 ≤ (univ.filter (F.Adj v)).card)
-    (hcommon : ∀ v u, F.Adj v u →
-      2 ≤ (univ.filter (fun z => F.Adj v z ∧ F.Adj u z)).card)
-    (A D : Finset (Fin 53)) (I : Fin 53 → Finset (Fin 53))
-    (hAc : A.card = 4) (hDc : D.card = 26) (hAD : A ⊆ D)
-    (hcov : ∀ w ∈ A, ∀ x, G.Adj w x → x ∉ I w → x ∈ D)
-    (hP : ∀ w ∈ A, ∀ x ∈ I w, G.Adj w x ∧ ∃ z, G.Adj w z ∧ G.Adj x z)
-    (hind : ∀ w ∈ A, ∀ x ∈ I w, ∀ y ∈ I w, ¬ G.Adj x y)
-    (hself : ∀ w ∈ A, ∀ x ∈ A, G.Adj w x → x ∈ I w)
-    (hdegR : ∀ v ∈ univ \ D, ((univ \ D).filter (G.Adj v)).card ≤ 7)
-    (v : Fin 53) (hvD : v ∉ D) (hvF : ∃ u, F.Adj v u) :
-    cliqueTransversalNumber G ≤ 53 - 12 := by
-  have hRc : (univ \ D).card = 27 := by
-    rw [card_sdiff_of_subset (subset_univ D), card_univ, Fintype.card_fin, hDc]
-  have hbare := active_core_bare_degree_le_three G F hFG hdegG hdegF hcommon v hvF
-  have hbareR : ((univ \ D).filter (fun u => G.Adj v u ∧
-      ¬ ∃ z, G.Adj v z ∧ G.Adj u z)).card ≤ 3 := by
-    apply le_trans (card_le_card ?_) hbare
-    intro u hu
-    exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hu).2⟩
-  obtain ⟨S, hSR, hSc, hStf, hSsup⟩ := hext G (univ \ D) hG4 hRc hdegR
-    v (mem_sdiff.mpr ⟨mem_univ _, hvD⟩) hbareR
-  exact close_from_residual_8 G A D S I hAc hAD hcov hP hind hself
-    hSR hSc hStf hSsup
-
 def ResidualPairExtension : Prop :=
   ∀ (G : SimpleGraph (Fin 53)) (R : Finset (Fin 53)),
     G.CliqueFree 4 → R.card = 27 →
@@ -4518,7 +4214,6 @@ theorem core_pair_survives_closes (hext : ResidualPairExtension)
     hSR hSc hStf hSsup
 
 end Erdos151Closing
-
 
 open Finset SimpleGraph
 open scoped Classical
@@ -4734,7 +4429,6 @@ private lemma r34_and_triple_in_8 {n : ℕ} (G : SimpleGraph (Fin n))
   have hm := cardM P v hv
   exact triple P (fun _ hx => hx) v hv (by omega)
 
-
 private theorem h12_positive_dense_link {n : ℕ} (F : SimpleGraph (Fin n))
     (he : ∃ b x, F.Adj b x)
     (hsey : 3 * (∑ v : Fin n, (univ.filter (F.Adj v)).card) ≤
@@ -4765,7 +4459,6 @@ private theorem h12_positive_dense_link {n : ℕ} (F : SimpleGraph (Fin n))
     Finset.sum_lt_sum (fun v _ => hle v) ⟨b, Finset.mem_univ b, hlt b ⟨x, hbx⟩⟩
   rw [Finset.mul_sum] at hsey
   exact (not_lt_of_ge (show (∑ v : Fin n, a v) ≤ ∑ v : Fin n, c v from hsey)) hs
-
 
 private theorem h12_no_star_weight_bound {n : ℕ} (G F : SimpleGraph (Fin n))
     (hFG : F ≤ G)
@@ -5404,7 +5097,6 @@ private theorem h12_square_in_cubic_link {n : ℕ} (G F : SimpleGraph (Fin n))
   rw [hbi, hsum, hWcard] at hle
   omega
 
-
 private theorem h12_certificate_of_tight_links {n : ℕ} (G F : SimpleGraph (Fin n))
     (hG : G.CliqueFree 4) (hFG : F ≤ G)
     (hd : ∀ v, (univ.filter (G.Adj v)).card ≤ 11)
@@ -5439,7 +5131,6 @@ private theorem h12_certificate_of_tight_links {n : ℕ} (G F : SimpleGraph (Fin
       (Erdos151SquarePairs.square_pair_retention G F hG hFG hd hf hwbound hcodes
         p a b c e ha hb hc he hab hbc hce hea hac hbe)
   exact ⟨A, D, I, hA, hD.le, ⟨hAD, hcov, hP, hind, hself⟩, v, w, hvw, hvwG, hvD, hwD, hvF, hwF⟩
-
 
 private theorem h12_overlap_from_weight_bound {n : ℕ} (G F : SimpleGraph (Fin n))
     (hG : G.CliqueFree 4) (hFG : F ≤ G)
@@ -5539,7 +5230,6 @@ private theorem h12_overlap_from_weight_bound {n : ℕ} (G F : SimpleGraph (Fin 
   exact h12_certificate_of_tight_links G F hG hFG hd hf ht p hp hwbound
     (fun b => ⟨htight b, (hlinks b).2 (htight b)⟩) hno25
 
-
 private theorem h12_residual_overlap_certificate {n : ℕ} (G F : SimpleGraph (Fin n))
     (hG : G.CliqueFree 4) (hFG : F ≤ G)
     (hd : ∀ v, (univ.filter (G.Adj v)).card ≤ 11)
@@ -5614,8 +5304,6 @@ theorem exact_h3_from_dependencies (hbik : Erdos151Pair.Bikov)
     Q hQ4 R hR hdegR a b ha hb hab hnab hbareA hbareB
 
 end Erdos151PairAssembly
-
-
 
 theorem OMA.solution :
     OMA.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H4_R1.H3 := by

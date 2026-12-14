@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a241100_R1_H1_R1
 
 -- Step oeis-a241100.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a241100.R1.H1.R1
--- Credit: @Pampasgras
 -- Finite settlement for 1 <= n <= 30. For each n the least candidate is the explicit term a(n)
 -- (2, 11, 101, 1117, ..., matching OEIS A241100). Primality: Lucas certificates (lucas_primality)
 -- checked by kernel evaluation of a fuel-bounded modular exponentiation. Minimality: a digit list
@@ -51,8 +50,8 @@ def lucasOK (p a : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
   decide (2 ≤ p) && decide (p < 2 ^ 128) && ((fs.map fun x => x.1 ^ x.2).prod == p - 1) &&
     (powMod p 128 a (p - 1) 1 == 1) && fs.all (fun x => powMod p 128 a ((p - 1) / x.1) 1 != 1)
 
-theorem prime_of_lucasOK (p a : ℕ) (fs : List (ℕ × ℕ)) (h : lucasOK p a fs = true)
-    (hfs : ∀ x ∈ fs, x.1.Prime) : p.Prime := by
+theorem prime_of_lucasOK (p a : ℕ) (fs : List (ℕ × ℕ))
+    (hfs : ∀ x ∈ fs, x.1.Prime) (h : lucasOK p a fs = true := by decide +kernel) : p.Prime := by
   simp only [lucasOK, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true,
     bne_iff_ne, ne_eq] at h
   obtain ⟨⟨⟨⟨h2, hbig⟩, hprod⟩, hpow⟩, hall⟩ := h
@@ -144,12 +143,12 @@ def checkAll (n p : ℕ) (hard : List (ℕ × ℕ)) : Bool :=
   (List.range 10).all fun d => (List.range (n + 1)).all fun j => (List.range 10).all fun e =>
     okCand (10 ^ (n - 1)) p hard (ofD ((List.replicate n d).set j e))
 
-theorem caseN (n j e p : ℕ) (hard : List (ℕ × ℕ)) (hn : 2 ≤ n)
-    (hp : p = ofD ((List.replicate n 1).set j e))
-    (hdig : ∀ l ∈ (List.replicate n 1).set j e, l < 10)
-    (hlast : ∀ h : (List.replicate n 1).set j e ≠ [], ((List.replicate n 1).set j e).getLast h ≠ 0)
-    (hcnt : n - 1 ≤ ((List.replicate n 1).set j e).count 1)
-    (hprime : p.Prime) (hcheck : checkAll n p hard = true) :
+theorem caseN (n j e p : ℕ) (hard : List (ℕ × ℕ))
+    
+    
+    
+    
+    (hprime : p.Prime := by norm_num) (hn : 2 ≤ n := by norm_num) (hp : p = ofD ((List.replicate n 1).set j e) := by decide +kernel) (hdig : ∀ l ∈ (List.replicate n 1).set j e, l < 10 := by decide +kernel) (hlast : ∀ h : (List.replicate n 1).set j e ≠ [], ((List.replicate n 1).set j e).getLast h ≠ 0 := by decide +kernel) (hcnt : n - 1 ≤ ((List.replicate n 1).set j e).count 1 := by decide +kernel) (hcheck : checkAll n p hard = true := by decide +kernel) :
     ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate n r} q ∧ n - 1 ≤ (Nat.digits 10 q).count 1 := by
   have hL : Nat.digits 10 p = (List.replicate n 1).set j e := by
     rw [hp, ofD_eq]; exact Nat.digits_ofDigits 10 (by norm_num) _ hdig hlast
@@ -179,385 +178,385 @@ theorem caseN (n j e p : ℕ) (hard : List (ℕ × ℕ)) (hn : 2 ≤ n)
 def hard : List (ℕ × ℕ) := [(11111111111, 21649), (1111111111141, 89417), (1111111111811, 4373), (1111111117111, 1187), (10111111111111, 5557), (11011111111111, 166949), (11110111111111, 2851), (11111111011111, 5857), (11111111111011, 6701), (11111111111161, 436819), (111111111111113, 1163), (111111111111151, 18503), (111111111111211, 3943), (111111111111911, 47869), (10111111111111111, 10973), (11111011111111111, 12527), (11111110111111111, 1697), (111111111011111111111, 9949), (111111111111101111111, 41269), (111111111111111111311, 11497), (111111111111111111811, 12853), (1111111111111111111151, 39541), (1111111111111111111171, 3049883), (1111111111111111111181, 4243), (11111110111111111111111, 263068073), (1111111111111111111111171, 490263199889), (1111111111111111111111181, 1093), (1111111111111111111111811, 2441), (1111111111111111111117111, 1759), (111011111111111111111111111, 26453182057), (111111101111111111111111111, 15348419), (111111111111111111111111113, 1297561), (111111111111111111111111131, 2732475085597), (111111111111111111111111151, 1049), (111111111111111111111111181, 184321), (1111111111111111111111111151, 5107), (1111111111111111111111111171, 55441), (11111011111111111111111111111, 30559), (11111111111110111111111111111, 3187), (11111111111111101111111111111, 259823), (11111111111111111110111111111, 1487), (110111111111111111111111111111, 12551043404681), (111101111111111111111111111111, 933781129)]
 
 theorem pr_1007249 : Nat.Prime 1007249 :=
-  prime_of_lucasOK 1007249 3 [(2, 4), (11, 1), (59, 1), (97, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1007249 3 [(2, 4), (11, 1), (59, 1), (97, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_1111151 : Nat.Prime 1111151 :=
-  prime_of_lucasOK 1111151 13 [(2, 1), (5, 2), (71, 1), (313, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1111151 13 [(2, 1), (5, 2), (71, 1), (313, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_2014499 : Nat.Prime 2014499 :=
-  prime_of_lucasOK 2014499 2 [(2, 1), (1007249, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 2014499 2 [(2, 1), (1007249, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     exacts [by norm_num, pr_1007249])
 
 theorem pr_2880131 : Nat.Prime 2880131 :=
-  prime_of_lucasOK 2880131 2 [(2, 1), (5, 1), (11, 1), (26183, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 2880131 2 [(2, 1), (5, 1), (11, 1), (26183, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_11110111 : Nat.Prime 11110111 :=
-  prime_of_lucasOK 11110111 3 [(2, 1), (3, 1), (5, 1), (11, 1), (131, 1), (257, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 11110111 3 [(2, 1), (3, 1), (5, 1), (11, 1), (131, 1), (257, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_12426173 : Nat.Prime 12426173 :=
-  prime_of_lucasOK 12426173 2 [(2, 2), (11, 1), (282413, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 12426173 2 [(2, 2), (11, 1), (282413, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num])
 
 theorem pr_41540033 : Nat.Prime 41540033 :=
-  prime_of_lucasOK 41540033 3 [(2, 6), (649063, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 41540033 3 [(2, 6), (649063, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     exacts [by norm_num, by norm_num])
 
 theorem pr_77384869 : Nat.Prime 77384869 :=
-  prime_of_lucasOK 77384869 2 [(2, 2), (3, 1), (11, 1), (313, 1), (1873, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 77384869 2 [(2, 2), (3, 1), (11, 1), (313, 1), (1873, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_101111111 : Nat.Prime 101111111 :=
-  prime_of_lucasOK 101111111 17 [(2, 1), (5, 1), (29, 1), (151, 1), (2309, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 101111111 17 [(2, 1), (5, 1), (29, 1), (151, 1), (2309, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_261597569 : Nat.Prime 261597569 :=
-  prime_of_lucasOK 261597569 3 [(2, 7), (131, 1), (15601, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 261597569 3 [(2, 7), (131, 1), (15601, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num])
 
 theorem pr_462962963 : Nat.Prime 462962963 :=
-  prime_of_lucasOK 462962963 5 [(2, 1), (7, 1), (11, 1), (751, 1), (4003, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 462962963 5 [(2, 1), (7, 1), (11, 1), (751, 1), (4003, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_620160461 : Nat.Prime 620160461 :=
-  prime_of_lucasOK 620160461 2 [(2, 2), (5, 1), (2441, 1), (12703, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 620160461 2 [(2, 2), (5, 1), (2441, 1), (12703, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_1058313049 : Nat.Prime 1058313049 :=
-  prime_of_lucasOK 1058313049 7 [(2, 3), (3, 1), (13, 1), (919, 1), (3691, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1058313049 7 [(2, 3), (3, 1), (13, 1), (919, 1), (3691, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_1111111121 : Nat.Prime 1111111121 :=
-  prime_of_lucasOK 1111111121 11 [(2, 4), (5, 1), (7, 1), (109, 2), (167, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1111111121 11 [(2, 4), (5, 1), (7, 1), (109, 2), (167, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_1155792221 : Nat.Prime 1155792221 :=
-  prime_of_lucasOK 1155792221 3 [(2, 2), (5, 1), (11, 1), (31, 1), (169471, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1155792221 3 [(2, 2), (5, 1), (11, 1), (31, 1), (169471, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_1372737979 : Nat.Prime 1372737979 :=
-  prime_of_lucasOK 1372737979 2 [(2, 1), (3, 2), (157, 1), (485753, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1372737979 2 [(2, 1), (3, 2), (157, 1), (485753, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_2444774557 : Nat.Prime 2444774557 :=
-  prime_of_lucasOK 2444774557 2 [(2, 2), (3, 1), (7, 1), (17, 1), (37, 1), (46271, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 2444774557 2 [(2, 2), (3, 1), (7, 1), (17, 1), (37, 1), (46271, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_5417411561 : Nat.Prime 5417411561 :=
-  prime_of_lucasOK 5417411561 3 [(2, 3), (5, 1), (11, 1), (443, 1), (27793, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 5417411561 3 [(2, 3), (5, 1), (11, 1), (443, 1), (27793, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_7530510461 : Nat.Prime 7530510461 :=
-  prime_of_lucasOK 7530510461 2 [(2, 2), (5, 1), (11, 1), (311, 1), (110063, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 7530510461 2 [(2, 2), (5, 1), (11, 1), (311, 1), (110063, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_11111111113 : Nat.Prime 11111111113 :=
-  prime_of_lucasOK 11111111113 5 [(2, 3), (3, 1), (462962963, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 11111111113 5 [(2, 3), (3, 1), (462962963, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
     exacts [by norm_num, by norm_num, pr_462962963])
 
 theorem pr_12094507153 : Nat.Prime 12094507153 :=
-  prime_of_lucasOK 12094507153 5 [(2, 4), (3, 2), (7, 1), (13, 1), (19, 1), (31, 1), (1567, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 12094507153 5 [(2, 4), (3, 2), (7, 1), (13, 1), (19, 1), (31, 1), (1567, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_35132730527 : Nat.Prime 35132730527 :=
-  prime_of_lucasOK 35132730527 5 [(2, 1), (227, 1), (77384869, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 35132730527 5 [(2, 1), (227, 1), (77384869, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
     exacts [by norm_num, by norm_num, pr_77384869])
 
 theorem pr_99661689493 : Nat.Prime 99661689493 :=
-  prime_of_lucasOK 99661689493 2 [(2, 2), (3, 1), (45979, 1), (180629, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 99661689493 2 [(2, 2), (3, 1), (45979, 1), (180629, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_101111111111 : Nat.Prime 101111111111 :=
-  prime_of_lucasOK 101111111111 17 [(2, 1), (5, 1), (101, 1), (421, 1), (237791, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 101111111111 17 [(2, 1), (5, 1), (101, 1), (421, 1), (237791, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_152564573173 : Nat.Prime 152564573173 :=
-  prime_of_lucasOK 152564573173 2 [(2, 2), (3, 1), (11, 1), (1155792221, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 152564573173 2 [(2, 2), (3, 1), (11, 1), (1155792221, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_1155792221])
 
 theorem pr_227639380841 : Nat.Prime 227639380841 :=
-  prime_of_lucasOK 227639380841 3 [(2, 3), (5, 1), (137, 1), (41540033, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 227639380841 3 [(2, 3), (5, 1), (137, 1), (41540033, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_41540033])
 
 theorem pr_460726834553 : Nat.Prime 460726834553 :=
-  prime_of_lucasOK 460726834553 3 [(2, 3), (167597, 1), (343627, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 460726834553 3 [(2, 3), (167597, 1), (343627, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num])
 
 theorem pr_921453669107 : Nat.Prime 921453669107 :=
-  prime_of_lucasOK 921453669107 2 [(2, 1), (460726834553, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 921453669107 2 [(2, 1), (460726834553, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     exacts [by norm_num, pr_460726834553])
 
 theorem pr_1111111118111 : Nat.Prime 1111111118111 :=
-  prime_of_lucasOK 1111111118111 7 [(2, 1), (5, 1), (7, 1), (1709, 1), (1879, 1), (4943, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1111111118111 7 [(2, 1), (5, 1), (7, 1), (1709, 1), (1879, 1), (4943, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_4307451983693 : Nat.Prime 4307451983693 :=
-  prime_of_lucasOK 4307451983693 2 [(2, 2), (11, 1), (13, 1), (7530510461, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 4307451983693 2 [(2, 2), (11, 1), (13, 1), (7530510461, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_7530510461])
 
 theorem pr_6193793761249 : Nat.Prime 6193793761249 :=
-  prime_of_lucasOK 6193793761249 7 [(2, 5), (3, 1), (47, 1), (1372737979, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 6193793761249 7 [(2, 5), (3, 1), (47, 1), (1372737979, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_1372737979])
 
 theorem pr_11111111111411 : Nat.Prime 11111111111411 :=
-  prime_of_lucasOK 11111111111411 6 [(2, 1), (5, 1), (89417, 1), (12426173, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 11111111111411 6 [(2, 1), (5, 1), (89417, 1), (12426173, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_12426173])
 
 theorem pr_20286739273987 : Nat.Prime 20286739273987 :=
-  prime_of_lucasOK 20286739273987 2 [(2, 1), (3, 2), (461, 1), (2444774557, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 20286739273987 2 [(2, 1), (3, 2), (461, 1), (2444774557, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_2444774557])
 
 theorem pr_82082386386157 : Nat.Prime 82082386386157 :=
-  prime_of_lucasOK 82082386386157 5 [(2, 2), (3, 1), (13, 1), (29, 1), (105667, 1), (171707, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 82082386386157 5 [(2, 2), (3, 1), (13, 1), (29, 1), (105667, 1), (171707, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_111111111116111 : Nat.Prime 111111111116111 :=
-  prime_of_lucasOK 111111111116111 7 [(2, 1), (5, 1), (7, 1), (293, 1), (5417411561, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 111111111116111 7 [(2, 1), (5, 1), (7, 1), (293, 1), (5417411561, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, pr_5417411561])
 
 theorem pr_111488287702483 : Nat.Prime 111488287702483 :=
-  prime_of_lucasOK 111488287702483 3 [(2, 1), (3, 2), (6193793761249, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 111488287702483 3 [(2, 1), (3, 2), (6193793761249, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
     exacts [by norm_num, by norm_num, pr_6193793761249])
 
 theorem pr_1111111111111181 : Nat.Prime 1111111111111181 :=
-  prime_of_lucasOK 1111111111111181 2 [(2, 2), (5, 1), (9013, 1), (17029, 1), (361967, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1111111111111181 2 [(2, 2), (5, 1), (9013, 1), (17029, 1), (361967, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_10207674323697743 : Nat.Prime 10207674323697743 :=
-  prime_of_lucasOK 10207674323697743 5 [(2, 1), (53, 1), (2741, 1), (35132730527, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 10207674323697743 5 [(2, 1), (53, 1), (2741, 1), (35132730527, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_35132730527])
 
 theorem pr_11111111101111111 : Nat.Prime 11111111101111111 :=
-  prime_of_lucasOK 11111111101111111 3 [(2, 1), (3, 1), (5, 1), (37, 1), (16141, 1), (620160461, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 11111111101111111 3 [(2, 1), (3, 1), (5, 1), (37, 1), (16141, 1), (620160461, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, pr_620160461])
 
 theorem pr_101111111111111111 : Nat.Prime 101111111111111111 :=
-  prime_of_lucasOK 101111111111111111 17 [(2, 1), (5, 1), (10973, 1), (921453669107, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 101111111111111111 17 [(2, 1), (5, 1), (10973, 1), (921453669107, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_921453669107])
 
 theorem pr_1111111111111111111 : Nat.Prime 1111111111111111111 :=
-  prime_of_lucasOK 1111111111111111111 3 [(2, 1), (3, 2), (5, 1), (7, 1), (11, 1), (13, 1), (19, 1), (37, 1), (52579, 1), (333667, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1111111111111111111 3 [(2, 1), (3, 2), (5, 1), (7, 1), (11, 1), (13, 1), (19, 1), (37, 1), (52579, 1), (333667, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_2710027100271002711 : Nat.Prime 2710027100271002711 :=
-  prime_of_lucasOK 2710027100271002711 11 [(2, 1), (5, 1), (11, 1), (101, 1), (271, 1), (3541, 1), (9091, 1), (27961, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 2710027100271002711 11 [(2, 1), (5, 1), (11, 1), (101, 1), (271, 1), (3541, 1), (9091, 1), (27961, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_11011111111111111111 : Nat.Prime 11011111111111111111 :=
-  prime_of_lucasOK 11011111111111111111 3 [(2, 1), (3, 2), (5, 1), (11, 1), (11027, 1), (500693, 1), (2014499, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 11011111111111111111 3 [(2, 1), (3, 2), (5, 1), (11, 1), (11027, 1), (500693, 1), (2014499, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, pr_2014499])
 
 theorem pr_111111111111111119111 : Nat.Prime 111111111111111119111 :=
-  prime_of_lucasOK 111111111111111119111 11 [(2, 1), (5, 1), (8093, 1), (8999, 1), (152564573173, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 111111111111111119111 11 [(2, 1), (5, 1), (8093, 1), (8999, 1), (152564573173, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, pr_152564573173])
 
 theorem pr_1111111111111111111511 : Nat.Prime 1111111111111111111511 :=
-  prime_of_lucasOK 1111111111111111111511 11 [(2, 1), (5, 1), (41, 1), (2710027100271002711, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1111111111111111111511 11 [(2, 1), (5, 1), (41, 1), (2710027100271002711, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_2710027100271002711])
 
 theorem pr_11111111111111111111111 : Nat.Prime 11111111111111111111111 :=
-  prime_of_lucasOK 11111111111111111111111 11 [(2, 1), (5, 1), (11, 2), (23, 1), (4093, 1), (8779, 1), (21649, 1), (513239, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 11111111111111111111111 11 [(2, 1), (5, 1), (11, 2), (23, 1), (4093, 1), (8779, 1), (21649, 1), (513239, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num])
 
 theorem pr_105920982946721745577799 : Nat.Prime 105920982946721745577799 :=
-  prime_of_lucasOK 105920982946721745577799 13 [(2, 1), (47, 1), (261597569, 1), (4307451983693, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 105920982946721745577799 13 [(2, 1), (47, 1), (261597569, 1), (4307451983693, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, pr_261597569, pr_4307451983693])
 
 theorem pr_111011111111111111111111 : Nat.Prime 111011111111111111111111 :=
-  prime_of_lucasOK 111011111111111111111111 23 [(2, 1), (5, 1), (73, 1), (137, 1), (13523, 1), (82082386386157, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 111011111111111111111111 23 [(2, 1), (5, 1), (73, 1), (137, 1), (13523, 1), (82082386386157, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, pr_82082386386157])
 
 theorem pr_363592104162803465791129 : Nat.Prime 363592104162803465791129 :=
-  prime_of_lucasOK 363592104162803465791129 11 [(2, 3), (3, 1), (7, 1), (3301, 1), (2880131, 1), (227639380841, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 363592104162803465791129 11 [(2, 3), (3, 1), (7, 1), (3301, 1), (2880131, 1), (227639380841, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, pr_2880131, pr_227639380841])
 
 theorem pr_1111111111111111111118111 : Nat.Prime 1111111111111111111118111 :=
-  prime_of_lucasOK 1111111111111111111118111 11 [(2, 1), (5, 1), (7, 1), (29, 1), (4651, 1), (5801, 1), (20286739273987, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1111111111111111111118111 11 [(2, 1), (5, 1), (7, 1), (29, 1), (4651, 1), (5801, 1), (20286739273987, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, pr_20286739273987])
 
 theorem pr_11111111111101111111111111 : Nat.Prime 11111111111101111111111111 :=
-  prime_of_lucasOK 11111111111101111111111111 3 [(2, 1), (3, 1), (5, 1), (7, 1), (11, 2), (13, 1), (37, 1), (101, 1), (859, 1), (9901, 1), (1058313049, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 11111111111101111111111111 3 [(2, 1), (3, 1), (5, 1), (7, 1), (11, 2), (13, 1), (37, 1), (101, 1), (859, 1), (9901, 1), (1058313049, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, pr_1058313049])
 
 theorem pr_111111111111111111111111191 : Nat.Prime 111111111111111111111111191 :=
-  prime_of_lucasOK 111111111111111111111111191 7 [(2, 1), (5, 1), (99661689493, 1), (111488287702483, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 111111111111111111111111191 7 [(2, 1), (5, 1), (99661689493, 1), (111488287702483, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, pr_99661689493, pr_111488287702483])
 
 theorem pr_1111111111111111111111111511 : Nat.Prime 1111111111111111111111111511 :=
-  prime_of_lucasOK 1111111111111111111111111511 11 [(2, 1), (5, 1), (1049, 1), (105920982946721745577799, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 1111111111111111111111111511 11 [(2, 1), (5, 1), (1049, 1), (105920982946721745577799, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_105920982946721745577799])
 
 theorem pr_11111111111111111111111011111 : Nat.Prime 11111111111111111111111011111 :=
-  prime_of_lucasOK 11111111111111111111111011111 6 [(2, 1), (3, 2), (5, 1), (12094507153, 1), (10207674323697743, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 11111111111111111111111011111 6 [(2, 1), (3, 2), (5, 1), (12094507153, 1), (10207674323697743, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
     exacts [by norm_num, by norm_num, by norm_num, pr_12094507153, pr_10207674323697743])
 
 theorem pr_111110111111111111111111111111 : Nat.Prime 111110111111111111111111111111 :=
-  prime_of_lucasOK 111110111111111111111111111111 29 [(2, 1), (5, 1), (30559, 1), (363592104162803465791129, 1)] (by decide +kernel) (by
+  prime_of_lucasOK 111110111111111111111111111111 29 [(2, 1), (5, 1), (30559, 1), (363592104162803465791129, 1)] (by
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
@@ -567,120 +566,91 @@ theorem case_1 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 1 r} q ∧ 1 - 1 �
   ⟨2, ⟨⟨Nat.prime_two, by norm_num, 0, by simp⟩, fun q hq => hq.1.two_le⟩, by simp⟩
 
 theorem case_2 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 2 r} q ∧ 2 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 2 0 1 11 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by norm_num) (by decide +kernel)
+  caseN 2 0 1 11 hard
 
 theorem case_3 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 3 r} q ∧ 3 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 3 1 0 101 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by norm_num) (by decide +kernel)
+  caseN 3 1 0 101 hard
 
 theorem case_4 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 4 r} q ∧ 4 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 4 0 7 1117 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by norm_num) (by decide +kernel)
+  caseN 4 0 7 1117 hard
 
 theorem case_5 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 5 r} q ∧ 5 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 5 3 0 10111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by norm_num) (by decide +kernel)
+  caseN 5 3 0 10111 hard
 
 theorem case_6 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 6 r} q ∧ 6 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 6 4 0 101111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by norm_num) (by decide +kernel)
+  caseN 6 4 0 101111 hard
 
 theorem case_7 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 7 r} q ∧ 7 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 7 1 5 1111151 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_1111151 (by decide +kernel)
+  caseN 7 1 5 1111151 hard pr_1111151
 
 theorem case_8 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 8 r} q ∧ 8 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 8 3 0 11110111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_11110111 (by decide +kernel)
+  caseN 8 3 0 11110111 hard pr_11110111
 
 theorem case_9 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 9 r} q ∧ 9 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 9 7 0 101111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_101111111 (by decide +kernel)
+  caseN 9 7 0 101111111 hard pr_101111111
 
 theorem case_10 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 10 r} q ∧ 10 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 10 1 2 1111111121 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_1111111121 (by decide +kernel)
+  caseN 10 1 2 1111111121 hard pr_1111111121
 
 theorem case_11 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 11 r} q ∧ 11 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 11 0 3 11111111113 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_11111111113 (by decide +kernel)
+  caseN 11 0 3 11111111113 hard pr_11111111113
 
 theorem case_12 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 12 r} q ∧ 12 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 12 10 0 101111111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_101111111111 (by decide +kernel)
+  caseN 12 10 0 101111111111 hard pr_101111111111
 
 theorem case_13 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 13 r} q ∧ 13 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 13 3 8 1111111118111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_1111111118111 (by decide +kernel)
+  caseN 13 3 8 1111111118111 hard pr_1111111118111
 
 theorem case_14 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 14 r} q ∧ 14 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 14 2 4 11111111111411 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_11111111111411 (by decide +kernel)
+  caseN 14 2 4 11111111111411 hard pr_11111111111411
 
 theorem case_15 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 15 r} q ∧ 15 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 15 3 6 111111111116111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_111111111116111 (by decide +kernel)
+  caseN 15 3 6 111111111116111 hard pr_111111111116111
 
 theorem case_16 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 16 r} q ∧ 16 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 16 1 8 1111111111111181 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_1111111111111181 (by decide +kernel)
+  caseN 16 1 8 1111111111111181 hard pr_1111111111111181
 
 theorem case_17 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 17 r} q ∧ 17 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 17 7 0 11111111101111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_11111111101111111 (by decide +kernel)
+  caseN 17 7 0 11111111101111111 hard pr_11111111101111111
 
 theorem case_18 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 18 r} q ∧ 18 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 18 16 0 101111111111111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_101111111111111111 (by decide +kernel)
+  caseN 18 16 0 101111111111111111 hard pr_101111111111111111
 
 theorem case_19 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 19 r} q ∧ 19 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 19 0 1 1111111111111111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_1111111111111111111 (by decide +kernel)
+  caseN 19 0 1 1111111111111111111 hard pr_1111111111111111111
 
 theorem case_20 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 20 r} q ∧ 20 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 20 17 0 11011111111111111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_11011111111111111111 (by decide +kernel)
+  caseN 20 17 0 11011111111111111111 hard pr_11011111111111111111
 
 theorem case_21 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 21 r} q ∧ 21 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 21 3 9 111111111111111119111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_111111111111111119111 (by decide +kernel)
+  caseN 21 3 9 111111111111111119111 hard pr_111111111111111119111
 
 theorem case_22 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 22 r} q ∧ 22 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 22 2 5 1111111111111111111511 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_1111111111111111111511 (by decide +kernel)
+  caseN 22 2 5 1111111111111111111511 hard pr_1111111111111111111511
 
 theorem case_23 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 23 r} q ∧ 23 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 23 0 1 11111111111111111111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_11111111111111111111111 (by decide +kernel)
+  caseN 23 0 1 11111111111111111111111 hard pr_11111111111111111111111
 
 theorem case_24 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 24 r} q ∧ 24 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 24 20 0 111011111111111111111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_111011111111111111111111 (by decide +kernel)
+  caseN 24 20 0 111011111111111111111111 hard pr_111011111111111111111111
 
 theorem case_25 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 25 r} q ∧ 25 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 25 3 8 1111111111111111111118111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_1111111111111111111118111 (by decide +kernel)
+  caseN 25 3 8 1111111111111111111118111 hard pr_1111111111111111111118111
 
 theorem case_26 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 26 r} q ∧ 26 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 26 13 0 11111111111101111111111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_11111111111101111111111111 (by decide +kernel)
+  caseN 26 13 0 11111111111101111111111111 hard pr_11111111111101111111111111
 
 theorem case_27 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 27 r} q ∧ 27 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 27 1 9 111111111111111111111111191 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_111111111111111111111111191 (by decide +kernel)
+  caseN 27 1 9 111111111111111111111111191 hard pr_111111111111111111111111191
 
 theorem case_28 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 28 r} q ∧ 28 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 28 2 5 1111111111111111111111111511 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_1111111111111111111111111511 (by decide +kernel)
+  caseN 28 2 5 1111111111111111111111111511 hard pr_1111111111111111111111111511
 
 theorem case_29 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 29 r} q ∧ 29 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 29 5 0 11111111111111111111111011111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_11111111111111111111111011111 (by decide +kernel)
+  caseN 29 5 0 11111111111111111111111011111 hard pr_11111111111111111111111011111
 
 theorem case_30 : ∃ q : ℕ, IsLeast {r : ℕ | IsCandidate 30 r} q ∧ 30 - 1 ≤ (Nat.digits 10 q).count 1 :=
-  caseN 30 24 0 111110111111111111111111111111 hard (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) pr_111110111111111111111111111111 (by decide +kernel)
+  caseN 30 24 0 111110111111111111111111111111 hard pr_111110111111111111111111111111
 
 end A241100Aux
 

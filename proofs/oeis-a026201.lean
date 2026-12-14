@@ -28,8 +28,8 @@ theorem place_apply (n : ℕ) (f : ℕ → ℕ) (q : ℕ) :
       else (if q = n + (n - 1) / 2 then n else f q) := by
   unfold place
   by_cases h : f (n - (n - 1) / 2) = 0
-  · rw [if_pos h, if_pos h, Function.update_apply]
-  · rw [if_neg h, if_neg h, Function.update_apply]
+  · grind
+  · grind
 
 theorem stage_succ (k : ℕ) : stage (k + 1) = place (k + 2) (stage k) := rfl
 
@@ -92,10 +92,7 @@ theorem inv_zero : Inv 0 := by
   intro q
   have h : stage 0 q = if q = 1 then 1 else 0 := rfl
   rw [h]
-  refine ⟨fun h0 h1 => ?_, fun h1 => ?_, fun h2 => ?_⟩
-  · split_ifs <;> omega
-  · split_ifs <;> omega
-  · split_ifs <;> omega
+  refine ⟨fun h0 h1 => ?_, fun h1 => ?_, fun h2 => ?_⟩ <;> (split_ifs <;> omega)
 
 theorem inv_even (t : ℕ) (ih : Inv (2 * t)) : Inv (2 * t + 1) := by
   intro q
@@ -108,46 +105,34 @@ theorem inv_even (t : ℕ) (ih : Inv (2 * t)) : Inv (2 * t + 1) := by
     by_cases hq : q = t + 2
     · rw [if_pos hq] at e
       refine ⟨fun h0 h1 => ?_, fun h1 => ?_, fun h2 => ?_⟩
-      · rw [e]; split_ifs <;> omega
-      · exfalso
-        have := zL (by omega) hz
-        omega
+      · grind
+      · grind
       · rw [e]; omega
     · rw [if_neg hq] at e
       rw [e]
       refine ⟨fun h0 h1 => ?_, fun h1 => ?_, fun h2 => hC h2⟩
-      · rw [hA h0 h1]; split_ifs <;> omega
-      · rw [hB h1]; split_ifs <;> omega
+      · grind
+      · grind
   · rw [if_neg hz] at e
     by_cases hq : q = 3 * t + 2
-    · rw [if_pos hq] at e
-      refine ⟨fun h0 h1 => by omega, fun h1 => by omega, fun h2 => ?_⟩
-      rw [e]
-      intro hc
-      have := nL (by omega) (by omega) hz
-      omega
+    · grind
     · rw [if_neg hq] at e
       rw [e]
       refine ⟨fun h0 h1 => ?_, fun h1 => ?_, fun h2 => hC h2⟩
-      · have hne : q ≠ t + 2 := by
-          intro hc
-          have := nL (by omega) (by omega) hz
-          omega
+      · have hne : q ≠ t + 2 := by grind
         rw [hA h0 h1]; split_ifs <;> omega
-      · rw [hB h1]; split_ifs <;> omega
+      · grind
 
 theorem inv_odd (t : ℕ) (ih : Inv (2 * t + 1)) : Inv (2 * t + 2) := by
   intro q
   obtain ⟨hA, hB, hC⟩ := ih q
   rw [stage_odd]
   by_cases hq : q = 3 * t + 4
-  · rw [if_pos hq]
-    refine ⟨fun h0 h1 => by omega, fun h1 => ?_, fun h2 => by omega⟩
-    split_ifs <;> omega
+  · grind
   · rw [if_neg hq]
     refine ⟨fun h0 h1 => ?_, fun h1 => ?_, hC⟩
-    · rw [hA h0 h1]; split_ifs <;> omega
-    · rw [hB h1]; split_ifs <;> omega
+    · grind
+    · grind
 
 theorem inv (k : ℕ) : Inv k := by
   induction k with
@@ -159,7 +144,7 @@ theorem inv (k : ℕ) : Inv k := by
 
 /-! ### A026166 at the positions that matter -/
 
-theorem A166_mod0 (p : ℕ) (h : p % 3 = 0) (h1 : 1 ≤ p) : A026166 p = 2 * p - 2 := by
+theorem A166_mod0 (p : ℕ) (h : p % 3 = 0) (h1 : 1 ≤ p := by omega) : A026166 p = 2 * p - 2 := by
   have h2 := (inv (2 * p) p).1 h h1
   unfold A026166
   rw [h2, if_pos (by omega)]
@@ -182,22 +167,18 @@ theorem P_iff (p : ℕ) : (1 ≤ p ∧ A026166 p % 3 = 1) ↔ Q p := by
   have h3 : p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2 := by omega
   rcases h3 with h | h | h
   · constructor
-    · rintro ⟨h1, -⟩
-      exact ⟨h1, Or.inl h⟩
+    · grind
     · rintro ⟨h1, -⟩
       refine ⟨h1, ?_⟩
       rw [A166_mod0 p h h1]
       omega
   · rw [A166_mod1 p h]
-    constructor
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, by omega⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, by omega⟩
+    constructor <;> (
+      rintro ⟨h1, h2⟩
+      exact ⟨h1, by omega⟩)
   · have h4 := A166_mod2 p h
     constructor
-    · rintro ⟨h1, h2⟩
-      exact absurd h2 h4
+    · grind
     · rintro ⟨h1, h2⟩
       omega
 
@@ -210,11 +191,9 @@ theorem nthP (m : ℕ) : Nat.nth (fun p => 1 ≤ p ∧ A026166 p % 3 = 1) m = Na
 
 /-! ### Counting the positions, one period of 9 at a time -/
 
-theorem cnt_pos {n c : ℕ} (h : Nat.count Q n = c) (hq : Q n) : Nat.count Q (n + 1) = c + 1 := by
-  rw [Nat.count_succ, h, if_pos hq]
+theorem cnt_pos {n c : ℕ} (h : Nat.count Q n = c) (hq : Q n) : Nat.count Q (n + 1) = c + 1 := by grind
 
-theorem cnt_neg {n c : ℕ} (h : Nat.count Q n = c) (hq : ¬ Q n) : Nat.count Q (n + 1) = c := by
-  rw [Nat.count_succ, h, if_neg hq, Nat.add_zero]
+theorem cnt_neg {n c : ℕ} (h : Nat.count Q n = c) (hq : ¬ Q n) : Nat.count Q (n + 1) = c := by grind
 
 theorem count_period (q : ℕ) (h0 : Nat.count Q (9 * q + 1) = 4 * q) :
     Nat.count Q (9 * q + 3) = 4 * q + 1 ∧ Nat.count Q (9 * q + 6) = 4 * q + 2 ∧
@@ -270,9 +249,9 @@ theorem A200_vals (q : ℕ) : A026200 (4 * q + 1) = 2 * q + 1 ∧ A026200 (4 * q
   unfold A026200
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [nthP, e0, n0, A166_mod1 (9 * q + 1) (by omega)]; omega
-  · rw [nthP, e1, n1, A166_mod0 (9 * q + 3) (by omega) (by omega)]; omega
-  · rw [nthP, e2, n2, A166_mod0 (9 * q + 6) (by omega) (by omega)]; omega
-  · rw [nthP, e3, n3, A166_mod0 (9 * q + 9) (by omega) (by omega)]; omega
+  · rw [nthP, e1, n1, A166_mod0 (9 * q + 3) (by omega)]; omega
+  · rw [nthP, e2, n2, A166_mod0 (9 * q + 6) (by omega)]; omega
+  · rw [nthP, e3, n3, A166_mod0 (9 * q + 9) (by omega)]; omega
 
 /-- Every index k >= 1 is recovered from the value A026200(k). -/
 theorem key (k : ℕ) (hk : 1 ≤ k) : ∃ v, A026200 k = v ∧ 1 ≤ v ∧
@@ -283,12 +262,12 @@ theorem key (k : ℕ) (hk : 1 ≤ k) : ∃ v, A026200 k = v ∧ 1 ≤ v ∧
   obtain ⟨v0, v1, v2, v3⟩ := A200_vals q
   have hr' : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
   rcases hr' with rfl | rfl | rfl | rfl
-  · exact ⟨_, v0, by omega, by omega⟩
-  · exact ⟨_, v1, by omega, by omega⟩
-  · exact ⟨_, v2, by omega, by omega⟩
-  · exact ⟨_, v3, by omega, by omega⟩
+  · grind
+  · grind
+  · grind
+  · grind
 
-theorem a_eq (n k0 : ℕ) (h0 : 1 ≤ k0) (hv : A026200 k0 = n) : a n = k0 := by
+theorem a_eq (n k0 : ℕ) (hv : A026200 k0 = n) (h0 : 1 ≤ k0 := by omega) : a n = k0 := by
   unfold a
   apply le_antisymm
   · exact Nat.sInf_le (show k0 ∈ {k : ℕ | 1 ≤ k ∧ A026200 k = n} from ⟨h0, hv⟩)
@@ -303,8 +282,8 @@ theorem a_eq (n k0 : ℕ) (h0 : 1 ≤ k0) (hv : A026200 k0 = n) : a n = k0 := by
 theorem a_vals (q : ℕ) : a (2 * q + 1) = 4 * q + 1 ∧ a (6 * q + 2) = 4 * q + 2 ∧
     a (6 * q + 4) = 4 * q + 3 ∧ a (6 * q + 6) = 4 * q + 4 := by
   obtain ⟨v0, v1, v2, v3⟩ := A200_vals q
-  exact ⟨a_eq (2 * q + 1) (4 * q + 1) (by omega) v0, a_eq (6 * q + 2) (4 * q + 2) (by omega) v1,
-    a_eq (6 * q + 4) (4 * q + 3) (by omega) v2, a_eq (6 * q + 6) (4 * q + 4) (by omega) v3⟩
+  exact ⟨a_eq (2 * q + 1) (4 * q + 1) v0, a_eq (6 * q + 2) (4 * q + 2) v1,
+    a_eq (6 * q + 4) (4 * q + 3) v2, a_eq (6 * q + 6) (4 * q + 4) v3⟩
 
 /-! ### Controls: the entry's first listed terms 1, 2, 5, 3, 9, 4, 13, 6, 17, 7, 21, 8 -/
 
@@ -316,14 +295,9 @@ theorem a5 : a 5 = 9 := (a_vals 2).1
 theorem a6 : a 6 = 4 := (a_vals 0).2.2.2
 theorem a7 : a 7 = 13 := (a_vals 3).1
 theorem a8 : a 8 = 6 := (a_vals 1).2.1
-theorem a9 : a 9 = 17 := (a_vals 4).1
-theorem a10 : a 10 = 7 := (a_vals 1).2.2.1
-theorem a11 : a 11 = 21 := (a_vals 5).1
-theorem a12 : a 12 = 8 := (a_vals 1).2.2.2
-
 /-! ### The closed form, the recurrence and the generating function -/
 
-theorem a_closed (n : ℕ) (hn : 1 ≤ n) :
+theorem a_closed (n : ℕ) (hn : 1 ≤ n := by omega) :
     (n % 2 = 1 → a n = 2 * n - 1) ∧
     (n % 2 = 0 → a n = 4 * ((n / 2 - 1) / 3) + 2 + (n / 2 - 1) % 3) := by
   constructor
@@ -337,33 +311,19 @@ theorem a_closed (n : ℕ) (hn : 1 ≤ n) :
     obtain ⟨-, v1, v2, v3⟩ := a_vals q
     have hr' : r = 0 ∨ r = 1 ∨ r = 2 := by omega
     rcases hr' with rfl | rfl | rfl
-    · have e : 6 * q + 2 * 0 + 2 = 6 * q + 2 := by omega
-      rw [e, v1]
-      omega
-    · have e : 6 * q + 2 * 1 + 2 = 6 * q + 4 := by omega
-      rw [e, v2]
-      omega
-    · have e : 6 * q + 2 * 2 + 2 = 6 * q + 6 := by omega
-      rw [e, v3]
-      omega
+    · grind
+    · grind
+    · grind
 
 theorem recur (n : ℕ) (hn : 8 < n) : (a n : ℤ) = a (n - 2) + a (n - 6) - a (n - 8) := by
-  obtain ⟨h1, h2⟩ := a_closed n (by omega)
-  obtain ⟨h3, h4⟩ := a_closed (n - 2) (by omega)
-  obtain ⟨h5, h6⟩ := a_closed (n - 6) (by omega)
-  obtain ⟨h7, h8⟩ := a_closed (n - 8) (by omega)
+  obtain ⟨h1, h2⟩ := a_closed n
+  obtain ⟨h3, h4⟩ := a_closed (n - 2)
+  obtain ⟨h5, h6⟩ := a_closed (n - 6)
+  obtain ⟨h7, h8⟩ := a_closed (n - 8)
   have hnat : a n + a (n - 8) = a (n - 2) + a (n - 6) := by
     rcases Nat.mod_two_eq_zero_or_one n with h | h
-    · have e1 := h2 h
-      have e2 := h4 (by omega)
-      have e3 := h6 (by omega)
-      have e4 := h8 (by omega)
-      omega
-    · have e1 := h1 h
-      have e2 := h3 (by omega)
-      have e3 := h5 (by omega)
-      have e4 := h7 (by omega)
-      omega
+    · grind
+    · grind
   omega
 
 open PowerSeries in

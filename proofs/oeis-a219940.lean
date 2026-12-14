@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a219940
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
 
 namespace OMA.S_oeis_a219940
 namespace K54
@@ -32,14 +34,8 @@ theorem cons_le_cons' {α : Type} [LinearOrder α] (a b : α) (l m : List α) :
   rw [le_iff_lt_or_eq, le_iff_lt_or_eq (a := l), cons_lt_cons']
   simp only [List.cons.injEq]
   constructor
-  · rintro ((h | ⟨h1, h2⟩) | ⟨h1, h2⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨h1, Or.inl h2⟩
-    · exact Or.inr ⟨h1, Or.inr h2⟩
-  · rintro (h | ⟨h1, h2 | h2⟩)
-    · exact Or.inl (Or.inl h)
-    · exact Or.inl (Or.inr ⟨h1, h2⟩)
-    · exact Or.inr ⟨h1, h2⟩
+  · grind
+  · grind
 
 theorem lexok_iff {α : Type} (x y : α → Fin q) (l : List α) :
     (l.map x ≤ l.map y) ↔ LexOK x y l := by
@@ -114,18 +110,14 @@ theorem testBit_eqmask (rd : Bool) (c : CD q Rp) (j : ℕ) :
   unfold eqmask
   rw [testBit_bitsOfList]
   simp only [List.mem_map, List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq]
-  constructor
-  · rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩
-  · rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩
+  constructor <;> (rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩)
 
 theorem testBit_badmask (rd : Bool) (c : CD q Rp) (j : ℕ) :
     (badmask rd c).testBit j = true ↔ ∃ i : Fin Rp, i.val = j ∧ col c (hi rd i) < col c (lo rd i) := by
   unfold badmask
   rw [testBit_bitsOfList]
   simp only [List.mem_map, List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq]
-  constructor
-  · rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩
-  · rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩
+  constructor <;> (rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩)
 
 def okfl (rd : Bool) (fl : ℕ) (c : CD q Rp) : Prop := (fl &&& badmask rd c) = 0
 instance (rd : Bool) (fl : ℕ) (c : CD q Rp) : Decidable (okfl rd fl c) := by unfold okfl; infer_instance
@@ -171,8 +163,8 @@ theorem lexrest_cons (rd : Bool) (fl : ℕ) (c : CD q Rp) (u : List (CD q Rp)) :
     · have := h i hf
       simp only [LexOK] at this
       rcases this with h1 | ⟨h1, _⟩
-      · exact absurd h1 (not_lt.2 hlt.le)
-      · rw [h1] at hlt; exact lt_irrefl _ hlt
+      · grind
+      · grind
     · rw [testBit_flnext] at hf
       obtain ⟨h1, i', hi', h2⟩ := hf
       have hii : i' = i := Fin.ext hi'
@@ -180,7 +172,7 @@ theorem lexrest_cons (rd : Bool) (fl : ℕ) (c : CD q Rp) (u : List (CD q Rp)) :
       have := h i' h1
       simp only [LexOK] at this
       rcases this with h3 | ⟨_, h3⟩
-      · exact absurd h3 (by rw [h2]; exact lt_irrefl _)
+      · grind
       · exact h3
   · rintro ⟨h1, h2⟩ i hf
     simp only [LexOK]
@@ -280,16 +272,8 @@ theorem colAt_eq_some {n : ℕ} (s : Fin n → CD q Rp) (k : ℤ) (c' : CD q Rp)
     colAt s k = some c' ↔ ∃ j' : Fin n, (j' : ℤ) = k ∧ s j' = c' := by
   unfold colAt
   split_ifs with h
-  · simp only [Option.some.injEq]
-    constructor
-    · intro e; exact ⟨⟨k.toNat, h.2⟩, by simp; omega, e⟩
-    · rintro ⟨j', hj', e⟩
-      have : j' = ⟨k.toNat, h.2⟩ := Fin.ext (by simp; omega)
-      rw [← this]; exact e
-  · simp only [reduceCtorEq, false_iff, not_exists, not_and]
-    intro j' hj'
-    exfalso; apply h; refine ⟨by omega, ?_⟩
-    have := j'.2; omega
+  · grind
+  · grind
 
 theorem nbv_some (p c n : Option (CD q Rp)) (i : Fin (Rp + 1)) (d : ℤ × ℤ) (x : Fin q) :
     nbv p c n i d = some x ↔
@@ -300,18 +284,8 @@ theorem nbv_some (p c n : Option (CD q Rp)) (i : Fin (Rp + 1)) (d : ℤ × ℤ) 
   | some c' =>
     simp only [Option.bind_some, Option.some.injEq]
     split_ifs with h
-    · simp only [Option.some.injEq]
-      constructor
-      · intro e; exact ⟨c', rfl, ⟨⟨((i : ℤ) + d.1).toNat, h.2⟩, by simp; omega, e.symm⟩⟩
-      · rintro ⟨c'', e1, i', hi', e2⟩
-        have : c'' = c' := e1.symm
-        subst this
-        have : i' = ⟨((i : ℤ) + d.1).toNat, h.2⟩ := Fin.ext (by simp; omega)
-        rw [← this]; exact e2.symm
-    · simp only [reduceCtorEq, false_iff, not_exists, not_and]
-      intro c'' e1 i' hi'
-      exfalso; apply h; refine ⟨by omega, ?_⟩
-      have := i'.2; omega
+    · grind
+    · grind
 
 theorem foldl_min_le_init {α : Type} [LinearOrder α] (l : List α) (a : α) : l.foldl min a ≤ a := by
   induction l generalizing a with
@@ -350,7 +324,7 @@ theorem Wn_eq {n : ℕ} (s : Fin n → CD q Rp) (j : Fin n) (d : ℤ × ℤ)
     simp only [add_zero, colAt]
     rw [dif_pos ⟨by omega, by have := j.2; omega⟩]
     congr 2
-  · rw [if_neg (by omega), if_neg (by omega), if_pos h, h]
+  · grind
 
 theorem minNb_eq (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ → Prop)
     [∀ i j i' j', Decidable (nb i j i' j')]
@@ -423,10 +397,8 @@ theorem ofFn_getElem?_colAt {n : ℕ} (s : Fin n → CD q Rp) (k : ℕ) :
     (List.ofFn s)[k]? = colAt s (k : ℤ) := by
   unfold colAt
   by_cases h : k < n
-  · rw [dif_pos ⟨by omega, by simpa using h⟩]
-    simp [List.getElem?_ofFn, h]
-  · rw [dif_neg (by simp; omega)]
-    simp [h]
+  · grind
+  · grind
 
 theorem outAux_ofFn_col (offs : List (ℤ × ℤ)) {n : ℕ} (s : Fin n → CD q Rp) (j : Fin n)
     (hj : (j : ℕ) < (outAux offs none (List.ofFn s)).length) (i : Fin (Rp + 1)) :
@@ -685,15 +657,8 @@ theorem testBit_maskOf (ps : List (ℕ × ℕ)) (g k : ℕ) :
   unfold maskOf
   rw [testBit_bitsOfList, List.mem_filterMap]
   constructor
-  · rintro ⟨x, hx, h⟩
-    split_ifs at h with hg
-    · simp only [Option.some.injEq] at h
-      obtain ⟨a, b⟩ := x
-      simp only at hg h
-      subst hg; subst h
-      exact hx
-  · intro h
-    exact ⟨(g, k), h, by simp⟩
+  · grind
+  · grind
 
 def nextMasks (q Rp : ℕ) [NeZero q] (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) : List ℕ :=
   let ps := pairs q Rp rd cd offs X
@@ -713,8 +678,7 @@ theorem sem_step (rd cd : Bool) (offs : List (ℤ × ℤ)) (X Y : ℕ) (g : CD q
   · rintro ⟨t, h1, h2, c', h3, h4, h5, h6⟩
     refine ⟨t, h1, h2, c', h3, h4, Fin.ext h5, ?_⟩
     exact (idx_inj _ _ (flnext_lt _ _ _ h1) ht' h6).symm
-  · rintro ⟨t, h1, h2, c', h3, h4, h5, h6⟩
-    exact ⟨t, h1, h2, c', h3, h4, by rw [h5], by rw [h6]⟩
+  · grind
 
 def finLetters (q Rp : ℕ) [NeZero q] (offs : List (ℤ × ℤ)) (X : ℕ) : List ℕ :=
   ((allST q Rp).filter (fun t => X.testBit (idx t))).map (fun t => (wm offs t.1 t.2.1 none).val)
@@ -779,11 +743,7 @@ theorem card_succ {C : Type} [Fintype C] (n : ℕ) (P : List C → Prop) (Q : C 
         | ⟨[], hl, _⟩ => absurd hl (by simp)
         | ⟨g :: m', hl, hp⟩ => ⟨g, ⟨m', by simpa using hl, (h g m' (by simpa using hl)).1 hp⟩⟩
       invFun := fun p => ⟨p.1 :: p.2.1, by simp [p.2.2.1], (h p.1 p.2.1 p.2.2.1).2 p.2.2.2⟩
-      left_inv := by
-        rintro ⟨l, hl, hp⟩
-        cases l with
-        | nil => simp at hl
-        | cons g m' => rfl
+      left_inv := by grind
       right_inv := by
         rintro ⟨g, m', hl⟩
         rfl }
@@ -831,12 +791,7 @@ theorem count_PK (rd cd : Bool) (offs : List (ℤ × ℤ)) (Ms : List ℕ) (NX :
           | ⟨[g], _, hp⟩ => ⟨g, (PK_single _ _ _ _ _).1 hp⟩
           | ⟨_ :: _ :: _, hl, _⟩ => absurd hl (by simp)
         invFun := fun g => ⟨[g.1], by simp, (PK_single _ _ _ _ _).2 g.2⟩
-        left_inv := by
-          rintro ⟨l, hl, hp⟩
-          match l, hl, hp with
-          | [], hl, _ => simp at hl
-          | [g], _, _ => rfl
-          | _ :: _ :: _, hl, _ => simp at hl
+        left_inv := by grind
         right_inv := by
           rintro ⟨g, hg⟩
           rfl }
@@ -913,49 +868,6 @@ theorem a_eq (rd cd : Bool) (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ
   intro m
   rw [lang0_iff, hinit, PK_init]
 
-theorem minNbG_transpose (nb : ℕ → ℕ → ℕ → ℕ → Prop) [∀ i j i' j', Decidable (nb i j i' j')]
-    {n k : ℕ} (A : Fin n → Fin k → Fin q) (i : Fin n) (j : Fin k) :
-    minNbG nb A i j =
-      minNbG (fun x y x' y' => nb y x y' x') (fun a b => A b a) j i := by
-  unfold minNbG
-  apply le_antisymm
-  · apply Finset.le_inf
-    intro p hp
-    have hp' := (Finset.mem_filter.1 hp).2
-    exact Finset.inf_le (f := fun p : Fin n × Fin k => A p.1 p.2)
-      (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp'⟩ : (p.2, p.1) ∈ _) |> fun h => by simpa using h
-  · apply Finset.le_inf
-    intro p hp
-    have hp' := (Finset.mem_filter.1 hp).2
-    exact Finset.inf_le (f := fun p : Fin k × Fin n => A p.2 p.1)
-      (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp'⟩ : (p.2, p.1) ∈ _) |> fun h => by simpa using h
-
-theorem card_transpose (n k : ℕ) (PA : (Fin n → Fin k → Fin q) → Prop) [DecidablePred PA]
-    (PB : (Fin k → Fin n → Fin q) → Prop) [DecidablePred PB]
-    (hP : ∀ A, PA A ↔ PB ((Equiv.piComm (fun _ _ => Fin q)) A))
-    (f : (Fin n → Fin k → Fin q) → (Fin n → Fin k → Fin q))
-    (g : (Fin k → Fin n → Fin q) → (Fin k → Fin n → Fin q))
-    (hf : ∀ A, f A = (Equiv.piComm (fun _ _ => Fin q)).symm (g ((Equiv.piComm (fun _ _ => Fin q)) A))) :
-    (((Finset.univ : Finset (Fin n → Fin k → Fin q)).filter PA).image f).card =
-      (((Finset.univ : Finset (Fin k → Fin n → Fin q)).filter PB).image g).card := by
-  set T := Equiv.piComm (fun (_ : Fin n) (_ : Fin k) => Fin q) with hT
-  have h1 : ((Finset.univ : Finset (Fin n → Fin k → Fin q)).filter PA).image T =
-      (Finset.univ : Finset (Fin k → Fin n → Fin q)).filter PB := by
-    ext B
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨A, hA, rfl⟩
-      exact (hP A).1 hA
-    · intro hB
-      exact ⟨T.symm B, (hP _).2 (by simpa using hB), by simp⟩
-  have h2 : ((Finset.univ : Finset (Fin n → Fin k → Fin q)).filter PA).image f =
-      ((((Finset.univ : Finset (Fin n → Fin k → Fin q)).filter PA).image T).image g).image T.symm := by
-    rw [Finset.image_image, Finset.image_image]
-    apply Finset.image_congr
-    intro A _
-    exact hf A
-  rw [h2, Finset.card_image_of_injective _ T.symm.injective, h1]
-
 theorem rec_iterV (Ms : List ℕ) (NX : List (List ℕ)) (ac : List ℕ) (M : ℕ)
     (hN : NX.length = Ms.length)
     (hrow : ∀ k < Ms.length, (NX.getD k []).length = M ∧ ∀ j ∈ NX.getD k [], j < Ms.length)
@@ -1006,7 +918,6 @@ def cr : ℕ → ℤ := fun j => cc (6 - j)
 def pp : ℕ → ℚ := fun j => ([0, 10, -37, 76, -43, -67, 109, -51, 11] : List ℚ).getD j 0
 theorem h0all : ∀ k < Ms.length, ∑ j ∈ Finset.range (6 + 1), cr j * ((iterV NX ac (2 + j)).getD k 0 : ℤ) = 0 := by decide +kernel
 theorem hinitx : ∀ b < 0, ∑ j ∈ Finset.range (6 + 1), cr j * ((iterV NX ac (2 + b + j)).getD 0 0 : ℤ) = 0 := by decide +kernel
-set_option maxHeartbeats 4000000 in
 theorem nb_iff : ∀ i j i' j' : ℕ, nb i j i' j' ↔ ((i' = i ∧ j' = j) ∨ ∃ d ∈ offs, (i' : ℤ) = i + d.1 ∧ (j' : ℤ) = j + d.2) := by
   intro i j i' j'; unfold nb; simp only [offs, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left]
   constructor <;> intro h <;> omega
@@ -1020,8 +931,7 @@ theorem hrecI : ∀ b, 2 ≤ b → ∑ j ∈ Finset.range (6 + 1), cr j * ((iter
   by_cases h : 2 ≤ b
   · obtain ⟨n, rfl⟩ : ∃ n, b = 2 + n := ⟨b - 2, by omega⟩
     exact rec_iterV Ms NX ac (4 ^ (1 + 1)) hN hrow 6 2 cr h0all n 0 hlen0
-  · have := hinitx (b - 2) (by omega)
-    rwa [show 2 + (b - 2) = b by omega] at this
+  · grind
 theorem hrecA (m : ℕ) (hm : 2 ≤ m) : ∑ j ∈ Finset.range (6 + 1), cr j * (a (m + j + 1) : ℤ) = 0 := by
   have h := hrecI m hm
   have e : ∀ j, (iterV NX ac (m + j)).getD 0 0 = a (m + j + 1) := fun j => (ha (m + j)).symm
@@ -1072,7 +982,7 @@ theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSer
     rw [Finset.sum_eq_single 0]
     · simpa using hD0
     · intro j _ hj; simp [hj]
-    · intro h; exfalso; exact h (by simp)
+    · grind
   rw [eq_mul_inv_iff_mul_eq hc, hD, hN]
   ext n
   simp only [Finset.mul_sum, map_sum]
@@ -1084,11 +994,9 @@ theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSer
   rw [Finset.sum_congr rfl this, hb n]
   simp only [coeff_C_mul, coeff_X_pow]
   rw [Finset.sum_eq_single n]
-  · by_cases h : n ≤ q
-    · simp [h]
-    · simp [h, hp n (by omega)]
-  · intro j _ hj; simp [Ne.symm hj]
-  · intro h; simp at h; simp [hp n (by omega)]
+  · grind
+  · grind
+  · grind
 
 open PowerSeries Finset in
 theorem main_aux : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 6 =

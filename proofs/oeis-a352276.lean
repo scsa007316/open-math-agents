@@ -101,27 +101,6 @@ theorem coefficient_change (F U V : PowerSeries K) (h : U * V = 1) (n : ℕ) :
   rw [sum_congr rfl (fun k _ => hterm k)]
   rw [← map_sum, ← hfin, Polynomial.coeff_coe, coeff_trunc, if_pos (by omega)]
 
-theorem diagonal_of_subst (G H V : PowerSeries K) (h : H * V = 1)
-    (hg : G.subst (X * H ^ 2) = H) (n : ℕ) :
-    coeff (n + 1) (G ^ (2 * (n + 1))) =
-      2 * coeff n (V * derivative K H) := by
-  have hs : HasSubst (X * H ^ 2) := HasSubst.of_constantCoeff_zero
-    (show constantCoeff (X * H ^ 2) = 0 by rw [map_mul, constantCoeff_X, zero_mul])
-  have huv : H ^ 2 * V ^ 2 = 1 := by rw [← mul_pow, h, one_pow]
-  have hc := coefficient_change (G ^ (2 * (n + 1))) (H ^ 2) (V ^ 2) huv (n + 1)
-  rw [subst_pow hs, hg, pow_mul, ← mul_pow, huv, one_pow, one_mul] at hc
-  have hd : derivative K (H ^ 2) = H * derivative K H + H * derivative K H := by
-    rw [pow_two, Derivation.leibniz]
-    rfl
-  have hvd : 1 + X * V ^ 2 * derivative K (H ^ 2) =
-      1 + X * (C 2 * (V * derivative K H)) := by
-    rw [hd, show X * V ^ 2 * (H * derivative K H + H * derivative K H) =
-      X * ((1 + 1) * (H * V) * (V * derivative K H)) by ring, h, mul_one, map_ofNat]
-    norm_num
-  rw [hvd, map_add, coeff_one, if_neg (Nat.succ_ne_zero n), zero_add, coeff_succ_X_mul,
-    coeff_C_mul] at hc
-  exact hc.symm
-
 end A066802Change
 
 end
@@ -152,10 +131,6 @@ private theorem uv : U * V = 1 := by rw [mul_comm, vu]
 private theorem subst_ok : HasSubst (X * U) :=
   HasSubst.of_constantCoeff_zero
     (show constantCoeff (X * U) = 0 by rw [map_mul, constantCoeff_X, zero_mul])
-
-private theorem b_ne_zero : B ≠ 0 := by
-  intro h
-  simpa [b_coeff] using congrArg (constantCoeff (R := ℚ)) h
 
 private theorem cat_subst : cat.subst (X * U) = B := by
   have hc : cat ^ 2 * X + 1 = cat := by
@@ -250,10 +225,7 @@ theorem cat_pow_coefficient (n k : ℕ) (hn : 1 ≤ n) :
       (n : ℚ)/((n : ℚ)+2*((k+1 : ℕ) : ℚ)) * ((n+2*(k+1)).choose (k+1) : ℚ)
     rw [← hm, show (n : ℚ)+2*((k+1 : ℕ) : ℚ) = (m+1 : ℚ) by exact_mod_cast hm.symm]
     field_simp
-    have hh : (n : ℚ) = (m+1 : ℚ) - 2*(k+1 : ℚ) := by
-      have hc : (n : ℚ) + 2*((k+1 : ℕ) : ℚ) = (m+1 : ℚ) := by exact_mod_cast hm.symm
-      push_cast at hc
-      linarith only [hc]
+    have hh : (n : ℚ) = (m+1 : ℚ) - 2*(k+1 : ℚ) := by grind
     rw [hh]
     linear_combination hleft - hright
 
@@ -370,31 +342,7 @@ theorem coeff_E (n : ℕ) :
   · norm_num
   · norm_num
   · norm_num
-  · change (if 3∣n+3 then (1:R) else 0) -
-      (if 1≤n+3 then if 3∣n+3-1 then 1 else 0 else 0) -
-      (if 2≤n+3 then if 3∣n+3-2 then 1 else 0 else 0) +
-      (if 3≤n+3 then if 3∣n+3-3 then 1 else 0 else 0) =
-      if n+3=0 then 1 else if 3∣n+3 then 2 else -1
-    rw [if_pos (show 1 ≤ n+3 by omega), if_pos (show 2 ≤ n+3 by omega),
-      if_pos (show 3 ≤ n+3 by omega), if_neg (show n+3 ≠ 0 by omega)]
-    rw [show n+3-1=n+2 by omega, show n+3-2=n+1 by omega, Nat.add_sub_cancel]
-    have hh : n%3 = 0 ∨ n%3 = 1 ∨ n%3 = 2 := by omega
-    rcases hh with hh | hh | hh
-    · have ha : 3 ∣ n+3 := by omega
-      have hb : ¬3 ∣ n+2 := by omega
-      have hc : ¬3 ∣ n+1 := by omega
-      have hd : 3 ∣ n := by omega
-      simp [ha, hb, hc, hd, one_add_one_eq_two]
-    · have ha : ¬3 ∣ n+3 := by omega
-      have hb : 3 ∣ n+2 := by omega
-      have hc : ¬3 ∣ n+1 := by omega
-      have hd : ¬3 ∣ n := by omega
-      simp [ha, hb, hc, hd]
-    · have ha : ¬3 ∣ n+3 := by omega
-      have hb : ¬3 ∣ n+2 := by omega
-      have hc : 3 ∣ n+1 := by omega
-      have hd : ¬3 ∣ n := by omega
-      simp [ha, hb, hc, hd]
+  · grind
 
 theorem coeff_scale {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (n : ℕ) :
     coeff (p*n) (E R) = coeff n (E R) := by
@@ -405,8 +353,7 @@ theorem coeff_scale {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (n : ℕ) :
     constructor
     · intro h
       exact ((Nat.Prime.dvd_mul (by decide : Nat.Prime 3)).mp h).resolve_left hnot
-    · intro h
-      exact dvd_mul_of_dvd_right h _
+    · grind
   by_cases hn : n = 0
   · simp [hn]
   · simp [coeff_E, hp.ne_zero, hn, hdiv]
@@ -488,8 +435,7 @@ theorem choose_falling (L R i j : ℕ) (hm : i+j ≤ L+R) :
               ((L+R-(i+j)).choose (L-i) * (L-i).factorial * (R-j).factorial) := by ring
           _ = (L+R).factorial := by rw [hiChoose, hmchoose]
           _ = ((L+R).choose L * (L-i).factorial * L.descFactorial i) *
-              ((R-j).factorial * R.descFactorial j) := by
-            rw [mul_assoc ((L+R).choose L), hL, hR, hLchoose]
+              ((R-j).factorial * R.descFactorial j) := by grind
           _ = _ := by ring
       exact_mod_cast hnat
     · have hz : (L+R-(i+j)).choose (L-i) = 0 :=
@@ -748,8 +694,7 @@ lemma quotient_coeff_skew (p m t : ℕ) (P : ℤ[X]) (ht : t ≤ m)
   have ht' : p * t ≤ m * p := by nlinarith
   have h := congrArg (fun q : ℤ[X] => q.coeff (p * t)) hP
   rw [Polynomial.coeff_reflect, Polynomial.revAt_le ht', Polynomial.coeff_neg] at h
-  have hidx : m * p - p * t = p * (m - t) := by
-    rw [mul_comm m p, ← Nat.mul_sub_left_distrib]
+  have hidx : m * p - p * t = p * (m - t) := by grind
   simpa [hidx] using h
 
 /-- The binomial error has an integral quotient by p and vanishes at zero. -/
