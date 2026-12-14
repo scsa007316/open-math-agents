@@ -28,7 +28,6 @@ where `d[p; q] = H(p * q) - (H(p) + H(q)) / 2` is the entropic Ruzsa distance.
 5. **Transport** from `Fin n → ZMod 2` to `(Finset (Fin n), symmDiff)`.
 -/
 
--- Credit: @asystemoffields
 
 namespace OMA.EntropicPFR
 
@@ -100,8 +99,8 @@ lemma push_comp {α β γ : Type*} [Fintype α] [Fintype β] [DecidableEq β] [D
     simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
       Function.comp_apply]
     constructor
-    · rintro ⟨b, rfl, rfl⟩; rfl
-    · intro h; exact ⟨f a, h, rfl⟩
+    · grind
+    · grind
   · intro b₁ _ b₂ _ hne
     change Disjoint _ _
     rw [Finset.disjoint_left]
@@ -118,10 +117,7 @@ lemma push_id {α : Type*} [Fintype α] [DecidableEq α] (p : α → ℝ) :
 lemma push_equiv {α β : Type*} [Fintype α] [DecidableEq β]
     (e : α ≃ β) (p : α → ℝ) (b : β) : push e p b = p (e.symm b) := by
   unfold push
-  have h : Finset.univ.filter (fun a : α => e a = b) = {e.symm b} := by
-    ext a
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    exact e.apply_eq_iff_eq_symm_apply
+  have h : Finset.univ.filter (fun a : α => e a = b) = {e.symm b} := by grind
   rw [h, Finset.sum_singleton]
 
 lemma push_fst_prodDist {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
@@ -131,10 +127,7 @@ lemma push_fst_prodDist {α β : Type*} [Fintype α] [Fintype β] [DecidableEq �
   unfold push prodDist
   let emb : β ↪ α × β := ⟨fun b => (a, b), by intro _ _ h; exact (Prod.mk.inj h).2⟩
   have hemb : ∀ b, emb b = (a, b) := fun _ => rfl
-  have h : Finset.univ.filter (fun ab : α × β => ab.1 = a) = Finset.univ.map emb := by
-    ext ⟨a', b'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, hemb, Prod.mk.injEq]
-    exact ⟨fun h => ⟨b', h.symm, rfl⟩, fun ⟨_, h, _⟩ => h.symm⟩
+  have h : Finset.univ.filter (fun ab : α × β => ab.1 = a) = Finset.univ.map emb := by grind
   rw [h, Finset.sum_map]
   simp only [hemb, ← Finset.mul_sum, hq.2, mul_one]
 
@@ -145,10 +138,7 @@ lemma push_snd_prodDist {α β : Type*} [Fintype α] [Fintype β] [DecidableEq �
   unfold push prodDist
   let emb : α ↪ α × β := ⟨fun a => (a, b), by intro _ _ h; exact (Prod.mk.inj h).1⟩
   have hemb : ∀ a, emb a = (a, b) := fun _ => rfl
-  have h : Finset.univ.filter (fun ab : α × β => ab.2 = b) = Finset.univ.map emb := by
-    ext ⟨a', b'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, hemb, Prod.mk.injEq]
-    exact ⟨fun h => ⟨a', rfl, h.symm⟩, fun ⟨_, _, h⟩ => h.symm⟩
+  have h : Finset.univ.filter (fun ab : α × β => ab.2 = b) = Finset.univ.map emb := by grind
   rw [h, Finset.sum_map]
   simp only [hemb, ← Finset.sum_mul, hp.2, one_mul]
 
@@ -169,15 +159,6 @@ lemma ent_eq_neg_div_log2 {α : Type*} [Fintype α] (p : α → ℝ) :
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [Real.logb, one_div, Real.log_inv]
   ring
-
-lemma ent_nonneg {α : Type*} [Fintype α] {p : α → ℝ} (hp : IsDist p) : 0 ≤ ent p := by
-  unfold ent
-  refine Finset.sum_nonneg fun x _ => ?_
-  by_cases h0 : p x = 0
-  · simp [h0]
-  have hpos : 0 < p x := lt_of_le_of_ne (hp.1 x) (Ne.symm h0)
-  have h1le : 1 ≤ 1 / p x := (one_le_div hpos).mpr (isDist_le_one hp x)
-  exact mul_nonneg hpos.le (Real.logb_nonneg (by norm_num) h1le)
 
 lemma ent_push_equiv {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
     (e : α ≃ β) (p : α → ℝ) : ent (push e p) = ent p := by
@@ -212,24 +193,6 @@ lemma ent_prodDist {α β : Type*} [Fintype α] [Fintype β]
   simp_rw [hinner]
   rw [Finset.sum_add_distrib, ← Finset.sum_mul, hp.2, one_mul]
 
-lemma ent_push_le {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
-    (f : α → β) {p : α → ℝ} (hp : IsDist p) : ent (push f p) ≤ ent p := by
-  unfold ent
-  rw [sum_push_mul f p (fun b => Real.logb 2 (1 / push f p b))]
-  refine Finset.sum_le_sum fun a _ => ?_
-  by_cases ha0 : p a = 0
-  · simp [ha0]
-  have ha_pos : 0 < p a := lt_of_le_of_ne (hp.1 a) (Ne.symm ha0)
-  have hle : p a ≤ push f p (f a) := by
-    unfold push
-    exact Finset.single_le_sum (f := p) (fun x _ => hp.1 x)
-      (Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
-  have hfb_pos : 0 < push f p (f a) := lt_of_lt_of_le ha_pos hle
-  have hdiv_le : 1 / push f p (f a) ≤ 1 / p a :=
-    one_div_le_one_div_of_le ha_pos hle
-  exact mul_le_mul_of_nonneg_left
-    (Real.logb_le_logb_of_le (by norm_num) (div_pos one_pos hfb_pos) hdiv_le) ha_pos.le
-
 lemma ent_unif {α : Type*} [Fintype α] [DecidableEq α]
     {S : Finset α} (hS : S.Nonempty) : ent (unif S) = Real.logb 2 (S.card : ℝ) := by
   have hpos : (0 : ℝ) < (S.card : ℝ) := by exact_mod_cast Finset.card_pos.mpr hS
@@ -237,9 +200,7 @@ lemma ent_unif {α : Type*} [Fintype α] [DecidableEq α]
   have hterm : ∀ x : α,
       (if x ∈ S then (1 : ℝ) / (S.card : ℝ) else 0) *
         Real.logb 2 (1 / (if x ∈ S then (1 : ℝ) / (S.card : ℝ) else 0)) =
-      if x ∈ S then (1 : ℝ) / (S.card : ℝ) * Real.logb 2 (S.card : ℝ) else 0 := by
-    intro x
-    split_ifs <;> simp [one_div_one_div]
+      if x ∈ S then (1 : ℝ) / (S.card : ℝ) * Real.logb 2 (S.card : ℝ) else 0 := by grind
   simp_rw [hterm, ← Finset.sum_filter]
   have hfilt : Finset.univ.filter (fun x : α => x ∈ S) = S := by ext x; simp
   rw [hfilt, Finset.sum_const, nsmul_eq_mul, ← mul_assoc, mul_one_div_cancel hpos.ne', one_mul]
@@ -264,13 +225,11 @@ lemma ent_le_logb_card_supp {α : Type*} [Fintype α]
       have hx_pos : 0 < p x := lt_of_le_of_ne (hp.1 x) (Ne.symm hx0)
       have hxS : x ∈ S := by by_contra hni; exact hx0 (hsupp x hni)
       rw [if_pos hxS]
-      have hsplit : 1 / p x = (S.card : ℝ) * (1 / ((S.card : ℝ) * p x)) := by
-        field_simp [hS_pos.ne', hx_pos.ne']
+      have hsplit : 1 / p x = (S.card : ℝ) * (1 / ((S.card : ℝ) * p x)) := by grind
       rw [hsplit, Real.log_mul hS_pos.ne' (by positivity)]
       have hle := Real.log_le_sub_one_of_pos (div_pos one_pos (mul_pos hS_pos hx_pos))
       have hmul := mul_le_mul_of_nonneg_left hle hx_pos.le
-      have hsimp : p x * (1 / ((S.card : ℝ) * p x) - 1) = 1 / (S.card : ℝ) - p x := by
-        field_simp [hS_pos.ne', hx_pos.ne']
+      have hsimp : p x * (1 / ((S.card : ℝ) * p x) - 1) = 1 / (S.card : ℝ) - p x := by grind
       linarith
     have hsum := Finset.sum_le_sum fun x (_ : x ∈ Finset.univ) => hpt x
     rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.sum_mul, hp.2, one_mul] at hsum
@@ -348,10 +307,7 @@ lemma sum_push_pair_fst {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β
   unfold push
   let emb : β ↪ α × β := ⟨fun b => (a, b), by intro _ _ h; exact (Prod.mk.inj h).2⟩
   have hemb : ∀ b, emb b = (a, b) := fun _ => rfl
-  have hfilt : Finset.univ.filter (fun ab : α × β => ab.1 = a) = Finset.univ.map emb := by
-    ext ⟨a', b'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, hemb, Prod.mk.injEq]
-    exact ⟨fun h => ⟨b', h.symm, rfl⟩, fun ⟨_, h, _⟩ => h.symm⟩
+  have hfilt : Finset.univ.filter (fun ab : α × β => ab.1 = a) = Finset.univ.map emb := by grind
   rw [hfilt, Finset.sum_map]
   rfl
 
@@ -364,10 +320,7 @@ lemma sum_push_pair_snd {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β
   unfold push
   let emb : α ↪ α × β := ⟨fun a => (a, b), by intro _ _ h; exact (Prod.mk.inj h).1⟩
   have hemb : ∀ a, emb a = (a, b) := fun _ => rfl
-  have hfilt : Finset.univ.filter (fun ab : α × β => ab.2 = b) = Finset.univ.map emb := by
-    ext ⟨a', b'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, hemb, Prod.mk.injEq]
-    exact ⟨fun h => ⟨a', rfl, h.symm⟩, fun ⟨_, _, h⟩ => h.symm⟩
+  have hfilt : Finset.univ.filter (fun ab : α × β => ab.2 = b) = Finset.univ.map emb := by grind
   rw [hfilt, Finset.sum_map]
   rfl
 
@@ -385,13 +338,6 @@ lemma H_comp_equiv {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
     H P (fun ω => e (X ω)) = H P X := by
   unfold H
   rw [show (fun ω => e (X ω)) = e ∘ X from rfl, ← push_comp, ent_push_equiv]
-
-lemma H_comp_le {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] {P : Ω → ℝ} (hP : IsDist P)
-    (X : Ω → α) (f : α → β) : H P (fun ω => f (X ω)) ≤ H P X := by
-  unfold H
-  rw [show (fun ω => f (X ω)) = f ∘ X from rfl, ← push_comp]
-  exact ent_push_le f (isDist_push X hP)
 
 lemma H_pair_comp_right {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
     [DecidableEq α] [DecidableEq β] (P : Ω → ℝ) (X : Ω → α) (f : α → β) :
@@ -415,10 +361,7 @@ lemma H_pair_comp_right {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β
       exact absurd (h3.symm.trans (congrArg f h2)) hb
   have hsum : ∑ b : β, push (fun ω => (X ω, f (X ω))) P (a, b) *
       Real.logb 2 (1 / push (fun ω => (X ω, f (X ω))) P (a, b)) =
-      ∑ b : β, if b = f a then push X P a * Real.logb 2 (1 / push X P a) else 0 := by
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [hterm b]
-    split_ifs <;> simp
+      ∑ b : β, if b = f a then push X P a * Real.logb 2 (1 / push X P a) else 0 := by grind
   rw [hsum, Finset.sum_ite_eq']
   simp
 
@@ -464,8 +407,7 @@ lemma Hc_eq_sum {Ω α γ : Type*} [Fintype Ω] [Fintype α] [Fintype γ]
       unfold condLaw
       rw [mul_div_cancel₀ _ hz_pos.ne']
     have hdiv : 1 / push (fun ω => (X ω, Z ω)) P (a, z) =
-        (1 / push Z P z) * (1 / condLaw P X Z z a) := by
-      rw [hmul]; ring
+        (1 / push Z P z) * (1 / condLaw P X Z z a) := by grind
     rw [hdiv, Real.logb_mul (one_div_ne_zero hz_pos.ne') (one_div_ne_zero hcl_pos.ne')]
     rw [hmul]
     ring
@@ -644,9 +586,7 @@ lemma MI_eq_zero_imp {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
   dsimp only [term] at h0
   set q := push (fun ω => (X ω, Y ω)) P (a, b)
   by_cases hq0 : q = 0
-  · rw [hq0] at h0 ⊢
-    simp only [zero_mul, zero_add, sub_self, zero_sub, neg_neg] at h0
-    exact h0.symm
+  · grind
   have hq_pos : 0 < q := lt_of_le_of_ne (hXY.1 (a, b)) (Ne.symm hq0)
   have hXa : 0 < push X P a := by
     have hle : q ≤ push X P a := by
@@ -667,14 +607,10 @@ lemma MI_eq_zero_imp {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
     ring
   rw [hrew] at h0
   by_contra hne
-  have hrat_ne : push X P a * push Y P b / q ≠ 1 := by
-    intro h1
-    rw [div_eq_one_iff_eq hq_pos.ne'] at h1
-    exact hne h1.symm
+  have hrat_ne : push X P a * push Y P b / q ≠ 1 := by grind
   have hlt := log_lt_sub_one_of_ne_one (div_pos (mul_pos hXa hYb) hq_pos) hrat_ne
   have hmul := mul_lt_mul_of_pos_left hlt hq_pos
-  have hsimp : q * (push X P a * push Y P b / q - 1) = push X P a * push Y P b - q := by
-    field_simp [hq_pos.ne']
+  have hsimp : q * (push X P a * push Y P b / q - 1) = push X P a * push Y P b - q := by grind
   linarith
 
 lemma Hc_le {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
@@ -683,17 +619,6 @@ lemma Hc_le {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
   have := MI_nonneg hP X Y
   unfold MI Hc at *
   linarith
-
-lemma Hc_nonneg {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] {P : Ω → ℝ} (hP : IsDist P)
-    (X : Ω → α) (Y : Ω → β) : 0 ≤ Hc P X Y := by
-  rw [Hc_eq_sum hP]
-  have hY := isDist_push Y hP
-  refine Finset.sum_nonneg fun y _ => ?_
-  by_cases hy0 : push Y P y = 0
-  · simp [hy0]
-  have hy_pos : 0 < push Y P y := lt_of_le_of_ne (hY.1 y) (Ne.symm hy0)
-  exact mul_nonneg hy_pos.le (ent_nonneg (isDist_condLaw hP X Y hy_pos))
 
 lemma push_fst_condLaw_pair {Ω α β γ : Type*} [Fintype Ω] [Fintype α] [Fintype β] [Fintype γ]
     [DecidableEq α] [DecidableEq β] [DecidableEq γ]
@@ -705,10 +630,7 @@ lemma push_fst_condLaw_pair {Ω α β γ : Type*} [Fintype Ω] [Fintype α] [Fin
   congr 1
   let emb1 : β ↪ α × β := ⟨fun b => (a, b), by intro _ _ h; exact (Prod.mk.inj h).2⟩
   have hemb1 : ∀ b, emb1 b = (a, b) := fun _ => rfl
-  have hfilt : Finset.univ.filter (fun ab : α × β => ab.1 = a) = Finset.univ.map emb1 := by
-    ext ⟨a', b'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, hemb1, Prod.mk.injEq]
-    exact ⟨fun h => ⟨b', h.symm, rfl⟩, fun ⟨_, h, _⟩ => h.symm⟩
+  have hfilt : Finset.univ.filter (fun ab : α × β => ab.1 = a) = Finset.univ.map emb1 := by grind
   rw [hfilt, Finset.sum_map]
   simp only [hemb1]
   have hcomp := congrFun (push_comp (fun x : (α × β) × γ => (x.1.1, x.2))
@@ -720,10 +642,7 @@ lemma push_fst_condLaw_pair {Ω α β γ : Type*} [Fintype Ω] [Fintype α] [Fin
     ⟨fun b => ((a, b), z), by intro _ _ h; exact (Prod.mk.inj (Prod.mk.inj h).1).2⟩
   have hemb2 : ∀ b, emb2 b = ((a, b), z) := fun _ => rfl
   have hfilt2 : Finset.univ.filter (fun x : (α × β) × γ => (x.1.1, x.2) = (a, z)) =
-      Finset.univ.map emb2 := by
-    ext ⟨⟨a', b'⟩, z'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, hemb2, Prod.mk.injEq]
-    exact ⟨fun ⟨h1, h2⟩ => ⟨b', ⟨h1.symm, rfl⟩, h2.symm⟩, fun ⟨_, ⟨h1, _⟩, h2⟩ => ⟨h1.symm, h2.symm⟩⟩
+      Finset.univ.map emb2 := by grind
   rw [hfilt2, Finset.sum_map]
   rfl
 
@@ -737,10 +656,7 @@ lemma push_snd_condLaw_pair {Ω α β γ : Type*} [Fintype Ω] [Fintype α] [Fin
   congr 1
   let emb1 : α ↪ α × β := ⟨fun a => (a, b), by intro _ _ h; exact (Prod.mk.inj h).1⟩
   have hemb1 : ∀ a, emb1 a = (a, b) := fun _ => rfl
-  have hfilt : Finset.univ.filter (fun ab : α × β => ab.2 = b) = Finset.univ.map emb1 := by
-    ext ⟨a', b'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, hemb1, Prod.mk.injEq]
-    exact ⟨fun h => ⟨a', rfl, h.symm⟩, fun ⟨_, _, h⟩ => h.symm⟩
+  have hfilt : Finset.univ.filter (fun ab : α × β => ab.2 = b) = Finset.univ.map emb1 := by grind
   rw [hfilt, Finset.sum_map]
   simp only [hemb1]
   have hcomp := congrFun (push_comp (fun x : (α × β) × γ => (x.1.2, x.2))
@@ -752,10 +668,7 @@ lemma push_snd_condLaw_pair {Ω α β γ : Type*} [Fintype Ω] [Fintype α] [Fin
     ⟨fun a => ((a, b), z), by intro _ _ h; exact (Prod.mk.inj (Prod.mk.inj h).1).1⟩
   have hemb2 : ∀ a, emb2 a = ((a, b), z) := fun _ => rfl
   have hfilt2 : Finset.univ.filter (fun x : (α × β) × γ => (x.1.2, x.2) = (b, z)) =
-      Finset.univ.map emb2 := by
-    ext ⟨⟨a', b'⟩, z'⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, hemb2, Prod.mk.injEq]
-    exact ⟨fun ⟨h1, h2⟩ => ⟨a', ⟨rfl, h1.symm⟩, h2.symm⟩, fun ⟨_, ⟨_, h1⟩, h2⟩ => ⟨h1.symm, h2.symm⟩⟩
+      Finset.univ.map emb2 := by grind
   rw [hfilt2, Finset.sum_map]
   rfl
 
@@ -1196,11 +1109,7 @@ lemma rdist_eq_zero_subgroup {G : Type*} [Fintype G] [DecidableEq G] [AddCommGro
   obtain ⟨y₀, hy₀⟩ := hex_y
   let V : Finset G := Finset.univ.filter (fun h : G => ∀ z : G, p (z + h) = p z)
   have hV0 : (0 : G) ∈ V := by simp [V]
-  have hVclosed : ∀ a ∈ V, ∀ b ∈ V, a + b ∈ V := by
-    intro a ha b hb
-    simp only [V, Finset.mem_filter, Finset.mem_univ, true_and] at ha hb ⊢
-    intro z
-    rw [← add_assoc, hb, ha]
+  have hVclosed : ∀ a ∈ V, ∀ b ∈ V, a + b ∈ V := by grind
   have hVne : V.Nonempty := ⟨0, hV0⟩
   have hVpos : (0 : ℝ) < (V.card : ℝ) := by exact_mod_cast Finset.card_pos.mpr hVne
   -- Support of q lies in y₀ + V, so H(q) ≤ log₂ |V|
@@ -1219,10 +1128,7 @@ lemma rdist_eq_zero_subgroup {G : Type*} [Fintype G] [DecidableEq G] [AddCommGro
         _ = p ((z + y₀) + y₀) := (hshift (z + y₀) y₀ hy₀).symm
         _ = p (z + (y₀ + y₀)) := by abel_nf
         _ = p z := by rw [h2 y₀, add_zero]
-    have hmemS : y ∈ S := by
-      refine Finset.mem_image.mpr ⟨y₀ + y, hmemV, ?_⟩
-      calc y₀ + (y₀ + y) = (y₀ + y₀) + y := by abel
-        _ = y := by rw [h2 y₀, zero_add]
+    have hmemS : y ∈ S := by grind
     exact hy hmemS
   -- Convolution of p with unif V equals p identically
   have hconv_eq : conv p (unif V) = p := by
@@ -1232,19 +1138,16 @@ lemma rdist_eq_zero_subgroup {G : Type*} [Fintype G] [DecidableEq G] [AddCommGro
         if z + x ∈ V then p z / (V.card : ℝ) else 0 := by
       intro x
       split_ifs with hx
-      · have hpz : p (z + (z + x)) = p z := (Finset.mem_filter.mp hx).2 z
-        have hzx : z + (z + x) = x := by rw [← add_assoc, h2 z, zero_add]
-        rw [hzx] at hpz
-        rw [hpz, mul_one_div]
+      · grind
       · simp
     simp_rw [hrew, ← Finset.sum_filter]
     have hcard : (Finset.univ.filter (fun x : G => z + x ∈ V)).card = V.card := by
       refine Finset.card_bij (fun x _ => z + x) ?_ ?_ ?_
-      · intro x hx; exact (Finset.mem_filter.mp hx).2
-      · intro x₁ _ x₂ _ h; exact add_left_cancel h
+      · grind
+      · grind
       · intro h hh
         refine ⟨z + h, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-        · rw [← add_assoc, h2 z, zero_add]; exact hh
+        · grind
         · rw [← add_assoc, h2 z, zero_add]
     rw [Finset.sum_const, hcard, nsmul_eq_mul, mul_div_cancel₀ _ hVpos.ne']
   -- Combine to get ent p = log₂ |V| and rdist p (unif V) = 0
@@ -1256,7 +1159,6 @@ lemma rdist_eq_zero_subgroup {G : Type*} [Fintype G] [DecidableEq G] [AddCommGro
   rw [hconv_eq, ent_unif hVne]
   linarith
 
-
 /-! ### Section 4: Conditional Ruzsa distance and Entropic Balog–Szemerédi–Gowers -/
 
 lemma ent_push_injective {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
@@ -1267,19 +1169,9 @@ lemma ent_push_injective {α β : Type*} [Fintype α] [Fintype β] [DecidableEq 
   refine Finset.sum_congr rfl fun a _ => ?_
   have hpush : push f p (f a) = p a := by
     unfold push
-    have hfilt : Finset.univ.filter (fun x : α => f x = f a) = {a} := by
-      ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      exact ⟨fun h => hf h, fun h => h ▸ rfl⟩
+    have hfilt : Finset.univ.filter (fun x : α => f x = f a) = {a} := by grind
     rw [hfilt, Finset.sum_singleton]
   rw [hpush]
-
-lemma H_comp_injective {Ω α β : Type*} [Fintype Ω] [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] (P : Ω → ℝ) (X : Ω → α) {f : α → β}
-    (hf : Function.Injective f) :
-    H P (fun ω => f (X ω)) = H P X := by
-  unfold H
-  rw [show (fun ω => f (X ω)) = f ∘ X from rfl, ← push_comp, ent_push_injective hf]
 
 lemma push_prod_map {α₁ α₂ β₁ β₂ : Type*} [Fintype α₁] [Fintype α₂] [Fintype β₁] [Fintype β₂]
     [DecidableEq β₁] [DecidableEq β₂]
@@ -1290,9 +1182,7 @@ lemma push_prod_map {α₁ α₂ β₁ β₂ : Type*} [Fintype α₁] [Fintype �
   unfold push prodDist
   have hfilt : Finset.univ.filter (fun xy : α₁ × α₂ => (f xy.1, g xy.2) = (b₁, b₂)) =
       (Finset.univ.filter (fun x : α₁ => f x = b₁)) ×ˢ
-      (Finset.univ.filter (fun y : α₂ => g y = b₂)) := by
-    ext ⟨x, y⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product, Prod.mk.injEq]
+      (Finset.univ.filter (fun y : α₂ => g y = b₂)) := by grind
   rw [hfilt, Finset.sum_product]
   simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
 
@@ -1423,16 +1313,6 @@ noncomputable def crdist {Ω G γ : Type*} [Fintype Ω] [Fintype G] [Fintype γ]
     (P : Ω → ℝ) (X Y : Ω → G) (Z : Ω → γ) : ℝ :=
   ∑ z : γ, push Z P z * rdist (condLaw P X Z z) (condLaw P Y Z z)
 
-lemma rdistCondL_comp_equiv {Ω G γ₁ γ₂ : Type*} [Fintype Ω] [Fintype G] [Fintype γ₁]
-    [Fintype γ₂] [DecidableEq G] [DecidableEq γ₁] [DecidableEq γ₂] [AddCommGroup G]
-    (p : G → ℝ) (P : Ω → ℝ) (Y : Ω → G) (Z : Ω → γ₁) (e : γ₁ ≃ γ₂) :
-    rdistCondL p P Y (fun ω => e (Z ω)) = rdistCondL p P Y Z := by
-  unfold rdistCondL
-  rw [← Equiv.sum_comp e (fun z₂ => push (fun ω => e (Z ω)) P z₂ *
-    rdist p (condLaw P Y (fun ω => e (Z ω)) z₂))]
-  refine Finset.sum_congr rfl fun z _ => ?_
-  rw [push_comp_equiv_apply, condLaw_comp_equiv]
-
 lemma crdist_comp_equiv {Ω G γ₁ γ₂ : Type*} [Fintype Ω] [Fintype G] [Fintype γ₁]
     [Fintype γ₂] [DecidableEq G] [DecidableEq γ₁] [DecidableEq γ₂] [AddCommGroup G]
     (P : Ω → ℝ) (X Y : Ω → G) (Z : Ω → γ₁) (e : γ₁ ≃ γ₂) :
@@ -1450,17 +1330,6 @@ lemma crdist_comm {Ω G γ : Type*} [Fintype Ω] [Fintype G] [Fintype γ]
   unfold crdist
   refine Finset.sum_congr rfl fun z _ => ?_
   rw [rdist_comm h2]
-
-lemma rdistCondL_push_equiv_dom {Ω₁ Ω₂ G γ : Type*} [Fintype Ω₁] [Fintype Ω₂] [Fintype G]
-    [Fintype γ] [DecidableEq Ω₂] [DecidableEq G] [DecidableEq γ] [AddCommGroup G]
-    (e : Ω₁ ≃ Ω₂) (p : G → ℝ) (P : Ω₁ → ℝ) (Y : Ω₂ → G) (Z : Ω₂ → γ) :
-    rdistCondL p (push e P) Y Z = rdistCondL p P (fun ω => Y (e ω)) (fun ω => Z (e ω)) := by
-  unfold rdistCondL condLaw
-  refine Finset.sum_congr rfl fun z _ => ?_
-  have h1 : push Z (push e P) = push (fun ω => Z (e ω)) P := push_comp Z e P
-  have h2' : push (fun ω => (Y ω, Z ω)) (push e P) =
-      push (fun ω => (Y (e ω), Z (e ω))) P := push_comp (fun ω => (Y ω, Z ω)) e P
-  rw [h1, h2']
 
 lemma crdist_push_equiv_dom {Ω₁ Ω₂ G γ : Type*} [Fintype Ω₁] [Fintype Ω₂] [Fintype G]
     [Fintype γ] [DecidableEq Ω₂] [DecidableEq G] [DecidableEq γ] [AddCommGroup G]
@@ -2188,7 +2057,6 @@ lemma entropic_bsg_cond {Ω G γ : Type*} [Fintype Ω] [Fintype G] [Fintype γ]
       rw [hnum, div_div_div_cancel_right₀ hs]
     rw [hcond1, hcond2]
   linarith
-
 
 /-! ### Section 5: GGMT `τ`-minimizer proof of Entropic PFR on elementary abelian 2-groups -/
 

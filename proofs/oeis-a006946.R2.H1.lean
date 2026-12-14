@@ -20,14 +20,11 @@ give 2 * indepNum n + binaryNecklaces n = 2^n + 2.
 Upper inequality: Lichiardopol, Discrete Mathematics 306 (2006),
 https://doi.org/10.1016/j.disc.2005.10.032.
 The Lean upper bound and necklace identification below are adapted from
-@BulletproofXXII's note #505395 and PR #120579 (commit e757c08d14a548e209c46a2662265c29f0eb0a85).
 The Fourier construction was published by Ragnar Groot Koerkamp in October
 2026, crediting Bryce Kille (https://curiouscoding.nl/posts/optimal-sampling/).
-For the previously published statement for simple graphs, see @honggyu420:
 https://github.com/honggyu420/open-math-agents/blob/83845f9828c85eab4cafc9dee85a71b7bd637c01/research/debruijn-independence/odd-proof.md
 This file supplies a Lean formalization of that known result.
 Source: https://oeis.org/A006946
--- Credit: @liquidk
 -/
 -- uses note #505395
 
@@ -42,9 +39,7 @@ private theorem card_equalEdges_succ (g : ℕ → Bool) (n : ℕ) :
     (equalEdges g (n + 1)).card = (equalEdges g n).card + (if g n = g (n + 1) then 1 else 0) := by
   unfold equalEdges
   rw [Finset.range_add_one, Finset.filter_insert]
-  by_cases eq : g n = g (n + 1)
-  · simp [eq]
-  · simp [eq]
+  by_cases eq : g n = g (n + 1) <;> simp [eq]
 
 private theorem equal_edge_parity (g : ℕ → Bool) (n : ℕ) :
     ((g n).toNat + n + (equalEdges g n).card) % 2 = (g 0).toNat % 2 := by
@@ -100,12 +95,7 @@ theorem at_most_one_equal_edge {V : Type*} [Fintype V] [DecidableEq V] (next : E
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
       Finset.card_union_of_disjoint apart, Finset.card_map]
     omega
-  have gap (x : V) (eq : g x = g (next x)) : x ∈ remaining := by
-    have omitted : g x ≠ true := fun selected => Bool.false_ne_true
-      ((selected.symm.trans (eq.trans (independent x selected))).symm)
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun member =>
-      (Finset.mem_union.mp member).elim (fun hc => omitted ((in_chosen x).mp hc))
-        (fun hp => omitted (eq.trans ((in_predecessor x).mp hp)))⟩
+  have gap (x : V) (eq : g x = g (next x)) : x ∈ remaining := by grind
   exact fun x y hx hy =>
     Finset.card_le_one.mp (by omega : remaining.card ≤ 1) x (gap x hx) y (gap y hy)
 
@@ -125,7 +115,7 @@ theorem card_inter_le_half {V : Type*} [DecidableEq V] (next : Equiv.Perm V)
   have subset : inside ∪ moved ⊆ vertices := by
     intro x hx
     rcases Finset.mem_union.mp hx with h | h
-    · exact (Finset.mem_inter.mp h).2
+    · grind
     · obtain ⟨y, hy, eq⟩ := Finset.mem_map.mp h
       have h : next y = x := eq
       exact h ▸ invariant y (Finset.mem_inter.mp hy).2
@@ -133,32 +123,6 @@ theorem card_inter_le_half {V : Type*} [DecidableEq V] (next : Equiv.Perm V)
   rw [Finset.card_union_of_disjoint disjoint, Finset.card_map] at bound
   change inside.card ≤ vertices.card / 2
   omega
-
-/-- Sum the independent-set bound over a disjoint partition into invariant blocks. -/
-theorem card_le_sum_half {I V : Type*} [DecidableEq V] (next : Equiv.Perm V)
-    (labels : Finset I) (blocks : I → Finset V) (selected : Finset V)
-    (covered : selected ⊆ labels.biUnion blocks)
-    (separate : (↑labels : Set I).PairwiseDisjoint blocks)
-    (invariant : ∀ i ∈ labels, ∀ x ∈ blocks i, next x ∈ blocks i)
-    (independent : ∀ i ∈ labels, ∀ x ∈ selected ∩ blocks i, next x ∉ selected) :
-    selected.card ≤ ∑ i ∈ labels, (blocks i).card / 2 := by
-  have partition : selected = labels.biUnion (fun i => selected ∩ blocks i) := by
-    ext x
-    constructor
-    · intro hx
-      obtain ⟨i, hi, hx'⟩ := Finset.mem_biUnion.mp (covered hx)
-      exact Finset.mem_biUnion.mpr ⟨i, hi, Finset.mem_inter.mpr ⟨hx, hx'⟩⟩
-    · rintro hx
-      obtain ⟨i, _, hx'⟩ := Finset.mem_biUnion.mp hx
-      exact (Finset.mem_inter.mp hx').1
-  have separate' : (↑labels : Set I).PairwiseDisjoint (fun i => selected ∩ blocks i) := by
-    intro i hi j hj no
-    exact (separate hi hj no).mono Finset.inter_subset_right Finset.inter_subset_right
-  calc
-    selected.card = (labels.biUnion fun i => selected ∩ blocks i).card := congrArg Finset.card partition
-    _ = ∑ i ∈ labels, (selected ∩ blocks i).card := Finset.card_biUnion separate'
-    _ ≤ ∑ i ∈ labels, (blocks i).card / 2 := Finset.sum_le_sum fun i hi =>
-      card_inter_le_half next (blocks i) selected (invariant i hi) (independent i hi)
 
 end OddCycleParityScout
 
@@ -359,7 +323,7 @@ theorem runWord_rotations_injective {n j : ℕ} (hj : 0 < j) (hp : 2 * j < n) :
     intro k l h
     rcases le_total k.val l.val with hle | hle
     · exact ordered hle h
-    · exact (ordered hle h.symm).symm
+    · grind
   intro k l hle h
   have he : l.val = k.val + (l.val - k.val) := by omega
   rw [he, pow_add, Equiv.Perm.mul_apply] at h
@@ -437,14 +401,10 @@ theorem fill_even_interval {n last : ℕ} (hlast : last < n) (g : Fin n → Bool
     | succ t ih =>
       rw [alternates t (by omega), ih (by omega)]
       by_cases parity : t % 2 = 1
-      · have next : (t + 1) % 2 ≠ 1 := by omega
-        simp [parity, next]
-      · have next : (t + 1) % 2 = 1 := by omega
-        simp [parity, next]
+      · grind
+      · grind
   intro i hi hEven
-  have oddStep : (i.val + 1) % 2 = 1 := by
-    obtain ⟨k, hk⟩ := hEven
-    omega
+  have oddStep : (i.val + 1) % 2 = 1 := by grind
   have checked := values (i.val + 1) (by omega)
   change g (advance (i.val + 1) first) = decide ((i.val + 1) % 2 = 1) at checked
   simpa only [from_first, oddStep, decide_true] using checked
@@ -455,7 +415,7 @@ namespace DeBruijnOddChain
 
 open OMA.S_oeis_a006946 DeBruijnOddRuns
 
-private theorem prev_index {n i : ℕ} (hi : i < n) :
+private theorem prev_index {n i : ℕ} (hi : i < n := by omega) :
     (i + (n - 1)) % n = if i = 0 then n - 1 else i - 1 := by
   by_cases h : i = 0
   · simp [h, Nat.mod_eq_of_lt (show n - 1 < n by omega)]
@@ -482,7 +442,7 @@ private theorem initial_edges {n : ℕ} (hn : 2 < n) :
     split <;> omega
   have last : a ⟨n - 1, by omega⟩ = true := by
     change ((rotate n ^ (n - 1)) (runWord n 1)) _ = true
-    rw [rotate_pow_apply, runWord_true_iff, advance_val, prev_index (by omega)]
+    rw [rotate_pow_apply, runWord_true_iff, advance_val, prev_index]
     simp only [if_neg (by omega : n - 1 ≠ 0)]
     omega
   have first : b ⟨0, by omega⟩ = true := by
@@ -518,7 +478,7 @@ private theorem step_edges {n j : ℕ} (hj : 0 < j) (hp : 2 * (j + 1) < n) :
     rw [rotate_pow_apply]
     apply Bool.eq_iff_iff.mpr
     rw [runWord_true_iff, runWord_true_iff, advance_val, Fin.val_mk, Fin.val_mk,
-      prev_index (by omega), next_p]
+      prev_index, next_p]
     split <;> dsimp [p] at * <;> omega
   have second_shift : shiftsTo ((rotate n ^ (p - 2)) (runWord n (j + 1)))
       ((rotate n ^ (p - 1)) (runWord n j)) := by
@@ -564,17 +524,7 @@ theorem saturated_iff_inter {n : ℕ} (S : Finset (Fin n → Bool)) (w : Fin n �
     (hinj : Function.Injective (fun i : Fin n => (rotate n ^ i.val) w)) :
     Saturated S w ↔ 2 * (S ∩ Finset.univ.image (fun i : Fin n => (rotate n ^ i.val) w)).card + 1 = n := by
   let f (i : Fin n) := (rotate n ^ i.val) w
-  have eq : S ∩ Finset.univ.image f = (Finset.univ.filter fun i : Fin n => f i ∈ S).image f := by
-    ext x
-    constructor
-    · intro hx
-      obtain ⟨hS, hIm⟩ := Finset.mem_inter.mp hx
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hIm
-      exact Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨hi, hS⟩, rfl⟩
-    · intro hx
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨hu, hs⟩ := Finset.mem_filter.mp hi
-      exact Finset.mem_inter.mpr ⟨hs, Finset.mem_image.mpr ⟨i, hu, rfl⟩⟩
+  have eq : S ∩ Finset.univ.image f = (Finset.univ.filter fun i : Fin n => f i ∈ S).image f := by grind
   change Saturated S w ↔ 2 * (S ∩ Finset.univ.image f).card + 1 = n
   rw [eq, Finset.card_image_of_injective _ hinj]
   rfl
@@ -636,11 +586,7 @@ theorem force_initial_even_rotations {n : ℕ} (hn : Odd n) (hn3 : 2 < n)
           simpa [z] using ih (by omega) (by omega) z (by dsimp [z]; omega)
             (show Even 0 by decide)
         let old : Fin n := ⟨n - 2 * j - 1, by omega⟩
-        have evenOld : Even old.val := by
-          obtain ⟨m, hm⟩ := hn
-          refine ⟨m - j, ?_⟩
-          dsimp [old]
-          omega
+        have evenOld : Even old.val := by grind
         have hb := ih (by omega) (by omega) old (by dsimp [old]; omega) evenOld
         obtain ⟨a, b⟩ := step_edges (by omega : 0 < j) hjn
         have heq : last = n - 2 * j - 2 := by dsimp [last]; omega
@@ -819,8 +765,7 @@ theorem odd_cycle_upper {n : ℕ} (hn : Odd n) (hn3 : 2 < n) :
   have suppSize : R.support.card + 2 = 2 ^ n := by
     rw [csupp, Finset.card_sdiff_of_subset (Finset.subset_univ _), ccard, Finset.card_univ,
       Fintype.card_fun, Fintype.card_fin, Fintype.card_bool]
-    have : 2 ≤ 2 ^ n := by
-      exact Nat.le_trans (by decide : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by decide) (by omega))
+    have : 2 ≤ 2 ^ n := by grind
     omega
   have factorsSeparate : (↑C : Set (Equiv.Perm (Word n))).PairwiseDisjoint support := by
     intro a ha b hb ne
@@ -828,17 +773,7 @@ theorem odd_cycle_upper {n : ℕ} (hn : Odd n) (hn3 : 2 < n) :
   have partition : R.support = C.biUnion support := by
     ext w
     rw [mem_support_iff_mem_support_of_mem_cycleFactorsFinset, Finset.mem_biUnion]
-  have partSelected : S ∩ R.support = C.biUnion (fun c => S ∩ c.support) := by
-    ext w
-    constructor
-    · intro hw
-      obtain ⟨hs, hr⟩ := Finset.mem_inter.mp hw
-      obtain ⟨c, hc, hw'⟩ := Finset.mem_biUnion.mp (partition ▸ hr)
-      exact Finset.mem_biUnion.mpr ⟨c, hc, Finset.mem_inter.mpr ⟨hs, hw'⟩⟩
-    · intro hw
-      obtain ⟨c, hc, hw'⟩ := Finset.mem_biUnion.mp hw
-      obtain ⟨hs, hC⟩ := Finset.mem_inter.mp hw'
-      exact Finset.mem_inter.mpr ⟨hs, partition.symm ▸ Finset.mem_biUnion.mpr ⟨c, hc, hC⟩⟩
+  have partSelected : S ∩ R.support = C.biUnion (fun c => S ∩ c.support) := by grind
   have cOdd (c : Equiv.Perm (Word n)) (hc : c ∈ C) : Odd c.support.card :=
     hn.of_dvd_nat (factor_length_dvd hc)
   let upper := ∑ c ∈ C, c.support.card / 2
@@ -871,11 +806,7 @@ theorem odd_cycle_upper {n : ℕ} (hn : Odd n) (hn3 : 2 < n) :
   have nonconstantBound : (S ∩ R.support).card ≤ upper := by
     rw [selSum]
     exact Finset.sum_le_sum component
-  have constantSubset : S \ R.support ⊆ constants := by
-    intro x hx
-    obtain ⟨_, hnc⟩ := Finset.mem_sdiff.mp hx
-    by_contra he
-    exact hnc (by simp [csupp, he])
+  have constantSubset : S \ R.support ⊆ constants := by grind
   have constantBound := Finset.card_le_card constantSubset
   rw [ccard] at constantBound
   have cardinal := Finset.card_inter_add_card_sdiff S R.support
@@ -1047,14 +978,7 @@ theorem upper_bound (n : ℕ) (hn : 1 ≤ n) (hodd : Odd n) :
     obtain ⟨k, hk⟩ := hodd
     omega
 
-/-- Once the upper bound is proved, the original odd conjecture reduces to its lower bound. -/
-theorem from_lower
-    (lower : ∀ n : ℕ, 1 ≤ n → Odd n → 2 ^ n + 2 ≤ 2 * indepNum n + binaryNecklaces n) :
-    OMA.R_oeis_a006946_R2.H1 :=
-  fun n hn hodd => le_antisymm (upper_bound n hn hodd) (lower n hn hodd)
-
 end DeBruijnOddUpper
-
 
 namespace OddBruijn
 abbrev rotation := DeBruijnOddRuns.rotate
@@ -1221,8 +1145,7 @@ theorem cut_balance {n : ℕ} (c : Word n → Bool) :
       Equiv.sum_comp (rotation (n+1)) (fun w : Word (n+1) => if c (wordPrefix w) = true then (1 : ℕ) else 0)
   have localBalance (w : Word (n+1)) :
     2 * (if p w = true ∧ s w = false then 1 else 0 : ℕ) + (if p w = s w then 1 else 0) +
-      (if s w = true then 1 else 0) = 1 + (if p w = true then 1 else 0) := by
-    cases p w <;> cases s w <;> decide
+      (if s w = true then 1 else 0) = 1 + (if p w = true then 1 else 0) := by grind
   have total := Finset.sum_congr (s₁ := Finset.univ) rfl (fun w _ => localBalance w)
   simp only [Finset.sum_add_distrib, ← Finset.mul_sum, same,
     Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at total
@@ -1285,7 +1208,7 @@ lemma colored_interval (x : ℝ) (c : Bool)
   have hlo : (m : ℝ) ≤ x := Int.floor_le _
   have hhi : x < (m : ℝ) + 1 := Int.lt_floor_add_one _
   by_cases h : c = true ↔ Even m
-  · exact ⟨m, hlo, hhi.le, h⟩
+  · grind
   have hx : x = (m : ℝ) := by
     by_contra hne
     have hu := lt_of_le_of_ne hlo (Ne.symm hne)
@@ -1303,8 +1226,7 @@ lemma colored_interval (x : ℝ) (c : Bool)
   refine ⟨m - 1, ?_, ?_, ?_⟩
   · push_cast; linarith
   · push_cast; linarith
-  · simp only [Int.even_iff] at h ⊢
-    cases c <;> simp_all <;> omega
+  · grind
 
 /-- A regular (2h+1)-gon viewed in steps of h crosses a line through its center
 on every edge except one. Ties at vertices on the line may be colored either way. -/
@@ -1366,14 +1288,6 @@ theorem polygon_equal_edges (h : ℕ) (hh : 0 < h) (u : ℝ) (c : ℕ → Bool)
   rw [endLift] at hc
   dsimp [n] at hc ⊢
   omega
-
-/-- The unique monochromatic edge of a regular odd polygon determines its index. -/
-lemma polygon_mono_index {n : ℕ} {c : ℕ → Bool}
-    (hone : ((Finset.range n).filter fun k => c k = c (k+1)).card = 1)
-    {j k : ℕ} (hj : j < n) (hk : k < n)
-    (hcj : c j = c (j+1)) (hck : c k = c (k+1)) : j = k :=
-  Finset.card_le_one.mp hone.le j (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hj, hcj⟩)
-    k (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, hck⟩)
 
 end DeBruijnGeometry
 
@@ -1480,9 +1394,7 @@ theorem zero_suffix_injective {m : ℕ} {z : ℂ} {w v : Fin (m+1) → Bool}
     (eq : (fun j : Fin m => w j.succ) = fun j => v j.succ) : w = v := by
   rw [coeff_split, eq] at hw
   rw [coeff_split] at hv
-  have heads : w 0 = v 0 := by
-    by_contra ne
-    cases ha : w 0 <;> cases hb : v 0 <;> simp_all
+  have heads : w 0 = v 0 := by grind
   funext i
   exact Fin.cases heads (fun j => congrFun eq j) i
 
@@ -1494,14 +1406,13 @@ theorem coeff_rotate_mul {m : ℕ} {z : ℂ} (hz : z^(m+1) = 1)
     finRotate_of_lt i.isLt
   simp only [rot, finRotate_last, Fin.val_castSucc, Fin.val_last]
   have term (i : Fin m) :
-      (if w i.succ then z ^ i.val else 0) * z = if w i.succ then z^(i.val+1) else 0 := by
-    cases w i.succ <;> simp [pow_succ]
+      (if w i.succ then z ^ i.val else 0) * z = if w i.succ then z^(i.val+1) else 0 := by grind
   simp_rw [term]
   rw [add_comm]
   congr 1
   cases w 0 <;> simp [← pow_succ, hz]
 
-theorem score_true {m : ℕ} {z : ℂ} (hz : IsPrimitiveRoot z (m+1)) (hm : 0 < m) :
+theorem score_true {m : ℕ} {z : ℂ} (hz : IsPrimitiveRoot z (m+1)) (hm : 0 < m := by omega) :
     score z (fun _ : Fin m => true) = -1 := by
   have ge : coeff z (fun _ : Fin (m+1) => true) = 0 := by
     simpa [coeff, Fin.sum_univ_eq_sum_range] using hz.geom_sum_eq_zero (by omega)
@@ -1523,13 +1434,13 @@ theorem score_hole {m : ℕ} (z : ℂ) (i : Fin m) :
 theorem incoming_score_neg {m : ℕ} {z : ℂ} (hz : IsPrimitiveRoot z (m+2))
     (him : 0 < z.im) :
     (score z (fun j : Fin (m+1) => decide (j ≠ 0))).im < 0 := by
-  rw [score_hole, score_true hz (by omega)]
+  rw [score_hole, score_true hz]
   simpa using him
 
 theorem outgoing_score_pos {m : ℕ} {z : ℂ} (hz : IsPrimitiveRoot z (m+2))
     (him : 0 < z.im) :
     0 < (score z (fun j : Fin (m+1) => decide (j ≠ Fin.last m))).im := by
-  rw [score_hole, score_true hz (by omega), Fin.val_last]
+  rw [score_hole, score_true hz, Fin.val_last]
   have hne := hz.ne_zero (by omega)
   have e : z^(m+1) = z⁻¹ := by
     apply mul_right_cancel₀ hne
@@ -1608,12 +1519,7 @@ theorem exists_cycle_coloring {W : Type*} [Finite W] (r : Equiv.Perm W) :
     have lb : pos x ≤ j := Nat.find_min' (reach x) (r.injective e)
     omega
   let color : W → Bool := fun x => decide (pos x % 2 = 0)
-  have last (x : W) (he : color x = color (r x)) : r x = rep x := by
-    by_contra hn
-    have h := next_pos x hn
-    change decide (pos x % 2 = 0) = decide (pos (r x) % 2 = 0) at he
-    simp only [decide_eq_decide] at he
-    omega
+  have last (x : W) (he : color x = color (r x)) : r x = rep x := by grind
   exact ⟨color,fun x y h hx hy =>
     r.injective ((last x hx).trans ((rep_eq h).trans (last y hy).symm))⟩
 
@@ -1630,9 +1536,7 @@ theorem extend_projected_colors {W U : Type*} (zero : W → Prop) (state : W →
   · intro w hw
     have hex : ∃ v, zero v ∧ state v = state w := ⟨w,hw,rfl⟩
     exact (dif_pos hex).trans (congrArg special (inj hex.choose_spec.1 hw hex.choose_spec.2))
-  · intro u hu
-    exact dif_neg (by rintro ⟨w,hw,e⟩; exact hu w hw e)
-
+  · grind
 
 /-- Glue the two colorings: a signed state may be changed only on the axis.
 The zero-coefficient rotations then alternate around their own disjoint cycles. -/
@@ -1655,12 +1559,8 @@ theorem color_orbits {W U : Type*} [Finite W] (r : Equiv.Perm W)
   have away {u : U} (hu : score u ≠ 0) :
       c u = decide (0 < score u) :=
     base u (by rintro w hw rfl; exact hu (on_axis w hw))
-  have positive (u) (hu : 0 < score u) : c u = true := by
-    rw [away (ne_of_gt hu)]
-    exact decide_eq_true hu
-  have negative (u) (hu : score u < 0) : c u = false := by
-    rw [away (ne_of_lt hu)]
-    exact decide_eq_false (not_lt.mpr hu.le)
+  have positive (u) (hu : 0 < score u) : c u = true := by grind
+  have negative (u) (hu : score u < 0) : c u = false := by grind
   refine ⟨c, positive, negative, ?_⟩
   intro x y hxy hx hy
   by_cases hz : zero x

@@ -110,8 +110,7 @@ lemma vsc (r : ℕ) (hr : r.Prime) (hr3 : 3 ≤ r) (j : ℕ) (hj : 2 ≤ j) :
     have : (z : ℚ) - ((∑ p ∈ S.filter (· ≠ r), (1 : ℚ) / p) +
         if (r - 1) ∣ 2 * m then (1 : ℚ) / r else 0) +
         (if (r - 1) ∣ 2 * m then (1 : ℚ) / r else 0) =
-        z - ∑ p ∈ S.filter (· ≠ r), (1 : ℚ) / p := by
-      ring
+        z - ∑ p ∈ S.filter (· ≠ r), (1 : ℚ) / p := by grind
     rw [this]
     exact integ_sub hr (integ_int hr z) hrest
   · rw [bernoulli'_eq_zero_of_odd hodd (by omega)]
@@ -120,13 +119,12 @@ lemma vsc (r : ℕ) (hr : r.Prime) (hr3 : 3 ≤ r) (j : ℕ) (hj : 2 ≤ j) :
       have h2 : 2 ∣ r - 1 := by
         rcases hr.eq_two_or_odd with h' | h'
         · omega
-        · exact Nat.dvd_of_mod_eq_zero (by omega)
+        · grind
       have := Nat.odd_iff.1 hodd
       have := h2.trans h
       omega
     simp only [this, if_false, add_zero]
     simpa using integ_int hr 0
-
 
 lemma cond_iff {n r k : ℕ} (hn : 3 ≤ n) (hr : n < r) (hk : k ≤ n) :
     (r - 1) ∣ (n - 1 + k) ↔ (r ≤ 2 * n ∧ k = r - n) := by
@@ -135,12 +133,11 @@ lemma cond_iff {n r k : ℕ} (hn : 3 ≤ n) (hr : n < r) (hk : k ≤ n) :
     rcases c with _ | _ | c
     · omega
     · omega
-    · have : (r - 1) * (c + 1 + 1) ≥ (r - 1) * 2 := Nat.mul_le_mul_left _ (by omega)
-      omega
+    · grind
   · rintro ⟨h1, rfl⟩
     exact ⟨1, by omega⟩
 
-lemma key_G (n r : ℕ) (hn : 3 ≤ n) (hr : r.Prime) (hr3 : 3 ≤ r) (hnr : n < r) :
+lemma key_G (n r : ℕ) (hn : 3 ≤ n) (hr : r.Prime) (hnr : n < r) (hr3 : 3 ≤ r := by omega) :
     Integ r (T n (n - 1) + (((-1 : ℤ) ^ n * (if r ≤ 2 * n then (-1 : ℤ) ^ (r - n) *
       (n.choose (r - n) : ℤ) else 0) : ℤ) : ℚ) / r) := by
   rw [T_formula]
@@ -311,10 +308,7 @@ theorem cb_le (n : ℕ) (n_large : 2 < n) (p0 : ℕ) (hp0 : n < p0) (hp0' : p0 �
     centralBinom n ≤ (2 * n) ^ Nat.sqrt (2 * n) * 4 ^ (2 * n / 3) * (2 * n) := by
   have n_pos : 0 < n := by omega
   let f x := x ^ n.centralBinom.factorization x
-  have hsub : Finset.range (2 * n / 3 + 1) ∪ {p0} ⊆ Finset.range (2 * n + 1) := by
-    intro x hx
-    simp only [Finset.mem_union, Finset.mem_range, Finset.mem_singleton] at hx ⊢
-    omega
+  have hsub : Finset.range (2 * n / 3 + 1) ∪ {p0} ⊆ Finset.range (2 * n + 1) := by grind
   have e : centralBinom n = ∏ x ∈ Finset.range (2 * n / 3 + 1) ∪ {p0}, f x := by
     rw [← n.prod_pow_factorization_centralBinom]
     symm
@@ -326,7 +320,7 @@ theorem cb_le (n : ℕ) (n_large : 2 < n) (p0 : ℕ) (hp0 : n < p0) (hp0' : p0 �
       · dsimp only [f]
         rw [factorization_centralBinom_of_two_mul_self_lt_three_mul n_large hxn (by omega),
           Nat.pow_zero]
-      · exact absurd (h x hxp (by omega) (by omega)) h2x.2
+      · grind
     · dsimp only [f]
       rw [factorization_eq_zero_of_not_prime n.centralBinom hxp, Nat.pow_zero]
   rw [e, Finset.prod_union (by simp; omega), Finset.prod_singleton]
@@ -339,9 +333,9 @@ theorem two_primes_eventually (n : ℕ) (n_large : 512 ≤ n) :
   have h : ∀ p : ℕ, p.Prime → n < p → p ≤ 2 * n → p = p0 := by
     intro p hp hnp hp2
     rcases lt_trichotomy p p0 with hlt | heq | hgt
-    · exact absurd ⟨p, p0, hp, hp0, hnp, hlt, h2⟩ hcon
+    · grind
     · exact heq
-    · exact absurd ⟨p0, p, hp0, hp, h1, hgt, hp2⟩ hcon
+    · grind
   have hb := cb_le n (by omega) p0 h1 h2 h
   have h4 : 4 ^ n < n * n.centralBinom :=
     Nat.four_pow_lt_mul_centralBinom n (le_trans (by norm_num1) n_large)
@@ -352,43 +346,43 @@ theorem two_primes_eventually (n : ℕ) (n_large : 512 ≤ n) :
     n * (2 * n) * (2 * n) ^ Nat.sqrt (2 * n) * 4 ^ (2 * n / 3) := by ring
   omega
 
-theorem two_primes_step {n : ℕ} (a b c : ℕ) (hb : b.Prime) (hc : c.Prime) (hbc : b < c)
-    (hca : c ≤ 2 * a)
-    (H : n < a → ∃ q p : ℕ, q.Prime ∧ p.Prime ∧ n < q ∧ q < p ∧ p ≤ 2 * n) (hn : n < b) :
+theorem two_primes_step {n : ℕ} (a b c : ℕ)
+    
+    (H : n < a → ∃ q p : ℕ, q.Prime ∧ p.Prime ∧ n < q ∧ q < p ∧ p ≤ 2 * n) (hn : n < b) (hb : b.Prime := by norm_num) (hc : c.Prime := by norm_num) (hbc : b < c := by norm_num) (hca : c ≤ 2 * a := by norm_num) :
     ∃ q p : ℕ, q.Prime ∧ p.Prime ∧ n < q ∧ q < p ∧ p ≤ 2 * n := by
   by_cases h : n < a
   · exact H h
-  · exact ⟨b, c, hb, hc, hn, hbc, by omega⟩
+  · grind
 
 theorem two_primes (n : ℕ) (hn : 6 ≤ n) :
     ∃ q p : ℕ, q.Prime ∧ p.Prime ∧ n < q ∧ q < p ∧ p ≤ 2 * n := by
   rcases le_or_gt 512 n with h | h
   · exact two_primes_eventually n h
-  refine two_primes_step 317 547 631 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ (by omega)
+  refine two_primes_step 317 547 631 ?_ (by omega)
   intro h
-  refine two_primes_step 277 317 547 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 277 317 547 ?_ h
   intro h
-  refine two_primes_step 163 277 317 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 163 277 317 ?_ h
   intro h
-  refine two_primes_step 139 163 277 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 139 163 277 ?_ h
   intro h
-  refine two_primes_step 83 139 163 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 83 139 163 ?_ h
   intro h
-  refine two_primes_step 73 83 139 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 73 83 139 ?_ h
   intro h
-  refine two_primes_step 43 73 83 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 43 73 83 ?_ h
   intro h
-  refine two_primes_step 37 43 73 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 37 43 73 ?_ h
   intro h
-  refine two_primes_step 23 37 43 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 23 37 43 ?_ h
   intro h
-  refine two_primes_step 19 23 37 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 19 23 37 ?_ h
   intro h
-  refine two_primes_step 13 19 23 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 13 19 23 ?_ h
   intro h
-  refine two_primes_step 11 13 19 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 11 13 19 ?_ h
   intro h
-  refine two_primes_step 7 11 13 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ h
+  refine two_primes_step 7 11 13 ?_ h
   intro h
   exact ⟨7, 11, by norm_num, by norm_num, by omega, by norm_num, by omega⟩
 
@@ -418,7 +412,7 @@ lemma image_eq (n : ℕ) (hn : 1 ≤ n) :
     have := h1.eq_two_or_odd
     omega
 
-lemma a_eq (n : ℕ) (hn : 1 ≤ n) : a n = noncomposite (Nat.count Nat.Prime (2 * n + 1)) := by
+lemma a_eq (n : ℕ) (hn : 1 ≤ n := by norm_num) : a n = noncomposite (Nat.count Nat.Prime (2 * n + 1)) := by
   unfold a; rw [image_eq n hn, Nat.count_eq_card_filter_range]
 
 lemma gr {S : Set ℕ} {m : ℕ} (h1 : m ∈ S) (h2 : ∀ x ∈ S, x ≤ m) : sSup S = m :=
@@ -430,8 +424,7 @@ lemma not_dvd_coef (n r : ℕ) (hr : r.Prime) (hnr : n < r) (h2 : r ≤ 2 * n) :
   rw [Int.natCast_dvd_natCast]
   intro h
   have e := Nat.choose_mul_factorial_mul_factorial (show r - n ≤ n by omega)
-  have : r ∣ n.factorial := by
-    rw [← e]; exact Dvd.dvd.mul_right (Dvd.dvd.mul_right h _) _
+  have : r ∣ n.factorial := by grind
   have := (Nat.Prime.dvd_factorial hr).1 this
   omega
 
@@ -450,15 +443,12 @@ theorem core (n : ℕ) (hn : 3 ≤ n) (q p : ℕ) (hq : q.Prime) (hp : p.Prime) 
         rcases hmax s hsp (by omega) with h | h
         · exact Or.inl h
         · rcases Nat.lt_or_ge s q with h' | h'
-          · exact Or.inr (Or.inr ⟨h', hsp⟩)
-          · exact Or.inr (Or.inl (by omega))
-      · rintro (rfl | rfl | ⟨h1, h2⟩)
-        · exact ⟨by omega, hp⟩
-        · exact ⟨by omega, hq⟩
-        · exact ⟨by omega, h2⟩
+          · grind
+          · grind
+      · grind
     rw [this, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem]
     · simp
-    · simp [Finset.mem_filter, Finset.mem_range]; omega
+    · grind
   have hL : a n = q := by
     rw [a_eq n (by omega), hcount]
     unfold noncomposite
@@ -471,13 +461,13 @@ theorem core (n : ℕ) (hn : 3 ≤ n) (q p : ℕ) (hq : q.Prime) (hp : p.Prime) 
     unfold A190339; rw [Nat.sub_add_cancel (by omega)]
   have hbig : ∀ r, r.Prime → 2 * n < r → ¬ r ∣ x.den := by
     intro r hr hr2
-    have := key_G n r hn hr (by omega) (by omega)
+    have := key_G n r hn hr (by omega)
     rw [if_neg (by omega)] at this
     simp only [mul_zero, Int.cast_zero, zero_div, add_zero] at this
     exact this
   have hmid : ∀ r, r.Prime → n < r → r ≤ 2 * n → r ∣ x.den ∧ ¬ r * r ∣ x.den := by
     intro r hr hnr hr2
-    have G := key_G n r hn hr (by omega) hnr
+    have G := key_G n r hn hr hnr
     rw [if_pos hr2] at G
     exact key_H hr _ _ (not_dvd_coef n r hr hnr hr2) G
   obtain ⟨hpD, hppD⟩ := hmid p hp (by omega) hp2
@@ -487,8 +477,8 @@ theorem core (n : ℕ) (hn : 3 ≤ n) (q p : ℕ) (hq : q.Prime) (hp : p.Prime) 
     refine gr ⟨hp, hpD⟩ ?_
     rintro r ⟨hr, hrD⟩
     by_cases h : r ≤ 2 * n
-    · rcases hmax r hr h with h' | h' <;> omega
-    · exact absurd hrD (hbig r hr (by omega))
+    · grind
+    · grind
   have hA238 : A238691 (n - 1) = x.den / p := by
     unfold A238691; rw [hA190, hA224]
   rw [hA238]
@@ -497,13 +487,13 @@ theorem core (n : ℕ) (hn : 3 ≤ n) (q p : ℕ) (hq : q.Prime) (hp : p.Prime) 
   · apply Nat.dvd_div_of_mul_dvd
     exact Nat.Coprime.mul_dvd_of_dvd_of_dvd ((Nat.coprime_primes hp hq).2 (by omega)) hpD hqD
   · rintro d ⟨hd, hd1 | hdp⟩
-    · subst hd1; exact hq.one_lt.le
+    · grind
     · have hdD : d ∣ x.den := hd.trans (Nat.div_dvd_of_dvd hpD)
       by_cases h : d ≤ 2 * n
       · rcases hmax d hdp h with h' | h'
         · subst h'; exact absurd (Nat.mul_dvd_of_dvd_div hpD hd) hppD
         · exact h'
-      · exact absurd hdD (hbig d hdp (by omega))
+      · grind
 
 lemma den_of (c : ℤ) (D : ℕ) (hD : 0 < D) (hcop : Nat.Coprime c.natAbs D) :
     ((c : ℚ) / (D : ℚ)).den = D := by
@@ -534,11 +524,7 @@ lemma b8 : bernoulli' 8 = -1 / 30 := by
 
 lemma divs_bound {D m : ℕ} (L : Finset ℕ) (hL : Nat.divisors D = L) (hD : D ≠ 0)
     (h : ∀ d ∈ L, d = 1 ∨ d.Prime → d ≤ m) :
-    ∀ d, d ∣ D → (d = 1 ∨ d.Prime) → d ≤ m := by
-  intro d hd h1
-  have : d ∈ Nat.divisors D := Nat.mem_divisors.2 ⟨hd, hD⟩
-  rw [hL] at this
-  exact h d this h1
+    ∀ d, d ∣ D → (d = 1 ∨ d.Prime) → d ≤ m := by grind
 
 theorem main_proof : ∀ n : ℕ, 1 ≤ n →
     a n = sSup {d : ℕ | d ∣ A238691 (n - 1) ∧ (d = 1 ∨ d.Prime)} := by
@@ -569,7 +555,7 @@ theorem main_proof : ∀ n : ℕ, 1 ≤ n →
         rintro d ⟨hd, hdd⟩; exact Nat.le_of_dvd (by norm_num) hdd
       · refine gr ⟨dvd_rfl, Or.inl rfl⟩ ?_
         rintro d ⟨hd, -⟩; exact Nat.le_of_dvd (by norm_num) hd
-    · rw [a_eq 2 (by norm_num), show Nat.count Nat.Prime (2 * 2 + 1) = 2 by decide]
+    · rw [a_eq 2, show Nat.count Nat.Prime (2 * 2 + 1) = 2 by decide]
       rw [small 2 6 3 2 1 (by norm_num) (by
           rw [T_formula]; simp [Finset.sum_range_succ, bernoulli'_three]; norm_num [Nat.choose])
         (by norm_num) (by decide)]
@@ -581,7 +567,7 @@ theorem main_proof : ∀ n : ℕ, 1 ≤ n →
           first | omega | (rcases h1 with h1 | h1 <;> norm_num at h1)
       · refine gr ⟨by norm_num, Or.inr Nat.prime_two⟩ ?_
         rintro d ⟨hd, -⟩; exact Nat.le_of_dvd (by norm_num) hd
-    · rw [a_eq 3 (by norm_num), show Nat.count Nat.Prime (2 * 3 + 1) = 3 by decide]
+    · rw [a_eq 3, show Nat.count Nat.Prime (2 * 3 + 1) = 3 by decide]
       rw [small 3 15 5 3 (-1) (by norm_num) (by
           rw [T_formula]
           simp [Finset.sum_range_succ, bernoulli'_three, bernoulli'_four,
@@ -602,7 +588,7 @@ theorem main_proof : ∀ n : ℕ, 1 ≤ n →
       by_contra hc
       have : s = 6 ∨ s = 8 := by omega
       rcases this with rfl | rfl <;> norm_num at hs
-    · rw [a_eq 5 (by norm_num), show Nat.count Nat.Prime (2 * 5 + 1) = 4 by decide]
+    · rw [a_eq 5, show Nat.count Nat.Prime (2 * 5 + 1) = 4 by decide]
       rw [small 5 105 7 5 (-4) (by norm_num) (by
           rw [T_formula]
           simp [Finset.sum_range_succ, bernoulli'_four, b6, b8,

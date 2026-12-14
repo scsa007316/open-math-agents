@@ -5,7 +5,7 @@ open OMA.S_oeis_a343448
 
 open Polynomial
 
-theorem hh_irr_lin (a b u v : ℤ) (ha : a ≠ 0) (huv : u * b + v * a = 1) :
+theorem hh_irr_lin (a b u v : ℤ) (ha : a ≠ 0 := by norm_num) (huv : u * b + v * a = 1 := by norm_num) :
     Irreducible (C a * X + C b) := by
   apply irreducible_of_degree_eq_one_of_isRelPrime_coeff (degree_linear ha)
   have : IsCoprime ((C a * X + C b).coeff 0) ((C a * X + C b).coeff 1) := by
@@ -63,16 +63,13 @@ theorem no_rat_root (x : ℚ) : (1800 : ℚ) * x ^ 2 + 1890 * x + 479 ≠ 0 := b
   push_cast
   rfl
 
-theorem natAbs_eq (z : ℤ) (n : ℕ) (h : z = (n : ℤ)) : z.natAbs = n := by
-  rw [h, Int.natAbs_natCast]
+theorem natAbs_eq (z : ℤ) (n : ℕ) (h : z = (n : ℤ) := by push_cast; ring) : z.natAbs = n := by grind
 
-theorem cntP (n : ℕ) (h : n.Prime) : Nat.count Nat.Prime (n + 1) = Nat.count Nat.Prime n + 1 := by
-  rw [Nat.count_succ, if_pos h]
+theorem cntP (n : ℕ) (h : n.Prime) : Nat.count Nat.Prime (n + 1) = Nat.count Nat.Prime n + 1 := by grind
 
-theorem cntN (n : ℕ) (h : ¬ n.Prime) : Nat.count Nat.Prime (n + 1) = Nat.count Nat.Prime n := by
-  rw [Nat.count_succ, if_neg h]; rfl
+theorem cntN (n : ℕ) (h : ¬ n.Prime) : Nat.count Nat.Prime (n + 1) = Nat.count Nat.Prime n := by grind
 
-theorem nth_of (i q : ℕ) (hq : q.Prime) (hc : Nat.count Nat.Prime q = i) : Nat.nth Nat.Prime i = q := by
+theorem nth_of (i q : ℕ) (hq : q.Prime) (hc : Nat.count Nat.Prime q = i := by omega) : Nat.nth Nat.Prime i = q := by
   subst hc; exact Nat.nth_count hq
 
 theorem special_of (m : ℕ) (h0 : (30 * m + 11).Prime) (h1 : (30 * m + 13).Prime)
@@ -103,12 +100,12 @@ theorem special_of (m : ℕ) (h0 : (30 * m + 11).Prime) (h1 : (30 * m + 13).Prim
     at c12 c13 c14 c15 c16 c17 c18 c19
   refine ⟨⟨Nat.count Nat.Prime (30 * m + 11), nth_of _ _ h0 rfl, ?_, ?_, ?_⟩, ?_⟩
   · rw [show 30 * m + 11 + 2 = 30 * m + 13 by ring]
-    exact nth_of _ _ h1 (by omega)
+    exact nth_of _ _ h1
   · rw [show 30 * m + 11 + 6 = 30 * m + 17 by ring]
-    exact nth_of _ _ h2 (by omega)
+    exact nth_of _ _ h2
   · rw [show 30 * m + 11 + 8 = 30 * m + 19 by ring]
-    exact nth_of _ _ h3 (by omega)
-  · rwa [show 2 * (30 * m + 11) ^ 2 + 19 * (30 * m + 11) + 28 = 1800 * m ^ 2 + 1890 * m + 479 by ring]
+    exact nth_of _ _ h3
+  · grind
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a343448.main := by
   refine ⟨part1, ?_⟩
@@ -119,16 +116,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343448.main := by
       C 30 * X + C 19, C 1800 * X ^ 2 + C 1890 * X + C 479] : Fin 5 → ℤ[X]) i).leadingCoeff := by
     intro i
     fin_cases i
-    · refine ⟨hh_irr_lin 30 11 11 (-4) (by norm_num) (by norm_num), ?_⟩
+    · refine ⟨hh_irr_lin 30 11 11 (-4), ?_⟩
       show 0 < (C 30 * X + C 11 : ℤ[X]).leadingCoeff
       rw [leadingCoeff_linear (by norm_num)]; norm_num
-    · refine ⟨hh_irr_lin 30 13 7 (-3) (by norm_num) (by norm_num), ?_⟩
+    · refine ⟨hh_irr_lin 30 13 7 (-3), ?_⟩
       show 0 < (C 30 * X + C 13 : ℤ[X]).leadingCoeff
       rw [leadingCoeff_linear (by norm_num)]; norm_num
-    · refine ⟨hh_irr_lin 30 17 23 (-13) (by norm_num) (by norm_num), ?_⟩
+    · refine ⟨hh_irr_lin 30 17 23 (-13), ?_⟩
       show 0 < (C 30 * X + C 17 : ℤ[X]).leadingCoeff
       rw [leadingCoeff_linear (by norm_num)]; norm_num
-    · refine ⟨hh_irr_lin 30 19 19 (-12) (by norm_num) (by norm_num), ?_⟩
+    · refine ⟨hh_irr_lin 30 19 19 (-12), ?_⟩
       show 0 < (C 30 * X + C 19 : ℤ[X]).leadingCoeff
       rw [leadingCoeff_linear (by norm_num)]; norm_num
     · refine ⟨hh_irr_quad 1800 1890 479 128 0 (-481) (by norm_num) (by norm_num) ?_, ?_⟩
@@ -163,9 +160,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343448.main := by
   have h3 := (hm 3).2
   have h4 := (hm 4).2
   simp at h0 h1 h2 h3 h4
-  rw [natAbs_eq _ (30 * m + 11) (by push_cast; ring)] at h0
-  rw [natAbs_eq _ (30 * m + 13) (by push_cast; ring)] at h1
-  rw [natAbs_eq _ (30 * m + 17) (by push_cast; ring)] at h2
-  rw [natAbs_eq _ (30 * m + 19) (by push_cast; ring)] at h3
-  rw [natAbs_eq _ (1800 * m ^ 2 + 1890 * m + 479) (by push_cast; ring)] at h4
+  rw [natAbs_eq _ (30 * m + 11)] at h0
+  rw [natAbs_eq _ (30 * m + 13)] at h1
+  rw [natAbs_eq _ (30 * m + 17)] at h2
+  rw [natAbs_eq _ (30 * m + 19)] at h3
+  rw [natAbs_eq _ (1800 * m ^ 2 + 1890 * m + 479)] at h4
   exact special_of m h0 h1 h2 h3 h4

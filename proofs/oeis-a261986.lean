@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a261986
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8000 in
+section
 
 /-!
 # Equality of addition-chain lengths after quadrupling
@@ -134,11 +138,6 @@ theorem Chain.grow_only {a : ℕ → ℕ} {r : ℕ} (h : Chain a r) {i j : ℕ}
   have h₂ := h.lvl_le_index hj
   unfold small at hs
   omega
-
-theorem Chain.step_grow {a : ℕ → ℕ} {r : ℕ} (h : Chain a r) {i : ℕ}
-    (hi : i < r) (hs : small a i = small a (i+1)) :
-    lvl (a (i+1)) = lvl (a i)+1 := by
-  simpa using h.grow_only (show i ≤ i+1 by omega) (show i+1 ≤ r by omega) hs
 
 theorem Chain.exp_bound {a : ℕ → ℕ} {r : ℕ} (h : Chain a r) {i j : ℕ}
     (hij : i ≤ j) (hj : j ≤ r) : a j ≤ 2^(j-i) * a i := by
@@ -399,7 +398,7 @@ theorem Costs.small47 (c : Costs) {X : Finset ℕ} {u : ℕ}
   exact c.no47 hc he (by omega) (hs _ h47)
 
 theorem high_left {Y : Finset ℕ} {v L a b : ℕ} (hy : Tight Y (2^v))
-    (hsmall : Y.card ≤ v+1) (hb : b ∈ Y) (he : a*b=51*2^L) :
+    (hb : b ∈ Y) (he : a*b=51*2^L) (hsmall : Y.card ≤ v+1 := by omega) :
     ∃ k : ℕ, a = 51*2^k := by
   obtain ⟨k,rfl⟩ := power_pure hy hsmall _ hb
   have hkl : k ≤ L := by
@@ -573,8 +572,8 @@ namespace A261
 theorem L_large {L : ℕ} (hL : 2^40 ≤ L) : 8192 ≤ (2:ℕ)^L :=
   Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) (show 13 ≤ L by omega)
 
-theorem no_common {L a b c : ℕ} (ha : 2 ≤ a) (he : a*b = 47)
-    (hf : a*c = 51*2^L) : False := by
+theorem no_common {L a b c : ℕ} (he : a*b = 47)
+    (hf : a*c = 51*2^L) (ha : 2 ≤ a := by omega) : False := by
   have hap : (47:ℕ).Prime := by decide
   have h47 : a = 47 := ((Nat.dvd_prime hap).mp ⟨b,he.symm⟩).resolve_left (by omega)
   subst a
@@ -624,13 +623,13 @@ private theorem rect_sorted {L a b c d : ℕ} (hL : 2^40 ≤ L)
     · rw [if_neg hbc] at hl
       have he : (c+d)*a = 47 := by rw [mul_comm,Nat.mul_add]; omega
       have hh : (c+d)*b = 51*2^L := by rw [mul_comm,Nat.mul_add]; omega
-      exact no_common (by omega) he hh
+      exact no_common he hh
   · rw [if_neg had] at hl
     by_cases hbc : b*c ≤ 2^(f-3)
     · rw [if_pos hbc] at hl
       have he : (a+b)*c = 47 := by rw [Nat.add_mul];omega
       have hh : (a+b)*d = 51*2^L := by rw [Nat.add_mul];omega
-      exact no_common (by omega) he hh
+      exact no_common he hh
     · rw [if_neg hbc] at hl
       have had' := (hg (a*d) (by simp)).resolve_left had
       have hbc' := (hg (b*c) (by simp)).resolve_left hbc
@@ -828,7 +827,7 @@ theorem Costs.two (K : Costs) {S T : Finset ℕ} {u v L a b c d : ℕ}
   have h₂ := power_size ht
   have h47 := K.low47 ht (by omega) ha hb hlow
   have h₃ := K.small47 hs h47
-  obtain ⟨j,hj⟩ := high_left ht (by omega) hd hhigh
+  obtain ⟨j,hj⟩ := high_left ht hd hhigh
   obtain ⟨A,r,hA,he,hr,_,hm⟩ := tight_sorted hs
   obtain ⟨i,hi,hi'⟩ := hm _ hc
   exact K.pair hA he (by omega) (hm _ h47) ⟨i,hi,j,hi'.trans hj⟩
@@ -840,7 +839,7 @@ theorem Costs.three (K : Costs) {S T : Finset ℕ} {u v L a b c d e g : ℕ}
   have h₁ := K.size hs
   have h₂ := power_size ht
   obtain ⟨x,hx,y,hy,i,hi⟩ := low2 ht (by omega) ha hb hc hd hlow
-  obtain ⟨j,hj⟩ := high_left ht (by omega) hg hhigh
+  obtain ⟨j,hj⟩ := high_left ht hg hhigh
   obtain ⟨A,r,hA,hA',hr,_,hm⟩ := tight_sorted hs
   obtain ⟨l,hl',el⟩ := hm _ he
   obtain ⟨l₁,h₁',e₁⟩ := hm _ hx
@@ -964,9 +963,6 @@ theorem wt_add_le (a b : ℕ) : wt (a+b) ≤ wt a+wt b := by
           omega
   exact aux (a+b) a b rfl
 
-
-theorem wt_pow_mul (u x : ℕ) : wt (2^u*x)=wt x := by simp [wt]
-
 theorem wt_split (u x y : ℕ) (hy : y < 2^u) :
     wt (2^u*x+y)=wt x+wt y := by
   induction u generalizing y with
@@ -1003,7 +999,7 @@ theorem wt_le_bits {u x : ℕ} (h : x < 2^u) : wt x ≤ u := by
     rw [wt_rec x]
     omega
 
-theorem wt_pred_lower {x u : ℕ} (h : 2^u ∣ x) (hx : 0 < x) : u ≤ wt (x-1) := by
+theorem wt_pred_lower {x u : ℕ} (h : 2^u ∣ x) (hx : 0 < x := by omega) : u ≤ wt (x-1) := by
   obtain ⟨k, hk⟩ := h
   have hp : (0:ℕ)<2^u := by positivity
   have hk0 : 0< k := by
@@ -1021,7 +1017,7 @@ theorem wt_pred_lower {x u : ℕ} (h : 2^u ∣ x) (hx : 0 < x) : u ≤ wt (x-1) 
 
 theorem wt_sub_lower {x u l e : ℕ} (h : 2^u ∣ x) (h1 : e ≠ 0) (h2 : e < 2^l)
     (_h3 : l ≤ u) (h4 : e ≤ x) : u ≤ wt (x-e) + l := by
-  have hh := wt_pred_lower h (by omega)
+  have hh := wt_pred_lower h
   have hA := wt_add_le (x-e) (e-1)
   have hB := wt_le_bits (x := e-1) (u := l) (by omega)
   have he : x-e+(e-1)=x-1 := by omega
@@ -1264,7 +1260,7 @@ private theorem val_add_loss (w a b : ℕ) (hd : 2^w ∣ a+b) :
       have hp : wt (a-1)≤ wt a := by
         rw [wt_rec (a-1), wt_rec a, he1, he2,ha1]
         omega
-      have hC := wt_pred_lower hd (by omega)
+      have hC := wt_pred_lower hd
       have hA := wt_add_le (a-1) b
       have he : a-1+b=a+b-1 := by omega
       rw [he] at hA
@@ -1379,7 +1375,6 @@ private theorem cut_small {f L x : ℕ} (h : Narrow x) (hd : ¬ 2^f ∣ x)
     (hl : f+2^36 ≤ L) : x ≤ 2^L :=
   (h.small hd).trans (Nat.pow_le_pow_right (by decide) hl)
 
-set_option maxRecDepth 8000 in
 private theorem hp179 : Nat.Prime 179 := by decide +kernel
 
 theorem Costs.terminal (K : Costs) {X Y : Finset ℕ} {M L h u v : ℕ}
@@ -1526,7 +1521,7 @@ theorem frontier_init (P : Parents a r) (f : ℕ → ℕ) :
   · simp
 
 /-- A generic bound for weighted frontiers, proved by pushing one weight to two parents. -/
-theorem weighted_step (P : Parents a r) (f : ℕ → ℕ) {n : ℕ} (hn : n < r) :
+theorem weighted_step (P : Parents a r) (f : ℕ → ℕ) {n : ℕ} (hn : n < r := by omega) :
     (∑ j ∈ range (r-(n+1)+1), sweep P (n+1) j * f j) =
     (∑ j ∈ range (r-n+1), sweep P n j * f j) -
       sweep P n (r-n) * f (r-n) +
@@ -1553,7 +1548,7 @@ theorem weighted_value (P : Parents a r) {n : ℕ} (hn : n ≤ r) :
   induction n with
   | zero => simpa using frontier_init P a
   | succ n ih =>
-    rw [weighted_step P a (by omega), ← P.step (r-n) (by omega) (by omega)]
+    rw [weighted_step P a, ← P.step (r-n) (by omega) (by omega)]
     have hs : sweep P n (r-n)*a (r-n) ≤
         ∑ j ∈ range (r-n+1), sweep P n j*a j :=
       single_le_sum (f:=fun j => sweep P n j*a j) (fun _ _ => Nat.zero_le _)
@@ -1565,7 +1560,7 @@ theorem weighted_mass (P : Parents a r) {n : ℕ} (hn : n ≤ r) :
   induction n with
   | zero => simpa using (frontier_init P (fun _ => 1)).le
   | succ n ih =>
-    have h := weighted_step P (fun _ => 1) (n:=n) (by omega)
+    have h := weighted_step P (fun _ => 1) (n:=n)
     have hs : sweep P n (r-n) ≤ ∑ j ∈ range (r-n+1), sweep P n j :=
       single_le_sum (f:=fun j => sweep P n j) (fun _ _ => Nat.zero_le _)
         (mem_range.mpr (Nat.lt_succ_self (r-n)))
@@ -1636,10 +1631,9 @@ theorem flat_front (P : Parents a r) {t W j : ℕ} (ht : t+W ≤ r) (hj : j < t)
     rw [hval, (hf _ (by omega) (by omega)).1, (hf _ (by omega) (by omega)).2]
     simp only [if_neg (show j ≠ t+(W+1)-1 by omega),add_zero]
 
-
 def values (a : ℕ → ℕ) (t : ℕ) : Finset ℕ := (range (t+1)).image a
 
-theorem values_mem {a : ℕ → ℕ} {i t : ℕ} (h : i ≤ t) : a i ∈ values a t :=
+theorem values_mem {a : ℕ → ℕ} {i t : ℕ} (h : i ≤ t := by omega) : a i ∈ values a t :=
   mem_image_of_mem a (mem_range.mpr (by omega))
 
 theorem values_le (a : ℕ → ℕ) (t : ℕ) : (values a t).card ≤ t+1 := by
@@ -1647,7 +1641,7 @@ theorem values_le (a : ℕ → ℕ) (t : ℕ) : (values a t).card ≤ t+1 := by
 
 theorem values_built (hc : Chain a r) {t : ℕ} (ht : t ≤ r) : Built (values a t) := by
   constructor
-  · simpa only [hc.one] using values_mem (a:=a) (i:=0) (t:=t) (by omega)
+  · simpa only [hc.one] using values_mem (a:=a) (i:=0) (t:=t)
   · intro x hx
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
     exact hc.pos (by have := mem_range.mp hi; omega)
@@ -1659,10 +1653,10 @@ theorem values_built (hc : Chain a r) {t : ℕ} (ht : t ≤ r) : Built (values a
       have : i=0 := by omega
       exact hn (by simpa only [this] using hc.one)
     obtain ⟨j,hj,k,hk,he⟩ := hc.step i hi0 (by omega)
-    exact ⟨a j,values_mem (by omega),a k,values_mem (by omega),he⟩
+    exact ⟨a j,values_mem,a k,values_mem,he⟩
 
-theorem value_inj (hc : Chain a r) {i j : ℕ} (hi : i ≤ r) (hj : j ≤ r)
-    (hij : a i=a j) : i=j := by
+theorem value_inj (hc : Chain a r) {i j : ℕ} (hj : j ≤ r)
+    (hij : a i=a j) (hi : i ≤ r := by omega) : i=j := by
   rcases lt_trichotomy i j with h|h|h
   · exact (ne_of_lt (hc.mono i j h hj) hij).elim
   · exact h
@@ -1704,36 +1698,15 @@ theorem all_used (hc : Chain a r) (hmin : Least (a r) r) (P : Parents a r)
         exact hx1 (by simpa only [this] using hc.one)
       have hp := P.plt k hk0 hkr
       have hq := P.qlt k hk0 hkr
-      have hnp := fun h => (hnot k hk0 hkr).1 (value_inj hc (by omega) hi.le h)
-      have hnq := fun h => (hnot k hk0 hkr).2 (value_inj hc (by omega) hi.le h)
-      exact ⟨a (P.p k),mem_erase.mpr ⟨hnp,values_mem (by omega)⟩,
-        a (P.q k),mem_erase.mpr ⟨hnq,values_mem (by omega)⟩,P.step k hk0 hkr⟩
+      have hnp := fun h => (hnot k hk0 hkr).1 (value_inj hc hi.le h)
+      have hnq := fun h => (hnot k hk0 hkr).2 (value_inj hc hi.le h)
+      exact ⟨a (P.p k),mem_erase.mpr ⟨hnp,values_mem⟩,
+        a (P.q k),mem_erase.mpr ⟨hnq,values_mem⟩,P.step k hk0 hkr⟩
   have hlow := hmin S hS htarget
   have hhigh := values_le a r
   change r+1 ≤ ((values a r).erase (a i)).card at hlow
   rw [card_erase_of_mem (values_mem (a:=a) (t:=r) hi.le)] at hlow
   omega
-
-theorem bwd_pos (P : Parents a r) (huse : ∀ i < r, (near P i).Nonempty) :
-    ∀ i ≤ r, 0 < bwd P i := by
-  have aux : ∀ n, n ≤ r → 0 < bwd P (r-n) := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro hn
-      by_cases hn0 : n=0
-      · simp [hn0,bwd,sweep]
-      · have hi : r-n < r := by omega
-        rw [bwd_formula P hi]
-        obtain ⟨s,hs⟩ := huse _ hi
-        have ht := slots_mem.mp (mem_filter.mp hs).1
-        have he : r-(r-s.1)=s.1 := by omega
-        have hb := ih (r-s.1) (by omega) (by omega)
-        rw [he] at hb
-        exact hb.trans_le (single_le_sum (f:=fun s => bwd P s.1) (fun _ _ => Nat.zero_le _) hs)
-  intro i hi
-  have h := aux (r-i) (by omega)
-  rwa [show r-(r-i)=i by omega] at h
 
 /-- Insert the sum of a nonempty list of already built numbers. -/
 theorem insert_sum {S : Finset ℕ} (hS : Built S) (a : ℕ) (l : List ℕ)
@@ -1957,7 +1930,7 @@ theorem cut {a : ℕ → ℕ} {r t W : ℕ} (hc : Chain a r) (hmin : Least (a r)
     obtain ⟨s,hs,rfl⟩ := List.mem_map.mp hp
     have hs' := mem_filter.mp (mem_toList.mp hs)
     have hs'' := slots_mem.mp hs'.1
-    exact ⟨values_mem (by omega), hYmem _ (by omega) hs''.2⟩
+    exact ⟨values_mem, hYmem _ (by omega) hs''.2⟩
   · have hv := weighted_value P (n:=r-t) (by omega)
     rw [hr,sum_range_succ,split_sum P (show t ≤ r by omega),←hps] at hv
     simpa only [bwd,Nat.add_comm,Nat.mul_comm] using hv.symm
@@ -2078,7 +2051,7 @@ private theorem word_succ (a : ℕ → ℕ) (i : ℕ) :
   unfold word
   rw [List.range_succ, List.map_append] <;> rfl
 
-private theorem word_mem (a : ℕ → ℕ) {j i : ℕ} (h : j ≤ i) :
+private theorem word_mem (a : ℕ → ℕ) {j i : ℕ} (h : j ≤ i := by omega) :
     a j ∈ word a i :=
   List.mem_map.mpr ⟨j,List.mem_range.mpr (by omega),rfl⟩
 
@@ -2132,8 +2105,8 @@ private theorem exact_complete {a : ℕ → ℕ} {i N s target fuel : ℕ}
     refine ⟨a (i+1),?_ ,rfl⟩
     rw [List.mem_filter, List.mem_eraseDups]
     refine ⟨?_, decide_eq_true ?_⟩
-    · exact List.mem_flatMap.mpr ⟨a j,word_mem a (by omega),
-        List.mem_map.mpr ⟨a k,word_mem a (by omega),he.symm⟩⟩
+    · exact List.mem_flatMap.mpr ⟨a j,word_mem a,
+        List.mem_map.mpr ⟨a k,word_mem a,he.symm⟩⟩
     · have hlen : (word a i).length = i+1 := by simp [word]
       rw [word_last,hlen]
       refine ⟨h.mono i (i+1) (by omega) le_rfl,hN,?_,hneed (i+1) le_rfl⟩
@@ -2214,7 +2187,7 @@ private theorem table_finish {N s target f c : ℕ} {P : List ℕ → Bool}
     (hroot : ∀ w∈seeds, ∀ k≤ f-c,
       (descendants N s target f [w] k).all P=true)
     {j : ℕ}
-    (hj : c≤ j) (hf : j≤ f) :
+    (hj : c≤ j) (hf : j≤ f := by have := List.mem_range.mp hj; omega) :
     (levelWords N s target f j).all P=true := by
   apply List.all_eq_true.mpr
   intro w hw
@@ -2232,112 +2205,59 @@ private theorem all_tail_layers {N s target f : ℕ} {P : List ℕ → Bool}
   intro w hw
   exact List.all_eq_true.mp h _ (List.mem_flatMap.mpr ⟨k,List.mem_range.mpr (by omega),hw⟩)
 
-
 private def check47P : List ℕ → Bool := fun w => !(w.getLastD 0 == 47)
 private def check47Seeds : List (List ℕ) := [[1,2,3,4,6],[1,2,3,4,7],[1,2,3,4,8],[1,2,3,5,6],[1,2,3,5,7],[1,2,3,5,8],[1,2,3,5,10],[1,2,3,6,7],[1,2,3,6,8],[1,2,3,6,9],[1,2,3,6,12],[1,2,4,5,6],[1,2,4,5,7],[1,2,4,5,8],[1,2,4,5,9],[1,2,4,5,10],[1,2,4,6,7],[1,2,4,6,8],[1,2,4,6,10],[1,2,4,6,12],[1,2,4,8,9],[1,2,4,8,10],[1,2,4,8,12],[1,2,4,8,16]]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47Roots : (levelWords 47 2 47 7 4).all (fun w => decide (w∈check47Seeds))=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47Early : ((List.range 4).flatMap (levelWords 47 2 47 7)).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_0 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,4,6]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_1 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,4,7]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_2 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,4,8]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_3 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,5,6]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_4 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,5,7]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_5 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,5,8]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_6 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,5,10]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_7 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,6,7]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_8 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,6,8]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_9 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,6,9]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_10 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,3,6,12]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_11 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,5,6]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_12 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,5,7]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_13 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,5,8]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_14 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,5,9]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_15 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,5,10]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_16 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,6,7]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_17 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,6,8]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_18 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,6,10]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_19 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,6,12]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_20 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,8,9]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_21 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,8,10]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_22 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,8,12]])).all check47P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check47_23 : ((List.range 4).flatMap (descendants 47 2 47 7 [[1,2,4,8,16]])).all check47P=true := by decide +kernel
 
 private theorem check47Tail : ∀ w∈check47Seeds, ∀ k≤3,
@@ -2376,21 +2296,15 @@ private theorem check47 : (layers 47 2 47 7).all check47P=true := by
   by_cases h : j<4
   · exact List.all_eq_true.mp check47Early _ (List.mem_flatMap.mpr ⟨j,List.mem_range.mpr h,hmem⟩)
   · exact List.all_eq_true.mp (table_finish check47Roots check47Tail (show 4≤ j by omega)
-      (by have := List.mem_range.mp hj; omega)) _ hmem
+      ) _ hmem
 
 private def check25P : List ℕ → Bool := fun w => !(w.getLastD 0 == 25)
 private def check25Seeds : List (List ℕ) := [[1,2,4,8]]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check25Roots : (levelWords 25 1 25 5 3).all (fun w => decide (w∈check25Seeds))=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check25Early : ((List.range 3).flatMap (levelWords 25 1 25 5)).all check25P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check25_0 : ((List.range 3).flatMap (descendants 25 1 25 5 [[1,2,4,8]])).all check25P=true := by decide +kernel
 
 private theorem check25Tail : ∀ w∈check25Seeds, ∀ k≤2,
@@ -2406,37 +2320,23 @@ private theorem check25 : (layers 25 1 25 5).all check25P=true := by
   by_cases h : j<3
   · exact List.all_eq_true.mp check25Early _ (List.mem_flatMap.mpr ⟨j,List.mem_range.mpr h,hmem⟩)
   · exact List.all_eq_true.mp (table_finish check25Roots check25Tail (show 3≤ j by omega)
-      (by have := List.mem_range.mp hj; omega)) _ hmem
+      ) _ hmem
 
 private def check77P : List ℕ → Bool := fun w => !(w.getLastD 0 == 25 && pairSum w 30 && pairSum (w++[30]) 47)
 private def check77Seeds : List (List ℕ) := [[1,2,3,4],[1,2,3,5],[1,2,3,6],[1,2,4,5],[1,2,4,6],[1,2,4,8]]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check77Roots : (levelWords 25 2 25 6 3).all (fun w => decide (w∈check77Seeds))=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check77_0 : ((List.range 4).flatMap (descendants 25 2 25 6 [[1,2,3,4]])).all check77P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check77_1 : ((List.range 4).flatMap (descendants 25 2 25 6 [[1,2,3,5]])).all check77P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check77_2 : ((List.range 4).flatMap (descendants 25 2 25 6 [[1,2,3,6]])).all check77P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check77_3 : ((List.range 4).flatMap (descendants 25 2 25 6 [[1,2,4,5]])).all check77P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check77_4 : ((List.range 4).flatMap (descendants 25 2 25 6 [[1,2,4,6]])).all check77P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem check77_5 : ((List.range 4).flatMap (descendants 25 2 25 6 [[1,2,4,8]])).all check77P=true := by decide +kernel
 
 private theorem check77Tail : ∀ w∈check77Seeds, ∀ k≤3,
@@ -2456,76 +2356,40 @@ private theorem check77 : (levelWords 25 2 25 6 6).all check77P=true :=
 private def checkSplit1P : List ℕ → Bool := fun w => !hasSplit w
 private def checkSplit1Seeds : List (List ℕ) := [[1,2,3,4,8],[1,2,3,5,8],[1,2,3,5,10],[1,2,3,6,8],[1,2,3,6,9],[1,2,3,6,12],[1,2,4,5,8],[1,2,4,5,9],[1,2,4,5,10],[1,2,4,6,8],[1,2,4,6,10],[1,2,4,6,12],[1,2,4,8,9],[1,2,4,8,10],[1,2,4,8,12],[1,2,4,8,16]]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1Roots : (levelWords 46 1 0 6 4).all (fun w => decide (w∈checkSplit1Seeds))=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1Early : ((List.range 4).flatMap (levelWords 46 1 0 6)).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_0 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,3,4,8]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_1 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,3,5,8]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_2 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,3,5,10]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_3 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,3,6,8]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_4 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,3,6,9]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_5 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,3,6,12]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_6 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,5,8]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_7 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,5,9]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_8 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,5,10]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_9 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,6,8]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_10 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,6,10]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_11 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,6,12]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_12 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,8,9]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_13 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,8,10]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_14 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,8,12]])).all checkSplit1P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit1_15 : ((List.range 3).flatMap (descendants 46 1 0 6 [[1,2,4,8,16]])).all checkSplit1P=true := by decide +kernel
 
 private theorem checkSplit1Tail : ∀ w∈checkSplit1Seeds, ∀ k≤2,
@@ -2556,101 +2420,55 @@ private theorem checkSplit1 : (layers 46 1 0 6).all checkSplit1P=true := by
   by_cases h : j<4
   · exact List.all_eq_true.mp checkSplit1Early _ (List.mem_flatMap.mpr ⟨j,List.mem_range.mpr h,hmem⟩)
   · exact List.all_eq_true.mp (table_finish checkSplit1Roots checkSplit1Tail (show 4≤ j by omega)
-      (by have := List.mem_range.mp hj; omega)) _ hmem
+      ) _ hmem
 
 private def checkSplit51P : List ℕ → Bool := fun w => !(w.getLastD 0 == 51 && hasSplit w)
 private def checkSplit51Seeds : List (List ℕ) := [[1,2,3,4,7],[1,2,3,4,8],[1,2,3,5,7],[1,2,3,5,8],[1,2,3,5,10],[1,2,3,6,7],[1,2,3,6,8],[1,2,3,6,9],[1,2,3,6,12],[1,2,4,5,7],[1,2,4,5,8],[1,2,4,5,9],[1,2,4,5,10],[1,2,4,6,7],[1,2,4,6,8],[1,2,4,6,10],[1,2,4,6,12],[1,2,4,8,9],[1,2,4,8,10],[1,2,4,8,12],[1,2,4,8,16]]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51Roots : (levelWords 51 2 51 7 4).all (fun w => decide (w∈checkSplit51Seeds))=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51Early : ((List.range 4).flatMap (levelWords 51 2 51 7)).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_0 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,4,7]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_1 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,4,8]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_2 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,5,7]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_3 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,5,8]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_4 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,5,10]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_5 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,6,7]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_6 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,6,8]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_7 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,6,9]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_8 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,3,6,12]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_9 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,5,7]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_10 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,5,8]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_11 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,5,9]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_12 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,5,10]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_13 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,6,7]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_14 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,6,8]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_15 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,6,10]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_16 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,6,12]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_17 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,8,9]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_18 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,8,10]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_19 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,8,12]])).all checkSplit51P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit51_20 : ((List.range 4).flatMap (descendants 51 2 51 7 [[1,2,4,8,16]])).all checkSplit51P=true := by decide +kernel
 
 private theorem checkSplit51Tail : ∀ w∈checkSplit51Seeds, ∀ k≤3,
@@ -2686,249 +2504,129 @@ private theorem checkSplit51 : (layers 51 2 51 7).all checkSplit51P=true := by
   by_cases h : j<4
   · exact List.all_eq_true.mp checkSplit51Early _ (List.mem_flatMap.mpr ⟨j,List.mem_range.mpr h,hmem⟩)
   · exact List.all_eq_true.mp (table_finish checkSplit51Roots checkSplit51Tail (show 4≤ j by omega)
-      (by have := List.mem_range.mp hj; omega)) _ hmem
+      ) _ hmem
 
 private def checkSplit50P : List ℕ → Bool := fun w => !(w.getLastD 0 == 50 && hasSplit w) || (w.dropLast.getLastD 0 == 25)
 private def checkSplit50Seeds : List (List ℕ) := [[1,2,3,4,7,14],[1,2,3,4,8,16],[1,2,3,5,7,14],[1,2,3,5,8,13],[1,2,3,5,8,16],[1,2,3,5,10,13],[1,2,3,5,10,15],[1,2,3,5,10,20],[1,2,3,6,7,13],[1,2,3,6,7,14],[1,2,3,6,8,14],[1,2,3,6,8,16],[1,2,3,6,9,15],[1,2,3,6,9,18],[1,2,3,6,12,13],[1,2,3,6,12,14],[1,2,3,6,12,15],[1,2,3,6,12,18],[1,2,3,6,12,24],[1,2,4,5,7,14],[1,2,4,5,8,13],[1,2,4,5,8,16],[1,2,4,5,9,13],[1,2,4,5,9,14],[1,2,4,5,9,18],[1,2,4,5,10,14],[1,2,4,5,10,15],[1,2,4,5,10,20],[1,2,4,6,7,13],[1,2,4,6,7,14],[1,2,4,6,8,14],[1,2,4,6,8,16],[1,2,4,6,10,14],[1,2,4,6,10,16],[1,2,4,6,10,20],[1,2,4,6,12,13],[1,2,4,6,12,14],[1,2,4,6,12,16],[1,2,4,6,12,18],[1,2,4,6,12,24],[1,2,4,8,9,13],[1,2,4,8,9,16],[1,2,4,8,9,17],[1,2,4,8,9,18],[1,2,4,8,10,14],[1,2,4,8,10,16],[1,2,4,8,10,18],[1,2,4,8,10,20],[1,2,4,8,12,13],[1,2,4,8,12,14],[1,2,4,8,12,16],[1,2,4,8,12,20],[1,2,4,8,12,24],[1,2,4,8,16,17],[1,2,4,8,16,18],[1,2,4,8,16,20],[1,2,4,8,16,24],[1,2,4,8,16,32]]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50Roots : (levelWords 50 2 50 7 5).all (fun w => decide (w∈checkSplit50Seeds))=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50Early : ((List.range 5).flatMap (levelWords 50 2 50 7)).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_0 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,4,7,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_1 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,4,8,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_2 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,5,7,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_3 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,5,8,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_4 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,5,8,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_5 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,5,10,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_6 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,5,10,15]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_7 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,5,10,20]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_8 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,7,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_9 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,7,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_10 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,8,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_11 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,8,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_12 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,9,15]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_13 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,9,18]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_14 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,12,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_15 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,12,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_16 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,12,15]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_17 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,12,18]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_18 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,3,6,12,24]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_19 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,7,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_20 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,8,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_21 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,8,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_22 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,9,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_23 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,9,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_24 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,9,18]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_25 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,10,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_26 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,10,15]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_27 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,5,10,20]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_28 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,7,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_29 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,7,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_30 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,8,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_31 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,8,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_32 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,10,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_33 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,10,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_34 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,10,20]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_35 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,12,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_36 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,12,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_37 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,12,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_38 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,12,18]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_39 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,6,12,24]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_40 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,9,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_41 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,9,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_42 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,9,17]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_43 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,9,18]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_44 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,10,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_45 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,10,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_46 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,10,18]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_47 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,10,20]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_48 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,12,13]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_49 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,12,14]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_50 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,12,16]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_51 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,12,20]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_52 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,12,24]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_53 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,16,17]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_54 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,16,18]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_55 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,16,20]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_56 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,16,24]])).all checkSplit50P=true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem checkSplit50_57 : ((List.range 3).flatMap (descendants 50 2 50 7 [[1,2,4,8,16,32]])).all checkSplit50P=true := by decide +kernel
 
 private theorem checkSplit50Tail : ∀ w∈checkSplit50Seeds, ∀ k≤2,
@@ -3001,8 +2699,7 @@ private theorem checkSplit50 : (layers 50 2 50 7).all checkSplit50P=true := by
   by_cases h : j<5
   · exact List.all_eq_true.mp checkSplit50Early _ (List.mem_flatMap.mpr ⟨j,List.mem_range.mpr h,hmem⟩)
   · exact List.all_eq_true.mp (table_finish checkSplit50Roots checkSplit50Tail (show 5≤ j by omega)
-      (by have := List.mem_range.mp hj; omega)) _ hmem
-
+      ) _ hmem
 
 theorem cost47 {a : ℕ → ℕ} {r : ℕ} (hc : Chain a r) (he : a r = 47) : 8 ≤ r := by
   by_contra! hh
@@ -3284,7 +2981,6 @@ private theorem odd_lvl_lab {a : ℕ} (ha : 0< a) (hw : wt a≤2) :
     rw [pow_succ] at hf
     omega
 
-
 private theorem odd_zero_small {a : ℕ → ℕ} {r i : ℕ} (h : Chain a r)
     (hi : i≤ r) (hs : small a i=0) : a i=2^i := by
   have h₁ := h.lvl_le_index hi
@@ -3361,7 +3057,6 @@ theorem Chain.one_small_wt {a : ℕ → ℕ} {r i : ℕ} (h : Chain a r)
           have hh := odd_wt_cross_two ka kb hjb (by simpa [add_comm] using hcross)
           rw [show a k+a j=a i by omega] at hh
           omega
-
 
 theorem core_length {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
     (hx : a r = 179*2^u) : u+10≤ r := by
@@ -3677,7 +3372,7 @@ private theorem last_non_double_early {a : ℕ → ℕ} {r i j c d v w : ℕ}
     (hc : Chain a r) (hij : i< j) (hj : j≤ r) (hs : small a i=small a j)
     (hc0 : 0< c) (hd0 : 0< d) (ha : a i=c*2^v) (hb : a j=d*2^w)
     (hnd : a j≠2*a (j-1))
-    (hratio : (c+2^lvl c)*2^lvl d ≤ d*2^(lvl c+1)) :
+    (hratio : (c+2^lvl c)*2^lvl d ≤ d*2^(lvl c+1) := by decide +kernel) :
     j=i+1 := by
   by_contra hne
   have hij' : i≤ j-2 := by omega
@@ -3760,11 +3455,10 @@ theorem core_no47 {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
   have hSr := hc.small_mono (i:=j) hj (le_rfl : r≤ r)
   have hSj' : small a i=small a j := by omega
   have hE := last_non_double_early hc hj' hj hSj' (by decide : 0<47) (by decide : 0<179)
-    (show a i=47*2^0 by simpa using he) hJ hnd (by decide +kernel)
+    (show a i=47*2^0 by simpa using he) hJ hnd
   have hLevJ : lvl (a j)=7+v := by rw [hJ,scaled_lvl (by decide : 0<179),level179]
   have hG := hc.grow_only hj'.le hj hSj'
   omega
-
 
 private theorem exp_exact_at {a : ℕ → ℕ} {r s j : ℕ} (hc : Chain a r)
     (hsj : s≤ j) (hjr : j≤ r) (he : a r=2^(r-s)*a s) :
@@ -3804,7 +3498,7 @@ private theorem after51 {a : ℕ → ℕ} {r u j k : ℕ} (hc : Chain a r)
     ((hc.small_mono hs le_rfl).trans_eq hsmall.symm)
   have hS1 : s=j+1 :=
     last_non_double_early hc hjs hs hss (by decide : 0<51) (by decide : 0<179)
-      hS hF hnd (by decide +kernel)
+      hS hF hnd
   subst s
   have hLevS : lvl (a j)=5+k := by rw [hS,scaled_lvl (by decide : 0<51),level51]
   have hLevF : lvl (a (j+1))=7+v := by rw [hF,scaled_lvl (by decide : 0<179),level179]
@@ -3822,8 +3516,8 @@ private theorem after51 {a : ℕ → ℕ} {r u j k : ℕ} (hc : Chain a r)
   omega
 
 private theorem witness_uses {a : ℕ → ℕ} {r j : ℕ} (hc : Chain a r)
-    (hj : j+1≤ r)
-    (hno : ¬∃ x< j, ∃ y< j, a (j+1)=a x+a y) (hnd : a (j+1)≠2*a j) :
+    
+    (hno : ¬∃ x< j, ∃ y< j, a (j+1)=a x+a y) (hnd : a (j+1)≠2*a j) (hj : j+1≤ r := by omega) :
     ∃ x< j, a (j+1)=a j+a x := by
   obtain ⟨x,hx,y,hy,he⟩ := hc.step (j+1) (by omega) hj
   by_cases h₁ : x=j
@@ -3841,7 +3535,7 @@ private theorem witness_uses {a : ℕ → ℕ} {r j : ℕ} (hc : Chain a r)
 private theorem prior_A {a : ℕ → ℕ} {r i j v : ℕ} (hc : Chain a r)
     (hi : i< j) (hj : j≤ r) (hS : a j=51*2^(v+1))
     (hs : small a j=small a i+1) (hLev : lvl (a (j-1))=lvl (a j))
-    (hbase : a i≤47) (hx : ∃ l< j, a l=77*2^v) :
+    (hx : ∃ l< j, a l=77*2^v) (hbase : a i≤47 := by omega) :
     a (j-1)=77*2^v ∧ small a (j-1)=small a i := by
   obtain ⟨l,hl,hA⟩ := hx
   have hpow : 0<(2:ℕ)^v := by positivity
@@ -3860,7 +3554,6 @@ private theorem prior_A {a : ℕ → ℕ} {r i j v : ℕ} (hc : Chain a r)
   have h := show l=j-1 by omega
   exact ⟨h ▸ hA,hn⟩
 
-set_option maxHeartbeats 800000 in
 theorem core_pair {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
     (hx : a r = 179 * 2^u) (hr : r ≤ u+11) (h47 : ∃ i≤ r, a i = 47) :
     ¬ ∃ j≤ r, ∃ k : ℕ, a j = 51 * 2^k := by
@@ -3909,9 +3602,9 @@ theorem core_pair {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
     have hd' : Chain (Function.update a j (a (j+1))) j := by simpa using hd
     apply core_no47 hd' (by simpa using hF) hR
     exact ⟨i,hij.le,by simpa [show i≠j by omega] using he⟩
-  obtain ⟨l,hl,hw⟩ := witness_uses hc hJ hno hnd
+  obtain ⟨l,hl,hw⟩ := witness_uses hc hno hnd hJ
   have hA : a l=77*2^v := by rw [hF,hS,pow_succ] at hw; omega
-  obtain ⟨hA',hsc⟩ := prior_A hc hij hj hS hsmall' hlev (by omega) ⟨l,hl,hA⟩
+  obtain ⟨hA',hsc⟩ := prior_A hc hij hj hS hsmall' hlev ⟨l,hl,hA⟩
   have hBnd (x : ℕ) (hx : x< j-1) : a x≤47*2^v := by
     by_cases hxi : x≤ i
     · have hu := hc.le hxi hi
@@ -3936,7 +3629,7 @@ theorem core_pair {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
     rw [show j-1+1=j by omega,hS,hA',pow_succ]
     have hp : 0<(2:ℕ)^v := by positivity
     omega
-  obtain ⟨b,hb,hEq⟩ := witness_uses hc (j:=j-1) (by omega) hsno hsnd
+  obtain ⟨b,hb,hEq⟩ := witness_uses hc (j:=j-1) hsno hsnd
   have hB : a b=25*2^v := by rw [show j-1+1=j by omega,hS,hA',pow_succ] at hEq; omega
   have hbi : b≤ i := by
     by_contra! hb'
@@ -3968,7 +3661,6 @@ theorem core_pair {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
   obtain ⟨x,hx',y,hy',hxy⟩ := hc.step 9 (by omega) (by omega)
   exact ⟨x,by omega,y,by omega,hxy.symm.trans h9⟩
 
-
 private theorem large_mantissa {c d : ℕ} (hd : 3*2^lvl d≤2*d) :
     (c+2^lvl c)*2^lvl d≤ d*2^(lvl c+1) := by
   have hc := lvl_upper c
@@ -3999,8 +3691,7 @@ private theorem forbid_two_at51 {a : ℕ → ℕ} {r i j k : ℕ} (hc : Chain a 
   have hsi := hc.small_mono hvs.le (hSJ.trans hj)
   have hsj := hc.small_mono hSJ hj
   have he := last_non_double_early hc hvs (hSJ.trans hj) (show small a i=small a s by omega)
-    (hc.pos hi) (by decide : 0<51) (show a i=a i*2^0 by simp) hF hnd
-    (large_mantissa (by decide +kernel : 3*2^lvl 51≤2*51))
+    (hc.pos hi) (by decide : 0<51) (show a i=a i*2^0 by simp) hF hnd (large_mantissa (by decide +kernel : 3*2^lvl 51≤2*51))
   have hh := hc.step_le_double (show i< r by omega)
   rw [←he,hF] at hh
   have hv0 : v=0 := by
@@ -4013,7 +3704,6 @@ private theorem forbid_two_at51 {a : ℕ → ℕ} {r i j k : ℕ} (hc : Chain a 
   exact split_no51 (hc.initialSubchain (hSJ.trans hj)) h51 (by omega)
     ⟨x,by omega,y,by omega,e,heq⟩
 
-set_option maxHeartbeats 800000 in
 theorem core_split {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
     (hx : a r = 179 * 2^u) (hr : r ≤ u+10)
     (h47 : ∃ i≤ r, ∃ j≤ r, ∃ e : ℕ, a i + 2^e * a j = 47) :
@@ -4061,7 +3751,7 @@ theorem core_split {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
     have hd' : Chain (Function.update a j (a (j+1))) j := by simpa using hd
     have hh := core_length hd' (show (Function.update a j (a (j+1))) j=179*2^v by simpa using hF)
     omega
-  obtain ⟨l,hl,hh⟩ := witness_uses hc hJ hno hnd
+  obtain ⟨l,hl,hh⟩ := witness_uses hc hno hnd hJ
   have hA : a l=77*2^v := by rw [hF,hS,pow_succ] at hh; omega
   have hpow : 0<(2:ℕ)^v := by positivity
   have hil : i< l := by
@@ -4072,7 +3762,7 @@ theorem core_split {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
   have hn : small a (j-1)=2 := by unfold small at hsmallJ hSj ⊢; unfold small at hsmallR; omega
   have hsic := hc.small_mono (show i≤ j-1 by omega) (show j-1≤ r by omega)
   have hsmallI : small a i=2 := by omega
-  obtain ⟨hA',hsc'⟩ := prior_A hc hij hj hS (by omega) hlev (by omega) ⟨l,hl,hA⟩
+  obtain ⟨hA',hsc'⟩ := prior_A hc hij hj hS (by omega) hlev ⟨l,hl,hA⟩
   have hnoA : ¬∃ p< j-1, ∃ q< j-1, a (j-1+1)=a p+a q := by
     intro hbad
     rw [show j-1+1=j by omega] at hbad
@@ -4093,7 +3783,7 @@ theorem core_split {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
   have hndA : a (j-1+1)≠2*a (j-1) := by
     rw [show j-1+1=j by omega,hS,hA',pow_succ]
     omega
-  obtain ⟨b,hb,hEq⟩ := witness_uses hc (j:=j-1) (by omega) hnoA hndA
+  obtain ⟨b,hb,hEq⟩ := witness_uses hc (j:=j-1) hnoA hndA
   have hB : a b=25*2^v := by rw [show j-1+1=j by omega,hS,hA',pow_succ] at hEq; omega
   have hw25 : wt (a b)=3 := by
     rw [hB]
@@ -4153,8 +3843,7 @@ theorem core_split {a : ℕ → ℕ} {r u : ℕ} (hc : Chain a r)
     · have hsb : s=b := by omega
       subst s
       have hsE := last_non_double_early hc hib (show b≤ r by omega) (show small a i=small a b by omega)
-        (hc.pos hir) (by decide : 0<25) (show a i=a i*2^0 by simp) hB hN
-        (large_mantissa (by decide +kernel : 3*2^lvl 25≤2*25))
+        (hc.pos hir) (by decide : 0<25) (show a i=a i*2^0 by simp) hB hN (large_mantissa (by decide +kernel : 3*2^lvl 25≤2*25))
       have h50 := hc.step_le_double (show i< r by omega)
       rw [←hsE,hB] at h50
       have hv' : v=1 := by
@@ -4233,8 +3922,8 @@ private theorem seedB_built : Built seedB := by
 def exampleN (L M : ℕ) : ℕ := 179*2^M+51*2^L+47
 
 /-- A common continuation of the two short seed computations. -/
-private theorem upper_aux {S : Finset ℕ} (hS : Built S) (h179 : 179∈S) (h51 : 51∈S)
-    {e : ℕ} (he : e∈S) {L M : ℕ} (hlm : L≤ M) (h : ℕ) :
+private theorem upper_aux {S : Finset ℕ} (hS : Built S)
+    {e : ℕ} {L M : ℕ} (hlm : L≤ M) (h : ℕ) (h179 : 179∈S := by decide +kernel) (h51 : 51∈S := by decide +kernel) (he : e∈S := by decide +kernel) :
     ∃ T : Finset ℕ, Built T ∧ (179*2^M+51*2^L)*2^h+e∈T ∧
       T.card≤ S.card+M+h+2 := by
   obtain ⟨X,hX,hSX,hH,hcx⟩ := hS.extend_doubles h179 (M-L)
@@ -4260,16 +3949,16 @@ private theorem upper_aux {S : Finset ℕ} (hS : Built S) (h179 : 179∈S) (h51 
 
 theorem upper_zero {L M : ℕ} (hlm : L≤ M) :
     ∃ S : Finset ℕ, Built S ∧ exampleN L M∈S ∧ S.card≤ M+15 := by
-  obtain ⟨S,hS,hm,hc⟩ := upper_aux seedA_built (by decide +kernel) (by decide +kernel)
-    (e:=47) (by decide +kernel) hlm 0
+  obtain ⟨S,hS,hm,hc⟩ := upper_aux seedA_built
+    (e:=47) hlm 0
   have hs : seedA.card=13 := by decide +kernel
   refine ⟨S,hS,?_,by omega⟩
   simpa only [exampleN,pow_zero,Nat.mul_one] using hm
 
 theorem upper_one {L M : ℕ} (hlm : L≤ M) :
     ∃ S : Finset ℕ, Built S ∧ 2*exampleN L M∈S ∧ S.card≤ M+14 := by
-  obtain ⟨S,hS,hm,hc⟩ := upper_aux seedB_built (by decide +kernel) (by decide +kernel)
-    (e:=94) (by decide +kernel) hlm 1
+  obtain ⟨S,hS,hm,hc⟩ := upper_aux seedB_built
+    (e:=94) hlm 1
   have hs : seedB.card=11 := by decide +kernel
   refine ⟨S,hS,?_,by omega⟩
   have he : (179*2^M+51*2^L)*2^1+94=2*exampleN L M := by
@@ -4425,7 +4114,6 @@ theorem lower {a : ℕ → ℕ} {r L M h : ℕ} (hc : Chain a r)
 
 end A261
 end
-
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a261986.main) :=
   A261.disproof A261.lower

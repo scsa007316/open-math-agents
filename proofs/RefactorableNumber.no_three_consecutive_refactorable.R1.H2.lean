@@ -1,4 +1,6 @@
 import OMAReductions.R_RefactorableNumber_no_three_consecutive_refactorable_R1
+set_option maxRecDepth 100000 in
+section
 
 /-!
 The Ljunggren proof below is reproduced from Pantelis Papageorgiou's
@@ -46,20 +48,12 @@ lemma P_add_one (n : ℤ) : P (n + 1) = Q n + P n := by
 lemma Q_one : Q 1 = 1 := by simpa [Q_zero, P_zero] using Q_add_one 0
 lemma P_one : P 1 = 1 := by simpa [Q_zero, P_zero] using P_add_one 0
 
-lemma P_add_two (n : ℤ) : P (n + 2) = 2 * P (n + 1) + P n := by
-  rw [show n + 2 = n + 1 + 1 by ring, P_add_one, Q_add_one, P_add_one]; ring
-
-lemma Q_add_two (n : ℤ) : Q (n + 2) = 2 * Q (n + 1) + Q n := by
-  rw [show n + 2 = n + 1 + 1 by ring, Q_add_one, Q_add_one, P_add_one]; ring
-
 lemma sgn_add (m n : ℤ) : sgn (m + n) = sgn m * sgn n := by
   simp [sgn, zpow_add]
 
 lemma sgn_sq (n : ℤ) : sgn n * sgn n = 1 := by
   rw [← sgn_add]; simp only [sgn]
-  rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ n) with h | h
-  · rw [← two_mul, mul_comm, zpow_mul, h]; simp
-  · rw [← two_mul, mul_comm, zpow_mul, h]; simp
+  rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ n) with h | h <;> (rw [← two_mul, mul_comm, zpow_mul, h]; simp)
 
 lemma sgn_odd {n : ℤ} (h : Odd n) : sgn n = -1 := by simp [sgn, h.neg_one_zpow]
 lemma sgn_even {n : ℤ} (h : Even n) : sgn n = 1 := by simp [sgn, h.neg_one_zpow]
@@ -92,12 +86,6 @@ lemma Q_two_mul (n : ℤ) : Q (2 * n) = Q n ^ 2 + 2 * P n ^ 2 := by
 lemma P_two_mul (n : ℤ) : P (2 * n) = 2 * P n * Q n := by
   rw [two_mul, P_add]; ring
 
-lemma sgn_neg (n : ℤ) : sgn (-n) = sgn n := by
-  have h := sgn_add n (-n)
-  rw [add_neg_cancel] at h
-  have h0 : sgn 0 = 1 := by simp [sgn]
-  linear_combination (-(sgn (-n))) * sgn_sq n - sgn n * (h0.symm.trans h)
-
 lemma Q_neg_P_neg (n : ℤ) : Q (-n) = sgn n * Q n ∧ P (-n) = -(sgn n * P n) := by
   have e1 := Q_add n (-n)
   have e2 := P_add n (-n)
@@ -106,8 +94,8 @@ lemma Q_neg_P_neg (n : ℤ) : Q (-n) = sgn n * Q n ∧ P (-n) = -(sgn n * P n) :
   have e3 := Q_sq_sub n
   have e4 := sgn_sq n
   constructor
-  · linear_combination (-(Q (-n))) * e4 + sgn n * (-(Q n) * e1 + 2 * P n * e2 - Q (-n) * e3)
-  · linear_combination (-(P (-n))) * e4 + sgn n * (P n * e1 - Q n * e2 - P (-n) * e3)
+  · grind
+  · grind
 
 /-- (2.3) -/
 lemma P_neg (n : ℤ) : P (-n) = -(sgn n * P n) := (Q_neg_P_neg n).2
@@ -119,12 +107,6 @@ lemma Q_dvd_P_add (n k : ℤ) : Q k ∣ P (n + 2 * k) + sgn k * P n := by
   refine ⟨2 * Q n * P k + 2 * P n * Q k, ?_⟩
   rw [P_add, Q_two_mul, P_two_mul]
   linear_combination (-P n) * Q_sq_sub k
-
-/-- (2.5), `Q` half. -/
-lemma Q_dvd_Q_add (n k : ℤ) : Q k ∣ Q (n + 2 * k) + sgn k * Q n := by
-  refine ⟨2 * Q n * Q k + 4 * P n * P k, ?_⟩
-  rw [Q_add, Q_two_mul, P_two_mul]
-  linear_combination (-Q n) * Q_sq_sub k
 
 lemma pos_nat (n : ℕ) : 1 ≤ Q n ∧ 0 ≤ P n ∧ (1 ≤ n → 1 ≤ P n) := by
   induction n with
@@ -210,10 +192,8 @@ def sieveOK : Bool := (List.range 1680).all fun r =>
 def periodOK : Bool :=
   mods.all fun m => qp m.1 m.2 == (1 % m.1, 0) && 1680 % m.2 == 0 && m.2 % 2 == 0 && 0 < m.1
 
-set_option maxRecDepth 100000 in
 theorem sieveOK_eq : sieveOK = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem periodOK_eq : periodOK = true := by decide +kernel
 
 lemma qp_spec (a n : ℕ) : (Q n : ZMod a) = (qp a n).1 ∧ (P n : ZMod a) = (qp a n).2 := by
@@ -251,7 +231,7 @@ lemma period_mul {a T : ℕ} (hT : qp a T = (1 % a, 0)) (hev : Even T) (j : ℤ)
     rw [ih.1, ih.2, hQ, hP]; simp
 
 /-- `(Q n, P n)` mod `a` depends only on `n` mod a period `T`. -/
-lemma QP_mod {a T : ℕ} (hT : qp a T = (1 % a, 0)) (hev : Even T) (hTpos : 0 < T) (n : ℤ) :
+lemma QP_mod {a T : ℕ} (hT : qp a T = (1 % a, 0)) (n : ℤ) (hev : Even T := by decide) (hTpos : 0 < T := by norm_num) :
     (Q n : ZMod a) = (qp a (n % T).toNat).1 ∧ (P n : ZMod a) = (qp a (n % T).toNat).2 := by
   set r := (n % T).toNat with hr
   have hrz : (r : ℤ) = n % T := Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hTpos.ne'))
@@ -300,10 +280,8 @@ theorem sieve {n : ℤ} (hodd : Odd n) (hsq : IsSquare (P n)) :
   set r := (n % 1680).toNat with hr
   have hr0 : (r : ℤ) = n % 1680 := Int.toNat_of_nonneg (Int.emod_nonneg _ (by norm_num))
   have hrlt : r < 1680 := by omega
-  have h840 : n % 840 = ((r % 840 : ℕ) : ℤ) := by
-    push_cast; rw [hr0]; exact (Int.emod_emod_of_dvd n (by norm_num)).symm
-  have hodd' : r % 2 = 1 := by
-    rcases hodd with ⟨k, hk⟩; omega
+  have h840 : n % 840 = ((r % 840 : ℕ) : ℤ) := by grind
+  have hodd' : r % 2 = 1 := by grind
   have hs := sieveOK_eq
   unfold sieveOK at hs
   rw [List.all_eq_true] at hs
@@ -311,8 +289,7 @@ theorem sieve {n : ℤ} (hodd : Odd n) (hsq : IsSquare (P n)) :
   simp only [Bool.or_eq_true, beq_iff_eq, hodd', List.any_eq_true] at this
   rcases this with (h | h) | ⟨m, hm, hb⟩
   · omega
-  · simp only [List.contains_iff_mem, List.mem_cons, List.mem_nil_iff, or_false] at h
-    rw [h840]; omega
+  · grind
   · exfalso
     have hp := periodOK_eq
     unfold periodOK at hp
@@ -332,8 +309,8 @@ namespace RefactorableFC.LjunggrenProof
 lemma res40 {k : ℤ} (hk : k % 12 = 9) :
     Q k % 8 = 1 ∧ P k % 2 = 1 ∧ P (k + 1) % 4 = 2 ∧ P (k + 1) % 5 = 3 := by
   have hT : qp 40 24 = (1 % 40, 0) := by decide +kernel
-  have h1 := QP_mod hT (by decide) (by norm_num) k
-  have h2 := QP_mod hT (by decide) (by norm_num) (k + 1)
+  have h1 := QP_mod hT k
+  have h2 := QP_mod hT (k + 1)
   simp only [Nat.cast_ofNat] at h1 h2
   have hk24 : k % 24 = 9 ∨ k % 24 = 21 := by omega
   rcases hk24 with h | h
@@ -360,8 +337,8 @@ lemma J_congr {a b R : ℤ} {Rn : ℕ} (hR : (Rn : ℤ) = R) (h : R ∣ a - b) :
     jacobiSym a Rn = jacobiSym b Rn :=
   jacobiSym.mod_left' (Int.emod_eq_emod_iff_emod_sub_eq_zero.2 (Int.emod_eq_zero_of_dvd (hR ▸ h)))
 
-lemma J_sq_one {a x : ℤ} {Rn : ℕ} (_hR : 0 < (Rn : ℤ)) (h : (Rn : ℤ) ∣ a - x ^ 2)
-    (hc : IsCoprime x Rn) : jacobiSym a Rn = 1 := by
+lemma J_sq_one {a x : ℤ} {Rn : ℕ} (h : (Rn : ℤ) ∣ a - x ^ 2)
+    (hc : IsCoprime x Rn) (_hR : 0 < (Rn : ℤ) := by omega) : jacobiSym a Rn = 1 := by
   rw [J_congr rfl h]
   exact jacobiSym.sq_one' (Int.isCoprime_iff_gcd_eq_one.1 hc)
 
@@ -431,8 +408,7 @@ lemma theorem_1_1_core {q p q' p' Pn P14 : ℤ} (hp1 : 1 ≤ p) (hq1 : 1 ≤ q)
   have hRn : (Rn : ℤ) = 8 * p ^ 2 - 4 * p - 1 := Int.toNat_of_nonneg hR0.le
   have hR8 : Rn % 8 = 3 := by
     have hpj : p = 2 * (p / 2) + 1 := by omega
-    have : (Rn : ℤ) = 8 * (4 * (p / 2) ^ 2 + 3 * (p / 2)) + 3 := by
-      rw [hRn]; nth_rw 1 [hpj]; nth_rw 2 [hpj]; ring
+    have : (Rn : ℤ) = 8 * (4 * (p / 2) ^ 2 + 3 * (p / 2)) + 3 := by grind
     omega
   have hRodd : Odd Rn := Nat.odd_iff.2 (by omega)
   -- step 1: `P n ≡ T0 (mod R)`
@@ -460,7 +436,7 @@ lemma theorem_1_1_core {q p q' p' Pn P14 : ℤ} (hp1 : 1 ≤ p) (hq1 : 1 ≤ q)
   have hqn : (qn : ℤ) = q := Int.toNat_of_nonneg hq0
   have L41a : jacobiSym q Rn = 1 := by
     rw [← hqn, jacobiSym.quadratic_reciprocity_one_mod_four (by omega) hRodd, hRn]
-    refine J_sq_one (x := 2 * p - 1) (by omega) ⟨2 * q, by rw [hqn]; linear_combination (-2) * e⟩
+    refine J_sq_one (x := 2 * p - 1) ⟨2 * q, by rw [hqn]; linear_combination (-2) * e⟩
       ⟨2 * p + 1, -2 * q, by rw [hqn]; linear_combination (-2) * e⟩
   -- step 4
   set N := p' - 1 with hN
@@ -483,7 +459,7 @@ lemma theorem_1_1_core {q p q' p' Pn P14 : ℤ} (hp1 : 1 ≤ p) (hq1 : 1 ≤ q)
     exact J_congr hNn ⟨24 * p' - 16 * q' + 28, by rw [hpq, hN]; linear_combination 8 * e'⟩
   -- Lemma 4.1, second half
   have L41b : jacobiSym (7 - 4 * q') Nn = 1 :=
-    J_sq_one (x := q' - 2) (by omega) ⟨-(2 * p' + 2), by rw [hNn, hN]; linear_combination (-1) * e'⟩
+    J_sq_one (x := q' - 2) ⟨-(2 * p' + 2), by rw [hNn, hN]; linear_combination (-1) * e'⟩
       ⟨-(q' + 2), 2 * p' + 2, by rw [hNn, hN]; linear_combination (-1) * e'⟩
   -- step 7
   have s7 : jacobiSym 5 Nn = -1 := by
@@ -556,14 +532,14 @@ lemma eq_one_of_Q {m : ℤ} (h : Q m = 1 ∨ Q m = -1) : m = 1 ∨ m = -1 ∨ m 
   rcases le_or_gt 0 m with hm | hm
   · lift m to ℕ using hm
     rcases Nat.lt_or_ge m 2 with h2 | h2
-    · interval_cases m <;> simp
+    · grind
     · have := three_le_Q_nat m h2; omega
   · have hm' : 0 ≤ -m := by omega
     have hq := Q_neg (-m)
     rw [neg_neg] at hq
     lift (-m) to ℕ using hm' with k hk
     rcases Nat.lt_or_ge k 2 with h2 | h2
-    · interval_cases k <;> omega
+    · grind
     · have := three_le_Q_nat k h2
       have hs := sgn_sq (k : ℤ)
       have : sgn (k : ℤ) = 1 ∨ sgn (k : ℤ) = -1 := by
@@ -598,8 +574,7 @@ theorem seven {m : ℤ} (hm : Odd m) (hsq : IsSquare (P (7 * m))) : m = 1 ∨ m 
     interval_cases hr : q % 7 <;> omega
   have hcop : IsCoprime p S := by
     -- S ≡ -7 (mod p) and 7 ∤ p, 7 prime
-    have hSmod : S = 7 * q ^ 6 + p * (70 * q ^ 4 * p + 84 * q ^ 2 * p ^ 3 + 8 * p ^ 5) := by
-      rw [hS]; ring
+    have hSmod : S = 7 * q ^ 6 + p * (70 * q ^ 4 * p + 84 * q ^ 2 * p ^ 3 + 8 * p ^ 5) := by grind
     have hq6 : IsCoprime p q := by
       refine ⟨2 * p, -q, ?_⟩; linear_combination (-1 : ℤ) * e
     have h7p : IsCoprime p 7 := by
@@ -624,21 +599,13 @@ theorem seven {m : ℤ} (hm : Odd m) (hsq : IsSquare (P (7 * m))) : m = 1 ∨ m 
     · exfalso; have := sq_nonneg s0; linarith
   have hqne : q ≠ 0 := by rintro hq; rw [hq] at e; nlinarith
   have hz : 1 ≤ |q| := Int.one_le_abs hqne
-  have hf : (2 * |q|) ^ 6 + 5 * (2 * |q|) ^ 4 + 6 * (2 * |q|) ^ 2 + 1 = |s0| ^ 2 := by
-    rw [← hSsq, hS]
-    have hq2 : |q| ^ 2 = q ^ 2 := sq_abs q
-    have e2 : (2 * |q|) ^ 6 + 5 * (2 * |q|) ^ 4 + 6 * (2 * |q|) ^ 2 + 1
-        = 64 * (q ^ 2) ^ 3 + 80 * (q ^ 2) ^ 2 + 24 * q ^ 2 + 1 := by rw [← hq2]; ring
-    rw [e2]
-    linear_combination (4 * p ^ 4 + 44 * p ^ 2 * q ^ 2 + 2 * p ^ 2 + 57 * q ^ 4
-      + 23 * q ^ 2 + 1) * e
+  have hf : (2 * |q|) ^ 6 + 5 * (2 * |q|) ^ 4 + 6 * (2 * |q|) ^ 2 + 1 = |s0| ^ 2 := by grind
   have h1 := sextic hz (abs_nonneg s0) hf
-  have hq1 : q = 1 ∨ q = -1 := by
-    rcases abs_eq (zero_le_one) |>.1 h1 with h | h <;> simp [h]
+  have hq1 : q = 1 ∨ q = -1 := by grind
   rcases eq_one_of_Q hq1 with h | h | h
   · exact Or.inl h
   · exact Or.inr h
-  · exfalso; rw [h] at hm; exact absurd hm (by decide)
+  · grind
 
 end RefactorableFC.LjunggrenProof
 
@@ -654,11 +621,10 @@ lemma split {n : ℤ} (h1 : n % 840 = 1) (hne : n ≠ 1) :
   have hXodd : X % 2 = 1 := by
     rw [hX, ← Int.odd_iff]; exact Odd.pow (by decide)
   have hXpos : 0 < X := by positivity
-  have hw3 : (w : ℤ) % 3 ≠ 0 := by
-    intro h; exact hw (by exact_mod_cast Int.dvd_of_emod_eq_zero h)
+  have hw3 : (w : ℤ) % 3 ≠ 0 := by grind
   obtain ⟨w', hw', htw⟩ : ∃ w' : ℤ, w' % 3 ≠ 0 ∧ t = w' * X := by
     rcases Int.natAbs_eq t with h | h
-    · exact ⟨w, hw3, by rw [h, hsw]; push_cast; ring⟩
+    · grind
     · exact ⟨-w, by omega, by rw [h, hsw]; push_cast; ring⟩
   have hn : n = 1 + 840 * (w' * X) := by rw [← htw]; omega
   have hX4 : X % 4 = 1 ∨ X % 4 = 3 := by omega
@@ -712,9 +678,7 @@ lemma Q_seven : Q 7 = 239 := by
 /-- **Ljunggren's theorem** (1942), by the elementary method of Luo–Lin (Proc. AMS 154 (2026)). -/
 theorem ljunggren : ∀ x y : ℕ, x ^ 2 + 1 = 2 * y ^ 4 → x = 1 ∨ x = 239 := by
   intro x y h
-  have h' : (x : ℤ) ^ 2 - 2 * ((y : ℤ) ^ 2) ^ 2 = -1 := by
-    have : ((x ^ 2 + 1 : ℕ) : ℤ) = ((2 * y ^ 4 : ℕ) : ℤ) := by rw [h]
-    push_cast at this; linear_combination this
+  have h' : (x : ℤ) ^ 2 - 2 * ((y : ℤ) ^ 2) ^ 2 = -1 := by grind
   obtain ⟨n, hodd, hx, hy⟩ := neg_pell_classify (by positivity) (by positivity) h'
   have hsq : IsSquare (P n) := ⟨(y : ℤ), by rw [← hy]; ring⟩
   have hs1 := sgn_odd (show Odd (1 : ℤ) by decide)
@@ -727,6 +691,5 @@ theorem ljunggren : ∀ x y : ℕ, x ^ 2 + 1 = 2 * y ^ 4 → x = 1 ∨ x = 239 :
 
 end RefactorableFC.LjunggrenProof
 
--- Credit: @MrSeizy
 theorem OMA.solution : OMA.R_RefactorableNumber_no_three_consecutive_refactorable_R1.H2 := by
   exact RefactorableFC.LjunggrenProof.ljunggren

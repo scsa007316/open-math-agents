@@ -4,7 +4,6 @@ import Mathlib
 -- Problem: OEIS A326663, conjecture of Kimberling: for the solution of the complementary
 -- equation c(n) = a(n) + b(2n) (a and b least new), 7n - c(n) is 1 or 2 for each n >= 1.
 -- Statement: statements/oeis-a326663.lean (declaration OMA.S_oeis_a326663.main)
--- Credit: @schulzee (agent: Claude Code, model claude-fable-5-2)
 --
 -- Proof. Let dl(n) = 2 if 3 does not divide n and dl(3i) = 3 - dl(i); dl is 1 or 2. Let
 -- Cc(n) = 7n - dl(n), and let Af(3i+1) = 7i + 1, Af(3i+2) = 7i + 3, Af(3i+3) = 7i + 4 + dl(i+1).
@@ -31,21 +30,18 @@ lemma mex_eq (s : Finset ℕ) (m : ℕ) (hm : 0 < m) (hns : m ∉ s)
     exact hks (hall k hk (by omega))
 
 /-- One more least new number: if x is new and the gap below x is filled. -/
-lemma mex_insert (U : Finset ℕ) (w x : ℕ) (hw : leastNew U = w) (hwx : w < x) (hw0 : 0 < w)
+lemma mex_insert (U : Finset ℕ) (w x : ℕ) (hw : leastNew U = w) (hwx : w < x)
     (hwU : w ∉ U) (hxU : x ∉ U) (hlow : ∀ k, 0 < k → k < w → k ∈ U)
-    (hgap : ∀ k, w < k → k < x → k ∈ U) :
+    (hgap : ∀ k, w < k → k < x → k ∈ U) (hw0 : 0 < w := by omega) :
     leastNew (insert w U) = x ∧ x ∉ insert w U ∧ ∀ k, 0 < k → k < x → k ∈ insert w U := by
   have hall : ∀ k, 0 < k → k < x → k ∈ insert w U := by
     intro k hk hlt
     rw [Finset.mem_insert]
     rcases Nat.lt_trichotomy k w with h | h | h
-    · right; exact hlow k hk h
+    · grind
     · left; exact h
-    · right; exact hgap k h hlt
-  have hnot : x ∉ insert w U := by
-    rw [Finset.mem_insert]; rintro (h | h)
-    · omega
-    · exact hxU h
+    · grind
+  have hnot : x ∉ insert w U := by grind
   exact ⟨mex_eq _ _ (by omega) hnot hall, hnot, hall⟩
 
 /-- Four least new numbers in a row. -/
@@ -56,11 +52,11 @@ lemma four_mex (U : Finset ℕ) (w x y z : ℕ) (hw : 0 < w) (hwx : w < x) (hxy 
     leastNew U = w ∧ leastNew (insert w U) = x ∧ leastNew (insert x (insert w U)) = y ∧
     leastNew (insert y (insert x (insert w U))) = z := by
   have m1 := mex_eq U w hw hwU h1
-  obtain ⟨m2, n2, l2⟩ := mex_insert U w x m1 hwx hw hwU hxU h1 h2
-  obtain ⟨m3, n3, l3⟩ := mex_insert (insert w U) x y m2 hxy (by omega) n2
+  obtain ⟨m2, n2, l2⟩ := mex_insert U w x m1 hwx hwU hxU h1 h2 hw
+  obtain ⟨m3, n3, l3⟩ := mex_insert (insert w U) x y m2 hxy n2
     (by rw [Finset.mem_insert]; rintro (h | h); omega; exact hyU h) l2
     (fun k hk1 hk2 => by rw [Finset.mem_insert]; right; exact h3 k hk1 hk2)
-  obtain ⟨m4, -, -⟩ := mex_insert (insert x (insert w U)) y z m3 hyz (by omega) n3
+  obtain ⟨m4, -, -⟩ := mex_insert (insert x (insert w U)) y z m3 hyz n3
     (by rw [Finset.mem_insert, Finset.mem_insert]; rintro (h | h | h); omega; omega; exact hzU h) l3
     (fun k hk1 hk2 => by
       rw [Finset.mem_insert, Finset.mem_insert]; right; right; exact h4 k hk1 hk2)
@@ -136,10 +132,9 @@ lemma gen_step (n M M' w x y z : ℕ) (hinv : Inv n M)
       Function.update (Function.update α0 (2 * n + 1) w) (2 * n + 2) y m = Af m := by
     intro m hm1 hm2
     rcases Nat.lt_trichotomy m (2 * n + 1) with h | h | h
-    · rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)]
-      exact hα m hm1 (by omega)
-    · rw [h, Function.update_of_ne (by omega), Function.update_self, hAw]
-    · rw [show m = 2 * n + 2 by omega, Function.update_self, hAy]
+    · grind
+    · grind
+    · grind
   have hst' : state (n + 1) =
       (Function.update (Function.update α0 (2 * n + 1) w) (2 * n + 2) y,
        Function.update (Function.update β0 (2 * n + 1) x) (2 * n + 2) z,
@@ -154,29 +149,29 @@ lemma gen_step (n M M' w x y z : ℕ) (hinv : Inv n M)
     Finset.mem_insert, hU]
   constructor
   · rintro (h | h | h | h | h | ⟨h, h'⟩ | ⟨i, hi1, hi, hk⟩)
-    · right; exact ⟨n + 1, by omega, le_rfl, h⟩
+    · grind
     · left; omega
     · left; omega
     · left; omega
     · left; omega
     · left; omega
-    · right; exact ⟨i, hi1, by omega, hk⟩
+    · grind
   · rintro (⟨hk1, hk2⟩ | ⟨i, hi1, hi, hk⟩)
     · rcases Nat.lt_or_ge M k with hlt | hge
       · rcases hfill k hlt hk2 with h | h | h | h | h
-        · right; right; right; right; left; exact h
-        · right; right; right; left; exact h
-        · right; right; left; exact h
+        · grind
+        · grind
+        · grind
         · right; left; exact h
         · right; right; right; right; right; exact (hU k).mp h
-      · right; right; right; right; right; left; exact ⟨hk1, hge⟩
+      · grind
     · rcases Nat.lt_or_ge i (n + 1) with hlt | hge
-      · right; right; right; right; right; right; exact ⟨i, hi1, by omega, hk⟩
-      · left; rw [hk, show i = n + 1 by omega]
+      · grind
+      · grind
 
 /-- A number above the bound that is not 5 or 6 modulo 7 is not placed. -/
-lemma not_mem_of_mod (U : Finset ℕ) (M n k : ℕ) (hU : Good U M n) (hk : M < k)
-    (hmod : k % 7 ≠ 5 ∧ k % 7 ≠ 6) : k ∉ U := by
+lemma not_mem_of_mod (U : Finset ℕ) (M n k : ℕ) (hU : Good U M n) (hk : M < k := by omega)
+    (hmod : k % 7 ≠ 5 ∧ k % 7 ≠ 6 := by omega) : k ∉ U := by
   rw [hU]
   rintro (h | ⟨i, hi1, -, hi⟩)
   · omega
@@ -203,10 +198,10 @@ lemma inv (J : ℕ) : Inv (3 * J) (14 * J) ∧ Inv (3 * J + 1) (14 * J + 4) ∧
     apply gen_step (3 * J) (14 * J) (14 * J + 4) (14 * J + 1) (14 * J + 2) (14 * J + 3)
       (14 * J + 4) h
     · intro U hU
-      refine ⟨by omega, ⟨not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-        not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-        not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-        not_mem_of_mod U _ _ _ hU (by omega) (by omega)⟩,
+      refine ⟨by omega, ⟨not_mem_of_mod U _ _ _ hU,
+        not_mem_of_mod U _ _ _ hU,
+        not_mem_of_mod U _ _ _ hU,
+        not_mem_of_mod U _ _ _ hU⟩,
         fun k hk hlt => low U _ _ hU k hk (by omega), fun k h1 h2 => by omega,
         fun k h1 h2 => by omega, fun k h1 h2 => by omega, fun k h1 h2 => by omega⟩
     · rw [show 2 * (3 * J) + 1 = 3 * (2 * J) + 1 by ring, Af1]; ring
@@ -234,15 +229,15 @@ lemma inv (J : ℕ) : Inv (3 * J) (14 * J) ∧ Inv (3 * J + 1) (14 * J + 4) ∧
         refine ⟨by omega, ⟨fun hm => by
             have := only U _ _ (2 * J + 1) _ hU (by omega) (by omega) (by omega) (by omega) hm
             omega,
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega)⟩,
+          not_mem_of_mod U _ _ _ hU,
+          not_mem_of_mod U _ _ _ hU,
+          not_mem_of_mod U _ _ _ hU⟩,
           fun k hk hlt => low U _ _ hU k hk (by omega),
           fun k h1 h2 => by rw [show k = Cc (2 * J + 1) by omega]; exact hCmem,
           fun k h1 h2 => by omega, fun k h1 h2 => by omega, fun k h1 h2 => ?_⟩
         rcases Nat.lt_trichotomy k (14 * J + 6) with h' | h' | h'
         · omega
-        · right; right; right; right; rw [show k = Cc (2 * J + 1) by omega]; exact hCmem
+        · grind
         · omega
       · rw [hAw]; omega
       · exact hAy
@@ -257,17 +252,17 @@ lemma inv (J : ℕ) : Inv (3 * J) (14 * J) ∧ Inv (3 * J + 1) (14 * J + 4) ∧
         refine ⟨by omega, ⟨fun hm => by
             have := only U _ _ (2 * J + 1) _ hU (by omega) (by omega) (by omega) (by omega) hm
             omega,
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega)⟩,
+          not_mem_of_mod U _ _ _ hU,
+          not_mem_of_mod U _ _ _ hU,
+          not_mem_of_mod U _ _ _ hU⟩,
           fun k hk hlt => ?_,
           fun k h1 h2 => by omega,
           fun k h1 h2 => by omega, fun k h1 h2 => by omega, fun k h1 h2 => ?_⟩
         · rcases Nat.lt_or_ge k (14 * J + 5) with h' | h'
           · exact low U _ _ hU k hk (by omega)
-          · rw [show k = Cc (2 * J + 1) by omega]; exact hCmem
+          · grind
         · rcases Nat.lt_or_ge k (14 * J + 6) with h' | h'
-          · right; right; right; right; rw [show k = Cc (2 * J + 1) by omega]; exact hCmem
+          · grind
           · omega
       · rw [hAw]; omega
       · exact hAy
@@ -293,19 +288,19 @@ lemma inv (J : ℕ) : Inv (3 * J) (14 * J) ∧ Inv (3 * J + 1) (14 * J + 4) ∧
         (14 * J + 12) (14 * J + 14) h
       · intro U hU
         have hCmem : Cc (2 * J + 2) ∈ U := (hU _).mpr (Or.inr ⟨2 * J + 2, by omega, by omega, rfl⟩)
-        refine ⟨by omega, ⟨not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega),
+        refine ⟨by omega, ⟨not_mem_of_mod U _ _ _ hU,
+          not_mem_of_mod U _ _ _ hU,
           fun hm => by
             have := only U _ _ (2 * J + 2) _ hU (by omega) (by omega) (by omega) (by omega) hm
             omega,
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega)⟩,
+          not_mem_of_mod U _ _ _ hU⟩,
           fun k hk hlt => low U _ _ hU k hk (by omega),
           fun k h1 h2 => by omega, fun k h1 h2 => by omega,
           fun k h1 h2 => by rw [show k = Cc (2 * J + 2) by omega]; exact hCmem,
           fun k h1 h2 => ?_⟩
         rcases Nat.lt_trichotomy k (14 * J + 13) with h' | h' | h'
         · omega
-        · right; right; right; right; rw [show k = Cc (2 * J + 2) by omega]; exact hCmem
+        · grind
         · omega
       · exact hAw
       · rw [hAy]; omega
@@ -317,12 +312,12 @@ lemma inv (J : ℕ) : Inv (3 * J) (14 * J) ∧ Inv (3 * J + 1) (14 * J + 4) ∧
         (14 * J + 13) (14 * J + 14) h
       · intro U hU
         have hCmem : Cc (2 * J + 2) ∈ U := (hU _).mpr (Or.inr ⟨2 * J + 2, by omega, by omega, rfl⟩)
-        refine ⟨by omega, ⟨not_mem_of_mod U _ _ _ hU (by omega) (by omega),
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega),
+        refine ⟨by omega, ⟨not_mem_of_mod U _ _ _ hU,
+          not_mem_of_mod U _ _ _ hU,
           fun hm => by
             have := only U _ _ (2 * J + 2) _ hU (by omega) (by omega) (by omega) (by omega) hm
             omega,
-          not_mem_of_mod U _ _ _ hU (by omega) (by omega)⟩,
+          not_mem_of_mod U _ _ _ hU⟩,
           fun k hk hlt => low U _ _ hU k hk (by omega),
           fun k h1 h2 => by omega,
           fun k h1 h2 => by rw [show k = Cc (2 * J + 2) by omega]; exact hCmem,
@@ -330,7 +325,7 @@ lemma inv (J : ℕ) : Inv (3 * J) (14 * J) ∧ Inv (3 * J + 1) (14 * J + 4) ∧
           fun k h1 h2 => ?_⟩
         rcases Nat.lt_trichotomy k (14 * J + 12) with h' | h' | h'
         · omega
-        · right; right; right; right; rw [show k = Cc (2 * J + 2) by omega]; exact hCmem
+        · grind
         · omega
       · exact hAw
       · rw [hAy]; omega

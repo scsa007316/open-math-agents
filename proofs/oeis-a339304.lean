@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a339304
 
-
 namespace PartitionCounts
 
 noncomputable def p (n : ℕ) : ℕ := Fintype.card (Nat.Partition n)
@@ -42,17 +41,6 @@ lemma countParts_eq_zero_of_lt {n d : ℕ} (hn : n < d) : countParts n d = 0 := 
   intro hmem
   exact Nat.not_le_of_lt hn (Nat.Partition.le_of_mem_parts hmem)
 
-lemma countParts_zero (n : ℕ) : countParts n 0 = 0 := by
-  apply Finset.sum_eq_zero
-  intro q hq
-  apply Multiset.count_eq_zero.mpr
-  intro hmem
-  exact Nat.lt_irrefl 0 (q.parts_pos hmem)
-
-lemma p_pos (n : ℕ) : 0 < p n := Fintype.card_pos
-
-lemma p_zero : p 0 = 1 := Fintype.card_unique
-
 lemma p_succ_le (n : ℕ) : p n ≤ p (n+1) := by
   classical
   have he := Fintype.card_congr (Nat.Partition.partitionWithPartEquiv (n := n+1) (a := 1)
@@ -61,10 +49,7 @@ lemma p_succ_le (n : ℕ) : p n ≤ p (n+1) := by
     (fun q : {q : Nat.Partition (n+1) // 1 ∈ q.parts} => q.val) Subtype.val_injective
   simpa [p, he] using hl
 
-lemma p_mono : Monotone p := monotone_nat_of_le_succ p_succ_le
-
 end PartitionCounts
-
 
 open Finset
 
@@ -75,19 +60,12 @@ lemma F07.sum_shift (f : ℕ → ℕ) (d n : ℕ) (hd : 0 < d) (hn : d ≤ n)
     (∑ j ∈ Icc 1 n, f j) = ∑ j ∈ Icc d n, f j := by
       symm
       apply Finset.sum_subset
-      · intro j hj
-        simp only [mem_Icc] at *
-        omega
-      · intro j hj hnot
-        apply hz j (mem_Icc.mp hj).1
-        simp only [mem_Icc] at *
-        omega
+      · grind
+      · grind
     _ = ∑ k ∈ range (n - d + 1), f (k + d) := by
       rw [← Finset.Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
       have he : n + 1 - d = n - d + 1 := by omega
       simp only [he, Nat.add_comm d]
-
-
 
 open Finset
 
@@ -163,8 +141,7 @@ lemma divisors_filter_Icc (n t : ℕ) (ht : t ∈ Icc 1 n) :
   ext d
   simp only [mem_filter, mem_Icc, Nat.mem_divisors]
   constructor
-  · rintro ⟨⟨hd1, hdn⟩, hdt⟩
-    exact ⟨hdt, by have := (mem_Icc.mp ht).1; omega⟩
+  · grind
   · rintro ⟨hdt, ht0⟩
     have htpos : 0 < t := by have := (mem_Icc.mp ht).1; omega
     exact ⟨⟨Nat.pos_of_dvd_of_pos hdt htpos,
@@ -190,7 +167,6 @@ lemma totalParts_convolution (n : ℕ) :
 
 end PartitionCounts
 
-
 open Finset
 
 namespace F07
@@ -203,13 +179,9 @@ lemma sum_weighted_diff (f w : ℕ → ℕ) (hf : Monotone f) (h0 : f 0 = 0)
   have hprev : (∑ t ∈ Icc 1 (n-1), w t * f (n-t)) =
       ∑ t ∈ Icc 1 n, w t * f (n-t) := by
     apply Finset.sum_subset
-    · intro t ht
-      simp only [mem_Icc] at *
-      omega
+    · grind
     · intro t ht hnot
-      have htn : t = n := by
-        simp only [mem_Icc] at *
-        omega
+      have htn : t = n := by grind
       subst t
       simp [h0]
   rw [hprev, ← Finset.sum_add_distrib]
@@ -218,7 +190,6 @@ lemma sum_weighted_diff (f w : ℕ → ℕ) (hf : Monotone f) (h0 : f 0 = 0)
   rw [← Nat.mul_add, Nat.sub_add_cancel (hf (by omega : n-t ≤ n-t+1))]
 
 end F07
-
 
 noncomputable def OMA.rowStart (f : ℕ → ℕ) (j : ℕ) : ℕ :=
   sInf {r : ℕ | j ≤ f r}
@@ -241,11 +212,7 @@ lemma OMA.rowStart_eq_iff (f : ℕ → ℕ) (hf : Monotone f)
   rw [OMA.rowStart, csInf_eq_iff (show ({a : ℕ | j ≤ f a} : Set ℕ).Nonempty from ⟨n, hjn⟩)]
   simp only [Set.mem_setOf_eq]
   constructor
-  · rintro ⟨hj, hmin⟩
-    refine ⟨?_, hj⟩
-    by_contra h
-    have hb := hmin (r - 1) (by omega)
-    omega
+  · grind
   · rintro ⟨hlt, hle⟩
     refine ⟨hle, ?_⟩
     intro a ha
@@ -273,8 +240,7 @@ lemma OMA.row_filter (f : ℕ → ℕ) (hf : Monotone f) (hzero : f 0 = 0)
     have hbn : n - t + 1 ≤ n := by omega
     have hjn : j ≤ f n := le_trans hhi (hf hbn)
     refine ⟨⟨hj, hjn⟩, ?_⟩
-    have hspec : f (n - t + 1 - 1) < j ∧ j ≤ f (n - t + 1) := by
-      simpa only [Nat.add_sub_cancel] using And.intro hlo hhi
+    have hspec : f (n - t + 1 - 1) < j ∧ j ≤ f (n - t + 1) := by grind
     have hstart := (OMA.rowStart_eq_iff f hf hjn (show 1 ≤ n - t + 1 by omega)).mpr hspec
     omega
 
@@ -303,7 +269,6 @@ lemma OMA.row_multiset_support (f : ℕ → ℕ) (hzero : f 0 = 0)
   have hs := OMA.rowStart_bounds f hzero hjlo hjhi
   omega
 
-
 namespace F07B
 
 open OMA.S_oeis_a339304
@@ -322,7 +287,7 @@ lemma f_mono : Monotone f := by
   | zero => simp [f]
   | succ r => simpa [f, A000041, PartitionCounts.p] using PartitionCounts.p_succ_le r
 
-lemma f_eq (r : ℕ) (hr : 1 ≤ r) : f r = A000041 (r - 1) := by
+lemma f_eq (r : ℕ) (hr : 1 ≤ r := by omega) : f r = A000041 (r - 1) := by
   simp [f, show r ≠ 0 by omega]
 
 lemma start_eq (n k : ℕ) (hn : 1 ≤ n) (hk : 1 ≤ k) (hkn : k ≤ A000041 (n - 1)) :
@@ -334,7 +299,7 @@ lemma start_eq (n k : ℕ) (hn : 1 ≤ n) (hk : 1 ≤ k) (hkn : k ≤ A000041 (n
   refine ⟨?_, hm⟩
   by_cases hc : c k = 0
   · simpa [hc, f_zero] using (show 0 < k by omega)
-  · rw [f_eq (c k) (by omega)]
+  · rw [f_eq (c k)]
     by_contra h
     have hlo : k ≤ A000041 (c k - 1) := by omega
     have hb : c k ≤ c k - 1 := csInf_le' hlo
@@ -363,8 +328,7 @@ lemma sum_map_by_counts (m : Multiset ℕ) (s : Finset ℕ) (g : ℕ → ℕ)
   rw [Finset.sum_multiset_map_count]
   simp only [nsmul_eq_mul]
   apply Finset.sum_subset
-  · intro t ht
-    exact hs t (by simpa using ht)
+  · grind
   · intro t ht htm
     have hz : m.count t = 0 := Multiset.count_eq_zero.mpr (by simpa using htm)
     simp [hz]
@@ -395,7 +359,7 @@ lemma totalParts_prev (n : ℕ) (hn : 1 ≤ n) :
   apply Finset.sum_congr rfl
   intro t ht
   have htn : t ≤ n - 1 := (Finset.mem_Icc.mp ht).2
-  rw [f_eq (n - t) (by omega)]
+  rw [f_eq (n - t)]
   have hs : n - t - 1 = n - 1 - t := by omega
   rw [hs]
   rfl
@@ -406,7 +370,6 @@ theorem target : ∀ n : ℕ, 1 ≤ n → (((row n).sum : ℕ) : ℤ) = A138137 
   rw [← row_sum n hn, ← totalParts_prev n hn, ← totalParts_new n] at h
   unfold A138137
   omega
-
 
 end F07B
 

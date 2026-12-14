@@ -1,6 +1,9 @@
 import OMAStatements.S_oeis_a222835
+set_option maxHeartbeats 4000000 in
+section
+set_option synthInstance.maxSize 1024 in
+section
 
--- Incumbent credited to @jleguina.
 
 namespace OMA.S_oeis_a222835
 
@@ -29,17 +32,13 @@ def k21 : ℕ := 363117796106554718157142168314236349537371476505775316754444434
 def k22 : ℕ := 1453180572104383707647412180116918515975124496976062754682669024068816994457294443800055214067695624
 def k23 : ℕ := 1453180572104342425933452383373689678342929360997651908905122366446052174673319941316071343567945728
 
-
 open PowerSeries Finset
-
 
 instance {R C K : ℕ} : DecidablePred (@RowMajorNew R C K) := fun x => by
   unfold RowMajorNew; infer_instance
 
-
 instance {R C K : ℕ} : DecidablePred (@Cond R C K) := fun x => by
   unfold Cond; infer_instance
-
 
 /-! ## Rows -/
 
@@ -101,10 +100,10 @@ lemma rowRgs_cons {C K : ℕ} (c : ℕ) (x : Fin K) (t : Fin C → Fin K) :
       have := x.isLt
       rcases H 0 ⟨c, by omega⟩ (by show c < (Matrix.vecCons x t 0).val; rw [Matrix.cons_val_zero]; omega)
         with h | ⟨j', hj', _⟩
-      · exact absurd h (lt_irrefl c)
-      · exact absurd hj' (Fin.not_lt_zero j')
+      · grind
+      · grind
     · rcases H j.succ u (by rwa [Matrix.cons_val_succ]) with h | ⟨j', hj', he⟩
-      · exact Or.inl (lt_max_of_lt_left h)
+      · grind
       · induction j' using Fin.cases with
         | zero =>
           rw [Matrix.cons_val_zero] at he
@@ -124,7 +123,7 @@ lemma rowRgs_cons {C K : ℕ} (c : ℕ) (x : Fin K) (t : Fin C → Fin K) :
       rcases H j u hu with h | ⟨j', hj', he⟩
       · rcases (by omega : u.val < c ∨ u.val < x.val ∨ u.val = x.val) with h | h | h
         · exact Or.inl h
-        · exact Or.inl (by omega)
+        · grind
         · exact Or.inr ⟨0, Fin.succ_pos j, by rw [Matrix.cons_val_zero]; exact Fin.ext h.symm⟩
       · exact Or.inr ⟨j'.succ, Fin.succ_lt_succ_iff.mpr hj', by rw [Matrix.cons_val_succ]; exact he⟩
 
@@ -160,18 +159,13 @@ lemma RGSfrom_one {C K : ℕ} (c : ℕ) (f : Fin 1 → Fin C → Fin K) : RGSfro
   · intro H j u hu
     rcases H 0 j u hu with h | ⟨i', j', hb, he⟩
     · exact Or.inl h
-    · right
-      have hi : i' = 0 := Fin.fin_one_eq_zero i'
-      subst hi
-      rcases hb with hb | ⟨_, hj⟩
-      · exact absurd hb (lt_irrefl _)
-      · exact ⟨j', hj, he⟩
+    · grind
   · intro H i j u hu
     have hi : i = 0 := Fin.fin_one_eq_zero i
     subst hi
     rcases H j u hu with h | ⟨j', hj, he⟩
     · exact Or.inl h
-    · exact Or.inr ⟨0, j', Or.inr ⟨rfl, hj⟩, he⟩
+    · grind
 
 lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1) → Fin C → Fin K) :
     RGSfrom c (Fin.cons r h : Fin (n + 2) → Fin C → Fin K) ↔
@@ -183,7 +177,7 @@ lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1
       · exact Or.inl h1
       · right
         rcases hb with hb | ⟨rfl, hj⟩
-        · exact absurd hb (Fin.not_lt_zero _)
+        · grind
         · exact ⟨j', hj, by simpa using he⟩
     · rcases H i.succ j u (by simpa using hu) with h1 | ⟨i', j', hb, he⟩
       · left
@@ -201,8 +195,8 @@ lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1
           right
           refine ⟨i'', j', ?_, by simpa using he⟩
           rcases hb with hb | ⟨hb, hj⟩
-          · exact Or.inl (Fin.succ_lt_succ_iff.mp hb)
-          · exact Or.inr ⟨Fin.succ_injective _ hb, hj⟩
+          · grind
+          · grind
   · rintro ⟨H0, H⟩ i j u hu
     induction i using Fin.cases with
     | zero =>
@@ -222,9 +216,8 @@ lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1
       · right
         refine ⟨i'.succ, j', ?_, by simpa using he⟩
         rcases hb with hb | ⟨rfl, hj⟩
-        · exact Or.inl (Fin.succ_lt_succ_iff.mpr hb)
-        · exact Or.inr ⟨rfl, hj⟩
-
+        · grind
+        · grind
 
 /-! ## Rows with the row above and the row below -/
 
@@ -276,7 +269,7 @@ lemma nextRow_cons_succ {n : ℕ} (r : Fin 5 → Fin 4) (h : Fin (n + 1) → Fin
   by_cases hk : k.val + 1 < n + 1
   · rw [dif_pos (by simp; omega), dif_pos hk]
     rfl
-  · rw [dif_neg (by simp; omega), dif_neg hk]
+  · grind
 
 lemma validFrom_cons {n : ℕ} (q : Option (Fin 5 → Fin 4)) (r : Fin 5 → Fin 4) (h : Fin (n + 1) → Fin 5 → Fin 4) :
     ValidFrom q (Fin.cons r h : Fin (n + 2) → Fin 5 → Fin 4) ↔
@@ -359,10 +352,8 @@ lemma W_succ (n : ℕ) (q : Option (Fin 5 → Fin 4)) (r : Fin 5 → Fin 4) (c :
       ext g
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
-      · rintro ⟨⟨_, hg⟩, h0⟩
-        exact ⟨hg.1, hg.2, h0⟩
-      · rintro ⟨hg, hR, h0⟩
-        exact ⟨⟨⟨hrc, by rw [h0]; exact hrs⟩, hg, hR⟩, h0⟩
+      · grind
+      · grind
     · rw [Finset.card_eq_zero]
       ext g
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
@@ -411,10 +402,7 @@ lemma RGSfrom_perm {R : ℕ} (c : ℕ) (σ : Equiv.Perm (Fin 4)) (h : FixFrom c 
       have h2 : u.val < (σ (g i j)).val := hu
       omega
     have hσv : σ (g i j) = g i j := h _ hv
-    have hu' : u < g i j := by
-      have h2 : u.val < (σ (g i j)).val := hu
-      rw [hσv] at h2
-      exact h2
+    have hu' : u < g i j := by grind
     rcases H i j u hu' with h1 | ⟨i', j', hb, he⟩
     · omega
     · right
@@ -487,58 +475,6 @@ lemma W_perm (σ : Equiv.Perm (Fin 4)) (c : ℕ) (hσ : FixFrom c σ) (n : ℕ) 
 /-- The swap of the values a and b, by cases (the kernel evaluates it faster than `Equiv.swap`). -/
 def swV (a b v : Fin 4) : Fin 4 := if v = a then b else if v = b then a else v
 
-/-- The pair (p, r) with the values p 0 and 0 exchanged in both rows when p 0 is below c. -/
-def ren (c : ℕ) (p r : Fin 5 → Fin 4) : (Fin 5 → Fin 4) × (Fin 5 → Fin 4) :=
-  if (p 0).val < c then (fun j => swV (p 0) 0 (p j), fun j => swV (p 0) 0 (r j)) else (p, r)
-
-lemma W_ren (n c : ℕ) (p r : Fin 5 → Fin 4) : W n (some (ren c p r).1) (ren c p r).2 c = W n (some p) r c := by
-  unfold ren
-  split_ifs with h
-  · have hσ : FixFrom c (Equiv.swap (p 0) 0) := by
-      intro v hv
-      apply Equiv.swap_apply_of_ne_of_ne
-      · intro e
-        rw [e] at hv
-        omega
-      · intro e
-        rw [e] at hv
-        simp at hv
-        omega
-    have e2 : ((fun j => swV (p 0) 0 (p j)), (fun j => swV (p 0) 0 (r j))) =
-        (mapRow (Equiv.swap (p 0) 0) p, mapRow (Equiv.swap (p 0) 0) r) := by
-      refine Prod.ext (funext fun j => ?_) (funext fun j => ?_) <;>
-        simp only [swV, mapRow, Equiv.swap_apply_def]
-    rw [e2]
-    exact W_perm _ c hσ n (some p) r
-  · rfl
-
-lemma ren_zero (c : ℕ) (p r : Fin 5 → Fin 4) (h : (p 0).val < c) : (ren c p r).1 0 = 0 := by
-  unfold ren
-  rw [if_pos h]
-  simp [swV]
-
-lemma ren_lt (c : ℕ) (p r : Fin 5 → Fin 4) (hp : ∀ j, (p j).val < c) : ∀ j, ((ren c p r).1 j).val < c := by
-  intro j
-  unfold ren
-  rw [if_pos (hp 0)]
-  show (swV (p 0) 0 (p j)).val < c
-  unfold swV
-  split_ifs with h1 h2
-  · show 0 < c
-    have := hp 0
-    omega
-  · exact hp 0
-  · exact hp j
-
-/-- `ren` applies one permutation to both rows. -/
-lemma ren_eq (c : ℕ) (p r : Fin 5 → Fin 4) :
-    ∃ σ : Equiv.Perm (Fin 4), ren c p r = (mapRow σ p, mapRow σ r) := by
-  unfold ren
-  split_ifs with h
-  · refine ⟨Equiv.swap (p 0) 0, Prod.ext (funext fun j => ?_) (funext fun j => ?_)⟩ <;>
-      simp only [swV, mapRow, Equiv.swap_apply_def]
-  · exact ⟨Equiv.refl _, rfl⟩
-
 /-! ## Renaming the row above in order of first occurrence
 
 `sigP c p` renames the values of the row above p that are below c in order of first occurrence (one
@@ -555,14 +491,7 @@ lemma sw_fix (c m : ℕ) (v : Fin 4) : FixFrom c (sw c m v) := by
   intro u hu
   unfold sw
   split_ifs with h
-  · rw [Equiv.swap_apply_of_ne_of_ne]
-    · intro e
-      rw [e] at hu
-      omega
-    · intro e
-      rw [e] at hu
-      simp at hu
-      omega
+  · grind
   · rfl
 
 lemma fixFrom_mul (c : ℕ) (σ τ : Equiv.Perm (Fin 4)) (hσ : FixFrom c σ) (hτ : FixFrom c τ) :
@@ -639,14 +568,6 @@ lemma W_renP (n c : ℕ) (p r : Fin 5 → Fin 4) :
     W n (some (renP c p r).1) (renP c p r).2 c = W n (some p) r c := by
   rw [renP_eq]
   exact W_perm _ c (sigP_fix c p) n (some p) r
-
-/-- The row above is renamed to itself. -/
-def isCanonP (c : ℕ) (p : Fin 5 → Fin 4) : Bool :=
-  decide (tauV c p (p 0) = p 0) &&
-    decide (tauV c p (p 1) = p 1) &&
-    decide (tauV c p (p 2) = p 2) &&
-    decide (tauV c p (p 3) = p 3) &&
-    decide (tauV c p (p 4) = p 4)
 
 lemma nextRow_eq {R : ℕ} (x : Fin R → Fin 5 → Fin 4) (i i' : Fin R) (h : i'.val = i.val + 1) :
     nextRow x i = some (x i') := by
@@ -813,7 +734,6 @@ def condB (q : Option (Fin 5 → Fin 4)) (r t : Fin 5 → Fin 4) : Bool :=
 def endB (q : Option (Fin 5 → Fin 4)) (r : Fin 5 → Fin 4) : Bool :=
   decide (r 0 ≠ r 2) && decide (r 1 ≠ r 3) && decide (r 2 ≠ r 4)
 
-
 lemma rgsB_iff (c : ℕ) (r : Fin 5 → Fin 4) : rowRgs c r ↔ rgsB c r = true := by
   have e : rowRgs c r ↔ rowRgs c ![r 0, r 1, r 2, r 3, r 4] := by rw [← row_eta r]
   rw [e, rowRgs_cons, rowRgs_cons, rowRgs_cons, rowRgs_cons, rowRgs_cons]
@@ -835,15 +755,9 @@ lemma hrow_iffC (r : Fin 5 → Fin 4) : hrow r ↔ (r 0 ≠ r 2 ∧ r 1 ≠ r 3 
   · intro h j j' hj
     have := j'.isLt
     rcases (by omega : j.val = 0 ∨ j.val = 1 ∨ j.val = 2) with e | e | e
-    · obtain rfl : j = 0 := Fin.ext (by show j.val = 0; omega)
-      obtain rfl : j' = 2 := Fin.ext (by show j'.val = 2; omega)
-      exact h.1
-    · obtain rfl : j = 1 := Fin.ext (by show j.val = 1; omega)
-      obtain rfl : j' = 3 := Fin.ext (by show j'.val = 3; omega)
-      exact h.2.1
-    · obtain rfl : j = 2 := Fin.ext (by show j.val = 2; omega)
-      obtain rfl : j' = 4 := Fin.ext (by show j'.val = 4; omega)
-      exact h.2.2
+    · grind
+    · grind
+    · grind
 
 lemma okBelow_iffC (r t : Fin 5 → Fin 4) :
     okBelow r (some t) ↔ (r 0 ≠ t 1 ∧ r 1 ≠ t 0 ∧ r 1 ≠ t 2 ∧ r 2 ≠ t 1 ∧ r 2 ≠ t 3 ∧ r 3 ≠ t 2 ∧ r 3 ≠ t 4 ∧ r 4 ≠ t 3) := by
@@ -855,31 +769,15 @@ lemma okBelow_iffC (r t : Fin 5 → Fin 4) :
     have := j'.isLt
     rcases hj with hj | hj
     · rcases (by omega : j.val = 0 ∨ j.val = 1 ∨ j.val = 2 ∨ j.val = 3) with e | e | e | e
-      · obtain rfl : j = 0 := Fin.ext (by show j.val = 0; omega)
-        obtain rfl : j' = 1 := Fin.ext (by show j'.val = 1; omega)
-        exact h.1
-      · obtain rfl : j = 1 := Fin.ext (by show j.val = 1; omega)
-        obtain rfl : j' = 2 := Fin.ext (by show j'.val = 2; omega)
-        exact h.2.2.1
-      · obtain rfl : j = 2 := Fin.ext (by show j.val = 2; omega)
-        obtain rfl : j' = 3 := Fin.ext (by show j'.val = 3; omega)
-        exact h.2.2.2.2.1
-      · obtain rfl : j = 3 := Fin.ext (by show j.val = 3; omega)
-        obtain rfl : j' = 4 := Fin.ext (by show j'.val = 4; omega)
-        exact h.2.2.2.2.2.2.1
+      · grind
+      · grind
+      · grind
+      · grind
     · rcases (by omega : j'.val = 0 ∨ j'.val = 1 ∨ j'.val = 2 ∨ j'.val = 3) with e | e | e | e
-      · obtain rfl : j' = 0 := Fin.ext (by show j'.val = 0; omega)
-        obtain rfl : j = 1 := Fin.ext (by show j.val = 1; omega)
-        exact h.2.1
-      · obtain rfl : j' = 1 := Fin.ext (by show j'.val = 1; omega)
-        obtain rfl : j = 2 := Fin.ext (by show j.val = 2; omega)
-        exact h.2.2.2.1
-      · obtain rfl : j' = 2 := Fin.ext (by show j'.val = 2; omega)
-        obtain rfl : j = 3 := Fin.ext (by show j.val = 3; omega)
-        exact h.2.2.2.2.2.1
-      · obtain rfl : j' = 3 := Fin.ext (by show j'.val = 3; omega)
-        obtain rfl : j = 4 := Fin.ext (by show j.val = 4; omega)
-        exact h.2.2.2.2.2.2.2
+      · grind
+      · grind
+      · grind
+      · grind
 
 lemma okTwo_iffC (p t : Fin 5 → Fin 4) : okTwo (some p) (some t) ↔ (p 0 ≠ t 0 ∧ p 1 ≠ t 1 ∧ p 2 ≠ t 2 ∧ p 3 ≠ t 3 ∧ p 4 ≠ t 4) := by
   constructor
@@ -942,7 +840,7 @@ lemma T_congr (g g' : Option (Fin 5 → Fin 4) → (Fin 5 → Fin 4) → ℕ →
     split_ifs with hs
     · exact h _ hs
     · rfl
-  · rw [if_neg hr, if_neg hr]
+  · grind
 
 /-- `T` with the sums over the cells of the row below cut as soon as a cell fails the condition. -/
 def Tp (g : Option (Fin 5 → Fin 4) → (Fin 5 → Fin 4) → ℕ → ℕ) (q : Option (Fin 5 → Fin 4)) (r : Fin 5 → Fin 4) (c : ℕ) : ℕ :=
@@ -979,7 +877,7 @@ lemma T_eq_Tp (g : Option (Fin 5 → Fin 4) → (Fin 5 → Fin 4) → ℕ → �
         simp [condB, h1]
     · rw [if_neg h0]
       simp [condB, h0]
-  · rw [if_neg hr, if_neg hr]
+  · grind
 
 /-- W(0) as a function. -/
 def W0f (q : Option (Fin 5 → Fin 4)) (r : Fin 5 → Fin 4) (c : ℕ) : ℕ :=
@@ -1086,8 +984,6 @@ private abbrev CheckCanonical (prev next : TransitionTable) : Prop :=
     ∀ y5 : Fin 4, dB1 p4 y5 = true →
     Tp prev (some ![p1, p2, p3, p4, p5]) ![y1, y2, y3, y4, y5] c.val = next (some ![p1, p2, p3, p4, p5]) ![y1, y2, y3, y4, y5] c.val
 
-set_option maxHeartbeats 4000000 in
-set_option synthInstance.maxSize 1024 in
 lemma checks_all :
     (∀ c : Fin 5, ∀ p1 : Fin 4, p1.val < c.val → ∀ p2 : Fin 4, p2.val < c.val → ∀ p3 : Fin 4, p3.val < c.val → ∀ p4 : Fin 4, p4.val < c.val → ∀ p5 : Fin 4, p5.val < c.val →
     (∀ j, ((renP c.val ![p1, p2, p3, p4, p5] ![p1, p2, p3, p4, p5]).1 j).val < c.val) ∧
@@ -1309,7 +1205,7 @@ lemma W_rec (n : ℕ) : ∀ (q : Option (Fin 5 → Fin 4)) (r : Fin 5 → Fin 4)
       split_ifs with hs
       · exact ih _ _ _ (newcB_le c hc r) (inv_next c q r _ hs) (fun h => by cases h)
       · simp
-    · rw [if_neg h, if_neg h, if_neg h, if_neg h] <;> simp
+    · grind
 
 lemma a_eq (n : ℕ) : a (n + 1) = ∑ r : Fin 5 → Fin 4, W (n) none r 0 := by
   unfold a W
@@ -1516,13 +1412,6 @@ theorem conjecture :
       48 * ((-1 + Complex.I) * ((-Complex.I) ^ n + Complex.I ^ (1 + n)) +
         (1 - (Real.sqrt 2 : ℂ)) ^ n + (1 + (Real.sqrt 2 : ℂ)) ^ n) :=
   ⟨gf, closed_form⟩
-
-/-- Controls: the entry's terms a(1..10), from the recurrence and the first values. -/
-theorem controls : a 1 = 19 ∧ a 2 = 384 ∧ a 3 = 648 ∧ a 4 = 1536 ∧ a 5 = 4032 ∧ a 6 = 9600 ∧ a 7 = 22848 ∧ a 8 = 55296 ∧ a 9 = 133824 ∧ a 10 = 322944 := by
-  have r0 := a_rec 0; have r1 := a_rec 1; have r2 := a_rec 2
-  have h1 := a_one; have h2 := a_two; have h3 := a_three; have h4 := a_four; have h5 := a_five; have h6 := a_six; have h7 := a_seven
-  norm_num at r0 r1 r2
-  omega
 
 end OMA.S_oeis_a222835
 

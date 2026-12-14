@@ -14,9 +14,7 @@ theorem sol (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [Inner
   classical
   -- the projection used at step n
   let Q : ℕ → E →L[𝕜] E := fun n => if Even n then G.starProjection else F.starProjection
-  have hQper' : ∀ n j, Q (n + 2 * j) = Q n := by
-    intro n j
-    simp [Q, Nat.even_add]
+  have hQper' : ∀ n j, Q (n + 2 * j) = Q n := by grind
   have hmem : ∀ n, (Even n → x n ∈ F) ∧ (¬ Even n → x n ∈ G) := by
     intro n
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
@@ -32,11 +30,8 @@ theorem sol (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [Inner
   have hstep : ∀ n, x (n + 1) = Q n (x n) := by
     intro n
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-    · simp only [Q, even_two_mul, if_true]
-      exact (hx k).1
-    · have : ¬ Even (2 * k + 1) := by simp
-      simp only [Q, this, if_false]
-      exact (hx k).2
+    · grind
+    · grind
   have hfix : ∀ n, Q (n + 1) (x n) = x n := by
     intro n
     by_cases he : Even n
@@ -49,15 +44,11 @@ theorem sol (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [Inner
   have hsa : ∀ n u v, ⟪Q n u, v⟫_𝕜 = ⟪u, Q n v⟫_𝕜 := by
     intro n u v
     simp only [Q]
-    split_ifs
-    · exact Submodule.inner_starProjection_left_eq_right _ _ _
-    · exact Submodule.inner_starProjection_left_eq_right _ _ _
+    split_ifs <;> exact Submodule.inner_starProjection_left_eq_right _ _ _
   have hidem : ∀ n u, Q n (Q n u) = Q n u := by
     intro n u
     simp only [Q]
-    split_ifs
-    · exact Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem _ _)
-    · exact Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem _ _)
+    split_ifs <;> exact Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem _ _)
   -- inner product identities
   have base : ∀ k, ⟪x k, x (k + 1)⟫_𝕜 = ⟪x (k + 1), x (k + 1)⟫_𝕜 := by
     intro k

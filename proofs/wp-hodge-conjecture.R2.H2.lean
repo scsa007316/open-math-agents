@@ -129,8 +129,6 @@ import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.Lattice
 
 /-
-Registered target: the ordinary support step H2 in the Hodge reduction R2 by @matthewalbert-tech.
-The four projector and algebraic-set lemmas from reduction R1 are due to @AnilAlapati.
 Real quantifier elimination is adapted from Forall (Astrio), with Lean FRO benchmark
 syntax and semantics. The donor NOTICE and Apache license follow the proof.
 -/
@@ -250,117 +248,9 @@ abbrev Coordinates (n : ℕ) := Fin (n + 1) → ℂ
 def projectivize {n : ℕ} (W : Submodule ℂ (Coordinates n)) : Set (HSpace n) :=
   {x | ∃ z : Coordinates n, z ∈ W ∧ z ≠ 0 ∧ projPt z = x}
 
-theorem projPt_mem_iff {n : ℕ} (W : Submodule ℂ (Coordinates n))
-    (z : Coordinates n) (hz : z ≠ 0) : projPt z ∈ projectivize W ↔ z ∈ W := by
-  constructor
-  · rintro ⟨w, hw, hw₀, he⟩
-    obtain ⟨a, _, ha⟩ := (projPt_eq_iff hz hw₀).mp he.symm
-    have e : z = a • w := funext ha
-    exact e.symm ▸ W.smul_mem a hw
-  · exact fun hw => ⟨z, hw, hz, rfl⟩
-
-/-- Values of any linear form are its dot product with the coordinate coefficients. -/
-theorem linear_expansion {n : ℕ} (f : Module.Dual ℂ (Coordinates n)) (z : Coordinates n) :
-    (∑ i, f (Pi.single i 1) * z i) = f z := by
-  classical
-  have h : z = ∑ i, z i • Pi.single i (1 : ℂ) := by
-    ext j
-    simp [Finset.sum_apply, Pi.single_apply]
-  conv_rhs => rw [h]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_smul, smul_eq_mul, mul_comm]
-
 noncomputable def equation {n : ℕ} (f : Module.Dual ℂ (Coordinates n)) :
     MvPolynomial (Fin (n + 1)) ℂ :=
   ∑ i, MvPolynomial.C (f (Pi.single i 1)) * MvPolynomial.X i
-
-theorem equation_homogeneous {n : ℕ} (f : Module.Dual ℂ (Coordinates n)) :
-    (equation f).IsHomogeneous 1 :=
-  MvPolynomial.IsHomogeneous.sum _ _ _ fun i _ =>
-    MvPolynomial.isHomogeneous_C_mul_X _ i
-
-theorem eval_equation {n : ℕ} (f : Module.Dual ℂ (Coordinates n)) (z : Coordinates n) :
-    MvPolynomial.eval z (equation f) = f z := by
-  simpa only [equation, map_sum, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
-    using linear_expansion f z
-
-/-- The common zero locus of the homogeneous linear forms annihilating W. -/
-theorem projAlg_projectivize {n : ℕ} (W : Submodule ℂ (Coordinates n)) :
-    ProjAlg n (projectivize W) := by
-  refine ⟨equation '' (W.dualAnnihilator : Set (Module.Dual ℂ (Coordinates n))), ?_, ?_⟩
-  · rintro _ ⟨f, _, rfl⟩
-    exact ⟨1, equation_homogeneous f⟩
-  · intro x
-    constructor
-    · rintro ⟨z, hzW, hz, hx⟩
-      refine ⟨z, hz, hx, ?_⟩
-      rintro _ ⟨f, hf, rfl⟩
-      exact (eval_equation f z).trans ((Submodule.mem_dualAnnihilator f).mp hf z hzW)
-    · rintro ⟨z, hz, hx, heqs⟩
-      refine ⟨z, ?_, hz, hx⟩
-      rw [← Subspace.dualAnnihilator_dualCoannihilator_eq (W := W)]
-      apply (Submodule.mem_dualCoannihilator z).mpr
-      intro f hf
-      exact (eval_equation f z).symm.trans (heqs _ ⟨f, hf, rfl⟩)
-
-private noncomputable def rowMap {n k : ℕ} (L : Fin (k + 1) → Coordinates n) :
-    Coordinates n →ₗ[ℂ] (Fin (k + 1) → ℂ) where
-  toFun z j := ∑ i, L j i * z i
-  map_add' u v := by
-    funext j
-    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
-  map_smul' a z := by
-    funext j
-    change (∑ i, L j i * (a * z i)) = a * ∑ i, L j i * z i
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => mul_left_comm _ _ _
-
-theorem rank_le_of_small {n k : ℕ} (W : Submodule ℂ (Coordinates n))
-    (h : SmallSupport n k (projectivize W)) : Module.finrank ℂ W ≤ k + 1 := by
-  obtain ⟨L, hL⟩ := h.2
-  let F := (rowMap L).comp W.subtype
-  have inj : Function.Injective F := by
-    intro u v huv
-    apply sub_eq_zero.mp
-    by_contra hne
-    have nz : ((u - v : W) : Coordinates n) ≠ 0 := fun he => hne (Subtype.ext he)
-    obtain ⟨j, hj⟩ := hL _ nz ((projPt_mem_iff W _ nz).mpr (u - v).property)
-    have zero : F (u - v) = 0 := by rw [map_sub, huv, sub_self]
-    exact hj (congrFun zero j)
-  simpa only [Module.finrank_fin_fun] using LinearMap.finrank_le_finrank_of_injective inj
-
-theorem small_of_rank_le {n k : ℕ} (W : Submodule ℂ (Coordinates n))
-    (hr : Module.finrank ℂ W ≤ k + 1) : SmallSupport n k (projectivize W) := by
-  classical
-  let r := Module.finrank ℂ W
-  let e : W ≃ₗ[ℂ] (Fin r → ℂ) :=
-    LinearEquiv.ofFinrankEq _ _ (by rw [Module.finrank_fin_fun])
-  let localRow (i : Fin r) : Module.Dual ℂ W := (LinearMap.proj i).comp e.toLinearMap
-  let row (j : Fin (k + 1)) : Module.Dual ℂ (Coordinates n) :=
-    if h : j.val < r then Subspace.dualLift W (localRow ⟨j.val, h⟩) else 0
-  refine ⟨projAlg_projectivize W, fun j i => row j (Pi.single i 1), ?_⟩
-  intro z hz hzP
-  let w : W := ⟨z, (projPt_mem_iff W z hz).mp hzP⟩
-  have ew : e w ≠ 0 := by
-    intro he
-    have hw : w = 0 := e.injective (he.trans e.map_zero.symm)
-    exact hz (congrArg Subtype.val hw)
-  obtain ⟨i, hi⟩ : ∃ i : Fin r, e w i ≠ 0 := by
-    by_contra! he
-    exact ew (funext he)
-  let j : Fin (k + 1) := ⟨i.val, lt_of_lt_of_le i.isLt hr⟩
-  refine ⟨j, ?_⟩
-  rw [linear_expansion (row j) z]
-  have erow : row j = Subspace.dualLift W (localRow i) := dif_pos i.isLt
-  rw [erow]
-  change Subspace.dualLift W (localRow i) (w : Coordinates n) ≠ 0
-  rw [Subspace.dualLift_of_subtype]
-  exact hi
-
-theorem smallSupport_iff_finrank {n k : ℕ} (W : Submodule ℂ (Coordinates n)) :
-    SmallSupport n k (projectivize W) ↔ Module.finrank ℂ W ≤ k + 1 :=
-  ⟨rank_le_of_small W, small_of_rank_le W⟩
 
 end W863LinearPlanes
 
@@ -382,86 +272,15 @@ theorem dim_succ (a b : ℕ) : dim a b + 1 = (a + 1) * (b + 1) := by
 def index (a b : ℕ) : Fin (a + 1) × Fin (b + 1) ≃ Fin (dim a b + 1) :=
   finProdFinEquiv.trans (finCongr (dim_succ a b).symm)
 
-noncomputable def tensor {a b : ℕ} (z : Coordinates a) (w : Coordinates b) : Coordinates (dim a b) :=
-  fun k => z ((index a b).symm k).1 * w ((index a b).symm k).2
-
-theorem tensor_apply {a b : ℕ} (z : Coordinates a) (w : Coordinates b)
-    (i : Fin (a + 1)) (j : Fin (b + 1)) : tensor z w (index a b (i, j)) = z i * w j := by
-  simp only [tensor, Equiv.symm_apply_apply]
-
-theorem tensor_ne_zero {a b : ℕ} {z : Coordinates a} {w : Coordinates b}
-    (hz : z ≠ 0) (hw : w ≠ 0) : tensor z w ≠ 0 := by
-  obtain ⟨i, hi⟩ : ∃ i, z i ≠ 0 := by
-    by_contra! h
-    exact hz (funext h)
-  obtain ⟨j, hj⟩ : ∃ j, w j ≠ 0 := by
-    by_contra! h
-    exact hw (funext h)
-  intro h
-  apply mul_ne_zero hi hj
-  exact (tensor_apply z w i j).symm.trans (congrFun h (index a b (i, j)))
-
 noncomputable def matrixTensor {a b : ℕ} (M : HSpace a) (N : HSpace b) : HSpace (dim a b) :=
   fun p => M (((index a b).symm p.1).1, ((index a b).symm p.2).1) *
     N (((index a b).symm p.1).2, ((index a b).symm p.2).2)
-
-theorem tensor_norm {a b : ℕ} (z : Coordinates a) (w : Coordinates b) :
-    (∑ k, tensor z w k * star (tensor z w k)) =
-      (∑ i, z i * star (z i)) * ∑ j, w j * star (w j) := by
-  calc
-    _ = ∑ p : Fin (a + 1) × Fin (b + 1),
-        (z p.1 * w p.2) * star (z p.1 * w p.2) :=
-      (index a b).symm.sum_comp _
-    _ = _ := by
-      rw [Fintype.sum_prod_type, Fintype.sum_mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [star_mul]
-      ring
-
-/-- The Segre product of projector matrices is exactly the projector of the tensor vector. -/
-theorem projPt_tensor {a b : ℕ} (z : Coordinates a) (w : Coordinates b) :
-    projPt (tensor z w) = matrixTensor (projPt z) (projPt w) := by
-  funext p
-  change tensor z w p.1 * star (tensor z w p.2) / (∑ k, tensor z w k * star (tensor z w k)) = _
-  rw [tensor_norm]
-  simp only [projPt, matrixTensor, tensor, star_mul, div_eq_mul_inv, mul_inv_rev]
-  ring
 
 noncomputable def trace {n : ℕ} (M : HSpace n) : ℂ := ∑ i, M (i, i)
 
 theorem trace_projPt {n : ℕ} {z : Coordinates n} (hz : z ≠ 0) : trace (projPt z) = 1 := by
   unfold trace projPt
   rw [← Finset.sum_div, div_self (sum_mul_star_ne_zero hz)]
-
-/-- Trace out the second factor. -/
-noncomputable def leftTrace (a b : ℕ) (M : HSpace (dim a b)) : HSpace a :=
-  fun p => ∑ j, M (index a b (p.1, j), index a b (p.2, j))
-
-/-- Trace out the first factor. -/
-noncomputable def rightTrace (a b : ℕ) (M : HSpace (dim a b)) : HSpace b :=
-  fun p => ∑ i, M (index a b (i, p.1), index a b (i, p.2))
-
-theorem leftTrace_matrixTensor {a b : ℕ} (M : HSpace a) (N : HSpace b)
-    (hN : trace N = 1) : leftTrace a b (matrixTensor M N) = M := by
-  funext p
-  simp only [leftTrace, matrixTensor, Equiv.symm_apply_apply, ← Finset.mul_sum]
-  change M p * trace N = M p
-  rw [hN, mul_one]
-
-theorem rightTrace_matrixTensor {a b : ℕ} (M : HSpace a) (N : HSpace b)
-    (hM : trace M = 1) : rightTrace a b (matrixTensor M N) = N := by
-  funext p
-  simp only [rightTrace, matrixTensor, Equiv.symm_apply_apply, ← Finset.sum_mul]
-  change trace M * N p = N p
-  rw [hM, one_mul]
-
-theorem trace_projectivize {n : ℕ} (W : Submodule ℂ (Coordinates n)) (M : projectivize W) :
-    trace M.val = 1 := by
-  obtain ⟨z, _, hz, hM⟩ := M.property
-  exact hM ▸ trace_projPt hz
 
 end W863SegreCalculus
 
@@ -485,52 +304,7 @@ theorem image_mono {X X' : Set (HSpace a)} {Y Y' : Set (HSpace b)}
   rintro _ ⟨x, hX, y, hY, rfl⟩
   exact ⟨x, hx hX, y, hy hY, rfl⟩
 
-theorem continuous_matrixTensor :
-    Continuous (fun p : HSpace a × HSpace b => matrixTensor p.1 p.2) :=
-  continuous_pi fun i =>
-    ((continuous_apply (((index a b).symm i.1).1, ((index a b).symm i.2).1)).comp continuous_fst).mul
-      ((continuous_apply (((index a b).symm i.1).2, ((index a b).symm i.2).2)).comp continuous_snd)
-
-theorem continuous_leftTrace : Continuous (leftTrace a b) :=
-  continuous_pi fun p => continuous_finsetSum Finset.univ fun j _ =>
-    continuous_apply (index a b (p.1, j), index a b (p.2, j))
-
-theorem continuous_rightTrace : Continuous (rightTrace a b) :=
-  continuous_pi fun p => continuous_finsetSum Finset.univ fun i _ =>
-    continuous_apply (index a b (i, p.1), index a b (i, p.2))
-
 variable (X : Set (HSpace a)) (Y : Set (HSpace b))
-
-theorem traces_of_mem (hX : ∀ x ∈ X, trace x = 1) (hY : ∀ y ∈ Y, trace y = 1)
-    {M : HSpace (dim a b)} (h : M ∈ image X Y) :
-    leftTrace a b M ∈ X ∧ rightTrace a b M ∈ Y ∧
-      matrixTensor (leftTrace a b M) (rightTrace a b M) = M := by
-  obtain ⟨x, hx, y, hy, rfl⟩ := h
-  rw [leftTrace_matrixTensor _ _ (hY y hy), rightTrace_matrixTensor _ _ (hX x hx)]
-  exact ⟨hx, hy, rfl⟩
-
-/-- Partial traces give the inverse homeomorphism on the Segre image. -/
-noncomputable def homeomorph (hX : ∀ x ∈ X, trace x = 1) (hY : ∀ y ∈ Y, trace y = 1) :
-    (X × Y) ≃ₜ image X Y where
-  toFun p := ⟨matrixTensor p.1.val p.2.val, p.1.val, p.1.property, p.2.val, p.2.property, rfl⟩
-  invFun M :=
-    (⟨leftTrace a b M.val, (traces_of_mem X Y hX hY M.property).1⟩,
-     ⟨rightTrace a b M.val, (traces_of_mem X Y hX hY M.property).2.1⟩)
-  left_inv p := Prod.ext (Subtype.ext (leftTrace_matrixTensor _ _ (hY _ p.2.property)))
-    (Subtype.ext (rightTrace_matrixTensor _ _ (hX _ p.1.property)))
-  right_inv M := Subtype.ext (traces_of_mem X Y hX hY M.property).2.2
-  continuous_toFun := (continuous_matrixTensor.comp
-    ((continuous_subtype_val.comp continuous_fst).prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk
-      (fun p => ⟨p.1.val, p.1.property, p.2.val, p.2.property, rfl⟩)
-  continuous_invFun := ((continuous_leftTrace.comp continuous_subtype_val).subtype_mk
-    (fun M => (traces_of_mem X Y hX hY M.property).1)).prodMk
-    ((continuous_rightTrace.comp continuous_subtype_val).subtype_mk
-      (fun M => (traces_of_mem X Y hX hY M.property).2.1))
-
-noncomputable def projectiveHomeomorph (W : Submodule ℂ (Coordinates a)) (V : Submodule ℂ (Coordinates b)) :
-    (projectivize W × projectivize V) ≃ₜ image (projectivize W) (projectivize V) :=
-  homeomorph _ _ (fun x hx => trace_projectivize W ⟨x, hx⟩)
-    (fun y hy => trace_projectivize V ⟨y, hy⟩)
 
 end W863SegreProduct
 
@@ -552,65 +326,6 @@ def entry (u : Coordinates (dim a b)) (i : Fin (a + 1)) (j : Fin (b + 1)) : ℂ 
 def col (u : Coordinates (dim a b)) (j : Fin (b + 1)) : Coordinates a := fun i => entry u i j
 
 def row (u : Coordinates (dim a b)) (i : Fin (a + 1)) : Coordinates b := fun j => entry u i j
-
-def rankOneEquations (u : Coordinates (dim a b)) : Prop :=
-  ∀ (i i' : Fin (a + 1)) (j j' : Fin (b + 1)),
-    entry u i j * entry u i' j' = entry u i j' * entry u i' j
-
-theorem tensor_minor (z : Coordinates a) (w : Coordinates b) : rankOneEquations (tensor z w) := by
-  intro i i' j j'
-  simp only [entry, tensor_apply]
-  ring
-
-theorem tensor_col (z : Coordinates a) (w : Coordinates b) (j : Fin (b + 1)) :
-    col (tensor z w) j = w j • z := by
-  funext i
-  exact (tensor_apply z w i j).trans (mul_comm _ _)
-
-theorem tensor_row (z : Coordinates a) (w : Coordinates b) (i : Fin (a + 1)) :
-    row (tensor z w) i = z i • w :=
-  funext (tensor_apply z w i)
-
-theorem exists_pivot (u : Coordinates (dim a b)) (hu : u ≠ 0) :
-    ∃ (i : Fin (a + 1)) (j : Fin (b + 1)), entry u i j ≠ 0 := by
-  by_contra! h
-  apply hu
-  funext k
-  obtain ⟨⟨i, j⟩, rfl⟩ := (index a b).surjective k
-  exact h i j
-
-theorem factors_iff (W : Submodule ℂ (Coordinates a)) (V : Submodule ℂ (Coordinates b))
-    (u : Coordinates (dim a b)) (hu : u ≠ 0) :
-    (∃ z ∈ W, z ≠ 0 ∧ ∃ w ∈ V, w ≠ 0 ∧ tensor z w = u) ↔
-      rankOneEquations u ∧ (∀ j, col u j ∈ W) ∧ ∀ i, row u i ∈ V := by
-  constructor
-  · rintro ⟨z, hzW, _, w, hwV, _, rfl⟩
-    refine ⟨tensor_minor z w, fun j => ?_, fun i => ?_⟩
-    · rw [tensor_col]
-      exact W.smul_mem _ hzW
-    · rw [tensor_row]
-      exact V.smul_mem _ hwV
-  · rintro ⟨hm, hW, hV⟩
-    obtain ⟨i₀, j₀, h₀⟩ := exists_pivot u hu
-    let q := entry u i₀ j₀
-    let z := col u j₀
-    let w := q⁻¹ • row u i₀
-    have hz : z ≠ 0 := fun he => h₀ (congrFun he i₀)
-    have tensor_eq : tensor z w = u := by
-      funext k
-      obtain ⟨⟨i, j⟩, rfl⟩ := (index a b).surjective k
-      rw [tensor_apply]
-      change entry u i j₀ * (q⁻¹ * entry u i₀ j) = entry u i j
-      calc
-        _ = (entry u i j₀ * entry u i₀ j) / q := by rw [div_eq_mul_inv]; ring
-        _ = _ := (div_eq_iff h₀).mpr (hm i i₀ j j₀).symm
-    have hw : w ≠ 0 := by
-      intro he
-      apply hu
-      rw [← tensor_eq, he]
-      funext k
-      simp [tensor]
-    exact ⟨z, hW j₀, hz, w, V.smul_mem _ (hV i₀), hw, tensor_eq⟩
 
 end W863SegreFactors
 
@@ -638,83 +353,11 @@ noncomputable def colPoly (f : Module.Dual ℂ (Coordinates a)) (j : Fin (b + 1)
 noncomputable def rowPoly (f : Module.Dual ℂ (Coordinates b)) (i : Fin (a + 1)) : PolynomialRing a b :=
   ∑ j, MvPolynomial.C (f (Pi.single j 1)) * MvPolynomial.X (index a b (i, j))
 
-theorem minor_homogeneous (i i' : Fin (a + 1)) (j j' : Fin (b + 1)) :
-    (minorPoly i i' j j').IsHomogeneous 2 :=
-  ((MvPolynomial.isHomogeneous_X ℂ _).mul (MvPolynomial.isHomogeneous_X ℂ _)).sub
-    ((MvPolynomial.isHomogeneous_X ℂ _).mul (MvPolynomial.isHomogeneous_X ℂ _))
-
-theorem col_homogeneous (f : Module.Dual ℂ (Coordinates a)) (j : Fin (b + 1)) :
-    (colPoly f j).IsHomogeneous 1 :=
-  MvPolynomial.IsHomogeneous.sum _ _ _ fun _ _ => MvPolynomial.isHomogeneous_C_mul_X _ _
-
-theorem row_homogeneous (f : Module.Dual ℂ (Coordinates b)) (i : Fin (a + 1)) :
-    (rowPoly f i).IsHomogeneous 1 :=
-  MvPolynomial.IsHomogeneous.sum _ _ _ fun _ _ => MvPolynomial.isHomogeneous_C_mul_X _ _
-
-theorem eval_minor (u : Coordinates (dim a b)) (i i' : Fin (a + 1)) (j j' : Fin (b + 1)) :
-    MvPolynomial.eval u (minorPoly i i' j j') =
-      entry u i j * entry u i' j' - entry u i j' * entry u i' j := by
-  simp only [minorPoly, map_sub, map_mul, MvPolynomial.eval_X, entry]
-
-theorem eval_col (u : Coordinates (dim a b)) (f : Module.Dual ℂ (Coordinates a)) (j : Fin (b + 1)) :
-    MvPolynomial.eval u (colPoly f j) = f (col u j) := by
-  simpa only [colPoly, map_sum, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, col, entry]
-    using linear_expansion f (col u j)
-
-theorem eval_row (u : Coordinates (dim a b)) (f : Module.Dual ℂ (Coordinates b)) (i : Fin (a + 1)) :
-    MvPolynomial.eval u (rowPoly f i) = f (row u i) := by
-  simpa only [rowPoly, map_sum, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, row, entry]
-    using linear_expansion f (row u i)
-
 def equations (W : Submodule ℂ (Coordinates a)) (V : Submodule ℂ (Coordinates b)) :
     Set (PolynomialRing a b) :=
   {q | (∃ i i' j j', q = minorPoly i i' j j') ∨
     (∃ f ∈ W.dualAnnihilator, ∃ j, q = colPoly f j) ∨
       ∃ g ∈ V.dualAnnihilator, ∃ i, q = rowPoly g i}
-
-theorem eval_all_iff (W : Submodule ℂ (Coordinates a)) (V : Submodule ℂ (Coordinates b))
-    (u : Coordinates (dim a b)) :
-    (∀ q ∈ equations W V, MvPolynomial.eval u q = 0) ↔
-      rankOneEquations u ∧ (∀ j, col u j ∈ W) ∧ ∀ i, row u i ∈ V := by
-  constructor
-  · intro h
-    refine ⟨fun i i' j j' => ?_, fun j => ?_, fun i => ?_⟩
-    · apply sub_eq_zero.mp
-      exact (eval_minor u i i' j j').symm.trans (h _ (Or.inl ⟨i, i', j, j', rfl⟩))
-    · rw [← Subspace.dualAnnihilator_dualCoannihilator_eq (W := W)]
-      apply (Submodule.mem_dualCoannihilator _).mpr
-      intro f hf
-      exact (eval_col u f j).symm.trans (h _ (Or.inr (Or.inl ⟨f, hf, j, rfl⟩)))
-    · rw [← Subspace.dualAnnihilator_dualCoannihilator_eq (W := V)]
-      apply (Submodule.mem_dualCoannihilator _).mpr
-      intro f hf
-      exact (eval_row u f i).symm.trans (h _ (Or.inr (Or.inr ⟨f, hf, i, rfl⟩)))
-  · rintro ⟨hm, hw, hv⟩ q (⟨i, i', j, j', rfl⟩ | ⟨f, hf, j, rfl⟩ | ⟨f, hf, i, rfl⟩)
-    · exact (eval_minor u i i' j j').trans (sub_eq_zero.mpr (hm i i' j j'))
-    · exact (eval_col u f j).trans ((Submodule.mem_dualAnnihilator f).mp hf _ (hw j))
-    · exact (eval_row u f i).trans ((Submodule.mem_dualAnnihilator f).mp hf _ (hv i))
-
-/-- The Segre product of any two projective linear subspaces is projectively algebraic. -/
-theorem projAlg_image (W : Submodule ℂ (Coordinates a)) (V : Submodule ℂ (Coordinates b)) :
-    ProjAlg (dim a b) (W863SegreProduct.image (projectivize W) (projectivize V)) := by
-  refine ⟨equations W V, ?_, ?_⟩
-  · rintro q (⟨i, i', j, j', rfl⟩ | ⟨f, _, j, rfl⟩ | ⟨f, _, i, rfl⟩)
-    · exact ⟨2, minor_homogeneous i i' j j'⟩
-    · exact ⟨1, col_homogeneous f j⟩
-    · exact ⟨1, row_homogeneous f i⟩
-  · intro M
-    constructor
-    · rintro ⟨x, ⟨z, hzW, hz, hx⟩, y, ⟨w, hwV, hw, hy⟩, hM⟩
-      subst x
-      subst y
-      refine ⟨tensor z w, tensor_ne_zero hz hw, (projPt_tensor z w).trans hM, ?_⟩
-      exact (eval_all_iff W V _).mpr
-        ((factors_iff W V _ (tensor_ne_zero hz hw)).mp ⟨z, hzW, hz, w, hwV, hw, rfl⟩)
-    · rintro ⟨u, hu, hM, hE⟩
-      obtain ⟨z, hzW, hz, w, hwV, hw, he⟩ :=
-        (factors_iff W V u hu).mpr ((eval_all_iff W V u).mp hE)
-      refine ⟨projPt z, ⟨z, hzW, hz, rfl⟩, projPt w, ⟨w, hwV, hw, rfl⟩, ?_⟩
-      exact (projPt_tensor z w).symm.trans ((congrArg projPt he).trans hM)
 
 end W863SegreEquations
 
@@ -722,116 +365,6 @@ end W863SegreEquations
 /- An explicit family of s+t+1 linear forms detects each nonzero Segre tensor
 if s+1 forms and t+1 forms detect its respective factors. The coefficient of
 the product of the two first nonzero evaluations cannot cancel. -/
-
-namespace W863SegreAvoidance
-
-open OMA.S_wp_hodge_conjecture OMA.R_wp_hodge_conjecture_R1
-open W863LinearPlanes W863SegreCalculus W863SegreProduct
-open scoped BigOperators
-
-noncomputable def dot {n : ℕ} (l z : Coordinates n) : ℂ := ∑ i, l i * z i
-
-theorem dot_eq_sum {n : ℕ} (l z : Coordinates n) : dot l z = ∑ i, l i * z i := rfl
-
-theorem dot_tensor {a b : ℕ} (l z : Coordinates a) (m w : Coordinates b) :
-    dot (tensor l m) (tensor z w) = dot l z * dot m w := by
-  calc
-    _ = ∑ p : Fin (a + 1) × Fin (b + 1), (l p.1 * m p.2) * (z p.1 * w p.2) :=
-      (index a b).symm.sum_comp _
-    _ = _ := by
-      rw [Fintype.sum_prod_type, dot_eq_sum, dot_eq_sum, Fintype.sum_mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Finset.sum_congr rfl
-      intro j _
-      ring
-
-theorem dot_sum {n : ℕ} {ι : Type*} (S : Finset ι) (L : ι → Coordinates n) (z : Coordinates n) :
-    dot (∑ p ∈ S, L p) z = ∑ p ∈ S, dot (L p) z := by
-  simp only [dot, Finset.sum_apply, Finset.sum_mul]
-  exact Finset.sum_comm
-
-theorem dot_scaled {n : ℕ} (l u v : Coordinates n) (α : ℂ)
-    (h : ∀ i, u i = α * v i) : dot l u = α * dot l v := by
-  unfold dot
-  rw [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => (congrArg (fun x => l i * x) (h i)).trans (mul_left_comm _ _ _)
-
-theorem exists_first {n : ℕ} (x : Coordinates n) (hn : ∃ i, x i ≠ 0) :
-    ∃ i, x i ≠ 0 ∧ ∀ h, h < i → x h = 0 := by
-  classical
-  let S := Finset.univ.filter (fun i => x i ≠ 0)
-  obtain ⟨j, hj⟩ := hn
-  have hS : S.Nonempty := ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
-  refine ⟨S.min' hS, (Finset.mem_filter.mp (S.min'_mem hS)).2, ?_⟩
-  intro h hh
-  by_contra hz
-  exact (not_le_of_gt hh) (S.min'_le h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩))
-
-noncomputable def mixedRow {a b s t : ℕ} (L : Fin (s + 1) → Coordinates a)
-    (R : Fin (t + 1) → Coordinates b) (d : ℕ) : Coordinates (dim a b) :=
-  ∑ p ∈ (Finset.univ.filter fun p : Fin (s + 1) × Fin (t + 1) => p.1.val + p.2.val = d),
-    tensor (L p.1) (R p.2)
-
-/-- All terms except the pivot pair vanish in the lowest possibly nonzero convolution row. -/
-theorem lowest_row {a b s t : ℕ} (L : Fin (s + 1) → Coordinates a)
-    (R : Fin (t + 1) → Coordinates b) (z : Coordinates a) (w : Coordinates b)
-    (i : Fin (s + 1)) (j : Fin (t + 1))
-    (hi : ∀ h, h < i → dot (L h) z = 0) (hj : ∀ h, h < j → dot (R h) w = 0) :
-    dot (mixedRow L R (i.val + j.val)) (tensor z w) = dot (L i) z * dot (R j) w := by
-  classical
-  rw [mixedRow, dot_sum]
-  simp_rw [dot_tensor]
-  apply Finset.sum_eq_single (i, j)
-  · rintro ⟨p, q⟩ hp hne
-    have he := (Finset.mem_filter.mp hp).2
-    change p.val + q.val = i.val + j.val at he
-    by_cases hpi : p < i
-    · rw [hi p hpi, zero_mul]
-    · have hqj : q < j := by
-        by_contra hq
-        have ep : p = i := Fin.ext (by omega)
-        have eq : q = j := Fin.ext (by omega)
-        exact hne (Prod.ext ep eq)
-      rw [hj q hqj, mul_zero]
-  · intro h
-    exact (h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)).elim
-
-/-- The pulled back detection rows, convolved to s+t+1 rows, witness the registered
-hyperplane avoidance for the Segre image. Algebraicity of the image is supplied
-separately, so this works for any factors for which it has been proved. -/
-theorem small_image {a b s t : ℕ} {X : Set (HSpace a)} {Y : Set (HSpace b)}
-    (hX : SmallSupport a s X) (hY : SmallSupport b t Y)
-    (hAlg : ProjAlg (dim a b) (image X Y)) :
-    SmallSupport (dim a b) (s + t) (image X Y) := by
-  obtain ⟨LX, hLX⟩ := hX.2
-  obtain ⟨LY, hLY⟩ := hY.2
-  refine ⟨hAlg, fun d => mixedRow LX LY d.val, ?_⟩
-  intro u hu huI
-  obtain ⟨x, hx, y, hy, he⟩ := huI
-  obtain ⟨_, _, EX⟩ := hX.1
-  obtain ⟨_, _, EY⟩ := hY.1
-  obtain ⟨z, hz, hzx, _⟩ := (EX x).mp hx
-  obtain ⟨w, hw, hwy, _⟩ := (EY y).mp hy
-  subst x
-  subst y
-  have hproj : projPt u = projPt (tensor z w) := he.symm.trans (projPt_tensor z w).symm
-  obtain ⟨α, hα, hscale⟩ := (projPt_eq_iff hu (tensor_ne_zero hz hw)).mp hproj
-  obtain ⟨i, hi, hi₀⟩ := exists_first (fun k => dot (LX k) z) (hLX z hz hx)
-  obtain ⟨j, hj, hj₀⟩ := exists_first (fun k => dot (LY k) w) (hLY w hw hy)
-  refine ⟨⟨i.val + j.val, by have h₁ := i.isLt; have h₂ := j.isLt; omega⟩, ?_⟩
-  change dot (mixedRow LX LY (i.val + j.val)) u ≠ 0
-  rw [dot_scaled _ _ _ α hscale, lowest_row LX LY z w i j hi₀ hj₀]
-  exact mul_ne_zero hα (mul_ne_zero hi hj)
-
-/-- Projective products of arbitrary linear spaces of ranks at most s+1 and t+1
-have small support of parameter s+t in the registered ambient space. -/
-theorem small_linear_product {a b s t : ℕ} (W : Submodule ℂ (Coordinates a)) (V : Submodule ℂ (Coordinates b))
-    (hW : Module.finrank ℂ W ≤ s + 1) (hV : Module.finrank ℂ V ≤ t + 1) :
-    SmallSupport (dim a b) (s + t) (image (projectivize W) (projectivize V)) :=
-  small_image (small_of_rank_le W hW) (small_of_rank_le V hV) (W863SegreEquations.projAlg_image W V)
-
-end W863SegreAvoidance
 
 -- W863SegreClosed
 /- The Segre product preserves the registered projectively algebraic sets and
@@ -864,77 +397,10 @@ theorem eval_smul {ι : Type*} {p : MvPolynomial ι ℂ} {d : ℕ}
 noncomputable def columnEquation (j : Fin (b + 1)) (p : MvPolynomial (Fin (a + 1)) ℂ) :
     PolynomialRing a b := MvPolynomial.rename (fun i => index a b (i, j)) p
 
-noncomputable def rowEquation (i : Fin (a + 1)) (p : MvPolynomial (Fin (b + 1)) ℂ) :
-    PolynomialRing a b := MvPolynomial.rename (fun j => index a b (i, j)) p
-
 theorem eval_column (u : Coordinates (dim a b)) (j : Fin (b + 1))
     (p : MvPolynomial (Fin (a + 1)) ℂ) :
     MvPolynomial.eval u (columnEquation j p) = MvPolynomial.eval (col u j) p :=
   MvPolynomial.eval_rename _ _ _
-
-theorem eval_rowEquation (u : Coordinates (dim a b)) (i : Fin (a + 1))
-    (p : MvPolynomial (Fin (b + 1)) ℂ) :
-    MvPolynomial.eval u (rowEquation i p) = MvPolynomial.eval (row u i) p :=
-  MvPolynomial.eval_rename _ _ _
-
-def productEquations (A : Set (MvPolynomial (Fin (a + 1)) ℂ))
-    (B : Set (MvPolynomial (Fin (b + 1)) ℂ)) : Set (PolynomialRing a b) :=
-  {q | (∃ i i' j j', q = minorPoly i i' j j') ∨
-    (∃ p ∈ A, ∃ j, q = columnEquation j p) ∨ ∃ p ∈ B, ∃ i, q = rowEquation i p}
-
-/-- Arbitrary projectively algebraic sets have projectively algebraic Segre image. -/
-theorem projAlg_product {X : Set (HSpace a)} {Y : Set (HSpace b)}
-    (hX : ProjAlg a X) (hY : ProjAlg b Y) : ProjAlg (dim a b) (image X Y) := by
-  obtain ⟨A, hA, sA⟩ := hX
-  obtain ⟨B, hB, sB⟩ := hY
-  refine ⟨productEquations A B, ?_, ?_⟩
-  · rintro q (⟨i, i', j, j', rfl⟩ | ⟨p, hp, j, rfl⟩ | ⟨p, hp, i, rfl⟩)
-    · exact ⟨2, minor_homogeneous i i' j j'⟩
-    · obtain ⟨d, hd⟩ := hA p hp
-      exact ⟨d, hd.rename_isHomogeneous⟩
-    · obtain ⟨d, hd⟩ := hB p hp
-      exact ⟨d, hd.rename_isHomogeneous⟩
-  · intro M
-    constructor
-    · rintro ⟨x, hx, y, hy, hM⟩
-      obtain ⟨z, hz, rfl, hAz⟩ := (sA x).mp hx
-      obtain ⟨w, hw, rfl, hBw⟩ := (sB y).mp hy
-      refine ⟨tensor z w, tensor_ne_zero hz hw, (projPt_tensor z w).trans hM, ?_⟩
-      rintro q (⟨i, i', j, j', rfl⟩ | ⟨p, hp, j, rfl⟩ | ⟨p, hp, i, rfl⟩)
-      · exact (eval_minor _ i i' j j').trans (sub_eq_zero.mpr (tensor_minor z w i i' j j'))
-      · obtain ⟨d, hd⟩ := hA p hp
-        rw [eval_column, tensor_col, eval_smul hd, hAz p hp, mul_zero]
-      · obtain ⟨d, hd⟩ := hB p hp
-        rw [eval_rowEquation, tensor_row, eval_smul hd, hBw p hp, mul_zero]
-    · rintro ⟨u, hu, hM, hE⟩
-      have hm : rankOneEquations u := by
-        intro i i' j j'
-        exact sub_eq_zero.mp ((eval_minor u i i' j j').symm.trans
-          (hE _ (Or.inl ⟨i, i', j, j', rfl⟩)))
-      obtain ⟨z, _, hz, w, _, hw, rfl⟩ := (factors_iff ⊤ ⊤ u hu).mpr
-        ⟨hm, fun _ => by trivial, fun _ => by trivial⟩
-      obtain ⟨i, j, hn⟩ := exists_pivot (tensor z w) (tensor_ne_zero hz hw)
-      have hzw : z i * w j ≠ 0 := by simpa only [entry, tensor_apply] using hn
-      have hzi : z i ≠ 0 := fun h => hzw (by rw [h, zero_mul])
-      have hwj : w j ≠ 0 := fun h => hzw (by rw [h, mul_zero])
-      refine ⟨projPt z, (sA _).mpr ⟨z, hz, rfl, ?_⟩,
-        projPt w, (sB _).mpr ⟨w, hw, rfl, ?_⟩, (projPt_tensor z w).symm.trans hM⟩
-      · intro p hp
-        obtain ⟨d, hd⟩ := hA p hp
-        have hc := hE _ (Or.inr (Or.inl ⟨p, hp, j, rfl⟩))
-        rw [eval_column, tensor_col, eval_smul hd] at hc
-        exact (mul_eq_zero.mp hc).resolve_left (pow_ne_zero d hwj)
-      · intro p hp
-        obtain ⟨d, hd⟩ := hB p hp
-        have hr := hE _ (Or.inr (Or.inr ⟨p, hp, i, rfl⟩))
-        rw [eval_rowEquation, tensor_row, eval_smul hd] at hr
-        exact (mul_eq_zero.mp hr).resolve_left (pow_ne_zero d hzi)
-
-/-- No linearity assumption on either support is required. -/
-theorem smallSupport_product {s t : ℕ} {X : Set (HSpace a)} {Y : Set (HSpace b)}
-    (hX : SmallSupport a s X) (hY : SmallSupport b t Y) :
-    SmallSupport (dim a b) (s + t) (image X Y) :=
-  W863SegreAvoidance.small_image hX hY (projAlg_product hX.1 hY.1)
 
 end W863SegreClosed
 
@@ -1019,18 +485,6 @@ theorem columnValue_homogeneous {n k D : ℕ} {P : Set (Poly n)} (u : Parameters
   | plane j m dm hhm degree =>
     change (m * linearForm (fun i => u (j, i))).IsHomogeneous D
     exact degree ▸ hhm.mul (linearForm_homogeneous _)
-
-theorem eval_columnValue_zero {n k D : ℕ} {P : Set (Poly n)} (u : Parameters n k)
-    (z : Fin (n + 1) → ℂ) (hP : ∀ g ∈ P, MvPolynomial.eval z g = 0)
-    (hL : ∀ j, (∑ i, u (j, i) * z i) = 0) (c : Column P k D) :
-    MvPolynomial.eval z (columnValue u c) = 0 := by
-  cases c with
-  | equation g m hg dg dm hhg hhm degree =>
-    change MvPolynomial.eval z (m * g) = 0
-    rw [map_mul, hP g hg, mul_zero]
-  | plane j m dm hhm degree =>
-    change MvPolynomial.eval z (m * linearForm (fun i => u (j, i))) = 0
-    rw [map_mul, eval_linearForm, hL, mul_zero]
 
 /-- Projection of the entire augmented ideal to degree D lands in the span of the
 degree-D columns. The original family of projective equations can be infinite. -/
@@ -1508,26 +962,6 @@ theorem smallSupport_iff_height {P : Set (Poly n)} {Y : Set (HSpace n)}
     rw [quotientRows_apply]
     exact row_mem_linePrime I z along (v i) h
 
-/-- The detecting polynomials need only vanish at the origin. -/
-theorem smallSupport_of_detectors {Y : Set (HSpace n)} (alg : ProjAlg n Y)
-    (Q : Fin (k+1) → Poly n) (originQ : ∀ i, MvPolynomial.eval 0 (Q i) = 0)
-    (detect : ∀ z : Coordinates n, z ≠ 0 → projPt z ∈ Y → ∃ i, MvPolynomial.eval z (Q i) ≠ 0) :
-    SmallSupport n k Y := by
-  by_cases nonempty : Y.Nonempty
-  · obtain ⟨P,hom,locus⟩ := alg
-    have pres : Presents P Y := ⟨hom,locus⟩
-    exact (smallSupport_iff_height pres nonempty).mpr (height_of_detectors pres nonempty Q originQ detect)
-  · exact ⟨alg,0,fun z _ hz => (nonempty ⟨projPt z,hz⟩).elim⟩
-
-theorem smallSupport_of_homogeneous {Y : Set (HSpace n)} (alg : ProjAlg n Y)
-    (Q : Fin (k+1) → Poly n) (hQ : ∀ i, ∃ d : ℕ, (Q i).IsHomogeneous (d+1))
-    (detect : ∀ z : Coordinates n, z ≠ 0 → projPt z ∈ Y → ∃ i, MvPolynomial.eval z (Q i) ≠ 0) :
-    SmallSupport n k Y := by
-  apply smallSupport_of_detectors alg Q _ detect
-  intro i
-  obtain ⟨d, hd⟩ := hQ i
-  simpa using W863SegreClosed.eval_smul hd (0 : ℂ) (0 : Coordinates n)
-
 end W863HomogeneousDetectors
 
 -- W863ParameterizedSupport
@@ -1597,15 +1031,6 @@ theorem smallSupport_of_embedding {n j : ℕ} {P : Set (Poly n)} {Y : Set (HSpac
     SmallSupport n j Y :=
   (smallSupport_iff_height pres nonempty).mpr
     (vertex_height_le_of_embedding pres nonempty embed inj bound)
-
-/-- The affine simplex parameters together with one cone scaling parameter
-give exactly the bound needed for the polynomial parameter case. -/
-theorem smallSupport_of_polynomial_parameters {n j : ℕ} {P : Set (Poly n)}
-    {Y : Set (HSpace n)} (pres : Presents P Y) (nonempty : Y.Nonempty)
-    (embed : (Poly n ⧸ Ideal.span P) →ₐ[ℂ] MvPolynomial (Fin (j+1)) ℂ)
-    (inj : Function.Injective embed) : SmallSupport n j Y := by
-  apply smallSupport_of_embedding pres nonempty embed inj
-  simp only [MvPolynomial.trdeg_of_isDomain, Cardinal.mk_fin, Cardinal.lift_natCast, le_refl]
 
 end W863ParameterizedSupport
 
@@ -1699,15 +1124,6 @@ noncomputable def coordinateEquiv (z : ι → Coordinates n) :
     (Poly n ⧸ Ideal.span (forms z)) ≃ₐ[ℂ] (lineFamily z).range :=
   (Ideal.quotientEquivAlgOfEq ℂ (span_eq_kernel z)).trans (Ideal.quotientKerEquivRange (lineFamily z))
 
-/-- It suffices to bound the actual scaled coordinate algebra. The result
-produces the smallest algebraic support and its registered detecting rows. -/
-theorem small_locus_of_trdeg [Nonempty ι] (z : ι → Coordinates n) (nz : ∀ i, z i ≠ 0)
-    (bound : Algebra.trdeg ℂ (lineFamily z).range ≤ ((j+1 : ℕ) : Cardinal)) :
-    SmallSupport n j (locus z) := by
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  exact W863ParameterizedSupport.smallSupport_of_embedding (presents z)
-    ⟨_, mem_locus z i (nz i)⟩ (coordinateEquiv z).toAlgHom (coordinateEquiv z).injective bound
-
 end W863ParametricCone
 
 -- W863RealEquations
@@ -1769,12 +1185,6 @@ theorem zeros (z : (τ → ℝ) → σ → ℂ) (a b : σ → MvPolynomial τ �
   · intro vanishes i
     exact Complex.ext ((h i x).1.trans (vanishes (i, false)))
       ((h i x).2.trans (vanishes (i, true)))
-
-/-- Complex equations restricted to real-valued variables. -/
-theorem real_zeros (P : ι → MvPolynomial σ ℂ) :
-    ∃ Q : ι × Bool → MvPolynomial σ ℝ, ∀ x : σ → ℝ,
-      (∀ i, eval (fun j => (x j : ℂ)) (P i) = 0) ↔ ∀ t, eval x (Q t) = 0 :=
-  zeros (fun x i => (x i : ℂ)) X (fun _ => 0) (fun _ _ => by simp) P
 
 /-- The two complex variables attached to each entry are the entry and its
 conjugate, in that order. -/
@@ -1898,15 +1308,6 @@ theorem trdeg_le {A ι : Type*} [CommRing A] [Algebra ℂ A] [Finite ι]
   obtain ⟨p, hp, zero⟩ := relations e
   have original : AlgebraicIndependent ℂ (y ∘ e) := AlgebraicIndependent.of_comp π hi
   exact hp (original.eq_zero_of_aeval_eq_zero p zero)
-
-/-- Krull dimension in the convention used by the projective cone vertex. -/
-theorem dimension_le {A ι : Type*} [CommRing A] [Nontrivial A] [Algebra ℂ A]
-    [Algebra.FiniteType ℂ A] [Finite ι] (y : ι → A)
-    (gen : Algebra.adjoin ℂ (Set.range y) = ⊤) (q : ℕ)
-    (relations : ∀ e : Fin (q+1) ↪ ι, ∃ p : MvPolynomial (Fin (q+1)) ℂ,
-      p ≠ 0 ∧ aeval (y ∘ e) p = 0) : ringKrullDim A ≤ (q : WithBot ℕ∞) :=
-  W863ParameterizedSupport.dimension_le_of_embedding (AlgHom.id ℂ A) Function.injective_id
-    (trdeg_le y gen q relations)
 
 end W863CoordinateRelations
 
@@ -2619,65 +2020,6 @@ namespace W863RCF.Helpers
 
 open scoped Polynomial
 
-/-- An explicit finite range for a query, independent of the parameter values. -/
-noncomputable def queryValues (p : ParamPoly) : Finset ℚ :=
-  (Finset.Icc (-(p.natDegree : ℤ)) (p.natDegree : ℤ)).image (fun z : ℤ => (z : ℚ))
-
-theorem rootQuery_mem_queryValues (p q : ParamPoly) (env : Env) :
-    rootQuery p q env ∈ queryValues p := by
-  classical
-  let s := (specialize env p).roots.toFinset
-  let v : ℝ → ℤ := fun x => (SignType.sign ((specialize env q).eval x) : ℤ)
-  have hcard : s.card ≤ p.natDegree :=
-    (Multiset.toFinset_card_le _).trans
-      ((Polynomial.card_roots' _).trans Polynomial.natDegree_map_le)
-  have hlo : ∀ x, -1 ≤ v x := by
-    intro x
-    dsimp [v]
-    cases SignType.sign ((specialize env q).eval x) <;> norm_num
-  have hhi : ∀ x, v x ≤ 1 := by
-    intro x
-    dsimp [v]
-    cases SignType.sign ((specialize env q).eval x) <;> norm_num
-  have hsumlo : -(p.natDegree : ℤ) ≤ ∑ x ∈ s, v x := by
-    have h₁ := Finset.sum_le_sum (s := s) (fun x _ => hlo x)
-    have h₂ : (s.card : ℤ) ≤ p.natDegree := by exact_mod_cast hcard
-    simp only [Finset.sum_const, nsmul_eq_mul, mul_neg, mul_one] at h₁
-    omega
-  have hsumhi : ∑ x ∈ s, v x ≤ (p.natDegree : ℤ) := by
-    have h₁ := Finset.sum_le_sum (s := s) (fun x _ => hhi x)
-    have h₂ : (s.card : ℤ) ≤ p.natDegree := by exact_mod_cast hcard
-    simp only [Finset.sum_const, nsmul_eq_mul, mul_one] at h₁
-    omega
-  refine Finset.mem_image.mpr ⟨∑ x ∈ s, v x, Finset.mem_Icc.mpr ⟨hsumlo, hsumhi⟩, ?_⟩
-  simp [rootQuery, s, v]
-
-/-- Only definability of the individual query fibers remains; boundedness is automatic. -/
-theorem hasRootQueries_of_definable_fibers
-    (h : ∀ (p q : ParamPoly) (r : ℚ),
-      QFDefinable (fun env => rootQuery p q env = r)) : HasRootQueries := by
-  intro p q
-  exact ⟨queryValues p, rootQuery_mem_queryValues p q, h p q⟩
-
-/-- Specialization to the zero polynomial is a finite conjunction of coefficient tests. -/
-theorem qf_specialize_zero (p : ParamPoly) :
-    QFDefinable (fun env => specialize env p = 0) := by
-  apply (QFDefinable.forall_finset p.support
-    (fun i env => coeffEval env (p.coeff i) = 0)
-    (fun i _ => (qf_coeff_eq (p.coeff i) 0).congr (fun _ => by simp))).congr
-  intro env
-  constructor
-  · intro h
-    ext i
-    simp only [specialize, Polynomial.coeff_map, Polynomial.coeff_zero]
-    by_cases hi : i ∈ p.support
-    · exact h i hi
-    · rw [Polynomial.mem_support_iff, not_not] at hi
-      simp [hi]
-  · intro hp i _
-    have hi := congrArg (fun q : ℝ[X] => q.coeff i) hp
-    simpa [specialize] using hi
-
 end W863RCF.Helpers
 
 namespace W863RCF.Helpers
@@ -2847,14 +2189,6 @@ theorem localIndex_add_mul (p q r : ℝ[X]) (a : ℝ) :
         rw [hm]
         omega
       simp [localIndex, hlt, not_lt.mpr hnew]
-
-/-- Euclidean remainders preserve the Cauchy index with a fixed denominator. -/
-theorem cauchyIndex_mod (p q : ℝ[X]) : cauchyIndex p (q % p) = cauchyIndex p q := by
-  classical
-  apply Finset.sum_congr rfl
-  intro a _
-  have h := localIndex_add_mul p (q % p) (q / p) a
-  simpa only [EuclideanDomain.mod_add_div] using h.symm
 
 theorem localIndex_C_mul_pos (p q : ℝ[X]) {c : ℝ} (hc : 0 < c) (a : ℝ) :
     localIndex p (C c * q) a = localIndex p q a := by
@@ -3674,10 +3008,6 @@ theorem qf_pullback (v : ℕ → MvPolynomial σ ℝ) (φ : Formula) (hφ : φ.I
   | imp a b ha hb => exact (ha hφ.1).imp (hb hφ.2)
   | all _ _ => exact False.elim hφ
 
-theorem pullback (v : ℕ → MvPolynomial σ ℝ) (φ : Formula) :
-    Presented (fun x => φ.Holds (fun i => eval x (v i))) :=
-  (qf_pullback v (qe φ) (isQF_qe φ)).congr fun x => holds_qe φ (fun i => eval x (v i))
-
 end W863PolynomialPullback
 
 -- W863PlanePresentation
@@ -3690,52 +3020,6 @@ namespace W863PlanePresentation
 open OMA.S_wp_hodge_conjecture OMA.R_wp_hodge_conjecture_R1 W863LinearPlanes
 
 variable {n : ℕ} (W : Submodule ℂ (Coordinates n))
-
-abbrev NonzeroVectors := {w : W // w ≠ 0}
-
-theorem coe_ne_zero (u : NonzeroVectors W) : ((u.1 : W) : Coordinates n) ≠ 0 :=
-  fun h => u.2 (Subtype.ext h)
-
-noncomputable def vectorProjector (u : NonzeroVectors W) : projectivize W :=
-  ⟨projPt (u.1 : Coordinates n), u.1, u.1.property, coe_ne_zero W u, rfl⟩
-
-theorem vectorProjector_scale (a b : NonzeroVectors W) (t : ℂ) (h : a.val = t • b.val) :
-    vectorProjector W a = vectorProjector W b := by
-  have ht : t ≠ 0 := by
-    rintro rfl
-    exact a.2 (h.trans (zero_smul ℂ b.val))
-  apply Subtype.ext
-  apply (projPt_eq_iff (coe_ne_zero W a) (coe_ne_zero W b)).mpr
-  exact ⟨t, ht, fun i => congrArg (fun z : W => (z : Coordinates n) i) h⟩
-
-/-- The registered projector gives the canonical quotient map on projective points. -/
-noncomputable def toProjector : Projectivization ℂ W → projectivize W :=
-  Projectivization.lift (vectorProjector W) (vectorProjector_scale W)
-
-theorem toProjector_mk (w : W) (hw : w ≠ 0) :
-    toProjector W (Projectivization.mk ℂ w hw) = vectorProjector W ⟨w, hw⟩ := rfl
-
-theorem toProjector_bijective : Function.Bijective (toProjector W) := by
-  constructor
-  · intro p q
-    induction p using Projectivization.ind with
-    | h u hu =>
-      induction q using Projectivization.ind with
-      | h v hv =>
-        intro h
-        have he : projPt (u : Coordinates n) = projPt (v : Coordinates n) :=
-          congrArg Subtype.val h
-        obtain ⟨t, _, htu⟩ := (projPt_eq_iff (coe_ne_zero W ⟨u, hu⟩)
-          (coe_ne_zero W ⟨v, hv⟩)).mp he
-        apply (Projectivization.mk_eq_mk_iff' ℂ u v hu hv).mpr
-        exact ⟨t, Subtype.ext (funext fun i => (htu i).symm)⟩
-  · rintro ⟨x, z, hzW, hz, hx⟩
-    let w : W := ⟨z, hzW⟩
-    have hw : w ≠ 0 := fun hn => hz (congrArg Subtype.val hn)
-    exact ⟨Projectivization.mk ℂ w hw, Subtype.ext hx⟩
-
-noncomputable def projectorEquiv : Projectivization ℂ W ≃ projectivize W :=
-  Equiv.ofBijective (toProjector W) (toProjector_bijective W)
 
 def column (M : HSpace n) (j : Fin (n + 1)) : Coordinates n := fun i => M (i, j)
 
@@ -3776,16 +3060,6 @@ theorem projPt_column (x : projectivize W) (j : Fin (n + 1)) (hj : x.val (j, j) 
   refine ⟨star (z j) / (∑ i, z i * star (z i)),
     div_ne_zero (star_ne_zero.mpr hzj) (sum_mul_star_ne_zero hz), ?_⟩
   exact fun i => congrFun ((congrArg (fun M => column M j) hx.symm).trans (column_projPt z j)) i
-
-/-- On the j-th nonzero diagonal chart, the j-th column is a nonzero representative. -/
-noncomputable def chartRepresentative (x : projectivize W) (j : Fin (n + 1))
-    (hj : x.val (j, j) ≠ 0) : NonzeroVectors W :=
-  ⟨⟨column x.val j, column_mem W x j⟩,
-    fun h => column_ne_zero W x j hj (congrArg Subtype.val h)⟩
-
-theorem vectorProjector_chart (x : projectivize W) (j : Fin (n + 1)) (hj : x.val (j, j) ≠ 0) :
-    vectorProjector W (chartRepresentative W x j hj) = x :=
-  Subtype.ext (projPt_column W x j hj)
 
 end W863PlanePresentation
 
@@ -3955,19 +3229,6 @@ theorem exists_coordinate {A : (Option σ → ℝ) → Prop} (hA : Presented A) 
       eval (fun j => j.elim y x) (P i) := eval_fiberTerm P i x y
   simp only [h]
 
-private theorem complement {B : (σ → ℝ) → Prop} (hB : Presented B) :
-    Presented (fun x => ¬ B x) := by
-  obtain ⟨l, P, accept, h⟩ := hB
-  exact ⟨l, P, fun z => ¬ accept z, fun x => not_congr (h x)⟩
-
-/-- Universal real quantification over the same coordinate. -/
-theorem forall_coordinate {A : (Option σ → ℝ) → Prop} (hA : Presented A) :
-    Presented (fun x : σ → ℝ => ∀ y : ℝ, A (fun j => j.elim y x)) := by
-  classical
-  apply (complement (exists_coordinate (complement hA))).congr
-  intro x
-  simp only [not_exists, not_not]
-
 end W863PolynomialProjection
 
 -- W863PolynomialClosure
@@ -3999,11 +3260,6 @@ theorem conjunction {A B : (σ → ℝ) → Prop} (ha : Presented A) (hb : Prese
     Presented (fun x => A x ∧ B x) := by
   classical
   exact (negate (ha.imp (negate hb))).congr fun _ => by tauto
-
-theorem disjunction {A B : (σ → ℝ) → Prop} (ha : Presented A) (hb : Presented B) :
-    Presented (fun x => A x ∨ B x) := by
-  classical
-  exact ((negate ha).imp hb).congr fun _ => by tauto
 
 theorem all_finset {ι : Type*} (s : Finset ι) (B : ι → (σ → ℝ) → Prop)
     (h : ∀ i ∈ s, Presented (B i)) : Presented (fun x => ∀ i ∈ s, B i x) := by
@@ -4429,14 +3685,6 @@ theorem contDiffAt_lift_all {r : ℕ∞ω} {f : P → E} {g : A → E} {v : A �
   · exact hv
   · exact contDiffAt_lift hr hf hg hv.continuousAt he L left
 
-theorem contDiffAt_lift_of_injective [FiniteDimensional ℝ E] {r : ℕ∞ω} (hr : r ≠ 0)
-    {f : P → E} {g : A → E} {v : A → P} {x : A}
-    (hf : ContDiffAt ℝ r f (v x)) (hg : ContDiffAt ℝ r g x)
-    (hv : ContinuousAt v x) (he : f ∘ v =ᶠ[𝓝 x] g)
-    (inj : Function.Injective (fderiv ℝ f (v x))) : ContDiffAt ℝ r v x := by
-  obtain ⟨L, left⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional inj
-  exact contDiffAt_lift hr hf hg hv he L left
-
 end Lift
 
 /-- The registered homogeneous-coordinate projector is real smooth at every
@@ -4461,27 +3709,6 @@ theorem projected_chart {n d : ℕ} {X : Set (HSpace n)} {U : Set (HChartSpace d
     {p : HChartSpace d} (hp : p ∈ U) {r : ℕ∞ω} (hz : ContDiffAt ℝ r z p) :
     ContDiffAt ℝ r (fun t => projPt (z t)) p :=
   (contDiffAt_projPt (hl.2.2 p hp).1 r).comp p hz
-
-/-- In chart dimension one the registered HolLiftInto hypothesis alone gives
-real smoothness. Complex differentiability on open subsets of the complex
-line upgrades to all orders by the pinned Cauchy integral theorem. -/
-theorem projected_curve {n : ℕ} {X : Set (HSpace n)} {U : Set (HChartSpace 1)}
-    {z : HChartSpace 1 → Fin (n+1) → ℂ} (hl : HolLiftInto X U z)
-    {p : HChartSpace 1} (hp : p ∈ U) (r : ℕ∞ω) :
-    ContDiffAt ℝ r (fun t => projPt (z t)) p := by
-  let e := ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ
-  let V := e.symm ⁻¹' U
-  have ho : IsOpen V := hl.1.preimage e.symm.continuous
-  have he : e p ∈ V := by
-    change e.symm (e p) ∈ U
-    rwa [e.symm_apply_apply]
-  have dz : DifferentiableOn ℂ (z ∘ e.symm) V :=
-    hl.2.1.comp e.symm.differentiable.differentiableOn (fun _ h => h)
-  have hs : ContDiffOn ℂ r (z ∘ e.symm) V := dz.contDiffOn ho
-  have hz : ContDiffAt ℂ r (z ∘ e.symm) (e p) := (hs _ he).contDiffAt (ho.mem_nhds he)
-  apply projected_chart hl hp
-  simpa [Function.comp_def] using (hz.comp p (e.contDiff.contDiffAt :
-    ContDiffAt ℂ r e p)).restrict_scalars ℝ
 
 end W863SmoothChartLift
 
@@ -4547,9 +3774,6 @@ theorem projAlg_compact {X : Set (HSpace n)} (h : ProjAlg n X) : IsCompact X := 
 
 theorem smoothProj_compact {d : ℕ} {X : Set (HSpace n)} (h : SmoothProj n d X) : IsCompact X :=
   projAlg_compact h.1
-
-theorem projAlg_closed {X : Set (HSpace n)} (h : ProjAlg n X) : IsClosed X :=
-  (projAlg_compact h).isClosed
 
 end W863ProjectiveCompact
 
@@ -4864,19 +4088,6 @@ theorem projected {n d : ℕ} {X : Set (HSpace n)} {U : Set (HChartSpace d)}
   apply W863SmoothChartLift.projected_chart hl hp
   exact (((complex_smooth hl.1 hl.2.1).restrict_scalars ℝ) p hp).contDiffAt (hl.1.mem_nhds hp)
 
-/-- A smooth ambient map with a continuous local lift to a registered
-immersed chart automatically has smooth chart coordinates. -/
-theorem lifted {A : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
-    {n d : ℕ} {X : Set (HSpace n)} {U : Set (HChartSpace d)}
-    {z : HChartSpace d → Fin (n+1) → ℂ} (hl : HolLiftInto X U z)
-    {G : A → HSpace n} {v : A → HChartSpace d} {x : A} (hp : v x ∈ U)
-    (hG : ContDiffAt ℝ ∞ G x) (hv : ContinuousAt v x)
-    (he : (fun p => projPt (z p)) ∘ v =ᶠ[𝓝 x] G)
-    (inj : Function.Injective (fderiv ℝ (fun p => projPt (z p)) (v x))) :
-    ContDiffAt ℝ ∞ v x :=
-  W863SmoothChartLift.contDiffAt_lift_of_injective (by simp)
-    ((projected hl _ hp).contDiffAt (hl.1.mem_nhds hp)) hG hv he inj
-
 end W863HolomorphicCharts
 
 -- W863ProjectiveAtlas
@@ -4964,65 +4175,11 @@ noncomputable def chart (c : Data d X) : OpenPartialHomeomorph X (HChartSpace d)
     (by intro x hx; exact ⟨x.property,hx⟩)
   continuousOn_invFun := c.continuous_param
 
-/-- The registered continuous chart inverses have real smooth transition maps. -/
-theorem transition (c b : Data d X) :
-    ContDiffOn ℝ ∞ (c.chart.symm.trans b.chart) (c.chart.symm.trans b.chart).source := by
-  let e := c.chart.symm.trans b.chart
-  have local_eq (t : HChartSpace d) (ht : t ∈ e.source) : b.geom (e t) = c.geom t := by
-    have hdom : t ∈ c.U := ht.1
-    have hV : (c.param t).val ∈ b.V := ht.2
-    exact (b.section_on ⟨(c.param t).property,hV⟩).2.trans (c.param_val hdom)
-  intro p hp
-  have hc : p ∈ c.U := hp.1
-  have hb : e p ∈ b.U := b.chart.map_source hp.2
-  have hs := e.open_source.mem_nhds hp
-  have germ : b.geom ∘ e =ᶠ[𝓝 p] c.geom := by
-    filter_upwards [hs] with t ht
-    exact local_eq t ht
-  have hG := ((W863HolomorphicCharts.projected c.lift) p hc).contDiffAt (c.lift.1.mem_nhds hc)
-  exact (W863HolomorphicCharts.lifted b.lift hb hG (e.continuousOn.continuousAt hs)
-    germ (b.injective _ hb)).contDiffWithinAt
-
 end Data
 
 theorem exists_center (hX : SmoothProj n d X) (x : X) : ∃ c : Data d X, c.base = x := by
   obtain ⟨U,V,z,h,hl,ho,hx,hi,hc,hleft,hinj⟩ := hX.2.2 x.val x.property
   exact ⟨⟨x,U,V,z,h,hl,ho,hx,hi,hc,hleft,hinj⟩,rfl⟩
-
-noncomputable def chosen (hX : SmoothProj n d X) (x : X) : Data d X :=
-  Classical.choose (exists_center hX x)
-
-theorem chosen_center (hX : SmoothProj n d X) (x : X) : (chosen hX x).base = x :=
-  Classical.choose_spec (exists_center hX x)
-
-/-- A concrete charted space on the original topology of X. -/
-noncomputable abbrev charted (hX : SmoothProj n d X) : ChartedSpace (HChartSpace d) X where
-  atlas := range (Data.chart (d := d) (X := X))
-  chartAt x := (chosen hX x).chart
-  mem_chart_source x := by
-    change x.val ∈ (chosen hX x).V
-    simpa only [chosen_center] using (chosen hX x).base_mem
-  chart_mem_atlas x := ⟨chosen hX x,rfl⟩
-
-/-- The chosen atlas is a real C∞ manifold modeled on the standard real
-normed space underlying the d-fold product of complex lines. -/
-theorem manifold (hX : SmoothProj n d X) :
-    letI := charted hX
-    IsManifold 𝓘(ℝ, HChartSpace d) ∞ X := by
-  let := charted hX
-  apply isManifold_of_contDiffOn
-  intro e e' hc hb
-  change e ∈ range (Data.chart (d := d) (X := X)) at hc
-  change e' ∈ range (Data.chart (d := d) (X := X)) at hb
-  obtain ⟨c,rfl⟩ := hc
-  obtain ⟨b,rfl⟩ := hb
-  simpa only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Function.id_comp,
-    Function.comp_id, preimage_id_eq, Set.range_id, inter_univ, id_eq] using c.transition b
-
-theorem model_finrank (d : ℕ) : Module.finrank ℝ (HChartSpace d) = d * 2 := by
-  change Module.finrank ℝ (Fin d → ℂ) = _
-  rw [Module.finrank_pi_fintype]
-  simp [Complex.finrank_real_complex, smul_eq_mul]
 
 end W863ProjectiveAtlas
 
@@ -5077,30 +4234,6 @@ theorem bary_affine {j : ℕ} (t : BarySimplex j) : bary (affine t) (affine_mem 
     linarith
   · exact congrFun (affine_bary (affine t) (affine_mem t)) b
 
-theorem extensions_eqOn {j : ℕ} {E : Type*} [TopologicalSpace E] (s : Simplex j E)
-    (g h : Param j → E) (hg : ∀ t, g (affine t) = s t) (hh : ∀ t, h (affine t) = s t) :
-    Set.EqOn g h (OMA.S_wp_hodge_conjecture.stdSimplex j) := by
-  intro u hu
-  simpa only [affine_bary] using (hg (bary u hu)).trans (hh (bary u hu)).symm
-
-theorem extensions_germ {j : ℕ} {E : Type*} [TopologicalSpace E] (s : Simplex j E)
-    (g h : Param j → E) (hg : ∀ t, g (affine t) = s t) (hh : ∀ t, h (affine t) = s t)
-    {u : Param j} (hu : u ∈ interior (OMA.S_wp_hodge_conjecture.stdSimplex j)) :
-    g =ᶠ[𝓝 u] h :=
-  Filter.mem_of_superset (isOpen_interior.mem_nhds hu)
-    (fun _ hv => extensions_eqOn s g h hg hh (interior_subset hv))
-
-theorem extension_derivative {j : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (s : Simplex j E) (hs : IsSmoothSimplex s) (g : Param j → E)
-    (hg : ∀ t, g (affine t) = s t) {u : Param j}
-    (hu : u ∈ interior (OMA.S_wp_hodge_conjecture.stdSimplex j)) :
-    simplexExtension s u = g u ∧ fderiv ℝ (simplexExtension s) u = fderiv ℝ g u := by
-  have pick (t : BarySimplex j) : simplexExtension s (affine t) = s t := by
-    rw [simplexExtension, dif_pos hs]
-    exact hs.choose_spec.2 t
-  exact ⟨extensions_eqOn s _ _ pick hg (interior_subset hu),
-    (extensions_germ s _ _ pick hg hu).fderiv_eq⟩
-
 end W863SimplexInterior
 
 -- W863SimplexSlice
@@ -5115,79 +4248,6 @@ open OMA.S_wp_hodge_conjecture (Param)
 open scoped BigOperators
 
 noncomputable def height {n : ℕ} (u : Param n) : ℝ := 1 - ∑ j, u j
-
-theorem closed_domain (n : ℕ) : IsClosed (OMA.S_wp_hodge_conjecture.stdSimplex n) := by
-  have h : OMA.S_wp_hodge_conjecture.stdSimplex n = (⋂ j : Fin n, {u : Param n | 0 ≤ u j}) ∩
-      {u : Param n | ∑ j, u j ≤ 1} := by
-    ext u
-    simp [OMA.S_wp_hodge_conjecture.stdSimplex]
-  rw [h]
-  exact (isClosed_iInter fun j => isClosed_le continuous_const (continuous_apply j)).inter
-    (isClosed_le (continuous_finsetSum Finset.univ fun j _ => continuous_apply j) continuous_const)
-
-theorem compact_domain (n : ℕ) : IsCompact (OMA.S_wp_hodge_conjecture.stdSimplex n) := by
-  apply (show IsCompact (Icc (0 : Param n) 1) from isCompact_Icc).of_isClosed_subset (closed_domain n)
-  intro u hu
-  refine ⟨hu.1, fun j => ?_⟩
-  exact (Finset.single_le_sum (fun i _ => hu.1 i) (Finset.mem_univ j)).trans hu.2
-
-theorem height_nonneg {n : ℕ} {u : Param n} (hu : u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n) : 0 ≤ height u :=
-  sub_nonneg.mpr hu.2
-
-theorem insert_mem_iff {n : ℕ} (i : Fin (n + 1)) (t : ℝ) (u : Param n) :
-    i.insertNth t u ∈ OMA.S_wp_hodge_conjecture.stdSimplex (n + 1) ↔ u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n ∧ t ∈ Icc 0 (height u) := by
-  let w : Param (n+1) := Fin.insertNth (α := fun _ : Fin (n+1) => ℝ) i t u
-  change ((∀ r, 0 ≤ w r) ∧ (∑ r, w r) ≤ 1) ↔
-    ((∀ j, 0 ≤ u j) ∧ (∑ j, u j) ≤ 1) ∧ 0 ≤ t ∧ t ≤ 1 - ∑ j, u j
-  dsimp only [w]
-  rw [Fin.forall_iff_succAbove i, Fin.sum_univ_succAbove _ i]
-  simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
-  constructor
-  · rintro ⟨⟨ht, hu⟩, hs⟩
-    exact ⟨⟨hu, by linarith⟩, ht, by linarith⟩
-  · rintro ⟨⟨hu, _⟩, ht, htop⟩
-    exact ⟨⟨ht, hu⟩, by linarith⟩
-
-/-- Every integrable function on the simplex admits the indicated coordinate slice. -/
-theorem integral_slice {n : ℕ} (i : Fin (n + 1)) (f : Param (n + 1) → ℂ)
-    (hf : IntegrableOn f (OMA.S_wp_hodge_conjecture.stdSimplex (n + 1))) :
-    (∫ z in OMA.S_wp_hodge_conjecture.stdSimplex (n + 1), f z) =
-      ∫ u in OMA.S_wp_hodge_conjecture.stdSimplex n, ∫ t in Icc 0 (height u), f (i.insertNth t u) := by
-  classical
-  let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) i
-  have hp : MeasurePreserving e.symm (volume : Measure (ℝ × Param n)) volume :=
-    MeasurePreserving.symm e (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) i)
-  let g := (OMA.S_wp_hodge_conjecture.stdSimplex (n + 1)).indicator f
-  have hg : Integrable g := (integrable_indicator_iff (closed_domain _).measurableSet).mpr hf
-  let inner := fun u : Param n => ∫ t in Icc 0 (height u), f (i.insertNth t u)
-  have point (u : Param n) (t : ℝ) :
-      g (i.insertNth t u) = if u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n then
-        (Icc 0 (height u)).indicator (fun r => f (i.insertNth r u)) t else 0 := by
-    by_cases hu : u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n <;> by_cases ht : t ∈ Icc 0 (height u) <;>
-      simp [g, Set.indicator, insert_mem_iff, hu, ht]
-  calc
-    _ = ∫ z, g z := (integral_indicator (closed_domain _).measurableSet).symm
-    _ = ∫ p : ℝ × Param n, g (e.symm p) := (hp.integral_comp' g).symm
-    _ = ∫ u : Param n, ∫ t : ℝ, g (i.insertNth t u) :=
-      integral_prod_symm _ (hp.integrable_comp_of_integrable hg)
-    _ = ∫ u : Param n, (OMA.S_wp_hodge_conjecture.stdSimplex n).indicator inner u := by
-      apply integral_congr_ae
-      apply Filter.Eventually.of_forall
-      intro u
-      by_cases hu : u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n
-      · rw [Set.indicator_of_mem hu]
-        calc
-          _ = ∫ t : ℝ, (Icc 0 (height u)).indicator (fun r => f (i.insertNth r u)) t :=
-            integral_congr_ae (Filter.Eventually.of_forall fun t => by
-              simpa only [if_pos hu] using point u t)
-          _ = inner u := integral_indicator measurableSet_Icc
-      · rw [Set.indicator_of_notMem hu]
-        calc
-          _ = ∫ _t : ℝ, (0 : ℂ) :=
-            integral_congr_ae (Filter.Eventually.of_forall fun t => by
-              simpa only [if_neg hu] using point u t)
-          _ = 0 := by simp
-    _ = _ := integral_indicator (closed_domain _).measurableSet
 
 end W863SimplexSlice
 
@@ -5204,80 +4264,6 @@ open OMA.S_wp_hodge_conjecture W863SimplexInterior
 
 variable {A E F : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A] [FiniteDimensional ℝ A]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- Local ambient extensions of prescribed data on a closed subset of a real
-finite-dimensional vector space glue globally. The target need not be
-complete or finite dimensional. No independent continuity of the data is needed. -/
-theorem extend_closed {C : Set A} (closed : IsClosed C) (f : C → E)
-    (loc : ∀ x : C, ∃ U ∈ 𝓝 (x : A), ∃ g : A → E,
-      ContDiffOn ℝ ∞ g U ∧ ∀ y : C, (y : A) ∈ U → g y = f y) :
-    ∃ g : A → E, ContDiff ℝ ∞ g ∧ ∀ x : C, g x = f x := by
-  classical
-  let T (x : A) : Set E := if h : x ∈ C then {f ⟨x, h⟩} else univ
-  have convex (x : A) : Convex ℝ (T x) := by
-    by_cases hx : x ∈ C
-    · simpa only [T, dif_pos hx] using convex_singleton (f ⟨x, hx⟩)
-    · simpa only [T, dif_neg hx] using (convex_univ : Convex ℝ (univ : Set E))
-  obtain ⟨g, hg⟩ := exists_contMDiffMap_forall_mem_convex_of_local
-    𝓘(ℝ, A) (n := ⊤) convex (by
-      intro x
-      by_cases hx : x ∈ C
-      · obtain ⟨U, hU, h, hd, he⟩ := loc ⟨x, hx⟩
-        refine ⟨U, hU, h, hd.contMDiffOn, ?_⟩
-        intro y hy
-        by_cases hC : y ∈ C
-        · simpa only [T, dif_pos hC, mem_singleton_iff] using he ⟨y, hC⟩ hy
-        · simp only [T, dif_neg hC, mem_univ]
-      · refine ⟨Cᶜ, closed.isOpen_compl.mem_nhds hx, fun _ => (0 : E), contMDiffOn_const, ?_⟩
-        intro y hy
-        simp only [T, dif_neg (show y ∉ C from hy), mem_univ])
-  refine ⟨g, g.contMDiff.contDiff, fun x => ?_⟩
-  simpa only [T, dif_pos x.property, mem_singleton_iff] using hg x.val
-
-/-- Local criterion on the actual affine coordinates of the registered simplex,
-including dimension zero and all facets. -/
-theorem smoothSimplex_iff_local {j : ℕ} (s : Simplex j E) :
-    IsSmoothSimplex s ↔
-      ∀ x ∈ OMA.S_wp_hodge_conjecture.stdSimplex j, ∃ U ∈ 𝓝 x, ∃ g : Param j → E, ContDiffOn ℝ ∞ g U ∧
-        ∀ t : BarySimplex j, affine t ∈ U → g (affine t) = s t := by
-  constructor
-  · rintro ⟨g, hg, he⟩ _ _
-    exact ⟨univ, Filter.univ_mem, g, (contDiff_infty.mpr hg).contDiffOn, fun t _ => he t⟩
-  · intro h
-    let f : OMA.S_wp_hodge_conjecture.stdSimplex j → E := fun x => s (bary x.val x.property)
-    obtain ⟨g, hg, he⟩ := extend_closed (W863SimplexSlice.closed_domain j) f (by
-      intro x
-      obtain ⟨U, hU, g, hd, agree⟩ := h x.val x.property
-      refine ⟨U, hU, g, hd, ?_⟩
-      intro y hy
-      have ht : affine (bary y.val y.property) ∈ U := by
-        simpa only [affine_bary] using hy
-      simpa only [f, affine_bary] using agree (bary y.val y.property) ht)
-    refine ⟨g, contDiff_infty.mp hg, fun t => ?_⟩
-    simpa only [f, bary_affine] using he ⟨affine t, affine_mem t⟩
-
-/-- Postcomposition only needs to be smooth on an ambient open neighborhood of
-the simplex image. The target simplex is given explicitly, so no global
-continuity or smoothness of the postcomposing function is implicit. -/
-theorem smooth_of_comp_on_neighborhood {j : ℕ} (s : Simplex j E) (t : Simplex j F)
-    (hs : IsSmoothSimplex s) (h : E → F) {V : Set E}
-    (ho : IsOpen V) (hd : ContDiffOn ℝ ∞ h V) (inside : ∀ a, s a ∈ V)
-    (agree : ∀ a, t a = h (s a)) : IsSmoothSimplex t := by
-  obtain ⟨g, hg, he⟩ := hs
-  have hg' : ContDiff ℝ ∞ g := contDiff_infty.mpr hg
-  apply (smoothSimplex_iff_local t).mpr
-  intro x hx
-  have gx : g x ∈ V := by
-    have eqn := he (bary x hx)
-    change g (affine (bary x hx)) = _ at eqn
-    rw [affine_bary] at eqn
-    rw [eqn]
-    exact inside _
-  let U := g ⁻¹' V
-  refine ⟨U, (ho.preimage hg'.continuous).mem_nhds gx, h ∘ g, hd.comp hg'.contDiffOn
-    (fun _ hy => hy), ?_⟩
-  intro a _
-  exact (congrArg h (he a)).trans (agree a).symm
 
 end W863LocalExtension
 
@@ -5363,38 +4349,6 @@ theorem relative_inverse {U : Set P} {f : P → E} {h : E → P} (ho : IsOpen U)
   obtain ⟨a, ha, rfl⟩ := hY
   change H (f (h (f a))) = h (f a) at hy
   simpa only [left a ha] using hy
-
-/-- Passing a supported smooth simplex through chart coordinates preserves the
-registered smoothness predicate, including across the simplex boundary. -/
-theorem smooth_inverse_simplex {U : Set P} {f : P → E} {h : E → P}
-    (ho : IsOpen U) (hf : ContDiffOn ℝ ∞ f U)
-    (inj : ∀ p ∈ U, Function.Injective (fderiv ℝ f p))
-    (hh : ContinuousOn h (f '' U)) (left : ∀ p ∈ U, h (f p) = p)
-    {j : ℕ} (s : Simplex j E) (t : Simplex j P) (hs : IsSmoothSimplex s)
-    (inside : ∀ a, s a ∈ f '' U) (agree : ∀ a, t a = h (s a)) : IsSmoothSimplex t := by
-  obtain ⟨g, hg, he⟩ := hs
-  have hg' : ContDiff ℝ ∞ g := contDiff_infty.mpr hg
-  apply (W863LocalExtension.smoothSimplex_iff_local t).mpr
-  intro x hx
-  have gx : g x ∈ f '' U := by
-    have eqn := he (bary x hx)
-    change g (affine (bary x hx)) = _ at eqn
-    rw [affine_bary] at eqn
-    rw [eqn]
-    exact inside _
-  obtain ⟨p, hp, heq⟩ := gx
-  obtain ⟨H, O, hO, hd, hloc⟩ := relative_inverse ho hf hp (inj p hp) hh left
-  rw [heq] at hO hloc
-  let S := {y : E | y ∈ f '' U → H y = h y}
-  have hS : S ∈ 𝓝 (g x) := eventually_nhdsWithin_iff.mp hloc
-  let V := g ⁻¹' (O ∩ S)
-  have hV : V ∈ 𝓝 x := hg'.continuous.continuousAt (inter_mem hO hS)
-  refine ⟨V, hV, H ∘ g, hd.comp hg'.contDiffOn (fun _ hy => hy.1), ?_⟩
-  intro a ha
-  have hI : g (affine a) ∈ f '' U := by
-    rw [show g (affine a) = s a from he a]
-    exact inside a
-  exact (ha.2 hI).trans ((congrArg h (he a)).trans (agree a).symm)
 
 end W863ChartInverse
 
@@ -6135,16 +5089,6 @@ theorem certificate_spans (columns : J → I → MvPolynomial P K) (w : I → (J
     apply surjective_of_value_det (specialize columns x) w
     rwa [← eval_certificate]
 
-/-- A spanning family at one tuple admits a polynomial certificate without specifying a minor. -/
-theorem exists_spanning_polynomial (columns : J → I → MvPolynomial P K)
-    (good : P → K) (hgood : Function.Surjective (specialize columns good)) :
-    ∃ p : MvPolynomial P K, MvPolynomial.eval good p = 1 ∧ p ≠ 0 ∧
-      ∀ x : P → K, MvPolynomial.eval x p ≠ 0 → Function.Surjective (specialize columns x) := by
-  let w : I → (J →₀ K) := fun j => Classical.choose (hgood ((1 : Matrix I I K).col j))
-  refine ⟨certificate columns w, certificate_spans columns w good ?_⟩
-  ext i j
-  exact congrFun (Classical.choose_spec (hgood ((1 : Matrix I I K).col j))) i
-
 end W863SpanningDeterminant
 
 -- W863MacaulayDeterminant
@@ -6309,44 +5253,12 @@ theorem certified_of_smallSupport {n k : ℕ} {Y : Set (HSpace n)}
   obtain ⟨p, _, ne, region⟩ := certificate_at Y alg u hL
   exact ⟨p, ne, region⟩
 
-/-- The dimension test in the Hodge registration can always be witnessed by
-hyperplanes with natural-number coefficients, even for complex supports. -/
-theorem smallSupport_iff_natural {n k : ℕ} (Y : Set (HSpace n)) :
-    SmallSupport n k Y ↔ ProjAlg n Y ∧ ∃ u : Coeffs n k → ℕ,
-      Avoids Y (fun j => (u j : ℂ)) := by
-  constructor
-  · intro h
-    obtain ⟨p, nonzero, good⟩ := certified_of_smallSupport h
-    obtain ⟨u, hu⟩ := common_natural_tuple (Finset.univ : Finset Unit) (fun _ => p)
-      (fun _ _ => nonzero)
-    exact ⟨h.1, u, good _ (hu () (Finset.mem_univ _))⟩
-  · rintro ⟨alg, u, avoids⟩
-    exact ⟨alg, fun j i => (u (j,i) : ℂ), avoids⟩
-
 /-- Finite unions preserve the same registered complex dimension bound. -/
 theorem smallSupport_finset {n k : ℕ} {ι : Type*} (s : Finset ι)
     (Y : ι → Set (HSpace n)) (small : ∀ i ∈ s, SmallSupport n k (Y i)) :
     SmallSupport n k (⋃ i ∈ s, Y i) :=
   smallSupport_finset_union s Y (fun i hi => (small i hi).1)
     (fun i hi => certified_of_smallSupport (small i hi))
-
-theorem smallSupport_union {n k : ℕ} {A B : Set (HSpace n)}
-    (hA : SmallSupport n k A) (hB : SmallSupport n k B) : SmallSupport n k (A ∪ B) := by
-  classical
-  obtain ⟨p, hp, goodA⟩ := certified_of_smallSupport hA
-  obtain ⟨q, hq, goodB⟩ := certified_of_smallSupport hB
-  have witness : ∃ u : Coeffs n k → ℂ, MvPolynomial.eval u (p*q) ≠ 0 := by
-    by_contra! zero
-    apply mul_ne_zero hp hq
-    exact MvPolynomial.funext (fun u => by simpa only [map_zero] using zero u)
-  obtain ⟨u, hu⟩ := witness
-  rw [map_mul] at hu
-  have hp' : MvPolynomial.eval u p ≠ 0 := fun eq => hu (by rw [eq, zero_mul])
-  have hq' : MvPolynomial.eval u q ≠ 0 := fun eq => hu (by rw [eq, mul_zero])
-  refine ⟨OMA.R_wp_hodge_conjecture_R1.projAlg_union hA.1 hB.1,
-    fun j i => u (j,i), ?_⟩
-  intro z hz h
-  exact h.elim (fun h => goodA u hp' z hz h) (fun h => goodB u hq' z hz h)
 
 end W863CertifiedSupports
 
@@ -6425,24 +5337,6 @@ noncomputable def coordinates (hδ : 0 < δ) : C(X, _root_.stdSimplex ℝ ↥P.c
     unfold tent
     fun_prop
 
-theorem coordinates_pos_iff (hδ : 0 < δ) (x : X) (i : ↥P.centers) :
-    0 < (P.coordinates hδ x).val i ↔ dist x.val i.val < δ := by
-  change 0 < tent δ x.val i.val / P.mass x ↔ _
-  rw [lt_div_iff₀ (P.mass_pos hδ x), zero_mul, tent_pos_iff]
-
-/-- Every pair in the active face has distance strictly smaller than twice
-the radius, by the common point x in the two open balls. -/
-theorem pair_dist_lt (hδ : 0 < δ) (x : X) (i j : ↥P.centers)
-    (hi : 0 < (P.coordinates hδ x).val i) (hj : 0 < (P.coordinates hδ x).val j) :
-    dist i.val j.val < 2 * δ := by
-  have di := (P.coordinates_pos_iff hδ x i).mp hi
-  have dj := (P.coordinates_pos_iff hδ x j).mp hj
-  rw [dist_comm x.val i.val] at di
-  calc
-    _ ≤ dist i.val x.val + dist x.val j.val := dist_triangle _ _ _
-    _ < δ + δ := add_lt_add di dj
-    _ = _ := by linarith
-
 end Net
 
 /-- Choose a center within half the radius for every point of a nonempty set. -/
@@ -6502,12 +5396,6 @@ theorem simplexEquiv_face {n : ℕ} (s : SingularSimplex (n + 1) E) (i : Fin (n 
   intro z
   exact TopCat.toSSetObjEquiv_δ_apply (X := TopCat.of E) s i z
 
-theorem face_simplexEquiv_symm {n : ℕ} (s : Simplex (n + 1) E) (i : Fin (n + 2)) :
-    (singularSet E).δ i ((simplexEquiv (n + 1) E).symm s) =
-      (simplexEquiv n E).symm (simplexFace s i) := by
-  apply (simplexEquiv n E).injective
-  simp only [simplexEquiv_face, Equiv.apply_symm_apply]
-
 /-- Degreewise linear identification on rational linear combinations of generators. -/
 noncomputable def chainEquiv (n : ℕ) (E : Type u) [TopologicalSpace E] :
     (SingularSimplex n E →₀ ℚ) ≃ₗ[ℚ] Chain n E :=
@@ -6516,34 +5404,6 @@ noncomputable def chainEquiv (n : ℕ) (E : Type u) [TopologicalSpace E] :
 theorem chainEquiv_single {n : ℕ} (s : SingularSimplex n E) (q : ℚ) :
     chainEquiv n E (Finsupp.single s q) = Finsupp.single (simplexEquiv n E s) q :=
   Finsupp.domLCongr_single (simplexEquiv n E) s q
-
-/-- Alternating rational face map in the finitely supported model on Mathlib's simplices. -/
-noncomputable def singularBoundary (n : ℕ) (E : Type u) [TopologicalSpace E] :
-    (SingularSimplex (n + 1) E →₀ ℚ) →ₗ[ℚ] (SingularSimplex n E →₀ ℚ) :=
-  Finsupp.linearCombination ℚ fun s =>
-    ∑ i : Fin (n + 2), Finsupp.single ((singularSet E).δ i s) ((-1 : ℚ) ^ i.val)
-
-/-- The coefficient and orientation conventions agree on every chain. -/
-theorem boundary_commutes (n : ℕ) :
-    (chainEquiv n E).toLinearMap.comp (singularBoundary n E) =
-      (boundary n).comp (chainEquiv (n + 1) E).toLinearMap := by
-  apply Finsupp.lhom_ext
-  intro s q
-  change chainEquiv n E (singularBoundary n E (Finsupp.single s q)) =
-    boundary n (chainEquiv (n + 1) E (Finsupp.single s q))
-  rw [chainEquiv_single, singularBoundary, Finsupp.linearCombination_single, boundary,
-    Finsupp.linearCombination_single, map_smul, map_sum]
-  simp only [chainEquiv_single, simplexEquiv_face]
-
-/-- Mathlib's actual categorical differential, written with the registered simplex faces. -/
-theorem generator_d {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C]
-    (R : C) {n : ℕ} (s : Simplex (n + 1) E) :
-    (singularSet E).ιChainComplex ((simplexEquiv (n + 1) E).symm s) ≫
-        ((singularSet E).chainComplex R).d (n + 1) n =
-      ∑ i : Fin (n + 2), (-1 : ℤ) ^ i.val •
-        (singularSet E).ιChainComplex ((simplexEquiv n E).symm (simplexFace s i)) := by
-  simpa only [face_simplexEquiv_symm] using
-    (singularSet E).ιChainComplex_d R ((simplexEquiv (n + 1) E).symm s)
 
 end W863SingularSimplex
 
@@ -6568,13 +5428,6 @@ abbrev coefficients : ModuleCat.{0} ℚ := ModuleCat.of ℚ ℚ
 noncomputable abbrev rationalComplex (E : Type) [TopologicalSpace E] :
     ChainComplex (ModuleCat.{0} ℚ) ℕ :=
   (singularSet E).chainComplex coefficients
-
-/-- This is Mathlib's singular chain functor evaluated at the space and at ℚ. -/
-theorem rationalComplex_eq_functor (E : Type) [TopologicalSpace E] :
-    rationalComplex E =
-      ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℚ)).obj coefficients).obj
-        (TopCat.of E) :=
-  rfl
 
 /-- Compare two independently constructed coproducts indexed by the same Mathlib simplices. -/
 noncomputable def coproductIso (n : ℕ) (E : Type) [TopologicalSpace E] :
@@ -6625,12 +5478,6 @@ theorem differential_commutes (n : ℕ) :
   rw [← Category.assoc, SSet.ιChainComplex_d, Preadditive.sum_comp]
   simp only [Preadditive.zsmul_comp, ι_degreeIso, simplexEquiv_face]
   rw [← Category.assoc, ι_degreeIso, registeredι_boundary]
-
-/-- Elementwise form of the differential square. -/
-theorem differential_apply (n : ℕ) (x : (rationalComplex E).X (n + 1)) :
-    (degreeIso n E).hom ((rationalComplex E).d (n + 1) n x) =
-      boundary n ((degreeIso (n + 1) E).hom x) :=
-  ConcreteCategory.congr_hom (differential_commutes (E := E) n) x
 
 end W863SingularChains
 
@@ -6690,12 +5537,6 @@ noncomputable def chainIso (E : Type) [TopologicalSpace E] :
     subst i
     rw [registeredComplex_d]
     exact (differential_commutes (E := E) j).symm)
-
-/-- The registered complex computes the usual ℚ-valued singular homology of the space. -/
-noncomputable def homologyIso (n : ℕ) (E : Type) [TopologicalSpace E] :
-    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℚ) n).obj coefficients).obj
-        (TopCat.of E) ≅ (registeredComplex E).homology n :=
-  (HomologicalComplex.homologyFunctor (ModuleCat.{0} ℚ) (ComplexShape.down ℕ) n).mapIso (chainIso E)
 
 end W863SingularHomology
 
@@ -6847,58 +5688,6 @@ namespace W863SimplexFaces
 open OMA.S_wp_hodge_conjecture W863SimplexInterior
 open scoped BigOperators
 
-theorem at_omitted {j : ℕ} (i : Fin (j+2)) (t : BarySimplex j) :
-    (_root_.stdSimplex.map i.succAbove t).val i = 0 := by
-  classical
-  change FunOnFinite.linearMap ℝ ℝ i.succAbove t.val i = 0
-  rw [FunOnFinite.linearMap_apply_apply]
-  have empty : Finset.univ.filter (fun a : Fin (j+1) => i.succAbove a = i) = ∅ := by
-    ext a
-    simp [Fin.succAbove_ne]
-  rw [empty, Finset.sum_empty]
-
-theorem at_retained {j : ℕ} (i : Fin (j+2)) (t : BarySimplex j) (a : Fin (j+1)) :
-    (_root_.stdSimplex.map i.succAbove t).val (i.succAbove a) = t.val a := by
-  classical
-  change FunOnFinite.linearMap ℝ ℝ i.succAbove t.val (i.succAbove a) = _
-  rw [FunOnFinite.linearMap_apply_apply]
-  have one : Finset.univ.filter (fun b : Fin (j+1) => i.succAbove b = i.succAbove a) = {a} := by
-    ext b
-    simp
-  rw [one, Finset.sum_singleton]
-
-/-- Face zero restores the skipped coordinate as the first affine coordinate.
-Face i+1 inserts zero at the affine coordinate i. -/
-noncomputable def faceAffine {j : ℕ} (i : Fin (j+2)) (u : Param j) : Param (j+1) :=
-  Fin.cases (Fin.cons (1 - ∑ a, u a) u) (fun b => b.insertNth 0 u) i
-
-theorem affine_face_zero {j : ℕ} (t : BarySimplex j) :
-    affine (_root_.stdSimplex.map (0 : Fin (j+2)).succAbove t) =
-      Fin.cons (1 - ∑ a, affine t a) (affine t) := by
-  calc
-    _ = t.val := funext fun a => at_retained (0 : Fin (j+2)) t a
-    _ = _ := (congrArg Subtype.val (bary_affine t)).symm
-
-theorem affine_face_succ {j : ℕ} (i : Fin (j+1)) (t : BarySimplex j) :
-    affine (_root_.stdSimplex.map i.succ.succAbove t) = i.insertNth 0 (affine t) := by
-  apply Fin.eq_insertNth_iff.mpr
-  refine ⟨at_omitted i.succ t, ?_⟩
-  funext a
-  change (_root_.stdSimplex.map i.succ.succAbove t).val (i.succAbove a).succ = t.val a.succ
-  rw [← Fin.succ_succAbove_succ]
-  exact at_retained i.succ t a.succ
-
-theorem affine_face {j : ℕ} (i : Fin (j+2)) (t : BarySimplex j) :
-    affine (_root_.stdSimplex.map i.succAbove t) = faceAffine i (affine t) :=
-  Fin.cases (affine_face_zero t) (fun b => affine_face_succ b t) i
-
-theorem extension_on_face {j : ℕ} {E : Type*} [TopologicalSpace E] (s : Simplex (j+1) E)
-    (g : Param (j+1) → E) (hg : ∀ t, g (affine t) = s t)
-    (i : Fin (j+2)) (t : BarySimplex j) :
-    g (faceAffine i (affine t)) = simplexFace s i t := by
-  rw [← affine_face]
-  exact hg (_root_.stdSimplex.map i.succAbove t)
-
 end W863SimplexFaces
 
 -- W863Bernstein
@@ -6914,34 +5703,11 @@ open scoped BigOperators ContDiff
 noncomputable def weight {j m : ℕ} (x : BarySimplex j) (w : Fin m → Fin (j+1)) : ℝ :=
   ∏ r, x.val (w r)
 
-theorem weight_nonneg {j m : ℕ} (x : BarySimplex j) (w : Fin m → Fin (j+1)) :
-    0 ≤ weight x w := Finset.prod_nonneg fun r _ => x.property.1 (w r)
-
-theorem sum_weight {j m : ℕ} (x : BarySimplex j) :
-    (∑ w : Fin m → Fin (j+1), weight x w) = 1 := by
-  change (∑ w : Fin m → Fin (j+1), ∏ r, x.val (w r)) = 1
-  rw [← Fintype.prod_sum (fun (_ : Fin m) (i : Fin (j+1)) => x.val i)]
-  simp only [x.property.2, Finset.prod_const_one]
-
 /-- Push the uniform measure on positions through the word. Degree zero has
 no canonical empirical frequency and is deliberately excluded. -/
 noncomputable def node {j m : ℕ} (hm : 0 < m) (w : Fin m → Fin (j+1)) : BarySimplex j := by
   letI : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
   exact _root_.stdSimplex.map w (_root_.stdSimplex.barycenter : _root_.stdSimplex ℝ (Fin m))
-
-theorem node_coord {j m : ℕ} (hm : 0 < m) (w : Fin m → Fin (j+1)) (i : Fin (j+1)) :
-    (node hm w).val i = (∑ r : Fin m, if w r = i then (1 : ℝ) else 0) / (m : ℝ) := by
-  classical
-  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
-  change FunOnFinite.linearMap ℝ ℝ w (_root_.stdSimplex.barycenter : _root_.stdSimplex ℝ (Fin m)).val i = _
-  rw [FunOnFinite.linearMap_apply_apply, div_eq_mul_inv, Finset.sum_mul]
-  simp only [_root_.stdSimplex.barycenter_apply, Fintype.card_fin, Finset.sum_filter,
-    ite_mul, one_mul, zero_mul]
-
-theorem node_map {j l m : ℕ} (hm : 0 < m) (u : Fin (j+1) → Fin (l+1)) (w : Fin m → Fin (j+1)) :
-    _root_.stdSimplex.map u (node hm w) = node hm (u ∘ w) := by
-  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
-  exact _root_.stdSimplex.map_comp_apply w u (_root_.stdSimplex.barycenter : _root_.stdSimplex ℝ (Fin m))
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -6963,68 +5729,6 @@ theorem smooth_coord {j : ℕ} (i : Fin (j+1)) (r : ℕ) : ContDiff ℝ r (coord
   · change ContDiff ℝ r (fun u : Param j => u a)
     fun_prop
 
-/-- A finite vector-valued polynomial expression, globally defined on the
-registered affine parameter space, even when the input is only a function. -/
-noncomputable def extension {j m : ℕ} (hm : 0 < m) (f : BarySimplex j → E) (u : Param j) : E :=
-  ∑ w : Fin m → Fin (j+1), (∏ r, coord (w r) u) • f (node hm w)
-
-theorem extension_affine {j m : ℕ} (hm : 0 < m) (f : BarySimplex j → E) (x : BarySimplex j) :
-    extension hm f (affine x) = value hm f x := by
-  simp only [extension, value, weight, coord_affine]
-
-theorem smooth_extension {j m : ℕ} (hm : 0 < m) (f : BarySimplex j → E) (r : ℕ) :
-    ContDiff ℝ r (extension hm f) := by
-  apply ContDiff.sum
-  intro w _
-  exact (contDiff_prod (fun a _ => smooth_coord (w a) r)).smul contDiff_const
-
-noncomputable def approxSimplex {j m : ℕ} (hm : 0 < m) (s : Simplex j E) : Simplex j E :=
-  ⟨value hm s, by
-    have ha : Continuous (affine : BarySimplex j → Param j) :=
-      continuous_pi fun a : Fin j => (continuous_apply a.succ).comp continuous_subtype_val
-    have he : (fun x => extension hm (fun t => s t) (affine x)) = value hm s :=
-      funext (extension_affine hm s)
-    exact he ▸ (smooth_extension hm (fun t => s t) 1).continuous.comp ha⟩
-
-theorem approxSimplex_smooth {j m : ℕ} (hm : 0 < m) (s : Simplex j E) :
-    IsSmoothSimplex (approxSimplex hm s) :=
-  ⟨extension hm s, smooth_extension hm s, extension_affine hm s⟩
-
-/-- Exact naturality under the registered face, for arbitrary function values.
-Words using the deleted vertex have zero weight. Every other word has a
-unique lift through the increasing deletion injection. -/
-theorem value_face {j m : ℕ} (hm : 0 < m) (i : Fin (j+2))
-    (f : BarySimplex (j+1) → E) (x : BarySimplex j) :
-    value hm f (_root_.stdSimplex.map i.succAbove x) =
-      value hm (fun t => f (_root_.stdSimplex.map i.succAbove t)) x := by
-  classical
-  let lift : (Fin m → Fin (j+1)) → (Fin m → Fin (j+2)) := fun w => i.succAbove ∘ w
-  have inj : Function.Injective lift := fun a b h => funext fun r =>
-    Fin.succAbove_right_inj.mp (show i.succAbove (a r) = i.succAbove (b r) from congrFun h r)
-  unfold value
-  symm
-  apply Finset.sum_of_injOn lift inj.injOn (fun _ _ => Finset.mem_univ _)
-  · intro w _ hn
-    have hit : ∃ r, w r = i := by
-      by_contra! miss
-      have each (r : Fin m) : ∃ a, i.succAbove a = w r := Fin.exists_succAbove_eq (miss r)
-      choose a ha using each
-      exact hn ⟨a, Finset.mem_univ _, funext ha⟩
-    obtain ⟨r, hr⟩ := hit
-    have hz : weight (_root_.stdSimplex.map i.succAbove x) w = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ r) (by rw [hr, at_omitted])
-    rw [hz, zero_smul]
-  · intro w _
-    have weightEq : weight (_root_.stdSimplex.map i.succAbove x) (lift w) = weight x w :=
-      Finset.prod_congr rfl (fun r _ => at_retained i x (w r))
-    rw [weightEq]
-    exact congrArg (fun z => weight x w • f z) (node_map hm i.succAbove w)
-
-theorem approxSimplex_face {j m : ℕ} (hm : 0 < m) (i : Fin (j+2)) (s : Simplex (j+1) E) :
-    simplexFace (approxSimplex hm s) i = approxSimplex hm (simplexFace s i) := by
-  apply ContinuousMap.ext
-  exact fun x => value_face hm i s x
-
 end W863Bernstein
 
 -- W863PrismCoordinates
@@ -7037,23 +5741,6 @@ namespace W863PrismCoordinates
 open OMA.S_wp_hodge_conjecture W863SimplexInterior
 open Set Metric
 open scoped ContDiff
-
-/-- Extend the pushforward of barycentric weights to all affine parameters. -/
-noncomputable def fullPush {p q : ℕ} (v : Fin (q+1) → Fin (p+1)) (u : Param q) :
-    Fin (p+1) → ℝ :=
-  FunOnFinite.linearMap ℝ ℝ v (fun i => W863Bernstein.coord i u)
-
-theorem fullPush_affine {p q : ℕ} (v : Fin (q+1) → Fin (p+1)) (t : BarySimplex q) :
-    fullPush v (affine t) = (_root_.stdSimplex.map v t).val := by
-  change FunOnFinite.linearMap ℝ ℝ v (fun i => W863Bernstein.coord i (affine t)) =
-    FunOnFinite.linearMap ℝ ℝ v t.val
-  exact congrArg (FunOnFinite.linearMap ℝ ℝ v) (funext fun i => W863Bernstein.coord_affine i t)
-
-theorem smooth_fullPush {p q : ℕ} (v : Fin (q+1) → Fin (p+1)) (r : ℕ) :
-    ContDiff ℝ r (fullPush v) := by
-  let L : (Fin (q+1) → ℝ) →L[ℝ] (Fin (p+1) → ℝ) :=
-    ⟨FunOnFinite.linearMap ℝ ℝ v, FunOnFinite.continuous_linearMap ℝ ℝ v⟩
-  exact L.contDiff.comp (contDiff_pi.mpr fun i => W863Bernstein.smooth_coord i r)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -7084,42 +5771,6 @@ noncomputable def simplex {p q : ℕ} (R : E → E) (hR : Continuous R) (s b : S
         (continuous_subtype_val.comp (_root_.stdSimplex.continuous_map (S := ℝ) time))
     exact hR.comp ((s.continuous.comp cv).add
       (ct.smul ((b.continuous.comp cv).sub (s.continuous.comp cv))))⟩
-
-theorem smooth_simplex {p q : ℕ} (R : E → E) (hR : ContDiff ℝ ∞ R) (s b : Simplex p E)
-    (hs : IsSmoothSimplex s) (hb : IsSmoothSimplex b)
-    (v : Fin (q+1) → Fin (p+1)) (time : Fin (q+1) → Fin 2) :
-    IsSmoothSimplex (simplex R hR.continuous s b v time) := by
-  obtain ⟨g, hg, eg⟩ := hs
-  obtain ⟨h, hh, eh⟩ := hb
-  let pv := fun u : Param q => fun i : Fin p => fullPush v u i.succ
-  let τ := fun u : Param q => fullPush (p := 1) time u 1
-  have sv (r : ℕ) : ContDiff ℝ r pv := contDiff_pi.mpr fun i =>
-    (contDiff_apply ℝ ℝ i.succ).comp (smooth_fullPush v r)
-  have st (r : ℕ) : ContDiff ℝ r τ :=
-    (contDiff_apply ℝ ℝ (1 : Fin 2)).comp (smooth_fullPush time r)
-  have ev (t : BarySimplex q) : pv (affine t) = affine (_root_.stdSimplex.map v t) :=
-    funext fun i => congrFun (fullPush_affine v t) i.succ
-  have et (t : BarySimplex q) : τ (affine t) = (_root_.stdSimplex.map time t).val 1 :=
-    congrFun (fullPush_affine time t) 1
-  refine ⟨fun u => R (blend (τ u) (g (pv u)) (h (pv u))), ?_, ?_⟩
-  · intro r
-    exact ((contDiff_infty.mp hR) r).comp (((hg r).comp (sv r)).add
-      ((st r).smul (((hh r).comp (sv r)).sub ((hg r).comp (sv r)))))
-  · intro t
-    change R (blend (τ (affine t)) (g (pv (affine t))) (h (pv (affine t)))) =
-      R (blend ((_root_.stdSimplex.map time t).val 1)
-        (s (_root_.stdSimplex.map v t)) (b (_root_.stdSimplex.map v t)))
-    rw [ev, et, eg, eh]
-
-/-- A single radius protects every interpolating prism at every dimension. -/
-theorem uniform_tube {n d : ℕ} {X : Set (HSpace n)} (hX : SmoothProj n d X) :
-    ∃ R : HSpace n → HSpace n, ContDiff ℝ ∞ R ∧ (∀ x ∈ X, R x = x) ∧
-      ∃ δ > (0 : ℝ), ∀ x ∈ X, ∀ y : HSpace n, dist y x < δ →
-        ∀ t ∈ Icc (0:ℝ) 1, R (blend t x y) ∈ X := by
-  obtain ⟨R, hs, fix, U, ho, hx, into⟩ := W863ProjectiveRetraction.exists_retraction hX
-  obtain ⟨δ, hp, ht⟩ := (W863ProjectiveCompact.smoothProj_compact hX).exists_thickening_subset_open ho hx
-  exact ⟨R, hs, fix, δ, hp, fun x hx y hy t tmem => into (ht (Metric.mem_thickening_iff.mpr
-    ⟨x, hx, (dist_blend tmem x y).trans_lt hy⟩))⟩
 
 theorem stays_in {p q : ℕ} {X : Set E} {δ : ℝ} (R : E → E) (hR : Continuous R)
     (tube : ∀ x ∈ X, ∀ y : E, dist y x < δ → ∀ t ∈ Icc (0:ℝ) 1, R (blend t x y) ∈ X)
@@ -7153,64 +5804,12 @@ theorem map_coord {j l : ℕ} (u : Fin (j+1) → Fin (l+1)) (x : BarySimplex j)
   change FunOnFinite.linearMap ℝ ℝ u x.val y = _
   rw [FunOnFinite.linearMap_apply_apply, Finset.sum_filter]
 
-/-- Independence of the m draws commutes with pushing each draw forward
-through an arbitrary vertex map. This also handles empty fibers of u. -/
-theorem weight_map {j l m : ℕ} (u : Fin (j+1) → Fin (l+1)) (x : BarySimplex j)
-    (v : Fin m → Fin (l+1)) :
-    weight (_root_.stdSimplex.map u x) v =
-      ∑ w : Fin m → Fin (j+1), if u ∘ w = v then weight x w else 0 := by
-  classical
-  change (∏ r, (_root_.stdSimplex.map u x).val (v r)) = _
-  simp only [map_coord]
-  rw [Fintype.prod_sum]
-  refine Finset.sum_congr rfl fun w _ => ?_
-  by_cases ok : u ∘ w = v
-  · rw [if_pos ok]
-    exact Finset.prod_congr rfl fun r _ => if_pos (congrFun ok r)
-  · rw [if_neg ok]
-    have miss : ∃ r, u (w r) ≠ v r := by
-      by_contra! all
-      exact ok (funext all)
-    obtain ⟨r, hr⟩ := miss
-    exact Finset.prod_eq_zero (Finset.mem_univ r) (if_neg hr)
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The same degree works on every vertex map, not just a coface injection. -/
-theorem value_map {j l m : ℕ} (hm : 0 < m) (u : Fin (j+1) → Fin (l+1))
-    (f : BarySimplex l → E) (x : BarySimplex j) :
-    value hm f (_root_.stdSimplex.map u x) =
-      value hm (fun t => f (_root_.stdSimplex.map u t)) x := by
-  classical
-  calc
-    _ = ∑ v : Fin m → Fin (l+1),
-        (∑ w : Fin m → Fin (j+1), if u ∘ w = v then weight x w else 0) • f (node hm v) :=
-      Finset.sum_congr rfl fun v _ =>
-        congrArg (fun a : ℝ => a • f (node hm v)) (weight_map u x v)
-    _ = ∑ v : Fin m → Fin (l+1), ∑ w : Fin m → Fin (j+1),
-        if u ∘ w = v then weight x w • f (node hm v) else 0 := by
-      refine Finset.sum_congr rfl fun v _ => ?_
-      rw [Finset.sum_smul]
-      refine Finset.sum_congr rfl fun w _ => ?_
-      by_cases h : u ∘ w = v
-      · simp only [if_pos h]
-      · simp only [if_neg h, zero_smul]
-    _ = ∑ w : Fin m → Fin (j+1), weight x w • f (node hm (u ∘ w)) := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun w _ => ?_
-      simp
-    _ = _ := Finset.sum_congr rfl fun w _ =>
-      congrArg (fun y => weight x w • f y) (node_map hm u w).symm
 
 /-- The actual bundled affine vertex map of the barycentric domains. -/
 noncomputable def vertexMap {j l : ℕ} (u : Fin (j+1) → Fin (l+1)) :
     C(BarySimplex j, BarySimplex l) :=
   ⟨_root_.stdSimplex.map u, _root_.stdSimplex.continuous_map u⟩
-
-theorem approxSimplex_map {j l m : ℕ} (hm : 0 < m) (u : Fin (j+1) → Fin (l+1))
-    (s : Simplex l E) :
-    (approxSimplex hm s).comp (vertexMap u) = approxSimplex hm (s.comp (vertexMap u)) :=
-  ContinuousMap.ext fun x => value_map hm u s x
 
 end W863BernsteinNatural
 
@@ -7402,74 +6001,12 @@ variable {E : Type*} [PseudoMetricSpace E]
 def Carrier (c : ι → E) (δ : ℝ) : Set (Point ι) :=
   {t | ∀ i j, 0 < t.val i → 0 < t.val j → dist (c i) (c j) < δ}
 
-def face (F : Finset ι) : Set (Point ι) :=
-  {t | ∀ i, i ∉ F → t.val i = 0}
-
-omit [Fintype ι] in
-/-- Nonempty cliques, including all singletons, form an actual finite-vertex
-abstract simplicial complex when the radius is positive. -/
-def complex (c : ι → E) {δ : ℝ} (hδ : 0 < δ) : AbstractSimplicialComplex ι where
-  faces := {F | F.Nonempty ∧ ∀ i ∈ F, ∀ j ∈ F, dist (c i) (c j) < δ}
-  isRelLowerSet_faces := fun {_} hF =>
-    ⟨hF.1, fun _ sub hn => ⟨hn, fun i hi j hj => hF.2 i (sub hi) j (sub hj)⟩⟩
-  singleton_mem v := by
-    refine ⟨Finset.singleton_nonempty v, ?_⟩
-    intro i hi j hj
-    rw [Finset.mem_singleton.mp hi, Finset.mem_singleton.mp hj, dist_self]
-    exact hδ
-
 theorem positive_coordinate (t : Point ι) : ∃ i, 0 < t.val i := by
   by_contra! nonpos
   have zero : (∑ i, t.val i) = 0 :=
     Finset.sum_eq_zero fun i _ => (nonpos i).antisymm (t.property.1 i)
   rw [t.property.2] at zero
   exact one_ne_zero zero
-
-theorem mem_carrier_iff_face (c : ι → E) {δ : ℝ} (hδ : 0 < δ) (t : Point ι) :
-    t ∈ Carrier c δ ↔ ∃ F ∈ (complex c hδ).faces, t ∈ face F := by
-  classical
-  constructor
-  · intro ht
-    let F := Finset.univ.filter (fun i => 0 < t.val i)
-    have memF (i : ι) : i ∈ F ↔ 0 < t.val i := by simp [F]
-    obtain ⟨i, hi⟩ := positive_coordinate t
-    refine ⟨F, ⟨⟨i, (memF i).mpr hi⟩, fun a ha b hb => ht _ _ ((memF _).mp ha) ((memF _).mp hb)⟩, ?_⟩
-    intro a ha
-    exact (le_of_not_gt (fun hp => ha ((memF a).mpr hp))).antisymm (t.property.1 a)
-  · rintro ⟨F, hF, ht⟩ i j hi hj
-    have contained (a : ι) (ha : 0 < t.val a) : a ∈ F := by
-      by_contra hn
-      exact ha.ne' (ht a hn)
-    exact hF.2 i (contained i hi) j (contained j hj)
-
-theorem carrier_eq (c : ι → E) {δ : ℝ} (hδ : 0 < δ) :
-    Carrier c δ = ⋃ F : ↥(complex c hδ).faces, face F.val := by
-  ext t
-  rw [mem_carrier_iff_face c hδ, Set.mem_iUnion]
-  constructor
-  · rintro ⟨F, hF, ht⟩
-    exact ⟨⟨F, hF⟩, ht⟩
-  · rintro ⟨⟨F, hF⟩, ht⟩
-    exact ⟨F, hF, ht⟩
-
-theorem face_closed (F : Finset ι) : IsClosed (face F) := by
-  classical
-  have eqn : face F = ⋂ i : {i : ι // i ∉ F}, {t : Point ι | t.val i.val = 0} := by
-    ext t
-    change (∀ i, i ∉ F → t.val i = 0) ↔ _
-    rw [Set.mem_iInter]
-    exact ⟨fun h i => h i.val i.property, fun h i hi => h ⟨i, hi⟩⟩
-  rw [eqn]
-  exact isClosed_iInter fun i =>
-    isClosed_eq ((continuous_apply i.val).comp continuous_subtype_val) continuous_const
-
-theorem carrier_closed (c : ι → E) {δ : ℝ} (hδ : 0 < δ) : IsClosed (Carrier c δ) := by
-  classical
-  rw [carrier_eq c hδ]
-  exact isClosed_iUnion_of_finite fun F => face_closed F.val
-
-theorem carrier_compact (c : ι → E) {δ : ℝ} (hδ : 0 < δ) : IsCompact (Carrier c δ) :=
-  (carrier_closed c hδ).isCompact
 
 end Faces
 
@@ -7517,10 +6054,6 @@ noncomputable def realize {X : Set E} (c : ι → E) (inX : ∀ i, c i ∈ X)
     exact near (c j) (inX j) _ (dist_barycenter_lt c t.val (c j) fun i hi =>
       t.property i j hi hj)
   exact ⟨fun t => ⟨f t, mem t⟩, hf.subtype_mk mem⟩
-
-theorem realize_apply {X : Set E} (c : ι → E) (inX : ∀ i, c i ∈ X)
-    {δ : ℝ} (R : C(E,E)) (near : ∀ x ∈ X, ∀ y : E, dist y x < δ → R y ∈ X)
-    (t : Carrier c δ) : (realize c inX R near t).val = R (barycenter c t.val) := rfl
 
 end W863RipsRealization
 
@@ -7583,23 +6116,6 @@ theorem close {j : ℕ} (c : ι → E) (Q : E → ι) {X : Set E} {δ : ℝ}
 
 variable [Fintype ι]
 
-/-- The family is fixed in degree j and independent of the input chain. -/
-noncomputable def templates (j : ℕ) (c : ι → E) (R : C(E,E)) : Finset (Simplex j E) := by
-  classical
-  exact (Finset.univ : Finset (Fin (j+1) → ι)).image (fun v => R.comp (affineSimplex (c ∘ v)))
-
-theorem mem_templates {j : ℕ} (c : ι → E) (Q : E → ι) (R : C(E,E)) (s : Simplex j E) :
-    R.comp ((transform c Q).obj s) ∈ templates j c R := by
-  classical
-  exact Finset.mem_image.mpr ⟨labels Q s, Finset.mem_univ _, rfl⟩
-
-theorem card_templates (j : ℕ) (c : ι → E) (R : C(E,E)) :
-    (templates j c R).card ≤ (Fintype.card ι) ^ (j+1) := by
-  classical
-  simpa only [templates, Finset.card_univ, Fintype.card_fun, Fintype.card_fin] using
-    (Finset.card_image_le (s := (Finset.univ : Finset (Fin (j+1) → ι)))
-      (f := fun v => R.comp (affineSimplex (c ∘ v))))
-
 end W863VertexRounding
 
 -- W863SupportClasses
@@ -7634,62 +6150,6 @@ theorem mem_cycles {j : ℕ} (c : Chain j E) : c ∈ cycles E j ↔ IsCycle c :=
   cases j with
   | zero => exact ⟨fun _ => trivial, fun _ => Submodule.mem_top⟩
   | succ j => exact LinearMap.mem_ker
-
-/-- Cycles with representatives supported on `Y` before forming the quotient. -/
-noncomputable def supportedCycles (j : ℕ) (Y : Set E) : Submodule ℚ (Chain j E) :=
-  supportedChains j Y ⊓ cycles E j
-
-theorem mem_supportedCycles {j : ℕ} (Y : Set E) (c : Chain j E) :
-    c ∈ supportedCycles j Y ↔ ChainIn Y c ∧ IsCycle c := by
-  rw [supportedCycles, Submodule.mem_inf, mem_supportedChains, mem_cycles]
-
-/-- Boundaries of rational chains supported on `X`. -/
-noncomputable def supportedBoundaries (j : ℕ) (X : Set E) : Submodule ℚ (Chain j E) :=
-  (supportedChains (j + 1) X).map (boundary j)
-
-theorem mem_supportedBoundaries {j : ℕ} (X : Set E) (d : Chain j E) :
-    d ∈ supportedBoundaries j X ↔
-      ∃ b : Chain (j + 1) E, ChainIn X b ∧ boundary j b = d := by
-  simp only [supportedBoundaries, Submodule.mem_map, mem_supportedChains]
-
-/-- Classes admitting a cycle on `Y`, with equivalence measured by boundaries in `X`. -/
-noncomputable def supportImage (j : ℕ) (X Y : Set E) :
-    Submodule ℚ (Chain j E ⧸ supportedBoundaries j X) :=
-  (supportedCycles j Y).map (supportedBoundaries j X).mkQ
-
-theorem representative_iff {j : ℕ} (X Y : Set E) (c : Chain j E) :
-    (∃ a : Chain j E, ChainIn Y a ∧ IsCycle a ∧
-      ∃ b : Chain (j + 1) E, ChainIn X b ∧ boundary j b = c - a) ↔
-      (supportedBoundaries j X).mkQ c ∈ supportImage j X Y := by
-  change _ ↔ (supportedBoundaries j X).mkQ c ∈
-    (supportedCycles j Y).map (supportedBoundaries j X).mkQ
-  constructor
-  · rintro ⟨a, haY, haCycle, b, hbX, hba⟩
-    have hdiff : c - a ∈ supportedBoundaries j X :=
-      (mem_supportedBoundaries X (c - a)).mpr ⟨b, hbX, hba⟩
-    exact Submodule.mem_map.mpr
-      ⟨a, (mem_supportedCycles Y a).mpr ⟨haY, haCycle⟩,
-        ((Submodule.Quotient.eq (supportedBoundaries j X)).mpr hdiff).symm⟩
-  · intro h
-    obtain ⟨a, ha, hclass⟩ := Submodule.mem_map.mp h
-    obtain ⟨haY, haCycle⟩ := (mem_supportedCycles Y a).mp ha
-    have hdiff : c - a ∈ supportedBoundaries j X :=
-      (Submodule.Quotient.eq (supportedBoundaries j X)).mp hclass.symm
-    exact ⟨a, haY, haCycle, (mem_supportedBoundaries X (c - a)).mp hdiff⟩
-
-/-- The class criterion for the geometric conclusion of the registered conjecture. -/
-theorem target_conclusion_iff {n : ℕ} (k : ℕ) (X : Set (HSpace n))
-    (c : Chain (2 * k) (HSpace n)) :
-    (∃ Y : Set (HSpace n), Y ⊆ X ∧ SmallSupport n k Y ∧
-      ∃ a : Chain (2 * k) (HSpace n), ChainIn Y a ∧ IsCycle a ∧
-        ∃ b : Chain (2 * k + 1) (HSpace n), ChainIn X b ∧ boundary (2 * k) b = c - a) ↔
-    ∃ Y : Set (HSpace n), Y ⊆ X ∧ SmallSupport n k Y ∧
-      (supportedBoundaries (2 * k) X).mkQ c ∈ supportImage (2 * k) X Y := by
-  constructor
-  · rintro ⟨Y, hYX, hSmall, h⟩
-    exact ⟨Y, hYX, hSmall, (representative_iff X Y c).mp h⟩
-  · rintro ⟨Y, hYX, hSmall, h⟩
-    exact ⟨Y, hYX, hSmall, (representative_iff X Y c).mpr h⟩
 
 end W863SupportClasses
 
@@ -7979,17 +6439,6 @@ theorem mix_pre {j l n : ℕ} (v : Fin (l+1) → BarySimplex n)
       rw [(Finset.mem_filter.mp ha).2]
     _ = _ := Finset.sum_fiberwise Finset.univ f _
 
-/-- Reindexing target coordinates is a linear operation on the ambient
-vectors; it therefore acts separately on every word vertex. -/
-theorem mix_post {j n p : ℕ} (f : Fin (n+1) → Fin (p+1)) (v : Fin (j+1) → BarySimplex n)
-    (u : BarySimplex j) :
-    _root_.stdSimplex.map f (mix v u) = mix (fun i => _root_.stdSimplex.map f (v i)) u := by
-  apply Subtype.ext
-  change FunOnFinite.linearMap ℝ ℝ f (∑ a, u.val a • (v a).val) =
-    ∑ a, u.val a • FunOnFinite.linearMap ℝ ℝ f (v a).val
-  rw [map_sum]
-  exact Finset.sum_congr rfl fun a _ => map_smul _ _ _
-
 theorem mix_vertices {j : ℕ} (u : BarySimplex j) :
     mix (fun i => _root_.stdSimplex.vertex (S := ℝ) i) u = u := by
   classical
@@ -8002,10 +6451,6 @@ theorem mix_vertices {j : ℕ} (u : BarySimplex j) :
 noncomputable def mean {j n : ℕ} (v : Fin (j+1) → BarySimplex n) : BarySimplex n :=
   mix v _root_.stdSimplex.barycenter
 
-theorem map_mean {j n p : ℕ} (f : Fin (n+1) → Fin (p+1)) (v : Fin (j+1) → BarySimplex n) :
-    _root_.stdSimplex.map f (mean v) = mean (fun i => _root_.stdSimplex.map f (v i)) :=
-  mix_post f v _
-
 variable {E : Type*} [TopologicalSpace E]
 
 noncomputable def evaluate {j n : ℕ} (s : Simplex n E) (v : Fin (j+1) → BarySimplex n) :
@@ -8017,11 +6462,6 @@ theorem evaluate_face {j n : ℕ} (s : Simplex n E) (v : Fin (j+2) → BarySimpl
     simplexFace (evaluate s v) i = evaluate s (v ∘ i.succAbove) :=
   ContinuousMap.ext fun u => congrArg s (mix_pre v i.succAbove u)
 
-theorem evaluate_under_face {j n : ℕ} (s : Simplex (n+1) E) (v : Fin (j+1) → BarySimplex n)
-    (i : Fin (n+2)) :
-    evaluate (simplexFace s i) v = evaluate s (fun a => _root_.stdSimplex.map i.succAbove (v a)) :=
-  ContinuousMap.ext fun u => congrArg s (mix_post i.succAbove v u)
-
 noncomputable def realize {n : ℕ} (s : Simplex n E) (j : ℕ) :
     ((Fin (j+1) → BarySimplex n) →₀ ℚ) →ₗ[ℚ] Chain j E :=
   Finsupp.lmapDomain ℚ ℚ (evaluate s)
@@ -8029,14 +6469,6 @@ noncomputable def realize {n : ℕ} (s : Simplex n E) (j : ℕ) :
 theorem realize_single {j n : ℕ} (s : Simplex n E) (v : Fin (j+1) → BarySimplex n) (a : ℚ) :
     realize s j (Finsupp.single v a) = Finsupp.single (evaluate s v) a :=
   Finsupp.mapDomain_single
-
-theorem realize_inside {j n : ℕ} {X : Set E} (s : Simplex n E) (inside : ∀ u, s u ∈ X)
-    (c : (Fin (j+1) → BarySimplex n) →₀ ℚ) : ChainIn X (realize s j c) := by
-  classical
-  intro t ht u
-  obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp
-    (Finsupp.mapDomain_support (f := evaluate s) (s := c) (Finsupp.mem_support_iff.mpr ht))
-  exact inside (mix v u)
 
 end W863AffineWords
 
@@ -8059,10 +6491,6 @@ noncomputable def faceCenter {j p : ℕ} (v : Fin (j+1) → BarySimplex p)
 map, including when a word repeats some vertices. -/
 noncomputable def center {p : ℕ} (j : ℕ) (v : Fin (j+1) → BarySimplex p) : BarySimplex p :=
   W863AffineWords.mean v
-
-theorem center_map {j p q : ℕ} (f : Fin (p+1) → Fin (q+1)) (v : Fin (j+1) → BarySimplex p) :
-    _root_.stdSimplex.map f (center j v) = center j (fun i => _root_.stdSimplex.map f (v i)) :=
-  W863AffineWords.map_mean f v
 
 theorem center_eq_full {j p : ℕ} (v : Fin (j+1) → BarySimplex p) :
     center j v = faceCenter v Finset.univ Finset.univ_nonempty := by
@@ -9100,22 +7528,6 @@ theorem finite_words_controlled (hX : SmoothProj n d X) :
       exact lip ((transform center Q).obj v t) ((transform center Q).obj v u)
         ⟨v t, inside t, protectedQuery t⟩ ⟨v u, inside u, protectedQuery u⟩
 
-theorem finite_words (hX : SmoothProj n d X) :
-    ∃ P : Finset (MvPolynomial (Index n) ℝ), ∃ centers : Finset (HSpace n),
-      X = equationLocus P ∧ (centers : Set (HSpace n)) ⊆ X ∧
-      ∀ j (c : Chain j (HSpace n)), ChainIn X c → IsCycle c →
-        ∃ z : Chain j (HSpace n), ChainIn X z ∧ IsCycle z ∧
-          (∃ b : Chain (j+1) (HSpace n), ChainIn X b ∧ boundary j b = c-z) ∧
-          ∀ s ∈ z.support, ∃ v : Fin (j+1) → ↥centers, IsNearestWord P (fun i => (v i).val) s := by
-  obtain ⟨P, centers, locus, inside, representatives⟩ := finite_words_controlled hX
-  refine ⟨P, centers, locus, inside, ?_⟩
-  intro j c hc hz
-  obtain ⟨z, hXz, cycle, filling, words⟩ := representatives j c hc hz
-  refine ⟨z, hXz, cycle, filling, ?_⟩
-  intro s hs
-  obtain ⟨v, word, _⟩ := words s hs
-  exact ⟨v, word⟩
-
 theorem unique_word {j : ℕ} {P : Finset (MvPolynomial (Index n) ℝ)}
     {v : Fin (j+1) → HSpace n} {s t : Simplex j (HSpace n)}
     (hs : IsNearestWord P v s) (ht : IsNearestWord P v t) : s = t := by
@@ -9163,17 +7575,6 @@ theorem uniform_support_of_controlled_word_bounds (hX : SmoothProj n d X) (j : �
     have same : s = simplex w := unique_word word (realizes w).1
     exact Set.mem_iUnion₂.mpr ⟨w, Finset.mem_univ _, carries w
       (Set.mem_range.mpr ⟨x, congrArg (fun t : Simplex j (HSpace n) => t x) same.symm⟩)⟩
-
-theorem uniform_support_of_word_bounds (hX : SmoothProj n d X) (j : ℕ)
-    (cover : ∀ (P : Finset (MvPolynomial (Index n) ℝ)), X = equationLocus P →
-      ∀ (v : Fin (j+1) → HSpace n), (∀ i, v i ∈ X) → ∀ s : Simplex j (HSpace n),
-        IsNearestWord P v s → ∃ Y : Set (HSpace n), Y ⊆ X ∧ SmallSupport n j Y ∧ Set.range s ⊆ Y) :
-    ∃ Y : Set (HSpace n), Y ⊆ X ∧ SmallSupport n j Y ∧
-      ∀ c : Chain j (HSpace n), ChainIn X c → IsCycle c →
-        ∃ a : Chain j (HSpace n), ChainIn Y a ∧ IsCycle a ∧
-          ∃ b : Chain (j+1) (HSpace n), ChainIn X b ∧ boundary j b = c-a := by
-  apply uniform_support_of_controlled_word_bounds hX j
-  exact fun P locus v inside s word _ => cover P locus v inside s word
 
 end W863NearestRepresentatives
 

@@ -1,10 +1,13 @@
 import OMAReductions.R_oeis_a254576_R1_H1_R1_H2_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 200000 in
+section
 
 /-!
 # Step H1 (small-cardinality kill, omega(p-2) <= 96) of oeis-a254576.R1.H1.R1.H2.R1.H1.R1
 
-Credit: @El-Mallakh
 
 Set q = p - 2. The hypotheses (p prime, Squarefree q, 3 not-|- q, 5 <= omega(q),
 p % 96 = 1, 5 | q, omega(q) <= 96) write q = 5m with 5 not-|- m, and the equation
@@ -61,29 +64,17 @@ lemma aAt_eq (i : ℕ) (h : i < aList.length) : aAt i = aList[i] := by
 lemma aAt_idx (i : ℕ) (hi : i < 96) : aAt i = aList[i] :=
   aAt_eq i (by rw [aList_len]; exact hi)
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 lemma aAt_lt : ∀ (i : ℕ), i < 96 → ∀ (j : ℕ), j < 96 → i < j → aAt i < aAt j := by decide
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 lemma aAt_le : ∀ (i : ℕ), i < 96 → ∀ (j : ℕ), j < 96 → i ≤ j → aAt i ≤ aAt j := by decide
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 lemma aAt_lt_733 : ∀ j < 95, aAt j < 733 := by decide
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 lemma aList_ge7 : ∀ q ∈ aList, 7 ≤ q := by decide
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 lemma aAt95 : aAt 95 = 733 := by decide
 
 -- The sieve: below 733 the admissible primes are exactly aList.
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 lemma adm733 : ∀ q < 733, (Adm q ↔ q ∈ aList) := by decide
 
 /-- The k smallest admissible primes as a Finset. -/
@@ -93,16 +84,10 @@ def Ak (k : ℕ) : ℕ := ∏ q ∈ Bset k, (q - 1)
 
 def Bk (k : ℕ) : ℕ := ∏ q ∈ Bset k, q
 
-lemma Bset3 : Bset 3 = ({7, 13, 17} : Finset ℕ) := by decide
-
 lemma aAt_injOn (k : ℕ) (hk : k ≤ 96) : Set.InjOn aAt (↑(Finset.range k) : Set ℕ) := by
   intro i₁ hi₁ i₂ hi₂ h
-  have hi1 : i₁ < 96 := by
-    simp only [Finset.mem_coe, Finset.mem_range] at hi₁
-    omega
-  have hi2 : i₂ < 96 := by
-    simp only [Finset.mem_coe, Finset.mem_range] at hi₂
-    omega
+  have hi1 : i₁ < 96 := by grind
+  have hi2 : i₂ < 96 := by grind
   by_cases hc : i₁ < i₂
   · have := aAt_lt i₁ hi1 i₂ hi2 hc
     omega
@@ -130,8 +115,6 @@ lemma Bk_pos (k : ℕ) (hk : k ≤ 96) : 0 < Bk k := by
     omega
 
 -- Exact integer prefix-product certificate: 12 A_k >= 5 B_k + 2 for k <= 95.
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 lemma kill_num : ∀ k < 96, 1 ≤ k → 12 * Ak k ≥ 5 * Bk k + 2 := by decide
 
 /-- Counting: the admissible primes below a_j are exactly the first j (j < 95). -/
@@ -198,15 +181,11 @@ lemma prefix_prod_le (k : ℕ) : ∀ (S : Finset ℕ), (∀ q ∈ S, Adm q) → 
       rw [hcard, filter_adm_card k (by omega)] at hle
       omega
     set S' := S.erase emax with hS'_def
-    have hcard' : S'.card = k := by
-      rw [hS'_def, Finset.card_erase_of_mem hmem]
-      omega
+    have hcard' : S'.card = k := by grind
     have hAdm' : ∀ q ∈ S', Adm q := fun q hq => hAdm q (Finset.mem_of_mem_erase hq)
     have ih' : (Bset k).prod id ≤ S'.prod id := ih S' hAdm' hcard' (by omega)
     have hprod : S.prod id = S'.prod id * emax := by
-      have h1 : S = insert emax S' := by
-        rw [hS'_def]
-        exact (Finset.insert_erase hmem).symm
+      have h1 : S = insert emax S' := by grind
       rw [h1, Finset.prod_insert (Finset.notMem_erase emax S)]
       show emax * S'.prod id = S'.prod id * emax
       exact Nat.mul_comm _ _
@@ -328,10 +307,7 @@ theorem main : ∀ p : ℕ, p.Prime → Squarefree (p - 2) → ¬ 3 ∣ p - 2 �
   have hodd : n % 2 = 1 := by omega
   obtain ⟨m, hm⟩ : ∃ m, n = 5 * m := h5
   have hn0 : n ≠ 0 := hs.ne_zero
-  have hm0 : m ≠ 0 := by
-    intro h
-    apply hn0
-    rw [hm, h]
+  have hm0 : m ≠ 0 := by grind
   have h5m : ¬ 5 ∣ m := by
     intro hdm
     obtain ⟨t, ht⟩ := hdm
@@ -341,9 +317,7 @@ theorem main : ∀ p : ℕ, p.Prime → Squarefree (p - 2) → ¬ 3 ∣ p - 2 �
     exact absurd hu (by norm_num)
   have h3m : ¬ 3 ∣ m := by
     intro h
-    have h3n : 3 ∣ 5 * m := by
-      obtain ⟨t, ht⟩ := h
-      exact ⟨5 * t, by rw [ht]; ring⟩
+    have h3n : 3 ∣ 5 * m := by grind
     rw [← hm] at h3n
     exact h3 h3n
   have hmodd : m % 2 = 1 := by omega
@@ -353,11 +327,7 @@ theorem main : ∀ p : ℕ, p.Prime → Squarefree (p - 2) → ¬ 3 ∣ p - 2 �
     have h5t : Nat.totient 5 = 4 := by decide
     rw [h5t]
   have heq12 : 12 * m.totient = 5 * m + 1 := by omega
-  have h5phi : ¬ 5 ∣ m.totient := by
-    intro hdvd5
-    have h1 : (12 * m.totient) % 5 = 1 := by rw [heq12]; omega
-    have h0 : m.totient % 5 = 0 := by rwa [Nat.dvd_iff_mod_eq_zero] at hdvd5
-    omega
+  have h5phi : ¬ 5 ∣ m.totient := by grind
   have hmsf : Squarefree m := fun x hx => hs x (by
     rw [hm]
     exact dvd_trans hx (dvd_mul_left m 5))
@@ -376,24 +346,21 @@ theorem main : ∀ p : ℕ, p.Prime → Squarefree (p - 2) → ¬ 3 ∣ p - 2 �
       interval_cases e
       · omega
       · exact h3m hed
-      · exact absurd heP (by decide)
+      · grind
       · exact h5m hed
-      · exact absurd heP (by decide)
+      · grind
     · have hdvd : (e - 1) ∣ m.totient := by
         rw [hphiS]
         exact Finset.dvd_prod_of_mem (fun x => x - 1) he
       by_contra h1mod
-      have h5dvd1 : 5 ∣ e - 1 := by
-        rw [Nat.dvd_iff_mod_eq_zero]
-        omega
+      have h5dvd1 : 5 ∣ e - 1 := by grind
       exact h5phi (dvd_trans h5dvd1 hdvd)
   have h5nf : (5 : ℕ) ∉ m.primeFactors := fun h => h5m (Nat.dvd_of_mem_primeFactors h)
   have hpf : n.primeFactors = {5} ∪ m.primeFactors := by
     rw [hm, Nat.primeFactors_mul (by norm_num : (5 : ℕ) ≠ 0) hm0,
       Nat.Prime.primeFactors (by norm_num : Nat.Prime 5)]
   have hcardS : m.primeFactors.card = n.primeFactors.card - 1 := by
-    have h1 : n.primeFactors.card = m.primeFactors.card + 1 := by
-      rw [hpf, Finset.singleton_union, Finset.card_insert_of_notMem h5nf]
+    have h1 : n.primeFactors.card = m.primeFactors.card + 1 := by grind
     omega
   have hS4 : 4 ≤ m.primeFactors.card := by omega
   have hS95 : m.primeFactors.card ≤ 95 := by omega
@@ -411,9 +378,7 @@ theorem main : ∀ p : ℕ, p.Prime → Squarefree (p - 2) → ¬ 3 ∣ p - 2 �
       prefix_prod_le k m.primeFactors hS_adm rfl hS95'
     have h2 : Bk k = (Bset k).prod id := rfl
     have h3 : (m.primeFactors).prod id = m := hprodS
-    have h4 : Bk k ≤ m := by
-      rw [h2, ← h3]
-      exact h1
+    have h4 : Bk k ≤ m := by grind
     exact_mod_cast h4
   have hBkpos : (0 : ℚ) < (Bk k : ℚ) := by exact_mod_cast Bk_pos k (by omega)
   have hphiQ : (m.totient : ℚ) = (m : ℚ) * ∏ x ∈ m.primeFactors, (1 - (x : ℚ)⁻¹) :=
@@ -423,9 +388,7 @@ theorem main : ∀ p : ℕ, p.Prime → Squarefree (p - 2) → ¬ 3 ∣ p - 2 �
     have h2 : (m.totient : ℚ) = (5 * (m : ℚ) + 1) / 12 := by linarith
     rw [h2]
     field_simp
-  have hge1 : (m.totient : ℚ) / (m : ℚ) = ∏ x ∈ m.primeFactors, (1 - (x : ℚ)⁻¹) := by
-    rw [hphiQ]
-    field_simp
+  have hge1 : (m.totient : ℚ) / (m : ℚ) = ∏ x ∈ m.primeFactors, (1 - (x : ℚ)⁻¹) := by grind
   have hge2 : ∏ x ∈ m.primeFactors, (1 - (x : ℚ)⁻¹) ≥ ∏ q ∈ Bset k, (1 - (q : ℚ)⁻¹) :=
     pivot_min k hS95' m.primeFactors hS_adm (Nat.le_refl _)
   have hP : ∏ q ∈ Bset k, (1 - (q : ℚ)⁻¹) = (Ak k : ℚ) / (Bk k : ℚ) := by
@@ -441,9 +404,7 @@ theorem main : ∀ p : ℕ, p.Prime → Squarefree (p - 2) → ¬ 3 ∣ p - 2 �
   have hkill : (Ak k : ℚ) / (Bk k : ℚ) ≥ 5 / 12 + 1 / (6 * (Bk k : ℚ)) := by
     have hknum := kill_num k (by omega) (by omega)
     have h1 : (12 : ℚ) * (Ak k : ℚ) ≥ (5 * (Bk k : ℚ) + 2) := by exact_mod_cast hknum
-    have h2 : ((5 * (Bk k : ℚ) + 2) / 12) / (Bk k : ℚ) = 5 / 12 + 1 / (6 * (Bk k : ℚ)) := by
-      field_simp
-      ring
+    have h2 : ((5 * (Bk k : ℚ) + 2) / 12) / (Bk k : ℚ) = 5 / 12 + 1 / (6 * (Bk k : ℚ)) := by grind
     have h3 : ((5 * (Bk k : ℚ) + 2) / 12) / (Bk k : ℚ) ≤ (Ak k : ℚ) / (Bk k : ℚ) := by
       have h5 : (5 * (Bk k : ℚ) + 2) ≤ 12 * (Ak k : ℚ) := by linarith
       calc ((5 * (Bk k : ℚ) + 2) / 12) / (Bk k : ℚ)

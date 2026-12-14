@@ -2,9 +2,6 @@ import OMAStatements.S_oeis_a302181
 
 namespace OMA.S_oeis_a302181
 
-
-
-
 /-! ### Free walks and the reflection principle -/
 
 /-- The ±1 sequences of length k with sum -u. -/
@@ -245,11 +242,7 @@ def S (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), F n k
 theorem a_eq_S (n : ℕ) : (a n : ℤ) = S n := by
   rw [a_eq_cnt, cnt_eq (2 * n) 0 0 0 (by norm_num), Tb]
   have hz : ∀ k ∈ Finset.range (2 * (n + 1)), k ∉ Finset.range (2 * n + 1) →
-      ((2 * n).choose k : ℤ) * AB k 0 0 * bin1 (2 * n - k) 0 = 0 := by
-    intro k _ hk
-    rw [Finset.mem_range, not_lt] at hk
-    rw [Nat.choose_eq_zero_of_lt (by omega)]
-    simp
+      ((2 * n).choose k : ℤ) * AB k 0 0 * bin1 (2 * n - k) 0 = 0 := by grind
   rw [Finset.sum_subset (Finset.range_subset_range.2 (by omega)) hz,
     sum_even (fun k => ((2 * n).choose k : ℤ) * AB k 0 0 * bin1 (2 * n - k) 0) (fun i => by simp [AB_odd]) (n + 1)]
   refine Finset.sum_congr rfl (fun i hi => ?_)
@@ -277,10 +270,7 @@ lemma w_succ (i : ℕ) : w (i + 1) * ((i : ℤ) + 2) ^ 2 = 4 * (2 * i + 1) * (2 
   have hb' : ((i : ℤ) + 1) * ((2 * (i + 1)).choose (i + 1) : ℤ) = 2 * (2 * i + 1) * ((2 * i).choose i : ℤ) := by
     exact_mod_cast hb
   push_cast at h1
-  have key : (w (i + 1) * ((i : ℤ) + 2) ^ 2 - 4 * (2 * i + 1) * (2 * i + 3) * w i) * ((i : ℤ) + 1) ^ 2 = 0 := by
-    linear_combination ((i : ℤ) + 1) ^ 2 * h1 - 4 * (2 * (i : ℤ) + 1) * (2 * i + 3) * h0 +
-      (2 * (i : ℤ) + 3) * (((i : ℤ) + 1) * ((2 * (i + 1)).choose (i + 1) : ℤ) + 2 * (2 * i + 1) *
-        ((2 * i).choose i : ℤ)) * hb'
+  have key : (w (i + 1) * ((i : ℤ) + 2) ^ 2 - 4 * (2 * i + 1) * (2 * i + 3) * w i) * ((i : ℤ) + 1) ^ 2 = 0 := by grind
   have hne : ((i : ℤ) + 1) ^ 2 ≠ 0 := by positivity
   linear_combination (mul_eq_zero.1 key).resolve_right hne
 
@@ -299,10 +289,7 @@ lemma Fn (n k : ℕ) : F (n + 1) k * ((n : ℤ) + 1 - k) ^ 2 = 2 * ((n : ℤ) + 
       rw [F, Nat.choose_eq_zero_of_lt (by omega)]
       simp
     rcases Nat.eq_or_lt_of_le h with e | e
-    · subst e
-      rw [h0]
-      push_cast
-      ring
+    · grind
     · have h1 : F (n + 1) k = 0 := by
         rw [F, Nat.choose_eq_zero_of_lt (by omega)]
         simp
@@ -357,12 +344,7 @@ lemma Fk (n k : ℕ) : F n (k + 1) * ((2 * (k : ℤ) + 2) * ((k : ℤ) + 2) ^ 2)
     have key : (((2 * (k + 1 + m)).choose (2 * (k + 1)) : ℤ) * w (k + 1) * ((2 * m).choose m : ℤ) *
         ((2 * (k : ℤ) + 2) * ((k : ℤ) + 2) ^ 2) - 4 * (2 * (k : ℤ) + 3) * ((k : ℤ) + 1 + m - k) ^ 2 *
         (((2 * (k + 1 + m)).choose (2 * k) : ℤ) * w k * ((2 * m + 2).choose (m + 1) : ℤ))) *
-        (2 * (k : ℤ) + 1) = 0 := by
-      linear_combination (w (k + 1) * ((2 * m).choose m : ℤ) * ((k : ℤ) + 2) ^ 2 * (2 * (k : ℤ) + 1)) * eC2 +
-        (((2 * m).choose m : ℤ) * (2 * (k : ℤ) + 1) * ((2 * (k + 1 + m)).choose (2 * k + 1) : ℤ) *
-          (2 * (m : ℤ) + 1)) * ew -
-        (2 * (2 * (k : ℤ) + 3) * (2 * (k : ℤ) + 1) ^ 2 * w k * ((2 * (k + 1 + m)).choose (2 * k + 1) : ℤ)) * eB +
-        (2 * (2 * (k : ℤ) + 3) * ((m : ℤ) + 1) * (2 * (k : ℤ) + 1) * w k * ((2 * m + 2).choose (m + 1) : ℤ)) * eC1
+        (2 * (k : ℤ) + 1) = 0 := by grind
     have hne : (2 * (k : ℤ) + 1) ≠ 0 := by positivity
     linear_combination (mul_eq_zero.1 key).resolve_right hne
   · rcases Nat.eq_or_lt_of_le h with e | e
@@ -496,18 +478,6 @@ theorem conjecture :
   simp only [b, l0, l1, l2] at h
   push_cast
   linear_combination h
-
-/-- Controls: the entry's data a(0..18). -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 5 ∧ a 2 = 62 ∧ a 3 = 1065 ∧ a 4 = 21714 ∧ a 5 = 492366 ∧ a 6 = 12004740 ∧ a 7 =
-    308559537 ∧ a 8 = 8255788970 ∧ a 9 = 227976044010 ∧ a 10 = 6457854821340 ∧ a 11 =
-    186814834574550 ∧ a 12 = 5500292590186380 ∧ a 13 = 164387681345290500 ∧ a 14 =
-    4976887208815547640 ∧ a 15 = 152378485941172462785 ∧ a 16 = 4711642301137121933850 ∧ a 17 =
-    146964278352052950118770 ∧ a 18 = 4619875954522866283392300 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals
-    rw [← Int.natCast_inj, a_eq_S]
-    decide +kernel
 
 end OMA.S_oeis_a302181
 

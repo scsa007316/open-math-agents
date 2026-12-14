@@ -172,7 +172,6 @@ theorem gen_nil (N w pw : ℕ) (acc : List ℕ) : gen N [] w pw acc =
 theorem gen_cons (N : ℕ) (e : ℕ × ℕ) (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) : gen N (e :: t) w pw acc =
     cond (Nat.ble (e.1 * w) N) (gen N t (e.1 * w) (stepP N (e.1 * w) e.2 pw) (gen N t w pw acc))
       (gen N t w pw acc) := rfl
-theorem genZ_zero (N : ℕ) (OQ : List (ℕ × ℕ)) (S w pw : ℕ) (acc : List ℕ) : genZ N OQ S 0 w pw acc = acc := rfl
 theorem genZ_succ (N : ℕ) (OQ : List (ℕ × ℕ)) (S k w pw : ℕ) (acc : List ℕ) : genZ N OQ S (k + 1) w pw acc =
     cond (Nat.ble w N && !(Nat.beq (w * S % 3 ^ 4) 0))
       (genZ N OQ S k (3 * w) (stepP N (3 * w) 2 pw) (gen N OQ w pw acc)) acc := rfl
@@ -296,14 +295,10 @@ structure Win (P : Finset ℕ) (X : List ℕ) (N PN fu : ℕ) (F : List ℕ) (OQ
 
 theorem powMod_eq (v : ℕ) : ∀ (f b e : ℕ), e < 256 ^ f → powMod v f b e = b ^ e % v
   | 0, b, e, h => by
-    have he : e = 0 := by
-      rw [pow_zero] at h
-      omega
+    have he : e = 0 := by grind
     rw [he, pow_zero, powMod_zero]
   | f + 1, b, e, h => by
-    have hlt : e / 256 < 256 ^ f := by
-      rw [pow_succ] at h
-      omega
+    have hlt : e / 256 < 256 ^ f := by grind
     rw [powMod_succ, powMod_eq v f b (e / 256) hlt]
     conv_rhs => rw [← Nat.div_add_mod e 256, pow_add, pow_mul']
     rw [Nat.mul_mod, ← Nat.pow_mod, ← Nat.mul_mod]
@@ -361,8 +356,7 @@ theorem firstLive_none (fu : ℕ) (F : List ℕ) :
   | u :: r, h, v, hv => by
     rw [firstLive_cons] at h
     cases hd : dead fu F u
-    · rw [hd, cond_false] at h
-      exact absurd h (by simp)
+    · grind
     · rw [hd, cond_true] at h
       rcases List.mem_cons.mp hv with rfl | hv
       · exact hd
@@ -399,20 +393,13 @@ theorem mem_keepO (y1 : ℕ) : ∀ (t : List (ℕ × ℕ)) (e : ℕ × ℕ), e �
     · have hna : ¬ a.1 ∣ y1 := fun hdv => beq_false_iff.mp hd (Nat.mod_eq_zero_of_dvd hdv)
       rw [cond_false, List.mem_cons, List.mem_cons, mem_keepO y1 t e]
       constructor
-      · rintro (rfl | h)
-        · exact ⟨Or.inl rfl, hna⟩
-        · exact ⟨Or.inr h.1, h.2⟩
-      · rintro ⟨rfl | h, h2⟩
-        · exact Or.inl rfl
-        · exact Or.inr ⟨h, h2⟩
+      · grind
+      · grind
     · have ha : a.1 ∣ y1 := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)
       rw [cond_true, List.mem_cons, mem_keepO y1 t e]
       constructor
-      · rintro ⟨h, h2⟩
-        exact ⟨Or.inr h, h2⟩
-      · rintro ⟨rfl | h, h2⟩
-        · exact absurd ha h2
-        · exact ⟨h, h2⟩
+      · grind
+      · grind
 
 theorem mem_keepR (y D S2 : ℕ) : ∀ (t : List ℕ) (v : ℕ), v ∈ keepR y D S2 t ↔
     v ∈ t ∧ v ≠ y ∧ Nat.gcd (v + 1) D = 1 ∧ ¬ 3 ^ 4 ∣ (v + 1) * S2
@@ -433,22 +420,15 @@ theorem mem_keepR (y D S2 : ℕ) : ∀ (t : List ℕ) (v : ℕ), v ∈ keepR y D
         exact absurd hd (by simp)
       rw [cond_false, List.mem_cons, mem_keepR y D S2 t v]
       constructor
-      · rintro ⟨h, h2⟩
-        exact ⟨Or.inr h, h2⟩
-      · rintro ⟨rfl | h, h2⟩
-        · exact absurd h2 hna
-        · exact ⟨h, h2⟩
+      · grind
+      · grind
     · rw [Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true', beq_false_iff, beq_false_iff] at hd
       have ha : a ≠ y ∧ Nat.gcd (a + 1) D = 1 ∧ ¬ 3 ^ 4 ∣ (a + 1) * S2 :=
         ⟨hd.1, Nat.eq_of_beq_eq_true hd.2.1, fun h0 => hd.2.2 (Nat.mod_eq_zero_of_dvd h0)⟩
       rw [cond_true, List.mem_cons, List.mem_cons, mem_keepR y D S2 t v]
       constructor
-      · rintro (rfl | h)
-        · exact ⟨Or.inl rfl, ha⟩
-        · exact ⟨Or.inr h.1, h.2⟩
-      · rintro ⟨rfl | h, h2⟩
-        · exact Or.inl rfl
-        · exact Or.inr ⟨h, h2⟩
+      · grind
+      · grind
 
 theorem mem_keepGe (N : ℕ) : ∀ (t : List ℕ) (x : ℕ), x ∈ keepGe N t ↔ x ∈ t ∧ N ≤ x
   | [], x => by
@@ -461,20 +441,13 @@ theorem mem_keepGe (N : ℕ) : ∀ (t : List ℕ) (x : ℕ), x ∈ keepGe N t �
     · have hna : ¬ N ≤ a := not_le.mpr (ble_false.mp hd)
       rw [cond_false, List.mem_cons, mem_keepGe N t x]
       constructor
-      · rintro ⟨h, h2⟩
-        exact ⟨Or.inr h, h2⟩
-      · rintro ⟨rfl | h, h2⟩
-        · exact absurd h2 hna
-        · exact ⟨h, h2⟩
+      · grind
+      · grind
     · have ha : N ≤ a := Nat.le_of_ble_eq_true hd
       rw [cond_true, List.mem_cons, List.mem_cons, mem_keepGe N t x]
       constructor
-      · rintro (rfl | h)
-        · exact ⟨Or.inl rfl, ha⟩
-        · exact ⟨Or.inr h.1, h.2⟩
-      · rintro ⟨rfl | h, h2⟩
-        · exact Or.inl rfl
-        · exact Or.inr ⟨h, h2⟩
+      · grind
+      · grind
 
 theorem eqL_eq : ∀ (s t : List ℕ), eqL s t = true → s = t
   | [], [], _ => rfl
@@ -529,10 +502,8 @@ theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d
     (h : ∀ c : ℕ, c.Prime → c ∣ d → c ∣ D) : d ∣ D := by
   refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).mpr fun c k hc hck => ?_
   rcases k with _ | _ | k
-  · rw [pow_zero]
-    exact one_dvd _
-  · rw [zero_add, pow_one] at hck ⊢
-    exact h c hc hck
+  · grind
+  · grind
   · exact absurd ((Dvd.intro (c ^ k) (by ring) : c * c ∣ c ^ (k + 1 + 1)).trans hck) (hsq c hc)
 
 theorem isClosed_false {c : ℕ} : isClosed c = false ↔ c ≠ 0 := by
@@ -634,9 +605,7 @@ theorem stepP_inv {N c pc w pw k : ℕ} (hpw : ∃ a, pw = 2 ^ a) (h1 : N < pw *
   rw [stepP_eq, hdiv]
   cases hg : Nat.ble (2 ^ (b + 1) * (c * w)) (2 * N)
   · have hgt : 2 * N < 2 ^ (b + 1) * (c * w) := ble_false.mp hg
-    have hhalf : 2 ^ (b + 1) / 2 = 2 ^ b := by
-      rw [pow_succ]
-      exact Nat.mul_div_cancel _ (by norm_num)
+    have hhalf : 2 ^ (b + 1) / 2 = 2 ^ b := by grind
     rw [cond_false, hhalf]
     refine ⟨⟨b, rfl⟩, ?_, ?_⟩
     · have e : 2 ^ (b + 1) * (c * w) = 2 * (2 ^ b * (c * w)) := by rw [pow_succ]; ring
@@ -655,10 +624,8 @@ theorem acc_sub_gen (N : ℕ) : ∀ (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : 
   | [], w, pw, acc, v, h => by
     rw [gen_nil]
     cases (Nat.blt N (pw * w) && Nat.blt (pw * w) (2 * N))
-    · rw [cond_false]
-      exact h
-    · rw [cond_true]
-      exact List.mem_cons_of_mem _ h
+    · grind
+    · grind
   | e :: t, w, pw, acc, v, h => by
     rw [gen_cons]
     cases Nat.ble (e.1 * w) N
@@ -672,8 +639,7 @@ theorem gen_bounds (N : ℕ) : ∀ (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : L
   | [], w, pw, acc, v, h => by
     rw [gen_nil] at h
     cases hb : (Nat.blt N (pw * w) && Nat.blt (pw * w) (2 * N))
-    · rw [hb, cond_false] at h
-      exact Or.inl h
+    · grind
     · rw [hb, cond_true] at h
       rw [Bool.and_eq_true, Nat.blt_eq, Nat.blt_eq] at hb
       rcases List.mem_cons.mp h with rfl | h
@@ -718,20 +684,14 @@ theorem mem_gen (N : ℕ) : ∀ (t : List (ℕ × ℕ)),
     by_cases hcd : e.1 ∣ d
     · obtain ⟨d', rfl⟩ := hcd
       have hd' : d' ∣ (t.map Prod.fst).prod := Nat.dvd_of_mul_dvd_mul_left he.1.pos hd
-      have hd'0 : 0 < d' := by
-        rcases Nat.eq_zero_or_pos d' with h0 | h0
-        · rw [h0, mul_zero, zero_mul, mul_zero] at hT
-          omega
-        · exact h0
+      have hd'0 : 0 < d' := by grind
       have hcw : e.1 * w ≤ N := (Nat.mul_le_mul_right w (Nat.le_mul_of_pos_right e.1 hd'0)).trans hle
       have hg : Nat.ble (e.1 * w) N = true := Nat.ble_eq_true_of_le hcw
       obtain ⟨k, hk, hk1, hk2⟩ := he.2
       obtain ⟨hpw', h1', h2'⟩ := stepP_inv hpw h1 h2 hk hk1 hk2 hcw
       rw [hg, cond_true]
       refine mem_gen N t ht (e.1 * w) (stepP N (e.1 * w) e.2 pw) _ hpw' h1' h2' d' hd' ?_ T i ?_ hNT hT2
-      · have e2 : d' * (e.1 * w) = e.1 * d' * w := by ring
-        rw [e2]
-        exact hle
+      · grind
       · rw [hT]
         ring
     · have hcop : Nat.Coprime d e.1 := ((Nat.Prime.coprime_iff_not_dvd he.1).mpr hcd).symm
@@ -739,8 +699,7 @@ theorem mem_gen (N : ℕ) : ∀ (t : List (ℕ × ℕ)),
       have hd' : d ∣ (t.map Prod.fst).prod := Nat.Coprime.dvd_of_dvd_mul_right hcop hd
       have ih := mem_gen N t ht w pw acc hpw h1 h2 d hd' hle T i hT hNT hT2
       cases hg : Nat.ble (e.1 * w) N
-      · rw [cond_false]
-        exact ih
+      · grind
       · rw [cond_true]
         exact acc_sub_gen N t _ _ _ _ ih
 
@@ -750,8 +709,7 @@ theorem acc_sub_genZ (N : ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ) : ∀ (k w pw 
   | k + 1, w, pw, acc, v, h => by
     rw [genZ_succ]
     cases (Nat.ble w N && !(Nat.beq (w * S % 3 ^ 4) 0))
-    · rw [cond_false]
-      exact h
+    · grind
     · rw [cond_true]
       exact acc_sub_genZ N OQ S k _ _ _ v (acc_sub_gen N OQ w pw acc v h)
 
@@ -761,8 +719,7 @@ theorem genZ_bounds (N : ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ) : ∀ (k w pw :
   | k + 1, w, pw, acc, v, h => by
     rw [genZ_succ] at h
     cases hb : (Nat.ble w N && !(Nat.beq (w * S % 3 ^ 4) 0))
-    · rw [hb, cond_false] at h
-      exact Or.inl h
+    · grind
     · rw [hb, cond_true] at h
       rcases genZ_bounds N OQ S k _ _ _ v h with h | h
       · exact gen_bounds N OQ w pw acc v h
@@ -776,16 +733,8 @@ theorem mem_genZ (N : ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ)
     ∀ (T i : ℕ), T = 2 ^ i * (3 ^ j * w * d) → N < T → T < 2 * N → T - 1 ∈ genZ N OQ S k w pw acc
   | 0, _, _, _, _, _, _, _, _, hj, _, _, _, _, _, _, _, _ => absurd hj (Nat.not_lt_zero _)
   | k + 1, w, pw, acc, hpw, h1, h2, j, d, hj, hd, hle, hled, T, i, hT, hNT, hT2 => by
-    have hd0 : 0 < d := by
-      rcases Nat.eq_zero_or_pos d with h0 | h0
-      · rw [h0, mul_zero, mul_zero] at hT
-        omega
-      · exact h0
-    have hw0 : 0 < w := by
-      rcases Nat.eq_zero_or_pos w with h0 | h0
-      · rw [h0, mul_zero, zero_mul, mul_zero] at hT
-        omega
-      · exact h0
+    have hd0 : 0 < d := by grind
+    have hw0 : 0 < w := by grind
     have hzj : 0 < 3 ^ j := by positivity
     have hwN : w ≤ N := by
       have h3 : w ≤ 3 ^ j * w := Nat.le_mul_of_pos_left w hzj
@@ -801,8 +750,7 @@ theorem mem_genZ (N : ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ)
     · apply acc_sub_genZ
       rw [pow_zero, one_mul] at hT hle
       refine mem_gen N OQ hOQ w pw acc hpw h1 h2 d hd ?_ T i ?_ hNT hT2
-      · rw [mul_comm]
-        exact hle
+      · grind
       · rw [hT, mul_comm d w]
     · have hZw : 3 * w ≤ N := by
         have h3 : 3 * w ≤ 3 ^ (j + 1) * w :=
@@ -832,10 +780,7 @@ theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
     · exact absurd h2 hp2
     · exact h2
   obtain ⟨i, u, hu, hiu⟩ := Nat.exists_eq_pow_mul_and_not_dvd (n := p + 1) (by omega) 2 (by norm_num)
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hiu
-    omega
+  have hu0 : u ≠ 0 := by grind
   obtain ⟨j, d, hd, hjd⟩ := Nat.exists_eq_pow_mul_and_not_dvd (n := u) hu0 3 (by norm_num)
   have hdvd : d ∣ p + 1 := ⟨2 ^ i * 3 ^ j, by rw [hiu, hjd]; ring⟩
   have hprime : ∀ c : ℕ, c.Prime → c ∣ d → c ≠ 2 ∧ c ≠ 3 := fun c _ hcd =>
@@ -860,11 +805,7 @@ theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
     by_contra hj
     exact C.led (((pow_dvd_pow 3 (by omega : 4 ≤ j)).trans hjdvd).trans
       (Finset.dvd_prod_of_mem (fun q => q + 1) hp))
-  have hi1 : 1 ≤ i := by
-    by_contra hi
-    have hi0 : i = 0 := by omega
-    rw [hi0, pow_zero, one_mul] at hiu
-    exact hu ⟨(p + 1) / 2, by omega⟩
+  have hi1 : 1 ≤ i := by grind
   have hpw : p + 1 = 2 ^ i * (3 ^ j * 1 * d) := by rw [hiu, hjd]; ring
   have hwN : 3 ^ j * 1 * d ≤ N := by
     by_contra hNw
@@ -1043,9 +984,7 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
   have hA : ∀ q ∈ R, g q ≠ 1 → g q ∈ OQ.map Prod.fst := fun q hq h1 => by
     have hqP := hRP q hq
     obtain ⟨hc, hc2, hcz, hcP, -⟩ := hgp q hqP h1
-    have hcX : g q ∈ X := by
-      by_contra hcX
-      exact hRg q hq (Finset.mem_filter.mpr ⟨hcP, hcX⟩)
+    have hcX : g q ∈ X := by grind
     have hop : g q ∈ opens X := mem_opens_iff.mpr ⟨hcX, isClosed_false.mpr (fun e => C.hc0 q hqP (e ▸ (hg q).1)),
       fun x hx hcx => hQX q (hRQ q hq) ((C.s3 _ hc hc2 hcz q hqP x (hXP x hx) (hg q).1 hcx) ▸ hx)⟩
     obtain ⟨e, he, hec⟩ := b.op _ hop
@@ -1190,7 +1129,7 @@ theorem win_of_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN
     Win P X N PN fu F OQ S Pi (genZ N OQ S 4 1 (2 * PN) []) := by
   have hbnd : ∀ v ∈ genZ N OQ S 4 1 (2 * PN) [], N ≤ v ∧ v + 1 < 2 * N := fun v hv => by
     rcases genZ_bounds N OQ S _ _ _ _ v hv with h | h
-    · exact absurd h List.not_mem_nil
+    · grind
     · exact h
   refine ⟨i.base, fun p hp hp2 => ?_, fun x hx => ?_, fun v hv hvX => i.fge v hvX (hbnd v hv).1, hbnd⟩
   · by_cases hpN : p < N
@@ -1218,14 +1157,12 @@ theorem adv_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu
     fun p hp hpN => ?_, fun x hx hxN => ?_⟩
   · rw [advP_eq]
     cases Nat.ble (2 * PN) (2 * N - 1)
-    · rw [cond_false]
-      exact ⟨kp, hkp⟩
+    · grind
     · rw [cond_true]
       exact ⟨kp + 1, by rw [hkp, pow_succ]; ring⟩
   · rw [advP_eq]
     cases hb : Nat.ble (2 * PN) (2 * N - 1)
-    · rw [cond_false]
-      omega
+    · grind
     · rw [cond_true]
       exact Nat.le_of_ble_eq_true hb
   · rw [advP_eq]
@@ -1236,8 +1173,7 @@ theorem adv_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu
       omega
   · rw [advFu_eq]
     cases hb : Nat.ble (2 * (2 * N - 1)) (256 ^ fu)
-    · rw [cond_false, pow_succ]
-      omega
+    · grind
     · rw [cond_true]
       exact Nat.le_of_ble_eq_true hb
   · rcases w.cov p hp (by omega) with h | h
@@ -1301,20 +1237,18 @@ theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
       have hk : e ∈ keepO (y + 1) OQ :=
         (mem_keepO _ OQ e).mpr ⟨he, by rw [hec]; exact hcd y List.mem_cons_self⟩
       cases isClosed y
-      · rw [cond_false]
-        exact ⟨e, List.mem_cons_of_mem _ hk, hec⟩
-      · rw [cond_true]
-        exact ⟨e, hk, hec⟩
+      · grind
+      · grind
   · rcases w.cov p hp hpb with h | h
-    · exact Or.inl (List.mem_cons_of_mem _ h)
+    · grind
     · rcases List.mem_append.mp h with h | h
       · exact Or.inl (List.mem_cons_of_mem _ (b.fX p (live_of_mem C b.hfu hp hpb (hpre p h))))
       · rcases List.mem_cons.mp h with rfl | h
-        · exact Or.inl List.mem_cons_self
+        · grind
         · by_cases hpy : p = y
-          · exact Or.inl (hpy ▸ List.mem_cons_self)
+          · grind
           · by_cases hpX : p ∈ X
-            · exact Or.inl (List.mem_cons_of_mem _ hpX)
+            · grind
             · right
               refine (mem_keepR _ _ _ r p).mpr ⟨h, hpy, ?_, fun hd => ?_⟩
               · by_contra hg
@@ -1354,9 +1288,7 @@ theorem excl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
   · exact Or.inl h
   · rcases List.mem_append.mp h with h | h
     · exact Or.inl (b.fX p (live_of_mem C b.hfu hp hpb (hpre p h)))
-    · rcases List.mem_cons.mp h with rfl | h
-      · exact absurd hp hyP
-      · exact Or.inr h
+    · grind
 
 theorem sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (ℕ × ℕ × ℕ × ℕ × ℕ × List ℕ × List (ℕ × ℕ)))
     (hh : ∀ Pi N S PN fu F OQ, (Pi, N, S, PN, fu, F, OQ) ∈ holes → ∀ X, Inv P X N PN fu F OQ S Pi → False) :
@@ -1429,301 +1361,297 @@ def checkAt (holes : List WindowState) (f : ℕ) (s : WindowState) : Bool :=
   search holes f n pn fu fixed opened sum pi (genZ n opened sum 4 1 (2 * pn) [])
 
 theorem closeAt {P : Finset ℕ} {m : ℕ} (C : Ctx P m) (s : WindowState) (holes : List WindowState)
-    (f : ℕ) (hN : 1 ≤ s.2.1) (hc : checkAt holes f s = true)
-    (hh : ∀ t ∈ holes, ClosedAt P t) : ClosedAt P s := by
+    (f : ℕ)
+    (hh : ∀ t ∈ holes, ClosedAt P t) (hN : 1 ≤ s.2.1 := by decide) (hc : checkAt holes f s = true := by decide +kernel) : ClosedAt P s := by
   obtain ⟨pi,n,sum,pn,fu,fixed,opened⟩ := s
   apply chunk_sound C holes _ f n pn fu fixed opened sum pi hN hc
   intro pi n sum pn fu fixed opened hmem
   exact hh _ hmem
 
 theorem closedCons {P : Finset ℕ} {t : WindowState} {ts : List WindowState}
-    (ht : ClosedAt P t) (hs : ∀ s ∈ ts, ClosedAt P s) : ∀ s ∈ t :: ts, ClosedAt P s := by
-  intro s hm
-  rcases List.mem_cons.mp hm with rfl | h
-  · exact ht
-  · exact hs _ h
+    (ht : ClosedAt P t) (hs : ∀ s ∈ ts, ClosedAt P s) : ∀ s ∈ t :: ts, ClosedAt P s := by grind
 
 theorem closedNil {P : Finset ℕ} : ∀ s ∈ ([] : List WindowState), ClosedAt P s := by simp
 
 def s0 : WindowState := (57665, 5121, 72960, 4096, 2, [], [(607, 512)])
 theorem w0 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s0 :=
-  closeAt C s0 [] 35 (by decide) (by decide +kernel) closedNil
+  closeAt C s0 [] 35 closedNil
 
 def s1 : WindowState := (45818119565, 10241, 57982058496, 8192, 2, [], [(8191, 4096), (383, 256), (127, 64), (23, 16), (5, 4)])
 theorem w1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s1 :=
-  closeAt C s1 [] 34 (by decide) (by decide +kernel) closedNil
+  closeAt C s1 [] 34 closedNil
 
 def s2 : WindowState := (14605, 641, 18432, 512, 2, [], [(127, 64), (23, 16), (5, 4)])
 theorem w2 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s2 :=
-  closeAt C s2 [] 51 (by decide) (by decide +kernel) closedNil
+  closeAt C s2 [] 51 closedNil
 
 def s3 : WindowState := (14605, 321, 18432, 256, 2, [], [(127, 64), (23, 16), (5, 4)])
 theorem w3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s3 :=
-  closeAt C s3 [s1, s2] 60 (by decide) (by decide +kernel) (closedCons (w1 C) (closedCons (w2 C) closedNil))
+  closeAt C s3 [s1, s2] 60 (closedCons (w1 C) (closedCons (w2 C) closedNil))
 
 def s4 : WindowState := (177530212085, 40961, 224680476672, 32768, 3, [], [(6143, 4096), (3967, 2048), (47, 32), (5, 4)])
 theorem w4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s4 :=
-  closeAt C s4 [] 40 (by decide) (by decide +kernel) closedNil
+  closeAt C s4 [] 40 closedNil
 
 def s5 : WindowState := (229260487135, 10241, 290139144192, 8192, 2, [], [(7933, 4096), (47, 32), (5, 4)])
 theorem w5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s5 :=
-  closeAt C s5 [] 36 (by decide) (by decide +kernel) closedNil
+  closeAt C s5 [] 36 closedNil
 
 def s6 : WindowState := (559938479592111861365, 327681, 708668422964511768576, 262144, 3, [], [(131071, 65536), (18047, 16384), (8191, 4096), (3967, 2048), (5, 4)])
 theorem w6 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s6 :=
-  closeAt C s6 [] 39 (by decide) (by decide +kernel) closedNil
+  closeAt C s6 [] 39 closedNil
 
 def s7 : WindowState := (4272024166994315, 81921, 5406710990635008, 65536, 3, [], [(18047, 16384), (8191, 4096), (3967, 2048), (5, 4)])
 theorem w7 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s7 :=
-  closeAt C s7 [s6] 40 (by decide) (by decide +kernel) (closedCons (w6 C) closedNil)
+  closeAt C s7 [s6] 40 (closedCons (w6 C) closedNil)
 
 def s8 : WindowState := (3877654340307745, 163841, 4907620758454272, 131072, 3, [], [(16381, 8192), (3967, 2048), (47, 32), (5, 4)])
 theorem w8 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s8 :=
-  closeAt C s8 [] 34 (by decide) (by decide +kernel) closedNil
+  closeAt C s8 [] 34 closedNil
 
 def s9 : WindowState := (42288461787055614344868676634005, 655361, 53521225386749370726422906142720, 524288, 3, [], [(524287, 262144), (131071, 65536), (126943, 65536), (20479, 16384), (8191, 4096), (47, 32)])
 theorem w9 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s9 :=
-  closeAt C s9 [] 32 (by decide) (by decide +kernel) closedNil
+  closeAt C s9 [] 32 closedNil
 
 def s10 : WindowState := (635395363415906178805, 163841, 804162749463275765760, 131072, 3, [], [(131071, 65536), (20479, 16384), (8191, 4096), (3967, 2048), (47, 32)])
 theorem w10 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s10 :=
-  closeAt C s10 [] 45 (by decide) (by decide +kernel) closedNil
+  closeAt C s10 [] 45 closedNil
 
 def s11 : WindowState := (4847718895986955, 81921, 6135274882990080, 65536, 3, [], [(20479, 16384), (8191, 4096), (3967, 2048), (47, 32)])
 theorem w11 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s11 :=
-  closeAt C s11 [s9, s10] 36 (by decide) (by decide +kernel) (closedCons (w9 C) (closedCons (w10 C) closedNil))
+  closeAt C s11 [s9, s10] 36 (closedCons (w9 C) (closedCons (w10 C) closedNil))
 
 def s12 : WindowState := (461539132047692664755, 81921, 584127251059719536640, 65536, 3, [], [(81919, 65536), (23801, 16384), (8191, 4096), (47, 32)])
 theorem w12 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s12 :=
-  closeAt C s12 [] 39 (by decide) (by decide +kernel) closedNil
+  closeAt C s12 [] 39 closedNil
 
 def s13 : WindowState := (70304177810779567552435385, 163841, 88978001295823262026039296, 131072, 3, [], [(131071, 65536), (95203, 65536), (8191, 4096), (47, 32), (5, 4)])
 theorem w13 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s13 :=
-  closeAt C s13 [] 43 (by decide) (by decide +kernel) closedNil
+  closeAt C s13 [] 43 closedNil
 
 def s14 : WindowState := (236716582645, 20481, 299573968896, 16384, 2, [], [(8191, 4096), (3967, 2048), (47, 32), (5, 4)])
 theorem w14 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s14 :=
-  closeAt C s14 [s12, s13] 28 (by decide) (by decide +kernel) (closedCons (w12 C) (closedCons (w13 C) closedNil))
+  closeAt C s14 [s12, s13] 28 (closedCons (w12 C) (closedCons (w13 C) closedNil))
 
 def s15 : WindowState := (37291915, 5121, 47185920, 4096, 2, [], [(5119, 4096), (47, 32), (31, 16)])
 theorem w15 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s15 :=
-  closeAt C s15 [] 34 (by decide) (by decide +kernel) closedNil
+  closeAt C s15 [] 34 closedNil
 
 def s16 : WindowState := (287683496160461928194664688745, 81921, 364095688377967230344044216320, 65536, 3, [], [(49141, 32768), (39679, 32768), (16381, 8192), (47, 32)])
 theorem w16 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s16 :=
-  closeAt C s16 [] 45 (by decide) (by decide +kernel) closedNil
+  closeAt C s16 [] 45 closedNil
 
 def s17 : WindowState := (147540156435592372955, 40961, 186720088686562639872, 32768, 3, [], [(24571, 16384), (16381, 8192), (47, 32), (31, 16), (5, 4)])
 theorem w17 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s17 :=
-  closeAt C s17 [] 41 (by decide) (by decide +kernel) closedNil
+  closeAt C s17 [] 41 closedNil
 
 def s18 : WindowState := (6004645982483105, 20481, 7598896658251776, 16384, 2, [], [(16381, 8192), (6143, 4096), (47, 32), (31, 16), (5, 4)])
 theorem w18 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s18 :=
-  closeAt C s18 [s16, s17] 50 (by decide) (by decide +kernel) (closedCons (w16 C) (closedCons (w17 C) closedNil))
+  closeAt C s18 [s16, s17] 50 (closedCons (w16 C) (closedCons (w17 C) closedNil))
 
 def s19 : WindowState := (366561625205, 10241, 463856467968, 8192, 2, [], [(8191, 4096), (6143, 4096), (47, 32), (31, 16), (5, 4)])
 theorem w19 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s19 :=
-  closeAt C s19 [s18] 56 (by decide) (by decide +kernel) (closedCons (w18 C) closedNil)
+  closeAt C s19 [s18] 56 (closedCons (w18 C) closedNil)
 
 def s20 : WindowState := (7285, 2561, 9216, 2048, 2, [], [(47, 32), (31, 16), (5, 4)])
 theorem w20 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s20 :=
-  closeAt C s20 [s4, s5, s7, s8, s11, s14, s15, s19] 60 (by decide) (by decide +kernel) (closedCons (w4 C) (closedCons (w5 C) (closedCons (w7 C) (closedCons (w8 C) (closedCons (w11 C) (closedCons (w14 C) (closedCons (w15 C) (closedCons (w19 C) closedNil))))))))
+  closeAt C s20 [s4, s5, s7, s8, s11, s14, s15, s19] 60 (closedCons (w4 C) (closedCons (w5 C) (closedCons (w7 C) (closedCons (w8 C) (closedCons (w11 C) (closedCons (w14 C) (closedCons (w15 C) (closedCons (w19 C) closedNil))))))))
 
 def s21 : WindowState := (236701774255, 327681, 299573968896, 262144, 3, [], [(131071, 65536), (191, 128), (61, 32), (5, 4)])
 theorem w21 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s21 :=
-  closeAt C s21 [] 48 (by decide) (by decide +kernel) closedNil
+  closeAt C s21 [] 48 closedNil
 
 def s22 : WindowState := (1763556055, 5121, 2230714368, 4096, 2, [], [(487, 256), (383, 256), (5, 4)])
 theorem w22 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s22 :=
-  closeAt C s22 [] 36 (by decide) (by decide +kernel) closedNil
+  closeAt C s22 [] 36 closedNil
 
 def s23 : WindowState := (1763556055, 1281, 2230714368, 1024, 2, [], [(487, 256), (383, 256), (5, 4)])
 theorem w23 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s23 :=
-  closeAt C s23 [s22] 43 (by decide) (by decide +kernel) (closedCons (w22 C) closedNil)
+  closeAt C s23 [s22] 43 (closedCons (w22 C) closedNil)
 
 def s24 : WindowState := (318702675701147360897464830645628655, 81921, 403351243590734030862104222635130880, 65536, 3, [], [(15607, 8192), (8191, 4096), (9187, 8192), (5113, 4096)])
 theorem w24 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s24 :=
-  closeAt C s24 [] 33 (by decide) (by decide +kernel) closedNil
+  closeAt C s24 [] 33 closedNil
 
 def s25 : WindowState := (180871371806418030820135, 10241, 228893760729814338109440, 8192, 2, [], [(5113, 4096), (1951, 1024), (1531, 1024)])
 theorem w25 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s25 :=
-  closeAt C s25 [] 54 (by decide) (by decide +kernel) closedNil
+  closeAt C s25 [] 54 closedNil
 
 def s26 : WindowState := (35374803795505188895, 5121, 44758263732853800960, 4096, 2, [], [(1951, 1024), (1531, 1024), (2557, 2048)])
 theorem w26 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s26 :=
-  closeAt C s26 [] 48 (by decide) (by decide +kernel) closedNil
+  closeAt C s26 [] 48 closedNil
 
 def s27 : WindowState := (113992675012610714103153906086641438844605, 327681, 144271562099407564484240302561015030087680, 262144, 3, [], [(131071, 65536), (40903, 32768), (12241, 8192), (61, 32)])
 theorem w27 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s27 :=
-  closeAt C s27 [] 41 (by decide) (by decide +kernel) closedNil
+  closeAt C s27 [] 41 closedNil
 
 def s28 : WindowState := (21262541296270878989252694930085, 20481, 26909462812832848653944472207360, 16384, 2, [], [(12241, 8192), (5113, 4096), (61, 32)])
 theorem w28 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s28 :=
-  closeAt C s28 [s27] 44 (by decide) (by decide +kernel) (closedCons (w27 C) closedNil)
+  closeAt C s28 [s27] 44 (closedCons (w27 C) closedNil)
 
 def s29 : WindowState := (627686408206003651211185703512984385, 40961, 794394114887698530264822374014648320, 32768, 3, [], [(24571, 16384), (12241, 8192), (2557, 2048), (61, 32)])
 theorem w29 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s29 :=
-  closeAt C s29 [] 42 (by decide) (by decide +kernel) closedNil
+  closeAt C s29 [] 42 closedNil
 
 def s30 : WindowState := (2284068986110701624765034133418386089883942695, 327681, 2890752380462276492661313715965391372801802240, 262144, 3, [], [(131071, 65536), (31231, 16384), (12241, 8192), (16381, 8192), (2557, 2048)])
 theorem w30 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s30 :=
-  closeAt C s30 [] 31 (by decide) (by decide +kernel) closedNil
+  closeAt C s30 [] 31 closedNil
 
 def s31 : WindowState := (557977534595693503639677353562854695, 20481, 706156839225691970416100717950402560, 16384, 2, [], [(12241, 8192), (16381, 8192), (2557, 2048), (61, 32)])
 theorem w31 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s31 :=
-  closeAt C s31 [s30] 37 (by decide) (by decide +kernel) (closedCons (w30 C) closedNil)
+  closeAt C s31 [s30] 37 (closedCons (w30 C) closedNil)
 
 def s32 : WindowState := (18131626753206145, 2561, 22929438387732480, 2048, 2, [], [(1531, 1024), (2557, 2048), (61, 32)])
 theorem w32 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s32 :=
-  closeAt C s32 [s28, s29, s31] 33 (by decide) (by decide +kernel) (closedCons (w28 C) (closedCons (w29 C) (closedCons (w31 C) closedNil)))
+  closeAt C s32 [s28, s29, s31] 33 (closedCons (w28 C) (closedCons (w29 C) (closedCons (w31 C) closedNil)))
 
 def s33 : WindowState := (34904746874000330591273150403755, 81921, 44175955260276887069472420003840, 65536, 3, [], [(16381, 8192), (6143, 4096), (3061, 2048), (1951, 1024), (1279, 1024)])
 theorem w33 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s33 :=
-  closeAt C s33 [] 54 (by decide) (by decide +kernel) closedNil
+  closeAt C s33 [] 54 closedNil
 
 def s34 : WindowState := (337223255993440777812121030719150420488255, 1310721, 426797914262270296706005023734665429647360, 1048576, 3, [], [(131071, 65536), (49141, 32768), (8191, 4096), (3061, 2048), (1951, 1024), (1279, 1024)])
 theorem w34 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s34 :=
-  closeAt C s34 [] 35 (by decide) (by decide +kernel) closedNil
+  closeAt C s34 [] 35 closedNil
 
 def s35 : WindowState := (2572828894213371209589619600973139905, 163841, 3256209673021471379898109617116282880, 131072, 3, [], [(49141, 32768), (8191, 4096), (3061, 2048), (1951, 1024), (1279, 1024)])
 theorem w35 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s35 :=
-  closeAt C s35 [] 33 (by decide) (by decide +kernel) closedNil
+  closeAt C s35 [] 33 closedNil
 
 def s36 : WindowState := (2130806841706875684712358855, 10241, 2696615508501824384658309120, 8192, 2, [], [(8191, 4096), (6143, 4096), (3061, 2048), (1951, 1024), (1279, 1024)])
 theorem w36 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s36 :=
-  closeAt C s36 [s33, s34, s35] 37 (by decide) (by decide +kernel) (closedCons (w33 C) (closedCons (w34 C) (closedCons (w35 C) closedNil)))
+  closeAt C s36 [s33, s34, s35] 37 (closedCons (w33 C) (closedCons (w34 C) (closedCons (w35 C) closedNil)))
 
 def s37 : WindowState := (4558615574558482461763789502540854435, 20971521, 5769497559539522189638616645621514240, 16777216, 4, [], [(131071, 65536), (16381, 8192), (6121, 4096), (1951, 1024), (1279, 1024)])
 theorem w37 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s37 :=
-  closeAt C s37 [] 45 (by decide) (by decide +kernel) closedNil
+  closeAt C s37 [] 45 closedNil
 
 def s38 : WindowState := (4553663622673018069160290082925059314444765, 655361, 5763220346194743189496289830711078032506880, 524288, 3, [], [(524287, 262144), (249727, 131072), (16381, 8192), (6121, 4096), (1279, 1024)])
 theorem w38 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s38 :=
-  closeAt C s38 [] 34 (by decide) (by decide +kernel) closedNil
+  closeAt C s38 [] 34 closedNil
 
 def s39 : WindowState := (17372985868435444136798775465839378665, 655361, 21987624932070043300178129313847050240, 524288, 3, [], [(524287, 262144), (15607, 8192), (8191, 4096), (6121, 4096), (1279, 1024)])
 theorem w39 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s39 :=
-  closeAt C s39 [] 30 (by decide) (by decide +kernel) closedNil
+  closeAt C s39 [] 30 closedNil
 
 def s40 : WindowState := (33136404046706182180368339222295, 327681, 41938066352977835274082430484480, 262144, 3, [], [(15607, 8192), (8191, 4096), (6121, 4096), (1279, 1024)])
 theorem w40 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s40 :=
-  closeAt C s40 [s39] 35 (by decide) (by decide +kernel) (closedCons (w39 C) closedNil)
+  closeAt C s40 [s39] 35 (closedCons (w39 C) closedNil)
 
 def s41 : WindowState := (2123175757461791643516905185, 10241, 2686959658699246237447618560, 8192, 2, [], [(8191, 4096), (6121, 4096), (1951, 1024), (1279, 1024)])
 theorem w41 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s41 :=
-  closeAt C s41 [s37, s38, s40] 40 (by decide) (by decide +kernel) (closedCons (w37 C) (closedCons (w38 C) (closedCons (w40 C) closedNil)))
+  closeAt C s41 [s37, s38, s40] 40 (closedCons (w37 C) (closedCons (w38 C) (closedCons (w40 C) closedNil)))
 
 def s42 : WindowState := (2026727034631136259481423583429858215, 40961, 2565023550027128161738205424978493440, 32768, 3, [], [(40927, 32768), (15607, 8192), (12241, 8192)])
 theorem w42 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s42 :=
-  closeAt C s42 [] 40 (by decide) (by decide +kernel) closedNil
+  closeAt C s42 [] 40 closedNil
 
 def s43 : WindowState := (42347389291373243335, 5121, 53576936493353533440, 4096, 2, [], [(3061, 2048), (1951, 1024), (1279, 1024)])
 theorem w43 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s43 :=
-  closeAt C s43 [s36, s41, s42] 51 (by decide) (by decide +kernel) (closedCons (w36 C) (closedCons (w41 C) (closedCons (w42 C) closedNil)))
+  closeAt C s43 [s36, s41, s42] 51 (closedCons (w36 C) (closedCons (w41 C) (closedCons (w42 C) closedNil)))
 
 def s44 : WindowState := (4631597935, 1281, 5851054080, 1024, 2, [], [(1279, 1024), (383, 256), (61, 32)])
 theorem w44 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s44 :=
-  closeAt C s44 [s24, s25, s26, s32, s43] 39 (by decide) (by decide +kernel) (closedCons (w24 C) (closedCons (w25 C) (closedCons (w26 C) (closedCons (w32 C) (closedCons (w43 C) closedNil)))))
+  closeAt C s44 [s24, s25, s26, s32, s43] 39 (closedCons (w24 C) (closedCons (w25 C) (closedCons (w26 C) (closedCons (w32 C) (closedCons (w43 C) closedNil)))))
 
 def s45 : WindowState := (9455, 321, 11904, 256, 2, [], [(61, 32), (5, 4)])
 theorem w45 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s45 :=
-  closeAt C s45 [s23, s44] 30 (by decide) (by decide +kernel) (closedCons (w23 C) (closedCons (w44 C) closedNil))
+  closeAt C s45 [s23, s44] 30 (closedCons (w23 C) (closedCons (w44 C) closedNil))
 
 def s46 : WindowState := (1922465, 641, 2426880, 512, 2, [], [(157, 128), (31, 16)])
 theorem w46 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s46 :=
-  closeAt C s46 [] 39 (by decide) (by decide +kernel) closedNil
+  closeAt C s46 [] 39 closedNil
 
 def s47 : WindowState := (240168015927948415, 40961, 303955866330071040, 32768, 3, [], [(16381, 8192), (1151, 1024), (127, 64), (79, 64), (31, 16)])
 theorem w47 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s47 :=
-  closeAt C s47 [] 39 (by decide) (by decide +kernel) closedNil
+  closeAt C s47 [] 39 closedNil
 
 def s48 : WindowState := (1472693905, 40961, 1863843840, 32768, 3, [], [(947, 512), (127, 64), (31, 16)])
 theorem w48 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s48 :=
-  closeAt C s48 [] 44 (by decide) (by decide +kernel) closedNil
+  closeAt C s48 [] 44 closedNil
 
 def s49 : WindowState := (96639052602845806325940324989015, 327681, 122308245146476984428799784386560, 262144, 3, [], [(262111, 131072), (131071, 65536), (36551, 32768), (3967, 2048), (79, 64)])
 theorem w49 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s49 :=
-  closeAt C s49 [] 50 (by decide) (by decide +kernel) closedNil
+  closeAt C s49 [] 50 closedNil
 
 def s50 : WindowState := (2812942168048858941815, 81921, 3560073009428472791040, 65536, 3, [], [(36551, 32768), (8191, 4096), (3967, 2048), (79, 64)])
 theorem w50 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s50 :=
-  closeAt C s50 [s49] 45 (by decide) (by decide +kernel) (closedCons (w49 C) closedNil)
+  closeAt C s50 [s49] 45 (closedCons (w49 C) closedNil)
 
 def s51 : WindowState := (9395602055215, 5121, 11889341890560, 4096, 2, [], [(3967, 2048), (1523, 1024), (79, 64)])
 theorem w51 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s51 :=
-  closeAt C s51 [s50] 45 (by decide) (by decide +kernel) (closedCons (w50 C) closedNil)
+  closeAt C s51 [s50] 45 (closedCons (w50 C) closedNil)
 
 def s52 : WindowState := (2177480931386436951335, 40961, 2755736957777105387520, 32768, 3, [], [(24571, 16384), (6091, 4096), (79, 64), (31, 16)])
 theorem w52 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s52 :=
-  closeAt C s52 [] 38 (by decide) (by decide +kernel) closedNil
+  closeAt C s52 [] 38 closedNil
 
 def s53 : WindowState := (1068348560267389733640988389657527169042679418612798795, 10485761, 1352128485399113741257932934432106763121370401886699520, 8388608, 4, [], [(4194271, 2097152), (1572511, 1048576), (524287, 262144), (16381, 8192), (1523, 1024), (79, 64), (31, 16)])
 theorem w53 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s53 :=
-  closeAt C s53 [] 25 (by decide) (by decide +kernel) closedNil
+  closeAt C s53 [] 25 closedNil
 
 def s54 : WindowState := (419314275178654858895528619153264307193348865845, 2621441, 530694307254092892690690927850315122406808616960, 2097152, 3, [], [(2588671, 2097152), (524287, 262144), (131071, 65536), (49141, 32768), (16381, 8192), (1523, 1024), (31, 16)])
 theorem w54 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s54 :=
-  closeAt C s54 [] 32 (by decide) (by decide +kernel) closedNil
+  closeAt C s54 [] 32 closedNil
 
 def s55 : WindowState := (161980520189183893548283508855804506325195, 1310721, 205006392178728279477156985454439620935680, 1048576, 3, [], [(524287, 262144), (131071, 65536), (49141, 32768), (16381, 8192), (1523, 1024), (79, 64), (31, 16)])
 theorem w55 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s55 :=
-  closeAt C s55 [s53, s54] 26 (by decide) (by decide +kernel) (closedCons (w53 C) (closedCons (w54 C) closedNil))
+  closeAt C s55 [s53, s54] 26 (closedCons (w53 C) (closedCons (w54 C) closedNil))
 
 def s56 : WindowState := (2357149277932731351250100601035, 81921, 2983235640258183113141523578880, 65536, 3, [], [(49141, 32768), (16381, 8192), (1523, 1024), (79, 64), (31, 16)])
 theorem w56 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s56 :=
-  closeAt C s56 [s55] 53 (by decide) (by decide +kernel) (closedCons (w55 C) closedNil)
+  closeAt C s56 [s55] 53 (closedCons (w55 C) closedNil)
 
 def s57 : WindowState := (11445969022744498154486054626895, 163841, 14486144847656385662349150781440, 131072, 3, [], [(131071, 65536), (73091, 65536), (8191, 4096), (10111, 8192), (31, 16)])
 theorem w57 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s57 :=
-  closeAt C s57 [] 43 (by decide) (by decide +kernel) closedNil
+  closeAt C s57 [] 43 closedNil
 
 def s58 : WindowState := (1015965374574737549656160517865644942387355, 655361, 1285828712893263625750626623552924638248960, 524288, 3, [], [(524287, 262144), (194911, 131072), (131071, 65536), (63487, 32768), (8191, 4096), (10111, 8192)])
 theorem w58 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s58 :=
-  closeAt C s58 [] 57 (by decide) (by decide +kernel) closedNil
+  closeAt C s58 [] 57 closedNil
 
 def s59 : WindowState := (75851968336399326443408965, 81921, 95998555390241911634657280, 65536, 3, [], [(63487, 32768), (8191, 4096), (10111, 8192), (6091, 4096)])
 theorem w59 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s59 :=
-  closeAt C s59 [s58] 42 (by decide) (by decide +kernel) (closedCons (w58 C) closedNil)
+  closeAt C s59 [s58] 42 (closedCons (w58 C) closedNil)
 
 def s60 : WindowState := (1194763783710040267195, 81921, 1512074020133598658560, 65536, 3, [], [(8191, 4096), (10111, 8192), (6091, 4096), (31, 16)])
 theorem w60 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s60 :=
-  closeAt C s60 [] 23 (by decide) (by decide +kernel) closedNil
+  closeAt C s60 [] 23 closedNil
 
 def s61 : WindowState := (2368440145, 5121, 2996305920, 4096, 2, [], [(1523, 1024), (79, 64), (31, 16)])
 theorem w61 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s61 :=
-  closeAt C s61 [s52, s56, s57, s59, s60] 40 (by decide) (by decide +kernel) (closedCons (w52 C) (closedCons (w56 C) (closedCons (w57 C) (closedCons (w59 C) (closedCons (w60 C) closedNil)))))
+  closeAt C s61 [s52, s56, s57, s59, s60] 40 (closedCons (w52 C) (closedCons (w56 C) (closedCons (w57 C) (closedCons (w59 C) (closedCons (w60 C) closedNil)))))
 
 def s62 : WindowState := (1555115, 1281, 1966080, 1024, 2, [], [(127, 64), (79, 64), (31, 16)])
 theorem w62 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s62 :=
-  closeAt C s62 [s51, s61] 36 (by decide) (by decide +kernel) (closedCons (w51 C) (closedCons (w61 C) closedNil))
+  closeAt C s62 [s51, s61] 36 (closedCons (w51 C) (closedCons (w61 C) closedNil))
 
 def s63 : WindowState := (12245, 81, 15360, 64, 1, [], [(79, 64), (31, 16)])
 theorem w63 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s63 :=
-  closeAt C s63 [s46, s47, s48, s62] 58 (by decide) (by decide +kernel) (closedCons (w46 C) (closedCons (w47 C) (closedCons (w48 C) (closedCons (w62 C) closedNil))))
+  closeAt C s63 [s46, s47, s48, s62] 58 (closedCons (w46 C) (closedCons (w47 C) (closedCons (w48 C) (closedCons (w62 C) closedNil))))
 
 def s64 : WindowState := (155, 41, 192, 32, 1, [], [(31, 16), (5, 4)])
 theorem w64 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s64 :=
-  closeAt C s64 [s20, s21, s45, s63] 62 (by decide) (by decide +kernel) (closedCons (w20 C) (closedCons (w21 C) (closedCons (w45 C) (closedCons (w63 C) closedNil))))
+  closeAt C s64 [s20, s21, s45, s63] 62 (closedCons (w20 C) (closedCons (w21 C) (closedCons (w45 C) (closedCons (w63 C) closedNil))))
 
 def s65 : WindowState := (87012691279705, 1281, 110026429562880, 1024, 2, [], [(751, 512), (313, 256), (127, 64)])
 theorem w65 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s65 :=
-  closeAt C s65 [] 52 (by decide) (by decide +kernel) closedNil
+  closeAt C s65 [] 52 closedNil
 
 def s66 : WindowState := (163009242248416805, 2561, 206137669409832960, 2048, 2, [], [(1531, 1024), (751, 512), (127, 64), (157, 128)])
 theorem w66 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s66 :=
-  closeAt C s66 [] 38 (by decide) (by decide +kernel) closedNil
+  closeAt C s66 [] 38 closedNil
 
 def s67 : WindowState := (370167535, 161, 465960960, 128, 2, [], [(127, 64), (157, 128), (47, 32)])
 theorem w67 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s67 :=
-  closeAt C s67 [s65, s66] 52 (by decide) (by decide +kernel) (closedCons (w65 C) (closedCons (w66 C) closedNil))
+  closeAt C s67 [s65, s66] 52 (closedCons (w65 C) (closedCons (w66 C) closedNil))
 
 def s68 : WindowState := (5, 21, 6, 16, 1, [], [(5, 4)])
 theorem w68 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s68 :=
-  closeAt C s68 [s3, s64, s67] 48 (by decide) (by decide +kernel) (closedCons (w3 C) (closedCons (w64 C) (closedCons (w67 C) closedNil)))
+  closeAt C s68 [s3, s64, s67] 48 (closedCons (w3 C) (closedCons (w64 C) (closedCons (w67 C) closedNil)))
 
 def s69 : WindowState := (5, 6, 6, 4, 1, [], [(5, 4)])
 theorem w69 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s69 :=
-  closeAt C s69 [s0, s68] 38 (by decide) (by decide +kernel) (closedCons (w0 C) (closedCons (w68 C) closedNil))
+  closeAt C s69 [s0, s68] 38 (closedCons (w0 C) (closedCons (w68 C) closedNil))
 
 theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ClosedAt P s69 := w69 C
 
@@ -1740,18 +1668,14 @@ theorem ctx_of {p : ℕ} (hp : p.Prime) (h400 : 400 < p) (U : Finset ℕ)
     intro q hq
     rcases Finset.mem_insert.mp hq with rfl | hq
     · exact ⟨by norm_num, by norm_num⟩
-    · exact ⟨(hU q hq).1, by have := (hU q hq).2.1; omega⟩
+    · grind
   have hnot : ∀ c : ℕ, c ≤ 5 → c ∉ U := fun c hc h => by have := (hU c h).2.1; omega
-  have hforb : ∀ c ∈ ({7, 17, 67, 83, 331, 661} : Finset ℕ), c ∉ insert 5 U := by
-    intro c hc h
-    rcases Finset.mem_insert.mp h with rfl | h
-    · simp at hc
-    · exact (hU c h).2.2 hc
+  have hforb : ∀ c ∈ ({7, 17, 67, 83, 331, 661} : Finset ℕ), c ∉ insert 5 U := by grind
   have h3 : 3 ∉ insert 5 U := by
     intro h
     rcases Finset.mem_insert.mp h with h | h
     · omega
-    · exact hnot 3 (by norm_num) h
+    · grind
   have EE : (2 ^ p + 1) * 128 * ∏ q ∈ insert 5 U, (q + 1) = 2 ^ (p + 1) * 81 * ∏ q ∈ insert 5 U, q := by
     rw [Finset.prod_insert h5U, Finset.prod_insert h5U]
     have hp2 : 2 ^ (p + 1) = 2 ^ (p - 7) * 256 := by

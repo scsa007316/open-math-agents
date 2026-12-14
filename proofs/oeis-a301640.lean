@@ -118,13 +118,7 @@ private abbrev original : ℕ := 5884015571
 
 theorem no_rep (t k : ℕ) : ¬ OMA.S_oeis_a301640.Rep (original*2^t) k := by
   rintro ⟨x,y,h⟩
-  have scaled : ((seed : ℤ)*2^t)^2 = 3*2^(k+2)+(2*|x|)^2+2*(2*|y|)^2 := by
-    push_cast at h
-    change ((original : ℤ)*2^t)^2 - 3*2^k = x^2+2*y^2 at h
-    rw [mul_pow (2:ℤ) |x|, mul_pow (2:ℤ) |y|, sq_abs, sq_abs, pow_add]
-    change (((2*original : ℕ) : ℤ)*2^t)^2 = _
-    push_cast
-    linear_combination 4*h
+  have scaled : ((seed : ℤ)*2^t)^2 = 3*2^(k+2)+(2*|x|)^2+2*(2*|y|)^2 := by grind
   apply family t (k+2) (2*x.natAbs) (2*y.natAbs)
   rw [← Int.natCast_natAbs, ← Int.natCast_natAbs] at scaled
   exact_mod_cast scaled
@@ -134,11 +128,6 @@ theorem infinitely_many : {n : ℕ | ∀ k, ¬ OMA.S_oeis_a301640.Rep n k}.Infin
   intro B
   exact ⟨original*2^B, no_rep B,
     (Nat.lt_two_pow_self (n := B)).trans_le (Nat.le_mul_of_pos_left _ (by decide))⟩
-
-/-- The second conjunct of the formal statement holds on this same subsequence. -/
-theorem upper_subsequence (ε : ℝ) :
-    {n : ℕ | ∀ k : ℕ, OMA.S_oeis_a301640.Rep n k → (k : ℝ) < ε*Real.log n}.Infinite :=
-  infinitely_many.mono fun _ hn k hk => (hn k hk).elim
 
 end DyadicNorm
 

@@ -1,12 +1,8 @@
 import OMAReductions.R_arxiv_2504_08938_R1_H3_R1
 import Mathlib
--- Source: https://github.com/lefttosolve2/open-math-agents/blob/561ea11a522d962ad19679fab5f6c94b5dfc4876/proofs/arxiv-2504.08938.lean (author @deetilya)
 -- The merged root proof is copied below with its own header; lemmas the step does not use are left out,
 -- and its final theorem is replaced by the step, which uses `R3.FPP.normalized_le`.
 -- SPDX-License-Identifier: Apache-2.0
--- Upstream statement: @romechenko, commit 66113df997c16ee5a4275e8507fecff4224a55fa.
--- Proof adapted from lefttosolve2/open-math-agents PR #166284 by @yohann-bearzi, Apache-2.0.
-
 
 /-
 Extremal mixed differences of first passage times.
@@ -84,12 +80,7 @@ lemma V_succ (n l : ℕ) : V (n + 1) (l + 1) = V n (l + 2) + V n l := by
         then (n + 1).choose (i + 1) else 0)
       = (if n ≤ 2 * i + l + 2 ∧ 2 * i + 1 ≤ n + l then n.choose i else 0)
         + (if n + 1 ≤ 2 * (i + 1) + (l + 1) ∧ 2 * (i + 1) + 1 ≤ n + 1 + (l + 1)
-            then n.choose (i + 1) else 0) := by
-    intro i _
-    rw [Nat.choose_succ_succ]
-    by_cases h : n ≤ 2 * i + l + 2 ∧ 2 * i + 1 ≤ n + l
-    · rw [if_pos h, if_pos (by omega), if_pos (by omega)]
-    · rw [if_neg h, if_neg (by omega), if_neg (by omega)]
+            then n.choose (i + 1) else 0) := by grind
   rw [sum_congr rfl h1, sum_add_distrib]
   have h2 : (∑ i ∈ range (n + 1), if n + 1 ≤ 2 * (i + 1) + (l + 1) ∧ 2 * (i + 1) + 1 ≤ n + 1 + (l + 1)
             then n.choose (i + 1) else 0)
@@ -126,14 +117,9 @@ lemma W_eq (n : ℕ) : ∀ l, W n l = V n l := by
 
 lemma W_one (n : ℕ) : W n 1 = n.choose (n / 2) := by
   rw [W_eq, V, sum_eq_single (n / 2)]
-  · rw [if_pos (by omega)]
-  · intro i _ hi
-    rw [if_neg (by omega)]
-  · intro h
-    exfalso
-    apply h
-    rw [mem_range]
-    omega
+  · grind
+  · grind
+  · grind
 
 /-! ### Alternating sums over a power set -/
 
@@ -643,9 +629,7 @@ lemma comp (hG : G.Preconnected) {S : Finset (Sym2 V)} (hS : S.Nonempty) {w0 : S
         rw [h1]
         exact dd_le (hn (insert e T)) p
     have h3 := dd_mono hG (hn T) (wt_mono (S := S) (w0 := w0) hab (subset_insert e T)) q y
-    refine lt_of_lt_of_le (lt_min ?_ ?_) hlow
-    · linarith
-    · linarith
+    refine lt_of_lt_of_le (lt_min ?_ ?_) hlow <;> linarith
 
 /-- The events of the competition form a good family. -/
 lemma good_comp (hG : G.Preconnected) (S : Finset (Sym2 V)) {w0 : Sym2 V → ℝ} {a b : ℝ} (h0 : ∀ e, 0 ≤ w0 e)
@@ -659,8 +643,7 @@ lemma good_comp (hG : G.Preconnected) (S : Finset (Sym2 V)) {w0 : Sym2 V → ℝ
     by_cases heR : e ∈ R
     · have heB : e ∉ B := fun h => (disjoint_left.1 hd h heR).elim
       simp [hR heR, heR, heB]
-    · have heT : e ∉ T := fun h => heR (hT h)
-      simp [heR, heT]
+    · grind
   obtain ⟨e, he, hor⟩ := comp hG hne (w0 := wt S B w0 a b) (wt_nonneg h0 ha hab) ha hab x q y c
   refine ⟨e, he, ?_⟩
   have hins : ∀ T ⊆ R.erase e, insert e T ⊆ R := fun T hT =>
@@ -736,9 +719,7 @@ lemma pivot (hG : G.Preconnected) {S : Finset (Sym2 V)} (hS : S.Nonempty) (hSG :
       rw [← hw, hwe, ← hw'] at hle
       rw [he, Sym2.eq_iff] at huu
       rcases huu with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · refine (min_le_right _ _).trans ?_
-        have := hr T
-        linarith
+      · grind
       · refine (min_le_left _ _).trans ?_
         have h1 := dd_mono hG (hn ∅) (wt_mono (S := S) (w0 := w0) hab (empty_subset T)) x q
         have h2 := hmin _ heS q (Sym2.mem_mk_right _ _)
@@ -752,10 +733,7 @@ lemma pivot (hG : G.Preconnected) {S : Finset (Sym2 V)} (hS : S.Nonempty) (hSG :
   have heq : dd G w x y = min (dd G w' x y) (dd G (wt S ∅ w0 a b) x z + a + dd G w' q y) :=
     le_antisymm (le_min hα hβ) hlow
   constructor
-  · rw [heq]
-    rcases le_total (dd G w' x y) (dd G (wt S ∅ w0 a b) x z + a + dd G w' q y) with h | h
-    · rw [min_eq_left h, sub_self, max_eq_left (by linarith)]
-    · rw [min_eq_right h, max_eq_right (by linarith)]
+  · grind
   · have h1 := dd_tri hG (hn (insert e T)) x z y
     have h2 := dd_tri hG (hn (insert e T)) z q y
     have h3 : dd G w' z q ≤ b := by
@@ -779,7 +757,7 @@ lemma ind_integrable (z u v : ℝ) : IntervalIntegrable (fun s => ind (s < z)) M
   apply Antitone.intervalIntegrable
   intro s t hst
   by_cases ht : t < z
-  · simp only [ind_true ht, ind_true (lt_of_le_of_lt hst ht), le_refl]
+  · grind
   · simp only [ind_false ht]
     by_cases hs : s < z
     · simp [ind_true hs]
@@ -793,14 +771,7 @@ lemma integral_ind {z h : ℝ} (hh : 0 ≤ h) (hz : z ≤ h) : ∫ s in (0 : ℝ
     · rw [ind_true hs, Set.indicator_of_mem (by exact hs)]
     · rw [ind_false hs, Set.indicator_of_notMem (by exact hs)]
   rw [h1, MeasureTheory.setIntegral_indicator measurableSet_Iio, MeasureTheory.setIntegral_const]
-  have h2 : Set.Ioc (0 : ℝ) h ∩ Set.Iio z = Set.Ioo 0 z := by
-    ext s
-    simp only [Set.mem_inter_iff, Set.mem_Ioc, Set.mem_Iio, Set.mem_Ioo]
-    constructor
-    · rintro ⟨⟨h3, _⟩, h4⟩
-      exact ⟨h3, h4⟩
-    · rintro ⟨h3, h4⟩
-      exact ⟨⟨h3, by linarith⟩, h4⟩
+  have h2 : Set.Ioc (0 : ℝ) h ∩ Set.Iio z = Set.Ioo 0 z := by grind
   rw [h2, Real.volume_real_Ioo, sub_zero, smul_eq_mul, mul_one, max_comm]
 
 variable {V : Type*} {G : SimpleGraph V} [DecidableEq V]
@@ -846,19 +817,13 @@ theorem upper (hG : G.Preconnected) {n : ℕ} {S : Finset (Sym2 V)} (hS : S.card
     · intro T _
       exact (ind_integrable _ _ _).const_mul _
   set w1 : Sym2 V → ℝ := fun f => if f = e then b else w0 f with hw1
-  have h1 : ∀ f, 0 ≤ w1 f := by
-    intro f
-    simp only [hw1]
-    split_ifs
-    · linarith
-    · exact h0 f
+  have h1 : ∀ f, 0 ≤ w1 f := by grind
   have hwt : ∀ T ⊆ S.erase e, wt S (insert e T) w0 a b = wt (S.erase e) T w1 a b := by
     intro T hT
     funext f
     unfold wt
     by_cases hf : f = e
-    · subst hf
-      simp [heS, hw1]
+    · grind
     · simp [hf, hw1]
   have hpt : ∀ s : ℝ, |alt (S.erase e) (fun T => ind (s < z T))| ≤ (n.choose (n / 2) : ℕ) := by
     intro s
@@ -1014,10 +979,7 @@ lemma cost_zip {V : Type*} {G : SimpleGraph V} (w : Sym2 V → ℝ) {u v : V} (p
 
 lemma passageTime_eq {d n : ℕ} {a b : ℝ} (ha : 0 < a) (hab : a < b) (ω : Edge d n → Bool) (x y : Box d n) :
     passageTime a b ω x y = dd (grid d n) (fun e => if ω e then b else a) x y := by
-  have hw : ∀ e, 0 ≤ (fun e : Edge d n => if ω e then b else a) e := by
-    intro e
-    dsimp only
-    split_ifs <;> linarith
+  have hw : ∀ e, 0 ≤ (fun e : Edge d n => if ω e then b else a) e := by grind
   apply le_antisymm
   · apply le_dd (grid_preconnected d n)
     intro p
@@ -1051,9 +1013,7 @@ lemma passageTime_eq {d n : ℕ} {a b : ℝ} (ha : 0 < a) (hab : a < b) (ω : Ed
       | cons u l =>
         have hu : u = x := by simpa using h1
         subst hu
-        have hl : (u :: l).getLast (List.cons_ne_nil u l) = y := by
-          rw [List.getLast?_eq_some_getLast (List.cons_ne_nil u l)] at h2
-          exact Option.some.inj h2
+        have hl : (u :: l).getLast (List.cons_ne_nil u l) = y := by grind
         subst hl
         have h4' : List.IsChain (grid d n).Adj (u :: l) := h4
         have h5 := dd_le hw (SimpleGraph.Walk.ofSupport (u :: l) (List.cons_ne_nil u l) h4')
@@ -1102,64 +1062,7 @@ theorem normalized_le {d k : ℕ} (hk : 2 ≤ k) {a b : ℝ} (ha : 0 < a) (hab :
   rw [hc]
   exact h.trans (le_of_eq (mul_comm _ _))
 
-section square
-
-variable {d N : ℕ}
-
-/-- The lattice point `(i, j, 0, ..., 0)`. -/
-def pt (d N : ℕ) (i j : ℕ) : Box d N :=
-  ⟨fun t => if t.val = 0 then ((min i (2 * N) : ℕ) : ℤ)
-    else if t.val = 1 then ((min j (2 * N) : ℕ) : ℤ) else 0, by
-    intro t
-    dsimp only
-    split_ifs <;> omega⟩
-
-/-- First coordinate. -/
-def cX (hd : 2 ≤ d) (v : Box d N) : ℤ := v.val ⟨0, by omega⟩
-/-- Second coordinate. -/
-def cY (hd : 2 ≤ d) (v : Box d N) : ℤ := v.val ⟨1, by omega⟩
-
-/-- The four sides of the square. -/
-def eB (d N i : ℕ) : Edge d N := s(pt d N i 0, pt d N (i + 1) 0)
-def eL (d N j : ℕ) : Edge d N := s(pt d N 0 j, pt d N 0 (j + 1))
-def eR (d N j : ℕ) : Edge d N := s(pt d N N j, pt d N N (j + 1))
-def eT (d N i : ℕ) : Edge d N := s(pt d N i N, pt d N (i + 1) N)
-
-/-- Partial sums of a 0-1 sequence, as a function of an integer coordinate. -/
-def part (N : ℕ) (α : ℕ → ℕ) (z : ℤ) : ℕ := ∑ i ∈ range (min z.toNat N), α i
-
-end square
-
-section comb2
-
-variable {E : Type*} [DecidableEq E]
-
-/-- Mixed difference of a set function. -/
-noncomputable def mix (S : Finset E) (F : Finset E → ℝ) : ℝ :=
-  ∑ T ∈ S.powerset, (-1 : ℝ) ^ (S.card - T.card) * F T
-
-end comb2
-
-section sides
-
-variable {d N : ℕ}
-
-/-- The first `m` edges of the bottom side. -/
-def bset (d N m : ℕ) : Finset (Edge d N) := (range m).image (eB d N)
-
-open Classical in
-/-- The environment: all edges are heavy, except the sides of the square, where only the first `c + 1`
-edges of the left side are heavy. -/
-noncomputable def env (d N c : ℕ) : Edge d N → Bool := fun e =>
-  decide (¬ ((∃ i < N, e = eB d N i) ∨ (∃ j < N, e = eR d N j) ∨ (∃ i < N, e = eT d N i) ∨
-    (∃ j < N, c + 1 ≤ j ∧ e = eL d N j)))
-
-end sides
-
 end R3.FPP
-
-
-
 
 /-- A list sum of two-valued terms: the base value per entry plus one per marked entry. -/
 theorem R3.FPP.sum_map_ite_succ {α : Type*} (l : List α) (f : α → Bool) (a : ℝ) :

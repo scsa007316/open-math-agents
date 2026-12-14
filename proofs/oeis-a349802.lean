@@ -55,25 +55,6 @@ theorem wittLe_append_self {α : Type*} [LinearOrder α] (a c : List α) :
       | nil => exact .nil
       | cons y a ih => exact .cons ih
 
-theorem wittAppend_lt_right_imp_left_lt {α : Type*} [LinearOrder α]
-    {a b : List α} (h : a ++ b < b) : a < b := by
-  by_contra hab
-  have hba : b ≤ a := le_of_not_gt hab
-  rcases hba.eq_or_lt with hba | hba
-  · subst b
-    exact (not_lt_of_ge (wittLe_append_self a a)) h
-  · by_cases hp : b <+: a
-    · obtain ⟨t, ht⟩ := hp
-      have hbpre : b <+: a ++ b := by
-        exact ⟨t ++ b, by simpa [List.append_assoc] using congr_arg (fun z => z ++ b) ht⟩
-      obtain ⟨z, hz⟩ := hbpre
-      have hble : b ≤ a ++ b := by rw [← hz]; exact wittLe_append_self b z
-      exact (not_lt_of_ge hble) h
-    · have hlt : b ++ b < a := wittAppend_lt_of_lt_of_not_prefix hba hp b
-      have hcycle : b ++ b < b :=
-        (hlt.trans_le (wittLe_append_self a b)).trans h
-      exact (not_lt_of_ge (wittLe_append_self b b)) hcycle
-
 def WittSuffixLyndon {α : Type*} [LinearOrder α] (w : List α) : Prop :=
   w ≠ [] ∧ ∀ u v, u ≠ [] → v ≠ [] → w = u ++ v → w < v
 
@@ -86,9 +67,7 @@ theorem wittLyndon_iff_suffix {α : Type*} [LinearOrder α] (w : List α) :
     subst w
     have hu0 : 0 < u.length := List.length_pos_of_ne_nil hune
     have hv0 : 0 < v.length := List.length_pos_of_ne_nil hvne
-    have hlen : u.length < (u ++ v).length := by
-      rw [List.length_append]
-      exact Nat.lt_add_of_pos_right hv0
+    have hlen : u.length < (u ++ v).length := by grind
     have h₁ := hrot u.length hu0 hlen
     rw [List.rotate_append_length_eq] at h₁
     by_contra huv
@@ -99,10 +78,7 @@ theorem wittLyndon_iff_suffix {α : Type*} [LinearOrder α] (w : List α) :
       omega)
     by_cases hp : v <+: u ++ v
     · obtain ⟨t, ht⟩ := hp
-      have htlen : t.length = u.length := by
-        have := congr_arg List.length ht
-        simp at this ⊢
-        omega
+      have htlen : t.length = u.length := by grind
       have htu : t < u := by
         rw [← ht, wittAppend_left_lt_iff] at h₁
         exact h₁
@@ -148,12 +124,7 @@ theorem wittAppend_lt_right_of_lyndon_lt {α : Type*} [LinearOrder α]
     u ++ v < v := by
   by_cases hp : u <+: v
   · obtain ⟨t, ht⟩ := hp
-    have htne : t ≠ [] := by
-      intro ht0
-      subst t
-      simp only [List.append_nil] at ht
-      subst v
-      exact lt_irrefl u huv
+    have htne : t ≠ [] := by grind
     have hvt : v < t := hv.2 u t hu htne ht.symm
     rw [← ht, wittAppend_left_lt_iff]
     rw [← ht] at hvt
@@ -169,17 +140,11 @@ theorem wittSuffixLyndon_append {α : Type*} [LinearOrder α]
   rcases List.append_eq_append_iff.mp heq with h | h
   · obtain ⟨x, ha, hvx⟩ := h
     by_cases hx : x = []
-    · subst x
-      simp only [List.nil_append] at hvx
-      subst s
-      exact huv_v
+    · grind
     · exact huv_v.trans (hv.2 x s hx hsne hvx)
   · obtain ⟨x, hua, hsx⟩ := h
     by_cases hx : x = []
-    · subst x
-      simp only [List.nil_append] at hsx
-      subst s
-      exact huv_v
+    · grind
     · have hux : u < x := hu.2 a x hane hx hua
       have hnpre : ¬u <+: x := by
         intro hp
@@ -194,7 +159,6 @@ theorem wittSuffixLyndon_append {α : Type*} [LinearOrder α]
         change List.Lex (· < ·) (u ++ v) (x ++ v)
         exact List.Lex.append_right (· < ·) v hlt
       simpa [hsx] using hlt'
-
 
 end WordFactorization
 
@@ -219,14 +183,11 @@ theorem insert_normal {u : List α} (hu : WittSuffixLyndon u)
     · obtain ⟨gs, hg, he⟩ := ih (wittSuffixLyndon_append hu hv huv) ht
       exact ⟨gs, hg, by simpa [List.append_assoc] using he⟩
     · refine ⟨u :: v :: vs, ⟨?_, List.pairwise_cons.mpr ⟨?_,hP⟩⟩, rfl⟩
+      · grind
       · intro b hb
         rcases List.mem_cons.mp hb with rfl | hb
-        · exact hu
-        · exact hL b hb
-      · intro b hb
-        rcases List.mem_cons.mp hb with rfl | hb
-        · exact le_of_not_gt huv
-        · exact (hp.1 b hb).trans (le_of_not_gt huv)
+        · grind
+        · grind
 
 theorem exists_normal (w : List α) : ∃ fs, Normal fs ∧ fs.flatten = w := by
   induction w with
@@ -257,7 +218,7 @@ theorem le_suffix_flatten (fs : List (List α)) (l : List α)
       · have hlu := hl u (by simp)
         have hur' : u ≤ r := by
           by_cases hp : p = []
-          · simpa [hp] using le_of_eq hur
+          · grind
           · exact (hlu.2.2 p r hp hr hur).le
         rw [htr]
         exact (hlu.1.trans hur').trans (wittLe_append_self r _)
@@ -269,7 +230,7 @@ theorem last_minimum (fs : List (List α)) (u : List α) (hn : Normal (fs ++ [u]
   refine ⟨?_,hn.1 x hx⟩
   rcases List.mem_append.mp hx with h | h
   · exact (List.pairwise_append.mp hn.2).2.2 x h u (by simp)
-  · simpa using le_of_eq (List.mem_singleton.mp h).symm
+  · grind
 
 theorem normal_injective (xs ys : List (List α)) (hx : Normal xs) (hy : Normal ys)
     (h : xs.flatten = ys.flatten) : xs = ys := by
@@ -407,7 +368,7 @@ theorem lyndon_blocks {w : List Bool} (h : WittSuffixLyndon w) :
   · obtain ⟨t,rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht
     have hend : w = pack rs t ++ [false] := hw.symm.trans (pack_succ_tail rs t)
     by_cases hp : pack rs t = []
-    · exact Or.inl (by simpa [hp] using hend)
+    · grind
     · exact ((not_lt_of_ge (singleton_min h.1))
         (h.2 (pack rs t) [false] hp (by simp) hend)).elim
 
@@ -507,8 +468,7 @@ theorem columns_iff_code (fs : List (List Bool)) (hn : Normal fs) (k : ℕ) :
     · rintro ⟨h,ht⟩ w hw
       apply (hl w hw).mpr
       rcases List.mem_append.mp hw with hm | hm
-      · obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hm
-        exact (hehead p).trans (h p hp)
+      · grind
       · obtain ⟨htne,rfl⟩ := List.mem_replicate.mp hm
         exact (ht.resolve_left htne).symm
   rw [aux]
@@ -527,12 +487,12 @@ theorem columns_iff_code (fs : List (List Bool)) (hn : Normal fs) (k : ℕ) :
       refine ⟨p.2 ++ groupRuns ps,congrArg (· :: _) hp,?_⟩
       intro x hx
       rcases List.mem_append.mp hx with hs | hs
-      · simpa [← hp] using hbound p (by simp) x hs
+      · grind
       · obtain ⟨q,hq,hx⟩ := List.mem_flatMap.mp hs
         have hk := h q (by simp [hq])
         rcases List.mem_cons.mp hx with rfl | hs
         · exact hk.le
-        · simpa [← hk] using hbound q (by simp [hq]) x hs
+        · grind
     · rintro ⟨s,hsplit,h⟩ q hq
       obtain ⟨hp,rfl⟩ := List.cons.inj hsplit
       rcases List.mem_cons.mp hq with rfl | hs

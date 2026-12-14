@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_511261
 import Mathlib
+set_option maxRecDepth 100000 in
+section
 
 namespace OMA.P_mo_511261
 
@@ -27,10 +29,7 @@ lemma g_le (T : Finset ℕ) (G : ℕ)
   obtain ⟨m, hm, rfl⟩ := hb
   have hnm : n < m := mod_cast hab
   obtain ⟨k, hk, hnk, hkG⟩ := h n hn m hm hnm
-  have hmk : m ≤ k := by
-    by_contra! hc
-    exact hcon (k : ℝ) (Finset.mem_image_of_mem _ hk)
-      ⟨mod_cast hnk, mod_cast hc⟩
+  have hmk : m ≤ k := by simp_all
   have : (m : ℝ) ≤ n + G := mod_cast hmk.trans hkG
   linarith
 
@@ -73,20 +72,16 @@ lemma dA : d A = 29 := by
   rw [h1, h0]
   norm_num
 
-set_option maxRecDepth 100000 in
 lemma S3 : S + S + S = Finset.range 88 := by decide
 
-set_option maxRecDepth 100000 in
 lemma gap2 : ∀ k ∈ S + S, ¬ (35 < k ∧ k < 40) := by decide
 
-set_option maxRecDepth 100000 in
 lemma mem2 : (35 ∈ S + S) ∧ (40 ∈ S + S) := by decide
 
 lemma gapS : ∀ n ∈ S, ∀ m ∈ S, n < m → ∃ k ∈ S, n < k ∧ k ≤ n + 7 := by decide
 
 end OMA.P_mo_511261
 
-set_option maxRecDepth 100000 in
 open OMA.P_mo_511261 Pointwise in
 theorem OMA.solution : type_of% @OMA.S_mo_511261.main := by
   refine ⟨A, ?_, ?_⟩

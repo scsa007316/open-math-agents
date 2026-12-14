@@ -19,7 +19,6 @@ import Mathlib.Order.Interval.Finset.Nat
 # Truthful auctions at distinct bids
 
 Source: https://mathoverflow.net/questions/44164
-Credit: @LDJAI
 
 Finite bid grids and induction on fixed coordinates give pointwise welfare rigidity.
 -/
@@ -180,12 +179,7 @@ lemma normalized {B : ℝ} (hB : 0 ≤ B) (x : ℝ → Bool) (p : ℝ → ℝ)
     (ir : ∀ a ∈ Set.Icc 0 B, p a ≤ value (x a) a) :
     ∃ t, Threshold B t x ∧ ∀ z ∈ Set.Icc 0 B, p z ≤ price t x z := by
   have hz : (0:ℝ) ∈ Set.Icc 0 B := ⟨le_rfl,hB⟩
-  have eqp : ∀ a ∈ Set.Icc 0 B, ∀ b ∈ Set.Icc 0 B, x a = x b → p a = p b := by
-    intro a ha b hb eq
-    have h1 := ds a ha b hb
-    have h2 := ds b hb a ha
-    rw [eq] at h1 h2
-    linarith
+  have eqp : ∀ a ∈ Set.Icc 0 B, ∀ b ∈ Set.Icc 0 B, x a = x b → p a = p b := by grind
   by_cases loses : ∃ a ∈ Set.Icc 0 B, x a = false
   · obtain ⟨a,ha,hxa⟩ := loses
     by_cases wins : ∃ b ∈ Set.Icc 0 B, x b = true
@@ -203,14 +197,8 @@ lemma normalized {B : ℝ} (hB : 0 ≤ B) (x : ℝ → Bool) (p : ℝ → ℝ)
         simp only [value, ↓reduceIte, Bool.false_eq_true] at h
         linarith
       refine ⟨p b - p a, ⟨ha.1.trans (lose_le a ha hxa), (win_ge b hb hxb).trans hb.2, ?_, ?_⟩, ?_⟩
-      · intro z hlo hhi hlt
-        cases h : x z with
-        | false => rfl
-        | true => exact False.elim ((not_lt_of_ge (win_ge z ⟨hlo,hhi⟩ h)) hlt)
-      · intro z hlo hhi hlt
-        cases h : x z with
-        | true => rfl
-        | false => exact False.elim ((not_lt_of_ge (lose_le z ⟨hlo,hhi⟩ h)) hlt)
+      · grind
+      · grind
       · intro z hz
         have hp := ir a ha
         simp [value,hxa] at hp
@@ -222,20 +210,12 @@ lemma normalized {B : ℝ} (hB : 0 ≤ B) (x : ℝ → Bool) (p : ℝ → ℝ)
           rw [eqp z hz b hb (hx.trans hxb.symm)]
           simp only [price,hx, ↓reduceIte]
           linarith
-    · have always : ∀ z ∈ Set.Icc 0 B, x z = false := by
-        intro z hz
-        cases hx : x z with
-        | false => rfl
-        | true => exact False.elim (wins ⟨z,hz,hx⟩)
+    · have always : ∀ z ∈ Set.Icc 0 B, x z = false := by grind
       refine ⟨B, ⟨hB,le_rfl,fun z hlo hhi _ => always z ⟨hlo,hhi⟩,
         fun _ _ hhi hgt => False.elim ((not_lt_of_ge hhi) hgt)⟩, ?_⟩
       intro z hz
       simpa [value,price,always z hz] using ir z hz
-  · have always : ∀ z ∈ Set.Icc 0 B, x z = true := by
-      intro z hz
-      cases hx : x z with
-      | true => rfl
-      | false => exact False.elim (loses ⟨z,hz,hx⟩)
+  · have always : ∀ z ∈ Set.Icc 0 B, x z = true := by grind
     refine ⟨0, ⟨le_rfl,hB,fun _ hlo _ hlt => False.elim ((not_lt_of_ge hlo) hlt),
       fun z hlo hhi _ => always z ⟨hlo,hhi⟩⟩, ?_⟩
     intro z h
@@ -277,9 +257,7 @@ lemma Q4 {n k : ℕ} (hk : k ≤ n) (b : Profile n) :
   · intro i hi j hj
     have h1 := (Q45 hk b i).mp hi
     have h2 := mt (Q45 hk b j).mpr hj
-    have hpos : (ranking b).symm i ≤ (ranking b).symm j := by
-      change ((ranking b).symm i).val ≤ ((ranking b).symm j).val
-      omega
+    have hpos : (ranking b).symm i ≤ (ranking b).symm j := by grind
     have h := Tuple.monotone_sort (fun l => -b l) hpos
     change -b (ranking b ((ranking b).symm i)) ≤ -b (ranking b ((ranking b).symm j)) at h
     simpa using h
@@ -337,10 +315,7 @@ lemma Q49 {n k : ℕ} {b : Profile n} {i : Fin n} {t u : ℝ}
   have notBelow {r s : ℝ} (hr : Critical b i k r) (hs : Critical b i k s) : ¬ r < s := by
     intro hlt
     have sub : (univ.filter fun j => j ≠ i ∧ s ≤ b j) ⊆
-        univ.filter fun j => j ≠ i ∧ r < b j := by
-      intro j hj
-      obtain ⟨hu,hne,h⟩ := mem_filter.mp hj
-      exact mem_filter.mpr ⟨hu,hne,hlt.trans_le h⟩
+        univ.filter fun j => j ≠ i ∧ r < b j := by grind
     exact (Nat.not_le_of_gt hr.strict) (hs.weak.trans (card_le_card sub))
   exact le_antisymm (le_of_not_gt (notBelow hu ht)) (le_of_not_gt (notBelow ht hu))
 
@@ -349,9 +324,7 @@ lemma Q9 {n k : ℕ} {b : Profile n} {i : Fin n} {t : ℝ}
   classical
   have hf (P : ℝ → Prop) [DecidablePred P] :
       (univ.filter fun j => j ≠ i ∧ P ((Function.update b i z) j)) =
-        univ.filter fun j => j ≠ i ∧ P (b j) := by
-    ext j
-    by_cases he : j = i <;> simp [he,Function.update_of_ne]
+        univ.filter fun j => j ≠ i ∧ P (b j) := by grind
   obtain ⟨a,ha,he⟩ := hc.attained
   refine ⟨⟨a,ha,by simpa [Function.update_of_ne ha] using he⟩,?_,?_⟩
   · simpa only [hf (fun v => t ≤ v)] using hc.weak
@@ -424,12 +397,7 @@ lemma Q57 {n k : ℕ} {b : Profile n} {i j : Fin n} {t : ℝ} (hc : Critical b i
   have hp : 0 < k := by rw [← hs.1]; exact card_pos.mpr ⟨_,hi⟩
   apply le_antisymm
   · by_contra! hlt
-    have sub : (univ.filter fun u => u ≠ i ∧ t ≤ b u) ⊆ s.erase i := by
-      intro u hu
-      obtain ⟨_,hne,hge⟩ := mem_filter.mp hu
-      refine mem_erase.mpr ⟨hne,?_⟩
-      by_contra hnot
-      exact (not_le_of_gt (hlt.trans_le hge)) (hmax u hnot)
+    have sub : (univ.filter fun u => u ≠ i ∧ t ≤ b u) ⊆ s.erase i := by grind
     have hw := hc.weak.trans (card_le_card sub)
     rw [card_erase_of_mem hi,hs.1] at hw
     omega
@@ -438,7 +406,7 @@ lemma Q57 {n k : ℕ} {b : Profile n} {i j : Fin n} {t : ℝ} (hc : Critical b i
     have sub : insert j (s.erase i) ⊆ univ.filter fun u => u ≠ i ∧ t < b u := by
       intro u hu
       rcases mem_insert.mp hu with rfl | hu
-      · exact mem_filter.mpr ⟨mem_univ _,fun e => hj (e ▸ hi),hlt⟩
+      · grind
       · obtain ⟨hne,hm⟩ := mem_erase.mp hu
         exact mem_filter.mpr ⟨mem_univ _,hne,hlt.trans_le (hs.2 u hm j hj)⟩
     have hw := (card_le_card sub).trans_lt hc.strict
@@ -770,15 +738,6 @@ lemma faces {ι : Type*} [DecidableEq ι] (bad : Finset ι → ℕ → ℝ)
   intro T ih
   exact step T (fun i hi => ih _ (erase_ssubset hi))
 
-/-- The full face is a point, so convergence of its bad indicator forces equality. -/
-lemma Q97 {α : Type*} [DecidableEq α] (x y : α)
-    (h : Vanishes (fun _ => if x = y then 0 else 1)) : x = y := by
-  by_contra hne
-  obtain ⟨N,hN⟩ := h (1/2) (by norm_num)
-  have hh := hN N (le_refl N)
-  simp [hne] at hh
-  norm_num at hh
-
 end N3
 
 namespace N5
@@ -898,28 +857,6 @@ open scoped BigOperators
 def DSIC (x p : ℝ → ℝ) : Prop :=
   ∀ a b, 0 ≤ a → 0 ≤ b → a*x b - p b ≤ a*x a - p a
 
-lemma Q88 (x p : ℝ → ℝ) (ds : DSIC x p) {a b : ℝ}
-    (ha : 0 ≤ a) (hab : a < b) : x a ≤ x b := by
-  have h1 := ds a b ha (ha.trans hab.le)
-  have h2 := ds b a (ha.trans hab.le) ha
-  by_contra! h
-  nlinarith [mul_pos (sub_pos.mpr hab) (sub_pos.mpr h)]
-
-lemma Q42 (x p : ℝ → ℝ) (ds : DSIC x p)
-    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : x a = x b) : p a = p b := by
-  have h1 := ds a b ha hb
-  have h2 := ds b a hb ha
-  rw [h] at h1 h2
-  linarith
-
-lemma Q70 (x p : ℝ → ℝ) (ds : DSIC x p)
-    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hx : x a = 0) (hy : x b = 1) :
-    a ≤ p b - p a ∧ p b - p a ≤ b := by
-  have h1 := ds a b ha hb
-  have h2 := ds b a hb ha
-  rw [hx, hy] at h1 h2
-  constructor <;> linarith
-
 /-- Twice the sum of zero-based indices in a suffix of length L. -/
 lemma Q94 (L : ℕ) :
     (∑ i ∈ range L, 2 * (i : ℝ)) = (L:ℝ) * (L-1:ℝ) := by
@@ -934,10 +871,7 @@ Its total virtual surplus equals its length times the first winning bid. -/
 lemma Q58 (L : ℕ) (b h : ℝ) :
     (∑ i ∈ range L, (2*(b+(i:ℝ)*h) - (b+((L:ℝ)-1)*h))) = (L:ℝ)*b := by
   calc
-    _ = ∑ i ∈ range L, ((b-((L:ℝ)-1)*h) + (2*(i:ℝ))*h) := by
-      apply sum_congr rfl
-      intros
-      ring
+    _ = ∑ i ∈ range L, ((b-((L:ℝ)-1)*h) + (2*(i:ℝ))*h) := by grind
     _ = _ := by
       rw [sum_add_distrib, ← sum_mul, Q94]
       simp only [sum_const, card_range, nsmul_eq_mul]
@@ -957,29 +891,6 @@ lemma Q30 (L N : ℕ) (hle : L ≤ N) (b h price : ℝ)
   · nlinarith [mul_nonneg hl (sub_nonneg.mpr hi)]
   · nlinarith [mul_nonneg hl (show 0 ≤ h-(b-price) by linarith),
       mul_nonneg (sub_nonneg.mpr hn) hh]
-
-/-- The two normalized losing-prefix endpoints locate the two clipped reserves.
-`d` is their signed difference in grid-length units, times the mesh. -/
-lemma Q71 (x y cutX cutY h : ℝ)
-    (hx : |x-cutX| ≤ h) (hy : |y-cutY| ≤ h) :
-    |x-y| ≤ |cutX-cutY|+2*h := by
-  calc
-    |x-y| = |(x-cutX)+(cutX-cutY)+(cutY-y)| := by congr 1 <;> ring
-    _ ≤ |x-cutX|+|cutX-cutY|+|cutY-y| :=
-      (abs_add_le _ _).trans (add_le_add_left (abs_add_le _ _) _)
-    _ ≤ _ := by rw [abs_sub_comm cutY y]; linarith
-
-/-- Full supply cancels the constant part of the virtual values pointwise. -/
-lemma Q83 {ι : Type*} (s : Finset ι) (x y b : ι → ℝ) (B : ℝ)
-    (supply : (∑ i ∈ s, x i) = ∑ i ∈ s, y i) :
-    (∑ i ∈ s, (2*b i-B)*(x i-y i)) = -2*∑ i ∈ s, b i*(y i-x i) := by
-  have z : (∑ i ∈ s, (x i-y i)) = 0 := by rw [sum_sub_distrib, supply, sub_self]
-  calc
-    _ = ∑ i ∈ s, ((-2)*(b i*(y i-x i)) - B*(x i-y i)) := by
-      apply sum_congr rfl
-      intros
-      ring
-    _ = _ := by rw [sum_sub_distrib, ← mul_sum, ← mul_sum, z, mul_zero, sub_zero]
 
 end N11
 
@@ -1045,8 +956,7 @@ lemma Q67 {N : ℕ} {B h t : ℝ} {x : ℝ → Bool}
   have hL : L ≤ N := (card_le_card (filter_subset _ _)).trans_eq (card_range _)
   have hw : L+w=N := Nat.add_sub_of_le hL
   have hwr : (w:ℝ) = (N:ℝ)-(L:ℝ) := Nat.cast_sub hL
-  have hBw : B = b+((w:ℝ)-1)*h := by
-    rw [hB,hwr]; dsimp [b]; ring
+  have hBw : B = b+((w:ℝ)-1)*h := by grind
   have lower : b-h ≤ t := by
     have h1 := (Q3 hh hB hx).1
     change (L:ℝ)*h ≤ t at h1
@@ -1067,12 +977,7 @@ lemma Q67 {N : ℕ} {B h t : ℝ} {x : ℝ → Bool}
         have hiw := mem_range.mp hi
         have hp : L+i < N := by omega
         have hlose := Q33 hh hB hx hp
-        have win : x (point h (L+i)) = true := by
-          cases eq : x (point h (L+i)) with
-          | false =>
-            have hc : L+i < L := hlose.1 eq
-            omega
-          | true => rfl
+        have win : x (point h (L+i)) = true := by grind
         simp only [Q2,win,if_true]
         simp only [point,Nat.cast_add]
         rw [hBw]; dsimp [b]; ring
@@ -1106,7 +1011,7 @@ lemma Q75 {B t u a δ : ℝ} {x y : ℝ → Bool}
   by_cases near : |a-u| ≤ δ
   · by_cases eq : x a = y a <;> simp [indicator,near,eq] <;> linarith
   · by_cases eq : x a = y a
-    · simpa [indicator,near,eq] using hpos
+    · grind
     · have ge : δ ≤ |t-u| := by
         by_contra! h
         exact eq (Q47 hx hy ha haB hd (le_of_lt (lt_of_not_ge near)) h)
@@ -1170,10 +1075,7 @@ lemma Q35 (N : ℕ) (h a δ B : ℝ) (hN : 0 < N) (hh : 0 < h)
   have hNr : (0:ℝ) < N := by exact_mod_cast hN
   have hBr : 0 < B := by rw [hB]; exact mul_pos hNr hh
   have hc := Q50 N h a δ hh hd
-  have e : 1/(N:ℝ)+(2*δ)/B = (h+2*δ)/B := by
-    rw [hB]
-    field_simp [hNr.ne', hh.ne']
-    <;> ring
+  have e : 1/(N:ℝ)+(2*δ)/B = (h+2*δ)/B := by grind
   rw [e]
   apply (div_le_div_iff₀ hNr hBr).mpr
   rw [hB]
@@ -1261,15 +1163,9 @@ lemma Q59 {ι Ω : Type*} [Fintype ι] [Fintype Ω]
   rw [sum_add_distrib,hsum] at hi
   linarith
 
-/-- The one-agent comparison needs only the one-sided error on each normalized
-auction line. The maximal difference of two errors in [0,h] is h. -/
-lemma Q98 {v₁ v₂ p₁ p₂ h : ℝ} (e₁ : 0 ≤ v₁-p₁)
-    (e₂ : v₂-p₂ ≤ h) : p₁-p₂ ≤ (v₁-v₂)+h := by linarith
-
 /-- For a fixed bidder use the (possibly loose) payment and allocation estimates. -/
 lemma Q76 {v₁ v₂ p₁ p₂ pe ve : ℝ} (ep : |p₁-p₂| ≤ pe)
-    (ev : |v₁-v₂| ≤ ve) : p₁-p₂ ≤ (v₁-v₂)+(pe+ve) := by
-  linarith [(abs_le.mp ep).2,(abs_le.mp ev).1]
+    (ev : |v₁-v₂| ≤ ve) : p₁-p₂ ≤ (v₁-v₂)+(pe+ve) := by grind
 
 /-- Any finite sum of the vanishing per-agent estimates forces mean welfare loss
 to converge to zero. -/
@@ -1436,7 +1332,6 @@ lemma Q55 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
   rintro ⟨j,hji,hd⟩
   refine ⟨i,j,hji.symm,?_⟩
   simpa [draw, hji] using hd
-
 
 end
 end N7
@@ -1605,7 +1500,7 @@ lemma Q44 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) {δ : ℝ}
   have hn := div_nonneg (Q77 C b hb) hd.le
   by_cases hmis : C.A b ≠ C.Y b
   · by_cases hc : ∃ i j : Fin n, i ≠ j ∧ |b i-b j| ≤ δ
-    · simp only [flag,if_pos hmis,if_pos hc]; linarith
+    · grind
     · have hsep : ∀ i j : Fin n, i ≠ j → δ ≤ |b i-b j| :=
         fun i j hne => le_of_lt (lt_of_not_ge fun hh => hc ⟨i,j,hne,hh⟩)
       have h1 : 1 ≤ loss C b / δ := (le_div_iff₀ hd).2 (by simpa using Q36 C b hb hmis hd.le hsep)
@@ -1639,7 +1534,6 @@ lemma Q20 (C : Cube n k B) (a : Profile n) (hB : 0 < B)
     (hw : Vanishes (fun N => mean (fun w : Ω n N => loss C (draw a B S N w)))) :
     Vanishes (bad C a S) :=
   Q7 C a hB ha S (Q26 a hB hinj S) hw
-
 
 end
 end N4

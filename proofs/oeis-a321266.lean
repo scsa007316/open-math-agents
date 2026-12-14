@@ -19,8 +19,7 @@ theorem InS.double {x : ℕ} (h : InS x) : InS (2 * x) := by
 theorem InS.half {y : ℕ} (h : InS (2 * y)) : InS y := by
   obtain ⟨k, h | h | h⟩ := h
   · rcases k with _ | j
-    · rw [pow_zero] at h
-      omega
+    · grind
     · exact ⟨j, Or.inl (by rw [pow_succ] at h; linarith)⟩
   · rcases k with _ | j
     · simp at h
@@ -32,22 +31,12 @@ theorem InS.half {y : ℕ} (h : InS (2 * y)) : InS y := by
     · exact ⟨j, Or.inr (Or.inr (by rw [pow_succ] at h; linarith))⟩
 
 theorem InS.odd {x : ℕ} (h : InS x) (ho : x % 2 = 1) : x = 1 ∨ x = 3 ∨ x = 17 := by
-  obtain ⟨k, h | h | h⟩ := h
-  · rcases k with _ | j
+  obtain ⟨k, h | h | h⟩ := h <;> (
+    rcases k with _ | j
     · simp at h
       omega
     · rw [pow_succ] at h
-      omega
-  · rcases k with _ | j
-    · simp at h
-      omega
-    · rw [pow_succ] at h
-      omega
-  · rcases k with _ | j
-    · simp at h
-      omega
-    · rw [pow_succ] at h
-      omega
+      omega)
 
 theorem below17 {z : ℕ} (h : InS z) (hz : z < 17) :
     z ∈ ({1, 2, 3, 4, 6, 8, 12, 16} : Finset ℕ) := by
@@ -62,8 +51,7 @@ theorem below17 {z : ℕ} (h : InS z) (hz : z < 17) :
       have : 2 ^ 3 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
       omega
     interval_cases k <;> simp [h]
-  · have : 0 < 2 ^ k := by positivity
-    omega
+  · grind
 
 /-- `N` is a sum of squares of distinct members of the set. -/
 def RepS (N : ℕ) : Prop := ∃ t : Finset ℕ, (∀ x ∈ t, InS x) ∧ ∑ x ∈ t, x ^ 2 = N
@@ -91,10 +79,7 @@ theorem rep_step (u : Finset ℕ) (hu : u ⊆ {1, 3, 17}) {M : ℕ} (h : RepS M)
       have h3 := hu hxu
       simp only [Finset.mem_insert, Finset.mem_singleton] at h3
       omega
-    have hinj : ∀ a ∈ t, ∀ b ∈ t, (fun x => 2 * x) a = (fun x => 2 * x) b → a = b := by
-      intro a _ b _ hab
-      have hab' : 2 * a = 2 * b := hab
-      omega
+    have hinj : ∀ a ∈ t, ∀ b ∈ t, (fun x => 2 * x) a = (fun x => 2 * x) b → a = b := by grind
     rw [Finset.sum_union hd, Finset.sum_image hinj, Finset.mul_sum]
     congr 1
     apply Finset.sum_congr rfl
@@ -144,8 +129,8 @@ def chunkOK (lo : ℕ) : Bool :=
   (List.range 1000).all (fun i =>
     !((lo + i) % 4 == 1 || (lo + i) % 4 == 2) || decide (lo + i ≤ 4182) || chk 10 (lo + i))
 
-theorem chunk_use {lo : ℕ} (h : chunkOK lo = true) {N : ℕ} (h1 : lo ≤ N) (h2 : N < lo + 1000)
-    (h3 : N % 4 = 1 ∨ N % 4 = 2) (h4 : 4182 < N) : chk 10 N = true := by
+theorem chunk_use {lo : ℕ} (h : chunkOK lo = true) {N : ℕ}
+    (h3 : N % 4 = 1 ∨ N % 4 = 2) (h4 : 4182 < N) (h1 : lo ≤ N := by omega) (h2 : N < lo + 1000 := by omega) : chk 10 N = true := by
   have h5 := (List.all_eq_true.1 h) (N - lo) (List.mem_range.2 (by omega))
   have e : lo + (N - lo) = N := by omega
   rw [e] at h5
@@ -177,20 +162,20 @@ theorem small (N : ℕ) (h4 : 4182 < N) (hs : N < 18000) (h3 : N % 4 = 1 ∨ N %
   generalize hq : N / 1000 = q at hk
   obtain ⟨hk1, hk2⟩ := hk
   interval_cases q
-  · exact chunk_use c4 (by omega) (by omega) h3 h4
-  · exact chunk_use c5 (by omega) (by omega) h3 h4
-  · exact chunk_use c6 (by omega) (by omega) h3 h4
-  · exact chunk_use c7 (by omega) (by omega) h3 h4
-  · exact chunk_use c8 (by omega) (by omega) h3 h4
-  · exact chunk_use c9 (by omega) (by omega) h3 h4
-  · exact chunk_use c10 (by omega) (by omega) h3 h4
-  · exact chunk_use c11 (by omega) (by omega) h3 h4
-  · exact chunk_use c12 (by omega) (by omega) h3 h4
-  · exact chunk_use c13 (by omega) (by omega) h3 h4
-  · exact chunk_use c14 (by omega) (by omega) h3 h4
-  · exact chunk_use c15 (by omega) (by omega) h3 h4
-  · exact chunk_use c16 (by omega) (by omega) h3 h4
-  · exact chunk_use c17 (by omega) (by omega) h3 h4
+  · exact chunk_use c4 h3 h4
+  · exact chunk_use c5 h3 h4
+  · exact chunk_use c6 h3 h4
+  · exact chunk_use c7 h3 h4
+  · exact chunk_use c8 h3 h4
+  · exact chunk_use c9 h3 h4
+  · exact chunk_use c10 h3 h4
+  · exact chunk_use c11 h3 h4
+  · exact chunk_use c12 h3 h4
+  · exact chunk_use c13 h3 h4
+  · exact chunk_use c14 h3 h4
+  · exact chunk_use c15 h3 h4
+  · exact chunk_use c16 h3 h4
+  · exact chunk_use c17 h3 h4
 
 /-- Every `N > 4182` with `N = 1` or `2 mod 4` is a sum of distinct squares of members. -/
 theorem big : ∀ N : ℕ, (N % 4 = 1 ∨ N % 4 = 2) → 4182 < N → RepS N := by
@@ -304,12 +289,7 @@ theorem noRepB : ∀ x : ℕ, InS x → ∀ t : Finset ℕ, (∀ z ∈ t, InS z 
         have hz' := ht z hz
         have e : 2 * (z / 2) = z := by omega
         refine ⟨InS.half (by rw [e]; exact hz'.1), by omega⟩
-      · have hinj : ∀ a ∈ t, ∀ b ∈ t, (fun z => z / 2) a = (fun z => z / 2) b → a = b := by
-          intro a ha b hb hab
-          have hab' : a / 2 = b / 2 := hab
-          have := hall a ha
-          have := hall b hb
-          omega
+      · have hinj : ∀ a ∈ t, ∀ b ∈ t, (fun z => z / 2) a = (fun z => z / 2) b → a = b := by grind
         rw [Finset.sum_image hinj]
         have h6 : ∑ z ∈ t, z ^ 2 = 4 * ∑ z ∈ t, (z / 2) ^ 2 := by
           rw [Finset.mul_sum]
@@ -326,9 +306,7 @@ theorem noRepB : ∀ x : ℕ, InS x → ∀ t : Finset ℕ, (∀ z ∈ t, InS z 
         rw [Finset.mem_powerset]
         intro z hz
         exact below17 (ht z hz).1 (by have := (ht z hz).2; omega)
-      have hxm : x ∈ ({1, 3, 17} : Finset ℕ) := by
-        simp only [Finset.mem_insert, Finset.mem_singleton]
-        exact hx3
+      have hxm : x ∈ ({1, 3, 17} : Finset ℕ) := by grind
       exact finite_check t htL x hxm (fun z hz => (ht z hz).2) hsum
 
 /-- The explicit sequence. -/
@@ -435,16 +413,10 @@ theorem a_eq_e : ∀ n, a n = e n := by
     have hset : ∀ m : ℕ, (∃ s : Finset (Fin n), ∑ i ∈ s, (a i) ^ 2 = m ^ 2) ↔
         (∃ s : Finset (Fin n), ∑ i ∈ s, (e i) ^ 2 = m ^ 2) := by
       intro m
-      have hcongr : ∀ s : Finset (Fin n), ∑ i ∈ s, (a i) ^ 2 = ∑ i ∈ s, (e i) ^ 2 := by
-        intro s
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [ih i i.isLt]
+      have hcongr : ∀ s : Finset (Fin n), ∑ i ∈ s, (a i) ^ 2 = ∑ i ∈ s, (e i) ^ 2 := by grind
       constructor
-      · rintro ⟨s, hs⟩
-        exact ⟨s, by rw [← hcongr]; exact hs⟩
-      · rintro ⟨s, hs⟩
-        exact ⟨s, by rw [hcongr]; exact hs⟩
+      · grind
+      · grind
     have hinj : ∀ s : Finset (Fin n), ∀ i ∈ s, ∀ j ∈ s,
         (fun i : Fin n => e i) i = (fun i : Fin n => e i) j → i = j := by
       intro s i _ j _ hij
@@ -477,8 +449,7 @@ theorem a_eq_e : ∀ n, a n = e n := by
         ext x
         simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
         constructor
-        · rintro ⟨i, hi, rfl⟩
-          exact hi
+        · grind
         · intro hx
           have h1 : x ^ 2 ≤ ∑ z ∈ t, z ^ 2 :=
             Finset.single_le_sum (f := fun z => z ^ 2) (fun _ _ => Nat.zero_le _) hx
