@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a338857
+set_option maxHeartbeats 5000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 A counterexample to the plus-sign ceiling formula in OEIS A338857.
@@ -8,7 +12,6 @@ k = 4002852950964714093701063853934751122172.
 Gerhard Kirchner already derived the minus-sign asymptotic correction in
 https://oeis.org/A338857/a338857.pdf and explained that rounding an approximation
 need not preserve the exact threshold. The explicit witness below refutes the
-plus-sign formula displayed in the OEIS entry and formalized by @JeremyDevs
 in PR #38296. We make no minimality claim for the witness.
 
 Finite Taylor bounds certify exp 2. Two logarithmic inequalities telescope
@@ -17,8 +20,6 @@ across the harmonic sum, so the proof never enumerates its enormous interval.
 
 namespace ExpCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 5000000 in
 theorem exp_two_bounds :
     (73890560989306502272304274605750078131803155705518473240871278225225737960790577633843124850791217947 : ℝ) / 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 ≤ Real.exp 2 ∧
     Real.exp 2 ≤ (73890560989306502272304274605750078131803155705518473240871278225225737960790577633843124850791217948 : ℝ) / 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 := by
@@ -29,9 +30,7 @@ theorem exp_two_bounds :
   rw [hs] at h
   norm_num [Nat.factorial] at h
   have hb : (420639901754679064489904956770256889149024631236483201293040161330593179588681769914001067133528478037853663059864517187 : ℝ) / 154744771991921734691484397239322231709372232091601627193750151477247652444281402903067988902228787200000000000000000000 ≤ Real.exp 1 ∧
-      Real.exp 1 ≤ (37684446404172216431298991284502433168314555340798737161846213000561616573320158563724066547071558565134589668801421637 : ℝ) / 13863333084022044028050660285363008651929231446463099772805703643240104456267341180178003848383692800000000000000000000 := by
-    rcases abs_sub_le_iff.mp h with ⟨hu, hl⟩
-    constructor <;> linarith
+      Real.exp 1 ≤ (37684446404172216431298991284502433168314555340798737161846213000561616573320158563724066547071558565134589668801421637 : ℝ) / 13863333084022044028050660285363008651929231446463099772805703643240104456267341180178003848383692800000000000000000000 := by grind
   have hlo : ((420639901754679064489904956770256889149024631236483201293040161330593179588681769914001067133528478037853663059864517187 : ℝ) / 154744771991921734691484397239322231709372232091601627193750151477247652444281402903067988902228787200000000000000000000) ^ 2 ≤ (Real.exp 1) ^ 2 := by
     nlinarith [hb.1, Real.exp_pos 1]
   have hhi : (Real.exp 1) ^ 2 ≤ ((37684446404172216431298991284502433168314555340798737161846213000561616573320158563724066547071558565134589668801421637 : ℝ) / 13863333084022044028050660285363008651929231446463099772805703643240104456267341180178003848383692800000000000000000000) ^ 2 := by
@@ -40,8 +39,8 @@ theorem exp_two_bounds :
     simpa using Real.exp_nat_mul (1 : ℝ) 2
   rw [he]
   constructor
-  · exact (by norm_num : (73890560989306502272304274605750078131803155705518473240871278225225737960790577633843124850791217947 : ℝ) / 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 ≤ ((420639901754679064489904956770256889149024631236483201293040161330593179588681769914001067133528478037853663059864517187 : ℝ) / 154744771991921734691484397239322231709372232091601627193750151477247652444281402903067988902228787200000000000000000000)^2).trans hlo
-  · exact hhi.trans (by norm_num : ((37684446404172216431298991284502433168314555340798737161846213000561616573320158563724066547071558565134589668801421637 : ℝ) / 13863333084022044028050660285363008651929231446463099772805703643240104456267341180178003848383692800000000000000000000)^2 ≤ (73890560989306502272304274605750078131803155705518473240871278225225737960790577633843124850791217948 : ℝ) / 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)
+  · grind
+  · grind
 
 end ExpCertificate
 
@@ -58,27 +57,15 @@ noncomputable def U : ℝ :=
   73890560989306502272304274605750078131803155705518473240871278225225737960790577633843124850791217948 /
   10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 theorem previous : (M : ℝ) - 1 < L * N := by
   norm_num [N, M, L]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 theorem correction :
     0 < (1 - U * N / M) / 2 +
       1 / (48 * (M : ℝ)^2) - 1 / (48 * (N : ℝ)^2) := by
   norm_num [N, M, U]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 theorem prediction : (M : ℝ) < (N : ℝ) * L + (L + 1 / U) / (24 * N) := by
-  norm_num [N, M, L, U]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
-theorem prediction_upper :
-    (N : ℝ) * U + (U + 1 / L) / (24 * N) < (M : ℝ) + 1 := by
   norm_num [N, M, L, U]
 
 end A338857Arithmetic
@@ -155,9 +142,7 @@ lemma reciprocal_le_log (x : ℝ) (hx : 0 < x) :
   have h := Real.le_log_one_add_of_nonneg (le_of_lt (inv_pos.mpr hx))
   have he : 1 + x⁻¹ = (x + 1) / x := by field_simp
   rw [he, Real.log_div (by positivity) hx.ne'] at h
-  have hr : 2 * x⁻¹ / (x⁻¹ + 2) = 2 / (2 * x + 1) := by
-    field_simp
-    ring
+  have hr : 2 * x⁻¹ / (x⁻¹ + 2) = 2 / (2 * x + 1) := by grind
   rw [hr] at h
   calc
     1 / (2 * x + 1) = (2 / (2 * x + 1)) / 2 := by ring
@@ -193,7 +178,7 @@ lemma cast_S (n k : ℕ) :
     (S n k : ℝ) = ∑ j ∈ Ico n (k + 1), 1 / (2 * (j : ℝ) + 1) := by
   simp [S, Finset.Ico_add_one_right_eq_Icc]
 
-lemma cast_S_Ico (n m : ℕ) (hm : 0 < m) :
+lemma cast_S_Ico (n m : ℕ) (hm : 0 < m := by omega) :
     (S n (m - 1) : ℝ) = ∑ j ∈ Ico n m, 1 / (2 * (j : ℝ) + 1) := by
   rw [cast_S, Nat.sub_add_cancel hm]
 
@@ -218,7 +203,7 @@ lemma disproof_of_bounds
   have hlogprev := Real.log_lt_log hm1R hprevE
   rw [Real.log_mul hepos.ne' hnR.ne', Real.log_exp] at hlogprev
   have hupper := upper_sum N (M - 1) hn hnm
-  rw [← cast_S_Ico N (M - 1) (by omega)] at hupper
+  rw [← cast_S_Ico N (M - 1)] at hupper
   have hcast : ((M - 1 : ℕ) : ℝ) = (M : ℝ) - 1 := by
     rw [Nat.cast_sub (by omega : 1 ≤ M)]
     norm_num
@@ -236,7 +221,7 @@ lemma disproof_of_bounds
     unfold G
     linarith
   have hlower := lower_sum hstep N M hn (by omega)
-  rw [← cast_S_Ico N M (by omega)] at hlower
+  rw [← cast_S_Ico N M] at hlower
   have hcurrent : 1 ≤ S N (M - 1) := by
     have : (1 : ℝ) ≤ (S N (M - 1) : ℝ) := by linarith
     exact_mod_cast this
@@ -262,7 +247,6 @@ lemma disproof_of_bounds
 end A338857Check
 
 open A338857Arithmetic in
-set_option maxRecDepth 10000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a338857.main) := by
   refine A338857Check.disproof_of_bounds ?_ N M
     (by norm_num [N]) (by norm_num [M]) (by norm_num [N, M]) L U

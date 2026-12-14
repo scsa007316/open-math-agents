@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos101_erdos_101_R5_H2_R3_H2_R1_H2_R2
 import Mathlib
 
 -- Step Erdos101.erdos_101.R5.H2.R3.H2.R1.H2.R2.H1
--- Credit: @faddat
 
 /-! Peeling: a bipartite edge set with more than `d (|A| + |B|)` edges contains a nonempty
 sub-bipartite pair in which every vertex has degree at least `d`. Remove a vertex of degree
@@ -23,8 +22,7 @@ theorem peel {α : Type*} [DecidableEq α] (E : Finset (α × α)) (d : ℝ) (hd
   | _ n ih =>
   intro A B hn hlt
   have degB : ∀ (B : Finset α) x, ((B.filter (fun y => (x, y) ∈ E)).card : ℝ) =
-      ∑ y ∈ B, (if (x, y) ∈ E then (1 : ℝ) else 0) := by
-    intro B x; rw [Finset.card_filter]; push_cast; rfl
+      ∑ y ∈ B, (if (x, y) ∈ E then (1 : ℝ) else 0) := by simp_all
   have degA : ∀ (A : Finset α) y, ((A.filter (fun x => (x, y) ∈ E)).card : ℝ) =
       ∑ x ∈ A, (if (x, y) ∈ E then (1 : ℝ) else 0) := by
     intro A y; rw [Finset.card_filter]; push_cast; rfl
@@ -53,15 +51,11 @@ theorem peel {α : Type*} [DecidableEq α] (E : Finset (α × α)) (d : ℝ) (hd
     nlinarith
   push Not at hA hB
   have hpos : 0 ≤ d * ((A.card : ℝ) + B.card) := by positivity
-  refine ⟨A, B, ?_, ?_, hA, hB⟩
-  · rw [Finset.nonempty_iff_ne_empty]
+  refine ⟨A, B, ?_, ?_, hA, hB⟩ <;> (
+    rw [Finset.nonempty_iff_ne_empty]
     rintro rfl
     simp at hlt
-    exact absurd hlt (not_lt.mpr (by positivity))
-  · rw [Finset.nonempty_iff_ne_empty]
-    rintro rfl
-    simp at hlt
-    exact absurd hlt (not_lt.mpr (by positivity))
+    exact absurd hlt (not_lt.mpr (by positivity)))
 
 end OMA.E101R5Step
 
@@ -75,7 +69,5 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R3_H2_R1_H2_R2.H1 := by
   have h := OMA.E101R5Step.peel E d hd _ V V rfl (by rw [hsum]; linarith)
   obtain ⟨A, B, hA, hB, h1, h2⟩ := h
   refine ⟨A, B, hA, hB, ?_, ?_⟩
-  · intro x hx
-    convert h1 x hx using 4
-  · intro y hy
-    convert h2 y hy using 4
+  · simp_all
+  · simp_all

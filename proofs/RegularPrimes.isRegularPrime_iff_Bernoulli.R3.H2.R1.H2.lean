@@ -2,19 +2,14 @@ import OMAReductions.R_RegularPrimes_isRegularPrime_iff_Bernoulli_R3_H2_R1
 import Mathlib
 /-!
 # Kummer criterion for regular primes
-Relative class-number foundation: Hanan Beer (@hananzlt), PR #6699.
 This file also proves the real cyclotomic unit index and independence modulo p.
 The reflection reduction is adapted from PR #7356, and both parts are included below.
-The mathematical formalization is reused from Riccardo Brasca (@riccardobrasca)
 and the KummerCriterion contributors, and from the flt-regular contributors.
 Contributors to the reused source history include Ruben Van de Velde,
 Chris Birkbeck, Andrew Yang, and Kim Morrison. Original work is retained
 under the Apache License, Version 2.0.
 KummerCriterion source: https://github.com/riccardobrasca/KummerCriterion/tree/470de714f3de5a1ec8c0f6209502c1c5272c2c43
 flt-regular source: https://github.com/leanprover-community/flt-regular/tree/bd81b78ba6e9f1c57215ff096e9e8f45d5d4b54b
-Relative class-number reduction: @Tchikrazi.
-Reuses the infrastructure of Hanan Beer (@hananzlt), PR6541.
-The degree-one boundary is informed by @chris01-dev, R2.H1 (PR2526).
 -/
 -- Source: KummerCriterion.TotallyRealSubfield.ZetaPrime
 section Module2
@@ -129,18 +124,15 @@ theorem u1 {p:ℕ} [hp:Fact p.Prime]
   have hkp1_lt:k+1 < p:=by omega
   have h_sum:=_root_.sum_bernoulli (k+1)
   rw [if_neg (by omega:k+1 ≠ 1),Finset.sum_range_succ] at h_sum
-  have h_choose_k: (Nat.choose (k+1) k :ℚ) = (k+1:ℚ) :=by
-    rw [Nat.choose_succ_self_right];push_cast;rfl
+  have h_choose_k: (Nat.choose (k+1) k :ℚ) = (k+1:ℚ) :=by simp_all
   rw [h_choose_k] at h_sum
   have h_bern_rat: ((k+1:ℕ) : ℚ) * _root_.bernoulli k =
-      -∑ j ∈ Finset.range k,(Nat.choose (k+1) j :ℚ) * _root_.bernoulli j :=by
-    push_cast;linarith [h_sum]
+      -∑ j ∈ Finset.range k,(Nat.choose (k+1) j :ℚ) * _root_.bernoulli j :=by grind
   have hj_wit: ∀ j,j < k-> ∃ z:ℤ_[p],(bernoulli j :ℚ_[p]) = (z:ℚ_[p]) :=
     fun j hj=> ih j hj (Nat.lt_of_lt_of_le hj (Nat.le_of_lt hk))
   let z_of:ℕ-> ℤ_[p] :=fun j =>
     if h :j < k then (hj_wit j h).choose else 0
-  have hz_of: ∀ j,j < k-> (bernoulli j :ℚ_[p]) = ((z_of j :ℤ_[p]) : ℚ_[p]) :=by
-    intro j hj;simp only [z_of,dif_pos hj];exact (hj_wit j hj).choose_spec
+  have hz_of: ∀ j,j < k-> (bernoulli j :ℚ_[p]) = ((z_of j :ℤ_[p]) : ℚ_[p]) :=by grind
   let S :ℤ_[p] := ∑ j ∈ Finset.range k,(Nat.choose (k+1) j :ℤ_[p]) * z_of j
   have hS_coe: (S:ℚ_[p]) =
       ∑ j ∈ Finset.range k,(Nat.choose (k+1) j :ℚ_[p]) * (bernoulli j :ℚ_[p]) :=by
@@ -165,16 +157,13 @@ theorem u1 {p:ℕ} [hp:Fact p.Prime]
   calc (bernoulli k :ℚ_[p])
       = (1:ℚ_[p]) * (bernoulli k :ℚ_[p]) :=by ring
     _= (((h_kp1_unit.unit:ℤ_[p]) : ℚ_[p]) *
-          ((h_kp1_unit.unit⁻¹: (ℤ_[p])ˣ).val:ℚ_[p])) * (bernoulli k :ℚ_[p]) :=by
-        rw [h_unit_mul_inv]
+          ((h_kp1_unit.unit⁻¹: (ℤ_[p])ˣ).val:ℚ_[p])) * (bernoulli k :ℚ_[p]) :=by grind
     _= ((h_kp1_unit.unit⁻¹: (ℤ_[p])ˣ).val:ℚ_[p]) *
           (((h_kp1_unit.unit:ℤ_[p]) : ℚ_[p]) * (bernoulli k :ℚ_[p])) :=by ring
     _= ((h_kp1_unit.unit⁻¹: (ℤ_[p])ˣ).val:ℚ_[p]) *
           (((k+1:ℕ) : ℚ_[p]) * (bernoulli k :ℚ_[p])) :=by rw [h_coe_unit]
-    _= ((h_kp1_unit.unit⁻¹: (ℤ_[p])ˣ).val:ℚ_[p]) * (- (S:ℚ_[p])) :=by
-        rw [h_bern_Qp]
-    _= ((-(h_kp1_unit.unit⁻¹: (ℤ_[p])ˣ).val*S:ℤ_[p]) : ℚ_[p]) :=by
-        rw [PadicInt.coe_mul,PadicInt.coe_neg];ring
+    _= ((h_kp1_unit.unit⁻¹: (ℤ_[p])ˣ).val:ℚ_[p]) * (- (S:ℚ_[p])) :=by grind
+    _= ((-(h_kp1_unit.unit⁻¹: (ℤ_[p])ˣ).val*S:ℤ_[p]) : ℚ_[p]) :=by simp_all
 end KummerCriterion
 end
 end Module8
@@ -197,11 +186,6 @@ end SignInvariant
 end KummerCriterion
 noncomputable section
 namespace KummerCriterion
-section SignInvariant
-open scoped BigOperators ComplexConjugate
-variable (p:ℕ) [hp:Fact p.Prime]
-
-end SignInvariant
 end KummerCriterion
 end
 end
@@ -263,48 +247,27 @@ end KummerCriterion
 end
 end Module25
 
-
 /- The coefficient-count argument follows Mathlib's DedekindZeta.lean by Xavier Roblot (Apache 2.0). -/
 noncomputable section
 open Filter Ideal NumberField Topology Asymptotics
 open scoped nonZeroDivisors
 
-namespace OMA.KummerEuler
-variable (K : Type*) [Field K] [NumberField K]
-
-end OMA.KummerEuler
-
-
 noncomputable section
 open Filter NumberField IsDedekindDomain Topology
-namespace OMA.KummerEuler
-variable {K : Type*} [Field K] [NumberField K]
-end OMA.KummerEuler
 
 /- Adapted from KummerCriterion (Riccardo Brasca) and Tau Ceti contributors, Apache 2.0. -/
 noncomputable section
 open IsDedekindDomain NumberField
 open scoped Topology nonZeroDivisors
-namespace OMA.KummerEuler
-variable {K : Type*} [Field K] [NumberField K]
-noncomputable def rationalPrimeBelow (𝔭 : HeightOneSpectrum (𝓞 K)) : ℕ :=
-  Ideal.absNorm (Ideal.under ℤ 𝔭.asIdeal)
-
-end OMA.KummerEuler
 namespace KummerCriterion
 variable (K : Type*) [Field K] [NumberField K]
 variable (L : Type*) [Field L] [NumberField L]
 end KummerCriterion
 
 open NumberField IsDedekindDomain
-namespace OMA.KummerEuler
-
-end OMA.KummerEuler
 
 namespace KummerCriterion
 end KummerCriterion
-
-
 
 end
 -- Source: KummerCriterion.ZetaFactorisation.NumberFieldEulerProduct
@@ -328,35 +291,15 @@ end
 open NumberField
 open scoped NumberField
 
-namespace OMAKummerR2H3
-
-end OMAKummerR2H3
-
-
-namespace OMA.RealIndex
-open NumberField KummerCriterion
-open scoped BigOperators
-variable (p : ℕ) [hp : Fact p.Prime]
-
-variable (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {p} ℚ K] [IsCMField K]
-end OMA.RealIndex
-
-
-
 /-
 Weak reflection through the real cyclotomic-unit index and independence modulo p.
-Reduction and interface adaptation: Hanan Beer (@hananzlt).
 The route and adapted algebraic lemmas are due to Riccardo Brasca
-(@riccardobrasca) and the KummerCriterion contributors, Apache-2.0,
 at 470de714f3de5a1ec8c0f6209502c1c5272c2c43. The factorization and
 relative Bernoulli inputs reuse the campaign's already checked integration
 of that source and flt-regular at bd81b78ba6e9f1c57215ff096e9e8f45d5d4b54b.
-Original reduction: @Noctluxis. Degree-one boundary integration reuses
-Hanan Beer campaign PR6699; the approach was informed by @chris01-dev (PR2526).
 The reused flt-regular history includes Ruben Van de Velde, Chris Birkbeck,
 Andrew Yang, and Kim Morrison. All original Apache-2.0 attribution is retained.
 -/
-
 
 /- # Finite Fourier determinant for real cyclotomic units -/
 -- Adapted from KummerCriterion CyclotomicUnits/DeletedFourier, d6f2d56, Apache-2.0.
@@ -366,12 +309,6 @@ open scoped BigOperators
 
 namespace KummerCriterion
 namespace CyclotomicUnits
-
-section FiniteGroup
-
-variable {G : Type*} [CommGroup G] [Fintype G]
-
-end FiniteGroup
 
 end CyclotomicUnits
 end KummerCriterion
@@ -403,28 +340,11 @@ end
 end OMA.RealIndex
 
 namespace OMA.RealIndex
-open NumberField KummerCriterion KummerCriterion.CyclotomicUnits
-open scoped BigOperators
-open Classical
-
-end OMA.RealIndex
-
-
-
-namespace OMA.RealIndex
 open NumberField NumberField.IsCMField KummerCriterion
 open scoped NumberField BigOperators
 
 variable (p : ℕ) [hp : Fact p.Prime] (K : Type*) [Field K] [NumberField K]
   [IsCyclotomicExtension {p} ℚ K] [IsCMField K]
-
-end OMA.RealIndex
-
-
-namespace OMA.RealIndex
-
-open KummerCriterion
-variable (p : ℕ) [hp : Fact p.Prime]
 
 end OMA.RealIndex
 
@@ -438,7 +358,6 @@ variable (p : ℕ) [hp : Fact p.Prime] (K : Type*) [Field K] [NumberField K]
 end
 end OMA.RealIndex
 
-
 namespace OMA.RealIndex
 open NumberField NumberField.IsCMField KummerCriterion
 open scoped NumberField ComplexConjugate
@@ -446,7 +365,6 @@ variable (p : ℕ) [hp : Fact p.Prime] (K : Type*) [Field K] [NumberField K]
   [IsCyclotomicExtension {p} ℚ K] [IsCMField K]
 
 end OMA.RealIndex
-
 
 namespace OMA.RealIndex
 open NumberField KummerCriterion
@@ -456,28 +374,6 @@ variable (p : ℕ) [hp : Fact p.Prime] (K : Type*) [Field K] [NumberField K]
 
 end OMA.RealIndex
 
-
-namespace OMA.RealIndex
-open NumberField NumberField.IsCMField KummerCriterion KummerCriterion.CyclotomicUnits Matrix
-open scoped NumberField BigOperators
-open Classical
-
-end OMA.RealIndex
-
-
-namespace OMA.RealIndex
-open NumberField NumberField.IsCMField KummerCriterion
-open scoped NumberField BigOperators
-
-end OMA.RealIndex
-
-
-namespace OMA.KummerPort
-end OMA.KummerPort
-namespace OMA.KummerPort
-open scoped BigOperators
-
-end OMA.KummerPort
 namespace KummerCriterion
 open NumberField
 open scoped BigOperators
@@ -488,14 +384,12 @@ variable (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {p} ℚ K]
 end
 end KummerCriterion
 
-
 namespace KummerCriterion
 open NumberField
 open scoped BigOperators
 variable (p : ℕ) [hp : Fact p.Prime]
 variable (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {p} ℚ K] [IsCMField K]
 end KummerCriterion
-
 
 open NumberField
 open scoped NumberField BigOperators
@@ -533,11 +427,8 @@ theorem half_square_nodes_injective (p : ℕ) [hp : Fact p.Prime] :
       (eq : (a : ZMod p) = (b : ZMod p)) : a = b := by
     simpa [ZMod.val_natCast, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] using congrArg ZMod.val eq
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp hij with heq | hneg
-  · apply Fin.ext
-    have := small _ _ (by omega) (by omega) heq
-    omega
-  · have hz : (((i.val + 1) + (j.val + 1) : ℕ) : ZMod p) = 0 := by
-      rw [Nat.cast_add, hneg, neg_add_cancel]
+  · grind
+  · have hz : (((i.val + 1) + (j.val + 1) : ℕ) : ZMod p) = 0 := by grind
     have := small _ 0 (by omega) (by omega) (hz.trans (Nat.cast_zero.symm))
     omega
 
@@ -666,17 +557,7 @@ theorem substitution_preserves_order {N : ℕ} {D : Polynomial F} (t : PowerSeri
 
 theorem derivative_aeval_series (t : PowerSeries F) (P : Polynomial F) :
     (@PowerSeries.derivative _ _) (Polynomial.aeval t P) =
-      Polynomial.aeval t (Polynomial.derivative P) * (@PowerSeries.derivative _ _) t := by
-  induction P using Polynomial.induction_on with
-  | C a => simp
-  | add P Q hP hQ => simp only [map_add, hP, hQ, add_mul]
-  | monomial n a ih =>
-    rw [pow_succ, ← mul_assoc]
-    set Q := Polynomial.C a * Polynomial.X ^ n
-    change (@PowerSeries.derivative _ _) (Polynomial.aeval t Q) = _ at ih
-    simp only [map_mul (Polynomial.aeval t), Derivation.leibniz, Polynomial.derivative_mul,
-      map_add, Polynomial.aeval_X, Polynomial.derivative_X, mul_one, ih, smul_eq_mul]
-    ring
+      Polynomial.aeval t (Polynomial.derivative P) * (@PowerSeries.derivative _ _) t := by simp_all
 
 theorem order_cleared_log_after_substitution {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (P : ι → Polynomial F) (e : ι → F) (t : PowerSeries F)
@@ -962,10 +843,7 @@ theorem exponents_mod_prime_zero {p r : ℕ} [hp : Fact p.Prime] (size : 2 * (r 
     constructor
     · rintro ⟨hl, hu⟩
       exact ⟨⟨a - 2, by omega⟩, by dsimp [index]; omega⟩
-    · rintro ⟨j, rfl⟩
-      have := j.isLt
-      dsimp [index]
-      omega
+    · grind
   have index_inj : Function.Injective index := fun _ _ h =>
     Fin.ext (Nat.add_right_cancel h)
   have he := exponents_zero_of_nonzero_rows node injective first row

@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a270089
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 open OMA.S_oeis_a270089 PowerSeries
 
@@ -13,8 +17,8 @@ theorem OMA.a270089_step (t : ℕ) (i j : ℤ)
       (cell 73 t (i - 1) j).toNat + (cell 73 t i (j + 1)).toNat + (cell 73 t i (j - 1)).toNat)) = _
   rw [h0, h1, h2, h3, h4]
   rcases Nat.mod_two_eq_zero_or_one t with h | h
-  · rw [show (t + 1) % 2 = 1 by omega, h]; decide
-  · rw [show (t + 1) % 2 = 0 by omega, h]; decide
+  · grind
+  · grind
 
 /-- Outside the light cone the cells are in the background state, which blinks. -/
 theorem OMA.a270089_bg : ∀ t : ℕ, ∀ i j : ℤ,
@@ -34,8 +38,6 @@ theorem OMA.a270089_bg : ∀ t : ℕ, ∀ i j : ℤ,
     exact OMA.a270089_step t i j (ih i j (by omega)) (ih (i + 1) j (by omega)) (ih (i - 1) j (by omega))
       (ih i (j + 1) (by omega)) (ih i (j - 1) (by omega))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 /-- From step 4 on, the whole plane blinks. -/
 theorem OMA.a270089_unif : ∀ t : ℕ, 4 ≤ t → ∀ i j : ℤ, cell 73 t i j = decide (t % 2 = 1) := by
   intro t ht
@@ -68,20 +70,12 @@ theorem OMA.a270089_cntq (t : ℕ) (ht : 4 ≤ t) :
   · rw [if_neg (by have := Nat.even_iff.mp he; omega), Even.neg_one_pow he]; push_cast; ring
   · rw [if_pos (Nat.odd_iff.mp ho), Odd.neg_one_pow ho]; push_cast; ring
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270089_c0 : onCount 73 0 = 1 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270089_c1 : onCount 73 1 = 4 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270089_c2 : onCount 73 2 = 5 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270089_c3 : onCount 73 3 = 40 := by decide
 
 theorem OMA.a270089_c4 : onCount 73 4 = 0 := by
@@ -126,7 +120,6 @@ theorem OMA.a270089_v3 : a 3 = 50 := by
   unfold a
   simp [Finset.sum_range_succ, OMA.a270089_c0, OMA.a270089_c1, OMA.a270089_c2, OMA.a270089_c3]
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270089.main := by
   have v0 := OMA.a270089_v0
   have v1 := OMA.a270089_v1
@@ -171,11 +164,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270089.main := by
     · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10] <;> norm_num
     · rw [OMA.a270089_cf n hge]
       rcases Nat.even_or_odd n with he | ho
-      · rw [Even.neg_one_pow he]; ring
-      · rw [Odd.neg_one_pow ho]; ring
+      · grind
+      · grind
   · intro n hn he
     rcases Nat.lt_or_ge n 4 with hlt | hge
-    · interval_cases n <;> first | (exfalso; revert he; decide) | (simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10] <;> norm_num)
+    · grind
     · rw [OMA.a270089_cf n hge, Even.neg_one_pow he]; ring
   · intro n hn ho
     rcases Nat.lt_or_ge n 4 with hlt | hge
@@ -183,7 +176,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270089.main := by
     · rw [OMA.a270089_cf n hge, Odd.neg_one_pow ho]; ring
   · intro n hn
     rcases Nat.lt_or_ge n 11 with hlt | hge
-    · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10] <;> norm_num
+    · grind
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
       simp only [Nat.reduceSubDiff]
       rw [OMA.a270089_cf (m + 11) (by omega), OMA.a270089_cf (m + 10) (by omega), OMA.a270089_cf (m + 9) (by omega), OMA.a270089_cf (m + 8) (by omega), OMA.a270089_cf (m + 7) (by omega), OMA.a270089_cf (m + 6) (by omega), OMA.a270089_cf (m + 5) (by omega), OMA.a270089_cf (m + 4) (by omega)]

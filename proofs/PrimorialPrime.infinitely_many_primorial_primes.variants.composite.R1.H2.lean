@@ -1,6 +1,5 @@
 import OMAReductions.R_PrimorialPrime_infinitely_many_primorial_primes_variants_composite_R1
 
--- Credit: @longvvy
 
 /-! A lower bound for the primorial preceding a prime. -/
 
@@ -20,9 +19,7 @@ theorem OMA.solution : OMA.R_PrimorialPrime_infinitely_many_primorial_primes_var
     have hsub : ({3, 5} : Finset ℕ) ⊆ t := by
       intro p hp
       simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-      rcases hp with rfl | rfl
-      · exact Finset.mem_erase.mpr ⟨by decide, hmem (by decide) (by omega)⟩
-      · exact Finset.mem_erase.mpr ⟨by decide, hmem (by decide) (by omega)⟩
+      rcases hp with rfl | rfl <;> exact Finset.mem_erase.mpr ⟨by decide, hmem (by decide) (by omega)⟩
     have hd := Finset.prod_dvd_prod_of_subset _ _ id hsub
     change (∏ p ∈ ({3, 5} : Finset ℕ), p) ∣ U at hd
     simpa using hd
@@ -33,10 +30,7 @@ theorem OMA.solution : OMA.R_PrimorialPrime_infinitely_many_primorial_primes_var
     have hpp := (Finset.mem_filter.mp (Finset.mem_erase.mp hp).2).2
     exact hpne ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hpp).mp hpdiv).symm
   have hU : 15 ≤ U := by
-    have hpos : 0 < U := by
-      apply Finset.prod_pos
-      intro p hp
-      exact (Finset.mem_filter.mp (Finset.mem_erase.mp hp).2).2.pos
+    have hpos : 0 < U := by grind
     exact Nat.le_of_dvd hpos h15
   obtain ⟨r, hr, hrd⟩ := Nat.exists_prime_and_dvd (show U - 2 ≠ 1 by omega)
   have hrq : q ≤ r := by

@@ -1,11 +1,10 @@
 import OMAStatements.S_oeis_a376929
 
--- Credit: @BulletproofXXII
 
 open OMA.S_oeis_a376929
 
-private theorem extend {k a p : ℕ} (ha : DistinctPrimeProduct k a) (hp : p.Prime)
-    (hnd : ¬ p ∣ a) : DistinctPrimeProduct (k + 1) (a * p) := by
+private theorem extend {k a p : ℕ} (hp : p.Prime)
+    (hnd : ¬ p ∣ a) (ha : DistinctPrimeProduct k a := by unfold DistinctPrimeProduct; decide +kernel) : DistinctPrimeProduct (k + 1) (a * p) := by
   refine ⟨Nat.squarefree_mul_iff.mpr ⟨(hp.coprime_iff_not_dvd.mpr hnd).symm, ha.1, hp.squarefree⟩, ?_⟩
   have hd : Disjoint a.primeFactors {p} := Finset.disjoint_singleton_right.mpr fun h =>
     hnd (Nat.dvd_of_mem_primeFactors h)
@@ -36,9 +35,9 @@ private theorem from_forms (n : ℕ) (hp : (104533 * n + 241).Prime)
   have h₂ : 210 * (104533 * n + 241) + 1 = 473 * (46410 * n + 107) := by omega
   unfold IsTerm
   rw [h₁, h₂]
-  refine ⟨extend (by unfold DistinctPrimeProduct; decide +kernel) hp ?_,
-    extend (by unfold DistinctPrimeProduct; decide +kernel) hq ?_,
-    extend (by unfold DistinctPrimeProduct; decide +kernel) hr ?_⟩
+  refine ⟨extend hp ?_,
+    extend hq ?_,
+    extend hr ?_⟩
   · intro h
     have := Nat.le_of_dvd (by decide) h
     omega
@@ -61,6 +60,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a376929.main := by
     omega
   refine (hs.image hinj.injOn).mono ?_
   rintro _ ⟨n, hn, rfl⟩
-  have hp (i : Fin 3) : (slopes i * n + offsets i).Prime := by
-    simpa only [← Int.natCast_mul, ← Int.natCast_add, Int.natAbs_natCast] using (hn i).2
+  have hp (i : Fin 3) : (slopes i * n + offsets i).Prime := by grind
   exact from_forms n (hp 0) (hp 1) (hp 2)

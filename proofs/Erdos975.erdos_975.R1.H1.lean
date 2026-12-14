@@ -270,8 +270,8 @@ theorem residue_count {a : ℤ} (ha : a ≠ 0) {q : ℕ} (hq : 0<q) (S : Finset 
       change (q:ℤ) ∣ (a.natAbs:ℤ)*((s:ℤ)-r)
       rw [Int.natCast_natAbs]
       rcases le_total 0 a with hn|hn
-      · rwa [abs_of_nonneg hn]
-      · rwa [abs_of_nonpos hn, neg_mul, dvd_neg]
+      · grind
+      · grind
     have hrem : h*r%q=h*s%q := emod
     change h*r/q=h*s/q at he
     apply Nat.eq_of_mul_eq_mul_left hp
@@ -296,16 +296,12 @@ theorem fiber {d q K : ℕ} (hd : 2 ≤ d) (hq : 0 < q) (A : Matrix (Fin d) (Fin
     let h := (A.det / (q:ℤ)).natAbs
     have hprod : h*q=A.det.natAbs := by
       simpa [h,Int.natAbs_mul] using congrArg Int.natAbs (Int.ediv_mul_cancel hdiv)
-    have hp : 0<h := by
-      have : A.det.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hD
-      by_contra! hz
-      have : h=0 := by omega
-      simp_all
+    have hp : 0<h := by grind
     have hle : h≤K := by
       exact Nat.le_of_mul_le_mul_right (hprod.le.trans small) hq
     refine (residue_count (a:=A.det/(q:ℤ)) ?_ hq S ?_ ?_).trans hle
-    · exact Int.natAbs_ne_zero.mp hp.ne'
-    · exact fun _ hr => Finset.mem_range.mp (Finset.mem_filter.mp hr).1
+    · grind
+    · grind
     · exact fun _ hr _ hs =>
         (index hd hq A (Finset.mem_filter.mp hr).2 (Finset.mem_filter.mp hs).2).2
   · simp [Finset.not_nonempty_iff_eq_empty.mp hn]
@@ -329,7 +325,7 @@ theorem roots {f : ℤ[X]} (hd : f.natDegree = 1) {q : ℕ} (hq : 0<q) :
          _ = _ := by simp [hcoeff]
   rw [Nat.count_eq_card_filter_range]
   apply OMA.Index975.residue_count (Polynomial.leadingCoeff_ne_zero.mpr hne) hq
-  · exact fun _ hr => Finset.mem_range.mp (Finset.mem_filter.mp hr).1
+  · grind
   · intro r hr s hs
     have h := dvd_sub (Finset.mem_filter.mp hs).2 (Finset.mem_filter.mp hr).2
     simpa only [heval, add_sub_add_right_eq_sub, mul_sub] using h
@@ -350,23 +346,6 @@ theorem linear (f : ℤ[X]) (hd : f.natDegree = 1) :
     ∃ C ≥ (0:ℝ), ∀ N : ℕ, (∑ q ∈ Icc 1 N,
       (Nat.count (fun n : ℕ => (q:ℤ) ∣ f.eval (n:ℤ)) q : ℝ)) ≤ C*N :=
   sum_bound f f.leadingCoeff.natAbs (fun _ hq => roots hd hq)
-
-theorem constant (f : ℤ[X]) (hne : f ≠ 0) (hd : f.natDegree = 0) :
-    ∃ C ≥ (0:ℝ), ∀ N : ℕ, (∑ q ∈ Icc 1 N,
-      (Nat.count (fun n : ℕ => (q:ℤ) ∣ f.eval (n:ℤ)) q : ℝ)) ≤ C*N := by
-  have h : f = C (f.coeff 0) := eq_C_of_natDegree_eq_zero hd
-  have hn : f.coeff 0 ≠ 0 := fun e => hne (by simpa [e] using h)
-  apply sum_bound f (f.coeff 0).natAbs
-  intro q hq
-  by_cases hdiv : (q:ℤ) ∣ f.coeff 0
-  · have hnat : q ∣ (f.coeff 0).natAbs := by
-      simpa using Int.natAbs_dvd_natAbs.mpr hdiv
-    exact (Nat.count_le _).trans (Nat.le_of_dvd (Int.natAbs_pos.mpr hn) hnat)
-  · have hnot (n : ℕ) : ¬(q:ℤ) ∣ f.eval (n:ℤ) := by
-      have he : f.eval (n:ℤ) = f.coeff 0 := by
-        simpa using congrArg (fun p : ℤ[X] => p.eval (n:ℤ)) h
-      rwa [he]
-    simp [Nat.count_eq_card_filter_range,hnot]
 
 end OMA.Linear975
 
@@ -417,11 +396,7 @@ theorem short_vector {d q : ℕ} (hd : 0 < d) (hq : 0 < q) (r : ℕ) :
     have h := congrFun hb i
     change ((u i).val : ℤ) - (v i).val = 0 at h
     omega
-  · intro i
-    have hu := (u i).isLt
-    have hv := (v i).isLt
-    change (((u i).val : ℤ) - (v i).val).natAbs ≤ t
-    omega
+  · grind
   · change (∑ i, ((((u i).val : ℤ) - (v i).val : ℤ) : ZMod q) * _) = 0
     simpa only [Int.cast_sub, Int.cast_natCast, sub_mul, Finset.sum_sub_distrib,
       sub_eq_zero] using he
@@ -451,9 +426,7 @@ theorem card_large_divisors {D N K : ℕ} (hD : 0 < D) :
     ((Icc 1 N).filter (fun q => q ∣ D ∧ D ≤ K*q)).card ≤ K := by
   classical
   let S := (Icc 1 N).filter (fun q => q ∣ D ∧ D ≤ K*q)
-  have spec {q} (h : q ∈ S) : 0 < q ∧ q ∣ D ∧ D ≤ K*q := by
-    obtain ⟨hq, hd, hk⟩ := mem_filter.mp h
-    exact ⟨(mem_Icc.mp hq).1,hd,hk⟩
+  have spec {q} (h : q ∈ S) : 0 < q ∧ q ∣ D ∧ D ≤ K*q := by grind
   have hcard : S.card ≤ (Icc 1 K).card := by
     apply card_le_card_of_injOn (fun q => D/q)
     · intro q hq
@@ -461,7 +434,7 @@ theorem card_large_divisors {D N K : ℕ} (hD : 0 < D) :
       have he := Nat.div_mul_cancel hd
       apply mem_Icc.mpr
       constructor
-      · exact Nat.div_pos (Nat.le_of_dvd hD hd) hp
+      · grind
       · exact Nat.le_of_mul_le_mul_right (he.le.trans hk) hp
     · intro q hq s hs heq
       obtain ⟨hp,dq,_⟩ := spec hq
@@ -499,7 +472,7 @@ theorem incidence {d N K : ℕ} (hd : 0 < d) (hN : 0 < N)
         apply sum_le_sum
         intro q hq
         by_cases h : q ∣ detAbs b ∧ detAbs b ≤ K*q
-        · simpa [slice,hb,h] using fiber b q (mem_Icc.mp hq).1 hb h.2
+        · grind
         · simp [slice,hb,h]
       _ = S.card*K := by rw [← sum_filter]; simp [S]
       _ ≤ K^2 := by rw [sq]; exact Nat.mul_le_mul_right _ hs

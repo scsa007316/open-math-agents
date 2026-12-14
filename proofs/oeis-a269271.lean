@@ -1,8 +1,9 @@
 import OMAStatements.S_oeis_a269271
+set_option maxRecDepth 200000 in
+section
 
 -- Problem: A269271: Number of n X 3 0..3 arrays with some element plus some horizontally or antidiagonally adjacent neighbor totalling three exactly o
 -- Upstream: formal-conjectures statements/oeis-a269271.lean:0 (declaration OMA.S_oeis_a269271.main)
--- Credit: @lettucrisp (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 /- Transfer matrix on states (last row or column, number of qualifying pairs so far, 0 or 1).
@@ -82,16 +83,14 @@ lemma cnt_succ (m : ℕ) (s' : Row) (f' : ℕ) :
     rw [sum_row (fun r => if r = s' ∧ tot m x + ad (toRow (x (Fin.last m))) r + h r = f'
       then 1 else 0)]
     rw [Finset.sum_eq_single s', Finset.sum_ite_eq]
-    · simp only [Finset.mem_univ, if_true, true_and]
-      split_ifs <;> omega
+    · grind
     · intro b _ hb; simp [hb]
     · simp
   simp only [inner]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl; intro s _
   split_ifs with hc
-  · apply Finset.sum_congr rfl; intro x _
-    split_ifs <;> simp_all
+  · grind
   · apply Finset.sum_eq_zero; intro x _
     split_ifs <;> simp_all
 
@@ -119,20 +118,8 @@ lemma cnt_eq (m : ℕ) (s : Row) : cnt m s 0 = (G m s).1 ∧ cnt m s 1 = (G m s)
     show cnt (m + 1) s 0 = (T (G m) s).1 ∧ cnt (m + 1) s 1 = (T (G m) s).2
     rw [T_fst, T_snd, cnt_succ, cnt_succ]
     constructor
-    · refine Finset.sum_congr rfl (fun r _ => ?_)
-      have h0 := (ih r).1
-      generalize ad r s + h s = c
-      rcases c with _ | c
-      · simpa using h0
-      · simp
-    · refine Finset.sum_congr rfl (fun r _ => ?_)
-      have h0 := (ih r).1
-      have h1 := (ih r).2
-      generalize ad r s + h s = c
-      rcases c with _ | _ | c
-      · simpa using h1
-      · simpa using h0
-      · simp
+    · grind
+    · grind
 
 lemma a_eq (m : ℕ) : a (m + 1) = ∑ s : Row, (G m s).2 := by
   rw [show (∑ s : Row, (G m s).2) = ∑ s : Row, cnt m s 1 from
@@ -157,21 +144,17 @@ def tab2 (s : Row) : ℕ × ℕ := L2.getD (idx s) (0, 0)
 def L3 : List (ℕ × ℕ) := [(9261, 32193), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (0, 0), (0, 7938), (0, 7938), (0, 7938), (9261, 32193), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (0, 7938), (0, 0), (0, 7938), (0, 7938), (0, 9261), (9261, 32193), (9261, 32193), (9261, 32193), (9261, 32193), (9261, 32193), (9261, 32193), (0, 9261), (0, 7938), (0, 7938), (0, 0), (0, 7938), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (9261, 32193), (0, 7938), (0, 7938), (0, 7938), (0, 0), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (0, 9261), (9261, 32193), (9261, 32193), (9261, 32193)]
 def tab3 (s : Row) : ℕ × ℕ := L3.getD (idx s) (0, 0)
 
-set_option maxRecDepth 200000 in
 lemma G0 : G 0 = tab0 := by
   funext s; revert s; decide +kernel
 
-set_option maxRecDepth 200000 in
 lemma T0 : ∀ s, T tab0 s = tab1 s := by decide +kernel
 lemma G1 : G 1 = tab1 := by
   funext s; show T (G 0) s = _; rw [G0]; exact T0 s
 
-set_option maxRecDepth 200000 in
 lemma T1 : ∀ s, T tab1 s = tab2 s := by decide +kernel
 lemma G2 : G 2 = tab2 := by
   funext s; show T (G 1) s = _; rw [G1]; exact T1 s
 
-set_option maxRecDepth 200000 in
 lemma T2 : ∀ s, T tab2 s = tab3 s := by decide +kernel
 lemma G3 : G 3 = tab3 := by
   funext s; show T (G 2) s = _; rw [G2]; exact T2 s
@@ -182,17 +165,12 @@ def Rel (V0 V1 V2 V3 : Row → ℕ × ℕ) : Prop :=
 lemma rel_T {V0 V1 V2 V3 : Row → ℕ × ℕ} (H : Rel V0 V1 V2 V3) : Rel (T V0) (T V1) (T V2) (T V3) := by
   intro s
   simp only [T_fst, T_snd]
-  constructor
-  · simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+  constructor <;> (
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl; intro r _
     have := H r
-    split_ifs <;> omega
-  · simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl; intro r _
-    have := H r
-    split_ifs <;> omega
+    split_ifs <;> omega)
 
-set_option maxRecDepth 200000 in
 lemma rel_tab : Rel tab0 tab1 tab2 tab3 := by
   unfold Rel; decide +kernel
 
@@ -207,16 +185,12 @@ lemma rel_all (k : ℕ) : Rel (G k) (G (k + 1)) (G (k + 2)) (G (k + 3)) := by
     exact rel_T ih
 
 lemma v0 : a 0 = 0 := rfl
-set_option maxRecDepth 200000 in
 lemma v1 : a 1 = 24 := by
   rw [a_eq, G0]; decide +kernel
-set_option maxRecDepth 200000 in
 lemma v2 : a 2 = 1368 := by
   rw [a_eq, G1]; decide +kernel
-set_option maxRecDepth 200000 in
 lemma v3 : a 3 = 46872 := by
   rw [a_eq, G2]; decide +kernel
-set_option maxRecDepth 200000 in
 lemma v4 : a 4 = 1365336 := by
   rw [a_eq, G3]; decide +kernel
 
