@@ -30,7 +30,7 @@ theorem cat_eq : cat = 1 + X * cat ^ 2 := by
   linear_combination -h
 
 /-- A solution of `g = 1 + w g ^ 2` for every series `w` without constant term. -/
-theorem exists_quad (w : PowerSeries ℚ) (hw : constantCoeff w = 0) :
+theorem exists_quad (w : PowerSeries ℚ) (hw : constantCoeff w = 0 := by simp) :
     ∃ g : PowerSeries ℚ, g = 1 + w * g ^ 2 := by
   have ha : HasSubst w := HasSubst.of_constantCoeff_zero' hw
   have h := congrArg (PowerSeries.subst w) cat_eq
@@ -44,27 +44,22 @@ theorem exists_series : ∃ c A B E D : PowerSeries ℚ,
     c = 1 + X ^ 2 * c ^ 2 ∧ A = 1 + X ^ 2 * A + X ^ 2 * A * B ∧ B = 1 + X ^ 2 * A * B ∧
     B = (1 - X ^ 2) * A ∧ E * (1 - X ^ 2 * A - X ^ 2 * c) = 1 ∧
     D * (1 - X ^ 2 * A * B) = 1 := by
-  obtain ⟨c, hc⟩ := exists_quad (X ^ 2) (by simp)
+  obtain ⟨c, hc⟩ := exists_quad (X ^ 2)
   set I : PowerSeries ℚ := (1 - X ^ 2)⁻¹ with hI
   have hI1 : (1 - X ^ 2) * I = 1 := PowerSeries.mul_inv_cancel _ (by simp)
-  obtain ⟨a, ha⟩ := exists_quad (X ^ 2 * I) (by simp)
+  obtain ⟨a, ha⟩ := exists_quad (X ^ 2 * I)
   have hc0 : constantCoeff c = 1 := by
     have := congrArg constantCoeff hc
     simpa using this
-  have ha0 : constantCoeff a = 1 := by
-    have := congrArg constantCoeff ha
-    simpa using this
-  have hI0 : constantCoeff I = 1 := by
-    have := congrArg constantCoeff hI1
-    simpa using this
+  have ha0 : constantCoeff a = 1 := by grind
+  have hI0 : constantCoeff I = 1 := by grind
   refine ⟨c, a * I, a, (1 - X ^ 2 * (a * I) - X ^ 2 * c)⁻¹, (1 - X ^ 2 * (a * I) * a)⁻¹,
     hc, ?_, ?_, ?_, ?_, ?_⟩
-  · linear_combination ha + a * hI1
-  · linear_combination ha
-  · linear_combination (-a) * hI1
+  · grind
+  · grind
+  · grind
   · exact PowerSeries.inv_mul_cancel _ (by simp)
   · exact PowerSeries.inv_mul_cancel _ (by simp)
-
 
 /-- Path weights on the nonnegative side: alternate the factors `X * A` and `X * B`. -/
 noncomputable def rho (A B : PowerSeries ℚ) : ℕ → PowerSeries ℚ
@@ -84,17 +79,6 @@ theorem rho_rec (A B : PowerSeries ℚ) (hA : A = 1 + X ^ 2 * A + X ^ 2 * A * B)
     simp only [rho, h, h1, if_true]
     simp only [show ¬ ((1 : ℕ) = 0) by decide, show ¬ ((0 : ℕ) = 1) by decide, if_false]
     linear_combination (rho A B i * X) * hB
-
-theorem rho_odd (A B : PowerSeries ℚ) (m : ℕ) :
-    rho A B (2 * m + 1) = (X ^ 2 * A * B) ^ m * (X * A) := by
-  induction m with
-  | zero => simp [rho]
-  | succ m ih =>
-    have e : 2 * (m + 1) + 1 = (2 * m + 1) + 1 + 1 := by ring
-    have h1 : (2 * m + 1 + 1) % 2 = 0 := by omega
-    have h2 : ¬ ((2 * m + 1) % 2 = 0) := by omega
-    rw [e, rho, rho, if_pos h1, if_neg h2, ih]
-    ring
 
 /-- The generating series of the column at signed distance `d` from the middle. -/
 noncomputable def Phi (c A B E : PowerSeries ℚ) (d : ℤ) : PowerSeries ℚ :=
@@ -175,10 +159,7 @@ theorem co1
   have hX : ∀ p : PowerSeries ℚ, coeff 1 (X * p) = coeff 0 p := fun p => coeff_succ_X_mul 0 p
   have hX2 : ∀ p : PowerSeries ℚ, coeff 1 (X ^ 2 * p) = 0 := fun p => by
     rw [coeff_X_pow_mul']; simp
-  have hi : coeff 1 ((if d % 2 = 1 ∧ 1 ≤ d then X ^ 2 * F d else 0) : PowerSeries ℚ) = 0 := by
-    split_ifs
-    · exact hX2 _
-    · simp
+  have hi : coeff 1 ((if d % 2 = 1 ∧ 1 ≤ d then X ^ 2 * F d else 0) : PowerSeries ℚ) = 0 := by grind
   have hj : coeff 1 ((if d = 0 then 1 else 0) : PowerSeries ℚ) = 0 := by
     split_ifs <;> simp [coeff_one]
   have e1 : d - 1 = 0 ↔ d = 1 := by omega
@@ -198,10 +179,7 @@ theorem co2
   have hX2 : ∀ p : PowerSeries ℚ, coeff (n + 2) (X ^ 2 * p) = coeff n p := fun p => by
     rw [coeff_X_pow_mul']; simp
   have hi : coeff (n + 2) ((if d % 2 = 1 ∧ 1 ≤ d then X ^ 2 * F d else 0) : PowerSeries ℚ) =
-      if d % 2 = 1 ∧ 1 ≤ d then coeff n (F d) else 0 := by
-    split_ifs
-    · exact hX2 _
-    · simp
+      if d % 2 = 1 ∧ 1 ≤ d then coeff n (F d) else 0 := by grind
   have hj : coeff (n + 2) ((if d = 0 then 1 else 0) : PowerSeries ℚ) = 0 := by
     split_ifs <;> simp [coeff_one]
   rw [h, map_add, map_add, hX, map_add, hi, hj]
@@ -234,8 +212,7 @@ theorem tri
   | more n ih0 ih1 =>
     intro k
     have e1 : ((n + 2 : ℕ) : ℤ) - 2 * k - 1 = ((n + 1 : ℕ) : ℤ) - 2 * k := by push_cast; ring
-    have e2 : ((n + 2 : ℕ) : ℤ) - 2 * k + 1 = ((n + 1 : ℕ) : ℤ) - 2 * (k - 1) := by
-      push_cast; ring
+    have e2 : ((n + 2 : ℕ) : ℤ) - 2 * k + 1 = ((n + 1 : ℕ) : ℤ) - 2 * (k - 1) := by grind
     have e3 : ((n + 2 : ℕ) : ℤ) - 2 * k = (n : ℤ) - 2 * (k - 1) := by push_cast; ring
     rw [co2 F hF, e1, e2, ← ih1 k, ← ih1 (k - 1)]
     simp only [triangle]
@@ -243,8 +220,7 @@ theorem tri
     · have h' : (((n + 2 : ℕ) : ℤ) - 2 * k) % 2 = 1 ∧ 1 ≤ ((n + 2 : ℕ) : ℤ) - 2 * k := by omega
       rw [if_pos h, if_pos h', e3, ← ih0 (k - 1)]
       push_cast; ring
-    · have h' : ¬ ((((n + 2 : ℕ) : ℤ) - 2 * k) % 2 = 1 ∧ 1 ≤ ((n + 2 : ℕ) : ℤ) - 2 * k) := by
-        omega
+    · have h' : ¬ ((((n + 2 : ℕ) : ℤ) - 2 * k) % 2 = 1 ∧ 1 ≤ ((n + 2 : ℕ) : ℤ) - 2 * k) := by grind
       rw [if_neg h, if_neg h']
       push_cast; ring
 
@@ -263,11 +239,10 @@ theorem par
     intro d hd
     rw [co2 F hF, ih1 (d - 1) (by omega), ih1 (d + 1) (by omega)]
     split_ifs
-    · rw [ih0 d (by omega)]; ring
+    · grind
     · ring
 
 end Columns
-
 
 end KimberlingA026876
 
@@ -280,8 +255,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026876.main := by
   have hg : expand 2 h2 f = E * c := by
     ext n
     obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
-    · have e1 : ((2 * m + 1 : ℕ) : ℤ) - 2 * ((m : ℤ) + 1) = -((1 : ℕ) : ℤ) := by
-        push_cast; ring
+    · have e1 : ((2 * m + 1 : ℕ) : ℤ) - 2 * ((m : ℤ) + 1) = -((1 : ℕ) : ℤ) := by grind
       have e2 : coeff (2 * m + 1) (X * (E * c)) = coeff (2 * m) (E * c) :=
         coeff_succ_X_mul (2 * m) (E * c)
       rw [coeff_expand_mul, ← e2]
@@ -298,17 +272,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026876.main := by
   -- elimination
   set q : PowerSeries ℚ := X ^ 2 with hq
   set g : PowerSeries ℚ := E * c with hgd
-  have hR2 : (1 - q) * A = 1 + q * (1 - q) * A ^ 2 := by
-    linear_combination hB - (1 - q * A) * hBA
-  have hN : g * q * A = g * (1 - q * c) - c := by
-    linear_combination (-c) * hE
+  have hR2 : (1 - q) * A = 1 + q * (1 - q) * A ^ 2 := by grind
+  have hN : g * q * A = g * (1 - q * c) - c := by grind
   have hR : (1 - q) * (g * (1 - q * c) - c) * g - q * g ^ 2 -
-      (1 - q) * (g * (1 - q * c) - c) ^ 2 = 0 := by
-    rw [← hN]
-    linear_combination (q * g ^ 2) * hR2
+      (1 - q) * (g * (1 - q * c) - c) ^ 2 = 0 := by grind
   have hlin : (-g ^ 2 * q ^ 3 - 2 * g * q ^ 2 + 2 * g * q - q + 1) +
-      ((q - 1) * (g * q + 1)) * c = 0 := by
-    linear_combination q * hR + ((q - 1) * (g * q + 1) ^ 2) * hc
+      ((q - 1) * (g * q + 1)) * c = 0 := by grind
   have hqP : q * (q ^ 6 * g ^ 4 + q ^ 3 * (4 * q - 1) * (q - 1) * g ^ 3 +
       q * (q - 1) * (6 * q ^ 2 - 6 * q + 1) * g ^ 2 +
       (4 * q - 1) * (q - 1) ^ 2 * g + (q - 1) ^ 2) = 0 := by

@@ -3,6 +3,8 @@ import Mathlib.NumberTheory.Chebyshev
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Algebra.Polynomial.HasseDeriv
+set_option maxHeartbeats 800000 in
+section
 
 /-! Step H1 of reduction Erdos240.erdos_240.variants.tijdeman_finite.R1 (Baker's lower bound for
 linear forms in logarithms of primes). The namespace `BakerFeldman` below is copied unchanged from
@@ -90,18 +92,13 @@ lemma sum_int_mul_log_ne_zero {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime)
       · apply Finset.sum_congr rfl
         intro p hp
         rw [Finset.mem_filter] at hp
-        have hnat : -((b p).natAbs : ℤ) = b p := by
-          have := Int.ofNat_natAbs_of_nonpos hp.2.le
-          omega
+        have hnat : -((b p).natAbs : ℤ) = b p := by grind
         have hcast : -((b p).natAbs : ℝ) = (b p : ℝ) := by
           rw [← Int.cast_natCast (R := ℝ), ← Int.cast_neg, hnat]
         rw [← neg_mul, hcast]
     · intro p hp hnot
       simp only [Spos, Sneg, Finset.mem_union, Finset.mem_filter, not_or, not_and] at hnot
-      have h0 : b p = 0 := by
-        have h1 : ¬ (0 < b p) := hnot.1 hp
-        have h2 : ¬ (b p < 0) := hnot.2 hp
-        omega
+      have h0 : b p = 0 := by grind
       simp [h0]
   rw [hsplit, sub_eq_zero] at hzero
   set Ppos : ℕ := ∏ p ∈ Spos, p ^ (b p).natAbs
@@ -148,10 +145,8 @@ lemma sum_int_mul_log_ne_zero {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime)
     subst hq_eq
     exact Finset.disjoint_left.mp hAB hp₀A hqB
   rcases lt_or_gt_of_ne hp₀ne with hlt | hgt
-  · exact hcontra Sneg Spos hdisj.symm (fun q hq => hS q (Finset.mem_filter.mp hq).1)
-      (Finset.mem_filter.mpr ⟨hp₀S, hlt⟩) (Int.natAbs_pos.mpr hp₀ne) hPeq.symm
-  · exact hcontra Spos Sneg hdisj (fun q hq => hS q (Finset.mem_filter.mp hq).1)
-      (Finset.mem_filter.mpr ⟨hp₀S, hgt⟩) (Int.natAbs_pos.mpr hp₀ne) hPeq
+  · grind
+  · grind
 
 /- Section 2: Siegel's Lemma over `ℤ` -/
 
@@ -177,12 +172,8 @@ lemma siegel_lemma {ι κ : Type*} [Fintype ι] [Fintype κ]
               apply Finset.sum_le_sum
               intro i _
               rw [abs_mul]
-              have h1 : |A j i| ≤ (H : ℤ) := by
-                rw [← Int.natCast_natAbs]
-                exact_mod_cast hH j i
-              have h2v : |(v i : ℤ)| ≤ (M : ℤ) := by
-                rw [abs_of_nonneg (Nat.cast_nonneg _)]
-                exact_mod_cast Nat.lt_succ_iff.mp (v i).isLt
+              have h1 : |A j i| ≤ (H : ℤ) := by grind
+              have h2v : |(v i : ℤ)| ≤ (M : ℤ) := by grind
               exact mul_le_mul h1 h2v (abs_nonneg _) (Nat.cast_nonneg _)
           _ = (R : ℤ) := by
               simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, X, R]
@@ -193,10 +184,7 @@ lemma siegel_lemma {ι κ : Type*} [Fintype ι] [Fintype κ]
       omega⟩
   have hlt : Fintype.card (κ → Fin (2 * R + 1)) < Fintype.card (ι → Fin (M + 1)) := by
     simp only [Fintype.card_fun, Fintype.card_fin]
-    have hstep : 2 * R + 1 < (M + 1) ^ 2 := by
-      have h2R : 2 * R = 2 * X * H * M := by dsimp only [R]; ring
-      have hM : 2 * X * H + 1 = M := rfl
-      nlinarith
+    have hstep : 2 * R + 1 < (M + 1) ^ 2 := by grind
     by_cases hY : Y = 0
     · change (2 * R + 1) ^ Y < (M + 1) ^ X
       rw [hY, pow_zero]
@@ -207,19 +195,8 @@ lemma siegel_lemma {ι κ : Type*} [Fintype ι] [Fintype κ]
         _ ≤ (M + 1) ^ X := Nat.pow_le_pow_right (by omega) h2
   obtain ⟨v₁, v₂, hne, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hlt
   refine ⟨fun i => (v₁ i : ℤ) - (v₂ i : ℤ), ?_, ?_, ?_⟩
-  · by_contra hall
-    push Not at hall
-    apply hne
-    funext i
-    have hi := hall i
-    ext
-    omega
-  · intro i
-    have h1 := (v₁ i).isLt
-    have h2i := (v₂ i).isLt
-    have habs : |((v₁ i : ℤ) - (v₂ i : ℤ))| ≤ (M : ℤ) := by
-      rw [abs_le]; constructor <;> omega
-    exact Int.ofNat_le.mp (by rw [Int.natCast_natAbs]; exact habs)
+  · grind
+  · grind
   · intro j
     have hjeq := congr_fun hfeq j
     have hval := congr_arg Fin.val hjeq
@@ -233,11 +210,8 @@ lemma siegel_lemma {ι κ : Type*} [Fintype ι] [Fintype κ]
               apply Finset.sum_le_sum
               intro i _
               rw [abs_mul]
-              have h1 : |A j i| ≤ (H : ℤ) := by
-                rw [← Int.natCast_natAbs]; exact_mod_cast hH j i
-              have h2v : |(v i : ℤ)| ≤ (M : ℤ) := by
-                rw [abs_of_nonneg (Nat.cast_nonneg _)]
-                exact_mod_cast Nat.lt_succ_iff.mp (v i).isLt
+              have h1 : |A j i| ≤ (H : ℤ) := by grind
+              have h2v : |(v i : ℤ)| ≤ (M : ℤ) := by grind
               exact mul_le_mul h1 h2v (abs_nonneg _) (Nat.cast_nonneg _)
           _ = (R : ℤ) := by
               simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, X, R]
@@ -262,9 +236,6 @@ noncomputable def binomPoly (j : ℕ) : Polynomial ℚ :=
 
 noncomputable def feldmanPoly (k l₀ : ℕ) : Polynomial ℚ :=
   (deltaPoly k) ^ (l₀ / k) * deltaPoly (l₀ % k)
-
-lemma deltaPoly_zero : deltaPoly 0 = 1 := by
-  simp [deltaPoly]
 
 lemma binomPoly_zero : binomPoly 0 = 1 := by
   simp [binomPoly]
@@ -314,11 +285,7 @@ lemma sum_feldmanPoly_ne_zero {k L₀ : ℕ} (hk : 0 < k) (c : Fin (L₀ + 1) �
       ∑ i ∈ S.erase imax, C (c i) * feldmanPoly k i.val := by
     rw [← Finset.sum_subset (Finset.subset_univ S)]
     · rw [← Finset.add_sum_erase _ _ himax_mem]
-    · intro i _ hi
-      have h0 : c i = 0 := by
-        by_contra hc
-        exact hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hc⟩)
-      simp [h0]
+    · grind
   rw [hsum_eq]
   have hrest_deg : (∑ i ∈ S.erase imax, C (c i) * feldmanPoly k i.val).natDegree < imax.val ∨
       ∑ i ∈ S.erase imax, C (c i) * feldmanPoly k i.val = 0 := by
@@ -354,8 +321,7 @@ lemma sum_feldmanPoly_ne_zero {k L₀ : ℕ} (hk : 0 < k) (c : Fin (L₀ + 1) �
     have hdeg := congr_arg Polynomial.natDegree hneg
     rw [natDegree_neg, hterm_deg] at hdeg
     omega
-  · rw [h0, add_zero]
-    exact hterm_ne
+  · grind
 
 lemma eval_binomPoly_nat (j n : ℕ) : (binomPoly j).eval (n : ℚ) = (n.choose j : ℚ) := by
   unfold binomPoly
@@ -452,15 +418,13 @@ lemma lcmUpto_pow_mul_coeff_binomPoly_int {k j m : ℕ} (hjk : j ≤ k) :
           | zero => simp
           | succ t ih =>
             rw [Nat.factorial_succ, ih]
-            have hIco : Finset.Ico 1 (t + 2) = insert (t + 1) (Finset.Ico 1 (t + 1)) := by
-              ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+            have hIco : Finset.Ico 1 (t + 2) = insert (t + 1) (Finset.Ico 1 (t + 1)) := by grind
             rw [hIco, Finset.prod_insert (by simp)]
       rw [← Nat.cast_prod, ← Nat.cast_mul]
       exact_mod_cast hnat
     have hprod_split : ∏ r ∈ Finset.range j, (X - C (r : ℚ)) =
         X * ∏ r ∈ Finset.Ico 1 j, (X - C (r : ℚ)) := by
-      have hrg : Finset.range j = insert 0 (Finset.Ico 1 j) := by
-        ext x; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
+      have hrg : Finset.range j = insert 0 (Finset.Ico 1 j) := by grind
       rw [hrg, Finset.prod_insert (by simp), Nat.cast_zero, C_0, sub_zero]
     have hbinom_eq : binomPoly j =
         (C ((j : ℚ)⁻¹) * X) * ∏ r ∈ Finset.Ico 1 j, (C ((r : ℚ)⁻¹) * X - 1) := by
@@ -674,7 +638,7 @@ lemma normSum_mul_le (P Q : Polynomial ℂ) : normSum (P * Q) ≤ normSum P * no
                 simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter,
                   Finset.HasAntidiagonal.mem_antidiagonal, S, Finset.mem_product]
                 constructor
-                · rintro ⟨_, _, _, hmem⟩; exact hmem
+                · grind
                 · intro hmem
                   exact ⟨ij.1 + ij.2, by omega, rfl, hmem⟩
               · intro m₁ _ m₂ _ hne
@@ -728,8 +692,7 @@ lemma pow_div_factorial_mono {X : ℝ} (hX : 0 ≤ X) {a k : ℕ} (hak : a ≤ k
           ((X + ((m + 1 : ℕ) : ℝ)) / ((m + 1 : ℕ) : ℝ)) := by
           apply mul_le_mul (div_le_div_of_nonneg_right h2 (by positivity)) h1 zero_le_one
             (by positivity)
-      _ = (X + ((m + 1 : ℕ) : ℝ)) ^ (m + 1) / (((m + 1).factorial : ℕ) : ℝ) := by
-          rw [pow_succ, hfac]; ring
+      _ = (X + ((m + 1 : ℕ) : ℝ)) ^ (m + 1) / (((m + 1).factorial : ℕ) : ℝ) := by grind
 
 lemma pow_div_factorial_le_exp_pow {X : ℝ} (hX : 0 ≤ X) {k : ℕ} (hk : 0 < k) :
     (X + (k : ℝ)) ^ k / (k.factorial : ℝ) ≤ (Real.exp 1 * (X + (k : ℝ)) / (k : ℝ)) ^ k := by
@@ -922,7 +885,7 @@ lemma normSumHalf_mul_le (P Q : Polynomial ℂ) :
                 simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter,
                   Finset.HasAntidiagonal.mem_antidiagonal, S, Finset.mem_product]
                 constructor
-                · rintro ⟨_, _, _, hmem⟩; exact hmem
+                · grind
                 · intro hmem; exact ⟨ij.1 + ij.2, by omega, rfl, hmem⟩
               · intro m₁ _ m₂ _ hne
                 change Disjoint _ _
@@ -965,8 +928,8 @@ lemma coeff_truncPoly (S : ℕ) (P : Polynomial ℂ) (m : ℕ) :
   by_cases hm : m < S
   · rw [if_pos hm, Finset.sum_eq_single m]
     · simp
-    · intro b _ hne; exact if_neg (Ne.symm hne)
-    · intro hnot; exact False.elim (hnot (Finset.mem_range.mpr hm))
+    · grind
+    · grind
   · rw [if_neg hm]
     apply Finset.sum_eq_zero
     intro b hb
@@ -1047,8 +1010,8 @@ lemma coeff_invTrunc (S : ℕ) (c : ℂ) (m : ℕ) :
   by_cases hm : m < S
   · rw [if_pos hm, Finset.sum_eq_single m]
     · simp
-    · intro b _ hne; exact if_neg (Ne.symm hne)
-    · intro hnot; exact False.elim (hnot (Finset.mem_range.mpr hm))
+    · grind
+    · grind
   · rw [if_neg hm]
     apply Finset.sum_eq_zero
     intro b hb
@@ -1065,8 +1028,7 @@ lemma mul_invTrunc_coeff {S : ℕ} {c : ℂ} (hc : c ≠ 0) {m : ℕ} (hm : m < 
     rw [Polynomial.coeff_X_mul, coeff_invTrunc, if_pos (by omega)]
     rw [pow_succ, Polynomial.coeff_one]
     simp only [Nat.succ_ne_zero, ↓reduceIte]
-    have h1 : c * (c⁻¹ * ((-c⁻¹) ^ m * (-c⁻¹))) = (-c⁻¹) ^ m * (-c⁻¹) := by
-      rw [← mul_assoc, mul_inv_cancel₀ hc, one_mul]
+    have h1 : c * (c⁻¹ * ((-c⁻¹) ^ m * (-c⁻¹))) = (-c⁻¹) ^ m * (-c⁻¹) := by grind
     rw [h1]
     ring
 
@@ -1156,7 +1118,7 @@ lemma iteratedDeriv_mul_linear (a : ℂ) {q : ℂ → ℂ} (hq : Differentiable 
     rcases i with _ | i'
     · simp
     · rcases i' with _ | i''
-      · exact False.elim (hne rfl)
+      · grind
       · have hzero : iteratedDeriv (i'' + 2) (fun z : ℂ => z - a) a = 0 := by
           rw [iteratedDeriv_succ', iteratedDeriv_succ']
           have hd1 : deriv (fun z : ℂ => z - a) = fun _ => (1 : ℂ) := by
@@ -1166,8 +1128,7 @@ lemma iteratedDeriv_mul_linear (a : ℂ) {q : ℂ → ℂ} (hq : Differentiable 
             funext w; exact deriv_const w (1 : ℂ)
           rw [hd2]; simp
         rw [hzero, mul_zero, zero_mul]
-  · intro hnot
-    exact False.elim (hnot (Finset.mem_range.mpr (by omega)))
+  · grind
 
 lemma exists_entire_mul_sub_pow_eq (a : ℂ) (S : ℕ) {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (hvan : ∀ s < S, iteratedDeriv s g a = 0) :
@@ -1207,11 +1168,8 @@ lemma iteratedDeriv_mul_eq_zero_of_left_ne_zero {a : ℂ} {S : ℕ} {u v : ℂ �
     rw [Finset.sum_eq_single 0] at h0
     · simp only [Nat.choose_zero_right, Nat.cast_one, one_mul, iteratedDeriv_zero, Nat.sub_zero] at h0
       exact (mul_eq_zero.mp h0).resolve_left hua
-    · intro i hi hne
-      have hle : i ≤ s := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      have hlt : s - i < s := by omega
-      rw [ih (s - i) hlt (lt_trans hlt hs), mul_zero]
-    · intro hnot; exact False.elim (hnot (Finset.mem_range.mpr (Nat.succ_pos s)))
+    · grind
+    · grind
 
 lemma exists_entire_mul_prod_pow_eq (I : Finset ℂ) (S : ℕ) {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (hvan : ∀ a ∈ I, ∀ s < S, iteratedDeriv s g a = 0) :
@@ -1244,8 +1202,7 @@ lemma prod_Icc_sub_eq_descFactorial {h l' : ℕ} (hl' : h < l') :
   induction h with
   | zero => simp
   | succ h ih =>
-    have hIcc : Finset.Icc 1 (h + 1) = insert (h + 1) (Finset.Icc 1 h) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hIcc : Finset.Icc 1 (h + 1) = insert (h + 1) (Finset.Icc 1 h) := by grind
     rw [hIcc, Finset.prod_insert (by simp), ih (by omega), Nat.descFactorial_succ]
     have hsub : l' - 1 - h = l' - (h + 1) := by omega
     rw [hsub]
@@ -1253,9 +1210,7 @@ lemma prod_Icc_sub_eq_descFactorial {h l' : ℕ} (hl' : h < l') :
 lemma prod_Icc_erase_abs_sub_eq {h l : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) :
     (∏ u ∈ (Finset.Icc 1 h).erase l, |(l : ℤ) - (u : ℤ)|) =
       (((l - 1).factorial * (h - l).factorial : ℕ) : ℤ) := by
-  have hpart : (Finset.Icc 1 h).erase l = Finset.Ico 1 l ∪ Finset.Ioc l h := by
-    ext x; simp only [Finset.mem_erase, Finset.mem_Icc, Finset.mem_union,
-      Finset.mem_Ico, Finset.mem_Ioc]; omega
+  have hpart : (Finset.Icc 1 h).erase l = Finset.Ico 1 l ∪ Finset.Ioc l h := by grind
   have hdisj : Disjoint (Finset.Ico 1 l) (Finset.Ioc l h) := by
     rw [Finset.disjoint_left]
     intro x h1 h2
@@ -1277,15 +1232,14 @@ lemma prod_Icc_erase_abs_sub_eq {h l : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) :
     | succ l' ih =>
       rcases Nat.eq_zero_or_pos l' with rfl | hl'pos
       · simp
-      · have hIco : Finset.Ico 1 (l' + 1) = insert 1 (Finset.Ico 2 (l' + 1)) := by
-          ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+      · have hIco : Finset.Ico 1 (l' + 1) = insert 1 (Finset.Ico 2 (l' + 1)) := by grind
         have hbij : ∏ u ∈ Finset.Ico 2 (l' + 1), (l' + 1 - u) =
             ∏ u ∈ Finset.Ico 1 l', (l' - u) := by
           refine Finset.prod_bij (fun u _ => u - 1) ?_ ?_ ?_ ?_
-          · intro u hu; simp only [Finset.mem_Ico] at hu ⊢; omega
-          · intro u₁ hu₁ u₂ hu₂ heq; simp only [Finset.mem_Ico] at hu₁ hu₂; omega
+          · grind
+          · grind
           · intro b hb; refine ⟨b + 1, ?_, by omega⟩; simp only [Finset.mem_Ico] at hb ⊢; omega
-          · intro u hu; simp only [Finset.mem_Ico] at hu; omega
+          · grind
         rw [hIco, Finset.prod_insert (by simp), hbij, ih hl'pos]
         have hsub : l' + 1 - 1 = l' := by omega
         rw [hsub]
@@ -1303,8 +1257,8 @@ lemma prod_Icc_erase_abs_sub_eq {h l : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) :
     congr 1
     have hbij : ∏ u ∈ Finset.Ioc l h, (u - l) = ∏ r ∈ Finset.Icc 1 (h - l), r := by
       refine Finset.prod_bij (fun u _ => u - l) ?_ ?_ ?_ ?_
-      · intro u hu; simp only [Finset.mem_Ioc, Finset.mem_Icc] at hu ⊢; omega
-      · intro u₁ hu₁ u₂ hu₂ heq; simp only [Finset.mem_Ioc] at hu₁ hu₂; omega
+      · grind
+      · grind
       · intro b hb; refine ⟨b + l, ?_, by omega⟩; simp only [Finset.mem_Ioc, Finset.mem_Icc] at hb ⊢; omega
       · intro u _; rfl
     rw [hbij]
@@ -1313,8 +1267,7 @@ lemma prod_Icc_erase_abs_sub_eq {h l : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) :
     induction m with
     | zero => simp
     | succ m ih =>
-      have hIcc : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
-        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hIcc : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by grind
       rw [hIcc, Finset.prod_insert (by simp), ih, Nat.factorial_succ]
 
 lemma factorial_ratio_le {h l l' : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) (hl'lo : h < l')
@@ -1337,8 +1290,7 @@ lemma factorial_ratio_le {h l l' : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) (hl'lo :
       ((h * (h - 1).choose (l - 1) * (l' - 1).choose h : ℕ) : ℝ) *
       (((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) := by
     have hnat : (l' - 1).descFactorial h =
-        h * (h - 1).choose (l - 1) * (l' - 1).choose h * ((l - 1).factorial * (h - l).factorial) := by
-      rw [h1, h2, h3]; ring
+        h * (h - 1).choose (l - 1) * (l' - 1).choose h * ((l - 1).factorial * (h - l).factorial) := by grind
     rw [← Nat.cast_mul, hnat]
   rw [hnum_eq, mul_div_cancel_right₀ _ hden_pos.ne']
   have hc1 : (h - 1).choose (l - 1) ≤ 2 ^ h :=
@@ -1400,10 +1352,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
           have hge1 : (1 : ℝ) ≤ ‖(l : ℂ) - (u : ℂ)‖ := by
             have hcast : ((l : ℂ) - (u : ℂ)) = (((l : ℤ) - (u : ℤ) : ℤ) : ℂ) := by push_cast; ring
             rw [hcast, Complex.norm_intCast]
-            have h1 : (1 : ℤ) ≤ |(l : ℤ) - (u : ℤ)| := by
-              rcases lt_or_gt_of_ne hne with hlt | hgt
-              · rw [abs_of_pos (by omega : (0 : ℤ) < (l : ℤ) - (u : ℤ))]; omega
-              · rw [abs_of_neg (by omega : (l : ℤ) - (u : ℤ) < 0)]; omega
+            have h1 : (1 : ℤ) ≤ |(l : ℤ) - (u : ℤ)| := by grind
             exact_mod_cast h1
           exact le_trans (normSumHalf_pow_le _ S)
             (pow_le_pow_left₀ (normSumHalf_nonneg _) (normSumHalf_invTrunc_le hge1) S)
@@ -1434,8 +1383,8 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
       by_cases hm : m < S
       · rw [if_pos hm, Finset.sum_eq_single m]
         · simp
-        · intro b _ hne; exact if_neg (Ne.symm hne)
-        · intro hnot; exact False.elim (hnot (Finset.mem_range.mpr hm))
+        · grind
+        · grind
       · rw [if_neg hm]
         apply Finset.sum_eq_zero
         intro b hb
@@ -1486,8 +1435,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
               | zero => omega
               | succ h' => simp [Nat.add_mul]
             omega
-          have hpow : (2 : ℝ) ^ S * 2 * (2 : ℝ) ^ ((h - 1) * S) = (2 : ℝ) ^ (h * S + 1) := by
-            rw [← hexp, pow_add, pow_add, pow_one]
+          have hpow : (2 : ℝ) ^ S * 2 * (2 : ℝ) ^ ((h - 1) * S) = (2 : ℝ) ^ (h * S + 1) := by grind
           calc (2 : ℝ) ^ S * (2 * eps * ((2 : ℝ) ^ ((h - 1) * S) /
                 ((((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) ^ S)))
               = ((2 : ℝ) ^ S * 2 * (2 : ℝ) ^ ((h - 1) * S)) * eps /
@@ -1558,8 +1506,8 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
               simp only [Polynomial.coeff_C_mul_X_pow]
               rw [Finset.sum_eq_single s]
               · simp
-              · intro b _ hne; exact if_neg (Ne.symm hne)
-              · intro hnot; exact False.elim (hnot (Finset.mem_range.mpr hs))
+              · grind
+              · grind
       · intro u hu hul
         -- El u contains factor (X - C l)^S, so (El u).comp (X + C l) is divisible by X^S
         have hl_mem : l ∈ (Finset.Icc 1 h).erase u := Finset.mem_erase.mpr ⟨hul.symm, hl⟩
@@ -1572,7 +1520,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
           simp [Polynomial.sub_comp, Polynomial.X_comp]
         rw [hsub, mul_assoc, Polynomial.coeff_X_pow_mul']
         exact if_neg (by omega)
-      · intro hnot; exact False.elim (hnot hl)
+      · grind
     rw [htaylor_Q]
     have hfac_ne : (s.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero s
     field_simp [hfac_ne]
@@ -1585,10 +1533,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     dsimp only [E, I]
     rw [Polynomial.eval_prod, Finset.prod_image (fun x _ y _ hxy => Nat.cast_injective hxy)]
     simp [Polynomial.eval_pow, Polynomial.eval_sub]
-  have hvan_I : ∀ a ∈ I, ∀ s < S, iteratedDeriv s (fun z => f z - Q.eval z) a = 0 := by
-    intro a ha s hs
-    obtain ⟨l, hl, rfl⟩ := Finset.mem_image.mp ha
-    exact hQ_van l hl s hs
+  have hvan_I : ∀ a ∈ I, ∀ s < S, iteratedDeriv s (fun z => f z - Q.eval z) a = 0 := by grind
   obtain ⟨q, hq_diff, hq_eq⟩ := exists_entire_mul_prod_pow_eq I S hdiff_sub hvan_I
   have hq_E : ∀ z, f z - Q.eval z = E.eval z * q z := fun z => by
     rw [hE_eq_prod z]; exact hq_eq z
@@ -1939,35 +1884,6 @@ lemma shiftAction_X_sub_C (a : ℚ) (u : ℕ → ℚ) (s : ℕ) :
     Polynomial.coeff_C_zero, Polynomial.coeff_X_one, Polynomial.coeff_C_succ, sub_zero, one_mul]
   ring
 
-lemma shiftAction_mul_X_sub_C (P : Polynomial ℚ) (a : ℚ) (u : ℕ → ℚ) (s : ℕ) :
-    shiftAction (P * (X - C a)) u s = shiftAction P (shiftAction (X - C a) u) s := by
-  set N := P.natDegree + 1
-  have hdeg : (P * (X - C a)).natDegree ≤ N := by
-    exact le_trans Polynomial.natDegree_mul_le (by rw [Polynomial.natDegree_X_sub_C])
-  rw [shiftAction_eq_sum_of_natDegree_le hdeg]
-  have hmul_sub : P * (X - C a) = P * X - C a * P := by ring
-  rw [hmul_sub]
-  simp_rw [Polynomial.coeff_sub, Polynomial.coeff_C_mul, sub_mul]
-  rw [Finset.sum_sub_distrib]
-  have h1 : ∑ j ∈ Finset.range (N + 1), (P * X).coeff j * u (s + j) =
-      ∑ j ∈ Finset.range (P.natDegree + 1), P.coeff j * u (s + j + 1) := by
-    rw [Finset.sum_range_succ']
-    simp only [Polynomial.coeff_mul_X_zero, zero_mul, add_zero, Polynomial.coeff_mul_X]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [show s + (j + 1) = s + j + 1 by omega]
-  have h2 : ∑ j ∈ Finset.range (N + 1), a * P.coeff j * u (s + j) =
-      ∑ j ∈ Finset.range (P.natDegree + 1), P.coeff j * (a * u (s + j)) := by
-    rw [Finset.sum_range_succ]
-    have htop : P.coeff (P.natDegree + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-    rw [htop, mul_zero, zero_mul, add_zero]
-    apply Finset.sum_congr rfl; intro j _; ring
-  rw [h1, h2, ← Finset.sum_sub_distrib]
-  change _ = ∑ j ∈ Finset.range (P.natDegree + 1), P.coeff j * shiftAction (X - C a) u (s + j)
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [shiftAction_X_sub_C]; ring
-
 lemma shiftAction_mul (P R : Polynomial ℚ) (u : ℕ → ℚ) :
     shiftAction (P * R) u = shiftAction P (shiftAction R u) := by
   induction R using Polynomial.induction_on' with
@@ -2005,7 +1921,7 @@ lemma shiftAction_mul (P R : Polynomial ℚ) (u : ℕ → ℚ) :
       · simp
       · intro j _ hne
         rw [Polynomial.coeff_monomial, if_neg hne.symm, zero_mul]
-      · intro hnot; exact False.elim (hnot (Finset.mem_range.mpr (Nat.lt_succ_self n)))
+      · grind
     rw [hR]
     have hdeg : (P * Polynomial.monomial n a).natDegree ≤ P.natDegree + n :=
       le_trans Polynomial.natDegree_mul_le (Nat.add_le_add_left (Polynomial.natDegree_monomial_le a) _)
@@ -2022,18 +1938,15 @@ lemma shiftAction_mul (P R : Polynomial ℚ) (u : ℕ → ℚ) :
         = ∑ j ∈ Finset.Ico n (P.natDegree + n + 1), P.coeff (j - n) * a * u (s + j) := by
           rw [← Finset.sum_filter]
           have hflt : (Finset.range (P.natDegree + n + 1)).filter (fun j => n ≤ j) =
-              Finset.Ico n (P.natDegree + n + 1) := by
-            ext x; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
+              Finset.Ico n (P.natDegree + n + 1) := by grind
           rw [hflt]
       _ = ∑ j ∈ Finset.range (P.natDegree + 1), P.coeff j * (a * u (s + j + n)) := by
           refine Finset.sum_bij (fun j _ => j - n) ?_ ?_ ?_ ?_
-          · intro j hj; simp only [Finset.mem_Ico, Finset.mem_range] at hj ⊢; omega
-          · intro j₁ hj₁ j₂ hj₂ heq; simp only [Finset.mem_Ico] at hj₁ hj₂; omega
+          · grind
+          · grind
           · intro b hb; refine ⟨b + n, ?_, by omega⟩
             simp only [Finset.mem_Ico, Finset.mem_range] at hb ⊢; omega
-          · intro j hj; simp only [Finset.mem_Ico] at hj
-            have hadd : s + j = s + (j - n) + n := by omega
-            rw [hadd]; ring
+          · grind
 
 lemma natDegree_comp_X_add_one_sub_lt {Q : Polynomial ℚ} (hQ : 0 < Q.natDegree) :
     (Q.comp (X + 1) - Q).natDegree < Q.natDegree := by
@@ -2191,9 +2104,7 @@ lemma exp_poly_zero_of_zero_on_Icc {ι : Type*} [Fintype ι]
         rw [Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast,
           heval_cast, mul_div_assoc, ← div_pow]
     · intro i _ hi
-      have hQ0 : Q i = 0 := by
-        by_contra hne
-        exact hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩)
+      have hQ0 : Q i = 0 := by grind
       simp [hQ0]
   -- Each term in S.erase imax tends to 0
   have htail_zero : Tendsto (fun s : ℕ =>
@@ -2289,11 +2200,7 @@ lemma exp_poly_zero_of_zero_on_Icc {ι : Type*} [Fintype ι]
   have heq := hreal_eq s hs1
   have habs_eq : |Pmax.eval (s : ℝ)| =
       |∑ i ∈ S.erase imax, ((Q i).map (algebraMap ℚ ℝ)).eval (s : ℝ) *
-        ((ω i : ℝ) / (ω imax : ℝ)) ^ s| := by
-    have hneg : Pmax.eval (s : ℝ) =
-        -(∑ i ∈ S.erase imax, ((Q i).map (algebraMap ℚ ℝ)).eval (s : ℝ) *
-          ((ω i : ℝ) / (ω imax : ℝ)) ^ s) := eq_neg_of_add_eq_zero_left heq
-    rw [hneg, abs_neg]
+        ((ω i : ℝ) / (ω imax : ℝ)) ^ s| := by grind
   linarith
 
 /- Section 6: Auxiliary Functions `Psi` and `G`, Derivative Recurrence, & Approximation Error -/
@@ -2349,18 +2256,6 @@ lemma abs_gammaRat_le {L₀ L m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : 0 < b (F
           mul_le_mul h2 hβ (abs_nonneg _) (Nat.cast_nonneg _)
         linarith
     _ = 2 * (L : ℝ) := by ring
-
-lemma abs_gammaInt_le {L₀ L m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : 0 < b (Fin.last m))
-    (hble : ∀ i, |b i| ≤ b (Fin.last m)) (idx : Idx L₀ L m) (r : Fin m) :
-    |(gammaInt b idx r : ℝ)| ≤ 2 * (b (Fin.last m) : ℝ) * (L : ℝ) := by
-  have hbnR : (0 : ℝ) < (b (Fin.last m) : ℝ) := by exact_mod_cast hbn
-  have heq : (gammaInt b idx r : ℝ) = (b (Fin.last m) : ℝ) * (gammaRat b idx r : ℝ) := by
-    have hq := bn_mul_gammaRat (ne_of_gt hbn) idx r
-    have hr := congr_arg (Rat.cast (K := ℝ)) hq
-    simpa using hr.symm
-  rw [heq, abs_mul, abs_of_pos hbnR]
-  have := abs_gammaRat_le hbn hble idx r
-  nlinarith
 
 noncomputable def Psi {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → ℕ) (b : Fin (m + 1) → ℤ)
     (c : Idx L₀ L m → ℤ) (t : Fin (m + 1) → ℕ) (s : ℕ) : ℚ :=
@@ -3091,7 +2986,6 @@ lemma baker_matrix_entry_bound {m L₀ L k T₀ c_h c₀ : ℕ}
   apply Real.exp_le_exp.mpr
   ring_nf; linarith
 
-set_option maxHeartbeats 800000 in
 lemma baker_extrap_step {m L₀ L k K S T₀ c_h c₀ j : ℕ}
     (hk_pos : 0 < k) (hL1 : 1 ≤ L) (hS1 : 1 ≤ S) (hc_h1 : 1 ≤ c_h) (hjK : j + 1 ≤ K)
     (hL₀_eq : L₀ = c₀ * k) (hT₀_eq : T₀ = K * S) (hc_h_eq : c_h = 32 * K)
@@ -3581,7 +3475,6 @@ lemma baker_extrap_step {m L₀ L k K S T₀ c_h c₀ j : ℕ}
         _ = _ := add_comm _ _
     linarith
 
-set_option maxHeartbeats 800000 in
 theorem baker_feldman_core {m : ℕ} (hm : 1 ≤ m)
     (p : Fin (m + 1) → ℕ) (hp_pr : ∀ i, (p i).Prime) (hp_inj : Function.Injective p) :
     ∃ C B₀ : ℝ, 0 < C ∧ 2 ≤ B₀ ∧
@@ -4325,101 +4218,6 @@ theorem baker_feldman_H1 :
         _ ≤ valFn w := hmin
 
 /- Inlined R1.H2, R1.H3, and R1.main -/
-
-lemma smooth_pow_mem {P : Set ℕ} {p : ℕ} (hp : p ∈ P) (hpp : p.Prime) (k : ℕ) :
-    p ^ k ∈ Erdos675.composedOf P := by
-  refine ⟨pow_pos hpp.pos k, fun q hq hqd => ?_⟩
-  have := (Nat.prime_dvd_prime_iff_eq hq hpp).1 (hq.dvd_of_dvd_pow hqd)
-  rw [this]; exact hp
-
-lemma smooth_mul_mem {P : Set ℕ} {p m : ℕ} (hp : p ∈ P) (hpp : p.Prime)
-    (hm : m ∈ Erdos675.composedOf P) : p * m ∈ Erdos675.composedOf P := by
-  refine ⟨Nat.mul_pos hpp.pos hm.1, fun q hq hqd => ?_⟩
-  rcases (Nat.Prime.dvd_mul hq).1 hqd with h | h
-  · rw [(Nat.prime_dvd_prime_iff_eq hq hpp).1 h]; exact hp
-  · exact hm.2 q hq h
-
-lemma smooth_infinite {P : Set ℕ} {p : ℕ} (hp : p ∈ P) (hpp : p.Prime) :
-    (Set.ofPred (· ∈ Erdos675.composedOf P)).Infinite := by
-  have hinj : Function.Injective (fun k : ℕ => p ^ k) := Nat.pow_right_injective hpp.two_le
-  exact Set.infinite_of_injective_forall_mem hinj fun k => smooth_pow_mem hp hpp k
-
-lemma smooth_H2 :
-    ∀ P : Set ℕ, P.Finite → P.Nonempty → P ⊆ {p : ℕ | p.Prime} →
-      StrictMono (Erdos240.a P) ∧ (∀ i, Erdos240.a P i ∈ Erdos675.composedOf P) ∧
-        ∀ p ∈ P, ∀ i, Erdos240.a P (i + 1) ≤ p * Erdos240.a P i := by
-  classical
-  intro P _ hne hsub
-  obtain ⟨p₀, hp₀⟩ := hne
-  have hinf := smooth_infinite hp₀ (hsub hp₀)
-  have hmem : ∀ i, Erdos240.a P i ∈ Erdos675.composedOf P := fun i =>
-    Nat.nth_mem_of_infinite hinf i
-  refine ⟨Nat.nth_strictMono hinf, hmem, fun p hp i => ?_⟩
-  have hpp : p.Prime := hsub hp
-  have hpm := smooth_mul_mem hp hpp (hmem i)
-  have hpos := (hmem i).1
-  obtain ⟨k, hk⟩ : ∃ k, Nat.nth (· ∈ Erdos675.composedOf P) k = p * Erdos240.a P i :=
-    ⟨_, Nat.nth_count hpm⟩
-  have hlt : Erdos240.a P i < Nat.nth (· ∈ Erdos675.composedOf P) k := by
-    rw [hk]
-    have := hpp.two_le
-    nlinarith
-  have hik : i < k := (Nat.nth_lt_nth hinf).1 hlt
-  have : Erdos240.a P (i + 1) ≤ Nat.nth (· ∈ Erdos675.composedOf P) k :=
-    (Nat.nth_le_nth hinf).2 hik
-  rwa [hk] at this
-
-lemma smooth_logsum (S : Finset ℕ) (n : ℕ) (hS : ∀ p : ℕ, p.Prime → p ∣ n → p ∈ S) :
-    Real.log (n : ℝ) = ∑ p ∈ S, (n.factorization p : ℝ) * Real.log (p : ℝ) := by
-  rw [Real.log_nat_eq_sum_factorization, Finsupp.sum]
-  apply Finset.sum_subset
-  · intro p hp
-    rw [Nat.support_factorization] at hp
-    exact hS p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp)
-  · intro p _ hp
-    rw [Finsupp.notMem_support_iff] at hp
-    rw [hp]; simp
-
-lemma smooth_fact_le (n p : ℕ) (hn : 0 < n) :
-    (n.factorization p : ℝ) ≤ Real.log (n : ℝ) / Real.log 2 := by
-  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  by_cases hp : p.Prime
-  · have h1 : p ^ n.factorization p ≤ n := Nat.le_of_dvd hn (Nat.ordProj_dvd n p)
-    have h2 : 2 ^ n.factorization p ≤ p ^ n.factorization p := Nat.pow_le_pow_left hp.two_le _
-    have h3 : ((2 : ℝ)) ^ n.factorization p ≤ (n : ℝ) := by exact_mod_cast le_trans h2 h1
-    have h4 := Real.log_le_log (by positivity) h3
-    rw [Real.log_pow] at h4
-    rwa [le_div_iff₀ hl2]
-  · rw [Nat.factorization_eq_zero_of_not_prime n hp]
-    simp only [Nat.cast_zero]
-    exact div_nonneg (Real.log_nonneg hn1) hl2.le
-
-lemma smooth_H3 :
-    ∀ (S : Finset ℕ) (x y : ℕ), 0 < x → 0 < y →
-      (∀ p : ℕ, p.Prime → p ∣ x → p ∈ S) → (∀ p : ℕ, p.Prime → p ∣ y → p ∈ S) →
-      ∃ b : ℕ → ℤ, Real.log (y : ℝ) - Real.log (x : ℝ) = ∑ p ∈ S, (b p : ℝ) * Real.log p ∧
-        ∀ p ∈ S, |(b p : ℝ)| ≤ Real.log ((max x y : ℕ) : ℝ) / Real.log 2 := by
-  intro S x y hx hy hSx hSy
-  refine ⟨fun p => (y.factorization p : ℤ) - (x.factorization p : ℤ), ?_, ?_⟩
-  · rw [smooth_logsum S y hSy, smooth_logsum S x hSx, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl; intro p _; push_cast; ring
-  · intro p _
-    have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-    have hx1 : (0 : ℝ) < (x : ℝ) := by exact_mod_cast hx
-    have hy1 : (0 : ℝ) < (y : ℝ) := by exact_mod_cast hy
-    have hxm : (x : ℝ) ≤ ((max x y : ℕ) : ℝ) := by exact_mod_cast le_max_left x y
-    have hym : (y : ℝ) ≤ ((max x y : ℕ) : ℝ) := by exact_mod_cast le_max_right x y
-    have a1 := smooth_fact_le x p hx
-    have a2 := smooth_fact_le y p hy
-    have b1 : Real.log (x : ℝ) / Real.log 2 ≤ Real.log ((max x y : ℕ) : ℝ) / Real.log 2 :=
-      div_le_div_of_nonneg_right (Real.log_le_log hx1 hxm) hl2.le
-    have b2 : Real.log (y : ℝ) / Real.log 2 ≤ Real.log ((max x y : ℕ) : ℝ) / Real.log 2 :=
-      div_le_div_of_nonneg_right (Real.log_le_log hy1 hym) hl2.le
-    have c1 : (0 : ℝ) ≤ (x.factorization p : ℝ) := Nat.cast_nonneg _
-    have c2 : (0 : ℝ) ≤ (y.factorization p : ℝ) := Nat.cast_nonneg _
-    simp only [Int.cast_sub, Int.cast_natCast]
-    rw [abs_le]; constructor <;> linarith
 
 end BakerFeldman
 

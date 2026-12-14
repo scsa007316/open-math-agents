@@ -1,5 +1,7 @@
 import FormalConjectures.ErdosProblems.«123»
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
 
 /-!
 # Short-band sums of 2–3–5 smooth numbers
@@ -224,22 +226,17 @@ section Module_Band
 
 namespace Erdos123Band
 
-set_option maxHeartbeats 4000000 in
 def Smooth3 (a b c : ℕ) : Set ℕ :=
   {x | ∃ k l m : ℕ, x = a ^ k * b ^ l * c ^ m}
 
-set_option maxHeartbeats 4000000 in
 def IsPrimitive (s : Finset ℕ) : Prop :=
   ∀ ⦃x⦄, x ∈ s → ∀ ⦃y⦄, y ∈ s → x ≠ y → ¬x ∣ y
 
-set_option maxHeartbeats 4000000 in
 def PairwiseCoprime3 (a b c : ℕ) : Prop :=
   Nat.Coprime a b ∧ Nat.Coprime a c ∧ Nat.Coprime b c
 
-set_option maxHeartbeats 4000000 in
 noncomputable def e (x : ℝ) : ℂ := Complex.exp (2 * Real.pi * Complex.I * x)
 
-set_option maxHeartbeats 4000000 in
 theorem coprime_pow_inj {a b : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) (hb : 2 ≤ b)
     {k l k' l' : ℕ} (h : a ^ k * b ^ l = a ^ k' * b ^ l') : k = k' ∧ l = l' := by
   have key : ∀ {k l k' l' : ℕ}, a ^ k * b ^ l = a ^ k' * b ^ l' → k ≤ k' →
@@ -262,10 +259,8 @@ theorem coprime_pow_inj {a b : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) (hb :
     exact Nat.pow_right_injective hb h2
   rcases le_total k k' with hkk | hkk
   · exact key h hkk
-  · obtain ⟨hk, hl⟩ := key h.symm hkk
-    exact ⟨hk.symm, hl.symm⟩
+  · grind
 
-set_option maxHeartbeats 4000000 in
 theorem coprime_pow_ne {a b : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) (hb : 2 ≤ b)
     {p q : ℕ} (hp : 1 ≤ p) : a ^ p ≠ b ^ q := by
   intro h
@@ -273,7 +268,6 @@ theorem coprime_pow_ne {a b : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) (hb : 
   obtain ⟨hp0, _⟩ := coprime_pow_inj hab ha hb h'
   omega
 
-set_option maxHeartbeats 4000000 in
 theorem log_ratio_irrational {a b : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) (hb : 2 ≤ b) :
     Irrational (Real.log b / Real.log a) := by
   have hla : 0 < Real.log a := Real.log_pos (by exact_mod_cast ha)
@@ -285,9 +279,7 @@ theorem log_ratio_irrational {a b : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) 
   have hden : 0 < r.den := r.pos
   have hnum : 0 < r.num := Rat.num_pos.mpr hrpos'
   have hrq : (r : ℝ) = (r.num : ℝ) / (r.den : ℝ) := by rw [← Rat.cast_def]
-  have heq : (r.den : ℝ) * Real.log b = (r.num : ℝ) * Real.log a := by
-    have : Real.log b = (r : ℝ) * Real.log a := by rw [hr]; field_simp
-    rw [this, hrq]; field_simp
+  have heq : (r.den : ℝ) * Real.log b = (r.num : ℝ) * Real.log a := by grind
   set p : ℕ := r.num.toNat with hp
   have hpnum : (r.num : ℝ) = (p : ℝ) := by
     rw [hp]; exact_mod_cast (Int.toNat_of_nonneg hnum.le).symm
@@ -300,7 +292,6 @@ theorem log_ratio_irrational {a b : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) 
   have hp1 : 1 ≤ p := by rw [hp]; omega
   exact coprime_pow_ne hab ha hb hp1 hbqn.symm
 
-set_option maxHeartbeats 4000000 in
 theorem exists_small_combo {u v : ℕ} (huv : Nat.Coprime u v) (hu : 2 ≤ u) (hv : 2 ≤ v)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ m n : ℤ, 0 < (m : ℝ) * Real.log u + (n : ℝ) * Real.log v ∧
@@ -318,12 +309,10 @@ section Bricks
 
 variable {a b c : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem IsPrimitive.subset {s t : Finset ℕ} (h : IsPrimitive t) (hst : s ⊆ t) :
     IsPrimitive s :=
   fun _ hx _ hy hne => h (hst hx) (hst hy) hne
 
-set_option maxHeartbeats 4000000 in
 theorem pow_succ_le_pow {s r : ℕ} (hs : 2 ≤ s) (hsr : s + 1 ≤ r) {t : ℕ} (ht : s * s ≤ t) :
     s ^ (t + 1) ≤ r ^ t := by
   have hsp : (0 : ℝ) < s := by positivity
@@ -350,7 +339,6 @@ theorem pow_succ_le_pow {s r : ℕ} (hs : 2 ≤ s) (hsr : s + 1 ≤ r) {t : ℕ}
   have : (s : ℝ) ^ (t + 1) ≤ (r : ℝ) ^ t := le_trans hchain hfin
   exact_mod_cast this
 
-set_option maxHeartbeats 4000000 in
 lemma one_add_e_eq (α : ℝ) :
     1 + e α = 2 * (Real.cos (Real.pi * α) : ℂ) * e (α / 2) := by
   have h1 : e (α / 2) = Complex.exp (↑(Real.pi * α) * Complex.I) := by
@@ -374,21 +362,19 @@ lemma one_add_e_eq (α : ℝ) :
       ring]
   rw [hsq, hcancel]; ring
 
-set_option maxHeartbeats 4000000 in
 lemma sin_sq_half_ge (u : ℝ) (hu : |u| ≤ 1 / 2) :
     u ^ 2 ≤ Real.sin (Real.pi * (u / 2)) ^ 2 := by
   have h1 : |u| ≤ Real.sin (Real.pi / 2 * |u|) :=
     Real.le_sin_mul (abs_nonneg u) (by linarith)
   have h2 : Real.sin (Real.pi / 2 * |u|) ^ 2 = Real.sin (Real.pi * (u / 2)) ^ 2 := by
     rcases abs_cases u with ⟨h, _⟩ | ⟨h, _⟩
-    · rw [h, show Real.pi / 2 * u = Real.pi * (u / 2) by ring]
+    · grind
     · rw [h, show Real.pi / 2 * -u = -(Real.pi * (u / 2)) by ring, Real.sin_neg]
       ring
   calc u ^ 2 = |u| ^ 2 := (sq_abs u).symm
     _ ≤ Real.sin (Real.pi / 2 * |u|) ^ 2 := by nlinarith [abs_nonneg u]
     _ = Real.sin (Real.pi * (u / 2)) ^ 2 := h2
 
-set_option maxHeartbeats 4000000 in
 lemma abs_cos_le_exp (y : ℝ) :
     |Real.cos (Real.pi * y)| ≤ Real.exp (-(2 * (y - round y) ^ 2)) := by
   set m : ℤ := round y with hm
@@ -410,26 +396,21 @@ lemma abs_cos_le_exp (y : ℝ) :
     · nlinarith [Real.pi_pos, (abs_le.mp huabs).1]
     · nlinarith [Real.pi_pos, (abs_le.mp huabs).2]
   have hsin := sin_sq_half_ge u huabs
-  have hchain : |Real.cos (Real.pi * u)| ≤ 1 - 2 * u ^ 2 := by
-    rw [abs_of_nonneg hnn, hhalf]
-    linarith
+  have hchain : |Real.cos (Real.pi * u)| ≤ 1 - 2 * u ^ 2 := by grind
   have hexp : 1 - 2 * u ^ 2 ≤ Real.exp (-(2 * u ^ 2)) := by
     have := Real.add_one_le_exp (-(2 * u ^ 2))
     linarith
   rw [hper]
   exact le_trans hchain hexp
 
-set_option maxHeartbeats 4000000 in
 lemma measurable_round_real : Measurable (round : ℝ → ℤ) := by
   have h : (round : ℝ → ℤ) = fun x => ⌊x + 1 / 2⌋ := funext round_eq
   rw [h]
   exact Int.measurable_floor.comp (measurable_id.add measurable_const)
 
-set_option maxHeartbeats 4000000 in
 lemma e_add (x y : ℝ) : e (x + y) = e x * e y := by
   simp only [e]; rw [← Complex.exp_add]; congr 1; push_cast; ring
 
-set_option maxHeartbeats 4000000 in
 lemma integral_e (k : ℤ) :
     ∫ t in (0:ℝ)..1, e ((k : ℝ) * t) = if k = 0 then 1 else 0 := by
   by_cases hk : k = 0
@@ -461,7 +442,6 @@ lemma integral_e (k : ℤ) :
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont]
     rw [Complex.ofReal_one, Complex.ofReal_zero, mul_one, mul_zero, Complex.exp_zero, hexpc]; ring
 
-set_option maxHeartbeats 4000000 in
 lemma prod_e (T : Finset ℕ) (t : ℝ) :
     (∏ s ∈ T, e ((s : ℝ) * t)) = e (((∑ s ∈ T, s : ℕ) : ℝ) * t) := by
   induction T using Finset.induction with
@@ -470,7 +450,6 @@ lemma prod_e (T : Finset ℕ) (t : ℝ) :
     rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, ← e_add]
     congr 1; push_cast; ring
 
-set_option maxHeartbeats 4000000 in
 theorem subsetSum_fourier (B : Finset ℕ) (n : ℕ) :
     (∫ t in (0:ℝ)..1, (∏ s ∈ B, (1 + e ((s : ℝ) * t))) * e (-((n : ℝ) * t)))
       = ((B.powerset.filter (fun T => ∑ s ∈ T, s = n)).card : ℂ) := by
@@ -480,8 +459,7 @@ theorem subsetSum_fourier (B : Finset ℕ) (n : ℕ) :
     intro t
     have hprod : (∏ s ∈ B, (1 + e ((s : ℝ) * t)))
         = ∑ T ∈ B.powerset, e (((∑ s ∈ T, s : ℕ) : ℝ) * t) := by
-      have hcomm : (∏ s ∈ B, (1 + e ((s : ℝ) * t))) = ∏ s ∈ B, (e ((s : ℝ) * t) + 1) := by
-        simp only [add_comm]
+      have hcomm : (∏ s ∈ B, (1 + e ((s : ℝ) * t))) = ∏ s ∈ B, (e ((s : ℝ) * t) + 1) := by grind
       rw [hcomm, Finset.prod_add]
       apply Finset.sum_congr rfl
       intro T _
@@ -507,7 +485,6 @@ theorem subsetSum_fourier (B : Finset ℕ) (n : ℕ) :
   · intro T _
     apply Continuous.intervalIntegrable; unfold e; fun_prop
 
-set_option maxHeartbeats 4000000 in
 lemma poly_log_rpow_tendsto {p q : ℝ} (hq : 0 < q) :
     Filter.Tendsto (fun x : ℝ => Real.log x ^ p * x ^ (-q)) Filter.atTop (nhds 0) := by
   have h : (fun x : ℝ => Real.log x ^ p) =o[Filter.atTop] (fun x => x ^ q) :=
@@ -527,7 +504,6 @@ namespace Erdos123Band
 
 open Real
 
-set_option maxHeartbeats 1000000 in
 theorem exists_small_theta {θ : ℝ} (hθ : Irrational θ) {ε : ℝ} (hε : 0 < ε) :
     ∃ m n : ℤ, 0 < (m : ℝ) * θ + (n : ℝ) ∧ (m : ℝ) * θ + (n : ℝ) < ε := by
   have hirr : Irrational (θ / 1) := by rwa [div_one]
@@ -539,7 +515,6 @@ theorem exists_small_theta {θ : ℝ} (hθ : Irrational θ) {ε : ℝ} (hε : 0 
   rw [zsmul_eq_mul, zsmul_eq_mul, mul_one] at hmn
   exact ⟨m, n, by rw [hmn]; exact hz1.1, by rw [hmn]; exact hz1.2⟩
 
-set_option maxHeartbeats 1000000 in
 theorem finite_net {θ : ℝ} (hθ : Irrational θ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ R : ℝ, 0 < R ∧ ∀ y : ℝ, ∃ r N : ℤ, |(r : ℝ)| ≤ R ∧ |y - r * θ - N| < δ := by
   obtain ⟨m, n₀, hωpos, hωlt⟩ := exists_small_theta hθ hδ
@@ -576,19 +551,13 @@ theorem finite_net {θ : ℝ} (hθ : Irrational θ) {δ : ℝ} (hδ : 0 < δ) :
     rw [h1]
     have h2 : (j : ℝ) * |(m : ℝ)| ≤ (1 / ω) * |(m : ℝ)| :=
       mul_le_mul_of_nonneg_right hjltinv.le (abs_nonneg _)
-    have h3 : (1 / ω) * |(m : ℝ)| ≤ (|(m : ℝ)| + 1) / ω := by
-      rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ hωpos hωpos]
-      nlinarith [abs_nonneg (m : ℝ), hωpos]
+    have h3 : (1 / ω) * |(m : ℝ)| ≤ (|(m : ℝ)| + 1) / ω := by grind
     linarith [h2, h3]
   ·
-    have hkey : y - ((j * m : ℤ) : ℝ) * θ - ((⌊y⌋ + j * n₀ : ℤ) : ℝ) = y' - (j : ℝ) * ω := by
-      simp only [hy'def, hωdef]
-      push_cast
-      ring
+    have hkey : y - ((j * m : ℤ) : ℝ) * θ - ((⌊y⌋ + j * n₀ : ℤ) : ℝ) = y' - (j : ℝ) * ω := by grind
     rw [hkey, abs_of_nonneg (by linarith)]
     linarith
 
-set_option maxHeartbeats 1000000 in
 theorem two_rounding {u v : ℝ} (hu : 0 < u) (hv : 0 < v) (hirr : Irrational (u / v))
     {η : ℝ} (hη : 0 < η) (hηv : η < v) :
     ∃ R : ℝ, 1 ≤ R ∧ ∀ A X Y : ℝ, R ≤ X → R ≤ Y → u * X + v * Y = A + η / 2 →
@@ -616,29 +585,15 @@ theorem two_rounding {u v : ℝ} (hu : 0 < u) (hv : 0 < v) (hirr : Irrational (u
   set w : ℝ := y₀ - (r : ℝ) * θ with hwdef
   have hvne : v ≠ 0 := hv.ne'
 
-  have hvw : v * w = A - u * p := by
-    simp only [hwdef, hy₀def, hθdef, hpdef]
-    push_cast
-    field_simp
-    ring
+  have hvw : v * w = A - u * p := by grind
 
-  have hq_cast : (q : ℝ) = (N : ℝ) + 1 := by
-    simp only [hqdef]; push_cast; ring
+  have hq_cast : (q : ℝ) = (N : ℝ) + 1 := by grind
   have habs := abs_lt.mp hdist
-  have hwin1 : 3 * lam / 8 < (q : ℝ) - w := by
-    rw [hq_cast]
-    simp only [hwdef]
-    linarith [habs.2]
-  have hwin2 : (q : ℝ) - w < 5 * lam / 8 := by
-    rw [hq_cast]
-    simp only [hwdef]
-    linarith [habs.1]
+  have hwin1 : 3 * lam / 8 < (q : ℝ) - w := by grind
+  have hwin2 : (q : ℝ) - w < 5 * lam / 8 := by grind
 
-  have hstrip : u * p + v * q - A = v * ((q : ℝ) - w) := by
-    have : v * ((q : ℝ) - w) = v * q - v * w := by ring
-    rw [this, hvw]; ring
-  have hvlam : v * lam = η := by
-    simp only [hlamdef]; field_simp
+  have hstrip : u * p + v * q - A = v * ((q : ℝ) - w) := by grind
+  have hvlam : v * lam = η := by grind
   have hstrip1 : A < u * p + v * q := by
     have h1 : 0 < v * ((q : ℝ) - w) := by
       have : (0 : ℝ) < 3 * lam / 8 := by positivity
@@ -646,67 +601,41 @@ theorem two_rounding {u v : ℝ} (hu : 0 < u) (hv : 0 < v) (hirr : Irrational (u
     linarith [hstrip]
   have hstrip2 : u * p + v * q < A + η := by
     have h1 : v * ((q : ℝ) - w) < v * (5 * lam / 8) := mul_lt_mul_of_pos_left hwin2 hv
-    have h2 : v * (5 * lam / 8) = 5 * η / 8 := by
-      rw [show v * (5 * lam / 8) = (v * lam) * 5 / 8 by ring, hvlam]; ring
+    have h2 : v * (5 * lam / 8) = 5 * η / 8 := by grind
     have h3 : 5 * η / 8 < η := by linarith
     linarith [hstrip]
 
-  have hpX : |(p : ℝ) - X| ≤ 1 + R₁ := by
-    simp only [hpdef]
-    push_cast
-    have h1 : |(p₀ : ℝ) + (r : ℝ) - X| ≤ |(p₀ : ℝ) - X| + |(r : ℝ)| := by
-      calc |(p₀ : ℝ) + (r : ℝ) - X| = |((p₀ : ℝ) - X) + (r : ℝ)| := by ring_nf
-        _ ≤ |(p₀ : ℝ) - X| + |(r : ℝ)| := abs_add_le _ _
-    have h2 : |(p₀ : ℝ) - X| ≤ 1 := by
-      rw [abs_le]; constructor <;> linarith
-    linarith [h1, h2, hrR]
+  have hpX : |(p : ℝ) - X| ≤ 1 + R₁ := by grind
 
   have hwY : |w - Y| ≤ (u * (1 + R₁) + η / 2) / v := by
     have hA : A = u * X + v * Y - η / 2 := by linarith [hplane]
-    have hw2 : w = (u * (X - (p : ℝ)) - η / 2) / v + Y := by
-      have h1 : v * w = A - u * p := hvw
-      rw [hA] at h1
-      field_simp
-      linarith [h1]
+    have hw2 : w = (u * (X - (p : ℝ)) - η / 2) / v + Y := by grind
     rw [hw2]
     have h3 : |(u * (X - (p : ℝ)) - η / 2) / v + Y - Y| = |u * (X - (p : ℝ)) - η / 2| / v := by
       rw [add_sub_cancel_right, abs_div, abs_of_pos hv]
     rw [h3, div_le_div_iff₀ hv hv]
-    have h4 : |u * (X - (p : ℝ))| = u * |X - (p : ℝ)| := by
-      rw [abs_mul, abs_of_pos hu]
+    have h4 : |u * (X - (p : ℝ))| = u * |X - (p : ℝ)| := by grind
     have h5 : |X - (p : ℝ)| ≤ 1 + R₁ := by rwa [abs_sub_comm]
     have hnum : |u * (X - (p : ℝ)) - η / 2| ≤ u * (1 + R₁) + η / 2 := by
       calc |u * (X - (p : ℝ)) - η / 2|
           = |u * (X - (p : ℝ)) + -(η / 2)| := by ring_nf
         _ ≤ |u * (X - (p : ℝ))| + |-(η / 2)| := abs_add_le _ _
-        _ = u * |X - (p : ℝ)| + η / 2 := by
-            rw [h4, abs_neg, abs_of_pos (by positivity : (0:ℝ) < η / 2)]
+        _ = u * |X - (p : ℝ)| + η / 2 := by grind
         _ ≤ u * (1 + R₁) + η / 2 := by
             have := mul_le_mul_of_nonneg_left h5 hu.le
             linarith
     nlinarith [hnum, hv]
-  have hqw : |(q : ℝ) - w| ≤ 1 := by
-    rw [abs_le]
-    constructor
-    · linarith [hwin1, hlam0]
-    · linarith [hwin2, hlam1]
-  have hqY : |(q : ℝ) - Y| ≤ C₂ := by
-    have h1 : |(q : ℝ) - Y| ≤ |(q : ℝ) - w| + |w - Y| := abs_sub_le _ _ _
-    simp only [hC₂def]
-    linarith [hqw, hwY]
+  have hqw : |(q : ℝ) - w| ≤ 1 := by grind
+  have hqY : |(q : ℝ) - Y| ≤ C₂ := by grind
 
   have hRp : R₁ + 2 ≤ R := le_max_left _ _
   have hRq : C₂ + 1 ≤ R := le_max_right _ _
   have hp0 : 0 ≤ p := by
-    have h1 : X - (1 + R₁) ≤ (p : ℝ) := by
-      have := abs_le.mp hpX
-      linarith [this.1]
+    have h1 : X - (1 + R₁) ≤ (p : ℝ) := by grind
     have h2 : (1 : ℝ) ≤ (p : ℝ) := by linarith [hX, hRp]
     exact_mod_cast le_trans (by norm_num : (0:ℝ) ≤ 1) h2
   have hq0 : 0 ≤ q := by
-    have h1 : Y - C₂ ≤ (q : ℝ) := by
-      have := abs_le.mp hqY
-      linarith [this.1]
+    have h1 : Y - C₂ ≤ (q : ℝ) := by grind
     have h2 : (1 : ℝ) ≤ (q : ℝ) := by linarith [hY, hRq]
     exact_mod_cast le_trans (by norm_num : (0:ℝ) ≤ 1) h2
   exact ⟨p, q, hp0, hq0, hstrip1.le, hstrip2, hpX.trans (by linarith),
@@ -716,24 +645,16 @@ section Logs
 
 variable {a b c : ℕ}
 
-set_option maxHeartbeats 1000000 in
 lemma log_base_pos {d : ℕ} (hd : 2 ≤ d) : (0 : ℝ) < Real.log d := by
   apply Real.log_pos
   exact_mod_cast hd
 
 end Logs
 
-section ThreeRounding
-
-variable {a b c : ℕ}
-
-end ThreeRounding
-
 section UniqueFactorization
 
 variable {a b c : ℕ}
 
-set_option maxHeartbeats 1000000 in
 theorem coprime3_pow_inj (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
     (hco : PairwiseCoprime3 a b c) {k l m k' l' m' : ℕ}
     (h : a ^ k * b ^ l * c ^ m = a ^ k' * b ^ l' * c ^ m') :
@@ -758,10 +679,7 @@ theorem coprime3_pow_inj (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
       · omega
       · exact h1
     omega
-  have hk : k = k' := by
-    rcases le_total k k' with h' | h'
-    · exact key h h'
-    · exact (key h.symm h').symm
+  have hk : k = k' := by grind
   subst hk
   have hpos : 0 < a ^ k := pow_pos (by omega) k
   have h2 : b ^ l * c ^ m = b ^ l' * c ^ m' := by
@@ -772,14 +690,12 @@ theorem coprime3_pow_inj (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
   obtain ⟨hl, hm⟩ := coprime_pow_inj hbc hb hc h2
   exact ⟨rfl, hl, hm⟩
 
-set_option maxHeartbeats 1000000 in
 noncomputable def expTriple (a b c s : ℕ) : ℕ × ℕ × ℕ :=
   letI := Classical.dec (s ∈ Smooth3 a b c)
   if h : s ∈ Smooth3 a b c then
     (h.choose, h.choose_spec.choose, h.choose_spec.choose_spec.choose)
   else (0, 0, 0)
 
-set_option maxHeartbeats 1000000 in
 lemma expTriple_spec {s : ℕ} (h : s ∈ Smooth3 a b c) :
     s = a ^ (expTriple a b c s).1 * b ^ (expTriple a b c s).2.1
       * c ^ (expTriple a b c s).2.2 := by
@@ -790,18 +706,6 @@ lemma expTriple_spec {s : ℕ} (h : s ∈ Smooth3 a b c) :
 
 end UniqueFactorization
 
-section BandCount
-
-variable {a b c : ℕ}
-
-end BandCount
-
-section Dictionary
-
-variable {a b c : ℕ}
-
-end Dictionary
-
 end Erdos123Band
 end Module_Slab
 
@@ -809,41 +713,22 @@ section Module_Grid
 
 namespace Erdos123Band
 
-set_option maxHeartbeats 1000000 in
 def wt (a b c : ℕ) (v : ℕ × ℕ × ℕ) : ℕ := a ^ v.1 * b ^ v.2.1 * c ^ v.2.2
 
-set_option maxHeartbeats 1000000 in
 def Tri (n : ℕ) : Set (ℕ × ℕ × ℕ) :=
   {v | v.1 + v.2.1 + v.2.2 = n ∧ v ≠ (n, 0, 0) ∧ v ≠ (0, n, 0) ∧ v ≠ (0, 0, n)}
 
-set_option maxHeartbeats 1000000 in
 lemma Tri_sum {n : ℕ} {v : ℕ × ℕ × ℕ} (hv : v ∈ Tri n) : v.1 + v.2.1 + v.2.2 = n := hv.1
 
-set_option maxHeartbeats 1000000 in
 lemma Tri_at_most_one_zero {n : ℕ} {v : ℕ × ℕ × ℕ} (hv : v ∈ Tri n) :
     ¬(v.1 = 0 ∧ v.2.1 = 0) ∧ ¬(v.1 = 0 ∧ v.2.2 = 0) ∧ ¬(v.2.1 = 0 ∧ v.2.2 = 0) := by
   obtain ⟨hsum, hc1, hc2, hc3⟩ := hv
   obtain ⟨i, j, r⟩ := v
   have hsum' : i + j + r = n := hsum
   refine ⟨?_, ?_, ?_⟩
-  · rintro ⟨h1, h2⟩
-    have h1' : i = 0 := h1
-    have h2' : j = 0 := h2
-    exact hc3 (by simp only [Prod.mk.injEq]; omega)
-  · rintro ⟨h1, h2⟩
-    have h1' : i = 0 := h1
-    have h2' : r = 0 := h2
-    exact hc2 (by simp only [Prod.mk.injEq]; omega)
-  · rintro ⟨h1, h2⟩
-    have h1' : j = 0 := h1
-    have h2' : r = 0 := h2
-    exact hc1 (by simp only [Prod.mk.injEq]; omega)
-
-section GridEmbedding
-
-variable {a b c : ℕ}
-
-end GridEmbedding
+  · grind
+  · grind
+  · grind
 
 end Erdos123Band
 end Module_Grid
@@ -852,39 +737,30 @@ section Module_Routing
 
 namespace Erdos123Band
 
-set_option maxHeartbeats 1000000 in
 def rowV (n q i : ℕ) : ℕ × ℕ × ℕ := (i, q - i, n - q)
 
-set_option maxHeartbeats 1000000 in
 def pathV (n q j s : ℕ) : ℕ × ℕ × ℕ := (q - j + s, j, n - q - s)
 
-set_option maxHeartbeats 1000000 in
 def midQ (n : ℕ) : Finset ℕ := Finset.Icc ((n + 2) / 3) ((2 * n) / 3)
 
-set_option maxHeartbeats 1000000 in
 def midJ (q : ℕ) : Finset ℕ := Finset.Icc ((q + 3) / 4) ((3 * q) / 4)
 
-set_option maxHeartbeats 1000000 in
 lemma midQ_card {n : ℕ} (hn : 48 ≤ n) : n ≤ 4 * (midQ n).card := by
   rw [midQ, Nat.card_Icc]
   omega
 
-set_option maxHeartbeats 1000000 in
 lemma midJ_card {n q : ℕ} (hn : 48 ≤ n) (hq : q ∈ midQ n) : n ≤ 7 * (midJ q).card := by
   rw [midQ, Finset.mem_Icc] at hq
   rw [midJ, Nat.card_Icc]
   omega
 
-set_option maxHeartbeats 1000000 in
 lemma midQ_bounds {n q : ℕ} (hq : q ∈ midQ n) : (n + 2) / 3 ≤ q ∧ q ≤ (2 * n) / 3 := by
   rwa [midQ, Finset.mem_Icc] at hq
 
-set_option maxHeartbeats 1000000 in
 lemma midJ_bounds {q j : ℕ} (hj : j ∈ midJ q) : (q + 3) / 4 ≤ j ∧ j ≤ (3 * q) / 4 := by
   rwa [midJ, Finset.mem_Icc] at hj
 
-set_option maxHeartbeats 1000000 in
-lemma rowV_mem_Tri {n q i : ℕ} (hn : 48 ≤ n) (hq : q ∈ midQ n) (hi : i ≤ q) :
+lemma rowV_mem_Tri {n q i : ℕ} (hn : 48 ≤ n) (hq : q ∈ midQ n) (hi : i ≤ q := by omega) :
     rowV n q i ∈ Tri n := by
   obtain ⟨hq1, hq2⟩ := midQ_bounds hq
   refine ⟨by show i + (q - i) + (n - q) = n; omega, ?_, ?_, ?_⟩
@@ -892,9 +768,8 @@ lemma rowV_mem_Tri {n q i : ℕ} (hn : 48 ≤ n) (hq : q ∈ midQ n) (hi : i ≤
     simp only [rowV, ne_eq, Prod.mk.injEq, not_and]
     omega
 
-set_option maxHeartbeats 1000000 in
 lemma pathV_mem_Tri {n q j s : ℕ} (hn : 48 ≤ n) (hq : q ∈ midQ n) (hj : j ∈ midJ q)
-    (hs : s ≤ n - q) :
+    (hs : s ≤ n - q := by omega) :
     pathV n q j s ∈ Tri n := by
   obtain ⟨hq1, hq2⟩ := midQ_bounds hq
   obtain ⟨hj1, hj2⟩ := midJ_bounds hj
@@ -903,13 +778,11 @@ lemma pathV_mem_Tri {n q j s : ℕ} (hn : 48 ≤ n) (hq : q ∈ midQ n) (hj : j 
     simp only [pathV, ne_eq, Prod.mk.injEq, not_and]
     omega
 
-set_option maxHeartbeats 1000000 in
 lemma pathV_zero {n q j : ℕ} (hj : j ≤ q) : pathV n q j 0 = rowV n q (q - j) := by
   simp only [pathV, rowV, Prod.mk.injEq]
   omega
 
-set_option maxHeartbeats 1000000 in
-lemma rowV_adjacent {n q i : ℕ} (hi : i + 1 ≤ q) :
+lemma rowV_adjacent {n q i : ℕ} (hi : i + 1 ≤ q := by omega) :
     (rowV n q i).1 ≤ (rowV n q (i + 1)).1 + 1 ∧
     (rowV n q (i + 1)).1 ≤ (rowV n q i).1 + 1 ∧
     (rowV n q i).2.1 ≤ (rowV n q (i + 1)).2.1 + 1 ∧
@@ -919,8 +792,7 @@ lemma rowV_adjacent {n q i : ℕ} (hi : i + 1 ≤ q) :
   simp only [rowV]
   omega
 
-set_option maxHeartbeats 1000000 in
-lemma pathV_adjacent {n q j s : ℕ} (hj : j ≤ q) (hs : s + 1 ≤ n - q) :
+lemma pathV_adjacent {n q j s : ℕ} (hj : j ≤ q) (hs : s + 1 ≤ n - q := by omega) :
     (pathV n q j s).1 ≤ (pathV n q j (s + 1)).1 + 1 ∧
     (pathV n q j (s + 1)).1 ≤ (pathV n q j s).1 + 1 ∧
     (pathV n q j s).2.1 ≤ (pathV n q j (s + 1)).2.1 + 1 ∧
@@ -934,17 +806,14 @@ section Selection
 
 variable {n : ℕ}
 
-set_option maxHeartbeats 1000000 in
 noncomputable def rowBad (Bad : ℕ × ℕ × ℕ → Prop) (n q : ℕ) : Finset ℕ :=
   letI := Classical.decPred Bad
   (Finset.range (q + 1)).filter (fun i => Bad (rowV n q i))
 
-set_option maxHeartbeats 1000000 in
 noncomputable def pathBad (Bad : ℕ × ℕ × ℕ → Prop) (n q j : ℕ) : Finset ℕ :=
   letI := Classical.decPred Bad
   (Finset.range (n - q + 1)).filter (fun s => Bad (pathV n q j s))
 
-set_option maxHeartbeats 1000000 in
 theorem exists_sparse_row_and_path (hn : 48 ≤ n)
     (Bad : ℕ × ℕ × ℕ → Prop) (H : ℕ)
     (hH : ∀ F : Finset (ℕ × ℕ × ℕ), (∀ v ∈ F, v ∈ Tri n ∧ Bad v) → F.card ≤ H) :
@@ -962,7 +831,7 @@ theorem exists_sparse_row_and_path (hn : 48 ≤ n)
       simp only [hFdef, Finset.mem_biUnion, Finset.mem_image] at hv
       obtain ⟨q, hq, i, hi, rfl⟩ := hv
       rw [rowBad, Finset.mem_filter, Finset.mem_range] at hi
-      exact ⟨rowV_mem_Tri hn hq (by omega), hi.2⟩
+      exact ⟨rowV_mem_Tri hn hq, hi.2⟩
     have hFcard : F.card = ∑ q ∈ midQ n, (rowBad Bad n q).card := by
       rw [hFdef, Finset.card_biUnion]
       · apply Finset.sum_congr rfl
@@ -1012,7 +881,7 @@ theorem exists_sparse_row_and_path (hn : 48 ≤ n)
       simp only [hFdef, Finset.mem_biUnion, Finset.mem_image] at hv
       obtain ⟨j, hj, s, hs, rfl⟩ := hv
       rw [pathBad, Finset.mem_filter, Finset.mem_range] at hs
-      exact ⟨pathV_mem_Tri hn hq hj (by omega), hs.2⟩
+      exact ⟨pathV_mem_Tri hn hq hj, hs.2⟩
     have hFcard : F.card = ∑ j ∈ midJ q, (pathBad Bad n q j).card := by
       rw [hFdef, Finset.card_biUnion]
       · apply Finset.sum_congr rfl
@@ -1064,7 +933,6 @@ theorem exists_sparse_row_and_path (hn : 48 ≤ n)
 
 end Selection
 
-set_option maxHeartbeats 1000000 in
 theorem seq_propagation {M : ℕ} (s : ℕ → ℕ) (d : ℕ → ℤ) (A B : ℕ → ℕ)
     (hs : ∀ i, i ≤ M → 0 < s i)
     (hB : ∀ i, i < M → 0 < B i)
@@ -1074,17 +942,11 @@ theorem seq_propagation {M : ℕ} (s : ℕ → ℕ) (d : ℕ → ℤ) (A B : ℕ
 
   have hstep : ∀ i, i < M → d i * (s (i + 1) : ℤ) = d (i + 1) * (s i : ℤ) := by
     intro i hi
-    have h1 : (A i : ℤ) * (s i : ℤ) = (B i : ℤ) * (s (i + 1) : ℤ) := by
-      exact_mod_cast hrel i hi
+    have h1 : (A i : ℤ) * (s i : ℤ) = (B i : ℤ) * (s (i + 1) : ℤ) := by grind
     have h2 := hd i hi
     have hBpos : (0 : ℤ) < (B i : ℤ) := by exact_mod_cast hB i hi
 
-    have h3 : (B i : ℤ) * (d i * (s (i + 1) : ℤ)) = (B i : ℤ) * (d (i + 1) * (s i : ℤ)) := by
-      calc (B i : ℤ) * (d i * (s (i + 1) : ℤ))
-          = d i * ((B i : ℤ) * (s (i + 1) : ℤ)) := by ring
-        _ = d i * ((A i : ℤ) * (s i : ℤ)) := by rw [← h1]
-        _ = ((B i : ℤ) * d (i + 1)) * (s i : ℤ) := by rw [h2]; ring
-        _ = (B i : ℤ) * (d (i + 1) * (s i : ℤ)) := by ring
+    have h3 : (B i : ℤ) * (d i * (s (i + 1) : ℤ)) = (B i : ℤ) * (d (i + 1) * (s i : ℤ)) := by grind
     exact mul_left_cancel₀ hBpos.ne' h3
 
   have hzero : ∀ i, i ≤ M → d 0 * (s i : ℤ) = d i * (s 0 : ℤ) := by
@@ -1099,28 +961,15 @@ theorem seq_propagation {M : ℕ} (s : ℕ → ℕ) (d : ℕ → ℤ) (A B : ℕ
       have h2 := hstep k hkM
       have hskpos : (0 : ℤ) < (s k : ℤ) := by exact_mod_cast hs k hk'
 
-      have h3 : (d 0 * (s (k + 1) : ℤ)) * (s k : ℤ) = (d (k + 1) * (s 0 : ℤ)) * (s k : ℤ) := by
-        calc (d 0 * (s (k + 1) : ℤ)) * (s k : ℤ)
-            = (d 0 * (s k : ℤ)) * (s (k + 1) : ℤ) := by ring
-          _ = (d k * (s 0 : ℤ)) * (s (k + 1) : ℤ) := by rw [h1]
-          _ = (s 0 : ℤ) * (d k * (s (k + 1) : ℤ)) := by ring
-          _ = (s 0 : ℤ) * (d (k + 1) * (s k : ℤ)) := by rw [h2]
-          _ = (d (k + 1) * (s 0 : ℤ)) * (s k : ℤ) := by ring
+      have h3 : (d 0 * (s (k + 1) : ℤ)) * (s k : ℤ) = (d (k + 1) * (s 0 : ℤ)) * (s k : ℤ) := by grind
       exact mul_right_cancel₀ hskpos.ne' h3
   intro i hi j hj
   have h1 := hzero i hi
   have h2 := hzero j hj
   have hs0pos : (0 : ℤ) < (s 0 : ℤ) := by exact_mod_cast hs 0 (by omega)
-  have h3 : (d i * (s j : ℤ)) * (s 0 : ℤ) = (d j * (s i : ℤ)) * (s 0 : ℤ) := by
-    calc (d i * (s j : ℤ)) * (s 0 : ℤ)
-        = (d i * (s 0 : ℤ)) * (s j : ℤ) := by ring
-      _ = (d 0 * (s i : ℤ)) * (s j : ℤ) := by rw [← h1]
-      _ = (d 0 * (s j : ℤ)) * (s i : ℤ) := by ring
-      _ = (d j * (s 0 : ℤ)) * (s i : ℤ) := by rw [h2]
-      _ = (d j * (s i : ℤ)) * (s 0 : ℤ) := by ring
+  have h3 : (d i * (s j : ℤ)) * (s 0 : ℤ) = (d j * (s i : ℤ)) * (s 0 : ℤ) := by grind
   exact mul_right_cancel₀ hs0pos.ne' h3
 
-set_option maxHeartbeats 1000000 in
 theorem dvd_of_cross {s₀ s₁ s₂ s₃ : ℕ} {d₀ d₁ d₂ d₃ : ℤ}
     (hgcd : Nat.gcd (Nat.gcd s₁ s₂) s₃ = 1)
     (h1 : d₀ * (s₁ : ℤ) = d₁ * (s₀ : ℤ))
@@ -1137,25 +986,14 @@ theorem dvd_of_cross {s₀ s₁ s₂ s₃ : ℕ} {d₀ d₁ d₂ d₃ : ℤ}
   set u : ℤ := Nat.gcdA s₁ s₂ * Nat.gcdA (Nat.gcd s₁ s₂) s₃ with hu
   set v : ℤ := Nat.gcdB s₁ s₂ * Nat.gcdA (Nat.gcd s₁ s₂) s₃ with hv
   set w : ℤ := Nat.gcdB (Nat.gcd s₁ s₂) s₃ with hw
-  have hone : (1 : ℤ) = (s₁ : ℤ) * u + (s₂ : ℤ) * v + (s₃ : ℤ) * w := by
-    have hcast : ((Nat.gcd (Nat.gcd s₁ s₂) s₃ : ℕ) : ℤ) = 1 := by
-      exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) hgcd
-    calc (1 : ℤ) = (Nat.gcd (Nat.gcd s₁ s₂) s₃ : ℤ) := hcast.symm
-      _ = (Nat.gcd s₁ s₂ : ℤ) * Nat.gcdA (Nat.gcd s₁ s₂) s₃
-            + s₃ * Nat.gcdB (Nat.gcd s₁ s₂) s₃ := hb2
-      _ = (s₁ * Nat.gcdA s₁ s₂ + s₂ * Nat.gcdB s₁ s₂) * Nat.gcdA (Nat.gcd s₁ s₂) s₃
-            + s₃ * Nat.gcdB (Nat.gcd s₁ s₂) s₃ := by rw [← hb1]
-      _ = (s₁ : ℤ) * u + (s₂ : ℤ) * v + (s₃ : ℤ) * w := by
-          simp only [hu, hv, hw]; ring
+  have hone : (1 : ℤ) = (s₁ : ℤ) * u + (s₂ : ℤ) * v + (s₃ : ℤ) * w := by grind
   refine ⟨d₁ * u + d₂ * v + d₃ * w, ?_⟩
   calc d₀ = d₀ * 1 := (mul_one d₀).symm
     _ = d₀ * ((s₁ : ℤ) * u + (s₂ : ℤ) * v + (s₃ : ℤ) * w) := by rw [← hone]
     _ = (d₀ * (s₁ : ℤ)) * u + (d₀ * (s₂ : ℤ)) * v + (d₀ * (s₃ : ℤ)) * w := by ring
-    _ = (d₁ * (s₀ : ℤ)) * u + (d₂ * (s₀ : ℤ)) * v + (d₃ * (s₀ : ℤ)) * w := by
-        rw [h1, h2, h3]
+    _ = (d₁ * (s₀ : ℤ)) * u + (d₂ * (s₀ : ℤ)) * v + (d₃ * (s₀ : ℤ)) * w := by grind
     _ = (s₀ : ℤ) * (d₁ * u + d₂ * v + d₃ * w) := by ring
 
-set_option maxHeartbeats 1000000 in
 theorem chain_dvd {q P : ℕ} (rS pS : ℕ → ℕ) (rd pd : ℕ → ℤ)
     (rA rB pA pB : ℕ → ℕ)
     (hrs : ∀ i, i ≤ q → 0 < rS i) (hps : ∀ s, s ≤ P → 0 < pS s)
@@ -1180,15 +1018,7 @@ theorem chain_dvd {q P : ℕ} (rS pS : ℕ → ℕ) (rd pd : ℕ → ℤ)
     hrow 0 (by omega) j hj
   have hsjpos : (0 : ℤ) < (rS j : ℤ) := by exact_mod_cast hrs j hj
   have hcross3 : rd 0 * (pS P : ℤ) = pd P * (rS 0 : ℤ) := by
-    have h1 : (rd 0 * (pS P : ℤ)) * (rS j : ℤ) = (pd P * (rS 0 : ℤ)) * (rS j : ℤ) := by
-      calc (rd 0 * (pS P : ℤ)) * (rS j : ℤ)
-          = (rd 0 * (rS j : ℤ)) * (pS P : ℤ) := by ring
-        _ = (rd j * (rS 0 : ℤ)) * (pS P : ℤ) := by rw [hrj]
-        _ = (rS 0 : ℤ) * (rd j * (pS P : ℤ)) := by ring
-        _ = (rS 0 : ℤ) * (pd 0 * (pS P : ℤ)) := by rw [hjunc_d]
-        _ = (rS 0 : ℤ) * (pd P * (pS 0 : ℤ)) := by rw [hpj]
-        _ = (rS 0 : ℤ) * (pd P * (rS j : ℤ)) := by rw [hjunc_s]
-        _ = (pd P * (rS 0 : ℤ)) * (rS j : ℤ) := by ring
+    have h1 : (rd 0 * (pS P : ℤ)) * (rS j : ℤ) = (pd P * (rS 0 : ℤ)) * (rS j : ℤ) := by grind
     exact mul_right_cancel₀ hsjpos.ne' h1
   exact dvd_of_cross hgcd (by ring) hcross2 hcross3
 
@@ -1196,7 +1026,6 @@ section CornerGcd
 
 variable {a b c : ℕ}
 
-set_option maxHeartbeats 1000000 in
 theorem corner_gcd_eq_one (hco : PairwiseCoprime3 a b c)
     (l₁ m₁ k₂ m₂ k₃ l₃ : ℕ) :
     Nat.gcd (Nat.gcd (b ^ l₁ * c ^ m₁) (a ^ k₂ * c ^ m₂)) (a ^ k₃ * b ^ l₃) = 1 := by
@@ -1217,17 +1046,14 @@ section EdgeCoeffs
 
 variable {a b c : ℕ}
 
-set_option maxHeartbeats 1000000 in
 def edgeA (a b c : ℕ) (e e' : ℕ × ℕ × ℕ) : ℕ :=
   a ^ (e'.1 - e.1) * b ^ (e'.2.1 - e.2.1) * c ^ (e'.2.2 - e.2.2)
 
-set_option maxHeartbeats 1000000 in
-lemma edgeA_pos (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (e e' : ℕ × ℕ × ℕ) :
+lemma edgeA_pos (ha : 0 < a) (hb : 0 < b) (e e' : ℕ × ℕ × ℕ) (hc : 0 < c := by omega) :
     0 < edgeA a b c e e' := by
   unfold edgeA
   positivity
 
-set_option maxHeartbeats 1000000 in
 lemma edgeA_mul_wt (a b c : ℕ) (e e' : ℕ × ℕ × ℕ) :
     edgeA a b c e e' * wt a b c e = edgeA a b c e' e * wt a b c e' := by
   unfold edgeA wt
@@ -1237,17 +1063,14 @@ lemma edgeA_mul_wt (a b c : ℕ) (e e' : ℕ × ℕ × ℕ) :
   calc a ^ (e'.1 - e.1) * b ^ (e'.2.1 - e.2.1) * c ^ (e'.2.2 - e.2.2)
         * (a ^ e.1 * b ^ e.2.1 * c ^ e.2.2)
       = a ^ (e'.1 - e.1 + e.1) * b ^ (e'.2.1 - e.2.1 + e.2.1)
-          * c ^ (e'.2.2 - e.2.2 + e.2.2) := by
-        rw [pow_add, pow_add, pow_add]; ring
+          * c ^ (e'.2.2 - e.2.2 + e.2.2) := by grind
     _ = a ^ (e.1 - e'.1 + e'.1) * b ^ (e.2.1 - e'.2.1 + e'.2.1)
           * c ^ (e.2.2 - e'.2.2 + e'.2.2) := by rw [h1, h2, h3]
     _ = a ^ (e.1 - e'.1) * b ^ (e.2.1 - e'.2.1) * c ^ (e.2.2 - e'.2.2)
-          * (a ^ e'.1 * b ^ e'.2.1 * c ^ e'.2.2) := by
-        rw [pow_add, pow_add, pow_add]; ring
+          * (a ^ e'.1 * b ^ e'.2.1 * c ^ e'.2.2) := by grind
 
-set_option maxHeartbeats 1000000 in
-lemma edgeA_le (ha : 1 ≤ a) (hb : 1 ≤ b) (hc : 1 ≤ c) {D : ℕ} {e e' : ℕ × ℕ × ℕ}
-    (h1 : e'.1 ≤ e.1 + D) (h2 : e'.2.1 ≤ e.2.1 + D) (h3 : e'.2.2 ≤ e.2.2 + D) :
+lemma edgeA_le (ha : 1 ≤ a) (hb : 1 ≤ b) {D : ℕ} {e e' : ℕ × ℕ × ℕ}
+    (h1 : e'.1 ≤ e.1 + D) (h2 : e'.2.1 ≤ e.2.1 + D) (h3 : e'.2.2 ≤ e.2.2 + D) (hc : 1 ≤ c := by omega) :
     edgeA a b c e e' ≤ (a * b * c) ^ D := by
   unfold edgeA
   have e1 : a ^ (e'.1 - e.1) ≤ a ^ D := Nat.pow_le_pow_right ha (by omega)
@@ -1267,13 +1090,11 @@ section Module_Rigidity
 
 namespace Erdos123Band
 
-set_option maxHeartbeats 1000000 in
 noncomputable def TriF (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
   letI := Classical.decPred (fun v : ℕ × ℕ × ℕ => v ∈ Tri n)
   ((Finset.range (n + 1)) ×ˢ (Finset.range (n + 1)) ×ˢ (Finset.range (n + 1))).filter
     (fun v => v ∈ Tri n)
 
-set_option maxHeartbeats 1000000 in
 lemma mem_TriF {n : ℕ} {v : ℕ × ℕ × ℕ} : v ∈ TriF n ↔ v ∈ Tri n := by
   unfold TriF
   simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
@@ -1284,11 +1105,10 @@ lemma mem_TriF {n : ℕ} {v : ℕ × ℕ × ℕ} : v ∈ TriF n ↔ v ∈ Tri n 
     have hs := Tri_sum h
     exact ⟨⟨by omega, by omega, by omega⟩, h⟩
 
-set_option maxHeartbeats 1000000 in
 lemma edge_defect_zero {K : ℕ} {t δ : ℝ} (hδ : 0 < δ) (hKδ : (K : ℝ) * δ ≤ 1 / 4)
-    {A B S S' : ℕ} (hrel : A * S = B * S') (hAK : A ≤ K) (hBK : B ≤ K)
+    {A B S S' : ℕ} (hrel : A * S = B * S')
     (hS : |(S : ℝ) * t - round ((S : ℝ) * t)| ≤ δ)
-    (hS' : |(S' : ℝ) * t - round ((S' : ℝ) * t)| ≤ δ) :
+    (hS' : |(S' : ℝ) * t - round ((S' : ℝ) * t)| ≤ δ) (hAK : A ≤ K := by rw [hKdef]; exact edgeA_le ha1 hb1 j2 j4 j6 hc1) (hBK : B ≤ K := by rw [hKdef]; exact edgeA_le ha1 hb1 j1 j3 j5 hc1) :
     (B : ℤ) * round ((S' : ℝ) * t) = (A : ℤ) * round ((S : ℝ) * t) := by
   set d : ℤ := round ((S : ℝ) * t) with hd
   set d' : ℤ := round ((S' : ℝ) * t) with hd'
@@ -1302,8 +1122,7 @@ lemma edge_defect_zero {K : ℕ} {t δ : ℝ} (hδ : 0 < δ) (hKδ : (K : ℝ) *
       = (B : ℝ) * ((d' : ℝ) - (S' : ℝ) * t) - (A : ℝ) * ((d : ℝ) - (S : ℝ) * t) := by
     have hexp : (E : ℝ) = (B : ℝ) * (d' : ℝ) - (A : ℝ) * (d : ℝ) := by
       rw [hE]; push_cast; ring
-    have h2 : (B : ℝ) * ((S' : ℝ) * t) = (A : ℝ) * ((S : ℝ) * t) := by
-      rw [← mul_assoc, ← mul_assoc, ← hrelR]
+    have h2 : (B : ℝ) * ((S' : ℝ) * t) = (A : ℝ) * ((S : ℝ) * t) := by grind
     rw [hexp]; linarith [h2]
   have hSd : |(d : ℝ) - (S : ℝ) * t| ≤ δ := by rw [abs_sub_comm]; exact hS
   have hSd' : |(d' : ℝ) - (S' : ℝ) * t| ≤ δ := by rw [abs_sub_comm]; exact hS'
@@ -1319,17 +1138,11 @@ lemma edge_defect_zero {K : ℕ} {t δ : ℝ} (hδ : 0 < δ) (hKδ : (K : ℝ) *
     mul_le_mul_of_nonneg_left hu.1 hA0
   have hBδ : (B : ℝ) * δ ≤ (K : ℝ) * δ := mul_le_mul_of_nonneg_right hBR hδ.le
   have hAδ : (A : ℝ) * δ ≤ (K : ℝ) * δ := mul_le_mul_of_nonneg_right hAR hδ.le
-  have hEbound : |(E : ℝ)| ≤ 1 / 2 := by
-    rw [hid, abs_le]
-    constructor
-    · linarith [hB2, hA1, hBδ, hAδ, hKδ]
-    · linarith [hB1, hA2, hBδ, hAδ, hKδ]
+  have hEbound : |(E : ℝ)| ≤ 1 / 2 := by grind
   have hE1 : |(E : ℝ)| < 1 := lt_of_le_of_lt hEbound (by norm_num)
   have hE1' : ((|E| : ℤ) : ℝ) < 1 := by rw [Int.cast_abs]; exact hE1
   have hE1'' : |E| < 1 := by exact_mod_cast hE1'
-  have hE0 : E = 0 := by
-    have h := abs_lt.mp hE1''
-    omega
+  have hE0 : E = 0 := by grind
   have hfin : (B : ℤ) * d' - (A : ℤ) * d = 0 := by rw [← hE]; exact hE0
   linarith [hfin]
 
@@ -1343,12 +1156,10 @@ open scoped ENNReal
 
 namespace Erdos123Band
 
-set_option maxHeartbeats 1600000 in
 lemma round_nonneg_of_nonneg {y : ℝ} (hy : 0 ≤ y) : 0 ≤ round y := by
   rw [round_eq]
   exact Int.floor_nonneg.mpr (by linarith)
 
-set_option maxHeartbeats 1600000 in
 lemma round_le_nat {s : ℕ} {y : ℝ} (hy0 : 0 ≤ y) (hy : y < (s : ℝ)) : round y ≤ (s : ℤ) := by
   rw [round_eq]
   have h1 : y + 1 / 2 < (s : ℝ) + 1 / 2 := by linarith
@@ -1361,13 +1172,8 @@ lemma round_le_nat {s : ℕ} {y : ℝ} (hy0 : 0 ≤ y) (hy : y < (s : ℝ)) : ro
     norm_num
   omega
 
-set_option maxHeartbeats 1600000 in
-lemma abs_sub_le_abs_add_abs (u v : ℝ) : |u - v| ≤ |u| + |v| := by
-  calc |u - v| = |u + -v| := by ring_nf
-    _ ≤ |u| + |-v| := abs_add_le _ _
-    _ = |u| + |v| := by rw [abs_neg]
+lemma abs_sub_le_abs_add_abs (u v : ℝ) : |u - v| ≤ |u| + |v| := by grind
 
-set_option maxHeartbeats 1600000 in
 lemma choose_le_succ_pow (n : ℕ) : ∀ k, Nat.choose n k ≤ (n + 1) ^ k := by
   intro k
   induction k with
@@ -1386,61 +1192,48 @@ section LowEnergy
 
 variable {a b c : ℕ}
 
-set_option maxHeartbeats 1600000 in
 def rwS (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q : ℕ) : ℕ → ℕ :=
   fun i => wt a b c (Φ (rowV n q i))
 
-set_option maxHeartbeats 1600000 in
 def pwS (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q j : ℕ) : ℕ → ℕ :=
   fun s => wt a b c (Φ (pathV n q j s))
 
-set_option maxHeartbeats 1600000 in
 def rwA (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q : ℕ) : ℕ → ℕ :=
   fun i => edgeA a b c (Φ (rowV n q i)) (Φ (rowV n q (i + 1)))
 
-set_option maxHeartbeats 1600000 in
 def rwB (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q : ℕ) : ℕ → ℕ :=
   fun i => edgeA a b c (Φ (rowV n q (i + 1))) (Φ (rowV n q i))
 
-set_option maxHeartbeats 1600000 in
 def pwA (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q j : ℕ) : ℕ → ℕ :=
   fun s => edgeA a b c (Φ (pathV n q j s)) (Φ (pathV n q j (s + 1)))
 
-set_option maxHeartbeats 1600000 in
 def pwB (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q j : ℕ) : ℕ → ℕ :=
   fun s => edgeA a b c (Φ (pathV n q j (s + 1))) (Φ (pathV n q j s))
 
-set_option maxHeartbeats 1600000 in
 noncomputable def rdv (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q : ℕ) (t : ℝ) : ℕ → ℤ :=
   fun i => round ((rwS a b c n Φ q i : ℝ) * t)
 
-set_option maxHeartbeats 1600000 in
 noncomputable def pdv (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q j : ℕ) (t : ℝ) : ℕ → ℤ :=
   fun s => round ((pwS a b c n Φ q j s : ℝ) * t)
 
-set_option maxHeartbeats 1600000 in
 noncomputable def rdef (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q : ℕ) (t : ℝ) : ℕ → ℤ :=
   fun i => (rwB a b c n Φ q i : ℤ) * rdv a b c n Φ q t (i + 1)
     - (rwA a b c n Φ q i : ℤ) * rdv a b c n Φ q t i
 
-set_option maxHeartbeats 1600000 in
 noncomputable def pdef (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q j : ℕ) (t : ℝ) : ℕ → ℤ :=
   fun s => (pwB a b c n Φ q j s : ℤ) * pdv a b c n Φ q j t (s + 1)
     - (pwA a b c n Φ q j s : ℤ) * pdv a b c n Φ q j t s
 
 abbrev CodeT := ℕ × ℕ × Finset (ℕ × ℤ) × Finset (ℕ × ℤ)
 
-set_option maxHeartbeats 1600000 in
 noncomputable def DefCodes (n K B : ℕ) : Finset (Finset (ℕ × ℤ)) :=
   ((Finset.range (n + 1)) ×ˢ (Finset.Icc (-(K : ℤ)) (K : ℤ))).powerset.filter
     (fun S => S.card ≤ B)
 
-set_option maxHeartbeats 1600000 in
 noncomputable def Codes (n K B : ℕ) : Finset CodeT :=
   (Finset.range (n + 1)) ×ˢ ((Finset.range (n + 1)) ×ˢ
     ((DefCodes n K B) ×ˢ (DefCodes n K B)))
 
-set_option maxHeartbeats 1600000 in
 lemma DefCodes_card_le (n K B : ℕ) :
     (DefCodes n K B).card ≤ (B + 1) * ((n + 1) * (2 * K + 2)) ^ B := by
   classical
@@ -1477,7 +1270,6 @@ lemma DefCodes_card_le (n K B : ℕ) :
     _ = (B + 1) * ((n + 1) * (2 * K + 2)) ^ B := by
         rw [Finset.sum_const, Finset.card_range, smul_eq_mul]
 
-set_option maxHeartbeats 1600000 in
 lemma Codes_card_le (n K B : ℕ) :
     (Codes n K B).card ≤ (B + 1) ^ 2 * (2 * K + 2) ^ (2 * B) * (n + 1) ^ (2 * B + 2) := by
   have h1 : (Codes n K B).card
@@ -1499,7 +1291,6 @@ lemma Codes_card_le (n K B : ℕ) :
         rw [mul_pow]
         ring
 
-set_option maxHeartbeats 1600000 in
 def SCode (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (cd : CodeT) : Set ℝ :=
   {t | (∀ p ∈ cd.2.2.1, rdef a b c n Φ cd.1 t p.1 = p.2) ∧
        (∀ i, i < cd.1 → i ∉ cd.2.2.1.image Prod.fst → rdef a b c n Φ cd.1 t i = 0) ∧
@@ -1507,7 +1298,6 @@ def SCode (a b c n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (cd : C
        (∀ s, s < n - cd.1 → s ∉ cd.2.2.2.image Prod.fst →
          pdef a b c n Φ cd.1 cd.2.1 t s = 0)}
 
-set_option maxHeartbeats 1600000 in
 lemma SCode_defects_eq {n : ℕ} {Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ} {cd : CodeT} {t t' : ℝ}
     (ht : t ∈ SCode a b c n Φ cd) (ht' : t' ∈ SCode a b c n Φ cd) :
     (∀ i, i < cd.1 → rdef a b c n Φ cd.1 t i = rdef a b c n Φ cd.1 t' i) ∧
@@ -1517,28 +1307,14 @@ lemma SCode_defects_eq {n : ℕ} {Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ} 
   obtain ⟨hr1, hr2, hp1, hp2⟩ := ht
   obtain ⟨hr1', hr2', hp1', hp2'⟩ := ht'
   constructor
-  · intro i hi
-    by_cases hmem : i ∈ cd.2.2.1.image Prod.fst
-    · rw [Finset.mem_image] at hmem
-      obtain ⟨p, hp, hpi⟩ := hmem
-      rw [← hpi]
-      rw [hr1 p hp, hr1' p hp]
-    · rw [hr2 i hi hmem, hr2' i hi hmem]
-  · intro s hs
-    by_cases hmem : s ∈ cd.2.2.2.image Prod.fst
-    · rw [Finset.mem_image] at hmem
-      obtain ⟨p, hp, hpi⟩ := hmem
-      rw [← hpi]
-      rw [hp1 p hp, hp1' p hp]
-    · rw [hp2 s hs hmem, hp2' s hs hmem]
+  · grind
+  · grind
 
-set_option maxHeartbeats 1600000 in
 def arc3 (s₀ : ℕ) (ν : ℤ) (x : ℕ) : Set ℝ :=
   Set.Icc (((ν : ℝ) - s₀) / s₀ - 1 / (2 * x)) (((ν : ℝ) - s₀) / s₀ + 1 / (2 * x)) ∪
   (Set.Icc ((ν : ℝ) / s₀ - 1 / (2 * x)) ((ν : ℝ) / s₀ + 1 / (2 * x)) ∪
     Set.Icc (((ν : ℝ) + s₀) / s₀ - 1 / (2 * x)) (((ν : ℝ) + s₀) / s₀ + 1 / (2 * x)))
 
-set_option maxHeartbeats 1600000 in
 lemma arc3_volume (s₀ : ℕ) (ν : ℤ) (x : ℕ) :
     MeasureTheory.volume (arc3 s₀ ν x) ≤ ENNReal.ofReal (3 / (x : ℝ)) := by
   have hIcc : ∀ z : ℝ, MeasureTheory.volume
@@ -1560,8 +1336,7 @@ lemma arc3_volume (s₀ : ℕ) (ν : ℤ) (x : ℕ) :
         exact add_le_add le_rfl
           (MeasureTheory.measure_union_le (μ := (MeasureTheory.volume : MeasureTheory.Measure ℝ))
             _ _)
-    _ = ENNReal.ofReal (1 / x) + (ENNReal.ofReal (1 / x) + ENNReal.ofReal (1 / x)) := by
-        rw [hIcc, hIcc, hIcc]
+    _ = ENNReal.ofReal (1 / x) + (ENNReal.ofReal (1 / x) + ENNReal.ofReal (1 / x)) := by grind
     _ ≤ ENNReal.ofReal (3 / (x : ℝ)) := by
         rw [← ENNReal.ofReal_add (by positivity) (by positivity),
           ← ENNReal.ofReal_add (by positivity) (by positivity)]
@@ -1569,7 +1344,6 @@ lemma arc3_volume (s₀ : ℕ) (ν : ℤ) (x : ℕ) :
         apply le_of_eq
         ring
 
-set_option maxHeartbeats 1600000 in
 lemma mem_arc3 {s₀ x : ℕ} {ν ν' : ℤ} {t : ℝ} (hxs : x ≤ s₀) (hx : 1 ≤ x)
     (hnear : |(s₀ : ℝ) * t - (ν' : ℝ)| ≤ 1 / 2)
     (hcong : ν' = ν - s₀ ∨ ν' = ν ∨ ν' = ν + s₀) :
@@ -1595,10 +1369,7 @@ lemma mem_arc3 {s₀ x : ℕ} {ν ν' : ℤ} {t : ℝ} (hxs : x ≤ s₀) (hx : 
     calc |(s₀ : ℝ) * t - (ν' : ℝ)| / s₀ ≤ (1 / 2) / s₀ := e1
       _ ≤ (1 / 2) / x := e2
       _ = 1 / (2 * x) := by ring
-  have hmem : t ∈ Set.Icc ((ν' : ℝ) / s₀ - 1 / (2 * x)) ((ν' : ℝ) / s₀ + 1 / (2 * x)) := by
-    rw [Set.mem_Icc]
-    have := abs_le.mp hdist
-    constructor <;> linarith [this.1, this.2]
+  have hmem : t ∈ Set.Icc ((ν' : ℝ) / s₀ - 1 / (2 * x)) ((ν' : ℝ) / s₀ + 1 / (2 * x)) := by grind
   rcases hcong with h | h | h
   · left
     have hcast : (ν' : ℝ) = (ν : ℝ) - s₀ := by rw [h]; push_cast; ring
@@ -1610,7 +1381,6 @@ lemma mem_arc3 {s₀ x : ℕ} {ν ν' : ℤ} {t : ℝ} (hxs : x ≤ s₀) (hx : 
     have hcast : (ν' : ℝ) = (ν : ℝ) + s₀ := by rw [h]; push_cast; ring
     rwa [hcast] at hmem
 
-set_option maxHeartbeats 1600000 in
 lemma rdef_cast {n : ℕ} (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q : ℕ) (t : ℝ) (i : ℕ) :
     ((rdef a b c n Φ q t i : ℤ) : ℝ)
       = (rwB a b c n Φ q i : ℝ)
@@ -1625,7 +1395,6 @@ lemma rdef_cast {n : ℕ} (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q : �
   push_cast
   linear_combination (-t) * hrelR
 
-set_option maxHeartbeats 1600000 in
 lemma pdef_cast {n : ℕ} (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (q j : ℕ) (t : ℝ) (s : ℕ) :
     ((pdef a b c n Φ q j t s : ℤ) : ℝ)
       = (pwB a b c n Φ q j s : ℝ)
@@ -1672,25 +1441,20 @@ section Module_GBand
 
 namespace Erdos123Band
 
-set_option maxHeartbeats 1000000 in
 noncomputable def GBand (a b c p q x : ℕ) : Finset ℕ :=
   letI := Classical.decPred (fun s => s ∈ Smooth3 a b c ∧ x ≤ s ∧ q * s < p * x)
   (Finset.range (2 * p * x)).filter (fun s => s ∈ Smooth3 a b c ∧ x ≤ s ∧ q * s < p * x)
 
-set_option maxHeartbeats 1000000 in
 noncomputable def GS1 (a b c p q x : ℕ) : ℕ := (GBand a b c p q x).sum id
 
-set_option maxHeartbeats 1000000 in
 noncomputable def GS2 (a b c p q x : ℕ) : ℕ := (GBand a b c p q x).sum (fun s => s ^ 2)
 
-set_option maxHeartbeats 1000000 in
 theorem of_mem_GBand {a b c p q x s : ℕ} (h : s ∈ GBand a b c p q x) :
     s ∈ Smooth3 a b c ∧ x ≤ s ∧ q * s < p * x := by
   unfold GBand at h
   simp only [Finset.mem_filter, Finset.mem_range] at h
   exact h.2
 
-set_option maxHeartbeats 1000000 in
 theorem mem_GBand {a b c p q : ℕ} (hq : 0 < q) {x s : ℕ} :
     s ∈ GBand a b c p q x ↔ s ∈ Smooth3 a b c ∧ x ≤ s ∧ q * s < p * x := by
   unfold GBand
@@ -1702,19 +1466,15 @@ theorem mem_GBand {a b c p q : ℕ} (hq : 0 < q) {x s : ℕ} :
     refine ⟨?_, h⟩
     have hs : s ≤ q * s := Nat.le_mul_of_pos_left s hq
     have h1 : s < p * x := lt_of_le_of_lt hs h.2.2
-    have h2 : p * x ≤ 2 * p * x := by
-      have hp2 : p ≤ 2 * p := by omega
-      exact Nat.mul_le_mul_right x hp2
+    have h2 : p * x ≤ 2 * p * x := by grind
     exact lt_of_lt_of_le h1 h2
 
-set_option maxHeartbeats 1000000 in
 lemma gband_le {a b c p q x s : ℕ} (hq : 0 < q) (h : s ∈ GBand a b c p q x) :
     s ≤ p * x := by
   obtain ⟨-, -, hw⟩ := of_mem_GBand h
   have hs : s ≤ q * s := Nat.le_mul_of_pos_left s hq
   exact le_of_lt (lt_of_le_of_lt hs hw)
 
-set_option maxHeartbeats 1000000 in
 theorem smooth3_dvd_exponents {a b c : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
     (hco : PairwiseCoprime3 a b c) {k1 l1 m1 k2 l2 m2 : ℕ}
     (h : a ^ k1 * b ^ l1 * c ^ m1 ∣ a ^ k2 * b ^ l2 * c ^ m2) :
@@ -1743,7 +1503,6 @@ theorem smooth3_dvd_exponents {a b c : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 
   · exact key c a b hc hac.symm hbc.symm m1 m2 k2 l2
       (dvd_trans ⟨a ^ k1 * b ^ l1, by ring⟩ (h.trans ⟨1, by ring⟩))
 
-set_option maxHeartbeats 1000000 in
 theorem gband_primitive {a b c p q : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q)
     (hpd : p < q * min a (min b c)) (x : ℕ) :
@@ -1764,14 +1523,7 @@ theorem gband_primitive {a b c p q : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     have e3 : c ^ m2 = c ^ m1 * c ^ (m2 - m1) := by rw [← pow_add]; congr 1; omega
     rw [e1, e2, e3]; ring
 
-  have hgap : k1 < k2 ∨ l1 < l2 ∨ m1 < m2 := by
-    by_contra hcon
-    push_neg at hcon
-    obtain ⟨h1, h2, h3⟩ := hcon
-    have hk' : k1 = k2 := by omega
-    have hl' : l1 = l2 := by omega
-    have hm' : m1 = m2 := by omega
-    exact hne (by rw [hk', hl', hm'])
+  have hgap : k1 < k2 ∨ l1 < l2 ∨ m1 < m2 := by grind
   set d : ℕ := min a (min b c) with hd
   have hda : d ≤ a := min_le_left _ _
   have hdb : d ≤ b := le_trans (min_le_right _ _) (min_le_left _ _)
@@ -1810,10 +1562,7 @@ theorem gband_primitive {a b c p q : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
 
   set u : ℕ := a ^ k1 * b ^ l1 * c ^ m1 with hu'
   set v : ℕ := a ^ k2 * b ^ l2 * c ^ m2 with hv'
-  have hupos : 0 < u := by
-    rw [hu']
-    exact Nat.mul_pos (Nat.mul_pos (pow_pos (by omega) _) (pow_pos (by omega) _))
-      (pow_pos (by omega) _)
+  have hupos : 0 < u := by grind
   have h1 : p * x ≤ p * u := Nat.mul_le_mul_left p hux
   have h2 : p * u < q * d * u := by
     have hqd : p < q * d := by rw [hd]; exact hpd
@@ -1829,19 +1578,17 @@ theorem gband_primitive {a b c p q : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     _ < q * d * u := h2
     _ ≤ q * v := h3) (lt_irrefl _)
 
-set_option maxHeartbeats 1000000 in
 lemma geta_pos {p q : ℕ} (hq : 0 < q) (hqp : q < p) :
     (0 : ℝ) < Real.log p - Real.log q := by
   have h : Real.log q < Real.log p :=
     Real.log_lt_log (by exact_mod_cast hq) (by exact_mod_cast hqp)
   linarith
 
-set_option maxHeartbeats 1000000 in
 lemma geta_lt_log {p q d : ℕ} (hq : 0 < q) (hp : 0 < p) (hpd : p < q * d) :
     Real.log p - Real.log q < Real.log d := by
   have hd : 0 < d := by
     rcases Nat.eq_zero_or_pos d with h0 | h0
-    · rw [h0, Nat.mul_zero] at hpd; omega
+    · grind
     · exact h0
   have h1 : Real.log p < Real.log (q * d) :=
     Real.log_lt_log (by exact_mod_cast hp) (by exact_mod_cast hpd)
@@ -1850,7 +1597,6 @@ lemma geta_lt_log {p q d : ℕ} (hq : 0 < q) (hp : 0 < p) (hpd : p < q * d) :
   rw [h2] at h1
   linarith
 
-set_option maxHeartbeats 1000000 in
 theorem gexists_int_step {a b p q : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) (hb : 2 ≤ b)
     (hq : 0 < q) (hqp : q < p) (hpa : p < q * a) (hpb : p < q * b)
     (K : ℕ) (hK : 1 ≤ K) :
@@ -1892,8 +1638,7 @@ theorem gexists_int_step {a b p q : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) 
       nlinarith [hpos, mul_nonpos_of_nonpos_of_nonneg hmR hla.le,
         mul_nonpos_of_nonpos_of_nonneg hnR hlb.le]
     rcases lt_trichotomy m 0 with hm | hm | hm
-    · right; refine ⟨by omega, ?_⟩; by_contra hn; push_neg at hn
-      exact hnotnn ⟨by omega, by omega⟩
+    · grind
     · exfalso
       rcases le_or_gt n 0 with hn | hn
       · exact hnotnn ⟨by omega, hn⟩
@@ -1949,7 +1694,6 @@ theorem gexists_int_step {a b p q : ℕ} (hab : Nat.Coprime a b) (ha : 2 ≤ a) 
       rw [e1, e2]; nlinarith [hlt]
     exact key b a (-m).toNat n.toNat hb ha (by omega) (by omega) hgt hlt2
 
-set_option maxHeartbeats 1000000 in
 theorem gladder_count {a b c p q w z P Q K : ℕ}
     (hz : 2 ≤ z) (hq : 0 < q) (hP : 1 ≤ P) (hQ : 1 ≤ Q) (hK : 1 ≤ K)
     (hlt : z ^ P < w ^ Q) (hratio : q * (w ^ Q) ^ K < p * (z ^ P) ^ K)
@@ -2074,7 +1818,6 @@ theorem gladder_count {a b c p q w z P Q K : ℕ}
   have hcard := Finset.card_le_card_of_injOn (fun i => E N (J + i)) hmaps hinj
   rwa [Finset.card_range] at hcard
 
-set_option maxHeartbeats 1000000 in
 theorem gband_card_eventually_ge {a b c p q : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) (K : ℕ) :
@@ -2095,19 +1838,15 @@ theorem gband_card_eventually_ge {a b c p q : ℕ} (ha : 1 < a) (hb : 1 < b) (hc
     · exact ⟨j, i, 0, by ring⟩
   exact gladder_count hz hq hP hQ hK hlt hratio hmem
 
-set_option maxHeartbeats 1000000 in
 noncomputable def GQenergy (a b c p q x : ℕ) (t : ℝ) : ℝ :=
   ∑ s ∈ GBand a b c p q x, ((s : ℝ) * t - round ((s : ℝ) * t)) ^ 2
 
-set_option maxHeartbeats 1000000 in
 noncomputable def GchiBand (a b c p q x : ℕ) (t : ℝ) : ℝ :=
   ∏ s ∈ GBand a b c p q x, |Real.cos (Real.pi * ((s : ℝ) * t))|
 
-set_option maxHeartbeats 1000000 in
 lemma GQenergy_nonneg (a b c p q x : ℕ) (t : ℝ) : 0 ≤ GQenergy a b c p q x t :=
   Finset.sum_nonneg (fun s _ => sq_nonneg _)
 
-set_option maxHeartbeats 1000000 in
 lemma GQenergy_measurable (a b c p q x : ℕ) : Measurable (GQenergy a b c p q x) := by
   unfold GQenergy
   refine Finset.measurable_sum _ (fun s _ => ?_)
@@ -2116,7 +1855,6 @@ lemma GQenergy_measurable (a b c p q x : ℕ) : Measurable (GQenergy a b c p q x
     (measurable_of_countable _).comp (measurable_round_real.comp hst)
   exact (hst.sub hround).pow_const 2
 
-set_option maxHeartbeats 1000000 in
 lemma gexp_neg_two_Q_intervalIntegrable (a b c p q x : ℕ) (u v : ℝ) :
     IntervalIntegrable (fun t => Real.exp (-(2 * GQenergy a b c p q x t)))
       MeasureTheory.volume u v := by
@@ -2130,7 +1868,6 @@ lemma gexp_neg_two_Q_intervalIntegrable (a b c p q x : ℕ) (u v : ℝ) :
       ≤ Real.exp 0 := Real.exp_le_exp.mpr (by nlinarith [GQenergy_nonneg a b c p q x t])
     _ = 1 := Real.exp_zero
 
-set_option maxHeartbeats 1000000 in
 lemma gchi_le_exp_neg_two_Q (a b c p q x : ℕ) (t : ℝ) :
     GchiBand a b c p q x t ≤ Real.exp (-(2 * GQenergy a b c p q x t)) := by
   have hle : GchiBand a b c p q x t
@@ -2146,7 +1883,6 @@ lemma gchi_le_exp_neg_two_Q (a b c p q x : ℕ) (t : ℝ) :
   rw [Finset.sum_congr rfl hpt, ← Finset.mul_sum, GQenergy]
   ring
 
-set_option maxHeartbeats 1000000 in
 lemma gprod_one_add_e_eq (a b c p q x : ℕ) (t : ℝ) :
     (∏ s ∈ GBand a b c p q x, (1 + e ((s : ℝ) * t)))
       = 2 ^ (GBand a b c p q x).card
@@ -2164,7 +1900,6 @@ lemma gprod_one_add_e_eq (a b c p q x : ℕ) (t : ℝ) :
   simp only [id_eq]
   ring
 
-set_option maxHeartbeats 1000000 in
 lemma gintegrand_re (a b c p q x n : ℕ) (t : ℝ) :
     ((∏ s ∈ GBand a b c p q x, (1 + e ((s : ℝ) * t))) * e (-((n : ℝ) * t))).re
       = 2 ^ (GBand a b c p q x).card
@@ -2186,7 +1921,6 @@ lemma gintegrand_re (a b c p q x n : ℕ) (t : ℝ) :
   rw [show 2 * Real.pi * ((GS1 a b c p q x : ℝ) * t / 2 + -((n : ℝ) * t))
       = Real.pi * (((GS1 a b c p q x : ℝ) - 2 * (n : ℝ)) * t) by ring]
 
-set_option maxHeartbeats 1000000 in
 lemma gle_S1_of_card_pos {a b c p q x : ℕ} (h : 1 ≤ (GBand a b c p q x).card) :
     x ≤ GS1 a b c p q x := by
   obtain ⟨s, hs⟩ := Finset.card_pos.mp h
@@ -2194,7 +1928,6 @@ lemma gle_S1_of_card_pos {a b c p q x : ℕ} (h : 1 ≤ (GBand a b c p q x).card
     _ = id s := rfl
     _ ≤ GS1 a b c p q x := Finset.single_le_sum (fun i _ => Nat.zero_le (id i)) hs
 
-set_option maxHeartbeats 1000000 in
 lemma gS2_ge_card_sq (a b c p q x : ℕ) :
     (GBand a b c p q x).card * x ^ 2 ≤ GS2 a b c p q x := by
   have hstep : (GBand a b c p q x).card • (x ^ 2)
@@ -2204,7 +1937,6 @@ lemma gS2_ge_card_sq (a b c p q x : ℕ) :
     exact Nat.pow_le_pow_left (of_mem_GBand hs).2.1 2
   simpa [smul_eq_mul, GS2] using hstep
 
-set_option maxHeartbeats 1000000 in
 lemma gS2_upper {a b c p q : ℕ} (hq : 0 < q) (x : ℕ) :
     GS2 a b c p q x ≤ (GBand a b c p q x).card * (p * x) ^ 2 := by
   unfold GS2
@@ -2214,7 +1946,6 @@ lemma gS2_upper {a b c p q : ℕ} (hq : 0 < q) (x : ℕ) :
         exact Nat.pow_le_pow_left (gband_le hq hs) 2
     _ = (GBand a b c p q x).card * (p * x) ^ 2 := by rw [Finset.sum_const, smul_eq_mul]
 
-set_option maxHeartbeats 1000000 in
 lemma gS1_step_upper {a b c p q : ℕ} (hq : 0 < q) (x : ℕ) :
     GS1 a b c p q (x + 1) ≤ GS1 a b c p q x + p * p * (x + 1) := by
   classical
@@ -2273,7 +2004,6 @@ section ThreeRounding
 
 variable {a b c : ℕ}
 
-set_option maxHeartbeats 1000000 in
 theorem gthree_rounding (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
     (hco : PairwiseCoprime3 a b c) {η : ℝ} (hη : 0 < η)
     (hηα : η < Real.log a) (hηβ : η < Real.log b) (hηγ : η < Real.log c) :
@@ -2520,7 +2250,6 @@ section Dictionary
 
 variable {a b c p q : ℕ}
 
-set_option maxHeartbeats 1000000 in
 theorem mem_GBand_iff_slab (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
     (hq : 0 < q) (hp : 0 < p) {x : ℕ} (hx : 1 ≤ x) (k l m : ℕ) :
     a ^ k * b ^ l * c ^ m ∈ GBand a b c p q x ↔
@@ -2588,7 +2317,6 @@ section BandCount
 
 variable {a b c p q : ℕ}
 
-set_option maxHeartbeats 1000000 in
 theorem gband_card_le_sq (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hpc : p < q * c) (x : ℕ) :
     (GBand a b c p q x).card ≤ (Nat.log 2 (2 * p * x) + 1) ^ 2 := by
@@ -2724,10 +2452,9 @@ namespace Erdos123Band
 
 section GGridEmbedding
 
-set_option maxHeartbeats 1000000 in
-theorem ggrid_embedding {a b c p q : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
+theorem ggrid_embedding {a b c p q : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
-    (hpd : p < q * min a (min b c)) :
+    (hpd : p < q * min a (min b c)) (hc : 2 ≤ c := by omega) :
     ∃ c₀ C₀ : ℝ, ∃ D : ℕ, 0 < c₀ ∧ 0 < C₀ ∧ 1 ≤ D ∧ ∃ X₀ : ℕ, 2 ≤ X₀ ∧
       ∀ x : ℕ, X₀ ≤ x →
       ∃ n : ℕ, ∃ Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ,
@@ -3171,7 +2898,6 @@ theorem ggrid_embedding {a b c p q : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 
 
 end GGridEmbedding
 
-set_option maxHeartbeats 1000000 in
 theorem gband_card_ge_sq (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -3180,7 +2906,7 @@ theorem gband_card_ge_sq (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c
   classical
   obtain ⟨c₀, C₀, D, hc₀, hC₀, hD1, X₀g, hX₀g2, hgrid⟩ :=
     ggrid_embedding (a := a) (b := b) (c := c) (p := p) (q := q)
-      (by omega) (by omega) (by omega) hco hq hqp hpd
+      (by omega) (by omega) hco hq hqp hpd
   refine ⟨c₀ ^ 2 / 36, div_pos (pow_pos hc₀ 2) (by norm_num),
     max X₀g ⌈Real.exp (96 / c₀)⌉₊, fun x hx => ?_⟩
   have hxg : X₀g ≤ x := le_trans (le_max_left _ _) hx
@@ -3259,7 +2985,6 @@ section Module_GRigidity
 
 namespace Erdos123Band
 
-set_option maxHeartbeats 1000000 in
 lemma gbadF_card_le (a b c p q x n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ) (t δ : ℝ)
     (hδ : 0 < δ)
     (hband : ∀ v ∈ Tri n, wt a b c (Φ v) ∈ GBand a b c p q x)
@@ -3305,7 +3030,6 @@ lemma gbadF_card_le (a b c p q x n : ℕ) (Φ : ℕ × ℕ × ℕ → ℕ × ℕ
     _ ≤ ∑ s ∈ G, ((s : ℝ) * t - round ((s : ℝ) * t)) ^ 2 := h1
     _ ≤ GQenergy a b c p q x t := h2
 
-set_option maxHeartbeats 1000000 in
 theorem gvery_low (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -3317,7 +3041,7 @@ theorem gvery_low (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
   have hc1 : 1 ≤ c := by omega
   obtain ⟨c₀, C₀, D, hc₀, -, hD1, X₀g, -, hgrid⟩ :=
     ggrid_embedding (a := a) (b := b) (c := c) (p := p) (q := q)
-      (by omega) (by omega) (by omega) hco hq hqp hpd
+      (by omega) (by omega) hco hq hqp hpd
 
   set K : ℕ := (a * b * c) ^ D with hKdef
   have habc8 : 8 ≤ a * b * c := by
@@ -3458,10 +3182,10 @@ theorem gvery_low (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     lt_of_lt_of_le hx0 (hpS_ge s hs)
 
   have hrB : ∀ i, i < q' → 0 < edgeA a b c (Φ (rowV n q' (i + 1))) (Φ (rowV n q' i)) :=
-    fun i _ => edgeA_pos (by omega) (by omega) (by omega) _ _
+    fun i _ => edgeA_pos (by omega) (by omega) _ _
   have hpB : ∀ s, s < n - q' →
       0 < edgeA a b c (Φ (pathV n q' j (s + 1))) (Φ (pathV n q' j s)) :=
-    fun s _ => edgeA_pos (by omega) (by omega) (by omega) _ _
+    fun s _ => edgeA_pos (by omega) (by omega) _ _
   have hrrel : ∀ i, i < q' →
       edgeA a b c (Φ (rowV n q' i)) (Φ (rowV n q' (i + 1))) * wt a b c (Φ (rowV n q' i))
         = edgeA a b c (Φ (rowV n q' (i + 1))) (Φ (rowV n q' i))
@@ -3480,13 +3204,11 @@ theorem gvery_low (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
         = (edgeA a b c (Φ (rowV n q' i)) (Φ (rowV n q' (i + 1))) : ℤ)
           * round ((wt a b c (Φ (rowV n q' i)) : ℝ) * t) := by
     intro i hi
-    have hm1 : rowV n q' i ∈ Tri n := rowV_mem_Tri hn48 hq' (by omega)
-    have hm2 : rowV n q' (i + 1) ∈ Tri n := rowV_mem_Tri hn48 hq' (by omega)
-    obtain ⟨j1, j2, j3, j4, j5, j6⟩ := hjump _ hm1 _ hm2 (rowV_adjacent (by omega))
+    have hm1 : rowV n q' i ∈ Tri n := rowV_mem_Tri hn48 hq'
+    have hm2 : rowV n q' (i + 1) ∈ Tri n := rowV_mem_Tri hn48 hq'
+    obtain ⟨j1, j2, j3, j4, j5, j6⟩ := hjump _ hm1 _ hm2 (rowV_adjacent)
     exact edge_defect_zero hδpos hKδ
       (edgeA_mul_wt a b c (Φ (rowV n q' i)) (Φ (rowV n q' (i + 1))))
-      (by rw [hKdef]; exact edgeA_le ha1 hb1 hc1 j2 j4 j6)
-      (by rw [hKdef]; exact edgeA_le ha1 hb1 hc1 j1 j3 j5)
       (hrowGood i (by omega)) (hrowGood (i + 1) (by omega))
   have hpd' : ∀ s, s < n - q' →
       (edgeA a b c (Φ (pathV n q' j (s + 1))) (Φ (pathV n q' j s)) : ℤ)
@@ -3494,13 +3216,11 @@ theorem gvery_low (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
         = (edgeA a b c (Φ (pathV n q' j s)) (Φ (pathV n q' j (s + 1))) : ℤ)
           * round ((wt a b c (Φ (pathV n q' j s)) : ℝ) * t) := by
     intro s hs
-    have hm1 : pathV n q' j s ∈ Tri n := pathV_mem_Tri hn48 hq' hj (by omega)
-    have hm2 : pathV n q' j (s + 1) ∈ Tri n := pathV_mem_Tri hn48 hq' hj (by omega)
-    obtain ⟨j1, j2, j3, j4, j5, j6⟩ := hjump _ hm1 _ hm2 (pathV_adjacent hjq (by omega))
+    have hm1 : pathV n q' j s ∈ Tri n := pathV_mem_Tri hn48 hq' hj
+    have hm2 : pathV n q' j (s + 1) ∈ Tri n := pathV_mem_Tri hn48 hq' hj
+    obtain ⟨j1, j2, j3, j4, j5, j6⟩ := hjump _ hm1 _ hm2 (pathV_adjacent hjq)
     exact edge_defect_zero hδpos hKδ
       (edgeA_mul_wt a b c (Φ (pathV n q' j s)) (Φ (pathV n q' j (s + 1))))
-      (by rw [hKdef]; exact edgeA_le ha1 hb1 hc1 j2 j4 j6)
-      (by rw [hKdef]; exact edgeA_le ha1 hb1 hc1 j1 j3 j5)
       (hpathGood s (by omega)) (hpathGood (s + 1) (by omega))
 
   have hjunc_s : wt a b c (Φ (pathV n q' j 0)) = wt a b c (Φ (rowV n q' (q' - j))) := by
@@ -3578,7 +3298,6 @@ namespace Erdos123Band
 
 open Real MeasureTheory
 
-set_option maxHeartbeats 1000000 in
 theorem gS4_le {a b c p q : ℕ} (hq : 0 < q) (x : ℕ) :
     (∑ s ∈ GBand a b c p q x, (s : ℝ) ^ 4) ≤ ((p : ℝ) * (x : ℝ)) ^ 2 * (GS2 a b c p q x : ℝ) := by
   have hGS2 : (GS2 a b c p q x : ℝ) = ∑ s ∈ GBand a b c p q x, (s : ℝ) ^ 2 := by
@@ -3597,13 +3316,11 @@ theorem gS4_le {a b c p q : ℕ} (hq : 0 < q) (x : ℕ) :
     _ ≤ ((p : ℝ) * (x : ℝ)) ^ 2 * (s : ℝ) ^ 2 :=
         mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
 
-set_option maxHeartbeats 1000000 in
 theorem gsum_sq_band (a b c p q x : ℕ) (t : ℝ) :
     (∑ s ∈ GBand a b c p q x, ((s : ℝ) * t) ^ 2) = (GS2 a b c p q x : ℝ) * t ^ 2 := by
   rw [GS2, Nat.cast_sum, Finset.sum_mul]
   exact Finset.sum_congr rfl (fun s _ => by push_cast; ring)
 
-set_option maxHeartbeats 1000000 in
 lemma gintegrand_reflect (a b c p q x n : ℕ) (u : ℝ) :
     (∏ s ∈ GBand a b c p q x, (1 + e ((s : ℝ) * (1 - u)))) * e (-((n : ℝ) * (1 - u)))
       = (starRingEnd ℂ)
@@ -3619,7 +3336,6 @@ lemma gintegrand_reflect (a b c p q x n : ℕ) (u : ℝ) :
     rw [show -((n : ℝ) * (1 - u)) = ((-(n : ℤ) : ℤ) : ℝ) + (n : ℝ) * u by push_cast; ring,
       e_add, e_int, one_mul, neg_neg]
 
-set_option maxHeartbeats 1000000 in
 theorem gintegrand_re_reflect (a b c p q x n : ℕ) (u : ℝ) :
     (∏ s ∈ GBand a b c p q x, Real.cos (Real.pi * ((s : ℝ) * (1 - u))))
         * Real.cos (Real.pi * (((GS1 a b c p q x : ℝ) - 2 * (n : ℝ)) * (1 - u)))
@@ -3634,7 +3350,6 @@ theorem gintegrand_re_reflect (a b c p q x n : ℕ) (u : ℝ) :
   rw [mul_assoc, mul_assoc] at hkey
   exact mul_left_cancel₀ (ne_of_gt hpow) hkey
 
-set_option maxHeartbeats 1000000 in
 lemma gfold_half (F : ℝ → ℝ) (hcont : Continuous F) (hsymm : ∀ u : ℝ, F (1 - u) = F u) :
     (∫ t in (0:ℝ)..1, F t) = 2 * ∫ t in (0:ℝ)..(1/2), F t := by
   have hsplit : (∫ t in (0:ℝ)..1, F t)
@@ -3650,7 +3365,6 @@ lemma gfold_half (F : ℝ → ℝ) (hcont : Continuous F) (hsymm : ∀ u : ℝ, 
     exact intervalIntegral.integral_congr (fun u _ => hsymm u)
   rw [hsplit, hmirror]; ring
 
-set_option maxHeartbeats 1000000 in
 theorem gsplit_half (a b c p q x n : ℕ) :
     (∫ t in (0:ℝ)..1, (∏ s ∈ GBand a b c p q x, Real.cos (Real.pi * ((s : ℝ) * t)))
         * Real.cos (Real.pi * (((GS1 a b c p q x : ℝ) - 2 * (n : ℝ)) * t)))
@@ -3663,7 +3377,6 @@ theorem gsplit_half (a b c p q x n : ℕ) :
     (by fun_prop)
     (gintegrand_re_reflect a b c p q x n)
 
-set_option maxHeartbeats 1000000 in
 lemma gnatLog2_le_real (m : ℕ) (hm : 1 ≤ m) :
     (Nat.log 2 m : ℝ) ≤ Real.log m / Real.log 2 := by
   have hmR : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
@@ -3677,7 +3390,6 @@ lemma gnatLog2_le_real (m : ℕ) (hm : 1 ≤ m) :
   rw [le_div_iff₀ (Real.log_pos (by norm_num))]
   linarith
 
-set_option maxHeartbeats 1000000 in
 theorem gV_upper (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -3741,7 +3453,6 @@ theorem gV_upper (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
         mul_le_mul_of_nonneg_right hK4 (by positivity)
     _ = 4 * (p : ℝ) * (x : ℝ) * Real.log x := by ring
 
-set_option maxHeartbeats 1000000 in
 theorem gV_lower (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -3788,7 +3499,6 @@ section GLowEnergy
 
 variable {a b c : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem gchain_diff_dvd (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
     (hco : PairwiseCoprime3 a b c)
     {n : ℕ} (Φ : ℕ × ℕ × ℕ → ℕ × ℕ × ℕ)
@@ -3819,10 +3529,10 @@ theorem gchain_diff_dvd (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
 
   have hrB : ∀ i, i < q → 0 < rwB a b c n Φ q i := by
     intro i _
-    exact edgeA_pos ha0 hb0 hc0 _ _
+    exact edgeA_pos ha0 hb0 _ _ hc0
   have hpB : ∀ s, s < n - q → 0 < pwB a b c n Φ q j s := by
     intro s _
-    exact edgeA_pos ha0 hb0 hc0 _ _
+    exact edgeA_pos ha0 hb0 _ _ hc0
 
   have hrrel : ∀ i, i < q →
       rwA a b c n Φ q i * rwS a b c n Φ q i
@@ -3864,7 +3574,7 @@ theorem gchain_diff_dvd (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
     simp only [rowV, Nat.sub_self]
   have hpathP : pathV n q j (n - q) = (q - j + (n - q), j, (0 : ℕ)) := by
     simp only [pathV, Nat.sub_self]
-  have hmem0 : rowV n q 0 ∈ Tri n := rowV_mem_Tri hn hq (by omega)
+  have hmem0 : rowV n q 0 ∈ Tri n := rowV_mem_Tri hn hq
   have hmemq : rowV n q q ∈ Tri n := rowV_mem_Tri hn hq (le_refl q)
   have hmemP : pathV n q j (n - q) ∈ Tri n := pathV_mem_Tri hn hq hj (le_refl _)
   have hface0 := (hface _ hmem0).1
@@ -3900,7 +3610,6 @@ end GLowEnergy
 
 section GLowEnergyMeasure
 
-set_option maxHeartbeats 4000000 in
 theorem glow_energy_measure (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -3913,7 +3622,7 @@ theorem glow_energy_measure (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 
   have hb2 : 2 ≤ b := hb
   have hc2 : 2 ≤ c := hc
   obtain ⟨c₀, C₀, D, hc₀, hC₀, hD1, X₀g, hX₀g2, hgrid⟩ :=
-    ggrid_embedding (a := a) (b := b) (c := c) (p := p) (q := q) ha2 hb2 hc2 hco hq hqp hpd
+    ggrid_embedding (a := a) (b := b) (c := c) (p := p) (q := q) ha2 hb2 hco hq hqp hpd hc2
   set K : ℕ := (a * b * c) ^ D with hKdef
   have habc8 : 8 ≤ a * b * c := by
     calc 8 = 2 * 2 * 2 := by norm_num
@@ -4049,24 +3758,24 @@ theorem glow_energy_measure (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 
       intro i hi
       have hv := rowV_mem_Tri (n := n) hn48 hu (by omega : i ≤ u)
       have hw := rowV_mem_Tri (n := n) hn48 hu (by omega : i + 1 ≤ u)
-      have hadj := rowV_adjacent (n := n) (q := u) (i := i) (by omega)
+      have hadj := rowV_adjacent (n := n) (q := u) (i := i)
       have hj6 := hjump _ hv _ hw hadj
       constructor
-      · exact edgeA_le (by omega) (by omega) (by omega) hj6.2.1
+      · exact edgeA_le (by omega) (by omega) hj6.2.1
           hj6.2.2.2.1 hj6.2.2.2.2.2 |>.trans_eq hKdef.symm
-      · exact edgeA_le (by omega) (by omega) (by omega) hj6.1
+      · exact edgeA_le (by omega) (by omega) hj6.1
           hj6.2.2.1 hj6.2.2.2.2.1 |>.trans_eq hKdef.symm
     have hpath_coeff : ∀ s, s < n - u →
         pwA a b c n Φ u j s ≤ K ∧ pwB a b c n Φ u j s ≤ K := by
       intro s hs
       have hv := pathV_mem_Tri (n := n) hn48 hu hj (by omega : s ≤ n - u)
       have hw := pathV_mem_Tri (n := n) hn48 hu hj (by omega : s + 1 ≤ n - u)
-      have hadj := pathV_adjacent (n := n) (q := u) (j := j) (s := s) (by omega) (by omega)
+      have hadj := pathV_adjacent (n := n) (q := u) (j := j) (s := s) (by omega)
       have hj6 := hjump _ hv _ hw hadj
       constructor
-      · exact edgeA_le (by omega) (by omega) (by omega) hj6.2.1
+      · exact edgeA_le (by omega) (by omega) hj6.2.1
           hj6.2.2.2.1 hj6.2.2.2.2.2 |>.trans_eq hKdef.symm
-      · exact edgeA_le (by omega) (by omega) (by omega) hj6.1
+      · exact edgeA_le (by omega) (by omega) hj6.1
           hj6.2.2.1 hj6.2.2.2.2.1 |>.trans_eq hKdef.symm
 
     have hrdef_le : ∀ i, i < u → rdef a b c n Φ u t i ∈ Finset.Icc (-(K : ℤ)) (K : ℤ) := by
@@ -4609,7 +4318,6 @@ namespace Erdos123Band
 
 noncomputable section
 
-set_option maxHeartbeats 4000000 in
 theorem gaussian_integrable_scaled {A : ℝ} (hA : 0 < A) (y : ℝ) :
     MeasureTheory.Integrable (fun u : ℝ => Real.exp (-(A * u ^ 2)) * Real.cos (y * u)) := by
   have hg : Integrable (fun u : ℝ => Real.exp (-(A * u ^ 2))) := by
@@ -4620,7 +4328,6 @@ theorem gaussian_integrable_scaled {A : ℝ} (hA : 0 < A) (y : ℝ) :
   · refine Filter.Eventually.of_forall (fun u => ?_)
     simpa using Real.abs_cos_le_one (y * u)
 
-set_option maxHeartbeats 4000000 in
 theorem gaussian_ft_scaled {A : ℝ} (hA : 0 < A) (y : ℝ) :
     (∫ u : ℝ, Real.exp (-(A * u ^ 2)) * Real.cos (y * u))
       = Real.sqrt (Real.pi / A) * Real.exp (-(y ^ 2 / (4 * A))) := by
@@ -4670,7 +4377,6 @@ theorem gaussian_ft_scaled {A : ℝ} (hA : 0 < A) (y : ℝ) :
       ← Complex.ofReal_cpow (by positivity), ← Complex.ofReal_mul, ← Real.sqrt_eq_rpow]
   rw [← hlhs, hFT, hrhs, Complex.ofReal_re]
 
-set_option maxHeartbeats 4000000 in
 theorem gauss_tail_Ioi {A T : ℝ} (hA : 0 < A) (hT : 0 < T) :
     (∫ u in Set.Ioi T, Real.exp (-(A * u ^ 2))) ≤ Real.exp (-(A * T ^ 2)) / (A * T) := by
   have hAT : -(A * T) < 0 := by nlinarith
@@ -4692,7 +4398,6 @@ theorem gauss_tail_Ioi {A T : ℝ} (hA : 0 < A) (hT : 0 < T) :
   refine hmono.trans_eq ?_
   rw [show -(A * T) * T = -(A * T ^ 2) by ring, neg_div_neg_eq]
 
-set_option maxHeartbeats 4000000 in
 theorem gauss_osc_tail_Ioi {A T : ℝ} (hA : 0 < A) (hT : 0 < T) (y : ℝ) :
     |∫ u in Set.Ioi T, Real.exp (-(A * u ^ 2)) * Real.cos (y * u)|
       ≤ Real.exp (-(A * T ^ 2)) / (A * T) := by
@@ -4730,13 +4435,10 @@ namespace Erdos123Band
 
 noncomputable section
 
-set_option maxHeartbeats 1000000 in
 noncomputable def gT (x : ℕ) : ℝ := Real.sqrt (Real.sqrt (Real.log x))
 
-set_option maxHeartbeats 1000000 in
 noncomputable def gt₁ (a b c p q x : ℕ) : ℝ := gT x / Real.sqrt (GS2 a b c p q x)
 
-set_option maxHeartbeats 1000000 in
 lemma gauss_half_line {A : ℝ} (hA : 0 < A) (y : ℝ) :
     (∫ u in Set.Ioi (0 : ℝ), Real.exp (-(A * u ^ 2)) * Real.cos (y * u))
       = Real.sqrt (Real.pi / A) * Real.exp (-(y ^ 2 / (4 * A))) / 2 := by
@@ -4756,7 +4458,6 @@ lemma gauss_half_line {A : ℝ} (hA : 0 < A) (y : ℝ) :
     gaussian_ft_scaled hA y] at hcomp
   linarith
 
-set_option maxHeartbeats 1000000 in
 lemma gprincipal_abstract {φ : ℝ → ℝ} {V θ T E : ℝ}
     (hφ : Continuous φ) (hV : 0 < V) (hT : 0 < T) (hθ : θ ^ 2 ≤ V ^ 2) (hE : 0 ≤ E)
     (hb : ∀ t ∈ Set.Icc (0 : ℝ) (T / V),
@@ -4854,17 +4555,14 @@ lemma gprincipal_abstract {φ : ℝ → ℝ} {V θ T E : ℝ}
   have hA2 := abs_le.mp htail
   linarith [hmain, hA1.1, hA2.2]
 
-set_option maxHeartbeats 1000000 in
 lemma gT_nonneg (x : ℕ) : 0 ≤ gT x := Real.sqrt_nonneg _
 
-set_option maxHeartbeats 1000000 in
 lemma gT_pow_four {x : ℕ} (hx : 1 ≤ x) : gT x ^ 4 = Real.log x := by
   have hL : 0 ≤ Real.log x := Real.log_nonneg (by exact_mod_cast hx)
   simp only [gT]
   rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt (Real.sqrt_nonneg _),
     Real.sq_sqrt hL]
 
-set_option maxHeartbeats 1000000 in
 lemma gT_eventually_ge (M : ℝ) : ∃ X₀ : ℕ, ∀ x : ℕ, X₀ ≤ x → M ≤ gT x := by
   by_cases hM : M ≤ 0
   · exact ⟨0, fun x _ => hM.trans (gT_nonneg x)⟩
@@ -4885,7 +4583,6 @@ lemma gT_eventually_ge (M : ℝ) : ∃ X₀ : ℕ, ∀ x : ℕ, X₀ ≤ x → M
   calc M = Real.sqrt (M ^ 2) := (Real.sqrt_sq hM.le).symm
     _ ≤ Real.sqrt (Real.sqrt (Real.log x)) := Real.sqrt_le_sqrt h1
 
-set_option maxHeartbeats 1000000 in
 lemma gauss_const_ge : (23 / 100 : ℝ) ≤ Real.sqrt (2 / Real.pi) * Real.exp (-(1 / 2)) / 2 := by
   have hpi : Real.pi < 3.15 := Real.pi_lt_d2
   have hs : (79 / 100 : ℝ) ≤ Real.sqrt (2 / Real.pi) := by
@@ -4908,7 +4605,6 @@ lemma gauss_const_ge : (23 / 100 : ℝ) ≤ Real.sqrt (2 / Real.pi) * Real.exp (
     mul_le_mul hs he (by norm_num) (Real.sqrt_nonneg _)
   linarith
 
-set_option maxHeartbeats 1000000 in
 lemma exp_neg_four_le : Real.exp (-4 : ℝ) ≤ 1 / 16 := by
   have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have e2 : Real.exp (1 : ℝ) * Real.exp (1 : ℝ) = Real.exp 2 := by
@@ -4921,7 +4617,6 @@ lemma exp_neg_four_le : Real.exp (-4 : ℝ) ≤ 1 / 16 := by
     rw [← Real.exp_add]; norm_num
   nlinarith [hmul, h4, Real.exp_pos (-4 : ℝ), Real.exp_pos (4 : ℝ)]
 
-set_option maxHeartbeats 1000000 in
 theorem gprincipal_lower (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -5120,7 +4815,6 @@ namespace Erdos123Band
 
 noncomputable section
 
-set_option maxHeartbeats 1000000 in
 lemma gnarrow_ratio {a b c p q : ℕ} (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) (hd2 : 2 ≤ min a (min b c)) :
     ∃ p' q' : ℕ, 0 < q' ∧ q' < p' ∧ p' < q' * min a (min b c) ∧ 2 * p' ≤ 3 * q' ∧
@@ -5143,7 +4837,6 @@ lemma gnarrow_ratio {a b c p q : ℕ} (hq : 0 < q) (hqp : q < p)
           _ = 2 * (p * x) := by ring
       omega
 
-set_option maxHeartbeats 1000000 in
 lemma gband_lt_two_mul {a b c p' q' x s : ℕ} (hq' : 0 < q') (hnarrow : 2 * p' ≤ 3 * q')
     (hs : s ∈ GBand a b c p' q' x) : 2 * s < 3 * x := by
   obtain ⟨-, -, hw⟩ := of_mem_GBand hs
@@ -5155,7 +4848,6 @@ lemma gband_lt_two_mul {a b c p' q' x s : ℕ} (hq' : 0 < q') (hnarrow : 2 * p' 
       _ = q' * (3 * x) := by ring
   exact lt_of_mul_lt_mul_left h1 (Nat.zero_le _)
 
-set_option maxHeartbeats 1000000 in
 lemma gband_lt_d_mul {a b c p q x s : ℕ} (hq : 0 < q) (hpd : p < q * min a (min b c))
     (hs : s ∈ GBand a b c p q x) : s < min a (min b c) * x := by
   obtain ⟨-, -, hw⟩ := of_mem_GBand hs
@@ -5165,7 +4857,6 @@ lemma gband_lt_d_mul {a b c p q x s : ℕ} (hq : 0 < q) (hpd : p < q * min a (mi
       _ = q * (min a (min b c) * x) := by ring
   exact lt_of_mul_lt_mul_left h1 (Nat.zero_le _)
 
-set_option maxHeartbeats 1000000 in
 theorem gvery_low_sharp (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -5272,11 +4963,8 @@ theorem gvery_low_sharp (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     rw [div_pow]
     rw [le_div_iff₀ (by positivity)]
     nlinarith
-  rcases abs_cases u with ⟨he, hnn⟩ | ⟨he, hnn⟩
-  · rw [he]; nlinarith [hu2, div_pos hδpos hxpos]
-  · rw [he]; nlinarith [hu2, div_pos hδpos hxpos]
+  rcases abs_cases u with ⟨he, hnn⟩ | ⟨he, hnn⟩ <;> (rw [he]; nlinarith [hu2, div_pos hδpos hxpos])
 
-set_option maxHeartbeats 1000000 in
 lemma gexp_integral_le_on (a b c p q x : ℕ) {κ₀ Mbound : ℝ} {S : Set ℝ}
     (hSm : MeasurableSet S) (hSsub : S ⊆ Set.Ioc (0 : ℝ) 1)
     (hfloor : ∀ t ∈ S, κ₀ * Real.log x ≤ GQenergy a b c p q x t)
@@ -5328,7 +5016,6 @@ lemma gexp_integral_le_on (a b c p q x : ℕ) {κ₀ Mbound : ℝ} {S : Set ℝ}
           ENNReal.toReal_mono hvolIoc.ne (measure_mono (Set.diff_subset.trans hSsub))
       _ = 1 := by rw [Real.volume_Ioc]; simp
 
-set_option maxHeartbeats 1000000 in
 lemma gQenergy_eq_of_small {a b c p q x : ℕ} (hq : 0 < q) (hpd : p < q * min a (min b c))
     {t : ℝ} (ht0 : 0 ≤ t) (hsmall : ((min a (min b c) : ℕ) : ℝ) * (x : ℝ) * t ≤ 1 / 4) :
     GQenergy a b c p q x t = (GS2 a b c p q x : ℝ) * t ^ 2 := by
@@ -5348,7 +5035,6 @@ lemma gQenergy_eq_of_small {a b c p q x : ℕ} (hq : 0 < q) (hpd : p < q * min a
   rw [hround]
   push_cast; ring
 
-set_option maxHeartbeats 1000000 in
 lemma gintegrand_abs_le (a b c p q x n : ℕ) (t : ℝ) :
     |(∏ s ∈ GBand a b c p q x, Real.cos (Real.pi * ((s : ℝ) * t)))
         * Real.cos (Real.pi * (((GS1 a b c p q x : ℝ) - 2 * (n : ℝ)) * t))|
@@ -5357,13 +5043,11 @@ lemma gintegrand_abs_le (a b c p q x n : ℕ) (t : ℝ) :
   rw [GchiBand, ← Finset.abs_prod, abs_mul]
   exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)
 
-set_option maxHeartbeats 1000000 in
 lemma gintegrand_continuous (a b c p q x n : ℕ) :
     Continuous (fun t : ℝ => (∏ s ∈ GBand a b c p q x, Real.cos (Real.pi * ((s : ℝ) * t)))
       * Real.cos (Real.pi * (((GS1 a b c p q x : ℝ) - 2 * (n : ℝ)) * t))) := by
   fun_prop
 
-set_option maxHeartbeats 1000000 in
 lemma gintermediate_upper (a b c p q : ℕ) (hq : 0 < q) (hpd : p < q * min a (min b c))
     {δ : ℝ} (hδ : 0 < δ) (hδd : δ * ((min a (min b c) : ℕ) : ℝ) ≤ 1 / 8)
     (x : ℕ) (hx : 0 < x) {F : ℝ → ℝ} (hFcont : Continuous F)
@@ -5441,7 +5125,6 @@ lemma gintermediate_upper (a b c p q : ℕ) (hq : 0 < q) (hpd : p < q * min a (m
     nlinarith [mul_le_mul_of_nonneg_left h5 (show (0 : ℝ) ≤ 2 * V by linarith)]
   linarith [hstep1, hstep2, hstep3, hstep4, hfin]
 
-set_option maxHeartbeats 1000000 in
 lemma gminor_upper (a b c p q : ℕ) {κ₀ δ : ℝ} {C₄ : ℕ} (x : ℕ) (hx1 : 1 ≤ x)
     (hδ : 0 < δ) (hδ16 : δ ≤ 1 / 16) (hL1 : (1 : ℝ) ≤ Real.log x)
     {F : ℝ → ℝ} (hFcont : Continuous F)
@@ -5509,7 +5192,6 @@ lemma gminor_upper (a b c p q : ℕ) {κ₀ δ : ℝ} {C₄ : ℕ} (x : ℕ) (hx
   rw [← intervalIntegral.integral_of_le ht₂half] at hmain
   linarith [hstep1, hstep2, hmain, hnum]
 
-set_option maxHeartbeats 1000000 in
 theorem gtail_upper (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -5646,15 +5328,6 @@ theorem gtail_upper (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     ring
   linarith [hA, hB, hsum]
 
-example : ∀ (a b c p q : ℕ), 1 < a → 1 < b → 1 < c →
-    PairwiseCoprime3 a b c → 0 < q → q < p →
-    p < q * min a (min b c) →
-    ∃ X₀ : ℕ, ∀ x : ℕ, X₀ ≤ x → ∀ n : ℕ,
-      |∫ t in (gt₁ a b c p q x)..(1 / 2),
-          (∏ s ∈ GBand a b c p q x, Real.cos (Real.pi * ((s : ℝ) * t)))
-            * Real.cos (Real.pi * (((GS1 a b c p q x : ℝ) - 2 * (n : ℝ)) * t))|
-        ≤ 1 / (10 * Real.sqrt (GS2 a b c p q x)) := @gtail_upper
-
 end
 
 end Erdos123Band
@@ -5666,7 +5339,6 @@ namespace Erdos123Band
 
 open MeasureTheory
 
-set_option maxHeartbeats 1000000 in
 theorem gcount_eq_integral (a b c p q x n : ℕ) :
     ((((GBand a b c p q x).powerset.filter (fun T => ∑ s ∈ T, s = n)).card : ℕ) : ℝ)
       = 2 ^ (GBand a b c p q x).card
@@ -5706,7 +5378,6 @@ theorem gcount_eq_integral (a b c p q x n : ℕ) :
   rw [intervalIntegral.integral_of_le (by norm_num : (0:ℝ) ≤ 1)]
   exact h2.symm
 
-set_option maxHeartbeats 1000000 in
 theorem glclt_coverage (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -5781,7 +5452,6 @@ section Module_GMain
 
 namespace Erdos123Band
 
-set_option maxHeartbeats 1000000 in
 theorem gsweep {a b c p q : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) (X₀ : ℕ) :
@@ -5846,7 +5516,6 @@ theorem gsweep {a b c p q : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     _ = 4 * (p : ℤ) ^ 4 * (x : ℤ) ^ 2 := by ring
     _ ≤ (GS2 a b c p q x : ℤ) := h3
 
-set_option maxHeartbeats 1000000 in
 theorem erdos123_dcomplete_general (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hq : 0 < q) (hqp : q < p)
     (hpd : p < q * min a (min b c)) :
@@ -5861,7 +5530,6 @@ theorem erdos123_dcomplete_general (a b c p q : ℕ) (ha : 1 < a) (hb : 1 < b) (
   exact ⟨x, T, hsub, fun s hs => (of_mem_GBand (hsub hs)).1,
     (gband_primitive ha hb hc hco hq hpd x).subset hsub, hsum⟩
 
-set_option maxHeartbeats 1000000 in
 theorem erdos123_dcomplete_real (a b c : ℕ) (ρ : ℝ) (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hco : PairwiseCoprime3 a b c) (hρ1 : 1 < ρ) (hρd : ρ < min a (min b c)) :
     ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n →

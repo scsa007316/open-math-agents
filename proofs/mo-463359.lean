@@ -3,9 +3,6 @@ import OMAStatements.S_mo_463359
 /-!
 # The subset sums of the maximal Fibonacci tree
 
-Developed for @jarik1999 with OpenAI Codex, 1 December 2026.
-Formal statement by @CydeWeys (Left to Solve PR 103909). An earlier proof
-by @CydeWeys was posted in PR 104019 on 29 November 2026.
 
 The binary words after a fixed prefix either begin with a left edge or continue
 along the right spine. A complete level below the left child contributes an
@@ -100,7 +97,7 @@ private theorem numbered (s h : ℕ) :
     simp only [List.getElem_map, List.getElem_range', Nat.one_mul]
     omega
 
-private theorem indices_pos (m : ℕ) (hm : 0 < m) : indices m = row 1 m := by
+private theorem indices_pos (m : ℕ) (hm : 0 < m := by omega) : indices m = row 1 m := by
   by_cases odd : m % 2 = 1
   · let n := m / 2
     have he : m = 2*n+1 := by dsimp [n]; omega
@@ -267,7 +264,7 @@ private theorem cubic_sum (m : ℕ) : c m = a m := by
   by_cases hm : m = 0
   · subst m
     norm_num [c, a, b, bLoop]
-  rw [c_indices, indices_pos m (by omega)]
+  rw [c_indices, indices_pos m]
   have h := sum_row m 1 _ (by decide) rep_root
   have hc : dot ⟨1,2,1⟩ (rowVec m) = (a m : ℚ) := by
     simp only [dot, rowVec, rowPoly, a, Nat.cast_mul, Nat.cast_pow]
@@ -386,7 +383,7 @@ private theorem indices_nodup (m : ℕ) : (indices m).Nodup := by
   cases m with
   | zero => simp [indices]
   | succ m =>
-    rw [indices_pos _ (by omega)]
+    rw [indices_pos _]
     exact row_nodup _ _ (by decide)
 
 private theorem zero_absent {m : ℕ} (hm : 0 < m) : 0 ∉ indices m := by
@@ -405,43 +402,14 @@ private theorem distinct_indices {m n : ℕ} (hne : m ≠ n) : (indices m).Disjo
   · subst n
     have hk : k = 0 := by simpa [indices] using hn
     exact zero_absent (by omega : 0 < m) (hk ▸ hm)
-  rw [indices_pos m (by omega)] at hm
-  rw [indices_pos n (by omega)] at hn
+  rw [indices_pos m] at hm
+  rw [indices_pos n] at hn
   exact hne (unique_row (by decide) hm hn)
 
 private theorem all_nodup (M : ℕ) : ((List.range M).flatMap indices).Nodup := by
   apply List.nodup_flatMap.mpr
   exact ⟨fun m _ => indices_nodup m,
     (List.nodup_range (n := M)).imp fun h => distinct_indices h⟩
-
-private theorem block_covered {q d k : ℕ} (hk : k ∈ block q d) : ∃ m, k ∈ row q m := by
-  induction d generalizing q with
-  | zero =>
-    have he : k = q := by simpa [block] using hk
-    exact ⟨1, by simp [row, he]⟩
-  | succ d ih =>
-    rw [block_split, List.mem_append] at hk
-    rcases hk with hl | hr
-    · exact ⟨d+2, by rw [row, List.mem_append]; exact Or.inr hl⟩
-    · obtain ⟨m, hm⟩ := ih hr
-      exact ⟨m+2, by rw [row, List.mem_append]; exact Or.inl hm⟩
-
-/-- Each positive index occurs in exactly one of the original summation lists. -/
-theorem unique_positive_index {k : ℕ} (hk : 0 < k) : ∃! m, k ∈ indices m := by
-  have hlevel : k ∈ block 1 (Nat.log 2 k) := by
-    apply in_block.mpr
-    constructor
-    · simpa using Nat.pow_log_le_self 2 hk.ne'
-    · simpa [pow_succ, Nat.mul_comm] using Nat.lt_pow_succ_log_self (by decide : 1 < 2) k
-  obtain ⟨m, hm⟩ := block_covered hlevel
-  have hp : 0 < m := by
-    cases m with
-    | zero => simp [row] at hm
-    | succ => omega
-  have hi : k ∈ indices m := by rwa [indices_pos m hp]
-  refine ⟨m, hi, fun n hn => ?_⟩
-  by_contra h
-  exact List.disjoint_left.mp (distinct_indices h) hn hi
 
 end FibonacciSubsets
 

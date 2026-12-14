@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H2_R1_H1_R1_H2_R1_H2_R2_H3_R1_H4_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 32768 in
+section
 
 /-! Exclude block 23 of the accepted public H4.R1.H2 frontier. -/
 
@@ -9,40 +13,30 @@ open scoped BigOperators
 
 open private TernarySound.Refuted from OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H2_R1_H1_R1_H2_R1_H2_R2_H3_R1
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch0 :
     TernarySound.Refuted 12 8 88 (51804228916492250543753669986222080, 32341524454474235220659317328513195, [131071, 16381, 9343, 257, 71, 61, 47], 131071, 6) := by
   refine TernarySound.refuted_of_closed (fr := []) ?_ ?_
   · simp
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch1 :
     TernarySound.Refuted 12 8 88 (42204763646077792984498534361333760, 26348505816100603944180359364700235, [106783, 16381, 9343, 257, 61], 106783, 6) := by
   refine TernarySound.refuted_of_closed (fr := []) ?_ ?_
   · simp
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch2 :
     TernarySound.Refuted 12 8 88 (52012938421344435169311461600133120, 32471830334090577295292338202921465, [131071, 16447, 9343, 8191, 71, 61, 47], 131071, 6) := by
   refine TernarySound.refuted_of_closed (fr := []) ?_ ?_
   · simp
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch3 :
     TernarySound.Refuted 12 8 88 (42374798708990815468748131679600640, 26454665475697859292468980554985945, [106783, 16447, 9343, 8191, 61], 106783, 6) := by
   refine TernarySound.refuted_of_closed (fr := []) ?_ ?_
   · simp
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch4 :
     TernarySound.Refuted 12 8 88 (24126169014229586694635520, 15063068942317646789285945, [9343, 8191, 257, 71, 61, 47], 9343, 6) := by
   refine TernarySound.refuted_of_closed (fr := [(52012938421344435169311461600133120, 32471830334090577295292338202921465, [131071, 16447, 9343, 8191, 71, 61, 47], 131071, 6),
@@ -58,8 +52,6 @@ private theorem branch4 :
     · exact branch1
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch5 :
     TernarySound.Refuted 12 8 88 (2581995827721488302080, 1612230433727672780615, [8191, 257, 73, 71, 61, 47], 8191, 6) := by
   refine TernarySound.refuted_of_closed (fr := [(24126169014229586694635520, 15063068942317646789285945, [9343, 8191, 257, 71, 61, 47], 9343, 6)]) ?_ ?_
@@ -69,8 +61,6 @@ private theorem branch5 :
     exact branch4
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch6 :
     TernarySound.Refuted 12 8 88 (315185037563658240, 196829499905710265, [257, 73, 71, 61, 47], 257, 6) := by
   refine TernarySound.refuted_of_closed (fr := [(2581995827721488302080, 1612230433727672780615, [8191, 257, 73, 71, 61, 47], 8191, 6)]) ?_ ?_
@@ -79,7 +69,6 @@ private theorem branch6 :
     rcases member with rfl
     exact branch5
   · decide +kernel
-
 
 theorem excluded :
     ∀ p : ℕ, p.Prime → 400 < p → p % 3 = 2 → 2^88 < p →

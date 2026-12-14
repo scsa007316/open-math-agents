@@ -13,9 +13,9 @@ lemma cond_iff (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (hz : 0 < z) :
   constructor
   · intro h
     refine ⟨fun e => ?_, fun e => ?_, fun e => ?_⟩
-    · exact (h.1.2.2.2.2.1 e).2
-    · exact (h.2.2.1.2.2.2.1 e).2
-    · have := h.2.2.2.2.1.2.2.2.2.1; omega
+    · grind
+    · grind
+    · grind
   · rintro ⟨h1, h2, h3⟩
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩ <;>
       first | exact id | (intro e; omega) | (intro e; exact ⟨by omega, by omega⟩) | (intro e; exact ⟨by omega, by omega, by omega⟩) | skip
@@ -41,21 +41,14 @@ lemma a_sum (n : ℕ) : a n = ∑ x ∈ range (n+1), ∑ y ∈ range (n+1),
   rw [Finset.sum_product]
   refine Finset.sum_congr rfl fun y _ => ?_
   rw [Finset.sum_eq_single (n - x - y)]
-  · dsimp only
-    split_ifs <;> omega
-  · intro z _ hz
-    rw [if_neg]
-    dsimp only
-    omega
-  · intro h
-    exfalso
-    exact h (by simp <;> omega)
+  · grind
+  · grind
+  · grind
 
-lemma inner_Ioo (n m : ℕ) (h : m ≤ n + 1) :
+lemma inner_Ioo (n m : ℕ) (h : m ≤ n + 1 := by omega) :
     ∑ y ∈ range (n+1), (if 0 < y ∧ y < m then 1 else 0) = m - 1 := by
   rw [Finset.sum_boole]
-  have : (range (n+1)).filter (fun y => 0 < y ∧ y < m) = Finset.Ioo 0 m := by
-    ext y; simp; omega
+  have : (range (n+1)).filter (fun y => 0 < y ∧ y < m) = Finset.Ioo 0 m := by grind
   rw [this, Nat.card_Ioo]
   simp
 
@@ -64,7 +57,7 @@ def T (n : ℕ) : ℕ := ∑ x ∈ range (n+1), if 0 < x ∧ x < n then n - x - 
 lemma T_succ (n : ℕ) : T (n + 1) = T n + (n - 1) := by
   unfold T
   rw [Finset.sum_range_succ, if_neg (by omega), add_zero]
-  rw [← inner_Ioo n n (by omega), ← Finset.sum_add_distrib]
+  rw [← inner_Ioo n n, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun x _ => ?_
   split_ifs <;> omega
 
@@ -75,8 +68,7 @@ lemma T_eq (n : ℕ) : 2 * T n + 3 * n = n * n + 2 * (if n = 0 then 0 else 1) :=
     rw [T_succ]
     rcases n with _ | n
     · simp [T]
-    · simp at ih ⊢
-      nlinarith [ih]
+    · grind
 
 def E (n : ℕ) : ℕ := if n % 2 = 0 then n / 2 - 1 else 0
 def F (n : ℕ) : ℕ := (n - 1) / 2 - (if n % 3 = 0 ∧ 0 < n then 1 else 0)
@@ -86,7 +78,7 @@ lemma S1 (n : ℕ) : ∑ x ∈ range (n+1), ∑ y ∈ range (n+1),
   unfold T
   refine Finset.sum_congr rfl fun x _ => ?_
   by_cases hx : 0 < x ∧ x < n
-  · rw [if_pos hx, ← inner_Ioo n (n - x) (by omega)]
+  · rw [if_pos hx, ← inner_Ioo n (n - x)]
     refine Finset.sum_congr rfl fun y _ => ?_
     split_ifs <;> omega
   · rw [if_neg hx]
@@ -102,7 +94,7 @@ lemma S2 (n : ℕ) : ∑ x ∈ range (n+1), ∑ y ∈ range (n+1),
       if 0 < x ∧ x < n ∧ 2 * x = n then n - x - 1 else 0 := by
     intro x _
     by_cases hx : 0 < x ∧ x < n ∧ 2 * x = n
-    · rw [if_pos hx, ← inner_Ioo n (n - x) (by omega)]
+    · rw [if_pos hx, ← inner_Ioo n (n - x)]
       refine Finset.sum_congr rfl fun y _ => ?_
       split_ifs <;> omega
     · rw [if_neg hx]
@@ -112,8 +104,8 @@ lemma S2 (n : ℕ) : ∑ x ∈ range (n+1), ∑ y ∈ range (n+1),
       omega
   rw [Finset.sum_congr rfl h1, Finset.sum_eq_single (n / 2)]
   · unfold E; split_ifs <;> omega
-  · intro b _ hb; rw [if_neg]; omega
-  · intro h; exfalso; exact h (by simp <;> omega)
+  · grind
+  · grind
 
 lemma S3 (n : ℕ) : ∑ x ∈ range (n+1), ∑ y ∈ range (n+1),
     (if (0 < x ∧ 0 < y ∧ x + y < n) ∧ n = 2 * (x + y) then 1 else 0) = E n := by
@@ -123,12 +115,12 @@ lemma S3 (n : ℕ) : ∑ x ∈ range (n+1), ∑ y ∈ range (n+1),
     intro x _
     rw [Finset.sum_eq_single (n / 2 - x)]
     · split_ifs <;> omega
-    · intro b _ hb; rw [if_neg]; omega
-    · intro h; exfalso; exact h (by simp <;> omega)
+    · grind
+    · grind
   rw [Finset.sum_congr rfl h1]
   unfold E
   split_ifs with h
-  · rw [← inner_Ioo n (n / 2) (by omega)]
+  · rw [← inner_Ioo n (n / 2)]
     refine Finset.sum_congr rfl fun y _ => ?_
     split_ifs <;> omega
   · apply Finset.sum_eq_zero
@@ -144,20 +136,20 @@ lemma S4 (n : ℕ) : ∑ x ∈ range (n+1), ∑ y ∈ range (n+1),
     intro x _
     rw [Finset.sum_eq_single (n - 2 * x)]
     · split_ifs <;> omega
-    · intro b _ hb; rw [if_neg]; omega
-    · intro h; exfalso; exact h (by simp <;> omega)
+    · grind
+    · grind
   rw [Finset.sum_congr rfl h1]
   have h2 : ∑ x ∈ range (n+1), (if 0 < x ∧ 2 * x < n ∧ 3 * x ≠ n then 1 else 0) +
       ∑ x ∈ range (n+1), (if 0 < x ∧ 3 * x = n then 1 else 0) = (n + 1) / 2 - 1 := by
-    rw [← Finset.sum_add_distrib, ← inner_Ioo n ((n + 1) / 2) (by omega)]
+    rw [← Finset.sum_add_distrib, ← inner_Ioo n ((n + 1) / 2)]
     refine Finset.sum_congr rfl fun y _ => ?_
     split_ifs <;> omega
   have h3 : ∑ x ∈ range (n+1), (if 0 < x ∧ 3 * x = n then 1 else 0) =
       if n % 3 = 0 ∧ 0 < n then 1 else 0 := by
     rw [Finset.sum_eq_single (n / 3)]
     · split_ifs <;> omega
-    · intro b _ hb; rw [if_neg]; omega
-    · intro h; exfalso; exact h (by simp <;> omega)
+    · grind
+    · grind
   unfold F
   rw [h3] at h2
   split_ifs at h2 ⊢ <;> omega
@@ -180,7 +172,7 @@ lemma closed (n : ℕ) : T n = a n + 2 * E n + F n := by
   rw [key, ← a_sum, S2, S3, S4]
   ring
 
-lemma shift (n : ℕ) (hn : 1 ≤ n) : a (n + 6) = a n + 6 * n + 6 * (n % 2) := by
+lemma shift (n : ℕ) (hn : 1 ≤ n := by omega) : a (n + 6) = a n + 6 * n + 6 * (n % 2) := by
   have h1 := closed n
   have h2 := closed (n + 6)
   have t1 := T_eq n
@@ -190,7 +182,7 @@ lemma shift (n : ℕ) (hn : 1 ≤ n) : a (n + 6) = a n + 6 * n + 6 * (n % 2) := 
   rw [if_neg (by omega)] at t1 t2
   nlinarith
 
-lemma a_val (n : ℕ) (hn : 1 ≤ n) : 2 * a n + 4 * E n + 2 * F n + 3 * n = n * n + 2 := by
+lemma a_val (n : ℕ) (hn : 1 ≤ n := by norm_num) : 2 * a n + 4 * E n + 2 * F n + 3 * n = n * n + 2 := by
   have h1 := closed n
   have t1 := T_eq n
   rw [if_neg (by omega)] at t1
@@ -198,13 +190,13 @@ lemma a_val (n : ℕ) (hn : 1 ≤ n) : 2 * a n + 4 * E n + 2 * F n + 3 * n = n *
 
 lemma vals : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 1 ∧ a 4 = 0 ∧ a 5 = 4 ∧ a 6 = 5 ∧ a 7 = 12 ∧ a 8 = 12 ∧
     a 9 = 25 ∧ a 10 = 24 ∧ a 11 = 40 ∧ a 12 = 41 ∧ a 13 = 60 := by
-  have h1 := a_val 1 (by norm_num); have h2 := a_val 2 (by norm_num)
-  have h3 := a_val 3 (by norm_num); have h4 := a_val 4 (by norm_num)
-  have h5 := a_val 5 (by norm_num); have h6 := a_val 6 (by norm_num)
-  have h7 := a_val 7 (by norm_num); have h8 := a_val 8 (by norm_num)
-  have h9 := a_val 9 (by norm_num); have h10 := a_val 10 (by norm_num)
-  have h11 := a_val 11 (by norm_num); have h12 := a_val 12 (by norm_num)
-  have h13 := a_val 13 (by norm_num)
+  have h1 := a_val 1; have h2 := a_val 2
+  have h3 := a_val 3; have h4 := a_val 4
+  have h5 := a_val 5; have h6 := a_val 6
+  have h7 := a_val 7; have h8 := a_val 8
+  have h9 := a_val 9; have h10 := a_val 10
+  have h11 := a_val 11; have h12 := a_val 12
+  have h13 := a_val 13
   simp [E, F] at h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13
   omega
 
@@ -217,12 +209,12 @@ lemma rec8 (m : ℕ) : (a (m + 8) : ℤ) =
       interval_cases m <;> simp [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13]
     · obtain ⟨k, rfl⟩ : ∃ k, m = k + 6 := ⟨m - 6, by omega⟩
       have h := ih k (by omega)
-      have s0 := shift (k + 8) (by omega)
-      have s2 := shift (k + 6) (by omega)
-      have s3 := shift (k + 5) (by omega)
-      have s4 := shift (k + 4) (by omega)
-      have s5 := shift (k + 3) (by omega)
-      have s7 := shift (k + 1) (by omega)
+      have s0 := shift (k + 8)
+      have s2 := shift (k + 6)
+      have s3 := shift (k + 5)
+      have s4 := shift (k + 4)
+      have s5 := shift (k + 3)
+      have s7 := shift (k + 1)
       rw [show k + 6 + 8 = k + 8 + 6 by ring, show k + 6 + 6 = k + 6 + 6 by ring,
         show k + 6 + 5 = k + 5 + 6 by ring, show k + 6 + 4 = k + 4 + 6 by ring,
         show k + 6 + 3 = k + 3 + 6 by ring, show k + 6 + 1 = k + 1 + 6 by ring]
@@ -250,12 +242,7 @@ theorem main' :
   ext n
   simp only [mul_sub, mul_add, mul_one, map_sub, map_add, coeff_mul_X_pow', coeff_mk, coeff_X_pow]
   by_cases hn : 7 < n
-  · have := hrec n hn
-    simp only [if_pos (show 2 ≤ n by omega), if_pos (show 3 ≤ n by omega),
-      if_pos (show 4 ≤ n by omega), if_pos (show 5 ≤ n by omega), if_pos (show 7 ≤ n by omega),
-      if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 5 by omega),
-      if_neg (show n ≠ 6 by omega), if_neg (show n ≠ 7 by omega)]
-    linarith
+  · grind
   · obtain ⟨v1, v2, v3, v4, v5, v6, v7, -⟩ := vals
     have v0 : a 0 = 0 := by decide
     interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7]

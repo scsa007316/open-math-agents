@@ -2,7 +2,6 @@ import OMAReductions.R_mo_452400_R1
 import Mathlib
 
 -- Step mo-452400.R1.H2: hypothesis H2 of reduction mo-452400.R1
--- Credit: @damred
 --
 -- With M >= 3 boxes, a balanced allocation maximises the expected number of balls removed.
 -- The proof works for every number of boxes. Write V = expRemoved and
@@ -49,32 +48,6 @@ theorem sum_removeBall (x : Fin M → ℕ) (i : Fin M) (hi : 0 < x i) :
   have := sum_update_eq x i (x i - 1)
   unfold removeBall
   omega
-
-theorem removedWithin_eq : ∀ s (x : Fin M → ℕ), ∑ k, x k = s → ∀ n, s ≤ n →
-    removedWithin n x = removedWithin s x := by
-  intro s
-  induction s with
-  | zero =>
-    intro x hx n _
-    have hocc : occupied x = ∅ := by
-      ext i
-      have := (Finset.sum_eq_zero_iff.mp hx) i (Finset.mem_univ _)
-      simp [mem_occupied, this]
-    cases n with
-    | zero => rfl
-    | succ n => simp [removedWithin, hocc]
-  | succ s ih =>
-    intro x hx n hn
-    obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    simp only [removedWithin]
-    split_ifs with h
-    · rfl
-    · congr 2
-      apply Finset.sum_congr rfl
-      intro i hi
-      have hxi : 0 < x i := mem_occupied.mp hi
-      have hs := sum_removeBall x i hxi
-      exact ih _ (by omega) n (by omega)
 
 /-- The recursion of the game for `expRemoved`. -/
 theorem expRemoved_eq (x : Fin M → ℕ) : expRemoved x =
@@ -179,8 +152,7 @@ theorem sum_mv (x : Fin M → ℕ) {p j : Fin M} (hpj : p ≠ j) (hp : 0 < x p) 
     ∑ k, mv x p j k = ∑ k, x k := by
   have h1 := sum_update_eq x p (x p - 1)
   have h2 := sum_update_eq (Function.update x p (x p - 1)) j (x j + 1)
-  have h3 : Function.update x p (x p - 1) j = x j := by
-    simp [Ne.symm hpj]
+  have h3 : Function.update x p (x p - 1) j = x j := by grind
   unfold mv
   omega
 
@@ -210,15 +182,13 @@ theorem removeBall_mv (x : Fin M → ℕ) {p j l : Fin M} (hpj : p ≠ j) (hl : 
     mv_apply x hpj, mv_apply x hpj]
   rcases eq_or_ne k j with rfl | hkj
   · rcases eq_or_ne k l with rfl | hkl
-    · simp [hpj.symm]; omega
-    · simp [hpj.symm, Ne.symm hkl, hkl]
+    · grind
+    · grind
   · rcases eq_or_ne k p with rfl | hkp
     · rcases eq_or_ne k l with rfl | hkl
       · simp [hkj]
-      · simp [hkj, hkl, Ne.symm hkl]
-    · rcases eq_or_ne k l with rfl | hkl
-      · simp [hkj, hkp]
-      · simp [hkj, hkp, hkl]
+      · grind
+    · grind
 
 theorem mv_removeBall_self (x : Fin M → ℕ) {p q : Fin M} (hpq : p ≠ q) (hq : 0 < x q) :
     mv (removeBall x q) p q = removeBall x p := by
@@ -264,21 +234,12 @@ theorem inner_nonneg {N : ℕ} (ih : KeyBelow M N) (x : Fin M → ℕ) (hx : ∑
   set z := removeBall x l with hz
   have hzs : ∑ k, z k + 1 = N := by rw [hz, sum_removeBall x l hl, hx]
   have hzapp : ∀ i, z i = if i = l then x l - 1 else x i := fun i => removeBall_apply x l i
-  have hzj : z j ≤ x j := by
-    rw [hzapp]
-    split_ifs with h
-    · subst h; omega
-    · omega
+  have hzj : z j ≤ x j := by grind
   by_cases hxl : x l = L
   · have hlj : l ≠ j := by intro h; subst h; omega
     have hzl : z l = L - 1 := by rw [hzapp]; simp [hxl]
     have hzj' : z j = x j := by rw [hzapp]; simp [Ne.symm hlj]
-    have hfilt : univ.filter (fun p => L ≤ x p) = insert l (univ.filter (fun p => L ≤ z p)) := by
-      ext p
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, hzapp]
-      by_cases hp : p = l
-      · subst hp; simp; omega
-      · simp [hp]
+    have hfilt : univ.filter (fun p => L ≤ x p) = insert l (univ.filter (fun p => L ≤ z p)) := by grind
     have hlnot : l ∉ univ.filter (fun p => L ≤ z p) := by simp [hzl]; omega
     rw [hfilt, Finset.sum_insert hlnot]
     have hFL : 0 ≤ Fsum z j L := ih _ (by omega) z rfl j L (by omega)
@@ -290,8 +251,7 @@ theorem inner_nonneg {N : ℕ} (ih : KeyBelow M N) (x : Fin M → ℕ) (hx : ∑
     · have hFL1 : 0 ≤ Fsum z j (L - 1) := ih _ (by omega) z rfl j (L - 1) (by omega)
       unfold Fsum at hFL1
       have hsplit : univ.filter (fun p => L - 1 ≤ z p) =
-          univ.filter (fun p => L ≤ z p) ∪ univ.filter (fun p => z p = L - 1) := by
-        ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
+          univ.filter (fun p => L ≤ z p) ∪ univ.filter (fun p => z p = L - 1) := by grind
       have hdisj : Disjoint (univ.filter (fun p => L ≤ z p)) (univ.filter (fun p => z p = L - 1)) := by
         rw [Finset.disjoint_filter]; intro p _ h1 h2; omega
       rw [hsplit, Finset.sum_union hdisj] at hFL1
@@ -315,12 +275,7 @@ theorem inner_nonneg {N : ℕ} (ih : KeyBelow M N) (x : Fin M → ℕ) (hx : ∑
       rcases le_or_gt 0 d with hd | hd
       · linarith
       · nlinarith
-  · have hfilt : univ.filter (fun p => L ≤ x p) = univ.filter (fun p => L ≤ z p) := by
-      ext p
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, hzapp]
-      split_ifs with hp
-      · subst hp; omega
-      · rfl
+  · have hfilt : univ.filter (fun p => L ≤ x p) = univ.filter (fun p => L ≤ z p) := by grind
     rw [hfilt]
     exact ih _ (by omega) z rfl j L (by omega)
 
@@ -360,8 +315,7 @@ theorem upper_removal_nonneg {N : ℕ} (ih : KeyBelow M N) (x : Fin M → ℕ) (
     intro q hq
     rw [Finset.mem_sdiff] at hq
     have hxq : 0 < x q := mem_occupied.mp hq.1
-    have hqU : x q < L := by
-      by_contra h; exact hq.2 (by simp [hU]; omega)
+    have hqU : x q < L := by grind
     have hs := sum_removeBall x q hxq
     have hF := ih _ (by omega) (removeBall x q) rfl q L (by rw [removeBall_apply]; simp; omega)
     unfold Fsum at hF
@@ -376,9 +330,7 @@ theorem upper_removal_nonneg {N : ℕ} (ih : KeyBelow M N) (x : Fin M → ℕ) (
       _ = ∑ p ∈ U, (r p - r q) := by
         apply Finset.sum_congr rfl
         intro p hp
-        have hpq : p ≠ q := by
-          intro h; subst h
-          simp only [hU, Finset.mem_filter, Finset.mem_univ, true_and] at hp; omega
+        have hpq : p ≠ q := by grind
         rw [mv_removeBall_self x hpq hxq]
   rw [← key] at hpos
   show 0 ≤ ∑ p ∈ U, (r p - (∑ q ∈ O, r q) / O.card)
@@ -396,10 +348,7 @@ theorem key_lemma : ∀ N (x : Fin M → ℕ), ∑ k, x k = N → ∀ (j : Fin M
   have ih : KeyBelow M N := fun m hm x hx j L hL => ihN m hm x hx j L hL
   intro x hx j L hL
   unfold Fsum
-  have hpU : ∀ p ∈ univ.filter (fun p => L ≤ x p), p ≠ j ∧ 2 ≤ x p := by
-    intro p hp
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-    exact ⟨by rintro rfl; omega, by omega⟩
+  have hpU : ∀ p ∈ univ.filter (fun p => L ≤ x p), p ≠ j ∧ 2 ≤ x p := by grind
   rcases Nat.eq_zero_or_pos (x j) with hj0 | hjpos
   · -- the target box is empty
     by_cases hk : (occupied x).card ≤ 1
@@ -421,8 +370,7 @@ theorem key_lemma : ∀ N (x : Fin M → ℕ), ∑ k, x k = N → ∀ (j : Fin M
         intro p hp
         obtain ⟨hpj, hp2⟩ := hpU p hp
         have hocc := occupied_mv_of_zero x hpj hj0 hp2
-        have hcardy : (occupied (mv x p j)).card = (occupied x).card + 1 := by
-          rw [hocc, Finset.card_insert_of_notMem hjO]
+        have hcardy : (occupied (mv x p j)).card = (occupied x).card + 1 := by grind
         rw [expRemoved_of_card_gt (mv x p j) (by omega), expRemoved_of_card_gt x hk, hcardy, hocc,
           Finset.sum_insert hjO, removeBall_mv_target x hpj hj0]
         have hsum : ∑ l ∈ occupied x, expRemoved (removeBall (mv x p j) l) =
@@ -519,8 +467,7 @@ theorem balanced_eq : ∀ D (x b : Fin M → ℕ), dist1 x b = D → ∑ k, x k 
   intro x b hD hsum hx hb
   by_cases hxb : x = b
   · rw [hxb]
-  obtain ⟨k0, hk0⟩ : ∃ k, x k ≠ b k := by
-    by_contra h; push_neg at h; exact hxb (funext h)
+  obtain ⟨k0, hk0⟩ : ∃ k, x k ≠ b k := by grind
   obtain ⟨i, hi⟩ : ∃ i, b i < x i := by
     by_contra h
     push_neg at h
@@ -539,8 +486,7 @@ theorem balanced_eq : ∀ D (x b : Fin M → ℕ), dist1 x b = D → ∑ k, x k 
   set x' := x ∘ Equiv.swap i j with hx'
   have hx'i : x' i = x j := by simp [hx']
   have hx'j : x' j = x i := by simp [hx']
-  have hx'k : ∀ k, k ≠ i → k ≠ j → x' k = x k := by
-    intro k hki hkj; simp [hx', Equiv.swap_apply_of_ne_of_ne hki hkj]
+  have hx'k : ∀ k, k ≠ i → k ≠ j → x' k = x k := by grind
   have hbal' : Balanced x' := by
     intro p q
     simp only [hx', Function.comp]
@@ -553,11 +499,11 @@ theorem balanced_eq : ∀ D (x b : Fin M → ℕ), dist1 x b = D → ∑ k, x k 
     apply Finset.sum_lt_sum
     · intro k _
       by_cases hki : k = i
-      · subst hki; rw [hx'i]; omega
+      · grind
       · by_cases hkj : k = j
-        · subst hkj; rw [hx'j]; omega
+        · grind
         · rw [hx'k k hki hkj]
-    · exact ⟨i, Finset.mem_univ _, by rw [hx'i]; omega⟩
+    · grind
   have := ih _ (by omega) x' b rfl hsum' hbal' hb
   rw [← this, hx', expRemoved_comp]
 
@@ -587,8 +533,7 @@ theorem le_balanced : ∀ Φ (x b : Fin M → ℕ), ∑ k, x k * x k = Φ → �
     obtain ⟨j, -, hj⟩ := Finset.exists_min_image univ x ⟨i0, Finset.mem_univ _⟩
     have hi' : ∀ k, x k ≤ x i := fun k => hi k (Finset.mem_univ _)
     have hj' : ∀ k, x j ≤ x k := fun k => hj k (Finset.mem_univ _)
-    have hgap : x j + 2 ≤ x i := by
-      have := hi' i0; have := hj' j0; omega
+    have hgap : x j + 2 ≤ x i := by grind
     have hij : i ≠ j := by rintro rfl; omega
     have hstep := maxdonor x i j hi' hgap
     have hsum' : ∑ k, mv x i j k = ∑ k, b k := by rw [sum_mv x hij (by omega), hsum]

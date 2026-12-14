@@ -13,6 +13,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
+set_option maxHeartbeats 1000000 in
+section
 
 /-!
 The finite bound below is adapted from Anton Borisov’s cerny-lean, revision
@@ -263,13 +265,6 @@ theorem eval_append (A : DFA Q α) (q : Q) (u v : List α) :
     A.eval q (u ++ v) = A.eval (A.eval q u) v := by
   simp [eval, List.foldl_append]
 
-theorem eval_replicate (A : DFA Q α) (q : Q) (n : ℕ) (a : α) :
-    A.eval q (List.replicate n a) = (fun x => A.step x a)^[n] q := by
-  induction n generalizing q with
-  | zero => simp
-  | succ n ih =>
-    rw [List.replicate_succ, eval_cons, ih, Function.iterate_succ_apply]
-
 /- ### Forward images and backward preimages -/
 
 /-- Forward image of a finite set of states `S` under word `w`. -/
@@ -296,14 +291,8 @@ theorem image_append [DecidableEq Q] (A : DFA Q α) (S : Finset Q) (u v : List �
   ext q
   simp only [mem_image, eval_append]
   constructor
-  · rintro ⟨p, hp, rfl⟩
-    exact ⟨A.eval p u, ⟨p, hp, rfl⟩, rfl⟩
-  · rintro ⟨r, ⟨p, hp, rfl⟩, rfl⟩
-    exact ⟨p, hp, rfl⟩
-
-theorem image_cons [DecidableEq Q] (A : DFA Q α) (S : Finset Q) (a : α) (w : List α) :
-    A.image S (a :: w) = A.image (A.image S [a]) w := by
-  simpa using A.image_append S [a] w
+  · grind
+  · grind
 
 @[simp]
 theorem image_empty [DecidableEq Q] (A : DFA Q α) (w : List α) :
@@ -340,11 +329,6 @@ theorem preimage_append [Fintype Q] [DecidableEq Q] (A : DFA Q α) (S : Finset Q
   ext q
   simp
 
-theorem preimage_cons [Fintype Q] [DecidableEq Q] (A : DFA Q α) (S : Finset Q) (a : α)
-    (w : List α) : A.preimage S (a :: w) = A.preimage (A.preimage S w) [a] := by
-  ext q
-  simp
-
 @[simp]
 theorem preimage_empty [Fintype Q] [DecidableEq Q] (A : DFA Q α) (w : List α) :
     A.preimage ∅ w = ∅ := by
@@ -356,31 +340,6 @@ theorem preimage_univ [Fintype Q] [DecidableEq Q] (A : DFA Q α) (w : List α) :
     A.preimage Finset.univ w = Finset.univ := by
   ext q
   simp
-
-theorem preimage_mono [Fintype Q] [DecidableEq Q] (A : DFA Q α) {S T : Finset Q} (h : S ⊆ T)
-    (w : List α) : A.preimage S w ⊆ A.preimage T w := by
-  intro q hq
-  simp only [mem_preimage] at hq ⊢
-  exact h hq
-
-theorem preimage_union [Fintype Q] [DecidableEq Q] (A : DFA Q α) (S T : Finset Q) (w : List α) :
-    A.preimage (S ∪ T) w = A.preimage S w ∪ A.preimage T w := by
-  ext q
-  simp
-
-theorem preimage_inter [Fintype Q] [DecidableEq Q] (A : DFA Q α) (S T : Finset Q) (w : List α) :
-    A.preimage (S ∩ T) w = A.preimage S w ∩ A.preimage T w := by
-  ext q
-  simp
-
-theorem preimage_compl [Fintype Q] [DecidableEq Q] (A : DFA Q α) (S : Finset Q) (w : List α) :
-    A.preimage Sᶜ w = (A.preimage S w)ᶜ := by
-  ext q
-  simp
-
-theorem image_subset_iff_subset_preimage [Fintype Q] [DecidableEq Q] (A : DFA Q α)
-    (S T : Finset Q) (w : List α) : A.image S w ⊆ T ↔ S ⊆ A.preimage T w := by
-  simp [Finset.subset_iff]
 
 theorem card_preimage_eq_sum_singleton [Fintype Q] [DecidableEq Q] (A : DFA Q α) (S : Finset Q)
     (w : List α) : (A.preimage S w).card = ∑ q ∈ S, (A.preimage {q} w).card := by
@@ -394,10 +353,6 @@ theorem card_preimage_eq_sum_singleton [Fintype Q] [DecidableEq Q] (A : DFA Q α
   intro p hp₁ hp₂
   simp only [mem_preimage, Finset.mem_singleton] at hp₁ hp₂
   exact hne (hp₁.symm.trans hp₂)
-
-theorem sum_card_preimage_singleton [Fintype Q] [DecidableEq Q] (A : DFA Q α) (w : List α) :
-    ∑ q : Q, (A.preimage {q} w).card = Fintype.card Q := by
-  rw [← card_preimage_eq_sum_singleton, preimage_univ, Finset.card_univ]
 
 /- ### Synchronizing words and reset threshold -/
 
@@ -425,30 +380,6 @@ theorem isSyncWord_iff_card_image_univ_eq_one [Fintype Q] [DecidableEq Q] (A : D
       exact ⟨q, Finset.mem_univ q, rfl⟩
     rw [hq₀, Finset.mem_singleton] at hmem
     exact hmem
-
-theorem isSyncWord_iff_exists_preimage_eq_univ [Fintype Q] [DecidableEq Q] (A : DFA Q α)
-    (w : List α) : A.IsSyncWord w ↔ ∃ q₀ : Q, A.preimage {q₀} w = Finset.univ := by
-  constructor
-  · rintro ⟨q₀, hq₀⟩
-    refine ⟨q₀, ?_⟩
-    ext q
-    simp [hq₀ q]
-  · rintro ⟨q₀, hq₀⟩
-    refine ⟨q₀, fun q => ?_⟩
-    have hmem : q ∈ A.preimage {q₀} w := by
-      rw [hq₀]
-      exact Finset.mem_univ q
-    simpa using hmem
-
-theorem isSyncWord_append_right (A : DFA Q α) {u : List α} (hu : A.IsSyncWord u) (v : List α) :
-    A.IsSyncWord (u ++ v) := by
-  rcases hu with ⟨q₀, hq₀⟩
-  exact ⟨A.eval q₀ v, fun q => by rw [eval_append, hq₀ q]⟩
-
-theorem isSyncWord_append_left (A : DFA Q α) (u : List α) {v : List α} (hv : A.IsSyncWord v) :
-    A.IsSyncWord (u ++ v) := by
-  rcases hv with ⟨q₀, hq₀⟩
-  exact ⟨q₀, fun q => by rw [eval_append, hq₀]⟩
 
 /-- A DFA is synchronizing if it admits at least one synchronizing word. -/
 def IsSynchronizing (A : DFA Q α) : Prop :=
@@ -667,7 +598,7 @@ theorem frankl_skew_two {Q : Type*} [Fintype Q] [DecidableEq Q]
         c i * (∑ p : SymPairIdx b, w i p * z i p) := by
       refine Finset.sum_eq_single i (fun j _ hji => ?_) (fun hi => absurd (Finset.mem_univ i) hi)
       rcases lt_or_gt_of_ne hji with hlt | hgt
-      · rw [hdot_lt i j hlt, mul_zero]
+      · grind
       · have hcj0 : c j = 0 := by
           by_contra hcj_ne
           have hjs : j ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hcj_ne⟩
@@ -721,16 +652,9 @@ theorem pin_compression_bound {Q α : Type*} [Fintype Q] [DecidableEq Q]
   have hRk_card : ∀ k : Fin m, (Rk k).card = R.card := by
     intro k
     have hle : (Rk k).card ≤ R.card := A.card_image_le R (w.take k.val)
-    have hnotlt : ¬ (Rk k).card < R.card := by
-      intro hlt
-      have hb := hmin (w.take k.val) hlt
-      rw [List.length_take] at hb
-      omega
+    have hnotlt : ¬ (Rk k).card < R.card := by grind
     omega
-  have hB_card : ∀ k : Fin m, (B k).card ≤ Fintype.card Q - R.card := by
-    intro k
-    dsimp [B]
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hRk_card k]
+  have hB_card : ∀ k : Fin m, (B k).card ≤ Fintype.card Q - R.card := by grind
   have hdisj : ∀ k : Fin m, x k ∉ B k ∧ y k ∉ B k := by
     intro k
     have hx_in : x k ∈ Rk k := by rw [DFA.mem_image]; exact ⟨x₀, hx₀, rfl⟩
@@ -743,12 +667,8 @@ theorem pin_compression_bound {Q α : Type*} [Fintype Q] [DecidableEq Q]
         ext q
         simp only [Rk, DFA.mem_image, Finset.mem_erase]
         constructor
-        · rintro ⟨p, hp, rfl⟩
-          by_cases hpx : p = x₀
-          · subst hpx; exact ⟨y₀, ⟨hx₀y₀.symm, hy₀⟩, heq.symm⟩
-          · exact ⟨p, ⟨hpx, hp⟩, rfl⟩
-        · rintro ⟨p, ⟨_, hp⟩, rfl⟩
-          exact ⟨p, hp, rfl⟩
+        · grind
+        · grind
       rw [himg_eq]
       exact lt_of_le_of_lt (A.card_image_le _ _) (Finset.card_erase_lt_of_mem hx₀)
     have := hRk_card k
@@ -757,12 +677,8 @@ theorem pin_compression_bound {Q α : Type*} [Fintype Q] [DecidableEq Q]
     intro i j hji
     by_contra hnot
     push Not at hnot
-    have hxi_in : x i ∈ Rk j := by
-      by_contra hnotR
-      exact hnot.1 (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnotR⟩)
-    have hyi_in : y i ∈ Rk j := by
-      by_contra hnotR
-      exact hnot.2 (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnotR⟩)
+    have hxi_in : x i ∈ Rk j := by grind
+    have hyi_in : y i ∈ Rk j := by grind
     have hmerge_drop : A.eval (x i) (w.drop i.val) = A.eval (y i) (w.drop i.val) := by
       dsimp [x, y]
       rw [← DFA.eval_append, ← DFA.eval_append, List.take_append_drop]
@@ -777,12 +693,8 @@ theorem pin_compression_bound {Q α : Type*} [Fintype Q] [DecidableEq Q]
         ext q
         simp only [DFA.mem_image, Finset.mem_erase]
         constructor
-        · rintro ⟨p, hp, rfl⟩
-          by_cases hpx : p = x i
-          · subst hpx; exact ⟨y i, ⟨(hxy_ne i).symm, hyi_in⟩, hmerge_drop.symm⟩
-          · exact ⟨p, ⟨hpx, hp⟩, rfl⟩
-        · rintro ⟨p, ⟨_, hp⟩, rfl⟩
-          exact ⟨p, hp, rfl⟩
+        · grind
+        · grind
       rw [himg_eq]
       exact lt_of_le_of_lt (A.card_image_le _ _) (Finset.card_erase_lt_of_mem hxi_in)
     have hb := hmin w' hcomp'
@@ -864,19 +776,12 @@ theorem pin_frankl_bound {Q α : Type*} [Fintype Q] [Nonempty Q]
       (∑ j ∈ Finset.range (n - 1), (n - (j + 2) + 2).choose 2) =
       ∑ r ∈ Finset.range (n - 1), (r + 2).choose 2 := by
     refine Finset.sum_bij (fun j _ => n - 2 - j) ?_ ?_ ?_ ?_
-    · intro j hj
-      rw [Finset.mem_range] at hj ⊢
-      omega
-    · intro j₁ hj₁ j₂ hj₂ h
-      rw [Finset.mem_range] at hj₁ hj₂
-      omega
+    · grind
+    · grind
     · intro r hr
       rw [Finset.mem_range] at hr
       refine ⟨n - 2 - r, Finset.mem_range.mpr (by omega), by omega⟩
-    · intro j hj
-      rw [Finset.mem_range] at hj
-      congr 1
-      omega
+    · grind
   have hsum := six_mul_sum_choose_two (n - 1)
   have hn1 : 1 ≤ n := hpos
   have hn3 : n ≤ n ^ 3 := Nat.le_self_pow (by omega) n
@@ -942,9 +847,7 @@ private theorem avoidPush_append [Fintype Q] [DecidableEq Q] (A : DFA Q α) (w�
           Finset.sum_comm
     _ = ∑ r : Q, if A.eval r w₂ = q then (∑ p : Q, if A.eval p w₁ = r then x p else 0) else 0 := by
           refine Finset.sum_congr rfl fun r _ => ?_
-          by_cases hr : A.eval r w₂ = q
-          · simp [hr]
-          · simp [hr]
+          by_cases hr : A.eval r w₂ = q <;> simp [hr]
 
 private theorem avoidPush_sum_all [Fintype Q] [DecidableEq Q] (A : DFA Q α) (w : List α)
     (x : Q → ℚ) :
@@ -1016,10 +919,8 @@ theorem szykula_avoiding_lemma [Fintype Q] [DecidableEq Q] (A : DFA Q α)
       dsimp only [v]
       simp only [ht'_ne_q₀, ↓reduceIte, sub_zero]
       by_cases htt : t' = t
-      · subst htt
-        simp [hS_ne0]
-      · have hval_ne : t'.1 ≠ t.1 := fun h => htt (Subtype.ext h)
-        simp [hval_ne, htt]
+      · grind
+      · grind
     choose basis hbasis using hbasis
     refine ⟨∑ t : {t // t ∈ T}, b t • basis t, ?_⟩
     rw [map_sum]
@@ -1268,10 +1169,7 @@ theorem minCorankLen_eq_add_sum_Ico [Fintype Q] [DecidableEq Q] (A : DFA Q α)
     by_cases heq : a = b + 1
     · subst heq; simp
     · have hab' : a ≤ b := by omega
-      have hsplit : Finset.Ico a (b + 1) = insert b (Finset.Ico a b) := by
-        ext x
-        simp only [Finset.mem_Ico, Finset.mem_insert]
-        omega
+      have hsplit : Finset.Ico a (b + 1) = insert b (Finset.Ico a b) := by grind
       have hb_not : b ∉ Finset.Ico a b := by simp
       rw [hsplit, Finset.sum_insert hb_not, add_comm (corankGap A hSync b),
         ← add_assoc, ← ih hab' (by omega)]
@@ -1288,7 +1186,7 @@ theorem minCorankLen_eq_sum_range [Fintype Q] [DecidableEq Q] (A : DFA Q α)
 
 /-- Pin–Frankl upper bound on every individual corank gap: `δ_j ≤ (j + 2).choose 2`. -/
 theorem corankGap_le_pinFrankl [Fintype Q] [DecidableEq Q] (A : DFA Q α)
-    (hSync : A.IsSynchronizing) {j : ℕ} (hj : j + 1 ≤ Fintype.card Q - 1) :
+    (hSync : A.IsSynchronizing) {j : ℕ} (hj : j + 1 ≤ Fintype.card Q - 1 := by rw [Finset.mem_Ico] at hj; omega) :
     corankGap A hSync j ≤ (j + 2).choose 2 := by
   obtain ⟨u, hulen, hucard⟩ := minCorankLen_spec A hSync (by omega : j ≤ Fintype.card Q - 1)
   by_cases hskip : (A.image Finset.univ u).card ≤ Fintype.card Q - (j + 1)
@@ -1404,12 +1302,7 @@ theorem shitov_corank_gap [Fintype Q] [DecidableEq Q] (A : DFA Q α)
     omega
   have hAset_ge2 : 2 ≤ Aset.card := by omega
   have hAset_ne : Aset.Nonempty := Finset.card_pos.mp (by omega)
-  have hAset_ne_univ : Aset ≠ Finset.univ := by
-    intro huniv
-    have hSing_le : Sing.card ≤ Img.card := Finset.card_le_card (Finset.filter_subset _ _)
-    have hcard_eq : Aset.card = n := by rw [huniv, Finset.card_univ]
-    change Img.card = n - r at hImg_card
-    omega
+  have hAset_ne_univ : Aset ≠ Finset.univ := by grind
   have hex_avoid_w : ∃ w : List α, w.length ≤ 2 * r ∧ ¬ (Aset ⊆ A.image S w) := by
     by_cases hsub : Aset ⊆ S
     · have hAvoid_sync : ∃ w₀ : List α, ¬ (Aset ⊆ A.image S w₀) := by
@@ -1426,16 +1319,11 @@ theorem shitov_corank_gap [Fintype Q] [DecidableEq Q] (A : DFA Q α)
         szykula_avoiding_lemma A S Aset hAset_ne hsub hAset_ne_univ hAvoid_sync
       have hwlen2r : w.length ≤ 2 * r := by omega
       rcases hwres with hnot_sub | hcomp
-      · exact ⟨w, hwlen2r, hnot_sub⟩
-      · exfalso
-        have := hS_no_comp w hwlen2r
-        omega
+      · grind
+      · grind
     · exact ⟨[], by simp, by simpa using hsub⟩
   obtain ⟨w, hwlen, hnot_sub⟩ := hex_avoid_w
-  have hex_x : ∃ x ∈ Aset, x ∉ A.image S w := by
-    by_contra hall
-    push Not at hall
-    exact hnot_sub hall
+  have hex_x : ∃ x ∈ Aset, x ∉ A.image S w := by grind
   obtain ⟨x, hxAset, hxNot⟩ := hex_x
   have hxu_Sing : A.eval x u ∈ Sing := (A.mem_preimage Sing u x).mp hxAset
   have hxu_Img : A.eval x u ∈ Img := (Finset.mem_filter.mp hxu_Sing).1
@@ -1718,7 +1606,6 @@ private theorem shitov_cubic_poly_bound {n ρ β : ℚ} (hn : 0 ≤ n) (hρ : 0 
     have hbase := hsq_bound c hc_nonneg
     linarith
 
-set_option maxHeartbeats 1000000 in
 /-- Clean standalone rounding-error assembly lemma over `ℚ` for `n ≥ 100`. -/
 private theorem shitov_rounding_assembly {n k γ ρ β : ℕ}
     (hn100 : 100 ≤ n) (hk : k = (n - 2) / 2) (hγ : γ = (125 * n) / 258)
@@ -2193,7 +2080,6 @@ theorem sub_pin_frankl_shitov_bound {Q : Type u} [Fintype Q] [Nonempty Q] {α : 
       have hpf : (∑ j ∈ Finset.Ico ρ (n - 1), corankGap A hSync j) ≤
           ∑ j ∈ Finset.Ico ρ (n - 1), (j + 2).choose 2 := by
         refine Finset.sum_le_sum fun j hj => corankGap_le_pinFrankl A hSync
-          (by rw [Finset.mem_Ico] at hj; omega)
       have h6 := Nat.mul_le_mul_left 6 hpf
       rw [six_mul_sum_Ico_choose_two (by omega : ρ ≤ n - 1)] at h6
       have htop : (n - 1) * ((n - 1) + 1) * ((n - 1) + 2) ≤ n ^ 3 := by
@@ -2217,15 +2103,13 @@ theorem sub_pin_frankl_shitov_bound {Q : Type u} [Fintype Q] [Nonempty Q] {α : 
     have hdecomp : minCorankLen A hSync (n - 1) = minCorankLen A hSync ρ + S_mid + S_tail := by
       have h1 := minCorankLen_eq_add_sum_Ico A hSync (by omega : ρ ≤ k + 1) hk1_le_n1
       have h2 := minCorankLen_eq_add_sum_Ico A hSync hk1_le_n1 le_rfl
-      have hIco_eq : Finset.Ico ρ (k + 1) = Finset.Icc ρ k := by
-        ext x; simp only [Finset.mem_Ico, Finset.mem_Icc]; omega
+      have hIco_eq : Finset.Ico ρ (k + 1) = Finset.Icc ρ k := by grind
       rw [hIco_eq] at h1
       omega
     -- Tail bound: S_tail ≤ (7/48) n^3 (in ℚ)
     have hS_tail_q : (S_tail : ℚ) ≤ (7 / 48 : ℚ) * (n : ℚ) ^ 3 := by
       have hpf : S_tail ≤ ∑ j ∈ Finset.Ico (k + 1) (n - 1), (j + 2).choose 2 := by
         refine Finset.sum_le_sum fun j hj => corankGap_le_pinFrankl A hSync
-          (by rw [Finset.mem_Ico] at hj; omega)
       have h6 := Nat.mul_le_mul_left 6 hpf
       rw [six_mul_sum_Ico_choose_two hk1_le_n1] at h6
       have htop : (n - 1) * ((n - 1) + 1) * ((n - 1) + 2) ≤ n ^ 3 := by
@@ -2250,11 +2134,7 @@ theorem sub_pin_frankl_shitov_bound {Q : Type u} [Fintype Q] [Nonempty Q] {α : 
       have hcard_bi : ((Finset.Icc 1 k).biUnion B).card = ∑ i ∈ Finset.Icc 1 k, s i :=
         Finset.card_biUnion (fun i₁ hi₁ i₂ hi₂ hne => hB_disj i₁ hi₁ i₂ hi₂ hne)
       rw [← hcard_bi]
-      have hsub : (Finset.Icc 1 k).biUnion B ⊆ Finset.range ρ := by
-        intro j hj
-        rw [Finset.mem_biUnion] at hj
-        rcases hj with ⟨i, _, hji⟩
-        exact (Finset.mem_filter.mp hji).1
+      have hsub : (Finset.Icc 1 k).biUnion B ⊆ Finset.range ρ := by grind
       calc ((Finset.Icc 1 k).biUnion B).card
           ≤ (Finset.range ρ).card := Finset.card_le_card hsub
         _ = ρ := Finset.card_range ρ
@@ -2283,8 +2163,7 @@ theorem sub_pin_frankl_shitov_bound {Q : Type u} [Fintype Q] [Nonempty Q] {α : 
           refine Finset.sum_congr rfl fun j _ => ?_
           by_cases h0 : corankGap A hSync j = 0
           · simp [h0]
-          · have h1 : 1 ≤ corankGap A hSync j := by omega
-            simp [h1]
+          · grind
         rw [hpos_sum]
         have hsub_bi : (Finset.range τ).filter (fun j => 1 ≤ corankGap A hSync j) ⊆
             (Finset.Icc 1 r).biUnion B := by
@@ -2328,11 +2207,9 @@ theorem sub_pin_frankl_shitov_bound {Q : Type u} [Fintype Q] [Nonempty Q] {α : 
       exact_mod_cast hdecomp
     have hasm := shitov_rounding_assembly hn100 rfl rfl hρ_le_γ rfl
     have hfinal_q : (minCorankLen A hSync (n - 1) : ℚ) ≤
-        (8257 / 49923 : ℚ) * (n : ℚ) ^ 3 + 3 * (n : ℚ) ^ 2 := by
-      linarith only [hdecomp_q, hlam_ρ_q, hS_mid_q, hS_tail_q, hasm]
+        (8257 / 49923 : ℚ) * (n : ℚ) ^ 3 + 3 * (n : ℚ) ^ 2 := by grind
     have hmul_q : (49923 : ℚ) * (minCorankLen A hSync (n - 1) : ℚ) ≤
-        8257 * (n : ℚ) ^ 3 + 149769 * (n : ℚ) ^ 2 := by
-      linarith only [hfinal_q]
+        8257 * (n : ℚ) ^ 3 + 149769 * (n : ℚ) ^ 2 := by grind
     exact_mod_cast hmul_q
 
 end MainTheorems

@@ -2,10 +2,6 @@ import OMAStatements.S_oeis_a284931
 
 namespace OMA.S_oeis_a284931
 
-
-
-
-
 theorem iter_succ (k : ℕ) : iter (k + 1) = (iter k).flatMap sigma := by
   unfold iter
   rw [Function.iterate_succ_apply']
@@ -51,7 +47,7 @@ theorem len_iter (k : ℕ) : k + 1 ≤ (iter k).length := by
     omega
 
 /-- Every iterate long enough to contain position i agrees with the word there. -/
-theorem agree (K i : ℕ) (h1 : 1 ≤ i) (h2 : i ≤ (iter K).length) :
+theorem agree (K i : ℕ) (h1 : 1 ≤ i := by omega) (h2 : i ≤ (iter K).length := by omega) :
     A284929 i = (iter K).getD (i - 1) 0 := by
   unfold A284929
   rcases le_total i K with h | h
@@ -69,11 +65,9 @@ theorem count_eq (K m : ℕ) (hm : m ≤ (iter K).length) :
     have hlt : m < (iter K).length := by omega
     rw [Nat.count_succ, ih (by omega), List.take_add_one, List.getElem?_eq_getElem hlt,
       Option.toList_some, List.count_append, List.count_singleton]
-    have hag := agree K (m + 1) (by omega) (by omega)
+    have hag := agree K (m + 1)
     rw [Nat.add_sub_cancel, List.getD_eq_getElem (iter K) 0 hlt] at hag
-    by_cases h : (iter K)[m] = 1
-    · simp [h, hag]
-    · simp [h, hag]
+    by_cases h : (iter K)[m] = 1 <;> simp [h, hag]
 
 theorem infinite_pos : (Set.ofPred (fun i => 1 ≤ i ∧ A284929 i = 1)).Infinite := by
   apply Set.infinite_of_not_bddAbove
@@ -96,9 +90,8 @@ theorem infinite_pos : (Set.ofPred (fun i => 1 ≤ i ∧ A284929 i = 1)).Infinit
         Set.ofPred (fun i => 1 ≤ i ∧ A284929 i = 1) := by
       show 1 ≤ _ ∧ A284929 _ = 1
       refine ⟨by omega, ?_⟩
-      have hl : (iter (N + 1)).length = (t.flatMap sigma).length + 2 := by
-        rw [hsucc, List.length_append, hT]; rfl
-      rw [agree (N + 1) _ (by omega) (by omega), hsucc,
+      have hl : (iter (N + 1)).length = (t.flatMap sigma).length + 2 := by grind
+      rw [agree (N + 1) _, hsucc,
         show (t.flatMap sigma).length + 1 + 1 - 1 = (t.flatMap sigma).length + 1 by omega,
         List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left, hT]
       rfl
@@ -109,9 +102,8 @@ theorem infinite_pos : (Set.ofPred (fun i => 1 ≤ i ∧ A284929 i = 1)).Infinit
         Set.ofPred (fun i => 1 ≤ i ∧ A284929 i = 1) := by
       show 1 ≤ _ ∧ A284929 _ = 1
       refine ⟨by omega, ?_⟩
-      have hl : (iter (N + 1)).length = (t.flatMap sigma).length + 4 := by
-        rw [hsucc, List.length_append, hT]; rfl
-      rw [agree (N + 1) _ (by omega) (by omega), hsucc,
+      have hl : (iter (N + 1)).length = (t.flatMap sigma).length + 4 := by grind
+      rw [agree (N + 1) _, hsucc,
         show (t.flatMap sigma).length + 0 + 1 - 1 = (t.flatMap sigma).length + 0 by omega,
         List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left, hT]
       rfl
@@ -167,22 +159,8 @@ theorem E_1_3 : E [1, 0, 1] = Real.sqrt 2 * (2 : ℝ) - (3 : ℝ) := by
   push_cast
   ring
 
-theorem E_l0 : E [0] = Real.sqrt 2 * (0 : ℝ) - (1 : ℝ) := by
-  unfold E
-  rw [show ([0] : List ℕ).count 1 = 0 by decide,
-    show ([0] : List ℕ).length = 1 by rfl]
-  push_cast
-  ring
-
-theorem E_l1 : E [1] = Real.sqrt 2 * (1 : ℝ) - (1 : ℝ) := by
-  unfold E
-  rw [show ([1] : List ℕ).count 1 = 1 by decide,
-    show ([1] : List ℕ).length = 1 by rfl]
-  push_cast
-  ring
-
 theorem Etau0 : E (sigma 0) = ((2 : ℝ) + (-1 : ℝ) * Real.sqrt 2) * E [0] := by
-  rw [show sigma 0 = [0, 1] from rfl, E_l0]
+  rw [show sigma 0 = [0, 1] from rfl, E_0_1]
   unfold E
   rw [show ([0, 1] : List ℕ).count 1 = 1 by decide,
     show ([0, 1] : List ℕ).length = 2 by rfl]
@@ -190,7 +168,7 @@ theorem Etau0 : E (sigma 0) = ((2 : ℝ) + (-1 : ℝ) * Real.sqrt 2) * E [0] := 
   linear_combination (0 : ℝ) * hs_sq
 
 theorem Etau1 : E (sigma 1) = ((2 : ℝ) + (-1 : ℝ) * Real.sqrt 2) * E [1] := by
-  rw [show sigma 1 = [1, 0, 1, 1] from rfl, E_l1]
+  rw [show sigma 1 = [1, 0, 1, 1] from rfl, E_1_1]
   unfold E
   rw [show ([1, 0, 1, 1] : List ℕ).count 1 = 3 by decide,
     show ([1, 0, 1, 1] : List ℕ).length = 4 by rfl]
@@ -272,12 +250,7 @@ theorem step (u : List ℕ) : ∀ pre : List ℕ, (∀ y ∈ pre, y ≤ 1) → (
           rw [List.take_succ_cons, List.getD_cons_succ] at this
           rw [List.append_assoc, List.singleton_append]
           exact this
-        have hpre' : ∀ y ∈ pre ++ [0], y ≤ 1 := by
-          intro y hy
-          rw [List.mem_append, List.mem_singleton] at hy
-          rcases hy with hy | hy
-          · exact hpre y hy
-          · omega
+        have hpre' : ∀ y ∈ pre ++ [0], y ≤ 1 := by grind
         have := ih (pre ++ [0]) hpre' hu' hb' L (by simp at hL ⊢; omega)
         rw [List.flatMap_append, show [0].flatMap sigma = [0, 1] from rfl, List.append_assoc]
           at this
@@ -304,12 +277,7 @@ theorem step (u : List ℕ) : ∀ pre : List ℕ, (∀ y ∈ pre, y ≤ 1) → (
           rw [List.take_succ_cons, List.getD_cons_succ] at this
           rw [List.append_assoc, List.singleton_append]
           exact this
-        have hpre' : ∀ y ∈ pre ++ [1], y ≤ 1 := by
-          intro y hy
-          rw [List.mem_append, List.mem_singleton] at hy
-          rcases hy with hy | hy
-          · exact hpre y hy
-          · omega
+        have hpre' : ∀ y ∈ pre ++ [1], y ≤ 1 := by grind
         have := ih (pre ++ [1]) hpre' hu' hb' L (by simp at hL ⊢; omega)
         rw [List.flatMap_append, show [1].flatMap sigma = [1, 0, 1, 1] from rfl, List.append_assoc]
           at this
@@ -351,7 +319,7 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n →
   have h1 := count_eq (m + 1) (m + 1) (by omega)
   rw [Nat.count_succ, hc, if_pos hp] at h1
   have hcount : ((iter (m + 1)).take (m + 1)).count 1 = n := by omega
-  have hag := agree (m + 1) (m + 1) (by omega) (by omega)
+  have hag := agree (m + 1) (m + 1)
   rw [Nat.add_sub_cancel] at hag
   have hw : (iter (m + 1)).getD m 0 = 1 := by rw [← hag]; exact hp.2
   have hb := bound_iter (m + 1) m (by omega)
@@ -368,7 +336,7 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n →
     ring
   have hE2 : E ((iter (m + 1)).take (m + 1)) =
       E ((iter (m + 1)).take m) + (Real.sqrt 2 * (1 : ℝ) - (1 : ℝ)) := by
-    rw [htake, E_append, E_l1]
+    rw [htake, E_append, E_1_1]
   have hlo := s_lo
   have hhi := s_hi
   rw [hm]

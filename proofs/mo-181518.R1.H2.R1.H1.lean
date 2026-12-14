@@ -93,26 +93,7 @@ lemma X_mul_mem_Homog {b : ℕ} (k : Fin (b + 1)) {m : ℤ} {p : MvPolynomial (F
     have h1 : (∑ i : Fin (b + 1), ((Finsupp.single k (1 : ℕ)) i : ℤ)) = 1 := by
       simp [Finsupp.single_apply]
     omega
-  · exact absurd rfl hcoeff
-
-lemma mul_mem_Homog {b : ℕ} {m₁ m₂ : ℤ} {p q : MvPolynomial (Fin (b + 1)) ℂ}
-    (hp : p ∈ Homog b m₁) (hq : q ∈ Homog b m₂) : p * q ∈ Homog b (m₁ + m₂) := by
-  classical
-  intro s hs
-  have hcoeff : coeff s (p * q) ≠ 0 := MvPolynomial.mem_support_iff.mp hs
-  rw [MvPolynomial.coeff_mul] at hcoeff
-  obtain ⟨x, hx, hxne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hcoeff
-  have h1 := hp x.1 (MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hxne))
-  have h2 := hq x.2 (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hxne))
-  have hsum : x.1 + x.2 = s := by simpa using hx
-  have hsplit : (∑ i : Fin (b + 1), (s i : ℤ)) =
-      (∑ i : Fin (b + 1), (x.1 i : ℤ)) + (∑ i : Fin (b + 1), (x.2 i : ℤ)) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    have hi := DFunLike.congr_fun hsum i
-    simp only [Finsupp.add_apply] at hi
-    rw [← hi]; push_cast; rfl
-  omega
+  · grind
 
 /-- Cast between equal `Homog` degrees without `Eq.rec` on `LinearMap`. -/
 def castHomog {b : ℕ} {m₁ m₂ : ℤ} (h : m₁ = m₂) : Homog b m₁ →ₗ[ℂ] Homog b m₂ where
@@ -193,21 +174,6 @@ def zero {b : ℕ} (M N : GradedMod b) : GradedHom M N where
   toFun _ := 0
   comm_mulZ _ _ _ := by simp
 
-def add {b : ℕ} {M N : GradedMod b} (f g : GradedHom M N) : GradedHom M N where
-  toFun n := f.toFun n + g.toFun n
-  comm_mulZ k n x := by
-    simp only [LinearMap.add_apply, map_add, f.comm_mulZ, g.comm_mulZ]
-
-def neg {b : ℕ} {M N : GradedMod b} (f : GradedHom M N) : GradedHom M N where
-  toFun n := -f.toFun n
-  comm_mulZ k n x := by
-    simp only [LinearMap.neg_apply, map_neg, f.comm_mulZ]
-
-def smul {b : ℕ} {M N : GradedMod b} (c : ℂ) (f : GradedHom M N) : GradedHom M N where
-  toFun n := c • f.toFun n
-  comm_mulZ k n x := by
-    simp only [LinearMap.smul_apply, map_smul, f.comm_mulZ]
-
 lemma comm_castComp {b : ℕ} {M N : GradedMod b} (f : GradedHom M N) {n₁ n₂ : ℤ} (h : n₁ = n₂)
     (x : M.comp n₁) :
     f.toFun n₂ (castComp M h x) = castComp N h (f.toFun n₁ x) := by
@@ -270,22 +236,6 @@ def piGraded {b : ℕ} (ι : Type) (F : ι → GradedMod b) : GradedMod b where
   mulZ_comm i j n x := by
     funext idx
     exact (F idx).mulZ_comm i j n (x idx)
-
-/-- Kernel of a `GradedHom`. -/
-def kerGraded {b : ℕ} {M N : GradedMod b} (f : GradedHom M N) : GradedMod b where
-  comp n := LinearMap.ker (f.toFun n)
-  addCommGroup _ := inferInstance
-  module _ := inferInstance
-  mulZ k n :=
-    { toFun := fun x => ⟨M.mulZ k n x.1, by
-        rw [LinearMap.mem_ker, f.comm_mulZ, LinearMap.mem_ker.mp x.2, map_zero]⟩
-      map_add' := fun x y => Subtype.ext (map_add _ _ _)
-      map_smul' := fun c x => Subtype.ext (map_smul _ _ _) }
-  mulZ_comm i j n x := Subtype.ext (M.mulZ_comm i j n x.1)
-
-def kerIncl {b : ℕ} {M N : GradedMod b} (f : GradedHom M N) : GradedHom (kerGraded f) M where
-  toFun n := (LinearMap.ker (f.toFun n)).subtype
-  comm_mulZ _ _ _ := rfl
 
 /-- Cokernel of a `GradedHom`. -/
 def cokerGraded {b : ℕ} {M N : GradedMod b} (f : GradedHom M N) : GradedMod b where
@@ -401,13 +351,8 @@ lemma listOf_perm_sdiff_append {b : ℕ} {I J : Finset (Fin (b + 1))} (hIJ : I �
   intro a
   simp only [listOf, List.mem_append, Finset.mem_sort, Finset.mem_sdiff]
   constructor
-  · intro ha
-    by_cases hI : a ∈ I
-    · right; exact hI
-    · left; exact ⟨ha, hI⟩
-  · rintro (⟨ha, _⟩ | ha)
-    · exact ha
-    · exact hIJ ha
+  · grind
+  · grind
 
 lemma repList_perm_of_perm {α : Type*} (t : ℕ) {l₁ l₂ : List α} (h : l₁.Perm l₂) :
     (repList t l₁).Perm (repList t l₂) := by
@@ -669,22 +614,6 @@ lemma locMap_comp {b : ℕ} {M N P : GradedMod b} (g : GradedHom N P) (f : Grade
   ext x
   induction x using Quotient.inductionOn' with | h a => rfl
 
-lemma locMap_zero {b : ℕ} (M N : GradedMod b) (I : Finset (Fin (b + 1))) :
-    locMap (GradedHom.zero M N) I = 0 := by
-  ext x
-  induction x using Quotient.inductionOn' with | h a =>
-  change locMk N I a.1 0 = 0
-  exact locMk_zero N I a.1
-
-lemma locMap_subsingleton {b : ℕ} (M : GradedMod b) (I : Finset (Fin (b + 1)))
-    (h : ∀ n, Subsingleton (M.comp n)) : Subsingleton (Loc0 M I) := by
-  refine ⟨fun x y => ?_⟩
-  induction x using Quotient.inductionOn' with | h a =>
-  induction y using Quotient.inductionOn' with | h c =>
-  change locMk M I a.1 a.2 = locMk M I c.1 c.2
-  rw [locMk_eq_iff]
-  exact ⟨max a.1 c.1, le_max_left _ _, le_max_right _ _, (h _).elim _ _⟩
-
 lemma card_add_sdiff {b : ℕ} {I J : Finset (Fin (b + 1))} (hIJ : I ⊆ J) :
     I.card + (J \ I).card = J.card := by
   rw [add_comm]
@@ -716,8 +645,7 @@ lemma locStep_resComp {b : ℕ} (M : GradedMod b) {I J : Finset (Fin (b + 1))} (
     have h3 : (repList (N - t) (listOf (J \ I)) ++ repList (N - t) (listOf I)) ++
         repList t (listOf (J \ I)) =
         repList (N - t) (listOf (J \ I)) ++
-          (repList (N - t) (listOf I) ++ repList t (listOf (J \ I))) := by
-      simp [List.append_assoc]
+          (repList (N - t) (listOf I) ++ repList t (listOf (J \ I))) := by grind
     have h4 : (repList (N - t) (listOf (J \ I)) ++
           (repList (N - t) (listOf I) ++ repList t (listOf (J \ I)))).Perm
         (repList (N - t) (listOf (J \ I)) ++
@@ -743,8 +671,7 @@ lemma locStep_resComp {b : ℕ} (M : GradedMod b) {I J : Finset (Fin (b + 1))} (
         _ = N * J.card := by rw [← add_mul, Nat.add_sub_of_le ht]
     exact_mod_cast hnat
   have hlen2 : (t : ℤ) * I.card + (repList N (listOf (J \ I)) ++ repList (N - t) (listOf I)).length =
-      (N : ℤ) * J.card := by
-    rw [← hperm.length_eq]; exact hlen1
+      (N : ℤ) * J.card := by grind
   calc
     _ = castComp M hlen1 (mulList M (repList (N - t) (listOf J) ++
           repList t (listOf (J \ I))) ((t : ℤ) * I.card) x) := by
@@ -781,21 +708,6 @@ lemma locRes_locMk {b : ℕ} (M : GradedMod b) {I J : Finset (Fin (b + 1))} (hIJ
     (t : ℕ) (x : M.comp ((t : ℤ) * I.card)) :
     locRes M hIJ (locMk M I t x) = locMk M J t (resComp M hIJ t x) := rfl
 
-lemma locRes_refl {b : ℕ} (M : GradedMod b) (I : Finset (Fin (b + 1))) :
-    locRes M (Finset.Subset.refl I) = LinearMap.id := by
-  ext x
-  induction x using Quotient.inductionOn' with | h a =>
-  change locMk M I a.1 (resComp M (Finset.Subset.refl I) a.1 a.2) = locMk M I a.1 a.2
-  congr 1
-  dsimp [resComp]
-  have hnil : repList a.1 (listOf (I \ I)) = [] := by
-    have h0 : listOf (I \ I) = [] := by simp [listOf]
-    rw [h0]
-    induction a.1 with
-    | zero => rfl
-    | succ t ih => simp [repList, ih]
-  rw [mulList_eq_of_eq M hnil, mulList, castComp_trans, castComp_trans, castComp_self]
-
 lemma locRes_comp {b : ℕ} (M : GradedMod b) {I J K : Finset (Fin (b + 1))}
     (hIJ : I ⊆ J) (hJK : J ⊆ K) :
     (locRes M hJK).comp (locRes M hIJ) = locRes M (hIJ.trans hJK) := by
@@ -808,13 +720,7 @@ lemma locRes_comp {b : ℕ} (M : GradedMod b) {I J K : Finset (Fin (b + 1))}
   have hperm1 : (listOf (K \ I)).Perm (listOf (K \ J) ++ listOf (J \ I)) := by
     have hsub : J \ I ⊆ K \ I := fun z hz =>
       Finset.mem_sdiff.mpr ⟨hJK (Finset.mem_sdiff.mp hz).1, (Finset.mem_sdiff.mp hz).2⟩
-    have hsdiff : (K \ I) \ (J \ I) = K \ J := by
-      ext z; simp only [Finset.mem_sdiff]
-      constructor
-      · rintro ⟨⟨hk, hi⟩, hnot⟩
-        exact ⟨hk, fun hj => hnot ⟨hj, hi⟩⟩
-      · rintro ⟨hk, hj⟩
-        exact ⟨⟨hk, fun hi => hj (hIJ hi)⟩, fun h => hj h.1⟩
+    have hsdiff : (K \ I) \ (J \ I) = K \ J := by grind
     have := listOf_perm_sdiff_append hsub
     rwa [hsdiff] at this
   have hperm : (repList a.1 (listOf (K \ J)) ++ repList a.1 (listOf (J \ I))).Perm
@@ -866,8 +772,7 @@ lemma locStep_invUComp {b : ℕ} (M : GradedMod b) (I : Finset (Fin (b + 1))) (k
   have ha1 := mulList_append M (repList (N + t - (s + t)) (listOf I))
     (repList (t * I.card) [k]) ((s : ℤ) * I.card) x
   have hperm : (repList (N + t - (s + t)) (listOf I) ++ repList (t * I.card) [k]).Perm
-      (repList (t * I.card) [k] ++ repList (N - s) (listOf I)) := by
-    rw [heq_l]; exact List.perm_append_comm
+      (repList (t * I.card) [k] ++ repList (N - s) (listOf I)) := by grind
   have hp := mulList_perm M hperm ((s : ℤ) * I.card) x
   have ha2 := mulList_append M (repList (t * I.card) [k])
     (repList (N - s) (listOf I)) ((s : ℤ) * I.card) x
@@ -881,8 +786,7 @@ lemma locStep_invUComp {b : ℕ} (M : GradedMod b) (I : Finset (Fin (b + 1))) (k
         _ = (N + t) * I.card := by rw [Nat.add_sub_of_le hs]
     exact_mod_cast hnat
   have hlen2 : (s : ℤ) * I.card + (repList (t * I.card) [k] ++ repList (N - s) (listOf I)).length =
-      (((N + t : ℕ) : ℤ) * I.card) := by
-    rw [← hperm.length_eq]; exact hlen1
+      (((N + t : ℕ) : ℤ) * I.card) := by grind
   calc
     _ = castComp M hlen1 (mulList M (repList (N + t - (s + t)) (listOf I) ++
           repList (t * I.card) [k]) ((s : ℤ) * I.card) x) := by
@@ -975,17 +879,11 @@ abbrev Cech {b : ℕ} (M : GradedMod b) (q : ℤ) : Type :=
   ∀ I : CechIdx b q, Loc0 M I.1
 
 lemma card_erase_int {α : Type*} [DecidableEq α] {S : Finset α} {a : α} (ha : a ∈ S) {n : ℤ}
-    (hn : (S.card : ℤ) = n + 1) : ((S.erase a).card : ℤ) = n := by
-  have hc := Finset.card_erase_of_mem ha
-  have hpos : 0 < S.card := Finset.Nonempty.card_pos ⟨a, ha⟩
-  omega
+    (hn : (S.card : ℤ) = n + 1) : ((S.erase a).card : ℤ) = n := by grind
 
 lemma card_insert_erase_int {α : Type*} [DecidableEq α] {S : Finset α} {a b : α}
     (ha : a ∈ S) (hb : b ∉ S.erase a) {n : ℤ} (hn : (S.card : ℤ) = n) :
-    ((insert b (S.erase a)).card : ℤ) = n := by
-  rw [Finset.card_insert_of_notMem hb, Finset.card_erase_of_mem ha]
-  have hpos : 0 < S.card := Finset.Nonempty.card_pos ⟨a, ha⟩
-  omega
+    ((insert b (S.erase a)).card : ℤ) = n := by grind
 
 lemma locRes_apply_eq {b : ℕ} (M : GradedMod b) {q : ℤ} (α : Cech M q)
     {K : Finset (Fin (b + 1))} {I₁ I₂ : CechIdx b q} (hI : I₁.1 = I₂.1)
@@ -995,11 +893,11 @@ lemma locRes_apply_eq {b : ℕ} (M : GradedMod b) {q : ℤ} (α : Cech M q)
   subst this
   rfl
 
-lemma cech_subsingleton_of_lt {b : ℕ} (M : GradedMod b) {q : ℤ} (hq : q < 0) :
+lemma cech_subsingleton_of_lt {b : ℕ} (M : GradedMod b) {q : ℤ} (hq : q < 0 := by omega) :
     Subsingleton (Cech M q) :=
   ⟨fun _ _ => funext fun I => (not_le_of_gt hq I.2.1).elim⟩
 
-lemma cech_subsingleton_of_gt {b : ℕ} (M : GradedMod b) {q : ℤ} (hq : (b : ℤ) < q) :
+lemma cech_subsingleton_of_gt {b : ℕ} (M : GradedMod b) {q : ℤ} (hq : (b : ℤ) < q := by omega) :
     Subsingleton (Cech M q) := by
   refine ⟨fun α β => funext fun I => ?_⟩
   exfalso
@@ -1022,37 +920,18 @@ lemma cechSign_erase_comm {b : ℕ} (K : Finset (Fin (b + 1))) {i j : Fin (b + 1
       cechSign (K.erase a) a * cechSign ((K.erase a).erase c) c +
       cechSign (K.erase c) c * cechSign ((K.erase c).erase a) a = 0 := by
     intro a c ha hc hac
-    have h1 : ((K.erase a).filter (fun x => x < a)) = ((K.erase c).erase a).filter (fun x => x < a) := by
-      ext x
-      simp only [Finset.mem_filter, Finset.mem_erase]
-      constructor
-      · rintro ⟨⟨hxa, hxK⟩, hlt⟩
-        exact ⟨⟨hxa, ne_of_lt (lt_trans hlt hac), hxK⟩, hlt⟩
-      · rintro ⟨⟨hxa, _, hxK⟩, hlt⟩
-        exact ⟨⟨hxa, hxK⟩, hlt⟩
+    have h1 : ((K.erase a).filter (fun x => x < a)) = ((K.erase c).erase a).filter (fun x => x < a) := by grind
     have h2 : (K.erase c).filter (fun x => x < c) =
-        insert a (((K.erase a).erase c).filter (fun x => x < c)) := by
-      ext x
-      simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert]
-      constructor
-      · rintro ⟨⟨hxc, hxK⟩, hlt⟩
-        by_cases hxa : x = a
-        · left; exact hxa
-        · right; exact ⟨⟨hxc, hxa, hxK⟩, hlt⟩
-      · rintro (rfl | ⟨⟨hxc, _, hxK⟩, hlt⟩)
-        · exact ⟨⟨ne_of_lt hac, ha⟩, hac⟩
-        · exact ⟨⟨hxc, hxK⟩, hlt⟩
+        insert a (((K.erase a).erase c).filter (fun x => x < c)) := by grind
     have hna : a ∉ ((K.erase a).erase c).filter (fun x => x < c) := by simp
     have hc2 : ((K.erase c).filter (fun x => x < c)).card =
-        (((K.erase a).erase c).filter (fun x => x < c)).card + 1 := by
-      rw [h2, Finset.card_insert_of_notMem hna]
+        (((K.erase a).erase c).filter (fun x => x < c)).card + 1 := by grind
     dsimp [cechSign]
     rw [h1, hc2, pow_succ]
     ring
   rcases lt_or_gt_of_ne hne with hij | hji
-  · exact hlt_case hi hj hij
-  · rw [add_comm]
-    exact hlt_case hj hi hji
+  · grind
+  · grind
 
 /-- The Čech differential `d_Č : Č^q(M) →ₗ[ℂ] Č^{q+1}(M)`. -/
 def cechDiff {b : ℕ} (M : GradedMod b) (q : ℤ) : Cech M q →ₗ[ℂ] Cech M (q + 1) where
@@ -1149,8 +1028,7 @@ lemma cechDiff_comp_cechDiff {b : ℕ} (M : GradedMod b) (q : ℤ) (α : Cech M 
           her ((Finset.erase_subset j (K.1.erase i)).trans (Finset.erase_subset i K.1))
           ((Finset.erase_subset i (K.1.erase j)).trans (Finset.erase_subset j K.1))
         rw [hterm, ← add_smul, cechSign_erase_comm K.1 h.1 h.2.1 h.2.2, zero_smul]
-      · have h' : ¬ (j ∈ K.1 ∧ i ∈ K.1 ∧ j ≠ i) := fun ⟨hj, hi, hne⟩ => h ⟨hi, hj, hne.symm⟩
-        simp [F, h, h']
+      · grind
     have h2 : (2 : ℂ) • (∑ i ∈ K.1, ∑ j ∈ K.1, F i j) = 0 := by
       rw [two_smul]
       conv_rhs =>
@@ -1209,32 +1087,15 @@ lemma cechDiff_comp_cechAug {b : ℕ} (M : GradedMod b) (x : M.comp 0) :
           (locMk M (J.1.erase j.1) 0 (castComp M (by simp) x))) = 0
     have haJ : a ∈ J.1 := by rw [hJ]; simp
     have hcJ : c ∈ J.1 := by rw [hJ]; simp
-    have hpair : (Finset.univ : Finset J.1) = {⟨a, haJ⟩, ⟨c, hcJ⟩} := by
-      ext ⟨z, hz⟩
-      simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, Subtype.mk.injEq,
-        true_iff]
-      rw [hJ] at hz
-      simpa using hz
+    have hpair : (Finset.univ : Finset J.1) = {⟨a, haJ⟩, ⟨c, hcJ⟩} := by grind
     rw [hpair, Finset.sum_pair (by intro h; exact ne_of_lt hac (congrArg Subtype.val h))]
     have hs1 : cechSign (J.1.erase a) a = 1 := by
       dsimp [cechSign]
-      have hf : (J.1.erase a).filter (fun z => z < a) = ∅ := by
-        ext z; rw [hJ]; simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert,
-          Finset.mem_singleton, Finset.notMem_empty, iff_false, not_and, not_lt]
-        rintro ⟨hza, rfl | rfl⟩
-        · exact absurd rfl hza
-        · exact le_of_lt hac
+      have hf : (J.1.erase a).filter (fun z => z < a) = ∅ := by grind
       rw [hf]; simp
     have hs2 : cechSign (J.1.erase c) c = -1 := by
       dsimp [cechSign]
-      have hf : (J.1.erase c).filter (fun z => z < c) = {a} := by
-        ext z; rw [hJ]; simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert,
-          Finset.mem_singleton]
-        constructor
-        · rintro ⟨⟨hzc, rfl | rfl⟩, _⟩
-          · rfl
-          · exact absurd rfl hzc
-        · rintro rfl; exact ⟨⟨ne_of_lt hac, Or.inl rfl⟩, hac⟩
+      have hf : (J.1.erase c).filter (fun z => z < c) = {a} := by grind
       rw [hf]; simp
     have hres : ∀ z (hz : z ∈ J.1),
         locRes M (Finset.erase_subset z J.1)
@@ -1294,7 +1155,7 @@ lemma listExp_listOf {b : ℕ} (I : Finset (Fin (b + 1))) (i : Fin (b + 1)) :
       rw [List.nodup_cons] at hnd
       simp only [listExp, Pi.add_apply, ih hnd.2, List.mem_cons]
       by_cases hik : i = k
-      · subst hik; simp [hnd.1]
+      · grind
       · simp [hik]
   rw [h (listOf I) (Finset.sort_nodup _ _)]
   simp [listOf]
@@ -1333,8 +1194,8 @@ lemma coeff_mulList_RMod {b : ℕ} (k : ℤ) (l : List (Fin (b + 1))) (n : ℤ)
         refine forall_congr' fun i => ?_
         simp only [listExp, Pi.add_apply, Pi.single_apply, Finsupp.tsub_apply, Finsupp.single_apply]
         by_cases hij : i = j
-        · subst hij; simp only [↓reduceIte]; omega
-        · simp only [hij, Ne.symm hij, ↓reduceIte, zero_add, Nat.sub_zero]
+        · grind
+        · grind
       by_cases hle' : ∀ i, listExp (j :: l) i ≤ (s i : ℤ)
       · rw [if_pos (hiff.mpr hle'), if_pos hle']
         congr 1
@@ -1342,9 +1203,9 @@ lemma coeff_mulList_RMod {b : ℕ} (k : ℤ) (l : List (Fin (b + 1))) (n : ℤ)
         simp only [finsupp_symm_apply, Finsupp.tsub_apply, Finsupp.single_apply, listExp,
           Pi.add_apply, Pi.single_apply]
         by_cases hij : i = j
-        · subst hij; simp only [↓reduceIte]; omega
-        · simp only [hij, Ne.symm hij, ↓reduceIte, zero_add, Nat.sub_zero]
-      · rw [if_neg (fun h => hle' (hiff.mp h)), if_neg hle']
+        · grind
+        · grind
+      · grind
     · rw [if_neg hj, if_neg]
       intro hle'
       apply hj
@@ -1492,11 +1353,8 @@ lemma laurentCoeff_locRes {b : ℕ} (k : ℤ) {I J : Finset (Fin (b + 1))} (hIJ 
       refine forall_congr' fun i => ?_
       rw [finsupp_symm_apply, Int.toNat_of_nonneg (hJ i), hexp]
       by_cases hiI : i ∈ I
-      · have hiJ : i ∈ J := hIJ hiI
-        simp [hiI, hiJ, Finset.mem_sdiff]
-      · by_cases hiJ : i ∈ J
-        · simp [hiI, hiJ, Finset.mem_sdiff]
-        · simp [hiI, hiJ, Finset.mem_sdiff]
+      · grind
+      · grind
     by_cases hI : ∀ i, 0 ≤ α i + (a.1 : ℤ) * (if i ∈ I then 1 else 0)
     · rw [if_pos (hsub_iff.mpr hI), if_pos hI]
       congr 1
@@ -1504,23 +1362,10 @@ lemma laurentCoeff_locRes {b : ℕ} (k : ℤ) {I J : Finset (Fin (b + 1))} (hIJ 
       rw [finsupp_symm_apply, finsupp_symm_apply, finsupp_symm_apply,
           Int.toNat_of_nonneg (hJ i), hexp]
       by_cases hiI : i ∈ I
-      · have hiJ : i ∈ J := hIJ hiI
-        simp [hiI, hiJ, Finset.mem_sdiff]
-      · by_cases hiJ : i ∈ J
-        · simp [hiI, hiJ, Finset.mem_sdiff]
-        · simp [hiI, hiJ, Finset.mem_sdiff]
-    · rw [if_neg (fun h => hI (hsub_iff.mp h)), if_neg hI]
-  · rw [if_neg hJ, if_neg]
-    intro hI
-    apply hJ
-    intro i
-    have hIi := hI i
-    by_cases hiI : i ∈ I
-    · have hiJ : i ∈ J := hIJ hiI
-      simpa [hiI, hiJ] using hIi
-    · by_cases hiJ : i ∈ J
-      · simp [hiI, hiJ] at hIi ⊢; omega
-      · simpa [hiI, hiJ] using hIi
+      · grind
+      · grind
+    · grind
+  · grind
 
 /-- `Loc0 (RMod b k) I` is uniquely determined by its Laurent coefficients. -/
 lemma eq_of_laurentCoeff_eq {b : ℕ} (k : ℤ) (I : Finset (Fin (b + 1)))
@@ -1619,8 +1464,7 @@ lemma laurentCoeff_laurentMonom {b : ℕ} (k : ℤ) (I : Finset (Fin (b + 1)))
     · simp only [hi, ↓reduceIte, mul_one]
       have hle : (-α i).toNat ≤ t := Finset.le_sup (f := fun j => (-α j).toNat) (Finset.mem_univ i)
       omega
-    · simp only [hi, ↓reduceIte, mul_zero, add_zero]
-      exact hsupp i hi
+    · grind
   let s : Fin (b + 1) →₀ ℕ :=
     Finsupp.equivFunOnFinite.symm fun i => (α i + (t : ℤ) * (if i ∈ I then 1 else 0)).toNat
   have hp : MvPolynomial.monomial s c ∈ Homog b ((t : ℤ) * I.card + k) :=
@@ -1744,25 +1588,19 @@ theorem cech_RMod_exact_succ {b : ℕ} (k : ℤ) (hk : -(b : ℤ) ≤ k) (q : �
                 · rw [dif_neg (fun h => hsupp_er h.2.1), map_zero]
                   push Not at hsupp_er
                   obtain ⟨i₁, hi₁_not, hneg₁⟩ := hsupp_er
-                  have hi₁_eq : i₁ = j.1 := by
-                    by_contra hne
-                    have hi₁_notJ : i₁ ∉ J.1 := fun hJ => hi₁_not (Finset.mem_erase.mpr ⟨hne, hJ⟩)
-                    exact not_le_of_gt hneg₁ (hsupp i₁ hi₁_notJ)
+                  have hi₁_eq : i₁ = j.1 := by grind
                   subst hi₁_eq
-                  have hj_ne_j0 : j.1 ≠ j₀ := by
-                    intro heq; rw [heq] at hneg₁; exact not_le_of_gt hneg₁ hj₀_nn
+                  have hj_ne_j0 : j.1 ≠ j₀ := by grind
                   have hj_not_ins : j.1 ∉ insert j₀ (J.1.erase j.1) := by simp [hj_ne_j0]
                   rw [laurentCoeff_eq_zero_of_not_mem k _ hj_not_ins hneg₁, mul_zero]
-              · rw [dif_neg hj, dif_neg (fun h => hj h.2.2), map_zero]
+              · grind
             rw [hterm_eq]
-            split_ifs with hj
-            · ring
-            · ring
+            split_ifs with hj <;> ring
           · intro α' _ hne
             split_ifs with h'
             · rw [laurentCoeff_laurentMonom, if_neg hne]
             · simp
-          · intro hnot; exact absurd hin hnot
+          · grind
         rw [hlhs]
         by_cases hj₀J : j₀ ∈ J.1
         · rw [Finset.sum_eq_single (⟨j₀, hj₀J⟩ : J.1)]
@@ -1774,11 +1612,8 @@ theorem cech_RMod_exact_succ {b : ℕ} (k : ℤ) (hk : -(b : ℤ) ≤ k) (q : �
             exact laurentCoeff_cech_congr k αc α
               (I₁ := ⟨insert j₀ (J.1.erase j₀), hq1, card_insert_erase_int hj₀J hj₀_not J.2.2⟩)
               (I₂ := J) (Finset.insert_erase hj₀J)
-          · intro j _ hne
-            have hj_ne : j.1 ≠ j₀ := fun h => hne (Subtype.ext h)
-            have hj₀_in : j₀ ∈ J.1.erase j.1 := Finset.mem_erase.mpr ⟨hj_ne.symm, hj₀J⟩
-            rw [dif_neg (not_not.mpr hj₀_in)]
-          · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          · grind
+          · grind
         · let K : CechIdx b (q + 1 + 1) := ⟨insert j₀ J.1, by omega, by
             rw [Finset.card_insert_of_notMem hj₀J]; have := J.2.2; omega⟩
           have hcoc := congrArg (fun f => laurentCoeff k K.1 α (f K)) hαc
@@ -1827,19 +1662,9 @@ theorem cech_RMod_exact_succ {b : ℕ} (k : ℤ) (hk : -(b : ℤ) ≤ k) (q : �
             have hx_ne : x.1 ≠ j₀ := fun h => (Finset.ne_of_mem_erase hx) (Subtype.ext h)
             have hj₀_not_er : j₀ ∉ J.1.erase x.1 := fun h => hj₀J (Finset.mem_of_mem_erase h)
             rw [dif_pos hj₀_not_er, map_smul, laurentCoeff_locRes, smul_eq_mul]
-            have her_eq : K.1.erase x.1 = insert j₀ (J.1.erase x.1) := by
-              ext z
-              simp only [K, Finset.mem_erase, Finset.mem_insert]
-              constructor
-              · rintro ⟨hzx, rfl | hzJ⟩
-                · left; rfl
-                · right; exact ⟨hzx, hzJ⟩
-              · rintro (rfl | ⟨hzx, hzJ⟩)
-                · exact ⟨hx_ne.symm, Or.inl rfl⟩
-                · exact ⟨hzx, Or.inr hzJ⟩
+            have her_eq : K.1.erase x.1 = insert j₀ (J.1.erase x.1) := by grind
             have hsign_comm := cechSign_erase_comm K.1 hj₀K x.2 hx_ne.symm
-            have hker_x' : (K.1.erase x.1).erase j₀ = J.1.erase x.1 := by
-              rw [her_eq, Finset.erase_insert hj₀_not_er]
+            have hker_x' : (K.1.erase x.1).erase j₀ = J.1.erase x.1 := by grind
             rw [hker_j0, hker_x'] at hsign_comm
             have hcs_rel : cechSign (K.1.erase x.1) x.1 =
                 -(cechSign J.1 j₀ * (cechSign (J.1.erase x.1) x.1 * cechSign (J.1.erase x.1) j₀)) := by
@@ -1942,40 +1767,20 @@ theorem cech_RMod_H0_surj {b : ℕ} (k : ℤ) (hk : -(b : ℤ) ≤ k)
       rw [cechDiff_apply (RMod b k) le_rfl, map_sum] at hcoc
       have hiK : i ∈ K.1 := by simp [K]
       have hjK : j ∈ K.1 := by simp [K]
-      have hpair : (Finset.univ : Finset K.1) = {⟨i, hiK⟩, ⟨j, hjK⟩} := by
-        ext ⟨z, hz⟩
-        simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, Subtype.mk.injEq,
-          true_iff, K] at hz ⊢
-        exact hz
+      have hpair : (Finset.univ : Finset K.1) = {⟨i, hiK⟩, ⟨j, hjK⟩} := by grind
       rw [hpair, Finset.sum_pair (by intro h; exact hij (congrArg Subtype.val h))] at hcoc
       simp only [map_smul, laurentCoeff_locRes, smul_eq_mul] at hcoc
-      have her_i : K.1.erase i = {j} := by
-        ext z; simp only [K, Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hzi, rfl | rfl⟩; exact absurd rfl hzi; rfl
-        · rintro rfl; exact ⟨Ne.symm hij, Or.inr rfl⟩
-      have her_j : K.1.erase j = {i} := by
-        ext z; simp only [K, Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hzj, rfl | rfl⟩; rfl; exact absurd rfl hzj
-        · rintro rfl; exact ⟨hij, Or.inl rfl⟩
+      have her_i : K.1.erase i = {j} := by grind
+      have her_j : K.1.erase j = {i} := by grind
       have hsign_sum : cechSign (K.1.erase i) i + cechSign (K.1.erase j) j = 0 := by
         rw [her_i, her_j]
         dsimp [cechSign]
         rcases lt_or_gt_of_ne hij with hlt | hgt
-        · have hf1 : ({j} : Finset (Fin (b + 1))).filter (fun x => x < i) = ∅ := by
-            ext z; simp only [Finset.mem_filter, Finset.mem_singleton, Finset.notMem_empty,
-              iff_false, not_and, not_lt]; rintro rfl; exact le_of_lt hlt
-          have hf2 : ({i} : Finset (Fin (b + 1))).filter (fun x => x < j) = {i} := by
-            ext z; simp only [Finset.mem_filter, Finset.mem_singleton, and_iff_left_iff_imp]
-            rintro rfl; exact hlt
+        · have hf1 : ({j} : Finset (Fin (b + 1))).filter (fun x => x < i) = ∅ := by grind
+          have hf2 : ({i} : Finset (Fin (b + 1))).filter (fun x => x < j) = {i} := by grind
           rw [hf1, hf2]; norm_num
-        · have hf1 : ({j} : Finset (Fin (b + 1))).filter (fun x => x < i) = {j} := by
-            ext z; simp only [Finset.mem_filter, Finset.mem_singleton, and_iff_left_iff_imp]
-            rintro rfl; exact hgt
-          have hf2 : ({i} : Finset (Fin (b + 1))).filter (fun x => x < j) = ∅ := by
-            ext z; simp only [Finset.mem_filter, Finset.mem_singleton, Finset.notMem_empty,
-              iff_false, not_and, not_lt]; rintro rfl; exact le_of_lt hgt
+        · have hf1 : ({j} : Finset (Fin (b + 1))).filter (fun x => x < i) = {j} := by grind
+          have hf2 : ({i} : Finset (Fin (b + 1))).filter (fun x => x < j) = ∅ := by grind
           rw [hf1, hf2]; norm_num
       have hlc1 := laurentCoeff_cech_congr k αc α
         (I₁ := ⟨K.1.erase i, le_rfl, card_erase_int hiK K.2.2⟩)
@@ -2131,17 +1936,6 @@ theorem isCechAcyclic_RMod {b : ℕ} (k : ℤ) (hk_lo : -(b : ℤ) ≤ k) (hk_hi
 lemma isCechAcyclicPos_RMod {b : ℕ} (k : ℤ) (hk : -(b : ℤ) ≤ k) :
     IsCechAcyclicPos (RMod b k) :=
   ⟨cech_RMod_exact_succ k hk, cech_RMod_H0_inj k, cech_RMod_H0_surj k hk⟩
-
-lemma isCechAcyclic_zeroGraded (b : ℕ) : IsCechAcyclic (zeroGraded b) := by
-  intro q α _
-  refine ⟨0, ?_⟩
-  funext I
-  exact (locMap_subsingleton (zeroGraded b) I.1 (fun _ => inferInstanceAs (Subsingleton PUnit))).elim _ _
-
-lemma isCechAcyclicPos_zeroGraded (b : ℕ) : IsCechAcyclicPos (zeroGraded b) := by
-  refine ⟨fun q _ α h => isCechAcyclic_zeroGraded b q α h, fun _ _ _ => rfl, fun α _ => ⟨PUnit.unit, ?_⟩⟩
-  funext I
-  exact (locMap_subsingleton (zeroGraded b) I.1 (fun _ => inferInstanceAs (Subsingleton PUnit))).elim _ _
 
 /-- Finite product projection `GradedHom (piGraded ι F) (F i)`. -/
 def piProjHom {b : ℕ} {ι : Type} (F : ι → GradedMod b) (i : ι) :
@@ -2662,7 +2456,7 @@ lemma totSingle_apply_self {b : ℕ} (C : GradedCpx b) (n p₀ : ℤ) (a : Cech 
   simp [totSingle]
 
 lemma totSingle_apply_ne {b : ℕ} (C : GradedCpx b) (n p₀ : ℤ) (a : Cech (C.obj p₀) (n - p₀))
-    {p : ℤ} (hp : p ≠ p₀) : totSingle C n p₀ a p = 0 := by
+    {p : ℤ} (hp : p ≠ p₀ := by dsimp [p₀]; omega) : totSingle C n p₀ a p = 0 := by
   dsimp [totSingle]; rw [dif_neg hp]
 
 lemma totDiff_castTot {b : ℕ} (C : GradedCpx b) {n₁ n₂ : ℤ} (h : n₁ = n₂) (α : Tot C n₁) :
@@ -2695,7 +2489,7 @@ lemma totDiff_totSingle_pred {b : ℕ} (C : GradedCpx b) (n p₀ : ℤ)
       map_zero, map_zero, smul_zero, add_zero]
 
 lemma totDiff_totSingle_other {b : ℕ} (C : GradedCpx b) (n p₀ : ℤ)
-    (a : Cech (C.obj p₀) (n - p₀)) {p : ℤ} (hp1 : p ≠ p₀) (hp2 : p ≠ p₀ + 1) :
+    (a : Cech (C.obj p₀) (n - p₀)) {p : ℤ} (hp1 : p ≠ p₀) (hp2 : p ≠ p₀ + 1 := by dsimp [p₀]; omega) :
     totDiff C n (totSingle C n p₀ a) p = 0 := by
   have hpeq : p = (p - 1) + 1 := (sub_add_cancel p 1).symm
   rw [hpeq, totDiff_apply_succ,
@@ -2822,7 +2616,7 @@ theorem tot_surj_of_isLocalQis {b : ℕ} {C D : GradedCpx b} {φ : CpxHom C D}
         rcases lt_or_eq_of_le (by omega : (n + 1 + 1) - p ≤ (k : ℤ)) with hlt | heq
         · dsimp only [dx]
           rw [map_add, Pi.add_apply, hdx p hlt, zero_add]
-          exact totDiff_totSingle_other C (n + 1) p₀ _ (by dsimp [p₀]; omega) (by dsimp [p₀]; omega)
+          exact totDiff_totSingle_other C (n + 1) p₀ _ (by dsimp [p₀]; omega)
         · have hp1 : p = p₀ + 1 := by dsimp [p₀]; omega
           subst hp1
           dsimp only [dx]
@@ -2833,21 +2627,21 @@ theorem tot_surj_of_isLocalQis {b : ℕ} {C D : GradedCpx b} {φ : CpxHom C D}
       · intro p hp
         dsimp only [dx]
         rw [Pi.add_apply, hx0 p (by omega),
-            totSingle_apply_ne C (n + 1) p₀ _ (by dsimp [p₀]; omega), add_zero]
+            totSingle_apply_ne C (n + 1) p₀ _, add_zero]
       · intro p hp
         dsimp only [dw]
         rw [Pi.add_apply, hw0 p (by omega),
-            totSingle_apply_ne D n (p₀ - 1) _ (by dsimp [p₀]; omega), add_zero]
+            totSingle_apply_ne D n (p₀ - 1) _, add_zero]
   obtain ⟨x, w, hxy, hdx, _, _⟩ := hind (b + 1)
   refine ⟨x, w, ?_, ?_⟩
   · funext p
     by_cases hlt : (n + 1 + 1) - p < ((b + 1 : ℕ) : ℤ)
     · exact hdx p hlt
-    · exact (cech_subsingleton_of_gt (C.obj p) (by omega)).elim _ _
+    · exact (cech_subsingleton_of_gt (C.obj p)).elim _ _
   · funext p
     by_cases hlt : (n + 1) - p < ((b + 1 : ℕ) : ℤ)
     · exact hxy p hlt
-    · exact (cech_subsingleton_of_gt (D.obj p) (by omega)).elim _ _
+    · exact (cech_subsingleton_of_gt (D.obj p)).elim _ _
 
 /-- Injectivity of `totMap φ` on `H^{m+2}(Tot)` from `IsLocalQis φ` (cast-free degrees `m, m+1, m+2`). -/
 theorem tot_inj_of_isLocalQis {b : ℕ} {C D : GradedCpx b} {φ : CpxHom C D}
@@ -2924,7 +2718,7 @@ theorem tot_inj_of_isLocalQis {b : ℕ} {C D : GradedCpx b} {φ : CpxHom C D}
         rcases lt_or_eq_of_le (by omega : (m + 1 + 1) - p ≤ (k : ℤ)) with hlt | heq
         · dsimp only [dv]
           rw [map_add, Pi.add_apply, hvx p hlt,
-              totDiff_totSingle_other C (m + 1) (p₀ - 1) _ (by dsimp [p₀]; omega) (by dsimp [p₀]; omega),
+              totDiff_totSingle_other C (m + 1) (p₀ - 1) _ (by dsimp [p₀]; omega),
               add_zero]
         · have hp0 : p = p₀ := by dsimp [p₀]; omega
           subst hp0
@@ -2939,9 +2733,9 @@ theorem tot_inj_of_isLocalQis {b : ℕ} {C D : GradedCpx b} {φ : CpxHom C D}
       · intro p hp
         rcases lt_or_eq_of_le (by omega : (m + 1) - p ≤ (k : ℤ)) with hlt | heq
         · have hdv0 : dv p = 0 :=
-            totSingle_apply_ne C (m + 1) (p₀ - 1) _ (by dsimp [p₀]; omega)
+            totSingle_apply_ne C (m + 1) (p₀ - 1) _
           have hdu0 : totDiff D m du p = 0 :=
-            totDiff_totSingle_other D m (p₀ - 1 - 1) _ (by dsimp [p₀]; omega) (by dsimp [p₀]; omega)
+            totDiff_totSingle_other D m (p₀ - 1 - 1) _ (by dsimp [p₀]; omega)
           have hstep : (totMap φ (m + 1) (v + dv) + totDiff D m (u + du)) p =
               (totMap φ (m + 1) v + totDiff D m u) p := by
             simp only [map_add, Pi.add_apply, totMap, LinearMap.coe_mk, AddHom.coe_mk,
@@ -2991,17 +2785,17 @@ theorem tot_inj_of_isLocalQis {b : ℕ} {C D : GradedCpx b} {φ : CpxHom C D}
       · intro p hp
         dsimp only [dv]
         rw [Pi.add_apply, hv0 p (by omega),
-            totSingle_apply_ne C (m + 1) (p₀ - 1) _ (by dsimp [p₀]; omega), add_zero]
+            totSingle_apply_ne C (m + 1) (p₀ - 1) _, add_zero]
       · intro p hp
         dsimp only [du]
         rw [Pi.add_apply, hu0 p (by omega),
-            totSingle_apply_ne D m (p₀ - 1 - 1) _ (by dsimp [p₀]; omega), add_zero]
+            totSingle_apply_ne D m (p₀ - 1 - 1) _, add_zero]
   obtain ⟨v, _, hvx, _, _, _⟩ := hind (b + 1)
   refine ⟨v, ?_⟩
   funext p
   by_cases hlt : (m + 1 + 1) - p < ((b + 1 : ℕ) : ℤ)
   · exact hvx p hlt
-  · exact (cech_subsingleton_of_gt (C.obj p) (by omega)).elim _ _
+  · exact (cech_subsingleton_of_gt (C.obj p)).elim _ _
 
 lemma totAcyclicAt_of_localQis_left {b : ℕ} {C D : GradedCpx b} {φ : CpxHom C D}
     (hφ : IsLocalQis φ) {n : ℤ} (hD : TotAcyclicAt D n) : TotAcyclicAt C n := by
@@ -3037,7 +2831,7 @@ theorem totAcyclicAt_of_rows_acyclic {b : ℕ} (C : GradedCpx b)
     | zero =>
       refine ⟨0, ?_, fun _ _ => rfl⟩
       intro p hp
-      exact (cech_subsingleton_of_gt (C.obj p) (by omega)).elim _ _
+      exact (cech_subsingleton_of_gt (C.obj p)).elim _ _
     | succ k ih =>
       rcases ih with ⟨v, hvx, hv0⟩
       let p₀ : ℤ := ((n + 1) - (b : ℤ)) + (k : ℤ)
@@ -3066,14 +2860,14 @@ theorem totAcyclicAt_of_rows_acyclic {b : ℕ} (C : GradedCpx b)
           dsimp [rem]; abel
       · intro p hp
         dsimp only [dv]
-        rw [Pi.add_apply, hv0 p (by omega), totSingle_apply_ne C n p₀ _ (by dsimp [p₀]; omega),
+        rw [Pi.add_apply, hv0 p (by omega), totSingle_apply_ne C n p₀ _,
             add_zero]
   obtain ⟨v, hvx, _⟩ := hind (b + 1)
   refine ⟨v, ?_⟩
   funext p
   by_cases hlt : p < ((n + 1) - (b : ℤ)) + ((b + 1 : ℕ) : ℤ)
   · exact hvx p hlt
-  · exact (cech_subsingleton_of_lt (C.obj p) (by omega)).elim _ _
+  · exact (cech_subsingleton_of_lt (C.obj p)).elim _ _
 
 /-- If `C` has `IsCechAcyclicPos (C.obj p)` for all `p : ℤ`, `(C.obj p).comp 0` is `Subsingleton`
 for all `p < 0`, and `TotAcyclicAt C (-1)` (`H^0(Tot C) = 0`), then `(C.d 0).toFun 0` is injective! -/
@@ -3108,7 +2902,7 @@ theorem ker_d0_eq_bot_of_totAcyclicAt_neg_one {b : ℕ} (C : GradedCpx b)
     induction k with
     | zero =>
       refine ⟨v, hv, fun p hp => ?_⟩
-      exact (cech_subsingleton_of_gt (C.obj p) (by omega)).elim _ _
+      exact (cech_subsingleton_of_gt (C.obj p)).elim _ _
     | succ k ih =>
       rcases ih with ⟨vk, hvk, hvk0⟩
       let p₀ : ℤ := (-1 - (b : ℤ)) + (k : ℤ)
@@ -3160,13 +2954,13 @@ theorem ker_d0_eq_bot_of_totAcyclicAt_neg_one {b : ℕ} (C : GradedCpx b)
       · refine ⟨vk, hvk, fun p hp => ?_⟩
         rcases lt_or_eq_of_le (by omega : p ≤ p₀) with hlt | rfl
         · exact hvk0 p hlt
-        · exact (cech_subsingleton_of_lt (C.obj p₀) (by omega)).elim _ _
+        · exact (cech_subsingleton_of_lt (C.obj p₀)).elim _ _
   obtain ⟨vk, hvk, hvk0⟩ := hkill (b + 1)
   have hvk_zero : vk = 0 := by
     funext p
     by_cases hp : p < 0
     · exact hvk0 p (by omega)
-    · exact (cech_subsingleton_of_lt (C.obj p) (by omega)).elim _ _
+    · exact (cech_subsingleton_of_lt (C.obj p)).elim _ _
   rw [hvk_zero, map_zero] at hvk
   have hα0 := congrFun hvk 0
   dsimp [α] at hα0
@@ -3229,18 +3023,6 @@ lemma isQisTrip_of_homotopyRetract {A : Type*} [CommRing A]
     have hh := hhC x; rw [hdx, map_zero, add_zero] at hh
     rw [map_add, hdC_i0, hv', hh]; abel
 
-lemma isQisTrip_of_bijective_zero {A : Type*} [CommRing A]
-    {C₀ C₁ C₂ D₀ D₁ D₂ : Type*}
-    [AddCommGroup C₀] [Module A C₀] [AddCommGroup C₁] [Module A C₁] [AddCommGroup C₂] [Module A C₂]
-    [AddCommGroup D₀] [Module A D₀] [AddCommGroup D₁] [Module A D₁] [AddCommGroup D₂] [Module A D₂]
-    (f₁ : C₁ →ₗ[A] D₁) (hbij : Function.Bijective f₁) :
-    IsQisTrip (0 : C₀ →ₗ[A] C₁) (0 : C₁ →ₗ[A] C₂) (0 : D₀ →ₗ[A] D₁) (0 : D₁ →ₗ[A] D₂) f₁ := by
-  constructor
-  · intro y _; obtain ⟨x, hx⟩ := hbij.2 y; exact ⟨x, 0, rfl, by simp [hx]⟩
-  · intro x _ _ hfx
-    have hx0 : x = 0 := hbij.1 (by simpa using hfx)
-    exact ⟨0, by simp [hx0]⟩
-
 lemma isQisTrip_of_subsingleton {A : Type*} [CommRing A]
     {C₀ C₁ C₂ D₀ D₁ D₂ : Type*}
     [AddCommGroup C₀] [Module A C₀] [AddCommGroup C₁] [Module A C₁] [AddCommGroup C₂] [Module A C₂]
@@ -3282,7 +3064,6 @@ lemma isQisTrip_of_equiv {A : Type*} [CommRing A]
     (fun x' => eD₁.injective (by simp [hf1]))
     (fun x => hf1 x)
     hqis'
-
 
 section GradedTools
 
@@ -3343,16 +3124,6 @@ lemma locMap_cokerProj_surj {b : ℕ} {M N : GradedMod b} (f : GradedHom M N)
   induction q using Quotient.inductionOn' with | h x =>
   exact ⟨locMk N {k} t x, rfl⟩
 
-lemma locMap_cokerProj_comp {b : ℕ} {M N : GradedMod b} (f : GradedHom M N)
-    (k : Fin (b + 1)) (x : Loc0 M {k}) :
-    locMap (cokerProj f) {k} (locMap f {k} x) = 0 := by
-  induction x using Quotient.inductionOn' with | h a =>
-  change locMk (cokerGraded f) {k} a.1 (Submodule.Quotient.mk (f.toFun _ a.2)) = 0
-  have hz : (Submodule.Quotient.mk (f.toFun _ a.2) : (cokerGraded f).comp _) = 0 :=
-    (Submodule.Quotient.mk_eq_zero _).mpr ⟨a.2, rfl⟩
-  rw [hz]
-  exact locMk_zero (cokerGraded f) {k} a.1
-
 lemma ker_locMap_cokerProj {b : ℕ} {M N : GradedMod b} (f : GradedHom M N)
     (k : Fin (b + 1)) (y : Loc0 N {k}) (hy : locMap (cokerProj f) {k} y = 0) :
     ∃ x : Loc0 M {k}, locMap f {k} x = y := by
@@ -3370,45 +3141,6 @@ lemma ker_locMap_cokerProj {b : ℕ} {M N : GradedMod b} (f : GradedHom M N)
   refine ⟨locMk M {k} N₀ x, ?_⟩
   change locMk N {k} N₀ (f.toFun _ x) = locMk N {k} a.1 a.2
   rw [hx, locMk_step]
-
-/-- Exactness of `Loc0 (kerGraded f) {k}`: `locMap (kerIncl f) {k}` is injective with
-range `ker (locMap f {k})`. -/
-lemma locMap_kerIncl_inj {b : ℕ} {M N : GradedMod b} (f : GradedHom M N)
-    (k : Fin (b + 1)) : Function.Injective (locMap (kerIncl f) {k}) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  induction x using Quotient.inductionOn' with | h a =>
-  have hx' : locMk M {k} a.1 a.2.1 = locMk M {k} 0 0 := hx
-  rw [locMk_eq_iff M {k}] at hx'
-  rcases hx' with ⟨N₀, h₁, h₂, hstep⟩
-  change locMk (kerGraded f) {k} a.1 a.2 = locMk (kerGraded f) {k} 0 0
-  rw [locMk_eq_iff (kerGraded f) {k}]
-  refine ⟨N₀, h₁, h₂, Subtype.ext ?_⟩
-  rw [map_zero] at hstep
-  have hcomm := locStep_comm_hom (kerIncl f) {k} h₁ a.2
-  change ((kerIncl f).toFun _ (locStep (kerGraded f) {k} h₁ a.2)) = (locStep (kerGraded f) {k} h₂ 0).1
-  rw [map_zero, hcomm]
-  exact hstep
-
-lemma locMap_comp_kerIncl {b : ℕ} {M N : GradedMod b} (f : GradedHom M N)
-    (k : Fin (b + 1)) (x : Loc0 (kerGraded f) {k}) :
-    locMap f {k} (locMap (kerIncl f) {k} x) = 0 := by
-  induction x using Quotient.inductionOn' with | h a =>
-  change locMk N {k} a.1 (f.toFun _ a.2.1) = 0
-  rw [LinearMap.mem_ker.mp a.2.2]
-  exact locMk_zero N {k} a.1
-
-lemma ker_locMap_eq_range_kerIncl {b : ℕ} {M N : GradedMod b} (f : GradedHom M N)
-    (k : Fin (b + 1)) (x : Loc0 M {k}) (hx : locMap f {k} x = 0) :
-    ∃ z : Loc0 (kerGraded f) {k}, locMap (kerIncl f) {k} z = x := by
-  induction x using Quotient.inductionOn' with | h a =>
-  have hx' : locMk N {k} a.1 (f.toFun _ a.2) = locMk N {k} 0 0 := hx
-  rw [locMk_eq_iff N {k}] at hx'
-  rcases hx' with ⟨N₀, h₁, _, hstep⟩
-  rw [map_zero, ← locStep_comm_hom f {k} h₁ a.2] at hstep
-  refine ⟨locMk (kerGraded f) {k} N₀ ⟨locStep M {k} h₁ a.2, hstep⟩, ?_⟩
-  change locMk M {k} N₀ (locStep M {k} h₁ a.2) = locMk M {k} a.1 a.2
-  exact locMk_step M {k} h₁ a.2
 
 /-- Transport `GradedHom` along a propositional equality of `GradedMod`. -/
 def eqGradedHom {b : ℕ} {M N : GradedMod b} (h : M = N) : GradedHom M N :=
@@ -3432,9 +3164,6 @@ lemma gradedHom_comp_apply {b : ℕ} {M N P : GradedMod b} (g : GradedHom N P) (
 lemma shiftGraded_mulZ_apply {b : ℕ} (M : GradedMod b) (s : ℤ) (j : Fin (b + 1)) (n : ℤ)
     (x : (shiftGraded M s).comp n) :
     (shiftGraded M s).mulZ j n x = castComp M (by omega) (M.mulZ j (n + s) x) := rfl
-
-lemma castComp_zero {b : ℕ} (M : GradedMod b) {n₁ n₂ : ℤ} (h : n₁ = n₂) :
-    castComp M h 0 = 0 := by subst h; rfl
 
 lemma locMap_eqGradedHom_comp {b : ℕ} {M N : GradedMod b} (h : M = N) (I : Finset (Fin (b + 1)))
     (x : Loc0 M I) :
@@ -4008,12 +3737,6 @@ lemma isLocalQis_extShiftHom {b : ℕ} (C : GradedCpx b) (k : ℤ) :
     (fun x => (locMap_comm_cpxHom (extShiftHom C k) {j} (p + 1) x).symm)
     (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
     ⟨fun y hy => ⟨y, 0, hy, by simp⟩, fun x w _ hxw => ⟨w, hxw.symm⟩⟩
-
-/-- Cohomological shift `C[1]` (`obj p = C.obj (p + 1)`, `d p = C.d (p + 1)`). -/
-def cohomShift1 {b : ℕ} (C : GradedCpx b) : GradedCpx b where
-  obj p := C.obj (p + 1)
-  d p := C.d (p + 1)
-  d_comp_d p n x := C.d_comp_d (p + 1) n x
 
 end GradedTools
 

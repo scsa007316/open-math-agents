@@ -1,12 +1,9 @@
 import OMAReductions.R_mo_136929_R1
+open OMA.S_mo_136929 (ThreeConnected)
 
 open SimpleGraph Finset
 
 namespace MO136929
-
-/-- Three-connectivity matching the problem statement. -/
-def ThreeConnected {V : Type*} [Fintype V] (G : SimpleGraph V) : Prop :=
-  4 ≤ Fintype.card V ∧ ∀ S : Finset V, S.card ≤ 2 → (G.induce {v | v ∉ S}).Connected
 
 /-- Ordered boundary edges leaving a vertex set U. -/
 def cutEdges {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
@@ -36,15 +33,6 @@ def K3Free {V : Type*} (G : SimpleGraph V) : Prop :=
 /-- No two distinct vertices share the exact same neighborhood (K_{2,3}-free for cubic graphs). -/
 def K23Free {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
   ∀ x y : V, x ≠ y → G.neighborFinset x ≠ G.neighborFinset y
-
-/-- Existence of a simple cycle of length L >= 3. -/
-def HasCycleOfLen {V : Type*} (G : SimpleGraph V) (L : ℕ) : Prop :=
-  ∃ hL : 3 ≤ L, ∃ f : Fin L → V, Function.Injective f ∧
-    ∀ i : Fin L, G.Adj (f i) (f ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩)
-
-/-- Girth at least g. -/
-def GirthGe {V : Type*} (G : SimpleGraph V) (g : ℕ) : Prop :=
-  ∀ L : ℕ, L < g → ¬HasCycleOfLen G L
 
 /-- Fixed point set of a subgroup of automorphisms. -/
 noncomputable def fixSet {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
@@ -82,34 +70,6 @@ def nbhdStab {V : Type*} (G : SimpleGraph V) (v : V) : Subgroup (G ≃g G) where
     intro a ⟨hav, han⟩
     refine ⟨a.injective ((a.apply_symm_apply v).trans hav.symm), fun x hx => ?_⟩
     exact a.injective ((a.apply_symm_apply x).trans (han x hx).symm)
-
-/-- Setwise stabilizer of a vertex subset S in Aut(G). -/
-def setStab {V : Type*} (G : SimpleGraph V) (S : Finset V) : Subgroup (G ≃g G) where
-  carrier := {g | ∀ x, g x ∈ S ↔ x ∈ S}
-  mul_mem' := by
-    intro a b ha hb x
-    change a (b x) ∈ S ↔ x ∈ S
-    exact (ha (b x)).trans (hb x)
-  one_mem' := fun _ => Iff.rfl
-  inv_mem' := by
-    intro a ha x
-    change a.symm x ∈ S ↔ x ∈ S
-    have h := ha (a.symm x)
-    rw [a.apply_symm_apply] at h
-    exact h.symm
-
-/-- Unified bound predicate for strong induction on n = Fintype.card V. -/
-def MainBound {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) : Prop :=
-  (16 ≤ Fintype.card V → (Nat.card (G ≃g G)) ^ 4 < (Fintype.card V) ^ 4 * 2 ^ (Fintype.card V)) ∧
-  (Fintype.card V = 4 → Nat.card (G ≃g G) ≤ 24) ∧
-  (Fintype.card V = 6 → Nat.card (G ≃g G) ≤ 72 ∧
-    ∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → Nat.card (setStab G S) ≤ 36) ∧
-  (Fintype.card V = 8 → Nat.card (G ≃g G) ≤ 48) ∧
-  (Fintype.card V = 10 → Nat.card (G ≃g G) ≤ 120 ∧
-    ∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → Nat.card (setStab G S) ≤ 72) ∧
-  (Fintype.card V = 12 → Nat.card (G ≃g G) ≤ 102) ∧
-  (Fintype.card V = 14 → Nat.card (G ≃g G) ≤ 336 ∧
-    ∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → Nat.card (setStab G S) ≤ 168)
 
 lemma mem_fixSet {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     {H : Subgroup (G ≃g G)} {x : V} :
@@ -277,9 +237,7 @@ lemma threeConnected_imp_threeEdgeConnected {V : Type*} [Fintype V] [DecidableEq
       calc U.card * (3 - (U.card - 1))
           = ∑ _u ∈ U, (3 - (U.card - 1)) := by simp
         _ ≤ ∑ u ∈ U, (G.neighborFinset u \ U).card := Finset.sum_le_sum hcut_lb
-    interval_cases hc : U.card
-    · omega
-    · omega
+    interval_cases hc : U.card <;> omega
 
 lemma threeEdgeConnected_connected {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (h3e : ThreeEdgeConnected G) :
@@ -660,28 +618,7 @@ theorem arcStab_two_group_and_bfs {V : Type*} [Fintype V] [DecidableEq V]
       · rw [hcard_eq, hk', pow_succ']
       · omega
 
-/-- Convert the natural-number 4th-power inequality to the real rpow target inequality. -/
-theorem nat_fourth_pow_to_real (a n : ℕ) (h : a ^ 4 < n ^ 4 * 2 ^ n) :
-    (a : ℝ) < (n : ℝ) * (2 : ℝ) ^ ((n : ℝ) / 4) := by
-  have hpos : (0 : ℝ) ≤ (n : ℝ) * (2 : ℝ) ^ ((n : ℝ) / 4) := by positivity
-  by_contra hge
-  push Not at hge
-  have hpow : ((n : ℝ) * (2 : ℝ) ^ ((n : ℝ) / 4)) ^ 4 ≤ (a : ℝ) ^ 4 :=
-    pow_le_pow_left₀ hpos hge 4
-  have h2pow : ((2 : ℝ) ^ ((n : ℝ) / 4)) ^ 4 = (2 : ℝ) ^ n := by
-    rw [← Real.rpow_natCast ((2 : ℝ) ^ ((n : ℝ) / 4)) 4,
-        ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
-    have hmul : ((n : ℝ) / 4) * (4 : ℕ) = (n : ℝ) := by push_cast; ring
-    rw [hmul, Real.rpow_natCast]
-  have hrhs : ((n : ℝ) * (2 : ℝ) ^ ((n : ℝ) / 4)) ^ 4 = (n : ℝ) ^ 4 * (2 : ℝ) ^ n := by
-    rw [mul_pow, h2pow]
-  have hlt : ((a ^ 4 : ℕ) : ℝ) < ((n ^ 4 * 2 ^ n : ℕ) : ℝ) := Nat.cast_lt.mpr h
-  rw [hrhs] at hpow
-  push_cast at hlt
-  linarith
-
 end MO136929
-
 
 namespace MO136929
 
@@ -1154,13 +1091,10 @@ lemma compOrb_eq_of_mem_compOf {V : Type*} [Fintype V] [DecidableEq V]
   have hceq : compOf G (fixSet K) y = compOf G (fixSet K) x := compOf_eq_of_mem hy
   ext C
   rw [mem_compOrb_iff hyS, mem_compOrb_iff hx]
-  constructor
-  · rintro ⟨g, hg, rfl⟩
+  constructor <;> (
+    rintro ⟨g, hg, rfl⟩
     refine ⟨g, hg, ?_⟩
-    rw [← compOf_image_mem_K G hg y, ← compOf_image_mem_K G hg x, hceq]
-  · rintro ⟨g, hg, rfl⟩
-    refine ⟨g, hg, ?_⟩
-    rw [← compOf_image_mem_K G hg y, ← compOf_image_mem_K G hg x, hceq]
+    rw [← compOf_image_mem_K G hg y, ← compOf_image_mem_K G hg x, hceq])
 
 lemma compOrb_eq_of_mem_compOrb {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {K : Subgroup (G ≃g G)} {x y : V} {C : Finset V}
@@ -2383,318 +2317,7 @@ theorem arcStab_bound {V : Type*} [Fintype V] [DecidableEq V]
 
 /-! Section 6: Girth >= 7 strict bound (6-cycle obstruction) -/
 
-lemma girthGe_imp_k3Free {V : Type*} (G : SimpleGraph V) {g : ℕ} (hg : 4 ≤ g)
-    (hgg : GirthGe G g) : K3Free G := by
-  intro a b c ⟨hab, hbc, hca⟩
-  apply hgg 3 (by omega)
-  refine ⟨by omega, ![a, b, c], ?_, ?_⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp at hij ⊢
-    · exact absurd hij (G.ne_of_adj hab)
-    · exact absurd hij (G.ne_of_adj hca).symm
-    · exact absurd hij (G.ne_of_adj hab).symm
-    · exact absurd hij (G.ne_of_adj hbc)
-    · exact absurd hij (G.ne_of_adj hca)
-    · exact absurd hij (G.ne_of_adj hbc).symm
-  · intro i
-    fin_cases i
-    · simpa using hab
-    · simpa using hbc
-    · simpa using hca
-
-lemma girthGe_imp_no_c4 {V : Type*} (G : SimpleGraph V) {g : ℕ} (hg : 5 ≤ g)
-    (hgg : GirthGe G g) {a b c d : V}
-    (hab : G.Adj a b) (hbc : G.Adj b c) (hcd : G.Adj c d) (hda : G.Adj d a)
-    (hac : a ≠ c) (hbd : b ≠ d) : False := by
-  apply hgg 4 (by omega)
-  refine ⟨by omega, ![a, b, c, d], ?_, ?_⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp at hij ⊢
-    · exact absurd hij (G.ne_of_adj hab)
-    · exact absurd hij hac
-    · exact absurd hij (G.ne_of_adj hda).symm
-    · exact absurd hij (G.ne_of_adj hab).symm
-    · exact absurd hij (G.ne_of_adj hbc)
-    · exact absurd hij hbd
-    · exact absurd hij hac.symm
-    · exact absurd hij (G.ne_of_adj hbc).symm
-    · exact absurd hij (G.ne_of_adj hcd)
-    · exact absurd hij (G.ne_of_adj hda)
-    · exact absurd hij hbd.symm
-    · exact absurd hij (G.ne_of_adj hcd).symm
-  · intro i
-    fin_cases i
-    · simpa using hab
-    · simpa using hbc
-    · simpa using hcd
-    · simpa using hda
-
-lemma girthGe_imp_k23Free {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (hreg : G.IsRegularOfDegree 3) {g : ℕ} (hg : 5 ≤ g)
-    (hgg : GirthGe G g) : K23Free G := by
-  intro x y hxy hN
-  have hdeg : (G.neighborFinset x).card = 3 := by rw [G.card_neighborFinset_eq_degree, hreg x]
-  rcases Finset.one_lt_card.mp (by omega : 1 < (G.neighborFinset x).card) with ⟨a, ha, b, hb, hab⟩
-  have hxa : G.Adj x a := (G.mem_neighborFinset x a).mp ha
-  have hxb : G.Adj x b := (G.mem_neighborFinset x b).mp hb
-  have hya : G.Adj y a := (G.mem_neighborFinset y a).mp (hN ▸ ha)
-  have hyb : G.Adj y b := (G.mem_neighborFinset y b).mp (hN ▸ hb)
-  exact girthGe_imp_no_c4 G hg hgg hxa (G.adj_symm hya) hyb (G.adj_symm hxb) hxy hab
-
-lemma girth7_base_case {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hreg : G.IsRegularOfDegree 3) (h3e : ThreeEdgeConnected G)
-    (hg7 : GirthGe G 7)
-    {v w : V} (K : Subgroup (G ≃g G)) (hK : K ≤ arcStab G v w)
-    (hk : Nat.card K = 2 ^ 1) :
-    4 + (fixSet K).card + 2 * (slots G K).card + 2 ≤
-      Fintype.card V + 4 * (compOrbs G K).card := by
-  classical
-  have hconn : G.Connected := threeEdgeConnected_connected G h3e
-  have hk3 : K3Free G := girthGe_imp_k3Free G (by omega) hg7
-  rcases exists_index_two_step G hreg hconn hK hk with
-    ⟨K', γ, hK'K, hk', hγK, hγ_not, hcoset, _, _, hsq, hAne⟩
-  have hK'_bot : K' = ⊥ := by
-    have hcard1 : Nat.card K' = 1 := by simpa using hk'
-    have : Finite (G ≃g G) :=
-      Finite.of_injective (fun g : G ≃g G => (g : V → V)) (fun _ _ h => RelIso.ext (congrFun h))
-    have : Subsingleton K' := (Nat.card_eq_one_iff_unique.mp hcard1).1
-    ext g
-    simp only [Subgroup.mem_bot]
-    constructor
-    · intro hg
-      exact congrArg Subtype.val (Subsingleton.elim (⟨g, hg⟩ : K') (⟨1, K'.one_mem⟩ : K'))
-    · rintro rfl; exact K'.one_mem
-  have hS'_univ : fixSet K' = Finset.univ := by
-    ext x
-    simp only [mem_fixSet, mem_univ, iff_true]
-    intro g hg
-    rw [hK'_bot] at hg
-    rw [Subgroup.mem_bot.mp hg]
-    rfl
-  have hγsq : γ * γ = 1 := Subgroup.mem_bot.mp (hK'_bot ▸ hsq)
-  have hγ_invol : ∀ z : V, γ (γ z) = z := by
-    intro z
-    change (γ * γ) z = z
-    rw [hγsq]
-    rfl
-  let S := fixSet K
-  let A := Sᶜ
-  have hA_eq : A = fixSet K' \ S := by
-    rw [hS'_univ]; ext z; simp [A]
-  have hγ_A_mem : ∀ z ∈ A, γ z ∈ A := by
-    intro z hz
-    simp only [A, mem_compl] at hz ⊢
-    intro h
-    exact hz ((iso_mem_fixSet_iff hγK z).mp h)
-  have hγ_A_ne : ∀ z ∈ A, γ z ≠ z := by
-    intro z hz hfix
-    apply (mem_compl.mp hz)
-    rw [mem_fixSet]
-    intro g hg
-    rcases hcoset g hg with hgK' | hcos
-    · rw [hK'_bot] at hgK'
-      rw [Subgroup.mem_bot.mp hgK']; rfl
-    · rw [hK'_bot] at hcos
-      have heq : g = γ := by
-        have h1 : γ⁻¹ * g = 1 := Subgroup.mem_bot.mp hcos
-        calc g = γ * (γ⁻¹ * g) := by simp
-          _ = γ * 1 := by rw [h1]
-          _ = γ := mul_one γ
-      rw [heq, hfix]
-  have horb_A : ∀ z ∈ A, orb K z = {z, γ z} := by
-    intro z _
-    ext y
-    simp only [mem_orb, mem_insert, mem_singleton]
-    constructor
-    · rintro ⟨g, hg, rfl⟩
-      rcases hcoset g hg with hgK' | hcos
-      · rw [hK'_bot] at hgK'; rw [Subgroup.mem_bot.mp hgK']; exact Or.inl rfl
-      · rw [hK'_bot] at hcos
-        have heq : g = γ := by
-          have h1 : γ⁻¹ * g = 1 := Subgroup.mem_bot.mp hcos
-          calc g = γ * (γ⁻¹ * g) := by simp
-            _ = γ * 1 := by rw [h1]
-            _ = γ := mul_one γ
-        rw [heq]; exact Or.inr rfl
-    · rintro (rfl | rfl)
-      · exact ⟨1, K.one_mem, rfl⟩
-      · exact ⟨γ, hγK, rfl⟩
-  let pairsA : Finset (Finset V) := A.image (fun z => ({z, γ z} : Finset V))
-  have hA_card : A.card = 2 * pairsA.card :=
-    card_eq_two_mul_invol_pairs A γ hγ_A_mem (fun z _ => hγ_invol z) hγ_A_ne
-  have hn_eq : Fintype.card V = S.card + 2 * pairsA.card := by
-    have h1 := Finset.card_add_card_compl S
-    change S.card + A.card = Fintype.card V at h1
-    omega
-  have hslots_sub : slots G K ⊆ pairsA := by
-    intro P hP
-    have hprops := slot_props G hreg hk hP
-    rcases Finset.card_pos.mp (by omega : 0 < P.card) with ⟨z, hz⟩
-    have hzA : z ∈ A := hprops.2.1 hz
-    have hPeq : P = {z, γ z} := (hprops.2.2 z hz).symm.trans (horb_A z hzA)
-    rw [hPeq]
-    exact mem_image.mpr ⟨z, hzA, rfl⟩
-  let L0 := (pairsA \ slots G K).card
-  have hpairsA_split : pairsA.card = (slots G K).card + L0 := by
-    have h := Finset.card_sdiff_add_card_eq_card hslots_sub
-    change L0 + (slots G K).card = pairsA.card at h
-    omega
-  have hAne' : A.Nonempty := hA_eq.symm ▸ hAne
-  have hcstar_pos : 1 ≤ (compOrbs G K).card := by
-    rcases hAne' with ⟨a0, ha0⟩
-    exact Finset.card_pos.mpr ⟨compOrb G K a0, mem_image.mpr ⟨a0, ha0, rfl⟩⟩
-  by_cases hL0 : 1 ≤ L0
-  · change 4 + S.card + 2 * (slots G K).card + 2 ≤ Fintype.card V + 4 * (compOrbs G K).card
-    omega
-  · exfalso
-    have hL0_zero : L0 = 0 := by omega
-    have hslots_eq : slots G K = pairsA := by
-      have hsdiff_empty : pairsA \ slots G K = ∅ := Finset.card_eq_zero.mp hL0_zero
-      exact Finset.Subset.antisymm hslots_sub (Finset.sdiff_eq_empty_iff_subset.mp hsdiff_empty)
-    -- Every x in A has a unique neighbor in S, and two neighbors in A
-    have huniq_S : ∀ x ∈ A, ∃ u ∈ S, G.Adj u x ∧ G.Adj u (γ x) ∧
-        outPair G K u = {x, γ x} ∧ ∀ u' ∈ S, G.Adj u' x → u' = u := by
-      intro x hxA
-      have hpair_slot : ({x, γ x} : Finset V) ∈ slots G K :=
-        hslots_eq.symm ▸ mem_image.mpr ⟨x, hxA, rfl⟩
-      rcases mem_image.mp hpair_slot with ⟨u, hu, hu_out⟩
-      have huS : u ∈ S := (mem_filter.mp hu).1
-      have hux : G.Adj u x := by
-        have : x ∈ outPair G K u := by rw [hu_out]; simp
-        exact (G.mem_neighborFinset u x).mp (mem_sdiff.mp this).1
-      have huγx : G.Adj u (γ x) := by
-        have : γ x ∈ outPair G K u := by rw [hu_out]; simp
-        exact (G.mem_neighborFinset u (γ x)).mp (mem_sdiff.mp this).1
-      refine ⟨u, huS, hux, huγx, hu_out, ?_⟩
-      intro u' hu'S hu'x
-      by_contra hne
-      have hu'γx : G.Adj u' (γ x) := by
-        rw [← (mem_fixSet.mp hu'S) γ hγK]
-        exact γ.map_rel_iff.mpr hu'x
-      exact girthGe_imp_no_c4 G (by omega) hg7 hux (G.adj_symm hu'x) hu'γx (G.adj_symm huγx)
-        (Ne.symm hne) (hγ_A_ne x hxA).symm
-    rcases hAne' with ⟨x, hxA⟩
-    rcases huniq_S x hxA with ⟨ux, huxS, hux_x, hux_γx, hux_out, hux_uniq⟩
-    have hnot_xγx : ¬G.Adj x (γ x) := fun h => hk3 ux x (γ x) ⟨hux_x, h, G.adj_symm hux_γx⟩
-    have hx_inter_sub : G.neighborFinset x ∩ S ⊆ {ux} := by
-      intro z hz
-      simp only [mem_inter, SimpleGraph.mem_neighborFinset, mem_singleton] at hz ⊢
-      exact hux_uniq z hz.2 (G.adj_symm hz.1)
-    have hx_inter_le : (G.neighborFinset x ∩ S).card ≤ 1 := by
-      calc (G.neighborFinset x ∩ S).card ≤ ({ux} : Finset V).card := Finset.card_le_card hx_inter_sub
-        _ = 1 := by simp
-    have hx_deg : (G.neighborFinset x).card = 3 := by rw [G.card_neighborFinset_eq_degree, hreg x]
-    have hx_sdiff_pos : 0 < (G.neighborFinset x \ S).card := by
-      have := Finset.card_inter_add_card_sdiff (G.neighborFinset x) S
-      omega
-    rcases Finset.card_pos.mp hx_sdiff_pos with ⟨y, hy_sdiff⟩
-    have hxy : G.Adj x y := (G.mem_neighborFinset x y).mp (mem_sdiff.mp hy_sdiff).1
-    have hyA : y ∈ A := mem_compl.mpr (mem_sdiff.mp hy_sdiff).2
-    rcases huniq_S y hyA with ⟨uy, huyS, huy_y, huy_γy, huy_out, _⟩
-    -- Check pairwise distinctness of [ux, x, y, uy, γ y, γ x]
-    have hne_xy : x ≠ y := G.ne_of_adj hxy
-    have hne_xγx : x ≠ γ x := (hγ_A_ne x hxA).symm
-    have hne_yγy : y ≠ γ y := (hγ_A_ne y hyA).symm
-    have hne_yγx : y ≠ γ x := fun h => hnot_xγx (h ▸ hxy)
-    have hne_xγy : x ≠ γ y := fun h => hne_yγx (by rw [h, hγ_invol])
-    have hne_uxuy : ux ≠ uy := by
-      intro heq
-      have h1 : y ∈ ({x, γ x} : Finset V) := by
-        rw [← hux_out, heq, huy_out]; simp
-      simp only [mem_insert, mem_singleton] at h1
-      rcases h1 with rfl | h2
-      · exact hne_xy rfl
-      · exact hne_yγx h2
-    have hdisj_SA : ∀ a ∈ S, ∀ b ∈ A, a ≠ b := fun a ha b hb heq => (mem_compl.mp hb) (heq ▸ ha)
-    have hγxA : γ x ∈ A := hγ_A_mem x hxA
-    have hγyA : γ y ∈ A := hγ_A_mem y hyA
-    have hγyγx : G.Adj (γ y) (γ x) := γ.map_rel_iff.mpr (G.adj_symm hxy)
-    apply hg7 6 (by omega)
-    refine ⟨by omega, ![ux, x, y, uy, γ y, γ x], ?_, ?_⟩
-    · intro i j hij
-      fin_cases i <;> fin_cases j <;> simp at hij ⊢
-      · exact absurd hij (hdisj_SA ux huxS x hxA)
-      · exact absurd hij (hdisj_SA ux huxS y hyA)
-      · exact absurd hij hne_uxuy
-      · exact absurd hij (hdisj_SA ux huxS (γ y) hγyA)
-      · exact absurd hij (hdisj_SA ux huxS (γ x) hγxA)
-      · exact absurd hij (hdisj_SA ux huxS x hxA).symm
-      · exact absurd hij hne_xy
-      · exact absurd hij (hdisj_SA uy huyS x hxA).symm
-      · exact absurd hij hne_xγy
-      · exact absurd hij hne_xγx
-      · exact absurd hij (hdisj_SA ux huxS y hyA).symm
-      · exact absurd hij hne_xy.symm
-      · exact absurd hij (hdisj_SA uy huyS y hyA).symm
-      · exact absurd hij hne_yγy
-      · exact absurd hij hne_yγx
-      · exact absurd hij hne_uxuy.symm
-      · exact absurd hij (hdisj_SA uy huyS x hxA)
-      · exact absurd hij (hdisj_SA uy huyS y hyA)
-      · exact absurd hij (hdisj_SA uy huyS (γ y) hγyA)
-      · exact absurd hij (hdisj_SA uy huyS (γ x) hγxA)
-      · exact absurd hij (hdisj_SA ux huxS (γ y) hγyA).symm
-      · exact absurd hij hne_xγy.symm
-      · exact absurd hij hne_yγy.symm
-      · exact absurd hij (hdisj_SA uy huyS (γ y) hγyA).symm
-      · exact absurd hij hne_xy.symm
-      · exact absurd hij (hdisj_SA ux huxS (γ x) hγxA).symm
-      · exact absurd hij hne_xγx.symm
-      · exact absurd hij hne_yγx.symm
-      · exact absurd hij (hdisj_SA uy huyS (γ x) hγxA).symm
-      · exact absurd hij hne_xy
-    · intro i
-      fin_cases i
-      · simpa using hux_x
-      · simpa using hxy
-      · simpa using G.adj_symm huy_y
-      · simpa using huy_γy
-      · simpa using hγyγx
-      · simpa using G.adj_symm hux_γx
-
-lemma invariant_girth7 {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hreg : G.IsRegularOfDegree 3) (h3e : ThreeEdgeConnected G)
-    (hg7 : GirthGe G 7)
-    {v w : V} (m : ℕ) (K : Subgroup (G ≃g G)) (hK : K ≤ arcStab G v w)
-    (hk : Nat.card K = 2 ^ (m + 1)) :
-    4 * (m + 1) + (fixSet K).card + 2 * (slots G K).card + 2 ≤
-      Fintype.card V + 4 * (compOrbs G K).card := by
-  have hk3 : K3Free G := girthGe_imp_k3Free G (by omega) hg7
-  have hk23 : K23Free G := girthGe_imp_k23Free G hreg (by omega) hg7
-  induction m generalizing K with
-  | zero =>
-    simpa using girth7_base_case G hreg h3e hg7 K hK hk
-  | succ m' ih =>
-    rcases single_step_descent G hreg h3e hk3 hk23 K hK hk with
-      ⟨K', hK'K, hk', hstep⟩
-    have hIH := ih K' (le_trans hK'K hK) hk'
-    omega
-
-theorem arcStab_girth7_strict {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hreg : G.IsRegularOfDegree 3) (h3e : ThreeEdgeConnected G)
-    (hg7 : GirthGe G 7)
-    {v w : V} (hvw : G.Adj v w) (H : Subgroup (G ≃g G)) (hH : H ≤ arcStab G v w)
-    {k : ℕ} (hk : Nat.card H = 2 ^ k) (hk1 : 1 ≤ k) :
-    4 * k + 4 ≤ Fintype.card V := by
-  have hk3 : K3Free G := girthGe_imp_k3Free G (by omega) hg7
-  have hk23 : K23Free G := girthGe_imp_k23Free G hreg (by omega) hg7
-  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-  have hinv := invariant_girth7 G hreg h3e hg7 m H hH hk
-  have hslots := two_mul_cstar_le_slots G hreg h3e hk3 hk23 H hH hk
-  have hvw_ne : v ≠ w := G.ne_of_adj hvw
-  have hv_fix : v ∈ fixSet H := mem_fixSet.mpr (fun g hg => (hH hg).1)
-  have hw_fix : w ∈ fixSet H := mem_fixSet.mpr (fun g hg => (hH hg).2)
-  have h2 : 2 ≤ (fixSet H).card := by
-    calc 2 = ({v, w} : Finset V).card := by simp [hvw_ne]
-      _ ≤ (fixSet H).card := Finset.card_le_card (by
-          intro z hz; simp at hz; rcases hz with rfl | rfl <;> assumption)
-  omega
-
 end MO136929
-
 
 namespace MO136929
 
@@ -2705,15 +2328,6 @@ open SimpleGraph Finset
 lemma finite_aut {V : Type*} [Fintype V] (G : SimpleGraph V) : Finite (G ≃g G) :=
   Finite.of_injective (fun g : G ≃g G => (g : V ≃ V))
     (fun _ _ h => RelIso.ext (Equiv.congr_fun h))
-
-lemma card_aut_le_factorial {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    Nat.card (G ≃g G) ≤ Nat.factorial (Fintype.card V) := by
-  classical
-  have : Finite (G ≃g G) := finite_aut G
-  have hinj : Function.Injective (fun g : G ≃g G => (g : V ≃ V)) :=
-    fun _ _ h => RelIso.ext (Equiv.congr_fun h)
-  calc Nat.card (G ≃g G) ≤ Nat.card (Equiv.Perm V) := Nat.card_le_card_of_injective _ hinj
-    _ = Nat.factorial (Fintype.card V) := by rw [Nat.card_eq_fintype_card, Fintype.card_perm]
 
 lemma card_subgroup_le_factorial_compl_fixSet {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} (H : Subgroup (G ≃g G)) :
@@ -2750,116 +2364,6 @@ lemma card_subgroup_le_factorial_compl_fixSet {V : Type*} [Fintype V] [Decidable
     _ = Nat.factorial (Fintype.card {x : V // x ∈ S}) := by
       rw [Nat.card_eq_fintype_card, Fintype.card_perm]
     _ = Nat.factorial (Fintype.card V - (fixSet H).card) := by rw [hScard]
-
-lemma card_subgroup_le {Γ : Type*} [Group Γ] [Finite Γ] {K H : Subgroup Γ} (hKH : K ≤ H) :
-    Nat.card K ≤ Nat.card H :=
-  Nat.card_le_card_of_injective (fun k : K => (⟨k.1, hKH k.2⟩ : H))
-    (fun _ _ h => Subtype.ext (Subtype.mk.inj h))
-
-lemma subgroup_eq_of_le_of_card_eq {Γ : Type*} [Group Γ] [Finite Γ] {K H : Subgroup Γ}
-    (hKH : K ≤ H) (hcard : Nat.card K = Nat.card H) : K = H := by
-  classical
-  have : Fintype H := Fintype.ofFinite H
-  have : Fintype K := Fintype.ofFinite K
-  let f : K → H := fun k => ⟨k.1, hKH k.2⟩
-  have hinj : Function.Injective f := fun _ _ h => Subtype.ext (Subtype.mk.inj h)
-  have hcard' : Fintype.card K = Fintype.card H := by simpa [Nat.card_eq_fintype_card] using hcard
-  have hsurj : Function.Surjective f :=
-    (Finite.injective_iff_surjective_of_equiv (Fintype.equivOfCardEq hcard')).mp hinj
-  ext g
-  constructor
-  · exact fun hg => hKH hg
-  · intro hg
-    rcases hsurj ⟨g, hg⟩ with ⟨k, hk⟩
-    have : k.1 = g := Subtype.mk.inj hk
-    rw [← this]
-    exact k.2
-
-lemma two_mul_card_le_of_lt {Γ : Type*} [Group Γ] [Finite Γ] {K H : Subgroup Γ}
-    (hKH : K < H) : 2 * Nat.card K ≤ Nat.card H := by
-  have hdvd : Nat.card K ∣ Nat.card H := by
-    let K' : Subgroup H := K.subgroupOf H
-    have heq : Nat.card K' = Nat.card K := by
-      refine Nat.card_congr
-        { toFun := fun x => ⟨x.1.1, x.2⟩
-          invFun := fun x => ⟨⟨x.1, hKH.le x.2⟩, x.2⟩
-          left_inv := fun _ => rfl
-          right_inv := fun _ => rfl }
-    rw [← heq]
-    exact Subgroup.card_subgroup_dvd_card K'
-  have hne : Nat.card K ≠ Nat.card H := fun h => hKH.ne (subgroup_eq_of_le_of_card_eq hKH.le h)
-  have hle : Nat.card K ≤ Nat.card H := card_subgroup_le hKH.le
-  rcases hdvd with ⟨m, hm⟩
-  have hm2 : 2 ≤ m := by
-    by_contra hlt
-    push Not at hlt
-    have hm0 : m = 0 ∨ m = 1 := by omega
-    rcases hm0 with rfl | rfl
-    · simp only [mul_zero] at hm
-      have hpos : 0 < Nat.card H := Nat.card_pos
-      omega
-    · simp only [mul_one] at hm
-      exact hne hm.symm
-  calc 2 * Nat.card K = Nat.card K * 2 := mul_comm _ _
-    _ ≤ Nat.card K * m := Nat.mul_le_mul_left _ hm2
-    _ = Nat.card H := hm.symm
-
-/-- Generic orbit-stabilizer identity for any finite group subgroup acting on a type. -/
-lemma card_eq_card_orbit_mul_card_stab {Γ α : Type*} [Group Γ] [Finite Γ] [DecidableEq α]
-    (act : Γ → α → α) (h1 : ∀ x, act 1 x = x) (hmul : ∀ g h x, act (g * h) x = act g (act h x))
-    (H : Subgroup Γ) (x : α) :
-    ∃ (O : Finset α) (K : Subgroup Γ),
-      (∀ y, y ∈ O ↔ ∃ g ∈ H, act g x = y) ∧
-      (∀ g, g ∈ K ↔ g ∈ H ∧ act g x = x) ∧
-      Nat.card H = O.card * Nat.card K := by
-  classical
-  have : Fintype H := Fintype.ofFinite H
-  let K : Subgroup Γ :=
-    { carrier := {g | g ∈ H ∧ act g x = x}
-      mul_mem' := fun {a b} ⟨haH, hax⟩ ⟨hbH, hbx⟩ =>
-        ⟨H.mul_mem haH hbH, by rw [hmul, hbx, hax]⟩
-      one_mem' := ⟨H.one_mem, h1 x⟩
-      inv_mem' := fun {a} ⟨haH, hax⟩ =>
-        ⟨H.inv_mem haH, by
-          have h := hmul a⁻¹ a x
-          rw [inv_mul_cancel, h1, hax] at h
-          exact h.symm⟩ }
-  have : Fintype K := Fintype.ofFinite K
-  let f : H → α := fun g => act g.1 x
-  let O : Finset α := Finset.univ.image f
-  have hO : ∀ y, y ∈ O ↔ ∃ g ∈ H, act g x = y := by
-    intro y
-    simp only [O, mem_image, mem_univ, true_and, f]
-    constructor
-    · rintro ⟨⟨g, hg⟩, rfl⟩; exact ⟨g, hg, rfl⟩
-    · rintro ⟨g, hg, rfl⟩; exact ⟨⟨g, hg⟩, rfl⟩
-  have hfiber : ∀ y ∈ O, (Finset.univ.filter (fun g : H => f g = y)).card = Fintype.card K := by
-    intro y hy
-    rcases (hO y).mp hy with ⟨g0, hg0H, hg0x⟩
-    refine Finset.card_bij
-      (fun (g : H) (hg : g ∈ Finset.univ.filter (fun g : H => f g = y)) =>
-        (⟨g0⁻¹ * g.1, H.mul_mem (H.inv_mem hg0H) g.2, by
-          have hfg : act g.1 x = y := (mem_filter.mp hg).2
-          rw [hmul, hfg, ← hg0x, ← hmul, inv_mul_cancel, h1]⟩ : K))
-      (fun _ _ => mem_univ _) ?_ ?_
-    · intro g1 _ g2 _ heq
-      apply Subtype.ext
-      exact mul_left_cancel (Subtype.mk.inj heq)
-    · intro k _
-      refine ⟨⟨g0 * k.1, H.mul_mem hg0H k.2.1⟩, ?_, ?_⟩
-      · simp only [mem_filter, mem_univ, true_and, f]
-        rw [hmul, k.2.2, hg0x]
-      · apply Subtype.ext
-        exact inv_mul_cancel_left g0 k.1
-  have hsum : Fintype.card H = ∑ y ∈ O, (Finset.univ.filter (fun g : H => f g = y)).card := by
-    rw [← Finset.card_univ]
-    exact Finset.card_eq_sum_card_fiberwise
-      (f := f) (s := (Finset.univ : Finset H)) (t := O)
-      (fun g _ => Finset.mem_image_of_mem f (mem_univ g))
-  have hcard : Nat.card H = O.card * Nat.card K := by
-    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, hsum]
-    rw [Finset.sum_congr rfl hfiber, Finset.sum_const, smul_eq_mul]
-  exact ⟨O, K, hO, fun _ => Iff.rfl, hcard⟩
 
 lemma exists_adj_of_cubic {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (hreg : G.IsRegularOfDegree 3) (v : V) :
@@ -2936,7 +2440,6 @@ theorem i4ec_nbhdStab_bound {V : Type*} [Fintype V] [DecidableEq V]
       have hexp : k * 4 ≤ Fintype.card V - 2 := by omega
       exact Nat.pow_le_pow_right (by norm_num) hexp
 
-
 end MO136929
 
 namespace MO136929
@@ -2985,10 +2488,6 @@ def autCongr {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g 
     change φ (g1 (g2 (φ.symm y))) = φ (g1 (φ.symm (φ (g2 (φ.symm y)))))
     simp
 
-lemma iso_card_aut {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) :
-    Nat.card (G ≃g G) = Nat.card (H ≃g H) :=
-  Nat.card_congr (autCongr φ).toEquiv
-
 lemma iso_card_nbhdStab {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
     (v : V) :
     Nat.card (nbhdStab G v) = Nat.card (nbhdStab H (φ v)) := by
@@ -3013,42 +2512,6 @@ lemma iso_card_nbhdStab {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (�
           have hadj : H.Adj (φ v) (φ x) := φ.map_rel_iff.mpr hx
           rw [h.2.2 (φ x) hadj]
           exact φ.symm_apply_apply x⟩
-      left_inv := fun g => by ext x; simp [autCongr]
-      right_inv := fun h => by ext y; simp [autCongr] }
-
-lemma iso_card_setStab {V W : Type*} [DecidableEq V] [DecidableEq W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) (S : Finset V) :
-    Nat.card (setStab G S) = Nat.card (setStab H (S.map φ.toEquiv.toEmbedding)) := by
-  refine Nat.card_congr
-    { toFun := fun g => ⟨autCongr φ g.1, by
-        intro y
-        change φ (g.1 (φ.symm y)) ∈ S.map φ.toEquiv.toEmbedding ↔ y ∈ S.map φ.toEquiv.toEmbedding
-        simp only [mem_map, RelIso.coe_fn_toEquiv, Equiv.coe_toEmbedding]
-        constructor
-        · rintro ⟨a, ha, hfa⟩
-          have h1 : g.1 (φ.symm y) = a := φ.injective hfa.symm
-          have h2 : φ.symm y ∈ S := (g.2 (φ.symm y)).mp (h1 ▸ ha)
-          exact ⟨φ.symm y, h2, φ.apply_symm_apply y⟩
-        · rintro ⟨a, ha, rfl⟩
-          refine ⟨g.1 a, (g.2 a).mpr ha, ?_⟩
-          simp⟩
-      invFun := fun h => ⟨(autCongr φ).symm h.1, by
-        intro x
-        change φ.symm (h.1 (φ x)) ∈ S ↔ x ∈ S
-        have hmem := h.2 (φ x)
-        simp only [mem_map, RelIso.coe_fn_toEquiv, Equiv.coe_toEmbedding] at hmem
-        constructor
-        · intro hx
-          have h1 : ∃ a ∈ S, φ a = h.1 (φ x) := ⟨φ.symm (h.1 (φ x)), hx, φ.apply_symm_apply _⟩
-          rcases hmem.mp h1 with ⟨a, ha, hfa⟩
-          exact (φ.injective hfa) ▸ ha
-        · intro hx
-          have h1 : ∃ a ∈ S, φ a = φ x := ⟨x, hx, rfl⟩
-          rcases hmem.mpr h1 with ⟨a, ha, hfa⟩
-          have h2 : a = φ.symm (h.1 (φ x)) := by
-            apply φ.injective
-            rw [hfa, φ.apply_symm_apply]
-          exact h2 ▸ ha⟩
       left_inv := fun g => by ext x; simp [autCongr]
       right_inv := fun h => by ext y; simp [autCongr] }
 
@@ -3143,44 +2606,6 @@ lemma iso_internallyFourEC {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V]
   have hcut := hi4.2 U' (by omega) (by omega)
   rw [← iso_cutSize φ U', hUeq] at hcut
   exact hcut
-
-lemma iso_mainBound {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) (hH : MainBound H) :
-    MainBound G := by
-  have hcard : Fintype.card V = Fintype.card W := Fintype.card_congr φ.toEquiv
-  have haut : Nat.card (G ≃g G) = Nat.card (H ≃g H) := iso_card_aut φ
-  have hstab : ∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty →
-      ∃ T : Finset W, T.Nonempty ∧ Tᶜ.Nonempty ∧ Nat.card (setStab G S) = Nat.card (setStab H T) := by
-    intro S hS hSc
-    refine ⟨S.map φ.toEquiv.toEmbedding, ?_, ?_, iso_card_setStab φ S⟩
-    · rcases hS with ⟨x, hx⟩
-      exact ⟨φ x, Finset.mem_map.mpr ⟨x, hx, rfl⟩⟩
-    · rcases hSc with ⟨x, hx⟩
-      refine ⟨φ x, mem_compl.mpr ?_⟩
-      simp only [mem_map, RelIso.coe_fn_toEquiv, Equiv.coe_toEmbedding]
-      rintro ⟨a, ha, hfa⟩
-      exact mem_compl.mp hx ((φ.injective hfa) ▸ ha)
-  rcases hH with ⟨h16, h4, h6, h8, h10, h12, h14⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro hn; rw [hcard, haut]; exact h16 (hcard ▸ hn)
-  · intro hn; rw [haut]; exact h4 (hcard ▸ hn)
-  · intro hn
-    rcases h6 (hcard ▸ hn) with ⟨ha, hs⟩
-    refine ⟨haut ▸ ha, fun S hS hSc => ?_⟩
-    rcases hstab S hS hSc with ⟨T, hT, hTc, heq⟩
-    rw [heq]; exact hs T hT hTc
-  · intro hn; rw [haut]; exact h8 (hcard ▸ hn)
-  · intro hn
-    rcases h10 (hcard ▸ hn) with ⟨ha, hs⟩
-    refine ⟨haut ▸ ha, fun S hS hSc => ?_⟩
-    rcases hstab S hS hSc with ⟨T, hT, hTc, heq⟩
-    rw [heq]; exact hs T hT hTc
-  · intro hn; rw [haut]; exact h12 (hcard ▸ hn)
-  · intro hn
-    rcases h14 (hcard ▸ hn) with ⟨ha, hs⟩
-    refine ⟨haut ▸ ha, fun S hS hSc => ?_⟩
-    rcases hstab S hS hSc with ⟨T, hT, hTc, heq⟩
-    rw [heq]; exact hs T hT hTc
 
 -- Section 2: Directed edge counts between vertex sets
 
@@ -3954,10 +3379,6 @@ def restrictToPiece {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 
 -- Section 5: Cardinality and arithmetic helpers
 
-lemma modD_card_subgroup_le {α : Type*} [Group α] [Finite α] (H : Subgroup α) :
-    Nat.card H ≤ Nat.card α :=
-  Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
-
 lemma modD_card_subgroup_le_of_le {α : Type*} [Group α] [Finite α] {H K : Subgroup α} (h : H ≤ K) :
     Nat.card H ≤ Nat.card K :=
   Nat.card_le_card_of_injective (Subgroup.inclusion h) (Subgroup.inclusion_injective h)
@@ -3969,12 +3390,6 @@ lemma modD_card_eq_range_mul_ker {A B : Type*} [Group A] [Group B] (f : A →* B
     rw [Subgroup.index_eq_card]
     exact Nat.card_congr (QuotientGroup.quotientKerEquivRange f).toEquiv
   rw [← h1, h2, mul_comm]
-
-lemma modD_le_of_pow_four_le {a b : ℕ} (h : a ^ 4 ≤ b ^ 4) : a ≤ b := by
-  by_contra hlt
-  push Not at hlt
-  have hlt4 : b ^ 4 < a ^ 4 := Nat.pow_lt_pow_left hlt (by norm_num)
-  omega
 
 lemma pieceGraph_nbhd_bound
     (hNbhd : ∀ (m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj],
@@ -4001,7 +3416,6 @@ lemma pieceGraph_nbhd_bound
     exact hres.1
   · intro h3
     exact hres.2 (by omega)
-
 
 -- Section 7: Case Ib/II: simultaneous contraction of all minimal 3-edge cuts
 
@@ -4335,14 +3749,6 @@ noncomputable def contractHom {V : Type*} [Fintype V] [DecidableEq V] (G : Simpl
   map_one' := by ext w; exact mapBlock_one G w
   map_mul' g1 g2 := by ext w; exact mapBlock_mul G g1 g2 w
 
-lemma contractHom_range_le_setStab {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
-    (contractHom G).range ≤
-      setStab (contractedGraph G) (Finset.univ.filter (fun w => w.isLeft = true)) := by
-  rintro f ⟨g, rfl⟩ w
-  simp only [mem_filter, mem_univ, true_and]
-  cases w <;> rfl
-
 lemma contractHom_ker_bound
     (hNbhd : ∀ (m : ℕ) (H : SimpleGraph (Fin m)) [DecidableRel H.Adj],
       H.IsRegularOfDegree 3 → InternallyFourEC H → ∀ p : Fin m,
@@ -4464,7 +3870,6 @@ lemma contractHom_ker_bound
         · rw [mul_one]; exact hbd.1
     _ = 2 ^ (∑ U ∈ M, (U.card - 1)) := Finset.prod_pow_eq_pow_sum M (fun U => U.card - 1) 2
     _ = 2 ^ (Fintype.card V - Fintype.card (BlockVert G)) := by rw [hsum_eq]
-
 
 -- Section 8: Closed-neighborhood stabilizer bound for all 3-edge-connected cubic graphs
 
@@ -5015,7 +4420,6 @@ lemma card_fixingSubgroup_eq_card_nbhdStab {V : Type*} (G : SimpleGraph V) (v : 
 end ModuleD
 
 end MO136929
-
 
 theorem OMA.solution : OMA.R_mo_136929_R1.H1 := by
   intro n hn G hdec hreg h3c v

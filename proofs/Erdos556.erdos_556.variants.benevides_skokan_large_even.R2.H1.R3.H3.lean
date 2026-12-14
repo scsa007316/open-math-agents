@@ -1,25 +1,21 @@
 import OMAReductions.R_Erdos556_erdos_556_variants_benevides_skokan_large_even_R2_H1_R3
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+open OMA.R_Erdos556_erdos_556_variants_benevides_skokan_large_even_R2 (cycle_rotate_val cycle_of_alternating_representatives)
 
 /-!
 # Unbalanced EC3 absorption: the exact R1.H3 statement
 
-Credit: @fqlx for the three graph lemmas, the H3 correction, and integration.
-This reuses the conditional reduction proposed by @tgg6956g2z-bot in PR14987.
 Its original H3 omits the necessary hypothesis `12 * Q.card ≤ A.card`.
 Here that hypothesis is added and proved at the reduction's call site from
 `Q ⊆ M` and the existing bound `12 * M.card ≤ A''.card`.
 
-The dense-join proof reuses accepted R2 helpers by @abduljaleel and accepted
-R2.H2 Hall absorption by @steveDOTdigital (PR7465).
 The closure development is extracted from the accepted odd-cycle proof by
-@hananzlt (PR7761, commit df069abd4765cd0d5ad58f4161be516d73c3c6f5),
 which reuses plby/lean-proofs commit8822f7ddef30fadbd92e1c6ab4ed897af356af5e.
 The original Shuhao Song and Yury Kudryashov copyright notices are retained.
 This proves the EC3 absorption input, not the full large-even-cycle theorem.
 -/
-
-
 
 section dK
 /-
@@ -107,7 +103,7 @@ lemma sa: (qg G \ G).edgeSet.Subsingleton:=by
     apply Set.Subsingleton.anti (t:= (edge h.some.1 h.some.2).edgeSet)
     · have:h.some.1 ≠ h.some.2:=h.some_mem.2.1
       simp [edgeSet_edge_of_ne this]
-    · apply Set.sdiff_subset
+    · grind
   · simp
 omit [DecidableEq V] in
 lemma xx {u v :V} (huv: ¬G.Adj u v)
@@ -160,8 +156,7 @@ lemma zF:qg G =G ↔
     constructor
     · intro huv
       exact (huv.2.2 (h huv.2.1 huv.1)).elim
-    · intro hfalse
-      exact hfalse.elim
+    · grind
 omit [DecidableEq V] in
 open Classical in
 lemma zr {u v :V} (huv: ¬G.Adj u v)
@@ -676,16 +671,12 @@ theorem x3 [DecidableRel G.Adj] (hV: (Fintype.card V) ≥ 3)
   simp only [top_adj,ne_eq] at ne
   apply rK G ne
   calc
-    (Fintype.card V) ≤ G.degree u +G.degree v :=by
-      have:=hG u
-      have:=hG v
-      omega
+    (Fintype.card V) ≤ G.degree u +G.degree v :=by grind
     _ ≤ G.qE.degree u +G.qE.degree v :=
       add_le_add (G.degree_le_of_le (v:=u) (rs G))
         (G.degree_le_of_le (v:=v) (rs G))
 end SimpleGraph
 end d0
-
 
 namespace FourBlockPaths
 
@@ -714,13 +705,10 @@ theorem extend_fin_embedding {A : Type*} [Fintype A] {k l : ℕ}
     change Fin.Embedding.snoc g hx (Fin.castLE hkn i).castSucc = f i
     rw [Fin.Embedding.snoc_castSucc, hg]
 
-
 end FourBlockPaths
-
 
 /-
 Cycle construction for a cyclic sequence of singleton and two-vertex path segments.
-New proof for the EC3 matching-absorption step of Erdos556, developed by @fqlx.
 -/
 
 open SimpleGraph Finset
@@ -752,46 +740,26 @@ theorem cycle_of_slots {V : Type*} (G : SimpleGraph V)
     if isX a then x (ix a) else if isY a then y (ix a) else z (ix a)
   have xrep (a) (ha : isX a) :
       (a.val = 3 * (ix a).val ∧ (ix a).val < k) ∨
-      (a.val = 2 * (ix a).val + k ∧ k ≤ (ix a).val) := by
-    dsimp only [ix, isX] at *
-    split <;> omega
+      (a.val = 2 * (ix a).val + k ∧ k ≤ (ix a).val) := by grind
   have yrep (a) (ha : isY a) :
-      a.val = 3 * (ix a).val + 1 ∧ (ix a).val < k := by
-    dsimp only [ix, isY] at *
-    split <;> omega
+      a.val = 3 * (ix a).val + 1 ∧ (ix a).val < k := by grind
   have zrep (a) (ha : ¬ isX a) (ha' : ¬ isY a) :
       (a.val = 3 * (ix a).val + 2 ∧ (ix a).val < k) ∨
-      (a.val = 2 * (ix a).val + k + 1 ∧ k ≤ (ix a).val) := by
-    dsimp only [ix, isX, isY] at *
-    split <;> omega
+      (a.val = 2 * (ix a).val + k + 1 ∧ k ≤ (ix a).val) := by grind
   have hinj : Function.Injective f := by
     intro a c hac
     by_cases ha : isX a
     · by_cases hc : isX c
-      · have he := congrArg Fin.val (x.injective (by simpa only [f, if_pos ha, if_pos hc] using hac))
-        have ha' := xrep a ha
-        have hc' := xrep c hc
-        apply Fin.ext
-        omega
-      · by_cases hcy : isY c
-        · exact (hxy _ _ (yrep c hcy).2 (by simpa only [f, if_pos ha, if_neg hc, if_pos hcy] using hac)).elim
-        · exact (hxz _ _ (by simpa only [f, if_pos ha, if_neg hc, if_neg hcy] using hac)).elim
+      · grind
+      · grind
     · by_cases hay : isY a
       · by_cases hc : isX c
-        · exact (hxy _ _ (yrep a hay).2 (by simpa only [f, if_neg ha, if_pos hay, if_pos hc] using hac.symm)).elim
-        · by_cases hcy : isY c
-          · have he := congrArg Fin.val (hy (ix a) (ix c) (yrep a hay).2 (yrep c hcy).2
-              (by simpa only [f, if_neg ha, if_pos hay, if_neg hc, if_pos hcy] using hac))
-            have ha' := yrep a hay
-            have hc' := yrep c hcy
-            exact Fin.ext (by omega)
-          · exact (hyz _ _ (yrep a hay).2
-              (by simpa only [f, if_neg ha, if_pos hay, if_neg hc, if_neg hcy] using hac)).elim
+        · grind
+        · grind
       · by_cases hc : isX c
-        · exact (hxz _ _ (by simpa only [f, if_neg ha, if_neg hay, if_pos hc] using hac.symm)).elim
+        · grind
         · by_cases hcy : isY c
-          · exact (hyz _ _ (yrep c hcy).2
-              (by simpa only [f, if_neg ha, if_neg hay, if_neg hc, if_pos hcy] using hac.symm)).elim
+          · grind
           · have he := congrArg Fin.val (z.injective
               (by simpa only [f, if_neg ha, if_neg hay, if_neg hc, if_neg hcy] using hac))
             have ha' := zrep a ha hay
@@ -815,40 +783,11 @@ theorem cycle_of_slots {V : Type*} (G : SimpleGraph V)
       · rw [Nat.mod_eq_of_lt (by omega)] at hstep
         exact Or.inr (by omega)
     by_cases ha : isX a
-    · have har := xrep a ha
-      have hc : ¬ isX c := by
-        intro h
-        have hcr := xrep c h
-        omega
-      by_cases hcy : isY c
-      · have hcr := yrep c hcy
-        have he : ix a = ix c := Fin.ext (by omega)
-        simpa only [f, if_pos ha, if_neg hc, if_pos hcy, he] using hmatch (ix c) hcr.2
-      · have hcr := zrep c hc hcy
-        have he : ix a = ix c := Fin.ext (by omega)
-        have hi : k ≤ (ix c).val := by omega
-        simpa only [f, if_pos ha, if_neg hc, if_neg hcy, he] using hsingle (ix c) hi
+    · grind
     · by_cases hay : isY a
-      · have har := yrep a hay
-        have hc : ¬ isX c := by
-          intro h
-          have hcr := xrep c h
-          omega
-        have hcy : ¬ isY c := by
-          intro h
-          have hcr := yrep c h
-          omega
-        have hcr := zrep c hc hcy
-        have he : ix a = ix c := Fin.ext (by omega)
-        simpa only [f, if_neg ha, if_pos hay, if_neg hc, if_neg hcy, ← he] using hdouble (ix a) har.2
+      · grind
       · have har := zrep a ha hay
-        have hc : isX c := by
-          by_contra hn
-          by_cases hyc : isY c
-          · have hcr := yrep c hyc
-            omega
-          · have hcr := zrep c hn hyc
-            omega
+        have hc : isX c := by grind
         have hcr := xrep c hc
         have he : finRotate b (ix a) = ix c := by
           apply Fin.ext
@@ -867,7 +806,6 @@ theorem cycle_of_slots {V : Type*} (G : SimpleGraph V)
 
 end MatchingSplice
 
-
 /-
 # Dense bipartite cycle with a bounded exceptional set
 
@@ -875,78 +813,11 @@ This independently proves the exact H1 statement proposed in PR14987,
 Erdos556.erdos_556.variants.benevides_skokan_large_even.R1.H3.R1.
 It does not prove that reduction's H2 or H3, or the original Ramsey theorem.
 
-Credit: @fqlx for the interface and proof of the final lemma.
-The cycle embedding is copied from accepted R2 (credit: @abduljaleel).
 The Hall absorption helpers are copied from accepted R2.H2
-(credit: @steveDOTdigital), with their mathematics unchanged.
-The H1 statement is from PR14987 (credit: @tgg6956g2z-bot).
 -/
 
 open Finset SimpleGraph
 namespace EC3DenseJoinProof
-
-theorem cycle_rotate_val {m : ℕ} (hm : 2 ≤ m) (i : Fin m) :
-    (finRotate m i).val = (i.val + 1) % m := by
-  haveI : NeZero m := ⟨by omega⟩
-  rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < m)]
-
-theorem cycle_of_alternating_representatives {V : Type*} (G : SimpleGraph V)
-    {m : ℕ} (hm : 2 ≤ m) (U : Finset V) (x y : Fin m → V)
-    (hx : Function.Injective x) (hy : Function.Injective y) (hxu : ∀ i, x i ∉ U)
-    (hmem : ∀ i, y i ∈ U ∧ G.Adj (x i) (y i) ∧ G.Adj (x (finRotate m i)) (y i)) :
-    (cycleGraph (2 * m)).IsContained G := by
-  have hxy (i j : Fin m) : x i ≠ y j := fun h => hxu i (by simpa only [h] using (hmem j).1)
-  let half (a : Fin (2 * m)) : Fin m := ⟨a.val / 2, by have := a.isLt; omega⟩
-  let f (a : Fin (2 * m)) := if a.val % 2 = 0 then x (half a) else y (half a)
-  have hinj : Function.Injective f := by
-    intro a b hab
-    by_cases ha : a.val % 2 = 0 <;> by_cases hb : b.val % 2 = 0
-    · have he := congrArg Fin.val (hx (by simpa [f, ha, hb] using hab : x (half a) = x (half b)))
-      dsimp [half] at he
-      exact Fin.ext (by omega)
-    · exact ((hxy _ _) (by simpa [f, ha, hb] using hab : x (half a) = y (half b))).elim
-    · exact ((hxy _ _) (by simpa [f, ha, hb] using hab.symm : x (half b) = y (half a))).elim
-    · have he := congrArg Fin.val (hy (by simpa [f, ha, hb] using hab : y (half a) = y (half b)))
-      dsimp [half] at he
-      exact Fin.ext (by omega)
-  have step (a b : Fin (2 * m)) (hz : (b - a).val = 1) : G.Adj (f a) (f b) := by
-    have hsize := a.isLt
-    have hbsize := b.isLt
-    rw [Fin.coe_sub] at hz
-    have hab : b.val = a.val + 1 ∨ (a.val + 1 = 2 * m ∧ b.val = 0) := by
-      by_cases hle : a.val ≤ b.val
-      · rw [show 2 * m - a.val + b.val = 2 * m + (b.val - a.val) by omega,
-          Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)] at hz
-        exact Or.inl (by omega)
-      · rw [Nat.mod_eq_of_lt (by omega)] at hz
-        exact Or.inr (by omega)
-    rcases hab with h | ⟨haLast, hbZero⟩
-    · by_cases ha : a.val % 2 = 0
-      · have hb : b.val % 2 ≠ 0 := by omega
-        have he : half a = half b := Fin.ext (by dsimp [half]; omega)
-        simpa only [f, ha, hb, if_true, if_false, ← he] using (hmem (half a)).2.1
-      · have hb : b.val % 2 = 0 := by omega
-        have he : finRotate m (half a) = half b := by
-          apply Fin.ext
-          rw [cycle_rotate_val hm]
-          dsimp [half]
-          rw [Nat.mod_eq_of_lt (by omega)]
-          omega
-        simpa only [f, ha, hb, if_true, if_false, ← he] using (hmem (half a)).2.2.symm
-    · have ha : a.val % 2 ≠ 0 := by omega
-      have he : finRotate m (half a) = half b := by
-        apply Fin.ext
-        rw [cycle_rotate_val hm]
-        dsimp [half]
-        simp [show a.val / 2 + 1 = m by omega, hbZero]
-      have hb : b.val % 2 = 0 := by omega
-      simpa only [f, ha, hb, if_true, if_false, ← he] using (hmem (half a)).2.2.symm
-  let hom : cycleGraph (2 * m) →g G := ⟨f, by
-    intro a b hab
-    rcases cycleGraph_adj'.mp hab with h | h
-    · exact (step b a h).symm
-    · exact step a b h⟩
-  exact ⟨⟨hom, hinj⟩⟩
 
 private def nb {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
     (U : Finset V) (x : V) := U.filter (G.Adj x)
@@ -971,21 +842,6 @@ private theorem common {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidabl
     · exact mem_union_left _ (mem_filter.mpr ⟨hu,ha,hb⟩)
     · exact mem_union_right _ (mem_filter.mpr ⟨hu,hb⟩)
   exact (card_le_card sub).trans (card_union_le ..)
-
-private theorem nb_restrict {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (R U : Finset V) (h : R ⊆ U) (x : V) :
-    (nb G U x).card ≤ (nb G R x).card + (U.card-R.card) := by
-  have sub : nb G U x ⊆ nb G R x ∪ (U \ R) := by
-    intro z hz
-    obtain ⟨hu,ha⟩ := mem_filter.mp hz
-    by_cases hr : z ∈ R
-    · exact mem_union_left _ (mem_filter.mpr ⟨hr,ha⟩)
-    · exact mem_union_right _ (mem_sdiff.mpr ⟨hu,hr⟩)
-  simpa [card_sdiff_of_subset h] using (card_le_card sub).trans (card_union_le ..)
-
-private theorem hole_mono {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-    {R U : Finset V} (h : R ⊆ U) (x : V) : (holes G R x).card ≤ (holes G U x).card :=
-  card_le_card (filter_subset_filter _ h)
 
 /-- Order a finite set with its exceptional entries in mutually nonconsecutive
 cyclic slots. Extend the injection assigning those entries even positions. -/
@@ -1090,18 +946,10 @@ theorem dense_bipartite_cycle_with_exceptions
     (hS₀.trans_le (min_le_left ..)) hB
   let P := S \ S₀
   have hPS : P ⊆ S := sdiff_subset
-  have hp : P.card ≤ m / 20 := by
-    have h := card_sdiff_add_card_eq_card hS₀S
-    change P.card + S₀.card = S.card at h
-    omega
-  have hsep : Disjoint S A := by
-    apply Finset.disjoint_left.mpr
-    intro x hxS hxA
-    exact Finset.disjoint_left.mp hAB hxA (hSB hxS)
+  have hp : P.card ≤ m / 20 := by grind
+  have hsep : Disjoint S A := by grind
   have good (x) (hx : x ∈ S) (hxp : x ∉ P) : (holes G A x).card ≤ d := by
-    have hxS₀ : x ∈ S₀ := by
-      by_contra h
-      exact hxp (mem_sdiff.mpr ⟨hx, h⟩)
+    have hxS₀ : x ∈ S₀ := by grind
     exact hexcellent x (hS₀B₀ hxS₀)
   have moderate (x) (hx : x ∈ S) : A.card ≤ 4 * (nb G A x).card :=
     hmoderate x (hSB hx)
@@ -1129,12 +977,10 @@ theorem dense_bipartite_cycle_with_exceptions
 
 end EC3DenseJoinProof
 
-
 /-
 Matching-spliced dense bipartite cycle, the exact H2 proposed in PR14987.
 The matching edges are kept as two-vertex segments. Hall's theorem assigns
 the opposite part to the cyclic gaps between all segments.
-Credit: @fqlx. The finite-embedding extension helper is from our separately
 audited FourBlockPaths work; it depends only on Mathlib.
 -/
 
@@ -1174,12 +1020,10 @@ theorem matching_spliced_cycle {V : Type*} [DecidableEq V]
     have he' := congrArg Subtype.val he
     dsimp only [f] at he'
     split at he' <;> split at he'
-    · exact Fin.ext (congrArg (fun z : Fin k => z.val) (hu he'))
-    · exact (hdisj _ _ he').elim
-    · exact (hdisj _ _ he'.symm).elim
-    · have h := congrArg (fun z : Fin k => z.val) (hv he')
-      change i.val-k=j.val-k at h
-      exact Fin.ext (by omega)
+    · grind
+    · grind
+    · grind
+    · grind
   obtain ⟨p,hp⟩ := FourBlockPaths.extend_fin_embedding
     (show 2*k ≤ b+k by omega) (⟨f,hf⟩ : Fin (2*k) ↪ A)
     (by simpa using hbk)
@@ -1234,9 +1078,9 @@ theorem matching_spliced_cycle {V : Type*} [DecidableEq V]
       intro z hz
       by_cases h1 : G.Adj (y i) z
       · by_cases h2 : G.Adj (x (finRotate b i)) z
-        · exact mem_union_left _ (mem_filter.mpr ⟨hz,h1,h2⟩)
-        · exact mem_union_right _ (mem_union_right _ (mem_filter.mpr ⟨hz,h2⟩))
-      · exact mem_union_right _ (mem_union_left _ (mem_filter.mpr ⟨hz,h1⟩))
+        · grind
+        · grind
+      · grind
     have hL : L.card ≤ d := hAb _ (hyA i)
     have hR : R.card ≤ d := hAb _ (hxA _)
     have h := (card_le_card sub).trans (card_union_le ..)
@@ -1303,15 +1147,12 @@ theorem matching_spliced_cycle {V : Type*} [DecidableEq V]
 
 end EC3Matching
 
-
 /-
-Credit: @fqlx.
 An unconditional Hamiltonicity lemma for the repaired PR14987.H3 configuration.
 The missing smallness invariant `12 * Q.card ≤ A.card` is essential: the H3
 statement in that PR without it has an explicit counterexample.
 
 The imported closure proof was extracted and kernel-audited from the accepted
-Łuczak proof by @hananzlt; its original Bondy--Chvátal development credits
 Shuhao Song. This file is a scratch lemma, not a proof of the Ramsey target.
 -/
 
@@ -1491,7 +1332,6 @@ theorem hamiltonian_repaired_core {V : Type*} [Fintype V] [DecidableEq V]
 
 end EC3RepairedHamiltonian
 
-
 /-
 # Finite subset selection for repaired EC3 absorption
 
@@ -1539,15 +1379,11 @@ theorem exists_trimmed_blocks {V : Type*} [DecidableEq V]
   · have hsize := Finset.card_le_card hD'D
     omega
 
-
 end EC3SubsetSelection
-
 
 /-
 Finite-set transport and vertex selection for the repaired EC3 clique-absorption
 lemma. The exact missing assumption is `12 * Q.card ≤ A.card`.
-Credit: @fqlx; the repaired configuration and surrounding EC3 reduction are
-based on PR14987 by @tgg6956g2z-bot, with its false original H3 corrected.
 -/
 
 open SimpleGraph Finset
@@ -1687,10 +1523,8 @@ theorem repaired_clique_absorption {V : Type*} [DecidableEq V]
 
 end EC3RepairedAbsorption
 
-
 -- Reduction Erdos556.erdos_556.variants.benevides_skokan_large_even.R1.H3.R1
 -- of step Erdos556.erdos_556.variants.benevides_skokan_large_even.R1.H3
--- Credit: @tgg6956g2z-bot
 
 /-
 # Repaired EC3 absorption reduction
@@ -1934,7 +1768,6 @@ def H3 : Prop :=
 
 section
 
-set_option maxHeartbeats 4000000 in
 theorem main :
     H1 → H2 → H3 →
     OMA.R_Erdos556_erdos_556_variants_benevides_skokan_large_even_R2_H1_R3.H3 := by
@@ -2547,8 +2380,6 @@ theorem main :
 end
 
 end OMA.R_Erdos556_erdos_556_variants_benevides_skokan_large_even_R1_H3_R1
-
-
 
 theorem OMA.solution :
     OMA.R_Erdos556_erdos_556_variants_benevides_skokan_large_even_R2_H1_R3.H3 := by

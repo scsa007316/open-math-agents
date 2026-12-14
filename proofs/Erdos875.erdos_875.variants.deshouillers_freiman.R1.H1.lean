@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos875_erdos_875_variants_deshouillers_freiman_R1
 import Mathlib
+set_option maxRecDepth 8000 in
+section
 
 section
 namespace OMA.R_Erdos875_erdos_875_variants_deshouillers_freiman_R1_H1_R1
@@ -43,10 +45,10 @@ lemma width {t s : ℕ} {b : ℕ → ℕ} (hb : ∀ i, i + 1 < t → b i < b (i 
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul] at h
   exact h
 
-lemma sep_step (pO qO mP MP mQ MQ lam : ℕ) (hP : mP + 2 * lam ≤ MP) (hQ : mQ + 2 * lam ≤ MQ)
+lemma sep_step (pO qO mP MP mQ MQ lam : ℕ)
     (hne : ∀ v w, mP + lam ≤ v → v + lam ≤ MP → mQ + lam ≤ w → w + lam ≤ MQ →
-      pO + v ≠ qO + w)
-    (hfail : qO + mQ + 2 * lam ≤ pO + MP) : qO + MQ < pO + mP + 2 * lam := by
+      pO + v ≠ qO + w) (hP : mP + 2 * lam ≤ MP := by omega) (hQ : mQ + 2 * lam ≤ MQ := by omega)
+    (hfail : qO + mQ + 2 * lam ≤ pO + MP := by omega) : qO + MQ < pO + mP + 2 * lam := by
   by_contra h
   by_cases hc : pO + mP ≤ qO + mQ
   · exact hne (qO + mQ + lam - pO) (mQ + lam) (by omega) (by omega) (by omega) (by omega)
@@ -96,9 +98,7 @@ lemma sum_id (q : ℕ) : 2 * ∑ l ∈ range q, (q - 1 - l) + q = q * q := by
   rw [h1]
   rcases q with _ | q
   · simp
-  · have : (q + 1) * (q + 1 - 1) = q * q + q := by simp; ring
-    rw [this] at h2
-    nlinarith
+  · grind
 
 lemma claim (hFill : H2) {k q u g c N : ℕ} {α : ℕ → ℕ}
     (hα : ∀ i, i + 1 < k → α i < α (i + 1))
@@ -192,8 +192,7 @@ lemma claim (hFill : H2) {k q u g c N : ℕ} {α : ℕ → ℕ}
       · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
         have := Finset.mem_range.mp (hJ hx)
         exact Finset.mem_range.mpr (by omega)
-      · have := Finset.mem_range.mp hz
-        exact Finset.mem_range.mpr (by omega)
+      · grind
     have hcP : (I.image (fun x => u + x) ∪ (range i).image (fun l => k - 1 - l)).card = σ + i := by
       rw [Finset.card_union_of_disjoint hdP, hcI, Finset.card_image_of_injOn hinjT,
         Finset.card_range]
@@ -213,8 +212,8 @@ lemma claim (hFill : H2) {k q u g c N : ℕ} {α : ℕ → ℕ}
   | zero =>
     intro _
     by_contra hcon
-    have := sep_step _ _ _ _ _ _ (2 * (g + 1) ^ 2) (by omega) (by omega)
-      (hne 0 (Nat.zero_le _)) (by omega)
+    have := sep_step _ _ _ _ _ _ (2 * (g + 1) ^ 2)
+      (hne 0 (Nat.zero_le _))
     have hmul : σ * α u ≤ (σ + q) * α u := Nat.mul_le_mul_right _ (by omega)
     simp only [Finset.range_zero, Finset.sum_empty] at this hcon
     omega
@@ -222,8 +221,8 @@ lemma claim (hFill : H2) {k q u g c N : ℕ} {α : ℕ → ℕ}
     intro hi
     have hprev := ih (by omega)
     by_contra hcon
-    have := sep_step _ _ _ _ _ _ (2 * (g + 1) ^ 2) (by omega) (by omega)
-      (hne (i + 1) hi) (by omega)
+    have := sep_step _ _ _ _ _ _ (2 * (g + 1) ^ 2)
+      (hne (i + 1) hi)
     rw [Finset.sum_range_succ, Finset.sum_range_succ] at this
     have h1 := hgrow (k - 1 - i) (k - 1) (by omega) (by omega)
     have h2 : α (k - 1) ≤ N := by
@@ -328,10 +327,7 @@ lemma pipe (hFill : H2) {k q u g c N : ℕ} {α : ℕ → ℕ}
       rw [hα0]
       omega
     have hI : σ * (σ + q + θ) + α (k - 1) + u1 * (2 * σ + q + θ + u1 + g) +
-        q * (σ + θ + u1 + 1) + ∑ x ∈ range q, (q - 1 - x) < N + 2 * (2 * (g + 1) ^ 2) := by
-      have e1 : q * (σ + θ + (u1 + 1)) = q * (σ + θ + u1 + 1) := by ring
-      rw [e1] at hup
-      omega
+        q * (σ + θ + u1 + 1) + ∑ x ∈ range q, (q - 1 - x) < N + 2 * (2 * (g + 1) ^ 2) := by grind
     have := alg1 σ θ u1 q N (α (k - 1)) g _ hθ1 hR hI (by omega)
     rw [hkt]
     have e2 : 2 * σ + q + θ + 2 * u1 + 2 - 1 = 2 * σ + q + θ + 2 * u1 + 1 := by omega
@@ -359,28 +355,13 @@ lemma setup {A : Finset ℕ} {N q u r : ℕ}
     rw [hadef i (by omega), hadef (i + 1) hi]
     exact (A.orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i))
   have hagrow := grow ha
-  have hmono : ∀ i j, i < j → j < A.card → a i < a j := by
-    intro i j hij hj
-    have := hagrow i j hij.le hj
-    omega
+  have hmono : ∀ i j, i < j → j < A.card → a i < a j := by grind
   have hlt : ∀ i j, i < A.card → j < A.card → (a i < a j ↔ i < j) := by
     intro i j hi hj
     constructor
-    · intro h
-      by_contra hc
-      rcases Nat.lt_or_ge j i with h1 | h1
-      · have := hmono j i h1 hi; omega
-      · have : i = j := by omega
-        subst this; omega
-    · intro h; exact hmono i j h hj
-  have hinj : ∀ i ∈ Finset.range A.card, ∀ j ∈ Finset.range A.card, a i = a j → i = j := by
-    intro i hi j hj hij
-    have hi' := Finset.mem_range.mp hi
-    have hj' := Finset.mem_range.mp hj
-    rcases Nat.lt_trichotomy i j with h | h | h
-    · have := hmono i j h hj'; omega
-    · exact h
-    · have := hmono j i h hi'; omega
+    · grind
+    · grind
+  have hinj : ∀ i ∈ Finset.range A.card, ∀ j ∈ Finset.range A.card, a i = a j → i = j := by grind
   have hmemA : ∀ i, i < A.card → a i ∈ A := by
     intro i hi
     rw [hadef i hi]
@@ -394,9 +375,7 @@ lemma setup {A : Finset ℕ} {N q u r : ℕ}
     exact ⟨i, hi, hadef i hi⟩
   have hdiv : ∀ i, i < A.card → a i = a 0 + q * ((a i - a 0) / q) := by
     intro i hi
-    have h0 : a 0 ≤ a i := by
-      have := hagrow 0 i (Nat.zero_le _) hi
-      omega
+    have h0 : a 0 ≤ a i := by grind
     have hm := Nat.sub_mod_eq_zero_of_mod_eq (hmod (a i) (hmemA i hi) (a 0) (hmemA 0 hpos))
     rw [Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hm)]
     omega
@@ -467,10 +446,7 @@ lemma setup {A : Finset ℕ} {N q u r : ℕ}
     change a 0 + q * ((a (A.card - 1) - a 0) / q) ≤ N
     omega
   · omega
-  · change (a (A.card - 1 - i0) - a 0) / q = (a i0 - a 0) / q + (A.card - 2 * i0 - 1) +
-      ((a j0 - a 0) / q - (a i0 - a 0) / q - (A.card - 2 * i0 - 1))
-    rw [← hj0u]
-    omega
+  · grind
   · intro i hi
     change a 0 + q * ((a i - a 0) / q) ∈ A
     rw [← hdiv i hi]
@@ -590,12 +566,7 @@ lemma enum (S : Finset ℕ) :
     intro i j hi hj
     rw [hadef i hi, hadef j hj]
     exact (S.orderEmbOfFin rfl).lt_iff_lt
-  have hinj : ∀ i, i < S.card → ∀ j, j < S.card → a i = a j → i = j := by
-    intro i hi j hj hij
-    rcases Nat.lt_trichotomy i j with h | h | h
-    · have := (hlt i j hi hj).mpr h; omega
-    · exact h
-    · have := (hlt j i hj hi).mpr h; omega
+  have hinj : ∀ i, i < S.card → ∀ j, j < S.card → a i = a j → i = j := by grind
   have hmem : ∀ i, i < S.card → a i ∈ S := by
     intro i hi
     rw [hadef i hi]
@@ -610,32 +581,12 @@ lemma enum (S : Finset ℕ) :
   refine ⟨a, fun i hi => (hlt i (i + 1) (by omega) hi).mpr (Nat.lt_succ_self i), hmem, hsurj,
     hlt, ?_, ?_⟩
   · intro i0 hi0
-    have hfx : S.filter (· < a i0) = (Finset.range i0).image a := by
-      ext z
-      constructor
-      · intro hz
-        obtain ⟨hz1, hz2⟩ := Finset.mem_filter.mp hz
-        obtain ⟨i, hi, rfl⟩ := hsurj z hz1
-        exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr ((hlt i i0 hi hi0).mp hz2), rfl⟩
-      · intro hz
-        obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hz
-        have hi' := Finset.mem_range.mp hi
-        exact Finset.mem_filter.mpr ⟨hmem i (by omega), (hlt i i0 (by omega) hi0).mpr hi'⟩
+    have hfx : S.filter (· < a i0) = (Finset.range i0).image a := by grind
     rw [hfx, Finset.card_image_of_injOn (fun i hi j hj hij =>
       hinj i (by have := Finset.mem_range.mp hi; omega) j
         (by have := Finset.mem_range.mp hj; omega) hij), Finset.card_range]
   · intro j0 hj0
-    have hfy : S.filter (a j0 < ·) = (Finset.Ico (j0 + 1) S.card).image a := by
-      ext z
-      constructor
-      · intro hz
-        obtain ⟨hz1, hz2⟩ := Finset.mem_filter.mp hz
-        obtain ⟨i, hi, rfl⟩ := hsurj z hz1
-        exact Finset.mem_image.mpr ⟨i, Finset.mem_Ico.mpr ⟨(hlt j0 i hj0 hi).mp hz2, hi⟩, rfl⟩
-      · intro hz
-        obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hz
-        have hi' := Finset.mem_Ico.mp hi
-        exact Finset.mem_filter.mpr ⟨hmem i hi'.2, (hlt j0 i hj0 hi'.2).mpr (by omega)⟩
+    have hfy : S.filter (a j0 < ·) = (Finset.Ico (j0 + 1) S.card).image a := by grind
     rw [hfy, Finset.card_image_of_injOn (fun i hi j hj hij =>
       hinj i (Finset.mem_Ico.mp hi).2 j (Finset.mem_Ico.mp hj).2 hij), Nat.card_Ico]
     omega
@@ -684,19 +635,12 @@ lemma class_count (hH2 : H2) {A B : Finset ℕ} {N q a b0 : ℕ}
       have e4 : b0 % q = a % q := Nat.ModEq.add_left_cancel' (T'.card * b0) e3
       exact hab e4.symm
     · refine hadm T (insert a T') (hT.trans hBA) ?_ h1 ?_ ?_ ?_
-      · intro z hz
-        rcases Finset.mem_insert.mp hz with rfl | hz
-        · exact ha
-        · exact hBA (hT' hz)
-      · rw [Finset.card_insert_of_notMem haT']; omega
-      · rw [Finset.card_insert_of_notMem haT']; exact hc
-      · rw [Finset.sum_insert haT', heq, Nat.add_comm]
+      · grind
+      · grind
+      · grind
+      · grind
   have hmemS : ∀ (s x : ℕ), x ∈ (B.powersetCard (s + 1)).image (fun T => ∑ x ∈ T, x) →
-      ∃ T : Finset ℕ, T ⊆ B ∧ T.card = s + 1 ∧ ∑ z ∈ T, z = x := by
-    intro s x hx
-    obtain ⟨T, hT, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨h1, h2⟩ := Finset.mem_powersetCard.mp hT
-    exact ⟨T, h1, h2, rfl⟩
+      ∃ T : Finset ℕ, T ⊆ B ∧ T.card = s + 1 ∧ ∑ z ∈ T, z = x := by grind
   have hinja : Function.Injective (fun x : ℕ => x + a) := fun x y h => by
     simp only at h; omega
   have hdin : ∀ s, Disjoint ((B.powersetCard (s + 1)).image (fun T => ∑ x ∈ T, x))
@@ -730,36 +674,18 @@ lemma class_count (hH2 : H2) {A B : Finset ℕ} {N q a b0 : ℕ}
         _ = T.card * N := by simp
         _ ≤ B.card * N := Nat.mul_le_mul_right N (by omega)
     rcases Finset.mem_union.mp hx with hx | hx
-    · obtain ⟨T, hT1, hT2, rfl⟩ := hmemS s x hx
-      have := hbound T hT1 hT2
-      exact Finset.mem_Icc.mpr ⟨this.1, by nlinarith [this.2]⟩
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨T, hT1, hT2, rfl⟩ := hmemS s y hy
-      have := hbound T hT1 hT2
-      have haN := (hA a ha).2
-      exact Finset.mem_Icc.mpr ⟨by omega, by nlinarith [this.2]⟩
+    · grind
+    · grind
   have hdisj : (range B.card : Set ℕ).PairwiseDisjoint (fun s =>
       (B.powersetCard (s + 1)).image (fun T => ∑ x ∈ T, x) ∪
         ((B.powersetCard (s + 1)).image (fun T => ∑ x ∈ T, x)).image (fun x => x + a)) := by
     intro s _ s' _ hss
     refine Finset.disjoint_left.mpr fun x hx hx2 => ?_
     rcases Finset.mem_union.mp hx with hx | hx <;> rcases Finset.mem_union.mp hx2 with hx2 | hx2
-    · obtain ⟨T, hT1, hT2, rfl⟩ := hmemS s x hx
-      obtain ⟨T', hT'1, hT'2, hT'3⟩ := hmemS s' _ hx2
-      exact no_eq T' T hT'1 hT1 (by omega) (by omega) (by omega) hT'3
-    · obtain ⟨T, hT1, hT2, rfl⟩ := hmemS s x hx
-      obtain ⟨y, hy, hy2⟩ := Finset.mem_image.mp hx2
-      obtain ⟨T', hT'1, hT'2, rfl⟩ := hmemS s' y hy
-      exact no_eq_a T T' hT1 hT'1 (by omega) hy2.symm
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨T, hT1, hT2, rfl⟩ := hmemS s y hy
-      obtain ⟨T', hT'1, hT'2, hT'3⟩ := hmemS s' _ hx2
-      exact no_eq_a T' T hT'1 hT1 (by omega) hT'3
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨T, hT1, hT2, rfl⟩ := hmemS s y hy
-      obtain ⟨y', hy', hy2⟩ := Finset.mem_image.mp hx2
-      obtain ⟨T', hT'1, hT'2, rfl⟩ := hmemS s' y' hy'
-      exact no_eq T' T hT'1 hT1 (by omega) (by omega) (by omega) (hinja hy2)
+    · grind
+    · grind
+    · grind
+    · grind
   have hbi := Finset.card_le_card (Finset.biUnion_subset.mpr hVsub)
   rw [Finset.card_biUnion hdisj, Nat.card_Icc] at hbi
   calc 2 * ∑ s ∈ range B.card, ((s + 1) * (B.card - (s + 1)) + 1)
@@ -788,7 +714,7 @@ lemma alg2 (τ' κ' q θ c N Wd R k : ℕ) (hθ : θ ≤ 1) (hR : 2 * R + q = q 
     (h4N : 4 * N ≤ k * (k + 3)) :
     4 * ((τ' + 1) * (Wd - (2 * κ' + q + θ + 1))) ≤ 2 * (k * c) + 5 * k := by
   rcases Nat.le_total Wd (2 * κ' + q + θ + 1) with h | h
-  · rw [Nat.sub_eq_zero_of_le h]; simp
+  · grind
   · obtain ⟨E, rfl⟩ := Nat.exists_eq_add_of_le h
     rw [Nat.add_sub_cancel_left]
     have hθ2 : θ * θ ≤ 1 := by
@@ -877,9 +803,9 @@ lemma dense_of_ord (hH2 : H2) {A B : Finset ℕ} {N q : ℕ}
   have hinjb : ∀ i, i < m → ∀ j, j < m → b i = b j → i = j := by
     intro i hi j hj hij
     rcases Nat.lt_trichotomy i j with h | h | h
-    · have := (hblt i j hi hj).mpr h; omega
+    · grind
     · exact h
-    · have := (hblt j i hj hi).mpr h; omega
+    · grind
   have himg : ∀ K : Finset ℕ, K ⊆ range m → (K.image b ⊆ B ∧ (K.image b).card = K.card ∧
       ∑ z ∈ K.image b, z = ∑ i ∈ K, b i) := by
     intro K hK
@@ -931,13 +857,7 @@ lemma dense_of_ord (hH2 : H2) {A B : Finset ℕ} {N q : ℕ}
     Finset.sum_const, Finset.card_range, smul_eq_mul, smul_eq_mul] at t3
   have hR := sum_id q
   have hI : q * (κ' * (κ' + q + θ) + (τ' + 1) * (Wd + τ') + q * (τ' + 1 + κ' + θ) +
-      ∑ l ∈ range q, (q - 1 - l)) < q * N := by
-    have x1 : q * (κ' * (κ' + q + θ) + (τ' + 1) * (Wd + τ') + q * (τ' + 1 + κ' + θ) +
-        ∑ l ∈ range q, (q - 1 - l)) =
-        κ' * (q * (κ' + q + θ)) + (τ' + 1) * (q * Wd + q * τ') +
-          q * (q * (τ' + 1 + κ' + θ) + ∑ l ∈ range q, (q - 1 - l)) := by ring
-    rw [x1]
-    omega
+      ∑ l ∈ range q, (q - 1 - l)) < q * N := by grind
   have hI' := Nat.lt_of_mul_lt_mul_left hI
   have hkeq : k = 2 * (τ' + 1 + κ') + q + θ + c := by omega
   have hE := alg2 τ' κ' q θ c N Wd _ k hθ hR hkeq hI' h4N
@@ -955,9 +875,7 @@ lemma dense_of_ord (hH2 : H2) {A B : Finset ℕ} {N q : ℕ}
     hamem _ (by omega), haf1 _ (by omega), ?_, ?_⟩
   · rw [haf2 _ (by omega)]; omega
   · 
-    have hsd : (A \ B).card = c := by
-      have := Finset.card_sdiff_add_card_eq_card hBA
-      omega
+    have hsd : (A \ B).card = c := by grind
     have hlow : b τ' ≤ a (τ' + c) := by
       by_contra hcon
       have hsub : insert (a (τ' + c)) (A.filter (· < a (τ' + c))) ⊆
@@ -1095,21 +1013,12 @@ lemma ord_class {A C : Finset ℕ} {t x0 δ J : ℕ}
       intro W hW hWc hn hlt
       obtain ⟨b, hb⟩ := Finset.card_pos.mp (show 0 < (U \ W).card by omega)
       obtain ⟨hbU, hbW⟩ := Finset.mem_sdiff.mp hb
-      have hWU : (W \ U).card = (U \ W).card := by
-        have h1 := Finset.card_sdiff_add_card_inter W U
-        have h2 := Finset.card_sdiff_add_card_inter U W
-        rw [Finset.inter_comm] at h2
-        omega
+      have hWU : (W \ U).card = (U \ W).card := by grind
       obtain ⟨a, ha⟩ := Finset.card_pos.mp (show 0 < (W \ U).card by omega)
       obtain ⟨haW, haU⟩ := Finset.mem_sdiff.mp ha
       have hbe : b ∉ W.erase a := fun h => hbW (Finset.mem_of_mem_erase h)
-      have hW'sub : insert b (W.erase a) ⊆ B := by
-        intro z hz
-        rcases Finset.mem_insert.mp hz with rfl | hz
-        · exact hU hbU
-        · exact hW (Finset.mem_of_mem_erase hz)
-      have hW'c : (insert b (W.erase a)).card = κ := by
-        rw [Finset.card_insert_of_notMem hbe, Finset.card_erase_of_mem haW]; omega
+      have hW'sub : insert b (W.erase a) ⊆ B := by grind
+      have hW'c : (insert b (W.erase a)).card = κ := by grind
       have hW's : ∑ y ∈ insert b (W.erase a), y + a = ∑ y ∈ W, y + b := by
         rw [Finset.sum_insert hbe]
         have := Finset.sum_erase_add W (fun y => y) haW
@@ -1119,14 +1028,11 @@ lemma ord_class {A C : Finset ℕ} {t x0 δ J : ℕ}
           ext z
           simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase, not_or, not_and]
           constructor
-          · rintro ⟨h1, h2, h3⟩
-            refine ⟨h2, h1, fun h4 => ?_⟩
-            exact h3 (fun h5 => haU (h5 ▸ h1)) h4
-          · rintro ⟨h1, h2, h3⟩
-            exact ⟨h2, h1, fun _ h5 => h3 h5⟩
+          · grind
+          · grind
         rw [this, Finset.card_erase_of_mem hb]; omega
       by_cases hlt' : ∑ y ∈ insert b (W.erase a), y < ∑ y ∈ V, y
-      · exact ih _ hW'sub hW'c hn' hlt'
+      · grind
       · exfalso
         have hba := hdiam a (hW haW) b (hU hbU)
         have hres : (∑ y ∈ insert b (W.erase a), y) % δ = (κ * c) % δ := by
@@ -1243,11 +1149,7 @@ lemma main_lemma
         exact Nat.lt_of_mul_lt_mul_right hsm
       have ho2 : 2 ≤ o := by
         by_contra hcon
-        have ho1 : o = 1 := by
-          rcases Nat.lt_or_ge o 1 with h0 | h0
-          · have : o = 0 := by omega
-            rw [this] at ho; omega
-          · omega
+        have ho1 : o = 1 := by grind
         rw [ho1, Nat.one_mul] at ho
         have hdvd : δ ∣ max e₁ e₂ - min e₁ e₂ := by
           rw [ho, hh]; exact Nat.gcd_dvd_right _ _
@@ -1273,8 +1175,8 @@ lemma main_lemma
           · intro y _ y' hy'
             have hy'A : y' ∈ A := by
               rcases Finset.mem_union.mp hy' with h' | h'
-              · exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp (hE₁ h')).1).1
-              · exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp (hE₂ h')).1).1
+              · grind
+              · grind
             have := (hAN y' hy'A).2
             omega
           · have : (o - 1) * N ≤ (2 * ρ) * N := Nat.mul_le_mul_right N (by omega)
@@ -1488,25 +1390,20 @@ lemma mix {E₁ E₂ : Finset ℕ} {δ e₁ e₂ n r : ℕ}
     have d3 := dvd_add d1 d2
     rw [Finset.sum_union hdisj]
     have e : ((∑ y ∈ R₁, y + ∑ y ∈ R₂, y : ℕ) : ℤ) - (n * e₁ + r * ((e₂ : ℤ) - e₁)) =
-        ((∑ y ∈ R₁, y : ℕ) : ℤ) - ((n : ℤ) - r) * e₁ + (((∑ y ∈ R₂, y : ℕ) : ℤ) - r * e₂) := by
-      push_cast
-      ring
+        ((∑ y ∈ R₁, y : ℕ) : ℤ) - ((n : ℤ) - r) * e₁ + (((∑ y ∈ R₂, y : ℕ) : ℤ) - r * e₂) := by grind
     rw [e]
     exact d3
 
 lemma natAbs_sub (e₁ e₂ : ℕ) : ((e₂ : ℤ) - e₁).natAbs = max e₁ e₂ - min e₁ e₂ := by
   rcases le_total e₁ e₂ with h | h
-  · rw [max_eq_right h, min_eq_left h]
-    omega
-  · rw [max_eq_left h, min_eq_right h]
-    omega
+  · grind
+  · grind
 
 lemma bez {δ o h : ℕ} {g : ℤ} (ho : δ = o * h) (hh : h = Nat.gcd δ g.natAbs) (hδ : 1 ≤ δ)
     {m : ℤ} (hm : (h : ℤ) ∣ m) : ∃ r : ℕ, r < o ∧ (δ : ℤ) ∣ m - r * g := by
   have ho0 : 0 < o := by
     rcases Nat.eq_zero_or_pos o with h0 | h0
-    · rw [h0, Nat.zero_mul] at ho
-      omega
+    · grind
     · exact h0
   obtain ⟨m', rfl⟩ := hm
   have hgd : (h : ℤ) ∣ g := by
@@ -1537,9 +1434,7 @@ theorem merge {A C : Finset ℕ} {t x0 δ J : ℕ} (hδ : 1 ≤ δ)
     ∃ x0' : ℕ, ∀ j, j < ((J - 1) * δ - (o - 1) * w) / h →
       ∃ T : Finset ℕ, T ⊆ C ∪ E₁ ∪ E₂ ∧ T.card = t + (o - 1) ∧ ∑ x ∈ T, x = x0' + j * h := by
   have hh' : h = Nat.gcd δ ((e₂ : ℤ) - e₁).natAbs := by rw [natAbs_sub]; exact hh
-  have hh0 : 0 < h := by
-    rw [hh]
-    exact Nat.gcd_pos_of_pos_left _ (by omega)
+  have hh0 : 0 < h := by grind
   obtain ⟨n, hn⟩ : ∃ n, o - 1 = n := ⟨_, rfl⟩
   rw [hn] at hc₁ hc₂ hJ ⊢
   obtain ⟨m, hm⟩ : ∃ m, ∀ y ∈ E₁ ∪ E₂, m ≤ y ∧ y ≤ m + w := by
@@ -1580,21 +1475,14 @@ theorem merge {A C : Finset ℕ} {t x0 δ J : ℕ} (hδ : 1 ≤ δ)
     have := dvd_sub hrdvd hZdvd
     have e : ((lo + ε.toNat + j * h : ℕ) : ℤ) - ((x0 + ∑ y ∈ Z, y : ℕ) : ℤ) =
         ((lo + ε.toNat + j * h : ℕ) : ℤ) - ((x0 : ℤ) + n * e₁) - r * ((e₂ : ℤ) - e₁) -
-          (((∑ y ∈ Z, y : ℕ) : ℤ) - (n * e₁ + r * ((e₂ : ℤ) - e₁))) := by
-      push_cast
-      ring
+          (((∑ y ∈ Z, y : ℕ) : ℤ) - (n * e₁ + r * ((e₂ : ℤ) - e₁))) := by grind
     rw [e]
     exact this
-  have hlow : x0 + ∑ y ∈ Z, y ≤ lo + ε.toNat + j * h := by
-    have := hZw.2
-    have : 0 ≤ j * h := Nat.zero_le _
-    omega
+  have hlow : x0 + ∑ y ∈ Z, y ≤ lo + ε.toNat + j * h := by grind
   have hJ' : ((J - 1) * δ - n * w) / h * h ≤ (J - 1) * δ - n * w := Nat.div_mul_le_self _ _
   have hjh : (j + 1) * h ≤ ((J - 1) * δ - n * w) / h * h := Nat.mul_le_mul_right h hj
   rw [Nat.succ_mul] at hjh
-  have hup : lo + ε.toNat + j * h ≤ x0 + ∑ y ∈ Z, y + (J - 1) * δ := by
-    have := hZw.1
-    omega
+  have hup : lo + ε.toNat + j * h ≤ x0 + ∑ y ∈ Z, y + (J - 1) * δ := by grind
   have hdvdN : δ ∣ lo + ε.toNat + j * h - (x0 + ∑ y ∈ Z, y) := by
     have := hdvdZ
     rw [← Nat.cast_sub hlow] at this
@@ -2236,7 +2124,6 @@ theorem heavy {A C : Finset ℕ} {t x0 δ J N ρ η nc : ℕ}
 
 end OMA.DF.Heavy
 
-set_option maxRecDepth 8000 in
  
 lemma ord_final {A : Finset ℕ} {N : ℕ}
     (hadm : ∀ T₁ T₂ : Finset ℕ, T₁ ⊆ A → T₂ ⊆ A → 1 ≤ T₁.card → 1 ≤ T₂.card →
@@ -2809,8 +2696,8 @@ namespace OMA.Freiman3k4
 open Finset
 open scoped Pointwise
 
-lemma pigeon (B : Finset ℤ) (lo hi : ℤ) (hle : lo ≤ hi) (hB : ∀ x ∈ B, lo ≤ x ∧ x ≤ hi)
-    (hcard : hi - lo + 1 < 2 * (B.card : ℤ)) : lo + hi ∈ B + B := by
+lemma pigeon (B : Finset ℤ) (lo hi : ℤ) (hB : ∀ x ∈ B, lo ≤ x ∧ x ≤ hi)
+    (hcard : hi - lo + 1 < 2 * (B.card : ℤ)) (hle : lo ≤ hi := by omega) : lo + hi ∈ B + B := by
   classical
   have h1 : B ⊆ Icc lo hi := fun x hx => mem_Icc.2 (hB x hx)
   have h2 : B.image (fun x => lo + hi - x) ⊆ Icc lo hi := by
@@ -2830,8 +2717,8 @@ lemma pigeon (B : Finset ℤ) (lo hi : ℤ) (hle : lo ≤ hi) (hB : ∀ x ∈ B,
   obtain ⟨x, hx, hxz⟩ := mem_image.1 hz2
   exact mem_add.2 ⟨z, hz1, x, hx, by omega⟩
 
-lemma count_succ (A : Finset ℤ) (u s : ℤ) (hs : s ∈ A) (hus : u < s)
-    (hgap : ∀ t ∈ A, t ≤ u ∨ s ≤ t) :
+lemma count_succ (A : Finset ℤ) (u s : ℤ) (hs : s ∈ A)
+    (hgap : ∀ t ∈ A, t ≤ u ∨ s ≤ t) (hus : u < s := by omega) :
     (A.filter (fun a => a ≤ s)).card = (A.filter (fun a => a ≤ u)).card + 1 := by
   have h : A.filter (fun a => a ≤ s) = insert s (A.filter (fun a => a ≤ u)) := by
     ext t
@@ -2887,8 +2774,8 @@ lemma count_ge (A : Finset ℤ) (x : ℤ) (hx : x ∈ A) :
   omega
 
 lemma descent (A : Finset ℤ) (x x' v : ℤ) (hx : x ∈ A) (hx' : x' ∈ A)
-    (h1 : v < x - 2 * ((A.filter (fun a => a ≤ x)).card : ℤ))
-    (h2 : x' - 2 * ((A.filter (fun a => a ≤ x')).card : ℤ) ≤ v) (hlt : x < x') :
+    
+    (hlt : x < x') (h2 : x' - 2 * ((A.filter (fun a => a ≤ x')).card : ℤ) ≤ v := by omega) (h1 : v < x - 2 * ((A.filter (fun a => a ≤ x)).card : ℤ) := by omega) :
     ∃ u ∈ A, u + 1 ∈ A ∧ x ≤ u ∧ u + 1 ≤ x' ∧
       u - 2 * ((A.filter (fun a => a ≤ u)).card : ℤ) = v + 1 ∧
       (u + 1) - 2 * ((A.filter (fun a => a ≤ u + 1)).card : ℤ) = v := by
@@ -2924,7 +2811,7 @@ lemma descent (A : Finset ℤ) (x x' v : ℤ) (hx : x ∈ A) (hx' : x' ∈ A)
     · right
       rw [hs]
       exact min'_le _ _ (mem_filter.2 ⟨ht, not_le.1 h⟩)
-  have hcs := count_succ A u s hsA hus hgap
+  have hcs := count_succ A u s hsA hgap hus
   have hsnot : ¬ (v < s - 2 * ((A.filter (fun a => a ≤ s)).card : ℤ)) := by
     intro h
     have : s ≤ u := by
@@ -2948,14 +2835,14 @@ lemma easy_bound (A : Finset ℤ) (a0 M : ℤ) (ha0 : a0 ∈ A) (hM : M ∈ A)
     have e1 : 2 * ((A.filter (fun a => a ≤ t)).card : ℤ) ≤ t - a0 + 1 := by
       by_contra hlt
       rw [not_le] at hlt
-      have := pigeon (A.filter (fun a => a ≤ t)) a0 t h1
-        (fun x hx => ⟨hmin x (mem_filter.1 hx).1, (mem_filter.1 hx).2⟩) hlt
+      have := pigeon (A.filter (fun a => a ≤ t)) a0 t
+        (fun x hx => ⟨hmin x (mem_filter.1 hx).1, (mem_filter.1 hx).2⟩) hlt h1
       exact hc1 (add_subset_add (filter_subset _ _) (filter_subset _ _) this)
     have e2 : 2 * ((A.filter (fun a => ¬ a ≤ t)).card : ℤ) ≤ M - t + 1 := by
       by_contra hlt
       rw [not_le] at hlt
-      have := pigeon (A.filter (fun a => ¬ a ≤ t)) t M h2
-        (fun x hx => ⟨by have := (mem_filter.1 hx).2; omega, hmax x (mem_filter.1 hx).1⟩) hlt
+      have := pigeon (A.filter (fun a => ¬ a ≤ t)) t M
+        (fun x hx => ⟨by have := (mem_filter.1 hx).2; omega, hmax x (mem_filter.1 hx).1⟩) hlt h2
       exact hc2 (add_subset_add (filter_subset _ _) (filter_subset _ _) this)
     have e3 := card_filter_add_card_filter_not (s := A) (fun a => a ≤ t)
     omega
@@ -3040,10 +2927,10 @@ lemma dense_low (L : Finset ℤ) (a0 : ℤ) (hmin : ∀ x ∈ L, a0 ≤ x)
         · right
           rw [hs]
           exact min'_le _ _ (mem_filter.2 ⟨ht, not_le.1 h⟩)
-      have hcs := count_succ L (a0 + r) s hsL hsr hgap
+      have hcs := count_succ L (a0 + r) s hsL hgap hsr
       have := hd s hsL (by omega)
       omega
-  have h := pigeon _ a0 (a0 + r) (by omega) hB hcard
+  have h := pigeon _ a0 (a0 + r) hB hcard
   have h2 : a0 + (a0 + r) = 2 * a0 + r := by ring
   rw [h2] at h
   exact add_subset_add (filter_subset _ _) (filter_subset _ _) h
@@ -3079,7 +2966,7 @@ lemma dense_high (U : Finset ℤ) (M : ℤ) (hmax : ∀ x ∈ U, x ≤ M)
       have hsM : s ≠ M := by omega
       have := hd s hsU hsM
       omega
-  have h := pigeon _ (M - r) M (by omega) hB hcard
+  have h := pigeon _ (M - r) M hB hcard
   have h2 : M - r + M = 2 * M - r := by ring
   rw [h2] at h
   exact add_subset_add (filter_subset _ _) (filter_subset _ _) h
@@ -3259,13 +3146,13 @@ lemma split_finish (A L U : Finset ℤ)
     (IH : ∀ X : Finset ℤ, X.card < A.card →
       (∀ d : ℤ, (∀ x ∈ X, ∀ y ∈ X, d ∣ x - y) → IsUnit d) →
       (∃ x ∈ X, ∃ y ∈ X, 2 * (X.card : ℤ) ≤ y - x + 3) → 3 * X.card ≤ (X + X).card + 3)
-    (hL : L ⊆ A) (hU : U ⊆ A) (hcard : L.card + U.card = A.card + 2)
+    (hL : L ⊆ A) (hU : U ⊆ A)
     (hLlt : L.card < A.card) (hUlt : U.card < A.card)
     (hGL : ∀ d : ℤ, (∀ x ∈ L, ∀ y ∈ L, d ∣ x - y) → IsUnit d)
     (hGU : ∀ d : ℤ, (∀ x ∈ U, ∀ y ∈ U, d ∣ x - y) → IsUnit d)
     (hTL : ∃ x ∈ L, ∃ y ∈ L, 2 * (L.card : ℤ) ≤ y - x + 3)
     (hTU : ∃ x ∈ U, ∃ y ∈ U, 2 * (U.card : ℤ) ≤ y - x + 3)
-    (hov : ((L + L) ∩ (U + U)).card ≤ 3) : 3 * A.card ≤ (A + A).card + 3 := by
+    (hov : ((L + L) ∩ (U + U)).card ≤ 3) (hcard : L.card + U.card = A.card + 2 := by omega) : 3 * A.card ≤ (A + A).card + 3 := by
   have h1 := IH L hLlt hGL hTL
   have h2 := IH U hUlt hGU hTU
   have h3 := card_union_add_card_inter (L + L) (U + U)
@@ -3287,11 +3174,11 @@ lemma split_fwd (A : Finset ℤ)
     (hq3 : a0 + 2 * ((A.filter (fun a => a ≤ q)).card : ℤ) ≤ q + 3)
     (hy3 : y + 2 * (A.card : ℤ) ≤ M + 2 * ((A.filter (fun a => a ≤ y)).card : ℤ) + 1) :
     3 * A.card ≤ (A + A).card + 3 := by
-  have hcs := count_succ A y q hq hyq (fun t ht => by
-    rcases hgap t ht with h | h | h <;> omega)
+  have hcs := count_succ A y q hq (fun t ht => by
+    rcases hgap t ht with h | h | h <;> omega) hyq
   have hcg := count_ge A y hy
   refine split_finish A (A.filter (fun a => a ≤ q)) (A.filter (fun a => y ≤ a)) IH
-    (filter_subset _ _) (filter_subset _ _) (by omega) ?_ ?_ hGL hGU ?_ ?_
+    (filter_subset _ _) (filter_subset _ _) ?_ ?_ hGL hGU ?_ ?_
     (overlap_fwd A y q hyq hgap)
   · exact card_lt_card (filter_ssubset.2 ⟨M, hM, not_le.2 hqM⟩)
   · exact card_lt_card (filter_ssubset.2 ⟨a0, ha0, not_le.2 hy0⟩)
@@ -3312,11 +3199,11 @@ lemma split_bwd (A : Finset ℤ)
     (hy3 : a0 + 2 * ((A.filter (fun a => a ≤ y)).card : ℤ) ≤ y + 3)
     (hp3 : p + 2 * (A.card : ℤ) ≤ M + 2 * ((A.filter (fun a => a ≤ p)).card : ℤ) + 1) :
     3 * A.card ≤ (A + A).card + 3 := by
-  have hcs := count_succ A p y hy hpy (fun t ht => by
-    rcases hgap t ht with h | h | h <;> omega)
+  have hcs := count_succ A p y hy (fun t ht => by
+    rcases hgap t ht with h | h | h <;> omega) hpy
   have hcg := count_ge A p hp
   refine split_finish A (A.filter (fun a => a ≤ y)) (A.filter (fun a => p ≤ a)) IH
-    (filter_subset _ _) (filter_subset _ _) (by omega) ?_ ?_ hGL hGU ?_ ?_
+    (filter_subset _ _) (filter_subset _ _) ?_ ?_ hGL hGU ?_ ?_
     (overlap_bwd A p y hpy hgap)
   · exact card_lt_card (filter_ssubset.2 ⟨M, hM, not_le.2 hyM⟩)
   · exact card_lt_card (filter_ssubset.2 ⟨a0, ha0, not_le.2 hp0⟩)
@@ -3695,14 +3582,14 @@ theorem core : ∀ n : ℕ, ∀ A : Finset ℤ, A.card = n →
         rw [h]
         exact ⟨ha0, le_rfl⟩
     rw [h, card_singleton]
-  have hcM' := count_succ A M' M hM hM'lt (fun t ht => by
+  have hcM' := count_succ A M' M hM (fun t ht => by
     by_cases h : t = M
     · exact Or.inr (le_of_eq h.symm)
-    · exact Or.inl (hmax' t ht h))
-  have hca1 := count_succ A a0 a1 ha1A ha1lt (fun t ht => by
+    · exact Or.inl (hmax' t ht h)) hM'lt
+  have hca1 := count_succ A a0 a1 ha1A (fun t ht => by
     by_cases h : t = a0
     · exact Or.inl (le_of_eq h)
-    · exact Or.inr (hmin' t ht h))
+    · exact Or.inr (hmin' t ht h)) ha1lt
   by_cases hC3 : ∃ x ∈ A, x + 1 ∈ A ∧ a0 < x ∧ x + 1 < M ∧
       x + 2 * (A.card : ℤ) ≤ M + 2 * ((A.filter (fun a => a ≤ x)).card : ℤ) + 1 ∧ a0 + 2 * ((A.filter (fun a => a ≤ (x + 1))).card : ℤ) ≤ x + 1 + 3
   · obtain ⟨x, hx, hx1, hxa, hxM, h1, h2⟩ := hC3
@@ -3739,7 +3626,7 @@ theorem core : ∀ n : ℕ, ∀ A : Finset ℤ, A.card = n →
         · rw [e] at hy1; omega
         · exact e
       obtain ⟨u, hu, hu1, hyu, hu1M', e1, e2⟩ :=
-        descent A y M' (a0 - 3) hy hM'A (by omega) hlow hyM'
+        descent A y M' (a0 - 3) hy hM'A hyM' hlow
       exact noC3 u hu hu1 (by omega) (by omega) (by omega) (by omega)
     have hBot : a0 + 1 ∈ A := by
       by_contra hno
@@ -3763,16 +3650,16 @@ theorem core : ∀ n : ℕ, ∀ A : Finset ℤ, A.card = n →
         · rw [← e] at hy2; omega
         · exact e
       obtain ⟨u, hu, hu1, ha1u, hu1y, e1, e2⟩ :=
-        descent A a1 y (M - 2 * (A.card : ℤ)) ha1A hy (by omega) (by omega) ha1y
+        descent A a1 y (M - 2 * (A.card : ℤ)) ha1A hy ha1y
       exact noC3 u hu hu1 (by omega) (by omega) (by omega) (by omega)
-    have hcM1 := count_succ A (M - 1) M hM (by omega) (fun t ht => by
+    have hcM1 := count_succ A (M - 1) M hM (fun t ht => by
       have h := hmax t ht
       omega)
     have hyM1 : y < M - 1 := by
       rcases eq_or_lt_of_le (show y ≤ M - 1 by omega) with e | e
       · rw [e] at hy2; omega
       · exact e
-    have hca01 := count_succ A a0 (a0 + 1) hBot (by omega) (fun t ht => by
+    have hca01 := count_succ A a0 (a0 + 1) hBot (fun t ht => by
       have h := hmin t ht
       omega)
     have hya1 : a0 + 1 < y := by
@@ -3801,14 +3688,14 @@ theorem core : ∀ n : ℕ, ∀ A : Finset ℤ, A.card = n →
       exact hle
     have hp1 : a0 + 1 ≤ p := hpmax _ hBot hya1
     have hq1 : q ≤ M - 1 := hqmin _ hTop hyM1
-    have hcyp := count_succ A p y hy hpy (fun t ht => by
+    have hcyp := count_succ A p y hy (fun t ht => by
       by_cases h : t < y
       · exact Or.inl (hpmax t ht h)
-      · exact Or.inr (not_lt.1 h))
-    have hcqy := count_succ A y q hqA hyq (fun t ht => by
+      · exact Or.inr (not_lt.1 h)) hpy
+    have hcqy := count_succ A y q hqA (fun t ht => by
       by_cases h : y < t
       · exact Or.inr (hqmin t ht h)
-      · exact Or.inl (not_lt.1 h))
+      · exact Or.inl (not_lt.1 h)) hyq
     by_cases hdir : q - y ≤ y - p
     · refine split_fwd A IH a0 M y q ha0 hM hy hqA hyq ?_ hya (by omega) ?_ ?_
         (by omega) (by omega)
@@ -3875,7 +3762,7 @@ theorem core : ∀ n : ℕ, ∀ A : Finset ℤ, A.card = n →
       · exact e
     have hxhigh := (hnomid x hx hxa (by omega)).resolve_left hnl
     obtain ⟨u, hu, hu1, hxu, hu1s, e1, e2⟩ :=
-      descent A x s (a0 - 3) hx hsA (by omega) (by omega) hxs'
+      descent A x s (a0 - 3) hx hsA hxs'
     exact noC3 u hu hu1 (by omega) (by omega) (by omega) (by omega)
   · intro x hx hsx hxM
     rcases hnomid x hx (by omega) hxM with h | h
@@ -4434,15 +4321,11 @@ lemma fib_card {f : ℕ → ℕ} (hf : StrictMono f) (L u x : ℕ) :
     intro i hi
     rw [Finset.mem_Icc]
     have h0 := hmem p0 hp0
-    rcases Finset.mem_union.mp hi with h | h
-    · obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp h
+    rcases Finset.mem_union.mp hi with h | h <;> (
+      obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp h
       have h1 := hbd q hq
       have h2 := hmem q hq
-      omega
-    · obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp h
-      have h1 := hbd q hq
-      have h2 := hmem q hq
-      omega
+      omega)
   have hcard := Finset.card_le_card hsub
   rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injOn hinj1,
     Finset.card_image_of_injOn hinj2, Nat.card_Icc] at hcard
@@ -4887,167 +4770,6 @@ lemma gap_tele {n : ℕ} {b : ℕ → ℕ} (hb : ∀ i, i + 1 < n → b i < b (i
     rw [Finset.sum_range_succ]
     omega
 
-lemma cnt_succ {S : Finset ℕ} {x y : ℕ} (hy : y ∈ S) (hxy : x < y) :
-    (S.filter (· ≤ x)).card + 1 ≤ (S.filter (· ≤ y)).card := by
-  have hn : y ∉ S.filter (· ≤ x) := by
-    intro h
-    have := (Finset.mem_filter.mp h).2
-    omega
-  rw [← Finset.card_insert_of_notMem hn]
-  apply Finset.card_le_card
-  intro z hz
-  rcases Finset.mem_insert.mp hz with rfl | hz
-  · exact Finset.mem_filter.mpr ⟨hy, le_refl _⟩
-  · have h := Finset.mem_filter.mp hz
-    exact Finset.mem_filter.mpr ⟨h.1, by have := h.2; omega⟩
-
-lemma cnt_succ' {S : Finset ℕ} {x y : ℕ} (hy : y ∈ S) (hxy : x < y) :
-    (S.filter (y < ·)).card + 1 ≤ (S.filter (x < ·)).card := by
-  have hn : y ∉ S.filter (y < ·) := by
-    intro h
-    have := (Finset.mem_filter.mp h).2
-    omega
-  rw [← Finset.card_insert_of_notMem hn]
-  apply Finset.card_le_card
-  intro z hz
-  rcases Finset.mem_insert.mp hz with rfl | hz
-  · exact Finset.mem_filter.mpr ⟨hy, hxy⟩
-  · have h := Finset.mem_filter.mp hz
-    exact Finset.mem_filter.mpr ⟨h.1, by have := h.2; omega⟩
-
-lemma cnt_fill {S : Finset ℕ} {x y : ℕ} (hxy : x ≤ y) (h : ∀ v, x < v → v ≤ y → v ∈ S) :
-    (S.filter (· ≤ x)).card + y ≤ (S.filter (· ≤ y)).card + x := by
-  have hd : Disjoint (S.filter (· ≤ x)) (Finset.Ioc x y) := by
-    refine Finset.disjoint_left.mpr fun z hz hz2 => ?_
-    have h1 := (Finset.mem_filter.mp hz).2
-    have h2 := (Finset.mem_Ioc.mp hz2).1
-    omega
-  have hsub : S.filter (· ≤ x) ∪ Finset.Ioc x y ⊆ S.filter (· ≤ y) := by
-    intro z hz
-    rcases Finset.mem_union.mp hz with hz | hz
-    · have h1 := Finset.mem_filter.mp hz
-      exact Finset.mem_filter.mpr ⟨h1.1, by have := h1.2; omega⟩
-    · have h1 := Finset.mem_Ioc.mp hz
-      exact Finset.mem_filter.mpr ⟨h z h1.1 h1.2, h1.2⟩
-  have hc := Finset.card_le_card hsub
-  rw [Finset.card_union_of_disjoint hd, Nat.card_Ioc] at hc
-  omega
-
-lemma exists_down {k : ℕ} {I : Finset ℕ} (hk : I.card = k) (hne : I ≠ range k) :
-    ∃ i, i ∉ I ∧ i + 1 ∈ I := by
-  by_contra hcon
-  push Not at hcon
-  have h1 : ∃ j, j < k ∧ j ∉ I := by
-    by_contra h
-    push Not at h
-    have hsub : range k ⊆ I := fun j hj => h j (Finset.mem_range.mp hj)
-    exact hne (Finset.eq_of_subset_of_card_le hsub (by simp [hk])).symm
-  obtain ⟨j, hjk, hj⟩ := h1
-  have h2 : ∀ x, j ≤ x → x ∉ I := by
-    intro x hx
-    induction x, hx using Nat.le_induction with
-    | base => exact hj
-    | succ x _ ih => exact hcon x ih
-  have hsub : I ⊆ range j := by
-    intro x hx
-    by_contra h
-    exact h2 x (by simpa using h) hx
-  have := Finset.card_le_card hsub
-  simp at this
-  omega
-
-lemma exists_up {n k : ℕ} {I : Finset ℕ} (hI : I ⊆ range n) (hk : I.card = k) (hkn : k ≤ n)
-    (hne : I ≠ Finset.Ico (n - k) n) : ∃ p, p ∈ dset n I := by
-  by_contra hcon
-  push Not at hcon
-  have hup : ∀ p, p ∈ I → p + 1 < n → p + 1 ∈ I := by
-    intro p hp hp1
-    by_contra h
-    exact hcon p (mem_dset.mpr ⟨hp, hp1, h⟩)
-  have h1 : ∃ j, n - k ≤ j ∧ j < n ∧ j ∉ I := by
-    by_contra h
-    push Not at h
-    have hsub : Finset.Ico (n - k) n ⊆ I := fun j hj => by
-      have := Finset.mem_Ico.mp hj
-      exact h j this.1 this.2
-    exact hne (Finset.eq_of_subset_of_card_le hsub (by simp [hk]; omega)).symm
-  obtain ⟨j, hj1, hj2, hj⟩ := h1
-  have h2 : ∀ d x, x + d = j → x ∉ I := by
-    intro d
-    induction d with
-    | zero => intro x hx; simpa [← hx] using hj
-    | succ d ih =>
-      intro x hx hxI
-      exact ih (x + 1) (by omega) (hup x hxI (by omega))
-  have hsub : I ⊆ Finset.Ico (j + 1) n := by
-    intro x hx
-    have hxn := Finset.mem_range.mp (hI hx)
-    refine Finset.mem_Ico.mpr ⟨?_, hxn⟩
-    by_contra h
-    exact h2 (j - x) x (by omega) hx
-  have := Finset.card_le_card hsub
-  simp at this
-  omega
-
-lemma down_chain {n k : ℕ} {b : ℕ → ℕ} {S : Finset ℕ} (hb : ∀ i, i + 1 < n → b i < b (i + 1))
-    (hS : ∀ I : Finset ℕ, I ⊆ range n → I.card = k → ∑ i ∈ I, b i ∈ S) :
-    ∀ m, ∀ I : Finset ℕ, I ⊆ range n → I.card = k → ∑ i ∈ I, i = m →
-      (∑ i ∈ range k, b i ≤ ∑ i ∈ I, b i) ∧
-      m + 1 ≤ (S.filter (· ≤ ∑ i ∈ I, b i)).card + ∑ i ∈ range k, i := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro I hI hk hm
-    by_cases hbot : I = range k
-    · subst hbot
-      refine ⟨le_refl _, ?_⟩
-      have hmem : ∑ i ∈ range k, b i ∈ S.filter (· ≤ ∑ i ∈ range k, b i) :=
-        Finset.mem_filter.mpr ⟨hS _ hI hk, le_refl _⟩
-      have := Finset.card_pos.mpr ⟨_, hmem⟩
-      omega
-    · obtain ⟨i, hi, hi1⟩ := exists_down hk hbot
-      have hi1n : i + 1 < n := Finset.mem_range.mp (hI hi1)
-      have hsub := sw_sub (x := i + 1) hI (show i < n by omega)
-      have hcard := (sw_card hi1 hi).trans hk
-      have hsum := sw_sum hi1 hi b
-      have hsumi := sw_sum hi1 hi (fun j => j)
-      have hbi := hb i hi1n
-      obtain ⟨h1, h2⟩ := ih (m - 1) (by omega) (sw I (i + 1) i) hsub hcard (by omega)
-      have hc := cnt_succ (S := S) (x := ∑ j ∈ sw I (i + 1) i, b j) (y := ∑ j ∈ I, b j)
-        (hS I hI hk) (by omega)
-      refine ⟨by omega, by omega⟩
-
-lemma up_chain {n k : ℕ} {b : ℕ → ℕ} {S : Finset ℕ} (hb : ∀ i, i + 1 < n → b i < b (i + 1))
-    (hkn : k ≤ n)
-    (hS : ∀ I : Finset ℕ, I ⊆ range n → I.card = k → ∑ i ∈ I, b i ∈ S) :
-    ∀ m, ∀ I : Finset ℕ, I ⊆ range n → I.card = k → n * k - ∑ i ∈ I, i = m →
-      (∑ i ∈ I, b i ≤ ∑ i ∈ Finset.Ico (n - k) n, b i) ∧
-      ∑ i ∈ Finset.Ico (n - k) n, i ≤ (S.filter (∑ i ∈ I, b i < ·)).card + ∑ i ∈ I, i := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro I hI hk hm
-    by_cases htop : I = Finset.Ico (n - k) n
-    · subst htop
-      exact ⟨le_refl _, by omega⟩
-    · obtain ⟨p, hp⟩ := exists_up hI hk hkn htop
-      obtain ⟨hpI, hp1, hp1I⟩ := mem_dset.mp hp
-      have hsub := sw_sub (x := p) hI hp1
-      have hcard := (sw_card hpI hp1I).trans hk
-      have hsum := sw_sum hpI hp1I b
-      have hsumi := sw_sum hpI hp1I (fun j => j)
-      have hbi := hb p hp1
-      have hbound : ∑ i ∈ sw I p (p + 1), i ≤ n * k := by
-        calc ∑ i ∈ sw I p (p + 1), i ≤ ∑ _i ∈ sw I p (p + 1), n :=
-              Finset.sum_le_sum fun i hi => (Finset.mem_range.mp (hsub hi)).le
-          _ = k * n := by simp [hcard]
-          _ = n * k := Nat.mul_comm _ _
-      obtain ⟨h1, h2⟩ := ih (n * k - ∑ i ∈ sw I p (p + 1), i) (by omega) (sw I p (p + 1))
-        hsub hcard rfl
-      have hc := cnt_succ' (S := S) (x := ∑ j ∈ I, b j) (y := ∑ j ∈ sw I p (p + 1), b j)
-        (hS _ hsub hcard) (by omega)
-      refine ⟨by omega, by omega⟩
-
 lemma shift_mem {n k : ℕ} {b : ℕ → ℕ} {S : Finset ℕ}
     (hS : ∀ I : Finset ℕ, I ⊆ range n → I.card = k → ∑ i ∈ I, b i ∈ S)
     {I A : Finset ℕ} (hI : I ⊆ range n) (hk : I.card = k) (hA : A ⊆ I)
@@ -5133,7 +4855,7 @@ lemma fill {n k g : ℕ} {b : ℕ → ℕ} {S : Finset ℕ} (hb : ∀ i, i + 1 <
     have hv : ∑ i ∈ I, b i + (v - ∑ i ∈ I, b i) = v := by omega
     rwa [hv] at this
 
-lemma good_move {n R : ℕ} {I : Finset ℕ} (hR : R ≤ (dset n I).card) (hR1 : 1 ≤ R) :
+lemma good_move {n R : ℕ} {I : Finset ℕ} (hR : R ≤ (dset n I).card) (hR1 : 1 ≤ R := by omega) :
     (∃ p ∈ dset n I, R ≤ (dset n (sw I p (p + 1))).card) ∨
     ((dset n I).card = R ∧ ∀ p ∈ dset n I, (∀ q, q + 1 = p → q ∉ I) ∧ (p + 2 < n → p + 2 ∈ I)) := by
   have hbase : ∀ p ∈ dset n I, (dset n I).erase p ⊆ dset n (sw I p (p + 1)) := by
@@ -5313,41 +5035,6 @@ lemma terminal_form {n k R : ℕ} {I : Finset ℕ} (hI : I ⊆ range n) (hk : I.
 abbrev qset (n k g : ℕ) : Finset ℕ :=
   (range (g + 1)).image (fun i => (n + g - 1 - k) - 2 * i) ∪ Finset.Ico (n + g + 1 - k) n
 
-lemma phaseB {n k g : ℕ} {b : ℕ → ℕ} {S : Finset ℕ} (hb : ∀ i, i + 1 < n → b i < b (i + 1))
-    (hn : 1 ≤ n) (hkn : k + 1 ≤ n) (hg : b (n - 1) = b 0 + (n - 1) + g)
-    (hS : ∀ I : Finset ℕ, I ⊆ range n → I.card = k → ∑ i ∈ I, b i ∈ S) :
-    ∀ m, ∀ I : Finset ℕ, I ⊆ range n → I.card = k → g + 1 ≤ (dset n I).card →
-      n * k - ∑ i ∈ I, i = m →
-      (S.filter (· ≤ ∑ i ∈ I, b i)).card + ∑ i ∈ qset n k g, b i ≤
-        (S.filter (· ≤ ∑ i ∈ qset n k g, b i)).card + ∑ i ∈ I, b i := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro I hI hk hD hm
-    rcases good_move hD (by omega) with ⟨p, hp, hp2⟩ | ⟨hc, hst⟩
-    · obtain ⟨hpI, hp1, hp1I⟩ := mem_dset.mp hp
-      have hsub := sw_sub (x := p) hI hp1
-      have hcard := (sw_card hpI hp1I).trans hk
-      have hsum := sw_sum hpI hp1I b
-      have hsumi := sw_sum hpI hp1I (fun j => j)
-      have hbi := hb p hp1
-      have hbound : ∑ i ∈ sw I p (p + 1), i ≤ n * k := by
-        calc ∑ i ∈ sw I p (p + 1), i ≤ ∑ _i ∈ sw I p (p + 1), n :=
-              Finset.sum_le_sum fun i hi => (Finset.mem_range.mp (hsub hi)).le
-          _ = k * n := by simp [hcard]
-          _ = n * k := Nat.mul_comm _ _
-      have h1 := ih (n * k - ∑ i ∈ sw I p (p + 1), i) (by omega) (sw I p (p + 1))
-        hsub hcard hp2 rfl
-      have h2 := cnt_fill (S := S) (x := ∑ i ∈ I, b i) (y := ∑ i ∈ sw I p (p + 1), b i)
-        (by omega) (fill hb hn hg hS hI hk hD hp)
-      omega
-    · obtain ⟨d, hd1, hd2, hd3⟩ := terminal_form hI hk (by omega) hc hst
-      have hd : d = n + g - 1 - k := by omega
-      have hd' : d + 2 = n + g + 1 - k := by omega
-      have : I = qset n k g := by
-        rw [hd3, qset, hd', hd]
-      rw [this]
-
 abbrev pset (k g : ℕ) : Finset ℕ :=
   range (k - g) ∪ (range g).image (fun u => k - g + 1 + 2 * u)
 
@@ -5430,19 +5117,6 @@ lemma qset_sum (n k g : ℕ) (h1 : g + 1 ≤ k) (h2 : k + g + 1 ≤ n) (f : ℕ 
       ∑ i ∈ Finset.Ico (n + g + 1 - k) n, f i := by
   rw [qset, Finset.sum_union (qset_disj n k g h1 h2), Finset.sum_image (qset_inj n k g h2)]
 
-lemma qset_sub {n k g : ℕ} (h1 : g + 1 ≤ k) (h2 : k + g + 1 ≤ n) : qset n k g ⊆ range n := by
-  intro x hx
-  rcases Finset.mem_union.mp hx with hx | hx
-  · obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx
-    exact Finset.mem_range.mpr (by omega)
-  · exact Finset.mem_range.mpr (Finset.mem_Ico.mp hx).2
-
-lemma qset_card {n k g : ℕ} (h1 : g + 1 ≤ k) (h2 : k + g + 1 ≤ n) : (qset n k g).card = k := by
-  rw [qset, Finset.card_union_of_disjoint (qset_disj n k g h1 h2),
-    Finset.card_image_of_injOn (fun x hx y hy hxy => qset_inj n k g h2 x hx y hy hxy),
-    Finset.card_range, Nat.card_Ico]
-  omega
-
 lemma phaseB' {n k g : ℕ} {b : ℕ → ℕ} {S : Finset ℕ} (hb : ∀ i, i + 1 < n → b i < b (i + 1))
     (hn : 1 ≤ n) (hg : b (n - 1) = b 0 + (n - 1) + g)
     (hS : ∀ I : Finset ℕ, I ⊆ range n → I.card = k → ∑ i ∈ I, b i ∈ S) :
@@ -5453,7 +5127,7 @@ lemma phaseB' {n k g : ℕ} {b : ℕ → ℕ} {S : Finset ℕ} (hb : ∀ i, i + 
   induction m using Nat.strong_induction_on with
   | _ m ih =>
     intro I hI hk hD hm v hv1 hv2
-    rcases good_move hD (by omega) with ⟨p, hp, hp2⟩ | ⟨hc, hst⟩
+    rcases good_move hD with ⟨p, hp, hp2⟩ | ⟨hc, hst⟩
     · obtain ⟨hpI, hp1, hp1I⟩ := mem_dset.mp hp
       have hsub := sw_sub (x := p) hI hp1
       have hcard := (sw_card hpI hp1I).trans hk
