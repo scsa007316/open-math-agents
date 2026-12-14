@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H2_R1_H1_R1_H2_R1_H2_R2_H3_R1_H4_R1_H4_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 32768 in
+section
 
 /-! Exclude block 1170 of the accepted public H4.R1.H4 frontier. -/
 
@@ -9,25 +13,18 @@ open scoped BigOperators
 
 open private TernarySound.Refuted from OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H2_R1_H1_R1_H2_R1_H2_R2_H3_R1
 
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch0 :
     TernarySound.Refuted 12 8 88 (2437638855090278079911117794799785021284006722499686087597269532261084037120, 1521806006763563326144408022838478796186777605104565603323193398654714071605, [4194271, 1048573, 1048447, 15583, 9007, 6277, 6091, 191], 4194271, 6) := by
   refine TernarySound.refuted_of_closed (fr := []) ?_ ?_
   · simp
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch1 :
     TernarySound.Refuted 12 8 88 (8892383149437399370236799948228884316846817280, 5551584191961336453866786518324087934490761515, [18013, 8191, 6277, 6091, 487, 191], 18013, 6) := by
   refine TernarySound.refuted_of_closed (fr := []) ?_ ?_
   · simp
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch2 :
     TernarySound.Refuted 12 8 88 (7692844398847142876971815831753021716095303680, 4802661214863349023516689852608908137632239865, [15583, 9007, 8191, 6277, 6091, 191], 15583, 6) := by
   refine TernarySound.refuted_of_closed (fr := [(2437638855090278079911117794799785021284006722499686087597269532261084037120, 1521806006763563326144408022838478796186777605104565603323193398654714071605, [4194271, 1048573, 1048447, 15583, 9007, 6277, 6091, 191], 4194271, 6)]) ?_ ?_
@@ -37,16 +34,12 @@ private theorem branch2 :
     exact branch0
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch3 :
     TernarySound.Refuted 12 8 88 (27034513041618021952036440561737481780941386719292293120, 16877527884307970307800228413514633841890213144674928305, [131071, 18013, 15583, 9343, 8191, 6091, 191, 43], 131071, 6) := by
   refine TernarySound.refuted_of_closed (fr := []) ?_ ?_
   · simp
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch4 :
     TernarySound.Refuted 12 8 88 (206256965954727340332309269422435621497660726312960, 128766301350473943952516028820369371118631986821455, [18013, 15583, 9343, 8191, 6091, 191, 43], 18013, 6) := by
   refine TernarySound.refuted_of_closed (fr := [(27034513041618021952036440561737481780941386719292293120, 16877527884307970307800228413514633841890213144674928305, [131071, 18013, 15583, 9343, 8191, 6091, 191, 43], 131071, 6)]) ?_ ?_
@@ -56,8 +49,6 @@ private theorem branch4 :
     exact branch3
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch5 :
     TernarySound.Refuted 12 8 88 (11449814919214352188981307284469613716979056640, 7148520587935043799062678555508209133327707035, [15583, 9343, 9007, 8191, 6091, 191, 43], 15583, 6) := by
   refine TernarySound.refuted_of_closed (fr := [(206256965954727340332309269422435621497660726312960, 128766301350473943952516028820369371118631986821455, [18013, 15583, 9343, 8191, 6091, 191, 43], 18013, 6)]) ?_ ?_
@@ -67,16 +58,12 @@ private theorem branch5 :
     exact branch4
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch6 :
     TernarySound.Refuted 12 8 88 (1225365466525508581868718673423545988546560, 765120473930754982239396184898663077526245, [15583, 9007, 8191, 6091, 191, 73, 43], 15583, 6) := by
   refine TernarySound.refuted_of_closed (fr := []) ?_ ?_
   · simp
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch7 :
     TernarySound.Refuted 12 8 88 (8728875913384348109323188547092480, 5451281258919982114913825393134645, [8191, 6091, 563, 487, 191, 73, 43], 8191, 6) := by
   refine TernarySound.refuted_of_closed (fr := [(1225365466525508581868718673423545988546560, 765120473930754982239396184898663077526245, [15583, 9007, 8191, 6091, 191, 73, 43], 15583, 6),
@@ -88,8 +75,6 @@ private theorem branch7 :
     · exact branch5
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem branch8 :
     TernarySound.Refuted 12 8 88 (1065536610520550306313865789440, 665520847139541217789503771595, [6091, 563, 487, 191, 73, 43], 6091, 6) := by
   refine TernarySound.refuted_of_closed (fr := [(8728875913384348109323188547092480, 5451281258919982114913825393134645, [8191, 6091, 563, 487, 191, 73, 43], 8191, 6),
@@ -102,7 +87,6 @@ private theorem branch8 :
     · exact branch1
     · exact branch2
   · decide +kernel
-
 
 theorem excluded :
     ∀ p : ℕ, p.Prime → 400 < p → p % 3 = 2 → 2^88 < p →

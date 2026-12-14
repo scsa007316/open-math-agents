@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a202303
 
 -- Problem: A202303: Drop the last digit of A023110(n).
--- Credit: @sobrien032
 
 /-!
 N. J. A. Sloane's A202303 deletes the last digit from each square in
@@ -58,9 +57,7 @@ theorem predecessor {v : P} (hv : sol v) (hx : 19 ≤ v.1) :
     by_contra! h
     have hgap : 19 * y + 1 ≤ 6 * x := by omega
     have hsq := Nat.pow_le_pow_left hgap 2
-    have hu : y ≤ 7 := by
-      by_contra! hh
-      nlinarith only [hhi, hsq, hh, Nat.pow_le_pow_left hh 2]
+    have hu : y ≤ 7 := by grind
     have hl : 6 ≤ y := by
       by_contra! hh
       have hy5 : y ≤ 5 := by omega
@@ -70,9 +67,7 @@ theorem predecessor {v : P} (hv : sol v) (hx : 19 ≤ v.1) :
       nlinarith only [hhi, Nat.pow_le_pow_left hx20 2]
     · have hx23 : 23 ≤ x := by omega
       nlinarith only [hhi, Nat.pow_le_pow_left hx23 2]
-  have hdrop : 3 * x < 10 * y := by
-    by_contra! h
-    nlinarith only [hhi, hx2, Nat.pow_le_pow_left h 2]
+  have hdrop : 3 * x < 10 * y := by grind
   let a := 19 * x - 60 * y
   let b := 19 * y - 6 * x
   have hax : a + 60 * y = 19 * x := Nat.sub_add_cancel ha.le
@@ -125,8 +120,7 @@ theorem exists_pair {v : P} (hv : sol v) (hx : 0 < v.1) : ∃ n, pair n = v := b
   | h x ih =>
     by_cases hge : 19 ≤ x
     · obtain ⟨⟨u,w⟩,hu,hu0,hu_lt,hstep⟩ := predecessor hv hge
-      obtain ⟨n,hn⟩ : ∃ n, pair n = (u,w) := by
-        apply ih u hu_lt <;> assumption
+      obtain ⟨n,hn⟩ : ∃ n, pair n = (u,w) := by grind
       exact ⟨n+7, by rw [pair_step, hn, hstep]⟩
     · exact small_pair x y hx (by omega) hv
 
@@ -208,16 +202,6 @@ theorem term (k : ℕ) : a (k+2) = (pair k).2 ^ 2 := by
   change Nat.nth IsA023110 (k+1) / 10 = (pair k).2 ^ 2
   rw [nth_ordered]
   exact (sol_div _).1 (pair_sol k)
-
-/-- The preceding index misses the proposed recurrence by exactly one. -/
-theorem discrepancy_at_22 :
-    (a 22 : ℤ) - (1443 * a 15 - 1443 * a 8 + a 1) = 1 := by
-  have first : a 1 = 0 := by
-    change Nat.nth IsA023110 0 / 10 = 0
-    rw [nth_ordered]
-    rfl
-  rw [term 20, term 13, term 6, first]
-  decide
 
 end Trunc
 

@@ -45,11 +45,6 @@ theorem sq_rel (A : PowerSeries ℤ) (h : IsGF A) :
     _ = map φ A + X * ((map φ A) ^ 2 * map φ B) := by ring
     _ = map φ A + X := by rw [h1, mul_one]
 
-theorem coeff_zero_eq (A : PowerSeries ℤ) (h : IsGF A) : coeff 0 A = 1 := by
-  obtain ⟨B, _, hA⟩ := h
-  conv_lhs => rw [hA]
-  simp [mul_assoc]
-
 theorem rel (A : PowerSeries ℤ) (h : IsGF A) (n : ℕ) :
     ((coeff n A : ℤ) : ZMod 2) =
       (if Even n then ((coeff (n / 2) A : ℤ) : ZMod 2) else 0) + (if n = 1 then 1 else 0) := by
@@ -60,8 +55,7 @@ theorem rel (A : PowerSeries ℤ) (h : IsGF A) (n : ℕ) :
   have hx : ∀ x : ZMod 2, x * x = x := by decide
   simp only [φ, Int.coe_castRingHom, hx] at e
   have e2 : ((coeff n A : ℤ) : ZMod 2) =
-      (if Even n then ((coeff (n / 2) A : ℤ) : ZMod 2) else 0) - (if n = 1 then 1 else 0) := by
-    rw [e]; ring
+      (if Even n then ((coeff (n / 2) A : ℤ) : ZMod 2) else 0) - (if n = 1 then 1 else 0) := by grind
   rw [e2, sub_eq_add_neg, ZMod.neg_eq_self_mod_two]
 
 theorem parity (A : PowerSeries ℤ) (h : IsGF A) :
@@ -80,7 +74,7 @@ theorem parity (A : PowerSeries ℤ) (h : IsGF A) :
       · rintro ⟨k, hk⟩
         rcases k with _ | k
         · simp at hk
-        · exact ⟨k, by rw [pow_succ] at hk; omega⟩
+        · grind
     · rw [if_neg (by rw [Nat.not_even_iff_odd]; exact odd_two_mul_add_one m), zero_add]
       rcases m with _ | m
       · simp
@@ -90,7 +84,7 @@ theorem parity (A : PowerSeries ℤ) (h : IsGF A) :
         rintro ⟨k, hk⟩
         rcases k with _ | k
         · simp at hk
-        · rw [pow_succ] at hk; omega
+        · grind
 
 def c : ℕ → ℤ
   | 0 => 1
@@ -113,7 +107,7 @@ theorem exists_gf : ∃ A, IsGF A := by
   have hAD : A * PowerSeries.mk c = 1 := by
     rw [mul_comm]; exact mul_invOfUnit (PowerSeries.mk c) 1 (by rw [hc]; rfl)
   refine ⟨A, (PowerSeries.mk c) ^ 2, ?_, ?_⟩
-  · rw [← mul_pow, hAD, one_pow]
+  · grind
   · have := congrArg (A * ·) D_eq
     rw [hAD, mul_sub, mul_one] at this
     linear_combination -this

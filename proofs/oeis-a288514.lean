@@ -20,10 +20,6 @@ namespace OMA.S_oeis_a288514
 
 open Filter Topology
 
-
-
-
-
 /-! ### One pass -/
 
 /-- Induction along the cases of `step`. -/
@@ -49,14 +45,14 @@ theorem step_rec {P : List ℕ → Prop} (h0 : P []) (h00 : ∀ l, P l → P (0 
         · rcases l with _ | ⟨y, l⟩
           · exact hz
           · rcases y with _ | y
-            · exact h00 l (ih l (by simp at hu; omega))
-            · exact hzy y l (ih _ (by simpa using hu))
+            · grind
+            · grind
         · rcases l with _ | ⟨y, l⟩
           · exact ho
           · rcases y with _ | y
-            · exact h10 l (ih l (by simp at hu; omega))
-            · exact hoy y l (ih _ (by simpa using hu))
-        · exact hx x l (ih l (by omega))
+            · grind
+            · grind
+        · grind
   exact fun u => key u.length u le_rfl
 
 /-- Both rules read a pair that ends in 0 and a letter 1 before a 1 is copied, so the pass
@@ -106,7 +102,7 @@ lemma step_ones (r : ℕ) : step (List.replicate r 1) = List.replicate r 1 := by
 lemma step_append_ones (u : List ℕ) (r : ℕ) :
     step (u ++ List.replicate r 1) = step u ++ List.replicate r 1 := by
   rcases r with _ | r
-  · simp only [List.replicate_zero, List.append_nil]
+  · grind
   · rw [List.replicate_succ, step_cut, ← List.replicate_succ, step_ones]
 
 lemma step_zero_cons (t : List ℕ) : ∃ r, step (0 :: t) = 0 :: r := by
@@ -494,10 +490,6 @@ lemma So_succ' (k : ℕ) : So (k + 1) = So k ++ tau^[2 * (k + 1)] [0, 2] := by
           Function.iterate_succ_apply', Function.iterate_succ_apply', List.append_assoc]
       _ = So (k + 1) ++ tau^[2 * (k + 1 + 1)] [0, 2] := rfl
 
-lemma Se_succ' (k : ℕ) : Se (k + 1) = Se k ++ tau^[2 * (k + 1) + 1] [0, 2] := by
-  unfold Se
-  rw [So_succ', tau_append, Function.iterate_succ_apply']
-
 /-- The letters of the iterates before the final run are prefixes of the limiting words. -/
 lemma core_prefix (k : ℕ) : flat (bo k) <+: flat (So k) ∧ flat (be k) <+: flat (Se k) := by
   have h2 : ∀ k, flat (bo k) <+: flat (So k) → flat (be k) <+: flat (Se k) := fun k h =>
@@ -521,8 +513,7 @@ lemma lam_exists : ∃ x : ℝ, 1.521379 ≤ x ∧ x ≤ 1.52138 ∧ x ^ 3 - x -
     fun_prop
   have h := intermediate_value_Icc (show (1.521379 : ℝ) ≤ 1.52138 by norm_num) hc
   have h0 : (0 : ℝ) ∈ Set.Icc ((fun x : ℝ => x ^ 3 - x - 2) 1.521379)
-      ((fun x : ℝ => x ^ 3 - x - 2) 1.52138) := by
-    constructor <;> norm_num
+      ((fun x : ℝ => x ^ 3 - x - 2) 1.52138) := by grind
   obtain ⟨x, ⟨hx1, hx2⟩, hx⟩ := h h0
   exact ⟨x, hx1, hx2, hx⟩
 
@@ -553,14 +544,6 @@ noncomputable def Phi (s : List ℕ) : ℝ := (s.map wt).sum
 
 lemma Phi_append (u v : List ℕ) : Phi (u ++ v) = Phi u + Phi v := by
   simp [Phi]
-
-lemma Phi_nonneg (s : List ℕ) : 0 ≤ Phi s := by
-  obtain ⟨hl1, -, -⟩ := lam_spec
-  unfold Phi
-  apply List.sum_nonneg
-  intro y hy
-  obtain ⟨k, -, rfl⟩ := List.mem_map.mp hy
-  rcases k with _ | _ | k <;> simp [wt] <;> positivity
 
 lemma Phi_tau (s : List ℕ) (hs : Valid s) : Phi (tau s) = lam * Phi s := by
   obtain ⟨-, -, hf⟩ := lam_spec
@@ -637,13 +620,6 @@ lemma bo_length (k : ℕ) : k + 2 ≤ (flat (bo k)).length := by
   have : ((k + 2 : ℕ) : ℝ) ≤ ((flat (bo k)).length : ℝ) := by push_cast; nlinarith
   exact_mod_cast this
 
-lemma be_length (k : ℕ) : k + 1 ≤ (flat (be k)).length := by
-  have h1 := (Phi_bo_be k).2
-  have h2 := length_ge_Phi (be k) (be_valid k)
-  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg _
-  have : ((k + 1 : ℕ) : ℝ) ≤ ((flat (be k)).length : ℝ) := by push_cast; nlinarith
-  exact_mod_cast this
-
 lemma Phi_iter02 (n : ℕ) : Phi (tau^[n] [0, 2]) = (1 + lam ^ 2) * lam ^ n := by
   induction n with
   | zero => simp [Phi, wt]
@@ -661,8 +637,6 @@ def head : List ℕ := [0]
 
 /-- The blocks of the limiting word up to level k. -/
 def C (k : ℕ) : List ℕ := So k
-
-lemma C_valid (k : ℕ) : Valid (C k) := So_valid k
 
 lemma C_zero : C 0 = tau^[res] [0, 2] := rfl
 
@@ -737,12 +711,6 @@ lemma W_eq (k i : ℕ) (hi : i < (V k).length) : W i = (V k).getD i 0 := by
   · exact getD_prefix (V_prefix h) hl'
   · exact (getD_prefix (V_prefix h) hi).symm
 
-/-- Letter i is the same in every iterate 2k + 3 with k >= i. -/
-lemma W_odd (k i : ℕ) (hk : i ≤ k) : W i = (iter (2 * k + 3)).getD i 0 := by
-  have hc : i < (core k).length := lt_of_le_of_lt hk (core_length k)
-  rw [iter_letter k i hc]
-  exact W_eq k i (lt_of_lt_of_le hc (core_prefix_V k).length_le)
-
 lemma V_length_ge (J : ℕ) : 5.7 * lam ^ (2 * J) ≤ ((V J).length : ℝ) := by
   obtain ⟨hl1, hl2, -⟩ := lam_spec
   have hlast : ∃ P, C J = P ++ tau^[2 * J + res] [0, 2] := by
@@ -791,7 +759,7 @@ lemma g_append (u v : List ℕ) : g (u ++ v) = g u + g v := by
   unfold g
   rw [flat_append, gL_append]
 
-lemma g_eq (s : List ℕ) (z o : ℕ) (hz : (flat s).count 0 = z) (ho : (flat s).count 1 = o) :
+lemma g_eq (s : List ℕ) (z o : ℕ) (hz : (flat s).count 0 = z := by decide) (ho : (flat s).count 1 = o := by decide) :
     g s = z - cc * o :=
   gL_eq (flat s) z o hz ho
 
@@ -799,18 +767,18 @@ lemma g_tok (k : ℕ) (hk : k ≤ 2) :
     g (tau (tau [k])) + lam * g (tau [k]) + (lam ^ 2 - 1) * g [k] = 0 := by
   obtain ⟨-, -, hf⟩ := lam_spec
   interval_cases k
-  · rw [g_eq _ 3 1 (by decide) (by decide), g_eq _ 2 1 (by decide) (by decide),
-      g_eq _ 1 1 (by decide) (by decide)]
+  · rw [g_eq _ 3 1, g_eq _ 2 1,
+      g_eq _ 1 1]
     unfold cc
     push_cast
     linear_combination (-1 - 1 / 2 * lam) * hf
-  · rw [g_eq _ 4 3 (by decide) (by decide), g_eq _ 3 1 (by decide) (by decide),
-      g_eq _ 2 1 (by decide) (by decide)]
+  · rw [g_eq _ 4 3, g_eq _ 3 1,
+      g_eq _ 2 1]
     unfold cc
     push_cast
     linear_combination (-1 - 1 / 2 * lam) * hf
-  · rw [g_eq _ 7 3 (by decide) (by decide), g_eq _ 4 3 (by decide) (by decide),
-      g_eq _ 3 1 (by decide) (by decide)]
+  · rw [g_eq _ 7 3, g_eq _ 4 3,
+      g_eq _ 3 1]
     unfold cc
     push_cast
     linear_combination (-2 - 1 / 2 * lam) * hf
@@ -871,7 +839,7 @@ lemma E_zero : E 0 0 = 1 := by
   obtain ⟨-, -, hf⟩ := lam_spec
   have e : E 0 0 = u 0 1 ^ 2 + lam * u 0 1 * u 0 0 + (lam ^ 2 - 1) * u 0 0 ^ 2 := rfl
   rw [e, show u 0 1 = g [1] from rfl, show u 0 0 = g [0] from rfl,
-    g_eq [1] 2 1 (by decide) (by decide), g_eq [0] 1 1 (by decide) (by decide)]
+    g_eq [1] 2 1, g_eq [0] 1 1]
   unfold cc
   push_cast
   linear_combination (-1 + 3 / 4 * lam ^ 2 + 1 / 4 * lam ^ 3) * hf
@@ -898,11 +866,6 @@ lemma u_bound (j : ℕ) : |u 0 j| ≤ 1.17 * 1.15 ^ j := by
   rw [e]
   have hp : 0 ≤ (1.3225 : ℝ) ^ j := by positivity
   nlinarith
-
-lemma u_one (J : ℕ) : g (tau^[J] [1]) = u 0 (J + 1) := by
-  unfold u
-  rw [Function.iterate_succ_apply]
-  rfl
 
 lemma u_two (J : ℕ) : g (tau^[J] [2]) = u 0 (J + 2) := by
   unfold u
@@ -935,9 +898,9 @@ lemma take_append_le (A B : List ℕ) (bA bB : ℝ) (hA : ∀ i, |g (A.take i)| 
 lemma gtok_bound (x : ℕ) (hx : x ≤ 2) : |g [x]| ≤ 1.1 := by
   obtain ⟨hc1, hc2⟩ := cc_bounds
   interval_cases x
-  · rw [g_eq [0] 1 1 (by decide) (by decide), abs_le]; constructor <;> norm_num <;> linarith
-  · rw [g_eq [1] 2 1 (by decide) (by decide), abs_le]; constructor <;> norm_num <;> linarith
-  · rw [g_eq [2] 3 1 (by decide) (by decide), abs_le]; constructor <;> norm_num <;> linarith
+  · rw [g_eq [0] 1 1, abs_le]; constructor <;> norm_num <;> linarith
+  · rw [g_eq [1] 2 1, abs_le]; constructor <;> norm_num <;> linarith
+  · rw [g_eq [2] 3 1, abs_le]; constructor <;> norm_num <;> linarith
 
 /-- The bound for |g| over the prefixes of tau^J(x). -/
 noncomputable def PB (J : ℕ) : ℝ := 15.61 * 1.15 ^ J - 14.5
@@ -1130,10 +1093,7 @@ lemma level (N : ℕ) (hN : (V 0).length < N) :
   have hex : ∃ k, N ≤ (V k).length := ⟨N, V_length N⟩
   classical
   have hk : N ≤ (V (Nat.find hex)).length := Nat.find_spec hex
-  have hk1 : 1 ≤ Nat.find hex := by
-    by_contra h
-    rw [show Nat.find hex = 0 by omega] at hk
-    omega
+  have hk1 : 1 ≤ Nat.find hex := by grind
   have hmin : (V (Nat.find hex - 1)).length < N := by
     have := Nat.find_min hex (show Nat.find hex - 1 < Nat.find hex by omega)
     omega
@@ -1277,8 +1237,7 @@ lemma ones_infinite : (setOf (fun i => W i = 1)).Infinite := by
   rw [hZ] at h2
   generalize ho : (O (B + 1) : ℝ) = o at h2
   have ho0 : 0 ≤ o := by rw [← ho]; exact Nat.cast_nonneg _
-  have ho' : ((B + 1 + (4 * O (B + 1) + 2600) : ℕ) : ℝ) = (B : ℝ) + 1 + (4 * o + 2600) := by
-    rw [← ho]; push_cast; ring
+  have ho' : ((B + 1 + (4 * O (B + 1) + 2600) : ℕ) : ℝ) = (B : ℝ) + 1 + (4 * o + 2600) := by grind
   rw [ho'] at h2
   have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
   have hP := mul_le_mul_of_nonneg_right hc2 ho0
@@ -1333,20 +1292,11 @@ lemma chk1_spec : ∀ (L : List ℕ) (t o : ℕ), chk1 L t o = true →
         simpa [chk1] using h
       rcases i with _ | i
       · simpa using h'.1
-      · have := ih (t + 1) (o + 1) h'.2 i (by simp at hi; omega) (by simpa using hx)
-        have e : ((1 :: l).take (i + 1 + 1)).count 1 = (l.take (i + 1)).count 1 + 1 := by
-          simp [List.take_succ_cons]
-        rw [e]
-        omega
+      · grind
     · have h' : chk1 l (t + 1) o = true := by simpa [chk1, h0] using h
       rcases i with _ | i
-      · simp at hx
-        exact absurd hx h0
-      · have := ih (t + 1) o h' i (by simp at hi; omega) (by simpa using hx)
-        have e : ((x :: l).take (i + 1 + 1)).count 1 = (l.take (i + 1)).count 1 := by
-          simp [List.take_succ_cons, h0]
-        rw [e]
-        omega
+      · grind
+      · grind
 
 lemma chk1_word : chk1 (V 6) 0 0 = true := by decide +kernel
 
@@ -1426,16 +1376,10 @@ theorem conjecture : ∃ m : ℝ, (2.91 ≤ m ∧ m < 2.92) ∧
   have hdev := a_dev n hn
   rw [Real.norm_eq_abs]
   apply Real.abs_le_sqrt
-  have e : (a n : ℝ) / n - (1 + cc) = D (a n) / n := by
-    rw [eq_div_iff hnpos.ne', sub_mul, div_mul_cancel₀ (a n : ℝ) hnpos.ne']
-    exact hdev
-  have key : ((a n : ℝ) / n - (1 + cc)) ^ 2 = D (a n) ^ 2 / n ^ 2 := by
-    rw [e]
-    ring
+  have e : (a n : ℝ) / n - (1 + cc) = D (a n) / n := by grind
+  have key : ((a n : ℝ) / n - (1 + cc)) ^ 2 = D (a n) ^ 2 / n ^ 2 := by grind
   rw [key, div_le_div_iff₀ (by positivity) hnpos]
-  have hD4 : D (a n) ^ 2 ≤ 300 * (4 * n) := by
-    have : (300 : ℝ) * (a n) ≤ 300 * (4 * n) := by linarith
-    linarith
+  have hD4 : D (a n) ^ 2 ≤ 300 * (4 * n) := by grind
   nlinarith [hD4, hnpos]
 
 end OMA.S_oeis_a288514

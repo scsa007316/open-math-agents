@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos779_erdos_779_R1
 import Mathlib
 
 -- Step Erdos779.erdos_779.R1.H1: hypothesis H1 of reduction Erdos779.erdos_779.R1
--- Credit: @ivillar. The offset q - P has no prime factor among the first n + 1 primes and is below
 -- the square of the next prime, so it is prime; Bertrand's postulate gives p_(n+1)^2 <= P for n >= 3.
 
 /-! Short primes above the primorial yield Deaconescu's prime pair. -/
@@ -11,15 +10,14 @@ open Finset Nat
 
 namespace P7E779H1
 
-
-lemma nthp {k p : ℕ} (hp : p.Prime) (hc : Nat.count Nat.Prime p = k) : nth Nat.Prime k = p :=
+lemma nthp {k p : ℕ} (hp : p.Prime := by norm_num) (hc : Nat.count Nat.Prime p = k := by decide) : nth Nat.Prime k = p :=
   hc ▸ Nat.nth_count hp
 
-lemma c0 : nth Nat.Prime 0 = 2 := nthp (by norm_num) (by decide)
-lemma c1 : nth Nat.Prime 1 = 3 := nthp (by norm_num) (by decide)
-lemma c2 : nth Nat.Prime 2 = 5 := nthp (by norm_num) (by decide)
-lemma c3 : nth Nat.Prime 3 = 7 := nthp (by norm_num) (by decide)
-lemma c4 : nth Nat.Prime 4 = 11 := nthp (by norm_num) (by decide)
+lemma c0 : nth Nat.Prime 0 = 2 := nthp
+lemma c1 : nth Nat.Prime 1 = 3 := nthp
+lemma c2 : nth Nat.Prime 2 = 5 := nthp
+lemma c3 : nth Nat.Prime 3 = 7 := nthp
+lemma c4 : nth Nat.Prime 4 = 11 := nthp
 
 lemma mono : StrictMono (nth Nat.Prime) := Nat.nth_strictMono Nat.infinite_setOfPred_prime
 
@@ -67,8 +65,7 @@ lemma big_factor (n q : ℕ) (hq : q.Prime) (hPq : ∏ i ∈ range (n + 1), nth 
       rw [← idx r hr]
       exact Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr (by omega))
     have hdq : r ∣ q := by
-      have : q = (q - ∏ i ∈ range (n + 1), nth Nat.Prime i) + ∏ i ∈ range (n + 1), nth Nat.Prime i := by
-        omega
+      have : q = (q - ∏ i ∈ range (n + 1), nth Nat.Prime i) + ∏ i ∈ range (n + 1), nth Nat.Prime i := by grind
       rw [this]
       exact dvd_add hrd hdvdP
     have hrq := (Nat.prime_dvd_prime_iff_eq hr hq).mp hdq
@@ -96,10 +93,7 @@ theorem OMA.solution : OMA.R_Erdos779_erdos_779_R1.H1 := by
     have := Nat.pow_le_pow_left hge 2
     omega
   refine ⟨_, hprime, ?_, ?_, ?_⟩
-  · have : ∏ i ∈ range (n + 1), nth Nat.Prime i + (q - ∏ i ∈ range (n + 1), nth Nat.Prime i) = q := by
-      omega
-    rw [this]
-    exact hq
+  · grind
   · have := hbf _ hprime dvd_rfl
     have := mono (show n < n + 1 by omega)
     omega

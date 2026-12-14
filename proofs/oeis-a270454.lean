@@ -1,10 +1,9 @@
 import OMAStatements.S_oeis_a270454
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
 
 namespace A270454Aux
-
-lemma toNat_spec (x : Bool) : (x.toNat = 0 ∧ x = false) ∨ (x.toNat = 1 ∧ x = true) := by
-  cases x <;> simp
 
 /-- Lattice points of the diamond of radius `t` in the parity class of `t`, inside the window. -/
 lemma cntD (t : ℕ) :
@@ -17,20 +16,10 @@ lemma cntD (t : ℕ) :
   rw [← hc]
   refine Finset.card_bij' (fun (p : ℕ × ℕ) _ => ((p.1 + p.2 - t) / 2, (p.1 + t - p.2) / 2))
     (fun (q : ℕ × ℕ) _ => (q.1 + q.2, q.1 + t - q.2)) ?_ ?_ ?_ ?_
-  · rintro ⟨I, J⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp ⊢
-    omega
-  · rintro ⟨u, v⟩ hq
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hq ⊢
-    omega
-  · rintro ⟨I, J⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
-    simp only [Prod.mk.injEq]
-    omega
-  · rintro ⟨u, v⟩ hq
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hq
-    simp only [Prod.mk.injEq]
-    omega
+  · grind
+  · grind
+  · grind
+  · grind
 
 /-- The diamond of radius `t` in the parity class of `t`. -/
 def D (t : ℕ) (i j : ℤ) : Prop :=
@@ -52,23 +41,16 @@ lemma bool_out (t : ℕ) (i j : ℤ) (h : ¬D t i j) : Fb t i j = decide (t % 2 
   rw [Bool.eq_iff_iff, Fb_iff, decide_eq_true_eq]
   unfold P
   constructor
-  · rintro (⟨h1, -⟩ | ⟨-, h2⟩)
-    · exact h1
-    · exact absurd h2 h
-  · intro h1
-    exact Or.inl ⟨h1, h⟩
+  · grind
+  · grind
 
 lemma bool_in (t : ℕ) (i j : ℤ) (h : D t i j) : Fb t i j = decide (t % 2 = 0) := by
   rw [Bool.eq_iff_iff, Fb_iff, decide_eq_true_eq]
   unfold P
   constructor
-  · rintro (⟨-, h2⟩ | ⟨h1, -⟩)
-    · exact absurd h h2
-    · exact h1
-  · intro h1
-    exact Or.inr ⟨h1, h⟩
+  · grind
+  · grind
 
-set_option maxHeartbeats 4000000 in
 open OMA.S_oeis_a270454 in
 lemma cellF (t : ℕ) : ∀ i j : ℤ, cell 163 t i j = Fb t i j := by
   induction t with
@@ -103,8 +85,7 @@ lemma cellF (t : ℕ) : ∀ i j : ℤ, cell 163 t i j = Fb t i j := by
         rcases Nat.mod_two_eq_zero_or_one t with ht | ht
         · rw [ht, show (t + 1) % 2 = 1 from by omega]
           decide
-        · rw [ht, show (t + 1) % 2 = 0 from by omega]
-          decide
+        · grind
     · have n0 : ¬D t i j := by unfold D; omega
       rw [bool_out _ _ _ n0]
       by_cases d1 : D t (i + 1) j <;> by_cases d2 : D t (i - 1) j <;>
@@ -180,15 +161,14 @@ lemma onQ1 (t : ℕ) (h0 : 1 ≤ t) (hp : t % 2 = 1) :
     exact_mod_cast h
   linarith
 
-
 open OMA.S_oeis_a270454 in
-lemma aC0 (n : ℕ) (h0 : 0 ≤ n) (hp : n % 2 = 0) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (1 : ℚ) * (n : ℚ) ^ 2 + (2 : ℚ) * (n : ℚ) + (1 : ℚ) := by
+lemma aC0 (n : ℕ) (hp : n % 2 = 0) (h0 : 0 ≤ n := by omega) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (1 : ℚ) * (n : ℚ) ^ 2 + (2 : ℚ) * (n : ℚ) + (1 : ℚ) := by
   unfold a
   rw [onQ0 n (by omega) hp]
   ring
 
 open OMA.S_oeis_a270454 in
-lemma aC1 (n : ℕ) (h0 : 1 ≤ n) (hp : n % 2 = 1) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (3 : ℚ) * (n : ℚ) ^ 2 + (2 : ℚ) * (n : ℚ) + (0 : ℚ) := by
+lemma aC1 (n : ℕ) (hp : n % 2 = 1) (h0 : 1 ≤ n := by omega) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (3 : ℚ) * (n : ℚ) ^ 2 + (2 : ℚ) * (n : ℚ) + (0 : ℚ) := by
   unfold a
   rw [onQ1 n (by omega) hp]
   ring
@@ -231,16 +211,16 @@ lemma av6 : (a 6 : ℚ) = 49 := by
 open OMA.S_oeis_a270454 in
 lemma rec_gen (m : ℕ) : (1 : ℚ) * (a (m + 7) : ℚ) + (-3 : ℚ) * (a (m + 5) : ℚ) + (3 : ℚ) * (a (m + 3) : ℚ) + (-1 : ℚ) * (a (m + 1) : ℚ) = 0 := by
   rcases (show m % 2 = 0 ∨ m % 2 = 1 by omega) with h | h
-  · rw [aC1 (m + 7) (by omega) (by omega),
-      aC1 (m + 5) (by omega) (by omega),
-      aC1 (m + 3) (by omega) (by omega),
-      aC1 (m + 1) (by omega) (by omega)]
+  · rw [aC1 (m + 7) (by omega),
+      aC1 (m + 5) (by omega),
+      aC1 (m + 3) (by omega),
+      aC1 (m + 1) (by omega)]
     push_cast
     ring
-  · rw [aC0 (m + 7) (by omega) (by omega),
-      aC0 (m + 5) (by omega) (by omega),
-      aC0 (m + 3) (by omega) (by omega),
-      aC0 (m + 1) (by omega) (by omega)]
+  · rw [aC0 (m + 7) (by omega),
+      aC0 (m + 5) (by omega),
+      aC0 (m + 3) (by omega),
+      aC0 (m + 1) (by omega)]
     push_cast
     ring
 
@@ -252,7 +232,6 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
 
 end A270454Aux
 
-set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a270454 A270454Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270454.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -261,11 +240,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270454.main := by
     · interval_cases n <;> norm_num [av0, av1, av2, av3, av4, av5, av6]
     · rcases (show n % 2 = 0 ∨ n % 2 = 1 by omega) with h | h
       · have h1 : (-1 : ℚ) ^ n = 1 := Even.neg_one_pow (by rw [Nat.even_iff]; omega)
-        rw [aC0 n (by omega) h]
+        rw [aC0 n h]
         rw [h1]
         ring
       · have h1 : (-1 : ℚ) ^ n = -1 := Odd.neg_one_pow (by rw [Nat.odd_iff]; omega)
-        rw [aC1 n (by omega) h]
+        rw [aC1 n h]
         rw [h1]
         ring
   · intro n hpar
@@ -273,20 +252,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270454.main := by
     · interval_cases n <;> first | (exfalso; revert hpar; decide) | norm_num [av0, av1, av2, av3, av4, av5, av6]
     · rcases (show n % 2 = 0 ∨ n % 2 = 1 by omega) with h | h
       · have h1 : (-1 : ℚ) ^ n = 1 := Even.neg_one_pow (by rw [Nat.even_iff]; omega)
-        rw [aC0 n (by omega) h]
+        rw [aC0 n h]
         ring
-      · exfalso
-        obtain ⟨k, hk⟩ := hpar
-        omega
+      · grind
   · intro n hpar
     rcases Nat.lt_or_ge n 1 with hs | hs
-    · interval_cases n <;> first | (exfalso; revert hpar; decide) | norm_num [av0, av1, av2, av3, av4, av5, av6]
+    · grind
     · rcases (show n % 2 = 0 ∨ n % 2 = 1 by omega) with h | h
-      · exfalso
-        obtain ⟨k, hk⟩ := hpar
-        omega
+      · grind
       · have h1 : (-1 : ℚ) ^ n = -1 := Odd.neg_one_pow (by rw [Nat.odd_iff]; omega)
-        rw [aC1 n (by omega) h]
+        rw [aC1 n h]
         ring
   · intro n hn
     rcases Nat.lt_or_ge n 7 with hs | hs
@@ -294,10 +269,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270454.main := by
     · obtain ⟨j, rfl⟩ : ∃ j, n = j + 6 := ⟨n - 6, by omega⟩
       rw [show j + 6 - 2 = j + 4 from by omega, show j + 6 - 4 = j + 2 from by omega, show j + 6 - 6 = j from by omega]
       rcases (show j % 2 = 0 ∨ j % 2 = 1 by omega) with h | h
-      · rw [aC0 (j + 6) (by omega) (by omega), aC0 (j + 4) (by omega) (by omega), aC0 (j + 2) (by omega) (by omega), aC0 (j) (by omega) (by omega)]
+      · rw [aC0 (j + 6) (by omega), aC0 (j + 4) (by omega), aC0 (j + 2) (by omega), aC0 (j) (by omega)]
         push_cast
         ring
-      · rw [aC1 (j + 6) (by omega) (by omega), aC1 (j + 4) (by omega) (by omega), aC1 (j + 2) (by omega) (by omega), aC1 (j) (by omega) (by omega)]
+      · rw [aC1 (j + 6) (by omega), aC1 (j + 4) (by omega), aC1 (j + 2) (by omega), aC1 (j) (by omega)]
         push_cast
         ring
   · have hD : (((1 - X) ^ 3 * (1 + X) ^ 3 : PowerSeries ℚ)) = C (1 : ℚ) * X ^ 0 + C (-3 : ℚ) * X ^ 2 + C (3 : ℚ) * X ^ 4 + C (-1 : ℚ) * X ^ 6 := by

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a308158
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
 
 open Finset
 
@@ -7,10 +9,7 @@ namespace OMA.TRI
 
 theorem sum_Icc_range (a b : ℕ) (f : ℕ → ℕ) :
     ∑ i ∈ Icc a b, f i = ∑ t ∈ range (b + 1 - a), f (a + t) := by
-  have h : Icc a b = Ico a (b + 1) := by
-    ext x
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
-    omega
+  have h : Icc a b = Ico a (b + 1) := by grind
   rw [h, Finset.sum_Ico_eq_sum_range]
 
 def P3 (m : ℕ) : ℕ := ∑ j ∈ Icc 1 (m / 3), ((m - j) / 2 + 1 - j)
@@ -168,36 +167,11 @@ theorem tri_part (n : ℕ) (W : ℕ → ℕ → ℤ) :
     (fun p _ => (⟨p.1 + p.2 + (n + 1) / 2 - n, (n + 1) / 2 - p.2⟩ : (_ : ℕ) × ℕ))
     (fun p _ => (⟨p.1 + p.2 + n - 2 * ((n + 1) / 2), (n + 1) / 2 - p.2⟩ : (_ : ℕ) × ℕ))
     ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨k, i⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp ⊢
-    omega
-  · rintro ⟨u, v⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp ⊢
-    omega
-  · rintro ⟨k, i⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp
-    simp only [Sigma.mk.inj_iff, heq_eq_eq]
-    omega
-  · rintro ⟨u, v⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp
-    simp only [Sigma.mk.inj_iff, heq_eq_eq]
-    omega
-  · rintro ⟨k, i⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp
-    have e1 : k + i + (n + 1) / 2 - n + ((n + 1) / 2 - i) + n - 2 * ((n + 1) / 2) = k := by omega
-    have e2 : (n + 1) / 2 - ((n + 1) / 2 - i) = i := by omega
-    simp only [e1, e2]
-
-theorem part_sum (m h : ℕ) (hm : m ≤ 3 * h) :
-    ∑ u ∈ Icc 1 (m / 3), ∑ _v ∈ Icc u ((m - u) / 2), ((h - u : ℕ) : ℤ)
-      = (h : ℤ) * (P3 m : ℤ) - (PA m : ℤ) := by
-  unfold P3 PA
-  simp only [Nat.cast_sum, Nat.cast_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl (fun u hu => ?_)
-  rw [Finset.mem_Icc] at hu
-  simp only [Finset.sum_const, Nat.card_Icc, nsmul_eq_mul]
-  rw [Nat.cast_sub (show u ≤ h by omega)]
-  ring
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 theorem icc_range (a m : ℕ) (f : ℕ → ℕ) :
     ∑ i ∈ Icc a (a + m), f i = ∑ j ∈ range (m + 1), f (a + j) := by
@@ -243,31 +217,6 @@ theorem PB_shift (m : ℕ) :
     omega
   rw [key]
   omega
-
-theorem part_sum_B (m h : ℕ) (hm : m ≤ 2 * h) :
-    ∑ u ∈ Icc 1 (m / 3), ∑ v ∈ Icc u ((m - u) / 2), ((h - v : ℕ) : ℤ)
-      = (h : ℤ) * (P3 m : ℤ) - (PB m : ℤ) := by
-  unfold P3 PB
-  simp only [Nat.cast_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl (fun u hu => ?_)
-  rw [Finset.mem_Icc] at hu
-  have h1 : ∑ v ∈ Icc u ((m - u) / 2), ((h - v : ℕ) : ℤ) = ∑ v ∈ Icc u ((m - u) / 2), ((h : ℤ) - (v : ℤ)) := by
-    refine Finset.sum_congr rfl (fun v hv => ?_)
-    rw [Finset.mem_Icc] at hv
-    rw [Nat.cast_sub (show v ≤ h by omega)]
-  rw [h1, Finset.sum_sub_distrib, Finset.sum_const, Nat.card_Icc, nsmul_eq_mul]
-  ring
-
-theorem part_sum_lin (m c : ℕ) :
-    ∑ u ∈ Icc 1 (m / 3), ∑ v ∈ Icc u ((m - u) / 2), ((c + v : ℕ) : ℤ)
-      = (c : ℤ) * (P3 m : ℤ) + (PB m : ℤ) := by
-  unfold P3 PB
-  simp only [Nat.cast_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun u hu => ?_)
-  push_cast
-  rw [Finset.sum_add_distrib, Finset.sum_const, Nat.card_Icc, nsmul_eq_mul]
-  try simp only [Nat.cast_sum]
-  ring
 
 theorem FL_step0 (q : ℕ) (ih : (FL (6 * q + 0) : ℤ) = (0 : ℤ) + (-1 : ℤ) * (q : ℤ) ^ 1 + (5 : ℤ) * (q : ℤ) ^ 2) :
     (FL (6 * (q + 1) + 0) : ℤ) = (0 : ℤ) + (-1 : ℤ) * ((q : ℤ) + 1) ^ 1 + (5 : ℤ) * ((q : ℤ) + 1) ^ 2 := by
@@ -462,25 +411,11 @@ theorem scal_part (n : ℕ) (W : ℕ → ℕ → ℤ) :
     (fun p _ => (⟨p.1 + p.2 + (n + 1) / 2 - n, (n + 1) / 2 - 1 - p.2⟩ : (_ : ℕ) × ℕ))
     (fun p _ => (⟨p.1 + p.2 + n + 1 - 2 * ((n + 1) / 2), (n + 1) / 2 - 1 - p.2⟩ : (_ : ℕ) × ℕ))
     ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨k, i⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp ⊢
-    omega
-  · rintro ⟨u, v⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp ⊢
-    omega
-  · rintro ⟨k, i⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp
-    simp only [Sigma.mk.inj_iff, heq_eq_eq]
-    omega
-  · rintro ⟨u, v⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp
-    simp only [Sigma.mk.inj_iff, heq_eq_eq]
-    omega
-  · rintro ⟨k, i⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_Icc] at hp
-    have e1 : k + i + (n + 1) / 2 - n + ((n + 1) / 2 - 1 - i) + n + 1 - 2 * ((n + 1) / 2) = k := by omega
-    have e2 : (n + 1) / 2 - 1 - ((n + 1) / 2 - 1 - i) = i := by omega
-    simp only [e1, e2]
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 theorem part_sum_k (m : ℕ) (d : ℤ) :
     ∑ u ∈ Icc 1 (m / 3), ∑ v ∈ Icc u ((m - u) / 2), ((u : ℤ) + (v : ℤ) + d)
@@ -550,7 +485,6 @@ theorem a_eq (n : ℕ) : a n =
     omega
   rw [Finset.sum_congr rfl e1, Finset.sum_congr rfl e2, part_sum_k, part_sum_k]
 
-set_option maxHeartbeats 8000000 in
 theorem a_cf (q : ℕ) :
     2 * OMA.S_oeis_a308158.a (12 * q + 0) = (0 : ℤ) + -3 * (q:ℤ) + 15 * (q:ℤ) ^ 2 + 0 * (q:ℤ) ^ 3 ∧
     2 * OMA.S_oeis_a308158.a (12 * q + 1) = (0 : ℤ) + 1 * (q:ℤ) + 15 * (q:ℤ) ^ 2 + 0 * (q:ℤ) ^ 3 ∧
@@ -866,7 +800,6 @@ theorem a_cf (q : ℕ) :
       linear_combination 6 * a1 + 6 * b1 + (-1) * f1 - 6 * c4 - 6 * d4 - (0) * f2
     linarith
 
-set_option maxHeartbeats 8000000 in
 theorem rec_all : ∀ n : ℕ, 11 < n → OMA.S_oeis_a308158.a n = OMA.S_oeis_a308158.a (n - 3) + 2 * OMA.S_oeis_a308158.a (n - 4) - 2 * OMA.S_oeis_a308158.a (n - 7) - OMA.S_oeis_a308158.a (n - 8) + OMA.S_oeis_a308158.a (n - 11) := by
   intro n hn
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 12 ∧ n = 12 * q + r := ⟨n / 12, n % 12, by omega, by omega⟩

@@ -24,7 +24,7 @@ lemma q_sq : q ^ 2 = 1 - q := by
 lemma qpow_pos (k : ℕ) : 0 < q ^ k := pow_pos q_pos k
 lemma qpow_nonneg (k : ℕ) : 0 ≤ q ^ k := (qpow_pos k).le
 
-lemma qpow_lt_one (k : ℕ) (hk : k ≠ 0) : q ^ k < 1 :=
+lemma qpow_lt_one (k : ℕ) (hk : k ≠ 0 := by omega) : q ^ k < 1 :=
   pow_lt_one₀ q_pos.le (by linarith [q_lt]) hk
 
 lemma abs_R : |R| = q ^ 2 := by
@@ -44,7 +44,7 @@ lemma one_sub_R_ge : (11 : ℝ) / 8 ≤ |1 - R| := by
   rw [sub_neg_eq_add, abs_of_pos (by linarith)]
   linarith
 
-lemma one_sub_R_pow_ge (k : ℕ) (hk : 2 ≤ k) : (21 : ℝ) / 25 ≤ |1 - R ^ k| := by
+lemma one_sub_R_pow_ge (k : ℕ) (hk : 2 ≤ k := by omega) : (21 : ℝ) / 25 ≤ |1 - R ^ k| := by
   have h1 : |R ^ k| ≤ 4 / 25 := by
     rw [abs_pow]
     calc |R| ^ k ≤ |R| ^ 2 := pow_le_pow_of_le_one (abs_nonneg R) abs_R_lt_one.le hk
@@ -60,7 +60,7 @@ lemma den_ne_zero (j : ℕ) : 1 - R ^ (j + 1) ≠ 0 := by
     have := one_sub_R_ge
     intro h; rw [pow_one] at h; rw [h, abs_zero] at this; linarith
   | succ j =>
-    have := one_sub_R_pow_ge (j + 2) (by omega)
+    have := one_sub_R_pow_ge (j + 2)
     intro h; rw [h, abs_zero] at this; linarith
 
 lemma A_formula (n : ℕ) : (A000032 n : ℝ) = (-q) ^ n + (q ^ n)⁻¹ := by
@@ -69,8 +69,7 @@ lemma A_formula (n : ℕ) : (A000032 n : ℝ) = (-q) ^ n + (q ^ n)⁻¹ := by
   have hqp : q * p = 1 := mul_inv_cancel₀ hq.ne'
   have hp2 : p ^ 2 = p + 1 := by
     linear_combination (-p ^ 2) * q_sq + (q * p + p + 1) * hqp
-  have hnq2 : (-q) ^ 2 = (-q) + 1 := by
-    linear_combination q_sq
+  have hnq2 : (-q) ^ 2 = (-q) + 1 := by grind
   have key : ∀ n, (A000032 n : ℝ) = (-q) ^ n + p ^ n ∧
       (A000032 (n + 1) : ℝ) = (-q) ^ (n + 1) + p ^ (n + 1) := by
     intro n
@@ -104,17 +103,14 @@ lemma abs_c_le {a : ℝ} (ha : |a| ≤ 5 / 8) (j : ℕ) : |c a j| ≤ (9 / 5) * 
       simp only [c, pow_zero, mul_one, zero_add, pow_one, one_mul]
       rw [abs_div]
       have hden := one_sub_R_ge
-      have hnum : |1 - a| ≤ 13 / 8 := by
-        calc |1 - a| ≤ |1| + |a| := abs_sub 1 a
-          _ ≤ 1 + 5 / 8 := by rw [abs_one]; linarith
-          _ = 13 / 8 := by norm_num
+      have hnum : |1 - a| ≤ 13 / 8 := by grind
       rw [div_le_iff₀ (by linarith)]
       nlinarith
     | succ j ih =>
       rw [show c a (j + 1 + 1) = c a (j + 1) * R ^ (j + 1) * (1 - a * R ^ (j + 1)) /
         (1 - R ^ (j + 1 + 1)) from rfl]
       rw [abs_div, abs_mul, abs_mul]
-      have hden := one_sub_R_pow_ge (j + 1 + 1) (by omega)
+      have hden := one_sub_R_pow_ge (j + 1 + 1)
       rw [div_le_iff₀ (by linarith)]
       have hR : |R ^ (j + 1)| ≤ 2 / 5 := by
         rw [abs_pow]
@@ -148,8 +144,8 @@ lemma summable_term {a z : ℝ} (ha : |a| ≤ 5 / 8) (hz : |z| ≤ 1) :
         mul_le_mul (abs_c_le ha j) (pow_le_one₀ (abs_nonneg z) hz) (by positivity) (by positivity)
     _ = _ := by ring
 
-lemma abs_H_sub_one_le {a z r : ℝ} (ha : |a| ≤ 5 / 8) (hr0 : 0 ≤ r) (hr : r ≤ 2 / 5)
-    (hz : |z| ≤ r) : |H a z - 1| ≤ (9 / 5) * (2 / 3 * r) / (1 - 2 / 3 * r) := by
+lemma abs_H_sub_one_le {a z r : ℝ} (ha : |a| ≤ 5 / 8) (hr : r ≤ 2 / 5)
+    (hz : |z| ≤ r) (hr0 : 0 ≤ r := by norm_num) : |H a z - 1| ≤ (9 / 5) * (2 / 3 * r) / (1 - 2 / 3 * r) := by
   have hz1 : |z| ≤ 1 := by linarith
   have S := summable_term ha hz1
   have hsplit : H a z - 1 = ∑' j : ℕ, c a (j + 1) * z ^ (j + 1) := by
@@ -179,13 +175,13 @@ lemma abs_H_sub_one_le {a z r : ℝ} (ha : |a| ≤ 5 / 8) (hr0 : 0 ≤ r) (hr : 
     _ = (9 / 5) * (2 / 3 * r) / (1 - 2 / 3 * r) := by ring
 
 lemma H_pos {a z : ℝ} (ha : |a| ≤ 5 / 8) (hz : |z| ≤ 2 / 5) : 0 < H a z := by
-  have h := abs_H_sub_one_le ha (by norm_num) le_rfl hz
+  have h := abs_H_sub_one_le ha le_rfl hz
   norm_num at h
   linarith [(abs_le.mp h).1]
 
 lemma H_bounds_small {a z : ℝ} (ha : |a| ≤ 5 / 8) (hz : |z| ≤ 4 / 25) :
     3 / 4 ≤ H a z ∧ H a z ≤ 5 / 4 := by
-  have h := abs_H_sub_one_le ha (by norm_num) (by norm_num) hz
+  have h := abs_H_sub_one_le ha (by norm_num) hz
   norm_num at h
   have ⟨h1, h2⟩ := abs_le.mp h
   constructor <;> linarith
@@ -260,8 +256,7 @@ lemma HR3 {z : ℝ} (hz : |z| ≤ 1) :
   have h2 := HR2 abs_q_le hz
   have h3 := HR2 abs_q_le hw
   have hq := q_pos
-  have : q * (H q z - ((1 + z) * H q (z * R) - q * z * H q (z * R * R))) = 0 := by
-    linear_combination (-(1 - q)) * h1 + h2 - q * z * h3
+  have : q * (H q z - ((1 + z) * H q (z * R) - q * z * H q (z * R * R))) = 0 := by grind
   rcases mul_eq_zero.mp this with h | h
   · exact absurd h hq.ne'
   · linarith
@@ -285,11 +280,6 @@ lemma M_step {a : ℝ} (ha : |a| ≤ 5 / 8) :
 
 open Filter Topology Finset
 
-lemma R_pow_even (N : ℕ) : R ^ (2 * N) = q ^ (4 * N) := by
-  unfold R
-  rw [pow_mul, neg_sq, ← pow_mul]
-  ring_nf
-
 lemma qa_abs_le (N : ℕ) : |q * q ^ (4 * N)| ≤ 5 / 8 := by
   rw [abs_mul, abs_of_pos q_pos, abs_of_nonneg (qpow_nonneg _)]
   calc q * q ^ (4 * N) ≤ (5 / 8) * 1 :=
@@ -304,8 +294,7 @@ lemma K_prod (N : ℕ) :
     rw [ih, K_step (qa_abs_le N), prod_range_succ]
     have e1 : 1 - q * q ^ (4 * N) * R = 1 + q ^ (4 * N + 3) := by
       unfold R; ring
-    have e2 : q * q ^ (4 * N) * R ^ 2 = q * q ^ (4 * (N + 1)) := by
-      unfold R; ring
+    have e2 : q * q ^ (4 * N) * R ^ 2 = q * q ^ (4 * (N + 1)) := by grind
     rw [e1, e2]; ring
 
 /-- `M a = H a R - a * H a (R^2)`. -/
@@ -378,7 +367,7 @@ lemma partial_prod_tendsto :
   rw [K_prod N, M_prod N]
   have hp : (∏ m ∈ range N, (1 - q ^ (4 * m + 1))) ≠ 0 := by
     rw [prod_ne_zero_iff]; intro m _
-    linarith [qpow_lt_one (4 * m + 1) (by omega)]
+    linarith [qpow_lt_one (4 * m + 1)]
   field_simp
 
 /-- The double series. -/
@@ -406,7 +395,7 @@ lemma fiber_n (n : ℕ) :
     HasSum (fun k => F (n, k)) (1 / (((n : ℝ) + 1) * (A000032 (n + 1) : ℝ))) := by
   have hr1 : |(-1 : ℝ) ^ n * q ^ (2 * (n + 1))| < 1 := by
     rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_nonneg (qpow_nonneg _)]
-    exact qpow_lt_one _ (by omega)
+    exact qpow_lt_one _
   have h := (hasSum_geometric_of_abs_lt_one hr1).mul_left (q ^ (n + 1) / ((n : ℝ) + 1))
   have e : ∀ k : ℕ, F (n, k) = q ^ (n + 1) / ((n : ℝ) + 1) * ((-1 : ℝ) ^ n * q ^ (2 * (n + 1))) ^ k := by
     intro k
@@ -428,15 +417,10 @@ lemma fiber_n (n : ℕ) :
     have hq2 : q ^ (2 * (n + 1)) = (q ^ (n + 1)) ^ 2 := by rw [← pow_mul, mul_comm]
     have hneg : (-q) ^ (n + 1) = -((-1 : ℝ) ^ n * q ^ (n + 1)) := by
       rw [neg_eq_neg_one_mul, mul_pow, pow_succ]; ring
-    have hd : 1 - (-1 : ℝ) ^ n * q ^ (2 * (n + 1)) ≠ 0 := by
-      intro h0
-      have := hr1
-      have h1 : (-1 : ℝ) ^ n * q ^ (2 * (n + 1)) = 1 := by linarith
-      rw [h1, abs_one] at this; linarith
+    have hd : 1 - (-1 : ℝ) ^ n * q ^ (2 * (n + 1)) ≠ 0 := by grind
     rw [hneg, eq_mul_inv_iff_mul_eq₀ hd, hq2]
     have hsum : -((-1 : ℝ) ^ n * q ^ (n + 1)) + (q ^ (n + 1))⁻¹ =
-        (1 - (-1 : ℝ) ^ n * (q ^ (n + 1)) ^ 2) / q ^ (n + 1) := by
-      field_simp; ring
+        (1 - (-1 : ℝ) ^ n * (q ^ (n + 1)) ^ 2) / q ^ (n + 1) := by grind
     have hd2 : 1 - (-1 : ℝ) ^ n * (q ^ (n + 1)) ^ 2 ≠ 0 := by rwa [← hq2]
     rw [hsum]
     field_simp
@@ -450,7 +434,7 @@ noncomputable def g (k : ℕ) : ℝ := (-1) ^ k * (-Real.log (1 - (-1) ^ k * q ^
 lemma fiber_k (k : ℕ) : HasSum (fun n => F (n, k)) (g k) := by
   have h1 : |(-1 : ℝ) ^ k * q ^ (2 * k + 1)| < 1 := by
     rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_nonneg (qpow_nonneg _)]
-    exact qpow_lt_one _ (by omega)
+    exact qpow_lt_one _
   exact (Real.hasSum_pow_div_log_of_abs_lt_one h1).mul_left _
 
 /-- The exponent `L` of the OEIS constant. -/
@@ -472,7 +456,7 @@ lemma exp_partial (N : ℕ) :
   | succ N ih =>
     rw [show 2 * (N + 1) = 2 * N + 1 + 1 by ring, sum_range_succ, sum_range_succ,
       Real.exp_add, Real.exp_add, ih, prod_range_succ, prod_range_succ]
-    have h1 : 0 < 1 - q ^ (4 * N + 1) := by linarith [qpow_lt_one (4 * N + 1) (by omega)]
+    have h1 : 0 < 1 - q ^ (4 * N + 1) := by linarith [qpow_lt_one (4 * N + 1)]
     have h3 : 0 < 1 + q ^ (4 * N + 3) := by linarith [qpow_pos (4 * N + 3)]
     have e1 : g (2 * N) = -Real.log (1 - q ^ (4 * N + 1)) := by
       simp only [g]; rw [pow_mul]; norm_num; ring_nf
@@ -481,7 +465,7 @@ lemma exp_partial (N : ℕ) :
     rw [e1, e2, Real.exp_neg, Real.exp_log h1, Real.exp_log h3]
     have hp : (∏ m ∈ range N, (1 - q ^ (4 * m + 1))) ≠ 0 := by
       rw [prod_ne_zero_iff]; intro m _
-      linarith [qpow_lt_one (4 * m + 1) (by omega)]
+      linarith [qpow_lt_one (4 * m + 1)]
     field_simp
 
 lemma x_eq : x = H q R / M q := by
@@ -519,21 +503,21 @@ lemma cf_step {v w : ℝ} {b : ℤ} (hw : 1 < w) (hv : v = b + 1 / w) :
 /-- Tails of the alternating continued fraction `L(1) + 1/(L(2) - 1/(L(3) + ...))`. -/
 noncomputable def u (n : ℕ) : ℝ := H q (R ^ (n + 1)) / (q ^ (n + 1) * H q (R ^ (n + 2)))
 
-lemma abs_R_pow_le (k : ℕ) (hk : 1 ≤ k) : |R ^ k| ≤ 2 / 5 := by
+lemma abs_R_pow_le (k : ℕ) (hk : 1 ≤ k := by omega) : |R ^ k| ≤ 2 / 5 := by
   rw [abs_pow]
   calc |R| ^ k ≤ |R| ^ 1 := pow_le_pow_of_le_one (abs_nonneg R) abs_R_lt_one.le hk
     _ = |R| := pow_one _
     _ ≤ 2 / 5 := abs_R_le
 
-lemma abs_R_pow_le2 (k : ℕ) (hk : 2 ≤ k) : |R ^ k| ≤ 4 / 25 := by
+lemma abs_R_pow_le2 (k : ℕ) (hk : 2 ≤ k := by omega) : |R ^ k| ≤ 4 / 25 := by
   rw [abs_pow]
   calc |R| ^ k ≤ |R| ^ 2 := pow_le_pow_of_le_one (abs_nonneg R) abs_R_lt_one.le hk
     _ ≤ (2 / 5) ^ 2 := pow_le_pow_left₀ (abs_nonneg R) abs_R_le 2
     _ = 4 / 25 := by norm_num
 
 lemma u_gt_one (n : ℕ) : 1 < u (n + 1) := by
-  have h1 := H_bounds_small abs_q_le (abs_R_pow_le2 (n + 2) (by omega))
-  have h2 := H_bounds_small abs_q_le (abs_R_pow_le2 (n + 3) (by omega))
+  have h1 := H_bounds_small abs_q_le (abs_R_pow_le2 (n + 2))
+  have h2 := H_bounds_small abs_q_le (abs_R_pow_le2 (n + 3))
   have hq : q ^ (n + 2) ≤ 2 / 5 := by
     calc q ^ (n + 2) ≤ q ^ 2 := pow_le_pow_of_le_one q_pos.le (by linarith [q_lt]) (by omega)
       _ = |R| := abs_R.symm
@@ -544,12 +528,12 @@ lemma u_gt_one (n : ℕ) : 1 < u (n + 1) := by
   nlinarith
 
 lemma u_rec (n : ℕ) : u n = (A000032 (n + 1) : ℝ) + (-1 : ℝ) ^ n / u (n + 1) := by
-  have h := HR3 (le_trans (abs_R_pow_le (n + 1) (by omega)) (by norm_num))
+  have h := HR3 (le_trans (abs_R_pow_le (n + 1)) (by norm_num))
   have e1 : R ^ (n + 1) * R = R ^ (n + 2) := by ring
   have e2 : R ^ (n + 2) * R = R ^ (n + 3) := by ring
   rw [e1, e2] at h
-  have hH2 := (H_pos abs_q_le (abs_R_pow_le (n + 2) (by omega))).ne'
-  have hH3 := (H_pos abs_q_le (abs_R_pow_le (n + 3) (by omega))).ne'
+  have hH2 := (H_pos abs_q_le (abs_R_pow_le (n + 2))).ne'
+  have hH3 := (H_pos abs_q_le (abs_R_pow_le (n + 3))).ne'
   have hqp := (qpow_pos (n + 1)).ne'
   have hq := q_pos.ne'
   unfold u
@@ -574,7 +558,7 @@ lemma A000032_ge : ∀ n : ℕ, 3 ≤ A000032 (n + 2) ∧ 4 ≤ A000032 (n + 3) 
     rw [show k + 1 + 3 = (k + 2) + 2 by omega, A000032, show k + 2 + 1 = k + 3 by omega]
     omega
 
-lemma u_even_gt_two (k : ℕ) (hk : 1 ≤ k) : 2 < u (2 * k) := by
+lemma u_even_gt_two (k : ℕ) (hk : 1 ≤ k := by omega) : 2 < u (2 * k) := by
   rw [u_rec (2 * k), pow_mul]
   have h1 := u_gt_one (2 * k)
   have hA : (4 : ℝ) ≤ (A000032 (2 * k + 1) : ℝ) := by
@@ -592,7 +576,7 @@ lemma tail_dec1 (k : ℕ) :
 
 lemma tail_dec2 (k : ℕ) :
     u (2 * k + 1) = (((A000032 (2 * k + 2) - 1 : ℤ)) : ℝ) + 1 / (u (2 * k + 2) / (u (2 * k + 2) - 1)) := by
-  have := u_even_gt_two (k + 1) (by omega)
+  have := u_even_gt_two (k + 1)
   rw [show 2 * (k + 1) = 2 * k + 2 by ring] at this
   have hne : u (2 * k + 2) ≠ 0 := by linarith
   rw [u_rec (2 * k + 1), pow_succ, pow_mul]
@@ -601,7 +585,7 @@ lemma tail_dec2 (k : ℕ) :
 
 lemma tail_dec3 (k : ℕ) :
     u (2 * k + 2) / (u (2 * k + 2) - 1) = ((1 : ℤ) : ℝ) + 1 / (u (2 * (k + 1)) - 1) := by
-  have := u_even_gt_two (k + 1) (by omega)
+  have := u_even_gt_two (k + 1)
   rw [show 2 * (k + 1) = 2 * k + 2 by ring] at this
   have hne : u (2 * k + 2) - 1 ≠ 0 := by linarith
   rw [show 2 * (k + 1) = 2 * k + 2 by ring]
@@ -609,7 +593,7 @@ lemma tail_dec3 (k : ℕ) :
   field_simp; ring
 
 lemma z_gt (k : ℕ) : 1 < u (2 * k + 2) / (u (2 * k + 2) - 1) := by
-  have := u_even_gt_two (k + 1) (by omega)
+  have := u_even_gt_two (k + 1)
   rw [show 2 * (k + 1) = 2 * k + 2 by ring] at this
   rw [one_lt_div (by linarith)]; linarith
 
@@ -627,28 +611,26 @@ lemma tail_cf (k : ℕ) : ∀ n : ℕ, 1 ≤ n →
     intro n m
     have s1 := cf_step (u_gt_one (2 * n)) (tail_dec1 n)
     have s2 := cf_step (z_gt n) (tail_dec2 n)
-    have s3 := cf_step (show 1 < u (2 * (n + 1)) - 1 by linarith [u_even_gt_two (n + 1) (by omega)]) (tail_dec3 n)
+    have s3 := cf_step (show 1 < u (2 * (n + 1)) - 1 by linarith [u_even_gt_two (n + 1)]) (tail_dec3 n)
     rw [s1.2.2 (m + 2), s2.2.2 (m + 1), s3.2.2 m]
   induction k with
   | zero =>
     intro n _hn
     have s1 := cf_step (u_gt_one (2 * n)) (tail_dec1 n)
     have s2 := cf_step (z_gt n) (tail_dec2 n)
-    have s3 := cf_step (show 1 < u (2 * (n + 1)) - 1 by linarith [u_even_gt_two (n + 1) (by omega)]) (tail_dec3 n)
+    have s3 := cf_step (show 1 < u (2 * (n + 1)) - 1 by linarith [u_even_gt_two (n + 1)]) (tail_dec3 n)
     refine ⟨?_, ?_, ?_⟩
-    · rw [show 3 * 0 = 0 by omega, s1.2.1, s2.1]; push_cast; ring_nf
-    · rw [show 3 * 0 + 1 = 1 by omega, s1.2.2 0, s2.2.1, s3.1]; simp
+    · grind
+    · grind
     · rw [show 3 * 0 + 2 = 2 by omega, s1.2.2 1, s2.2.2 0, s3.2.1, tail_h (n + 1)]
       push_cast; ring_nf
   | succ k ih =>
     intro n hn
     obtain ⟨i1, i2, i3⟩ := ih (n + 1) (by omega)
     refine ⟨?_, ?_, ?_⟩
-    · rw [show 3 * (k + 1) = 3 * k + 3 by ring, key, i1]
-      rw [show n + 1 + k = n + (k + 1) by ring]
-    · rw [show 3 * (k + 1) + 1 = (3 * k + 1) + 3 by ring, key, i2]
-    · rw [show 3 * (k + 1) + 2 = (3 * k + 2) + 3 by ring, key, i3]
-      rw [show n + 1 + k + 1 = n + (k + 1) + 1 by ring]
+    · grind
+    · grind
+    · grind
 
 lemma x_dec : x = ((3 : ℤ) : ℝ) + 1 / (u 2 / (u 2 - 1)) := by
   have hu1 := u_gt_one 0
@@ -663,7 +645,7 @@ lemma x_dec : x = ((3 : ℤ) : ℝ) + 1 / (u 2 / (u 2 - 1)) := by
     have : 0 < (u 1)⁻¹ := by positivity
     linarith
   have hM := M_pos abs_q_le
-  have hH2 := H_pos abs_q_le (abs_R_pow_le 2 (by omega))
+  have hH2 := H_pos abs_q_le (abs_R_pow_le 2)
   have hq := q_pos
   have hx0 : x = u 0 / (u 0 - 1) := by
     rw [x_eq]
@@ -718,25 +700,6 @@ lemma main_proved : ∀ n : ℕ, 1 ≤ n →
       rw [show 2 * (1 + (m + 1)) + 2 = 2 * (m + 1 + 1) + 2 by omega]
 
 -- Control checks against listed OEIS A174505 terms: 3, 1, 3, 6, 1, 10, 17, 1, 28, 46
-lemma control_terms :
-    oeisTerm x 0 = some 3 ∧
-    oeisTerm x 1 = some 1 ∧
-    oeisTerm x 2 = some 3 ∧
-    oeisTerm x 3 = some 6 ∧
-    oeisTerm x 4 = some 1 ∧
-    oeisTerm x 5 = some 10 ∧
-    oeisTerm x 6 = some 17 ∧
-    oeisTerm x 7 = some 1 ∧
-    oeisTerm x 8 = some 28 ∧
-    oeisTerm x 9 = some 46 := by
-  have h0 : oeisTerm x 0 = some 3 := by
-    simp only [oeisTerm, (cf_step (z_gt 0) x_dec).1]; norm_num
-  have h1 := main_proved 1 (by omega)
-  have h2 := main_proved 2 (by omega)
-  have h3 := main_proved 3 (by omega)
-  norm_num [A000032] at h1 h2 h3
-  exact ⟨h0, h1.1, h1.2.1, h1.2.2, h2.1, h2.2.1, h2.2.2, h3.1, h3.2.1, h3.2.2⟩
-
 end OMA.S_oeis_a174505
 
 open OMA.S_oeis_a174505

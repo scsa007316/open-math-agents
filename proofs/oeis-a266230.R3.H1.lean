@@ -1,4 +1,3 @@
--- Credit: @MBimrose
 import OMAReductions.R_oeis_a266230_R3
 import Mathlib
 
@@ -48,12 +47,7 @@ extra declarations); there each of the fourteen declarations is reported to depe
 
 namespace OMA.R3Classes
 
-
 /-! ## Class 1: `m ≡ 5 (mod 42)`, `m ≤ 5`   (`m = 5 - 42t`, `t ≥ 0`) -/
-
-lemma id42 (t : ℤ) :
-    (t ^ 3 + 3 * t ^ 2 + 9 * t + 11)^2 = (2 * t + 1)^3 + (t ^ 2 + 2 * t + 5)^3 - (5 - 42 * t) := by
-  ring
 
 theorem fam42 : ∀ t : ℤ, 0 ≤ t →
     ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (5 - 42 * t) + x^2 = y^3 + z^3 := by
@@ -63,22 +57,16 @@ theorem fam42 : ∀ t : ℤ, 0 ≤ t →
 
 /-! ## Class 2: `m ≡ 27 (mod 54)`, `81 ≤ m`   (`m = 54t + 81`, `t ≥ 0`) -/
 
-lemma id54 (t : ℤ) :
-    (t ^ 3 + 9 * t ^ 2 + 21 * t + 13)^2 = (2 * t + 5)^3 + (t ^ 2 + 6 * t + 5)^3 - (54 * t + 81) := by
-  ring
-
 theorem fam54 : ∀ t : ℤ, 0 ≤ t →
     ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (54 * t + 81) + x^2 = y^3 + z^3 := by
   intro t ht
   refine ⟨t ^ 3 + 9 * t ^ 2 + 21 * t + 13, 2 * t + 5, t ^ 2 + 6 * t + 5, ?_, ?_, ?_, ?_⟩ <;>
     first | positivity | ring
 
-
 /-! ## Class 3: `m ≡ 0 (mod 72)`   (`m = 72t - 72`) -/
 
 lemma id72 (t : ℤ) :
-    (3*t^3 - 6*t^2 + 12*t - 12)^2 = (t^2-4*t+4)^3 + (2*t^2-2*t+2)^3 - (72*t-72) := by
-  ring
+    (3*t^3 - 6*t^2 + 12*t - 12)^2 = (t^2-4*t+4)^3 + (2*t^2-2*t+2)^3 - (72*t-72) := by grind
 
 theorem fam72 : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (72*t - 72) + x^2 = y^3 + z^3 := by
   intro t
@@ -98,19 +86,16 @@ theorem fam72 : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (72*
         have hpos : 0 < 3*t^3-6*t^2+12*t-12 := by nlinarith [sq_nonneg t]
         linarith
     refine ⟨|3*t^3-6*t^2+12*t-12|, t^2-4*t+4, 2*t^2-2*t+2, ?_, hy, hz, ?_⟩
-    · exact abs_pos.mpr hxne
-    · rw [sq_abs]; linarith [id72 t]
-
+    · grind
+    · grind
 
 /-! ## Classes 4-5: `m ≡ 272` and `m ≡ 320 (mod 336)`   (`m = 336t - 64`, `m = 336t - 352`) -/
 
 lemma idA (t : ℤ) :
-    (98*t^3 + 84*t^2 - 6)^2 = (7*t^2+13*t-1)^3 + (21*t^2+11*t-3)^3 - (336*t - 64) := by
-  ring
+    (98*t^3 + 84*t^2 - 6)^2 = (7*t^2+13*t-1)^3 + (21*t^2+11*t-3)^3 - (336*t - 64) := by grind
 
 lemma idB (t : ℤ) :
-    (98*t^3 - 168*t^2 + 72*t - 6)^2 = (7*t^2+t-7)^3 + (21*t^2-25*t+3)^3 - (336*t - 352) := by
-  ring
+    (98*t^3 - 168*t^2 + 72*t - 6)^2 = (7*t^2+t-7)^3 + (21*t^2-25*t+3)^3 - (336*t - 352) := by grind
 
 theorem famA : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (336*t - 64) + x^2 = y^3 + z^3 := by
   intro t
@@ -120,23 +105,17 @@ theorem famA : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (336*
   · subst hm1; exact ⟨34, 3, 9, by norm_num⟩
   have main : t ≤ -2 ∨ 1 ≤ t := by omega
   have hy : 0 < 7*t^2+13*t-1 := by
-    rcases main with h | h
-    · nlinarith [sq_nonneg t]
-    · nlinarith [sq_nonneg t]
+    rcases main with h | h <;> nlinarith [sq_nonneg t]
   have hz : 0 < 21*t^2+11*t-3 := by
-    rcases main with h | h
-    · nlinarith [sq_nonneg t]
-    · nlinarith [sq_nonneg t]
+    rcases main with h | h <;> nlinarith [sq_nonneg t]
   have hxne : 98*t^3 + 84*t^2 - 6 ≠ 0 := by
     intro hx
     rcases main with h | h
-    · have : 98*t^3 + 84*t^2 - 6 < 0 := by nlinarith [sq_nonneg t]
-      linarith
-    · have : 0 < 98*t^3 + 84*t^2 - 6 := by nlinarith [sq_nonneg t]
-      linarith
+    · grind
+    · grind
   refine ⟨|98*t^3 + 84*t^2 - 6|, 7*t^2+13*t-1, 21*t^2+11*t-3, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idA t]
+  · grind
+  · grind
 
 theorem famB : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (336*t - 352) + x^2 = y^3 + z^3 := by
   intro t
@@ -148,13 +127,9 @@ theorem famB : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (336*
   · subst h1; exact ⟨5, 1, 2, by norm_num⟩
   have main : t ≤ -2 ∨ 2 ≤ t := by omega
   have hy : 0 < 7*t^2+t-7 := by
-    rcases main with h | h
-    · nlinarith [sq_nonneg t]
-    · nlinarith [sq_nonneg t]
+    rcases main with h | h <;> nlinarith [sq_nonneg t]
   have hz : 0 < 21*t^2-25*t+3 := by
-    rcases main with h | h
-    · nlinarith [sq_nonneg t]
-    · nlinarith [sq_nonneg t]
+    rcases main with h | h <;> nlinarith [sq_nonneg t]
   have hxne : 98*t^3 - 168*t^2 + 72*t - 6 ≠ 0 := by
     intro hx
     rcases main with h | h
@@ -163,15 +138,13 @@ theorem famB : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (336*
     · have : 0 < 98*t^3 - 168*t^2 + 72*t - 6 := by nlinarith [sq_nonneg t]
       linarith
   refine ⟨|98*t^3 - 168*t^2 + 72*t - 6|, 7*t^2+t-7, 21*t^2-25*t+3, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idB t]
-
+  · grind
+  · grind
 
 /-! ## Class 6: `m ≡ 112 (mod 192)`   (`m = 192t - 1040`) -/
 
 lemma idC (t : ℤ) :
-    (4*t^3-60*t^2+312*t-572)^2 = (2*t^2-22*t+64)^3 + (2*t^2-18*t+40)^3 - (192*t-1040) := by
-  ring
+    (4*t^3-60*t^2+312*t-572)^2 = (2*t^2-22*t+64)^3 + (2*t^2-18*t+40)^3 - (192*t-1040) := by grind
 
 theorem famC : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (192*t - 1040) + x^2 = y^3 + z^3 := by
   intro t
@@ -182,9 +155,7 @@ theorem famC : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (192*
   have main : t ≤ 3 ∨ 6 ≤ t := by omega
   have hy : 0 < 2*t^2-22*t+64 := by nlinarith [sq_nonneg (2*t-11)]
   have hz : 0 < 2*t^2-18*t+40 := by
-    rcases main with h | h
-    · nlinarith [sq_nonneg t]
-    · nlinarith [sq_nonneg t]
+    rcases main with h | h <;> nlinarith [sq_nonneg t]
   have hxne : 4*t^3-60*t^2+312*t-572 ≠ 0 := by
     intro hx
     rcases main with h | h
@@ -193,15 +164,13 @@ theorem famC : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (192*
     · have : 0 < 4*t^3-60*t^2+312*t-572 := by nlinarith [sq_nonneg t]
       linarith
   refine ⟨|4*t^3-60*t^2+312*t-572|, 2*t^2-22*t+64, 2*t^2-18*t+40, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idC t]
-
+  · grind
+  · grind
 
 /-! ## Class 7: `m ≡ 3440 (mod 4032)`   (`m = 4032t + 3440`) -/
 
 lemma idD (t : ℤ) :
-    (98*t^3+378*t^2+504*t+212)^2 = (7*t^2+27*t+12)^3 + (21*t^2+53*t+36)^3 - (4032*t+3440) := by
-  ring
+    (98*t^3+378*t^2+504*t+212)^2 = (7*t^2+27*t+12)^3 + (21*t^2+53*t+36)^3 - (4032*t+3440) := by grind
 
 theorem famD : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (4032*t + 3440) + x^2 = y^3 + z^3 := by
   intro t
@@ -213,27 +182,21 @@ theorem famD : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (4032
   · subst h1; exact ⟨32, 6, 6, by norm_num⟩
   have main : t ≤ -4 ∨ 0 ≤ t := by omega
   have hy : 0 < 7*t^2+27*t+12 := by
-    rcases main with h | h
-    · nlinarith [sq_nonneg t]
-    · nlinarith [sq_nonneg t]
+    rcases main with h | h <;> nlinarith [sq_nonneg t]
   have hz : 0 < 21*t^2+53*t+36 := by nlinarith [sq_nonneg (42*t+53)]
   have hxne : 98*t^3+378*t^2+504*t+212 ≠ 0 := by
     intro hx
     rcases main with h | h
-    · have : 98*t^3+378*t^2+504*t+212 < 0 := by nlinarith [sq_nonneg t]
-      linarith
-    · have : 0 < 98*t^3+378*t^2+504*t+212 := by nlinarith [sq_nonneg t]
-      linarith
+    · grind
+    · grind
   refine ⟨|98*t^3+378*t^2+504*t+212|, 7*t^2+27*t+12, 21*t^2+53*t+36, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idD t]
-
+  · grind
+  · grind
 
 /-! ## Class 8: `m ≡ 1024 (mod 6144)`   (`m = 6144t - 29696`) -/
 
 lemma idE (t : ℤ) :
-    (4*t^3-48*t^2+240*t-544)^2 = (2*t^2-20*t+64)^3 + (2*t^2-12*t+16)^3 - (6144*t-29696) := by
-  ring
+    (4*t^3-48*t^2+240*t-544)^2 = (2*t^2-20*t+64)^3 + (2*t^2-12*t+16)^3 - (6144*t-29696) := by grind
 
 theorem famE : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (6144*t - 29696) + x^2 = y^3 + z^3 := by
   intro t
@@ -248,9 +211,7 @@ theorem famE : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (6144
   have main : t ≤ 1 ∨ 6 ≤ t := by omega
   have hy : 0 < 2*t^2-20*t+64 := by nlinarith [sq_nonneg (2*t-10)]
   have hz : 0 < 2*t^2-12*t+16 := by
-    rcases main with h | h
-    · nlinarith [sq_nonneg t]
-    · nlinarith [sq_nonneg t]
+    rcases main with h | h <;> nlinarith [sq_nonneg t]
   have hxne : 4*t^3-48*t^2+240*t-544 ≠ 0 := by
     intro hx
     rcases main with h | h
@@ -259,16 +220,14 @@ theorem famE : ∀ t : ℤ, ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (6144
     · have : 0 < 4*t^3-48*t^2+240*t-544 := by nlinarith [sq_nonneg t]
       linarith
   refine ⟨|4*t^3-48*t^2+240*t-544|, 2*t^2-20*t+64, 2*t^2-12*t+16, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idE t]
-
+  · grind
+  · grind
 
 /-! ## Class 9: `m ≡ 176 (mod 192)`, `-16 ≤ m`   (`m = 192t + 176`, `t ≥ -1`) -/
 
 /-- Class `m ≡ 176 (mod 192)` (one-sided: `t ≥ -1`, i.e. every `m ≡ 176 (mod 192)` with `m ≥ -16`). -/
 lemma idF (t : ℤ) :
-    (t^3+12*t^2+36*t+20)^2 = (2*t+4)^3 + (t^2+8*t+8)^3 - (192*t+176) := by
-  ring
+    (t^3+12*t^2+36*t+20)^2 = (2*t+4)^3 + (t^2+8*t+8)^3 - (192*t+176) := by grind
 
 theorem famF : ∀ t : ℤ, -1 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (192*t + 176) + x^2 = y^3 + z^3 := by
   intro t ht
@@ -282,17 +241,15 @@ theorem famF : ∀ t : ℤ, -1 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 
     have hpos : 0 < t^3+12*t^2+36*t+20 := by nlinarith [sq_nonneg t]
     linarith
   refine ⟨|t^3+12*t^2+36*t+20|, 2*t+4, t^2+8*t+8, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idF t]
-
+  · grind
+  · grind
 
 /-! ## Class 10: `m ≡ 299 (mod 342)`, `2693 ≤ m`   (`m = 342t - 1753`, `t ≥ 13`) -/
 
 /-- Class `m ≡ 299 (mod 342)`, one-sided (`t ≥ 13`, i.e. `m ≥ 2693`). New class: stated in no
     merged or open file per the literature/referee reports. -/
 lemma idG (t : ℤ) :
-    (t^3-24*t^2+210*t-652)^2 = (2*t-25)^3 + (t^2-16*t+76)^3 - (342*t-1753) := by
-  ring
+    (t^3-24*t^2+210*t-652)^2 = (2*t-25)^3 + (t^2-16*t+76)^3 - (342*t-1753) := by grind
 
 theorem famG : ∀ t : ℤ, 13 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (342*t - 1753) + x^2 = y^3 + z^3 := by
   intro t ht
@@ -303,16 +260,14 @@ theorem famG : ∀ t : ℤ, 13 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 
     have hpos : 0 < t^3-24*t^2+210*t-652 := by nlinarith [sq_nonneg (t-8)]
     linarith
   refine ⟨|t^3-24*t^2+210*t-652|, 2*t-25, t^2-16*t+76, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idG t]
-
+  · grind
+  · grind
 
 /-! ## Class 11: `m ≡ 47 (mod 630)`, `677 ≤ m`   (`m = 630t - 6883`, `t ≥ 12`) -/
 
 /-- Class `m ≡ 47 (mod 630)`, one-sided (`t ≥ 12`, i.e. `m ≥ 677`). New class. -/
 lemma idH (t : ℤ) :
-    (t^3-21*t^2+129*t-213)^2 = (2*t-23)^3 + (t^2-14*t+37)^3 - (630*t-6883) := by
-  ring
+    (t^3-21*t^2+129*t-213)^2 = (2*t-23)^3 + (t^2-14*t+37)^3 - (630*t-6883) := by grind
 
 theorem famH : ∀ t : ℤ, 12 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (630*t - 6883) + x^2 = y^3 + z^3 := by
   intro t ht
@@ -323,16 +278,14 @@ theorem famH : ∀ t : ℤ, 12 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 
     have hpos : 0 < t^3-21*t^2+129*t-213 := by nlinarith [sq_nonneg (t-7), sq_nonneg (t-12)]
     linarith
   refine ⟨|t^3-21*t^2+129*t-213|, 2*t-23, t^2-14*t+37, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idH t]
-
+  · grind
+  · grind
 
 /-! ## Classes 12-13: `m ≡ 243 (mod 756)`, `m ≤ -1269` and `m ≡ 23 (mod 780)`, `803 ≤ m` -/
 
 /-- Class `m ≡ 243 (mod 756)`, one-sided in the negative direction (`t ≥ 7`, i.e. `m ≤ −1269`). New class. -/
 lemma idI (t : ℤ) :
-    (t^3-18*t^2+120*t-256)^2 = (4*t-25)^3 + (t^2-12*t+44)^3 - (-756*t+4023) := by
-  ring
+    (t^3-18*t^2+120*t-256)^2 = (4*t-25)^3 + (t^2-12*t+44)^3 - (-756*t+4023) := by grind
 
 theorem famI : ∀ t : ℤ, 7 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (-756*t + 4023) + x^2 = y^3 + z^3 := by
   intro t ht
@@ -343,13 +296,12 @@ theorem famI : ∀ t : ℤ, 7 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 <
     have hpos : 0 < t^3-18*t^2+120*t-256 := by nlinarith [sq_nonneg (t-6), sq_nonneg (t-7)]
     linarith
   refine ⟨|t^3-18*t^2+120*t-256|, 4*t-25, t^2-12*t+44, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idI t]
+  · grind
+  · grind
 
 /-- Class `m ≡ 23 (mod 780)`, one-sided (`t ≥ 10`, i.e. `m ≥ 803`). New class. -/
 lemma idJ (t : ℤ) :
-    (t^3-21*t^2+135*t-227)^2 = (4*t-29)^3 + (t^2-14*t+41)^3 - (780*t-6997) := by
-  ring
+    (t^3-21*t^2+135*t-227)^2 = (4*t-29)^3 + (t^2-14*t+41)^3 - (780*t-6997) := by grind
 
 theorem famJ : ∀ t : ℤ, 10 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 < z ∧ (780*t - 6997) + x^2 = y^3 + z^3 := by
   intro t ht
@@ -360,9 +312,8 @@ theorem famJ : ∀ t : ℤ, 10 ≤ t → ∃ x y z : ℤ, 0 < x ∧ 0 < y ∧ 0 
     have hpos : 0 < t^3-21*t^2+135*t-227 := by nlinarith [sq_nonneg (t-9), sq_nonneg (t-10)]
     linarith
   refine ⟨|t^3-21*t^2+135*t-227|, 4*t-29, t^2-14*t+41, ?_, hy, hz, ?_⟩
-  · exact abs_pos.mpr hxne
-  · rw [sq_abs]; linarith [idJ t]
-
+  · grind
+  · grind
 
 /-! ## Assembly: the thirteen classes as one disjunction -/
 

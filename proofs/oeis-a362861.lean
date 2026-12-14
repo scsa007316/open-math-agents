@@ -69,7 +69,7 @@ theorem extend_rows {P : ℕ → Prop} {L W : ℕ} (rows : ℕ → Finset ℕ)
       apply hsub.mono
       intro x hx
       rcases hx with hh|hh
-      · exact ⟨hh.1,fun j hj => hh.2 j (by omega)⟩
+      · grind
       · exact ⟨members i x hh,fun j hj => Finset.disjoint_left.mp (apart i j (by omega)) hh⟩
   have hm : ∀ i, i ≤ mass rows i := by
     intro i
@@ -134,11 +134,7 @@ theorem rectangle_inj {k m A M : ℕ} (hk : 2≤k) (hm : 2 ≤ m) (hsep : m^M<k^
     omega
   intro x hx y hy he
   change k^x.1+m^x.2 = k^y.1+m^y.2 at he
-  have h : x.1=y.1 := by
-    rcases lt_trichotomy x.1 y.1 with h|h|h
-    · exact False.elim ((hrow hx h).ne he)
-    · exact h
-    · exact False.elim ((hrow hy h).ne he.symm)
+  have h : x.1=y.1 := by grind
   rw [h] at he
   exact Prod.ext h ((Nat.pow_right_injective (by omega : 1 < m)) (Nat.add_left_cancel he))
 
@@ -185,11 +181,8 @@ theorem bits_iff {ds : List ℕ} (nd : ds.Nodup) (n : ℕ) :
       · exact hh.mono fun y hy => List.mem_cons_of_mem _ hy
       · have hn : x∉s := fun h => hx (hs x h)
         refine ⟨insert x s,?_,?_⟩
-        · intro y hy
-          rcases Finset.mem_insert.mp hy with rfl|ho
-          · exact List.mem_cons_self
-          · exact List.mem_cons_of_mem _ (hs y ho)
-        · rw [Finset.sum_insert hn,he]; omega
+        · grind
+        · grind
     · rintro ⟨s,hs,he⟩
       by_cases hh : x∈s
       · have hsum := Finset.sum_erase_add s (fun y => y) hh
@@ -222,9 +215,9 @@ theorem coins_give {k m u v x : ℕ} (hk : Odd k) (hm : Odd m) (hx : x∈coins k
 private def seedOK (ds : List ℕ) (L W : ℕ) : Bool :=
   (List.range (W+1)).all fun j => (coinBits ds).testBit (L+j)
 
-theorem checked_seed {k m u v A L W : ℕ} (hk : Odd k) (hm : Odd m)
-    (bound : (coins k m 2 u v).all (fun x => decide (2*x<k^A+1)) = true)
-    (h : seedOK (coins k m 2 u v) L W = true) :
+theorem checked_seed {k m u v A L W : ℕ} (hk : Odd k := by decide) (hm : Odd m := by decide)
+    (bound : (coins k m 2 u v).all (fun x => decide (2*x<k^A+1)) = true := by decide +kernel)
+    (h : seedOK (coins k m 2 u v) L W = true := by decide +kernel) :
     Covers (fun x => normTerm k m x ∧ 2*x<k^A+1) L W := by
   intro n hn ht
   obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le hn
@@ -234,13 +227,10 @@ theorem checked_seed {k m u v A L W : ℕ} (hk : Odd k) (hm : Odd m)
   · exact List.all_eq_true.mp h j (List.mem_range.mpr (by omega))
 
 theorem five_seed : Covers (fun x => normTerm 5 5 x ∧ 2*x<5^5+1) 256 1831 :=
-  checked_seed (u:=5) (v:=5) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+  checked_seed (u:=5) (v:=5)
 
 theorem ternary_seed : Covers (fun x => normTerm 3 3 x ∧ 2*x<3^2+1) 0 6 :=
-  checked_seed (u:=2) (v:=2) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-
-theorem mixed_seed : Covers (fun x => normTerm 3 7 x ∧ 2*x<3^3+1) 0 20 :=
-  checked_seed (u:=3) (v:=2) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+  checked_seed (u:=2) (v:=2)
 
 theorem exceptional_bounds {n : ℕ} (he : n∈exceptions) : n<256 := by
   have h : ∀ x∈exceptions, x<256 := by decide +kernel
@@ -358,10 +348,6 @@ theorem five_five (n : ℕ) : Good 5 5 n ↔ n∉exceptions := by
 theorem three_three (n : ℕ) : Good 3 3 n :=
   complete_fixed (k:=3) (m:=3) (A:=2) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) ternary_seed n (Nat.zero_le n)
-
-theorem three_seven (n : ℕ) : Good 3 7 n :=
-  complete_fixed (k:=3) (m:=7) (A:=3) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) mixed_seed n (Nat.zero_le n)
 
 end SunFixedOdd
 

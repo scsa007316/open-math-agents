@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H3_R1_H2_R1
 import Mathlib
+set_option maxRecDepth 2048 in
+section
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H3.R1.H2.R1.H2:
 -- the thick 607 family with a = 16 mod 32, 65537 a repeated prime with exponent 16 mod 32, 4365089 a
@@ -56,13 +58,8 @@ theorem lucasList {p a : ℕ} (fs : List (ℕ × ℕ))
   have eq := (Nat.prime_dvd_prime_iff_eq hq (hp f hf)).mp (hq.dvd_of_dvd_pow hd)
   simpa only [eq] using hb f hf
 
-theorem prime_41609 : Nat.Prime 41609 := by norm_num
-
-theorem prime_332873 : Nat.Prime 332873 := by norm_num
-
 theorem prime_6657461 : Nat.Prime 6657461 := by norm_num
 
-set_option maxRecDepth 2048 in
 theorem prime_33766642193 : Nat.Prime 33766642193 := by
   apply lucasList (a := 3) [(2, 4), (317, 1), (6657461, 1)] (by decide)
   · intro f hf
@@ -77,9 +74,8 @@ theorem prime_33766642193 : Nat.Prime 33766642193 := by
     rcases hf with rfl | rfl | rfl
     · exact powerNe (k := 34) (v := 33766642192) (by decide) (by decide) (by decide)
     · exact powerNe (k := 27) (v := 11945255704) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 13) (v := 2318798926) (by decide) (by decide) (by decide)
+    · grind
 
-set_option maxRecDepth 2048 in
 theorem prime_38899171806337 : Nat.Prime 38899171806337 := by
   apply lucasList (a := 5) [(2, 7), (3, 2), (33766642193, 1)] (by decide)
   · intro f hf
@@ -94,21 +90,15 @@ theorem prime_38899171806337 : Nat.Prime 38899171806337 := by
     rcases hf with rfl | rfl | rfl
     · exact powerNe (k := 45) (v := 38899171806336) (by decide) (by decide) (by decide)
     · exact powerNe (k := 44) (v := 38299027378165) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 11) (v := 2226109530862) (by decide) (by decide) (by decide)
+    · grind
 
 theorem prime_16693 : Nat.Prime 16693 := by norm_num
 
-set_option maxRecDepth 2048 in
 theorem prime_29416339 : Nat.Prime 29416339 := by
   apply lucasList (a := 3) [(2, 1), (3, 3), (7, 1), (59, 1), (1319, 1)] (by decide)
   · intro f hf
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl
-    · exact by norm_num1
-    · exact by norm_num1
-    · exact by norm_num1
-    · exact by norm_num1
-    · exact by norm_num1
+    rcases hf with rfl | rfl | rfl | rfl | rfl <;> exact by norm_num1
   · exact power_cert (k := 25) (v := 1) (by decide) (by decide)
   · intro f hf
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
@@ -116,10 +106,9 @@ theorem prime_29416339 : Nat.Prime 29416339 := by
     · exact powerNe (k := 24) (v := 29416338) (by decide) (by decide) (by decide)
     · exact powerNe (k := 24) (v := 5047549) (by decide) (by decide) (by decide)
     · exact powerNe (k := 23) (v := 25346929) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 19) (v := 20660007) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 15) (v := 6582334) (by decide) (by decide) (by decide)
+    · grind
+    · grind
 
-set_option maxRecDepth 2048 in
 theorem prime_731762088686190817 : Nat.Prime 731762088686190817 := by
   apply lucasList (a := 5) [(2, 5), (3, 1), (19, 2), (43, 1), (16693, 1), (29416339, 1)] (by decide)
   · intro f hf

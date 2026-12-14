@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a376201
 
 -- Problem: oeis-a376201
 -- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a376201.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 namespace A376201
@@ -44,9 +43,9 @@ theorem outside_bound (l : List ℕ) : ∃ b : ℕ, ∀ x ∈ l, x ≤ b := by
     refine ⟨max v b, fun x hx => ?_⟩
     rcases List.mem_cons.mp hx with rfl | hx
     · exact le_max_left _ _
-    · exact (h _ hx).trans (le_max_right _ _)
+    · grind
 
-theorem even_composite {v : ℕ} (hv : 2 < v) (he : Even v) : ¬v.Prime := by
+theorem even_composite {v : ℕ} (he : Even v) (hv : 2 < v := by omega) : ¬v.Prime := by
   intro h
   obtain ⟨k,hk⟩ := h.odd_of_ne_two (by omega)
   obtain ⟨j,hj⟩ := he
@@ -63,7 +62,7 @@ theorem missing_comp (l : List ℕ) : 1 < smc l ∧ ¬(smc l).Prime ∧ smc l �
   let v := 2*(b+2)
   have hv : 2 < v := by dsimp [v]; omega
   exact Nat.sInf_mem (s := {c : ℕ | 1 < c ∧ ¬c.Prime ∧ c ∉ l})
-    ⟨v,by omega,even_composite hv ⟨b+2, by dsimp [v]; omega⟩,
+    ⟨v,by omega,even_composite ⟨b+2, by dsimp [v]; omega⟩ hv,
       fun hm => by have := h v hm; dsimp [v] at *; omega⟩
 
 theorem least_missing {P : ℕ → Prop} {l : List ℕ} {v : ℕ}
@@ -80,8 +79,7 @@ theorem prime_pick {l : List ℕ} {v : ℕ} (hv : v.Prime) (hn : v ∉ l)
 theorem comp_pick {l : List ℕ} {v : ℕ} (hv : 1 < v) (hp : ¬v.Prime)
     (hn : v ∉ l) (hs : ∀ x < v, 1 < x → ¬x.Prime → x ∈ l) : smc l = v := by
   let P := fun x : ℕ => 1 < x ∧ ¬x.Prime
-  have eqs : {x : ℕ | P x ∧ x ∉ l} = {c : ℕ | 1 < c ∧ ¬c.Prime ∧ c ∉ l} := by
-    ext x; simp [P, and_assoc]
+  have eqs : {x : ℕ | P x ∧ x ∉ l} = {c : ℕ | 1 < c ∧ ¬c.Prime ∧ c ∉ l} := by grind
   unfold smc
   rw [← eqs]
   have hm : let z := sInf {x : ℕ | P x ∧ x ∉ l}; P z ∧ z ∉ l := by
@@ -89,8 +87,8 @@ theorem comp_pick {l : List ℕ} {v : ℕ} (hv : 1 < v) (hp : ¬v.Prime)
     exact ⟨⟨(missing_comp l).1,(missing_comp l).2.1⟩,(missing_comp l).2.2⟩
   exact least_missing (P := P) hm ⟨hv,hp⟩ hn (fun x hx h => hs x hx h.1 h.2)
 
-theorem filled_step {n : ℕ} (h : 2 ≤ n) (hf : Filled n)
-    (hprev : (a n).Prime ∨ ¬(n+1).Prime) :
+theorem filled_step {n : ℕ} (hf : Filled n)
+    (hprev : (a n).Prime ∨ ¬(n+1).Prime) (h : 2 ≤ n := by decide) :
     a (n+1) = n+1 ∧ Filled (n+1) := by
   have hp := missing_prime (hist n)
   have hc := missing_comp (hist n)
@@ -106,9 +104,7 @@ theorem filled_step {n : ℕ} (h : 2 ≤ n) (hf : Filled n)
     by_cases hn : (n+1).Prime
     · have eqp := prime_pick (l := hist n) hn (by simp [hf _])
           (fun x hx hx' => (hf _).2 ⟨hx'.one_lt.le,by omega⟩)
-      have hlt : n+1 < smc (hist n) := by
-        by_contra! bad
-        exact hc.2.1 (by rwa [show smc (hist n) = n+1 by omega])
+      have hlt : n+1 < smc (hist n) := by grind
       simp [hprev.resolve_right (not_not_intro hn), eqp, hlt]
     · have eqc := comp_pick (l := hist n) (by omega : 1 < n+1) hn (by simp [hf _])
           (fun x hx hx' _ => (hf _).2 ⟨by omega,by omega⟩)
@@ -122,7 +118,7 @@ theorem filled_step {n : ℕ} (h : 2 ≤ n) (hf : Filled n)
       have bound := ((hf _).1 mem).2
       have skip : a n ≠ 2*smp (hist n) := by omega
       split
-      · simp [eqc, show ¬ smp (hist n) < n+1 by omega]
+      · grind
       · simp [eqc]
   refine ⟨val, fun x => ?_⟩
   rw [hist_step h, val, List.mem_cons, hf x]
@@ -135,10 +131,10 @@ theorem base_two : Filled 2 := by
   omega
 
 theorem base_three : a 3 = 3 ∧ Filled 3 :=
-  filled_step (n := 2) (by decide) base_two (Or.inl (by change Nat.Prime 2; decide))
+  filled_step (n := 2) base_two (Or.inl (by change Nat.Prime 2; decide))
 
 theorem base_four : a 4 = 4 ∧ Filled 4 :=
-  filled_step (n := 3) (by decide) base_three.2 (Or.inr (by decide))
+  filled_step (n := 3) base_three.2 (Or.inr (by decide))
 
 theorem initial_fixed (n : ℕ) (hl : 1 ≤ n) (hu : n ≤ 4) : a n = n := by
   interval_cases n
@@ -156,23 +152,6 @@ structure Start (p : ℕ) : Prop where
 
 theorem seed : Start 5 :=
   ⟨by decide, by decide, base_four.2, base_four.1, by rw [show 5-1 = 4 by decide,base_four.1]; decide⟩
-
-theorem history_read {n : ℕ} (hn : 2 ≤ n) (i : ℕ) (hi : 1 ≤ i) (hin : i ≤ n) :
-    (hist n).reverse.getD (i-1) 0 = a i := by
-  induction n, hn using Nat.le_induction with
-  | base =>
-    interval_cases i <;> rfl
-  | succ n hn ih =>
-    have len : (hist n).length = n := by
-      unfold hist; rw [terms_len]; omega
-    rw [hist_step hn, List.reverse_cons, List.getD_eq_getElem?_getD, List.getElem?_append]
-    simp only [List.length_reverse, len]
-    split
-    · rw [← List.getD_eq_getElem?_getD]
-      exact ih (by omega)
-    · have eq : i = n+1 := by omega
-      subst i
-      simp
 
 def compCount (p : ℕ) : ℕ → ℕ
   | 0 => 0
@@ -217,7 +196,7 @@ theorem comp_scan {p : ℕ} (hs : Start p) (k : ℕ) (hk : k ≤ p+1) :
     CompState p k := by
   have hl := hs.large
   have pp := hs.prime
-  have endc : ¬(2*p).Prime := even_composite (by omega) ⟨p,by omega⟩
+  have endc : ¬(2*p).Prime := even_composite ⟨p,by omega⟩
   induction k with
   | zero =>
     have h0 : cpos p 0 = p-1 := rfl
@@ -229,7 +208,7 @@ theorem comp_scan {p : ℕ} (hs : Start p) (k : ℕ) (hk : k ≤ p+1) :
     · rw [h0]; exact hs.comp
     · rw [h0,hs.last]; omega
     · omega
-    · intros; dsimp [cpos,compCount] at *; omega
+    · grind
   | succ k ih =>
     have old := ih (by omega)
     have key : 2 ≤ cpos p k := by dsimp [cpos]; omega
@@ -242,12 +221,10 @@ theorem comp_scan {p : ℕ} (hs : Start p) (k : ℕ) (hk : k ≤ p+1) :
         unfold CSeen
         by_cases ex : x = p+k
         · subst x; simp [pr]
-        · by_cases hx : x.Prime <;> simp [hx]
-          omega
+        · grind
       · rw [pos]; exact old.comp
       · rw [pos]; have := old.bound; omega
-      · intro he
-        exact (endc (by rwa [show 2*p=p+k by omega])).elim
+      · grind
       · rw [pos]; exact old.values
     · have pos : cpos p (k+1) = cpos p k+1 := by simp [cpos, compCount, pr,Nat.add_assoc]
       have ps : smp (hist (cpos p k)) = p := by
@@ -264,22 +241,18 @@ theorem comp_scan {p : ℕ} (hs : Start p) (k : ℕ) (hk : k ≤ p+1) :
         rw [value_next key, next, hist_head key]
         have := old.bound
         simp [old.comp,ps,cs,show a (cpos p k) ≠ 2*p by omega]
-      have kpos : 0 < k := by
-        by_contra! h
-        have : k = 0 := by omega
-        simp [this, pp] at pr
+      have kpos : 0 < k := by grind
       have ct := count_strict pp kpos
       constructor
       · intro x
         rw [pos,hist_step key,aval,List.mem_cons, old.seen]
         unfold CSeen
         by_cases ex : x = p+k
-        · subst x; simp [pr]; omega
-        · by_cases hx : x.Prime <;> simp [hx] <;> omega
-      · simpa [pos,aval] using pr
+        · grind
+        · grind
+      · grind
       · rw [pos,aval]; omega
-      · intro eq
-        rw [pos,aval]; omega
+      · grind
       · intro n hn hh
         rw [pos] at hh
         rcases eq_or_lt_of_le hh with rfl | earlier
@@ -304,7 +277,7 @@ theorem prime_scan {p : ℕ} (hs : Start p) (cc : CompState p (p+1))
     (k : ℕ) (hk : k ≤ p+1) : PrimeState p k := by
   have hl := hs.large
   have pp := hs.prime
-  have endc : ¬(2*p).Prime := even_composite (by omega) ⟨p,by omega⟩
+  have endc : ¬(2*p).Prime := even_composite ⟨p,by omega⟩
   have epos : ppos p 0 = splitPos p := by simp [ppos,compCount]
   induction k with
   | zero =>
@@ -352,8 +325,8 @@ theorem prime_scan {p : ℕ} (hs : Start p) (cc : CompState p (p+1))
         unfold PSeen
         by_cases ex : x = p+k
         · subst x; simp; omega
-        · by_cases hx : x.Prime <;> simp [hx] <;> omega
-      · intro _; rwa [pos,aval]
+        · grind
+      · grind
       · intro n hn hh
         rw [pos] at hh
         rcases eq_or_lt_of_le hh with rfl | earlier
@@ -373,8 +346,8 @@ theorem prime_scan {p : ℕ} (hs : Start p) (cc : CompState p (p+1))
         rw [pos,old.seen]
         unfold PSeen
         by_cases ex : x = p+k
-        · subst x; simp [pr]; omega
-        · by_cases hx : x.Prime <;> simp [hx] <;> omega
+        · grind
+        · grind
       · intro _
         rw [pos]; apply old.prime
         by_contra! h
@@ -413,7 +386,7 @@ theorem block {p : ℕ} (hs : Start p) :
   · intro n h1 h2
     by_cases h : n ≤ splitPos p
     · exact (cc.values n h1 h).1.ne'
-    · exact (prim n (by omega) h2).1.ne
+    · grind
   · have v := prim (splitPos p+1) (by omega) (by omega)
     have prev : ¬(a (splitPos p+1-1)).Prime := by
       simpa only [Nat.add_sub_cancel,splitPos] using cc.comp
@@ -421,7 +394,7 @@ theorem block {p : ℕ} (hs : Start p) :
   · intro n h1 h2 hn hh
     by_cases h : n ≤ splitPos p
     · exact ((cc.values n h1 h).2 hn).elim
-    · exact (prim n (by omega) h2).2.2 hh
+    · grind
 
 /-- Fixed positions after the block, up to the next prime block start. -/
 theorem fixed_tail {p : ℕ} (hs : Start p) (hf : Filled (2*p)) (hp : (a (2*p)).Prime) :
@@ -436,7 +409,7 @@ theorem fixed_tail {p : ℕ} (hs : Start p) (hf : Filled (2*p)) (hp : (a (2*p)).
   have no_prime : ∀ n, 2*p+2 ≤ n → n < q → ¬ n.Prime := by
     intro n hn hnq
     by_cases heq : n = 2*p+2
-    · exact even_composite (by omega) ⟨p+1, by omega⟩
+    · exact even_composite ⟨p+1, by omega⟩
     · intro hnpr
       have hmin : q ≤ n := Nat.find_min' hex ⟨by omega, hnpr⟩
       omega
@@ -448,9 +421,9 @@ theorem fixed_tail {p : ℕ} (hs : Start p) (hf : Filled (2*p)) (hp : (a (2*p)).
       intro hn hnq
       by_cases heq : n = 2*p
       · subst n
-        exact filled_step (by omega) hf (Or.inl hp)
+        exact filled_step hf (Or.inl hp) (by omega)
       · obtain ⟨_, hfull⟩ := ih (by omega) (by omega)
-        exact filled_step (by omega) hfull (Or.inr (no_prime _ (by omega) hnq))
+        exact filled_step hfull (Or.inr (no_prime _ (by omega) hnq)) (by omega)
   obtain ⟨hend, hfull⟩ := advance (q-1) (by omega) (by omega)
   have hs' : Start q := ⟨by omega, hprime, hfull, hend, by
     rw [hend]
@@ -459,9 +432,7 @@ theorem fixed_tail {p : ℕ} (hs : Start p) (hf : Filled (2*p)) (hp : (a (2*p)).
     (advance n hn hq).1, ?_⟩
   intro n hn hq hnpr
   rw [(advance n hn hq).1] at hnpr
-  have heq : n = 2*p+1 := by
-    by_contra h
-    exact no_prime n (by omega) hq hnpr
+  have heq : n = 2*p+1 := by grind
   rw [show n-1 = 2*p by omega]
   exact hp
 
@@ -478,7 +449,7 @@ theorem cycle (p : ℕ) (h : Start p) :
   intro n hn hnq hp hc
   rcases le_or_gt n (2*p) with hm | hm
   · exact only n hn hm hp hc
-  · exact (hc (prev n hm hnq hp)).elim
+  · grind
 
 private structure CycleSummary (S : ℕ → Prop) (p q : ℕ) : Prop where
   next_start : S q

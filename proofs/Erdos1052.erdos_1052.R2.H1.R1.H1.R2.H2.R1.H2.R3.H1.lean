@@ -1,7 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H2_R1_H2_R3
+set_option maxHeartbeats 0 in
+section
 
 -- Step Erdos1052.erdos_1052.R2.H1.R1.H1.R2.H2.R1.H2.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H1.R1.H1.R2.H2.R1.H2.R3
--- Credit: @ChristFollower873461
 
 /-!
 # Unitary perfect numbers with at most thirteen factors of two
@@ -59,47 +60,6 @@ theorem stop_false (k N D q x : ℕ) (hq : 1 ≤ q) (hqx : q ≤ x)
     have e4 : N * x ^ k * q ^ k = N * q ^ k * x ^ k := by ring
     omega
 
-/-- Loop over `q = top - n` for `n = fuel - 1, ..., 0`, so `q` increases by one each step: stops
-with `true` once `(q + 1) ^ k * D < N * q ^ k`, otherwise requires `f q`. The current `q` is
-computed from the fuel counter, which keeps every step of the kernel evaluation small. -/
-def lpT (k N D : ℕ) (f : ℕ → Bool) (top : ℕ) : ℕ → Bool :=
-  Nat.rec (motive := fun _ => Bool) false
-    (fun n ih => cond (Nat.blt ((top - n + 1) ^ k * D) (N * (top - n) ^ k)) true
-      (f (top - n) && ih))
-
-theorem lpT_succ (k N D : ℕ) (f : ℕ → Bool) (top n : ℕ) :
-    lpT k N D f top (n + 1) =
-      cond (Nat.blt ((top - n + 1) ^ k * D) (N * (top - n) ^ k)) true
-        (f (top - n) && lpT k N D f top n) := rfl
-
-theorem lpT_sound (k N D : ℕ) (f : ℕ → Bool) (top : ℕ) : ∀ fuel,
-    lpT k N D f top fuel = true → fuel ≤ top →
-    ∀ x, top + 1 - fuel ≤ x → N * x ^ k ≤ (x + 1) ^ k * D → f x = true := by
-  intro fuel
-  induction fuel with
-  | zero => intro h; exact absurd h (by simp [lpT])
-  | succ n ih =>
-    intro h hle x hqx hx
-    rw [lpT_succ] at h
-    have hq1 : 1 ≤ top - n := by omega
-    have hqx' : top - n ≤ x := by omega
-    rw [stop_false k N D (top - n) x hq1 hqx' hx, cond_false, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le hqx' with heq | hlt
-    · rw [← heq]
-      exact h.1
-    · exact ih h.2 (by omega) x (by omega) hx
-
-/-- Loop over `q = m, m + 1, ...` with fuel. -/
-def lp (k N D : ℕ) (f : ℕ → Bool) (fuel : ℕ) (m : ℕ) : Bool :=
-  lpT k N D f (m + fuel - 1) fuel
-
-theorem lp_sound (k N D : ℕ) (f : ℕ → Bool) : ∀ fuel q,
-    lp k N D f fuel q = true → 1 ≤ q →
-    ∀ x, q ≤ x → N * x ^ k ≤ (x + 1) ^ k * D → f x = true := by
-  intro fuel q h hq x hqx hx
-  unfold lp at h
-  exact lpT_sound k N D f (q + fuel - 1) fuel h (by omega) x (by omega) hx
-
 theorem blt_true {a b : ℕ} (h : a < b) : Nat.blt a b = true := by
   rw [Nat.blt_eq]; exact h
 
@@ -116,12 +76,7 @@ theorem red_dvd (D N R0 R1 : ℕ) (hD : 0 < D) (h : R1 * D = N * R0) :
     Nat.div_eq_of_eq_mul_left hg (by rw [Nat.mul_comm]; exact hb)
   rw [hda, hdb] at h1
   rw [hda]
-  have h2 : Nat.gcd D N * (b * R0) = Nat.gcd D N * (a * R1) := by
-    calc Nat.gcd D N * (b * R0) = (Nat.gcd D N * b) * R0 := by ring
-      _ = N * R0 := by rw [← hb]
-      _ = R1 * D := h.symm
-      _ = R1 * (Nat.gcd D N * a) := by rw [← ha]
-      _ = Nat.gcd D N * (a * R1) := by ring
+  have h2 : Nat.gcd D N * (b * R0) = Nat.gcd D N * (a * R1) := by grind
   have h3 : b * R0 = a * R1 := Nat.eq_of_mul_eq_mul_left hg h2
   have h4 : a ∣ b * R0 := ⟨R1, h3⟩
   exact h1.dvd_of_dvd_mul_left h4
@@ -210,7 +165,6 @@ theorem isP_sound (p : ℕ) (h : isP p = true) : p.Prime := by
   rw [hb1, hb2, hmod] at hchk
   simp at hchk
 
-
 /-- Strictly increasing above `lo`. -/
 def incrFrom (lo : ℕ) : List ℕ → Bool
   | [] => true
@@ -232,11 +186,8 @@ theorem incrFrom_spec : ∀ (l : List ℕ) (lo : ℕ), incrFrom lo l = true →
       exact h1
     obtain ⟨hall, hnd⟩ := ih a h2
     refine ⟨fun x hx => ?_, List.nodup_cons.mpr ⟨fun hmem => ?_, hnd⟩⟩
-    · rcases List.mem_cons.mp hx with rfl | hx'
-      · exact hlo
-      · exact lt_trans hlo (hall x hx')
-    · exact lt_irrefl a (hall a hmem)
-
+    · grind
+    · grind
 
 /-- The odd primes below `10000`, in blocks, each with the product of its block. -/
 def CH : List (ℕ × List ℕ) := [
@@ -341,8 +292,7 @@ theorem units_sub (d : ℕ) : ∀ l : List (ℕ × List ℕ),
     cases Nat.beq (Nat.gcd d a.1) 1
     · simp only [cond_false]
       exact List.filter_sublist
-    · simp only [cond_true]
-      exact List.nil_sublist _
+    · grind
 
 theorem units_nodup (d : ℕ) : (units d).Nodup := PLc_nodup.sublist (units_sub d CH)
 
@@ -355,8 +305,7 @@ theorem units_spec (d p : ℕ) (hp : p ∈ units d) : p.Prime ∧ p ∣ d := by
   cases hb : Nat.beq (Nat.gcd d ch.1) 1
   · rw [hb, cond_false, List.mem_filter] at hch
     exact Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hch.2)
-  · rw [hb, cond_true] at hch
-    simp at hch
+  · grind
 
 theorem card_primeFactors_prod (S : Finset ℕ) (hpp : ∀ x ∈ S, IsPrimePow x)
     (hpair : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → Nat.Coprime x y) :
@@ -408,7 +357,6 @@ theorem demand (S : Finset ℕ) (hpp : ∀ x ∈ S, IsPrimePow x)
   rw [← hEq, List.mem_toFinset] at hpmem
   exact ⟨p, hpmem, k, hpk.symm⟩
 
-
 theorem mem_of_dvd_prod (L : List ℕ) (hL : ∀ s ∈ L, s.Prime) (p : ℕ) (hp : p.Prime)
     (h : p ∣ L.prod) : p ∈ L := by
   obtain ⟨a, ha, hpa⟩ := (Prime.dvd_prod_iff hp.prime).mp h
@@ -424,8 +372,7 @@ def cof (d : ℕ) (us : List ℕ) : ℕ :=
 theorem cof_dvd (d : ℕ) (us : List ℕ) : cof d us ∣ d := by
   unfold cof
   cases Nat.beq (Nat.gcd (d / Nat.gcd d (us.prod ^ 64)) us.prod) 1
-  · simp only [cond_false]
-    exact one_dvd d
+  · grind
   · simp only [cond_true]
     exact Nat.div_dvd_of_dvd (Nat.gcd_dvd_left d _)
 
@@ -530,8 +477,7 @@ theorem pf_sound (us : List ℕ) (c q : ℕ) (hus : ∀ s ∈ us, s.Prime) (hq :
 
 theorem bnd_mono (k N D a b : ℕ) (ha : 2 ≤ a) (hab : a ≤ b) (h : N * (b - 1) ^ k ≤ b ^ k * D) :
     N * (a - 1) ^ k ≤ a ^ k * D := by
-  have hx : N * (b - 1) ^ k ≤ (b - 1 + 1) ^ k * D := by
-    rwa [Nat.sub_add_cancel (by omega)]
+  have hx : N * (b - 1) ^ k ≤ (b - 1 + 1) ^ k * D := by grind
   have hf := stop_false k N D (a - 1) (b - 1) (by omega) (by omega) hx
   rw [Nat.sub_add_cancel (by omega)] at hf
   by_contra hcon
@@ -607,8 +553,7 @@ theorem sm_sound (F k N D : ℕ) (f : ℕ → Bool) : ∀ (bs : List ℕ) (v Y :
     have hdec : b ^ (Y / v).factorization b * (Y / v / b ^ (Y / v).factorization b) = Y / v :=
       Nat.ordProj_mul_ordCompl_eq_self (Y / v) b
     have hYv : v * (Y / v) = Y := Nat.mul_div_cancel' hvY
-    have hYe : Y = v * b ^ (Y / v).factorization b * (Y / v / b ^ (Y / v).factorization b) := by
-      rw [mul_assoc, hdec, hYv]
+    have hYe : Y = v * b ^ (Y / v).factorization b * (Y / v / b ^ (Y / v).factorization b) := by grind
     have hv'Y : v * b ^ (Y / v).factorization b ∣ Y := ⟨_, hYe⟩
     have hv'le : v * b ^ (Y / v).factorization b ≤ Y := Nat.le_of_dvd hY hv'Y
     have hv' : 2 ≤ v * b ^ (Y / v).factorization b :=
@@ -655,7 +600,7 @@ theorem lpcT_sound (k N D c : ℕ) (f : ℕ → Bool) (top : ℕ) (hc : 1 ≤ c)
     rcases Nat.eq_or_lt_of_le hqt' with heq | hlt
     · rw [← heq]
       exact h.1
-    · exact ih h.2 (by omega) t (by omega) hx
+    · grind
 
 theorem pow_of_dvd (x p : ℕ) (hx : IsPrimePow x) (hp : p.Prime) (h : p ∣ x) :
     ∃ j : ℕ, x = p ^ j := by
@@ -722,8 +667,7 @@ theorem demand_cof (S : Finset ℕ) (hpp : ∀ x ∈ S, IsPrimePow x)
       rw [Finset.mul_prod_erase S (fun y => y) hx]
       exact hc.trans hd
     exact hcopE.dvd_of_dvd_mul_right hcS
-  · left
-    exact ⟨p, hp', k, hxk⟩
+  · grind
 
 /-- With one prime fewer than parts, a part divisible by none of the listed primes leaves only
 powers of the listed primes. -/
@@ -733,9 +677,7 @@ theorem demand_one (S : Finset ℕ) (hpp : ∀ x ∈ S, IsPrimePow x)
     (hLp : ∀ p ∈ L, p.Prime ∧ p ∣ d) (hlen : L.length + 1 = S.card) (x : ℕ) (hx : x ∈ S)
     (hxn : ∀ p ∈ L, ¬ p ∣ x) : ∀ y ∈ S.erase x, ∃ p ∈ L, ∃ k : ℕ, y = p ^ k := by
   classical
-  have hcardE : (S.erase x).card = L.length := by
-    rw [Finset.card_erase_of_mem hx]
-    omega
+  have hcardE : (S.erase x).card = L.length := by grind
   obtain ⟨_, hfull⟩ := demand (S.erase x) (fun y hy => hpp y (Finset.mem_of_mem_erase hy))
     (fun y hy z hz hyz => hpair y (Finset.mem_of_mem_erase hy) z (Finset.mem_of_mem_erase hz) hyz)
     (fun y hy => hpos y (Finset.mem_of_mem_erase hy)) (∏ y ∈ S.erase x, y) dvd_rfl L hL
@@ -745,7 +687,7 @@ theorem demand_one (S : Finset ℕ) (hpp : ∀ x ∈ S, IsPrimePow x)
         rw [Finset.mul_prod_erase S (fun y => y) hx]
         exact (hLp p hp).2.trans hd
       rcases ((hLp p hp).1.dvd_mul).mp h1 with h2 | h2
-      · exact absurd h2 (hxn p hp)
+      · grind
       · exact h2)
   exact hfull hcardE.symm
 
@@ -778,7 +720,7 @@ theorem blk_sound (k N D : ℕ) (f : ℕ → Bool) (top : ℕ) : ∀ fuel,
     rcases Nat.eq_or_lt_of_le hqx' with heq | hlt
     · rw [← heq]
       exact h.1
-    · exact ih h.2 (by omega) x (by omega) hxt hx
+    · grind
 
 /-- Plain loop over `q = m, m + 1, ...` in `nb` blocks of `512`; the stop test is also applied to
 the first value of each block, so the evaluation never nests deeper than a block plus the number
@@ -818,7 +760,7 @@ theorem lpB_sound (e : Bool) (k N D : ℕ) (f : ℕ → Bool) (m nb : ℕ) (hm :
       Bool.and_eq_true] at h
     by_cases hin : x ≤ m + 512 * (nb - 1 - n) + 511
     · exact blk_sound k N D f (m + 512 * (nb - 1 - n) + 511) 512 h.1 (by omega) x (by omega) hin hx
-    · exact ih (by omega) h.2 x (by omega) hcap hx
+    · grind
 
 /-- Candidate part `q`: recurse if it is coprime to `P` and passes the valuation rule. -/
 def cand (ih : ℕ → ℕ → ℕ → ℕ → Bool) (P N D q : ℕ) : Bool :=
@@ -854,9 +796,7 @@ theorem glA_ok (F k : ℕ) (ih : ℕ → ℕ → ℕ → ℕ → Bool) (P m N D 
   obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := Nat.exists_eq_succ_of_ne_zero hj
   have hp1 : 1 ≤ p := (hus p hpL).one_lt.le
   have hx' : x = p * p ^ i := by rw [hxj, pow_succ']
-  have hbound' : N * (p * p ^ i) ^ k ≤ (p * p ^ i + 1) ^ k * D := by
-    rw [← hx']
-    exact hbound
+  have hbound' : N * (p * p ^ i) ^ k ≤ (p * p ^ i + 1) ^ k * D := by grind
   have hcf := gl_sound k N D p _ hp1 F p (h p hpL) hp1 i hbound'
   rw [← hx'] at hcf
   simp only [Nat.ble_eq_true_of_le hxm, cond_true] at hcf
@@ -907,15 +847,9 @@ theorem mlA_ok (F k : ℕ) (ih : ℕ → ℕ → ℕ → ℕ → Bool) (P m N D 
     rw [← hpj]
     exact Nat.mod_eq_zero_of_dvd (pow_dvd_log p j c hp hpc)
   obtain ⟨t, ht⟩ := hcx
-  have ht0 : 0 < t := by
-    rcases Nat.eq_zero_or_pos t with h0 | h0
-    · rw [h0, mul_zero] at ht
-      omega
-    · exact h0
+  have ht0 : 0 < t := by grind
   unfold mlA at h
-  have hbound' : N * (c * t) ^ k ≤ (c * t + 1) ^ k * D := by
-    rw [← ht]
-    exact hbound
+  have hbound' : N * (c * t) ^ k ≤ (c * t + 1) ^ k * D := by grind
   have hf := lpcT_sound k N D c _ F hc0 F h le_rfl t (by omega) hbound'
   rw [← ht] at hf
   simp only [Nat.ble_eq_true_of_le hxm, hmod, Nat.beq_refl, Bool.and_self, cond_true] at hf
@@ -965,9 +899,7 @@ theorem smA_ok (F k : ℕ) (ih : ℕ → ℕ → ℕ → ℕ → Bool) (P m N D 
       · exact hus b h1
       · exact (units_spec _ b h1).1
   have h2 : 2 ∣ x + 1 := by omega
-  have hbnd : N * (x + 1 - 1) ^ k ≤ (x + 1) ^ k * D := by
-    rw [Nat.add_sub_cancel]
-    exact hbound
+  have hbnd : N * (x + 1 - 1) ^ k ≤ (x + 1) ^ k * D := by grind
   have hf := sm_sound F k N D _ _ 2 (x + 1) h hbs le_rfl h2 (by omega)
     (fun π hπ hd => hpr π hπ (hd.trans (Nat.div_dvd_of_dvd h2))) hbnd
   simp only [Nat.add_sub_cancel, Nat.ble_eq_true_of_le hxm, ppf_sound x hxpp,
@@ -1029,12 +961,10 @@ theorem node_sound (F : ℕ) (e : Bool) (nb k : ℕ) (ih : ℕ → ℕ → ℕ �
           ih (P * x) (x + 1) (N * x) (D * (x + 1)) = true := fun hp =>
         plA_ok e nb k ih P m N D _ 1 hp hm hus x hcap hxpp hxm hbound hc1 hval
       cases hb1 : Nat.beq ((units (D / Nat.gcd D N)).length + 1) k
-      · rw [hb1, cond_false] at h
-        exact hplain h
+      · grind
       · rw [hb1, cond_true] at h
         cases hs : smok N D
-        · rw [hs, cond_false] at h
-          exact hplain h
+        · grind
         · rw [hs, cond_true, Bool.and_eq_true] at h
           by_cases hx : ∃ p ∈ units (D / Nat.gcd D N), p ∣ x
           · obtain ⟨p, hpL, hpx⟩ := hx
@@ -1053,14 +983,7 @@ theorem node_sound (F : ℕ) (e : Bool) (nb k : ℕ) (ih : ℕ → ℕ → ℕ �
               Nat.div_mul_cancel (Nat.gcd_dvd_right D N)
             have e1 : Nat.gcd D N *
                 ((∏ y ∈ S.erase x, (1 + y)) * (D / Nat.gcd D N) * (x + 1)) =
-                Nat.gcd D N * (N / Nat.gcd D N * x * ∏ y ∈ S.erase x, y) := by
-              calc Nat.gcd D N * ((∏ y ∈ S.erase x, (1 + y)) * (D / Nat.gcd D N) * (x + 1))
-                  = (∏ y ∈ S.erase x, (1 + y)) *
-                      ((D / Nat.gcd D N * Nat.gcd D N) * (x + 1)) := by ring
-                _ = (∏ y ∈ S.erase x, (1 + y)) * (D * (x + 1)) := by rw [hDg]
-                _ = (N * x) * ∏ y ∈ S.erase x, y := heq'
-                _ = ((N / Nat.gcd D N * Nat.gcd D N) * x) * ∏ y ∈ S.erase x, y := by rw [hNg]
-                _ = Nat.gcd D N * (N / Nat.gcd D N * x * ∏ y ∈ S.erase x, y) := by ring
+                Nat.gcd D N * (N / Nat.gcd D N * x * ∏ y ∈ S.erase x, y) := by grind
             have e2 := Nat.eq_of_mul_eq_mul_left hg e1
             have e3 : x + 1 ∣ x * (N / Nat.gcd D N * ∏ y ∈ S.erase x, y) := by
               have e3' := Dvd.intro_left _ e2
@@ -1074,9 +997,8 @@ theorem node_sound (F : ℕ) (e : Bool) (nb k : ℕ) (ih : ℕ → ℕ → ℕ �
               hcop.dvd_of_dvd_mul_left e3
             rcases (hπ.dvd_mul).mp (hπx.trans e4) with h5 | h5
             · rcases smok_spec N D hs π hπ h5 with h6 | h6
-              · rw [h6]
-                exact List.mem_cons_self
-              · exact List.mem_cons_of_mem _ (List.mem_append_right _ h6)
+              · grind
+              · grind
             · obtain ⟨y, hy, hπy⟩ := (Prime.dvd_finset_prod_iff hπ.prime _).mp h5
               obtain ⟨p, hpL, j, hyj⟩ := hothers y hy
               rw [hyj] at hπy
@@ -1147,7 +1069,6 @@ theorem ratio_le (S : Finset ℕ) (x : ℕ) (hx : ∀ y ∈ S, x ≤ y) :
     _ = (1 + x) ^ S.card * ∏ y ∈ S, y := by
         rw [Finset.prod_mul_distrib, Finset.prod_const]
 
-
 /-- One level of the search is sound, whatever function `g` makes the recursive calls, as long
 as `g` is sound. With `e = true` only the solutions with a part below `m + 512 * nb` are covered. -/
 theorem step_sound (X F : ℕ) (e : Bool) (nb r : ℕ) (g : ℕ → ℕ → ℕ → ℕ → Bool)
@@ -1198,8 +1119,7 @@ theorem step_sound (X F : ℕ) (e : Bool) (nb r : ℕ) (g : ℕ → ℕ → ℕ 
       rw [hc, Nat.mul_mod] at hoddprod
       rcases Nat.mod_two_eq_zero_or_one (D * 2 ^ (r + 1) / Nat.gcd (D * 2 ^ (r + 1)) N) with
         h0 | h1
-      · rw [h0] at hoddprod
-        simp at hoddprod
+      · grind
       · exact h1
     have hbV : Nat.beq (D * 2 ^ (r + 1) / Nat.gcd (D * 2 ^ (r + 1)) N % 2) 0 = false := by
       rw [hVodd]
@@ -1211,9 +1131,7 @@ theorem step_sound (X F : ℕ) (e : Bool) (nb r : ℕ) (g : ℕ → ℕ → ℕ 
       Finset.mul_prod_erase S (fun y => 1 + y) hxS
     have hsplit2 : x * ∏ y ∈ S.erase x, y = ∏ y ∈ S, y :=
       Finset.mul_prod_erase S (fun y => y) hxS
-    have hcardE : (S.erase x).card = r := by
-      rw [Finset.card_erase_of_mem hxS, hcard]
-      omega
+    have hcardE : (S.erase x).card = r := by grind
     have hxm : m ≤ x := hmS x hxS
     rcases Nat.eq_zero_or_pos r with hr0 | hrpos
     · subst hr0
@@ -1240,13 +1158,7 @@ theorem step_sound (X F : ℕ) (e : Bool) (nb r : ℕ) (g : ℕ → ℕ → ℕ 
           _ = (x + 1) ^ (r + 1) * D * ∏ y ∈ S, y := by ring
       have hc1 : Nat.gcd x P = 1 := hcopP x hxS
       have heq' : (∏ y ∈ S.erase x, (1 + y)) * (D * (x + 1)) =
-          (N * x) * ∏ y ∈ S.erase x, y := by
-        have h' := heq
-        rw [← hsplit1, ← hsplit2] at h'
-        calc (∏ y ∈ S.erase x, (1 + y)) * (D * (x + 1))
-            = (1 + x) * (∏ y ∈ S.erase x, (1 + y)) * D := by ring
-          _ = N * (x * ∏ y ∈ S.erase x, y) := h'
-          _ = (N * x) * ∏ y ∈ S.erase x, y := by ring
+          (N * x) * ∏ y ∈ S.erase x, y := by grind
       have hcopE : Nat.Coprime (∏ y ∈ S.erase x, y) (P * x) :=
         Nat.coprime_prod_left_iff.mpr (fun y hy =>
           Nat.Coprime.mul_right (hcopP y (Finset.mem_of_mem_erase hy))
@@ -1322,9 +1234,7 @@ theorem range_good (X F nb r : ℕ) (g : ℕ → ℕ → ℕ → ℕ → Bool)
   by_cases hc : ∃ x ∈ S, x < m + 512 * nb
   · exact step_sound X F true nb r g hg P m N D h hD hm S hcard hmS hodd hcopP hpair hpp heq
       (fun _ => hc)
-  · exact hnext hD (by omega) S hcard (fun x hx => by
-      by_contra hlt
-      exact hc ⟨x, hx, by omega⟩) hodd hcopP hpair hpp heq
+  · grind
 
 /-- The recursive call with a list of states that are proved separately. -/
 def ihT (X F r : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) (P m N D : ℕ) : Bool :=
@@ -1349,260 +1259,213 @@ theorem ihT_good (X F r : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ))
       Nat.eq_of_beq_eq_true h4] at hg
     exact hg
 
-
 theorem hL_nil (X r : ℕ) :
     ∀ st ∈ ([] : List (ℕ × ℕ × ℕ × ℕ)), Good X r st.1 st.2.1 st.2.2.1 st.2.2.2 :=
   fun _ h => by simp at h
 
 theorem hL_cons (X r P m N D : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) (h1 : Good X r P m N D)
     (h2 : ∀ st ∈ L, Good X r st.1 st.2.1 st.2.2.1 st.2.2.2) :
-    ∀ st ∈ (P, m, N, D) :: L, Good X r st.1 st.2.1 st.2.2.1 st.2.2.2 := by
-  intro st hst
-  rcases List.mem_cons.mp hst with rfl | h
-  · exact h1
-  · exact h2 st h
+    ∀ st ∈ (P, m, N, D) :: L, Good X r st.1 st.2.1 st.2.2.1 st.2.2.2 := by grind
 
-set_option maxHeartbeats 0 in
 theorem tab5 : ∀ k < 7, srch 87360 100000 k 32 3 64 33 = true := by
   decide +kernel
 
 theorem good5 : ∀ k < 7, Good 87360 k 32 3 64 33 :=
   fun k hk => srch_good 87360 100000 k 32 3 64 33 (tab5 k hk)
 
-set_option maxHeartbeats 0 in
 theorem tab6 : ∀ k < 8, srch 87360 100000 k 64 3 128 65 = true := by
   decide +kernel
 
 theorem good6 : ∀ k < 8, Good 87360 k 64 3 128 65 :=
   fun k hk => srch_good 87360 100000 k 64 3 128 65 (tab6 k hk)
 
-set_option maxHeartbeats 0 in
 theorem tab7 : ∀ k < 9, srch 87360 100000 k 128 3 256 129 = true := by
   decide +kernel
 
 theorem good7 : ∀ k < 9, Good 87360 k 128 3 256 129 :=
   fun k hk => srch_good 87360 100000 k 128 3 256 129 (tab7 k hk)
 
-set_option maxHeartbeats 0 in
 theorem tab8 : ∀ k < 10, srch 87360 100000 k 256 3 512 257 = true := by
   decide +kernel
 
 theorem good8 : ∀ k < 10, Good 87360 k 256 3 512 257 :=
   fun k hk => srch_good 87360 100000 k 256 3 512 257 (tab8 k hk)
 
-set_option maxHeartbeats 0 in
 theorem tab9 : ∀ k < 11, srch 87360 100000 k 512 3 1024 513 = true := by
   decide +kernel
 
 theorem good9 : ∀ k < 11, Good 87360 k 512 3 1024 513 :=
   fun k hk => srch_good 87360 100000 k 512 3 1024 513 (tab9 k hk)
 
-set_option maxHeartbeats 0 in
 theorem tab10 : ∀ k < 12, srch 87360 100000 k 1024 3 2048 1025 = true := by
   decide +kernel
 
 theorem good10 : ∀ k < 12, Good 87360 k 1024 3 2048 1025 :=
   fun k hk => srch_good 87360 100000 k 1024 3 2048 1025 (tab10 k hk)
 
-set_option maxHeartbeats 0 in
 theorem good11 : ∀ k < 13, Good 87360 k 2048 3 4096 2049 := by
   intro k hk
   interval_cases k <;> exact srch_good 87360 100000 _ 2048 3 4096 2049 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem g12_11 : Good 87360 6 61440 6 122880 98328 :=
   srch_good 87360 100000 6 61440 6 122880 98328 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem g12_12 : Good 87360 6 86016 8 172032 131104 :=
   srch_good 87360 100000 6 86016 8 172032 131104 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem cg12_10 : body 87360 100000 false 100000 6 (ihT 87360 100000 6 [(61440, 6, 122880, 98328), (86016, 8, 172032, 131104)]) 12288 4 24576 16388 = true := by
   decide +kernel
 
 theorem g12_10 : Good 87360 7 12288 4 24576 16388 :=
   node_good 87360 100000 6 _ (ihT_good 87360 100000 6 _ (hL_cons 87360 6 _ _ _ _ _ g12_11 (hL_cons 87360 6 _ _ _ _ _ g12_12 (hL_nil 87360 6)))) 12288 4 24576 16388 cg12_10
 
-set_option maxHeartbeats 0 in
 theorem g12_13 : Good 87360 7 20480 6 40960 24582 :=
   srch_good 87360 100000 7 20480 6 40960 24582 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem cg12_9 : body 87360 100000 false 100000 7 (ihT 87360 100000 7 [(12288, 4, 24576, 16388), (20480, 6, 40960, 24582)]) 4096 3 8192 4097 = true := by
   decide +kernel
 
 theorem g12_9 : Good 87360 8 4096 3 8192 4097 :=
   node_good 87360 100000 7 _ (ihT_good 87360 100000 7 _ (hL_cons 87360 7 _ _ _ _ _ g12_10 (hL_cons 87360 7 _ _ _ _ _ g12_13 (hL_nil 87360 7)))) 4096 3 8192 4097 cg12_9
 
-set_option maxHeartbeats 0 in
 theorem cg12_19_2 : body 87360 100000 false 100000 3 (ihT 87360 100000 3 []) 374599680 7236 749199360 748866048 = true := by
   decide +kernel
 
 theorem g12_19_2 : Good 87360 4 374599680 7236 749199360 748866048 :=
   node_good 87360 100000 3 _ (ihT_good 87360 100000 3 _ (hL_nil 87360 3)) 374599680 7236 749199360 748866048 cg12_19_2
 
-set_option maxHeartbeats 0 in
 theorem cg12_19_1 : body 87360 100000 true 6 3 (ihT 87360 100000 3 []) 374599680 4164 749199360 748866048 = true := by
   decide +kernel
 
 theorem g12_19_1 : Good 87360 4 374599680 4164 749199360 748866048 :=
   range_good 87360 100000 6 3 _ (ihT_good 87360 100000 3 _ (hL_nil 87360 3)) 374599680 4164 749199360 748866048 cg12_19_1 g12_19_2
 
-set_option maxHeartbeats 0 in
 theorem cg12_19 : body 87360 100000 true 8 3 (ihT 87360 100000 3 []) 374599680 68 749199360 748866048 = true := by
   decide +kernel
 
 theorem g12_19 : Good 87360 4 374599680 68 749199360 748866048 :=
   range_good 87360 100000 8 3 _ (ihT_good 87360 100000 3 _ (hL_nil 87360 3)) 374599680 68 749199360 748866048 cg12_19 g12_19_1
 
-set_option maxHeartbeats 0 in
 theorem g12_20 : Good 87360 4 609423360 110 1218846720 1211400960 :=
   srch_good 87360 100000 4 609423360 110 1218846720 1211400960 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem cg12_18 : body 87360 100000 false 100000 4 (ihT 87360 100000 4 [(374599680, 68, 749199360, 748866048), (609423360, 110, 1218846720, 1211400960)]) 5591040 14 11182080 11012736 = true := by
   decide +kernel
 
 theorem g12_18 : Good 87360 5 5591040 14 11182080 11012736 :=
   node_good 87360 100000 4 _ (ihT_good 87360 100000 4 _ (hL_cons 87360 4 _ _ _ _ _ g12_19 (hL_cons 87360 4 _ _ _ _ _ g12_20 (hL_nil 87360 4)))) 5591040 14 11182080 11012736 cg12_18
 
-set_option maxHeartbeats 0 in
 theorem g12_21 : Good 87360 5 8171520 20 16343040 15732480 :=
   srch_good 87360 100000 5 8171520 20 16343040 15732480 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem cg12_17 : body 87360 100000 false 100000 5 (ihT 87360 100000 5 [(5591040, 14, 11182080, 11012736), (8171520, 20, 16343040, 15732480)]) 430080 8 860160 786624 = true := by
   decide +kernel
 
 theorem g12_17 : Good 87360 6 430080 8 860160 786624 :=
   node_good 87360 100000 5 _ (ihT_good 87360 100000 5 _ (hL_cons 87360 5 _ _ _ _ _ g12_18 (hL_cons 87360 5 _ _ _ _ _ g12_21 (hL_nil 87360 5)))) 430080 8 860160 786624 cg12_17
 
-set_option maxHeartbeats 0 in
 theorem cg12_16 : body 87360 100000 false 100000 6 (ihT 87360 100000 6 [(430080, 8, 860160, 786624)]) 61440 6 122880 98328 = true := by
   decide +kernel
 
 theorem g12_16 : Good 87360 7 61440 6 122880 98328 :=
   node_good 87360 100000 6 _ (ihT_good 87360 100000 6 _ (hL_cons 87360 6 _ _ _ _ _ g12_17 (hL_nil 87360 6))) 61440 6 122880 98328 cg12_16
 
-set_option maxHeartbeats 0 in
 theorem cg12_15 : body 87360 100000 false 100000 7 (ihT 87360 100000 7 [(61440, 6, 122880, 98328)]) 12288 4 24576 16388 = true := by
   decide +kernel
 
 theorem g12_15 : Good 87360 8 12288 4 24576 16388 :=
   node_good 87360 100000 7 _ (ihT_good 87360 100000 7 _ (hL_cons 87360 7 _ _ _ _ _ g12_16 (hL_nil 87360 7))) 12288 4 24576 16388 cg12_15
 
-set_option maxHeartbeats 0 in
 theorem cg12_14 : body 87360 100000 false 100000 8 (ihT 87360 100000 8 [(12288, 4, 24576, 16388)]) 4096 3 8192 4097 = true := by
   decide +kernel
 
 theorem g12_14 : Good 87360 9 4096 3 8192 4097 :=
   node_good 87360 100000 8 _ (ihT_good 87360 100000 8 _ (hL_cons 87360 8 _ _ _ _ _ g12_15 (hL_nil 87360 8))) 4096 3 8192 4097 cg12_14
 
-set_option maxHeartbeats 0 in
 theorem cg12_27_1 : body 87360 100000 false 100000 4 (ihT 87360 100000 4 []) 408145920 2122 816291840 814942464 = true := by
   decide +kernel
 
 theorem g12_27_1 : Good 87360 5 408145920 2122 816291840 814942464 :=
   node_good 87360 100000 4 _ (ihT_good 87360 100000 4 _ (hL_nil 87360 4)) 408145920 2122 816291840 814942464 cg12_27_1
 
-set_option maxHeartbeats 0 in
 theorem cg12_27 : body 87360 100000 true 4 4 (ihT 87360 100000 4 []) 408145920 74 816291840 814942464 = true := by
   decide +kernel
 
 theorem g12_27 : Good 87360 5 408145920 74 816291840 814942464 :=
   range_good 87360 100000 4 4 _ (ihT_good 87360 100000 4 _ (hL_nil 87360 4)) 408145920 74 816291840 814942464 cg12_27 g12_27_1
 
-set_option maxHeartbeats 0 in
 theorem g12_29 : Good 87360 4 146871029760 242 293742059520 293159032320 :=
   srch_good 87360 100000 4 146871029760 242 293742059520 293159032320 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem cg12_28 : body 87360 100000 false 100000 4 (ihT 87360 100000 4 [(146871029760, 242, 293742059520, 293159032320)]) 609423360 110 1218846720 1211400960 = true := by
   decide +kernel
 
 theorem g12_28 : Good 87360 5 609423360 110 1218846720 1211400960 :=
   node_good 87360 100000 4 _ (ihT_good 87360 100000 4 _ (hL_cons 87360 4 _ _ _ _ _ g12_29 (hL_nil 87360 4))) 609423360 110 1218846720 1211400960 cg12_28
 
-set_option maxHeartbeats 0 in
 theorem g12_31 : Good 87360 4 163040317440 242 326080634880 325140017664 :=
   srch_good 87360 100000 4 163040317440 242 326080634880 325140017664 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem cg12_30 : body 87360 100000 false 100000 4 (ihT 87360 100000 4 [(163040317440, 242, 326080634880, 325140017664)]) 676515840 122 1353031680 1343553792 = true := by
   decide +kernel
 
 theorem g12_30 : Good 87360 5 676515840 122 1353031680 1343553792 :=
   node_good 87360 100000 4 _ (ihT_good 87360 100000 4 _ (hL_cons 87360 4 _ _ _ _ _ g12_31 (hL_nil 87360 4))) 676515840 122 1353031680 1343553792 cg12_30
 
-set_option maxHeartbeats 0 in
 theorem g12_32 : Good 87360 5 877793280 158 1755586560 1740012288 :=
   srch_good 87360 100000 5 877793280 158 1755586560 1740012288 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem g12_33 : Good 87360 5 1079070720 194 2158141440 2136470784 :=
   srch_good 87360 100000 5 1079070720 194 2158141440 2136470784 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem g12_34 : Good 87360 5 1347440640 242 2694881280 2665082112 :=
   srch_good 87360 100000 5 1347440640 242 2694881280 2665082112 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem g12_35 : Good 87360 5 1615810560 290 3231621120 3193693440 :=
   srch_good 87360 100000 5 1615810560 290 3231621120 3193693440 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem cg12_26 : body 87360 100000 false 100000 5 (ihT 87360 100000 5 [(408145920, 74, 816291840, 814942464), (609423360, 110, 1218846720, 1211400960), (676515840, 122, 1353031680, 1343553792), (877793280, 158, 1755586560, 1740012288), (1079070720, 194, 2158141440, 2136470784), (1347440640, 242, 2694881280, 2665082112), (1615810560, 290, 3231621120, 3193693440)]) 5591040 14 11182080 11012736 = true := by
   decide +kernel
 
 theorem g12_26 : Good 87360 6 5591040 14 11182080 11012736 :=
   node_good 87360 100000 5 _ (ihT_good 87360 100000 5 _ (hL_cons 87360 5 _ _ _ _ _ g12_27 (hL_cons 87360 5 _ _ _ _ _ g12_28 (hL_cons 87360 5 _ _ _ _ _ g12_30 (hL_cons 87360 5 _ _ _ _ _ g12_32 (hL_cons 87360 5 _ _ _ _ _ g12_33 (hL_cons 87360 5 _ _ _ _ _ g12_34 (hL_cons 87360 5 _ _ _ _ _ g12_35 (hL_nil 87360 5))))))))) 5591040 14 11182080 11012736 cg12_26
 
-set_option maxHeartbeats 0 in
 theorem cg12_25 : body 87360 100000 false 100000 6 (ihT 87360 100000 6 [(5591040, 14, 11182080, 11012736)]) 430080 8 860160 786624 = true := by
   decide +kernel
 
 theorem g12_25 : Good 87360 7 430080 8 860160 786624 :=
   node_good 87360 100000 6 _ (ihT_good 87360 100000 6 _ (hL_cons 87360 6 _ _ _ _ _ g12_26 (hL_nil 87360 6))) 430080 8 860160 786624 cg12_25
 
-set_option maxHeartbeats 0 in
 theorem cg12_24 : body 87360 100000 false 100000 7 (ihT 87360 100000 7 [(430080, 8, 860160, 786624)]) 61440 6 122880 98328 = true := by
   decide +kernel
 
 theorem g12_24 : Good 87360 8 61440 6 122880 98328 :=
   node_good 87360 100000 7 _ (ihT_good 87360 100000 7 _ (hL_cons 87360 7 _ _ _ _ _ g12_25 (hL_nil 87360 7))) 61440 6 122880 98328 cg12_24
 
-set_option maxHeartbeats 0 in
 theorem cg12_23 : body 87360 100000 false 100000 8 (ihT 87360 100000 8 [(61440, 6, 122880, 98328)]) 12288 4 24576 16388 = true := by
   decide +kernel
 
 theorem g12_23 : Good 87360 9 12288 4 24576 16388 :=
   node_good 87360 100000 8 _ (ihT_good 87360 100000 8 _ (hL_cons 87360 8 _ _ _ _ _ g12_24 (hL_nil 87360 8))) 12288 4 24576 16388 cg12_23
 
-set_option maxHeartbeats 0 in
 theorem g12_36 : Good 87360 9 20480 6 40960 24582 :=
   srch_good 87360 100000 9 20480 6 40960 24582 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem cg12_22 : body 87360 100000 false 100000 9 (ihT 87360 100000 9 [(12288, 4, 24576, 16388), (20480, 6, 40960, 24582)]) 4096 3 8192 4097 = true := by
   decide +kernel
 
 theorem g12_22 : Good 87360 10 4096 3 8192 4097 :=
   node_good 87360 100000 9 _ (ihT_good 87360 100000 9 _ (hL_cons 87360 9 _ _ _ _ _ g12_23 (hL_cons 87360 9 _ _ _ _ _ g12_36 (hL_nil 87360 9)))) 4096 3 8192 4097 cg12_22
 
-set_option maxHeartbeats 0 in
 theorem g12_37 : Good 87360 11 4096 3 8192 4097 :=
   srch_good 87360 100000 11 4096 3 8192 4097 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem g12_38 : Good 87360 12 4096 3 8192 4097 :=
   srch_good 87360 100000 12 4096 3 8192 4097 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem g12_39 : Good 87360 13 4096 3 8192 4097 :=
   srch_good 87360 100000 13 4096 3 8192 4097 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
 theorem g12_1_8 : ∀ k < 8, Good 87360 k 4096 3 8192 4097 := by
   intro k hk
   interval_cases k <;> exact srch_good 87360 100000 _ 4096 3 8192 4097 (by decide +kernel)
@@ -1619,7 +1482,6 @@ theorem good12 : ∀ k < 14, Good 87360 k 4096 3 8192 4097 := by
     · exact g12_38
     · exact g12_39
 
-set_option maxHeartbeats 0 in
 theorem good13 : ∀ k < 15, Good 87360 k 8192 3 16384 8193 := by
   intro k hk
   interval_cases k <;> exact srch_good 87360 100000 _ 8192 3 16384 8193 (by decide +kernel)
@@ -1786,7 +1648,6 @@ theorem classify (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (ha : n.factoriza
       hQpair hQpp heqQ
     rw [hQ2, hf2, hself] at hres
     exact hres
-
 
 end OMA.W9Exp3
 
