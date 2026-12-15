@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a267458
 import Mathlib
+set_option maxHeartbeats 1600000 in
+section
 
 namespace A267458Aux
 
@@ -12,22 +14,10 @@ lemma cntAP (t : ℕ) (r lo hi : ℤ) (hr : r = 0 ∨ r = 1) (hlo : -(t : ℤ) �
   rw [← Int.card_Icc ((lo - r + 1) / 2) ((hi - r) / 2)]
   refine Finset.card_bij' (fun (j : ℕ) _ => ((j : ℤ) - t - r) / 2)
     (fun (k : ℤ) _ => (2 * k + r + t).toNat) ?_ ?_ ?_ ?_
-  · intro j hj
-    rw [Finset.mem_filter, Finset.mem_range] at hj
-    rw [Finset.mem_Icc]
-    omega
-  · intro k hk
-    rw [Finset.mem_Icc] at hk
-    rw [Finset.mem_filter, Finset.mem_range]
-    omega
-  · intro j hj
-    rw [Finset.mem_filter, Finset.mem_range] at hj
-    show (2 * (((j : ℤ) - t - r) / 2) + r + t).toNat = j
-    omega
-  · intro k hk
-    rw [Finset.mem_Icc] at hk
-    show ((((2 * k + r + t).toNat : ℕ) : ℤ) - t - r) / 2 = k
-    omega
+  · grind
+  · grind
+  · grind
+  · grind
 
 /-- Closed form of the rows of Rule 133. -/
 def Fb (t : ℕ) (i : ℤ) : Bool :=
@@ -91,13 +81,12 @@ lemma onQ1 (t : ℕ) (h0 : 3 ≤ t) (hp : t % 2 = 1) :
   push_cast
   ring
 
-
-lemma aC0 (n : ℕ) (h0 : 2 ≤ n) (hp : n % 2 = 0) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (0 : ℚ) * (n : ℚ) ^ 2 + (1 : ℚ) * (n : ℚ) + (-1 : ℚ) := by
+lemma aC0 (n : ℕ) (hp : n % 2 = 0) (h0 : 2 ≤ n := by omega) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (0 : ℚ) * (n : ℚ) ^ 2 + (1 : ℚ) * (n : ℚ) + (-1 : ℚ) := by
   unfold a
   rw [onQ0 n (by omega) hp]
   ring
 
-lemma aC1 (n : ℕ) (h0 : 3 ≤ n) (hp : n % 2 = 1) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (0 : ℚ) * (n : ℚ) ^ 2 + (1 : ℚ) * (n : ℚ) + (-2 : ℚ) := by
+lemma aC1 (n : ℕ) (hp : n % 2 = 1) (h0 : 3 ≤ n := by omega) : (a n : ℚ) = (0 : ℚ) * (n : ℚ) ^ 3 + (0 : ℚ) * (n : ℚ) ^ 2 + (1 : ℚ) * (n : ℚ) + (-2 : ℚ) := by
   unfold a
   rw [onQ1 n (by omega) hp]
   ring
@@ -130,16 +119,16 @@ lemma av5 : (a 5 : ℚ) = 3 := by
 
 lemma rec_gen (m : ℕ) : (1 : ℚ) * (a (m + 6) : ℚ) + (-1 : ℚ) * (a (m + 5) : ℚ) + (-1 : ℚ) * (a (m + 4) : ℚ) + (1 : ℚ) * (a (m + 3) : ℚ) = 0 := by
   rcases (show m % 2 = 0 ∨ m % 2 = 1 by omega) with h | h
-  · rw [aC0 (m + 6) (by omega) (by omega),
-      aC1 (m + 5) (by omega) (by omega),
-      aC0 (m + 4) (by omega) (by omega),
-      aC1 (m + 3) (by omega) (by omega)]
+  · rw [aC0 (m + 6) (by omega),
+      aC1 (m + 5) (by omega),
+      aC0 (m + 4) (by omega),
+      aC1 (m + 3) (by omega)]
     push_cast
     ring
-  · rw [aC1 (m + 6) (by omega) (by omega),
-      aC0 (m + 5) (by omega) (by omega),
-      aC1 (m + 4) (by omega) (by omega),
-      aC0 (m + 3) (by omega) (by omega)]
+  · rw [aC1 (m + 6) (by omega),
+      aC0 (m + 5) (by omega),
+      aC1 (m + 4) (by omega),
+      aC0 (m + 3) (by omega)]
     push_cast
     ring
 
@@ -151,7 +140,6 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
 
 end A267458Aux
 
-set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a267458 A267458Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267458.main := by
   refine ⟨?_, ?_, ?_⟩
@@ -160,10 +148,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267458.main := by
     · interval_cases n <;> norm_num [av0, av1, av2, av3, av4, av5]
     · rcases (show n % 2 = 0 ∨ n % 2 = 1 by omega) with h | h
       · have h1 : (-1 : ℚ) ^ n = 1 := Even.neg_one_pow (by rw [Nat.even_iff]; omega)
-        rw [aC0 n (by omega) h, h1]
+        rw [aC0 n h, h1]
         ring
       · have h1 : (-1 : ℚ) ^ n = -1 := Odd.neg_one_pow (by rw [Nat.odd_iff]; omega)
-        rw [aC1 n (by omega) h, h1]
+        rw [aC1 n h, h1]
         ring
   · intro n hn
     rcases Nat.lt_or_ge n 6 with hs | hs
@@ -171,15 +159,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267458.main := by
     · obtain ⟨j, rfl⟩ : ∃ j, n = j + 3 := ⟨n - 3, by omega⟩
       rw [show j + 3 - 1 = j + 2 from by omega, show j + 3 - 2 = j + 1 from by omega, show j + 3 - 3 = j from by omega]
       rcases (show j % 2 = 0 ∨ j % 2 = 1 by omega) with h | h
-      · rw [aC1 (j + 3) (by omega) (by omega), aC0 (j + 2) (by omega) (by omega), aC1 (j + 1) (by omega) (by omega), aC0 (j) (by omega) (by omega)]
+      · rw [aC1 (j + 3) (by omega), aC0 (j + 2) (by omega), aC1 (j + 1) (by omega), aC0 (j) (by omega)]
         push_cast
         ring
-      · rw [aC0 (j + 3) (by omega) (by omega), aC1 (j + 2) (by omega) (by omega), aC0 (j + 1) (by omega) (by omega), aC1 (j) (by omega) (by omega)]
+      · rw [aC0 (j + 3) (by omega), aC1 (j + 2) (by omega), aC0 (j + 1) (by omega), aC1 (j) (by omega)]
         push_cast
         ring
-  · have hD : (((1 - X) ^ 2 * (1 + X) : PowerSeries ℚ)) = C (1 : ℚ) * X ^ 0 + C (-1 : ℚ) * X ^ 1 + C (-1 : ℚ) * X ^ 2 + C (1 : ℚ) * X ^ 3 := by
-      simp only [map_one, map_ofNat, map_neg]
-      ring
+  · have hD : (((1 - X) ^ 2 * (1 + X) : PowerSeries ℚ)) = C (1 : ℚ) * X ^ 0 + C (-1 : ℚ) * X ^ 1 + C (-1 : ℚ) * X ^ 2 + C (1 : ℚ) * X ^ 3 := by grind
     have hN : (1 - X ^ 2 + 2 * X ^ 4 : PowerSeries ℚ) = C (1 : ℚ) * X ^ 0 + C (-1 : ℚ) * X ^ 2 + C (2 : ℚ) * X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]
       ring

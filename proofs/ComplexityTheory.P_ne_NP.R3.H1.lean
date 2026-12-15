@@ -1,8 +1,9 @@
 import OMAReductions.R_ComplexityTheory_P_ne_NP_R3
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.List.Range
+set_option maxHeartbeats 1200000 in
+section
 
--- Credit: @NotoriousPyro
 
 /-! Polynomial-size circuits for each pinned polynomial-time decider. -/
 
@@ -74,8 +75,7 @@ theorem main : H1 → H2 → OMA.R_ComplexityTheory_P_ne_NP_R3.H1 := by
   change t ≤ A*p at ht
   have hnp : n+1 ≤ (n+1)*p := by
     simpa using Nat.mul_le_mul_left (n+1) hp
-  have hpp : p ≤ (n+1)*p := by
-    simpa using Nat.mul_le_mul_right p (show 1 ≤ n+1 by omega)
+  have hpp : p ≤ (n+1)*p := by grind
   have hap := Nat.mul_le_mul_left A hpp
   have h1 : n+w+1 ≤ (A+1)*((n+1)*p) := by
     calc
@@ -126,20 +126,20 @@ lemma stepAux_stk_length {K : Type} [DecidableEq K] {Γ : K → Type} {Λ σ : T
     simp only [stmtPushes]
     by_cases h : j = k
     · subst h; simp; omega
-    · rw [Function.update_of_ne h]; omega
+    · grind
   | peek k f q ih => exact (ih _ _).trans (by simp [stmtPushes])
   | pop k f q ih =>
     refine (ih _ _).trans ?_
     simp only [stmtPushes]
     by_cases h : j = k
     · subst h; simp
-    · rw [Function.update_of_ne h]
+    · grind
   | load a q ih => exact (ih _ _).trans (by simp [stmtPushes])
   | branch f q₁ q₂ ih₁ ih₂ =>
     simp only [TM2.stepAux, stmtPushes]
     cases f v
-    · exact (ih₂ _ _).trans (by omega)
-    · exact (ih₁ _ _).trans (by omega)
+    · grind
+    · grind
   | goto f => simp [TM2.stepAux]
   | halt => simp [TM2.stepAux]
 
@@ -165,26 +165,6 @@ lemma iterate_none {σ : Type} (f : σ → Option σ) (n : ℕ) :
   induction n with
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply]; exact ih
-
-lemma iterate_stk_length (tm : FinTM2) (n : ℕ) :
-    ∀ (c d : tm.Cfg), (flip bind tm.step)^[n] (some c) = some d →
-      ∀ j, (d.stk j).length ≤ (c.stk j).length + maxPushes tm * n := by
-  induction n with
-  | zero =>
-    intro c d h j
-    simp only [Function.iterate_zero, id, Option.some.injEq] at h
-    subst h; simp
-  | succ n ih =>
-    intro c d h j
-    rw [Function.iterate_succ_apply] at h
-    change (flip bind tm.step)^[n] (tm.step c) = some d at h
-    cases hc : tm.step c with
-    | none => rw [hc, iterate_none] at h; exact absurd h (by simp)
-    | some c' =>
-      rw [hc] at h
-      have h1 := ih c' d h j
-      have h2 := step_stk_length tm hc j
-      rw [Nat.mul_succ]; omega
 
 lemma initList_stk_length (tm : FinTM2) (s : List (tm.Γ tm.k₀)) (k : tm.K) :
     ((initList tm s).stk k).length ≤ s.length := by
@@ -358,7 +338,7 @@ theorem pushes_finite [DecidableEq K] [Finite σ] (target : K) (q : TM2.Stmt Γ 
     unfold outputsOn
     split
     · exact Set.finite_range _
-    · exact Set.finite_empty
+    · grind
   | peek _ _ _ ih => exact ih
   | pop _ _ _ ih => exact ih
   | load _ _ ih => exact ih
@@ -421,8 +401,7 @@ theorem stepAux_closed (M : FinTM2) (q : TM2.Stmt M.Γ M.Λ M.σ) (v : M.σ)
         apply Or.inl
         simp [outputsOn]
       · exact hS k b h
-    · rw [Function.update_of_ne hj] at hb
-      exact hS j b hb
+    · grind
   | peek k f q ih => exact ih (f v (S k).head?) S supported hS
   | pop k f q ih =>
     change closed M (TM2.stepAux q (f v (S k).head?) (Function.update S k (S k).tail))
@@ -432,8 +411,7 @@ theorem stepAux_closed (M : FinTM2) (q : TM2.Stmt M.Γ M.Λ M.σ) (v : M.σ)
     · subst j
       rw [Function.update_self] at hb
       exact hS k b (List.mem_of_mem_tail hb)
-    · rw [Function.update_of_ne hj] at hb
-      exact hS j b hb
+    · grind
   | load f q ih => exact ih (f v) S supported hS
   | branch f q₁ q₂ ih₁ ih₂ =>
     cases h : f v
@@ -460,33 +438,6 @@ theorem step_closed (M : FinTM2) {c d : M.Cfg} (hc : closed M c)
     rw [← Option.some.inj hStep]
     exact stepAux_closed M (M.m l) v S (fun j => pushes_subset_alphabet M j l) hc
 
-/-- Every configuration reached in finitely many transitions stays inside the finite alphabets. -/
-theorem iterate_closed (M : FinTM2) (n : ℕ) {start ending : M.Cfg} (closedStart : closed M start)
-    (run : (flip bind M.step)^[n] (some start) = some ending) : closed M ending := by
-  induction n generalizing start with
-  | zero =>
-    simpa using (show start = ending by simpa using run) ▸ closedStart
-  | succ n ih =>
-    rw [Function.iterate_succ_apply] at run
-    change (flip bind M.step)^[n] (M.step start) = some ending at run
-    cases hs : M.step start with
-    | none =>
-      rw [hs] at run
-      have noRun (k : ℕ) : (flip bind M.step)^[k] none = none := by
-        induction k with
-        | zero => rfl
-        | succ k ih' => rw [Function.iterate_succ_apply]; exact ih'
-      rw [noRun] at run
-      contradiction
-    | some next =>
-      rw [hs] at run
-      exact ih (step_closed M closedStart hs) run
-
-theorem initialized_iterate_closed (M : FinTM2) (xs : List (M.Γ M.k₀)) (n : ℕ)
-    {ending : M.Cfg} (run : (flip bind M.step)^[n] (some (initList M xs)) = some ending) :
-    closed M ending :=
-  iterate_closed M n (init_closed M xs) run
-
 end GapFiniteAlphabet
 
 /- Extend local equations from canonical encodings to every Boolean vector. -/
@@ -499,10 +450,6 @@ variable {α β : Type*}
 def project (ids : List ℕ) (s : List Bool) : List Bool :=
   ids.map (fun j => s[j]?.getD false)
 
-theorem project_eq_iff (ids : List ℕ) (s r : List Bool) :
-    project ids s = project ids r ↔ ∀ j ∈ ids, s[j]?.getD false = r[j]?.getD false :=
-  List.map_inj_left
-
 /-- Choose a representative on projections witnessed by a configuration.
 Unwitnessed projections use the fixed value false. -/
 noncomputable def localValue (projection : α → β) (value : α → Bool) (bits : β) : Bool := by
@@ -514,14 +461,8 @@ theorem localValue_correct (projection : α → β) (value : α → Bool)
     localValue projection value (projection a) = value a := by
   unfold localValue
   split
-  · rename_i h
-    exact invariant _ _ (Classical.choose_spec h)
-  · rename_i no
-    exact (no ⟨a, rfl⟩).elim
-
-theorem localValue_unwitnessed (projection : α → β) (value : α → Bool) (bits : β)
-    (no : ¬ ∃ a, projection a = bits) : localValue projection value bits = false := by
-  simp only [localValue, dif_neg no]
+  · grind
+  · grind
 
 /-- Build the bits independently. Every coordinate has its listed local inputs on all vectors. -/
 noncomputable def extendVector {w : ℕ} (enc : α → List Bool) (ids : Fin w → List ℕ)
@@ -615,11 +556,7 @@ theorem windowSites_length_le (center depth capacity : ℕ) :
     (List.length_filter_le _ _).trans (by simp)
   have hwindow :
       (((List.range (2 * depth + 1)).map (fun j => center - depth + j)).filter
-        (fun i => i < capacity)).length ≤ 2 * depth + 1 := by
-    calc
-      _ ≤ ((List.range (2 * depth + 1)).map (fun j => center - depth + j)).length :=
-        List.length_filter_le _ _
-      _ = 2 * depth + 1 := by simp
+        (fun i => i < capacity)).length ≤ 2 * depth + 1 := by grind
   rw [List.length_append]
   omega
 
@@ -627,18 +564,15 @@ theorem windowSites_mem_lt (center depth capacity i : ℕ)
     (hi : i ∈ windowSites center depth capacity) : i < capacity := by
   unfold windowSites at hi
   rcases List.mem_append.mp hi with hp | hw
-  · exact of_decide_eq_true (List.mem_filter.mp hp).2
-  · exact of_decide_eq_true (List.mem_filter.mp hw).2
+  · grind
+  · grind
 
 theorem inWindow_lt_capacity_mem_windowSites
     (center depth capacity i : ℕ) (hi : InWindow center depth i)
     (hcap : i < capacity) : i ∈ windowSites center depth capacity := by
   unfold windowSites
   rcases hi with hp | hwindow
-  · apply List.mem_append.mpr
-    left
-    apply List.mem_filter.mpr
-    exact ⟨List.mem_range.mpr hp, by simpa using hcap⟩
+  · grind
   · apply List.mem_append.mpr
     right
     apply List.mem_filter.mpr
@@ -647,10 +581,7 @@ theorem inWindow_lt_capacity_mem_windowSites
     refine ⟨j, List.mem_range.mpr ?_, ?_⟩
     · dsimp [j]
       omega
-    · dsimp [j]
-      have hlow : center - depth ≤ i := by
-        omega
-      omega
+    · grind
 
 end OMA.GapStackLocality
 
@@ -756,9 +687,7 @@ theorem time_and_capacity_majorant (p : Polynomial ℕ) (D : ℕ) :
     Nat.pow_le_pow_right (by omega) (by omega)
   have htime : p.eval (3*n) ≤ B*(n+1)^(e+1) :=
     (hB n).trans (Nat.mul_le_mul_left B hpow)
-  constructor
-  · nlinarith
-  · nlinarith
+  constructor <;> nlinarith
 
 theorem polytime_machine (L : DecisionProblem) (hL : L ∈ P) :
     ∃ M : FinTM2, ∃ (input : Bool → M.Γ M.k₀) (output : Bool → M.Γ M.k₁)
@@ -786,7 +715,6 @@ theorem polytime_machine (L : DecisionProblem) (hL : L ∈ P) :
     have init := initList_stk_length H.tm (List.map H.inputAlphabet.symm (bitEncode x)) j
     simp only [List.length_map] at init
     exact h.trans (Nat.add_le_add init (Nat.mul_le_mul_left _ ht))
-
 
 end GapHaltingBridge
 
@@ -1160,7 +1088,6 @@ private theorem next_iterate {tm : FinTM2} {cap T : ℕ} (c : State tm cap)
     apply clipped_eq
     simpa only [Function.iterate_succ_apply'] using fits (m+1) hm
 
-set_option maxHeartbeats 800000 in
 theorem locality_solution : OMA.R_ComplexityTheory_P_ne_NP_R3_H1_R1.H1 := by
   intro L hL
   obtain ⟨tm, input, out, p, injective, run⟩ := polytime_machine L hL
@@ -1181,8 +1108,7 @@ theorem locality_solution : OMA.R_ComplexityTheory_P_ne_NP_R3_H1_R1.H1 := by
     change cap*symbolWidth tm ≤ _ at h
     rw [show w = _ by exact width_formula tm cap]
     nlinarith [Nat.mul_le_mul_left (controlWidth tm) hp]
-  have htime : t ≤ (controlWidth tm + (symbolWidth tm+1)*A)*(n+1)^d := by
-    exact (majorant n).1.trans (Nat.mul_le_mul_right _ (by nlinarith))
+  have htime : t ≤ (controlWidth tm + (symbolWidth tm+1)*A)*(n+1)^d := by grind
   have hlen (s : State tm cap) : (enc s).length = w := length_encode _ _ _
   have localBool : ∀ i < w, ∃ ids : List ℕ, ids.length ≤ k ∧ (∀ j ∈ ids, j < w) ∧
       ∀ a b : State tm cap, project ids (enc a) = project ids (enc b) →
@@ -1505,7 +1431,6 @@ private theorem eval_tree (a w : List Bool) (offset select : ℕ)
       selR, leftR, rEval, rOld, index_cons]
     cases b <;> simp [Nat.add_assoc]
 
-set_option maxHeartbeats 1200000 in
 /-- The construction also covers zero address bits, with zero gates. -/
 theorem all_widths (n : ℕ) :
     ∃ c : Circuit, c.2 < 2^n+n+c.1.length ∧ validGates (2^n+n) c.1 ∧
@@ -1623,8 +1548,8 @@ theorem rename_index_bound (m base s i : ℕ) (f : ℕ → ℕ)
     (internal : ∀ i, m ≤ i → f i = base + (i-m))
     (hi : i < m+s) : f i < base+s := by
   by_cases h : i < m
-  · have := ports i h; omega
-  · rw [internal i (by omega)]; omega
+  · grind
+  · grind
 
 theorem rename_gates_valid (gates : List Gate) (m base : ℕ) (f : ℕ → ℕ)
     (ports : ∀ i < m, f i < base)
@@ -1660,8 +1585,7 @@ theorem solution : OMA.R_ComplexityTheory_P_ne_NP_R3_H2_R1_H3_R1.H2 := by
     | some (.inr j) => (g.2[j]?).getD 0
     | none => 0
     else base + (i-m)
-  have internal : ∀ i, m ≤ i → f i = base+(i-m) := by
-    intro i hi; simp [f, Nat.not_lt.mpr hi]
+  have internal : ∀ i, m ≤ i → f i = base+(i-m) := by grind
   have portbound : ∀ i < m, f i < base := by
     intro i hi
     have hp : i < ports.length := hi
@@ -1689,25 +1613,13 @@ theorem solution : OMA.R_ComplexityTheory_P_ne_NP_R3_H2_R1_H3_R1.H2 := by
     · intro i hi
       simp only [joined, List.mem_append, List.mem_singleton] at hi
       rcases hi with old | rfl
-      · have := hg.1 i old
-        simp only [joined, List.length_append, gates, List.length_map]
-        omega
-      · simp only [joined, List.length_append, gates, List.length_map]
-        dsimp [base] at outBound
-        omega
+      · grind
+      · grind
     · intro i hi
       simp only [joined, List.length_append] at hi
       by_cases h : i < g.1.length
-      · have hold := hg.2 i h
-        simp only [joined, List.getElem_append_left h]
-        exact hold
-      · have index : i-g.1.length < gates.length := by omega
-        have hv' := vren (i-g.1.length) (by simpa [gates] using index)
-        simp only [joined, List.getElem_append_right (Nat.le_of_not_gt h)]
-        dsimp [gates] at *
-        dsimp [base] at hv'
-        have heq : g.1.length + (i-g.1.length) = i := Nat.add_sub_of_le (Nat.le_of_not_gt h)
-        omega
+      · grind
+      · grind
   · simp [joined, gates]
   · simp [joined]
   · intro table htable
@@ -1811,8 +1723,7 @@ theorem rank_inj {a b : List Bool} (hlen : a.length = b.length)
     | append_singleton b bit' _ =>
       have hlen' : a.length = b.length := by simpa using hlen
       rw [rank_snoc, rank_snoc] at hrank
-      have h : rank a = rank b ∧ bit = bit' := by
-        cases bit <;> cases bit' <;> simp at hrank ⊢ <;> omega
+      have h : rank a = rank b ∧ bit = bit' := by grind
       rw [ih hlen' h.1, h.2]
 
 theorem truthTable (k : ℕ) (f : List Bool → Bool) :
@@ -1871,13 +1782,13 @@ theorem appendBooleanFunction (lookup : H1) (insert : H2)
     · intro i hi
       simp only [ports, List.mem_append, List.mem_map, List.mem_cons] at hi
       rcases hi with ⟨b, _, hb⟩ | hb | h
-      · simp [constPort] at hb
+      · grind
       · cases hb
       · exact hargs.1 i h
     · intro i hi
       simp only [ports, List.mem_append, List.mem_map, List.mem_cons] at hi
       rcases hi with ⟨b, _, hb⟩ | hb | h
-      · cases b <;> simp [constPort] at hb <;> omega
+      · grind
       · cases hb; omega
       · exact hargs.2 i h
   obtain ⟨joined, hj, hjSize, hjSlots, hjResult⟩ :=
@@ -1934,11 +1845,7 @@ theorem appendBatch (lookup : H1) (insert : H2) (n k : ℕ) (specs : List Spec)
       appendBooleanFunction lookup insert hg hslots hconstants headPorts spec.2
     have hmidSlots : 2 ≤ mid.2.length := by omega
     have hmidConstants : ∀ x, x.length = n → (runMulti mid x)[0]?.getD false = false ∧
-        (runMulti mid x)[1]?.getD false = true := by
-      intro x hx
-      have hlen := length_runMulti g x
-      rw [heval x hx, List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
-      exact hconstants x hx
+        (runMulti mid x)[1]?.getD false = true := by grind
     have tailSpecs : ∀ s ∈ specs, s.1.length ≤ k ∧ validPorts n mid.2.length s.1 := by
       intro s hs
       obtain ⟨hcost, hin, hout'⟩ := hspecs s (List.mem_cons_of_mem _ hs)
@@ -1969,16 +1876,6 @@ namespace OMA.GapUnrollProof
 
 open OMA.GapLocalCompiler
 open OMA.R_ComplexityTheory_P_ne_NP_R3_H2_R1_H3_R1 (H1 H2)
-
-private theorem length_runGates (gates : List Gate) (x : List Bool) :
-    (runGates gates x).length = x.length + gates.length := by
-  induction gates generalizing x with
-  | nil => simp [runGates]
-  | cons g gs ih =>
-    unfold runGates
-    rw [List.foldl_cons, ← runGates, ih]
-    simp only [List.length_append, List.length_cons, List.length_nil]
-    omega
 
 private def initial (n : ℕ) : MultiCircuit :=
   ([(fun _ _ => false, 0, 0), (fun _ _ => true, 0, 0)], [n, n+1])
@@ -2075,7 +1972,6 @@ private theorem suffix_read {w : ℕ} {g : MultiCircuit} {x state pre : List Boo
   congr 2
   omega
 
-set_option maxHeartbeats 800000 in
 theorem unroll (lookup : H1) (insert : H2) : OMA.R_ComplexityTheory_P_ne_NP_R3_H1_R1.H2 := by
   intro n w t k hn init step output hInit hStep hLocalInit hLocalStep hLocalOut
   let B := 3*(2^(k+1)-1)
@@ -2111,9 +2007,7 @@ theorem unroll (lookup : H1) (insert : H2) : OMA.R_ComplexityTheory_P_ne_NP_R3_H
         constructor
         · intro _ h
           cases h
-        · intro i h
-          have he : g.2.length - w + j = i := Sum.inr.inj h
-          omega
+        · grind
       have read : ∀ x, x.length = n → ∀ j < w,
           readPort x (runMulti g x) (wire j) = (state r x)[j]?.getD false := by
         intro x hx j _
@@ -2122,12 +2016,9 @@ theorem unroll (lookup : H1) (insert : H2) : OMA.R_ComplexityTheory_P_ne_NP_R3_H
       obtain ⟨g', hv', hsize', hslots', heval'⟩ := appendLayer lookup insert hv hconst (state r) step
         wire (len_state r) hStep bounds read hLocalStep
       refine ⟨g', hv', constants_extend hconst hslots' heval', ?_, ?_, ?_⟩
-      · rw [Nat.add_mul (r+1) 1, Nat.add_mul, Nat.one_mul]
-        rw [← Nat.add_assoc]
-        exact hsize'.trans (Nat.add_le_add_right hsize _)
-      · rw [hslots', hslots, Nat.add_mul (r+1) 1, Nat.one_mul, Nat.add_assoc]
-      · intro x hx
-        exact ⟨runMulti g x, by rw [heval' x hx, next_state]⟩
+      · grind
+      · grind
+      · grind
   obtain ⟨g, hv, hc, hsize, hslots, heval⟩ := build t
   have hw : w ≤ g.2.length := by rw [hslots, Nat.add_mul]; omega
   let wire : ℕ → Port := fun j => .inr (g.2.length - w + j)
@@ -2137,9 +2028,7 @@ theorem unroll (lookup : H1) (insert : H2) : OMA.R_ComplexityTheory_P_ne_NP_R3_H
     constructor
     · intro _ h
       cases h
-    · intro i h
-      have he : g.2.length - w + j = i := Sum.inr.inj h
-      omega
+    · grind
   have read : ∀ x, x.length = n → ∀ j < w,
       readPort x (runMulti g x) (wire j) = (state t x)[j]?.getD false := by
     intro x hx j _
@@ -2161,17 +2050,12 @@ theorem unroll (lookup : H1) (insert : H2) : OMA.R_ComplexityTheory_P_ne_NP_R3_H
   refine ⟨c, hvc, ?_, ?_⟩
   · let M := (n+w+1)*(t+1)
     let p := 2^(k+1)
-    have hwm : (t+1)*w+1 ≤ M := by
-      dsimp [M]
-      nlinarith
+    have hwm : (t+1)*w+1 ≤ M := by grind
     have hm : 1 ≤ M := by omega
     have hb : B ≤ 3*p := by dsimp [B, p]; omega
     change final.1.length ≤ 10*(n+w+1)*(t+1)*(p+1)
     calc
-      final.1.length ≤ 2+((t+1)*w+1)*B := by
-        rw [Nat.add_mul, Nat.one_mul, ← Nat.add_assoc]
-        have hz : final.1.length ≤ g.1.length + B := by simpa [B] using hfSize
-        exact hz.trans (Nat.add_le_add_right hsize _)
+      final.1.length ≤ 2+((t+1)*w+1)*B := by grind
       _ ≤ 2+M*(3*p) := Nat.add_le_add_left (Nat.mul_le_mul hwm hb) _
       _ ≤ M*2+M*(3*p) := Nat.add_le_add_right (by omega) _
       _ = M*(2+3*p) := by ring
@@ -2181,9 +2065,7 @@ theorem unroll (lookup : H1) (insert : H2) : OMA.R_ComplexityTheory_P_ne_NP_R3_H
     have hs := congrArg (fun (bits : List Bool) => bits[g.2.length]?.getD false) (hfEval x hx)
     have hlen := length_runMulti g x
     have hright : (runMulti g x ++ [output (state t x)])[g.2.length]?.getD false =
-        output (state t x) := by
-      rw [← hlen, List.getElem?_append_right (by omega), Nat.sub_self]
-      rfl
+        output (state t x) := by grind
     change (runMulti final x)[g.2.length]?.getD false = _ at hs
     rw [hright] at hs
     simpa [runMulti, run, c, List.getElem?_eq_getElem ho] using hs

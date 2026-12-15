@@ -6,7 +6,6 @@ import Mathlib
 namespace OMA.P_a247283
 open OMA.S_oeis_a247283
 
-
 theorem nextPrime_prime (p : ℕ) : (nextPrime p).Prime :=
   (Nat.find_spec (Nat.exists_infinite_primes (p + 1))).2
 theorem lt_nextPrime (p : ℕ) : p < nextPrime p :=
@@ -53,10 +52,10 @@ theorem nextPrime_thirteen : nextPrime 13 = 17 := by
 theorem A_shift_eq (m : ℕ) : shift m = m.factorization.prod (fun p e => nextPrime p ^ e) := rfl
 
 theorem shift_one : shift 1 = 1 := by simp [shift]
-theorem shift_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) : shift (a * b) = shift a * shift b := by
+theorem shift_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0 := by norm_num) : shift (a * b) = shift a * shift b := by
   rw [A_shift_eq, A_shift_eq, A_shift_eq, Nat.factorization_mul ha hb,
     Finsupp.prod_add_index' (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)]
-theorem shift_prime {p : ℕ} (hp : p.Prime) : shift p = nextPrime p := by
+theorem shift_prime {p : ℕ} (hp : p.Prime := by norm_num) : shift p = nextPrime p := by
   simp [shift, hp.primeFactors, hp.factorization_self]
 theorem shift_odd (n : ℕ) : shift n % 2 = 1 := by
   rw [← Nat.odd_iff, shift]
@@ -103,8 +102,8 @@ theorem shift_pow_four_le (s : ℕ) (hs : s ≠ 0) (h2 : ¬ 2 ∣ s) (h3 : ¬ 3 
   | prime p hp =>
     rw [shift_prime hp]
     refine A_nextPrime_pow_four_le hp ?_ ?_
-    · rintro rfl; exact h2 dvd_rfl
-    · rintro rfl; exact h3 dvd_rfl
+    · grind
+    · grind
   | mul a b iha ihb =>
     have ha : a ≠ 0 := left_ne_zero_of_mul hs
     have hb : b ≠ 0 := right_ne_zero_of_mul hs
@@ -112,7 +111,6 @@ theorem shift_pow_four_le (s : ℕ) (hs : s ≠ 0) (h2 : ¬ 2 ∣ s) (h3 : ¬ 3 
     exact Nat.mul_le_mul
       (iha ha (fun h => h2 (h.mul_right b)) (fun h => h3 (h.mul_right b)))
       (ihb hb (fun h => h2 (h.mul_left a)) (fun h => h3 (h.mul_left a)))
-
 
 theorem B_base1 (n : ℕ) (hn : 10 ≤ n) : 3 ^ 136 * 2 ^ 7 * (2 ^ 47) ^ n ≤ 25 ^ 32 * 2 ^ 40 * (3 ^ 32) ^ n := by
   induction n, hn using Nat.le_induction with
@@ -180,9 +178,7 @@ theorem num_first (k e s : ℕ) (hk : 5 ≤ k) (hs2 : ¬ 2 ∣ s) (hs3 : ¬ 3 �
       have h2 : ((25 * 3 ^ k) ^ 4) ^ 8 * 2 ^ 40 = 25 ^ 32 * 2 ^ 40 * (3 ^ k) ^ 32 := by ring
       rw [h1, h2, ← pow_mul, ← pow_mul, mul_comm k 47, mul_comm k 32, pow_mul, pow_mul]
       exact B_base1 k hk10
-    have h8 : ((27 * 5 ^ e) ^ 4 * s ^ 5) ^ 8 < ((25 * 3 ^ k) ^ 4) ^ 8 := by
-      have := lt_of_le_of_lt hX (lt_of_lt_of_le hY hZ)
-      exact Nat.lt_of_mul_lt_mul_right this
+    have h8 : ((27 * 5 ^ e) ^ 4 * s ^ 5) ^ 8 < ((25 * 3 ^ k) ^ 4) ^ 8 := by grind
     exact (Nat.pow_lt_pow_iff_left (by norm_num)).mp h8
 
 theorem num_second (k e s : ℕ) (hk : 5 ≤ k) (hs2 : ¬ 2 ∣ s) (hs3 : ¬ 3 ∣ s)
@@ -236,16 +232,13 @@ theorem num_second (k e s : ℕ) (hk : 5 ≤ k) (hs2 : ¬ 2 ∣ s) (hs3 : ¬ 3 �
       lt_of_le_of_lt hX (lt_of_lt_of_le hY hZ)
     exact (Nat.pow_lt_pow_iff_left (by norm_num)).mp h8
 
-theorem odd_bound (k m : ℕ) (hk : 5 ≤ k) (hm : m % 2 = 1) (hlo : 2 ^ k ≤ m) (hhi : m < 2 ^ (k + 1)) :
+theorem odd_bound (k m : ℕ) (hm : m % 2 = 1) (hk : 5 ≤ k := by omega) (hlo : 2 ^ k ≤ m := by omega) (hhi : m < 2 ^ (k + 1) := by omega) :
     (2 * m < 3 * 2 ^ k → 27 * shift m < 25 * 3 ^ k) ∧
     (3 * 2 ^ k ≤ 2 * m → 81 * shift m < 125 * 3 ^ k) := by
   have hm0 : m ≠ 0 := by omega
   obtain ⟨e, s, hs3, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm0 3 (by norm_num)
   have hs0 : s ≠ 0 := by rintro rfl; simp at hm
-  have hs2 : ¬ 2 ∣ s := by
-    rintro ⟨t, rfl⟩
-    have : 3 ^ e * (2 * t) = 2 * (3 ^ e * t) := by ring
-    omega
+  have hs2 : ¬ 2 ∣ s := by grind
   have hsh : shift (3 ^ e * s) = 5 ^ e * shift s := shift_three_pow_mul e s hs0
   have h4 := shift_pow_four_le s hs0 hs2 hs3
   refine ⟨fun h => ?_, fun h => ?_⟩
@@ -262,17 +255,15 @@ theorem odd_bound (k m : ℕ) (hk : 5 ≤ k) (hm : m % 2 = 1) (hlo : 2 ^ k ≤ m
         _ < _ := hn
     exact (Nat.pow_lt_pow_iff_left (by norm_num)).mp this
 
-
-
 theorem shift_small : shift 2 = 3 ∧ shift 3 = 5 ∧ shift 4 = 9 ∧ shift 5 = 7 ∧ shift 6 = 15 ∧
     shift 7 = 11 ∧ shift 8 = 27 ∧ shift 9 = 25 ∧ shift 10 = 21 ∧ shift 11 = 13 ∧ shift 12 = 45 ∧
     shift 13 = 17 ∧ shift 14 = 33 ∧ shift 15 = 35 ∧ shift 16 = 81 := by
   have h2 : shift 2 = 3 := by rw [shift_prime Nat.prime_two, nextPrime_two]
   have h3 : shift 3 = 5 := by rw [shift_prime Nat.prime_three, nextPrime_three]
-  have h5 : shift 5 = 7 := by rw [shift_prime (by norm_num), nextPrime_five]
-  have h7 : shift 7 = 11 := by rw [shift_prime (by norm_num), nextPrime_seven]
-  have h11 : shift 11 = 13 := by rw [shift_prime (by norm_num), nextPrime_eleven]
-  have h13 : shift 13 = 17 := by rw [shift_prime (by norm_num), nextPrime_thirteen]
+  have h5 : shift 5 = 7 := by rw [shift_prime, nextPrime_five]
+  have h7 : shift 7 = 11 := by rw [shift_prime, nextPrime_seven]
+  have h11 : shift 11 = 13 := by rw [shift_prime, nextPrime_eleven]
+  have h13 : shift 13 = 17 := by rw [shift_prime, nextPrime_thirteen]
   have p2 : ∀ k, shift (2 ^ k) = 3 ^ k := fun k => by
     have := shift_two_pow_mul k 1 one_ne_zero
     rwa [mul_one, shift_one, mul_one] at this
@@ -280,49 +271,49 @@ theorem shift_small : shift 2 = 3 ∧ shift 3 = 5 ∧ shift 4 = 9 ∧ shift 5 = 
   have h8 : shift 8 = 27 := by simpa using p2 3
   have h16 : shift 16 = 81 := by simpa using p2 4
   have h6 : shift 6 = 15 := by
-    rw [show (6:ℕ) = 2 * 3 by rfl, shift_mul (by norm_num) (by norm_num), h2, h3]
+    rw [show (6:ℕ) = 2 * 3 by rfl, shift_mul (by norm_num), h2, h3]
   have h9 : shift 9 = 25 := by
-    rw [show (9:ℕ) = 3 * 3 by rfl, shift_mul (by norm_num) (by norm_num), h3]
+    rw [show (9:ℕ) = 3 * 3 by rfl, shift_mul (by norm_num), h3]
   have h10 : shift 10 = 21 := by
-    rw [show (10:ℕ) = 2 * 5 by rfl, shift_mul (by norm_num) (by norm_num), h2, h5]
+    rw [show (10:ℕ) = 2 * 5 by rfl, shift_mul (by norm_num), h2, h5]
   have h12 : shift 12 = 45 := by
-    rw [show (12:ℕ) = 4 * 3 by rfl, shift_mul (by norm_num) (by norm_num), h4, h3]
+    rw [show (12:ℕ) = 4 * 3 by rfl, shift_mul (by norm_num), h4, h3]
   have h14 : shift 14 = 33 := by
-    rw [show (14:ℕ) = 2 * 7 by rfl, shift_mul (by norm_num) (by norm_num), h2, h7]
+    rw [show (14:ℕ) = 2 * 7 by rfl, shift_mul (by norm_num), h2, h7]
   have h15 : shift 15 = 35 := by
-    rw [show (15:ℕ) = 3 * 5 by rfl, shift_mul (by norm_num) (by norm_num), h3, h5]
+    rw [show (15:ℕ) = 3 * 5 by rfl, shift_mul (by norm_num), h3, h5]
   exact ⟨h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩
 
-theorem C_prime_le {p : ℕ} (hp : p.Prime) : shift p ≤ 2 * p := by
+theorem C_prime_le {p : ℕ} (hp : p.Prime := by norm_num) : shift p ≤ 2 * p := by
   rw [shift_prime hp]; exact nextPrime_le_two_mul p hp.one_lt.le
 
-theorem C_shift_mul_eq {a b x y : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (hx : shift a = x) (hy : shift b = y) :
+theorem C_shift_mul_eq {a b x y : ℕ} (hx : shift a = x) (hy : shift b = y) (ha : a ≠ 0 := by norm_num) (hb : b ≠ 0 := by norm_num) :
     shift (a * b) = x * y := by
   rw [shift_mul ha hb, hx, hy]
 
 theorem C_base_first (m : ℕ) (hlo : 16 < m) (hhi : m < 24) (hne : m ≠ 18) : shift m < 75 := by
   obtain ⟨h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩ := shift_small
   interval_cases m
-  · have := C_prime_le (p := 17) (by norm_num); omega
+  · have := C_prime_le (p := 17); omega
   · exact absurd rfl hne
-  · have := C_prime_le (p := 19) (by norm_num); omega
-  · rw [show (20:ℕ) = 4 * 5 by rfl, C_shift_mul_eq (by norm_num) (by norm_num) h4 h5]; norm_num
-  · rw [show (21:ℕ) = 3 * 7 by rfl, C_shift_mul_eq (by norm_num) (by norm_num) h3 h7]; norm_num
-  · rw [show (22:ℕ) = 2 * 11 by rfl, C_shift_mul_eq (by norm_num) (by norm_num) h2 h11]; norm_num
-  · have := C_prime_le (p := 23) (by norm_num); omega
+  · have := C_prime_le (p := 19); omega
+  · rw [show (20:ℕ) = 4 * 5 by rfl, C_shift_mul_eq h4 h5]; norm_num
+  · rw [show (21:ℕ) = 3 * 7 by rfl, C_shift_mul_eq h3 h7]; norm_num
+  · rw [show (22:ℕ) = 2 * 11 by rfl, C_shift_mul_eq h2 h11]; norm_num
+  · have := C_prime_le (p := 23); omega
 
 theorem C_base_second (m : ℕ) (hlo : 24 < m) (hhi : m < 32) (hne : m ≠ 27) : shift m < 125 := by
   obtain ⟨h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩ := shift_small
   interval_cases m
-  · rw [show (25:ℕ) = 5 * 5 by rfl, C_shift_mul_eq (by norm_num) (by norm_num) h5 h5]; norm_num
-  · rw [show (26:ℕ) = 2 * 13 by rfl, C_shift_mul_eq (by norm_num) (by norm_num) h2 h13]; norm_num
+  · rw [show (25:ℕ) = 5 * 5 by rfl, C_shift_mul_eq h5 h5]; norm_num
+  · rw [show (26:ℕ) = 2 * 13 by rfl, C_shift_mul_eq h2 h13]; norm_num
   · exact absurd rfl hne
-  · rw [show (28:ℕ) = 4 * 7 by rfl, C_shift_mul_eq (by norm_num) (by norm_num) h4 h7]; norm_num
-  · have := C_prime_le (p := 29) (by norm_num); omega
-  · rw [show (30:ℕ) = 2 * 15 by rfl, C_shift_mul_eq (by norm_num) (by norm_num) h2 h15]; norm_num
-  · have := C_prime_le (p := 31) (by norm_num); omega
+  · rw [show (28:ℕ) = 4 * 7 by rfl, C_shift_mul_eq h4 h7]; norm_num
+  · have := C_prime_le (p := 29); omega
+  · rw [show (30:ℕ) = 2 * 15 by rfl, C_shift_mul_eq h2 h15]; norm_num
+  · have := C_prime_le (p := 31); omega
 
-theorem C_double (m : ℕ) (hm : m ≠ 0) : shift (2 * m) = 3 * shift m := by
+theorem C_double (m : ℕ) (hm : m ≠ 0 := by omega) : shift (2 * m) = 3 * shift m := by
   have := shift_two_pow_mul 1 m hm
   simpa using this
 
@@ -334,12 +325,12 @@ theorem gap_first (t m : ℕ) (hlo : 16 * 2 ^ t < m) (hhi : m < 24 * 2 ^ t) (hne
     rw [pow_succ] at hlo hhi hne ⊢
     rcases Nat.even_or_odd m with ⟨m', rfl⟩ | hodd
     · have h := ih m' (by omega) (by omega) (by omega)
-      rw [← two_mul, C_double m' (by omega)]
+      rw [← two_mul, C_double m']
       omega
     · have hk : (2:ℕ) ^ (t + 5) = 32 * 2 ^ t := by ring
       have hk1 : (2:ℕ) ^ (t + 5 + 1) = 64 * 2 ^ t := by ring
       have h3 : (3:ℕ) ^ (t + 5) = 243 * 3 ^ t := by ring
-      have hb := (odd_bound (t + 5) m (by omega) (Nat.odd_iff.mp hodd) (by omega) (by omega)).1
+      have hb := (odd_bound (t + 5) m (Nat.odd_iff.mp hodd)).1
         (by omega)
       rw [h3] at hb
       omega
@@ -352,12 +343,12 @@ theorem gap_second (t m : ℕ) (hlo : 24 * 2 ^ t < m) (hhi : m < 32 * 2 ^ t) (hn
     rw [pow_succ] at hlo hhi hne ⊢
     rcases Nat.even_or_odd m with ⟨m', rfl⟩ | hodd
     · have h := ih m' (by omega) (by omega) (by omega)
-      rw [← two_mul, C_double m' (by omega)]
+      rw [← two_mul, C_double m']
       omega
     · have hk : (2:ℕ) ^ (t + 5) = 32 * 2 ^ t := by ring
       have hk1 : (2:ℕ) ^ (t + 5 + 1) = 64 * 2 ^ t := by ring
       have h3 : (3:ℕ) ^ (t + 5) = 243 * 3 ^ t := by ring
-      have hb := (odd_bound (t + 5) m (by omega) (Nat.odd_iff.mp hodd) (by omega) (by omega)).2
+      have hb := (odd_bound (t + 5) m (Nat.odd_iff.mp hodd)).2
         (by omega)
       rw [h3] at hb
       omega
@@ -381,7 +372,6 @@ theorem shift_cand2 (t : ℕ) : shift (27 * 2 ^ t) = 125 * 3 ^ t := by
   have := shift_two_pow_mul t 27 (by norm_num)
   rw [mul_comm, this, show (27:ℕ) = 3 ^ 3 by rfl, h]; ring
 
-
 theorem D_f_lt (a b : ℕ) : f a < f b ↔ shift a < shift b := by
   have ha := shift_odd a
   have hb := shift_odd b
@@ -394,7 +384,7 @@ theorem D_f_le (a b : ℕ) : f a ≤ f b ↔ shift a ≤ shift b := by
   unfold f
   omega
 
-theorem D_not_rec (n j : ℕ) (hj : 1 ≤ j) (hjn : j < n) (h : shift n ≤ shift j) :
+theorem D_not_rec (n j : ℕ) (hj : 1 ≤ j) (hjn : j < n := by norm_num) (h : shift n ≤ shift j := by omega) :
     ¬ IsRecord n := fun hr => by
   have := (D_f_lt j n).1 (hr.2 j hj hjn)
   omega
@@ -409,17 +399,17 @@ theorem D_gap2_le (t m : ℕ) (a : 24 * 2 ^ t < m) (b : m < 32 * 2 ^ t) : shift 
   · rw [h, shift_cand2]
   · exact (gap_second t m a b h).le
 
-theorem D_gap1_nrec (t i : ℕ) (a : 16 * 2 ^ t < i) (b : i < 24 * 2 ^ t) : ¬ IsRecord i := by
+theorem D_gap1_nrec (t i : ℕ) (a : 16 * 2 ^ t < i := by omega) (b : i < 24 * 2 ^ t := by omega) : ¬ IsRecord i := by
   have h2 := Nat.one_le_two_pow (n := t)
   have h3 := D_gap1_le t i a b
   have h4 := shift_rec1 t
-  exact D_not_rec i (16 * 2 ^ t) (by omega) a (by omega)
+  exact D_not_rec i (16 * 2 ^ t) (by omega) a
 
-theorem D_gap2_nrec (t i : ℕ) (a : 24 * 2 ^ t < i) (b : i < 32 * 2 ^ t) : ¬ IsRecord i := by
+theorem D_gap2_nrec (t i : ℕ) (a : 24 * 2 ^ t < i := by omega) (b : i < 32 * 2 ^ t := by omega) : ¬ IsRecord i := by
   have h2 := Nat.one_le_two_pow (n := t)
   have h3 := D_gap2_le t i a b
   have h4 := shift_rec2 t
-  exact D_not_rec i (24 * 2 ^ t) (by omega) a (by omega)
+  exact D_not_rec i (24 * 2 ^ t) (by omega) a
 
 theorem D_bnd (t : ℕ) : (∀ j, 1 ≤ j → j < 16 * 2 ^ t → shift j < 81 * 3 ^ t) ∧
     (∀ j, 1 ≤ j → j < 24 * 2 ^ t → shift j < 135 * 3 ^ t) := by
@@ -433,8 +423,7 @@ theorem D_bnd (t : ℕ) : (∀ j, 1 ≤ j → j < 16 * 2 ^ t → shift j < 81 * 
     refine ⟨fun j hj hj' => by simpa using hA j hj (by simpa using hj'), fun j hj hj' => ?_⟩
     simp only [pow_zero, mul_one] at hj' ⊢
     by_cases h16 : j < 16
-    · have := hA j hj h16
-      omega
+    · grind
     · by_cases h : j = 16
       · subst h
         omega
@@ -453,8 +442,7 @@ theorem D_bnd (t : ℕ) : (∀ j, 1 ≤ j → j < 16 * 2 ^ t → shift j < 81 * 
       rw [p3]
       rw [p2] at hj'
       by_cases ha : j < 24 * 2 ^ t
-      · have := ih2 j hj ha
-        omega
+      · grind
       · by_cases hb : j = 24 * 2 ^ t
         · rw [hb]
           omega
@@ -482,7 +470,7 @@ theorem D_rec24 (t : ℕ) : IsRecord (24 * 2 ^ t) := by
   rw [D_f_lt, shift_rec2]
   exact (D_bnd t).2 j hj hjn
 
-theorem D_rec_small (n : ℕ) (h : n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 6 ∨ n = 8 ∨ n = 12) :
+theorem D_rec_small (n : ℕ) (h : n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 6 ∨ n = 8 ∨ n = 12 := by norm_num) :
     IsRecord n := by
   obtain ⟨s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16⟩ := shift_small
   have s1 := shift_one
@@ -491,17 +479,17 @@ theorem D_rec_small (n : ℕ) (h : n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 6
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> interval_cases j <;> omega
 
 theorem D_nrec_small (n : ℕ)
-    (h : n = 5 ∨ n = 7 ∨ n = 9 ∨ n = 10 ∨ n = 11 ∨ n = 13 ∨ n = 14 ∨ n = 15) : ¬ IsRecord n := by
+    (h : n = 5 ∨ n = 7 ∨ n = 9 ∨ n = 10 ∨ n = 11 ∨ n = 13 ∨ n = 14 ∨ n = 15 := by omega) : ¬ IsRecord n := by
   obtain ⟨s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16⟩ := shift_small
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact D_not_rec 5 4 (by norm_num) (by norm_num) (by omega)
-  · exact D_not_rec 7 6 (by norm_num) (by norm_num) (by omega)
-  · exact D_not_rec 9 8 (by norm_num) (by norm_num) (by omega)
-  · exact D_not_rec 10 8 (by norm_num) (by norm_num) (by omega)
-  · exact D_not_rec 11 8 (by norm_num) (by norm_num) (by omega)
-  · exact D_not_rec 13 12 (by norm_num) (by norm_num) (by omega)
-  · exact D_not_rec 14 12 (by norm_num) (by norm_num) (by omega)
-  · exact D_not_rec 15 12 (by norm_num) (by norm_num) (by omega)
+  · exact D_not_rec 5 4 (by norm_num)
+  · exact D_not_rec 7 6 (by norm_num)
+  · exact D_not_rec 9 8 (by norm_num)
+  · exact D_not_rec 10 8 (by norm_num)
+  · exact D_not_rec 11 8 (by norm_num)
+  · exact D_not_rec 13 12 (by norm_num)
+  · exact D_not_rec 14 12 (by norm_num)
+  · exact D_not_rec 15 12 (by norm_num)
 
 theorem D_level (n : ℕ) (h : 16 ≤ n) : ∃ t, 16 * 2 ^ t ≤ n ∧ n < 32 * 2 ^ t := by
   induction n using Nat.strong_induction_on with
@@ -519,10 +507,10 @@ theorem D_cases (n : ℕ) (h : 16 ≤ n) : ∃ t, n = 16 * 2 ^ t ∨ (16 * 2 ^ t
 theorem mem_S_iff (n : ℕ) : n ∈ S ↔
     n = 5 ∨ n = 7 ∨ n = 9 ∨ n = 15 ∨ ∃ t : ℕ, n = 18 * 2 ^ t ∨ n = 27 * 2 ^ t := by
   obtain ⟨s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16⟩ := shift_small
-  have r4 : IsRecord 4 := D_rec_small 4 (by norm_num)
-  have r6 : IsRecord 6 := D_rec_small 6 (by norm_num)
-  have r8 : IsRecord 8 := D_rec_small 8 (by norm_num)
-  have r12 : IsRecord 12 := D_rec_small 12 (by norm_num)
+  have r4 : IsRecord 4 := D_rec_small 4
+  have r6 : IsRecord 6 := D_rec_small 6
+  have r8 : IsRecord 8 := D_rec_small 8
+  have r12 : IsRecord 12 := D_rec_small 12
   have r16 : IsRecord 16 := by simpa using D_rec16 0
   show (1 ≤ n ∧ ¬ IsRecord n ∧ ∀ j : ℕ, 1 ≤ j → j ≠ n →
     (∀ i : ℕ, min j n ≤ i → i ≤ max j n → ¬ IsRecord i) →
@@ -531,44 +519,44 @@ theorem mem_S_iff (n : ℕ) : n ∈ S ↔
   · rintro ⟨h1, hnr, hS⟩
     by_cases hn : n ≤ 15
     · interval_cases n
-      · exact absurd (D_rec_small 1 (by norm_num)) hnr
-      · exact absurd (D_rec_small 2 (by norm_num)) hnr
-      · exact absurd (D_rec_small 3 (by norm_num)) hnr
+      · exact absurd (D_rec_small 1) hnr
+      · exact absurd (D_rec_small 2) hnr
+      · exact absurd (D_rec_small 3) hnr
       · exact absurd r4 hnr
       · exact Or.inl rfl
       · exact absurd r6 hnr
-      · exact Or.inr (Or.inl rfl)
+      · grind
       · exact absurd r8 hnr
-      · exact Or.inr (Or.inr (Or.inl rfl))
-      · have := (hS 9 (by norm_num) (by norm_num) (fun i hi1 hi2 => D_nrec_small i (by omega))).1
+      · grind
+      · have := (hS 9 (by norm_num) (by norm_num) (fun i hi1 hi2 => D_nrec_small i)).1
           (by norm_num)
         rw [D_f_lt] at this
         omega
-      · have := (hS 9 (by norm_num) (by norm_num) (fun i hi1 hi2 => D_nrec_small i (by omega))).1
+      · have := (hS 9 (by norm_num) (by norm_num) (fun i hi1 hi2 => D_nrec_small i)).1
           (by norm_num)
         rw [D_f_lt] at this
         omega
       · exact absurd r12 hnr
-      · have := (hS 15 (by norm_num) (by norm_num) (fun i hi1 hi2 => D_nrec_small i (by omega))).2
+      · have := (hS 15 (by norm_num) (by norm_num) (fun i hi1 hi2 => D_nrec_small i)).2
           (by norm_num)
         rw [D_f_le] at this
         omega
-      · have := (hS 15 (by norm_num) (by norm_num) (fun i hi1 hi2 => D_nrec_small i (by omega))).2
+      · have := (hS 15 (by norm_num) (by norm_num) (fun i hi1 hi2 => D_nrec_small i)).2
           (by norm_num)
         rw [D_f_le] at this
         omega
-      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · grind
     · obtain ⟨t, ht⟩ := D_cases n (by omega)
       have h2 := Nat.one_le_two_pow (n := t)
       rcases ht with rfl | ⟨a, b⟩ | rfl | ⟨a, b⟩
       · exact absurd (D_rec16 t) hnr
       · by_cases hc : n = 18 * 2 ^ t
-        · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨t, Or.inl hc⟩)))
+        · grind
         · exfalso
           have hg := gap_first t n a b hc
           have hc' := shift_cand1 t
           have hS' := hS (18 * 2 ^ t) (by omega) (Ne.symm hc)
-            (fun i hi1 hi2 => D_gap1_nrec t i (by omega) (by omega))
+            (fun i hi1 hi2 => D_gap1_nrec t i)
           rcases Nat.lt_or_gt_of_ne hc with hlt | hlt
           · have := hS'.2 hlt
             rw [D_f_le] at this
@@ -578,12 +566,12 @@ theorem mem_S_iff (n : ℕ) : n ∈ S ↔
             omega
       · exact absurd (D_rec24 t) hnr
       · by_cases hc : n = 27 * 2 ^ t
-        · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨t, Or.inr hc⟩)))
+        · grind
         · exfalso
           have hg := gap_second t n a b hc
           have hc' := shift_cand2 t
           have hS' := hS (27 * 2 ^ t) (by omega) (Ne.symm hc)
-            (fun i hi1 hi2 => D_gap2_nrec t i (by omega) (by omega))
+            (fun i hi1 hi2 => D_gap2_nrec t i)
           rcases Nat.lt_or_gt_of_ne hc with hlt | hlt
           · have := hS'.2 hlt
             rw [D_f_le] at this
@@ -596,32 +584,32 @@ theorem mem_S_iff (n : ℕ) : n ∈ S ↔
     · refine ⟨by norm_num, D_nrec_small 5 (by norm_num), fun j hj hjn hint => ?_⟩
       exfalso
       rcases Nat.lt_or_gt_of_ne hjn with hlt | hlt
-      · exact hint 4 (by omega) (by omega) r4
-      · exact hint 6 (by omega) (by omega) r6
+      · grind
+      · grind
     · refine ⟨by norm_num, D_nrec_small 7 (by norm_num), fun j hj hjn hint => ?_⟩
       exfalso
       rcases Nat.lt_or_gt_of_ne hjn with hlt | hlt
-      · exact hint 6 (by omega) (by omega) r6
-      · exact hint 8 (by omega) (by omega) r8
+      · grind
+      · grind
     · refine ⟨by norm_num, D_nrec_small 9 (by norm_num), fun j hj hjn hint => ?_⟩
       rcases Nat.lt_or_gt_of_ne hjn with hlt | hlt
-      · exact absurd r8 (hint 8 (by omega) (by omega))
+      · grind
       · by_cases h12 : 12 ≤ j
-        · exact absurd r12 (hint 12 (by omega) (by omega))
+        · grind
         · refine ⟨fun h => by omega, fun _ => ?_⟩
           rw [D_f_le]
           interval_cases j <;> omega
     · refine ⟨by norm_num, D_nrec_small 15 (by norm_num), fun j hj hjn hint => ?_⟩
       by_cases h12 : j ≤ 12
-      · exact absurd r12 (hint 12 (by omega) (by omega))
+      · grind
       · by_cases h16 : 16 ≤ j
-        · exact absurd r16 (hint 16 (by omega) (by omega))
+        · grind
         · refine ⟨fun _ => ?_, fun h => by omega⟩
           rw [D_f_lt]
           interval_cases j <;> omega
     · have h2 := Nat.one_le_two_pow (n := t)
       have hc := shift_cand1 t
-      refine ⟨by omega, D_gap1_nrec t _ (by omega) (by omega), fun j hj hjn hint => ?_⟩
+      refine ⟨by omega, D_gap1_nrec t _, fun j hj hjn hint => ?_⟩
       by_cases hlo : j ≤ 16 * 2 ^ t
       · exact absurd (D_rec16 t) (hint _ (by omega) (by omega))
       · by_cases hhi : 24 * 2 ^ t ≤ j
@@ -631,7 +619,7 @@ theorem mem_S_iff (n : ℕ) : n ∈ S ↔
           omega
     · have h2 := Nat.one_le_two_pow (n := t)
       have hc := shift_cand2 t
-      refine ⟨by omega, D_gap2_nrec t _ (by omega) (by omega), fun j hj hjn hint => ?_⟩
+      refine ⟨by omega, D_gap2_nrec t _, fun j hj hjn hint => ?_⟩
       by_cases hlo : j ≤ 24 * 2 ^ t
       · exact absurd (D_rec24 t) (hint _ (by omega) (by omega))
       · by_cases hhi : 32 * 2 ^ t ≤ j
@@ -641,7 +629,6 @@ theorem mem_S_iff (n : ℕ) : n ∈ S ↔
         · have := gap_second t j (by omega) (by omega) hjn
           rw [D_f_lt, D_f_le, hc]
           omega
-
 
 /-- explicit enumeration of S (index from 0). -/
 def g (i : ℕ) : ℕ :=
@@ -760,7 +747,6 @@ theorem F_main : (∀ n : ℕ, 7 ≤ n → a n = 2 * a (n - 2)) ∧
     simp [show 2 ≤ n by omega, show n - 2 ≠ 0 by omega, show n ≠ 0 by omega,
       show n ≠ 4 by omega, show n ≠ 3 by omega, show 6 ≤ n by omega, show n - 6 ≠ 0 by omega,
       show n - 1 ≠ 0 by omega, hr]
-
 
 end OMA.P_a247283
 

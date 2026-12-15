@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a340630_R1
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 /-! ===================== LIBRARY (copy from here into the proof file) ===================== -/
 
@@ -31,7 +35,6 @@ theorem sum_pt {n : ℕ} (c : Prop) [Decidable c] (a b : ℕ) (F : ℕ → ℕ �
     rintro ⟨hc, h1, h2⟩
     exact h ⟨hc, h1 ▸ q.1.isLt, h2 ▸ q.2.isLt⟩
 
-set_option maxHeartbeats 4000000 in
 /-- Master evaluation lemma: no `Finset.filter` downstream. -/
 theorem nsum_eq (n : ℕ) (g : ℕ → ℕ → ℕ) (p : Fin n × Fin n) :
     neighborhoodSum (toGrid n g) p = nb n g p.1.val p.2.val := by
@@ -67,23 +70,23 @@ theorem nb_interior {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ} (h1 : 0 < i)
     nb n g i j = g i j + g (i - 1) j + g (i + 1) j + g i (j - 1) + g i (j + 1) := by
   unfold nb; rw [if_pos h1, if_pos h2, if_pos h3, if_pos h4]
 
-theorem nb_top {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ} (h1 : i = 0) (h2 : i + 1 < n)
-    (h3 : 0 < j) (h4 : j + 1 < n) :
+theorem nb_top {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ} (h1 : i = 0) (h2 : i + 1 < n := by omega)
+    (h3 : 0 < j := by omega) (h4 : j + 1 < n := by omega) :
     nb n g i j = g i j + g (i + 1) j + g i (j - 1) + g i (j + 1) := by
   unfold nb; split_ifs <;> omega
 
-theorem nb_bottom {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ} (h1 : 0 < i) (h2 : i + 1 = n)
-    (h3 : 0 < j) (h4 : j + 1 < n) :
+theorem nb_bottom {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ} (h1 : 0 < i := by omega) (h2 : i + 1 = n := by omega)
+    (h3 : 0 < j := by omega) (h4 : j + 1 < n := by omega) :
     nb n g i j = g i j + g (i - 1) j + g i (j - 1) + g i (j + 1) := by
   unfold nb; split_ifs <;> omega
 
-theorem nb_left {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ} (h1 : 0 < i) (h2 : i + 1 < n)
-    (h3 : j = 0) (h4 : j + 1 < n) :
+theorem nb_left {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ}
+    (h3 : j = 0) (h1 : 0 < i := by omega) (h2 : i + 1 < n := by omega) (h4 : j + 1 < n := by omega) :
     nb n g i j = g i j + g (i - 1) j + g (i + 1) j + g i (j + 1) := by
   unfold nb; split_ifs <;> omega
 
-theorem nb_right {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ} (h1 : 0 < i) (h2 : i + 1 < n)
-    (h3 : 0 < j) (h4 : j + 1 = n) :
+theorem nb_right {n : ℕ} (g : ℕ → ℕ → ℕ) {i j : ℕ} (h1 : 0 < i := by omega) (h2 : i + 1 < n := by omega)
+    (h3 : 0 < j := by omega) (h4 : j + 1 = n := by omega) :
     nb n g i j = g i j + g (i - 1) j + g (i + 1) j + g i (j - 1) := by
   unfold nb; split_ifs <;> omega
 
@@ -185,72 +188,17 @@ theorem le_ceil_of {n G : ℕ} (h : 10 * G + n ^ 2 ≤ n ^ 4 + 23) :
 
 /-! ### Injectivity helpers -/
 
-theorem inj_of_decode {n : ℕ} (g : ℕ → ℕ → ℕ) (dec : ℕ → ℕ × ℕ)
-    (hdec : ∀ i j, i < n → j < n → dec (nb n g i j) = (i, j)) :
-    ∀ i j i' j', i < n → j < n → i' < n → j' < n → nb n g i j = nb n g i' j' →
-      i = i' ∧ j = j' := by
-  intro i j i' j' hi hj hi' hj' he
-  have h1 := hdec i j hi hj
-  have h2 := hdec i' j' hi' hj'
-  rw [he, h2] at h1
-  exact ⟨(Prod.ext_iff.mp h1).1.symm, (Prod.ext_iff.mp h1).2.symm⟩
-
-/-- Lee-block pattern: `nb = 5 * K + r` with `r < 5`, and `(K, r)` determines the cell. -/
-theorem inj_of_block {n : ℕ} (g : ℕ → ℕ → ℕ) (K r : ℕ → ℕ → ℕ)
-    (hS : ∀ i j, i < n → j < n → nb n g i j = 5 * K i j + r i j)
-    (hr : ∀ i j, i < n → j < n → r i j < 5)
-    (hKr : ∀ i j i' j', i < n → j < n → i' < n → j' < n → K i j = K i' j' → r i j = r i' j' →
-      i = i' ∧ j = j') :
-    ∀ i j i' j', i < n → j < n → i' < n → j' < n → nb n g i j = nb n g i' j' →
-      i = i' ∧ j = j' := by
-  intro i j i' j' hi hj hi' hj' he
-  have e1 := hS i j hi hj
-  have e2 := hS i' j' hi' hj'
-  have r1 := hr i j hi hj
-  have r2 := hr i' j' hi' hj'
-  exact hKr i j i' j' hi hj hi' hj' (by omega) (by omega)
-
-/-- Shifted Lee-block pattern: `nb = h + 5 * K + r` with a constant offset `h` and `r < 5`. -/
-theorem inj_of_block_shift {n : ℕ} (g : ℕ → ℕ → ℕ) (h : ℕ) (K r : ℕ → ℕ → ℕ)
-    (hS : ∀ i j, i < n → j < n → nb n g i j = h + 5 * K i j + r i j)
-    (hr : ∀ i j, i < n → j < n → r i j < 5)
-    (hKr : ∀ i j i' j', i < n → j < n → i' < n → j' < n → K i j = K i' j' → r i j = r i' j' →
-      i = i' ∧ j = j') :
-    ∀ i j i' j', i < n → j < n → i' < n → j' < n → nb n g i j = nb n g i' j' →
-      i = i' ∧ j = j' := by
-  intro i j i' j' hi hj hi' hj' he
-  have e1 := hS i j hi hj
-  have e2 := hS i' j' hi' hj'
-  have r1 := hr i j hi hj
-  have r2 := hr i' j' hi' hj'
-  exact hKr i j i' j' hi hj hi' hj' (by omega) (by omega)
-
 /-- `nb` is additive in the grid. -/
 theorem nb_add (n : ℕ) (g1 g2 : ℕ → ℕ → ℕ) (i j : ℕ) :
     nb n (fun a b => g1 a b + g2 a b) i j = nb n g1 i j + nb n g2 i j := by
   simp only [nb]; split_ifs <;> omega
 
 /-- Division decoding by a variable modulus `K` (omega cannot do this itself). -/
-theorem decode_lin {K a b : ℕ} (hb : b < K) : (a * K + b) / K = a ∧ (a * K + b) % K = b := by
+theorem decode_lin {K a b : ℕ} (hb : b < K := by omega) : (a * K + b) / K = a ∧ (a * K + b) % K = b := by
   have hK : 0 < K := by omega
   constructor
   · rw [Nat.add_comm, Nat.add_mul_div_right _ _ hK, Nat.div_eq_of_lt hb, Nat.zero_add]
   · rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hb]
-
-/-- Row-major index with variable width `m` is injective. -/
-theorem idx_inj {m a t a' t' : ℕ} (ht : t < m) (ht' : t' < m) (h : a * m + t = a' * m + t') :
-    a = a' ∧ t = t' := by
-  have h1 := (decode_lin (a := a) ht).1
-  have h2 := (decode_lin (a := a') ht')
-  rw [h] at h1
-  have ha : a = a' := by rw [← h1, h2.1]
-  subst ha
-  exact ⟨rfl, by omega⟩
-
-/-- Row-major index bound with variable width `m`. -/
-theorem idx_lt {m a t A : ℕ} (ha : a < A) (ht : t < m) : a * m + t < A * m := by
-  have : (a + 1) * m ≤ A * m := Nat.mul_le_mul_right m ha
-  nlinarith
 
 /-! ### Main assembly -/
 
@@ -487,32 +435,6 @@ theorem cen_mem_of_isCov {du dv i j : ℕ} {P : ℕ → ℕ → Bool}
       (i + du + 2 * (j + dv)) % 5 = 4 ∨ (i + du + 2 * (j + dv)) % 5 = 2 ∨
       (i + du + 2 * (j + dv)) % 5 = 3) with h | h | h | h | h <;>
     simp_all
-
-/-- Rectangular margin helper: if every protected center lies in `[M, n - M)` (`M ≥ 2`) and
-`gF = tile du dv` on `[M - 2, n - (M - 2))²`, then every covered cell has `nb n gF = Tres`! -/
-theorem cov_base_of_margin {n du dv M : ℕ} {P : ℕ → ℕ → Bool} {gF : ℕ → ℕ → ℕ}
-    (hM : 2 ≤ M)
-    (hP_box : ∀ ci cj, P ci cj = true →
-      M ≤ ci ∧ ci + M < n ∧ M ≤ cj ∧ cj + M < n ∧ (ci + du + 2 * (cj + dv)) % 5 = 0)
-    (hgF : ∀ a b, M - 2 ≤ a → a + (M - 2) < n → M - 2 ≤ b → b + (M - 2) < n →
-      gF a b = tile du dv a b)
-    {i j : ℕ} (hc : isCov du dv P i j = true) :
-    nb n gF i j = Tres du dv i j := by
-  have hcen := hP_box _ _ (cen_mem_of_isCov hc)
-  have hbounds : M - 1 ≤ i ∧ i + (M - 1) < n ∧ M - 1 ≤ j ∧ j + (M - 1) < n := by
-    unfold isCov at hc
-    unfold cenI cenJ at hcen
-    have hr : (i + du + 2 * (j + dv)) % 5 < 5 := Nat.mod_lt _ (by norm_num)
-    rcases (by omega : (i + du + 2 * (j + dv)) % 5 = 0 ∨ (i + du + 2 * (j + dv)) % 5 = 1 ∨
-        (i + du + 2 * (j + dv)) % 5 = 4 ∨ (i + du + 2 * (j + dv)) % 5 = 2 ∨
-        (i + du + 2 * (j + dv)) % 5 = 3) with h | h | h | h | h <;>
-      simp_all <;> omega
-  exact nb_eq_Tres_of_local (by omega) (by omega) (by omega) (by omega)
-    (hgF _ _ (by omega) (by omega) (by omega) (by omega))
-    (hgF _ _ (by omega) (by omega) (by omega) (by omega))
-    (hgF _ _ (by omega) (by omega) (by omega) (by omega))
-    (hgF _ _ (by omega) (by omega) (by omega) (by omega))
-    (hgF _ _ (by omega) (by omega) (by omega) (by omega))
 
 /-- Within the same Lee cross, `Tres` separates all 5 cells. -/
 def cenIr (a b : ℕ) : ℕ :=
@@ -875,297 +797,11 @@ theorem assemble_from_SU (n : ℕ) (hn : 0 < n) (du dv : ℕ)
 /-! ### Specialization 1: Complete Shifted 5-Blocks (`assemble_shifted_frame`)
 Zero sorting, zero `rk`, zero counting of `U` or `I`! -/
 
-theorem su_rank_of_shifted_blocks {SU : Finset ℕ} {h : ℕ}
-    (h_low : ∀ r < h, r ∈ SU)
-    (h_blk : ∀ v ∈ SU, h ≤ v → ∀ r < 5, h + 5 * ((v - h) / 5) + r ∈ SU) :
-    ∀ x ∈ SU, (SU.filter (· < x)).card % 5 = x % 5 := by
-  intro x hx
-  by_cases hxh : x < h
-  · have heq : SU.filter (· < x) = range x := by
-      ext y; simp only [Finset.mem_filter, Finset.mem_range]
-      exact ⟨fun hy => hy.2, fun hy => ⟨h_low y (by omega), hy⟩⟩
-    rw [heq, Finset.card_range]
-  · let q := (x - h) / 5
-    let r₀ := (x - h) % 5
-    have hx_eq : x = h + 5 * q + r₀ := by omega
-    have hr₀ : r₀ < 5 := Nat.mod_lt _ (by norm_num)
-    let Q_lt := (SU.filter (fun y => h ≤ y ∧ (y - h) / 5 < q)).image (fun y => (y - h) / 5)
-    let A := range h
-    let B := SU.filter (fun y => h ≤ y ∧ (y - h) / 5 < q)
-    let C := (range r₀).image (fun r => h + 5 * q + r)
-    have hpart : SU.filter (· < x) = A ∪ (B ∪ C) := by
-      ext y
-      simp only [Finset.mem_filter, Finset.mem_union, A, B, C, Finset.mem_range, Finset.mem_image]
-      constructor
-      · rintro ⟨hy, hlt⟩
-        by_cases hyh : y < h
-        · exact Or.inl hyh
-        · by_cases hyq : (y - h) / 5 < q
-          · exact Or.inr (Or.inl ⟨hy, by omega, hyq⟩)
-          · have hqe : (y - h) / 5 = q := by omega
-            exact Or.inr (Or.inr ⟨(y - h) % 5, by omega, by omega⟩)
-      · rintro (hy | ⟨hy, hyh, hyq⟩ | ⟨r, hr, rfl⟩)
-        · exact ⟨h_low y hy, by omega⟩
-        · exact ⟨hy, by omega⟩
-        · exact ⟨h_blk x hx (by omega) r (by omega), by omega⟩
-    have hdAB : Disjoint A (B ∪ C) := by
-      rw [Finset.disjoint_left]
-      intro y hyA hyBC
-      simp only [A, B, C, Finset.mem_range, Finset.mem_union, Finset.mem_filter,
-        Finset.mem_image] at hyA hyBC
-      rcases hyBC with ⟨_, hyh, _⟩ | ⟨r, _, rfl⟩ <;> omega
-    have hdBC : Disjoint B C := by
-      rw [Finset.disjoint_left]
-      intro y hyB hyC
-      simp only [B, C, Finset.mem_filter, Finset.mem_image, Finset.mem_range] at hyB hyC
-      obtain ⟨r, hr, rfl⟩ := hyC
-      have : (h + 5 * q + r - h) / 5 = q := by omega
-      omega
-    have hB_card : B.card = 5 * Q_lt.card := by
-      have hbij : (Q_lt ×ˢ range 5).card = B.card := by
-        apply Finset.card_bij (fun p _ => h + 5 * p.1 + p.2)
-        · rintro ⟨q', r⟩ hp
-          obtain ⟨hq', hr⟩ := Finset.mem_product.mp hp
-          obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hq'
-          obtain ⟨hyS, hyh, hyq⟩ := Finset.mem_filter.mp hy
-          have hr5 : r < 5 := Finset.mem_range.mp hr
-          exact Finset.mem_filter.mpr ⟨h_blk y hyS hyh r hr5, by omega, by omega⟩
-        · rintro ⟨q₁, r₁⟩ hp₁ ⟨q₂, r₂⟩ hp₂ heq
-          have hr₁ : r₁ < 5 := Finset.mem_range.mp (Finset.mem_product.mp hp₁).2
-          have hr₂ : r₂ < 5 := Finset.mem_range.mp (Finset.mem_product.mp hp₂).2
-          exact Prod.ext (by omega) (by omega)
-        · intro y hyB
-          obtain ⟨hyS, hyh, hyq⟩ := Finset.mem_filter.mp hyB
-          refine ⟨((y - h) / 5, (y - h) % 5), ?_, by omega⟩
-          exact Finset.mem_product.mpr ⟨Finset.mem_image.mpr ⟨y, hyB, rfl⟩,
-            Finset.mem_range.mpr (Nat.mod_lt _ (by norm_num))⟩
-      rw [← hbij, Finset.card_product, Finset.card_range, Nat.mul_comm]
-    have hC_card : C.card = r₀ := by
-      rw [Finset.card_image_of_injective _ (fun a b hab => by omega), Finset.card_range]
-    rw [hpart, Finset.card_union_of_disjoint hdAB, Finset.card_union_of_disjoint hdBC,
-      Finset.card_range, hB_card, hC_card]
-    omega
-
-/-- Top-level Shifted 5-Block Frame Theorem:
-Uncovered cells hit `{0 .. n^2 % 5 - 1}` plus complete shifted 5-blocks `{h + 5q .. h + 5q + 4}`! -/
-theorem assemble_shifted_frame (n : ℕ) (hn : 0 < n) (du dv : ℕ)
-    (P : ℕ → ℕ → Bool) (gF : ℕ → ℕ → ℕ)
-    (hP_in : ∀ ci cj, P ci cj = true →
-      0 < ci ∧ ci + 1 < n ∧ 0 < cj ∧ cj + 1 < n ∧ (ci + du + 2 * (cj + dv)) % 5 = 0)
-    (hP_base : ∀ i j, i < n → j < n → isCov du dv P i j = true →
-      nb n gF i j = Tres du dv i j)
-    (hU_inj : ∀ i j i' j', i < n → j < n → i' < n → j' < n →
-      isCov du dv P i j = false → isCov du dv P i' j' = false →
-      nb n gF i j = nb n gF i' j' → i = i' ∧ j = j')
-    (hU_lt : ∀ i j, i < n → j < n → isCov du dv P i j = false → nb n gF i j < n ^ 2)
-    (h_low : ∀ r < (n ^ 2) % 5,
-      ∃ i j, i < n ∧ j < n ∧ isCov du dv P i j = false ∧ nb n gF i j = r)
-    (h_blk : ∀ i j, i < n → j < n → isCov du dv P i j = false → (n ^ 2) % 5 ≤ nb n gF i j →
-      ∀ r < 5, ∃ i' j', i' < n ∧ j' < n ∧ isCov du dv P i' j' = false ∧
-        nb n gF i' j' = (n ^ 2) % 5 + 5 * ((nb n gF i j - (n ^ 2) % 5) / 5) + r)
-    (hbdry : 2 * bdry n gF ≤ 23) :
-    ∃ M : Fin n → Fin n → ℕ, IsValidGrid M ∧
-      gridSum M ≤ Nat.ceil (((n : ℚ) ^ 4 - (n : ℚ) ^ 2 + 14) / 10) := by
-  apply assemble_from_SU n hn du dv P gF hP_in hP_base hU_inj hU_lt _ hbdry
-  apply su_rank_of_shifted_blocks (h := (n ^ 2) % 5)
-  · intro r hr
-    obtain ⟨i, j, hi, hj, hc, heq⟩ := h_low r hr
-    exact Finset.mem_image.mpr ⟨(i, j), Finset.mem_filter.mpr
-      ⟨Finset.mem_product.mpr ⟨Finset.mem_range.mpr hi, Finset.mem_range.mpr hj⟩, hc⟩, heq⟩
-  · intro v hv hvh r hr
-    obtain ⟨⟨i, j⟩, hp, rfl⟩ := Finset.mem_image.mp hv
-    obtain ⟨hp1, hc⟩ := Finset.mem_filter.mp hp
-    obtain ⟨hi, hj⟩ := Finset.mem_product.mp hp1
-    obtain ⟨i', j', hi', hj', hc', heq⟩ := h_blk i j (Finset.mem_range.mp hi)
-      (Finset.mem_range.mp hj) hc hvh r hr
-    exact Finset.mem_image.mpr ⟨(i', j'), Finset.mem_filter.mpr
-      ⟨Finset.mem_product.mpr ⟨Finset.mem_range.mpr hi', Finset.mem_range.mpr hj'⟩, hc'⟩, heq⟩
-
 /-! ### Specialization 2: Explicit Rank Function (`assemble_rank_frame`) -/
-
-/-- Top-level Rank-Criterion Frame Theorem (handles staggered/interleaved bands!):
-Give `rk : ℕ → ℕ → ℕ` on uncovered cells bijecting `U_set` with `range u` (`rk < rk' → nb < nb'`)
-and `nb % 5 = rk % 5`! -/
-theorem assemble_rank_frame (n : ℕ) (hn : 0 < n) (du dv u : ℕ)
-    (P : ℕ → ℕ → Bool) (gF rk : ℕ → ℕ → ℕ)
-    (hP_in : ∀ ci cj, P ci cj = true →
-      0 < ci ∧ ci + 1 < n ∧ 0 < cj ∧ cj + 1 < n ∧ (ci + du + 2 * (cj + dv)) % 5 = 0)
-    (hP_base : ∀ i j, i < n → j < n → isCov du dv P i j = true →
-      nb n gF i j = Tres du dv i j)
-    (hrk_lt : ∀ i j, i < n → j < n → isCov du dv P i j = false → rk i j < u)
-    (hrk_surj : ∀ k < u, ∃ i j, i < n ∧ j < n ∧ isCov du dv P i j = false ∧ rk i j = k)
-    (hrk_inj : ∀ i j i' j', i < n → j < n → i' < n → j' < n →
-      isCov du dv P i j = false → isCov du dv P i' j' = false →
-      rk i j = rk i' j' → i = i' ∧ j = j')
-    (hrk_mono : ∀ i j i' j', i < n → j < n → i' < n → j' < n →
-      isCov du dv P i j = false → isCov du dv P i' j' = false →
-      rk i j < rk i' j' → nb n gF i j < nb n gF i' j')
-    (hrk_mod : ∀ i j, i < n → j < n → isCov du dv P i j = false →
-      nb n gF i j % 5 = rk i j % 5)
-    (hU_lt : ∀ i j, i < n → j < n → isCov du dv P i j = false → nb n gF i j < n ^ 2)
-    (hbdry : 2 * bdry n gF ≤ 23) :
-    ∃ M : Fin n → Fin n → ℕ, IsValidGrid M ∧
-      gridSum M ≤ Nat.ceil (((n : ℚ) ^ 4 - (n : ℚ) ^ 2 + 14) / 10) := by
-  have hU_inj : ∀ i j i' j', i < n → j < n → i' < n → j' < n →
-      isCov du dv P i j = false → isCov du dv P i' j' = false →
-      nb n gF i j = nb n gF i' j' → i = i' ∧ j = j' := by
-    intro i j i' j' hi hj hi' hj' hc hc' heq
-    rcases lt_trichotomy (rk i j) (rk i' j') with hlt | hrkeq | hgt
-    · have := hrk_mono i j i' j' hi hj hi' hj' hc hc' hlt; omega
-    · exact hrk_inj i j i' j' hi hj hi' hj' hc hc' hrkeq
-    · have := hrk_mono i' j' i j hi' hj' hi hj hc' hc hgt; omega
-  apply assemble_from_SU n hn du dv P gF hP_in hP_base hU_inj hU_lt _ hbdry
-  intro x hx
-  obtain ⟨⟨i, j⟩, hp, rfl⟩ := Finset.mem_image.mp hx
-  obtain ⟨hp1, hc⟩ := Finset.mem_filter.mp hp
-  dsimp only at hp1 hc ⊢
-  obtain ⟨hi, hj⟩ := Finset.mem_product.mp hp1
-  have hi' : i < n := Finset.mem_range.mp hi
-  have hj' : j < n := Finset.mem_range.mp hj
-  have hcard_eq : (((U_set n du dv P).image (fun p => nb n gF p.1 p.2)).filter
-      (· < nb n gF i j)).card = rk i j := by
-    let Ult := (U_set n du dv P).filter (fun p => rk p.1 p.2 < rk i j)
-    let Slt := ((U_set n du dv P).image (fun p => nb n gF p.1 p.2)).filter (· < nb n gF i j)
-    have h1 : Ult.card = Slt.card := by
-      apply Finset.card_bij (fun p _ => nb n gF p.1 p.2)
-      · intro p hpU
-        obtain ⟨hpS, hprk⟩ := Finset.mem_filter.mp hpU
-        obtain ⟨hpp, hpc⟩ := Finset.mem_filter.mp hpS
-        obtain ⟨hpi, hpj⟩ := Finset.mem_product.mp hpp
-        refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨p, hpS, rfl⟩, ?_⟩
-        exact hrk_mono p.1 p.2 i j (Finset.mem_range.mp hpi) (Finset.mem_range.mp hpj) hi' hj'
-          hpc hc hprk
-      · intro p₁ hp₁ p₂ hp₂ heq
-        obtain ⟨hpS₁, _⟩ := Finset.mem_filter.mp hp₁
-        obtain ⟨hpS₂, _⟩ := Finset.mem_filter.mp hp₂
-        obtain ⟨hpp₁, hpc₁⟩ := Finset.mem_filter.mp hpS₁
-        obtain ⟨hpp₂, hpc₂⟩ := Finset.mem_filter.mp hpS₂
-        obtain ⟨hpi₁, hpj₁⟩ := Finset.mem_product.mp hpp₁
-        obtain ⟨hpi₂, hpj₂⟩ := Finset.mem_product.mp hpp₂
-        obtain ⟨e1, e2⟩ := hU_inj p₁.1 p₁.2 p₂.1 p₂.2 (Finset.mem_range.mp hpi₁)
-          (Finset.mem_range.mp hpj₁) (Finset.mem_range.mp hpi₂) (Finset.mem_range.mp hpj₂)
-          hpc₁ hpc₂ heq
-        exact Prod.ext e1 e2
-      · intro y hy
-        obtain ⟨hyS, hylt⟩ := Finset.mem_filter.mp hy
-        obtain ⟨p, hpS, rfl⟩ := Finset.mem_image.mp hyS
-        obtain ⟨hpp, hpc⟩ := Finset.mem_filter.mp hpS
-        obtain ⟨hpi, hpj⟩ := Finset.mem_product.mp hpp
-        have hprk : rk p.1 p.2 < rk i j := by
-          rcases lt_trichotomy (rk p.1 p.2) (rk i j) with h | h | h
-          · exact h
-          · obtain ⟨e1, e2⟩ := hrk_inj p.1 p.2 i j (Finset.mem_range.mp hpi)
-              (Finset.mem_range.mp hpj) hi' hj' hpc hc h
-            rw [e1, e2] at hylt; omega
-          · have := hrk_mono i j p.1 p.2 hi' hj' (Finset.mem_range.mp hpi)
-              (Finset.mem_range.mp hpj) hc hpc h
-            omega
-        exact ⟨p, Finset.mem_filter.mpr ⟨hpS, hprk⟩, rfl⟩
-    have h2 : Ult.card = (range (rk i j)).card := by
-      apply Finset.card_bij (fun p _ => rk p.1 p.2)
-      · intro p hpU
-        exact Finset.mem_range.mpr (Finset.mem_filter.mp hpU).2
-      · intro p₁ hp₁ p₂ hp₂ heq
-        obtain ⟨hpS₁, _⟩ := Finset.mem_filter.mp hp₁
-        obtain ⟨hpS₂, _⟩ := Finset.mem_filter.mp hp₂
-        obtain ⟨hpp₁, hpc₁⟩ := Finset.mem_filter.mp hpS₁
-        obtain ⟨hpp₂, hpc₂⟩ := Finset.mem_filter.mp hpS₂
-        obtain ⟨hpi₁, hpj₁⟩ := Finset.mem_product.mp hpp₁
-        obtain ⟨hpi₂, hpj₂⟩ := Finset.mem_product.mp hpp₂
-        obtain ⟨e1, e2⟩ := hrk_inj p₁.1 p₁.2 p₂.1 p₂.2 (Finset.mem_range.mp hpi₁)
-          (Finset.mem_range.mp hpj₁) (Finset.mem_range.mp hpi₂) (Finset.mem_range.mp hpj₂)
-          hpc₁ hpc₂ heq
-        exact Prod.ext e1 e2
-      · intro k hk
-        have hkl : k < rk i j := Finset.mem_range.mp hk
-        obtain ⟨wi, wj, hwi, hwj, hwc, hwrk⟩ :=
-          hrk_surj k (lt_trans hkl (hrk_lt i j hi' hj' hc))
-        refine ⟨(wi, wj), ?_, hwrk⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
-          ⟨Finset.mem_product.mpr ⟨Finset.mem_range.mpr hwi, Finset.mem_range.mpr hwj⟩, hwc⟩,
-          hwrk ▸ hkl⟩
-    rw [← h1, h2, Finset.card_range]
-  rw [hcard_eq, hrk_mod i j hi' hj' hc]
 
 /-! ### Specialization 3: Monotone Band Decomposition (`su_rank_of_bands`)
 Glues arbitrary disjoint bands (5-blocks, 10-cell interleaved strips, corner/midpoint clusters)
 with ZERO global rank counting! -/
-
-theorem su_rank_of_bands {SU : Finset ℕ} {h : ℕ} (band : ℕ → ℕ)
-    (h_low : ∀ r < h, r ∈ SU)
-    (h_mono : ∀ x ∈ SU, ∀ y ∈ SU, h ≤ x → x < y → band x ≤ band y)
-    (h_card5 : ∀ b ∈ (SU.filter (h ≤ ·)).image band,
-      (SU.filter (fun y => h ≤ y ∧ band y = b)).card % 5 = 0)
-    (h_local : ∀ x ∈ SU, h ≤ x →
-      (SU.filter (fun y => h ≤ y ∧ band y = band x ∧ y < x)).card % 5 = (x + 5 - h) % 5) :
-    ∀ x ∈ SU, (SU.filter (· < x)).card % 5 = x % 5 := by
-  intro x hx
-  by_cases hxh : x < h
-  · have heq : SU.filter (· < x) = range x := by
-      ext y; simp only [Finset.mem_filter, Finset.mem_range]
-      exact ⟨fun hy => hy.2, fun hy => ⟨h_low y (by omega), hy⟩⟩
-    rw [heq, Finset.card_range]
-  · let A := range h
-    let B := SU.filter (fun y => h ≤ y ∧ band y < band x)
-    let C := SU.filter (fun y => h ≤ y ∧ band y = band x ∧ y < x)
-    have hpart : SU.filter (· < x) = A ∪ (B ∪ C) := by
-      ext y
-      simp only [Finset.mem_filter, Finset.mem_union, A, B, C, Finset.mem_range]
-      constructor
-      · rintro ⟨hy, hlt⟩
-        by_cases hyh : y < h
-        · exact Or.inl hyh
-        · have hle := h_mono y hy x hx (by omega) hlt
-          rcases eq_or_lt_of_le hle with heqb | hltb
-          · exact Or.inr (Or.inr ⟨hy, by omega, heqb, hlt⟩)
-          · exact Or.inr (Or.inl ⟨hy, by omega, hltb⟩)
-      · rintro (hy | ⟨hy, hyh, hltb⟩ | ⟨hy, _, _, hlt⟩)
-        · exact ⟨h_low y hy, by omega⟩
-        · refine ⟨hy, ?_⟩
-          by_contra hge
-          rcases eq_or_lt_of_le (show x ≤ y by omega) with rfl | hxlt
-          · omega
-          · have := h_mono x hx y hy (by omega) hxlt; omega
-        · exact ⟨hy, hlt⟩
-    have hdAB : Disjoint A (B ∪ C) := by
-      rw [Finset.disjoint_left]
-      intro y hyA hyBC
-      simp only [A, B, C, Finset.mem_range, Finset.mem_union, Finset.mem_filter] at hyA hyBC
-      rcases hyBC with ⟨_, hyh, _⟩ | ⟨_, hyh, _⟩ <;> omega
-    have hdBC : Disjoint B C := by
-      rw [Finset.disjoint_left]
-      intro y hyB hyC
-      simp only [B, C, Finset.mem_filter] at hyB hyC
-      omega
-    have hB_mod : B.card % 5 = 0 := by
-      let Bs := B.image band
-      have hfib : B = Bs.biUnion (fun b => SU.filter (fun y => h ≤ y ∧ band y = b)) := by
-        ext y
-        simp only [B, Bs, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter]
-        constructor
-        · rintro ⟨hy, hyh, hltb⟩
-          exact ⟨band y, ⟨y, ⟨hy, hyh, hltb⟩, rfl⟩, hy, hyh, rfl⟩
-        · rintro ⟨b, ⟨z, ⟨hz, hzh, hzb⟩, rfl⟩, hy, hyh, hyb⟩
-          exact ⟨hy, hyh, hyb ▸ hzb⟩
-      have hdisj : (Bs : Set ℕ).PairwiseDisjoint
-          (fun b => SU.filter (fun y => h ≤ y ∧ band y = b)) := by
-        intro b₁ _ b₂ _ hne
-        rw [Function.onFun, Finset.disjoint_left]
-        intro y hy₁ hy₂
-        simp only [Finset.mem_filter] at hy₁ hy₂
-        exact hne (hy₁.2.2.symm.trans hy₂.2.2)
-      rw [hfib, Finset.card_biUnion hdisj]
-      apply Nat.dvd_iff_mod_eq_zero.mp
-      apply Finset.dvd_sum
-      intro b hb
-      apply Nat.dvd_iff_mod_eq_zero.mpr
-      obtain ⟨z, hzB, rfl⟩ := Finset.mem_image.mp hb
-      obtain ⟨hzS, hzh, _⟩ := Finset.mem_filter.mp hzB
-      exact h_card5 (band z) (Finset.mem_image.mpr ⟨z, Finset.mem_filter.mpr ⟨hzS, hzh⟩, rfl⟩)
-    have hC_mod : C.card % 5 = (x + 5 - h) % 5 := h_local x hx (by omega)
-    rw [hpart, Finset.card_union_of_disjoint hdAB, Finset.card_union_of_disjoint hdBC,
-      Finset.card_range]
-    omega
 
 end A340630Rank
 
@@ -1174,108 +810,6 @@ Uses O(log N) binary decision trees + O(N^2) canonical bucket rank so decide run
 Zero double-quote characters, zero sorry, standard decide proofs only. -/
 
 namespace A340630Gadgets
-
-def f0g (a b : ℕ) : ℕ :=
-  if a = 0 ∧ b = 4 then 1 else if a = 1 ∧ b = 0 then 1 else if a = 1 ∧ b = 1 then 1 else
-  if a = 1 ∧ b = 4 then 2 else if a = 2 ∧ b = 1 then 1 else if a = 3 ∧ b = 2 then 3 else
-  if a = 3 ∧ b = 4 then 1 else 0
-
-def Tg (a b : ℕ) : ℕ :=
-  if a = 0 then (if b = 0 then 2 else if b = 1 then 1 else if b = 2 then 0 else if b = 3 then 1 else 3)
-  else if a = 1 then (if b = 0 then 4 else if b = 1 then 3 else if b = 2 then 1 else if b = 3 then 2 else 4)
-  else if a = 2 then (if b = 0 then 2 else if b = 1 then 2 else if b = 2 then 4 else if b = 3 then 0 else 3)
-  else if a = 3 then (if b = 0 then 1 else if b = 1 then 4 else if b = 2 then 3 else if b = 3 then 4 else 1)
-  else (if b = 0 then 0 else if b = 1 then 0 else if b = 2 then 3 else if b = 3 then 0 else 2)
-
-def tplMat8 (k r c : ℕ) : ℕ :=
-  if k = 0 then
-    if r = 0 then (if c = 1 then 3 else if c = 2 then 1 else if c = 4 then 1 else if c = 6 then 3 else 0)
-    else if r = 1 then (if c = 0 then 2 else if c = 3 then 3 else if c = 6 then 1 else 0)
-    else if r = 2 then (if c = 0 then 3 else if c = 2 then 2 else if c = 5 then 2 else if c = 6 then 1 else 0)
-    else if r = 3 then (if c = 0 then 1 else if c = 2 then 5 else if c = 3 then 1 else if c = 5 then 2 else if c = 7 then 1 else 0)
-    else if r = 4 then (if c = 0 then 1 else if c = 1 then 1 else if c = 2 then 1 else if c = 5 then 3 else if c = 6 then 2 else 0)
-    else if r = 5 then (if c = 1 then 1 else if c = 3 then 3 else if c = 7 then 3 else 0)
-    else if r = 6 then (if c = 0 then 2 else if c = 3 then 1 else if c = 4 then 1 else if c = 5 then 5 else 0)
-    else (if c = 0 then 3 else if c = 1 then 1 else if c = 2 then 1 else if c = 3 then 1 else 0)
-  else if k = 1 then
-    if r = 0 then (if c = 1 then 3 else if c = 3 then 1 else if c = 6 then 3 else 0)
-    else if r = 1 then (0)
-    else if r = 2 then (if c = 2 then 2 else 0)
-    else if r = 3 then (if c = 0 then 1 else if c = 2 then 3 else if c = 4 then 4 else if c = 5 then 1 else 0)
-    else if r = 4 then (if c = 0 then 1 else if c = 2 then 1 else 0)
-    else if r = 5 then (if c = 1 then 3 else if c = 3 then 1 else if c = 4 then 1 else if c = 6 then 3 else 0)
-    else if r = 6 then (if c = 3 then 1 else 0)
-    else (if c = 3 then 2 else 0)
-  else if k = 2 then
-    if r = 0 then (if c = 1 then 3 else if c = 3 then 3 else if c = 6 then 3 else 0)
-    else if r = 1 then (if c = 4 then 3 else 0)
-    else if r = 2 then (if c = 1 then 2 else if c = 2 then 3 else if c = 3 then 1 else if c = 5 then 2 else if c = 6 then 2 else 0)
-    else if r = 3 then (if c = 0 then 2 else if c = 2 then 2 else if c = 4 then 1 else if c = 5 then 2 else 0)
-    else if r = 4 then (if c = 0 then 1 else if c = 2 then 3 else if c = 4 then 2 else if c = 6 then 2 else 0)
-    else if r = 5 then (if c = 1 then 3 else if c = 3 then 2 else if c = 6 then 1 else if c = 7 then 4 else 0)
-    else if r = 6 then (if c = 1 then 2 else if c = 3 then 4 else if c = 5 then 2 else 0)
-    else (if c = 1 then 4 else if c = 3 then 1 else if c = 5 then 3 else if c = 6 then 2 else 0)
-  else if k = 3 then
-    if r = 0 then (if c = 1 then 3 else if c = 3 then 1 else if c = 6 then 3 else 0)
-    else if r = 1 then (if c = 4 then 2 else if c = 5 then 2 else if c = 6 then 1 else 0)
-    else if r = 2 then (if c = 2 then 2 else if c = 3 then 2 else 0)
-    else if r = 3 then (if c = 0 then 1 else if c = 2 then 2 else if c = 3 then 1 else if c = 4 then 2 else if c = 5 then 1 else if c = 7 then 2 else 0)
-    else if r = 4 then (if c = 0 then 1 else if c = 1 then 1 else if c = 2 then 2 else if c = 4 then 3 else if c = 5 then 2 else 0)
-    else if r = 5 then (if c = 1 then 1 else if c = 3 then 2 else if c = 4 then 3 else if c = 7 then 3 else 0)
-    else if r = 6 then (if c = 0 then 2 else if c = 3 then 1 else if c = 4 then 2 else if c = 5 then 2 else if c = 6 then 2 else 0)
-    else (if c = 0 then 3 else if c = 1 then 1 else if c = 2 then 1 else if c = 3 then 1 else if c = 5 then 2 else if c = 6 then 2 else 0)
-  else 0
-
-def tplGrid (k li lj : ℕ) : ℕ :=
-  if 8 ≤ li ∧ li < 16 ∧ 6 ≤ lj ∧ lj < 14 then tplMat8 k (li - 8) (lj - 6)
-  else f0g (li % 5) (lj % 5)
-
-def tplCrossSum (k li lj : ℕ) : ℕ :=
-  tplGrid k li lj + tplGrid k (li - 1) lj + tplGrid k (li + 1) lj
-    + tplGrid k li (lj - 1) + tplGrid k li (lj + 1)
-
-def tplCenI (li lj : ℕ) : ℕ :=
-  if (li + 2 * lj) % 5 = 1 then li - 1 else if (li + 2 * lj) % 5 = 4 then li + 1 else li
-def tplCenJ (li lj : ℕ) : ℕ :=
-  if (li + 2 * lj) % 5 = 2 then lj - 1 else if (li + 2 * lj) % 5 = 3 then lj + 1 else lj
-def isTplActCen (ci cj : ℕ) : Bool :=
-  decide (6 ≤ ci ∧ ci ≤ 17 ∧ 4 ≤ cj ∧ cj ≤ 15 ∧ (ci + 2 * cj) % 5 = 0)
-
-theorem tpl_exterior_no_leak : ∀ k : Fin 4, ∀ li lj : Fin 25,
-    2 ≤ li.val → li.val ≤ 22 → 2 ≤ lj.val → lj.val ≤ 22 →
-    isTplActCen (tplCenI li.val lj.val) (tplCenJ li.val lj.val) = false →
-    tplCrossSum k.val li.val lj.val = Tg (li.val % 5) (lj.val % 5) := by decide
-
-def tplCentersList : List (ℕ × ℕ) := [(6, 7), (6, 12), (7, 4), (7, 9), (7, 14), (8, 6), (8, 11), (9, 8), (9, 13), (10, 5), (10, 10), (10, 15), (11, 7), (11, 12), (12, 4), (12, 9), (12, 14), (13, 6), (13, 11), (14, 8), (14, 13), (15, 5), (15, 10), (15, 15), (16, 7), (16, 12), (17, 4), (17, 9), (17, 14)]
-def tplCenAt (idx : ℕ) : ℕ × ℕ := tplCentersList.getD idx (0, 0)
-
-def tplMnList (k : ℕ) : List ℕ :=
-  if k = 0 then [0, 0, 0, 1, 0, 1, 1, 3, 1, 2, 2, 0, 4, 3, 0, 3, 2, 1, 4, 2, 1, 2, 3, 0, 2, 0, 0, 0, 0]
-  else if k = 1 then [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0]
-  else if k = 2 then [0, 0, 0, 0, 0, 0, 2, 3, 0, 0, 3, 0, 4, 2, 0, 3, 2, 1, 3, 5, 2, 0, 4, 0, 2, 2, 0, 0, 0]
-  else [0, 0, 0, 0, 0, 0, 2, 2, 1, 0, 3, 0, 2, 1, 0, 5, 2, 1, 5, 2, 2, 2, 4, 0, 2, 2, 0, 0, 0]
-def tplHmissList (k : ℕ) : List ℕ :=
-  if k = 0 then [5, 5, 5, 5, 5, 2, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5]
-  else if k = 1 then [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 4, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5]
-  else if k = 2 then [5, 5, 5, 1, 5, 5, 5, 1, 1, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 5]
-  else [5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 4, 5, 5, 4, 5, 5, 4, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5]
-def tplMn (k idx : ℕ) : ℕ := (tplMnList k).getD idx 0
-def tplHmiss (k idx : ℕ) : ℕ := (tplHmissList k).getD idx 5
-def tplCrossPt (ci cj d : ℕ) : ℕ × ℕ :=
-  if d = 0 then (ci, cj) else if d = 1 then (ci + 1, cj) else if d = 4 then (ci - 1, cj)
-  else if d = 2 then (ci, cj + 1) else (ci, cj - 1)
-
-theorem tpl_centers_spec : ∀ k : Fin 4, ∀ idx : Fin 29,
-    tplMn k.val idx.val ≤ 5 ∧ tplHmiss k.val idx.val ≤ 5 ∧ tplHmiss k.val idx.val ≠ 0 ∧
-    (∀ d : Fin 5,
-      let p := tplCrossPt (tplCenAt idx.val).1 (tplCenAt idx.val).2 d.val
-      tplMn k.val idx.val ≤ tplCrossSum k.val p.1 p.2 ∧
-      tplCrossSum k.val p.1 p.2 < tplMn k.val idx.val + 6 ∧
-      tplCrossSum k.val p.1 p.2 ≠ tplMn k.val idx.val + tplHmiss k.val idx.val) ∧
-    (∀ d1 d2 : Fin 5,
-      let p1 := tplCrossPt (tplCenAt idx.val).1 (tplCenAt idx.val).2 d1.val
-      let p2 := tplCrossPt (tplCenAt idx.val).1 (tplCenAt idx.val).2 d2.val
-      tplCrossSum k.val p1.1 p1.2 = tplCrossSum k.val p2.1 p2.2 → d1 = d2) := by decide
 
 def univB (x : ℕ) : ℕ :=
   if x < 112 then if x < 56 then if x < 28 then if x < 14 then (if x < 7 then (if x < 3 then (if x < 1 then 0
@@ -2389,8 +1923,6 @@ def rankTag (r0 k : ℕ) : ℕ :=
   if r0 = 0 then rankTag_0 k else if r0 = 1 then rankTag_1 k else if r0 = 2 then rankTag_2 k
   else if r0 = 3 then rankTag_3 k else rankTag_4 k
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem sortedC_strict_mono : ∀ r0 : Fin 5, ∀ k : Fin 219,
     1 ≤ sortedC r0.val 0 ∧ sortedC r0.val k.val < sortedC r0.val (k.val + 1) := by decide
 
@@ -2410,8 +1942,6 @@ def cellSpecOk (r0 a b : ℕ) : Bool :=
       (300 ≤ tg ∧ tg < 325 ∧ tg = 300 + 5 * rj + ri % 5 ∧ rj < 5 ∧ 6 ≤ ri ∧ ri ≤ n0 - 7) ∨
       (400 ≤ tg ∧ tg < 425 ∧ tg = 400 + 5 * (n0 - 1 - rj) + ri % 5 ∧ n0 - 5 ≤ rj ∧ 6 ≤ ri ∧ ri ≤ n0 - 7)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem frame_rep_fast_spec : ∀ r0 : Fin 5, ∀ a b : Fin 19,
     cellSpecOk r0.val a.val b.val = true := by decide
 
@@ -2425,141 +1955,7 @@ open Finset
 
 /-! #### 1. Aligned Half-Open Intervals (`su_rank_of_aligned_intervals`) -/
 
-def intervalsSet : List (ℕ × ℕ) → Finset ℕ
-  | [] => ∅
-  | p :: ps => Finset.Ico p.1 p.2 ∪ intervalsSet ps
-
-def AlignedChain : ℕ → List (ℕ × ℕ) → Prop
-  | _, [] => True
-  | cur, p :: ps => cur ≤ p.1 ∧ p.1 < p.2 ∧ p.1 % 5 = cur % 5 ∧ AlignedChain p.2 ps
-
-def chainEnd : ℕ → List (ℕ × ℕ) → ℕ
-  | cur, [] => cur
-  | _, p :: ps => chainEnd p.2 ps
-
-theorem mem_intervalsSet_ge : ∀ {L : List (ℕ × ℕ)} {cur x : ℕ},
-    AlignedChain cur L → x ∈ intervalsSet L → cur ≤ x
-  | [], _, _, _, hx => by simp [intervalsSet] at hx
-  | p :: ps, cur, x, ⟨hcur, _, _, hps⟩, hx => by
-      simp only [intervalsSet, mem_union, mem_Ico] at hx
-      rcases hx with ⟨hp1, _⟩ | hxps
-      · omega
-      · have := mem_intervalsSet_ge hps hxps
-        omega
-
-theorem mem_intervalsSet_lt : ∀ {L : List (ℕ × ℕ)} {cur x : ℕ},
-    AlignedChain cur L → x ∈ intervalsSet L → x < chainEnd cur L
-  | [], _, _, _, hx => by simp [intervalsSet] at hx
-  | p :: ps, cur, x, ⟨_, hlt, _, hps⟩, hx => by
-      simp only [intervalsSet, mem_union, mem_Ico, chainEnd] at hx ⊢
-      rcases hx with ⟨_, hp2⟩ | hxps
-      · cases ps with
-        | nil => simpa [chainEnd] using hp2
-        | cons q qs =>
-            have hq : q.1 ∈ intervalsSet (q :: qs) := by
-              simp [intervalsSet, hps.2.1]
-            have h1 : p.2 ≤ q.1 := hps.1
-            have h2 : q.1 < chainEnd p.2 (q :: qs) := mem_intervalsSet_lt hps hq
-            omega
-      · exact mem_intervalsSet_lt hps hxps
-
-theorem intervalsSet_rank_aux : ∀ (L : List (ℕ × ℕ)) (cur : ℕ),
-    AlignedChain cur L →
-    ∀ x ∈ intervalsSet L, ((intervalsSet L).filter (· < x)).card % 5 = (x + 5 - cur % 5) % 5
-  | [], _, _, _, hx => by simp [intervalsSet] at hx
-  | p :: ps, cur, ⟨hcur, hlt, hmod, hps⟩, x, hx => by
-      simp only [intervalsSet, mem_union, mem_Ico] at hx
-      rcases hx with ⟨hp1, hp2⟩ | hxps
-      · have heq : (intervalsSet (p :: ps)).filter (· < x) = Finset.Ico p.1 x := by
-          ext y
-          simp only [intervalsSet, mem_filter, mem_union, mem_Ico]
-          constructor
-          · rintro (⟨⟨hy1, _⟩ | hyps, hyx⟩)
-            · exact ⟨hy1, hyx⟩
-            · have := mem_intervalsSet_ge hps hyps
-              omega
-          · rintro ⟨hy1, hyx⟩
-            exact ⟨Or.inl ⟨hy1, by omega⟩, hyx⟩
-        rw [heq, Nat.card_Ico]
-        omega
-      · have hxp2 : p.2 ≤ x := mem_intervalsSet_ge hps hxps
-        have hpart : (intervalsSet (p :: ps)).filter (· < x) =
-            Finset.Ico p.1 p.2 ∪ (intervalsSet ps).filter (· < x) := by
-          ext y
-          simp only [intervalsSet, mem_filter, mem_union, mem_Ico]
-          constructor
-          · rintro (⟨⟨hy1, hy2⟩ | hyps, hyx⟩)
-            · exact Or.inl ⟨hy1, hy2⟩
-            · exact Or.inr ⟨hyps, hyx⟩
-          · rintro (⟨hy1, hy2⟩ | ⟨hyps, hyx⟩)
-            · exact ⟨Or.inl ⟨hy1, hy2⟩, by omega⟩
-            · exact ⟨Or.inr hyps, hyx⟩
-        have hdisj : Disjoint (Finset.Ico p.1 p.2) ((intervalsSet ps).filter (· < x)) := by
-          rw [Finset.disjoint_left]
-          intro y _ hy2
-          simp only [mem_Ico, mem_filter] at *
-          have := mem_intervalsSet_ge hps hy2.1
-          omega
-        rw [hpart, Finset.card_union_of_disjoint hdisj, Nat.card_Ico]
-        have ih := intervalsSet_rank_aux ps p.2 hps x hxps
-        omega
-
-theorem su_rank_of_aligned_intervals {L : List (ℕ × ℕ)} (hL : AlignedChain 0 L) :
-    ∀ x ∈ intervalsSet L, ((intervalsSet L).filter (· < x)).card % 5 = x % 5 := by
-  intro x hx
-  have h := intervalsSet_rank_aux L 0 hL x hx
-  omega
-
-theorem AlignedChain.append {L₁ L₂ : List (ℕ × ℕ)} {cur : ℕ}
-    (h1 : AlignedChain cur L₁) (h2 : AlignedChain (chainEnd cur L₁) L₂) :
-    AlignedChain cur (L₁ ++ L₂) := by
-  induction L₁ generalizing cur with
-  | nil => simpa [chainEnd] using h2
-  | cons p ps ih =>
-      obtain ⟨hc, hlt, hm, hps⟩ := h1
-      exact ⟨hc, hlt, hm, ih hps h2⟩
-
-theorem intervalsSet_append (L₁ L₂ : List (ℕ × ℕ)) :
-    intervalsSet (L₁ ++ L₂) = intervalsSet L₁ ∪ intervalsSet L₂ := by
-  induction L₁ with
-  | nil => simp [intervalsSet]
-  | cons p ps ih => simp [intervalsSet, ih, Finset.union_assoc]
-
-theorem intervalsSet_card : ∀ (L : List (ℕ × ℕ)) (cur : ℕ),
-    AlignedChain cur L →
-    (intervalsSet L).card = (L.map (fun p => p.2 - p.1)).sum
-  | [], _, _ => by simp [intervalsSet]
-  | p :: ps, cur, ⟨_, hlt, _, hps⟩ => by
-      have hdisj : Disjoint (Finset.Ico p.1 p.2) (intervalsSet ps) := by
-        rw [Finset.disjoint_left]
-        intro y hy1 hy2
-        simp only [mem_Ico] at hy1
-        have := mem_intervalsSet_ge hps hy2
-        omega
-      simp only [intervalsSet, List.map_cons, List.sum_cons]
-      rw [Finset.card_union_of_disjoint hdisj, Nat.card_Ico, intervalsSet_card ps p.2 hps]
-
 /-! #### 2. Pure-`ℕ` Template Multiplicity & Defect Pairing Identities -/
-
-theorem template_ab_props {c1 c2 c3 c4 : ℕ} (hmod : (c1 + 2 * c2 + 3 * c3 + 4 * c4) % 5 = 0) :
-    let b := (c4 + 4) / 5
-    let a := (c1 + 2 * c2 + 3 * c3 + 5 * b - c4) / 5
-    c4 ≤ 5 * b ∧
-    (c1 + 2 * c2 + 3 * c3 + 5 * b - c4) % 5 = 0 ∧
-    c1 ≤ 5 * a ∧
-    5 * a - c1 = 2 * c2 + 3 * c3 + 5 * b - c4 := by
-  dsimp only
-  refine ⟨by omega, by omega, by omega, by omega⟩
-
-theorem single_union_Ph {s h : ℕ} (hh1 : 1 ≤ h) (hh4 : h ≤ 4) (hhs : h ≤ s) :
-    ({s} : Finset ℕ) ∪ ((Finset.Ico (s - h) (s - h + 6)).erase (s - h + h)) =
-      Finset.Ico (s - h) (s - h + 6) ∧
-    Disjoint ({s} : Finset ℕ) ((Finset.Ico (s - h) (s - h + 6)).erase (s - h + h)) := by
-  have heq : s - h + h = s := by omega
-  rw [heq]
-  constructor
-  · exact Finset.insert_erase (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
-  · simp
 
 theorem P4_union_P1 (cur : ℕ) :
     ((Finset.Ico cur (cur + 6)).erase (cur + 4)) ∪
@@ -2640,32 +2036,6 @@ def allSlotCenters (t : Fin 4) : List (ℕ × ℕ × ℕ × ℕ) :=
   (defectList t 3).map (fun x => (3, x.1, x.2.1, x.2.2)) ++
   (defectList t 4).map (fun x => (4, x.1, x.2.1, x.2.2))
 
-def boxLeeCoords : List (ℕ × ℕ) :=
-  (List.range 12).flatMap fun di =>
-    (List.range 12).filterMap fun dj =>
-      let dr := 6 + di
-      let dc := 4 + dj
-      if (dr + 2 * dc) % 5 = 0 then some (dr, dc) else none
-
-theorem defect_counts :
-    (defectList 0 1).length = 0 ∧ (defectList 0 2).length = 1 ∧
-    (defectList 0 3).length = 0 ∧ (defectList 0 4).length = 2 ∧ (ordList 0).length = 26 ∧
-    (defectList 1 1).length = 0 ∧ (defectList 1 2).length = 0 ∧
-    (defectList 1 3).length = 1 ∧ (defectList 1 4).length = 3 ∧ (ordList 1).length = 25 ∧
-    (defectList 2 1).length = 5 ∧ (defectList 2 2).length = 0 ∧
-    (defectList 2 3).length = 0 ∧ (defectList 2 4).length = 0 ∧ (ordList 2).length = 24 ∧
-    (defectList 3 1).length = 0 ∧ (defectList 3 2).length = 0 ∧
-    (defectList 3 3).length = 0 ∧ (defectList 3 4).length = 5 ∧ (ordList 3).length = 24 := by
-  decide
-
-theorem allSlotCenters_coords_nodup (t : Fin 4) :
-    ((allSlotCenters t).map (fun e => (e.2.1, e.2.2.1))).Nodup := by
-  revert t; decide
-
-theorem allSlotCenters_coords_perm (t : Fin 4) :
-    ((allSlotCenters t).map (fun e => (e.2.1, e.2.2.1))).Perm boxLeeCoords := by
-  revert t; decide
-
 theorem allSlotCenters_bounds (t : Fin 4) :
     ∀ e ∈ allSlotCenters t,
       e.1 ≤ 4 ∧ 6 ≤ e.2.1 ∧ e.2.1 ≤ 17 ∧ 4 ≤ e.2.2.1 ∧ e.2.2.1 ≤ 15 ∧
@@ -2713,14 +2083,6 @@ theorem targetShape_shift (h mn sh : ℕ) :
     · rintro ⟨x, ⟨hne, hx1, hx2⟩, rfl⟩; exact ⟨by omega, by omega, by omega⟩
     · rintro ⟨hne, hy1, hy2⟩; exact ⟨y - sh, ⟨by omega, by omega, by omega⟩, by omega⟩
 
-/-- Global slot embedding theorem:
-If `g` agrees on the `L¹` 2-ball around `(si + dr, sj + dc)` with `localPatch t` plus center shift `sh`,
-then the 5-cell cross around `(si + dr, sj + dc)` has `nb`-sum image equal to `targetShape h (mn + sh)`
-AND `nb` is injective on that 5-cell cross! -/
-def nbNat (n : ℕ) (g : ℕ → ℕ → ℕ) (i j : ℕ) : ℕ :=
-  g i j + (if 0 < i then g (i - 1) j else 0) + (if i + 1 < n then g (i + 1) j else 0)
-    + (if 0 < j then g i (j - 1) else 0) + (if j + 1 < n then g i (j + 1) else 0)
-
 theorem slot_cross_spectrum {n si sj sh : ℕ} {g : ℕ → ℕ → ℕ} {t : Fin 4}
     {e : ℕ × ℕ × ℕ × ℕ} (he : e ∈ allSlotCenters t)
     (hsi : si + 20 ≤ n) (hsj : sj + 20 ≤ n)
@@ -2729,15 +2091,15 @@ theorem slot_cross_spectrum {n si sj sh : ℕ} {g : ℕ → ℕ → ℕ} {t : Fi
       g i j = localPatch t (i - si) (j - sj) +
         (if i = si + e.2.1 ∧ j = sj + e.2.2.1 then sh else 0)) :
     let C := crossFinset (si + e.2.1) (sj + e.2.2.1)
-    C.image (fun p => nbNat n g p.1 p.2) = targetShape e.1 (e.2.2.2 + sh) ∧
-    Set.InjOn (fun p : ℕ × ℕ => nbNat n g p.1 p.2) (C : Set (ℕ × ℕ)) := by
+    C.image (fun p => A340630Gadgets.nbg n g p.1 p.2) = targetShape e.1 (e.2.2.2 + sh) ∧
+    Set.InjOn (fun p : ℕ × ℕ => A340630Gadgets.nbg n g p.1 p.2) (C : Set (ℕ × ℕ)) := by
   have hb := allSlotCenters_bounds t e he
   rcases e with ⟨h, dr, dc, mn⟩
   dsimp only at hb hball ⊢
   obtain ⟨hh, hdr1, hdr2, hdc1, hdc2, _, _⟩ := hb
-  -- Show on every p ∈ crossFinset (si + dr) (sj + dc), nbNat n g p.1 p.2 = localSum t (p.1 - si) (p.2 - sj) + sh!
+  -- Show on every p ∈ crossFinset (si + dr) (sj + dc), A340630Gadgets.nbg n g p.1 p.2 = localSum t (p.1 - si) (p.2 - sj) + sh!
   have hp_eq : ∀ p ∈ crossFinset (si + dr) (sj + dc),
-      nbNat n g p.1 p.2 = localSum t (p.1 - si) (p.2 - sj) + sh := by
+      A340630Gadgets.nbg n g p.1 p.2 = localSum t (p.1 - si) (p.2 - sj) + sh := by
     intro p hp
     simp only [crossFinset, mem_insert, mem_singleton] at hp
     have eval_pt : ∀ dr' dc',
@@ -2751,7 +2113,7 @@ theorem slot_cross_spectrum {n si sj sh : ℕ} {g : ℕ → ℕ → ℕ} {t : Fi
       simp [e1, e2]
     rcases hp with rfl | rfl | rfl | rfl | rfl
     · -- center (si + dr, sj + dc)
-      unfold nbNat localSum
+      unfold A340630Gadgets.nbg localSum
       rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega)]
       have r1 : si + dr - 1 = si + (dr - 1) := by omega
       have r2 : si + dr + 1 = si + (dr + 1) := by omega
@@ -2769,7 +2131,7 @@ theorem slot_cross_spectrum {n si sj sh : ℕ} {g : ℕ → ℕ → ℕ} {t : Fi
     · -- top (si + dr - 1, sj + dc)
       have r0 : si + dr - 1 = si + (dr - 1) := by omega
       rw [r0]
-      unfold nbNat localSum
+      unfold A340630Gadgets.nbg localSum
       rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega)]
       have r1 : si + (dr - 1) - 1 = si + (dr - 1 - 1) := by omega
       have r2 : si + (dr - 1) + 1 = si + dr := by omega
@@ -2788,7 +2150,7 @@ theorem slot_cross_spectrum {n si sj sh : ℕ} {g : ℕ → ℕ → ℕ} {t : Fi
     · -- bottom (si + dr + 1, sj + dc)
       have r0 : si + dr + 1 = si + (dr + 1) := by omega
       rw [r0]
-      unfold nbNat localSum
+      unfold A340630Gadgets.nbg localSum
       rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega)]
       have r1 : si + (dr + 1) - 1 = si + dr := by omega
       have r2 : si + (dr + 1) + 1 = si + (dr + 1 + 1) := by omega
@@ -2807,7 +2169,7 @@ theorem slot_cross_spectrum {n si sj sh : ℕ} {g : ℕ → ℕ → ℕ} {t : Fi
     · -- left (si + dr, sj + dc - 1)
       have c0 : sj + dc - 1 = sj + (dc - 1) := by omega
       rw [c0]
-      unfold nbNat localSum
+      unfold A340630Gadgets.nbg localSum
       rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega)]
       have r1 : si + dr - 1 = si + (dr - 1) := by omega
       have r2 : si + dr + 1 = si + (dr + 1) := by omega
@@ -2826,7 +2188,7 @@ theorem slot_cross_spectrum {n si sj sh : ℕ} {g : ℕ → ℕ → ℕ} {t : Fi
     · -- right (si + dr, sj + dc + 1)
       have c0 : sj + dc + 1 = sj + (dc + 1) := by omega
       rw [c0]
-      unfold nbNat localSum
+      unfold A340630Gadgets.nbg localSum
       rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega)]
       have r1 : si + dr - 1 = si + (dr - 1) := by omega
       have r2 : si + dr + 1 = si + (dr + 1) := by omega
@@ -2860,7 +2222,7 @@ theorem slot_cross_spectrum {n si sj sh : ℕ} {g : ℕ → ℕ → ℕ} {t : Fi
       · exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))
       · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by omega⟩)))
       · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, by omega⟩)))
-  have himg : (crossFinset (si + dr) (sj + dc)).image (fun p => nbNat n g p.1 p.2) =
+  have himg : (crossFinset (si + dr) (sj + dc)).image (fun p => A340630Gadgets.nbg n g p.1 p.2) =
       targetShape h (mn + sh) := by
     rw [Finset.image_congr hp_eq, hC_map, Finset.image_image]
     have hcomp : ((fun p : ℕ × ℕ => localSum t (p.1 - si) (p.2 - sj) + sh) ∘
@@ -2911,8 +2273,6 @@ def gLow (n bud i j : ℕ) : ℕ :=
   else f0 (i % 5) (j % 5)
 
 def g0 (n i j : ℕ) : ℕ := 16 * n * gCg n i j + gLow n (budOf n) i j
-
-theorem nbg_eq_nb (n : ℕ) (g : ℕ → ℕ → ℕ) (i j : ℕ) : nbg n g i j = nb n g i j := rfl
 
 theorem isCov0g_eq_isCov (n i j : ℕ) : isCov0g n i j = isCov 0 0 (P0g n) i j := by
   unfold isCov0g isCov; simp
@@ -3057,7 +2417,6 @@ theorem g0_on_perim {n i j : ℕ} (h : i = 0 ∨ i + 1 = n ∨ j = 0 ∨ j + 1 =
   unfold gLow
   rw [if_pos h]
 
-set_option maxHeartbeats 1600000 in
 theorem gPerim_evals {n b : ℕ} (hn : 40 ≤ n) :
     gPerim n b 0 0 = 0 ∧ gPerim n b 0 1 = 0 ∧ gPerim n b 0 2 = 1 ∧ gPerim n b 0 4 = b - 8 ∧
     gPerim n b 0 (n - 3) = 0 ∧ gPerim n b 0 (n - 2) = 1 ∧ gPerim n b 0 (n - 1) = 0 ∧
@@ -3183,34 +2542,34 @@ theorem bot12Pt_spec {n r : ℕ} (hn : 40 ≤ n) (hr : r < 12) :
     rw [nb_corner_br _ (by omega) (by omega) (by omega), pn, (show n - 1 - 1 = n - 2 by omega), qn, pn]; simp [pv]
   · have e : bot12Pt n 4 = (1, 0) := rfl; rw [e]; dsimp only
     refine ⟨by omega, by omega, isCov_false_of_outer (Or.inl (by omega)), by simp [isBot12g], ?_⟩
-    rw [nb_left _ (by omega) (by omega) rfl (by omega), q0, q0, q0, hd1]; simp [pv]
+    rw [nb_left _ rfl, q0, q0, q0, hd1]; simp [pv]
   · have e : bot12Pt n 5 = (0, 1) := rfl; rw [e]; dsimp only
     refine ⟨by omega, by omega, isCov_false_of_outer (Or.inl (by omega)), by simp [isBot12g], ?_⟩
-    rw [nb_top _ rfl (by omega) (by omega) (by omega), p0, hd1, p0, p0]; simp [pv]
+    rw [nb_top _ rfl, p0, hd1, p0, p0]; simp [pv]
   · have e : bot12Pt n 6 = (1, n - 1) := rfl; rw [e]; dsimp only
     refine ⟨by omega, by omega, isCov_false_of_outer (Or.inl (by omega)), by simp [isBot12g]; omega, ?_⟩
-    rw [nb_right _ (by omega) (by omega) (by omega) (by omega), qn, qn, qn,
+    rw [nb_right _, qn, qn, qn,
       (show n - 1 - 1 = n - 2 by omega), hd2]; simp [pv]
   · have e : bot12Pt n 7 = (0, n - 2) := rfl; rw [e]; dsimp only
     refine ⟨by omega, by omega, isCov_false_of_outer (Or.inl (by omega)), by simp [isBot12g]; omega, ?_⟩
-    rw [nb_top _ rfl (by omega) (by omega) (by omega), p0, hd2,
+    rw [nb_top _ rfl, p0, hd2,
       (show n - 2 - 1 = n - 3 by omega), (show n - 2 + 1 = n - 1 by omega), p0, p0]; simp [pv]
   · have e : bot12Pt n 8 = (n - 2, 0) := rfl; rw [e]; dsimp only
     refine ⟨by omega, by omega, isCov_false_of_outer (Or.inr (Or.inl (by omega))), by simp [isBot12g]; omega, ?_⟩
-    rw [nb_left _ (by omega) (by omega) rfl (by omega), q0,
+    rw [nb_left _ rfl, q0,
       (show n - 2 - 1 = n - 3 by omega), (show n - 2 + 1 = n - 1 by omega), q0, q0, hd3]; simp [pv]
   · have e : bot12Pt n 9 = (n - 1, 1) := rfl; rw [e]; dsimp only
     refine ⟨by omega, by omega, isCov_false_of_outer (Or.inr (Or.inl (by omega))), by simp [isBot12g]; omega, ?_⟩
-    rw [nb_bottom _ (by omega) (by omega) (by omega) (by omega), pn,
+    rw [nb_bottom _, pn,
       (show n - 1 - 1 = n - 2 by omega), hd3, pn, pn]; simp [pv]
   · have e : bot12Pt n 10 = (n - 2, n - 1) := rfl; rw [e]; dsimp only
     refine ⟨by omega, by omega, isCov_false_of_outer (Or.inr (Or.inl (by omega))), by simp [isBot12g]; omega, ?_⟩
-    rw [nb_right _ (by omega) (by omega) (by omega) (by omega), qn,
+    rw [nb_right _, qn,
       (show n - 2 - 1 = n - 3 by omega), (show n - 2 + 1 = n - 1 by omega), qn, qn,
       (show n - 1 - 1 = n - 2 by omega), hd4]; simp [pv]
   · have e : bot12Pt n 11 = (n - 1, n - 2) := rfl; rw [e]; dsimp only
     refine ⟨by omega, by omega, isCov_false_of_outer (Or.inr (Or.inl (by omega))), by simp [isBot12g]; omega, ?_⟩
-    rw [nb_bottom _ (by omega) (by omega) (by omega) (by omega), pn,
+    rw [nb_bottom _, pn,
       (show n - 1 - 1 = n - 2 by omega), hd4,
       (show n - 2 - 1 = n - 3 by omega), (show n - 2 + 1 = n - 1 by omega), pn, pn]; simp [pv]
 
@@ -3238,7 +2597,7 @@ def repIdx (n x : ℕ) : ℕ :=
 
 def repVal (n x : ℕ) : ℕ := repAt (60 + n % 5) (repIdx n x)
 
-theorem repIdx_lt {n x : ℕ} (_hn : 40 ≤ n) (hx : x < n) : repIdx n x < 19 := by
+theorem repIdx_lt {n x : ℕ} (hx : x < n) (_hn : 40 ≤ n := by omega) : repIdx n x < 19 := by
   unfold repIdx; split_ifs <;> omega
 
 theorem repVal_cases {n x : ℕ} (hn : 40 ≤ n) (hx : x < n) :
@@ -3248,7 +2607,7 @@ theorem repVal_cases {n x : ℕ} (hn : 40 ≤ n) (hx : x < n) :
   unfold repVal repAt repIdx
   split_ifs <;> omega
 
-theorem repVal_props {n x : ℕ} (hn : 40 ≤ n) (hx : x < n) :
+theorem repVal_props {n x : ℕ} (hx : x < n) (hn : 40 ≤ n := by omega) :
     let n0 := 60 + n % 5
     let rx := repVal n x
     rx < n0 ∧ rx % 5 = x % 5 ∧
@@ -3414,7 +2773,6 @@ theorem keyIdg_eq_of_facts {n n0 u ru v rv : ℕ}
       · exact h
     rw [e4 hv4]
 
-set_option maxHeartbeats 1000000 in
 theorem gCg_eq_rep {n i j u ru v rv : ℕ} (hn : 40 ≤ n) (hi : i < n) (hj : j < n)
     (hu : (u = i ∧ ru = repVal n i) ∨ (0 < i ∧ u = i - 1 ∧ ru = repVal n i - 1) ∨
           (i + 1 < n ∧ u = i + 1 ∧ ru = repVal n i + 1))
@@ -3524,15 +2882,15 @@ theorem gCg_eq_rep {n i j u ru v rv : ℕ} (hn : 40 ≤ n) (hi : i < n) (hj : j 
       rw [if_neg hF, if_neg hFr]
   exact ⟨hfrem, hgC⟩
 
-theorem rep_master {n i j : ℕ} (hn : 40 ≤ n) (hi : i < n) (hj : j < n) :
+theorem rep_master {n i j : ℕ} (hi : i < n) (hj : j < n) (hn : 40 ≤ n := by omega) :
     let n0 := 60 + n % 5
     let ri := repVal n i
     let rj := repVal n j
     isCov 0 0 (P0g n) i j = isCov0g n0 ri rj ∧
     isBot12g n i j = isBot12g n0 ri rj ∧
     nb n (gCg n) i j = nbg n0 (gCg n0) ri rj := by
-  have pi := repVal_props hn hi
-  have pj := repVal_props hn hj
+  have pi := repVal_props hi hn
+  have pj := repVal_props hj hn
   refine ⟨?_, ?_, ?_⟩
   · rw [← isCov0g_eq_isCov]
     unfold isCov0g
@@ -3630,7 +2988,7 @@ theorem gLow_le {n bud a b : ℕ} (hbud : bud ≤ 10) (ha : a < n) (hb : b < n) 
   unfold gLow
   split_ifs <;> omega
 
-theorem nb_gLow_le {n bud i j : ℕ} (hbud : bud ≤ 10) (hi : i < n) (hj : j < n) :
+theorem nb_gLow_le {n bud i j : ℕ} (hi : i < n) (hj : j < n) (hbud : bud ≤ 10 := by unfold budOf; split_ifs <;> omega) :
     nb n (gLow n bud) i j ≤ 15 * n + 45 := by
   unfold nb
   have h0 := gLow_le (n := n) hbud hi hj
@@ -3710,8 +3068,6 @@ def stripCrossOk (r0 a b : ℕ) : Bool :=
        (decide (0 < rj) && isFremg n0 ri0 (rj - 1)) ||
        (decide (rj + 1 < n0) && isFremg n0 ri0 (rj + 1)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem strip_cross_spec : ∀ r0 : Fin 5, ∀ a b : Fin 19,
     stripCrossOk r0.val a.val b.val = true := by decide
 
@@ -3834,8 +3190,6 @@ theorem sum5_gap {a1 b1 c1 d1 e1 a2 b2 c2 d2 e2 : ℕ}
     (a1 + b1 + c1 + d1 + e1) + 15 ≤ a2 + b2 + c2 + d2 + e2 := by
   cases fa <;> cases fb <;> cases fc <;> cases fd <;> cases fe <;> simp_all <;> omega
 
-
-
 theorem sub1_eq_iff {a b n n0 : ℕ} (ha : 0 < a) (hb : 0 < b) :
     (a - 1 < n ↔ a - 1 < n) ∧
     ((a = 1 ↔ b = 1) → (a - 1 = 0 ↔ b - 1 = 0)) ∧
@@ -3862,7 +3216,6 @@ theorem strip_coord_facts {n x1 x2 : ℕ} (hn : 40 ≤ n)
     ⟨by omega, by omega⟩, ⟨by omega, by omega⟩,
     by omega, by omega, by omega, by omega⟩
 
-set_option maxHeartbeats 1600000 in
 theorem nb_gLow_horiz_gap {n bud i j1 j2 : ℕ} (hn : 40 ≤ n) (hi : i < n)
     (hj1 : 6 ≤ j1 ∧ j1 ≤ n - 7) (hj2 : 6 ≤ j2 ∧ j2 ≤ n - 7)
     (hmod : j1 % 5 = j2 % 5) (hlt : j1 < j2)
@@ -3877,11 +3230,11 @@ theorem nb_gLow_horiz_gap {n bud i j1 j2 : ℕ} (hn : 40 ≤ n) (hi : i < n)
     hj1_56, hj2_56, hj1m_56, hj2m_56, hj1p_56, hj2p_56,
     hmod_m, hstep_m, hmod_p, hstep_p⟩ := strip_coord_facts hn hj1 hj2 hmod hlt
   let r0 : Fin 5 := ⟨n % 5, Nat.mod_lt _ (by norm_num)⟩
-  let a : Fin 19 := ⟨repIdx n i, repIdx_lt hn hi⟩
-  let b1 : Fin 19 := ⟨repIdx n j1, repIdx_lt hn hj1_lt⟩
-  let b2 : Fin 19 := ⟨repIdx n j2, repIdx_lt hn hj2_lt⟩
-  have rm1 := rep_master hn hi hj1_lt
-  have rm2 := rep_master hn hi hj2_lt
+  let a : Fin 19 := ⟨repIdx n i, repIdx_lt hi hn⟩
+  let b1 : Fin 19 := ⟨repIdx n j1, repIdx_lt hj1_lt hn⟩
+  let b2 : Fin 19 := ⟨repIdx n j2, repIdx_lt hj2_lt hn⟩
+  have rm1 := rep_master hi hj1_lt hn
+  have rm2 := rep_master hi hj2_lt hn
   have sc1 := strip_cross_spec r0 a b1
   have sc2 := strip_cross_spec r0 a b2
   unfold stripCrossOk at sc1 sc2
@@ -3901,8 +3254,8 @@ theorem nb_gLow_horiz_gap {n bud i j1 j2 : ℕ} (hn : 40 ≤ n) (hi : i < n)
     fun h => absurd (lt_of_le_of_lt h lt300_2) (by decide)
   simp only [hcov1_f, hbot1_f, hcov2_f, hbot2_f, not1000_1, lt300_1, not1000_2, lt300_2,
     Bool.false_or, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at sc1 sc2
-  have pj1 := repVal_props hn hj1_lt
-  have pj2 := repVal_props hn hj2_lt
+  have pj1 := repVal_props hj1_lt hn
+  have pj2 := repVal_props hj2_lt hn
   have hrj0_1 : 10 + (repVal n j1) % 5 = 10 + j1 % 5 := by rw [pj1.2.1]
   have hrj0_2 : 10 + (repVal n j2) % 5 = 10 + j1 % 5 := by rw [pj2.2.1, ← hmod]
   dsimp only [r0, a, b1, b2] at sc1 sc2
@@ -3911,7 +3264,7 @@ theorem nb_gLow_horiz_gap {n bud i j1 j2 : ℕ} (hn : 40 ≤ n) (hi : i < n)
   have eq_rj2 : repAt (60 + n % 5) (repIdx n j2) = repVal n j2 := rfl
   rw [eq_ri, eq_rj1, hrj0_1] at sc1
   rw [eq_ri, eq_rj2, hrj0_2] at sc2
-  have pi := repVal_props hn hi
+  have pi := repVal_props hi hn
   have s_0 := repVal_nb1 hn hi (Or.inl ⟨rfl, rfl⟩)
   have s_j1_0 := repVal_nb1 hn hj1_lt (Or.inl ⟨rfl, rfl⟩)
   have s_j1_m := repVal_nb1 hn hj1_lt (Or.inr (Or.inl ⟨hj1_pos, rfl, rfl⟩))
@@ -3984,7 +3337,6 @@ theorem nb_gLow_horiz_gap {n bud i j1 j2 : ℕ} (hn : 40 ≤ n) (hi : i < n)
       exact ⟨fun _ => by rw [if_neg h1, if_neg h1], fun h => by simp only [hr1, decide_false, Bool.false_and, Bool.false_eq_true] at h⟩
   exact sum5_gap tA tB tC tD tE sc1.2
 
-set_option maxHeartbeats 1600000 in
 theorem nb_gLow_vert_gap {n bud i1 i2 j : ℕ} (hn : 40 ≤ n) (hj : j < n)
     (hi1 : 6 ≤ i1 ∧ i1 ≤ n - 7) (hi2 : 6 ≤ i2 ∧ i2 ≤ n - 7)
     (hmod : i1 % 5 = i2 % 5) (hlt : i1 < i2)
@@ -4001,11 +3353,11 @@ theorem nb_gLow_vert_gap {n bud i1 i2 j : ℕ} (hn : 40 ≤ n) (hj : j < n)
     hi1_56, hi2_56, hi1m_56, hi2m_56, hi1p_56, hi2p_56,
     hmod_m, hstep_m, hmod_p, hstep_p⟩ := strip_coord_facts hn hi1 hi2 hmod hlt
   let r0 : Fin 5 := ⟨n % 5, Nat.mod_lt _ (by norm_num)⟩
-  let a1 : Fin 19 := ⟨repIdx n i1, repIdx_lt hn hi1_lt⟩
-  let a2 : Fin 19 := ⟨repIdx n i2, repIdx_lt hn hi2_lt⟩
-  let b : Fin 19 := ⟨repIdx n j, repIdx_lt hn hj⟩
-  have rm1 := rep_master hn hi1_lt hj
-  have rm2 := rep_master hn hi2_lt hj
+  let a1 : Fin 19 := ⟨repIdx n i1, repIdx_lt hi1_lt hn⟩
+  let a2 : Fin 19 := ⟨repIdx n i2, repIdx_lt hi2_lt hn⟩
+  let b : Fin 19 := ⟨repIdx n j, repIdx_lt hj hn⟩
+  have rm1 := rep_master hi1_lt hj hn
+  have rm2 := rep_master hi2_lt hj hn
   have sc1 := strip_cross_spec r0 a1 b
   have sc2 := strip_cross_spec r0 a2 b
   unfold stripCrossOk at sc1 sc2
@@ -4027,8 +3379,8 @@ theorem nb_gLow_vert_gap {n bud i1 i2 j : ℕ} (hn : 40 ≤ n) (hj : j < n)
     fun h => Nat.lt_irrefl 300 (lt_of_le_of_lt htg2.1 h)
   simp only [hcov1_f, hbot1_f, hcov2_f, hbot2_f, not1000_1, not300_1, not1000_2, not300_2,
     Bool.false_or, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at sc1 sc2
-  have pi1 := repVal_props hn hi1_lt
-  have pi2 := repVal_props hn hi2_lt
+  have pi1 := repVal_props hi1_lt hn
+  have pi2 := repVal_props hi2_lt hn
   have hri0_1 : 10 + (repVal n i1) % 5 = 10 + i1 % 5 := by rw [pi1.2.1]
   have hri0_2 : 10 + (repVal n i2) % 5 = 10 + i1 % 5 := by rw [pi2.2.1, ← hmod]
   dsimp only [r0, a1, a2, b] at sc1 sc2
@@ -4037,7 +3389,7 @@ theorem nb_gLow_vert_gap {n bud i1 i2 j : ℕ} (hn : 40 ≤ n) (hj : j < n)
   have eq_ri2 : repAt (60 + n % 5) (repIdx n i2) = repVal n i2 := rfl
   rw [eq_ri1, eq_rj, hri0_1] at sc1
   rw [eq_ri2, eq_rj, hri0_2] at sc2
-  have pj := repVal_props hn hj
+  have pj := repVal_props hj hn
   have s_0 := repVal_nb1 hn hj (Or.inl ⟨rfl, rfl⟩)
   have s_i1_0 := repVal_nb1 hn hi1_lt (Or.inl ⟨rfl, rfl⟩)
   have s_i1_m := repVal_nb1 hn hi1_lt (Or.inr (Or.inl ⟨hi1_pos, rfl, rfl⟩))
@@ -4112,20 +3464,20 @@ theorem nb_gLow_vert_gap {n bud i1 i2 j : ℕ} (hn : 40 ≤ n) (hj : j < n)
 
 /-! #### 6. Master Pairwise Gap & Exported Theorems for `assemble_template_glue` -/
 
-theorem repIdx_corner_inj {n x1 x2 : ℕ} (hn : 40 ≤ n) (hx1 : x1 < n) (hx2 : x2 < n)
+theorem repIdx_corner_inj {n x1 x2 : ℕ} (hx1 : x1 < n) (hx2 : x2 < n)
     (hnot : ¬(7 ≤ repIdx n x1 ∧ repIdx n x1 < 12))
-    (heq : repIdx n x1 = repIdx n x2) : x1 = x2 := by
+    (heq : repIdx n x1 = repIdx n x2) (hn : 40 ≤ n := by omega) : x1 = x2 := by
   unfold repIdx at hnot heq
   split_ifs at hnot heq <;> omega
 
-theorem repVal_strip_range {n x : ℕ} (hn : 40 ≤ n) (hx : x < n)
-    (hr : 6 ≤ repVal n x ∧ repVal n x ≤ 60 + n % 5 - 7) :
+theorem repVal_strip_range {n x : ℕ} (hx : x < n)
+    (hr : 6 ≤ repVal n x ∧ repVal n x ≤ 60 + n % 5 - 7) (hn : 40 ≤ n := by omega) :
     6 ≤ x ∧ x ≤ n - 7 := by
   rcases repVal_cases hn hx with ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_, _⟩ <;> omega
 
-theorem repVal_edge_eq {n x1 x2 : ℕ} (hn : 40 ≤ n) (hx1 : x1 < n) (hx2 : x2 < n)
+theorem repVal_edge_eq {n x1 x2 : ℕ} (hx1 : x1 < n) (hx2 : x2 < n)
     (hside : repVal n x1 < 5 ∨ 60 + n % 5 - 5 ≤ repVal n x1)
-    (heq : repVal n x1 = repVal n x2) : x1 = x2 := by
+    (heq : repVal n x1 = repVal n x2) (hn : 40 ≤ n := by omega) : x1 = x2 := by
   rcases repVal_cases hn hx1 with ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_, _⟩ <;>
     rcases repVal_cases hn hx2 with ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_, _⟩ <;> omega
 
@@ -4133,10 +3485,10 @@ theorem rest_cell_bounds {n i j : ℕ} (hn : 60 ≤ n) (hi : i < n) (hj : j < n)
     (hcov : isCov 0 0 (P0g n) i j = false) (hbot : isBot12g n i j = false) :
     1 ≤ nb n (gCg n) i j ∧ nb n (gCg n) i j ≤ 1181 ∧
     25 ≤ nb n (g0 n) i j ∧ nb n (g0 n) i j ≤ 19000 * n := by
-  have rm := rep_master (by omega) hi hj
+  have rm := rep_master hi hj
   let r0 : Fin 5 := ⟨n % 5, Nat.mod_lt _ (by norm_num)⟩
-  let a : Fin 19 := ⟨repIdx n i, repIdx_lt (by omega) hi⟩
-  let b : Fin 19 := ⟨repIdx n j, repIdx_lt (by omega) hj⟩
+  let a : Fin 19 := ⟨repIdx n i, repIdx_lt hi⟩
+  let b : Fin 19 := ⟨repIdx n j, repIdx_lt hj⟩
   have cs := frame_rep_fast_spec r0 a b
   unfold cellSpecOk at cs
   have hc0 : isCov0g (60 + r0.val) (repAt (60 + r0.val) a.val) (repAt (60 + r0.val) b.val) = false :=
@@ -4155,7 +3507,7 @@ theorem rest_cell_bounds {n i j : ℕ} (hn : 60 ≤ n) (hi : i < n) (hj : j < n)
   have hc_lo : 1 ≤ nb n (gCg n) i j := by rw [hc_eq, cs.2.1]; exact hge1
   have hc_hi : nb n (gCg n) i j ≤ 1181 := by rw [hc_eq]; exact cs.2.2.1
   have hlow_hi : nb n (gLow n (budOf n)) i j ≤ 15 * n + 45 :=
-    nb_gLow_le (by unfold budOf; split_ifs <;> omega) hi hj
+    nb_gLow_le hi hj
   have hsplit := nb_g0_split n i j
   refine ⟨hc_lo, hc_hi, ?_, ?_⟩
   · have : 16 * n * 1 ≤ 16 * n * nb n (gCg n) i j := Nat.mul_le_mul_left (16 * n) hc_lo
@@ -4163,7 +3515,6 @@ theorem rest_cell_bounds {n i j : ℕ} (hn : 60 ≤ n) (hi : i < n) (hj : j < n)
   · have : 16 * n * nb n (gCg n) i j ≤ 16 * n * 1181 := Nat.mul_le_mul_left (16 * n) hc_hi
     omega
 
-set_option maxHeartbeats 4000000 in
 theorem rest_pair_dichotomy {n i1 j1 i2 j2 : ℕ} (hn : 60 ≤ n)
     (hi1 : i1 < n) (hj1 : j1 < n) (hi2 : i2 < n) (hj2 : j2 < n)
     (hcov1 : isCov 0 0 (P0g n) i1 j1 = false) (hb1 : isBot12g n i1 j1 = false)
@@ -4173,8 +3524,8 @@ theorem rest_pair_dichotomy {n i1 j1 i2 j2 : ℕ} (hn : 60 ≤ n)
     nb n (g0 n) i2 j2 + 15 ≤ nb n (g0 n) i1 j1 := by
   have sp1 := nb_g0_split n i1 j1
   have sp2 := nb_g0_split n i2 j2
-  have l1 := nb_gLow_le (bud := budOf n) (by unfold budOf; split_ifs <;> omega) hi1 hj1
-  have l2 := nb_gLow_le (bud := budOf n) (by unfold budOf; split_ifs <;> omega) hi2 hj2
+  have l1 := nb_gLow_le (bud := budOf n) hi1 hj1
+  have l2 := nb_gLow_le (bud := budOf n) hi2 hj2
   rcases lt_trichotomy (nb n (gCg n) i1 j1) (nb n (gCg n) i2 j2) with hlt | heqC | hgt
   · left
     have hdiff : 16 * n * (nb n (gCg n) i1 j1 + 1) ≤ 16 * n * nb n (gCg n) i2 j2 :=
@@ -4183,13 +3534,13 @@ theorem rest_pair_dichotomy {n i1 j1 i2 j2 : ℕ} (hn : 60 ≤ n)
   · -- Same C_val: extract canonical rank & tag!
     have hmul_eq : 16 * n * nb n (gCg n) i1 j1 = 16 * n * nb n (gCg n) i2 j2 := by rw [heqC]
     rw [hmul_eq] at sp1
-    have rm1 := rep_master (by omega) hi1 hj1
-    have rm2 := rep_master (by omega) hi2 hj2
+    have rm1 := rep_master hi1 hj1
+    have rm2 := rep_master hi2 hj2
     let r0 : Fin 5 := ⟨n % 5, Nat.mod_lt _ (by norm_num)⟩
-    let a1 : Fin 19 := ⟨repIdx n i1, repIdx_lt (by omega) hi1⟩
-    let b1 : Fin 19 := ⟨repIdx n j1, repIdx_lt (by omega) hj1⟩
-    let a2 : Fin 19 := ⟨repIdx n i2, repIdx_lt (by omega) hi2⟩
-    let b2 : Fin 19 := ⟨repIdx n j2, repIdx_lt (by omega) hj2⟩
+    let a1 : Fin 19 := ⟨repIdx n i1, repIdx_lt hi1⟩
+    let b1 : Fin 19 := ⟨repIdx n j1, repIdx_lt hj1⟩
+    let a2 : Fin 19 := ⟨repIdx n i2, repIdx_lt hi2⟩
+    let b2 : Fin 19 := ⟨repIdx n j2, repIdx_lt hj2⟩
     have cs1 := frame_rep_fast_spec r0 a1 b1
     have cs2 := frame_rep_fast_spec r0 a2 b2
     unfold cellSpecOk at cs1 cs2
@@ -4212,20 +3563,20 @@ theorem rest_pair_dichotomy {n i1 j1 i2 j2 : ℕ} (hn : 60 ≤ n)
     have d2 := cs2.2.2.2
     rw [← htg_eq] at d2
     have pi1 : repVal n i1 < 60 + n % 5 ∧ (repVal n i1) % 5 = i1 % 5 ∧ True :=
-      ⟨(repVal_props (by omega) hi1).1, (repVal_props (by omega) hi1).2.1, trivial⟩
+      ⟨(repVal_props hi1).1, (repVal_props hi1).2.1, trivial⟩
     have pj1 : repVal n j1 < 60 + n % 5 ∧ (repVal n j1) % 5 = j1 % 5 ∧ True :=
-      ⟨(repVal_props (by omega) hj1).1, (repVal_props (by omega) hj1).2.1, trivial⟩
+      ⟨(repVal_props hj1).1, (repVal_props hj1).2.1, trivial⟩
     have pi2 : repVal n i2 < 60 + n % 5 ∧ (repVal n i2) % 5 = i2 % 5 ∧ True :=
-      ⟨(repVal_props (by omega) hi2).1, (repVal_props (by omega) hi2).2.1, trivial⟩
+      ⟨(repVal_props hi2).1, (repVal_props hi2).2.1, trivial⟩
     have pj2 : repVal n j2 < 60 + n % 5 ∧ (repVal n j2) % 5 = j2 % 5 ∧ True :=
-      ⟨(repVal_props (by omega) hj2).1, (repVal_props (by omega) hj2).2.1, trivial⟩
+      ⟨(repVal_props hj2).1, (repVal_props hj2).2.1, trivial⟩
     rcases d1 with c1 | c1 | c1 | c1 | c1
     · -- Unique corner!
       rcases d2 with c2 | c2 | c2 | c2 | c2 <;> try omega
       have hab : a1.val = a2.val ∧ b1.val = b2.val := by
         have := a1.isLt; have := b1.isLt; have := a2.isLt; have := b2.isLt; omega
-      have ei := repIdx_corner_inj (by omega) hi1 hi2 c1.2.2.1 hab.1
-      have ej := repIdx_corner_inj (by omega) hj1 hj2 c1.2.2.2 hab.2
+      have ei := repIdx_corner_inj hi1 hi2 c1.2.2.1 hab.1
+      have ej := repIdx_corner_inj hj1 hj2 c1.2.2.2 hab.2
       exact False.elim (hne ⟨ei, ej⟩)
     · -- TOP strip!
       rcases d2 with c2 | c2 | c2 | c2 | c2 <;> try omega
@@ -4234,14 +3585,14 @@ theorem rest_pair_dichotomy {n i1 j1 i2 j2 : ℕ} (hn : 60 ≤ n)
         have m1 : (repAt (60 + n % 5) (repIdx n j1)) % 5 < 5 := Nat.mod_lt _ (by norm_num)
         have m2 : (repAt (60 + n % 5) (repIdx n j2)) % 5 < 5 := Nat.mod_lt _ (by norm_num)
         unfold repVal; omega
-      have hi_eq : i1 = i2 := repVal_edge_eq (by omega) hi1 hi2 (Or.inl c1.2.2.2.1) hri_eq
+      have hi_eq : i1 = i2 := repVal_edge_eq hi1 hi2 (Or.inl c1.2.2.2.1) hri_eq
       subst hi_eq
       have hj_mod : j1 % 5 = j2 % 5 := by
         dsimp only [r0, a1, b1, a2, b2] at c1 c2
         have rj_mod : (repVal n j1) % 5 = (repVal n j2) % 5 := by unfold repVal; omega
         omega
-      have hj1_rng := repVal_strip_range (by omega) hj1 ⟨c1.2.2.2.2.1, c1.2.2.2.2.2⟩
-      have hj2_rng := repVal_strip_range (by omega) hj2 ⟨c2.2.2.2.2.1, c2.2.2.2.2.2⟩
+      have hj1_rng := repVal_strip_range hj1 ⟨c1.2.2.2.2.1, c1.2.2.2.2.2⟩
+      have hj2_rng := repVal_strip_range hj2 ⟨c2.2.2.2.2.1, c2.2.2.2.2.2⟩
       rcases lt_trichotomy j1 j2 with hltj | rfl | hgtj
       · left
         have hg := nb_gLow_horiz_gap (bud := budOf n) (by omega) hi1 hj1_rng hj2_rng hj_mod hltj
@@ -4262,14 +3613,14 @@ theorem rest_pair_dichotomy {n i1 j1 i2 j2 : ℕ} (hn : 60 ≤ n)
         have m2 : (repAt (60 + n % 5) (repIdx n j2)) % 5 < 5 := Nat.mod_lt _ (by norm_num)
         have l1' := pi1.1; have l2' := pi2.1
         unfold repVal at l1' l2' ⊢; omega
-      have hi_eq : i1 = i2 := repVal_edge_eq (by omega) hi1 hi2 (Or.inr c1.2.2.2.1) hri_eq
+      have hi_eq : i1 = i2 := repVal_edge_eq hi1 hi2 (Or.inr c1.2.2.2.1) hri_eq
       subst hi_eq
       have hj_mod : j1 % 5 = j2 % 5 := by
         dsimp only [r0, a1, b1, a2, b2] at c1 c2
         have rj_mod : (repVal n j1) % 5 = (repVal n j2) % 5 := by unfold repVal; omega
         omega
-      have hj1_rng := repVal_strip_range (by omega) hj1 ⟨c1.2.2.2.2.1, c1.2.2.2.2.2⟩
-      have hj2_rng := repVal_strip_range (by omega) hj2 ⟨c2.2.2.2.2.1, c2.2.2.2.2.2⟩
+      have hj1_rng := repVal_strip_range hj1 ⟨c1.2.2.2.2.1, c1.2.2.2.2.2⟩
+      have hj2_rng := repVal_strip_range hj2 ⟨c2.2.2.2.2.1, c2.2.2.2.2.2⟩
       rcases lt_trichotomy j1 j2 with hltj | rfl | hgtj
       · left
         have hg := nb_gLow_horiz_gap (bud := budOf n) (by omega) hi1 hj1_rng hj2_rng hj_mod hltj
@@ -4289,14 +3640,14 @@ theorem rest_pair_dichotomy {n i1 j1 i2 j2 : ℕ} (hn : 60 ≤ n)
         have m1 : (repAt (60 + n % 5) (repIdx n i1)) % 5 < 5 := Nat.mod_lt _ (by norm_num)
         have m2 : (repAt (60 + n % 5) (repIdx n i2)) % 5 < 5 := Nat.mod_lt _ (by norm_num)
         unfold repVal; omega
-      have hj_eq : j1 = j2 := repVal_edge_eq (by omega) hj1 hj2 (Or.inl c1.2.2.2.1) hrj_eq
+      have hj_eq : j1 = j2 := repVal_edge_eq hj1 hj2 (Or.inl c1.2.2.2.1) hrj_eq
       subst hj_eq
       have hi_mod : i1 % 5 = i2 % 5 := by
         dsimp only [r0, a1, b1, a2, b2] at c1 c2
         have ri_mod : (repVal n i1) % 5 = (repVal n i2) % 5 := by unfold repVal; omega
         omega
-      have hi1_rng := repVal_strip_range (by omega) hi1 ⟨c1.2.2.2.2.1, c1.2.2.2.2.2⟩
-      have hi2_rng := repVal_strip_range (by omega) hi2 ⟨c2.2.2.2.2.1, c2.2.2.2.2.2⟩
+      have hi1_rng := repVal_strip_range hi1 ⟨c1.2.2.2.2.1, c1.2.2.2.2.2⟩
+      have hi2_rng := repVal_strip_range hi2 ⟨c2.2.2.2.2.1, c2.2.2.2.2.2⟩
       rcases lt_trichotomy i1 i2 with hlti | rfl | hgti
       · left
         have hg := nb_gLow_vert_gap (bud := budOf n) (by omega) hj1 hi1_rng hi2_rng hi_mod hlti
@@ -4318,14 +3669,14 @@ theorem rest_pair_dichotomy {n i1 j1 i2 j2 : ℕ} (hn : 60 ≤ n)
         have m2 : (repAt (60 + n % 5) (repIdx n i2)) % 5 < 5 := Nat.mod_lt _ (by norm_num)
         have l1' := pj1.1; have l2' := pj2.1
         unfold repVal at l1' l2' ⊢; omega
-      have hj_eq : j1 = j2 := repVal_edge_eq (by omega) hj1 hj2 (Or.inr c1.2.2.2.1) hrj_eq
+      have hj_eq : j1 = j2 := repVal_edge_eq hj1 hj2 (Or.inr c1.2.2.2.1) hrj_eq
       subst hj_eq
       have hi_mod : i1 % 5 = i2 % 5 := by
         dsimp only [r0, a1, b1, a2, b2] at c1 c2
         have ri_mod : (repVal n i1) % 5 = (repVal n i2) % 5 := by unfold repVal; omega
         omega
-      have hi1_rng := repVal_strip_range (by omega) hi1 ⟨c1.2.2.2.2.1, c1.2.2.2.2.2⟩
-      have hi2_rng := repVal_strip_range (by omega) hi2 ⟨c2.2.2.2.2.1, c2.2.2.2.2.2⟩
+      have hi1_rng := repVal_strip_range hi1 ⟨c1.2.2.2.2.1, c1.2.2.2.2.2⟩
+      have hi2_rng := repVal_strip_range hi2 ⟨c2.2.2.2.2.1, c2.2.2.2.2.2⟩
       rcases lt_trichotomy i1 i2 with hlti | rfl | hgti
       · left
         have hg := nb_gLow_vert_gap (bud := budOf n) (by omega) hj1 hi1_rng hi2_rng hi_mod hlti
@@ -4601,8 +3952,8 @@ theorem sum_C_set_mod5 {n : ℕ} {g0 : ℕ → ℕ → ℕ}
   rw [Finset.sum_congr rfl h10', Finset.sum_const, smul_eq_mul]
   omega
 
-theorem isCov_P0g_interior {n i j : ℕ} (hi1 : 5 ≤ i) (hi2 : i + 5 < n)
-    (hj1 : 5 ≤ j) (hj2 : j + 5 < n) :
+theorem isCov_P0g_interior {n i j : ℕ} (hi1 : 5 ≤ i)
+    (hj1 : 5 ≤ j) (hi2 : i + 5 < n := by omega) (hj2 : j + 5 < n := by omega) :
     isCov 0 0 (P0g n) i j = true := by
   unfold isCov P0g
   simp only [Nat.add_zero]
@@ -4619,7 +3970,7 @@ theorem U0_card_le {n : ℕ} (hn : 20 ≤ n) :
     obtain ⟨hi, hj⟩ := Finset.mem_product.mp hp
     rw [Finset.mem_Ico] at hi hj
     refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by omega),
-      Finset.mem_range.mpr (by omega)⟩, isCov_P0g_interior hi.1 (by omega) hj.1 (by omega)⟩
+      Finset.mem_range.mpr (by omega)⟩, isCov_P0g_interior hi.1 hj.1⟩
   have hle := Finset.card_le_card hsub
   rw [Finset.card_product, Nat.card_Ico] at hle
   have htot : (U_set n 0 0 (P0g n)).card + (C_set n 0 0 (P0g n)).card = n ^ 2 := by
@@ -5436,8 +4787,8 @@ theorem slot_enc {W tot : ℕ} (hW_pos : 0 < W) (htot_WW : tot ≤ W * W) :
   have hsc : s % W < W := Nat.mod_lt s hW_pos
   have ex : siOf W s + dr - 11 = (s / W) * 15 + (dr - 6) := by unfold siOf; omega
   have ey : sjOf W s + dc - 9 = (s % W) * 15 + (dc - 4) := by unfold sjOf; omega
-  have dx := decode_lin (K := 15) (a := s / W) (b := dr - 6) (by omega)
-  have dy := decode_lin (K := 15) (a := s % W) (b := dc - 4) (by omega)
+  have dx := decode_lin (K := 15) (a := s / W) (b := dr - 6)
+  have dy := decode_lin (K := 15) (a := s % W) (b := dc - 4)
   rw [← ex] at dx
   rw [← ey] at dy
   have hs_eq : (s / W) * W + s % W = s := by
@@ -5609,7 +4960,6 @@ theorem POf_base {n W tot c2 c3 a : ℕ} (hW : W = (n - 40) / 15) (hW_pos : 0 < 
   · simpa [tile] using hgF_b2 i (j - 1) (by unfold Nat.dist at *; omega)
   · simpa [tile] using hgF_b2 i (j + 1) (by unfold Nat.dist at *; omega)
 
-set_option maxHeartbeats 800000 in
 theorem gFOf_slot_spectrum {n W tot c2 c3 a : ℕ} (hW : W = (n - 40) / 15) (hW_pos : 0 < W)
     (htot_WW : tot ≤ W * W) (sh : ℕ → ℕ → ℕ) {g0 : ℕ → ℕ → ℕ}
     (hg0_b2 : ∀ ci cj a b, P0g n ci cj = true → Nat.dist a ci + Nat.dist b cj ≤ 2 →
@@ -5956,7 +5306,6 @@ theorem slotEntry_ord_role : ∀ t : Fin 4, ∀ idx : Fin 29,
 theorem slotEntry_mn_le (t : Fin 4) (idx : Fin 29) : (slotEntry t idx.val).2.2.2 ≤ 5 :=
   (allSlotCenters_bounds t _ (slotEntry_mem t idx)).2.2.2.2.2.2
 
-set_option maxHeartbeats 1600000 in
 /-- Master Template-Repair Glue Theorem: any frame `g0` satisfying the 7 local
 boundary/separation hypotheses at `26000 ≤ n` yields a valid `n × n` grid with
 `gridSum M ≤ ⌈(n^4 - n^2 + 14) / 10⌉`. -/
@@ -6219,7 +5568,7 @@ theorem assemble_template_glue (n : ℕ) (hn : 26000 ≤ n) (g0 : ℕ → ℕ �
     have hborder : i < 5 ∨ n - 5 ≤ i ∨ j < 5 ∨ n - 5 ≤ j := by
       by_contra hnb
       have hc_true := isCov_P0g_interior (n := n) (i := i) (j := j)
-        (by omega) (by omega) (by omega) (by omega)
+        (by omega) (by omega)
       rw [hpc'] at hc_true
       cases hc_true
     exact gFOf_nb_border hW_def sh g0 i j hborder

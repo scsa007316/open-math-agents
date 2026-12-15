@@ -1,8 +1,9 @@
 import OMAStatements.S_oeis_a268899
+set_option maxRecDepth 100000 in
+section
 
 -- Problem: A268899: Number of n X 3 0..2 arrays with some element plus some horizontally or antidiagonally adjacent neighbor totalling two exactly once.
 -- Upstream: formal-conjectures statements/oeis-a268899.lean:0 (declaration OMA.S_oeis_a268899.main)
--- Credit: @lettucrisp (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 /- Transfer matrix on states (last row, number of pairs totalling two so far, 0 or 1).
@@ -89,16 +90,14 @@ lemma cnt_succ (m : ℕ) (s' : Row) (f' : ℕ) :
     rw [sum_row (fun r => if r = s' ∧ tot m x + ad (toRow (x (Fin.last m))) r + h r = f'
       then 1 else 0)]
     rw [Finset.sum_eq_single s', Finset.sum_ite_eq]
-    · simp only [Finset.mem_univ, if_true, true_and]
-      split_ifs <;> omega
+    · grind
     · intro b _ hb; simp [hb]
     · simp
   simp only [inner]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl; intro s _
   split_ifs with hc
-  · apply Finset.sum_congr rfl; intro x _
-    split_ifs <;> simp_all
+  · grind
   · apply Finset.sum_eq_zero; intro x _
     split_ifs <;> simp_all
 
@@ -126,20 +125,8 @@ lemma cnt_eq (m : ℕ) (s : Row) : cnt m s 0 = (G m s).1 ∧ cnt m s 1 = (G m s)
     show cnt (m + 1) s 0 = (T (G m) s).1 ∧ cnt (m + 1) s 1 = (T (G m) s).2
     rw [T_fst, T_snd, cnt_succ, cnt_succ]
     constructor
-    · refine Finset.sum_congr rfl (fun r _ => ?_)
-      have h0 := (ih r).1
-      generalize ad r s + h s = c
-      rcases c with _ | c
-      · simpa using h0
-      · simp
-    · refine Finset.sum_congr rfl (fun r _ => ?_)
-      have h0 := (ih r).1
-      have h1 := (ih r).2
-      generalize ad r s + h s = c
-      rcases c with _ | _ | c
-      · simpa using h1
-      · simpa using h0
-      · simp
+    · grind
+    · grind
 
 lemma a_eq (m : ℕ) : a (m + 1) = ∑ s : Row, (G m s).2 := by
   rw [show (∑ s : Row, (G m s).2) = ∑ s : Row, cnt m s 1 from
@@ -161,17 +148,12 @@ def Rel (P Q R : Row → ℕ × ℕ) : Prop :=
 lemma rel_T {P Q R : Row → ℕ × ℕ} (H : Rel P Q R) : Rel (T P) (T Q) (T R) := by
   intro s
   rw [T_fst, T_fst, T_fst, T_snd, T_snd, T_snd]
-  constructor
-  · rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  constructor <;> (
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl; intro r _
     have := H r
-    split_ifs <;> omega
-  · rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl; intro r _
-    have := H r
-    split_ifs <;> omega
+    split_ifs <;> omega)
 
-set_option maxRecDepth 100000 in
 lemma rel_base : Rel (G 3) (G 1) (G 2) := by
   unfold Rel; decide +kernel
 
@@ -188,11 +170,8 @@ lemma a_rec (k : ℕ) : a (k + 4) + 36 * a (k + 2) = 12 * a (k + 3) := by
   exact (rel_all k s).2
 
 lemma a0 : a 0 = 0 := rfl
-set_option maxRecDepth 100000 in
 lemma a1 : a 1 = 12 := by rw [a_eq]; decide +kernel
-set_option maxRecDepth 100000 in
 lemma a2 : a 2 = 168 := by rw [a_eq]; decide +kernel
-set_option maxRecDepth 100000 in
 lemma a3 : a 3 = 1584 := by rw [a_eq]; decide +kernel
 
 lemma rec3 (k : ℕ) : a (k + 3) + 36 * a (k + 1) = 12 * a (k + 2) := by

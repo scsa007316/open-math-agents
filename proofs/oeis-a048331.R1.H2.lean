@@ -10,26 +10,11 @@ def repSeq (n : ℕ) : ℕ :=
 theorem digits_repNum {L d : ℕ} (hL : 0 < L) (hd0 : 0 < d) (hd6 : d < 6) :
     Nat.digits 6 (repNum L d) = List.replicate L d := by
   apply Nat.digits_ofDigits 6 (by norm_num)
-  · intro x hx
-    rw [List.mem_replicate] at hx
-    omega
-  · intro hne
-    cases L with
-    | zero => omega
-    | succ L =>
-      rw [List.getLast_replicate_succ]
-      exact hd0.ne'
-
+  · grind
+  · grind
 
 theorem repNum_succ (L d : ℕ) : repNum (L + 1) d = d + 6 * repNum L d := by
   rfl
-
-theorem repNum_pos {L d : ℕ} (hL : 0 < L) (hd : 0 < d) : 0 < repNum L d := by
-  cases L with
-  | zero => omega
-  | succ L =>
-    rw [repNum_succ]
-    positivity
 
 theorem repNum_lt_pow (L d : ℕ) (hd : d < 6) : repNum L d < 6 ^ L := by
   simp only [repNum]
@@ -67,11 +52,9 @@ theorem repNum_lt_of_digit_lt {L d e : ℕ} (hL : 0 < L) (hde : d < e) :
     · subst L
       simp [repNum]
       exact hde
-    · have h := ih (by omega) hde
-      omega
+    · grind
 
-
-theorem repSeq_pos (n : ℕ) (hn : 0 < n) :
+theorem repSeq_pos (n : ℕ) (hn : 0 < n := by omega) :
     repSeq n = repNum ((n - 1) / 5 + 1) ((n - 1) % 5 + 1) := by
   simp [repSeq, hn.ne']
 
@@ -80,7 +63,7 @@ theorem repSeq_lt_succ (n : ℕ) : repSeq n < repSeq (n + 1) := by
   | zero =>
     norm_num [repSeq, repNum, Nat.ofDigits]
   | succ n =>
-    rw [repSeq_pos (n + 1) (by omega), repSeq_pos (n + 2) (by omega)]
+    rw [repSeq_pos (n + 1), repSeq_pos (n + 2)]
     by_cases hroll : n % 5 = 4
     · have hmod0 : (n + 1) % 5 = 0 := by omega
       have hdiv : (n + 1) / 5 = n / 5 + 1 := by omega
@@ -95,22 +78,16 @@ theorem repSeq_lt_succ (n : ℕ) : repSeq n < repSeq (n + 1) := by
       have hexp : n / 5 + 2 - 1 = n / 5 + 1 := by omega
       rw [hexp] at hl0
       exact lt_of_lt_of_le hu hl0
-    · have hmodlt : n % 5 < 4 := by
-        have hlt : n % 5 < 5 := Nat.mod_lt _ (by norm_num)
-        omega
+    · have hmodlt : n % 5 < 4 := by grind
       have hdiv : (n + 1) / 5 = n / 5 := by omega
       have hmod : (n + 1) % 5 = n % 5 + 1 := by omega
       have e1 : (n + 1) - 1 = n := by omega
       have e2 : (n + 2) - 1 = n + 1 := by omega
       rw [e1, e2, hdiv, hmod]
-      apply repNum_lt_of_digit_lt
-      · omega
-      · omega
+      apply repNum_lt_of_digit_lt <;> omega
 
 theorem repSeq_strictMono : StrictMono repSeq :=
   strictMono_nat_of_lt_succ repSeq_lt_succ
-
-
 
 theorem repSeq_rep (n : ℕ) : Rep (repSeq n) := by
   cases n with
@@ -118,7 +95,7 @@ theorem repSeq_rep (n : ℕ) : Rep (repSeq n) := by
     intro x hx y hy
     simp [repSeq] at hx
   | succ n =>
-    rw [repSeq_pos (n + 1) (by omega)]
+    rw [repSeq_pos (n + 1)]
     intro x hx y hy
     rw [digits_repNum (by omega) (by omega) (by omega)] at hx hy
     rw [List.mem_replicate] at hx hy
@@ -145,9 +122,7 @@ theorem repSeq_surjective_rep {m : ℕ} (hm : Rep m) : ∃ n : ℕ, repSeq n = m
   change Nat.ofDigits 6 (List.replicate l.length d) = m
   rw [← hrep, Nat.ofDigits_digits]
 
-
-
-theorem repSeq_idx {L d : ℕ} (hL : 0 < L) (hd0 : 0 < d) (hd5 : d ≤ 5) :
+theorem repSeq_idx {L d : ℕ} (hd0 : 0 < d) (hd5 : d ≤ 5) (hL : 0 < L := by omega) :
     repSeq (5 * (L - 1) + d) = repNum L d := by
   let idx := 5 * (L - 1) + d
   have hidxpos : 0 < idx := by omega
@@ -162,7 +137,7 @@ theorem rep_infinite : (Set.ofPred Rep).Infinite := by
   let L := x + 2
   let idx := 5 * (L - 1) + 1
   refine ⟨repSeq idx, repSeq_rep idx, ?_⟩
-  rw [repSeq_idx (L := L) (d := 1) (by omega) (by norm_num) (by norm_num)]
+  rw [repSeq_idx (L := L) (d := 1) (by norm_num) (by norm_num)]
   have hlow := pow_pred_le_repNum (L := L) (d := 1) (by omega) (by norm_num)
   have hexp : L - 1 = x + 1 := by omega
   rw [hexp] at hlow
@@ -185,8 +160,6 @@ theorem repSeq_eq_nth (n : ℕ) : repSeq n = Nat.nth Rep n := by
     fun x _ y _ hxy => repSeq_strictMono hxy
   exact Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn repSeq hsurj hmaps hmono (hallmem n)
 
-
-
 theorem repNum_rec_add (L d : ℕ) :
     repNum (L + 2) d + 6 * repNum L d = 7 * repNum (L + 1) d := by
   rw [repNum_succ (L + 1) d, repNum_succ L d]
@@ -204,8 +177,6 @@ theorem repNum_rec_int' {L d : ℕ} (hL : 2 ≤ L) :
   have e1 : L - 2 + 2 = L := by omega
   have e2 : L - 2 + 1 = L - 1 := by omega
   rwa [e1, e2] at h
-
-
 
 theorem a_recurrence (n : ℕ) (hn : 10 ≤ n) :
     (a n : ℤ) = 7 * (a (n - 5) : ℤ) - 6 * (a (n - 10) : ℤ) := by
@@ -226,11 +197,10 @@ theorem a_recurrence (n : ℕ) (hn : 10 ≤ n) :
     have hn5idx : n - 5 = 5 * ((L - 1) - 1) + d := by omega
     have hn10idx : n - 10 = 5 * ((L - 2) - 1) + d := by omega
     rw [ha n, ha (n - 5), ha (n - 10), hn5idx, hn10idx, hnidx]
-    rw [repSeq_idx (L := L) (d := d) (by omega) hd0 hd5,
-      repSeq_idx (L := L - 1) (d := d) (by omega) hd0 hd5,
-      repSeq_idx (L := L - 2) (d := d) (by omega) hd0 hd5]
+    rw [repSeq_idx (L := L) (d := d) hd0 hd5,
+      repSeq_idx (L := L - 1) (d := d) hd0 hd5,
+      repSeq_idx (L := L - 2) (d := d) hd0 hd5]
     exact repNum_rec_int' (L := L) (d := d) (by omega)
-
 
 end OMA.S_oeis_a048331
 

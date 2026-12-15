@@ -13,11 +13,6 @@ def contract {A B N : Type} [CommRing A] [CommRing B] [Algebra A B]
     [AddCommGroup N] [Module A N] (r : B →ₗ[A] A) (b : B) (n : N) :
     contract r (b ⊗ₜ[A] n) = r b • n := rfl
 
-lemma unit_val {A B C : Type} [CommRing A] [CommRing B] [Algebra A B]
-    [CommRing C] [Algebra A C] (D : TruncatedCosimplicialAlg A B C)
-    (N : Type) [AddCommGroup N] [Module A N] (n : N) :
-    (unitMap D N n).val = baseChangeMap A B N n := rfl
-
 end OMA.P_mo_239843
 
 open OMA.P_mo_239843
@@ -105,8 +100,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_239843.main := by
       | zero => simp
       | tmul b n => rfl
       | add u v hu hv => simp [hu, hv]
-    have hfix (n : N) : q.lTensor B (c n) = c n := by
-      rw [← hmid', hc, hmid]
+    have hfix (n : N) : q.lTensor B (c n) = c n := by grind
     let inv : N →ₗ[A] B ⊗[A] descendedSubmodule D := (Q.lTensor B).comp c
     have hcomp (b : B) (n : descendedSubmodule D) :
         descentComparison D (b ⊗ₜ[A] n) = b • n.val := rfl

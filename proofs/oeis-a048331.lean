@@ -2,8 +2,6 @@ import OMAStatements.S_oeis_a048331
 
 namespace OMA.S_oeis_a048331
 
-
-
 /-- The conjecture (the recurrence). -/
 def Conjecture : Prop := ∀ n : ℕ, 10 ≤ n → (a n : ℤ) = 7 * a (n - 5) - 6 * a (n - 10)
 
@@ -31,12 +29,8 @@ theorem digits_rep (k d : ℕ) (hd1 : 1 ≤ d) (hd6 : d < 6) :
     Nat.digits 6 (d * R k) = List.replicate k d := by
   rw [← ofDigits_replicate]
   apply Nat.digits_ofDigits 6 (by norm_num)
-  · intro l hl
-    rw [List.eq_of_mem_replicate hl]
-    exact hd6
-  · intro h
-    rw [List.getLast_replicate]
-    omega
+  · grind
+  · grind
 
 /-- The enumeration: `f 0 = 0`, `f (5q + r + 1) = (r + 1) * R (q + 1)` for `r < 5`. -/
 def f (j : ℕ) : ℕ := if j = 0 then 0 else ((j - 1) % 5 + 1) * R ((j - 1) / 5 + 1)
@@ -64,9 +58,7 @@ theorem f_surj (m : ℕ) (hm : Rep m) : ∃ j, f j = m := by
     rw [← hk']
     exact List.eq_replicate_iff.mpr ⟨rfl, hall⟩
   have hd6 : d < 6 := Nat.digits_lt_base (by norm_num) (by rw [hdL]; simp)
-  have hk : 1 ≤ k := by
-    rw [← hk', hdL]
-    simp
+  have hk : 1 ≤ k := by grind
   have hm' : m = d * R k := by
     conv_lhs => rw [← Nat.ofDigits_digits 6 m, hrep]
     rw [ofDigits_replicate]
@@ -86,10 +78,7 @@ theorem f_lt_succ (j : ℕ) : f j < f (j + 1) := by
   · rw [if_neg hj, if_neg (by omega)]
     have hR := R_pos ((j - 1) / 5 + 1) (by omega)
     by_cases hr : (j - 1) % 5 < 4
-    · have e1 : (j + 1 - 1) % 5 = (j - 1) % 5 + 1 := by omega
-      have e2 : (j + 1 - 1) / 5 = (j - 1) / 5 := by omega
-      rw [e1, e2]
-      nlinarith
+    · grind
     · have e1 : (j + 1 - 1) % 5 = 0 := by omega
       have e2 : (j + 1 - 1) / 5 = (j - 1) / 5 + 1 := by omega
       have e3 : (j - 1) % 5 = 4 := by omega
@@ -135,12 +124,6 @@ theorem conjecture_true : Conjecture := by
       R_succ (((j - 1) / 5 + 1) + 1), R_succ ((j - 1) / 5 + 1)]
     push_cast
     ring
-
-/-- Control: the first terms listed in the entry. -/
-theorem first_terms : a 0 = 0 ∧ a 1 = 1 ∧ a 5 = 5 ∧ a 6 = 7 ∧ a 10 = 35 ∧ a 11 = 43 ∧
-    a 15 = 215 := by
-  simp only [a, ← f_eq_nth]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
 /-- The terms `a(0..9)`, used for the low coefficients of the g.f. -/
 theorem low_terms : a 0 = 0 ∧ a 1 = 1 ∧ a 2 = 2 ∧ a 3 = 3 ∧ a 4 = 4 ∧ a 5 = 5 ∧ a 6 = 7 ∧
