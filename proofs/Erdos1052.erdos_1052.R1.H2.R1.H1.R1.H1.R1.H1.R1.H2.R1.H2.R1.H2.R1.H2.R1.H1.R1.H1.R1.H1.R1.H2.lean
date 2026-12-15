@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 8000 in
+section
 
 -- Derived from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1 for descendant step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.
 
@@ -32,18 +36,6 @@ theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Pri
 @[simp] theorem c3 : Nat.Prime 692709477974487648734443327 := L _ 3 [2, 3, 3, 715219449257, 53807065687951]
 @[simp] theorem prime_14767689550320172808742174828062347720350769 : Nat.Prime 14767689550320172808742174828062347720350769 := L _ 7 [2, 2, 2, 2, 3, 83, 10909, 490520489, 692709477974487648734443327]
 
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
 theorem impossible {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hu : ∀ p, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p=3)
     (hm : padicValNat 2 n % 664=332) : False := by
@@ -76,8 +68,6 @@ theorem impossible {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
 
 end Supplier332
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1.H2 := by
   refine ⟨0, ?_⟩
   intro n hn hu _ _ _ _ _ _ _ _ hm _

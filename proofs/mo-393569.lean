@@ -33,9 +33,6 @@ theorem pascal_std (s1 t1 s2 t2 s3 t3 s4 t4 s5 t5 s6 t6 : ℝ) :
   simp only [pas, det3, dt, cr, Ws]
   ring
 
-
-theorem V3.ext' {a b : V3} (h1 : a.x = b.x) (h2 : a.y = b.y) (h3 : a.z = b.z) : a = b := V3.ext h1 h2 h3
-
 lemma cr_sm_sm (a b : ℝ) (u v : V3) : cr (sm a u) (sm b v) = sm (a*b) (cr u v) := by
   apply V3.ext <;> simp only [cr, sm] <;> ring
 lemma det3_sm_sm_sm (a b c : ℝ) (u v w : V3) :
@@ -47,18 +44,9 @@ lemma det3_sm_sm (a b : ℝ) (u v w : V3) :
 lemma cr_lin (U V Z a b : V3) :
     cr (lin U V Z a) (lin U V Z b) = lin (cr V Z) (cr Z U) (cr U V) (cr a b) := by
   apply V3.ext <;> simp only [cr, lin] <;> ring
-lemma cr_lin2 (U V Z a b : V3) :
-    cr (lin (cr V Z) (cr Z U) (cr U V) a) (lin (cr V Z) (cr Z U) (cr U V) b)
-      = sm (det3 U V Z) (lin U V Z (cr a b)) := by
-  apply V3.ext <;> simp only [cr, lin, sm, det3, dt] <;> ring
 lemma det3_lin (U V Z a b c : V3) :
     det3 (lin U V Z a) (lin U V Z b) (lin U V Z c) = det3 U V Z * det3 a b c := by
   simp only [det3, dt, cr, lin]; ring
-lemma lin_sm (U V Z : V3) (c : ℝ) (a : V3) : lin U V Z (sm c a) = sm c (lin U V Z a) := by
-  apply V3.ext <;> simp only [lin, sm] <;> ring
-lemma cr_sm1 (a : ℝ) (u v : V3) : cr (sm a u) v = sm a (cr u v) := by
-  apply V3.ext <;> simp only [cr, sm] <;> ring
-
 theorem pascal_gen (U V Z : V3) (c1 c2 c3 c4 c5 c6 s1 t1 s2 t2 s3 t3 s4 t4 s5 t5 s6 t6 : ℝ) :
     pas (sm c1 (lin U V Z (Ws s1 t1))) (sm c2 (lin U V Z (Ws s2 t2))) (sm c3 (lin U V Z (Ws s3 t3)))
       (sm c4 (lin U V Z (Ws s4 t4))) (sm c5 (lin U V Z (Ws s5 t5))) (sm c6 (lin U V Z (Ws s6 t6))) = 0 := by
@@ -100,7 +88,6 @@ lemma key (a c x e : V3) (h1 : dt a x = 0) (h2 : dt c x = 0) (h3 : det3 e a c = 
   · exact h
   · exact absurd h hp
 
-
 lemma crcr1 (a b c : V3) : cr (cr a b) (cr b c) = sm (det3 a b c) b := by
   apply V3.ext <;> simp only [cr, sm, det3, dt] <;> ring
 lemma crcr2 (a b c : V3) : cr (cr a b) (cr c a) = sm (-det3 a b c) a := by
@@ -124,8 +111,7 @@ theorem core (l1 l2 l3 l4 l5 l6 l7 l8 : V3)
     unfold pas at hP
     rw [crcr1, crcr1, crcr2, crcr2, cr_sm_sm, cr_sm_sm, det3_sm_sm] at hP
     rw [dt_cr_det3]
-    have hk : det3 l1 l2 l3 * -det3 l7 l8 l6 * (det3 l2 l3 l4 * -det3 l6 l7 l5) ≠ 0 := by
-      apply mul_ne_zero (mul_ne_zero n1 (neg_ne_zero.2 n2)) (mul_ne_zero n3 (neg_ne_zero.2 n4))
+    have hk : det3 l1 l2 l3 * -det3 l7 l8 l6 * (det3 l2 l3 l4 * -det3 l6 l7 l5) ≠ 0 := by grind
     rcases mul_eq_zero.1 hP with h | h
     · exact absurd h hk
     · exact h
@@ -204,8 +190,8 @@ lemma ln_rep (p q : ℝ) (h : p^2 + q^2 = 1) :
 lemma vtx (Bx By ux uy vx vy : ℝ) (h1 : Bx*ux + By*uy = 1) (h2 : Bx*vx + By*vy = 1) :
     cr (Ln ux uy) (Ln vx vy) = sm (ux*vy - uy*vx) (Pt Bx By) := by
   apply V3.ext <;> simp only [cr, Ln, sm, Pt]
-  · linear_combination uy*h2 - vy*h1
-  · linear_combination vx*h1 - ux*h2
+  · grind
+  · grind
   · ring
 
 lemma circ3 (ax ay bx by_ cx cy : ℝ) (ha : ax^2+ay^2 = 1) (hb : bx^2+by_^2 = 1) (hc : cx^2+cy^2=1)
@@ -214,9 +200,7 @@ lemma circ3 (ax ay bx by_ cx cy : ℝ) (ha : ax^2+ay^2 = 1) (hb : bx^2+by_^2 = 1
   by_cases hab : ax = bx ∧ ay = by_
   · exact Or.inl hab
   right
-  have hD : (bx-ax)^2 + (by_-ay)^2 ≠ 0 := by
-    intro h0; apply hab
-    constructor <;> nlinarith [sq_nonneg (bx-ax), sq_nonneg (by_-ay)]
+  have hD : (bx-ax)^2 + (by_-ay)^2 ≠ 0 := by grind
   set D := (bx-ax)^2 + (by_-ay)^2 with hDdef
   set μ := (cx-ax)*(bx-ax) + (cy-ay)*(by_-ay) with hμ
   have ex : D*(cx-ax) = μ*(bx-ax) := by linear_combination (-(by_-ay))*hcr
@@ -234,33 +218,20 @@ lemma circ3 (ax ay bx by_ cx cy : ℝ) (ha : ax^2+ay^2 = 1) (hb : bx^2+by_^2 = 1
   · left
     rw [h] at ex ey
     constructor
-    · have := mul_eq_zero.1 (show D*(cx-ax) = 0 by linarith)
-      rcases this with h' | h'
-      · exact absurd h' hD
-      · linarith
-    · have := mul_eq_zero.1 (show D*(cy-ay) = 0 by linarith)
-      rcases this with h' | h'
-      · exact absurd h' hD
-      · linarith
+    · grind
+    · grind
   · right
     have hμD : μ = D := by linarith
     rw [hμD] at ex ey
     constructor
-    · have := mul_eq_zero.1 (show D*(cx-bx) = 0 by linarith)
-      rcases this with h' | h'
-      · exact absurd h' hD
-      · linarith
-    · have := mul_eq_zero.1 (show D*(cy-by_) = 0 by linarith)
-      rcases this with h' | h'
-      · exact absurd h' hD
-      · linarith
+    · grind
+    · grind
 
 lemma det3_Ln (ax ay bx by_ cx cy : ℝ) : det3 (Ln ax ay) (Ln bx by_) (Ln cx cy)
     = -((bx-ax)*(cy-ay) - (by_-ay)*(cx-ax)) := by
   simp only [det3, dt, cr, Ln]; ring
 
-lemma ne_add (k : ZMod 8) (a b : ZMod 8) (h : a ≠ b) : k + a ≠ k + b := by
-  intro h'; exact h (add_left_cancel h')
+lemma ne_add (k : ZMod 8) (a b : ZMod 8) (h : a ≠ b) : k + a ≠ k + b := by grind
 
 theorem step (l : ZMod 8 → V3) (U V Z I1 I2 I3 : V3)
     (hv : ∀ i, ∃ c s t, cr (l i) (l (i+1)) = sm c (lin U V Z (W s t)))
@@ -308,8 +279,8 @@ lemma chain {a b c : ℝ} (h1 : 0 < a*b) (h2 : 0 < b*c) : 0 < a*c := by
 lemma rep (Bx By ux uy : ℝ) (hu : ux^2+uy^2=1) (h : Bx*ux+By*uy = 1) :
     Bx = ux - (ux*By - uy*Bx)*uy ∧ By = uy + (ux*By - uy*Bx)*ux := by
   constructor
-  · linear_combination ux*h - Bx*hu
-  · linear_combination uy*h - By*hu
+  · grind
+  · grind
 
 lemma opp (Bx By ux uy vx vy : ℝ) (hu : ux^2+uy^2=1) (hv : vx^2+vy^2=1)
     (h1 : Bx*ux+By*uy = 1) (h2 : Bx*vx+By*vy = 1) (hne : ¬ (ux = vx ∧ uy = vy)) :
@@ -319,12 +290,8 @@ lemma opp (Bx By ux uy vx vy : ℝ) (hu : ux^2+uy^2=1) (hv : vx^2+vy^2=1)
   set α := ux*By - uy*Bx
   set β := vx*By - vy*Bx
   have e : (α - β)*(α + β) = 0 := by
-    have q1 : Bx^2 + By^2 = 1 + α^2 := by
-      have : (ux - α*uy)^2 + (uy + α*ux)^2 = (1+α^2)*(ux^2+uy^2) := by ring
-      rw [← a1, ← a2, hu] at this; linarith
-    have q2 : Bx^2 + By^2 = 1 + β^2 := by
-      have : (vx - β*vy)^2 + (vy + β*vx)^2 = (1+β^2)*(vx^2+vy^2) := by ring
-      rw [← b1, ← b2, hv] at this; linarith
+    have q1 : Bx^2 + By^2 = 1 + α^2 := by grind
+    have q2 : Bx^2 + By^2 = 1 + β^2 := by grind
     linear_combination q2 - q1
   rcases mul_eq_zero.1 e with h | h
   · exfalso; apply hne
@@ -333,20 +300,14 @@ lemma opp (Bx By ux uy vx vy : ℝ) (hu : ux^2+uy^2=1) (hv : vx^2+vy^2=1)
     have ey : uy - vy = -α*(ux - vx) := by linear_combination b2 - a2 - vx*hab
     have : (1+α^2)*(ux-vx) = 0 := by linear_combination ex + α*ey
     have hp : (1+α^2) ≠ 0 := by positivity
-    have hx : ux - vx = 0 := by
-      rcases mul_eq_zero.1 this with h' | h'
-      · exact absurd h' hp
-      · exact h'
+    have hx : ux - vx = 0 := by grind
     constructor
     · linarith
-    · have : uy - vy = 0 := by rw [ey, hx]; ring
-      linarith
+    · grind
   · exact h
 
 lemma unit_eq (Bx By ux uy : ℝ) (hu : ux^2+uy^2=1) (hB : Bx^2+By^2 = 1) (h : Bx*ux+By*uy = 1) :
-    Bx = ux ∧ By = uy := by
-  have : (Bx-ux)^2 + (By-uy)^2 = 0 := by linear_combination hB + hu - 2*h
-  constructor <;> nlinarith [sq_nonneg (Bx-ux), sq_nonneg (By-uy)]
+    Bx = ux ∧ By = uy := by grind
 
 theorem no_escape (Bx By ux uy : ZMod 8 → ℝ) (y1 y2 : ℝ)
     (hu : ∀ i, ux i^2 + uy i^2 = 1)
@@ -509,37 +470,17 @@ theorem no_escape (Bx By ux uy : ZMod 8 → ℝ) (y1 y2 : ℝ)
 
 lemma col3 (x0 y0 x1 y1 x2 y2 ux uy : ℝ) (hu : ux^2+uy^2 = 1)
     (h0 : x0*ux + y0*uy = 1) (h1 : x1*ux + y1*uy = 1) (h2 : x2*ux + y2*uy = 1) :
-    (x1-x0)*(y2-y0) - (y1-y0)*(x2-x0) = 0 := by
-  linear_combination (-((x1-x0)*(y2-y0) - (y1-y0)*(x2-x0)))*hu
-    + (ux*(y2-y0) - uy*(x2-x0))*(h1 - h0) - (ux*(y1-y0) - uy*(x1-x0))*(h2-h0)
-
-lemma det_cancel (a b c d x y : ℝ) (hdet : a*d - b*c ≠ 0) (h1 : a*x + b*y = 0) (h2 : c*x+d*y = 0) :
-    x = 0 ∧ y = 0 := by
-  constructor
-  · have : (a*d-b*c)*x = 0 := by linear_combination d*h1 - b*h2
-    rcases mul_eq_zero.1 this with h|h
-    · exact absurd h hdet
-    · exact h
-  · have : (a*d-b*c)*y = 0 := by linear_combination a*h2 - c*h1
-    rcases mul_eq_zero.1 this with h|h
-    · exact absurd h hdet
-    · exact h
+    (x1-x0)*(y2-y0) - (y1-y0)*(x2-x0) = 0 := by grind
 
 lemma mne (Bx By ux uy vx vy : ℝ) (hu : ux^2+uy^2=1) (hv : vx^2+vy^2=1)
     (h1 : Bx*ux+By*uy = 1) (h2 : Bx*vx+By*vy = 1) (hne : ¬ (ux = vx ∧ uy = vy)) :
     ux*vy - uy*vx ≠ 0 := by
   intro hc
-  have e : (ux*vx+uy*vy)^2 = 1 := by
-    linear_combination (ux^2+uy^2)*hv + hu - hc*(ux*vy - uy*vx)
+  have e : (ux*vx+uy*vy)^2 = 1 := by grind
   have : (ux*vx+uy*vy - 1)*(ux*vx+uy*vy+1) = 0 := by linear_combination e
   rcases mul_eq_zero.1 this with h|h
-  · apply hne
-    have : (ux-vx)^2 + (uy-vy)^2 = 0 := by linear_combination hu + hv - 2*h
-    constructor <;> nlinarith [sq_nonneg (ux-vx), sq_nonneg (uy-vy)]
-  · have : (ux+vx)^2 + (uy+vy)^2 = 0 := by linear_combination hu + hv + 2*h
-    have ex : vx = -ux := by nlinarith [sq_nonneg (ux+vx), sq_nonneg (uy+vy)]
-    have ey : vy = -uy := by nlinarith [sq_nonneg (ux+vx), sq_nonneg (uy+vy)]
-    rw [ex, ey] at h2; linarith
+  · grind
+  · grind
 
 lemma refl (px py qx qy dx dy : ℝ) (hp : px^2+py^2 = 1) (hq : qx^2+qy^2 = 1)
     (hne : ¬ (px = qx ∧ py = qy)) (hd : dx^2+dy^2 ≠ 0) (hc : dx*(qy-py) - dy*(qx-px) = 0) :
@@ -554,8 +495,7 @@ lemma refl (px py qx qy dx dy : ℝ) (hp : px^2+py^2 = 1) (hq : qx^2+qy^2 = 1)
     have hy : D*qy = D*py + μ*dy := by linear_combination ey
     have e2 : (D*qx)^2 + (D*qy)^2 = D^2 := by linear_combination this
     rw [hx, hy] at e2
-    have e3 : D*(μ*(μ + 2*(px*dx+py*dy))) = 0 := by
-      linear_combination e2 - D^2*hp + μ^2*hD
+    have e3 : D*(μ*(μ + 2*(px*dx+py*dy))) = 0 := by grind
     rcases mul_eq_zero.1 e3 with h|h
     · exact absurd h hd
     · exact h
@@ -563,22 +503,17 @@ lemma refl (px py qx qy dx dy : ℝ) (hp : px^2+py^2 = 1) (hq : qx^2+qy^2 = 1)
   · exfalso; apply hne
     rw [h, zero_mul] at ex ey
     constructor
-    · rcases mul_eq_zero.1 ex with h'|h'
-      · exact absurd h' hd
-      · linarith
-    · rcases mul_eq_zero.1 ey with h'|h'
-      · exact absurd h' hd
-      · linarith
+    · grind
+    · grind
   · have hm : μ = -2*(px*dx+py*dy) := by linarith
     rw [hm] at ex ey
     constructor
-    · field_simp; linear_combination ex
-    · field_simp; linear_combination ey
+    · grind
+    · grind
 
 lemma side (Bx By Cx Cy ux uy x y : ℝ) (hu : ux^2+uy^2=1) (h1 : Bx*ux+By*uy = 1)
     (h2 : Cx*ux+Cy*uy = 1) :
-    (Cx-Bx)*(y-By) - (Cy-By)*(x-Bx) = (Bx*Cy - By*Cx)*(1 - (x*ux+y*uy)) := by
-  linear_combination (Cy*x - Cx*y)*h1 + (Bx*y - By*x)*h2
+    (Cx-Bx)*(y-By) - (Cy-By)*(x-Bx) = (Bx*Cy - By*Cx)*(1 - (x*ux+y*uy)) := by grind
 
 lemma sig (a b c d e f p1 p2 q1 q2 z1 z2 d1 d2 : ℝ) (hD : d1^2+d2^2 ≠ 0) :
     let R1 := fun x1 x2 : ℝ => x1 - 2*(x1*d1+x2*d2)/(d1^2+d2^2)*d1
@@ -589,22 +524,14 @@ lemma sig (a b c d e f p1 p2 q1 q2 z1 z2 d1 d2 : ℝ) (hD : d1^2+d2^2 ≠ 0) :
         (H2 (R1 z1 z2) (R2 z1 z2) - H2 (R1 p1 p2) (R2 p1 p2))
       - (H2 (R1 q1 q2) (R2 q1 q2) - H2 (R1 p1 p2) (R2 p1 p2)) *
         (H1 (R1 z1 z2) (R2 z1 z2) - H1 (R1 p1 p2) (R2 p1 p2))
-    = - ((H1 q1 q2 - H1 p1 p2) * (H2 z1 z2 - H2 p1 p2) - (H2 q1 q2 - H2 p1 p2) * (H1 z1 z2 - H1 p1 p2)) := by
-  intro R1 R2 H1 H2
-  simp only [R1, R2, H1, H2]
-  field_simp
-  ring
+    = - ((H1 q1 q2 - H1 p1 p2) * (H2 z1 z2 - H2 p1 p2) - (H2 q1 q2 - H2 p1 p2) * (H1 z1 z2 - H1 p1 p2)) := by grind
 
 lemma dtN (x0 y0 x1 y1 x y : ℝ) :
     dt (cr (Pt x0 y0) (Pt x1 y1)) (Pt x y) = (x1-x0)*(y-y0) - (y1-y0)*(x-x0) := by
   simp only [dt, cr, Pt]; ring
 
-lemma det3_swap (X a b Z : V3) : det3 X (cr a b) Z = - det3 Z X (cr b a) := by
-  simp only [det3, dt, cr]; ring
-
 lemma det3_cyc (X Y Z : V3) : det3 X Y Z = det3 Y Z X := by
   simp only [det3, dt, cr]; ring
-
 
 lemma ncolB (Bx By px py : ZMod 8 → ℝ) (a b c d e f : ℝ) (hdet : a*d-b*c ≠ 0)
     (hp : ∀ i, px i^2+py i^2 = 1) (hBx : ∀ i, Bx i = a*px i + b*py i + e)
@@ -644,9 +571,7 @@ lemma uinj (Bx By ux uy : ZMod 8 → ℝ)
     exact hncol i (i+1) (i+1+1) (zfacts.1 i) (zfacts.2.1 i) (zfacts.2.2 i) c2
   · exact hncol i (i+1) j (zfacts.1 i) (Ne.symm hj) hij c1
 
-lemma zadd (k a b c : ZMod 8) (h : a + b = c) : k + a + b = k + c := by rw [add_assoc, h]
-example (k : ZMod 8) : k + 4 + 7 = k + 3 := zadd _ _ _ _ (by decide)
-
+lemma zadd (k a b c : ZMod 8) (h : a + b = c := by decide) : k + a + b = k + c := by rw [add_assoc, h]
 theorem diag (l : ZMod 8 → V3) (U V Z I1 I2 I3 : V3)
     (hv : ∀ i, ∃ c s t, cr (l i) (l (i+1)) = sm c (lin U V Z (W s t)))
     (hl : ∀ i, ∃ c s t, l i = sm c (lin I1 I2 I3 (W s t)))
@@ -659,15 +584,15 @@ theorem diag (l : ZMod 8 → V3) (U V Z I1 I2 I3 : V3)
   have h := step l U V Z I1 I2 I3 hv hl hn k
   have e0 : cr (l (k+7)) (l (k+0)) = sm (κ k) (Pt (Bx k) (By k)) := by rw [add_zero]; exact hV k
   have e4 : cr (l (k+3)) (l (k+4)) = sm (κ (k+4)) (Pt (Bx (k+4)) (By (k+4))) := by
-    rw [← hV (k+4), zadd k 4 7 3 (by decide)]
+    rw [← hV (k+4), zadd k 4 7 3]
   have e1 : cr (l (k+0)) (l (k+1)) = sm (κ (k+1)) (Pt (Bx (k+1)) (By (k+1))) := by
-    rw [← hV (k+1), zadd k 1 7 0 (by decide)]
+    rw [← hV (k+1), zadd k 1 7 0]
   have e5 : cr (l (k+4)) (l (k+5)) = sm (κ (k+5)) (Pt (Bx (k+5)) (By (k+5))) := by
-    rw [← hV (k+5), zadd k 5 7 4 (by decide)]
+    rw [← hV (k+5), zadd k 5 7 4]
   have e3 : cr (l (k+2)) (l (k+3)) = sm (κ (k+3)) (Pt (Bx (k+3)) (By (k+3))) := by
-    rw [← hV (k+3), zadd k 3 7 2 (by decide)]
+    rw [← hV (k+3), zadd k 3 7 2]
   have e7 : cr (l (k+6)) (l (k+7)) = sm (κ (k+7)) (Pt (Bx (k+7)) (By (k+7))) := by
-    rw [← hV (k+7), zadd k 7 7 6 (by decide)]
+    rw [← hV (k+7), zadd k 7 7 6]
   rw [e0, e4, e1, e5, e3, e7, cr_sm_sm, cr_sm_sm, cr_sm_sm, det3_sm_sm_sm] at h
   have hk : κ k * κ (k+4) * (κ (k+1) * κ (k+5)) * (κ (k+3) * κ (k+7)) ≠ 0 := by
     simp only [ne_eq, mul_eq_zero, not_or]; exact ⟨⟨⟨hκ _, hκ _⟩, hκ _, hκ _⟩, hκ _, hκ _⟩
@@ -824,9 +749,9 @@ theorem coord_main (Bx By ux uy px py : ZMod 8 → ℝ) (a b c d e f : ℝ) (hde
   obtain ⟨N, hN⟩ : ∃ N : ZMod 8 → V3, ∀ j, N j = cr (Pt (Bx j) (By j)) (Pt (Bx (j+4)) (By (j+4))) :=
     ⟨_, fun _ => rfl⟩
   have hM' : ∀ k, det3 (N k) (N (k+1)) (N (k+3)) = 0 := by
-    intro k; rw [hN, hN, hN, zadd k 1 4 5 (by decide), zadd k 3 4 7 (by decide)]; exact hM k
+    intro k; rw [hN, hN, hN, zadd k 1 4 5, zadd k 3 4 7]; exact hM k
   have hN4 : ∀ j, N (j+4) = sm (-1) (N j) := by
-    intro j; rw [hN, hN, zadd j 4 4 0 (by decide), add_zero, cr_anti]
+    intro j; rw [hN, hN, zadd j 4 4 0, add_zero, cr_anti]
   have hF := final N hM' hN4
   obtain ⟨w, hw⟩ : ∃ w, w = cr (N 0) (N 1) := ⟨_, rfl⟩
   rw [← hw] at hF
@@ -1038,9 +963,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_393569.main := by
       rw [← AffineEquiv.apply_lineMap, hr, ← hfw, f.symm_apply_apply]; exact hw
     have hne2 : f.symm (A i) ≠ f.symm (A (i+1)) := fun h => zfacts.1 i (hA (f.symm.injective h))
     obtain ⟨t0, t1⟩ := seg _ _ (hp_mem i) (hp_mem (i+1)) hne2 r hw'
-    refine ⟨t0, t1, ?_, ?_⟩
-    · rw [← hr', lm_coord]; ring
-    · rw [← hr', lm_coord]; ring
+    refine ⟨t0, t1, ?_, ?_⟩ <;> (rw [← hr', lm_coord]; ring)
   choose s hs hT ht using htan'
   obtain ⟨O1, O2, hO⟩ := coord_main (fun i => g.symm (A i) 0) (fun i => g.symm (A i) 1)
     (fun i => s i 0) (fun i => s i 1) (fun i => f.symm (A i) 0) (fun i => f.symm (A i) 1)

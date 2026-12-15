@@ -37,14 +37,8 @@ lemma coeff_theta (f : QSeries) (n : ℕ) :
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_theta]
   simp
 
-lemma theta_zero : theta 0 = 0 := by
-  simp [theta]
-
 lemma theta_one : theta 1 = 0 := by
   simp [theta, PowerSeries.derivative_one]
-
-lemma theta_C (c : ℚ) : theta (PowerSeries.C c) = 0 := by
-  simp [theta, PowerSeries.derivative_C]
 
 lemma theta_X : theta (PowerSeries.X : QSeries) = PowerSeries.X := by
   simp [theta, PowerSeries.derivative_X]
@@ -55,32 +49,13 @@ lemma theta_add (f g : QSeries) : theta (f + g) = theta f + theta g := by
 lemma theta_sub (f g : QSeries) : theta (f - g) = theta f - theta g := by
   simp [theta, map_sub, mul_sub]
 
-lemma theta_neg (f : QSeries) : theta (-f) = -theta f := by
-  simp [theta, map_neg]
-
-lemma theta_smul (c : ℚ) (f : QSeries) : theta (c • f) = c • theta f := by
-  simp [theta, map_smul, mul_smul_comm]
-
 lemma ofNat_eq_C (k : ℕ) [k.AtLeastTwo] :
     (OfNat.ofNat k : QSeries) = PowerSeries.C (OfNat.ofNat k : ℚ) :=
   (map_ofNat (PowerSeries.C : ℚ →+* QSeries) k).symm
 
-lemma theta_ofNat (k : ℕ) [k.AtLeastTwo] : theta (OfNat.ofNat k : QSeries) = 0 := by
-  rw [ofNat_eq_C k, theta_C]
-
-lemma theta_natCast_mul (k : ℕ) (f : QSeries) : theta ((k : QSeries) * f) = (k : QSeries) * theta f := by
-  have hk : (k : QSeries) = PowerSeries.C (k : ℚ) := (map_natCast (PowerSeries.C : ℚ →+* QSeries) k).symm
-  rw [hk, theta, Derivation.leibniz, PowerSeries.derivative_C, smul_eq_mul, smul_eq_mul, theta]
-  ring
-
 lemma theta_ofNat_mul (k : ℕ) [k.AtLeastTwo] (f : QSeries) :
     theta (OfNat.ofNat k * f) = OfNat.ofNat k * theta f := by
   rw [ofNat_eq_C k, theta, Derivation.leibniz, PowerSeries.derivative_C, smul_eq_mul, smul_eq_mul, theta]
-  ring
-
-lemma theta_intCast_mul (k : ℤ) (f : QSeries) : theta ((k : QSeries) * f) = (k : QSeries) * theta f := by
-  have hk : (k : QSeries) = PowerSeries.C (k : ℚ) := (map_intCast (PowerSeries.C : ℚ →+* QSeries) k).symm
-  rw [hk, theta, Derivation.leibniz, PowerSeries.derivative_C, smul_eq_mul, smul_eq_mul, theta]
   ring
 
 lemma theta_mul (f g : QSeries) : theta (f * g) = theta f * g + f * theta g := by
@@ -108,17 +83,9 @@ lemma coeff_exp2 (f : QSeries) (n : ℕ) :
     PowerSeries.coeff n (exp2 f) = if 2 ∣ n then PowerSeries.coeff (n / 2) f else 0 :=
   PowerSeries.coeff_expand 2 (by decide) f
 
-lemma constantCoeff_exp2 (f : QSeries) :
-    PowerSeries.constantCoeff (exp2 f) = PowerSeries.constantCoeff f :=
-  PowerSeries.constantCoeff_expand 2 (by decide) f
-
-lemma exp2_add (f g : QSeries) : exp2 (f + g) = exp2 f + exp2 g := map_add _ _ _
 lemma exp2_sub (f g : QSeries) : exp2 (f - g) = exp2 f - exp2 g := map_sub _ _ _
 lemma exp2_mul (f g : QSeries) : exp2 (f * g) = exp2 f * exp2 g := map_mul _ _ _
 lemma exp2_pow (f : QSeries) (k : ℕ) : exp2 (f ^ k) = (exp2 f) ^ k := map_pow _ _ _
-lemma exp2_natCast_mul (k : ℕ) (f : QSeries) : exp2 ((k : QSeries) * f) = (k : QSeries) * exp2 f := by
-  simp [exp2]
-
 lemma exp2_ofNat_mul (k : ℕ) [k.AtLeastTwo] (f : QSeries) :
     exp2 (OfNat.ofNat k * f) = OfNat.ofNat k * exp2 f := by
   rw [exp2, map_mul, map_ofNat]
@@ -145,10 +112,7 @@ lemma coeff_mul_of_lt_zero (f g : QSeries) (n : ℕ)
   · rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]
   · rintro ⟨i, j⟩ hij hne
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hij
-    have hj : j < n := by
-      rcases eq_or_ne j n with rfl | hjn
-      · exfalso; apply hne; ext <;> omega
-      · omega
+    have hj : j < n := by grind
     rw [hg j hj, mul_zero]
   · intro h0
     exfalso
@@ -212,12 +176,9 @@ lemma sum_range_pow_6 (d : ℕ) :
   | succ d ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
 
 lemma range_eq_insert_Ioo (d : ℕ) (hd : 0 < d) :
-    Finset.range d = insert 0 (Finset.Ioo 0 d) := by
-  ext x
-  simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ioo]
-  omega
+    Finset.range d = insert 0 (Finset.Ioo 0 d) := by grind
 
-lemma sum_Ioo_pow_eq_range (d k : ℕ) (hd : 0 < d) (hk : 0 < k) :
+lemma sum_Ioo_pow_eq_range (d k : ℕ) (hd : 0 < d) (hk : 0 < k := by decide) :
     ∑ x ∈ Finset.Ioo 0 d, (x : ℚ) ^ k = ∑ x ∈ Finset.range d, (x : ℚ) ^ k := by
   rw [range_eq_insert_Ioo d hd, Finset.sum_insert (by simp)]
   simp [Nat.ne_of_gt hk]
@@ -245,7 +206,7 @@ lemma sum_Ioo_f2 (d : ℕ) (hd : 0 < d) :
   rw [sum_Ioo_const d hd,
     show ∑ x ∈ Finset.Ioo 0 d, (x : ℚ) = ∑ x ∈ Finset.Ioo 0 d, (x : ℚ) ^ 1 by simp,
     sum_Ioo_pow_eq_range d 1 hd one_pos,
-    sum_Ioo_pow_eq_range d 2 hd (by decide)]
+    sum_Ioo_pow_eq_range d 2 hd]
   simp only [pow_one]
   rw [sum_range_pow_1, sum_range_pow_2]
   ring
@@ -267,9 +228,9 @@ lemma sum_Ioo_f4 (d : ℕ) (hd : 0 < d) :
   rw [sum_Ioo_const d hd,
     show ∑ x ∈ Finset.Ioo 0 d, (x : ℚ) = ∑ x ∈ Finset.Ioo 0 d, (x : ℚ) ^ 1 by simp,
     sum_Ioo_pow_eq_range d 1 hd one_pos,
-    sum_Ioo_pow_eq_range d 2 hd (by decide),
-    sum_Ioo_pow_eq_range d 3 hd (by decide),
-    sum_Ioo_pow_eq_range d 4 hd (by decide)]
+    sum_Ioo_pow_eq_range d 2 hd,
+    sum_Ioo_pow_eq_range d 3 hd,
+    sum_Ioo_pow_eq_range d 4 hd]
   simp only [pow_one]
   rw [sum_range_pow_1, sum_range_pow_2, sum_range_pow_3, sum_range_pow_4]
   ring
@@ -288,9 +249,9 @@ lemma sum_Ioo_f6a (d : ℕ) (hd : 0 < d) :
     ring
   rw [Finset.sum_congr rfl hrew]
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
-  rw [sum_Ioo_pow_eq_range d 2 hd (by decide),
-    sum_Ioo_pow_eq_range d 3 hd (by decide),
-    sum_Ioo_pow_eq_range d 4 hd (by decide),
+  rw [sum_Ioo_pow_eq_range d 2 hd,
+    sum_Ioo_pow_eq_range d 3 hd,
+    sum_Ioo_pow_eq_range d 4 hd,
     sum_range_pow_2, sum_range_pow_3, sum_range_pow_4]
   ring
 
@@ -313,11 +274,11 @@ lemma sum_Ioo_f6b (d : ℕ) (hd : 0 < d) :
   rw [sum_Ioo_const d hd,
     show ∑ x ∈ Finset.Ioo 0 d, (x : ℚ) = ∑ x ∈ Finset.Ioo 0 d, (x : ℚ) ^ 1 by simp,
     sum_Ioo_pow_eq_range d 1 hd one_pos,
-    sum_Ioo_pow_eq_range d 2 hd (by decide),
-    sum_Ioo_pow_eq_range d 3 hd (by decide),
-    sum_Ioo_pow_eq_range d 4 hd (by decide),
-    sum_Ioo_pow_eq_range d 5 hd (by decide),
-    sum_Ioo_pow_eq_range d 6 hd (by decide)]
+    sum_Ioo_pow_eq_range d 2 hd,
+    sum_Ioo_pow_eq_range d 3 hd,
+    sum_Ioo_pow_eq_range d 4 hd,
+    sum_Ioo_pow_eq_range d 5 hd,
+    sum_Ioo_pow_eq_range d 6 hd]
   simp only [pow_one]
   rw [sum_range_pow_1, sum_range_pow_2, sum_range_pow_3, sum_range_pow_4,
     sum_range_pow_5, sum_range_pow_6]
@@ -332,8 +293,7 @@ lemma mem_quadSet {n a b x y : ℕ} :
       1 ≤ a ∧ 1 ≤ b ∧ 1 ≤ x ∧ 1 ≤ y ∧ a * x + b * y = n := by
   simp only [quadSet, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
   constructor
-  · rintro ⟨⟨⟨ha1, _⟩, ⟨hb1, _⟩, ⟨hx1, _⟩, ⟨hy1, _⟩⟩, h⟩
-    exact ⟨ha1, hb1, hx1, hy1, h⟩
+  · grind
   · rintro ⟨ha1, hb1, hx1, hy1, h⟩
     have hax : a * x ≤ n := by omega
     have hby : b * y ≤ n := by omega
@@ -369,9 +329,7 @@ lemma sum_quadSet_mul_pow (n r s : ℕ) :
   · rintro ⟨a1, b1, x1, y1⟩ hp1 ⟨a2, b2, x2, y2⟩ hp2 h
     rw [mem_quadSet] at hp1 hp2
     have h1 : a1 * x1 = a2 * x2 := congrArg Sigma.fst h
-    have h2 : (x1, y1) = (x2, y2) := by
-      have := eq_of_heq (Sigma.mk.inj h).2
-      exact this
+    have h2 : (x1, y1) = (x2, y2) := by grind
     have hx : x1 = x2 := congrArg Prod.fst h2
     have hy : y1 = y2 := congrArg Prod.snd h2
     subst hx; subst hy
@@ -392,8 +350,7 @@ lemma sum_quadSet_mul_pow (n r s : ℕ) :
     refine ⟨(a, b, x, y), mem_quadSet.mpr ⟨ha0, hb0, hx0, hy0, by omega⟩, ?_⟩
     simp only [Sigma.mk.inj_iff]
     exact ⟨hax, heq_of_eq rfl⟩
-  · rintro ⟨a, b, x, y⟩ _
-    rfl
+  · grind
 
 lemma hosw_bijection (n : ℕ) (f : ℤ → ℤ → ℚ) :
     ∑ p ∈ (quadSet n).filter (fun p => p.2.1 < p.1), f (p.2.2.1 : ℤ) (p.2.2.2 : ℤ) =
@@ -410,14 +367,7 @@ lemma hosw_bijection (n : ℕ) (f : ℤ → ℤ → ℚ) :
         rw [← add_mul, Nat.sub_add_cancel (le_of_lt hba)]
       linarith
     omega
-  · rintro ⟨a1, b1, x1, y1⟩ hp1 ⟨a2, b2, x2, y2⟩ hp2 h
-    simp only [Finset.mem_filter, mem_quadSet] at hp1 hp2
-    simp only [Prod.mk.injEq] at h
-    rcases h with ⟨hab, hb, hx, hxy⟩
-    subst hb; subst hx
-    have hy : y1 = y2 := by omega
-    have ha : a1 = a2 := by omega
-    subst ha; subst hy; rfl
+  · grind
   · rintro ⟨a, b, x, y⟩ hp
     simp only [Finset.mem_filter, mem_quadSet] at hp
     rcases hp with ⟨⟨ha, hb, hx, hy, heq⟩, hxy⟩
@@ -429,11 +379,8 @@ lemma hosw_bijection (n : ℕ) (f : ℤ → ℤ → ℚ) :
           rw [← mul_add, Nat.add_sub_cancel' (le_of_lt hxy)]
         linarith
       omega
-    · simp only [Prod.mk.injEq]
-      exact ⟨by omega, trivial, trivial, by omega⟩
-  · rintro ⟨a, b, x, y⟩ _
-    push_cast
-    ring_nf
+    · grind
+  · grind
 
 lemma sum_quadSet_symm (n : ℕ) (g : ℕ × ℕ × ℕ × ℕ → ℚ) :
     ∑ p ∈ (quadSet n).filter (fun p => p.1 < p.2.1), g p =
@@ -443,16 +390,14 @@ lemma sum_quadSet_symm (n : ℕ) (g : ℕ × ℕ × ℕ × ℕ → ℚ) :
     simp only [Finset.mem_filter, mem_quadSet] at hp ⊢
     rcases hp with ⟨⟨ha, hb, hx, hy, heq⟩, hlt⟩
     exact ⟨⟨hb, ha, hy, hx, by linarith⟩, hlt⟩
-  · rintro ⟨a1, b1, x1, y1⟩ _ ⟨a2, b2, x2, y2⟩ _ h
-    simp only [Prod.mk.injEq] at h
-    rcases h with ⟨rfl, rfl, rfl, rfl⟩; rfl
+  · grind
   · rintro ⟨a, b, x, y⟩ hp
     simp only [Finset.mem_filter, mem_quadSet] at hp
     rcases hp with ⟨⟨ha, hb, hx, hy, heq⟩, hlt⟩
     refine ⟨(b, a, y, x), ?_, rfl⟩
     simp only [Finset.mem_filter, mem_quadSet]
     exact ⟨⟨hb, ha, hy, hx, by linarith⟩, hlt⟩
-  · rintro ⟨a, b, x, y⟩ _; rfl
+  · grind
 
 lemma sum_quadSet_symm_xy (n : ℕ) (g : ℕ × ℕ × ℕ × ℕ → ℚ) :
     ∑ p ∈ (quadSet n).filter (fun p => p.2.2.2 < p.2.2.1), g p =
@@ -462,16 +407,14 @@ lemma sum_quadSet_symm_xy (n : ℕ) (g : ℕ × ℕ × ℕ × ℕ → ℚ) :
     simp only [Finset.mem_filter, mem_quadSet] at hp ⊢
     rcases hp with ⟨⟨ha, hb, hx, hy, heq⟩, hlt⟩
     exact ⟨⟨hb, ha, hy, hx, by linarith⟩, hlt⟩
-  · rintro ⟨a1, b1, x1, y1⟩ _ ⟨a2, b2, x2, y2⟩ _ h
-    simp only [Prod.mk.injEq] at h
-    rcases h with ⟨rfl, rfl, rfl, rfl⟩; rfl
+  · grind
   · rintro ⟨a, b, x, y⟩ hp
     simp only [Finset.mem_filter, mem_quadSet] at hp
     rcases hp with ⟨⟨ha, hb, hx, hy, heq⟩, hlt⟩
     refine ⟨(b, a, y, x), ?_, rfl⟩
     simp only [Finset.mem_filter, mem_quadSet]
     exact ⟨⟨hb, ha, hy, hx, by linarith⟩, hlt⟩
-  · rintro ⟨a, b, x, y⟩ _; rfl
+  · grind
 
 lemma sum_quadSet_eq_ab (n : ℕ) (f : ℤ → ℤ → ℚ) :
     ∑ p ∈ (quadSet n).filter (fun p => p.1 = p.2.1), f (p.2.2.1 : ℤ) (p.2.2.2 : ℤ) =
@@ -506,10 +449,8 @@ lemma sum_quadSet_eq_ab (n : ℕ) (f : ℤ → ℤ → ℚ) :
       have : a * x + a * (d - x) = a * d := by
         rw [← mul_add, Nat.add_sub_cancel' (le_of_lt hxd)]
       linarith
-    · simp only [Sigma.mk.inj_iff]
-      exact ⟨by omega, heq_of_eq rfl⟩
-  · rintro ⟨a, b, x, y⟩ _
-    simp only [Nat.add_sub_cancel_left]
+    · grind
+  · grind
 
 lemma sum_quadSet_eq_xy (n : ℕ) (f : ℤ → ℤ → ℚ) :
     ∑ p ∈ (quadSet n).filter (fun p => p.2.2.1 = p.2.2.2), f (p.2.2.1 : ℤ) 0 =
@@ -552,7 +493,7 @@ lemma sum_quadSet_eq_xy (n : ℕ) (f : ℤ → ℤ → ℚ) :
     have : a * e + (n / e - a) * e = (n / e) * e := by
       rw [← add_mul, Nat.add_sub_cancel' (le_of_lt hae)]
     linarith
-  · rintro ⟨a, b, x, y⟩ _; rfl
+  · grind
 
 lemma sum_filter_trichotomy {α : Type*} (s : Finset α) (u v : α → ℕ) (h : α → ℚ) :
     ∑ p ∈ s, h p =
@@ -568,15 +509,9 @@ lemma sum_filter_trichotomy {α : Type*} (s : Finset α) (u v : α → ℕ) (h :
       (∑ p ∈ (s.filter (fun p => ¬ u p < v p)).filter (fun p => ¬ u p = v p), h p) :=
     (Finset.sum_filter_add_sum_filter_not _ (fun p => u p = v p) h).symm
   have hf1 : (s.filter (fun p => ¬ u p < v p)).filter (fun p => u p = v p) =
-      s.filter (fun p => u p = v p) := by
-    ext p
-    simp only [Finset.mem_filter]
-    exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, by omega⟩, h.2⟩⟩
+      s.filter (fun p => u p = v p) := by grind
   have hf2 : (s.filter (fun p => ¬ u p < v p)).filter (fun p => ¬ u p = v p) =
-      s.filter (fun p => v p < u p) := by
-    ext p
-    simp only [Finset.mem_filter]
-    exact ⟨fun h => ⟨h.1.1, by omega⟩, fun h => ⟨⟨h.1, by omega⟩, by omega⟩⟩
+      s.filter (fun p => v p < u p) := by grind
   rw [h1, h2, hf1, hf2]
   ring
 
@@ -613,8 +548,7 @@ lemma hosw_master (n : ℕ) (f : ℤ → ℤ → ℚ)
       Finset.sum_congr rfl fun p _ => (hdiff _ _).symm
     have heq_f :
         (quadSet n).filter (fun p => p.2.2.2 = p.2.2.1) =
-          (quadSet n).filter (fun p => p.2.2.1 = p.2.2.2) := by
-      ext p; simp only [Finset.mem_filter, eq_comm]
+          (quadSet n).filter (fun p => p.2.2.1 = p.2.2.2) := by grind
     have heq_s :
         ∑ p ∈ (quadSet n).filter (fun p => p.2.2.1 = p.2.2.2),
             f (p.2.2.1 : ℤ) ((p.2.2.2 : ℤ) - (p.2.2.1 : ℤ)) =
@@ -627,7 +561,7 @@ lemma hosw_master (n : ℕ) (f : ℤ → ℤ → ℚ)
   rw [hL, hR, hosw_bijection n f, sum_quadSet_eq_ab n f, sum_quadSet_eq_xy n f]
   ring
 
-lemma sum_divisors_quot_sub_one (n k : ℕ) (hk : 1 ≤ k) :
+lemma sum_divisors_quot_sub_one (n k : ℕ) (hk : 1 ≤ k := by decide) :
     ∑ e ∈ n.divisors, ((n / e - 1 : ℕ) : ℚ) * (e : ℚ) ^ k =
       (n : ℚ) * divisorPowerSum (k - 1) n - divisorPowerSum k n := by
   rw [divisorPowerSum, divisorPowerSum, Finset.mul_sum, ← Finset.sum_sub_distrib]
@@ -674,7 +608,7 @@ lemma conv_1_1 (n : ℕ) :
   have hR2 :
       ∑ e ∈ n.divisors, ((n / e - 1 : ℕ) : ℚ) * ((e : ℚ) ^ 2 + (e : ℚ) * 0 + 0 ^ 2) =
         (n : ℚ) * divisorPowerSum 1 n - divisorPowerSum 2 n := by
-    have h := sum_divisors_quot_sub_one n 2 (by decide)
+    have h := sum_divisors_quot_sub_one n 2
     simpa [add_zero, mul_zero, zero_pow (by decide : 2 ≠ 0)] using h
   have hcast : ∀ p : ℕ × ℕ × ℕ × ℕ,
       (((p.2.2.1 : ℤ) : ℚ) ^ 2 + ((p.2.2.1 : ℤ) : ℚ) * ((p.2.2.2 : ℤ) : ℚ) + ((p.2.2.2 : ℤ) : ℚ) ^ 2) =
@@ -687,10 +621,10 @@ lemma conv_symm (n r s : ℕ) :
     ∑ k ∈ Finset.Ioo 0 n, divisorPowerSum r k * divisorPowerSum s (n - k) =
       ∑ k ∈ Finset.Ioo 0 n, divisorPowerSum s k * divisorPowerSum r (n - k) := by
   refine Finset.sum_bij (fun k _ => n - k) ?_ ?_ ?_ ?_
-  · intro k hk; rw [Finset.mem_Ioo] at hk ⊢; omega
-  · intro k1 hk1 k2 hk2 h; rw [Finset.mem_Ioo] at hk1 hk2; omega
+  · grind
+  · grind
   · intro k hk; rw [Finset.mem_Ioo] at hk; exact ⟨n - k, Finset.mem_Ioo.mpr ⟨by omega, by omega⟩, by omega⟩
-  · intro k hk; rw [Finset.mem_Ioo] at hk; rw [Nat.sub_sub_self (le_of_lt hk.2), mul_comm]
+  · grind
 
 lemma conv_1_3 (n : ℕ) :
     240 * ∑ k ∈ Finset.Ioo 0 n, divisorPowerSum 1 k * divisorPowerSum 3 (n - k) =
@@ -734,7 +668,7 @@ lemma conv_1_3 (n : ℕ) :
   have hR2 :
       ∑ e ∈ n.divisors, ((n / e - 1 : ℕ) : ℚ) * ((e : ℚ) ^ 2 + (e : ℚ) * 0 + 0 ^ 2) ^ 2 =
         (n : ℚ) * divisorPowerSum 3 n - divisorPowerSum 4 n := by
-    have h := sum_divisors_quot_sub_one n 4 (by decide)
+    have h := sum_divisors_quot_sub_one n 4
     convert h using 2
     ring
   simp only [Int.cast_natCast, Int.cast_zero] at hm
@@ -823,7 +757,7 @@ lemma conv_1_5_comb (n : ℕ) :
   have hR2 :
       ∑ e ∈ n.divisors, ((n / e - 1 : ℕ) : ℚ) * ((e : ℚ) ^ 2 + (e : ℚ) * 0 + 0 ^ 2) ^ 3 =
         (n : ℚ) * divisorPowerSum 5 n - divisorPowerSum 6 n := by
-    have h := sum_divisors_quot_sub_one n 6 (by decide)
+    have h := sum_divisors_quot_sub_one n 6
     convert h using 2
     ring
   simp only [Int.cast_natCast, Int.cast_zero] at hm
@@ -846,8 +780,7 @@ lemma coeff_mul_eisenstein (c1 c2 : ℚ) (r1 r2 n : ℕ) (hn : 0 < n) :
       PowerSeries.coeff s (PowerSeries.mk fun k => if k = 0 then 1 else c2 * divisorPowerSum r2 k))]
   simp only [PowerSeries.coeff_mk]
   have hsplit :
-      Finset.range (n + 1) = insert 0 (insert n (Finset.Ioo 0 n)) := by
-    ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ioo]; omega
+      Finset.range (n + 1) = insert 0 (insert n (Finset.Ioo 0 n)) := by grind
   rw [hsplit, Finset.sum_insert (by simp; omega), Finset.sum_insert (by simp)]
   simp only [Nat.ne_of_gt hn, ↓reduceIte, Nat.sub_zero, Nat.sub_self, one_mul, mul_one]
   have hmid :
@@ -936,13 +869,8 @@ lemma phiZero_eq : phiZero = 2 * exp2 eisensteinTwo - eisensteinTwo := by
   | succ m =>
     simp only [phiZero, eisensteinTwo, PowerSeries.coeff_mk, Nat.succ_ne_zero, ↓reduceIte]
     by_cases hev : (m + 1) % 2 = 0
-    · have hd : 2 ∣ m + 1 := Nat.dvd_of_mod_eq_zero hev
-      have hdiv0 : (m + 1) / 2 ≠ 0 := by omega
-      simp only [hev, hd, hdiv0, ↓reduceIte]
-      ring
-    · have hd : ¬ 2 ∣ m + 1 := fun h => hev (Nat.mod_eq_zero_of_dvd h)
-      simp only [hev, hd, ↓reduceIte]
-      ring
+    · grind
+    · grind
 
 lemma ode_E2_2 :
     6 * theta (exp2 eisensteinTwo) = (exp2 eisensteinTwo) ^ 2 - exp2 eisensteinFour := by
@@ -1031,14 +959,11 @@ lemma one_add_X_pow_mul_altGeom (k : ℕ) (hk : 0 < k) :
       rw [if_pos h, if_pos h']
       have hq : n / k = (n - k) / k + 1 := by
         obtain ⟨q, hq⟩ := h'
-        have hn_eq : n = k * (q + 1) := by
-          have : k * (q + 1) = k * q + k := by ring
-          omega
+        have hn_eq : n = k * (q + 1) := by grind
         rw [hq, hn_eq, Nat.mul_div_cancel_left (q + 1) hk, Nat.mul_div_cancel_left q hk]
       rw [hq, pow_succ]
       ring
-    · have h' : ¬ k ∣ n - k := fun hc => h (hdvd.mpr hc)
-      rw [if_neg h, if_neg h', add_zero]
+    · grind
   · rw [if_neg hkn, add_zero]
     by_cases hn0 : n = 0
     · subst hn0; simp
@@ -1071,14 +996,11 @@ lemma coeff_X_pow_mul_inv_one_add (k n : ℕ) (hk : 0 < k) (hn : 0 < n) :
       rw [if_pos h', if_pos h]
       have hq : (n - k) / k = n / k - 1 := by
         obtain ⟨q, hq⟩ := h'
-        have hn_eq : n = k * (q + 1) := by
-          have : k * (q + 1) = k * q + k := by ring
-          omega
+        have hn_eq : n = k * (q + 1) := by grind
         rw [hq, hn_eq, Nat.mul_div_cancel_left q hk, Nat.mul_div_cancel_left (q + 1) hk]
         omega
       rw [hq]
-    · have h' : ¬ k ∣ n - k := fun hc => h (hdvd.mp hc)
-      rw [if_neg h', if_neg h]
+    · grind
   · rw [if_neg hkn]
     have hndvd : ¬ k ∣ n := fun h => hkn (Nat.le_of_dvd hn h)
     rw [if_neg hndvd]
@@ -1104,18 +1026,14 @@ lemma theta_partialProd (N : ℕ) :
     have hgg : g * g⁻¹ = 1 := PowerSeries.mul_inv_cancel g hcc
     have htg : theta g = (k : QSeries) * (PowerSeries.X : QSeries) ^ k := by
       simp only [g, theta_add, theta_one, theta_pow, theta_X, zero_add]
-      have : (PowerSeries.X : QSeries) ^ (k - 1) * PowerSeries.X = (PowerSeries.X : QSeries) ^ k := by
-        rw [← pow_succ, Nat.sub_add_cancel hk]
+      have : (PowerSeries.X : QSeries) ^ (k - 1) * PowerSeries.X = (PowerSeries.X : QSeries) ^ k := by grind
       rw [mul_assoc, this]
     have htg24 : theta (g ^ 24) =
         g ^ 24 * (24 * ((k : QSeries) * ((PowerSeries.X : QSeries) ^ k * g⁻¹))) := by
       rw [theta_pow, htg]
-      have h24 : g ^ 24 * g⁻¹ = g ^ 23 := by
-        calc g ^ 24 * g⁻¹ = g ^ 23 * (g * g⁻¹) := by ring
-          _ = g ^ 23 := by rw [hgg, mul_one]
+      have h24 : g ^ 24 * g⁻¹ = g ^ 23 := by grind
       calc (24 : QSeries) * g ^ (24 - 1) * ((k : QSeries) * (PowerSeries.X : QSeries) ^ k)
-          = (24 : QSeries) * (g ^ 24 * g⁻¹) * ((k : QSeries) * (PowerSeries.X : QSeries) ^ k) := by
-            rw [show 24 - 1 = 23 by decide, h24]
+          = (24 : QSeries) * (g ^ 24 * g⁻¹) * ((k : QSeries) * (PowerSeries.X : QSeries) ^ k) := by grind
         _ = g ^ 24 * (24 * ((k : QSeries) * ((PowerSeries.X : QSeries) ^ k * g⁻¹))) := by ring
     have hpp : partialProd (N + 1) = partialProd N * g ^ 24 := by
       simp only [partialProd, Finset.prod_range_succ, mul_assoc, g, hk_def]
@@ -1181,9 +1099,7 @@ lemma coeff_logDeriv_eq_phiZero (N n : ℕ) (hle : n ≤ N) :
         split_ifs <;> simp
       rw [hstep]
       refine Finset.sum_bij (fun m _ => m + 1) ?_ ?_ ?_ ?_
-      · intro m hm
-        simp only [Finset.mem_filter, Finset.mem_range] at hm
-        exact Nat.mem_divisors.mpr ⟨hm.2, Nat.ne_of_gt hn⟩
+      · grind
       · intro m1 _ m2 _ h; omega
       · intro d hd
         rw [Nat.mem_divisors] at hd
@@ -1241,9 +1157,7 @@ lemma coeff_logDeriv_eq_phiZero (N n : ℕ) (hle : n ≤ N) :
             omega
           · rintro ⟨⟨t, ht⟩, _⟩
             have hd0 : 0 < d := Nat.pos_of_ne_zero (by rintro rfl; simp at ht; omega)
-            have hdn : n = d * (2 * t) := by
-              have : d * (2 * t) = 2 * (d * t) := by ring
-              omega
+            have hdn : n = d * (2 * t) := by grind
             refine ⟨⟨⟨2 * t, hdn⟩, Nat.ne_of_gt hn⟩, ⟨t, ?_⟩⟩
             rw [hdn, Nat.mul_div_cancel_left _ hd0]
         rw [hset]
@@ -1273,14 +1187,6 @@ lemma theta_hauptmodul : theta hauptmodul = hauptmodul * phiZero := by
 /-! ### Section 4: Algebraic identities via 4x4 differential closure -/
 
 lemma coeff_E2_0 : PowerSeries.coeff 0 eisensteinTwo = 1 := by simp [eisensteinTwo]
-lemma coeff_E2_1 : PowerSeries.coeff 1 eisensteinTwo = -24 := by
-  simp [eisensteinTwo, divisorPowerSum]
-lemma coeff_E2_2 : PowerSeries.coeff 2 eisensteinTwo = -72 := by
-  simp only [eisensteinTwo, PowerSeries.coeff_mk, OfNat.ofNat_ne_zero, ↓reduceIte,
-    divisorPowerSum]
-  have hd : Nat.divisors 2 = {1, 2} := by decide
-  rw [hd]; norm_num
-
 lemma coeff_E4_0 : PowerSeries.coeff 0 eisensteinFour = 1 := by simp [eisensteinFour]
 lemma coeff_E4_1 : PowerSeries.coeff 1 eisensteinFour = 240 := by
   simp [eisensteinFour, divisorPowerSum]
@@ -1531,11 +1437,6 @@ lemma coeff_ofNat_mul (k : ℕ) [k.AtLeastTwo] (n : ℕ) (f : QSeries) :
     PowerSeries.coeff n (OfNat.ofNat k * f) = OfNat.ofNat k * PowerSeries.coeff n f := by
   rw [ofNat_eq_C k, PowerSeries.coeff_C_mul]
 
-lemma coeff_intCast_mul (k : ℤ) (n : ℕ) (f : QSeries) :
-    PowerSeries.coeff n ((k : QSeries) * f) = (k : ℚ) * PowerSeries.coeff n f := by
-  have hk : (k : QSeries) = PowerSeries.C (k : ℚ) := (map_intCast (PowerSeries.C : ℚ →+* QSeries) k).symm
-  rw [hk, PowerSeries.coeff_C_mul]
-
 lemma coeff_err_012 :
     (PowerSeries.coeff 0 errA = 0 ∧ PowerSeries.coeff 0 errB = 0 ∧
      PowerSeries.coeff 0 errC = 0 ∧ PowerSeries.coeff 0 errG = 0) ∧
@@ -1589,8 +1490,7 @@ lemma coeff_err_zero_all :
     · exact coeff_err_012.2.1
     · exact coeff_err_012.2.2
     · set n := m + 3 with hn_def
-      have hn3 : (3 : ℚ) ≤ (n : ℚ) := by
-        rw [hn_def]; push_cast; linarith
+      have hn3 : (3 : ℚ) ≤ (n : ℚ) := by grind
       have hn0 : 0 < n := by omega
       have hA_lt : ∀ k < n, PowerSeries.coeff k errA = 0 := fun k hk => (ih k hk).1
       have hB_lt : ∀ k < n, PowerSeries.coeff k errB = 0 := fun k hk => (ih k hk).2.1
@@ -1653,15 +1553,12 @@ lemma coeff_err_zero_all :
           hcc_common.1, hcc_common.2.1, hcc_common.2.2.1, hcc_common.2.2.2] at h
         linarith
       -- Explicit elimination: det(n I - M_0) = n^2 * (n - 1) * (n - 2) != 0 for n >= 3.
-      have hrel1 : ((n : ℚ) - 2) * (a + (6 * (n : ℚ) - 2) * b) = 0 := by
-        linear_combination ((n : ℚ) - 1) * (eqB / 2) - eqG / 3
+      have hrel1 : ((n : ℚ) - 2) * (a + (6 * (n : ℚ) - 2) * b) = 0 := by grind
       have ha_eq : a = -(6 * (n : ℚ) - 2) * b := by
         have hn2 : (n : ℚ) - 2 ≠ 0 := by linarith
         have h0 := (mul_eq_zero.mp hrel1).resolve_left hn2
         linarith
-      have hrel2 : 72 * (n : ℚ) ^ 2 * ((n : ℚ) - 1) * b = 0 := by
-        linear_combination -(2 * (n : ℚ) - 1) * (eqA / 2) + eqC / 3 +
-          (12 * (n : ℚ) ^ 2 - 8 * (n : ℚ) - 4) * ha_eq
+      have hrel2 : 72 * (n : ℚ) ^ 2 * ((n : ℚ) - 1) * b = 0 := by grind
       have hnz : 72 * (n : ℚ) ^ 2 * ((n : ℚ) - 1) ≠ 0 := by
         have hn1 : (0 : ℚ) < (n : ℚ) - 1 := by linarith
         positivity
@@ -1841,9 +1738,6 @@ lemma uCoeff_succ (m : ℕ) :
 
 noncomputable def Fser : QSeries :=
   PowerSeries.mk fun m => (uCoeff m : ℚ)
-
-lemma constantCoeff_Fser : PowerSeries.constantCoeff Fser = 1 := by
-  simp [Fser, uCoeff_zero]
 
 lemma Fser_ode :
     (PowerSeries.X : QSeries) * (1 - 64 * (PowerSeries.X : QSeries)) *

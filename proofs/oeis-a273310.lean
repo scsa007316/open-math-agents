@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a273310
 import Mathlib
 -- oeis-a273310: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 namespace CAOEISA273310Aux
 
@@ -14,7 +13,7 @@ def inBox (L : List (ℤ × ℤ)) : Prop :=
   ∀ p ∈ L, -2 ≤ p.1 ∧ p.1 ≤ 2 ∧ -2 ≤ p.2 ∧ p.2 ≤ 2
 
 lemma pat_far (b : Bool) (L : List (ℤ × ℤ)) (hL : inBox L) (u v : ℤ)
-    (h : ¬(-2 ≤ u ∧ u ≤ 2 ∧ -2 ≤ v ∧ v ≤ 2)) : pat b L u v = b := by
+    (h : ¬(-2 ≤ u ∧ u ≤ 2 ∧ -2 ≤ v ∧ v ≤ 2) := by omega) : pat b L u v = b := by
   unfold pat
   have hm : (u, v) ∉ L := fun hm => h (hL _ hm)
   simp [hm]
@@ -41,21 +40,20 @@ lemma cell_zero (code : ℕ) : cell code 0 = pat false [(0, 0)] := by
   rw [cell]
   by_cases h : i = 0 ∧ j = 0
   · simp [h]
-  · have h' : ¬ ((i, j) = ((0 : ℤ), (0 : ℤ))) := fun e => h (Prod.mk.injEq _ _ _ _ |>.mp e)
-    simp [h, h']
+  · grind
 
 lemma step_pat (code : ℕ) (b b' : Bool) (L L' : List (ℤ × ℤ)) (hL : inBox L) (hL' : inBox L')
-    (hr : code.testBit (b.toNat + 2 * (b.toNat + b.toNat + b.toNat + b.toNat)) = b')
-    (hbox : ∀ x ∈ seven, ∀ y ∈ seven, nxt code (pat b L) x y = pat b' L' x y) :
+    (hr : code.testBit (b.toNat + 2 * (b.toNat + b.toNat + b.toNat + b.toNat)) = b' := by decide)
+    (hbox : ∀ x ∈ seven, ∀ y ∈ seven, nxt code (pat b L) x y = pat b' L' x y := by decide) :
     nxt code (pat b L) = pat b' L' := by
   funext x y
   by_cases h : (-3 ≤ x ∧ x ≤ 3) ∧ (-3 ≤ y ∧ y ≤ 3)
   · exact hbox x (mem_seven x h.1.1 h.1.2) y (mem_seven y h.2.1 h.2.2)
-  · rw [pat_far b' L' hL' x y (by omega)]
+  · rw [pat_far b' L' hL' x y]
     unfold nxt
-    rw [pat_far b L hL x y (by omega), pat_far b L hL (x + 1) y (by omega),
-      pat_far b L hL (x - 1) y (by omega), pat_far b L hL x (y + 1) (by omega),
-      pat_far b L hL x (y - 1) (by omega)]
+    rw [pat_far b L hL x y, pat_far b L hL (x + 1) y,
+      pat_far b L hL (x - 1) y, pat_far b L hL x (y + 1),
+      pat_far b L hL x (y - 1)]
     exact hr
 
 lemma count_single (t : ℕ) (p : ℤ × ℤ)
@@ -68,20 +66,9 @@ lemma count_single (t : ℕ) (p : ℤ × ℤ)
   have e2 : (((p2 + t).toNat : ℕ) : ℤ) = p2 + t := Int.toNat_of_nonneg (by omega)
   rw [Finset.sum_eq_single (p1 + t).toNat]
   · rw [Finset.sum_eq_single (p2 + t).toNat]
-    · rw [if_pos]
-      rw [e1, e2]
-      simp
-    · intro j _ hj
-      rw [if_neg]
-      intro heq
-      apply hj
-      have h2 := (Prod.mk.injEq _ _ _ _ |>.mp heq).2
-      omega
-    · intro hn
-      exfalso
-      apply hn
-      rw [Finset.mem_range]
-      omega
+    · grind
+    · grind
+    · grind
   · intro i _ hi
     apply Finset.sum_eq_zero
     intro j _
@@ -90,11 +77,7 @@ lemma count_single (t : ℕ) (p : ℤ × ℤ)
     apply hi
     have h1 := (Prod.mk.injEq _ _ _ _ |>.mp heq).1
     omega
-  · intro hn
-    exfalso
-    apply hn
-    rw [Finset.mem_range]
-    omega
+  · grind
 
 lemma count_mem (t : ℕ) (L : List (ℤ × ℤ)) (hn : L.Nodup)
     (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t) :
@@ -124,9 +107,9 @@ lemma count_mem (t : ℕ) (L : List (ℤ × ℤ)) (hn : L.Nodup)
       ih hn' (fun q hq => hb q (List.mem_cons_of_mem _ hq))]
     simp [add_comm]
 
-lemma onCount_false (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.length = c) (hn : L.Nodup)
-    (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t)
-    (h : cell code t = pat false L) : onCount code t = c := by
+lemma onCount_false (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.length = c)
+    
+    (h : cell code t = pat false L) (hn : L.Nodup := by decide) (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t := by decide) : onCount code t = c := by
   unfold onCount
   rw [h, ← hc, ← count_mem t L hn hb]
   apply Finset.sum_congr rfl
@@ -136,9 +119,9 @@ lemma onCount_false (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.len
   unfold pat
   by_cases hm : ((i : ℤ) - t, (j : ℤ) - t) ∈ L <;> simp [hm]
 
-lemma onCount_true (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.length = c) (hn : L.Nodup)
-    (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t)
-    (h : cell code t = pat true L) : onCount code t + c = (2 * t + 1) ^ 2 := by
+lemma onCount_true (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.length = c)
+    
+    (h : cell code t = pat true L) (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t := by decide) (hn : L.Nodup := by decide) : onCount code t + c = (2 * t + 1) ^ 2 := by
   unfold onCount
   rw [h, ← hc, ← count_mem t L hn hb, ← Finset.sum_add_distrib]
   have e : ∀ i ∈ Finset.range (2 * t + 1),
@@ -178,22 +161,22 @@ lemma inBox_L9c : inBox L9c := by unfold inBox L9c; decide
 lemma fam_step01 (code : ℕ) (hc : code = 641 ∨ code = 649 ∨ code = 897 ∨ code = 905) :
     nxt code (pat false L1) = pat true L5 := by
   rcases hc with rfl | rfl | rfl | rfl <;>
-    exact step_pat _ false true L1 L5 inBox_L1 inBox_L5 (by decide) (by decide)
+    exact step_pat _ false true L1 L5 inBox_L1 inBox_L5
 
 lemma fam_step12 (code : ℕ) (hc : code = 641 ∨ code = 649 ∨ code = 897 ∨ code = 905) :
     nxt code (pat true L5) = pat true L8 := by
   rcases hc with rfl | rfl | rfl | rfl <;>
-    exact step_pat _ true true L5 L8 inBox_L5 inBox_L8 (by decide) (by decide)
+    exact step_pat _ true true L5 L8 inBox_L5 inBox_L8
 
 lemma fam_step23 (code : ℕ) (hc : code = 641 ∨ code = 649 ∨ code = 897 ∨ code = 905) :
     nxt code (pat true L8) = pat true L9 := by
   rcases hc with rfl | rfl | rfl | rfl <;>
-    exact step_pat _ true true L8 L9 inBox_L8 inBox_L9 (by decide) (by decide)
+    exact step_pat _ true true L8 L9 inBox_L8 inBox_L9
 
 lemma fam_step32 (code : ℕ) (hc : code = 641 ∨ code = 649 ∨ code = 897 ∨ code = 905) :
     nxt code (pat true L9) = pat true L8 := by
   rcases hc with rfl | rfl | rfl | rfl <;>
-    exact step_pat _ true true L9 L8 inBox_L9 inBox_L8 (by decide) (by decide)
+    exact step_pat _ true true L9 L8 inBox_L9 inBox_L8
 
 lemma fam_0 (code : ℕ) : cell code 0 = pat false L1 := cell_zero code
 
@@ -249,17 +232,17 @@ lemma r275_0 : cell 275 0 = pat false L1 := cell_zero 275
 
 lemma r275_1 : cell 275 1 = pat true L4 := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, cell_succ, r275_0]
-  exact step_pat 275 false true L1 L4 inBox_L1 inBox_L4 (by decide) (by decide)
+  exact step_pat 275 false true L1 L4 inBox_L1 inBox_L4
 
 lemma r275_2 : cell 275 2 = pat false L5 := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, cell_succ, r275_1]
-  exact step_pat 275 true false L4 L5 inBox_L4 inBox_L5 (by decide) (by decide)
+  exact step_pat 275 true false L4 L5 inBox_L4 inBox_L5
 
 lemma r275_step23 : nxt 275 (pat false L5) = pat true L9c :=
-  step_pat 275 false true L5 L9c inBox_L5 inBox_L9c (by decide) (by decide)
+  step_pat 275 false true L5 L9c inBox_L5 inBox_L9c
 
 lemma r275_step32 : nxt 275 (pat true L9c) = pat false L5 :=
-  step_pat 275 true false L9c L5 inBox_L9c inBox_L5 (by decide) (by decide)
+  step_pat 275 true false L9c L5 inBox_L9c inBox_L5
 
 lemma r275_per (m : ℕ) : cell 275 (2 + 2 * m) = pat false L5 ∧ cell 275 (2 + 2 * m + 1) = pat true L9c := by
   induction m with
@@ -281,10 +264,7 @@ lemma stage_odd_ge3 (n : ℕ) (hn : 1 < n) : ∃ m : ℕ, 2 ^ n - 1 = 2 + 2 * m 
   have h1 : 4 ≤ 2 ^ n := by
     calc 4 = 2 ^ 2 := by norm_num
       _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) hn
-  have h2 : 2 ^ n % 2 = 0 := by
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    rw [pow_succ]
-    omega
+  have h2 : 2 ^ n % 2 = 0 := by grind
   exact ⟨(2 ^ n - 4) / 2, by omega⟩
 
 lemma a_closed (n : ℕ) (hn : 1 < n) : (a n : ℤ) = 4 * 4 ^ n - 4 * 2 ^ n - 8 := by
@@ -293,16 +273,13 @@ lemma a_closed (n : ℕ) (hn : 1 < n) : (a n : ℤ) = 4 * 4 ^ n - 4 * 2 ^ n - 8 
   have hcell : cell 641 (2 ^ n - 1) = pat true L9 := by
     rw [hm]
     exact (fam_per 641 h641 m).2
-  have hcnt := onCount_true 641 (2 ^ n - 1) L9 9 rfl (by decide)
-    (fun p hp => by have hb := inBox_L9 p hp; omega) hcell
+  have hcnt := onCount_true 641 (2 ^ n - 1) L9 9 rfl
+    hcell (fun p hp => by have hb := inBox_L9 p hp; omega)
   have hpow : 1 ≤ 2 ^ n := Nat.one_le_pow n 2 (by norm_num)
   have hcast : ((a n : ℕ) : ℤ) + 9 = (2 * ((2 ^ n - 1 : ℕ) : ℤ) + 1) ^ 2 := by
     unfold a aOf
     exact_mod_cast hcnt
-  have hsub : ((2 ^ n - 1 : ℕ) : ℤ) = (2 : ℤ) ^ n - 1 := by
-    rw [Nat.cast_sub hpow]
-    push_cast
-    rfl
+  have hsub : ((2 ^ n - 1 : ℕ) : ℤ) = (2 : ℤ) ^ n - 1 := by grind
   rw [hsub] at hcast
   have h4 : (4 : ℤ) ^ n = ((2 : ℤ) ^ n) ^ 2 := by
     rw [← pow_mul, mul_comm, pow_mul]
@@ -311,19 +288,19 @@ lemma a_closed (n : ℕ) (hn : 1 < n) : (a n : ℤ) = 4 * 4 ^ n - 4 * 2 ^ n - 8 
   linarith
 
 lemma a0_val : a 0 = 1 :=
-  onCount_false 641 0 L1 1 rfl (by decide) (by decide) (fam_0 641)
+  onCount_false 641 0 L1 1 rfl (fam_0 641)
 
 lemma a1_val : a 1 = 4 := by
   have h641 : (641 : ℕ) = 641 ∨ (641 : ℕ) = 649 ∨ (641 : ℕ) = 897 ∨ (641 : ℕ) = 905 := Or.inl rfl
-  have h := onCount_true 641 1 L5 5 rfl (by decide) (by decide) (fam_1 641 h641)
+  have h := onCount_true 641 1 L5 5 rfl (fam_1 641 h641)
   unfold a aOf
   simpa using (by omega : onCount 641 1 = 4)
 
 lemma a275_0_val : aOf 275 0 = 1 :=
-  onCount_false 275 0 L1 1 rfl (by decide) (by decide) r275_0
+  onCount_false 275 0 L1 1 rfl r275_0
 
 lemma a275_1_val : aOf 275 1 = 5 := by
-  have h := onCount_true 275 1 L4 4 rfl (by decide) (by decide) r275_1
+  have h := onCount_true 275 1 L4 4 rfl r275_1
   unfold aOf
   simpa using (by omega : onCount 275 1 = 5)
 
@@ -332,16 +309,13 @@ lemma a275_closed (n : ℕ) (hn : 1 < n) : (aOf 275 n : ℤ) = 4 * 4 ^ n - 4 * 2
   have hcell : cell 275 (2 ^ n - 1) = pat true L9c := by
     rw [hm]
     exact (r275_per m).2
-  have hcnt := onCount_true 275 (2 ^ n - 1) L9c 9 rfl (by decide)
-    (fun p hp => by have hb := inBox_L9c p hp; omega) hcell
+  have hcnt := onCount_true 275 (2 ^ n - 1) L9c 9 rfl
+    hcell (fun p hp => by have hb := inBox_L9c p hp; omega)
   have hpow : 1 ≤ 2 ^ n := Nat.one_le_pow n 2 (by norm_num)
   have hcast : ((aOf 275 n : ℕ) : ℤ) + 9 = (2 * ((2 ^ n - 1 : ℕ) : ℤ) + 1) ^ 2 := by
     unfold aOf
     exact_mod_cast hcnt
-  have hsub : ((2 ^ n - 1 : ℕ) : ℤ) = (2 : ℤ) ^ n - 1 := by
-    rw [Nat.cast_sub hpow]
-    push_cast
-    rfl
+  have hsub : ((2 ^ n - 1 : ℕ) : ℤ) = (2 : ℤ) ^ n - 1 := by grind
   rw [hsub] at hcast
   have h4 : (4 : ℤ) ^ n = ((2 : ℤ) ^ n) ^ 2 := by
     rw [← pow_mul, mul_comm, pow_mul]
@@ -370,13 +344,13 @@ lemma a_rec (n : ℕ) (hn : 4 < n) :
 
 /-! ### Controls: all 16 listed OEIS data terms of A273310 -/
 
-lemma a_val_of_eq (n k : ℕ) (hn : 1 < n) (hk : (4 * 4 ^ n - 4 * 2 ^ n - 8 : ℤ) = (k : ℤ)) : a n = k := by
+lemma a_val_of_eq (n k : ℕ) (hn : 1 < n := by omega) (hk : (4 * 4 ^ n - 4 * 2 ^ n - 8 : ℤ) = (k : ℤ) := by norm_num) : a n = k := by
   have h := a_closed n hn
   omega
 
-lemma a_val_2 : a 2 = 40 := a_val_of_eq 2 40 (by omega) (by norm_num)
-lemma a_val_3 : a 3 = 216 := a_val_of_eq 3 216 (by omega) (by norm_num)
-lemma a_val_4 : a 4 = 952 := a_val_of_eq 4 952 (by omega) (by norm_num)
+lemma a_val_2 : a 2 = 40 := a_val_of_eq 2 40
+lemma a_val_3 : a 3 = 216 := a_val_of_eq 3 216
+lemma a_val_4 : a 4 = 952 := a_val_of_eq 4 952
 /-! ### Generating function -/
 
 open PowerSeries in

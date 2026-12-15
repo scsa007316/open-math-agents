@@ -7,9 +7,6 @@ noncomputable section
 
 namespace OMA.S_mo_114714
 
-/-- The second Bernoulli polynomial as a function on `ℝ`. -/
-def B2 (u : ℝ) : ℝ := bernoulliFun 2 u
-
 /-- The periodic second Bernoulli function `B₂({x})`, as a complex-valued function. -/
 def B2fract (x : ℝ) : ℂ := (bernoulliFun 2 (Int.fract x) : ℂ)
 
@@ -151,21 +148,6 @@ lemma I0_eq_integral {s : ℂ} (_hs : -1 < s.re) :
             congr 2
             ring
 
-lemma integrableOn_Fpp {s : ℂ} (hs : -1 < s.re) :
-    IntegrableOn (Fpp s) (Ioi (1 : ℝ)) := by
-  show Integrable (Fpp s) (volume.restrict (Ioi (1 : ℝ)))
-  apply Integrable.mono' (g := fun x : ℝ => ‖s * (s + 1)‖ * x ^ (-s.re - 2))
-  · exact (integrableOn_Ioi_rpow_of_lt (by linarith) zero_lt_one).const_mul _
-  · exact (continuousOn_Fpp s (fun x hx => ne_of_gt (zero_lt_one.trans hx))).aestronglyMeasurable
-      measurableSet_Ioi
-  · filter_upwards [self_mem_ae_restrict measurableSet_Ioi] with x hx
-    have hx0 : 0 < x := zero_lt_one.trans hx
-    have hexp : (-s - 2 : ℂ).re = -s.re - 2 := by simp
-    have hnorm : ‖Fpp s x‖ = ‖s * (s + 1)‖ * x ^ (-s.re - 2) := by
-      dsimp [Fpp]
-      rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hx0, hexp]
-    exact le_of_eq hnorm
-
 lemma integrableOn_B2fract_mul {s : ℂ} {t : Set ℝ} (hF : IntegrableOn (Fpp s) t) :
     IntegrableOn (fun x => B2fract x * Fpp s x) t := by
   exact hF.bdd_mul measurable_B2fract.aestronglyMeasurable
@@ -183,7 +165,7 @@ lemma integrableOn_xpow {s : ℂ} (hs : -1 < s.re) :
     have hexp : (-s - 2 : ℂ).re = -s.re - 2 := by simp
     exact le_of_eq (norm_cpow_eq_rpow_re_of_pos hx0 _ |>.trans (by rw [hexp]))
 
-lemma I0_norm_le {s : ℂ} (hs : -1 < s.re) :
+lemma I0_norm_le {s : ℂ} (hs : -1 < s.re := by rw [hre]; norm_num) :
     ‖I0 s‖ ≤ (1 / 6 : ℝ) * (1 / (s.re + 1)) := by
   rw [I0_eq_integral hs]
   have hprod : IntegrableOn (fun x : ℝ => B2fract x * (x : ℂ) ^ (-s - 2)) (Ioi (1 : ℝ)) :=
@@ -315,11 +297,9 @@ lemma EM_interval {s : ℂ} (hs : 1 < s.re) {n : ℕ} (hn : 1 ≤ n) :
   simp only [one_mul] at IBP1
   rw [hu2a, hu2b] at IBP2
   have H1 : ∫ x in (n : ℝ)..n + 1, F s x =
-      (F s n + F s (n + 1)) / 2 - ∫ x in (n : ℝ)..n + 1, u1 x * Fp s x := by
-    linear_combination IBP1
+      (F s n + F s (n + 1)) / 2 - ∫ x in (n : ℝ)..n + 1, u1 x * Fp s x := by grind
   have H2 : ∫ x in (n : ℝ)..n + 1, u1 x * Fp s x =
-      (Fp s (n + 1) - Fp s n) / 12 - ∫ x in (n : ℝ)..n + 1, u2 x * Fpp s x := by
-    linear_combination IBP2
+      (Fp s (n + 1) - Fp s n) / 12 - ∫ x in (n : ℝ)..n + 1, u2 x * Fpp s x := by grind
   have hJ : ∫ x in (n : ℝ)..n + 1, u2 x * Fpp s x =
       (1 / 2 : ℂ) * ∫ x in (n : ℝ)..n + 1, B2fract x * Fpp s x := by
     rw [← intervalIntegral.integral_const_mul]
@@ -443,8 +423,7 @@ lemma EM_zeta {s : ℂ} (hs : 1 < s.re) :
   have hIFlim : Tendsto (fun n : ℕ => (∫ x in (1 : ℝ)..((n + 1 : ℕ) : ℝ), F s x))
       atTop (𝓝 (1 / (s - 1))) := by
     have h := ((hNpow.sub_const 1).div_const (1 - s))
-    have hval : ((0 : ℂ) - 1) / (1 - s) = 1 / (s - 1) := by
-      rw [zero_sub, neg_div, ← div_neg, neg_sub]
+    have hval : ((0 : ℂ) - 1) / (1 - s) = 1 / (s - 1) := by grind
     rw [hval] at h
     exact h.congr (fun n => (hIF n).symm)
   have hhint : IntegrableOn (fun x : ℝ => B2fract x * (x : ℂ) ^ (-s - 2)) (Ioi (1 : ℝ)) :=
@@ -509,40 +488,18 @@ lemma EM_zeta_of_re {s : ℂ} (hs : -1 < s.re) (hs1 : s ≠ 1) :
   have himI : (-1 / 2 + I : ℂ).im = 1 := by simp
   have hremI' : (-1 / 2 - I : ℂ).re = -1 / 2 := by simp
   have himI' : (-1 / 2 - I : ℂ).im = -1 := by simp
-  have hmem2I : (2 + I : ℂ) ∈ A ∩ D := by
-    rw [hAdef, hDdef]
-    refine ⟨⟨?_, ?_⟩, ?_⟩
-    · show -1 < (2 + I : ℂ).re
-      rw [hre2I]; norm_num
-    · show 0 < (2 + I : ℂ).im
-      rw [him2I]; norm_num
-    · show 1 < (2 + I : ℂ).re
-      rw [hre2I]; norm_num
+  have hmem2I : (2 + I : ℂ) ∈ A ∩ D := by grind
   have hAD : IsPreconnected (A ∪ D) := IsPreconnected.union' ⟨2 + I, hmem2I.1, hmem2I.2⟩ hApre hDpre
   have hmemCI : (-1 / 2 + I : ℂ) ∈ (A ∪ D) ∩ C := by
     rw [hAdef, hDdef, hCdef]
     refine ⟨Or.inl ⟨?_, ?_⟩, ?_, ?_⟩
-    · show -1 < (-1 / 2 + I : ℂ).re
-      rw [hremI]; norm_num
-    · show 0 < (-1 / 2 + I : ℂ).im
-      rw [himI]; norm_num
-    · show -1 < (-1 / 2 + I : ℂ).re
-      rw [hremI]; norm_num
-    · show (-1 / 2 + I : ℂ).re < 1
-      rw [hremI]; norm_num
+    · grind
+    · grind
+    · grind
+    · grind
   have hADC : IsPreconnected (A ∪ D ∪ C) :=
     IsPreconnected.union' ⟨-1 / 2 + I, hmemCI.1, hmemCI.2⟩ hAD hCpre
-  have hmemBI : (-1 / 2 - I : ℂ) ∈ (A ∪ D ∪ C) ∩ B := by
-    rw [hAdef, hDdef, hCdef, hBdef]
-    refine ⟨Or.inr ⟨?_, ?_⟩, ?_, ?_⟩
-    · show -1 < (-1 / 2 - I : ℂ).re
-      rw [hremI']; norm_num
-    · show (-1 / 2 - I : ℂ).re < 1
-      rw [hremI']; norm_num
-    · show -1 < (-1 / 2 - I : ℂ).re
-      rw [hremI']; norm_num
-    · show (-1 / 2 - I : ℂ).im < 0
-      rw [himI']; norm_num
+  have hmemBI : (-1 / 2 - I : ℂ) ∈ (A ∪ D ∪ C) ∩ B := by grind
   have hADCB : IsPreconnected (A ∪ D ∪ C ∪ B) :=
     IsPreconnected.union' ⟨-1 / 2 - I, hmemBI.1, hmemBI.2⟩ hADC hBpre
   have hUeq : U = A ∪ D ∪ C ∪ B := by
@@ -552,12 +509,12 @@ lemma EM_zeta_of_re {s : ℂ} (hs : -1 < s.re) (hs1 : s ≠ 1) :
     constructor
     · rintro ⟨hre, hne⟩
       by_cases him0 : 0 < c.im
-      · exact Or.inl (Or.inl (Or.inl ⟨hre, him0⟩))
+      · grind
       · by_cases him1 : c.im < 0
-        · exact Or.inr ⟨hre, him1⟩
+        · grind
         · have him : c.im = 0 := le_antisymm (not_lt.mp him0) (not_lt.mp him1)
           by_cases hre1 : c.re < 1
-          · exact Or.inl (Or.inr ⟨hre, hre1⟩)
+          · grind
           · have hre' : 1 < c.re :=
               lt_of_le_of_ne (not_lt.mp hre1) (fun h => hne (Complex.ext h.symm him))
             exact Or.inl (Or.inl (Or.inr hre'))
@@ -613,7 +570,7 @@ lemma zeta_half_gt_one : 1 < ‖riemannZeta (1 / 2 : ℂ)‖ := by
   have him : (riemannZeta (1 / 2 : ℂ)).im = 0 := Complex.conj_eq_iff_im.mp hconj
   -- The Euler–Maclaurin remainder is at most `1/24`.
   have hre : (1 / 2 : ℂ).re = 1 / 2 := by norm_num
-  have hI0 := I0_norm_le (s := (1 / 2 : ℂ)) (by rw [hre]; norm_num)
+  have hI0 := I0_norm_le (s := (1 / 2 : ℂ))
   rw [hre] at hI0
   norm_num at hI0
   have hn1 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
@@ -628,9 +585,7 @@ lemma zeta_half_gt_one : 1 < ‖riemannZeta (1 / 2 : ℂ)‖ := by
   -- The main term is `-35/24`.
   have hA : (1 : ℂ) / ((1 / 2 : ℂ) - 1) + 1 / 2 + (1 / 2 : ℂ) / 12 = -35 / 24 := by norm_num
   have hsub : riemannZeta (1 / 2 : ℂ) - (-35 / 24 : ℂ) =
-      -((1 / 2 : ℂ) * ((1 / 2 : ℂ) * ((1 / 2 : ℂ) + 1) * I0 (1 / 2 : ℂ))) := by
-    rw [hEM, hA]
-    ring
+      -((1 / 2 : ℂ) * ((1 / 2 : ℂ) * ((1 / 2 : ℂ) + 1) * I0 (1 / 2 : ℂ))) := by grind
   have hnormsub : ‖riemannZeta (1 / 2 : ℂ) - (-35 / 24 : ℂ)‖ ≤ 1 / 24 := by
     rw [hsub, norm_neg]
     exact hR
@@ -640,9 +595,7 @@ lemma zeta_half_gt_one : 1 < ‖riemannZeta (1 / 2 : ℂ)‖ := by
     rw [Complex.sub_re, hAre]
   have habs : |(riemannZeta (1 / 2 : ℂ)).re - (-35 / 24)| ≤ 1 / 24 :=
     (hre_sub ▸ Complex.abs_re_le_norm (riemannZeta (1 / 2 : ℂ) - (-35 / 24 : ℂ))).trans hnormsub
-  have hupper : (riemannZeta (1 / 2 : ℂ)).re ≤ -17 / 12 := by
-    have h2 := (abs_le.mp habs).2
-    linarith
+  have hupper : (riemannZeta (1 / 2 : ℂ)).re ≤ -17 / 12 := by grind
   have hnorm : ‖riemannZeta (1 / 2 : ℂ)‖ = |(riemannZeta (1 / 2 : ℂ)).re| := by
     rw [Complex.norm_def, normSq_apply, him, mul_zero, add_zero, Real.sqrt_mul_self_eq_abs]
   rw [hnorm, abs_of_nonpos (by linarith : (riemannZeta (1 / 2 : ℂ)).re ≤ 0)]
@@ -660,9 +613,7 @@ lemma zeta_half_two_i_lt_one : ‖riemannZeta (1 / 2 + 2 * I)‖ < 1 := by
     rw [div_eq_iff (sub_ne_zero.mpr hs1)]
     norm_num [Complex.ext_iff]
   have hA : (1 : ℂ) / ((1 / 2 + 2 * I : ℂ) - 1) + 1 / 2 + (1 / 2 + 2 * I : ℂ) / 12 =
-      (173 / 408 : ℂ) - (31 / 102 : ℂ) * I := by
-    rw [hsinv]
-    norm_num [Complex.ext_iff]
+      (173 / 408 : ℂ) - (31 / 102 : ℂ) * I := by grind
   rw [hA] at hEM
   have hAnorm : ‖(173 / 408 : ℂ) - (31 / 102 : ℂ) * I‖ = Real.sqrt (2665 / 9792) := by
     rw [norm_eq_sqrt_sq_add_sq]
@@ -673,7 +624,7 @@ lemma zeta_half_two_i_lt_one : ‖riemannZeta (1 / 2 + 2 * I)‖ < 1 := by
     rw [hAnorm, Real.sqrt_le_iff]
     constructor <;> norm_num
   -- The remainder is at most `55/192`.
-  have hI0 := I0_norm_le (s := (1 / 2 + 2 * I : ℂ)) (by rw [hre]; norm_num)
+  have hI0 := I0_norm_le (s := (1 / 2 + 2 * I : ℂ))
   rw [hre] at hI0
   norm_num at hI0
   have hsnorm : ‖(1 / 2 + 2 * I : ℂ)‖ = Real.sqrt 17 / 2 := by
@@ -764,32 +715,17 @@ lemma claim_fails_aux : ¬ OMA.S_mo_114714.Claim := by
     intro h0
     rw [h0, norm_zero] at htnorm
     norm_num at htnorm
-  have hζ1sne : riemannZeta (1 - s) ≠ 0 := by
-    rw [hζ1s]
-    intro h0
-    apply hζs
-    have h' := congrArg conj h0
-    simpa using h'
+  have hζ1sne : riemannZeta (1 - s) ≠ 0 := by grind
   -- Since `‖ζ s‖ = 1`, we have `ζ s * conj (ζ s) = 1`.
   have hprod : riemannZeta s * conj (riemannZeta s) = 1 := by
     rw [Complex.mul_conj, normSq_eq_norm_sq, htnorm]
     norm_num
-  have hinv : 1 / riemannZeta (1 - s) = riemannZeta s := by
-    rw [hζ1s, div_eq_iff (by
-      intro h0
-      apply hζs
-      have h' := congrArg conj h0
-      simpa using h')]
-    exact hprod.symm
-  have hsum : riemannZeta s + 1 / riemannZeta (1 - s) = 2 * riemannZeta s := by
-    rw [hinv]
-    ring
+  have hinv : 1 / riemannZeta (1 - s) = riemannZeta s := by grind
+  have hsum : riemannZeta s + 1 / riemannZeta (1 - s) = 2 * riemannZeta s := by grind
   have hnorm2 : ‖riemannZeta s + 1 / riemannZeta (1 - s)‖ = 2 := by
     rw [hsum, norm_mul, htnorm]
     norm_num
-  have h2 : ‖riemannZeta s + 1 / riemannZeta (1 - s)‖ - 2 = 0 := by
-    rw [hnorm2]
-    norm_num
+  have h2 : ‖riemannZeta s + 1 / riemannZeta (1 - s)‖ - 2 = 0 := by grind
   have hne := hC s hmem hζ1sne h2
   exact hne hre
 

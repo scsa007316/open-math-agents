@@ -5,38 +5,38 @@ namespace OMA.A261993H1Proof
 
 noncomputable def F (i : ℕ) : ℚ := (1 : ℚ) / ((OMA.S_oeis_a261993.prime i : ℚ) - 1)
 
-theorem nthp {k n : ℕ} (hp : n.Prime) (hc : Nat.count Nat.Prime n = k) :
+theorem nthp {k n : ℕ} (hp : n.Prime := by norm_num) (hc : Nat.count Nat.Prime n = k := by decide) :
     Nat.nth Nat.Prime k = n := by
   rw [← hc]
   exact Nat.nth_count hp
 
 theorem p1 : OMA.S_oeis_a261993.prime 1 = 2 := by
   show Nat.nth Nat.Prime 0 = 2
-  exact nthp Nat.prime_two (by decide)
+  exact nthp Nat.prime_two
 
 theorem p2 : OMA.S_oeis_a261993.prime 2 = 3 := by
   show Nat.nth Nat.Prime 1 = 3
-  exact nthp Nat.prime_three (by decide)
+  exact nthp Nat.prime_three
 
 theorem p3 : OMA.S_oeis_a261993.prime 3 = 5 := by
   show Nat.nth Nat.Prime 2 = 5
-  exact nthp (by norm_num) (by decide)
+  exact nthp
 
 theorem p4 : OMA.S_oeis_a261993.prime 4 = 7 := by
   show Nat.nth Nat.Prime 3 = 7
-  exact nthp (by norm_num) (by decide)
+  exact nthp
 
 theorem p5 : OMA.S_oeis_a261993.prime 5 = 11 := by
   show Nat.nth Nat.Prime 4 = 11
-  exact nthp (by norm_num) (by decide)
+  exact nthp
 
 theorem p6 : OMA.S_oeis_a261993.prime 6 = 13 := by
   show Nat.nth Nat.Prime 5 = 13
-  exact nthp (by norm_num) (by decide)
+  exact nthp
 
 theorem p18 : OMA.S_oeis_a261993.prime 18 = 61 := by
   show Nat.nth Nat.Prime 17 = 61
-  exact nthp (by norm_num) (by decide)
+  exact nthp
 
 theorem F1 : F 1 = 1 := by norm_num [F, p1]
 theorem F2 : F 2 = 1 / 2 := by norm_num [F, p2]
@@ -46,10 +46,7 @@ theorem F5 : F 5 = 1 / 10 := by norm_num [F, p5]
 theorem F6 : F 6 = 1 / 12 := by norm_num [F, p6]
 theorem F18 : F 18 = 1 / 60 := by norm_num [F, p18]
 
-theorem hIcc (a b : ℕ) : Finset.Icc a b = Finset.Ico a (b + 1) := by
-  ext x
-  simp only [Finset.mem_Icc, Finset.mem_Ico]
-  omega
+theorem hIcc (a b : ℕ) : Finset.Icc a b = Finset.Ico a (b + 1) := by grind
 
 theorem s26 : ∑ i ∈ Finset.Icc 2 6, F i = 1 / 10 + 1 := by
   rw [hIcc, Finset.sum_Ico_eq_sum_range]
@@ -66,14 +63,8 @@ theorem s1818 : ∑ i ∈ Finset.Icc 18 18, F i = 1 / 60 := by
   rw [Finset.Icc_self, Finset.sum_singleton, F18]
 
 theorem s217 : ∑ i ∈ Finset.Icc 2 17, F i = ∑ i ∈ Finset.Icc 6 18, F i + 1 := by
-  have i1 : Finset.Icc 2 17 = Finset.Ico 2 18 := by
-    ext x
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
-    omega
-  have i2 : Finset.Icc 6 18 = Finset.Ico 6 19 := by
-    ext x
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
-    omega
+  have i1 : Finset.Icc 2 17 = Finset.Ico 2 18 := by grind
+  have i2 : Finset.Icc 6 18 = Finset.Ico 6 19 := by grind
   have e1 : ∑ i ∈ Finset.Ico 2 6, F i + ∑ i ∈ Finset.Ico 6 18, F i =
       ∑ i ∈ Finset.Ico 2 18, F i :=
     Finset.sum_Ico_consecutive F (by norm_num) (by norm_num)
@@ -103,10 +94,7 @@ theorem OMA.solution : OMA.R_oeis_a261993_R1.H1 := by
       (c, d) ∈ (Finset.Icc 1 n ×ˢ Finset.Icc 1 n).filter (fun p : ℕ × ℕ =>
         p = (1, 1) ∨
           (2 ≤ p.1 ∧ p.1 ≤ p.2 ∧
-            p ≠ (5, 5) ∧ p ≠ (18, 18) ∧ p ≠ (6, 18))) := by
-    intro c d h1 h2 h3 h4 h5
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨h1, h2⟩, Finset.mem_Icc.mpr ⟨h3, h4⟩⟩, h5⟩
+            p ≠ (5, 5) ∧ p ≠ (18, 18) ∧ p ≠ (6, 18))) := by grind
   obtain ⟨a, b⟩ := p
   have hp' := Finset.mem_filter.mp hp
   have hprod := Finset.mem_product.mp hp'.1
@@ -120,8 +108,7 @@ theorem OMA.solution : OMA.R_oeis_a261993_R1.H1 := by
   by_cases h1 : a = 1
   · subst h1
     by_cases hb1 : b = 1
-    · subst hb1
-      exact ⟨(1, 1), mem 1 1 le_rfl ha.2 le_rfl hb.2 (Or.inl rfl), rfl⟩
+    · grind
     · refine ⟨(2, b), mem 2 b (by norm_num) (by omega) hb.1 hb.2
         (Or.inr ⟨le_rfl, by omega, by simp, by simp, by simp⟩), ?_⟩
       show Int.fract (∑ i ∈ Finset.Icc 2 b, F i) = Int.fract (∑ i ∈ Finset.Icc 1 b, F i)
@@ -147,5 +134,4 @@ theorem OMA.solution : OMA.R_oeis_a261993_R1.H1 := by
         (Or.inr ⟨le_rfl, by norm_num, by simp, by simp, by simp⟩), ?_⟩
       show Int.fract (∑ i ∈ Finset.Icc 2 17, F i) = Int.fract (∑ i ∈ Finset.Icc 6 18, F i)
       rw [s217, Int.fract_add_one]
-    · exact ⟨(a, b), mem a b ha.1 ha.2 hb.1 hb.2
-        (Or.inr ⟨by omega, hab, e1, e2, e3⟩), rfl⟩
+    · grind

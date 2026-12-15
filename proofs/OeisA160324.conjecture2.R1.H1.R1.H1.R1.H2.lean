@@ -81,8 +81,7 @@ theorem red : ∀ n : ℕ, ∀ a b c d e f : ℤ, 0 < a → 0 < a * b - f ^ 2 �
         have hH2 : 4 * (a * d - e * f + k * (a * b - f ^ 2)) ^ 2 ≤ (a * b - f ^ 2) ^ 2 := by
           nlinarith
         have hid : (a * b - f ^ 2) * (a * (c + 2 * k * d + k ^ 2 * b) - (e + k * f) ^ 2)
-            = a + (a * d - e * f + k * (a * b - f ^ 2)) ^ 2 := by
-          linear_combination a * hdet
+            = a + (a * d - e * f + k * (a * b - f ^ 2)) ^ 2 := by grind
         have hpos : 0 < a * (c + 2 * k * d + k ^ 2 * b) - (e + k * f) ^ 2 := by
           have : 0 < (a * b - f ^ 2) * (a * (c + 2 * k * d + k ^ 2 * b) - (e + k * f) ^ 2) := by
             nlinarith [sq_nonneg (a * d - e * f + k * (a * b - f ^ 2))]
@@ -131,9 +130,7 @@ theorem sqrt_of_jac (δ p : ℕ) (hp : p.Prime) (h : J(-(δ : ℤ) | p) = 1) :
   have := Fact.mk hp
   obtain ⟨r, hr⟩ := ZMod.isSquare_of_jacobiSym_eq_one h
   obtain ⟨t, rfl⟩ := ZMod.intCast_surjective r
-  have : ((t ^ 2 + δ : ℤ) : ZMod p) = 0 := by
-    push_cast at hr ⊢
-    rw [sq, ← hr]; ring
+  have : ((t ^ 2 + δ : ℤ) : ZMod p) = 0 := by grind
   obtain ⟨s, hs⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp this
   exact ⟨t, s, hs⟩
 
@@ -199,24 +196,17 @@ theorem caseE (m : ℕ) (hm : m % 4 = 2) : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 
   set j := p / (4 * m) with hj
   obtain ⟨x, hx⟩ : ∃ x, x = m * j := ⟨_, rfl⟩
   have h3 : p = 4 * x + (m - 1) := by rw [hx]; linarith
-  have hδm : (4 * j + 1) * m = p + 1 := by
-    have : (4 * j + 1) * m = 4 * x + m := by rw [hx]; ring
-    omega
+  have hδm : (4 * j + 1) * m = p + 1 := by grind
   have hJ := jacE (4 * j + 1) p (by omega) (by omega) ⟨m, hδm.symm⟩
   obtain ⟨t, s, hts⟩ := sqrt_of_jac _ p hp hJ
-  have hz : ((4 * j + 1 : ℕ) : ℤ) * m - 1 = p := by
-    have : (((4 * j + 1) * m : ℕ) : ℤ) = ((p + 1 : ℕ) : ℤ) := by rw [hδm]
-    push_cast at this ⊢; linarith
+  have hz : ((4 * j + 1 : ℕ) : ℤ) * m - 1 = p := by grind
   exact of_sqrt m ((4 * j + 1 : ℕ) : ℤ) t s (by positivity)
     (by rw [hz]; exact_mod_cast hp.pos) (by rw [hz]; exact hts)
 
 /-- The odd cases: with `c * m = 2 * r + 1`, `c = 1, 3 mod 8` fitting the class of `m`. -/
 theorem caseO (m c r : ℕ) (hcm : c * m = 2 * r + 1) (hc : c = 1 ∨ c = 3) (hr : r % 2 = 1)
     (h4 : r % 4 = 1 ∨ (c = 3 ∧ r % 4 = 3)) : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 2 = m := by
-  have hm0 : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h | h
-    · rw [h] at hcm; omega
-    · exact h
+  have hm0 : 0 < m := by grind
   have hcop : Nat.Coprime r (4 * m) := by
     apply Nat.Coprime.mul_right (cop4 _ hr)
     apply Nat.isCoprime_iff_coprime.mp
@@ -231,19 +221,12 @@ theorem caseO (m c r : ℕ) (hcm : c * m = 2 * r + 1) (hc : c = 1 ∨ c = 3) (hr
   set j := p / (4 * m) with hj
   obtain ⟨x, hx⟩ : ∃ x, x = m * j := ⟨_, rfl⟩
   have h3 : p = 4 * x + r := by rw [hx]; linarith
-  have hδm : (8 * j + c) * m = 2 * p + 1 := by
-    have : (8 * j + c) * m = 8 * x + c * m := by rw [hx]; ring
-    omega
+  have hδm : (8 * j + c) * m = 2 * p + 1 := by grind
   have hJ := jacO (8 * j + c) p (by omega) ⟨m, hδm.symm⟩ (by omega)
   obtain ⟨t, s, hts⟩ := sqrt_of_jac _ p hp hJ
-  have hz : ((8 * j + c : ℕ) : ℤ) * m - 1 = 2 * p := by
-    have : (((8 * j + c) * m : ℕ) : ℤ) = ((2 * p + 1 : ℕ) : ℤ) := by rw [hδm]
-    push_cast at this ⊢; linarith
-  have hδ0 : (0 : ℤ) < ((8 * j + c : ℕ) : ℤ) := by
-    have : 0 < 8 * j + c := by omega
-    exact_mod_cast this
-  have hb : (0 : ℤ) < ((8 * j + c : ℕ) : ℤ) * m - 1 := by
-    rw [hz]; have := hp.pos; positivity
+  have hz : ((8 * j + c : ℕ) : ℤ) * m - 1 = 2 * p := by grind
+  have hδ0 : (0 : ℤ) < ((8 * j + c : ℕ) : ℤ) := by grind
+  have hb : (0 : ℤ) < ((8 * j + c : ℕ) : ℤ) * m - 1 := by grind
   obtain ⟨l, hl⟩ : ∃ l : ℤ, (p : ℤ) = 2 * l + 1 := ⟨(x : ℤ) * 2 + (r / 2 : ℕ), by omega⟩
   rcases Int.even_or_odd' s with ⟨k, rfl | rfl⟩
   · exact of_sqrt m _ t k hδ0 hb (by rw [hz, hts]; ring)
@@ -319,9 +302,7 @@ theorem cor236 : ∀ n : ℕ, n % 3 ≠ 1 → (∀ a b : ℕ, n ≠ 4 ^ a * (8 *
   have h' : (u : ℤ) ^ 2 + (v : ℤ) ^ 2 + (w : ℤ) ^ 2 = n := by exact_mod_cast h
   obtain ⟨p, q, r, hp, hq, hr, hd⟩ := signs3_aux u v w _ _ _ (sq3 u) (sq3 v) (sq3 w)
     (by rw [h']; omega)
-  have e : p ^ 2 + q ^ 2 + r ^ 2 = n := by
-    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> rcases hr with rfl | rfl <;>
-      linear_combination h'
+  have e : p ^ 2 + q ^ 2 + r ^ 2 = n := by grind
   have hpar : 2 ∣ p - q ∨ 2 ∣ p - r ∨ 2 ∣ q - r := by omega
   rcases hpar with hpar | hpar | hpar
   · obtain ⟨a, b, c, hk⟩ := key236 p q r hpar hd
@@ -345,8 +326,7 @@ theorem rep6 (n : ℕ) : ∃ a c w : ℤ, a ^ 2 + 3 * c ^ 2 + 6 * w ^ 2 = 6 * (n
     have h2 : (2 : ℤ) ∣ b * b := ⟨6 * n + 1 - a ^ 2 - 3 * c ^ 2 - b ^ 2, by linarith⟩
     exact (Int.prime_two.dvd_mul.mp h2).elim id id
   obtain ⟨w, rfl⟩ := hb
-  have h2 : 2 * (a ^ 2 + 3 * c ^ 2 + 6 * w ^ 2) = 2 * (6 * (n : ℤ) + 1) := by
-    linear_combination -h
+  have h2 : 2 * (a ^ 2 + 3 * c ^ 2 + 6 * w ^ 2) = 2 * (6 * (n : ℤ) + 1) := by grind
   exact ⟨a, c, w, by linarith⟩
 
 theorem sq2 (a : ℤ) : a ^ 2 % 2 = a % 2 := by
@@ -364,17 +344,6 @@ theorem cor24 : ∀ n : ℕ, ∃ u v w : ℕ,
   · apply Int.natCast_inj.mp
     push_cast [Int.natCast_natAbs, sq_abs]
     linear_combination 4 * h
-
-theorem cor24z : ∀ input : ℕ, ∃ first second third : ℤ,
-    first ^ 2 + 3 * second ^ 2 + 24 * third ^ 2 = 24 * (input : ℤ) + 4 ∧
-    0 ≤ first ∧ (first % 6 = 1 ∨ first % 6 = 5) := by
-  intro n
-  obtain ⟨u, v, w, hu, h⟩ := cor24 n
-  have h3 : ¬ 3 ∣ u := by
-    intro hd
-    have := dvd_pow hd (two_ne_zero)
-    omega
-  exact ⟨u, v, w, by exact_mod_cast h, by positivity, by omega⟩
 
 end ThreeSquares
 

@@ -2,7 +2,6 @@ import OMAReductions.R_Green75_green_75_R1
 import Mathlib
 
 -- Step Green75.green_75.R1.H1: hypothesis H1 of reduction Green75.green_75.R1
--- Credit: @marcusbuffett
 -- Kupitz-Perles in general position: from the lexicographically lowest point p the other
 -- points are totally ordered by angle, and the line from p to the median point has imbalance
 -- at most 1.
@@ -76,14 +75,14 @@ theorem h1 : ∀ X : Finset (ℝ × ℝ), 2 ≤ #X →
     · rintro ⟨hx, h⟩
       refine ⟨⟨?_, hx⟩, h⟩
       rintro rfl; rw [cross_self_left] at h; exact lt_irrefl _ h
-    · rintro ⟨⟨_, hx⟩, h⟩; exact ⟨hx, h⟩
+    · grind
   -- strict monotonicity of `R` along the angular order
   have hRlt : ∀ q ∈ Y, ∀ q' ∈ Y, cross p q q' < 0 → R q' < R q := by
     intro q hq q' hq' hlt
     apply card_lt_card
     rw [Finset.ssubset_iff_of_subset]
     · refine ⟨q', ?_, ?_⟩
-      · simp only [mem_filter]; exact ⟨hq', hlt⟩
+      · grind
       · simp only [mem_filter, cross_self_right, lt_irrefl, and_false, not_false_eq_true]
     · intro x hx
       simp only [mem_filter] at hx ⊢
@@ -102,7 +101,7 @@ theorem h1 : ∀ X : Finset (ℝ × ℝ), 2 ≤ #X →
     rw [hY, mem_erase] at hq1 hq1'
     have h0 := hgen p hp q hq1.2 q' hq1'.2 (Ne.symm hq1.1) hq1'.1 (Ne.symm hqq)
     rcases lt_or_gt_of_ne h0 with h | h
-    · exact absurd he (hRlt q hq q' hq' h).ne'
+    · grind
     · have h' : cross p q' q < 0 := by rw [cross_swap]; linarith
       exact absurd he (hRlt q' hq' q hq h').ne
   have hRle : ∀ q ∈ Y, R q < #Y := by
@@ -131,17 +130,11 @@ theorem h1 : ∀ X : Finset (ℝ × ℝ), 2 ≤ #X →
       ext x
       simp only [mem_union, mem_filter, mem_erase]
       constructor
-      · rintro (⟨hx, h⟩ | ⟨hx, h⟩)
-        · refine ⟨?_, ?_, hx⟩ <;> rintro rfl
+      · rintro (⟨hx, h⟩ | ⟨hx, h⟩) <;> (
+          refine ⟨?_, ?_, hx⟩ <;> rintro rfl
           · rw [cross_self_right] at h; exact lt_irrefl _ h
-          · rw [cross_self_left] at h; exact lt_irrefl _ h
-        · refine ⟨?_, ?_, hx⟩ <;> rintro rfl
-          · rw [cross_self_right] at h; exact lt_irrefl _ h
-          · rw [cross_self_left] at h; exact lt_irrefl _ h
-      · rintro ⟨hxq, hxp, hx⟩
-        rcases lt_or_gt_of_ne (hgen p hp q hq1.2 x hx hpq hxp hxq) with h | h
-        · exact Or.inr ⟨hx, h⟩
-        · exact Or.inl ⟨hx, h⟩
+          · rw [cross_self_left] at h; exact lt_irrefl _ h)
+      · grind
     rw [hrest, card_erase_of_mem (mem_erase.mpr ⟨Ne.symm hpq, hq1.2⟩), card_erase_of_mem hp]
     omega
   rw [hRX, ← hqR] at hsplit

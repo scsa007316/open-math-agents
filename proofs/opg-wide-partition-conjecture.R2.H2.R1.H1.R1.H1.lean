@@ -1,6 +1,9 @@
 import OMAReductions.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
+set_option maxHeartbeats 1200000 in
+section
+set_option synthInstance.maxSize 4096 in
+section
 
--- Credit: @zy32tang
 /- Five infinite Latin arrays cover all seven residual cases. Each array
    has two rows of length six and one row of every length above six.
    A smaller set of requested lengths simply selects a subset of rows.
@@ -10,7 +13,7 @@ import OMAReductions.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
    Column collisions reduce to parity at the left, a six-entry check at
    the right, and finitely many comparisons with the short rows.
    The tables were found by SAT search and are checked in Lean. The
-   periodic framework is inspired by the preceding reduction by @saques. -/
+   periodic framework is inspired by the preceding reduction. -/
 
 open OMA.S_opg_wide_partition_conjecture
 
@@ -85,10 +88,7 @@ theorem long_col (H T : Table) (fr : Frame H T) (i k j : ℕ)
   simp only [long, if_neg head] at e
   split_ifs at e with fi fk fk
   · have he : val T ((j % 2 + (i - 1 - j) + 1) % 2) (i - 1 - j) =
-        val T ((j % 2 + (k - 1 - j) + 1) % 2) (k - 1 - j) := by
-      rw [show (j % 2 + (i - 1 - j) + 1) % 2 = i % 2 by omega,
-        show (j % 2 + (k - 1 - j) + 1) % 2 = k % 2 by omega]
-      omega
+        val T ((j % 2 + (k - 1 - j) + 1) % 2) (k - 1 - j) := by grind
     have := fr.2.2.2 (j % 2) (by omega) (i - 1 - j) (by omega) (k - 1 - j) (by omega) he
     omega
   · have := (fr.1 (i % 2) (by omega) (i - 1 - j) (by omega)).2
@@ -116,8 +116,7 @@ theorem table_ok (B H T : Table) (fr : Frame H T) (bot : Bottom B H T) :
     · rename_i h
       have offset := (fr.1 (k%2) (by omega) j h).1
       omega
-    · rw [if_neg (by omega : ¬ k ≤ j + 6)]
-      omega
+    · grind
   refine ⟨?_, ?_, ?_⟩
   · intro i j hj
     by_cases hi : i < 12
@@ -178,8 +177,7 @@ theorem embed (lam : Multiset ℕ) (len : ℕ → ℕ) (fill : ℕ → ℕ → �
   let slot (i : ℕ) := if i = b then 0 else rowLen lam i
   have size (i : ℕ) (hi : 0 < rowLen lam i) : len (slot i) = rowLen lam i := by
     by_cases e : i = b
-    · subst i
-      simp [slot, h0, six]
+    · grind
     rw [show slot i = rowLen lam i from if_neg e]
     apply has
     apply Multiset.count_pos.mp
@@ -189,12 +187,10 @@ theorem embed (lam : Multiset ℕ) (len : ℕ → ℕ) (fill : ℕ → ℕ → �
       (same : slot i = slot j) : i = j := by
     by_cases ib : i = b
     · by_cases jb : j = b
-      · exact ib.trans jb.symm
-      · simp only [slot, if_pos ib, if_neg jb] at same
-        omega
+      · grind
+      · grind
     by_cases jb : j = b
-    · simp only [slot, if_neg ib, if_pos jb] at same
-      omega
+    · grind
     simp only [slot, if_neg ib, if_neg jb] at same
     have im := active i hi
     have jm := active j hj
@@ -208,20 +204,13 @@ theorem embed (lam : Multiset ℕ) (len : ℕ → ℕ) (fill : ℕ → ℕ → �
   refine ⟨fun i => fill (slot i), ?_, ?_⟩
   · intro i
     constructor
-    · intro j hj
-      have e := size i (by omega)
-      rw [← e] at hj ⊢
-      exact row _ _ hj
+    · grind
     · intro j hj j' hj' same
       change j < rowLen lam i at hj
       change j' < rowLen lam i at hj'
       have e := size i (by omega)
       exact inj (slot i) j j' (by rwa [e]) (by rwa [e]) same
-  · intro i i' j ne hj hj' same
-    have hi : 0 < rowLen lam i := by omega
-    have hi' : 0 < rowLen lam i' := by omega
-    exact ne (unique i i' hi hi' (col (slot i) (slot i') j
-      (by rwa [size i hi]) (by rwa [size i' hi']) same))
+  · grind
 
 private def Template (u v : ℕ) (B H T : Table) : Prop :=
   Frame H T ∧ Bottom B H T ∧ size B 0 = 6 ∧
@@ -259,8 +248,6 @@ private def t123 : Table := [
   [5,0,2,3,1,4],
   [1,0,2,4,5,3]]
 
-set_option synthInstance.maxSize 4096 in
-set_option maxHeartbeats 1200000 in
 private theorem cert123 : Template 2 3 b123 h123 t123 := by
   refine ⟨⟨?_,?_,?_,?_⟩, ⟨?_,?_,?_,?_,?_⟩, ?_, ?_⟩
   all_goals decide +kernel
@@ -285,8 +272,6 @@ private def t124 : Table := [
   [0,4,2,5,1,3],
   [1,3,0,4,2,5]]
 
-set_option synthInstance.maxSize 4096 in
-set_option maxHeartbeats 1200000 in
 private theorem cert124 : Template 2 4 b124 h124 t124 := by
   refine ⟨⟨?_,?_,?_,?_⟩, ⟨?_,?_,?_,?_,?_⟩, ?_, ?_⟩
   all_goals decide +kernel
@@ -311,8 +296,6 @@ private def t125 : Table := [
   [2,4,0,1,3,5],
   [0,1,3,5,2,4]]
 
-set_option synthInstance.maxSize 4096 in
-set_option maxHeartbeats 1200000 in
 private theorem cert125 : Template 2 5 b125 h125 t125 := by
   refine ⟨⟨?_,?_,?_,?_⟩, ⟨?_,?_,?_,?_,?_⟩, ?_, ?_⟩
   all_goals decide +kernel
@@ -337,8 +320,6 @@ private def t134 : Table := [
   [1,0,3,4,2,5],
   [2,0,3,5,1,4]]
 
-set_option synthInstance.maxSize 4096 in
-set_option maxHeartbeats 1200000 in
 private theorem cert134 : Template 3 4 b134 h134 t134 := by
   refine ⟨⟨?_,?_,?_,?_⟩, ⟨?_,?_,?_,?_,?_⟩, ?_, ?_⟩
   all_goals decide +kernel
@@ -363,8 +344,6 @@ private def t135 : Table := [
   [0,4,3,1,2,5],
   [2,1,0,5,3,4]]
 
-set_option synthInstance.maxSize 4096 in
-set_option maxHeartbeats 1200000 in
 private theorem cert135 : Template 3 5 b135 h135 t135 := by
   refine ⟨⟨?_,?_,?_,?_⟩, ⟨?_,?_,?_,?_,?_⟩, ?_, ?_⟩
   all_goals decide +kernel

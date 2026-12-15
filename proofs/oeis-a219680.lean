@@ -18,7 +18,6 @@ and propagated by linearity), which gives Barker's recurrence; the g.f. follows 
 recurrence and the first terms.
 -/
 
-
 namespace MinNbLib
 open Finset
 
@@ -34,8 +33,8 @@ lemma q0 {α : Type*} [LinearOrder α] (a b : α) :
     simp only [List.length_cons, Nat.add_right_cancel_iff] at h
     simp only [List.cons_append, List.cons_lt_cons_iff, q0 a b l₁ l₂ h, List.cons.injEq]
     constructor
-    · rintro (h1 | ⟨rfl, h2 | ⟨rfl, h3⟩⟩) <;> tauto
-    · rintro ((h1 | ⟨rfl, h2⟩) | ⟨⟨rfl, rfl⟩, h3⟩) <;> tauto
+    · grind
+    · grind
 
 /-- Three-valued comparison: 0 for less, 1 for equal, 2 for greater. -/
 def q1 {α : Type*} [LinearOrder α] (a b : α) : Fin 3 :=
@@ -46,30 +45,27 @@ lemma q2 {α : Type*} [LinearOrder α] (a b : α) (l₁ l₂ : List α)
     q1 (l₁ ++ [a]) (l₂ ++ [b]) = if q1 l₁ l₂ = 1 then q1 a b else q1 l₁ l₂ := by
   have he : l₁ ++ [a] = l₂ ++ [b] ↔ l₁ = l₂ ∧ a = b := by
     constructor
-    · intro h'; exact ⟨(List.append_inj h' h).1, by simpa using (List.append_inj h' h).2⟩
-    · rintro ⟨rfl, rfl⟩; rfl
+    · simp_all
+    · grind
   unfold q1
   simp only [q0 a b l₁ l₂ h, he]
   by_cases h1 : l₁ < l₂
-  · have : l₁ ≠ l₂ := ne_of_lt h1
-    simp [h1, this]
-  · by_cases h2 : l₁ = l₂
-    · subst h2; simp
-    · simp [h1, h2]
+  · grind
+  · grind
 
 lemma q3 {α : Type*} [LinearOrder α] (a b : α) : q1 a b ≠ 2 ↔ a ≤ b := by
   unfold q1
   rcases lt_trichotomy a b with h | h | h
   · simp [h, h.le]
   · subst h; simp
-  · simp [not_lt.2 h.le, ne_of_gt h, not_le.2 h]
+  · grind
 
 lemma q4 {α : Type*} [LinearOrder α] (a b : α) : q1 a b ≠ 0 ↔ b ≤ a := by
   unfold q1
   rcases lt_trichotomy a b with h | h | h
   · simp [h, not_le.2 h]
   · subst h; simp
-  · simp [not_lt.2 h.le, ne_of_gt h, h.le]
+  · grind
 
 /-- `rel d x y` : `x ≤ y` when `d`, else `y ≤ x`. -/
 def rel {α : Type*} [LinearOrder α] (d : Bool) (x y : α) : Prop := if d then x ≤ y else y ≤ x
@@ -94,7 +90,6 @@ lemma q6 {α : Type*} [LinearOrder α] {n : ℕ} (d : Bool) (f : Fin n → α) :
       constructor
       · intro h i hi; exact h ⟨i, by omega⟩
       · intro h i; exact h i.1 (by omega)
-
 
 /-! ## Words of letters -/
 
@@ -124,7 +119,7 @@ instance (dT : Bool) (st : Fin w → Fin 3) : Decidable (q9 dT st) := by
 def q10 {n : ℕ} (W : Fin n → Ltr w m) : Option (Ltr w m) :=
   if h : 0 < n then some (W ⟨n - 1, by omega⟩) else none
 
-lemma q11 {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w m) (k : ℕ) (hk : k < n) :
+lemma q11 {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w m) (k : ℕ) (hk : k < n := by omega) :
     (Fin.snoc W x : Fin (n + 1) → Ltr w m) ⟨k, by omega⟩ = W ⟨k, hk⟩ := by
   simp [Fin.snoc, hk]
 
@@ -190,7 +185,6 @@ lemma q19 (dT : Bool) (st : Fin w → Fin 3) (x : Ltr w m) :
   · rename_i h1; rw [h1]; cases dT <;> decide
   · exact this
 
-
 lemma q20 (dL dT : Bool) {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w m) :
     q8 dL dT (Fin.snoc W x : Fin (n + 1) → Ltr w m) ↔
       q8 dL dT W ∧ (∀ y, q10 W = some y → rel dL (List.ofFn y) (List.ofFn x)) ∧
@@ -201,13 +195,13 @@ lemma q20 (dL dT : Bool) {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w m) :
   · rintro ⟨h1, h2⟩
     refine ⟨⟨fun i hi => ?_, q19 _ _ _ h2⟩, fun y hy => ?_, h2⟩
     · have := h1 i (by omega)
-      rwa [q11 W x i (by omega), q11 W x (i + 1) hi] at this
+      rwa [q11 W x i, q11 W x (i + 1) hi] at this
     · simp only [q10] at hy
       split at hy
       · rename_i hn
         cases hy
         have := h1 (n - 1) (by omega)
-        rw [q11 W x (n - 1) (by omega)] at this
+        rw [q11 W x (n - 1)] at this
         have e : n - 1 + 1 = n := by omega
         simp only [e] at this
         rwa [q12] at this
@@ -215,11 +209,11 @@ lemma q20 (dL dT : Bool) {n : ℕ} (W : Fin n → Ltr w m) (x : Ltr w m) :
   · rintro ⟨⟨h1, _⟩, h3, h4⟩
     refine ⟨fun i hi => ?_, h4⟩
     by_cases hin : i + 1 < n
-    · rw [q11 W x i (by omega), q11 W x (i + 1) hin]
+    · rw [q11 W x i, q11 W x (i + 1) hin]
       exact h1 i hin
     · have e : i + 1 = n := by omega
       subst e
-      rw [q11 W x i (by omega), q12]
+      rw [q11 W x i, q12]
       apply h3
       simp [q10]
 
@@ -335,7 +329,7 @@ lemma q26 {n : ℕ} (q : Option (Ltr w m)) (W : Fin n → Ltr w m) (x : Ltr w m)
     · simp only [q22, Fin.val_last, q10]
       by_cases hn : n = 0
       · subst hn; simp
-      · rw [dif_neg hn, dif_pos (by omega), q11 W x (n - 1) (by omega)]
+      · rw [dif_neg hn, dif_pos (by omega), q11 W x (n - 1)]
     · simp [q23]
   · rw [Fin.snoc_castSucc]
     simp only [Fs, Fin.snoc_castSucc]
@@ -343,14 +337,13 @@ lemma q26 {n : ℕ} (q : Option (Ltr w m)) (W : Fin n → Ltr w m) (x : Ltr w m)
     · simp only [q22, Fin.val_castSucc]
       split
       · rfl
-      · rw [q11 W x (i.1 - 1) (by omega)]
+      · rw [q11 W x (i.1 - 1)]
     · simp only [q23, Fin.val_castSucc]
       by_cases hi : i.1 + 1 < n
       · rw [dif_pos (by omega), dif_pos hi, q11 W x (i.1 + 1) hi]
       · rw [dif_pos (by omega), dif_neg hi]
         have e : i.1 + 1 = n := by omega
         simp only [e]; rw [q12]
-
 
 /-! ## Configurations -/
 
@@ -377,8 +370,8 @@ def q29 (c : Cfg w m) (b : Ltr w m) (c' : Cfg w m) : Prop :=
 lemma q30 {n : ℕ} {B B' : Fin n → Ltr w m} {b b' : Ltr w m}
     (h : (Fin.snoc B b : Fin (n + 1) → Ltr w m) = Fin.snoc B' b') : B = B' ∧ b = b' := by
   constructor
-  · have := congrArg Fin.init h; simpa only [Fin.init_snoc] using this
-  · have := congrFun h (Fin.last n); simpa only [Fin.snoc_last] using this
+  · simp_all
+  · simp_all
 
 lemma q31 {n : ℕ} (B : Fin n → Ltr w m) (b : Ltr w m) (c' : Cfg w m) :
     Rz nbL dL dT (Fin.snoc B b : Fin (n + 1) → Ltr w m) c' ↔
@@ -392,7 +385,7 @@ lemma q31 {n : ℕ} (B : Fin n → Ltr w m) (b : Ltr w m) (c' : Cfg w m) :
     obtain ⟨hB, hb⟩ := q30 hF
     obtain ⟨hW, _, _⟩ := (q20 dL dT W x).1 hs1
     refine ⟨(some x, q10 W, stW W), ⟨W, ⟨hW, ?_⟩, rfl, rfl, hB⟩, x, rfl, ?_, ?_, hb, ?_⟩
-    · rintro x' ⟨⟩; exact hs1
+    · grind
     · rw [← hl, q16]
     · rw [← hst, q14]
     · intro y hy
@@ -442,7 +435,6 @@ lemma q35 (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 s 0 s') 
   · rintro ⟨c, ⟨W, ⟨hW, _⟩, _, _, hF⟩, hc⟩
     refine ⟨W, hW, ?_⟩
     rw [q25 nbL hnb, ← hc, hF]
-
 
 end Window
 
@@ -504,12 +496,11 @@ def q47 (c : ℕ) : Cfg w m :=
 variable (w m) in
 def mkC (q l z : ℕ) : ℕ := q + KO w m * (l + KO w m * z)
 
-lemma q48 (q l z : ℕ) (hq : q < KO w m) (hl : l < KO w m) :
+lemma q48 (q l z : ℕ) (hq : q < KO w m) (hl : l < KO w m := by positivity) :
     (q47 (mkC w m q l z) : Cfg w m) = (q43 q, q43 l, q40 z) := by
   have hK : 0 < KO w m := by positivity
   simp only [q47, mkC]
-  have e1 : (q + KO w m * (l + KO w m * z)) % KO w m = q := by
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hq]
+  have e1 : (q + KO w m * (l + KO w m * z)) % KO w m = q := by simp_all
   have e2 : (q + KO w m * (l + KO w m * z)) / KO w m = l + KO w m * z := by
     rw [Nat.add_mul_div_left _ _ hK, Nat.div_eq_of_lt hq, zero_add]
   rw [e1, e2, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hl, Nat.add_mul_div_left _ _ hK,
@@ -528,9 +519,7 @@ def q50 (x : Ltr w m) (st' : Fin w → Fin 3) (q' : ℕ) : Bool :=
 lemma q51 (x : Ltr w m) (st' : Fin w → Fin 3) (q' : ℕ) :
     q50 dL dT x st' q' = true ↔ q28 dL dT x st' (q43 q') := by
   unfold q50 q28 q43
-  by_cases h : q' = 0
-  · simp [h]
-  · simp [h]
+  by_cases h : q' = 0 <;> simp [h]
 
 variable (w m) in
 /-- Code successors of configuration code `c` on output letter code `b`. -/
@@ -585,7 +574,6 @@ lemma q54 (L : List ℕ) (b : ℕ) (hb : b < (m + 1) ^ w) :
     exact ⟨c₂, ⟨c, hc, h1⟩, h2⟩
   · rintro ⟨c₂, ⟨c, hc, h1⟩, h2⟩
     exact ⟨q47 c, ⟨c, hc, rfl⟩, (q53 nbL dL dT c b hb c').2 ⟨c₂, h1, h2⟩⟩
-
 
 end CodeStep
 
@@ -684,9 +672,9 @@ lemma q65 (hT : q62 w m nbL dL dT stT nxT D = true) :
           right
           simp only [q44, Nat.add_sub_cancel, q37]
           exact hg y rfl
-      · rw [q48 _ _ _ (q46 q) (by positivity), q45, q42]; rfl
+      · rw [q48 _ _ _ (q46 q), q45, q42]; rfl
     · rintro ⟨c₂, ⟨q₂, ⟨hq, hg⟩, rfl⟩, he⟩
-      rw [q48 _ _ _ hq (by positivity), q42] at he
+      rw [q48 _ _ _ hq, q42] at he
       simp only [Prod.mk.injEq] at he
       obtain ⟨rfl, rfl, rfl⟩ := he
       refine ⟨by simp [q43], rfl, fun y hy => ?_⟩
@@ -707,7 +695,6 @@ lemma q65 (hT : q62 w m nbL dL dT stT nxT D = true) :
     ext c'
     conv_lhs => rw [hB]
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, q31, δ]
-
 
 variable (w m stT) in
 def q66 (d : ℕ) : Bool := (stT.getD d []).any (fun c => c % KO w m == 0)
@@ -759,7 +746,7 @@ lemma q67 (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 s 0 s') 
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · exact fun h => h.2
-      · intro h; exact ⟨by rw [h]; assumption, h⟩
+      · grind
     · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro B hB h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hB
@@ -811,7 +798,6 @@ lemma q70 (hT : q62 w m nbL dL dT stT nxT D = true) (n d' : ℕ) :
   exact q68 (fun b => if q59 nxT d b = d' then
     (univ.filter (fun B : Fin n → Ltr w m => run w m nxT B = d)).card else 0)
 
-
 /-! ## Count vectors and the annihilation certificate -/
 
 variable (w m nxT D) in
@@ -829,9 +815,7 @@ def q73 (q91 : List (List ℕ)) : Bool :=
   (List.range (q91.length - 1)).all (fun k => q72 w m nxT D q91 k)
 
 lemma q74 (f : ℕ → ℕ) (D d : ℕ) (hd : d < D) :
-    ((List.range D).map f).getD d 0 = f d := by
-  rw [List.getD_eq_getElem _ _ (by simpa using hd)]
-  simp
+    ((List.range D).map f).getD d 0 = f d := by grind
 
 lemma q75 (hT : q62 w m nbL dL dT stT nxT D = true) (q91 : List (List ℕ))
     (hV : q73 w m nxT D q91 = true) :
@@ -903,10 +887,7 @@ lemma q79 (hT : q62 w m nbL dL dT stT nxT D = true)
     apply Finset.sum_eq_zero; intro b hb
     simp only [Finset.mem_range] at hd hb
     split
-    · rename_i hn
-      rcases hL d hd b hb with h | h
-      · exact ih d hd h
-      · rw [hn] at h; simp [h] at hd'
+    · grind
     · rfl
 
 lemma q80 (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 s 0 s') ∨
@@ -938,7 +919,6 @@ lemma q80 (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1 s 0 s') 
     unfold UC at this
     exact this
   · simp
-
 
 variable (w m stT D) in
 def q81 (q91 : List (List ℕ)) (k : ℕ) : ℕ :=
@@ -1004,8 +984,7 @@ lemma q86 (P : List ℚ) (k : ℕ) :
   rw [Finset.sum_ite_eq]
   split
   · rfl
-  · rename_i h; simp only [Finset.mem_range, not_lt] at h
-    rw [List.getD_eq_default _ _ h]
+  · grind
 
 lemma q87 (a : ℕ → ℕ) (e n₁ K₁ : ℕ) (P : List ℤ)
     (q92 : ∀ n, n₁ ≤ n → ∑ i ∈ range (e + 1), (-1) ^ i * (e.choose i : ℤ) * (a (n + e - i) : ℤ) = 0)
@@ -1017,13 +996,12 @@ lemma q87 (a : ℕ → ℕ) (e n₁ K₁ : ℕ) (P : List ℤ)
   have hP' : ∀ j, (((P.map (Int.cast : ℤ → ℚ)).getD j 0) : ℚ) = ((P.getD j 0 : ℤ) : ℚ) := by
     intro j
     by_cases hj : j < P.length
-    · rw [List.getD_eq_getElem _ _ (by simpa using hj), List.getD_eq_getElem _ _ hj]; simp
+    · grind
     · simp only [not_lt] at hj
       rw [List.getD_eq_default _ _ (by simpa using hj), List.getD_eq_default _ _ hj]; simp
   have e1 : ∑ j ∈ range P.length, C ((P.getD j 0 : ℤ) : ℚ) * X ^ j =
       ∑ j ∈ range (P.map (Int.cast : ℤ → ℚ)).length,
-        C ((P.map (Int.cast : ℤ → ℚ)).getD j 0) * X ^ j := by
-    rw [List.length_map]; apply Finset.sum_congr rfl; intro j _; rw [hP']
+        C ((P.map (Int.cast : ℤ → ℚ)).getD j 0) * X ^ j := by grind
   rw [e1]
   ext k
   rw [q85, q86, hP']
@@ -1031,9 +1009,7 @@ lemma q87 (a : ℕ → ℕ) (e n₁ K₁ : ℕ) (P : List ℤ)
   · rw [← q93 k hk]; push_cast
     apply Finset.sum_congr rfl; intro i _
     by_cases h1 : i ≤ k
-    · by_cases h2 : k - i = 0
-      · simp [h1, h2]
-      · simp [h1, h2]
+    · grind
     · simp [h1]
   · simp only [not_lt] at hk
     rw [List.getD_eq_default _ _ (by omega)]
@@ -1064,33 +1040,9 @@ def q88 (dL : Bool) {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Prop :=
 instance (dL : Bool) {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Decidable (q88 dL A) := by
   unfold q88 q5; split <;> infer_instance
 
-def q89 {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Fin w → Fin n → Fin (m + 1) := fun i j =>
-  ((univ : Finset (Fin w × Fin n)).filter (fun p => nb i j p.1 p.2)).inf (fun p => A p.1 p.2)
-
-variable (w m) in
-def ACT (dL : Bool) (n : ℕ) : ℕ :=
-  ((univ.filter (fun A : Fin w → Fin n → Fin (m + 1) => q88 dL A)).image (q89 nb)).card
-
-def tau {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Fin n → Ltr w m := fun t s => A s t
-
-lemma tau_inj {n : ℕ} : Function.Injective (tau (w := w) (m := m) (n := n)) := by
-  intro A B h; funext s t; exact congrFun (congrFun h t) s
-
-lemma Fmin_tau {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) :
-    q24 (nbT nb) (tau A) = tau (q89 nb A) := by
-  funext t s
-  simp only [q24, tau, q89, nbT]
-  apply le_antisymm
-  · apply Finset.le_inf; rintro ⟨i, j⟩ hp
-    exact Finset.inf_le (b := (j, i)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩)
-  · apply Finset.le_inf; rintro ⟨j, i⟩ hp
-    exact Finset.inf_le (b := (i, j)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩)
-
-
 end Transpose
 
 end MinNbLib
-
 
 namespace OMA.P_oeis_a219680
 
@@ -1108,9 +1060,9 @@ lemma hnb : ∀ t s t' s', nb t s t' s' ↔ (t' + 1 = t ∧ nb 1 s 0 s') ∨
   have e2 : ∀ x : ℕ, (x + 1 + 1 = x) = False := fun x => by simp; omega
   rcases (by omega : t' + 1 = t ∨ t' = t ∨ t' = t + 1 ∨ (t' ≠ t ∧ t' + 1 ≠ t ∧ t' ≠ t + 1)) with
     h | h | h | ⟨h1, h2, h3⟩
-  · subst h; simp [e1, e2]; try tauto
-  · subst h; simp [e1, e2]; try tauto
-  · subst h; simp [e1, e2]; try tauto
+  · grind
+  · grind
+  · grind
   · simp [h1, h2, h3]
 
 /-- Configuration codes of the automaton states. -/

@@ -2,8 +2,6 @@ import OMAStatements.S_mo_128611
 
 /- Decompositions of representations of pro-p groups (MathOverflow 128611, Int).
    Copyright 2026 Guillaume Baud and the Left to Solve contributors. Apache-2.0.
-   Based on the sign counterexample by @AndrewG179, PR #170805.
-   Modified by @science-prince to give a separating chain (see issue #186029).
    Its positive levels are not closed. No claim is made for a closed separating chain. -/
 
 open Filter
@@ -21,17 +19,6 @@ def H (n : ℕ) : Subgroup G where
   inv_mem' := by
     intro x a j h
     exact ⟨congrArg Inv.inv (a j h).1, by simpa using (a j h).2.inv⟩
-
-theorem separating : ⨅ n, H n = ⊥ := by
-  rw [Subgroup.eq_bot_iff_forall]
-  intro x hx
-  rw [Subgroup.mem_iInf] at hx
-  have c (j : ℕ) : x j = x 0 := by
-    cases j with
-    | zero => rfl
-    | succ k => exact (hx (k+1) k (by omega)).1
-  obtain ⟨k, hk⟩ := Eventually.exists (hx 1 0 (by decide)).2
-  exact funext fun j => (c j).trans ((c k).symm.trans hk)
 
 -- The sign witness moves with the level, and also witnesses strict descent.
 def g (n : ℕ) : G := fun j => if j ≤ n then -1 else 1

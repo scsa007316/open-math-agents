@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a088104_R1
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 namespace OMA.A088104Cert
 
@@ -103,7 +107,6 @@ lemma primeCount_eq (p : ℕ) : primeCount p = Nat.count Nat.Prime p := by
   apply List.countP_congr
   intro q hq
   simpa only [decide_eq_true_eq] using smallPrime_spec q
-
 
 abbrev Row := ℕ × ℕ × ℕ × ℕ × List ℕ
 
@@ -247,62 +250,42 @@ def data : List Row := [
   (541, 162238, 314, 3, [2, 81119])
 ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block0 :
     (List.range' 0 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block1 :
     (List.range' 10 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block2 :
     (List.range' 20 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block3 :
     (List.range' 30 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block4 :
     (List.range' 40 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block5 :
     (List.range' 50 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block6 :
     (List.range' 60 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block7 :
     (List.range' 70 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block8 :
     (List.range' 80 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 lemma block9 :
     (List.range' 90 10).all (fun i => rowCheck (i + 1) (data.getD i (0, 0, 0, 0, []))) = true := by
   decide +kernel

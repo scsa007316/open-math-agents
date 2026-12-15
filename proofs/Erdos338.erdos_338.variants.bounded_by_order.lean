@@ -2,7 +2,6 @@ import FormalConjectures.ErdosProblems.«338»
 
 -- Problem: Erdős Problem 338, variant bounded_by_order: the restricted order of an asymptotic basis
 -- of order at most h, when finite, is bounded by a function of h alone.
--- Credit: @marcusbuffett (solver of record on Left to Solve).
 --
 -- PORT OF A PUBLIC PROOF, not a new result. Source: github.com/shoebyron/erdos-338-ii,
 -- commit 527406e093744fcb4ae8c921d689ab143857a7d9 (author Excession, exsn.org), MIT License:
@@ -36,8 +35,6 @@ import FormalConjectures.ErdosProblems.«338»
 
 theorem dite_eq_left {α : Sort*} {c : Prop} [Decidable c] {a : c → α} {b : ¬c → α} (h : c) :
     dite c a b = a h := dif_pos h
-theorem List.Sublist.prod_le_prod {l₁ l₂ : List ℕ} (h : l₁.Sublist l₂) (h₁ : ∀ a ∈ l₂, 1 ≤ a) :
-    l₁.prod ≤ l₂.prod := h.prod_le_prod' h₁
 -- module MiscYD.AddCombi.Kneser.MulStab
 section
 section
@@ -234,41 +231,6 @@ lemma card_mul_card_eq_mulStab_card_mul_coe (s t : Finset α) :
   have temp := this.trans <| (Equiv.cast that).prodCongr (Equiv.refl _)
   rw [preimage_image_quotientMk_mulStabilizer] at temp
   simpa [-coe_mul] using Fintype.card_congr temp
-lemma card_mulStab_mul_card_image_coe (s t : Finset α) :
-    #(s * t).mulStab *
-      #(((Finset.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) * ((Finset.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t))) =
-        #(s * t) := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
-  · simp
-  obtain rfl | ht := t.eq_empty_or_nonempty
-  · simp
-  let this := QuotientGroup.preimageMkEquivSubgroupProdSet (stabilizer α (↑(s * t) : Set α))
-    (((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) * ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t)))
-  have image_coe_mul :
-    ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) (↑(s * t) : Set α))) =
-      ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) * ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t)) := by
-    simpa [coe_mul] using Set.image_mul (QuotientGroup.mk' (stabilizer α (↑(s * t) : Set α)))
-  rw [← image_coe_mul, preimage_image_quotientMk_mulStabilizer, image_coe_mul] at this
-  have that :
-    (stabilizer α (↑(s * t) : Set α) ×
-      ↥(((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) * ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t)))) =
-      ((s * t).mulStab ×
-        ↥(((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) * ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t)))) := by
-    rw [← SetLike.coe_sort_coe, ← coe_mulStab (hs.mul ht), Finset.coe_sort_coe]
-  let temp := this.trans (Equiv.cast that)
-  replace temp := Fintype.card_congr temp
-  simp only [Fintype.card_prod, Fintype.card_coe] at temp
-  have h1 : Fintype.card ((s * t : Finset α) : Set α) = Fintype.card (s * t) := by congr
-  have h2 : ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) * ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t)) =
-    ↑(((Finset.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) * ((Finset.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t))) := by simp
-  have h3 :
-    Fintype.card (((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) * ((Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t))) =
-      Fintype.card (((Finset.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) s)) *
-        ((Finset.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) t))) := by
-    simp_rw [h2]
-    congr
-  simp only [h1, h3, Fintype.card_coe] at temp
-  rw [temp]
 end Finset
 end
 end
@@ -383,9 +345,7 @@ lemma mul_aux1
   set C' := C ∪ s' * t'
   zify at hconv hnotconv ih
   calc
-    (#((s ∪ t) * H) - #((s ∪ t) * H') : ℤ) < #C + #H - #(s ∩ t) - (#C' + #H' - #(s ∩ t)) := by
-      rw [← hCun]
-      linarith [hconv, hnotconv]
+    (#((s ∪ t) * H) - #((s ∪ t) * H') : ℤ) < #C + #H - #(s ∩ t) - (#C' + #H' - #(s ∩ t)) := by grind
     _ = #H - #(s' * t') - #H' := by
       rw [card_union_of_disjoint hdisj, Int.natCast_add]
       abel
@@ -731,7 +691,6 @@ end Finset
 end
 end
 
-
 section
 open Function MulAction AddAction
 open scoped Pointwise
@@ -818,7 +777,6 @@ theorem coe_addStab (hs : s.Nonempty) : (s.addStab : Set α) = AddAction.stabili
   ext a
   rw [Finset.mem_coe, mem_addStab hs, SetLike.mem_coe, AddAction.mem_stabilizer_iff, ← Finset.coe_vadd_finset,
     Finset.coe_inj]
-
 
 end AddGroupLayer
 
@@ -919,9 +877,7 @@ lemma nsmul_eq_univ [Fintype G] {s : Finset G} (h0 : (0 : G) ∈ s)
   have hHstab : (H : Set G) = AddAction.stabilizer G (T : Set G) := coe_addStab hT
   have mem_H : ∀ {k : G}, k ∈ H ↔ k ∈ AddAction.stabilizer G (T : Set G) := by
     intro k; rw [← Finset.mem_coe, hHstab, SetLike.mem_coe]
-  obtain ⟨y, hy⟩ : ∃ y, y ∉ T := by
-    by_contra hall
-    exact hne (eq_univ_of_forall fun x ↦ by by_contra hx; exact hall ⟨x, hx⟩)
+  obtain ⟨y, hy⟩ : ∃ y, y ∉ T := by grind
   have hdisj : Disjoint T (y +ᵥ H) := by
     rw [Finset.disjoint_left]
     intro z hzT hzH
@@ -948,9 +904,7 @@ lemma nsmul_eq_univ [Fintype G] {s : Finset G} (h0 : (0 : G) ∈ s)
   have hne2 : #(s + H) ≠ #H := by
     intro heq
     have hsH : s + H = H := (eq_of_subset_of_card_le hHsub heq.le).symm
-    have hsH' : (s : Set G) ⊆ AddAction.stabilizer G (T : Set G) := by
-      intro x hx
-      exact mem_H.1 (hsH ▸ hsub (Finset.mem_coe.1 hx))
+    have hsH' : (s : Set G) ⊆ AddAction.stabilizer G (T : Set G) := by grind
     have htop : AddAction.stabilizer G (T : Set G) = ⊤ :=
       eq_top_iff.2 (hgen ▸ (AddSubgroup.closure_le _).2 hsH')
     apply hne
@@ -965,11 +919,7 @@ lemma nsmul_eq_univ [Fintype G] {s : Finset G} (h0 : (0 : G) ∈ s)
   have h2H : 2 * #H ≤ #(s + H) := by
     obtain ⟨c, hc⟩ := hdvd
     have hc2 : c ≠ 1 := by rintro rfl; exact hne2 (by rw [hc, mul_one])
-    have hc0 : c ≠ 0 := by
-      rintro rfl
-      have hne' : (s + H).Nonempty := hs.add ⟨0, hH0⟩
-      rw [mul_zero, card_eq_zero] at hc
-      exact hne'.ne_empty hc
+    have hc0 : c ≠ 0 := by grind
     rw [hc]
     have : 2 ≤ c := by omega
     nlinarith
@@ -997,10 +947,7 @@ lemma exists_multiset_of_mem_nsmul_image {f : ℕ →+ G} {A : Finset ℕ} :
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hw
     obtain ⟨M, hMc, hMA, hMs⟩ := ih hx
     refine ⟨a ::ₘ M, by simp [hMc], ?_, ?_⟩
-    · intro b hb
-      rcases Multiset.mem_cons.1 hb with rfl | hb
-      · exact ha
-      · exact hMA b hb
+    · grind
     · rw [Multiset.sum_cons, map_add, hMs, add_comm]
 lemma exists_multiset_of_nsmul_eq_univ {A : Finset ℕ} {ℓ h m x : ℕ} [NeZero ℓ]
     (hA0 : 0 ∈ A) (hAℓ : ℓ ∈ A) (hle : ∀ a ∈ A, a ≤ ℓ)
@@ -1060,10 +1007,7 @@ lemma dense_step_window {γ : ℝ} (hγ : 0 < γ) {h : ℕ} (hh : (4 / γ : ℝ)
   set A := (range (ℓ + 1)).filter (· ∈ E) with hA
   have hA0 : 0 ∈ A := by simp [hA, hE0]
   have hAℓ : ℓ ∈ A := by simp [hA, hℓE]
-  have hle : ∀ a ∈ A, a ≤ ℓ := by
-    intro a ha
-    simp only [hA, mem_filter, mem_range] at ha
-    omega
+  have hle : ∀ a ∈ A, a ≤ ℓ := by grind
   set f := Nat.castAddMonoidHom (ZMod ℓ)
   set S := A.image f with hS
   have hAcnt : γ * ℓ ≤ #A := by
@@ -1102,9 +1046,7 @@ lemma dense_step_window {γ : ℝ} (hγ : 0 < γ) {h : ℕ} (hh : (4 / γ : ℝ)
     have key : (4 / γ) * (γ * ℓ - 1) ≤ (h : ℝ) * #S :=
       mul_le_mul hh.le hS' hpos (by positivity)
     have e : (4 / γ) * (γ * ℓ - 1) = 4 * ℓ - 4 / γ := by field_simp
-    have h4 : (4 / γ : ℝ) ≤ 2 * ℓ := by
-      have : (4 / γ : ℝ) = 2 * (2 / γ) := by ring
-      linarith
+    have h4 : (4 / γ : ℝ) ≤ 2 * ℓ := by grind
     have : (2 * ℓ : ℝ) ≤ h * #S := by linarith
     exact_mod_cast this
   have hgen : AddSubgroup.closure (S : Set (ZMod ℓ)) = ⊤ := by
@@ -1287,10 +1229,7 @@ theorem localCoverAtProductiveWindows (C : Set ℕ) (h0 : 0 ∈ C) (L : ℕ) (hL
     refine ⟨1, Nat.one_pos, ?_⟩
     filter_upwards [eventually_gt_atTop L] with X hX
     intro hm
-    have hsub : (Finset.Icc 0 (2*X)).filter (· ∈ C) ⊆ {0} := by
-      intro x hx
-      have h := (Finset.mem_filter.mp hx).2
-      exact Finset.mem_singleton.mpr (by by_contra hn; exact hp ⟨x, h, Nat.pos_of_ne_zero hn⟩)
+    have hsub : (Finset.Icc 0 (2*X)).filter (· ∈ C) ⊆ {0} := by grind
     have hw : windowCount C (2*X) ≤ 1 := (Finset.card_le_card hsub).trans (by simp)
     have := Nat.mul_le_mul_left L hw
     omega
@@ -1340,7 +1279,7 @@ theorem localCoverAtProductiveWindows (C : Set ℕ) (h0 : 0 ∈ C) (L : ℕ) (hL
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp ht
       have xle : x/d ≤ z := Nat.div_le_div_right (Finset.le_max' V x hx)
       rcases Nat.eq_or_lt_of_le xle with heq | hlt
-      · rw [heq]; exact Finset.mem_insert_self _ _
+      · grind
       · apply Finset.mem_insert_of_mem
         apply Finset.mem_filter.mpr
         refine ⟨Finset.mem_range.mpr hlt, ?_⟩
@@ -1481,12 +1420,7 @@ theorem twoScaleCover (h : ℕ) (C : ℕ → Set ℕ) (L d : ℕ → ℕ)
   intro n hn hgn
   let fine := fun t : ℕ => 2*(4*(L (idx t)+1))*(B+t) ≤ n
   have hf : fine 0 := by simpa [fine] using hn
-  have hc : ¬fine (n+1) := by
-    have hp : 1 ≤ 2*(4*(L (idx (n+1))+1)) := by omega
-    have hx := Nat.mul_le_mul_right (B+(n+1)) hp
-    simp only [one_mul] at hx
-    dsimp [fine]
-    omega
+  have hc : ¬fine (n+1) := by grind
   have hstep : ∃ t : ℕ, fine t ∧ ¬fine (t+1) := by
     by_contra hnone
     have every (t : ℕ) : fine t := by
@@ -1505,14 +1439,14 @@ theorem twoScaleCover (h : ℕ) (C : ℕ → Set ℕ) (L d : ℕ → ℕ)
   · exact hpPos _
   · exact hpPos _
   · exact hpX _
-  · simpa [Nat.add_assoc] using hpX (t+1)
+  · grind
   · exact hXp _
-  · simpa [Nat.add_assoc] using hXp (t+1)
+  · grind
   · exact hd _ (hi _)
   · exact hdL _
   · exact hdiv.trans hgn
   · exact hf
-  · simpa [fine,Nat.add_assoc] using Nat.lt_of_not_ge hc
+  · grind
   · exact hcover _
 end OMA.E338.Bridge
 end
@@ -1536,8 +1470,7 @@ theorem synchronizeProductiveWindows
           u + (4*(L i+1))*ℓ ≤ k*ℓ → u ∈ k • C i := by
   classical
   let d := fun i => if hi : i < h then (cover i hi).choose else 1
-  have pos (i : ℕ) (hi : i < h) : 0 < d i := by
-    simpa [d, hi] using (cover i hi).choose_spec.1
+  have pos (i : ℕ) (hi : i < h) : 0 < d i := by grind
   have per (i : ℕ) (hi : i ∈ Finset.range h) :
       ∀ᶠ X : ℕ in atTop, 6*X ≤ L i * windowCount (C i) (2*X) →
         ∃ ℓ ∈ C i, 0 < ℓ ∧ ℓ ≤ 2*X ∧ X ≤ L i * ℓ ∧ d i ≤ L i ∧
@@ -1582,9 +1515,7 @@ theorem column_card {ι G : Type*} [DecidableEq ι] [AddCommGroup G] [Fintype G]
     obtain ⟨hrR, hi⟩ := Finset.mem_filter.mp hr
     apply (mem_shortResidues a j _).mpr
     refine ⟨(w r).erase i, ?_, ?_⟩
-    · have hc := hsize r hrR
-      rw [Finset.card_erase_of_mem hi]
-      omega
+    · grind
     · exact eq_sub_iff_add_eq.mpr (((w r).sum_erase_add a hi).trans (hsum r hrR))
   · intro x _ y _ hxy
     simpa only [sub_add_cancel] using congrArg (fun z : G => z + a i) hxy
@@ -1623,22 +1554,14 @@ theorem avoid_for_popular {ι G : Type*} [DecidableEq ι] [DecidableEq G] [AddCo
     intro i hi hw
     exact hnot (Finset.mem_biUnion.mpr ⟨i, hi, Finset.mem_filter.mpr ⟨ht, hw⟩⟩)
   have hleft := havoid x hxR (fun h => hout (Finset.mem_union_left _ h))
-  have hright : Disjoint W (w (z - x)) := by
-    apply havoid (z - x) hyR
-    intro h
-    apply hout
-    apply Finset.mem_union_right
-    exact Finset.mem_image.mpr ⟨z - x, h, by abel⟩
+  have hright : Disjoint W (w (z - x)) := by grind
   refine ⟨w x ∪ w (z - x), ?_, ?_, ?_⟩
   · apply Finset.disjoint_left.mpr
     intro i hi hj
     rcases Finset.mem_union.mp hj with hl | hr
-    · exact Finset.disjoint_left.mp hleft hi hl
-    · exact Finset.disjoint_left.mp hright hi hr
-  · have hc := Finset.card_union_le (w x) (w (z - x))
-    have hl := hsize x hxR
-    have hr := hsize (z - x) hyR
-    omega
+    · grind
+    · grind
+  · grind
   · rw [Finset.sum_union hdis, hsum x hxR, hsum (z - x) hyR]
     abel
 theorem liftGreedy {ι G : Type*} [DecidableEq ι] [AddCommMonoid G]
@@ -1684,10 +1607,7 @@ theorem popularity_card {α : Type*} (s : Finset α)
     · rw [if_pos h]
       have hb := Nat.mul_le_mul_left (16*m^2) (hcap z hz)
       omega
-    · rw [if_neg h, add_zero]
-      calc
-        16*m^2*p z = 4*(4*m^2*p z) := by ring
-        _ ≤ 4*q := Nat.mul_le_mul_left 4 (le_of_lt (lt_of_not_ge h))
+    · grind
   have hupper : 16*m^2*(∑ z ∈ s, p z) ≤ q*(4*q) +
       (s.filter (fun z => q ≤ 4*m^2*p z)).card*(16*m^2*q) := by
     calc
@@ -1707,8 +1627,7 @@ theorem short_sum {ι G : Type*} [Fintype G] [AddCommMonoid G]
   let R (s : Finset ι) : Finset G :=
     Finset.univ.filter (fun x => ∃ u ⊆ s, u.sum f = x)
   have memR {s : Finset ι} {x : G} :
-      x ∈ R s ↔ ∃ u ⊆ s, u.sum f = x := by
-    simp only [R, Finset.mem_filter, Finset.mem_univ, true_and]
+      x ∈ R s ↔ ∃ u ⊆ s, u.sum f = x := by grind
   have aux (s : Finset ι) : ∀ x ∈ R s,
       ∃ t ⊆ s, t.sum f = x ∧ t.card < (R s).card := by
     induction s using Finset.induction_on with
@@ -1720,10 +1639,7 @@ theorem short_sum {ι G : Type*} [Fintype G] [AddCommMonoid G]
       exact ⟨∅, by simp, he, by simpa using Finset.card_pos.mpr ⟨x, hx⟩⟩
     | @insert a s ha ih =>
       intro x hx
-      have inc : R s ⊆ R (insert a s) := by
-        intro y hy
-        obtain ⟨u, hu, he⟩ := memR.mp hy
-        exact memR.mpr ⟨u, hu.trans (Finset.subset_insert a s), he⟩
+      have inc : R s ⊆ R (insert a s) := by grind
       by_cases old : x ∈ R s
       · obtain ⟨t, ht, he, hc⟩ := ih x old
         exact ⟨t, ht.trans (Finset.subset_insert a s), he,
@@ -1731,16 +1647,13 @@ theorem short_sum {ι G : Type*} [Fintype G] [AddCommMonoid G]
       · have grow : (R s).card < (R (insert a s)).card :=
           Finset.card_lt_card ((Finset.ssubset_iff_of_subset inc).mpr ⟨x, hx, old⟩)
         obtain ⟨u, hu, he⟩ := memR.mp hx
-        have hau : a ∈ u := by
-          by_contra hn
-          exact old (memR.mpr ⟨u, (Finset.subset_insert_iff_of_notMem hn).mp hu, he⟩)
+        have hau : a ∈ u := by grind
         have hus : u.erase a ⊆ s := Finset.subset_insert_iff.mp hu
         obtain ⟨t, ht, et, ct⟩ := ih ((u.erase a).sum f) (memR.mpr ⟨_, hus, rfl⟩)
         have hat : a ∉ t := fun h => ha (ht h)
         refine ⟨insert a t, Finset.insert_subset_insert a ht, ?_, ?_⟩
         · rw [Finset.sum_insert hat, et, Finset.add_sum_erase u f hau, he]
-        · rw [Finset.card_insert_of_notMem hat]
-          omega
+        · grind
   obtain ⟨t, ht, he, hc⟩ := aux p (p.sum f) (memR.mpr ⟨p, by rfl, rfl⟩)
   exact ⟨t, ht, he, lt_of_lt_of_le hc (Finset.card_le_univ _)⟩
 def budget (j m : ℕ) : ℕ := (2*j + 1) * (4*m^2)
@@ -1822,11 +1735,7 @@ theorem goodLeft_mass {ι G : Type*} [DecidableEq ι] [AddCommGroup G] [Fintype 
           (show x ∈ R ∧ y ∈ R ∧ Disjoint (w x) (w y) from ⟨hx, hyR, hd⟩)
       · intro a _ b _ hab
         exact add_left_cancel hab
-    have hsub : R ⊆ (R \ H) ∪ H := by
-      intro y hy
-      by_cases hyH : y ∈ H
-      · exact Finset.mem_union_right _ hyH
-      · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨hy, hyH⟩)
+    have hsub : R ⊆ (R \ H) ∪ H := by grind
     exact (Finset.card_le_card hsub).trans
       ((Finset.card_union_le _ _).trans (Nat.add_le_add hrest hH))
   have count (s : Finset G) (p : G → Prop) [DecidablePred p] :
@@ -1836,8 +1745,7 @@ theorem goodLeft_mass {ι G : Type*} [DecidableEq ι] [AddCommGroup G] [Fintype 
   have fibre (z : G) : R.filter (fun x => x ∈ goodLeft R w z) = goodLeft R w z := by
     ext x
     constructor
-    · intro hx
-      exact (Finset.mem_filter.mp hx).2
+    · grind
     · intro hx
       have hp : x ∈ R ∧ z - x ∈ R ∧ Disjoint (w x) (w (z - x)) := by
         simpa only [goodLeft, Finset.mem_filter] using hx
@@ -1888,8 +1796,7 @@ theorem sparse_of_denseSplit (split : DenseSplit) : SparseStep := by
   let w (u : ZMod q) : Finset (Fin n) :=
     if hu : u ∈ R then (hR u hu).choose else ∅
   have hw (u : ZMod q) (hu : u ∈ R) :
-      (w u).card ≤ J ∧ (w u).sum a = u := by
-    simpa only [w, dif_pos hu] using (hR u hu).choose_spec
+      (w u).card ≤ J ∧ (w u).sum a = u := by grind
   have size := fun u hu => (hw u hu).1
   have sums := fun u hu => (hw u hu).2
   have col (i : Fin n) : (R.filter (fun u => i ∈ w u)).card ≤ e :=
@@ -1931,8 +1838,7 @@ theorem sparse_of_denseSplit (split : DenseSplit) : SparseStep := by
     _ = S := by rw [hS]; ring
   obtain ⟨T, hdis, hT, hsum⟩ := liftGreedy a (2*J) S xs E avail hroom
   refine ⟨E ∪ T, ?_, ?_⟩
-  · exact (Finset.card_union_le E T).trans
-      ((Nat.add_le_add_left hT E.card).trans hroom)
+  · grind
   · rw [Finset.sum_union hdis, hsum, hx]
 open scoped Pointwise
 noncomputable def sumLayer {G : Type*} [Fintype G] [AddCommGroup G] [DecidableEq G]
@@ -1958,11 +1864,8 @@ theorem word_of_mem_sumLayer {G : Type*} [Fintype G] [AddCommGroup G] [Decidable
     obtain ⟨y, hy, d, hd, heq⟩ := Finset.mem_add.mp hz
     obtain ⟨ys, hlen, hmem, hsum⟩ := ih hy
     refine ⟨d :: ys, by simp [hlen], ?_, ?_⟩
-    · intro b hb
-      rcases List.mem_cons.mp hb with rfl | hb'
-      · exact hd
-      · exact hmem b hb'
-    · rw [List.sum_cons, hsum, add_comm, heq]
+    · grind
+    · grind
 def IteratedKneser : Prop :=
   ∀ (q : ℕ) [NeZero q] (D : Finset (ZMod q)) (L : ℕ), 0 ∈ D → 0 < L →
     ∃ H : AddSubgroup (ZMod q),
@@ -1972,11 +1875,7 @@ theorem denseSplit_of_iteratedKneser (kneser : IteratedKneser) : DenseSplit := b
   classical
   intro q inst n a D L hD dense cover x
   have hq : 0 < q := Nat.pos_of_ne_zero (NeZero.ne q)
-  have hL : 0 < L := by
-    by_contra hn
-    have hzero : L = 0 := by omega
-    rw [hzero, zero_mul] at dense
-    omega
+  have hL : 0 < L := by grind
   obtain ⟨H, period, bound⟩ := kneser q D L hD hL
   have hsize : (sumLayer D L).card ≤ q := by
     simpa only [ZMod.card] using Finset.card_le_univ (sumLayer D L)
@@ -2132,7 +2031,7 @@ theorem block_density_reduction (B : Set ℕ) (m : ℕ)
       apply Finset.mem_product.mpr
       constructor
       · exact Finset.mem_range.mpr ((Nat.div_lt_iff_lt_mul hq).mpr (Finset.mem_range.mp hnRange))
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, n, hnB, rfl⟩
+      · grind
     · intro a _ b _ hab
       have hd : a / q = b / q := congrArg Prod.fst hab
       have hz : (a : ZMod q) = (b : ZMod q) := congrArg Prod.snd hab
@@ -2272,12 +2171,8 @@ theorem eventually_rep_of_progression {A : Set ℕ} {g : ℕ} [NeZero g]
     intro x hxE hxS
     exact (hSA x hxS).2 hxE
   refine ⟨E v ∪ S, ?_, ?_, ?_⟩
-  · intro x hx
-    rcases Finset.mem_union.mp hx with he | hs
-    · exact (hE v).1 x he
-    · exact (hSA x hs).1
-  · rw [Finset.card_union_of_disjoint hd]
-    exact Nat.add_le_add (hE v).2.1 hScard
+  · grind
+  · grind
   · rw [Finset.sum_union hd, hSsum]
     exact Nat.add_sub_of_le hcost
 theorem shortMod_card_bound {A : Set ℕ} {h m : ℕ}
@@ -2330,15 +2225,6 @@ theorem boundedByOrder_of_analyticInputs
     obtain ⟨s, hs, hsA, hsum⟩ := shortCover v
     exact ⟨s, hsA, hs, hsum⟩
   exact ⟨fun h => (perOrder h).choose, fun A h => (perOrder h).choose_spec A⟩
-example (density : UniformDensityInput) (progressions : UniformProgressionInput) :
-    ∃ f : ℕ → ℕ, ∀ (A : Set ℕ) (h : ℕ),
-      (∀ᶠ n in atTop, ∃ s : Multiset ℕ,
-        (∀ x ∈ s, x ∈ A) ∧ s.card ≤ h ∧ s.sum = n) →
-      (∃ t : ℕ, ∀ᶠ n in atTop, ∃ s : Finset ℕ,
-        (∀ x ∈ s, x ∈ A) ∧ s.card ≤ t ∧ (∑ x ∈ s, x) = n) →
-      ∀ᶠ n in atTop, ∃ s : Finset ℕ,
-        (∀ x ∈ s, x ∈ A) ∧ s.card ≤ f h ∧ (∑ x ∈ s, x) = n :=
-  boundedByOrder_of_analyticInputs density progressions
 end OMA.E338.Bridge
 end
 
@@ -2361,8 +2247,6 @@ def progressionStage (h m b : ℕ) : ℕ → ProgressionStage
       s.cost + 2 * r * s.length⟩
 noncomputable def progressionAlpha (h m b t : ℕ) : ℝ :=
   1 / ((progressionStage h m b t).denominator : ℝ)
-def progressionL (h m b t : ℕ) : ℕ := (progressionStage h m b t).length
-def progressionQ (h m b t : ℕ) : ℕ := (progressionStage h m b t).multiplicity (h - t) b
 theorem progressionAlpha_zero (h m b : ℕ) :
     progressionAlpha h m b 0 = 1 / (2 * (m : ℝ)) := by
   simp [progressionAlpha, progressionStage]
@@ -2397,21 +2281,12 @@ theorem half_inv_lt_positiveLowerDensity {B : Set ℕ} {m : ℕ}
   · filter_upwards [eventually_ge_atTop N₀, eventually_ge_atTop (3 * m)] with N hN hlarge
     let C := ((Finset.Icc 1 N).filter (· ∈ B)).card
     have hsub : (Finset.range N).filter (· ∈ B) ⊆
-        insert 0 ((Finset.Icc 1 N).filter (· ∈ B)) := by
-      intro x hx
-      obtain ⟨hxN, hxB⟩ := Finset.mem_filter.mp hx
-      have hxlt := Finset.mem_range.mp hxN
-      by_cases hx : x = 0
-      · simp [hx]
-      · exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr
-          ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, hxB⟩)
+        insert 0 ((Finset.Icc 1 N).filter (· ∈ B)) := by grind
     have hc : ((Finset.range N).filter (· ∈ B)).card ≤ C + 1 :=
       (Finset.card_le_card hsub).trans (Finset.card_insert_le _ _)
     have hb := (hN₀ N hN).trans (Nat.mul_le_mul_left m hc)
     rw [Nat.mul_add, Nat.mul_one] at hb
-    have hn : 2 * N ≤ (3 * m) * C := by
-      rw [Nat.mul_assoc]
-      omega
+    have hn : 2 * N ≤ (3 * m) * C := by grind
     have hpos : 0 < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
     apply (div_le_div_iff₀ (by positivity) hpos).2
     change 2 * (N : ℝ) ≤ (C : ℝ) * (3 * (m : ℝ))
@@ -2429,10 +2304,7 @@ theorem progression_many_popular_sums
   have hαN : 0 ≤ α * N := (mul_pos hα hN).le
   have hsq := mul_self_le_mul_self hαN hM
   have hden : 0 < 64 * r * Q := by positivity
-  have hsmall' : e ≤ (2 * α ^ 2 * N) / (64 * r * Q) := by
-    calc
-      e ≤ _ := hsmall
-      _ = _ := by ring
+  have hsmall' : e ≤ (2 * α ^ 2 * N) / (64 * r * Q) := by grind
   have heN := mul_le_mul_of_nonneg_right ((le_div_iff₀ hden).mp hsmall') hN.le
   have hre : 0 ≤ r * e := mul_nonneg hr.le he
   have herr := mul_le_mul_of_nonneg_right hMN hre
@@ -2456,17 +2328,6 @@ def richSums (A : Set ℕ) (w q : ℕ) : Set ℕ :=
 def addCopies (B C : Set ℕ) : ℕ → Set ℕ
   | 0 => B
   | k + 1 => {n | ∃ x ∈ addCopies B C k, ∃ d ∈ C, x + d = n}
-def progressionSums (A : Set ℕ) (h m b : ℕ) : ℕ → Set ℕ
-  | 0 => {0}
-  | t + 1 => addCopies (progressionSums A h m b t)
-      (richSums A (2 * (h - t)) (progressionQ h m b t)) (progressionL h m b t)
-open scoped Classical in
-noncomputable def infiniteLevelSums (A : Set ℕ) (h m b : ℕ) : ℕ → Set ℕ
-  | 0 => {0}
-  | t + 1 =>
-    let C := richSums A (2 * (h - t)) (progressionQ h m b t)
-    let B := infiniteLevelSums A h m b t
-    if C.Infinite then addCopies B C (progressionL h m b t) else B
 end OMA.E338.Bridge
 end
 
@@ -2504,12 +2365,9 @@ theorem column_bound (A : Set ℕ) (r N : ℕ) (w : ℕ → Finset ℕ)
     have he := removed x hxX ha
     apply Finset.mem_filter.mpr
     refine ⟨Finset.mem_Icc.mpr ⟨Nat.zero_le _, (Nat.sub_le _ _).trans hxN⟩, (w x).erase a, ?_, ?_, ?_⟩
-    · intro z hz
-      exact (hw x hxX).1 z (Finset.mem_of_mem_erase hz)
-    · rw [Finset.card_erase_of_mem ha]
-      exact Nat.sub_le_sub_right (hw x hxX).2.1 1
-    · change ((w x).erase a).sum id = x - a
-      omega
+    · grind
+    · grind
+    · grind
   · intro x hx y hy he
     obtain ⟨hxX, hax⟩ := Finset.mem_filter.mp hx
     obtain ⟨hyX, hay⟩ := Finset.mem_filter.mp hy
@@ -2645,9 +2503,7 @@ theorem pack_pairs (P : Finset (ℕ × ℕ)) (U : ℕ × ℕ → Finset ℕ) (r 
       _ ≤ 4 * r * (Q - 1) * e := by gcongr; omega
     obtain ⟨z, hz, hout⟩ := Finset.exists_mem_notMem_of_card_lt_card
       (lt_of_le_of_lt ((hhit W).trans hroom) hcount)
-    have hzW : Disjoint (U z) W := by
-      by_contra hn
-      exact hout (Finset.mem_filter.mpr ⟨hz, hn⟩)
+    have hzW : Disjoint (U z) W := by grind
     have hzdis (i : Fin k) : Disjoint (U z) (U (f i)) :=
       hzW.mono_right (fun x hx => Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, hx⟩)
     refine ⟨Fin.cons z f, ?_, ?_⟩
@@ -2738,12 +2594,7 @@ theorem pair_count_bound (A : Set ℕ) (r Q N : ℕ) :
   obtain ⟨mass, pointwise, rich⟩ := lemma_three_chosen A r N
   have hzero : 0 ∈ C := Or.inl rfl
   have hcomp : (S.filter (· ∉ C)).card ≤ 2*N := by
-    have hs : S.filter (· ∉ C) ⊆ Finset.Icc 1 (2*N) := by
-      intro n hn
-      obtain ⟨hnS, hnC⟩ := Finset.mem_filter.mp hn
-      have hn' := Finset.mem_range.mp hnS
-      have : n ≠ 0 := fun he => hnC (he ▸ hzero)
-      exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    have hs : S.filter (· ∉ C) ⊆ Finset.Icc 1 (2*N) := by grind
     simpa using Finset.card_le_card hs
   have richpart : (∑ n ∈ S.filter (· ∈ C), p n) ≤ D * N := by
     calc
@@ -2915,8 +2766,7 @@ theorem padded_rank_at (allow : ℕ → ℕ) (A : Set ℕ) (h m b t N : ℕ) (hm
   have hceil : 8 / α^2 ≤ (L : ℝ) := by
     change 8 / paddedAlpha allow h m b t ^ 2 ≤ (paddedL allow h m b t : ℝ)
     rw [hL]; exact Nat.le_ceil _
-  have hcount : (M : ℝ)^2 - (r : ℝ)*M*e ≤ (N : ℝ)*D + 8*(r : ℝ)*((Q : ℝ)-1)*e*N := by
-    linarith only [hb']
+  have hcount : (M : ℝ)^2 - (r : ℝ)*M*e ≤ (N : ℝ)*D + 8*(r : ℝ)*((Q : ℝ)-1)*e*N := by grind
   have result := (progression_many_popular_sums N r Q α L M e D
     (by exact_mod_cast hN) (by exact_mod_cast hr) (by exact_mod_cast hQ) hα (by positivity)
     hM (by exact_mod_cast hcap) he hcount hceil).2
@@ -3000,10 +2850,6 @@ section
 namespace OMA.E338.Bridge
 open Filter
 open scoped Pointwise Classical
-noncomputable def infiniteSummands (C : ℕ → Set ℕ) (L : ℕ → ℕ) : ℕ → List (Set ℕ)
-  | 0 => []
-  | t+1 => if (C t).Infinite then infiniteSummands C L t ++ List.replicate (L t) (C t)
-           else infiniteSummands C L t
 theorem addCopies_eq_pointwise (B C : Set ℕ) (k : ℕ) :
     addCopies B C k = B + k • C := by
   induction k with
@@ -3149,9 +2995,7 @@ theorem collisionWindow_step (A : Set ℕ) (h d N U : ℕ) (T : Finset ℕ)
   let B := (Finset.range N).filter (fun b => ∃ t, PartialRep A h d b t)
   let t (b : ℕ) : Multiset ℕ :=
     if ex : ∃ s, PartialRep A h d b s then ex.choose else 0
-  have chosen {b : ℕ} (hb : b ∈ B) : PartialRep A h d b (t b) := by
-    have ex := (Finset.mem_filter.mp hb).2
-    simpa only [t, dite_eq_left ex] using ex.choose_spec
+  have chosen {b : ℕ} (hb : b ∈ B) : PartialRep A h d b (t b) := by grind
   let F (b : ℕ) := (t b).toFinset
   have hsize (b : ℕ) (hb : b ∈ B) : (F b).card ≤ h :=
     (t b).toFinset_card_le.trans (chosen hb).2.1.le
@@ -3170,10 +3014,7 @@ theorem collisionWindow_step (A : Set ℕ) (h d N U : ℕ) (T : Finset ℕ)
     have hnlt := Finset.mem_range.mp hnN
     rcases split_collision hrep with hgood | ⟨b, a, s, hs, haA, rfl⟩
     · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hgood⟩)
-    · have hb : b ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), s, hs⟩
-      by_cases hf : a ∈ F b
-      · exact Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨b, hb, Finset.mem_image.mpr ⟨a, hf, rfl⟩⟩)
-      · exact Finset.mem_union_left _ (allowed hb haA hf (by omega))
+    · grind
   calc
     _ ≤ (G ∪ B.biUnion (fun b => (F b).image (fun a => b+a))).card := Finset.card_le_card sub
     _ ≤ G.card + _ := Finset.card_union_le _ _
@@ -3190,9 +3031,7 @@ theorem collisionWindow_iterate (A : Set ℕ) (h d N U : ℕ) (T : Finset ℕ)
       _ ≤ _ := collisionWindow_step A h d N U T hT hTA hU
       _ ≤ (1+h*T.card) * ((1+h*T.card)^d * (collisionWindow A h 0 (N+U+d*U)).card) :=
         Nat.mul_le_mul_left _ (ih (N+U))
-      _ = _ := by
-        rw [show N+U+d*U = N+(d+1)*U by ring, pow_succ]
-        ring
+      _ = _ := by grind
 private theorem hasOrder_infinite {A : Set ℕ} {h : ℕ} (hA : HasOrder A h) : A.Infinite := by
   intro hfin
   obtain ⟨V, hV⟩ := hfin.bddAbove

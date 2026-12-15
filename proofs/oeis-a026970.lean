@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a026970
 import Mathlib
 open PowerSeries
 
--- Proof of Colin Barker's conjectures in OEIS A026970 (statement by @ivillar).
 -- Idea: the triangle is symmetric, so Sum k*T(n,k) = (n/2)*S(n) with S(n) the row sum, and
 -- a(n) = (n+2)*S(n)/2; the row sums satisfy S(n) = 2S(n-1) + 2(f(n) - f(n-1)) - 2 with
 -- f(n) = floor((3n-1)/2), giving 3*S(n) = 2^(n+2) - 3 - (-1)^n; the recurrence and the g.f.
@@ -16,21 +15,17 @@ theorem T_zero (n : ℕ) : T n 0 = 1 := by cases n <;> simp [T]
 
 theorem T_self (n : ℕ) : T n n = 1 := by cases n <;> simp [T]
 
-theorem T_one (n : ℕ) (h : 2 ≤ n) : T n 1 = (3 * n - 1) / 2 := by
+theorem T_one (n : ℕ) (h : 2 ≤ n := by omega) : T n 1 = (3 * n - 1) / 2 := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [T, if_neg (by omega), if_neg (by omega), if_pos (by omega)]
 
-theorem T_pred (n : ℕ) (h : 2 ≤ n) : T n (n - 1) = (3 * n - 1) / 2 := by
+theorem T_pred (n : ℕ) (h : 2 ≤ n := by omega) : T n (n - 1) = (3 * n - 1) / 2 := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [T, if_neg (by omega), if_neg (by omega), if_pos (by omega)]
 
-theorem T_mid (n k : ℕ) (h1 : 2 ≤ k) (h2 : k + 2 ≤ n) : T n k = T (n - 1) (k - 1) + T (n - 1) k := by
+theorem T_mid (n k : ℕ) (h1 : 2 ≤ k) (h2 : k + 2 ≤ n := by omega) : T n k = T (n - 1) (k - 1) + T (n - 1) k := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [T, if_neg (by omega), if_neg (by omega), if_neg (by omega), Nat.add_sub_cancel]
-
-theorem T_gt : ∀ n k : ℕ, n < k → T n k = 0
-  | 0, k, h => by simp [T]; omega
-  | n + 1, k, h => by rw [T, if_neg (by omega), if_pos h]
 
 theorem T_sym : ∀ n k : ℕ, k ≤ n → T n (n - k) = T n k
   | 0, k, h => by simp at h; subst h; rfl
@@ -40,8 +35,8 @@ theorem T_sym : ∀ n k : ℕ, k ≤ n → T n (n - k) = T n k
       · simp [T_zero, T_self]
       · rcases Nat.lt_or_ge n 1 with hn | hn
         · interval_cases n; rfl
-        · rw [T_one (n + 1) (by omega), show n + 1 - 1 = n by omega]
-          have := T_pred (n + 1) (by omega)
+        · rw [T_one (n + 1), show n + 1 - 1 = n by omega]
+          have := T_pred (n + 1)
           rw [show n + 1 - 1 = n by omega] at this
           exact this
     · rcases Nat.lt_or_ge (n + 1) (k + 2) with hk2 | hk2
@@ -50,11 +45,11 @@ theorem T_sym : ∀ n k : ℕ, k ≤ n → T n (n - k) = T n k
         · rw [h', Nat.sub_self, T_zero, T_self]
         · have hkn : k = n := by omega
           subst hkn
-          rw [show k + 1 - k = 1 by omega, T_one (k + 1) (by omega)]
-          have := T_pred (k + 1) (by omega)
+          rw [show k + 1 - k = 1 by omega, T_one (k + 1)]
+          have := T_pred (k + 1)
           rw [show k + 1 - 1 = k by omega] at this
           exact this.symm
-      · rw [T_mid (n + 1) k hk hk2, T_mid (n + 1) (n + 1 - k) (by omega) (by omega)]
+      · rw [T_mid (n + 1) k hk hk2, T_mid (n + 1) (n + 1 - k) (by omega)]
         simp only [Nat.add_sub_cancel]
         have e1 := T_sym n (k - 1) (by omega)
         have e2 := T_sym n k (by omega)
@@ -68,7 +63,7 @@ theorem S_rec (m : ℕ) : S (m + 4) + 2 + 2 * ((3 * (m + 3) - 1) / 2) =
   have hmid : ∀ j ∈ Finset.range (m + 1), T (m + 4) (j + 2) = T (m + 3) (j + 1) + T (m + 3) (j + 2) := by
     intro j hj
     simp only [Finset.mem_range] at hj
-    rw [T_mid (m + 4) (j + 2) (by omega) (by omega)]
+    rw [T_mid (m + 4) (j + 2) (by omega)]
     rfl
   have h4 : S (m + 4) = T (m + 4) 0 + T (m + 4) 1 + ∑ j ∈ Finset.range (m + 1), T (m + 4) (j + 2) +
       T (m + 4) (m + 3) + T (m + 4) (m + 4) := by
@@ -86,10 +81,10 @@ theorem S_rec (m : ℕ) : S (m + 4) + 2 + 2 * ((3 * (m + 3) - 1) / 2) =
     rw [Finset.sum_range_succ, Finset.sum_range_succ', Finset.sum_range_succ']
     ring
   rw [Finset.sum_congr rfl hmid, Finset.sum_add_distrib] at h4
-  have t1 := T_one (m + 4) (by omega)
-  have t2 := T_pred (m + 4) (by omega)
-  have t3 := T_one (m + 3) (by omega)
-  have t4 := T_pred (m + 3) (by omega)
+  have t1 := T_one (m + 4)
+  have t2 := T_pred (m + 4)
+  have t3 := T_one (m + 3)
+  have t4 := T_pred (m + 3)
   simp only [show m + 4 - 1 = m + 3 by omega, show m + 3 - 1 = m + 2 by omega] at t2 t4
   rw [T_zero, T_self] at h4 h3a h3b
   omega
@@ -102,20 +97,15 @@ theorem S_closed : ∀ n : ℕ, 1 ≤ n → 3 * (S n : ℤ) = 2 ^ (n + 2) - 3 - 
   | m + 4, _ => by
     have ih := S_closed (m + 3) (by omega)
     have hr := S_rec m
-    have hf : (3 * (m + 4) - 1) / 2 = (3 * (m + 3) - 1) / 2 + (if m % 2 = 0 then 1 else 2) := by
-      split_ifs with h <;> omega
+    have hf : (3 * (m + 4) - 1) / 2 = (3 * (m + 3) - 1) / 2 + (if m % 2 = 0 then 1 else 2) := by grind
     rw [hf] at hr
-    have hr' : (S (m + 4) : ℤ) = 2 * S (m + 3) + 2 * (if m % 2 = 0 then 1 else 2) - 2 := by
-      have := congrArg (fun x : ℕ => (x : ℤ)) hr
-      push_cast at this
-      split_ifs at this ⊢ <;> linarith
+    have hr' : (S (m + 4) : ℤ) = 2 * S (m + 3) + 2 * (if m % 2 = 0 then 1 else 2) - 2 := by grind
     rw [hr']
     rcases Nat.even_or_odd m with ⟨j, hj⟩ | ⟨j, hj⟩
     · subst hj
       rw [if_pos (by omega)]
       have : ((-1 : ℤ) ^ (j + j + 4)) = 1 := by rw [show j + j + 4 = 2 * (j + 2) by ring, pow_mul]; norm_num
-      have h2 : ((-1 : ℤ) ^ (j + j + 3)) = -1 := by
-        rw [show j + j + 3 = 2 * (j + 1) + 1 by ring, pow_succ, pow_mul]; norm_num
+      have h2 : ((-1 : ℤ) ^ (j + j + 3)) = -1 := by grind
       rw [this]; rw [h2] at ih
       rw [show j + j + 4 + 2 = (j + j + 3 + 2) + 1 by ring, pow_succ]
       linarith
@@ -123,8 +113,7 @@ theorem S_closed : ∀ n : ℕ, 1 ≤ n → 3 * (S n : ℤ) = 2 ^ (n + 2) - 3 - 
       rw [if_neg (by omega)]
       have : ((-1 : ℤ) ^ (2 * j + 1 + 4)) = -1 := by
         rw [show 2 * j + 1 + 4 = 2 * (j + 2) + 1 by ring, pow_succ, pow_mul]; norm_num
-      have h2 : ((-1 : ℤ) ^ (2 * j + 1 + 3)) = 1 := by
-        rw [show 2 * j + 1 + 3 = 2 * (j + 2) by ring, pow_mul]; norm_num
+      have h2 : ((-1 : ℤ) ^ (2 * j + 1 + 3)) = 1 := by grind
       rw [this]; rw [h2] at ih
       rw [show 2 * j + 1 + 4 + 2 = (2 * j + 1 + 3 + 2) + 1 by ring, pow_succ]
       linarith

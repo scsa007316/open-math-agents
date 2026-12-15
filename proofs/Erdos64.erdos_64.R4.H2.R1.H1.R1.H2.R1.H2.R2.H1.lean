@@ -1,11 +1,13 @@
 import OMAReductions.R_Erdos64_erdos_64_R4_H2_R1_H1_R1_H2_R1_H2_R2
 import Mathlib
-
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 1000000 in
+section
 
 /- Complete q1 unique-dodecagon-factor dyadic-cycle proof.
 Geometric modules: bridge_plan and pr_tidy. Selection/length assembly: decagon_words.
 The numerical mechanism is attributed in the arithmetic source docstrings. -/
-
 
 -- Source: CycleFactor.lean
 
@@ -97,16 +99,7 @@ noncomputable def coordinates {n : Nat} {G : SimpleGraph V}
     (Factor n G × Fin n) ≃ V :=
   Equiv.ofBijective vertex ⟨vertex_injective unique, vertex_surjective cover⟩
 
-theorem card_eq {n : Nat} {G : SimpleGraph V}
-    (cover : ∀ v : V, ∃ C : (cycleGraph n).Copy G, v ∈ Set.range C)
-    (unique : ∀ (C D : (cycleGraph n).Copy G) (v : V),
-      v ∈ Set.range C → v ∈ Set.range D → Set.range C = Set.range D) :
-    Fintype.card V = n * Fintype.card (Factor n G) := by
-  have h := Fintype.card_congr (coordinates cover unique)
-  simpa [Fintype.card_prod, mul_comm] using h.symm
-
 end CycleFactor
-
 
 -- Source: FactorMatching.lean
 
@@ -293,14 +286,14 @@ theorem exists_unique_outside_copy (girth : GirthTwelve G) (degree : ∀ v, G.de
     have adjacency : (cycleGraph 12).Adj i j := copy_adj_index girth C i j (value ▸ edge)
     have finite : ∀ i j : Fin 12, (cycleGraph 12).Adj i j → j = i + 1 ∨ j = i + 11 := by decide
     rcases finite i j adjacency with next | prev
-    · exact inner.1 (value.trans (congrArg C next))
-    · exact outer.1 (value.trans (congrArg C prev))
+    · grind
+    · grind
   refine ⟨w, ⟨edge, outside⟩, ?_⟩
   intro z properties
   rcases cubic_neighbors degree (next_adj C i) (previous_adj C i) edge different
       (outside _).symm (outside _).symm z properties.1 with next | prev | same
-  · exact False.elim (properties.2 _ next)
-  · exact False.elim (properties.2 _ prev)
+  · grind
+  · grind
   · exact same
 
 theorem exists_unique_external (cover : Cover G) (unique : Unique G)
@@ -352,11 +345,6 @@ theorem external_involutive (cover : Cover G) (unique : Unique G)
   exact external_eq cover unique girth degree (external_adj cover unique girth degree x).symm
     (external_factor_ne cover unique girth degree x).symm
 
-theorem external_ne (cover : Cover G) (unique : Unique G)
-    (girth : GirthTwelve G) (degree : ∀ v, G.degree v = 3) (x : V) :
-    external cover unique girth degree x ≠ x :=
-  (G.ne_of_adj (external_adj cover unique girth degree x)).symm
-
 noncomputable def matching (cover : Cover G) (unique : Unique G)
     (girth : GirthTwelve G) (degree : ∀ v, G.degree v = 3) : Equiv.Perm V where
   toFun := external cover unique girth degree
@@ -368,10 +356,6 @@ theorem matching_involutive (cover : Cover G) (unique : Unique G)
     (girth : GirthTwelve G) (degree : ∀ v, G.degree v = 3) :
     Function.Involutive (matching cover unique girth degree) :=
   external_involutive cover unique girth degree
-
-theorem matching_ne (cover : Cover G) (unique : Unique G)
-    (girth : GirthTwelve G) (degree : ∀ v, G.degree v = 3) (x : V) :
-    matching cover unique girth degree x ≠ x := external_ne cover unique girth degree x
 
 theorem matching_factor_ne (cover : Cover G) (unique : Unique G)
     (girth : GirthTwelve G) (degree : ∀ v, G.degree v = 3) (x : V) :
@@ -442,12 +426,6 @@ theorem coordinateMatching_factor_ne (cover : Cover G) (unique : Unique G)
   have right := factorOf_vertex cover unique p.1 p.2
   exact fun same => different (left.trans (same.trans right.symm))
 
-theorem coordinateMatching_ne (cover : Cover G) (unique : Unique G)
-    (girth : GirthTwelve G) (degree : ∀ v, G.degree v = 3)
-    (p : CycleFactor.Factor 12 G × Fin 12) : coordinateMatching cover unique girth degree p ≠ p := by
-  intro same
-  exact coordinateMatching_factor_ne cover unique girth degree p (congrArg Prod.fst same)
-
 theorem coordinate_neighbors_iff (cover : Cover G) (unique : Unique G)
     (girth : GirthTwelve G) (degree : ∀ v, G.degree v = 3)
     (p q : CycleFactor.Factor 12 G × Fin 12) :
@@ -464,26 +442,14 @@ theorem coordinate_neighbors_iff (cover : Cover G) (unique : Unique G)
   · intro cases
     apply neighbors.mpr
     rcases cases with next | previous | matching
-    · exact Or.inl (congrArg CycleFactor.vertex next)
-    · exact Or.inr (Or.inl (congrArg CycleFactor.vertex previous))
+    · grind
+    · grind
     · exact Or.inr (Or.inr ((congrArg CycleFactor.vertex matching).trans
         (coordinateMatching_vertex cover unique girth degree p)))
-
-/-- The actual graph has twelve-cycle coordinates and a factor-changing perfect matching. -/
-theorem matching_presentation (cover : Cover G) (unique : Unique G)
-    (girth : GirthTwelve G) (degree : ∀ v, G.degree v = 3) :
-    ∃ M : Equiv.Perm (CycleFactor.Factor 12 G × Fin 12),
-      Function.Involutive M ∧ (∀ p, M p ≠ p) ∧ (∀ p, (M p).1 ≠ p.1) ∧
-      (∀ p q, G.Adj (CycleFactor.vertex p) (CycleFactor.vertex q) ↔
-        q = (p.1, p.2 + 1) ∨ q = (p.1, p.2 + 11) ∨ q = M p) :=
-  ⟨coordinateMatching cover unique girth degree, coordinateMatching_involutive cover unique girth degree,
-    coordinateMatching_ne cover unique girth degree, coordinateMatching_factor_ne cover unique girth degree,
-    coordinate_neighbors_iff cover unique girth degree⟩
 
 end Cubic
 end Finite
 end FactorMatching
-
 
 -- Source: DodecagonRingLift.lean
 
@@ -521,8 +487,6 @@ theorem arc_chain : ∀ p q : Fin 12, ∀ long,
 theorem arc_length : ∀ p q : Fin 12, p ≠ q → ∀ long,
     (arc p q long).length = arcLength p q long + 1 := by decide
 theorem arc_mem_entry : ∀ p q : Fin 12, ∀ long, p ∈ arc p q long := by decide
-theorem arc_mem_exit : ∀ p q : Fin 12, ∀ long, q ∈ arc p q long := by decide
-
 /-- An injective circular adjacency list gives a cycle copy with exactly that vertex range. -/
 theorem cycle_of_circular_list {V : Type*} (G : SimpleGraph V) (l : List V)
     (large : 3 ≤ l.length) (distinct : l.Nodup) (path : l.IsChain G.Adj)
@@ -549,8 +513,7 @@ theorem cycle_of_circular_list {V : Type*} (G : SimpleGraph V) (l : List V)
     rcases diff with h | h
     · have eq : i = j + 1 := by simpa [add_comm] using sub_eq_iff_eq_add.mp h
       simpa only [eq] using (next j).symm
-    · have eq : j = i + 1 := by simpa [add_comm] using sub_eq_iff_eq_add.mp h
-      simpa only [eq] using next i
+    · grind
   refine ⟨⟨⟨l.get, fun {i j} h => map i j h⟩, distinct.injective_get⟩, ?_⟩
   intro v
   change (∃ i : Fin l.length, l.get i = v) ↔ v ∈ l
@@ -587,18 +550,14 @@ theorem cycle_of_circular_blocks {V : Type*} (G : SimpleGraph V) {n : ℕ} (hn :
     have hnodup : L.Nodup := by
       apply List.nodup_flatten.mpr
       constructor
-      · intro l hl
-        obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
-        exact hN i
+      · grind
       · apply List.pairwise_ofFn.mpr
         intro i j hij
         exact hD i j (ne_of_lt hij)
     have hchain : L.IsChain G.Adj := by
       apply (List.isChain_flatten ?_).mpr
       · constructor
-        · intro l hl
-          obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
-          exact hC i
+        · grind
         · apply List.isChain_ofFn.mpr
           intro i hi x hx y hy
           rw [hQ ⟨i, by omega⟩] at hx
@@ -611,9 +570,7 @@ theorem cycle_of_circular_blocks {V : Type*} (G : SimpleGraph V) {n : ℕ} (hn :
             simp only [finRotate_apply, Fin.val_add, Fin.val_one']
             rw [Nat.mod_eq_of_lt (by omega : 1 < n + 1), Nat.mod_eq_of_lt hi]
           simpa only [hnxt] using hcross ⟨i, by omega⟩
-      · intro hmem
-        obtain ⟨i, hi⟩ := List.mem_ofFn.mp hmem
-        exact hB i hi
+      · grind
     have hhead : L.head? = some (P 0) := (flatten_head B (hB 0)).trans (hP 0)
     have hlast : L.getLast? = some (Q (Fin.last n)) :=
       (flatten_last B (hB (Fin.last n))).trans (hQ (Fin.last n))
@@ -631,10 +588,8 @@ theorem cycle_of_circular_blocks {V : Type*} (G : SimpleGraph V) {n : ℕ} (hn :
     change v ∈ (List.ofFn B).flatten ↔ ∃ i, v ∈ B i
     simp only [List.mem_flatten, List.mem_ofFn]
     constructor
-    · rintro ⟨l, ⟨i, rfl⟩, hv⟩
-      exact ⟨i, hv⟩
-    · rintro ⟨i, hv⟩
-      exact ⟨B i, ⟨i, rfl⟩, hv⟩
+    · grind
+    · grind
 
 /-- Any choice of the two arcs in every factor of an injective matching ring gives
 an actual simple cycle. The copy contains every entry and has exactly the sector range.
@@ -682,9 +637,7 @@ theorem exists_cycle_of_factor_ring {F V : Type*} (G : SimpleGraph V)
     intro i
     simp only [B, List.getLast?_map, arc_last, Option.map_some]
   have hcross : ∀ i, G.Adj (vertex (f i, q i))
-      (vertex (f (finRotate r i), p (finRotate r i))) := by
-    intro i
-    simpa only [hglue i] using hmatching (f i, q i)
+      (vertex (f (finRotate r i), p (finRotate r i))) := by grind
   have hlength : (List.ofFn B).flatten.length = r + ∑ i, arcLength (p i) (q i) (long i) := by
     simp only [List.length_flatten, List.map_ofFn, List.sum_ofFn]
     have hlen : ∀ i, (B i).length = arcLength (p i) (q i) (long i) + 1 := by
@@ -706,18 +659,9 @@ theorem exists_cycle_of_factor_ring {F V : Type*} (G : SimpleGraph V)
     apply (hRange _).mpr
     refine ⟨i, ?_⟩
     exact List.mem_map.mpr ⟨p i, arc_mem_entry (p i) (q i) (long i), rfl⟩
-  · intro v
-    rw [hRange]
-    constructor
-    · rintro ⟨i, hi⟩
-      obtain ⟨k, hk, he⟩ := List.mem_map.mp hi
-      exact ⟨i, k, hk, he.symm⟩
-    · rintro ⟨i, k, hk, rfl⟩
-      exact ⟨i, List.mem_map.mpr ⟨k, hk, rfl⟩⟩
+  · grind
 
 end DodecagonRingLift
-
-
 
 -- Source: FactorPortRigidity.lean
 
@@ -824,12 +768,8 @@ theorem two_connection_cycle {V : Type*} {G : SimpleGraph V} (C D : FactorMatchi
     subst x
     subst y
     exact second)
-  have head : (A ++ B).head? = some (C i) := by
-    rw [List.head?_append_of_ne_nil A aLive]
-    exact aHead
-  have last : (A ++ B).getLast? = some (D j) := by
-    rw [List.getLast?_append_of_ne_nil A bLive]
-    exact bLast
+  have head : (A ++ B).head? = some (C i) := by grind
+  have last : (A ++ B).getLast? = some (D j) := by grind
   have close (h : A ++ B ≠ []) : G.Adj ((A ++ B).getLast h) ((A ++ B).head h) := by
     have hLast : (A ++ B).getLast h = D j :=
       Option.some.inj ((List.getLast?_eq_some_getLast h).symm.trans last)
@@ -845,8 +785,7 @@ theorem two_connection_cycle {V : Type*} {G : SimpleGraph V} (C D : FactorMatchi
   rw [← length]
   refine ⟨E, (range _).mpr ?_, (range _).mpr ?_⟩
   · exact List.mem_append_left _ (List.mem_of_mem_head? (by rw [aHead]; rfl))
-  · exact List.mem_append_right _ (List.mem_of_mem_getLast? (by rw [bLast]; rfl))
-
+  · grind
 
 theorem two_connections_antipodal {V : Type*} {G : SimpleGraph V}
     (girth : GirthTwelve G) (unique : Unique G)
@@ -923,7 +862,6 @@ theorem coordinate_parallel (cover : Cover G) (unique : Unique G) (girth : Girth
 end Coordinates
 end FactorPortRigidity
 
-
 -- Source: FirstReturn.lean
 
 /- A first return to a factor yields a ring with controlled one/two-port
@@ -944,8 +882,8 @@ theorem turn_cases (t : ℕ) : turn t = 1 ∨ turn t = 2 := by
 theorem port_ne_turn (p : Fin 12) (t : ℕ) : p ≠ p + turn t := by
   have finite : ∀ p : Fin 12, p ≠ p + 1 ∧ p ≠ p + 2 := by decide
   rcases turn_cases t with one | two
-  · simpa only [one] using (finite p).1
-  · simpa only [two] using (finite p).2
+  · grind
+  · grind
 
 theorem turn_ne_six (t : ℕ) : turn t ≠ 6 := by
   rcases turn_cases t with one | two
@@ -1000,8 +938,8 @@ theorem exists_repeat [Fintype H] (M : Equiv.Perm (H × Fin 12)) (z : H × Fin 1
   obtain ⟨i, j, same, different⟩ := collision
   have values : i.val ≠ j.val := fun eq => different (Fin.ext eq)
   rcases lt_or_gt_of_ne values with less | greater
-  · exact ⟨j.val, i.val, less, same⟩
-  · exact ⟨i.val, j.val, greater, same.symm⟩
+  · grind
+  · grind
 
 /-- The ring uses `finRotate` so its statement needs no external `NeZero` instance. -/
 theorem exists_ring [Fintype H] (M : Equiv.Perm (H × Fin 12))
@@ -1056,7 +994,7 @@ theorem exists_ring [Fintype H] (M : Equiv.Perm (H × Fin 12))
   have ports : ∀ i, p i ≠ q i := by
     intro i
     by_cases zero : i.val = 0
-    · simpa only [p, q, zero, Nat.add_zero, ↓reduceIte] using closingDifferent
+    · grind
     · simpa only [p, q, if_neg zero] using port_ne_turn (walk M z (a + i.val)).2 (a + i.val)
   let : NeZero r := ⟨by omega⟩
   have stepValue (i : Fin r) : (finRotate r i).val = (i.val + 1) % r := by
@@ -1108,7 +1046,6 @@ theorem exists_actual_ring (cover : Cover G) (unique : Unique G) (girth : GirthT
 
 end Actual
 end FirstReturn
-
 
 -- Source: DodecagonRingContradiction.lean
 
@@ -1180,19 +1117,13 @@ theorem exists_mixed_cycle_of_actual_ring (cover : FactorMatching.Cover G)
   obtain ⟨C, hEntry, hRange⟩ := DodecagonRingLift.exists_cycle_of_factor_ring G vertex
     (FactorMatching.coordinateMatching cover unique girth degree) hfactor
     (actual_matching_adj cover unique girth degree) r hr f p q hport hglue long
-  have hne : f ⟨0, by omega⟩ ≠ f ⟨1, by omega⟩ := by
-    intro h
-    have he := congrArg Fin.val (f.injective h)
-    change (0 : ℕ) = 1 at he
-    omega
+  have hne : f ⟨0, by omega⟩ ≠ f ⟨1, by omega⟩ := by grind
   have hlen := length_gt_twelve_of_factor_entries unique girth (by omega) C
     (f ⟨0, by omega⟩) (f ⟨1, by omega⟩) hne (p ⟨0, by omega⟩) (p ⟨1, by omega⟩)
     (hEntry ⟨0, by omega⟩) (hEntry ⟨1, by omega⟩)
   exact ⟨C, hlen, hEntry, hRange⟩
 
 end DodecagonRingContradiction
-
-
 
 -- Source: SectorCounts.lean
 
@@ -1214,13 +1145,7 @@ lemma zero_not_mem (r phase parity : ℕ) [NeZero r] : (0 : Fin r) ∉ sectors r
 lemma sectors_union (r phase : ℕ) [NeZero r] :
     sectors r phase 1 ∪ sectors r phase 0 = univ.erase 0 := by
   ext i
-  have hz : i ≠ (0 : Fin r) ↔ i.val ≠ 0 := by
-    constructor
-    · intro hi he
-      apply hi
-      exact Fin.ext (by simpa only [Fin.val_zero] using he)
-    · intro hi he
-      exact hi (by simpa only [Fin.val_zero] using congrArg (fun k : Fin r => k.val) he)
+  have hz : i ≠ (0 : Fin r) ↔ i.val ≠ 0 := by grind
   simp only [mem_union, sectors, mem_filter, mem_univ, true_and, mem_erase, and_true, hz]
   have hm := Nat.mod_lt (phase + i.val) (by decide : 0 < 2)
   omega
@@ -1254,12 +1179,10 @@ lemma shift_subset (r phase parity : ℕ) [NeZero r] (hr : 3 ≤ r) (hpar : pari
     apply mem_insert.mpr
     right
     simp only [sectors, mem_filter, mem_univ, true_and, hv]
-    constructor
-    · omega
-    · omega
+    constructor <;> omega
 
 lemma count_le_other_add_one (r phase parity : ℕ) [NeZero r]
-    (hr : 3 ≤ r) (hpar : parity ≤ 1) :
+    (hr : 3 ≤ r) (hpar : parity ≤ 1 := by decide) :
     (sectors r phase parity).card ≤ (sectors r phase (1-parity)).card + 1 := by
   have hc := card_le_card (shift_subset r phase parity hr hpar)
   rw [card_image_of_injective _ (finRotate r).injective,
@@ -1270,8 +1193,8 @@ lemma counts_balanced (r phase : ℕ) [NeZero r] (hr : 3 ≤ r) :
     (sectors r phase 1).card ≤ (sectors r phase 0).card + 1 ∧
     (sectors r phase 0).card ≤ (sectors r phase 1).card + 1 := by
   constructor
-  · simpa using count_le_other_add_one r phase 1 hr (by decide)
-  · simpa using count_le_other_add_one r phase 0 hr (by decide)
+  · simpa using count_le_other_add_one r phase 1 hr
+  · simpa using count_le_other_add_one r phase 0 hr
 
 lemma sum_partition (r phase : ℕ) [NeZero r] (f : Fin r → ℕ) :
     ∑ i, f i = f 0 + (∑ i ∈ sectors r phase 1, f i) + ∑ i ∈ sectors r phase 0, f i := by
@@ -1282,7 +1205,6 @@ lemma sum_partition (r phase : ℕ) [NeZero r] (f : Fin r → ℕ) :
   omega
 
 end SectorCounts
-
 
 -- Source: FiniteSelections.lean
 
@@ -1311,10 +1233,7 @@ theorem exists_choice {I : Type*} (A B : Finset I) (z : I)
       rcases hiXY with hiX | hiY
       · exact hiX
       · exact False.elim (disjoint_left.mp hAB hiA (hYB hiY))
-    · intro hiX
-      have hiA := hXA hiX
-      have hiz : i ≠ z := fun he => hzA (he ▸ hiA)
-      exact mem_filter.mpr ⟨hiA, by simp [choice, hiz, hiX]⟩
+    · grind
   have hBY : B.filter (fun i => choice i = true) = Y := by
     ext i
     constructor
@@ -1325,16 +1244,12 @@ theorem exists_choice {I : Type*} (A B : Finset I) (z : I)
       rcases hiXY with hiX | hiY
       · exact False.elim (disjoint_left.mp hAB (hXA hiX) hiB)
       · exact hiY
-    · intro hiY
-      have hiB := hYB hiY
-      have hiz : i ≠ z := fun he => hzB (he ▸ hiB)
-      exact mem_filter.mpr ⟨hiB, by simp [choice, hiz, hiY]⟩
+    · grind
   refine ⟨choice, by simp [choice], ?_, ?_⟩
-  · simpa only [hAX] using hX
-  · simpa only [hBY] using hY
+  · grind
+  · grind
 
 end FiniteSelections
-
 
 -- Source: arithmetic/Bounded45.lean
 
@@ -1359,8 +1274,8 @@ theorem bounded45_small {a b n : ℕ} (ha : 4 ≤ a) (hb : 4 ≤ b)
   change n - 12 + 12 = 4 * x.val + 5 * y.val at hxy
   omega
 
-theorem bounded45_mono {a b a' b' n : ℕ} (ha : a ≤ a') (hb : b ≤ b')
-    (h : Bounded45 a b n) : Bounded45 a' b' n := by
+theorem bounded45_mono {a b a' b' n : ℕ}
+    (h : Bounded45 a b n) (ha : a ≤ a' := by omega) (hb : b ≤ b' := by omega) : Bounded45 a' b' n := by
   obtain ⟨x, hx, y, hy, he⟩ := h
   exact ⟨x, hx.trans ha, y, hy.trans hb, he⟩
 
@@ -1388,14 +1303,14 @@ theorem bounded45_interval (a b n : ℕ) (ha : 4 ≤ a) (hb : 4 ≤ b)
           by_cases hprev : n ≤ 4 * 4 + 5 * (b - 1) - 12
           · have hp := ih (4 + (b - 1)) (by omega) 4 (b - 1) n rfl
               (by omega) (by omega) hn hprev
-            exact bounded45_mono (by omega) (by omega) hp
+            exact bounded45_mono hp
           · apply bounded45_complement (by omega)
             apply bounded45_small (by omega) hb <;> omega
       · have ha5 : 5 ≤ a := by omega
         by_cases hprev : n ≤ 4 * (a - 1) + 5 * b - 12
         · have hp := ih ((a - 1) + b) (by omega) (a - 1) b n rfl
             (by omega) hb hn hprev
-          exact bounded45_mono (by omega) (by omega) hp
+          exact bounded45_mono hp
         · apply bounded45_complement (by omega)
           apply bounded45_small ha hb <;> omega
   exact main (a + b) a b n rfl ha hb hn hn'
@@ -1433,8 +1348,6 @@ theorem dyadic_in_doubling_interval (n : ℕ) (hn : 0 < n) :
     _ < 2 * n := by omega
 
 end DodecagonArithmetic
-
-
 
 -- Source: arithmetic/LargeGate.lean
 
@@ -1491,8 +1404,6 @@ theorem large_return_gate (r a b c : ℕ) (hr : 14 ≤ r) (hab : a + b + 1 = r)
 
 end DodecagonArithmetic
 
-
-
 -- Source: arithmetic/SmallLedger.lean
 
 /-
@@ -1516,8 +1427,6 @@ instance (r a b c P : ℕ) : Decidable (SmallLift r a b c P) := by
   unfold SmallLift
   infer_instance
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 /-- All parity-compatible phase/closing-defect cases for return lengths 3 through 13. -/
 theorem small_ledger : ∀ rr : Fin 11, ∀ startsFour : Bool, ∀ cc : Fin 6,
     let r := rr.val + 3
@@ -1543,8 +1452,6 @@ theorem small_ledger_nat (r c : ℕ) (startsFour : Bool) (hr : 3 ≤ r) (hr' : r
   exact h (Nat.even_iff.mp hpar)
 
 end DodecagonArithmetic
-
-
 
 -- Source: arithmetic/NumericalGate.lean
 
@@ -1600,8 +1507,6 @@ theorem numerical_gate (r a b c : ℕ) (hr : 3 ≤ r) (hab : a + b + 1 = r)
     · exact Or.inr (Or.inr ⟨6, by decide, by norm_num; omega, h64.to_numerical⟩)
 
 end DodecagonArithmetic
-
-
 
 -- Source: RingLength.lean
 
@@ -1729,7 +1634,6 @@ theorem realize_numerical_lift {r phase P : ℕ} [NeZero r] (p q : Fin r → Fin
 
 end RingLength
 
-
 -- Source: Q1Dyadic.lean
 
 /- The complete finite unique-dodecagon-factor dyadic-cycle argument.
@@ -1777,8 +1681,7 @@ theorem exists_dyadic_cycle {V : Type*} [Fintype V] {G : SimpleGraph V} [Decidab
   have hpar : Even m := hfalse ▸ even_of_copy odd (by omega) C0
   have hgate := numerical_gate r a b c hr hab ha hb hc hpar
   rcases hgate with hshort | h12 | hdyadic
-  · change m < 12 at hshort
-    omega
+  · grind
   · obtain ⟨choice, hchoice⟩ := RingLength.realize_numerical_lift p q hcontrol h12
     obtain ⟨C, hbig, _, _⟩ := DodecagonRingContradiction.exists_mixed_cycle_of_actual_ring
       cover unique girth degree r hr f p q hport hglue choice

@@ -1,7 +1,10 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R2_H1_R1
 import Mathlib.Tactic.IntervalCases
+set_option maxHeartbeats 3000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
--- Credit: @bioshazard
 
 /-! A unitary-perfect number in the non-simple 7927 branch cannot have four, five, or six
 powerful odd prime divisors. We bound the paths among the simple prime divisors, then
@@ -118,8 +121,6 @@ theorem weight_antitone_succ
     have hcp := hchildren c hc p hp
     exact (ih (by omega : 2 ≤ p)).trans (mem_le_fold_max (List.mem_map.mpr ⟨p, hp, rfl⟩) _)
 
-
-
 end Erdos1052.PathEnvelope
 
 namespace Erdos1052.FourthCertificate
@@ -166,8 +167,6 @@ def passesBudget (q : ℕ) : Bool :=
 def screenChunk (start : ℕ) : Bool :=
   (List.range 24).all fun i => passesBudget (3931 + 2 * (start + i))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem screen_chunks (j : ℕ) (hj : j < 39) : screenChunk (24 * j) = true := by
   interval_cases j <;> decide +kernel
 
@@ -176,16 +175,13 @@ theorem screen {q : ℕ} (hlo : 3931 ≤ q) (hhi : q < 5800) (hodd : q % 2 = 1)
   let i := (q - 3931) / 2
   let j := i / 24
   let k := i % 24
-  have hq : q = 3931 + 2 * (24 * j + k) := by
-    dsimp [i, j, k]
-    omega
+  have hq : q = 3931 + 2 * (24 * j + k) := by grind
   have hj : j < 39 := by dsimp [i, j]; omega
   have hk : k < 24 := Nat.mod_lt _ (by decide)
   have h := List.all_eq_true.mp (screen_chunks j hj) k (List.mem_range.mpr hk)
   change passesBudget (3931 + 2 * (24 * j + k)) = true at h
   rw [← hq] at h
   simpa [passesBudget, htrial] using h
-
 
 end Erdos1052.FourthCertificate
 
@@ -254,7 +250,7 @@ theorem of_fibers (L : Finset ℕ) (f : ℕ → ℕ) (β : ℕ → ℚ) (w : ℕ
     (hβ : ∀ p ∈ L, 0 ≤ β p)
     (hw : ∀ u ∈ L.image f, 0 ≤ w u)
     (hfiber : ∀ u ∈ L.image f, ∏ p ∈ L.filter (fun p => f p = u), β p ≤ 1 + w u)
-    (hbudget : ∑ u ∈ L.image f, w u ≤ D) (hD : D < 1) :
+    (hbudget : ∑ u ∈ L.image f, w u ≤ D) (hD : D < 1 := by norm_num) :
     ∏ p ∈ L, β p ≤ 1 / (1 - D) := by
   classical
   rw [← Finset.prod_fiberwise_of_maps_to (g := f) (t := L.image f)
@@ -273,7 +269,6 @@ theorem of_fibers (L : Finset ℕ) (f : ℕ → ℕ) (β : ℕ → ℚ) (w : ℕ
       rw [mul_comm (∏ u ∈ L.image f, (1 + w u))]
       exact mul_le_mul_of_nonneg_right hfactor hnonneg
     _ ≤ 1 := hprod
-
 
 end Erdos1052.WeightedFiber
 
@@ -326,26 +321,6 @@ theorem weight_sum_le (N U : Finset ℕ) (w : ℕ → ℚ) (C : ℚ)
         Finset.sum_le_sum fun u hu => hUw u (Finset.mem_filter.mp hu).1 (Finset.mem_filter.mp hu).2
       _ = C * (∑ u ∈ U with u ∉ N, 1 / (u : ℚ)) := by rw [Finset.mul_sum]
       _ ≤ _ := mul_le_mul_of_nonneg_left ht hC
-
-
-theorem decomposed_mass (A B q : ℚ) (hq : 1 < q) :
-    A * (q / (q - 1)) - 1 - (B + 1 / q) =
-      (A - 1 - B) + (A - 1) / (q - 1) + 1 / (q * (q - 1)) := by
-  have hn : q ≠ 0 := by linarith
-  have hd : q - 1 ≠ 0 := by linarith
-  field_simp
-  ring
-
-theorem mass_antitone (A B q r : ℚ) (hA : 1 ≤ A) (hq : 1 < q) (hqr : q ≤ r) :
-    A * (r / (r - 1)) - 1 - (B + 1 / r) ≤
-      A * (q / (q - 1)) - 1 - (B + 1 / q) := by
-  rw [decomposed_mass A B r (hq.trans_le hqr), decomposed_mass A B q hq]
-  have h1 := div_le_div_of_nonneg_left (sub_nonneg.mpr hA) (by linarith : 0 < q - 1)
-    (by linarith : q - 1 ≤ r - 1)
-  have h2 := one_div_le_one_div_of_le (by positivity : 0 < q * (q - 1))
-    (mul_le_mul hqr (by linarith : q - 1 ≤ r - 1) (by linarith) (by linarith))
-  linarith
-
 
 end Erdos1052.WeightedFiber
 
@@ -418,21 +393,11 @@ theorem high_fourth_budget (q : ℕ) (hq : 5800 ≤ q)
       Finset.prod_singleton]
     calc
       _ ≤ (5800 / 5799 : ℚ) * ((65537 / 65536) * ((414721 / 414720) *
-          (44479210368001 / 44479210368000))) := by
-        have hco : (0 : ℚ) ≤ (65537 / 65536) * ((414721 / 414720) *
-          (44479210368001 / 44479210368000)) := by norm_num
-        have he : ((65537 : ℕ) : ℚ) / (((65537 : ℕ) : ℚ) - 1) *
-            (((414721 : ℕ) : ℚ) / (((414721 : ℕ) : ℚ) - 1) *
-            (((44479210368001 : ℕ) : ℚ) / (((44479210368001 : ℕ) : ℚ) - 1))) =
-            (65537 / 65536 : ℚ) * ((414721 / 414720) *
-            (44479210368001 / 44479210368000)) := by norm_num
-        rw [he]
-        exact mul_le_mul_of_nonneg_right hf hco
+          (44479210368001 / 44479210368000))) := by grind
       _ = _ := by ring
   have hmass : ∑ u ∈ W, 1 / (u : ℚ) ≤
       (5800 / 5799 : ℚ) * (65537 / 65536) * (414721 / 414720) *
-        (44479210368001 / 44479210368000) - 1 - 1 / 65537 := by
-    linarith [hs.trans hprod]
+        (44479210368001 / 44479210368000) - 1 - 1 / 65537 := by grind
   rw [hsplit] at hUV
   have hscalar := mul_le_mul_of_nonneg_left hmass (by norm_num [C] : 0 ≤ C)
   have hFweight : w 65537 = 2 / (3 * 65537 - 2) := by norm_num [w]
@@ -440,7 +405,6 @@ theorem high_fourth_budget (q : ℕ) (hq : 5800 ≤ q)
   linarith [hUV, hWsum.trans hscalar, show (2 : ℚ) / (3 * 65537 - 2) +
     C * ((5800 / 5799) * (65537 / 65536) * (414721 / 414720) *
       (44479210368001 / 44479210368000) - 1 - 1 / 65537) ≤ 49 / 200000 by norm_num [C]]
-
 
 end Erdos1052.WeightedFiber
 
@@ -450,7 +414,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C9
 open Erdos1052.PathEnvelope
 
-theorem trial_of_prime {p : ℕ} (hp : p.Prime) (h : 2017 < p) :
+theorem trial_of_prime {p : ℕ} (hp : p.Prime) (h : 2017 < p := by omega) :
     passesTrial p = true := by
   unfold passesTrial
   apply List.all_eq_true.mpr
@@ -501,7 +465,7 @@ theorem parent_mem_or_large {c p : ℕ} (hc : c.Prime) (hcg : 3931 ≤ c)
     apply Nat.coprime_two_left.mpr
     rcases hc.eq_two_or_odd with h | h
     · omega
-    · exact Nat.odd_iff.mpr h
+    · grind
   obtain ⟨e, m, hodd, he⟩ := split_odd hp hp2 hcop hd
   have hm : m = 1 := by
     by_contra hn
@@ -528,17 +492,15 @@ theorem parent_mem_or_large {c p : ℕ} (hc : c.Prime) (hcg : 3931 ≤ c)
     have hh := two_mul_le hc (by omega : c ≠ 2) hp hp2 hd
     omega
   refine List.mem_filter.mpr ⟨?_, trial_of_prime hp hpgt⟩
-  have hpure : p = 2 ^ (e + 1) * c - 1 := by
-    have hh : 2 ^ (e + 1) * c = 2 * c * 2 ^ e := by rw [pow_succ]; ring
-    omega
+  have hpure : p = 2 ^ (e + 1) * c - 1 := by grind
   interval_cases e <;> norm_num at hpure heq
-  · exact List.mem_map.mpr ⟨1, by simp, hpure.symm⟩
+  · grind
   · omega
-  · exact List.mem_map.mpr ⟨3, by simp, hpure.symm⟩
+  · grind
   · omega
-  · exact List.mem_map.mpr ⟨5, by simp, hpure.symm⟩
+  · grind
   · omega
-  · exact List.mem_map.mpr ⟨7, by simp, hpure.symm⟩
+  · grind
   · omega
 
 theorem pruned_step {c p : ℕ} (hc : c.Prime) (hcg : 3931 ≤ c)
@@ -600,8 +562,6 @@ theorem capped_step {β : ℕ → ℚ} {p c : ℕ}
       And.intro hold ((mul_le_mul_of_nonneg_left hpw hpos).trans hs)
   · simpa [capped, hcg] using hold
 
-
-
 end Erdos1052.FourthCertificate
 
 open scoped BigOperators
@@ -656,10 +616,7 @@ theorem bounded_fiber {u : ℕ} (hu : 3931 ≤ u) (hu3 : u % 3 ≠ 0) (Q : Finse
       have hm (j : ℕ) : 1 ≤ 2 ^ j * u := by
         have hp : 1 ≤ 2 ^ j := Nat.one_le_two_pow
         exact (by omega : 1 ≤ u).trans (Nat.le_mul_of_pos_left u hp)
-      have heq : 2 ^ a * u = 2 ^ b * u := by
-        have := hm a
-        have := hm b
-        omega
+      have heq : 2 ^ a * u = 2 ^ b * u := by grind
       exact (Nat.pow_right_injective (by decide : 1 < (2 : ℕ)))
         (Nat.eq_of_mul_eq_mul_right (by omega : 0 < u) heq)
     apply List.Nodup.map hpow
@@ -699,7 +656,6 @@ theorem bounded_fiber {u : ℕ} (hu : 3931 ≤ u) (hu3 : u % 3 ≠ 0) (Q : Finse
     (3 * (leafCutoff u : ℚ) / (3 * (leafCutoff u : ℚ) - 8)) - 1)
   linarith
 
-
 end Erdos1052.FourthCertificate
 
 open scoped BigOperators
@@ -730,9 +686,7 @@ theorem small_fourth_budget {q : ℕ} (hlo : 3931 ≤ q) (hhi : q < 5800)
   have hqM : q ≠ 414721 := by omega
   have hqL : q ≠ 44479210368001 := by omega
   have hq' : (3931 : ℚ) ≤ q := by exact_mod_cast hlo
-  have hm (a : ℕ) (ha : a ∈ N) : q ≤ a := by
-    simp only [hN, Finset.mem_insert, Finset.mem_singleton] at ha
-    omega
+  have hm (a : ℕ) (ha : a ∈ N) : q ≤ a := by grind
   have nonnegLeaf (u : ℕ) (hu : u ∈ N) : 0 ≤ leafIncrement u := by
     have hbig := hlo.trans (hm u hu)
     have h3 : u % 3 ≠ 0 := by
@@ -763,8 +717,7 @@ theorem small_fourth_budget {q : ℕ} (hlo : 3931 ≤ q) (hhi : q < 5800)
       rw [replacement, if_neg hnot]
       have h := xw_le (show 2 ≤ q by omega) hge
       convert h using 1 <;> unfold C <;> field_simp <;> ring)
-  have hn0 : q ∉ ({65537, 414721, 44479210368001} : Finset ℕ) := by
-    simp [hqF, hqM, hqL]
+  have hn0 : q ∉ ({65537, 414721, 44479210368001} : Finset ℕ) := by grind
   have hn1 : 65537 ∉ ({414721, 44479210368001} : Finset ℕ) := by decide
   have hn2 : 414721 ∉ ({44479210368001} : Finset ℕ) := by decide
   rw [hN, Finset.sum_insert hn0, Finset.sum_insert hn1, Finset.sum_insert hn2,
@@ -782,8 +735,7 @@ theorem small_fourth_budget {q : ℕ} (hlo : 3931 ≤ q) (hhi : q < 5800)
     simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
       List.sum_cons, List.sum_nil, mul_one, add_zero]
     convert hbound using 1 <;> dsimp [C] <;> ring
-  exact hbudget.trans (screen hlo hhi hodd (trial_of_prime hq (by omega))).le
-
+  exact hbudget.trans (screen hlo hhi hodd (trial_of_prime hq)).le
 
 end Erdos1052.FourthCertificate
 
@@ -807,9 +759,7 @@ theorem fourth_leaves {q : ℕ} (hlo : 3931 ≤ q) (N L : Finset ℕ)
     (hβpath : ∀ p ∈ L, 3931 ≤ p → β p ≤ pathWeight 2 p) :
     ∏ p ∈ L, β p ≤ 1 / (1 - 49 / 200000) := by
   classical
-  have hNge (p : ℕ) (hp : p ∈ N) : 3931 ≤ p := by
-    simp only [hN, Finset.mem_insert, Finset.mem_singleton] at hp
-    omega
+  have hNge (p : ℕ) (hp : p ∈ N) : 3931 ≤ p := by grind
   by_cases hhi : q < 5800
   swap
   · refine (Finset.prod_le_prod (fun p hp => (hβ p hp).1) (fun p hp => (hβ p hp).2)).trans ?_
@@ -839,7 +789,7 @@ theorem fourth_leaves {q : ℕ} (hlo : 3931 ≤ q) (N L : Finset ℕ)
     have hs := hNge 3 hmem
     omega
   apply of_fibers L oddPart β (replacement q) (49 / 200000)
-    (fun p hp => (hβ p hp).1) _ _ (small_fourth_budget hlo hhi N U hN hp hU) (by norm_num)
+    (fun p hp => (hβ p hp).1) _ _ (small_fourth_budget hlo hhi N U hN hp hU)
   · intro u hu
     have hge : (3931 : ℚ) ≤ u := by exact_mod_cast hUge u hu
     unfold replacement
@@ -850,10 +800,7 @@ theorem fourth_leaves {q : ℕ} (hlo : 3931 ≤ q) (N L : Finset ℕ)
     · split_ifs <;> exact div_nonneg (by norm_num) (by linarith)
   · intro u hu
     have hF (p : ℕ) (hp : p ∈ L.filter (fun p => oddPart p = u)) :
-        p.Prime ∧ (p + 1) % 3 = 2 ∧ ∃ k, 1 ≤ k ∧ p + 1 = 2 ^ k * u := by
-      obtain ⟨hpL, he⟩ := Finset.mem_filter.mp hp
-      obtain ⟨hk, hf⟩ := hfact p hpL
-      exact ⟨hLprime p hpL, (hL p hpL).2.1, _, hk, he ▸ hf⟩
+        p.Prime ∧ (p + 1) % 3 = 2 ∧ ∃ k, 1 ≤ k ∧ p + 1 = 2 ^ k * u := by grind
     unfold replacement
     split
     · refine (Finset.prod_le_prod
@@ -868,7 +815,6 @@ theorem fourth_leaves {q : ℕ} (hlo : 3931 ≤ q) (N L : Finset ℕ)
         (fun p hp => (hβ p (Finset.mem_filter.mp hp).1).2)).trans ?_
       exact fiber3 ((by decide : 3 ≤ 3931).trans (hUge u hu)) (hU3 u hu) _
         (fun p hp => (hF p hp).2)
-
 
 end Erdos1052.FourthCertificate
 
@@ -939,7 +885,7 @@ theorem masterWeighted {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Pr
     obtain ⟨hqP, hgq⟩ := Finset.mem_filter.mp hq
     by_cases h : g q = 1
     · exact (hg q).2.1 h
-    · exact absurd (hgP q hqP h) hgq
+    · grind
   have hLP : ∀ q ∈ P.filter (fun q => g q ∉ P), q ∈ P := fun q hq => (Finset.mem_filter.mp hq).1
   have hsplit := Finset.prod_filter_mul_prod_filter_not (P.filter (fun q => g q ∉ P))
     (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1) β
@@ -1035,7 +981,6 @@ theorem masterWeighted {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Pr
   rw [hEq, e2] at hC
   linarith
 
-
 end Erdos1052.WeightedFiber
 
 open scoped BigOperators
@@ -1069,10 +1014,7 @@ theorem node_out_weights {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
       1048577 / 1048576 * (β 3 * β 7 * β 31 * β 127) * (β 8191 * (32768 / 32767)) *
         ((1 + 1 / (2097 * 2100)) * (1 / (1 - 49 / 200000))) < 2 := by
   have hNb : ∀ z ∈ N, 2100 ≤ z := fun z hz => (by decide : 2100 ≤ 3151).trans (hNz z hz)
-  have hs : ∀ q ∈ P, q < 152 → q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 := by
-    intro q hq hlt
-    have hcl := hcat q hq (by omega)
-    omega
+  have hs : ∀ q ∈ P, q < 152 → q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 := by grind
   obtain ⟨S1, S5, S2, S3, S4a, S4b, S6, S7⟩ := facts hP hK E
   have h127 : 127 ∉ P := fun h => by
     have := hs 127 h (by norm_num)
@@ -1095,43 +1037,10 @@ theorem node_out_weights {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
     · exact h223
     · exact h991
     · exact h1783
-  have gap : ∀ q ∈ P, q ≠ 3 → q ≠ 5 → q ≠ 7 → q ≠ 19 → q ≠ 31 → q ≠ 223 → 920 ≤ q := by
-    intro q hq e3 e5 e7 e19 e31 e223
-    by_cases e991 : q = 991
-    · omega
-    by_cases e1783 : q = 1783
-    · omega
-    have hqA : q ∉ ({3, 5, 7, 19, 31, 223, 991, 1783} : Finset ℕ) := by
-      simp only [Finset.mem_insert, Finset.mem_singleton]
-      tauto
-    have h := S_abund hP (K_pos hN hK) hKK1 E (Finset.insert_subset hq hA)
-    rw [Finset.prod_insert hqA, Finset.prod_insert hqA] at h
-    have e1 : ∏ p ∈ ({3, 5, 7, 19, 31, 223, 991, 1783} : Finset ℕ), (p + 1) = 48711975567360 := by decide
-    have e2 : ∏ p ∈ ({3, 5, 7, 19, 31, 223, 991, 1783} : Finset ℕ), p = 24368817447555 := by decide
-    rw [e1, e2] at h
-    omega
+  have gap : ∀ q ∈ P, q ≠ 3 → q ≠ 5 → q ≠ 7 → q ≠ 19 → q ≠ 31 → q ≠ 223 → 920 ≤ q := by grind
   -- an odd prime factor r of p + 1 (p ∈ P): either r ∈ N (so r ≥ 2100) or r ∈ P
   have fac : ∀ p ∈ P, ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p + 1 →
-      2100 ≤ r ∨ (r ∉ N ∧ (r = 3 ∨ r = 5 ∨ r = 7 ∨ r = 19 ∨ r = 31 ∨ r = 223 ∨ 920 ≤ r)) := by
-    intro p hp r hr hr2 hrd
-    by_cases hrN : r ∈ N
-    · exact Or.inl (hNb r hrN)
-    · right
-      refine ⟨hrN, ?_⟩
-      have hrP := S1 r hr hr2 hrN p hp hrd
-      by_cases e3 : r = 3
-      · exact Or.inl e3
-      by_cases e5 : r = 5
-      · exact Or.inr (Or.inl e5)
-      by_cases e7 : r = 7
-      · exact Or.inr (Or.inr (Or.inl e7))
-      by_cases e19 : r = 19
-      · exact Or.inr (Or.inr (Or.inr (Or.inl e19)))
-      by_cases e31 : r = 31
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e31))))
-      by_cases e223 : r = 223
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e223)))))
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (gap r hrP e3 e5 e7 e19 e31 e223))))))
+      2100 ≤ r ∨ (r ∉ N ∧ (r = 3 ∨ r = 5 ∨ r = 7 ∨ r = 19 ∨ r = 31 ∨ r = 223 ∨ 920 ≤ r)) := by grind
   obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℚ, ∀ p : ℕ, β p =
       if p = 3 then 4 / 3 * (6 / 5 * (20 / 19 * (37658 / 37656))) else
       if p = 5 then 6 / 5 * (20 / 19 * (37658 / 37656)) else
@@ -1183,7 +1092,7 @@ theorem node_out_weights {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
     by_cases e16381 : p = 16381
     · subst e16381; rw [b16381]; norm_num
     by_cases e127 : p = 127
-    · subst e127; exact absurd hp h127
+    · grind
     rw [bd p e3 e5 e19 e7 e223 e1783 e31 e991 e8191 e16381 e127]; exact ⟨one_add_le_B (hP p hp).1.two_le, le_refl _⟩
   -- every odd prime factor of p + 1 that is not in N is at least c, and the ones in N are ≥ 2100
   have hmin2100 : ∀ p ∈ P, ∀ c : ℕ, 2100 ≤ c →
@@ -1207,15 +1116,13 @@ theorem node_out_weights {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
         (S4b 19 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp)
         (by decide : 37657 + 1 ≤ 2 * 19 * 991) (fun r hr hr2 hr19 hrd => by
           by_cases hrN : r ∈ N
-          · exact (by decide : 991 ≤ 3151).trans (hNz r hrN)
+          · grind
           have hrP := S1 r hr hr2 hrN p hp hrd
           have hrmin := hmin r hr hr2 hrN hrd
           by_contra hlt
           rcases hcat r hrP (by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> try omega
-          · have he := T31 p hp hrd
-            norm_num [he] at hd
-          · have he := T223 p hp hrd
-            norm_num [he] at hd
+          · grind
+          · grind
         ) (fun e he => (by decide : 37657 ≤ 67753).trans
           (pure_parent_19 (hP p hp).1
             (fun heq => by have hc := hcat p hp (by omega); omega)
@@ -1250,7 +1157,7 @@ theorem node_out_weights {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
         (S4b 991 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp)
         (by decide : 2029567 + 1 ≤ 2 * 991 * 1783) (fun r hr hr2 hr991 hrd => by
           by_cases hrN : r ∈ N
-          · exact (by decide : 1783 ≤ 3151).trans (hNz r hrN)
+          · grind
           have hrP := S1 r hr hr2 hrN p hp hrd
           have hrmin := hmin r hr hr2 hrN hrd
           by_contra hlt
@@ -1261,9 +1168,8 @@ theorem node_out_weights {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
     by_cases e8191 : c = 8191
     · subst e8191
       rcases T8191z (hP p hp).1 hd (hmin2100 p hp 8191 (by norm_num) hmin) with rfl | rfl | hge
-      · rw [b8191, b16381]; norm_num
-      · rw [b8191, bd 262111 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)]
-        norm_num
+      · grind
+      · grind
       · rw [b8191]
         exact step_ge (t := 524223) (by norm_num) hge (hB p hp).2 (by norm_num)
     by_cases e16381 : c = 16381
@@ -1272,10 +1178,9 @@ theorem node_out_weights {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
       rw [b16381]
       exact step_ge (t := 1048383) (by norm_num) hge (hB p hp).2 (by norm_num)
     by_cases e127 : c = 127
-    · subst e127
-      exact absurd hc h127
+    · grind
     exact absurd (bd c e3 e5 e19 e7 e223 e1783 e31 e991 e8191 e16381 e127) hne
-  · rw [b3, b7, b31, b127]; norm_num
+  · grind
   · rw [b8191]; norm_num
   · rw [b3, b7, b31, b127, b8191]; norm_num
 
@@ -1356,7 +1261,6 @@ theorem node_out_fourth {m K K' q : ℕ} {N P : Finset ℕ}
       (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
         (capped_le β 8191) (by norm_num)) hbase) (by norm_num)) hfin
 
-
 end Erdos1052.WeightedFiber
 
 open scoped BigOperators
@@ -1385,13 +1289,11 @@ theorem fourth_interval {q : ℕ} (hq : 7 ≤ q)
   have hcap' := mul_le_mul_of_nonneg_right hcap hden.le
   rw [mul_assoc, div_mul_cancel₀ _ hden.ne'] at hcap'
   have hfloor' := mul_lt_mul_of_pos_right hfloor h0
-  have hm : (1 + 5 / (q : ℚ)) * (q : ℚ) = (q : ℚ) + 5 := by
-    rw [add_mul, one_mul, div_mul_cancel₀ _ h0.ne']
+  have hm : (1 + 5 / (q : ℚ)) * (q : ℚ) = (q : ℚ) + 5 := by grind
   have hr : (1 + 5 / (65537 : ℚ)) * (1 + 5 / (414721 : ℚ)) *
       (1 + 5 / (44479210368001 : ℚ)) * (1 + 5 / (q : ℚ)) * (q : ℚ) =
       (1 + 5 / (65537 : ℚ)) * (1 + 5 / (414721 : ℚ)) *
-      (1 + 5 / (44479210368001 : ℚ)) * ((q : ℚ) + 5) := by
-    rw [mul_assoc, hm]
+      (1 + 5 / (44479210368001 : ℚ)) * ((q : ℚ) + 5) := by grind
   rw [hr] at hfloor'
   norm_num at hcap' hfloor'
   have hlow : (3930 : ℚ) < q := by linarith
@@ -1440,21 +1342,9 @@ theorem four_impossible_of_not_simple
   have T5 : ∀ p ∈ P, 5 ∣ p + 1 → p = 19 := fun p hp hd =>
     S2 5 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 19 m19 hd (by norm_num)
   have hcat : ∀ q ∈ P, q < 1899 →
-      q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783 := by
-    intro q hq hlt
-    obtain ⟨hqp, hq2, hqn, _⟩ := (hmem q).mp hq
-    exact (hsmall q hqp hqn hlt).resolve_left hq2
-  have n607 : 607 ∉ P := by
-    intro hx
-    obtain ⟨hp, _, hd, _⟩ := (hmem 607).mp hx
-    have hc := hsmall 607 hp hd (by norm_num)
-    norm_num at hc
-  have n7927 : 7927 ∉ P := by
-    intro hp
-    have hx := (hmem 7927).mp hp
-    rcases hout with hn | hn
-    · exact hn hx.2.2.1
-    · exact hx.2.2.2 hn
+      q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783 := by grind
+  have n607 : 607 ∉ P := by grind
+  have n7927 : 7927 ∉ P := by grind
   have h61 : ¬ 61 ∣ n := by
     intro h61
     have hh := hsmall 61 (by norm_num) h61 (by decide)
@@ -1497,7 +1387,6 @@ theorem four_impossible_of_not_simple
     hK hKr hKK1 E ((by decide : 20 ≤ 48).trans hm) T3 T5 hcat
     m3 m5 m7 m19 m31 m223 m991 m1783 n607 n7927
 
-
 end Erdos1052.TerminalBounds
 
 namespace Erdos1052.HigherCertificate
@@ -1533,11 +1422,9 @@ def maxScore (pairs : List (ℕ × ℕ)) : ℕ → ℕ → ℕ
     pairs.foldl (fun best (c,w) =>
       if c ≤ rem then max best (w + maxScore pairs n (rem - c)) else best) (tail rem (n + 1))
 
-set_option maxRecDepth 100000 in
 theorem maxScore5 : maxScore pairs5 2 220732 + 4106 = 255776 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem maxScore6 : maxScore pairs6 3 194240 + 4106 = 244200 := by
   decide +kernel
 
@@ -1554,10 +1441,7 @@ theorem fold_bound {values : List (ℕ × ℕ)} {cap b : ℕ} (gain : ℕ → �
   | nil => exact le_rfl
   | cons x xs ih =>
     simp only [List.foldl_cons]
-    have h : b ≤ if x.1 ≤ cap then max b (gain x.1 x.2) else b := by
-      split_ifs
-      · exact le_max_left _ _
-      · exact le_rfl
+    have h : b ≤ if x.1 ≤ cap then max b (gain x.1 x.2) else b := by grind
     exact h.trans ih
 
 theorem fold_bound_of_mem {values : List (ℕ × ℕ)} {cap b c w : ℕ}
@@ -1570,8 +1454,7 @@ theorem fold_bound_of_mem {values : List (ℕ × ℕ)} {cap b c w : ℕ}
     rcases List.mem_cons.mp hm with rfl | hx
     · simp only [List.foldl_cons, if_pos hc]
       exact (le_max_right _ _).trans (fold_bound gain)
-    · simp only [List.foldl_cons]
-      exact ih hx
+    · grind
 
 theorem tail_first (n : ℕ) :
     (n : ℚ) * (4 * scale) / 89996 ≤ ((n * (4 * scale) + 89995) / 89996 : ℕ) := by
@@ -1620,8 +1503,7 @@ theorem optimize (pairs : List (ℕ × ℕ)) (C W : ℕ → ℚ) (A : Finset ℕ
       refine le_trans ?_ (show (tail rem (n+1) : ℚ) ≤ _ by exact_mod_cast ht)
       rw [tail, Nat.cast_min]
       apply le_min
-      · have hh : (∑ a ∈ A, W a) ≤ ((n+1 : ℕ) : ℚ) * (4 * scale) / 89996 := by
-          simpa only [div_eq_mul_inv, mul_assoc] using hfirst
+      · have hh : (∑ a ∈ A, W a) ≤ ((n+1 : ℕ) : ℚ) * (4 * scale) / 89996 := by grind
         exact hh.trans (tail_first (n+1))
       · have hh : 120000 / 89996 * ((rem : ℚ) + (n+1 : ℕ)) ≤
             ((120000 * (rem + (n+1)) + 89995) / 89996 : ℕ) := by
@@ -1639,18 +1521,14 @@ theorem optimize (pairs : List (ℕ × ℕ)) (C W : ℕ → ℚ) (A : Finset ℕ
       have hRem : ∑ x ∈ A.erase a, C x < ((rem - c : ℕ) : ℚ) + 1 := by
         rw [Nat.cast_sub hcr]
         linarith
-      have hCard : (A.erase a).card = n := by
-        rw [Finset.card_erase_of_mem ha, hcard]
-        omega
+      have hCard : (A.erase a).card = n := by grind
       have hsmall := ih (A.erase a) (rem-c) hCard hRem
         (fun x hx => hpoint x (Finset.mem_of_mem_erase hx))
       have hW := Finset.sum_erase_add A W ha
-      have hgain : ∑ x ∈ A, W x ≤ (w : ℚ) + maxScore pairs n (rem - c) := by
-        linarith
+      have hgain : ∑ x ∈ A, W x ≤ (w : ℚ) + maxScore pairs n (rem - c) := by grind
       refine hgain.trans ?_
       exact_mod_cast (fold_bound_of_mem (b := tail rem (n+1))
         (fun c w => w + maxScore pairs n (rem-c)) hm hcr)
-
 
 end Erdos1052.HigherCertificate
 
@@ -1669,7 +1547,7 @@ theorem le_divUp_mul (n d : ℕ) (hd : 0 < d) : n ≤ divUp n d * d := by
   rw [Nat.mul_comm] at h1
   omega
 
-theorem le_divUp (n d : ℕ) (hd : 0 < d) : (n : ℚ) / d ≤ divUp n d := by
+theorem le_divUp (n d : ℕ) (hd : 0 < d := by omega) : (n : ℚ) / d ≤ divUp n d := by
   apply (div_le_iff₀ (by exact_mod_cast hd)).mpr
   exact_mod_cast le_divUp_mul n d hd
 
@@ -1695,7 +1573,7 @@ def roundedLeaf (u : ℕ) : ℕ :=
 
 theorem generic_round {p : ℕ} (hp : 2 ≤ p) :
     (precision : ℚ) * generic p ≤ roundedGeneric p := by
-  have hdiv := le_divUp (2 * precision) (p-1) (by omega)
+  have hdiv := le_divUp (2 * precision) (p-1)
   have hq : (2 : ℚ) ≤ p := by exact_mod_cast hp
   have he : (precision : ℚ) * generic p = precision + (2 * (precision : ℚ)) / ((p : ℚ) - 1) := by
     unfold generic
@@ -1717,7 +1595,7 @@ theorem fold_max_round (l : List ℕ) (f : ℕ → ℚ) (g : ℕ → ℕ) (a : �
     apply ih
     · rw [Nat.cast_max, mul_max_of_nonneg _ _ (by positivity)]
       exact max_le_max hab (hf p (by simp))
-    · exact fun q hq => hf q (List.mem_cons_of_mem _ hq)
+    · grind
 
 theorem rounded_path (d : ℕ) {p : ℕ} (hp : 2 ≤ p) :
     (precision : ℚ) * pathWeight d p ≤ roundedPath d p := by
@@ -1735,18 +1613,15 @@ theorem rounded_path (d : ℕ) {p : ℕ} (hp : 2 ≤ p) :
         have hh := Nat.mul_le_mul_right p (Nat.pow_le_pow_right (by decide : 0 < 2) hj')
         exact ih (by omega))
     have hq : (0 : ℚ) < p := by exact_mod_cast (show 0 < p by omega)
-    have hdiv := le_divUp ((p+1)*B) p (by omega)
+    have hdiv := le_divUp ((p+1)*B) p
     push_cast at hdiv
-    have he : 1 + 1 / (p : ℚ) = ((p : ℚ) + 1) / p := by
-      field_simp
+    have he : 1 + 1 / (p : ℚ) = ((p : ℚ) + 1) / p := by grind
     rw [he]
     calc
       _ = (((p : ℚ) + 1) / p) * ((precision : ℚ) * A) := by ring
       _ ≤ (((p : ℚ) + 1) / p) * (B : ℚ) :=
         mul_le_mul_of_nonneg_left hB (by positivity)
-      _ ≤ _ := by
-        rw [div_mul_eq_mul_div]
-        exact hdiv
+      _ ≤ _ := by grind
 
 theorem rounded_product_aux (L : List ℕ) (f : ℕ → ℚ) (g : ℕ → ℕ) (a : ℚ) (b : ℕ)
     (ha : 0 ≤ a) (hab : (precision : ℚ) * a ≤ b)
@@ -1785,9 +1660,7 @@ theorem rounded_leaf {u : ℕ} (hu : 2 ≤ u) :
     have h := rounded_product_aux L (pathWeight 2) (roundedPath 2) 1 precision
       zero_le_one (by simp) (fun p hp => by
         obtain ⟨j, hj, rfl⟩ := List.mem_map.mp (List.mem_filter.mp hp).1
-        have hj' : 1 ≤ j := by
-          dsimp [powers] at hj
-          split_ifs at hj <;> simp at hj <;> omega
+        have hj' : 1 ≤ j := by grind
         have hh := Nat.mul_le_mul_right u (Nat.pow_le_pow_right (by decide : 0 < 2) hj')
         have hp : 2 ≤ 2 ^ j * u - 1 := by omega
         have hn := (PathEnvelope.weight_bounds child_size cutoff_size 2 hp).1
@@ -1795,7 +1668,7 @@ theorem rounded_leaf {u : ℕ} (hu : 2 ≤ u) :
         exact ⟨(by positivity : (0 : ℚ) ≤ 1 + 1 / ((2 ^ j * u - 1 : ℕ) : ℚ)).trans hn,
           rounded_path 2 hp⟩)
     simpa [A, B, roundedProduct] using h
-  have hdiv := le_divUp (3 * cutoff * B) (3 * cutoff - 8) (by omega)
+  have hdiv := le_divUp (3 * cutoff * B) (3 * cutoff - 8)
   push_cast [Nat.cast_sub (by omega : 8 ≤ 3 * cutoff)] at hdiv
   have hM : (precision : ℚ) * A * (3 * (cutoff : ℚ) / (3 * (cutoff : ℚ) - 8)) ≤
       divUp (3 * cutoff * B) (3 * cutoff - 8) := by
@@ -1806,7 +1679,6 @@ theorem rounded_leaf {u : ℕ} (hu : 2 ≤ u) :
       ((divUp (3 * cutoff * B) (3 * cutoff - 8) - precision : ℕ) : ℚ) + precision := by
     exact_mod_cast hsub
   linarith
-
 
 end Erdos1052.HigherCertificate
 
@@ -1826,17 +1698,15 @@ def roundedChunk (pairs : List (ℕ × ℕ)) (k first block : ℕ) : Bool :=
 
 theorem of_rounded_chunk {pairs : List (ℕ × ℕ)} {k first blocks p : ℕ}
     (hchunks : ∀ j < blocks, roundedChunk pairs k first j = true)
-    (hp2 : 2 ≤ p) (hfirst : first ≤ p) (hlast : p < first + 64 * blocks)
-    (hodd : p % 2 = 1) (hbase : first % 2 = 1) (hhi : p < 30000)
-    (htrial : passesTrial p = true) :
+    (hp2 : 2 ≤ p)
+    (hodd : p % 2 = 1) (hhi : p < 30000)
+    (htrial : passesTrial p = true) (hfirst : first ≤ p := by omega) (hlast : p < first + 64 * blocks := by omega) (hbase : first % 2 = 1 := by decide) :
     ∃ pair ∈ pairs, pair.1 * (p - k - 2) ≤ scale ∧
       leafIncrement p ≤ (pair.2 : ℚ) / scale := by
   let i := (p - first) / 2
   let j := i / 32
   let s := i % 32
-  have hp : p = first + 2 * (32 * j + s) := by
-    dsimp [i, j, s]
-    omega
+  have hp : p = first + 2 * (32 * j + s) := by grind
   have hj : j < blocks := by dsimp [i, j]; omega
   have hs : s < 32 := Nat.mod_lt _ (by decide)
   have hh := List.all_eq_true.mp (hchunks j hj) s (List.mem_range.mpr hs)
@@ -1957,7 +1827,6 @@ theorem cost_caps {k : ℕ} (hk : k = 5 ∨ k = 6) (S : Finset ℕ) (hfixed : fi
     refine hh.trans ?_
     rcases hk with rfl | rfl <;> norm_num at h ⊢ <;> linarith
 
-
 end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
@@ -1988,8 +1857,7 @@ theorem composites_small (S : Finset ℕ) (hmin : ∀ p ∈ S, 4538 ≤ p)
   rw [hfac] at hP
   have hXX : X * X ≤ (1 / 4000 : ℚ) * (1 / 4000) :=
     mul_le_mul hsum hsum hX (by norm_num)
-  have he : (1-X) * (P - 1 - X) ≤ (1-X) * (1 / (4000 * 3999) : ℚ) := by
-    nlinarith [mul_le_mul_of_nonneg_left hsum (show (0 : ℚ) ≤ 1 / (4000 * 3999) by norm_num)]
+  have he : (1-X) * (P - 1 - X) ≤ (1-X) * (1 / (4000 * 3999) : ℚ) := by grind
   have hPX := le_of_mul_le_mul_left he (show 0 < 1-X by linarith)
   have hsub : X - Y ≤ X / 4538 := by
     dsimp [X, Y]
@@ -1998,16 +1866,12 @@ theorem composites_small (S : Finset ℕ) (hmin : ∀ p ∈ S, 4538 ≤ p)
     intro p hp
     have hq : (p : ℚ) ≠ 0 := by linarith [hpos p hp]
     have hd : (p : ℚ) - 1 ≠ 0 := by linarith [hpos p hp]
-    have ee : x p - 1 / (p : ℚ) = x p * (1 / (p : ℚ)) := by
-      dsimp [x]
-      field_simp
-      ring
+    have ee : x p - 1 / (p : ℚ) = x p * (1 / (p : ℚ)) := by grind
     rw [ee]
     exact mul_le_mul_of_nonneg_left (one_div_le_one_div_of_le (by norm_num) (hpos p hp)) (hn p hp)
   have hsub' : X - Y ≤ (1 / 4000 : ℚ) / 4538 :=
     hsub.trans (div_le_div_of_nonneg_right hsum (by norm_num))
   linarith
-
 
 end Erdos1052.HigherCertificate
 
@@ -2167,7 +2031,6 @@ theorem budget (k rem extra bound low : ℕ) (pairs : List (ℕ × ℕ)) (S U : 
   norm_num [scale] at hweights hcomp hf hrem ⊢
   linarith
 
-
 end Erdos1052.HigherCertificate
 
 open scoped BigOperators
@@ -2189,10 +2052,10 @@ theorem small_mersenne_tail {q k : ℕ} (hp : q.Prime) (hk : q + 1 = 2 ^ k)
     norm_num at hh
     omega
   interval_cases k <;> norm_num at hk
-  · exact Or.inl (by omega)
+  · grind
   · have he : q = 262143 := by omega
     norm_num [he] at hp
-  · exact Or.inr (by omega)
+  · grind
   · have he : q = 1048575 := by omega
     norm_num [he] at hp
   · have he : q = 2097151 := by omega
@@ -2248,7 +2111,6 @@ theorem mersenne_tail_budget (L : Finset ℕ) (hP : ∀ q ∈ L, q.Prime)
   exact mul_le_mul hprodS hprodT
     (Finset.prod_nonneg fun q hq => zero_le_one.trans
       (hB q (by have := hmin q (Finset.mem_filter.mp hq).1; omega))) (by norm_num)
-
 
 end Erdos1052.WeightedFiber
 
@@ -2497,7 +2359,6 @@ theorem masterWeightedSharper {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ 
   rw [hEq, e2] at hC
   linarith
 
-
 end Erdos1052.WeightedFiber
 
 open scoped BigOperators
@@ -2531,10 +2392,7 @@ theorem node_out_weights_sharper {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p �
       1048577 / 1048576 * (β 3 * β 7 * β 31 * β 127) * (β 8191 * sharperMersenneFactor) *
         ((1 + 1 / (2097 * 2100)) * (1 / (1 - 257 / 1000000))) < 2 := by
   have hNb : ∀ z ∈ N, 2100 ≤ z := fun z hz => (by decide : 2100 ≤ 3151).trans (hNz z hz)
-  have hs : ∀ q ∈ P, q < 152 → q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 := by
-    intro q hq hlt
-    have hcl := hcat q hq (by omega)
-    omega
+  have hs : ∀ q ∈ P, q < 152 → q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 := by grind
   obtain ⟨S1, S5, S2, S3, S4a, S4b, S6, S7⟩ := facts hP hK E
   have h127 : 127 ∉ P := fun h => by
     have := hs 127 h (by norm_num)
@@ -2577,22 +2435,22 @@ theorem node_out_weights_sharper {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p �
       2100 ≤ r ∨ (r ∉ N ∧ (r = 3 ∨ r = 5 ∨ r = 7 ∨ r = 19 ∨ r = 31 ∨ r = 223 ∨ 920 ≤ r)) := by
     intro p hp r hr hr2 hrd
     by_cases hrN : r ∈ N
-    · exact Or.inl (hNb r hrN)
+    · grind
     · right
       refine ⟨hrN, ?_⟩
       have hrP := S1 r hr hr2 hrN p hp hrd
       by_cases e3 : r = 3
       · exact Or.inl e3
       by_cases e5 : r = 5
-      · exact Or.inr (Or.inl e5)
+      · grind
       by_cases e7 : r = 7
-      · exact Or.inr (Or.inr (Or.inl e7))
+      · grind
       by_cases e19 : r = 19
-      · exact Or.inr (Or.inr (Or.inr (Or.inl e19)))
+      · grind
       by_cases e31 : r = 31
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e31))))
+      · grind
       by_cases e223 : r = 223
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e223)))))
+      · grind
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (gap r hrP e3 e5 e7 e19 e31 e223))))))
   obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℚ, ∀ p : ℕ, β p =
       if p = 3 then 4 / 3 * (6 / 5 * (20 / 19 * (37658 / 37656))) else
@@ -2787,7 +2645,7 @@ theorem higher_leaves (N L : Finset ℕ)
     have hs := hNge 3 hmem
     omega
   apply of_fibers L oddPart β (weight N) (257 / 1000000)
-    (fun p hp => (hβ p hp).1) _ _ (hbudget U hU) (by norm_num)
+    (fun p hp => (hβ p hp).1) _ _ (hbudget U hU)
   · intro u hu
     exact weight_nonneg N (hUge u hu) (hU3 u hu)
   · intro u hu
@@ -2810,7 +2668,6 @@ theorem higher_leaves (N L : Finset ℕ)
         (fun p hp => (hβ p (Finset.mem_filter.mp hp).1).2)).trans ?_
       exact fiber3 ((by decide : 3 ≤ 4538).trans (hUge u hu)) (hU3 u hu) _
         (fun p hp => (hF p hp).2)
-
 
 end Erdos1052.HigherCertificate
 
@@ -2888,7 +2745,6 @@ theorem node_out_higher {m K K' : ℕ} {N P : Finset ℕ}
       (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
         (capped_le β 8191) (by norm_num [sharperMersenneFactor])) hbase) (by norm_num)) hfin
 
-
 end Erdos1052.WeightedFiber
 
 open scoped BigOperators
@@ -2924,7 +2780,6 @@ theorem support_budget (S U : Finset ℕ) (hfixed : fixed ⊆ S)
       (by decide) (by rw [maxScore6]; decide) hU
     norm_num [scale] at hh ⊢
     exact hh
-
 
 end Erdos1052.HigherCertificate
 
@@ -3042,13 +2897,10 @@ theorem higher_impossible_of_not_simple
   exact support_budget S U hfixed hk hmin hlower hcost hsum (fun p hp => (hNS p hp).1)
     hcover5 hcover6 hU
 
-
 end Erdos1052.TerminalBounds
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_0 (j : ℕ) (hlo : 0 ≤ j) (hhi : j < 24) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3057,8 +2909,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_24 (j : ℕ) (hlo : 24 ≤ j) (hhi : j < 48) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3067,8 +2917,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_48 (j : ℕ) (hlo : 48 ≤ j) (hhi : j < 72) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3077,8 +2925,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_72 (j : ℕ) (hlo : 72 ≤ j) (hhi : j < 96) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3087,8 +2933,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_96 (j : ℕ) (hlo : 96 ≤ j) (hhi : j < 120) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3097,8 +2941,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_120 (j : ℕ) (hlo : 120 ≤ j) (hhi : j < 144) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3107,8 +2949,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_144 (j : ℕ) (hlo : 144 ≤ j) (hhi : j < 168) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3117,8 +2957,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_168 (j : ℕ) (hlo : 168 ≤ j) (hhi : j < 192) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3127,8 +2965,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_192 (j : ℕ) (hlo : 192 ≤ j) (hhi : j < 216) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3137,8 +2973,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_216 (j : ℕ) (hlo : 216 ≤ j) (hhi : j < 240) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3147,8 +2981,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_240 (j : ℕ) (hlo : 240 ≤ j) (hhi : j < 264) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3157,8 +2989,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_264 (j : ℕ) (hlo : 264 ≤ j) (hhi : j < 288) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3167,8 +2997,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_288 (j : ℕ) (hlo : 288 ≤ j) (hhi : j < 312) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3177,8 +3005,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_312 (j : ℕ) (hlo : 312 ≤ j) (hhi : j < 336) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3187,8 +3013,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_336 (j : ℕ) (hlo : 336 ≤ j) (hhi : j < 360) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3197,8 +3021,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_360 (j : ℕ) (hlo : 360 ≤ j) (hhi : j < 384) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3207,8 +3029,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block5_384 (j : ℕ) (hlo : 384 ≤ j) (hhi : j < 398) :
     roundedChunk pairs5 5 4539 j = true := by
   interval_cases j <;> decide +kernel
@@ -3217,8 +3037,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_0 (j : ℕ) (hlo : 0 ≤ j) (hhi : j < 24) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3227,8 +3045,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_24 (j : ℕ) (hlo : 24 ≤ j) (hhi : j < 48) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3237,8 +3053,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_48 (j : ℕ) (hlo : 48 ≤ j) (hhi : j < 72) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3247,8 +3061,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_72 (j : ℕ) (hlo : 72 ≤ j) (hhi : j < 96) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3257,8 +3069,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_96 (j : ℕ) (hlo : 96 ≤ j) (hhi : j < 120) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3267,8 +3077,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_120 (j : ℕ) (hlo : 120 ≤ j) (hhi : j < 144) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3277,8 +3085,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_144 (j : ℕ) (hlo : 144 ≤ j) (hhi : j < 168) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3287,8 +3093,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_168 (j : ℕ) (hlo : 168 ≤ j) (hhi : j < 192) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3297,8 +3101,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_192 (j : ℕ) (hlo : 192 ≤ j) (hhi : j < 216) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3307,8 +3109,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_216 (j : ℕ) (hlo : 216 ≤ j) (hhi : j < 240) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3317,8 +3117,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_240 (j : ℕ) (hlo : 240 ≤ j) (hhi : j < 264) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3327,8 +3125,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_264 (j : ℕ) (hlo : 264 ≤ j) (hhi : j < 288) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3337,8 +3133,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_288 (j : ℕ) (hlo : 288 ≤ j) (hhi : j < 312) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3347,8 +3141,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_312 (j : ℕ) (hlo : 312 ≤ j) (hhi : j < 336) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3357,8 +3149,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_336 (j : ℕ) (hlo : 336 ≤ j) (hhi : j < 360) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3367,8 +3157,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_360 (j : ℕ) (hlo : 360 ≤ j) (hhi : j < 384) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3377,8 +3165,6 @@ end Erdos1052.HigherCertificate
 
 namespace Erdos1052.HigherCertificate
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 3000000 in
 theorem block6_384 (j : ℕ) (hlo : 384 ≤ j) (hhi : j < 389) :
     roundedChunk pairs6 6 5157 j = true := by
   interval_cases j <;> decide +kernel
@@ -3432,8 +3218,8 @@ theorem covered_prime5 (p : ℕ) (hlo : 4538 ≤ p) (hhi : p < 30000)
     rcases hp.eq_two_or_odd with h | h
     · omega
     · exact h
-  exact of_rounded_chunk screen5 hp.two_le (by omega) (by omega) hodd (by decide) hhi
-    (trial_of_prime hp (by omega))
+  exact of_rounded_chunk screen5 hp.two_le hodd hhi
+    (trial_of_prime hp)
 
 theorem screen6 (j : ℕ) (hj : j < 389) :
     roundedChunk pairs6 6 5157 j = true := by
@@ -3478,8 +3264,8 @@ theorem covered_prime6 (p : ℕ) (hlo : 5157 ≤ p) (hhi : p < 30000)
     rcases hp.eq_two_or_odd with h | h
     · omega
     · exact h
-  exact of_rounded_chunk screen6 hp.two_le (by omega) (by omega) hodd (by decide) hhi
-    (trial_of_prime hp (by omega))
+  exact of_rounded_chunk screen6 hp.two_le hodd hhi
+    (trial_of_prime hp)
 
 end Erdos1052.HigherCertificate
 

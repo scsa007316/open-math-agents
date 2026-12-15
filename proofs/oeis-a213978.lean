@@ -70,9 +70,6 @@ lemma mem_goodWords {n : ℕ} {w : Word n} : w ∈ goodWords n ↔ Good w := by
   classical
   simp [goodWords]
 
-lemma prefixCount_zero {n : ℕ} (w : Word n) (r : Fin 4) : prefixCount w r 0 = 0 := by
-  simp [prefixCount]
-
 lemma prefixCount_mono {n : ℕ} (w : Word n) (r : Fin 4) {s t : ℕ} (h : s ≤ t) :
     prefixCount w r s ≤ prefixCount w r t := by
   apply Finset.card_le_card
@@ -83,14 +80,6 @@ lemma prefixCount_mono {n : ℕ} (w : Word n) (r : Fin 4) {s t : ℕ} (h : s ≤
 lemma prefixCount_total {n : ℕ} (w : Word n) (r : Fin 4) :
     prefixCount w r (4 * n) = (Finset.univ.filter fun j => w j = r).card := by
   simp [prefixCount]
-
-lemma prefixCount_le_total {n : ℕ} (w : Word n) (r : Fin 4) (t : ℕ) :
-    prefixCount w r t ≤ prefixCount w r (4 * n) := by
-  rw [prefixCount_total]
-  apply Finset.card_le_card
-  intro j hj
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-  exact hj.2
 
 lemma shapeBallot_of_ordered {n : ℕ} {w : Word n}
     (h : ∀ t (r s : Fin 4), r ≤ s → prefixCount w s t ≤ prefixCount w r t) :
@@ -155,10 +144,6 @@ lemma cellEquiv_lt_iff (n : ℕ) (r s : Fin 4) (c d : Fin n) :
   fin_cases r <;> fin_cases s <;>
     simp [cellEquiv, cellMap, RowLe, Prod.lt_iff, Prod.le_def] <;> omega
 
-lemma card_cells (n : ℕ) : Nat.card (Cell n) = 4 * n := by
-  rw [← Nat.card_congr (cellEquiv n)]
-  simp
-
 end OEISA213978Proof
 
 end
@@ -175,9 +160,7 @@ lemma prefixCount_strict {n : ℕ} (w : Word n) (r : Fin 4) {i j : ℕ}
   apply Finset.card_lt_card
   apply (Finset.ssubset_iff_of_subset ?_).mpr
   · refine ⟨⟨i, hi⟩, ?_, ?_⟩ <;> simp [hw, hij]
-  · intro k hk
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-    exact ⟨lt_trans hk.1 hij, hk.2⟩
+  · grind
 
 lemma prefixCount_self_lt {n : ℕ} (w : Word n) (hw : Balanced w) (i : Fin (4 * n)) :
     prefixCount w (w i) i.val < n := by
@@ -315,7 +298,7 @@ lemma equivWord_prefix_le {n : ℕ} (e : (Fin 4 × Fin n) ≃ Fin (4 * n))
     have hs : (s, (e.symm i).2) = e.symm i := Prod.ext hi.2.symm rfl
     have he : e (s, (e.symm i).2) = i := by rw [hs, e.apply_symm_apply]
     refine ⟨lt_of_le_of_lt ?_ hi.1, ?_⟩
-    · simpa only [he] using (show (e (r, (e.symm i).2)).val ≤ (e (s, (e.symm i).2)).val from h _)
+    · grind
     · simp [equivWord]
   · intro i hi j hj he
     have hi : i.val < t ∧ equivWord e i = s := (Finset.mem_filter.mp hi).2
@@ -370,9 +353,6 @@ noncomputable def tableauRows {n : ℕ} (T : Tableau n) :
     (Fin 4 × Fin n) ≃ Fin (4 * n) :=
   (cellEquiv n).trans (Equiv.ofBijective T.val T.property.1)
 
-lemma tableauRows_apply {n : ℕ} (T : Tableau n) (r : Fin 4) (c : Fin n) :
-    tableauRows T (r,c) = T.val (cellEquiv n (r,c)) := rfl
-
 lemma tableauRows_strictMono {n : ℕ} (T : Tableau n) (r : Fin 4) :
     StrictMono (fun c => tableauRows T (r,c)) := by
   intro c d hcd
@@ -388,10 +368,7 @@ lemma tableauRows_cross {n : ℕ} (T : Tableau n) {r s : Fin 4}
 noncomputable def tableauWord {n : ℕ} (T : Tableau n) : Word n := equivWord (tableauRows T)
 
 lemma tableauWord_good {n : ℕ} (T : Tableau n) : Good (tableauWord T) := by
-  apply equivWord_good
-  · exact tableauRows_cross T (by simp [RowLe]) (by decide)
-  · exact tableauRows_cross T (by simp [RowLe]) (by decide)
-  · exact tableauRows_cross T (by simp [RowLe]) (by decide)
+  apply equivWord_good <;> exact tableauRows_cross T (by simp [RowLe]) (by decide)
 
 lemma tableauWord_injective (n : ℕ) : Function.Injective (@tableauWord n) := by
   intro T U h
@@ -464,10 +441,6 @@ lemma goodWords_card_eq_a (n : ℕ) :
       (fun T : Tableau n => (⟨tableauWord T, tableauWord_good T⟩ : GoodWord n))
       (fun T U h => tableauWord_injective n (congrArg Subtype.val h))
 
-lemma a_le_pow (n : ℕ) : OMA.S_oeis_a213978.a n ≤ 4 ^ (4 * n) := by
-  have h := Nat.card_le_card_of_injective (@tableauWord n) (tableauWord_injective n)
-  simpa [OMA.S_oeis_a213978.a, Tableau, Word, Nat.card_fun] using h
-
 end OEISA213978Proof
 
 end
@@ -517,19 +490,8 @@ lemma listOrdered_append_replicate {l : List (Fin 4)}
     rw [List.take_append, List.take_of_length_le hq', List.take_replicate]
     simp only [List.count_append, List.count_replicate, beq_iff_eq]
     by_cases hjr : r = j
-    · subst j
-      by_cases hir : r = i
-      · subst i
-        simp
-      · have hi := hbefore i (lt_of_le_of_ne hij (Ne.symm hir))
-        simp only [ite_true, hir, ite_false]
-        omega
-    · by_cases hir : r = i
-      · subst i
-        simp only [hjr, ite_false, ite_true]
-        omega
-      · simp only [hjr, hir, ite_false]
-        exact hj
+    · grind
+    · grind
 
 def buffer (b : ℕ) : List (Fin 4) :=
   List.replicate (3 * b) 0 ++ List.replicate (2 * b) 1 ++ List.replicate b 2
@@ -566,20 +528,14 @@ lemma append_blocks_properties (b : ℕ) (l : List (Fin 4))
   | cons v vs ih =>
     have hv : ∀ r : Fin 4, v.count r = b := hb v (by simp)
     have ho := listOrdered_append_bounded hl hg (fun r => le_of_eq (hv r))
-    have hg' : ∀ r s : Fin 4, r < s → (l ++ v).count s + b ≤ (l ++ v).count r := by
-      intro r s hrs
-      simp only [List.count_append, hv]
-      have := hg r s hrs
-      omega
+    have hg' : ∀ r s : Fin 4, r < s → (l ++ v).count s + b ≤ (l ++ v).count r := by grind
     obtain ⟨h1,h2,h3⟩ := ih (l ++ v) ho hg' (by
       intro w hw r
       exact hb w (by simp [hw]) r)
     refine ⟨?_, ?_, ?_⟩
-    · simpa [List.flatten_cons, List.append_assoc] using h1
-    · simpa [List.flatten_cons, List.append_assoc] using h2
-    · intro r
-      simpa [List.flatten_cons, List.append_assoc, List.count_append, hv,
-        Nat.add_mul, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h3 r
+    · grind
+    · grind
+    · grind
 
 def complete (n : ℕ) (l : List (Fin 4)) : List (Fin 4) :=
   l ++ List.replicate (n - l.count 0) 0 ++ List.replicate (n - l.count 1) 1 ++
@@ -820,15 +776,10 @@ lemma entropy_bound_of_choose (b m : ℕ)
     congr 1
     omega
   rw [he] at hprod
-  have hpoly : (4 * b + 1) * (2 * b + 1) ^ 2 ≤ (4 * b + 1) ^ 4 := by
-    calc
-      (4 * b + 1) * (2 * b + 1) ^ 2 ≤ (4 * b + 1) * (4 * b + 1) ^ 2 := by gcongr; omega
-      _ = (4 * b + 1) ^ 3 := by ring
-      _ ≤ (4 * b + 1) ^ 4 := Nat.pow_le_pow_right (by omega) (by norm_num)
+  have hpoly : (4 * b + 1) * (2 * b + 1) ^ 2 ≤ (4 * b + 1) ^ 4 := by grind
   calc
     256 ^ b ≤ ((4 * b + 1) * (2 * b + 1) ^ 2) *
-        ((4 * b).choose (2 * b) * ((2 * b).choose b) ^ 2) := by
-      convert hprod using 1; ring
+        ((4 * b).choose (2 * b) * ((2 * b).choose b) ^ 2) := by grind
     _ ≤ (4 * b + 1) ^ 4 * m := Nat.mul_le_mul hpoly h
 
 end OEISA213978Proof
@@ -907,15 +858,9 @@ lemma splitWord_balanced {b : ℕ} (d : SplitData b) : Balanced (splitWord d) :=
   intro r
   rw [prefixCount_total]
   fin_cases r
-  · change (Finset.univ.filter fun i => splitWord d i = 0).card = b
-    rw [hf.1]
-    exact ha
-  · change (Finset.univ.filter fun i => splitWord d i = 1).card = b
-    rw [hf.2.1, Finset.card_sdiff_of_subset hs.1, d.1.property, ha]
-    omega
-  · change (Finset.univ.filter fun i => splitWord d i = 2).card = b
-    rw [hf.2.2.1]
-    exact hb
+  · grind
+  · grind
+  · grind
   · change (Finset.univ.filter fun i => splitWord d i = 3).card = b
     rw [hf.2.2.2, Finset.card_sdiff_of_subset hs.2, Finset.card_compl, Fintype.card_fin,
       d.1.property, hb]

@@ -1,4 +1,6 @@
 import FormalConjectures.ErdosProblems.«751»
+set_option maxHeartbeats 50000000 in
+section
 
 /-
 The core of this file (namespace E751P) is adapted from the formalization of the Bondy-Vince
@@ -104,7 +106,6 @@ theorem bridgeSet_subset_compl_vSet
     exact SimpleGraph.ComponentCompl.notMem_of_mem
       (G := G) (K := C.vSet (G := G)) (C := K) (c := v) hvK
   simpa [Set.mem_compl_iff] using hnot
-
 
 /-- Internal vertices of a bridge as a finset. -/
 noncomputable def internalFinset (C : Cycle (G := G)) (K : Bridge (G := G) C) : Finset V := by
@@ -313,8 +314,7 @@ theorem exists_path_in_bridge
   -- reachable in the induced complement graph
   have hcomp :
       (G.componentComplMk (K := C.vSet (G := G)) huK) =
-        (G.componentComplMk (K := C.vSet (G := G)) hvK) := by
-    simp [hcompu, hcompv]
+        (G.componentComplMk (K := C.vSet (G := G)) hvK) := by grind
   have hreach :
       (G.induce (C.vSet (G := G))ᶜ).Reachable ⟨u, huK⟩ ⟨v, hvK⟩ := by
     -- `componentComplMk` is `connectedComponentMk` in the induced graph
@@ -359,7 +359,7 @@ theorem exists_path_in_bridge
       (C := K) (v := t')).2 ⟨t'.property, ht_comp⟩
   -- turn the walk into a path without leaving the bridge
   refine ⟨p.toPath, ?_, ?_⟩
-  · exact (SimpleGraph.Path.isPath _)
+  · grind
   · intro t ht
     apply hsubset t
     exact (SimpleGraph.Walk.support_toPath_subset_support (G := G) p) ht
@@ -383,12 +383,8 @@ theorem exists_path_between_attach
   have hy_not_bridge : y ∉ bridgeSet (G := G) C K := by
     intro hyB
     exact (mem_bridge_imp_not_mem_cycle (G := G) C K hyB) hyC
-  have hx_not_pK : x ∉ pK.support := by
-    intro hxmem
-    exact hx_not_bridge (hpK_supp x hxmem)
-  have hy_not_pK : y ∉ pK.support := by
-    intro hymem
-    exact hy_not_bridge (hpK_supp y hymem)
+  have hx_not_pK : x ∉ pK.support := by grind
+  have hy_not_pK : y ∉ pK.support := by grind
   let p1 : G.Walk wx y := pK.concat hAdjy.symm
   have hp1_path : p1.IsPath := by
     exact SimpleGraph.Walk.IsPath.concat hpK_path hy_not_pK hAdjy.symm
@@ -399,7 +395,7 @@ theorem exists_path_between_attach
         simpa [p1, SimpleGraph.Walk.support_concat, List.concat_eq_append] using hxmem
       rcases List.mem_append.mp this with hxmem'' | hxmem''
       · exact Or.inl hxmem''
-      · exact Or.inr (by simpa using hxmem'')
+      · grind
     cases hxmem' with
     | inl hxmem'' => exact hx_not_pK hxmem''
     | inr hxy' => exact hxy hxy'
@@ -408,16 +404,15 @@ theorem exists_path_between_attach
     exact SimpleGraph.Walk.IsPath.cons hp1_path hx_not_p1
   have hp_supp : ∀ v : V, v ∈ p.support → v = x ∨ v = y ∨ v ∈ bridgeSet (G := G) C K := by
     intro v hv
-    have hv' : v = x ∨ v ∈ p1.support := by
-      simpa [p, SimpleGraph.Walk.support_cons] using hv
+    have hv' : v = x ∨ v ∈ p1.support := by grind
     cases hv' with
     | inl hvx => exact Or.inl hvx
     | inr hvp1 =>
         have hvp1' : v ∈ pK.support ++ [y] := by
           simpa [p1, SimpleGraph.Walk.support_concat, List.concat_eq_append] using hvp1
         rcases List.mem_append.mp hvp1' with hvpK | hvy
-        · exact Or.inr (Or.inr (hpK_supp v hvpK))
-        · exact Or.inr (Or.inl (by simpa using hvy))
+        · grind
+        · grind
   -- the first edge is x-wx, with wx in the bridge
   have hEdge : s(x, wx) ∈ p.edges := by
     simp [p]
@@ -438,42 +433,6 @@ namespace BV
 Stable engineering layer (v4.23.0-safe):
 Downstream files should rely only on these wrappers for IsPath / reachability.
 -/
-
-omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
-theorem exists_walk_of_reachable {x y : V} (h : G.Reachable x y) :
-    ∃ _ : G.Walk x y, True := by
-  classical
-  rcases h with ⟨p⟩
-  exact ⟨p, trivial⟩
-
-omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
-theorem exists_walk_of_connected (hconn : G.Connected) (x y : V) :
-    ∃ _ : G.Walk x y, True := by
-  classical
-  have hr : G.Reachable x y := hconn x y
-  exact exists_walk_of_reachable (G := G) hr
-
-omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
-/-- Reduce a walk to a simple path (IsPath) with the same endpoints. -/
-theorem reduce_to_isPath {x y : V} (p : G.Walk x y) :
-    ∃ q : G.Walk x y, q.IsPath := by
-  classical
-  have hr : G.Reachable x y := p.reachable
-  exact hr.exists_isPath
-
-omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
-theorem exists_isPath_of_reachable {x y : V} (h : G.Reachable x y) :
-    ∃ p : G.Walk x y, p.IsPath := by
-  classical
-  rcases exists_walk_of_reachable (G := G) h with ⟨p, _⟩
-  exact reduce_to_isPath (G := G) p
-
-omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
-theorem exists_isPath_of_connected (hconn : G.Connected) (x y : V) :
-    ∃ p : G.Walk x y, p.IsPath := by
-  classical
-  rcases exists_walk_of_connected (G := G) hconn x y with ⟨p, _⟩
-  exact reduce_to_isPath (G := G) p
 
 end BV
 end E751P
@@ -586,9 +545,7 @@ theorem exists_cycle_of_connected_minDegreeGE2
     SimpleGraph.IsTree.minDegree_eq_one_of_nontrivial (G := G) htree
   have hmin2 : 2 ≤ G.minDegree :=
     SimpleGraph.le_minDegree_of_forall_le_degree (G := G) 2 hδ2
-  have hmin2' : (2 : ℕ) ≤ 1 := by
-    convert hmin2 using 1
-    simp [hmin1]
+  have hmin2' : (2 : ℕ) ≤ 1 := by grind
   exact (Nat.not_succ_le_self 1) hmin2'
 
 omit [Fintype V] [DecidableRel G.Adj] in
@@ -624,8 +581,7 @@ theorem exists_chordless_cycle_of_exists_cycle
   obtain ⟨a', c', hc', hlt⟩ :=
     shorter_cycle_of_chord (G := G) hc hx_supp hy_supp hxy hnotadj'
   have hle := SimpleGraph.girth_le_length (G := G) hc'
-  have hlt' : c.length < c.length := by
-    simpa [hlen] using (lt_of_le_of_lt hle hlt)
+  have hlt' : c.length < c.length := by grind
   exact (lt_irrefl _ hlt')
 
 /-- Convenience: obtain a chordless cycle seed from VertexTwoConnected + δ≥3 + card≥4. -/
@@ -655,10 +611,7 @@ theorem nonempty_bridge_Cmax_of_hδ3
   have hno : ¬ ∃ v : V, v ∉ C.vSet (G := G) := by
     intro h
     exact hne ((nonempty_bridge_iff_exists_outside (G := G) (C := C)).2 h)
-  have hcover : ∀ v : V, v ∈ C.vSet (G := G) := by
-    intro v
-    by_contra hv
-    exact hno ⟨v, hv⟩
+  have hcover : ∀ v : V, v ∈ C.vSet (G := G) := by grind
   have hdeg : ∀ v : V, G.degree v = 2 := by
     intro v
     have hv_supp : v ∈ C.walk.support := by
@@ -701,9 +654,7 @@ theorem nonempty_bridge_Cmax_of_hδ3
   classical
   obtain ⟨v⟩ := ‹Nonempty V›
   have hδ3v : 3 ≤ G.degree v := hδ3 v
-  have hcontra : (3 : ℕ) ≤ 2 := by
-    rw [hdeg v] at hδ3v
-    exact hδ3v
+  have hcontra : (3 : ℕ) ≤ 2 := by grind
   exact (Nat.not_succ_le_self 2) hcontra
 
 def AllAttachOnly (C : Cycle (G := G)) (x y : V) : Prop :=
@@ -730,8 +681,7 @@ lemma mem_bridge_of_adj_outside
   have hu' : u ∈ (K : Set V) := by simpa [bridgeSet] using hu
   rcases (SimpleGraph.ComponentCompl.mem_supp_iff (G := G) (K := C.vSet (G := G))
       (C := K) (v := u)).1 hu' with ⟨huK, hcompu⟩
-  have hvK : v ∈ (C.vSet (G := G))ᶜ := by
-    simpa [Set.mem_compl_iff] using hv
+  have hvK : v ∈ (C.vSet (G := G))ᶜ := by grind
   have hreach :
       (G.induce (C.vSet (G := G))ᶜ).Reachable ⟨u, huK⟩ ⟨v, hvK⟩ := by
     refine ⟨SimpleGraph.Walk.cons ?_ SimpleGraph.Walk.nil⟩
@@ -768,9 +718,7 @@ lemma exists_walkSubtype
     simp
   · intro u v w h q ih hW
     have hu : u ∈ W := hW u (by simp)
-    have hWq : ∀ x : V, x ∈ q.support → x ∈ W := by
-      intro x hx
-      exact hW x ((SimpleGraph.Walk.support_subset_support_cons (p := q) (hadj := h)) hx)
+    have hWq : ∀ x : V, x ∈ q.support → x ∈ W := by grind
     obtain ⟨hv, hw, qsub, hmap⟩ := ih hWq
     have hvq : v ∈ W := hWq v (by simp )
     let hAdj' : (G.induce W).Adj ⟨u, hu⟩ ⟨v, hvq⟩ := by
@@ -798,14 +746,8 @@ theorem compression
   have hzC : z ∈ (Cmax (G := G) hch).vSet (G := G) := hzatt.1
   have hxC : x ∈ (Cmax (G := G) hch).vSet (G := G) := hxK.1
   have hyC : y ∈ (Cmax (G := G) hch).vSet (G := G) := hyK.1
-  have hz_ne_x : z ≠ x := by
-    have : ¬ (z = x ∨ z = y) := by
-      simpa [Set.mem_insert_iff, Set.mem_singleton_iff] using hznot
-    exact fun h => this (Or.inl h)
-  have hz_ne_y : z ≠ y := by
-    have : ¬ (z = x ∨ z = y) := by
-      simpa [Set.mem_insert_iff, Set.mem_singleton_iff] using hznot
-    exact fun h => this (Or.inr h)
+  have hz_ne_x : z ≠ x := by grind
+  have hz_ne_y : z ≠ y := by grind
   -- external path in K from x to y
   obtain ⟨Pxy, hPxyPath, hPxySupp, ⟨wK, hwK, hEdgeXw⟩⟩ :=
     exists_path_between_attach (G := G) (C := Cmax (G := G) hch) (K := K) hxK hyK hxy
@@ -815,8 +757,8 @@ theorem compression
     intro v hv hneX hneY
     have hv' := hPxySupp v hv
     rcases hv' with rfl | rfl | hvK
-    · exact (hneX rfl).elim
-    · exact (hneY rfl).elim
+    · grind
+    · grind
     · exact mem_bridge_imp_not_mem_cycle (G := G) (C := Cmax (G := G) hch) K hvK
   -- build an arc on Cmax from x to y avoiding z
   let C := Cmax (G := G) hch
@@ -847,22 +789,12 @@ theorem compression
   let a2 := (r.dropUntil y hy').reverse
   have ha1_path : a1.IsPath := hr_cycle.isPath_takeUntil hy'
   -- derive path for the complementary arc via append decomposition
-  have ha1_not_nil : ¬ a1.Nil := by
-    intro hnil
-    have hy_mem : y ∈ a1.support := by
-      simp [a1]
-    have hy_eq_x : y = x := by
-      simpa [SimpleGraph.Walk.nil_iff_support_eq.mp hnil] using hy_mem
-    exact hxy hy_eq_x.symm
+  have ha1_not_nil : ¬ a1.Nil := by grind
   have hspec : r = a1.append (r.dropUntil y hy') := by
     have hspec := SimpleGraph.Walk.take_spec (p := r) (h := hy')
     simp [a1]
   have hdrop_path : (r.dropUntil y hy').IsPath := by
-    have hcyc' : (a1.append (r.dropUntil y hy')).IsCycle := by
-      have hcyc' := hr_cycle
-      -- rewrite without simp to avoid recursion
-      rw [hspec] at hcyc'
-      exact hcyc'
+    have hcyc' : (a1.append (r.dropUntil y hy')).IsCycle := by grind
     exact (SimpleGraph.Walk.IsCycle.isPath_of_append_right (p := a1)
       (q := r.dropUntil y hy') ha1_not_nil hcyc')
   have ha2_path : a2.IsPath := hdrop_path.reverse
@@ -896,11 +828,9 @@ theorem compression
   -- z cannot lie on both arcs
   have hz_not_in_a2_of_a1 : z ∈ a1.support → z ∉ a2.support := by
     intro hz1 hz2
-    have hspec : a1.append (r.dropUntil y hy') = r := by
-      simp [a1]
+    have hspec : a1.append (r.dropUntil y hy') = r := by grind
     have hr_tail : r.support.tail.Nodup := hr_cycle.2
-    have hr_tail' : (a1.append (r.dropUntil y hy')).support.tail.Nodup := by
-      simpa [hspec] using hr_tail
+    have hr_tail' : (a1.append (r.dropUntil y hy')).support.tail.Nodup := by grind
     have hr_tail'' :
         (a1.support.tail ++ (r.dropUntil y hy').support.tail).Nodup := by
       simpa [SimpleGraph.Walk.tail_support_append] using hr_tail'
@@ -922,20 +852,9 @@ theorem compression
     exact (List.disjoint_left.mp hdis) hz_tail1 hz_tail2
   -- choose the arc A1 avoiding z
   let A1 : G.Walk x y := if hz1 : z ∈ a1.support then a2 else a1
-  have hA1path : A1.IsPath := by
-    by_cases hz1 : z ∈ a1.support
-    · simp [A1, hz1, ha2_path]
-    · simp [A1, hz1, ha1_path]
-  have hA1subset : ∀ v : V, v ∈ A1.support → v ∈ C.vSet (G := G) := by
-    intro v hv
-    by_cases hz1 : z ∈ a1.support
-    · exact ha2_subset v (by simpa [A1, hz1] using hv)
-    · exact ha1_subset v (by simpa [A1, hz1] using hv)
-  have hA1not : z ∉ A1.support := by
-    by_cases hz1 : z ∈ a1.support
-    · have : z ∉ a2.support := hz_not_in_a2_of_a1 hz1
-      simpa [A1, hz1] using this
-    · simp [A1, hz1]
+  have hA1path : A1.IsPath := by grind
+  have hA1subset : ∀ v : V, v ∈ A1.support → v ∈ C.vSet (G := G) := by grind
+  have hA1not : z ∉ A1.support := by grind
   -- cycle from A1 and Pxy
   let P := A1.append Pxy.reverse
   have hPxyPath' : Pxy.reverse.IsPath := hPxyPath.reverse
@@ -952,8 +871,7 @@ theorem compression
         have hx_not_tail : x ∉ pTail.support := by
           have hnodup : (SimpleGraph.Walk.cons h pTail).support.Nodup :=
             hPxyPath.support_nodup
-          have hnodup' : (x :: pTail.support).Nodup := by
-            simpa [SimpleGraph.Walk.support_cons] using hnodup
+          have hnodup' : (x :: pTail.support).Nodup := by grind
           exact (List.nodup_cons.1 hnodup').1
         have hEdgeXw' : s(x, wK) ∈ s(x, v) :: pTail.edges := by
           simpa using hEdgeXw
@@ -966,16 +884,15 @@ theorem compression
               pTail.fst_mem_support_of_mem_edges (by simpa using hTail)
             exact (hx_not_tail hx_mem).elim
         rcases List.mem_cons.1 hxyEdge' with hEq | hTail
-        · have hEq' : s(x, y) = s(x, wK) := by
-            simpa [hEdgeXw_head] using hEq
+        · have hEq' : s(x, y) = s(x, wK) := by grind
           have hw_not_C : wK ∉ C.vSet (G := G) :=
             mem_bridge_imp_not_mem_cycle (G := G) (C := C) K hwK
           have hy_in_C : y ∈ C.vSet (G := G) := hyC
           have hsym : (x = x ∧ y = wK) ∨ (x = wK ∧ y = x) :=
             (Sym2.eq_iff).1 hEq'
           rcases hsym with ⟨_, hyw⟩ | ⟨hxw, _⟩
-          · exact (hw_not_C (by simpa [hyw] using hy_in_C)).elim
-          · exact (hw_not_C (by simpa [hxw] using hxC)).elim
+          · grind
+          · grind
         · have hx_mem : x ∈ pTail.support :=
             pTail.fst_mem_support_of_mem_edges (by simpa using hTail)
           exact (hx_not_tail hx_mem).elim
@@ -1003,14 +920,8 @@ theorem compression
         (SimpleGraph.Walk.cons_tail_support (p := Pxy.reverse)).symm
       rw [hsup] at hnodup'
       exact (List.nodup_cons.1 hnodup').1
-    have hvPneX : v ≠ x := by
-      intro h
-      subst h
-      exact (hx_not_tail hvA).elim
-    have hvPneY : v ≠ y := by
-      intro h
-      subst h
-      exact (hy_not_tail hvP).elim
+    have hvPneX : v ≠ x := by grind
+    have hvPneY : v ≠ y := by grind
     have hvP_out : v ∉ C.vSet (G := G) :=
       hPxy_out v hvPmem hvPneX hvPneY
     exact (hvP_out hvA').elim
@@ -1054,33 +965,20 @@ theorem compression
                 have hadj : G.Adj t t := by
                   simpa [htu] using (SimpleGraph.Walk.adj_of_mem_edges Pxy heP'')
                 exact (G.irrefl hadj)
-              have htu_xy : (t = x ∧ u = y) ∨ (t = y ∧ u = x) := by
-                rcases htxy with ht | ht <;> rcases huxy with hu | hu
-                · exfalso
-                  exact htne (by simp [ht, hu])
-                · exact Or.inl ⟨ht, hu⟩
-                · exact Or.inr ⟨ht, hu⟩
-                · exfalso
-                  exact htne (by simp [ht, hu])
+              have htu_xy : (t = x ∧ u = y) ∨ (t = y ∧ u = x) := by grind
               have hxyEdge : s(x, y) ∈ Pxy.edges := by
                 rcases htu_xy with ⟨ht, hu⟩ | ⟨ht, hu⟩
-                · simpa [ht, hu] using heP''
-                · have hsymm : s(y, x) = s(x, y) :=
-                    (Sym2.eq_iff).2 (Or.inr ⟨rfl, rfl⟩)
-                  simpa [ht, hu, hsymm] using heP''
+                · grind
+                · grind
               exact (hxy_edge_false hxyEdge).elim
             · -- u is outside {x,y}, hence outside C
-              have hneX : u ≠ x := by
-                intro h; exact huxy (Or.inl h)
-              have hneY : u ≠ y := by
-                intro h; exact huxy (Or.inr h)
+              have hneX : u ≠ x := by grind
+              have hneY : u ≠ y := by grind
               have huout : u ∉ C.vSet (G := G) := hPxy_out u hu hneX hneY
               exact Or.inr huout
           · -- t is outside {x,y}, hence outside C
-            have hneX : t ≠ x := by
-              intro h; exact htxy (Or.inl h)
-            have hneY : t ≠ y := by
-              intro h; exact htxy (Or.inr h)
+            have hneX : t ≠ x := by grind
+            have hneY : t ≠ y := by grind
             have htout : t ∉ C.vSet (G := G) := hPxy_out t ht hneX hneY
             exact Or.inl htout
         -- show contradiction with heA' using endpoints
@@ -1532,9 +1430,8 @@ theorem BV_Lemma1_core
     have hsubset : attachSet (G := G) C K ⊆ ({x} : Set V) := by
       intro y hy
       by_cases hxy' : y = x
-      · simp [Set.mem_singleton_iff, hxy']
-      · have hxy : x ≠ y := by
-          simpa [ne_comm] using hxy'
+      · grind
+      · have hxy : x ≠ y := by grind
         have : False := hno ⟨y, hxy, hx, hy⟩
         exact (this.elim)
     obtain ⟨u, huK⟩ := (SimpleGraph.ComponentCompl.nonempty (C := K))
@@ -1579,9 +1476,7 @@ theorem BV_Lemma1_core
             by_cases hvC : (v : V) ∈ C.vSet (G := G)
             · have hvatt : (v : V) ∈ attachSet (G := G) C K :=
                 ⟨hvC, ⟨u.1, hu, by simpa using hAdjG.symm⟩⟩
-              have hvx : (v : V) = x := by
-                have hv := hsubset hvatt
-                simpa [Set.mem_singleton_iff] using hv
+              have hvx : (v : V) = x := by grind
               exact (hv_ne hvx).elim
             · exact mem_bridge_of_adj_outside (G := G) (C := C) (K := K) hu hvC hAdjG
           exact ih hvK
@@ -1611,10 +1506,7 @@ theorem BV_Lemma1_core
     let K : Bridge (G := G) C := if hK1B : K1 = B then K2 else K1
     have hK : K ≠ B := by
       by_cases hK1B : K1 = B
-      · have : K2 ≠ B := by
-          intro hK2B
-          apply hK12
-          simp [hK1B, hK2B]
+      · have : K2 ≠ B := by grind
         simpa [K, hK1B] using this
       · simp [K, hK1B]
     -- pick x,y from K
@@ -1625,34 +1517,27 @@ theorem BV_Lemma1_core
       compression (G := G) h2 hch hne K hK hxy hxK hyK
     -- B has at least two attachments
     obtain ⟨xb, yb, hxyb, hxb, hyb⟩ := hattach_two B
-    have hxb' : xb = x ∨ xb = y := by
-      have := hBsubset hxb
-      simpa [Set.mem_insert_iff, Set.mem_singleton_iff] using this
-    have hyb' : yb = x ∨ yb = y := by
-      have := hBsubset hyb
-      simpa [Set.mem_insert_iff, Set.mem_singleton_iff] using this
+    have hxb' : xb = x ∨ xb = y := by grind
+    have hyb' : yb = x ∨ yb = y := by grind
     have hxB : x ∈ attachSet (G := G) C B := by
       rcases hxb' with hxbx | hxby
-      · simpa [hxbx] using hxb
+      · grind
       · rcases hyb' with hybx | hyby
-        · simpa [hybx] using hyb
-        · have : xb = yb := by simp [hxby, hyby]
-          exact (hxyb this).elim
+        · grind
+        · grind
     have hyB : y ∈ attachSet (G := G) C B := by
       rcases hxb' with hxbx | hxby
       · rcases hyb' with hybx | hyby
-        · have : xb = yb := by simp [hxbx, hybx]
-          exact (hxyb this).elim
-        · simpa [hyby] using hyb
-      · simpa [hxby] using hxb
+        · grind
+        · grind
+      · grind
     have hB_exact :
         attachSet (G := G) C B = ({x, y} : Set V) := by
       apply Set.Subset.antisymm hBsubset
       intro z hz
       rcases Set.mem_insert_iff.mp hz with rfl | hz
       · exact hxB
-      · have : z = y := by simpa [Set.mem_singleton_iff] using hz
-        simpa [this] using hyB
+      · grind
     have hAttachB :
         AttachExactly (G := G) C B x y := by
       simpa [AttachExactly] using hB_exact
@@ -1666,39 +1551,33 @@ theorem BV_Lemma1_core
         have hBsubset' :
             attachSet (G := G) C B ⊆ ({a, b} : Set V) :=
           compression (G := G) h2 hch hne K' hK' hab ha hb
-        have hx_in_ab : x ∈ ({a, b} : Set V) := by
-          have hxB' : x ∈ attachSet (G := G) C B := by simp [hB_exact]
-          exact hBsubset' hxB'
+        have hx_in_ab : x ∈ ({a, b} : Set V) := by grind
         have hy_in_ab : y ∈ ({a, b} : Set V) := by
           have hyB' : y ∈ attachSet (G := G) C B := by
-            have : y ∈ ({x, y} : Set V) := by
-              simp [Set.mem_insert_iff, Set.mem_singleton_iff]
+            have : y ∈ ({x, y} : Set V) := by grind
             simp [hB_exact]
           exact hBsubset' hyB'
         have hxK' : x ∈ attachSet (G := G) C K' := by
           rcases Set.mem_insert_iff.mp hx_in_ab with hx | hx
           · simpa [hx] using ha
-          · have : x = b := by simpa [Set.mem_singleton_iff] using hx
-            simpa [this] using hb
+          · grind
         have hyK' : y ∈ attachSet (G := G) C K' := by
           rcases Set.mem_insert_iff.mp hy_in_ab with hy | hy
           · simpa [hy] using ha
-          · have : y = b := by simpa [Set.mem_singleton_iff] using hy
-            simpa [this] using hb
+          · grind
         -- now any attachment is x or y
         intro z hz
         by_cases hzX : z = x
-        · simp [hzX, Set.mem_insert_iff, Set.mem_singleton_iff]
-        · have hxz : x ≠ z := by
-            simpa [ne_comm] using hzX
+        · grind
+        · have hxz : x ≠ z := by grind
           have hBsubset'' :
               attachSet (G := G) C B ⊆ ({x, z} : Set V) :=
             compression (G := G) h2 hch hne K' hK' hxz hxK' hz
           have hy_in_xz : y ∈ ({x, z} : Set V) := hBsubset'' hyB
           have hy_eq : y = z := by
             rcases Set.mem_insert_iff.mp hy_in_xz with hy | hy
-            · exact (hxy hy.symm).elim
-            · simpa [Set.mem_singleton_iff] using hy
+            · grind
+            · grind
           simp [hy_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
     -- path in each bridge
     have hPath :
@@ -1718,8 +1597,7 @@ theorem BV_Lemma1_core
         · simpa [hax] using ha
         · rcases hb' with hbx | hby
           · simpa [hbx] using hb
-          · have : a = b := by simp [hay, hby]
-            exact (hab this).elim
+          · grind
       have hyK' : y ∈ attachSet (G := G) C K' := by
         rcases ha' with hax | hay
         · rcases hb' with hbx | hby
@@ -1964,39 +1842,6 @@ theorem BVDelta3_key_core
       have hcontra : (3 : ℕ) ≤ 2 := by simp [hdeg] at hδ3z
       exfalso
       exact (Nat.not_succ_le_self 2) hcontra
-
-omit [DecidableRel G.Adj] in
-theorem exists_external_path_in_Bmax
-    (hch : ∃ C : Cycle (G := G), C.IsChordless (G := G))
-    (hne : Nonempty (Bridge (G := G) (Cmax (G := G) hch)))
-    {x y : V} :
-    x ≠ y →
-    x ∈ attachSet (G := G) (Cmax (G := G) hch) (Bmax (G := G) hch hne) →
-    y ∈ attachSet (G := G) (Cmax (G := G) hch) (Bmax (G := G) hch hne) →
-    ∃ p : G.Walk x y, p.IsPath ∧
-      (∀ v : V, v ∈ (p.support.toFinset.erase x |>.erase y) →
-        v ∉ (Cmax (G := G) hch).vSet (G := G)) := by
-  classical
-  intro hxy hx hy
-  let C : Cycle (G := G) := Cmax (G := G) hch
-  let B : Bridge (G := G) C := Bmax (G := G) hch hne
-  obtain ⟨p, hp_path, hp_supp, _⟩ :=
-    exists_path_between_attach (G := G) (C := C) (K := B) hx hy hxy
-  refine ⟨p, hp_path, ?_⟩
-  intro v hv
-  have hv1 : v ≠ y ∧ v ∈ (p.support.toFinset.erase x) := by
-    simpa using (Finset.mem_erase.mp hv)
-  have hv2 : v ≠ x ∧ v ∈ p.support.toFinset := by
-    simpa using (Finset.mem_erase.mp hv1.2)
-  have hv_support : v ∈ p.support := by
-    simpa using hv2.2
-  have hv_bridge : v ∈ bridgeSet (G := G) C B := by
-    have hcases := hp_supp v hv_support
-    rcases hcases with rfl | rfl | hvK
-    · exact (hv2.1 rfl).elim
-    · exact (hv1.1 rfl).elim
-    · exact hvK
-  exact mem_bridge_imp_not_mem_cycle (G := G) (C := C) B hv_bridge
 
 omit [DecidableEq V] in
 theorem exists_two_cycles_length_dist_1_or_2
@@ -2663,7 +2508,6 @@ structure Witness where
 abbrev H (W : Witness (G := G)) : SimpleGraph {v : V // v ∈ W.S} :=
   G.induce (fun v : V => v ∈ W.S)
 
-set_option maxHeartbeats 50000000 in
 -- This construction minimizes over induced subgraphs and builds the critical witness;
 -- the proof repeatedly unfolds finite colorability witnesses and needs a higher bound.
 noncomputable def exists_witness_of_chromaticNumber_ge_4
@@ -3378,33 +3222,6 @@ variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
 namespace Main
 
-omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
-theorem lift_cycle_from_induce_preserve_length
-    {S : Finset V}
-    (C : BV.Cycle (G := G.induce (fun v : V => v ∈ S))) :
-    ∃ C' : BV.Cycle (G := G),
-      BV.Cycle.length (G := G) C' =
-        BV.Cycle.length (G := G.induce (fun v : V => v ∈ S)) C := by
-  classical
-  let f : (G.induce (fun v : V => v ∈ S)) →g G :=
-    { toFun := fun v => v.1
-      map_rel' := by
-        intro v w h
-        simpa using h }
-  have hinj : Function.Injective f := by
-    intro v w h
-    apply Subtype.ext
-    exact h
-  let C' : BV.Cycle (G := G) :=
-    { base := C.base.1
-      walk := C.walk.map f
-      isCycle := by
-        simpa using (C.isCycle.map hinj)
-      len_ge_three := by
-        simpa using C.len_ge_three }
-  refine ⟨C', ?_⟩
-  simp [BV.Cycle.length, C', SimpleGraph.Walk.length_map]
-
 omit [Fintype V] [DecidableEq V] in
 theorem lift_cycle_from_critical_preserve_length
     (W : Critical.Witness (G := G))
@@ -3432,7 +3249,6 @@ theorem lift_cycle_from_critical_preserve_length
   refine ⟨C', ?_⟩
   simp [BV.Cycle.length, C', SimpleGraph.Walk.length_map]
 
-set_option maxHeartbeats 50000000 in
 -- The final subtype-instance bridge normalizes a stored critical witness through induced graphs.
 omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 theorem erdos_751 [Finite V]
@@ -3467,7 +3283,6 @@ theorem erdos_751 [Finite V]
 
 end Main
 end E751P
-
 
 namespace OMA751Bridge
 
