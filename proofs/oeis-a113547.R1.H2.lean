@@ -28,7 +28,7 @@ theorem le_fmax {L : List ℕ} {x : ℕ} (h : x ∈ L) : x ≤ L.foldr max 0 := 
     rw [List.foldr_cons]
     rcases List.mem_cons.mp h with rfl | h
     · exact le_max_left _ _
-    · exact le_trans (ih h) (le_max_right _ _)
+    · grind
 
 theorem fmax_le {L : List ℕ} {B : ℕ} (h : ∀ x ∈ L, x ≤ B) : L.foldr max 0 ≤ B := by
   induction L with
@@ -46,9 +46,8 @@ theorem fmax_mem (L : List ℕ) : L.foldr max 0 = 0 ∨ L.foldr max 0 ∈ L := b
     · rw [max_eq_right h]
       rcases ih with h0 | hm
       · exact Or.inl h0
-      · exact Or.inr (List.mem_cons_of_mem _ hm)
-    · rw [max_eq_left h]
-      exact Or.inr List.mem_cons_self
+      · grind
+    · grind
 
 theorem maximin_le {l : List ℕ} {B : ℕ} (h : ∀ x ∈ l, l.idxOf x + 1 ≤ B) : maximin l ≤ B := by
   unfold maximin
@@ -72,24 +71,14 @@ theorem maximin_attained {l : List ℕ} (h : maximin l ≠ 0) :
   unfold maximin at h ⊢
   rcases fmax_mem ((List.range l.length).map fun i => l.idxOf (l.getD i 0) + 1) with h0 | hm
   · exact absurd h0 h
-  · simp only [List.mem_map, List.mem_range] at hm
-    obtain ⟨i, hi, e⟩ := hm
-    refine ⟨l.getD i 0, ?_, e⟩
-    rw [List.getD_eq_getElem _ _ hi]
-    exact List.getElem_mem hi
+  · grind
 
 theorem mem_rgfs {n : ℕ} {l : List ℕ} :
     l ∈ rgfs n ↔ l.length = n ∧ (∀ x ∈ l, x ≤ n) ∧ IsRGF l := by
   unfold rgfs
   rw [Finset.mem_filter, Finset.mem_image]
   constructor
-  · rintro ⟨⟨f, hf, rfl⟩, hR⟩
-    refine ⟨by simp, ?_, hR⟩
-    intro x hx
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
-    have := Fintype.mem_piFinset.mp hf i
-    simp only [Finset.mem_range] at this
-    omega
+  · grind
   · rintro ⟨hlen, hle, hR⟩
     subst hlen
     refine ⟨⟨fun i => l[i.1], ?_, List.ofFn_getElem⟩, hR⟩
@@ -99,18 +88,10 @@ theorem mem_rgfs {n : ℕ} {l : List ℕ} :
     have := hle _ (List.getElem_mem i.isLt)
     omega
 
-theorem idx3 (a b c x : ℕ) (t : List ℕ) :
-    (a :: b :: c :: t).idxOf x =
-      if a = x then 0 else if b = x then 1 else if c = x then 2 else t.idxOf x + 3 := by
-  simp only [List.idxOf_cons, beq_iff_eq, Bool.cond_eq_ite]
-  split_ifs <;> simp_all
-
 theorem idx4 (a b c d x : ℕ) (t : List ℕ) :
     (a :: b :: c :: d :: t).idxOf x =
       if a = x then 0 else if b = x then 1 else if c = x then 2 else if d = x then 3
-      else t.idxOf x + 4 := by
-  simp only [List.idxOf_cons, beq_iff_eq, Bool.cond_eq_ite]
-  split_ifs <;> simp_all
+      else t.idxOf x + 4 := by grind
 
 /-- The lists `p ++ t` with every entry of `t` in `A`. -/
 def Fam (p : List ℕ) (A : Finset ℕ) (k : ℕ) : Finset (List ℕ) :=
@@ -125,11 +106,7 @@ theorem mem_Fam {p : List ℕ} {A : Finset ℕ} {k : ℕ} {l : List ℕ} :
     l ∈ Fam p A k ↔ ∃ t : List ℕ, t.length = k ∧ l = p ++ t ∧ ∀ x ∈ t, x ∈ A := by
   rw [Fam, Finset.mem_image]
   constructor
-  · rintro ⟨f, hf, rfl⟩
-    refine ⟨List.ofFn f, by simp, rfl, ?_⟩
-    intro x hx
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
-    exact Fintype.mem_piFinset.mp hf i
+  · grind
   · rintro ⟨t, rfl, rfl, ht⟩
     refine ⟨fun i => t[i.1], ?_, by rw [List.ofFn_getElem]⟩
     rw [Fintype.mem_piFinset]
@@ -137,8 +114,7 @@ theorem mem_Fam {p : List ℕ} {A : Finset ℕ} {k : ℕ} {l : List ℕ} :
     exact ht _ (List.getElem_mem i.isLt)
 
 theorem take_four (a b c d : ℕ) (t : List ℕ) (j : ℕ) :
-    (a :: b :: c :: d :: t).take (j + 4) = a :: b :: c :: d :: t.take j := by
-  simp [List.take_succ_cons]
+    (a :: b :: c :: d :: t).take (j + 4) = a :: b :: c :: d :: t.take j := by grind
 
 theorem shape {n : ℕ} {l : List ℕ} (hn : 4 ≤ n) (hl : l ∈ rgfs n) (hm : maximin l = 4) :
     ∃ t : List ℕ, t.length = n - 4 ∧
@@ -171,14 +147,14 @@ theorem shape {n : ℕ} {l : List ℕ} (hn : 4 ≤ n) (hl : l ∈ rgfs n) (hm : 
   rw [hm, idx4] at hx4
   have hd : d = x ∧ a ≠ x ∧ b ≠ x ∧ c ≠ x := by
     by_cases e1 : a = x
-    · rw [if_pos e1] at hx4; omega
+    · grind
     by_cases e2 : b = x
-    · rw [if_neg e1, if_pos e2] at hx4; omega
+    · grind
     by_cases e3 : c = x
-    · rw [if_neg e1, if_neg e2, if_pos e3] at hx4; omega
+    · grind
     by_cases e4 : d = x
     · exact ⟨e4, e1, e2, e3⟩
-    · rw [if_neg e1, if_neg e2, if_neg e3, if_neg e4] at hx4; omega
+    · grind
   obtain ⟨rfl, had, hbd, hcd⟩ := hd
   have hlen' : t.length = n - 4 := by simp at hlen; omega
   have ht : ∀ x ∈ t, x = a ∨ x = b ∨ x = c ∨ x = d := fun x hx => hall x (by simp [hx])
@@ -190,23 +166,13 @@ theorem shape {n : ℕ} {l : List ℕ} (hn : 4 ≤ n) (hl : l ∈ rgfs n) (hm : 
   rcases hb with rfl | rfl
   · have hc : c = 1 ∨ c = 2 := by split_ifs at h2 <;> omega
     rcases hc with rfl | rfl
-    · have : d = 2 := by split_ifs at h3 <;> omega
-      subst this
-      exact Or.inl ⟨rfl, fun x hx => by have := ht x hx; simp; omega⟩
-    · have : d = 3 := by split_ifs at h3 <;> omega
-      subst this
-      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, fun x hx => by have := ht x hx; simp; omega⟩)))
+    · grind
+    · grind
   · have hc : c = 1 ∨ c = 2 ∨ c = 3 := by split_ifs at h2 <;> omega
     rcases hc with rfl | rfl | rfl
-    · have : d = 3 := by split_ifs at h3 <;> omega
-      subst this
-      exact Or.inr (Or.inl ⟨rfl, fun x hx => by have := ht x hx; simp; omega⟩)
-    · have : d = 3 := by split_ifs at h3 <;> omega
-      subst this
-      exact Or.inr (Or.inr (Or.inl ⟨rfl, fun x hx => by have := ht x hx; simp; omega⟩))
-    · have : d = 4 := by split_ifs at h3 <;> omega
-      subst this
-      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, fun x hx => by have := ht x hx; simp; omega⟩)))
+    · grind
+    · grind
+    · grind
 
 /-- A list `a, b, c, d, t` with an RGF prefix, a new last prefix entry, and `t` drawn from the
 prefix is an RGF of length `n` with maximin `4`. -/
@@ -221,9 +187,9 @@ theorem form {n : ℕ} (a b c d : ℕ) (t : List ℕ) (hlen : t.length = n - 4) 
     simp only [List.mem_cons] at hx
     rcases hx with rfl | rfl | rfl | rfl | hx
     · exact Or.inl rfl
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr (Or.inl rfl))
-    · exact Or.inr (Or.inr (Or.inr rfl))
+    · grind
+    · grind
+    · grind
     · exact ht x hx
   refine ⟨mem_rgfs.mpr ⟨by simp; omega, fun x hx => by have := hval x hx; omega, ?_⟩, ?_⟩
   · rintro ⟨i, hi⟩
@@ -238,9 +204,7 @@ theorem form {n : ℕ} (a b c d : ℕ) (t : List ℕ) (hlen : t.length = n - 4) 
       have eb : b ≤ (a :: b :: c :: d :: t.take j).foldr max 0 := le_fmax (by simp)
       have ec : c ≤ (a :: b :: c :: d :: t.take j).foldr max 0 := le_fmax (by simp)
       have ed : d ≤ (a :: b :: c :: d :: t.take j).foldr max 0 := le_fmax (by simp)
-      refine ⟨?_, ?_⟩
-      · rcases hmem with h | h | h | h <;> rw [h] <;> omega
-      · rcases hmem with h | h | h | h <;> rw [h] <;> omega
+      refine ⟨?_, ?_⟩ <;> (rcases hmem with h | h | h | h <;> rw [h] <;> omega)
   · apply le_antisymm
     · apply maximin_le
       intro x hx
@@ -261,11 +225,11 @@ theorem filter_eq (n : ℕ) (hn : 4 ≤ n) :
   · rintro ⟨hl, hm⟩
     obtain ⟨t, ht, h⟩ := shape hn hl hm
     rcases h with h | h | h | h | h
-    · exact Or.inl ⟨t, ht, h⟩
-    · exact Or.inr (Or.inl ⟨t, ht, h⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨t, ht, h⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨t, ht, h⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨t, ht, h⟩)))
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
   · rintro (⟨t, ht, rfl, h⟩ | ⟨t, ht, rfl, h⟩ | ⟨t, ht, rfl, h⟩ | ⟨t, ht, rfl, h⟩ |
       ⟨t, ht, rfl, h⟩)
     · exact form 1 1 1 2 t ht hn (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega)
@@ -279,7 +243,7 @@ theorem filter_eq (n : ℕ) (hn : 4 ≤ n) :
     · exact form 1 2 3 4 t ht hn (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega)
         (fun x hx => by have := h x hx; simp at this; omega)
 
-theorem disj_pre {p q : List ℕ} {A B : Finset ℕ} {k : ℕ} (hpq : p.length = q.length) (hne : p ≠ q) :
+theorem disj_pre {p q : List ℕ} {A B : Finset ℕ} {k : ℕ} (hpq : p.length = q.length) (hne : p ≠ q := by decide) :
     Disjoint (Fam p A k) (Fam q B k) := by
   rw [Finset.disjoint_left]
   intro l hA hB
@@ -300,10 +264,10 @@ theorem main_proof : OMA.R_oeis_a113547_R1.H2 := by
     ring
   all_goals
     first
-    | exact disj_pre rfl (by decide)
+    | exact disj_pre rfl
     | (simp only [Finset.disjoint_union_right]
        refine ⟨?_, ?_⟩ <;> try refine ⟨?_, ?_⟩ <;> try refine ⟨?_, ?_⟩
-       all_goals exact disj_pre rfl (by decide))
+       all_goals exact disj_pre rfl)
 
 end OMA.Proof_oeis_a113547_R1_H2
 

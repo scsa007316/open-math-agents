@@ -34,9 +34,7 @@ theorem cell_zero (code : ℕ) : cell code 0 = pic false [(0, 0)] := by
   by_cases h : i = 0 ∧ j = 0
   · obtain ⟨rfl, rfl⟩ := h
     rfl
-  · have h' : (i, j) ∉ [((0 : ℤ), (0 : ℤ))] := by
-      simp only [List.mem_singleton, Prod.mk.injEq]
-      exact h
+  · have h' : (i, j) ∉ [((0 : ℤ), (0 : ℤ))] := by grind
     simp only [cell, pic, if_neg h']
     exact decide_eq_false h
 
@@ -49,7 +47,7 @@ instance (R : ℕ) (L : List P) : Decidable (inR R L) := by
   infer_instance
 
 theorem pic_far {R : ℕ} {L : List P} (hL : inR R L) (b : Bool) (u v : ℤ)
-    (h : ¬(-(R : ℤ) ≤ u ∧ u ≤ R ∧ -(R : ℤ) ≤ v ∧ v ≤ R)) : pic b L u v = b := by
+    (h : ¬(-(R : ℤ) ≤ u ∧ u ≤ R ∧ -(R : ℤ) ≤ v ∧ v ≤ R) := by omega) : pic b L u v = b := by
   have hm : (u, v) ∉ L := fun hm => h (hL _ hm)
   simp only [pic, if_neg hm]
 
@@ -59,8 +57,7 @@ def box (R : ℕ) : List ℤ := List.map (fun k : ℕ => (k : ℤ) - ((R : ℤ) 
 theorem mem_box (R : ℕ) (x : ℤ) (h1 : -((R : ℤ) + 1) ≤ x) (h2 : x ≤ R + 1) : x ∈ box R := by
   have e : (((x + R + 1).toNat : ℕ) : ℤ) = x + R + 1 := Int.toNat_of_nonneg (by omega)
   refine List.mem_map.mpr ⟨(x + R + 1).toNat, List.mem_range.mpr ?_, ?_⟩
-  · have : (((x + R + 1).toNat : ℕ) : ℤ) < ((2 * R + 3 : ℕ) : ℤ) := by push_cast; omega
-    exact_mod_cast this
+  · grind
   · omega
 
 theorem step {code R : ℕ} {b b' : Bool} {L L' : List P} (hL : inR R L) (hL' : inR R L')
@@ -70,11 +67,11 @@ theorem step {code R : ℕ} {b b' : Bool} {L L' : List P} (hL : inR R L) (hL' : 
   funext x y
   by_cases h : (-((R : ℤ) + 1) ≤ x ∧ x ≤ R + 1) ∧ (-((R : ℤ) + 1) ≤ y ∧ y ≤ R + 1)
   · exact hbox x (mem_box R x h.1.1 h.1.2) y (mem_box R y h.2.1 h.2.2)
-  · rw [pic_far hL' b' x y (by omega)]
+  · rw [pic_far hL' b' x y]
     simp only [nxt]
-    rw [pic_far hL b x y (by omega), pic_far hL b (x + 1) y (by omega),
-      pic_far hL b (x - 1) y (by omega), pic_far hL b x (y + 1) (by omega),
-      pic_far hL b x (y - 1) (by omega)]
+    rw [pic_far hL b x y, pic_far hL b (x + 1) y,
+      pic_far hL b (x - 1) y, pic_far hL b x (y + 1),
+      pic_far hL b x (y - 1)]
     exact hbg
 
 theorem sum_single (t : ℕ) (p : P) (h : -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t) :
@@ -83,16 +80,9 @@ theorem sum_single (t : ℕ) (p : P) (h : -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -
   obtain ⟨p1, p2⟩ := p
   simp only at h
   rw [Finset.sum_eq_single (p1 + t).toNat, Finset.sum_eq_single (p2 + t).toNat]
-  · rw [if_pos]
-    simp only [Prod.mk.injEq]
-    constructor <;> omega
-  · intro j _ hj
-    rw [if_neg]
-    simp only [Prod.mk.injEq, not_and]
-    intro _ h2
-    omega
-  · intro hn
-    exact absurd (Finset.mem_range.mpr (by omega)) hn
+  · grind
+  · grind
+  · grind
   · intro i _ hi
     apply Finset.sum_eq_zero
     intro j _
@@ -100,8 +90,7 @@ theorem sum_single (t : ℕ) (p : P) (h : -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -
     simp only [Prod.mk.injEq, not_and]
     intro h1
     omega
-  · intro hn
-    exact absurd (Finset.mem_range.mpr (by omega)) hn
+  · grind
 
 theorem sum_mem (t : ℕ) (L : List P) (hn : L.Nodup) (hb : inR t L) :
     ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
@@ -112,12 +101,7 @@ theorem sum_mem (t : ℕ) (L : List P) (hn : L.Nodup) (hb : inR t L) :
     have hp : p ∉ L := (List.nodup_cons.mp hn).1
     have e : ∀ i j : ℕ, (if ((i : ℤ) - t, (j : ℤ) - t) ∈ p :: L then (1 : ℤ) else 0) =
         (if ((i : ℤ) - t, (j : ℤ) - t) = p then 1 else 0) +
-        (if ((i : ℤ) - t, (j : ℤ) - t) ∈ L then 1 else 0) := by
-      intro i j
-      by_cases h1 : ((i : ℤ) - t, (j : ℤ) - t) = p
-      · rw [h1]
-        simp [hp]
-      · simp [h1]
+        (if ((i : ℤ) - t, (j : ℤ) - t) ∈ L then 1 else 0) := by grind
     simp only [e, Finset.sum_add_distrib]
     rw [sum_single t p (hb p List.mem_cons_self),
       ih (List.nodup_cons.mp hn).2 (fun q hq => hb q (List.mem_cons_of_mem _ hq))]
@@ -131,8 +115,8 @@ theorem count_false (code t : ℕ) (L : List P) (hn : L.Nodup) (hb : inR t L)
   refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => ?_))
   by_cases hm : ((i : ℤ) - t, (j : ℤ) - t) ∈ L <;> simp [pic, hm]
 
-theorem count_true (code t : ℕ) (L : List P) (hn : L.Nodup) (hb : inR t L)
-    (h : cell code t = pic true L) :
+theorem count_true (code t : ℕ) (L : List P)
+    (h : cell code t = pic true L) (hb : inR t L := by decide) (hn : L.Nodup := by decide) :
     (onCount code t : ℤ) = (2 * (t : ℤ) + 1) ^ 2 - L.length := by
   have hs : (onCount code t : ℤ) = ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
       ((1 : ℤ) - (if ((i : ℤ) - t, (j : ℤ) - t) ∈ L then (1 : ℤ) else 0)) := by
@@ -145,15 +129,13 @@ theorem count_true (code t : ℕ) (L : List P) (hn : L.Nodup) (hb : inR t L)
   push_cast
   ring
 
-theorem inR_mono {R S : ℕ} {L : List P} (h : inR R L) (hRS : R ≤ S) : inR S L := by
+theorem inR_mono {R S : ℕ} {L : List P} (h : inR R L := by decide) (hRS : R ≤ S := by omega) : inR S L := by
   intro p hp
   have := h p hp
   omega
 def L0 : List P := [(0, 0)]
 def L1 : List P := [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)]
 def L2 : List P := [(-1, 0), (0, -1), (0, 1), (1, 0)]
-def L3 : List P := [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)]
-
 theorem lay0 : cell 673 0 = pic false L0 := cell_zero 673
 
 theorem lay1 : cell 673 1 = pic true L1 := by
@@ -164,18 +146,18 @@ theorem lay2 : cell 673 2 = pic true L2 := by
   rw [cell_succ, lay1]
   exact step (R := 1) (by decide) (by decide) (by decide) (by decide)
 
-theorem lay3 : cell 673 3 = pic true L3 := by
+theorem lay3 : cell 673 3 = pic true L1 := by
   rw [cell_succ, lay2]
   exact step (R := 1) (by decide) (by decide) (by decide) (by decide)
 
-theorem back : nxt 673 (pic true L3) = pic true L2 :=
+theorem back : nxt 673 (pic true L1) = pic true L2 :=
   step (R := 1) (by decide) (by decide) (by decide) (by decide)
 
-theorem fwd : nxt 673 (pic true L2) = pic true L3 :=
+theorem fwd : nxt 673 (pic true L2) = pic true L1 :=
   step (R := 1) (by decide) (by decide) (by decide) (by decide)
 
 theorem per (k : ℕ) : cell 673 (2 + 2 * k) = pic true L2 ∧
-    cell 673 (2 + 2 * k + 1) = pic true L3 := by
+    cell 673 (2 + 2 * k + 1) = pic true L1 := by
   induction k with
   | zero => exact ⟨lay2, lay3⟩
   | succ k ih =>
@@ -191,7 +173,7 @@ theorem cE (m : ℕ) (hm : 1 ≤ m) :
   obtain ⟨k, rfl⟩ : ∃ k, m = 1 + k := ⟨m - 1, by omega⟩
   have h := (per k).1
   rw [show 2 + 2 * k = 2 * (1 + k) by ring] at h
-  have := count_true 673 _ L2 (by decide) (inR_mono (R := 1) (by decide) (by omega)) h
+  have := count_true 673 _ L2 h (inR_mono (R := 1))
   have h2 : ((onCount 673 (2 * (1 + k)) : ℤ) : ℚ) = (2 * (2 * ((1 + k : ℕ) : ℚ)) + 1) ^ 2 - 4 := by
     rw [this]
     simp [L2]
@@ -203,10 +185,10 @@ theorem cO (m : ℕ) (hm : 1 ≤ m) :
   obtain ⟨k, rfl⟩ : ∃ k, m = 1 + k := ⟨m - 1, by omega⟩
   have h := (per k).2
   rw [show 2 + 2 * k + 1 = 2 * (1 + k) + 1 by ring] at h
-  have := count_true 673 _ L3 (by decide) (inR_mono (R := 1) (by decide) (by omega)) h
+  have := count_true 673 _ L1 h (inR_mono (R := 1))
   have h2 : ((onCount 673 (2 * (1 + k) + 1) : ℤ) : ℚ) = (2 * (2 * ((1 + k : ℕ) : ℚ) + 1) + 1) ^ 2 - 5 := by
     rw [this]
-    simp [L3]
+    simp [L1]
     try ring
   exact_mod_cast h2
 
@@ -218,24 +200,24 @@ theorem cV0 : (onCount 673 0 : ℚ) = 1 := by
   exact_mod_cast h2
 
 theorem cV1 : (onCount 673 1 : ℚ) = 4 := by
-  have := count_true 673 1 L1 (by decide) (by decide) lay1
+  have := count_true 673 1 L1 lay1
   have h2 : ((onCount 673 1 : ℤ) : ℚ) = 4 := by
     rw [this]
     norm_num [L1]
   exact_mod_cast h2
 
 theorem cV2 : (onCount 673 2 : ℚ) = 21 := by
-  have := count_true 673 2 L2 (by decide) (by decide) lay2
+  have := count_true 673 2 L2 lay2
   have h2 : ((onCount 673 2 : ℤ) : ℚ) = 21 := by
     rw [this]
     norm_num [L2]
   exact_mod_cast h2
 
 theorem cV3 : (onCount 673 3 : ℚ) = 44 := by
-  have := count_true 673 3 L3 (by decide) (by decide) lay3
+  have := count_true 673 3 L1 lay3
   have h2 : ((onCount 673 3 : ℤ) : ℚ) = 44 := by
     rw [this]
-    norm_num [L3]
+    norm_num [L1]
   exact_mod_cast h2
 
 theorem cV4 : (onCount 673 4 : ℚ) = 77 := by
@@ -248,7 +230,7 @@ theorem cV5 : (onCount 673 5 : ℚ) = 116 := by
 
 def G (n : ℕ) : ℚ := ((8 : ℚ) * (n : ℚ) ^ 0 + (8 : ℚ) * (n : ℚ) ^ 1) + (-1 : ℚ) ^ n * ((-1 : ℚ) * (n : ℚ) ^ 0)
 
-theorem aG (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = G n := by
+theorem aG (n : ℕ) (hn : 2 ≤ n := by omega) : (a n : ℚ) = G n := by
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
   · have h := cE m (by omega)
     have h' := cO m (by omega)
@@ -342,10 +324,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273407.main := by
       ring
   · intro n hn0 hp
     rcases Nat.lt_or_ge n 2 with h | h
-    · interval_cases n
-      all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11]; done)
-        | (exfalso; revert hp; decide)
+    · grind
     · rw [aG n h]
       simp only [G]
       rw [Even.neg_one_pow hp]
@@ -369,13 +348,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273407.main := by
       rw [show k + 5 - 1 = k + 4 by omega]
       rw [show k + 5 - 2 = k + 3 by omega]
       rw [show k + 5 - 3 = k + 2 by omega]
-      rw [aG (k + 5) (by omega), aG (k + 4) (by omega), aG (k + 3) (by omega), aG (k + 2) (by omega)]
+      rw [aG (k + 5), aG (k + 4), aG (k + 3), aG (k + 2)]
       simp only [G]
       push_cast
       ring
-  · have hL : mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) : PowerSeries ℚ) = mk (fun n => (a n : ℚ)) - X ^ 1 * mk (fun n => (a n : ℚ)) - X ^ 2 * mk (fun n => (a n : ℚ)) + X ^ 3 * mk (fun n => (a n : ℚ)) := by
-      try simp only [map_ofNat]
-      ring
+  · have hL : mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) : PowerSeries ℚ) = mk (fun n => (a n : ℚ)) - X ^ 1 * mk (fun n => (a n : ℚ)) - X ^ 2 * mk (fun n => (a n : ℚ)) + X ^ 3 * mk (fun n => (a n : ℚ)) := by grind
     have hR : (3 + 14 * X + 3 * X ^ 2 - 4 * X ^ 3 : PowerSeries ℚ) = C 3 + C 14 * X ^ 1 + C 3 * X ^ 2 - C 4 * X ^ 3 := by
       try simp only [map_ofNat]
       ring
@@ -395,7 +372,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273407.main := by
       rw [show j + 10 - 1 = j + 9 by omega]
       rw [show j + 10 - 2 = j + 8 by omega]
       rw [show j + 10 - 3 = j + 7 by omega]
-      rw [aG (j + 10) (by omega), aG (j + 9) (by omega), aG (j + 8) (by omega), aG (j + 7) (by omega)]
+      rw [aG (j + 10), aG (j + 9), aG (j + 8), aG (j + 7)]
       simp only [G]
       push_cast
       ring

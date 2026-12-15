@@ -1,5 +1,9 @@
 import OMAReductions.R_OeisA249609_conjecture_R1_H2_R1_H2_R1_H1_R1_H3_R1_H1_R1
 import Mathlib.Tactic
+set_option maxHeartbeats 5000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 /-! Columns 18 and 19. Reuses PanPapag’s periodic_column and the xor-fold certificate of the merged ancestor (PR 8363). -/
 namespace OMA.A249609Columns
@@ -49,8 +53,6 @@ private theorem fold_certificate (i n : ℕ) (h :
       exact congrArg (· % 2) hh.symm
   exact (spec i n).symm.trans h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
 private theorem falling18 (x B : ℕ) (hx : 0 < x) (hB : B = 2251799813685248) :
     ([(false, 0), (true, 1896112385589248), (false, 1223405590579199), (true, 430197369060608), (false, 1583313975727487), (true, 1342499907841136), (false, 369012649234383), (true, 2141571347501048), (false, 24871845297935), (true, 2247491708383319), (false, 577924894832), (true, 2251739610991268), (false, 4853222763), (true, 2251799514034442), (false, 13896581), (true, 2251799813217068), (false, 10811), (true, 2251799813685095), (false, 0)] : List (Bool × ℕ)).foldr (fun s n => (n*x + (if s.1 then x-1 else 0))*B + s.2) 0 =
       (x*B).descFactorial 18 := by
@@ -66,8 +68,6 @@ private theorem falling18 (x B : ℕ) (hx : 0 < x) (hB : B = 2251799813685248) :
       simp (disch := omega) only [Nat.cast_sub, Nat.cast_mul, Nat.cast_ofNat]
       ring
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
 private theorem hit18 (a : ℕ) (ha : 51 ≤ a)
     (hr : (a-51)%6123600+51 ∈ ([274865, 615065, 1295465, 1635665, 1975865, 2316065, 2656265, 3336665, 3676865, 4357265, 4697465, 5037665, 5377865, 5718065] : List ℕ)) :
     OeisA249609.isEvil ((2^a).choose 18) = true := by
@@ -80,8 +80,6 @@ private theorem hit18 (a : ℕ) (ha : 51 ≤ a)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hrs
   rcases hrs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> apply fold_certificate 24 <;> decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
 private theorem falling19 (x B : ℕ) (hx : 0 < x) (hB : B = 36028797018963968) :
     ([(false, 0), (false, 6402373705728000), (true, 13651808960442368), (false, 34012249593822719), (true, 5707543011244544), (false, 17950712280921503), (true, 28477269426900944), (false, 2353125040549983), (true, 35470875337416920), (false, 102417740732657), (true, 36014086265555045), (false, 1661573386472), (true, 36028649458260236), (false, 10246937271), (true, 36028796469174686), (false, 22323821), (true, 36028797018301172), (false, 13565), (true, 36028797018963797), (false, 0)] : List (Bool × ℕ)).foldr (fun s n => (n*x + (if s.1 then x-1 else 0))*B + s.2) 0 =
       (x*B).descFactorial 19 := by
@@ -97,8 +95,6 @@ private theorem falling19 (x B : ℕ) (hx : 0 < x) (hB : B = 36028797018963968) 
       simp (disch := omega) only [Nat.cast_sub, Nat.cast_mul, Nat.cast_ofNat]
       ring
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
 private theorem hit19 (a : ℕ) (ha : 55 ≤ a)
     (hr : (a-55)%6123600+55 ∈ ([955265, 2996465, 4017065, 6058265] : List ℕ)) :
     OeisA249609.isEvil ((2^a).choose 19) = true := by
@@ -114,8 +110,6 @@ private theorem hit19 (a : ℕ) (ha : 55 ≤ a)
 end OMA.A249609Columns
 open OMA.A249609Columns
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 5000000 in
 theorem OMA.solution : OMA.R_OeisA249609_conjecture_R1_H2_R1_H2_R1_H1_R1_H3_R1_H1_R1.H2 := by
   intro q hq
   have choose18 (hr : (3240*q+2705-51)%6123600+51 ∈ ([274865, 615065, 1295465, 1635665, 1975865, 2316065, 2656265, 3336665, 3676865, 4357265, 4697465, 5037665, 5377865, 5718065] : List ℕ)) : ∃ k ∈ List.range' 1 (2 ^ (3240*q+2705)), OeisA249609.isEvil ((2 ^ (3240*q+2705)).choose k) = true := by
@@ -130,42 +124,20 @@ theorem OMA.solution : OMA.R_OeisA249609_conjecture_R1_H2_R1_H2_R1_H1_R1_H3_R1_H
   have f := Nat.mod_add_div (q/105) 18
   have cases18 : (q/105)%18 = 0 ∨ (q/105)%18 = 1 ∨ (q/105)%18 = 2 ∨ (q/105)%18 = 3 ∨ (q/105)%18 = 4 ∨ (q/105)%18 = 5 ∨ (q/105)%18 = 6 ∨ (q/105)%18 = 7 ∨ (q/105)%18 = 8 ∨ (q/105)%18 = 9 ∨ (q/105)%18 = 10 ∨ (q/105)%18 = 11 ∨ (q/105)%18 = 12 ∨ (q/105)%18 = 13 ∨ (q/105)%18 = 14 ∨ (q/105)%18 = 15 ∨ (q/105)%18 = 16 ∨ (q/105)%18 = 17 := by omega
   rcases cases18 with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
-  · apply choose18
-    rw [show (3240*q+2705-51)%6123600+51 = 274865 by omega]
-    decide
-  · apply choose18
-    rw [show (3240*q+2705-51)%6123600+51 = 615065 by omega]
-    decide
-  · apply choose19
-    rw [show (3240*q+2705-55)%6123600+55 = 955265 by omega]
-    decide
-  · apply choose18
-    rw [show (3240*q+2705-51)%6123600+51 = 1295465 by omega]
-    decide
-  · apply choose18
-    rw [show (3240*q+2705-51)%6123600+51 = 1635665 by omega]
-    decide
-  · apply choose18
-    rw [show (3240*q+2705-51)%6123600+51 = 1975865 by omega]
-    decide
-  · apply choose18
-    rw [show (3240*q+2705-51)%6123600+51 = 2316065 by omega]
-    decide
-  · apply choose18
-    rw [show (3240*q+2705-51)%6123600+51 = 2656265 by omega]
-    decide
-  · apply choose19
-    rw [show (3240*q+2705-55)%6123600+55 = 2996465 by omega]
-    decide
-  · apply choose18
-    rw [show (3240*q+2705-51)%6123600+51 = 3336665 by omega]
-    decide
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
   · apply choose18
     rw [show (3240*q+2705-51)%6123600+51 = 3676865 by omega]
     decide
-  · apply choose19
-    rw [show (3240*q+2705-55)%6123600+55 = 4017065 by omega]
-    decide
+  · grind
   · apply choose18
     rw [show (3240*q+2705-51)%6123600+51 = 4357265 by omega]
     decide
@@ -181,6 +153,4 @@ theorem OMA.solution : OMA.R_OeisA249609_conjecture_R1_H2_R1_H2_R1_H1_R1_H3_R1_H
   · apply choose18
     rw [show (3240*q+2705-51)%6123600+51 = 5718065 by omega]
     decide
-  · apply choose19
-    rw [show (3240*q+2705-55)%6123600+55 = 6058265 by omega]
-    decide
+  · grind

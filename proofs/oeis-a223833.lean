@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a223833
 import Mathlib
+set_option maxRecDepth 100000 in
+section
 
 /-!
 OEIS A223833. Transfer argument on the last two rows.  Rows are encoded as triples of bits.
@@ -117,24 +119,15 @@ theorem good_peel {m : ℕ} (y : Fin (m + 3) → T) :
 
 theorem good2 (y : Fin 2 → T) : GoodT y ↔ LnT (y 0) ∧ LnT (y 1) ∧ BkT (y 0) (y 1) := by
   constructor
-  · rintro ⟨hL, hB, -⟩
-    exact ⟨hL 0, hL 1, hB 0 1 rfl⟩
+  · grind
   · rintro ⟨h0, h1, hB⟩
     refine ⟨?_, ?_, ?_⟩
     · intro i
       fin_cases i
       · exact h0
       · exact h1
-    · intro i j hij
-      have hjlt := j.isLt
-      have hi : i = 0 := Fin.ext (by show (i : ℕ) = 0; omega)
-      have hj : j = 1 := Fin.ext (by show (j : ℕ) = 1; omega)
-      subst hi
-      subst hj
-      exact hB
-    · intro i j l h1' h2'
-      have := l.isLt
-      omega
+    · grind
+    · grind
 
 def U (m : ℕ) (u v : T) : ℕ :=
   (Finset.univ.filter (fun y : Fin (m + 2) → T => GoodT y ∧ y 0 = u ∧ y 1 = v)).card
@@ -243,48 +236,37 @@ def d2 : T → T → ℕ := look [[11, 1, 2, 0, 1, 0, 0, 0], [0, 1, 0, 0, 0, 0, 
 
 def d3 : T → T → ℕ := look [[4, 0, 0, 0, 0, 0, 0, 0], [], [], [], [], [], [], []]
 
-set_option maxRecDepth 100000 in
 theorem F0 : ∀ u v : T, (if LnT u ∧ BkT u v then
     ∑ w : T, (if TrT u v w then (if LnT v ∧ LnT w ∧ BkT v w then 1 else 0) else 0) else 0)
       = d0 u v := by
   decide
 
-set_option maxRecDepth 100000 in
 theorem F1 : ∀ u v : T, (if LnT u ∧ BkT u v then
     ∑ w : T, (if TrT u v w then d0 v w else 0) else 0) = d0 u v + d1 u v := by
   decide
 
-set_option maxRecDepth 100000 in
 theorem F2 : ∀ u v : T, (if LnT u ∧ BkT u v then
     ∑ w : T, (if TrT u v w then d1 v w else 0) else 0) = d1 u v + d2 u v := by
   decide
 
-set_option maxRecDepth 100000 in
 theorem F3 : ∀ u v : T, (if LnT u ∧ BkT u v then
     ∑ w : T, (if TrT u v w then d2 v w else 0) else 0) = d2 u v + d3 u v := by
   decide
 
-set_option maxRecDepth 100000 in
 theorem F4 : ∀ u v : T, (if LnT u ∧ BkT u v then
     ∑ w : T, (if TrT u v w then d3 v w else 0) else 0) = d3 u v := by
   decide
 
-set_option maxRecDepth 100000 in
 theorem S0 : ∑ s : T × T, d0 s.1 s.2 = 48 := by decide
 
-set_option maxRecDepth 100000 in
 theorem S1 : ∑ s : T × T, d1 s.1 s.2 = 41 := by decide
 
-set_option maxRecDepth 100000 in
 theorem S2 : ∑ s : T × T, d2 s.1 s.2 = 19 := by decide
 
-set_option maxRecDepth 100000 in
 theorem S3 : ∑ s : T × T, d3 s.1 s.2 = 4 := by decide
 
-set_option maxRecDepth 100000 in
 theorem Se : ∑ s : T × T, (if LnT s.1 ∧ LnT s.2 ∧ BkT s.1 s.2 then 1 else 0) = 22 := by decide
 
-set_option maxRecDepth 100000 in
 theorem L7 : (Finset.univ.filter (fun t : T => LnT t)).card = 7 := by decide
 
 theorem Upoly (m : ℕ) : ∀ u v : T, U (m + 1) u v
@@ -302,10 +284,7 @@ theorem Upoly (m : ℕ) : ∀ u v : T, U (m + 1) u v
     have key : ∀ w : T, (if TrT u v w then U (m + 1) v w else 0)
         = (if TrT u v w then d0 v w else 0) + (if TrT u v w then d1 v w else 0) * m
           + (if TrT u v w then d2 v w else 0) * m.choose 2
-          + (if TrT u v w then d3 v w else 0) * m.choose 3 := by
-      intro w
-      rw [ih v w]
-      by_cases h : TrT u v w <;> simp [h]
+          + (if TrT u v w then d3 v w else 0) * m.choose 3 := by grind
     rw [Finset.sum_congr rfl (fun w _ => key w)]
     simp only [Finset.sum_add_distrib, ← Finset.sum_mul]
     have f1 := F1 u v
@@ -316,16 +295,8 @@ theorem Upoly (m : ℕ) : ∀ u v : T, U (m + 1) u v
     have p3 : (m + 1).choose 3 = m.choose 2 + m.choose 3 := Nat.choose_succ_succ m 2
     rw [Nat.choose_one_right] at p2
     by_cases hc : LnT u ∧ BkT u v
-    · rw [if_pos hc] at f1 f2 f3 f4 ⊢
-      rw [f1, f2, f3, f4, p2, p3]
-      ring
-    · rw [if_neg hc] at f1 f2 f3 f4 ⊢
-      have z0 : d0 u v = 0 := by omega
-      have z1 : d1 u v = 0 := by omega
-      have z2 : d2 u v = 0 := by omega
-      have z3 : d3 u v = 0 := by omega
-      rw [z0, z1, z2, z3]
-      simp
+    · grind
+    · grind
 
 theorem fiber (m : ℕ) : (Finset.univ.filter (fun y : Fin (m + 2) → T => GoodT y)).card
     = ∑ s : T × T, U m s.1 s.2 := by
@@ -336,15 +307,8 @@ theorem fiber (m : ℕ) : (Finset.univ.filter (fun y : Fin (m + 2) → T => Good
   congr 1
   ext y
   constructor
-  · intro h
-    have h1 := Finset.mem_filter.1 h
-    have h2 := Finset.mem_filter.1 h1.1
-    exact Finset.mem_filter.2 ⟨Finset.mem_univ _, h2.2, congrArg Prod.fst h1.2,
-      congrArg Prod.snd h1.2⟩
-  · intro h
-    have h1 := Finset.mem_filter.1 h
-    exact Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, h1.2.1⟩,
-      Prod.ext h1.2.2.1 h1.2.2.2⟩
+  · grind
+  · grind
 
 theorem a_one : a 1 = 7 := by
   rw [a_eq]
@@ -357,12 +321,8 @@ theorem a_one : a 1 = 7 := by
     · intro t ht
       have h := (Finset.mem_filter.1 (Finset.mem_coe.1 ht)).2
       refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_univ _, fun _ => h, ?_, ?_⟩)
-      · intro i j hij
-        have := j.isLt
-        omega
-      · intro i j l h1 h2
-        have := l.isLt
-        omega
+      · grind
+      · grind
     · intro y hy
       funext i
       show y 0 = y i
@@ -441,11 +401,9 @@ theorem gf_aux (f : ℕ → ℚ) (h0 : f 0 = 0) (h1 : f 1 = 7) (h2 : f 2 = 22) (
   · norm_num [h0]
   · norm_num [h0, h1]
   · norm_num [h0, h1, h2]
-  · norm_num [h0, h1, h2, h3]
-  · norm_num [h0, h1, h2, h3, h4]
-  · have := hr n
-    simp
-    linarith
+  · grind
+  · grind
+  · grind
 
 end OMA.A223833aux
 
@@ -480,6 +438,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a223833.main := by
     · have h := closed 4 (by norm_num)
       norm_num at h
       simp [h]
-    · intro n
-      have := hq n
-      simpa using this
+    · grind

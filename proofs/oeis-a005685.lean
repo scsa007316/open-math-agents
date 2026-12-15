@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a005685
 
 -- Problem: A005685: Number of Twopins positions.
--- Credit: @nishanth83 (Nishanth Ulhas Nair)
 -- Proof of Plouffe's conjectured generating function, following R. K. Guy,
 -- Anyone for Twopins?, The Mathematical Gardner (1981): a(n) = (t(n) + s(n)) / 2, where t counts
 -- all admissible rows and s the symmetric ones; both satisfy linear recurrences whose
@@ -83,8 +82,8 @@ lemma St (l : List Bool) (hl : En l) :
   | false :: false :: true :: _, _ => simp
   | false :: false :: false :: _, _ => simp
 
-lemma Xl {p q l : List Bool} (hp : p <+: l) (hq : q <+: l) (hle : p.length ≤ q.length)
-    (hpq : ¬ p <+: q) : False :=
+lemma Xl {p q l : List Bool} (hp : p <+: l) (hq : q <+: l) (hle : p.length ≤ q.length := by simp)
+    (hpq : ¬ p <+: q := by decide) : False :=
   hpq (List.prefix_of_prefix_length_le hp hq hle)
 
 /-! counts of all admissible lists, by how they start -/
@@ -95,17 +94,16 @@ def ct (n : ℕ) (s : List Bool) : ℕ :=
 lemma Nn {n : ℕ} {l : List Bool} (hn : 1 ≤ n) (h : l ∈ W n) : l ≠ [] := by
   rw [MW] at h; rintro rfl; simp at h; omega
 
-lemma CT (n : ℕ) (hn : 1 ≤ n) :
+lemma CT (n : ℕ) (hn : 1 ≤ n := by omega) :
     ct (n + 1) [true] = ct n [true] + ct n [false, false, false] := by
   unfold ct
   rw [Cs]
   have h0 : (W n).filter (fun l => Av (false :: l) ∧ En (false :: l) ∧
-      [true] <+: false :: l) = ∅ := by
-    ext l; simp
+      [true] <+: false :: l) = ∅ := by grind
   have hd : ∀ l ∈ W n, ¬ ((Av l ∧ En l ∧ [true] <+: l) ∧
       (Av l ∧ En l ∧ [false, false, false] <+: l)) := by
     intro l _ ⟨⟨_, _, h⟩, ⟨_, _, h'⟩⟩
-    exact Xl h h' (by simp) (by decide)
+    exact Xl h h'
   rw [h0, Finset.card_empty, add_zero, ← Co _ _ hd]
   congr 1
   apply Finset.filter_congr
@@ -115,22 +113,21 @@ lemma CT (n : ℕ) (hn : 1 ≤ n) :
   constructor
   · rintro ⟨⟨ha, h1, h2⟩, he, -⟩
     rcases this he with h | h | h | h
-    · exact Or.inl ⟨ha, he, h⟩
+    · grind
     · exact absurd h h1
     · exact absurd h h2
-    · exact Or.inr ⟨ha, he, h⟩
+    · grind
   · rintro (⟨ha, he, h⟩ | ⟨ha, he, h⟩)
-    · exact ⟨⟨ha, fun h' => Xl h h' (by simp) (by decide),
-        fun h' => Xl h h' (by simp) (by decide)⟩, he, by simp⟩
-    · exact ⟨⟨ha, fun h' => Xl h' h (by simp) (by decide),
-        fun h' => Xl h' h (by simp) (by decide)⟩, he, by simp⟩
+    · exact ⟨⟨ha, fun h' => Xl h h',
+        fun h' => Xl h h'⟩, he, by simp⟩
+    · exact ⟨⟨ha, fun h' => Xl h' h,
+        fun h' => Xl h' h⟩, he, by simp⟩
 
 lemma C1 (n : ℕ) (hn : 1 ≤ n) : ct (n + 1) [false, true] = ct n [true] := by
   unfold ct
   rw [Cs]
   have h0 : (W n).filter (fun l => Av (true :: l) ∧ En (true :: l) ∧
-      [false, true] <+: true :: l) = ∅ := by
-    ext l; simp
+      [false, true] <+: true :: l) = ∅ := by grind
   rw [h0, Finset.card_empty, zero_add]
   congr 1
   apply Finset.filter_congr
@@ -142,8 +139,7 @@ lemma C2 (n : ℕ) (hn : 1 ≤ n) : ct (n + 1) [false, false, true] = ct n [fals
   unfold ct
   rw [Cs]
   have h0 : (W n).filter (fun l => Av (true :: l) ∧ En (true :: l) ∧
-      [false, false, true] <+: true :: l) = ∅ := by
-    ext l; simp
+      [false, false, true] <+: true :: l) = ∅ := by grind
   rw [h0, Finset.card_empty, zero_add]
   congr 1
   apply Finset.filter_congr
@@ -156,12 +152,11 @@ lemma C3 (n : ℕ) (hn : 1 ≤ n) :
   unfold ct
   rw [Cs]
   have h0 : (W n).filter (fun l => Av (true :: l) ∧ En (true :: l) ∧
-      [false, false, false] <+: true :: l) = ∅ := by
-    ext l; simp
+      [false, false, false] <+: true :: l) = ∅ := by grind
   have hd : ∀ l ∈ W n, ¬ ((Av l ∧ En l ∧ [false, false, true] <+: l) ∧
       (Av l ∧ En l ∧ [false, false, false] <+: l)) := by
     intro l _ ⟨⟨_, _, h⟩, ⟨_, _, h'⟩⟩
-    exact Xl h h' (by simp) (by decide)
+    exact Xl h h'
   rw [h0, Finset.card_empty, zero_add, ← Co _ _ hd]
   congr 1
   apply Finset.filter_congr
@@ -171,13 +166,11 @@ lemma C3 (n : ℕ) (hn : 1 ≤ n) :
   constructor
   · rintro ⟨ha, he, h⟩
     rcases St l he with h' | h' | h' | h'
-    · exact absurd (Xl h' h (by simp) (by decide)) id
-    · exact absurd (Xl h' h (by simp) (by decide)) id
-    · exact Or.inl ⟨ha, he, h'⟩
-    · exact Or.inr ⟨ha, he, h'⟩
-  · rintro (⟨ha, he, h⟩ | ⟨ha, he, h⟩)
-    · exact ⟨ha, he, List.IsPrefix.trans (by decide) h⟩
-    · exact ⟨ha, he, List.IsPrefix.trans (by decide) h⟩
+    · exact absurd (Xl h' h) id
+    · exact absurd (Xl h' h) id
+    · grind
+    · grind
+  · rintro (⟨ha, he, h⟩ | ⟨ha, he, h⟩) <;> exact ⟨ha, he, List.IsPrefix.trans (by decide) h⟩
 
 /-! palindromes, built by wrapping -/
 
@@ -205,10 +198,9 @@ lemma Cw (n : ℕ) (P : List Bool → Prop) [DecidablePred P] :
         have hlr := hl.reverse_eq
         have hlen : l.length = n := by simp at hx; omega
         cases a
-        · exact Or.inr ⟨l, ⟨hlen, hlr, hp⟩, rfl⟩
-        · exact Or.inl ⟨l, ⟨hlen, hlr, hp⟩, rfl⟩
-    · rintro (⟨l, ⟨hlen, hlr, hp⟩, rfl⟩ | ⟨l, ⟨hlen, hlr, hp⟩, rfl⟩) <;>
-        exact ⟨by simp [hlen], by simp [hlr], hp⟩
+        · grind
+        · grind
+    · grind
   rw [hset, Finset.card_union_of_disjoint, Finset.card_map, Finset.card_map]
   rw [Finset.disjoint_left]
   intro x hx hx'
@@ -222,22 +214,20 @@ lemma Pa {q l r : List Bool} (h : q.length ≤ l.length) :
   ⟨fun hq => List.prefix_of_prefix_length_le hq (List.prefix_append l r) h,
     fun hq => hq.trans (List.prefix_append l r)⟩
 
-lemma Iw {p l : List Bool} (b : Bool) (hp : p.reverse = p) (hl : l.reverse = l)
-    (hlen : p.length ≤ l.length + 1) :
+lemma Iw {p l : List Bool} (b : Bool) (hl : l.reverse = l) (hp : p.reverse = p := by decide)
+    (hlen : p.length ≤ l.length + 1 := by simp; omega) :
     p <:+: b :: (l ++ [b]) ↔ p <+: b :: l ∨ p <:+: l := by
   have e1 : p <+: b :: (l ++ [b]) ↔ p <+: b :: l := by
     rw [show b :: (l ++ [b]) = (b :: l) ++ [b] by simp]
     exact Pa (by simpa using hlen)
-  have e2 : p <:+: l ++ [b] ↔ p <:+: b :: l := by
-    rw [← List.reverse_infix, hp]
-    simp [hl]
+  have e2 : p <:+: l ++ [b] ↔ p <:+: b :: l := by grind
   rw [List.infix_cons_iff, e1, e2, List.infix_cons_iff]
   tauto
 
-lemma Aw (b : Bool) {l : List Bool} (hl : l.reverse = l) (hlen : 3 ≤ l.length) :
+lemma Aw (b : Bool) {l : List Bool} (hl : l.reverse = l) (hlen : 3 ≤ l.length := by rw [Lm hl]; omega) :
     Av (b :: (l ++ [b])) ↔ Av l ∧ ¬ p1 <+: b :: l ∧ ¬ p2 <+: b :: l := by
   unfold Av
-  rw [Iw b (by decide) hl (by simp; omega), Iw b (by decide) hl (by simp; omega)]
+  rw [Iw b hl, Iw b hl]
   tauto
 
 lemma St' (l : List Bool) (hl : true ∈ l) :
@@ -266,53 +256,49 @@ lemma QT (n : ℕ) (hn : 3 ≤ n) : qc (n + 2) [true] = qc n [true] + qc n [fals
   unfold qc qZ
   rw [Cw]
   have h0 : (W n).filter (fun l => l.reverse = l ∧ Av (false :: (l ++ [false])) ∧
-      [true] <+: false :: (l ++ [false]) ∧ true ∈ false :: (l ++ [false])) = ∅ := by
-    ext l; simp
+      [true] <+: false :: (l ++ [false]) ∧ true ∈ false :: (l ++ [false])) = ∅ := by grind
   have hd1 : ∀ l ∈ W n, ¬ ((l.reverse = l ∧ Av l ∧ [true] <+: l ∧ true ∈ l) ∧
       (l.reverse = l ∧ Av l ∧ [false, false, false] <+: l ∧ true ∈ l)) := by
     intro l _ ⟨⟨_, _, h, _⟩, ⟨_, _, h', _⟩⟩
-    exact Xl h h' (by simp) (by decide)
+    exact Xl h h'
   have hd2 : ∀ l ∈ W n, ¬ (((l.reverse = l ∧ Av l ∧ [true] <+: l ∧ true ∈ l) ∨
       (l.reverse = l ∧ Av l ∧ [false, false, false] <+: l ∧ true ∈ l)) ∧
-      (l.reverse = l ∧ Av l ∧ true ∉ l)) := by
-    intro l _ ⟨h, ⟨_, _, h'⟩⟩
-    rcases h with ⟨_, _, _, h⟩ | ⟨_, _, _, h⟩ <;> exact h' h
+      (l.reverse = l ∧ Av l ∧ true ∉ l)) := by grind
   rw [h0, Finset.card_empty, add_zero, ← Co _ _ hd1, ← Co _ _ hd2]
   congr 1
   apply Finset.filter_congr
   intro l hl
   constructor
   · rintro ⟨hr, ha, -, -⟩
-    rw [Aw true hr (by rw [Lm hl]; omega)] at ha
+    rw [Aw true hr] at ha
     obtain ⟨ha, h1, h2⟩ := ha
     simp only [List.cons_prefix_cons, true_and] at h1 h2
     by_cases ht : true ∈ l
     · rcases St' l ht with h | h | h | h
-      · exact Or.inl (Or.inl ⟨hr, ha, h, ht⟩)
+      · grind
       · exact absurd h h1
       · exact absurd h h2
-      · exact Or.inl (Or.inr ⟨hr, ha, h, ht⟩)
-    · exact Or.inr ⟨hr, ha, ht⟩
+      · grind
+    · grind
   · intro h
     have hr : l.reverse = l := by rcases h with (⟨h, -⟩ | ⟨h, -⟩) | ⟨h, -⟩ <;> exact h
     refine ⟨hr, ?_, by simp, by simp⟩
-    rw [Aw true hr (by rw [Lm hl]; omega)]
+    rw [Aw true hr]
     simp only [List.cons_prefix_cons, true_and]
     rcases h with (⟨-, ha, h, -⟩ | ⟨-, ha, h, -⟩) | ⟨-, ha, ht⟩
-    · exact ⟨ha, fun h' => Xl h h' (by simp) (by decide),
-        fun h' => Xl h h' (by simp) (by decide)⟩
-    · exact ⟨ha, fun h' => Xl h' h (by simp) (by decide),
-        fun h' => Xl h' h (by simp) (by decide)⟩
-    · exact ⟨ha, fun h' => ht (h'.subset (by simp)), fun h' => ht (h'.subset (by simp))⟩
+    · exact ⟨ha, fun h' => Xl h h',
+        fun h' => Xl h h'⟩
+    · exact ⟨ha, fun h' => Xl h' h,
+        fun h' => Xl h' h⟩
+    · grind
 
-lemma Qs (n : ℕ) (hn : 3 ≤ n) (s : List Bool) (hs : s.length ≤ n) :
+lemma Qs (n : ℕ) (hn : 3 ≤ n) (s : List Bool) (hs : s.length ≤ n := by simp; omega) :
     qc (n + 2) (false :: s) = ((W n).filter fun l =>
       l.reverse = l ∧ Av l ∧ s <+: l ∧ true ∈ l).card := by
   unfold qc
   rw [Cw]
   have h0 : (W n).filter (fun l => l.reverse = l ∧ Av (true :: (l ++ [true])) ∧
-      false :: s <+: true :: (l ++ [true]) ∧ true ∈ true :: (l ++ [true])) = ∅ := by
-    ext l; simp
+      false :: s <+: true :: (l ++ [true]) ∧ true ∈ true :: (l ++ [true])) = ∅ := by grind
   rw [h0, Finset.card_empty, zero_add]
   congr 1
   apply Finset.filter_congr
@@ -327,22 +313,21 @@ lemma Qs (n : ℕ) (hn : 3 ≤ n) (s : List Bool) (hs : s.length ≤ n) :
   · rintro ⟨hr, ha, hp, ht⟩
     refine ⟨hr, ?_, ?_, by simp [ht]⟩
     · rw [Aw false hr (by omega)]; simp [ha]
-    · simp only [List.cons_prefix_cons, true_and, Pa (show s.length ≤ l.length by omega)]
-      exact hp
+    · grind
 
 lemma Q1 (n : ℕ) (hn : 3 ≤ n) : qc (n + 2) [false, true] = qc n [true] := by
-  rw [Qs n hn _ (by simp; omega)]; rfl
+  rw [Qs n hn _]; rfl
 
 lemma Q2 (n : ℕ) (hn : 3 ≤ n) : qc (n + 2) [false, false, true] = qc n [false, true] := by
-  rw [Qs n hn _ (by simp; omega)]; rfl
+  rw [Qs n hn _]; rfl
 
 lemma Q3 (n : ℕ) (hn : 3 ≤ n) :
     qc (n + 2) [false, false, false] = qc n [false, false, true] + qc n [false, false, false] := by
-  rw [Qs n hn _ (by simp; omega)]
+  rw [Qs n hn _]
   have hd : ∀ l ∈ W n, ¬ ((l.reverse = l ∧ Av l ∧ [false, false, true] <+: l ∧ true ∈ l) ∧
       (l.reverse = l ∧ Av l ∧ [false, false, false] <+: l ∧ true ∈ l)) := by
     intro l _ ⟨⟨_, _, h, _⟩, ⟨_, _, h', _⟩⟩
-    exact Xl h h' (by simp) (by decide)
+    exact Xl h h'
   unfold qc
   rw [← Co _ _ hd]
   congr 1
@@ -351,33 +336,29 @@ lemma Q3 (n : ℕ) (hn : 3 ≤ n) :
   constructor
   · rintro ⟨hr, ha, h, ht⟩
     rcases St' l ht with h' | h' | h' | h'
-    · exact absurd (Xl h' h (by simp) (by decide)) id
-    · exact absurd (Xl h' h (by simp) (by decide)) id
-    · exact Or.inl ⟨hr, ha, h', ht⟩
-    · exact Or.inr ⟨hr, ha, h', ht⟩
-  · rintro (⟨hr, ha, h, ht⟩ | ⟨hr, ha, h, ht⟩)
-    · exact ⟨hr, ha, List.IsPrefix.trans (by decide) h, ht⟩
-    · exact ⟨hr, ha, List.IsPrefix.trans (by decide) h, ht⟩
+    · exact absurd (Xl h' h) id
+    · exact absurd (Xl h' h) id
+    · grind
+    · grind
+  · rintro (⟨hr, ha, h, ht⟩ | ⟨hr, ha, h, ht⟩) <;> exact ⟨hr, ha, List.IsPrefix.trans (by decide) h, ht⟩
 
 lemma Zs (n : ℕ) (hn : 3 ≤ n) : qZ (n + 2) = qZ n := by
   unfold qZ
   rw [Cw]
   have h0 : (W n).filter (fun l => l.reverse = l ∧ Av (true :: (l ++ [true])) ∧
-      true ∉ true :: (l ++ [true])) = ∅ := by
-    ext l; simp
+      true ∉ true :: (l ++ [true])) = ∅ := by grind
   rw [h0, Finset.card_empty, zero_add]
   congr 1
   apply Finset.filter_congr
   intro l hl
   constructor
   · rintro ⟨hr, ha, ht⟩
-    rw [Aw false hr (by rw [Lm hl]; omega)] at ha
+    rw [Aw false hr] at ha
     exact ⟨hr, ha.1, by simpa using ht⟩
   · rintro ⟨hr, ha, ht⟩
     refine ⟨hr, ?_, by simp [ht]⟩
-    rw [Aw false hr (by rw [Lm hl]; omega)]
+    rw [Aw false hr]
     simp [ha]
-
 
 /-! from functions to lists -/
 
@@ -405,9 +386,7 @@ lemma P4 {a b c d : Bool} {m : List Bool} :
     simp [@eq_comm Bool a, @eq_comm Bool b, @eq_comm Bool c, @eq_comm Bool d]
 
 lemma Ge {n : ℕ} {w : Fin n → Bool} {i : ℕ} {b : Bool} :
-    (List.ofFn w)[i]? = some b ↔ ∃ h : i < n, w ⟨i, h⟩ = b := by
-  rw [List.getElem?_ofFn]
-  split_ifs with h <;> simp [h]
+    (List.ofFn w)[i]? = some b ↔ ∃ h : i < n, w ⟨i, h⟩ = b := by grind
 
 lemma I1 {n : ℕ} (w : Fin n → Bool) : p1 <:+: List.ofFn w ↔
     ∃ i, ∃ h : i + 2 < n, w ⟨i, by omega⟩ = true ∧ w ⟨i + 1, by omega⟩ = false ∧
@@ -415,10 +394,8 @@ lemma I1 {n : ℕ} (w : Fin n → Bool) : p1 <:+: List.ofFn w ↔
   rw [Id]
   simp only [P3, List.getElem?_drop, Ge]
   constructor
-  · rintro ⟨i, ⟨h0, e0⟩, ⟨h1, e1⟩, ⟨h2, e2⟩⟩
-    exact ⟨i, h2, by simpa using e0, by simpa using e1, by simpa using e2⟩
-  · rintro ⟨i, h, e0, e1, e2⟩
-    exact ⟨i, ⟨by omega, by simpa using e0⟩, ⟨by omega, by simpa using e1⟩, ⟨h, by simpa using e2⟩⟩
+  · grind
+  · grind
 
 lemma I2 {n : ℕ} (w : Fin n → Bool) : p2 <:+: List.ofFn w ↔
     ∃ i, ∃ h : i + 3 < n, w ⟨i, by omega⟩ = true ∧ w ⟨i + 1, by omega⟩ = false ∧
@@ -426,11 +403,8 @@ lemma I2 {n : ℕ} (w : Fin n → Bool) : p2 <:+: List.ofFn w ↔
   rw [Id]
   simp only [P4, List.getElem?_drop, Ge]
   constructor
-  · rintro ⟨i, ⟨h0, e0⟩, ⟨h1, e1⟩, ⟨h2, e2⟩, ⟨h3, e3⟩⟩
-    exact ⟨i, h3, by simpa using e0, by simpa using e1, by simpa using e2, by simpa using e3⟩
-  · rintro ⟨i, h, e0, e1, e2, e3⟩
-    exact ⟨i, ⟨by omega, by simpa using e0⟩, ⟨by omega, by simpa using e1⟩,
-      ⟨by omega, by simpa using e2⟩, ⟨h, by simpa using e3⟩⟩
+  · grind
+  · grind
 
 open OMA.S_oeis_a005685
 
@@ -498,7 +472,7 @@ lemma Tp {α : Type*} [DecidableEq α] (S : Finset α) (σ : α → α)
       simpa using this
     · rintro (rfl | rfl)
       · rfl
-      · rw [hσ, Finset.pair_comm]
+      · grind
   rw [Finset.card_eq_sum_card_fiberwise (f := f) (t := S.image f) (fun x hx => Finset.mem_image_of_mem f hx),
     Finset.card_eq_sum_card_fiberwise (f := f) (s := S.filter _) (t := S.image f)
       (fun x hx => Finset.mem_image_of_mem f (Finset.mem_filter.1 hx).1),
@@ -513,7 +487,7 @@ lemma Tp {α : Type*} [DecidableEq α] (S : Finset α) (σ : α → α)
       ext a; simp only [Finset.mem_filter, Finset.mem_singleton, h, or_self]
       constructor
       · exact fun h => h.2
-      · rintro rfl; exact ⟨hx, rfl⟩
+      · grind
     have e2 : S.filter (fun a => σ a = a ∧ (a = x ∨ a = σ x)) = {x} := by
       ext a; simp only [Finset.mem_filter, Finset.mem_singleton, h, or_self]
       constructor
@@ -598,11 +572,11 @@ lemma Ta (n : ℕ) : 2 * a n = ct n [true] + qc n [true] := by
 
 lemma TR (m : ℕ) (hm : 1 ≤ m) :
     ct (m + 4) [true] + ct (m + 2) [true] = 2 * ct (m + 3) [true] + ct m [true] := by
-  have e1 := CT (m + 3) (by omega)
+  have e1 := CT (m + 3)
   have e2 := C3 (m + 2) (by omega)
   have e3 := C2 (m + 1) (by omega)
   have e4 := C1 m hm
-  have e5 := CT (m + 2) (by omega)
+  have e5 := CT (m + 2)
   simp only [Nat.add_assoc, Nat.reduceAdd] at *
   omega
 

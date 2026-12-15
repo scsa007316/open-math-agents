@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R3_H3_R2
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 200000 in
+section
 
 -- Adapted from the CI-passing PR #40109
 -- (z = 5, e = 2) to z = 17 with variable exponent e.  Certificate data: cert_h3.lean.txt.
@@ -115,14 +119,10 @@ theorem incl_step {P : Finset ℕ} {X : List ℕ} {p : ℕ} (h : St P X p) (hp :
     St P (p :: X) (p + 1) := by
   obtain ⟨hXP, hXn, hcl⟩ := h
   refine ⟨fun x hx => ?_, List.nodup_cons.mpr ⟨hpX, hXn⟩, fun q hq hqp => ?_⟩
-  · rcases List.mem_cons.mp hx with rfl | hx
-    · exact hp
-    · exact hXP x hx
+  · grind
   · by_cases hlt : q < p
-    · exact List.mem_cons_of_mem _ (hcl q hq hlt)
-    · have : q = p := by omega
-      subst this
-      exact List.mem_cons_self
+    · grind
+    · grind
 
 theorem excl_step {P : Finset ℕ} {X : List ℕ} {p : ℕ} (h : St P X p) (hp : p ∉ P) :
     St P X (p + 1) := by
@@ -155,10 +155,8 @@ theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d
     (h : ∀ c : ℕ, c.Prime → c ∣ d → c ∣ D) : d ∣ D := by
   refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).mpr fun c k hc hck => ?_
   rcases k with _ | _ | k
-  · rw [pow_zero]
-    exact one_dvd _
-  · rw [zero_add, pow_one] at hck ⊢
-    exact h c hc hck
+  · grind
+  · grind
   · exact absurd ((Dvd.intro (c ^ k) (by ring) : c * c ∣ c ^ (k + 1 + 1)).trans hck) (hsq c hc)
 
 theorem mem_opens {X : List ℕ} {c : ℕ} (hc : c ∈ X) (h : ∀ x ∈ X, ¬ c ∣ x + 1) : c ∈ opens X := by
@@ -178,13 +176,11 @@ theorem checkDoubles_spec (X F : List ℕ) (N N' : ℕ) :
     · rw [Bool.and_eq_true] at hchk
       rcases k with _ | k
       · simpa using hchk.1
-      · have hle' : 2 ^ k * (2 * cur) ≤ N' := by
-          have : 2 ^ (k + 1) * cur = 2 ^ k * (2 * cur) := by rw [pow_succ]; ring
-          omega
+      · have hle' : 2 ^ k * (2 * cur) ≤ N' := by grind
         have := checkDoubles_spec X F N N' fuel (2 * cur) hchk.2 k (by omega) hle'
         rwa [show 2 ^ (k + 1) * cur = 2 ^ k * (2 * cur) by rw [pow_succ]; ring]
 
-private lemma not_prime_of_dvd_between {n d : ℕ} (hd1 : 1 < d) (hdn : d < n) (hdvd : d ∣ n) :
+private lemma not_prime_of_dvd_between {n d : ℕ} (hd1 : 1 < d := by norm_num) (hdn : d < n := by norm_num) (hdvd : d ∣ n := by norm_num) :
     ¬ n.Prime := by
   intro hp
   rcases (Nat.dvd_prime hp).mp hdvd with h1 | h2 <;> omega
@@ -208,33 +204,33 @@ theorem mersenne_ge {q N : ℕ} (hq : q.Prime) (hpow : ∃ k, q + 1 = 2 ^ k) (hN
       · norm_num at hq_eq; subst hq_eq; norm_num at hq
       · omega
       · omega
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
       · omega
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
       · omega
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 7) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 23) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 7))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 23))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
       · omega
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 7) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 7))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
       · omega
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
       · omega
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 7) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 47) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 31) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 7) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 233) (by norm_num) (by norm_num) (by norm_num))
-      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3) (by norm_num) (by norm_num) (by norm_num))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 7))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 47))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 31))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 7))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 233))
+      · exact absurd hq (hq_eq ▸ not_prime_of_dvd_between (d := 3))
     unfold nextMersenne
     rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> split_ifs <;> omega
 
@@ -252,15 +248,11 @@ theorem zkAux_le (j N : ℕ) : ∀ fuel k, (∀ k', k' < k → 1 ≤ k' → 2 ^ 
   | fuel + 1, k, hlt, k', hk', hge => by
     unfold zkAux
     split_ifs with hc
-    · by_contra hcon
-      have := hlt k' (by omega) hk'
-      omega
+    · grind
     · refine zkAux_le j N fuel (k + 1) (fun k'' hk'' h1 => ?_) k' hk' hge
       by_cases hlt' : k'' < k
       · exact hlt k'' hlt' h1
-      · have hkk : k'' = k := by omega
-        subst hkk
-        omega
+      · grind
 
 theorem zkAux_pos (j N : ℕ) : ∀ fuel k, 1 ≤ k → 1 ≤ zkAux j N fuel k
   | 0, k, hk => by unfold zkAux; exact hk
@@ -270,12 +262,10 @@ theorem zkAux_pos (j N : ℕ) : ∀ fuel k, 1 ≤ k → 1 ≤ zkAux j N fuel k
     · exact hk
     · exact zkAux_pos j N fuel (k + 1) (by omega)
 
-theorem zu_ge {j N : ℕ} (hj : 1 ≤ j) : 17 ≤ zu j N := by
+theorem zu_ge {j N : ℕ} (hj : 1 ≤ j := by norm_num) : 17 ≤ zu j N := by
   unfold zu
   have h1 : 1 ≤ 2 ^ (zkAux j N 64 1 - 1) := Nat.one_le_pow _ _ (by norm_num)
-  have h2 : 17 ≤ 17 ^ j := by
-    calc 17 = 17 ^ 1 := by norm_num
-      _ ≤ 17 ^ j := Nat.pow_le_pow_right (by norm_num) hj
+  have h2 : 17 ≤ 17 ^ j := by grind
   calc 17 ≤ 17 ^ j := h2
     _ = 1 * 17 ^ j := (one_mul _).symm
     _ ≤ 2 ^ (zkAux j N 64 1 - 1) * 17 ^ j := Nat.mul_le_mul_right _ h1
@@ -349,7 +339,7 @@ theorem zleaf_tail {N : ℕ} (B : Finset ℕ)
     have : (17 : ℚ) ≤ zu 1 N := by exact_mod_cast zu_ge le_rfl
     exact div_nonneg (by linarith) (by linarith)
   have hz2 : (0 : ℚ) ≤ (zu 2 N : ℚ) / ((zu 2 N : ℚ) - 2) := by
-    have : (17 : ℚ) ≤ zu 2 N := by exact_mod_cast zu_ge (by norm_num)
+    have : (17 : ℚ) ≤ zu 2 N := by exact_mod_cast zu_ge
     exact div_nonneg (by linarith) (by linarith)
   have hp2 : (0 : ℚ) ≤ ∏ q ∈ (B.filter (fun q => ¬ padicValNat 17 (q + 1) = 1)).filter
       (fun q => padicValNat 17 (q + 1) = 2), (((q : ℚ) + 1) / ((q : ℚ) - 1)) :=
@@ -379,10 +369,7 @@ theorem extend {m e : ℕ} {P : Finset ℕ} (C : Ctx P m e) {X F : List ℕ} {N 
     · exact absurd h2 hp2
     · exact h2
   obtain ⟨i, u, hu, hiu⟩ := Nat.exists_eq_pow_mul_and_not_dvd (n := p + 1) (by omega) 2 (by norm_num)
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hiu
-    omega
+  have hu0 : u ≠ 0 := by grind
   obtain ⟨j, d, hd, hjd⟩ := Nat.exists_eq_pow_mul_and_not_dvd (n := u) hu0 17 (by norm_num)
   have hd0 : 0 < d := Nat.pos_of_ne_zero (by rintro rfl; rw [mul_zero] at hjd; exact hu0 hjd)
   have hdvd : d ∣ p + 1 := ⟨2 ^ i * 17 ^ j, by rw [hiu, hjd]; ring⟩
@@ -403,11 +390,7 @@ theorem extend {m e : ℕ} {P : Finset ℕ} (C : Ctx P m e) {X F : List ℕ} {N 
     (fun c hc hcd => List.dvd_prod (hopen c hc hcd))
   have hmem : d ∈ subProds (opens X) := mem_subProds _
     (fun c hc => (C.hP c (hXP c (List.mem_filter.mp hc).1)).1) d hdD
-  have hi1 : 1 ≤ i := by
-    by_contra hi
-    have hi0 : i = 0 := by omega
-    rw [hi0, pow_zero, one_mul] at hiu
-    exact hu ⟨(p + 1) / 2, by omega⟩
+  have hi1 : 1 ≤ i := by grind
   have hi20 : i ≤ 20 := by
     by_contra hi
     have h1 : 2 ^ 21 ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -417,9 +400,7 @@ theorem extend {m e : ℕ} {P : Finset ℕ} (C : Ctx P m e) {X F : List ℕ} {N 
     norm_num at h1
     omega
   have hle1 : 2 * 17 ^ j ≤ p + 1 := by
-    have h2i : 2 ≤ 2 ^ i := by
-      calc 2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) hi1
+    have h2i : 2 ≤ 2 ^ i := by grind
     have h17d : 17 ^ j ≤ 17 ^ j * d := Nat.le_mul_of_pos_right _ hd0
     rw [hiu, hjd]
     calc 2 * 17 ^ j ≤ 2 ^ i * 17 ^ j := Nat.mul_le_mul_right _ h2i
@@ -583,9 +564,7 @@ theorem low_kill {m e : ℕ} {P : Finset ℕ} (C : Ctx P m e) {X : List ℕ} {N 
   have hA : ∀ q ∈ R, g q ≠ 1 → g q ∈ opens X := fun q hq h1 => by
     have hqP := hRP q hq
     obtain ⟨hc, hc2, hc17, hcP, -⟩ := hgp q hqP h1
-    have hcX : g q ∈ X := by
-      by_contra hcX
-      exact hRg q hq (Finset.mem_filter.mpr ⟨hcP, hcX⟩)
+    have hcX : g q ∈ X := by grind
     refine mem_opens hcX fun x hx hcx => ?_
     exact hQX q (hRQ q hq) ((C.s3 _ hc hc2 hc17 q hqP x (hXP x hx) (hg q).1 hcx) ▸ hx)
   have hβ0 : ∀ q ∈ R, (0 : ℚ) ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1) := fun q hq =>
@@ -657,7 +636,7 @@ theorem low_kill {m e : ℕ} {P : Finset ℕ} (C : Ctx P m e) {X : List ℕ} {N 
     obtain ⟨k, j, hkj⟩ := two_pow_mul_pow_of_odd_primes_eq (M := q + 1) (z := 17) (by omega) hleaf
     have hqodd : q % 2 = 1 := by
       rcases (C.hP q hqP).1.eq_two_or_odd with h2 | h2
-      · exact absurd h2 (C.hP q hqP).2
+      · grind
       · exact h2
     have hk1 : 1 ≤ k := by
       by_contra hk
@@ -705,14 +684,9 @@ theorem low_kill {m e : ℕ} {P : Finset ℕ} (C : Ctx P m e) {X : List ℕ} {N 
     (fun q => ((q : ℚ) + 1) / ((q : ℚ) - 1))
   have hsplit2 := Finset.prod_filter_mul_prod_filter_not (R.filter (fun q => ¬ g q ≠ 1))
     (fun q => 17 ∣ q + 1) (fun q => ((q : ℚ) + 1) / ((q : ℚ) - 1))
-  have hODpos : 0 < openDen X N := by
-    unfold openDen
-    exact List.prod_pos fun a ha => by
-      obtain ⟨c, -, rfl⟩ := List.mem_map.mp ha
-      have : 5 ≤ max N (2 * c - 1) := le_trans hN5 (le_max_left _ _)
-      omega
+  have hODpos : 0 < openDen X N := by grind
   have hu1 : (17 : ℚ) ≤ zu 1 N := by exact_mod_cast zu_ge le_rfl
-  have hu2 : (17 : ℚ) ≤ zu 2 N := by exact_mod_cast zu_ge (by norm_num)
+  have hu2 : (17 : ℚ) ≤ zu 2 N := by exact_mod_cast zu_ge
   have hZ0 : (0 : ℚ) ≤ (zu 1 N : ℚ) / ((zu 1 N : ℚ) - 2) * ((zu 2 N : ℚ) / ((zu 2 N : ℚ) - 2)) * (4913 / 4910) :=
     mul_nonneg (mul_nonneg (div_nonneg (by linarith) (by linarith))
       (div_nonneg (by linarith) (by linarith))) (by norm_num)
@@ -739,7 +713,7 @@ theorem low_kill {m e : ℕ} {P : Finset ℕ} (C : Ctx P m e) {X : List ℕ} {N 
   have hbal := balance_q C
   rw [← hsplitP] at hbal
   have hPipos : 0 < X.prod := List.prod_pos hXpos
-  have hfin := final_ineq hM5 hPipos hODpos (zu_ge le_rfl) (zu_ge (by norm_num)) hnum
+  have hfin := final_ineq hM5 hPipos hODpos (zu_ge le_rfl) (zu_ge) hnum
   have hm20 : (1 : ℚ) / 2 ^ m ≤ 1 / 2 ^ 20 :=
     one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) C.hm)
   have he4 : (1 : ℚ) / 17 ^ e ≤ 1 / 17 ^ 4 :=
@@ -776,8 +750,6 @@ theorem checkTree_sound {m e : ℕ} {P : Finset ℕ} (C : Ctx P m e) :
 def certH3 : ProofTree :=
   (.ext 5 [] (.ext 9 [] (.ext 17 [3] (.ext 33 [3,5] (.ext 65 [3] (.br 103 [3] (.br 127 [11] (.ext 255 [3,5,7,11] (.br 271 [3] (.br 373 [3] (.br 487 [3] (.br 541 [3,5,7] (.br 577 [3] (.br 823 [5] (.br 1087 [3,5,7,23] (.br 1153 [] (.br 2143 [3,5,23] .low .low) (.br 2143 [3,5,23] .low .low)) (.br 1153 [] (.br 2143 [3,5,23] .low .low) (.br 2143 [3,5,23] .low .low))) (.br 1087 [3,5,7,23] (.br 1153 [] (.br 2143 [3,23] .low .low) (.br 2143 [3,23] .low .low)) (.br 1153 [] (.br 2143 [3,23] .low .low) (.br 2143 [3,23] .low .low)))) (.br 823 [5] (.br 1087 [3,5,7,23] .low .low) (.br 1087 [3,5,7,23] .low .low))) (.br 577 [3] (.br 823 [5] (.br 1087 [3,5,7] (.br 1153 [] (.br 2143 [3,5,23] .low .low) (.br 2143 [3,5,23] .low .low)) .low) (.br 1087 [3,5,7] (.br 1153 [] (.br 2143 [3,23] .low .low) (.br 2143 [3,23] .low .low)) .low)) (.br 823 [5] (.br 1087 [3,5,7] .low .low) (.br 1087 [3,5,7] .low .low)))) (.br 541 [3,5,7] (.br 577 [3] (.br 823 [5] (.br 1087 [3,5,23] (.br 1153 [] (.br 1951 [3,5] .low .low) (.br 1951 [3,5] .low .low)) .low) (.br 1087 [3,5,23] (.br 1153 [] .low .low) .low)) (.br 823 [5] .low .low)) (.br 577 [3] (.br 823 [5] (.br 1087 [3,5] .low .low) (.br 1087 [3,5] .low .low)) (.br 823 [5] .low .low)))) (.br 487 [3] (.br 541 [3,5,7] (.br 577 [3] (.br 823 [3,19] (.br 1087 [3,5,7,23] (.br 1153 [] .low .low) .low) (.br 1087 [3,5,7,23] .low .low)) (.br 823 [3,19] .low .low)) (.br 577 [3] (.br 823 [3,19] (.br 1087 [3,5,7] .low .low) (.br 1087 [3,5,7] .low .low)) (.br 823 [3,19] .low .low))) (.br 541 [3,5,7] (.br 577 [3] (.br 823 [3,19] (.br 1087 [3,5,23] .low .low) (.br 1087 [3,5,23] .low .low)) (.br 823 [3,19] .low .low)) (.br 577 [3] (.br 823 [3,19] .low .low) (.br 823 [3,19] .low .low))))) (.br 373 [3] (.br 487 [3] (.br 577 [3,5,7] (.br 823 [5] .low .low) .low) (.br 577 [3,5,7] (.br 823 [5] .low .low) .low)) (.br 487 [3] (.br 577 [3,5,7] .low .low) (.br 577 [3,5,7] .low .low))))) (.ext 255 [3,5,7] (.br 271 [3] (.br 373 [3] (.br 487 [3] (.br 541 [5,7] (.br 577 [3] .low .low) (.br 577 [3] .low .low)) (.br 541 [5,7] (.br 577 [3] .low .low) (.br 577 [3] .low .low))) (.br 487 [3] (.br 541 [5,7] .low .low) (.br 541 [5,7] .low .low))) (.br 373 [3] .low .low)))) (.br 127 [11] (.ext 255 [3,5,7,11] (.br 271 [3] (.br 373 [3] (.br 487 [3,5] (.br 541 [3,5,7] (.br 577 [3] .low .low) (.br 577 [3] .low .low)) (.br 541 [3,5,7] (.br 577 [3] .low .low) (.br 577 [3] .low .low))) (.br 487 [3,5] (.br 541 [3,5,7] (.br 571 [3] .low .low) (.br 571 [3] .low .low)) (.br 541 [3,5,7] (.br 571 [3] .low .low) (.br 571 [3] .low .low)))) (.br 373 [3] (.br 487 [3,5] .low .low) (.br 487 [3,5] .low .low)))) (.ext 255 [3,5,7] (.br 271 [3] (.br 373 [3] .low .low) .low)))))))))
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
 theorem okH3 : checkTree [3, 7, 11, 13, 31, 61, 67] 3 certH3 = true := by decide +kernel
 
 -- Section 6. Entry point.
@@ -793,10 +765,7 @@ theorem kill_H3 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   set P := (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({17} : Finset ℕ))
   have he2 : 2 ≤ n.factorization 17 :=
     ((by norm_num : Nat.Prime 17).pow_dvd_iff_le_factorization hn.2.ne').mp ((hs 17).mpr rfl).2.2
-  have hmem_P : ∀ q : ℕ, q.Prime → q ≠ 2 → q ≠ 17 → (q ∈ P ↔ q ∣ n) := by
-    intro q hq hq2 hqz
-    simp only [P, Finset.mem_filter, Finset.mem_erase, Nat.mem_primeFactors, Finset.mem_singleton]
-    exact ⟨fun h => h.1.2.2.1, fun hd => ⟨⟨hq2, hq, hd, hn.2.ne'⟩, hqz⟩⟩
+  have hmem_P : ∀ q : ℕ, q.Prime → q ≠ 2 → q ≠ 17 → (q ∈ P ↔ q ∣ n) := by grind
   obtain ⟨S1, -, S3, -, -, S6, -, -⟩ := facts hP (prime_dvd_prime_pow (by norm_num : Nat.Prime 17)) E
   have hnz : ∀ {c : ℕ}, c ≠ 17 → c ∉ ({17} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
   have C : Ctx P (padicValNat 2 n) (n.factorization 17) :=

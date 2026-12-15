@@ -2,7 +2,6 @@ import OMAReductions.R_erdos_589_R1_H2_R1
 import Mathlib
 
 -- Step erdos-589.R1.H2.R1.H2: hypothesis H2 of reduction erdos-589.R1.H2.R1
--- Credit: @amtamaddon
 -- H2 := ∀ ε : ℝ, 0 < ε → (fun n : ℕ => (g n : ℝ)) =O[atTop] (fun n : ℕ => (n : ℝ) ^ ((5 : ℝ) / 6 + ε))
 
 /-!
@@ -17,13 +16,11 @@ point deleted from every collinear 4-set, and a generic linear projection to the
 
 Reused merged code (copied, since a proof file may import only Mathlib and its reduction):
 the hypergraph container lemma `Erdos59C4.Containers.cover` and its section, copied unchanged from
-proofs/Erdos59.erdos_59.variants.c4.lean (PR 53005 by @nickbryanmiller). The fingerprint count
 used here (`fp_card`) is new and sharper than the one in that file.
 
 Parameters: n = q^(6M), containers shrink from q^(18M) to q^(16M+3) in 2M-3 rounds, sampling
 probability q^-(6M+1), largest general-position subset below q^(10M+4) among more than
 q^(12M-1)/2 points; M = max 2 (ceil (1/eps)) gives (10M+4)/(12M-1) <= 5/6 + eps.
-Formalization: claude-opus-5-5 for @amtamaddon.
 -/
 
 section
@@ -146,9 +143,6 @@ theorem weight_link {p : ℝ} {H : Family V} {s : ℕ} {L : Finset V} :
   rw [weight_uniform (fun _ h ↦ link_uniform h), card_link]
   rfl
 
-theorem linkWeight_nonneg {p : ℝ} (hp : 0 ≤ p) (H : Family V) (s : ℕ) (L : Finset V) :
-    0 ≤ linkWeight p H s L := mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp _)
-
 theorem linkWeight_mono {p : ℝ} (hp : 0 ≤ p) {H K : Family V} (h : H ⊆ K)
     (s : ℕ) (L : Finset V) : linkWeight p H s L ≤ linkWeight p K s L := by
   unfold linkWeight
@@ -181,12 +175,6 @@ theorem linkWeight_eq_zero_of_rank_ne {p : ℝ} {H : Family V} {s u : ℕ} {L : 
   obtain ⟨hEH, hEs, _⟩ := mem_rankedAbove.mp hE
   exact hne ((hu E hEH).symm.trans hEs)
 
-theorem link_subsets {U : Finset V} {H : Family V} {s : ℕ} {L : Finset V}
-    (h : ∀ E ∈ H, E ⊆ U) : ∀ F ∈ link H s L, F ⊆ U := by
-  intro F hF
-  obtain ⟨E, hE, _, _, rfl⟩ := mem_link.mp hF
-  exact Finset.sdiff_subset.trans (h E hE)
-
 theorem nested_linkWeight {p : ℝ} {H : Family V} {s : ℕ} {L X : Finset V}
     (hdis : Disjoint L X) :
     linkWeight p (link H s L) (s - L.card) X = linkWeight p H s (L ∪ X) := by
@@ -206,7 +194,7 @@ theorem nested_linkWeight {p : ℝ} {H : Family V} {s : ℕ} {L X : Finset V}
       obtain ⟨hFH, hFs, hLF⟩ := mem_rankedAbove.mp hF
       have hL : L ⊆ F := Finset.subset_union_left.trans hLF
       refine mem_rankedAbove.mpr ⟨mem_link.mpr ⟨F, hFH, hFs, hL, rfl⟩, ?_, ?_⟩
-      · rw [Finset.card_sdiff_of_subset hL, hFs]
+      · grind
       · intro x hx
         exact Finset.mem_sdiff.mpr ⟨hLF (Finset.mem_union_right _ hx),
           fun hLx ↦ Finset.disjoint_left.mp hdis hLx hx⟩
@@ -482,9 +470,7 @@ theorem Choice.added_choice_bound {p : ℝ} {r : ℕ} {H : Family V}
         have hlarge : ch.base.card < (ch.base ∪ X).card := by
           rw [Finset.card_union_of_disjoint hd]
           omega
-        have hsmall : (ch.base ∪ X).card < ch.rank := by
-          rw [Finset.card_union_of_disjoint hd]
-          omega
+        have hsmall : (ch.base ∪ X).card < ch.rank := by grind
         exact ch.larger _ hlarge ⟨ch.candidate.1.mono Finset.subset_union_left, hsmall, hbad⟩
       · rw [nested_linkWeight_eq_zero_of_not_disjoint hd]
         exact (threshold_pos hr).le
@@ -564,10 +550,8 @@ theorem replace_weight_gain {p : ℝ} {U : Finset V} {r u : ℕ} {H F : Family V
     ext E
     simp only [mem_belowRank, mem_replace, Finset.mem_union, remain, Finset.mem_filter]
     by_cases hEF : E ∈ F
-    · have he : E.card < r := ((hF E hEF).1).trans_lt hur
-      simp [hEF, he]
-    · simp only [hEF, or_false]
-      tauto
+    · grind
+    · grind
   have hdis : Disjoint remain F := Finset.disjoint_left.mpr (fun E hE hEF ↦
     (Finset.mem_filter.mp hE).2 E hEF le_rfl)
   have hCover : removed ⊆ F.biUnion (fun E ↦ above (belowRank H r) E) := by
@@ -728,8 +712,8 @@ theorem terminal_weight_le {p : ℝ} {r : ℕ} {U : Finset V} {H : Family V}
       have hc := Finset.card_pos.mpr (hH.1 E hE).2.1
       by_cases h : E.card = 1
       · exact Or.inl ⟨hE, h⟩
-      · exact Or.inr ⟨hE, by omega⟩
-    · exact fun h ↦ h.elim And.left And.left
+      · grind
+    · grind
   have hsingle : ofRank H 1 = A.image (fun x ↦ {x}) := by
     ext E
     constructor
@@ -853,57 +837,6 @@ theorem cover {p D : ℝ} {r : ℕ} {U : Finset V} {H : Family V}
     intro v hv
     exact Finset.mem_filter.mpr ⟨hIU hv, fun hh ↦ hS.independent_final {v} hh (Finset.singleton_subset_iff.mpr hv)⟩
 
-theorem sum_powerset_weight (x : ℝ) (U : Finset V) :
-    (∑ S ∈ U.powerset, x ^ S.card) = (1 + x) ^ U.card := by
-  simpa [Finset.prod_const, add_comm] using
-    (Finset.prod_add (s := U) (f := fun _ ↦ x) (g := fun _ ↦ (1 : ℝ))).symm
-
-theorem fingerprints_bound {p : ℝ} (hp : 0 < p) (hp' : p ≤ 1) (r : ℕ) (U : Finset V) :
-    ((fingerprints p r U).card : ℝ) ≤
-      Real.exp ((1 + 64 * (r : ℝ) ^ 2) * ((U.card : ℝ) * p ^ (7 / 8 : ℝ))) := by
-  classical
-  let B := 8 * (r : ℝ) ^ 2 * p * (U.card : ℝ)
-  have hsum : ((fingerprints p r U).card : ℝ) * p ^ B ≤ (1 + p) ^ U.card := by
-    calc
-      _ = ∑ _S ∈ fingerprints p r U, p ^ B := by simp
-      _ ≤ ∑ S ∈ fingerprints p r U, p ^ S.card := by
-        apply Finset.sum_le_sum
-        intro S hS
-        rw [← Real.rpow_natCast]
-        exact Real.rpow_le_rpow_of_exponent_ge hp hp' (Finset.mem_filter.mp hS).2
-      _ ≤ ∑ S ∈ U.powerset, p ^ S.card := Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.filter_subset _ _) (fun _ _ _ ↦ pow_nonneg hp.le _)
-      _ = _ := sum_powerset_weight p U
-  have hlog1 : Real.log (1 + p) ≤ p := by
-    simpa using Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + p)
-  have hlogp : p * (-Real.log p) ≤ 8 * p ^ (7 / 8 : ℝ) := by
-    have h := Real.log_le_rpow_div (show 0 ≤ p⁻¹ from inv_nonneg.mpr hp.le)
-      (by norm_num : (0 : ℝ) < 1 / 8)
-    rw [Real.log_inv, Real.inv_rpow hp.le] at h
-    calc
-      _ ≤ p * ((p ^ (1 / 8 : ℝ))⁻¹ / (1 / 8)) := mul_le_mul_of_nonneg_left h hp.le
-      _ = 8 * p ^ (7 / 8 : ℝ) := by
-        rw [← Real.rpow_neg hp.le]
-        calc
-          _ = (p ^ (1 : ℝ) * p ^ (-(1 / 8) : ℝ)) / (1 / 8) := by rw [Real.rpow_one, mul_div_assoc]
-          _ = _ := by rw [← Real.rpow_add hp]; norm_num <;> ring
-  refine ((le_div_iff₀ (Real.rpow_pos_of_pos hp _)).mpr hsum).trans ?_
-  rw [← Real.rpow_natCast, Real.rpow_def_of_pos (by positivity : 0 < 1 + p),
-    Real.rpow_def_of_pos hp, ← Real.exp_sub, Real.exp_le_exp]
-  have hp78 : p ≤ p ^ (7 / 8 : ℝ) := by
-    conv_lhs => rw [← Real.rpow_one p]
-    exact Real.rpow_le_rpow_of_exponent_ge hp hp' (by norm_num)
-  calc
-    _ = Real.log (1 + p) * (U.card : ℝ) +
-        8 * (r : ℝ) ^ 2 * (U.card : ℝ) * (p * (-Real.log p)) := by dsimp [B]; ring
-    _ ≤ p * (U.card : ℝ) +
-        8 * (r : ℝ) ^ 2 * (U.card : ℝ) * (8 * p ^ (7 / 8 : ℝ)) :=
-      add_le_add (mul_le_mul_of_nonneg_right hlog1 (by positivity)) (mul_le_mul_of_nonneg_left hlogp (by positivity))
-    _ ≤ p ^ (7 / 8 : ℝ) * (U.card : ℝ) +
-        8 * (r : ℝ) ^ 2 * (U.card : ℝ) * (8 * p ^ (7 / 8 : ℝ)) :=
-      add_le_add_left (mul_le_mul_of_nonneg_right hp78 (Nat.cast_nonneg U.card)) _
-    _ = _ := by ring
-
 end Erdos59C4.Containers
 
 end
@@ -932,7 +865,6 @@ noncomputable def quads (U : Finset P3) : Finset (Finset P3) :=
 
 def Indep (I : Finset P3) : Prop := ∀ e ⊆ I, e.card = 3 → ¬ AllCol e
 
-
 theorem card_grid (n : ℕ) : (grid n).card = n ^ 3 := by
   simp [grid, Finset.card_product]
   ring
@@ -957,12 +889,7 @@ theorem line_card (n : ℕ) (x y : P3) (hxy : x ≠ y) :
     ((grid n).filter (fun z => Col3 x y z)).card ≤ n := by
   obtain ⟨x1, x2, x3⟩ := x
   obtain ⟨y1, y2, y3⟩ := y
-  have hu : y1 - x1 ≠ 0 ∨ y2 - x2 ≠ 0 ∨ y3 - x3 ≠ 0 := by
-    by_contra h
-    simp only [not_or, not_not] at h
-    apply hxy
-    rw [Prod.mk.injEq, Prod.mk.injEq]
-    omega
+  have hu : y1 - x1 ≠ 0 ∨ y2 - x2 ≠ 0 ∨ y3 - x3 ≠ 0 := by grind
   have hmem : ∀ z ∈ (grid n).filter (fun z => Col3 (x1, x2, x3) (y1, y2, y3) z),
       z ∈ grid n ∧ Col3 (x1, x2, x3) (y1, y2, y3) z := fun z hz => Finset.mem_filter.mp hz
   rcases hu with hu | hu | hu
@@ -1015,8 +942,7 @@ theorem codeg2 (n : ℕ) (U : Finset P3) (hU : U ⊆ grid n) (L : Finset P3) (hL
           obtain ⟨he1, hLe⟩ := Finset.mem_filter.mp he
           obtain ⟨he2, he3, hcol⟩ := Finset.mem_filter.mp he1
           have heU := Finset.mem_powerset.mp he2
-          have hc : (e \ {x, y}).card = 1 := by
-            rw [Finset.card_sdiff_of_subset hLe, he3, Finset.card_pair hxy]
+          have hc : (e \ {x, y}).card = 1 := by grind
           obtain ⟨z, hz⟩ := Finset.card_eq_one.mp hc
           have hze : z ∈ e := (Finset.mem_sdiff.mp (hz ▸ Finset.mem_singleton_self z)).1
           simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_filter]
@@ -1056,22 +982,10 @@ theorem wsum_superset {α : Type*} [DecidableEq α] (p : ℝ) : ∀ (V T : Finse
         have hat : a ∉ t := fun h => ha (Finset.mem_powerset.mp ht h)
         have hts := Finset.card_le_card (Finset.mem_powerset.mp ht)
         rw [Finset.card_insert_of_notMem hat, Finset.card_insert_of_notMem ha]
-        have hiff : T ⊆ insert a t ↔ T.erase a ⊆ t := by
-          constructor
-          · intro h x hx
-            obtain ⟨hxa, hxT⟩ := Finset.mem_erase.mp hx
-            rcases Finset.mem_insert.mp (h hxT) with h' | h'
-            · exact absurd h' hxa
-            · exact h'
-          · intro h x hx
-            by_cases hxa : x = a
-            · rw [hxa]; exact Finset.mem_insert_self _ _
-            · exact Finset.mem_insert_of_mem (h (Finset.mem_erase.mpr ⟨hxa, hx⟩))
+        have hiff : T ⊆ insert a t ↔ T.erase a ⊆ t := by grind
         by_cases hc : T.erase a ⊆ t
-        · rw [if_pos (hiff.mpr hc), if_pos hc,
-            show s.card + 1 - (t.card + 1) = s.card - t.card by omega]
-          ring
-        · rw [if_neg (mt hiff.mp hc), if_neg hc, mul_zero]
+        · grind
+        · grind
       rw [h1, zero_add, Finset.sum_congr rfl h2, ← Finset.mul_sum,
         ih (T.erase a) (fun x hx => by
           obtain ⟨hxa, hxT⟩ := Finset.mem_erase.mp hx
@@ -1082,7 +996,7 @@ theorem wsum_superset {α : Type*} [DecidableEq α] (p : ℝ) : ∀ (V T : Finse
         Nat.sub_add_cancel (Finset.card_pos.mpr ⟨a, haT⟩)]
     · have hTs : T ⊆ s := fun x hx => by
         rcases Finset.mem_insert.mp (hT hx) with h' | h'
-        · exact absurd (h' ▸ hx) haT
+        · grind
         · exact h'
       have h1 : ∀ t ∈ s.powerset, (if T ⊆ t then p ^ t.card *
           (1 - p) ^ ((insert a s).card - t.card) else 0) =
@@ -1094,25 +1008,17 @@ theorem wsum_superset {α : Type*} [DecidableEq α] (p : ℝ) : ∀ (V T : Finse
         · rw [if_pos hc, if_pos hc, show s.card + 1 - t.card = (s.card - t.card) + 1 by omega,
             pow_succ]
           ring
-        · rw [if_neg hc, if_neg hc, mul_zero]
+        · grind
       have h2 : ∀ t ∈ s.powerset, (if T ⊆ insert a t then p ^ (insert a t).card *
           (1 - p) ^ ((insert a s).card - (insert a t).card) else 0) =
           p * (if T ⊆ t then p ^ t.card * (1 - p) ^ (s.card - t.card) else 0) := by
         intro t ht
         have hat : a ∉ t := fun h => ha (Finset.mem_powerset.mp ht h)
         rw [Finset.card_insert_of_notMem hat, Finset.card_insert_of_notMem ha]
-        have hiff : T ⊆ insert a t ↔ T ⊆ t := by
-          constructor
-          · intro h x hx
-            rcases Finset.mem_insert.mp (h hx) with h' | h'
-            · exact absurd (h' ▸ hx) haT
-            · exact h'
-          · intro h; exact h.trans (Finset.subset_insert _ _)
+        have hiff : T ⊆ insert a t ↔ T ⊆ t := by grind
         by_cases hc : T ⊆ t
-        · rw [if_pos (hiff.mpr hc), if_pos hc,
-            show s.card + 1 - (t.card + 1) = s.card - t.card by omega]
-          ring
-        · rw [if_neg (mt hiff.mp hc), if_neg hc, mul_zero]
+        · grind
+        · grind
       rw [Finset.sum_congr rfl h1, Finset.sum_congr rfl h2, ← Finset.mul_sum, ← Finset.mul_sum,
         ih T hTs]
       ring
@@ -1127,11 +1033,7 @@ theorem hitting {α : Type*} [DecidableEq α] (F : Finset (Finset α)) (hF : ∀
     refine ⟨insert x R, ?_, ?_⟩
     · rw [Finset.card_insert_of_notMem he]
       exact (Finset.card_insert_le _ _).trans (by omega)
-    · intro e' he'
-      rcases Finset.mem_insert.mp he' with rfl | h
-      · exact ⟨x, Finset.mem_insert_self _ _, hx⟩
-      · obtain ⟨y, hy, hye⟩ := hRe e' h
-        exact ⟨y, Finset.mem_insert_of_mem hy, hye⟩
+    · grind
 
 /-- expectation of a count of contained sets -/
 theorem wsum_count {α : Type*} [DecidableEq α] (p : ℝ) (V : Finset α) (Q : Finset (Finset α))
@@ -1257,10 +1159,7 @@ theorem exists_good {α : Type*} [DecidableEq α] (V : Finset α) (Q : Finset (F
     have hsub : C ∩ (S \ R) ⊆ C ∩ S :=
       Finset.inter_subset_inter_left Finset.sdiff_subset
     obtain ⟨T', hT'sub, hT'c⟩ := Finset.exists_subset_card_eq (hcon.trans (Finset.card_le_card hsub))
-    have hmem : T' ∈ Big.filter (· ⊆ S) := by
-      refine Finset.mem_filter.mpr ⟨Finset.mem_biUnion.mpr ⟨C, hC, ?_⟩, ?_⟩
-      · exact Finset.mem_powersetCard.mpr ⟨hT'sub.trans Finset.inter_subset_left, hT'c⟩
-      · exact hT'sub.trans Finset.inter_subset_right
+    have hmem : T' ∈ Big.filter (· ⊆ S) := by grind
     rw [Finset.card_eq_zero] at hB0
     rw [hB0] at hmem
     exact Finset.notMem_empty _ hmem
@@ -1330,8 +1229,8 @@ theorem container_step (U : Finset P3) (p D : ℝ) (hp : 0 < p) (hp' : p ≤ 1 /
       ext e
       simp only [Erdos59C4.Containers.restriction, edges, Finset.mem_filter, Finset.mem_powerset]
       constructor
-      · rintro ⟨⟨_, h⟩, hC'⟩; exact ⟨hC', h⟩
-      · rintro ⟨hC', h⟩; exact ⟨⟨hC'.trans (hKs C hC).1, h⟩, hC'⟩
+      · grind
+      · grind
     have := (hKs C hC).2
     rw [hres] at this
     exact this
@@ -1481,11 +1380,7 @@ theorem projection (n : ℕ) : ∃ φ : P3 → EuclideanSpace ℝ (Fin 2), Set.I
         (((z.2.1 + T ^ 2 * z.2.2 : ℤ) : ℝ) - ((x.2.1 + T ^ 2 * x.2.2 : ℤ) : ℝ)) -
         (((y.2.1 + T ^ 2 * y.2.2 : ℤ) : ℝ) - ((x.2.1 + T ^ 2 * x.2.2 : ℤ) : ℝ)) *
         (((z.1 + T * z.2.2 : ℤ) : ℝ) - ((x.1 + T * x.2.2 : ℤ) : ℝ)) =
-        (((U1 * W2 - U2 * W1) - T * (U2 * W3 - U3 * W2) - T ^ 2 * (U3 * W1 - U1 * W3) : ℤ) : ℝ) := by
-      push_cast
-      simp only [U1, U2, U3, W1, W2, W3]
-      push_cast
-      ring
+        (((U1 * W2 - U2 * W1) - T * (U2 * W3 - U3 * W2) - T ^ 2 * (U3 * W1 - U1 * W3) : ℤ) : ℝ) := by grind
     have hcol : Col3 x y z ↔ (U2 * W3 - U3 * W2 = 0 ∧ U3 * W1 - U1 * W3 = 0 ∧
         U1 * W2 - U2 * W1 = 0) := by
       simp only [Col3, cross, Prod.ext_iff, Prod.fst_sub, Prod.snd_sub, Prod.fst_zero,
@@ -1500,9 +1395,7 @@ theorem projection (n : ℕ) : ∃ φ : P3 → EuclideanSpace ℝ (Fin 2), Set.I
       have c3 := abs_cross_le U1 W2 U2 W1 n u1 w2 u2 w1
       obtain ⟨e1, e2, e3⟩ := digits_zero T _ _ _ hTpos (by linarith) (by linarith) h
       exact ⟨e1, e2, e3⟩
-    · rintro ⟨e1, e2, e3⟩
-      rw [e1, e2, e3]
-      ring
+    · grind
 
 theorem prim_exists (u : P3) (hu : u ≠ 0) : ∃ (w : P3) (g : ℤ), 0 < g ∧ u = g • w ∧
     ∃ α β γ : ℤ, α * w.1 + β * w.2.1 + γ * w.2.2 = 1 := by
@@ -1549,9 +1442,9 @@ theorem prim_mult (w a : P3) (α β γ : ℤ) (hb : α * w.1 + β * w.2.1 + γ *
   simp only at hb
   simp only [Prod.smul_mk, smul_eq_mul, Prod.mk.injEq]
   refine ⟨?_, ?_, ?_⟩
-  · linear_combination (-a1) * hb - β * h3 + γ * h2
-  · linear_combination (-a2) * hb + α * h3 - γ * h1
-  · linear_combination (-a3) * hb - α * h2 + β * h1
+  · grind
+  · grind
+  · grind
 
 noncomputable def nrm (w : P3) : ℕ := max w.1.natAbs (max w.2.1.natAbs w.2.2.natAbs)
 
@@ -1612,11 +1505,8 @@ theorem js_card (n : ℕ) (x w : P3) (hx : x ∈ grid n) (hw : w ≠ 0) (hwb : n
     have k3 : (j * w.2.2).natAbs ≤ n := by omega
     rw [Int.natAbs_mul] at k1 k2 k3
     rcases le_total w.1.natAbs (max w.2.1.natAbs w.2.2.natAbs) with h | h
-    · rw [max_eq_right h]
-      rcases le_total w.2.1.natAbs w.2.2.natAbs with h' | h'
-      · rw [max_eq_right h']; exact k3
-      · rw [max_eq_left h']; exact k2
-    · rw [max_eq_left h]; exact k1
+    · grind
+    · grind
   have hn : 1 ≤ n / nrm w := Nat.div_pos hwb (by omega)
   have hsub : Js n x w ⊆ Finset.Icc (-((n / nrm w : ℕ) : ℤ)) (n / nrm w : ℕ) := by
     intro j hj
@@ -1640,11 +1530,8 @@ theorem js_bound (n : ℕ) (x w : P3) (j : ℤ) (hx : x ∈ grid n) (hj : x + j 
   have k3 : (j * w.2.2).natAbs ≤ n := by omega
   rw [Int.natAbs_mul] at k1 k2 k3
   rcases le_total w.1.natAbs (max w.2.1.natAbs w.2.2.natAbs) with h | h
-  · rw [max_eq_right h]
-    rcases le_total w.2.1.natAbs w.2.2.natAbs with h' | h'
-    · rw [max_eq_right h']; exact k3
-    · rw [max_eq_left h']; exact k2
-  · rw [max_eq_left h]; exact k1
+  · grind
+  · grind
 
 theorem nrm_pos (w : P3) (hw : w ≠ 0) : 1 ≤ nrm w := by
   by_contra h
@@ -1676,8 +1563,7 @@ theorem quads_sub (n : ℕ) : quads (grid n) ⊆ (T5 n).image quadMap := by
   obtain ⟨y, hy, hyx⟩ := Finset.exists_mem_ne (by omega : 1 < e.card) x
   have hu : y - x ≠ 0 := sub_ne_zero.mpr hyx
   obtain ⟨w, g, hg, hug, α, β, γ, hb⟩ := prim_exists (y - x) hu
-  have hw0 : w ≠ 0 := by
-    intro h; apply hu; rw [hug, h, smul_zero]
+  have hw0 : w ≠ 0 := by grind
   have hrep : ∀ z ∈ e, z = x + (α * (z - x).1 + β * (z - x).2.1 + γ * (z - x).2.2) • w := by
     intro z hz
     have hc : Col3 x y z := hcol x hx y hy z hz
@@ -1796,8 +1682,7 @@ theorem quads_card : ∃ C4 : ℕ, ∀ n : ℕ, 1 ≤ n →
       _ ≤ n * (2 * (Nat.log 2 n + 1)) := by gcongr; exact sum_inv_le n
   have h5' : ∑ d ∈ Finset.Icc 1 n, (n / d) ≤ n * (2 * (Nat.log 2 n + 1)) := by
     exact_mod_cast h5
-  calc (quads (grid n)).card ≤ n ^ 3 * ∑ w ∈ (box n).erase 0, 27 * (n / nrm w) ^ 3 := by
-        rw [← h3]; exact h1.trans h2
+  calc (quads (grid n)).card ≤ n ^ 3 * ∑ w ∈ (box n).erase 0, 27 * (n / nrm w) ^ 3 := by grind
     _ = n ^ 3 * (27 * ∑ w ∈ (box n).erase 0, (n / nrm w) ^ 3) := by congr 1; rw [Finset.mul_sum]
     _ ≤ n ^ 3 * (27 * ∑ d ∈ Finset.Icc 1 n, 26 * n ^ 2 * (n / d)) := by gcongr
     _ = n ^ 3 * (27 * (26 * n ^ 2 * ∑ d ∈ Finset.Icc 1 n, (n / d))) := by rw [← Finset.mul_sum]
@@ -1842,9 +1727,7 @@ theorem card_mult (A d : ℕ) (hd : 1 ≤ d) :
         obtain ⟨k, rfl⟩ := hda
         obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp ha1
         refine Finset.mem_image.mpr ⟨k, Finset.mem_Icc.mpr ⟨?_, ?_⟩, rfl⟩
-        · rcases Nat.eq_zero_or_pos k with h | h
-          · subst h; omega
-          · exact h
+        · grind
         · exact (Nat.le_div_iff_mul_le (by omega)).mpr (by rw [mul_comm]; exact h2)
     _ ≤ (Finset.Icc 1 (A / d)).card := Finset.card_image_le
     _ = A / d := by simp
@@ -1862,8 +1745,7 @@ theorem coprime_count (A : ℕ) :
     obtain ⟨ha1, ha2⟩ := Finset.mem_Icc.mp ha
     set d := Nat.gcd ab.1 ab.2
     have hd2 : 2 ≤ d := by
-      have h0 : d ≠ 0 := by
-        intro h; rw [Nat.gcd_eq_zero_iff] at h; omega
+      have h0 : d ≠ 0 := by grind
       have h1 : d ≠ 1 := hnc
       omega
     have hda : d ∣ ab.1 := Nat.gcd_dvd_left _ _
@@ -1896,8 +1778,7 @@ theorem coprime_count (A : ℕ) :
         _ = 3 / 4 * (A : ℝ) ^ 2 := by ring
     have h4 : ((P.filter (fun ab => ¬ Nat.Coprime ab.1 ab.2)).card : ℝ) ≤ 3 / 4 * (A : ℝ) ^ 2 :=
       le_trans (by exact_mod_cast h1.trans h2) h3
-    have : ((P.filter (fun ab => ¬ Nat.Coprime ab.1 ab.2)).card * 4 : ℝ) ≤ 3 * (A : ℝ) ^ 2 := by
-      linarith
+    have : ((P.filter (fun ab => ¬ Nat.Coprime ab.1 ab.2)).card * 4 : ℝ) ≤ 3 * (A : ℝ) ^ 2 := by grind
     exact_mod_cast this
   have hsplit := Finset.card_filter_add_card_filter_not
     (s := P) (fun ab : ℕ × ℕ => Nat.Coprime ab.1 ab.2)
@@ -1955,9 +1836,9 @@ theorem lab_mem (n : ℕ) (t : ℕ × ℕ × ℕ) (h1 : 1 ≤ t.1) (h2 : 1 ≤ t
     Prod.mk_sub_mk, Prod.smul_mk, smul_eq_mul]
   refine ⟨⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩, ?_⟩
   rcases hor with h | h | h
-  · left; rw [h]; nlinarith
-  · right; left; rw [h]; nlinarith
-  · right; right; rw [h]; nlinarith
+  · grind
+  · grind
+  · grind
 
 theorem lab_card (n : ℕ) (t : ℕ × ℕ × ℕ) :
     (Lab n t).card ≤ (t.1 + t.2.1 + t.2.2) * n ^ 2 := by
@@ -1971,9 +1852,9 @@ theorem lab_card (n : ℕ) (t : ℕ × ℕ × ℕ) :
     simp only [Finset.mem_Icc] at h1 h2 h3
     simp only [Finset.mem_union, Finset.mem_product, Finset.mem_Icc]
     rcases hor with h | h | h
-    · left; left; exact ⟨⟨h1.1, h⟩, h2, h3⟩
-    · left; right; exact ⟨h1, ⟨h2.1, h⟩, h3⟩
-    · right; exact ⟨h1, h2, ⟨h3.1, h⟩⟩
+    · grind
+    · grind
+    · grind
   refine (Finset.card_le_card hsub).trans ?_
   refine (Finset.card_union_le _ _).trans ?_
   refine (Nat.add_le_add_right (Finset.card_union_le _ _) _).trans ?_
@@ -2006,9 +1887,7 @@ theorem parallel_eq (t t' : ℕ × ℕ × ℕ) (ht : 1 ≤ t.1) (ht' : 1 ≤ t'.
   simp only [dvec, Prod.smul_mk, smul_eq_mul, Prod.mk.injEq] at h ht ht' hc hc'
   obtain ⟨h1, h2, h3⟩ := h
   have hab : (a : ℤ) * b' = a' * b := by
-    have : s * ((a : ℤ) * b' - a' * b) = 0 := by
-      have e : s * ((a : ℤ) * b' - a' * b) = (s * a) * b' - (s * b) * a' := by ring
-      rw [e, h1, h2]; ring
+    have : s * ((a : ℤ) * b' - a' * b) = 0 := by grind
     rcases mul_eq_zero.mp this with h | h
     · exact absurd h hs
     · linarith
@@ -2238,7 +2117,6 @@ theorem g_le (N mm : ℕ) (P0 : Finset (EuclideanSpace ℝ (Fin 2))) (hN : N ≤
     rw [← hQc]
     exact h3 Q (hQ.trans hP) hQ3
 
-
 theorem iterate (c0 K0 : ℕ)
     (hsup : ∀ n : ℕ, 1 ≤ n → ∀ S ⊆ grid n, K0 * n ^ 2 ≤ S.card →
       S.card ^ 4 ≤ c0 * n ^ 6 * (edges S).card)
@@ -2260,8 +2138,7 @@ theorem iterate (c0 K0 : ℕ)
       refine ⟨subset_rfl, ?_⟩
       rw [card_grid, ← pow_mul]
       exact le_of_eq (by congr 1; omega)
-    · intro I hI _
-      exact ⟨_, Finset.mem_singleton_self _, hI⟩
+    · grind
   | succ k ih =>
     intro hk
     obtain ⟨Fam, hFc, hFs, hFi⟩ := ih (by omega)
@@ -2280,10 +2157,7 @@ theorem iterate (c0 K0 : ℕ)
       simp only [D, p]
       rw [pow_mul', sq]
       field_simp
-    have hDp2 : D * p ^ 2 = 1 := by
-      simp only [D, p]
-      rw [pow_mul', div_pow]
-      field_simp
+    have hDp2 : D * p ^ 2 = 1 := by grind
     have hstep : ∀ C ∈ Fam, ∃ K : Finset (Finset P3), K.card ≤ B ∧
         (∀ C' ∈ K, C' ⊆ C ∧ C'.card ≤ q ^ (18 * M - (k + 1))) ∧
         ∀ I ⊆ C, Indep I → ∃ C' ∈ K, I ⊆ C' := by
@@ -2309,8 +2183,7 @@ theorem iterate (c0 K0 : ℕ)
               rw [← pow_add]; congr 1; omega
             calc 72 * p * C.card ≤ 72 * p * ((q : ℝ) ^ a * (q : ℝ) ^ (10 * M + 3)) := by
                   rw [← hsplit]; gcongr
-              _ = ((72 * q ^ (10 * M + 3) : ℕ) : ℝ) := by
-                  simp only [p]; push_cast; field_simp
+              _ = ((72 * q ^ (10 * M + 3) : ℕ) : ℝ) := by grind
           exact (Nat.floor_le_floor hle).trans (Nat.floor_natCast _).le
         calc (C.card + 1) ^ ⌊72 * p * C.card⌋₊ ≤ (q ^ (18 * M) + 1) ^ ⌊72 * p * C.card⌋₊ :=
               Nat.pow_le_pow_left hC1 _
@@ -2351,15 +2224,8 @@ theorem iterate (c0 K0 : ℕ)
         _ ≤ (q ^ (18 * M) + 1) ^ (72 * q ^ (10 * M + 3) * k) * B := by gcongr
         _ = (q ^ (18 * M) + 1) ^ (72 * q ^ (10 * M + 3) * (k + 1)) := by
             rw [hB, ← pow_add, mul_add, mul_one]
-    · intro C' hC'
-      obtain ⟨C, hC, hC'K⟩ := Finset.mem_biUnion.mp hC'
-      obtain ⟨h1, h2⟩ := (hKf C hC).2.1 C' hC'K
-      exact ⟨h1.trans (hFs C hC).1, h2⟩
-    · intro I hI hInd
-      obtain ⟨C, hC, hIC⟩ := hFi I hI hInd
-      obtain ⟨C', hC', hIC'⟩ := (hKf C hC).2.2 I hIC hInd
-      exact ⟨C', Finset.mem_biUnion.mpr ⟨C, hC, hC'⟩, hIC'⟩
-
+    · grind
+    · grind
 
 theorem choose_pow_le (Z m q : ℕ) (p : ℝ) (hq : 3 ≤ q) (hp : 0 ≤ p)
     (hZm : (Z : ℝ) * p = m * (1 / (q : ℝ) ^ 2)) :

@@ -45,12 +45,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_76628.main := by
       have hle : a.norm ≤ 4 := by
         by_contra hc
         push_neg at hc
-        have : 1 ≤ b.norm := by
-          by_contra hc2
-          push_neg at hc2
-          have : b.norm = 0 := by omega
-          rw [this] at hn
-          omega
+        have : 1 ≤ b.norm := by grind
         nlinarith
       generalize a.norm = A at *
       generalize b.norm = B at *
@@ -63,11 +58,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_76628.main := by
       · simp
         omega
       · simp
-    rcases hp.dvd_or_dvd hdiv with ⟨c, hc⟩ | ⟨c, hc⟩
-    · have := congrArg Zsqrtd.re hc
+    rcases hp.dvd_or_dvd hdiv with ⟨c, hc⟩ | ⟨c, hc⟩ <;> (
+      have := congrArg Zsqrtd.re hc
       simp at this
-      omega
-    · have := congrArg Zsqrtd.re hc
-      simp at this
-      omega
+      omega)
   exact hnp (UniqueFactorizationMonoid.irreducible_iff_prime.mp hirr)

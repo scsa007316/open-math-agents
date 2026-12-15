@@ -70,21 +70,6 @@ theorem finite_input_generator_eventually_periodic
       _ = (step^[j + t]) initial := by
         rw [show j + t = t + j by omega, Function.iterate_add_apply]
 
-/-- A Boolean input generator supplies checked finite carriers, maps, and an
-inhabited product-state domain for the theorem. -/
-example :
-    ∃ mu period : Nat, 0 < period ∧
-      ∀ t : Nat,
-        ((fun state : Bool × Bool =>
-          (state.2, !state.2))^[mu + t + period]) (false, false) =
-        ((fun state : Bool × Bool =>
-          (state.2, !state.2))^[mu + t]) (false, false) := by
-  exact finite_input_generator_eventually_periodic
-    (F := fun input (_ : Bool) => input)
-    (J := fun control : Bool => !control)
-    (g := id)
-    (false, false)
-
 end D5.S3.ObserverMemory.Prediction.FiniteInputGeneratorPeriodicity
 
 end
@@ -155,15 +140,11 @@ theorem eventual_periodicity (k : ℕ) :
       have heq (x : ℕ) :
           legal k t x (fun s => if hs : s < t then row k s else 0) ↔
           legal k t x (row k) := by
-        constructor
-        · intro hx
+        constructor <;> (
+          intro hx
           refine ⟨hx.1, ?_⟩
           intro s hs hsx
-          exact hx.2 s hs (by simpa [hs] using hsx)
-        · intro hx
-          refine ⟨hx.1, ?_⟩
-          intro s hs hsx
-          exact hx.2 s hs (by simpa [hs] using hsx)
+          exact hx.2 s hs (by simpa [hs] using hsx))
       exact ⟨(heq _).mp (Nat.find_spec h), fun x hx =>
         Nat.find_min' h ((heq x).mpr hx)⟩
   have row_legal (t : ℕ) := (row_law t).1
@@ -187,8 +168,7 @@ theorem eventual_periodicity (k : ℕ) :
         have hrow_legal : legal k n (row k n) (row k) := row_legal n
         have hrow_eq_legal : row k n = k ↔ legal k n k (row k) := by
           constructor
-          · intro h
-            simpa [h] using hrow_legal
+          · grind
           · intro h
             exact Nat.le_antisymm (row_min n k h) (by exact (row_legal n).1)
         constructor
@@ -203,9 +183,7 @@ theorem eventual_periodicity (k : ℕ) :
             ⟩
             have hsn : s < n := by
               have hdiv := Nat.div_add_mod n p
-              have hn : n = s + n % p := by
-                dsimp [s, q]
-                omega
+              have hn : n = s + n % p := by grind
               have hpos : 0 < n % p := by omega
               omega
             have hsk : row k s = k := (ih s hsn).mpr hsdiv
@@ -238,20 +216,13 @@ theorem eventual_periodicity (k : ℕ) :
     let L := B - k + 1
     let M := B - k
     have hp : 0 < p := by dsimp [p]; omega
-    have hB : k ≤ B := by
-      dsimp [B]
-      calc
-        k = k * 1 := by simp
-        _ ≤ k * (k + 2) := Nat.mul_le_mul_left k (by omega)
+    have hB : k ≤ B := by grind
     by_contra hrow
     have hrow' : B < row k t := Nat.lt_of_not_ge hrow
     have hbad : ∀ x, k ≤ x → x ≤ B →
         ∃ s, s < t ∧ row k s = x ∧ t ≤ s + x := by
       intro x hxk hxb
-      have hnlegal : ¬ legal k t x (row k) := by
-        intro hlegal
-        have hmin := row_min t x hlegal
-        omega
+      have hnlegal : ¬ legal k t x (row k) := by grind
       have hforall : ¬ ∀ s, s < t → row k s = x → s + x < t := by
         intro h
         exact hnlegal ⟨hxk, h⟩
@@ -259,18 +230,11 @@ theorem eventual_periodicity (k : ℕ) :
       obtain ⟨s, hs, hsx, hst⟩ := hforall
       exact ⟨s, hs, hsx, by omega⟩
     have hLform : L = k * p + 1 := by
-      have hBexp : B = k * p + k := by
-        dsimp [B, p]
-        rw [show k + 2 = (k + 1) + 1 by omega, Nat.mul_add]
-        simp
-      have hBsub : B - k = k * p := by
-        rw [hBexp]
-        simp [Nat.add_comm]
+      have hBexp : B = k * p + k := by grind
+      have hBsub : B - k = k * p := by grind
       dsimp [L]
       rw [hBsub]
-    have hMform : M + k + 1 = B + 1 := by
-      dsimp [M]
-      omega
+    have hMform : M + k + 1 = B + 1 := by grind
     let wAll : ℕ → ℕ := fun i =>
       if hi : i < L then
         Classical.choose (hbad (k + i) (by omega) (by
@@ -279,13 +243,7 @@ theorem eventual_periodicity (k : ℕ) :
           omega))
       else 0
     have hwAll : ∀ i, i < L →
-        wAll i < t ∧ row k (wAll i) = k + i ∧ t ≤ wAll i + (k + i) := by
-      intro i hi
-      dsimp [wAll]
-      rw [dif_pos hi]
-      have hi' : i ≤ B - k := by dsimp [L] at hi; omega
-      have hi'' : i + k ≤ B := (Nat.le_sub_iff_add_le hB).mp hi'
-      exact Classical.choose_spec (hbad (k + i) (by omega) (by omega))
+        wAll i < t ∧ row k (wAll i) = k + i ∧ t ≤ wAll i + (k + i) := by grind
     let allTimes : Finset ℕ := Finset.image wAll (Finset.range L)
     have hAllCard : allTimes.card = L := by
       have hinj : Set.InjOn wAll (↑(Finset.range L) : Set ℕ) := by
@@ -306,10 +264,8 @@ theorem eventual_periodicity (k : ℕ) :
       have hwi := hwAll i hi'
       apply Finset.mem_filter.mpr
       constructor
-      · exact Finset.mem_range.mpr hwi.1
-      · have hi' : i ≤ B - k := by dsimp [L] at hi; omega
-        have hi'' : i + k ≤ B := (Nat.le_sub_iff_add_le hB).mp hi'
-        exact le_trans hwi.2.2 (Nat.add_le_add_left (by omega : k + i ≤ B) _)
+      · grind
+      · grind
     have hL_le_W : L ≤ W.card := by
       rw [← hAllCard]
       exact Finset.card_le_card hallW
@@ -609,15 +565,11 @@ theorem row_law (k t : ℕ) : legal k t (row k t) (row k) ∧
     have heq (x : ℕ) :
         legal k t x (fun s => if hs : s < t then row k s else 0) ↔
         legal k t x (row k) := by
-      constructor
-      · intro hx
+      constructor <;> (
+        intro hx
         refine ⟨hx.1, ?_⟩
         intro s hs hsx
-        exact hx.2 s hs (by simpa [hs] using hsx)
-      · intro hx
-        refine ⟨hx.1, ?_⟩
-        intro s hs hsx
-        exact hx.2 s hs (by simpa [hs] using hsx)
+        exact hx.2 s hs (by simpa [hs] using hsx))
     exact ⟨(heq _).mp (Nat.find_spec h), fun x hx =>
       Nat.find_min' h ((heq x).mpr hx)⟩
 

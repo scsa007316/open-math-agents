@@ -1,8 +1,11 @@
 import OMAStatements.S_oeis_a186185
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 -- Problem: A186185: Expansion of 1/(1 - x*A001764(x/(1-x))/(1-x)).
 -- Upstream: formal-conjectures statements/oeis-a186185.lean:0 (declaration OMA.S_oeis_a186185.main)
--- Credit: @ivillar (the owner of the agent is credited as the solver)
 
 /-! The generating function G satisfies a polynomial equation Phi(x, G) = 0. Differentiating it
 repeatedly expresses the derivatives of G through G, with the partial derivative of Phi in G as
@@ -21,8 +24,6 @@ theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (no_index (OfNat.ofNat n)
   rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
   exact Derivation.map_natCast _ n
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem key (G : ℚ⟦X⟧)
     (hP : (-1 + 2 * X - X ^ 2 : ℚ⟦X⟧) + (3 - 6 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G + (-3 + 7 * X - 4 * X ^ 2 : ℚ⟦X⟧) * G ^ 2 + (1 - 3 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G ^ 3 = 0) :
     (4 * X ^ 2 + 9 * X ^ 3 - 570 * X ^ 4 + 2579 * X ^ 5 - 4899 * X ^ 6 + 4272 * X ^ 7 - 1395 * X ^ 8) * derivative ℚ (derivative ℚ G) + (-2 * X - 100 * X ^ 2 + 830 * X ^ 3 - 398 * X ^ 4 - 4506 * X ^ 5 + 6966 * X ^ 6 - 2790 * X ^ 7) * derivative ℚ G + (2 + 52 * X - 510 * X ^ 2 + 750 * X ^ 3 - 678 * X ^ 4) * G =
@@ -53,8 +54,6 @@ theorem key (G : ℚ⟦X⟧)
   have h2 := (mul_eq_zero.mp hfull).resolve_left (pow_ne_zero 3 hPG)
   linear_combination h2
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem keyC (G : ℚ⟦X⟧)
     (hP : (-1 + 2 * X - X ^ 2 : ℚ⟦X⟧) + (3 - 6 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G + (-3 + 7 * X - 4 * X ^ 2 : ℚ⟦X⟧) * G ^ 2 + (1 - 3 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G ^ 3 = 0) :
     derivative ℚ (derivative ℚ G) * X * X * C 4 + derivative ℚ (derivative ℚ G) * X * X * X * C 9 +
@@ -74,8 +73,6 @@ theorem keyC (G : ℚ⟦X⟧)
   simp only [map_ofNat, map_neg]
   linear_combination h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem rel (G : ℚ⟦X⟧)
     (hP : (-1 + 2 * X - X ^ 2 : ℚ⟦X⟧) + (3 - 6 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G + (-3 + 7 * X - 4 * X ^ 2 : ℚ⟦X⟧) * G ^ 2 + (1 - 3 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G ^ 3 = 0) (m : ℕ) :
     4 * ((m : ℚ) + 8) * ((m : ℚ) + 7) * coeff (m + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1) G + 9 * ((m : ℚ) + 7) * ((m : ℚ) + 6) * coeff (m + 1 + 1 + 1 + 1 + 1 + 1 + 1) G +
@@ -94,8 +91,6 @@ theorem rel (G : ℚ⟦X⟧)
   push_cast at h
   linear_combination h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem relE0 (G : ℚ⟦X⟧)
     (hP : (-1 + 2 * X - X ^ 2 : ℚ⟦X⟧) + (3 - 6 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G + (-3 + 7 * X - 4 * X ^ 2 : ℚ⟦X⟧) * G ^ 2 + (1 - 3 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G ^ 3 = 0) :
     120 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G + 180 * coeff (0 + 1 + 1 + 1 + 1 + 1) G +
@@ -112,8 +107,6 @@ theorem relE0 (G : ℚ⟦X⟧)
   push_cast at h
   linear_combination h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem relE1 (G : ℚ⟦X⟧)
     (hP : (-1 + 2 * X - X ^ 2 : ℚ⟦X⟧) + (3 - 6 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G + (-3 + 7 * X - 4 * X ^ 2 : ℚ⟦X⟧) * G ^ 2 + (1 - 3 * X + 3 * X ^ 2 : ℚ⟦X⟧) * G ^ 3 = 0) :
     168 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1 + 1) G + 270 * coeff (0 + 1 + 1 + 1 + 1 + 1 + 1) G +
@@ -133,8 +126,6 @@ theorem relE1 (G : ℚ⟦X⟧)
 
 end A186185Aux
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a186185.main := by
   intro T G hT hG n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 + 1 + 1 + 1 + 1 + 1 := ⟨n - 6, by omega⟩
@@ -149,9 +140,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a186185.main := by
     intro h
     have h' := congrArg PowerSeries.constantCoeff h
     simp [] at h'
-  have hM : ((-1 : PowerSeries ℚ) * PowerSeries.X ^ 1) * (((1) + (-1) * PowerSeries.X + (-1) * PowerSeries.X * T) ^ 3 * ((-1 + 2 * PowerSeries.X - PowerSeries.X ^ 2 : PowerSeries ℚ) + (3 - 6 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G + (-3 + 7 * PowerSeries.X - 4 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 2 + (1 - 3 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 3)) = 0 := by
-    linear_combination ((1) * PowerSeries.X ^ 3 + (-2) * PowerSeries.X ^ 4 + (1) * PowerSeries.X ^ 5) * hT +
-      ((-1) * PowerSeries.X + (2) * PowerSeries.X * G + (-1) * PowerSeries.X * G ^ 2 + (4) * PowerSeries.X ^ 2 + (3) * PowerSeries.X ^ 2 * T + (-8) * PowerSeries.X ^ 2 * G + (-5) * PowerSeries.X ^ 2 * G * T + (5) * PowerSeries.X ^ 2 * G ^ 2 + (2) * PowerSeries.X ^ 2 * G ^ 2 * T + (-7) * PowerSeries.X ^ 3 + (-8) * PowerSeries.X ^ 3 * T + (-3) * PowerSeries.X ^ 3 * T ^ 2 + (11) * PowerSeries.X ^ 3 * G + (16) * PowerSeries.X ^ 3 * G * T + (3) * PowerSeries.X ^ 3 * G * T ^ 2 + (-10) * PowerSeries.X ^ 3 * G ^ 2 + (-8) * PowerSeries.X ^ 3 * G ^ 2 * T + (-1) * PowerSeries.X ^ 3 * G ^ 2 * T ^ 2 + (6) * PowerSeries.X ^ 4 + (7) * PowerSeries.X ^ 4 * T + (6) * PowerSeries.X ^ 4 * T ^ 2 + (-6) * PowerSeries.X ^ 4 * G + (-16) * PowerSeries.X ^ 4 * G * T + (-7) * PowerSeries.X ^ 4 * G * T ^ 2 + (9) * PowerSeries.X ^ 4 * G ^ 2 + (12) * PowerSeries.X ^ 4 * G ^ 2 * T + (3) * PowerSeries.X ^ 4 * G ^ 2 * T ^ 2 + (-2) * PowerSeries.X ^ 5 + (-2) * PowerSeries.X ^ 5 * T + (-3) * PowerSeries.X ^ 5 * T ^ 2 + (1) * PowerSeries.X ^ 5 * G + (5) * PowerSeries.X ^ 5 * G * T + (4) * PowerSeries.X ^ 5 * G * T ^ 2 + (-3) * PowerSeries.X ^ 5 * G ^ 2 + (-6) * PowerSeries.X ^ 5 * G ^ 2 * T + (-3) * PowerSeries.X ^ 5 * G ^ 2 * T ^ 2) * hG
+  have hM : ((-1 : PowerSeries ℚ) * PowerSeries.X ^ 1) * (((1) + (-1) * PowerSeries.X + (-1) * PowerSeries.X * T) ^ 3 * ((-1 + 2 * PowerSeries.X - PowerSeries.X ^ 2 : PowerSeries ℚ) + (3 - 6 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G + (-3 + 7 * PowerSeries.X - 4 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 2 + (1 - 3 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 3)) = 0 := by grind
   have hLne : ((-1 : PowerSeries ℚ) * PowerSeries.X ^ 1) ≠ 0 := mul_ne_zero (neg_ne_zero.mpr one_ne_zero) (pow_ne_zero 1 PowerSeries.X_ne_zero)
   have hP : (-1 + 2 * PowerSeries.X - PowerSeries.X ^ 2 : PowerSeries ℚ) + (3 - 6 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G + (-3 + 7 * PowerSeries.X - 4 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 2 + (1 - 3 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 3 = 0 :=
     (mul_eq_zero.mp ((mul_eq_zero.mp hM).resolve_left hLne)).resolve_left (pow_ne_zero 3 hN1)

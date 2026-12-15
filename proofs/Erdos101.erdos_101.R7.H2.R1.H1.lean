@@ -1,10 +1,9 @@
 import OMAReductions.R_Erdos101_erdos_101_R7_H2_R1
 import Mathlib
+open OMA.R_Erdos101_erdos_101_R7 (four_lines_finite)
 
 -- Step Erdos101.erdos_101.R7.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R7.H2.R1
--- Credit: @futurum-dev
 -- The affine transport lemmas (coords_eq, collinear_image_affineMap, nonCollinearFor_image_affineEquiv, map_line_affineEquiv,
--- mem_map_affineEquiv_iff, map_affineEquiv_injective, linesWithPointsFor_map_affineEquiv) are copied from @Dolcruz's
 -- reduction Erdos101.erdos_101.R5.H2.R2 (pull request 48005); four_lines_finite is from the merged reduction
 -- Erdos101.erdos_101.R5.
 
@@ -92,12 +91,6 @@ lemma linesWithPointsFor_map_affineEquiv (e : ℝ² ≃ᵃ[ℝ] ℝ²) {V : Fins
       exact ⟨x, hxV, rfl⟩
   rw [hset, Set.ncard_image_of_injective _ e.injective, hcard]
 
-lemma four_lines_finite (S : Finset ℝ²) :
-    (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
-  apply (S.finite_toSet.image2 (fun p q => line[ℝ, p, q]) S.finite_toSet).subset
-  rintro L ⟨⟨p, hp, q, hq, _, he⟩, _⟩
-  exact ⟨p, hp, q, hq, he⟩
-
 lemma exists_nmap (m0 m1 a b : ℝ) : ∃ f : ℝ² →ₗ[ℝ] ℝ²,
     (∀ p, f p 0 = a * (p 1 - m0 * p 0)) ∧ (∀ p, f p 1 = b * (p 1 - m1 * p 0)) :=
   ⟨{ toFun := fun p => WithLp.toLp 2 ![a * (p 1 - m0 * p 0), b * (p 1 - m1 * p 0)]
@@ -175,12 +168,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R1.H1 := by
     div_ne_zero (mul_ne_zero hb h31) (mul_ne_zero ha h30), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [Finset.coe_image]
     exact nonCollinearFor_image_affineEquiv e hU
-  · intro h
-    rw [div_eq_one_iff_eq (mul_ne_zero ha h30)] at h
-    have hfac : (m 2 - m 3) * (m 0 - m 1) = 0 := by linear_combination h
-    rcases mul_eq_zero.mp hfac with h | h
-    · exact h23 (sub_eq_zero.mp h)
-    · exact h01 (sub_eq_zero.mp h)
+  · grind
   · exact Set.ncard_le_ncard_of_injOn (fun L => L.map e.toAffineMap)
       (fun L hL => linesWithPointsFor_map_affineEquiv e hL)
       ((map_affineEquiv_injective e).injOn) (four_lines_finite _)

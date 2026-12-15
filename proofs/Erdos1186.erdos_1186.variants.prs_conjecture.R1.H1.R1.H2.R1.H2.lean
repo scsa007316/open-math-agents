@@ -36,7 +36,7 @@ lemma pre_succ (s : ℕ → ℤ) (t : ℕ) : pre s (t+1) = pre s t + s (t+1) := 
   unfold pre
   rw [Finset.sum_Ioc_succ_top (Nat.zero_le t)]
 
-lemma sum_Ioc_eq (s : ℕ → ℤ) {a b : ℕ} (h : a ≤ b) : ∑ x ∈ Ioc a b, s x = pre s b - pre s a := by
+lemma sum_Ioc_eq (s : ℕ → ℤ) {a b : ℕ} (h : a ≤ b := by omega) : ∑ x ∈ Ioc a b, s x = pre s b - pre s a := by
   unfold pre
   rw [← Finset.sum_Ioc_consecutive s (Nat.zero_le a) h]; ring
 
@@ -145,23 +145,6 @@ instance (G : Grid) : Decidable G.WF := by unfold WF; infer_instance
 
 end Grid
 
-/-- Lemma 2 (bathtub), discrete, on every cell of `G`. -/
-def BathOK (G : Grid) : Prop :=
-  ∃ C : ℝ, ∀ w : ℕ, 1 ≤ w → ∀ σ : ℕ → ℤ, IsInd σ → ∀ i < G.N,
-    2 * (nn w : ℝ) ^ 2 * ((G.ai i : ℝ) * G.yv w σ i + (G.bi i : ℝ) * G.yv w σ i ^ 2) - C * w
-      ≤ ((∑ x ∈ G.cell w i, H2 w x * σ x : ℤ) : ℝ)
-
-/-- Lemma 3 (cell pairs), discrete, summed over all ordered pairs of cells of `G`. -/
-def PairOK (G : Grid) : Prop :=
-  ∃ C : ℝ, ∀ w : ℕ, 1 ≤ w → ∀ σ : ℕ → ℤ, IsInd σ →
-    (nn w : ℝ) ^ 2 * ∑ i ∈ range G.N, ∑ j ∈ range G.N, G.pterm i j (G.yv w σ i) (G.yv w σ j) - C * w
-      ≤ (Qd (nn w) (fun x => sstar w x * σ x) : ℝ)
-
-/-- The finite certificates: `L(y) ≥ 0` on `{y ∈ [0,1]^N : lo ≤ m ≤ hi}`. -/
-def RegionLB (G : Grid) (lo hi : ℚ) : Prop :=
-  ∀ y : ℕ → ℝ, (∀ i < G.N, 0 ≤ y i ∧ y i ≤ 1) → (lo : ℝ) ≤ G.mval y → G.mval y ≤ hi → 0 ≤ G.Lval y
-
-
 end Erdos1186Ex
 
 namespace Erdos1186Ex
@@ -249,7 +232,7 @@ lemma pre_sstar (w : ℕ) (hw : 1 ≤ w) :
       rw [this]; push_cast; ring
 
 /-- `pre (sstar w)` at `k w + r`, `0 ≤ r ≤ w`. -/
-lemma pre_lin (w : ℕ) (hw : 1 ≤ w) (k r : ℕ) (hk : k ≤ 1095) (hr : r ≤ w) :
+lemma pre_lin (w : ℕ) (hw : 1 ≤ w) (k r : ℕ) (hr : r ≤ w) (hk : k ≤ 1095 := by omega) :
     pre (sstar w) (k * w + r) = w * FU k + r * Usg k := by
   rcases Nat.lt_or_ge r w with h | h
   · have h1 : (k * w + r) / w = k ∧ (k * w + r) % w = r :=
@@ -263,14 +246,12 @@ lemma pre_lin (w : ℕ) (hw : 1 ≤ w) (k r : ℕ) (hk : k ≤ 1095) (hr : r ≤
     push_cast; ring
 
 /-- the same at `2 k w + r`, `0 ≤ r ≤ 2w` (coarse cells have length `2w`). -/
-lemma pre_lin2 (w : ℕ) (hw : 1 ≤ w) (k r : ℕ) (hk : k ≤ 547) (hr : r ≤ 2 * w) :
+lemma pre_lin2 (w : ℕ) (hw : 1 ≤ w) (k r : ℕ) (hk : k ≤ 547) (hr : r ≤ 2 * w := by omega) :
     pre (sstar w) (2 * k * w + r) = w * FU (2 * k) + r * Usg (2 * k) := by
   rcases le_or_gt r w with h | h
-  · exact pre_lin w hw (2 * k) r (by omega) h
-  · have e : 2 * k * w + r = (2 * k + 1) * w + (r - w) := by
-      have : r = w + (r - w) := by omega
-      nlinarith
-    rw [e, pre_lin w hw (2 * k + 1) (r - w) (by omega) (by omega), Usg_pair, FU_succ (2 * k) (by omega)]
+  · exact pre_lin w hw (2 * k) r h
+  · have e : 2 * k * w + r = (2 * k + 1) * w + (r - w) := by grind
+    rw [e, pre_lin w hw (2 * k + 1) (r - w) (by omega), Usg_pair, FU_succ (2 * k) (by omega)]
     have : ((r - w : ℕ) : ℤ) = (r : ℤ) - w := by omega
     rw [this]; ring
 
@@ -281,16 +262,14 @@ lemma rowsum (w x : ℕ) (hx1 : 1 ≤ x) (hx2 : x ≤ nn w) :
       = if (x / 2 < y ∧ y ≤ (x + nn w) / 2) then sstar w y else 0 := by
     intro y _
     unfold rdI
-    have hiff : (1 ≤ 2 * (y : ℤ) - x ∧ 2 * (y : ℤ) - x ≤ (nn w : ℤ)) ↔ (x / 2 < y ∧ y ≤ (x + nn w) / 2) := by
-      omega
+    have hiff : (1 ≤ 2 * (y : ℤ) - x ∧ 2 * (y : ℤ) - x ≤ (nn w : ℤ)) ↔ (x / 2 < y ∧ y ≤ (x + nn w) / 2) := by grind
     by_cases h : x / 2 < y ∧ y ≤ (x + nn w) / 2
-    · rw [if_pos (hiff.2 h), if_pos h]; ring
-    · rw [if_neg (fun h' => h (hiff.1 h')), if_neg h]; ring
+    · grind
+    · grind
   rw [Finset.sum_congr rfl h1, ← Finset.sum_filter]
   have h2 : (Icc 1 (nn w)).filter (fun y => x / 2 < y ∧ y ≤ (x + nn w) / 2)
-      = Ioc (x / 2) ((x + nn w) / 2) := by
-    ext y; simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc]; omega
-  rw [h2, sum_Ioc_eq _ (by omega)]
+      = Ioc (x / 2) ((x + nn w) / 2) := by grind
+  rw [h2, sum_Ioc_eq _]
 
 lemma colsum (w x : ℕ) (hx1 : 1 ≤ x) (hx2 : x ≤ nn w) :
     ∑ e ∈ Icc 1 (nn w), rdI (nn w) e x * sstar w e
@@ -300,17 +279,14 @@ lemma colsum (w x : ℕ) (hx1 : 1 ≤ x) (hx2 : x ≤ nn w) :
     intro e he
     unfold rdI
     have hiff : (1 ≤ 2 * (x : ℤ) - e ∧ 2 * (x : ℤ) - e ≤ (nn w : ℤ))
-        ↔ (2 * x - nn w - 1 < e ∧ e ≤ min (nn w) (2 * x - 1)) := by
-      rw [Finset.mem_Icc] at he
-      omega
+        ↔ (2 * x - nn w - 1 < e ∧ e ≤ min (nn w) (2 * x - 1)) := by grind
     by_cases h : 2 * x - nn w - 1 < e ∧ e ≤ min (nn w) (2 * x - 1)
-    · rw [if_pos (hiff.2 h), if_pos h]; ring
-    · rw [if_neg (fun h' => h (hiff.1 h')), if_neg h]; ring
+    · grind
+    · grind
   rw [Finset.sum_congr rfl h1, ← Finset.sum_filter]
   have h2 : (Icc 1 (nn w)).filter (fun e => 2 * x - nn w - 1 < e ∧ e ≤ min (nn w) (2 * x - 1))
-      = Ioc (2 * x - nn w - 1) (min (nn w) (2 * x - 1)) := by
-    ext y; simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc]; omega
-  rw [h2, sum_Ioc_eq _ (by omega)]
+      = Ioc (2 * x - nn w - 1) (min (nn w) (2 * x - 1)) := by grind
+  rw [h2, sum_Ioc_eq _]
 
 /-- Closed form of `H2` on the unit cell `p' + 1` (points `p' w + j`, `1 ≤ j ≤ w`), in terms of `Usg`, `FU`. -/
 theorem H2_formula (w : ℕ) (hw : 1 ≤ w) (p' j : ℕ) (hp : p' ≤ 1095) (hj1 : 1 ≤ j) (hj2 : j ≤ w) :
@@ -342,43 +318,31 @@ theorem H2_formula (w : ℕ) (hw : 1 ≤ w) (p' j : ℕ) (hp : p' ≤ 1095) (hj1
   have hrw : r ≤ w := by
     rcases Nat.eq_zero_or_pos e with h0 | h0
     · subst h0; omega
-    · have : e = 1 := by omega
-      subst this; omega
-  have ea1 : ((2 * k2 + e) * w + j + nn w) / 2 = (k2 + 548) * w + r := by
-    have : (2 * k2 + e) * w + j + nn w = 2 * ((k2 + 548) * w) + (e * w + j) := by rw [hnn]; ring
-    rw [this]; omega
-  have ea2 : ((2 * k2 + e) * w + j) / 2 = k2 * w + r := by
-    have : (2 * k2 + e) * w + j = 2 * (k2 * w) + (e * w + j) := by ring
-    rw [this]; omega
-  rw [ea1, ea2, pre_lin w hw (k2 + 548) r (by omega) hrw, pre_lin w hw k2 r (by omega) hrw]
+    · grind
+  have ea1 : ((2 * k2 + e) * w + j + nn w) / 2 = (k2 + 548) * w + r := by grind
+  have ea2 : ((2 * k2 + e) * w + j) / 2 = k2 * w + r := by grind
+  rw [ea1, ea2, pre_lin w hw (k2 + 548) r hrw, pre_lin w hw k2 r hrw]
   by_cases hlt : 2 * k2 + e < 548
   · rw [if_pos hlt]
     have hx : 2 * ((2 * k2 + e) * w + j) ≤ nn w := by
       have : (2 * k2 + e) * w ≤ 547 * w := Nat.mul_le_mul_right _ (by omega)
       rw [hnn]; nlinarith
     have e2 : 2 * (2 * k2 + e) * w = 2 * ((2 * k2 + e) * w) := by ring
-    have ea3 : min (nn w) (2 * ((2 * k2 + e) * w + j) - 1) = 2 * (2 * k2 + e) * w + (2 * j - 1) := by
-      rw [e2]
-      have h : 2 * ((2 * k2 + e) * w + j) - 1 = 2 * ((2 * k2 + e) * w) + (2 * j - 1) := by omega
-      rw [h]; exact min_eq_right (by omega)
+    have ea3 : min (nn w) (2 * ((2 * k2 + e) * w + j) - 1) = 2 * (2 * k2 + e) * w + (2 * j - 1) := by grind
     have ea4 : 2 * ((2 * k2 + e) * w + j) - nn w - 1 = 0 := by omega
-    rw [ea3, ea4, pre_zero, pre_lin2 w hw (2 * k2 + e) (2 * j - 1) (by omega) (by omega)]
+    rw [ea3, ea4, pre_zero, pre_lin2 w hw (2 * k2 + e) (2 * j - 1) (by omega)]
     have : ((2 * j - 1 : ℕ) : ℤ) = 2 * (j : ℤ) - 1 := by omega
     rw [this]; ring
   · rw [if_neg hlt]
     obtain ⟨q, hq⟩ : ∃ q, 2 * k2 + e = 548 + q := ⟨2 * k2 + e - 548, by omega⟩
     have hq547 : q ≤ 547 := by omega
     have hx' : (2 * k2 + e) * w + j = 548 * w + (q * w + j) := by rw [hq]; ring
-    have ea3 : min (nn w) (2 * ((2 * k2 + e) * w + j) - 1) = nn w := by
-      apply min_eq_left; rw [hnn, hx']; omega
-    have ea4 : 2 * ((2 * k2 + e) * w + j) - nn w - 1 = 2 * q * w + (2 * j - 1) := by
-      rw [hx', hnn]
-      have : 2 * (548 * w + (q * w + j)) = 1096 * w + 2 * q * w + 2 * j := by ring
-      omega
+    have ea3 : min (nn w) (2 * ((2 * k2 + e) * w + j) - 1) = nn w := by grind
+    have ea4 : 2 * ((2 * k2 + e) * w + j) - nn w - 1 = 2 * q * w + (2 * j - 1) := by grind
     have hpre : pre (sstar w) (nn w) = 0 := by
       rw [hnn, pre_sstar w hw _ le_rfl, Nat.mul_div_cancel _ (by omega : 0 < w), Nat.mul_mod_left]
       simp [FU_1096]
-    rw [ea3, ea4, hpre, pre_lin2 w hw q (2 * j - 1) hq547 (by omega)]
+    rw [ea3, ea4, hpre, pre_lin2 w hw q (2 * j - 1) hq547]
     have : ((2 * j - 1 : ℕ) : ℤ) = 2 * (j : ℤ) - 1 := by omega
     rw [this, show 2 * k2 + e - 548 = q by omega]; ring
 
@@ -416,11 +380,7 @@ theorem H2_lin (w : ℕ) (hw : 1 ≤ w) (p' j : ℕ) (hp : p' ≤ 1095) (hj1 : 1
     unfold Qa Qb; split_ifs <;> ring
   rw [hQ]
   have hr2 : 2 * ((((p' % 2) * w + j) / 2 : ℕ) : ℤ) + ((((p' % 2) * w + j) % 2 : ℕ) : ℤ)
-      = ((p' % 2 : ℕ) : ℤ) * w + j := by
-    have hX : ∀ X : ℕ, 2 * ((X / 2 : ℕ) : ℤ) + ((X % 2 : ℕ) : ℤ) = (X : ℤ) := fun X => by omega
-    have h := hX ((p' % 2) * w + j)
-    rw [Nat.cast_add, Nat.cast_mul] at h
-    exact h
+      = ((p' % 2 : ℕ) : ℤ) * w + j := by grind
   have hD := Dd_two p'
   have key : -Usg p' * ((w : ℤ) * (FU (p' / 2 + 548) - FU (p' / 2))
         + ((((p' % 2) * w + j) / 2 : ℕ) : ℤ) * (Usg (p' / 2 + 548) - Usg (p' / 2))
@@ -475,16 +435,12 @@ theorem bathtub {ι : Type*} [DecidableEq ι] (I : Finset ι) (g : ι → ℝ) (
         rw [hη]; apply div_pos; linarith; linarith
       have ht0 : 0 ≤ g xs + η := by linarith
       have hc := hcount (g xs + η) ht0
-      have hsubf : S ⊆ I.filter fun x => g x < g xs + η := by
-        intro x hx
-        rw [Finset.mem_filter]
-        exact ⟨hSI hx, by have := hmax x hx; linarith⟩
+      have hsubf : S ⊆ I.filter fun x => g x < g xs + η := by grind
       have h1 : ((S.card : ℕ) : ℝ) ≤ ((I.filter fun x => g x < g xs + η).card : ℝ) := by
         exact_mod_cast Finset.card_le_card hsubf
       rw [hk] at h1
       have h2 : ρ * (g xs + η) + κ < ((k + 1 : ℕ) : ℝ) := by
-        have : ρ * η = (((k + 1 : ℕ) : ℝ) - (ρ * g xs + κ)) / 2 := by
-          rw [hη]; field_simp
+        have : ρ * η = (((k + 1 : ℕ) : ℝ) - (ρ * g xs + κ)) / 2 := by grind
         nlinarith
       linarith
     rw [← Finset.add_sum_erase S g hxs]
@@ -539,10 +495,8 @@ theorem card_ap_le (w : ℕ) (u : ℕ → ℝ) (s lo hi : ℝ) (hs : 0 < s)
     have hab' : (a : ℝ) ≤ b := by exact_mod_cast hab
     have hd : s * ((b : ℝ) - a) = |u b - u a| := by
       rw [hu b a, abs_of_nonneg (by linarith : (0 : ℝ) ≤ (b : ℝ) - a)]
-    have hlt : |u b - u a| < hi - lo := by
-      rw [abs_lt]; constructor <;> linarith [hmb.1, hmb.2, hma.1, hma.2]
-    have hpos : 0 < hi - lo := by
-      have := abs_nonneg (u b - u a); linarith
+    have hlt : |u b - u a| < hi - lo := by grind
+    have hpos : 0 < hi - lo := by grind
     have : ((b : ℝ) - a) < (hi - lo) / s := by
       rw [lt_div_iff₀ hs]; linarith
     have h2 : (hi - lo) / s ≤ max 0 ((hi - lo) / s) := le_max_right _ _
@@ -617,9 +571,6 @@ theorem ramp_sum_le {ι : Type*} (I : Finset ι) (d s : ι → ℤ) (hs : ∀ p 
 
 theorem ramp_nonneg (d s z : ℝ) : 0 ≤ ramp d s z := by
   unfold ramp; exact le_min zero_le_one (le_max_left _ _)
-
-theorem ramp_le_one (d s z : ℝ) : ramp d s z ≤ 1 := by
-  unfold ramp; exact min_le_left _ _
 
 theorem ramp_zero_of (d s : ℤ) (hs : 0 < s) (hd : 0 ≤ d) : ramp d s 0 = 0 := by
   have hsR : (0 : ℝ) < s := by exact_mod_cast hs
@@ -738,11 +689,7 @@ theorem piece_count (w : ℕ) (hw : 1 ≤ w) (u : ℕ → ℝ) (d s : ℤ) (hs :
     have h' : F.card ≤ w := by simpa using this
     exact_mod_cast h'
   have h2 : (F.card : ℝ) ≤ max 0 ((t - d * w) / s) + 1 := by
-    have hsub : F ⊆ (Icc 1 w).filter (fun j => (d : ℝ) * w ≤ u j ∧ u j < t) := by
-      intro j hj
-      rw [hF, Finset.mem_filter] at hj
-      rw [Finset.mem_filter]
-      exact ⟨hj.1, hlo j hj.1, hj.2⟩
+    have hsub : F ⊆ (Icc 1 w).filter (fun j => (d : ℝ) * w ≤ u j ∧ u j < t) := by grind
     have hc : (F.card : ℝ) ≤ (((Icc 1 w).filter (fun j => (d : ℝ) * w ≤ u j ∧ u j < t)).card : ℝ) := by
       exact_mod_cast Finset.card_le_card hsub
     have := card_ap_le w u (s : ℝ) ((d : ℝ) * w) t hsR hu
@@ -779,7 +726,6 @@ namespace Erdos1186Ex
 
 def nuTab24 : List ℤ := [56, 40, 32, 16, 8, 0, 0, 8, 0, 0, 8, 16, 40, 36, 24, 12, 0, 0, 12, 24, 36, 52, 60, 28, 16, 12, 8, 0, 0, 8, 16, 20, 36, 68, 84, 108, 108, 84, 36, 24, 12, 0, 0, 12, 24, 36, 60, 108, 132, 180, 204, 192, 160, 144, 112, 110, 124, 148, 132, 108, 78, 60, 24, 12, 0, 0, 12, 24, 60, 78, 108, 132, 148, 124, 110, 112, 144, 160, 192, 204, 180, 132, 108, 60, 36, 24, 12, 0, 0, 12, 24, 36, 84, 108, 108, 84, 68, 36, 20, 16, 8, 0, 0, 8, 12, 16, 28, 60, 52, 36, 24, 12, 0, 0, 12, 24, 36, 40, 16, 8, 0, 0, 8, 0, 0, 8, 16, 32, 40, 56]
 def tTab24 : List ℕ := [3, 3, 9, 3, 3, 3, 3, 6, 3, 3, 3, 3, 3, 6, 2, 2, 2, 2, 2, 2, 3, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 6, 8, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 8, 3, 3, 3, 3, 6, 6, 6, 8, 2, 8, 2, 2, 2, 2, 2, 2, 2, 2, 8, 2, 8, 6, 6, 6, 3, 3, 3, 3, 8, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 8, 6, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 3, 2, 2, 2, 2, 2, 2, 6, 3, 3, 3, 3, 3, 6, 3, 3, 3, 3, 9, 3, 3]
-
 
 end Erdos1186Ex
 
@@ -828,7 +774,7 @@ open Finset Erdos1186Day Erdos1186Night2 Erdos1186Night2M2
 noncomputable def linX (w x : ℕ) : ℝ :=
   (alphaF ((x - 1) / w) : ℝ) * w + (betaF ((x - 1) / w) : ℝ) * (((x - 1) % w + 1 : ℕ) : ℝ)
 
-lemma split_pt (w : ℕ) (hw : 1 ≤ w) (x : ℕ) (hx : 1 ≤ x) :
+lemma split_pt (w : ℕ) (hw : 1 ≤ w) (x : ℕ) (hx : 1 ≤ x := by omega) :
     x = ((x - 1) / w) * w + ((x - 1) % w + 1) ∧ (x - 1) % w + 1 ≤ w := by
   have h1 := Nat.div_add_mod (x - 1) w
   have h2 : (x - 1) % w < w := Nat.mod_lt _ (by omega)
@@ -904,8 +850,7 @@ lemma inc_eq (p' : ℕ) (ν : ℤ) (hnu : ν ≤ dd p') (hs : 0 < ss p') (h6 : 6
   obtain ⟨e, he⟩ : ∃ e : ℕ, (e : ℤ) = dd p' - ν := ⟨(dd p' - ν).toNat, Int.toNat_of_nonneg (by omega)⟩
   have hte : (dd p' - ν).toNat = e := by omega
   rw [hte, ← he]
-  have hcond : ((e : ℤ) ≤ (c : ℤ) ∧ (c : ℤ) < (e : ℤ) + ((ss p' : ℕ) : ℤ)) ↔ (e ≤ c ∧ c < e + ss p') := by
-    constructor <;> (intro h; omega)
+  have hcond : ((e : ℤ) ≤ (c : ℤ) ∧ (c : ℤ) < (e : ℤ) + ((ss p' : ℕ) : ℤ)) ↔ (e ≤ c ∧ c < e + ss p') := by grind
   by_cases h : e ≤ c ∧ c < e + ss p'
   · rw [if_pos (hcond.2 h), if_pos h]
     have hdvd : ss p' ∣ 6 := Nat.dvd_of_mod_eq_zero h6
@@ -932,7 +877,7 @@ lemma cell_count (w : ℕ) (hw : 1 ≤ w) (lo L : ℕ) (ν : ℤ) (T : ℕ)
     rw [Finset.mem_filter] at hx
     obtain ⟨hxI, h3⟩ := hx
     have hxI' := Finset.mem_Ioc.1 hxI
-    obtain ⟨hxe, hj⟩ := split_pt w hw x (by omega)
+    obtain ⟨hxe, hj⟩ := split_pt w hw x
     rw [Finset.mem_biUnion]
     refine ⟨(x - 1) / w, mem_piece w hw lo L x hxI, ?_⟩
     rw [Finset.mem_image]
@@ -1026,7 +971,7 @@ lemma cell_core (w : ℕ) (hw : 1 ≤ w) (lo L : ℕ) (hL : lo + L ≤ 1096) (ν
   have hg : ∀ x ∈ I, 0 ≤ linX w x - ν * w := by
     intro x hx
     have hx' := Finset.mem_Ioc.1 hx
-    obtain ⟨hxe, hj⟩ := split_pt w hw x (by omega)
+    obtain ⟨hxe, hj⟩ := split_pt w hw x
     have hp := mem_piece w hw lo L x hx
     have h1 := uP_lo w ν ((x - 1) / w) ((x - 1) % w + 1) hj
     have h2 : uP w ν ((x - 1) / w) ((x - 1) % w + 1) = linX w x - ν * w := by unfold uP linX; ring
@@ -1068,8 +1013,7 @@ lemma cell_core (w : ℕ) (hw : 1 ≤ w) (lo L : ℕ) (hL : lo + L ≤ 1096) (ν
     rcases le_total (m - L) 0 with h | h
     · rw [max_eq_right h]; nlinarith
     · rw [max_eq_left h]; nlinarith
-  have hA : (max (m - L) 0) ^ 2 / (2 * ((T : ℝ) / 6)) = 3 * (max (m - L) 0) ^ 2 / T := by
-    field_simp; ring
+  have hA : (max (m - L) 0) ^ 2 / (2 * ((T : ℝ) / 6)) = 3 * (max (m - L) 0) ^ 2 / T := by grind
   rw [hA] at hb
   have hq : 0 < (1 : ℝ) / T := by positivity
   have hq1 : (1 : ℝ) / T ≤ 1 := by rw [div_le_one (by positivity)]; exact hTR
@@ -1095,11 +1039,8 @@ lemma allBelow_iff (P : ℕ → Bool) (n : ℕ) : allBelow P n = true ↔ ∀ c 
   | succ n ih =>
     simp only [allBelow, Bool.and_eq_true, ih]
     constructor
-    · rintro ⟨h1, h2⟩ c hc
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hc with h | h
-      · exact h1 c h
-      · rw [h]; exact h2
-    · intro h; exact ⟨fun c hc => h c (by omega), h n (by omega)⟩
+    · grind
+    · grind
 
 lemma S6_cons (q : ℕ × ℕ) (l : List (ℕ × ℕ)) (c : ℕ) :
     S6 (q :: l) c = (if q.1 ≤ c ∧ c < q.1 + q.2 then 6 / q.2 else 0) + S6 l c := by
@@ -1146,15 +1087,9 @@ lemma cellChk_spec (G : Grid) (nuT : List ℤ) (tT : List ℕ) (i : ℕ) (h : ce
   rw [List.all_eq_true] at h6
   rw [allBelow_iff] at h7
   refine ⟨h1, h2, h3, h4, h5, ?_, ?_, ?_⟩
+  · grind
   · intro p' hp
-    have hp' : p' ∈ List.range' (G.lo i) (G.len i) := by
-      rw [List.mem_range'_1]; rw [Finset.mem_Ico] at hp; omega
-    have := h6 p' hp'
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at this
-    exact this.1.1.1
-  · intro p' hp
-    have hp' : p' ∈ List.range' (G.lo i) (G.len i) := by
-      rw [List.mem_range'_1]; rw [Finset.mem_Ico] at hp; omega
+    have hp' : p' ∈ List.range' (G.lo i) (G.len i) := by grind
     have := h6 p' hp'
     simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, Nat.ble_eq] at this
     exact ⟨this.1.1.2, this.1.2, this.2⟩
@@ -1211,8 +1146,7 @@ theorem cell_sound (G : Grid) (nuT : List ℤ) (tT : List ℕ) (i : ℕ) (h : ce
   set ν : ℝ := ((nuT.getD i 0 : ℤ) : ℝ)
   set T : ℝ := ((tT.getD i 0 : ℕ) : ℝ)
   have key1 : 2 * (1096 * (w : ℝ)) ^ 2 * (a * (m / (Lr * w))) ≤ ν * w * m := by
-    have e : 2 * (1096 * (w : ℝ)) ^ 2 * (a * (m / (Lr * w))) = (a * (1096 * 2192)) * (w * m / Lr) := by
-      field_simp; ring
+    have e : 2 * (1096 * (w : ℝ)) ^ 2 * (a * (m / (Lr * w))) = (a * (1096 * 2192)) * (w * m / Lr) := by grind
     rw [e]
     have h1 : (a * (1096 * 2192)) * (w * m / Lr) ≤ (Lr * ν) * (w * m / Lr) :=
       mul_le_mul_of_nonneg_right haR (by positivity)
@@ -1220,8 +1154,7 @@ theorem cell_sound (G : Grid) (nuT : List ℤ) (tT : List ℕ) (i : ℕ) (h : ce
     linarith
   have key2 : 2 * (1096 * (w : ℝ)) ^ 2 * (b * (m / (Lr * w)) ^ 2) ≤ 3 * m ^ 2 / T := by
     have e : 2 * (1096 * (w : ℝ)) ^ 2 * (b * (m / (Lr * w)) ^ 2)
-        = (b * (4 * 1096 ^ 2) * T) * (m ^ 2 / (2 * Lr ^ 2 * T)) := by
-      field_simp; ring
+        = (b * (4 * 1096 ^ 2) * T) * (m ^ 2 / (2 * Lr ^ 2 * T)) := by grind
     rw [e]
     have h1 : (b * (4 * 1096 ^ 2) * T) * (m ^ 2 / (2 * Lr ^ 2 * T))
         ≤ (6 * Lr ^ 2) * (m ^ 2 / (2 * Lr ^ 2 * T)) :=
@@ -1230,19 +1163,6 @@ theorem cell_sound (G : Grid) (nuT : List ℤ) (tT : List ℕ) (i : ℕ) (h : ce
     linarith
   have hcore : ν * w * m + 3 * m ^ 2 / T - (6 * Lr ^ 2 + 2 * Lr) * w
       ≤ ((∑ x ∈ Ioc (G.lo i * w) ((G.lo i + G.len i) * w), H2 w x * σ x : ℤ) : ℝ) := core
-  nlinarith
-
-/-- **The bathtub inequality for a grid**, from a passing check on every cell. -/
-theorem bathOK_of_chk (G : Grid) (nuT : List ℤ) (tT : List ℕ)
-    (h : ∀ i < G.N, cellChk G nuT tT i = true) : BathOK G := by
-  refine ⟨∑ i ∈ range G.N, (6 * (G.len i : ℝ) ^ 2 + 2 * (G.len i : ℝ)), ?_⟩
-  intro w hw σ hσ i hi
-  have h1 := cell_sound G nuT tT i (h i hi) w hw σ hσ
-  have h2 : (6 * (G.len i : ℝ) ^ 2 + 2 * (G.len i : ℝ))
-      ≤ ∑ i ∈ range G.N, (6 * (G.len i : ℝ) ^ 2 + 2 * (G.len i : ℝ)) :=
-    Finset.single_le_sum (f := fun i => (6 * (G.len i : ℝ) ^ 2 + 2 * (G.len i : ℝ)))
-      (fun i _ => by positivity) (Finset.mem_range.2 hi)
-  have hwR : (0 : ℝ) ≤ w := Nat.cast_nonneg _
   nlinarith
 
 end Erdos1186Ex
@@ -1256,21 +1176,21 @@ theorem chk24d : chkRange G24 nuTab24 tTab24 78 104 = true := by decide +kernel
 theorem chk24e : chkRange G24 nuTab24 tTab24 104 130 = true := by decide +kernel
 
 theorem chkRange_sound {G : Grid} {nuT : List ℤ} {tT : List ℕ} {a b i : ℕ}
-    (h : chkRange G nuT tT a b = true) (h1 : a ≤ i) (h2 : i < b) : cellChk G nuT tT i = true := by
+    (h : chkRange G nuT tT a b = true) (h2 : i < b) (h1 : a ≤ i := by omega) : cellChk G nuT tT i = true := by
   unfold chkRange at h
   rw [List.all_eq_true] at h
   exact h i (List.mem_range'_1.2 ⟨h1, by omega⟩)
 
 theorem cellChk24 (i : ℕ) (hi : i < 130) : cellChk G24 nuTab24 tTab24 i = true := by
   by_cases c1 : i < 26
-  · exact chkRange_sound chk24a (by omega) c1
+  · exact chkRange_sound chk24a c1
   by_cases c2 : i < 52
-  · exact chkRange_sound chk24b (by omega) c2
+  · exact chkRange_sound chk24b c2
   by_cases c3 : i < 78
-  · exact chkRange_sound chk24c (by omega) c3
+  · exact chkRange_sound chk24c c3
   by_cases c4 : i < 104
-  · exact chkRange_sound chk24d (by omega) c4
-  · exact chkRange_sound chk24e (by omega) hi
+  · exact chkRange_sound chk24d c4
+  · exact chkRange_sound chk24e hi
 
 end Erdos1186Ex
 
@@ -1291,18 +1211,7 @@ theorem Qc_succ (w : ℕ) : Qc (w + 1) = Qc w + (w + 1) / 2 := by
   unfold Qc
   have h : (range (w + 1) ×ˢ range (w + 1)).filter (fun ab : ℕ × ℕ => 2 * ab.2 + 1 ≤ ab.1) =
       (range w ×ˢ range w).filter (fun ab : ℕ × ℕ => 2 * ab.2 + 1 ≤ ab.1) ∪
-        (range ((w + 1) / 2)).image (fun b => (w, b)) := by
-    ext ⟨a, b⟩
-    simp only [mem_filter, mem_product, mem_range, mem_union, mem_image, Prod.mk.injEq]
-    constructor
-    · rintro ⟨⟨ha, hb⟩, h⟩
-      by_cases haw : a < w
-      · left; exact ⟨⟨haw, by omega⟩, h⟩
-      · right; exact ⟨b, by omega, by omega, rfl⟩
-    · rintro (⟨⟨ha, hb⟩, h⟩ | ⟨b', hb', h1, h2⟩)
-      · exact ⟨⟨by omega, by omega⟩, h⟩
-      · subst h2; subst h1
-        exact ⟨⟨by omega, by omega⟩, by omega⟩
+        (range ((w + 1) / 2)).image (fun b => (w, b)) := by grind
   rw [h, card_union_of_disjoint, card_image_of_injective _ (fun b b' hbb => by simpa using hbb), card_range]
   rw [disjoint_left]
   rintro ⟨a, b⟩ h1 h2
@@ -1336,7 +1245,6 @@ theorem Rc_eq (w : ℕ) : Rc w = Qc w := by
     simp only [coe_filter, mem_product, mem_range, Set.mem_setOf_eq] at h ⊢
     ext <;> simp <;> omega
 
-
 /- 2. Unit-cell pair counts -/
 
 theorem sum_Ioc_shift {M : Type*} [AddCommMonoid M] (c w : ℕ) (f : ℕ → M) :
@@ -1369,11 +1277,9 @@ theorem Npq_eq (w p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) :
   intro ab _
   simp only [nn]
   push_cast [Nat.cast_sub hp, Nat.cast_sub hq]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨by linarith, by linarith⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨by linarith, by linarith⟩
+  constructor <;> (
+    rintro ⟨h1, h2⟩
+    exact ⟨by linarith, by linarith⟩)
 
 theorem Npq_full (w p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (h1 : 1 ≤ 2 * (q : ℤ) - p - 1)
     (h2 : 2 * (q : ℤ) - p - 1 ≤ 1094) : Npq w p q = (w : ℤ) * w := by
@@ -1383,9 +1289,7 @@ theorem Npq_full (w p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (h1 : 1 ≤ 2 * (q 
   generalize (2 * (q : ℤ) - p - 1) * w = D at *
   rw [filter_true_of_mem, card_product, card_range]
   · push_cast; ring
-  · rintro ⟨a, b⟩ hab
-    simp only [mem_product, mem_range] at hab
-    constructor <;> omega
+  · grind
 
 theorem Npq_zero (w p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q)
     (h : 2 * (q : ℤ) - p - 1 ≤ -2 ∨ 1097 ≤ 2 * (q : ℤ) - p - 1) : Npq w p q = 0 := by
@@ -1398,9 +1302,7 @@ theorem Npq_zero (w p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q)
   generalize (2 * (q : ℤ) - p - 1) * w = D at *
   rw [filter_false_of_mem]
   · simp
-  · rintro ⟨a, b⟩ hab
-    simp only [mem_product, mem_range] at hab
-    omega
+  · grind
 
 /-- `m = 0`: the condition is `a ≤ 2 b`, the complement of `2 b + 1 ≤ a`. -/
 theorem Npq_m0 (w p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (hm : 2 * (q : ℤ) - p - 1 = 0) :
@@ -1411,16 +1313,11 @@ theorem Npq_m0 (w p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (hm : 2 * (q : ℤ) -
   rw [card_product, card_range] at h
   have e : (range w ×ˢ range w).filter (fun ab : ℕ × ℕ =>
       0 ≤ (0 : ℤ) * w + 2 * ab.2 - ab.1 ∧ (0 : ℤ) * w + 2 * ab.2 - ab.1 + 1 ≤ 1096 * w) =
-      (range w ×ˢ range w).filter (fun ab : ℕ × ℕ => ¬ (2 * ab.2 + 1 ≤ ab.1)) := by
-    apply filter_congr
-    rintro ⟨a, b⟩ hab
-    simp only [mem_product, mem_range] at hab
-    omega
+      (range w ×ˢ range w).filter (fun ab : ℕ × ℕ => ¬ (2 * ab.2 + 1 ≤ ab.1)) := by grind
   rw [e]
   unfold Qc
   have h' : ((filter (fun ab : ℕ × ℕ => 2 * ab.2 + 1 ≤ ab.1) (range w ×ˢ range w)).card : ℤ) +
-      ((filter (fun ab : ℕ × ℕ => ¬ (2 * ab.2 + 1 ≤ ab.1)) (range w ×ˢ range w)).card : ℤ) = (w : ℤ) * w := by
-    exact_mod_cast h
+      ((filter (fun ab : ℕ × ℕ => ¬ (2 * ab.2 + 1 ≤ ab.1)) (range w ×ˢ range w)).card : ℤ) = (w : ℤ) * w := by grind
   linarith
 
 /-- `m = 1096`: the condition is `2 b + 1 ≤ a`. -/
@@ -1454,16 +1351,11 @@ theorem Npq_m1095 (w p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (hm : 2 * (q : ℤ
   rw [card_product, card_range] at h
   have e : (range w ×ˢ range w).filter (fun ab : ℕ × ℕ =>
       0 ≤ (1095 : ℤ) * w + 2 * ab.2 - ab.1 ∧ (1095 : ℤ) * w + 2 * ab.2 - ab.1 + 1 ≤ 1096 * w) =
-      (range w ×ˢ range w).filter (fun ab : ℕ × ℕ => ¬ (w + ab.1 ≤ 2 * ab.2)) := by
-    apply filter_congr
-    rintro ⟨a, b⟩ hab
-    simp only [mem_product, mem_range] at hab
-    omega
+      (range w ×ˢ range w).filter (fun ab : ℕ × ℕ => ¬ (w + ab.1 ≤ 2 * ab.2)) := by grind
   rw [e]
   unfold Rc
   have h' : ((filter (fun ab : ℕ × ℕ => w + ab.1 ≤ 2 * ab.2) (range w ×ˢ range w)).card : ℤ) +
-      ((filter (fun ab : ℕ × ℕ => ¬ (w + ab.1 ≤ 2 * ab.2)) (range w ×ˢ range w)).card : ℤ) = (w : ℤ) * w := by
-    exact_mod_cast h
+      ((filter (fun ab : ℕ × ℕ => ¬ (w + ab.1 ≤ 2 * ab.2)) (range w ×ˢ range w)).card : ℤ) = (w : ℤ) * w := by grind
   linarith
 
 /-- The unit-cell lattice count against the exact kernel: `|4 N_pq - w² K4 1096 p q| ≤ 3`. -/
@@ -1635,8 +1527,7 @@ theorem rdI_01 (n x y : ℕ) : rdI n x y = 0 ∨ rdI n x y = 1 := by
   unfold rdI; split_ifs <;> simp
 
 theorem ind_aux (r a b : ℤ) (hr : r = 0 ∨ r = 1) (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) :
-    0 ≤ r * a * b ∧ r * a * b ≤ a * b ∧ r * a * b ≤ r ∧ a * b - 1 + r ≤ r * a * b := by
-  rcases hr with rfl | rfl <;> rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> norm_num
+    0 ≤ r * a * b ∧ r * a * b ≤ a * b ∧ r * a * b ≤ r ∧ a * b - 1 + r ≤ r * a * b := by grind
 
 /-- For `0/1` indicators: `0 ≤ T ≤ min(k_A k_B, N)` and `T ≥ k_A k_B - (|A||B| - N)`. -/
 theorem pair_int (A B : Finset ℕ) (σ : ℕ → ℤ) (hσ : IsInd σ) (n : ℕ) :
@@ -1758,11 +1649,9 @@ theorem pair_term (hG : G.WF) (w : ℕ) (hw : 1 ≤ w) (σ : ℕ → ℤ) (hσ :
   have hU : (nn w : ℝ) ^ 2 * (((G.wt i : ℚ) : ℝ) * ((G.wt j : ℚ) : ℝ) *
       ((ki : ℝ) / ((G.len i * w : ℕ) : ℝ)) * ((kj : ℝ) / ((G.len j * w : ℕ) : ℝ))) = (ki : ℝ) * kj := by
     rw [hnn, hwi, hwj]; push_cast; field_simp
-  have hV : (nn w : ℝ) ^ 2 * ((G.A4 i j : ℝ) / (4 * 1096 ^ 2)) = (w : ℝ) ^ 2 * (G.A4 i j : ℝ) / 4 := by
-    rw [hnn]; field_simp
+  have hV : (nn w : ℝ) ^ 2 * ((G.A4 i j : ℝ) / (4 * 1096 ^ 2)) = (w : ℝ) ^ 2 * (G.A4 i j : ℝ) / 4 := by grind
   have hZ : (nn w : ℝ) ^ 2 * (((G.wt i : ℚ) : ℝ) * ((G.wt j : ℚ) : ℝ)) =
-      (w : ℝ) ^ 2 * ((G.len i : ℝ) * G.len j) := by
-    rw [hnn, hwi, hwj]; field_simp
+      (w : ℝ) ^ 2 * ((G.len i : ℝ) * G.len j) := by grind
   have hn0 : (0 : ℝ) ≤ (nn w : ℝ) ^ 2 := by positivity
   have hTa' : (0 : ℝ) ≤ (T : ℝ) := by exact_mod_cast hTa
   have hTb' : (T : ℝ) ≤ (ki : ℝ) * kj := by exact_mod_cast hTb
@@ -1782,8 +1671,7 @@ theorem pair_term (hG : G.WF) (w : ℕ) (hw : 1 ≤ w) (σ : ℕ → ℤ) (hσ :
     · have : (nn w : ℝ) ^ 2 * (((G.wt i : ℚ) : ℝ) * ((G.wt j : ℚ) : ℝ) *
           ((ki : ℝ) / ((G.len i * w : ℕ) : ℝ)) * ((kj : ℝ) / ((G.len j * w : ℕ) : ℝ)) -
           (((G.wt i : ℚ) : ℝ) * ((G.wt j : ℚ) : ℝ) - (G.A4 i j : ℝ) / (4 * 1096 ^ 2))) =
-          (ki : ℝ) * kj - (w : ℝ) ^ 2 * ((G.len i : ℝ) * G.len j) + (w : ℝ) ^ 2 * (G.A4 i j : ℝ) / 4 := by
-        linear_combination hU - hZ + hV
+          (ki : ℝ) * kj - (w : ℝ) ^ 2 * ((G.len i : ℝ) * G.len j) + (w : ℝ) ^ 2 * (G.A4 i j : ℝ) / 4 := by grind
       rw [this]
       linarith
   · have hs' : G.sgn i * G.sgn j = -1 := by
@@ -1792,19 +1680,15 @@ theorem pair_term (hG : G.WF) (w : ℕ) (hw : 1 ≤ w) (σ : ℕ → ℤ) (hσ :
       exact key.resolve_left hs
     rw [hs', mul_max_of_nonneg _ _ hn0]
     apply max_le
-    · have : (nn w : ℝ) ^ 2 * (-((G.A4 i j : ℝ) / (4 * 1096 ^ 2))) = -((w : ℝ) ^ 2 * (G.A4 i j : ℝ) / 4) := by
-        linear_combination (-1 : ℝ) * hV
+    · have : (nn w : ℝ) ^ 2 * (-((G.A4 i j : ℝ) / (4 * 1096 ^ 2))) = -((w : ℝ) ^ 2 * (G.A4 i j : ℝ) / 4) := by grind
       rw [this]; push_cast; linarith
     · have : (nn w : ℝ) ^ 2 * (-(((G.wt i : ℚ) : ℝ) * ((G.wt j : ℚ) : ℝ) *
-          ((ki : ℝ) / ((G.len i * w : ℕ) : ℝ)) * ((kj : ℝ) / ((G.len j * w : ℕ) : ℝ)))) = -((ki : ℝ) * kj) := by
-        linear_combination (-1 : ℝ) * hU
+          ((ki : ℝ) / ((G.len i * w : ℕ) : ℝ)) * ((kj : ℝ) / ((G.len j * w : ℕ) : ℝ)))) = -((ki : ℝ) * kj) := by grind
       rw [this]; push_cast; linarith
 
 end Final
 
 theorem G24_WF : G24.WF := by decide +kernel
-
-
 
 end Pair
 
@@ -1843,9 +1727,6 @@ theorem pair_explicit (G : Grid) (hG : G.WF) (w : ℕ) (hw : 1 ≤ w) (σ : ℕ 
   rw [hE] at hsum
   nlinarith
 
-
-
-
 end Erdos1186Ex
 
 namespace Erdos1186Ex
@@ -1857,16 +1738,6 @@ open Finset Erdos1186Day Erdos1186Night2 Erdos1186Night2M2
 /-- the two cross terms -/
 def crossA (n : ℕ) (s σ : ℕ → ℤ) : ℤ := ∑ x ∈ Icc 1 n, ∑ y ∈ Icc 1 n, rdI n x y * (s x * σ x) * s y
 def crossB (n : ℕ) (s σ : ℕ → ℤ) : ℤ := ∑ x ∈ Icc 1 n, ∑ y ∈ Icc 1 n, rdI n x y * s x * (s y * σ y)
-
-lemma expansion_gen (n : ℕ) (s σ : ℕ → ℤ) :
-    Qd n (fun x => s x * (1 - 2 * σ x))
-      = Qd n s - 2 * (crossA n s σ + crossB n s σ) + 4 * Qd n (fun x => s x * σ x) := by
-  unfold Qd crossA crossB
-  have e : ∀ x y : ℕ, rdI n x y * (s x * (1 - 2 * σ x)) * (s y * (1 - 2 * σ y))
-      = rdI n x y * s x * s y - 2 * (rdI n x y * (s x * σ x) * s y + rdI n x y * s x * (s y * σ y))
-        + 4 * (rdI n x y * (s x * σ x) * (s y * σ y)) := by
-    intro x y; ring
-  simp only [e, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
 
 lemma H2_sum (n : ℕ) (s σ : ℕ → ℤ) :
     ∑ x ∈ Icc 1 n, (-s x * (∑ y ∈ Icc 1 n, rdI n x y * s y + ∑ e ∈ Icc 1 n, rdI n e x * s e)) * σ x
@@ -1883,17 +1754,6 @@ lemma H2_sum (n : ℕ) (s σ : ℕ → ℤ) :
   rw [hA, hB, ← Finset.sum_add_distrib, ← Finset.sum_neg_distrib]
   apply Finset.sum_congr rfl; intro x _
   ring
-
-lemma expansion (w : ℕ) (σ : ℕ → ℤ) :
-    Qd (nn w) (fun x => sstar w x * (1 - 2 * σ x))
-      = Qd (nn w) (sstar w) + 2 * ∑ x ∈ Icc 1 (nn w), H2 w x * σ x
-        + 4 * Qd (nn w) (fun x => sstar w x * σ x) := by
-  have h1 := expansion_gen (nn w) (sstar w) σ
-  have h2 := H2_sum (nn w) (sstar w) σ
-  have h3 : ∑ x ∈ Icc 1 (nn w), H2 w x * σ x
-      = -(crossA (nn w) (sstar w) σ + crossB (nn w) (sstar w) σ) := by
-    unfold H2; exact h2
-  rw [h1, h3]; ring
 
 /- Well-formed grids -/
 
@@ -1987,9 +1847,7 @@ lemma mval_yv (G : Grid) (hG : G.WF) (w : ℕ) (hw : 1 ≤ w) (σ : ℕ → ℤ)
 
 end Grid
 
-
 end Erdos1186Ex
-
 
 namespace Bridge
 

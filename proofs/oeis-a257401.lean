@@ -1,17 +1,11 @@
 import OMAStatements.S_oeis_a257401
+open OMA.S_oeis_a257401 (Face StickerPosition quarterTurn)
 
 namespace OeisA257401
 
 open Function
 
 /-! ## Section 1. Problem Definitions and Slice-Group Algebra -/
-
-/-- A face specifies an axis and its positive or negative side. -/
-abbrev Face := Fin 3 × Bool
-
-/-- A sticker position specifies its cubie's coordinates and its facing.
-Nonexterior positions have no sticker. -/
-abbrev StickerPosition (n : ℕ) := (Fin 3 → Fin n) × Face
 
 /-- A partial sticker coloring of the `n x n x n` cube. -/
 abbrev Coloring (n : ℕ) := StickerPosition n → Option Face
@@ -25,20 +19,6 @@ def solvedColoring (n : ℕ) : Coloring n := fun (pos, face) =>
 /-- A state is solved when each face is uniform and the six colors differ. -/
 def IsSolved {n : ℕ} (state : Coloring n) : Prop :=
   ∃ colors : Equiv.Perm Face, ∀ s, state s = (solvedColoring n s).map colors
-
-/-- Rotate one slice by 90 degrees, acting on both the cubie location and
-the orientation of its stickers. -/
-def quarterTurn {n : ℕ} (axis : Fin 3) (layer : Fin n)
-    (s : StickerPosition n) : StickerPosition n :=
-  if s.1 axis = layer then
-    let u := axis + 1
-    let v := axis + 2
-    let position := fun i =>
-      if i = u then (s.1 v).rev else if i = v then s.1 u else s.1 i
-    let face :=
-      if s.2.1 = u then (v, s.2.2) else if s.2.1 = v then (u, !s.2.2) else s.2
-    (position, face)
-  else s
 
 /-- A single slice move in the half-turn slice metric (`turns` represents 1, 2, or 3 quarter
 turns of `layer` orthogonal to `axis`). -/
@@ -81,40 +61,6 @@ noncomputable def quarterTurnDiameter (n : ℕ) : ℕ :=
 /-- Exterior sticker positions lying on the boundary of the `n x n x n` cube. -/
 def IsExterior {n : ℕ} (s : StickerPosition n) : Prop :=
   if s.2.2 then (s.1 s.2.1).val + 1 = n else (s.1 s.2.1).val = 0
-
-/-- Apply one slice move to a sticker-position map by right composition. -/
-def applyPermMove {n : ℕ} (g : StickerPosition n → StickerPosition n)
-    (move : Move n) : StickerPosition n → StickerPosition n :=
-  g ∘ (quarterTurn move.axis move.layer)^[move.turns.val + 1]
-
-/-- A sticker-position transformation is supercube-solved if it fixes every exterior sticker. -/
-def IsSupercubeSolved {n : ℕ} (g : StickerPosition n → StickerPosition n) : Prop :=
-  ∀ s : StickerPosition n, IsExterior s → g s = s
-
-/-- Least number of half-turn slice moves restoring all exterior stickers to the identity. -/
-noncomputable def supercubeSolveDistance {n : ℕ}
-    (g : StickerPosition n → StickerPosition n) : ℕ :=
-  sInf {d : ℕ | ∃ moves : List (Move n), moves.length = d ∧
-    IsSupercubeSolved (moves.foldl applyPermMove g)}
-
-/-- Cayley diameter of the `n x n x n` exterior-sticker Rubik's cube group in the half-turn
-slice metric. -/
-noncomputable def supercubeDiameter (n : ℕ) : ℕ :=
-  sSup {d : ℕ | ∃ moves : List (Move n),
-    supercubeSolveDistance (moves.foldl applyPermMove id) = d}
-
-/-- Least number of quarter-turn slice moves restoring all exterior stickers to the identity. -/
-noncomputable def supercubeQTSolveDistance {n : ℕ}
-    (g : StickerPosition n → StickerPosition n) : ℕ :=
-  sInf {d : ℕ | ∃ moves : List (Move n), (∀ m ∈ moves, m.IsQuarterTurn) ∧
-    moves.length = d ∧ IsSupercubeSolved (moves.foldl applyPermMove g)}
-
-/-- Cayley diameter of the `n x n x n` exterior-sticker Rubik's cube group in the quarter-turn
-slice metric. -/
-noncomputable def supercubeQTDiameter (n : ℕ) : ℕ :=
-  sSup {d : ℕ | ∃ moves : List (Move n),
-    supercubeQTSolveDistance (moves.foldl applyPermMove id) = d}
-
 
 section Helpers
 open Equiv.Perm (mul_apply sign one_apply)
@@ -232,19 +178,6 @@ private lemma wordPerm_append {n : ℕ} (ms₁ ms₂ : List (Move n)) :
     wordPerm (ms₁ ++ ms₂) = wordPerm ms₁ * wordPerm ms₂ := by
   simp [wordPerm, map_append, prod_append]
 
-private lemma applyPermMove_eq {n : ℕ} (g : StickerPosition n → StickerPosition n)
-    (m : Move n) : applyPermMove g m = g ∘ movePerm m := by
-  funext s
-  simp [applyPermMove, movePerm, qtPerm_pow_apply]
-
-private lemma foldl_applyPermMove {n : ℕ} (g : StickerPosition n → StickerPosition n)
-    (ms : List (Move n)) : ms.foldl applyPermMove g = g ∘ wordPerm ms := by
-  induction ms generalizing g with
-  | nil => rfl
-  | cons m ms ih =>
-    simp only [List.foldl_cons, applyPermMove_eq, ih, wpCns]
-    rfl
-
 private lemma applyMove_eq {n : ℕ} (st : Coloring n) (m : Move n) :
     applyMove st m = st ∘ movePerm m := by
   funext s
@@ -315,10 +248,6 @@ private lemma moveToQT_isQuarterTurn {n : ℕ} (m : Move n) :
     unfold Move.IsQuarterTurn
     omega
 
-private lemma moveToQT_length_le {n : ℕ} (m : Move n) : (moveToQT m).length ≤ 2 := by
-  unfold moveToQT
-  split_ifs <;> simp
-
 private lemma wordPerm_moveToQT {n : ℕ} (m : Move n) :
     wordPerm (moveToQT m) = movePerm m := by
   unfold moveToQT
@@ -335,16 +264,6 @@ private lemma wordToQT_isQuarterTurn {n : ℕ} (ms : List (Move n)) :
   simp only [wordToQT, mem_flatMap] at hm
   rcases hm with ⟨m', _, hm⟩
   exact moveToQT_isQuarterTurn m' m hm
-
-private lemma wordToQT_length_le {n : ℕ} (ms : List (Move n)) :
-    (wordToQT ms).length ≤ 2 * ms.length := by
-  induction ms with
-  | nil => simp [wordToQT]
-  | cons m ms ih =>
-    simp only [wordToQT, flatMap_cons, length_append, List.length_cons]
-    have := moveToQT_length_le m
-    change (moveToQT m).length + (wordToQT ms).length ≤ 2 * (ms.length + 1)
-    omega
 
 private lemma wordPerm_wordToQT {n : ℕ} (ms : List (Move n)) :
     wordPerm (wordToQT ms) = wordPerm ms := by
@@ -403,25 +322,6 @@ private lemma isExterior_wordPerm {n : ℕ} (ms : List (Move n)) (s : StickerPos
     rw [wpCns, mul_apply]
     exact (hmove m _).trans (ih s)
 
-private lemma isSolved_solvedColoring (n : ℕ) : IsSolved (solvedColoring n) :=
-  ⟨Equiv.refl Face, fun s => by cases solvedColoring n s <;> rfl⟩
-
-private lemma isSolved_of_supercubeSolved {n : ℕ} {ms sol : List (Move n)}
-    (h : IsSupercubeSolved (sol.foldl applyPermMove (ms.foldl applyPermMove id))) :
-    IsSolved (sol.foldl applyMove (ms.foldl applyMove (solvedColoring n))) := by
-  refine ⟨Equiv.refl Face, fun s => ?_⟩
-  simp only [foldl_applyMove, Function.comp_apply]
-  have hcomp : wordPerm ms (wordPerm sol s) =
-      (sol.foldl applyPermMove (ms.foldl applyPermMove id)) s := by
-    simp [foldl_applyPermMove]
-  by_cases hext : IsExterior s
-  · rw [hcomp, h s hext]
-    cases solvedColoring n s <;> rfl
-  · have hext' : ¬ IsExterior (wordPerm ms (wordPerm sol s)) := by
-      rwa [isExterior_wordPerm, isExterior_wordPerm]
-    rw [solvedColoring_eq, if_neg hext', solvedColoring_eq, if_neg hext]
-    rfl
-
 private lemma diameter_le_of_qt_bound {n : ℕ} (B : ℕ)
     (h : ∀ ms : List (Move n), ∃ sol : List (Move n),
       (∀ m ∈ sol, m.IsQuarterTurn) ∧ sol.length ≤ B ∧
@@ -450,55 +350,6 @@ private lemma diameter_le_quarterTurnDiameter (n : ℕ)
   rintro d ⟨ms, rfl⟩
   have hle : solveDistance (ms.foldl applyMove (solvedColoring n)) ≤
       quarterTurnSolveDistance (ms.foldl applyMove (solvedColoring n)) := by
-    rcases hB ms with ⟨sol₀, hqt₀, _, hsol₀⟩
-    refine csInf_le_csInf (OrderBot.bddBelow _) ⟨sol₀.length, sol₀, hqt₀, rfl, hsol₀⟩ ?_
-    rintro k ⟨sol, _, rfl, hsol⟩
-    exact ⟨sol, rfl, hsol⟩
-  exact le_trans hle (le_csSup hbdd ⟨ms, rfl⟩)
-
-private lemma supercubeQTDiameter_le_of_bound {n : ℕ} (B : ℕ)
-    (h : ∀ ms : List (Move n), ∃ sol : List (Move n),
-      (∀ m ∈ sol, m.IsQuarterTurn) ∧ sol.length ≤ B ∧
-      IsSupercubeSolved (sol.foldl applyPermMove (ms.foldl applyPermMove id))) :
-    supercubeQTDiameter n ≤ B := by
-  unfold supercubeQTDiameter
-  refine csSup_le' ?_
-  rintro d ⟨ms, rfl⟩
-  rcases h ms with ⟨sol, hqt, hlen, hsol⟩
-  exact le_trans (Nat.sInf_le ⟨sol, hqt, rfl, hsol⟩) hlen
-
-private lemma supercubeDiameter_le_supercubeQTDiameter (n : ℕ) :
-    supercubeDiameter n ≤ supercubeQTDiameter n := by
-  have hB : ∃ B : ℕ, ∀ ms : List (Move n), ∃ sol : List (Move n),
-      (∀ m ∈ sol, m.IsQuarterTurn) ∧ sol.length ≤ B ∧
-      IsSupercubeSolved (sol.foldl applyPermMove (ms.foldl applyPermMove id)) := by
-    have hchoose : ∀ σ : Perm (StickerPosition n),
-        ∃ sol : List (Move n), (∀ m ∈ sol, m.IsQuarterTurn) ∧
-          ((∃ ms : List (Move n), wordPerm ms = σ) → wordPerm sol = σ⁻¹) := by
-      intro σ
-      by_cases hσ : ∃ ms : List (Move n), wordPerm ms = σ
-      · rcases hσ with ⟨ms, rfl⟩
-        refine ⟨wordToQT (invWord ms), wordToQT_isQuarterTurn _, fun _ => ?_⟩
-        rw [wordPerm_wordToQT, wordPerm_invWord]
-      · exact ⟨[], fun _ hm => False.elim (not_mem_nil hm), fun h => False.elim (hσ h)⟩
-    choose solFn hqtFn hinvFn using hchoose
-    refine ⟨univ.sup fun σ => (solFn σ).length, fun ms => ?_⟩
-    refine ⟨solFn (wordPerm ms), hqtFn _,
-      Finset.le_sup (f := fun σ => (solFn σ).length) (mem_univ _), ?_⟩
-    intro s _
-    simp [foldl_applyPermMove, hinvFn _ ⟨ms, rfl⟩]
-  rcases hB with ⟨B, hB⟩
-  have hbdd : BddAbove {d : ℕ | ∃ ms : List (Move n),
-      supercubeQTSolveDistance (ms.foldl applyPermMove id) = d} := by
-    refine ⟨B, ?_⟩
-    rintro d ⟨ms, rfl⟩
-    rcases hB ms with ⟨sol, hqt, hlen, hsol⟩
-    exact le_trans (Nat.sInf_le ⟨sol, hqt, rfl, hsol⟩) hlen
-  unfold supercubeDiameter
-  refine csSup_le' ?_
-  rintro d ⟨ms, rfl⟩
-  have hle : supercubeSolveDistance (ms.foldl applyPermMove id) ≤
-      supercubeQTSolveDistance (ms.foldl applyPermMove id) := by
     rcases hB ms with ⟨sol₀, hqt₀, _, hsol₀⟩
     refine csInf_le_csInf (OrderBot.bddBelow _) ⟨sol₀.length, sol₀, hqt₀, rfl, hsol₀⟩ ?_
     rintro k ⟨sol, _, rfl, hsol⟩
@@ -1201,9 +1052,6 @@ private lemma card_balancedCol :
         rw [he]
         exact perm_apply_inv (rep c) (σ (f, q)) }
 
-private lemma card_balancedCol_pos : 0 < card BalancedCol :=
-  Fintype.card_pos_iff.mpr ⟨solvedBal⟩
-
 private lemma card_balancedCol_real :
     (card BalancedCol : ℝ) = (factorial 24 : ℝ) / (factorial 4 : ℝ) ^ 6 := by
   have hpos : ((factorial 4 : ℝ) ^ 6) ≠ 0 :=
@@ -1220,36 +1068,6 @@ private lemma card_balancedCol_ge_two : 2 ≤ card BalancedCol := by
     simp [permActBal, solvedBal, p₀, p₁] at this
   exact Fintype.one_lt_card_iff.mpr ⟨solvedBal, permActBal (Equiv.swap p₀ p₁) solvedBal, hne⟩
 
-private lemma card_even_perm_24 :
-    card {σ : Perm ObliqueIdx // sign σ = 1} * 2 =
-      factorial 24 := by
-  let p₀ : ObliqueIdx := (((0 : Fin 3), false), (0 : Fin 4))
-  let p₁ : ObliqueIdx := (((0 : Fin 3), false), (1 : Fin 4))
-  have hp : p₀ ≠ p₁ := by simp [p₀, p₁]
-  let τ : Perm ObliqueIdx := Equiv.swap p₀ p₁
-  have hτ : sign τ = -1 := Perm.sign_swap hp
-  have hperm : card (Perm ObliqueIdx) = factorial 24 := by
-    rw [Fintype.card_perm, card_obliqueIdx]
-  rw [← hperm, ← Fintype.card_bool, ← card_prod]
-  refine card_congr
-    { toFun := fun ⟨σ, b⟩ => if b then σ.1 * τ else σ.1
-      invFun := fun π =>
-        if h : sign π = 1 then (⟨π, h⟩, false)
-        else (⟨π * τ, by
-          have h' : sign π = -1 := (Int.units_eq_one_or _).resolve_left h
-          rw [map_mul, h', hτ]; rfl⟩, true)
-      left_inv := fun ⟨⟨σ, hσ⟩, b⟩ => by
-        cases b
-        · simp [hσ]
-        · have hne : ¬ sign (σ * τ) = 1 := by
-            rw [map_mul, hσ, hτ]; intro e; cases e
-          simp only [↓reduceIte, dif_neg hne, Prod.mk.injEq, Subtype.mk.injEq, and_true]
-          simp [τ]
-      right_inv := fun π => by
-        by_cases h : sign π = 1
-        · simp [h]
-        · simp [h, τ] }
-
 /-! ## Section 3. Canonical 6-Slice Oblique Pair Model and 12-Pass Generation -/
 
 private def rotPair6 : Bool → Fin 4 → Fin 6 × Fin 6
@@ -1261,10 +1079,6 @@ private def rotPair6 : Bool → Fin 4 → Fin 6 × Fin 6
   | true, 1 => (4, 2)
   | true, 2 => (3, 4)
   | true, 3 => (1, 3)
-
-private lemma rotPair6_step (b : Bool) (q : Fin 4) :
-    ((rotPair6 b q).2.rev, (rotPair6 b q).1) = rotPair6 b (q + 1) := by
-  cases b <;> fin_cases q <;> rfl
 
 private def obliqueSticker (chiral : Bool) (x : ObliqueIdx) : StickerPosition 6 :=
   let ax := x.1.1
@@ -1290,19 +1104,6 @@ private lemma obliqueSticker_injective (chiral : Bool) :
   refine Prod.ext (Prod.ext rfl rfl) ?_
   cases chiral <;> cases fb₁ <;> fin_cases q₁ <;> fin_cases q₂ <;>
     first | rfl | (exfalso; simp [rotPair6] at h1 h2)
-
-private lemma obliqueSticker_disjoint (x y : ObliqueIdx) :
-    obliqueSticker false x ≠ obliqueSticker true y := by
-  rintro h
-  rcases x with ⟨⟨ax₁, fb₁⟩, q₁⟩
-  rcases y with ⟨⟨ax₂, fb₂⟩, q₂⟩
-  have hf : (ax₁, fb₁) = (ax₂, fb₂) := congrArg Prod.snd h
-  rcases Prod.mk.inj hf with ⟨rfl, rfl⟩
-  have h1 := congrFun (congrArg Prod.fst h) (ax₁ + 1)
-  have h2 := congrFun (congrArg Prod.fst h) (ax₁ + 2)
-  have h21 : ax₁ + 2 ≠ ax₁ + 1 := (fin3_add1_ne_add2 ax₁).symm
-  simp only [obliqueSticker, ↓reduceIte, h21] at h1 h2
-  cases fb₁ <;> fin_cases q₁ <;> fin_cases q₂ <;> simp [rotPair6] at h1 h2
 
 private def depth6 (a : Fin 6) : Fin 3 :=
   if a.val = 0 ∨ a.val = 5 then 0 else if a.val = 1 ∨ a.val = 4 then 1 else 2
@@ -1527,26 +1328,6 @@ private noncomputable instance : Fintype G0 :=
 
 private noncomputable instance decEqG0 : DecidableEq G0 := Classical.decEq G0
 
-private lemma card_G0 : card G0 = (factorial 24 / 2) ^ 2 := by
-  let A := {σ : Perm ObliqueIdx // sign σ = 1}
-  have hA : card A = factorial 24 / 2 := Nat.eq_div_of_mul_eq_left (by norm_num) card_even_perm_24
-  have heq : card G0 = card (A × A) := card_congr
-      { toFun := fun g => (⟨g.1.1, g.2.1⟩, ⟨g.1.2, g.2.2⟩)
-        invFun := fun p => ⟨(p.1.1, p.2.1), p.1.2, p.2.2⟩
-        left_inv := fun ⟨⟨_, _⟩, _, _⟩ => rfl
-        right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ => rfl }
-  rw [heq, card_prod, hA, sq]
-
-private lemma card_G0_real :
-    (card G0 : ℝ) = ((factorial 24 : ℝ) / 2) ^ 2 := by
-  let A := {σ : Perm ObliqueIdx // sign σ = 1}
-  have hA : (card A : ℝ) = (factorial 24 : ℝ) / 2 := by
-    rw [eq_div_iff (by norm_num : (2 : ℝ) ≠ 0)]
-    exact_mod_cast card_even_perm_24
-  have heq : card G0 = card A ^ 2 := by
-    rw [card_G0, Nat.eq_div_of_mul_eq_left (by norm_num) card_even_perm_24]
-  rw [heq, cast_pow, hA]
-
 private structure RowCode where
   fn : Face → Fin 4
 
@@ -1688,7 +1469,6 @@ private lemma blockPair_singlePass (q₀ : Fin 12) (w : RowCode) :
   rw [hsplit, hpair_eq 0 1 0 rfl rfl q₀, hpair_eq 2 3 1 rfl rfl q₀, hpair_eq 4 5 2 rfl rfl q₀,
     hpair_eq 6 7 3 rfl rfl q₀, hpair_eq 8 9 4 rfl rfl q₀, hpair_eq 10 11 5 rfl rfl q₀]
   fin_cases q₀ <;> simp [passInfo]
-
 
 /-! ### Pure Niklas 3-cycles from the 6 templates and full generation of `Alt(24) x Alt(24)` -/
 
@@ -2479,14 +2259,6 @@ private structure RevEmbed (k n : ℕ) where
   map_rev : ∀ x : Fin k, toFun x.rev = (toFun x).rev
   map_zero : ∀ h : 0 < k, toFun ⟨0, h⟩ = ⟨0, lt_of_le_of_lt (Nat.zero_le _) (toFun ⟨0, h⟩).isLt⟩
 
-private def RevEmbed.comp {j k n : ℕ} (φ : RevEmbed k n) (ψ : RevEmbed j k) : RevEmbed j n where
-  toFun := φ.toFun ∘ ψ.toFun
-  inj := φ.inj.comp ψ.inj
-  map_rev x := by simp [ψ.map_rev, φ.map_rev]
-  map_zero h := by
-    have hk : 0 < k := lt_of_le_of_lt (Nat.zero_le _) (ψ.toFun ⟨0, h⟩).isLt
-    simp [ψ.map_zero h, φ.map_zero hk]
-
 private def liftSticker {k n : ℕ} (φ : RevEmbed k n) (s : StickerPosition k) :
     StickerPosition n :=
   (φ.toFun ∘ s.1, s.2)
@@ -2528,9 +2300,6 @@ private lemma liftSticker_isExterior {k n : ℕ} (φ : RevEmbed k n) (s : Sticke
 
 private def liftMove {k n : ℕ} (φ : RevEmbed k n) (m : Move k) : Move n :=
   ⟨m.axis, φ.toFun m.layer, m.turns⟩
-
-private lemma liftMove_isQuarterTurn {k n : ℕ} (φ : RevEmbed k n) {m : Move k}
-    (hm : m.IsQuarterTurn) : (liftMove φ m).IsQuarterTurn := hm
 
 private noncomputable def projMove {k n : ℕ} (φ : RevEmbed k n) (m : Move n) : List (Move k) :=
   by
@@ -2649,7 +2418,7 @@ private lemma mem_interiorDepths {n d : ℕ} :
 private lemma card_interiorDepths (n : ℕ) : (interiorDepths n).card = n / 2 - 1 := by
   simp [interiorDepths]
 
-private def coreEmbedEven {n : ℕ} (hn : 2 ≤ n) : RevEmbed 2 n where
+private def coreEmbedEven {n : ℕ} (hn : 2 ≤ n := by omega) : RevEmbed 2 n where
   toFun
     | 0 => ⟨0, by omega⟩
     | 1 => ⟨n - 1, by omega⟩
@@ -2660,7 +2429,7 @@ private def coreEmbedEven {n : ℕ} (hn : 2 ≤ n) : RevEmbed 2 n where
     · change 0 = n - (n - 1 + 1); omega
   map_zero _ := rfl
 
-private def coreEmbedOdd {n : ℕ} (hn : 3 ≤ n) (hodd : n % 2 = 1) : RevEmbed 3 n where
+private def coreEmbedOdd {n : ℕ} (hodd : n % 2 = 1) (hn : 3 ≤ n := by omega) : RevEmbed 3 n where
   toFun
     | 0 => ⟨0, by omega⟩
     | 1 => ⟨n / 2, by omega⟩
@@ -2703,9 +2472,9 @@ private def depth1EmbedOdd {n : ℕ} (hodd : n % 2 = 1) (i : ℕ) (hi : i ∈ in
     intro a; fin_cases a <;> ext <;> simp [Fin.val_rev] <;> omega
   map_zero _ := rfl
 
-private def coreInDepth1Even : RevEmbed 2 4 := coreEmbedEven (by omega)
+private def coreInDepth1Even : RevEmbed 2 4 := coreEmbedEven
 
-private def coreInDepth1Odd : RevEmbed 3 5 := coreEmbedOdd (by omega) rfl
+private def coreInDepth1Odd : RevEmbed 3 5 := coreEmbedOdd rfl
 
 private def pairEmbed {n : ℕ} (i j : ℕ) (hi : i ∈ interiorDepths n)
     (hj : j ∈ interiorDepths n) (hij : i ≠ j) : RevEmbed 6 n where
@@ -3016,7 +2785,7 @@ private lemma exists_core_depth1_qt_solver :
       rw [hms_sol]; exact hfixw i (Finset.mem_toList.mpr hi) hi sk
   refine ⟨CcE + CkE + CcO + CkO + 1, fun n hn ms => ?_⟩
   by_cases heven : n % 2 = 0
-  · rcases hsolve hn ms coreInDepth1Even (coreEmbedEven (n := n) (by omega))
+  · rcases hsolve hn ms coreInDepth1Even (coreEmbedEven (n := n))
       (fun i hi => depth1EmbedEven i hi) hCcE hCkE
       (fun _ _ z => by fin_cases z <;> rfl)
       (fun i hi j hj hji x₁ x₂ hx => by
@@ -3040,7 +2809,7 @@ private lemma exists_core_depth1_qt_solver :
       ⟨sol, hqt, hlen, h0, h1⟩
     exact ⟨sol, hqt, le_trans hlen (mul_le_mul_right n (by omega)), h0, h1⟩
   · have hodd : n % 2 = 1 := by omega
-    rcases hsolve hn ms coreInDepth1Odd (coreEmbedOdd (n := n) (by omega) hodd)
+    rcases hsolve hn ms coreInDepth1Odd (coreEmbedOdd (n := n) hodd)
       (fun i hi => depth1EmbedOdd hodd i hi) hCcO hCkO
       (fun _ _ z => by fin_cases z <;> rfl)
       (fun i hi j hj hji x₁ x₂ hx => by
@@ -4077,7 +3846,7 @@ private lemma card_move (n : ℕ) : card (Move n) = 9 * n := by
       right_inv := fun ⟨_, _, _⟩ => rfl }
   rw [card_congr he]; simp; ring
 
-private lemma card_words_le (n D : ℕ) (hn : 1 ≤ n) :
+private lemma card_words_le (n D : ℕ) (hn : 1 ≤ n := by omega) :
     card (Σ d : Fin (D + 1), Fin d.val → Move n) ≤ (D + 1) * (9 * n) ^ D := by
   rw [Fintype.card_sigma]
   calc ∑ d : Fin (D + 1), card (Fin d.val → Move n)
@@ -4294,65 +4063,9 @@ private lemma diameter_card_ineq (n : ℕ) (hn : 6 ≤ n) :
     have hpf : card (Perm Face) = 720 := by
       rw [Fintype.card_perm, card_face]; norm_num
     rw [card_prod, hpf, mul_assoc]
-    exact mul_le_mul_left 720 (card_words_le n D (by omega))
+    exact mul_le_mul_left 720 (card_words_le n D)
   rw [← hcardΩ]
   exact le_trans (Fintype.card_le_of_injective wit hwit_inj) hcardW
-
-private lemma supercubeDiameter_card_ineq (n : ℕ) (hn : 6 ≤ n) :
-    (factorial 24 / 2) ^ ((n / 2 - 1) * (n / 2 - 2)) ≤
-      1 * (supercubeDiameter n + 1) * (9 * n) ^ (supercubeDiameter n) := by
-  classical
-  rw [one_mul, ← two_mul_card_upperPairs, pow_mul, ← card_G0]
-  let Ω := {p : ℕ × ℕ // p ∈ upperPairs n} → G0
-  have hcardΩ : card Ω = (card G0) ^ (upperPairs n).card := by
-    rw [card_pi, prod_const, card_univ, card_coe]
-  choose wordOf hwordOf using direct_product_G0_realization n
-  have hbdd : BddAbove {d : ℕ | ∃ ms : List (Move n),
-      supercubeSolveDistance (ms.foldl applyPermMove id) = d} := by
-    rcases exists_qt_word_bound n with ⟨C, hC⟩
-    refine ⟨C, ?_⟩
-    rintro d ⟨ms, rfl⟩
-    rcases hC (invWord ms) with ⟨sol, _, hlen, hperm⟩
-    refine le_trans (Nat.sInf_le ⟨sol, rfl, fun s _ => ?_⟩) hlen
-    simp [foldl_applyPermMove, hperm, wordPerm_invWord]
-  let D := supercubeDiameter n
-  let W := Σ d : Fin (D + 1), Fin d.val → Move n
-  have hreach : ∀ ω : Ω, ∃ w : W, ∀ s : StickerPosition n, IsExterior s →
-      wordPerm (wordOf ω) s = wordPerm (List.ofFn w.2) s := by
-    intro ω
-    have hle : supercubeSolveDistance ((wordOf ω).foldl applyPermMove id) ≤ D :=
-      le_csSup hbdd ⟨wordOf ω, rfl⟩
-    have hne : {d : ℕ | ∃ ms : List (Move n), ms.length = d ∧
-        IsSupercubeSolved (ms.foldl applyPermMove ((wordOf ω).foldl applyPermMove id))}.Nonempty :=
-      ⟨(invWord (wordOf ω)).length, invWord (wordOf ω), rfl, fun s _ => by
-        simp [foldl_applyPermMove, wordPerm_invWord]⟩
-    rcases Nat.sInf_mem hne with ⟨sol, hlen, hsol⟩
-    have hsol_le : sol.length ≤ D := hlen.symm ▸ hle
-    let rev := invWord sol
-    have hrl : rev.length < D + 1 := by rw [invWord_length]; omega
-    refine ⟨⟨⟨rev.length, hrl⟩, rev.get⟩, fun s hs => ?_⟩
-    rw [List.ofFn_get]
-    have := hsol (wordPerm rev s) ((isExterior_wordPerm rev s).mpr hs)
-    simpa [foldl_applyPermMove, rev, wordPerm_invWord] using this
-  choose wit hwit using hreach
-  have hwit_inj : Function.Injective wit := by
-    intro ω₁ ω₂ h; funext p
-    have hp := mem_filter.mp p.2
-    have hi := (mem_product.mp hp.1).1
-    have hj := (mem_product.mp hp.1).2
-    let φ := pairEmbed p.1.1 p.1.2 hi hj (ne_of_lt hp.2)
-    apply Subtype.ext
-    have hside : ∀ ch : Bool,
-        (if ch then (ω₁ p).1.2 else (ω₁ p).1.1) = (if ch then (ω₂ p).1.2 else (ω₂ p).1.1) := by
-      intro ch; apply Equiv.ext; intro x
-      have hext : IsExterior (liftSticker φ (obliqueSticker ch x)) :=
-        (liftSticker_isExterior φ _).mpr (obliqueSticker_isExterior ch _)
-      have he := (hwit ω₁ _ hext).trans (h ▸ (hwit ω₂ _ hext).symm)
-      rw [hwordOf ω₁ p ch x, hwordOf ω₂ p ch x] at he
-      exact obliqueSticker_injective ch (liftSticker_injective φ he)
-    exact Prod.ext (hside false) (hside true)
-  rw [← hcardΩ]
-  exact le_trans (Fintype.card_le_of_injective wit hwit_inj) (card_words_le n D (by omega))
 
 private lemma asymptotic_lower_from_card (f : ℕ → ℕ) (K C₀ : ℕ)
     (hK : 2 ≤ K) (hC₀ : 1 ≤ C₀)
@@ -4465,7 +4178,6 @@ private lemma asymptotic_lower_from_card (f : ℕ → ℕ) (K C₀ : ℕ)
     nlinarith
   exact lt_of_lt_of_le hstrict hprod
 
-
 /-! ## Section 5. Finite Doeblin Minorization and Coupled Paley-Zygmund Covering Codes -/
 
 private def IsDoublyStochastic {Ω : Type*} [Fintype Ω] (K : Ω → Ω → ℝ) : Prop :=
@@ -4570,26 +4282,6 @@ private lemma hasDoeblin_comp {Ω : Type*} [Fintype Ω] [Nonempty Ω]
             sum_sub_distrib, h₁.1.2.1 x, sum_const, card_univ, nsmul_eq_mul]
     _ ≤ ∑ y : Ω, K₁ x y * K₂ y z := sum_le_sum fun y _ => hsplit y
 
-private lemma hasDoeblin_upper {Ω : Type*} [Fintype Ω] [Nonempty Ω]
-    {K : Ω → Ω → ℝ} {α : ℝ} (h : HasDoeblin K α) (x y : Ω) :
-    K x y ≤ (1 - α) / (card Ω : ℝ) + α := by
-  classical
-  have hcard : (0 : ℝ) < card Ω := cast_pos.mpr card_pos
-  let c := (1 - α) / (card Ω : ℝ)
-  have hsum : K x y + ∑ z ∈ univ.erase y, c ≤ 1 := by
-    calc K x y + ∑ z ∈ univ.erase y, c
-        ≤ K x y + ∑ z ∈ univ.erase y, K x z :=
-            add_le_add_right (sum_le_sum fun z _ => h.2.2.2 x z) _
-      _ = ∑ z : Ω, K x z := Finset.add_sum_erase _ _ (mem_univ y)
-      _ = 1 := h.1.2.1 x
-  have her : (univ.erase y : Finset Ω).card = card Ω - 1 := Finset.card_erase_of_mem (mem_univ y)
-  have her_r : ((univ.erase y : Finset Ω).card : ℝ) = (card Ω : ℝ) - 1 := by
-    rw [her, cast_sub card_pos, cast_one]
-  rw [sum_const, nsmul_eq_mul, her_r] at hsum
-  have hid : ((card Ω : ℝ) - 1) * c = 1 - α - c := by
-    simp only [c]; field_simp [ne_of_gt hcard]
-  linarith
-
 private lemma smDvE {ι : Type*} (s : Finset ι) (f : ι → ℝ) (c : ℝ) :
     (∑ i ∈ s, f i) / c = ∑ i ∈ s, f i / c := by
   simp only [div_eq_mul_inv, sum_mul]
@@ -4630,42 +4322,6 @@ private lemma isDoublyStochastic_rightMul {Γ A : Type*} [Group Γ] [Fintype Γ]
       intro x; funext a; exact propext ⟨fun h => by rw [← h]; group, fun h => by rw [← h]; group⟩
     simp_rw [heq]
     rw [hpart (fun a => y * (f a)⁻¹), div_self (ne_of_gt hA)]
-
-private lemma rightMulKern_comp {Γ A B : Type*} [Group Γ] [Fintype Γ] [DecidableEq Γ]
-    [Fintype A] [Fintype B] (f : A → Γ) (g : B → Γ) :
-    kernComp (rightMulKern f) (rightMulKern g) =
-      rightMulKern (fun p : A × B => f p.1 * g p.2) := by
-  funext x z
-  simp only [kernComp, rightMulKern, uPrEq, card_prod, cast_mul]
-  calc ∑ y : Γ, ((univ.filter fun a => x * f a = y).card : ℝ) / (card A : ℝ) *
-          (((univ.filter fun b => y * g b = z).card : ℝ) / (card B : ℝ))
-      = (∑ y : Γ, ((univ.filter fun a => x * f a = y).card *
-          (univ.filter fun b => y * g b = z).card : ℝ)) /
-          ((card A : ℝ) * (card B : ℝ)) := by
-          simp_rw [div_mul_div_comm]; rw [smDvE]
-    _ = ((univ.filter fun p : A × B => x * (f p.1 * g p.2) = z).card : ℝ) /
-          ((card A : ℝ) * (card B : ℝ)) := by
-          congr 1; simp_rw [← cast_mul]; rw [← cast_sum]; congr 1
-          have hfib := card_eq_sum_card_fiberwise
-            (s := univ.filter fun p : A × B => x * (f p.1 * g p.2) = z)
-            (t := (univ : Finset Γ)) (f := fun p => x * f p.1)
-            (fun _ _ => mem_univ _)
-          rw [hfib]
-          refine sum_congr rfl fun y _ => ?_
-          rw [← card_product]
-          refine card_bij (fun p _ => p) ?_ (fun _ _ _ _ h => h) ?_
-          · rintro ⟨a, b⟩ h
-            rcases mem_product.mp h with ⟨ha, hb⟩
-            have ha' := (mem_filter.mp ha).2; have hb' := (mem_filter.mp hb).2
-            refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, ?_⟩, ha'⟩
-            rw [← mul_assoc, ha', hb']
-          · rintro ⟨a, b⟩ h
-            rcases mem_filter.mp h with ⟨h1, ha'⟩
-            have hab := (mem_filter.mp h1).2
-            exact ⟨(a, b), mem_product.mpr
-              ⟨mem_filter.mpr ⟨mem_univ _, ha'⟩,
-               mem_filter.mpr ⟨mem_univ _, by rw [← ha', mul_assoc]; exact hab⟩⟩,
-              rfl⟩
 
 private abbrev BlkSm := (Fin 12 → RowCode) × (Fin 12 → RowCode)
 
@@ -7546,7 +7202,7 @@ private lemma buildFullStream_spec {n b M R : ℕ} (hn : 1 ≤ n)
       rw [flatMap_cons, wordPerm_append, mul_apply, ih, hcyc_in β ℓ j hj ch,
         map_cons, prod_cons, hmul_g]
 
-private lemma eventually_log_pow_le_exp (k : ℕ) (c B : ℝ) (hc : 0 < c) (hB : 0 < B) :
+private lemma eventually_log_pow_le_exp (k : ℕ) (c B : ℝ) (hc : 0 < c) (hB : 0 < B := by positivity) :
     ∃ M_min : ℕ, ∀ m : ℕ, M_min ≤ m →
       B * (Real.log (m : ℝ)) ^ k ≤ exp (c * Real.log (m : ℝ)) := by
   cases k with
@@ -7771,9 +7427,9 @@ private lemma disjoint_strips_qt_solver {X : Type*} [Fintype X]
   have hSpos : (0 : ℝ) < S := by dsimp [S]; positivity
   let Bcoef : ℝ := (26 * ((S : ℝ) / Real.log cX) + 2) *
     (2 * (((S : ℝ) / Real.log cX) * cX + 1)) + 12 * ((S : ℝ) / Real.log cX) + 1
-  rcases eventually_log_pow_le_exp 2 ε (Bcoef / ε) hε0 (by positivity) with ⟨m₁, hm₁⟩
+  rcases eventually_log_pow_le_exp 2 ε (Bcoef / ε) hε0 with ⟨m₁, hm₁⟩
   let Ccoef : ℝ := ((Cpair : ℝ) + 1) * (S : ℝ) / (ε * (Real.log cX) ^ 2) + 1
-  rcases eventually_log_pow_le_exp 2 (1 : ℝ) Ccoef zero_lt_one (by positivity) with ⟨m₂, hm₂⟩
+  rcases eventually_log_pow_le_exp 2 (1 : ℝ) Ccoef zero_lt_one with ⟨m₂, hm₂⟩
   let m₃ : ℕ := max 4 (⌈exp (max 1 (Real.log cX / ((S : ℝ) * ε)))⌉₊ + 1)
   let mStar : ℕ := max (max m₀ m₁) (max m₂ m₃)
   refine ⟨mStar, le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_right _ _)),
@@ -8622,12 +8278,12 @@ private lemma full_oblique_qt_solver {X : Type*} [Fintype X]
   have hδ₂ : 0 < δ₂ := lt_min (by norm_num) (by positivity)
   have hlog2 : 0 < Real.log 2 := log_pos (by norm_num)
   rcases eventually_log_pow_le_exp 4 (1 : ℝ) (16 * (2 * (mStar : ℝ) + 1)) zero_lt_one
-    (by positivity) with ⟨N₁, hN₁⟩
+    with ⟨N₁, hN₁⟩
   rcases eventually_log_pow_le_exp 5 δ₂ 128 hδ₂ (by norm_num) with ⟨N₂, hN₂⟩
   let A₃ : ℝ := max 4 (4 * ((Cpair : ℝ) + 1) / ε)
   let N₃ : ℕ := ⌈exp A₃⌉₊ + 1
   rcases eventually_log_pow_le_exp 2 (1 : ℝ) (8 * ((Cpair : ℝ) + 1) / ε) zero_lt_one
-    (by positivity) with ⟨N₄', hN₄⟩
+    with ⟨N₄', hN₄⟩
   let N₄ : ℕ := max 10 N₄'
   refine ⟨max (max N₁ N₂) (max N₃ N₄), fun n hn target => ?_⟩
   have hn1 : N₁ ≤ n := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hn
@@ -8923,7 +8579,7 @@ private lemma quarterTurnDiameter_asymptotic_upper :
       ext1 <;> simp [actX, ← permActBal_mul])
     (solvedBal, solvedBal) (ε / 3) (by linarith) with ⟨N₁, hN₁⟩
   -- Choose N >= max 6 N₁ and big enough so (Clin * n + 1) * log n / n^2 < ε / 3!
-  rcases eventually_log_pow_le_exp 1 1 (3 * ((Clin : ℝ) + 2) / ε) zero_lt_one (by positivity) with
+  rcases eventually_log_pow_le_exp 1 1 (3 * ((Clin : ℝ) + 2) / ε) zero_lt_one with
     ⟨N₂, hN₂⟩
   refine ⟨max 6 (max N₁ N₂), fun n hn => ?_⟩
   have hn6 : 6 ≤ n := le_trans (le_max_left _ _) hn
@@ -9031,105 +8687,6 @@ private lemma quarterTurnDiameter_asymptotic_upper :
       (mul_le_mul_of_nonneg_right (by exact_mod_cast hqtd) (le_of_lt hlogn)) (by positivity)
   rw [← hlogX]; linarith
 
-private lemma supercubeQTDiameter_asymptotic_upper :
-    ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
-      (supercubeQTDiameter n : ℝ) * Real.log n / (n : ℝ) ^ 2 <
-        Real.log ((Nat.factorial 24 : ℝ) / 2) / 4 + ε := by
-  intro ε hε
-  rcases exists_core_depth1_qt_solver with ⟨Clin, hClin⟩
-  have hG0_2 : 2 ≤ Fintype.card G0 := by
-    have h24 : 4 ≤ Nat.factorial 24 := by
-      calc 4 ≤ Nat.factorial 4 := by norm_num
-        _ ≤ Nat.factorial 24 := Nat.factorial_le (by norm_num)
-    rw [card_G0]; have : 2 ≤ Nat.factorial 24 / 2 := by omega
-    nlinarith
-  have hlogG0 : Real.log (Fintype.card G0 : ℝ) / 8 =
-      Real.log ((Nat.factorial 24 : ℝ) / 2) / 4 := by
-    rw [card_G0_real, Real.log_pow]; push_cast; ring
-  rcases full_oblique_qt_solver hG0_2 (· * ·) (fun x => one_mul x)
-    (fun g h x => mul_assoc g h x) (fun x y => ⟨y * x⁻¹, by group⟩) (1 : G0)
-    (ε / 3) (by linarith) with ⟨N₁, hN₁⟩
-  rcases eventually_log_pow_le_exp 1 1 (3 * ((Clin : ℝ) + 2) / ε) zero_lt_one (by positivity) with
-    ⟨N₂, hN₂⟩
-  refine ⟨max 6 (max N₁ N₂), fun n hn => ?_⟩
-  have hn6 : 6 ≤ n := le_trans (le_max_left _ _) hn
-  have hn1 : N₁ ≤ n := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hn
-  have hn2 : N₂ ≤ n := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hn
-  have hnpos : (0 : ℝ) < n := by positivity
-  have hlogn : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
-  let B : ℕ := Clin * n +
-    ⌊(Real.log (Fintype.card G0 : ℝ) / 8 + ε / 3) * (n : ℝ) ^ 2 / Real.log (n : ℝ)⌋₊
-  have hsqtd : supercubeQTDiameter n ≤ B := by
-    refine supercubeQTDiameter_le_of_bound B fun ms => ?_
-    rcases hClin n hn6 ms with ⟨sol₁, hqt₁, hlen₁, hcore, hdep1⟩
-    let ms₁ := ms ++ sol₁
-    have hgpair := fun i j hi hj hij => induced_pair_in_G0 ms₁ hcore hdep1 i j hi hj hij
-    let target : (i j : ℕ) → i ∈ interiorDepths n → j ∈ interiorDepths n → i < j → G0 :=
-      fun i j hi hj hij => (Classical.choose (hgpair i j hi hj hij))⁻¹
-    rcases hN₁ n hn1 target with ⟨sol₂, hqt₂, hlen₂, hout₂, hin₂⟩
-    have hlen₂_nat := Nat.le_floor hlen₂
-    refine ⟨sol₁ ++ sol₂, fun m hm => ?_, ?_, fun s hext => ?_⟩
-    · rcases List.mem_append.mp hm with h | h <;> [exact hqt₁ m h; exact hqt₂ m h]
-    · rw [List.length_append]; dsimp [B]; omega
-    · simp only [foldl_applyPermMove, Function.comp_apply, id_eq]
-      have hcomp : wordPerm ms (wordPerm (sol₁ ++ sol₂) s) = wordPerm ms₁ (wordPerm sol₂ s) := by
-        simp [ms₁, wordPerm_append]
-      rw [hcomp]
-      rcases exterior_sticker_trichotomy s hext with h0 | ⟨k, hk, h1⟩ |
-        ⟨i, j, hi, hj, hij, ch, x, rfl⟩
-      · rw [hout₂ s (fun i hi _ _ _ ⟨⟨a, ha⟩, _⟩ => h0 a (ha ▸ hi)), hcore s h0]
-      · rw [hout₂ s (fun i hi j hj hij ⟨⟨a₁, ha₁⟩, ⟨a₂, ha₂⟩⟩ =>
-          (ne_of_lt hij) ((ha₁.symm.trans (h1 a₁ (ha₁.symm ▸ hi))).trans
-            ((h1 a₂ (ha₂.symm ▸ hj)).symm.trans ha₂))),
-          hdep1 k hk s h1]
-      · rcases hin₂ i j hi hj hij with ⟨g₂, hg₂, hg₂_act⟩
-        rw [mul_one] at hg₂
-        let g₁ := Classical.choose (hgpair i j hi hj hij)
-        have hg₁_act := Classical.choose_spec (hgpair i j hi hj hij)
-        rw [hg₂_act ch x, hg₁_act ch]
-        have h12 : g₁ * g₂ = 1 := by rw [hg₂]; exact mul_inv_cancel g₁
-        cases ch
-        · have hx : g₁.1.1 (g₂.1.1 x) = x :=
-            Equiv.Perm.ext_iff.mp (congrArg (fun u : G0 => u.1.1) h12) x
-          exact congrArg (liftSticker _) (congrArg (obliqueSticker false) hx)
-        · have hx : g₁.1.2 (g₂.1.2 x) = x :=
-            Equiv.Perm.ext_iff.mp (congrArg (fun u : G0 => u.1.2) h12) x
-          exact congrArg (liftSticker _) (congrArg (obliqueSticker true) hx)
-  have hfl : (⌊(Real.log (Fintype.card G0 : ℝ) / 8 + ε / 3) * (n : ℝ) ^ 2 /
-      Real.log (n : ℝ)⌋₊ : ℝ) ≤
-      (Real.log (Fintype.card G0 : ℝ) / 8 + ε / 3) * (n : ℝ) ^ 2 / Real.log (n : ℝ) :=
-    Nat.floor_le (by
-      have : 0 < Real.log (Fintype.card G0 : ℝ) := Real.log_pos (by exact_mod_cast hG0_2)
-      positivity)
-  have hB_ub : (B : ℝ) * Real.log (n : ℝ) / (n : ℝ) ^ 2 ≤
-      (Clin : ℝ) * Real.log (n : ℝ) / (n : ℝ) +
-        (Real.log (Fintype.card G0 : ℝ) / 8 + ε / 3) := by
-    dsimp only [B]; rw [Nat.cast_add, Nat.cast_mul, add_mul, add_div]
-    have h1 : (Clin : ℝ) * (n : ℝ) * Real.log (n : ℝ) / (n : ℝ) ^ 2 =
-        (Clin : ℝ) * Real.log (n : ℝ) / (n : ℝ) := by field_simp [ne_of_gt hnpos]
-    have h2 : (⌊(Real.log (Fintype.card G0 : ℝ) / 8 + ε / 3) * (n : ℝ) ^ 2 /
-        Real.log (n : ℝ)⌋₊ : ℝ) * Real.log (n : ℝ) / (n : ℝ) ^ 2 ≤
-        Real.log (Fintype.card G0 : ℝ) / 8 + ε / 3 := by
-      calc _ ≤ ((Real.log (Fintype.card G0 : ℝ) / 8 + ε / 3) * (n : ℝ) ^ 2 / Real.log (n : ℝ)) *
-              Real.log (n : ℝ) / (n : ℝ) ^ 2 :=
-            div_le_div_of_nonneg_right
-              (mul_le_mul_of_nonneg_right hfl (le_of_lt hlogn)) (by positivity)
-        _ = _ := by field_simp [ne_of_gt hlogn, ne_of_gt hnpos]
-    rw [h1]; exact add_le_add_right h2 _
-  have hlin_small : (Clin : ℝ) * Real.log (n : ℝ) / (n : ℝ) < ε / 2 := by
-    have h := hN₂ n hn2; rw [pow_one, one_mul, Real.exp_log hnpos] at h
-    rw [div_lt_iff₀ hnpos]
-    have := mul_le_mul_of_nonneg_left h (le_of_lt hε)
-    rw [show ε * (3 * ((Clin : ℝ) + 2) / ε * Real.log (n : ℝ)) =
-      3 * ((Clin : ℝ) + 2) * Real.log (n : ℝ) by field_simp [ne_of_gt hε]] at this
-    have : 0 ≤ (Clin : ℝ) * Real.log (n : ℝ) := by positivity
-    linarith
-  have hle : (supercubeQTDiameter n : ℝ) * Real.log (n : ℝ) / (n : ℝ) ^ 2 ≤
-      (B : ℝ) * Real.log (n : ℝ) / (n : ℝ) ^ 2 :=
-    div_le_div_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (by exact_mod_cast hsqtd) (le_of_lt hlogn)) (by positivity)
-  rw [← hlogG0]; linarith
-
 /-! ## Section 8. Main Asymptotic Theorems -/
 
 private lemma diameter_le_qt (n : ℕ) : diameter n ≤ quarterTurnDiameter n := by
@@ -9159,24 +8716,6 @@ private lemma tendsto_of_sandwich (f : ℕ → ℕ) (L : ℝ)
   rw [Real.dist_eq, abs_lt]
   exact ⟨by linarith, by linarith⟩
 
-/-- **Exact asymptotic diameter of the `n x n x n` Rubik's cube in the quarter-turn slice metric**
-(cf. OEIS A256573): `quarterTurnDiameter n * log n / n^2 -> log(24! / 4!^6) / 4`. -/
-theorem quarterTurnDiameter_asymptotic :
-    Filter.Tendsto (fun n : ℕ => (quarterTurnDiameter n : ℝ) * Real.log n / (n : ℝ) ^ 2)
-      Filter.atTop (nhds (Real.log ((Nat.factorial 24 : ℝ) / (Nat.factorial 4 : ℝ) ^ 6) / 4)) := by
-  refine tendsto_of_sandwich quarterTurnDiameter _ ?_ quarterTurnDiameter_asymptotic_upper
-  intro ε hε
-  rcases asymptotic_lower_from_card diameter (Fintype.card BalancedCol) 720
-    card_balancedCol_ge_two (by norm_num) diameter_card_ineq ε hε with ⟨N, hN⟩
-  refine ⟨max 2 N, fun n hn => ?_⟩
-  have h1 := hN n (le_trans (le_max_right _ _) hn)
-  rw [card_balancedCol_real] at h1
-  have hln : 0 ≤ Real.log (n : ℝ) :=
-    Real.log_nonneg
-      (by exact_mod_cast le_trans (by norm_num : 1 ≤ 2) (le_trans (le_max_left _ _) hn))
-  exact lt_of_lt_of_le h1 (div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (by exact_mod_cast diameter_le_qt n) hln) (by positivity))
-
 /-- **Exact asymptotic diameter (God's number) of the `n x n x n` Rubik's cube in the half-turn
 slice metric** (OEIS A257401, resolving Whitmore's 2021 conjecture and the leading-constant
 problem of Demaine, Demaine, Eisenstat, Lubiw, and Winslow, 2011):
@@ -9197,89 +8736,6 @@ theorem oeis_a257401 :
     exact lt_of_le_of_lt (div_le_div_of_nonneg_right
       (mul_le_mul_of_nonneg_right (by exact_mod_cast diameter_le_qt n) hln) (by positivity))
       (hN n (le_trans (le_max_right _ _) hn))
-
-/-- **Asymptotic equivalence of the quarter-turn and half-turn slice metrics** on the
-`n x n x n` Rubik's cube: `quarterTurnDiameter n / diameter n -> 1` as `n -> ∞`. -/
-theorem quarterTurnDiameter_div_diameter_tendsto_one :
-    Filter.Tendsto (fun n : ℕ => (quarterTurnDiameter n : ℝ) / (diameter n : ℝ))
-      Filter.atTop (nhds 1) := by
-  let c : ℝ := Real.log ((Nat.factorial 24 : ℝ) / (Nat.factorial 4 : ℝ) ^ 6) / 4
-  have hc_pos : 0 < c := by
-    dsimp [c]; rw [← card_balancedCol_real]
-    exact div_pos (Real.log_pos (by exact_mod_cast card_balancedCol_ge_two)) (by norm_num)
-  have hdiv : Filter.Tendsto
-      (fun n : ℕ => ((quarterTurnDiameter n : ℝ) * Real.log n / (n : ℝ) ^ 2) /
-        ((diameter n : ℝ) * Real.log n / (n : ℝ) ^ 2))
-      Filter.atTop (nhds (c / c)) :=
-    quarterTurnDiameter_asymptotic.div oeis_a257401 (ne_of_gt hc_pos)
-  rw [div_self (ne_of_gt hc_pos)] at hdiv
-  refine hdiv.congr' ?_
-  rw [Filter.eventuallyEq_iff_exists_mem]
-  refine ⟨Set.Ici 2, Filter.mem_atTop 2, fun n (hn : 2 ≤ n) => ?_⟩
-  have hln : Real.log (n : ℝ) ≠ 0 :=
-    ne_of_gt (Real.log_pos (by exact_mod_cast (show 1 < n by omega)))
-  have hn2 : ((n : ℝ) ^ 2) ≠ 0 := pow_ne_zero 2 (by positivity)
-  field_simp [hln, hn2]
-
-/-- **Exact asymptotic Cayley diameter of the `n x n x n` exterior-sticker Rubik's cube group
-(supercube) in the half-turn slice metric**:
-`supercubeDiameter n * log n / n^2 -> log(24! / 2) / 4`. -/
-theorem supercubeDiameter_asymptotic :
-    Filter.Tendsto (fun n : ℕ => (supercubeDiameter n : ℝ) * Real.log n / (n : ℝ) ^ 2)
-      Filter.atTop (nhds (Real.log ((Nat.factorial 24 : ℝ) / 2) / 4)) := by
-  have h24_2 : 2 ≤ Nat.factorial 24 / 2 := by
-    have : 4 ≤ Nat.factorial 24 := le_trans (by norm_num) (Nat.factorial_le (by norm_num : 4 ≤ 24))
-    omega
-  have hcast : ((Nat.factorial 24 / 2 : ℕ) : ℝ) = (Nat.factorial 24 : ℝ) / 2 := by
-    have hev : 2 * (Nat.factorial 24 / 2) = Nat.factorial 24 :=
-      Nat.mul_div_cancel' ⟨12 * Nat.factorial 23, by rw [Nat.factorial_succ 23]; ring⟩
-    rw [eq_div_iff (by norm_num)]
-    have hr : (2 : ℝ) * ((Nat.factorial 24 / 2 : ℕ) : ℝ) = (Nat.factorial 24 : ℝ) := by
-      exact_mod_cast hev
-    linarith
-  refine tendsto_of_sandwich supercubeDiameter _ ?_ ?_
-  · intro ε hε
-    rcases asymptotic_lower_from_card supercubeDiameter (Nat.factorial 24 / 2) 1
-      h24_2 le_rfl supercubeDiameter_card_ineq ε hε with ⟨N, hN⟩
-    exact ⟨N, fun n hn => by simpa only [hcast] using hN n hn⟩
-  · intro ε hε
-    rcases supercubeQTDiameter_asymptotic_upper ε hε with ⟨N, hN⟩
-    refine ⟨max 2 N, fun n hn => ?_⟩
-    have hln : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg
-      (by exact_mod_cast le_trans (by norm_num : 1 ≤ 2) (le_trans (le_max_left _ _) hn))
-    exact lt_of_le_of_lt (div_le_div_of_nonneg_right
-      (mul_le_mul_of_nonneg_right
-        (by exact_mod_cast supercubeDiameter_le_supercubeQTDiameter n) hln) (by positivity))
-      (hN n (le_trans (le_max_right _ _) hn))
-
-/-- **Exact asymptotic Cayley diameter of the `n x n x n` exterior-sticker Rubik's cube group
-(supercube) in the quarter-turn slice metric**:
-`supercubeQTDiameter n * log n / n^2 -> log(24! / 2) / 4`. -/
-theorem supercubeQTDiameter_asymptotic :
-    Filter.Tendsto (fun n : ℕ => (supercubeQTDiameter n : ℝ) * Real.log n / (n : ℝ) ^ 2)
-      Filter.atTop (nhds (Real.log ((Nat.factorial 24 : ℝ) / 2) / 4)) := by
-  have h24_2 : 2 ≤ Nat.factorial 24 / 2 := by
-    have : 4 ≤ Nat.factorial 24 := le_trans (by norm_num) (Nat.factorial_le (by norm_num : 4 ≤ 24))
-    omega
-  have hcast : ((Nat.factorial 24 / 2 : ℕ) : ℝ) = (Nat.factorial 24 : ℝ) / 2 := by
-    have hev : 2 * (Nat.factorial 24 / 2) = Nat.factorial 24 :=
-      Nat.mul_div_cancel' ⟨12 * Nat.factorial 23, by rw [Nat.factorial_succ 23]; ring⟩
-    rw [eq_div_iff (by norm_num)]
-    have hr : (2 : ℝ) * ((Nat.factorial 24 / 2 : ℕ) : ℝ) = (Nat.factorial 24 : ℝ) := by
-      exact_mod_cast hev
-    linarith
-  refine tendsto_of_sandwich supercubeQTDiameter _ ?_ supercubeQTDiameter_asymptotic_upper
-  intro ε hε
-  rcases asymptotic_lower_from_card supercubeDiameter (Nat.factorial 24 / 2) 1
-    h24_2 le_rfl supercubeDiameter_card_ineq ε hε with ⟨N, hN⟩
-  refine ⟨max 2 N, fun n hn => ?_⟩
-  have h1 := hN n (le_trans (le_max_right _ _) hn)
-  rw [hcast] at h1
-  have hln : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg
-    (by exact_mod_cast le_trans (by norm_num : 1 ≤ 2) (le_trans (le_max_left _ _) hn))
-  exact lt_of_lt_of_le h1 (div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_right
-      (by exact_mod_cast supercubeDiameter_le_supercubeQTDiameter n) hln) (by positivity))
 
 end OeisA257401
 
