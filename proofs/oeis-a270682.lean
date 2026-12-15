@@ -1,12 +1,10 @@
 import OMAStatements.S_oeis_a270682
+set_option maxHeartbeats 400000 in
+section
 
 namespace OMA.S_oeis_a270682
 
 open PowerSeries
-
-
-
-
 
 /-- The pattern: OFF outside the diamond, ON within distance 1 of its edge, and inside that ON
 exactly at odd distances. -/
@@ -30,7 +28,6 @@ theorem step0 (R : ℕ) (hR : R = 190 ∨ R = 254) (t : ℕ) :
   · rw [g_in (by omega : 0 + 2 ≤ t), g_in (by omega : 1 + 2 ≤ t), g_in (by omega : 0 + 2 ≤ t + 1)]
     rcases hR with rfl | rfl <;> rfl
 
-set_option maxHeartbeats 400000 in
 theorem step12 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 1 ≤ d) :
     (Nat.testBit R ((g t d).toNat + 2 * ((g t (d - 1)).toNat + 3 * (g t (d + 1)).toNat)) =
       g (t + 1) d) ∧ (2 ≤ d → Nat.testBit R ((g t d).toNat +
@@ -67,11 +64,11 @@ theorem step12 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 1 ≤ d) :
         g_out (by omega : t + 1 < d)]
       rcases hR with rfl | rfl <;> rfl
 
-theorem step1 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 1 ≤ d) :
+theorem step1 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 1 ≤ d := by omega) :
     Nat.testBit R ((g t d).toNat + 2 * ((g t (d - 1)).toNat + 3 * (g t (d + 1)).toNat)) =
       g (t + 1) d := (step12 R hR t d hd).1
 
-theorem step2 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 2 ≤ d) :
+theorem step2 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 2 ≤ d := by omega) :
     Nat.testBit R ((g t d).toNat +
       2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d := (step12 R hR t d (by omega)).2 hd
 
@@ -86,25 +83,25 @@ theorem step (R : ℕ) (hR : R = 190 ∨ R = 254) (t : ℕ) (x y : ℤ) :
       show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
       show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-      ← step2 R hR t _ (by omega)]
+      ← step2 R hR t _]
     congr 1; ring
   · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
       show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
       show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-      ← step1 R hR t _ (by omega)]
+      ← step1 R hR t _]
     congr 1; ring
   · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
       show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
       show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
       show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-      ← step2 R hR t _ (by omega)]
+      ← step2 R hR t _]
     congr 1; ring
   · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
       show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-      ← step1 R hR t _ (by omega)]
+      ← step1 R hR t _]
     congr 1; ring
   · rw [show (x - 1).natAbs + y.natAbs = 1 by omega,
       show (x + 1).natAbs + y.natAbs = 1 by omega,
@@ -116,25 +113,25 @@ theorem step (R : ℕ) (hR : R = 190 ∨ R = 254) (t : ℕ) (x y : ℤ) :
       show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
       show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-      ← step1 R hR t _ (by omega)]
+      ← step1 R hR t _]
     congr 1; ring
   · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
       show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-      ← step2 R hR t _ (by omega)]
+      ← step2 R hR t _]
     congr 1; ring
   · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
       show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-      ← step1 R hR t _ (by omega)]
+      ← step1 R hR t _]
     congr 1; ring
   · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
       show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
       show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
       show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-      ← step2 R hR t _ (by omega)]
+      ← step2 R hR t _]
     congr 1; ring
 
 theorem g_zero (x y : ℤ) : decide (x = 0 ∧ y = 0) = g 0 (x.natAbs + y.natAbs) := by
@@ -183,8 +180,7 @@ theorem sum_Icc_natAbs (n : ℕ) (h : ℕ → ℕ) :
   | zero => simp [w]
   | succ n ih =>
     have e : Finset.Icc (-((n + 1 : ℕ) : ℤ)) ((n + 1 : ℕ) : ℤ) =
-        insert (-((n + 1 : ℕ) : ℤ)) (insert ((n + 1 : ℕ) : ℤ) (Finset.Icc (-(n : ℤ)) n)) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+        insert (-((n + 1 : ℕ) : ℤ)) (insert ((n + 1 : ℕ) : ℤ) (Finset.Icc (-(n : ℤ)) n)) := by grind
     rw [e, Finset.sum_insert (by simp only [Finset.mem_insert, Finset.mem_Icc]; omega),
       Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), ih,
       Finset.sum_range_succ _ (n + 1), Int.natAbs_neg, Int.natAbs_natCast,
@@ -215,10 +211,10 @@ theorem shell (n : ℕ) (h : ℕ → ℕ) :
         (if i + j ≤ n then h (i + j) else 0) + (if i + j = n + 1 then h (n + 1) else 0) := by
       intro i j
       by_cases h1 : i + j ≤ n
-      · rw [if_pos (by omega), if_pos h1, if_neg (by omega), add_zero]
+      · grind
       · by_cases h2 : i + j = n + 1
-        · rw [if_pos (by omega), if_neg h1, if_pos h2, zero_add, h2]
-        · rw [if_neg (by omega), if_neg h1, if_neg h2]
+        · grind
+        · grind
     simp only [split, mul_add, Finset.sum_add_distrib]
     have hA : ∑ i ∈ Finset.range (n + 1 + 1), ∑ j ∈ Finset.range (n + 1 + 1),
         w i * w j * (if i + j ≤ n then h (i + j) else 0) =
@@ -240,12 +236,9 @@ theorem shell (n : ℕ) (h : ℕ → ℕ) :
         intro i hi
         simp only [Finset.mem_range] at hi
         rw [Finset.sum_eq_single (n + 1 - i)]
-        · rw [if_pos (by omega)]
-        · intro j _ hj
-          rw [if_neg (by omega), mul_zero]
-        · intro hj
-          simp only [Finset.mem_range] at hj
-          omega
+        · grind
+        · grind
+        · grind
       rw [Finset.sum_congr rfl inner, ← Finset.sum_mul, sum_ww (n + 1) (by omega)]
       simp only [c, if_neg (show n + 1 ≠ 0 by omega)]
     rw [hA, hB, ih, Finset.sum_range_succ _ (n + 1)]
@@ -309,8 +302,7 @@ theorem closed (n : ℕ) (hn : 1 < n) : (a n : ℤ) = 4 ^ n + 4 * 2 ^ n - 8 := b
     unfold a
     rw [count_eq, ht, on_odd _ (by omega)]
   rw [h1]
-  have hc : ((2 * 2 ^ k - 1 : ℕ) : ℤ) = 2 * 2 ^ k - 1 := by
-    rw [Nat.cast_sub (by omega), Nat.cast_mul, Nat.cast_pow]; norm_num
+  have hc : ((2 * 2 ^ k - 1 : ℕ) : ℤ) = 2 * 2 ^ k - 1 := by grind
   push_cast [hc]
   have e4 : (4 : ℤ) ^ (k + 2) = (2 ^ k) ^ 2 * 16 := by
     rw [show (4 : ℤ) = 2 ^ 2 by norm_num, ← pow_mul, show 2 * (k + 2) = k * 2 + 4 by ring,
@@ -329,7 +321,7 @@ theorem a_one : a 1 = 5 := by
   rw [count_eq]
   decide
 
-theorem val (n N : ℕ) (hn : 1 < n) (hN : (N : ℤ) = 4 ^ n + 4 * 2 ^ n - 8) : a n = N := by
+theorem val (n N : ℕ) (hn : 1 < n := by norm_num) (hN : (N : ℤ) = 4 ^ n + 4 * 2 ^ n - 8 := by norm_num) : a n = N := by
   have h := (closed n hn).trans hN.symm
   exact_mod_cast h
 
@@ -337,12 +329,12 @@ theorem val (n N : ℕ) (hn : 1 < n) (hN : (N : ℤ) = 4 ^ n + 4 * 2 ^ n - 8) : 
 theorem controls : a 0 = 1 ∧ a 1 = 5 ∧ a 2 = 24 ∧ a 3 = 88 ∧ a 4 = 312 ∧ a 5 = 1144 ∧
     a 6 = 4344 ∧ a 7 = 16888 ∧ a 8 = 66552 ∧ a 9 = 264184 ∧ a 10 = 1052664 ∧
     a 11 = 4202488 ∧ a 12 = 16793592 :=
-  ⟨a_zero, a_one, val 2 24 (by norm_num) (by norm_num), val 3 88 (by norm_num) (by norm_num),
-    val 4 312 (by norm_num) (by norm_num), val 5 1144 (by norm_num) (by norm_num),
-    val 6 4344 (by norm_num) (by norm_num), val 7 16888 (by norm_num) (by norm_num),
-    val 8 66552 (by norm_num) (by norm_num), val 9 264184 (by norm_num) (by norm_num),
-    val 10 1052664 (by norm_num) (by norm_num), val 11 4202488 (by norm_num) (by norm_num),
-    val 12 16793592 (by norm_num) (by norm_num)⟩
+  ⟨a_zero, a_one, val 2 24, val 3 88,
+    val 4 312, val 5 1144,
+    val 6 4344, val 7 16888,
+    val 8 66552, val 9 264184,
+    val 10 1052664, val 11 4202488,
+    val 12 16793592⟩
 
 /-- Barker's recurrence, for n > 4. -/
 theorem recurrence (n : ℕ) (hn : 4 < n) :
@@ -364,18 +356,16 @@ theorem gf : mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X) * (1 - 4 * X)) =
   have c14 : (C (14 : ℤ) : PowerSeries ℤ) = 14 := map_ofNat C 14
   have c18 : (C (18 : ℤ) : PowerSeries ℤ) = 18 := map_ofNat C 18
   have hD : A * ((1 - X) * (1 - 2 * X) * (1 - 4 * X)) =
-      A - C 7 * (A * X ^ 1) + C 14 * (A * X ^ 2) - C 8 * (A * X ^ 3) := by
-    rw [c7, c8, c14]; ring
+      A - C 7 * (A * X ^ 1) + C 14 * (A * X ^ 2) - C 8 * (A * X ^ 3) := by grind
   have hN : (1 - 2 * X + 3 * X ^ 2 - 18 * X ^ 3 - 8 * X ^ 4 : PowerSeries ℤ) =
-      1 - X ^ 1 * C 2 + X ^ 2 * C 3 - X ^ 3 * C 18 - X ^ 4 * C 8 := by
-    rw [c2, c3, c8, c18]; ring
+      1 - X ^ 1 * C 2 + X ^ 2 * C 3 - X ^ 3 * C 18 - X ^ 4 * C 8 := by grind
   rw [hD, hN]
   ext n
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', hA, coeff_mk,
     coeff_one, coeff_X_pow]
   obtain ⟨v0, v1, v2, v3, v4, -⟩ := controls
   rcases Nat.lt_or_ge n 5 with h | h
-  · interval_cases n <;> simp [v0, v1, v2, v3, v4]
+  · grind
   · have r := recurrence n (by omega)
     simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, if_true,
       show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega,

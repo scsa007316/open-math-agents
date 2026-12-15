@@ -1,11 +1,12 @@
 import OMAReductions.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2_H2_R1_H2_R1_H4_R1_H3_R1_H3_R1
+set_option maxHeartbeats 1000000 in
+section
 -- SPDX-License-Identifier: Apache-2.0
 -- Auxiliary proofs reused from main of lefttosolve2/open-math-agents:
 -- commit eee65ee31e8696f51b0508c0f90c94b16b30cf14.
 -- Sources:
 -- proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H1.lean
 -- proofs/WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H3.R1.H2.lean
--- Credits: @ali-hamdan-007, @carl2sheriff, @computerfreak97 and philipsaint.
 -- The adjacent-separator counts and closure assembly below are new.
 section
 open SimpleGraph
@@ -30,9 +31,7 @@ lemma degree_pair [DecidableRel G.Adj] [Nontrivial V] (x y : V) (hne : x ≠ y) 
   have hlow : ∀ t ∈ l, b ≤ t := (List.pairwise_cons.mp (List.pairwise_cons.mp hs).2).1
   have hnil : l.filter (fun t => decide (t < b)) = [] := by
     simpa [List.filter_eq_nil_iff] using hlow
-  have hct : (ds.filter (fun t => decide (t < b))).length ≤ 1 := by
-    rw [heq]
-    by_cases h : a < b <;> simp [h,hnil]
+  have hct : (ds.filter (fun t => decide (t < b))).length ≤ 1 := by grind
   have hcoeds : (↑ds : Multiset ℕ) = Finset.univ.val.map (fun v : V => G.degree v) := by
     simp [ds, degreeSequence]
   let low := Finset.univ.filter (fun v : V => G.degree v < b)
@@ -62,8 +61,7 @@ theorem walk_exits (P : V → Prop) {x y : V} (p : G.Walk x y) (hx : P x) (hy : 
   | nil => exact (hy hx).elim
   | @cons x t y e p ih =>
     by_cases ht : P t
-    · obtain ⟨u,v,hu,hv,huv,hm⟩ := ih ht hy
-      exact ⟨u,v,hu,hv,huv, List.mem_cons_of_mem _ hm⟩
+    · grind
     · exact ⟨x,t,hx,ht,e, List.mem_cons_of_mem _ p.start_mem_support⟩
 structure CutSides (G : SimpleGraph V) (A B S : Finset V) : Prop where
   left_nonempty : A.Nonempty
@@ -109,10 +107,7 @@ theorem contact {i : V}
   rcases sides.cover v.val with h | h | h
   · exact (hv h).elim
   · exact (sides.no_cross u.val hu v.val h adj).elim
-  · have eq : v.val = i := by
-      by_contra ne
-      exact v.property (mem_erase.mpr ⟨ne,h⟩)
-    exact ⟨u.val,hu,eq ▸ adj⟩
+  · grind
 theorem contacts_of_minimum
     (smaller : ∀ T : Finset V, T.card < S.card → (G.induce {u : V | u ∉ T}).Connected)
     {i : V} (hi : i ∈ S) :
@@ -564,13 +559,13 @@ theorem longest_high_ends [DecidableRel G.Adj] (low : V) (atLeastTwo : 2 ≤ G.d
         obtain ⟨t,tt,tc,t0,t1⟩ := (show ∃ t : List V, t.Perm (low :: b :: T) ∧ t.IsChain G.Adj ∧
             t.head? ≠ some low ∧ t.getLast? ≠ some low from by
           by_cases e : u = b
-          · exact rotate v eb (fun h => uv (e.trans h.symm))
+          · grind
           exact rotate u ea e)
         exact ⟨t,tt.trans perm,tc,t0,t1⟩
   obtain ⟨l,perm,chain,h0,h1⟩ : ∃ l : List V, l.Perm L ∧ l.IsChain G.Adj ∧
       l.head? ≠ some low ∧ l.getLast? ≠ some low := by
     by_cases h0 : L.head? = some low
-    · exact orient L (.refl _) ch h0
+    · grind
     by_cases h1 : L.getLast? = some low
     · exact orient L.reverse (List.reverse_perm _) (List.isChain_reverse.mpr (ch.imp fun _ _ e => e.symm)) (by simpa using h1)
     exact ⟨L,.refl _,ch,h0,h1⟩
@@ -604,14 +599,7 @@ theorem endpoint_marks [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠ [])
       simp at hx hy'
       subst hx hy'
       exact hy
-    have hnd : (l ++ [y]).Nodup := by
-      rw [List.nodup_append]
-      refine ⟨hlnd, List.nodup_singleton _, ?_⟩
-      intro a ha b hb
-      simp at hb
-      subst hb
-      rintro rfl
-      exact hyl ha
+    have hnd : (l ++ [y]).Nodup := by grind
     have := hmax _ hnd hch
     simp at this
   set m := l.length with hm
@@ -632,11 +620,8 @@ theorem endpoint_marks [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠ [])
       rw [← List.getD_eq_getElem (d := q0), hq0]
     rw [Finset.mem_image]
     refine ⟨k - 1, ?_, ?_⟩
-    · rw [Finset.mem_filter, Finset.mem_range]
-      refine ⟨by omega, ?_⟩
-      rw [show k - 1 + 1 = k by omega, List.getD_eq_getElem _ _ hk]
-      exact hy
-    · rw [show k - 1 + 1 = k by omega, List.getD_eq_getElem _ _ hk]
+    · grind
+    · grind
   have hT : G.degree z ≤ T.card := by
     rw [← card_neighborFinset_eq_degree]
     refine le_trans (Finset.card_le_card ?_) (Finset.card_image_le (s := T)
@@ -679,9 +664,7 @@ theorem spanning_of_common_mark [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠
   have hcnd : c.Nodup := hperm.nodup_iff.mpr hlnd
   have hj1 : j < m := by omega
   have hj2 : j + 1 < m := by omega
-  have e1 : (l.take (j + 1)).getLast? = some (l.getD j q0) := by
-    rw [List.getLast?_take, List.getD_eq_getElem _ _ hj1]
-    simp [List.getElem?_eq_getElem hj1]
+  have e1 : (l.take (j + 1)).getLast? = some (l.getD j q0) := by grind
   have e2 : (l.drop (j + 1)).reverse.head? = some z := by
     rw [List.head?_reverse, List.getLast?_drop, if_neg (by omega), List.getLast?_eq_some_getLast hl_ne]
   have e3 : c.getLast? = some (l.getD (j + 1) q0) := by
@@ -695,12 +678,7 @@ theorem spanning_of_common_mark [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠
     refine ⟨List.isChain_append.2 ⟨hlch.take _, ?_, ?_⟩, ?_⟩
     · rw [List.isChain_reverse]
       exact (hlch.drop _).imp (fun a b h => h.symm)
-    · intro x hx y hy
-      rw [e1] at hx
-      rw [e2] at hy
-      simp at hx hy
-      subst hx hy
-      exact hB
+    · grind
     · intro a ha b hb
       rw [e3] at ha
       rw [e4] at hb
@@ -714,10 +692,7 @@ theorem spanning_of_common_mark [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠
     obtain ⟨d, -, hd1, hd2⟩ := p.exists_boundary_dart {x | x ∈ l} (List.head_mem hl_ne) hw
     have hqc : d.fst ∈ c := hperm.mem_iff.mpr hd1
     obtain ⟨c', hc'p, hc'ch, hc'h⟩ := rot hcyc hqc
-    have hnd' : (d.snd :: c').Nodup := by
-      refine List.nodup_cons.2 ⟨?_, (hc'p.trans hperm).nodup_iff.mpr hlnd⟩
-      intro hmem
-      exact hd2 ((hc'p.trans hperm).mem_iff.mp hmem)
+    have hnd' : (d.snd :: c').Nodup := by grind
     have hch' : (d.snd :: c').IsChain G.Adj := by
       refine List.isChain_cons.2 ⟨?_, hc'ch⟩
       intro y hy
@@ -762,9 +737,7 @@ theorem small_cycle [DecidableRel G.Adj] (low : V) (atLeastTwo : 2 ≤ G.degree 
     have hdisj : Disjoint S T := Finset.disjoint_left.mpr hcon
     have hsub : S ∪ T ⊆ Finset.range (m - 1) := by
       intro x hx
-      rcases Finset.mem_union.mp hx with hx | hx
-      · exact (Finset.mem_filter.mp hx).1
-      · exact (Finset.mem_filter.mp hx).1
+      rcases Finset.mem_union.mp hx with hx | hx <;> exact (Finset.mem_filter.mp hx).1
     have := Finset.card_le_card hsub
     rw [Finset.card_union_of_disjoint hdisj, Finset.card_range] at this
     change m ≤ Fintype.card V at hmn
@@ -798,10 +771,7 @@ theorem trace_of_clique_extension {G : SimpleGraph V} [DecidableRel G.Adj]
     apply Finset.card_le_card
     intro u hu
     exact (K.mem_neighborFinset _ _).mpr (hGK ((G.mem_neighborFinset _ _).mp hu))
-  have hsum : Fintype.card V ≤ K.degree x + K.degree y + 1 := by
-    have := (hdegree x hx).trans (mono x)
-    have := (hdegree y hy).trans (mono y)
-    omega
+  have hsum : Fintype.card V ≤ K.degree x + K.degree y + 1 := by grind
   by_contra hxy
   have hnot : ¬ T (K ⊔ edge x y) := fun hp =>
     hm.prop (Graph189.traceable_of_sup_edge hne hxy hsum hp)
@@ -843,9 +813,6 @@ section
 open SimpleGraph Finset
 namespace Graph189DenseSideRoute
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
-def Route (G : SimpleGraph V) (W : Finset V) (u : V) (loss : ℕ) : Prop :=
-  ∃ a b, ∃ p : G.Walk a b, p.IsPath ∧ G.Adj u a ∧ (∀ v∈p.support, v∈W) ∧
-    W.card ≤ p.support.length+loss
 theorem retained (W T : Finset V) (closed : ∀ x∈W, ∀ y, G.Adj x y → y∉W → y∈T)
     (x : W) : G.degree x.val≤(G.induce (W:Set V)).degree x+T.card := by
   classical
@@ -853,7 +820,7 @@ theorem retained (W T : Finset V) (closed : ∀ x∈W, ∀ y, G.Adj x y → y∉
   have inc : G.neighborFinset x.val⊆N∪T := by
     intro y hy
     by_cases h : y∈W
-    · exact mem_union_left _ (mem_filter.mpr ⟨hy,h⟩)
+    · grind
     · exact mem_union_right _ (closed x.val x.property y ((G.mem_neighborFinset _ _).mp hy) h)
   have cnt := (card_le_card inc).trans (card_union_le N T)
   rw [G.card_neighborFinset_eq_degree] at cnt
@@ -877,27 +844,6 @@ namespace Graph189PortDifference
 open Finset SimpleGraph
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 variable [DecidableRel G.Adj] {A B S : Finset V}
-omit [DecidableRel G.Adj] in
-theorem even_cover (R Y : Finset V) (k : ℕ) (dis : Disjoint R Y)
-    (cap : ∀ a, G.distEven a ≤ k+1)
-    (cover : ∀ v ∈ Y, ∃ a ∈ R, Even (G.dist a v)) : Y.card ≤ R.card*k := by
-  classical
-  let E (a : V) := (univ.filter (fun y => Even (G.dist a y))).erase a
-  have count (a : V) : (E a).card ≤ k := by
-    have self : a ∈ univ.filter (fun y => Even (G.dist a y)) := by simp
-    have c := card_erase_of_mem self
-    have ca := cap a
-    change (univ.filter (fun y => Even (G.dist a y))).card ≤ k+1 at ca
-    dsimp [E]; omega
-  have incl : Y ⊆ R.biUnion E := by
-    intro y hy
-    obtain ⟨a,ha,he⟩ := cover y hy
-    exact mem_biUnion.mpr ⟨a,ha,mem_erase.mpr
-      ⟨fun eq => (Finset.disjoint_left.mp dis ha) (eq ▸ hy),mem_filter.mpr ⟨mem_univ _,he⟩⟩⟩
-  calc Y.card ≤ (R.biUnion E).card := card_le_card incl
-       _ ≤ ∑ a ∈ R, (E a).card := card_biUnion_le
-       _ ≤ ∑ _a ∈ R, k := Finset.sum_le_sum (fun a _ => count a)
-       _ = _ := by simp
 omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 theorem cross_two (hc : G.Connected) (sides : Graph189CutSides.CutSides G A B S)
     {x v j : V} (hx : x ∈ A) (hv : v ∈ B) (xj : G.Adj x j) (jv : G.Adj j v) :
@@ -923,10 +869,7 @@ theorem outside_quota {k : ℕ} (cap : ∀ u, G.distEven u ≤ k+1)
   classical
   let E := univ.filter (fun y => Even (G.dist u y))
   have su : u ∈ E := by simp [E]
-  have incl : Y.filter (fun y => Even (G.dist u y)) ⊆ E.erase u := by
-    intro y hy
-    obtain ⟨ym,ye⟩ := mem_filter.mp hy
-    exact mem_erase.mpr ⟨fun eq => outside (eq ▸ ym),mem_filter.mpr ⟨mem_univ _,ye⟩⟩
+  have incl : Y.filter (fun y => Even (G.dist u y)) ⊆ E.erase u := by grind
   have h := card_le_card incl
   have he := card_erase_add_one su
   have hcap : E.card ≤ k+1 := cap u
@@ -938,24 +881,6 @@ end
 -- Source module Graph189BalancedSideRoutes
 section
 open SimpleGraph Finset Graph189DenseSideRoute
-namespace Graph189BalancedSideRoutes
-variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V] {G : SimpleGraph V} [DecidableRel G.Adj]
-variable {A B S : Finset V} {p q : V}
-theorem retained_at (W T : Finset V) (a : W)
-    (exit : ∀y,G.Adj a.val y → y∉W → y∈T) :
-    G.degree a.val≤(G.induce (W:Set V)).degree a+T.card := by
-  classical
-  let N := (G.neighborFinset a.val).filter (fun y => y∈(W:Set V))
-  have sub : G.neighborFinset a.val⊆N∪T := by
-    intro y h
-    by_cases wy : y∈W
-    · exact mem_union_left _ (mem_filter.mpr ⟨h,wy⟩)
-    · exact mem_union_right _ (exit y ((G.mem_neighborFinset _ _).mp h) wy)
-  have count := (card_le_card sub).trans (card_union_le _ _)
-  rw [G.card_neighborFinset_eq_degree] at count
-  rw [Graph189ExteriorDegreeCycle.degree_induce_filter]
-  exact count
-end Graph189BalancedSideRoutes
 end
 
 -- Source module Graph189BoundaryDebit
@@ -980,18 +905,18 @@ theorem even_quota (hc : G.Connected) (sides : Graph189CutSides.CutSides G A B S
     intro h
     rcases mem_union.mp h with p | e
     · exact Finset.disjoint_left.mp sides.left_cut hx (mem_filter.mp p).1
-    · exact (mem_erase.mp (mem_sdiff.mp e).1).1 rfl
+    · grind
   have b_free {b : V} (hb : b ∈ B) : b ∉ K := by
     intro h
     rcases mem_union.mp h with p | e
     · exact Finset.disjoint_left.mp sides.right_cut hb (mem_filter.mp p).1
-    · exact (mem_sdiff.mp e).2 hb
+    · grind
   have exit {a b : V} (ha : a ∈ W) (hb : b ∉ W) (ab : G.Adj a b) : b ∈ K := by
     obtain ⟨aa,ax⟩ := mem_filter.mp ha
     have nb : b ∉ B := fun h => sides.no_cross a aa b h ab
     by_cases xb : G.Adj x b
     · rcases sides.cover b with ba | bb | bs
-      · exact (hb (mem_filter.mpr ⟨ba,Or.inr xb⟩)).elim
+      · grind
       · exact (nb bb).elim
       · exact mem_union_left _ (mem_filter.mpr ⟨bs,xb⟩)
     · have ne : x ≠ b := fun eq => hb (eq ▸ xw)
@@ -1019,7 +944,7 @@ theorem even_quota (hc : G.Connected) (sides : Graph189CutSides.CutSides G A B S
   have inside : E ∪ Z ⊆ regions := by
     intro v h
     rcases mem_union.mp h with he | hz
-    · exact (mem_sdiff.mp he).1
+    · grind
     · obtain ⟨vy,ev⟩ := mem_filter.mp hz
       have ne : v ≠ x := fun eq => Finset.disjoint_left.mp sides.apart hx (eq ▸ sub vy)
       exact mem_erase.mpr ⟨ne,mem_filter.mpr ⟨mem_univ _,ev⟩⟩
@@ -1142,28 +1067,21 @@ theorem rootedCliqueExceptList (s : Finset V) {r z : V}
   · subst r
     obtain ⟨L, hhead, hn, hc, hm⟩ := rootedCliqueList (G := G) (s.erase z) hu hclique
     refine ⟨z :: L, rfl, ?_, ?_, ?_⟩
-    · exact List.nodup_cons.mpr ⟨fun hmz => (Finset.mem_erase.mp ((hm z).mp hmz)).1 rfl, hn⟩
+    · grind
     · exact hc.cons (by simpa [hhead] using hzu)
-    · intro x
-      by_cases hx : x = z <;> simp [hx, hz, hm]
+    · grind
   · have hru : r ≠ u := hroot.resolve_left hrz
     obtain ⟨L, hhead, hlast, hn, hc, hm⟩ :=
       rootedCliqueBetweenList (G := G) (s.erase z) (Finset.mem_erase.mpr ⟨hrz,hr⟩) hu hru hclique
     refine ⟨L ++ [z], ?_, ?_, ?_, ?_⟩
-    · have hne : L ≠ [] := by intro he; simp [he] at hhead
-      rwa [List.head?_append_of_ne_nil _ hne]
-    · apply List.nodup_append.mpr
-      refine ⟨hn, by simp, ?_⟩
-      intro x hx y hy hxy
-      have hyz : y = z := by simpa using hy
-      exact (Finset.mem_erase.mp ((hm x).mp hx)).1 (hxy.trans hyz)
+    · grind
+    · grind
     · apply hc.append (List.IsChain.singleton z)
       intro x hx y hy
       have hux : u = x := by simpa [hlast] using hx
       have hzy : z = y := by simpa using hy
       exact hux ▸ hzy ▸ hzu.symm
-    · intro x
-      by_cases hx : x = z <;> simp [hx, hz, hm]
+    · grind
 
 /-- Span a core from its gate after closure has made all but at most one core
 vertex a clique. Two internal neighbors suffice for the exceptional vertex. -/
@@ -1180,8 +1098,7 @@ theorem rootedGateCliqueList (A : Finset V) {c : V} (hc : c ∉ A)
     obtain ⟨u, hcu, L, hhead, hn, hchain, hm⟩ := h
     refine ⟨c :: L, rfl, List.nodup_cons.mpr ⟨fun h => hc ((hm c).mp h), hn⟩, ?_, ?_⟩
     · exact hchain.cons (by simpa [hhead] using hcu)
-    · intro x
-      simp [hm, eq_comm]
+    · grind
   obtain ⟨u, hu, hcu⟩ := hcontact
   rcases hshape with hclique | ⟨z, hz, hclique⟩
   · exact ⟨u, hcu, rootedCliqueList (G := G) A hu hclique⟩
@@ -1281,7 +1198,6 @@ theorem rooted_of_marked_traceable [DecidableEq V]
 end Graph189SmallRoot
 end
 
-
 open SimpleGraph Finset
 open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
 
@@ -1324,13 +1240,13 @@ lemma two_cover (T : Finset V) (u v : V)
       (T.filter (fun x => Even (G.dist v x))) := by
     intro x hx
     rcases cover x hx with h|h
-    · exact mem_union_left _ (mem_filter.mpr ⟨hx,h⟩)
-    · exact mem_union_right _ (mem_filter.mpr ⟨hx,h⟩)
+    · grind
+    · grind
   exact (card_le_card sub).trans (card_union_le _ _)
 
 lemma quota_bonus {k : ℕ} (cap : ∀v,G.distEven v≤k+1)
     (T : Finset V) (u v : V) (uout : u∉T) (vout : v∉T) (ne : u≠v)
-    (even : Even (G.dist u v)) : (T.filter (fun x => Even (G.dist u x))).card+1≤k := by
+    (even : Even (G.dist u v) := by rw [bq2]; decide) : (T.filter (fun x => Even (G.dist u x))).card+1≤k := by
   classical
   have no : u∉insert v T := by simp [uout,ne]
   have h := Graph189TwofoldCover.outside_quota cap (insert v T) no
@@ -1339,12 +1255,9 @@ lemma quota_bonus {k : ℕ} (cap : ∀v,G.distEven v≤k+1)
     ext x
     simp only [mem_filter, mem_insert]
     constructor
-    · rintro ⟨h, he⟩
-      rcases h with rfl | h
-      · exact Or.inl rfl
-      · exact Or.inr ⟨h, he⟩
+    · grind
     · rintro (rfl | ⟨h, he⟩)
-      · exact ⟨Or.inl rfl, even⟩
+      · grind
       · exact ⟨Or.inr h, he⟩
   rw [e,card_insert_of_notMem (fun h => vout (mem_filter.mp h).1)] at h
   omega
@@ -1364,7 +1277,7 @@ lemma left_small (hc : G.Connected) (cap : ∀v,G.distEven v≤G.secondSmallestD
   have pc2 := Graph189LowDegreeTwo.two_edges edge cq.symm pc (fun e => cp e.symm)
   have bq2 := Graph189LowDegreeTwo.two_edges bp edge qb.symm bq
   have hp := quota_bonus cap A p c pA cA pc (by rw [pc2]; decide)
-  have hb := quota_bonus cap A b q bA qA qb.symm (by rw [bq2]; decide)
+  have hb := quota_bonus cap A b q bA qA qb.symm
   have h := two_cover A p b (fun x hx => by
     have metric := private_metric hc sides edge bb bp bq hx
     rw [metric]
@@ -1397,13 +1310,13 @@ lemma private_impossible (hc : G.Connected) (cap : ∀v,G.distEven v≤G.secondS
     · have d := private_metric hc sides edge bb bp bq xa
       have h : Even (G.dist p x) ∨ Even (G.dist b x) := by rw [d]; simp only [Nat.even_iff]; omega
       rcases h with h|h
-      · exact mem_union_left _ (mem_filter.mpr ⟨mem_univ _,h⟩)
-      · exact mem_union_right _ (mem_union_right _ (mem_filter.mpr ⟨mem_univ _,h⟩))
+      · grind
+      · grind
     · have d := private_metric hc sides.swap edge aa ap aq xb
       have h : Even (G.dist p x) ∨ Even (G.dist a x) := by rw [d]; simp only [Nat.even_iff]; omega
       rcases h with h|h
-      · exact mem_union_left _ (mem_filter.mpr ⟨mem_univ _,h⟩)
-      · exact mem_union_right _ (mem_union_left _ (mem_filter.mpr ⟨mem_univ _,h⟩))
+      · grind
+      · grind
     · rcases (show x=p ∨ x=q by simpa using xs) with xp|xq
       · subst x; simp [ep]
       · subst x
@@ -1411,8 +1324,8 @@ lemma private_impossible (hc : G.Connected) (cap : ∀v,G.distEven v≤G.secondS
   have meet : ({a,b}:Finset V)⊆ea∩eb := by
     intro x hx
     rcases (show x=a ∨ x=b by simpa using hx) with rfl|rfl
-    · exact mem_inter.mpr ⟨aea,aeb⟩
-    · exact mem_inter.mpr ⟨bea,beb⟩
+    · grind
+    · grind
   have cnt := card_le_card cover
   have m := card_le_card meet
   have u := card_union_le ep (ea∪eb)
@@ -1503,7 +1416,7 @@ lemma all_ports_impossible (hc : G.Connected) (cap : ∀v,G.distEven v≤G.secon
   have ae (x : V) (xa : x∈A) : Even (G.dist b x) := by
     rw [private_metric hc sides edge bb bp bq xa,dist_eq_one_iff_adj.mpr (all x xa).1.symm]
     decide
-  have bd := quota_bonus cap A b q bA qA qb.symm (by rw [bq2]; decide)
+  have bd := quota_bonus cap A b q bA qA qb.symm
   rw [filter_eq_self.mpr ae] at bd
   have small := (side_lower sides ne minimum).2
   have size : A.card+1=G.secondSmallestDegree := by omega
@@ -1630,7 +1543,7 @@ theorem retained (S : Finset V) (x : S) (t : V)
   have sub : G.neighborFinset x.val ⊆ insert t N := by
     intro y hy
     by_cases ys : y ∈ S
-    · exact mem_insert.mpr (Or.inr (mem_filter.mpr ⟨hy,ys⟩))
+    · grind
     · exact mem_insert.mpr (Or.inl (outside y ((G.mem_neighborFinset _ _).mp hy) ys))
   have h := (card_le_card sub).trans (card_insert_le t N)
   rw [G.card_neighborFinset_eq_degree] at h
@@ -1728,15 +1641,10 @@ lemma rooted_core (A : Finset W) (p q z : W) (k : ℕ)
   have finish : ∃a b,∃r : J.Walk a b,r.IsHamiltonian := by
     apply Graph189SmallRoot.trace_of_clique_extension (fun v => ∃x∈A,x≠z ∧ v=some x) k
       (by simp only [Fintype.card_option]; omega)
-    · rintro v ⟨x,xa,xz,rfl⟩
-      exact (high x xa xz).trans (monoDegree x)
+    · grind
     intro K incl clique
     let C := A.image (some : W→Option W)
-    have Cmem (v : Option W) : v∈C ↔ ∃x∈A,v=some x := by
-      simp only [C,mem_image]
-      constructor
-      · rintro ⟨x,hx,h⟩; exact ⟨x,hx,h.symm⟩
-      · rintro ⟨x,hx,h⟩; exact ⟨x,hx,h.symm⟩
+    have Cmem (v : Option W) : v∈C ↔ ∃x∈A,v=some x := by grind
     have pC : some p∉C := by simpa [C] using pA
     have zC : some z∈C := mem_image_of_mem _ zA
     have Kedge {a b : W} (h : H.Adj a b) : K.Adj (some a) (some b) := incl h
@@ -1766,7 +1674,7 @@ lemma rooted_core (A : Finset W) (p q z : W) (k : ℕ)
       have inside (v : W) (hv : v∈N) : some v∈insert (some p) C := by
         have vq := (mem_erase.mp hv).1
         rcases cover v with va|vp|vq'
-        · exact mem_insert_of_mem (mem_image_of_mem _ va)
+        · grind
         · simp [vp]
         · exact (vq vq').elim
       refine ⟨some x,inside x xN,some y,inside y yN,fun e => xy (Option.some.inj e),?_,?_⟩
@@ -1778,9 +1686,8 @@ lemma rooted_core (A : Finset W) (p q z : W) (k : ℕ)
     have qout : some q∉L := by
       intro h
       rcases (mem _).mp h with eq|h
-      · exact ne (Option.some.inj eq).symm
-      · have : q∈A := by simpa [C] using h
-        exact qA this
+      · grind
+      · grind
     have nout : (none : Option W)∉L := by simpa [C] using (mem none)
     let M := (none : Option W)::some q::L
     have nodup : M.Nodup := by simp only [M,List.nodup_cons]; exact ⟨by simp [nout],qout,nd⟩
@@ -1924,7 +1831,6 @@ lemma join_side (sides : Graph189CutSides.CutSides G A B {p,q})
 
 end Graph189AdjacentClosure
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2_H2_R1_H2_R1_H4_R1_H3_R1_H3_R1.H1 := by
   dsimp only [OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2_H2_R1_H2_R1_H4_R1_H3_R1_H3_R1.H1]
   intro V _ _ _ G _ hc point large order floor minimum conn A B p q ne raw conA conB free edge

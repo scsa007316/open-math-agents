@@ -186,7 +186,7 @@ lemma fib_no10101 (n : ℕ) : ¬ [1, 0, 1, 0, 1] <:+: fib n := by
 
 /-! ### Reading the infinite word -/
 
-lemma fw_eq {i K : ℕ} (h : i < K) : fw i = (fib K).getD i 0 := by
+lemma fw_eq {i K : ℕ} (h : i < K := by omega) : fw i = (fib K).getD i 0 := by
   unfold fw
   obtain ⟨t, ht⟩ := fib_prefix_le (show i + 1 ≤ K by omega)
   have hlen : i < (fib (i + 1)).length := by have := length_fib (i + 1); omega
@@ -200,17 +200,12 @@ lemma fw_letter (i : ℕ) : fw i = 0 ∨ fw i = 1 := by
   exact letters_fib _ _ (List.getElem_mem hlen)
 
 /-- A pattern read at consecutive positions of a long enough list is an infix of it. -/
-lemma infix_of_getD (l pat : List ℕ) (p : ℕ) (hlen : p + pat.length ≤ l.length)
-    (hg : ∀ i < pat.length, l.getD (p + i) 0 = pat.getD i 0) : pat <:+: l := by
+lemma infix_of_getD (l pat : List ℕ) (p : ℕ)
+    (hg : ∀ i < pat.length, l.getD (p + i) 0 = pat.getD i 0) (hlen : p + pat.length ≤ l.length := by simp; omega) : pat <:+: l := by
   have e : pat = (l.drop p).take pat.length := by
     apply List.ext_getElem
     · simp; omega
-    · intro i h1 h2
-      have := hg i h1
-      rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-        List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem h1] at this
-      simp only [Option.getD_some] at this
-      simp [this]
+    · grind
   rw [e]
   exact (List.take_prefix _ _).isInfix.trans (List.drop_suffix _ _).isInfix
 
@@ -220,11 +215,11 @@ lemma F1 (p : ℕ) (h : fw p = 1) : fw (p + 1) = 0 := by
   · exfalso
     apply fib_no11 (p + 2)
     have hl := length_fib (p + 2)
-    refine infix_of_getD _ _ p (by simp; omega) (fun i hi => ?_)
+    refine infix_of_getD _ _ p (fun i hi => ?_)
     simp at hi
     interval_cases i
-    · rw [← fw_eq (by omega)]; simp [h]
-    · rw [← fw_eq (by omega)]; simp [h1]
+    · rw [← fw_eq]; simp [h]
+    · rw [← fw_eq]; simp [h1]
 
 lemma F2 (p : ℕ) (h1 : fw p = 1) (h2 : fw (p + 1) = 0) (h3 : fw (p + 2) = 1)
     (h4 : fw (p + 3) = 0) : fw (p + 4) = 0 := by
@@ -233,14 +228,14 @@ lemma F2 (p : ℕ) (h1 : fw p = 1) (h2 : fw (p + 1) = 0) (h3 : fw (p + 2) = 1)
   · exfalso
     apply fib_no10101 (p + 5)
     have hl := length_fib (p + 5)
-    refine infix_of_getD _ _ p (by simp; omega) (fun i hi => ?_)
+    refine infix_of_getD _ _ p (fun i hi => ?_)
     simp at hi
     interval_cases i
-    · rw [← fw_eq (by omega)]; simp [h1]
-    · rw [← fw_eq (by omega)]; simp [h2]
-    · rw [← fw_eq (by omega)]; simp [h3]
-    · rw [← fw_eq (by omega)]; simp [h4]
-    · rw [← fw_eq (by omega)]; simp [h5]
+    · rw [← fw_eq]; simp [h1]
+    · rw [← fw_eq]; simp [h2]
+    · rw [← fw_eq]; simp [h3]
+    · rw [← fw_eq]; simp [h4]
+    · rw [← fw_eq]; simp [h5]
 
 /-- Every nonzero letter of the transform is followed by 0. -/
 lemma next_zero (k : ℕ) (hk : w k ≠ 0) : w (k + 1) = 0 := by
@@ -260,11 +255,6 @@ lemma next_zero (k : ℕ) (hk : w k ≠ 0) : w (k + 1) = 0 := by
     have h0 := F1 _ h1
     rw [if_neg (by rw [h0]; simp), h0]
 
-lemma w_zero : w 0 = 0 := by
-  have h0 : fw 0 = 0 := by decide
-  unfold w
-  rw [show pos 0 = 0 from rfl, if_neg (by rw [h0]; simp), h0]
-
 lemma infinite_zeros : {k | w k = 0}.Infinite := by
   refine Set.infinite_of_not_bddAbove (fun ⟨B, hB⟩ => ?_)
   by_cases h : w (B + 1) = 0
@@ -278,16 +268,14 @@ lemma nth_succ (j : ℕ) :
   set z := Nat.nth (fun k => w k = 0) j with hz
   have hpz : w z = 0 := Nat.nth_mem_of_infinite hinf j
   have hc : Nat.count (fun k => w k = 0) z = j := Nat.count_nth_of_infinite hinf j
-  have hc1 : Nat.count (fun k => w k = 0) (z + 1) = j + 1 := by
-    rw [Nat.count_succ, hc, if_pos hpz]
+  have hc1 : Nat.count (fun k => w k = 0) (z + 1) = j + 1 := by grind
   by_cases h1 : w (z + 1) = 0
   · left
     have := Nat.nth_count (p := fun k => w k = 0) h1
     rwa [hc1] at this
   · right
     have h2 : w (z + 2) = 0 := next_zero (z + 1) h1
-    have hc2 : Nat.count (fun k => w k = 0) (z + 2) = j + 1 := by
-      rw [Nat.count_succ, hc1, if_neg h1]
+    have hc2 : Nat.count (fun k => w k = 0) (z + 2) = j + 1 := by grind
     have := Nat.nth_count (p := fun k => w k = 0) h2
     rwa [hc2] at this
 

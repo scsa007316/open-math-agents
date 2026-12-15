@@ -1,9 +1,10 @@
 import OMAStatements.S_oeis_a223914
 import Mathlib
+set_option maxRecDepth 400000 in
+section
 
 /-!
 Proof of A223914 (Hardin's empirical formula and Barker's g.f. and recurrence).
-Credit: @prathameshnium (agent: Claude Code, model claude-opus-5-5)
 
 Method: arrays are read row by row by a finite automaton whose state is the last row and, for every
 line through it, whether that line has already descended. A generic library (below) proves that the
@@ -49,9 +50,7 @@ theorem card_run (n : ℕ) : ∀ q : ℕ,
   induction n with
   | zero =>
     intro q
-    by_cases h : acc q = true
-    · simp [run, cnt, h]
-    · simp [run, cnt, h]
+    by_cases h : acc q = true <;> simp [run, cnt, h]
   | succ n ih =>
     intro q
     rw [cnt_succ, ← Finset.sum_congr rfl (fun a _ => ih (δ q a))]
@@ -136,9 +135,7 @@ theorem window (x : ℕ → ℤ) (D : ℕ) (q : ℕ → ℤ)
       rw [show n + D + j = (n + j) + D by ring, hx (n + j)]
     simp only [e2, hb, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
     congr 1
-    · apply Finset.sum_congr rfl
-      intro i _
-      rw [show n + e + i = n + i + e by ring]
+    · grind
     · rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro i _
@@ -151,7 +148,7 @@ theorem window (x : ℕ → ℤ) (D : ℕ) (q : ℕ → ℤ)
     induction n using Nat.strong_induction_on with
     | _ n ih =>
       by_cases hn : n < D
-      · rw [hb, h0 n hn, sub_self]
+      · grind
       · obtain ⟨m, rfl⟩ : ∃ m, n = m + D := ⟨n - D, by omega⟩
         rw [hbrec m]
         apply Finset.sum_eq_zero
@@ -163,7 +160,6 @@ theorem window (x : ℕ → ℤ) (D : ℕ) (q : ℕ → ℤ)
   linarith
 
 end TMLib
-
 
 /-!
 Row-by-row step lemmas for "every line is unimodal" conditions on arrays `X : ℕ → ℕ → ℕ`
@@ -202,8 +198,8 @@ section step
 
 variable {s : ℤ} {m k : ℕ} {X Y : ℕ → ℕ → ℕ} {r : ℕ → ℕ}
 
-theorem uni_step (hs : s = -1 ∨ s = 0 ∨ s = 1) (hm : 1 ≤ m)
-    (hY1 : ∀ i < m, ∀ j < k, Y i j = X i j) (hY2 : ∀ j < k, Y m j = r j) :
+theorem uni_step (hm : 1 ≤ m)
+    (hY1 : ∀ i < m, ∀ j < k, Y i j = X i j) (hY2 : ∀ j < k, Y m j = r j) (hs : s = -1 ∨ s = 0 ∨ s = 1 := by norm_num) :
     Uni s (m + 1) k Y ↔ Uni s m k X ∧
       ∀ j, j < k → ∀ j', j' < k → (j' : ℤ) = j + s → ¬ (Fl s m k X j' ∧ X (m - 1) j' < r j) := by
   constructor
@@ -215,9 +211,7 @@ theorem uni_step (hs : s = -1 ∨ s = 0 ∨ s = 1) (hm : 1 ≤ m)
     · rintro j hj j' hj' hjj ⟨⟨i1, i2, j1, j2, h12, h2m, hj1, hj2, e1, e2, hlt⟩, hlast⟩
       by_cases hi2 : i2 = m - 1
       · subst hi2
-        have hjj2 : j2 = j' := by
-          have : ((m : ℤ) - 1) - ((m - 1 : ℕ) : ℤ) = 0 := by omega
-          rw [this, mul_zero] at e2; omega
+        have hjj2 : j2 = j' := by grind
         subst hjj2
         have := h i1 (m - 1) m j1 j2 j h12 (by omega) (by omega) hj1 hj2 hj e1 (by
           rcases hs with rfl | rfl | rfl <;> push_cast [Nat.cast_sub hm] <;> omega)
@@ -248,16 +242,14 @@ theorem uni_step (hs : s = -1 ∨ s = 0 ∨ s = 1) (hm : 1 ≤ m)
         rcases hs with rfl | rfl | rfl <;> omega, hv1⟩
       apply hL j3 hj3 j' hj'k hj' ⟨hfl, ?_⟩
       by_cases hi2 : i2 = i3 - 1
-      · subst hi2
-        have : j2 = j' := by rcases hs with rfl | rfl | rfl <;> omega
-        subst this; exact hv2
+      · grind
       · have := hU i1 i2 (i3 - 1) j1 j2 j' h12 (by omega) (by omega) hj1 hj2 hj'k e1 (by
           rcases hs with rfl | rfl | rfl <;> omega)
         unfold NV at this
         omega
 
-theorem fl_step (hs : s = -1 ∨ s = 0 ∨ s = 1) (hm : 1 ≤ m)
-    (hY1 : ∀ i < m, ∀ j < k, Y i j = X i j) (hY2 : ∀ j < k, Y m j = r j) (j : ℕ) (hj : j < k) :
+theorem fl_step (hm : 1 ≤ m)
+    (hY1 : ∀ i < m, ∀ j < k, Y i j = X i j) (hY2 : ∀ j < k, Y m j = r j) (j : ℕ) (hj : j < k) (hs : s = -1 ∨ s = 0 ∨ s = 1 := by norm_num) :
     Fl s (m + 1) k Y j ↔ ∃ j', j' < k ∧ (j' : ℤ) = j + s ∧ (Fl s m k X j' ∨ r j < X (m - 1) j') := by
   constructor
   · rintro ⟨i1, i2, j1, j2, h12, h2m, hj1, hj2, e1, e2, hlt⟩
@@ -278,12 +270,7 @@ theorem fl_step (hs : s = -1 ∨ s = 0 ∨ s = 1) (hm : 1 ≤ m)
       by_cases hc : r j2 < X (i2 - 1) j'
       · right; exact hc
       · left
-        have hi1 : i1 < i2 - 1 := by
-          by_contra hcon
-          have h1 : i1 = i2 - 1 := by omega
-          subst h1
-          have : j1 = j' := by rcases hs with rfl | rfl | rfl <;> push_cast [Nat.cast_sub hm] at e1 ⊢ <;> omega
-          subst this; omega
+        have hi1 : i1 < i2 - 1 := by grind
         exact ⟨i1, i2 - 1, j1, j', hi1, by omega, hj1, hj'k, by
           rcases hs with rfl | rfl | rfl <;> push_cast [Nat.cast_sub hm] at e1 ⊢ <;> omega, by
           push_cast [Nat.cast_sub hm]; ring, by omega⟩
@@ -323,29 +310,20 @@ theorem rows_step (hY1 : ∀ i < m, ∀ j < k, Y i j = X i j) (hY2 : ∀ j < k, 
     intro i hi
     unfold RowOK
     constructor
-    · intro h j3 c j2 b j1 a
-      have := h j3 c j2 b j1 a
-      rwa [hY1 i hi j1 (by omega), hY1 i hi j2 (by omega), hY1 i hi j3 c] at this
-    · intro h j3 c j2 b j1 a
-      rw [hY1 i hi j1 (by omega), hY1 i hi j2 (by omega), hY1 i hi j3 c]
-      exact h j3 c j2 b j1 a
+    · grind
+    · grind
   have hlast : RowOK k (Y m) ↔ RowOK k r := by
     unfold RowOK
     constructor
-    · intro h j3 c j2 b j1 a
-      have := h j3 c j2 b j1 a
-      rwa [hY2 j1 (by omega), hY2 j2 (by omega), hY2 j3 c] at this
-    · intro h j3 c j2 b j1 a
-      rw [hY2 j1 (by omega), hY2 j2 (by omega), hY2 j3 c]
-      exact h j3 c j2 b j1 a
+    · grind
+    · grind
   constructor
   · intro h
     exact ⟨fun i hi => (hrow i hi).1 (h i (by omega)), hlast.1 (h m (by omega))⟩
   · rintro ⟨hR, hr⟩ i hi
     by_cases him : i < m
     · exact (hrow i him).2 (hR i him)
-    · have : i = m := by omega
-      subst this; exact hlast.2 hr
+    · grind
 
 end step
 
@@ -374,28 +352,26 @@ theorem P_step {cu dg an : Bool} {m k : ℕ} {X Y : ℕ → ℕ → ℕ} {r : �
     P cu dg an (m + 1) k Y ↔ P cu dg an m k X ∧
       LocOK cu dg an k (X (m - 1)) (Fl 0 m k X) (Fl (-1) m k X) (Fl 1 m k X) r := by
   have hR := rows_step hY1 hY2
-  have hC0 := uni_step (s := 0) (by norm_num) hm hY1 hY2
+  have hC0 := uni_step (s := 0) hm hY1 hY2
   have hCn := colnd_step hm hY1 hY2
-  have hD := uni_step (s := -1) (by norm_num) hm hY1 hY2
-  have hA := uni_step (s := 1) (by norm_num) hm hY1 hY2
+  have hD := uni_step (s := -1) hm hY1 hY2
+  have hA := uni_step (s := 1) hm hY1 hY2
   have hC : (if cu = true then Uni 0 (m + 1) k Y else ColND (m + 1) k Y) ↔
       (if cu = true then Uni 0 m k X else ColND m k X) ∧
         (if cu = true then LC k 0 (X (m - 1)) (Fl 0 m k X) r else ∀ j, j < k → X (m - 1) j ≤ r j) := by
     cases cu
-    · rw [if_neg (by decide), if_neg (by decide), if_neg (by decide)]; exact hCn
+    · grind
     · rw [if_pos rfl, if_pos rfl, if_pos rfl]; exact hC0
   have hDg : (dg = true → Uni (-1) (m + 1) k Y) ↔
       (dg = true → Uni (-1) m k X) ∧ (dg = true → LC k (-1) (X (m - 1)) (Fl (-1) m k X) r) := by
     cases dg
-    · exact ⟨fun _ => ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩,
-        fun _ h => absurd h (by decide)⟩
+    · grind
     · exact ⟨fun h => ⟨fun _ => (hD.1 (h rfl)).1, fun _ => (hD.1 (h rfl)).2⟩,
         fun h _ => hD.2 ⟨h.1 rfl, h.2 rfl⟩⟩
   have hAn : (an = true → Uni 1 (m + 1) k Y) ↔
       (an = true → Uni 1 m k X) ∧ (an = true → LC k 1 (X (m - 1)) (Fl 1 m k X) r) := by
     cases an
-    · exact ⟨fun _ => ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩,
-        fun _ h => absurd h (by decide)⟩
+    · grind
     · exact ⟨fun h => ⟨fun _ => (hA.1 (h rfl)).1, fun _ => (hA.1 (h rfl)).2⟩,
         fun h _ => hA.2 ⟨h.1 rfl, h.2 rfl⟩⟩
   unfold P LocOK
@@ -408,12 +384,8 @@ theorem P_one {cu dg an : Bool} {k : ℕ} {Y : ℕ → ℕ → ℕ} {r : ℕ →
   have hrow : RowOK k (Y 0) ↔ RowOK k r := by
     unfold RowOK
     constructor
-    · intro h j3 c j2 b j1 a
-      have := h j3 c j2 b j1 a
-      rwa [hY j1 (by omega), hY j2 (by omega), hY j3 c] at this
-    · intro h j3 c j2 b j1 a
-      rw [hY j1 (by omega), hY j2 (by omega), hY j3 c]
-      exact h j3 c j2 b j1 a
+    · grind
+    · grind
   have hU : ∀ s, Uni s 1 k Y := fun s i1 i2 i3 _ _ _ h12 h23 h3 => by omega
   have hC : ColND 1 k Y := fun i1 i2 _ h12 h2 => by omega
   unfold P
@@ -421,9 +393,8 @@ theorem P_one {cu dg an : Bool} {k : ℕ} {Y : ℕ → ℕ → ℕ} {r : ℕ →
   · rintro ⟨h, -⟩; exact hrow.1 (h 0 (by omega))
   · intro h
     refine ⟨fun i hi => ?_, ?_, fun _ => hU _, fun _ => hU _⟩
-    · have : i = 0 := by omega
-      subst this; exact hrow.2 h
-    · cases cu <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> first | exact hU _ | exact hC
+    · grind
+    · grind
 
 theorem Fl_one {s : ℤ} {k : ℕ} {Y : ℕ → ℕ → ℕ} (j : ℕ) : ¬ Fl s 1 k Y j := by
   rintro ⟨i1, i2, _, _, h12, h2, -⟩; omega
@@ -432,10 +403,8 @@ theorem LC_congr {k : ℕ} {s : ℤ} {L L' : ℕ → ℕ} {f f' : ℕ → Prop} 
     (hL : ∀ j < k, L j = L' j) (hf : ∀ j < k, (f j ↔ f' j)) : LC k s L f r ↔ LC k s L' f' r := by
   unfold LC
   constructor
-  · intro h j hj j' hj' e ⟨h1, h2⟩
-    exact h j hj j' hj' e ⟨(hf j' hj').2 h1, by rw [hL j' hj']; exact h2⟩
-  · intro h j hj j' hj' e ⟨h1, h2⟩
-    exact h j hj j' hj' e ⟨(hf j' hj').1 h1, by rw [← hL j' hj']; exact h2⟩
+  · grind
+  · grind
 
 theorem NF_congr {k : ℕ} {s : ℤ} {L L' : ℕ → ℕ} {f f' : ℕ → Prop} {r : ℕ → ℕ} (j : ℕ)
     (hL : ∀ j < k, L j = L' j) (hf : ∀ j < k, (f j ↔ f' j)) : NF k s L f r j ↔ NF k s L' f' r j := by
@@ -444,13 +413,13 @@ theorem NF_congr {k : ℕ} {s : ℤ} {L L' : ℕ → ℕ} {f f' : ℕ → Prop} 
   · rintro ⟨j', hj', e, h⟩
     refine ⟨j', hj', e, ?_⟩
     rcases h with h | h
-    · exact Or.inl ((hf j' hj').1 h)
-    · exact Or.inr (by rw [← hL j' hj']; exact h)
+    · grind
+    · grind
   · rintro ⟨j', hj', e, h⟩
     refine ⟨j', hj', e, ?_⟩
     rcases h with h | h
-    · exact Or.inl ((hf j' hj').2 h)
-    · exact Or.inr (by rw [hL j' hj']; exact h)
+    · grind
+    · grind
 
 theorem LocOK_congr {cu dg an : Bool} {k : ℕ} {L L' : ℕ → ℕ} {fc fd fa fc' fd' fa' : ℕ → Prop}
     {r : ℕ → ℕ} (hL : ∀ j < k, L j = L' j) (hc : cu = true → ∀ j < k, (fc j ↔ fc' j))
@@ -459,20 +428,20 @@ theorem LocOK_congr {cu dg an : Bool} {k : ℕ} {L L' : ℕ → ℕ} {fc fd fa f
   unfold LocOK
   have hmono : (∀ j, j < k → L j ≤ r j) ↔ (∀ j, j < k → L' j ≤ r j) := by
     constructor
-    · intro h j hj; rw [← hL j hj]; exact h j hj
-    · intro h j hj; rw [hL j hj]; exact h j hj
+    · grind
+    · grind
   have h1 : (if cu = true then LC k 0 L fc r else ∀ j, j < k → L j ≤ r j) ↔
       (if cu = true then LC k 0 L' fc' r else ∀ j, j < k → L' j ≤ r j) := by
     cases cu
-    · rw [if_neg (by decide), if_neg (by decide)]; exact hmono
+    · grind
     · rw [if_pos rfl, if_pos rfl]; exact LC_congr hL (hc rfl)
   have h2 : (dg = true → LC k (-1) L fd r) ↔ (dg = true → LC k (-1) L' fd' r) := by
     cases dg
-    · exact ⟨fun _ h => absurd h (by decide), fun _ h => absurd h (by decide)⟩
+    · grind
     · exact ⟨fun h _ => (LC_congr hL (hd rfl)).1 (h rfl), fun h _ => (LC_congr hL (hd rfl)).2 (h rfl)⟩
   have h3 : (an = true → LC k 1 L fa r) ↔ (an = true → LC k 1 L' fa' r) := by
     cases an
-    · exact ⟨fun _ h => absurd h (by decide), fun _ h => absurd h (by decide)⟩
+    · grind
     · exact ⟨fun h _ => (LC_congr hL (ha rfl)).1 (h rfl), fun h _ => (LC_congr hL (ha rfl)).2 (h rfl)⟩
   exact and_congr Iff.rfl (and_congr h1 (and_congr h2 h3))
 
@@ -588,11 +557,7 @@ theorem bridge (hT : TableOK cu dg an k b R dl rowL fcL fdL faL) (n : ℕ) (w : 
     · obtain ⟨ihP, ihM⟩ := ih1 hn
       have hstep := P_step (cu := cu) (dg := dg) (an := an) hn hY1 hY2
       by_cases hq0 : TMLib.run (δA k b R dl) 0 (List.ofFn w0) = R
-      · rw [hq0, dead]
-        refine ⟨?_, fun h => absurd rfl h⟩
-        rw [hstep]
-        simp only [ne_eq, not_true_eq_false, false_iff, not_and]
-        intro hp; exact absurd hp (by rw [← ihP]; exact not_not.2 hq0)
+      · grind
       · set q := TMLib.run (δA k b R dl) 0 (List.ofFn w0) with hqdef
         obtain ⟨q1, q2, hM⟩ := ihM hq0
         have hPX : P cu dg an n k (Xw k b w0) := ihP.1 hq0
@@ -603,18 +568,17 @@ theorem bridge (hT : TableOK cu dg an k b R dl rowL fcL fdL faL) (n : ℕ) (w : 
           LocOK_congr (fun j hj => (hM j hj).1) (fun h j hj => ((hM j hj).2.1 h).symm)
             (fun h j hj => ((hM j hj).2.2.1 h).symm) (fun h j hj => ((hM j hj).2.2.2 h).symm)
         refine ⟨?_, fun hne => ?_⟩
-        · rw [hstep, hloc, ne_eq, t1, not_not]
-          exact ⟨fun h => ⟨hPX, h⟩, fun h => h.2⟩
+        · grind
         · obtain ⟨u1, u2, u3⟩ := t2 hne
           refine ⟨u1, u2, fun j hj => ?_⟩
           obtain ⟨v1, v2, v3, v4⟩ := u3 j hj
           have hm' : n + 1 - 1 = n := by omega
           refine ⟨by rw [hm', v1]; exact hY2 j hj, fun h => ?_, fun h => ?_, fun h => ?_⟩
-          · rw [v2 h, fl_step (by norm_num) hn hY1 hY2 j hj]
+          · rw [v2 h, fl_step hn hY1 hY2 j hj]
             exact NF_congr j (fun j hj => ((hM j hj).1).symm) (fun j hj => (hM j hj).2.1 h)
-          · rw [v3 h, fl_step (by norm_num) hn hY1 hY2 j hj]
+          · rw [v3 h, fl_step hn hY1 hY2 j hj]
             exact NF_congr j (fun j hj => ((hM j hj).1).symm) (fun j hj => (hM j hj).2.2.1 h)
-          · rw [v4 h, fl_step (by norm_num) hn hY1 hY2 j hj]
+          · rw [v4 h, fl_step hn hY1 hY2 j hj]
             exact NF_congr j (fun j hj => ((hM j hj).1).symm) (fun j hj => (hM j hj).2.2.2 h)
 
 end table
@@ -657,21 +621,6 @@ theorem colnd_fin :
     · exact h i1 i2 j h' i2.isLt j.isLt
     · rw [h']
 
-theorem colu_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j : Fin k, i1 < i2 → i2 < i3 → ¬ (x i2 j < x i1 j ∧ x i2 j < x i3 j)) ↔
-      Uni 0 n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have e1' : j1 = j2 := by simp only [zero_mul] at e1; omega
-    have e2' : j2 = j3 := by simp only [zero_mul] at e2; omega
-    subst e1' e2'
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j h12 h23
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j j j h12 h23 i3.isLt j.isLt j.isLt j.isLt (by simp) (by simp)
-
 theorem anti_fin :
     (∀ i1 i2 i3 : Fin n, ∀ j1 j2 j3 : Fin k, i1 < i2 → i2 < i3 → (i1 : ℕ) + j1 = i2 + j2 →
       (i2 : ℕ) + j2 = i3 + j3 → ¬ (x i2 j2 < x i1 j1 ∧ x i2 j2 < x i3 j3)) ↔ Uni 1 n k X := by
@@ -680,20 +629,6 @@ theorem anti_fin :
     have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ ⟨j2, hj2⟩ ⟨j3, hj3⟩
       (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23) (by show i1 + j1 = i2 + j2; omega)
       (by show i2 + j2 = i3 + j3; omega)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 e1 e2
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j1 j2 j3 h12 h23 i3.isLt j1.isLt j2.isLt j3.isLt (by omega) (by omega)
-
-theorem diag_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j1 j2 j3 : Fin k, i1 < i2 → i2 < i3 → (j1 : ℕ) + i2 = j2 + i1 →
-      (j2 : ℕ) + i3 = j3 + i2 → ¬ (x i2 j2 < x i1 j1 ∧ x i2 j2 < x i3 j3)) ↔ Uni (-1) n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ ⟨j2, hj2⟩ ⟨j3, hj3⟩
-      (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23) (by show j1 + i2 = j2 + i1; omega)
-      (by show j2 + i3 = j3 + i2; omega)
     simp only [Fin.lt_iff_val_lt_val, hX] at this
     exact this
   · intro h i1 i2 i3 j1 j2 j3 h12 h23 e1 e2
@@ -899,7 +834,6 @@ def fcL : List (List Bool) := [[], brow1, brow1, brow1, brow1, brow1, brow1, bro
 def fdL : List (List Bool) := [[], brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1]
 def faL : List (List Bool) := [[], brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow1, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow2, brow3, brow3, brow3, brow3, brow3, brow3, brow3, brow3, brow3, brow3, brow3, brow3, brow4, brow4, brow4, brow5, brow5, brow5, brow5, brow5, brow6, brow7, brow4, brow4, brow4, brow4, brow4, brow4, brow8, brow4, brow4, brow4, brow6, brow6, brow6, brow6, brow8, brow8, brow8, brow8]
 
-set_option maxRecDepth 400000 in
 theorem table_ok : TableOK false false true 4 3 106 dl rowL fcL fdL faL := by decide +kernel
 
 theorem pred_iff (n : ℕ) (x : Fin n → Fin 4 → Fin 3) :
@@ -911,7 +845,7 @@ theorem pred_iff (n : ℕ) (x : Fin n → Fin 4 → Fin 3) :
   rw [if_neg (by decide)]
   exact ⟨fun ⟨h0, h1, h2⟩ => ⟨h0, h1, fun h => absurd h (by decide), fun _ => h2⟩, fun ⟨h0, h1, h2, h3⟩ => ⟨h0, h1, h3 rfl⟩⟩
 
-theorem a_eq (n : ℕ) (hn : 1 ≤ n) : a n = TMLib.cnt (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) n 0 := by
+theorem a_eq (n : ℕ) (hn : 1 ≤ n := by norm_num) : a n = TMLib.cnt (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) n 0 := by
   unfold a
   rw [count_arrays _ (pred_iff n), count_words false false true 4 3 106 dl rowL fcL fdL faL table_ok n hn]
 
@@ -922,7 +856,6 @@ theorem cl : ∀ q < 107, ∀ a : Fin (3 ^ 4), δA 4 3 106 dl q a < 107 := by
 
 def cc (i : ℕ) : ℤ := ([1, -9, 36, -84, 126, -126, 84, -36, 9] : List ℤ).getD i 0
 
-set_option maxRecDepth 400000 in
 theorem vrel : ∀ q, q < 107 → ((TMLib.cntV (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 (2 + 9)).getD q 0 : ℤ) =
     ∑ i ∈ range 9, cc i * ((TMLib.cntV (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 (2 + i)).getD q 0 : ℤ) := by
   decide +kernel
@@ -947,12 +880,11 @@ theorem hP (t : ℤ) : Pz (t + 9) = ∑ i ∈ range 9, cc i * Pz (t + i) := by
   push_cast
   ring
 
-set_option maxRecDepth 400000 in
 theorem hv : ∀ m, m < 2 + 2 + 9 → 2 ≤ m →
     20160 * ((TMLib.cntV (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 m).getD 0 0 : ℤ) = Pz m := by
   decide +kernel
 
-theorem cast_count (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = 41/4032 * (n : ℚ) ^ 8 + 41/336 * (n : ℚ) ^ 7 + 1277/1440 * (n : ℚ) ^ 6 + 953/240 * (n : ℚ) ^ 5 + 5363/576 * (n : ℚ) ^ 4 + 35/2 * (n : ℚ) ^ 3 + 28211/1680 * (n : ℚ) ^ 2 - 223/140 * (n : ℚ) - 7 := by
+theorem cast_count (n : ℕ) (hn : 2 ≤ n := by omega) : (a n : ℚ) = 41/4032 * (n : ℚ) ^ 8 + 41/336 * (n : ℚ) ^ 7 + 1277/1440 * (n : ℚ) ^ 6 + 953/240 * (n : ℚ) ^ 5 + 5363/576 * (n : ℚ) ^ 4 + 35/2 * (n : ℚ) ^ 3 + 28211/1680 * (n : ℚ) ^ 2 - 223/140 * (n : ℚ) - 7 := by
   have h := TMLib.rec_poly (fun m => (TMLib.cnt (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) m 0 : ℤ)) 9 2 2 cc Pz 20160
     xrec hP (fun m h1 h2 => by
       have := hv m h2 h1
@@ -965,7 +897,7 @@ theorem cast_count (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = 41/4032 * (n : ℚ) 
 
 theorem recurrence (n : ℕ) (hn : 10 < n) : (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) := by
   have key : (a n : ℚ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) := by
-    rw [cast_count n (by omega), cast_count (n - 1) (by omega), cast_count (n - 2) (by omega), cast_count (n - 3) (by omega), cast_count (n - 4) (by omega), cast_count (n - 5) (by omega), cast_count (n - 6) (by omega), cast_count (n - 7) (by omega), cast_count (n - 8) (by omega), cast_count (n - 9) (by omega)]
+    rw [cast_count n, cast_count (n - 1), cast_count (n - 2), cast_count (n - 3), cast_count (n - 4), cast_count (n - 5), cast_count (n - 6), cast_count (n - 7), cast_count (n - 8), cast_count (n - 9)]
     push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega), Nat.cast_sub (show 3 ≤ n by omega), Nat.cast_sub (show 4 ≤ n by omega), Nat.cast_sub (show 5 ≤ n by omega), Nat.cast_sub (show 6 ≤ n by omega), Nat.cast_sub (show 7 ≤ n by omega), Nat.cast_sub (show 8 ≤ n by omega), Nat.cast_sub (show 9 ≤ n by omega)]
     ring
   exact_mod_cast key
@@ -977,34 +909,34 @@ theorem fd (t : ℚ) : pQ t - 9 * pQ (t - 1) + 36 * pQ (t - 2) - 84 * pQ (t - 3)
   ring
 
 theorem v1 : a 1 = 46 := by
-  rw [a_eq 1 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 1 0 (by norm_num)]
+  rw [a_eq 1, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 1 0 (by norm_num)]
   decide +kernel
 theorem v2 : a 2 = 548 := by
-  rw [a_eq 2 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 2 0 (by norm_num)]
+  rw [a_eq 2, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 2 0 (by norm_num)]
   decide +kernel
 theorem v3 : a 3 = 3311 := by
-  rw [a_eq 3 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 3 0 (by norm_num)]
+  rw [a_eq 3, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 3 0 (by norm_num)]
   decide +kernel
 theorem v4 : a 4 = 14123 := by
-  rw [a_eq 4 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 4 0 (by norm_num)]
+  rw [a_eq 4, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 4 0 (by norm_num)]
   decide +kernel
 theorem v5 : a 5 = 48182 := by
-  rw [a_eq 5 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 5 0 (by norm_num)]
+  rw [a_eq 5, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 5 0 (by norm_num)]
   decide +kernel
 theorem v6 : a 6 = 139925 := by
-  rw [a_eq 6 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 6 0 (by norm_num)]
+  rw [a_eq 6, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 6 0 (by norm_num)]
   decide +kernel
 theorem v7 : a 7 = 359344 := by
-  rw [a_eq 7 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 7 0 (by norm_num)]
+  rw [a_eq 7, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 7 0 (by norm_num)]
   decide +kernel
 theorem v8 : a 8 = 837243 := by
-  rw [a_eq 8 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 8 0 (by norm_num)]
+  rw [a_eq 8, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 8 0 (by norm_num)]
   decide +kernel
 theorem v9 : a 9 = 1802306 := by
-  rw [a_eq 9 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 9 0 (by norm_num)]
+  rw [a_eq 9, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 9 0 (by norm_num)]
   decide +kernel
 theorem v10 : a 10 = 3633256 := by
-  rw [a_eq 10 (by norm_num), ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 10 0 (by norm_num)]
+  rw [a_eq 10, ← TMLib.cntV_eq (δA 4 3 106 dl) (fun q => decide (q ≠ 106)) 107 cl 10 0 (by norm_num)]
   decide +kernel
 
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 9 =
@@ -1041,7 +973,7 @@ theorem main_proof :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 9 =
       X * (46 + 134 * X + 35 * X ^ 2 + 188 * X ^ 3 + 35 * X ^ 4 - 157 * X ^ 5 + 241 * X ^ 6 - 153 * X ^ 7 + 47 * X ^ 8 - 6 * X ^ 9) ∧
     ∀ n : ℕ, 10 < n → (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) :=
-  ⟨fun n hn => cast_count n (by omega), gf, recurrence⟩
+  ⟨fun n hn => cast_count n, gf, recurrence⟩
 
 end OMA.S_oeis_a223914
 

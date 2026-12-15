@@ -71,12 +71,7 @@ theorem coef (n : ℕ) :
   have hf : ((2 * n).factorial : ℝ) ≠ 0 := by positivity
   have hpm : (-1 : ℝ) ^ n ≠ 0 := by positivity
   have hfin : ((2 * n).factorial : ℝ) * (∑ j ∈ Finset.range (n + 1),
-      c j * ((4 : ℝ) ^ (n - j) / ((2 * (n - j)).factorial : ℝ))) = 1 := by
-    have h3 : (-1 : ℝ) ^ n * (((2 * n).factorial : ℝ) * (∑ j ∈ Finset.range (n + 1),
-        c j * ((4 : ℝ) ^ (n - j) / ((2 * (n - j)).factorial : ℝ)))) = (-1 : ℝ) ^ n * 1 := by
-      rw [mul_one]
-      linarith [hR]
-    exact mul_left_cancel₀ hpm h3
+      c j * ((4 : ℝ) ^ (n - j) / ((2 * (n - j)).factorial : ℝ))) = 1 := by grind
   rw [eq_div_iff hf]
   linarith [hfin]
 
@@ -127,10 +122,7 @@ theorem cosh_tail (r : ℕ) (x : ℝ) (hx : 0 ≤ x) :
   have hterm : ∀ i : ℕ, x ^ (2 * (i + r)) / ((2 * (i + r)).factorial : ℝ)
       ≤ x ^ (2 * r) * (x ^ (2 * i) / ((2 * i).factorial : ℝ)) := by
     intro i
-    have e : x ^ (2 * (i + r)) = x ^ (2 * r) * x ^ (2 * i) := by
-      rw [← pow_add]
-      congr 1
-      ring
+    have e : x ^ (2 * (i + r)) = x ^ (2 * r) * x ^ (2 * i) := by grind
     rw [e, mul_div_assoc]
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     apply div_le_div_of_nonneg_left (by positivity) (by positivity)
@@ -152,12 +144,6 @@ theorem cosh_tail (r : ℕ) (x : ℝ) (hx : 0 ≤ x) :
 
 /-- The constant in the pointwise bound. -/
 noncomputable def CK (K : ℕ) : ℝ := 1 + ∑ j ∈ Finset.range K, |c j| * (4 : ℝ) ^ (K - j)
-
-theorem CK_nonneg (K : ℕ) : 0 ≤ CK K := by
-  unfold CK
-  have : 0 ≤ ∑ j ∈ Finset.range K, |c j| * (4 : ℝ) ^ (K - j) :=
-    Finset.sum_nonneg (fun j _ => by positivity)
-  linarith
 
 /-- Pointwise bound for the Taylor remainder of `cosh t / cosh (2 t)`. -/
 theorem main_bound (K : ℕ) (t : ℝ) (ht : 0 ≤ t) :
@@ -208,9 +194,7 @@ theorem main_bound (K : ℕ) (t : ℝ) (ht : 0 ≤ t) :
         ≤ |c j| * t ^ (2 * j) * ((2 * t) ^ (2 * (K - j)) * cosh (2 * t)) :=
           mul_le_mul_of_nonneg_left h (by positivity)
       _ = |c j| * (t ^ (2 * j) * (2 * t) ^ (2 * (K - j))) * cosh (2 * t) := by ring
-      _ = |c j| * (4 : ℝ) ^ (K - j) * (t ^ (2 * K) * cosh (2 * t)) := by
-          rw [e]
-          ring
+      _ = |c j| * (4 : ℝ) ^ (K - j) * (t ^ (2 * K) * cosh (2 * t)) := by grind
   have hnum : |cosh t - cosh (2 * t) * P K t| ≤ CK K * t ^ (2 * K) * cosh (2 * t) := by
     rw [hsplit]
     have h3 := abs_sub (cosh t - Ct K t)
@@ -223,11 +207,9 @@ theorem main_bound (K : ℕ) (t : ℝ) (ht : 0 ≤ t) :
       ring
     rw [h4]
     linarith
-  have heq : cosh t / cosh (2 * t) - P K t = (cosh t - cosh (2 * t) * P K t) / cosh (2 * t) := by
-    field_simp
+  have heq : cosh t / cosh (2 * t) - P K t = (cosh t - cosh (2 * t) * P K t) / cosh (2 * t) := by grind
   rw [heq, abs_div, abs_of_pos hc2, div_le_iff₀ hc2]
   exact hnum
-
 
 /-! ### Integrals against `exp (-N t)` -/
 
@@ -238,11 +220,6 @@ theorem f_nonneg (t : ℝ) : 0 ≤ f t := by
   unfold f
   exact div_nonneg (cosh_pos t).le (cosh_pos _).le
 
-theorem f_le_one (t : ℝ) (ht : 0 ≤ t) : f t ≤ 1 := by
-  unfold f
-  rw [div_le_one (cosh_pos _), cosh_le_cosh, abs_of_nonneg ht, abs_of_nonneg (by linarith)]
-  linarith
-
 theorem f_cont : Continuous f := by
   unfold f
   exact Real.continuous_cosh.div (Real.continuous_cosh.comp (continuous_const.mul continuous_id))
@@ -251,31 +228,25 @@ theorem f_cont : Continuous f := by
 theorem int_pow (n : ℕ) (N : ℝ) (hN : 0 < N) :
     ∫ t in Set.Ioi (0 : ℝ), t ^ n * exp (-(N * t)) = (n.factorial : ℝ) / N ^ (n + 1) := by
   have h := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := (n : ℝ) + 1) (r := N) (by positivity) hN
-  have e1 : ∀ t : ℝ, t ^ ((n : ℝ) + 1 - 1) * exp (-(N * t)) = t ^ n * exp (-(N * t)) := by
-    intro t
-    rw [add_sub_cancel_right, Real.rpow_natCast]
+  have e1 : ∀ t : ℝ, t ^ ((n : ℝ) + 1 - 1) * exp (-(N * t)) = t ^ n * exp (-(N * t)) := by simp_all
   simp only [e1] at h
   rw [h, Real.Gamma_nat_eq_factorial]
   have e2 : (1 / N) ^ ((n : ℝ) + 1) = 1 / N ^ (n + 1) := by
-    have e3 : ((n : ℝ) + 1) = ((n + 1 : ℕ) : ℝ) := by
-      push_cast
-      ring
+    have e3 : ((n : ℝ) + 1) = ((n + 1 : ℕ) : ℝ) := by grind
     rw [e3, Real.rpow_natCast, one_div_pow]
   rw [e2]
   ring
 
 theorem integrable_pow (n : ℕ) (N : ℝ) (hN : 0 < N) :
     MeasureTheory.IntegrableOn (fun t : ℝ => t ^ n * exp (-(N * t))) (Set.Ioi 0) := by
-  have hn : (-1 : ℝ) < (n : ℝ) := by
-    have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-    linarith
+  have hn : (-1 : ℝ) < (n : ℝ) := by grind
   have h := integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := (n : ℝ)) (b := N) hn one_pos hN
   refine h.congr_fun ?_ measurableSet_Ioi
   intro t _
   simp only []
   rw [Real.rpow_natCast, Real.rpow_one, neg_mul]
 
-theorem integrable_exp (N : ℝ) (hN : 0 < N) :
+theorem integrable_exp (N : ℝ) (hN : 0 < N := by push_cast; linarith) :
     MeasureTheory.IntegrableOn (fun t : ℝ => exp (-(N * t))) (Set.Ioi 0) := by
   have h := integrableOn_exp_mul_Ioi (a := -N) (by linarith) 0
   refine h.congr_fun ?_ measurableSet_Ioi
@@ -324,7 +295,7 @@ theorem int_f : ∫ t in Set.Ioi (0 : ℝ), f t = π / (2 * sqrt 2) := by
   unfold G
   rw [Real.sinh_zero, mul_zero, Real.arctan_zero, zero_div, sub_zero, div_div]
 
-theorem integrable_ef (N : ℝ) (hN : 0 ≤ N) :
+theorem integrable_ef (N : ℝ) (hN : 0 ≤ N := by linarith) :
     MeasureTheory.IntegrableOn (fun t : ℝ => exp (-(N * t)) * f t) (Set.Ioi 0) := by
   refine MeasureTheory.Integrable.mono' f_integrable ?_ ?_
   · have hc : Continuous (fun t : ℝ => exp (-(N * t)) * f t) :=
@@ -334,10 +305,7 @@ theorem integrable_ef (N : ℝ) (hN : 0 ≤ N) :
     refine Filter.Eventually.of_forall (fun t ht => ?_)
     have ht0 : (0 : ℝ) < t := ht
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _), abs_of_nonneg (f_nonneg t)]
-    have he : exp (-(N * t)) ≤ 1 := by
-      rw [Real.exp_le_one_iff]
-      have : 0 ≤ N * t := mul_nonneg hN ht0.le
-      linarith
+    have he : exp (-(N * t)) ≤ 1 := by simp_all
     exact mul_le_of_le_one_left (f_nonneg t) he
 
 theorem integrable_eP (K : ℕ) (N : ℝ) (hN : 0 < N) :
@@ -411,9 +379,7 @@ theorem T_expand (K : ℕ) (N : ℝ) (hN : 0 < N) :
       ≤ CK K * ((2 * K).factorial : ℝ) / N ^ (2 * K + 1) := by
   have h1 := MeasureTheory.integral_sub (integrable_ef N hN.le) (integrable_eP K N hN)
   have e : (fun t : ℝ => exp (-(N * t)) * (f t - P K t))
-      = fun t : ℝ => exp (-(N * t)) * f t - exp (-(N * t)) * P K t := by
-    funext t
-    ring
+      = fun t : ℝ => exp (-(N * t)) * f t - exp (-(N * t)) * P K t := by grind
   have h2 := remainder_bound K N hN
   rw [e, h1, int_P K N hN] at h2
   exact h2
@@ -443,15 +409,13 @@ theorem exp_shift (m : ℝ) (k : ℕ) (t : ℝ) :
   congr 1
   ring
 
-theorem int_exp_shift (m : ℝ) (hm : 0 ≤ m) (k : ℕ) (hk : 0 < k) :
+theorem int_exp_shift (m : ℝ) (hm : 0 ≤ m) (k : ℕ) (hk : 0 < k := by norm_num) :
     ∫ t in Set.Ioi (0 : ℝ), exp (-((8 * m + (k : ℝ)) * t)) = 1 / (8 * m + (k : ℝ)) := by
   have hpos : (0 : ℝ) < 8 * m + (k : ℝ) := by
     have : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
     linarith
   have h := integral_exp_mul_Ioi (a := -(8 * m + (k : ℝ))) (by linarith) 0
-  have e : ∀ t : ℝ, exp (-(8 * m + (k : ℝ)) * t) = exp (-((8 * m + (k : ℝ)) * t)) := by
-    intro t
-    rw [neg_mul]
+  have e : ∀ t : ℝ, exp (-(8 * m + (k : ℝ)) * t) = exp (-((8 * m + (k : ℝ)) * t)) := by grind
   simp only [e] at h
   rw [h, mul_zero, neg_zero, Real.exp_zero]
   field_simp
@@ -460,8 +424,8 @@ theorem T_diff (m : ℝ) (hm : 0 ≤ m) :
     (∫ t in Set.Ioi (0 : ℝ), exp (-((8 * m) * t)) * f t)
       - (∫ t in Set.Ioi (0 : ℝ), exp (-((8 * (m + 1)) * t)) * f t)
     = 1 / (8 * m + 1) + 1 / (8 * m + 3) - 1 / (8 * m + 5) - 1 / (8 * m + 7) := by
-  have i1 := integrable_ef (8 * m) (by linarith)
-  have i2 := integrable_ef (8 * (m + 1)) (by linarith)
+  have i1 := integrable_ef (8 * m)
+  have i2 := integrable_ef (8 * (m + 1))
   rw [← MeasureTheory.integral_sub i1 i2]
   have e : ∀ t : ℝ, exp (-((8 * m) * t)) * f t - exp (-((8 * (m + 1)) * t)) * f t
       = exp (-((8 * m + ((1 : ℕ) : ℝ)) * t)) + exp (-((8 * m + ((3 : ℕ) : ℝ)) * t))
@@ -482,16 +446,16 @@ theorem T_diff (m : ℝ) (hm : 0 ≤ m) :
   simp only [e]
   have j1 : MeasureTheory.IntegrableOn
       (fun t : ℝ => exp (-((8 * m + ((1 : ℕ) : ℝ)) * t))) (Set.Ioi 0) :=
-    integrable_exp _ (by push_cast; linarith)
+    integrable_exp _
   have j3 : MeasureTheory.IntegrableOn
       (fun t : ℝ => exp (-((8 * m + ((3 : ℕ) : ℝ)) * t))) (Set.Ioi 0) :=
-    integrable_exp _ (by push_cast; linarith)
+    integrable_exp _
   have j5 : MeasureTheory.IntegrableOn
       (fun t : ℝ => exp (-((8 * m + ((5 : ℕ) : ℝ)) * t))) (Set.Ioi 0) :=
-    integrable_exp _ (by push_cast; linarith)
+    integrable_exp _
   have j7 : MeasureTheory.IntegrableOn
       (fun t : ℝ => exp (-((8 * m + ((7 : ℕ) : ℝ)) * t))) (Set.Ioi 0) :=
-    integrable_exp _ (by push_cast; linarith)
+    integrable_exp _
   have j13 : MeasureTheory.IntegrableOn
       (fun t : ℝ => exp (-((8 * m + ((1 : ℕ) : ℝ)) * t)) + exp (-((8 * m + ((3 : ℕ) : ℝ)) * t)))
       (Set.Ioi 0) := j1.add j3
@@ -500,8 +464,8 @@ theorem T_diff (m : ℝ) (hm : 0 ≤ m) :
         - exp (-((8 * m + ((5 : ℕ) : ℝ)) * t))) (Set.Ioi 0) := j13.sub j5
   rw [MeasureTheory.integral_sub j135 j7,
     MeasureTheory.integral_sub j13 j5, MeasureTheory.integral_add j1 j3,
-    int_exp_shift m hm 1 (by norm_num), int_exp_shift m hm 3 (by norm_num),
-    int_exp_shift m hm 5 (by norm_num), int_exp_shift m hm 7 (by norm_num)]
+    int_exp_shift m hm 1, int_exp_shift m hm 3,
+    int_exp_shift m hm 5, int_exp_shift m hm 7]
   push_cast
   ring
 
@@ -517,12 +481,8 @@ theorem S_step (m : ℕ) :
   have d2 : (4 * m + 1 + 1) / 2 = 2 * m + 1 := by omega
   have d3 : (4 * m + 1 + 1 + 1) / 2 = 2 * m + 1 := by omega
   rw [d0, d1, d2, d3]
-  have p0 : (-1 : ℝ) ^ (2 * m) = 1 := by
-    rw [pow_mul]
-    norm_num
-  have p1 : (-1 : ℝ) ^ (2 * m + 1) = -1 := by
-    rw [pow_succ, p0]
-    norm_num
+  have p0 : (-1 : ℝ) ^ (2 * m) = 1 := by simp_all
+  have p1 : (-1 : ℝ) ^ (2 * m + 1) = -1 := by grind
   rw [p0, p1]
   push_cast
   ring
@@ -533,9 +493,7 @@ theorem T_eq (m : ℕ) :
       = π / (2 * sqrt 2) - OMA.S_oeis_a093954.S (4 * m) := by
   induction m with
   | zero =>
-    have e : ∀ t : ℝ, exp (-((8 * ((0 : ℕ) : ℝ)) * t)) * f t = f t := by
-      intro t
-      simp
+    have e : ∀ t : ℝ, exp (-((8 * ((0 : ℕ) : ℝ)) * t)) * f t = f t := by simp_all
     simp only [e]
     rw [int_f]
     unfold OMA.S_oeis_a093954.S
@@ -563,13 +521,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a093954.main := by
           (-1 : ℝ) ^ j * (OMA.S_oeis_a093954.E j : ℝ) / (2 * (4 * m : ℝ)) ^ (2 * j + 1)
       = (∫ t in Set.Ioi (0 : ℝ), Real.exp (-((8 * (m : ℝ)) * t)) * A093954.f t)
         - ∑ j ∈ Finset.range K,
-            (-1 : ℝ) ^ j * (OMA.S_oeis_a093954.E j : ℝ) / (8 * (m : ℝ)) ^ (2 * j + 1) := by
-    rw [hT]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro j _
-    congr 2
-    ring
+            (-1 : ℝ) ^ j * (OMA.S_oeis_a093954.E j : ℝ) / (8 * (m : ℝ)) ^ (2 * j + 1) := by grind
   rw [e1, Real.norm_eq_abs, Real.norm_eq_abs]
   refine le_trans hexp ?_
   have hmpos : (0 : ℝ) < (m : ℝ) := by linarith
