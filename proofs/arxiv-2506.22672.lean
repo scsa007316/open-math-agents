@@ -14,7 +14,7 @@ lemma lsq (a b : V) (m n : ℝ) :
     real_inner_comm a b]
   ring
 
-lemma ls_of (a b : V) (m n : ℝ) {v : V} (h : v = m • a + n • b) :
+lemma ls_of (a b : V) (m n : ℝ) {v : V} (h : v = m • a + n • b := by module) :
     lengthSquared v = m ^ 2 * ⟪a, a⟫_ℝ + n ^ 2 * ⟪b, b⟫_ℝ + 2 * m * n * ⟪a, b⟫_ℝ := by
   rw [h, lsq]
 
@@ -59,35 +59,35 @@ lemma key (F : Flag (V := V)) (hQ : QuasiKahler F) (hG : GriffithsSemipositive F
   have h2 : a - -(a + b) ∈ F.roots := by
     refine g ha hc ?_ ?_
     · rw [show a + -(a + b) = -b by abel]; exact F.roots_neg b (hR b hb)
-    · rw [show a + -(a + b) = -b by abel, map_neg]; exact neg_ne_zero.2 (hW b hb)
+    · grind
   have h3 : b - -(a + b) ∈ F.roots := by
     refine g hb hc ?_ ?_
     · rw [show b + -(a + b) = -a by abel]; exact F.roots_neg a (hR a ha)
-    · rw [show b + -(a + b) = -a by abel, map_neg]; exact neg_ne_zero.2 (hW a ha)
+    · grind
   have e1 := F.root_bounds _ (hR a ha)
-  rw [ls_of a b 1 0 (by module)] at e1
+  rw [ls_of a b 1 0] at e1
   have e2 := F.root_bounds _ (hR b hb)
-  rw [ls_of a b 0 1 (by module)] at e2
+  rw [ls_of a b 0 1] at e2
   have e3 := F.root_bounds _ hab
-  rw [ls_of a b 1 1 (by module)] at e3
+  rw [ls_of a b 1 1] at e3
   have e4 := F.root_bounds _ h1
-  rw [ls_of a b 1 (-1) (by module)] at e4
+  rw [ls_of a b 1 (-1)] at e4
   have e5 := F.root_bounds _ h2
-  rw [ls_of a b 2 1 (by module)] at e5
+  rw [ls_of a b 2 1] at e5
   have e6 := F.root_bounds _ h3
-  rw [ls_of a b 1 2 (by module)] at e6
+  rw [ls_of a b 1 2] at e6
   have hw1 : F.centralWeight (a - b) = 0 := by
     by_contra hne
     rcases F.orientation _ h1 hne with hp | hp
     · have h := g hb hp (by rw [show b + (a - b) = a by abel]; exact hR a ha)
         (by rw [show b + (a - b) = a by abel]; exact hW a ha)
       have e := F.root_bounds _ h
-      rw [ls_of a b (-1) 2 (by module)] at e
+      rw [ls_of a b (-1) 2] at e
       nlinarith
     · have h := g ha hp (by rw [show a + -(a - b) = b by abel]; exact hR b hb)
         (by rw [show a + -(a - b) = b by abel]; exact hW b hb)
       have e := F.root_bounds _ h
-      rw [ls_of a b 2 (-1) (by module)] at e
+      rw [ls_of a b 2 (-1)] at e
       nlinarith
   have hw2 : F.centralWeight (a - -(a + b)) = 0 := by
     by_contra hne
@@ -95,12 +95,12 @@ lemma key (F : Flag (V := V)) (hQ : QuasiKahler F) (hG : GriffithsSemipositive F
     · have h := g hc hp (by rw [show -(a + b) + (a - -(a + b)) = a by abel]; exact hR a ha)
         (by rw [show -(a + b) + (a - -(a + b)) = a by abel]; exact hW a ha)
       have e := F.root_bounds _ h
-      rw [ls_of a b (-3) (-2) (by module)] at e
+      rw [ls_of a b (-3) (-2)] at e
       nlinarith
     · have h := g ha hp (by rw [show a + -(a - -(a + b)) = -(a + b) by abel]; exact hR _ hc)
         (by rw [show a + -(a - -(a + b)) = -(a + b) by abel]; exact hW _ hc)
       have e := F.root_bounds _ h
-      rw [ls_of a b 3 1 (by module)] at e
+      rw [ls_of a b 3 1] at e
       nlinarith
   have hwa := hW a ha
   rw [map_sub, map_neg, map_add] at hw2

@@ -5,7 +5,7 @@ namespace OMA.P_oeis_a364180
 
 open Nat
 
-lemma hdiv (C X D q : ℕ) (h : C * D = 140) : C * X / q = 140 * X / q / D := by
+lemma hdiv (C X D q : ℕ) (h : C * D = 140 := by norm_num) : C * X / q = 140 * X / q / D := by
   rw [Nat.div_div_eq_div_mul, show 140 * X = C * X * D by rw [← h]; ring,
     Nat.mul_div_mul_right _ _ (by cases D <;> simp_all [h])]
 
@@ -20,10 +20,10 @@ lemma split140 (X q : ℕ) : ∃ t r, r < 140 ∧ 140 * X / q = 140 * t + r := b
 lemma floor_even (m q : ℕ) :
     10 * m / q + 7 * m / q + 4 * m / q ≤ 20 * m / q + m / q := by
   have h1 := hdiv1 m q
-  have h4 := hdiv 4 m 35 q (by norm_num)
-  have h7 := hdiv 7 m 20 q (by norm_num)
-  have h10 := hdiv 10 m 14 q (by norm_num)
-  have h20 := hdiv 20 m 7 q (by norm_num)
+  have h4 := hdiv 4 m 35 q
+  have h7 := hdiv 7 m 20 q
+  have h10 := hdiv 10 m 14 q
+  have h20 := hdiv 20 m 7 q
   rw [h1, h4, h7, h10, h20]
   obtain ⟨t, r, hr, hj⟩ := split140 m q
   rw [hj]
@@ -32,12 +32,12 @@ lemma floor_even (m q : ℕ) :
 lemma floor_gen (N Q : ℕ) :
     N / Q + 10 * N / Q + 14 * N / Q + 4 * N / Q ≤ 20 * N / Q + 2 * N / Q + 7 * N / Q := by
   have h1 := hdiv1 N Q
-  have h2 := hdiv 2 N 70 Q (by norm_num)
-  have h4 := hdiv 4 N 35 Q (by norm_num)
-  have h7 := hdiv 7 N 20 Q (by norm_num)
-  have h10 := hdiv 10 N 14 Q (by norm_num)
-  have h14 := hdiv 14 N 10 Q (by norm_num)
-  have h20 := hdiv 20 N 7 Q (by norm_num)
+  have h2 := hdiv 2 N 70 Q
+  have h4 := hdiv 4 N 35 Q
+  have h7 := hdiv 7 N 20 Q
+  have h10 := hdiv 10 N 14 Q
+  have h14 := hdiv 14 N 10 Q
+  have h20 := hdiv 20 N 7 Q
   rw [h1, h2, h4, h7, h10, h14, h20]
   obtain ⟨t, r, hr, hj⟩ := split140 N Q
   rw [hj]
@@ -59,8 +59,7 @@ lemma fact_val (p n B : ℕ) (hp : p.Prime) (h : n < B) :
   exact padicValNat_factorial (lt_of_le_of_lt (Nat.log_le_self _ _) h)
 
 lemma fmul (a b p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
-    (a * b).factorization p = a.factorization p + b.factorization p := by
-  rw [Nat.factorization_mul ha hb]; rfl
+    (a * b).factorization p = a.factorization p + b.factorization p := by simp_all
 
 lemma dvd_even (m : ℕ) :
     (10 * m)! * (7 * m)! * (4 * m)! ∣ (20 * m)! * (m)! := by
@@ -70,7 +69,7 @@ lemma dvd_even (m : ℕ) :
   · simp (disch := positivity) only [fmul]
     simp (disch := omega) only [fact_val p _ (20 * m + 1) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_even m (p ^ i))
-  · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
+  · simp_all
 
 lemma dvd_odd (k : ℕ) :
     (k)! * (10 * k + 5)! * (14 * k + 7)! * (4 * k + 2)! ∣ (20 * k + 10)! * (2 * k + 1)! * (7 * k + 3)! := by
@@ -80,7 +79,7 @@ lemma dvd_odd (k : ℕ) :
   · simp (disch := positivity) only [fmul]
     simp (disch := omega) only [fact_val p _ (20 * k + 11) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_odd k (p ^ i))
-  · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
+  · simp_all
 
 lemma odd_fact (j : ℕ) : (2 * j + 1)! = (2 * j + 1)‼ * (2 ^ j * j !) := by
   rw [Nat.factorial_eq_mul_doubleFactorial, Nat.doubleFactorial_two_mul]
@@ -106,16 +105,11 @@ lemma a_odd (k : ℕ) : ∃ z : ℤ, OMA.S_oeis_a364180.a (2 * k + 1) = (z : ℝ
   obtain ⟨c, hc⟩ := dvd_odd k
   refine ⟨(2 ^ (12 * k + 6) * c : ℕ), ?_⟩
   unfold OMA.S_oeis_a364180.a
-  have e0 : (10 * ((2 * k + 1 : ℕ) : ℝ) + 1) = ((20 * k + 10 : ℕ) : ℝ) + 1 := by
-    push_cast; ring
-  have e1 : (((2 * k + 1 : ℕ) : ℝ) / 2 + 1) = ((k : ℕ) : ℝ) + 1 + 1 / 2 := by
-    push_cast; ring
-  have e2 : (5 * ((2 * k + 1 : ℕ) : ℝ) + 1) = ((10 * k + 5 : ℕ) : ℝ) + 1 := by
-    push_cast; ring
-  have e3 : (7 * ((2 * k + 1 : ℕ) : ℝ) / 2 + 1) = ((7 * k + 3 : ℕ) : ℝ) + 1 + 1 / 2 := by
-    push_cast; ring
-  have e4 : (2 * ((2 * k + 1 : ℕ) : ℝ) + 1) = ((4 * k + 2 : ℕ) : ℝ) + 1 := by
-    push_cast; ring
+  have e0 : (10 * ((2 * k + 1 : ℕ) : ℝ) + 1) = ((20 * k + 10 : ℕ) : ℝ) + 1 := by grind
+  have e1 : (((2 * k + 1 : ℕ) : ℝ) / 2 + 1) = ((k : ℕ) : ℝ) + 1 + 1 / 2 := by grind
+  have e2 : (5 * ((2 * k + 1 : ℕ) : ℝ) + 1) = ((10 * k + 5 : ℕ) : ℝ) + 1 := by grind
+  have e3 : (7 * ((2 * k + 1 : ℕ) : ℝ) / 2 + 1) = ((7 * k + 3 : ℕ) : ℝ) + 1 + 1 / 2 := by grind
+  have e4 : (2 * ((2 * k + 1 : ℕ) : ℝ) + 1) = ((4 * k + 2 : ℕ) : ℝ) + 1 := by grind
   rw [e0, e1, e2, e3, e4, Real.Gamma_nat_add_one_add_half, Real.Gamma_nat_add_one_add_half]
   simp only [Real.Gamma_nat_eq_factorial]
   have d1 : ((2 * (k) + 1 : ℕ)‼ : ℝ) =

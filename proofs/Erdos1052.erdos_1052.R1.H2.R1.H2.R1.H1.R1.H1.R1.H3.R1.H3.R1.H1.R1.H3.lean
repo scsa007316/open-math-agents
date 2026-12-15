@@ -1,9 +1,13 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1_H1_R1
+set_option maxHeartbeats 12000000 in
+section
+set_option maxRecDepth 16000 in
+section
 
 -- Derived from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.H3.R1.H1:
 -- only the shared header and the slice proving case 3 are copied; the step is that case.
 
-/-! Completes the odd-exponent minimum case of PR #41991. The proof excludes every possible minimum using the unitary product and ordinary-prime successor inequalities. The finite descent and collision lemma of @Pixelstorm44 are used in the lower-prime part. -/
+/-! Completes the odd-exponent minimum case of PR #41991. The proof excludes every possible minimum using the unitary product and ordinary-prime successor inequalities. The finite descent and collision lemma of  are used in the lower-prime part. -/
 
 /-
 # The three remaining least odd repeated primes in the thick 991 branch
@@ -40,8 +44,7 @@ def H3 : Prop :=
 
 end OMA.OddMinimumCompletion
 
-
-/- Solves the entire 8191 minimum case using the unitary balance and prime-leaf bounds. The finite descent argument comes from @Pixelstorm44 in PR #41991. -/
+/- Solves the entire 8191 minimum case using the unitary balance and prime-leaf bounds. The finite descent argument comes from  in PR #41991. -/
 
 /- Dyadic leaf products at the minimum 8191 and the exceptionally small seed 13313. -/
 namespace OMA.Minimum8191Leaves
@@ -61,8 +64,8 @@ theorem weight_le_raw (u : ℕ) : weight u ≤ raw u := by
   · subst u; norm_num [weight,raw]
   simp [weight,h,k]
 
-private theorem tail4 {u : ℕ} (large : 3≤16*u) (res : (16*u)%3≠0) (Q : Finset ℕ)
-    (hq : ∀q∈Q,(q+1)%3=2 ∧ ∃k,5≤k ∧ q+1=2^k*u) :
+private theorem tail4 {u : ℕ} (Q : Finset ℕ)
+    (hq : ∀q∈Q,(q+1)%3=2 ∧ ∃k,5≤k ∧ q+1=2^k*u) (large : 3≤16*u := by decide) (res : (16*u)%3≠0 := by decide) :
     ∏q∈Q,(((q:ℚ)+1)/((q:ℚ)-1)) ≤ 1+raw (16*u) := by
   apply fiber3 large res
   intro q h
@@ -71,7 +74,6 @@ private theorem tail4 {u : ℕ} (large : 3≤16*u) (res : (16*u)%3≠0) (Q : Fin
   calc q+1=2^((k-4)+4)*u := by rwa [show k-4+4=k by omega]
        _ = 2^(k-4)*(16*u) := by rw [pow_add]; ring
 
-set_option maxHeartbeats 1500000 in
 theorem fiber_bound {u : ℕ} (hu : 3≤u) (h3 : u%3≠0) (Q : Finset ℕ)
     (hQ : ∀q∈Q, q.Prime ∧ (q+1)%3=2 ∧ ∃k,1≤k ∧ q+1=2^k*u) :
     ∏q∈Q,(((q:ℚ)+1)/((q:ℚ)-1)) ≤ 1+weight u := by
@@ -79,7 +81,7 @@ theorem fiber_bound {u : ℕ} (hu : 3≤u) (h3 : u%3≠0) (Q : Finset ℕ)
   · subst u
     have comp : ∀k∈range 5, 1≤k → k≠1 →
         ∃d∈({3,7}:Finset ℕ), 1<d ∧ d<2^k*8191-1 ∧ d∣2^k*8191-1 := by decide +kernel
-    have tail := tail4 (u:=8191) (by decide) (by decide) (Q.erase 16381) (by
+    have tail := tail4 (u:=8191) (Q.erase 16381) (by
       intro q hm
       obtain ⟨off,mem⟩ := mem_erase.mp hm
       obtain ⟨pr,res,k,hk,eq⟩ := hQ q mem
@@ -99,7 +101,7 @@ theorem fiber_bound {u : ℕ} (hu : 3≤u) (h3 : u%3≠0) (Q : Finset ℕ)
   · subst u
     have comp : ∀k∈range 5, 1≤k →
         ∃d∈({3,11,53}:Finset ℕ), 1<d ∧ d<2^k*13313-1 ∧ d∣2^k*13313-1 := by decide +kernel
-    have tail := tail4 (u:=13313) (by decide) (by decide) Q (by
+    have tail := tail4 (u:=13313) Q (by
       intro q hm
       obtain ⟨pr,res,k,hk,eq⟩ := hQ q hm
       refine ⟨res,k,?_,eq⟩
@@ -118,13 +120,11 @@ open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
 
-set_option maxHeartbeats 1200000 in
 theorem weight_nonneg {u : ℕ} (h : 3≤u) : 0≤weight u := by
   have hx : (3:ℚ)≤u := by exact_mod_cast h
   unfold weight raw
   split_ifs <;> exact div_nonneg (by norm_num) (by linarith)
 
-set_option maxHeartbeats 1200000 in
 theorem mass {N : Finset ℕ} (pr : ∀z∈N,z.Prime ∧ 8191≤z) (geom : ∀z∈N,N.card+3≤z)
     (adm : (∏z∈N,(((z:ℚ)+1)/((z:ℚ)-2-(N.card:ℚ))))≤2101/2097)
     (member : 8191∈N) {s : ℕ} (seed : s∈N) (res : s%3=2) (gap : s = 13313 ∨ 17921 ≤ s)
@@ -150,9 +150,9 @@ theorem mass {N : Finset ℕ} (pr : ∀z∈N,z.Prime ∧ 8191≤z) (geom : ∀z�
     rcases mem_insert.mp hu with rfl|hu
     · exact ⟨one_ne_zero,fun _ rp h => (rp.not_dvd_one h).elim⟩
     rcases mem_insert.mp hu with rfl|hu
-    · exact ⟨by decide,safe 8191 member⟩
+    · grind
     rcases mem_insert.mp hu with rfl|hu
-    · exact ⟨(pr _ seed).1.ne_zero,safe _ seed⟩
+    · grind
     · exact ⟨(smooth u (sub u hu)).1,(smooth u (sub u hu)).2.2⟩)
   have znot : 8191∉insert s V := by simp [sd.symm,vz]
   have onenot : 1∉insert 8191 (insert s V) := by simp [sOne.symm,one]
@@ -162,10 +162,10 @@ theorem mass {N : Finset ℕ} (pr : ∀z∈N,z.Prime ∧ 8191≤z) (geom : ∀z�
   have subset : U⊆insert 8191 (insert s V) := by
     intro u hu
     by_cases ez : u=8191
-    · exact mem_insert.mpr (Or.inl ez)
+    · grind
     by_cases es : u=s
-    · exact mem_insert_of_mem (mem_insert.mpr (Or.inl es))
-    · exact mem_insert_of_mem (mem_insert_of_mem (mem_erase.mpr ⟨es,mem_erase.mpr ⟨ez,hu⟩⟩))
+    · grind
+    · grind
   have total := sum_le_sum_of_subset_of_nonneg (f:=weight) subset (fun u hu _ => by
     apply weight_nonneg
     rcases mem_insert.mp hu with rfl|hu
@@ -249,8 +249,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C9
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C16
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 1500000 in
 theorem actual_leaves {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ z) (D : ℚ) (hD1 : D < 1)
     (hD : ∀ U : Finset ℕ, (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) →
       ∑ u ∈ U, weight u ≤ D)
@@ -305,8 +303,6 @@ theorem actual_leaves {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ z
   have hcmp : (1 : ℚ) - D ≤ 1 - ∑ u ∈ U, weight u := by linarith
   nlinarith [mul_le_mul_of_nonneg_right hcmp hP0]
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 1500000 in
 theorem masterU {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
@@ -362,7 +358,7 @@ theorem masterU {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
     obtain ⟨hqP, hgq⟩ := Finset.mem_filter.mp hq
     by_cases h : g q = 1
     · exact (hg q).2.1 h
-    · exact absurd (hgP q hqP h) hgq
+    · grind
   have hLP : ∀ q ∈ P.filter (fun q => g q ∉ P), q ∈ P := fun q hq => (Finset.mem_filter.mp hq).1
   have hsplit := Finset.prod_filter_mul_prod_filter_not (P.filter (fun q => g q ∉ P))
     (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1) β
@@ -472,8 +468,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1.Erdos1052C17
 private def token (j : ℕ) : ℕ :=
   ([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,106,10,122,37,77,14,10,202,89,23,95,10,14,0,107,55,10,62,119,14,125,10,82,34,26,0,10,22,149,0,155,10,74,14,167,94,10,26,22,91,14,10,46,38,302,25,10,14,62,22,26,10,221,106,14,118,10,34,239,121,22,10,38,26,134,46,10,158,14,74,275,10,281,0][j]?).getD 0
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 12000000 in
 private theorem table : ∀ j : Fin 95, let w := 384*(j:ℕ)+257
     let c := token j
     8191≤w → w<36353 →
@@ -485,7 +479,7 @@ theorem small_three {a w : ℕ} (wp : w.Prime) (lo : 8191≤w)
     (three : w%3=2) (dyad : 128∣a) (seed : w∣2^a+1) :
     w=13313 ∨ w=17921 ∨ w=19457 ∨ 36353≤w := by
   by_cases far : 36353≤w
-  · exact Or.inr (Or.inr (Or.inr far))
+  · grind
   have h128 := mod128 wp (by omega) (dvd_trans (by decide : 64∣128) dyad) seed
   have eq : 384*(w/384)+257=w := by omega
   let j : Fin 95 := ⟨w/384, by omega⟩
@@ -494,8 +488,8 @@ theorem small_three {a w : ℕ} (wp : w.Prime) (lo : 8191≤w)
   simp only [eq] at row
   rcases row lo (by omega) with h | h | h | ⟨gt,lt,fac⟩ | ⟨odd,period⟩
   · exact Or.inl h
-  · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr (Or.inl h))
+  · grind
+  · grind
   · rcases wp.eq_one_or_self_of_dvd _ fac with one|self <;> omega
   · exact (no_div (by omega) (Nat.odd_iff.mpr odd) period dyad seed).elim
 
@@ -555,8 +549,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C9
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C16
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 1500000 in
 def Weights (N P : Finset ℕ) (D : ℚ) : Prop :=
   ∃ β : ℕ → ℚ,
     (∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1)) ∧
@@ -567,8 +559,6 @@ def Weights (N P : Finset ℕ) (D : ℚ) : Prop :=
     1048577 / 1048576 * (β 3 * β 7 * β 31 * β 127) *
       (β 8191 * (32768 / 32767)) * ((1 + 1 / (2097 * 2100)) * (1 / (1-D))) < 2
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 1500000 in
 theorem weights_in {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧ p≠2)
     (large : ∀z∈N,z.Prime ∧ 8191≤z)
     (hK : ∀c : ℕ,c.Prime → c∣K → c∈N)
@@ -632,11 +622,11 @@ theorem weights_in {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧ 
     by_cases e7927 : p = 7927
     · subst e7927; rw [b7927]; norm_num
     by_cases e8191 : p = 8191
-    · subst e8191; exact (no8191 hp).elim
+    · grind
     by_cases e16381 : p = 16381
     · subst e16381; rw [b16381]; norm_num
     by_cases e127 : p = 127
-    · subst e127; exact absurd hp h127
+    · grind
     rw [bd p e3 e5 e19 e7 e223 e1783 e31 e991 e7927 e8191 e16381 e127]; exact ⟨one_add_le_B (hP p hp).1.two_le, le_refl _⟩
   -- every odd prime factor of p + 1 that is not in N is at least c, and the ones in N are ≥ 2100
   have hmin2100 : ∀ p ∈ P, ∀ c : ℕ, 2100 ≤ c →
@@ -690,23 +680,19 @@ theorem weights_in {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧ 
       rw [b7927]
       exact step_ge (t := 1014655) (by norm_num) hge (hB p hp).2 (by norm_num)
     by_cases e8191 : c = 8191
-    · subst e8191; exact (no8191 hc).elim
+    · grind
     by_cases e16381 : c = 16381
     · subst e16381
       have hge : 1048383 ≤ p := T16381z (hP p hp).1 hd (hmin2100 p hp 16381 (by norm_num) hmin)
       rw [b16381]
       exact step_ge (t := 1048383) (by norm_num) hge (hB p hp).2 (by norm_num)
     by_cases e127 : c = 127
-    · subst e127
-      exact absurd hc h127
+    · grind
     exact absurd (bd c e3 e5 e19 e7 e223 e1783 e31 e991 e7927 e8191 e16381 e127) hne
-  · rw [b3, b7, b31, b127]; norm_num
+  · grind
   · rw [b8191]
   · rw [b3, b7, b31, b127, b8191]; norm_num
 
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 1500000 in
 theorem weights_out {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧ p≠2)
     (large : ∀z∈N,z.Prime ∧ 8191≤z)
     (hK : ∀c : ℕ,c.Prime → c∣K → c∈N)
@@ -766,11 +752,11 @@ theorem weights_out {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧
     by_cases e991 : p = 991
     · subst e991; rw [b991]; norm_num
     by_cases e8191 : p = 8191
-    · subst e8191; exact (no8191 hp).elim
+    · grind
     by_cases e16381 : p = 16381
     · subst e16381; rw [b16381]; norm_num
     by_cases e127 : p = 127
-    · subst e127; exact absurd hp h127
+    · grind
     rw [bd p e3 e5 e19 e7 e223 e1783 e31 e991 e8191 e16381 e127]; exact ⟨one_add_le_B (hP p hp).1.two_le, le_refl _⟩
   -- every odd prime factor of p + 1 that is not in N is at least c, and the ones in N are ≥ 2100
   have hmin2100 : ∀ p ∈ P, ∀ c : ℕ, 2100 ≤ c →
@@ -822,25 +808,23 @@ theorem weights_out {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧
       rw [b991]
       exact step_ge (t := 126847) (by norm_num) hge (hB p hp).2 (by norm_num)
     by_cases e8191 : c = 8191
-    · subst e8191; exact (no8191 hc).elim
+    · grind
     by_cases e16381 : c = 16381
     · subst e16381
       have hge : 1048383 ≤ p := T16381z (hP p hp).1 hd (hmin2100 p hp 16381 (by norm_num) hmin)
       rw [b16381]
       exact step_ge (t := 1048383) (by norm_num) hge (hB p hp).2 (by norm_num)
     by_cases e127 : c = 127
-    · subst e127
-      exact absurd hc h127
+    · grind
     exact absurd (bd c e3 e5 e19 e7 e223 e1783 e31 e991 e8191 e16381 e127) hne
-  · rw [b3, b7, b31, b127]; norm_num
+  · grind
   · rw [b8191]
   · rw [b3, b7, b31, b127, b8191]; norm_num
-
 
 end OMA.Minimum8191
 
 /- Physical connection to the least-odd-repeated-prime child of PR 41991.
-The two-component collision argument is the one used by @Pixelstorm44 in PR 41991. -/
+The two-component collision argument is the one used by  in PR 41991. -/
 namespace OMA.Minimum8191
 open Finset
 
@@ -849,8 +833,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem collision {n z p q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hz : z ∈ n.primeFactors) (hp : p ∈ n.primeFactors) (hne : z ≠ p)
     (he : n.factorization p = 1) (hq : q.Prime) (hq2 : q ≠ 2)
@@ -872,8 +854,6 @@ private theorem collision {n z p q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   have hcop : q.Coprime 2 := (Nat.coprime_primes hq Nat.prime_two).mpr hq2
   exact hqs ((hcop.pow_left 2).dvd_of_dvd_mul_left hdiv)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 800000 in
 private theorem local_sieve {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n) (zmem : z ∈ n.primeFactors) (zlo : 1899 ≤ z)
     (hbig : ∀ t ∈ S, 2622 ≤ t)
@@ -911,19 +891,13 @@ private theorem local_sieve {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnita
   · simp
   · simp
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem odd_parts : ∀ t ∈ ({19,991,1783,7927,8191,16381,37657,131071,228223} : Finset ℕ).powerset,
     (∏ q ∈ t, q) ≤ 250100 → (∏ q ∈ t, q) ∈ ({1,19,991,1783,7927,8191,16381,18829,33877,37657,131071,150613,155629,228223} : Finset ℕ) := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem next_primes : ∀ v ∈ ({1,19,991,1783,7927,8191,16381,18829,33877,37657,131071,150613,155629,228223} : Finset ℕ), ∀ j ∈ Finset.range 18,
     let p := 2^j*v-1
     1899 ≤ p → p < 250100 → p ∈ ({7927,8191,16381,37657,131071,228223} : Finset ℕ) ∨ ∃ d ∈ ({2,3,5,7,11,13,17,19,23,71,83,167,181,317} : Finset ℕ), 1 < d ∧ d < p ∧ d ∣ p := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem closed_step {p : ℕ} (hp : p.Prime) (hlo : 1899 ≤ p) (hhi : p < 250100)
     (hodd : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∣ p+1 → q ∈ ({19,991,1783,7927,8191,16381,37657,131071,228223} : Finset ℕ) ∧ ¬ q^2 ∣ p+1) :
     p ∈ ({7927,8191,16381,37657,131071,228223} : Finset ℕ) := by
@@ -961,8 +935,6 @@ private theorem closed_step {p : ℕ} (hp : p.Prime) (hlo : 1899 ≤ p) (hhi : p
   · rcases (Nat.dvd_prime hp).mp hd with h | h
     · exact (Nat.ne_of_gt h1 h).elim
     · exact (Nat.ne_of_lt h2 h).elim
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem descent {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n)
     (hbig : ∀ t ∈ S, 2622 ≤ t) (hmin : ∀ t ∈ S, z ≤ t) (hzb : z < 250100)
@@ -1005,27 +977,20 @@ private theorem descent {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPe
       have mem := ih q qlt hq hqn (Nat.le_of_not_gt small) (qlt.le.trans hpz) (one ▸ odd_one)
       exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem mem))
 
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem donor_options :
     ∀t∈({19,991,1783,7927}:Finset ℕ).powerset, 19∈t → (∏r∈t,r)≤311257 →
       (∏r∈t,r)∈({19,18829,33877,150613}:Finset ℕ) := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem donor_composite : ∀v∈({19,18829,33877,150613}:Finset ℕ), ∀k∈Finset.range 20,
     let p:=2^k*v-1
     1899≤p → p<311257 → p=37657 ∨ ∃t∈({2,3,5,7,11,13,71,167,317}:Finset ℕ), 1<t ∧ t<p ∧ t∣p := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 theorem donor19_options {p : ℕ} (pp : p.Prime) (pl : 1899≤p) (edge : 19∣p+1)
     (allowed : ∀r : ℕ,r.Prime → r≠2 → r<8191 → r∣p+1 →
       (r=19 ∨ r=991 ∨ r=1783 ∨ r=7927) ∧ ¬r^2∣p+1) : p=37657 ∨ 311257≤p := by
   by_cases short : p<311257
   swap
-  · exact Or.inr (Nat.le_of_not_gt short)
+  · grind
   apply Or.inl
   obtain ⟨k,v,vo,ke⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.succ_ne_zero p)
   change p+1=2^k*v at ke
@@ -1044,10 +1009,7 @@ theorem donor19_options {p : ℕ} (pp : p.Prime) (pl : 1899≤p) (edge : 19∣p+
   have valid (r : ℕ) (rp : r.Prime) (rd : r∣v) :=
     allowed r rp (fun e=>vo.not_two_dvd_nat (e ▸ rd))
       (rlow rp (fun e=>vo.not_two_dvd_nat (e ▸ rd)) (rd.trans vdiv)) (rd.trans vdiv)
-  have sub : v.primeFactors ⊆ ({19,991,1783,7927}:Finset ℕ) := by
-    intro r hr
-    obtain ⟨rp,rd,_⟩ := Nat.mem_primeFactors.mp hr
-    simpa only [mem_insert,mem_singleton] using (valid r rp rd).1
+  have sub : v.primeFactors ⊆ ({19,991,1783,7927}:Finset ℕ) := by grind
   have square : Squarefree v := Nat.squarefree_iff_prime_squarefree.mpr (by
     intro r rp sq
     have rd := (dvd_mul_right r r).trans sq
@@ -1076,13 +1038,9 @@ theorem donor19_options {p : ℕ} (pp : p.Prime) (pl : 1899≤p) (edge : 19∣p+
   rcases h pl short with good | ⟨t,_,one,lt,div⟩
   · exact good
   · rcases (Nat.dvd_prime pp).mp div with e|e
-    · exact (Nat.ne_of_gt one e).elim
-    · exact (Nat.ne_of_lt lt e).elim
+    · grind
+    · grind
 
-
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 theorem ordinary_weights {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (geom : ∀p∈S,S.card+3≤p)
     (adm : (∏p∈S,(((p:ℚ)+1)/((p:ℚ)-2-(S.card:ℚ))))≤2101/2097)
@@ -1123,11 +1081,7 @@ theorem ordinary_weights {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPer
   have t31 := fixed 31 991 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h991 (by decide)
   have t223 := fixed 223 1783 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h1783 (by decide)
   have no8191 : 8191∉P := fun h => ((mem 8191).mp h).2.2.2 zm
-  have h127 : 127∉P := by
-    intro mem127
-    have opts := small 127 (pr 127 mem127).1 ((mem 127).mp mem127).2.2.1 (by decide)
-    clear * - opts
-    omega
+  have h127 : 127∉P := by grind
   have down := descent (z:=8191) hn hS (fun x hx => (by decide : 2622≤8191).trans (lo x hx)) lo
     (by decide) small h5 h19 h223 h991 h1783
   have donors (p : ℕ) (hp : p∈P) (d : 19∣p+1) : p=37657 ∨ 311257≤p := by
@@ -1143,18 +1097,18 @@ theorem ordinary_weights {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPer
     by_cases tiny : r<1899
     · rcases small r rp rn tiny with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · exact (r2 rfl).elim
-      · have eq := t3 p hp rd; rw [eq] at d; norm_num at d
-      · have eq := t5 p hp rd; rw [eq] at d; norm_num at d
-      · have eq := t7 p hp rd; rw [eq] at d; norm_num at d
+      · grind
+      · grind
+      · grind
       · exact Or.inl rfl
-      · have eq := t31 p hp rd; rw [eq] at d; norm_num at d
-      · have eq := t223 p hp rd; rw [eq] at d; norm_num at d
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inr (Or.inr (Or.inl rfl))
+      · grind
+      · grind
+      · grind
+      · grind
     · have opts := down r rp rn (Nat.le_of_not_gt tiny) rl.le (simple r rin ▸ odd_one)
       simp only [mem_insert,mem_singleton] at opts
       rcases opts with rfl|rfl|rfl|rfl|rfl|rfl
-      · exact Or.inr (Or.inr (Or.inr rfl))
+      · grind
       all_goals clear * - rl; omega
   refine ⟨K,K',P,pr,pK,upper,E,t3,donors,?_⟩
   by_cases inc : 7927∈P
@@ -1163,14 +1117,13 @@ theorem ordinary_weights {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPer
     apply weights_in pr large pK E t3 t5 t7 t31 t223 h127 no8191 _ only
     intro p hp d
     rcases donors p hp d with rfl|bound
-    · have bad := only 37657 hp (by decide)
-      exact (by decide : (37657:ℕ)≠7927) bad |>.elim
+    · grind
     · exact bound
   · apply weights_out pr large pK E t3 t5 t7 t31 t223 h127 no8191 _ inc
     intro p hp d
     rcases donors p hp d with rfl|bound
     · exact le_rfl
-    · exact (by decide : 37657≤311257).trans bound
+    · grind
 
 end OMA.Minimum8191
 

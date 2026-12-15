@@ -4,7 +4,7 @@ import Mathlib
 namespace OMA.P210781
 
 lemma aux (R ε a b x y : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b) (hx : 0 ≤ x)
-    (hy : 0 ≤ y) (hR : x ^ 2 + y ^ 2 ≤ R ^ 2) (hd : (x * b - y * a) ^ 2 ≤ ε ^ 2 * (a ^ 2 + b ^ 2)) :
+    (hy : 0 ≤ y) (hd : (x * b - y * a) ^ 2 ≤ ε ^ 2 * (a ^ 2 + b ^ 2) := by nlinarith) (hR : x ^ 2 + y ^ 2 ≤ R ^ 2 := by linarith) :
     ∃ t : ℝ, 0 ≤ t ∧ (t * a) ^ 2 + (t * b) ^ 2 ≤ R ^ 2 ∧
       (x - t * a) ^ 2 + (y - t * b) ^ 2 ≤ ε ^ 2 := by
   have hD : 0 < a ^ 2 + b ^ 2 := by
@@ -17,9 +17,7 @@ lemma aux (R ε a b x y : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b) (
   have hS0 : 0 ≤ S := by positivity
   refine ⟨S / D, by positivity, ?_, ?_⟩
   · have ht : S / D * D = S := div_mul_cancel₀ S hD.ne'
-    have e : (S / D * a) ^ 2 + (S / D * b) ^ 2 = S / D * S := by
-      have : (S / D * a) ^ 2 + (S / D * b) ^ 2 = S / D * (S / D * D) := by rw [hDdef]; ring
-      rw [this, ht]
+    have e : (S / D * a) ^ 2 + (S / D * b) ^ 2 = S / D * S := by grind
     rw [e]
     have : S / D * S * D ≤ R ^ 2 * D := by
       rw [mul_comm (S / D) S, mul_assoc, ht]
@@ -29,16 +27,12 @@ lemma aux (R ε a b x y : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b) (
     exact le_of_mul_le_mul_right this hD
   · have ht : S / D * D = S := div_mul_cancel₀ S hD.ne'
     have e : (x - S / D * a) ^ 2 + (y - S / D * b) ^ 2 = x ^ 2 + y ^ 2 - S / D * S := by
-      have h2 : (S / D * a) ^ 2 + (S / D * b) ^ 2 = S / D * S := by
-        have : (S / D * a) ^ 2 + (S / D * b) ^ 2 = S / D * (S / D * D) := by rw [hDdef]; ring
-        rw [this, ht]
+      have h2 : (S / D * a) ^ 2 + (S / D * b) ^ 2 = S / D * S := by grind
       have h3 : x * (S / D * a) + y * (S / D * b) = S / D * S := by rw [hS]; ring
       nlinarith [h2, h3]
     rw [e]
     have : (x ^ 2 + y ^ 2 - S / D * S) * D ≤ ε ^ 2 * D := by
-      have : (x ^ 2 + y ^ 2 - S / D * S) * D = (x * b - y * a) ^ 2 := by
-        have : S / D * S * D = S * S := by rw [mul_comm (S / D) S, mul_assoc, ht]
-        rw [sub_mul, this, hS, hDdef]; ring
+      have : (x ^ 2 + y ^ 2 - S / D * S) * D = (x * b - y * a) ^ 2 := by grind
       rw [this]; linarith
     exact le_of_mul_le_mul_right this hD
 
@@ -111,29 +105,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_210781.main := by
       · refine ⟨3, 2, Nat.prime_three, Nat.prime_two, Or.inl (by norm_num), ?_, ?_⟩
         · rw [e3, e2]; linarith
         · rw [e3, e2]
-          exact aux R ε a b 1 0 ha hb hab (by norm_num) le_rfl (by linarith)
-            (by nlinarith)
+          exact aux R ε a b 1 0 ha hb hab (by norm_num) le_rfl
       · refine ⟨2, 3, Nat.prime_two, Nat.prime_three, Or.inr (by norm_num), ?_, ?_⟩
         · rw [e3, e2]; linarith
         · rw [e3, e2]
-          exact aux R ε a b 0 1 ha hb hab le_rfl (by norm_num) (by linarith)
-            (by nlinarith)
+          exact aux R ε a b 0 1 ha hb hab le_rfl (by norm_num)
     · push Not at hR2
       by_cases h1 : 2 * b ≤ a
       · refine ⟨3, 2, Nat.prime_three, Nat.prime_two, Or.inl (by norm_num), ?_, ?_⟩
         · rw [e3, e2]; linarith
         · rw [e3, e2]
-          exact aux R ε a b 1 0 ha hb hab (by norm_num) le_rfl (by linarith)
-            (by nlinarith)
+          exact aux R ε a b 1 0 ha hb hab (by norm_num) le_rfl
       by_cases h2 : 2 * a ≤ b
       · refine ⟨2, 3, Nat.prime_two, Nat.prime_three, Or.inr (by norm_num), ?_, ?_⟩
         · rw [e3, e2]; linarith
         · rw [e3, e2]
-          exact aux R ε a b 0 1 ha hb hab le_rfl (by norm_num) (by linarith)
-            (by nlinarith)
+          exact aux R ε a b 0 1 ha hb hab le_rfl (by norm_num)
       push Not at h1 h2
       refine ⟨3, 3, Nat.prime_three, Nat.prime_three, Or.inl (by norm_num), ?_, ?_⟩
       · rw [e3]; linarith
       · rw [e3]
-        exact aux R ε a b 1 1 ha hb hab (by norm_num) (by norm_num) (by linarith)
-          (by nlinarith [mul_pos (sub_pos.mpr h1) (sub_pos.mpr h2)])
+        exact aux R ε a b 1 1 ha hb hab (by norm_num) (by norm_num) (by nlinarith [mul_pos (sub_pos.mpr h1) (sub_pos.mpr h2)])

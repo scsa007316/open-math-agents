@@ -3,7 +3,6 @@ import Mathlib
 
 section RedScope
 -- Reduction Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1 of step Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2
--- Credit: @bnb9001
 
 /-! # Erdős 827, one dense radius per vertex: fan four-cycles, parallelograms and hyperbolas
 
@@ -98,9 +97,7 @@ end RedScope
 
 namespace ChildH1
 -- Step Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1
--- Credit: @bnb9001
 -- Reused code: the count of n_five_le.R1.H3.R3 (vertex budget, shadow budget, ordered pairs), which
--- reuses @ivillar (#4882), @Genbox (#1550), Marcus Buffett (#4926) and @lettucrisp (#25886).
 
 /-! # The count with four-cycle components
 
@@ -140,8 +137,7 @@ lemma class_le_four (X : Finset α) (c : Finset α → ℝ)
       (Q.filter (fun u => u ∈ e)).card = 2 := by
     intro e he
     obtain ⟨eQ, e2⟩ := mem_powersetCard.mp (mem_filter.mp he).1
-    have : Q.filter (fun u => u ∈ e) = e := by
-      ext z; simp only [mem_filter]; exact ⟨fun h => h.2, fun h => ⟨eQ h, h⟩⟩
+    have : Q.filter (fun u => u ∈ e) = e := by grind
     rw [this, e2]
   have lhs : ∀ u ∈ Q, (((Q.powersetCard 2).filter (fun e => c (insert a e) = r)).filter
       (fun e => u ∈ e)).card ≤ 2 := by
@@ -149,11 +145,7 @@ lemma class_le_four (X : Finset α) (c : Finset α → ℝ)
     have uX : u ∈ X := erase_subset a X (QX hu)
     have au : a ≠ u := fun h => by rw [← h] at hu; exact notMem_erase a X (QX hu)
     have B2 : ({a, u} : Finset α).card = 2 := card_pair au
-    have BX : ({a, u} : Finset α) ⊆ X := by
-      intro x hx
-      rcases mem_insert.mp hx with rfl | hx
-      · exact ha
-      · rw [mem_singleton.mp hx]; exact uX
+    have BX : ({a, u} : Finset α) ⊆ X := by grind
     have fib := edge_fiber X {a, u} c r B2 (edges _ BX B2 r)
     refine le_trans (card_le_card_of_injOn (fun e => insert a e) ?_ ?_) fib
     · intro e he
@@ -162,12 +154,9 @@ lemma class_le_four (X : Finset α) (c : Finset α → ℝ)
       obtain ⟨eQ, e2⟩ := mem_powersetCard.mp he
       have ae : a ∉ e := fun h => notMem_erase a X (QX (eQ h))
       refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_powersetCard.mpr ⟨?_, ?_⟩, ?_⟩, col⟩
-      · exact insert_subset ha (eQ.trans (QX.trans (erase_subset a X)))
-      · rw [card_insert_of_notMem ae, e2]
-      · intro x hx
-        rcases mem_insert.mp hx with rfl | hx
-        · exact mem_insert_self _ _
-        · rw [mem_singleton.mp hx]; exact mem_insert_of_mem ue
+      · grind
+      · grind
+      · grind
     · intro e he e' he' h
       have ae : a ∉ e := fun k => notMem_erase a X
         (QX ((mem_powersetCard.mp (mem_filter.mp (mem_filter.mp he).1).1).1 k))
@@ -189,7 +178,7 @@ lemma big_le_four (X : Finset α) (c : Finset α → ℝ)
   have Q4 := (mem_powersetCard.mp hQ).2
   by_cases h : ((Q.powersetCard 2).filter (fun e => 4 ≤ ((Q.powersetCard 2).filter
       (fun e' => c (insert a e') = c (insert a e))).card)) = ∅
-  · rw [h, card_empty]; omega
+  · grind
   obtain ⟨e₀, he₀⟩ := nonempty_iff_ne_empty.mpr h
   obtain ⟨-, h4₀⟩ := mem_filter.mp he₀
   have sub : ((Q.powersetCard 2).filter (fun e => 4 ≤ ((Q.powersetCard 2).filter
@@ -200,11 +189,7 @@ lemma big_le_four (X : Finset α) (c : Finset α → ℝ)
     refine mem_filter.mpr ⟨heQ, ?_⟩
     by_contra hne
     have empty : ((Q.powersetCard 2).filter (fun e' => c (insert a e') = c (insert a e))) ∩
-        ((Q.powersetCard 2).filter (fun e' => c (insert a e') = c (insert a e₀))) = ∅ := by
-      ext x
-      simp only [mem_inter, mem_filter, notMem_empty, iff_false]
-      rintro ⟨⟨-, h1⟩, ⟨-, h2⟩⟩
-      exact hne (h1.symm.trans h2)
+        ((Q.powersetCard 2).filter (fun e' => c (insert a e') = c (insert a e₀))) = ∅ := by grind
     have u := card_union_add_card_inter
       ((Q.powersetCard 2).filter (fun e' => c (insert a e') = c (insert a e)))
       ((Q.powersetCard 2).filter (fun e' => c (insert a e') = c (insert a e₀)))
@@ -230,10 +215,7 @@ lemma recover {w q : Finset α} {a : α} (wq : w ∩ q = {a}) (aq : a ∈ q) :
       have : z ∈ w ∩ q := mem_inter.mpr ⟨zw, hz⟩
       rw [wq] at this
       exact mem_singleton.mp this
-  · rintro (rfl | ⟨⟨-, zw | zq⟩, nw⟩)
-    · exact aq
-    · exact absurd zw nw
-    · exact zq
+  · grind
 
 /-- Three distinct triangles of one colour never share an edge. -/
 lemma no_three (X : Finset α) (c : Finset α → ℝ)
@@ -244,21 +226,11 @@ lemma no_three (X : Finset α) (c : Finset α → ℝ)
     (c2 : c t₂ = c t₁) (c3 : c t₃ = c t₁) (n12 : t₁ ≠ t₂) (n13 : t₁ ≠ t₃) (n23 : t₂ ≠ t₃) :
     False := by
   have B2 : ({a, u} : Finset α).card = 2 := card_pair (Ne.symm ua)
-  have psub (t : Finset α) (at_ : a ∈ t) (ut : u ∈ t) : ({a, u} : Finset α) ⊆ t := by
-    intro z hz
-    rcases mem_insert.mp hz with rfl | hz
-    · exact at_
-    · rw [mem_singleton.mp hz]; exact ut
+  have psub (t : Finset α) (at_ : a ∈ t) (ut : u ∈ t) : ({a, u} : Finset α) ⊆ t := by grind
   have BX : ({a, u} : Finset α) ⊆ X := (psub t₁ a1 u1).trans (mem_powersetCard.mp h1).1
   have fib := edge_fiber X {a, u} c (c t₁) B2 (edges _ BX B2 _)
   have sub : ({t₁, t₂, t₃} : Finset (Finset α)) ⊆
-      ((X.powersetCard 3).filter (({a, u} : Finset α) ⊆ ·)).filter (fun T => c T = c t₁) := by
-    intro z hz
-    simp only [mem_insert, mem_singleton] at hz
-    rcases hz with rfl | rfl | rfl
-    · exact mem_filter.mpr ⟨mem_filter.mpr ⟨h1, psub _ a1 u1⟩, rfl⟩
-    · exact mem_filter.mpr ⟨mem_filter.mpr ⟨h2, psub _ a2 u2⟩, c2⟩
-    · exact mem_filter.mpr ⟨mem_filter.mpr ⟨h3, psub _ a3 u3⟩, c3⟩
+      ((X.powersetCard 3).filter (({a, u} : Finset α) ⊆ ·)).filter (fun T => c T = c t₁) := by grind
   have := card_le_card sub
   rw [card_eq_three.mpr ⟨_, _, _, n12, n13, n23, rfl⟩] at this
   omega
@@ -315,8 +287,8 @@ lemma two_middles (X : Finset α) (c : Finset α → ℝ)
     intro z hz
     rw [← e] at hz
     rcases mem_union.mp hz with hz | hz
-    · exact mem_union_left _ (mem_inter.mp hz).2
-    · exact mem_union_right _ (mem_inter.mp hz).2
+    · grind
+    · grind
   have hs := sub_union h hc hw.2.2.2.2 hq.2.2.2.2
   have hs' := sub_union h' hc' hw'.2.2.2.2 hq'.2.2.2.2
   have hh1 : ∀ u ∈ h, u ∈ h' → u = a := by
@@ -360,7 +332,7 @@ lemma two_middles (X : Finset α) (c : Finset α → ℝ)
     · intro z hz
       simp only [mem_insert, mem_singleton] at hz
       rcases hz with rfl | rfl | rfl <;> assumption
-    · rw [sc, card_eq_three.mpr ⟨p₁, p₂, p₃, n12, n13, n23, rfl⟩]
+    · grind
   have wE : w = {a, x, b} := tri3 w wc a x b aw xw bw (Ne.symm xa) (Ne.symm ba) xb
   have hE : h = {a, b, k} := tri3 h hc a b k ah bh kh (Ne.symm ba) (Ne.symm ka) bk
   have qE : q = {a, k, y} := tri3 q qc a k y aq kq yq (Ne.symm ka) (Ne.symm ya) (Ne.symm yk)
@@ -462,8 +434,7 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
   set G := ((X.powersetCard 3).filter (a ∈ ·)) with hG
   have G3 : ∀ g ∈ G, g ∈ X.powersetCard 3 ∧ a ∈ g := fun g hg => mem_filter.mp hg
   have Gcard : G.card = 630 := by
-    have e : G = (X.powersetCard 3).filter ({a} ⊆ ·) := by
-      rw [hG]; exact filter_congr (fun T _ => singleton_subset_iff.symm)
+    have e : G = (X.powersetCard 3).filter ({a} ⊆ ·) := by grind
     rw [e, card_filter_powersetCard_subset _ _ _ (singleton_subset_iff.mpr ha) (by simp), hX,
       card_singleton]; decide
   have Ale : ∀ g ∈ G, (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ≤ 2 := by
@@ -493,8 +464,7 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
       exact mem_filter.mpr ⟨mem_erase.mpr ⟨adj.2.2.1.symm, mem_filter.mpr ⟨hqG, adj.2.2.2.1.symm⟩⟩,
         adj.2.2.2.2⟩
     have hW : W g = ((N g).filter (fun q => ¬ (g ∩ q).card = 2)).filter
-        (fun q => ∃ h ∈ X.powersetCard 3, (a ∈ g ∧ a ∈ h ∧ g ≠ h ∧ c g = c h ∧ (g ∩ h).card = 2) ∧ (a ∈ q ∧ a ∈ h ∧ q ≠ h ∧ c q = c h ∧ (q ∩ h).card = 2)) := by
-      simp only [W, filter_filter]
+        (fun q => ∃ h ∈ X.powersetCard 3, (a ∈ g ∧ a ∈ h ∧ g ≠ h ∧ c g = c h ∧ (g ∩ h).card = 2) ∧ (a ∈ q ∧ a ∈ h ∧ q ≠ h ∧ c q = c h ∧ (q ∩ h).card = 2)) := by grind
     let other (Y : Finset α) := if p Y = g then q Y else p Y
     have key : ∀ Y ∈ Eg g, other Y ∈ X.powersetCard 3 ∧ c (other Y) = c g ∧
         g ∩ other Y = {a} ∧ g ∪ other Y = Y := by
@@ -736,14 +706,7 @@ lemma adj_lower4 (X : Finset α) (c : Finset α → ℝ) :
     2 * ((X.powersetCard 4).filter (fun Q => ¬ Set.InjOn c (Q.powersetCard 3 : Set (Finset α)))).card
       + 2 * ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)).card
       + 2 * (((X.powersetCard 4).filter (fun Q₀ => 6 ≤ ((((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x₁ => x₁.1 ∪ x₁.2 = Q₀)).card))).card ≤ (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).card := by
-  have maps : ∀ x ∈ ((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2)), x.1 ∪ x.2 ∈ X.powersetCard 4 := by
-    intro x hx
-    obtain ⟨hx, -, -, int⟩ := mem_filter.mp hx
-    obtain ⟨h1, h2⟩ := mem_product.mp hx
-    obtain ⟨s1, c1⟩ := mem_powersetCard.mp h1
-    obtain ⟨s2, c2⟩ := mem_powersetCard.mp h2
-    have u := card_union_add_card_inter x.1 x.2
-    exact mem_powersetCard.mpr ⟨union_subset s1 s2, by omega⟩
+  have maps : ∀ x ∈ ((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2)), x.1 ∪ x.2 ∈ X.powersetCard 4 := by grind
   rw [card_eq_sum_card_fiberwise maps, card_filter, card_filter, card_filter, mul_sum, mul_sum,
     mul_sum, ← sum_add_distrib, ← sum_add_distrib]
   apply sum_le_sum
@@ -761,10 +724,10 @@ lemma adj_lower4 (X : Finset α) (c : Finset α → ℝ) :
       mem_powersetCard.mpr ⟨s2.trans qx, c2⟩⟩, ne, col, int⟩, un⟩
   have fpc := card_le_card fp
   by_cases six : 6 ≤ ((((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x => x.1 ∪ x.2 = Q)).card
-  · rw [if_pos six]; split_ifs <;> omega
+  · grind
   · rw [if_neg six]
     by_cases hM : 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card
-    · rw [if_pos hM]; split_ifs <;> omega
+    · grind
     rw [if_neg hM]
     by_cases bad : ¬ Set.InjOn c (Q.powersetCard 3 : Set (Finset α))
     · rw [if_pos bad]
@@ -776,19 +739,12 @@ lemma adj_lower4 (X : Finset α) (c : Finset α → ℝ) :
       have p3 : p ∈ X.powersetCard 3 := mem_powersetCard.mpr ⟨hp'.1.trans qx, hp'.2⟩
       have q3 : q ∈ X.powersetCard 3 := mem_powersetCard.mpr ⟨hq'.1.trans qx, hq'.2⟩
       have sub : ({(p,q),(q,p)} : Finset (Finset α × Finset α)) ⊆
-          (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x => x.1 ∪ x.2 = Q) := by
-        intro x hx
-        rcases mem_insert.mp hx with rfl | hx
-        · exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_product.mpr ⟨p3, q3⟩, Ne.symm ne, col.symm,
-            int⟩, un⟩
-        · rw [mem_singleton.mp hx]
-          exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_product.mpr ⟨q3, p3⟩, ne, col,
-            by rw [inter_comm]; exact int⟩, by rw [union_comm]; exact un⟩
+          (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x => x.1 ∪ x.2 = Q) := by grind
       have two : ({(p,q),(q,p)} : Finset (Finset α × Finset α)).card = 2 :=
         card_pair (fun h => ne (Prod.mk.inj h).1)
       have := card_le_card sub
       omega
-    · rw [if_neg bad]; omega
+    · grind
 
 /-- The count with four-cycle components: unless a rainbow five-set exists, `50 M ≤ 8658` and
 `13320 + 50 M ≤ 4 I`, where `I` counts pairs (vertex, fan four-cycle). -/
@@ -859,8 +815,7 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
       rw [hb, mem_singleton] at aI
       rw [← aI] at hb
       exact ⟨p3, q3, col, hb, un⟩
-    · intro Y hY
-      exact clean Y (mem_filter.mp hY).1
+    · grind
   have vb4 : ∀ a ∈ X, 2 * (Ea a).card + 3 * ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ≤
       ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) + 1260 +
       2 * ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun g => 2 ≤ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card +
@@ -874,8 +829,7 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
       rw [hb, mem_singleton] at aI
       rw [← aI] at hb
       exact ⟨p3, q3, col, hb, un⟩
-    · intro Y hY
-      exact clean Y (mem_filter.mp hY).1
+    · grind
   -- summing over vertices
   have sumE : ∑ a ∈ X, (Ea a).card = E.card := by
     change (∑ a ∈ X, (E.filter (fun Y => a ∈ p Y ∩ q Y)).card) = _
@@ -884,10 +838,7 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
     apply sum_congr rfl
     intro Y hY
     obtain ⟨p3, -, -, i1, -⟩ := pair Y hY
-    have : X.filter (fun a => a ∈ p Y ∩ q Y) = p Y ∩ q Y := by
-      ext z
-      simp only [mem_filter]
-      exact ⟨And.right, fun h => ⟨(mem_powersetCard.mp p3).1 (mem_inter.mp h).1, h⟩⟩
+    have : X.filter (fun a => a ∈ p Y ∩ q Y) = p Y ∩ q Y := by grind
     rw [this, i1]
   have sumA : 2 * (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).card ≤ ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card := by
     have step (a : α) : ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card =
@@ -920,13 +871,7 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
     intro x hx
     obtain ⟨hx, ne, col, int⟩ := mem_filter.mp hx
     obtain ⟨h1, -⟩ := mem_product.mp hx
-    have : X.filter (fun a => (a ∈ x.1 ∧ a ∈ x.2 ∧ x.1 ≠ x.2 ∧ c x.1 = c x.2 ∧ (x.1 ∩ x.2).card = 2)) = x.1 ∩ x.2 := by
-      ext z
-      simp only [mem_filter, mem_inter]
-      constructor
-      · intro h; exact ⟨h.2.1, h.2.2.1⟩
-      · intro h
-        exact ⟨(mem_powersetCard.mp h1).1 h.1, h.1, h.2, Ne.symm ne, col.symm, int⟩
+    have : X.filter (fun a => (a ∈ x.1 ∧ a ∈ x.2 ∧ x.1 ≠ x.2 ∧ c x.1 = c x.2 ∧ (x.1 ∩ x.2).card = 2)) = x.1 ∩ x.2 := by grind
     rw [this, int]
     omega
   have sumN : ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) ≤
@@ -966,14 +911,12 @@ theorem distinct4 {b₁ b₂ b₃ b₄ : α} (h : ({b₁, b₂, b₃, b₄} : Fi
     b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₁ ≠ b₄ ∧ b₂ ≠ b₃ ∧ b₂ ≠ b₄ ∧ b₃ ≠ b₄ := by
   have k3 (x y z : α) : ({x, y, z} : Finset α).card ≤ 3 := card_le_three
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro e <;> subst e
-  · rw [insert_eq_of_mem (by simp)] at h; have := k3 b₁ b₃ b₄; omega
-  · rw [insert_eq_of_mem (by simp)] at h; have := k3 b₂ b₁ b₄; omega
-  · rw [insert_eq_of_mem (by simp)] at h; have := k3 b₂ b₃ b₁; omega
-  · rw [insert_comm b₁ b₂, insert_eq_of_mem (by simp)] at h; have := k3 b₁ b₂ b₄; omega
-  · rw [insert_comm b₁ b₂, insert_eq_of_mem (by simp)] at h; have := k3 b₁ b₃ b₂; omega
-  · have e : ({b₁, b₂, b₃, b₃} : Finset α) = {b₁, b₂, b₃} := by
-      ext x; simp only [mem_insert, mem_singleton]; tauto
-    rw [e] at h; have := k3 b₁ b₂ b₃; omega
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 end OMA.FanCount
 
@@ -988,8 +931,7 @@ theorem solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R1_H3_R3_H2_R1_H2
     obtain ⟨tx, t3⟩ := mem_powersetCard.mp hT
     obtain ⟨ux, u3⟩ := mem_powersetCard.mp hU
     constructor
-    · rintro ⟨s, hs, hs'⟩
-      exact ((track U ux u3 s).mpr hs').trans ((track T tx t3 s).mpr hs).symm
+    · grind
     · intro e
       exact ⟨c T, (track T tx t3 (c T)).mp rfl, (track U ux u3 (c T)).mp e⟩
   have colors : ∀ v ∈ X, ∀ s : ℝ,
@@ -1105,9 +1047,7 @@ end ChildH1
 
 namespace ChildH2
 -- Step Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1.H2: hypothesis H2 of reduction Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1
--- Credit: @bnb9001
 -- Reused code: chord_sum is copied from the n_five_le.R1.H3.R1 reduction; the radius colouring
--- comes from n_five_le.R1.H3.R3 (@ivillar #4882, @Genbox #1550).
 
 /-! # A fan four-cycle is a parallelogram
 
@@ -1169,8 +1109,7 @@ theorem distinct4 {b₁ b₂ b₃ b₄ : ℝ²} (h : ({b₁, b₂, b₃, b₄} :
   · rw [insert_eq_of_mem (by simp)] at h; have := k3 b₂ b₃ b₁; omega
   · rw [insert_comm b₁ b₂, insert_eq_of_mem (by simp)] at h; have := k3 b₁ b₂ b₄; omega
   · rw [insert_comm b₁ b₂, insert_eq_of_mem (by simp)] at h; have := k3 b₁ b₃ b₂; omega
-  · have e : ({b₁, b₂, b₃, b₃} : Finset ℝ²) = {b₁, b₂, b₃} := by
-      ext x; simp only [mem_insert, mem_singleton]; tauto
+  · have e : ({b₁, b₂, b₃, b₃} : Finset ℝ²) = {b₁, b₂, b₃} := by grind
     rw [e] at h; have := k3 b₁ b₂ b₃; omega
 
 /-- Two circles of the same radius through three common points of a set in general position,
@@ -1208,9 +1147,7 @@ theorem fan_parallelogram {X : Finset ℝ²} (hNF : NoFourConcyclic (X : Set ℝ
   obtain ⟨o₄, k₄⟩ := c34
   obtain ⟨o₂, k₂⟩ := c41
   have card4 (w x y z : ℝ²) (wx : w ≠ x) (wy : w ≠ y) (wz : w ≠ z) (xy : x ≠ y) (xz : x ≠ z)
-      (yz : y ≠ z) : ({w, x, y, z} : Finset ℝ²).card = 4 := by
-    rw [card_insert_of_notMem (by simp [wx, wy, wz]), card_insert_of_notMem (by simp [xy, xz]),
-      card_pair yz]
+      (yz : y ≠ z) : ({w, x, y, z} : Finset ℝ²).card = 4 := by grind
   -- o₁ (a b₁ b₂) vs o₂ (a b₄ b₁): points a b₂ b₁ b₄
   have n12 : o₁ ≠ o₂ := by
     refine centres_ne (r := r) hNF ha h₂ h₁ h₄ (card4 _ _ _ _ a2 a1 a4 d12.symm d24 d14) (fun p hp => ?_)
@@ -1221,8 +1158,8 @@ theorem fan_parallelogram {X : Finset ℝ²} (hNF : NoFourConcyclic (X : Set ℝ
   have n13 : o₁ ≠ o₃ := by
     refine centres_ne (r := r) hNF ha h₁ h₂ h₃ (card4 _ _ _ _ a1 a2 a3 d12 d13 d23) (fun p hp => ?_)
       (fun p hp => ?_)
-    · apply k₁; simp only [mem_insert, mem_singleton] at hp ⊢; tauto
-    · apply k₃; simp only [mem_insert, mem_singleton] at hp ⊢; tauto
+    · grind
+    · grind
   -- o₂ (a b₄ b₁) vs o₄ (a b₃ b₄)
   have n24 : o₂ ≠ o₄ := by
     refine centres_ne (r := r) hNF ha h₁ h₄ h₃ (card4 _ _ _ _ a1 a4 a3 d14 d13 d34.symm) (fun p hp => ?_)
@@ -1379,7 +1316,6 @@ end ChildH2
 
 namespace ChildH3
 -- Step Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1.H3: hypothesis H3 of reduction Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1
--- Credit: @bnb9001
 -- Reused code: chord_sum and reflected_dist are copied from the n_five_le.R1.H3.R1 reduction;
 -- distinct4, centres_ne and the centre bookkeeping follow the H2 step of the same reduction.
 
@@ -1410,66 +1346,13 @@ lemma ext2 {p q : ℝ²} (h0 : p 0 = q 0) (h1 : p 1 = q 1) : p = q := by
   · exact h0
   · exact h1
 
-theorem reflected_dist (p q x : ℝ²) :
-    dist (p + q - x) p = dist x q := by
-  rw [dist_comm x q, dist_eq_norm, dist_eq_norm]
-  congr 1
-  abel
+alias reflected_dist := ChildH2.OMA.FanCycleH2.reflected_dist
 
-theorem chord_sum {a b p q : ℝ²} {r : ℝ} (hab : a ≠ b) (hpq : p ≠ q)
-    (hap : dist a p = r) (haq : dist a q = r)
-    (hbp : dist b p = r) (hbq : dist b q = r) : a + b = p + q := by
-  have swap (x : ℝ²) (hx : dist x p = r) (hy : dist x q = r) :
-      p + q - x = a ∨ p + q - x = b := by
-    apply eq_of_dist_eq_of_dist_eq_of_finrank_eq_two (by simp) hpq hab hap hbp
-      ((reflected_dist p q x).trans hy) haq hbq
-    rw [add_comm p q, reflected_dist, hx]
-  rcases swap a hap haq with h | h
-  · rcases swap b hbp hbq with k | k
-    · exact (hab (by rw [← sub_right_inj (a := p+q)]; exact h.trans k.symm)).elim
-    · exfalso
-      apply hab
-      ext i
-      have H := congrArg (fun z : ℝ² => z i) h
-      have K := congrArg (fun z : ℝ² => z i) k
-      change p i + q i - a i = a i at H
-      change p i + q i - b i = b i at K
-      linarith
-  · rw [sub_eq_iff_eq_add] at h
-    rw [h, add_comm]
+alias chord_sum := ChildH2.OMA.FanCycleH2.chord_sum
 
-theorem distinct4 {b₁ b₂ b₃ b₄ : ℝ²} (h : ({b₁, b₂, b₃, b₄} : Finset ℝ²).card = 4) :
-    b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₁ ≠ b₄ ∧ b₂ ≠ b₃ ∧ b₂ ≠ b₄ ∧ b₃ ≠ b₄ := by
-  have k3 (x y z : ℝ²) : ({x, y, z} : Finset ℝ²).card ≤ 3 := card_le_three
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro e <;> subst e
-  · rw [insert_eq_of_mem (by simp)] at h; have := k3 b₁ b₃ b₄; omega
-  · rw [insert_eq_of_mem (by simp)] at h; have := k3 b₂ b₁ b₄; omega
-  · rw [insert_eq_of_mem (by simp)] at h; have := k3 b₂ b₃ b₁; omega
-  · rw [insert_comm b₁ b₂, insert_eq_of_mem (by simp)] at h; have := k3 b₁ b₂ b₄; omega
-  · rw [insert_comm b₁ b₂, insert_eq_of_mem (by simp)] at h; have := k3 b₁ b₃ b₂; omega
-  · have e : ({b₁, b₂, b₃, b₃} : Finset ℝ²) = {b₁, b₂, b₃} := by
-      ext x; simp only [mem_insert, mem_singleton]; tauto
-    rw [e] at h; have := k3 b₁ b₂ b₃; omega
+alias distinct4 := ChildH2.OMA.FanCycleH2.distinct4
 
-theorem centres_ne {X : Finset ℝ²} (hNF : NoFourConcyclic (X : Set ℝ²)) {a x y z o o' : ℝ²}
-    {r : ℝ} (ha : a ∈ X) (hx : x ∈ X) (hy : y ∈ X) (hz : z ∈ X)
-    (hc : ({a, x, y, z} : Finset ℝ²).card = 4)
-    (h1 : ∀ p ∈ ({a, x, y} : Finset ℝ²), dist p o = r)
-    (h2 : ∀ p ∈ ({a, y, z} : Finset ℝ²), dist p o' = r) : o ≠ o' := by
-  intro e
-  subst e
-  apply hNF (↑({a, x, y, z} : Finset ℝ²) : Set ℝ²)
-  · intro w hw
-    simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hw
-    rcases hw with rfl | rfl | rfl | rfl <;> assumption
-  · rw [Set.ncard_coe_finset, hc]
-  · refine ⟨o, r, fun w hw => ?_⟩
-    simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hw
-    rcases hw with rfl | rfl | rfl | rfl
-    · exact h1 _ (by simp)
-    · exact h1 _ (by simp)
-    · exact h1 _ (by simp)
-    · exact h2 _ (by simp)
+alias centres_ne := ChildH2.OMA.FanCycleH2.centres_ne
 
 lemma dist_sq (p q : ℝ²) : dist p q ^ 2 = (p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2 := by
   rw [EuclideanSpace.dist_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_two, Real.dist_eq,
@@ -1582,7 +1465,6 @@ theorem apex_geom {X : Finset ℝ²} (hNF : NoFourConcyclic (X : Set ℝ²))
     simp only [colz, sqx, sqy]
     rw [coord_of_sum hb 0, coord_of_sum hb 1, coord_of_sum hc 0, coord_of_sum hc 1]
     linear_combination K
-
 
 /-- Collinearity determinant of three planar points. -/
 def col3 (Z0 Z1 U0 U1 W0 W1 : ℝ) : ℝ := (U0 - Z0) * (W1 - Z1) - (U1 - Z1) * (W0 - Z0)
@@ -1806,7 +1688,6 @@ theorem conic_unique (f g : Fin 6 → ℝ) (hf : ∃ i, f i ≠ 0)
     field_simp
     linarith
 
-
 /-- Coefficients of the hyperbola `col3 (sq a) U W = 0` as a conic in `a`. -/
 noncomputable def cf (M : ℝ²) (U0 U1 W0 W1 : ℝ) : Fin 6 → ℝ :=
   ![16 * (U1 - W1), 32 * (W0 - U0), -16 * (U1 - W1),
@@ -1837,15 +1718,11 @@ lemma nondeg {b₁ b₂ b₃ b₄ : ℝ²} (par : b₁ + b₃ = b₂ + b₄) (d1
   have n1 : (b₁ 0 - b₂ 0) ^ 2 + (b₁ 1 - b₂ 1) ^ 2 ≠ 0 := by
     intro h
     apply d12
-    apply ext2
-    · nlinarith [sq_nonneg (b₁ 0 - b₂ 0), sq_nonneg (b₁ 1 - b₂ 1)]
-    · nlinarith [sq_nonneg (b₁ 0 - b₂ 0), sq_nonneg (b₁ 1 - b₂ 1)]
+    apply ext2 <;> nlinarith [sq_nonneg (b₁ 0 - b₂ 0), sq_nonneg (b₁ 1 - b₂ 1)]
   have n2 : (b₂ 0 - b₃ 0) ^ 2 + (b₂ 1 - b₃ 1) ^ 2 ≠ 0 := by
     intro h
     apply d23
-    apply ext2
-    · nlinarith [sq_nonneg (b₂ 0 - b₃ 0), sq_nonneg (b₂ 1 - b₃ 1)]
-    · nlinarith [sq_nonneg (b₂ 0 - b₃ 0), sq_nonneg (b₂ 1 - b₃ 1)]
+    apply ext2 <;> nlinarith [sq_nonneg (b₂ 0 - b₃ 0), sq_nonneg (b₂ 1 - b₃ 1)]
   positivity
 
 /-- Proportional hyperbola conics have the same centre. -/
@@ -1885,7 +1762,6 @@ lemma same_centre (M N : ℝ²) (U0 U1 W0 W1 U0' U1' W0' W1' l : ℝ)
   · rcases mul_eq_zero.mp C1 with h | h
     · exact absurd h nd
     · linarith
-
 
 lemma collinear_of_cr3 {v w x : ℝ²} (hvw : v ≠ w)
     (h : (w 0 - v 0) * (x 1 - v 1) - (w 1 - v 1) * (x 0 - v 0) = 0) :
@@ -2023,7 +1899,6 @@ theorem key {X : Finset ℝ²} (hX : X.card = 37) (gp : InGeneralPosition (X : S
     exact (on_hyp gp hQ hx hn hc).1 c₁ hc₁ c₂ hc₂
   obtain ⟨l, hl⟩ := conic_unique f g hf (fun i => pt i 0) (fun i => pt i 1) ncol fz gz
   exact same_centre M₀ M _ _ _ _ _ _ _ _ l hl nd₀ nd
-
 
 lemma par_label {X : Finset ℝ²} (gp : InGeneralPosition (X : Set ℝ²)) {Q : Finset ℝ²}
     (hQ : Q ∈ X.powersetCard 4) (w : ∃ a ∈ X, a ∉ Q ∧ cycP a Q) :
@@ -2163,7 +2038,6 @@ theorem centre_count {X : Finset ℝ²} (hX : X.card = 37) (gp : InGeneralPositi
   have : Pi.card.choose 2 ≤ Nat.choose 18 2 := Nat.choose_le_choose 2 Pi18
   have c : Nat.choose 18 2 = 153 := by decide
   omega
-
 
 /-- Counting pairs `(apex, four-cycle)` by four-cycles. -/
 lemma swap_sum (X : Finset ℝ²) :

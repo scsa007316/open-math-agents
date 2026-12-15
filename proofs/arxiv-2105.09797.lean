@@ -8,11 +8,6 @@ section general
 
 variable {V : Type} {G : SimpleGraph V}
 
-lemma dom_mono {D D' : Finset V} (h : IsDominating G D) (hs : D ⊆ D') : IsDominating G D' := by
-  intro v
-  obtain ⟨u, hu, h⟩ := h v
-  exact ⟨u, hs hu, h⟩
-
 variable [DecidableEq V]
 
 /-- A minimal dominating set: every member has a private closed neighbour. -/
@@ -21,10 +16,7 @@ lemma private_of_minimal {D : Finset V} (h : IsMinimalDominating G D) {u : V} (h
   have hnd : ¬ IsDominating G (D.erase u) := h.2 _ (Finset.erase_ssubset hu)
   simp only [IsDominating, not_forall, not_exists, not_and] at hnd
   obtain ⟨p, hp⟩ := hnd
-  have huniq : ∀ w ∈ D, (p = w ∨ G.Adj w p) → w = u := by
-    intro w hw hwp
-    by_contra hne
-    exact hp w (Finset.mem_erase.2 ⟨hne, hw⟩) hwp
+  have huniq : ∀ w ∈ D, (p = w ∨ G.Adj w p) → w = u := by grind
   obtain ⟨w, hw, hwp⟩ := h.1 p
   have := huniq w hw hwp
   subst this
@@ -74,15 +66,12 @@ lemma cn_prod (x y : V × W) :
   simp only [strongProd, Prod.mk.injEq]
   constructor
   · rintro (⟨rfl, rfl⟩ | ⟨-, h1, h2⟩)
-    · exact ⟨Or.inl rfl, Or.inl rfl⟩
-    · exact ⟨h1.imp_left Eq.symm, h2.imp_left Eq.symm⟩
+    · grind
+    · grind
   · rintro ⟨h1, h2⟩
     by_cases h : c = a ∧ d = b
     · exact Or.inl h
-    · right
-      refine ⟨fun h' => h ?_, h1.imp_left Eq.symm, h2.imp_left Eq.symm⟩
-      simp only [Prod.mk.injEq] at h'
-      exact ⟨h'.1.symm, h'.2.symm⟩
+    · grind
 
 lemma prod_dom {D : Finset V} {E : Finset W} (hD : IsDominating G D) (hE : IsDominating H E) :
     IsDominating (strongProd G H) (D ×ˢ E) := by

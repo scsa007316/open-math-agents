@@ -15,7 +15,7 @@ def bottom {n : ℕ} (i : Fin (2 * n + 1)) : Sym2 (V n) := s((i, 1), (i + 1, 1))
 
 def rung {n : ℕ} (i : Fin (2 * n + 1)) : Sym2 (V n) := s((i, 0), (i, 1))
 
-private theorem cycle_adj_iff {N : ℕ} [NeZero N] (h : 2 ≤ N) {i j : Fin N} :
+private theorem cycle_adj_iff {N : ℕ} [NeZero N] (h : 2 ≤ N := by omega) {i j : Fin N} :
     (cycleGraph N).Adj i j ↔ j = i + 1 ∨ i = j + 1 := by
   cases N with
   | zero => omega
@@ -24,18 +24,6 @@ private theorem cycle_adj_iff {N : ℕ} [NeZero N] (h : 2 ≤ N) {i j : Fin N} :
     | zero => omega
     | succ N =>
       rw [cycleGraph_adj, sub_eq_iff_eq_add', sub_eq_iff_eq_add', or_comm]
-
-theorem top_mem {n : ℕ} (hn : 1 ≤ n) (i : Fin (2 * n + 1)) : top i ∈ (graph n).edgeSet := by
-  rw [top, mem_edgeSet, boxProd_adj_left]
-  exact (cycle_adj_iff (by omega)).mpr (Or.inl rfl)
-
-theorem bottom_mem {n : ℕ} (hn : 1 ≤ n) (i : Fin (2 * n + 1)) : bottom i ∈ (graph n).edgeSet := by
-  rw [bottom, mem_edgeSet, boxProd_adj_left]
-  exact (cycle_adj_iff (by omega)).mpr (Or.inl rfl)
-
-theorem rung_mem {n : ℕ} (i : Fin (2 * n + 1)) : rung i ∈ (graph n).edgeSet := by
-  rw [rung, mem_edgeSet, boxProd_adj_right]
-  decide
 
 theorem edge_cases {n : ℕ} (hn : 1 ≤ n) : ∀ e ∈ (graph n).edgeSet,
     ∃ i : Fin (2 * n + 1), e = top i ∨ e = bottom i ∨ e = rung i := by
@@ -84,7 +72,7 @@ theorem mem_switchedEdges_iff {W : Type*} (G : SimpleGraph W) {S : Set (Sym2 W)}
     rw [← hmarks]
     rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hs
-    · exact hs.trans Iff.comm
+    · grind
   · rintro ⟨hadj, hneg⟩
     refine ⟨hadj, u, v, rfl, ?_⟩
     rw [hmarks]
@@ -153,14 +141,9 @@ theorem switched_ncard_le_count {n : ℕ} (hn : 1 ≤ n)
   calc
     _ ≤ edges.card := by
       apply switched_ncard_le_of_prism_edges hn hmarks x edges
-      · intro i hi
-        exact Finset.mem_union_left _ (Finset.mem_union_left _ (memImage topMark top i
-          ((htop i).trans hi)))
-      · intro i hi
-        exact Finset.mem_union_left _ (Finset.mem_union_right _ (memImage bottomMark bottom i
-          ((hbottom i).trans hi)))
-      · intro i hi
-        exact Finset.mem_union_right _ (memImage rungMark rung i ((hrung i).trans hi))
+      · grind
+      · grind
+      · grind
     _ ≤ ((cols topMark).image top).card + ((cols bottomMark).image bottom).card +
         ((cols rungMark).image rung).card :=
       (Finset.card_union_le _ _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) _)
@@ -227,10 +210,7 @@ theorem chooseSwitches (n : ℕ) (hn : 1 ≤ n) (left right : Fin n → Bool) (l
     have hn' : (∑ _j : Fin n, (1 : ℕ)) = n := by simp
     rw [hn'] at hs
     omega
-  · have invisible (spot) : visible spot = false := by
-      cases he : visible spot
-      · rfl
-      · exact (existsVisible ⟨spot, he⟩).elim
+  · have invisible (spot) : visible spot = false := by grind
     have hlast : last = false := invisible none
     have hpaired (j : Fin n) : left j = both j ∧ right j = both j :=
       paired _ _ (invisible (some (j, false))) (invisible (some (j, true)))
@@ -258,10 +238,7 @@ theorem chooseSwitches (n : ℕ) (hn : 1 ≤ n) (left right : Fin n → Bool) (l
         simp [edgeCost, hlast, upperAt, anchor]
       rw [hzero, Nat.add_zero]
       exact hs.trans_eq hsum
-    · have middleFalse (j : Fin n) : both j = false := by
-        cases he : both j
-        · rfl
-        · exact (existsPair ⟨j, he⟩).elim
+    · have middleFalse (j : Fin n) : both j = false := by grind
       refine ⟨fun _ => false, none, ?_⟩
       have zero (j : Fin n) : pairCost (left j) (right j) false
           (upperAt parity none (some (j, false))) (upperAt parity none (some (j, true))) = 0 := by
@@ -403,13 +380,7 @@ theorem upperGauge_mark {n : ℕ} (hn : 1 ≤ n) (top : Fin (2*n+1) → Bool)
     have hperiod : ((top i ^^ pathMark top i.val) ^^ pathMark top 0) = period top := by
       simp [period, close, he, pathMark]
     rw [h, hperiod]
-    have hlt : target.val < i.val ↔ target ≠ i := by
-      have ht := target.isLt
-      constructor
-      · exact fun lt eq => (ne_of_lt lt) (congrArg Fin.val eq)
-      · intro neq
-        have hne : target.val ≠ i.val := fun hh => neq (Fin.ext hh)
-        omega
+    have hlt : target.val < i.val ↔ target ≠ i := by grind
     by_cases eq : target = i <;> simp [hlt, eq]
 
 end OddPrism
@@ -491,8 +462,7 @@ theorem solution : type_of% @OMA.S_arxiv_1812_11360.main := by
   classical
   intro n hn S _hS
   let marks : Sym2 (V n) → Bool := fun e => if e ∈ S then true else false
-  have hmarks (e : Sym2 (V n)) : e ∈ S ↔ marks e = true := by
-    by_cases h : e ∈ S <;> simp [marks, h]
+  have hmarks (e : Sym2 (V n)) : e ∈ S ↔ marks e = true := by grind
   let a (i : Fin (2*n+1)) := marks (top i)
   let b (i : Fin (2*n+1)) := marks (bottom i)
   let c (i : Fin (2*n+1)) := marks (rung i)

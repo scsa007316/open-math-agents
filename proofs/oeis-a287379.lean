@@ -4,10 +4,6 @@ namespace OMA.S_oeis_a287379
 
 open Filter Topology
 
-
-
-
-
 /-! ### The word A288372 -/
 
 /-- One pass of StringReplace with the rules 00 -> 0001 and 1 -> 01, the mapping of A288372. -/
@@ -49,10 +45,10 @@ theorem q3 {P : List ℕ → Prop} (h0 : P []) (h00 : ∀ l, P l → P (0 :: 0 :
         · rcases l with _ | ⟨y, l⟩
           · exact hz
           · rcases y with _ | y
-            · exact h00 l (ih l (by simp at hu; omega))
-            · exact hzy y l (ih _ (by simpa using hu))
-        · exact h1 l (ih l (by omega))
-        · exact hx x l (ih l (by omega))
+            · grind
+            · grind
+        · grind
+        · grind
   exact fun u => key u.length u le_rfl
 
 /-- The rule 1 -> 01 reads its letter alone, so the pass restarts after every letter 1. -/
@@ -240,8 +236,7 @@ lemma q35 : ∃ x : ℝ, 1.8019 ≤ x ∧ x ≤ 1.802 ∧ x ^ 3 - x ^ 2 - 2 * x 
     fun_prop
   have h := intermediate_value_Icc (show (1.8019 : ℝ) ≤ 1.802 by norm_num) hc
   have h0 : (0 : ℝ) ∈ Set.Icc ((fun x : ℝ => x ^ 3 - x ^ 2 - 2 * x + 1) 1.8019)
-      ((fun x : ℝ => x ^ 3 - x ^ 2 - 2 * x + 1) 1.802) := by
-    constructor <;> norm_num
+      ((fun x : ℝ => x ^ 3 - x ^ 2 - 2 * x + 1) 1.802) := by grind
   obtain ⟨x, ⟨hx1, hx2⟩, hx⟩ := h h0
   exact ⟨x, hx1, hx2, hx⟩
 
@@ -360,8 +355,7 @@ lemma q44 : ∀ j, ∀ x, 1 ≤ x → x ≤ 3 →
         ≤ |(1 - lam) * g (q8^[j + 1] [x])| + |g (q8^[j] [x]) / lam| := abs_add_le _ _
       _ = (lam - 1) * |g (q8^[j + 1] [x])| + |g (q8^[j] [x])| / lam := by
           rw [abs_mul, abs_div, abs_of_pos hl, abs_of_neg (by linarith : 1 - lam < 0), neg_sub]
-      _ ≤ 1.25 * 1.25 ^ (j + 1 + 1) := by
-          linarith [hA, hB, hinv, hC, e1, e2, hp]
+      _ ≤ 1.25 * 1.25 ^ (j + 1 + 1) := by grind
 
 /-! ### Prefixes of token lists -/
 
@@ -455,9 +449,7 @@ lemma q48 (J : ℕ) : ∀ x, 1 ≤ x → x ≤ 3 → ∀ i ≤ (q8^[J] [x]).leng
       exact q15 x y (List.mem_of_mem_take hy)
     have hfirst : |g (q8^[J] ((q7 x).take q))| ≤ 2 * (1.25 * 1.25 ^ J) :=
       q47 J _ hvq (by rw [List.length_take]; omega)
-    have htri : |g ((q8^[J] (q7 x)).take i)| ≤ |g (q8^[J] ((q7 x).take q))| + 10 * 1.25 ^ J := by
-      have := abs_sub_abs_le_abs_sub (g ((q8^[J] (q7 x)).take i)) (g (q8^[J] ((q7 x).take q)))
-      linarith
+    have htri : |g ((q8^[J] (q7 x)).take i)| ≤ |g (q8^[J] ((q7 x).take q))| + 10 * 1.25 ^ J := by grind
     rw [pow_succ]
     linarith
 
@@ -473,12 +465,6 @@ lemma q49 (u v : List ℕ) : gL (u ++ v) = gL u + gL v := by
 
 lemma q50 (k : ℕ) : gL (q5 k) = g [k] := by
   simp [gL, g, q5, List.count_replicate]
-
-lemma q51 (s : List ℕ) : gL (q6 s) = g s := by
-  induction s with
-  | nil => simp [gL, g, q6]
-  | cons k s ih =>
-    rw [q10, q49, q50, ih, show k :: s = [k] ++ s from rfl, q38]
 
 lemma q52 (k : ℕ) (hk : 1 ≤ k ∧ k ≤ 3) (r : ℕ) : |gL ((q5 k).take r)| ≤ 3 := by
   obtain ⟨hc1, hc2⟩ := q37
@@ -630,26 +616,6 @@ lemma q66 (m N : ℕ) (hN : N ≤ (q1 m).length) : DB N = gL ((q1 m).take N) := 
   obtain ⟨h1, h2⟩ := q65 m N hN
   simp [DB, gL, h1, h2]
 
-lemma q67 (N : ℕ) : OB N + ZB N = N := by
-  induction N with
-  | zero => simp [OB, ZB]
-  | succ N ih =>
-    rw [q64, q63]
-    have := q62 N
-    split_ifs <;> omega
-
-lemma q68 (J : ℕ) (hJ : 10 ≤ J) : 30 * 1.25 ^ J + 9 < lam ^ J := by
-  obtain ⟨hl1, hl2, -⟩ := q36
-  induction J, hJ using Nat.le_induction with
-  | base =>
-    have : (1.8019 : ℝ) ^ 10 ≤ lam ^ 10 := pow_le_pow_left₀ (by norm_num) hl1 10
-    norm_num at this ⊢
-    linarith
-  | succ J hJ ih =>
-    rw [pow_succ, pow_succ]
-    have hp : 0 ≤ lam ^ J := by positivity
-    nlinarith
-
 lemma q69 : (q1 10).length = 793 := by decide +kernel
 
 /-- For N > 793 there is a level J >= 10 with (5/3) lam^J < N and |DB(N)| <= 10 1.25^J + 3. -/
@@ -675,12 +641,6 @@ lemma q70 (N : ℕ) (hN : 793 < N) :
   · rw [q66 (Nat.find hex + 1) N hJN]
     exact q54 _ N hJN
 
-/-- Over every prefix of q2 longer than 793 letters, |DB| < N / 5. -/
-lemma q71 (N : ℕ) (hN : 793 < N) : |DB N| < (N : ℝ) / 5 := by
-  obtain ⟨J, hJ, hNr, hD⟩ := q70 N hN
-  have hp := q68 J hJ
-  linarith
-
 /-- |DB(N)|^2 <= 6084 N for every N >= 1. -/
 lemma q72 (N : ℕ) (hN : 1 ≤ N) : DB N ^ 2 ≤ 6084 * N := by
   obtain ⟨hl1, hl2, -⟩ := q36
@@ -690,9 +650,7 @@ lemma q72 (N : ℕ) (hN : 1 ≤ N) : DB N ^ 2 ≤ 6084 * N := by
     have hb : |gL ((q1 10).take N)| ≤ 10 * 1.25 ^ 9 + 3 :=
       q54 9 N (show N ≤ (q1 10).length by omega)
     rw [q66 10 N (by omega)]
-    have h1 : |gL ((q1 10).take N)| ≤ 78 := by
-      have : (10 : ℝ) * 1.25 ^ 9 + 3 ≤ 78 := by norm_num
-      linarith
+    have h1 : |gL ((q1 10).take N)| ≤ 78 := by grind
     have h2 : gL ((q1 10).take N) ^ 2 ≤ 78 ^ 2 := by
       rw [← sq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _) h1 2
@@ -846,11 +804,7 @@ lemma q92 (m i : ℕ) (hi : i < (iter m).length) : W i = (iter m).getD i 0 := by
   · exact (q33 (q91 h) hi).symm
 
 lemma q93 (l : List ℕ) (h : 4 ≤ l.length) (j : ℕ) :
-    (l.drop 4).getD j 0 = l.getD (j + 4) 0 := by
-  have ht : (l.take 4).length = 4 := by rw [List.length_take]; omega
-  have e := List.getD_append_right (l.take 4) (l.drop 4) 0 (j + 4) (by omega)
-  rw [List.take_append_drop, ht, Nat.add_sub_cancel] at e
-  exact e.symm
+    (l.drop 4).getD j 0 = l.getD (j + 4) 0 := by grind
 
 /-- From letter 5 on (index 5, counted from 0), A287931 is A288372 moved by one place. -/
 lemma q94 (i : ℕ) (hi : 4 ≤ i) : W (i + 1) = q2 i := by
@@ -859,9 +813,7 @@ lemma q94 (i : ℕ) (hi : 4 ≤ i) : W (i + 1) = q2 i := by
   have e1 : W (i + 1) = (iter (i + 1 + 1) ++ [1]).getD (i + 1) 0 :=
     (List.getD_append _ _ _ _ hlen).symm
   have e2 : ([0, 0, 1, 0, 1] ++ (q1 (i + 1 + 1)).drop 4).getD (i + 1) 0 =
-      ((q1 (i + 1 + 1)).drop 4).getD (i - 4) 0 := by
-    rw [List.getD_append_right _ _ _ _ (by simp only [List.length_cons, List.length_nil]; omega)]
-    congr 1
+      ((q1 (i + 1 + 1)).drop 4).getD (i - 4) 0 := by grind
   rw [e1, q86 (i + 1), e2, q93 (q1 (i + 1 + 1)) (by omega), Nat.sub_add_cancel hi,
     q34 (i + 1 + 1) i (by omega)]
 
@@ -919,7 +871,7 @@ lemma q101 (M : ℕ) (hM : 4 ≤ M) : Z (M + 1) = ZB M ∧ O (M + 1) = OB M + 1 
     rw [q96, q97, q63, q64, q94 M hM, ih.1, ih.2]
     constructor <;> ring
 
-lemma q102 (M : ℕ) (hM : 4 ≤ M) : D (M + 1) = DB M - cc := by
+lemma q102 (M : ℕ) (hM : 4 ≤ M := by omega) : D (M + 1) = DB M - cc := by
   obtain ⟨h1, h2⟩ := q101 M hM
   unfold D DB
   rw [h1, h2]
@@ -945,7 +897,7 @@ lemma q104 (N : ℕ) (hN : 794 < N) : |D N| < (N : ℝ) / 5 := by
   obtain ⟨J, hJ, hNr, hD⟩ := q70 M (by omega)
   have hp := q103 J hJ
   have hD' := abs_le.mp hD
-  rw [q102 M (by omega), abs_lt]
+  rw [q102 M, abs_lt]
   push_cast
   constructor <;> linarith [hD'.1, hD'.2]
 
@@ -956,7 +908,7 @@ lemma q105 (N : ℕ) (hN : 5 ≤ N) : D N ^ 2 ≤ 12180 * N := by
   have h := q72 M (by omega)
   have hcc : cc ^ 2 ≤ 6 := by nlinarith
   have hM0 : (0 : ℝ) ≤ M := Nat.cast_nonneg _
-  rw [q102 M (by omega)]
+  rw [q102 M]
   push_cast
   nlinarith [sq_nonneg (DB M + cc)]
 
@@ -1004,8 +956,7 @@ lemma q108 : (setOf (fun i => W i = 0)).Infinite := by
   rw [hO] at h1
   generalize hz : (Z (B + 1) : ℝ) = z at h1
   have hz0 : 0 ≤ z := by rw [← hz]; exact Nat.cast_nonneg _
-  have hz' : ((B + 1 + (4 * Z (B + 1) + 800) : ℕ) : ℝ) = (B : ℝ) + 1 + (4 * z + 800) := by
-    rw [← hz]; push_cast; ring
+  have hz' : ((B + 1 + (4 * Z (B + 1) + 800) : ℕ) : ℝ) = (B : ℝ) + 1 + (4 * z + 800) := by grind
   rw [hz'] at h1
   have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
   have hP := mul_le_mul_of_nonneg_right hc1 hz0
@@ -1061,20 +1012,11 @@ lemma q112 : ∀ (L : List ℕ) (t z : ℕ), q111 L t z = true →
         simpa [q111] using h
       rcases i with _ | i
       · simpa using h'.1
-      · have := ih (t + 1) (z + 1) h'.2 i (by simp at hi; omega) (by simpa using hx)
-        have e : ((0 :: l).take (i + 1 + 1)).count 0 = (l.take (i + 1)).count 0 + 1 := by
-          simp [List.take_succ_cons, List.count_cons]
-        rw [e]
-        omega
+      · grind
     · have h' : q111 l (t + 1) z = true := by simpa [q111, h0] using h
       rcases i with _ | i
-      · simp at hx
-        exact absurd hx h0
-      · have := ih (t + 1) z h' i (by simp at hi; omega) (by simpa using hx)
-        have e : ((x :: l).take (i + 1 + 1)).count 0 = (l.take (i + 1)).count 0 := by
-          simp [List.take_succ_cons, List.count_cons, h0]
-        rw [e]
-        omega
+      · grind
+      · grind
 
 lemma q113 : q111 (iter 11) 0 0 = true := by decide +kernel
 
@@ -1175,19 +1117,11 @@ theorem conjecture : ∃ m : ℝ, (1.44 ≤ m ∧ m < 1.45) ∧
   have hdev := q110 n (by omega)
   rw [Real.norm_eq_abs]
   apply Real.abs_le_sqrt
-  have e : (a n : ℝ) / n - m0 = -(D (a n) / cc) / n := by
-    rw [← hdev]
-    field_simp
-    ring
-  have key : ((a n : ℝ) / n - m0) ^ 2 = D (a n) ^ 2 / (cc ^ 2 * n ^ 2) := by
-    rw [e]
-    field_simp
+  have e : (a n : ℝ) / n - m0 = -(D (a n) / cc) / n := by grind
+  have key : ((a n : ℝ) / n - m0) ^ 2 = D (a n) ^ 2 / (cc ^ 2 * n ^ 2) := by grind
   rw [key, div_le_div_iff₀ (by positivity) hnpos]
-  have hD3 : D (a n) ^ 2 ≤ 12180 * (3 * n) := by
-    have : (12180 : ℝ) * (a n) ≤ 12180 * (3 * n) := by linarith
-    linarith
-  have e2 : 12180 * 3 / cc ^ 2 * (cc ^ 2 * (n : ℝ) ^ 2) = 12180 * 3 * n ^ 2 := by
-    field_simp
+  have hD3 : D (a n) ^ 2 ≤ 12180 * (3 * n) := by grind
+  have e2 : 12180 * 3 / cc ^ 2 * (cc ^ 2 * (n : ℝ) ^ 2) = 12180 * 3 * n ^ 2 := by grind
   rw [e2]
   nlinarith [hD3, hnpos]
 

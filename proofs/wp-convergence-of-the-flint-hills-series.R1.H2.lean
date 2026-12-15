@@ -66,13 +66,6 @@ theorem hasSum_normalizedTaylorCoeff {f : ℂ → ℂ} (hf : Differentiable ℂ 
     field_simp
   · simp
 
-theorem coefficient_det_eq_zero_of_collision {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    (coefficient : κ → ℕ → ι → ℂ) (group : ι → κ) (degree : ι → ℕ)
-    {i j : ι} (hij : i ≠ j) (hg : group i = group j) (hd : degree i = degree j) :
-    Matrix.det (fun r c => coefficient (group r) (degree r) c) = 0 := by
-  apply Matrix.det_zero_of_row_eq hij
-  simp only [hg, hd]
-
 theorem norm_det_le_factorial_mul_pow {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℂ) {D : ℝ} (hD : 0 ≤ D) (hA : ∀ i j, ‖A i j‖ ≤ D) :
     ‖A.det‖ ≤ (Fintype.card ι).factorial * D ^ Fintype.card ι := by
@@ -346,40 +339,6 @@ theorem sum_multiplicity_univ
     (group : ι → κ) :
     ∑ a, multiplicity Finset.univ group a = Fintype.card ι := by
   exact sum_multiplicity Finset.univ Finset.univ group (by simp)
-
-theorem sum_sq_multiplicity_sub_card_le_twice_sum_degree
-    {ι κ : Type*} [DecidableEq κ]
-    (rows : Finset ι) (groups : Finset κ) (group : ι → κ) (degree : ι → ℕ)
-    (hgroups : ∀ i ∈ rows, group i ∈ groups)
-    (hinj : Set.InjOn (fun i => (group i, degree i)) (rows : Set ι)) :
-    (∑ a ∈ groups, (multiplicity rows group a : ℝ) ^ 2) - rows.card ≤
-      2 * ∑ i ∈ rows, (degree i : ℝ) := by
-  have hnat := sum_choose_multiplicity_le_sum_degree rows groups group degree hgroups hinj
-  have hreal : (∑ a ∈ groups, ((multiplicity rows group a).choose 2 : ℝ)) ≤
-      ∑ i ∈ rows, (degree i : ℝ) := by exact_mod_cast hnat
-  have hsum : (∑ a ∈ groups, (multiplicity rows group a : ℝ)) = rows.card := by
-    exact_mod_cast sum_multiplicity rows groups group hgroups
-  have hid : 2 * (∑ a ∈ groups, ((multiplicity rows group a).choose 2 : ℝ)) =
-      (∑ a ∈ groups, (multiplicity rows group a : ℝ) ^ 2) - rows.card := by
-    calc
-      _ = ∑ a ∈ groups, ((multiplicity rows group a : ℝ) ^ 2 -
-          (multiplicity rows group a : ℝ)) := by
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro a _
-        rw [Nat.cast_choose_two]
-        ring
-      _ = _ := by rw [Finset.sum_sub_distrib, hsum]
-  linarith
-
-theorem sum_sq_multiplicity_sub_card_le_twice_sum_degree_univ
-    {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
-    (group : ι → κ) (degree : ι → ℕ)
-    (hinj : Function.Injective (fun i => (group i, degree i))) :
-    (∑ a, (multiplicity Finset.univ group a : ℝ) ^ 2) - Fintype.card ι ≤
-      2 * ∑ i, (degree i : ℝ) := by
-  exact sum_sq_multiplicity_sub_card_le_twice_sum_degree Finset.univ Finset.univ
-    group degree (by simp) hinj.injOn
 
 theorem sum_multiplicity_eq_card_filter {ι κ : Type*} [DecidableEq κ]
     (rows : Finset ι) (groups : Finset κ) (group : ι → κ) :
@@ -888,12 +847,6 @@ noncomputable def shift (c : σ → R) : MvPolynomial σ R →+* MvPolynomial σ
 @[simp] theorem shift_X (c : σ → R) (i : σ) : shift c (X i) = X i + C (c i) := by
   simp [shift]
 
-theorem shift_add (c d : σ → R) (p : MvPolynomial σ R) :
-    shift c (shift d p) = shift (fun i => c i + d i) p := by
-  have h : (shift c).comp (shift d) = shift (fun i => c i + d i) := by
-    ext r i <;> simp [add_assoc]
-  exact DFunLike.congr_fun h p
-
 @[simp] theorem shift_zero (p : MvPolynomial σ R) : shift (fun _ => 0) p = p := by
   have h : shift (fun _ : σ => (0 : R)) = RingHom.id _ := by
     ext r i <;> simp
@@ -921,13 +874,6 @@ theorem coeff_shift_over (c : σ → R) (p : MvPolynomial σ R) (β : σ →₀ 
   apply Finset.sum_subset hp
   intro a ha hnot
   simp [MvPolynomial.notMem_support_iff.mp hnot]
-
-theorem shift_three (z ε τ : σ → R) (p : MvPolynomial σ R) :
-    shift (fun i => z i + ε i + τ i) p = shift τ (shift ε (shift z p)) := by
-  simp only [shift_add]
-  apply congrArg (fun c => shift c p)
-  funext i
-  ac_rfl
 
 end PolynomialShift
 
@@ -1160,7 +1106,6 @@ theorem card_rowChoices_box_le (S : Finset (σ →₀ ℕ)) (β : σ →₀ ℕ)
       Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hS)
     _ = _ := by rw [← pow_add]; congr 2; omega
 
-
 omit [DecidableEq σ] in
 theorem norm_rowScalar_le (ε : σ → ℂ) (τ : σ → PowerSeries ℂ)
     (β a : σ →₀ ℕ) (d : ∀ i, Fin (a i - β i + 1)) (k : ℕ) (B : ℝ)
@@ -1319,16 +1264,6 @@ theorem norm_rowTest_prod_logTail_le {ι : Type*} (s : Finset ι) (T d : ι → 
   apply norm_prod_logTail_le_one s T d hT
   exact (by simpa only [Metric.mem_sphere, dist_zero_right] using hz : ‖z‖ = 1 / 2).le
 
-theorem logTail_isBigO (T : ℕ) (hT : 1 ≤ T) :
-    (fun z => logTail T z) =O[nhds (0 : ℂ)] (fun z => z ^ T) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : T ≠ 0)
-  have h := (Complex.log_sub_logTaylor_isBigO n).neg_left
-  simpa only [logTail, neg_sub, Nat.succ_eq_add_one] using h
-
-theorem order_formal_logTail (T : ℕ) :
-    (T : ℕ∞) ≤ (RowTranslation.tail T (PowerSeries.log ℂ)).order :=
-  RowTranslation.order_tail T (PowerSeries.log ℂ)
-
 theorem hasSum_formal_log {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun n => PowerSeries.coeff n (PowerSeries.log ℂ) * z ^ n)
       (Complex.log (1 + z)) := by
@@ -1363,16 +1298,6 @@ theorem hasSum_formal_logTail (T : ℕ) {z : ℂ} (hz : ‖z‖ < 1) :
       (RowTranslation.tail T (PowerSeries.log ℂ)) * z ^ n) (logTail T z) := by
   simpa only [RowTranslation.tail, logTail, map_sub, sub_mul] using
     (hasSum_trunc_log T z).sub (hasSum_formal_log hz)
-
-theorem hasFPowerSeriesAt_logTail (T : ℕ) :
-    HasFPowerSeriesAt (logTail T)
-      (FormalMultilinearSeries.ofScalars ℂ
-        (fun n => PowerSeries.coeff n (RowTranslation.tail T (PowerSeries.log ℂ)))) 0 := by
-  rw [hasFPowerSeriesAt_iff]
-  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1)] with z hz
-  have hn : ‖z‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using hz
-  simpa only [FormalMultilinearSeries.coeff_ofScalars, zero_add, smul_eq_mul, mul_comm] using
-    hasSum_formal_logTail T hn
 
 theorem hasSum_coeff_mul {f g : PowerSeries ℂ} {x y z : ℂ}
     (hf : HasSum (fun n => PowerSeries.coeff n f * z ^ n) x)
@@ -1457,12 +1382,6 @@ theorem norm_coeff_prod_formal_logTail_le {ι : Type*} (s : Finset ι) (T d : ι
   rw [← rowTest_prod_logTail_eq_coeff]
   exact norm_rowTest_prod_logTail_le s T d hT k
 
-theorem rowTest_tail_budget {ι : Type*} (s : Finset ι) (T d : ι → ℕ) (k : ℕ)
-    (hk : AnalyticCollision.rowTest k (fun z => ∏ i ∈ s, logTail (T i) z ^ d i) ≠ 0) :
-    ∑ i ∈ s, d i * T i ≤ k := by
-  rw [rowTest_prod_logTail_eq_coeff] at hk
-  exact RowTranslation.tail_budget_nat s T d (fun _ => PowerSeries.log ℂ) k hk
-
 end PiExponent.LogTailAnalytic
 
 end OAI
@@ -1512,13 +1431,6 @@ theorem tendsto_normalized_natFloor_affine {f : ℕ → ℝ} {d : ℕ} {L a : �
   simp only [Function.comp_apply]
   rw [div_pow]
   field_simp
-
-theorem tendsto_normalized_natFloor_affine_nat {f : ℕ → ℝ} {d : ℕ} {L a : ℝ}
-    (hf : Tendsto (fun n : ℕ => f n / (n : ℝ) ^ d) atTop (𝓝 L))
-    (ha : 0 < a) (b : ℝ) :
-    Tendsto (fun N : ℕ => f ⌊a * (N : ℝ) + b⌋₊ / (N : ℝ) ^ d)
-      atTop (𝓝 (L * a ^ d)) :=
-  (tendsto_normalized_natFloor_affine hf ha b).comp tendsto_natCast_atTop_atTop
 
 end PiExponent
 
@@ -1830,22 +1742,6 @@ theorem realWeightedSimplex_scaled {d : ℕ} (w : Fin d → ℕ)
     simp [Nat.cast_sum, Nat.cast_mul, Finset.sum_div, div_mul_eq_mul_div]
   rw [hs, div_le_iff₀ hc, mul_comm H c]
 
-theorem strictWeightedSimplex_scaled {d : ℕ} (w : Fin d → ℕ)
-    (hw : ∀ i, 0 < w i) {c H : ℝ} (hc : 0 < c) (hH : 0 < H) :
-    strictWeightedSimplex (fun i => (w i : ℝ) / c) H =
-      natWeightedSimplex w (⌈c * H⌉₊ - 1) := by
-  ext a
-  rw [mem_strictWeightedSimplex (fun i => div_pos (by exact_mod_cast hw i) hc),
-    mem_natWeightedSimplex hw]
-  have hs : (∑ i, (w i : ℝ) / c * (a i : ℝ)) =
-      ((∑ i, w i * a i : ℕ) : ℝ) / c := by
-    simp [Nat.cast_sum, Nat.cast_mul, Finset.sum_div, div_mul_eq_mul_div]
-  rw [hs, div_lt_iff₀ hc, mul_comm H c, ← Nat.lt_ceil]
-  have hp : 0 < ⌈c * H⌉₊ := by
-    apply Nat.lt_ceil.mpr
-    simpa using mul_pos hc hH
-  omega
-
 theorem tendsto_card_realWeightedSimplex_scaled {d : ℕ} (w : Fin d → ℕ)
     (hw : ∀ i, 0 < w i) {c : ℝ} (hc : 0 < c) :
     Tendsto (fun H : ℝ => ((realWeightedSimplex (fun i => (w i : ℝ) / c) H).card : ℝ) / H ^ d)
@@ -1889,71 +1785,6 @@ theorem tendsto_card_strictWeightedSimplex_scaled {d : ℕ} (w : Fin d → ℕ)
       (fun a : Fin d → ℕ => ∑ i, (w i : ℝ) / c * (a i : ℝ) < H)
       (realWeightedSimplex (fun i => (w i : ℝ) / c) H)))
 
-theorem card_strictWeightedSimplex_dilate {d : ℕ} (w : Fin d → ℝ)
-    (hw : ∀ i, 0 < w i) (H : ℝ) {t : ℕ} (ht : 0 < t) :
-    (strictWeightedSimplex w ((t : ℝ) * H)).card ≤
-      (strictWeightedSimplex w H).card * t ^ d := by
-  classical
-  have htR : (0 : ℝ) < t := by exact_mod_cast ht
-  have hp : (residueRectangle (fun _ : Fin d => t)).card = t ^ d := by
-    simp
-  rw [← hp, ← Finset.card_product]
-  let f : (Fin d → ℕ) → (Fin d → ℕ) × (Fin d → ℕ) :=
-    fun a => (fun i => a i / t, fun i => a i % t)
-  apply Finset.card_le_card_of_injOn f
-  · intro a ha
-    apply Finset.mem_product.mpr
-    constructor
-    · apply (mem_strictWeightedSimplex hw).mpr
-      have ha' := (mem_strictWeightedSimplex hw).mp ha
-      have hs : (t : ℝ) * (∑ i, w i * (a i / t : ℕ)) ≤
-          ∑ i, w i * (a i : ℝ) := by
-        rw [Finset.mul_sum]
-        apply Finset.sum_le_sum
-        intro i hi
-        have hdiv : (t : ℝ) * (a i / t : ℕ) ≤ (a i : ℝ) := by
-          exact_mod_cast Nat.mul_div_le (a i) t
-        calc
-          (t : ℝ) * (w i * (a i / t : ℕ)) =
-              w i * ((t : ℝ) * (a i / t : ℕ)) := by ring
-          _ ≤ w i * (a i : ℝ) := mul_le_mul_of_nonneg_left hdiv (hw i).le
-      exact (mul_lt_mul_iff_right₀ htR).mp (hs.trans_lt ha')
-    · exact mem_residueRectangle.mpr (fun i => Nat.mod_lt (a i) ht)
-  · intro a ha b hb hab
-    have hq := congrArg Prod.fst hab
-    have hr := congrArg Prod.snd hab
-    funext i
-    have hqi := congrFun hq i
-    have hri := congrFun hr i
-    change a i / t = b i / t at hqi
-    change a i % t = b i % t at hri
-    calc
-      a i = t * (a i / t) + a i % t := (Nat.div_add_mod (a i) t).symm
-      _ = t * (b i / t) + b i % t := by rw [hqi, hri]
-      _ = b i := Nat.div_add_mod (b i) t
-
-theorem strictWeightedSimplex_lower_of_limit {d : ℕ} (w : Fin d → ℝ)
-    (hw : ∀ i, 0 < w i) {L : ℝ}
-    (hlim : Tendsto (fun x : ℝ => ((strictWeightedSimplex w x).card : ℝ) / x ^ d)
-      atTop (𝓝 L)) {H : ℝ} (hH : 0 < H) :
-    L * H ^ d ≤ (strictWeightedSimplex w H).card := by
-  have ht : Tendsto (fun n : ℕ => (n : ℝ) * H) atTop atTop :=
-    Tendsto.atTop_mul_const hH tendsto_natCast_atTop_atTop
-  have hl : Tendsto
-      (fun n : ℕ => ((strictWeightedSimplex w ((n : ℝ) * H)).card : ℝ) / (n : ℝ) ^ d)
-      atTop (𝓝 (L * H ^ d)) := by
-    have h := (hlim.comp ht).mul_const (H ^ d)
-    apply h.congr'
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-    simp only [Function.comp_apply, mul_pow]
-    field_simp
-  apply le_of_tendsto hl
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  apply (div_le_iff₀ (pow_pos hn0 d)).mpr
-  exact_mod_cast card_strictWeightedSimplex_dilate w hw H (by omega : 0 < n)
-
 end PiExponent
 
 end OAI
@@ -1994,25 +1825,6 @@ noncomputable def entry {m : ℕ} (r : Fin m → ℂ)
     (G : Fin m → Polynomial ℂ) (j s : ℕ) (b : Fin m → ℕ)
     (h : ℕ) (a : Fin m → ℕ) : ℂ :=
   ((monomialImage r G j h a).coeff (exponentVector b)).coeff s
-
-noncomputable def sectionImage {m : ℕ} {C : Type*} [Fintype C]
-    (r : Fin m → ℂ) (G : Fin m → Polynomial ℂ)
-    (h : C → ℕ) (a : C → Fin m → ℕ) (x : C → ℂ) (j : ℕ) :
-    MvPolynomial (Fin m) (Polynomial ℂ) :=
-  ∑ c, MvPolynomial.C (Polynomial.C (x c)) * monomialImage r G j (h c) (a c)
-
-theorem sectionImage_coeff {m : ℕ} {C : Type*} [Fintype C]
-    (r : Fin m → ℂ) (G : Fin m → Polynomial ℂ)
-    (h : C → ℕ) (a : C → Fin m → ℕ) (x : C → ℂ)
-    (j s : ℕ) (b : Fin m → ℕ) :
-    ((sectionImage r G h a x j).coeff (exponentVector b)).coeff s =
-      ∑ c, entry r G j s b (h c) (a c) * x c := by
-  classical
-  simp only [sectionImage, MvPolynomial.coeff_sum, MvPolynomial.coeff_C_mul,
-    Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, entry]
-  apply Finset.sum_congr rfl
-  intro c hc
-  exact mul_comm _ _
 
 def columnWeights {m : ℕ} (w0 : ℝ) (w : Fin m → ℝ) : Fin (m + 1) → ℝ :=
   Fin.cases w0 w
@@ -2063,27 +1875,6 @@ noncomputable def matrix {m : ℕ} (K : ℕ) (w0 v0 θ : ℝ)
   fun ρ c => entry r G ρ.1.val (ρ.2.1 0) (fun i => ρ.2.1 i.succ)
     (c.1 0) (fun i => c.1 i.succ)
 
-noncomputable def linearEvaluation {m : ℕ} (K : ℕ) (w0 v0 θ : ℝ)
-    (w : Fin m → ℝ) (H : ℝ) (r : Fin m → ℂ) (G : Fin m → Polynomial ℂ) :
-    (Column w0 w H → ℂ) →ₗ[ℂ] (Row K v0 θ w H → ℂ) :=
-  (matrix K w0 v0 θ w H r G).mulVecLin
-
-theorem linearEvaluation_apply {m : ℕ} (K : ℕ) (w0 v0 θ : ℝ)
-    (w : Fin m → ℝ) (H : ℝ) (r : Fin m → ℂ) (G : Fin m → Polynomial ℂ)
-    (x : Column w0 w H → ℂ) (ρ : Row K v0 θ w H) :
-    linearEvaluation K w0 v0 θ w H r G x ρ =
-      ∑ c, entry r G ρ.1.val (ρ.2.1 0) (fun i => ρ.2.1 i.succ)
-        (c.1 0) (fun i => c.1 i.succ) * x c := rfl
-
-theorem linearEvaluation_eq_coeff {m : ℕ} (K : ℕ) (w0 v0 θ : ℝ)
-    (w : Fin m → ℝ) (H : ℝ) (r : Fin m → ℂ) (G : Fin m → Polynomial ℂ)
-    (x : Column w0 w H → ℂ) (ρ : Row K v0 θ w H) :
-    linearEvaluation K w0 v0 θ w H r G x ρ =
-      ((sectionImage r G (fun c : Column w0 w H => c.1 0)
-        (fun c i => c.1 i.succ) x ρ.1.val).coeff
-          (exponentVector (fun i => ρ.2.1 i.succ))).coeff (ρ.2.1 0) := by
-  rw [linearEvaluation_apply, sectionImage_coeff]
-
 @[simp] theorem row_card {m : ℕ} (K : ℕ) (v0 θ : ℝ)
     (w : Fin m → ℝ) (H : ℝ) :
     Fintype.card (Row K v0 θ w H) =
@@ -2124,28 +1915,10 @@ theorem exists_full_row_minor_of_surjective
   by_contra hne
   exact hdet (Matrix.det_zero_of_column_eq hne (fun k => congrArg (A k) hij))
 
-theorem interpolation_full_row_minor {m : ℕ} (K : ℕ) (w0 v0 θ : ℝ)
-    (w : Fin m → ℝ) (H : ℝ) (r : Fin m → ℂ) (G : Fin m → Polynomial ℂ)
-    (hsurj : Function.Surjective (linearEvaluation K w0 v0 θ w H r G)) :
-    ∃ selection : Row K v0 θ w H → Column w0 w H,
-      Function.Injective selection ∧
-        ((matrix K w0 v0 θ w H r G).submatrix id selection).det ≠ 0 := by
-  classical
-  exact exists_full_row_minor_of_surjective (matrix K w0 v0 θ w H r G) hsurj
-
 noncomputable def truncatedLogMatrix {m : ℕ} (K : ℕ) (w0 v0 θ : ℝ)
     (w : Fin m → ℝ) (H : ℝ) (r : Fin m → ℂ) (T : Fin m → ℕ) :
     Matrix (Row K v0 θ w H) (Column w0 w H) ℂ :=
   matrix K w0 v0 θ w H r (fun i => truncatedLog (T i))
-
-theorem truncatedLog_full_row_minor {m : ℕ} (K : ℕ) (w0 v0 θ : ℝ)
-    (w : Fin m → ℝ) (H : ℝ) (r : Fin m → ℂ) (T : Fin m → ℕ)
-    (hsurj : Function.Surjective
-      (linearEvaluation K w0 v0 θ w H r (fun i => truncatedLog (T i)))) :
-    ∃ selection : Row K v0 θ w H → Column w0 w H,
-      Function.Injective selection ∧
-        ((truncatedLogMatrix K w0 v0 θ w H r T).submatrix id selection).det ≠ 0 := by
-  exact interpolation_full_row_minor K w0 v0 θ w H r _ hsurj
 
 end PiExponent.InterpolationMatrix
 
@@ -2658,27 +2431,6 @@ theorem tendsto_card_strictWeightedSimplex_rational {d : ℕ}
   rw [common_denominator_simplex_constant hD hw hweights] at h
   simpa only [← hweights] using h
 
-theorem strictWeightedSimplex_card_lower_rational {d : ℕ}
-    (ρ : Fin d → ℚ) (hρ : ∀ i, 0 < ρ i) {H : ℝ} (hH : 0 < H) :
-    H ^ d / ((d.factorial : ℝ) * ∏ i, (ρ i : ℝ)) ≤
-      ((strictWeightedSimplex (fun i => (ρ i : ℝ)) H).card : ℝ) := by
-  have h := strictWeightedSimplex_lower_of_limit (fun i => (ρ i : ℝ))
-    (fun i => by exact_mod_cast hρ i)
-    (tendsto_card_strictWeightedSimplex_rational ρ hρ) hH
-  simpa only [one_div, div_eq_mul_inv, one_mul, mul_comm] using h
-
-theorem realWeightedSimplex_card_lower_rational {d : ℕ}
-    (ρ : Fin d → ℚ) (hρ : ∀ i, 0 < ρ i) {H : ℝ} (hH : 0 < H) :
-    H ^ d / ((d.factorial : ℝ) * ∏ i, (ρ i : ℝ)) ≤
-      ((realWeightedSimplex (fun i => (ρ i : ℝ)) H).card : ℝ) := by
-  apply (strictWeightedSimplex_card_lower_rational ρ hρ hH).trans
-  have hw : ∀ i, (0 : ℝ) < (ρ i : ℝ) := fun i => by exact_mod_cast hρ i
-  exact_mod_cast (Finset.card_le_card (show
-    strictWeightedSimplex (fun i => (ρ i : ℝ)) H ⊆
-      realWeightedSimplex (fun i => (ρ i : ℝ)) H from by
-    intro a ha
-    exact (mem_realWeightedSimplex hw).mpr ((mem_strictWeightedSimplex hw).mp ha).le))
-
 end PiExponent
 
 end OAI
@@ -2718,26 +2470,6 @@ theorem tendsto_log_add_div_of_normalized_pow {f : ℝ → ℝ} {d : ℕ} {L : �
   have h := (tendsto_log_div_of_normalized_pow hf hL).add
     (tendsto_id.const_div_atTop C)
   simpa only [add_zero, add_div, id_eq] using h
-
-theorem tendsto_log_card_realWeightedSimplex_div_rational {d : ℕ}
-    (ρ : Fin d → ℚ) (hρ : ∀ i, 0 < ρ i) :
-    Tendsto (fun H : ℝ =>
-      Real.log ((realWeightedSimplex (fun i => (ρ i : ℝ)) H).card : ℝ) / H)
-      atTop (𝓝 0) := by
-  apply tendsto_log_div_of_normalized_pow (tendsto_card_realWeightedSimplex_rational ρ hρ)
-  apply div_pos zero_lt_one
-  apply mul_pos (by exact_mod_cast Nat.factorial_pos d)
-  exact Finset.prod_pos (fun i _ => by exact_mod_cast hρ i)
-
-theorem tendsto_log_card_strictWeightedSimplex_div_rational {d : ℕ}
-    (ρ : Fin d → ℚ) (hρ : ∀ i, 0 < ρ i) :
-    Tendsto (fun H : ℝ =>
-      Real.log ((strictWeightedSimplex (fun i => (ρ i : ℝ)) H).card : ℝ) / H)
-      atTop (𝓝 0) := by
-  apply tendsto_log_div_of_normalized_pow (tendsto_card_strictWeightedSimplex_rational ρ hρ)
-  apply div_pos zero_lt_one
-  apply mul_pos (by exact_mod_cast Nat.factorial_pos d)
-  exact Finset.prod_pos (fun i _ => by exact_mod_cast hρ i)
 
 end PiExponent
 
@@ -2831,40 +2563,11 @@ theorem sum_sq_le_card_mul_total_sq (S U : Finset G) (hSU : S ⊆ U)
   apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
   exact Finset.sum_le_sum_of_subset_of_nonneg hSU (fun a _ _ => sq_nonneg (n a))
 
-theorem mass_sq_div_card_le_total_sq (S U : Finset G) (hSU : S ⊆ U)
-    (n : G → ℝ) {mass : ℝ} (hmass : 0 ≤ mass)
-    (hlow : mass ≤ ∑ a ∈ S, n a) (hcard : 0 < S.card) :
-    mass ^ 2 / (S.card : ℝ) ≤ ∑ a ∈ U, n a ^ 2 := by
-  have hsq : mass ^ 2 ≤ (∑ a ∈ S, n a) ^ 2 := by
-    exact pow_le_pow_left₀ hmass hlow 2
-  have hc : (0 : ℝ) < S.card := by exact_mod_cast hcard
-  apply (div_le_iff₀ hc).2
-  calc
-    mass ^ 2 ≤ (∑ a ∈ S, n a) ^ 2 := hsq
-    _ ≤ (S.card : ℝ) * ∑ a ∈ U, n a ^ 2 :=
-      sum_sq_le_card_mul_total_sq S U hSU n
-    _ = (∑ a ∈ U, n a ^ 2) * (S.card : ℝ) := mul_comm _ _
-
-theorem fraction_sq_mul_mass_sq_div_card_le_total_sq
-    (S U : Finset G) (hSU : S ⊆ U) (n : G → ℝ)
-    {η M : ℝ} (hη : 0 ≤ η) (hM : 0 ≤ M)
-    (hlow : η * M ≤ ∑ a ∈ S, n a) (hcard : 0 < S.card) :
-    η ^ 2 * M ^ 2 / (S.card : ℝ) ≤ ∑ a ∈ U, n a ^ 2 := by
-  simpa only [mul_pow] using
-    mass_sq_div_card_le_total_sq S U hSU n (mul_nonneg hη hM) hlow hcard
-
 variable [Fintype G]
 
 theorem sum_sq_le_card_mul_univ_sq (S : Finset G) (n : G → ℝ) :
     (∑ a ∈ S, n a) ^ 2 ≤ (S.card : ℝ) * ∑ a, n a ^ 2 := by
   exact sum_sq_le_card_mul_total_sq S Finset.univ (Finset.subset_univ S) n
-
-theorem nat_occupancy_square_lower_bound (S : Finset G) (n : G → ℕ)
-    {η : ℝ} {M : ℕ} (hη : 0 ≤ η)
-    (hlow : η * (M : ℝ) ≤ ∑ a ∈ S, (n a : ℝ)) (hcard : 0 < S.card) :
-    η ^ 2 * (M : ℝ) ^ 2 / (S.card : ℝ) ≤ ∑ a, (n a : ℝ) ^ 2 := by
-  exact fraction_sq_mul_mass_sq_div_card_le_total_sq S Finset.univ
-    (Finset.subset_univ S) (fun a => (n a : ℝ)) hη (Nat.cast_nonneg M) hlow hcard
 
 end PiExponent.Collision
 
@@ -3035,14 +2738,6 @@ variable {ν : ℝ} (p : Parameters ν)
 
 theorem A_pos : 0 < (p.A : ℝ) := lt_trans p.theta_pos p.theta_lt_A
 
-theorem B_pos : 0 < (p.B : ℝ) := lt_trans p.A_pos p.A_lt_B
-
-theorem C_pos : 0 < (p.C : ℝ) := lt_trans zero_lt_one p.one_lt_C
-
-theorem A_lt_one : (p.A : ℝ) < 1 := lt_trans p.A_lt_B p.B_lt_one
-
-theorem theta_lt_one : (p.theta : ℝ) < 1 := lt_trans p.theta_lt_A p.A_lt_one
-
 end Parameters
 
 end PiExponent
@@ -3055,21 +2750,6 @@ namespace OAI
 
 namespace PiExponent
 
-theorem exists_weight_error_margin
-    (m : ℕ) (Λ S ε : ℝ) (_hΛ : 0 < Λ) (_hS : 0 ≤ S) (hε : 0 < ε) :
-    ∃ X : ℝ, 1 ≤ X ∧ ∀ wstar : ℝ, X < wstar →
-      Λ * (m : ℝ) / wstar + S / wstar < ε := by
-  refine ⟨max 1 ((Λ * (m : ℝ) + S) / ε), le_max_left _ _, ?_⟩
-  intro wstar hwstar
-  have hwpos : 0 < wstar :=
-    lt_of_lt_of_le zero_lt_one (le_of_lt (lt_of_le_of_lt (le_max_left _ _) hwstar))
-  have hquot : (Λ * (m : ℝ) + S) / ε < wstar :=
-    lt_of_le_of_lt (le_max_right _ _) hwstar
-  have hnum : Λ * (m : ℝ) + S < ε * wstar := by
-    simpa only [mul_comm] using (div_lt_iff₀ hε).mp hquot
-  rw [← add_div]
-  exact (div_lt_iff₀ hwpos).mpr hnum
-
 theorem reciprocal_sum_le_common_bound
     (m : ℕ) (w : Fin m → ℝ) (wstar : ℝ) (hwpos : 0 < wstar)
     (hw : ∀ i, wstar ≤ w i) :
@@ -3080,24 +2760,6 @@ theorem reciprocal_sum_le_common_bound
       intro i _
       exact one_div_le_one_div_of_le hwpos (hw i)
     _ = (m : ℝ) / wstar := by simp [div_eq_mul_inv]
-
-theorem exists_uniform_weight_error_margin
-    (m : ℕ) (Λ S ε : ℝ) (hΛ : 0 < Λ) (hS : 0 ≤ S) (hε : 0 < ε) :
-    ∃ X : ℝ, 1 ≤ X ∧ ∀ (wstar : ℝ) (w : Fin m → ℝ),
-      X < wstar → (∀ i, wstar ≤ w i) →
-      Λ * (∑ i : Fin m, 1 / w i) + S / wstar < ε := by
-  obtain ⟨X, hX, hmargin⟩ := exists_weight_error_margin m Λ S ε hΛ hS hε
-  refine ⟨X, hX, ?_⟩
-  intro wstar w hwstar hw
-  have hwpos : 0 < wstar := lt_trans zero_lt_one (lt_of_le_of_lt hX hwstar)
-  have hsum := reciprocal_sum_le_common_bound m w wstar hwpos hw
-  have hscaled := mul_le_mul_of_nonneg_left hsum hΛ.le
-  have hsmall := hmargin wstar hwstar
-  calc
-    Λ * (∑ i : Fin m, 1 / w i) + S / wstar
-        ≤ Λ * ((m : ℝ) / wstar) + S / wstar := add_le_add hscaled le_rfl
-    _ = Λ * (m : ℝ) / wstar + S / wstar := by rw [mul_div_assoc]
-    _ < ε := hsmall
 
 theorem exists_minimum_weight
     (m : ℕ) (hm : 1 ≤ m) (w : Fin m → ℝ) (X : ℝ)
@@ -3246,9 +2908,9 @@ theorem determinant_bounds_inconsistent
     (nu theta x b ear ean err collision d : ℝ)
     (hnu : 1 < nu) (hb0 : 0 ≤ b) (hb : b ≤ theta)
     (hgap : ear + ean + err < nu * (x - theta) - (1 - theta))
-    (hcollision : 1 + ear + ean + err < collision)
+    
     (hlower : -(1 - b) - ear ≤ d)
-    (hupper : d ≤ ean + err + max (-collision) (-nu * (x - b))) : False := by
+    (hupper : d ≤ ean + err + max (-collision) (-nu * (x - b))) (hcollision : 1 + ear + ean + err < collision := by linarith) : False := by
   have hfirst : ean + err - collision < -(1 - b) - ear := by linarith
   have hmono :
       nu * (x - theta) - (1 - theta) ≤ nu * (x - b) - (1 - b) := by
@@ -3259,35 +2921,6 @@ theorem determinant_bounds_inconsistent
     linarith
   · rw [max_eq_left h] at hupper
     linarith
-
-theorem asymptotic_determinant_bounds_inconsistent
-    (nu theta x ear ean collisionLimit : ℝ)
-    (b d err collision : ℕ → ℝ)
-    (hnu : 1 < nu)
-    (hgap : ear + ean < nu * (x - theta) - (1 - theta))
-    (hcollision : 1 + ear + ean < collisionLimit)
-    (herr : Tendsto err atTop (𝓝 0))
-    (hcol : Tendsto collision atTop (𝓝 collisionLimit))
-    (hb0 : ∀ᶠ n in atTop, 0 ≤ b n)
-    (hb : ∀ᶠ n in atTop, b n ≤ theta)
-    (hlower : ∀ᶠ n in atTop, -(1 - b n) - ear ≤ d n)
-    (hupper : ∀ᶠ n in atTop,
-      d n ≤ ean + err n + max (-collision n) (-nu * (x - b n))) : False := by
-  have hsum : Tendsto (fun n => ear + ean + err n) atTop (𝓝 (ear + ean + 0)) :=
-    tendsto_const_nhds.add herr
-  have hsmall : ∀ᶠ n in atTop,
-      ear + ean + err n < nu * (x - theta) - (1 - theta) :=
-    hsum.eventually (Iio_mem_nhds (by simpa using hgap))
-  have hdiff : Tendsto (fun n => collision n - (1 + ear + ean + err n))
-      atTop (𝓝 (collisionLimit - (1 + ear + ean + 0))) :=
-    hcol.sub (tendsto_const_nhds.add herr)
-  have hlarge : ∀ᶠ n in atTop, 0 < collision n - (1 + ear + ean + err n) :=
-    hdiff.eventually (Ioi_mem_nhds (by linarith))
-  have hfalse : ∀ᶠ n : ℕ in atTop, False := by
-    filter_upwards [hsmall, hlarge, hb0, hb, hlower, hupper] with n hs hc h0 ht hl hu
-    exact determinant_bounds_inconsistent nu theta x (b n) ear ean (err n)
-      (collision n) (d n) hnu h0 ht hs (by linarith) hl hu
-  exact hfalse.exists.elim fun _ h => h
 
 end PiExponent
 
@@ -3463,12 +3096,6 @@ theorem cleared_log_trunc_mem (T : ℕ) :
   split_ifs with hk
   · exact lcm_mul_log_coeff_gaussian T k hk.le
   · simp
-
-theorem exists_cleared_log_trunc (T : ℕ) :
-    ∃ P : Polynomial GaussianInt,
-      P.map GaussianInt.toComplex =
-        Polynomial.C (Nat.lcmUpto T : ℂ) * PowerSeries.trunc T (PowerSeries.log ℂ) :=
-  cleared_log_trunc_mem T
 
 theorem gaussian_C_mem (z : GaussianInt) :
     Polynomial.C (z : ℂ) ∈ (Polynomial.mapRingHom GaussianInt.toComplex).range := by
@@ -3903,27 +3530,6 @@ theorem row_weighted_cost_le {m K : ℕ} {v0 θ H : ℝ} {w : Fin m → ℝ}
   have hm := (div_le_iff₀ hθ).mp hh
   simpa only [mul_comm] using hm
 
-theorem all_row_log_cost_lower {m K : ℕ} {v0 θ H wmin : ℝ}
-    (q : Fin m → ℕ) (hq : ∀ i, 2 ≤ q i)
-    (hv0 : 0 < v0) (hθ : 0 < θ) (hmin : 0 < wmin)
-    (hwmin : ∀ i, wmin ≤ (⌈Real.log (q i : ℝ)⌉₊ : ℝ)) :
-    (∑ ρ : PiExponent.InterpolationMatrix.Row K v0 θ
-      (fun i => (⌈Real.log (q i : ℝ)⌉₊ : ℝ)) H,
-        ∑ i, (ρ.2.1 i.succ : ℝ) * (⌈Real.log (q i : ℝ)⌉₊ : ℝ)) -
-      (Fintype.card (PiExponent.InterpolationMatrix.Row K v0 θ
-        (fun i => (⌈Real.log (q i : ℝ)⌉₊ : ℝ)) H) : ℝ) * H * θ / wmin ≤
-    ∑ ρ : PiExponent.InterpolationMatrix.Row K v0 θ
-      (fun i => (⌈Real.log (q i : ℝ)⌉₊ : ℝ)) H,
-        ∑ i, (ρ.2.1 i.succ : ℝ) * Real.log (q i : ℝ) := by
-  have hrow (ρ : PiExponent.InterpolationMatrix.Row K v0 θ
-      (fun i => (⌈Real.log (q i : ℝ)⌉₊ : ℝ)) H) :=
-    PiExponent.Arithmetic.row_log_cost_lower Finset.univ (fun i => ρ.2.1 i.succ)
-      q wmin (H * θ) hmin (fun i hi => hwmin i)
-      (row_weighted_cost_le hv0 hθ (fun i => ceil_log_weight_pos (hq i)) ρ)
-  have hs := Finset.sum_le_sum (s := Finset.univ) (fun ρ hρ => hrow ρ)
-  simpa only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    nsmul_eq_mul, mul_div_assoc, mul_assoc] using hs
-
 theorem selectedMinor_entries_gaussian {m K : ℕ} {w0 v0 θ F H : ℝ}
     (p : Fin m → ℤ) (q : Fin m → ℕ) (hq : ∀ i, 2 ≤ q i) (hw0 : 0 < w0)
     (selection : InterpolationMatrix.Row K v0 θ (logWeights q) H →
@@ -4032,32 +3638,6 @@ theorem meanRowWeight_le_theta {m K : ℕ} {v0 θ H : ℝ} (q : Fin m → ℕ)
       simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       ring
 
-noncomputable def minimumLogWeight {m : ℕ} [NeZero m] (q : Fin m → ℕ) : ℝ :=
-  Finset.univ.inf' Finset.univ_nonempty (logWeights q)
-
-theorem minimumLogWeight_pos {m : ℕ} [NeZero m] (q : Fin m → ℕ)
-    (hq : ∀ i, 2 ≤ q i) : 0 < minimumLogWeight q := by
-  exact (Finset.lt_inf'_iff _).mpr (fun i hi => ceil_log_weight_pos (hq i))
-
-theorem minimumLogWeight_le {m : ℕ} [NeZero m] (q : Fin m → ℕ) (i : Fin m) :
-    minimumLogWeight q ≤ logWeights q i :=
-  Finset.inf'_le _ (Finset.mem_univ i)
-
-theorem selectedMinor_arithmetic_lower_bound_minimum {m K : ℕ} [NeZero m]
-    {w0 v0 θ F H : ℝ} (p : Fin m → ℤ) (q : Fin m → ℕ) (hq : ∀ i, 2 ≤ q i)
-    (hK : 0 < K) (hw0 : 0 < w0) (hv0 : 0 < v0) (hθ : 0 < θ)
-    (hF : 0 ≤ F) (hH : 0 < H)
-    (selection : InterpolationMatrix.Row K v0 θ (logWeights q) H →
-      InterpolationMatrix.Column w0 (logWeights q) H)
-    (hdet : (selectedMinor K w0 v0 θ F H p q selection).det ≠ 0) :
-    -(1 - meanRowWeight K v0 θ q H) -
-      (Arithmetic.lcmConstant * F * m / v0 +
-        Arithmetic.lcmConstant * ∑ i, 1 / logWeights q i + θ / minimumLogWeight q) ≤
-      Real.log ‖(selectedMinor K w0 v0 θ F H p q selection).det‖ /
-        ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H) :=
-  selectedMinor_arithmetic_lower_bound p q hq hK hw0 hv0 hθ hF hH
-    (minimumLogWeight_pos q hq) (minimumLogWeight_le q) selection hdet
-
 end MatrixArithmetic
 
 end PiExponent
@@ -4105,9 +3685,7 @@ theorem tendsto_rowCount_normalized {m : ℕ} (K : ℕ) (v0 θ : ℚ)
   have hcast : (fun i => (V i : ℝ)) =
       InterpolationMatrix.rowWeights (v0 : ℝ) (θ : ℝ) (MatrixArithmetic.logWeights q) := by
     funext i
-    refine Fin.cases ?_ (fun j => ?_) i
-    · simp [V, InterpolationMatrix.rowWeights]
-    · simp [V, InterpolationMatrix.rowWeights]
+    refine Fin.cases ?_ (fun j => ?_) i <;> simp [V, InterpolationMatrix.rowWeights]
   have hp : ∏ i, (V i : ℝ) =
       (v0 : ℝ) * (∏ i, MatrixArithmetic.logWeights q i) / (θ : ℝ) ^ m := by
     rw [Fin.prod_univ_succ]
@@ -4289,10 +3867,6 @@ theorem actualMean_bounds {nu : ℝ} (d : FixedData nu) (H : ℝ) (hH : 0 < H) :
       (finiteDenominators_two_le d) (Nat.zero_lt_of_lt d.K_pos)
       d.v0_pos d.base.theta_pos hH⟩
 
-def GlobalInterpolationStatement : Prop :=
-  ∀ nu : ℝ, 2 < nu → ∀ d : FixedData nu,
-    ∀ L : ℝ, ∃ H : ℝ, L ≤ H ∧ Function.Surjective (actualMatrix d H).mulVecLin
-
 def AnalyticAggregateStatement : Prop :=
   ∀ nu : ℝ, 2 < nu → ∀ d : FixedData nu,
     ∃ error : ℝ → ℝ, Tendsto error atTop (𝓝 0) ∧
@@ -4358,7 +3932,7 @@ theorem eventual_not_surjective_of_analytic_aggregate
       ((d.base.A : ℝ) * (1 - d.base.eta)) (actualMean d H)
       d.arithmeticError d.analyticError (error H) (collisionRate d H)
       (Real.log ‖(actualMinor d H selection).det‖ / ((actualRowCount d H : ℝ) * H))
-      (by linarith) hb.1 hb.2 hsmall (by linarith) hlower (hupper selection hdet')
+      (by linarith) hb.1 hb.2 hsmall hlower (hupper selection hdet')
   exact Filter.eventually_atTop.mp hcontradiction
 
 end PiExponent.DeterminantContradiction
@@ -4373,20 +3947,6 @@ namespace PiExponent
 
 noncomputable def approximatePeriod (p : ℤ) (q : ℕ) : ℂ :=
   2 * Complex.I * (p : ℂ) / (q : ℂ)
-
-theorem approximatePeriod_ne_zero {p : ℤ} {q : ℕ} (hp : p ≠ 0) (hq : q ≠ 0) :
-    approximatePeriod p q ≠ 0 := by
-  unfold approximatePeriod
-  exact div_ne_zero
-    (mul_ne_zero (mul_ne_zero (by norm_num) Complex.I_ne_zero) (by exact_mod_cast hp))
-    (by exact_mod_cast hq)
-
-theorem approximation_centers_injective {p : ℤ} {q : ℕ}
-    (hp : p ≠ 0) (hq : q ≠ 0) :
-    Function.Injective (fun j : ℕ => (j : ℂ) * approximatePeriod p q) := by
-  intro j k h
-  have heq : (j : ℂ) = (k : ℂ) := mul_right_cancel₀ (approximatePeriod_ne_zero hp hq) h
-  exact_mod_cast heq
 
 noncomputable def logarithmicPeriod : ℂ := 2 * (Real.pi : ℂ) * Complex.I
 
@@ -4884,11 +4444,6 @@ theorem tendsto_log_translationTermCount_div (m : ℕ) {v : ℝ} (hv : 0 < v) :
       atTop (𝓝 0) :=
   tendsto_log_div_of_normalized_pow (tendsto_translationTermCount_normalized m hv)
     (div_pos zero_lt_one hv)
-
-theorem tendsto_log_translationTermCount_div_nat (m : ℕ) {v : ℝ} (hv : 0 < v) :
-    Tendsto (fun H : ℕ => Real.log (translationTermCount m v (H : ℝ) : ℝ) / (H : ℝ))
-      atTop (𝓝 0) :=
-  (tendsto_log_translationTermCount_div m hv).comp tendsto_natCast_atTop_atTop
 
 end PiExponent
 

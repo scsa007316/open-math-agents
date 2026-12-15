@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos1160_erdos_1160_variants_sum_R2_H3_R1
--- Credit: @Thomassien
+namespace Erdos1160
+end Erdos1160
 /-!
 Reuses the Higman and off-strip enumeration proofs from open-math-agents PR 7063,
 commit 6c096a4ccb84dfd27917c03c8f414dfe4c49324a (Apache-2.0).
@@ -355,9 +356,6 @@ theorem higman_lower_all (m : ℕ) (hm : 3 ≤ m) :
 end Erdos1160Growth.SharpFamily
 namespace Erdos1160.Growth
 open Filter
-end Erdos1160.Growth
-namespace Erdos1160.Growth
-open Filter
 theorem adjacent_growth_lower : ∀ᶠ m : ℕ in atTop,
     2^(2*m^3) ≤ g (2^m)^27 * 2^(13*m^2) := by
   apply Filter.eventually_atTop.mpr
@@ -442,24 +440,14 @@ private instance linear_finite (d : ℕ) : Finite (L d) :=
 end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
 namespace OrbitUp
@@ -469,59 +457,29 @@ private def entry {k s : ℕ} (t : Slots k → V s) (i j : Fin k) : V s :=
 end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
 open CategoryTheory
-namespace Erdos1160
-end Erdos1160
 end
 section
-namespace Erdos1160Growth
-variable {V W : Type*} [AddCommGroup V] [AddCommGroup W]
-namespace BilinearExtension
-variable {B : V →+ V →+ W}
-open scoped commutatorElement
-variable {V' W' : Type*} [AddCommGroup V'] [AddCommGroup W'] {C : V' →+ V' →+ W'}
-end BilinearExtension
-end Erdos1160Growth
 end
 section
-namespace Erdos1160Growth.SharpFamily
-end Erdos1160Growth.SharpFamily
 end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
@@ -552,13 +510,8 @@ def classOf (a : P d s) : Quotient (isIsomorphicSetoid FiniteGrp) := Quotient.mk
 end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-variable {d s : ℕ}
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
@@ -578,9 +531,6 @@ end Erdos1160Growth.LowerTriangularUpper
 end
 section
 open scoped BigOperators commutatorElement
-namespace Erdos1160Growth.TensorFamily
-variable {d : ℕ}
-end Erdos1160Growth.TensorFamily
 end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
@@ -673,10 +623,6 @@ lemma split_matrix (B : V d →+ V d →+ V s) :
 end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-variable {d s : ℕ}
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
@@ -884,13 +830,6 @@ theorem exists_bilinear_section :
 end Erdos1160Growth.LowerTriangularUpper.CentralData
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-namespace CentralData
-variable {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s)
-variable {E : FiniteGrp.{0}}
-end CentralData
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
@@ -992,32 +931,15 @@ def frattiniClasses (d s : ℕ) : Set (Quotient (isIsomorphicSetoid FiniteGrp.{0
 end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-variable {d s : ℕ}
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
-namespace OrbitUp
-end OrbitUp
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 open Erdos1160Growth.LowerTriangularUpper CategoryTheory
 open scoped commutatorElement
 end PartUH1
 section PartUH2
-namespace Erdos1160.CentralLifts
-end Erdos1160.CentralLifts
-namespace Erdos1160.SylowActions
-end Erdos1160.SylowActions
 section
 namespace BinaryFactor
 abbrev Bit := ZMod 2
@@ -1054,10 +976,6 @@ end Cocycle
 end BinaryFactor
 end
 section
-namespace BinaryFactor.Cocycle
-open BinaryFactor
-variable {G : Type*} [Group G] (c : Cocycle G)
-end BinaryFactor.Cocycle
 end
 section
 namespace BinaryFactor.Cocycle
@@ -1156,16 +1074,8 @@ theorem card_twist [Finite G] : Nat.card c.Twist=2*Nat.card G := by
 end BinaryFactor.Cocycle
 end
 section
-namespace BinaryFactor.Cocycle
-open BinaryFactor
-variable {G : Type*} [Group G] (c : Cocycle G)
-end BinaryFactor.Cocycle
 end
 section
-namespace BinaryFactor.Cocycle
-open BinaryFactor
-variable {G : Type*} [Group G] (c : Cocycle G)
-end BinaryFactor.Cocycle
 end
 section
 namespace BinaryFactor
@@ -1184,18 +1094,8 @@ variable {G} (c : Cocycle G)
 end BinaryFactor
 end
 section
-namespace Erdos1160Growth
-variable {V W : Type*} [AddCommGroup V] [AddCommGroup W]
-namespace BilinearExtension
-variable {B : V →+ V →+ W}
-open scoped commutatorElement
-variable {V' W' : Type*} [AddCommGroup V'] [AddCommGroup W'] {C : V' →+ V' →+ W'}
-end BilinearExtension
-end Erdos1160Growth
 end
 section
-namespace Erdos1160Growth.SharpFamily
-end Erdos1160Growth.SharpFamily
 end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
@@ -1206,99 +1106,38 @@ def change (u : Change s) (a : P d s) : P d s := fun l => u (a l)
 end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-variable {d s : ℕ}
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-variable {d s : ℕ}
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-variable {d s : ℕ}
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open scoped commutatorElement
-namespace CentralData
-variable {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s)
-end CentralData
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper.CentralData
-open CategoryTheory
-variable {E : Type*} [Group E] {d s : ℕ}
-variable (S : CentralData E d s) (σ : V d → E) (B : V d →+ V d →+ V s)
-variable (hπ : ∀ x, S.base (σ x) = x)
-variable (hmul : ∀ x y, σ x * σ y = S.liftK (B x y) * σ (x+y))
-end Erdos1160Growth.LowerTriangularUpper.CentralData
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper.CentralData
-open scoped commutatorElement
-end Erdos1160Growth.LowerTriangularUpper.CentralData
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper.CentralData
-variable {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s)
-end Erdos1160Growth.LowerTriangularUpper.CentralData
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper.CentralData
-variable {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s)
-end Erdos1160Growth.LowerTriangularUpper.CentralData
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-namespace CentralData
-variable {E : Type*} [Group E] {d s : ℕ} (S : CentralData E d s)
-variable {E : FiniteGrp.{0}}
-end CentralData
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace BinaryFactor
-open Cocycle
-variable {G : Type*} [Group G] (c : Cocycle G)
-end BinaryFactor
 end
 section
-namespace BinaryFactor
-open Cocycle
-variable {G H J : Type*} [Group G] [Group H] [Group J]
-end BinaryFactor
 end
 section
 namespace BinaryFactor
@@ -1309,9 +1148,6 @@ variable {Y : Type*} [Group Y]
 end BinaryFactor
 end
 section
-namespace BinaryFactor
-variable {E G : Type*} [Group E] [Group G]
-end BinaryFactor
 end
 section
 namespace BinaryFactor
@@ -1542,9 +1378,6 @@ noncomputable def coordinateEquiv (d : ℕ) : Coeffs d ≃ₗ[Bit] H₂ (Vectors
 end BinaryFactor.Elementary
 end
 section
-namespace BinaryFactor.Elementary
-open Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
 end
 section
 namespace BinaryFactor.Elementary
@@ -1565,48 +1398,22 @@ def characterDual (d : ℕ) : characters (Vectors d) ≃ₗ[Bit] Module.Dual Bit
 end BinaryFactor.Elementary
 end
 section
-namespace BinaryFactor.Elementary
-open Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
 end
 section
-namespace BinaryFactor.Elementary
-open BinaryFactor Cocycle Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
 end
 section
-namespace OrbitUp
-open scoped BigOperators Matrix
-end OrbitUp
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace BinaryFactor.Elementary
-open OrbitUp Cocycle Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
 end
 section
-namespace BinaryFactor.Elementary
-open Cocycle Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
 end
 section
-namespace BinaryFactor.Elementary
-open Cocycle
-end BinaryFactor.Elementary
 end
 section
-namespace BinaryFactor.Elementary
-open Cocycle
-end BinaryFactor.Elementary
 end
 section
-namespace Erdos1160.Tables
-open CategoryTheory
-end Erdos1160.Tables
 end
 section
 namespace Erdos1160.CentralLifts
@@ -1666,9 +1473,6 @@ theorem ker_card_of_epi (hp : p.Prime) {e : ℕ} (hG : Nat.card G = p^(m+e))
 end Erdos1160.CentralLifts
 end
 section
-namespace BinaryFactor
-open Erdos1160.CentralLifts
-end BinaryFactor
 end
 section
 namespace BinaryFactor.Elementary
@@ -1679,9 +1483,6 @@ theorem vectors_char_rank (d : ℕ) : r₁ (Vectors d)=d := by
 end BinaryFactor.Elementary
 end
 section
-namespace BinaryFactor
-open Finset
-end BinaryFactor
 end
 section
 namespace BinaryFactor
@@ -1707,9 +1508,6 @@ noncomputable def annRank (v : H₂ G) := Module.finrank Bit (LinearMap.ker (cup
 end BinaryFactor
 end
 section
-namespace BinaryFactor.Elementary
-open Cocycle
-end BinaryFactor.Elementary
 end
 section
 namespace BinaryFactor.Elementary
@@ -1764,9 +1562,6 @@ theorem order_two_central {G : Type*} [Group G] (K : Subgroup G) [hn : K.Normal]
 end ThirdLowerCentral
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
 namespace CentralKernelCount
@@ -1887,13 +1682,8 @@ lemma binaryThird_le_squares (Y : Type*) [Group Y] : binaryThird Y ≤ squareCor
 end Erdos1160.CentralLifts.Survival
 end
 section
-namespace BinaryFactor
-open CategoryTheory
-end BinaryFactor
 end
 section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
 end
 section
 namespace Erdos1160.DescendantTree.Actual
@@ -1916,13 +1706,6 @@ abbrev IsoClass := Quotient (isIsomorphicSetoid FiniteGrp.{0})
 end Erdos1160.DescendantTree.Actual
 end
 section
-namespace Erdos1160.CentralLifts.Survival
-open Erdos1160.DeepJacobi (C₂ binaryThird)
-open Erdos1160Growth.LowerTriangularUpper
-open BinaryFactor
-open scoped commutatorElement
-variable {Y V : Type} [Group Y] [Group V] (p : Y →* V) (hk : p.ker = squareCore Y)
-end Erdos1160.CentralLifts.Survival
 end
 section
 namespace Erdos1160.CentralLifts.Survival
@@ -1938,14 +1721,8 @@ variable (a : Additive (RelCharacters p))
 end Erdos1160.CentralLifts.Survival
 end
 section
-namespace OrbitUp
-end OrbitUp
 end
 section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi (binaryThird)
-end Erdos1160.CentralLifts.Survival
 end
 section
 namespace Erdos1160.DescendantTree.Actual
@@ -1959,31 +1736,12 @@ instance finite_h₂ (G : Type*) [Group G] [Finite G] : Finite (H₂ G) :=
 end Erdos1160.DescendantTree.Actual
 end
 section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor BinaryFactor.Cocycle
-open Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi (binaryThird)
-variable {Y V : Type} [Group Y] [Group V] (p : Y→*V) (c : Cocycle Y)
-end Erdos1160.CentralLifts.Survival
 end
 section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi (binaryThird)
-variable {E Y V : Type} [Group E] [Group Y] [Group V]
-end Erdos1160.CentralLifts.Survival
 end
 section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor BinaryFactor.Cocycle
-open Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi (binaryThird)
-variable {Y V : Type} [Group Y] [Group V] [Finite Y]
-end Erdos1160.CentralLifts.Survival
 end
 section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
 end
 section
 namespace Erdos1160.DescendantTree.Actual
@@ -2002,103 +1760,38 @@ variable {d s : ℕ} (R : Root d s)
 end Erdos1160.DescendantTree.Actual
 end
 section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival
-open Erdos1160Growth.LowerTriangularUpper CentralKernelCount
-open scoped commutatorElement
-end BinaryCapacity
 end
 section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival
-open Erdos1160Growth.LowerTriangularUpper
-open scoped commutatorElement
-end BinaryCapacity
 end
 section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper CentralKernelCount
-open BinaryFactor BinaryFactor.Cocycle
-end BinaryCapacity
 end
 section
-namespace Erdos1160.DeepJacobi
-open scoped commutatorElement
-end Erdos1160.DeepJacobi
 end
 section
-namespace Erdos1160.ChiefFactors
-end Erdos1160.ChiefFactors
 end
 section
-namespace Erdos1160.CohomCapacity
-open Erdos1160.DeepJacobi Erdos1160Growth.LowerTriangularUpper
-end Erdos1160.CohomCapacity
 end
 section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-open BinaryFactor BinaryFactor.Cocycle BinaryFactor.Elementary
-open CentralKernelCount
-end BinaryCapacity
 end
 section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-open BinaryFactor BinaryFactor.Elementary
-end BinaryCapacity
 end
 section
-namespace Erdos1160.DescendantTree.Actual
-open BinaryFactor BinaryFactor.Cocycle BinaryFactor.Elementary CategoryTheory
-open Erdos1160.DeepJacobi (binaryThird binaryThird_map)
-open Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-variable {d s : ℕ} (R : Root d s)
-end Erdos1160.DescendantTree.Actual
 end
 section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
 end
 section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
 end
 section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
 end
 section
-namespace Erdos1160.DescendantTree.Actual
-open BinaryFactor BinaryFactor.Cocycle BinaryFactor.Elementary CategoryTheory
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-open scoped commutatorElement
-end Erdos1160.DescendantTree.Actual
 end
 section
-namespace Erdos1160.DescendantTree.Actual
-open BinaryFactor BinaryFactor.Elementary CategoryTheory
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-end Erdos1160.DescendantTree.Actual
 end
 section
-namespace Erdos1160.DescendantTree.Actual
-open CategoryTheory
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160Growth.LowerTriangularUpper (squareCore)
-open Erdos1160.CentralLifts.Survival (binaryThird_le_squares)
-end Erdos1160.DescendantTree.Actual
 end
 end PartUH2
 section PartUH4
 section
-namespace Erdos1160.Tables
-open CategoryTheory
-end Erdos1160.Tables
 end
 section
 namespace Erdos1160.CentralLifts
@@ -2172,16 +1865,8 @@ theorem quotientMap_surjective (R : J → FreeGroup I) (c : J → Fin p) :
 end Erdos1160.CentralLifts
 end
 section
-namespace Erdos1160.CentralLifts
-open scoped commutatorElement
-variable {I J : Type} {p : ℕ}
-end Erdos1160.CentralLifts
 end
 section
-namespace Erdos1160.CentralLifts
-open CategoryTheory
-variable {p m : ℕ} {G Q : Type} [Group G] [Group Q] [Finite G] [Finite Q]
-end Erdos1160.CentralLifts
 end
 section
 namespace Erdos1160.CentralLifts
@@ -2383,13 +2068,8 @@ def frattiniClasses (m j : ℕ) (Q : Type) [Group Q] : Set (Quotient (isIsomorph
 end Erdos1160.CentralLifts.Survival
 end
 section
-namespace Erdos1160Growth.SharpFamily
-end Erdos1160Growth.SharpFamily
 end
 section
-namespace Erdos1160.DeepJacobi
-variable {q n s : ℕ}
-end Erdos1160.DeepJacobi
 end
 section
 namespace Erdos1160.DeepJacobi
@@ -2513,8 +2193,6 @@ def groupTensor (hc : Third G ≤ Subgroup.center G) (measure : Third G →* Mul
 end Erdos1160.DeepJacobi
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
 namespace Erdos1160.DeepJacobi
@@ -2693,45 +2371,20 @@ theorem bits_word (d : ℕ) (w : BitGroup d) : ∃ l, word bit l = w := by
 end CentralKernelCount
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-variable {d s : ℕ}
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160Growth.LowerTriangularUpper
-open CategoryTheory
-end Erdos1160Growth.LowerTriangularUpper
 end
 section
-namespace Erdos1160.PresentationCount
-open CategoryTheory
-end Erdos1160.PresentationCount
 end
 section
-namespace CentralKernelCount
-open CategoryTheory Erdos1160Growth.LowerTriangularUpper
-end CentralKernelCount
 end
 section
-namespace Erdos1160.DeepJacobi
-open scoped commutatorElement
-open Erdos1160Growth.LowerTriangularUpper CentralLifts
-variable {G Q : Type} [Group G] [Group Q] [Finite G] [Finite Q] {m : ℕ}
-end Erdos1160.DeepJacobi
 end
 section
 namespace Erdos1160.CentralLifts.Survival
@@ -3305,11 +2958,6 @@ theorem cover_binary (π : FreeGroup (Fin d) →*Q) (v : (coverProjection π).ke
 end Erdos1160.CentralLifts.Survival
 end
 section
-namespace Erdos1160.CentralLifts.Survival
-open Erdos1160.DeepJacobi Erdos1160Growth.LowerTriangularUpper
-open scoped commutatorElement
-variable {d : ℕ} {Q : Type} [Group Q]
-end Erdos1160.CentralLifts.Survival
 end
 section
 namespace Erdos1160.Sims
@@ -3461,9 +3109,6 @@ theorem structural_third {G : Type*} [Group G] (H : Subgroup G)
 end Erdos1160.Sims
 end
 section
-namespace OrbitUp
-open scoped BigOperators Matrix
-end OrbitUp
 end
 section
 namespace OrbitUp
@@ -4914,43 +4559,16 @@ theorem wedgeSum_apply {d : ℕ} (F : Submodule K (Face (Fin d) 2→K)) (c : Fin
 end OrbitUp.Shadow
 end
 section
-namespace BinaryFactor
-variable {G : Type*} [Group G]
-namespace Cocycle
-end Cocycle
-end BinaryFactor
 end
 section
-namespace BinaryFactor.Cocycle
-open BinaryFactor
-variable {G : Type*} [Group G]
-end BinaryFactor.Cocycle
 end
 section
-namespace BinaryFactor
-open Cocycle
-variable (G : Type*) [Group G]
-variable {G}
-end BinaryFactor
 end
 section
-namespace BinaryFactor
-open Cocycle
-variable (G : Type*) [Group G]
-variable {G}
-end BinaryFactor
 end
 section
-namespace BinaryFactor
-open Cocycle
-variable {E G H : Type*} [Group E] [Group G] [Group H]
-end BinaryFactor
 end
 section
-namespace BinaryFactor.Elementary
-open Erdos1160Growth.LowerTriangularUpper
-open BinaryFactor
-end BinaryFactor.Elementary
 end
 section
 namespace BinaryFactor.Elementary
@@ -5019,14 +4637,8 @@ theorem eval_wedge_sum (P : Submodule K (Face (Fin d) 2→K)) (c : Fin d→P) (z
 end Erdos1160.Sims
 end
 section
-namespace BinaryFactor.Elementary
-open Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
 end
 section
-namespace BinaryFactor.Elementary
-open Cocycle
-end BinaryFactor.Elementary
 end
 section
 namespace Erdos1160.Sims

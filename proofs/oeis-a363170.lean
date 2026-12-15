@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a363170
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 24000 in
+section
 
 section
 namespace PowerfulDensity.Grid
@@ -215,8 +219,6 @@ theorem primeWord_bit (C n : ℕ) : (primeWord C).testBit n = true ↔ n ≤ C �
     exact ⟨hC,not_not.mp (fun hn => h ((strikes_composites h2 hC).mpr hn))⟩
   · rintro ⟨hC,hp⟩
     exact ⟨⟨hp.two_le,hC⟩,fun h => (strikes_composites hp.two_le hC).mp h hp⟩
-theorem primeWord_300000 {n : ℕ} (hn : n ≤ 300000) :
-    (primeWord 300000).testBit n = true ↔ n.Prime := by simp [primeWord_bit,hn]
 end PowerfulDensity.PackedSieve
 end
 
@@ -498,25 +500,6 @@ theorem squarefull_representation {n : ℕ} (hn : 0 < n)
     simp [hu,this] at hb
   · rw [← hab,hu]
     ring
-theorem squarefull_reciprocal_summable :
-    Summable (fun n : {n : ℕ // 0 < n ∧ ∀ p : ℕ, p.Prime → p ∣ n → p^2 ∣ n} =>
-      ((n.val : ℝ))⁻¹) := by
-  classical
-  let C := {n : ℕ // 0 < n ∧ ∀ p : ℕ, p.Prime → p ∣ n → p^2 ∣ n}
-  have rep (n : C) : ∃ z : ℕ × ℕ, n.val = z.1^2*z.2^3 := by
-    obtain ⟨u,v,-,-,-,h⟩ := squarefull_representation n.property.1 n.property.2
-    exact ⟨(u,v),h⟩
-  choose f hf using rep
-  have hinj : Function.Injective f := fun a b h => Subtype.ext ((hf a).trans (h ▸ (hf b).symm))
-  have s₂ := Real.summable_nat_pow_inv.mpr (by decide : 1 < 2)
-  have s₃ := Real.summable_nat_pow_inv.mpr (by decide : 1 < 3)
-  have H := (summable_mul_of_summable_norm s₂.norm s₃.norm).comp_injective hinj
-  apply H.congr
-  intro n
-  change (((f n).1:ℝ)^2)⁻¹ * (((f n).2:ℝ)^3)⁻¹ = ((n.val:ℝ))⁻¹
-  rw [hf n]
-  push_cast
-  ring
 end NonunitaryDensity
 end
 
@@ -708,9 +691,6 @@ section
 namespace PowerfulDensity
 noncomputable def localAbundance (p e : ℕ) : ℝ :=
   ∑ j ∈ Finset.range (e+1), ((p:ℝ)⁻¹)^j
-theorem localAbundance_eq_sum (p e : ℕ) :
-    localAbundance p e = ∑ j ∈ Finset.range (e+1), 1/(p:ℝ)^j := by
-  simp only [localAbundance,one_div,inv_pow]
 theorem one_le_localAbundance (p e : ℕ) : 1 ≤ localAbundance p e := by
   unfold localAbundance
   have h := Finset.single_le_sum (f := fun j : ℕ => ((p:ℝ)⁻¹)^j)
@@ -763,15 +743,6 @@ theorem sigma_ratio_eq_localAbundance {n : ℕ} (hn : 0 < n) :
       apply Finset.prod_congr rfl
       intro p hp
       exact normalized_prime_power (Nat.prime_of_mem_primeFactors hp).ne_zero _
-theorem squareCube_log_abundance {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    Real.log ((ArithmeticFunction.sigma 1 (a^2*b^3) : ℝ)/(a^2*b^3:ℕ)) =
-      ∑ p ∈ (a^2*b^3).primeFactors,
-        Real.log (localAbundance p (2*a.factorization p+3*b.factorization p)) := by
-  rw [sigma_ratio_eq_localAbundance (Nat.mul_pos (pow_pos ha _) (pow_pos hb _))]
-  rw [Real.log_prod (fun p _ =>
-    ne_of_gt (lt_of_lt_of_le zero_lt_one (one_le_localAbundance p _)))]
-  simp only [Nat.factorization_mul (pow_ne_zero _ ha.ne') (pow_ne_zero _ hb.ne'),
-    Nat.factorization_pow,Finsupp.add_apply,Finsupp.smul_apply,smul_eq_mul]
 end PowerfulDensity
 end
 
@@ -1222,15 +1193,12 @@ private theorem active_le_one {p : ℕ} (hp : p.Prime) : activePrimeMass p ≤ 1
   have hp1 : 1 ≤ (p:ℝ) := by exact_mod_cast hp.one_le
   apply (div_le_iff₀ (by positivity)).mpr
   nlinarith only [mul_nonneg (sub_nonneg.mpr hp1) (Real.sqrt_nonneg (p:ℝ))]
-def activationArray (Q : ℕ) (ps : List ℕ) := ps.map (qbox Q)
 structure PrefixCell where
   nohit : Interval
   anyHit : ℕ
 def advance (Q : ℕ) (s : PrefixCell) (p : ℕ) : PrefixCell :=
   let q := qbox Q p
   ⟨product Q s.nohit (complement Q q), s.anyHit+q.hi⟩
-def prefixes (Q : ℕ) (ps : List ℕ) : List PrefixCell :=
-  ps.scanl (advance Q) ⟨unitBox Q,0⟩
 def anyCost (Q : ℕ) (ps : List ℕ) := (ps.map (fun p => (qbox Q p).hi)).sum
 theorem fold_any (Q : ℕ) (ps : List ℕ) (s : PrefixCell) :
     (ps.foldl (advance Q) s).anyHit = s.anyHit + anyCost Q ps := by
@@ -1248,23 +1216,6 @@ theorem fold_nohit {Q : ℕ} (hQ : 0 < Q) (ps : List ℕ) (hs : ∀ p ∈ ps, p.
       (PrimeStage.complement_sound hQ (qbox_sound hQ hp) (active_le_one hp))
     have H := ih (fun q hq => hs q (List.mem_cons_of_mem _ hq)) (advance Q s p) hnew
     simpa only [List.foldl_cons,List.map_cons,List.prod_cons,mul_assoc] using H
-theorem prefix_spec {Q : ℕ} (hQ : 0 < Q) (ps : List ℕ) (hs : ∀ p ∈ ps, p.Prime)
-    (j : ℕ) (hj : j < (prefixes Q ps).length) :
-    Encloses Q (prefixes Q ps)[j].nohit (((ps.take j).map (fun p => 1-activePrimeMass p)).prod) ∧
-      (prefixes Q ps)[j].anyHit = anyCost Q (ps.take j) := by
-  have hlen : j < (ps.scanl (advance Q) (PrefixCell.mk (unitBox Q) 0)).length := by
-    simpa only [prefixes] using hj
-  have hget : (prefixes Q ps)[j] = (ps.take j).foldl (advance Q) ⟨unitBox Q,0⟩ := by
-    simpa only [prefixes] using (List.getElem_scanl (f := advance Q)
-      (a := PrefixCell.mk (unitBox Q) 0) (l := ps) (i := j) hlen)
-  have H := fold_nohit hQ (ps.take j) (fun p h => hs p (List.mem_of_mem_take h))
-    (PrefixCell.mk (unitBox Q) 0) (PrimeStage.unit_sound hQ)
-  constructor
-  · apply (congrArg (fun s : PrefixCell => Encloses Q s.nohit
-      (((ps.take j).map (fun p => 1-activePrimeMass p)).prod)) hget).mpr
-    simpa only [one_mul] using H
-  · exact (congrArg PrefixCell.anyHit hget).trans (by
-      simpa only [Nat.zero_add] using fold_any Q (ps.take j) (PrefixCell.mk (unitBox Q) 0))
 theorem any_block_bound {Q : ℕ} (hQ : 0 < Q) (before block : List ℕ)
     (hs : ∀ p ∈ block, p.Prime) :
     (block.map activePrimeMass).sum ≤ ((anyCost Q (before++block)-anyCost Q before : ℕ):ℝ)/Q := by
@@ -1277,33 +1228,7 @@ theorem any_block_bound {Q : ℕ} (hQ : 0 < Q) (before block : List ℕ)
     have hp := (qbox_sound hQ (hs p List.mem_cons_self)).2
     have H := ih (fun q hq => hs q (List.mem_cons_of_mem _ hq))
     simpa only [anyCost,List.map_cons,List.sum_cons,Nat.cast_add,add_div] using add_le_add hp H
-theorem prefix_difference_bound {Q : ℕ} (hQ : 0 < Q) (ps : List ℕ)
-    (hs : ∀ p ∈ ps, p.Prime) (i j : ℕ) (hij : i ≤ j)
-    (hi : i < (prefixes Q ps).length) (hj : j < (prefixes Q ps).length) :
-    (((ps.drop i).take (j-i)).map activePrimeMass).sum ≤
-      (((prefixes Q ps)[j].anyHit-(prefixes Q ps)[i].anyHit : ℕ):ℝ)/Q := by
-  rw [(prefix_spec hQ ps hs j hj).2,(prefix_spec hQ ps hs i hi).2]
-  have ht : ps.take j = ps.take i ++ (ps.drop i).take (j-i) := by
-    rw [← List.take_add, show i+(j-i)=j by omega]
-  rw [ht]
-  exact any_block_bound hQ _ _ (fun p h => hs p (List.mem_of_mem_drop (List.mem_of_mem_take h)))
-def terminal (Q B C : ℕ) := ceilDiv (Q*B*(C.sqrt+1)) (C.sqrt*C)
 def meanIncrement (Q B p : ℕ) := ceilDiv ((qbox Q p).hi*B) (p-1)
-def means (Q B C : ℕ) (ps : List ℕ) : List ℕ :=
-  ps.scanr (fun p rest => rest + meanIncrement Q B p) (terminal Q B C)
-theorem terminal_sound {Q B C : ℕ} (hQ : 0 < Q) (hB : 0 < B) (hC : 0 < C) :
-    (1+1/Real.sqrt (C:ℝ))/(C:ℝ) ≤ (terminal Q B C : ℝ)/((Q*B:ℕ):ℝ) := by
-  have hrn : 0 < C.sqrt := Nat.sqrt_pos.mpr hC
-  have hr : 0 < (C.sqrt:ℝ) := by exact_mod_cast hrn
-  have HC : 0 < (C:ℝ) := by exact_mod_cast hC
-  have H := (PrimeStage.timesRatio_sound (PrimeStage.unit_sound (Nat.mul_pos hQ hB))
-    (C.sqrt+1) (C.sqrt*C) (Nat.mul_pos hrn hC)).2
-  simp only [one_mul,Nat.cast_add,Nat.cast_one,Nat.cast_mul] at H
-  calc
-    _ ≤ (1+1/(C.sqrt:ℝ))/(C:ℝ) := div_le_div_of_nonneg_right
-      (add_le_add_right (one_div_le_one_div_of_le hr Real.nat_sqrt_le_real_sqrt) 1) HC.le
-    _ = ((C.sqrt:ℝ)+1)/((C.sqrt:ℝ)*C) := by field_simp
-    _ ≤ _ := by simpa only [terminal,PrimeStage.timesRatio,PrimeStage.unitBox,Nat.cast_mul] using H
 theorem increment_sound {Q B p : ℕ} (hQ : 0 < Q) (hB : 0 < B) (hp : p.Prime) :
     activePrimeMass p / ((p:ℝ)-1) ≤ (meanIncrement Q B p : ℝ)/((Q*B:ℕ):ℝ) := by
   have hB' : 0 < (B:ℝ) := by exact_mod_cast hB
@@ -1315,33 +1240,6 @@ theorem increment_sound {Q B p : ℕ} (hQ : 0 < Q) (hB : 0 < B) (hp : p.Prime) :
     field_simp [hB'.ne']
   rw [he,Nat.cast_mul,← div_div]
   exact div_le_div_of_nonneg_right H hB'.le
-theorem mean_fold {Q B : ℕ} (hQ : 0 < Q) (hB : 0 < B) (ps : List ℕ)
-    (s : ℕ) (μ : ℕ → ℝ) (h : ∀ p ∈ ps, p.Prime ∧ μ p ≤ activePrimeMass p/((p:ℝ)-1))
-    (v : ℝ) (hv : v ≤ (s:ℝ)/((Q*B:ℕ):ℝ)) :
-    (ps.map μ).sum+v ≤
-      ((ps.foldr (fun p rest => rest+meanIncrement Q B p) s : ℕ):ℝ)/((Q*B:ℕ):ℝ) := by
-  induction ps with
-  | nil => simpa using hv
-  | cons p ps ih =>
-    obtain ⟨hp,hμ⟩ := h p List.mem_cons_self
-    have H := ih (fun q hq => h q (List.mem_cons_of_mem _ hq))
-    have inc := hμ.trans (increment_sound hQ hB hp)
-    simp only [List.map_cons,List.sum_cons,List.foldr_cons,Nat.cast_add,add_div]
-    linarith only [H,inc]
-theorem mean_spec {Q B C : ℕ} (hQ : 0 < Q) (hB : 0 < B) (hC : 0 < C)
-    (ps : List ℕ) (μ : ℕ → ℝ) (hp : ∀ p ∈ ps, p.Prime ∧ μ p ≤ activePrimeMass p/((p:ℝ)-1))
-    (far : Finset ℕ) (hf : ∀ p ∈ far, C < p ∧ p.Prime)
-    (hμ : ∀ p ∈ far, μ p ≤ activePrimeMass p/((p:ℝ)-1))
-    (j : ℕ) (hj : j < (means Q B C ps).length) :
-    ((ps.drop j).map μ).sum + (∑ p ∈ far, μ p) ≤
-      ((means Q B C ps)[j]:ℝ)/((Q*B:ℕ):ℝ) := by
-  have hget : (means Q B C ps)[j] =
-      (ps.drop j).foldr (fun p rest => rest+meanIncrement Q B p) (terminal Q B C) :=
-    List.getElem_scanr (f := fun p rest => rest+meanIncrement Q B p) (b := terminal Q B C)
-      (l := ps) (i := j) hj
-  rw [hget]
-  exact mean_fold hQ hB _ _ _ (fun p h => hp p (List.mem_of_mem_drop h)) _
-    ((tail_mean_le hC far hf μ hμ).trans (terminal_sound hQ hB hC))
 end PowerfulDensity.Seed
 end
 
@@ -1518,7 +1416,7 @@ theorem compact_box_chernoff {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Deci
       _ ≤ Real.exp ((Real.exp 1-1)*(∑ i, μ i)) :=
         compact_product_moment_le A m x μ hm hsub hx hmean
       _ ≤ _ := (Real.exp_lt_exp.mpr (compact_exponent_lt_two hμ)).le
-theorem compact_chernoff_dyadic {u : ℝ} {z : ℕ} (hzu : (z : ℝ) ≤ u) (hz : 3 < z) :
+theorem compact_chernoff_dyadic {u : ℝ} {z : ℕ} (hzu : (z : ℝ) ≤ u) (hz : 3 < z := by omega) :
     Real.exp (2-u) ≤ 1/(2 : ℝ)^(z-3) := by
   let k := z-3
   have hk : (z : ℝ) = (k : ℝ)+3 := by
@@ -1529,16 +1427,6 @@ theorem compact_chernoff_dyadic {u : ℝ} {z : ℕ} (hzu : (z : ℝ) ≤ u) (hz 
     _ = 1/(Real.exp 1)^k := by rw [Real.exp_neg, ← Real.exp_nat_mul]; simp
     _ ≤ _ := one_div_le_one_div_of_le (by positivity)
       (pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) Real.exp_one_gt_two.le k)
-theorem compact_chernoff_floor {u : ℝ} (hu : 0 ≤ u) (hz : 3 < ⌊u⌋₊) :
-    Real.exp (2-u) ≤ 1/(2 : ℝ)^(⌊u⌋₊-3) :=
-  compact_chernoff_dyadic (Nat.floor_le hu) hz
-theorem compact_chernoff_one_unit {u : ℝ} {z : ℕ} (hzu : (z : ℝ) ≤ u) (hz : 60 ≤ z) :
-    Real.exp (2-u) ≤ 1/1000000000000 := by
-  refine (compact_chernoff_dyadic hzu (by omega)).trans ?_
-  apply one_div_le_one_div_of_le (by norm_num)
-  calc
-    (1000000000000 : ℝ) ≤ 2^57 := by norm_num
-    _ ≤ (2 : ℝ)^(z-3) := pow_le_pow_right₀ (by norm_num) (by omega)
 end PowerfulDensity
 end
 
@@ -1743,16 +1631,6 @@ theorem denominator_asymptotic :
   apply Finset.sum_congr rfl
   intro b hb
   simp [denomFiber,hb]
-theorem abundant_ratio_of_sqrt_limit {d : ℝ}
-    (h : Tendsto (fun x : ℕ => (countPowerfulAbundant x:ℝ)/Real.sqrt x) atTop (𝓝 d)) :
-    Tendsto (fun x : ℕ => (countPowerfulAbundant x:ℝ)/(countPowerful x:ℝ)) atTop
-      (𝓝 (d/powerfulConstant)) := by
-  have hc : powerfulConstant ≠ 0 := (lt_of_lt_of_le zero_lt_one one_le_powerfulConstant).ne'
-  apply (h.div denominator_asymptotic hc).congr'
-  filter_upwards [eventually_ge_atTop (1 : ℕ)] with x hx
-  have hx' : (Real.sqrt (x:ℝ)) ≠ 0 := by positivity
-  dsimp
-  field_simp
 end PowerfulDensity
 end
 
@@ -1996,43 +1874,6 @@ theorem squareBaseAtom_density {b : ℕ} (hb : 0 < b) (s : Finset ℕ) (e : ℕ 
     Tendsto (fun N => ((squareBaseAtom N b s e).card : ℝ) / N) atTop
       (𝓝 (∏ p ∈ s, (1 - 1 / (p : ℝ)) / (p : ℝ) ^ e p)) := by
   simpa only [squareBaseAtom_eq _ hb] using InfinitaryDensity.joint_valuation_density s e hs
-theorem squareBaseAtom_singleton_card (N : ℕ) {b p : ℕ} (hb : 0 < b) (hp : p.Prime)
-    (e : ℕ → ℕ) :
-    (squareBaseAtom N b {p} e).card = N / p^(e p) - N / p^(e p + 1) := by
-  classical
-  let multiples (k : ℕ) := (Finset.Ioc 0 N).filter (fun a => p^k ∣ a)
-  have sub : multiples (e p + 1) ⊆ multiples (e p) := by
-    intro a ha
-    obtain ⟨ha, hd⟩ := Finset.mem_filter.mp ha
-    exact Finset.mem_filter.mpr ⟨ha, (pow_dvd_pow p (Nat.le_succ (e p))).trans hd⟩
-  have sets : squareBaseAtom N b {p} e = multiples (e p) \ multiples (e p + 1) := by
-    rw [squareBaseAtom_eq N hb]
-    ext a
-    simp only [multiples, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_singleton, forall_eq,
-      Finset.mem_Ioc]
-    by_cases ha : 0 < a
-    · rw [hp.pow_dvd_iff_le_factorization ha.ne', hp.pow_dvd_iff_le_factorization ha.ne']
-      omega
-    · simp [ha]
-  rw [sets, Finset.card_sdiff_of_subset sub]
-  simp only [multiples, Nat.Ioc_filter_dvd_card_eq_div]
-theorem squareBaseAtom_modEq {a c b : ℕ} (ha : 0 < a) (hc : 0 < c) (hb : 0 < b)
-    (s : Finset ℕ) (e : ℕ → ℕ) (hs : ∀ p ∈ s, p.Prime)
-    (hmod : a ≡ c [MOD ∏ p ∈ s, p^(e p + 1)]) :
-    (∀ p ∈ s, (a^2 * b^3).factorization p = 2 * e p + 3 * b.factorization p) ↔
-      (∀ p ∈ s, (c^2 * b^3).factorization p = 2 * e p + 3 * b.factorization p) := by
-  apply forall_congr'
-  intro p
-  apply forall_congr'
-  intro hp
-  have hp' := hs p hp
-  have hi := Finset.dvd_prod_of_mem (fun q => q^(e q + 1)) hp
-  have lo := (pow_dvd_pow p (Nat.le_succ (e p))).trans hi
-  have H₁ := hmod.dvd_iff lo
-  have H₂ := hmod.dvd_iff hi
-  rw [hp'.pow_dvd_iff_le_factorization ha.ne', hp'.pow_dvd_iff_le_factorization hc.ne'] at H₁ H₂
-  rw [squareCube_factorization ha hb, squareCube_factorization hc hb]
-  omega
 end PowerfulDensity
 end
 
@@ -2375,7 +2216,6 @@ theorem exponentBox_bounds (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (P : (s 
     have h₁ := div_le_div_of_nonneg_right hh (by positivity : (0:ℝ) ≤ N)
     rw [add_div] at h₁
     exact h₁.trans (add_le_add_right (valuation_tail_bound s hs K N) _)
-set_option maxHeartbeats 800000 in
 theorem finite_prime_event_density (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
     (P : (s → ℕ) → Prop) : ∃ d : ℝ, Tendsto (eventFrequency s P) atTop (𝓝 d) := by
   classical
@@ -2657,38 +2497,6 @@ theorem log_two_lt_fiberAbundanceLog_iff {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     2*n < ArithmeticFunction.sigma 1 n
   rw [Real.log_lt_log_iff (by norm_num) (div_pos hs hn'), lt_div_iff₀ hn']
   exact_mod_cast Iff.rfl
-def abundanceWindowAtTwo (b : ℕ) (hb : 0 < b) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ η : ℝ, 0 < η ∧ ∀ᶠ B : ℕ in atTop,
-    finiteAbundanceDensity b B hb (Real.log 2 - η) ≤
-      finiteAbundanceDensity b B hb (Real.log 2) + ε
-theorem registered_base_density_of_windows (b : ℕ) (hb : 0 < b)
-    (hwindow : abundanceWindowAtTwo b hb) :
-    ∃ d : ℝ, Tendsto (fun N : ℕ =>
-      (baseCount (fun n => 2*n < ArithmeticFunction.sigma 1 n) b N : ℝ)/N) atTop (𝓝 d) := by
-  classical
-  obtain ⟨d, hd⟩ := abundance_density_of_windows b hb (Real.log 2) hwindow
-  refine ⟨d, baseCount_density_of_unrestricted _ hb ?_⟩
-  apply hd.congr' (Eventually.of_forall ?_)
-  intro N
-  unfold proportion
-  congr 3
-  ext a
-  simp only [Finset.mem_filter]
-  apply and_congr_right
-  intro ha
-  exact log_two_lt_fiberAbundanceLog_iff (Finset.mem_Ioc.mp ha).1 hb
-theorem registered_density_of_windows
-    (hwindow : ∀ b : ℕ, ∀ hb : Squarefree b, abundanceWindowAtTwo b (Nat.pos_of_ne_zero hb.ne_zero)) :
-    ∃ d : ℝ, Tendsto (fun x : ℕ => (countPowerfulAbundant x : ℝ)/(countPowerful x : ℝ))
-      atTop (𝓝 d) := by
-  classical
-  let d (b : ℕ) : ℝ := if hb : Squarefree b then Classical.choose
-    (registered_base_density_of_windows b (Nat.pos_of_ne_zero hb.ne_zero) (hwindow b hb)) else 0
-  refine ⟨_, registered_density_of_base_limits d ?_⟩
-  intro b hb
-  simp only [d, dif_pos hb]
-  exact Classical.choose_spec
-    (registered_base_density_of_windows b (Nat.pos_of_ne_zero hb.ne_zero) (hwindow b hb))
 end PowerfulDensity
 end
 
@@ -2697,7 +2505,6 @@ namespace PowerfulDensity
 open Filter Topology InfinitaryDensity
 noncomputable def boxMass (s : Finset ℕ) (P : (s → ℕ) → Prop) (K : ℕ) : ℝ :=
   ∑ e ∈ exponentBox s P K, ∏ p : s, (1-1/(p.val:ℝ))/(p.val:ℝ)^(e p)
-set_option maxHeartbeats 800000 in
 theorem boxFrequency_tendsto (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (P : (s → ℕ) → Prop)
     (K : ℕ) : Tendsto (eventFrequency s (· ∈ exponentBox s P K)) atTop (𝓝 (boxMass s P K)) := by
   classical
@@ -2839,26 +2646,6 @@ end
 
 section
 namespace PowerfulDensity
-def collapseOnes {ι : Type*} (e : ι → ℕ) (i : ι) : ℕ := if e i = 1 then 0 else e i
-noncomputable def selectedOn (F : Finset ℕ) (e : (↑F) → ℕ) : Finset ℕ := by
-  classical
-  exact F.filter (fun p => ∃ hp : p ∈ F, e ⟨p,hp⟩ = 1)
-theorem mem_selectedOn {F : Finset ℕ} (e : (↑F) → ℕ) (p : ↑F) :
-    (p : ℕ) ∈ selectedOn F e ↔ e p = 1 := by
-  classical
-  simp [selectedOn, p.property]
-private theorem selectedOn_sub (F : Finset ℕ) (e : (↑F) → ℕ) : selectedOn F e ⊆ F := by
-  classical
-  exact Finset.filter_subset _ _
-private theorem selectedOn_determines {F : Finset ℕ} {e f : (↑F) → ℕ}
-    (h : collapseOnes e = collapseOnes f) (hs : selectedOn F e = selectedOn F f) : e = f := by
-  funext p
-  have hone : e p = 1 ↔ f p = 1 := by
-    rw [← mem_selectedOn e p, ← mem_selectedOn f p, hs]
-  by_cases he : e p = 1
-  · exact he.trans (hone.mp he).symm
-  · have hf := mt hone.mpr he
-    simpa only [collapseOnes, if_neg he, if_neg hf] using congrFun h p
 private theorem selected_log_windows (F : Finset ℕ)
     (hF : ∀ p ∈ F, p.Prime ∧ p % 3 = 2) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ (s t : Finset ℕ), s ⊆ F → t ⊆ F → ∀ (u x : ℝ),
@@ -2905,63 +2692,6 @@ private theorem selected_log_windows (F : Finset ℕ)
   have he := Real.log_injOn_pos (pos s hs) (pos t ht) hc
   apply selectedRatio_injective (fun p hp => hF p (hs hp)) (fun p hp => hF p (ht hp))
   exact_mod_cast he
-theorem collapsed_event_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : ι → Finset ℕ) (m : ι → ℕ → ℝ) (E : Finset (ι → ℕ))
-    (hE : E ⊆ Fintype.piFinset A) (h0 : ∀ i, 0 ∈ A i)
-    (hm : ∀ i j, 0 ≤ m i j) (h10 : ∀ i, m i 1 ≤ m i 0)
-    (hinj : ∀ e ∈ E, ∀ f ∈ E, collapseOnes e = collapseOnes f → e = f) :
-    (∑ e ∈ E, ∏ i, m i (e i)) ≤ ∏ i, ∑ j ∈ (A i).erase 1, m i j := by
-  classical
-  let mass := fun e : ι → ℕ => ∏ i, m i (e i)
-  have hsub : E.image collapseOnes ⊆ Fintype.piFinset (fun i => (A i).erase 1) := by
-    intro e he
-    obtain ⟨f,hf,rfl⟩ := Finset.mem_image.mp he
-    apply Fintype.mem_piFinset.mpr
-    intro i
-    by_cases h : f i = 1
-    · simp [collapseOnes,h,h0 i]
-    · simpa [collapseOnes,h] using (Fintype.mem_piFinset.mp (hE hf) i)
-  calc
-    _ ≤ ∑ e ∈ E, mass (collapseOnes e) := by
-      apply Finset.sum_le_sum
-      intro e he
-      apply Finset.prod_le_prod (fun i _ => hm i (e i))
-      intro i _
-      by_cases h : e i = 1
-      · simpa [collapseOnes,h] using h10 i
-      · simp [collapseOnes,h]
-    _ = ∑ e ∈ E.image collapseOnes, mass e := by
-      rw [Finset.sum_image (fun e he f hf h => hinj e he f hf h)]
-    _ ≤ ∑ e ∈ Fintype.piFinset (fun i => (A i).erase 1), mass e :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub
-        (fun e _ _ => Finset.prod_nonneg (fun i _ => hm i (e i)))
-    _ = _ := (Finset.prod_univ_sum (fun i => (A i).erase 1) m).symm
-theorem selected_window_mass (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime ∧ p % 3 = 2) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀
-      (A : (↑F) → Finset ℕ) (m : (↑F) → ℕ → ℝ) (base : ((↑F) → ℕ) → ℝ)
-      (x : ℝ),
-      (∀ i, 0 ∈ A i) → (∀ i, 1 ∈ A i) → (∀ i j, 0 ≤ m i j) →
-      (∀ i, m i 1 ≤ m i 0) → (∀ i, (∑ j ∈ A i, m i j) ≤ 1) →
-      (∑ e ∈ (Fintype.piFinset A).filter (fun e =>
-        base (collapseOnes e) + Real.log (selectedRatio (selectedOn F e) : ℝ) ∈
-          Set.Ico x (x+δ)), ∏ i, m i (e i)) ≤ ∏ i, (1-m i 1) := by
-  classical
-  obtain ⟨δ,hδ,hsep⟩ := selected_log_windows F hF
-  refine ⟨δ,hδ,?_⟩
-  intro A m base x h0 h1 hm h10 htotal
-  refine (collapsed_event_bound A m _ (Finset.filter_subset _ _) h0 hm h10 (by
-    intro e he f hf h
-    apply selectedOn_determines h
-    have he' := (Finset.mem_filter.mp he).2
-    have hf' := (Finset.mem_filter.mp hf).2
-    rw [h] at he'
-    exact hsep _ _ (selectedOn_sub F e) (selectedOn_sub F f) _ _ he' hf')).trans ?_
-  apply Finset.prod_le_prod
-  · intro i _
-    exact Finset.sum_nonneg (fun j _ => hm i j)
-  · intro i _
-    have he := Finset.sum_erase_add (A i) (m i) (h1 i)
-    linarith [htotal i]
 noncomputable def squareStepRatio (p : ℕ) : ℝ := ((p : ℝ)^2+p+1)/(p : ℝ)^2
 theorem log_selectedRatio_eq_sum (s : Finset ℕ) (hp : ∀ p ∈ s, 0 < p) :
     Real.log (selectedRatio s : ℝ) = ∑ p ∈ s, Real.log (squareStepRatio p) := by
@@ -2974,36 +2704,6 @@ theorem log_selectedRatio_eq_sum (s : Finset ℕ) (hp : ∀ p ∈ s, 0 < p) :
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp p h
   unfold squareStepRatio
   positivity
-theorem sum_score_collapse (F : Finset ℕ) (hF : ∀ p ∈ F, 0 < p)
-    (score : (↑F) → ℕ → ℝ)
-    (hstep : ∀ i, score i 1 = score i 0 + Real.log (squareStepRatio i.val))
-    (e : (↑F) → ℕ) :
-    (∑ i, score i (e i)) = (∑ i, score i (collapseOnes e i)) +
-      Real.log (selectedRatio (selectedOn F e) : ℝ) := by
-  classical
-  let s := selectedOn F e
-  let w := fun p : ℕ => Real.log (squareStepRatio p)
-  have hsub : s ⊆ F := selectedOn_sub F e
-  have hfilter : F.filter (· ∈ s) = s := by
-    ext p
-    simp only [Finset.mem_filter]
-    exact ⟨And.right,fun h => ⟨hsub h,h⟩⟩
-  have hlog : (∑ i : ↑F, if e i = 1 then w i.val else 0) = Real.log (selectedRatio s : ℝ) := calc
-    _ = ∑ i : ↑F, if i.val ∈ s then w i.val else 0 := by
-      apply Finset.sum_congr rfl
-      intro i _
-      simp only [show i.val ∈ s ↔ e i = 1 from mem_selectedOn e i]
-    _ = ∑ p ∈ F, if p ∈ s then w p else 0 :=
-      Finset.sum_coe_sort F (fun p => if p ∈ s then w p else 0)
-    _ = ∑ p ∈ s, w p := by rw [← Finset.sum_filter, hfilter]
-    _ = _ := (log_selectedRatio_eq_sum s (fun p h => hF p (hsub h))).symm
-  change _ = _ + Real.log (selectedRatio s : ℝ)
-  rw [← hlog, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  by_cases h : e i = 1
-  · simpa [collapseOnes,h,w] using hstep i
-  · simp [collapseOnes,h]
 def ambientCollapse (F s : Finset ℕ) (e : s → ℕ) (i : s) : ℕ :=
   if i.val ∈ F ∧ e i = 1 then 0 else e i
 noncomputable def ambientSelected (F s : Finset ℕ) (e : s → ℕ) : Finset ℕ := by
@@ -3496,13 +3196,6 @@ theorem finite_abundance_windows (b : ℕ) (hb : 0 < b) {ε : ℝ} (hε : 0 < ε
       simpa only [m,squareExponentMass,pow_one] using
         (Finset.prod_coe_sort F (fun p : ℕ => 1-(1-1/(p:ℝ))/(p:ℝ)))
     _ ≤ ε := hsmall.le
-theorem abundant_powerful_density_exists :
-    ∃ d : ℝ, Tendsto (fun x : ℕ => (countPowerfulAbundant x : ℝ)/(countPowerful x : ℝ))
-      atTop (𝓝 d) := by
-  apply registered_density_of_windows
-  intro b hb ε hε
-  obtain ⟨η,hη,hB⟩ := finite_abundance_windows b (Nat.pos_of_ne_zero hb.ne_zero) hε
-  exact ⟨η,hη,hB.mono (fun B H => H (Real.log 2))⟩
 end PowerfulDensity
 end
 
@@ -3851,103 +3544,6 @@ open Filter Topology
 noncomputable def stage {ι : Type*} (s : Finset ι) (mass weight : ι → ℕ → ℝ)
     (survival : ℝ → ℝ) (x : ℝ) : ℝ :=
   ∑ g ∈ s, ∑' k : ℕ, mass g k * survival (max 0 (x - weight g k))
-private theorem weighted_sum_bounds (m f : ℕ → ℝ) (hm : Summable m)
-    (hm0 : ∀ k, 0 ≤ m k) (hf : ∀ k, 0 ≤ f k ∧ f k ≤ 1)
-    (l u : ℝ) (h : ∀ k, l ≤ f k ∧ f k ≤ u) :
-    (∑' k, m k)*l ≤ ∑' k, m k*f k ∧ (∑' k, m k*f k) ≤ (∑' k, m k)*u := by
-  have hmf : Summable (fun k => m k * f k) := Summable.of_nonneg_of_le
-    (fun k => mul_nonneg (hm0 k) (hf k).1)
-    (fun k => by simpa only [mul_one] using mul_le_mul_of_nonneg_left (hf k).2 (hm0 k)) hm
-  constructor
-  · apply le_of_tendsto_of_tendsto' (hm.hasSum.tendsto_sum_nat.mul_const l)
-      hmf.hasSum.tendsto_sum_nat
-    intro n
-    change (∑ k ∈ Finset.range n, m k)*l ≤ ∑ k ∈ Finset.range n, m k*f k
-    rw [Finset.sum_mul]
-    exact Finset.sum_le_sum (fun k _ => mul_le_mul_of_nonneg_left (h k).1 (hm0 k))
-  · apply le_of_tendsto_of_tendsto' hmf.hasSum.tendsto_sum_nat
-      (hm.hasSum.tendsto_sum_nat.mul_const u)
-    intro n
-    change (∑ k ∈ Finset.range n, m k*f k) ≤ (∑ k ∈ Finset.range n, m k)*u
-    rw [Finset.sum_mul]
-    exact Finset.sum_le_sum (fun k _ => mul_le_mul_of_nonneg_left (h k).2 (hm0 k))
-theorem stage_le_one {ι : Type*} (s : Finset ι) (mass weight : ι → ℕ → ℝ)
-    (F : ℝ → ℝ) (x : ℝ) (hm : ∀ g ∈ s, Summable (mass g))
-    (hm0 : ∀ g ∈ s, ∀ k, 0 ≤ mass g k) (hF : ∀ y, 0 ≤ F y ∧ F y ≤ 1)
-    (hnorm : (∑ g ∈ s, ∑' k, mass g k) = 1) : stage s mass weight F x ≤ 1 := by
-  unfold stage
-  rw [← hnorm]
-  apply Finset.sum_le_sum
-  intro g hg
-  let f := fun k => F (max 0 (x - weight g k))
-  have h : ∀ k, 0 ≤ f k ∧ f k ≤ 1 := fun k => hF _
-  simpa only [mul_one] using (weighted_sum_bounds _ f (hm g hg) (hm0 g hg) h 0 1 h).2
-theorem stage_nonneg {ι : Type*} (s : Finset ι) (mass weight : ι → ℕ → ℝ)
-    (F : ℝ → ℝ) (x : ℝ) (hm0 : ∀ g ∈ s, ∀ k, 0 ≤ mass g k) (hF : ∀ y, 0 ≤ F y) :
-    0 ≤ stage s mass weight F x := by
-  exact Finset.sum_nonneg fun g hg => tsum_nonneg fun k => mul_nonneg (hm0 g hg k) (hF _)
-theorem stage_antitone {ι : Type*} (s : Finset ι) (mass weight : ι → ℕ → ℝ)
-    (F : ℝ → ℝ) (hm : ∀ g ∈ s, Summable (mass g)) (hm0 : ∀ g ∈ s, ∀ k, 0 ≤ mass g k)
-    (hF : ∀ y, 0 ≤ F y ∧ F y ≤ 1) (hanti : Antitone F) : Antitone (stage s mass weight F) := by
-  intro x y hxy
-  apply Finset.sum_le_sum
-  intro g hg
-  have H (z : ℝ) : Summable (fun k => mass g k * F (max 0 (z-weight g k))) := by
-    apply Summable.of_nonneg_of_le (fun k => mul_nonneg (hm0 g hg k) (hF _).1) _ (hm g hg)
-    intro k
-    calc
-      mass g k * F (max 0 (z-weight g k)) ≤ mass g k * 1 :=
-        mul_le_mul_of_nonneg_left (hF _).2 (hm0 g hg k)
-      _ = mass g k := mul_one _
-  apply le_of_tendsto_of_tendsto' (H y).hasSum.tendsto_sum_nat (H x).hasSum.tendsto_sum_nat
-  intro n
-  exact Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left
-    (hanti (max_le_max_left 0 (sub_le_sub_right hxy (weight g k)))) (hm0 g hg k)
-theorem stage_of_nonpos {ι : Type*} (s : Finset ι) (mass weight : ι → ℕ → ℝ)
-    (F : ℝ → ℝ) (hF : F 0 = 1) (hw : ∀ g ∈ s, ∀ k, 0 ≤ weight g k)
-    (hnorm : (∑ g ∈ s, ∑' k, mass g k) = 1) {x : ℝ} (hx : x ≤ 0) :
-    stage s mass weight F x = 1 := by
-  unfold stage
-  rw [← hnorm]
-  apply Finset.sum_congr rfl
-  intro g hg
-  apply tsum_congr
-  intro k
-  rw [max_eq_left (sub_nonpos.mpr (hx.trans (hw g hg k))), hF, mul_one]
-theorem outward_update {ι α : Type*} (s : Finset ι) (mass weight : ι → ℕ → ℝ)
-    (F : ℝ → ℝ) (grid L U : α → ℝ) (upperIdx lowerIdx : ι → α)
-    (pLo pHi wLo wHi : ι → ℝ) (xLo x xHi : ℝ)
-    (hxLo : xLo ≤ x) (hxHi : x ≤ xHi) (hanti : Antitone F)
-    (hF : ∀ y, 0 ≤ F y ∧ F y ≤ 1)
-    (hm : ∀ g ∈ s, Summable (mass g)) (hm0 : ∀ g ∈ s, ∀ k, 0 ≤ mass g k)
-    (hp : ∀ g ∈ s, 0 ≤ pLo g ∧ pLo g ≤ ∑' k, mass g k)
-    (hp' : ∀ g ∈ s, (∑' k, mass g k) ≤ pHi g)
-    (hw : ∀ g ∈ s, ∀ k, wLo g ≤ weight g k ∧ weight g k ≤ wHi g)
-    (hgrid : ∀ g ∈ s, max 0 (xHi-wLo g) ≤ grid (upperIdx g) ∧
-      grid (lowerIdx g) ≤ max 0 (xLo-wHi g))
-    (hrow : ∀ g ∈ s, 0 ≤ L (upperIdx g) ∧ L (upperIdx g) ≤ F (grid (upperIdx g)) ∧
-      F (grid (lowerIdx g)) ≤ U (lowerIdx g)) :
-    (∑ g ∈ s, pLo g * L (upperIdx g)) ≤ stage s mass weight F x ∧
-      stage s mass weight F x ≤ ∑ g ∈ s, pHi g * U (lowerIdx g) := by
-  have branch (g : ι) (hg : g ∈ s) :
-      pLo g * L (upperIdx g) ≤ ∑' k, mass g k * F (max 0 (x-weight g k)) ∧
-        (∑' k, mass g k * F (max 0 (x-weight g k))) ≤ pHi g * U (lowerIdx g) := by
-    let f := fun k => F (max 0 (x - weight g k))
-    have bounds (k : ℕ) : L (upperIdx g) ≤ f k ∧ f k ≤ U (lowerIdx g) := by
-      obtain ⟨hwl,hwu⟩ := hw g hg k
-      constructor
-      · apply (hrow g hg).2.1.trans
-        apply hanti
-        exact (max_le_max_left 0 (sub_le_sub hxHi hwl)).trans (hgrid g hg).1
-      · apply le_trans _ (hrow g hg).2.2
-        apply hanti
-        exact (hgrid g hg).2.trans (max_le_max_left 0 (sub_le_sub hxLo hwu))
-    have b := weighted_sum_bounds _ f (hm g hg) (hm0 g hg) (fun k => hF _) _ _ bounds
-    exact ⟨(mul_le_mul_of_nonneg_right (hp g hg).2 (hrow g hg).1).trans b.1,
-      b.2.trans (mul_le_mul_of_nonneg_right (hp' g hg)
-        ((hF _).1.trans (hrow g hg).2.2))⟩
-  exact ⟨Finset.sum_le_sum (fun g hg => (branch g hg).1),
-    Finset.sum_le_sum (fun g hg => (branch g hg).2)⟩
 theorem round_update (Q A B : ℕ) (hQ : 0 < Q) (v : ℝ)
     (hlo : (A : ℝ)/((Q : ℝ)*Q) ≤ v) (hhi : v ≤ (B : ℝ)/((Q : ℝ)*Q))
     (hv : v ≤ 1) :
@@ -3967,33 +3563,6 @@ theorem round_update (Q A B : ℕ) (hQ : 0 < Q) (v : ℝ)
     apply le_min
     · simpa only [one_mul] using mul_le_mul_of_nonneg_right hv hq.le
     · exact ((le_div_iff₀ hq).mp hhi).trans hc
-theorem integer_outward_update {ι : Type*} (s : Finset ι) (mass weight : ι → ℕ → ℝ)
-    (F : ℝ → ℝ) (Q : ℕ) (hQ : 0 < Q) (grid : ℕ → ℝ) (L U : ℕ → ℕ)
-    (up down pLo pHi : ι → ℕ) (wLo wHi : ι → ℝ) (xLo x xHi : ℝ)
-    (hxLo : xLo ≤ x) (hxHi : x ≤ xHi) (hanti : Antitone F)
-    (hF : ∀ y, 0 ≤ F y ∧ F y ≤ 1)
-    (hm : ∀ g ∈ s, Summable (mass g)) (hm0 : ∀ g ∈ s, ∀ k, 0 ≤ mass g k)
-    (hnorm : (∑ g ∈ s, ∑' k, mass g k) = 1)
-    (hp : ∀ g ∈ s, (pLo g : ℝ)/Q ≤ (∑' k, mass g k) ∧ (∑' k, mass g k) ≤ (pHi g : ℝ)/Q)
-    (hw : ∀ g ∈ s, ∀ k, wLo g ≤ weight g k ∧ weight g k ≤ wHi g)
-    (hgrid : ∀ g ∈ s, max 0 (xHi-wLo g) ≤ grid (up g) ∧ grid (down g) ≤ max 0 (xLo-wHi g))
-    (hrow : ∀ g ∈ s, (L (up g) : ℝ)/Q ≤ F (grid (up g)) ∧ F (grid (down g)) ≤ (U (down g) : ℝ)/Q) :
-    (((∑ g ∈ s, pLo g * L (up g))/Q : ℕ) : ℝ)/Q ≤ stage s mass weight F x ∧
-    stage s mass weight F x ≤
-      ((min Q (((∑ g ∈ s, pHi g * U (down g))+Q-1)/Q) : ℕ) : ℝ)/Q := by
-  have H := outward_update s mass weight F grid (fun i => (L i : ℝ)/Q)
-    (fun i => (U i : ℝ)/Q) up down (fun g => (pLo g : ℝ)/Q) (fun g => (pHi g : ℝ)/Q)
-    wLo wHi xLo x xHi hxLo hxHi hanti hF hm hm0
-    (fun g hg => ⟨by positivity, (hp g hg).1⟩) (fun g hg => (hp g hg).2)
-    hw hgrid (fun g hg => ⟨by positivity, hrow g hg⟩)
-  have hsum (a r : ι → ℕ) :
-      (∑ g ∈ s, (a g : ℝ)/Q * ((r g : ℝ)/Q)) =
-      ((∑ g ∈ s, a g * r g : ℕ) : ℝ)/((Q : ℝ)*Q) := by
-    simp only [Nat.cast_sum, Nat.cast_mul, Finset.sum_div, div_mul_div_comm]
-  apply round_update Q _ _ hQ _
-  · exact (hsum pLo (fun g => L (up g))).symm.le.trans H.1
-  · exact H.2.trans (hsum pHi (fun g => U (down g))).le
-  · exact stage_le_one s mass weight F x hm hm0 hF hnorm
 end Histogram
 end PowerfulDensity
 end
@@ -4124,22 +3693,6 @@ theorem primeSurvival_union (closed : Bool) {s r : Finset ℕ} (hd : Disjoint s 
       apply tsum_congr
       intro u
       simp only [f,primeSurvival,tsum_mul_left]
-theorem primeSurvival_cut (closed : Bool) (s : Finset ℕ) (hp : ∀ p ∈ s, Nat.Prime p)
-    (C : ℕ) (x : ℝ) :
-    primeSurvival closed s x =
-      ∑' u : ↥(s.filter (· ≤ C)) → SquareCubeState, primePatternWeight u *
-        primeSurvival closed (s.filter (C < ·)) (x-primeLogScore u) := by
-  let a := s.filter (· ≤ C)
-  let b := s.filter (C < ·)
-  have hu : a ∪ b = s := by
-    ext p
-    by_cases h : p ≤ C <;> simp [a,b,h, Nat.lt_of_not_ge, Nat.not_lt_of_ge]
-  have hd : Disjoint a b := Finset.disjoint_left.mpr (by
-    intro p ha hb
-    exact (not_lt_of_ge (Finset.mem_filter.mp ha).2) (Finset.mem_filter.mp hb).2)
-  have H := primeSurvival_union closed hd (fun p h => hp p (hu ▸ h)) x
-  rw [hu] at H
-  exact H
 private def singlePattern (p : ℕ) :
     SquareCubeState ≃ (↥({p} : Finset ℕ) → SquareCubeState) where
   toFun v _ := v
@@ -4231,38 +3784,6 @@ theorem primeSurvival_sandwich (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p)
     by_cases h : x < primeLogScore z
     · simp [survivalTerm,reaches,h,h.le]
     · by_cases h' : x ≤ primeLogScore z <;> simp [survivalTerm,reaches,h,h',prime_pattern_nonneg hs]
-theorem primeSurvival_insert_stage {p : ℕ} {s : Finset ℕ} (hp : Nat.Prime p)
-    (hs : ∀ q ∈ s, Nat.Prime q) (hps : p ∉ s) (x : ℝ) :
-    primeSurvival true (insert p s) x = Histogram.stage Finset.univ
-      (fun b k => squareCubeStateMass p (k,b)) (fun b k => primeLocalLog p (k,b))
-      (primeSurvival true s) x := by
-  let m (v : SquareCubeState) := squareCubeStateMass p v
-  let f (v : SquareCubeState) := m v * primeSurvival true s (x-primeLocalLog p v)
-  have hm : Summable m := by
-    have h := (singlePattern p).summable_iff.mpr
-      (hasSum_primePatternWeight {p} (fun q hq => Finset.mem_singleton.mp hq ▸ hp)).summable
-    exact h.congr (fun v => mass_singlePattern p v)
-  have hle (v : SquareCubeState) : f v ≤ m v := calc
-    _ ≤ m v * 1 := mul_le_mul_of_nonneg_left
-      (primeSurvival_mem_unit true s hs (x-primeLocalLog p v)).2 (prime_mass_nonneg hp v)
-    _ = _ := mul_one _
-  have hf : Summable f := Summable.of_nonneg_of_le
-    (fun v => mul_nonneg (prime_mass_nonneg hp v) (primeSurvival_mem_unit true s hs _).1) hle hm
-  let E := Equiv.prodComm Bool ℕ
-  have hg : Summable (f ∘ E) := E.summable_iff.mpr hf
-  calc
-    _ = ∑' v, f v := primeSurvival_insert true hp hs hps x
-    _ = ∑' bk, (f ∘ E) bk := (E.tsum_eq f).symm
-    _ = ∑' b, ∑' k, (f ∘ E) (b,k) := hg.tsum_prod
-    _ = _ := by
-      rw [tsum_fintype]
-      unfold Histogram.stage
-      apply Finset.sum_congr rfl
-      intro b _
-      apply tsum_congr
-      intro k
-      change m (k,b) * primeSurvival true s (x-primeLocalLog p (k,b)) = _
-      rw [primeSurvival_closed_clamp s hs]
 end PowerfulDensity
 end
 
@@ -4406,13 +3927,6 @@ theorem value_sub (a b : ℕ) : value (a-b) = max 0 (value a-value b) := by
   · have H := value_mono (Nat.le_of_not_ge h)
     rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_ge h),max_eq_left (sub_nonpos.mpr H)]
     simp [value]
-private theorem mass_nn {p : ℕ} (hp : p.Prime) (v : SquareCubeState) : 0 ≤ squareCubeStateMass p v := by
-  have hp1 : (1:ℝ) ≤ p := by exact_mod_cast hp.one_lt.le
-  have hp0 : (0:ℝ) < p := by linarith
-  have ha : 0 ≤ 1-1/(p:ℝ) := sub_nonneg.mpr ((div_le_iff₀ hp0).mpr (by linarith))
-  have hw : 0 ≤ cubeWeight p := by unfold cubeWeight; positivity
-  unfold squareCubeStateMass
-  split <;> positivity
 theorem hasSum_stateMass {p : ℕ} (hp : p.Prime) : HasSum (squareCubeStateMass p) 1 := by
   let E : SquareCubeState ≃ (↥({p} : Finset ℕ) → SquareCubeState) :=
     { toFun := fun v _ => v
@@ -4444,7 +3958,7 @@ theorem closed_antitone {s : Finset ℕ} (hs : ∀ p ∈ s, Nat.Prime p) : Antit
   have hsumm := (hasSum_primePatternWeight s hs).summable
   apply (hsumm.indicator _).tsum_le_tsum _ (hsumm.indicator _)
   intro z
-  have h0 : 0 ≤ primePatternWeight z := Finset.prod_nonneg (fun i _ => mass_nn (hs i.val i.property) (z i))
+  have h0 : 0 ≤ primePatternWeight z := Finset.prod_nonneg (fun i _ => PowerfulDensity.prime_mass_nonneg (hs i.val i.property) (z i))
   by_cases hy : y ≤ primeLogScore z
   · simp [Set.indicator,hy,hxy.trans hy]
   · by_cases hx : x ≤ primeLogScore z <;> simp [Set.indicator,hy,hx,h0]
@@ -4484,10 +3998,10 @@ theorem conditioned_bounds {Q : ℕ} (hQ : 0 < Q) (k T : ℕ) (base : Finset ℕ
     let f (v : SquareCubeState) := m v * F (max 0 (x-w v))
     have hm := (hasSum_stateMass hp).summable
     have hf : Summable f := by
-      apply Summable.of_nonneg_of_le (fun v => mul_nonneg (mass_nn hp v) (primeSurvival_mem_unit true R hR _).1) _ hm
+      apply Summable.of_nonneg_of_le (fun v => mul_nonneg (PowerfulDensity.prime_mass_nonneg hp v) (primeSurvival_mem_unit true R hR _).1) _ hm
       intro v
       calc
-        _ ≤ m v * 1 := mul_le_mul_of_nonneg_left (primeSurvival_mem_unit true R hR _).2 (mass_nn hp v)
+        _ ≤ m v * 1 := mul_le_mul_of_nonneg_left (primeSurvival_mem_unit true R hR _).2 (PowerfulDensity.prime_mass_nonneg hp v)
         _ = _ := mul_one _
     have Hlaw : (∑' v, f v) = primeSurvival true (insert st.prime R) x := by
       rw [primeSurvival_insert true hp hR fresh]
@@ -4518,10 +4032,10 @@ theorem conditioned_bounds {Q : ℕ} (hQ : 0 < Q) (k T : ℕ) (base : Finset ℕ
             mul_le_mul_of_nonneg_right h1 (by positivity)
           _ = ∑' v : {v // cover.label v = i}, m v.val * ((low i : ℝ)/Q) := (tsum_mul_right).symm
           _ ≤ _ := (hms.mul_right _).tsum_le_tsum
-            (fun v => mul_le_mul_of_nonneg_left (hbranch i v).1 (mass_nn hp v.val)) hfs
+            (fun v => mul_le_mul_of_nonneg_left (hbranch i v).1 (PowerfulDensity.prime_mass_nonneg hp v.val)) hfs
       · calc
           _ ≤ ∑' v : {v // cover.label v = i}, m v.val * ((high i : ℝ)/Q) := hfs.tsum_le_tsum
-            (fun v => mul_le_mul_of_nonneg_left (hbranch i v).2 (mass_nn hp v.val)) (hms.mul_right _)
+            (fun v => mul_le_mul_of_nonneg_left (hbranch i v).2 (PowerfulDensity.prime_mass_nonneg hp v.val)) (hms.mul_right _)
           _ = (∑' v : {v // cover.label v = i}, m v.val) * ((high i : ℝ)/Q) := tsum_mul_right
           _ ≤ _ := mul_le_mul_of_nonneg_right h2 (by positivity)
     have he : (∑ i, V i) = primeSurvival true (insert st.prime R) x := by
@@ -4737,17 +4251,9 @@ end
 section
 namespace PowerfulDensity
 open scoped Classical
-private theorem firstHit_mass_nonneg {p : ℕ} (hp : p.Prime) (v : SquareCubeState) :
-    0 ≤ squareCubeStateMass p v := by
-  have hp1 : (1:ℝ) ≤ p := by exact_mod_cast hp.one_le
-  have hp0 : (0:ℝ) < p := by exact_mod_cast hp.pos
-  have ha : 0 ≤ 1-1/(p:ℝ) := sub_nonneg.mpr ((div_le_iff₀ hp0).mpr (by linarith))
-  have hw : 0 ≤ cubeWeight p := by unfold cubeWeight; positivity
-  unfold squareCubeStateMass
-  split <;> positivity
 private theorem firstHit_pattern_nonneg {s : Finset ℕ} (hs : ∀ p ∈ s, Nat.Prime p)
     (z : s → SquareCubeState) : 0 ≤ primePatternWeight z :=
-  Finset.prod_nonneg (fun i _ => firstHit_mass_nonneg (hs i.val i.property) (z i))
+  Finset.prod_nonneg (fun i _ => state_nonneg (hs i.val i.property) (z i))
 theorem closed_survival_antitone (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     Antitone (primeSurvival true s) := by
   intro x t hxt
@@ -4830,10 +4336,10 @@ theorem firstHit_insert {p : ℕ} {s : Finset ℕ} (hp : p.Prime)
   have hsum : Summable (fun v => m v*primeSurvival true s (t-primeLocalLog p v)) := by
     apply Summable.of_nonneg_of_le _ _ hmass.summable
     · intro v
-      exact mul_nonneg (firstHit_mass_nonneg hp v) (primeSurvival_mem_unit true s hs _).1
+      exact mul_nonneg (state_nonneg hp v) (primeSurvival_mem_unit true s hs _).1
     · intro v
       simpa only [mul_one] using mul_le_mul_of_nonneg_left
-        (primeSurvival_mem_unit true s hs (t-primeLocalLog p v)).2 (firstHit_mass_nonneg hp v)
+        (primeSurvival_mem_unit true s hs (t-primeLocalLog p v)).2 (state_nonneg hp v)
   rw [primeSurvival_insert true hp hs hps t]
   calc
     _ ≤ ∑' v : SquareCubeState, (m v*C + if v=z then k else 0) := by
@@ -4849,7 +4355,7 @@ theorem firstHit_insert {p : ℕ} {s : Finset ℕ} (hp : p.Prime)
       · rw [if_neg hz,add_zero]
         exact mul_le_mul_of_nonneg_left
           ((closed_survival_antitone s hs (by linarith [hjump v hz])).trans hrest)
-          (firstHit_mass_nonneg hp v)
+          (state_nonneg hp v)
     _ = 1*C+k := U.tsum_eq
     _ ≤ _ := by
       have hmz : m z = 1-activePrimeMass p := absent_state_weight p
@@ -4879,36 +4385,6 @@ theorem firstHit_block {B R : Finset ℕ} (hd : Disjoint B R)
       rw [Finset.insert_union, Finset.sum_insert hpT]
       linarith only [H,ih ht]
   exact aux B (by intro p hp; exact hp)
-theorem firstHit_blocks (n : ℕ) (S B : ℕ → Finset ℕ) (t : ℝ) (L C : ℕ → ℝ)
-    (q : ℕ → ℝ) (far : ℝ)
-    (hchain : ∀ i < n, S i = B i ∪ S (i+1))
-    (hdisj : ∀ i < n, Disjoint (B i) (S (i+1)))
-    (hp : ∀ i < n, ∀ p ∈ S i, p.Prime)
-    (hjump : ∀ i < n, ∀ p ∈ B i, ∀ v : SquareCubeState, v ≠ (0,false) → primeLocalLog p v ≤ L i)
-    (hrest : ∀ i < n, primeSurvival true (S i) (t-L i) ≤ C i)
-    (hq : ∀ i < n, ∀ p ∈ B i, activePrimeMass p ≤ q p)
-    (hfar : primeSurvival true (S n) t ≤ far) :
-    primeSurvival true (S 0) t ≤ far + ∑ i ∈ Finset.range n, (∑ p ∈ B i, q p)*C i := by
-  have hstep (i : ℕ) (hi : i < n) :
-      primeSurvival true (S i) t ≤ primeSurvival true (S (i+1)) t + (∑ p ∈ B i, q p)*C i := by
-    have hpr : ∀ p ∈ B i ∪ S (i+1), Nat.Prime p := by rw [← hchain i hi]; exact hp i hi
-    have hr : primeSurvival true (B i ∪ S (i+1)) (t-L i) ≤ C i := by
-      rw [← hchain i hi]; exact hrest i hi
-    have hC := (primeSurvival_mem_unit true (S i) (hp i hi) (t-L i)).1.trans (hrest i hi)
-    rw [hchain i hi]
-    apply (firstHit_block (hdisj i hi) hpr t (L i) (C i) (hjump i hi) hr).trans
-    linarith only [mul_le_mul_of_nonneg_right (Finset.sum_le_sum (hq i hi)) hC]
-  have hcum (k : ℕ) (hk : k ≤ n) :
-      primeSurvival true (S 0) t ≤ primeSurvival true (S k) t +
-        ∑ i ∈ Finset.range k, (∑ p ∈ B i, q p)*C i := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hprev := ih (by omega)
-      have hnext := hstep k (by omega)
-      rw [Finset.sum_range_succ]
-      linarith only [hprev,hnext]
-  exact (hcum n le_rfl).trans (by linarith only [hfar])
 end PowerfulDensity
 end
 
@@ -4935,34 +4411,6 @@ theorem mul_round (a b : ℕ) : prob a * prob b ≤ prob (ceilDiv (a*b) Q) :=
 def rest (far : ℕ) (contrib : ℕ → ℕ) : ℕ → ℕ
   | 0 => far
   | n+1 => min Q (rest far contrib n + contrib n)
-private theorem rest_eq (far : ℕ) (c : ℕ → ℕ) (hf : far ≤ Q) (n : ℕ) :
-    rest far c n = min Q (far + ∑ i ∈ Finset.range n, c i) := by
-  induction n with
-  | zero => simp [rest,hf]
-  | succ n ih =>
-    rw [rest,ih,Finset.sum_range_succ]
-    omega
-theorem rest_sound (n : ℕ) (S A : ℕ → Finset ℕ) (t : ℝ) (L : ℕ → ℝ)
-    (a b : ℕ → ℕ) (far : ℕ) (hf : far ≤ Q)
-    (hp : ∀ i ≤ n, ∀ p ∈ S i, p.Prime)
-    (hchain : ∀ i < n, S i = A i ∪ S (i+1))
-    (hd : ∀ i < n, Disjoint (A i) (S (i+1)))
-    (hj : ∀ i < n, ∀ p ∈ A i, ∀ v : SquareCubeState, v ≠ (0,false) → primeLocalLog p v ≤ L i)
-    (hr : ∀ i < n, primeSurvival true (S i) (t-L i) ≤ prob (b i))
-    (ha : ∀ i < n, (∑ p ∈ A i, activePrimeMass p) ≤ prob (a i))
-    (hfar : primeSurvival true (S n) t ≤ prob far) :
-    primeSurvival true (S 0) t ≤ prob (rest far (fun i => ceilDiv (a i*b i) Q) n) := by
-  let c := fun i => ceilDiv (a i*b i) Q
-  have H := firstHit_blocks n S A t L (fun i => prob (b i)) activePrimeMass (prob far)
-    hchain hd (fun i hi => hp i hi.le) hj hr (fun _ _ _ _ => le_rfl) hfar
-  have terms := Finset.sum_le_sum (s := Finset.range n) (fun i hi =>
-    (mul_le_mul_of_nonneg_right (ha i (Finset.mem_range.mp hi))
-      (show 0 ≤ prob (b i) by unfold prob; positivity)).trans (mul_round (a i) (b i)))
-  have add : prob far + (∑ i ∈ Finset.range n, prob (c i)) = prob (far+∑ i ∈ Finset.range n, c i) := by
-    simp only [prob, Nat.cast_add,Nat.cast_sum,add_div,Finset.sum_div]
-  rw [rest_eq _ _ hf,prob_min,prob_one]
-  exact le_min (primeSurvival_mem_unit true _ (hp 0 (Nat.zero_le _)) _).2
-    ((H.trans (add_le_add_right terms _)).trans add.le)
 def chernoff (z : ℕ) : ℕ := if z ≤ 3 then Q else if 60 ≤ z then 1 else ceilDiv Q (2^(z-3))
 theorem chernoff_sound {u v : ℝ} {z : ℕ} (hzu : (z:ℝ) ≤ u) (hv : v ≤ 1)
     (h : v ≤ Real.exp (2-u)) : v ≤ prob (chernoff z) := by
@@ -4977,61 +4425,16 @@ theorem chernoff_sound {u v : ℝ} {z : ℕ} (hzu : (z:ℝ) ≤ u) (hv : v ≤ 1
       simpa only [prob,Nat.cast_one] using
         one_div_le_one_div_of_le (by norm_num [Q] : (0:ℝ) < Q) H
     simpa only [chernoff,if_neg hz,if_pos h60] using
-      (h.trans (compact_chernoff_dyadic hzu (by omega))).trans hcap
+      (h.trans (compact_chernoff_dyadic hzu)).trans hcap
   have H := (PrimeStage.timesRatio_sound (PrimeStage.unit_sound qpos) 1 (2^(z-3))
     (pow_pos (by decide) _)).2
   have hd : 1/(2:ℝ)^(z-3) ≤ prob (ceilDiv Q (2^(z-3))) := by
     simpa only [PrimeStage.timesRatio,PrimeStage.unitBox,Nat.mul_one,prob,Nat.cast_one,
       Nat.cast_pow,Nat.cast_ofNat,one_mul] using H
   simpa only [chernoff,if_neg hz,if_neg h60] using
-    (h.trans (compact_chernoff_dyadic hzu (by omega))).trans hd
-def farBound (small : Bool) (m : ℕ) : ℕ :=
-  if small then min m (ceilDiv (2*m*m) Q) else m
-theorem farBound_sound {v : ℝ} (small : Bool) (m : ℕ) (hm : v ≤ prob m)
-    (h2 : small = true → v ≤ 2*(prob m)^2) : v ≤ prob (farBound small m) := by
-  cases small with
-  | false => exact hm
-  | true =>
-    rw [farBound,if_pos rfl,prob_min]
-    refine le_min hm ((h2 rfl).trans ?_)
-    have he : 2*(prob m)^2 = prob (2*m)*prob m := by
-      simp only [prob,Nat.cast_mul,Nat.cast_ofNat]; ring
-    rw [he]
-    exact mul_round _ _
-theorem far_quadratic_of_boxes {Ω ι : Type*} [DecidableEq ι] (D : ℕ → Finset Ω)
-    (s : Finset ι) (mass : Ω → ℝ) (y : Ω → ι → ℝ) (μ : ι → ℝ)
-    {t v : ℝ} (ht : 0 < t) (m : ℕ)
-    (hlim : Filter.Tendsto (fun N => ∑ a ∈ (D N).filter (fun a => t ≤ ∑ i ∈ s, y a i), mass a)
-      Filter.atTop (nhds v))
-    (hm : ∀ N, ∀ a ∈ D N, 0 ≤ mass a)
-    (hy : ∀ N, ∀ a ∈ D N, ∀ i ∈ s, 0 ≤ y a i ∧ y a i ≤ t/2)
-    (hμ : ∀ i ∈ s, 0 ≤ μ i)
-    (hpair : ∀ N, ∀ i ∈ s, ∀ j ∈ s, j ≠ i →
-      (∑ a ∈ D N, mass a*(y a i*y a j)) ≤ μ i*μ j)
-    (hmean : (∑ i ∈ s, μ i)/t ≤ prob m) : v ≤ 2*(prob m)^2 := by
-  apply le_of_tendsto_of_tendsto' hlim tendsto_const_nhds
-  intro N
-  apply (finite_independent_small_jump_bound (D N) s mass y μ ht (hm N) (hy N) hμ (hpair N)).trans
-  exact mul_le_mul_of_nonneg_left
-    (pow_le_pow_left₀ (div_nonneg (Finset.sum_nonneg hμ) ht.le) hmean 2) (by norm_num)
+    (h.trans (compact_chernoff_dyadic hzu)).trans hd
 def markov (B mean x : ℕ) : ℕ :=
   if x = 0 ∨ Q*B*x ≤ mean*FixedLog.scale then Q else ceilDiv (mean*FixedLog.scale) (B*x)
-theorem markov_sound (B mean x : ℕ) (hB : 0 < B) {v : ℝ} (hv : v ≤ 1)
-    (h : 0 < x → v ≤ ((mean:ℝ)/((Q:ℝ)*B))/FixedLog.value x) :
-    v ≤ prob (markov B mean x) := by
-  unfold markov
-  split
-  · rwa [prob_one]
-  · rename_i htest
-    have hx : 0 < x := by by_contra! hbad; exact htest (Or.inl (by omega))
-    have H := (PrimeStage.timesRatio_sound (a := (⟨mean,mean⟩ : Interval)) (x := prob mean)
-      (Q := Q) ⟨le_rfl,le_rfl⟩ FixedLog.scale (B*x) (Nat.mul_pos hB hx)).2
-    apply (h hx).trans
-    apply le_trans _ H
-    simp only [prob,FixedLog.value,Nat.cast_mul]
-    apply le_of_eq
-    have hs : (FixedLog.scale:ℝ) ≠ 0 := by norm_num [FixedLog.scale]
-    field_simp [hs, Nat.cast_ne_zero.mpr hB.ne', Nat.cast_ne_zero.mpr hx.ne']
 def row (nohit : Interval) (conditional ch : ℕ) : Interval :=
   ⟨Q-nohit.hi, min ch (Q-nohit.lo + ceilDiv (nohit.lo*conditional) Q)⟩
 theorem zero_row (P : Finset ℕ) (hp : ∀ p ∈ P, p.Prime) :
@@ -5067,40 +4470,6 @@ theorem row_arithmetic (nohit : Interval) (c ch : ℕ) {w r v : ℝ}
     have h := mul_nonneg (sub_nonneg.mpr wl) (sub_nonneg.mpr hr1)
     have h' := mul_le_mul_of_nonneg_left hr l0
     nlinarith only [hv,h,h',suble nohit.lo,mul_round nohit.lo c]
-theorem seed_row_finite (B T x : ℕ) (ps : List ℕ) (hs : ∀ p ∈ ps, p.Prime) (hnd : ps.Nodup)
-    (j : ℕ) (hj : j < (Seed.prefixes Q ps).length) (R : Finset ℕ)
-    (hcover : (Finset.Ioc B T).filter Nat.Prime = (ps.take j).toFinset ∪ R)
-    (hdis : Disjoint (ps.take j).toFinset R)
-    (hhit : ∀ p ∈ (ps.take j).toFinset, FixedLog.value x ≤ 1/(p:ℝ))
-    (markov blockRest : ℕ)
-    (hm : primeSurvival true R (FixedLog.value x) ≤ prob markov)
-    (hr : primeSurvival true R (FixedLog.value x) ≤ prob blockRest)
-    (hch : primeSurvival true ((Finset.Ioc B T).filter Nat.Prime) (FixedLog.value x) ≤
-      Real.exp (2 - (B:ℝ)*FixedLog.value x)) :
-    PrimeStage.Encloses Q
-      (row (Seed.prefixes Q ps)[j].nohit (min markov blockRest) (chernoff (B*x/FixedLog.scale)))
-      (primeSurvival true ((Finset.Ioc B T).filter Nat.Prime) (FixedLog.value x)) := by
-  let H := (ps.take j).toFinset
-  have hp : ∀ p ∈ H ∪ R, p.Prime := by
-    change ∀ p ∈ (ps.take j).toFinset ∪ R, p.Prime
-    rw [← hcover]
-    exact fun _ h => (Finset.mem_filter.mp h).2
-  have hR : ∀ p ∈ R, p.Prime := fun p h => hp p (Finset.mem_union_right _ h)
-  have hw := (Seed.prefix_spec qpos ps hs j hj).1
-  have hw' : PrimeStage.Encloses Q (Seed.prefixes Q ps)[j].nohit (noHitWeight H) := by
-    simpa only [noHitWeight,H,List.prod_toFinset _ (List.Nodup.sublist (List.take_sublist j ps) hnd)] using hw
-  have hz : ((B*x/FixedLog.scale:ℕ):ℝ) ≤ (B:ℝ)*FixedLog.value x := by
-    calc
-      _ ≤ ((B*x:ℕ):ℝ)/FixedLog.scale := Nat.cast_div_le
-      _ = _ := by simp only [FixedLog.value,Nat.cast_mul,mul_div_assoc]
-  have hV := primeSurvival_mem_unit true (H∪R) hp (FixedLog.value x)
-  have hrv := primeSurvival_mem_unit true R hR (FixedLog.value x)
-  rw [hcover] at hch ⊢
-  apply row_arithmetic _ _ _ hw' hrv.1 hrv.2
-  · rw [prob_min]; exact le_min hm hr
-  · exact hV.1
-  · exact primeSurvival_prefix_of_reciprocal hdis hp _ hhit
-  · exact chernoff_sound hz hV.2 hch
 end PowerfulDensity.SeedRow
 end
 
@@ -5322,8 +4691,6 @@ section
 open PowerfulDensity PowerfulDensity.BandSeed
 def sieveFactors : List Nat := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331]
 def word : Nat := PackedSieve.candidates 110000 &&& (PackedSieve.candidates 110000 ^^^ PackedSieve.strikes 110000 sieveFactors)
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem sieveOK : PackedSieve.primeWord 110000 = word := by
   have hf : PackedSieve.smallPrimes 110000 = sieveFactors := by decide +kernel
   unfold PackedSieve.primeWord
@@ -5497,8 +4864,6 @@ private def edgesOK (w : Nat) (a : Boundary) : List Boundary → Bool
 private def endEdge (a : Boundary) : List Boundary → Boundary
   | [] => a
   | b::bs => endEdge b bs
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem append_edges (w : Nat) (a : Boundary) (xs ys : List Boundary) :
     chainOK w a (xs ++ ys) = (edgesOK w a xs && chainOK w (endEdge a xs) ys) := by
   induction xs generalizing a with
@@ -5507,126 +4872,92 @@ private theorem append_edges (w : Nat) (a : Boundary) (xs ys : List Boundary) :
     rw [List.cons_append,chainOK,edgesOK,ih]
     simp only [endEdge,Bool.and_assoc]
 def tail161 : List Boundary := []
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid161 : chainOK word v161 tail161 = true := by decide +kernel
 def slice156 : List Boundary := [v157,v158,v159,v160,v161]
 def tail156 := slice156 ++ tail161
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid156 : chainOK word v156 tail156 = true := by
   have h : edgesOK word v156 slice156 = true := by decide +kernel
   rw [tail156,append_edges,h,Bool.true_and]
   exact valid161
 def slice144 : List Boundary := [v145,v146,v147,v148,v149,v150,v151,v152,v153,v154,v155,v156]
 def tail144 := slice144 ++ tail156
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid144 : chainOK word v144 tail144 = true := by
   have h : edgesOK word v144 slice144 = true := by decide +kernel
   rw [tail144,append_edges,h,Bool.true_and]
   exact valid156
 def slice132 : List Boundary := [v133,v134,v135,v136,v137,v138,v139,v140,v141,v142,v143,v144]
 def tail132 := slice132 ++ tail144
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid132 : chainOK word v132 tail132 = true := by
   have h : edgesOK word v132 slice132 = true := by decide +kernel
   rw [tail132,append_edges,h,Bool.true_and]
   exact valid144
 def slice120 : List Boundary := [v121,v122,v123,v124,v125,v126,v127,v128,v129,v130,v131,v132]
 def tail120 := slice120 ++ tail132
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid120 : chainOK word v120 tail120 = true := by
   have h : edgesOK word v120 slice120 = true := by decide +kernel
   rw [tail120,append_edges,h,Bool.true_and]
   exact valid132
 def slice108 : List Boundary := [v109,v110,v111,v112,v113,v114,v115,v116,v117,v118,v119,v120]
 def tail108 := slice108 ++ tail120
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid108 : chainOK word v108 tail108 = true := by
   have h : edgesOK word v108 slice108 = true := by decide +kernel
   rw [tail108,append_edges,h,Bool.true_and]
   exact valid120
 def slice96 : List Boundary := [v97,v98,v99,v100,v101,v102,v103,v104,v105,v106,v107,v108]
 def tail96 := slice96 ++ tail108
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid96 : chainOK word v96 tail96 = true := by
   have h : edgesOK word v96 slice96 = true := by decide +kernel
   rw [tail96,append_edges,h,Bool.true_and]
   exact valid108
 def slice84 : List Boundary := [v85,v86,v87,v88,v89,v90,v91,v92,v93,v94,v95,v96]
 def tail84 := slice84 ++ tail96
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid84 : chainOK word v84 tail84 = true := by
   have h : edgesOK word v84 slice84 = true := by decide +kernel
   rw [tail84,append_edges,h,Bool.true_and]
   exact valid96
 def slice72 : List Boundary := [v73,v74,v75,v76,v77,v78,v79,v80,v81,v82,v83,v84]
 def tail72 := slice72 ++ tail84
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid72 : chainOK word v72 tail72 = true := by
   have h : edgesOK word v72 slice72 = true := by decide +kernel
   rw [tail72,append_edges,h,Bool.true_and]
   exact valid84
 def slice60 : List Boundary := [v61,v62,v63,v64,v65,v66,v67,v68,v69,v70,v71,v72]
 def tail60 := slice60 ++ tail72
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid60 : chainOK word v60 tail60 = true := by
   have h : edgesOK word v60 slice60 = true := by decide +kernel
   rw [tail60,append_edges,h,Bool.true_and]
   exact valid72
 def slice48 : List Boundary := [v49,v50,v51,v52,v53,v54,v55,v56,v57,v58,v59,v60]
 def tail48 := slice48 ++ tail60
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid48 : chainOK word v48 tail48 = true := by
   have h : edgesOK word v48 slice48 = true := by decide +kernel
   rw [tail48,append_edges,h,Bool.true_and]
   exact valid60
 def slice36 : List Boundary := [v37,v38,v39,v40,v41,v42,v43,v44,v45,v46,v47,v48]
 def tail36 := slice36 ++ tail48
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid36 : chainOK word v36 tail36 = true := by
   have h : edgesOK word v36 slice36 = true := by decide +kernel
   rw [tail36,append_edges,h,Bool.true_and]
   exact valid48
 def slice24 : List Boundary := [v25,v26,v27,v28,v29,v30,v31,v32,v33,v34,v35,v36]
 def tail24 := slice24 ++ tail36
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid24 : chainOK word v24 tail24 = true := by
   have h : edgesOK word v24 slice24 = true := by decide +kernel
   rw [tail24,append_edges,h,Bool.true_and]
   exact valid36
 def slice12 : List Boundary := [v13,v14,v15,v16,v17,v18,v19,v20,v21,v22,v23,v24]
 def tail12 := slice12 ++ tail24
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid12 : chainOK word v12 tail12 = true := by
   have h : edgesOK word v12 slice12 = true := by decide +kernel
   rw [tail12,append_edges,h,Bool.true_and]
   exact valid24
 def slice0 : List Boundary := [v1,v2,v3,v4,v5,v6,v7,v8,v9,v10,v11,v12]
 def tail0 := slice0 ++ tail12
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid0 : chainOK word v0 tail0 = true := by
   have h : edgesOK word v0 slice0 = true := by decide +kernel
   rw [tail0,append_edges,h,Bool.true_and]
   exact valid12
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem fullChain : chainOK (PackedSieve.primeWord 110000) v0 tail0 = true := sieveOK.symm ▸ valid0
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem actualBounds (T : Nat) (hT : 110000 ≤ T) : BoundChain T v0 tail0 := by
   apply chainOK_sound hT (by decide) (by decide) _ fullChain
   norm_num [v0, absenceBox, PrimeStage.Encloses, tailSet, noHitWeight, q]
@@ -5641,7 +4972,6 @@ def ones (n : ℕ) := mask (96*n) / mask 96
 def getLane (x i : ℕ) := (x >>> (96*i)) % 2^96
 def slice (x off n : ℕ) := (x >>> (96*off)) &&& mask (96*n)
 def join (lo hi n : ℕ) := lo + (hi <<< (96*n))
-def foldBlocks (words : List ℕ) := words.foldr (fun x a => join x a 256) 0
 def pickLanes (x off stride : ℕ) : ℕ → ℕ → ℕ
   | _, 0 => 0
   | 0, _+1 => getLane x off
@@ -5823,13 +5153,6 @@ theorem gatherWithFuel_lt (x fuel : ℕ) (segs : List Run) (hsegs : ∀ s ∈ se
     exact join_lt hl (ih (fun r hr => hsegs r (List.mem_cons_of_mem _ hr)))
 theorem gather_lt (x : ℕ) (segs : List Run) (hsegs : ∀ s ∈ segs, s.2.2 ≤ 2^14) :
     gather x segs < span (runLength segs) := gatherWithFuel_lt x 14 segs hsegs
-theorem getLane_foldBlocks_head (word : ℕ) (rest : List ℕ) {j : ℕ} (hj : j < 256) :
-    getLane (foldBlocks (word::rest)) j = getLane word j :=
-  getLane_join_left word (foldBlocks rest) hj
-theorem getLane_foldBlocks_tail (word : ℕ) (rest : List ℕ) (j : ℕ) (h : word < span 256) :
-    getLane (foldBlocks (word::rest)) (256+j) = getLane (foldBlocks rest) j := by
-  change getLane (join word (foldBlocks rest) 256) (256+j) = getLane (foldBlocks rest) j
-  exact @getLane_join_right word (foldBlocks rest) 256 j h
 end PowerfulDensity.PackedGather
 end
 
@@ -5889,17 +5212,6 @@ theorem lane_pack (width n : ℕ) (f : ℕ → ℕ) (hf : ∀ i < n, f i < 2^wid
     (i : ℕ) (hi : i < n) : lane width (pack (2^width) n f) i = f i := by
   rw [lane, Nat.shiftRight_eq_div_pow, pow_mul]
   exact pack_digit (by positivity) n f hf i hi
-theorem pack_lt_pow {r : ℕ} (n : ℕ) (f : ℕ → ℕ) (hf : ∀ i < n, f i < r) :
-    pack r n f < r^n := by
-  induction n generalizing f with
-  | zero => simp [pack]
-  | succ n ih =>
-    have ht := ih (fun i => f (i+1)) (fun i hi => hf (i+1) (by omega))
-    have hm := Nat.mul_le_mul_left r (Nat.succ_le_of_lt ht)
-    rw [pack,pow_succ']
-    rw [Nat.mul_succ] at hm
-    have hzero := hf 0 (by omega)
-    omega
 theorem eq_pack_of_digits {r : ℕ} (hr : 0 < r) (n x : ℕ) (f : ℕ → ℕ)
     (hx : x < r^n) (hd : ∀ i < n, x/r^i % r = f i) : x = pack r n f := by
   induction n generalizing x f with
@@ -5934,22 +5246,6 @@ theorem pack_constant (r n value : ℕ) :
   | succ n ih =>
     rw [pack,ih,geom_sum_succ]
     ring
-theorem repeated_closed (width n value : ℕ) (hw : 0 < width) :
-    repeated width n value = value*((2^(width*n)-1)/(2^width-1)) := by
-  let r : ℕ := 2^width
-  have hr : 1 < r := one_lt_pow₀ (by decide) (by omega)
-  have hd : 0 < r-1 := by omega
-  change pack r n (fun _ => value) = _
-  rw [pack_constant,pow_mul]
-  change value*(∑ i ∈ Finset.range n, r^i) = value*((r^n-1)/(r-1))
-  rw [← geom_sum_mul_of_one_le hr.le n, Nat.mul_div_cancel _ hd]
-theorem lane_mix (width n a c : ℕ) (f g : ℕ → ℕ)
-    (h : ∀ i < n, a*f i + c*g i < 2^width) (i : ℕ) (hi : i < n) :
-    lane width (a*pack (2^width) n f + c*pack (2^width) n g) i = a*f i+c*g i := by
-  have hm := mix_pack (2^width) n a c 0 f g
-  simp only [pack_zero,Nat.add_zero] at hm
-  rw [hm]
-  exact lane_pack width n _ h i hi
 theorem lane_and (width x y i : ℕ) :
     lane width (x &&& y) i = (lane width x i &&& lane width y i) := by
   unfold lane
@@ -5973,59 +5269,6 @@ theorem lane_shift_mask (width drop keep n x i : ℕ) (hfit : drop+keep ≤ widt
     ← Nat.mod_mul_right_div_self (x >>> (width*i)) (2^drop) (2^keep),
     ← Nat.mod_mul_right_div_self ((x >>> (width*i)) % 2^width) (2^drop) (2^keep),
     Nat.mod_mod_of_dvd _ hdiv']
-def roundedMix (width drop keep n a c bias old neighbor : ℕ) : ℕ :=
-  ((a*old + c*neighbor + repeated width n bias) >>> drop) &&&
-    repeated width n (2^keep-1)
-theorem roundedMix_lane (width drop keep n a c bias : ℕ) (f g : ℕ → ℕ)
-    (hfit : drop+keep ≤ width) (hcarry : ∀ i < n, a*f i+c*g i+bias < 2^width)
-    (i : ℕ) (hi : i < n) :
-    lane width (roundedMix width drop keep n a c bias
-      (pack (2^width) n f) (pack (2^width) n g)) i =
-      ((a*f i+c*g i+bias)/2^drop) % 2^keep := by
-  unfold roundedMix
-  rw [lane_shift_mask width drop keep n _ i hfit hi, repeated, mix_pack,
-    lane_pack width n _ hcarry i hi]
-theorem roundedMix_full_lane (drop keep n a c bias : ℕ) (f g : ℕ → ℕ)
-    (hcarry : ∀ i < n, a*f i+c*g i+bias < 2^(drop+keep)) (i : ℕ) (hi : i < n) :
-    lane (drop+keep) (roundedMix (drop+keep) drop keep n a c bias
-      (pack (2^(drop+keep)) n f) (pack (2^(drop+keep)) n g)) i =
-      (a*f i+c*g i+bias)/2^drop := by
-  rw [roundedMix_lane _ _ _ _ _ _ _ f g le_rfl hcarry i hi, Nat.mod_eq_of_lt]
-  apply (Nat.div_lt_iff_lt_mul (by positivity : 0 < (2:ℕ)^drop)).2
-  simpa only [pow_add,Nat.mul_comm] using hcarry i hi
-theorem roundedMix_eq_pack (width drop keep n a c bias : ℕ) (f g : ℕ → ℕ)
-    (hfit : drop+keep ≤ width) (hcarry : ∀ i < n, a*f i+c*g i+bias < 2^width) :
-    roundedMix width drop keep n a c bias (pack (2^width) n f) (pack (2^width) n g) =
-      pack (2^width) n (fun i => ((a*f i+c*g i+bias)/2^drop) % 2^keep) := by
-  apply eq_pack_of_digits (by positivity)
-  · apply Nat.lt_of_le_of_lt Nat.and_le_right
-    apply pack_lt_pow
-    intro i _
-    have hp : 0 < (2:ℕ)^keep := by positivity
-    have hle : (2:ℕ)^keep ≤ 2^width := Nat.pow_le_pow_right (by decide) (by omega)
-    omega
-  · intro i hi
-    simpa only [lane,Nat.shiftRight_eq_div_pow,pow_mul] using
-      roundedMix_lane width drop keep n a c bias f g hfit hcarry i hi
-theorem mix96_floor (n a c : ℕ) (f g : ℕ → ℕ)
-    (hc : ∀ i < n, a*f i+c*g i < 2^96) (i : ℕ) (hi : i < n) :
-    lane 96 (roundedMix 96 40 56 n a c 0 (pack (2^96) n f) (pack (2^96) n g)) i =
-      (a*f i+c*g i)/2^40 := by
-  simpa only [Nat.add_zero] using roundedMix_full_lane 40 56 n a c 0 f g
-    (by simpa only [Nat.add_zero] using hc) i hi
-theorem mix96_ceil (n a c : ℕ) (f g : ℕ → ℕ)
-    (hc : ∀ i < n, a*f i+c*g i+(2^40-1) < 2^96) (i : ℕ) (hi : i < n) :
-    lane 96 (roundedMix 96 40 56 n a c (2^40-1) (pack (2^96) n f) (pack (2^96) n g)) i =
-      (a*f i+c*g i+(2^40-1))/2^40 :=
-  roundedMix_full_lane 40 56 n a c (2^40-1) f g hc i hi
-private theorem padded_div_is_ceil (x q : ℕ) (hq : 0 < q) :
-    (x+(q-1))/q = x ⌈/⌉ q := by
-  rw [Nat.ceilDiv_eq_add_pred_div, Nat.add_sub_assoc (by omega : 1 ≤ q)]
-theorem mix96_ceilDiv (n a c : ℕ) (f g : ℕ → ℕ)
-    (hc : ∀ i < n, a*f i+c*g i+(2^40-1) < 2^96) (i : ℕ) (hi : i < n) :
-    lane 96 (roundedMix 96 40 56 n a c (2^40-1) (pack (2^96) n f) (pack (2^96) n g)) i =
-      (a*f i+c*g i) ⌈/⌉ 2^40 :=
-  (mix96_ceil n a c f g hc i hi).trans (padded_div_is_ceil _ _ (by positivity))
 end PowerfulDensity.PackedMix
 end
 
@@ -6045,10 +5288,10 @@ theorem linearThresholds_octave (k e j n : ℕ) (hend : j+n < 2^k) :
   intro t ht
   rw [Nat.add_assoc, octave k e (j+t) (by omega), octave k e j (by omega)]
   ring
-private theorem first_indices (k x : ℕ) (hx : x < 2^k) :
+private theorem first_indices (k x : ℕ) (hx : x < 2^k := by omega) :
     lowerIndex k x = x ∧ upperIndex k x = x := by
   simp [upperIndex, lowerIndex, threshold, hx]
-theorem octave_indices (k e x : ℕ) (hlo : 2^k*2^e ≤ x) (hhi : x < (2*2^k)*2^e) :
+theorem octave_indices (k e x : ℕ) (hlo : 2^k*2^e ≤ x) (hhi : x < (2*2^k)*2^e := by omega) :
     lowerIndex k x = e*2^k+x/2^e ∧
     upperIndex k x = e*2^k+x/2^e + (if x%2^e=0 then 0 else 1) := by
   have hK : 0 < 2^k := pow_pos (by decide) _
@@ -6103,8 +5346,8 @@ theorem predecessorRun_first (k i n d w : ℕ) (h : LinearThresholds k i n d)
   intro t ht
   have htd := Nat.mul_le_mul_right d ht
   rw [residual_linear k i n d w h hw t ht]
-  have a := first_indices k (threshold k i-w) (by omega)
-  have b := first_indices k (threshold k i-w+t*d) (by omega)
+  have a := first_indices k (threshold k i-w)
+  have b := first_indices k (threshold k i-w+t*d)
   rw [a.1,a.2,b.1,b.2]
   exact ⟨rfl,rfl⟩
 theorem predecessorRun_octave (k i n d w e : ℕ) (h : LinearThresholds k i n d)
@@ -6121,8 +5364,8 @@ theorem predecessorRun_octave (k i n d w e : ℕ) (h : LinearThresholds k i n d)
   intro t ht
   rw [residual_linear k i n d w h hw t ht]
   have htd := Nat.mul_le_mul_right d ht
-  have a := octave_indices k e x hlo (by omega)
-  have b := octave_indices k e (x+t*d) (by omega) (by omega)
+  have a := octave_indices k e x hlo
+  have b := octave_indices k e (x+t*d) (by omega)
   have hf : t*d = (t*(d/2^e))*2^e := by rw [Nat.mul_assoc, Nat.div_mul_cancel hd]
   have hdiv : (x+t*d)/2^e = x/2^e+t*(d/2^e) := by
     rw [hf, Nat.add_mul_div_right _ _ hH]
@@ -6131,12 +5374,6 @@ theorem predecessorRun_octave (k i n d w e : ℕ) (h : LinearThresholds k i n d)
     upperIndex k (x+t*d) = upperIndex k x+t*(d/2^e)
   rw [a.1,a.2,b.1,b.2,hdiv,hmod]
   constructor <;> omega
-theorem octave_to_octave_run (k et es j n w : ℕ) (hj : j+n < 2^k) (he : es ≤ et)
-    (hlo : 2^k*2^es ≤ threshold k ((et+1)*2^k+j)-w)
-    (hhi : threshold k ((et+1)*2^k+j+n)-w < (2*2^k)*2^es) :
-    PredecessorRun k ((et+1)*2^k+j) n w (2^et/2^es) :=
-  predecessorRun_octave _ _ _ _ _ _ (linearThresholds_octave k et j n hj)
-    (pow_dvd_pow 2 he) hlo hhi
 end PowerfulDensity.Grid
 end
 
@@ -6215,26 +5452,6 @@ def checkLookupCover (k w stop : ℕ) : ℕ → List LookupRun → Bool
   | first, [] => decide (first=stop)
   | first, r::rs => decide (r.start=first) &&
     (checkLookupRun k w r && checkLookupCover k w stop (r.start+r.span+1) rs)
-theorem checkLookupCover_sound (k w stop first : ℕ) (rs : List LookupRun)
-    (h : checkLookupCover k w stop first rs = true) {i : ℕ} (hi : first ≤ i) (hlt : i < stop) :
-    ∃ r ∈ rs, ∃ t ≤ r.span, i = r.start+t ∧
-      lowerIndex k (threshold k i-w) = r.firstLower+t*r.stride ∧
-      upperIndex k (threshold k i-w) = r.firstUpper+t*r.stride := by
-  induction rs generalizing first with
-  | nil =>
-    have : first=stop := of_decide_eq_true h
-    omega
-  | cons r rs ih =>
-    simp only [checkLookupCover,Bool.and_eq_true] at h
-    have hr : r.start=first := of_decide_eq_true h.1
-    by_cases hhere : i ≤ r.start+r.span
-    · have ht : i-r.start ≤ r.span := by omega
-      have he : i=r.start+(i-r.start) := by omega
-      have hp := checkLookupRun_sound k w r h.2.1 (i-r.start) ht
-      rw [← he] at hp
-      exact ⟨r,List.mem_cons_self, i-r.start,ht,he,hp⟩
-    · obtain ⟨c,hc,t,ht,he,hp⟩ := ih (r.start+r.span+1) h.2.2 (by omega)
-      exact ⟨c,List.mem_cons_of_mem _ hc,t,ht,he,hp⟩
 end PowerfulDensity.Grid
 end
 
@@ -6305,12 +5522,6 @@ def makeLookupCover (k w stop : ℕ) : ℕ → ℕ → List LookupRun
       r :: makeLookupCover k w stop fuel (i+r.span+1)
 def generatedLookupOK (k w stop fuel : ℕ) : Bool :=
   checkLookupCover k w stop 0 (makeLookupCover k w stop fuel 0)
-theorem generatedLookup_sound (k w stop fuel i : ℕ) (hi : i < stop)
-    (h : generatedLookupOK k w stop fuel = true) :
-    ∃ r ∈ makeLookupCover k w stop fuel 0, ∃ t ≤ r.span, i = r.start+t ∧
-      lowerIndex k (threshold k i-w) = r.firstLower+t*r.stride ∧
-      upperIndex k (threshold k i-w) = r.firstUpper+t*r.stride :=
-  checkLookupCover_sound k w stop 0 _ h (Nat.zero_le i) hi
 end PowerfulDensity.Grid
 end
 
@@ -6523,17 +5734,6 @@ theorem valid_primes {Q base stages} (v : Prefix.Valid Q base stages)
     rcases Finset.mem_insert.mp hh with rfl|h
     · exact hp
     · exact ih p h
-theorem replay_sound {Q k n fuel : ℕ} (hQ : 0<Q) (hn : n≤2^14) (base : Finset ℕ)
-    (hb : ∀ p ∈ base, Nat.Prime p) (stages : List Stage) (valid : Prefix.Valid Q base stages)
-    {seed result : Row} (hs : Sound Q k n base seed) (h : Replay Q k n fuel seed stages result) :
-    Sound Q k n (Prefix.allPrimes base stages) result := by
-  induction h with
-  | nil => exact hs
-  | @cons st ss old next _ ht ih =>
-    cases valid with
-    | cons hp fresh cover tail =>
-      have hpr := valid_primes tail hb
-      exact step_sound hQ hn st _ hpr hp fresh cover (ih tail) ht
 end PowerfulDensity.PackedRow
 end
 
@@ -6560,7 +5760,7 @@ private theorem rep_eq (n a : ℕ) : ones n*a = PackedMix.repeated 96 n a := by
 private theorem rep_lane (n a : ℕ) (ha : a < radix) {j : ℕ} (hj : j < n) :
     getLane (ones n*a) j = a := by
   rw [Nat.mul_comm]; exact (PackedGather.repeat_spec ha n).2 j hj
-private theorem rep_bound (n a : ℕ) (ha : a < radix) : ones n*a < span n := by
+private theorem rep_bound (n a : ℕ) (ha : a < radix := by decide) : ones n*a < span n := by
   rw [Nat.mul_comm]; exact (PackedGather.repeat_spec ha n).1
 private theorem lane_or (a b j : ℕ) : getLane (a ||| b) j = getLane a j ||| getLane b j := by
   simp only [getLane,Nat.shiftRight_or_distrib,Nat.or_mod_two_pow]
@@ -6587,7 +5787,7 @@ theorem rawRound_lane (n : ℕ) (f : ℕ → ℕ) (hf : ∀ j<n, f j < 2^81)
     PackedMix.lane_pack 96 n _ (fun j hj => fit _ (hf j hj)) i hi]
   exact Nat.mod_eq_of_lt (quotient_fit (hf i hi))
 private theorem rawRound_bound (n total : ℕ) : rawRound n total < span n :=
-  (Nat.and_le_right).trans_lt (rep_bound n (2*probScale-1) (by decide))
+  (Nat.and_le_right).trans_lt (rep_bound n (2*probScale-1))
 theorem resetZero_lane (x j : ℕ) : getLane (resetZero x) j = if j=0 then probScale else getLane x j := by
   have he : resetZero x = PackedGather.join probScale (x >>> 96) 1 := by
     unfold resetZero PackedGather.join
@@ -6766,7 +5966,7 @@ private theorem clip_bound (n u : ℕ) : clipUpper n u < span n := by
   · rw [← PackedGather.span_eq]; exact Nat.and_le_right.trans_lt (rep_bound _ _ q_radix)
   · rw [← PackedGather.span_eq]
     exact Nat.and_le_left.trans (Nat.and_le_right (n := u) (m := lowMask n)) |>.trans_lt
-      (rep_bound n (probScale-1) (by decide))
+      (rep_bound n (probScale-1))
 structure Regular (n : ℕ) (r : Row) : Prop where
   lo : r.lo < span n
   hi : r.hi < span n
@@ -7183,121 +6383,45 @@ def initialL : Nat := readWords [0xfe496c9c57334040000000000f51,0x1ffb49b1d4664f
 def initialU : Nat := readWords [0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x7fc0000000000f50,0x21c058b1ca7290e02e5177f1f870183638e15c380cab417bde1c06a2d928810e037adc05a187005580c734e3c0000000000f57,0x7e22fa5c83f2b3e232dfa3245efafd8acd5faff012c6f47fa00bc4d1fe098615aff909247bce2fc081212f5c7c08600a03e7c08b2808de3c0909d0e3c3c09665e5d87c09c896763bc0a30f2107ffa811eb3c5874f,0x7d8b1ca72bee5177f1ff83638e15fcab417bdfea2d9287ff7adc05a1fd3b382f5ff5d7cb664e2fc081641a35fc08862982afc08ff64b49fc0983040f63c0a124088c3c0aae82818bc0b596aa9a7f2b3a55f24074f,0x7e22fa5c87e567c465fe8c917be7ec566afd7f012c6f47f4017899ff8261856ffc84923dce1fc0409097ae3c04300501f3c04594046efc0484e871e3c04b32f2ec3c04e44b3b1bc051879083feae62c0a82874f,0x7d42ef78afd77a764cfe85fb774fddfe6394fe2c5cee27e64e44c67eafd53f17fd4f26f84e1fc035d950177c044314c157c047fb25a4fc04c18207b3c050920445fc05574140c7c05acb554cfe6ff6f6031c74f,0x7beb1f7377b40794d87c1c548aefb840fa1b7b876545afc67b24527bccd99d67ca7929ee4e1fc02044aea27c02775d33ffc0223985153c023352f6d7c02aede1623c025f5faf7bc0276168debe32fa96c38474f,0x7b85da2fdfbe67d345fbac2aa127bca2a5e47c308a71e7c1385cab7c3f7db387c635091e4e1fc3fa74ee31bc033585ef3bc03aa98382fc03727bcea7c039639b603c03bb016a53c03da4a310fe1140f31bd874f,0x7cdff6649fa393ba55f42aed8dbeb2499dffd32b54d4fa6237d63f6d38edd7ec83223a4e0fc02fb1405f7805c42dc02f00c2d23617e019b0ce167c031d7f431780701bc853f00ce819f35faa88cdae20747,0x7b18e323b7b383c9577b90db6dc7b58ed187fb66925a37b8c75757fbabaf65c7c071e9e8ce1fc03f1563327808012b53bf01056c445be021caf63c7c04635d8c1f8091d6740bf012d1cefb1f93c7efb734747,0x7ce7951d5f9c4e6a7ff47629cfbe73bae95fd64975bbf9f88a157f5c38b8dbeaec3ad9ce0fc02bce91f27805e11d64df00acb1462de016fc08fffc0302dc96cf805c67e354f00c37e6317f753f49b920747,0x7ece92122fd7f27faffc3befef3f544965c7f7199bc9fec1040e9fee18593bff8229cace0fc03d7edb14f807e6a6e2cf011220ec93e021d17e93bc0457eb3477808ee6f46ff0125264fd7f5fb8e9c040747,0x7cd723a78fad67a3b7f49ff124beba82ba6fd6419f1afaf40b6f7f674e14bbe91106c34e0fc0300fb0787805db4c2ccf00c0704f17e0188084863c031ff564cf80690e8aa3f00d114807ff40d06dd284747,0x7b7d3f3117b80d6adefc0b154867c05c095a7bc12e83f7bd6c72b3fc62c15cdfc61301cc4e1fc0460d7596f808bf7dbc3f011ed9eb81e02539b2ba3c04d24918ff809dfb806ef0145e86709f2a00fe4c7c747,0x7e3cb0065fac0b7bbbf93644ebbeee057f97e54b23e6fc4760aa5f9a22546bf47d94b74e0fc030c57bc8f80722f062cf00e0bd340be01b85b0487c037c829c97806f41fd6ff00ef2e2f8ff081520ede0747,0x7c99dac5b7c8a29a31fc304bd797cd730a7ffcbef5c36fcc3414aefcadc9075fca01f07fce1fc0a7ae625ff028dee8153c09ff94e2ff029f078d43c0a6a6f0e0f02c3bcf5cfc0b2ed1f29fee5473ee2473f,0x7eacd8347fcb8f1ceff924b1793fad189717f13a4121ff57a6f09fedbd5ab7fb63a819ce0fc077804b5ff01cf882aabc07f519dfaf01f49a7cdbc07a0fa9e1f01eb3f23bbc07d902686fc766d3627473f,0x7cf369af5fd19263957cd49cb19fd19f2ec27cd1dec6ffd6a0ffedfd538e77afd9c5d63dce1fc0bd1f9daef0314a1b8d7c0c2a72d8df0302029107c0cf343ea5f03480ebd9bc0d8fcec74faa34d9ba1873f,0x7bbe75c38fc634f11b7c1fbb3ce7c6afc64afbbef2d227c7e9f972fbd380f9dfc0113449ce1fc12770358fe093086e66f0511e6a7bf8271d77b67c1327a0c69e0a09b08f0f04944b37fffd11046a2c737,0x7e430a1fffe76eab5a7e8e6a4c87ea259e00fee5513657f1673e37ff1bc7f71fe98b7bdace1fc1c97b5437e0e810d2a7f072c75d3e7837fafe3ebc1df9363c7e0e747cc6df07d73c8a3fd9cfcb369c737,0x7a6b22266f5195f239eb55804c7d78ee8b2fb33f6d2cf6e4e35f9ef4789b0fe16987174e0fc1219afc6bc14625bdabc16c72fa2bc1941e2b97c1d0d179dfc213d2175fc272d66c07e280611f6872f,0x7a81d59f7eab4637d7adc56525ec4016e77b48b0271ee1bcbdd7c035c031f0cfb708cdffc24de865bf09fcbc947c2be69500f0c099cad7c35293795f0ee16f14fc431f1e4cffd867ec1c71f,0x7c213318fc559e397c8d8f5ffcc953a1fd0940207d4db3067d9714aa7de5d8e2cddfc18ea01ffe0d2b3615f06f7c8c5f83b0de7cfc1f5102b9e10a06b86f08d69aa17ed62a3fb8717,0x7a81d59f7aad18df7adc56527b1005b97b48b0277b86f2f6fbcb836d7c1733074ddfc2357a647c263f1cffc297a523fc2d1567dfc311eabafc35a70f33c3ac2bda3fd877c3d870f,0x7c213319f15678dfc8d8f5ff3254e87d094021f536cc17d9714a9f797638cdbfc18ea01ff834acd84f06f7c8c5e0ec379f3c1f5102bf84281ae0f08d69aa1fb58a8ff0707,0x7a81d59deab4637fadc5651ec4016e7b48b027ee1bcbd7bcb836df05ccc1cdbfc2357a63f098fc73fc297a523f0b4559f7c311eabaf0d69c3cfc3ac2bd9ff61df0f86ff,0x7c21331fc559e37c8d8f5fcc9539fd09401fd4db307d9714a7de5d8e4d9fc18ea01fe0d2b360f06f7c8c783b0de7bc1f5102be10a06b7f08d69a9fed62a3fc6f7,0x4effffffefffffffeeec1e6b4e41733055b7c2357a63c263f1cfc297a523c2d1567fc311eabbc35a70efc3ac2bdbfd877c406ef,0x2f01fffff703ffffef07fffff70fffffef1ffffff73fffffe78000000ade,0x5c7ff9ff77fefffd0b7e01ffee03ffee07ffee0ffffe1fffee3fffee7fffff000008a7,0xfe027818e0e3879e3e39f8f00c46,0x7fce10,0x7fce10,0x7fce10,0x7fce10,0x7fce10,0x7fce10,0x71ce10]
 def r0 : Row := ⟨initialL, initialU⟩
 open PowerfulDensity.BandSeed
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch0 : seedBatchOK v0 tail0 r0.lo r0.hi 0 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch1 : seedBatchOK v0 tail0 r0.lo r0.hi 1 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch2 : seedBatchOK v0 tail0 r0.lo r0.hi 2 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch3 : seedBatchOK v0 tail0 r0.lo r0.hi 3 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch4 : seedBatchOK v0 tail0 r0.lo r0.hi 4 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch5 : seedBatchOK v0 tail0 r0.lo r0.hi 5 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch6 : seedBatchOK v0 tail0 r0.lo r0.hi 6 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch7 : seedBatchOK v0 tail0 r0.lo r0.hi 7 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch8 : seedBatchOK v0 tail0 r0.lo r0.hi 8 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch9 : seedBatchOK v0 tail0 r0.lo r0.hi 9 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch10 : seedBatchOK v0 tail0 r0.lo r0.hi 10 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch11 : seedBatchOK v0 tail0 r0.lo r0.hi 11 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch12 : seedBatchOK v0 tail0 r0.lo r0.hi 12 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch13 : seedBatchOK v0 tail0 r0.lo r0.hi 13 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch14 : seedBatchOK v0 tail0 r0.lo r0.hi 14 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch15 : seedBatchOK v0 tail0 r0.lo r0.hi 15 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch16 : seedBatchOK v0 tail0 r0.lo r0.hi 16 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch17 : seedBatchOK v0 tail0 r0.lo r0.hi 17 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch18 : seedBatchOK v0 tail0 r0.lo r0.hi 18 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch19 : seedBatchOK v0 tail0 r0.lo r0.hi 19 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch20 : seedBatchOK v0 tail0 r0.lo r0.hi 20 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch21 : seedBatchOK v0 tail0 r0.lo r0.hi 21 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch22 : seedBatchOK v0 tail0 r0.lo r0.hi 22 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch23 : seedBatchOK v0 tail0 r0.lo r0.hi 23 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch24 : seedBatchOK v0 tail0 r0.lo r0.hi 24 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch25 : seedBatchOK v0 tail0 r0.lo r0.hi 25 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch26 : seedBatchOK v0 tail0 r0.lo r0.hi 26 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch27 : seedBatchOK v0 tail0 r0.lo r0.hi 27 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch28 : seedBatchOK v0 tail0 r0.lo r0.hi 28 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch29 : seedBatchOK v0 tail0 r0.lo r0.hi 29 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch30 : seedBatchOK v0 tail0 r0.lo r0.hi 30 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch31 : seedBatchOK v0 tail0 r0.lo r0.hi 31 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch32 : seedBatchOK v0 tail0 r0.lo r0.hi 32 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch33 : seedBatchOK v0 tail0 r0.lo r0.hi 33 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem batch34 : seedBatchOK v0 tail0 r0.lo r0.hi 34 = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem inputOK : seedInputOK v0 tail0 r0.lo r0.hi = true := by
   change ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34] : List Nat).all (seedBatchOK v0 tail0 r0.lo r0.hi) = true
   simp only [List.all_cons,List.all_nil,Bool.and_self,batch0,batch1,batch2,batch3,batch4,batch5,batch6,batch7,batch8,batch9,batch10,batch11,batch12,batch13,batch14,batch15,batch16,batch17,batch18,batch19,batch20,batch21,batch22,batch23,batch24,batch25,batch26,batch27,batch28,batch29,batch30,batch31,batch32,batch33,batch34]
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem wordLo : r0.lo < PackedGather.span 8804 := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem wordHi : r0.hi < PackedGather.span 8804 := by decide +kernel
 end BandNumeric
 end
@@ -7320,38 +6444,18 @@ def reset (st : Stage) := decide (st.prime ≤ 19)
 def stages68 := ([359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797] : List Nat).map stage
 def stages131 := ([23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353] : List Nat).map stage
 def stages136 := ([7, 11, 13, 17, 19] : List Nat).map stage
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem step68lo : (applyStages reset 8 8804 128 r0 stages68).lo=r68.lo := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem step68hi : (applyStages reset 8 8804 128 r0 stages68).hi=r68.hi := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem step131lo : (applyStages reset 8 8804 128 r68 stages131).lo=r131.lo := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem step131hi : (applyStages reset 8 8804 128 r68 stages131).hi=r131.hi := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem step136lo : (applyStages reset 8 8804 128 r131 stages136).lo=r136.lo := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem step136hi : (applyStages reset 8 8804 128 r131 stages136).hi=r136.hi := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem finallo : lower probScale 8 (PackedGather.getLane r136.lo) (exact235 probScale 27 26 18) logTwoBox.hi=557458159572 := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem finalhi : upper probScale 8 (PackedGather.getLane r136.hi) (exact235 probScale 27 26 18) logTwoBox.lo=558430413482 := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem sameRow {x y : Row} (l : x.lo=y.lo) (h : x.hi=y.hi) : x=y := by
   cases x
   cases y
   congr
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem stagesOK : applyStages reset 8 8804 128 r0 (stages136 ++ (stages131 ++ stages68)) = r136 := by
   have h68 := sameRow step68lo step68hi
   have h131 := sameRow step131lo step131hi
@@ -7656,98 +6760,42 @@ def primes : List ℕ := block0 ++ block1 ++ block2 ++ block3 ++ block4 ++ block
 def stages : List Stage := primes.map stage
 def resetUpper (st : Stage) : Bool := decide (st.prime ≤ 19)
 private def primeBits : ℕ := 0x200800220220808820808020200808220028208a00800a20828208020a08200820000a00208808808008a20208828028020220208820808228020800228800200a20a08208028228800800a28028208820a00a08800228a20208828828208a20a08a28ac
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem primeBits_eq : PackedSieve.primeWord 800 = primeBits := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem filtered : primes = (List.range 801).filter (fun p => decide (5<p) && primeBits.testBit p) := by
   decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem sorted : primes.Pairwise (· < ·) := by
   rw [filtered]
   exact List.pairwise_lt_range.filter _
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem mem_primes {p : ℕ} : p ∈ primes ↔ 5<p ∧ p≤800 ∧ p.Prime := by
   rw [filtered]
   simp only [List.mem_filter,List.mem_range,Bool.and_eq_true,decide_eq_true_eq,
     ← primeBits_eq,PackedSieve.primeWord_bit]
   by_cases hp : p.Prime <;> simp [hp] <;> omega
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
-theorem prime_set : primes.toFinset = (Finset.range 801).filter (fun p => 5<p ∧ Nat.Prime p) := by
-  ext p
-  simp only [List.mem_toFinset,mem_primes,Finset.mem_filter,Finset.mem_range]
-  by_cases hp : p.Prime <;> simp [hp] <;> omega
 private def validation (p : ℕ) := PackedRow.checkStage 8 8804 128 (stage p)
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block0_passes : block0.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block1_passes : block1.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block2_passes : block2.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block3_passes : block3.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block4_passes : block4.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block5_passes : block5.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block6_passes : block6.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block7_passes : block7.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block8_passes : block8.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block9_passes : block9.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block10_passes : block10.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block11_passes : block11.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block12_passes : block12.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block13_passes : block13.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block14_passes : block14.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block15_passes : block15.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block16_passes : block16.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem block17_passes : block17.all validation = true := by decide +kernel
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem all_pass : primes.all validation = true := by
   simp only [primes,List.all_append,block0_passes,block1_passes,block2_passes,block3_passes,block4_passes,block5_passes,block6_passes,block7_passes,block8_passes,block9_passes,block10_passes,block11_passes,block12_passes,block13_passes,block14_passes,block15_passes,block16_passes,block17_passes,Bool.and_true]
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem checks : ∀ st ∈ stages, PackedRow.StageChecks 8 8804 128 st := by
   intro st h
   obtain ⟨p,hp,rfl⟩ := List.mem_map.mp h
   exact PackedRow.checkStage_sound _ _ _ _ (List.all_eq_true.mp all_pass p hp)
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 private theorem mem_union {base : Finset ℕ} (ls : List ℕ) {q : ℕ} :
     q ∈ Prefix.allPrimes base (ls.map stage) ↔ q ∈ ls ∨ q ∈ base := by
   induction ls with
@@ -7755,8 +6803,6 @@ private theorem mem_union {base : Finset ℕ} (ls : List ℕ) {q : ℕ} :
   | cons p ls ih =>
     simp only [List.map_cons,Prefix.allPrimes,Finset.mem_insert,stage_prime,List.mem_cons,ih]
     tauto
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem valid (base : Finset ℕ) (hb : ∀ p ∈ base, 800<p) : Prefix.Valid probScale base stages := by
   have gen (ls : List ℕ) (hsub : ∀ p ∈ ls, p ∈ primes) (hs : ls.Pairwise (· < ·)) :
       Prefix.Valid probScale base (ls.map stage) := by
@@ -7774,8 +6820,6 @@ theorem valid (base : Finset ℕ) (hb : ∀ p ∈ base, 800<p) : Prefix.Valid pr
       exact Prefix.Valid.cons ((stage_prime p).symm ▸ hp.2.2) fresh (partition hp.2.2)
         (ih (fun q h => hsub q (List.mem_cons_of_mem _ h)) hs')
   exact gen primes (fun _ h => h) sorted
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem allPrimes_at_cutoff (B : ℕ) (hB : 800≤B) :
     Prefix.allPrimes ((abundanceCutoffPrimes 0 B).filter (800 < ·)) stages =
       (abundanceCutoffPrimes 0 B).filter (5 < ·) := by
@@ -7786,8 +6830,6 @@ theorem allPrimes_at_cutoff (B : ℕ) (hB : 800≤B) :
 def tailPrimes (B : ℕ) := (abundanceCutoffPrimes 0 B).filter (800 < ·)
 def remainingPrimes (B : ℕ) := (abundanceCutoffPrimes 0 B).filter (5 < ·)
 def evaluate (seed : PackedRow.Row) := PackedRow.applyStages resetUpper 8 8804 128 seed stages
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 0 in
 theorem histogram_sound (B : ℕ) (hB : 800≤B) (seed : PackedRow.Row)
     (hr : PackedRow.Regular 8804 seed) (hs : PackedRow.Sound probScale 8 8804 (tailPrimes B) seed) :
     PackedRow.Sound probScale 8 8804 (remainingPrimes B) (evaluate seed) ∧

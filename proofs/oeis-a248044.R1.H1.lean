@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a248044_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 40000 in
+section
 
 /-!
 The certificate gives one positive witness for each n from 1 through 500.
@@ -198,8 +202,6 @@ private def smallDivisors : List Nat := [
   541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631,
   641, 643, 647]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
 private theorem smallDivisors_eq : smallDivisors = eligibleDivisors := by decide +kernel
 
 private lemma mem_smallDivisors {p : Nat} :
@@ -540,249 +542,153 @@ private instance (i : ℕ) : Decidable (validStep i) := by
   unfold validStep
   infer_instance
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps0 : ∀ i : Fin 16, validStep (0 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps1 : ∀ i : Fin 16, validStep (16 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps2 : ∀ i : Fin 16, validStep (32 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps3 : ∀ i : Fin 16, validStep (48 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps4 : ∀ i : Fin 16, validStep (64 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps5 : ∀ i : Fin 16, validStep (80 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps6 : ∀ i : Fin 16, validStep (96 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps7 : ∀ i : Fin 16, validStep (112 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps8 : ∀ i : Fin 16, validStep (128 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps9 : ∀ i : Fin 16, validStep (144 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps10 : ∀ i : Fin 16, validStep (160 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps11 : ∀ i : Fin 16, validStep (176 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps12 : ∀ i : Fin 16, validStep (192 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps13 : ∀ i : Fin 16, validStep (208 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps14 : ∀ i : Fin 16, validStep (224 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps15 : ∀ i : Fin 16, validStep (240 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps16 : ∀ i : Fin 16, validStep (256 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps17 : ∀ i : Fin 16, validStep (272 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps18 : ∀ i : Fin 16, validStep (288 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps19 : ∀ i : Fin 16, validStep (304 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps20 : ∀ i : Fin 16, validStep (320 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps21 : ∀ i : Fin 16, validStep (336 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps22 : ∀ i : Fin 16, validStep (352 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps23 : ∀ i : Fin 16, validStep (368 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps24 : ∀ i : Fin 16, validStep (384 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps25 : ∀ i : Fin 16, validStep (400 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps26 : ∀ i : Fin 16, validStep (416 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps27 : ∀ i : Fin 16, validStep (432 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps28 : ∀ i : Fin 16, validStep (448 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps29 : ∀ i : Fin 16, validStep (464 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps30 : ∀ i : Fin 16, validStep (480 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps31 : ∀ i : Fin 16, validStep (496 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps32 : ∀ i : Fin 16, validStep (512 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps33 : ∀ i : Fin 16, validStep (528 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps34 : ∀ i : Fin 16, validStep (544 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps35 : ∀ i : Fin 16, validStep (560 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps36 : ∀ i : Fin 16, validStep (576 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps37 : ∀ i : Fin 16, validStep (592 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps38 : ∀ i : Fin 16, validStep (608 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps39 : ∀ i : Fin 16, validStep (624 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps40 : ∀ i : Fin 16, validStep (640 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps41 : ∀ i : Fin 16, validStep (656 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps42 : ∀ i : Fin 16, validStep (672 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps43 : ∀ i : Fin 16, validStep (688 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps44 : ∀ i : Fin 16, validStep (704 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps45 : ∀ i : Fin 16, validStep (720 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps46 : ∀ i : Fin 16, validStep (736 + i.val) := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem steps47 : ∀ i : Fin 16, validStep (752 + i.val) := by
   decide +kernel
 
 private theorem applyBlock {offset size i : ℕ}
     (steps : ∀ j : Fin size, validStep (offset + j.val))
-    (lower : offset ≤ i) (upper : i < offset + size) : validStep i := by
+    (lower : offset ≤ i := by omega) (upper : i < offset + size := by omega) : validStep i := by
   have step := steps ⟨i - offset, by omega⟩
   change validStep (offset + (i - offset)) at step
   have eq : offset + (i - offset) = i := by omega
@@ -793,54 +699,54 @@ private theorem allSteps (i : Fin 768) : validStep i.val := by
   have hg : i.val / 16 ≤ 47 := by omega
   interval_cases h : i.val / 16
 
-  · exact applyBlock steps0 (by omega) (by omega)
-  · exact applyBlock steps1 (by omega) (by omega)
-  · exact applyBlock steps2 (by omega) (by omega)
-  · exact applyBlock steps3 (by omega) (by omega)
-  · exact applyBlock steps4 (by omega) (by omega)
-  · exact applyBlock steps5 (by omega) (by omega)
-  · exact applyBlock steps6 (by omega) (by omega)
-  · exact applyBlock steps7 (by omega) (by omega)
-  · exact applyBlock steps8 (by omega) (by omega)
-  · exact applyBlock steps9 (by omega) (by omega)
-  · exact applyBlock steps10 (by omega) (by omega)
-  · exact applyBlock steps11 (by omega) (by omega)
-  · exact applyBlock steps12 (by omega) (by omega)
-  · exact applyBlock steps13 (by omega) (by omega)
-  · exact applyBlock steps14 (by omega) (by omega)
-  · exact applyBlock steps15 (by omega) (by omega)
-  · exact applyBlock steps16 (by omega) (by omega)
-  · exact applyBlock steps17 (by omega) (by omega)
-  · exact applyBlock steps18 (by omega) (by omega)
-  · exact applyBlock steps19 (by omega) (by omega)
-  · exact applyBlock steps20 (by omega) (by omega)
-  · exact applyBlock steps21 (by omega) (by omega)
-  · exact applyBlock steps22 (by omega) (by omega)
-  · exact applyBlock steps23 (by omega) (by omega)
-  · exact applyBlock steps24 (by omega) (by omega)
-  · exact applyBlock steps25 (by omega) (by omega)
-  · exact applyBlock steps26 (by omega) (by omega)
-  · exact applyBlock steps27 (by omega) (by omega)
-  · exact applyBlock steps28 (by omega) (by omega)
-  · exact applyBlock steps29 (by omega) (by omega)
-  · exact applyBlock steps30 (by omega) (by omega)
-  · exact applyBlock steps31 (by omega) (by omega)
-  · exact applyBlock steps32 (by omega) (by omega)
-  · exact applyBlock steps33 (by omega) (by omega)
-  · exact applyBlock steps34 (by omega) (by omega)
-  · exact applyBlock steps35 (by omega) (by omega)
-  · exact applyBlock steps36 (by omega) (by omega)
-  · exact applyBlock steps37 (by omega) (by omega)
-  · exact applyBlock steps38 (by omega) (by omega)
-  · exact applyBlock steps39 (by omega) (by omega)
-  · exact applyBlock steps40 (by omega) (by omega)
-  · exact applyBlock steps41 (by omega) (by omega)
-  · exact applyBlock steps42 (by omega) (by omega)
-  · exact applyBlock steps43 (by omega) (by omega)
-  · exact applyBlock steps44 (by omega) (by omega)
-  · exact applyBlock steps45 (by omega) (by omega)
-  · exact applyBlock steps46 (by omega) (by omega)
-  · exact applyBlock steps47 (by omega) (by omega)
+  · exact applyBlock steps0
+  · exact applyBlock steps1
+  · exact applyBlock steps2
+  · exact applyBlock steps3
+  · exact applyBlock steps4
+  · exact applyBlock steps5
+  · exact applyBlock steps6
+  · exact applyBlock steps7
+  · exact applyBlock steps8
+  · exact applyBlock steps9
+  · exact applyBlock steps10
+  · exact applyBlock steps11
+  · exact applyBlock steps12
+  · exact applyBlock steps13
+  · exact applyBlock steps14
+  · exact applyBlock steps15
+  · exact applyBlock steps16
+  · exact applyBlock steps17
+  · exact applyBlock steps18
+  · exact applyBlock steps19
+  · exact applyBlock steps20
+  · exact applyBlock steps21
+  · exact applyBlock steps22
+  · exact applyBlock steps23
+  · exact applyBlock steps24
+  · exact applyBlock steps25
+  · exact applyBlock steps26
+  · exact applyBlock steps27
+  · exact applyBlock steps28
+  · exact applyBlock steps29
+  · exact applyBlock steps30
+  · exact applyBlock steps31
+  · exact applyBlock steps32
+  · exact applyBlock steps33
+  · exact applyBlock steps34
+  · exact applyBlock steps35
+  · exact applyBlock steps36
+  · exact applyBlock steps37
+  · exact applyBlock steps38
+  · exact applyBlock steps39
+  · exact applyBlock steps40
+  · exact applyBlock steps41
+  · exact applyBlock steps42
+  · exact applyBlock steps43
+  · exact applyBlock steps44
+  · exact applyBlock steps45
+  · exact applyBlock steps46
+  · exact applyBlock steps47
 private theorem count_correct (i : ℕ) (hi : i ≤ 768) :
     2 ≤ bound i ∧ Nat.primeCounting' (bound i) = count i := by
   induction i with
@@ -854,8 +760,6 @@ private theorem count_correct (i : ℕ) (hi : i ≤ 768) :
     rw [hadd, hprev, ← step] at hb
     exact ⟨hl.trans hle, hb⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 private theorem witness_valid : ∀ i : Fin 500,
     let pair := witnesses[i.val]!
     pair.1 ≤ 768 ∧ pair.2 ≤ 768 ∧

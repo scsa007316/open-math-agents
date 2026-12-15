@@ -50,10 +50,10 @@ lemma tSeq_pos : ∀ k, 1 ≤ tSeq k
 def lenT23 (k : ℕ) : ℕ := if k = 1 then 0 else tSeq k - 1
 def lenT32 (k : ℕ) : ℕ := if k = 1 then 2 else tSeq k - 1
 
-lemma lenT23_ge2 {k : ℕ} (hk : 2 ≤ k) : lenT23 k = tSeq k - 1 := by
+lemma lenT23_ge2 {k : ℕ} (hk : 2 ≤ k := by omega) : lenT23 k = tSeq k - 1 := by
   simp [lenT23, show k ≠ 1 by omega]
 
-lemma lenT32_ge2 {k : ℕ} (hk : 2 ≤ k) : lenT32 k = tSeq k - 1 := by
+lemma lenT32_ge2 {k : ℕ} (hk : 2 ≤ k := by omega) : lenT32 k = tSeq k - 1 := by
   simp [lenT32, show k ≠ 1 by omega]
 
 lemma lenT_pair_sum (k : ℕ) : lenT23 k + 1 + (lenT32 k + 1) = 2 * tSeq k := by
@@ -105,14 +105,6 @@ lemma tSeq_rec (k : ℕ) :
 lemma tSeq_rec4 : ∀ k, tSeq (k + 4) = tSeq (k + 2) + 2 * tSeq (k + 1) + 2 * tSeq k
   | 0 => by decide
   | k + 1 => tSeq_rec k
-
-lemma tSeq_rec5 (k : ℕ) :
-    (tSeq (k + 6) : ℤ) =
-      tSeq (k + 5) + tSeq (k + 4) + tSeq (k + 3) - 2 * tSeq (k + 1) := by
-  have h1 := tSeq_rec (k + 1)
-  have h2 := tSeq_rec k
-  norm_num [Nat.add_assoc] at h1
-  omega
 
 lemma a0_plus_a4_rec (n : ℕ) (hn : 12 ≤ n) :
     ((a0Seq n + 1 + a4Seq n : ℕ) : ℤ) =
@@ -206,9 +198,7 @@ def reflCfg {n : ℕ} (s : Config n) : Config n :=
 lemma consBig_update_last {n : ℕ} (p q : Fin 4) (s : Config n) :
     Function.update (consBig p s) (Fin.last n) q = consBig q s := by
   funext i
-  refine Fin.lastCases ?_ (fun j => ?_) i
-  · simp [consBig]
-  · simp [consBig]
+  refine Fin.lastCases ?_ (fun j => ?_) i <;> simp [consBig]
 
 lemma consBig_update_castSucc {n : ℕ} (p q : Fin 4) (s : Config n) (d : Fin n) :
     Function.update (consBig p s) d.castSucc q = consBig p (Function.update s d q) := by
@@ -339,12 +329,11 @@ lemma in23_consBig {n : ℕ} {q : Fin 4} {s : Config n}
   intro i; refine Fin.lastCases (by simpa using hq) (fun j => by simpa using hs j) i
 
 lemma clear_of_in {n : ℕ} {s : Config n} {a b p : Fin 4}
-    (hs : ∀ i, s i = a ∨ s i = b) (ha : a ≠ p ∧ a ≠ p + 1) (hb : b ≠ p ∧ b ≠ p + 1) :
-    ∀ i, s i ≠ p ∧ s i ≠ p + 1 := by
-  intro i; rcases hs i with h | h <;> rw [h] <;> assumption
+    (hs : ∀ i, s i = a ∨ s i = b) (ha : a ≠ p ∧ a ≠ p + 1 := by decide) (hb : b ≠ p ∧ b ≠ p + 1 := by decide) :
+    ∀ i, s i ≠ p ∧ s i ≠ p + 1 := by grind
 
 lemma clear_consBig {n : ℕ} {q p : Fin 4} {s : Config n}
-    (hq : q ≠ p ∧ q ≠ p + 1) (hs : ∀ i, s i ≠ p ∧ s i ≠ p + 1) :
+    (hs : ∀ i, s i ≠ p ∧ s i ≠ p + 1) (hq : q ≠ p ∧ q ≠ p + 1 := by decide) :
     ∀ i, consBig q s i ≠ p ∧ consBig q s i ≠ p + 1 := by
   intro i
   refine Fin.lastCases ?_ (fun j => ?_) i
@@ -416,8 +405,8 @@ lemma AWalk.shift {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s t : Config n} (�
       have hl := hleg j hj
       simp only [shiftCfg]
       constructor
-      · intro heq; exact hl.1 (add_right_cancel heq)
-      · intro heq; exact hl.2 (add_right_cancel (b := δ) (by rw [heq]; abel))
+      · grind
+      · grind
     have hP' : P d (shiftCfg δ s' d - δ) := by simpa [shiftCfg] using hP
     have hupd : Function.update (shiftCfg δ s') d (shiftCfg δ s' d + 1) =
         shiftCfg δ (Function.update s' d (s' d + 1)) := by
@@ -439,10 +428,8 @@ lemma AWalk.revReflect {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s t : Config 
       have hl := hleg j hj
       simp only [reflCfg, Function.update_of_ne hne, Function.update_self]
       constructor
-      · intro heq
-        exact hl.2 (by apply_fun (fun z : Fin 4 => 1 - z) at heq; simpa [add_comm] using heq)
-      · intro heq
-        exact hl.1 (by apply_fun (fun z : Fin 4 => 1 - z) at heq; convert heq using 1 <;> abel)
+      · grind
+      · grind
     have hP' : P d (-reflCfg (Function.update s' d (s' d + 1)) d) := by
       simp only [reflCfg, Function.update_self]
       have : -(1 - (s' d + 1)) = s' d := by abel
@@ -499,7 +486,7 @@ lemma AWalk.insertAt1 {n k : ℕ} {q0 : Fin 4 → Prop} {P : Fin n → Fin 4 →
         rw [consBig_update_last]
         congr 1
         · simp
-        · congr 1; funext i; simp
+        · grind
       exact .cons (Fin.last (n + 1)) hleg' (by simpa using hP) (by simpa [hupd] using ih)
     · intro hleg hP _ ih
       have hleg' : Legal (consBig (u (Fin.last n)) (consBig p1 (fun i => u i.castSucc)))
@@ -515,12 +502,11 @@ lemma AWalk.insertAt1 {n k : ℕ} {q0 : Fin 4 → Prop} {P : Fin n → Fin 4 →
             (consBig p1 (fun i => Function.update u d'.castSucc (u d'.castSucc + 1) i.castSucc)) := by
         rw [consBig_update_castSucc, consBig_update_castSucc]
         congr 1
-        · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d'))]
+        · grind
         · congr 1; funext i
           by_cases hi : i = d'
           · subst hi; simp
-          · have hne : i.castSucc ≠ d'.castSucc := fun h => hi (Fin.castSucc_injective _ h)
-            simp [Function.update_of_ne hi, Function.update_of_ne hne]
+          · grind
       exact .cons d'.castSucc.castSucc hleg' (by simpa using hP) (by simpa [hupd] using ih)
 
 lemma AWalk.insertAt2 {n k : ℕ} {q0 q1 : Fin 4 → Prop} {P : Fin n → Fin 4 → Prop}
@@ -556,9 +542,7 @@ lemma AWalk.insertAt2 {n k : ℕ} {q0 q1 : Fin 4 → Prop} {P : Fin n → Fin 4 
         dsimp only [cfg]; rw [consBig_update_last]
         congr 1
         · simp
-        · congr 1
-          · simp
-          · congr 1; funext i; simp
+        · grind
       exact .cons (Fin.last (n + 2)) hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih)
     · refine Fin.lastCases ?_ (fun d2 => ?_) d1
       · intro hleg hP _ ih
@@ -575,10 +559,8 @@ lemma AWalk.insertAt2 {n k : ℕ} {q0 q1 : Fin 4 → Prop} {P : Fin n → Fin 4 
                 (consBig p2 (fun i => Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) i.castSucc.castSucc))) := by
           dsimp only [cfg]; rw [consBig_update_castSucc, consBig_update_last]
           congr 1
-          · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last _))]
-          · congr 1
-            · simp
-            · congr 1; funext i; simp
+          · grind
+          · grind
         exact .cons (Fin.last (n + 1)).castSucc hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih)
       · intro hleg hP _ ih
         have hleg' : Legal cfg d2.castSucc.castSucc.castSucc := by
@@ -595,17 +577,13 @@ lemma AWalk.insertAt2 {n k : ℕ} {q0 q1 : Fin 4 → Prop} {P : Fin n → Fin 4 
                 (consBig p2 (fun i => Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc))) := by
           dsimp only [cfg]; rw [consBig_update_castSucc, consBig_update_castSucc, consBig_update_castSucc]
           congr 1
-          · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d2.castSucc))]
+          · grind
           · congr 1
-            · have hne : (Fin.last n).castSucc ≠ d2.castSucc.castSucc :=
-                fun h => (Fin.ne_of_gt (Fin.castSucc_lt_last d2)) (Fin.castSucc_injective _ h)
-              simp [Function.update_of_ne hne]
+            · grind
             · congr 1; funext i
               by_cases hi : i = d2
               · subst hi; simp
-              · have hne : i.castSucc.castSucc ≠ d2.castSucc.castSucc :=
-                  fun h => hi (Fin.castSucc_injective _ (Fin.castSucc_injective _ h))
-                simp [Function.update_of_ne hi, Function.update_of_ne hne]
+              · grind
         exact .cons d2.castSucc.castSucc.castSucc hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih)
 
 lemma AWalk.dropAt1 {n k : ℕ} {q0 : Fin 4 → Prop} {P : Fin n → Fin 4 → Prop}
@@ -647,13 +625,8 @@ lemma AWalk.dropAt1 {n k : ℕ} {q0 : Fin 4 → Prop} {P : Fin n → Fin 4 → P
             consBig (Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)))
               (fun i => Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc) := by
           dsimp only [cfg]; rw [consBig_update_castSucc]; congr 1
-          · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d2.castSucc))]
-          · funext i
-            by_cases hi : i = d2
-            · subst hi; simp
-            · have hne : i.castSucc.castSucc ≠ d2.castSucc.castSucc :=
-                fun h => hi (Fin.castSucc_injective _ (Fin.castSucc_injective _ h))
-              simp [Function.update_of_ne hi, Function.update_of_ne hne]
+          · grind
+          · grind
         exact .cons d2.castSucc hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih)
 
 lemma AWalk.swapTop01 {n k : ℕ} {q1 : Fin 4 → Prop} {P : Fin n → Fin 4 → Prop}
@@ -684,17 +657,14 @@ lemma AWalk.swapTop01 {n k : ℕ} {q1 : Fin 4 → Prop} {P : Fin n → Fin 4 →
           refine Fin.lastCases ?_ (fun i => ?_) j1
           · simpa [cfg, hu0] using havoid _ (by simpa using hP)
           · simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_castSucc_iff.mpr (Fin.castSucc_lt_last i))
-        have hu0' : Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)) = p0 := by
-          simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last _)), hu0]
+        have hu0' : Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)) = p0 := by grind
         have hupd : Function.update cfg (Fin.last (n + 1)) (u (Fin.last n).castSucc + 1) =
             consBig (Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last n).castSucc)
               (consBig (Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)))
                 (fun i => Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) i.castSucc.castSucc)) := by
           dsimp only [cfg]; rw [consBig_update_last]; congr 1
           · simp
-          · congr 1
-            · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last _))]
-            · funext i; simp
+          · grind
         exact .cons (Fin.last (n + 1)) hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih hu0')
       · intro hleg hP _ ih
         have hleg' : Legal cfg d2.castSucc.castSucc := by
@@ -703,24 +673,16 @@ lemma AWalk.swapTop01 {n k : ℕ} {q1 : Fin 4 → Prop} {P : Fin n → Fin 4 →
             (fun j1 hj1 => ?_) j hj
           refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
             (fun i hi => by simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_castSucc_iff.mpr (Fin.castSucc_lt_castSucc_iff.mpr hi))) j1 hj1
-        have hu0' : Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)) = p0 := by
-          simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d2.castSucc)), hu0]
+        have hu0' : Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)) = p0 := by grind
         have hupd : Function.update cfg d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) =
             consBig (Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last n).castSucc)
               (consBig (Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)))
                 (fun i => Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc)) := by
           dsimp only [cfg]; rw [consBig_update_castSucc, consBig_update_castSucc]; congr 1
-          · have hne : (Fin.last n).castSucc ≠ d2.castSucc.castSucc :=
-              fun h => (Fin.ne_of_gt (Fin.castSucc_lt_last d2)) (Fin.castSucc_injective _ h)
-            simp [Function.update_of_ne hne]
+          · grind
           · congr 1
-            · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d2.castSucc))]
-            · funext i
-              by_cases hi : i = d2
-              · subst hi; simp
-              · have hne : i.castSucc.castSucc ≠ d2.castSucc.castSucc :=
-                  fun h => hi (Fin.castSucc_injective _ (Fin.castSucc_injective _ h))
-                simp [Function.update_of_ne hi, Function.update_of_ne hne]
+            · grind
+            · grind
         exact .cons d2.castSucc.castSucc hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih hu0')
 
 /-- Swap two adjacent disks `j.castSucc` and `j.succ` when `j.castSucc` never moves (moves `j.succ` down). -/
@@ -730,9 +692,7 @@ def swapAdjCfg {n : ℕ} (j : Fin n) (s : Config (n + 1)) : Config (n + 1) :=
 lemma swapAdj_lt_of_ne {n : ℕ} (j : Fin n) {x y : Fin (n + 1)}
     (hxy : ¬ (x = j.castSucc ∧ y = j.succ))
     (hyx : ¬ (x = j.succ ∧ y = j.castSucc)) :
-    Equiv.swap j.castSucc j.succ x < Equiv.swap j.castSucc j.succ y ↔ x < y := by
-  simp only [Equiv.swap_apply_def]
-  split_ifs <;> simp only [Fin.ext_iff, Fin.lt_def, Fin.val_castSucc, Fin.val_succ] at * <;> omega
+    Equiv.swap j.castSucc j.succ x < Equiv.swap j.castSucc j.succ y ↔ x < y := by grind
 
 lemma AWalk.swapAdj_leftFixed {n k : ℕ} {P : Fin (n + 1) → Fin 4 → Prop} {s t : Config (n + 1)}
     (j : Fin n) (hfix : ∀ q, ¬ P j.castSucc q)
@@ -745,17 +705,8 @@ lemma AWalk.swapAdj_leftFixed {n k : ℕ} {P : Fin (n + 1) → Fin 4 → Prop} {
     have hd_ne : d ≠ j.castSucc := fun heq => hfix (s' d) (heq ▸ hP)
     have hleg' : Legal (swapAdjCfg j s') (e d) := by
       intro x hx
-      have hne_pair : ¬ (x = j.castSucc ∧ e d = j.succ) := by
-        rintro ⟨_, h2⟩
-        have : d = j.castSucc := by simpa [e] using congrArg e h2
-        exact hd_ne this
-      have hlt : e x < d := by
-        by_cases hpair : x = j.succ ∧ e d = j.castSucc
-        · rcases hpair with ⟨rfl, h2⟩
-          rw [h2] at hx
-          exact (not_lt_of_ge (le_of_lt Fin.castSucc_lt_succ) hx).elim
-        · have := (swapAdj_lt_of_ne j hne_pair hpair).mpr hx
-          simpa [e] using this
+      have hne_pair : ¬ (x = j.castSucc ∧ e d = j.succ) := by grind
+      have hlt : e x < d := by grind
       simpa [swapAdjCfg, e] using hleg (e x) hlt
     have hP' : P (e (e d)) (swapAdjCfg j s' (e d)) := by simpa [swapAdjCfg, e] using hP
     have hupd : Function.update (swapAdjCfg j s') (e d) (swapAdjCfg j s' (e d) + 1) =
@@ -784,11 +735,8 @@ lemma AWalk.swapAdj_rightFixed {n k : ℕ} {P : Fin (n + 1) → Fin 4 → Prop} 
         have hd1 : d = j.castSucc := by simpa [e] using congrArg e hd2
         subst hd1
         simpa [swapAdjCfg, e] using havoid (s' j.castSucc) hP
-      · have hne2 : ¬ (x = j.succ ∧ e d = j.castSucc) := by
-          rintro ⟨rfl, h2⟩; rw [h2] at hx; exact not_lt_of_ge (le_of_lt Fin.castSucc_lt_succ) hx
-        have hlt : e x < d := by
-          have := (swapAdj_lt_of_ne j hpair hne2).mpr hx
-          simpa [e] using this
+      · have hne2 : ¬ (x = j.succ ∧ e d = j.castSucc) := by grind
+        have hlt : e x < d := by grind
         simpa [swapAdjCfg, e] using hleg (e x) hlt
     have hP' : P (e (e d)) (swapAdjCfg j s' (e d)) := by simpa [swapAdjCfg, e] using hP
     have hs_eq : Function.update s' d (s' d + 1) j.succ = s' j.succ :=
@@ -829,8 +777,7 @@ lemma swapAdjCfg_top23 {n : ℕ} (a0 a1 a2 a3 : Fin 4) (s : Config n) :
           simp only [consBig_castSucc, consBig_last]
         · have h1 : r.castSucc.castSucc.castSucc.castSucc ≠ j.castSucc := by
             intro h; have := r.2; simp [Fin.ext_iff, j] at h; omega
-          have h2 : r.castSucc.castSucc.castSucc.castSucc ≠ j.succ := by
-            intro h; have := r.2; simp [Fin.ext_iff, j] at h; omega
+          have h2 : r.castSucc.castSucc.castSucc.castSucc ≠ j.succ := by grind
           simp only [swapAdjCfg, Equiv.swap_apply_of_ne_of_ne h1 h2, consBig_castSucc]
 
 /-! ### Converting `AWalk` to the `walk` predicate of `H2` -/
@@ -900,7 +847,7 @@ lemma legal_of_legalList {n : ℕ} {s : List (Fin 4)} (hs : s.length = n) (d : F
   have hmem : s[j.1]'hj' ∈ s.take d.1 := by
     rw [List.mem_iff_getElem]
     refine ⟨j.1, ?_, ?_⟩
-    · simp only [List.length_take]; omega
+    · grind
     · simp
   exact hok _ hmem
 
@@ -1043,8 +990,7 @@ def mvs_W0_7 : List (Fin 7) :=
 /-! ### Helper for matching concrete finite configs with `List (Fin 4)` -/
 
 lemma listToCfg_eq_of_eq {n : ℕ} {l₁ l₂ : List (Fin 4)} {h₁ : l₁.length = n} {h₂ : l₂.length = n}
-    (heq : l₁ = l₂) : listToCfg l₁ h₁ = listToCfg l₂ h₂ := by
-  subst heq; rfl
+    (heq : l₁ = l₂ := by decide) : listToCfg l₁ h₁ = listToCfg l₂ h₂ := by grind
 
 /-! ### 1. Core `-1 mod 4` transitions `T0_AB`, `T0_BA`, `T4_AB`, `T4_BA` -/
 
@@ -1065,7 +1011,7 @@ lemma T0_BA_of_AB {k : ℕ} (h : T0_AB_Spec (k + 2)) :
     simpa [T0_AB_Spec, alt0, B0, shiftCfg_consBig] using h
   have hsw := AWalk.swapTop01 (p0 := 2) (by intro p hp; rcases hp with rfl | rfl <;> decide) h1
   have hlen : lenT23 (k + 2) = lenT32 (k + 2) := by
-    rw [lenT23_ge2 (by omega), lenT32_ge2 (by omega)]
+    rw [lenT23_ge2, lenT32_ge2]
   have hend : consBig 1 (consBig 2 (shiftCfg 3 (alt0 k))) = shiftCfg 3 (alt0 (k + 2)) := by
     simp [alt0, shiftCfg_consBig]
   exact hlen ▸ hend ▸ hsw
@@ -1077,7 +1023,7 @@ lemma T4_AB_of_BA {k : ℕ} (h : T4_BA_Spec (k + 2)) :
     simpa [T4_BA_Spec, B4, alt4, shiftCfg_consBig] using h
   have hsw := AWalk.swapTop01 (p0 := 2) (by intro p hp; rcases hp with rfl | rfl <;> decide) h1
   have hlen : lenT23 (k + 2) = lenT32 (k + 2) := by
-    rw [lenT23_ge2 (by omega), lenT32_ge2 (by omega)]
+    rw [lenT23_ge2, lenT32_ge2]
   have hend : consBig 1 (consBig 2 (shiftCfg 3 (alt4 k))) = shiftCfg 3 (B4 (k + 2)) := by
     simp [B4, shiftCfg_consBig]
   exact hlen ▸ hend ▸ hsw
@@ -1171,43 +1117,43 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
       constructor
       · have hw := awalk_of_runMovesList Pb_T23_sound mvs_T0_AB_2 [3, 2] [1, 2] rfl rfl (by decide)
         have h1 : alt0 2 = listToCfg [3, 2] rfl := by
-          simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
         have h2 : shiftCfg 3 (B0 2) = listToCfg [1, 2] rfl := by
-          simp only [B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
         dsimp only [T0_AB_Spec]; rw [h1, h2]; exact hw
       · have hw := awalk_of_runMovesList Pb_T23_sound mvs_T4_BA_2 [3, 2] [1, 2] rfl rfl (by decide)
         have h1 : B4 2 = listToCfg [3, 2] rfl := by
-          simp only [B4, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [B4, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
         have h2 : shiftCfg 3 (alt4 2) = listToCfg [1, 2] rfl := by
-          simp only [alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
         dsimp only [T4_BA_Spec]; rw [h1, h2]; exact hw
     | 3 =>
       constructor
       · have hw := awalk_of_runMovesList Pb_T23_sound mvs_T0_AB_3 [2, 3, 2] [1, 1, 2] rfl rfl (by decide)
         have h1 : alt0 3 = listToCfg [2, 3, 2] rfl := by
-          simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
         have h2 : shiftCfg 3 (B0 3) = listToCfg [1, 1, 2] rfl := by
-          simp only [B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
         dsimp only [T0_AB_Spec]; rw [h1, h2]; exact hw
       · have hw := awalk_of_runMovesList Pb_T23_sound mvs_T4_BA_3 [3, 3, 2] [2, 1, 2] rfl rfl (by decide)
         have h1 : B4 3 = listToCfg [3, 3, 2] rfl := by
-          simp only [B4, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [B4, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
         have h2 : shiftCfg 3 (alt4 3) = listToCfg [2, 1, 2] rfl := by
-          simp only [alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
         dsimp only [T4_BA_Spec]; rw [h1, h2]; exact hw
     | 4 =>
       constructor
       · have hw := awalk_of_runMovesList Pb_T23_sound mvs_T0_AB_4 [3, 2, 3, 2] [2, 1, 1, 2] rfl rfl (by decide)
         have h1 : alt0 4 = listToCfg [3, 2, 3, 2] rfl := by
-          simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
         have h2 : shiftCfg 3 (B0 4) = listToCfg [2, 1, 1, 2] rfl := by
-          simp only [B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
         dsimp only [T0_AB_Spec]; rw [h1, h2]; exact hw
       · have hw := awalk_of_runMovesList Pb_T23_sound mvs_T4_BA_4 [2, 3, 3, 2] [1, 2, 1, 2] rfl rfl (by decide)
         have h1 : B4 4 = listToCfg [2, 3, 3, 2] rfl := by
-          simp only [B4, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [B4, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
         have h2 : shiftCfg 3 (alt4 4) = listToCfg [1, 2, 1, 2] rfl := by
-          simp only [alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+          simp only [alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
         dsimp only [T4_BA_Spec]; rw [h1, h2]; exact hw
     | m + 5 =>
       have h0_1 := T0_AB_any (ih (m + 1) (by omega)).1
@@ -1229,8 +1175,8 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
         have s2 : AWalk P_T23 1
             (consBig 2 (consBig 3 (consBig 2 (shiftCfg 3 (B4 (m + 2))))))
             (consBig 2 (consBig 0 (consBig 2 (shiftCfg 3 (B4 (m + 2)))))) :=
-          ((AWalk.step0 3 _ (clear_consBig (by decide)
-              (clear_of_in (shiftCfg_in (B4_in23 _) 3) (by decide) (by decide)))).addTop 2).mono
+          ((AWalk.step0 3 _ (clear_consBig
+              (clear_of_in (shiftCfg_in (B4_in23 _) 3)))).addTop 2).mono
             (P_step1_to_T23 (Or.inl rfl))
         have s3 : AWalk P_T23 (lenT23 (m + 2))
             (consBig 2 (consBig 0 (consBig 2 (shiftCfg 3 (B4 (m + 2))))))
@@ -1240,7 +1186,7 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
         have s4 : AWalk P_T23 1
             (consBig 2 (consBig 0 (consBig 2 (shiftCfg 2 (alt4 (m + 2))))))
             (consBig 2 (consBig 0 (consBig 3 (shiftCfg 2 (alt4 (m + 2)))))) :=
-          (((AWalk.step0 2 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 2) (by decide) (by decide))).addTop 0).addTop 2).mono
+          (((AWalk.step0 2 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 2))).addTop 0).addTop 2).mono
             P_addTop2_to_T23
         have eq45 : shiftCfg 2 (alt4 (m + 2)) = consBig 1 (shiftCfg 2 (alt0 (m + 1))) := by
           rw [alt4_succ, shiftCfg_consBig]; rfl
@@ -1252,7 +1198,7 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
         have s6 : AWalk P_T23 1
             (consBig 2 (consBig 0 (consBig 3 (consBig 1 (shiftCfg 1 (B0 (m + 1)))))))
             (consBig 2 (consBig 0 (consBig 3 (consBig 2 (shiftCfg 1 (B0 (m + 1))))))) :=
-          ((((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (B0_in23 _) 1) (by decide) (by decide))).addTop 3).addTop 0).addTop 2).mono
+          ((((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (B0_in23 _) 1))).addTop 3).addTop 0).addTop 2).mono
             P_addTop2_to_T23
         have s7 : AWalk P_T23 (lenT32 (m + 1))
             (consBig 2 (consBig 0 (consBig 3 (consBig 2 (shiftCfg 1 (B0 (m + 1)))))))
@@ -1262,8 +1208,8 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
         have s8 : AWalk P_T23 1
             (consBig 2 (consBig 0 (consBig 3 (consBig 2 (alt0 (m + 1))))))
             (consBig 2 (consBig 1 (consBig 3 (consBig 2 (alt0 (m + 1)))))) :=
-          ((AWalk.step0 0 _ (clear_consBig (by decide) (clear_consBig (by decide)
-              (clear_of_in (alt0_in23 _) (by decide) (by decide))))).addTop 2).mono
+          ((AWalk.step0 0 _ (clear_consBig (clear_consBig
+              (clear_of_in (alt0_in23 _))))).addTop 2).mono
             (P_step1_to_T23 (Or.inr rfl))
         have s9 : AWalk P_T23 (lenT32 (m + 3))
             (consBig 2 (consBig 1 (B0 (m + 3))))
@@ -1275,7 +1221,7 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
             lenT23 (m + 5) := by
           have p1 := lenT_pair_sum (m + 1)
           have p2 := lenT_pair_sum' (m + 2)
-          rw [lenT32_ge2 (k := m + 3) (by omega), lenT23_ge2 (k := m + 5) (by omega)]
+          rw [lenT32_ge2 (k := m + 3), lenT23_ge2 (k := m + 5)]
           have hp := tSeq_pos (m + 3)
           have hrec := tSeq_rec m
           omega
@@ -1294,7 +1240,7 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
         have s2 : AWalk P_T23 1
             (consBig 2 (consBig 3 (shiftCfg 3 (B4 (m + 3)))))
             (consBig 2 (consBig 0 (shiftCfg 3 (B4 (m + 3))))) :=
-          ((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (B4_in23 _) 3) (by decide) (by decide))).addTop 2).mono
+          ((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (B4_in23 _) 3))).addTop 2).mono
             (P_step1_to_T23 (Or.inl rfl))
         have eq23 : shiftCfg 3 (B4 (m + 3)) = consBig 1 (consBig 2 (shiftCfg 3 (alt4 (m + 1)))) := by
           simp [B4, shiftCfg_consBig]
@@ -1306,7 +1252,7 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
         have s4 : AWalk P_T23 1
             (consBig 2 (consBig 0 (consBig 1 (consBig 2 (shiftCfg 2 (B4 (m + 1)))))))
             (consBig 2 (consBig 0 (consBig 1 (consBig 3 (shiftCfg 2 (B4 (m + 1))))))) :=
-          ((((AWalk.step0 2 _ (clear_of_in (shiftCfg_in (B4_in23 _) 2) (by decide) (by decide))).addTop 1).addTop 0).addTop 2).mono
+          ((((AWalk.step0 2 _ (clear_of_in (shiftCfg_in (B4_in23 _) 2))).addTop 1).addTop 0).addTop 2).mono
             P_addTop2_to_T23
         have s5 : AWalk P_T23 (lenT23 (m + 1))
             (consBig 2 (consBig 0 (consBig 1 (consBig 3 (shiftCfg 2 (B4 (m + 1)))))))
@@ -1316,8 +1262,8 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
         have s6 : AWalk P_T23 1
             (consBig 2 (consBig 0 (consBig 1 (consBig 3 (shiftCfg 1 (alt4 (m + 1)))))))
             (consBig 2 (consBig 0 (consBig 2 (consBig 3 (shiftCfg 1 (alt4 (m + 1))))))) :=
-          (((AWalk.step0 1 _ (clear_consBig (by decide)
-              (clear_of_in (shiftCfg_in (alt4_in23 _) 1) (by decide) (by decide)))).addTop 0).addTop 2).mono
+          (((AWalk.step0 1 _ (clear_consBig
+              (clear_of_in (shiftCfg_in (alt4_in23 _) 1)))).addTop 0).addTop 2).mono
             P_addTop2_to_T23
         have eq67 : consBig 3 (shiftCfg 1 (alt4 (m + 1))) = shiftCfg 1 (alt0 (m + 2)) := by
           rw [alt0_succ, shiftCfg_consBig]; rfl
@@ -1329,8 +1275,8 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
         have s8 : AWalk P_T23 1
             (consBig 2 (consBig 0 (consBig 2 (B0 (m + 2)))))
             (consBig 2 (consBig 1 (consBig 2 (B0 (m + 2))))) :=
-          ((AWalk.step0 0 _ (clear_consBig (by decide)
-              (clear_of_in (B0_in23 _) (by decide) (by decide)))).addTop 2).mono
+          ((AWalk.step0 0 _ (clear_consBig
+              (clear_of_in (B0_in23 _)))).addTop 2).mono
             (P_step1_to_T23 (Or.inr rfl))
         have s9 : AWalk P_T23 (lenT32 (m + 2))
             (consBig 2 (consBig 1 (consBig 2 (B0 (m + 2)))))
@@ -1342,7 +1288,7 @@ lemma build_T : ∀ k, T0_AB_Spec k ∧ T4_BA_Spec k := by
             lenT23 (m + 5) := by
           have p1 := lenT_pair_sum' (m + 1)
           have p2 := lenT_pair_sum (m + 2)
-          rw [lenT32_ge2 (k := m + 3) (by omega), lenT23_ge2 (k := m + 5) (by omega)]
+          rw [lenT32_ge2 (k := m + 3), lenT23_ge2 (k := m + 5)]
           have hp := tSeq_pos (m + 3)
           have hrec := tSeq_rec m
           omega
@@ -1412,7 +1358,7 @@ lemma walk_TB4_23 (m : ℕ) :
     have s2 : AWalk P_T23 1
         (consBig 2 (consBig 3 (shiftCfg 3 (alt4 (r + 3)))))
         (consBig 2 (consBig 0 (shiftCfg 3 (alt4 (r + 3))))) :=
-      ((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 3) (by decide) (by decide))).addTop 2).mono
+      ((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 3))).addTop 2).mono
         (P_step1_to_T23 (Or.inl rfl))
     have eq23 : shiftCfg 3 (alt4 (r + 3)) = consBig 2 (consBig 1 (shiftCfg 3 (alt4 (r + 1)))) := by
       simp [alt4, shiftCfg_consBig]
@@ -1424,8 +1370,8 @@ lemma walk_TB4_23 (m : ℕ) :
     have s4 : AWalk P_T23 1
         (consBig 2 (consBig 0 (consBig 2 (consBig 1 (shiftCfg 2 (B4 (r + 1)))))))
         (consBig 2 (consBig 0 (consBig 3 (consBig 1 (shiftCfg 2 (B4 (r + 1))))))) :=
-      (((AWalk.step0 2 _ (clear_consBig (by decide)
-          (clear_of_in (shiftCfg_in (B4_in23 _) 2) (by decide) (by decide)))).addTop 0).addTop 2).mono
+      (((AWalk.step0 2 _ (clear_consBig
+          (clear_of_in (shiftCfg_in (B4_in23 _) 2)))).addTop 0).addTop 2).mono
         P_addTop2_to_T23
     have s5 : AWalk P_T23 (lenT23 (r + 1))
         (consBig 2 (consBig 0 (consBig 3 (consBig 1 (shiftCfg 2 (B4 (r + 1)))))))
@@ -1435,7 +1381,7 @@ lemma walk_TB4_23 (m : ℕ) :
     have s6 : AWalk P_T23 1
         (consBig 2 (consBig 0 (consBig 3 (consBig 1 (shiftCfg 1 (alt4 (r + 1)))))))
         (consBig 2 (consBig 0 (consBig 3 (consBig 2 (shiftCfg 1 (alt4 (r + 1))))))) :=
-      ((((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 1) (by decide) (by decide))).addTop 3).addTop 0).addTop 2).mono
+      ((((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 1))).addTop 3).addTop 0).addTop 2).mono
         P_addTop2_to_T23
     -- Step 7: T0_AB (r + 2) [rel 1] on (consBig 3 (shiftCfg 1 (alt4 (r + 1)))) with frozen 2 inserted at pos 1!
     have s7 : AWalk P_T23 (tSeq (r + 2) - 1)
@@ -1458,8 +1404,8 @@ lemma walk_TB4_23 (m : ℕ) :
     have s8 : AWalk P_T23 1
         (consBig 2 (consBig 0 (consBig 3 (consBig 2 (consBig 2 (alt0 r))))))
         (consBig 2 (consBig 1 (consBig 3 (consBig 2 (consBig 2 (alt0 r)))))) :=
-      ((AWalk.step0 0 _ (clear_consBig (by decide) (clear_consBig (by decide) (clear_consBig (by decide)
-          (clear_of_in (alt0_in23 _) (by decide) (by decide)))))).addTop 2).mono
+      ((AWalk.step0 0 _ (clear_consBig (clear_consBig (clear_consBig
+          (clear_of_in (alt0_in23 _)))))).addTop 2).mono
         (P_step1_to_T23 (Or.inr rfl))
     -- Step 9: T0_BA (r + 2) [rel 0] on (consBig 3 (consBig 2 (alt0 r))) with frozen 2 inserted at pos 1!
     have s9 : AWalk P_T23 (tSeq (r + 2) - 1)
@@ -1483,7 +1429,7 @@ lemma walk_TB4_23 (m : ℕ) :
         lenT23 (r + 3) + 1 + lenT32 (r + 1) + 1 + lenT23 (r + 1) + 1 + (tSeq (r + 2) - 1) + 1 + (tSeq (r + 2) - 1) =
         tSeq (r + 5) - 1 := by
       have p1 := lenT_pair_sum' (r + 1)
-      rw [lenT23_ge2 (k := r + 3) (by omega)]
+      rw [lenT23_ge2 (k := r + 3)]
       have hp2 := tSeq_pos (r + 2)
       have hp3 := tSeq_pos (r + 3)
       have hrec := tSeq_rec r
@@ -1527,12 +1473,8 @@ lemma walk_TB0_23 (m : ℕ) :
     · refine Fin.lastCases ?_ (fun d2 => ?_) d1
       · intro hp; simp only [P_T23, consP_castSucc, consP_last] at hp ⊢
         rcases hp with h1 | h1
-        · right; apply_fun (fun z : Fin 4 => 3 - z) at h1
-          have : 3 - -(p - 3) = p := by abel
-          rw [this] at h1; simpa using h1
-        · left; apply_fun (fun z : Fin 4 => 3 - z) at h1
-          have : 3 - -(p - 3) = p := by abel
-          rw [this] at h1; simpa using h1
+        · grind
+        · grind
       · intro _; simp [P_T23, P_any])
 
 lemma walk_TB0_32 (m : ℕ) :
@@ -1573,7 +1515,7 @@ lemma walk_P0_AB (m : ℕ) :
   have s2 : AWalk P_any 1
       (consBig 2 (consBig 3 (shiftCfg 3 (B0 (m + 2)))))
       (consBig 2 (consBig 0 (shiftCfg 3 (B0 (m + 2))))) :=
-    ((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (B0_in23 _) 3) (by decide) (by decide))).addTop 2).mono
+    ((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (B0_in23 _) 3))).addTop 2).mono
       (fun _ _ _ => trivial)
   have s3 : AWalk P_any (lenT32 (m + 2))
       (consBig 2 (consBig 0 (shiftCfg 3 (B0 (m + 2)))))
@@ -1583,8 +1525,8 @@ lemma walk_P0_AB (m : ℕ) :
   have s4 : AWalk P_any 1
       (consBig 2 (consBig 0 (shiftCfg 2 (alt0 (m + 2)))))
       (consBig 3 (consBig 0 (shiftCfg 2 (alt0 (m + 2))))) :=
-    (AWalk.step0 2 _ (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (alt0_in23 _) 2) (by decide) (by decide)))).mono (fun _ _ _ => trivial)
+    (AWalk.step0 2 _ (clear_consBig
+      (clear_of_in (shiftCfg_in (alt0_in23 _) 2)))).mono (fun _ _ _ => trivial)
   have s5 : AWalk P_any (lenT23 (m + 2))
       (consBig 3 (consBig 0 (shiftCfg 2 (alt0 (m + 2)))))
       (consBig 3 (consBig 0 (shiftCfg 1 (B0 (m + 2))))) := by
@@ -1592,7 +1534,7 @@ lemma walk_P0_AB (m : ℕ) :
     simpa [shiftCfg_shiftCfg] using w
   have hall := (((s1.trans s2).trans s3).trans s4).trans s5
   have hlen : lenT23 (m + 2) + 1 + lenT32 (m + 2) + 1 + lenT23 (m + 2) = 3 * tSeq (m + 2) - 1 := by
-    rw [lenT23_ge2 (by omega), lenT32_ge2 (by omega)]
+    rw [lenT23_ge2, lenT32_ge2]
     have hp := tSeq_pos (m + 2); omega
   have hend : consBig 3 (consBig 0 (shiftCfg 1 (B0 (m + 2)))) =
       shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 2)))) := by
@@ -1609,7 +1551,7 @@ lemma walk_P0_BA (m : ℕ) :
   have s2 : AWalk P_any 1
       (consBig 2 (consBig 3 (shiftCfg 3 (alt0 (m + 2)))))
       (consBig 2 (consBig 0 (shiftCfg 3 (alt0 (m + 2))))) :=
-    ((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 3) (by decide) (by decide))).addTop 2).mono
+    ((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 3))).addTop 2).mono
       (fun _ _ _ => trivial)
   have s3 : AWalk P_any (lenT23 (m + 2))
       (consBig 2 (consBig 0 (shiftCfg 3 (alt0 (m + 2)))))
@@ -1619,8 +1561,8 @@ lemma walk_P0_BA (m : ℕ) :
   have s4 : AWalk P_any 1
       (consBig 2 (consBig 0 (shiftCfg 2 (B0 (m + 2)))))
       (consBig 3 (consBig 0 (shiftCfg 2 (B0 (m + 2))))) :=
-    (AWalk.step0 2 _ (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (B0_in23 _) 2) (by decide) (by decide)))).mono (fun _ _ _ => trivial)
+    (AWalk.step0 2 _ (clear_consBig
+      (clear_of_in (shiftCfg_in (B0_in23 _) 2)))).mono (fun _ _ _ => trivial)
   have s5 : AWalk P_any (lenT32 (m + 2))
       (consBig 3 (consBig 0 (shiftCfg 2 (B0 (m + 2)))))
       (consBig 3 (consBig 0 (shiftCfg 1 (alt0 (m + 2))))) := by
@@ -1628,7 +1570,7 @@ lemma walk_P0_BA (m : ℕ) :
     simpa [shiftCfg_shiftCfg] using w
   have hall := (((s1.trans s2).trans s3).trans s4).trans s5
   have hlen : lenT32 (m + 2) + 1 + lenT23 (m + 2) + 1 + lenT32 (m + 2) = 3 * tSeq (m + 2) - 1 := by
-    rw [lenT23_ge2 (by omega), lenT32_ge2 (by omega)]
+    rw [lenT23_ge2, lenT32_ge2]
     have hp := tSeq_pos (m + 2); omega
   have hend : consBig 3 (consBig 0 (shiftCfg 1 (alt0 (m + 2)))) = shiftCfg 1 (alt0 (m + 4)) := by
     simp [alt0, shiftCfg_consBig]
@@ -1644,8 +1586,8 @@ lemma walk_P4_AB (m : ℕ) :
   have s2 : AWalk P_any 1
       (consBig 3 (consBig 2 (shiftCfg 3 (B4 (m + 2)))))
       (consBig 0 (consBig 2 (shiftCfg 3 (B4 (m + 2))))) :=
-    (AWalk.step0 3 _ (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (B4_in23 _) 3) (by decide) (by decide)))).mono (fun _ _ _ => trivial)
+    (AWalk.step0 3 _ (clear_consBig
+      (clear_of_in (shiftCfg_in (B4_in23 _) 3)))).mono (fun _ _ _ => trivial)
   have s3 : AWalk P_any (lenT23 (m + 2))
       (consBig 0 (consBig 2 (shiftCfg 3 (B4 (m + 2)))))
       (consBig 0 (consBig 2 (shiftCfg 2 (alt4 (m + 2))))) := by
@@ -1654,7 +1596,7 @@ lemma walk_P4_AB (m : ℕ) :
   have s4 : AWalk P_any 1
       (consBig 0 (consBig 2 (shiftCfg 2 (alt4 (m + 2)))))
       (consBig 0 (consBig 3 (shiftCfg 2 (alt4 (m + 2))))) :=
-    ((AWalk.step0 2 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 2) (by decide) (by decide))).addTop 0).mono
+    ((AWalk.step0 2 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 2))).addTop 0).mono
       (fun _ _ _ => trivial)
   have s5 : AWalk P_any (lenT32 (m + 2))
       (consBig 0 (consBig 3 (shiftCfg 2 (alt4 (m + 2)))))
@@ -1663,7 +1605,7 @@ lemma walk_P4_AB (m : ℕ) :
     simpa [shiftCfg_shiftCfg] using w
   have hall := (((s1.trans s2).trans s3).trans s4).trans s5
   have hlen : lenT32 (m + 2) + 1 + lenT23 (m + 2) + 1 + lenT32 (m + 2) = 3 * tSeq (m + 2) - 1 := by
-    rw [lenT23_ge2 (by omega), lenT32_ge2 (by omega)]
+    rw [lenT23_ge2, lenT32_ge2]
     have hp := tSeq_pos (m + 2); omega
   have hend : consBig 0 (consBig 3 (shiftCfg 1 (B4 (m + 2)))) =
       shiftCfg 1 (consBig 3 (consBig 2 (B4 (m + 2)))) := by
@@ -1688,8 +1630,8 @@ lemma walk_T4_AB_shift1_ins3 (m : ℕ) :
       refine Fin.lastCases ?_ (fun d1 => ?_) d hp
       · intro hp; simp only [P_T32, consP_last] at hp ⊢
         rcases hp with h1 | h1
-        · left; apply_fun (fun z : Fin 4 => z + 1) at h1; simpa using h1
-        · right; apply_fun (fun z : Fin 4 => z + 1) at h1; simpa using h1
+        · grind
+        · grind
       · refine Fin.lastCases ?_ (fun _ _ => by simp [P_any]) d1
         simp [P_T32, P_none])
   have h1 := AWalk.insertAt2 (p2 := 3)
@@ -1712,7 +1654,7 @@ lemma walk_H (m : ℕ) :
   have s2 : AWalk P_any 1
       (consBig 0 (consBig 1 (shiftCfg 1 (B0 (m + 3)))))
       (consBig 0 (consBig 2 (shiftCfg 1 (B0 (m + 3))))) :=
-    ((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (B0_in23 _) 1) (by decide) (by decide))).addTop 0).mono
+    ((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (B0_in23 _) 1))).addTop 0).mono
       (fun _ _ _ => trivial)
   have eq23 : shiftCfg 1 (B0 (m + 3)) =
       consBig 0 (consBig 3 (consBig 3 (shiftCfg 1 (alt4 m)))) := by
@@ -1725,8 +1667,8 @@ lemma walk_H (m : ℕ) :
   have s4 : AWalk P_any 1
       (consBig 0 (consBig 2 (consBig 2 (consBig 3 (consBig 3 (alt4 m))))))
       (consBig 1 (consBig 2 (consBig 2 (consBig 3 (consBig 3 (alt4 m)))))) :=
-    (AWalk.step0 0 _ (clear_consBig (by decide) (clear_consBig (by decide) (clear_consBig (by decide)
-      (clear_consBig (by decide) (clear_of_in (alt4_in23 _) (by decide) (by decide))))))).mono
+    (AWalk.step0 0 _ (clear_consBig (clear_consBig (clear_consBig
+      (clear_consBig (clear_of_in (alt4_in23 _))))))).mono
       (fun _ _ _ => trivial)
   -- Step 3: T_del4 (m + 2) on bottom m+1 disks + d3: 3 → 0
   have s5 : AWalk P_any (tSeq (m + 2) - 1)
@@ -1739,8 +1681,8 @@ lemma walk_H (m : ℕ) :
   have s6 : AWalk P_any 1
       (consBig 1 (consBig 2 (consBig 2 (consBig 3 (consBig 1 (shiftCfg 3 (alt4 m)))))))
       (consBig 1 (consBig 2 (consBig 2 (consBig 0 (consBig 1 (shiftCfg 3 (alt4 m))))))) :=
-    ((((AWalk.step0 3 _ (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (alt4_in23 _) 3) (by decide) (by decide)))).addTop 2).addTop 2).addTop 1).mono
+    ((((AWalk.step0 3 _ (clear_consBig
+      (clear_of_in (shiftCfg_in (alt4_in23 _) 3)))).addTop 2).addTop 2).addTop 1).mono
       (fun _ _ _ => trivial)
   -- Steps 4, 5, 6, 7: four T4 transitions on bottom m disks
   have s7 : AWalk P_any (lenT32 m)
@@ -1752,8 +1694,8 @@ lemma walk_H (m : ℕ) :
   have s8 : AWalk P_any 1
       (consBig 1 (consBig 2 (consBig 2 (consBig 0 (consBig 1 (shiftCfg 2 (B4 m)))))))
       (consBig 1 (consBig 2 (consBig 3 (consBig 0 (consBig 1 (shiftCfg 2 (B4 m))))))) :=
-    (((AWalk.step0 2 _ (clear_consBig (by decide) (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (B4_in23 _) 2) (by decide) (by decide))))).addTop 2).addTop 1).mono
+    (((AWalk.step0 2 _ (clear_consBig (clear_consBig
+      (clear_of_in (shiftCfg_in (B4_in23 _) 2))))).addTop 2).addTop 1).mono
       (fun _ _ _ => trivial)
   have s9 : AWalk P_any (lenT23 m)
       (consBig 1 (consBig 2 (consBig 3 (consBig 0 (consBig 1 (shiftCfg 2 (B4 m)))))))
@@ -1764,7 +1706,7 @@ lemma walk_H (m : ℕ) :
   have s10 : AWalk P_any 1
       (consBig 1 (consBig 2 (consBig 3 (consBig 0 (consBig 1 (shiftCfg 1 (alt4 m)))))))
       (consBig 1 (consBig 2 (consBig 3 (consBig 0 (consBig 2 (shiftCfg 1 (alt4 m))))))) :=
-    (((((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 1) (by decide) (by decide))).addTop 0).addTop 3).addTop 2).addTop 1).mono
+    (((((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 1))).addTop 0).addTop 3).addTop 2).addTop 1).mono
       (fun _ _ _ => trivial)
   have s11 : AWalk P_any (lenT32 m)
       (consBig 1 (consBig 2 (consBig 3 (consBig 0 (consBig 2 (shiftCfg 1 (alt4 m)))))))
@@ -1775,8 +1717,8 @@ lemma walk_H (m : ℕ) :
   have s12 : AWalk P_any 1
       (consBig 1 (consBig 2 (consBig 3 (consBig 0 (consBig 2 (B4 m))))))
       (consBig 1 (consBig 2 (consBig 3 (consBig 1 (consBig 2 (B4 m)))))) :=
-    ((((AWalk.step0 0 _ (clear_consBig (by decide)
-      (clear_of_in (B4_in23 _) (by decide) (by decide)))).addTop 3).addTop 2).addTop 1).mono
+    ((((AWalk.step0 0 _ (clear_consBig
+      (clear_of_in (B4_in23 _)))).addTop 3).addTop 2).addTop 1).mono
       (fun _ _ _ => trivial)
   have s13 : AWalk P_any (lenT23 m)
       (consBig 1 (consBig 2 (consBig 3 (consBig 1 (consBig 2 (B4 m))))))
@@ -1785,8 +1727,8 @@ lemma walk_H (m : ℕ) :
   have s14 : AWalk P_any 1
       (consBig 1 (consBig 2 (consBig 3 (consBig 1 (consBig 2 (shiftCfg 3 (alt4 m)))))))
       (consBig 1 (consBig 2 (consBig 0 (consBig 1 (consBig 2 (shiftCfg 3 (alt4 m))))))) :=
-    (((AWalk.step0 3 _ (clear_consBig (by decide) (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (alt4_in23 _) 3) (by decide) (by decide))))).addTop 2).addTop 1).mono
+    (((AWalk.step0 3 _ (clear_consBig (clear_consBig
+      (clear_of_in (shiftCfg_in (alt4_in23 _) 3))))).addTop 2).addTop 1).mono
       (fun _ _ _ => trivial)
   -- Step 8: T_del4 (m + 2) [rel 3] on bottom m+1 disks + d1: 2 → 3
   have s15 : AWalk P_any (tSeq (m + 2) - 1)
@@ -1803,7 +1745,7 @@ lemma walk_H (m : ℕ) :
   have s16 : AWalk P_any 1
       (consBig 1 (consBig 2 (shiftCfg 2 (alt0 (m + 3)))))
       (consBig 1 (consBig 3 (shiftCfg 2 (alt0 (m + 3))))) :=
-    ((AWalk.step0 2 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 2) (by decide) (by decide))).addTop 1).mono
+    ((AWalk.step0 2 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 2))).addTop 1).mono
       (fun _ _ _ => trivial)
   -- Steps 9, 10: T0_AB (m + 3) [rel 2] + d0: 1 → 2 + T0_BA (m + 3) [rel 1]
   have s17 : AWalk P_any (lenT23 (m + 3))
@@ -1814,8 +1756,8 @@ lemma walk_H (m : ℕ) :
   have s18 : AWalk P_any 1
       (consBig 1 (consBig 3 (shiftCfg 1 (B0 (m + 3)))))
       (consBig 2 (consBig 3 (shiftCfg 1 (B0 (m + 3))))) :=
-    (AWalk.step0 1 _ (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (B0_in23 _) 1) (by decide) (by decide)))).mono (fun _ _ _ => trivial)
+    (AWalk.step0 1 _ (clear_consBig
+      (clear_of_in (shiftCfg_in (B0_in23 _) 1)))).mono (fun _ _ _ => trivial)
   have s19 : AWalk P_any (lenT32 (m + 3))
       (consBig 2 (consBig 3 (shiftCfg 1 (B0 (m + 3)))))
       (alt0 (m + 5)) := by
@@ -1828,7 +1770,7 @@ lemma walk_H (m : ℕ) :
       lenT32 m + 1 + lenT23 m + 1 + lenT32 m + 1 + lenT23 m + 1 +
       (tSeq (m + 2) - 1) + 1 + lenT23 (m + 3) + 1 + lenT32 (m + 3) = hLen m := by
     have pm := lenT_pair_sum' m
-    rw [lenT23_ge2 (k := m + 3) (by omega), lenT32_ge2 (k := m + 3) (by omega), hLen]
+    rw [lenT23_ge2 (k := m + 3), lenT32_ge2 (k := m + 3), hLen]
     have hp2 := tSeq_pos (m + 2)
     have hp3 := tSeq_pos (m + 3)
     omega
@@ -1949,9 +1891,9 @@ lemma M_rec_len_eq (r : ℕ) :
         lenT32 (r + 3) + 1 + lenT23 (r + 3) + 1 + lenT32 (r + 3) + 1 +
         lenT23 (r + 5) + 1) =
     mLen (r + 3) := by
-  rw [lenT32_ge2 (k := r + 4) (by omega), lenT23_ge2 (k := r + 4) (by omega),
-      lenT32_ge2 (k := r + 3) (by omega), lenT23_ge2 (k := r + 3) (by omega),
-      lenT23_ge2 (k := r + 5) (by omega)]
+  rw [lenT32_ge2 (k := r + 4), lenT23_ge2 (k := r + 4),
+      lenT32_ge2 (k := r + 3), lenT23_ge2 (k := r + 3),
+      lenT23_ge2 (k := r + 5)]
   simp only [midLen, mLen, show r + 3 + 4 = r + 7 by omega, show r + 3 + 3 = r + 6 by omega,
     show r + 3 + 2 = r + 5 by omega, show r + 3 + 1 = r + 4 by omega]
   have r1 : tSeq (r + 7) = tSeq (r + 5) + 2 * tSeq (r + 4) + 2 * tSeq (r + 3) := by
@@ -1982,9 +1924,9 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have hpost := awalk_of_runMovesList Pb_Mpost_sound mvs_M_post_6
         [0, 0, 1, 3, 0, 0, 1] [2, 3, 3, 3, 2, 1, 2] rfl rfl (by decide)
       have h1 : M_start 0 = listToCfg [0, 3, 0, 2, 0, 0, 1] rfl := by
-        simp only [M_start, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+        simp only [M_start, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
       have h2 : M_goal 0 = listToCfg [2, 3, 3, 3, 2, 1, 2] rfl := by
-        simp only [M_goal, B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+        simp only [M_goal, B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
       exact ⟨_, 7, 15, by decide, h1 ▸ hpre, h2 ▸ hpost⟩
     | 1 =>
       refine ⟨?_, by omega⟩
@@ -1993,9 +1935,9 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have hpost := awalk_of_runMovesList Pb_Mpost_sound mvs_M_post_7
         [1, 0, 0, 1, 3, 0, 0, 1] [2, 2, 3, 3, 3, 2, 1, 2] rfl rfl (by decide)
       have h1 : M_start 1 = listToCfg [3, 0, 3, 0, 2, 0, 0, 1] rfl := by
-        simp only [M_start, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+        simp only [M_start, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
       have h2 : M_goal 1 = listToCfg [2, 2, 3, 3, 3, 2, 1, 2] rfl := by
-        simp only [M_goal, B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+        simp only [M_goal, B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
       exact ⟨_, 9, 28, by decide, h1 ▸ hpre, h2 ▸ hpost⟩
     | 2 =>
       refine ⟨?_, by omega⟩
@@ -2004,9 +1946,9 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have hpost := awalk_of_runMovesList Pb_Mpost_sound mvs_M_post_8
         [0, 1, 0, 0, 1, 3, 0, 0, 1] [3, 2, 2, 3, 3, 3, 2, 1, 2] rfl rfl (by decide)
       have h1 : M_start 2 = listToCfg [0, 3, 0, 3, 0, 2, 0, 0, 1] rfl := by
-        simp only [M_start, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+        simp only [M_start, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
       have h2 : M_goal 2 = listToCfg [3, 2, 2, 3, 3, 3, 2, 1, 2] rfl := by
-        simp only [M_goal, B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+        simp only [M_goal, B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
       exact ⟨_, 21, 43, by decide, h1 ▸ hpre, h2 ▸ hpost⟩
     | r + 3 =>
       -- First prove mid_Spec r!
@@ -2016,9 +1958,9 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
           have hw := awalk_of_runMovesList Pb_mid_sound mvs_mid_9
             [1, 0, 0, 1, 0, 0, 1] [2, 2, 3, 3, 2, 1, 2] rfl rfl (by decide)
           have h1 : mid_start 0 = listToCfg [1, 0, 0, 1, 0, 0, 1] rfl := by
-            simp only [mid_start, B4, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+            simp only [mid_start, B4, alt4]; rw [← listToCfg_nil]; simp only [consBig_listToCfg, shiftCfg_listToCfg]; exact listToCfg_eq_of_eq
           have h2 : mid_goal 0 = listToCfg [2, 2, 3, 3, 2, 1, 2] rfl := by
-            simp only [mid_goal, B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+            simp only [mid_goal, B0, alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
           dsimp only [mid_Spec]; rw [h1, h2]; exact hw
         | succ q =>
           -- mid (q + 1) on q + 8 disks, calling M q (via ih q)!
@@ -2034,8 +1976,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
           have s2 : AWalk P_mid 1
               (consBig 1 (consBig 0 (consBig 0 (consBig 1 (consBig 0 (shiftCfg 1 (alt4 (q + 3))))))))
               (consBig 1 (consBig 0 (consBig 0 (consBig 2 (consBig 0 (shiftCfg 1 (alt4 (q + 3)))))))) :=
-            ((((AWalk.step0 1 _ (clear_consBig (by decide)
-              (clear_of_in (shiftCfg_in (alt4_in23 _) 1) (by decide) (by decide)))).addTop 0).addTop 0).addTop 1).mono
+            ((((AWalk.step0 1 _ (clear_consBig
+              (clear_of_in (shiftCfg_in (alt4_in23 _) 1)))).addTop 0).addTop 0).addTop 1).mono
               P_addTop2_to_mid
           -- Step 3: M_swap23 q with frozen 0 inserted at pos 1!
           have s3 : AWalk P_mid (mLen q)
@@ -2055,7 +1997,7 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
           have s5 : AWalk P_mid 1
               (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 2 (consBig 3 (shiftCfg 3 (alt0 (q + 2)))))))))
               (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 3 (alt0 (q + 2))))))))) :=
-            ((((((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 3) (by decide) (by decide))).addTop 2).addTop 3).addTop 1).addTop 0).addTop 2).mono
+            ((((((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 3))).addTop 2).addTop 3).addTop 1).addTop 0).addTop 2).mono
               P_addTop2_to_mid
           have s6 : AWalk P_mid (lenT23 (q + 2))
               (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 3 (alt0 (q + 2)))))))))
@@ -2066,8 +2008,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
           have s7 : AWalk P_mid 1
               (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 2 (B0 (q + 2)))))))))
               (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 2 (B0 (q + 2))))))))) :=
-            (((((AWalk.step0 2 _ (clear_consBig (by decide)
-              (clear_of_in (shiftCfg_in (B0_in23 _) 2) (by decide) (by decide)))).addTop 3).addTop 1).addTop 0).addTop 2).mono
+            (((((AWalk.step0 2 _ (clear_consBig
+              (clear_of_in (shiftCfg_in (B0_in23 _) 2)))).addTop 3).addTop 1).addTop 0).addTop 2).mono
               P_addTop2_to_mid
           have s8 : AWalk P_mid (lenT32 (q + 2))
               (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 2 (B0 (q + 2)))))))))
@@ -2078,8 +2020,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
           have s9 : AWalk P_mid 1
               (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 1 (alt0 (q + 2)))))))))
               (consBig 2 (consBig 0 (consBig 2 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 1 (alt0 (q + 2))))))))) :=
-            (((AWalk.step0 1 _ (clear_consBig (by decide) (clear_consBig (by decide) (clear_consBig (by decide)
-              (clear_of_in (shiftCfg_in (alt0_in23 _) 1) (by decide) (by decide)))))).addTop 0).addTop 2).mono
+            (((AWalk.step0 1 _ (clear_consBig (clear_consBig (clear_consBig
+              (clear_of_in (shiftCfg_in (alt0_in23 _) 1)))))).addTop 0).addTop 2).mono
               P_addTop2_to_mid
           have eq910 : consBig 3 (consBig 0 (shiftCfg 1 (alt0 (q + 2)))) = shiftCfg 1 (alt0 (q + 4)) := by
             simp [alt0, shiftCfg_consBig]
@@ -2092,16 +2034,16 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
           have s11 : AWalk P_mid 1
               (consBig 2 (consBig 0 (consBig 2 (consBig 3 (B0 (q + 4))))))
               (consBig 2 (consBig 1 (consBig 2 (consBig 3 (B0 (q + 4)))))) :=
-            ((AWalk.step0 0 _ (clear_consBig (by decide) (clear_consBig (by decide)
-              (clear_of_in (B0_in23 _) (by decide) (by decide))))).addTop 2).mono (fun d p hp => by
+            ((AWalk.step0 0 _ (clear_consBig (clear_consBig
+              (clear_of_in (B0_in23 _))))).addTop 2).mono (fun d p hp => by
                 refine Fin.lastCases (by simp [P_none]) (fun d1 => ?_) d hp
                 refine Fin.lastCases (by intro hq; simp [P_mid] at hq ⊢; exact hq) (fun _ => by simp [P_none_all]) d1)
           have hall := (((((((((s1.trans s2).trans s3).trans s4).trans s5).trans s6).trans s7).trans s8).trans s9).trans (eq910 ▸ s10)).trans s11
           have hlen :
               lenT23 (q + 3) + 1 + mLen q + lenT32 (q + 2) + 1 + lenT23 (q + 2) + 1 + lenT32 (q + 2) + 1 +
               lenT23 (q + 4) + 1 = midLen (q + 1) := by
-            rw [lenT23_ge2 (k := q + 3) (by omega), lenT32_ge2 (k := q + 2) (by omega),
-                lenT23_ge2 (k := q + 2) (by omega), lenT23_ge2 (k := q + 4) (by omega)]
+            rw [lenT23_ge2 (k := q + 3), lenT32_ge2 (k := q + 2),
+                lenT23_ge2 (k := q + 2), lenT23_ge2 (k := q + 4)]
             simp only [mLen, midLen]
             have hrec := tSeq_rec (q + 1)
             have hp2 := tSeq_pos (q + 2)
@@ -2126,8 +2068,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have p2 : AWalk P_Mpre 1
           (consBig 1 (consBig 0 (consBig 0 (consBig 2 (consBig 0 (consBig 3 (B4 (r + 4))))))))
           (consBig 1 (consBig 0 (consBig 0 (consBig 2 (consBig 1 (consBig 3 (B4 (r + 4)))))))) :=
-        (((((AWalk.step0 0 _ (clear_consBig (by decide)
-          (clear_of_in (B4_in23 _) (by decide) (by decide)))).addTop 2).addTop 0).addTop 0).addTop 1).mono
+        (((((AWalk.step0 0 _ (clear_consBig
+          (clear_of_in (B4_in23 _)))).addTop 2).addTop 0).addTop 0).addTop 1).mono
           P_addTop4_to_Mpre
       have p3 : AWalk P_Mpre (lenT23 (r + 4))
           (consBig 1 (consBig 0 (consBig 0 (consBig 2 (consBig 1 (consBig 3 (B4 (r + 4))))))))
@@ -2137,7 +2079,7 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have p4 : AWalk P_Mpre 1
           (consBig 1 (consBig 0 (consBig 0 (consBig 2 (consBig 1 (consBig 3 (shiftCfg 3 (alt4 (r + 4)))))))))
           (consBig 1 (consBig 0 (consBig 0 (consBig 2 (consBig 1 (consBig 0 (shiftCfg 3 (alt4 (r + 4))))))))) :=
-        ((((((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 3) (by decide) (by decide))).addTop 1).addTop 2).addTop 0).addTop 0).addTop 1).mono
+        ((((((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 3))).addTop 1).addTop 2).addTop 0).addTop 0).addTop 1).mono
           P_addTop4_to_Mpre
       have p5 : AWalk P_Mpre (lenT32 (r + 4))
           (consBig 1 (consBig 0 (consBig 0 (consBig 2 (consBig 1 (consBig 0 (shiftCfg 3 (alt4 (r + 4)))))))))
@@ -2148,8 +2090,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have p6 : AWalk P_Mpre 1
           (consBig 1 (consBig 0 (consBig 0 (consBig 2 (consBig 1 (consBig 0 (shiftCfg 2 (B4 (r + 4)))))))))
           (consBig 1 (consBig 0 (consBig 0 (consBig 3 (consBig 1 (consBig 0 (shiftCfg 2 (B4 (r + 4))))))))) :=
-        ((((AWalk.step0 2 _ (clear_consBig (by decide) (clear_consBig (by decide)
-          (clear_of_in (shiftCfg_in (B4_in23 _) 2) (by decide) (by decide))))).addTop 0).addTop 0).addTop 1).mono
+        ((((AWalk.step0 2 _ (clear_consBig (clear_consBig
+          (clear_of_in (shiftCfg_in (B4_in23 _) 2))))).addTop 0).addTop 0).addTop 1).mono
           (fun d p hp => by
             refine Fin.lastCases (by simp [P_none]) (fun d1 => ?_) d hp
             refine Fin.lastCases (by simp [P_none]) (fun d2 => ?_) d1
@@ -2166,8 +2108,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have q2 : AWalk P_Mpost 1
           (consBig 1 (consBig 0 (consBig 0 (consBig 3 (consBig 1 (consBig 0 (shiftCfg 1 (alt4 (r + 4)))))))))
           (consBig 1 (consBig 0 (consBig 0 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 1 (alt4 (r + 4))))))))) :=
-        (((((AWalk.step0 1 _ (clear_consBig (by decide)
-          (clear_of_in (shiftCfg_in (alt4_in23 _) 1) (by decide) (by decide)))).addTop 3).addTop 0).addTop 0).addTop 1).mono
+        (((((AWalk.step0 1 _ (clear_consBig
+          (clear_of_in (shiftCfg_in (alt4_in23 _) 1)))).addTop 3).addTop 0).addTop 0).addTop 1).mono
           P_addTop4_to_Mpost
       have q3 : AWalk P_Mpost (3 * tSeq (r + 2) - 1)
           (consBig 1 (consBig 0 (consBig 0 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 1 (alt4 (r + 4)))))))))
@@ -2178,9 +2120,9 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have q4 : AWalk P_Mpost 1
           (consBig 1 (consBig 0 (consBig 0 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 2 (consBig 3 (consBig 2 (B4 (r + 2)))))))))))
           (consBig 1 (consBig 0 (consBig 0 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 2 (consBig 3 (consBig 2 (B4 (r + 2))))))))))) :=
-        (((((AWalk.step0 2 _ (clear_consBig (by decide)
+        (((((AWalk.step0 2 _ (clear_consBig
           (clear_of_in (shiftCfg_in (in23_consBig (Or.inr rfl) (in23_consBig (Or.inl rfl) (B4_in23 _))) 2)
-            (by decide) (by decide)))).addTop 3).addTop 0).addTop 0).addTop 1).mono
+            ))).addTop 3).addTop 0).addTop 0).addTop 1).mono
           P_addTop4_to_Mpost
       -- Step 6: embed mid r with frozen d4=3 (at pos 2), frozen d3=3 (at pos 2), frozen d1=0 (at pos 1)!
       have q5 : AWalk P_Mpost (midLen r)
@@ -2202,7 +2144,7 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have q7 : AWalk P_Mpost 1
           (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 2 (consBig 3 (shiftCfg 3 (alt0 (r + 3))))))))))
           (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 3 (alt0 (r + 3)))))))))) :=
-        (((((((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 3) (by decide) (by decide))).addTop 2).addTop 3).addTop 3).addTop 1).addTop 0).addTop 2).mono
+        (((((((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 3))).addTop 2).addTop 3).addTop 3).addTop 1).addTop 0).addTop 2).mono
           P_addTop4_to_Mpost
       have q8 : AWalk P_Mpost (lenT23 (r + 3))
           (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 3 (alt0 (r + 3))))))))))
@@ -2213,8 +2155,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have q9 : AWalk P_Mpost 1
           (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 2 (consBig 0 (shiftCfg 2 (B0 (r + 3))))))))))
           (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 2 (B0 (r + 3)))))))))) :=
-        ((((((AWalk.step0 2 _ (clear_consBig (by decide)
-          (clear_of_in (shiftCfg_in (B0_in23 _) 2) (by decide) (by decide)))).addTop 3).addTop 3).addTop 1).addTop 0).addTop 2).mono
+        ((((((AWalk.step0 2 _ (clear_consBig
+          (clear_of_in (shiftCfg_in (B0_in23 _) 2)))).addTop 3).addTop 3).addTop 1).addTop 0).addTop 2).mono
           P_addTop4_to_Mpost
       have q10 : AWalk P_Mpost (lenT32 (r + 3))
           (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 2 (B0 (r + 3))))))))))
@@ -2225,8 +2167,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have q11 : AWalk P_Mpost 1
           (consBig 2 (consBig 0 (consBig 1 (consBig 3 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 1 (alt0 (r + 3))))))))))
           (consBig 2 (consBig 0 (consBig 2 (consBig 3 (consBig 3 (consBig 3 (consBig 0 (shiftCfg 1 (alt0 (r + 3)))))))))) :=
-        (((AWalk.step0 1 _ (clear_consBig (by decide) (clear_consBig (by decide) (clear_consBig (by decide)
-          (clear_consBig (by decide) (clear_of_in (shiftCfg_in (alt0_in23 _) 1) (by decide) (by decide))))))).addTop 0).addTop 2).mono
+        (((AWalk.step0 1 _ (clear_consBig (clear_consBig (clear_consBig
+          (clear_consBig (clear_of_in (shiftCfg_in (alt0_in23 _) 1))))))).addTop 0).addTop 2).mono
           (fun d p hp => by
             refine Fin.lastCases (by simp [P_none]) (fun d1 => ?_) d hp
             refine Fin.lastCases (by simp [P_none]) (fun d2 => ?_) d1
@@ -2242,8 +2184,8 @@ lemma build_M_and_mid : ∀ m, M_Spec m ∧ (3 ≤ m → mid_Spec (m - 3)) := by
       have q13 : AWalk P_Mpost 1
           (consBig 2 (consBig 0 (consBig 2 (consBig 3 (consBig 3 (B0 (r + 5)))))))
           (M_goal (r + 3)) :=
-        ((AWalk.step0 0 _ (clear_consBig (by decide) (clear_consBig (by decide) (clear_consBig (by decide)
-          (clear_of_in (B0_in23 _) (by decide) (by decide)))))).addTop 2).mono
+        ((AWalk.step0 0 _ (clear_consBig (clear_consBig (clear_consBig
+          (clear_of_in (B0_in23 _)))))).addTop 2).mono
           (fun d p hp => by
             refine Fin.lastCases (by simp [P_none]) (fun d1 => ?_) d hp
             refine Fin.lastCases (by intro h; simp [P_Mpost] at h ⊢; exact h) (fun _ => by simp [P_none_all]) d1)
@@ -2279,7 +2221,7 @@ lemma walk_Step0_part1 (m : ℕ) :
       (consBig 0 (consBig 1 (shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 4)))))))
       (consBig 0 (consBig 2 (shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 4))))))) :=
     ((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (in23_consBig (Or.inl rfl) (in23_consBig (Or.inr rfl) (B0_in23 _))) 1)
-      (by decide) (by decide))).addTop 0).mono (fun _ _ _ => trivial)
+      )).addTop 0).mono (fun _ _ _ => trivial)
   have eq23 : shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 4)))) =
       consBig 3 (consBig 0 (consBig 0 (consBig 3 (consBig 3 (shiftCfg 1 (alt4 (m + 1))))))) := by
     simp [B0, alt0_succ, shiftCfg_consBig]
@@ -2290,13 +2232,12 @@ lemma walk_Step0_part1 (m : ℕ) :
     (((((walk_T4_AB_shift1_ins3 (m + 1)).addTop 0).addTop 3).addTop 2).addTop 0).mono (fun _ _ _ => trivial)
   have s3' : AWalk P_any (tSeq (m + 3) - 1)
       (consBig 0 (consBig 2 (shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 4)))))))
-      (consBig 0 (consBig 2 (consBig 3 (consBig 0 (consBig 2 (consBig 3 (consBig 3 (alt4 (m + 1))))))))) := by
-    rw [eq23]; exact s3
+      (consBig 0 (consBig 2 (consBig 3 (consBig 0 (consBig 2 (consBig 3 (consBig 3 (alt4 (m + 1))))))))) := by grind
   have s4 : AWalk P_any 1
       (consBig 0 (consBig 2 (consBig 3 (consBig 0 (consBig 2 (consBig 3 (consBig 3 (alt4 (m + 1)))))))))
       (consBig 0 (consBig 2 (consBig 3 (consBig 1 (consBig 2 (consBig 3 (consBig 3 (alt4 (m + 1))))))))) :=
-    ((((AWalk.step0 0 _ (clear_consBig (by decide) (clear_consBig (by decide) (clear_consBig (by decide)
-      (clear_of_in (alt4_in23 _) (by decide) (by decide)))))).addTop 3).addTop 2).addTop 0).mono
+    ((((AWalk.step0 0 _ (clear_consBig (clear_consBig (clear_consBig
+      (clear_of_in (alt4_in23 _)))))).addTop 3).addTop 2).addTop 0).mono
       (fun _ _ _ => trivial)
   -- Step 3: T_del4 (m + 3) on bottom m+2 disks + d5: 3 → 0
   have s5 : AWalk P_any (tSeq (m + 3) - 1)
@@ -2309,7 +2250,7 @@ lemma walk_Step0_part1 (m : ℕ) :
   have s6 : AWalk P_any 1
       (consBig 0 (consBig 2 (consBig 3 (consBig 1 (consBig 2 (consBig 3 (shiftCfg 3 (alt0 (m + 2)))))))))
       (consBig 0 (consBig 2 (consBig 3 (consBig 1 (consBig 2 (consBig 0 (shiftCfg 3 (alt0 (m + 2))))))))) :=
-    ((((((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 3) (by decide) (by decide))).addTop 2).addTop 1).addTop 3).addTop 2).addTop 0).mono
+    ((((((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 3))).addTop 2).addTop 1).addTop 3).addTop 2).addTop 0).mono
       (fun _ _ _ => trivial)
   -- Steps 4, 5: T0_AB (m + 2) [rel 3] + d4: 2 → 3 + T0_BA (m + 2) [rel 2] + d3: 1 → 2
   have s7 : AWalk P_any (lenT23 (m + 2))
@@ -2321,8 +2262,8 @@ lemma walk_Step0_part1 (m : ℕ) :
   have s8 : AWalk P_any 1
       (consBig 0 (consBig 2 (consBig 3 (consBig 1 (consBig 2 (consBig 0 (shiftCfg 2 (B0 (m + 2)))))))))
       (consBig 0 (consBig 2 (consBig 3 (consBig 1 (consBig 3 (consBig 0 (shiftCfg 2 (B0 (m + 2))))))))) :=
-    (((((AWalk.step0 2 _ (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (B0_in23 _) 2) (by decide) (by decide)))).addTop 1).addTop 3).addTop 2).addTop 0).mono
+    (((((AWalk.step0 2 _ (clear_consBig
+      (clear_of_in (shiftCfg_in (B0_in23 _) 2)))).addTop 1).addTop 3).addTop 2).addTop 0).mono
       (fun _ _ _ => trivial)
   have s9 : AWalk P_any (lenT32 (m + 2))
       (consBig 0 (consBig 2 (consBig 3 (consBig 1 (consBig 3 (consBig 0 (shiftCfg 2 (B0 (m + 2)))))))))
@@ -2333,8 +2274,8 @@ lemma walk_Step0_part1 (m : ℕ) :
   have s10 : AWalk P_any 1
       (consBig 0 (consBig 2 (consBig 3 (consBig 1 (consBig 3 (consBig 0 (shiftCfg 1 (alt0 (m + 2)))))))))
       (consBig 0 (consBig 2 (consBig 3 (consBig 2 (consBig 3 (consBig 0 (shiftCfg 1 (alt0 (m + 2))))))))) :=
-    ((((AWalk.step0 1 _ (clear_consBig (by decide) (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (alt0_in23 _) 1) (by decide) (by decide))))).addTop 3).addTop 2).addTop 0).mono
+    ((((AWalk.step0 1 _ (clear_consBig (clear_consBig
+      (clear_of_in (shiftCfg_in (alt0_in23 _) 1))))).addTop 3).addTop 2).addTop 0).mono
       (fun _ _ _ => trivial)
   -- Step 6: T4_AB (m + 3) [rel 1] on bottom m+3 disks + d0: 0 → 1
   have eq1011 : consBig 0 (shiftCfg 1 (alt0 (m + 2))) = shiftCfg 1 (alt4 (m + 3)) := by
@@ -2347,13 +2288,12 @@ lemma walk_Step0_part1 (m : ℕ) :
     simpa [shiftCfg_shiftCfg, shiftCfg_zero] using w
   have s11' : AWalk P_any (lenT32 (m + 3))
       (consBig 0 (consBig 2 (consBig 3 (consBig 2 (consBig 3 (consBig 0 (shiftCfg 1 (alt0 (m + 2)))))))))
-      (consBig 0 (consBig 2 (consBig 3 (consBig 2 (consBig 3 (B4 (m + 3))))))) := by
-    rw [eq1011]; exact s11
+      (consBig 0 (consBig 2 (consBig 3 (consBig 2 (consBig 3 (B4 (m + 3))))))) := by grind
   have s12 : AWalk P_any 1
       (consBig 0 (consBig 2 (consBig 3 (consBig 2 (consBig 3 (B4 (m + 3)))))))
       (consBig 1 (consBig 2 (consBig 3 (consBig 2 (consBig 3 (B4 (m + 3))))))) :=
-    (AWalk.step0 0 _ (clear_consBig (by decide) (clear_consBig (by decide) (clear_consBig (by decide)
-      (clear_consBig (by decide) (clear_of_in (B4_in23 _) (by decide) (by decide))))))).mono
+    (AWalk.step0 0 _ (clear_consBig (clear_consBig (clear_consBig
+      (clear_consBig (clear_of_in (B4_in23 _))))))).mono
       (fun _ _ _ => trivial)
   exact ((((((((((s1.trans s2).trans s3').trans s4).trans s5).trans s6).trans s7).trans s8).trans s9).trans s10).trans s11').trans s12
 
@@ -2372,7 +2312,7 @@ lemma walk_Step0_part2 (m : ℕ) :
       (consBig 1 (consBig 2 (consBig 3 (shiftCfg 3 (consBig 3 (consBig 2 (B4 (m + 3))))))))
       (consBig 1 (consBig 2 (consBig 0 (shiftCfg 3 (consBig 3 (consBig 2 (B4 (m + 3)))))))) :=
     (((AWalk.step0 3 _ (clear_of_in (shiftCfg_in (in23_consBig (Or.inr rfl) (in23_consBig (Or.inl rfl) (B4_in23 _))) 3)
-      (by decide) (by decide))).addTop 2).addTop 1).mono (fun _ _ _ => trivial)
+      )).addTop 2).addTop 1).mono (fun _ _ _ => trivial)
   have s15 : AWalk P_any (tSeq (m + 5) - 1)
       (consBig 1 (consBig 2 (consBig 0 (shiftCfg 3 (consBig 3 (consBig 2 (B4 (m + 3))))))))
       (consBig 1 (consBig 2 (consBig 0 (shiftCfg 2 (consBig 2 (consBig 3 (B4 (m + 3)))))))) := by
@@ -2381,9 +2321,9 @@ lemma walk_Step0_part2 (m : ℕ) :
   have s16 : AWalk P_any 1
       (consBig 1 (consBig 2 (consBig 0 (shiftCfg 2 (consBig 2 (consBig 3 (B4 (m + 3))))))))
       (consBig 1 (consBig 3 (consBig 0 (shiftCfg 2 (consBig 2 (consBig 3 (B4 (m + 3)))))))) :=
-    ((AWalk.step0 2 _ (clear_consBig (by decide)
+    ((AWalk.step0 2 _ (clear_consBig
       (clear_of_in (shiftCfg_in (in23_consBig (Or.inl rfl) (in23_consBig (Or.inr rfl) (B4_in23 _))) 2)
-        (by decide) (by decide)))).addTop 1).mono (fun _ _ _ => trivial)
+        ))).addTop 1).mono (fun _ _ _ => trivial)
   -- Step 9: T4_BA (m + 3) [rel 2] + d4: 1 → 2
   have eq1617 : shiftCfg 2 (consBig 2 (consBig 3 (B4 (m + 3)))) =
       consBig 0 (consBig 1 (shiftCfg 2 (B4 (m + 3)))) := by
@@ -2396,12 +2336,11 @@ lemma walk_Step0_part2 (m : ℕ) :
     simpa [shiftCfg_shiftCfg] using w
   have s17' : AWalk P_any (lenT23 (m + 3))
       (consBig 1 (consBig 3 (consBig 0 (shiftCfg 2 (consBig 2 (consBig 3 (B4 (m + 3))))))))
-      (consBig 1 (consBig 3 (consBig 0 (consBig 0 (consBig 1 (shiftCfg 1 (alt4 (m + 3)))))))) := by
-    rw [eq1617]; exact s17
+      (consBig 1 (consBig 3 (consBig 0 (consBig 0 (consBig 1 (shiftCfg 1 (alt4 (m + 3)))))))) := by grind
   have s18 : AWalk P_any 1
       (consBig 1 (consBig 3 (consBig 0 (consBig 0 (consBig 1 (shiftCfg 1 (alt4 (m + 3))))))))
       (consBig 1 (consBig 3 (consBig 0 (consBig 0 (consBig 2 (shiftCfg 1 (alt4 (m + 3)))))))) :=
-    (((((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 1) (by decide) (by decide))).addTop 0).addTop 0).addTop 3).addTop 1).mono
+    (((((AWalk.step0 1 _ (clear_of_in (shiftCfg_in (alt4_in23 _) 1))).addTop 0).addTop 0).addTop 3).addTop 1).mono
       (fun _ _ _ => trivial)
   -- Step 10: M m with frozen d1 = 3 inserted at pos 1!
   have s19 : AWalk P_any (mLen m)
@@ -2420,8 +2359,8 @@ lemma walk_Step0_part2 (m : ℕ) :
   have s21 : AWalk P_any 1
       (consBig 2 (consBig 3 (consBig 1 (consBig 2 (consBig 3 (consBig 1 (shiftCfg 3 (B0 (m + 2)))))))))
       (consBig 2 (consBig 3 (consBig 1 (consBig 2 (consBig 0 (consBig 1 (shiftCfg 3 (B0 (m + 2))))))))) :=
-    (((((AWalk.step0 3 _ (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (B0_in23 _) 3) (by decide) (by decide)))).addTop 2).addTop 1).addTop 3).addTop 2).mono
+    (((((AWalk.step0 3 _ (clear_consBig
+      (clear_of_in (shiftCfg_in (B0_in23 _) 3)))).addTop 2).addTop 1).addTop 3).addTop 2).mono
       (fun _ _ _ => trivial)
   -- Step 12: T0_BA (m + 2) [rel 3] + d3: 2 → 3
   have s22 : AWalk P_any (lenT32 (m + 2))
@@ -2433,8 +2372,8 @@ lemma walk_Step0_part2 (m : ℕ) :
   have s23 : AWalk P_any 1
       (consBig 2 (consBig 3 (consBig 1 (consBig 2 (consBig 0 (consBig 1 (shiftCfg 2 (alt0 (m + 2)))))))))
       (consBig 2 (consBig 3 (consBig 1 (consBig 3 (consBig 0 (consBig 1 (shiftCfg 2 (alt0 (m + 2))))))))) :=
-    ((((AWalk.step0 2 _ (clear_consBig (by decide) (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (alt0_in23 _) 2) (by decide) (by decide))))).addTop 1).addTop 3).addTop 2).mono
+    ((((AWalk.step0 2 _ (clear_consBig (clear_consBig
+      (clear_of_in (shiftCfg_in (alt0_in23 _) 2))))).addTop 1).addTop 3).addTop 2).mono
       (fun _ _ _ => trivial)
   -- Steps 13, 14: T0_AB (m + 4) [rel 2] + d2: 1 → 2 + T0_BA (m + 4) [rel 1]
   have eq2324 : consBig 0 (consBig 1 (shiftCfg 2 (alt0 (m + 2)))) = shiftCfg 2 (alt0 (m + 4)) := by
@@ -2447,13 +2386,12 @@ lemma walk_Step0_part2 (m : ℕ) :
     simpa [shiftCfg_shiftCfg] using w
   have s24' : AWalk P_any (lenT23 (m + 4))
       (consBig 2 (consBig 3 (consBig 1 (consBig 3 (consBig 0 (consBig 1 (shiftCfg 2 (alt0 (m + 2)))))))))
-      (consBig 2 (consBig 3 (consBig 1 (consBig 3 (shiftCfg 1 (B0 (m + 4))))))) := by
-    rw [eq2324]; exact s24
+      (consBig 2 (consBig 3 (consBig 1 (consBig 3 (shiftCfg 1 (B0 (m + 4))))))) := by grind
   have s25 : AWalk P_any 1
       (consBig 2 (consBig 3 (consBig 1 (consBig 3 (shiftCfg 1 (B0 (m + 4)))))))
       (consBig 2 (consBig 3 (consBig 2 (consBig 3 (shiftCfg 1 (B0 (m + 4))))))) :=
-    (((AWalk.step0 1 _ (clear_consBig (by decide)
-      (clear_of_in (shiftCfg_in (B0_in23 _) 1) (by decide) (by decide)))).addTop 3).addTop 2).mono
+    (((AWalk.step0 1 _ (clear_consBig
+      (clear_of_in (shiftCfg_in (B0_in23 _) 1)))).addTop 3).addTop 2).mono
       (fun _ _ _ => trivial)
   have s26 : AWalk P_any (lenT32 (m + 4))
       (consBig 2 (consBig 3 (consBig 2 (consBig 3 (shiftCfg 1 (B0 (m + 4)))))))
@@ -2469,9 +2407,9 @@ lemma step0_len_eq (m : ℕ) :
     ((tSeq (m + 5) - 1) + 1 + (tSeq (m + 5) - 1) + 1 + lenT23 (m + 3) + 1 + mLen m +
       (tSeq (m + 4) - 1) + 1 + lenT32 (m + 2) + 1 + lenT23 (m + 4) + 1 + lenT32 (m + 4)) =
     step0Len m := by
-  rw [lenT23_ge2 (k := m + 2) (by omega), lenT32_ge2 (k := m + 2) (by omega),
-      lenT32_ge2 (k := m + 3) (by omega), lenT23_ge2 (k := m + 3) (by omega),
-      lenT23_ge2 (k := m + 4) (by omega), lenT32_ge2 (k := m + 4) (by omega)]
+  rw [lenT23_ge2 (k := m + 2), lenT32_ge2 (k := m + 2),
+      lenT32_ge2 (k := m + 3), lenT23_ge2 (k := m + 3),
+      lenT23_ge2 (k := m + 4), lenT32_ge2 (k := m + 4)]
   simp only [mLen, step0Len]
   have r1 : tSeq (m + 6) = tSeq (m + 4) + 2 * tSeq (m + 3) + 2 * tSeq (m + 2) := by
     simpa only [show m + 1 + 5 = m + 6 by omega, show m + 1 + 3 = m + 4 by omega,
@@ -2506,17 +2444,17 @@ lemma walk_W0 : ∀ n ≥ 6, AWalk P_any (a0Seq n) (fun _ => 0) (alt0 n) := by
       have hw := awalk_of_runMovesList (P := P_any) (Pb := Pb_any) (fun _ _ _ => trivial)
         mvs_W0_6 [0, 0, 0, 0, 0, 0] [3, 2, 3, 2, 3, 2] rfl rfl (by decide)
       have h1 : (fun _ : Fin 6 => (0 : Fin 4)) = listToCfg [0, 0, 0, 0, 0, 0] rfl := by
-        rw [zero_eq_listToCfg 6]; exact listToCfg_eq_of_eq (by decide)
+        rw [zero_eq_listToCfg 6]; exact listToCfg_eq_of_eq
       have h2 : alt0 6 = listToCfg [3, 2, 3, 2, 3, 2] rfl := by
-        simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+        simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
       rw [h1, h2]; exact hw
     | 7 =>
       have hw := awalk_of_runMovesList (P := P_any) (Pb := Pb_any) (fun _ _ _ => trivial)
         mvs_W0_7 [0, 0, 0, 0, 0, 0, 0] [2, 3, 2, 3, 2, 3, 2] rfl rfl (by decide)
       have h1 : (fun _ : Fin 7 => (0 : Fin 4)) = listToCfg [0, 0, 0, 0, 0, 0, 0] rfl := by
-        rw [zero_eq_listToCfg 7]; exact listToCfg_eq_of_eq (by decide)
+        rw [zero_eq_listToCfg 7]; exact listToCfg_eq_of_eq
       have h2 : alt0 7 = listToCfg [2, 3, 2, 3, 2, 3, 2] rfl := by
-        simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq (by decide)
+        simp only [alt0]; rw [← listToCfg_nil]; simp only [consBig_listToCfg]; exact listToCfg_eq_of_eq
       rw [h1, h2]; exact hw
     | m + 8 =>
       have hprev := ih (m + 6) (by omega) (by omega)
@@ -2526,7 +2464,7 @@ lemma walk_W0 : ∀ n ≥ 6, AWalk P_any (a0Seq n) (fun _ => 0) (alt0 n) := by
         simpa [consBig_zero] using w
       have s2 : AWalk P_any 1
           (consBig 0 (consBig 0 (alt0 (m + 6)))) (consBig 0 (consBig 1 (alt0 (m + 6)))) :=
-        ((AWalk.step0 0 _ (clear_of_in (alt0_in23 _) (by decide) (by decide))).addTop 0).mono
+        ((AWalk.step0 0 _ (clear_of_in (alt0_in23 _))).addTop 0).mono
           (fun _ _ _ => trivial)
       have s3 := walk_Step0 m
       exact (s1.trans s2).trans s3
@@ -2540,7 +2478,7 @@ lemma walk_W4 (n : ℕ) (hn : 7 ≤ n) : AWalk P_any (a4Seq n) (fun _ => 0) (alt
     simpa [consBig_zero] using w
   have s2 : AWalk P_any 1
       (consBig 0 (alt0 (m + 6))) (consBig 1 (alt0 (m + 6))) :=
-    (AWalk.step0 0 _ (clear_of_in (alt0_in23 _) (by decide) (by decide))).mono (fun _ _ _ => trivial)
+    (AWalk.step0 0 _ (clear_of_in (alt0_in23 _))).mono (fun _ _ _ => trivial)
   have s3 : AWalk P_any (3 * tSeq (m + 4) - 1)
       (consBig 1 (alt0 (m + 6)))
       (consBig 1 (shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 4)))))) :=
@@ -2549,7 +2487,7 @@ lemma walk_W4 (n : ℕ) (hn : 7 ≤ n) : AWalk P_any (a4Seq n) (fun _ => 0) (alt
       (consBig 1 (shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 4))))))
       (consBig 2 (shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 4)))))) :=
     (AWalk.step0 1 _ (clear_of_in (shiftCfg_in (in23_consBig (Or.inl rfl) (in23_consBig (Or.inr rfl) (B0_in23 _))) 1)
-      (by decide) (by decide))).mono (fun _ _ _ => trivial)
+      )).mono (fun _ _ _ => trivial)
   have s5 : AWalk P_any (3 * tSeq (m + 4) - 1)
       (consBig 2 (shiftCfg 1 (consBig 2 (consBig 3 (B0 (m + 4))))))
       (consBig 2 (shiftCfg 2 (alt0 (m + 6)))) := by
@@ -2558,7 +2496,7 @@ lemma walk_W4 (n : ℕ) (hn : 7 ≤ n) : AWalk P_any (a4Seq n) (fun _ => 0) (alt
   have s6 : AWalk P_any 1
       (consBig 2 (shiftCfg 2 (alt0 (m + 6))))
       (consBig 3 (shiftCfg 2 (alt0 (m + 6)))) :=
-    (AWalk.step0 2 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 2) (by decide) (by decide))).mono
+    (AWalk.step0 2 _ (clear_of_in (shiftCfg_in (alt0_in23 _) 2))).mono
       (fun _ _ _ => trivial)
   have s7 : AWalk P_any (hLen (m + 1))
       (consBig 3 (shiftCfg 2 (alt0 (m + 6))))

@@ -2,9 +2,6 @@ import OMAStatements.S_mo_292113
 
 open OMA.S_mo_292113
 
-namespace OMA.P_mo_292113
-end OMA.P_mo_292113
-
 theorem OMA.solution : type_of% @OMA.S_mo_292113.main := by
   constructor
   · intro s x
@@ -19,7 +16,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_292113.main := by
         constructor
         · rintro ⟨-, hz⟩
           exact absurd (by simpa using hz) h
-        · intro hz; exact absurd hz (Set.notMem_empty _)
+        · grind
       rw [hE]; simp
   · intro n s x
     let S : Set (ℝ × (Fin n → ℝ)) := {p | p.1 ∈ Set.Icc (0:ℝ) 1 ∧
@@ -37,10 +34,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_292113.main := by
         Fin.forall_fin_succ, Set.mem_univ_pi]
       simp [MeasurableEquiv.piFinSuccAbove, Fin.tail]
       constructor
-      · rintro ⟨⟨h0, hr⟩, hs⟩
-        exact ⟨h0, hr, by linarith⟩
-      · rintro ⟨h0, hr, hs⟩
-        exact ⟨⟨h0, hr⟩, by linarith⟩
+      · grind
+      · grind
     have h1 := (MeasureTheory.volume_preserving_piFinSuccAbove
       (fun _ : Fin (n+1) => ℝ) 0).measure_preimage hS.nullMeasurableSet
     unfold cutVolume
@@ -53,8 +48,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_292113.main := by
       ext y
       simp only [S, cut, Set.mem_preimage, Set.mem_setOf_eq, Set.mem_univ_pi, ht, true_and]
     · rw [Set.indicator_of_notMem ht]
-      have hE : Prod.mk t ⁻¹' S = ∅ := by
-        ext y
-        simp only [S, Set.mem_preimage, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
-        exact fun h => ht h.1
+      have hE : Prod.mk t ⁻¹' S = ∅ := by grind
       rw [hE]; simp

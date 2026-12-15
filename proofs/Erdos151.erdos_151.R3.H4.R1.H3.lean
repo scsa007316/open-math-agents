@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos151_erdos_151_R3_H4_R1
 import Mathlib
+set_option maxHeartbeats 100000000 in
+section
+set_option maxRecDepth 100000 in
+section
 -- Builds on proofs/Erdos151.erdos_151.R1.H1.R1.H1.lean (lefttosolve main).
 -- Originality note: the 46-vertex witness array and the branch-and-bound certificate below are
 -- taken, with credit, from that merged chain and from the assembly
@@ -65,17 +69,11 @@ theorem bounded_sound {V : Type*} [DecidableEq V] (adj : V → V → Bool)
         by_cases ha : a ∈ s
         · have hsmall : (s.erase a).card ≤ k := by
             apply ih k _ (s.erase a) both.2
-            · intro x hx
-              obtain ⟨hxa, hs⟩ := Finset.mem_erase.mp hx
-              apply List.mem_filter.mpr
-              exact ⟨(List.mem_cons.mp (mem x hs)).resolve_left hxa, by simp [ind a ha x hs hxa.symm]⟩
-            · intro x hx y hy hxy
-              exact ind x (Finset.mem_of_mem_erase hx) y (Finset.mem_of_mem_erase hy) hxy
+            · grind
+            · grind
           have := Finset.card_erase_add_one ha
           omega
-        · apply ih (k+1) tail s both.1 _ ind
-          intro x hx
-          exact (List.mem_cons.mp (mem x hx)).resolve_left (fun he => ha (he ▸ hx))
+        · grind
 
 end Cert
 /-! ## Exoo's 46-vertex triangle-free graph. -/
@@ -97,15 +95,11 @@ private def adNeighbors : Array Nat := #[
 
 private def ad (a b : Fin 46) : Bool := (adNeighbors[a.val]!).testBit b.val
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 40000000 in
 private theorem ad_symm : ∀ a b : Fin 46, ad a b = ad b a := by
   decide +kernel
 
 private theorem ad_loopless : ∀ a : Fin 46, ad a a = false := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 40000000 in
 private theorem ad_no_triangle :
     ∀ a b : Fin 46, ad a b = true → ∀ c : Fin 46, ad a c = true → ad b c = false := by
   decide +kernel
@@ -125,8 +119,6 @@ private theorem G46_triFree : G46.CliqueFree 3 := by
 private def adTail (i : Fin 46) : List (Fin 46) :=
   (List.finRange 46).filter fun j => decide (i < j) && !ad i j
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 private theorem adTail_cap (i : Fin 46) : Cert.bounded ad 46 9 (adTail i) = true := by
   fin_cases i <;> decide +kernel
 

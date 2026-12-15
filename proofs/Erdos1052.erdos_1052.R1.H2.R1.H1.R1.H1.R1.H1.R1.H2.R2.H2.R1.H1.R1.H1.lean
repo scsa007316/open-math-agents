@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R2_H2_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 /-! Three seed obstructions and a divisor budget for the odd core 73359.
 The disjoint source components and Graham leaf estimates adapt VestigeClub PRs
@@ -9,8 +13,6 @@ namespace X2ForestSource
 
 open Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Group the simple primes descending from one divisor C of the binary source. -/
 theorem component_set {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
     (unique : ∀ q ∈ P, ∀ r ∈ P, ∀ s ∈ P, q ∣ r+1 → q ∣ s+1 → r=s)
@@ -28,61 +30,21 @@ theorem component_set {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
     ∃ r ∈ P, r ∣ C ∧ Relation.ReflTransGen edge r q
   let T := P.filter reachable
   have hTP : T ⊆ P := Finset.filter_subset _ _
-  have inc {q} (hq : q ∈ T) : q ∣ C ∨ ∃ r ∈ T, q ∣ r+1 := by
-    obtain ⟨_,x,hx,hxc,path⟩ := Finset.mem_filter.mp hq
-    cases path with
-    | refl => exact Or.inl hxc
-    | tail prev step =>
-      exact Or.inr ⟨_, Finset.mem_filter.mpr ⟨step.1,x,hx,hxc,prev⟩,step.2.2⟩
+  have inc {q} (hq : q ∈ T) : q ∣ C ∨ ∃ r ∈ T, q ∣ r+1 := by grind
   refine ⟨T,hTP,?_,?_,?_,fun _ h => inc h⟩
-  · intro q hq hroot
-    constructor
-    · intro h
-      rcases inc h with h | ⟨r,hr,hd⟩
-      · exact h
-      · exact False.elim (separate q hq hroot r (hTP hr) hd)
-    · intro h
-      exact Finset.mem_filter.mpr ⟨hq,q,hq,h,Relation.ReflTransGen.refl⟩
+  · grind
   · intro q hq r hr hqr
     constructor
     · intro ht
       rcases inc ht with root | ⟨s,hs,hqs⟩
       · exact False.elim (separate q hq (root.trans hCS) r hr hqr)
-      · exact (unique q hq s (hTP hs) r hr hqs hqr) ▸ hs
-    · intro ht
-      obtain ⟨_,x,hx,hxc,path⟩ := Finset.mem_filter.mp ht
-      exact Finset.mem_filter.mpr ⟨hq,x,hx,hxc,path.tail ⟨hr,hq,hqr⟩⟩
+      · grind
+    · grind
   · intro q hq hD ht
     rcases inc ht with root | ⟨r,hr,hqr⟩
     · exact seeds q hq hD (root.trans hCS)
-    · exact reserved q hq hD r (hTP hr) hqr
+    · grind
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
-/-- After grouping, only two and three can occur outside the simple component. -/
-theorem component_primes {P T : Finset ℕ} {C S : ℕ} (hCS : C ∣ S)
-    (hTP : T ⊆ P)
-    (rootMem : ∀ q, q.Prime → q ≠ 2 → q ≠ 3 → q ∣ S → q ∈ P)
-    (childMem : ∀ q, q.Prime → q ≠ 2 → q ≠ 3 → ∀ r ∈ P, q ∣ r+1 → q ∈ P)
-    (roots : ∀ q ∈ P, q ∣ S → (q ∈ T ↔ q ∣ C))
-    (edge : ∀ q ∈ P, ∀ r ∈ P, q ∣ r+1 → (q ∈ T ↔ r ∈ T))
-    (incoming : ∀ q ∈ T, q ∣ C ∨ ∃ r ∈ T, q ∣ r+1)
-    {q : ℕ} (pr : q.Prime) (h2 : q ≠ 2) (h3 : q ≠ 3) :
-    q ∣ C * ∏ r ∈ T, (r+1) ↔ q ∈ T := by
-  constructor
-  · intro hd
-    rcases pr.dvd_mul.mp hd with hc | hp
-    · have hs := hc.trans hCS
-      exact (roots q (rootMem q pr h2 h3 hs) hs).mpr hc
-    · obtain ⟨r,hr,hrd⟩ := (pr.prime.dvd_finsetProd_iff _).mp hp
-      exact (edge q (childMem q pr h2 h3 r (hTP hr) hrd) r (hTP hr) hrd).mpr hr
-  · intro h
-    rcases incoming q h with hc | ⟨r,hr,hrd⟩
-    · exact hc.mul_right _
-    · exact (hrd.trans (Finset.dvd_prod_of_mem (fun r : ℕ => r+1) hr)).mul_left _
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Factor a component product into its powers of two and three and its simple primes. -/
 theorem component_factorization {X : ℕ} {T : Finset ℕ} (hX : X ≠ 0)
     (two : 2 ∣ X) (three : 3 ∣ X)
@@ -104,12 +66,8 @@ theorem component_factorization {X : ℕ} {T : Finset ℕ} (hX : X ≠ 0)
       simp [Nat.mem_primeFactors, Nat.prime_three, three, hX]
     simp only [Finset.mem_insert, h2, h3, false_or]
     constructor
-    · intro h
-      obtain ⟨hpp,hpd,_⟩ := Nat.mem_primeFactors.mp h
-      exact (support p hpp h2 h3).mp hpd
-    · intro h
-      have hp := (entries p h).1
-      exact Nat.mem_primeFactors.mpr ⟨hp,(support p hp h2 h3).mpr h,hX⟩
+    · grind
+    · grind
   have hsimple : ∀ p ∈ T, X.factorization p = 1 := by
     intro p hp
     obtain ⟨pr,h2,h3⟩ := entries p hp
@@ -130,8 +88,6 @@ namespace X2ForestTail
 open scoped BigOperators
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (geom_bound)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem progression {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤ b)
     (hsize : 2^b < q) (hm : ∃ e, q+1 = 2^e) :
     ∃ j : ℕ, q+1 = (4*2^b)*4^j := by
@@ -162,8 +118,6 @@ private theorem progression {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤
   norm_num
   ring
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- The Graham bound on a set of Mersenne leaves strictly above a binary threshold.
 The exponents are odd, so the admissible powers form a progression of ratio four. -/
 theorem leaf_bound {b : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (L : Finset ℕ)
@@ -210,7 +164,7 @@ theorem S_mem {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
   rcases (Nat.Prime.dvd_mul hc).mp hd with h | h
   · rcases (Nat.Prime.dvd_mul hc).mp h with h | h
     · exact absurd ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
-    · exact absurd (hK c hc h) hcz
+    · grind
   · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp h
     rwa [(Nat.prime_dvd_prime_iff_eq hc (hP p hp).1).mp hcp]
 
@@ -226,7 +180,7 @@ theorem S_sq {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ 
   rcases (Nat.Prime.dvd_mul hc).mp h1 with h | h
   · rcases (Nat.Prime.dvd_mul hc).mp h with h | h
     · exact absurd ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
-    · exact absurd (hK c hc h) hcz
+    · grind
   · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp h
     have := (Nat.prime_dvd_prime_iff_eq hc (hP p (Finset.mem_of_mem_erase hp)).1).mp hcp
     exact (Finset.ne_of_mem_erase hp) this.symm
@@ -251,11 +205,7 @@ theorem facts {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
   · intro c hc hc2 hcz p hp p' hp' hd hd'
     by_contra hne
     apply S_sq hP hK E hc hc2 hcz
-    have hsub : ({p, p'} : Finset ℕ) ⊆ P := by
-      intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx
-      · exact hp
-      · rw [Finset.mem_singleton.mp hx]; exact hp'
+    have hsub : ({p, p'} : Finset ℕ) ⊆ P := by grind
     have h1 : (p + 1) * (p' + 1) ∣ ∏ x ∈ P, (x + 1) := by
       have := Finset.prod_dvd_prod_of_subset _ _ (fun x => x + 1) hsub
       rwa [Finset.prod_pair hne] at this
@@ -280,7 +230,6 @@ theorem facts {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
 
 end Generic
 end X2Forest
-
 
 /-! The first nonzero Möbius term of an odd cyclotomic factor, with a uniform estimate for the remaining terms. -/
 namespace DivisorCharge
@@ -439,7 +388,7 @@ theorem correction {n : ℕ} (odd : Odd n) (nsq : ¬Squarefree n) :
     · apply (div_le_iff₀ Upos).mpr
       have v := (inv_le_iff_one_le_mul₀ wp).mp inv
       nlinarith only [mul_le_mul_of_nonneg_left v (pos b).le]
-    · exact mul_le_mul_of_nonneg_left hi (pos b).le
+    · simp_all
   have m := abs_moebius_eq_one_of_squarefree sq
   rcases (abs_eq (by decide : (0:ℤ) ≤ 1)).mp m with em|em
   · refine ⟨b,ob,big,bump b*E,Or.inl ?_,lo E ep ub ib⟩
@@ -448,7 +397,6 @@ theorem correction {n : ℕ} (odd : Odd n) (nsq : ¬Squarefree n) :
     simp [fac,em,mul_comm]
 
 end DivisorCharge
-
 
 /-! A gap in the possible abundancies of an ordinary prime forest with no ternary charge. -/
 namespace DivisorCharge
@@ -489,10 +437,7 @@ theorem forest_leaves (Q : Finset ℕ) (hQ : ∀ q ∈ Q, q.Prime ∧ q ≠ 2)
   have hleaves : ∀ q ∈ L, q.Prime ∧ ∃ e, q+1=2^e := by
     intro q hq
     obtain ⟨hQq,hgq⟩ := Finset.mem_filter.mp hq
-    have hg1 : g q=1 := by
-      by_contra hn
-      obtain ⟨hprime,hodd,_⟩ := (hg q).2.2.1 hn
-      exact hgq (closed q hQq (g q) hprime hodd (hg q).1)
+    have hg1 : g q=1 := by grind
     refine ⟨(hQ _ hQq).1, two_pow_of_no_odd_prime ?_⟩
     intro c hc hc2 hcd
     exact Finset.notMem_empty c ((hg q).2.1 hg1 c hc hc2 hcd)
@@ -530,7 +475,6 @@ theorem forest_gap {b : ℕ} (bo : Odd b) (big : 3≤b)
   have bound := X2ForestTail.leaf_bound bo big L (fun q h => ⟨(leaf q h).1,late q h,(leaf q h).2⟩)
   exact (not_lt_of_ge (cap.trans bound)) (gap.1.trans_le bounds.1)
 end DivisorCharge
-
 
 /-! Each divisor of an odd exponent forces a distinct charge in the odd core. -/
 namespace CycloPackets
@@ -681,8 +625,6 @@ private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬
   · exact h2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h)
   · exact h3 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp h)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
     (entries : ∀ q∈T, q.Prime ∧ q≠2 ∧ q≠3)
     (support : ∀ q, q.Prime → q≠2 → q≠3 → (q∣X ↔ q∈T))
@@ -704,7 +646,6 @@ private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
   rw [hv 2 (by decide +kernel), hv 3 (by decide +kernel), pow_succ, pow_succ] at h
   nlinarith only [h]
 
-
 private theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
     (∏ q∈T,(1+1/(q:ℚ))) =
       ((∏ q∈T,(q+1) : ℕ):ℚ)/((∏ q∈T,q : ℕ):ℚ) := by
@@ -714,8 +655,6 @@ private theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
   intro q hq
   have h : (0:ℚ)<q := by exact_mod_cast (hT q hq).pos
   field_simp
-
-
 
 private theorem pure_bound (Q : Finset ℕ) (hp : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
     (closed : ∀p∈Q,∀q,q.Prime → q≠2 → q∣p+1 → q∈Q)
@@ -820,7 +759,6 @@ private theorem packet_impossible {a d t : ℕ} (odd : Odd a) (hd : d∈a.diviso
       have same : A=F := by simpa using (div_eq_iff ep.ne').mp val
       exact forest_gap bo big T (fun q h => ⟨(pr q h).1,(pr q h).2.1⟩) closed unique ⟨lo.trans_eq same.symm,same.trans_le hi⟩
 
-set_option maxHeartbeats 1200000 in
 private theorem family_budget {a k c extra : ℕ} (co : Odd c) (has3 : 3∣c) {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ ¬q∣c)
     (divides : (2^a+1)*extra*(∏ q∈Q,(q+1))∣2^k*c*(∏ q∈Q,q))
     {ι : Type*} [DecidableEq ι] (I : Finset ι) (C : ι→ℕ)
@@ -944,7 +882,6 @@ private theorem family_budget {a k c extra : ℕ} (co : Odd c) (has3 : 3∣c) {Q
   rw [←hz,show ArithmeticFunction.cardFactors R=I.card from count I (Subset.rfl)] at quota
   omega
 
-
 theorem divisor_budget {a k c D : ℕ} (odd : Odd a) (co : Odd c) (has3 : 3∣c)
     {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ ¬q∣c)
     (full : (2^a+1)*D*(∏ q∈Q,(q+1))∣2^k*c*(∏ q∈Q,q)) :
@@ -955,9 +892,6 @@ theorem divisor_budget {a k c D : ℕ} (odd : Odd a) (co : Odd c) (has3 : 3∣c)
     exact packet_impossible odd hi T pr closed unique eq
 
 end DivisorCharge
-
-
-
 
 /-! When the residual odd core is 11 times 13, two squarefree-index
 binary packets cannot coexist. Each needs the single copy of 11. -/
@@ -984,7 +918,7 @@ theorem two_packets {a V D k C₁ C₂ : ℕ} (oa : Odd a) {Q : Finset ℕ}
       · exact (n2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow h))).elim
       · rcases prime_in_core pr h with e|e
         · exact Or.inl e
-        · exact Or.inr (Or.inl e)
+        · grind
     · obtain ⟨q,mem,div⟩ := (pr.prime.dvd_finsetProd_iff _).mp h
       exact Or.inr (Or.inr (((Nat.prime_dvd_prime_iff_eq pr (entries q mem).1).mp div) ▸ mem))
   have lift {r : ℕ} (h : r∣V) : r∣W := (h.mul_right D).mul_right _
@@ -995,7 +929,7 @@ theorem two_packets {a V D k C₁ C₂ : ℕ} (oa : Odd a) {Q : Finset ℕ}
     rcases right 3 Nat.prime_three (by decide) h with eq|eq|mem
     · omega
     · omega
-    · exact (entries 3 mem).2.2.1 rfl
+    · grind
   have pay {q : ℕ} (pr : q.Prime) (dv : q∣V) (res : q%4=3) : q=11 ∨ q∈Q ∧ 11∣q+1 := by
     have q8 := GoodSeed.seed_mod_eight oa pr (by omega) (dv.trans binary)
     have q3 : q≠3 := fun h => no3 (lift (h ▸ dv))
@@ -1036,7 +970,7 @@ theorem two_packets {a V D k C₁ C₂ : ℕ} (oa : Odd a) {Q : Finset ℕ}
     rcases pp.dvd_mul.mp d with ins|ins
     · rcases pp.dvd_mul.mp ins with ins|ins
       · exact (by decide : ¬11∣2) (pp.dvd_of_dvd_pow ins)
-      · exact (by decide : ¬11∣13) ins
+      · grind
     · obtain ⟨q,hq,div⟩ := (pp.prime.dvd_finsetProd_iff _).mp ins
       exact (entries q hq).2.2.2.1 ((Nat.prime_dvd_prime_iff_eq pp (entries q hq).1).mp div).symm
   obtain ⟨p,pp,dp,rp⟩ := GoodSeed.prime_three_mod_four _ one
@@ -1045,7 +979,7 @@ theorem two_packets {a V D k C₁ C₂ : ℕ} (oa : Odd a) {Q : Finset ℕ}
   have lp := (dvd_mul_right p r).trans both
   have lr := (dvd_mul_left r p).trans both
   rcases pay pp lp rp with e|⟨mp,tp⟩ <;> rcases pay pr lr rr with f|⟨mr,tr⟩
-  · subst p; subst r; exact no121 (by simpa [pow_two] using lift both)
+  · simp_all
   · subst p
     exact no121 (by simpa [W,pow_two] using mul_dvd_mul (lp.mul_right D) (tr.trans (dvd_prod_of_mem (fun q : ℕ => q+1) mr)))
   · subst r
@@ -1061,7 +995,6 @@ theorem two_packets {a V D k C₁ C₂ : ℕ} (oa : Odd a) {Q : Finset ℕ}
 
 end NarrowCore
 
-
 /-! Removal of the fixed source at exponents nine, eleven, or thirteen. -/
 namespace NarrowCore
 open Finset
@@ -1073,11 +1006,7 @@ theorem residual_packets {a b x y V : ℕ} (oa : Odd a) (ob : Odd b) (ba : b∣a
   classical
   let f := DivisorCharge.packet
   have sub : b.divisors ⊆ a.divisors := Nat.divisors_subset_of_dvd oa.pos.ne' ba
-  have both : {x,y} ⊆ a.divisors \ b.divisors := by
-    apply insert_subset
-    · exact mem_sdiff.mpr ⟨Nat.mem_divisors.mpr ⟨ax,oa.pos.ne'⟩,fun h => bx (Nat.dvd_of_mem_divisors h)⟩
-    · exact singleton_subset_iff.mpr (mem_sdiff.mpr ⟨Nat.mem_divisors.mpr ⟨ay,oa.pos.ne'⟩,
-        fun h => bY (Nat.dvd_of_mem_divisors h)⟩)
+  have both : {x,y} ⊆ a.divisors \ b.divisors := by grind
   have qty := prod_dvd_prod_of_subset _ _ f both
   rw [prod_pair ne] at qty
   have hn (n : ℕ) (on : Odd n) : ∏d∈n.divisors,f d=2^n+1 :=
@@ -1127,22 +1056,17 @@ theorem cancel_seed {a b V t : ℕ} {Q F : Finset ℕ} (sub : F⊆Q)
 
 end NarrowCore
 
-
 /-! Three exact collapses of the residual 73359 balance. -/
 namespace NarrowCore
 open Finset
 
-set_option maxRecDepth 8192 in
 theorem seed_cases {a : ℕ} (oa : Odd a) (large : 262≤a)
     (avoid : ¬27∣a ∧ ¬121∣a ∧ ¬169∣a) {Q : Finset ℕ}
     (good : ∀q∈Q, q.Prime ∧ q∉({2,3,5,7,11,13,19,23,137,547} : Finset ℕ))
     (bal : (2^a+1)*131072*(∏q∈Q,(q+1))=2^(a+1)*73359*(∏q∈Q,q)) :
     a.divisors.card≤6 ∧ ¬9∣a ∧ ¬11∣a ∧ ¬13∣a := by
   classical
-  have clean {q : ℕ} (hq : q∈Q) : q.Prime ∧ q≠2 ∧ q≠3 ∧ q≠11 ∧ q≠13 ∧ q≠19 := by
-    obtain ⟨pr,deny⟩ := good q hq
-    simp only [mem_insert,mem_singleton,not_or] at deny
-    exact ⟨pr,by tauto⟩
+  have clean {q : ℕ} (hq : q∈Q) : q.Prime ∧ q≠2 ∧ q≠3 ∧ q≠11 ∧ q≠13 ∧ q≠19 := by grind
   have p3 : Nat.Prime 3 := by decide
   have p11 : Nat.Prime 11 := by decide
   have p13 : Nat.Prime 13 := by decide

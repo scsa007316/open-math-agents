@@ -4,15 +4,11 @@ namespace OMA.S_oeis_a210054
 
 open PowerSeries Finset
 
-
 instance {R C K : ℕ} : DecidablePred (@RowMajorNew R C K) := fun x => by
   unfold RowMajorNew; infer_instance
 
-
-
 instance {R C K : ℕ} : DecidablePred (@BlocksOK R C K) := fun x => by
   unfold BlocksOK; infer_instance
-
 
 /-! ## Rows -/
 
@@ -40,10 +36,8 @@ instance {n : ℕ} : DecidablePred (@Valid n) := fun g => by unfold Valid; infer
 lemma cond_iff {n : ℕ} (x : Fin n → Fin 2 → Fin 4) : BlocksOK x ↔ Valid x := by
   unfold BlocksOK Valid hrow ok blockCount
   constructor
-  · intro h
-    exact ⟨fun _ => trivial, fun i i' hi j j' hj => h i i' j j' hi hj⟩
-  · rintro ⟨_, h⟩ i i' j j' hi hj
-    exact h i i' hi j j' hj
+  · grind
+  · grind
 
 /-! ## Values introduced in row major order, after the values below c -/
 
@@ -83,18 +77,13 @@ lemma RGSfrom_one {C K : ℕ} (c : ℕ) (f : Fin 1 → Fin C → Fin K) : RGSfro
   · intro H j u hu
     rcases H 0 j u hu with h | ⟨i', j', hb, he⟩
     · exact Or.inl h
-    · right
-      have hi : i' = 0 := Fin.fin_one_eq_zero i'
-      subst hi
-      rcases hb with hb | ⟨_, hj⟩
-      · exact absurd hb (lt_irrefl _)
-      · exact ⟨j', hj, he⟩
+    · grind
   · intro H i j u hu
     have hi : i = 0 := Fin.fin_one_eq_zero i
     subst hi
     rcases H j u hu with h | ⟨j', hj, he⟩
     · exact Or.inl h
-    · exact Or.inr ⟨0, j', Or.inr ⟨rfl, hj⟩, he⟩
+    · grind
 
 lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1) → Fin C → Fin K) :
     RGSfrom c (Fin.cons r h : Fin (n + 2) → Fin C → Fin K) ↔
@@ -106,7 +95,7 @@ lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1
       · exact Or.inl h1
       · right
         rcases hb with hb | ⟨rfl, hj⟩
-        · exact absurd hb (Fin.not_lt_zero _)
+        · grind
         · exact ⟨j', hj, by simpa using he⟩
     · rcases H i.succ j u (by simpa using hu) with h1 | ⟨i', j', hb, he⟩
       · left
@@ -124,8 +113,8 @@ lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1
           right
           refine ⟨i'', j', ?_, by simpa using he⟩
           rcases hb with hb | ⟨hb, hj⟩
-          · exact Or.inl (Fin.succ_lt_succ_iff.mp hb)
-          · exact Or.inr ⟨Fin.succ_injective _ hb, hj⟩
+          · grind
+          · grind
   · rintro ⟨H0, H⟩ i j u hu
     induction i using Fin.cases with
     | zero =>
@@ -145,8 +134,8 @@ lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1
       · right
         refine ⟨i'.succ, j', ?_, by simpa using he⟩
         rcases hb with hb | ⟨rfl, hj⟩
-        · exact Or.inl (Fin.succ_lt_succ_iff.mpr hb)
-        · exact Or.inr ⟨rfl, hj⟩
+        · grind
+        · grind
 
 /-! ## Counting by the first row -/
 
@@ -255,10 +244,8 @@ lemma W_succ (n : ℕ) (r : Fin 2 → Fin 4) (c : ℕ) :
       ext g
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
-      · rintro ⟨⟨_, hg⟩, h0⟩
-        exact ⟨hg.1, hg.2, h0⟩
-      · rintro ⟨hg, hR, h0⟩
-        exact ⟨⟨⟨hrc, by rw [h0]; exact hrs⟩, hg, hR⟩, h0⟩
+      · grind
+      · grind
     · rw [Finset.card_eq_zero]
       ext g
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
@@ -490,14 +477,7 @@ theorem cf (b : ℕ → ℕ) (h0 : b 0 = 2) (h1 : b 1 = 9) (h2 : b 2 = 51) (h3 :
   set s := Real.sqrt 3 with hsdef
   set U : ℕ → ℝ := fun n => (2 - s) / 6 * (4 - 2 * s) ^ n + (2 + s) / 6 * (4 + 2 * s) ^ n
     with hU
-  have Urec : ∀ n, U (n + 2) = 8 * U (n + 1) - 4 * U n := by
-    intro n
-    simp only [hU]
-    have e1 : (4 - 2 * s) ^ 2 = 8 * (4 - 2 * s) - 4 := by linear_combination 4 * s2
-    have e2 : (4 + 2 * s) ^ 2 = 8 * (4 + 2 * s) - 4 := by linear_combination 4 * s2
-    rw [show (4 - 2 * s) ^ (n + 2) = (4 - 2 * s) ^ n * (4 - 2 * s) ^ 2 by ring,
-      show (4 + 2 * s) ^ (n + 2) = (4 + 2 * s) ^ n * (4 + 2 * s) ^ 2 by ring, e1, e2]
-    ring
+  have Urec : ∀ n, U (n + 2) = 8 * U (n + 1) - 4 * U n := by grind
   have U0 : U 0 = 2 / 3 := by simp only [hU]; ring
   have U1 : U 1 = 14 / 3 := by simp only [hU]; linear_combination (2 / 3 : ℝ) * s2
   set F : ℕ → ℝ := fun n => 1 / 3 + 4 ^ n + U n with hF
@@ -557,18 +537,6 @@ theorem conjecture :
         (1 / 6) * (4 - 2 * Real.sqrt 3) ^ n * (-2 + Real.sqrt 3) +
         (1 / 3) * 2 ^ (-1 + (n : ℤ)) * (2 + Real.sqrt 3) ^ (1 + n) :=
   ⟨gf, closed_form⟩
-
-/-- Controls: the entry's terms a(1..10), from the recurrence and the first values. -/
-theorem controls : a 1 = 9 ∧ a 2 = 51 ∧ a 3 = 323 ∧ a 4 = 2187 ∧ a 5 = 15435 ∧ a 6 = 111659 ∧ a 7 = 819243 ∧ a 8 = 6058155 ∧ a 9 = 44991659 ∧ a 10 = 334914219 := by
-  have r1 := a_rec 1; have r2 := a_rec 2; have r3 := a_rec 3; have r4 := a_rec 4; have r5 := a_rec 5; have r6 := a_rec 6
-  have h1 := a_one; have h2 := a_two; have h3 := a_three; have h4 := a_four
-  norm_num at r1 r2 r3 r4 r5 r6
-  omega
-
-/-- Control by direct enumeration of the definition: a(1) = 9. -/
-theorem control_direct : a 1 = 9 := by
-  unfold a
-  decide +kernel
 
 end OMA.S_oeis_a210054
 

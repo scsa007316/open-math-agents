@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a067992_R2_H2_R1
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 open scoped BigOperators
 
@@ -147,7 +151,6 @@ lemma count_discrepancy_centered (u : ℕ) : 0 < u → ∀ v : ℕ,
     rw [hc', density_prime_pow a p e hp ha he, hpf, pow_succ, if_neg hbig]
     apply abs_le.mpr
     constructor <;> linarith [show density a * ((v : ℚ) / p) = density a * (1 / p) * v by ring]
-
 
 lemma count_error {u : ℕ} (hu : 1 < u) (v : ℕ) :
     -(2 ^ u.primeFactors.card : ℚ) ≤ 2 * ((count u v : ℚ) - density u * v) ∧
@@ -341,128 +344,67 @@ lemma modulus_spec (u : ℕ) (hu : 2 ≤ u) (h : testModulus u = true)
   exact windows_spec _ _ d u _ (fun x => sieve_factors _ x hu0)
     (fun x => sieve_factors_mul d u x hd0 hu0) _ _ (h d hl) _ (by omega) hvstop
 
-
 /-- Splitting by modulus keeps closed kernel reductions small. -/
 def block (i : ℕ) : Bool := (List.range' (2 + 100*i) 100).all testModulus
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_0 : block 0 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_1 : block 1 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_2 : block 2 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_3 : block 3 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_4 : block 4 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_5 : block 5 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_6 : block 6 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_7 : block 7 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_8 : block 8 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_9 : block 9 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_10 : block 10 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_11 : block 11 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_12 : block 12 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_13 : block 13 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_14 : block 14 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_15 : block 15 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_16 : block 16 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_17 : block 17 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_18 : block 18 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_19 : block 19 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_20 : block 20 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_21 : block 21 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_22 : block 22 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_23 : block 23 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_24 : block 24 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_25 : block 25 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_26 : block 26 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_27 : block 27 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_28 : block 28 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 lemma block_29 : block 29 = true := by decide +kernel
 
 lemma blocks (i : ℕ) (hi : i < 30) : block i = true := by
