@@ -1,21 +1,19 @@
 import OMAReductions.R_Erdos151_erdos_151_variants_cliqueFree_four_R2_H2_R2_H2_R1_H2_R3
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 12000 in
+section
 
--- Credit: @shawnveltman
 /-!
 # Triangle edge coloring of K₄-free graphs of maximum degree eight
 
-Credit: @shawnveltman. The degree-eight coloring argument, its finite
 two- and three-star checks, and the order-65 extension were developed
 in this project.
 
 This proof retains the finite seven-vertex link-extension theorem of
-@SanskarX10 and the compact witness verification from PR 62717.
-The large-order route is adapted from @Exten298 (PR 46596) and the work of
-@divmxnd0x, @tameraktasTU, and the contributors credited in the parent
 reductions. Each included module appears once in dependency order.
 
 -/
-
 
 section WagnerGeometrySource
 
@@ -39,9 +37,6 @@ theorem wagnerAdj_of_chord {i j : Fin 8} (h : WagnerChord i j = true) : WagnerAd
 
 theorem wagner_shift :
     ∀ i j : Fin 8, WagnerAdj i j → WagnerAdj (i + 4) (j + 4) := by decide +kernel
-
-theorem wagnerChord_symm : ∀ i j : Fin 8, WagnerChord i j = WagnerChord j i := by
-  decide +kernel
 
 def normalizedSecond (k : Bool) : Fin 8 := if k then 4 else 1
 
@@ -106,10 +101,6 @@ def index (L : WagnerChart G a) {v : V} (h : G.Adj a v) : Fin 8 :=
 def chord (L : WagnerChart G a) (hab : G.Adj a b) (hac : G.Adj a c) : Bool :=
   WagnerChord (L.index hab) (L.index hac)
 
-theorem chord_symm (L : WagnerChart G a) (hab : G.Adj a b) (hac : G.Adj a c) :
-    L.chord hab hac = L.chord hac hab :=
-  wagnerChord_symm _ _
-
 def normalize (L : WagnerChart G a) (hab : G.Adj a b) (hac : G.Adj a c) :
     WagnerChart G a where
   label := (normalizedPerm (L.index hab) (L.index hac)).trans L.label
@@ -164,7 +155,6 @@ end DegreeEight
 
 end WagnerGeometrySource
 
-
 section WagnerTriangleCertSource
 
 /- Finite local certificate for recoloring all stars of a triangle in a
@@ -209,7 +199,6 @@ def ofNatAssignments : List (Fin 64) := List.finRange 64
 def familyWitness (chord : Bool) (labels : Fin 128) (family : List ℕ) : Bool :=
   family.all fun p => ofNatAssignments.any fun x =>
     validOutside chord labels x && (boundaryPattern chord x == p)
-
 
 private def fanWitnessTable : Bool → List (ℕ × List (Fin 64))
   | false => [(4, [26, 22, 30, 45]), (4, [26, 22, 30, 45]), (4, [26, 22, 30, 45]), (4, [26, 22, 30, 45]),
@@ -290,8 +279,6 @@ private def verifiedFanLabel (k : Bool) (l : Fin 128) : Bool :=
   | some family => verifyFanRow k l family ds
   | none => false
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem allFanLabelsVerified : ∀ (k : Bool) (l : Fin 128),
     verifiedFanLabel k l = true := by decide +kernel
 
@@ -351,8 +338,6 @@ def extensionCheck (a b c ab ac bc : Bool) : Bool :=
 product of the three identifications has odd flip parity. The canonical chord
 boundary matching reverses order at each of the three fans, making this exactly
 the case of two outside triangles. -/
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 theorem everyTriangle (a b c ab ac bc : Bool)
     (h : (a ≠ b ∨ b ≠ c) ∨ (a = true ∧ b = true ∧ c = true ∧
       (ab ^^ ac ^^ bc) = true)) : extensionCheck a b c ab ac bc = true := by
@@ -361,7 +346,6 @@ theorem everyTriangle (a b c ab ac bc : Bool)
         (ab ^^ ac ^^ bc) = true)) → extensionCheck a b c ab ac bc = true := by
     decide +kernel
   exact checked a b c ab ac bc h
-
 
 def pairVertex (kind right index : Bool) : Fin 6 :=
   boundary kind ⟨(if right then 2 else 0) + index.toNat, by
@@ -380,13 +364,11 @@ private def pairCode (k right : Bool) (x : Fin 64) : Fin 4 :=
   Fin.ofNat 4 ((vertexColor x (pairVertex k right false)).toNat +
     2 * (vertexColor x (pairVertex k right true)).toNat)
 
-set_option maxRecDepth 12000 in
 private theorem pairCodeVal : ∀ (k right : Bool) (x : Fin 64),
     (pairCode k right x).val =
       if right then boundaryPattern k x / 4 else boundaryPattern k x % 4 := by
   decide +kernel
 
-set_option maxRecDepth 12000 in
 private theorem pairCodeBit : ∀ (k right : Bool) (x : Fin 64) (i : Bool),
     (pairCode k right x).val.testBit i.toNat = vertexColor x (pairVertex k right i) := by
   decide +kernel
@@ -458,8 +440,6 @@ def encodeLabels (edgeColor : Fin 7 → Bool) : Fin 128 :=
     4 * (edgeColor 2).toNat + 8 * (edgeColor 3).toNat +
     16 * (edgeColor 4).toNat + 32 * (edgeColor 5).toNat + 64 * (edgeColor 6).toNat)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 theorem encodeLabels_agrees : ∀ (edgeColor : Fin 7 → Bool) (i : Fin 7),
     (encodeLabels edgeColor).val.testBit i.val = edgeColor i := by
   decide +kernel
@@ -467,7 +447,6 @@ theorem encodeLabels_agrees : ∀ (edgeColor : Fin 7 → Bool) (i : Fin 7),
 end WagnerTriangleCert
 
 end WagnerTriangleCertSource
-
 
 section WagnerFansSource
 
@@ -663,7 +642,6 @@ end DegreeEight
 
 end WagnerFansSource
 
-
 section WagnerParitySource
 
 /- The chord matchings around a chord triangle have odd flip parity. -/
@@ -692,13 +670,6 @@ def LocallyWagner.uniform (W : LocallyWagner G) : Prop :=
 
 def LocallyWagner.chordAt (W : LocallyWagner G) (a b c : V) : Prop :=
   ∃ (hab : G.Adj a b) (hac : G.Adj a c), W.chord hab hac = true
-
-theorem LocallyWagner.chordAt_iff (W : LocallyWagner G)
-    (hab : G.Adj a b) (hac : G.Adj a c) : W.chordAt a b c ↔ W.chord hab hac = true := by
-  constructor
-  · rintro ⟨_, _, h⟩
-    exact h
-  · exact fun h => ⟨hab, hac, h⟩
 
 theorem LocallyWagner.chordAt_switch (W : LocallyWagner G) (hU : W.uniform)
     (h : W.chordAt a b c) : W.chordAt b a c := by
@@ -762,13 +733,11 @@ theorem LocallyWagner.odd_parity (W : LocallyWagner G) (hU : W.uniform)
   rw [hy, hz] at hyz
   exact oddFlip ab ac bc (C.port_chord_adj hc hyz)
 
-
 end
 
 end DegreeEight
 
 end WagnerParitySource
-
 
 section WagnerRecolorSource
 
@@ -1064,13 +1033,11 @@ theorem wagner_triangle_extends
   · exact fun _ hx hax hcx => ports_colors A C true false ac cb da dc jac hac hax hcx hx.2.1
   · exact fun _ hx hbx hcx => ports_colors B C true true bc cc db dc jbc hbc hbx hcx hx.1
 
-
 end
 
 end DegreeEight
 
 end WagnerRecolorSource
-
 
 section Threshold13BaseSource
 
@@ -1198,7 +1165,6 @@ theorem OMA.restricted_row_density {E T : Type*} [Fintype E] [Fintype T] (row : 
     sub_eq_zero.mp (htriv (x - y) (by simp [map_sub, hxy]))
   simpa only [Module.finrank_pi, Fintype.card_coe] using LinearMap.finrank_le_finrank_of_injective hinj
 
-
 open Finset SimpleGraph
 open scoped Classical
 noncomputable section
@@ -1207,7 +1173,6 @@ def OMA.TriangleEdgeColorable {n : ℕ} (G : SimpleGraph (Fin n)) : Prop :=
   ∃ c : Sym2 (Fin n) → Bool, ∀ t : Finset (Fin n), G.IsNClique 3 t →
     (∃ a ∈ t, ∃ b ∈ t, a ≠ b ∧ c s(a,b) = true) ∧
     (∃ a ∈ t, ∃ b ∈ t, a ≠ b ∧ c s(a,b) = false)
-
 
 namespace Clique151Rank
 variable {n : ℕ} (C : SimpleGraph (Fin n))
@@ -1319,8 +1284,6 @@ theorem OMA.ramsey_core_incident_triangle_count {n : ℕ} (C : SimpleGraph (Fin 
     (row C) (harrow C hramC) (deletion C hdelE) (selSub C A) (trHit C A)
     Subtype.val Subtype.val_injective (mapHitFrom C A)
 
-
-
 open Finset SimpleGraph
 open scoped Classical
 noncomputable section
@@ -1331,11 +1294,6 @@ def endsIn {n : ℕ} (A : Finset (Fin n)) (e : Sym2 (Fin n)) :=
   A.filter (fun a => a ∈ e)
 def crossEdges {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (Fin n)) :=
   (selected C A).filter (fun e => (endsIn A e).card = 1)
-def triangleType {n : ℕ} (A t : Finset (Fin n)) :=
-  A.filter (fun a => a ∈ t)
-def typeTwo {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (Fin n)) :=
-  (trHit C A).filter (fun t => (triangleType A t).card = 2)
-
 lemma card_plus_deficit {T : Type*} (D : Finset T) (f : T → ℕ) (k : ℕ)
     (h : ∀ t ∈ D, f t = k ∨ f t = k+1) :
     (∑ t ∈ D, f t) + (D.filter (fun t => f t = k)).card = (k+1)*D.card := by
@@ -1377,32 +1335,7 @@ theorem selected_edge_identity {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (
   rw [Sym2.card_toFinset_of_not_isDiag e (C.not_isDiag_of_mem_edgeFinset he')] at hb
   omega
 
-theorem selected_triangle_identity {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (Fin n))
-    (atleastTwo : ∀ t ∈ trHit C A, 2 ≤ (triangleType A t).card) :
-    (∑ a ∈ A, ((C.cliqueFinset 3).filter (fun t => a ∈ t)).card) + (typeTwo C A).card
-      = 3*(trHit C A).card := by
-  classical
-  have hv (a : Fin n) (ha : a ∈ A) :
-      ((C.cliqueFinset 3).filter (fun t => a ∈ t)).card =
-        ((trHit C A).filter (fun t => a ∈ t)).card := by
-    apply congrArg Finset.card
-    ext t
-    simp only [trHit, mem_filter]
-    constructor
-    · intro ⟨ht,hat⟩
-      exact ⟨⟨ht, fun hd => disjoint_left.mp hd hat ha⟩,hat⟩
-    · exact fun h => ⟨h.1.1,h.2⟩
-  rw [sum_congr rfl hv, sum_incidence A (trHit C A) (fun a t => a ∈ t)]
-  apply card_plus_deficit (trHit C A) (fun t => (triangleType A t).card) 2
-  intro t ht
-  have hlow := atleastTwo t ht
-  have hcard := (C.mem_cliqueFinset_iff.mp (mem_filter.mp ht).1).2
-  have hsub : triangleType A t ⊆ t := fun _ h => (mem_filter.mp h).2
-  have hb := card_le_card hsub
-  omega
-
 end Clique151Rank
-
 
 open Finset SimpleGraph
 open scoped Classical
@@ -1465,44 +1398,11 @@ theorem crossing_sum_identity :
 
 end Clique151Rank
 
-
 open Finset SimpleGraph
 open scoped Classical
 noncomputable section
 
 namespace Clique151Rank
-
-/-- Through a vertex in A, a triangle with two vertices outside A is
-determined by the pair of its neighbors outside A. -/
-theorem local_low_pairs {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (Fin n))
-    (a : Fin n) (ha : a ∈ A) :
-    (((C.cliqueFinset 3).filter (fun t => a ∈ t)).filter
-      (fun t => (t.filter (· ∉ A)).card = 2)).card ≤
-    ((C.neighborFinset a).filter (· ∉ A)).card.choose 2 := by
-  classical
-  rw [← Finset.card_powersetCard]
-  apply Finset.card_le_card_of_injOn (fun t => t.erase a)
-  · intro t h
-    obtain ⟨ht,hcount⟩ := Finset.mem_filter.mp h
-    obtain ⟨htri,hat⟩ := Finset.mem_filter.mp ht
-    obtain ⟨hcl,hcard⟩ := C.mem_cliqueFinset_iff.mp htri
-    have htwo : (t.erase a).card = 2 := by
-      rw [Finset.card_erase_of_mem hat,hcard]
-    have hsub : t.filter (· ∉ A) ⊆ t.erase a := by
-      intro x hx
-      obtain ⟨hxt,hxA⟩ := Finset.mem_filter.mp hx
-      exact Finset.mem_erase.mpr ⟨fun he => hxA (he ▸ ha),hxt⟩
-    have heq := Finset.eq_of_subset_of_card_le hsub (by omega)
-    refine Finset.mem_powersetCard.mpr ⟨?_,htwo⟩
-    intro x hx
-    obtain ⟨hxa,hxt⟩ := Finset.mem_erase.mp hx
-    have hxf : x ∈ t.filter (· ∉ A) := by rw [heq]; exact hx
-    have hxA := (Finset.mem_filter.mp hxf).2
-    exact Finset.mem_filter.mpr ⟨(C.mem_neighborFinset _ _).mpr (hcl hat hxt hxa.symm),hxA⟩
-  · intro t ht u hu htu
-    apply Finset.erase_injOn' a _ _ htu
-    · exact (Finset.mem_filter.mp (Finset.mem_filter.mp ht).1).2
-    · exact (Finset.mem_filter.mp (Finset.mem_filter.mp hu).1).2
 
 end Clique151Rank
 
@@ -1510,60 +1410,6 @@ open Finset SimpleGraph
 open scoped Classical
 
 namespace Clique151Rank
-
-theorem high_spokes_bound {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (Fin n))
-    (a : Fin n) (ha : a ∈ A) (hc : C.degree a = 8)
-    (htri : ∀ u, C.Adj a u → ∃ w z, w ≠ z ∧ C.Adj w a ∧ C.Adj w u ∧ C.Adj z a ∧ C.Adj z u) :
-    let T := (C.cliqueFinset 3).filter (fun t => a ∈ t)
-    let r := ((C.neighborFinset a).filter (fun u => u ∉ A)).card
-    (∑ t ∈ T, (t.filter (fun u => u ∉ A)).card) + 2*(8-r) ≤ 2*T.card := by
-  classical
-  let T := (C.cliqueFinset 3).filter (fun t => a ∈ t)
-  let H := (C.neighborFinset a).filter (fun u => u ∈ A)
-  let r := ((C.neighborFinset a).filter (fun u => u ∉ A)).card
-  have hcH : H.card + r = 8 := by
-    simpa [H, r, hc] using
-      (card_filter_add_card_filter_not (s := C.neighborFinset a) (fun u => u ∈ A))
-  have hs (u : Fin n) (hu : u ∈ H) : 2 ≤ (T.filter (fun t => u ∈ t)).card := by
-    have h : C.Adj a u := (C.mem_neighborFinset _ _).mp (mem_filter.mp hu).1
-    obtain ⟨w,z,hwz,hw1,hw2,hz1,hz2⟩ := htri u h
-    have he (x : Fin n) (hx1 : C.Adj x a) (hx2 : C.Adj x u) :
-        ({a,u,x} : Finset (Fin n)) ∈ T.filter (fun t => u ∈ t) := by
-      refine mem_filter.mpr ⟨mem_filter.mpr ⟨C.mem_cliqueFinset_iff.mpr ?_,by simp⟩,by simp⟩
-      exact C.is3Clique_triple_iff.mpr ⟨h,hx1.symm,hx2.symm⟩
-    refine one_lt_card.mpr ⟨_,he w hw1 hw2,_,he z hz1 hz2,?_⟩
-    intro heq
-    have hh : w ∈ ({a,u,z} : Finset (Fin n)) := heq ▸ (by simp : w ∈ ({a,u,w} : Finset (Fin n)))
-    simpa [hw1.ne,hw2.ne,hwz] using hh
-  have heach (t : Finset (Fin n)) (ht : t ∈ T) :
-      (t.filter (fun u => u ∉ A)).card + (H.filter (fun u => u ∈ t)).card = 2 := by
-    have hat := (mem_filter.mp ht).2
-    have hct := C.mem_cliqueFinset_iff.mp (mem_filter.mp ht).1
-    have hlow : t.filter (fun u => u ∉ A) = (t.erase a).filter (fun u => u ∉ A) := by
-      ext u
-      simp only [mem_filter,mem_erase]
-      constructor
-      · rintro ⟨hut,huA⟩
-        exact ⟨⟨fun he => huA (he ▸ ha),hut⟩,huA⟩
-      · exact fun h => ⟨h.1.2,h.2⟩
-    have hhigh : H.filter (fun u => u ∈ t) = (t.erase a).filter (fun u => u ∈ A) := by
-      ext u
-      simp only [H,mem_filter,mem_erase,C.mem_neighborFinset]
-      constructor
-      · exact fun ⟨⟨hau,huA⟩,hut⟩ => ⟨⟨hau.ne.symm,hut⟩,huA⟩
-      · exact fun ⟨⟨hua,hut⟩,huA⟩ => ⟨⟨hct.1 hat hut hua.symm,huA⟩,hut⟩
-    rw [hlow,hhigh,Nat.add_comm,card_filter_add_card_filter_not,card_erase_of_mem hat,hct.2]
-  have hdouble : (∑ u ∈ H, (T.filter (fun t => u ∈ t)).card) =
-      ∑ t ∈ T, (H.filter (fun u => u ∈ t)).card :=
-    sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (fun (u : Fin n) (t : Finset (Fin n)) => u ∈ t)
-  have hsum := sum_le_sum hs
-  rw [hdouble] at hsum
-  simp only [sum_const,smul_eq_mul] at hsum
-  have heq := sum_congr rfl heach
-  rw [sum_add_distrib] at heq
-  simp only [sum_const, smul_eq_mul] at heq
-  change (∑ t ∈ T, (t.filter (fun u => u ∉ A)).card) + 2*(8-r) ≤ 2*T.card
-  omega
 
 end Clique151Rank
 
@@ -1574,15 +1420,6 @@ namespace Clique151Rank
 
 def triangleWeight {n : ℕ} (A t : Finset (Fin n)) : ℕ :=
   2 + (t.filter (· ∉ A)).card + (if (t.filter (· ∉ A)).card = 2 then 2 else 0)
-
-theorem local_weight_sum {n : ℕ} (A : Finset (Fin n)) (T : Finset (Finset (Fin n))) :
-    (∑ t ∈ T, triangleWeight A t) =
-      2*T.card + (∑ t ∈ T, (t.filter (· ∉ A)).card) +
-      2*(T.filter (fun t => (t.filter (· ∉ A)).card = 2)).card := by
-  classical
-  simp only [triangleWeight,sum_add_distrib]
-  rw [←sum_filter]
-  simp [Nat.mul_comm]
 
 theorem global_weight_sum {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (Fin n)) :
     (∑ a ∈ A, ∑ t ∈ (C.cliqueFinset 3).filter (fun t => a ∈ t), triangleWeight A t) =
@@ -1620,29 +1457,7 @@ theorem global_weight_sum {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (Fin n
         simp [triangleWeight,hk,hi]
     _ = _ := by simp [Nat.mul_comm]
 
-theorem local_weight_numeric {e r g h : ℕ}
-    (total : e+r ≤ 11) (minimum : 8 ≤ e) (high : g+2*(8-r) ≤ 2*e)
-    (pairs : h ≤ r.choose 2) (emptyLow : r=0 → g=0) : 2*e+g+2*h+1 ≤ 24+3*r := by
-  have rr : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
-  rcases rr with rfl|rfl|rfl|rfl <;> norm_num [Nat.choose] at pairs emptyLow <;> omega
-
-theorem weighted_rank_conflict {n : ℕ} (C : SimpleGraph (Fin n)) (A : Finset (Fin n))
-    (hram : ¬ OMA.TriangleEdgeColorable C)
-    (hdel : ∀ e ∈ C.edgeSet, OMA.TriangleEdgeColorable (C.deleteEdges {e}))
-    (hne : A.Nonempty) (deg : ∀ a ∈ A, C.degree a = 8)
-    (localBound : ∀ a ∈ A, (∑ t ∈ (C.cliqueFinset 3).filter (fun t => a ∈ t), triangleWeight A t) + 1
-      ≤ 24+3*((C.neighborFinset a).filter (· ∉ A)).card) : False := by
-  classical
-  have pos := card_pos.mpr hne
-  have ec := selected_edge_identity C A
-  rw [sum_congr rfl deg] at ec
-  have L := sum_le_sum localBound
-  rw [sum_add_distrib,sum_add_distrib,global_weight_sum C A,←Finset.mul_sum,crossing_sum_identity C A] at L
-  simp only [sum_const,Nat.nsmul_eq_mul,Nat.mul_one] at L ec
-  have rank := OMA.ramsey_core_incident_triangle_count C hram hdel A
-  omega
 end Clique151Rank
-
 
 open Finset SimpleGraph
 open scoped Classical
@@ -1651,15 +1466,11 @@ namespace Clique151Rank
 
 end Clique151Rank
 
-
-
-
 namespace FullNeighborhood.Case53Support
 def H1 : Prop :=
   ∀ (k : ℕ) (L : SimpleGraph (Fin k)), k ≤ 7 → L.CliqueFree 3 →
     ∀ c : Fin k → Fin k → Bool, (∀ x y, c x y = c y x) →
       ∃ d : Fin k → Bool, ∀ x y, L.Adj x y → ¬ (d x = c x y ∧ d y = c x y)
-
 
 /-- Reuse the exact kernel-checked extension theorem supplied by the imported parent reduction. -/
 theorem certified_link7 : H1 :=
@@ -1695,8 +1506,6 @@ lemma not_four_clique {V : Type*} {G : SimpleGraph V} (hG : G.CliqueFree 4)
     have ha1 : a ∉ ({b, c} : Finset V) := by
       simp only [mem_insert, mem_singleton, not_or]; exact ⟨hab.ne, hac.ne⟩
     rw [card_insert_of_notMem hv1, card_insert_of_notMem ha1, card_pair hbc.ne]
-
-
 
 lemma has_both_signs {E : Type*} (s : Finset E) (z : E → ℚ)
     (htot : ∑ i ∈ s, z i = 0) (hnz : ∃ i ∈ s, z i ≠ 0) :
@@ -2019,8 +1828,6 @@ lemma link_eq_twice_tri {n : ℕ} (C : SimpleGraph (Fin n)) : ∀ v : Fin n,
     rw [hcnt, Finset.sum_congr rfl hfib]
     simp [mul_comm]
 
-
-
 end FullNeighborhood.Case53Support
 
 end
@@ -2032,7 +1839,6 @@ end
 end
 
 end Threshold13BaseSource
-
 
 section WagnerCoreSource
 
@@ -2121,11 +1927,9 @@ theorem locallyWagner_triangleEdgeColorable_of_deletions {n : ℕ} {G : SimpleGr
   (triangleEdgeColorable_iff G).mpr (locallyWagner_colorable_of_deletions W
     (fun e he => (triangleEdgeColorable_iff _).mp (hdel e he)))
 
-
 end DegreeEight
 
 end WagnerCoreSource
-
 
 section CoreLinkCountsSource
 
@@ -2218,11 +2022,9 @@ theorem link_cubic_of_twelve {n : ℕ} (C : SimpleGraph (Fin n)) (v : Fin n)
   rw [SimpleGraph.sum_degrees_eq_twice_card_edges, ht] at hsum
   simp [hc] at hsum
 
-
 end DegreeEight
 
 end CoreLinkCountsSource
-
 
 section EightLinkStructureSource
 
@@ -2315,41 +2117,6 @@ theorem max_degree_four {V : Type*} [Fintype V] (hV : Fintype.card V = 8)
   rw [card_compl, card_insert_of_notMem (L.notMem_neighborFinset_self v),
     card_neighborFinset_eq_degree, hV]
   omega
-
-/-- Two adjacent vertices of degree four already give a bipartition of a
-triangle-free eight-vertex graph. -/
-theorem nearBipartite_of_adjacent_degree_four {V : Type*} [Fintype V]
-    (hV : Fintype.card V = 8) (L : SimpleGraph V) (hL : L.CliqueFree 3)
-    (x y : V) (hxy : L.Adj x y) (hx : L.degree x = 4) (hy : L.degree y = 4) :
-    NearBipartite L := by
-  classical
-  have hdis : Disjoint (L.neighborFinset x) (L.neighborFinset y) := by
-    rw [Finset.disjoint_left]
-    intro z hzx hzy
-    exact triangle_false L hL hxy ((L.mem_neighborFinset y z).mp hzy)
-      ((L.mem_neighborFinset x z).mp hzx)
-  have hcover : L.neighborFinset x ∪ L.neighborFinset y = univ := by
-    apply Finset.eq_univ_of_card
-    rw [card_union_of_disjoint hdis, card_neighborFinset_eq_degree,
-      card_neighborFinset_eq_degree, hx,hy,hV]
-  have cover (z : V) : L.Adj x z ∨ L.Adj y z := by
-    have hz : z ∈ L.neighborFinset x ∪ L.neighborFinset y := by rw [hcover]; exact mem_univ z
-    simpa only [mem_union, mem_neighborFinset] using hz
-  refine ⟨fun z => decide (L.Adj x z), x,x, ?_⟩
-  intro a b hab hs
-  have he : L.Adj x a ↔ L.Adj x b := by
-    simpa using congrArg (fun q : Bool => q = true) hs
-  by_cases hxa : L.Adj x a
-  · exact (triangle_false L hL hxa hab (he.mp hxa)).elim
-  · have hxb : ¬ L.Adj x b := fun h => hxa (he.mpr h)
-    exact (triangle_false L hL ((cover a).resolve_left hxa) hab
-      ((cover b).resolve_left hxb)).elim
-
-theorem not_adjacent_degree_four {V : Type*} [Fintype V]
-    (hV : Fintype.card V = 8) (L : SimpleGraph V) (hL : L.CliqueFree 3)
-    (hbad : ¬ NearBipartite L) (x y : V)
-    (hx : L.degree x = 4) (hy : L.degree y = 4) : ¬ L.Adj x y :=
-  fun hxy => hbad (nearBipartite_of_adjacent_degree_four hV L hL x y hxy hx hy)
 
 theorem nearBipartite_of_outside_edge_cover {V : Type*} [Fintype V]
     (L : SimpleGraph V) (hL : L.CliqueFree 3) (v a b : V)
@@ -2562,7 +2329,6 @@ end DegreeEight
 
 end EightLinkStructureSource
 
-
 section CoreLinkBridgeSource
 
 open Finset SimpleGraph
@@ -2573,7 +2339,7 @@ namespace DegreeEight
 theorem core_link_not_near {n : ℕ} (C : SimpleGraph (Fin n))
     (hbad : ¬ OMA.TriangleEdgeColorable C)
     (hdel : ∀ e ∈ C.edgeSet, OMA.TriangleEdgeColorable (C.deleteEdges {e}))
-    (v : Fin n) (hv : 0 < C.degree v) :
+    (v : Fin n) (hv : 0 < C.degree v := by omega) :
     ¬ NearBipartite (C.induce (C.neighborSet v)) := by
   classical
   intro hnear
@@ -2661,7 +2427,6 @@ end DegreeEight
 
 end CoreLinkBridgeSource
 
-
 section RankEqualitySource
 
 /- The equality case of the existing restricted triangle-rank inequality. -/
@@ -2733,7 +2498,6 @@ end Clique151Rank
 
 end RankEqualitySource
 
-
 section Pair4CertSource
 
 /- Simultaneous extension across two four-vertex boundary parts. -/
@@ -2748,8 +2512,6 @@ def Balanced (p : Fin 4 → Bool) : Prop :=
 def toggleAt (p : Fin 4 → Bool) (leaf : Fin 4) (toggle : Bool) (j : Fin 4) : Bool :=
   if toggle && (j == leaf) then !(p j) else p j
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem boundaryChoice : ∀ (p q : Fin 4 → Bool) (leaf : Fin 4),
     Balanced p → Balanced q →
     ∃ toggle flip : Bool, ∀ j : Fin 4,
@@ -2821,7 +2583,6 @@ theorem extends_pair4 {V W : Type*} [DecidableEq V]
 end Pair4Cert
 
 end Pair4CertSource
-
 
 section Pair4BridgeSource
 
@@ -2943,7 +2704,6 @@ end Pair4Cert
 
 end Pair4BridgeSource
 
-
 section Pair4CoreSource
 
 /- Lift degree-four link profiles to an obstruction in an edge-minimal Ramsey core. -/
@@ -3064,7 +2824,6 @@ end Pair4Cert
 
 end Pair4CoreSource
 
-
 section Pair4ExcludeSource
 
 /- No degree-four link pivot can join two degree-eight core vertices. -/
@@ -3083,8 +2842,8 @@ theorem no_codegree_four_core8 {n : ℕ} (C : SimpleGraph (Fin n)) (hC : C.Cliqu
   have qy : (C.induce (C.neighborSet y)).degree ⟨x,hxy.symm⟩ = 4 :=
     (link_degree_symm C hxy).symm.trans qx
   have common := (link_degree_eq_filter C x ⟨y,hxy⟩).symm.trans qx
-  have notx := core_link_not_near C bad hdel x (by omega)
-  have noty := core_link_not_near C bad hdel y (by omega)
+  have notx := core_link_not_near C bad hdel x
+  have noty := core_link_not_near C bad hdel y
   have px : Pair4Cert.FourProfile (C.induce (C.neighborSet x)) ⟨y,hxy⟩ :=
     degree_four_profile ((C.card_neighborSet_eq_degree x).trans cx) _
       (link_triangle_free hC x) notx _ qx
@@ -3096,7 +2855,6 @@ theorem no_codegree_four_core8 {n : ℕ} (C : SimpleGraph (Fin n)) (hC : C.Cliqu
 end DegreeEight
 
 end Pair4ExcludeSource
-
 
 section CubicWagnerFiniteSource
 
@@ -3158,7 +2916,6 @@ def witness : ℕ → Option (Sum (Fin 8 → Fin 8) (Fin 8 → Bool))
   | 2190 => some (.inl ![0,1,4,7,3,5,6,2])
   | _ => none
 
-
 def validWitness (r s : Fin 6) (m : Fin 64) : Prop :=
   match witness (code r s m) with
   | none => False
@@ -3171,7 +2928,6 @@ instance (r s : Fin 6) (m : Fin 64) : Decidable (validWitness r s m) := by
   unfold validWitness
   split <;> infer_instance
 
-
 private theorem finRangeEight : List.finRange 8 = [0,1,2,3,4,5,6,7] := by decide
 private theorem finRangeSix : List.finRange 6 = [0,1,2,3,4,5] := by decide
 
@@ -3180,7 +2936,6 @@ private theorem toNat_bit (b : Bool) : (if b then (1 : ℕ) else 0) = b.toNat :=
 
 private theorem pair_beq (a b c d : Fin 8) :
     ((a,b) == (c,d)) = ((a == c) && (b == d)) := rfl
-
 
 private theorem degreeAt4 (r s : Fin 6) (m : Fin 64) :
     ((List.finRange 8).filter (adj r s m 4)).length =
@@ -3262,8 +3017,6 @@ private instance (r s : Fin 6) (m : Fin 64) : Decidable (hasCheckedTriangle r s 
   unfold hasCheckedTriangle
   split <;> infer_instance
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 private theorem checkModelCandidates : ∀ (r s : Fin 6) (m : Fin 64),
     variableCubic r s m → validWitness r s m ∨ hasCheckedTriangle r s m := by
   decide +kernel
@@ -3290,14 +3043,9 @@ theorem encode_agrees : ∀ (f : Fin 6 → Bool) (i : Fin 6),
 theorem pair_cover : ∀ d e : Fin 8, 4 ≤ d.val → 4 ≤ e.val → d ≠ e →
     ∃ i : Fin 6, pairTable i = (d,e) ∨ pairTable i = (e,d) := by decide +kernel
 
-theorem pair_outside : ∀ i : Fin 6, 4 ≤ (pairTable i).1.val ∧ 4 ≤ (pairTable i).2.val := by
-  decide +kernel
-
-
 end DegreeEight.CubicWagnerFinite
 
 end CubicWagnerFiniteSource
-
 
 section CubicWagnerSource
 
@@ -3510,11 +3258,9 @@ theorem cubic_eq_wagner {V : Type*} [Fintype V] (hV : Fintype.card V = 8)
     have hxy' : Q.Adj (f.symm x) (f.symm y) := by simpa [Q] using hxy
     exact (hw _ _ ((hm _ _).mp hxy') hsame).elim
 
-
 end DegreeEight
 
 end CubicWagnerSource
-
 
 section DegreeEightMainSource
 
@@ -3571,11 +3317,9 @@ theorem triangleEdgeColorable_of_max_degree_eight {n : ℕ}
     exact ⟨⟨label,adj_iff⟩⟩
   exact hCbad (locallyWagner_triangleEdgeColorable_of_deletions hW hCdel)
 
-
 end DegreeEight
 
 end DegreeEightMainSource
-
 
 theorem OMA.solution : OMA.R_Erdos151_erdos_151_variants_cliqueFree_four_R2_H2_R2_H2_R1_H2_R3.H1 := by
   intro n G hG hdeg

@@ -2,7 +2,6 @@ import OMAReductions.R_oeis_a383578_R1
 import Mathlib
 
 -- Step oeis-a383578.R1.H1: hypothesis H1 of reduction oeis-a383578.R1
--- Credit: @circular-reference-101
 -- H1 := ∀ n : ℕ, 1 ≤ n → n ≤ 200 → smooth (pr n) ((pr n - 1).factorial + 1) = if n = 3 ∨ n = 6 ∨ n = 103 then pr n ^ 2 else pr n
 
 namespace A383578H1
@@ -12,12 +11,11 @@ def isP (p : ℕ) : Prop := 2 ≤ p ∧ ∀ m < 36, 2 ≤ m → m < p → ¬ m �
 
 instance (p : ℕ) : Decidable (isP p) := by unfold isP; infer_instance
 
-theorem isP_iff {p : ℕ} (hp : p < 1296) : isP p ↔ p.Prime := by
+theorem isP_iff {p : ℕ} (hp : p < 1296 := by omega) : isP p ↔ p.Prime := by
   constructor
   · rintro ⟨h2, h⟩
     by_contra hnp
-    have hpos : 0 < p := by omega
-    have hsq := Nat.minFac_sq_le_self hpos hnp
+    have hsq := Nat.minFac_sq_le_self (by omega) hnp
     have hmf : p.minFac < 36 := by
       by_contra hc
       push Not at hc
@@ -36,19 +34,19 @@ theorem count_eq (n : ℕ) (hn : n ≤ 1296) : Nat.count Nat.Prime n = Nat.count
   apply Finset.filter_congr
   intro x hx
   rw [Finset.mem_range] at hx
-  exact (isP_iff (by omega)).symm
+  exact (isP_iff).symm
 
-theorem nthP {k n : ℕ} (hp : n.Prime) (hc : Nat.count isP n = k) (hn : n < 1296) :
+theorem nthP {k n : ℕ} (hc : Nat.count isP n = k := by decide) (hp : n.Prime := by norm_num) (hn : n < 1296 := by norm_num) :
     Nat.nth Nat.Prime k = n := by
   rw [← hc, ← count_eq n (by omega)]
   exact Nat.nth_count hp
 
-theorem pr3 : OMA.S_oeis_a383578.pr 3 = 5 := nthP (by norm_num) (by decide) (by norm_num)
-theorem pr6 : OMA.S_oeis_a383578.pr 6 = 13 := nthP (by norm_num) (by decide) (by norm_num)
+theorem pr3 : OMA.S_oeis_a383578.pr 3 = 5 := nthP
+theorem pr6 : OMA.S_oeis_a383578.pr 6 = 13 := nthP
 theorem pr103 : OMA.S_oeis_a383578.pr 103 = 563 :=
-  nthP (by norm_num) (by decide +kernel) (by norm_num)
+  nthP (by decide +kernel)
 theorem pr200 : OMA.S_oeis_a383578.pr 200 = 1223 :=
-  nthP (by norm_num) (by decide +kernel) (by norm_num)
+  nthP (by decide +kernel)
 
 /-- `n! mod p^3`, computed with small numbers. -/
 def fm (p n : ℕ) : ℕ := Nat.rec (1 % p ^ 3) (fun i acc => acc * (i + 1) % p ^ 3) n
@@ -60,7 +58,7 @@ theorem fm_eq (p n : ℕ) : fm p n = n.factorial % p ^ 3 := by
     show fm p i * (i + 1) % p ^ 3 = _
     rw [ih, Nat.factorial_succ, Nat.mod_mul_mod, mul_comm]
 
-theorem modlink (p e : ℕ) (he : e ≤ 3) :
+theorem modlink (p e : ℕ) (he : e ≤ 3 := by norm_num) :
     (fm p (p - 1) + 1) % p ^ e = ((p - 1).factorial + 1) % p ^ e := by
   have h : p ^ e ∣ p ^ 3 := pow_dvd_pow p he
   rw [fm_eq, Nat.add_mod, Nat.mod_mod_of_dvd _ h, ← Nat.add_mod]
@@ -83,7 +81,7 @@ theorem special (p : ℕ) (h : p = 5 ∨ p = 13 ∨ p = 563) :
     · exact sp5
     · exact sp13
     · exact sp563
-  rw [modlink p 2 (by norm_num), modlink p 3 le_rfl] at key
+  rw [modlink p 2, modlink p 3 le_rfl] at key
   exact ⟨Nat.dvd_of_mod_eq_zero key.1, fun hd => key.2 (Nat.mod_eq_zero_of_dvd hd)⟩
 
 theorem chk1 : ∀ p < 400, ¬ isP p ∨ p = 5 ∨ p = 13 ∨ p = 563 ∨
@@ -94,20 +92,20 @@ theorem chk3 : ∀ p < 424, ¬ isP (p + 800) ∨
     (fm (p + 800) (p + 799) + 1) % (p + 800) ^ 2 ≠ 0 := by decide +kernel
 theorem chk (p : ℕ) (hp : p.Prime) (hle : p ≤ 1223) (hs : ¬ (p = 5 ∨ p = 13 ∨ p = 563)) :
     ¬ p ^ 2 ∣ (p - 1).factorial + 1 := by
-  have hi : isP p := (isP_iff (by omega)).mpr hp
+  have hi : isP p := (isP_iff).mpr hp
   have key : (fm p (p - 1) + 1) % p ^ 2 ≠ 0 := by
     rcases Nat.lt_or_ge p 400 with h | h
     · rcases chk1 p h with h' | h' | h' | h' | h'
       · exact absurd hi h'
-      · exact absurd (Or.inl h') hs
-      · exact absurd (Or.inr (Or.inl h')) hs
-      · exact absurd (Or.inr (Or.inr h')) hs
+      · grind
+      · grind
+      · grind
       · exact h'
     rcases Nat.lt_or_ge p 800 with h2 | h2
     · obtain ⟨q, rfl⟩ : ∃ q, p = q + 400 := ⟨p - 400, by omega⟩
       rcases chk2 q (by omega) with h' | h' | h'
       · exact absurd hi h'
-      · exact absurd (Or.inr (Or.inr h')) hs
+      · grind
       · simpa using h'
     · obtain ⟨q, rfl⟩ : ∃ q, p = q + 800 := ⟨p - 800, by omega⟩
       rcases chk3 q (by omega) with h' | h'
@@ -115,7 +113,7 @@ theorem chk (p : ℕ) (hp : p.Prime) (hle : p ≤ 1223) (hs : ¬ (p = 5 ∨ p = 
       · simpa using h'
   intro hd
   apply key
-  rw [modlink p 2 (by norm_num)]
+  rw [modlink p 2]
   exact Nat.mod_eq_zero_of_dvd hd
 
 end A383578H1
@@ -154,8 +152,7 @@ theorem OMA.solution : OMA.R_oeis_a383578_R1.H1 := by
         have h1 : q ∣ (p - 1).factorial := Nat.dvd_factorial hq.pos hqlt
         have h2 : q ∣ 1 := (Nat.dvd_add_right h1).mp hqd
         exact hq.one_lt.ne' (Nat.dvd_one.mp h2)
-      · rintro rfl
-        exact ⟨⟨hp, hw, hk0⟩, le_rfl⟩
+      · grind
     rw [this, Finset.prod_singleton]
   rw [hsm]
   by_cases hs : n = 3 ∨ n = 6 ∨ n = 103

@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_508039
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 4096 in
+section
 open OMA.S_mo_508039
 
 namespace FiniteExample
@@ -25,8 +29,6 @@ def line (a b : V) : Finset V := {a, b, prod a b}
 def edges : Set (Set V) :=
   {e | ∃ a b, a ≠ b ∧ prod a b ≠ a ∧ prod a b ≠ b ∧ e = (line a b : Set V)}
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 theorem determined : ∀ u v : V, ∀ a ∈ line u v, ∀ b ∈ line u v,
     a ≠ b → line a b = line u v := by decide +kernel
 
@@ -45,12 +47,11 @@ theorem stable {S : Set V} : IsSubspace edges S ↔ ∀ a ∈ S, ∀ b ∈ S, pr
   · intro h a ha b hb
     by_cases hab : a = b
     · subst b
-      have idem : ∀ u : V, prod u u = u := by decide
-      simpa [idem] using ha
+      simpa [show ∀ u : V, prod u u = u by decide] using ha
     · by_cases h₁ : prod a b = a
-      · simpa only [h₁] using ha
+      · grind
       by_cases h₂ : prod a b = b
-      · simpa only [h₂] using hb
+      · grind
       apply h (line a b : Set V) ⟨a,b,hab,h₁,h₂,rfl⟩ a ha b hb hab
       all_goals simp [line]
   · intro h e he a ha b hb hab hae hbe
@@ -100,8 +101,6 @@ def schedule (v : V) : List (V × V) :=
     [(0 : Fin 3),1,2].flatMap fun k =>
       [((a,k),(b,t)), ((a,k),(c,t))])
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 theorem generates : ∀ v : V, fill (insert v (slice (v.2+1))) (schedule v) = Finset.univ := by
   decide +kernel
 
@@ -110,9 +109,7 @@ theorem singleton_complement (v : V) : HasComplement edges {v} := by
   · have h : ∀ v : V, v ∉ slice (v.2+1) := by decide
     simpa using h v
   · intro W hW hv hs
-    have hw : (↑(insert v (slice (v.2+1))) : Set V) ⊆ W := by
-      simpa only [Finset.coe_insert, Set.insert_subset_iff] using
-        And.intro (hv (Set.mem_singleton v)) hs
+    have hw : (↑(insert v (slice (v.2+1))) : Set V) ⊆ W := by grind
     have h := fill_subset hW (schedule v) _ hw
     rw [generates, Finset.coe_univ] at h
     exact Set.eq_univ_of_univ_subset h
@@ -124,8 +121,6 @@ def covers : Finset (Finset (Fin 8)) :=
 theorem covers_valid : ∀ C ∈ covers, 4 ∈ C ∧ C ≠ Finset.univ ∧
     ∀ i ∈ C, ∀ j ∈ C, base i j ∈ C := by decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 theorem covers_all : ∀ M : Finset (Fin 8), 4 ∉ M →
     (∀ i ∈ M, ∀ j ∈ M, base i j ∈ M) → ∃ C ∈ covers, M ⊆ C := by decide +kernel
 

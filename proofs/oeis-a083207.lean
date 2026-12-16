@@ -4,7 +4,6 @@ import Mathlib
 namespace OMA.A083207Proof
 open OMA.S_oeis_a083207
 
-
 open ArithmeticFunction
 open scoped ArithmeticFunction.sigma
 
@@ -18,17 +17,16 @@ lemma zk_nec {n : ℕ} (h : IsZumkeller n) : 2 ∣ σ 1 n ∧ 2 * n ≤ σ 1 n :
   obtain ⟨hn, S, hS, heq⟩ := h
   have hsum : σ 1 n = ∑ d ∈ S, d + ∑ d ∈ n.divisors \ S, d := by
     rw [sigma_one_apply, ← Finset.sum_sdiff hS]; ring
-  have hmem : n ∈ n.divisors := Nat.mem_divisors_self n hn.ne'
   refine ⟨⟨∑ d ∈ S, d, by omega⟩, ?_⟩
   by_cases hnS : n ∈ S
   · have := Finset.single_le_sum (f := fun d => d) (fun _ _ => Nat.zero_le _) hnS
     omega
   · have := Finset.single_le_sum (f := fun d => d) (fun _ _ => Nat.zero_le _)
-      (Finset.mem_sdiff.2 ⟨hmem, hnS⟩)
+      (Finset.mem_sdiff.2 ⟨Nat.mem_divisors_self n hn.ne', hnS⟩)
     omega
 
-lemma zk_of {n : ℕ} (S : Finset ℕ) (hn : 0 < n) (hS : S ⊆ n.divisors)
-    (h : σ 1 n = 2 * ∑ d ∈ S, d) : IsZumkeller n := by
+lemma zk_of {n : ℕ} (S : Finset ℕ)
+    (h : σ 1 n = 2 * ∑ d ∈ S, d) (hn : 0 < n := by norm_num) (hS : S ⊆ n.divisors := by simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff, Nat.mem_divisors]; norm_num) : IsZumkeller n := by
   refine ⟨hn, S, hS, ?_⟩
   have := Finset.sum_sdiff (f := fun d => d) hS
   rw [sigma_one_apply] at h
@@ -70,20 +68,16 @@ lemma t5 : σ 1 392 = 855 := by
   rw [show (392:ℕ) = 2^3 * 7^2 by norm_num]; (repeat rw [sig_mul]); (repeat rw [sig_pp]); all_goals norm_num [Finset.sum_range_succ]
 
 lemma z56 : IsZumkeller 273456 :=
-  zk_of {273456, 91152, 30384, 2532, 81, 1} (by norm_num)
-    (by simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff, Nat.mem_divisors]; norm_num)
+  zk_of {273456, 91152, 30384, 2532, 81, 1}
     (by rw [s56]; rfl)
 lemma z60 : IsZumkeller 273460 :=
-  zk_of {273460, 27346, 13673, 2486, 1243, 121, 55, 11, 5, 2} (by norm_num)
-    (by simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff, Nat.mem_divisors]; norm_num)
+  zk_of {273460, 27346, 13673, 2486, 1243, 121, 55, 11, 5, 2}
     (by rw [s60]; rfl)
 lemma z62 : IsZumkeller 273462 :=
-  zk_of {273462, 45577, 8043, 2681, 1149, 766, 51, 42, 3, 2} (by norm_num)
-    (by simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff, Nat.mem_divisors]; norm_num)
+  zk_of {273462, 45577, 8043, 2681, 1149, 766, 51, 42, 3, 2}
     (by rw [s62]; rfl)
 lemma z68 : IsZumkeller 273468 :=
-  zk_of {273468, 68367, 1753, 156, 39, 1} (by norm_num)
-    (by simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff, Nat.mem_divisors]; norm_num)
+  zk_of {273468, 68367, 1753, 156, 39, 1}
     (by rw [s68]; rfl)
 
 lemma nz4 : ¬ IsZumkeller 343784 := by
@@ -114,10 +108,8 @@ lemma nz4 : ¬ IsZumkeller 343784 := by
 
 noncomputable instance : DecidablePred IsZumkeller := Classical.decPred _
 
-lemma cpos {n : ℕ} (h : IsZumkeller n) : Nat.count IsZumkeller (n + 1) = Nat.count IsZumkeller n + 1 := by
-  rw [Nat.count_succ, if_pos h]
-lemma cneg {n : ℕ} (h : ¬ IsZumkeller n) : Nat.count IsZumkeller (n + 1) = Nat.count IsZumkeller n := by
-  rw [Nat.count_succ, if_neg h, add_zero]
+lemma cpos {n : ℕ} (h : IsZumkeller n) : Nat.count IsZumkeller (n + 1) = Nat.count IsZumkeller n + 1 := by grind
+lemma cneg {n : ℕ} (h : ¬ IsZumkeller n) : Nat.count IsZumkeller (n + 1) = Nat.count IsZumkeller n := by grind
 
 lemma n57 : ¬ IsZumkeller 273457 := not_zk_def (by rw [s57]; norm_num)
 lemma n58 : ¬ IsZumkeller 273458 := not_zk_def (by rw [s58]; norm_num)
@@ -164,9 +156,8 @@ lemma consec_main' : ¬ (∀ i : ℕ, ∃ j, i ≤ j ∧ j < i + 4 ∧
   rw [c60] at e1
   rw [c62] at e2
   rw [c68] at e3
-  have : j = Nat.count IsZumkeller 273456 ∨ j = Nat.count IsZumkeller 273456 + 1 ∨
+  obtain hj | hj | hj | hj : j = Nat.count IsZumkeller 273456 ∨ j = Nat.count IsZumkeller 273456 + 1 ∨
       j = Nat.count IsZumkeller 273456 + 2 ∨ j = Nat.count IsZumkeller 273456 + 3 := by omega
-  rcases this with hj | hj | hj | hj
   · rw [hj, e0, s56] at hz
     norm_num at hz
     exact not_zk_def (by rw [t1]; norm_num) hz

@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a359506
 
 -- Problem: A359506: a(n) is the least integer m such that there exists a strictly increasing integer sequence n = b_1 < b_2 < ... < b_t = m with the property that b_1 XOR b_2 XOR ... XOR b_t = 0.
 -- Upstream: formal-conjectures statements/oeis-a359506.lean:0 (declaration OMA.S_oeis_a359506.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 -- Proof idea: a(0) = 0, and for n >= 1 write n + 1 = 2^v * (2q + 1).
 -- If q = 0 then v = w + 1 and a(n) = n + 2^w + 1 = 3(n+1)/2: the sequence n, 3*2^w - 1, 3*2^w
@@ -44,16 +43,7 @@ theorem fold_acc : ∀ (L : List ℕ) (c : ℕ),
     rw [ih (c ^^^ b), ih b, Nat.xor_assoc]
 
 theorem clos (A B y c : ℕ) (hy : y = 0 ∨ y = A ∨ y = B ∨ y = A ^^^ B) (hc : c = A ∨ c = B) :
-    c ^^^ y = 0 ∨ c ^^^ y = A ∨ c ^^^ y = B ∨ c ^^^ y = A ^^^ B := by
-  rcases hc with hc | hc <;> rcases hy with hy | hy | hy | hy <;> rw [hc, hy]
-  · simp
-  · simp
-  · omega
-  · simp
-  · simp
-  · grind
-  · simp
-  · simp
+    c ^^^ y = 0 ∨ c ^^^ y = A ∨ c ^^^ y = B ∨ c ^^^ y = A ^^^ B := by grind
 
 theorem inv (w A B : ℕ) : ∀ L : List ℕ, (∀ b ∈ L, b / 2 ^ w = A ∨ b / 2 ^ w = B) →
     L.foldl (· ^^^ ·) 0 / 2 ^ w = 0 ∨ L.foldl (· ^^^ ·) 0 / 2 ^ w = A ∨
@@ -74,13 +64,11 @@ theorem le_last (l : List ℕ) (z : ℕ) (hp : l.Pairwise (· < ·)) (hl : l.get
   obtain ⟨ys, rfl⟩ := List.getLast?_eq_some_iff.mp hl
   intro b hb
   rw [List.mem_append, List.mem_singleton] at hb
-  rcases hb with hb | hb
-  · grind
-  · exact Nat.le_of_eq hb
+  rcases hb with hb | hb <;> grind
 
-theorem not_good (n m w A B : ℕ) (h0 : n / 2 ^ w ≠ 0) (hA : n / 2 ^ w ≠ A)
-    (hB : n / 2 ^ w ≠ B) (hAB : n / 2 ^ w ≠ A ^^^ B)
-    (hel : ∀ b, n < b → b ≤ m → b / 2 ^ w = A ∨ b / 2 ^ w = B) :
+theorem not_good (n m w A B : ℕ)
+    (hAB : n / 2 ^ w ≠ A ^^^ B)
+    (hel : ∀ b, n < b → b ≤ m → b / 2 ^ w = A ∨ b / 2 ^ w = B) (h0 : n / 2 ^ w ≠ 0 := by rw [hdiv]; omega) (hA : n / 2 ^ w ≠ A := by rw [hdiv]; omega) (hB : n / 2 ^ w ≠ B := by rw [hdiv]; omega) :
     ¬ OMA.S_oeis_a359506.Good n m := by
   rintro ⟨l, hp, hh, hl, hf⟩
   obtain ⟨L, rfl⟩ := List.head?_eq_some_iff.mp hh
@@ -109,13 +97,6 @@ theorem a_eq (n M : ℕ) (hg : OMA.S_oeis_a359506.Good n M)
   show sInf {m : ℕ | OMA.S_oeis_a359506.Good n m} = M
   omega
 
-theorem pw3 (a b c : ℕ) (h1 : a < b) (h2 : b < c) : [a, b, c].Pairwise (· < ·) := by grind
-
-theorem pw4 (a b c d : ℕ) (h1 : a < b) (h2 : b < c) (h3 : c < d) :
-    [a, b, c, d].Pairwise (· < ·) := by
-  simp
-  omega
-
 theorem a_zero : OMA.S_oeis_a359506.a 0 = 0 := by
   have hg : OMA.S_oeis_a359506.Good 0 0 := by
     refine ⟨[0], by simp, rfl, rfl, ?_⟩
@@ -124,7 +105,7 @@ theorem a_zero : OMA.S_oeis_a359506.a 0 = 0 := by
   show sInf {m : ℕ | OMA.S_oeis_a359506.Good 0 m} = 0
   omega
 
-theorem val (n : ℕ) (hn : 0 < n) :
+theorem val (n : ℕ) (hn : 0 < n := by omega) :
     (∃ w : ℕ, n + 1 = 2 * 2 ^ w ∧ OMA.S_oeis_a359506.a n = n + (2 ^ w + 1)) ∨
     (∃ v q : ℕ, 1 ≤ q ∧ n + 1 = 2 ^ v * (2 * q + 1) ∧
       OMA.S_oeis_a359506.a n = n + (2 ^ (v + 1) + 1)) := by
@@ -153,8 +134,8 @@ theorem val (n : ℕ) (hn : 0 < n) :
             Nat.xor_self]
       · intro k hk
         have hdiv : n / 2 ^ w = 1 := Nat.div_eq_of_lt_le (by omega) (by omega)
-        refine not_good n k w 2 2 (by rw [hdiv]; omega) (by rw [hdiv]; omega)
-          (by rw [hdiv]; omega) (by rw [hdiv, Nat.xor_self]; omega) ?_
+        refine not_good n k w 2 2
+          (by rw [hdiv, Nat.xor_self]; omega) ?_
         intro b hb1 hb2
         have lo : 2 ≤ b / 2 ^ w := by
           rw [Nat.le_div_iff_mul_le hw]
@@ -202,8 +183,8 @@ theorem val (n : ℕ) (hn : 0 < n) :
         rw [pow_one, show (2 * q + 1) % 2 = 1 by omega, show (2 * q + 2) % 2 = 0 by omega,
           Nat.xor_zero] at hm2
         exact hm2
-      refine not_good n k v (2 * q + 1) (2 * q + 2) (by rw [hdiv]; omega)
-        (by rw [hdiv]; omega) (by rw [hdiv]; omega) ?_ ?_
+      refine not_good n k v (2 * q + 1) (2 * q + 2)
+        ?_ ?_
       · omega
       · intro b hb1 hb2
         have r4 : (2 * q + 1) * 2 ^ v = 2 ^ v * (2 * q + 1) := by ring
@@ -217,12 +198,12 @@ theorem val (n : ℕ) (hn : 0 < n) :
         omega
 
 theorem part1 (n : ℕ) (hn : 1 < n) : n + 3 ≤ OMA.S_oeis_a359506.a n := by
-  rcases val n (by omega) with ⟨w, hw, ha⟩ | ⟨v, q, hq, hv, ha⟩
+  rcases val n with ⟨w, hw, ha⟩ | ⟨v, q, hq, hv, ha⟩
   · omega
   · grind
 
 theorem part2 (n : ℕ) (hn : 0 < n) : OMA.S_oeis_a359506.a (4 * n) = 4 * n + 3 := by
-  rcases val (4 * n) (by omega) with ⟨w, hw, ha⟩ | ⟨v, q, hq, hv, ha⟩
+  rcases val (4 * n) with ⟨w, hw, ha⟩ | ⟨v, q, hq, hv, ha⟩
   · omega
   · cases v with
     | zero =>

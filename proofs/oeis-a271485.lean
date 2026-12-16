@@ -80,9 +80,9 @@ theorem pos_L (s : ℕ → ℤ) (hs : ∀ p, s (p + 6) = 2 * s (p + 4) + s (p + 
     exact (key q).1
 
 /-- `pos_L` for a combination `L` of `B`, with the initial checks bundled. -/
-theorem PL (c0 c1 c2 c3 c4 c5 : ℤ) (r : ℕ) (h : (∀ p < r, p % 2 = r % 2 → 0 ≤ L c0 c1 c2 c3 c4 c5 p) ∧
+theorem PL (c0 c1 c2 c3 c4 c5 : ℤ) (r : ℕ) (p : ℕ) (h : (∀ p < r, p % 2 = r % 2 → 0 ≤ L c0 c1 c2 c3 c4 c5 p) ∧
     0 ≤ L c0 c1 c2 c3 c4 c5 r ∧ L c0 c1 c2 c3 c4 c5 r ≤ L c0 c1 c2 c3 c4 c5 (r + 2) ∧
-    L c0 c1 c2 c3 c4 c5 (r + 2) ≤ L c0 c1 c2 c3 c4 c5 (r + 4)) (p : ℕ) (hp : p % 2 = r % 2) :
+    L c0 c1 c2 c3 c4 c5 (r + 2) ≤ L c0 c1 c2 c3 c4 c5 (r + 4) := by decide) (hp : p % 2 = r % 2 := by omega) :
     0 ≤ L c0 c1 c2 c3 c4 c5 p :=
   pos_L _ (L_rec _ _ _ _ _ _) r h.1 h.2.1 h.2.2.1 h.2.2.2 p hp
 
@@ -119,110 +119,110 @@ theorem closeF0 (j p : ℕ) (hj : j < 5) : ∃ k, k < 5 ∧ dom (G0 (psiF j p)) 
   rcases Nat.mod_two_eq_zero_or_one p with hp | hp
   · interval_cases j
     · refine ⟨0, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 1 (-1) 0 0 (-1) 1 0 (by decide) p (by omega);
-        have h := PL 1 (-1) 0 1 (-2) 1 0 (by decide) p (by omega);
-        have h := PL 1 0 (-1) 0 (-1) 1 0 (by decide) p (by omega)] <;>
+        [have h := PL 1 (-1) 0 0 (-1) 1 0 p;
+        have h := PL 1 (-1) 0 1 (-2) 1 0 p;
+        have h := PL 1 0 (-1) 0 (-1) 1 0 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨0, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 1 (-2) (-2) (-2) 0 2 2 (by decide) p (by omega);
-        have h := PL 2 (-3) (-5) (-4) 1 3 6 (by decide) p (by omega);
-        have h := PL 0 (-1) (-2) (-3) 2 1 2 (by decide) p (by omega)] <;>
+        [have h := PL 1 (-2) (-2) (-2) 0 2 2 p;
+        have h := PL 2 (-3) (-5) (-4) 1 3 6 p;
+        have h := PL 0 (-1) (-2) (-3) 2 1 2 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨0, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 2 (-2) (-1) 2 (-5) 3 0 (by decide) p (by omega);
-        have h := PL 0 (-1) 0 2 (-1) 0 0 (by decide) p (by omega);
-        have h := PL 2 (-2) (-1) 2 (-5) 3 0 (by decide) p (by omega)] <;>
+        [have h := PL 2 (-2) (-1) 2 (-5) 3 0 p;
+        have h := PL 0 (-1) 0 2 (-1) 0 0 p;
+        have h := PL 2 (-2) (-1) 2 (-5) 3 0 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨1, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 1 (-1) 1 1 (-1) 0 0 (by decide) p (by omega);
-        have h := PL 0 0 2 0 2 (-2) 0 (by decide) p (by omega);
-        have h := PL 0 (-1) 2 2 1 (-2) 0 (by decide) p (by omega)] <;>
+        [have h := PL 1 (-1) 1 1 (-1) 0 0 p;
+        have h := PL 0 0 2 0 2 (-2) 0 p;
+        have h := PL 0 (-1) 2 2 1 (-2) 0 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨2, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 2 (-1) (-3) 0 (-6) 5 0 (by decide) p (by omega);
-        have h := PL 2 (-1) (-3) 0 (-6) 5 0 (by decide) p (by omega);
-        have h := PL (-3) 3 0 (-3) 6 (-3) 0 (by decide) p (by omega)] <;>
+        [have h := PL 2 (-1) (-3) 0 (-6) 5 0 p;
+        have h := PL 2 (-1) (-3) 0 (-6) 5 0 p;
+        have h := PL (-3) 3 0 (-3) 6 (-3) 0 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
   · interval_cases j
     · refine ⟨0, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 1 (-1) 0 0 (-1) 1 1 (by decide) p (by omega);
-        have h := PL 1 (-1) 0 1 (-2) 1 1 (by decide) p (by omega);
-        have h := PL 1 0 (-1) 0 (-1) 1 1 (by decide) p (by omega)] <;>
+        [have h := PL 1 (-1) 0 0 (-1) 1 1 p;
+        have h := PL 1 (-1) 0 1 (-2) 1 1 p;
+        have h := PL 1 0 (-1) 0 (-1) 1 1 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨0, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 1 (-2) (-2) (-2) 0 2 1 (by decide) p (by omega);
-        have h := PL 2 (-3) (-5) (-4) 1 3 5 (by decide) p (by omega);
-        have h := PL 0 (-1) (-2) (-3) 2 1 1 (by decide) p (by omega)] <;>
+        [have h := PL 1 (-2) (-2) (-2) 0 2 1 p;
+        have h := PL 2 (-3) (-5) (-4) 1 3 5 p;
+        have h := PL 0 (-1) (-2) (-3) 2 1 1 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨0, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 2 (-2) (-1) 2 (-5) 3 1 (by decide) p (by omega);
-        have h := PL 0 (-1) 0 2 (-1) 0 3 (by decide) p (by omega);
-        have h := PL 2 (-2) (-1) 2 (-5) 3 1 (by decide) p (by omega)] <;>
+        [have h := PL 2 (-2) (-1) 2 (-5) 3 1 p;
+        have h := PL 0 (-1) 0 2 (-1) 0 3 p;
+        have h := PL 2 (-2) (-1) 2 (-5) 3 1 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨0, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 0 (-1) 1 (-1) (-1) 1 1 (by decide) p (by omega);
-        have h := PL 0 (-1) 1 (-1) (-1) 1 1 (by decide) p (by omega);
-        have h := PL (-1) 0 2 (-1) 0 0 1 (by decide) p (by omega)] <;>
+        [have h := PL 0 (-1) 1 (-1) (-1) 1 1 p;
+        have h := PL 0 (-1) 1 (-1) (-1) 1 1 p;
+        have h := PL (-1) 0 2 (-1) 0 0 1 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨1, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 1 0 (-2) 1 0 0 1 (by decide) p (by omega);
-        have h := PL 0 1 (-2) 1 3 (-2) 1 (by decide) p (by omega);
-        have h := PL 1 0 (-2) 1 0 0 1 (by decide) p (by omega)] <;>
+        [have h := PL 1 0 (-2) 1 0 0 1 p;
+        have h := PL 0 1 (-2) 1 3 (-2) 1 p;
+        have h := PL 1 0 (-2) 1 0 0 1 p] <;>
       (simp only [L] at h; simp only [psiF, G0, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
 
 theorem closeF1 (j p : ℕ) (hj : j < 5) : ∃ k, k < 5 ∧ dom (G1 (psiF j p)) (psiF k (p + 1)) := by
   rcases Nat.mod_two_eq_zero_or_one p with hp | hp
   · interval_cases j
     · refine ⟨3, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 1 0 0 (-1) (-1) 1 0 (by decide) p (by omega);
-        have h := PL 0 1 0 (-2) 1 0 0 (by decide) p (by omega);
-        have h := PL 0 0 0 0 0 0 0 (by decide) p (by omega)] <;>
+        [have h := PL 1 0 0 (-1) (-1) 1 0 p;
+        have h := PL 0 1 0 (-2) 1 0 0 p;
+        have h := PL 0 0 0 0 0 0 0 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨3, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 2 (-2) (-5) (-6) 2 3 6 (by decide) p (by omega);
-        have h := PL 0 (-1) (-4) (-8) 6 1 6 (by decide) p (by omega);
-        have h := PL 1 (-1) (-3) (-3) 2 1 6 (by decide) p (by omega)] <;>
+        [have h := PL 2 (-2) (-5) (-6) 2 3 6 p;
+        have h := PL 0 (-1) (-4) (-8) 6 1 6 p;
+        have h := PL 1 (-1) (-3) (-3) 2 1 6 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨3, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 0 0 0 0 0 0 0 (by decide) p (by omega);
-        have h := PL (-1) 0 1 (-1) 2 (-1) 0 (by decide) p (by omega);
-        have h := PL (-2) 1 1 (-1) 5 (-3) 0 (by decide) p (by omega)] <;>
+        [have h := PL 0 0 0 0 0 0 0 p;
+        have h := PL (-1) 0 1 (-1) 2 (-1) 0 p;
+        have h := PL (-2) 1 1 (-1) 5 (-3) 0 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨4, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 0 0 0 0 0 0 0 (by decide) p (by omega);
-        have h := PL 0 0 0 0 0 0 0 (by decide) p (by omega);
-        have h := PL 0 0 0 0 0 0 0 (by decide) p (by omega)] <;>
+        [have h := PL 0 0 0 0 0 0 0 p;
+        have h := PL 0 0 0 0 0 0 0 p;
+        have h := PL 0 0 0 0 0 0 0 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨3, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 0 1 (-3) (-2) 1 1 2 (by decide) p (by omega);
-        have h := PL (-1) 2 (-2) (-4) 2 1 0 (by decide) p (by omega);
-        have h := PL 0 0 (-1) 0 1 0 0 (by decide) p (by omega)] <;>
+        [have h := PL 0 1 (-3) (-2) 1 1 2 p;
+        have h := PL (-1) 2 (-2) (-4) 2 1 0 p;
+        have h := PL 0 0 (-1) 0 1 0 0 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
   · interval_cases j
     · refine ⟨2, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 3 (-2) (-1) 1 (-8) 5 1 (by decide) p (by omega);
-        have h := PL 3 (-2) (-1) 1 (-8) 5 1 (by decide) p (by omega);
-        have h := PL (-3) 2 2 (-1) 6 (-4) 1 (by decide) p (by omega)] <;>
+        [have h := PL 3 (-2) (-1) 1 (-8) 5 1 p;
+        have h := PL 3 (-2) (-1) 1 (-8) 5 1 p;
+        have h := PL (-3) 2 2 (-1) 6 (-4) 1 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨2, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 4 (-4) (-6) (-4) (-5) 7 9 (by decide) p (by omega);
-        have h := PL 3 (-4) (-5) (-5) (-3) 6 9 (by decide) p (by omega);
-        have h := PL (-2) 1 (-1) (-4) 8 (-3) 5 (by decide) p (by omega)] <;>
+        [have h := PL 4 (-4) (-6) (-4) (-5) 7 9 p;
+        have h := PL 3 (-4) (-5) (-5) (-3) 6 9 p;
+        have h := PL (-2) 1 (-1) (-4) 8 (-3) 5 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨3, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 0 0 0 0 0 0 1 (by decide) p (by omega);
-        have h := PL (-1) 0 1 (-1) 2 (-1) 1 (by decide) p (by omega);
-        have h := PL (-2) 1 1 (-1) 5 (-3) 1 (by decide) p (by omega)] <;>
+        [have h := PL 0 0 0 0 0 0 1 p;
+        have h := PL (-1) 0 1 (-1) 2 (-1) 1 p;
+        have h := PL (-2) 1 1 (-1) 5 (-3) 1 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨4, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 0 0 0 0 0 0 1 (by decide) p (by omega);
-        have h := PL 0 0 0 0 0 0 1 (by decide) p (by omega);
-        have h := PL 0 0 0 0 0 0 1 (by decide) p (by omega)] <;>
+        [have h := PL 0 0 0 0 0 0 1 p;
+        have h := PL 0 0 0 0 0 0 1 p;
+        have h := PL 0 0 0 0 0 0 1 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
     · refine ⟨2, by norm_num, ?_, ?_, ?_⟩ <;>
-        [have h := PL 2 (-1) (-4) 0 (-6) 5 5 (by decide) p (by omega);
-        have h := PL 2 (-1) (-3) (-1) (-7) 6 1 (by decide) p (by omega);
-        have h := PL (-3) 2 1 (-1) 7 (-4) 1 (by decide) p (by omega)] <;>
+        [have h := PL 2 (-1) (-4) 0 (-6) 5 5 p;
+        have h := PL 2 (-1) (-3) (-1) (-7) 6 1 p;
+        have h := PL (-3) 2 1 (-1) 7 (-4) 1 p] <;>
       (simp only [L] at h; simp only [psiF, G1, add_assoc, Nat.reduceAdd]; linarith [B_rec p, B_rec7 p])
 
 theorem sumF (j p : ℕ) (hj : j < 5) : (psiF j p).1 + (psiF j p).2.1 + (psiF j p).2.2 ≤ B (p + 6) := by
@@ -319,7 +319,7 @@ def Inv (n : ℕ) (t : ℕ × ℕ × ℕ) : Prop :=
 theorem T_one : T 1 = (1, 1, 1) := by
   rw [T, dif_pos (le_refl 1)]
 
-theorem T_step (l : ℕ) (hl : 2 ≤ l) : T l = if l % 2 = 0 then
+theorem T_step (l : ℕ) (hl : 2 ≤ l := by omega) : T l = if l % 2 = 0 then
     ((T (l / 2)).1 + (T (l / 2)).2.2, (T (l / 2)).2.2, (T (l / 2)).2.1) else
     ((T (l / 2)).1, (T (l / 2)).2.1, (T (l / 2)).1 + (T (l / 2)).2.2) := by
   rw [T, dif_neg (by omega)]
@@ -341,7 +341,7 @@ theorem inv_level (n : ℕ) : ∀ l, 2 ^ n ≤ l → l ≤ 2 ^ (n + 1) - 1 → I
     have hp2 : 2 ^ (n + 1 + 1) = 4 * 2 ^ n := by ring
     have hpos : 1 ≤ 2 ^ n := Nat.one_le_two_pow
     obtain ⟨hi1, hi2⟩ := ih (l / 2) (by omega) (by omega)
-    rw [T_step l (by omega)]
+    rw [T_step l]
     split_ifs with hl
     · refine ⟨by simp, fun m j hj => ?_⟩
       obtain ⟨k, hk, hd⟩ := close0 j m hj
@@ -373,9 +373,9 @@ theorem T_idx (s : ℕ) (hs : 1 ≤ s) (k : ℕ) : T (idx s (k + 1)) =
       (T (idx s k)).2.1) := by
   have h1 := idx_ge s hs k
   simp only [idx]
-  rw [T_step _ (by omega), if_pos (by omega)]
+  rw [T_step _, if_pos (by omega)]
   have e1 : (4 * idx s k + 2) / 2 = 2 * idx s k + 1 := by omega
-  rw [e1, T_step _ (by omega), if_neg (by omega)]
+  rw [e1, T_step _, if_neg (by omega)]
   have e2 : (2 * idx s k + 1) / 2 = idx s k := by omega
   rw [e2]
   ext <;> simp <;> ring

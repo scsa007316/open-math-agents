@@ -1,10 +1,12 @@
 import OMAStatements.S_oeis_a294527
+set_option maxHeartbeats 4000000 in
+section
 
 namespace OMA.P294527
 
 open OMA.S_oeis_a294527
 
-lemma L1 (A B A' B' : ℕ) (hA : A' = A + 1) (hB : B' = B) :
+lemma L1 (A B A' B' : ℕ) (hA : A' = A + 1 := by ring) (hB : B' = B := by ring) :
     (Nat.choose A' B' : ℚ) * ((A' : ℚ) - (B' : ℚ)) = (A' : ℚ) * (Nat.choose A B : ℚ) := by
   rw [hA, hB]
   by_cases h : B ≤ A + 1
@@ -17,20 +19,7 @@ lemma L1 (A B A' B' : ℕ) (hA : A' = A + 1) (hB : B' = B) :
   · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]
     simp
 
-lemma L2 (A B A' B' : ℕ) (hA : A' = A) (hB : B' = B + 1) :
-    (Nat.choose A' B' : ℚ) * (B' : ℚ) = (Nat.choose A B : ℚ) * ((A : ℚ) - (B : ℚ)) := by
-  rw [hA, hB]
-  by_cases h : B ≤ A
-  · have h1 := Nat.choose_succ_right_eq A B
-    have q : (Nat.choose A (B + 1) : ℚ) * ((B : ℚ) + 1)
-        = (Nat.choose A B : ℚ) * (((A - B : ℕ)) : ℚ) := by exact_mod_cast h1
-    rw [Nat.cast_sub h] at q
-    push_cast at q ⊢
-    linear_combination q
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]
-    simp
-
-lemma L3 (A B A' B' : ℕ) (hA : A' = A + 1) (hB : B' = B + 1) :
+lemma L3 (A B A' B' : ℕ) (hA : A' = A + 1 := by ring) (hB : B' = B + 1 := by ring) :
     (Nat.choose A' B' : ℚ) * (B' : ℚ) = (A' : ℚ) * (Nat.choose A B : ℚ) := by
   rw [hA, hB]
   have h1 := Nat.add_one_mul_choose_eq A B
@@ -54,22 +43,6 @@ def PE.ev (X Y : ℚ) : PE → ℚ
   | .y => Y
   | .add p q => PE.ev X Y p + PE.ev X Y q
   | .mul p q => PE.ev X Y p * PE.ev X Y q
-
-/-- Substitution of `y + 1` for `y`. -/
-def PE.shift : PE → PE
-  | .c n => .c n
-  | .x => .x
-  | .y => .add .y (.c 1)
-  | .add p q => .add (PE.shift p) (PE.shift q)
-  | .mul p q => .mul (PE.shift p) (PE.shift q)
-
-theorem PE.ev_shift (X Y : ℚ) (p : PE) : PE.ev X (Y + 1) p = PE.ev X Y (PE.shift p) := by
-  induction p with
-  | c n => simp [PE.ev, PE.shift]
-  | x => simp [PE.ev, PE.shift]
-  | y => simp [PE.ev, PE.shift]
-  | add p q hp hq => simp only [PE.ev, PE.shift, hp, hq]
-  | mul p q hp hq => simp only [PE.ev, PE.shift, hp, hq]
 
 theorem PE.ev_y_mul (X : ℚ) (p : PE) : PE.ev X 0 (PE.mul PE.y p) = 0 := by
   simp [PE.ev]
@@ -272,8 +245,6 @@ theorem tele (g g1 : ℕ → ℕ → ℚ) (h : ∀ e k, g1 (e + 1) k = g e (k + 
 
 namespace R1
 
-
-
 /-- The summand, as a rational number. -/
 def T (N k : ℕ) : ℚ :=
   ((k : ℚ) * (1 / ((1 : ℚ) + (N : ℚ)))) * (Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * N + 2) (N + k + 1) : ℚ)
@@ -328,13 +299,9 @@ def tK19 : PE := PE.mul tK17 tK15
 
 def tK20 : PE := PE.mul tK18 tK16
 
-def tK21 : PE := PE.add (PE.c 5) (PE.mul PE.x (PE.c 2))
+def tK23 : PE := PE.mul tK9 tK7
 
-def tK22 : PE := PE.add (PE.add (PE.c 3) (PE.x)) (PE.y)
-
-def tK23 : PE := PE.mul tK21 tK7
-
-def tK24 : PE := PE.mul tK22 tK8
+def tK24 : PE := PE.mul tK14 tK8
 
 def tK25 : PE := PE.add (PE.c 1) (PE.x)
 
@@ -402,14 +369,11 @@ def G1 (m k : ℕ) : ℚ :=
   PE.ev ((m : ℚ) - 1) ((k : ℚ) + 1) tKn / PE.ev ((m : ℚ) - 1) ((k : ℚ) + 1) tDen
     * ((Nat.choose (k + 3) (k + 1) : ℚ) * (Nat.choose (2 * m + 4) (m + k + 3) : ℚ))
 
-lemma ne1 (m : ℕ) : ((1 : ℚ) + (m : ℚ)) ≠ 0 := by
-  positivity
+lemma ne1 (m : ℕ) : ((1 : ℚ) + (m : ℚ)) ≠ 0 := by grind
 
-lemma ne2 (m : ℕ) : ((2 : ℚ) + (m : ℚ)) ≠ 0 := by
-  positivity
+lemma ne2 (m : ℕ) : ((2 : ℚ) + (m : ℚ)) ≠ 0 := by grind
 
-lemma ne3 (m : ℕ) : ((3 : ℚ) + (m : ℚ)) ≠ 0 := by
-  positivity
+lemma ne3 (m : ℕ) : ((3 : ℚ) + (m : ℚ)) ≠ 0 := by grind
 
 lemma ne4 (m k : ℕ) : PE.ev (m : ℚ) (k : ℚ) tDen ≠ 0 := by
   simp only [tDen, PE.ev]
@@ -435,12 +399,11 @@ lemma ne7 (m k : ℕ) : PE.ev (m : ℚ) (k : ℚ) tK44 ≠ 0 := by
   all_goals push_cast
   all_goals positivity
 
-set_option maxHeartbeats 4000000 in
 lemma pt (m k : ℕ) :
     ((-2 : ℚ) * ((4 : ℚ) + (k : ℚ) + (m : ℚ)) * ((9 : ℚ) + ((2 : ℚ) * (k : ℚ)) + ((2 : ℚ) * (m : ℚ))) * ((13 : ℚ) + ((3 : ℚ) * (k : ℚ)) + ((3 : ℚ) * (m : ℚ))) * ((26 : ℚ) + ((3 : ℚ) * (k : ℚ)) + ((3 : ℚ) * (m : ℚ)))) * T (m) k + ((-1 : ℚ) * ((2 : ℚ) + (k : ℚ) + (m : ℚ)) * ((26 : ℚ) + ((3 : ℚ) * (k : ℚ)) + ((3 : ℚ) * (m : ℚ))) * ((360 : ℚ) + ((21 : ℚ) * (k : ℚ) ^ 2) + ((21 : ℚ) * (m : ℚ) ^ 2) + ((175 : ℚ) * (k : ℚ)) + ((175 : ℚ) * (m : ℚ)) + ((42 : ℚ) * (k : ℚ) * (m : ℚ)))) * T (m + 1) k + ((2 : ℚ) * ((3 : ℚ) + (k : ℚ) + (m : ℚ)) * ((6 : ℚ) + (k : ℚ) + (m : ℚ)) * ((10 : ℚ) + ((3 : ℚ) * (k : ℚ)) + ((3 : ℚ) * (m : ℚ))) * ((26 : ℚ) + ((3 : ℚ) * (k : ℚ)) + ((3 : ℚ) * (m : ℚ)))) * T (m + 2) k
       = G1 m k - G m k := by
   have fb0 : (Nat.choose (k + 2) (k) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne = PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (k + 2) (k) : ℚ) := mul_comm _ _
-  have hf1 := L3 (k + 2) (k) (k + 3) (k + 1) (by ring) (by ring)
+  have hf1 := L3 (k + 2) (k) (k + 3) (k + 1)
   push_cast at hf1
   have qf1 : (Nat.choose (k + 3) (k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK1 = PE.ev (m : ℚ) (k : ℚ) tK2 * (Nat.choose (k + 2) (k) : ℚ) := by
     simp only [tK1, tK2, PE.ev]
@@ -450,11 +413,8 @@ lemma pt (m k : ℕ) :
     simp only [tK3, tK4, PE.ev]
     linear_combination (PE.ev (m : ℚ) (k : ℚ) tOne) * qf1 + (PE.ev (m : ℚ) (k : ℚ) tK2) * fb0
   have fb1 : (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne = PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := mul_comm _ _
-  have f2 : (Nat.choose (2 * (m + 2) + 2) ((m + 2) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne = PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := by
-    rw [show 2 * (m + 2) + 2 = 2 * m + 6 from by ring]
-    rw [show (m + 2) + k + 1 = m + k + 3 from by ring]
-    exact fb1
-  have hf3 := L1 (2 * m + 5) (m + k + 3) (2 * m + 6) (m + k + 3) (by ring) (by ring)
+  have f2 : (Nat.choose (2 * (m + 2) + 2) ((m + 2) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne = PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := by grind
+  have hf3 := L1 (2 * m + 5) (m + k + 3) (2 * m + 6) (m + k + 3)
   push_cast at hf3
   have qf3 : (Nat.choose (2 * m + 5) (m + k + 3) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK5 = PE.ev (m : ℚ) (k : ℚ) tK6 * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := by
     simp only [tK5, tK6, PE.ev]
@@ -463,7 +423,7 @@ lemma pt (m k : ℕ) :
   have f3 : (Nat.choose (2 * m + 5) (m + k + 3) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK7 = PE.ev (m : ℚ) (k : ℚ) tK8 * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := by
     simp only [tK7, tK8, PE.ev]
     linear_combination (PE.ev (m : ℚ) (k : ℚ) tOne) * qf3 + (PE.ev (m : ℚ) (k : ℚ) tK6) * fb1
-  have hf4 := L1 (2 * m + 4) (m + k + 3) (2 * m + 5) (m + k + 3) (by ring) (by ring)
+  have hf4 := L1 (2 * m + 4) (m + k + 3) (2 * m + 5) (m + k + 3)
   push_cast at hf4
   have qf4 : (Nat.choose (2 * m + 4) (m + k + 3) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK9 = PE.ev (m : ℚ) (k : ℚ) tK10 * (Nat.choose (2 * m + 5) (m + k + 3) : ℚ) := by
     simp only [tK9, tK10, PE.ev]
@@ -472,7 +432,7 @@ lemma pt (m k : ℕ) :
   have f4 : (Nat.choose (2 * m + 4) (m + k + 3) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK11 = PE.ev (m : ℚ) (k : ℚ) tK12 * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := by
     simp only [tK11, tK12, PE.ev]
     linear_combination (PE.ev (m : ℚ) (k : ℚ) tK7) * qf4 + (PE.ev (m : ℚ) (k : ℚ) tK10) * f3
-  have hf5 := L3 (2 * m + 3) (m + k + 2) (2 * m + 4) (m + k + 3) (by ring) (by ring)
+  have hf5 := L3 (2 * m + 3) (m + k + 2) (2 * m + 4) (m + k + 3)
   push_cast at hf5
   have qf5 : (Nat.choose (2 * m + 3) (m + k + 2) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK13 = PE.ev (m : ℚ) (k : ℚ) tK14 * (Nat.choose (2 * m + 4) (m + k + 3) : ℚ) := by
     simp only [tK13, tK14, PE.ev]
@@ -481,7 +441,7 @@ lemma pt (m k : ℕ) :
   have f5 : (Nat.choose (2 * m + 3) (m + k + 2) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK15 = PE.ev (m : ℚ) (k : ℚ) tK16 * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := by
     simp only [tK15, tK16, PE.ev]
     linear_combination (PE.ev (m : ℚ) (k : ℚ) tK11) * qf5 + (PE.ev (m : ℚ) (k : ℚ) tK14) * f4
-  have hf6 := L3 (2 * m + 2) (m + k + 1) (2 * m + 3) (m + k + 2) (by ring) (by ring)
+  have hf6 := L3 (2 * m + 2) (m + k + 1) (2 * m + 3) (m + k + 2)
   push_cast at hf6
   have qf6 : (Nat.choose (2 * m + 2) (m + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK17 = PE.ev (m : ℚ) (k : ℚ) tK18 * (Nat.choose (2 * m + 3) (m + k + 2) : ℚ) := by
     simp only [tK17, tK18, PE.ev]
@@ -490,15 +450,15 @@ lemma pt (m k : ℕ) :
   have f6 : (Nat.choose (2 * m + 2) (m + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK19 = PE.ev (m : ℚ) (k : ℚ) tK20 * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := by
     simp only [tK19, tK20, PE.ev]
     linear_combination (PE.ev (m : ℚ) (k : ℚ) tK15) * qf6 + (PE.ev (m : ℚ) (k : ℚ) tK18) * f5
-  have hf7 := L3 (2 * (m + 1) + 2) ((m + 1) + k + 1) (2 * m + 5) (m + k + 3) (by ring) (by ring)
+  have hf7 := L3 (2 * (m + 1) + 2) ((m + 1) + k + 1) (2 * m + 5) (m + k + 3)
   push_cast at hf7
-  have qf7 : (Nat.choose (2 * (m + 1) + 2) ((m + 1) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK21 = PE.ev (m : ℚ) (k : ℚ) tK22 * (Nat.choose (2 * m + 5) (m + k + 3) : ℚ) := by
-    simp only [tK21, tK22, PE.ev]
+  have qf7 : (Nat.choose (2 * (m + 1) + 2) ((m + 1) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK9 = PE.ev (m : ℚ) (k : ℚ) tK14 * (Nat.choose (2 * m + 5) (m + k + 3) : ℚ) := by
+    simp only [tK9, tK14, PE.ev]
     push_cast
     linear_combination ((-1 : ℚ)) * hf7
   have f7 : (Nat.choose (2 * (m + 1) + 2) ((m + 1) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK23 = PE.ev (m : ℚ) (k : ℚ) tK24 * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) := by
     simp only [tK23, tK24, PE.ev]
-    linear_combination (PE.ev (m : ℚ) (k : ℚ) tK7) * qf7 + (PE.ev (m : ℚ) (k : ℚ) tK22) * f3
+    linear_combination (PE.ev (m : ℚ) (k : ℚ) tK7) * qf7 + (PE.ev (m : ℚ) (k : ℚ) tK14) * f3
   have hdhF0 : ((1 : ℚ) + (m : ℚ)) ≠ 0 := ne1 m
   have hrhF0 : (1 : ℚ) / ((1 : ℚ) + (m : ℚ)) * ((1 : ℚ) + (m : ℚ)) = 1 := (eq_div_iff hdhF0).mp rfl
   have hphF0 : (1 : ℚ) * ((k : ℚ) * (1 / ((1 : ℚ) + (m : ℚ)))) * PE.ev (m : ℚ) (k : ℚ) tK25 = PE.ev (m : ℚ) (k : ℚ) tK26 := by
@@ -521,24 +481,20 @@ lemma pt (m k : ℕ) :
   have hphG0 : PE.ev (m : ℚ) (k : ℚ) tKn / PE.ev (m : ℚ) (k : ℚ) tDen * PE.ev (m : ℚ) (k : ℚ) tDen = PE.ev (m : ℚ) (k : ℚ) tKn := (eq_div_iff hdhG0).mp rfl
   have hdhG1 : PE.ev (m : ℚ) (k : ℚ) (PE.shift2 tDen) ≠ 0 := ne5 m k
   have hphG1 : PE.ev (m : ℚ) (k : ℚ) (PE.shift2 tKn) / PE.ev (m : ℚ) (k : ℚ) (PE.shift2 tDen) * PE.ev (m : ℚ) (k : ℚ) (PE.shift2 tDen) = PE.ev (m : ℚ) (k : ℚ) (PE.shift2 tKn) := (eq_div_iff hdhG1).mp rfl
-  have hF0u : T (m) k * PE.ev (m : ℚ) (k : ℚ) tK31 = PE.ev (m : ℚ) (k : ℚ) tK32 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
+  have hF0 : T (m) k * PE.ev (m : ℚ) (k : ℚ) tK31 = PE.ev (m : ℚ) (k : ℚ) tK32 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
     simp only [T, tK31, tK32, PE.ev]
     linear_combination ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 2) (m + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne * PE.ev (m : ℚ) (k : ℚ) tK19) * hphF0 + (PE.ev (m : ℚ) (k : ℚ) tK26 * (Nat.choose (2 * m + 2) (m + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK19) * fb0 + (PE.ev (m : ℚ) (k : ℚ) tK26 * PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (k + 2) (k) : ℚ)) * f6
-  have hF0 := hF0u
-  have hF1u : T (m + 1) k * PE.ev (m : ℚ) (k : ℚ) tK33 = PE.ev (m : ℚ) (k : ℚ) tK34 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
+  have hF1 : T (m + 1) k * PE.ev (m : ℚ) (k : ℚ) tK33 = PE.ev (m : ℚ) (k : ℚ) tK34 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
     simp only [T, tK33, tK34, PE.ev]
     push_cast
     linear_combination ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * (m + 1) + 2) ((m + 1) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne * PE.ev (m : ℚ) (k : ℚ) tK23) * hphF1 + (PE.ev (m : ℚ) (k : ℚ) tK28 * (Nat.choose (2 * (m + 1) + 2) ((m + 1) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tK23) * fb0 + (PE.ev (m : ℚ) (k : ℚ) tK28 * PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (k + 2) (k) : ℚ)) * f7
-  have hF1 := hF1u
-  have hF2u : T (m + 2) k * PE.ev (m : ℚ) (k : ℚ) tK35 = PE.ev (m : ℚ) (k : ℚ) tK36 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
+  have hF2 : T (m + 2) k * PE.ev (m : ℚ) (k : ℚ) tK35 = PE.ev (m : ℚ) (k : ℚ) tK36 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
     simp only [T, tK35, tK36, PE.ev]
     push_cast
     linear_combination ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * (m + 2) + 2) ((m + 2) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne * PE.ev (m : ℚ) (k : ℚ) tOne) * hphF2 + (PE.ev (m : ℚ) (k : ℚ) tK30 * (Nat.choose (2 * (m + 2) + 2) ((m + 2) + k + 1) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne) * fb0 + (PE.ev (m : ℚ) (k : ℚ) tK30 * PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (k + 2) (k) : ℚ)) * f2
-  have hF2 := hF2u
-  have hG0u : G m k * PE.ev (m : ℚ) (k : ℚ) tK37 = PE.ev (m : ℚ) (k : ℚ) tK38 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
+  have hG0 : G m k * PE.ev (m : ℚ) (k : ℚ) tK37 = PE.ev (m : ℚ) (k : ℚ) tK38 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
     simp only [G, tK37, tK38, PE.ev]
     linear_combination ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne * PE.ev (m : ℚ) (k : ℚ) tOne) * hphG0 + (PE.ev (m : ℚ) (k : ℚ) tKn * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ) * PE.ev (m : ℚ) (k : ℚ) tOne) * fb0 + (PE.ev (m : ℚ) (k : ℚ) tKn * PE.ev (m : ℚ) (k : ℚ) tOne * (Nat.choose (k + 2) (k) : ℚ)) * fb1
-  have hG0 := hG0u
   have hG1u : G1 m k * PE.ev (m : ℚ) (k : ℚ) tK39 = PE.ev (m : ℚ) (k : ℚ) tK40 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
     simp only [G1, tK39, tK40, PE.ev]
     push_cast
@@ -549,9 +505,7 @@ lemma pt (m k : ℕ) :
   have e2hG1 := PE.eq_of tK40 (PE.mul tK43 tK41) (by decide +kernel) (m : ℚ) (k : ℚ)
   simp only [PE.ev] at e2hG1
   have hghG1 : PE.ev (m : ℚ) (k : ℚ) tK41 ≠ 0 := ne6 m k
-  have hG1 : G1 m k * PE.ev (m : ℚ) (k : ℚ) tK42 = PE.ev (m : ℚ) (k : ℚ) tK43 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by
-    apply mul_right_cancel₀ hghG1
-    linear_combination hG1u - (G1 m k) * e1hG1 + ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) * e2hG1
+  have hG1 : G1 m k * PE.ev (m : ℚ) (k : ℚ) tK42 = PE.ev (m : ℚ) (k : ℚ) tK43 * ((Nat.choose (k + 2) (k) : ℚ) * (Nat.choose (2 * m + 6) (m + k + 3) : ℚ)) := by grind
   have hD : PE.ev (m : ℚ) (k : ℚ) tK44 ≠ 0 := ne7 m k
   have EhF0 := PE.eq_of (PE.mul tK31 tK45) tK44 (by decide +kernel) (m : ℚ) (k : ℚ)
   simp only [PE.ev] at EhF0
@@ -587,22 +541,19 @@ def U (N k : ℕ) : ℚ :=
     / ((N : ℚ) - (k : ℚ) - 2)
 
 lemma UT (e k : ℕ) : U (e + k + 3) k = T e k := by
-  have h2 : (((e + k + 3 : ℕ) : ℚ) - (k : ℚ) - 2) = (e : ℚ) + 1 := by
-    push_cast
-    ring
+  have h2 : (((e + k + 3 : ℕ) : ℚ) - (k : ℚ) - 2) = (e : ℚ) + 1 := by grind
   unfold U T
   rw [h2, show 2 * (e + k + 3) - 2 * k - 4 = 2 * e + 2 from by omega,
     show e + k + 3 - 2 = e + k + 1 from by omega]
   ring
 
-lemma asum (n0 N : ℕ) (h1 : 6 ≤ n0 + 3) (h2 : n0 + 3 ≤ N) (h3 : N ≤ n0 + 3 + 2) :
+lemma asum (n0 N : ℕ) (h1 : 6 ≤ n0 + 3) (h2 : n0 + 3 ≤ N := by omega) (h3 : N ≤ n0 + 3 + 2 := by omega) :
     a (N) = ∑ k ∈ Finset.range (n0 + 1), U N k := by
   unfold a
   rw [if_pos (by omega)]
   show ∑ k ∈ Finset.range ((N - 2) / 2 + 1), U N k = _
   refine Finset.sum_subset (fun x hx => ?_) (fun x hx1 hx2 => ?_)
-  · rw [Finset.mem_range] at hx ⊢
-    omega
+  · grind
   · rw [Finset.mem_range] at hx1 hx2
     have z : (2 * N - 2 * x - 4).choose (N - 2) = 0 := Nat.choose_eq_zero_of_lt (by omega)
     unfold U
@@ -619,12 +570,8 @@ lemma G1z (n0 : ℕ) (h1 : 6 ≤ n0 + 3) : G1 0 n0 = 0 := by
   simp only [Nat.cast_zero, mul_zero, zero_mul]
 
 lemma G1G (e k : ℕ) : G1 (e + 1) k = G e (k + 1) := by
-  have e1 : ((e + 1 : ℕ) : ℚ) - 1 = (e : ℚ) := by
-    push_cast
-    ring
-  have e2 : ((k + 1 : ℕ) : ℚ) = (k : ℚ) + 1 := by
-    push_cast
-    ring
+  have e1 : ((e + 1 : ℕ) : ℚ) - 1 = (e : ℚ) := by grind
+  have e2 : ((k + 1 : ℕ) : ℚ) = (k : ℚ) + 1 := by grind
   unfold G1 G
   rw [e1, e2, show k + 3 = (k + 1) + 2 from by ring, show 2 * (e + 1) + 4 = 2 * e + 6 from by ring, show (e + 1) + k + 3 = e + (k + 1) + 3 from by ring]
 
@@ -645,7 +592,7 @@ lemma recQ (n0 : ℕ) (h0 : 6 ≤ n0 + 3) :
     (fun k hk => ptU n0 k (by rw [Finset.mem_range] at hk; omega))
   rw [tele G G1 G1G, G0, G1z n0 h0] at h
   simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at h
-  rw [asum n0 (n0 + 3) h0 (by omega) (by omega), asum n0 (n0 + 3 + 1) h0 (by omega) (by omega), asum n0 (n0 + 3 + 2) h0 (by omega) (by omega)]
+  rw [asum n0 (n0 + 3) h0, asum n0 (n0 + 3 + 1) h0, asum n0 (n0 + 3 + 2) h0]
   linear_combination h
 
 end R1

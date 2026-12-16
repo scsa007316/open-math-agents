@@ -6,6 +6,8 @@ import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+set_option maxRecDepth 4096 in
+section
 
 /-!
 A separate conjecture in Jianing Song's A394432 concerns powers of two.
@@ -35,7 +37,7 @@ private theorem powers (p e : ℕ) (hp : 1 < p) (hle : p ≤ e^3) :
     apply Nat.lt_pow_of_log_lt hp
     omega
 
-private theorem costly (p e : ℕ) (hp : 1 < p) (hle : p ≤ e^3) (h : ¬enough p e) :
+private theorem costly (p e : ℕ) (hle : p ≤ e^3) (h : ¬enough p e) (hp : 1 < p := by decide) :
     e < p^2 * Nat.gcd (p^(idx p e)) e := by
   obtain ⟨hl, hu⟩ := powers p e hp hle
   let v := p^(idx p e)
@@ -58,8 +60,8 @@ private theorem large {e : ℕ} (he : 225 ≤ e) : enough 3 e ∨ enough 5 e := 
   have big : 5 ≤ e^3 := by calc
     5 ≤ 225^3 := by decide
     _ ≤ e^3 := Nat.pow_le_pow_left he _
-  have h3 := costly 3 e (by decide) (by omega) a
-  have h5 := costly 5 e (by decide) big b
+  have h3 := costly 3 e (by omega) a
+  have h5 := costly 5 e big b
   let g := Nat.gcd (3^(idx 3 e)) e
   let j := Nat.gcd (5^(idx 5 e)) e
   change e < 9*g at h3
@@ -74,9 +76,9 @@ private theorem large {e : ℕ} (he : 225 ≤ e) : enough 3 e ∨ enough 5 e := 
 private def eligible (e r : ℕ) : Prop :=
   0 < r ∧ (2^e).Coprime r ∧ e^2 ≤ orderOf ((2:ZMod r)^e)
 
-private theorem primePower {e p d : ℕ} (he : 1 < e) (hp : 0 < p) (hd : 0 < d)
-    (hc : Nat.Coprime 2 p) (ok : enough p e)
-    (ord : ∀ a : ℕ, orderOf ((2 : ZMod (p^(a+1)))^d) = p^a) :
+private theorem primePower {e p d : ℕ} (hd : 0 < d)
+    (ok : enough p e)
+    (ord : ∀ a : ℕ, orderOf ((2 : ZMod (p^(a+1)))^d) = p^a) (he : 1 < e := by omega) (hp : 0 < p := by decide) (hc : Nat.Coprime 2 p := by decide) :
     ∃ r, eligible e r ∧ r ≤ e^3 := by
   let a := idx p e
   let r := p^(a+1)
@@ -105,36 +107,25 @@ private theorem equal_order {M : Type*} [Monoid M] (x : M) {e : ℕ} (he : 1 < e
     _ = e^2 * e := by rw [← q, h]
     _ = e^3 := by ring
 
-
-private theorem test_order {M : Type*} [Monoid M] (x : M) {d : ℕ} (hd : 0 < d)
-    (full : x^d = 1) (short : ∀ i : Fin d, 0 < i.val → x^i.val ≠ 1) :
+private theorem test_order {M : Type*} [Monoid M] (x : M) {d : ℕ} (hd : 0 < d := by decide)
+    (full : x^d = 1 := by decide +kernel) (short : ∀ i : Fin d, 0 < i.val → x^i.val ≠ 1 := by decide +kernel) :
     orderOf x = d :=
   (orderOf_eq_iff hd).mpr ⟨full, fun m hm hp => short ⟨m,hm⟩ hp⟩
 
-set_option maxRecDepth 4096 in
 private theorem small2 : eligible 2 11 := by
-  have h := test_order ((2 : ZMod 11)^2) (d := 5) (by decide) (by decide +kernel) (by decide +kernel)
-  exact ⟨by decide, by decide, h.ge.trans' (by decide : 2^2 ≤ 5)⟩
+  exact ⟨by decide, by decide, (test_order ((2 : ZMod 11)^2) (d := 5)).ge.trans' (by decide : 2^2 ≤ 5)⟩
 
-set_option maxRecDepth 4096 in
 private theorem small3 : eligible 3 11 := by
-  have h := test_order ((2 : ZMod 11)^3) (d := 10) (by decide) (by decide +kernel) (by decide +kernel)
-  exact ⟨by decide, by decide, h.ge.trans' (by decide : 3^2 ≤ 10)⟩
+  exact ⟨by decide, by decide, (test_order ((2 : ZMod 11)^3) (d := 10)).ge.trans' (by decide : 3^2 ≤ 10)⟩
 
-set_option maxRecDepth 4096 in
 private theorem small4 : eligible 4 47 := by
-  have h := test_order ((2 : ZMod 47)^4) (d := 23) (by decide) (by decide +kernel) (by decide +kernel)
-  exact ⟨by decide, by decide, h.ge.trans' (by decide : 4^2 ≤ 23)⟩
+  exact ⟨by decide, by decide, (test_order ((2 : ZMod 47)^4) (d := 23)).ge.trans' (by decide : 4^2 ≤ 23)⟩
 
-set_option maxRecDepth 4096 in
 private theorem small6 : eligible 6 83 := by
-  have h := test_order ((2 : ZMod 83)^6) (d := 41) (by decide) (by decide +kernel) (by decide +kernel)
-  exact ⟨by decide, by decide, h.ge.trans' (by decide : 6^2 ≤ 41)⟩
+  exact ⟨by decide, by decide, (test_order ((2 : ZMod 83)^6) (d := 41)).ge.trans' (by decide : 6^2 ≤ 41)⟩
 
-set_option maxRecDepth 4096 in
 private theorem small12 : eligible 12 311 := by
-  have h := test_order ((2 : ZMod 311)^12) (d := 155) (by decide) (by decide +kernel) (by decide +kernel)
-  exact ⟨by decide, by decide, h.ge.trans' (by decide : 12^2 ≤ 155)⟩
+  exact ⟨by decide, by decide, (test_order ((2 : ZMod 311)^12) (d := 155)).ge.trans' (by decide : 12^2 ≤ 155)⟩
 
 private theorem small_table : ∀ t : Fin 225, t.val ≤ 1 ∨ t.val = 2 ∨ t.val = 3 ∨
     t.val = 4 ∨ t.val = 6 ∨ t.val = 12 ∨ enough 3 t.val ∨ enough 5 t.val := by
@@ -143,8 +134,8 @@ private theorem small_table : ∀ t : Fin 225, t.val ≤ 1 ∨ t.val = 2 ∨ t.v
 private theorem bounded {e : ℕ} (he : 2 < e) : ∃ r, eligible e r ∧ r ≤ e^3 := by
   have build : enough 3 e ∨ enough 5 e → ∃ r, eligible e r ∧ r ≤ e^3 := by
     rintro (h | h)
-    · exact primePower (by omega) (by decide) (by decide : 0 < 2) (by decide) h base3
-    · exact primePower (by omega) (by decide) (by decide : 0 < 4) (by decide) h base5
+    · exact primePower (by decide : 0 < 2) h base3
+    · exact primePower (by decide : 0 < 4) h base5
   by_cases big : 225 ≤ e
   · exact build (large big)
   obtain h | h | h | h | h | h | h := small_table ⟨e, by omega⟩

@@ -22,28 +22,24 @@ lemma smooth (n : ℤ) : ContDiffOn ℝ ⊤ (fun t : ℝ => t ^ n) (Ioi 0) := by
     exact (contDiff_id.pow (n+1)).contDiffOn.inv (fun t ht => pow_ne_zero _ (ne_of_gt ht))
 
 lemma dF {t : ℝ} (ht : 0 < t) : HasDerivAt F (G t) t := by
-  have h := ((hasDerivAt_zpow 4 t (Or.inl (ne_of_gt ht))).const_mul a).add
-    ((hasDerivAt_zpow (-9) t (Or.inl (ne_of_gt ht))).const_mul b)
-  convert h using 1 <;> first | rfl | (norm_num [G]; ring) | (funext x; rfl)
+  convert ((hasDerivAt_zpow 4 t (Or.inl (ne_of_gt ht))).const_mul a).add
+    ((hasDerivAt_zpow (-9) t (Or.inl (ne_of_gt ht))).const_mul b) using 1 <;> first | rfl | (norm_num [G]; ring) | (funext x; rfl)
 
 lemma dG {t : ℝ} (ht : 0 < t) : HasDerivAt G
     (12 * a * t ^ (2 : ℤ) + 90 * b * t ^ (-11 : ℤ)) t := by
-  have h := ((hasDerivAt_zpow 3 t (Or.inl (ne_of_gt ht))).const_mul (4*a)).sub
-    ((hasDerivAt_zpow (-10) t (Or.inl (ne_of_gt ht))).const_mul (9*b))
-  convert h using 1 <;> first | rfl | (norm_num [G]; ring) | (funext x; rfl)
+  convert ((hasDerivAt_zpow 3 t (Or.inl (ne_of_gt ht))).const_mul (4*a)).sub
+    ((hasDerivAt_zpow (-10) t (Or.inl (ne_of_gt ht))).const_mul (9*b)) using 1 <;> first | rfl | (norm_num [G]; ring) | (funext x; rfl)
 
 lemma dH {t : ℝ} (ht : 0 < t) : HasDerivAt H (F t) t := by
-  have h := ((hasDerivAt_zpow 5 t (Or.inl (ne_of_gt ht))).const_mul (a/5)).sub
-    ((hasDerivAt_zpow (-8) t (Or.inl (ne_of_gt ht))).const_mul (b/8))
-  convert h using 1 <;> first | rfl | (norm_num [F]; ring) | (funext x; rfl)
+  convert ((hasDerivAt_zpow 5 t (Or.inl (ne_of_gt ht))).const_mul (a/5)).sub
+    ((hasDerivAt_zpow (-8) t (Or.inl (ne_of_gt ht))).const_mul (b/8)) using 1 <;> first | rfl | (norm_num [F]; ring) | (funext x; rfl)
 
 lemma ddF {t : ℝ} (ht : 0 < t) : deriv (deriv F) t =
     12 * a * t ^ (2 : ℤ) + 90 * b * t ^ (-11 : ℤ) := by
   have h : deriv F =ᶠ[nhds t] G := by
     filter_upwards [Ioi_mem_nhds ht] with x hx
     exact (dF hx).deriv
-  rw [h.deriv_eq]
-  exact (dG ht).deriv
+  rw [h.deriv_eq, (dG ht).deriv]
 
 lemma lm00 (f : Coeff) : lieMetric f 0 0 = fun t => 2 * deriv f t := by
   funext t
@@ -74,14 +70,6 @@ lemma curv : curvature 1 0 1 0 = fun t => -30 * (t ^ 2)⁻¹ := by
   rw [show christoffel 1 1 0 = fun t => 6 / t from rfl]
   simp [div_eq_mul_inv, deriv_const_mul_field, deriv_inv, ← inv_pow]
   ring
-
-lemma dcurv {t : ℝ} (_ht : 0 < t) : deriv (curvature 1 0 1 0) t =
-    60 * t ^ (-3 : ℤ) := by
-  rw [curv]
-  rw [show (fun t : ℝ => -30 * (t ^ 2)⁻¹) = fun t => -30 * t ^ (-2 : ℤ) by
-    funext x; simp [zpow_neg]]
-  rw [deriv_const_mul_field, deriv_zpow]
-  norm_num; ring
 
 end OMA.P_mo_452784
 

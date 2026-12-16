@@ -80,36 +80,12 @@ noncomputable def q6 (hu : u ∈ s) :
           HEq (q0 P a) (q0 P b) := by cases h; rfl
       exact (same _ _ he).trans (heq_of_eq recove)
 
-
 end ParityBlocks
 
 namespace ParityBlocks
 open Finset
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
-
-/-- The exact finite recurrence, with the same q45-block counting convention as A363435. -/
-theorem q7 {s : Finset α} {u : α} (hu : u ∈ s)
-    (pred : Finset α → Prop) [DecidablePred pred] (k : ℕ) :
-    Nat.card {P : Finpartition s // (P.parts.filter pred).card = k} =
-    ∑ B : q5 s u, ∑ Q : Finpartition (s \ B.val),
-      if (Q.parts.filter pred).card + (if pred B.val then 1 else 0) = k then 1 else 0 := by
-  classical
-  calc
-    _ = ∑ P : Finpartition s, if (P.parts.filter pred).card = k then (1:ℕ) else 0 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.sum_boole]
-      norm_cast
-    _ = ∑ x : (Σ b : q5 s u, Finpartition (s \ b.val)),
-        if (((q6 hu) x).parts.filter pred).card = k then 1 else 0 :=
-      ((q6 hu).sum_comp (fun P => if (P.parts.filter pred).card = k then (1:ℕ) else 0)).symm
-    _ = _ := by
-      rw [Fintype.sum_sigma]
-      apply Finset.sum_congr rfl
-      intro B _
-      apply Finset.sum_congr rfl
-      intro Q _
-      exact congrArg (fun c : ℕ => if c = k then (1:ℕ) else 0)
-        (q4 Q ⟨u,B.property.2⟩ B.property.1 pred)
 
 end ParityBlocks
 
@@ -263,33 +239,7 @@ private theorem q15 (c : α → Prop) (R B : Finset α) {u : α}
     · exact hr _ hR
     · exact (hempty _ (mem_inter.mpr ⟨hx,hB⟩)).elim
 
-/-- The recurrence from differentiating the two-colour exponential generating function
-holds for the partition count as soon as its smaller values agree. -/
-theorem q16 (c : α → Prop) [DecidablePred c] (R B : Finset α) {u : α}
-    (hu : c u) (huR : u ∉ R) (huB : u ∉ B) (hd : Disjoint R B)
-    (hr : ∀ x ∈ R, c x) (hb : ∀ x ∈ B, ¬ c x) (g : ℕ → ℕ → Polynomial ℕ)
-    (smaller : ∀ U : q5 (insert u (R ∪ B)) u,
-      q11 ((R \ U.val) ∪ (B \ U.val)) (q14 c) =
-        g (R \ U.val).card (B \ U.val).card) :
-    q11 (insert u (R ∪ B)) (q14 c) =
-      ∑ i ∈ range (R.card+1), ∑ j ∈ range (B.card+1),
-        ((R.card.choose i : Polynomial ℕ) * (B.card.choose j : Polynomial ℕ)) *
-        ((if j=0 then Polynomial.X else 1) * g (R.card-i) (B.card-j)) := by
-  classical
-  rw [q13 (mem_insert_self u (R ∪ B))]
-  rw [← q10 R B huR huB hd (fun i j =>
-      (if j=0 then Polynomial.X else 1) * g (R.card-i) (B.card-j))]
-  apply Finset.sum_congr rfl
-  intro U _
-  have hset : insert u (R ∪ B) \ U.val = (R \ U.val) ∪ (B \ U.val) := by
-    ext x
-    have this := U.property.2
-    simp only [mem_sdiff,mem_union,mem_insert]
-    grind
-  simp only [q15 c R B hu hr hb U, hset, smaller U, Finset.card_sdiff, Finset.inter_comm U.val]
-
 end ParityBlocks
-
 
 namespace ParitySeries
 open PowerSeries
@@ -339,7 +289,6 @@ theorem q32 (k : ℕ) :
 
 end
 end ParitySeries
-
 
 namespace ParitySeries
 open PowerSeries Finset
@@ -528,11 +477,7 @@ theorem q52 (c : α → Prop) [DecidablePred c] (R B : Finset α) {u : α}
   rw [← q10 R B huR huB hd (fun i j => q45 j k (g (R.card-i) (B.card-j)))]
   apply sum_congr rfl
   intro U _
-  have hset : insert u (R ∪ B) \ U.val = (R \ U.val) ∪ (B \ U.val) := by
-    ext x
-    have := U.property.2
-    simp only [mem_sdiff,mem_union,mem_insert]
-    grind
+  have hset : insert u (R ∪ B) \ U.val = (R \ U.val) ∪ (B \ U.val) := by grind
   simp only [q15 c R B hu hr hb U,hset,q51,smaller U,card_sdiff,inter_comm U.val]
 
 end ParityBlocks
@@ -594,10 +539,7 @@ theorem q54 (s : Finset α) (c : α → Prop) [DecidablePred c] (k : ℕ) :
     by_cases ex : ∃ u ∈ s, c u
     · obtain ⟨u,hu,hd⟩ := ex
       exact step u hu c hd (fun r b l => q38 (q24 l) r b) ih (fun r b _ => q46 k r b)
-    · have empty_red (t : Finset α) (ht : t ⊆ s) : t.filter c = ∅ := by
-        ext x
-        simp only [mem_filter,notMem_empty,iff_false]
-        exact fun ⟨hx,hc⟩ => ex ⟨x,ht hx,hc⟩
+    · have empty_red (t : Finset α) (ht : t ⊆ s) : t.filter c = ∅ := by grind
       rcases s.eq_empty_or_nonempty with rfl|⟨u,hu⟩
       · have h : q11 (∅ : Finset α) (q14 c) = 1 := by
           simp [q11,Finpartition.parts_eq_empty_iff.mpr (rfl : (∅ : Finset α) = ⊥)]
@@ -617,7 +559,6 @@ theorem q54 (s : Finset α) (c : α → Prop) [DecidablePred c] (k : ℕ) :
         simpa [q53,empty_red s (Subset.rfl)] using ans
 
 end ParityBlocks
-
 
 namespace OMA.S_oeis_a363435
 open Finset ParityBlocks
@@ -645,7 +586,6 @@ private theorem q56 (n : ℕ) :
     (fun x => x.val % 2 = 0)
   simp only [q55, card_univ, Fintype.card_fin] at h
   omega
-
 
 open ParityBlocks ParitySeries
 
@@ -962,13 +902,10 @@ theorem q91 (slots total : ℕ) (lo : slots ≤ total) (hi : total ≤ 3 * slots
   let twos := excess % 2
   let ones := slots - threes - twos
   refine ⟨List.replicate ones 1 ++ List.replicate twos 2 ++ List.replicate threes 3, ?_, ?_, ?_⟩
+  · grind
   · simp [ones, twos, threes, excess]
     omega
-  · simp [ones, twos, threes, excess]
-    omega
-  · intro t ht
-    simp only [List.mem_append, List.mem_replicate] at ht
-    rcases ht with (h|h)|h <;> obtain ⟨_, rfl⟩ := h <;> decide
+  · grind
 
 /-- Fill both coordinate deficits by appending exactly the available number of blocks. -/
 theorem q92 (a b x y : ℕ) (hx₀ : a ≤ x) (hx₁ : x ≤ 3*a)
@@ -983,12 +920,7 @@ theorem q92 (a b x y : ℕ) (hx₀ : a ≤ x) (hx₁ : x ≤ 3*a)
   · simp [hp,hq]
   · simpa [List.map_append, List.map_map, Function.comp_def] using sx
   · simpa [List.map_append, List.map_map, Function.comp_def] using sy
-  · intro v hv
-    rcases List.mem_append.mp hv with h|h
-    · obtain ⟨t,ht,rfl⟩ := List.mem_map.mp h
-      exact Or.inl ⟨rfl,hpx t ht⟩
-    · obtain ⟨t,ht,rfl⟩ := List.mem_map.mp h
-      exact Or.inr ⟨rfl,hqy t ht⟩
+  · grind
 
 end ParityBlocks
 
@@ -1248,15 +1180,13 @@ theorem q120 {t : ℝ} (ht : 0 < t) (he : t*Real.exp t=2*(Real.exp t-1)) (q19 : 
     convert h using 1
     · funext i j
       cases q19 <;> simp [q108,kernel,q107,a] <;> ring
-    · norm_num; rw [hc]; ring_nf; simp
+    · grind
   · have h := q104 (q119 q19 (fun i => ((i:ℝ)-1)^2) _ hvar hmass) ((2*a)⁻¹)
     have hc : t*Real.exp t=2*a := he
     convert h using 1
     · funext i j
       cases q19 <;> simp [q110,q108,kernel,q107,a] <;> ring
-    · norm_num
-      field_simp
-      nlinarith only [hc,congrArg (t*·) hc]
+    · grind
 
 end
 end ParityMoment
@@ -1361,10 +1291,7 @@ theorem q125 (S : Finset (ℕ × ℕ)) (A : ℕ × ℕ → ℝ)
   have hex : T.Nonempty := by by_contra! e; simp [e] at hT; norm_num at hT
   obtain ⟨x,hx,hmax⟩ := exists_max_image T A hex
   have hc : T.card ≤ (m+h+1)^2 := by
-    have hs : T ⊆ (range (m+h+1)) ×ˢ (range (m+h+1)) := by
-      intro y hy
-      have hy' : good y := (mem_filter.mp hy).2
-      exact mem_product.mpr ⟨mem_range.mpr (by dsimp [good] at hy'; omega),mem_range.mpr (by dsimp [good] at hy'; omega)⟩
+    have hs : T ⊆ (range (m+h+1)) ×ˢ (range (m+h+1)) := by grind
     simpa [pow_two] using card_le_card hs
   have hsum : ∑ y ∈ T, A y ≤ (T.card:ℝ)*A x := by
     simpa [nsmul_eq_mul] using sum_le_sum (fun y hy => hmax y hy)
@@ -1474,7 +1401,6 @@ theorem q133 : Tendsto (fun n : ℕ => ((n:ℝ)+1)^((n:ℝ)⁻¹)) atTop (𝓝 1
   intro n
   simp [Real.rpow_def_of_pos (by positivity : 0 < (n:ℝ)+1), div_eq_mul_inv]
 
-
 end ParityRadius
 
 namespace ParityRadius
@@ -1487,8 +1413,7 @@ noncomputable def q134 (p : ℝ) (n : ℕ) : ℝ :=
 theorem q135 {p : ℝ} (hp : 0 < p) :
     Tendsto (fun n : ℕ => (q134 p n)^(1/(n:ℝ))) atTop (𝓝 1) := by
   have h := q132.add q132
-  have he : Tendsto (fun n : ℕ => ((q129 n+q129 n:ℕ):ℝ)/(n:ℝ)) atTop (𝓝 0) := by
-    simpa [Nat.cast_add,add_div] using h
+  have he : Tendsto (fun n : ℕ => ((q129 n+q129 n:ℕ):ℝ)/(n:ℝ)) atTop (𝓝 0) := by grind
   have hnum : Tendsto (fun n : ℕ => p^(((q129 n+q129 n:ℕ):ℝ)/(n:ℝ))) atTop (𝓝 1) := by
     simpa [Function.comp_def] using (Real.continuousAt_const_rpow (b:=0) hp.ne').tendsto.comp he
   have htwo : Tendsto (fun n : ℕ => (2:ℝ)^(1/(n:ℝ))) atTop (𝓝 1) := by
@@ -1572,11 +1497,7 @@ theorem q137 : ∃ r w : ℝ, 1 < r ∧ r < 2 ∧ -1 < w ∧ w < 0 ∧
   refine ⟨r,r-2,hr₁,hr₂,by linarith,by linarith,?_,by linarith,?_⟩
   · rw [sub_eq_add_neg,exp_add,← mul_assoc]
     exact congrArg (· * exp (-2)) he
-  · have hn : r-2 ≠ 0 := by linarith
-    have hr₀ : r ≠ 0 := by linarith
-    rw [show 2+(r-2)=r by ring, ←he, mul_div_mul_left _ _ hn]
-    rw [show 2*(exp r-1)=r*exp r by linarith]
-    field_simp [hr₀]
+  · grind
 end ParityBlocks
 
 namespace OMA.S_oeis_a363435

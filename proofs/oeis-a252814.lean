@@ -1,10 +1,10 @@
 import OMAStatements.S_oeis_a252814
+set_option maxHeartbeats 4000000 in
+section
 
 namespace OMA.S_oeis_a252814
 
 open PowerSeries Finset
-
-
 
 /-! ## The arrays y = (city block distance) - x -/
 
@@ -38,8 +38,7 @@ lemma valid_cons {n : ℕ} (x : Fin 2 → Fin 3) (g : Fin (n + 1) → Fin 2 → 
     · have := h 0 1 (by simp)
       simpa using this
     · intro i j hij
-      have := h i.succ j.succ (by simp [hij])
-      simpa using this
+      simpa using h i.succ j.succ (by simp [hij])
   · rintro ⟨hx, h0, hg, hgo⟩
     refine ⟨?_, ?_⟩
     · intro i
@@ -92,8 +91,7 @@ def consEmb (n : ℕ) (r : Fin 2 → Fin 3) :
   toFun g := Fin.cons r g
   inj' g g' h := by
     funext i
-    have := congrFun h i.succ
-    simpa using this
+    simpa using congrFun h i.succ
 
 lemma consEmb_apply (n : ℕ) (r : Fin 2 → Fin 3) (g : Fin (n + 1) → Fin 2 → Fin 3) :
     consEmb n r g = Fin.cons r g := rfl
@@ -125,10 +123,8 @@ lemma W_succ (n : ℕ) (r : Fin 2 → Fin 3) :
       ext g
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
-      · rintro ⟨⟨_, hg⟩, h0⟩
-        exact ⟨hg, h0⟩
-      · rintro ⟨hg, h0⟩
-        exact ⟨⟨⟨hrc, by rw [h0]; exact hrs⟩, hg⟩, h0⟩
+      · grind
+      · grind
     · rw [Finset.card_eq_zero]
       ext g
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
@@ -186,8 +182,8 @@ lemma y_le {R : ℕ} (y : Fin R → Fin 2 → Fin 3) (hy : YCond y) (i : Fin R) 
       intro i hi
       have := ih ⟨t, by omega⟩ rfl
       rcases hv ⟨t, by omega⟩ i (by simp [hi]) j with e | e
-      · rw [e]; simp only at this; omega
-      · simp only at this; omega
+      · grind
+      · grind
   exact key i.val i rfl
 
 /-- x and y = i + j - x determine each other. -/
@@ -207,29 +203,22 @@ lemma card_eq (R : ℕ) : {x : Fin R → Fin 2 → ℕ | Cond x}.ncard =
         have h1 := hle i j
         have h2 := hle i j'
         rcases hh i j j' hj with e | e
-        · right; simp only; omega
-        · left; ext; simp only; omega
+        · grind
+        · grind
       · intro i i' hi j
         have h1 := hle i j
         have h2 := hle i' j
         rcases hv i i' j hi with e | e
-        · right; simp only; omega
-        · left; ext; simp only; omega
-      · intro i j hi hj
-        ext; simp only [Fin.val_zero]; rw [h0 i j hi hj]; omega
-      · funext i j
-        have := hle i j
-        simp only
-        omega
+        · grind
+        · grind
+      · grind
+      · grind
     · rintro ⟨y, hy, rfl⟩
       have hle := y_le y hy
       obtain ⟨⟨hh, hv⟩, h0⟩ := hy
       refine ⟨fun i j hi hj => ?_, fun i j => ?_, ?_, ?_⟩
-      · dsimp only
-        rw [h0 i j hi hj, hi, hj]; rfl
-      · dsimp only
-        have := (y i j).isLt
-        omega
+      · grind
+      · grind
       · intro i j j' hj
         dsimp only
         have h1 := hle i j
@@ -267,13 +256,12 @@ lemma a_eq (n : ℕ) : a (n + 1) = ∑ r : Fin 2 → Fin 3, if r 0 = 0 then W n 
     refine Finset.filter_congr (fun g _ => ?_)
     unfold YCond
     constructor
-    · rintro ⟨⟨hv, _⟩, h0⟩
-      exact ⟨hv, h0⟩
+    · grind
     · rintro ⟨hv, h0⟩
       refine ⟨⟨hv, fun i j hi hj => ?_⟩, h0⟩
       obtain rfl : i = 0 := Fin.ext hi
       obtain rfl : j = 0 := Fin.ext hj
-      rw [h0]; exact hr
+      rwa [h0]
   · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     rintro g - ⟨⟨_, h00⟩, h0⟩
     exact hr (by rw [← h0]; exact h00 0 0 rfl rfl)
@@ -366,7 +354,7 @@ lemma T_eq_Tp (g : (Fin 2 → Fin 3) → ℕ) (r : Fin 2 → Fin 3) : T g r = Tp
       · rw [if_neg h1, if_neg (show ¬ okB r ![x, y] = true by simp [okB, h1])]
     · rw [if_neg h0]
       simp [okB, h0]
-  · rw [if_neg hr, if_neg hr]
+  · grind
 
 /-- W(0) as a function. -/
 def W0f (r : Fin 2 → Fin 3) : ℕ := if hrowB r = true then 1 else 0
@@ -404,7 +392,6 @@ def L4 : List (List ℕ) :=
 /-- W(4) as a table. -/
 def tab4 (r : Fin 2 → Fin 3) : ℕ := (L4.getD (r 0).val []).getD (r 1).val 0
 
-set_option maxHeartbeats 4000000 in
 lemma checks_all :
     (∀ y1 y2 : Fin 3,
     Tp W0f ![y1, y2] = tab1 ![y1, y2]) ∧
@@ -422,17 +409,7 @@ lemma checks_all :
     (∑ x : Fin 3, ∑ y : Fin 3, (if ![x, y] 0 = 0 then tab2 ![x, y] else 0) = 17) ∧
     (∑ x : Fin 3, ∑ y : Fin 3, (if ![x, y] 0 = 0 then tab3 ![x, y] else 0) = 40) ∧
     (∑ x : Fin 3, ∑ y : Fin 3, (if ![x, y] 0 = 0 then tab4 ![x, y] else 0) = 81) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 lemma check1 : ∀ y1 y2 : Fin 3,
     Tp W0f ![y1, y2] = tab1 ![y1, y2] := checks_all.1
@@ -506,7 +483,7 @@ lemma W_rec (n : ℕ) : ∀ r : Fin 2 → Fin 3, W (n + 5) r + 10 * W (n + 3) r 
       split_ifs
       · exact ih _
       · simp
-    · rw [if_neg h, if_neg h, if_neg h, if_neg h, if_neg h, if_neg h] <;> simp
+    · grind
 
 lemma a_rec (n : ℕ) : a (n + 6) + 10 * a (n + 4) + 5 * a (n + 2) = 5 * a (n + 5) + 10 * a (n + 3) + a (n + 1) := by
   rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
@@ -617,13 +594,6 @@ theorem conjecture :
     ∀ n : ℕ, 5 < n → (a n : ℤ) =
       5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) :=
   ⟨gf, rec_int⟩
-
-/-- Controls: the entry's terms a(1..10). -/
-theorem controls : a 1 = 2 ∧ a 2 = 6 ∧ a 3 = 17 ∧ a 4 = 40 ∧ a 5 = 81 ∧ a 6 = 147 ∧ a 7 = 246 ∧ a 8 = 387 ∧ a 9 = 580 ∧ a 10 = 836 := by
-  have h1 := a_1; have h2 := a_2; have h3 := a_3; have h4 := a_4; have h5 := a_5
-  have r0 := a_rec 0; have r1 := a_rec 1; have r2 := a_rec 2; have r3 := a_rec 3; have r4 := a_rec 4
-  norm_num at r0 r1 r2 r3 r4
-  omega
 
 end OMA.S_oeis_a252814
 

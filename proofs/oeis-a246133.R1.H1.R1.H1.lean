@@ -1,9 +1,9 @@
 import OMAReductions.R_oeis_a246133_R1_H1_R1
+open OMA.R_oeis_a246133_R1 (prod_one_sub_of_sq_zero)
 
 /-!
 # Jacobsthal's congruence for central binomial coefficients
 
-Step oeis-a246133.R1.H1.R1.H1. Credit: @Pampasgras
 
 For a prime `p ≥ 5`: `C(2 p^(j+1) c, p^(j+1) c) ≡ C(2 p^j c, p^j c)` modulo `p ^ (3 (j + 1))`.
 
@@ -34,17 +34,6 @@ theorem mem_S {p N x : ℕ} : x ∈ S p N ↔ x < N ∧ ¬ p ∣ x := by
 theorem pos_of_mem_S {p N x : ℕ} (hx : x ∈ S p N) : 0 < x :=
   Nat.pos_of_ne_zero (by rintro rfl; exact (mem_S.1 hx).2 (dvd_zero p))
 
-/-- First-order expansion of a product when `ε * ε = 0`. -/
-theorem prod_one_sub_of_sq_zero {R ι : Type*} [CommRing R] (ε : R) (h : ε * ε = 0)
-    (s : Finset ι) (b : ι → R) :
-    ∏ k ∈ s, (1 - ε * b k) = 1 - ε * ∑ k ∈ s, b k := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, ih]
-    linear_combination (b a * ∑ k ∈ s, b k) * h
-
 /-! ## Part 1: an exact identity -/
 
 /-- One block of `q + 1` consecutive integers. -/
@@ -74,7 +63,6 @@ theorem factorial_mul (p m : ℕ) (hp : 0 < p) :
   induction m with
   | zero => simp [S]
   | succ m ih =>
-    have hb := block q m
     have hf : ((q + 1) * (m + 1)).factorial =
         ((q + 1) * m).factorial * ∏ r ∈ range (q + 1), ((q + 1) * m + 1 + r) := by
       rw [← Nat.ascFactorial_eq_prod_range, Nat.factorial_mul_ascFactorial]
@@ -85,7 +73,7 @@ theorem factorial_mul (p m : ℕ) (hp : 0 < p) :
             (if ¬ (q + 1) ∣ (q + 1) * m + r then (q + 1) * m + r else 1) := by
       rw [S, S, Finset.prod_filter, Finset.prod_filter,
         show (q + 1) * (m + 1) = (q + 1) * m + (q + 1) by ring, Finset.prod_range_add]
-    rw [hf, hS, ih, ← hb, Nat.factorial_succ, pow_succ]
+    rw [hf, hS, ih, ← block q m, Nat.factorial_succ, pow_succ]
     ring
 
 theorem prod_S_double (p N : ℕ) (hpN : p ∣ N) :
@@ -101,7 +89,6 @@ to `p`. -/
 theorem cb_mul_prod (p m : ℕ) (hp : 0 < p) :
     Nat.centralBinom (p * m) * ∏ x ∈ S p (p * m), x =
       Nat.centralBinom m * ∏ x ∈ S p (p * m), (p * m + x) := by
-  have hF : 0 < ∏ x ∈ S p (p * m), x := Finset.prod_pos (fun x hx => pos_of_mem_S hx)
   have h1 := factorial_mul p m hp
   have h2 := factorial_mul p (m + m) hp
   rw [mul_add, prod_S_double p (p * m) (dvd_mul_right p m)] at h2
@@ -114,7 +101,7 @@ theorem cb_mul_prod (p m : ℕ) (hp : 0 < p) :
     exact Nat.add_choose_mul_factorial_mul_factorial _ _
   rw [h1, h2, pow_add, ← h4] at h3
   have hpos : 0 < p ^ m * p ^ m * m.factorial * m.factorial * ∏ x ∈ S p (p * m), x :=
-    Nat.mul_pos (by positivity) hF
+    Nat.mul_pos (by positivity) (Finset.prod_pos (fun x hx => pos_of_mem_S hx))
   apply Nat.eq_of_mul_eq_mul_left hpos
   calc p ^ m * p ^ m * m.factorial * m.factorial * (∏ x ∈ S p (p * m), x) *
         (Nat.centralBinom (p * m) * ∏ x ∈ S p (p * m), x)
@@ -130,10 +117,10 @@ theorem cb_mul_prod (p m : ℕ) (hp : 0 < p) :
 theorem sum_range_cast (M : ℕ) [NeZero M] (f : ZMod M → ZMod M) :
     ∑ x ∈ range M, f (x : ZMod M) = ∑ y : ZMod M, f y := by
   refine Finset.sum_nbij' (fun k => (k : ZMod M)) (fun x => x.val) ?_ ?_ ?_ ?_ ?_
-  · intro k _; exact Finset.mem_univ _
-  · intro x _; exact Finset.mem_range.2 (ZMod.val_lt x)
+  · grind
+  · grind
   · intro k hk; exact ZMod.val_natCast_of_lt (Finset.mem_range.1 hk)
-  · intro x _; exact ZMod.natCast_zmod_val x
+  · simp_all
   · intro k _; rfl
 
 /-- Doubling permutes `ZMod M`, and `2 ^ E = 1 / 4`, so `3 * ∑ y ^ E = 0`. -/
@@ -152,9 +139,7 @@ theorem sum_univ_pow_eq_zero (M E : ℕ) [NeZero M] (hc2 : Nat.Coprime 2 M)
     push_cast at h'
     rw [← h']
     ring
-  have h3 : ((3 : ℕ) : ZMod M) * ∑ y : ZMod M, y ^ E = ((3 : ℕ) : ZMod M) * 0 := by
-    push_cast
-    linear_combination (-4) * h1 + (∑ y : ZMod M, y ^ E) * h2
+  have h3 : ((3 : ℕ) : ZMod M) * ∑ y : ZMod M, y ^ E = ((3 : ℕ) : ZMod M) * 0 := by grind
   exact ((ZMod.isUnit_iff_coprime 3 _).2 hc3).mul_left_cancel h3
 
 theorem sum_range_mul_pow_eq_zero (M c E : ℕ)
@@ -244,9 +229,7 @@ theorem sq_prod_shift (p M c E t : ℕ) (hpM : p ∣ M)
     have := ZMod.natCast_self (M ^ 3)
     push_cast at this
     exact this
-  have hN3 : ((M * c : ℕ) : ZMod (M ^ 3)) ^ 3 = 0 := by
-    push_cast
-    rw [mul_pow, hM3, zero_mul]
+  have hN3 : ((M * c : ℕ) : ZMod (M ^ 3)) ^ 3 = 0 := by grind
   have hterm : ∀ x ∈ S p (M * c),
       ((M * c + x : ℕ) : ZMod (M ^ 3)) * ((M * c + (M * c - x) : ℕ) : ZMod (M ^ 3)) =
       ((x : ℕ) : ZMod (M ^ 3)) * ((M * c - x : ℕ) : ZMod (M ^ 3)) *
@@ -311,10 +294,7 @@ theorem jacobsthal_centralBinom (p j c : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) :
     rw [← ZMod.natCast_eq_zero_iff]
     have hN0 : ((p ^ (j + 1) * c : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).2 hpN
     have hQF : ((∏ x ∈ S p (p ^ (j + 1) * c), (p ^ (j + 1) * c + x) : ℕ) : ZMod p) =
-        ((∏ x ∈ S p (p ^ (j + 1) * c), x : ℕ) : ZMod p) := by
-      rw [Nat.cast_prod, Nat.cast_prod]
-      refine Finset.prod_congr rfl (fun x _ => ?_)
-      rw [Nat.cast_add, hN0, zero_add]
+        ((∏ x ∈ S p (p ^ (j + 1) * c), x : ℕ) : ZMod p) := by simp_all
     rw [Nat.cast_add, hQF, ← two_mul]
     refine mul_ne_zero ?_ ?_
     · intro h2

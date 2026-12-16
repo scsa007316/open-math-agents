@@ -1,13 +1,11 @@
 import OMAReductions.R_oeis_a178790_R1
 
 -- Step oeis-a178790.R1.H1: p^2 divides the sum of the first p Apery numbers for primes p = 5, 7 (mod 8).
--- Credit: @MK-Henry
 -- Route: transfer S(p) = sum_(k <= h) C(2k,k)^2 C(p+2k,4k+1) mod p^2 (binomial reflection), termwise
 -- C(2k,k)^2 C(p+2k,4k+1) = p U_k mod p^2, Bailey's product formula, truncation at X = 1/2 (4X(1-X) = 1),
 -- factorisation mod p by a terminating Euler transformation, and P(1/2) = [x^n](1+x^2)^n / C(2n,n) = 0 for odd n.
 -- The reflection and convolution lemmas (a178t_choose_reflect, a178t_choose_square_sum, a178t_convolution,
 -- a178t_choose_mul_factorial_prod) are adapted from proofs/oeis-a179536.R1.H1.lean (1-13rm0d), which adapts
--- proofs/OeisA179524.conjecture1.lean (@neutroxium, PR 21112) and @Chihiro-g (PR 28340), Apache-2.0.
 -- The lemmas t3nm_*, t3ba_*, t3ch_*, t3es_euler and the template of a178f_factor are copied from our
 -- reductions/oeis-a179536.R1.lean (part 3).
 section
@@ -32,12 +30,7 @@ lemma a178t_convolution (m k N : ℕ) :
       rw [sum_range_succ]
       have eq (i : ℕ) (hi : i ∈ range (N + 1)) :
           (N + 1 - i + (k + 1)).choose (k + 1) =
-            (N - i + (k + 1)).choose (k + 1) + (N + 1 - i + k).choose k := by
-        rw [show N + 1 - i + (k + 1) = (N + 1 - i + k) + 1 by omega,
-          Nat.choose_succ_succ', add_comm]
-        congr 2
-        simp only [mem_range] at hi
-        omega
+            (N - i + (k + 1)).choose (k + 1) + (N + 1 - i + k).choose k := by grind
       rw [sum_congr rfl (show ∀ i ∈ range (N + 1),
           (i + m).choose m * (N + 1 - i + (k + 1)).choose (k + 1) =
             (i + m).choose m * (N - i + (k + 1)).choose (k + 1) +
@@ -83,10 +76,8 @@ lemma a178t_choose_square_sum (p m : ℕ) (hp : p.Prime) (hp2 : 2 < p) (hm : m <
     (∑ n ∈ range p, (n.choose m : ZMod (p ^ 2)) ^ 2) = ((p + m).choose (2 * m + 1) : ℕ) := by
   obtain ⟨b, hb⟩ : ∃ b : ℕ → ZMod (p ^ 2), ∀ n, b n = (n.choose m : ZMod (p ^ 2)) := ⟨_, fun _ => rfl⟩
   obtain ⟨r, hrr⟩ : ∃ r : ℕ → ℕ, ∀ n, r n = p + m - 1 - n := ⟨_, fun _ => rfl⟩
-  have hr : ∀ n ∈ Ico m p, r n ∈ Ico m p := by
-    intro n hn; simp only [mem_Ico, hrr] at *; omega
-  have hr2 : ∀ n ∈ Ico m p, r (r n) = n := by
-    intro n hn; simp only [mem_Ico, hrr] at *; omega
+  have hr : ∀ n ∈ Ico m p, r n ∈ Ico m p := by grind
+  have hr2 : ∀ n ∈ Ico m p, r (r n) = n := by grind
   have hsq (n : ℕ) (hn : n ∈ Ico m p) : (b n - b (r n)) ^ 2 = 0 := by
     have h := a178t_choose_reflect p m n hp hm hn he
     have hdvd : (p : ℤ) ∣ (n.choose m : ℤ) - ((r n).choose m : ℤ) := by
@@ -105,7 +96,7 @@ lemma a178t_choose_square_sum (p m : ℕ) (hp : p.Prime) (hp2 : 2 < p) (hm : m <
   have hbs : (∑ n ∈ range p, b n ^ 2) = ∑ n ∈ Ico m p, b n ^ 2 := by
     symm
     apply sum_subset
-    · intro n hn; exact mem_range.mpr (mem_Ico.mp hn).2
+    · grind
     · intro n hn hnm
       have h : n < m := by simpa [mem_Ico, mem_range.mp hn] using hnm
       simp [hb, Nat.choose_eq_zero_of_lt h]
@@ -113,8 +104,7 @@ lemma a178t_choose_square_sum (p m : ℕ) (hp : p.Prime) (hp2 : 2 < p) (hm : m <
     rw [sum_Ico_eq_sum_range]
     have hlen : p - m = (p - m - 1) + 1 := by omega
     rw [hlen]
-    have eq (i : ℕ) (hi : i ∈ range (p - m - 1 + 1)) : r (m + i) = (p - m - 1) - i + m := by
-      simp only [hrr, mem_range] at *; omega
+    have eq (i : ℕ) (hi : i ∈ range (p - m - 1 + 1)) : r (m + i) = (p - m - 1) - i + m := by grind
     rw [sum_congr rfl (fun i hi => show b (m + i) * b (r (m + i)) =
       ((m + i).choose m * (p - m - 1 - i + m).choose m : ℕ) by simp [hb, eq i hi]), ← Nat.cast_sum]
     rw [show (∑ x ∈ range (p - m - 1 + 1), (m + x).choose m *
@@ -138,8 +128,7 @@ lemma a178t_choose_collapse (k j : ℕ) :
     rw [show k + j - j = k by omega, show 2 * j - j = j by omega] at hx
     rw [mul_comm ((2 * j).choose j), hx]
     ring
-  · rw [Nat.choose_eq_zero_of_lt hjk, Nat.choose_eq_zero_of_lt (by omega : k + j < 2 * j)]
-    simp
+  · grind
 lemma a178t_apery_eq (p k : ℕ) (hk : k < p) :
     ∑ j ∈ range (k + 1), (k.choose j) ^ 2 * ((k + j).choose j) ^ 2 =
       ∑ j ∈ range p, ((2 * j).choose j) ^ 2 * ((k + j).choose (2 * j)) ^ 2 := by
@@ -207,31 +196,6 @@ theorem a178t_transfer_int (p h : ℕ) (hp : p.Prime) (hh : p = 2 * h + 1) :
       ((∑ k ∈ range (h + 1), ((2 * k).choose k) ^ 2 * (p + 2 * k).choose (4 * k + 1) : ℕ) : ℤ)) (p ^ 2)).mp
   push_cast at h2
   exact_mod_cast h2 (by rw [sub_eq_zero]; exact_mod_cast h1)
-lemma a178t_reflect_sum (p h : ℕ) (hh : p = 2 * h + 1) :
-    ∑ k ∈ range (h + 1), ((2 * k).choose k) ^ 2 * (p + 2 * k).choose (4 * k + 1) =
-      ∑ j ∈ range (h + 1), ((2 * (h - j)).choose (h - j)) ^ 2 * (p + 2 * (h - j)).choose (2 * j) := by
-  rw [← sum_range_reflect]
-  apply sum_congr rfl
-  intro j hj
-  have hj' := mem_range.mp hj
-  rw [show h + 1 - 1 - j = h - j by omega]
-  congr 1
-  rw [← Nat.choose_symm (by omega : 4 * (h - j) + 1 ≤ p + 2 * (h - j))]
-  congr 1
-  omega
-theorem a178t_transfer_atCoeff_int (p h : ℕ) (hp : p.Prime) (hh : p = 2 * h + 1) :
-    (p : ℤ) ^ 2 ∣ ((∑ k ∈ range p, ∑ j ∈ range (k + 1), (k.choose j) ^ 2 * ((k + j).choose j) ^ 2 : ℕ) : ℤ) -
-      ((∑ j ∈ range (h + 1), ((2 * (h - j)).choose (h - j)) ^ 2 * (p + 2 * (h - j)).choose (2 * j) : ℕ) : ℤ) := by
-  rw [← a178t_reflect_sum p h hh]
-  exact a178t_transfer_int p h hp hh
-theorem a178t_transfer_atCoeff_zmod (p h : ℕ) (hp : p.Prime) (hh : p = 2 * h + 1) :
-    (∑ k ∈ range p, ((∑ j ∈ range (k + 1), (k.choose j) ^ 2 * ((k + j).choose j) ^ 2 : ℕ) : ZMod (p ^ 2))) =
-      ∑ j ∈ range (h + 1), (((2 * (h - j)).choose (h - j) : ZMod (p ^ 2))) ^ 2 *
-        (((p + 2 * (h - j)).choose (2 * j) : ℕ) : ZMod (p ^ 2)) := by
-  have h1 := a178t_transfer_zmod p h hp hh
-  rw [a178t_reflect_sum p h hh] at h1
-  push_cast at h1 ⊢
-  exact h1
 end OMA.A178
 end
 section
@@ -242,7 +206,7 @@ lemma t3nm_q (p : ℕ) [Fact p.Prime] :
   have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
   have hp0 : (0 : ℝ) < p := by linarith
   exact ⟨inv_pos.mpr hp0, inv_lt_one_of_one_lt₀ hp, inv_mul_cancel₀ hp0.ne'⟩
-lemma t3nm_unitN (p : ℕ) [Fact p.Prime] (n c : ℕ) (h1 : c * p < n) (h2 : n < c * p + p) :
+lemma t3nm_unitN (p : ℕ) [Fact p.Prime] (n c : ℕ) (h1 : c * p < n := by omega) (h2 : n < c * p + p := by omega) :
     ‖(n : ℚ_[p])‖ = 1 := by
   rw [Padic.norm_natCast_eq_one_iff, Nat.Prime.coprime_iff_not_dvd (Fact.out : p.Prime)]
   rintro ⟨k, rfl⟩
@@ -251,7 +215,7 @@ lemma t3nm_unitN (p : ℕ) [Fact p.Prime] (n c : ℕ) (h1 : c * p < n) (h2 : n <
     Nat.lt_of_mul_lt_mul_right (a := p) (by rw [add_mul, one_mul, mul_comm k p]; exact h2)
   omega
 lemma t3nm_n3p (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) : ‖((3 * p : ℕ) : ℚ_[p])‖ = (p : ℝ)⁻¹ := by
-  rw [Nat.cast_mul, norm_mul, Padic.norm_p, t3nm_unitN p 3 0 (by omega) (by omega), one_mul]
+  rw [Nat.cast_mul, norm_mul, Padic.norm_p, t3nm_unitN p 3 0, one_mul]
 lemma t3nm_zdvd (p : ℕ) [Fact p.Prime] (z : ℤ) (n : ℕ) (h : (p : ℤ) ^ n ∣ z) :
     ‖(z : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ ^ n := by
   have h1 := (Padic.norm_int_le_pow_iff_dvd z n).mpr h
@@ -268,17 +232,14 @@ lemma t3nm_Ubd (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     (∀ j, m < j → j < p → ‖U j‖ ≤ (if 4 * j + 3 ≤ 3 * p then (p : ℝ)⁻¹ ^ 2 else (p : ℝ)⁻¹)) := by
   obtain ⟨hq0, hq1, hqp⟩ := t3nm_q p
   have hU' : ∀ j : ℕ, U (j + 1) * (((j + 1 : ℕ) : ℚ_[p]) * ((4 * j + 3 : ℕ) : ℚ_[p]) *
-      ((4 * j + 5 : ℕ) : ℚ_[p])) = U j * (((2 : ℕ) : ℚ_[p]) * ((2 * j + 1 : ℕ) : ℚ_[p]) ^ 3) := by
-    intro j
-    push_cast
-    linear_combination hU j
+      ((4 * j + 5 : ℕ) : ℚ_[p])) = U j * (((2 : ℕ) : ℚ_[p]) * ((2 * j + 1 : ℕ) : ℚ_[p]) ^ 3) := by grind
   have hn : ∀ j : ℕ, ‖U (j + 1)‖ * (‖((j + 1 : ℕ) : ℚ_[p])‖ * ‖((4 * j + 3 : ℕ) : ℚ_[p])‖ *
       ‖((4 * j + 5 : ℕ) : ℚ_[p])‖) = ‖U j‖ * (‖((2 : ℕ) : ℚ_[p])‖ * ‖((2 * j + 1 : ℕ) : ℚ_[p])‖ ^ 3) := by
     intro j
     have h := congrArg norm (hU' j)
     simp only [norm_mul, norm_pow] at h
     exact h
-  have h2 : ‖((2 : ℕ) : ℚ_[p])‖ = 1 := t3nm_unitN p 2 0 (by omega) (by omega)
+  have h2 : ‖((2 : ℕ) : ℚ_[p])‖ = 1 := t3nm_unitN p 2 0
   have U1 : ∀ j, 2 * j < m → ‖U j‖ ≤ 1 := by
     intro j
     induction j with
@@ -286,9 +247,9 @@ lemma t3nm_Ubd (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     | succ j ih =>
       intro hj
       have h := hn j
-      rw [t3nm_unitN p (j + 1) 0 (by omega) (by omega), t3nm_unitN p (4 * j + 3) 0 (by omega) (by omega),
-        t3nm_unitN p (4 * j + 5) 0 (by omega) (by omega), h2,
-        t3nm_unitN p (2 * j + 1) 0 (by omega) (by omega)] at h
+      rw [t3nm_unitN p (j + 1) 0, t3nm_unitN p (4 * j + 3) 0,
+        t3nm_unitN p (4 * j + 5) 0, h2,
+        t3nm_unitN p (2 * j + 1) 0] at h
       simp only [one_mul, mul_one, one_pow] at h
       rw [h]
       exact ih (by omega)
@@ -303,22 +264,22 @@ lemma t3nm_Ubd (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
       have h := hn j
       by_cases hB : 2 * j < m
       · have hy := U1 j hB
-        rw [t3nm_unitN p (j + 1) 0 (by omega) (by omega), h2,
-          t3nm_unitN p (2 * j + 1) 0 (by omega) (by omega)] at h
+        rw [t3nm_unitN p (j + 1) 0, h2,
+          t3nm_unitN p (2 * j + 1) 0] at h
         rcases (show m = 2 * j + 1 ∨ m = 2 * j + 2 by omega) with hmj | hmj
         · rw [show 4 * j + 3 = p by omega, Padic.norm_p,
-            t3nm_unitN p (4 * j + 5) 1 (by omega) (by omega)] at h
+            t3nm_unitN p (4 * j + 5) 1] at h
           simp only [one_mul, mul_one, one_pow] at h
           apply t3nm_divq p h
           rw [mul_comm, hqp]; exact hy
         · rw [show 4 * j + 5 = p by omega, Padic.norm_p,
-            t3nm_unitN p (4 * j + 3) 0 (by omega) (by omega)] at h
+            t3nm_unitN p (4 * j + 3) 0] at h
           simp only [one_mul, mul_one, one_pow] at h
           apply t3nm_divq p h
           rw [mul_comm, hqp]; exact hy
-      · rw [t3nm_unitN p (j + 1) 0 (by omega) (by omega), t3nm_unitN p (4 * j + 3) 1 (by omega) (by omega),
-          t3nm_unitN p (4 * j + 5) 1 (by omega) (by omega), h2,
-          t3nm_unitN p (2 * j + 1) 0 (by omega) (by omega)] at h
+      · rw [t3nm_unitN p (j + 1) 0, t3nm_unitN p (4 * j + 3) 1,
+          t3nm_unitN p (4 * j + 5) 1, h2,
+          t3nm_unitN p (2 * j + 1) 0] at h
         simp only [one_mul, mul_one, one_pow] at h
         rw [h]
         exact ih (by omega)
@@ -330,8 +291,8 @@ lemma t3nm_Ubd (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     | zero =>
       intro _
       have h := hn m
-      rw [t3nm_unitN p (m + 1) 0 (by omega) (by omega), t3nm_unitN p (4 * m + 3) 2 (by omega) (by omega),
-        t3nm_unitN p (4 * m + 5) 2 (by omega) (by omega), h2, show 2 * m + 1 = p by omega,
+      rw [t3nm_unitN p (m + 1) 0, t3nm_unitN p (4 * m + 3) 2,
+        t3nm_unitN p (4 * m + 5) 2, h2, show 2 * m + 1 = p by omega,
         Padic.norm_p] at h
       simp only [one_mul, mul_one, one_pow] at h
       rw [show m + 1 + 0 = m + 1 by omega, h, if_pos (show 4 * (m + 1) + 3 ≤ 3 * p by omega)]
@@ -346,12 +307,12 @@ lemma t3nm_Ubd (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
       have h := hn (m + 1 + d)
       rw [show m + 1 + (d + 1) = m + 1 + d + 1 by omega] at hd ⊢
       generalize hj : m + 1 + d = j at h ih' hd ⊢
-      rw [t3nm_unitN p (j + 1) 0 (by omega) (by omega), h2,
-        t3nm_unitN p (2 * j + 1) 1 (by omega) (by omega)] at h
+      rw [t3nm_unitN p (j + 1) 0, h2,
+        t3nm_unitN p (2 * j + 1) 1] at h
       by_cases hA : 4 * (j + 1) + 3 ≤ 3 * p
       · rw [if_pos (show 4 * j + 3 ≤ 3 * p by omega)] at ih'
-        rw [t3nm_unitN p (4 * j + 3) 2 (by omega) (by omega),
-          t3nm_unitN p (4 * j + 5) 2 (by omega) (by omega)] at h
+        rw [t3nm_unitN p (4 * j + 3) 2,
+          t3nm_unitN p (4 * j + 5) 2] at h
         simp only [one_mul, mul_one, one_pow] at h
         rw [h, if_pos hA]
         exact ih'
@@ -359,17 +320,17 @@ lemma t3nm_Ubd (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
         by_cases hB : 4 * j + 3 ≤ 3 * p
         · rw [if_pos hB] at ih'
           rcases (show 4 * j + 3 = 3 * p ∨ 4 * j + 5 = 3 * p by omega) with hC | hC
-          · rw [hC, t3nm_n3p p hp7, t3nm_unitN p (4 * j + 5) 3 (by omega) (by omega)] at h
+          · rw [hC, t3nm_n3p p hp7, t3nm_unitN p (4 * j + 5) 3] at h
             simp only [one_mul, mul_one, one_pow] at h
             apply t3nm_divq p h
             rw [← pow_two]; exact ih'
-          · rw [hC, t3nm_n3p p hp7, t3nm_unitN p (4 * j + 3) 2 (by omega) (by omega)] at h
+          · rw [hC, t3nm_n3p p hp7, t3nm_unitN p (4 * j + 3) 2] at h
             simp only [one_mul, mul_one, one_pow] at h
             apply t3nm_divq p h
             rw [← pow_two]; exact ih'
         · rw [if_neg hB] at ih'
-          rw [t3nm_unitN p (4 * j + 3) 3 (by omega) (by omega),
-            t3nm_unitN p (4 * j + 5) 3 (by omega) (by omega)] at h
+          rw [t3nm_unitN p (4 * j + 3) 3,
+            t3nm_unitN p (4 * j + 5) 3] at h
           simp only [one_mul, mul_one, one_pow] at h
           rw [h]
           exact ih'
@@ -403,10 +364,7 @@ theorem t3nm_F (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     (∀ k, m < k → k < p → ‖(p : ℚ_[p]) * P k‖ ≤ (p : ℝ)⁻¹ ^ 2) := by
   obtain ⟨hq0, hq1, hqp⟩ := t3nm_q p
   have hP' : ∀ k : ℕ, P (k + 1) * (((k + 1 : ℕ) : ℚ_[p]) * ((4 * k + c : ℕ) : ℚ_[p])) =
-      P k * ((2 * k + 1 : ℕ) : ℚ_[p]) ^ 2 := by
-    intro k
-    push_cast
-    linear_combination hP k
+      P k * ((2 * k + 1 : ℕ) : ℚ_[p]) ^ 2 := by grind
   have hn : ∀ k : ℕ, ‖P (k + 1)‖ * (‖((k + 1 : ℕ) : ℚ_[p])‖ * ‖((4 * k + c : ℕ) : ℚ_[p])‖) =
       ‖P k‖ * ‖((2 * k + 1 : ℕ) : ℚ_[p])‖ ^ 2 := by
     intro k
@@ -420,8 +378,8 @@ theorem t3nm_F (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     | succ k ih =>
       intro hk
       have h := hn k
-      rw [t3nm_unitN p (k + 1) 0 (by omega) (by omega), t3nm_unitN p (4 * k + c) 0 (by omega) (by omega),
-        t3nm_unitN p (2 * k + 1) 0 (by omega) (by omega), ih (by omega)] at h
+      rw [t3nm_unitN p (k + 1) 0, t3nm_unitN p (4 * k + c) 0,
+        t3nm_unitN p (2 * k + 1) 0, ih (by omega)] at h
       simpa using h
   have hi0m : i0 < m := by omega
   have F2 : ∀ d, i0 + 1 + d ≤ m → ‖P (i0 + 1 + d)‖ = p := by
@@ -430,8 +388,8 @@ theorem t3nm_F (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     | zero =>
       intro _
       have h := hn i0
-      rw [t3nm_unitN p (i0 + 1) 0 (by omega) (by omega), show 4 * i0 + c = p by omega, Padic.norm_p,
-        t3nm_unitN p (2 * i0 + 1) 0 (by omega) (by omega), F1 i0 le_rfl] at h
+      rw [t3nm_unitN p (i0 + 1) 0, show 4 * i0 + c = p by omega, Padic.norm_p,
+        t3nm_unitN p (2 * i0 + 1) 0, F1 i0 le_rfl] at h
       simp only [one_mul, mul_one, one_pow] at h
       rw [show i0 + 1 + 0 = i0 + 1 by omega]
       calc ‖P (i0 + 1)‖ = ‖P (i0 + 1)‖ * ((p : ℝ)⁻¹ * p) := by rw [hqp, mul_one]
@@ -443,8 +401,8 @@ theorem t3nm_F (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
       have h := hn (i0 + 1 + d)
       rw [show i0 + 1 + (d + 1) = i0 + 1 + d + 1 by omega] at hd ⊢
       generalize hk : i0 + 1 + d = k at h ih' hd ⊢
-      rw [t3nm_unitN p (k + 1) 0 (by omega) (by omega), t3nm_unitN p (4 * k + c) 1 (by omega) (by omega),
-        t3nm_unitN p (2 * k + 1) 0 (by omega) (by omega), ih'] at h
+      rw [t3nm_unitN p (k + 1) 0, t3nm_unitN p (4 * k + c) 1,
+        t3nm_unitN p (2 * k + 1) 0, ih'] at h
       simpa using h
   have F2' : ∀ k, i0 < k → k ≤ m → ‖P k‖ = p := by
     intro k hk1 hk2
@@ -456,7 +414,7 @@ theorem t3nm_F (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     | zero =>
       intro _
       have h := hn m
-      rw [t3nm_unitN p (m + 1) 0 (by omega) (by omega), t3nm_unitN p (4 * m + c) 2 (by omega) (by omega),
+      rw [t3nm_unitN p (m + 1) 0, t3nm_unitN p (4 * m + c) 2,
         show 2 * m + 1 = p by omega, Padic.norm_p, F2' m hi0m le_rfl] at h
       simp only [one_mul, mul_one, one_pow] at h
       rw [show m + 1 + 0 = m + 1 by omega, h]
@@ -468,13 +426,13 @@ theorem t3nm_F (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
       have h := hn (m + 1 + d)
       rw [show m + 1 + (d + 1) = m + 1 + d + 1 by omega] at hd ⊢
       generalize hk : m + 1 + d = k at h ih' hd ⊢
-      rw [t3nm_unitN p (k + 1) 0 (by omega) (by omega),
-        t3nm_unitN p (2 * k + 1) 1 (by omega) (by omega)] at h
+      rw [t3nm_unitN p (k + 1) 0,
+        t3nm_unitN p (2 * k + 1) 1] at h
       rcases lt_or_gt_of_ne (show 4 * k + c ≠ 3 * p by omega) with h3 | h3
-      · rw [t3nm_unitN p (4 * k + c) 2 (by omega) (by omega)] at h
+      · rw [t3nm_unitN p (4 * k + c) 2] at h
         simp only [one_mul, mul_one, one_pow] at h
         rw [h]; exact ih'
-      · rw [t3nm_unitN p (4 * k + c) 3 (by omega) (by omega)] at h
+      · rw [t3nm_unitN p (4 * k + c) 3] at h
         simp only [one_mul, mul_one, one_pow] at h
         rw [h]; exact ih'
   refine ⟨?_, ?_, ?_⟩
@@ -494,10 +452,7 @@ theorem t3nm_I (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     (∀ l, m < l → l ≤ i0 → ‖P l‖ ≤ (p : ℝ)⁻¹ ^ 2) := by
   obtain ⟨hq0, hq1, hqp⟩ := t3nm_q p
   have hP' : ∀ k : ℕ, P (k + 1) * (((k + 1 : ℕ) : ℚ_[p]) * ((4 * k + c : ℕ) : ℚ_[p])) =
-      P k * ((2 * k + 1 : ℕ) : ℚ_[p]) ^ 2 := by
-    intro k
-    push_cast
-    linear_combination hP k
+      P k * ((2 * k + 1 : ℕ) : ℚ_[p]) ^ 2 := by grind
   have hn : ∀ k : ℕ, ‖P (k + 1)‖ * (‖((k + 1 : ℕ) : ℚ_[p])‖ * ‖((4 * k + c : ℕ) : ℚ_[p])‖) =
       ‖P k‖ * ‖((2 * k + 1 : ℕ) : ℚ_[p])‖ ^ 2 := by
     intro k
@@ -517,13 +472,13 @@ theorem t3nm_I (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     | succ l ih =>
       intro hl
       have h := hn l
-      rw [t3nm_unitN p (l + 1) 0 (by omega) (by omega)] at h
+      rw [t3nm_unitN p (l + 1) 0] at h
       rcases lt_or_gt_of_ne (show 4 * l + c ≠ p by omega) with h3 | h3
-      · rw [t3nm_unitN p (4 * l + c) 0 (by omega) (by omega)] at h
+      · rw [t3nm_unitN p (4 * l + c) 0] at h
         simp only [one_mul, mul_one] at h
         rw [h]
         exact mul_le_one₀ (ih (by omega)) (by positivity) (hodd l)
-      · rw [t3nm_unitN p (4 * l + c) 1 (by omega) (by omega)] at h
+      · rw [t3nm_unitN p (4 * l + c) 1] at h
         simp only [one_mul, mul_one] at h
         rw [h]
         exact mul_le_one₀ (ih (by omega)) (by positivity) (hodd l)
@@ -534,7 +489,7 @@ theorem t3nm_I (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
     | zero =>
       intro _
       have h := hn m
-      rw [t3nm_unitN p (m + 1) 0 (by omega) (by omega), t3nm_unitN p (4 * m + c) 2 (by omega) (by omega),
+      rw [t3nm_unitN p (m + 1) 0, t3nm_unitN p (4 * m + c) 2,
         show 2 * m + 1 = p by omega, Padic.norm_p] at h
       simp only [one_mul, mul_one] at h
       rw [show m + 1 + 0 = m + 1 by omega, h]
@@ -542,18 +497,18 @@ theorem t3nm_I (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
         mul_le_of_le_one_left (by positivity) (I1 m le_rfl)
       split_ifs
       · exact h4
-      · exact le_trans h4 (by rw [pow_two]; exact mul_le_of_le_one_left hq0.le hq1.le)
+      · grind
     | succ d ih =>
       intro hd
       have ih' := ih (by omega)
       have h := hn (m + 1 + d)
       rw [show m + 1 + (d + 1) = m + 1 + d + 1 by omega] at hd ⊢
       generalize hk : m + 1 + d = k at h ih' hd ⊢
-      rw [t3nm_unitN p (k + 1) 0 (by omega) (by omega),
-        t3nm_unitN p (2 * k + 1) 1 (by omega) (by omega)] at h
+      rw [t3nm_unitN p (k + 1) 0,
+        t3nm_unitN p (2 * k + 1) 1] at h
       by_cases hA : k + 1 ≤ i0
       · rw [if_pos (show k ≤ i0 by omega)] at ih'
-        rw [t3nm_unitN p (4 * k + c) 2 (by omega) (by omega)] at h
+        rw [t3nm_unitN p (4 * k + c) 2] at h
         simp only [one_mul, mul_one, one_pow] at h
         rw [h, if_pos hA]; exact ih'
       · rw [if_neg hA]
@@ -564,7 +519,7 @@ theorem t3nm_I (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 * 
           apply t3nm_divq p h
           rw [← pow_two]; exact ih'
         · rw [if_neg (show ¬ k ≤ i0 by omega)] at ih'
-          rw [t3nm_unitN p (4 * k + c) 3 (by omega) (by omega)] at h
+          rw [t3nm_unitN p (4 * k + c) 3] at h
           simp only [one_mul, mul_one, one_pow] at h
           rw [h]; exact ih'
   refine ⟨I1, ?_, ?_⟩
@@ -604,15 +559,9 @@ theorem t3nm_AB (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p = 2 *
     (hB0 : B 0 = 1) (hB : ∀ k : ℕ, B (k + 1) * (((k : ℚ_[p]) + 1) * (4 * k + 3)) = B k * (2 * k + 1) ^ 2) :
     ∀ k l : ℕ, k + l ≤ 2 * m → (m < k ∨ m < l) → ‖(p : ℚ_[p]) * A k * B l‖ ≤ (p : ℝ)⁻¹ ^ 2 := by
   have hA' : ∀ k : ℕ, A (k + 1) * (((k : ℚ_[p]) + 1) * (4 * (k : ℚ_[p]) + ((5 : ℕ) : ℚ_[p]))) =
-      A k * (2 * k + 1) ^ 2 := by
-    intro k
-    push_cast
-    linear_combination hA k
+      A k * (2 * k + 1) ^ 2 := by grind
   have hB' : ∀ k : ℕ, B (k + 1) * (((k : ℚ_[p]) + 1) * (4 * (k : ℚ_[p]) + ((3 : ℕ) : ℚ_[p]))) =
-      B k * (2 * k + 1) ^ 2 := by
-    intro k
-    push_cast
-    linear_combination hB k
+      B k * (2 * k + 1) ^ 2 := by grind
   rcases Nat.even_or_odd m with ⟨t, ht⟩ | ⟨t, ht⟩
   · obtain ⟨F1, F2, F3⟩ := t3nm_F p hp7 m hm 5 (t - 1) (Or.inr rfl) (by omega) A hA0 hA'
     obtain ⟨I1, I2, I3⟩ := t3nm_I p hp7 m hm 3 (3 * t) (Or.inl rfl) (by omega) B hB0 hB'
@@ -658,8 +607,7 @@ lemma a178h_cube (p k : ℕ) (hp : p.Prime) (hk : 2 * k < p) :
   have hprod := a178h_prod ℤ (p : ℤ) (2 * k)
   rw [show 2 * (2 * k) + 1 = 4 * k + 1 by ring] at hprod
   have hcast : ∏ i ∈ range (4 * k + 1), (((p + 2 * k : ℕ) : ℤ) - (i : ℤ)) =
-      ∏ i ∈ range (4 * k + 1), ((p : ℤ) + ((2 * k : ℕ) : ℤ) - (i : ℤ)) := by
-    apply prod_congr rfl; intro i _; push_cast; ring
+      ∏ i ∈ range (4 * k + 1), ((p : ℤ) + ((2 * k : ℕ) : ℤ) - (i : ℤ)) := by grind
   have hmod : (p : ℤ) ^ 2 ∣ ∏ t ∈ range (2 * k), ((p : ℤ) ^ 2 - ((t : ℤ) + 1) ^ 2) -
       ((2 * k).factorial : ℤ) ^ 2 := by
     have h := (ZMod.intCast_zmod_eq_zero_iff_dvd
@@ -674,15 +622,7 @@ lemma a178h_cube (p k : ℕ) (hp : p.Prime) (hk : 2 * k < p) :
   obtain ⟨Y, hY⟩ := hmod
   have hkey : ((2 * k).factorial : ℤ) ^ 2 *
       ((((4 * k + 1) * (4 * k).choose (2 * k) * (p + 2 * k).choose (4 * k + 1) : ℕ) : ℤ) - p) =
-      (p : ℤ) ^ 3 * Y := by
-    have e1 : ((2 * k).factorial : ℤ) ^ 2 *
-        (((4 * k + 1) * (4 * k).choose (2 * k) * (p + 2 * k).choose (4 * k + 1) : ℕ) : ℤ) =
-        (p : ℤ) * ∏ t ∈ range (2 * k), ((p : ℤ) ^ 2 - ((t : ℤ) + 1) ^ 2) := by
-      rw [← hprod, ← hcast, ← hdesc, ← hfac]
-      push_cast
-      ring
-    rw [mul_sub, e1]
-    linear_combination (p : ℤ) * hY
+      (p : ℤ) ^ 3 * Y := by grind
   have hcop : IsCoprime ((p : ℤ) ^ 3) (((2 * k).factorial : ℤ) ^ 2) := by
     have h := (hp.coprime_factorial_of_lt (show 2 * k < p from hk))
     have h' : Nat.Coprime (p ^ 3) ((2 * k).factorial ^ 2) := Nat.Coprime.pow 3 2 h
@@ -718,9 +658,7 @@ lemma a178h_UD (p : ℕ) [Fact p.Prime] (U : ℕ → ℚ_[p]) (hU0 : U 0 = 1)
     have hd1 : ((j : ℚ_[p]) + 1) * (2 * j + 1) * ((2 * (2 * ((j : ℚ_[p]) + 1)) + 1) *
         (Nat.centralBinom (2 * (j + 1)) : ℚ_[p])) =
         2 * (4 * j + 3) * (4 * j + 5) * ((2 * (2 * (j : ℚ_[p])) + 1) *
-        (Nat.centralBinom (2 * j) : ℚ_[p])) := by
-      linear_combination ((2 * (j : ℚ_[p]) + 1) * (4 * j + 5) / 2) * e2 +
-        ((4 * (j : ℚ_[p]) + 5) * (4 * j + 3)) * e1
+        (Nat.centralBinom (2 * j) : ℚ_[p])) := by grind
     linear_combination ((j : ℚ_[p]) + 1) * (2 * j + 1) * ((2 * (2 * ((j : ℚ_[p]) + 1)) + 1) *
         (Nat.centralBinom (2 * (j + 1)) : ℚ_[p])) * hU j +
       U j * 2 * (2 * (j : ℚ_[p]) + 1) ^ 3 * hd1 +
@@ -766,8 +704,7 @@ theorem a178h_step1 (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (m : ℕ) (hm : p =
         gcongr
         · exact U2 k (by omega)
         · exact t3nm_zdvd p _ 3 (a178h_cube p k hpp (by omega))
-    _ = (p : ℝ)⁻¹ ^ 2 := by
-        rw [show (p : ℝ) * (p : ℝ)⁻¹ ^ 3 = ((p : ℝ)⁻¹ * p) * (p : ℝ)⁻¹ ^ 2 by ring, hqp, one_mul]
+    _ = (p : ℝ)⁻¹ ^ 2 := by grind
 end OMA.A178
 end
 section
@@ -807,8 +744,7 @@ lemma t3ba_prod_step {K : Type*} [Field K] (A B C : ℕ → K)
   have h4 := hC1 (t + 1)
   have h5 := hC2 (t + 1)
   push_cast at h4 h5 ⊢
-  have hCC : C (t + 1) * (((t : K) + 1 + 1) * (4 * ((t : K) + 1) + 3)) = C t * (2 * (t : K) + 1) ^ 2 := by
-    linear_combination h5 - h3
+  have hCC : C (t + 1) * (((t : K) + 1 + 1) * (4 * ((t : K) + 1) + 3)) = C t * (2 * (t : K) + 1) ^ 2 := by grind
   linear_combination (-16*A k*((k:K) + (t:K) + 1)^3) * h2 + (8*A k*(2*(k:K) + 2*(t:K) + 3)*(2*(k:K)^2 + 4*(k:K)*(t:K) + 6*(k:K) + 2*(t:K)^2 + 6*(t:K) + 5)) * h3 + (-A k*((k:K) + (t:K) + 2)*(4*(k:K) + 4*(t:K) + 7)*(4*(k:K) + 4*(t:K) + 9)) * h4 + (-C t*(12*(k:K)*(t:K) + 8*(k:K) + 8*(t:K)^2 + 20*(t:K) + 9)) * h1 + (A k*(16*(k:K)^3 + 48*(k:K)^2*(t:K) + 68*(k:K)^2 + 48*(k:K)*(t:K)^2 + 156*(k:K)*(t:K) + 124*(k:K) + 16*(t:K)^3 + 84*(t:K)^2 + 144*(t:K) + 81)) * hCC
 lemma t3ba_u_step {K : Type*} [Field K] [CharZero K] (U : ℕ → K)
     (hU : ∀ j : ℕ, U (j + 1) * (((j : K) + 1) * (4 * j + 3) * (4 * j + 5)) = U j * (2 * (2 * j + 1) ^ 3))
@@ -916,18 +852,14 @@ lemma t3ba_R_rec {K : Type*} [Field K] [CharZero K] (A B : ℕ → K)
       = ∑ k ∈ range (n + 1), P (n + 1 + 1) k + P (n + 1 + 1) (n + 1) + P (n + 1 + 1) (n + 1 + 1) := by
     rw [Finset.sum_range_succ _ (n + 1 + 1), Finset.sum_range_succ _ (n + 1)]
   have b1 : P (n + 1) (n + 1) = A (n + 1) * B 0 := by rw [hP]; simp
-  have b2 : P (n + 1 + 1) (n + 1) = A (n + 1) * B 1 := by
-    rw [hP, show n + 1 + 1 - (n + 1) = 1 by omega]
+  have b2 : P (n + 1 + 1) (n + 1) = A (n + 1) * B 1 := by grind
   have b3 : P (n + 1 + 1) (n + 1 + 1) = A (n + 1 + 1) * B 0 := by rw [hP]; simp
   have h0 : G n 0 = 0 := by rw [hG]; simp
   have h1 : G n (n + 1) = A (n + 1) * C 0 * (((n : K) + 1) * (4 * n + 5) * (8 * n + 9)) := by
     rw [hG, show n + 1 - (n + 1) = 0 by omega]
     push_cast
     ring
-  have hC0 : C 0 = B 1 := by
-    have h := hC1 0
-    simp only [Nat.cast_zero, mul_zero, zero_add, one_pow, mul_one] at h
-    linear_combination h
+  have hC0 : C 0 = B 1 := by grind
   have hA' := hA (n + 1)
   push_cast at hA'
   have hB1 : B 1 * 3 = B 0 := by
@@ -952,21 +884,11 @@ theorem t3ba_bailey {K : Type*} [Field K] [CharZero K] (U A B : ℕ → K)
   obtain ⟨P, hP⟩ : ∃ P : ℕ → ℕ → K, ∀ m k, P m k = A k * B (m - k) := ⟨_, fun _ _ => rfl⟩
   have hL : ∑ j ∈ Finset.range (n + 1), U j * 4 ^ j * ((j.choose (n - j) : ℕ) : K) * (-1) ^ (n - j)
       = ∑ j ∈ range (n + 1), F n j := by simp only [hF]
-  have hR : ∑ k ∈ Finset.range (n + 1), A k * B (n - k) = ∑ k ∈ range (n + 1), P n k := by
-    simp only [hP]
+  have hR : ∑ k ∈ Finset.range (n + 1), A k * B (n - k) = ∑ k ∈ range (n + 1), P n k := by grind
   rw [hL, hR]
-  have u1 : U 1 = 2 / 15 := by
-    have h := hU 0
-    simp only [Nat.cast_zero, zero_add, mul_zero, hU0] at h
-    linear_combination h / 15
-  have a1 : A 1 = 1 / 5 := by
-    have h := hA 0
-    simp only [Nat.cast_zero, zero_add, mul_zero, hA0] at h
-    linear_combination h / 5
-  have b1 : B 1 = 1 / 3 := by
-    have h := hB 0
-    simp only [Nat.cast_zero, zero_add, mul_zero, hB0] at h
-    linear_combination h / 3
+  have u1 : U 1 = 2 / 15 := by grind
+  have a1 : A 1 = 1 / 5 := by grind
+  have b1 : B 1 = 1 / 3 := by grind
   have main : ∀ m, (∑ j ∈ range (m + 1), F m j = ∑ k ∈ range (m + 1), P m k) ∧
       (∑ j ∈ range (m + 1 + 1), F (m + 1) j = ∑ k ∈ range (m + 1 + 1), P (m + 1) k) := by
     intro m
@@ -995,8 +917,7 @@ open Finset
 open Polynomial
 lemma t3ch_coeff_one_sub_X_pow {R : Type*} [CommRing R] (j i : ℕ) :
     (((1 : R[X]) - X) ^ j).coeff i = (-1) ^ i * (j.choose i : R) := by
-  have h1 : (1 : R[X]) - X = C (-1) * (X + C (-1)) := by
-    simp only [map_neg, map_one]; ring
+  have h1 : (1 : R[X]) - X = C (-1) * (X + C (-1)) := by grind
   rw [h1, mul_pow, ← C_pow, coeff_C_mul, coeff_X_add_C_pow]
   rcases le_or_gt i j with h | h
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
@@ -1044,18 +965,15 @@ lemma t3ch_coeffD (p : ℕ) [Fact p.Prime] (m : ℕ) (hm : p = 2 * m + 1)
   · have h1 : ∑ j ∈ range p, (p : ℚ_[p]) * U j * 4 ^ j *
         (if j ≤ n then (-1) ^ (n - j) * (j.choose (n - j) : ℚ_[p]) else 0)
         = ∑ x ∈ antidiagonal n, (p : ℚ_[p]) * A x.1 * B x.2 := by
-      have hf : (range p).filter (fun j => j ≤ n) = range (n + 1) := by
-        ext j; simp only [mem_filter, mem_range]; omega
+      have hf : (range p).filter (fun j => j ≤ n) = range (n + 1) := by grind
       simp only [mul_ite, mul_zero]
       rw [← sum_filter, hf, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
       have h2 := congrArg (fun t => (p : ℚ_[p]) * t) (hbailey n)
       simp only [mul_sum] at h2
       rw [Nat.succ_eq_add_one]
-      refine Eq.trans ?_ (h2.trans ?_)
-      · refine sum_congr rfl fun j _ => ?_
-        ring
-      · refine sum_congr rfl fun j _ => ?_
-        ring
+      refine Eq.trans ?_ (h2.trans ?_) <;> (
+        refine sum_congr rfl fun j _ => ?_
+        ring)
     rw [h1, ← sum_sub_distrib]
     refine t3ch_sum_le _ _ hC fun x hx => ?_
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -1071,8 +989,7 @@ lemma t3ch_coeffD (p : ℕ) [Fact p.Prime] (m : ℕ) (hm : p = 2 * m + 1)
       refine sum_eq_zero fun x hx => ?_
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
       by_cases h1 : x.1 ≤ m
-      · have h2 : ¬ x.2 ≤ m := by omega
-        simp [h2]
+      · grind
       · simp [h1]
     rw [h0, sub_zero]
     refine t3ch_sum_le _ _ hC fun j hj => ?_
@@ -1081,8 +998,7 @@ lemma t3ch_coeffD (p : ℕ) [Fact p.Prime] (m : ℕ) (hm : p = 2 * m + 1)
     · rw [if_pos hjn]
       by_cases hjm : m < j
       · have he : (p : ℚ_[p]) * U j * 4 ^ j * ((-1) ^ (n - j) * (j.choose (n - j) : ℚ_[p])) =
-            ((p : ℚ_[p]) * U j) * ((4 : ℚ_[p]) ^ j * ((-1) ^ (n - j) * (j.choose (n - j) : ℚ_[p]))) := by
-          ring
+            ((p : ℚ_[p]) * U j) * ((4 : ℚ_[p]) ^ j * ((-1) ^ (n - j) * (j.choose (n - j) : ℚ_[p]))) := by grind
         rw [he, norm_mul]
         calc ‖(p : ℚ_[p]) * U j‖ * ‖(4 : ℚ_[p]) ^ j * ((-1) ^ (n - j) * (j.choose (n - j) : ℚ_[p]))‖
             ≤ (p : ℝ)⁻¹ ^ 2 * 1 :=
@@ -1125,11 +1041,7 @@ theorem a178c_chain (p : ℕ) [Fact p.Prime] (m : ℕ) (hm : p = 2 * m + 1) (Sq 
   have hpp : p.Prime := Fact.out
   have hp2 : 2 < p := by have := hpp.two_le; omega
   have hC : (0 : ℝ) ≤ (p : ℝ)⁻¹ ^ 2 := by positivity
-  have h2 : (2 : ℚ_[p]) ≠ 0 := by
-    intro h
-    have := a178c_half_norm p hp2
-    rw [h, inv_zero, norm_zero] at this
-    exact zero_ne_one this
+  have h2 : (2 : ℚ_[p]) ≠ 0 := by grind
   set x : ℚ_[p] := (2 : ℚ_[p])⁻¹ with hx
   have hx2 : 2 * x = 1 := by rw [hx]; exact mul_inv_cancel₀ h2
   have hxQ : 4 * (x * (1 - x)) = 1 := by linear_combination (1 - 2 * x) * hx2
@@ -1241,13 +1153,9 @@ theorem t3es_euler {F : Type*} [Field F] (n e : ℕ)
     ext N
     rw [t3es_coeffM, coeff_zero, hWc, hWc]
     rcases lt_trichotomy N n with h | h | h
-    · rw [if_pos (by omega), if_pos (by omega)]
-      linear_combination hπ N
-    · subst h
-      rw [if_neg (by omega), if_pos (by omega)]
-      ring
-    · rw [if_neg (by omega), if_neg (by omega)]
-      ring
+    · grind
+    · grind
+    · grind
   have hMQ : X * (1 - X) * derivative (derivative ((1 - X) ^ e * W)) +
       (-C ((2 * n + e : ℕ) : F) - (1 - 2 * C ((n + e : ℕ) : F)) * X) *
         derivative ((1 - X) ^ e * W) -
@@ -1585,7 +1493,7 @@ lemma a178h_red_sum {p : ℕ} [Fact p.Prime] (N : ℕ) (az : ℕ → ℤ_[p]) (h
   refine sum_congr rfl fun k _ => ?_
   rw [map_mul, map_pow, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
 theorem a178h_final (p : ℕ) [Fact p.Prime] (m n e cF cI : ℕ)
-    (hm : p = 2 * m + 1) (hme : m = n + e)
+    (hm : p = 2 * m + 1)
     (hcase : (p = 4 * n + 1 ∧ e = n) ∨ (p = 4 * n + 3 ∧ e = n + 1)) (hodd : Odd n)
     (Fs Is : ℕ → ℚ_[p])
     (hF : ∀ k : ℕ, Fs (k + 1) * (((k : ℚ_[p]) + 1) * (4 * (k : ℚ_[p]) + (cF : ℚ_[p]))) =
@@ -1612,7 +1520,7 @@ theorem a178h_final (p : ℕ) [Fact p.Prime] (m n e cF cI : ℕ)
             ∑ j ∈ Finset.range (n + 1), Polynomial.C (π j) * Polynomial.X ^ j)
     (Sq : ℤ)
     (hchain : ‖(Sq : ℚ_[p]) - (∑ k ∈ Finset.range (m + 1), (p : ℚ_[p]) * Fs k * (2 : ℚ_[p])⁻¹ ^ k) *
-      (∑ l ∈ Finset.range (m + 1), Is l * (2 : ℚ_[p])⁻¹ ^ l)‖ ≤ (p : ℝ)⁻¹ ^ 2) :
+      (∑ l ∈ Finset.range (m + 1), Is l * (2 : ℚ_[p])⁻¹ ^ l)‖ ≤ (p : ℝ)⁻¹ ^ 2) (hme : m = n + e := by omega) :
     (p : ℤ) ^ 2 ∣ Sq := by
   classical
   have hpp : p.Prime := Fact.out
@@ -1779,7 +1687,7 @@ theorem a178h_big (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (h8 : p % 8 = 5 ∨ p
     have hodd : Odd n := Nat.odd_iff.mpr (by omega)
     have nF := t3nm_F p hp7 m hm 5 (n - 1) (by norm_num) (by omega) A hA0 hA'
     have nI := t3nm_I p hp7 m hm 3 (3 * n) (by norm_num) (by omega) B hB0 hB'
-    refine a178h_final p m n n 5 3 hm (by omega) (Or.inl ⟨hp, rfl⟩) hodd A B hA' hB0 hB' ?_ ?_ nI.1 ?_ _ ?_
+    refine a178h_final p m n n 5 3 hm (Or.inl ⟨hp, rfl⟩) hodd A B hA' hB0 hB' ?_ ?_ nI.1 ?_ _ ?_
     · intro k hk; exact nF.1 k (by omega)
     · intro k hk1 hk2; exact nF.2.1 k (by omega) hk2
     · intro a b ha hz hne hb0 hb
@@ -1796,7 +1704,7 @@ theorem a178h_big (p : ℕ) [Fact p.Prime] (hp7 : 7 ≤ p) (h8 : p % 8 = 5 ∨ p
         (∑ l ∈ Finset.range (m + 1), B l * (2 : ℚ_[p])⁻¹ ^ l) := by
       simp only [mul_assoc, ← Finset.mul_sum]
       ring
-    refine a178h_final p m n (n + 1) 3 5 hm (by omega) (Or.inr ⟨hp, rfl⟩) hodd B A hB' hA0 hA' ?_ ?_ nI.1 ?_ _ ?_
+    refine a178h_final p m n (n + 1) 3 5 hm (Or.inr ⟨hp, rfl⟩) hodd B A hB' hA0 hA' ?_ ?_ nI.1 ?_ _ ?_
     · intro k hk; exact nF.1 k (by omega)
     · intro k hk1 hk2; exact nF.2.1 k (by omega) hk2
     · intro a b ha hz hne hb0 hb

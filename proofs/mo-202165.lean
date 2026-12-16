@@ -8,7 +8,6 @@ import Mathlib.Tactic.Positivity
 /-!
 # Proof of transitivity of balanced mass transport on the integer line
 Source: https://mathoverflow.net/q/202165 (James Propp, 2015).
-Credit: @LDJAI with OpenAI Codex.
 -/
 
 namespace OMA.S_mo_202165
@@ -33,20 +32,16 @@ lemma Q14 {r : ℤ} {p : Profile} (P : Rows r p) (f : ℤ → ℝ) (x : ℤ)
     (hf : ∀ i ∈ Icc (x-r) x, f i = 0) : pick P f x = 0 :=
   sum_eq_zero fun i hi => by rw [hf i hi, zero_mul]
 
-lemma Q36 {r : ℤ} {p : Profile} (P : Rows r p) {f g : ℤ → ℝ}
-    (hf : ∀ i, f i ≤ g i) (x : ℤ) : pick P f x ≤ pick P g x :=
-  sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hf i) (P.pos i x)
-
 lemma Q35 {r : ℤ} {p : Profile} (P : Rows r p) (f g : ℤ → ℝ) (x : ℤ) :
     pick P (fun i => f i - g i) x = pick P f x - pick P g x := by
   simp only [pick, sub_mul, sum_sub_distrib]
 
-lemma Q10 {r : ℤ} {p : Profile} (P : Rows r p) {t x : ℤ} (hx : x ≤ t) :
+lemma Q10 {r : ℤ} {p : Profile} (P : Rows r p) {t x : ℤ} (hx : x ≤ t := by omega) :
     pref P t x = p x := Q18 P _ x fun i hi => by
   have := (mem_Icc.mp hi).2
   simp [gate, show i ≤ t by omega]
 
-lemma Q8 {r : ℤ} {p : Profile} (P : Rows r p) {t x : ℤ} (hx : t+r < x) :
+lemma Q8 {r : ℤ} {p : Profile} (P : Rows r p) {t x : ℤ} (hx : t+r < x := by omega) :
     pref P t x = 0 := Q14 P _ x fun i hi => by
   have := (mem_Icc.mp hi).1
   simp [gate, show ¬ i ≤ t by omega]
@@ -55,8 +50,7 @@ lemma Q11 {r : ℤ} {p : Profile} (P : Rows r p) (t x : ℤ) :
     0 ≤ pref P t x ∧ pref P t x ≤ p x := by
   constructor
   · unfold pref pick
-    apply sum_nonneg
-    exact fun i _ => mul_nonneg (by unfold gate; split <;> norm_num) (P.pos i x)
+    exact sum_nonneg fun i _ => mul_nonneg (by unfold gate; split <;> norm_num) (P.pos i x)
   · rw [← P.col x]
     unfold pref pick
     apply sum_le_sum
@@ -88,25 +82,14 @@ lemma Q19 (l u : ℤ) (q : Bool) (f g : Profile) :
 lemma Q9 (l u l' u' : ℤ) (q : Bool) (f : Profile)
     (hl : l' ≤ l) (hu : u ≤ u') (hf : ∀ x, f x ≠ 0 → l ≤ x ∧ x ≤ u) :
     tally l' u' q f = tally l u q f := by
-  apply Q28
-  · intro x _ hx
-    have hfx : f x = 0 := by
-      by_contra hn
-      exact hx (mem_Icc.mpr (hf x hn))
-    simp [hfx]
-  · intro x hx hn
-    obtain ⟨a,b⟩ := mem_Icc.mp hx
-    exact False.elim (hn (mem_Icc.mpr ⟨by omega,by omega⟩))
+  apply Q28 <;> grind
 
 lemma Q15 {r : ℤ} {p : Profile} (P : Rows r p) (l v u : ℤ) (q : Bool)
-    (f : ℤ → ℝ) (hf : ∀ i, f i ≠ 0 → l ≤ i ∧ i ≤ v) (hu : v+r ≤ u) :
+    (f : ℤ → ℝ) (hf : ∀ i, f i ≠ 0 → l ≤ i ∧ i ≤ v) (hu : v+r ≤ u := by omega) :
     tally l u q (pick P f) = ∑ i ∈ Icc l v, f i * tally i (i+r) q (P.val i) := by
   have swap (x : ℤ) : pick P f x = ∑ i ∈ Icc l v, f i * P.val i x := by
     apply Q28
-    · intro i _ hn
-      by_cases e : f i = 0
-      · simp [e]
-      · exact False.elim (hn (mem_Icc.mpr (hf i e)))
+    · grind
     · intro i _ hn
       by_cases e : P.val i x = 0
       · simp [e]
@@ -212,7 +195,7 @@ lemma Q16 {m n k v w z a b c d e f : ℝ}
   let T := A+B+D
   have pt : 0<T := add_pos (add_pos pA pB) pD
   refine ⟨⟨A/T,B/T,D/T, (div_pos pA pt).le, (div_pos pB pt).le, (div_pos pD pt).le, ?_⟩, ?_, ?_⟩
-  · rw [← add_div, ← add_div, div_self pt.ne']
+  · grind
   · change A/T*m+B/T*(-n)+D/T*k=0
     field_simp [pt.ne']
     dsimp [A,B,D]
@@ -238,7 +221,7 @@ lemma Q23 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p) {t h : ℤ}
   by_cases hx : x ≤ t+h
   · rw [Q10 P hx]
     exact sub_nonneg.mpr (Q11 Q t x).2
-  · rw [Q8 Q (by omega), sub_zero]
+  · rw [Q8 Q, sub_zero]
     exact (Q11 P (t+h) x).1
 
 lemma Q24 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p) {t h : ℤ}
@@ -247,10 +230,10 @@ lemma Q24 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p) {t h : ℤ}
   unfold gap at hx
   constructor
   · by_contra hn
-    rw [Q10 P (by omega),Q10 Q (by omega),sub_self] at hx
+    rw [Q10 P,Q10 Q,sub_self] at hx
     contradiction
   · by_contra hn
-    rw [Q8 P (by omega),Q8 Q (by omega),sub_self] at hx
+    rw [Q8 P,Q8 Q,sub_self] at hx
     contradiction
 
 /-- Left and right thresholds alternate which family extends farther into the strip. -/
@@ -269,28 +252,28 @@ lemma Q12 (w : Blend) (side : Bool) (c h i : ℤ) :
     0 ≤ mask w side c h i ∧ mask w side c h i ≤ 1 := by
   cases side <;> exact w.bounds (Q3 _ _) (Q3 _ _) (Q3 _ _)
 
-lemma Q7 (w : Blend) (side : Bool) {c h i : ℤ} (hh : 0<h) (hi : i≤c) :
+lemma Q7 (w : Blend) (side : Bool) {c h i : ℤ} (hh : 0<h) (hi : i≤c := by omega) :
     mask w side c h i = 1 := by
   cases side <;> simp [mask,gate,Blend.mix,hi, show i≤c+h by omega, show i≤c+2*h by omega,
     show i≤c+4*h+h by omega, show i≤c+2*h+h by omega, show i≤c+4*h by omega,w.total]
 
-lemma Q2 (w : Blend) (side : Bool) {c h i : ℤ} (hh : 0<h) (hi : c+5*h<i) :
+lemma Q2 (w : Blend) (side : Bool) {c h i : ℤ} (hh : 0<h) (hi : c+5*h<i := by omega) :
     mask w side c h i = 0 := by
   cases side <;> simp [mask,gate,Blend.mix, show ¬i≤c by omega,show ¬i≤c+h by omega,
     show ¬i≤c+2*h by omega,show ¬i≤c+4*h+h by omega,show ¬i≤c+2*h+h by omega,
     show ¬i≤c+4*h by omega]
 
 lemma Q4 {r : ℤ} {p : Profile} (P : Rows r p) (w : Blend) (side : Bool)
-    {c h x : ℤ} (hh : 0<h) (hx : x≤c) : pick P (mask w side c h) x = p x :=
+    {c h x : ℤ} (hh : 0<h) (hx : x≤c := by omega) : pick P (mask w side c h) x = p x :=
   Q18 P _ x fun _i hi => Q7 w side hh (le_trans (mem_Icc.mp hi).2 hx)
 
 lemma Q1 {r : ℤ} {p : Profile} (P : Rows r p) (w : Blend) (side : Bool)
-    {c h x : ℤ} (hh : 0<h) (hr : r<h) (hx : c+6*h≤x) :
+    {c h x : ℤ} (hh : 0<h) (hr : r<h) (hx : c+6*h≤x := by omega) :
     pick P (mask w side c h) x = 0 := by
   apply Q14
   intro i hi
   have il := (mem_Icc.mp hi).1
-  exact Q2 w side hh (by omega)
+  exact Q2 w side hh
 
 lemma Q31 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
     (w : Blend) {c h : ℤ} (hh : 0<h) (hr : r<h) (hs : s<h) (x : ℤ)
@@ -298,10 +281,10 @@ lemma Q31 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
   unfold border at hx
   constructor
   · by_contra hn
-    rw [Q4 P w true hh (by omega),Q4 Q w false hh (by omega), sub_self] at hx
+    rw [Q4 P w true hh,Q4 Q w false hh, sub_self] at hx
     contradiction
   · by_contra hn
-    rw [Q1 P w true hh hr (by omega),Q1 Q w false hh hs (by omega),sub_self] at hx
+    rw [Q1 P w true hh hr,Q1 Q w false hh hs,sub_self] at hx
     contradiction
 
 lemma Q29 {r : ℤ} {p : Profile} (P : Rows r p) (w : Blend) (f g k : ℤ → ℝ) (x : ℤ) :
@@ -359,20 +342,15 @@ noncomputable section
 lemma Q17 (a b d : ℤ) (f : ℤ → ℝ) :
     ∑ k ∈ Icc a b, f (k+d) = ∑ k ∈ Icc (a+d) (b+d), f k := by
   apply sum_bij' (fun i _ => i+d) (fun i _ => i-d)
-  · intro i hi
-    obtain ⟨_,_⟩ := mem_Icc.mp hi
-    exact mem_Icc.mpr ⟨by omega,by omega⟩
-  · intro i hi
-    obtain ⟨_,_⟩ := mem_Icc.mp hi
-    exact mem_Icc.mpr ⟨by omega,by omega⟩
+  · grind
+  · grind
   · intros; omega
   · intros; omega
   · intros; rfl
 
-lemma Q20 (a b d : ℤ) (f : ℤ → ℝ) (h₁ : a≤b) (h₂ : b≤d) :
+lemma Q20 (a b d : ℤ) (f : ℤ → ℝ) (h₁ : a≤b := by omega) (h₂ : b≤d := by omega) :
     ∑ k ∈ Icc a d, f k = (∑ k ∈ Icc a b, f k) + ∑ k ∈ Icc (b+1) d, f k := by
-  have e : Icc a d = Icc a b ∪ Icc (b+1) d := by
-    ext x; simp only [mem_union,mem_Icc]; omega
+  have e : Icc a d = Icc a b ∪ Icc (b+1) d := by grind
   rw [e,sum_union]
   apply disjoint_left.mpr
   intro x hx hx'
@@ -384,12 +362,10 @@ lemma Q20 (a b d : ℤ) (f : ℤ → ℝ) (h₁ : a≤b) (h₂ : b≤d) :
 lemma Q25 (x L : ℤ) (hL : 0<L) (m : ℝ) (f : ℤ → ℝ)
     (zero : ∀ c, c≤x-L → f c=0) (full : ∀ c, x≤c → f c=m) :
     ∑ c ∈ Icc (x-2*L) x, (f (c+L) - f c) = (L:ℝ)*m := by
-  rw [sum_sub_distrib,Q17]
-  rw [show x-2*L+L=x-L by omega]
-  rw [Q20 (x-L) x (x+L) f (by omega) (by omega)]
+  rw [sum_sub_distrib,Q17,show x-2*L+L=x-L by omega,Q20 (x-L) x (x+L) f]
   have low : ∑ i ∈ Icc (x-2*L) (x-L-1), f i = 0 :=
     sum_eq_zero fun i hi => zero i (by have := (mem_Icc.mp hi).2; omega)
-  rw [Q20 (x-2*L) (x-L-1) x f (by omega) (by omega),low,zero_add]
+  rw [Q20 (x-2*L) (x-L-1) x f,low,zero_add]
   rw [show x-L-1+1=x-L by omega]
   have high : (∑ i ∈ Icc (x+1) (x+L), f i) = (L:ℝ)*m := by
     calc
@@ -420,7 +396,7 @@ lemma Q34 (W : ℤ → Blend) (side : Bool) {c h : ℤ} (hh : 0<h) (i : ℤ) :
   by_cases hi : i ≤ c+6*h
   · rw [Q7 _ side hh hi]
     exact sub_nonneg.mpr (Q12 _ side _ _ _).2
-  · rw [Q2 (W c) side hh (by omega),sub_zero]
+  · rw [Q2 (W c) side hh,sub_zero]
     exact (Q12 _ side _ _ _).1
 
 lemma Q21 (W : ℤ → Blend) (side : Bool) {c h : ℤ} (hh : 0<h) (i : ℤ)
@@ -428,10 +404,10 @@ lemma Q21 (W : ℤ → Blend) (side : Bool) {c h : ℤ} (hh : 0<h) (i : ℤ)
   unfold delta at hi
   constructor
   · by_contra hn
-    rw [Q7 _ side hh (by omega), Q7 _ side hh (by omega), sub_self] at hi
+    rw [Q7 _ side hh, Q7 _ side hh, sub_self] at hi
     contradiction
   · by_contra hn
-    rw [Q2 _ side hh (by omega),Q2 _ side hh (by omega),sub_self] at hi
+    rw [Q2 _ side hh,Q2 _ side hh,sub_self] at hi
     contradiction
 
 def layer {r : ℤ} {p : Profile} (P : Rows r p) (W : ℤ → Blend) (side : Bool) (c h : ℤ) :
@@ -447,8 +423,8 @@ lemma Q6 {r : ℤ} {p q : Profile} (A : Rows r p) (B : Rows r q)
     (W : ℤ → Blend) (side : Bool) (c h : ℤ) (j : Bool) (hh : 0<h) (hr : r<h) :
     tally c (c+12*h) j (layer A W side c h) = tally c (c+12*h) j (layer B W side c h) := by
   unfold layer
-  rw [Q15 A c (c+11*h) (c+12*h) j _ (Q21 W side hh) (by omega),
-    Q15 B c (c+11*h) (c+12*h) j _ (Q21 W side hh) (by omega)]
+  rw [Q15 A c (c+11*h) (c+12*h) j _ (Q21 W side hh),
+    Q15 B c (c+11*h) (c+12*h) j _ (Q21 W side hh)]
   exact sum_congr rfl fun i _ => by rw [bal i j]
 
 lemma Q26 {r s : ℤ} {p : Profile} (B : Rows r p) (C : Rows s p)
@@ -485,10 +461,10 @@ def packets {r : ℤ} {p : Profile} (P : Rows r p) (W : ℤ → Blend) (side : B
     constructor
     · by_contra hx
       apply hz
-      rw [Q5,Q4 P _ side hh (by omega),Q4 P _ side hh (by omega),sub_self]
+      rw [Q5,Q4 P _ side hh,Q4 P _ side hh,sub_self]
     · by_contra hx
       apply hz
-      rw [Q5,Q1 P _ side hh hr (by omega),Q1 P _ side hh hr (by omega),sub_self]
+      rw [Q5,Q1 P _ side hh hr,Q1 P _ side hh hr,sub_self]
   col x := by
     let L := 6*h
     have hL : 0<L := by dsimp [L]; omega

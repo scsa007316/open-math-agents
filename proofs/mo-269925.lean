@@ -174,8 +174,7 @@ theorem q13 (G : SimpleGraph V) (sign : V → V → ℤ)
     by_cases hab : G.Adj a b
     · simp only [hab, if_true, true_and]
       by_cases hlt : a < b
-      · rw [if_pos hlt]
-        exact col a b hab
+      · grind
       · rw [if_neg hlt]
         simpa only [or_comm] using col b a hab.symm
     · simp [hab]
@@ -225,18 +224,6 @@ theorem q16 (G : SimpleGraph V) (sign : V → V → ℤ)
       · simp [q12 G sign i e hi]
     · simp
 
-theorem q17 (G : SimpleGraph V) (sign : V → V → ℤ)
-    (hsymm : ∀ i j, G.Adj i j → sign i j = sign j i)
-    (hs : ∀ i j, G.Adj i j → sign i j = 1 ∨ sign i j = -1) :
-    0 ≤ (q15 G sign).permanent := by
-  have hp : (0 : ℤ) < ((Fintype.card V).factorial : ℤ) := by positivity
-  have he := PermanentalGram.q5 (q10 G sign)
-  rw [q16 G sign hsymm hs] at he
-  have hn : (0 : ℤ) ≤ ∑ f, PermanentalGram.q1 (q10 G sign) f ^ 2 :=
-    Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-  rw [← he] at hn
-  exact nonneg_of_mul_nonneg_right hn hp
-
 end SignedIncidence
 
 /-! A permutation supported by rootward moves on a tree with a doubled
@@ -267,9 +254,7 @@ theorem q18 (σ : Equiv.Perm V) (r v : V) (hne : r ≠ v)
       have hir : i ≠ r := (Finset.mem_erase.mp hi).1
       by_cases hx : σ i = i
       · simp [delta, hx]
-      · have ds := hstep i hir hx
-        simp only [if_pos hx, delta]
-        omega
+      · grind
     rw [Finset.sum_congr rfl ha, ← Finset.sum_filter]
     simp [moved]
   have hbalance : -(moved.card : ℤ) + delta r = 0 := by
@@ -278,9 +263,7 @@ theorem q18 (σ : Equiv.Perm V) (r v : V) (hne : r ≠ v)
     rwa [haway, hsum] at hh
   rcases hroot with hr | hr
   · left
-    have hc : moved.card = 0 := by
-      have : delta r = 0 := by simp [delta, hr]
-      omega
+    have hc : moved.card = 0 := by grind
     apply Equiv.ext
     intro i
     change σ i = i
@@ -293,8 +276,7 @@ theorem q18 (σ : Equiv.Perm V) (r v : V) (hne : r ≠ v)
       simp at hm
   · right
     have hc : moved.card = 1 := by
-      have : delta r = 1 := by
-        simp [delta, hr, hrv]
+      have : delta r = 1 := by grind
       omega
     have hvm : v ∈ moved := by
       have hmove : σ v ≠ v := by
@@ -314,9 +296,8 @@ theorem q18 (σ : Equiv.Perm V) (r v : V) (hne : r ≠ v)
       have hiv : i = v := by
         by_contra hn
         by_cases hir : i = r
-        · subst i
-          exact hne (hi.symm.trans hr)
-        · exact hir ((hfixed i hir hn).symm.trans hi)
+        · grind
+        · grind
       simpa [hiv] using hi
     apply Equiv.ext
     intro i
@@ -326,7 +307,7 @@ theorem q18 (σ : Equiv.Perm V) (r v : V) (hne : r ≠ v)
     · by_cases hiv : i = v
       · subst i
         simpa using hv
-      · simpa [Equiv.swap_apply_of_ne_of_ne hir hiv] using hfixed i hir hiv
+      · grind
 
 /-- The repeated q34 edge has permanent contribution of absolute value two. -/
 theorem q19
@@ -358,12 +339,10 @@ theorem q19
     intro i
     have he : f (τ i) = f i := by
       by_cases hr : i = r
-      · subst i
-        simpa [τ] using hf.symm
+      · grind
       · by_cases hv : i = v
-        · subst i
-          simpa [τ] using hf
-        · simp [τ, Equiv.swap_apply_of_ne_of_ne hr hv]
+        · grind
+        · grind
     simp only [Equiv.Perm.one_apply, he]
   have hone : w 1 ^ 2 = 1 := by
     simp [w, ← Finset.prod_pow, hdiag]
@@ -425,7 +404,7 @@ theorem q28 (hT : T.IsTree) (r : V) : Function.Injective (q27 hT r) := by
   have h : s(x.val, q22 hT r x) = s(y.val, q22 hT r y) := congrArg Subtype.val he
   rcases (Sym2.mk_eq_mk_iff (p := (x.val, q22 hT r x))
     (q := (y.val, q22 hT r y))).mp h with hsame | hswap
-  · exact Subtype.ext (congrArg Prod.fst hsame)
+  · grind
   · have hxy : x.val = q22 hT r y := congrArg Prod.fst hswap
     have hyx : q22 hT r x = y.val := congrArg Prod.snd hswap
     have hx := q25 hT r x x.property
@@ -461,23 +440,17 @@ theorem q30 {f : V → E} {r v : V} (hne : r ≠ v)
       (x = r ∧ y = v) ∨ (x = v ∧ y = r))
     (σ : Equiv.Perm V) (hs : ∀ x, f (σ x) = f x) :
     σ = 1 ∨ σ = Equiv.swap r v := by
-  have hsupp (x : V) (hr : x ≠ r) (hv : x ≠ v) : σ x = x := by
-    by_contra h
-    rcases hcollision (σ x) x h (hs x) with h | h
-    · exact hv h.2
-    · exact hr h.2
+  have hsupp (x : V) (hr : x ≠ r) (hv : x ≠ v) : σ x = x := by grind
   have hr : σ r = r ∨ σ r = v := by
     by_cases h : σ r = r
     · exact Or.inl h
-    · rcases hcollision (σ r) r h (hs r) with h | h
-      · exact (hne h.2).elim
-      · exact Or.inr h.1
+    · grind
   have hv : σ v = r ∨ σ v = v := by
     by_cases h : σ v = v
     · exact Or.inr h
     · rcases hcollision (σ v) v h (hs v) with h | h
       · exact Or.inl h.1
-      · exact (hne h.2.symm).elim
+      · grind
   rcases hr with hr | hr
   · left
     have hv' : σ v = v := hv.resolve_left fun hv' => hne (σ.injective (hr.trans hv'.symm))
@@ -494,7 +467,7 @@ theorem q30 {f : V → E} {r v : V} (hne : r ≠ v)
     · simpa [hx] using hr
     · by_cases hy : x = v
       · simpa [hy] using hv'
-      · simpa [Equiv.swap_apply_of_ne_of_ne hx hy] using hsupp x hx hy
+      · grind
 
 theorem q31 [Fintype V] [Fintype I] (q38 : I → V → E) (mark : I → E)
     (q34 q35 : I → V) (hne : ∀ i, q34 i ≠ q35 i)
@@ -516,8 +489,7 @@ theorem q31 [Fintype V] [Fintype I] (q38 : I → V → E) (mark : I → E)
         Set.range (q38 j ∘ π) = Set.range (q38 j) := by
       ext e
       constructor
-      · rintro ⟨x, rfl⟩
-        exact ⟨π x, rfl⟩
+      · grind
       · rintro ⟨x, rfl⟩
         exact ⟨π.symm x, by simp⟩
     let second : I × Equiv.Perm V := ⟨i, Equiv.swap (q34 i) (q35 i) * σ⟩
@@ -530,12 +502,8 @@ theorem q31 [Fintype V] [Fintype I] (q38 : I → V → E) (mark : I → E)
       have he : mark j = mark i := by
         have hneq : ρ (σ.symm (q34 i)) ≠ ρ (σ.symm (q35 i)) :=
           fun hh => hne i (σ.symm.injective (ρ.injective hh))
-        have hc : q38 j (ρ (σ.symm (q34 i))) = q38 j (ρ (σ.symm (q35 i))) := by
-          rw [hsame, hsame, (hends i).1, (hends i).2]
-        have hmark : q38 j (ρ (σ.symm (q34 i))) = mark j := by
-          rcases hcollision j _ _ hneq hc with h | h
-          · rw [h.1, (hends j).1]
-          · rw [h.1, (hends j).2]
+        have hc : q38 j (ρ (σ.symm (q34 i))) = q38 j (ρ (σ.symm (q35 i))) := by grind
+        have hmark : q38 j (ρ (σ.symm (q34 i))) = mark j := by grind
         exact hmark.symm.trans ((hsame (q34 i)).trans (hends i).1)
       have hij : j = i := hkey j i
         ((hrange j ρ).symm.trans ((congrArg Set.range (hρ.trans hσ.symm)).trans (hrange i σ))) he

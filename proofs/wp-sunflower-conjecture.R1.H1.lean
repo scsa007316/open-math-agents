@@ -1,7 +1,6 @@
 import OMAReductions.R_wp_sunflower_conjecture_R1
 open Finset
 
--- Credit: @Oceanswave
 
 /-!
 Proves `wp-sunflower-conjecture.R1.H1`: lifts the reduced constant `C₀` to `C = max C₀ r`,
@@ -22,10 +21,7 @@ theorem OMA.solution : OMA.R_wp_sunflower_conjecture_R1.H1 := by
     omega
   · by_cases hk1 : k = 1
     · subst hk1
-      have hrle : r ≤ F.card := by
-        have h1 : r ≤ max C₀ r := le_max_right C₀ r
-        have h2' : (max C₀ r) ^ 1 = max C₀ r := pow_one _
-        omega
+      have hrle : r ≤ F.card := by grind
       obtain ⟨G, hGF, hGcard⟩ := exists_subset_card_eq hrle
       refine ⟨G, hGF, hGcard, ∅, fun A hA B hB hAB => ?_⟩
       obtain ⟨a, ha⟩ := card_eq_one.mp (hunif A (hGF hA))
@@ -41,15 +37,12 @@ theorem OMA.solution : OMA.R_wp_sunflower_conjecture_R1.H1 := by
         lt_of_le_of_lt (Nat.pow_le_pow_left (le_max_left C₀ r) k) hcard
       have hFpos : 0 < F.card := lt_of_le_of_lt (Nat.zero_le _) hcard₀
       obtain ⟨A₀, hA₀⟩ := card_pos.mp hFpos
-      have hA₀pos : 0 < A₀.card := by
-        rw [hunif A₀ hA₀]
-        omega
+      have hA₀pos : 0 < A₀.card := by grind
       obtain ⟨x₀, hx₀⟩ := card_pos.mp hA₀pos
       let U : Finset (Fin n) := F.biUnion id
       let m : ℕ := U.card
       have hm1 : 1 ≤ m := by
-        have hx₀U : x₀ ∈ U := mem_biUnion.mpr ⟨A₀, hA₀, hx₀⟩
-        exact Nat.succ_le_of_lt (card_pos.mpr ⟨x₀, hx₀U⟩)
+        exact Nat.succ_le_of_lt (card_pos.mpr ⟨x₀, mem_biUnion.mpr ⟨A₀, hA₀, hx₀⟩⟩)
       let e : {x : Fin n // x ∈ U} ≃ Fin m := Fintype.equivFinOfCardEq (Fintype.card_coe U)
       let ι : Fin m ↪ Fin n :=
         ⟨fun i => (e.symm i).1, fun i j hij => e.symm.injective (Subtype.ext hij)⟩
@@ -60,8 +53,7 @@ theorem OMA.solution : OMA.R_wp_sunflower_conjecture_R1.H1 := by
         ext x
         simp only [mem_map, mem_filter, mem_univ, true_and, pull]
         constructor
-        · rintro ⟨i, hi, rfl⟩
-          exact hi
+        · grind
         · intro hx
           have hxU : x ∈ U := mem_biUnion.mpr ⟨A, hA, hx⟩
           refine ⟨e ⟨x, hxU⟩, ?_, ?_⟩
@@ -90,9 +82,7 @@ theorem OMA.solution : OMA.R_wp_sunflower_conjecture_R1.H1 := by
         obtain ⟨A, hAF, hiA⟩ := mem_biUnion.mp hiU
         refine ⟨pull A, mem_image.mpr ⟨A, hAF, rfl⟩, ?_⟩
         exact mem_filter.mpr ⟨mem_univ i, hiA⟩
-      have hcard' : C₀ ^ k < F'.card := by
-        rw [hF'card]
-        exact hcard₀
+      have hcard' : C₀ ^ k < F'.card := by grind
       obtain ⟨G', hG'F', hG'card, Y', hY'⟩ := hC₀ k m hk2 hm1 F' hunif' hcover' hcard'
       let mapEmb : Finset (Fin m) ↪ Finset (Fin n) := ⟨map ι, map_injective ι⟩
       refine ⟨G'.map mapEmb, ?_, ?_, Y'.map ι, ?_⟩
@@ -102,7 +92,7 @@ theorem OMA.solution : OMA.R_wp_sunflower_conjecture_R1.H1 := by
         show (pull B).map ι ∈ F
         rw [hmap_pull B hBF]
         exact hBF
-      · rw [card_map, hG'card]
+      · grind
       · intro A hA B hB hAB
         obtain ⟨A', hA'G', rfl⟩ := mem_map.mp hA
         obtain ⟨B', hB'G', rfl⟩ := mem_map.mp hB
