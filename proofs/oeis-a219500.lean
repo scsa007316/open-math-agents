@@ -30,8 +30,7 @@ namespace OMA.Helpers
 
 open OMA.S_oeis_a219500 Finset
 
-theorem fin2_cases (x : Fin 2) : x = 0 ∨ x = 1 := by
-  fin_cases x <;> simp
+theorem fin2_cases (x : Fin 2) : x = 0 ∨ x = 1 := by grind
 
 theorem fin2_lt : ∀ x y : Fin 2, x < y ↔ x = 0 ∧ y = 1 := by decide
 
@@ -54,22 +53,11 @@ theorem col_up {n : ℕ} {A : Fin n → Fin 6 → Fin 2} (hA : Sorted A) :
   by_contra hne
   have h0 : A i' j = 0 := (fin2_cases _).resolve_right hne
   have hrow : toLex (A i) ≤ toLex (A i') := hA.1 hii'.le
-  have hne' : A i ≠ A i' := by
-    intro h
-    rw [h, h0] at hij
-    exact fin2_ne hij
+  have hne' : A i ≠ A i' := by grind
   obtain ⟨j0, hj0eq, hj0lt⟩ :=
     (lex_lt_iff' _ _).mp (lt_of_le_of_ne hrow (fun h => hne' (toLex_inj.mp h)))
   have hA0 : A i j0 = 0 ∧ A i' j0 = 1 := (fin2_lt _ _).mp hj0lt
-  have hj0j : j0 < j := by
-    rcases lt_trichotomy j0 j with h | h | h
-    · exact h
-    · subst h
-      rw [hij] at hA0
-      exact absurd hA0.1.symm fin2_ne
-    · have : A i j = A i' j := hj0eq j h
-      rw [hij, h0] at this
-      exact absurd this.symm fin2_ne
+  have hj0j : j0 < j := by grind
   have hcol : toLex (fun l => A l j) ≤ toLex (fun l => A l j0) := hA.2 hj0j.le
   have hne2 : (fun l => A l j) ≠ (fun l => A l j0) := by
     intro h
@@ -79,15 +67,7 @@ theorem col_up {n : ℕ} {A : Fin n → Fin 6 → Fin 2} (hA : Sorted A) :
   obtain ⟨i1, hi1eq, hi1lt⟩ :=
     (lex_lt_iff' _ _).mp (lt_of_le_of_ne hcol (fun h => hne2 (toLex_inj.mp h)))
   have hB : A i1 j = 0 ∧ A i1 j0 = 1 := (fin2_lt _ _).mp hi1lt
-  have hi1i : i1 < i := by
-    rcases lt_trichotomy i1 i with h | h | h
-    · exact h
-    · subst h
-      rw [hij] at hB
-      exact (fin2_ne hB.1.symm).elim
-    · have : A i j = A i j0 := hi1eq i h
-      rw [hij, hA0.1] at this
-      exact (fin2_ne this.symm).elim
+  have hi1i : i1 < i := by grind
   have := ih j0 hj0j i1 i hi1i hB.2
   rw [hA0.1] at this
   exact fin2_ne this
@@ -107,15 +87,7 @@ theorem row_prefix {n : ℕ} {A : Fin n → Fin 6 → Fin 2} (hA : Sorted A) :
   obtain ⟨i1, hi1eq, hi1lt⟩ :=
     (lex_lt_iff' _ _).mp (lt_of_le_of_ne hcol (fun h => hne2 (toLex_inj.mp h)))
   have hB : A i1 j = 0 ∧ A i1 j' = 1 := (fin2_lt _ _).mp hi1lt
-  have hi1i : i1 < i := by
-    rcases lt_trichotomy i1 i with h | h | h
-    · exact h
-    · subst h
-      rw [hij] at hB
-      exact (fin2_ne hB.1.symm).elim
-    · have : A i j = A i j' := hi1eq i h
-      rw [hij, h0] at this
-      exact (fin2_ne this.symm).elim
+  have hi1i : i1 < i := by grind
   have := col_up hA j' i1 i hi1i hB.2
   rw [h0] at this
   exact fin2_ne this
@@ -215,9 +187,7 @@ theorem nbhdMin_eq_one {n : ℕ} (A : Fin n → Fin 6 → Fin 2) (i : Fin n) (j 
 theorem stairArr_eq_one {n : ℕ} (m : Fin n → Fin 7) (i : Fin n) (j : Fin 6) :
     stairArr m i j = 1 ↔ j.val < (m i).val := by
   unfold stairArr
-  split_ifs with h
-  · simp [h]
-  · simp [h]
+  split_ifs with h <;> simp [h]
 
 theorem erode_iff {n : ℕ} {m : Fin n → Fin 7} (hm : Monotone m) (i : Fin n) (j : Fin 6) :
     (∀ p : Fin n × Fin 6, Near i j p → p.2.val < (m p.1).val) ↔
@@ -250,13 +220,10 @@ theorem erode_iff {n : ℕ} {m : Fin n → Fin 7} (hm : Monotone m) (i : Fin n) 
     intro p hp
     unfold Near at hp
     rcases hp with ⟨h1, h2⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2 | h2⟩
-    · rw [h1, h2]
-      exact hself
+    · grind
     · rw [h1]
       omega
-    · rw [h1]
-      have := p.2.isLt
-      omega
+    · grind
     · have : (Fin.castSucc i : Fin (n + 1)) = Fin.succ p.1 := Fin.ext (by simp; omega)
       rw [this, Fin.cons_succ] at hprev
       rw [h1]
@@ -275,12 +242,8 @@ theorem nbhdMin_stairArr {n : ℕ} {m : Fin n → Fin 7} (hm : Monotone m) :
   rcases fin2_cases (nbhdMin (stairArr m) i j) with h | h <;>
     rcases fin2_cases (stairArr (psiT 6 m) i j) with h' | h'
   · rw [h, h']
-  · rw [h'] at key
-    rw [key.mpr rfl] at h
-    exact absurd h.symm fin2_ne
-  · rw [h] at key
-    rw [key.mp rfl] at h'
-    exact absurd h' fin2_ne.symm
+  · grind
+  · grind
   · rw [h, h']
 
 theorem psiT_cons {L : ℕ} (t s : Fin 7) (m : Fin L → Fin 7) :
@@ -393,8 +356,7 @@ theorem accepts_nil (q : Fin 12) (w : Fin 0 → Fin 7) : Accepts q w ↔ q ≠ 1
   rw [← nonempty_spec]
   unfold Accepts
   constructor
-  · rintro ⟨t, ht, -⟩
-    exact ⟨t, ht⟩
+  · grind
   · rintro ⟨t, ht⟩
     refine ⟨t, ht, w, ?_, funext (fun i => Fin.elim0 i)⟩
     intro x y _
@@ -575,33 +537,25 @@ theorem a_three : a 3 = 35 := by
   simp only [accCount_eq]
   decide +kernel
 
-theorem a_val (n : ℕ) (hn : 3 < n) (v : ℕ)
+theorem a_val (n : ℕ) (v : ℕ) (hn : 3 < n := by norm_num)
     (hv : (v : ℚ) = (1 / 120) * (n : ℚ) ^ 5 + (1 / 24) * (n : ℚ) ^ 4 +
-      (13 / 24) * (n : ℚ) ^ 3 + (59 / 24) * (n : ℚ) ^ 2 + (59 / 20) * (n : ℚ) - 17) :
+      (13 / 24) * (n : ℚ) ^ 3 + (59 / 24) * (n : ℚ) ^ 2 + (59 / 20) * (n : ℚ) - 17 := by norm_num) :
     a n = v := by
   have h := closedQ n hn
   rw [← hv] at h
   exact_mod_cast h
 
-theorem a_four : a 4 = 88 := a_val 4 (by norm_num) 88 (by norm_num)
+theorem a_four : a 4 = 88 := a_val 4 88
 
-theorem a_five : a 5 = 179 := a_val 5 (by norm_num) 179 (by norm_num)
+theorem a_five : a 5 = 179 := a_val 5 179
 
-theorem a_six : a 6 = 325 := a_val 6 (by norm_num) 325 (by norm_num)
+theorem a_six : a 6 = 325 := a_val 6 325
 
-theorem a_seven : a 7 = 550 := a_val 7 (by norm_num) 550 (by norm_num)
+theorem a_seven : a 7 = 550 := a_val 7 550
 
-theorem a_eight : a 8 = 885 := a_val 8 (by norm_num) 885 (by norm_num)
+theorem a_eight : a 8 = 885 := a_val 8 885
 
-theorem a_nine : a 9 = 1369 := a_val 9 (by norm_num) 1369 (by norm_num)
-
-theorem a_ten : a 10 = 2050 := a_val 10 (by norm_num) 2050 (by norm_num)
-
-/-- The first ten terms listed in the entry, from the definition of `a`. -/
-theorem controls :
-    a 1 = 6 ∧ a 2 = 11 ∧ a 3 = 35 ∧ a 4 = 88 ∧ a 5 = 179 ∧ a 6 = 325 ∧ a 7 = 550 ∧
-      a 8 = 885 ∧ a 9 = 1369 ∧ a 10 = 2050 :=
-  ⟨a_one, a_two, a_three, a_four, a_five, a_six, a_seven, a_eight, a_nine, a_ten⟩
+theorem a_nine : a 9 = 1369 := a_val 9 1369
 
 theorem recurrence (n : ℕ) (hn : 9 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) +

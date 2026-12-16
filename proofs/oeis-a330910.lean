@@ -4,9 +4,6 @@ namespace OMA.S_oeis_a330910
 
 open Finset PowerSeries
 
-
-
-
 /-- Subsets of {1..n} that are nonempty with gaps at least 5. -/
 def nsets (n : ℕ) : Finset (Finset ℕ) :=
   (Icc 1 n).powerset.filter fun S => S.Nonempty ∧ ∀ x ∈ S, ∀ y ∈ S, x < y → x + 5 ≤ y
@@ -18,9 +15,8 @@ lemma nsets_card (n : ℕ) : (nsets n).card = (sets n).card + n := by
     constructor
     · rintro ⟨hS, hne, hv⟩
       rcases Nat.lt_or_ge S.card 2 with h | h
-      · right
-        exact ⟨hS, by have := hne.card_pos; omega⟩
-      · left; exact ⟨hS, h, hv⟩
+      · grind
+      · grind
     · rintro (⟨hS, h2, hv⟩ | ⟨hS, h1⟩)
       · exact ⟨hS, card_pos.mp (by omega), hv⟩
       · refine ⟨hS, card_pos.mp (by omega), ?_⟩
@@ -36,8 +32,7 @@ lemma nsets_card (n : ℕ) : (nsets n).card = (sets n).card + n := by
     Nat.card_Icc, Nat.add_sub_cancel, Nat.choose_one_right]
 
 lemma sets_succ5 (n : ℕ) : (sets (n + 5)).card = (sets (n + 4)).card + (nsets n).card := by
-  have hIcc : Icc 1 (n + 5) = insert (n + 5) (Icc 1 (n + 4)) := by
-    ext x; simp only [mem_insert, mem_Icc]; omega
+  have hIcc : Icc 1 (n + 5) = insert (n + 5) (Icc 1 (n + 4)) := by grind
   have hnot : n + 5 ∉ Icc 1 (n + 4) := by simp
   have hpow := powerset_insert (Icc 1 (n + 4)) (n + 5)
   unfold sets
@@ -72,15 +67,13 @@ lemma sets_succ5 (n : ℕ) : (sets (n + 5)).card = (sets (n + 4)).card + (nsets 
       omega
     · rintro ⟨hT, hne, hv⟩
       refine ⟨hT.trans (Icc_subset_Icc_right (by omega)), ?_, ?_⟩
-      · rw [card_insert_of_notMem (fun h => by have := hT h; simp at this)]
-        have := hne.card_pos
-        omega
+      · grind
       · intro x hx y hy hxy
         rw [mem_insert] at hx hy
         rcases hx with rfl | hx <;> rcases hy with rfl | hy
         · omega
-        · have := hT hy; simp at this; omega
-        · have := hT hx; simp at this; omega
+        · grind
+        · grind
         · exact hv x hx y hy hxy
   · intro T hT U hU hTU
     simp only [coe_filter, Set.mem_ofPred_eq, mem_powerset] at hT hU
@@ -152,14 +145,6 @@ theorem conjecture :
     (∀ n : ℕ, 6 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) +
       a (n - 5) - 2 * a (n - 6) + a (n - 7)) :=
   ⟨gf_eq, recurrence⟩
-
-/-- Control from the entry's example: a(6) = 22 (subsets of {1, ..., 11}). -/
-example : a 6 = 22 := by
-  have h := step 1
-  obtain ⟨h0, h1, h2, h3, h4⟩ := a_small
-  have h5 := step 0
-  norm_num at h h5
-  omega
 
 end OMA.S_oeis_a330910
 

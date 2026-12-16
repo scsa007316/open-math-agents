@@ -58,9 +58,8 @@ def q6 (x y : Fin q2) : Fin 4 :=
 lemma q7 (x y : Fin q2) : q6 x y = q6 y x := by
   unfold q6
   by_cases h : q5 x = q5 y
-  · rw [if_pos h, if_pos h.symm]
-    exact Fin.ext (by simp [h])
-  · rw [if_neg h, if_neg (Ne.symm h)]
+  · grind
+  · grind
 
 def q8 : Sym2 (Fin q2) → Fin 4 :=
   Sym2.lift ⟨q6, q7⟩
@@ -119,31 +118,15 @@ lemma q11 :
     rw [q9] at hi
     unfold q6 at hi
     split_ifs at hi with heq
-    · have hpr : q5 (f i.castSucc) = r := by
-        apply Fin.ext
-        have := congrArg Fin.val hi
-        dsimp at this
-        omega
+    · have hpr : q5 (f i.castSucc) = r := by grind
       have hpr2 : q5 (f i.succ) = r := heq.symm.trans hpr
-      have hne : i.castSucc ≠ i.succ := by
-        intro h
-        have := congrArg Fin.val h
-        simp at this
+      have hne : i.castSucc ≠ i.succ := by grind
       have hsub : ({i.castSucc, i.succ} : Finset (Fin 5)) ⊆
-          Finset.univ.filter (fun j : Fin 5 => q5 (f j) = r) := by
-        intro j hj
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hj
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        rcases hj with rfl | rfl
-        · exact hpr
-        · exact hpr2
+          Finset.univ.filter (fun j : Fin 5 => q5 (f j) = r) := by grind
       have hcard := Finset.card_le_card hsub
       rw [Finset.card_pair hne] at hcard
       exact hcard
-    · exfalso
-      have := congrArg Fin.val hi
-      dsimp at this
-      omega
+    · grind
   set S0 := Finset.univ.filter (fun j : Fin 5 => q5 (f j) = 0)
   set S1 := Finset.univ.filter (fun j : Fin 5 => q5 (f j) = 1)
   set S2 := Finset.univ.filter (fun j : Fin 5 => q5 (f j) = 2)
@@ -158,8 +141,8 @@ lemma q11 :
     intro j h01 h2
     simp only [S0, S1, S2, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and] at h01 h2
     rcases h01 with h0 | h1
-    · rw [h0] at h2; exact absurd h2 (by decide)
-    · rw [h1] at h2; exact absurd h2 (by decide)
+    · grind
+    · grind
   have hle : (S0 ∪ S1 ∪ S2).card ≤ (Finset.univ : Finset (Fin 5)).card :=
     Finset.card_le_card (Finset.subset_univ _)
   rw [Finset.card_union_of_disjoint hd02, Finset.card_union_of_disjoint hd01] at hle
@@ -205,17 +188,9 @@ lemma q12 :
       rw [q9] at hcol
       unfold q6 at hcol
       split_ifs at hcol with heq
-      · apply Fin.ext
-        have := congrArg Fin.val hcol
-        dsimp [r] at this ⊢
-        omega
-      · exact absurd hcol.symm hc0
-    have hsub : Finset.univ.image f ⊆ Finset.univ.filter (fun x : Fin q2 => q5 x = r) := by
-      intro x hx
-      rw [Finset.mem_image] at hx
-      rcases hx with ⟨v, _, rfl⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact himg v
+      · grind
+      · grind
+    have hsub : Finset.univ.image f ⊆ Finset.univ.filter (fun x : Fin q2 => q5 x = r) := by grind
     have hle := Finset.card_le_card hsub
     rw [Finset.card_image_of_injective _ f.injective, Finset.card_univ, Fintype.card_fin, q10 r] at hle
     dsimp [q1, q0] at hle
@@ -288,11 +263,11 @@ lemma q18 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Finset (
         rcases color s(v, u) with ⟨val, hlt⟩
         interval_cases val
         · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-        · exact Or.inr (Or.inr rfl)
+        · grind
+        · grind
       rcases hcases with h0 | h1 | h2
-      · exact Or.inl (Or.inl ⟨hu, h0⟩)
-      · exact Or.inl (Or.inr ⟨hu, h1⟩)
+      · grind
+      · grind
       · exact Or.inr ⟨hu, h2⟩
     have hsum : S'.card ≤ S0.card + S1.card + S2.card := by
       calc S'.card ≤ (S0 ∪ S1 ∪ S2).card := Finset.card_le_card hcov
@@ -307,16 +282,14 @@ lemma q18 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Finset (
       · left
         have hvT : v ∉ T := fun h => (Finset.notMem_erase v S) ((Finset.filter_subset _ _) (hT h))
         refine ⟨insert v T, Finset.insert_subset hv (hT.trans hS0_sub), ?_, ?_⟩
-        · rw [Finset.card_insert_of_notMem hvT, hTc]
-          omega
+        · grind
         · intro x hx y hy hne
           simp only [Finset.mem_insert] at hx hy
           rcases hx with rfl | hx <;> rcases hy with rfl | hy
           · exact absurd rfl hne
-          · exact (Finset.mem_filter.mp (hT hy)).2
-          · rw [Sym2.eq_swap]
-            exact (Finset.mem_filter.mp (hT hx)).2
-          · exact hTcol x hx y hy hne
+          · grind
+          · grind
+          · grind
       · exact Or.inr (Or.inl (q16 hS0_sub hB))
       · exact Or.inr (Or.inr (q16 hS0_sub hC))
     · by_cases h1 : q13 a (b - 1) c ≤ S1.card
@@ -326,16 +299,14 @@ lemma q18 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Finset (
         · right; left
           have hvT : v ∉ T := fun h => (Finset.notMem_erase v S) ((Finset.filter_subset _ _) (hT h))
           refine ⟨insert v T, Finset.insert_subset hv (hT.trans hS1_sub), ?_, ?_⟩
-          · rw [Finset.card_insert_of_notMem hvT, hTc]
-            omega
+          · grind
           · intro x hx y hy hne
             simp only [Finset.mem_insert] at hx hy
             rcases hx with rfl | hx <;> rcases hy with rfl | hy
             · exact absurd rfl hne
-            · exact (Finset.mem_filter.mp (hT hy)).2
-            · rw [Sym2.eq_swap]
-              exact (Finset.mem_filter.mp (hT hx)).2
-            · exact hTcol x hx y hy hne
+            · grind
+            · grind
+            · grind
         · exact Or.inr (Or.inr (q16 hS1_sub hC))
       · have h2 : q13 a b (c - 1) ≤ S2.card := by omega
         have ih := q18 color a b (c - 1) S2 h2
@@ -345,16 +316,14 @@ lemma q18 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (a b c : ℕ) (S : Finset (
         · right; right
           have hvT : v ∉ T := fun h => (Finset.notMem_erase v S) ((Finset.filter_subset _ _) (hT h))
           refine ⟨insert v T, Finset.insert_subset hv (hT.trans hS2_sub), ?_, ?_⟩
-          · rw [Finset.card_insert_of_notMem hvT, hTc]
-            omega
+          · grind
           · intro x hx y hy hne
             simp only [Finset.mem_insert] at hx hy
             rcases hx with rfl | hx <;> rcases hy with rfl | hy
             · exact absurd rfl hne
-            · exact (Finset.mem_filter.mp (hT hy)).2
-            · rw [Sym2.eq_swap]
-              exact (Finset.mem_filter.mp (hT hx)).2
-            · exact hTcol x hx y hy hne
+            · grind
+            · grind
+            · grind
 termination_by a + b + c
 
 -- Greedy maximal matching in a single color
@@ -372,11 +341,7 @@ lemma q19 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (c : Fin 3) :
     by_cases hex : ∃ x ∈ S, ∃ y ∈ S, x ≠ y ∧ color s(x, y) = c
     · rcases hex with ⟨x, hxS, y, hyS, hxy, hcol⟩
       set S' := (S.erase x).erase y
-      have hS'_lt : S'.card < N := by
-        have h1 : S'.card ≤ (S.erase x).card := Finset.card_erase_le
-        have h2 : (S.erase x).card = S.card - 1 := Finset.card_erase_of_mem hxS
-        have h3 : 0 < S.card := Finset.card_pos.mpr ⟨x, hxS⟩
-        omega
+      have hS'_lt : S'.card < N := by grind
       obtain ⟨k', p', q', hmem', hdisj', U', hU'sub, hU'card, hno'⟩ := ih S'.card hS'_lt S' rfl
       refine ⟨k' + 1,
         fun i => if h : i.val < k' then p' ⟨i.val, h⟩ else x,
@@ -384,43 +349,24 @@ lemma q19 {n : ℕ} (color : Sym2 (Fin n) → Fin 3) (c : Fin 3) :
       · intro i
         dsimp only
         by_cases h : i.val < k'
-        · rw [dif_pos h, dif_pos h]
-          have hm := hmem' ⟨i.val, h⟩
-          have hS'S : S' ⊆ S := (Finset.erase_subset y _).trans (Finset.erase_subset x S)
-          exact ⟨hS'S hm.1, hS'S hm.2.1, hm.2.2.1, hm.2.2.2⟩
-        · rw [dif_neg h, dif_neg h]
-          exact ⟨hxS, hyS, hxy, hcol⟩
+        · grind
+        · grind
       · intro i j hij
         dsimp only
         have hxS' : x ∉ S' := fun h => (Finset.notMem_erase x S) (Finset.erase_subset y _ h)
         have hyS' : y ∉ S' := Finset.notMem_erase y _
         by_cases hi : i.val < k' <;> by_cases hj : j.val < k'
         · rw [dif_pos hi, dif_pos hj, dif_pos hi, dif_pos hj]
-          have hne' : (⟨i.val, hi⟩ : Fin k') ≠ ⟨j.val, hj⟩ := by
-            intro heq
-            apply hij
-            exact Fin.ext (congrArg (fun x : Fin k' => x.val) heq)
+          have hne' : (⟨i.val, hi⟩ : Fin k') ≠ ⟨j.val, hj⟩ := by grind
           exact hdisj' ⟨i.val, hi⟩ ⟨j.val, hj⟩ hne'
-        · rw [dif_pos hi, dif_neg hj, dif_pos hi, dif_neg hj]
-          have hm := hmem' ⟨i.val, hi⟩
-          exact ⟨fun h => hxS' (h ▸ hm.1), fun h => hyS' (h ▸ hm.1), fun h => hyS' (h ▸ hm.2.1)⟩
-        · rw [dif_neg hi, dif_pos hj, dif_neg hi, dif_pos hj]
-          have hm := hmem' ⟨j.val, hj⟩
-          exact ⟨fun h => hxS' (h.symm ▸ hm.1), fun h => hxS' (h.symm ▸ hm.2.1), fun h => hyS' (h.symm ▸ hm.2.1)⟩
-        · exfalso
-          apply hij
-          exact Fin.ext (by omega)
+        · grind
+        · grind
+        · grind
       · refine ⟨insert x (insert y U'), ?_, ?_, ?_⟩
-        · exact Finset.insert_subset hxS (Finset.insert_subset hyS (hU'sub.trans ((Finset.erase_subset y _).trans (Finset.erase_subset x S))))
-        · calc (insert x (insert y U')).card
-              ≤ (insert y U').card + 1 := Finset.card_insert_le _ _
-            _ ≤ U'.card + 1 + 1 := by linarith [Finset.card_insert_le y U']
-            _ ≤ 2 * (k' + 1) := by omega
+        · grind
+        · grind
         · intro u hu v hv huv
-          have hmemS' : ∀ z, z ∈ S \ insert x (insert y U') → z ∈ S' \ U' := by
-            intro z hz
-            simp only [Finset.mem_sdiff, Finset.mem_insert, not_or] at hz ⊢
-            refine ⟨Finset.mem_erase.mpr ⟨hz.2.2.1, Finset.mem_erase.mpr ⟨hz.2.1, hz.1⟩⟩, hz.2.2.2⟩
+          have hmemS' : ∀ z, z ∈ S \ insert x (insert y U') → z ∈ S' \ U' := by grind
           exact hno' u (hmemS' u hu) v (hmemS' v hv) huv
     · push_neg at hex
       refine ⟨0, Fin.elim0, Fin.elim0, fun i => Fin.elim0 i, fun i => Fin.elim0 i, ∅, Finset.empty_subset S, by simp, ?_⟩
@@ -453,53 +399,33 @@ lemma q20 (color : Sym2 (Fin q2) → Fin 3) (c : Fin 3)
       exfalso
       have hmemQ : (eQ ⟨i.val, hi4⟩).val ∈ Q := (eQ ⟨i.val, hi4⟩).property
       split_ifs at hij
-      · exact (Finset.mem_sdiff.mp (hmem _).1).2 (hij ▸ hmemQ)
-      · exact (Finset.mem_sdiff.mp (hmem _).2.1).2 (hij ▸ hmemQ)
+      · grind
+      · grind
     · rw [dif_neg hi4, dif_pos hj4] at hij
       exfalso
       have hmemQ : (eQ ⟨j.val, hj4⟩).val ∈ Q := (eQ ⟨j.val, hj4⟩).property
       split_ifs at hij
-      · exact (Finset.mem_sdiff.mp (hmem _).1).2 (hij.symm ▸ hmemQ)
-      · exact (Finset.mem_sdiff.mp (hmem _).2.1).2 (hij.symm ▸ hmemQ)
+      · grind
+      · grind
     · rw [dif_neg hi4, dif_neg hj4] at hij
       by_cases hip : i.val % 2 = 0 <;> by_cases hjp : j.val % 2 = 0
       · rw [if_pos hip, if_pos hjp] at hij
         by_contra hne
         have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) ≠
-            ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by
-          intro h
-          apply hne
-          have hv := congrArg Fin.val h
-          dsimp at hv
-          exact Fin.ext (by omega)
+            ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by grind
         exact (hdisj _ _ hidx).1 hij
       · rw [if_pos hip, if_neg hjp] at hij
         by_cases heq_idx : (i.val - 4) / 2 = (j.val - 4) / 2
-        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) =
-              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := Fin.ext heq_idx
-          rw [hidx] at hij
-          exact absurd hij (hmem _).2.2.1
-        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) ≠
-              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := fun h => heq_idx (congrArg Fin.val h)
-          exact absurd hij (hdisj _ _ hidx).2.1
+        · grind
+        · grind
       · rw [if_neg hip, if_pos hjp] at hij
         by_cases heq_idx : (i.val - 4) / 2 = (j.val - 4) / 2
-        · have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) =
-              ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := Fin.ext heq_idx
-          rw [hidx] at hij
-          exact absurd hij.symm (hmem _).2.2.1
-        · have hidx : (⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ : Fin k) ≠
-              ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := fun h => heq_idx (congrArg Fin.val h).symm
-          exact absurd hij.symm (hdisj _ _ hidx).2.1
+        · grind
+        · grind
       · rw [if_neg hip, if_neg hjp] at hij
         by_contra hne
         have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) ≠
-            ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by
-          intro h
-          apply hne
-          have hv := congrArg Fin.val h
-          dsimp at hv
-          exact Fin.ext (by omega)
+            ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by grind
         exact (hdisj _ _ hidx).2.2 hij
   refine ⟨⟨fFun, hf_inj⟩, c, ?_⟩
   intro i j hadj
@@ -513,10 +439,8 @@ lemma q20 (color : Sym2 (Fin q2) → Fin 3) (c : Fin 3)
   · have hni : ¬ i.val < 4 := by omega
     have hnj : ¬ j.val < 4 := by omega
     have hjp : ¬ j.val % 2 = 0 := by omega
-    have hfi : fFun i = p ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := by
-      dsimp [fFun]; rw [dif_neg hni, if_pos hip]
-    have hfj : fFun j = q ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by
-      dsimp [fFun]; rw [dif_neg hnj, if_neg hjp]
+    have hfi : fFun i = p ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := by grind
+    have hfj : fFun j = q ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by grind
     have hidx : (⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ : Fin k) =
         ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := Fin.ext (by dsimp; omega)
     rw [show (⟨fFun, hf_inj⟩ : Fin q1 ↪ Fin q2) i = fFun i from rfl,
@@ -525,10 +449,8 @@ lemma q20 (color : Sym2 (Fin q2) → Fin 3) (c : Fin 3)
   · have hni : ¬ i.val < 4 := by omega
     have hnj : ¬ j.val < 4 := by omega
     have hip : ¬ i.val % 2 = 0 := by omega
-    have hfi : fFun i = q ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := by
-      dsimp [fFun]; rw [dif_neg hni, if_neg hip]
-    have hfj : fFun j = p ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by
-      dsimp [fFun]; rw [dif_neg hnj, if_pos hjp]
+    have hfi : fFun i = q ⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ := by grind
+    have hfj : fFun j = p ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := by grind
     have hidx : (⟨(i.val - 4) / 2, by have hi := i.isLt; dsimp [q1] at hi; omega⟩ : Fin k) =
         ⟨(j.val - 4) / 2, by have hj := j.isLt; dsimp [q1] at hj; omega⟩ := Fin.ext (by dsimp; omega)
     rw [show (⟨fFun, hf_inj⟩ : Fin q1 ↪ Fin q2) i = fFun i from rfl,
@@ -574,13 +496,13 @@ lemma q21 (color : Sym2 (Fin q2) → Fin 3)
 lemma q22 (a b c : ℕ) (h : a ≤ 1) : q13 a b c = 1 := by
   unfold q13; rw [if_pos (Or.inl h)]
 
-lemma q23 (a b c : ℕ) (h : b ≤ 1) : q13 a b c = 1 := by
+lemma q23 (a b c : ℕ) (h : b ≤ 1 := by omega) : q13 a b c = 1 := by
   unfold q13; rw [if_pos (Or.inr (Or.inl h))]
 
-lemma q24 (a b c : ℕ) (h : c ≤ 1) : q13 a b c = 1 := by
+lemma q24 (a b c : ℕ) (h : c ≤ 1 := by omega) : q13 a b c = 1 := by
   unfold q13; rw [if_pos (Or.inr (Or.inr h))]
 
-lemma q25 (a b c : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c) :
+lemma q25 (a b c : ℕ) (ha : 2 ≤ a := by omega) (hb : 2 ≤ b := by omega) (hc : 2 ≤ c := by omega) :
     q13 a b c = q13 (a - 1) b c + q13 a (b - 1) c + q13 a b (c - 1) := by
   conv_lhs => unfold q13
   rw [if_neg (by omega)]
@@ -593,8 +515,8 @@ lemma q26 (a b c : ℕ) : q13 a b c = q13 b a c := by
     · rw [q24 _ _ _ hc, q24 _ _ _ hc]
   · push_neg at h
     rcases h with ⟨ha, hb, hc⟩
-    rw [q25 a b c (by omega) (by omega) (by omega),
-        q25 b a c (by omega) (by omega) (by omega),
+    rw [q25 a b c,
+        q25 b a c,
         q26 (a - 1) b c, q26 a (b - 1) c, q26 a b (c - 1)]
     omega
 termination_by a + b + c
@@ -607,50 +529,50 @@ lemma q27 (a b c : ℕ) : q13 a b c = q13 a c b := by
     · rw [q24 _ _ _ hc, q23 _ _ _ hc]
   · push_neg at h
     rcases h with ⟨ha, hb, hc⟩
-    rw [q25 a b c (by omega) (by omega) (by omega),
-        q25 a c b (by omega) (by omega) (by omega),
+    rw [q25 a b c,
+        q25 a c b,
         q27 (a - 1) b c, q27 a (b - 1) c, q27 a b (c - 1)]
     omega
 termination_by a + b + c
 
 lemma q28 : q13 2 2 2 = 3 := by
-  rw [q25 2 2 2 (by omega) (by omega) (by omega),
-      q22 _ _ _ (by omega), q23 _ _ _ (by omega), q24 _ _ _ (by omega)]
+  rw [q25 2 2 2,
+      q22 _ _ _ (by omega), q23 _ _ _, q24 _ _ _]
 
 lemma q29 : q13 3 2 2 = 5 := by
-  rw [q25 3 2 2 (by omega) (by omega) (by omega), q28,
-      q23 _ _ _ (by omega), q24 _ _ _ (by omega)]
+  rw [q25 3 2 2, q28,
+      q23 _ _ _, q24 _ _ _]
 
 lemma q30 : q13 4 2 2 = 7 := by
-  rw [q25 4 2 2 (by omega) (by omega) (by omega), q29,
-      q23 _ _ _ (by omega), q24 _ _ _ (by omega)]
+  rw [q25 4 2 2, q29,
+      q23 _ _ _, q24 _ _ _]
 
 lemma q31 : q13 3 3 2 = 11 := by
-  rw [q25 3 3 2 (by omega) (by omega) (by omega),
-      q26 2 3 2, q29, q24 _ _ _ (by omega)]
+  rw [q25 3 3 2,
+      q26 2 3 2, q29, q24 _ _ _]
 
 lemma q32 : q13 4 3 2 = 19 := by
-  rw [q25 4 3 2 (by omega) (by omega) (by omega), q31, q30,
-      q24 _ _ _ (by omega)]
+  rw [q25 4 3 2, q31, q30,
+      q24 _ _ _]
 
 lemma q33 : q13 4 4 2 = 39 := by
-  rw [q25 4 4 2 (by omega) (by omega) (by omega),
-      q26 3 4 2, q32, q24 _ _ _ (by omega)]
+  rw [q25 4 4 2,
+      q26 3 4 2, q32, q24 _ _ _]
 
 lemma q34 : q13 3 3 3 = 33 := by
-  rw [q25 3 3 3 (by omega) (by omega) (by omega),
+  rw [q25 3 3 3,
       q26 2 3 3, q27 3 2 3, q31]
 
 lemma q35 : q13 4 3 3 = 71 := by
-  rw [q25 4 3 3 (by omega) (by omega) (by omega), q34,
+  rw [q25 4 3 3, q34,
       q27 4 2 3, q32]
 
 lemma q36 : q13 4 4 3 = 181 := by
-  rw [q25 4 4 3 (by omega) (by omega) (by omega),
+  rw [q25 4 4 3,
       q26 3 4 3, q35, q33]
 
 lemma q37 : q13 4 4 4 = 543 := by
-  rw [q25 4 4 4 (by omega) (by omega) (by omega),
+  rw [q25 4 4 4,
       q26 3 4 4, q27 4 3 4, q36]
 
 lemma q38 : ∀ b0 b1 b2 : Bool,

@@ -1,7 +1,9 @@
 import OMAStatements.S_oeis_a249965
 import Mathlib
-
-
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 namespace Mine.S_oeis_a249965
 
@@ -64,10 +66,8 @@ def MainProp : Prop :=
     (1 - PowerSeries.X) ^ 11 * PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) =
       PowerSeries.X * (15 + 2660 * PowerSeries.X + 69986 * PowerSeries.X ^ 2 + 497638 * PowerSeries.X ^ 3 + 1254698 * PowerSeries.X ^ 4 + 1248320 * PowerSeries.X ^ 5 + 488690 * PowerSeries.X ^ 6 + 65078 * PowerSeries.X ^ 7 + 1715 * PowerSeries.X ^ 8 + 0 * PowerSeries.X ^ 9 + 0 * PowerSeries.X ^ 10)
 
-
 end Mine.S_oeis_a249965
 open Mine.S_oeis_a249965
-
 
 namespace Bulk
 open Finset
@@ -154,29 +154,6 @@ theorem pack_land (B : ℕ) (V U : ℕ → ℕ) : ∀ n, (∀ i, i < n → V i <
       (pack_lt B U n (fun i hi => hU i (by omega))),
       pack_land B V U n (fun i hi => hV i (by omega)) (fun i hi => hU i (by omega))]
 
-theorem lor_block (s a b c d : ℕ) (ha : a < 2 ^ s) (hc : c < 2 ^ s) :
-    (a + b * 2 ^ s) ||| (c + d * 2 ^ s) = (a ||| c) + (b ||| d) * 2 ^ s := by
-  have hac : a ||| c < 2 ^ s := Nat.or_lt_two_pow ha hc
-  have e1 : a + b * 2 ^ s = 2 ^ s * b + a := by ring
-  have e2 : c + d * 2 ^ s = 2 ^ s * d + c := by ring
-  have e3 : (a ||| c) + (b ||| d) * 2 ^ s = 2 ^ s * (b ||| d) + (a ||| c) := by ring
-  rw [e1, e2, e3]
-  apply Nat.eq_of_testBit_eq
-  intro i
-  rw [Nat.testBit_or, Nat.testBit_two_pow_mul_add _ ha, Nat.testBit_two_pow_mul_add _ hc,
-    Nat.testBit_two_pow_mul_add _ hac]
-  split <;> simp [Nat.testBit_or]
-
-theorem pack_lor (B : ℕ) (V U : ℕ → ℕ) : ∀ n, (∀ i, i < n → V i < 2 ^ B) → (∀ i, i < n → U i < 2 ^ B) →
-    pack B V n ||| pack B U n = pack B (fun i => V i ||| U i) n
-  | 0, _, _ => by simp [pack]
-  | n + 1, hV, hU => by
-    show (pack B V n + V n * 2 ^ (B * n)) ||| (pack B U n + U n * 2 ^ (B * n)) =
-      pack B (fun i => V i ||| U i) n + (V n ||| U n) * 2 ^ (B * n)
-    rw [lor_block _ _ _ _ _ (pack_lt B V n (fun i hi => hV i (by omega)))
-      (pack_lt B U n (fun i hi => hU i (by omega))),
-      pack_lor B V U n (fun i hi => hV i (by omega)) (fun i hi => hU i (by omega))]
-
 /-- the sum of the digits, read off with one `mod` -/
 theorem pack_modEq (B : ℕ) (V : ℕ → ℕ) : ∀ n, pack B V n ≡ ∑ i ∈ range n, V i [MOD 2 ^ B - 1]
   | 0 => by simp [pack]; rfl
@@ -207,7 +184,6 @@ theorem pack_pack (B N1 : ℕ) (V : ℕ → ℕ) : ∀ N2,
     show pack B V (N1 * (N2 + 1)) = pack (B * N1) (fun j => pack B (fun i => V (i + N1 * j)) N1) N2 +
       pack B (fun i => V (i + N1 * N2)) N1 * 2 ^ (B * N1 * N2)
     rw [Nat.mul_succ, pack_split, pack_pack B N1 V N2, Nat.mul_assoc]; ring
-
 
 theorem pack_ext (B : ℕ) (V : ℕ → ℕ) (n : ℕ) : ∀ e, (∀ i, n ≤ i → i < n + e → V i = 0) →
     pack B V (n + e) = pack B V n
@@ -279,14 +255,7 @@ theorem step_spec (B k K N : ℕ) (hk : 0 < k) (hK : 0 < K) (hKN : k * K ≤ N)
     intro s0 hs0 d hd
     have hdK : d * K ≤ N := le_trans (Nat.mul_le_mul_right K hd.le) hKN
     have hsK : s0 * K ≤ N := le_trans (Nat.mul_le_mul_right K hs0.le) hKN
-    have hm0 : ∀ J, N - d * K ≤ J → cond (μ s0 d J) (2 ^ B - 1) 0 = 0 := by
-      intro J hJ
-      cases hm : μ s0 d J with
-      | false => rfl
-      | true =>
-        obtain ⟨h1, h2⟩ := hμ s0 d J hm
-        have := hN J d h2 h1 hd
-        omega
+    have hm0 : ∀ J, N - d * K ≤ J → cond (μ s0 d J) (2 ^ B - 1) 0 = 0 := by grind
     have e1 : pack B H N >>> (B * (d * K)) = pack B (fun i => H (i + d * K)) (N - d * K) := by
       have hN' : N = d * K + (N - d * K) := by omega
       conv_lhs => rw [hN']
@@ -301,7 +270,7 @@ theorem step_spec (B k K N : ℕ) (hk : 0 < k) (hK : 0 < K) (hKN : k * K ≤ N)
       (fun J _ => by
         show cond (μ s0 d J) (2 ^ B - 1) 0 < 2 ^ B
         cases μ s0 d J
-        · exact Nat.two_pow_pos B
+        · grind
         · exact hone)
     rw [e1, e2, e3, pack_shiftLeft]
     have e4 : N + N = (s0 * K + (N - d * K)) + (N + N - (s0 * K + (N - d * K))) := by omega
@@ -369,7 +338,6 @@ theorem step_spec (B k K N : ℕ) (hk : 0 < k) (hK : 0 < K) (hKN : k * K ≤ N)
     have := hN _ (i / K % k) h2 h1 ht
     omega
 
-
 /-- the pack of `n` ones, in closed form -/
 def rep (B n : ℕ) : ℕ := (2 ^ (B * n) - 1) / (2 ^ B - 1)
 
@@ -384,8 +352,7 @@ theorem pack_one_mul (B : ℕ) : ∀ n, pack B (fun _ => 1) n * (2 ^ B - 1) = 2 
     obtain ⟨a, ha⟩ : ∃ a, 2 ^ B = a + 1 := ⟨2 ^ B - 1, by omega⟩
     obtain ⟨b, hb⟩ : ∃ b, 2 ^ (B * n) = b + 1 := ⟨2 ^ (B * n) - 1, by omega⟩
     rw [ha, hb]
-    have h4 : (b + 1) * (a + 1) = b + 1 - 1 + 1 * (b + 1) * (a + 1 - 1) + 1 := by
-      simp only [Nat.add_sub_cancel]; ring
+    have h4 : (b + 1) * (a + 1) = b + 1 - 1 + 1 * (b + 1) * (a + 1 - 1) + 1 := by grind
     rw [h4]
     omega
 
@@ -457,7 +424,6 @@ theorem digit_set (k K i d : ℕ) (hk : 0 < k) (hK : 0 < K) (hd : d < k) :
   rw [h3]
   exact ⟨a, b, c.trans (Nat.div_div_eq_div_mul i K k)⟩
 
-
 /-- how many of the 5 digits of `i` are below `v` -/
 def clt (k i v : ℕ) : ℕ :=
   (if i / k ^ 0 % k < v then 1 else 0) + (if i / k ^ 1 % k < v then 1 else 0) + (if i / k ^ 2 % k < v then 1 else 0) + (if i / k ^ 3 % k < v then 1 else 0) + (if i / k ^ 4 % k < v then 1 else 0)
@@ -466,7 +432,7 @@ def ILT (B k p v : ℕ) : ℕ := rep B (k ^ p) * rep (B * k ^ p) v * rep (B * k 
 
 def CLT (B k v : ℕ) : ℕ := ILT B k 0 v + ILT B k 1 v + ILT B k 2 v + ILT B k 3 v + ILT B k 4 v
 
-theorem ILT_eq (B k p v : ℕ) (hB : 0 < B) (hk : 0 < k) (hp : p ≤ 4) (hv : v ≤ k) :
+theorem ILT_eq (B k p v : ℕ) (hB : 0 < B) (hk : 0 < k) (hv : v ≤ k) (hp : p ≤ 4 := by omega) :
     ILT B k p v = pack B (fun i => if i / k ^ p % k < v then 1 else 0) (k ^ 5) := by
   have h := pack_digit_lt B k (k ^ p) (k ^ (4 - p)) v hB hk (pow_pos hk p) hv
   have e : k ^ p * (k * k ^ (4 - p)) = k ^ 5 := by
@@ -477,7 +443,7 @@ theorem ILT_eq (B k p v : ℕ) (hB : 0 < B) (hk : 0 < k) (hp : p ≤ 4) (hv : v 
 theorem CLT_eq (B k v : ℕ) (hB : 0 < B) (hk : 0 < k) (hv : v ≤ k) :
     CLT B k v = pack B (fun i => clt k i v) (k ^ 5) := by
   unfold CLT
-  rw [ILT_eq B k 0 v hB hk (by omega) hv, ILT_eq B k 1 v hB hk (by omega) hv, ILT_eq B k 2 v hB hk (by omega) hv, ILT_eq B k 3 v hB hk (by omega) hv, ILT_eq B k 4 v hB hk (by omega) hv, ← pack_add, ← pack_add, ← pack_add, ← pack_add]
+  rw [ILT_eq B k 0 v hB hk hv, ILT_eq B k 1 v hB hk hv, ILT_eq B k 2 v hB hk hv, ILT_eq B k 3 v hB hk hv, ILT_eq B k 4 v hB hk hv, ← pack_add, ← pack_add, ← pack_add, ← pack_add]
   rfl
 
 theorem clt_le (k i v : ℕ) : clt k i v ≤ 5 := by
@@ -513,10 +479,6 @@ def HY (B cy k s0 d v : ℕ) : ℕ := CLT B k (v + 1) + (ile s0 v + ile d v + cy
 def HS (B px cy k s0 d : ℕ) : ℕ :=
   sumTo (fun v => HX B px k s0 d v &&& HY B cy k s0 d v &&& (8 * ONES B k)) k
 def E256 (B px cy k s0 d : ℕ) : ℕ := (HS B px cy k s0 d + 248 * ONES B k) &&& (256 * ONES B k)
-def MASK (B px cy k q s0 d : ℕ) : ℕ :=
-  (2 ^ B - 1) * ((E256 B px cy k s0 d &&& (256 * ILT B k q 1)) / 256)
-
-
 theorem sumTo_le (f : ℕ → ℕ) (c : ℕ) : ∀ k, (∀ a, a < k → f a ≤ c) → sumTo f k ≤ c * k
   | 0, _ => Nat.le_refl 0
   | k + 1, h => by
@@ -528,7 +490,7 @@ theorem sumTo_le (f : ℕ → ℕ) (c : ℕ) : ∀ k, (∀ a, a < k → f a ≤ 
 theorem ilt_le (x v : ℕ) : ilt x v ≤ 1 := by unfold ilt; split <;> omega
 theorem ile_le (x v : ℕ) : ile x v ≤ 1 := by unfold ile; split <;> omega
 
-theorem ONES_mul (B k c : ℕ) (hB : 0 < B) : c * ONES B k = pack B (fun _ => c) (k ^ 5) := by
+theorem ONES_mul (B k c : ℕ) (hB : 0 < B := by omega) : c * ONES B k = pack B (fun _ => c) (k ^ 5) := by
   unfold ONES
   rw [rep_eq B _ hB, ← pack_mul]
   exact pack_congr B _ _ _ (fun i _ => Nat.mul_one c)
@@ -560,7 +522,7 @@ theorem HY_eq (B cy k s0 d v : ℕ) (hB : 0 < B) (hk : 0 < k) (hv : v < k) :
   rw [ONES_mul B k _ hB, CLT_eq B k (v + 1) hB hk hv, ← pack_add]
   rfl
 
-theorem HS_eq (B px cy k s0 d : ℕ) (hB : 4 ≤ B) (hk : 0 < k) (hpx : 7 ≤ px ∧ px ≤ 14) (hcy : cy ≤ 8) :
+theorem HS_eq (B px cy k s0 d : ℕ) (hk : 0 < k) (hpx : 7 ≤ px ∧ px ≤ 14) (hcy : cy ≤ 8) (hB : 4 ≤ B := by omega) :
     HS B px cy k s0 d = pack B (fun J => hS px cy k s0 d J) (k ^ 5) := by
   have h16 : (16 : ℕ) ≤ 2 ^ B := by
     calc (16 : ℕ) = 2 ^ 4 := by norm_num
@@ -571,7 +533,7 @@ theorem HS_eq (B px cy k s0 d : ℕ) (hB : 4 ≤ B) (hk : 0 < k) (hpx : 7 ≤ px
     have hxb : ∀ J, hx px k s0 d v J < 2 ^ B := fun J => lt_of_lt_of_le (hx_lt px k s0 d v J hpx.2) h16
     have hyb : ∀ J, hy cy k s0 d v J < 2 ^ B := fun J => lt_of_lt_of_le (hy_lt cy k s0 d v J hcy) h16
     rw [HX_eq B px k s0 d v (by omega) hk hv.le hpx.1, HY_eq B cy k s0 d v (by omega) hk hv,
-      ONES_mul B k 8 (by omega),
+      ONES_mul B k 8,
       pack_land B (fun J => hx px k s0 d v J) (fun J => hy cy k s0 d v J) (k ^ 5) (fun J _ => hxb J) (fun J _ => hyb J),
       pack_land B (fun J => hx px k s0 d v J &&& hy cy k s0 d v J) (fun _ => 8) (k ^ 5)
         (fun J _ => Nat.and_lt_two_pow _ (hyb J)) (fun _ _ => by omega)]
@@ -581,32 +543,6 @@ theorem HS_eq (B px cy k s0 d : ℕ) (hB : 4 ≤ B) (hk : 0 < k) (hpx : 7 ≤ px
 
 theorem hS_le (px cy k s0 d J : ℕ) : hS px cy k s0 d J ≤ 8 * k :=
   sumTo_le _ 8 k (fun _ _ => Nat.and_le_right)
-
-theorem MASK_eq (B px cy k q s0 d : ℕ) (hB : 10 ≤ B) (hk : 0 < k) (hk' : k ≤ 30)
-    (hpx : 7 ≤ px ∧ px ≤ 14) (hcy : cy ≤ 8) (hq : q ≤ 4) :
-    MASK B px cy k q s0 d =
-      pack B (fun J => (2 ^ B - 1) * (eJ px cy k s0 d J * (if J / k ^ q % k < 1 then 1 else 0))) (k ^ 5) := by
-  have h1024 : (1024 : ℕ) ≤ 2 ^ B := by
-    calc (1024 : ℕ) = 2 ^ 10 := by norm_num
-      _ ≤ 2 ^ B := Nat.pow_le_pow_right (by norm_num) hB
-  have hz : ∀ J, hS px cy k s0 d J + 248 < 512 := fun J => by
-    have := hS_le px cy k s0 d J; omega
-  have he : ∀ J, eJ px cy k s0 d J < 2 := fun J => by
-    unfold eJ; have := hz J; omega
-  have hE : E256 B px cy k s0 d = pack B (fun J => 256 * eJ px cy k s0 d J) (k ^ 5) := by
-    unfold E256
-    rw [HS_eq B px cy k s0 d (by omega) hk hpx hcy, ONES_mul B k 248 (by omega), ← pack_add,
-      ONES_mul B k 256 (by omega),
-      pack_land B (fun J => hS px cy k s0 d J + 248) (fun _ => 256) (k ^ 5)
-        (fun J _ => by have := hz J; omega) (fun _ _ => by omega)]
-    exact pack_congr B _ _ _ (fun J _ => and256 _ (hz J))
-  unfold MASK
-  rw [hE, ILT_eq B k q 1 (by omega) hk hq (by omega), ← pack_mul,
-    pack_land B (fun J => 256 * eJ px cy k s0 d J) (fun J => 256 * (if J / k ^ q % k < 1 then 1 else 0)) (k ^ 5)
-      (fun J _ => by have := he J; omega) (fun J _ => by split <;> omega),
-    pack_congr B _ (fun J => 256 * (eJ px cy k s0 d J * (if J / k ^ q % k < 1 then 1 else 0))) (k ^ 5)
-      (fun J _ => and256' _ (he J) _ (by split <;> omega)),
-    pack_mul, Nat.mul_div_cancel_left _ (by norm_num : 0 < 256), ← pack_mul]
 
 def MASKn (B px cy k q s0 d : ℕ) : ℕ :=
   (2 ^ B - 1) * (((256 * ONES B k - E256 B px cy k s0 d) &&& (256 * ILT B k q 1)) / 256)
@@ -624,13 +560,13 @@ theorem MASKn_eq (B px cy k q s0 d : ℕ) (hB : 10 ≤ B) (hk : 0 < k) (hk' : k 
     unfold eJ; have := hz J; omega
   have hE : E256 B px cy k s0 d = pack B (fun J => 256 * eJ px cy k s0 d J) (k ^ 5) := by
     unfold E256
-    rw [HS_eq B px cy k s0 d (by omega) hk hpx hcy, ONES_mul B k 248 (by omega), ← pack_add,
-      ONES_mul B k 256 (by omega),
+    rw [HS_eq B px cy k s0 d hk hpx hcy, ONES_mul B k 248, ← pack_add,
+      ONES_mul B k 256,
       pack_land B (fun J => hS px cy k s0 d J + 248) (fun _ => 256) (k ^ 5)
         (fun J _ => by have := hz J; omega) (fun _ _ => by omega)]
     exact pack_congr B _ _ _ (fun J _ => and256 _ (hz J))
   have hE' : 256 * ONES B k - E256 B px cy k s0 d = pack B (fun J => 256 * (1 - eJ px cy k s0 d J)) (k ^ 5) := by
-    rw [hE, ONES_mul B k 256 (by omega),
+    rw [hE, ONES_mul B k 256,
       ← pack_sub B (fun _ => 256) (fun J => 256 * eJ px cy k s0 d J) (k ^ 5) (fun J _ => by
           show 256 * eJ px cy k s0 d J ≤ 256
           have := he J; omega)]
@@ -638,14 +574,12 @@ theorem MASKn_eq (B px cy k q s0 d : ℕ) (hB : 10 ≤ B) (hk : 0 < k) (hk' : k 
       show 256 - 256 * eJ px cy k s0 d J = 256 * (1 - eJ px cy k s0 d J)
       have := he J; omega)
   unfold MASKn
-  rw [hE', ILT_eq B k q 1 (by omega) hk hq (by omega), ← pack_mul,
+  rw [hE', ILT_eq B k q 1 (by omega) hk (by omega) hq, ← pack_mul,
     pack_land B (fun J => 256 * (1 - eJ px cy k s0 d J)) (fun J => 256 * (if J / k ^ q % k < 1 then 1 else 0)) (k ^ 5)
       (fun J _ => by have := he J; omega) (fun J _ => by split <;> omega),
     pack_congr B _ (fun J => 256 * ((1 - eJ px cy k s0 d J) * (if J / k ^ q % k < 1 then 1 else 0))) (k ^ 5)
       (fun J _ => and256' _ (by have := he J; omega) _ (by split <;> omega)),
     pack_mul, Nat.mul_div_cancel_left _ (by norm_num : 0 < 256), ← pack_mul]
-
-
 
 theorem ilt_succ (x v : ℕ) : ilt x (v + 1) = ile x v := by
   unfold ilt ile; split_ifs <;> omega
@@ -660,8 +594,7 @@ theorem sumTo_ge (f : ℕ → ℕ) (v : ℕ) : ∀ k, v < k → f v ≤ sumTo f 
     show f v ≤ sumTo f k + f k
     by_cases h1 : v < k
     · have := sumTo_ge f v k h1; omega
-    · have h2 : v = k := by omega
-      rw [h2]; omega
+    · grind
 
 theorem sumTo_add (g : ℕ → ℕ) (a : ℕ) : ∀ b, sumTo g (a + b) = sumTo g a + sumTo (fun j => g (a + j)) b
   | 0 => rfl
@@ -724,7 +657,7 @@ theorem dig_repl (k q i d p : ℕ) (hk : 0 < k) (hd : d < k) :
   obtain ⟨h1, h2, h3⟩ := digit_set k (k ^ q) i d hk (pow_pos hk q) hd
   rcases Nat.lt_trichotomy p q with h | h | h
   · rw [if_neg (by omega), ← dig_lo k _ p q h, h2, dig_lo k i p q h]
-  · rw [if_pos h, h]; exact h1
+  · grind
   · obtain ⟨r, rfl⟩ : ∃ r, p = q + 1 + r := ⟨p - q - 1, by omega⟩
     rw [if_neg (by omega), ← dig_hi k _ q r, ← dig_hi k i q r, h3]
 
@@ -734,7 +667,7 @@ theorem dig_zero (k q i p : ℕ) (hk : 0 < k) :
   rw [Nat.zero_mul, Nat.add_zero] at h
   exact h
 
-theorem dig_add (k j a p n : ℕ) (hk : 0 < k) (h : p < n) : (j + k ^ n * a) / k ^ p % k = j / k ^ p % k := by
+theorem dig_add (k j a p n : ℕ) (hk : 0 < k) (h : p < n := by omega) : (j + k ^ n * a) / k ^ p % k = j / k ^ p % k := by
   obtain ⟨r, rfl⟩ : ∃ r, n = p + (r + 1) := ⟨n - p - 1, by omega⟩
   have e : k ^ (p + (r + 1)) * a = k ^ p * (k * (k ^ r * a)) := by ring
   rw [e, Nat.add_mul_div_left _ _ (pow_pos hk p), Nat.add_mul_mod_self_left]
@@ -775,15 +708,9 @@ theorem MASK_mu (B k q s0 d : ℕ) (hB : 10 ≤ B) (hk : 0 < k) (hk' : k ≤ 30)
   unfold mu
   by_cases h0 : J / k ^ q % k = 0
   · by_cases h1 : eJ 9 4 k s0 d J = 0
-    · rw [decide_eq_true (show J < k ^ 5 ∧ J / k ^ q % k = 0 ∧ eJ 9 4 k s0 d J = 0 from ⟨hJ, h0, h1⟩), h1,
-        if_pos (show J / k ^ q % k < 1 by omega)]
-      simp
-    · have h2 : eJ 9 4 k s0 d J = 1 := by omega
-      rw [decide_eq_false (show ¬(J < k ^ 5 ∧ J / k ^ q % k = 0 ∧ eJ 9 4 k s0 d J = 0) from fun h => h1 h.2.2), h2]
-      simp
-  · rw [decide_eq_false (show ¬(J < k ^ 5 ∧ J / k ^ q % k = 0 ∧ eJ 9 4 k s0 d J = 0) from fun h => h0 h.2.1),
-      if_neg (show ¬(J / k ^ q % k < 1) by omega)]
-    simp
+    · grind
+    · grind
+  · grind
 
 theorem level (B k q : ℕ) (hB : 10 ≤ B) (hk : 0 < k) (hk' : k ≤ 30) (hq : q ≤ 4) (F F' : ℕ → ℕ) (T : ℕ)
     (hT : T = pack B F (k ^ 5)) (hF : ∀ i, i < k ^ 5 → F i < 2 ^ B)
@@ -806,15 +733,15 @@ theorem level (B k q : ℕ) (hB : 10 ≤ B) (hk : 0 < k) (hk' : k ≤ 30) (hq : 
   exact pack_congr B _ _ _ (fun i hi => (hstep i hi).symm)
 
 theorem levelG (B k : ℕ) (G : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ) (bad : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool)
-    (hB : 10 ≤ B) (hk : 0 < k) (hk' : k ≤ 30)
+    (hk : 0 < k)
     (hrec : ∀ m s0 s1 s2 s3 s4, s0 < k → s1 < k → s2 < k → s3 < k → s4 < k → G (m + 1) s0 s1 s2 s3 s4 =
       sumTo (fun d => cond (bad s0 s1 s2 s3 s4 d) 0 (G m s1 s2 s3 s4 d)) k)
     (hbad : ∀ s0 s1 s2 s3 s4 d, s0 < k → s1 < k → s2 < k → s3 < k → s4 < k → d < k →
       (bad s0 s1 s2 s3 s4 d = false ↔ ¬∃ v, v < k ∧ (ilt s0 v + ilt s1 v + ilt s2 v + ilt s3 v + ilt s4 v + ilt d v ≤ 1 ∧ 3 ≤ ile s0 v + ile s1 v + ile s2 v + ile s3 v + ile s4 v + ile d v)))
-    (m q p0 p1 p2 p3 : ℕ) (hq : q ≤ 4) (hp0 : p0 ≠ q) (hp1 : p1 ≠ q) (hp2 : p2 ≠ q) (hp3 : p3 ≠ q)
+    (m q p0 p1 p2 p3 : ℕ)
     (hperm : ∀ f : ℕ → ℕ, f 0 + f 1 + f 2 + f 3 + f 4 = f q + (f p0 + f p1 + f p2 + f p3))
     (hGm : ∀ s0 s1 s2 s3 s4, G m s0 s1 s2 s3 s4 < 2 ^ B) (T : ℕ)
-    (hT : T = pack B (fun i => G m (i / k ^ p0 % k) (i / k ^ p1 % k) (i / k ^ p2 % k) (i / k ^ p3 % k) (i / k ^ q % k)) (k ^ 5)) :
+    (hT : T = pack B (fun i => G m (i / k ^ p0 % k) (i / k ^ p1 % k) (i / k ^ p2 % k) (i / k ^ p3 % k) (i / k ^ q % k)) (k ^ 5)) (hB : 10 ≤ B := by norm_num) (hk' : k ≤ 30 := by omega) (hq : q ≤ 4 := by norm_num) (hp0 : p0 ≠ q := by norm_num) (hp1 : p1 ≠ q := by norm_num) (hp2 : p2 ≠ q := by norm_num) (hp3 : p3 ≠ q := by norm_num) :
     step B k (k ^ q) (MASKn B 9 4 k q) T =
       pack B (fun i => G (m + 1) (i / k ^ q % k) (i / k ^ p0 % k) (i / k ^ p1 % k) (i / k ^ p2 % k) (i / k ^ p3 % k)) (k ^ 5) := by
   refine level B k q hB hk hk' hq _ _ T hT (fun i _ => hGm _ _ _ _ _) (fun i hi => ?_)
@@ -844,12 +771,7 @@ theorem levelG (B k : ℕ) (G : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → 
   · rw [decide_eq_true (show (i - i / k ^ q % k * k ^ q) < k ^ 5 ∧ (i - i / k ^ q % k * k ^ q) / k ^ q % k = 0 ∧ eJ 9 4 k (i / k ^ q % k) d (i - i / k ^ q % k * k ^ q) = 0 from
       ⟨hJ, hJ0, by have h3 : ¬(eJ 9 4 k (i / k ^ q % k) d (i - i / k ^ q % k * k ^ q) = 1) := fun h1 => hb.mp hbv (he.mp h1); omega⟩)]
     rfl
-  · rw [decide_eq_false (show ¬((i - i / k ^ q % k * k ^ q) < k ^ 5 ∧ (i - i / k ^ q % k * k ^ q) / k ^ q % k = 0 ∧ eJ 9 4 k (i / k ^ q % k) d (i - i / k ^ q % k * k ^ q) = 0) from
-      fun h => by
-        have h2 := hb.mpr (fun hex => by have h3 := he.mpr hex; have h4 := h.2.2; omega)
-        rw [hbv] at h2
-        exact Bool.noConfusion h2)]
-    rfl
+  · grind
 
 theorem nest1 (k : ℕ) (f : ℕ → ℕ) : sumTo (fun i => f (i / k ^ 0 % k)) (k ^ 1) = sumTo f k := by
   rw [pow_one]
@@ -863,7 +785,7 @@ theorem nest2 (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℕ) :
   refine sumTo_congr _ _ k (fun a ha => ?_)
   refine Eq.trans (sumTo_congr _ (fun j => f a (j / k ^ 0 % k)) (k ^ 1) (fun j hj => ?_)) (nest1 k (f a))
   show f ((j + k ^ 1 * a) / k ^ 1 % k) ((j + k ^ 1 * a) / k ^ 0 % k) = f a (j / k ^ 0 % k)
-  rw [dig_top k j a 1 hk hj ha, dig_add k j a 0 1 hk (by omega)]
+  rw [dig_top k j a 1 hk hj ha, dig_add k j a 0 1 hk]
 
 theorem nest3 (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℕ → ℕ) :
     sumTo (fun i => f (i / k ^ 2 % k) (i / k ^ 1 % k) (i / k ^ 0 % k)) (k ^ 3) = sumTo (fun a0 => sumTo (fun a1 => sumTo (fun a2 => f a0 a1 a2) k) k) k := by
@@ -871,7 +793,7 @@ theorem nest3 (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℕ → ℕ) :
   refine sumTo_congr _ _ k (fun a ha => ?_)
   refine Eq.trans (sumTo_congr _ (fun j => f a (j / k ^ 1 % k) (j / k ^ 0 % k)) (k ^ 2) (fun j hj => ?_)) (nest2 k hk (f a))
   show f ((j + k ^ 2 * a) / k ^ 2 % k) ((j + k ^ 2 * a) / k ^ 1 % k) ((j + k ^ 2 * a) / k ^ 0 % k) = f a (j / k ^ 1 % k) (j / k ^ 0 % k)
-  rw [dig_top k j a 2 hk hj ha, dig_add k j a 1 2 hk (by omega), dig_add k j a 0 2 hk (by omega)]
+  rw [dig_top k j a 2 hk hj ha, dig_add k j a 1 2 hk, dig_add k j a 0 2 hk]
 
 theorem nest4 (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℕ → ℕ → ℕ) :
     sumTo (fun i => f (i / k ^ 3 % k) (i / k ^ 2 % k) (i / k ^ 1 % k) (i / k ^ 0 % k)) (k ^ 4) = sumTo (fun a0 => sumTo (fun a1 => sumTo (fun a2 => sumTo (fun a3 => f a0 a1 a2 a3) k) k) k) k := by
@@ -879,7 +801,7 @@ theorem nest4 (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℕ → ℕ → ℕ) :
   refine sumTo_congr _ _ k (fun a ha => ?_)
   refine Eq.trans (sumTo_congr _ (fun j => f a (j / k ^ 2 % k) (j / k ^ 1 % k) (j / k ^ 0 % k)) (k ^ 3) (fun j hj => ?_)) (nest3 k hk (f a))
   show f ((j + k ^ 3 * a) / k ^ 3 % k) ((j + k ^ 3 * a) / k ^ 2 % k) ((j + k ^ 3 * a) / k ^ 1 % k) ((j + k ^ 3 * a) / k ^ 0 % k) = f a (j / k ^ 2 % k) (j / k ^ 1 % k) (j / k ^ 0 % k)
-  rw [dig_top k j a 3 hk hj ha, dig_add k j a 2 3 hk (by omega), dig_add k j a 1 3 hk (by omega), dig_add k j a 0 3 hk (by omega)]
+  rw [dig_top k j a 3 hk hj ha, dig_add k j a 2 3 hk, dig_add k j a 1 3 hk, dig_add k j a 0 3 hk]
 
 theorem nest5 (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ) :
     sumTo (fun i => f (i / k ^ 4 % k) (i / k ^ 3 % k) (i / k ^ 2 % k) (i / k ^ 1 % k) (i / k ^ 0 % k)) (k ^ 5) = sumTo (fun a0 => sumTo (fun a1 => sumTo (fun a2 => sumTo (fun a3 => sumTo (fun a4 => f a0 a1 a2 a3 a4) k) k) k) k) k := by
@@ -887,7 +809,7 @@ theorem nest5 (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℕ → ℕ → ℕ �
   refine sumTo_congr _ _ k (fun a ha => ?_)
   refine Eq.trans (sumTo_congr _ (fun j => f a (j / k ^ 3 % k) (j / k ^ 2 % k) (j / k ^ 1 % k) (j / k ^ 0 % k)) (k ^ 4) (fun j hj => ?_)) (nest4 k hk (f a))
   show f ((j + k ^ 4 * a) / k ^ 4 % k) ((j + k ^ 4 * a) / k ^ 3 % k) ((j + k ^ 4 * a) / k ^ 2 % k) ((j + k ^ 4 * a) / k ^ 1 % k) ((j + k ^ 4 * a) / k ^ 0 % k) = f a (j / k ^ 3 % k) (j / k ^ 2 % k) (j / k ^ 1 % k) (j / k ^ 0 % k)
-  rw [dig_top k j a 4 hk hj ha, dig_add k j a 3 4 hk (by omega), dig_add k j a 2 4 hk (by omega), dig_add k j a 1 4 hk (by omega), dig_add k j a 0 4 hk (by omega)]
+  rw [dig_top k j a 4 hk hj ha, dig_add k j a 3 4 hk, dig_add k j a 2 4 hk, dig_add k j a 1 4 hk, dig_add k j a 0 4 hk]
 
 def T0 (k : ℕ) : ℕ := ONES 40 k
 def T1 (k : ℕ) : ℕ := step 40 k (k ^ 0) (MASKn 40 9 4 k 0) (T0 k)
@@ -912,23 +834,23 @@ theorem tables (k : ℕ) (G : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → �
     rw [← Nat.one_mul (ONES 40 k), ONES_mul 40 k 1 (by norm_num)]
     exact pack_congr 40 _ _ _ (fun i _ => (hG0 _ _ _ _ _ (hm i 4) (hm i 3) (hm i 2) (hm i 1) (hm i 0)).symm)
   have h1 : T1 k = pack 40 (fun i => G 1 (i / k ^ 0 % k) (i / k ^ 4 % k) (i / k ^ 3 % k) (i / k ^ 2 % k) (i / k ^ 1 % k)) (k ^ 5) :=
-    levelG 40 k G bad (by norm_num) hk (by omega) hrec hbad 0 0 4 3 2 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    levelG 40 k G bad hk hrec hbad 0 0 4 3 2 1
       (fun f => by omega)
       (fun s0 s1 s2 s3 s4 => lt_of_le_of_lt ((hbound 0 s0 s1 s2 s3 s4).trans (Nat.pow_le_pow_left hk' 0)) (by norm_num)) (T0 k) h0
   have h2 : T2 k = pack 40 (fun i => G 2 (i / k ^ 1 % k) (i / k ^ 0 % k) (i / k ^ 4 % k) (i / k ^ 3 % k) (i / k ^ 2 % k)) (k ^ 5) :=
-    levelG 40 k G bad (by norm_num) hk (by omega) hrec hbad 1 1 0 4 3 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    levelG 40 k G bad hk hrec hbad 1 1 0 4 3 2
       (fun f => by omega)
       (fun s0 s1 s2 s3 s4 => lt_of_le_of_lt ((hbound 1 s0 s1 s2 s3 s4).trans (Nat.pow_le_pow_left hk' 1)) (by norm_num)) (T1 k) h1
   have h3 : T3 k = pack 40 (fun i => G 3 (i / k ^ 2 % k) (i / k ^ 1 % k) (i / k ^ 0 % k) (i / k ^ 4 % k) (i / k ^ 3 % k)) (k ^ 5) :=
-    levelG 40 k G bad (by norm_num) hk (by omega) hrec hbad 2 2 1 0 4 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    levelG 40 k G bad hk hrec hbad 2 2 1 0 4 3
       (fun f => by omega)
       (fun s0 s1 s2 s3 s4 => lt_of_le_of_lt ((hbound 2 s0 s1 s2 s3 s4).trans (Nat.pow_le_pow_left hk' 2)) (by norm_num)) (T2 k) h2
   have h4 : T4 k = pack 40 (fun i => G 4 (i / k ^ 3 % k) (i / k ^ 2 % k) (i / k ^ 1 % k) (i / k ^ 0 % k) (i / k ^ 4 % k)) (k ^ 5) :=
-    levelG 40 k G bad (by norm_num) hk (by omega) hrec hbad 3 3 2 1 0 4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    levelG 40 k G bad hk hrec hbad 3 3 2 1 0 4
       (fun f => by omega)
       (fun s0 s1 s2 s3 s4 => lt_of_le_of_lt ((hbound 3 s0 s1 s2 s3 s4).trans (Nat.pow_le_pow_left hk' 3)) (by norm_num)) (T3 k) h3
   have h5 : T5 k = pack 40 (fun i => G 5 (i / k ^ 4 % k) (i / k ^ 3 % k) (i / k ^ 2 % k) (i / k ^ 1 % k) (i / k ^ 0 % k)) (k ^ 5) :=
-    levelG 40 k G bad (by norm_num) hk (by omega) hrec hbad 4 4 3 2 1 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    levelG 40 k G bad hk hrec hbad 4 4 3 2 1 0
       (fun f => by omega)
       (fun s0 s1 s2 s3 s4 => lt_of_le_of_lt ((hbound 4 s0 s1 s2 s3 s4).trans (Nat.pow_le_pow_left hk' 4)) (by norm_num)) (T4 k) h4
   exact h5
@@ -951,8 +873,6 @@ theorem bulk_total (k : ℕ) (G : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ �
   exact e2
 
 end Bulk
-
-
 
 namespace A249965
 open Finset
@@ -978,8 +898,7 @@ theorem fib (m N : ℕ) (Q : (Fin m → ℕ) → Prop) [DecidablePred Q]
   · intro y hy
     obtain ⟨-, hsurj, hq⟩ := Finset.mem_filter.1 hy
     refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-    · exact (hQ (fun i => ((S.orderEmbOfFin rfl (y i) : Fin N)).val) (fun i => (y i).val)
-        (fun i j => hlt (y i) (y j))).2 hq
+    · grind
     · ext s
       simp only [Finset.mem_image, Finset.mem_univ, true_and]
       constructor
@@ -999,8 +918,7 @@ theorem fib (m N : ℕ) (Q : (Fin m → ℕ) → Prop) [DecidablePred Q]
     obtain ⟨-, hq⟩ := Finset.mem_filter.1 hx1
     have hmem : ∀ i, ∃ j, S.orderEmbOfFin rfl j = x i := by
       intro i
-      have h1 : x i ∈ S := by
-        rw [← himg]; exact Finset.mem_image_of_mem x (Finset.mem_univ i)
+      have h1 : x i ∈ S := by grind
       have h2 : x i ∈ Set.range (S.orderEmbOfFin rfl) := by
         rw [Finset.range_orderEmbOfFin]; exact h1
       exact h2
@@ -1041,7 +959,6 @@ theorem cnt_zero (m : ℕ) (Q : (Fin m → ℕ) → Prop) [DecidablePred Q] (k :
   have h := Fintype.card_le_of_surjective y hs
   simp only [Fintype.card_fin] at h
   omega
-
 
 /-- the pattern condition -/
 def Q (x : Fin 10 → ℕ) : Prop := Mine.S_oeis_a249965.Q x
@@ -1289,7 +1206,7 @@ theorem hbadB (k s0 s1 s2 s3 s4 d : ℕ) (h0 : s0 < k) (h1 : s1 < k) (h2 : s2 < 
     exact h ⟨v, by rcases cand6 _ _ _ _ _ _ v hv with e | e | e | e | e | e <;> omega, hv⟩
 
 /-- the count read off the bulk tables -/
-theorem bulkQ (k : ℕ) (hk : 0 < k) (hk' : k ≤ 10) : cntL 10 k B0 = Bulk.totB k := by
+theorem bulkQ (k : ℕ) (hk : 0 < k := by norm_num) (hk' : k ≤ 10 := by norm_num) : cntL 10 k B0 = Bulk.totB k := by
   have hb : cntL 10 k B0 ≤ k ^ 10 := cntL_le 10 k B0
   have h9 : k ^ 10 ≤ 10 ^ 10 := Nat.pow_le_pow_left hk' 10
   have e : cntL 10 k B0 = sumTo (fun a0 => sumTo (fun a1 => sumTo (fun a2 => sumTo (fun a3 => sumTo (fun a4 => cntL 5 k (R a0 a1 a2 a3 a4)) k) k) k) k) k := rfl
@@ -1311,34 +1228,34 @@ theorem bulkQ (k : ℕ) (hk : 0 < k) (hk' : k ≤ 10) : cntL 10 k B0 = Bulk.totB
 
 theorem A0 : tot 0 5 = 0 := by decide +kernel
 theorem A1 : tot 1 5 = 0 := by
-  rw [← cnt_totalQ 1, bulkQ 1 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 1, bulkQ 1]
   decide +kernel
 theorem A2 : tot 2 5 = 15 := by
-  rw [← cnt_totalQ 2, bulkQ 2 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 2, bulkQ 2]
   decide +kernel
 theorem A3 : tot 3 5 = 2825 := by
-  rw [← cnt_totalQ 3, bulkQ 3 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 3, bulkQ 3]
   decide +kernel
 theorem A4 : tot 4 5 = 100236 := by
-  rw [← cnt_totalQ 4, bulkQ 4 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 4, bulkQ 4]
   decide +kernel
 theorem A5 : tot 5 5 = 1447334 := by
-  rw [← cnt_totalQ 5, bulkQ 5 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 5, bulkQ 5]
   decide +kernel
 theorem A6 : tot 6 5 = 12123567 := by
-  rw [← cnt_totalQ 6, bulkQ 6 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 6, bulkQ 6]
   decide +kernel
 theorem A7 : tot 7 5 = 70617807 := by
-  rw [← cnt_totalQ 7, bulkQ 7 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 7, bulkQ 7]
   decide +kernel
 theorem A8 : tot 8 5 = 317518832 := by
-  rw [← cnt_totalQ 8, bulkQ 8 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 8, bulkQ 8]
   decide +kernel
 theorem A9 : tot 9 5 = 1176570012 := by
-  rw [← cnt_totalQ 9, bulkQ 9 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 9, bulkQ 9]
   decide +kernel
 theorem A10 : tot 10 5 = 3753186183 := by
-  rw [← cnt_totalQ 10, bulkQ 10 (by norm_num) (by norm_num)]
+  rw [← cnt_totalQ 10, bulkQ 10]
   decide +kernel
 
 theorem cg0 (f : ℕ → ℕ) (hf : Bin f) : f 0 = 0 := by
@@ -1630,8 +1547,6 @@ def b (n : ℕ) : ℤ := if n = 0 then (0 : ℤ) else (a n : ℤ)
 end A249965
 open A249965 (hF a_val)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem sol : MainProp := by
   unfold MainProp
   have hrec : ∀ n : ℕ, 11 < n →
@@ -1792,7 +1707,6 @@ theorem sol : MainProp := by
   simp only [map_add, map_sub, map_neg, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
     PowerSeries.coeff_mk, PowerSeries.coeff_X_pow, PowerSeries.coeff_C, hC]
   exact key n
-
 
 theorem Mine.cardlt (g : Fin 6 → ℕ) (v : ℕ) :
     (Finset.univ.filter fun t : Fin 6 => g t < v).card =

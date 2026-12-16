@@ -43,7 +43,7 @@ theorem staircase (P : Set ℝ) (hP : P.Countable) {ε : ℝ} (he : 0 < ε) :
       simp only [mem_union, mem_inter_iff, mem_Iic, mem_Ioc]
       constructor
       · rintro (⟨ht, ha⟩ | ⟨ht, _, hb⟩)
-        · exact ⟨ht, ha.trans hab⟩
+        · grind
         · exact ⟨ht, hb⟩
       · rintro ⟨ht, hb⟩
         by_cases ha : t ≤ a
@@ -270,8 +270,7 @@ theorem plateau_height {ι : Type*} (V : ι → Set ℝ) (ho : ∀ i, IsOpen (V 
       rintro hm
       obtain ⟨j,hj,hv⟩ := mem_iUnion.mp hm
       by_cases eq : i = j
-      · subst j
-        exact hv.2.false
+      · grind
       · exact Set.disjoint_left.mp (hd eq) ht hj
     constructor
     · apply (infDist_pos_iff_notMem_closure hc).mp
@@ -325,14 +324,7 @@ theorem scalar_split {R η : ℝ} (hR : 0 < R) (hη : 0 < η)
   obtain ⟨h,hh,hpos,hzero⟩ := plateau_height V (fun _ => isOpen_interior) hd r hr hsmall
   refine ⟨c,h,hc,hh, fun t ht => abs_lt.mpr (hcmap (abs_lt.mp ht)),
     fun t => (hclose t).le, ?_, ?_, ?_⟩
-  · intro t ht
-    have he := hrel t (abs_lt.mp ht)
-    have h₁ := he.trans (min_le_left _ _)
-    have h₂ := he.trans (min_le_right _ _)
-    by_cases ht' : 0 ≤ t
-    · simpa [abs_of_nonneg ht'] using h₂
-    · rw [abs_of_neg (lt_of_not_ge ht')]
-      linarith
+  · grind
   · intro t
     by_cases ht : ∃ q, t ∈ V q
     · obtain ⟨q,hq⟩ := ht
@@ -362,9 +354,6 @@ def disk (q r : ℝ) (b : Bool) : Set (ℝ × ℝ) :=
 
 def closedDisk (q r : ℝ) (b : Bool) : Set (ℝ × ℝ) :=
   {x | (x.1 - q)^2 + (x.2 - centerHeight r b)^2 ≤ r^2}
-
-theorem isOpen_disk (q r : ℝ) (b : Bool) : IsOpen (disk q r b) := by
-  exact isOpen_lt (by fun_prop) (by fun_prop)
 
 theorem isClosed_closedDisk (q r : ℝ) (b : Bool) : IsClosed (closedDisk q r b) := by
   exact isClosed_le (by fun_prop) (by fun_prop)
@@ -409,8 +398,8 @@ theorem lower_diameter {q r y : ℝ} (hr : 0 < r) :
   · intro h
     have hpos : 0 < (-y)*(2*r+y) := by nlinarith
     rcases (mul_pos_iff.mp hpos) with h'|h'
-    · constructor <;> linarith [h'.1,h'.2]
-    · exfalso; linarith [h'.1,h'.2]
+    · grind
+    · grind
   · rintro ⟨hy, h⟩
     nlinarith [mul_pos (neg_pos.mpr h) (show 0 < 2*r+y by linarith)]
 
@@ -451,27 +440,6 @@ theorem closedDisk_dist {q r : ℝ} (hr : 0 ≤ r) (b : Bool) {x : ℝ × ℝ}
   rw [sub_add_cancel, abs_centerHeight hr] at ht
   linarith
 
-/-- Half of the remaining vertical radius controls a ball for the ambient sup metric. -/
-theorem diameter_margin {q r y : ℝ} (hr : 0 < r) (b : Bool) :
-    r - |y-centerHeight r b| ≤ 2 * Metric.infDist (q,y) (disk q r b)ᶜ := by
-  have hn : ((disk q r b)ᶜ).Nonempty := ⟨(q,0), axis_notMem_disk q r q b⟩
-  suffices h : (r-|y-centerHeight r b|)/2 ≤ Metric.infDist (q,y) (disk q r b)ᶜ by linarith
-  apply (Metric.le_infDist hn).mpr
-  intro z hz
-  by_contra! hh
-  rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hh
-  have hx := (max_lt_iff.mp hh).1
-  have hy := (max_lt_iff.mp hh).2
-  have ha := abs_add_le (z.2-y) (y-centerHeight r b)
-  rw [sub_add_sub_cancel, abs_sub_comm z.2 y] at ha
-  rw [abs_sub_comm q z.1] at hx
-  have hsum : |z.1-q| + |z.2-centerHeight r b| < r := by linarith
-  have hs := (sq_lt_sq₀ (add_nonneg (abs_nonneg _) (abs_nonneg _)) hr.le).mpr hsum
-  have hp := mul_nonneg (abs_nonneg (z.1-q)) (abs_nonneg (z.2-centerHeight r b))
-  apply hz
-  change (z.1-q)^2 + (z.2-centerHeight r b)^2 < r^2
-  nlinarith [sq_abs (z.1-q), sq_abs (z.2-centerHeight r b)]
-
 /-- Root-dependent size budgets.  Only finitely many envelopes constrain each root. -/
 theorem allocate_budget (Q : Set ℝ) (hQ : Q.Countable)
     (U : Set (ℝ × ℝ)) (hU : IsOpen U) (hroots : ∀ q : Q, ((q:ℝ),0) ∈ U)
@@ -489,8 +457,8 @@ theorem allocate_budget (Q : Set ℝ) (hQ : Q.Countable)
   let env (q : Q) := closedDisk (q:ℝ) (budget q) false ∪ closedDisk (q:ℝ) (budget q) true
   have enclosed (q : Q) (b : Bool) : closedDisk (q:ℝ) (budget q) b ⊆ env q := by
     cases b
-    · exact subset_union_left
-    · exact subset_union_right
+    · grind
+    · grind
   let W (q : Q) := U ∩ (⋃ p ∈ earlier q, env p)ᶜ
   have opened (q : Q) : IsOpen (W q) := hU.inter <|
     ((finiteEarlier q).isClosed_biUnion fun p _ =>
@@ -510,9 +478,7 @@ theorem allocate_budget (Q : Set ℝ) (hQ : Q.Countable)
   let r (q : Q) := min (budget q / 2) (δ q / 3)
   have rpos (q : Q) : 0 < r q := lt_min (by linarith [hbudget q]) (by linarith [hδ q])
   have rbudget (q : Q) : r q < budget q := lt_of_le_of_lt (min_le_left _ _) (by linarith [hbudget q])
-  have rδ (q : Q) : 2 * r q < δ q := by
-    have h : r q ≤ δ q / 3 := min_le_right _ _
-    linarith [hδ q]
+  have rδ (q : Q) : 2 * r q < δ q := by grind
   have fitted (q : Q) (b : Bool) : closedDisk (q:ℝ) (r q) b ⊆ W q := by
     intro x hx
     apply hball q
@@ -542,17 +508,7 @@ theorem allocate_budget (Q : Set ℝ) (hQ : Q.Countable)
       intro x hx hy
       exact (ordinate_neg (rpos p) hy).not_gt (ordinate_pos (rpos p) hx)
     · exact (hij rfl).elim
-  · exact (ordered h).symm
-
-theorem allocate (Q : Set ℝ) (hQ : Q.Countable)
-    (U : Set (ℝ × ℝ)) (hU : IsOpen U) (hroots : ∀ q : Q, ((q:ℝ),0) ∈ U)
-    (η : ℝ) (hη : 0 < η) :
-    ∃ r : Q → ℝ, (∀ q, 0 < r q ∧ r q < η) ∧
-      (∀ (q : Q) b, closure (disk (q:ℝ) (r q) b) ⊆ U) ∧
-      Pairwise (fun i j : Q × Bool => Disjoint (disk (i.1:ℝ) (r i.1) i.2)
-        (disk (j.1:ℝ) (r j.1) j.2)) := by
-  obtain ⟨r, hr, hc, hd⟩ := allocate_budget Q hQ U hU hroots (fun _ => η) (fun _ => hη)
-  exact ⟨r, hr, fun q b => (closure_disk_subset _ _ _).trans (hc q b), hd⟩
+  · grind
 
 end TangentPatch
 
@@ -735,7 +691,7 @@ theorem lift_parent {X : Type} [TopologicalSpace X] (A : Set X)
       refine ⟨(q,false), (g_mem _ x).mpr ?_, hq, by simp [hn.not_gt]⟩
       rw [← hq, TangentPatch.lower_diameter (hr q).1]
       constructor
-      · linarith [(abs_le.mp hyb).1,(hr q).1]
+      · grind
       · exact hneg
     · have hp : 0 < sign x := (mul_pos_iff_of_pos_left ha).mp hpos
       refine ⟨(q,true), (g_mem _ x).mpr ?_, hq, by simp [hp]⟩
@@ -827,9 +783,7 @@ theorem paste_disjoint_patches {X Y ι : Type*} [TopologicalSpace X] [MetricSpac
       by_contra ne
       exact Set.disjoint_left.mp (hdis ne) e.choose_spec hx
     simp [g, e, hi]
-  have outside (x : X) (hx : ∀ i, f x ∉ U i) : g x = f x := by
-    have he : ¬ ∃ i, f x ∈ U i := fun ⟨i, hi⟩ => hx i hi
-    simp [g, he]
+  have outside (x : X) (hx : ∀ i, f x ∉ U i) : g x = f x := by grind
   refine ⟨g, continuous_iff_continuousAt.mpr ?_, inside, outside⟩
   intro x
   by_cases existsPatch : ∃ i, f x ∈ U i
@@ -1035,10 +989,8 @@ theorem assemble_global_step {X : Type} [TopologicalSpace X] {A : Set X}
         have hne : i ≠ j := by rintro rfl; exact hi hj
         rw [hin j x hj] at h
         exact Set.disjoint_left.mp (S.disjoint i j hne) h (hm j x hj).1
-      · rwa [hout x (fun j hj => he ⟨j, hj⟩)] at h
-    · intro hx
-      rw [hin i x hx]
-      exact (hm i x hx).1
+      · grind
+    · grind
   let patch (ij : Σ i, I i) := kids ij.1 ij.2
   have belongs {ij : Σ i, I i} {z : Plane} (hz : z ∈ (patch ij).carrier) :
       z ∈ (S.patch ij.1).carrier := hnest ij.1 ij.2 (subset_closure hz)
@@ -1052,10 +1004,7 @@ theorem assemble_global_step {X : Type} [TopologicalSpace X] {A : Set X}
       exact fun _ h₁ h₂ => Set.disjoint_left.mp (S.disjoint i k hij)
         (belongs (ij := ⟨i,j⟩) h₁) (belongs (ij := ⟨k,l⟩) h₂)
   have track (ij : Σ i, I i) (x : X) (hx : g x ∈ (patch ij).carrier) :
-      ((patch ij).chart (g x)).2 = 0 ∧ (side ij.1 ij.2 = true ↔ 0 < test x) := by
-    have hp := (parent_iff ij.1 x).mp (belongs hx)
-    rw [hin ij.1 x hp] at hx ⊢
-    exact ha ij.1 ij.2 x hp hx
+      ((patch ij).chart (g x)).2 = 0 ∧ (side ij.1 ij.2 = true ↔ 0 < test x) := by grind
   have cover (x : X) (hx : x ∈ A) : ∃ j : Σ i, I i, g x ∈ (patch j).carrier := by
     obtain ⟨i, hi⟩ := S.covers x hx
     obtain ⟨j, hj⟩ := hv i x hx hi
@@ -1071,9 +1020,7 @@ theorem assemble_global_step {X : Type} [TopologicalSpace X] {A : Set X}
   · intro x
     change dist (g x) (S.f x) ≤ η
     by_cases he : ∃ i, S.f x ∈ (S.patch i).carrier
-    · obtain ⟨i, hi⟩ := he
-      rw [hin i x hi]
-      exact (hm i x hi).2.1
+    · grind
     · simpa [hout x (fun i hi => he ⟨i, hi⟩)] using hη
   · intro x hx
     obtain ⟨ij, hij⟩ := cover x hx
@@ -1147,9 +1094,7 @@ theorem exists_separating_tests (A : Set (ℕ → unitInterval)) (hA : Projectiv
     rcases hn : e n with ⟨b,p⟩
     cases b <;> simpa [g, Function.comp_def, hn] using nzero p x hx
   · intro x _ y _ hne
-    obtain ⟨i, hi⟩ : ∃ i, (x i : ℝ) ≠ (y i : ℝ) := by
-      by_contra! h
-      exact hne (funext fun i => Subtype.ext (h i))
+    obtain ⟨i, hi⟩ : ∃ i, (x i : ℝ) ≠ (y i : ℝ) := by grind
     rcases lt_or_gt_of_ne hi with h | h
     · obtain ⟨p, hpx, hpy⟩ := cut x y i h
       obtain ⟨n, hn⟩ := he (true,p)

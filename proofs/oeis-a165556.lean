@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a165556
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
 
 namespace LtsA165556
 
@@ -78,7 +80,7 @@ lemma stepA (T : ℕ) : f (T + 3) 3 true = (f (T + 1) 0 true + 2) % (T + 3) := b
   have := f_lt T 0 true
   unfold ins; rw [if_pos this]
 
-lemma stepB (T w : ℕ) (hw : w = 1 ∨ w = 2) :
+lemma stepB (T w : ℕ) (hw : w = 1 ∨ w = 2 := by omega) :
     f (T + 4) w true = (ins (T + 1) (f (T + 2) (T + 1) true) + 2) % (T + 4) := by
   have h1 : (0 + (T + 1)) % (T + 3) = T + 1 := by rw [Nat.mod_eq_of_lt (show 0 + (T + 1) < T + 3 by omega)]; omega
   have h2 : (T + 1) % (T + 2) = T + 1 := Nat.mod_eq_of_lt (by omega)
@@ -93,10 +95,10 @@ def E (n : ℕ) : ℕ := f n (n - 1) true
 lemma f_SS (S : ℕ) : f (S + 2) (S + 2) true = f (S + 2) 0 true := by
   simp [f]
 
-lemma D_lt (n : ℕ) (h : 1 ≤ n) : D n < n := by
+lemma D_lt (n : ℕ) (h : 1 ≤ n := by omega) : D n < n := by
   obtain ⟨T, rfl⟩ : ∃ T, n = T + 1 := ⟨n - 1, by omega⟩
   exact f_lt T 0 true
-lemma E_lt (n : ℕ) (h : 1 ≤ n) : E n < n := by
+lemma E_lt (n : ℕ) (h : 1 ≤ n := by omega) : E n < n := by
   obtain ⟨T, rfl⟩ : ∃ T, n = T + 1 := ⟨n - 1, by omega⟩
   exact f_lt T _ true
 
@@ -122,7 +124,7 @@ lemma M3 (k : ℕ) (hk : 1 ≤ k) : D (4 * k + 2) =
   unfold D E
   rw [show 4 * k + 2 = (4 * k) + 2 from rfl, ← f_SS, iter k (4 * k + 2) (4 * k + 2) (by omega) le_rfl (by omega)]
   rw [show 4 * k + 2 - 2 * k = (2 * k - 2) + 4 by omega, show 4 * k + 2 - 4 * k = 2 by omega,
-    stepB (2 * k - 2) 2 (by omega)]
+    stepB (2 * k - 2) 2]
   rw [show 2 * k - 2 + 1 = 2 * k - 1 by omega, show 2 * k - 2 + 2 = 2 * k by omega,
     show 2 * k - 2 + 4 = 2 * k + 2 by omega]
 
@@ -151,13 +153,13 @@ lemma M6 (k : ℕ) (hk : 1 ≤ k) : E (4 * k + 2) =
   rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega,
     iter k (4 * k + 2) (4 * k + 1) (by omega) (by omega) (by omega)]
   rw [show 4 * k + 2 - 2 * k = (2 * k - 2) + 4 by omega, show 4 * k + 1 - 4 * k = 1 by omega,
-    stepB (2 * k - 2) 1 (by omega)]
+    stepB (2 * k - 2) 1]
   rw [show 2 * k - 2 + 1 = 2 * k - 1 by omega, show 2 * k - 2 + 2 = 2 * k by omega,
     show 2 * k - 2 + 4 = 2 * k + 2 by omega]
 
-lemma log2_double (m : ℕ) (h : 1 ≤ m) : Nat.log 2 (2 * m) = Nat.log 2 m + 1 := by
+lemma log2_double (m : ℕ) (h : 1 ≤ m := by omega) : Nat.log 2 (2 * m) = Nat.log 2 m + 1 := by
   rw [Nat.log_of_one_lt_of_le (by norm_num) (by omega)]; congr 2; omega
-lemma log2_double1 (m : ℕ) (h : 1 ≤ m) : Nat.log 2 (2 * m + 1) = Nat.log 2 m + 1 := by
+lemma log2_double1 (m : ℕ) (h : 1 ≤ m := by omega) : Nat.log 2 (2 * m + 1) = Nat.log 2 m + 1 := by
   rw [Nat.log_of_one_lt_of_le (by norm_num) (by omega)]; congr 2; omega
 
 /-- invariant for m = 2k -/
@@ -169,30 +171,28 @@ lemma inv : ∀ k, 1 ≤ k → D (2 * k) ≠ k ∧ (k ≤ D (2 * k) ↔ Even (Na
     intro hk
     rcases Nat.lt_or_ge k 2 with h2 | h2
     · obtain rfl : k = 1 := by omega
-      refine ⟨by decide, ?_, ?_⟩
-      · rw [show Nat.log 2 (2 * 1) = 1 by norm_num]; decide
-      · rw [show Nat.log 2 (2 * 1) = 1 by norm_num]; decide
+      refine ⟨by decide, ?_, ?_⟩ <;> (rw [show Nat.log 2 (2 * 1) = 1 by norm_num]; decide)
     obtain ⟨c, hc | hc⟩ : ∃ c, k = 2 * c ∨ k = 2 * c + 1 := ⟨k / 2, by omega⟩
     · subst hc
       obtain ⟨i1, i2, i3⟩ := ih c (by omega) (by omega)
-      have hl : Nat.log 2 (2 * (2 * c)) = Nat.log 2 (2 * c) + 1 := log2_double _ (by omega)
+      have hl : Nat.log 2 (2 * (2 * c)) = Nat.log 2 (2 * c) + 1 := log2_double _
       rw [hl, Nat.even_add_one, ← i2]
-      have hq := D_lt (2 * c) (by omega)
+      have hq := D_lt (2 * c)
       rw [show 2 * (2 * c) = 4 * c by ring, M1 c (by omega), M5 c (by omega)]
       generalize D (2 * c) = q at hq i1 ⊢
       have hmod : (q + 2) % (2 * c + 2) = if q + 2 < 2 * c + 2 then q + 2 else 0 := by
         split_ifs with h
         · exact Nat.mod_eq_of_lt h
-        · rw [show q + 2 = 2 * c + 2 by omega, Nat.mod_self]
+        · grind
       rw [hmod]
       unfold Phi
       refine ⟨?_, ?_, ?_⟩ <;> split_ifs <;> omega
     · subst hc
       obtain ⟨i1, i2, i3⟩ := ih c (by omega) (by omega)
       have hl : Nat.log 2 (2 * (2 * c + 1)) = Nat.log 2 (2 * c) + 1 := by
-        rw [log2_double _ (by omega), log2_double1 _ (by omega), log2_double _ (by omega)]
+        rw [log2_double _, log2_double1 _, log2_double _]
       rw [hl, Nat.even_add_one, ← i3]
-      have hq := E_lt (2 * c) (by omega)
+      have hq := E_lt (2 * c)
       rw [show 2 * (2 * c + 1) = 4 * c + 2 by ring, M3 c (by omega), M6 c (by omega)]
       generalize E (2 * c) = q at hq ⊢
       unfold ins
@@ -217,9 +217,9 @@ lemma D_even_iff (n : ℕ) (hn : 1 ≤ n) :
   have hk : 1 ≤ k := by omega
   interval_cases s
   · have hl : Nat.log 2 (4 * k + 0 + 1) = Nat.log 2 (2 * k) + 1 := by
-      rw [show 4 * k + 0 + 1 = 2 * (2 * k) + 1 by ring, log2_double1 _ (by omega)]
+      rw [show 4 * k + 0 + 1 = 2 * (2 * k) + 1 by ring, log2_double1 _]
     rw [hl, Nat.even_add_one (n := Nat.log 2 (2 * k)), not_not, ← (inv k hk).2.1]
-    have hq := D_lt (2 * k) (by omega)
+    have hq := D_lt (2 * k)
     rw [show 4 * k + 0 = 4 * k by ring, M1 k hk]
     generalize D (2 * k) = q at hq ⊢
     have e1 : ¬ ¬ Even (4 * k) := by simp; exact ⟨2 * k, by ring⟩
@@ -228,10 +228,10 @@ lemma D_even_iff (n : ℕ) (hn : 1 ≤ n) :
     split_ifs <;> simp only [Nat.even_iff] <;> omega
   · have := M2 k hk; simp only [this, true_iff]; left; rw [Nat.not_even_iff_odd]; exact ⟨2 * k, by ring⟩
   · have hl : Nat.log 2 (4 * k + 2 + 1) = Nat.log 2 (2 * k) + 1 := by
-      rw [show 4 * k + 2 + 1 = 2 * (2 * k + 1) + 1 by ring, log2_double1 _ (by omega),
-        log2_double1 _ (by omega), log2_double _ (by omega)]
+      rw [show 4 * k + 2 + 1 = 2 * (2 * k + 1) + 1 by ring, log2_double1 _,
+        log2_double1 _, log2_double _]
     rw [hl, Nat.even_add_one (n := Nat.log 2 (2 * k)), not_not, ← (inv k hk).2.2]
-    have hq := E_lt (2 * k) (by omega)
+    have hq := E_lt (2 * k)
     rw [M3 k hk]
     have e1 : ¬ ¬ Even (4 * k + 2) := by simp; exact ⟨2 * k + 1, by ring⟩
     simp only [e1, false_or]
@@ -259,13 +259,12 @@ lemma idx_lt {A : List ℕ} (hA : A.Pairwise (· < ·)) {i j : ℕ} (hi : i < A.
   · intro h
     by_contra h'
     rcases Nat.lt_or_ge j i with h2 | h2
-    · have := H j i hj hi h2; omega
-    · have : i = j := by omega
-      subst this; omega
-  · intro h; exact H i j hi hj h
+    · grind
+    · grind
+  · grind
 
 lemma nxt_eq {A : List ℕ} (hA : A.Pairwise (· < ·)) (hN : 0 < A.length) {p u : ℕ}
-    (hu : u ≤ A.length) (H : ∀ i (hi : i < A.length), p < A[i] ↔ u ≤ i) :
+    (H : ∀ i (hi : i < A.length), p < A[i] ↔ u ≤ i) (hu : u ≤ A.length := by omega) :
     nxt A p = A[u % A.length]'(Nat.mod_lt _ hN) := by
   unfold nxt
   rcases Nat.lt_or_ge u A.length with h | h
@@ -278,8 +277,7 @@ lemma nxt_eq {A : List ℕ} (hA : A.Pairwise (· < ·)) (hN : 0 < A.length) {p u
       have := (H i hi).mp (by simpa using hb2)
       rcases Nat.lt_or_ge u i with h3 | h3
       · exact le_of_lt ((idx_lt hA h hi).mpr h3)
-      · have : u = i := by omega
-        subst this; exact le_rfl
+      · grind
     rw [hm]; simp only [Nat.mod_eq_of_lt h]
   · have hu' : u = A.length := by omega
     have hm : (A.filter (fun y => decide (p < y))).min? = none := by
@@ -293,13 +291,13 @@ lemma nxt_eq {A : List ℕ} (hA : A.Pairwise (· < ·)) (hN : 0 < A.length) {p u
       intro b hb
       obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hb
       rcases Nat.eq_zero_or_pos i with h3 | h3
-      · subst h3; exact le_rfl
+      · grind
       · exact le_of_lt ((idx_lt hA hN hi).mpr h3)
     rw [hm]; simp only [hm2, Option.getD_some]
     simp only [hu', Nat.mod_self]
 
 lemma prv_eq {A : List ℕ} (hA : A.Pairwise (· < ·)) (hN : 0 < A.length) {p v : ℕ}
-    (hv : v ≤ A.length) (H : ∀ i (hi : i < A.length), A[i] < p ↔ i < v) :
+    (H : ∀ i (hi : i < A.length), A[i] < p ↔ i < v) (hv : v ≤ A.length := by omega) :
     prv A p = A[(v + A.length - 1) % A.length]'(Nat.mod_lt _ hN) := by
   unfold prv
   rcases Nat.eq_zero_or_pos v with h | h
@@ -315,8 +313,7 @@ lemma prv_eq {A : List ℕ} (hA : A.Pairwise (· < ·)) (hN : 0 < A.length) {p v
       obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hb
       rcases Nat.lt_or_ge i (A.length - 1) with h3 | h3
       · exact le_of_lt ((idx_lt hA hi (by omega)).mpr h3)
-      · have : i = A.length - 1 := by omega
-        subst this; exact le_rfl
+      · grind
     rw [hm]; simp only [hm2, Option.getD_some]
     congr 1; subst h; rw [Nat.mod_eq_of_lt (by omega)]; omega
   · have hm : (A.filter (fun y => decide (y < p))).max? = some A[v - 1] := by
@@ -328,14 +325,13 @@ lemma prv_eq {A : List ℕ} (hA : A.Pairwise (· < ·)) (hN : 0 < A.length) {p v
       have := (H i hi).mp (by simpa using hb2)
       rcases Nat.lt_or_ge i (v - 1) with h3 | h3
       · exact le_of_lt ((idx_lt hA hi (by omega)).mpr h3)
-      · have : i = v - 1 := by omega
-        subst this; exact le_rfl
+      · grind
     rw [hm]
     simp only
     congr 1
     rw [show v + A.length - 1 = (v - 1) + A.length by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
 
-lemma modc (x n : ℕ) (hn : 0 < n) (h : x ≤ 2 * n) :
+lemma modc (x n : ℕ) (h : x ≤ 2 * n := by omega) (hn : 0 < n := by omega) :
     (x < n ∧ x % n = x) ∨ (n ≤ x ∧ x < 2 * n ∧ x % n = x - n) ∨ (x = 2 * n ∧ x % n = 0) := by
   rcases Nat.lt_or_ge x n with h1 | h1
   · exact Or.inl ⟨h1, Nat.mod_eq_of_lt h1⟩
@@ -353,7 +349,6 @@ lemma run_one (k : ℕ) (A : List ℕ) (hA : A.length = 1) (p1 p2 : ℕ) (t : Bo
     | zero => rfl
     | succ k => simp [run]
 
-set_option maxHeartbeats 8000000 in
 theorem bridge : ∀ M k (A : List ℕ) (p1 p2 : ℕ) (t : Bool) (u v : ℕ),
     A.Pairwise (· < ·) → A.length = M + 1 → M ≤ k → u ≤ M + 1 → v ≤ M + 1 →
     (∀ i (hi : i < A.length), p1 < A[i] ↔ u ≤ i) → (∀ i (hi : i < A.length), A[i] < p2 ↔ i < v) →
@@ -371,10 +366,10 @@ theorem bridge : ∀ M k (A : List ℕ) (p1 p2 : ℕ) (t : Bool) (u v : ℕ),
     have hnd : A.Nodup := hA.imp (fun h => ne_of_lt h)
     cases t with
     | true =>
-      have e1 := nxt_eq hA hN (by omega) H1
+      have e1 := nxt_eq hA hN H1
       set i0 := u % A.length with hi0
       have hi0lt : i0 < A.length := Nat.mod_lt _ hN
-      have e2 := nxt_eq hA hN (u := i0 + 1) (p := A[i0]) (by omega)
+      have e2 := nxt_eq hA hN (u := i0 + 1) (p := A[i0])
         (fun i hi => by rw [idx_lt hA hi0lt hi]; omega)
       set r := (i0 + 1) % A.length with hr
       have hrlt : r < A.length := Nat.mod_lt _ hN
@@ -402,32 +397,29 @@ theorem bridge : ∀ M k (A : List ℕ) (p1 p2 : ℕ) (t : Bool) (u v : ℕ),
         show (f (M + 1) (if 2 ≤ (v + (M + 1 + 1) - u) % (M + 1 + 1) then (v + (M + 1 + 1) - u) % (M + 1 + 1) - 2
           else if (v + (M + 1 + 1) - u) % (M + 1 + 1) = 1 then 0 else M) false + 2) % (M + 1 + 1) = _
         congr 3
-        have c1 := modc (v + (M + 1 + 1) - u) (M + 1 + 1) (by omega) (by omega)
-        have c2 := modc u (M + 1 + 1) (by omega) (by omega)
-        have c3 := modc (i0 + 1) (M + 1 + 1) (by omega) (by omega)
-        have c4 := modc ((if r < v then v - 1 else v) + (M + 1) - r) (M + 1) (by omega)
-          (by split_ifs <;> omega)
+        have c1 := modc (v + (M + 1 + 1) - u) (M + 1 + 1)
+        have c2 := modc u (M + 1 + 1)
+        have c3 := modc (i0 + 1) (M + 1 + 1)
+        have c4 := modc ((if r < v then v - 1 else v) + (M + 1) - r) (M + 1) (by split_ifs <;> omega)
         rw [hl] at hi0 hr
         split_ifs at c4 ⊢ <;> omega
       rw [hfeq]
       have hq := f_lt M (((if r < v then v - 1 else v) + (M + 1) - r) % (M + 1)) false
       generalize f (M + 1) (((if r < v then v - 1 else v) + (M + 1) - r) % (M + 1)) false = q at hq ⊢
-      have c2 := modc u (M + 1 + 1) (by omega) (by omega)
-      have c3 := modc (i0 + 1) (M + 1 + 1) (by omega) (by omega)
-      have c5 := modc (q + 2) (M + 1 + 1) (by omega) (by omega)
-      have c6 := modc (r + q) (M + 1) (by omega) (by omega)
-      have c7 := modc (u + (q + 2) % (M + 1 + 1)) (M + 1 + 1) (by omega) (by omega)
+      have c2 := modc u (M + 1 + 1)
+      have c3 := modc (i0 + 1) (M + 1 + 1)
+      have c5 := modc (q + 2) (M + 1 + 1)
+      have c6 := modc (r + q) (M + 1)
+      have c7 := modc (u + (q + 2) % (M + 1 + 1)) (M + 1 + 1)
       rw [hl] at hi0 hr
       rw [List.getD_eq_getElem _ _ (by rw [hl']; exact Nat.mod_lt _ (by omega)),
         List.getD_eq_getElem _ _ (by rw [hl]; exact Nat.mod_lt _ (by omega)), List.getElem_eraseIdx]
-      split_ifs with h
-      · congr 1; omega
-      · congr 1; omega
+      split_ifs with h <;> (congr 1; omega)
     | false =>
-      have e1 := prv_eq hA hN (by omega) H2
+      have e1 := prv_eq hA hN H2
       set j0 := (v + A.length - 1) % A.length with hj0
       have hj0lt : j0 < A.length := Nat.mod_lt _ hN
-      have e2 := prv_eq hA hN (v := j0) (p := A[j0]) (by omega)
+      have e2 := prv_eq hA hN (v := j0) (p := A[j0])
         (fun i hi => by rw [idx_lt hA hi hj0lt])
       set r := (j0 + A.length - 1) % A.length with hr
       have hrlt : r < A.length := Nat.mod_lt _ hN
@@ -455,49 +447,48 @@ theorem bridge : ∀ M k (A : List ℕ) (p1 p2 : ℕ) (t : Bool) (u v : ℕ),
       have hfeq : f (M + 1 + 1) w false = ins rf (f (M + 1) (rf % (M + 1)) true) := rfl
       rw [hfeq]
       have harg : (r + (M + 1) - (if r < u then u - 1 else u)) % (M + 1) = rf % (M + 1) := by
-        have c1 := modc (v + (M + 1 + 1) - u) (M + 1 + 1) (by omega) (by omega)
-        have c2 := modc (v + (M + 1 + 1) - 1) (M + 1 + 1) (by omega) (by omega)
-        have c3 := modc (j0 + (M + 1 + 1) - 1) (M + 1 + 1) (by omega) (by omega)
-        have c4 := modc (w + M) (M + 1 + 1) (by omega) (by omega)
-        have c5 := modc ((r + (M + 1) - (if r < u then u - 1 else u))) (M + 1) (by omega)
-          (by split_ifs <;> omega)
-        have c6 := modc rf (M + 1) (by omega) (by omega)
+        have c1 := modc (v + (M + 1 + 1) - u) (M + 1 + 1)
+        have c2 := modc (v + (M + 1 + 1) - 1) (M + 1 + 1)
+        have c3 := modc (j0 + (M + 1 + 1) - 1) (M + 1 + 1)
+        have c4 := modc (w + M) (M + 1 + 1)
+        have c5 := modc ((r + (M + 1) - (if r < u then u - 1 else u))) (M + 1) (by split_ifs <;> omega)
+        have c6 := modc rf (M + 1)
         rw [hl] at hj0 hr
         split_ifs at c5 ⊢ <;> omega
       rw [harg]
       have hq := f_lt M (rf % (M + 1)) true
       generalize f (M + 1) (rf % (M + 1)) true = q at hq ⊢
-      have c1 := modc (v + (M + 1 + 1) - u) (M + 1 + 1) (by omega) (by omega)
-      have c2 := modc (v + (M + 1 + 1) - 1) (M + 1 + 1) (by omega) (by omega)
-      have c3 := modc (j0 + (M + 1 + 1) - 1) (M + 1 + 1) (by omega) (by omega)
-      have c4 := modc (w + M) (M + 1 + 1) (by omega) (by omega)
+      have c1 := modc (v + (M + 1 + 1) - u) (M + 1 + 1)
+      have c2 := modc (v + (M + 1 + 1) - 1) (M + 1 + 1)
+      have c3 := modc (j0 + (M + 1 + 1) - 1) (M + 1 + 1)
+      have c4 := modc (w + M) (M + 1 + 1)
       rw [hl] at hj0 hr
       have hrfr : rf < M + 2 := by omega
       clear_value w rf r j0
       rcases Nat.lt_or_ge q rf with hq1 | hq1
       · rw [show ins rf q = q from if_pos hq1]
-        have c8 := modc (u + q) (M + 1 + 1) (by omega) (by omega)
+        have c8 := modc (u + q) (M + 1 + 1)
         rcases Nat.lt_or_ge r u with hru | hru
         · rw [if_pos hru]
-          have c9 := modc (u - 1 + q) (M + 1) (by omega) (by omega)
+          have c9 := modc (u - 1 + q) (M + 1)
           rw [List.getD_eq_getElem _ _ (by rw [hl']; exact Nat.mod_lt _ (by omega)),
             List.getD_eq_getElem _ _ (by rw [hl]; exact Nat.mod_lt _ (by omega)), List.getElem_eraseIdx]
           split <;> (congr 1; omega)
         · rw [if_neg (by omega)]
-          have c9 := modc (u + q) (M + 1) (by omega) (by omega)
+          have c9 := modc (u + q) (M + 1)
           rw [List.getD_eq_getElem _ _ (by rw [hl']; exact Nat.mod_lt _ (by omega)),
             List.getD_eq_getElem _ _ (by rw [hl]; exact Nat.mod_lt _ (by omega)), List.getElem_eraseIdx]
           split <;> (congr 1; omega)
       · rw [show ins rf q = q + 1 from if_neg (by omega)]
-        have c8 := modc (u + (q + 1)) (M + 1 + 1) (by omega) (by omega)
+        have c8 := modc (u + (q + 1)) (M + 1 + 1)
         rcases Nat.lt_or_ge r u with hru | hru
         · rw [if_pos hru]
-          have c9 := modc (u - 1 + q) (M + 1) (by omega) (by omega)
+          have c9 := modc (u - 1 + q) (M + 1)
           rw [List.getD_eq_getElem _ _ (by rw [hl']; exact Nat.mod_lt _ (by omega)),
             List.getD_eq_getElem _ _ (by rw [hl]; exact Nat.mod_lt _ (by omega)), List.getElem_eraseIdx]
           split <;> (congr 1; omega)
         · rw [if_neg (by omega)]
-          have c9 := modc (u + q) (M + 1) (by omega) (by omega)
+          have c9 := modc (u + q) (M + 1)
           rw [List.getD_eq_getElem _ _ (by rw [hl']; exact Nat.mod_lt _ (by omega)),
             List.getD_eq_getElem _ _ (by rw [hl]; exact Nat.mod_lt _ (by omega)), List.getElem_eraseIdx]
           split <;> (congr 1; omega)
@@ -526,15 +517,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a165556.main := by
   have key : Even (n + (n + 1) * Nat.log 2 (n + 1)) ↔ ¬ Even (LtsA165556.D n) := by
     rw [hE]
     rcases Nat.even_or_odd n with h | h
-    · have h1 : ¬ Even (n + 1) := by rw [Nat.even_add_one]; exact not_not.mpr h
-      simp [Nat.even_add, Nat.even_mul, h, h1]
-    · have h0 : ¬ Even n := Nat.not_even_iff_odd.mpr h
-      have h1 : Even (n + 1) := by rw [Nat.even_add_one]; exact h0
-      simp [Nat.even_add, Nat.even_mul, h0, h1]
+    · grind
+    · grind
   split_ifs with h
-  · have := key.mp h
-    rw [Nat.not_even_iff_odd] at this
-    obtain ⟨c, hc⟩ := this; omega
-  · have : Even (LtsA165556.D n) := by
-      by_contra h'; exact h (key.mpr h')
+  · grind
+  · have : Even (LtsA165556.D n) := by grind
     obtain ⟨c, hc⟩ := this; omega

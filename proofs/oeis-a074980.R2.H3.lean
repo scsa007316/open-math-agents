@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a074980_R2
 import Mathlib
+set_option maxHeartbeats 1500000 in
+section
 
 /-!
 # A074980, negative Mordell curves
@@ -83,15 +85,9 @@ theorem start (x y z : ℤ) (hx : 0 < x) (hz : 0 < z) (he : y^2+x=z^3) :
   let d := k^2*z^2+2*y*k*s+s^2*z
   let a := (y^2-x)*k^3+3*k^2*s*z*y+3*k*s^2*z^2+s^3*y
   let b := 2*y*k^3+3*k^2*s*z-s^3
-  have hd : j^2+x*k^2=d*z := by
-    unfold j d
-    linear_combination k^2 * he
-  have ha : j^3-3*x*j*k^2=y*a-x*b := by
-    unfold j a b
-    linear_combination -s^3 * he
-  have hb : 3*j^2*k-x*k^3=a+y*b := by
-    unfold j a b
-    ring
+  have hd : j^2+x*k^2=d*z := by grind
+  have ha : j^3-3*x*j*k^2=y*a-x*b := by grind
+  have hb : 3*j^2*k-x*k^3=a+y*b := by grind
   refine ⟨k, s, d, a, b, ?_, ?_, ?_, rfl, rfl, rfl, hd, ha, hb⟩
   · have hpos : 0 < d*z := by
       rw [← hd]
@@ -102,11 +98,7 @@ theorem start (x y z : ℤ) (hx : 0 < x) (hz : 0 < z) (he : y^2+x=z^3) :
   · apply le_of_mul_le_mul_right _ hz
     change j^2 ≤ 16*z at hj
     linarith only [hd, hj, mul_le_mul_of_nonneg_left hk hx.le]
-  · apply mul_right_cancel₀ (show z^3 ≠ 0 by positivity)
-    calc
-      (a^2+x*b^2)*z^3 = (y*a-x*b)^2+x*(a+y*b)^2 := by rw [← he]; ring
-      _ = (j^2+x*k^2)^3 := by rw [← ha, ← hb]; ring
-      _ = d^3*z^3 := by rw [hd, mul_pow]
+  · grind
 
 end Neg
 
@@ -192,12 +184,12 @@ private theorem lin_zero {p : ℕ} [Fact p.Prime] (hp : (8 : ZMod p) ≠ 0)
   have b : j = 0 := by simpa using (mul_eq_zero.mp a).resolve_left hp
   simp [b, hx, hk] at t
 
-theorem ram (p : ℕ) [Fact p.Prime] (hp : (8 : ZMod p) ≠ 0)
+theorem ram (p : ℕ) [Fact p.Prime]
     (x y z k s d a b : ℤ)
     (hd : d=k^2*z^2+2*y*k*s+s^2*z)
     (hb : b=2*y*k^3+3*k^2*s*z-s^3)
     (h₁ : (k*y+s*z)^3-3*x*(k*y+s*z)*k^2=y*a-x*b)
-    (h₂ : 3*(k*y+s*z)^2*k-x*k^3=a+y*b) :
+    (h₂ : 3*(k*y+s*z)^2*k-x*k^3=a+y*b) (hp : (8 : ZMod p) ≠ 0 := by decide) :
     ramOK p x.natAbs d.natAbs a.natAbs b.natAbs = true := by
   simp only [ramOK, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, ← Nat.dvd_iff_mod_eq_zero]
   have dvd (a : ℤ) : p ∣ a.natAbs ↔ (a : ZMod p) = 0 := by
@@ -205,7 +197,7 @@ theorem ram (p : ℕ) [Fact p.Prime] (hp : (8 : ZMod p) ≠ 0)
     simp
   rw [dvd, dvd, dvd]
   by_cases hx : (x : ZMod p) = 0
-  · exact .inl (.inl (.inl hx))
+  · grind
   by_cases ha : (a : ZMod p) = 0
   · by_cases hb' : (b : ZMod p) = 0
     · right
@@ -223,7 +215,7 @@ theorem ram (p : ℕ) [Fact p.Prime] (hp : (8 : ZMod p) ≠ 0)
       suffices (p : ℤ)*p ∣ d by simpa [Int.natAbs_mul] using Int.natAbs_dvd_natAbs.mpr this
       exact ⟨K^2*z^2+2*y*K*S+S^2*z, by rw [hd]; ring⟩
     · exact .inl (.inr hb')
-  · exact .inl (.inl (.inr ha))
+  · grind
 
 end Neg
 
@@ -430,63 +422,38 @@ theorem noPoint (x h g y z : ℕ) (hc : check x h g = true) (heq : z^3=y^2+x) : 
   simp only [check, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
   obtain ⟨⟨⟨⟨hh,hcap⟩,hx⟩,hj⟩,hf⟩ := hc
   have hx' : 0 < (x : ℤ) := by omega
-  have hz : 0 < (z : ℤ) := by
-    by_contra! h
-    have := show z = 0 by omega
-    rw [this] at heq
-    norm_num at heq
-    omega
+  have hz : 0 < (z : ℤ) := by grind
   have he : (y : ℤ)^2+x=(z : ℤ)^3 := by exact_mod_cast heq.symm
   obtain ⟨k,s,d,a,b,hd,hdc,ht,hde,ha,hb,hn,h₁,h₂⟩ := start x y z hx' hz he
   have hl := locally x y z k s a b hx' he ha hb
-  have hr := ram 3 (by decide) x y z k s d a b hde hb h₁ h₂
+  have hr := ram 3 x y z k s d a b hde hb h₁ h₂
   let _ : Fact (Nat.Prime 5) := ⟨by decide⟩
-  have hr' := ram 5 (by decide) x y z k s d a b hde hb h₁ h₂
+  have hr' := ram 5 x y z k s d a b hde hb h₁ h₂
   rw [Int.natAbs_natCast] at hl hr hr'
   obtain ⟨u,v,hu,hv,hw⟩ := fromD a b d hj hcap hd (by omega) ht hl hr hr'
   obtain ⟨m,n,hm,hlow,hn',hz'⟩ := finish x h g y z (k*y+s*z) k d a b u v
     (by omega) hd (by exact_mod_cast hx) hn h₁ h₂ hu hv hw
   exact fromMN hf hh hm hlow (by omega) he hz'
 
-set_option maxHeartbeats 1500000 in
 private theorem case_50 : check 50 5 2 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_90 : check 90 3 10 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_102 : check 102 1 102 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_110 : check 110 1 110 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_122 : check 122 1 122 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_130 : check 130 1 130 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_182 : check 182 1 182 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_202 : check 202 1 202 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_238 : check 238 1 238 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_246 : check 246 1 246 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_254 : check 254 1 254 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_266 : check 266 1 266 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_278 : check 278 1 278 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_290 : check 290 1 290 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_310 : check 310 1 310 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_322 : check 322 1 322 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_326 : check 326 1 326 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_330 : check 330 1 330 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_354 : check 354 1 354 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 private theorem case_374 : check 374 1 374 = true := by decide +kernel
 end Neg
 

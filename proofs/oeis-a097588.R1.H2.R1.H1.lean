@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a097588_R1_H2_R1
 import Mathlib
+set_option maxRecDepth 8000 in
+section
 
 /-!
 Finite band `7 <= p <= 100` of the lesser-Fortunate offset problem.
@@ -68,8 +70,7 @@ theorem prime_dvd_list {q : ℕ} (hq : q.Prime) {L : List ℕ}
     rw [List.prod_cons] at h
     rcases hq.dvd_mul.mp h with h | h
     · exact ⟨p, List.mem_cons_self, h⟩
-    · obtain ⟨r, hr, hd⟩ := ih h
-      exact ⟨r, List.mem_cons_of_mem _ hr, hd⟩
+    · grind
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a067874.R1.lean (via LTS Wiki)
 structure PrimeEntry where
@@ -88,7 +89,7 @@ theorem verifyPrimeEntry_sound (known : List ℕ) (e : PrimeEntry)
     (hk : ∀ p ∈ known, Nat.Prime p) (hv : verifyPrimeEntry known e = true) : e.p.Prime := by
   unfold verifyPrimeEntry at hv
   split at hv
-  · exact of_decide_eq_true hv
+  · grind
   · next hs =>
     simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hv
     have hp : 1 < e.p := by omega
@@ -155,7 +156,6 @@ def row7 : Row := ⟨7, 11, [
     ⟨3, 0, []⟩,
     ⟨199, 3, [2, 3, 3, 11]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row7_ok : verifyRow row7 = true := by
   decide +kernel
 
@@ -165,7 +165,6 @@ def row11 : Row := ⟨11, 37, [
     ⟨71, 0, []⟩,
     ⟨2273, 3, [2, 2, 2, 2, 2, 71]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row11_ok : verifyRow row11 = true := by
   decide +kernel
 
@@ -177,7 +176,6 @@ def row13 : Row := ⟨13, 17, [
     ⟨61, 0, []⟩,
     ⟨30013, 2, [2, 2, 3, 41, 61]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row13_ok : verifyRow row13 = true := by
   decide +kernel
 
@@ -189,7 +187,6 @@ def row17 : Row := ⟨17, 61, [
     ⟨523, 2, [2, 3, 3, 29]⟩,
     ⟨510449, 3, [2, 2, 2, 2, 61, 523]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row17_ok : verifyRow row17 = true := by
   decide +kernel
 
@@ -202,7 +199,6 @@ def row19 : Row := ⟨19, 53, [
     ⟨151, 6, [2, 3, 5, 5]⟩,
     ⟨9699637, 2, [2, 2, 3, 53, 101, 151]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row19_ok : verifyRow row19 = true := by
   decide +kernel
 
@@ -216,7 +212,6 @@ def row23 : Row := ⟨23, 97, [
     ⟨1459, 3, [2, 3, 3, 3, 3, 3, 3]⟩,
     ⟨223092773, 2, [2, 2, 7, 43, 127, 1459]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row23_ok : verifyRow row23 = true := by
   decide +kernel
 
@@ -231,7 +226,6 @@ def row29 : Row := ⟨29, 173, [
     ⟨6247, 5, [2, 3, 3, 347]⟩,
     ⟨6469693057, 10, [2, 2, 2, 2, 2, 2, 2, 3, 3, 29, 31, 6247]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row29_ok : verifyRow row29 = true := by
   decide +kernel
 
@@ -246,7 +240,6 @@ def row31 : Row := ⟨31, 83, [
     ⟨89671, 6, [2, 3, 5, 7, 7, 61]⟩,
     ⟨200560490047, 3, [2, 3, 3, 3, 7, 61, 97, 89671]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row31_ok : verifyRow row31 = true := by
   decide +kernel
 
@@ -264,7 +257,6 @@ def row37 : Row := ⟨37, 139, [
     ⟨106010544781, 6, [2, 2, 3, 3, 5, 7, 84135353]⟩,
     ⟨7420738134671, 7, [2, 5, 7, 106010544781]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row37_ok : verifyRow row37 = true := by
   decide +kernel
 
@@ -283,7 +275,6 @@ def row41 : Row := ⟨41, 47, [
     ⟨179181545069, 2, [2, 2, 43, 83, 12551243]⟩,
     ⟨304250263527163, 2, [2, 3, 283, 179181545069]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row41_ok : verifyRow row41 = true := by
   decide +kernel
 
@@ -304,7 +295,6 @@ def row43 : Row := ⟨43, 89, [
     ⟨2775216971, 2, [2, 5, 277521697]⟩,
     ⟨13082761331669941, 10, [2, 2, 3, 5, 78569, 2775216971]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row43_ok : verifyRow row43 = true := by
   decide +kernel
 
@@ -326,7 +316,6 @@ def row47 : Row := ⟨47, 97, [
     ⟨5490087344540101, 6, [2, 2, 3, 3, 3, 5, 5, 4363, 466047601]⟩,
     ⟨614889782588491313, 3, [2, 2, 2, 2, 7, 5490087344540101]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row47_ok : verifyRow row47 = true := by
   decide +kernel
 
@@ -346,7 +335,6 @@ def row53 : Row := ⟨53, 229, [
     ⟨184123180273, 11, [2, 2, 2, 2, 3, 23, 79, 79, 26723]⟩,
     ⟨32589158477190044501, 2, [2, 2, 5, 5, 5, 23, 15391, 184123180273]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row53_ok : verifyRow row53 = true := by
   decide +kernel
 
@@ -369,7 +357,6 @@ def row59 : Row := ⟨59, 277, [
     ⟨3000974463025841, 3, [2, 2, 2, 2, 5, 7, 52709, 101669221]⟩,
     ⟨1922760350154212638793, 3, [2, 2, 2, 283, 283, 3000974463025841]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row59_ok : verifyRow row59 = true := by
   decide +kernel
 
@@ -393,7 +380,6 @@ def row61 : Row := ⟨61, 241, [
     ⟨9174494029, 10, [2, 2, 3, 7, 7, 7, 2228983]⟩,
     ⟨117288381359406970983029, 2, [2, 2, 11, 4391, 66169333, 9174494029]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row61_ok : verifyRow row61 = true := by
   decide +kernel
 
@@ -419,7 +405,6 @@ def row67 : Row := ⟨67, 163, [
     ⟨2868969017, 3, [2, 2, 2, 157, 2284211]⟩,
     ⟨7858321551080267055878927, 5, [2, 41, 83, 163, 233, 821, 12907, 2868969017]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row67_ok : verifyRow row67 = true := by
   decide +kernel
 
@@ -445,7 +430,6 @@ def row71 : Row := ⟨71, 239, [
     ⟨45921055977506087322421, 2, [2, 2, 3, 5, 7, 59, 1853149958737130239]⟩,
     ⟨557940830126698960967415151, 6, [2, 3, 3, 3, 3, 3, 5, 5, 45921055977506087322421]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row71_ok : verifyRow row71 = true := by
   decide +kernel
 
@@ -474,7 +458,6 @@ def row73 : Row := ⟨73, 97, [
     ⟨3622397231, 19, [2, 5, 17, 21308219]⟩,
     ⟨40729680599249024150621323373, 2, [2, 2, 7, 853, 1193, 60943, 6475057, 3622397231]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row73_ok : verifyRow row73 = true := by
   decide +kernel
 
@@ -502,7 +485,6 @@ def row79 : Row := ⟨79, 83, [
     ⟨1605531671612689, 11, [2, 2, 2, 2, 3, 37, 769, 1175572927]⟩,
     ⟨3217644767340672907899084554047, 3, [2, 3, 7, 2683, 17784811049, 1605531671612689]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row79_ok : verifyRow row79 = true := by
   decide +kernel
 
@@ -531,7 +513,6 @@ def row83 : Row := ⟨83, 353, [
     ⟨247077731757599, 7, [2, 7, 167, 31541, 3350531]⟩,
     ⟨267064515689275851355624017992437, 2, [2, 2, 3, 3, 59, 397, 457, 2804925709, 247077731757599]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row83_ok : verifyRow row83 = true := by
   decide +kernel
 
@@ -561,7 +542,6 @@ def row89 : Row := ⟨89, 101, [
     ⟨881033597, 2, [2, 2, 79, 2788081]⟩,
     ⟨23768741896345550770650537601358209, 23, [2, 2, 2, 2, 2, 2, 2, 3, 17, 17033, 46831, 1684531, 3075601, 881033597]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row89_ok : verifyRow row89 = true := by
   decide +kernel
 
@@ -593,7 +573,6 @@ def row97 : Row := ⟨97, 617, [
     ⟨1264009208242883503372292587621, 2, [2, 2, 3, 5, 21066820137381391722871543127]⟩,
     ⟨2305567963945518424753102147331755453, 5, [2, 2, 3, 3, 3, 16889, 1264009208242883503372292587621]⟩]⟩
 
-set_option maxRecDepth 8000 in
 theorem row97_ok : verifyRow row97 = true := by
   decide +kernel
 
@@ -602,7 +581,6 @@ def rows : List Row := [row7, row11, row13, row17, row19, row23, row29, row31, r
 theorem rows_ok : rows.all verifyRow = true := by
   simp only [rows, List.all_cons, List.all_nil, row7_ok, row11_ok, row13_ok, row17_ok, row19_ok, row23_ok, row29_ok, row31_ok, row37_ok, row41_ok, row43_ok, row47_ok, row53_ok, row59_ok, row61_ok, row67_ok, row71_ok, row73_ok, row79_ok, row83_ok, row89_ok, row97_ok, Bool.and_true, Bool.true_and]
 
-set_option maxRecDepth 8000 in
 theorem coverage : ∀ p : Fin 101, p.val.Prime → 7 ≤ p.val → p.val ∈ rows.map Row.p := by
   decide +kernel
 

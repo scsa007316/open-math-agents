@@ -1,5 +1,4 @@
 -- Step Erdos917.erdos_917.variants.three_dvd.R1.H3: hypothesis H3 of reduction Erdos917.erdos_917.variants.three_dvd.R1
--- Credit: @ptc-prover-bot
 -- Hajós sum with K_6. Take an edge xy of the 6-critical graph G, glue K_6 at x (new vertices k1..k5),
 -- delete xy and x k1, and add y k1. Every 5-colouring of the K_6 part gives x and k1 the same colour, so
 -- y and x get different colours and G would be 5-colourable. Each vertex or edge deletion is handled by an
@@ -7,6 +6,10 @@
 -- (finite checks by decide). Edges: (e - 1) + 14 + 1 = e + 14.
 import OMAReductions.R_Erdos917_erdos_917_variants_three_dvd_R1
 import Mathlib
+set_option synthInstance.maxHeartbeats 0 in
+section
+set_option synthInstance.maxSize 1000 in
+section
 
 /-! ## Hajós sum of a `6`-critical graph with `K_6`
 
@@ -57,8 +60,7 @@ def H (G : SimpleGraph (Fin n)) (x y : Fin n) : SimpleGraph (Fin (n + 5)) :=
   (G.deleteEdges {s(x, y)}).map L ⊔ K6'.map (M x) ⊔ edge (L y) (M x 1)
 
 lemma s_ne {α : Type*} {a b c d : α} :
-    s(a, b) ≠ s(c, d) ↔ ¬((a = c ∧ b = d) ∨ (a = d ∧ b = c)) := by
-  rw [Ne, Sym2.eq_iff]
+    s(a, b) ≠ s(c, d) ↔ ¬((a = c ∧ b = d) ∨ (a = d ∧ b = c)) := by grind
 
 lemma H_adj (G : SimpleGraph (Fin n)) (x y : Fin n) (p q : Fin (n + 5)) :
     (H G x y).Adj p q ↔
@@ -126,8 +128,6 @@ def rk (a' b' a : Fin 6) : ℕ :=
 /-- `a'` and `b'` share a colour; `x` gets `α` and `k₁` does not. -/
 def kB (α : Fin 5) (a' b' a : Fin 6) : Fin 5 := α + (c5 (rk a' b' a))
 
-set_option synthInstance.maxHeartbeats 0 in
-set_option synthInstance.maxSize 1000 in
 theorem kB_ok : ∀ α : Fin 5, ∀ a' b' : Fin 6, a' ≠ b' → ¬((a' = 0 ∧ b' = 1) ∨ (a' = 1 ∧ b' = 0)) →
     kB α a' b' 0 = α ∧ kB α a' b' 1 ≠ α ∧
     ∀ a b : Fin 6, a ≠ b → ¬((a = 0 ∧ b = 1) ∨ (a = 1 ∧ b = 0)) →
@@ -138,8 +138,6 @@ theorem kB_ok : ∀ α : Fin 5, ∀ a' b' : Fin 6, a' ≠ b' → ¬((a' = 0 ∧ 
 def kV (α : Fin 5) (a' a : Fin 6) : Fin 5 :=
   α + (c5 (if a.val < a'.val then a.val else a.val - 1))
 
-set_option synthInstance.maxHeartbeats 0 in
-set_option synthInstance.maxSize 1000 in
 theorem kV_ok : ∀ α : Fin 5, ∀ a' : Fin 6, a' ≠ 0 →
     kV α a' 0 = α ∧ (a' ≠ 1 → kV α a' 1 ≠ α) ∧
     ∀ a b : Fin 6, a ≠ b → ¬((a = 0 ∧ b = 1) ∨ (a = 1 ∧ b = 0)) → a ≠ a' → b ≠ a' →
@@ -227,10 +225,6 @@ variable {x y : Fin n}
 lemma Ly_ne_M1 (x y : Fin n) : L y ≠ M x 1 := by
   intro h; have := congrArg Fin.val h; rw [M_val] at this; simp at this; omega
 
-lemma L_eq_iff {u w : Fin n} : L u = L w ↔ u = w := L.injective.eq_iff
-
-lemma M_eq_iff {a b : Fin 6} : M x a = M x b ↔ a = b := (M x).injective.eq_iff
-
 theorem edge_crit (hG : Erdos917.IsKCritical G 6) (hxy : G.Adj x y) (e : Sym2 (Fin (n + 5)))
     (he : e ∈ (H G x y).edgeSet) : ((H G x y).deleteEdges {e}).Colorable 5 := by
   induction e using Sym2.ind with
@@ -257,31 +251,25 @@ theorem edge_crit (hG : Erdos917.IsKCritical G 6) (hxy : G.Adj x y) (e : Sym2 (F
     apply wrap (fun z => C z) (kA (C x)) k0
     · intro u' w' h _ h2
       exact gp u' w' h (fun h3 => h2 (by simpa using congrArg (Sym2.map L) h3))
-    · intro _; rw [k1]; exact Ne.symm gxy
-    · intro a b hab hne' _; exact kp a b hab (s_ne.mp hne')
+    · grind
+    · grind
   · obtain ⟨g, gp, gxy⟩ := xy_col hG hxy
     obtain ⟨k0, k1, kp⟩ := kB_ok (g x) a b hab (s_ne.mp hne)
     apply wrap g (kB (g x) a b) k0
-    · intro u' w' h h1 _; exact gp u' w' h h1
-    · intro _; rw [← gxy]; exact Ne.symm k1
-    · intro a' b' hab' hne' h3
-      apply kp a' b' hab' (s_ne.mp hne')
-      intro h4
-      apply h3
-      rcases h4 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rfl
-      · exact Sym2.eq_swap
+    · grind
+    · grind
+    · grind
   · obtain ⟨g, gp, _⟩ := xy_col hG hxy
     obtain ⟨k0, _, kp⟩ := kA_ok (g x)
     rcases hc' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · apply wrap g (kA (g x)) k0
-      · intro u' w' h h1 _; exact gp u' w' h h1
-      · intro h; exact absurd rfl h
-      · intro a b hab hne' _; exact kp a b hab (s_ne.mp hne')
+      · grind
+      · grind
+      · grind
     · apply wrap g (kA (g x)) k0
-      · intro u' w' h h1 _; exact gp u' w' h h1
-      · intro h; exact absurd Sym2.eq_swap h
-      · intro a b hab hne' _; exact kp a b hab (s_ne.mp hne')
+      · grind
+      · grind
+      · grind
 
 theorem vert_crit (hG : Erdos917.IsKCritical G 6) (hxy : G.Adj x y) (v : Fin (n + 5)) :
     ((⊤ : (H G x y).Subgraph).deleteVerts {v}).coe.Colorable 5 := by
@@ -309,33 +297,28 @@ theorem vert_crit (hG : Erdos917.IsKCritical G 6) (hxy : G.Adj x y) (v : Fin (n 
     by_cases hux : u = x
     · obtain ⟨k0, k1, kp⟩ := kX_ok (g x) (g y)
       apply wrap g (kX (g x) (g y)) k0 ha
-      · intro _ _; exact Ne.symm k1
+      · grind
       · intro a b hab _ h1 h2
-        refine kp a b (fun e => h1 ?_) (fun e => h2 ?_) hab
-        · rw [e, M_zero, hux]
-        · rw [e, M_zero, hux]
+        refine kp a b (fun e => h1 ?_) (fun e => h2 ?_) hab <;> rw [e, M_zero, hux]
     · obtain ⟨k0, k1, kp⟩ := kA_ok (g x)
       apply wrap g (kA (g x)) k0 ha
       · intro h1 _
         rw [k1]
         by_cases huy : u = y
-        · exact absurd (by rw [huy]) h1
-        · exact Ne.symm (gp x y hxy (Ne.symm hux) (Ne.symm huy))
-      · intro a b hab hne _ _; exact kp a b hab (s_ne.mp hne)
+        · grind
+        · grind
+      · grind
   · obtain ⟨a', ha0, rfl⟩ : ∃ a' : Fin 6, a' ≠ 0 ∧ v = M x a' := by
       refine ⟨⟨v.val - n + 1, by have := v.isLt; omega⟩, fun e => ?_, Fin.ext ?_⟩
-      · have := congrArg Fin.val e; simp at this
+      · grind
       · rw [M_val]; show v.val = if v.val - n + 1 = 0 then x.val else n + (v.val - n + 1) - 1
         rw [if_neg (by omega)]; omega
     obtain ⟨g, gp, gxy⟩ := xy_col hG hxy
     obtain ⟨k0, k1, kp⟩ := kV_ok (g x) a' ha0
     apply wrap g (kV (g x) a') k0
-    · intro u w h h1 _ _; exact gp u w h h1
-    · intro _ h2
-      rw [← gxy]
-      exact Ne.symm (k1 (fun e => h2 (by rw [e])))
-    · intro a b hab hne h1 h2
-      exact kp a b hab (s_ne.mp hne) (fun e => h1 (by rw [e])) (fun e => h2 (by rw [e]))
+    · grind
+    · grind
+    · grind
 
 theorem H_not_col (hG : Erdos917.IsKCritical G 6) (hxy : G.Adj x y) : ¬ (H G x y).Colorable 5 := by
   rintro ⟨C⟩
@@ -354,8 +337,8 @@ theorem H_not_col (hG : Erdos917.IsKCritical G 6) (hxy : G.Adj x y) : ¬ (H G x 
     by_contra hj0
     refine C.valid (hadjM 0 j.succ (Fin.succ_ne_zero j).symm ?_) ?_
     · rintro (⟨-, h⟩ | ⟨h, -⟩)
-      · exact hj0 (Fin.succ_injective _ (h.trans Fin.succ_zero_eq_one.symm))
-      · exact absurd h (by decide)
+      · grind
+      · grind
     · rw [M_zero]; exact hj.symm
   subst hj0
   have h1 : C (M x 1) = C (L x) := hj
@@ -365,7 +348,7 @@ theorem H_not_col (hG : Erdos917.IsKCritical G 6) (hxy : G.Adj x y) : ¬ (H G x 
   refine colorable_of _ (fun z => C (L z)) (fun u w h => ?_)
   by_cases he : s(u, w) = s(x, y)
   · rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rw [← h1]; exact Ne.symm hy1
+    · grind
     · rw [← h1]; exact hy1
   · apply C.valid; rw [H_adj]; left; exact ⟨u, w, ⟨h, he⟩, rfl, rfl⟩
 
@@ -434,13 +417,10 @@ theorem ncard_H (hxy : G.Adj x y) : (H G x y).edgeSet.ncard = G.edgeSet.ncard + 
       intro e; subst e; simp [K6'] at ht'
     simp only [Function.Embedding.sym2Map_apply, Sym2.map_mk, Sym2.eq_iff] at he
     have hu := u.isLt; have hw := w.isLt
-    rcases he with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have e1 := congrArg Fin.val h1; have e2 := congrArg Fin.val h2
+    rcases he with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> (
+      have e1 := congrArg Fin.val h1; have e2 := congrArg Fin.val h2
       rw [M_val, L_val] at e1 e2
-      exact hab (Fin.ext (by split_ifs at e1 e2 <;> omega))
-    · have e1 := congrArg Fin.val h1; have e2 := congrArg Fin.val h2
-      rw [M_val, L_val] at e1 e2
-      exact hab (Fin.ext (by split_ifs at e1 e2 <;> omega))
+      exact hab (Fin.ext (by split_ifs at e1 e2 <;> omega)))
   have hd2 : Disjoint (L.sym2Map '' (G.edgeSet \ {s(x, y)}) ∪ (M x).sym2Map '' K6'.edgeSet)
       {s(L y, M x 1)} := by
     rw [Set.disjoint_singleton_right]
@@ -460,12 +440,12 @@ theorem ncard_H (hxy : G.Adj x y) : (H G x y).edgeSet.ncard = G.edgeSet.ncard + 
       · have e1 := congrArg Fin.val h1; rw [M_val, L_val] at e1
         have hy := y.isLt
         split_ifs at e1
-        · exact hne (Fin.ext e1)
+        · grind
         · omega
       · have e2 := congrArg Fin.val h2; rw [M_val, L_val] at e2
         have hy := y.isLt
         split_ifs at e2
-        · exact hne (Fin.ext e2)
+        · grind
         · omega
   rw [Set.ncard_union_eq hd2 (Set.toFinite _) (Set.toFinite _),
     Set.ncard_union_eq hd1 (Set.toFinite _) (Set.toFinite _),

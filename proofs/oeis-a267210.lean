@@ -42,17 +42,14 @@ lemma step_checks :
         (fl ((m + 1) % 4)).testBit ((d + 1) % 12)) := by
   decide +kernel
 
-lemma vnat_shift (t a T A : ℕ) (ha : 1 ≤ a) (hA : 1 ≤ A)
-    (hm4 : t % 4 = T % 4) (hlt : t < a ↔ T < A) (hsub : t - a = T - A) :
+lemma vnat_shift (t a T A : ℕ) (ha : 1 ≤ a := by omega) (hA : 1 ≤ A := by omega)
+    (hm4 : t % 4 = T % 4 := by omega) (hlt : t < a ↔ T < A := by omega) (hsub : t - a = T - A := by omega) :
     Vnat t a = Vnat T A := by
   have hm2 : t % 2 = T % 2 := by omega
   unfold Vnat
   by_cases h1 : t < a
-  · rw [if_pos h1, if_pos (hlt.mp h1), hm2]
-  · rw [if_neg h1, if_neg (mt hlt.mpr h1), hsub]
-    by_cases h2 : T - A ≤ 1
-    · rw [if_pos h2, if_pos h2, hm2]
-    · rw [if_neg h2, if_neg h2, if_neg (by omega), if_neg (by omega), hm4]
+  · grind
+  · grind
 
 lemma vnat_step_zero (t : ℕ) : r109 (Vnat t 1) (Vnat t 0) (Vnat t 1) = Vnat (t + 1) 0 := by
   rcases Nat.lt_or_ge t 3 with ht | ht
@@ -106,10 +103,10 @@ lemma vnat_step_pos (t a : ℕ) (ha : 1 ≤ a) :
       · set p := a % 4
         set k := t + 1 - a
         have h := step_checks.2.2.2.2.2.1 p (Nat.mod_lt _ (by omega)) k (by omega)
-        rw [vnat_shift t (a - 1) (3 + p + k) (3 + p) (by omega) (by omega) (by omega) (by omega) (by omega),
-            vnat_shift t a (3 + p + k) (4 + p) (by omega) (by omega) (by omega) (by omega) (by omega),
-            vnat_shift t (a + 1) (3 + p + k) (5 + p) (by omega) (by omega) (by omega) (by omega) (by omega),
-            vnat_shift (t + 1) a (4 + p + k) (4 + p) (by omega) (by omega) (by omega) (by omega) (by omega)]
+        rw [vnat_shift t (a - 1) (3 + p + k) (3 + p),
+            vnat_shift t a (3 + p + k) (4 + p),
+            vnat_shift t (a + 1) (3 + p + k) (5 + p),
+            vnat_shift (t + 1) a (4 + p + k) (4 + p)]
         exact h
       · have h := step_checks.2.2.2.2.2.2 (t % 4) (Nat.mod_lt _ (by omega))
           ((t - a) % 12) (Nat.mod_lt _ (by omega))
@@ -130,7 +127,7 @@ lemma state_eq_V (t : ℕ) (x : ℤ) : state 109 t x = V t x := by
     unfold state V Vnat
     by_cases hx : x = 0
     · subst hx; rfl
-    · rw [if_pos (Int.natAbs_pos.mpr hx)]; simp [hx]
+    · grind
   | succ t ih =>
     change r109 (state 109 t (x - 1)) (state 109 t x) (state 109 t (x + 1)) = V (t + 1) x
     rw [ih, ih, ih]
@@ -150,7 +147,7 @@ lemma c_val (n : ℕ) : c n = if n = 0 then 1 else if n % 3 = 0 then 0 else 1 :=
   rcases n with _ | _ | n
   · rfl
   · rfl
-  · rw [if_neg (by omega)]; by_cases h : (n + 2) % 3 = 0 <;> simp [h]
+  · grind
 
 lemma a_succ (n : ℕ) : a (n + 1) = 2 * a n + c (n + 1) := by
   rw [a, Finset.sum_range_succ, Nat.sub_self, pow_zero, mul_one, a, Finset.mul_sum]

@@ -1,6 +1,7 @@
 import OMAReductions.R_Erdos1221_erdos_1221_parts_ii_R1
+set_option maxHeartbeats 2000000 in
+section
 
--- Credit: @ptc-prover-bot
 /-!
 # Korsky's Proposition 6.4 (one-sided bound on `m_n`)
 
@@ -96,9 +97,8 @@ lemma Good.max0 {f : ℝ → ℝ} (hf : Good f) : Good (fun x => max (f x) 0) :=
   have := hM x
   rw [abs_le] at this ⊢
   constructor
-  · have : 0 ≤ M := le_trans (abs_nonneg _) (hM x)
-    linarith [le_max_right (f x) 0]
-  · exact max_le this.2 (le_trans (abs_nonneg _) (hM x))
+  · grind
+  · grind
 
 lemma Good.abs {f : ℝ → ℝ} (hf : Good f) : Good (fun x => |f x|) := by
   obtain ⟨hf, M, hM⟩ := hf
@@ -217,8 +217,8 @@ lemma ind_diff_pt (p x l e : ℝ) (he0 : 0 ≤ e) (he1 : e < 1) (hl0 : 0 ≤ l) 
     rintro ⟨hw0', hwl⟩ hnot
     have hgt : l < w + e := by
       interval_cases z1
-      · by_contra hc; push Not at hc; exact hnot ⟨by push_cast at h1; linarith, by push_cast at h1; linarith⟩
-      · push_cast at h1; linarith
+      · grind
+      · grind
     have hz : z2 = 0 := by
       have h3 : (-1 : ℝ) < z2 := by linarith
       have h4 : (z2 : ℝ) < 1 := by linarith
@@ -231,20 +231,14 @@ lemma ind_diff_pt (p x l e : ℝ) (he0 : 0 ≤ e) (he1 : e < 1) (hl0 : 0 ≤ l) 
     rintro hnot ⟨hv0, hvl⟩
     refine ⟨hv0, ?_⟩
     interval_cases z1
-    · push_cast at h1
-      by_contra hc; push Not at hc
-      exact hnot ⟨by linarith, by linarith⟩
-    · push_cast at h1; linarith
+    · grind
+    · grind
   unfold ind
   by_cases hA : 0 < w ∧ w ≤ l <;> by_cases hB : 0 < v1 ∧ v1 ≤ l
-  · rw [if_pos hA, if_pos hB, sub_self, abs_zero]
-    split_ifs <;> norm_num
-  · rw [if_pos hA, if_neg hB, if_pos (key1 hA hB)]
-    split_ifs <;> norm_num
-  · rw [if_neg hA, if_pos hB, if_pos (key2 hA hB)]
-    split_ifs <;> norm_num
-  · rw [if_neg hA, if_neg hB, sub_self, abs_zero]
-    split_ifs <;> norm_num
+  · grind
+  · grind
+  · grind
+  · grind
 
 /-- Integrated form of `ind_diff_pt`. -/
 lemma int_diff_e (p q l e : ℝ) (he0 : 0 ≤ e) (he1 : e < 1) (hl0 : 0 ≤ l) (hl1 : l < 1)
@@ -304,27 +298,6 @@ lemma ind_add (p y s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t < 1) :
   interval_cases z <;> push_cast at hz ⊢ <;> simp only [ite_and] <;> split_ifs <;>
     (try push Not at *) <;> first | linarith | norm_num
 
-lemma ind_prod (p x l L : ℝ) (hL : 0 ≤ L) (hl : 0 ≤ l) (hlL : l + L < 1) :
-    ind p x l * ind (p + L) x l ≤ ind p x (l - L) := by
-  have hw0 := Int.fract_nonneg (p - x)
-  have hw1 := Int.fract_lt_one (p - x)
-  obtain ⟨z, hz⟩ := fract_add_eq (p - x) L
-  rw [show p - x + L = p + L - x by ring] at hz
-  have hv0 := Int.fract_nonneg (p + L - x)
-  have hv1 := Int.fract_lt_one (p + L - x)
-  have hza : z ≤ 1 := by
-    have : (z : ℝ) < 2 := by linarith
-    have : z < 2 := by exact_mod_cast this
-    omega
-  have hzb : 0 ≤ z := by
-    have : (-1 : ℝ) < z := by linarith
-    have : (-1 : ℤ) < z := by exact_mod_cast this
-    omega
-  unfold ind
-  rw [hz]
-  interval_cases z <;> push_cast at hz ⊢ <;> simp only [ite_and] <;> split_ifs <;>
-    (try push Not at *) <;> first | linarith | norm_num
-
 lemma int_ind_le (p l : ℝ) (hl1 : l < 1) : ∫ x in (0:ℝ)..1, ind p x l ≤ max l 0 := by
   rcases le_or_gt 0 l with hl | hl
   · rw [int_ind p l hl hl1]; exact le_max_left _ _
@@ -332,7 +305,7 @@ lemma int_ind_le (p l : ℝ) (hl1 : l < 1) : ∫ x in (0:ℝ)..1, ind p x l ≤ 
       intro x; unfold ind; rw [if_neg]; rintro ⟨h1, h2⟩; linarith
     simp only [this]; simp
 
-lemma N_add (a : ℕ → ℝ) (n : ℕ) (y s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t < 1) :
+lemma N_add (a : ℕ → ℝ) (n : ℕ) (y s t : ℝ) (ht : 0 ≤ t) (hst : s + t < 1) (hs : 0 ≤ s := by positivity) :
     N a n y (s + t) = N a n y s + N a n (y + s) t := by
   unfold N; rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl (fun j _ => ind_add _ _ _ _ hs ht hst)
@@ -354,7 +327,7 @@ lemma N_split (a : ℕ → ℝ) (n : ℕ) (y δ : ℝ) (hδ : 0 ≤ δ) :
     rw [Finset.sum_range_succ, ← ih hP']
     push_cast
     rw [show ((P : ℝ) + 1) * δ = P * δ + δ by ring]
-    exact N_add a n y _ _ (by positivity) hδ (by linarith)
+    exact N_add a n y _ _ hδ (by linarith)
 
 /-- Discrete convolution identity. -/
 lemma N_conv (a : ℕ → ℝ) (n : ℕ) (x δ : ℝ) (hδ : 0 ≤ δ) (P L : ℕ) (hP : (P : ℝ) * δ < 1)
@@ -378,7 +351,7 @@ lemma Z_robust (a : ℕ → ℝ) (m : ℕ) (hm : 0 < m) (T E : ℝ) (hT : 0 < T)
   have hmR : (0:ℝ) < m := by exact_mod_cast hm
   have hsplit : ∀ x, N a m x (E / m) = N a m x (T / m) + N a m (x + T / m) ((E - T) / m) := by
     intro x
-    rw [← N_add a m x _ _ (by positivity) (div_nonneg (by linarith) hmR.le)
+    rw [← N_add a m x _ _ (div_nonneg (by linarith) hmR.le)
       (by rw [← add_div]; ring_nf; ring_nf at hE; linarith)]
     congr 1; field_simp; ring
   unfold Z
@@ -391,20 +364,14 @@ lemma Z_robust (a : ℕ → ℝ) (m : ℕ) (hm : 0 < m) (T E : ℝ) (hT : 0 < T)
           rw [hsplit x]
           have := N_nonneg a m (x + T / m) ((E - T) / m)
           apply max_le
-          · linarith [le_max_left (N a m x (T / m) - T) 0]
-          · linarith [le_max_right (N a m x (T / m) - T) 0]
+          · grind
+          · grind
     _ = (∫ x in (0:ℝ)..1, max (N a m x (T / m) - T) 0) + (E - T) := by
         rw [intervalIntegral.integral_add (((good_N a m _).sub (good_const T)).max0.ii 0 1)
           (((good_N a m _).comp_add _).ii 0 1),
           int_N_shift a m _ _ (div_nonneg (by linarith) hmR.le)
             (by rw [div_lt_one hmR]; rw [div_lt_one hmR] at hE; linarith)]
         field_simp
-
-lemma fract_shift (y w : ℝ) (h0 : 0 ≤ Int.fract y + w) (h1 : Int.fract y + w < 1) :
-    Int.fract (y + w) = Int.fract y + w := by
-  have e : y + w = (Int.fract y + w) + ((⌊y⌋ : ℤ) : ℝ) := by
-    rw [← Int.self_sub_floor]; ring
-  rw [e, Int.fract_add_intCast, Int.fract_eq_self.2 ⟨h0, h1⟩]
 
 -- Part B: the sorted structure
 
@@ -479,10 +446,6 @@ lemma min_le_rSpan (hn : 0 < n) (i : ℕ) : minSpan a n r ≤ rSpan a n r i := b
   rw [rSpan_mod hn]
   exact ciInf_le (f := fun i : Fin n => rSpan a n r i) (Set.finite_range _).bddBelow (⟨i % n, Nat.mod_lt _ hn⟩ : Fin n)
 
-lemma rSpan_le_max (hn : 0 < n) (i : ℕ) : rSpan a n r i ≤ maxSpan a n r := by
-  rw [rSpan_mod hn]
-  exact le_ciSup (f := fun i : Fin n => rSpan a n r i) (Set.finite_range _).bddAbove (⟨i % n, Nat.mod_lt _ hn⟩ : Fin n)
-
 lemma unrolled_add_n (hn : 0 < n) (j : ℕ) : unrolled a n (j + n) = unrolled a n j + 1 := by
   unfold unrolled
   rw [dif_pos hn, dif_pos hn]
@@ -497,8 +460,7 @@ lemma sum_step (hn : 0 < n) (s : ℕ) :
     ∑ i ∈ range n, (unrolled a n (i + s + 1) - unrolled a n (i + s)) = 1 := by
   have h := Finset.sum_range_sub (fun i => unrolled a n (i + s)) n
   have e : ∀ i ∈ range n, unrolled a n (i + s + 1) - unrolled a n (i + s) =
-      unrolled a n (i + 1 + s) - unrolled a n (i + s) := by
-    intro i _; rw [show i + s + 1 = i + 1 + s by ring]
+      unrolled a n (i + 1 + s) - unrolled a n (i + s) := by grind
   rw [Finset.sum_congr rfl e, h, show n + s = s + n by ring, unrolled_add_n hn, zero_add]
   ring
 
@@ -525,14 +487,12 @@ lemma rel_pos (hn : 0 < n) (ha : Function.Injective fun k => Int.fract (a k)) (i
     have := hmono (show i + l < i + n * 1 by omega)
     rw [u_add hn] at this; push_cast at this; linarith
   have e3 : sortedPoint a n ⟨(i + l) % n, Nat.mod_lt _ hn⟩ - sortedPoint a n ⟨i, hi⟩ =
-      (unrolled a n (i + l) - unrolled a n i) - (((i + l) / n : ℕ) : ℝ) := by
-    rw [e1, e2]; ring
+      (unrolled a n (i + l) - unrolled a n i) - (((i + l) / n : ℕ) : ℝ) := by grind
   rw [e3, Int.fract_sub_natCast, Int.fract_eq_self.2 ⟨by linarith, by linarith⟩]
 
 lemma fract_fract_sub (p x : ℝ) : Int.fract (Int.fract p - x) = Int.fract (p - x) := by
   have : Int.fract p - x = (p - x) - ((⌊p⌋ : ℤ) : ℝ) := by rw [← Int.self_sub_floor]; ring
   rw [this, Int.fract_sub_intCast]
-
 
 lemma fract_sub_eq (p q : ℝ) : Int.fract (Int.fract p - Int.fract q) = Int.fract (p - q) := by
   rw [fract_fract_sub, show p - Int.fract q = (p - q) + ((⌊q⌋ : ℤ) : ℝ) by
@@ -638,8 +598,7 @@ lemma L61 (hn : 0 < n) (k : ℕ) :
             |rSpan a n r (i + k * r) - r / n|) := by
           apply Finset.sum_le_sum; intro i _; rw [e]; exact abs_add_le _ _
       _ = _ := Finset.sum_add_distrib
-      _ ≤ k * ∑ i ∈ range n, |rSpan a n r i - r / n| + ∑ i ∈ range n, |rSpan a n r i - r / n| := by
-          rw [hsh]; linarith [ih]
+      _ ≤ k * ∑ i ∈ range n, |rSpan a n r i - r / n| + ∑ i ∈ range n, |rSpan a n r i - r / n| := by grind
       _ = _ := by push_cast; ring
 
 lemma dev_sum_zero (hn : 0 < n) : ∑ i ∈ range n, (rSpan a n r i - r / n) = 0 := by
@@ -649,13 +608,13 @@ lemma dev_sum_zero (hn : 0 < n) : ∑ i ∈ range n, (rSpan a n r i - r / n) = 0
 
 lemma abs_eq_neg (y : ℝ) : |y| = 2 * max (-y) 0 + y := by
   rcases le_or_gt 0 y with h | h
-  · rw [abs_of_nonneg h, max_eq_right (by linarith)]; ring
-  · rw [abs_of_neg h, max_eq_left (by linarith)]; ring
+  · grind
+  · grind
 
 lemma abs_eq_pos (y : ℝ) : |y| = 2 * max y 0 - y := by
   rcases le_or_gt 0 y with h | h
-  · rw [abs_of_nonneg h, max_eq_left h]; ring
-  · rw [abs_of_neg h, max_eq_right h.le]; ring
+  · grind
+  · grind
 
 /-- Under `r - n m_n ≤ A`, the total deviation of the spans is at most `2A`. -/
 lemma dev_of_min (hn : 0 < n) (A : ℝ) (hA : 0 ≤ A) (h : (r : ℝ) - n * minSpan a n r ≤ A) :
@@ -666,29 +625,10 @@ lemma dev_of_min (hn : 0 < n) (A : ℝ) (hA : 0 ≤ A) (h : (r : ℝ) - n * minS
     have h1 := min_le_rSpan (a := a) (r := r) hn i
     have h2 : (r - A) / n ≤ minSpan a n r := by rw [div_le_iff₀ hnR]; linarith
     apply max_le
-    · have : (r : ℝ) / n - (r - A) / n = A / n := by ring
-      linarith
+    · grind
     · positivity
   simp_rw [abs_eq_neg (rSpan a n r _ - r / n)]
   rw [Finset.sum_add_distrib, dev_sum_zero hn, ← Finset.mul_sum]
-  have := Finset.sum_le_sum hb
-  rw [Finset.sum_const, card_range, nsmul_eq_mul, mul_div_cancel₀ _ hnR.ne'] at this
-  linarith
-
-/-- Under `n M_n - r ≤ A`, the total deviation of the spans is at most `2A`. -/
-lemma dev_of_max (hn : 0 < n) (A : ℝ) (hA : 0 ≤ A) (h : (n : ℝ) * maxSpan a n r ≤ r + A) :
-    ∑ i ∈ range n, |rSpan a n r i - r / n| ≤ 2 * A := by
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hb : ∀ i ∈ range n, max (rSpan a n r i - r / n) 0 ≤ A / n := by
-    intro i _
-    have h1 := rSpan_le_max (a := a) (r := r) hn i
-    have h2 : maxSpan a n r ≤ (r + A) / n := by rw [le_div_iff₀ hnR]; linarith
-    apply max_le
-    · have : (r + A) / n - (r : ℝ) / n = A / n := by ring
-      linarith
-    · positivity
-  simp_rw [abs_eq_pos (rSpan a n r _ - r / n)]
-  rw [Finset.sum_sub_distrib, dev_sum_zero hn, ← Finset.mul_sum]
   have := Finset.sum_le_sum hb
   rw [Finset.sum_const, card_range, nsmul_eq_mul, mul_div_cancel₀ _ hnR.ne'] at this
   linarith
@@ -729,7 +669,7 @@ lemma O1 (hN : 0 < n) (ha : Function.Injective fun k => Int.fract (a k)) {j : �
   have hmono := u_strictMono hN ha
   constructor
   · rcases Nat.eq_zero_or_pos l with h | h
-    · rw [h, add_zero] at h0; simp at h0
+    · grind
     · exact h
   · have : unrolled a n (i + l) < unrolled a n (i + r) := by linarith
     have := hmono.lt_iff_lt.1 this; omega
@@ -765,9 +705,7 @@ lemma L63_comb (hN : 0 < n) (ha : Function.Injective fun k => Int.fract (a k)) (
     apply Finset.card_lt_card
     rw [Finset.ssubset_iff_of_subset]
     · exact ⟨j2, mem_filter.2 ⟨hj2, hlt⟩, fun h => lt_irrefl _ (mem_filter.1 h).2⟩
-    · intro j' hj'
-      rw [mem_filter] at hj' ⊢
-      exact ⟨hj'.1, lt_trans hlt hj'.2⟩
+    · grind
   have hcard : (Q \ Q').card ≤ r := by
     have hmaps : Set.MapsTo g (Q \ Q' : Finset ℕ) (range r : Finset ℕ) := by
       intro j hj
@@ -776,9 +714,7 @@ lemma L63_comb (hN : 0 < n) (ha : Function.Injective fun k => Int.fract (a k)) (
       have hjQ2 := hjQ
       rw [hQ, mem_filter, mem_range] at hjQ2
       obtain ⟨hjn, hw0, hwl⟩ := hjQ2
-      have hgt : l < Int.fract (a j - x) + Lk a n r j := by
-        by_contra hc; push Not at hc
-        exact hjQ' (by rw [hQ', mem_filter]; exact ⟨mem_range.2 hjn, hw0, by linarith⟩)
+      have hgt : l < Int.fract (a j - x) + Lk a n r j := by grind
       rw [mem_coe, mem_range]
       have hle : g j ≤ r - 1 := by
         refine le_trans (card_le_card ?_) (O1 hN ha hjn)
@@ -805,12 +741,11 @@ lemma L63_comb (hN : 0 < n) (ha : Function.Injective fun k => Int.fract (a k)) (
         have : Int.fract (a j1) = Int.fract (a j2) := Int.fract_eq_fract.2 ⟨z, by linarith⟩
         exact hne (ha this)
       rcases lt_or_gt_of_ne hneq with h | h
-      · have := key j1 hj1.1 j2 hj2.1 h; omega
-      · have := key j2 hj2.1 j1 hj1.1 h; omega
+      · grind
+      · grind
     calc (Q \ Q').card ≤ (range r).card := card_le_card_of_injOn g hmaps hinj
       _ = r := card_range r
-  have : Q.card ≤ Q'.card + r := by
-    have := card_sdiff_add_card_eq_card hsub; omega
+  have : Q.card ≤ Q'.card + r := by grind
   apply max_le
   · have : (Q.card : ℝ) ≤ Q'.card + r := by exact_mod_cast this
     linarith
@@ -847,7 +782,6 @@ lemma L63 (hN : 0 < n) (ha : Function.Injective fun k => Int.fract (a k)) (hr : 
         linarith
 
 end sorted
-
 
 -- Part C: Korsky's Lemma 6.2 (averaged comparison), at integer times
 
@@ -890,7 +824,7 @@ lemma inj_shift {n₀ n s : ℕ} (hyp : SpanDev a r A n₀) (hn : n₀ ≤ n) (h
   have hFn : ∀ j < n, Fk a n K j < s := fun j hj => lt_of_lt_of_le (Fk_lt hj) hs
   refine ⟨fun j => G (Fk a n K j),
     fun j => (Lk a n K j - (K : ℝ) / n) - (Lk a s K (G (Fk a n K j)) - (K : ℝ) / s), ?_, ?_, ?_, ?_⟩
-  · intro j hj; exact (hG _ (hFn j hj)).1
+  · grind
   · intro j hj j' hj' h
     have h1 := (hG _ (hFn j hj)).2
     have h2 := (hG _ (hFn j' hj')).2
@@ -917,9 +851,8 @@ lemma inj_shift {n₀ n s : ℕ} (hyp : SpanDev a r A n₀) (hn : n₀ ≤ n) (h
       rw [← Finset.sum_image (g := fun j => G (Fk a n K j))
         (f := fun y => |Lk a s K y - (K : ℝ) / s|) hinjG]
       apply Finset.sum_le_sum_of_subset_of_nonneg
-      · intro y hy; obtain ⟨j, hj, rfl⟩ := mem_image.1 hy
-        exact mem_range.2 (hG _ (hFn j (mem_range.1 hj))).1
-      · intro _ _ _; exact abs_nonneg _
+      · grind
+      · grind
     calc ∑ j ∈ range n, |(Lk a n K j - (K : ℝ) / n) - (Lk a s K (G (Fk a n K j)) - (K : ℝ) / s)|
         ≤ ∑ j ∈ range n, (|Lk a n K j - (K : ℝ) / n| +
             |Lk a s K (G (Fk a n K j)) - (K : ℝ) / s|) :=
@@ -955,10 +888,7 @@ lemma realize (n m : ℕ) (hn : 0 < n) (hnm : n ≤ m) (κ u : ℝ) (hκ : 0 < �
   · have hs := Nat.le_ceil X
     have hs1 := Nat.ceil_lt_add_one hX0.le
     have hsp : (0 : ℝ) < ⌈X⌉₊ := lt_of_lt_of_le hX0 hs
-    have e : κ / n - κ / (⌈X⌉₊ : ℝ) - u = κ * ((⌈X⌉₊ : ℝ) - X) / (X * ⌈X⌉₊) := by
-      have : d = κ / X := by rw [hX]; field_simp
-      rw [show κ / n - κ / (⌈X⌉₊ : ℝ) - u = d - κ / (⌈X⌉₊ : ℝ) by ring, this]
-      field_simp
+    have e : κ / n - κ / (⌈X⌉₊ : ℝ) - u = κ * ((⌈X⌉₊ : ℝ) - X) / (X * ⌈X⌉₊) := by grind
     rw [e, div_le_div_iff₀ (by positivity) (by positivity)]
     have h1 : κ * ((⌈X⌉₊ : ℝ) - X) ≤ κ := by nlinarith
     have h2 : (n : ℝ) ^ 2 ≤ X * ⌈X⌉₊ := by nlinarith
@@ -978,9 +908,7 @@ lemma inj_u {n₀ n m : ℕ} (hyp : SpanDev a r A n₀) (k : ℕ) (hκ : 1 ≤ k
   obtain ⟨τ, η, h1, h2, h3, h4⟩ := inj_shift hyp hn hns k
   set e := ((k * r : ℕ) : ℝ) / n - ((k * r : ℕ) : ℝ) / s - u with he
   refine ⟨τ, fun j => η j + e, fun j hj => lt_of_lt_of_le (h1 j hj) hsm, h2, ?_, ?_⟩
-  · intro j hj
-    obtain ⟨z, hz⟩ := h3 j hj
-    exact ⟨z, by rw [hz, he]; ring⟩
+  · grind
   · calc ∑ j ∈ range n, |η j + e| ≤ ∑ j ∈ range n, (|η j| + e) :=
           Finset.sum_le_sum (fun j _ => by
             have := abs_add_le (η j) e; rw [abs_of_nonneg he0] at this; exact this)
@@ -1005,8 +933,7 @@ lemma count_cmp {n m : ℕ} (τ : ℕ → ℕ) (η : ℕ → ℝ) (u : ℝ) (hτ
     rw [← Finset.sum_image (g := τ) (f := fun y => ind (a y) (x + u) l)
       (fun j hj j' hj' h => hinj j (mem_range.1 hj) j' (mem_range.1 hj') h)]
     apply Finset.sum_le_sum_of_subset_of_nonneg
-    · intro y hy; obtain ⟨j, hj, rfl⟩ := mem_image.1 hy
-      exact mem_range.2 (hτ j (mem_range.1 hj))
+    · grind
     · intro _ _ _; exact ind_nonneg _ _ _
   unfold N
   calc ∑ j ∈ range n, ind (a j) x l
@@ -1238,7 +1165,6 @@ lemma L62 {n₀ n m : ℕ} (hyp : SpanDev a r A n₀) (k : ℕ) (hκ : 1 ≤ k *
 
 end L62
 
-
 -- Part D: Korsky's Proposition 6.4 (the dyadic chain)
 
 section P64
@@ -1280,7 +1206,6 @@ lemma tseq_mono (θ : ℝ) (hθ : 0 ≤ θ) (n i : ℕ) : tseq θ n i ≤ tseq �
     nlinarith [(Nat.cast_nonneg (tseq θ n i) : (0:ℝ) ≤ tseq θ n i)]
   exact_mod_cast (by linarith : (tseq θ n i : ℝ) ≤ tseq θ n (i + 1))
 
-set_option maxHeartbeats 1000000 in
 /-- The dyadic chain, by backward induction from the terminal scale `r` (Lemma 6.3). -/
 lemma chain {n₀ : ℕ} (hyp : SpanDev a r A n₀) (ha : Function.Injective fun k => Int.fract (a k))
     (hr : 1 ≤ r) (θ T0 : ℝ) (h : ℕ) (hθ0 : 0 < θ) (hθ1 : θ ≤ 1 / 8)
@@ -1417,7 +1342,6 @@ lemma chain {n₀ : ℕ} (hyp : SpanDev a r A n₀) (ha : Function.Injective fun
 
 end P64
 
-
 -- Part E: Proposition 6.4, final form
 
 section final
@@ -1444,7 +1368,6 @@ lemma int_abs_eq (a : ℕ → ℝ) (n : ℕ) (hn : 0 < n) (D : ℝ) (hD : 0 ≤ 
   simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, one_mul]
   rw [mul_div_cancel₀ _ hnR.ne']; ring
 
-set_option maxHeartbeats 2000000 in
 /-- Korsky, Proposition 6.4: under the span hypothesis at all times `≥ n₀`, for all large `n`
 and all `0 ≤ D ≤ √(Ar)/log²(r/A)`, `∫ |N_n(x, D/n) - D| dx ≤ C₃ A`. -/
 theorem core (r : ℕ) (A : ℝ) (hA : 1 ≤ A) (hrA : 64 * A ≤ r) (a : ℕ → ℝ)

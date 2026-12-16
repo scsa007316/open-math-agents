@@ -46,8 +46,7 @@ lemma need_le_four (r a b d k : Fin 4) : need r a b d k ≤ 4 := by
   split_ifs <;> omega
 
 lemma fin4_sum_mod (r a b d : Fin 4) :
-    (a.val + b.val + d.val) % 4 = r.val ↔ d = r - a - b := by
-  fin_cases r <;> fin_cases a <;> fin_cases b <;> fin_cases d <;> decide
+    (a.val + b.val + d.val) % 4 = r.val ↔ d = r - a - b := by grind
 
 def ValidCounts (c : Fin 4 → ℕ) : Prop :=
   ∀ r : Fin 4, 0 < c r →
@@ -89,9 +88,7 @@ lemma valid_iff_validCounts {N : ℕ} (w : Fin N → Fin 4) :
     have hiz : i ≠ z := fun h => hit (by simp [h])
     have hsum' : ((w x).val + (w y).val + (w z).val) % 4 = r.val := by
       have h1 : ∑ j ∈ ({x, y, z} : Finset (Fin N)), (w j).val =
-          (w x).val + (w y).val + (w z).val := by
-        rw [Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_insert (by simp [hyz]),
-          Finset.sum_singleton, add_assoc]
+          (w x).val + (w y).val + (w z).val := by grind
       rw [h1, hwi] at hsum
       exact hsum
     have hwz : w z = r - w x - w y := (fin4_sum_mod r (w x) (w y) (w z)).mp hsum'
@@ -148,12 +145,9 @@ lemma valid_iff_validCounts {N : ℕ} (w : Fin N → Fin 4) :
     have hzx : z ≠ x := fun h => hzS (by simp [h])
     have hzy : z ≠ y := fun h => hzS (by simp [h])
     refine ⟨{x, y, z}, ?_, ?_, ?_⟩
-    · rw [Finset.card_insert_of_notMem (by simp [hxy, hzx.symm]),
-        Finset.card_insert_of_notMem (by simp [hzy.symm]), Finset.card_singleton]
-    · simp [hix, hiy, hzi.symm]
-    · rw [Finset.sum_insert (by simp [hxy, hzx.symm]),
-        Finset.sum_insert (by simp [hzy.symm]), Finset.sum_singleton, hwx, hwy, hwz, ← add_assoc]
-      exact (fin4_sum_mod r a b d).mpr rfl
+    · grind
+    · grind
+    · grind
 
 lemma validCounts_cap (c0 c1 c2 c3 : ℕ) :
     ValidCounts (mk4 c0 c1 c2 c3) ↔
@@ -288,10 +282,7 @@ lemma card_fiber {N c0 c1 c2 c3 : ℕ} (hsum : c0 + c1 + c2 + c3 = N) :
         intro S1 hS1
         rw [mem_powersetCard] at hS1
         rw [Finset.card_powersetCard]
-        have hS1card : ((univ \ S0) \ S1).card = N - c0 - c1 := by
-          have h1 := Finset.card_sdiff_add_card_eq_card hS1.1
-          rw [hS0card, hS1.2] at h1
-          omega
+        have hS1card : ((univ \ S0) \ S1).card = N - c0 - c1 := by grind
         rw [hS1card]
       rw [Finset.sum_congr rfl hinner2, Finset.sum_const, Finset.card_powersetCard, hS0card,
         smul_eq_mul]
@@ -314,25 +305,21 @@ lemma card_fiber {N c0 c1 c2 c3 : ℕ} (hsum : c0 + c1 + c2 + c3 = N) :
     have hdisj12 : ∀ i, i ∈ S2 → i ∉ S1 := fun i hi => (mem_sdiff.mp (hS2sub hi)).2
     set w : Fin N → Fin 4 := fun i =>
       if i ∈ S0 then 0 else if i ∈ S1 then 1 else if i ∈ S2 then 2 else 3
-    have hf0 : univ.filter (fun i => w i = 0) = S0 := by
-      ext i; simp only [mem_filter, mem_univ, true_and, w]
-      split_ifs <;> simp_all
+    have hf0 : univ.filter (fun i => w i = 0) = S0 := by grind
     have hf1 : univ.filter (fun i => w i = 1) = S1 := by
       ext i; simp only [mem_filter, mem_univ, true_and, w]
       by_cases h0 : i ∈ S0
-      · simp [h0]; exact fun h1 => hdisj01 i h1 h0
+      · grind
       · by_cases h1 : i ∈ S1
         · simp [h0, h1]
-        · simp [h0, h1]; split_ifs <;> decide
+        · grind
     have hf2 : univ.filter (fun i => w i = 2) = S2 := by
       ext i; simp only [mem_filter, mem_univ, true_and, w]
       by_cases h0 : i ∈ S0
-      · simp [h0]; exact fun h2 => hdisj02 i h2 h0
+      · grind
       · by_cases h1 : i ∈ S1
-        · simp [h0, h1]; exact fun h2 => hdisj12 i h2 h1
-        · by_cases h2 : i ∈ S2
-          · simp [h0, h1, h2]
-          · simp [h0, h1, h2]
+        · grind
+        · grind
     have hc0 : cnt w 0 = c0 := by unfold cnt; rw [hf0, hS0c]
     have hc1 : cnt w 1 = c1 := by unfold cnt; rw [hf1, hS1c]
     have hc2 : cnt w 2 = c2 := by unfold cnt; rw [hf2, hS2c]
@@ -346,21 +333,15 @@ lemma card_fiber {N c0 c1 c2 c3 : ℕ} (hsum : c0 + c1 + c2 + c3 = N) :
     have h0 : S0 = T0 := by
       ext i
       have hi := congrFun heq i
-      by_cases hS : i ∈ S0 <;> by_cases hT : i ∈ T0 <;> simp_all
-      · split_ifs at hi <;> cases hi
-      · split_ifs at hi <;> cases hi
+      by_cases hS : i ∈ S0 <;> by_cases hT : i ∈ T0 <;> simp_all <;> (split_ifs at hi <;> cases hi)
     subst h0
     have h1 : S1 = T1 := by
       ext i
       have hi := congrFun heq i
       by_cases hS : i ∈ S1 <;> by_cases hT : i ∈ T1
       · simp [hS, hT]
-      · have h0 : i ∉ S0 := (mem_sdiff.mp (hS1sub hS)).2
-        simp [h0, hS, hT] at hi
-        split_ifs at hi <;> cases hi
-      · have h0 : i ∉ S0 := (mem_sdiff.mp (hT1sub hT)).2
-        simp [h0, hS, hT] at hi
-        split_ifs at hi <;> cases hi
+      · grind
+      · grind
       · simp [hS, hT]
     subst h1
     have h2 : S2 = T2 := by
@@ -368,12 +349,8 @@ lemma card_fiber {N c0 c1 c2 c3 : ℕ} (hsum : c0 + c1 + c2 + c3 = N) :
       have hi := congrFun heq i
       by_cases hS : i ∈ S2 <;> by_cases hT : i ∈ T2
       · simp [hS, hT]
-      · have h0 : i ∉ S0 := (mem_sdiff.mp (mem_sdiff.mp (hS2sub hS)).1).2
-        have h1 : i ∉ S1 := (mem_sdiff.mp (hS2sub hS)).2
-        simp [h0, h1, hS, hT] at hi
-      · have h0 : i ∉ S0 := (mem_sdiff.mp (mem_sdiff.mp (hT2sub hT)).1).2
-        have h1 : i ∉ S1 := (mem_sdiff.mp (hT2sub hT)).2
-        simp [h0, h1, hS, hT] at hi
+      · grind
+      · grind
       · simp [hS, hT]
     subst h2
     rfl
@@ -385,17 +362,9 @@ lemma card_fiber {N c0 c1 c2 c3 : ℕ} (hsum : c0 + c1 + c2 + c3 = N) :
     refine ⟨⟨S0, S1, S2⟩, ?_, ?_⟩
     · simp only [T, mem_sigma, mem_powersetCard]
       refine ⟨⟨subset_univ _, hw.1⟩, ⟨?_, hw.2.1⟩, ⟨?_, hw.2.2.1⟩⟩
-      · intro i hi
-        simp only [S1, S0, mem_sdiff, mem_univ, true_and, mem_filter] at hi ⊢
-        rw [hi]; decide
-      · intro i hi
-        simp only [S2, S1, S0, mem_sdiff, mem_univ, true_and, mem_filter] at hi ⊢
-        rw [hi]; exact ⟨by decide, by decide⟩
-    · funext i
-      simp only [S0, S1, S2, mem_filter, mem_univ, true_and]
-      have hi := w i
-      generalize hw_eq : w i = r
-      fin_cases r <;> simp
+      · grind
+      · grind
+    · grind
 
 def fam1Set (N : ℕ) : Finset (Fin N → Fin 4) :=
   univ.filter (fun w => cnt w 1 + cnt w 3 = 1)
@@ -418,9 +387,8 @@ lemma card_fam1Set (N : ℕ) : (fam1Set N).card = N * 2 ^ N := by
       ext j
       simp only [mem_union, mem_filter, mem_univ, true_and, mem_singleton, w]
       by_cases hj : j = i
-      · subst hj; cases b j <;> simp
-      · simp only [hj, ↓reduceIte, iff_false, not_or]
-        cases b j <;> decide
+      · grind
+      · grind
     have hdisj : Disjoint (univ.filter (fun j => w j = 1)) (univ.filter (fun j => w j = 3)) := by
       rw [Finset.disjoint_left]
       intro j h1 h3
@@ -441,8 +409,8 @@ lemma card_fam1Set (N : ℕ) : (fam1Set N).card = N * 2 ^ N := by
       funext j
       have h := congrFun heq j
       by_cases hj : j = i1
-      · subst hj; cases h1 : b1 j <;> cases h2 : b2 j <;> simp_all
-      · cases h1 : b1 j <;> cases h2 : b2 j <;> simp_all
+      · grind
+      · grind
     subst hb; rfl
   · intro w hw
     simp only [fam1Set, mem_filter, mem_univ, true_and] at hw
@@ -462,12 +430,8 @@ lemma card_fam1Set (N : ℕ) : (fam1Set N).card = N * 2 ^ N := by
       have hx := Finset.ext_iff.mp hi x
       simpa [mem_union, mem_filter, mem_singleton] using hx
     by_cases hj : j = i
-    · subst hj
-      have hwi : w j = 1 ∨ w j = 3 := (hmem j).mpr rfl
-      rcases hwi with h | h <;> simp [h]
-    · have hne : ¬ (w j = 1 ∨ w j = 3) := fun h => hj ((hmem j).mp h)
-      generalize hr : w j = r at hne ⊢
-      fin_cases r <;> simp_all
+    · grind
+    · grind
 
 lemma card_fam2Set (N : ℕ) : (fam2Set N).card = N * 2 ^ N := by
   have hcard : (univ : Finset (Fin N × (Fin N → Bool))).card = N * 2 ^ N := by
@@ -484,9 +448,8 @@ lemma card_fam2Set (N : ℕ) : (fam2Set N).card = N * 2 ^ N := by
       ext j
       simp only [mem_union, mem_filter, mem_univ, true_and, mem_singleton, w]
       by_cases hj : j = i
-      · subst hj; cases b j <;> simp
-      · simp only [hj, ↓reduceIte, iff_false, not_or]
-        cases b j <;> decide
+      · grind
+      · grind
     have hdisj : Disjoint (univ.filter (fun j => w j = 0)) (univ.filter (fun j => w j = 2)) := by
       rw [Finset.disjoint_left]
       intro j h0 h2
@@ -507,8 +470,8 @@ lemma card_fam2Set (N : ℕ) : (fam2Set N).card = N * 2 ^ N := by
       funext j
       have h := congrFun heq j
       by_cases hj : j = i1
-      · subst hj; cases h1 : b1 j <;> cases h2 : b2 j <;> simp_all
-      · cases h1 : b1 j <;> cases h2 : b2 j <;> simp_all
+      · grind
+      · grind
     subst hb; rfl
   · intro w hw
     simp only [fam2Set, mem_filter, mem_univ, true_and] at hw
@@ -528,12 +491,8 @@ lemma card_fam2Set (N : ℕ) : (fam2Set N).card = N * 2 ^ N := by
       have hx := Finset.ext_iff.mp hi x
       simpa [mem_union, mem_filter, mem_singleton] using hx
     by_cases hj : j = i
-    · subst hj
-      have hwi : w j = 0 ∨ w j = 2 := (hmem j).mpr rfl
-      rcases hwi with h | h <;> simp [h]
-    · have hne : ¬ (w j = 0 ∨ w j = 2) := fun h => hj ((hmem j).mp h)
-      generalize hr : w j = r at hne ⊢
-      fin_cases r <;> simp_all
+    · grind
+    · grind
 
 def fam3Set (N : ℕ) : Finset (Fin N → Fin 4) :=
   (fam3List N).toFinset.biUnion (fun t => fiber N t.1 t.2.1 t.2.2.1 t.2.2.2)
@@ -579,14 +538,10 @@ lemma card_fam3Set {N : ℕ} (hN : 5 ≤ N) :
     Nat.choose_symm (by omega : 2 ≤ N)
   have hch3 : N.choose (N - 3) = N.choose 3 :=
     Nat.choose_symm (by omega : 3 ≤ N)
-  have hch2' : (N - 1).choose (N - 2) = N - 1 := by
-    rw [show N - 2 = (N - 1) - 1 by omega, Nat.choose_symm (by omega : 1 ≤ N - 1),
-      Nat.choose_one_right]
+  have hch2' : (N - 1).choose (N - 2) = N - 1 := by grind
   have hch3' : (N - 1).choose (N - 3) = (N - 1).choose 2 := by
     rw [show N - 3 = (N - 1) - 2 by omega, Nat.choose_symm (by omega : 2 ≤ N - 1)]
-  have hch3'' : (N - 2).choose (N - 3) = N - 2 := by
-    rw [show N - 3 = (N - 2) - 1 by omega, Nat.choose_symm (by omega : 1 ≤ N - 2),
-      Nat.choose_one_right]
+  have hch3'' : (N - 2).choose (N - 3) = N - 2 := by grind
   have hch1' : (N - 1).choose (N - 1) = 1 := Nat.choose_self _
   have hc2 : 2 * N.choose 2 = N * (N - 1) := choose_two_mul N
   have hc2' : 2 * (N - 1).choose 2 = (N - 1) * (N - 2) := by
@@ -622,15 +577,10 @@ lemma card_fam3Set {N : ℕ} (hN : 5 ≤ N) :
     show 3 - 1 = 2 by omega, show 3 - 2 = 1 by omega,
     show (3 : ℕ).choose 2 = 3 by decide, one_mul, mul_one] at hcard
   have h1 : N * (N - 1).choose 2 = 3 * N.choose 3 := by
-    have hmul : 2 * (N * (N - 1).choose 2) = N * (N - 1) * (N - 2) := by
-      calc 2 * (N * (N - 1).choose 2) = N * (2 * (N - 1).choose 2) := by ring
-        _ = N * ((N - 1) * (N - 2)) := by rw [hc2']
-        _ = N * (N - 1) * (N - 2) := by ring
+    have hmul : 2 * (N * (N - 1).choose 2) = N * (N - 1) * (N - 2) := by grind
     omega
   have h2 : N.choose 2 * (N - 2) = 3 * N.choose 3 := by
-    have hmul : 2 * (N.choose 2 * (N - 2)) = N * (N - 1) * (N - 2) := by
-      calc 2 * (N.choose 2 * (N - 2)) = (2 * N.choose 2) * (N - 2) := by ring
-        _ = N * (N - 1) * (N - 2) := by rw [hc2]
+    have hmul : 2 * (N.choose 2 * (N - 2)) = N * (N - 1) * (N - 2) := by grind
     omega
   have h3 : N * (N - 1) * (N - 2) = 6 * N.choose 3 := hc3.symm
   have h4 : N * (N - 1) = 2 * N.choose 2 := hc2.symm
@@ -730,11 +680,8 @@ theorem closed_form (n : ℕ) (hn : 2 ≤ n) :
       3 * (2 * (((n : ℤ) + 3) * 2 ^ (n + 3))) +
       (6 + 6 * ((n : ℤ) + 3) + 18 * (((n : ℤ) + 3) * ((n : ℤ) + 2)) +
         14 * (((n : ℤ) + 3) * ((n : ℤ) + 2) * ((n : ℤ) + 1))) =
-      3 * 4 ^ (n + 3) := by
-    exact_mod_cast hN
-  have hpow : (2 : ℤ) ^ (n + 4) = 2 * 2 ^ (n + 3) := by
-    rw [show n + 4 = (n + 3) + 1 by omega, pow_succ]
-    ring
+      3 * 4 ^ (n + 3) := by grind
+  have hpow : (2 : ℤ) ^ (n + 4) = 2 * 2 ^ (n + 3) := by grind
   rw [hpow]
   linarith
 
@@ -758,11 +705,8 @@ lemma a_one : a 1 = 16 := by
         ⟨cnt w 2, by omega⟩ ⟨cnt w 3, by omega⟩ hsum
     rw [hv]
     constructor
-    · intro h
-      exact ⟨(cnt w 0, cnt w 1, cnt w 2, cnt w 3), h, rfl, rfl, rfl, rfl⟩
-    · rintro ⟨⟨a0, a1, a2, a3⟩, hmem, h0, h1, h2, h3⟩
-      dsimp only at h0 h1 h2 h3
-      rwa [h0, h1, h2, h3]
+    · grind
+    · grind
   have hpw : (L.toFinset : Set (ℕ × ℕ × ℕ × ℕ)).PairwiseDisjoint
       (fun t => fiber 4 t.1 t.2.1 t.2.2.1 t.2.2.2) := by
     intro t1 _ t2 _ hne
@@ -798,9 +742,9 @@ private lemma poly3_rec (m : ℤ) :
   unfold poly3
   ring
 
-private lemma closed_form_at (k d : ℕ) (hd : 2 ≤ d) (c4 c2 d3 dz : ℤ)
-    (hc4 : (4 : ℤ) ^ (d - 2) = c4) (hc2 : (2 : ℤ) ^ (d - 2) = c2)
-    (hd3 : (d : ℤ) + 3 = d3) (hdz : (d : ℤ) = dz) :
+private lemma closed_form_at (k d : ℕ) (c4 c2 d3 dz : ℤ) (hd : 2 ≤ d := by omega)
+    (hc4 : (4 : ℤ) ^ (d - 2) = c4 := by norm_num) (hc2 : (2 : ℤ) ^ (d - 2) = c2 := by norm_num)
+    (hd3 : (d : ℤ) + 3 = d3 := by norm_num) (hdz : (d : ℤ) = dz := by norm_num) :
     3 * a (k + d) =
       3 * (c4 * (4 : ℤ) ^ (k + 5) - ((k : ℤ) + d3) * (c2 * (2 : ℤ) ^ (k + 6))) -
       2 * poly3 ((k : ℤ) + dz) := by
@@ -844,18 +788,18 @@ lemma recurrence (n : ℕ) (hn : 8 < n) :
   exact rec_alg (k : ℤ) ((4 : ℤ) ^ (k + 5)) ((2 : ℤ) ^ (k + 6))
     (a (k + 2)) (a (k + 3)) (a (k + 4)) (a (k + 5))
     (a (k + 6)) (a (k + 7)) (a (k + 8)) (a (k + 9))
-    (closed_form_at k 2 (by omega) 1 1 5 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-    (closed_form_at k 3 (by omega) 4 2 6 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-    (closed_form_at k 4 (by omega) 16 4 7 4 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-    (closed_form_at k 5 (by omega) 64 8 8 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-    (closed_form_at k 6 (by omega) 256 16 9 6 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-    (closed_form_at k 7 (by omega) 1024 32 10 7 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-    (closed_form_at k 8 (by omega) 4096 64 11 8 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-    (closed_form_at k 9 (by omega) 16384 128 12 9 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
+    (closed_form_at k 2 1 1 5 2)
+    (closed_form_at k 3 4 2 6 3)
+    (closed_form_at k 4 16 4 7 4)
+    (closed_form_at k 5 64 8 8 5)
+    (closed_form_at k 6 256 16 9 6)
+    (closed_form_at k 7 1024 32 10 7)
+    (closed_form_at k 8 4096 64 11 8)
+    (closed_form_at k 9 16384 128 12 9)
 
-private lemma a_eval (n : ℕ) (v : ℤ) (hn : 2 ≤ n)
+private lemma a_eval (n : ℕ) (v : ℤ) (hn : 2 ≤ n := by omega)
     (hv : 3 * (4 ^ (n + 3) - ((n : ℤ) + 3) * 2 ^ (n + 4)) -
-      2 * (7 * (n : ℤ) ^ 3 + 51 * (n : ℤ) ^ 2 + 125 * (n : ℤ) + 108) = 3 * v) :
+      2 * (7 * (n : ℤ) ^ 3 + 51 * (n : ℤ) ^ 2 + 125 * (n : ℤ) + 108) = 3 * v := by norm_num) :
     a n = v := by
   have h := closed_form n hn
   omega
@@ -880,13 +824,13 @@ theorem gf_identity :
   rw [hL, hR]
   have ha0 : a 0 = 0 := a_zero
   have ha1 : a 1 = 16 := a_one
-  have ha2 : a 2 = 292 := a_eval 2 292 (by omega) (by norm_num)
-  have ha3 : a 3 = 2574 := a_eval 3 2574 (by omega) (by norm_num)
-  have ha4 : a 4 = 13344 := a_eval 4 13344 (by omega) (by norm_num)
-  have ha5 : a 5 = 59518 := a_eval 5 59518 (by omega) (by norm_num)
-  have ha6 : a 6 = 250124 := a_eval 6 250124 (by omega) (by norm_num)
-  have ha7 : a 7 = 1024174 := a_eval 7 1024174 (by omega) (by norm_num)
-  have ha8 : a 8 = 4143944 := a_eval 8 4143944 (by omega) (by norm_num)
+  have ha2 : a 2 = 292 := a_eval 2 292
+  have ha3 : a 3 = 2574 := a_eval 3 2574
+  have ha4 : a 4 = 13344 := a_eval 4 13344
+  have ha5 : a 5 = 59518 := a_eval 5 59518
+  have ha6 : a 6 = 250124 := a_eval 6 250124
+  have ha7 : a 7 = 1024174 := a_eval 7 1024174
+  have ha8 : a 8 = 4143944 := a_eval 8 4143944
   ext n
   simp only [map_add, map_sub, map_zsmul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk,
     PowerSeries.coeff_X_pow, smul_eq_mul]

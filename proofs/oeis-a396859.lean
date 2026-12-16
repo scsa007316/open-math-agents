@@ -36,7 +36,6 @@ end SnubShell
 namespace SnubShell
 open OMA.S_oeis_a396859
 
-
 /-- abstract corners: `H u v` stands for `hPt u v` and `W u v` for `vPt u v` -/
 inductive Vx where
   | H (u v : ℤ)
@@ -76,17 +75,13 @@ theorem q9 (u v : ℤ) :
     hPt u v = (q5 (2 * u + 1) (2 * u + 1), q5 (2 * v + q0 u v) (2 * v - q0 u v)) := by
   unfold hPt gap tilt q5
   rw [q8]
-  refine Prod.ext ?_ ?_
-  · push_cast; ring
-  · push_cast; ring
+  refine Prod.ext ?_ ?_ <;> (push_cast; ring)
 
 theorem q10 (u v : ℤ) :
     vPt u v = (q5 (2 * u - q0 u v) (2 * u + q0 u v), q5 (2 * v + 1) (2 * v + 1)) := by
   unfold vPt gap tilt q5
   rw [q8]
-  refine Prod.ext ?_ ?_
-  · push_cast; ring
-  · push_cast; ring
+  refine Prod.ext ?_ ?_ <;> (push_cast; ring)
 
 /-- integer coordinates of an abstract corner -/
 def Vx.key : Vx → ℤ × ℤ × ℤ × ℤ
@@ -186,8 +181,8 @@ theorem q17 (c c' : Cell) :
   · rintro ⟨hne, ⟨a, b⟩, he, h1⟩
     refine ⟨hne, q11 a, q11 b, List.mem_map.mpr ⟨(a, b), he, rfl⟩, ?_⟩
     rcases h1 with h1 | h1
-    · exact Or.inl (List.mem_map.mpr ⟨(a, b), h1, rfl⟩)
-    · exact Or.inr (List.mem_map.mpr ⟨(b, a), h1, rfl⟩)
+    · grind
+    · grind
 
 theorem q18 (u v : ℤ) (c' : Cell) :
     (Cell.sq u v ≠ c' ∧ ∃ e ∈ q15 (Cell.sq u v), e ∈ q15 c' ∨ e.swap ∈ q15 c') →
@@ -314,7 +309,6 @@ theorem q25 (c c' : Cell) : Adj c c' ↔ c' ∈ q3 c := by
     | triX u v => exact q23 u v c' h
     | triY u v => exact q24 u v c' h
 
-
 theorem q26 {c c' : Cell} (h : Adj c c') : Adj c' c := by
   obtain ⟨hne, P, Q, hPQ, h1 | h1⟩ := h
   · exact ⟨fun e => hne e.symm, P, Q, h1, Or.inl hPQ⟩
@@ -356,9 +350,7 @@ theorem q32 {A K q5 : Finset Cell}
     intro hc
     obtain ⟨hbA, hcA, hbc'⟩ := hbc
     by_cases hb : b ∈ K
-    · rcases hK b hb c hcA hbc' with h1 | h1
-      · exact absurd h1 hc
-      · exact ⟨c, h1, hcA, Relation.ReflTransGen.refl⟩
+    · grind
     · obtain ⟨e, he, heA, hbe⟩ := ih hb
       exact ⟨e, he, heA, Relation.ReflTransGen.head
         ⟨Finset.mem_sdiff.2 ⟨hcA, hc⟩, Finset.mem_sdiff.2 ⟨hbA, hb⟩, q26 hbc'⟩ hbe⟩
@@ -375,15 +367,13 @@ theorem q33 {A K : Finset Cell} (hA : EdgeConnected A) {k y : Cell}
     intro hc
     obtain ⟨hbA, hcA, hbc'⟩ := hbc
     by_cases hb : b ∈ K
-    · exact ⟨b, hb, hbA, c, hcA, hc, hbc'⟩
+    · grind
     · exact ih hb
 
-theorem q34 {A : Finset Cell} (hA : EdgeConnected A) (h2 : 2 ≤ A.card) {x : Cell}
-    (hx : x ∈ A) : ∃ y ∈ A, Adj x y := by
+theorem q34 {A : Finset Cell} (hA : EdgeConnected A) {x : Cell}
+    (hx : x ∈ A) (h2 : 2 ≤ A.card := by omega) : ∃ y ∈ A, Adj x y := by
   obtain ⟨b, hb, hbx⟩ := Finset.exists_mem_ne (show 1 < A.card by omega) x
-  have hbK : b ∉ ({x} : Finset Cell) := by
-    rw [Finset.mem_singleton]
-    exact hbx
+  have hbK : b ∉ ({x} : Finset Cell) := by grind
   obtain ⟨k', hk', -, z, hz, -, hadj⟩ :=
     q33 (K := {x}) hA (Finset.mem_singleton_self x) hx hb hbK
   have hk'x : k' = x := Finset.mem_singleton.1 hk'
@@ -395,39 +385,25 @@ theorem q35 {A : Finset Cell} (hA : EdgeConnected A) {x s : Cell} (hs : s ∈ A)
   refine q31 (Finset.mem_insert_of_mem hs) ?_
   intro c hc
   rcases Finset.mem_insert.1 hc with h | h
-  · rw [h]
-    exact q30 (Finset.mem_insert_self x A) (Finset.mem_insert_of_mem hs) hxs
+  · grind
   · exact q29 (Finset.subset_insert x A) (hA.2 c h s hs)
 
 theorem q36 {S : Finset Cell} (hS : EdgeConnected S) (h2 : 2 ≤ S.card)
     {x t : Cell} (hx : x ∈ S) (ht : ∀ c ∈ S, Adj x c → c = t) : EdgeConnected (S.erase x) := by
-  obtain ⟨y, hy, hxy⟩ := q34 hS h2 hx
+  obtain ⟨y, hy, hxy⟩ := q34 hS hx h2
   have hyt : y = t := ht y hy hxy
-  have htS : t ∈ S := by
-    rw [← hyt]
-    exact hy
+  have htS : t ∈ S := by grind
   have htx : t ≠ x := by
     intro e
     apply q27 hxy
     rw [hyt, e]
-  have hsub : S \ {x} ⊆ S.erase x := by
-    intro z hz
-    rw [Finset.mem_sdiff, Finset.mem_singleton] at hz
-    exact Finset.mem_erase.2 ⟨hz.2, hz.1⟩
+  have hsub : S \ {x} ⊆ S.erase x := by grind
   have hK : ∀ k ∈ ({x} : Finset Cell), ∀ z ∈ S, Adj k z →
-      z ∈ ({x} : Finset Cell) ∨ z ∈ ({t} : Finset Cell) := by
-    intro k hk z hz hkz
-    rw [Finset.mem_singleton] at hk
-    rw [hk] at hkz
-    right
-    rw [Finset.mem_singleton]
-    exact ht z hz hkz
+      z ∈ ({x} : Finset Cell) ∨ z ∈ ({t} : Finset Cell) := by grind
   refine q31 (Finset.mem_erase.2 ⟨htx, htS⟩) ?_
   intro a ha
   obtain ⟨hax, haS⟩ := Finset.mem_erase.1 ha
-  have hax' : a ∉ ({x} : Finset Cell) := by
-    rw [Finset.mem_singleton]
-    exact hax
+  have hax' : a ∉ ({x} : Finset Cell) := by grind
   obtain ⟨e, he, -, hae⟩ := q32 hK (hS.2 a haS x hx) hax' (Finset.mem_singleton_self x)
   rw [Finset.mem_singleton] at he
   rw [he] at hae
@@ -478,14 +454,8 @@ theorem q41 {H : Finset Cell} (hH : H.Nonempty) :
   obtain ⟨n, hn, hmin⟩ := Finset.exists_min_image H q38 hH
   obtain ⟨d₁, hd₁, hp₁⟩ := q39 m
   obtain ⟨d₂, hd₂, hp₂⟩ := q40 n
-  have h₁ : d₁ ∉ H := by
-    intro h
-    have := hmax d₁ h
-    omega
-  have h₂ : d₂ ∉ H := by
-    intro h
-    have := hmin d₂ h
-    omega
+  have h₁ : d₁ ∉ H := by grind
+  have h₂ : d₂ ∉ H := by grind
   refine ⟨d₁, d₂, q37.2 ⟨h₁, m, hm, (q25 m d₁).2 hd₁⟩,
     q37.2 ⟨h₂, n, hn, (q25 n d₂).2 hd₂⟩, ?_⟩
   intro e
@@ -516,25 +486,14 @@ theorem q43 {H : Finset Cell} (hH : EdgeConnected H) (n : ℕ) :
   | succ n ih =>
     intro v hv K hK hne hKH hvK hcl
     obtain ⟨c₁, c₂, h₁, h₂, h12⟩ := q41 hne
-    have key : ∃ y ∈ corona K, y ≠ v := by
-      by_cases h : c₁ = v
-      · exact ⟨c₂, h₂, fun e => h12 (h.trans e.symm)⟩
-      · exact ⟨c₁, h₁, h⟩
+    have key : ∃ y ∈ corona K, y ≠ v := by grind
     obtain ⟨y, hy, hyv⟩ := key
     obtain ⟨hyK, b, hb, hby⟩ := q37.1 hy
     have hbH : b ∈ H := hKH hb
-    have hyH : y ∉ H := by
-      intro hyH
-      rcases hcl b hb y hyH hby with h | h
-      · exact hyK h
-      · exact hyv h
+    have hyH : y ∉ H := by grind
     by_cases hconn : EdgeConnected (H.erase b)
-    · exact ⟨b, hb, ⟨y, hyH, hby⟩, hconn⟩
-    have hvb : v ≠ b := by
-      intro e
-      apply hvK
-      rw [e]
-      exact hb
+    · grind
+    have hvb : v ≠ b := by grind
     have hvE : v ∈ H.erase b := Finset.mem_erase.2 ⟨hvb, hv⟩
     obtain ⟨K', hK'⟩ : ∃ K' : Finset Cell,
         ∀ z, z ∈ K' ↔ z ∈ H.erase b ∧ ¬ q4 (H.erase b) v z :=
@@ -547,19 +506,8 @@ theorem q43 {H : Finset Cell} (hH : EdgeConnected H) (n : ℕ) :
       apply q28
       by_contra hnr
       exact hemp ⟨x, (hK' x).2 ⟨hx, hnr⟩⟩
-    have hcl' : ∀ k ∈ K, ∀ z ∈ H, Adj k z → z ∈ K ∨ z ∈ ({v} : Finset Cell) := by
-      intro k hk z hz hkz
-      rcases hcl k hk z hz hkz with h | h
-      · exact Or.inl h
-      · exact Or.inr (Finset.mem_singleton.2 h)
-    have hsub : H \ K ⊆ H.erase b := by
-      intro z hz
-      rw [Finset.mem_sdiff] at hz
-      refine Finset.mem_erase.2 ⟨?_, hz.1⟩
-      intro e
-      apply hz.2
-      rw [e]
-      exact hb
+    have hcl' : ∀ k ∈ K, ∀ z ∈ H, Adj k z → z ∈ K ∨ z ∈ ({v} : Finset Cell) := by grind
+    have hsub : H \ K ⊆ H.erase b := by grind
     have hK'K : K' ⊆ K := by
       intro w hw
       obtain ⟨hwE, hnr⟩ := (hK' w).1 hw
@@ -570,9 +518,7 @@ theorem q43 {H : Finset Cell} (hH : EdgeConnected H) (n : ℕ) :
       rw [Finset.mem_singleton] at he
       rw [he] at hwe
       exact q28 (q29 hsub hwe)
-    have hbK' : b ∉ K' := by
-      intro hb'
-      exact Finset.notMem_erase b H ((hK' b).1 hb').1
+    have hbK' : b ∉ K' := by grind
     have hclK' : ∀ k ∈ K', ∀ z ∈ H, Adj k z → z ∈ K' ∨ z = b := by
       intro k hk z hz hkz
       by_cases hzb : z = b
@@ -584,13 +530,7 @@ theorem q43 {H : Finset Cell} (hH : EdgeConnected H) (n : ℕ) :
         intro hvz
         exact hnr (Relation.ReflTransGen.tail hvz ⟨hzE, hkE, q26 hkz⟩)
     have hlt : K'.card < K.card := by
-      have hsub' : K' ⊆ K.erase b := by
-        intro z hz
-        refine Finset.mem_erase.2 ⟨?_, hK'K hz⟩
-        intro e
-        apply hbK'
-        rw [← e]
-        exact hz
+      have hsub' : K' ⊆ K.erase b := by grind
       have h1 := Finset.card_le_card hsub'
       have h2 := Finset.card_erase_of_mem hb
       have h3 := Finset.card_pos.2 hne
@@ -604,11 +544,7 @@ theorem q44 {H S : Finset Cell} (hH : EdgeConnected H) (h2 : 2 ≤ H.card) (hS :
   obtain ⟨v, hv⟩ := hH.1
   obtain ⟨w, hw, hwv⟩ := Finset.exists_mem_ne (show 1 < H.card by omega) v
   have hKne : (H.erase v).Nonempty := ⟨w, Finset.mem_erase.2 ⟨hwv, hw⟩⟩
-  have hcl : ∀ k ∈ H.erase v, ∀ z ∈ H, Adj k z → z ∈ H.erase v ∨ z = v := by
-    intro k _ z hz _
-    by_cases hzv : z = v
-    · exact Or.inr hzv
-    · exact Or.inl (Finset.mem_erase.2 ⟨hzv, hz⟩)
+  have hcl : ∀ k ∈ H.erase v, ∀ z ∈ H, Adj k z → z ∈ H.erase v ∨ z = v := by grind
   obtain ⟨b, hb, ⟨y, hyH, hby⟩, hconn⟩ :=
     q43 hH (H.erase v).card v hv (H.erase v) le_rfl hKne (Finset.erase_subset v H)
       (Finset.notMem_erase v H) hcl
@@ -618,8 +554,7 @@ theorem q44 {H S : Finset Cell} (hH : EdgeConnected H) (h2 : 2 ≤ H.card) (hS :
   · rw [Finset.disjoint_left]
     intro a ha haE
     rcases Finset.mem_insert.1 ha with h | h
-    · rw [h] at haE
-      exact Finset.notMem_erase b H haE
+    · grind
     · exact Finset.disjoint_left.1 hS.2.1 h (Finset.mem_of_mem_erase haE)
   · intro c hc
     obtain ⟨hcE, h, hh, hhc⟩ := q37.1 hc
@@ -629,7 +564,6 @@ theorem q44 {H S : Finset Cell} (hH : EdgeConnected H) (h2 : 2 ≤ H.card) (hS :
     · right
       have hcH : c ∉ H := fun hcH => hcE (Finset.mem_erase.2 ⟨hcb, hcH⟩)
       exact Finset.mem_coe.1 (hS.2.2 (q37.2 ⟨hcH, h, Finset.mem_of_mem_erase hh, hhc⟩))
-
 
 /- Small facts about shells and coronas. -/
 
@@ -656,8 +590,7 @@ theorem q49 {H : Finset Cell} {x c : Cell} (hc : c ∈ corona (insert x H)) :
   have hcH : c ∉ H := fun e => hc1 (Finset.mem_insert_of_mem e)
   refine ⟨hcx, hcH, ?_⟩
   rcases Finset.mem_insert.1 hk with hkx | hkH
-  · rw [hkx] at hkc
-    exact Or.inl hkc
+  · grind
   · exact Or.inr (q45.2 ⟨hcH, k, hkH, hkc⟩)
 
 /-- the common frame of both surgeries: a connected set avoiding `insert x H` that keeps every cell
@@ -670,8 +603,8 @@ theorem q50 {H S S' : Finset Cell} (hS : IsShell H S) {x : Cell}
   · refine Finset.disjoint_left.2 ?_
     intro a ha hmem
     rcases Finset.mem_insert.1 hmem with hax | haH
-    · exact (hdis a ha).1 hax
-    · exact (hdis a ha).2 haH
+    · grind
+    · grind
   · intro c hc
     obtain ⟨hcx, hcH, hcase⟩ := q49 hc
     refine Finset.mem_coe.2 ?_
@@ -692,17 +625,13 @@ theorem q51 {H S : Finset Cell} (hS : IsShell H S) {x y h : Cell}
     rcases hnb c hxc with hcH | hcy
     · exact absurd hcH (q47 hS hc)
     · exact hcy
-  obtain ⟨w, hwS, hxw⟩ := q34 hS.1 h2 hxS
-  have hyS : y ∈ S := by
-    have hwy : w = y := hleaf w hwS hxw
-    rw [← hwy]
-    exact hwS
+  obtain ⟨w, hwS, hxw⟩ := q34 hS.1 hxS h2
+  have hyS : y ∈ S := by grind
   refine q50 hS (q36 hS.1 h2 hxS hleaf) ?_ ?_ ?_
   · intro a ha
     obtain ⟨hax, haS⟩ := Finset.mem_erase.1 ha
     exact ⟨hax, q47 hS haS⟩
-  · intro c hc hcx
-    exact Finset.mem_erase.2 ⟨hcx, hc⟩
+  · grind
   · intro c hxc hcH
     rcases hnb c hxc with hc | hc
     · exact absurd hc hcH
@@ -741,14 +670,9 @@ theorem q52 {H S : Finset Cell} (hS : IsShell H S)
     right
     rcases hnb w hkw with hwH | hwy | hwz
     · exact absurd hwH (q47 hS hw)
-    · rw [hwy]
-      exact Finset.mem_insert_self y _
-    · rw [hwz]
-      exact Finset.mem_insert_of_mem (Finset.mem_singleton_self z)
-  have hsub : S \ {x} ⊆ insert p (insert q (S.erase x)) := by
-    intro c hc
-    rw [Finset.mem_sdiff, Finset.mem_singleton] at hc
-    exact hold c hc.1 hc.2
+    · grind
+    · grind
+  have hsub : S \ {x} ⊆ insert p (insert q (S.erase x)) := by grind
   have hconn : EdgeConnected (insert p (insert q (S.erase x))) := by
     refine q31 hyT ?_
     intro a ha
@@ -760,26 +684,21 @@ theorem q52 {H S : Finset Cell} (hS : IsShell H S)
       exact rqy
     obtain ⟨hax, haS⟩ := Finset.mem_erase.1 ha2
     have hwalk : q4 S a x := hS.1.2 a haS x hxS
-    have hax' : a ∉ ({x} : Finset Cell) := by
-      rw [Finset.mem_singleton]
-      exact hax
+    have hax' : a ∉ ({x} : Finset Cell) := by grind
     obtain ⟨e, he, -, hre⟩ := q32 (A := S) (K := {x}) (q5 := {y, z}) hK hwalk hax'
       (Finset.mem_singleton_self x)
     have hre' : q4 (insert p (insert q (S.erase x))) a e := q29 hsub hre
     rcases Finset.mem_insert.1 he with he1 | he1
-    · rw [he1] at hre'
-      exact hre'
+    · grind
     · rw [Finset.mem_singleton] at he1
       rw [he1] at hre'
       exact Relation.ReflTransGen.trans hre' rzy
   refine ⟨insert p (insert q (S.erase x)), q50 hS hconn ?_ hold ?_, ?_⟩
   · intro a ha
     rcases Finset.mem_insert.1 ha with ha1 | ha1
-    · rw [ha1]
-      exact ⟨hpx, hp⟩
+    · grind
     rcases Finset.mem_insert.1 ha1 with ha2 | ha2
-    · rw [ha2]
-      exact ⟨hqx, hq⟩
+    · grind
     obtain ⟨hax, haS⟩ := Finset.mem_erase.1 ha2
     exact ⟨hax, q47 hS haS⟩
   · intro c hxc hcH
@@ -812,8 +731,7 @@ theorem q53 {H S : Finset Cell} (hS : IsShell H S)
     intro c hc hxc
     rcases hnb c hxc with hcH | hcy | hcz
     · exact absurd hcH (q47 hS hc)
-    · rw [hcy] at hc
-      exact absurd hc hyS
+    · grind
     · exact hcz
   have hE : EdgeConnected (S.erase x) := q36 hS.1 h2 hxS hleaf
   have hp1H : p1 ∉ H := fun hp1 => hyS (q48 hS hy hp1 (q26 hyp1))
@@ -831,24 +749,17 @@ theorem q53 {H S : Finset Cell} (hS : IsShell H S)
   refine ⟨insert y (insert p1 (S.erase x)), q50 hS hC ?_ hold ?_, ?_⟩
   · intro a ha
     rcases Finset.mem_insert.1 ha with ha1 | ha1
-    · rw [ha1]
-      exact ⟨hyx, hy⟩
+    · grind
     rcases Finset.mem_insert.1 ha1 with ha2 | ha2
-    · rw [ha2]
-      exact ⟨hp1x, hp1H⟩
+    · grind
     obtain ⟨hax, haS⟩ := Finset.mem_erase.1 ha2
     exact ⟨hax, q47 hS haS⟩
   · intro c hxc hcH
     rcases hnb c hxc with h1 | h1 | h1
     · exact absurd h1 hcH
-    · rw [h1]
-      exact Finset.mem_insert_self y _
-    · rw [h1]
-      exact hold z hzS hzx
-  · have c1 := Finset.card_insert_le y (insert p1 (S.erase x))
-    have c2 := Finset.card_insert_le p1 (S.erase x)
-    have c3 := Finset.card_erase_add_one hxS
-    omega
+    · grind
+    · grind
+  · grind
 
 theorem q54 {H S : Finset Cell} (hS : IsShell H S)
     {x y z p q h p1 q1 h2 p2 q2 : Cell}
@@ -864,16 +775,12 @@ theorem q54 {H S : Finset Cell} (hS : IsShell H S)
   have hxS : x ∈ S := q48 hS hx hh (q26 hxh)
   have hne : H.Nonempty := ⟨h, hh⟩
   have h2S : 2 ≤ S.card := q42 hne hS
-  obtain ⟨w, hwS, hxw⟩ := q34 hS.1 h2S hxS
+  obtain ⟨w, hwS, hxw⟩ := q34 hS.1 hxS h2S
   have hyz : y ∈ S ∨ z ∈ S := by
     rcases hnb w hxw with hwH | hwy | hwz
     · exact absurd hwH (q47 hS hwS)
-    · left
-      rw [← hwy]
-      exact hwS
-    · right
-      rw [← hwz]
-      exact hwS
+    · grind
+    · grind
   by_cases hyS : y ∈ S
   · by_cases hzS : z ∈ S
     · exact q52 hS hxS hp hq hnb hxy hxz hyp hpq hqz hpx hqx hyS hzS
@@ -881,37 +788,36 @@ theorem q54 {H S : Finset Cell} (hS : IsShell H S)
         intro c hc
         rcases hnb c hc with h1 | h1 | h1
         · exact Or.inl h1
-        · exact Or.inr (Or.inr h1)
-        · exact Or.inr (Or.inl h1)
+        · grind
+        · grind
       exact q53 hS hxS hz hh2 hnb' hxz hxy hzp2 hpq2 hqh2 hp2x hq2x hyS hzS
   · have hzS : z ∈ S := hyz.resolve_left hyS
     exact q53 hS hxS hy hh hnb hxy hxz hyp1 hpq1 hqh1 hp1x hq1x hzS hyS
 
+theorem q55 {c c' : Cell} (h : c' ∈ q3 c := by simp [q3]) : Adj c c' := (q25 c c').2 h
 
-theorem q55 {c c' : Cell} (h : c' ∈ q3 c) : Adj c c' := (q25 c c').2 h
-
-theorem q56 {u v a b : ℤ} (h : b = v ∧ (a = u ∨ a = u - 1)) :
+theorem q56 {u v a b : ℤ} (h : b = v ∧ (a = u ∨ a = u - 1) := by omega) :
     Adj (.sq u v) (.triX a b) := by
-  obtain ⟨rfl, rfl | rfl⟩ := h <;> exact q55 (by simp [q3])
+  obtain ⟨rfl, rfl | rfl⟩ := h <;> exact q55
 
-theorem q57 {u v a b : ℤ} (h : a = u ∧ (b = v ∨ b = v - 1)) :
+theorem q57 {u v a b : ℤ} (h : a = u ∧ (b = v ∨ b = v - 1) := by omega) :
     Adj (.sq u v) (.triY a b) := by
-  obtain ⟨rfl, rfl | rfl⟩ := h <;> exact q55 (by simp [q3])
+  obtain ⟨rfl, rfl | rfl⟩ := h <;> exact q55
 
-theorem q58 {u v a b : ℤ} (h : b = v ∧ (a = u ∨ a = u + 1)) :
+theorem q58 {u v a b : ℤ} (h : b = v ∧ (a = u ∨ a = u + 1) := by omega) :
     Adj (.triX u v) (.sq a b) := by
-  obtain ⟨rfl, rfl | rfl⟩ := h <;> exact q55 (by simp [q3])
+  obtain ⟨rfl, rfl | rfl⟩ := h <;> exact q55
 
-theorem q59 {u v a b : ℤ} (h : a = u ∧ b = v + (1 - 2 * ((u + v) % 2))) :
+theorem q59 {u v a b : ℤ} (h : a = u ∧ b = v + (1 - 2 * ((u + v) % 2)) := by omega) :
     Adj (.triX u v) (.triX a b) := by
   obtain ⟨rfl, rfl⟩ := h
   exact q55 (by simp [q3, q0])
 
-theorem q60 {u v a b : ℤ} (h : a = u ∧ (b = v ∨ b = v + 1)) :
+theorem q60 {u v a b : ℤ} (h : a = u ∧ (b = v ∨ b = v + 1) := by omega) :
     Adj (.triY u v) (.sq a b) := by
-  obtain ⟨rfl, rfl | rfl⟩ := h <;> exact q55 (by simp [q3])
+  obtain ⟨rfl, rfl | rfl⟩ := h <;> exact q55
 
-theorem q61 {u v a b : ℤ} (h : b = v ∧ a = u - (1 - 2 * ((u + v) % 2))) :
+theorem q61 {u v a b : ℤ} (h : b = v ∧ a = u - (1 - 2 * ((u + v) % 2)) := by omega) :
     Adj (.triY u v) (.triY a b) := by
   obtain ⟨rfl, rfl⟩ := h
   exact q55 (by simp [q3, q0])
@@ -1100,10 +1006,9 @@ theorem q78 {H S : Finset Cell} (hS : IsShell H S)
     (hyp1 : Adj y p1) (hpq1 : Adj p1 q1) (hqh1 : Adj q1 h)
     (hzp2 : Adj z p2) (hpq2 : Adj p2 q2) (hqh2 : Adj q2 h2)
     (hpx : p ≠ x) (hqx : q ≠ x) (hp1x : p1 ≠ x) (hq1x : q1 ≠ x) (hp2x : p2 ≠ x)
-    (hq2x : q2 ≠ x) : q76 H S :=
+    (hq2x : q2 ≠ x := by simp) : q76 H S :=
   ⟨x, hx, ⟨h, hh, hxh⟩, q54 hS hx hy hz hp hq hh hh2 hnb hxh hxy hxz hyp hpq hqz hyp1 hpq1
     hqh1 hzp2 hpq2 hqh2 hpx hqx hp1x hq1x hp2x hq2x⟩
-
 
 /-- the top column analysis when the chosen top square has even index sum -/
 theorem q79 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
@@ -1134,15 +1039,15 @@ theorem q79 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
           (nsq _ _ (by omega)) (ntri _ rfl (by simp only [q66]; omega))
           (ntri _ rfl (by simp only [q66]; omega)) (ntri _ rfl (by simp only [q66]; omega))
           (nsq _ _ (by omega)) hX hu hnb
-          (q56 (by omega)) (q57 (by omega)) (q56 (by omega))
-          (q61 (by omega)) (q60 (by omega)) (q56 (by omega))
-          (q60 (by omega)) (q56 (by omega)) (q59 (by omega))
-          (q59 (by omega)) (q58 (by omega)) (q57 (by omega))
+          (q56) (q57) (q56)
+          (q61) (q60) (q56)
+          (q60) (q56) (q59)
+          (q59) (q58) (q57)
           (by simp) (by intro e; injection e <;> omega) (by intro e; injection e <;> omega)
           (by simp) (by simp) (by intro e; injection e <;> omega)
       · -- the upper triangle alone would be cut off from the hole
         exfalso
-        obtain ⟨c, hc, huc⟩ := q34 hH (by omega) hu
+        obtain ⟨c, hc, huc⟩ := q34 hH hu
         rcases q64 huc with rfl | rfl | rfl
         · exact nsq _ _ (by omega) hc
         · exact nsq _ _ (by omega) hc
@@ -1168,11 +1073,11 @@ theorem q79 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
           hu (nsq _ _ (by omega)) (nsq _ _ (by omega))
           (ntri _ rfl (by simp only [q66]; omega)) (ntri _ rfl (by simp only [q66]; omega))
           hb hb hnb
-          (q61 (by omega)) (q60 (by omega)) (q60 (by omega))
-          (q56 (by omega)) (q59 (by omega)) (q58 (by omega))
-          (q56 (by omega)) (q58 (by omega)) (q57 (by omega))
-          (q56 (by omega)) (q58 (by omega)) (q57 (by omega))
-          (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+          (q61) (q60) (q60)
+          (q56) (q59) (q58)
+          (q56) (q58) (q57)
+          (q56) (q58) (q57)
+          (by simp) (by simp) (by simp) (by simp) (by simp)
       · by_cases hQm : Cell.sq U (v - 1) ∈ H
         · -- the lower triangle of the lower gap has two sides on the hole
           have hnb : ∀ c, Adj (Cell.triY U (v - 1)) c → c ∈ H ∨ c = Cell.triY (U + 1) (v - 1) := by
@@ -1181,7 +1086,7 @@ theorem q79 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
             · exact Or.inl hQm
             · left; simpa using hQ
             · right; congr 1 <;> omega
-          exact q77 hS hb hQ (q60 (by omega)) hnb
+          exact q77 hS hb hQ (q60) hnb
         · by_cases hXm : Cell.triX U (v - 1) ∈ H
           · -- the forced step: the square two places down would be in the hole
             exfalso
@@ -1226,11 +1131,11 @@ theorem q79 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
               (q1 := Cell.triX U v) (h2 := Cell.sq U v) (p2 := Cell.triX (U - 1) (v - 1))
               (q2 := Cell.triX (U - 1) v)
               hb hu hQm (nsq _ _ (by omega)) hXm hQ hQ hnb
-              (q60 (by omega)) (q61 (by omega)) (q60 (by omega))
-              (q60 (by omega)) (q56 (by omega)) (q58 (by omega))
-              (q60 (by omega)) (q56 (by omega)) (q58 (by omega))
-              (q56 (by omega)) (q59 (by omega)) (q58 (by omega))
-              (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+              (q60) (q61) (q60)
+              (q60) (q56) (q58)
+              (q60) (q56) (q58)
+              (q56) (q59) (q58)
+              (by simp) (by simp) (by simp) (by simp) (by simp)
   · by_cases hX1 : Cell.triX U (v + 1) ∈ H
     · -- the lower triangle of the upper gap has two sides on the hole
       have hnb : ∀ c, Adj (Cell.triX U v) c → c ∈ H ∨ c = Cell.sq (U + 1) v := by
@@ -1241,7 +1146,7 @@ theorem q79 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
         · left
           have e : v + (1 - 2 * ((U + v) % 2)) = v + 1 := by omega
           rw [e]; exact hX1
-      exact q77 hS hX hQ (q58 (by omega)) hnb
+      exact q77 hS hX hQ (q58) hnb
     · -- the lower triangle of the upper gap joins at its free corner
       have hnb : ∀ c, Adj (Cell.triX U v) c →
           c ∈ H ∨ c = Cell.triX U (v + 1) ∨ c = Cell.sq (U + 1) v := by
@@ -1256,12 +1161,11 @@ theorem q79 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
         (h2 := Cell.sq U v) (p2 := Cell.triY (U + 1) (v - 1)) (q2 := Cell.triY U (v - 1))
         hX hX1 (nsq _ _ (by omega)) (nsq _ _ (by omega))
         (ntri _ rfl (by simp only [q66]; omega)) hQ hQ hnb
-        (q58 (by omega)) (q59 (by omega)) (q58 (by omega))
-        (q58 (by omega)) (q57 (by omega)) (q60 (by omega))
-        (q58 (by omega)) (q57 (by omega)) (q60 (by omega))
-        (q57 (by omega)) (q61 (by omega)) (q60 (by omega))
-        (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
-
+        (q58) (q59) (q58)
+        (q58) (q57) (q60)
+        (q58) (q57) (q60)
+        (q57) (q61) (q60)
+        (by simp) (by simp) (by simp) (by simp) (by simp)
 
 /-- the top column analysis when the chosen top square has odd index sum -/
 theorem q80 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
@@ -1292,15 +1196,15 @@ theorem q80 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
           (nsq _ _ (by omega)) (ntri _ rfl (by simp only [q66]; omega))
           (ntri _ rfl (by simp only [q66]; omega)) (nsq _ _ (by omega))
           (ntri _ rfl (by simp only [q66]; omega)) hu hX hnb
-          (q57 (by omega)) (q56 (by omega)) (q57 (by omega))
-          (q58 (by omega)) (q57 (by omega)) (q61 (by omega))
-          (q59 (by omega)) (q58 (by omega)) (q57 (by omega))
-          (q60 (by omega)) (q56 (by omega)) (q59 (by omega))
+          (q57) (q56) (q57)
+          (q58) (q57) (q61)
+          (q59) (q58) (q57)
+          (q60) (q56) (q59)
           (by intro e; injection e <;> omega) (by simp) (by simp)
-          (by intro e; injection e <;> omega) (by intro e; injection e <;> omega) (by simp)
+          (by intro e; injection e <;> omega) (by intro e; injection e <;> omega)
       · -- the upper triangle alone would be cut off from the hole
         exfalso
-        obtain ⟨c, hc, huc⟩ := q34 hH (by omega) hu
+        obtain ⟨c, hc, huc⟩ := q34 hH hu
         rcases q64 huc with rfl | rfl | rfl
         · exact nsq _ _ (by omega) hc
         · exact nsq _ _ (by omega) hc
@@ -1326,11 +1230,11 @@ theorem q80 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
           hu (nsq _ _ (by omega)) (nsq _ _ (by omega))
           (ntri _ rfl (by simp only [q66]; omega)) (ntri _ rfl (by simp only [q66]; omega))
           hb hb hnb
-          (q61 (by omega)) (q60 (by omega)) (q60 (by omega))
-          (q56 (by omega)) (q59 (by omega)) (q58 (by omega))
-          (q56 (by omega)) (q58 (by omega)) (q57 (by omega))
-          (q56 (by omega)) (q58 (by omega)) (q57 (by omega))
-          (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+          (q61) (q60) (q60)
+          (q56) (q59) (q58)
+          (q56) (q58) (q57)
+          (q56) (q58) (q57)
+          (by simp) (by simp) (by simp) (by simp) (by simp)
       · by_cases hQp : Cell.sq U (v + 1) ∈ H
         · -- the left triangle of the upper gap has two sides on the hole
           have hnb : ∀ c, Adj (Cell.triY U v) c → c ∈ H ∨ c = Cell.triY (U + 1) v := by
@@ -1339,7 +1243,7 @@ theorem q80 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
             · exact Or.inl hQ
             · exact Or.inl hQp
             · right; congr 1 <;> omega
-          exact q77 hS hb hQ (q60 (by omega)) hnb
+          exact q77 hS hb hQ (q60) hnb
         · by_cases hXp : Cell.triX U (v + 1) ∈ H
           · -- the forced step: the square two places up would be in the hole
             exfalso
@@ -1384,11 +1288,11 @@ theorem q80 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
               (q1 := Cell.triX U v) (h2 := Cell.sq U v) (p2 := Cell.triX (U - 1) (v + 1))
               (q2 := Cell.triX (U - 1) v)
               hb hu hQp (nsq _ _ (by omega)) hXp hQ hQ hnb
-              (q60 (by omega)) (q61 (by omega)) (q60 (by omega))
-              (q60 (by omega)) (q56 (by omega)) (q58 (by omega))
-              (q60 (by omega)) (q56 (by omega)) (q58 (by omega))
-              (q56 (by omega)) (q59 (by omega)) (q58 (by omega))
-              (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+              (q60) (q61) (q60)
+              (q60) (q56) (q58)
+              (q60) (q56) (q58)
+              (q56) (q59) (q58)
+              (by simp) (by simp) (by simp) (by simp) (by simp)
   · by_cases hX1 : Cell.triX U (v - 1) ∈ H
     · -- the upper triangle of the lower gap has two sides on the hole
       have hnb : ∀ c, Adj (Cell.triX U v) c → c ∈ H ∨ c = Cell.sq (U + 1) v := by
@@ -1399,7 +1303,7 @@ theorem q80 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
         · left
           have e : v + (1 - 2 * ((U + v) % 2)) = v - 1 := by omega
           rw [e]; exact hX1
-      exact q77 hS hX hQ (q58 (by omega)) hnb
+      exact q77 hS hX hQ (q58) hnb
     · -- the upper triangle of the lower gap joins at its free corner
       have hnb : ∀ c, Adj (Cell.triX U v) c →
           c ∈ H ∨ c = Cell.triX U (v - 1) ∨ c = Cell.sq (U + 1) v := by
@@ -1415,11 +1319,11 @@ theorem q80 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card)
         (q2 := Cell.triY U v)
         hX hX1 (nsq _ _ (by omega)) (nsq _ _ (by omega))
         (ntri _ rfl (by simp only [q66]; omega)) hQ hQ hnb
-        (q58 (by omega)) (q59 (by omega)) (q58 (by omega))
-        (q58 (by omega)) (q57 (by omega)) (q60 (by omega))
-        (q58 (by omega)) (q57 (by omega)) (q60 (by omega))
-        (q57 (by omega)) (q61 (by omega)) (q60 (by omega))
-        (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+        (q58) (q59) (q58)
+        (q58) (q57) (q60)
+        (q58) (q57) (q60)
+        (q57) (q61) (q60)
+        (by simp) (by simp) (by simp) (by simp) (by simp)
 
 /-- the growth theorem: a connected hole of at least three cells with a shell can take one
 more cell, with a shell at most one cell larger -/
@@ -1453,7 +1357,6 @@ theorem q81 {H S : Finset Cell} (hH : EdgeConnected H) (h3 : 3 ≤ H.card) (hS :
     have := hmax _ (Finset.mem_filter.2 ⟨hm, v + 2, rfl⟩)
     simp only [row] at this
     omega
-
 
 /-- a list in which every cell shares a side with some later cell -/
 def q82 : List Cell → Bool

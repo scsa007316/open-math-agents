@@ -1,7 +1,8 @@
 import OMAReductions.R_oeis_a074766_R1
+set_option maxRecDepth 100000 in
+section
 
 -- Step oeis-a074766.R1.H1: hypothesis H1 of reduction oeis-a074766.R1
--- Credit: @JJYYY-JJY
 -- Finite check in the kernel: one pass over the numbers prime to 6 from 5 below 467473 counts the
 -- primes (the numbers skipped are even or multiples of 3; a number m >= 692 below 692^2 is prime
 -- iff it is coprime to the product of the primes up to 691, which the kernel decides by one gcd).
@@ -27,7 +28,7 @@ def smallPrimes : List ℕ :=
 def isPrimeT (m : ℕ) : Bool :=
   decide (2 ≤ m) && (List.range' 2 25).all (fun d => decide (m ≤ d) || m % d != 0)
 
-theorem isPrimeT_iff {m : ℕ} (hm : m < 729) : isPrimeT m = true ↔ m.Prime := by
+theorem isPrimeT_iff {m : ℕ} (hm : m < 729 := by omega) : isPrimeT m = true ↔ m.Prime := by
   unfold isPrimeT
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
     Bool.or_eq_true, bne_iff_ne, ne_eq]
@@ -53,8 +54,6 @@ theorem isPrimeT_iff {m : ℕ} (hm : m < 729) : isPrimeT m = true ↔ m.Prime :=
 theorem smallPrimes_complete : ∀ d < 692, isPrimeT d = true → d ∈ smallPrimes := by
   decide +kernel
 
-theorem smallPrimes_two_le : ∀ d ∈ smallPrimes, 2 ≤ d := by decide +kernel
-
 /-- The product of the primes up to `691`. -/
 def P : ℕ :=
   27771430913146044712156219115012732149015337058745243774375474371978395728107173008782747458575903820497344261101333156469136833289328084229401057505005215261077328417649807720533310592783171487952296983742789708502518237023426083874832018749447215424764928016413509553872836856095214672430
@@ -70,7 +69,7 @@ def isPrimeB (m : ℕ) : Bool := if m < 692 then isPrimeT m else decide (Nat.gcd
 theorem isPrimeB_iff {m : ℕ} (hm : m < 478864) : isPrimeB m = true ↔ m.Prime := by
   unfold isPrimeB
   split_ifs with h
-  · exact isPrimeT_iff (by omega)
+  · exact isPrimeT_iff
   · simp only [decide_eq_true_eq]
     constructor
     · intro hg
@@ -79,7 +78,7 @@ theorem isPrimeB_iff {m : ℕ} (hm : m < 478864) : isPrimeB m = true ↔ m.Prime
       have hsq := Nat.minFac_sq_le_self hm0 hp
       have hmp := Nat.minFac_prime (show m ≠ 1 by omega)
       have h692 : m.minFac < 692 := by nlinarith
-      have hmem := smallPrimes_complete _ h692 ((isPrimeT_iff (by omega)).2 hmp)
+      have hmem := smallPrimes_complete _ h692 ((isPrimeT_iff).2 hmp)
       have hdvd : m.minFac ∣ Nat.gcd m P :=
         Nat.dvd_gcd (Nat.minFac_dvd m) (by rw [P_eq]; exact List.dvd_prod hmem)
       rw [hg] at hdvd
@@ -89,7 +88,7 @@ theorem isPrimeB_iff {m : ℕ} (hm : m < 478864) : isPrimeB m = true ↔ m.Prime
         rw [Nat.coprime_list_prod_right_iff]
         intro d hd
         obtain ⟨hd1, hd2⟩ := smallPrimes_ok d hd
-        exact (Nat.coprime_primes hp ((isPrimeT_iff (by omega)).1 hd2)).2 (by omega)
+        exact (Nat.coprime_primes hp ((isPrimeT_iff).1 hd2)).2 (by omega)
       rw [P_eq]
       exact hc
 
@@ -278,107 +277,81 @@ theorem go_sound : ∀ (f x g c y x' g' c' y' : ℕ), go f x g c y = some (x', g
 theorem count_five : count Nat.Prime 5 = 2 := by decide
 
 -- The scan in chunks: each chunk is its own kernel computation, which keeps memory small.
-set_option maxRecDepth 100000 in
 theorem chunk0 : go 6000 5 2 2 3 = some (18005, 2, 2064, 8233) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk1 : go 6000 18005 2 2064 8233 = some (36005, 2, 3824, 16519) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk2 : go 6000 36005 2 3824 16519 = some (54005, 2, 5501, 24889) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk3 : go 6000 54005 2 5501 24889 = some (72005, 2, 7128, 33301) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk4 : go 6000 72005 2 7128 33301 = some (90005, 2, 8714, 41651) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk5 : go 6000 90005 2 8714 41651 = some (108005, 2, 10274, 50051) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk6 : go 6000 108005 2 10274 50051 = some (126005, 2, 11819, 58379) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk7 : go 6000 126005 2 11819 58379 = some (144005, 2, 13343, 66949) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk8 : go 6000 144005 2 13343 66949 = some (162005, 2, 14852, 75377) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk9 : go 6000 162005 2 14852 75377 = some (180005, 2, 16343, 83761) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk10 : go 6000 180005 2 16343 83761 = some (198005, 2, 17821, 92251) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk11 : go 6000 198005 2 17821 92251 = some (216005, 2, 19287, 100613) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk12 : go 6000 216005 2 19287 100613 = some (234005, 2, 20746, 109111) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk13 : go 6000 234005 2 20746 109111 = some (252005, 2, 22204, 117701) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk14 : go 6000 252005 2 22204 117701 = some (270005, 2, 23643, 126019) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk15 : go 6000 270005 2 23643 126019 = some (288005, 2, 25062, 134371) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk16 : go 6000 288005 2 25062 134371 = some (306005, 2, 26489, 142759) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk17 : go 6000 306005 2 26489 142759 = some (324005, 2, 27919, 151303) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk18 : go 6000 324005 2 27919 151303 = some (342005, 2, 29343, 159833) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk19 : go 6000 342005 2 29343 159833 = some (360005, 2, 30757, 168541) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk20 : go 6000 360005 2 30757 168541 = some (378005, 2, 32140, 176807) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk21 : go 6000 378005 2 32140 176807 = some (396005, 2, 33548, 185327) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk22 : go 6000 396005 2 33548 185327 = some (414005, 2, 34911, 193507) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk23 : go 6000 414005 2 34911 193507 = some (432005, 2, 36318, 202127) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk24 : go 6000 432005 2 36318 202127 = some (450005, 2, 37707, 210491) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem chunk25 : go 5823 450005 2 37707 210491 = some (467473, 4, 39016, 218797) := by
   decide +kernel
 

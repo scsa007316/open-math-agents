@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a235924_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 4096 in
+section
 
 open OMA.S_oeis_a235924
 
@@ -10,7 +14,7 @@ private theorem trialProduct_eq : trialProduct = (129 : ℕ).factorial := by dec
 private def fastPrime (n : ℕ) : Bool :=
   if n ≤ 129 then decide n.Prime else n.gcd trialProduct == 1
 
-private theorem fastPrime_spec {n : ℕ} (hn : n < 130 ^ 2) :
+private theorem fastPrime_spec {n : ℕ} (hn : n < 130 ^ 2 := by omega) :
     fastPrime n = true ↔ n.Prime := by
   by_cases hsmall : n ≤ 129
   · simp [fastPrime, hsmall]
@@ -29,195 +33,124 @@ private theorem fastPrime_spec {n : ℕ} (hn : n < 130 ^ 2) :
     · intro hp
       exact hp.coprime_factorial_of_lt (by omega)
 
-
 -- Count primes below each required endpoint in segments.
-private theorem extendCount {lo hi base total : ℕ} (hle : lo ≤ hi)
-    (hhi : hi < 130 ^ 2) (hbase : Nat.count Nat.Prime lo = base)
-    (htotal : base + Nat.count (fun k => fastPrime (lo + k) = true) (hi - lo) = total) :
+private theorem extendCount {lo hi base total : ℕ}
+    (hbase : Nat.count Nat.Prime lo = base) (hle : lo ≤ hi := by decide) (hhi : hi < 130 ^ 2 := by decide)
+    (htotal : base + Nat.count (fun k => fastPrime (lo + k) = true) (hi - lo) = total := by decide +kernel) :
     Nat.count Nat.Prime hi = total := by
   have hcount : Nat.count (fun k => (lo + k).Prime) (hi - lo) =
       Nat.count (fun k => fastPrime (lo + k) = true) (hi - lo) := by
     apply le_antisymm
-    · exact Nat.count_mono_left (fun k hk => (fastPrime_spec (by omega)).2)
-    · exact Nat.count_mono_left (fun k hk => (fastPrime_spec (by omega)).1)
+    · exact Nat.count_mono_left (fun k hk => (fastPrime_spec).2)
+    · exact Nat.count_mono_left (fun k hk => (fastPrime_spec).1)
   calc
     Nat.count Nat.Prime hi = Nat.count Nat.Prime (lo + (hi - lo)) := by
       rw [Nat.add_sub_of_le hle]
     _ = total := by rw [Nat.count_add, hbase, hcount, htotal]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow59 : Nat.count Nat.Prime 59 = 16 := by decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow83 : Nat.count Nat.Prime 83 = 22 :=
-  extendCount (by decide) (by decide) countBelow59 (by decide +kernel)
+  extendCount countBelow59
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow179 : Nat.count Nat.Prime 179 = 40 :=
-  extendCount (by decide) (by decide) countBelow83 (by decide +kernel)
+  extendCount countBelow83
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow191 : Nat.count Nat.Prime 191 = 42 :=
-  extendCount (by decide) (by decide) countBelow179 (by decide +kernel)
+  extendCount countBelow179
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow283 : Nat.count Nat.Prime 283 = 60 :=
-  extendCount (by decide) (by decide) countBelow191 (by decide +kernel)
+  extendCount countBelow191
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow431 : Nat.count Nat.Prime 431 = 82 :=
-  extendCount (by decide) (by decide) countBelow283 (by decide +kernel)
+  extendCount countBelow283
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow797 : Nat.count Nat.Prime 797 = 138 :=
-  extendCount (by decide) (by decide) countBelow431 (by decide +kernel)
+  extendCount countBelow431
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow1087 : Nat.count Nat.Prime 1087 = 180 :=
-  extendCount (by decide) (by decide) countBelow797 (by decide +kernel)
+  extendCount countBelow797
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow1409 : Nat.count Nat.Prime 1409 = 222 :=
-  extendCount (by decide) (by decide) countBelow1087 (by decide +kernel)
+  extendCount countBelow1087
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow1741 : Nat.count Nat.Prime 1741 = 270 :=
-  extendCount (by decide) (by decide) countBelow1409 (by decide +kernel)
+  extendCount countBelow1409
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow2063 : Nat.count Nat.Prime 2063 = 310 :=
-  extendCount (by decide) (by decide) countBelow1741 (by decide +kernel)
+  extendCount countBelow1741
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow2269 : Nat.count Nat.Prime 2269 = 336 :=
-  extendCount (by decide) (by decide) countBelow2063 (by decide +kernel)
+  extendCount countBelow2063
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow2351 : Nat.count Nat.Prime 2351 = 348 :=
-  extendCount (by decide) (by decide) countBelow2269 (by decide +kernel)
+  extendCount countBelow2269
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow3051 : Nat.count Nat.Prime 3051 = 437 :=
-  extendCount (by decide) (by decide) countBelow2351 (by decide +kernel)
+  extendCount countBelow2351
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow3751 : Nat.count Nat.Prime 3751 = 522 :=
-  extendCount (by decide) (by decide) countBelow3051 (by decide +kernel)
+  extendCount countBelow3051
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow4451 : Nat.count Nat.Prime 4451 = 604 :=
-  extendCount (by decide) (by decide) countBelow3751 (by decide +kernel)
+  extendCount countBelow3751
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow5151 : Nat.count Nat.Prime 5151 = 686 :=
-  extendCount (by decide) (by decide) countBelow4451 (by decide +kernel)
+  extendCount countBelow4451
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow5851 : Nat.count Nat.Prime 5851 = 768 :=
-  extendCount (by decide) (by decide) countBelow5151 (by decide +kernel)
+  extendCount countBelow5151
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow6551 : Nat.count Nat.Prime 6551 = 845 :=
-  extendCount (by decide) (by decide) countBelow5851 (by decide +kernel)
+  extendCount countBelow5851
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow7057 : Nat.count Nat.Prime 7057 = 906 :=
-  extendCount (by decide) (by decide) countBelow6551 (by decide +kernel)
+  extendCount countBelow6551
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow7757 : Nat.count Nat.Prime 7757 = 983 :=
-  extendCount (by decide) (by decide) countBelow7057 (by decide +kernel)
+  extendCount countBelow7057
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow8457 : Nat.count Nat.Prime 8457 = 1057 :=
-  extendCount (by decide) (by decide) countBelow7757 (by decide +kernel)
+  extendCount countBelow7757
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow9157 : Nat.count Nat.Prime 9157 = 1134 :=
-  extendCount (by decide) (by decide) countBelow8457 (by decide +kernel)
+  extendCount countBelow8457
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow9857 : Nat.count Nat.Prime 9857 = 1215 :=
-  extendCount (by decide) (by decide) countBelow9157 (by decide +kernel)
+  extendCount countBelow9157
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow10557 : Nat.count Nat.Prime 10557 = 1288 :=
-  extendCount (by decide) (by decide) countBelow9857 (by decide +kernel)
+  extendCount countBelow9857
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow11257 : Nat.count Nat.Prime 11257 = 1360 :=
-  extendCount (by decide) (by decide) countBelow10557 (by decide +kernel)
+  extendCount countBelow10557
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow11957 : Nat.count Nat.Prime 11957 = 1433 :=
-  extendCount (by decide) (by decide) countBelow11257 (by decide +kernel)
+  extendCount countBelow11257
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow12301 : Nat.count Nat.Prime 12301 = 1470 :=
-  extendCount (by decide) (by decide) countBelow11957 (by decide +kernel)
+  extendCount countBelow11957
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow13001 : Nat.count Nat.Prime 13001 = 1547 :=
-  extendCount (by decide) (by decide) countBelow12301 (by decide +kernel)
+  extendCount countBelow12301
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow13701 : Nat.count Nat.Prime 13701 = 1620 :=
-  extendCount (by decide) (by decide) countBelow13001 (by decide +kernel)
+  extendCount countBelow13001
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow14401 : Nat.count Nat.Prime 14401 = 1686 :=
-  extendCount (by decide) (by decide) countBelow13701 (by decide +kernel)
+  extendCount countBelow13701
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow14969 : Nat.count Nat.Prime 14969 = 1752 :=
-  extendCount (by decide) (by decide) countBelow14401 (by decide +kernel)
+  extendCount countBelow14401
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow15669 : Nat.count Nat.Prime 15669 = 1828 :=
-  extendCount (by decide) (by decide) countBelow14969 (by decide +kernel)
+  extendCount countBelow14969
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow16369 : Nat.count Nat.Prime 16369 = 1898 :=
-  extendCount (by decide) (by decide) countBelow15669 (by decide +kernel)
+  extendCount countBelow15669
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem countBelow16703 : Nat.count Nat.Prime 16703 = 1932 :=
-  extendCount (by decide) (by decide) countBelow16369 (by decide +kernel)
+  extendCount countBelow16369
 
 private theorem indexedPrime (j v : ℕ) (hv : v.Prime)
     (hc : Nat.count Nat.Prime v = j - 1) : pr j = v := by
@@ -235,7 +168,7 @@ private theorem primeChain (j v w : ℕ)
     (hv : Nat.count Nat.Prime v = j - 1)
     (hw : Nat.count Nat.Prime w = (v - j + 1) - 1)
     (h : PrimeCertificate j ∧ PrimeCertificate v ∧ PrimeCertificate w ∧
-      PrimeCertificate (v - j + 1) ∧ PrimeCertificate (w - (v - j + 1) + 1)) :
+      PrimeCertificate (v - j + 1) ∧ PrimeCertificate (w - (v - j + 1) + 1) := by decide +kernel) :
     j.Prime ∧ (pr j - j + 1).Prime ∧
       (pr (pr j - j + 1) - (pr j - j + 1) + 1).Prime := by
   rw [indexedPrime j v (primeOfCertificate h.2.1) hv,
@@ -249,15 +182,15 @@ private theorem chainOfMem {j : ℕ} (h : j ∈ starts) :
       (pr (pr j - j + 1) - (pr j - j + 1) + 1).Prime := by
   simp only [starts, List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact primeChain 17 59 191 countBelow59 countBelow191 (by decide +kernel)
-  · exact primeChain 23 83 283 countBelow83 countBelow283 (by decide +kernel)
-  · exact primeChain 41 179 797 countBelow179 countBelow797 (by decide +kernel)
-  · exact primeChain 61 283 1409 countBelow283 countBelow1409 (by decide +kernel)
-  · exact primeChain 83 431 2351 countBelow431 countBelow2351 (by decide +kernel)
-  · exact primeChain 181 1087 7057 countBelow1087 countBelow7057 (by decide +kernel)
-  · exact primeChain 271 1741 12301 countBelow1741 countBelow12301 (by decide +kernel)
-  · exact primeChain 311 2063 14969 countBelow2063 countBelow14969 (by decide +kernel)
-  · exact primeChain 337 2269 16703 countBelow2269 countBelow16703 (by decide +kernel)
+  · exact primeChain 17 59 191 countBelow59 countBelow191
+  · exact primeChain 23 83 283 countBelow83 countBelow283
+  · exact primeChain 41 179 797 countBelow179 countBelow797
+  · exact primeChain 61 283 1409 countBelow283 countBelow1409
+  · exact primeChain 83 431 2351 countBelow431 countBelow2351
+  · exact primeChain 181 1087 7057 countBelow1087 countBelow7057
+  · exact primeChain 271 1741 12301 countBelow1741 countBelow12301
+  · exact primeChain 311 2063 14969 countBelow2063 countBelow14969
+  · exact primeChain 337 2269 16703 countBelow2269 countBelow16703
 
 private def fastTotient (n : ℕ) : ℕ :=
   (n / ∏ r ∈ n.primeFactors, r) * ∏ r ∈ n.primeFactors, (r - 1)
@@ -324,8 +257,6 @@ private abbrev ValidWitness (n k : ℕ) : Prop :=
   0 < k ∧ k < n ∧ 3 ∣ fastTotient (n - k) ∧
     fastTotient k + fastTotient (n - k) / 3 + 1 ∈ starts
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem checkedBlock (b : ℕ) (hb : b < 16) :
     ∀ i : Fin 64, 64 * b + (i : ℕ) < 963 →
       ValidWitness (38 + (64 * b + (i : ℕ))) (witness (38 + (64 * b + (i : ℕ)))) := by

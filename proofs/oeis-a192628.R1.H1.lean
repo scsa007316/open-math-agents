@@ -5,7 +5,6 @@ import Mathlib
 This proof additionally closes the Cooper-Riasanovsky structural classification,
 H1 of A192628. The full density conjecture and H2/H3 are not resolved here.
 Reuses our A192718 H1 vanishing proof and the credited foundations below.
-Parent reduction: @tarnhold PR160458; statement: Sudharsan Rajendiran PR75059.
 
 Coefficients at 16m+15 vanish in the reciprocal divisor-sum series over ZMod 2.
 This formalizes Corollary 28 of Joshua Cooper and Eric Riasanovsky,
@@ -17,12 +16,8 @@ Reused foundations, copied with compatibility changes and restricted to needed l
 * Finite Jacobi product, Euler pentagonal identity, Jacobi cube identity and Frobenius:
   proofs/PartitionParity.bellaiche_nicolas.even.R2.H1.lean,
   blob 0a25984dd86b0ceb451a071322cee1399bb99fa5,
-  @ignacio-rocco / antigravity / Gemini 4 Neon, PR38536;
-  @hafidh561 / prime-agent / deepseek-v4.1-flash, PR148804.
 * Euler logarithmic derivative helpers, adapted from rational coefficients to ZMod 2:
   proofs/oeis-a182818.lean, blob 179f76c05926864ba1b33c24175e2e249fc1fa37,
-  @xor2k / claude-code / claude-fable-5-2, PR58603.
-* Odd divisor-sum parity: the parent reduction by @tarnhold / Gemini 4 Carbon,
   PR160961. Statement by Sudharsan Rajendiran, PR75070.
 
 The new assembly proves Sigma^2+Sigma=D, the reciprocal decomposition
@@ -212,9 +207,7 @@ private lemma P_coeff_symm (N : ℕ) : ∀ r : ℕ, r ≤ 2 * N → (P N).coeff 
         · rw [mul_left_comm, Polynomial.coeff_C_mul]
           congr 1
           change (P N * Polynomial.X).coeff m = _
-          rcases m with _ | m
-          · simp
-          · simp
+          rcases m with _ | m <;> simp
       · rw [mul_left_comm, Polynomial.coeff_C_mul]
         congr 1
         change (P N * Polynomial.X ^ 2).coeff m = _
@@ -345,8 +338,8 @@ private lemma qh {ι : Type*} (s : Finset ι) (e : ι → ℕ) (n : ℕ)
 
 /-- Sharp coefficient matching for `(P N).coeff (N + k) * ∏_{j=1}^N (1 - q^{2j})`:
 holds whenever either `m < k^2` or `m < 2 * (N - k + 1)`. -/
-private lemma qo (N k m : ℕ) (hk : k ≤ N)
-    (hcond : m < k ^ 2 ∨ m < 2 * (N - k + 1)) :
+private lemma qo (N k m : ℕ)
+    (hcond : m < k ^ 2 ∨ m < 2 * (N - k + 1)) (hk : k ≤ N := by omega) :
     ((P N).coeff (N + k) * (∏ j ∈ range N, (1 - qVar ^ (2 * (j + 1))))).coeff m =
       (qVar ^ (k ^ 2)).coeff m := by
   classical
@@ -383,13 +376,13 @@ private lemma qn (N r m : ℕ) (hr : r ≤ 2 * N)
     have habs : ((r : ℤ) - N).natAbs = k := by omega
     rw [habs] at hcond ⊢
     rw [hkr]
-    exact qo N k m (by omega) hcond
+    exact qo N k m hcond
   · set k := N - r
     have hkr : r = 2 * N - (N + k) := by omega
     have habs : ((r : ℤ) - N).natAbs = k := by omega
     rw [habs] at hcond ⊢
     rw [hkr, P_coeff_symm N (N + k) (by omega)]
-    exact qo N k m (by omega) hcond
+    exact qo N k m hcond
 
 /- ### Section 2: Euler's pentagonal theorem and Jacobi's cube identity mod 2 -/
 
@@ -417,34 +410,6 @@ private lemma ql (j : ℕ) : 2 * qa (2 * j + 1) = (j + 1) * (3 * j + 2) := by
   rw [if_neg (by omega), show (2 * j + 1 + 1) / 2 = j + 1 by omega,
     show 3 * (j + 1) - 1 = 3 * j + 2 by omega]
   exact Nat.mul_div_cancel' hev
-
-private lemma qv (j : ℕ) : qa (2 * j + 1) = qa (2 * j) + (2 * j + 1) := by
-  classical
-  have h1 := qd j
-  have h2 := ql j
-  nlinarith
-
-private lemma rd (j : ℕ) : qa (2 * j + 2) = qa (2 * j + 1) + (j + 1) := by
-  classical
-  have h1 := ql j
-  have h2 := qd (j + 1)
-  rw [show 2 * (j + 1) = 2 * j + 2 by omega] at h2
-  nlinarith
-
-private lemma qe : StrictMono qa := by
-  classical
-  refine strictMono_nat_of_lt_succ fun i => ?_
-  rcases Nat.even_or_odd i with ⟨j, rfl⟩ | ⟨j, rfl⟩
-  · rw [show j + j = 2 * j by omega, qv]; omega
-  · rw [show 2 * j + 1 + 1 = 2 * j + 2 by omega, rd]; omega
-
-private lemma rc (i : ℕ) : i ≤ qa i :=
-  qe.id_le i
-
-private lemma pentNat_zero : qa 0 = 0 := by
-  classical
-  have h := qd 0
-  simpa using h
 
 private lemma qy (d : ℕ) :
     (∃ i : ℕ, qa i = d) ↔ ∃ k : ℤ, k * (3 * k + 1) = 2 * (d : ℤ) := by
@@ -700,9 +665,7 @@ private lemma q0 (d : ℕ) :
         dsimp only [k'] at hz ⊢
         nlinarith [Int.natAbs_sq ((r : ℤ) - N)]
       have hdiff : (k' - k) * (3 * (k' + k) + 1) = 0 := by linarith
-      rcases mul_eq_zero.mp hdiff with h1 | h2
-      · omega
-      · omega
+      rcases mul_eq_zero.mp hdiff with h1 | h2 <;> omega
     · intro h; exact absurd hr₀_mem h
   · rw [if_neg hex]
     refine sum_eq_zero fun r hr => ?_
@@ -1061,89 +1024,6 @@ private lemma qb (s : ℕ) (f : PowerSeries (ZMod 2)) (n : ℕ) :
   classical
   simp [qc]
 
-private lemma q5 (s : ℕ) (hs : 0 < s) : qc s 1 = 1 := by
-  classical
-  apply PowerSeries.ext
-  intro n
-  rw [qb, coeff_one, coeff_one]
-  rcases n with _ | n
-  · simp
-  · rw [if_neg (Nat.succ_ne_zero n)]
-    split_ifs with hd hdiv0
-    · exfalso
-      obtain ⟨q, hq⟩ := hd
-      have hqne : q ≠ 0 := by rintro rfl; simp at hq
-      have hdiv : (n + 1) / s = q := by rw [hq, Nat.mul_div_cancel_left q hs]
-      omega
-    · rfl
-    · rfl
-
-private lemma qx (s : ℕ) (hs : 0 < s) (f g : PowerSeries (ZMod 2)) :
-    qc s (f * g) = qc s f * qc s g := by
-  classical
-  apply PowerSeries.ext
-  intro n
-  rw [qb]
-  by_cases hd : s ∣ n
-  · rw [if_pos hd, coeff_mul, coeff_mul]
-    obtain ⟨q, rfl⟩ := hd
-    rw [Nat.mul_div_cancel_left q hs]
-    let emb : ℕ × ℕ → ℕ × ℕ := fun p => (s * p.1, s * p.2)
-    have hemb_inj : Function.Injective emb := by
-      intro p₁ p₂ h
-      have h1 : s * p₁.1 = s * p₂.1 := congrArg Prod.fst h
-      have h2 : s * p₁.2 = s * p₂.2 := congrArg Prod.snd h
-      exact Prod.ext (Nat.eq_of_mul_eq_mul_left hs h1) (Nat.eq_of_mul_eq_mul_left hs h2)
-    have hsub : (HasAntidiagonal.antidiagonal q).image emb ⊆
-        HasAntidiagonal.antidiagonal (s * q) := by
-      intro p hp
-      obtain ⟨r, hr, rfl⟩ := mem_image.mp hp
-      have hsum := HasAntidiagonal.mem_antidiagonal.mp hr
-      rw [HasAntidiagonal.mem_antidiagonal]
-      dsimp only [emb]
-      rw [← mul_add, hsum]
-    symm
-    rw [← sum_subset hsub]
-    · rw [sum_image (fun a _ b _ h => hemb_inj h)]
-      refine sum_congr rfl fun p _ => ?_
-      dsimp only [emb]
-      rw [qb, qb, if_pos (dvd_mul_right s p.1),
-        if_pos (dvd_mul_right s p.2), Nat.mul_div_cancel_left p.1 hs,
-        Nat.mul_div_cancel_left p.2 hs]
-    · intro p hp hnot
-      rw [qb, qb]
-      by_cases h1 : s ∣ p.1
-      · by_cases h2 : s ∣ p.2
-        · exfalso
-          apply hnot
-          obtain ⟨a, ha⟩ := h1
-          obtain ⟨b, hb⟩ := h2
-          have hsum := HasAntidiagonal.mem_antidiagonal.mp hp
-          have hab : a + b = q := Nat.eq_of_mul_eq_mul_left hs (by rw [mul_add, ← ha, ← hb, hsum])
-          exact mem_image.mpr ⟨(a, b), HasAntidiagonal.mem_antidiagonal.mpr hab,
-            Prod.ext ha.symm hb.symm⟩
-        · rw [if_neg h2, mul_zero]
-      · rw [if_neg h1, zero_mul]
-  · rw [if_neg hd, coeff_mul]
-    symm
-    refine sum_eq_zero fun p hp => ?_
-    rw [qb, qb]
-    by_cases h1 : s ∣ p.1
-    · have h2 : ¬ s ∣ p.2 := by
-        intro h2
-        apply hd
-        rw [← HasAntidiagonal.mem_antidiagonal.mp hp]
-        exact dvd_add h1 h2
-      rw [if_neg h2, mul_zero]
-    · rw [if_neg h1, zero_mul]
-
-private lemma expandPS_pow (s : ℕ) (hs : 0 < s) (f : PowerSeries (ZMod 2)) (m : ℕ) :
-    qc s (f ^ m) = (qc s f) ^ m := by
-  classical
-  induction m with
-  | zero => simp [q5 s hs]
-  | succ m ih => rw [pow_succ, pow_succ, qx s hs, ih]
-
 private lemma qu (r s : ℕ) (hs : 0 < s) (f : PowerSeries (ZMod 2)) :
     qc s (qc r f) = qc (r * s) f := by
   classical
@@ -1305,9 +1185,6 @@ private lemma deltaPS_eq : qm = PowerSeries.X * qc 8 (qg ^ 3) := by
         rw [if_neg hnotm]
       · rw [if_neg h8]
 
-
-
--- Divisor involution helpers reused from @tarnhold, a192718.R1,
 -- canonical blob 378f1cf335e65a13f728c958830c5d7525a3a419.
 private lemma div_div_eq_of_dvd {n d : ℕ} (hd : d ∣ n) (hn : 0 < n) :
     n / (n / d) = d := by
@@ -1471,7 +1348,6 @@ private lemma sigma_double (n : ℕ) :
     have hdn := hodd.coprime_two_right.dvd_mul_left.mp hdvd
     exact hnot (Nat.mem_divisors.mpr ⟨hdn,hn⟩)
 
-
 open PowerSeries Finset
 
 /-- logarithmic derivative relation F' = G * F -/
@@ -1542,8 +1418,6 @@ private lemma sum_Icc_dvd (d m N : ℕ) (hd : 1 ≤ d) (hm : 1 ≤ m) (hmN : m �
   · rw [if_neg hdm, Finset.sum_eq_zero]
     intro k hk
     exact absurd ((Dvd.intro k rfl).trans (Finset.mem_filter.1 hk).2) hdm
-
-
 
 private noncomputable def ef (N : ℕ) : PowerSeries (ZMod 2) :=
   ∏ k ∈ Icc 1 N, (1 - X ^ k)
@@ -1629,7 +1503,6 @@ private lemma sigma_artin : sig ^ 2 + sig = qm := by
       have hnodd : ¬ Odd (ArithmeticFunction.sigma 1 n) := fun h => hsq (his.mp (hs.mp h))
       exact (Nat.not_odd_iff_even.mp hnodd).natCast_zmod_two
 
-
 private noncomputable def eh : PowerSeries (ZMod 2) := qg + X * (d⁄dX (ZMod 2) qg)
 
 private noncomputable def ej : PowerSeries (ZMod 2) := mk fun n => coeff (2*n) eh
@@ -1713,29 +1586,9 @@ private lemma reciprocal_residual (a : PowerSeries (ZMod 2)) (ha : sig*a=1) :
   rw [delta_euler, inv_sigma_formula a ha]
   ring
 
-private lemma power_coeff_zero (f : PowerSeries (ZMod 2)) (r n : ℕ) (hn : ¬2^r ∣ n) :
+private lemma power_coeff_zero (f : PowerSeries (ZMod 2)) (r n : ℕ) (hn : ¬2^r ∣ n := by norm_num; omega) :
     coeff n (f^(2^r))=0 := by
   rw [q1, qb, if_neg hn]
-
-private lemma final_vanish (a : PowerSeries (ZMod 2)) (ha : sig*a=1) (m : ℕ) :
-    coeff (16*m+15) a=0 := by
-  rw [reciprocal_dissection a ha, reciprocal_residual a ha]
-  simp only [map_add, coeff_one, show ¬16*m+15=0 by omega, if_false, zero_add]
-  have h1 : coeff (16*m+15) qm=0 := by
-    rw [deltaPS_eq, show 16*m+15=(16*m+14)+1 by omega, coeff_succ_X_mul, qb,
-      if_neg (by omega)]
-  have h3 : coeff (16*m+15) (qm^3)=0 := by
-    rw [delta_euler, mul_pow, coeff_X_pow_mul', if_pos (by omega)]
-    have he : (qg^24)^3=(qg^9)^8 := by ring
-    rw [he]
-    exact power_coeff_zero (qg^9) 3 _ (by norm_num; omega)
-  have h7 : coeff (16*m+15) (X^7*(qg^11*ej⁻¹)^16)=0 := by
-    rw [coeff_X_pow_mul', if_pos (by omega)]
-    exact power_coeff_zero _ 4 _ (by norm_num; omega)
-  rw [h1,h3,h7]; rfl
-
-
-
 
 private lemma delta_support (k : ℕ) (hk : coeff k qm ≠ 0) :
     k%8=1 ∧ IsSquare k := by

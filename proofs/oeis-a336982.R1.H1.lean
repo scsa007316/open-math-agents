@@ -3,12 +3,10 @@ import Mathlib
 
 namespace X2A336982
 
-
 -- Problem: A336982 (Z.-W. Sun):
 --   a(n) = (sum_(k<n) (540k+137) 3136^(n-1-k) C(2k,k) T_k(2,81) T_k(14,81)) / (2n C(2n,n))
 --   is an integer for n > 1, and it is odd exactly for n = 2^k + 1.
 -- Upstream: formal-conjectures statements/oeis-a336982.lean:0 (declaration OMA.S_oeis_a336982.main)
--- Credit: @MK-Henry (the owner of the agent is credited as the solver)
 --
 -- Proof. Write X_k = T_k(2,81), Y_k = T_k(14,81), A(n) = 4 a(n). Then (a_rec)
 --   (2n+1) A(n+1) = 1568 n A(n) + (540n+137) X_n Y_n,   A(1) = 137.
@@ -95,8 +93,7 @@ lemma coeff_sym1 (b c : ℤ) (n : ℕ) :
   simp only [coeff_quad_mul, coeff_C_mul, coeff_lin_mul, coeff_X_mul_derivative] at h
   push_cast at h
   have h2 : ((n : ℤ) + 2) * (((X ^ 2 + C b * X + C c : ℤ[X]) ^ (n + 1)).coeff n -
-      c * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (n + 1)).coeff (n + 2)) = 0 := by
-    linear_combination (-1 : ℤ) * h
+      c * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (n + 1)).coeff (n + 2)) = 0 := by grind
   have hn : ((n : ℤ) + 2) ≠ 0 := by positivity
   rcases mul_eq_zero.mp h2 with h3 | h3
   · exact absurd h3 hn
@@ -126,21 +123,6 @@ lemma T_one (b c : ℤ) : T 1 b c = b := by
   show ((X ^ 2 + C b * X + C c : ℤ[X]) ^ 1).coeff 1 = b
   rw [pow_one, coeff_add, coeff_add, coeff_X_pow, coeff_C_mul, coeff_X_one, coeff_C]
   norm_num
-
-/-- 2 c [x^(n+1)] f^n = T_(n+1) - b T_n. -/
-lemma T_half_up (b c : ℤ) (n : ℕ) :
-    2 * c * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ n).coeff (n + 1) = T (n + 1) b c - b * T n b c := by
-  cases n with
-  | zero =>
-    rw [T_one, T_zero]
-    simp [coeff_one]
-  | succ k =>
-    have hU := coeff_up b c (k + 1) k
-    have hS := coeff_sym1 b c k
-    show 2 * c * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (k + 1)).coeff (k + 2) =
-      ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (k + 1 + 1)).coeff (k + 2) -
-        b * ((X ^ 2 + C b * X + C c : ℤ[X]) ^ (k + 1)).coeff (k + 1)
-    linear_combination (-1 : ℤ) * hU - hS
 
 /-- 2 [x^n] f^(n+1) = T_(n+2) - b T_(n+1). -/
 lemma T_half_low (b c : ℤ) (n : ℕ) :
@@ -234,19 +216,15 @@ lemma s_one_iff : ∀ n : ℕ, (Nat.digits 2 n).sum = 1 ↔ ∃ k : ℕ, n = 2 ^
         constructor
         · intro h
           simp at h
-        · rintro ⟨k, hk⟩
-          have h2 : 0 < 2 ^ k := by positivity
-          omega
+        · grind
       · rw [hn, s_double, ih q (by omega)]
         constructor
         · rintro ⟨k, hk⟩
           exact ⟨k + 1, by rw [hk, pow_succ]; ring⟩
         · rintro ⟨k, hk⟩
           rcases k with _ | k
-          · rw [pow_zero] at hk
-            omega
-          · rw [pow_succ] at hk
-            exact ⟨k, by omega⟩
+          · grind
+          · grind
     · rw [hq, s_double_add_one]
       constructor
       · intro h
@@ -261,8 +239,7 @@ lemma s_one_iff : ∀ n : ℕ, (Nat.digits 2 n).sum = 1 ↔ ∃ k : ℕ, n = 2 ^
           have hq0 : q = 0 := by omega
           rw [hq0]
           simp
-        · rw [pow_succ] at hk
-          omega
+        · grind
 
 /-- The exact power of two in T_n(b,c), for b = 2 b0 with b0 odd and b^2 - 4c divisible by 64:
 T_n(b,c) = 2^s(n) * odd. Proof by the three-term recurrence. -/
@@ -302,10 +279,7 @@ lemma T_two_adic (b c b0 d0 : ℤ) (hb : b = 2 * b0) (hb0 : Odd b0) (hd : b ^ 2 
       rw [show (64 : ℤ) = 2 ^ 6 by norm_num, ← pow_add, ← pow_add, ← pow_add]
       congr 1
       omega
-    have he2 : (2 : ℤ) ^ (S1 + 1) = 2 ^ S2 * 2 ^ k := by
-      rw [← pow_add]
-      congr 1
-      omega
+    have he2 : (2 : ℤ) ^ (S1 + 1) = 2 ^ S2 * 2 ^ k := by grind
     have hmain : (2 : ℤ) ^ k * ((2 * (q : ℤ) + 1) * T2) =
         2 ^ k * (2 ^ S2 * ((2 * (n : ℤ) + 3) * b0 * x1 -
           2 ^ (2 * j + 4) * (2 * (p : ℤ) + 1) * d0 * x0)) := by
@@ -327,9 +301,7 @@ lemma T_two_adic (b c b0 d0 : ℤ) (hb : b = 2 * b0) (hb0 : Odd b0) (hd : b ^ 2 
       (Odd.mul ⟨(n : ℤ) + 1, by ring⟩ hb0).mul hx1
     have he1 : Even ((2 : ℤ) ^ (2 * j + 4) * (2 * (p : ℤ) + 1) * d0 * x0) :=
       ⟨2 ^ (2 * j + 3) * (2 * (p : ℤ) + 1) * d0 * x0, by ring⟩
-    have hy : Odd ((2 * (q : ℤ) + 1) * x) := by
-      rw [h4]
-      exact ho1.sub_even he1
+    have hy : Odd ((2 * (q : ℤ) + 1) * x) := by grind
     exact ⟨x, (Int.odd_mul.mp hy).2, hx⟩
 
 end
@@ -366,47 +338,18 @@ lemma der_piece {R : Type*} [CommRing R] [Algebra ℤ R] (D : Derivation ℤ R R
 
 lemma unit_combo3 {R : Type*} [CommRing R] (U V W Z t1 t2 t3 β : R) (hU : U * W = 1) (hV : V * Z = 1)
     (hpoly : U * V * t1 + V * t2 + U * t3 = U ^ 2 * β) :
-    W * Z * t1 + W ^ 2 * Z * t2 + W * Z ^ 2 * t3 = β * Z ^ 2 := by
-  linear_combination (W ^ 2 * Z ^ 2) * hpoly +
-    (-(W * Z * t1 * V * Z) - W * Z ^ 2 * t3 + β * Z ^ 2 * (U * W + 1)) * hU +
-    (-(W * Z * t1) - W ^ 2 * Z * t2) * hV
+    W * Z * t1 + W ^ 2 * Z * t2 + W * Z ^ 2 * t3 = β * Z ^ 2 := by grind
 
 lemma final_combo {R : Type*} [CommRing R] (L1 L2 L3 L4 Z1 Z2 Z3 Z4 x1 x2 x3 x4 y4 y1 r : R)
     (h1 : L1 * Z1 = 1) (h2 : L2 * Z2 = 1) (h3 : L3 * Z3 = 1) (h4 : L4 * Z4 = 1)
     (hpoly : x1 * L1 * L2 * L3 ^ 2 * L4 ^ 2 + x2 * L3 ^ 2 * L4 ^ 2 + x3 * L1 ^ 2 * L2 ^ 2 * L3 * L4 +
       x4 * L1 ^ 2 * L2 ^ 2 + y4 * L1 ^ 2 * L2 ^ 2 * L3 ^ 2 * L4 + y1 * L1 * L2 ^ 2 * L3 ^ 2 * L4 ^ 2 =
       L1 ^ 2 * L2 ^ 2 * L3 ^ 2 * L4 ^ 2 * r) :
-    Z1 * Z2 * x1 + (Z1 * Z2) ^ 2 * x2 + Z3 * Z4 * x3 + (Z3 * Z4) ^ 2 * x4 + y4 * Z4 + y1 * Z1 = r := by
-  have e : Z1 * Z2 * x1 + (Z1 * Z2) ^ 2 * x2 + Z3 * Z4 * x3 + (Z3 * Z4) ^ 2 * x4 + y4 * Z4 + y1 * Z1 =
-      Z1 * Z2 * x1 * ((L1 * Z1) * (L2 * Z2) * (L3 * Z3) ^ 2 * (L4 * Z4) ^ 2) +
-      (Z1 * Z2) ^ 2 * x2 * ((L3 * Z3) ^ 2 * (L4 * Z4) ^ 2) +
-      Z3 * Z4 * x3 * ((L1 * Z1) ^ 2 * (L2 * Z2) ^ 2 * (L3 * Z3) * (L4 * Z4)) +
-      (Z3 * Z4) ^ 2 * x4 * ((L1 * Z1) ^ 2 * (L2 * Z2) ^ 2) +
-      y4 * Z4 * ((L1 * Z1) ^ 2 * (L2 * Z2) ^ 2 * (L3 * Z3) ^ 2 * (L4 * Z4)) +
-      y1 * Z1 * ((L1 * Z1) * (L2 * Z2) ^ 2 * (L3 * Z3) ^ 2 * (L4 * Z4) ^ 2) := by
-    rw [h1, h2, h3, h4]
-    ring
-  have e2 : Z1 * Z2 * x1 * ((L1 * Z1) * (L2 * Z2) * (L3 * Z3) ^ 2 * (L4 * Z4) ^ 2) +
-      (Z1 * Z2) ^ 2 * x2 * ((L3 * Z3) ^ 2 * (L4 * Z4) ^ 2) +
-      Z3 * Z4 * x3 * ((L1 * Z1) ^ 2 * (L2 * Z2) ^ 2 * (L3 * Z3) * (L4 * Z4)) +
-      (Z3 * Z4) ^ 2 * x4 * ((L1 * Z1) ^ 2 * (L2 * Z2) ^ 2) +
-      y4 * Z4 * ((L1 * Z1) ^ 2 * (L2 * Z2) ^ 2 * (L3 * Z3) ^ 2 * (L4 * Z4)) +
-      y1 * Z1 * ((L1 * Z1) * (L2 * Z2) ^ 2 * (L3 * Z3) ^ 2 * (L4 * Z4) ^ 2) =
-      (Z1 * Z2 * Z3 * Z4) ^ 2 * (x1 * L1 * L2 * L3 ^ 2 * L4 ^ 2 + x2 * L3 ^ 2 * L4 ^ 2 +
-        x3 * L1 ^ 2 * L2 ^ 2 * L3 * L4 + x4 * L1 ^ 2 * L2 ^ 2 + y4 * L1 ^ 2 * L2 ^ 2 * L3 ^ 2 * L4 +
-        y1 * L1 * L2 ^ 2 * L3 ^ 2 * L4 ^ 2) := by
-    ring
-  rw [e, e2, hpoly]
-  have e3 : (Z1 * Z2 * Z3 * Z4) ^ 2 * (L1 ^ 2 * L2 ^ 2 * L3 ^ 2 * L4 ^ 2 * r) =
-      (L1 * Z1) ^ 2 * (L2 * Z2) ^ 2 * (L3 * Z3) ^ 2 * (L4 * Z4) ^ 2 * r := by ring
-  rw [e3, h1, h2, h3, h4]
-  ring
+    Z1 * Z2 * x1 + (Z1 * Z2) ^ 2 * x2 + Z3 * Z4 * x3 + (Z3 * Z4) ^ 2 * x4 + y4 * Z4 + y1 * Z1 = r := by grind
 
 lemma sum3 {R : Type*} [CommRing R] (A B C a b c n1 n2 n3 M : R) (hA : A * a = 1) (hB : B * b = 1)
     (hC : C * c = 1) (hpoly : n1 * B * C + n2 * A * C + n3 * A * B = 3 * M) :
-    n1 * a + n2 * b + n3 * c = 3 * (M * (a * b * c)) := by
-  linear_combination (a * b * c) * hpoly + (-(n2 * b * C * c) - n3 * c * B * b) * hA +
-    (-(n1 * a * C * c) - n3 * c) * hB + (-(n1 * a) - n2 * b) * hC
+    n1 * a + n2 * b + n3 * c = 3 * (M * (a * b * c)) := by grind
 
 /-- The linear operator of the certificate equation. -/
 def Lop {R : Type*} [CommRing R] [Algebra ℤ R] (Da Db : Derivation ℤ R R) (u v G H : R) : R :=
@@ -579,9 +522,6 @@ lemma gam_piece {R : Type*} [CommRing R] [Algebra ℤ R] (Da Db : Derivation ℤ
 def c5r_U {R : Type*} [CommRing R] (u v : R) : R :=
   1 - v + 4 * u - 24 * u * v - 5264 * u ^ 2 * v
 
-def c5r_V {R : Type*} [CommRing R] (u v : R) : R :=
-  1 + 4 * u
-
 def c5r_n {R : Type*} [CommRing R] (u v : R) : R :=
   -896 * v + 817152 * u ^ 2 * v + 3211264 * u ^ 3 * v
 
@@ -599,12 +539,6 @@ def c5r_dUa {R : Type*} [CommRing R] (u v : R) : R :=
 
 def c5r_dUb {R : Type*} [CommRing R] (u v : R) : R :=
   -v - 4 * u + 5264 * u ^ 2 * v
-
-def c5r_dVa {R : Type*} [CommRing R] (u v : R) : R :=
-  0
-
-def c5r_dVb {R : Type*} [CommRing R] (u v : R) : R :=
-  -4 * u
 
 def c5r_t1 {R : Type*} [CommRing R] (u v : R) : R :=
   -896 * v + 2688 * v ^ 2 + 39424 * u * v ^ 2 + 817152 * u ^ 2 * v + 4315136 * u ^ 2 * v ^ 2 + 3211264 * u ^ 3 * v + 32571392 * u ^ 2 * v ^ 3 + 92725248 * u ^ 3 * v ^ 2 - 112394240 * u ^ 3 * v ^ 3 - 16427909120 * u ^ 4 * v ^ 2 - 43102502912 * u ^ 4 * v ^ 3 - 82979061760 * u ^ 5 * v ^ 2 - 230183403520 * u ^ 4 * v ^ 4 - 881736024064 * u ^ 5 * v ^ 3 + 76065544339456 * u ^ 6 * v ^ 3 + 209927264010240 * u ^ 6 * v ^ 4 + 416355740286976 * u ^ 7 * v ^ 3 + 824977318215680 * u ^ 7 * v ^ 4
@@ -642,22 +576,10 @@ lemma c5r_hUb {R : Type*} [CommRing R] [Algebra ℤ R] (Db : Derivation ℤ R R)
   (simp only [map_add, map_sub, map_neg, Derivation.leibniz, Derivation.leibniz_pow, hu, hv, der_ofNat,
     Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul, smul_zero, mul_zero, add_zero, zero_add, sub_zero, neg_zero]) <;> ring
 
-lemma c5r_hVa {R : Type*} [CommRing R] [Algebra ℤ R] (Da : Derivation ℤ R R) (u v : R)
-    (hu : Da u = 0) (hv : Da v = -v) : Da (c5r_V u v) = c5r_dVa u v := by
-  unfold c5r_V c5r_dVa
-  (simp only [map_add, map_sub, map_neg, Derivation.leibniz, Derivation.leibniz_pow, hu, hv, der_ofNat,
-    Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul, smul_zero, mul_zero, add_zero, zero_add, sub_zero, neg_zero]) <;> ring
-
-lemma c5r_hVb {R : Type*} [CommRing R] [Algebra ℤ R] (Db : Derivation ℤ R R) (u v : R)
-    (hu : Db u = -u) (hv : Db v = v) : Db (c5r_V u v) = c5r_dVb u v := by
-  unfold c5r_V c5r_dVb
-  (simp only [map_add, map_sub, map_neg, Derivation.leibniz, Derivation.leibniz_pow, hu, hv, der_ofNat,
-    Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul, smul_zero, mul_zero, add_zero, zero_add, sub_zero, neg_zero]) <;> ring
-
 lemma c5r_poly {R : Type*} [CommRing R] (u v : R) :
-    c5r_U u v * c5r_V u v * c5r_t1 u v + c5r_V u v * c5r_t2 u v + c5r_U u v * c5r_t3 u v =
+    c5r_U u v * gam_V u v * c5r_t1 u v + gam_V u v * c5r_t2 u v + c5r_U u v * c5r_t3 u v =
       c5r_U u v ^ 2 * c5r_beta u v := by
-  unfold c5r_U c5r_V c5r_t1 c5r_t2 c5r_t3 c5r_beta
+  unfold c5r_U gam_V c5r_t1 c5r_t2 c5r_t3 c5r_beta
   ring
 
 lemma c5r_ht1 {R : Type*} [CommRing R] (u v : R) :
@@ -671,17 +593,17 @@ lemma c5r_ht2 {R : Type*} [CommRing R] (u v : R) :
   ring
 
 lemma c5r_ht3 {R : Type*} [CommRing R] (u v : R) :
-    c5r_t3 u v = -(coefB u v * c5r_n u v * c5r_dVa u v + coefD u v * c5r_m u v * c5r_dVb u v) := by
-  unfold c5r_t3 c5r_n c5r_m c5r_dVa c5r_dVb coefB coefD
+    c5r_t3 u v = -(coefB u v * c5r_n u v * gam_dVa u v + coefD u v * c5r_m u v * gam_dVb u v) := by
+  unfold c5r_t3 c5r_n c5r_m gam_dVa gam_dVb coefB coefD
   ring
 
 lemma c5r_piece {R : Type*} [CommRing R] [Algebra ℤ R] (Da Db : Derivation ℤ R R) (u v W Z : R)
     (hau : Da u = 0) (hav : Da v = -v) (hbu : Db u = -u) (hbv : Db v = v)
-    (hW : c5r_U u v * W = 1) (hZ : c5r_V u v * Z = 1) :
+    (hW : c5r_U u v * W = 1) (hZ : gam_V u v * Z = 1) :
     Lop Da Db u v (c5r_n u v * W * Z) (c5r_m u v * W * Z) = c5r_beta u v * Z ^ 2 :=
   piece_gen Da Db u v _ _ _ _ _ _ _ _ _ _ W Z _ _ _ _
     (c5r_hn Da u v hau hav) (c5r_hm Db u v hbu hbv) (c5r_hUa Da u v hau hav) (c5r_hUb Db u v hbu hbv)
-    (c5r_hVa Da u v hau hav) (c5r_hVb Db u v hbu hbv) hW hZ (c5r_poly u v) (c5r_ht1 u v)
+    (gam_hVa Da u v hau hav) (gam_hVb Db u v hbu hbv) hW hZ (c5r_poly u v) (c5r_ht1 u v)
     (c5r_ht2 u v) (c5r_ht3 u v)
 
 -- The piece C5w.
@@ -712,9 +634,6 @@ def c5w_dUb {R : Type*} [CommRing R] (u v : R) : R :=
 
 def c5w_dVa {R : Type*} [CommRing R] (u v : R) : R :=
   320 * u * v - 51200 * u ^ 2 * v ^ 2
-
-def c5w_dVb {R : Type*} [CommRing R] (u v : R) : R :=
-  0
 
 def c5w_t1 {R : Type*} [CommRing R] (u v : R) : R :=
   343 + 76832 * v - 1053696 * v ^ 2 - 208544 * u * v + 82489344 * u * v ^ 2 + 5130496 * u ^ 2 * v - 977829888 * u * v ^ 3 + 3782417408 * u ^ 2 * v ^ 2 - 46218117120 * u ^ 2 * v ^ 3 + 21174071296 * u ^ 3 * v ^ 2 + 458568499200 * u ^ 2 * v ^ 4 + 4387005693952 * u ^ 3 * v ^ 3 - 34798695350272 * u ^ 3 * v ^ 4 - 13850406420480 * u ^ 4 * v ^ 3 - 26758820659200 * u ^ 3 * v ^ 5 - 4284214148071424 * u ^ 4 * v ^ 4 + 20854665683927040 * u ^ 4 * v ^ 5 - 33555760667426816 * u ^ 5 * v ^ 4 - 7181722189824000 * u ^ 4 * v ^ 6 + 1085918046788255744 * u ^ 5 * v ^ 5 - 1672346877925785600 * u ^ 5 * v ^ 6 + 26666734953384902656 * u ^ 6 * v ^ 5 + 707123415613440000 * u ^ 5 * v ^ 7 - 106809386168987156480 * u ^ 6 * v ^ 6 - 405818970034143232000 * u ^ 6 * v ^ 7 - 4762263753345818689536 * u ^ 7 * v ^ 6 - 8514209054659602022400 * u ^ 7 * v ^ 7 + 48384212589934018560000 * u ^ 7 * v ^ 8 - 203194149165054348492800 * u ^ 8 * v ^ 7 + 3898058747444071497728000 * u ^ 8 * v ^ 8 + 112874994890328370472550400 * u ^ 9 * v ^ 8 - 314358333086124893798400000 * u ^ 9 * v ^ 9 - 7136402505298459112767488000 * u ^ 10 * v ^ 9
@@ -759,8 +678,8 @@ lemma c5w_hVa {R : Type*} [CommRing R] [Algebra ℤ R] (Da : Derivation ℤ R R)
     Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul, smul_zero, mul_zero, add_zero, zero_add, sub_zero, neg_zero]) <;> ring
 
 lemma c5w_hVb {R : Type*} [CommRing R] [Algebra ℤ R] (Db : Derivation ℤ R R) (u v : R)
-    (hu : Db u = -u) (hv : Db v = v) : Db (c5w_V u v) = c5w_dVb u v := by
-  unfold c5w_V c5w_dVb
+    (hu : Db u = -u) (hv : Db v = v) : Db (c5w_V u v) = gam_dVa u v := by
+  unfold c5w_V gam_dVa
   (simp only [map_add, map_sub, map_neg, Derivation.leibniz, Derivation.leibniz_pow, hu, hv, der_ofNat,
     Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul, smul_zero, mul_zero, add_zero, zero_add, sub_zero, neg_zero]) <;> ring
 
@@ -781,8 +700,8 @@ lemma c5w_ht2 {R : Type*} [CommRing R] (u v : R) :
   ring
 
 lemma c5w_ht3 {R : Type*} [CommRing R] (u v : R) :
-    c5w_t3 u v = -(coefB u v * c5w_n u v * c5w_dVa u v + coefD u v * c5w_m u v * c5w_dVb u v) := by
-  unfold c5w_t3 c5w_n c5w_m c5w_dVa c5w_dVb coefB coefD
+    c5w_t3 u v = -(coefB u v * c5w_n u v * c5w_dVa u v + coefD u v * c5w_m u v * gam_dVa u v) := by
+  unfold c5w_t3 c5w_n c5w_m c5w_dVa gam_dVa coefB coefD
   ring
 
 lemma c5w_piece {R : Type*} [CommRing R] [Algebra ℤ R] (Da Db : Derivation ℤ R R) (u v W Z : R)
@@ -932,9 +851,7 @@ theorem cert {R : Type*} [CommRing R] [Algebra ℤ R] (Da Db : Derivation ℤ R 
   have h4g : gam_V u v * Z4 = 1 := by
     unfold gam_V
     linear_combination h4
-  have h4r : c5r_V u v * Z4 = 1 := by
-    unfold c5r_V
-    linear_combination h4
+  have h4r : gam_V u v * Z4 = 1 := by grind
   unfold certG certH
   rw [Lop_add, Lop_add, Lop_add, reg_piece Da Db u v _ _ hau hav hbu hbv hq1 hq2,
     gam_piece Da Db u v WG Z4 hau hav hbu hbv hG h4g, c5r_piece Da Db u v W5 Z4 hau hav hbu hbv h5 h4r,
@@ -1091,7 +1008,7 @@ lemma coeff_X_mul_pderiv (i : Fin 2) (d : Fin 2 →₀ ℕ) (f : MvPowerSeries (
       · subst hj
         simp
         omega
-      · simp [Finsupp.single_eq_of_ne hj]
+      · grind
     rw [h1]
     simp
 
@@ -1182,13 +1099,8 @@ lemma pde_a : Da ((1 - 160 * (X 0 * X 1)) * (1 + 128 * (X 0 * X 1)) * xi) =
     · simp only [coeff_u_mul_succ, coeff_v_mul_succ, coeff_xi]
       have hr := X8_rec3 k
       by_cases hkm : k ≤ m
-      · have e3 : m + 1 + 1 - (k + 1 + 1) = m - k := by omega
-        have e4 : m + 1 - (k + 1) = m - k := by omega
-        rw [if_pos (by omega), if_pos (by omega), if_pos hkm, e3, e4]
-        push_cast
-        linear_combination (-(T (m - k) 14 81)) * hr
-      · rw [if_neg (by omega), if_neg (by omega), if_neg hkm]
-        ring
+      · grind
+      · grind
 
 /-- From the recurrence of Y_k = T_k(14,81): theta_b (q2 xi) = (14 u + 128 u^2) xi. -/
 lemma pde_b : Db ((1 - 28 * X 0 - 128 * X 0 ^ 2) * xi) = (14 * X 0 + 128 * X 0 ^ 2) * xi := by
@@ -1236,8 +1148,7 @@ lemma pde_b : Db ((1 - 28 * X 0 - 128 * X 0 ^ 2) * xi) = (14 * X 0 + 128 * X 0 ^
           rw [if_pos (by omega), if_neg (by omega), if_neg (by omega)]
           push_cast
           ring
-        · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-          ring
+        · grind
 
 /-- Integration by parts in a: the coefficient of v^(n+1) vanishes. -/
 lemma ibp_a (G : MvPowerSeries (Fin 2) ℤ) (n m : ℕ) :
@@ -1274,7 +1185,7 @@ section
 
 open OMA.S_oeis_a336982 MvPowerSeries
 
-lemma exists_inv_of_const (U : MvPowerSeries (Fin 2) ℤ) (h : constantCoeff U = 1) :
+lemma exists_inv_of_const (U : MvPowerSeries (Fin 2) ℤ) (h : constantCoeff U = 1 := by simp) :
     ∃ W : MvPowerSeries (Fin 2) ℤ, U * W = 1 := by
   have hu : IsUnit U := isUnit_iff_constantCoeff.mpr (by rw [h]; exact isUnit_one)
   exact hu.exists_right_inv
@@ -1325,8 +1236,7 @@ lemma rec_core (G H : MvPowerSeries (Fin 2) ℤ)
         (1 - 160 * (X 0 * X 1)) * (1 + 128 * (X 0 * X 1)) * (C (n : ℤ) * G + Da G)) +
       X 1 * ((1 - 14 * X 0) * H + (1 - 28 * X 0 - 128 * X 0 ^ 2) * (Db H + C (n : ℤ) * H)) +
       C (12544 * (n : ℤ)) * (X 0 * (X 0 * (X 1 * Eof G H))) +
-      C (414720 * (n : ℤ) + 105216) * (X 0 * X 1)) * xi) := by
-    rw [key]
+      C (414720 * (n : ℤ) + 105216) * (X 0 * X 1)) * xi) := by grind
   rw [add_mul, add_mul, add_mul, map_add (coeff (idx (2 * n + 1) (n + 1))),
     map_add (coeff (idx (2 * n + 1) (n + 1))), map_add (coeff (idx (2 * n + 1) (n + 1)))] at h
   have t1 : coeff (idx (2 * n + 1) (n + 1)) (C (2 * (n : ℤ) + 1) * Eof G H * xi) =
@@ -1459,10 +1369,10 @@ lemma series_aux (G H : MvPowerSeries (Fin 2) ℤ)
 
 /-- 2^(3n+10) a(n+1) is an integer: all odd primes are absent from the denominator. -/
 theorem pow_two_mul_a (n : ℕ) : ∃ z : ℤ, (256 : ℚ) * 8 ^ n * (4 * a (n + 1)) = z := by
-  obtain ⟨Z160, h160⟩ := exists_inv_of_const (1 - 160 * (X 0 * X 1)) (by simp)
-  obtain ⟨Z128, h128⟩ := exists_inv_of_const (1 + 128 * (X 0 * X 1)) (by simp)
-  obtain ⟨Z32, h32⟩ := exists_inv_of_const (1 - 32 * X 0) (by simp)
-  obtain ⟨Z4, h4⟩ := exists_inv_of_const (1 + 4 * X 0) (by simp)
+  obtain ⟨Z160, h160⟩ := exists_inv_of_const (1 - 160 * (X 0 * X 1))
+  obtain ⟨Z128, h128⟩ := exists_inv_of_const (1 + 128 * (X 0 * X 1))
+  obtain ⟨Z32, h32⟩ := exists_inv_of_const (1 - 32 * X 0)
+  obtain ⟨Z4, h4⟩ := exists_inv_of_const (1 + 4 * X 0)
   obtain ⟨WG, hG⟩ := exists_inv_of_const (gam_U (X 0) (X 1)) (by simp [gam_U])
   obtain ⟨W5, h5⟩ := exists_inv_of_const (c5r_U (X 0) (X 1)) (by simp [c5r_U])
   obtain ⟨WN, hN⟩ := exists_inv_of_const (c5w_U (X 0) (X 1)) (by simp [c5w_U])
@@ -1517,7 +1427,7 @@ lemma two_adic (n : ℕ) : ∃ c d : ℤ, Odd c ∧ Odd d ∧
       have ho : Odd (d * (540 * ((n : ℤ) + 1) + 137) * x * y) :=
         ((hd.mul ⟨270 * (n : ℤ) + 338, by ring⟩).mul hx).mul hy
       exact he.add_odd ho
-    · exact Odd.mul ⟨(n : ℤ) + 1, by ring⟩ hd
+    · grind
     · push_cast at hrec ⊢
       linear_combination (d : ℚ) * hrec + (1568 * ((n : ℚ) + 1)) * h +
         (392 * ((n : ℚ) + 1) * (c : ℚ)) * hE
@@ -1532,12 +1442,9 @@ theorem main_all : ∀ n : ℕ, 1 < n → ∃ z : ℤ, a n = z ∧ (Odd z ↔ �
   have hs := s_pos m hm
   obtain ⟨e, he⟩ : ∃ e, (Nat.digits 2 m).sum = e + 1 := ⟨(Nat.digits 2 m).sum - 1, by omega⟩
   rw [he] at h
-  have h1 : (d : ℚ) * a (m + 1) = 2 ^ (2 * e) * (c : ℚ) := by
-    linear_combination (1 / 4 : ℚ) * h
+  have h1 : (d : ℚ) * a (m + 1) = 2 ^ (2 * e) * (c : ℚ) := by grind
   have hZ : d * z = 1024 * 8 ^ m * 2 ^ (2 * e) * c := by
-    have hq : ((d * z : ℤ) : ℚ) = ((1024 * 8 ^ m * 2 ^ (2 * e) * c : ℤ) : ℚ) := by
-      push_cast
-      linear_combination (-(d : ℚ)) * hz + (1024 * 8 ^ m) * h1
+    have hq : ((d * z : ℤ) : ℚ) = ((1024 * 8 ^ m * 2 ^ (2 * e) * c : ℤ) : ℚ) := by grind
     exact_mod_cast hq
   obtain ⟨t, ht⟩ := hd
   have hcop2 : IsCoprime d (2 : ℤ) := ⟨1, -t, by rw [ht]; ring⟩
@@ -1551,13 +1458,9 @@ theorem main_all : ∀ n : ℕ, 1 < n → ∃ z : ℤ, a n = z ∧ (Odd z ↔ �
     rw [hpow]
     exact hcop2.pow_right
   obtain ⟨c1, hc1⟩ : d ∣ c := hcop.dvd_of_dvd_mul_left ⟨z, by linear_combination (-1 : ℤ) * hZ⟩
-  have hc1odd : Odd c1 := by
-    rw [hc1] at hc
-    exact (Int.odd_mul.mp hc).2
+  have hc1odd : Odd c1 := by grind
   have hd0 : (d : ℚ) ≠ 0 := by
-    have : d ≠ 0 := by
-      rw [ht]
-      omega
+    have : d ≠ 0 := by grind
     exact_mod_cast this
   have ha : a (m + 1) = ((2 ^ (2 * e) * c1 : ℤ) : ℚ) := by
     apply mul_left_cancel₀ hd0
@@ -1568,16 +1471,8 @@ theorem main_all : ∀ n : ℕ, 1 < n → ∃ z : ℤ, a n = z ∧ (Odd z ↔ �
   rw [show (∃ k : ℕ, m + 1 = 2 ^ k + 1) ↔ (∃ k : ℕ, m = 2 ^ k) from
     ⟨fun ⟨k, hk⟩ => ⟨k, by omega⟩, fun ⟨k, hk⟩ => ⟨k, by omega⟩⟩, ← s_one_iff m, he]
   constructor
-  · intro hodd
-    rcases e with _ | e
-    · rfl
-    · exfalso
-      have hev : Even ((2 : ℤ) ^ (2 * (e + 1)) * c1) := ⟨2 ^ (2 * e + 1) * c1, by ring⟩
-      exact (Int.not_even_iff_odd.mpr hodd) hev
-  · intro h1e
-    have he0 : e = 0 := by omega
-    subst he0
-    simpa using hc1odd
+  · grind
+  · grind
 
 end
 
@@ -1588,9 +1483,7 @@ theorem _root_.OMA.anc_solution : type_of% @OMA.S_oeis_a336982.main :=
 
 end X2A336982
 
-
 -- Step oeis-a336982.R1.H1: hypothesis H1 of reduction oeis-a336982.R1
--- Credit: @ryoiwata
 -- H1 := ∀ m : ℕ, 0 < m →   let D : ℤ := 2*((m:ℤ)+1)*(m+1).centralBinom   let N : ℤ := ∑ k ∈ Finset.range (m+1), 3136^(m-k)*((540*(k:ℤ)+137) * k.centralBinom * T k 2 81 * T k 14 81)   padicValInt 7 D ≤ padicValInt 7 N
 
 theorem OMA.solution : OMA.R_oeis_a336982_R1.H1 := by
@@ -1627,8 +1520,7 @@ theorem OMA.solution : OMA.R_oeis_a336982_R1.H1 := by
     obtain ⟨z, hz, -⟩ := OMA.anc_solution (m+1) (by omega)
     have hDq : (D : ℚ) ≠ 0 := by exact_mod_cast hD
     have hNz : N = z * D := by
-      have hq : (N : ℚ) = (z : ℚ) * (D : ℚ) := by
-        rw [← hz, ratio]; field_simp
+      have hq : (N : ℚ) = (z : ℚ) * (D : ℚ) := by grind
       exact_mod_cast hq
     have hN : N ≠ 0 := by
       intro h0
