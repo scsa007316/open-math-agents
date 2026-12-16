@@ -21,6 +21,4 @@ theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_variants_sum_R3_H1_R1_H2_R1_H3
   have hQ : Nat.card (G ⧸ N) = N.index := (Subgroup.index_eq_card (H := N)).symm
   have hlt2' : Nat.card (G ⧸ N) < Nat.card G := by rw [hQ]; exact hlt2
   have hodd2' : Odd (Nat.card (G ⧸ N)) := by rw [hQ]; exact hodd2
-  have hsN : Group.IsSolvable N := hmin (FiniteGrp.of N) hlt1 hodd1
-  have hsQ : Group.IsSolvable (G ⧸ N) := hmin (FiniteGrp.of (G ⧸ N)) hlt2' hodd2'
-  exact hns ((Group.isSolvable_iff_subgroup_quotient N).mpr ⟨hsN, hsQ⟩)
+  exact hns ((Group.isSolvable_iff_subgroup_quotient N).mpr ⟨hmin (FiniteGrp.of N) hlt1 hodd1, hmin (FiniteGrp.of (G ⧸ N)) hlt2' hodd2'⟩)

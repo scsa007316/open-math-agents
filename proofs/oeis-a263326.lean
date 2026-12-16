@@ -10,6 +10,5 @@ set_option maxRecDepth 8192 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a263326.main) := by
   intro h
   have collision : shiftedDivisorSum 31 1 5 = shiftedDivisorSum 31 1 1829 := by decide +kernel
-  have injective := (h 31 1 (by decide) (by decide)).1
-  exact (by decide : (5 : ℕ) ≠ 1829) (injective (by decide : 5 ∈ Set.Ioi (0 : ℕ))
+  exact (by decide : (5 : ℕ) ≠ 1829) ((h 31 1 (by decide) (by decide)).1 (by decide : 5 ∈ Set.Ioi (0 : ℕ))
     (by decide : 1829 ∈ Set.Ioi (0 : ℕ)) (congrArg Int.fract collision))

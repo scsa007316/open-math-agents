@@ -22,14 +22,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2512_23478.main := by
       · exact ⟨hnotPQ, hnotQP⟩
       · exact ⟨hnotQP, hnotPQ⟩
       · exact (hRU rfl).elim)).1
-    have hdisjoint : Disjoint P Q := (Finset.supIndep_pair hne).mp hindependent
-    exact hα (Submodule.disjoint_def.mp hdisjoint α hP.2 hQ.2)
+    exact hα (Submodule.disjoint_def.mp ((Finset.supIndep_pair hne).mp hindependent) α hP.2 hQ.2)
   have hfinite : selected.Finite := S.finite_toSet.subset (fun _ hP => hP.1)
   obtain ⟨P, hminimal⟩ := hfinite.exists_minimal (show selected.Nonempty from hcover)
-  have hleast : IsLeast selected P := by
-    refine ⟨hminimal.1, ?_⟩
-    intro Q hQ
-    rcases hchain.total hminimal.1 hQ with hPQ | hQP
-    · exact hPQ
-    · exact hminimal.2 hQ hQP
+  have hleast : IsLeast selected P :=
+    ⟨hminimal.1, fun Q hQ => (hchain.total hminimal.1 hQ).elim id (hminimal.2 hQ)⟩
   exact ⟨hchain, P, hleast, fun Q hQ => hQ.unique hleast⟩

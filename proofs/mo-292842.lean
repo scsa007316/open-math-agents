@@ -11,10 +11,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_292842.main := by
     rw [mem_centralizer_iff]
     intro s hs
     have hsM := hSM hs
-    have hcommL : (u * s * u⁻¹) * s⁻¹ ∈ L := mul_mem ((hKL s).mp (hK.2 hsM)) (inv_mem (hML hsM))
     have hcommN : (u * s * u⁻¹) * s⁻¹ ∈ N := by
       simpa only [mul_assoc] using mul_mem hu (hn s (hP₀ (hM₀ hsM)) _ (inv_mem hu))
-    have he := disjoint_def.mp (hcomp L hL).2.1 hcommL hcommN
+    have he := disjoint_def.mp (hcomp L hL).2.1 (mul_mem ((hKL s).mp (hK.2 hsM)) (inv_mem (hML hsM))) hcommN
     calc
       s * u = (((u * s * u⁻¹) * s⁻¹)⁻¹ * u) * s := by group
       _ = u * s := by simp [he]

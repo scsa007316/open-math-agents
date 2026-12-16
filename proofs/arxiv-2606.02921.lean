@@ -13,7 +13,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2606_02921.main := by
     intro x hx
     -- Adjoining a vector of the orthogonal complement preserves isotropy.
     let L := Submodule.span ℂ ({x} : Set V)
-    have hxL : x ∈ L := Submodule.subset_span (Set.mem_singleton x)
     have hL : L ≤ B.orthogonal S :=
       Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hx)
     have hLL : L ≤ B.orthogonal L := by
@@ -25,10 +24,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2606_02921.main := by
     have flip_le {P Q : Submodule ℂ V} (h : P ≤ B.orthogonal Q) :
         Q ≤ B.orthogonal P :=
       (B.le_orthogonal_orthogonal hAlt.isRefl).trans (B.orthogonal_le h)
-    have hTS : S ⊔ L ≤ B.orthogonal S := sup_le hIso hL
-    have hTL : S ⊔ L ≤ B.orthogonal L := sup_le (flip_le hL) hLL
-    have hT : S ⊔ L ≤ B.orthogonal (S ⊔ L) := sup_le (flip_le hTS) (flip_le hTL)
-    have hLS : L ≤ S := le_sup_right.trans (hMax hT le_sup_left)
-    exact hLS hxL
+    exact (le_sup_right.trans (hMax (sup_le (flip_le (sup_le hIso hL)) (flip_le (sup_le (flip_le hL) hLL))) le_sup_left)) (Submodule.subset_span (Set.mem_singleton x))
   · rintro ⟨S, hSK, hS⟩
     exact (B.orthogonal_le hSK).trans (hS.ge.trans hSK)

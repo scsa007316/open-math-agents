@@ -21,10 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_476604.main := by
   have hmem : f (spike n, n) ∈ V := by simpa [f, spike] using hn
   obtain ⟨⟨u,i⟩, he⟩ := (H ⟨(spike n,n), hmem⟩).2
   change (u, u i) = (zeroSeq, true) at he
-  have hu := congrArg Prod.fst he
-  have hi := congrArg Prod.snd he
-  change u = zeroSeq at hu
-  change u i = true at hi
+  obtain ⟨hu, hi⟩ := Prod.mk.inj he
   simp [hu, zeroSeq] at hi
 
 

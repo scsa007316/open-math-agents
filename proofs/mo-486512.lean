@@ -10,12 +10,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_486512.main := by
     ring
   · intro m x y hsq h hc p hp hpm
     rw [one_mul] at h
-    have hs : IsSquare (-1 : ZMod m) := ZMod.isSquare_neg_one_of_eq_sq_add_sq_of_coprime h hc
-    have hm0 : m ≠ 0 := hsq.ne_zero
-    have hmem : p ∈ m.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hpm, hm0⟩
-    have h3 := Nat.mod_four_ne_three_of_mem_primeFactors_of_isSquare_neg_one hmem hs
+    have hmem : p ∈ m.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hpm, hsq.ne_zero⟩
     have : Fact p.Prime := ⟨hp⟩
-    obtain ⟨a, b, hab⟩ := Nat.Prime.sq_add_sq h3
+    obtain ⟨a, b, hab⟩ := Nat.Prime.sq_add_sq (Nat.mod_four_ne_three_of_mem_primeFactors_of_isSquare_neg_one hmem (ZMod.isSquare_neg_one_of_eq_sq_add_sq_of_coprime h hc))
     exact ⟨a, b, by rw [one_mul]; exact hab.symm⟩
   · exact (Nat.prime_five).squarefree
   · have h6 : (6 : ℕ) = 2 * 3 := by norm_num

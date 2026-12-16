@@ -29,15 +29,9 @@ private theorem proof_main : OMA.R_mo_373497_R1.H1 := by
     rw [Nat.coprime_comm, hp_prime.coprime_iff_not_dvd]
     intro hpm
     have hpn : p ∣ n := by rw [hn_eq]; exact dvd_pow_self p (by omega)
-    have hp1 : p ∣ 1 := by
-      have h1 : p ∣ a * m := dvd_mul_of_dvd_right hpm a
-      have h2 : p ∣ a * m + 1 := hpn
-      exact (Nat.dvd_add_right h1).mp h2
-    exact hp_prime.not_dvd_one hp1
-  have hcop_pow : Nat.Coprime m (p ^ (e - 1)) := hcop.pow_right (e - 1)
-  have hm_dvd : m ∣ p - 1 := hcop_pow.dvd_of_dvd_mul_left hdvd
+    exact hp_prime.not_dvd_one ((Nat.dvd_add_right (dvd_mul_of_dvd_right hpm a)).mp hpn)
   have hp_sub_pos : 0 < p - 1 := by have := hp_prime.two_le; omega
-  have hm_le : m ≤ p - 1 := Nat.le_of_dvd hp_sub_pos hm_dvd
+  have hm_le : m ≤ p - 1 := Nat.le_of_dvd hp_sub_pos ((hcop.pow_right (e - 1)).dvd_of_dvd_mul_left hdvd)
   have hge_sq : (m + 1) ^ 2 ≤ p ^ e := by
     calc (m + 1) ^ 2 ≤ p ^ 2 := Nat.pow_le_pow_left (by omega) 2
       _ ≤ p ^ e := Nat.pow_le_pow_right hp_prime.pos he_ge2

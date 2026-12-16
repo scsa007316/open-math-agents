@@ -12,8 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_486335.main := by
               holds_or := fun p q => by simp, holds_not := fun p => by simp },
       (true, false), rfl, ?_, ?_⟩
     · intro h
-      have h1 : ((true, true) : Bool × Bool) = (true, false) := congrArg Prod.fst h
-      exact absurd h1 (by decide)
+      exact absurd (congrArg Prod.fst h) (by decide)
     · refine ⟨fun p => if hp : (p.1 : (Bool × Bool) × (Bool × Bool)) = ((true, true), (true, false))
           then ⟨false, ?_⟩ else ⟨true, ?_⟩, ?_, ?_⟩
       · show ((p.1 : (Bool × Bool) × (Bool × Bool)).1).1 = true

@@ -7,10 +7,8 @@ theorem OMA.solution : OMA.R_PartitionParity_bellaiche_nicolas_even_R3.H2 := by
   have h1 : (fun X : ℝ => Real.log (Real.log X)) =O[atTop] fun X : ℝ => Real.log X := by
     refine IsBigO.of_bound 1 ?_
     filter_upwards [Real.tendsto_log_atTop.eventually_ge_atTop 1] with X hX
-    have a : 0 ≤ Real.log (Real.log X) := Real.log_nonneg hX
-    have b : Real.log (Real.log X) ≤ Real.log X := Real.log_le_self (by linarith)
-    rw [Real.norm_of_nonneg a, Real.norm_of_nonneg (by linarith : 0 ≤ Real.log X), one_mul]
-    exact b
+    rw [Real.norm_of_nonneg (Real.log_nonneg hX), Real.norm_of_nonneg (by linarith : 0 ≤ Real.log X), one_mul]
+    exact Real.log_le_self (by linarith)
   have h2 : (fun X : ℝ => Real.log (Real.log X)) =O[atTop] fun X : ℝ => X ^ (1 / 8 : ℝ) :=
     h1.trans (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 8)).isBigO
   refine ((isBigO_refl (fun X : ℝ => Real.sqrt X) atTop).mul h2).trans ?_
