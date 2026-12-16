@@ -51,13 +51,10 @@ theorem stp (c p a b a' b' : ℕ) (hc : c.Prime) (hp : p.Prime) (hne : c ≠ p)
         simp only [pow_zero, one_mul] at hd
         rcases hd with hd | hd <;> exact hne (prime_dvd_pow_eq hl hp hd)
     · have hlp : l = p := by
-        rcases hd with hd | hd
-        · rcases (Nat.Prime.dvd_mul hl).mp hd with h | h
+        rcases hd with hd | hd <;> (
+          rcases (Nat.Prime.dvd_mul hl).mp hd with h | h
           · exact absurd (prime_dvd_pow_eq hl hc h) hlc
-          · exact prime_dvd_pow_eq hl hp h
-        · rcases (Nat.Prime.dvd_mul hl).mp hd with h | h
-          · exact absurd (prime_dvd_pow_eq hl hc h) hlc
-          · exact prime_dvd_pow_eq hl hp h
+          · exact prime_dvd_pow_eq hl hp h)
       subst hlp
       simp only [if_neg hlc, if_true, zero_add]
       rcases hb with h | h | ⟨h1, h2⟩
@@ -97,13 +94,8 @@ theorem OMA.solution : OMA.R_oeis_a379442_R1_H1_R2.H2 := by
   by_cases hne : c = p
   · subst hne
     exact Relation.ReflTransGen.single (self_sq c hc)
-  · have s1 : Edge (c ^ 1 * p ^ 0) (c ^ 2 * p ^ 1) := stp c p 1 0 2 1 hc hp hne (by omega) (by omega) (by omega)
-    have s2 : Edge (c ^ 2 * p ^ 1) (c ^ 1 * p ^ 2) := stp c p 2 1 1 2 hc hp hne (by omega) (by omega) (by omega)
-    have s3 : Edge (c ^ 1 * p ^ 2) (c ^ 0 * p ^ 3) := stp c p 1 2 0 3 hc hp hne (by omega) (by omega) (by omega)
-    have s4 : Edge (c ^ 0 * p ^ 3) (c ^ 0 * p ^ 2) := stp c p 0 3 0 2 hc hp hne (by omega) (by omega) (by omega)
-    have h : Relation.ReflTransGen Edge (c ^ 1 * p ^ 0) (c ^ 0 * p ^ 2) :=
-      (((Relation.ReflTransGen.refl.tail s1).tail s2).tail s3).tail s4
+  · have h : Relation.ReflTransGen Edge (c ^ 1 * p ^ 0) (c ^ 0 * p ^ 2) :=
+      .tail (.tail (.tail (.single (stp c p 1 0 2 1 hc hp hne (by omega) (by omega) (by omega))) (stp c p 2 1 1 2 hc hp hne (by omega) (by omega) (by omega))) (stp c p 1 2 0 3 hc hp hne (by omega) (by omega) (by omega))) (stp c p 0 3 0 2 hc hp hne (by omega) (by omega) (by omega))
     have e1 : c ^ 1 * p ^ 0 = c := by simp
     have e2 : c ^ 0 * p ^ 2 = p ^ 2 := by simp
-    rw [e1, e2] at h
-    exact h
+    rwa [e1, e2] at h

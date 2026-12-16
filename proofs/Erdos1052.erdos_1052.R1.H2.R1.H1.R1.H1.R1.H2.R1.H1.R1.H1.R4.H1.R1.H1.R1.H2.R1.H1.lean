@@ -1,6 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R4_H1_R1_H1_R1_H2_R1
 import Mathlib
-
+set_option maxHeartbeats 3000000 in
+section
+set_option maxRecDepth 15000 in
+section
 
 /-! A partial-factorization primality certificate for the repeated-11 branch. -/
 
@@ -59,16 +62,12 @@ theorem prime_of_large_factor {n F : ℕ} (hn : 2 ≤ n) (hF : F ∣ n-1)
       simp only [map_sub, map_pow, map_one, he, sub_self]
     let o := orderOf (f a)
     have hoD : o ∣ n-1 := orderOf_dvd_iff_pow_eq_one.mpr hOne'
-    have hoN : ¬ o ∣ (n-1)/q := fun hd =>
-      hNotOne (orderOf_dvd_iff_pow_eq_one.mp hd)
-    have hoP : o ∣ p-1 := orderOf_dvd_iff_pow_eq_one.mpr (ZMod.pow_card_sub_one_eq_one hNe)
     have hoNZ : o ≠ 0 := fun hZero => hm (by simpa [hZero] using hoD)
-    have hEq := full_multiplicity_of_order hm hq hoD hoN
-    have hPV := (Nat.factorization_le_iff_dvd hoNZ hp0).mpr hoP
+    have hEq := full_multiplicity_of_order hm hq hoD fun hd =>
+      hNotOne (orderOf_dvd_iff_pow_eq_one.mp hd)
     change F.factorization q ≤ (p-1).factorization q
-    exact (hFV q).trans (hEq ▸ hPV q)
-  have hSize := (Nat.le_of_dvd (Nat.pos_of_ne_zero hp0) hFD).trans (Nat.sub_le p 1)
-  exact (Nat.not_lt_of_ge ((Nat.pow_le_pow_left hSize 2).trans hSq)) hBig
+    exact (hFV q).trans (hEq ▸ (Nat.factorization_le_iff_dvd hoNZ hp0).mpr (orderOf_dvd_iff_pow_eq_one.mpr (ZMod.pow_card_sub_one_eq_one hNe)) q)
+  exact (Nat.not_lt_of_ge ((Nat.pow_le_pow_left ((Nat.le_of_dvd (Nat.pos_of_ne_zero hp0) hFD).trans (Nat.sub_le p 1)) 2).trans hSq)) hBig
 
 /-- List form of a partial certificate, with one base for all certified factors. -/
 theorem prime_from_partial_factor_list {n : ℕ} (a : ZMod n) (fac : List (ℕ × ℕ))
@@ -88,13 +87,11 @@ theorem prime_from_partial_factor_list {n : ℕ} (a : ZMod n) (fac : List (ℕ �
 /-- Witness unit test expressed through an ordinary integer residue. -/
 theorem unit_of_coprime_residue {n a k r : ℕ}
     (hCast : (a : ZMod n)^k = (r : ZMod n))
-    (hr : 0 < r) (hR : (r-1).Coprime n) :
+    (hr : 0 < r := by decide +kernel) (hR : (r-1).Coprime n := by decide +kernel) :
     IsUnit ((a : ZMod n)^k-1) := by
   rw [hCast]
   simpa only [Nat.cast_sub (show 1 ≤ r from hr), Nat.cast_one] using
     (ZMod.isUnit_iff_coprime _ _).mpr hR
-
-
 
 /-- Repeated squaring with reduction after each multiplication. -/
 def modularPow (n a : ℕ) : ℕ → ℕ → ℕ
@@ -108,13 +105,11 @@ theorem cast_modularPow (n a bits exponent : ℕ) (h : exponent < 2^bits) :
     (modularPow n a bits exponent : ZMod n) = (a : ZMod n)^exponent := by
   induction bits generalizing exponent with
   | zero =>
-    have h0 : exponent = 0 := by simpa using h
-    subst exponent
+    obtain rfl : exponent = 0 := by simpa using h
     simp [modularPow, ZMod.natCast_mod]
   | succ bits ih =>
-    have hHalf : exponent/2 < 2^bits := (Nat.div_lt_iff_lt_mul (by decide : 0 < 2)).mpr
-      (by simpa only [pow_succ] using h)
-    have hLower := ih _ hHalf
+    have hLower := ih (exponent/2) ((Nat.div_lt_iff_lt_mul (by decide : 0 < 2)).mpr
+      (by simpa only [pow_succ] using h))
     have hExp : (a : ZMod n)^exponent =
         ((a : ZMod n)^(exponent/2))^2 * (a : ZMod n)^(exponent%2) := by
       rw [← pow_mul, ← pow_add]
@@ -124,9 +119,7 @@ theorem cast_modularPow (n a bits exponent : ℕ) (h : exponent < 2^bits) :
     by_cases hEven : exponent%2 = 0
     · simp only [modularPow, hEven, if_true, ZMod.natCast_mod, Nat.cast_mul,
         hLower, pow_zero, mul_one, pow_two]
-    · have hOdd : exponent%2 = 1 := by
-        have := Nat.mod_lt exponent (by decide : 0 < 2)
-        omega
+    · have hOdd : exponent%2 = 1 := by grind
       simp only [modularPow, hOdd, one_ne_zero, if_false, ZMod.natCast_mod,
         Nat.cast_mul, hLower, pow_one, pow_two]
 
@@ -135,16 +128,12 @@ theorem pow_eq_of_modularPow {n a bits exponent residue : ℕ} (h : exponent < 2
     (a : ZMod n)^exponent = (residue : ZMod n) := by
   rw [← cast_modularPow n a bits exponent h, hr]
 
-
-
 end Erdos1052Pocklington
 
 namespace Erdos1052Class409
 
 open Erdos1052Pocklington
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 3000000 in
 theorem prime_2215559895519021440219 : Nat.Prime 2215559895519021440219 := by
   refine prime_from_partial_factor_list (2 : ZMod 2215559895519021440219) [(2216611, 1), (4643593, 1)] ?_ ?_ ?_ ?_ ?_ ?_
   · norm_num
@@ -152,9 +141,7 @@ theorem prime_2215559895519021440219 : Nat.Prime 2215559895519021440219 := by
   · decide +kernel
   · intro pair hp
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl
-    · norm_num
-    · norm_num
+    rcases hp with rfl | rfl <;> norm_num
   · simpa using (pow_eq_of_modularPow (n := 2215559895519021440219) (a := 2) (bits := 71)
       (exponent := 2215559895519021440218) (residue := 1) (by decide +kernel) (by decide +kernel))
   · intro pair hp
@@ -163,14 +150,12 @@ theorem prime_2215559895519021440219 : Nat.Prime 2215559895519021440219 := by
     · have residue := pow_eq_of_modularPow (n := 2215559895519021440219) (a := 2) (bits := 71)
         (exponent := 999525805619038) (residue := 2061247776838817749616)
         (by decide +kernel) (by decide +kernel)
-      exact unit_of_coprime_residue residue (by decide +kernel) (by decide +kernel)
+      exact unit_of_coprime_residue residue
     · have residue := pow_eq_of_modularPow (n := 2215559895519021440219) (a := 2) (bits := 71)
         (exponent := 477121895807626) (residue := 1743328227015456420489)
         (by decide +kernel) (by decide +kernel)
-      exact unit_of_coprime_residue residue (by decide +kernel) (by decide +kernel)
+      exact unit_of_coprime_residue residue
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 3000000 in
 theorem prime_15693914088789197333748406063 : Nat.Prime 15693914088789197333748406063 := by
   refine prime_from_partial_factor_list (2 : ZMod 15693914088789197333748406063) [(2215559895519021440219, 1)] ?_ ?_ ?_ ?_ ?_ ?_
   · norm_num
@@ -188,10 +173,8 @@ theorem prime_15693914088789197333748406063 : Nat.Prime 156939140887891973337484
     have residue := pow_eq_of_modularPow (n := 15693914088789197333748406063) (a := 2) (bits := 94)
       (exponent := 7083498) (residue := 2282427867189564080443373415)
       (by decide +kernel) (by decide +kernel)
-    exact unit_of_coprime_residue residue (by decide +kernel) (by decide +kernel)
+    exact unit_of_coprime_residue residue
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 3000000 in
 theorem prime_62775656355156789334993624253 : Nat.Prime 62775656355156789334993624253 := by
   refine prime_from_partial_factor_list (2 : ZMod 62775656355156789334993624253) [(15693914088789197333748406063, 1)] ?_ ?_ ?_ ?_ ?_ ?_
   · norm_num
@@ -209,10 +192,8 @@ theorem prime_62775656355156789334993624253 : Nat.Prime 627756563551567893349936
     have residue := pow_eq_of_modularPow (n := 62775656355156789334993624253) (a := 2) (bits := 96)
       (exponent := 4) (residue := 16)
       (by decide +kernel) (by decide +kernel)
-    exact unit_of_coprime_residue residue (by decide +kernel) (by decide +kernel)
+    exact unit_of_coprime_residue residue
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 3000000 in
 theorem prime_18791937710720575305760721588966789412396307 : Nat.Prime 18791937710720575305760721588966789412396307 := by
   refine prime_from_partial_factor_list (3 : ZMod 18791937710720575305760721588966789412396307) [(62775656355156789334993624253, 1)] ?_ ?_ ?_ ?_ ?_ ?_
   · norm_num
@@ -230,10 +211,9 @@ theorem prime_18791937710720575305760721588966789412396307 : Nat.Prime 187919377
     have residue := pow_eq_of_modularPow (n := 18791937710720575305760721588966789412396307) (a := 3) (bits := 144)
       (exponent := 299350716532602) (residue := 12542012648208481620567780427268405145354770)
       (by decide +kernel) (by decide +kernel)
-    exact unit_of_coprime_residue residue (by decide +kernel) (by decide +kernel)
+    exact unit_of_coprime_residue residue
 
 end Erdos1052Class409
-
 
 /- A 144-bit prime gives a collision in every odd multiple of 409. -/
 
@@ -249,7 +229,6 @@ theorem collision409 {a : ℕ} {P : Finset ℕ}
       2^(a+1)*3^11*(∏ p ∈ P, p)) : a % 818 ≠ 409 := by
   intro exponent
   let q : ℕ := 18791937710720575305760721588966789412396307
-  have qp : q.Prime := prime_18791937710720575305760721588966789412396307
   have qd : q ∣ 2^409 + 1 := by decide +kernel
   have center : a % (2 * 409) = 409 := exponent
   have seed : 2^409 + 1 ∣ 2^a + 1 := by
@@ -257,12 +236,10 @@ theorem collision409 {a : ℕ} {P : Finset ℕ}
   have core : ∀ c, c.Prime → c ∣ 3^11 → c ∈ ({3} : Finset ℕ) :=
     prime_dvd_prime_pow Nat.prime_three
   obtain ⟨child, root, uniq, _, _, _, _, _⟩ := facts hP core balance
-  have qr := root q qp (by decide +kernel) (by decide +kernel) (qd.trans seed)
-  have h29 := child 29 (by norm_num) (by decide) (by decide) q qr (by decide +kernel)
-  have h418303 := child 418303 (by norm_num) (by decide) (by decide) q qr (by decide +kernel)
-  have h19 := child 19 (by norm_num) (by decide) (by decide) 418303 h418303 (by decide +kernel)
+  have qr := root q prime_18791937710720575305760721588966789412396307 (by decide +kernel) (by decide +kernel) (qd.trans seed)
   have conflict := uniq 5 (by norm_num) (by decide) (by decide)
-    29 h29 19 h19 (by decide) (by decide)
+    29 (child 29 (by norm_num) (by decide) (by decide) q qr (by decide +kernel)) 19 (child 19 (by norm_num) (by decide) (by decide) 418303
+    (child 418303 (by norm_num) (by decide) (by decide) q qr (by decide +kernel)) (by decide +kernel)) (by decide) (by decide)
   omega
 
 theorem unitary_exponent_avoids_409 {n : ℕ}
@@ -278,16 +255,13 @@ theorem unitary_exponent_avoids_409 {n : ℕ}
     have bound : ¬ 2 ≤ n.factorization r := fun h =>
       other3 ((repeated r).mp ⟨prime, other2, (prime.pow_dvd_iff_le_factorization nz).mpr h⟩)
     omega
-  have three : 3 ∣ n := Nat.dvd_of_factorization_pos (by omega)
-  have memThree : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, three, nz⟩
+  have memThree : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, Nat.dvd_of_factorization_pos (by omega), nz⟩
   obtain ⟨primes, balance⟩ := kernel_balance_one perfect memThree (by decide) simple
   rw [eleven, Nat.factorization_def n Nat.prime_two] at balance
   exact collision409 primes balance
 
 end Erdos1052Class409
 
-
--- Credit: @CataP97
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R4_H1_R1_H1_R1_H2_R1.H1 := by
   refine ⟨0, ?_⟩
   intro n hn hUnique hThree _ _ _ center _ _ _ _ _

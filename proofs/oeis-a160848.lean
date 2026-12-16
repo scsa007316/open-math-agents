@@ -1,8 +1,11 @@
 import OMAStatements.S_oeis_a160848
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- Problem: oeis-a160848 (Barker's g.f. and recurrence)
--- Credit: @Aijy0264561
 -- a has second difference secondDiff, which (the (8 - 2y : ℕ) truncation kills y >= 4 in its second
 -- part) has period 420. The denominator is (1 - X)^2 Q with Q of degree 18; Q annihilates secondDiff
 -- (checked on one period by decide, then extended by periodicity), which gives the recurrence;
@@ -11,8 +14,6 @@ import Mathlib
 namespace OMA.A160848proof
 
 open OMA.S_oeis_a160848 PowerSeries
-
-def qc : Fin 19 → ℤ := ![1, 2, 4, 6, 8, 9, 9, 7, 4, 0, -4, -7, -9, -9, -8, -6, -4, -2, -1]
 
 def DQ (m : ℕ) : ℤ := (1) * secondDiff (m + 21) + (2) * secondDiff (m + 20) + (4) * secondDiff (m + 19) + (6) * secondDiff (m + 18) + (8) * secondDiff (m + 17) + (9) * secondDiff (m + 16) + (9) * secondDiff (m + 15) + (7) * secondDiff (m + 14) + (4) * secondDiff (m + 13) + (0) * secondDiff (m + 12) + (-4) * secondDiff (m + 11) + (-7) * secondDiff (m + 10) + (-9) * secondDiff (m + 9) + (-9) * secondDiff (m + 8) + (-8) * secondDiff (m + 7) + (-6) * secondDiff (m + 6) + (-4) * secondDiff (m + 5) + (-2) * secondDiff (m + 4) + (-1) * secondDiff (m + 3)
 
@@ -28,8 +29,6 @@ lemma DQ_per (m : ℕ) : DQ (m + 420) = DQ m := by
   unfold DQ
   simp only [show ∀ c : ℕ, m + 420 + c = (m + c) + 420 from fun c => by ring, sd_per]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 lemma DQ_small : ∀ m < 420, DQ m = 0 := by unfold DQ; decide
 
 lemma DQ_zero (m : ℕ) : DQ m = 0 := by
@@ -45,28 +44,9 @@ lemma rel (k : ℕ) : a (k + 4) = 2 * a (k + 3) - a (k + 2) + secondDiff (k + 3)
 lemma rec0 (m : ℕ) :
     a (m + 22) + a (m + 20) - a (m + 17) - a (m + 16) - 2 * a (m + 15) - a (m + 14) - a (m + 13) +
       a (m + 11) + a (m + 10) + 2 * a (m + 9) + a (m + 8) + a (m + 7) - a (m + 4) - a (m + 2) = 0 := by
-  have r0 : a (m + 22) = 2 * a (m + 21) - a (m + 20) + secondDiff (m + 21) := rel (m + 18)
-  have r1 : a (m + 21) = 2 * a (m + 20) - a (m + 19) + secondDiff (m + 20) := rel (m + 17)
-  have r2 : a (m + 20) = 2 * a (m + 19) - a (m + 18) + secondDiff (m + 19) := rel (m + 16)
-  have r3 : a (m + 19) = 2 * a (m + 18) - a (m + 17) + secondDiff (m + 18) := rel (m + 15)
-  have r4 : a (m + 18) = 2 * a (m + 17) - a (m + 16) + secondDiff (m + 17) := rel (m + 14)
-  have r5 : a (m + 17) = 2 * a (m + 16) - a (m + 15) + secondDiff (m + 16) := rel (m + 13)
-  have r6 : a (m + 16) = 2 * a (m + 15) - a (m + 14) + secondDiff (m + 15) := rel (m + 12)
-  have r7 : a (m + 15) = 2 * a (m + 14) - a (m + 13) + secondDiff (m + 14) := rel (m + 11)
-  have r8 : a (m + 14) = 2 * a (m + 13) - a (m + 12) + secondDiff (m + 13) := rel (m + 10)
-  have r9 : a (m + 13) = 2 * a (m + 12) - a (m + 11) + secondDiff (m + 12) := rel (m + 9)
-  have r10 : a (m + 12) = 2 * a (m + 11) - a (m + 10) + secondDiff (m + 11) := rel (m + 8)
-  have r11 : a (m + 11) = 2 * a (m + 10) - a (m + 9) + secondDiff (m + 10) := rel (m + 7)
-  have r12 : a (m + 10) = 2 * a (m + 9) - a (m + 8) + secondDiff (m + 9) := rel (m + 6)
-  have r13 : a (m + 9) = 2 * a (m + 8) - a (m + 7) + secondDiff (m + 8) := rel (m + 5)
-  have r14 : a (m + 8) = 2 * a (m + 7) - a (m + 6) + secondDiff (m + 7) := rel (m + 4)
-  have r15 : a (m + 7) = 2 * a (m + 6) - a (m + 5) + secondDiff (m + 6) := rel (m + 3)
-  have r16 : a (m + 6) = 2 * a (m + 5) - a (m + 4) + secondDiff (m + 5) := rel (m + 2)
-  have r17 : a (m + 5) = 2 * a (m + 4) - a (m + 3) + secondDiff (m + 4) := rel (m + 1)
-  have r18 : a (m + 4) = 2 * a (m + 3) - a (m + 2) + secondDiff (m + 3) := rel (m + 0)
   have hq := DQ_zero m
   unfold DQ at hq
-  linear_combination (1) * r0 + (2) * r1 + (4) * r2 + (6) * r3 + (8) * r4 + (9) * r5 + (9) * r6 + (7) * r7 + (4) * r8 + (0) * r9 + (-4) * r10 + (-7) * r11 + (-9) * r12 + (-9) * r13 + (-8) * r14 + (-6) * r15 + (-4) * r16 + (-2) * r17 + (-1) * r18 + hq
+  linear_combination (norm := ring_nf) (1) * rel (m + 18) + (2) * rel (m + 17) + (4) * rel (m + 16) + (6) * rel (m + 15) + (8) * rel (m + 14) + (9) * rel (m + 13) + (9) * rel (m + 12) + (7) * rel (m + 11) + (4) * rel (m + 10) + (-4) * rel (m + 8) + (-7) * rel (m + 7) + (-9) * rel (m + 6) + (-9) * rel (m + 5) + (-8) * rel (m + 4) + (-6) * rel (m + 3) + (-4) * rel (m + 2) + (-2) * rel (m + 1) + (-1) * rel (m + 0) + hq
 
 lemma v0 : a 0 = 0 := by decide
 lemma v1 : a 1 = 1 := by decide
@@ -101,10 +81,6 @@ lemma numer_eq : (X*(1 + 66*X + 132*X^2 + 304*X^3 + 492*X^4 + 771*X^5 + 1003*X^6
     140*X^16 + 74*X^17 + 17*X^18 + 8*X^19 + 8*X^20) : PowerSeries ℤ) =
     X^1 + C 66 * X^2 + C 132 * X^3 + C 304 * X^4 + C 492 * X^5 + C 771 * X^6 + C 1003 * X^7 + C 1273 * X^8 + C 1390 * X^9 + C 1480 * X^10 + C 1374 * X^11 + C 1241 * X^12 + C 971 * X^13 + C 739 * X^14 + C 476 * X^15 + C 296 * X^16 + C 140 * X^17 + C 74 * X^18 + C 17 * X^19 + C 8 * X^20 + C 8 * X^21 := by
   simp only [map_ofNat]; ring
-
-lemma coeff_mul_X1 (φ : PowerSeries ℤ) (n : ℕ) :
-    coeff n (φ * X) = if 1 ≤ n then coeff (n - 1) φ else 0 := by
-  simpa using coeff_mul_X_pow' φ 1 n
 
 theorem a160848 : type_of% @OMA.S_oeis_a160848.main := by
   have hrec : ∀ n : ℕ, 21 < n → a n = - a (n-2) + a (n-5) + a (n-6) + 2*a (n-7) + a (n-8) + a (n-9) - a (n-11) - a (n-12) - 2*a (n-13) - a (n-14) - a (n-15) + a (n-18) + a (n-20) := by

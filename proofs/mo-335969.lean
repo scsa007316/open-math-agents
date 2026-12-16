@@ -5,7 +5,6 @@ namespace Counter
 abbrev D := Bool × Bool
 def grade : D → Fin 3 := fun x => if x.2 then 2 else if x.1 then 1 else 0
 def p : D →o Fin 3 := ⟨grade, by decide +revert⟩
-def step (x : D) (q : Fin 3) : D := (x.1 || decide (q = 1), x.2 || decide (q = 2))
 private theorem localAll (n : ℕ) : Local (diagrams p n) := by
   classical
   intro x q h
@@ -16,17 +15,14 @@ private theorem localAll (n : ℕ) : Local (diagrams p n) := by
     have hq := q.monotone hik
     have ha : (∃ j ≤ i, q j = 1) → ∃ j ≤ k, q j = 1 := fun ⟨j,hj,e⟩ => ⟨j,hj.trans hik,e⟩
     have hb : q i = 2 → q k = 2 := by omega
-    have h1 := Bool.le_iff_imp.mp hx.1
-    have h2 := Bool.le_iff_imp.mp hx.2
     constructor <;> simp only [y, Bool.le_iff_imp, Bool.or_eq_true, decide_eq_true_eq]
-    · exact Or.imp h1 ha
-    · exact Or.imp h2 hb
+    · exact Or.imp (Bool.le_iff_imp.mp hx.1) ha
+    · exact Or.imp (Bool.le_iff_imp.mp hx.2) hb
   refine ⟨⟨y,ym⟩, ?_, ?_, ?_⟩
   · intro i
     constructor <;> simp [y, Bool.le_iff_imp] <;> tauto
   · apply DFunLike.ext
     intro i
-    change p (y i) = q i
     change grade (y i) = q i
     have hi : grade (x i) ≤ q i := h i
     have ha : (∃ j ≤ i, q j = 1) → 1 ≤ q i := fun ⟨j,hj,e⟩ => e ▸ q.monotone hj
@@ -48,11 +44,9 @@ private theorem localAll (n : ℕ) : Local (diagrams p n) := by
       intro e
       have H := (he i).trans e
       cases h1 : (z i).1 <;> cases h2 : (z i).2 <;> simp_all [grade]
-    have h1 := (hx i).1
-    have h2 := (hx i).2
     change y i ≤ z i
-    have H1 := Bool.le_iff_imp.mp h1
-    have H2 := Bool.le_iff_imp.mp h2
+    have H1 := Bool.le_iff_imp.mp (hx i).1
+    have H2 := Bool.le_iff_imp.mp (hx i).2
     constructor <;> simp only [y, Bool.le_iff_imp, Bool.or_eq_true, decide_eq_true_eq]
     · exact fun e => e.elim H1 ha
     · exact fun e => e.elim H2 hb

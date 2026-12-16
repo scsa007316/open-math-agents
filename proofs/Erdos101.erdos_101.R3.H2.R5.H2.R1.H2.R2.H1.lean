@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R5_H2_R1_H2_R2
 import Mathlib
+set_option maxHeartbeats 1600000 in
+section
 namespace OMAProof77622H1
 open EuclideanGeometry
 open scoped Classical
@@ -55,16 +57,6 @@ lemma cap5 {S : Finset ℝ²} (hS : NonCollinearFor 5 (S : Set ℝ²)) (P : ℝ�
   exact (mem_line_iff huv).mpr (hP u v w (hGS u hu).1 (hGS v hv).1 (hGS w hw).1 (hGS u hu).2
     (hGS v hv).2 (hGS w hw).2 huv)
 
-lemma zero_D (α β γ : ℝ) (hab : α ≠ 0 ∨ β ≠ 0) (u v w : ℝ²) (hu : α * u 0 + β * u 1 + γ = 0)
-    (hv : α * v 0 + β * v 1 + γ = 0) (hw : α * w 0 + β * w 1 + γ = 0) : ((v 0 - u 0) * (w 1 - u 1) - (v 1 - u 1) * (w 0 - u 0)) = 0 := by
-  have e1 : α * ((v 0 - u 0) * (w 1 - u 1) - (v 1 - u 1) * (w 0 - u 0)) = 0 := by
-    linear_combination (w 1 - u 1) * (hv - hu) - (v 1 - u 1) * (hw - hu)
-  have e2 : β * ((v 0 - u 0) * (w 1 - u 1) - (v 1 - u 1) * (w 0 - u 0)) = 0 := by
-    linear_combination (v 0 - u 0) * (hw - hu) - (w 0 - u 0) * (hv - hu)
-  rcases hab with h | h
-  · exact (mul_eq_zero.mp e1).resolve_left h
-  · exact (mul_eq_zero.mp e2).resolve_left h
-
 lemma line_D {u v x y z : ℝ²} (huv : u ≠ v) (hx : x ∈ line[ℝ, u, v]) (hy : y ∈ line[ℝ, u, v])
     (hz : z ∈ line[ℝ, u, v]) (hxy : x ≠ y) : ((y 0 - x 0) * (z 1 - x 1) - (y 1 - x 1) * (z 0 - x 0)) = 0 := by
   have e : line[ℝ, x, y] = line[ℝ, u, v] := affineSpan_pair_eq_of_mem_of_mem_of_ne hx hy hxy
@@ -108,17 +100,8 @@ lemma l4_fin (S : Finset ℝ²) : (linesWithPointsFor 4 (S : Set ℝ²)).Finite 
   rw [Finset.coe_image]
   exact ⟨(p, q), Finset.mem_coe.mpr (Finset.mem_product.mpr ⟨hp, hq⟩), he⟩
 
-
 lemma lvl {P0 Q0 P1 Q1 K D : ℝ} (h0 : Q0 ≠ 0) (h1 : Q1 ≠ 0) (hK : K ≠ 0)
-    (hid : Q0 * P1 - P0 * Q1 = K * D) : P0 / Q0 = P1 / Q1 ↔ D = 0 := by
-  rw [div_eq_div_iff h0 h1]
-  constructor
-  · intro h
-    have : K * D = 0 := by rw [← hid]; linarith
-    exact (mul_eq_zero.mp this).resolve_left hK
-  · intro h
-    have : Q0 * P1 - P0 * Q1 = 0 := by rw [hid, h, mul_zero]
-    linarith
+    (hid : Q0 * P1 - P0 * Q1 = K * D) : P0 / Q0 = P1 / Q1 ↔ D = 0 := by grind
 
 lemma ncf_image {Y : Finset ℝ²} (hY : NonCollinearFor 5 (Y : Set ℝ²)) (φ : ℝ² → ℝ²)
     (hinj : ∀ x ∈ Y, ∀ y ∈ Y, φ x = φ y → x = y)
@@ -130,8 +113,8 @@ lemma ncf_image {Y : Finset ℝ²} (hY : NonCollinearFor 5 (Y : Set ℝ²)) (φ 
     ext z
     simp only [Finset.mem_filter, Finset.mem_image, hY']
     constructor
-    · rintro ⟨⟨x, hx, rfl⟩, hz⟩; exact ⟨x, ⟨hx, hz⟩, rfl⟩
-    · rintro ⟨x, ⟨hx, hz⟩, rfl⟩; exact ⟨⟨x, hx, rfl⟩, hz⟩
+    · grind
+    · grind
   have hcard : Y'.card = 5 := by
     have e1 : ((Y.image φ).filter (fun x => x ∈ G)).card = 5 := by
       rw [← hG5, ← Set.ncard_coe_finset]
@@ -161,7 +144,6 @@ lemma projid (a0 a1 b0 b1 c δ u0 u1 v0 v1 w0 w1 : ℝ) (hδ : δ = (b0-a0)^2+(b
   subst hδ
   ring
 
-set_option maxHeartbeats 1600000 in
 theorem main : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R1_H2_R2.H1 := by
   intro G B hGB h5 hgen A hA L hL s hs
   beta_reduce at hgen ⊢
@@ -190,21 +172,16 @@ theorem main : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R1_H2_R2.H1 := by
   have hL0line : ∀ x, L0 x = 0 ↔ x ∈ L := by
     intro x
     rw [← hLeq, mem_line_iff h12, hL0]
-  have hL0q1 : L0 q1 = 0 := (hL0line q1).mpr hq1'.2
-  have hL0q2 : L0 q2 = 0 := (hL0line q2).mpr hq2'.2
   have hL0q3 : L0 q3 = 0 := (hL0line q3).mpr hq3'.2
   have hq3e : (q2 0 - q1 0) * (q3 1 - q1 1) - (q2 1 - q1 1) * (q3 0 - q1 0) = 0 := by
-    rw [← hL0]; exact hL0q3
+    rwa [← hL0]
   -- nondegeneracy
   have hsq : ∀ u v : ℝ², (u 0 - v 0) ^ 2 + (u 1 - v 1) ^ 2 = 0 → u = v := by
     intro u v h
     have h0 : u 0 - v 0 = 0 := by nlinarith [sq_nonneg (u 0 - v 0), sq_nonneg (u 1 - v 1)]
     have h1 : u 1 - v 1 = 0 := by nlinarith [sq_nonneg (u 0 - v 0), sq_nonneg (u 1 - v 1)]
     exact r2_ext (by linarith) (by linarith)
-  have hδ : δ ≠ 0 := by
-    intro h
-    apply h12
-    exact (hsq q2 q1 (by rw [← hδdef]; exact h)).symm
+  have hδ : δ ≠ 0 := by grind
   have hc0 : c ≠ 0 := by
     intro h
     have e : c ^ 2 + ((q2 0 - q1 0) * (q3 1 - q1 1) - (q2 1 - q1 1) * (q3 0 - q1 0)) ^ 2 =
@@ -223,17 +200,16 @@ theorem main : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R1_H2_R2.H1 := by
       have : δ * ((q3 0 - q2 0) ^ 2 + (q3 1 - q2 1) ^ 2) = 0 := by rw [← e]; ring
       exact (mul_eq_zero.mp this).resolve_left hδ
     exact h23 (hsq q3 q2 e2).symm
-  have hoff : ∀ x, L0 x ≠ 0 → ∀ q, L0 q = 0 → q ≠ x := by
-    intro x hx q hq h; rw [h] at hq; exact hx hq
+  have hoff : ∀ x, L0 x ≠ 0 → ∀ q, L0 q = 0 → q ≠ x := by grind
   -- level sets
   have hf0 : ∀ x y, L0 x ≠ 0 → L0 y ≠ 0 → ((φ x) 0 = (φ y) 0 ↔ y ∈ line[ℝ, q1, x]) := by
     intro x y hx hy
-    rw [hφ0, hφ0, mem_line_iff (hoff x hx q1 hL0q1)]
+    rw [hφ0, hφ0, mem_line_iff (hoff x hx q1 ((hL0line q1).mpr hq1'.2))]
     refine lvl hx hy (neg_ne_zero.mpr (mul_ne_zero hcδ hδ)) ?_
     simp only [hL0, hL1]; rw [hδdef]; ring
   have hf1 : ∀ x y, L0 x ≠ 0 → L0 y ≠ 0 → ((φ x) 1 = (φ y) 1 ↔ y ∈ line[ℝ, q2, x]) := by
     intro x y hx hy
-    rw [hφ1, hφ1, mem_line_iff (hoff x hx q2 hL0q2)]
+    rw [hφ1, hφ1, mem_line_iff (hoff x hx q2 ((hL0line q2).mpr hq2'.2))]
     refine lvl hx hy (neg_ne_zero.mpr (mul_ne_zero hc0 hδ)) ?_
     simp only [hL0, hL2]; rw [hδdef]; ring
   have hf2 : ∀ x y, L0 x ≠ 0 → L0 y ≠ 0 →
@@ -272,8 +248,7 @@ theorem main : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R1_H2_R2.H1 := by
   have hline : ∀ x y z, L0 x ≠ 0 → L0 y ≠ 0 → L0 z ≠ 0 → x ≠ y →
       (φ z ∈ line[ℝ, φ x, φ y] ↔ z ∈ line[ℝ, x, y]) := by
     intro x y z hx hy hz hxy
-    have hφxy : φ x ≠ φ y := fun h => hxy (hinj x y hx hy h)
-    rw [mem_line_iff hφxy, mem_line_iff hxy]
+    rw [mem_line_iff (fun h => hxy (hinj x y hx hy h)), mem_line_iff hxy]
     have h := hid x y z hx hy hz
     constructor
     · intro h0
@@ -316,8 +291,8 @@ theorem main : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R1_H2_R2.H1 := by
     apply hML
     rw [← line_eq_of_two (hA M hM) hqM hxM (Ne.symm hxq), line_eq_of_two hLG hqL hxL (Ne.symm hxq)]
   refine ⟨V, Q, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact (Finset.card_image_le).trans (Finset.card_filter_le _ _)
-  · exact Finset.card_image_le
+  · grind
+  · grind
   · rw [Finset.disjoint_left]
     intro z hzV hzQ
     obtain ⟨x, hxG, hx0, rfl⟩ := hVm _ hzV
@@ -330,18 +305,14 @@ theorem main : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R1_H2_R2.H1 := by
     have hY0 : ∀ x ∈ G' ∪ B, L0 x ≠ 0 := by
       intro x hx
       rcases Finset.mem_union.mp hx with h | h
-      · exact ((hG'm x).mp h).2
+      · grind
       · exact hBoff x h
     apply ncf_image (h5.subset ?_) φ
     · intro x hx y hy h
       exact hinj x y (hY0 x hx) (hY0 y hy) h
     · intro x hx y hy z hz hxy h
       exact (hline x y z (hY0 x hx) (hY0 y hy) (hY0 z hz) hxy).mp h
-    · intro x hx
-      simp only [Finset.coe_union, Set.mem_union, Finset.mem_coe] at hx ⊢
-      rcases hx with h | h
-      · exact Or.inl ((hG'm x).mp h).1
-      · exact Or.inr h
+    · grind
   · intro z hz
     obtain ⟨x, hxG, hx0, rfl⟩ := hVm z hz
     obtain ⟨a, ha, b, hb, e, he, f, hf, hab, hef, hne, hxab, hxef⟩ := hgen x hxG
@@ -538,7 +509,6 @@ theorem main : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R1_H2_R2.H1 := by
     · exact hdir _ q1 hq1 (fun x y hx hy => hf0 x y hx hy)
     · exact hdir _ q2 hq2 (fun x y hx hy => hf1 x y hx hy)
     · exact hdir _ q3 hq3 (fun x y hx hy => hf2 x y hx hy)
-
 
 end OMAProof77622H1
 

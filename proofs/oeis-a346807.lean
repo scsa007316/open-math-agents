@@ -4,9 +4,6 @@ namespace OMA.S_oeis_a346807
 
 open PowerSeries
 
-
-
-
 /-! ### Lower bounds from explicit lists -/
 
 /-- The sum of the squares of a list. -/
@@ -98,14 +95,11 @@ lemma ways_ge_of_okGroup {n : ℕ} {ls : List (List ℕ)} (h : okGroup n ls = tr
   unfold ways
   apply Finset.card_le_card_of_injOn toSym
   · intro l hl
-    have hl' : l ∈ ls := List.mem_toFinset.mp hl
-    obtain ⟨h9, hpos, hsum, -⟩ := valid_spec (hall l hl')
+    obtain ⟨h9, hpos, hsum, -⟩ := valid_spec (hall l (List.mem_toFinset.mp hl))
     exact toSym_mem h9 hpos hsum
   · intro l1 hl1 l2 hl2 heq
-    have hl1' : l1 ∈ ls := List.mem_toFinset.mp hl1
-    have hl2' : l2 ∈ ls := List.mem_toFinset.mp hl2
-    obtain ⟨h91, -, -, hp1⟩ := valid_spec (hall l1 hl1')
-    obtain ⟨h92, -, -, hp2⟩ := valid_spec (hall l2 hl2')
+    obtain ⟨h91, -, -, hp1⟩ := valid_spec (hall l1 (List.mem_toFinset.mp hl1))
+    obtain ⟨h92, -, -, hp2⟩ := valid_spec (hall l2 (List.mem_toFinset.mp hl2))
     have hm : (l1 : Multiset ℕ) = (l2 : Multiset ℕ) := by
       rw [← toSym_val h91, ← toSym_val h92]
       exact congrArg Subtype.val heq
@@ -137,7 +131,7 @@ lemma chk_spec : ∀ t n, chk n t = true → ∀ m, n ≤ m → m < n + t → 8 
     simp only [chk, Bool.and_eq_true] at h
     rcases Nat.eq_or_lt_of_le h1 with rfl | h1'
     · exact ways_ge_of_okGroup h.1
-    · exact ih (n + 1) h.2 m h1' (by omega)
+    · grind
 
 lemma mid (n : ℕ) (h1 : 72 ≤ n) (h2 : n < 817) : 8 ≤ ways n :=
   chk_spec 745 72 (by decide +kernel) n h1 h2
@@ -169,10 +163,8 @@ lemma mem_gen : ∀ (p M n : ℕ) (l : List ℕ), l.length = p → l.Pairwise (�
       have hlen : rest.length = p := by simpa using hl
       rw [List.pairwise_cons] at hpw
       have hx := hb x (List.mem_cons_self ..)
-      have hrest : ∀ y ∈ rest, 1 ≤ y ∧ y ≤ x := fun y hy =>
-        ⟨(hb y (List.mem_cons_of_mem _ hy)).1, hpw.1 y hy⟩
       have hs' : x ^ 2 + sqs rest = n := by simpa [sqs] using hs
-      have hmem := ih x (n - x ^ 2) rest hlen hpw.2 hrest (by omega)
+      have hmem := ih x (n - x ^ 2) rest hlen hpw.2 (fun y hy => ⟨(hb y (List.mem_cons_of_mem _ hy)).1, hpw.1 y hy⟩) (by omega)
       simp only [gen, List.mem_flatMap, List.mem_range]
       refine ⟨x - 1, by omega, ?_⟩
       rw [show x - 1 + 1 = x by omega, if_pos (by omega)]
@@ -315,8 +307,7 @@ lemma three_sq32 (x y z : ℕ) : (x ^ 2 + y ^ 2 + z ^ 2) % 32 ≠ 28 := by
   obtain ⟨y', rfl⟩ : ∃ y', y = 2 * y' := ⟨y / 2, by omega⟩
   obtain ⟨z', rfl⟩ : ∃ z', z = 2 * z' := ⟨z / 2, by omega⟩
   apply three_sq8 x' y' z'
-  have e : (2 * x') ^ 2 + (2 * y') ^ 2 + (2 * z') ^ 2 = 4 * (x' ^ 2 + y' ^ 2 + z' ^ 2) := by
-    ring
+  have e : (2 * x') ^ 2 + (2 * y') ^ 2 + (2 * z') ^ 2 = 4 * (x' ^ 2 + y' ^ 2 + z' ^ 2) := by grind
   rw [e] at h
   generalize x' ^ 2 + y' ^ 2 + z' ^ 2 = S at h ⊢
   omega
@@ -373,8 +364,7 @@ lemma arith {n b2 f q a β : ℕ} (t : Bool) (hn : 817 ≤ n) (hB2 : b2 ≤ n - 
     (ha : n % 32 = a) (hβ : b2 % 32 = β) (hf1 : 5 ≤ f) (hf2 : f ≤ 26)
     (hQ : q = n - b2 - f) (hn2 : n < 2 * b2 + 5)
     (hm : if t then (a + 1280 - β - f) % 32 = 28 else (a + 1280 - β - f) % 8 = 7) :
-    q + b2 + f = n ∧ q < b2 ∧ (q % 8 = 7 ∨ q % 32 = 28) := by
-  cases t <;> simp at hm <;> omega
+    q + b2 + f = n ∧ q < b2 ∧ (q % 8 = 7 ∨ q % 32 = 28) := by grind
 
 lemma construct (n j : ℕ) (hn : 817 ≤ n) (hj : j < 8)
     (hg : (choice (n % 32) (bv n j % 16)).isSome) :
@@ -402,8 +392,7 @@ lemma construct (n j : ℕ) (hn : 817 ≤ n) (hj : j < 8)
     nlinarith
   have hβ := sq_mod32 (bv n j)
   have hm : if t then (n % 32 + 1280 - bv n j % 16 * (bv n j % 16) % 32 - sqs F) % 32 = 28
-      else (n % 32 + 1280 - bv n j % 16 * (bv n j % 16) % 32 - sqs F) % 8 = 7 := by
-    cases t <;> simpa using hmod
+      else (n % 32 + 1280 - bv n j % 16 * (bv n j % 16) % 32 - sqs F) % 8 = 7 := by grind
   obtain ⟨hsum, hdom, hQmod⟩ := arith t hn hB2 rfl hβ hF1 hF2
     (show qv n j = n - bv n j ^ 2 - sqs F by rw [← hfv]; rfl) hn2 hm
   have hl := lag_spec (qv n j)
@@ -432,12 +421,10 @@ lemma construct (n j : ℕ) (hn : 817 ≤ n) (hj : j < 8)
     · exact ⟨hb, hb'.le⟩
     · exact ⟨hc, hc'.le⟩
     · exact ⟨hd, hd'.le⟩
-    · exact ⟨by omega, le_refl _⟩
-    · rw [hfv] at hx
-      exact ⟨(hFb x hx).1, le_trans (hFb x hx).2 (by omega)⟩
+    · grind
+    · grind
   · simp [lv]
-  · rw [hsq, hfv]
-    linarith
+  · grind
   · exact le_trans (Nat.le_self_pow (by norm_num) _) (le_trans hB2 (Nat.sub_le _ _))
 
 /-- Every n >= 817 has 8 partitions into ten positive squares with different largest
@@ -516,8 +503,7 @@ theorem mem_S_iff (n : ℕ) : n ∈ S ↔ pb n = true := by
       constructor
       · intro h6
         omega
-      · intro h'
-        exact absurd h' (by simp)
+      · grind
     · exact ⟨fun _ => rfl, fun _ => ways_ge_of_okGroup (h1 hp)⟩
   · have hp : pb n = true := by simp [pb, h]
     refine ⟨fun _ => hp, fun _ => ?_⟩
@@ -547,22 +533,9 @@ lemma a_ge (n : ℕ) (hn : 8 ≤ n) : a n = n + 64 := by
   rw [show n - 1 = 7 + (n - 8) by omega, h]
   omega
 
-lemma a_small : a 1 = 58 ∧ a 2 = 61 ∧ a 3 = 64 ∧ a 4 = 66 ∧ a 5 = 67 ∧ a 6 = 69 ∧ a 7 = 70 := by
-  unfold a
-  rw [nth_S]
-  have c : ∀ m k : ℕ, pb m = true → Nat.count (fun n => pb n = true) m = k →
-      Nat.nth (fun n => pb n = true) k = m := fun m k hm hk => hk ▸ Nat.nth_count hm
-  exact ⟨c 58 0 rfl (by decide), c 61 1 rfl (by decide), c 64 2 rfl (by decide), c 66 3 rfl (by decide), c 67 4 rfl (by decide), c 69 5 rfl (by decide), c 70 6 rfl (by decide)⟩
-
-/-- Controls: the first 9 terms, as in the entry's data. -/
-theorem controls : a 1 = 58 ∧ a 2 = 61 ∧ a 3 = 64 ∧ a 4 = 66 ∧ a 5 = 67 ∧ a 6 = 69 ∧ a 7 = 70 ∧ a 8 = 72 ∧ a 9 = 73 := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := a_small
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, a_ge 8 le_rfl, a_ge 9 (by norm_num)⟩
-
 /-- Wu's conjecture: a(n) = n + 64 for n >= 8. -/
 theorem conjecture : ∀ n : ℕ, 8 ≤ n → a n = n + 64 :=
   fun n hn => a_ge n hn
-
 
 end OMA.S_oeis_a346807
 

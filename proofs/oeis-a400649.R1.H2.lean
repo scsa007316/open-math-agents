@@ -18,15 +18,6 @@ private noncomputable def err (Q t : ℕ) : ℝ :=
 private noncomputable def g (Q : ℕ) (r : ℝ) : ℝ :=
   (r + (Q : ℝ) ^ 2 / r) / 2
 
-private lemma err_pos {Q : ℕ} (hQ : 2 ≤ Q) (t : ℕ) : 0 < err Q t := by
-  have hQr : (2 : ℝ) ≤ (Q : ℝ) := by exact_mod_cast hQ
-  have hQ1 : 0 < (Q : ℝ) - 1 := by linarith
-  have hrat : 1 < ((Q : ℝ) + 1) / ((Q : ℝ) - 1) := (one_lt_div hQ1).mpr (by linarith)
-  have hpow : 1 < (((Q : ℝ) + 1) / ((Q : ℝ) - 1)) ^ (2 ^ t) :=
-    one_lt_pow₀ hrat (by positivity)
-  unfold err
-  exact div_pos (by linarith) (by linarith)
-
 private lemma err_zero {Q : ℕ} (hQ : 2 ≤ Q) : (Q : ℝ) + err Q 0 = (Q : ℝ) ^ 2 := by
   have hQr : (2 : ℝ) ≤ (Q : ℝ) := by exact_mod_cast hQ
   have hQ1 : (Q : ℝ) - 1 ≠ 0 := by linarith
@@ -69,21 +60,18 @@ private lemma err_succ {Q : ℕ} (hQ : 2 ≤ Q) (k : ℕ) :
 private lemma nat_step_bounds {Q x : ℕ} (hQ : 2 ≤ Q) (hx : Q ≤ x) :
     Q ≤ step Q x ∧ g Q (x : ℝ) - 1 < (step Q x : ℝ) ∧ (step Q x : ℝ) ≤ g Q (x : ℝ) := by
   have hx0 : 0 < x := by omega
-  have hdiv1 : x * (Q ^ 2 / x) + Q ^ 2 % x = Q ^ 2 := Nat.div_add_mod (Q ^ 2) x
   have hmod1 : Q ^ 2 % x < x := Nat.mod_lt (Q ^ 2) hx0
   set s : ℕ := x + Q ^ 2 / x
-  have hdiv2 : 2 * (s / 2) + s % 2 = s := Nat.div_add_mod s 2
   have hmod2 : s % 2 < 2 := Nat.mod_lt s (by decide)
   have hid : 2 * x * step Q x + x * (s % 2) + Q ^ 2 % x = x ^ 2 + Q ^ 2 := by
-    have hmul : x * (2 * (s / 2) + s % 2) = x * s := congrArg (x * ·) hdiv2
+    have hmul : x * (2 * (s / 2) + s % 2) = x * s := congrArg (x * ·) (Nat.div_add_mod s 2)
     dsimp [step, s] at hmul ⊢
-    linarith [hdiv1,
+    linarith [Nat.div_add_mod (Q ^ 2) x,
       show x * (2 * ((x + Q ^ 2 / x) / 2) + (x + Q ^ 2 / x) % 2) =
         2 * x * ((x + Q ^ 2 / x) / 2) + x * ((x + Q ^ 2 / x) % 2) by ring,
       show x * (x + Q ^ 2 / x) = x ^ 2 + x * (Q ^ 2 / x) by ring]
   have hxs_le : x * (s % 2) ≤ x := by
-    have hs1 : s % 2 ≤ 1 := by omega
-    simpa using Nat.mul_le_mul_left x hs1
+    simpa using Nat.mul_le_mul_left x (by omega : s % 2 ≤ 1)
   have hlo_nat : x ^ 2 + Q ^ 2 < 2 * x * step Q x + 2 * x := by omega
   have hhi_nat : 2 * x * step Q x ≤ x ^ 2 + Q ^ 2 := by omega
   have hsq_nat : 2 * Q * x ≤ x ^ 2 + Q ^ 2 := by
@@ -123,9 +111,7 @@ private lemma iter_track {Q : ℕ} (hQ : 2 ≤ Q) (k : ℕ) :
   | zero =>
     simp only [Function.iterate_zero, id_eq]
     rw [err_zero hQ]
-    refine ⟨by nlinarith, ?_, ?_⟩
-    · push_cast; linarith
-    · push_cast; linarith
+    refine ⟨by nlinarith, ?_, ?_⟩ <;> (push_cast; linarith)
   | succ k ih =>
     obtain ⟨hQx, hx_le_r, hdiff⟩ := ih
     rw [Function.iterate_succ_apply', err_succ hQ k]
@@ -146,10 +132,9 @@ private lemma iter_track {Q : ℕ} (hQ : 2 ≤ Q) (k : ℕ) :
       exact mul_nonneg (by linarith) (by linarith)
     have hg_lt_one : g Q rk - g Q (xk : ℝ) < 1 := by
       rw [hg_sub]
-      have h1 : 1 - (Q : ℝ) ^ 2 / (rk * (xk : ℝ)) ≤ 1 := by linarith
       have h2 : (rk - (xk : ℝ)) / 2 * (1 - (Q : ℝ) ^ 2 / (rk * (xk : ℝ))) ≤
           (rk - (xk : ℝ)) / 2 * 1 :=
-        mul_le_mul_of_nonneg_left h1 (by linarith)
+        mul_le_mul_of_nonneg_left (by linarith) (by linarith)
       linarith
     exact ⟨hQ_next, by linarith, by linarith⟩
 

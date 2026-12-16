@@ -1,4 +1,8 @@
 import OMAReductions.R_OeisA238585_conjecture_4_R2
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 4096 in
+section
 
 /-!
 # Prime witnesses for the bounded range of conjecture 4
@@ -19,8 +23,6 @@ def primeAt (i : ℕ) : ℕ :=
     419, 421, 431, 433, 439, 443, 449, 457, 461, 463,
     467, 479, 487, 491, 499, 503, 509, 521, 523, 541] : List ℕ)[i]?.getD 0
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 theorem primeAt_spec :
     ∀ i : Fin 100, (primeAt i.val).Prime ∧ Nat.count Nat.Prime (primeAt i.val) = i.val := by
   decide +kernel
@@ -30,8 +32,6 @@ theorem nth_primeAt {i : ℕ} (hi : i < 100) :
   have hs : (primeAt i).Prime ∧ Nat.count Nat.Prime (primeAt i) = i := primeAt_spec ⟨i, hi⟩
   simpa only [hs.2] using Nat.nth_count (p := Nat.Prime) hs.1
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 theorem witnesses :
     ∀ n : Fin 101, 4 ≤ n.val →
       ∃ p : Fin 24, p.val < n.val ∧ p.val.Prime ∧
@@ -46,8 +46,5 @@ theorem OMA.solution : OMA.R_OeisA238585_conjecture_4_R2.H1 := by
   intro n hlo hhi
   obtain ⟨p, hlt, hp, hsum⟩ := witnesses ⟨n, by omega⟩ hlo
   change p.val < n at hlt
-  have hpIndex : p.val - 1 < 100 := by omega
-  have hnIndex : n - 1 < 100 := by omega
   refine ⟨p.val, hlt, hp, ?_⟩
-  rw [nth_primeAt hpIndex, nth_primeAt hnIndex]
-  exact hsum
+  rwa [nth_primeAt (i := p.val - 1) (by omega), nth_primeAt (i := n - 1) (by omega)]

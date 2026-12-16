@@ -4,9 +4,6 @@ open OMA.S_mo_135308
 
 open scoped ContDiff Manifold Topology
 
-namespace OMA.P_mo_135308
-end OMA.P_mo_135308
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_135308.main) := by
   intro h
   letI tG : TopologicalSpace (Equiv.Perm (Fin 3)) := ⊥
@@ -30,7 +27,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_135308.main) := by
   have hH : H ≠ ⊥ := by
     intro hb
     have hs : Equiv.swap (1 : Fin 3) 2 ∈ H := by
-      show Equiv.swap (1 : Fin 3) 2 ∈ MulAction.stabilizer (Equiv.Perm (Fin 3)) (0 : Fin 3)
+      simp only [H]
       rw [MulAction.mem_stabilizer_iff]
       decide
     rw [hb, Subgroup.mem_bot] at hs

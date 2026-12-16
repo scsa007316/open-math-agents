@@ -11,18 +11,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_408148.main := by
       if hr : 0 < M.rows then
         if hc : 0 < M.cols then M.entries ⟨0, hr⟩ ⟨0, hc⟩ else 0
       else 0
-    have he := congrArg first (h A B)
-    change a = b at he
-    exact he
+    exact congrArg first (h A B)
   · intro h A B
     letI := h
     have eqMat (m n p q : ℕ) (X : Matrix (Fin m) (Fin n) R) (Y : Matrix (Fin p) (Fin q) R)
         (hr : m = p) (hc : n = q) :
         OMA.S_mo_408148.Mat.mk m n X = OMA.S_mo_408148.Mat.mk p q Y := by
-      subst p
-      subst q
+      subst p q
       rw [Subsingleton.elim X Y]
     unfold OMA.S_mo_408148.dsum
-    apply eqMat
-    · exact Nat.add_comm _ _
-    · exact Nat.add_comm _ _
+    apply eqMat <;> exact Nat.add_comm _ _

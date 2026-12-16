@@ -16,7 +16,7 @@ theorem Lle (j : ℕ) : L j ≤ (j + 3) * ((j : ℤ) - 3).natAbs := by
   have h2 := Nat.gcd_pos_of_pos_left ((j : ℤ) - 3).natAbs (show 0 < j + 3 by omega)
   nlinarith
 
-theorem Lcop (m : ℕ) (h : 3 ≤ m) (hr : m % 6 = 2 ∨ m % 6 = 4) : L m = (m + 3) * (m - 3) := by
+theorem Lcop (m : ℕ) (hr : m % 6 = 2 ∨ m % 6 = 4) (h : 3 ≤ m := by omega) : L m = (m + 3) * (m - 3) := by
   rw [Lval m h]
   apply Nat.Coprime.lcm_eq_mul
   set g := Nat.gcd (m + 3) (m - 3) with hg
@@ -37,8 +37,7 @@ theorem Lnc (m : ℕ) (h : 3 ≤ m) (hr : ¬ (m % 6 = 2 ∨ m % 6 = 4)) : 2 * L 
     have hp : 0 < Nat.gcd (m + 3) (m - 3) := Nat.gcd_pos_of_pos_left _ (by omega)
     by_cases h2 : 2 ∣ m + 3
     · exact Nat.le_of_dvd hp (Nat.dvd_gcd h2 (by omega))
-    · have h3 : 3 ∣ m + 3 := by omega
-      have := Nat.le_of_dvd hp (Nat.dvd_gcd h3 (by omega))
+    · have := Nat.le_of_dvd hp (Nat.dvd_gcd (by omega : 3 ∣ m + 3) (by omega))
       omega
   nlinarith
 
@@ -50,7 +49,7 @@ theorem big (m j : ℕ) (hm : 12 ≤ m) (hj : m - 3 ≤ j) (hj' : j < m) :
   have : a ≤ b := by omega
   nlinarith
 
-theorem charac (m : ℕ) (hm : 8 ≤ m) : IsRecord m ↔ (m % 6 = 2 ∨ m % 6 = 4) := by
+theorem charac (m : ℕ) (hm : 8 ≤ m := by omega) : IsRecord m ↔ (m % 6 = 2 ∨ m % 6 = 4) := by
   rcases (show m < 12 ∨ 12 ≤ m by omega) with h | h
   · interval_cases m <;> decide
   constructor
@@ -64,13 +63,13 @@ theorem charac (m : ℕ) (hm : 8 ≤ m) : IsRecord m ↔ (m % 6 = 2 ∨ m % 6 = 
       · exact ⟨m - 1, by omega, by omega, by omega⟩
       · exact ⟨m - 1, by omega, by omega, by omega⟩
     have hlt := hr.2.2 j hj2 (by omega)
-    rw [Lcop j (by omega) hj3] at hlt
+    rw [Lcop j hj3] at hlt
     have := big m j h hj1 hj2
     omega
   · intro hres
-    have hLm := Lcop m (by omega) hres
+    have hLm := Lcop m hres
     refine ⟨by omega, ?_, ?_⟩
-    · rw [hLm]; exact Nat.mul_pos (by omega) (by omega)
+    · grind
     · intro j hj hj1
       rw [hLm]
       have hk : ((j : ℤ) - 3).natAbs < m - 3 := by omega
@@ -81,33 +80,30 @@ theorem cnt (t : ℕ) : Nat.count IsRecord (6 * t + 8) = 2 * t + 6 := by
   induction t with
   | zero => decide
   | succ t ih =>
-    have r0 : IsRecord (6 * t + 8) := (charac _ (by omega)).2 (by omega)
-    have r1 : ¬ IsRecord (6 * t + 8 + 1) := fun h => by have := (charac _ (by omega)).1 h; omega
-    have r2 : IsRecord (6 * t + 8 + 1 + 1) := (charac _ (by omega)).2 (by omega)
-    have r3 : ¬ IsRecord (6 * t + 8 + 1 + 1 + 1) := fun h => by have := (charac _ (by omega)).1 h; omega
-    have r4 : ¬ IsRecord (6 * t + 8 + 1 + 1 + 1 + 1) := fun h => by have := (charac _ (by omega)).1 h; omega
-    have r5 : ¬ IsRecord (6 * t + 8 + 1 + 1 + 1 + 1 + 1) := fun h => by
-      have := (charac _ (by omega)).1 h; omega
-    rw [show 6 * (t + 1) + 8 = 6 * t + 8 + 1 + 1 + 1 + 1 + 1 + 1 by ring]
-    rw [Nat.count_succ, Nat.count_succ, Nat.count_succ, Nat.count_succ, Nat.count_succ, Nat.count_succ, ih,
+    have r0 : IsRecord (6 * t + 8) := (charac _).2 (by omega)
+    have r1 : ¬ IsRecord (6 * t + 8 + 1) := (charac _).not.2 (by omega)
+    have r2 : IsRecord (6 * t + 8 + 1 + 1) := (charac _).2 (by omega)
+    have r3 : ¬ IsRecord (6 * t + 8 + 1 + 1 + 1) := (charac _).not.2 (by omega)
+    have r4 : ¬ IsRecord (6 * t + 8 + 1 + 1 + 1 + 1) := (charac _).not.2 (by omega)
+    have r5 : ¬ IsRecord (6 * t + 8 + 1 + 1 + 1 + 1 + 1) := (charac _).not.2 (by omega)
+    rw [show 6 * (t + 1) + 8 = 6 * t + 8 + 1 + 1 + 1 + 1 + 1 + 1 by ring, Nat.count_succ, Nat.count_succ, Nat.count_succ, Nat.count_succ, Nat.count_succ, Nat.count_succ, ih,
       if_pos r0, if_neg r1, if_pos r2, if_neg r3, if_neg r4, if_neg r5]
     ring
 
 theorem cnt2 (t : ℕ) : Nat.count IsRecord (6 * t + 10) = 2 * t + 7 := by
-  have r0 : IsRecord (6 * t + 8) := (charac _ (by omega)).2 (by omega)
-  have r1 : ¬ IsRecord (6 * t + 8 + 1) := fun h => by have := (charac _ (by omega)).1 h; omega
-  rw [show 6 * t + 10 = 6 * t + 8 + 1 + 1 by ring]
-  rw [Nat.count_succ, Nat.count_succ, cnt, if_pos r0, if_neg r1]
+  have r0 : IsRecord (6 * t + 8) := (charac _).2 (by omega)
+  have r1 : ¬ IsRecord (6 * t + 8 + 1) := (charac _).not.2 (by omega)
+  rw [show 6 * t + 10 = 6 * t + 8 + 1 + 1 by ring, Nat.count_succ, Nat.count_succ, cnt, if_pos r0, if_neg r1]
 
 theorem a_odd (t : ℕ) : a (2 * t + 7) = 6 * t + 8 := by
   unfold a
   rw [show 2 * t + 7 - 1 = 2 * t + 6 by omega, ← cnt t]
-  exact Nat.nth_count ((charac _ (by omega)).2 (by omega))
+  exact Nat.nth_count ((charac _).2 (by omega))
 
 theorem a_even (t : ℕ) : a (2 * t + 8) = 6 * t + 10 := by
   unfold a
   rw [show 2 * t + 8 - 1 = 2 * t + 7 by omega, ← cnt2 t]
-  exact Nat.nth_count ((charac _ (by omega)).2 (by omega))
+  exact Nat.nth_count ((charac _).2 (by omega))
 
 end OMA.P_a276706
 

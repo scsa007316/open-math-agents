@@ -2,9 +2,6 @@ import OMAStatements.S_mo_361190
 
 open OMA.S_mo_361190
 
-namespace OMA.P_mo_361190
-end OMA.P_mo_361190
-
 theorem OMA.solution : type_of% @OMA.S_mo_361190.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j hij
@@ -27,9 +24,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_361190.main := by
   · rintro ⟨X, hU, ⟨B, _, h2⟩, hX⟩
     have e := congrFun (congrFun hX 0) 1
     simp [g, h, Matrix.mul_apply, Fin.sum_univ_three] at e
-    have h21 : X 2 1 = 0 := hU 2 1 (by decide)
-    have h10 : X 1 0 = 0 := hU 1 0 (by decide)
-    have h20 : X 2 0 = 0 := hU 2 0 (by decide)
-    have h00 : X 0 0 = 0 := by linear_combination e + h21
+    have h00 : X 0 0 = 0 := by linear_combination e + hU 2 1 (by decide)
     have f := congrFun (congrFun h2 0) 0
-    simp [Matrix.mul_apply, Fin.sum_univ_three, h00, h10, h20] at f
+    simp [Matrix.mul_apply, Fin.sum_univ_three, h00, hU 1 0 (by decide), hU 2 0 (by decide)] at f

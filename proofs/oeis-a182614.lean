@@ -4,7 +4,6 @@ namespace OMA.S_oeis_a182614
 
 open PowerSeries
 
-
 /-- Lucas numbers. -/
 def Ln : ℕ → ℕ
   | 0 => 2
@@ -67,9 +66,7 @@ lemma small (n : ℕ) (hn : 1 ≤ n) : (n : ℝ) * (-Real.goldenConj) ^ n < 1 :=
   have ht := t_pos
   have ht2 := t_lt
   have ht3 := t_gt
-  have hsq : (-Real.goldenConj) ^ 2 = 1 - (-Real.goldenConj) := by
-    have := Real.goldenConj_sq
-    nlinarith
+  have hsq : (-Real.goldenConj) ^ 2 = 1 - (-Real.goldenConj) := by grind
   rcases (by omega : n = 1 ∨ 2 ≤ n) with h1 | h2
   · subst h1
     push_cast
@@ -85,9 +82,7 @@ lemma small (n : ℕ) (hn : 1 ≤ n) : (n : ℝ) * (-Real.goldenConj) ^ n < 1 :=
         have : (2 : ℝ) ≤ n := by exact_mod_cast h2n
         nlinarith
       have : ((n + 1 : ℕ) : ℝ) * (-Real.goldenConj) ^ (n + 1) =
-          ((n : ℝ) + 1) * (-Real.goldenConj) * (-Real.goldenConj) ^ n := by
-        push_cast
-        ring
+          ((n : ℝ) + 1) * (-Real.goldenConj) * (-Real.goldenConj) ^ n := by grind
       rw [this]
       calc ((n : ℝ) + 1) * (-Real.goldenConj) * (-Real.goldenConj) ^ n
           ≤ (n : ℝ) * (-Real.goldenConj) ^ n := by
@@ -106,26 +101,19 @@ lemma closed (n : ℕ) (hn : 1 ≤ n) :
   have hn0 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   rcases Nat.even_or_odd n with he | ho
   · rw [if_pos (Nat.even_iff.mp he)]
-    have heq : Real.goldenConj ^ n = (-Real.goldenConj) ^ n := by
-      rw [neg_pow, he.neg_one_pow]; ring
+    have heq : Real.goldenConj ^ n = (-Real.goldenConj) ^ n := by simp_all
     have h0 : 0 < (-Real.goldenConj) ^ n := pow_pos t_pos n
     have hcast : ((n * Ln n : ℕ) : ℝ) = (n : ℝ) * Ln n := by push_cast; ring
-    apply a_eq_of
-    · rw [hcast, hL]; nlinarith
-    · rw [hcast, hL]; nlinarith
-    · rw [hcast, hL]; nlinarith
+    apply a_eq_of <;> (rw [hcast, hL]; nlinarith)
   · rw [if_neg (by rw [Nat.odd_iff] at ho; omega)]
     have heq : Real.goldenConj ^ n = -((-Real.goldenConj) ^ n) := by
       rw [neg_pow, ho.neg_one_pow]; ring
     have h0 : 0 < (-Real.goldenConj) ^ n := pow_pos t_pos n
     have hcast : ((n * Ln n + 1 : ℕ) : ℝ) = (n : ℝ) * Ln n + 1 := by push_cast; ring
-    apply a_eq_of
-    · rw [hcast, hL]; nlinarith
-    · rw [hcast, hL]; nlinarith
-    · rw [hcast, hL]; nlinarith
+    apply a_eq_of <;> (rw [hcast, hL]; nlinarith)
 
 /-- The closed form in Q, with the parity written through (-1)^n. -/
-lemma closedQ (n : ℕ) (hn : 1 ≤ n) :
+lemma closedQ (n : ℕ) (hn : 1 ≤ n := by omega) :
     (a n : ℚ) = (n : ℚ) * Ln n + (1 - (-1) ^ n) / 2 := by
   rw [closed n hn]
   rcases Nat.even_or_odd n with he | ho
@@ -145,12 +133,7 @@ lemma rec_closed (m : ℕ) :
       2 * (((m + 2 : ℕ) : ℚ) * Ln (m + 2) + (1 - (-1) ^ (m + 2)) / 2) +
       2 * (((m + 1 : ℕ) : ℚ) * Ln (m + 1) + (1 - (-1) ^ (m + 1)) / 2) +
       (((m : ℕ) : ℚ) * Ln m + (1 - (-1) ^ m) / 2) := by
-  have l2 : Ln (m + 2) = Ln (m + 1) + Ln m := rfl
-  have l3 : Ln (m + 3) = Ln (m + 2) + Ln (m + 1) := rfl
-  have l4 : Ln (m + 4) = Ln (m + 3) + Ln (m + 2) := rfl
-  have l5 : Ln (m + 5) = Ln (m + 4) + Ln (m + 3) := rfl
-  have l6 : Ln (m + 6) = Ln (m + 5) + Ln (m + 4) := rfl
-  rw [l6, l5, l4, l3, l2]
+  simp only [Ln]
   push_cast
   ring
 
@@ -161,9 +144,9 @@ theorem recurrence (n : ℕ) (hn : 6 < n) :
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
   have hq : (a (m + 7) : ℚ) = 2 * a (m + 6) + 2 * a (m + 5) - 4 * a (m + 4) - 2 * a (m + 3) +
       2 * a (m + 2) + a (m + 1) := by
-    rw [closedQ (m + 7) (by omega), closedQ (m + 6) (by omega), closedQ (m + 5) (by omega),
-      closedQ (m + 4) (by omega), closedQ (m + 3) (by omega), closedQ (m + 2) (by omega),
-      closedQ (m + 1) (by omega)]
+    rw [closedQ (m + 7), closedQ (m + 6), closedQ (m + 5),
+      closedQ (m + 4), closedQ (m + 3), closedQ (m + 2),
+      closedQ (m + 1)]
     have := rec_closed (m + 1)
     simp only [Nat.add_assoc, Nat.reduceAdd] at this
     linarith
