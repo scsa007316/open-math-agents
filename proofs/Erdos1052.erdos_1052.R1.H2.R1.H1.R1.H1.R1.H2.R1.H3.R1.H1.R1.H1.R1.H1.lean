@@ -16,24 +16,23 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1 hiding H1 H2 H3 main
 -- checked below by norm_num).  Each certificate gives a base `a` and the prime factors of p - 1 (with
 -- multiplicity); the modular powers are evaluated by reduce_mod_char.
 
-theorem cert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
-    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+theorem cert {p : ℕ} (a : ZMod p) (L : List ℕ)
+    (hL : ∀ q ∈ L, q.Prime) (h : p - 1 = L.prod := by norm_num) (h1 : a ^ (p - 1) = 1 := by reduce_mod_char) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1 := by simp; reduce_mod_char; decide) : p.Prime := by
   refine lucas_primality p a h1 fun q hq hd => ?_
   obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
   rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
   exact h2 x hx
 
 theorem pr353_22165207135937 : Nat.Prime 22165207135937 :=
-  cert 3 [2, 2, 2, 2, 2, 2, 659, 1217, 431833] (by norm_num) (by reduce_mod_char) (by norm_num)
-    (by simp; reduce_mod_char; decide)
+  cert 3 [2, 2, 2, 2, 2, 2, 659, 1217, 431833] (by norm_num)
 
 theorem pr353_20390349929234344504446761 : Nat.Prime 20390349929234344504446761 :=
-  cert 15 [2, 2, 2, 5, 11, 19, 83, 1325771, 22165207135937] (by norm_num) (by reduce_mod_char)
-    (by simp [pr353_22165207135937]; norm_num) (by simp; reduce_mod_char; decide)
+  cert 15 [2, 2, 2, 5, 11, 19, 83, 1325771, 22165207135937]
+    (by simp [pr353_22165207135937]; norm_num)
 
 theorem pr353_3803909572078746837295094051706948091 : Nat.Prime 3803909572078746837295094051706948091 :=
-  cert 10 [2, 3, 5, 23, 31, 31, 353, 797, 20390349929234344504446761] (by norm_num) (by reduce_mod_char)
-    (by simp [pr353_20390349929234344504446761]; norm_num) (by simp; reduce_mod_char; decide)
+  cert 10 [2, 3, 5, 23, 31, 31, 353, 797, 20390349929234344504446761]
+    (by simp [pr353_20390349929234344504446761]; norm_num)
 
 -- Section 2. The class a = 353 mod 706 is impossible.
 -- If a is an odd multiple of 353 then 2^353 + 1 divides 2^a + 1, so its prime factor P37 is a simple prime
@@ -69,13 +68,11 @@ theorem no_upn_353 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     have : ¬ 2 ≤ n.factorization r := fun he' =>
       hr3 ((hiff r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr he'⟩)
     omega
-  have h3n : 3 ∣ n := Nat.dvd_of_factorization_pos (by omega)
-  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
-  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, Nat.dvd_of_factorization_pos (by omega), hn0⟩
   obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
   rw [he] at E
   have t1 := not_odd_mul_353 hP E
-  rw [ha] at t1
+  rw [Nat.factorization_def n Nat.prime_two] at t1
   exact t1 hc
 
 end S7E1052L353

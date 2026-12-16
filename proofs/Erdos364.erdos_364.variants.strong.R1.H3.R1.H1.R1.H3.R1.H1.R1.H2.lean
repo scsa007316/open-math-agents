@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos364_erdos_364_variants_strong_R1_H3_R1_H1_R1_H3_R1_H1_R1
+set_option maxHeartbeats 3000000 in
+section
 
 /-! Odd Chebyshev quotients and a Jacobi-symbol obstruction to square traces. -/
 
@@ -65,7 +67,6 @@ lemma oddTrace_mod_four (a : ℤ) (k : ℕ) : oddTrace a k % 4 = 1 := by
     rw [oddTrace]
     norm_num [Int.sub_emod, Int.mul_emod, pow_two, hk, hk1]
 
-set_option maxHeartbeats 2000000 in
 lemma trace_odd (a : ℤ) (k : ℕ) :
     tr a (2*(k : ℤ)+1) = a*oddTrace a k := by
   refine Nat.twoStepInduction ?_ ?_ ?_ k
@@ -90,11 +91,6 @@ lemma W_cast {a : ℕ} (ha : 1 ≤ a) (n : ℕ) :
     have := (oddTrace_growth (a : ℤ) (by exact_mod_cast ha) (n/2)).1
     omega)
 
-lemma W_pos {a : ℕ} (ha : 1 ≤ a) (n : ℕ) : 0 < W a n := by
-  have h := (oddTrace_growth (a : ℤ) (by exact_mod_cast ha) (n/2)).1
-  rw [← W_cast ha n] at h
-  omega
-
 lemma W_one (a : ℕ) : W a 1 = 1 := by norm_num [W, oddTrace]
 
 lemma W_mod_four {a : ℕ} (ha : 1 ≤ a) (n : ℕ) : W a n % 4 = 1 := by
@@ -104,9 +100,7 @@ lemma W_mod_four {a : ℕ} (ha : 1 ≤ a) (n : ℕ) : W a n % 4 = 1 := by
 
 lemma trace_factor {a n : ℕ} (ha : 1 ≤ a) (hn : Odd n) :
     tr (a : ℤ) (n : ℤ) = (a : ℤ)*(W a n : ℤ) := by
-  have he : (n : ℤ) = 2*((n/2 : ℕ) : ℤ)+1 := by
-    obtain ⟨k,hk⟩ := hn
-    omega
+  have he : (n : ℤ) = 2*((n/2 : ℕ) : ℤ)+1 := by grind
   rw [he, trace_odd, W_cast ha]
 
 lemma W_index_residue {a n : ℕ} (ha : 1 ≤ a) (hn : n%4=1) :
@@ -151,11 +145,7 @@ lemma W_reflect {a n m r : ℕ} (ha : 1 ≤ a)
     show (n : ℤ)-(m : ℤ)-(m : ℤ)=(n : ℤ)-2*(m : ℤ) by ring,
     ht, trace_factor ha hn, trace_factor ha hm, trace_factor ha hr] at h
   have heq : (a : ℤ)*((W a n : ℤ)+(W a r : ℤ)) =
-      (a : ℤ)*((2*tr (a : ℤ) ((n : ℤ)-(m : ℤ)))*(W a m : ℤ)) := by
-    calc
-      _ = (a : ℤ)*(W a n : ℤ)+(a : ℤ)*(W a r : ℤ) := by ring
-      _ = 2*tr (a : ℤ) ((n : ℤ)-(m : ℤ))*((a : ℤ)*(W a m : ℤ)) := h.symm
-      _ = _ := by ring
+      (a : ℤ)*((2*tr (a : ℤ) ((n : ℤ)-(m : ℤ)))*(W a m : ℤ)) := by grind
   have ha0 : (a : ℤ) ≠ 0 := by omega
   have hc := mul_left_cancel₀ ha0 heq
   refine ⟨2*tr (a : ℤ) ((n : ℤ)-(m : ℤ)), ?_⟩
@@ -169,7 +159,6 @@ lemma W_reflect_jacobi {a n m r : ℕ} (ha : 1 ≤ a)
   obtain ⟨c,hc⟩ := W_reflect ha hn hm hr he
   rw [hc, jacobi_add_mul, jacobi_neg (W_mod_four ha m)]
 
-set_option maxHeartbeats 2000000 in
 lemma W_jacobi (a : ℕ) (ha : 1 ≤ a) (n m : ℕ)
     (hn : Odd n) (hm : Odd m) (hcop : n.Coprime m) :
     jacobiSym (W a n : ℤ) (W a m)=1 := by
@@ -212,7 +201,7 @@ lemma W_jacobi (a : ℕ) (ha : 1 ≤ a) (n m : ℕ)
         have hu1 : u=1 := by simpa [Nat.Coprime] using hcv
         subst u
         simp [W_one]
-      · exact ordered u v huv hu hv hcv h
+      · grind
   exact aux (n+m) n m rfl hn hm hcop
 
 lemma W_mod_divisor {a n d : ℕ} (ha : 1 ≤ a) (hn : n%4=1) (hd : d ∣ a) :
@@ -226,7 +215,6 @@ lemma W_mod_divisor {a n d : ℕ} (ha : 1 ≤ a) (hn : n%4=1) (hd : d ∣ a) :
   change W a n % d = n%d
   exact_mod_cast hi
 
-set_option maxHeartbeats 3000000 in
 lemma nonresidue_coprime (p b : ℕ) (hp : p.Prime) (hp4 : p%4=1) (hb : 0 < b) :
     ∃ n : ℕ, n%4=1 ∧ n.Coprime p ∧ n.Coprime b ∧ jacobiSym (n : ℤ) p = -1 := by
   classical
@@ -243,9 +231,7 @@ lemma nonresidue_coprime (p b : ℕ) (hp : p.Prime) (hp4 : p%4=1) (hb : 0 < b) :
   have hpc : p.Coprime c := by
     apply Nat.coprime_prod_right_iff.mpr
     intro q hq
-    have hqp : q ≠ p := (Finset.mem_erase.mp hq).1
-    have hprime : q.Prime := (Nat.mem_primeFactors.mp (Finset.mem_erase.mp hq).2).1
-    exact (Nat.coprime_primes hp hprime).2 hqp.symm
+    exact (Nat.coprime_primes hp (Nat.mem_primeFactors.mp (Finset.mem_erase.mp hq).2).1).2 (Finset.mem_erase.mp hq).1.symm
   have hpc4 : p.Coprime 4 := by
     apply hp.coprime_iff_not_dvd.mpr
     intro h
@@ -254,14 +240,12 @@ lemma nonresidue_coprime (p b : ℕ) (hp : p.Prime) (hp4 : p%4=1) (hb : 0 < b) :
     omega
   let cr := Nat.chineseRemainder (hpc4.mul_right hpc) z.val 1
   let n : ℕ := cr.val
-  have hnp : Nat.ModEq p n z.val := cr.prop.1
   have hnc : Nat.ModEq (4*c) n 1 := cr.prop.2
   have hn4 : n%4=1 := by
-    have h := hnc.of_dvd (dvd_mul_right 4 c)
-    simpa [Nat.ModEq] using h
+    simpa [Nat.ModEq] using hnc.of_dvd (dvd_mul_right 4 c)
   have hnJ : jacobiSym (n : ℤ) p = -1 := by
     apply Eq.trans (jacobiSym.mod_left' ?_) ht
-    exact_mod_cast (show n%p=z.val%p from hnp)
+    exact_mod_cast (show n%p=z.val%p from cr.prop.1)
   have hncp : n.Coprime p := by
     by_contra h
     have hpn : p ∣ n := by
@@ -277,23 +261,20 @@ lemma nonresidue_coprime (p b : ℕ) (hp : p.Prime) (hp4 : p%4=1) (hb : 0 < b) :
     by_contra h
     obtain ⟨q,hq,hqg⟩ := Nat.exists_prime_and_dvd h
     have hqn : q ∣ n := hqg.trans (Nat.gcd_dvd_left n b)
-    have hqb : q ∣ b := hqg.trans (Nat.gcd_dvd_right n b)
     by_cases hqp : q=p
     · subst q
       have hd : p ∣ n.gcd p := Nat.dvd_gcd hqn (dvd_refl p)
       rw [hncp.gcd_eq_one] at hd
       exact hp.not_dvd_one hd
     · have hmem : q ∈ b.primeFactors.erase p :=
-        Finset.mem_erase.mpr ⟨hqp, Nat.mem_primeFactors.mpr ⟨hq,hqb,hb.ne'⟩⟩
+        Finset.mem_erase.mpr ⟨hqp, Nat.mem_primeFactors.mpr ⟨hq,hqg.trans (Nat.gcd_dvd_right n b),hb.ne'⟩⟩
       have hqc : q ∣ c := Finset.dvd_prod_of_mem (fun q : ℕ => q) hmem
-      have hmod := hnc.of_dvd (dvd_mul_of_dvd_right hqc 4)
       have hone : n%q=1 := by
-        simpa [Nat.ModEq, Nat.mod_eq_of_lt hq.one_lt] using hmod
+        simpa [Nat.ModEq, Nat.mod_eq_of_lt hq.one_lt] using hnc.of_dvd (dvd_mul_of_dvd_right hqc 4)
       have hzero : n%q=0 := Nat.mod_eq_zero_of_dvd hqn
       omega
   exact ⟨n,hn4,hncp,hncb,hnJ⟩
 
-set_option maxHeartbeats 3000000 in
 lemma prime_square_trace_nonsquare (p b x : ℕ)
     (hp : p.Prime) (hp4 : p%4=1) (hb : 0 < b) :
     tr ((p : ℤ)*(b : ℤ)^2) (p : ℤ) ≠ (x : ℤ)^2 := by
@@ -303,20 +284,17 @@ lemma prime_square_trace_nonsquare (p b x : ℕ)
   obtain ⟨n,hn4,hncp,hncb,hnJ⟩ := nonresidue_coprime p b hp hp4 hb
   have hn : Odd n := ⟨n/2, by omega⟩
   have hpo : Odd p := ⟨p/2, by omega⟩
-  have hpa : p ∣ a := dvd_mul_right p (b^2)
   have hba : b ∣ a := ⟨p*b, by dsimp [a]; ring⟩
-  have hWb := W_mod_divisor ha hn4 hba
-  have hWp := W_mod_divisor ha hn4 hpa
   have hcopWb : (W a n).Coprime b := by
     show Nat.gcd (W a n) b=1
-    rw [hWb.gcd_eq]
+    rw [(W_mod_divisor ha hn4 hba).gcd_eq]
     exact hncb.gcd_eq_one
   have hgb : (b : ℤ).gcd (W a n : ℤ)=1 := by
     simpa [Int.gcd] using hcopWb.symm.gcd_eq_one
   have hpW : jacobiSym (p : ℤ) (W a n)=-1 := by
     rw [jacobiSym.quadratic_reciprocity_one_mod_four hp4 (W_odd ha n)]
     apply Eq.trans (jacobiSym.mod_left' ?_) hnJ
-    exact_mod_cast (show W a n % p = n % p from hWp)
+    exact_mod_cast (show W a n % p = n % p from W_mod_divisor ha hn4 (dvd_mul_right p (b^2)))
   have haW : jacobiSym (a : ℤ) (W a n)=-1 := by
     have he : (a : ℤ)=(p : ℤ)*(b : ℤ)^2 := by simp [a]
     rw [he, jacobiSym.mul_left, jacobiSym.sq_one' hgb, hpW]

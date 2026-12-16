@@ -19,18 +19,18 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
-    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ)
+    (hL : ∀ q ∈ L, q.Prime) (h : p - 1 = L.prod := by norm_num) (h1 : a ^ (p - 1) = 1 := by reduce_mod_char) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1 := by simp; reduce_mod_char; decide) : p.Prime := by
   refine lucas_primality p a h1 fun q hq hd => ?_
   obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
   rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
   exact h2 x hx
 
 theorem prime_231388057 : Nat.Prime 231388057 :=
-  lcert 5 [2, 2, 2, 3, 3, 3, 1071241] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 5 [2, 2, 2, 3, 3, 3, 1071241] (by norm_num)
 
 theorem prime_25342605037666235678081 : Nat.Prime 25342605037666235678081 :=
-  lcert 3 [2, 2, 2, 2, 2, 2, 2, 5, 59, 41771, 69439, 231388057] (by norm_num) (by reduce_mod_char) (by simp [prime_231388057] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 3 [2, 2, 2, 2, 2, 2, 2, 5, 59, 41771, 69439, 231388057] (by simp [prime_231388057] <;> norm_num)
 
 /-- `a` is not an odd multiple of `472` when a power of `3` is the only repeated odd prime power:
 the prime `q = 25342605037666235678081` of `2 ^ 472 + 1` forces `29` and `73 -> 37 -> 19`, and `5`
@@ -51,9 +51,7 @@ theorem k_d472 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
     S1 29 (by norm_num) (by norm_num) (hnz (by norm_num)) 25342605037666235678081 gq (by norm_num)
   have g73 : 73 ∈ P :=
     S1 73 (by norm_num) (by norm_num) (hnz (by norm_num)) 25342605037666235678081 gq (by norm_num)
-  have g37 : 37 ∈ P := S1 37 (by norm_num) (by norm_num) (hnz (by norm_num)) 73 g73 (by norm_num)
-  have g19 : 19 ∈ P := S1 19 (by norm_num) (by norm_num) (hnz (by norm_num)) 37 g37 (by norm_num)
-  exact absurd (S3 5 (by norm_num) (by norm_num) (hnz (by norm_num)) 29 g29 19 g19 (by norm_num)
+  exact absurd (S3 5 (by norm_num) (by norm_num) (hnz (by norm_num)) 29 g29 19 (S1 19 (by norm_num) (by norm_num) (hnz (by norm_num)) 37 (S1 37 (by norm_num) (by norm_num) (hnz (by norm_num)) 73 g73 (by norm_num)) (by norm_num)) (by norm_num)
     (by norm_num)) (by norm_num)
 
 end OMA.Helpers
@@ -70,12 +68,9 @@ theorem OMA.solution :
     have : ¬ 2 ≤ n.factorization r := fun he' =>
       hr3 ((hiff r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr he'⟩)
     omega
-  have h3n : 3 ∣ n := Nat.dvd_of_factorization_pos (by omega)
-  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
-  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, Nat.dvd_of_factorization_pos (by omega), hn0⟩
+  have := Nat.factorization_def n Nat.prime_two
   obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
   rw [he] at E
-  have h472' : n.factorization 2 % (2 * 472) = 472 := by
-    rw [ha]
-    exact h472
+  have h472' : n.factorization 2 % (2 * 472) = 472 := by grind
   exact OMA.Helpers.k_d472 hP E (two_pow_add_one_dvd_of_odd_mul (d := 472) h472')

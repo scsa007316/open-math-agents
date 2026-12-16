@@ -58,32 +58,17 @@ private theorem pratt (p a : ℕ) (L : List ℕ) (hp : 2 ≤ p) (hb : p < 2 ^ 20
     (hL : L.prod = p - 1) (hLp : ∀ x ∈ L, x.Prime)
     (ha : pm p 200 a (p - 1) = 1) (hd : ∀ x ∈ L, pm p 200 a ((p - 1) / x) ≠ 1) : p.Prime := by
   apply lucas_primality p (a : ZMod p)
-  · rw [cast_eq_one hp, ← pm_eq p 200 a (p - 1) (by omega)]
-    exact ha
+  · rwa [cast_eq_one hp, ← pm_eq p 200 a (p - 1) (by omega)]
   · intro q hq hqd h
-    have hqL : q ∈ L := mem_of_dvd_prod hq L hLp (hL ▸ hqd)
-    apply hd q hqL
+    apply hd q (mem_of_dvd_prod hq L hLp (hL ▸ hqd))
     rw [cast_eq_one hp] at h
-    rw [pm_eq p 200 a _ (lt_of_le_of_lt (Nat.div_le_self _ _) (by omega))]
-    exact h
+    rwa [pm_eq p 200 a _ (lt_of_le_of_lt (Nat.div_le_self _ _) (by omega))]
 
 private theorem p19602880710043505617 : Nat.Prime 19602880710043505617 := by
   refine pratt 19602880710043505617 11 [2, 2, 2, 2, 3, 3, 3, 7, 73, 2347, 26717, 1416167] (by norm_num) (by norm_num) (by norm_num) ?_ (by decide +kernel) (by decide +kernel)
   intro x hx
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+  rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num
 
 end E1052Pratt
 
@@ -100,19 +85,15 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_
     have : ¬ 2 ≤ n.factorization r := fun he' =>
       hr3 ((hiff r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr he'⟩)
     omega
-  have h3n : 3 ∣ n := Nat.dvd_of_factorization_pos (by omega)
-  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
-  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, Nat.dvd_of_factorization_pos (by omega), hn0⟩
   obtain ⟨hP, E⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.kernel_balance_one h h3pf (by norm_num) hsimple
   rw [he] at E
   have hK3 : ∀ c : ℕ, c.Prime → c ∣ 3 ^ 19 → c ∈ ({3} : Finset ℕ) :=
     OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.prime_dvd_prime_pow (by norm_num)
   have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h' h'' => h' (Finset.mem_singleton.mp h'')
   obtain ⟨-, S2, -, S4, -, -, -, -⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.facts hP hK3 E
-  have hm : n.factorization 2 % (2 * 292) = 292 := by rw [ha]; omega
-  have hd := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1.two_pow_add_one_dvd_of_odd_mul hm
-  have R : ∀ x : ℕ, x ∣ 2 ^ 292 + 1 → x ∣ 2 ^ n.factorization 2 + 1 := fun x hx => hx.trans hd
-  have gq := S2 19602880710043505617 p19602880710043505617 (by norm_num) (hnz (by norm_num))
-    (R _ (Nat.dvd_of_mod_eq_zero (by decide +kernel)))
+  have hm : n.factorization 2 % (2 * 292) = 292 := by rw [Nat.factorization_def n Nat.prime_two]; omega
+  have R : ∀ x : ℕ, x ∣ 2 ^ 292 + 1 → x ∣ 2 ^ n.factorization 2 + 1 := fun x hx => hx.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1.two_pow_add_one_dvd_of_odd_mul hm)
   exact S4 17 (by norm_num) (by norm_num) (hnz (by norm_num))
-    (R _ (Nat.dvd_of_mod_eq_zero (by decide +kernel))) _ gq (Nat.dvd_of_mod_eq_zero (by decide +kernel))
+    (R _ (Nat.dvd_of_mod_eq_zero (by decide +kernel))) _ (S2 19602880710043505617 p19602880710043505617 (by norm_num) (hnz (by norm_num))
+    (R _ (Nat.dvd_of_mod_eq_zero (by decide +kernel)))) (Nat.dvd_of_mod_eq_zero (by decide +kernel))

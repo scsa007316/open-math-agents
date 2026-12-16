@@ -8,11 +8,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_91232.main := by
   have hxy' : x - y ≠ 0 := sub_ne_zero.mpr hxy
   induction n with
   | zero =>
-    have e1 : hermiteH 1 x = 2 * x := rfl
-    have e2 : hermiteH 1 y = 2 * y := rfl
-    have e3 : hermiteH 0 x = 1 := rfl
-    have e4 : hermiteH 0 y = 1 := rfl
-    rw [Finset.sum_range_one, e1, e2, e3, e4]
+    rw [Finset.sum_range_one]
+    simp only [hermiteH]
     field_simp
     ring
   | succ n ih =>

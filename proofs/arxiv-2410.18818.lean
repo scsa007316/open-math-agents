@@ -1,7 +1,5 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-Formal statement by @romechenko (upstream commit 88608306208f775f23f62e7028a8cac58a7b4ad0).
-Proof from @MattGaiser (PR #187673, commit f60475eb7e050722121210b32a03b1020021ab76).
 Source: https://github.com/MattGaiser/open-math-agents/blob/f60475eb7e050722121210b32a03b1020021ab76/proofs/arxiv-2410.18818.lean
 Changes: added source attribution, normalized line endings, and addressed Lean warnings.
 -/
@@ -13,11 +11,9 @@ The Gauss series for the digamma function is adapted to this Mathlib version fro
 Mathlib pull request 43556. Copyright (c) 2026 Thomas Browning.
 Released under the Apache 2.0 license. The remaining polymer argument is original.
 -/
-lemma ne_neg_natCast_of_pos {x : ℝ} (hx : 0 < x) (n : ℕ) : x ≠ -(n:ℝ) := by
-  linarith [Nat.cast_nonneg (α := ℝ) n]
+lemma ne_neg_natCast_of_pos {x : ℝ} (hx : 0 < x) (n : ℕ) : x ≠ -(n:ℝ) := by grind
 
 namespace Real
-
 
 noncomputable def digamma : ℝ → ℝ := logDeriv Gamma
 
@@ -59,8 +55,6 @@ theorem digamma_ofReal {x : ℝ} : digamma x = x.digamma := by
     simp [Real.digamma_def, digamma_def, logDeriv_apply, Real.Gamma_neg_nat_eq_zero,
       Gamma_neg_nat_eq_zero]
 
-theorem digamma_eq_re {x : ℝ} : x.digamma = (digamma x).re := by simp [digamma_ofReal]
-
 end Complex
 namespace Real
 open Complex Set
@@ -83,10 +77,6 @@ theorem digamma_apply_add_one : digamma (x + 1) = digamma x + 1 / x := by
   rw [← Complex.ofReal_inj]; push_cast
   convert Complex.digamma_apply_add_one x (mod_cast hx) <;> simp [← digamma_ofReal]
 
-theorem monotoneOn_digamma : MonotoneOn digamma (Ioi 0) :=
-  monotoneOn_deriv_log_Gamma.congr fun _ _ ↦ by grind [digamma_eq_deriv_log_Gamma]
-
-
 theorem digamma_le_log_le (hx : 0 < x) : digamma x ≤ x.log ∧ x.log ≤ digamma (x + 1) := by
   have : ContinuousOn (·.Gamma.log) (Icc x (x + 1)) := fun _ _ ↦
     (differentiableAt_log_Gamma (by grind [ne_neg_natCast_of_pos])).continuousAt.continuousWithinAt
@@ -97,7 +87,6 @@ theorem digamma_le_log_le (hx : 0 < x) : digamma x ≤ x.log ∧ x.log ≤ digam
   rw [digamma_eq_deriv_log_Gamma (ne_neg_natCast_of_pos hx),
     digamma_eq_deriv_log_Gamma (ne_neg_natCast_of_pos (by linarith)), this]
   constructor <;> apply monotoneOn_deriv_log_Gamma <;> grind
-
 
 theorem abs_digamma_sub_log_le (hx : 0 < x) : |digamma x - x.log| ≤ 1 / x := by
   grind [abs_le, digamma_apply_add_one (ne_neg_natCast_of_pos hx), digamma_le_log_le hx]
@@ -129,9 +118,6 @@ private theorem gammaAnalyticSet_eq_compl : gammaAnalyticSet = ((↑) '' {n : �
   · rintro h m _
     exact h (-m) (by omega) (by push_cast; tauto)
 
-theorem mem_gammaAnalyticSet_add_one (hs : s ∈ gammaAnalyticSet) :
-    s + 1 ∈ gammaAnalyticSet := fun m _ ↦ by grind [hs (m + 1)]
-
 theorem isOpen_gammaAnalyticSet : IsOpen gammaAnalyticSet := by
   rw [gammaAnalyticSet_eq_compl]
   exact (Complex.isClosedEmbedding_intCast.isClosedMap _ (isClosed_discrete _)).isOpen_compl
@@ -153,9 +139,7 @@ theorem differentiableOn_digamma : DifferentiableOn ℂ digamma gammaAnalyticSet
 
 noncomputable def gaussTerm (s : ℂ) (n : ℕ) : ℂ := 1 / (n + 1) - 1 / (s + n)
 
-
 noncomputable def gaussSeries (s : ℂ) : ℂ := -Real.eulerMascheroniConstant + ∑' n, gaussTerm s n
-
 
 noncomputable def gaussErr (s : ℂ) : ℂ := digamma s - gaussSeries s
 
@@ -179,44 +163,6 @@ theorem summable_gaussTerm : Summable (gaussTerm s) := by
     grw [gaussTerm_eq hs, norm_div, norm_mul, (by norm_cast : ‖(n : ℂ) + 1‖ = n + 1),
       (by nlinarith : (n + 1) * ‖s + n‖ ≥ n ^ 2 / 2)]
     ring_nf; rfl
-
-include hs in
-theorem summable_recipDiff : Summable fun k : ℕ ↦ 1 / (s + k) - 1 / (s + k + 1) :=
-  ((summable_gaussTerm (mem_gammaAnalyticSet_add_one hs)).sub (summable_gaussTerm hs)).congr
-    (by grind [gaussTerm])
-
-include hs in
-theorem tsum_recipTelescope : ∑' k : ℕ, (1 / (s + k) - 1 / (s + k + 1)) = 1 / s := by
-  refine (hasSum_iff_tendsto_nat_of_summable_norm ?_ |>.mpr ?_).tsum_eq
-  · exact summable_norm_iff.mpr (summable_recipDiff hs)
-  have (n : ℕ) : ∑ k ∈ .range n, (1 / (s + k) - 1 / (s + k + 1)) = 1 / s - 1 / (s + n) := by
-    grind [Finset.sum_congr, Nat.cast_zero, Finset.sum_range_sub' (fun k ↦ 1 / (s + k)) n]
-  simp_rw [this]
-  suffices Tendsto (fun n : ℕ ↦ (1 : ℂ) / (s + n)) atTop (𝓝 0) by
-    simpa using tendsto_const_nhds.sub this
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  simp only [one_div, norm_inv]
-  refine tendsto_inv_atTop_zero.comp (tendsto_atTop_mono (fun n ↦ ?_)
-    (tendsto_atTop_add_const_right atTop (-‖s‖) tendsto_natCast_atTop_atTop))
-  grind [norm_natCast, norm_neg, norm_sub_norm_le (n : ℂ) (-s)]
-
-include hs in
-
-theorem gaussErr_add_one : gaussErr (s + 1) = gaussErr s := by
-  have : gaussSeries (s + 1) - gaussSeries s = 1 / s := by
-    simp only [gaussSeries, add_sub_add_left_eq_sub, ← Summable.tsum_sub,
-      mem_gammaAnalyticSet_add_one hs, summable_gaussTerm, hs]
-    convert! tsum_recipTelescope hs using 3 with k
-    grind [gaussTerm]
-  grind [gaussErr, digamma_apply_add_one s hs]
-
-
-theorem gaussErr_natCast_add_one (n : ℕ) : gaussErr (n + 1) = 0 := by
-  induction n with
-  | zero => grind [gaussErr, gaussSeries, tsum_zero, gaussTerm, digamma_one]
-  | succ n =>
-    have : ((n : ℂ) + 1) ∈ gammaAnalyticSet := by simp [gammaAnalyticSet]; norm_cast; grind
-    grind [Nat.cast_add, Nat.cast_one, gaussErr_add_one]
 
 include hx in
 theorem partialSum_gaussTerm_ofReal (N : ℕ) : ∑ k ∈ .range N, gaussTerm x k
@@ -299,7 +245,6 @@ theorem differentiableOn_gaussSeries : DifferentiableOn ℂ gaussSeries gammaAna
   exact (differentiableOn_const _).sub
     ((differentiableOn_const _).div (by fun_prop) fun s hs ↦ by grind [hs n])
 
-
 theorem analyticOnNhd_gaussErr : AnalyticOnNhd ℂ gaussErr gammaAnalyticSet :=
   (differentiableOn_digamma.sub differentiableOn_gaussSeries).analyticOnNhd
     isOpen_gammaAnalyticSet
@@ -323,7 +268,6 @@ theorem gaussErr_eq_zero : gaussErr s = 0 := by
 theorem summable_gaussSeries (hs : ∀ m : ℕ, s ≠ -m) :
     Summable (fun n : ℕ ↦ 1 / (n + 1) - 1 / (s + n)) := summable_gaussTerm hs
 
-
 theorem digamma_eq_gaussSeries (hs : ∀ m : ℕ, s ≠ -m) :
     digamma s = -Real.eulerMascheroniConstant + ∑' n : ℕ, (1 / (n + 1) - 1 / (s + n)) := by
   simpa [gaussErr, gaussSeries, gaussTerm, sub_eq_zero] using gaussErr_eq_zero (s := s) hs
@@ -340,11 +284,6 @@ def avg (g : ℝ → ℝ) : ℝ := (2 / π) * ∫ t in (0 : ℝ)..π / 2, g t
 lemma avg_const (c : ℝ) : avg (fun _ => c) = c := by
   simp [avg]
   field_simp [Real.pi_ne_zero]
-
-lemma avg_add {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g) :
-    avg (fun t => f t + g t) = avg f + avg g := by
-  simp [avg, intervalIntegral.integral_add (hf.intervalIntegrable ..) (hg.intervalIntegrable ..),
-    mul_add]
 
 lemma avg_sub {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g) :
     avg (fun t => f t - g t) = avg f - avg g := by
@@ -405,7 +344,7 @@ def kern (a q t : ℝ) := a / (a^2 + q^2 * sin t ^ 2)
 lemma rad_sq (a q : ℝ) : rad a q ^ 2 = a^2 + q^2 := by
   exact Real.sq_sqrt (by positivity)
 
-lemma rad_ge {a q : ℝ} (_ha : 0 ≤ a) : a ≤ rad a q := by
+lemma rad_ge {a q : ℝ} (_ha : 0 ≤ a := by positivity) : a ≤ rad a q := by
   have h := rad_sq a q
   have : 0 ≤ rad a q := Real.sqrt_nonneg _
   nlinarith [sq_nonneg q]
@@ -428,15 +367,11 @@ lemma angle_rat {a r q s c : ℝ} (ha : 0 < a) (hr : 0 < r)
     have : a ≤ r := by nlinarith [sq_nonneg q]
     positivity
   have hP : 0 < a^2+q^2*s^2 := by positivity
-  have A : (a+(r-a)*s^2)^2+((r-a)*s*c)^2 = a^2+q^2*s^2 := by
-    linear_combination ((r-a)^2*s^2)*hsc + s^2*hr2
+  have A : (a+(r-a)*s^2)^2+((r-a)*s*c)^2 = a^2+q^2*s^2 := by grind
   have B : a^2+q^2*s^2+(r-a)*(c^2-s^2)*(a+(r-a)*s^2)-
-      (r-a)*s*c*(2*(r-a)*s*c) = r*a := by
-    linear_combination (r-a)*(a-(r-a)*s^2)*hsc - s^2*hr2
+      (r-a)*s*c*(2*(r-a)*s*c) = r*a := by grind
   have I : 1 + ((r-a)*s*c/(a+(r-a)*s^2))^2 =
-      (a^2+q^2*s^2)/(a+(r-a)*s^2)^2 := by
-    field_simp
-    linear_combination A
+      (a^2+q^2*s^2)/(a+(r-a)*s^2)^2 := by grind
   rw [I, inv_div]
   field_simp
   linear_combination B
@@ -495,10 +430,7 @@ lemma avg_weight_kern {a : ℝ} (ha : 0 < a) (q : ℝ) :
   field_simp [hr.ne'] at H
   apply (eq_div_iff (by positivity : rad a q + a ≠ 0)).2
   have hh := rad_sq a q
-  have hx : q^2 * (avg (fun t => kern a q t * cos t^2) * (rad a q + a) - 1)=0 := by
-    have h' : q^2 * avg (fun t => kern a q t * cos t^2) = rad a q - a := by
-      exact H
-    linear_combination (rad a q+a)*h' + hh
+  have hx : q^2 * (avg (fun t => kern a q t * cos t^2) * (rad a q + a) - 1)=0 := by grind
   exact sub_eq_zero.mp ((mul_eq_zero.mp hx).resolve_left (pow_ne_zero _ hq))
 
 end
@@ -549,7 +481,7 @@ lemma deficit_bound {a : ℝ} (ha : 0 < a) (q : ℝ) :
 
 lemma pos_shift (θ : ℝ) (hθ : 0 < θ) (j : ℕ) : 0 < θ + (j:ℝ) := by positivity
 
-lemma sum_base {θ : ℝ} (hθ : 0 < θ) (p : ℕ) (hp : 1 < p) :
+lemma sum_base {θ : ℝ} (hθ : 0 < θ) (p : ℕ) (hp : 1 < p := by decide) :
     Summable (fun j : ℕ => 1 / (θ+j)^p) := by
   apply Summable.of_norm_bounded_eventually_nat (Real.summable_one_div_nat_pow.mpr hp)
   filter_upwards [eventually_ge_atTop 1] with j hj
@@ -559,20 +491,20 @@ lemma sum_base {θ : ℝ} (hθ : 0 < θ) (p : ℕ) (hp : 1 < p) :
 lemma summable_loss {θ : ℝ} (hθ : 0 < θ) (q : ℝ) :
     Summable (fun j : ℕ => loss (θ+j) q) := by
   apply Summable.of_nonneg_of_le (fun j => (loss_bound (pos_shift _ hθ _) q).1)
-    (fun j => (loss_bound (pos_shift _ hθ _) q).2) ((sum_base hθ 3 (by decide)).mul_left _)
+    (fun j => (loss_bound (pos_shift _ hθ _) q).2) ((sum_base hθ 3).mul_left _)
 
 lemma summable_deficit {θ : ℝ} (hθ : 0 < θ) (q : ℝ) :
     Summable (fun j : ℕ => deficit (θ+j) q) := by
   apply Summable.of_nonneg_of_le (fun j => (deficit_bound (pos_shift _ hθ _) q).1)
     (f := fun j : ℕ => (q^4/4)*(1/(θ+j)^3))
-    (fun j => (deficit_bound (pos_shift _ hθ _) q).2.trans_eq (by field_simp)) ((sum_base hθ 3 (by decide)).mul_left _)
+    (fun j => (deficit_bound (pos_shift _ hθ _) q).2.trans_eq (by field_simp)) ((sum_base hθ 3).mul_left _)
 
 lemma summable_curv {θ : ℝ} (hθ : 0 < θ) (q : ℝ) :
     Summable (fun j : ℕ => 1/(rad (θ+j) q)^3) := by
   apply Summable.of_nonneg_of_le (f := fun j : ℕ => 1 / (θ+j)^3)
     (g := fun j : ℕ => 1/(rad (θ+j) q)^3) (fun j => by positivity [rad_pos (pos_shift _ hθ j) q])
     (fun j => one_div_le_one_div_of_le (by positivity : 0 < (θ+(j:ℝ))^3)
-      (by gcongr; exact rad_ge (by positivity))) (sum_base hθ 3 (by decide))
+      (by gcongr; exact rad_ge)) (sum_base hθ 3)
 
 lemma curv_pos {θ : ℝ} (hθ : 0 < θ) (q : ℝ) : 0 < curv θ q := by
   apply (summable_curv hθ q).tsum_pos (fun j => by positivity [rad_pos (pos_shift _ hθ j) q]) 0
@@ -613,12 +545,12 @@ lemma deriv_sums {θ : ℝ} (hθ : 0 < θ) (q : ℝ) :
     rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_nonneg (by positivity : 0 ≤ (rad (θ+n) y)^3),
       mul_one_div]
     apply div_le_div₀ (by positivity) (by gcongr; exact (abs_lt.mpr hy).le)
-      (by positivity) (by gcongr; exact rad_ge (by positivity))
-  have L := hasDerivAt_tsum_of_isPreconnected ((sum_base hθ 3 (by decide)).mul_left B)
+      (by positivity) (by gcongr; exact rad_ge)
+  have L := hasDerivAt_tsum_of_isPreconnected ((sum_base hθ 3).mul_left B)
     isOpen_Ioo (isPreconnected_Ioo (a := -B) (b := B))
     (g := fun (n : ℕ) y => loss (θ+n) y) (fun n y _ => loss_deriv (pos_shift _ hθ _) y)
     (fun n y hy => by simpa using bound n y hy 1) hq (summable_loss hθ q) hq
-  have M := hasDerivAt_tsum_of_isPreconnected ((sum_base hθ 3 (by decide)).mul_left (B^3))
+  have M := hasDerivAt_tsum_of_isPreconnected ((sum_base hθ 3).mul_left (B^3))
     isOpen_Ioo (isPreconnected_Ioo (a := -B) (b := B))
     (g := fun (n : ℕ) y => deficit (θ+n) y) (fun n y _ => deficit_deriv (pos_shift _ hθ _) y)
     (fun n y hy => bound n y hy 3) hq (summable_deficit hθ q) hq
@@ -716,7 +648,7 @@ lemma moments {θ : ℝ} (hθ : 0 < θ) (q : ℝ) :
   have hs (t : ℝ) : HasSum (fun n => del n t) (f t - c) := by
     simpa only [del, kern, f, c, mul_pow] using psi_has hθ (q*sin t)
   have hc (n : ℕ) : Continuous (del n) := continuous_const.sub (kern_cont (pos_shift _ hθ n) _)
-  have hb := (sum_base hθ 3 (by decide)).mul_left (q^2)
+  have hb := (sum_base hθ 3).mul_left (q^2)
   have hbd (n : ℕ) (t : ℝ) : ‖del n t‖ ≤ B n := by
     rw [Real.norm_of_nonneg (kern_loss_bound (pos_shift _ hθ n) q t).1]
     exact (kern_loss_bound (pos_shift _ hθ n) q t).2
@@ -810,7 +742,7 @@ lemma cutoff_at {θ : ℝ} (hθ : 0 < θ) {q : ℝ} (hq : 0 < q) :
     · rintro rfl
       constructor
       · positivity
-      · rw [show θ*(2*q/θ)/2=q by field_simp]; ring
+      · grind
   rw [E, csInf_singleton]
 
 lemma integrand_at {θ : ℝ} (hθ : 0 < θ) {q : ℝ} (hq : 0 < q) :
@@ -853,7 +785,7 @@ open Real Set Filter MeasureTheory
 open scoped Topology
 noncomputable section
 
-lemma tele (k : ℝ) (hk : 0 < k) (p : ℕ) (hp : p ≠ 0) : HasSum
+lemma tele (k : ℝ) (p : ℕ) (hp : p ≠ 0) (hk : 0 < k := by norm_num) : HasSum
     (fun n : ℕ => 1/(k+n)^p - 1/(k+n+1)^p) (1/k^p) := by
   apply (hasSum_iff_tendsto_nat_of_nonneg (fun n => sub_nonneg.mpr
     (one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ (by positivity) (by linarith : k+(n:ℝ) ≤ k+n+1) p))) _).2
@@ -896,7 +828,7 @@ lemma shift_has {θ : ℝ} (hθ : 0 < θ) :
       (G.sub (summable_loss hθ 2).hasSum).congr_fun (fun n => by dsimp [h, loss]; ring)
     convert H using 0; unfold lev; ring
   have H' := (hasSum_nat_add_iff' (f := h) 1).2 HH
-  have S := (tele 1 one_pos 1 one_ne_zero).sub H'
+  have S := (tele 1 1 one_ne_zero one_pos).sub H'
   have S' : HasSum (fun n : ℕ => shiftLoss θ (n+1))
       (1/1^1-(lev θ 2-eulerMascheroniConstant-∑ i ∈ Finset.range 1, h i)) :=
     S.congr_fun (fun n => by simp [shiftLoss, h, Nat.cast_add, add_comm, add_left_comm])
@@ -927,7 +859,7 @@ lemma shift_tail_bound {θ j : ℝ} (hθ : 0 < θ) (hj : 0 < j) :
 
 lemma lev_two_pos {θ : ℝ} (hθ : 0 < θ) (hsmall : θ ≤ 1/100) : 0 < lev θ 2 := by
   have hs := shift_has hθ
-  have B := ((tele 3 (by norm_num) 1 one_ne_zero).mul_left θ).add (tele 3 (by norm_num) 2 (by decide))
+  have B := ((tele 3 1 one_ne_zero).mul_left θ).add (tele 3 2 (by decide))
   have hs' := (summable_nat_add_iff (f := fun n : ℕ => shiftLoss θ (n+1)) 3).2 hs.summable
   have tail : (∑' n : ℕ, shiftLoss θ ((n+3:ℕ)+1)) ≤ θ/3+1/9 := by
     have H := hs'.tsum_le_tsum (fun n => ?_) B.summable
@@ -971,7 +903,7 @@ lemma deficit_two_bound {θ : ℝ} (hθ : 0 < θ) (hsmall : θ ≤ 1/100) :
   let f := fun n : ℕ => deficit (θ+n) 2
   have hf : Summable f := summable_deficit hθ 2
   have hs' := (summable_nat_add_iff (f := f) 3).2 hf
-  have B := (tele 2 (by norm_num) 2 (by decide)).mul_left 2
+  have B := (tele 2 2 (by decide)).mul_left 2
   have ht : (∑' n : ℕ, f (n+3)) ≤ 1/2 := by
     have H := hs'.tsum_le_tsum (fun n => ?_) B.summable
     · rw [B.tsum_eq] at H
@@ -1044,10 +976,6 @@ lemma dens_pos {a w : ℝ} (ha : 0 < a) (hw : 0 < w) (x : ℝ) : 0 < dens a x w 
   simp only [dens, baseDensity, if_pos hw]
   positivity
 
-lemma dens_meas (a x : ℝ) : Measurable (dens a x) := by
-  unfold dens baseDensity
-  exact (Measurable.ite measurableSet_Ioi (by fun_prop) measurable_const).mul (by fun_prop)
-
 lemma dens_scale {c : ℝ} (hc : 0 < c) (a x w : ℝ) :
     dens a (c*x) (c*w) = c ^ (-a-1) * dens a x w := by
   unfold dens baseDensity
@@ -1059,8 +987,7 @@ lemma dens_scale {c : ℝ} (hc : 0 < c) (a x w : ℝ) :
 lemma dens_int_one {a : ℝ} (ha : 0 < a) : Integrable (dens a 1) := by
   have G := Real.GammaIntegral_convergent ha
   let g := fun x : ℝ => exp (-x) * x^(a-1)
-  have hG : IntegrableOn g (Ioi 0) := G
-  have H := (integrableOn_Ioi_comp_rpow_iff g (p := -1) (by norm_num)).2 hG
+  have H := (integrableOn_Ioi_comp_rpow_iff g (p := -1) (by norm_num)).2 G
   have hI : IntegrableOn (dens a 1) (Ioi 0) := by
     apply (H.div_const (Real.Gamma a)).congr
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with w hw
@@ -1137,9 +1064,6 @@ lemma sampleSet_meas (d : ℕ) : MeasurableSet (sampleSet d) :=
 
 def joint (d : ℕ) (a x : ℝ) (w : Site d → ℝ) := ∏ i, dens a x (w i)
 def mass (d : ℕ) (a x : ℝ) := ∫ w in sampleSet d, joint d a x w
-lemma joint_meas (d : ℕ) (a x : ℝ) : Measurable (joint d a x) := by
-  unfold joint
-  exact Finset.measurable_prod _ fun i _ => (dens_meas a x).comp (measurable_pi_apply _)
 lemma joint_nonneg (d : ℕ) {a : ℝ} (ha : 0 < a) (x : ℝ) (w : Site d → ℝ) :
     0 ≤ joint d a x w := Finset.prod_nonneg fun _i _ => dens_nonneg ha _ _
 lemma joint_int_one (d : ℕ) {a : ℝ} (ha : 0 < a) : Integrable (joint d a 1) :=
@@ -1372,13 +1296,12 @@ lemma integral_factor_cont {θ : ℝ} (hθ : 0 < θ) :
     (level_cont hθ).continuousOn.image_Icc_of_antitoneOn (by norm_num : (0:ℝ) ≤ 3)
     ((level_anti hθ).antitoneOn.mono fun q hq => hq.1)
   let f : S → T := fun q => ⟨level θ q, hi ▸ Set.mem_image_of_mem _ q.2⟩
-  have fc : Continuous f := ((level_cont hθ).comp continuous_subtype_val).subtype_mk _
   have fs : Function.Surjective f := by
     intro s
     have him : (s:ℝ) ∈ level θ '' S := hi.symm ▸ (show (s:ℝ) ∈ T from s.2)
     obtain ⟨q,hq,h⟩ := him
     exact ⟨⟨q,hq⟩, Subtype.ext h⟩
-  have Q := IsQuotientMap.of_surjective_continuous fs fc
+  have Q := IsQuotientMap.of_surjective_continuous fs (((level_cont hθ).comp continuous_subtype_val).subtype_mk _)
   rw [continuousOn_iff_continuous_domRestrict]
   apply Q.continuous_iff.mpr
   have H : Continuous (fun q : ℝ => -defSum θ q / θ) :=
@@ -1389,12 +1312,11 @@ lemma rate_d {θ s : ℝ} (hθ : 0 < θ) (hs : s ∈ Ioo (level θ 3) (level θ 
     HasDerivAt (fun u => rateFunction u θ) (rateIntegrand s θ) s := by
   have hc := integral_factor_cont hθ
   have hm := Icc_mem_nhds hs.1 hs.2
-  have hlocal := hc.continuousAt hm
   have hmss : StronglyMeasurableAtFilter (fun t => rateIntegrand t θ) (𝓝 s) :=
     ⟨_, hm, hc.aestronglyMeasurable measurableSet_Icc⟩
   have hi : IntervalIntegrable (fun t => rateIntegrand t θ) volume s (level θ 0) :=
     (hc.mono (Icc_subset_Icc_left hs.1.le)).intervalIntegrable_of_Icc hs.2.le
-  have H := (intervalIntegral.integral_hasDerivAt_left hi hmss hlocal).neg
+  have H := (intervalIntegral.integral_hasDerivAt_left hi hmss (hc.continuousAt hm)).neg
   rw [top_level hθ, neg_neg] at H
   exact H
 
@@ -1504,10 +1426,8 @@ theorem incompatible {θ : ℝ} (hθ : 0 < θ) (hsmall : θ ≤ 1/100) : ¬ Appr
     intro q hq r hr hqr
     have hq' := range_at hθ hq.1.1 hq.1.2 hq.2
     have hr' := range_at hθ hr.1.1 hr.1.2 hr.2
-    have ord : wall θ q ≤ wall θ r := Real.exp_le_exp.mpr
-      (neg_le_neg ((lev_anti hθ).antitoneOn hq.1.1.le hr.1.1.le hqr))
     simpa only [deriv_at_wall hθ hq.1.1 hq', deriv_at_wall hθ hr.1.1 hr', D]
-      using anti hq' hr' ord
+      using anti hq' hr' (Real.exp_le_exp.mpr (neg_le_neg ((lev_anti hθ).antitoneOn hq.1.1.le hr.1.1.le hqr)))
   have hh := deriv_sums hθ 2
   have hd : HasDerivAt D (2*curv θ 2*exp (lev θ 2)*(4-defSum θ 2-2*θ)) 2 := by
     apply (((hh.2.const_add (2*θ)).mul hh.1.exp)).congr_deriv

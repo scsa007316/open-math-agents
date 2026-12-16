@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos338_erdos_338_variants_triangular_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1
 
 -- Step Erdos338.erdos_338.variants.triangular.R1.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2: hypothesis H2 of reduction Erdos338.erdos_338.variants.triangular.R1.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1
--- Credit: @JamesSlash
 -- The ring of integers of Q(sqrt(-s)) for squarefree s = 3 mod 4 is Z[(1+sqrt(-s))/2], of discriminant -s.
 -- Ported (Apache-2.0) from CBirkbeck/AINTLIB, BernoulliRegular/ImaginaryQuadratic/Foundations.lean
 -- (discr_Kminus_natAbs_eq, stated there for primes p = 3 mod 4), generalized here to squarefree s.
@@ -44,11 +43,8 @@ theorem al_rel (h3 : s % 4 = 3) : al s ^ 2 - al s + (((s + 1) / 4 : ℕ) : Kq s)
   have hc : ((((s + 1) / 4 : ℕ) : Kq s)) * 4 = (s : Kq s) + 1 := by
     have : ((s + 1) / 4) * 4 = s + 1 := Nat.div_mul_cancel (by omega)
     exact_mod_cast this
-  have h4 : (4 : Kq s) ≠ 0 := by
-    have : (4 : ℚ) ≠ 0 := by norm_num
-    exact_mod_cast this
-  have key : 4 * (al s ^ 2 - al s + (((s + 1) / 4 : ℕ) : Kq s)) = 0 := by
-    linear_combination h1 + hc
+  have h4 : (4 : Kq s) ≠ 0 := by grind
+  have key : 4 * (al s ^ 2 - al s + (((s + 1) / 4 : ℕ) : Kq s)) = 0 := by grind
   exact (mul_eq_zero.mp key).resolve_left h4
 
 theorem al_int (h3 : s % 4 = 3) : IsIntegral ℤ (al s) := by
@@ -98,7 +94,7 @@ theorem al_minpoly (h3 : s % 4 = 3) :
     simpa using h
   have hq_natDeg : (X ^ 2 - X + C (((s + 1) / 4 : ℕ) : ℚ) : ℚ[X]).natDegree = 2 := by
     rw [hq_eq, natDegree_sub_eq_left_of_natDegree_lt]
-    · exact natDegree_X_pow 2
+    · simp_all
     · rw [natDegree_X_pow]
       exact lt_of_le_of_lt (natDegree_X_sub_C_le _) (by decide)
   have hmp_natDeg : (minpoly ℚ (al s)).natDegree = 2 := by
@@ -111,14 +107,7 @@ theorem al_minpoly (h3 : s % 4 = 3) :
   have hc_monic : c.Monic := Monic.of_mul_monic_left hmp_monic (hc ▸ hq_monic)
   have hsum : (minpoly ℚ (al s)).natDegree + c.natDegree = 2 := by
     rw [← natDegree_mul hmp_monic.ne_zero hc_monic.ne_zero, ← hc, hq_natDeg]
-  have hc_deg : c.natDegree = 0 := by omega
-  have hc_eq : c = 1 := hc_monic.natDegree_eq_zero.mp hc_deg
-  rw [hc, hc_eq, mul_one]
-
-theorem rt_minpoly : minpoly ℚ (rt s) = X ^ 2 + C (s : ℚ) := by
-  have h := AdjoinRoot.minpoly_root (f := X ^ 2 + C (s : ℚ)) (poly_monic s).ne_zero
-  rw [(poly_monic s).leadingCoeff, inv_one, C_1, mul_one] at h
-  exact h
+  rw [hc, hc_monic.natDegree_eq_zero.mp (by omega), mul_one]
 
 theorem norm_rt : Algebra.norm ℚ (rt s) = (s : ℚ) := by
   have h1 := Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly
@@ -127,8 +116,7 @@ theorem norm_rt : Algebra.norm ℚ (rt s) = (s : ℚ) := by
   rw [(poly_monic s).leadingCoeff, inv_one, C_1, mul_one] at h2
   rw [AdjoinRoot.powerBasis_gen, AdjoinRoot.powerBasis_dim, poly_natDegree] at h1
   erw [h2] at h1
-  have h3 : ((-1 : ℚ) ^ 2 * (X ^ 2 + C (s : ℚ)).coeff 0) = (s : ℚ) := by
-    simp [coeff_add, coeff_X_pow]
+  have h3 : ((-1 : ℚ) ^ 2 * (X ^ 2 + C (s : ℚ)).coeff 0) = (s : ℚ) := by simp_all
   exact h1.trans h3
 
 theorem discr_apb (h3 : s % 4 = 3) : Algebra.discr ℚ (apb s h3).basis = -(s : ℚ) := by
@@ -208,15 +196,11 @@ theorem discr_K (hsq : Squarefree s) (h3 : s % 4 = 3) :
   have h_cast_eq : -(s : ℤ) = P_int.det ^ 2 * NumberField.discr (Kq s) := by
     exact_mod_cast h_discr_eq
   have h_abs : P_int.det.natAbs ^ 2 * (NumberField.discr (Kq s)).natAbs = s := by
-    have h_prod_na : (P_int.det ^ 2 * NumberField.discr (Kq s)).natAbs = s := by
-      rw [← h_cast_eq]; simp
-    rw [Int.natAbs_mul, Int.natAbs_pow] at h_prod_na
-    exact h_prod_na
-  have h_unit : IsUnit P_int.det.natAbs := hsq _ ⟨(NumberField.discr (Kq s)).natAbs, by
-    rw [← sq]; exact h_abs.symm⟩
-  have h1 : P_int.det.natAbs = 1 := Nat.isUnit_iff.mp h_unit
-  have h2 : P_int.det ^ 2 = 1 := by
-    rw [← Int.natAbs_sq, h1]; norm_num
+    have h_prod_na : (P_int.det ^ 2 * NumberField.discr (Kq s)).natAbs = s := by grind
+    rwa [Int.natAbs_mul, Int.natAbs_pow] at h_prod_na
+  have h1 : P_int.det.natAbs = 1 := Nat.isUnit_iff.mp (hsq _ ⟨(NumberField.discr (Kq s)).natAbs, by
+    rw [← sq]; exact h_abs.symm⟩)
+  have h2 : P_int.det ^ 2 = 1 := by grind
   rw [h2, one_mul] at h_cast_eq
   exact h_cast_eq.symm
 

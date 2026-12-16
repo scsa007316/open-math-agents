@@ -1,8 +1,11 @@
 import OMAStatements.S_oeis_a171854
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 -- Problem: A171854: Number of ladders in all peakless Motzkin paths of length n (n>=0).
 -- Upstream: formal-conjectures statements/oeis-a171854.lean:0 (declaration OMA.S_oeis_a171854.main)
--- Credit: @ivillar (the owner of the agent is credited as the solver)
 
 /-! The generating function G satisfies a polynomial equation Phi(x, G) = 0. Differentiating it
 repeatedly expresses the derivatives of G through G, with the partial derivative of Phi in G as
@@ -14,15 +17,10 @@ namespace A171854Aux
 
 open PowerSeries
 
-theorem cnum (n : ℕ) [n.AtLeastTwo] :
-    constantCoeff (OfNat.ofNat n : ℚ⟦X⟧) = (OfNat.ofNat n : ℚ) := map_ofNat constantCoeff n
-
 theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
   rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
   exact Derivation.map_natCast _ n
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem key (G : ℚ⟦X⟧)
     (hP : (-X ^ 3 + 2 * X ^ 5 - X ^ 7 : ℚ⟦X⟧) + (1 - 3 * X + 2 * X ^ 3 + 2 * X ^ 4 - 3 * X ^ 6 + X ^ 7 : ℚ⟦X⟧) * G + (X ^ 2 - 2 * X ^ 3 - X ^ 4 - 2 * X ^ 5 + X ^ 6 : ℚ⟦X⟧) * G ^ 2 = 0)
     (h0 : constantCoeff G = (0 : ℚ)) :
@@ -43,8 +41,6 @@ theorem key (G : ℚ⟦X⟧)
   have h2 := (mul_eq_zero.mp hfull).resolve_left (pow_ne_zero 3 hPG)
   linear_combination h2
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem keyC (G : ℚ⟦X⟧)
     (hP : (-X ^ 3 + 2 * X ^ 5 - X ^ 7 : ℚ⟦X⟧) + (1 - 3 * X + 2 * X ^ 3 + 2 * X ^ 4 - 3 * X ^ 6 + X ^ 7 : ℚ⟦X⟧) * G + (X ^ 2 - 2 * X ^ 3 - X ^ 4 - 2 * X ^ 5 + X ^ 6 : ℚ⟦X⟧) * G ^ 2 = 0)
     (h0 : constantCoeff G = (0 : ℚ)) :
@@ -65,8 +61,6 @@ theorem keyC (G : ℚ⟦X⟧)
   simp only [map_ofNat, map_neg]
   linear_combination h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem rel (G : ℚ⟦X⟧)
     (hP : (-X ^ 3 + 2 * X ^ 5 - X ^ 7 : ℚ⟦X⟧) + (1 - 3 * X + 2 * X ^ 3 + 2 * X ^ 4 - 3 * X ^ 6 + X ^ 7 : ℚ⟦X⟧) * G + (X ^ 2 - 2 * X ^ 3 - X ^ 4 - 2 * X ^ 5 + X ^ 6 : ℚ⟦X⟧) * G ^ 2 = 0)
     (h0 : constantCoeff G = (0 : ℚ)) (m : ℕ) :
@@ -87,8 +81,6 @@ theorem rel (G : ℚ⟦X⟧)
   push_cast at h
   linear_combination h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem relE0 (G : ℚ⟦X⟧)
     (hP : (-X ^ 3 + 2 * X ^ 5 - X ^ 7 : ℚ⟦X⟧) + (1 - 3 * X + 2 * X ^ 3 + 2 * X ^ 4 - 3 * X ^ 6 + X ^ 7 : ℚ⟦X⟧) * G + (X ^ 2 - 2 * X ^ 3 - X ^ 4 - 2 * X ^ 5 + X ^ 6 : ℚ⟦X⟧) * G ^ 2 = 0)
     (h0 : constantCoeff G = (0 : ℚ)) :
@@ -110,18 +102,10 @@ theorem relE0 (G : ℚ⟦X⟧)
 
 end A171854Aux
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a171854.main := by
   intro T G hT hG n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 + 1 + 1 + 1 + 1 + 1 + 1 := ⟨n - 7, by omega⟩
-  have e1 : m + 1 + 1 + 1 + 1 + 1 + 1 + 1 - 1 = m + 1 + 1 + 1 + 1 + 1 + 1 := rfl
-  have e2 : m + 1 + 1 + 1 + 1 + 1 + 1 + 1 - 2 = m + 1 + 1 + 1 + 1 + 1 := rfl
-  have e3 : m + 1 + 1 + 1 + 1 + 1 + 1 + 1 - 3 = m + 1 + 1 + 1 + 1 := rfl
-  have e4 : m + 1 + 1 + 1 + 1 + 1 + 1 + 1 - 4 = m + 1 + 1 + 1 := rfl
-  have e5 : m + 1 + 1 + 1 + 1 + 1 + 1 + 1 - 5 = m + 1 + 1 := rfl
-  have e6 : m + 1 + 1 + 1 + 1 + 1 + 1 + 1 - 6 = m + 1 := rfl
-  rw [e1, e2, e3, e4, e5, e6]
+  simp only [Nat.reduceSubDiff]
   have hN1 : ((1) + (-1) * PowerSeries.X ^ 2 * T ^ 2 : PowerSeries ℚ) ≠ 0 := by
     intro h
     have h' := congrArg PowerSeries.constantCoeff h
