@@ -8,9 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_294627.main := by
   have hr1 : r < 1 := Real.exp_lt_one_iff.2 (by linarith)
   let g : ℤ → ℝ := fun n => r ^ n.natAbs
   have hg : Summable g := by
-    apply Summable.of_nat_of_neg
-    · simpa [g] using summable_geometric_of_lt_one hr0 hr1
-    · simpa [g] using summable_geometric_of_lt_one hr0 hr1
+    apply Summable.of_nat_of_neg <;> simpa [g] using summable_geometric_of_lt_one hr0 hr1
   have hgg : Summable (fun q : ℤ × ℤ => g q.1 * g q.2) :=
     hg.mul_of_nonneg hg (fun n => pow_nonneg hr0 _) (fun n => pow_nonneg hr0 _)
   refine Summable.of_nonneg_of_le (fun q => (Real.exp_pos _).le) (fun q => ?_) hgg
@@ -24,7 +22,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_294627.main := by
   rw [hrpow, hrpow, ← Real.exp_add, Real.exp_le_exp]
   have hs : (|(n : ℝ)| + |(m : ℝ)|) / 2 ≤ Real.sqrt ((n : ℝ) ^ 2 + (m : ℝ) ^ 2) := by
     apply Real.le_sqrt_of_sq_le
-    have h1 := sq_abs (n : ℝ)
-    have h2 := sq_abs (m : ℝ)
-    nlinarith [sq_nonneg (|(n : ℝ)| - |(m : ℝ)|), abs_nonneg (n : ℝ), abs_nonneg (m : ℝ)]
+    nlinarith [sq_abs (n : ℝ), sq_abs (m : ℝ), sq_nonneg (|(n : ℝ)| - |(m : ℝ)|), abs_nonneg (n : ℝ), abs_nonneg (m : ℝ)]
   nlinarith

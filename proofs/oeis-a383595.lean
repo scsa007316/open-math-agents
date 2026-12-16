@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a383595
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 /-!
 The prime 59 at (2, 4) belongs to the prime square with lower-left corner
@@ -51,7 +55,7 @@ private theorem sum_replicate_coords (t : ℕ) (v : ℤ × ℤ) :
     rw [List.replicate_succ, List.sum_cons, ih]
     apply Prod.ext <;> simp [scaled, Nat.cast_succ] <;> ring
 
-private theorem pos_in_run (a t : ℕ) (ht : t ≤ a / 2 + 1) :
+private theorem pos_in_run (a t : ℕ) (ht : t ≤ a / 2 + 1 := by omega) :
     pos ((moves a).length + t) = (moves a).sum + scaled t (dir a) := by
   unfold pos
   have ha := le_moves_length a
@@ -109,14 +113,14 @@ private theorem moves_sum_four (r : ℕ) :
 private theorem pos_e (r t : ℕ) (ht : t < 2*r+1) :
     pos (blockStart r + t) = (-(r : ℤ)+t, -(r : ℤ)) := by
   rw [← moves_len_four]
-  rw [pos_in_run _ _ (by omega), moves_sum_four]
+  rw [pos_in_run _ _, moves_sum_four]
   apply Prod.ext <;> simp [scaled, dir]
 
 private theorem pos_n (r t : ℕ) (ht : t < 2*r+1) :
     pos (blockStart r + (2*r+1) + t) = ((r : ℤ)+1, -(r : ℤ)+t) := by
   have hlen : (moves (4*r+1)).length = blockStart r + (2*r+1) := by
     rw [run_e, List.length_append, List.length_replicate, moves_len_four]
-  rw [← hlen, pos_in_run _ _ (by omega), run_e, List.sum_append, moves_sum_four,
+  rw [← hlen, pos_in_run _ _, run_e, List.sum_append, moves_sum_four,
     sum_replicate_coords]
   apply Prod.ext <;>
     simp [scaled, dir, show (4*r+1)%4 = 1 by omega] <;> ring
@@ -127,7 +131,7 @@ private theorem pos_w (r t : ℕ) (ht : t < 2*r+2) :
   have hlen : (moves (4*r+2)).length = blockStart r + (2*r+1) + (2*r+1) := by
     rw [run_n, run_e]
     simp [moves_len_four, Nat.add_assoc]
-  rw [← hlen, pos_in_run _ _ (by omega), run_n, run_e]
+  rw [← hlen, pos_in_run _ _, run_n, run_e]
   apply Prod.ext <;>
     simp [List.sum_append, moves_sum_four, scaled, dir,
       show (4*r+2)%4 = 2 by omega] <;> ring
@@ -139,7 +143,7 @@ private theorem pos_s (r t : ℕ) (ht : t < 2*r+2) :
       blockStart r + (2*r+1) + (2*r+1) + (2*r+2) := by
     rw [run_w, run_n, run_e]
     simp [moves_len_four, Nat.add_assoc]
-  rw [← hlen, pos_in_run _ _ (by omega), run_w, run_n, run_e]
+  rw [← hlen, pos_in_run _ _, run_w, run_n, run_e]
   apply Prod.ext <;>
     simp [List.sum_append, moves_sum_four, scaled, dir,
       show (4*r+3)%4 = 3 by omega] <;> ring
@@ -241,9 +245,7 @@ namespace Ulam383595
 
 theorem westLabel (s : ℤ) (hs : 7 ≤ s) :
     spiralLabel (2 - s, 4) = (s - 1) * (4 * s - 11) := by
-  have hr : max |(2 : ℤ) - s| |(4 : ℤ)| = s - 2 := by
-    rw [abs_of_nonpos (show (2 : ℤ) - s ≤ 0 by omega)]
-    norm_num <;> omega
+  have hr : max |(2 : ℤ) - s| |(4 : ℤ)| = s - 2 := by grind
   have hn : (4 : ℤ) ≠ -(s - 2) := by omega
   have hx : (2 : ℤ) - s = -(s - 2) := by omega
   simp only [spiralLabel, hr, if_neg hn, if_pos hx]
@@ -251,9 +253,7 @@ theorem westLabel (s : ℤ) (hs : 7 ≤ s) :
 
 theorem eastLabel (s : ℤ) (hs : 7 ≤ s) :
     spiralLabel (2 + s, 4) = 4*s^2 + 13*s + 15 := by
-  have hr : max |(2 : ℤ) + s| |(4 : ℤ)| = 2 + s := by
-    rw [abs_of_nonneg (show 0 ≤ (2 : ℤ) + s by omega)]
-    norm_num <;> omega
+  have hr : max |(2 : ℤ) + s| |(4 : ℤ)| = 2 + s := by grind
   have hy : (4 : ℤ) ≠ -(2+s) := by omega
   have hx : 2+s ≠ -(2+s) := by omega
   have hyt : (4 : ℤ) ≠ 2+s := by omega
@@ -262,9 +262,7 @@ theorem eastLabel (s : ℤ) (hs : 7 ≤ s) :
 
 theorem northeastLabel (s : ℤ) (hs : 7 ≤ s) :
     spiralLabel (2 + s, 4 + s) = 4*s^2 + 30*s + 59 := by
-  have hr : max |(2 : ℤ) + s| |(4 : ℤ) + s| = 4 + s := by
-    rw [abs_of_nonneg (show 0 ≤ 2 + s by omega), abs_of_nonneg (show 0 ≤ 4 + s by omega)]
-    exact max_eq_right (by omega)
+  have hr : max |(2 : ℤ) + s| |(4 : ℤ) + s| = 4 + s := by grind
   have hy : 4+s ≠ -(4+s) := by omega
   have hx : 2+s ≠ -(4+s) := by omega
   simp only [spiralLabel, hr, if_neg hy, if_neg hx, eq_self, if_true]
@@ -272,9 +270,7 @@ theorem northeastLabel (s : ℤ) (hs : 7 ≤ s) :
 
 theorem southLabel (s : ℤ) (hs : 7 ≤ s) :
     spiralLabel (2, 4 - s) = 4*s^2 - 29*s + 55 := by
-  have hr : max |(2 : ℤ)| |(4 : ℤ) - s| = s - 4 := by
-    rw [abs_of_nonpos (show (4 : ℤ) - s ≤ 0 by omega)]
-    norm_num <;> omega
+  have hr : max |(2 : ℤ)| |(4 : ℤ) - s| = s - 4 := by grind
   have hy : (4 : ℤ) - s = -(s-4) := by omega
   simp only [spiralLabel, hr, if_pos hy]
   ring
@@ -353,21 +349,18 @@ theorem primeSquareBound
     rw [southLabel _ hs] at he
     exact noPrimeThree he (southDivThree _ hr) (by nlinarith [sq_nonneg ((n : ℤ)-7)]) hp
   obtain ⟨hx, hy⟩ | ⟨hx, hy⟩ | ⟨hx, hy⟩ | ⟨hx, hy⟩ := ha
-  · subst x
-    subst y
+  · subst x y
     by_cases hmod : (n : ℤ) % 3 = 1
     · obtain ⟨m, hp, he⟩ := getPrime (2+(n : ℤ), 4+(n : ℤ)) (by simp [corners])
       exact notNE hmod m hp he
     · obtain ⟨m, hp, he⟩ := getPrime (2+(n : ℤ), 4) (by simp [corners])
       exact notEast hmod m hp he
   · have hx' : x = 2 - (n : ℤ) := by omega
-    subst x
-    subst y
+    subst x y
     obtain ⟨m, hp, he⟩ := getPrime (2-(n : ℤ), 4) (by simp [corners])
     exact notWest m hp he
   · have hy' : y = 4 - (n : ℤ) := by omega
-    subst x
-    subst y
+    subst x y
     by_cases hmod : (n : ℤ) % 3 = 1
     · obtain ⟨m, hp, he⟩ := getPrime (2, 4-(n : ℤ)) (by simp [corners])
       exact notSouth hmod m hp he
@@ -375,8 +368,7 @@ theorem primeSquareBound
       exact notEast hmod m hp he
   · have hx' : x = 2 - (n : ℤ) := by omega
     have hy' : y = 4 - (n : ℤ) := by omega
-    subst x
-    subst y
+    subst x y
     obtain ⟨m, hp, he⟩ := getPrime (2-(n : ℤ), 4) (by simp [corners])
     exact notWest m hp he
 
@@ -386,20 +378,12 @@ open OMA.S_oeis_a383595
 
 namespace A383595Witness
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem pos59 : pos 58 = (2, 4) := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem pos61 : pos 60 = (0, 4) := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem pos137 : pos 136 = (2, 6) := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem pos139 : pos 138 = (0, 6) := by decide
 
 theorem good59 : Good 59 (0, 4, 2) := by
@@ -420,8 +404,6 @@ private noncomputable def smallSquares : Finset (ℤ × ℤ × ℕ) :=
   (Finset.Icc (-4 : ℤ) 2).product
     ((Finset.Icc (-2 : ℤ) 4).product (Finset.Icc (1 : ℕ) 6))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 private theorem classifySmall :
     ∀ q ∈ smallSquares, (2, 4) ∈ corners q →
       (∀ c ∈ corners q, (Ulam383595.spiralLabel c).toNat.Prime) →
@@ -438,10 +420,9 @@ private theorem smallSquareMem (q : ℤ × ℤ × ℕ) (hg : Good 59 q) :
   change pos 58 ∈ corners (x, y, s) at hm
   rw [pos59] at hm
   simp only [corners, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  have bounds : (-4 : ℤ) ≤ x ∧ x ≤ 2 ∧ (-2 : ℤ) ≤ y ∧ y ≤ 4 := by
+  obtain ⟨hxlo, hxhi, hylo, hyhi⟩ : (-4 : ℤ) ≤ x ∧ x ≤ 2 ∧ (-2 : ℤ) ≤ y ∧ y ≤ 4 := by
     rcases hm with h | h | h | h <;> obtain ⟨hx, hy⟩ := h <;>
       exact ⟨by omega, by omega, by omega, by omega⟩
-  rcases bounds with ⟨hxlo, hxhi, hylo, hyhi⟩
   simpa [smallSquares] using
     (show ((x ∈ Finset.Icc (-4 : ℤ) 2) ∧ y ∈ Finset.Icc (-2 : ℤ) 4 ∧
       s ∈ Finset.Icc (1 : ℕ) 6) from
@@ -461,16 +442,10 @@ theorem good59_classification (q : ℤ × ℤ × ℕ) (hg : Good 59 q) :
     have he : (((m - 1 : ℕ) : ℤ) + 1).toNat = m := by omega
     rwa [he]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem pos11 : pos 10 = (2, 0) := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem pos127 : pos 126 = (6, 0) := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem pos131 : pos 130 = (6, 4) := by decide
 
 private theorem otherGood59 : Good 59 (2, 0, 4) := by

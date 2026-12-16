@@ -60,8 +60,7 @@ lemma X_mod (k : ℕ) (hk : 1 ≤ k) : ¬ 5 ∣ X k := by
   have h := mod5 j
   intro hd
   have : (5 : ℤ) ∣ (sq (j + 1)).1 := by
-    have := Int.natCast_dvd.mpr hd
-    simpa using this
+    simpa using Int.natCast_dvd.mpr hd
   omega
 
 lemma Yn_ne (k : ℕ) (hk : 1 ≤ k) : Yn k ≠ 0 := by
@@ -85,17 +84,13 @@ lemma good_or (k : ℕ) (hk : 1 ≤ k) : good k ∨ good (k + 1) := by
     intro j
     unfold good
     rw [← X_cast, ← Yn_cast]
-    constructor
-    · rintro ⟨h1, h2⟩
-      exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
+    constructor <;> (
+      rintro ⟨h1, h2⟩
+      exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩)
   have hY : (sq k).2 ≠ 0 := by
-    have := Yn_ne k hk
-    simpa [Yn] using this
+    simpa [Yn] using Yn_ne k hk
   have hx : (sq k).1 ≠ 0 := by
-    have := X_ne k hk
-    simpa [X] using this
+    simpa [X] using X_ne k hk
   rw [key, key]
   have e1 : (sq (k + 1)).1 = 7 * (sq k).1 - 576 * (sq k).2 := rfl
   have e2 : (sq (k + 1)).2 = (sq k).1 + 7 * (sq k).2 := rfl
@@ -104,7 +99,7 @@ lemma good_or (k : ℕ) (hk : 1 ≤ k) : good k ∨ good (k + 1) := by
   · exact Or.inr (bal1 _ _ c1 hY)
   · by_cases c2 : 100 * (576 * (sq k).2 ^ 2) ≤ (sq k).1 ^ 2
     · exact Or.inr (bal2 _ _ c2 hx)
-    · exact Or.inl ⟨by omega, by omega⟩
+    · grind
 
 lemma rad_le (n m : ℕ) (hm : 0 < m) (h : ∀ p, p.Prime → p ∣ n → p ∣ m) : rad n ≤ m := by
   apply Nat.le_of_dvd hm
@@ -128,11 +123,9 @@ lemma rad_bound (k : ℕ) (hk : 1 ≤ k) :
       · rcases (Nat.Prime.dvd_mul hp).mp h2 with h3 | h3
         · have e : (576 : ℕ) = 2 ^ 6 * 3 ^ 2 := by norm_num
           rw [e] at h3
-          rcases (Nat.Prime.dvd_mul hp).mp h3 with h4 | h4
-          · have := hp.dvd_of_dvd_pow h4
-            exact Dvd.dvd.mul_right (Dvd.dvd.mul_right (dvd_trans this (by norm_num)) _) _
-          · have := hp.dvd_of_dvd_pow h4
-            exact Dvd.dvd.mul_right (Dvd.dvd.mul_right (dvd_trans this (by norm_num)) _) _
+          rcases (Nat.Prime.dvd_mul hp).mp h3 with h4 | h4 <;> (
+            have := hp.dvd_of_dvd_pow h4
+            exact Dvd.dvd.mul_right (Dvd.dvd.mul_right (dvd_trans this (by norm_num)) _) _)
         · exact Dvd.dvd.mul_left (hp.dvd_of_dvd_pow h3) _
     · have h2 := hp.dvd_of_dvd_pow h1
       have e : (625 : ℕ) = 5 ^ 4 := by norm_num
@@ -184,12 +177,7 @@ lemma t_mem (k : ℕ) (hk : 1 ≤ k) (hg : good k) :
   have hr := rad_bound k hk
   obtain ⟨g1, g2⟩ := hg
   have hodd : Odd (625 ^ k) := Odd.pow (by decide)
-  have hne : X k ^ 2 ≠ 576 * Yn k ^ 2 := by
-    intro he
-    rw [he] at hs
-    rw [← hs] at hodd
-    rcases hodd with ⟨m, hm⟩
-    omega
+  have hne : X k ^ 2 ≠ 576 * Yn k ^ 2 := by grind
   unfold t
   split_ifs with hlt
   · refine ⟨⟨hXX, hlt, hs, hc, hr⟩, ?_⟩
@@ -200,9 +188,7 @@ lemma t_mem (k : ℕ) (hk : 1 ≤ k) (hg : good k) :
     push_cast at this ⊢
     linarith
   · have hlt2 : 576 * Yn k ^ 2 < X k ^ 2 := by omega
-    have hr2 : rad (576 * Yn k ^ 2 * X k ^ 2 * 625 ^ k) < 625 ^ k := by
-      rw [mul_comm (576 * Yn k ^ 2) (X k ^ 2)]
-      exact hr
+    have hr2 : rad (576 * Yn k ^ 2 * X k ^ 2 * 625 ^ k) < 625 ^ k := by grind
     refine ⟨⟨hYY, hlt2, (by rw [add_comm]; exact hs), hc.symm, hr2⟩, ?_⟩
     show (1 / 100 : ℝ) < ((576 * Yn k ^ 2 : ℕ) : ℝ) / ((X k ^ 2 : ℕ) : ℝ)
     have hb : (0 : ℝ) < ((X k ^ 2 : ℕ) : ℝ) := by exact_mod_cast hXX
@@ -229,8 +215,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_356295.main) := by
     have h1 : (t i).2.2 = (t j).2.2 := by rw [hij]
     rw [t_c, t_c] at h1
     exact Nat.pow_right_injective (by norm_num) h1
-  have himg := inf_good.image hinj
-  apply himg
+  apply inf_good.image hinj
   apply hf.subset
   rintro _ ⟨k, ⟨hk, hg⟩, rfl⟩
   exact t_mem k hk hg

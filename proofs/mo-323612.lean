@@ -47,13 +47,11 @@ lemma allzero_real (s a1 b1 a2 b2 a3 b3 c1 d1 c2 d2 c3 d3 p q : ℝ)
       positivity
     rcases hps with hneg | hpos
     · have hp2 : 0 < p ^ 2 := by rw [pow_two]; exact mul_pos_of_neg_of_neg hneg hneg
-      have h5 : p ^ 2 * (a1 ^ 2 + b1 ^ 2 + a2 ^ 2 + b2 ^ 2 + a3 ^ 2 + b3 ^ 2) ≤ 0 := by
-        linarith
+      have h5 : p ^ 2 * (a1 ^ 2 + b1 ^ 2 + a2 ^ 2 + b2 ^ 2 + a3 ^ 2 + b3 ^ 2) ≤ 0 := by grind
       by_contra hcon
       have := mul_pos hp2 (not_le.mp hcon)
       linarith
-    · have h5 : s * (a1 ^ 2 + b1 ^ 2 + a2 ^ 2 + b2 ^ 2 + a3 ^ 2 + b3 ^ 2) ≤ 0 := by
-        linarith
+    · have h5 : s * (a1 ^ 2 + b1 ^ 2 + a2 ^ 2 + b2 ^ 2 + a3 ^ 2 + b3 ^ 2) ≤ 0 := by grind
       by_contra hcon
       have := mul_pos hpos (not_le.mp hcon)
       linarith
@@ -65,10 +63,10 @@ lemma allzero_real (s a1 b1 a2 b2 a3 b3 c1 d1 c2 d2 c3 d3 p q : ℝ)
     have h1 : p * (a1 ^ 2 + b1 ^ 2 + a2 ^ 2 + b2 ^ 2 + a3 ^ 2 + b3 ^ 2) ≤ 0 :=
       mul_nonpos_of_nonpos_of_nonneg hp hN0
     have ha' : a1 ^ 2 + b1 ^ 2 + a3 ^ 2 + b3 ^ 2 ≤ 0 := by linarith
-    have ha1 : a1 = 0 := z _ (by linarith [sq_nonneg a1, sq_nonneg b1, sq_nonneg a3, sq_nonneg b3])
-    have hb1 : b1 = 0 := z _ (by linarith [sq_nonneg a1, sq_nonneg b1, sq_nonneg a3, sq_nonneg b3])
-    have ha3 : a3 = 0 := z _ (by linarith [sq_nonneg a1, sq_nonneg b1, sq_nonneg a3, sq_nonneg b3])
-    have hb3 : b3 = 0 := z _ (by linarith [sq_nonneg a1, sq_nonneg b1, sq_nonneg a3, sq_nonneg b3])
+    have ha1 : a1 = 0 := z _ (by linarith [sq_nonneg b1, sq_nonneg a3, sq_nonneg b3])
+    have hb1 : b1 = 0 := z _ (by linarith [sq_nonneg a1, sq_nonneg a3, sq_nonneg b3])
+    have ha3 : a3 = 0 := z _ (by linarith [sq_nonneg a1, sq_nonneg b1, sq_nonneg b3])
+    have hb3 : b3 = 0 := z _ (by linarith [sq_nonneg a1, sq_nonneg b1, sq_nonneg a3])
     subst ha1 hb1 ha3 hb3
     have hc1 : c1 = 0 := by linarith
     have hd1 : d1 = 0 := by linarith
@@ -77,10 +75,10 @@ lemma allzero_real (s a1 b1 a2 b2 a3 b3 c1 d1 c2 d2 c3 d3 p q : ℝ)
 
 lemma allzero_complex (s : ℝ) (x1 x2 x3 y1 y2 y3 μ : ℂ)
     (hs : 0 ≤ s) (hp : μ.re ≤ 0) (hps : μ.re < 0 ∨ 0 < s)
-    (E0 : x1 - y1 = μ * x1) (E1 : -y2 = μ * x2) (E2 : x3 - y3 = μ * x3)
-    (E3 : (2 + (s : ℂ)) * x1 - 2 * x2 = μ * y1)
-    (E4 : -2 * x1 + (4 + (s : ℂ)) * x2 - 2 * x3 = μ * y2)
-    (E5 : -2 * x2 + (2 + (s : ℂ)) * x3 = μ * y3) :
+    (E0 : x1 - y1 = μ * x1 := by linear_combination e0) (E1 : -y2 = μ * x2 := by linear_combination e1) (E2 : x3 - y3 = μ * x3 := by linear_combination e2)
+    (E3 : (2 + (s : ℂ)) * x1 - 2 * x2 = μ * y1 := by push_cast; linear_combination e3)
+    (E4 : -2 * x1 + (4 + (s : ℂ)) * x2 - 2 * x3 = μ * y2 := by push_cast; linear_combination e4)
+    (E5 : -2 * x2 + (2 + (s : ℂ)) * x3 = μ * y3 := by push_cast; linear_combination e5) :
     x1 = 0 ∧ x2 = 0 ∧ x3 = 0 ∧ y1 = 0 ∧ y2 = 0 ∧ y3 = 0 := by
   have e0r := congrArg Complex.re E0
   have e0i := congrArg Complex.im E0
@@ -101,14 +99,13 @@ lemma allzero_complex (s : ℝ) (x1 x2 x3 y1 y2 y3 μ : ℂ)
     y1.re y1.im y2.re y2.im y3.re y3.im μ.re μ.im hs hp hps
     (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith)
     (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith)
-  have hx1 : x1 = 0 := Complex.ext h1 h2
-  have hx2 : x2 = 0 := Complex.ext h3 h4
-  have hx3 : x3 = 0 := Complex.ext h5 h6
-  subst hx1 hx2 hx3
+  obtain rfl : x1 = 0 := Complex.ext h1 h2
+  obtain rfl : x2 = 0 := Complex.ext h3 h4
+  obtain rfl : x3 = 0 := Complex.ext h5 h6
   refine ⟨rfl, rfl, rfl, ?_, ?_, ?_⟩
-  · linear_combination -E0
-  · linear_combination -E1
-  · linear_combination -E2
+  · grind
+  · grind
+  · grind
 
 theorem OMA.solution : type_of% @OMA.S_mo_323612.main := by
   refine ⟨?_, ?_, ?_⟩
@@ -124,9 +121,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_323612.main := by
     simp [OMA.S_mo_323612.A₁, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] at e0 e1 e2 e3 e4 e5
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := allzero_complex 0 (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) μ
       le_rfl hneg.le (Or.inl hneg)
-      (by linear_combination e0) (by linear_combination e1) (by linear_combination e2)
-      (by push_cast; linear_combination e3) (by push_cast; linear_combination e4)
-      (by push_cast; linear_combination e5)
     apply hv
     funext i
     fin_cases i
@@ -155,9 +149,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_323612.main := by
     simp [OMA.S_mo_323612.A₂, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] at e0 e1 e2 e3 e4 e5
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := allzero_complex 1 (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) μ
       zero_le_one hneg (Or.inr one_pos)
-      (by linear_combination e0) (by linear_combination e1) (by linear_combination e2)
-      (by push_cast; linear_combination e3) (by push_cast; linear_combination e4)
-      (by push_cast; linear_combination e5)
     apply hv
     funext i
     fin_cases i

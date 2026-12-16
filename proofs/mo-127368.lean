@@ -12,7 +12,7 @@ https://mathoverflow.net/questions/127368/two-products-over-primes#comment328396
 
 open Real
 
-theorem P127 (s : ℕ) (hs : 2 ≤ s) :
+theorem P127 (s : ℕ) (hs : 2 ≤ s := by omega) :
     HasProd (fun p : Nat.Primes => (1 - 1 / (p : ℝ)^s)⁻¹) (∑' n : ℕ, 1 / (n : ℝ)^s) := by
   let f : ℕ →*₀ ℝ :=
     { toFun := fun n => ((n:ℝ)^s)⁻¹
@@ -25,20 +25,19 @@ theorem P127 (s : ℕ) (hs : 2 ≤ s) :
 theorem OMA.solution : type_of% @OMA.S_mo_127368.main := by
   have z6 : ∑' n : ℕ, 1 / (n:ℝ)^6 = π^6/945 := by
     have h := hasSum_zeta_nat (k:=3) (by decide)
-    have hb : bernoulli 6 = 1/42 := by decide +kernel
-    norm_num [hb,Nat.factorial] at h
+    norm_num [show bernoulli 6 = 1/42 by decide +kernel, Nat.factorial] at h
     convert! h.tsum_eq using 1 <;> ring_nf
   have n6 : ∑' n : ℕ, 1 / (n:ℝ)^6 ≠ 0 := by rw [z6]; positivity
   constructor
-  · rw [(((P127 4 (by omega)).div₀ (P127 6 (by omega)) n6).congr_fun fun p => ?_).tprod_eq,
+  · rw [(((P127 4).div₀ (P127 6) n6).congr_fun fun p => ?_).tprod_eq,
       hasSum_zeta_four.tsum_eq, z6]
     · field_simp; ring
-    · have hp : (1:ℝ) < p := by exact_mod_cast p.2.one_lt
+    · have hp : (1:ℝ) < p := mod_cast p.2.one_lt
       field_simp [sub_ne_zero, hp.ne', fun n (h : n ≠ 0) => (one_lt_pow₀ hp h).ne']
       ring
-  · rw [((((P127 2 (by omega)).mul (P127 3 (by omega))).div₀ (P127 6 (by omega)) n6).congr_fun fun p => ?_).tprod_eq,
+  · rw [((((P127 2).mul (P127 3)).div₀ (P127 6) n6).congr_fun fun p => ?_).tprod_eq,
       hasSum_zeta_two.tsum_eq, z6, (Real.summable_one_div_nat_pow.2 (by norm_num : 1 < 3)).tsum_eq_zero_add]
-    · field_simp; simp; ring
-    · have hp : (1:ℝ) < p := by exact_mod_cast p.2.one_lt
+    · grind
+    · have hp : (1:ℝ) < p := mod_cast p.2.one_lt
       field_simp [sub_ne_zero, hp.ne', fun n (h : n ≠ 0) => (one_lt_pow₀ hp h).ne']
       ring

@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a234337_R1
+set_option maxHeartbeats 6000000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 namespace A234337Finite
 
@@ -17,14 +21,8 @@ private def primeValues : List ℕ :=
    271, 809, 971, 1039, 1087, 1279, 2267, 4099, 4111, 4159, 5119, 6563, 6569, 6803,
    8191, 19763, 65551, 131071, 14526053]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem primeValues_prime {p : ℕ} (hp : p ∈ primeValues) : p.Prime := by
-  simp only [primeValues, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  revert p; norm_num [primeValues]
 
 private def valid (b : ℕ) (i : Fin 37) : Prop :=
   let n := i.val + 4
@@ -35,14 +33,9 @@ private instance (b : ℕ) (i : Fin 37) : Decidable (valid b i) := by
   unfold valid
   infer_instance
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 6000000 in
 private theorem verified (b : ℕ) (hb : b = 2 ∨ b = 3 ∨ b = 4) :
     ∀ i : Fin 37, valid b i := by
-  rcases hb with rfl | rfl | rfl
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  rcases hb with rfl | rfl | rfl <;> decide +kernel
 
 end A234337Finite
 

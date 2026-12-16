@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a272615_R1
+set_option maxHeartbeats 200000000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 namespace MersenneDigits
 
@@ -15,8 +19,7 @@ private theorem ternary_blocks (ds : List ℕ) (bounded : ∀ d ∈ ds, d < 3)
     obtain ⟨first, rest⟩ := List.pairwise_cons.mp sorted
     obtain ⟨m,t,eq,ones,twos⟩ := ih (fun d hd => bounded d (by simp [hd])) rest
     have hh := bounded h (List.mem_cons_self ..)
-    have cases : h=0 ∨ h=1 ∨ h=2 := by omega
-    rcases cases with rfl | rfl | rfl
+    obtain rfl | rfl | rfl : h=0 ∨ h=1 ∨ h=2 := by omega
     · refine ⟨m+1,t+1,?_,?_,?_⟩
       · simp only [Nat.ofDigits_cons, List.length_cons, pow_succ]; omega
       · intro h; have := h 0 (List.mem_cons_self ..); omega
@@ -28,7 +31,7 @@ private theorem ternary_blocks (ds : List ℕ) (bounded : ∀ d ∈ ds, d < 3)
       · intro h; have := h 1 (List.mem_cons_self ..); omega
     · have hm := twos first
       have ht := ones (fun d hd => (by decide : 1 ≤ 2).trans (first d hd))
-      subst m; subst t
+      subst m t
       refine ⟨0,0,?_,fun _ => rfl,fun _ => rfl⟩
       simp only [Nat.ofDigits_cons, List.length_cons, pow_succ, pow_zero] at eq ⊢; omega
 
@@ -95,16 +98,15 @@ private theorem passes (x : Indices) {k d : ℕ} (hk : 0 < k)
     simpa only [Nat.zero_add, pow_zero] using reduce_power 3 0 k d hk (by simpa using p3) n
   have hh : Nat.ModEq d (2^(8+x.a)+3^x.m+3^x.t) (2*3^x.l+2) := by rw [eq]
   have h := ((h2.add (h3 x.m)).add (h3 x.t)).symm.trans hh
-  have result := h.trans (((h3 x.l).mul_left 2).add_right 2)
-  exact beq_iff_eq.mpr result
+  exact beq_iff_eq.mpr (h.trans (((h3 x.l).mul_left 2).add_right 2))
 
 private def extendList (k s d : ℕ) (xs : List Indices) : List Indices :=
   xs.flatMap (extensions k s d)
 
-private theorem advance (x : Indices) (k s d : ℕ) (hs : 0 < s) (hk : 0 < k*s)
-    (p2 : Nat.ModEq d (2^(8+k*s)) (2^8)) (p3 : Nat.ModEq d (3^(k*s)) 1)
+private theorem advance (x : Indices) (k s d : ℕ)
+    
     (eq : 2^(8+x.a) + 3^x.m + 3^x.t = 2*3^x.l+2) {xs : List Indices}
-    (prev : reduced x k ∈ xs) : reduced x (k*s) ∈ extendList k s d xs :=
+    (prev : reduced x k ∈ xs) (hs : 0 < s := by decide) (hk : 0 < k*s := by decide) (p2 : Nat.ModEq d (2^(8+k*s)) (2^8) := by decide +kernel) (p3 : Nat.ModEq d (3^(k*s)) 1 := by decide +kernel) : reduced x (k*s) ∈ extendList k s d xs :=
   List.mem_flatMap.mpr ⟨_,prev,reaches x hs (passes x hk p2 p3 eq)⟩
 
 private def s0 : List Indices := [⟨0,0,0,0⟩]
@@ -114,17 +116,14 @@ private def s16 := extendList 8 2 5440 s8
 private def s112 := extendList 16 7 17826880 s16
 private def s448 := extendList 112 4 32017076480 s112
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 200000000 in
 private theorem no_residues : s448 = [] := by decide +kernel
 
 private theorem impossible (x : Indices) (eq : 2^(8+x.a)+3^x.m+3^x.t = 2*3^x.l+2) : False := by
   have start : reduced x 1 ∈ s0 := by simp [reduced, s0, Nat.mod_one]
-  have a4 : reduced x 4 ∈ s4 := advance x 1 4 80 (by decide) (by decide) (by decide +kernel) (by decide +kernel) eq start
-  have a8 : reduced x 8 ∈ s8 := advance x 4 2 160 (by decide) (by decide) (by decide +kernel) (by decide +kernel) eq a4
-  have a16 : reduced x 16 ∈ s16 := advance x 8 2 5440 (by decide) (by decide) (by decide +kernel) (by decide +kernel) eq a8
-  have a112 : reduced x 112 ∈ s112 := advance x 16 7 17826880 (by decide) (by decide) (by decide +kernel) (by decide +kernel) eq a16
-  have a448 : reduced x 448 ∈ s448 := advance x 112 4 32017076480 (by decide) (by decide) (by decide +kernel) (by decide +kernel) eq a112
+  have a8 : reduced x 8 ∈ s8 := advance x 4 2 160 eq (advance x 1 4 80 eq start)
+  have a16 : reduced x 16 ∈ s16 := advance x 8 2 5440 eq a8
+  have a112 : reduced x 112 ∈ s112 := advance x 16 7 17826880 eq a16
+  have a448 : reduced x 448 ∈ s448 := advance x 112 4 32017076480 eq a112
   rw [no_residues] at a448
   exact List.not_mem_nil a448
 

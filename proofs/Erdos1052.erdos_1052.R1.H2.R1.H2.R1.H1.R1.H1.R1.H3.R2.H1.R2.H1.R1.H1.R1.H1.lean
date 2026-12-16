@@ -17,7 +17,7 @@ namespace E65537Exponent
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (prod_eq_two_mul)
 
 theorem dvd_of_period (q P r e : ℕ) (hP : 65537 ^ P ≡ 1 [MOD q])
-    (hr : 65537 ^ r + 1 ≡ 0 [MOD q]) (he : e % P = r) : q ∣ 65537 ^ e + 1 := by
+    (he : e % P = r) (hr : 65537 ^ r + 1 ≡ 0 [MOD q] := by decide +kernel) : q ∣ 65537 ^ e + 1 := by
   have hsplit : 65537 ^ e = (65537 ^ P) ^ (e / P) * 65537 ^ r := by
     rw [← pow_mul, ← pow_add, ← he, Nat.div_add_mod]
   have h1 : (65537 ^ P) ^ (e / P) * 65537 ^ r + 1 ≡ 1 ^ (e / P) * 65537 ^ r + 1 [MOD q] :=
@@ -40,7 +40,6 @@ theorem main_step (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n)
   have hp65 : Nat.Prime 65537 := by norm_num
   have h65mem : 65537 ∈ n.primeFactors :=
     Nat.mem_primeFactors.mpr ⟨hp65, dvd_trans (dvd_pow_self 65537 two_ne_zero) h65, hn0⟩
-  have h19mem : 19 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by norm_num, h19, hn0⟩
   have hA : 65537 ^ e + 1 ∣ 2 * n := by
     rw [← hprod, add_comm]
     exact Finset.dvd_prod_of_mem _ h65mem
@@ -49,9 +48,8 @@ theorem main_step (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n)
       ¬ (q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783) →
       ¬ q ∣ 65537 ^ e + 1 := by
     intro q hq hlt h2 hnot hdvd
-    have hq2 : q ∣ 2 * n := dvd_trans hdvd hA
     have hcop : Nat.Coprime q 2 := (Nat.coprime_primes hq Nat.prime_two).mpr h2
-    exact hnot (hl q hq (hcop.dvd_of_dvd_mul_left hq2) hlt)
+    exact hnot (hl q hq (hcop.dvd_of_dvd_mul_left (dvd_trans hdvd hA)) hlt)
   -- 19 divides n exactly once
   have hf19 : n.factorization 19 = 1 := by
     have hp19 : Nat.Prime 19 := by norm_num
@@ -62,19 +60,18 @@ theorem main_step (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n)
     omega
   have h4 : ¬ e % 4 = 2 := by
     intro he
-    have h5d : 5 ∣ 65537 ^ e + 1 := dvd_of_period 5 4 2 e (by decide) (by decide) he
+    have h5d : 5 ∣ 65537 ^ e + 1 := dvd_of_period 5 4 2 e (by decide) he (by decide)
     have hsub : ({65537, 19} : Finset ℕ) ⊆ n.primeFactors := by
       intro x hx
       simp only [Finset.mem_insert, Finset.mem_singleton] at hx
       rcases hx with rfl | rfl
       · exact h65mem
-      · exact h19mem
+      · exact Nat.mem_primeFactors.mpr ⟨by norm_num, h19, hn0⟩
     have hpair : (1 + 65537 ^ e) * (1 + 19 ^ n.factorization 19) ∣ 2 * n := by
       rw [← hprod]
       have := Finset.prod_dvd_prod_of_subset _ _
         (fun p => 1 + p ^ n.factorization p) hsub
-      rw [Finset.prod_pair (by norm_num)] at this
-      exact this
+      rwa [Finset.prod_pair (by norm_num)] at this
     rw [hf19] at hpair
     have h25 : 25 ∣ 2 * n := by
       have h5' : 5 ∣ 1 + 65537 ^ e := by rw [add_comm]; exact h5d
@@ -86,28 +83,28 @@ theorem main_step (n : ℕ) (hn : Erdos1052.IsUnitaryPerfect n)
   refine ⟨h4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro he
     exact hbad 17 (by norm_num) (by norm_num) (by norm_num) (by decide)
-      (dvd_of_period 17 8 4 e (by decide +kernel) (by decide +kernel) he)
+      (dvd_of_period 17 8 4 e (by decide +kernel) he)
   · intro he
     exact hbad 257 (by norm_num) (by norm_num) (by norm_num) (by decide)
-      (dvd_of_period 257 16 8 e (by decide +kernel) (by decide +kernel) he)
+      (dvd_of_period 257 16 8 e (by decide +kernel) he)
   · intro he
     exact hbad 1409 (by norm_num) (by norm_num) (by norm_num) (by decide)
-      (dvd_of_period 1409 64 32 e (by decide +kernel) (by decide +kernel) he)
+      (dvd_of_period 1409 64 32 e (by decide +kernel) he)
   · intro he
     exact hbad 641 (by norm_num) (by norm_num) (by norm_num) (by decide)
-      (dvd_of_period 641 128 64 e (by decide +kernel) (by decide +kernel) he)
+      (dvd_of_period 641 128 64 e (by decide +kernel) he)
   · intro he
     exact hbad 193 (by norm_num) (by norm_num) (by norm_num) (by decide)
-      (dvd_of_period 193 96 48 e (by decide +kernel) (by decide +kernel) he)
+      (dvd_of_period 193 96 48 e (by decide +kernel) he)
   · intro he
     exact hbad 1249 (by norm_num) (by norm_num) (by norm_num) (by decide)
-      (dvd_of_period 1249 416 208 e (by decide +kernel) (by decide +kernel) he)
+      (dvd_of_period 1249 416 208 e (by decide +kernel) he)
   · intro he
     exact hbad 929 (by norm_num) (by norm_num) (by norm_num) (by decide)
-      (dvd_of_period 929 928 464 e (by decide +kernel) (by decide +kernel) he)
+      (dvd_of_period 929 928 464 e (by decide +kernel) he)
   · intro he
     exact hbad 1697 (by norm_num) (by norm_num) (by norm_num) (by decide)
-      (dvd_of_period 1697 1696 848 e (by decide +kernel) (by decide +kernel) he)
+      (dvd_of_period 1697 1696 848 e (by decide +kernel) he)
 
 end E65537Exponent
 
@@ -123,5 +120,4 @@ theorem OMA.solution :
   · omega
   · omega
   · omega
-  · intro h32
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+  · grind

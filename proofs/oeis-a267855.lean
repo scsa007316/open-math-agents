@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a267855
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
 
 namespace CAOEISA267855Aux
 
@@ -22,7 +24,6 @@ lemma rule_step (b1 b2 b3 : Bool) (P1 P2 P3 Q : Prop) (h1 : b1 = true ↔ P1) (h
   cases b1 <;> cases b2 <;> cases b3 <;>
     simp [hr] at h1 h2 h3 ⊢ <;> simp_all
 
-set_option maxHeartbeats 4000000 in
 lemma cell_iff : ∀ (t : ℕ) (i : ℤ), cell 230 t i = true ↔ F t i := by
   intro t
   induction t with
@@ -45,15 +46,15 @@ lemma wd_pos (t j : ℕ) (h : F t ((j : ℤ) - t)) : wd t j = (2 : ℤ) ^ (2 * t
   unfold wd
   rw [if_pos ((cell_iff _ _).mpr h)]
 
-lemma wd_zero (t j : ℕ) (h : ¬ F t ((j : ℤ) - t)) : wd t j = 0 := by
+lemma wd_zero (t j : ℕ) (h : ¬ F t ((j : ℤ) - t) := by unfold F; omega) : wd t j = 0 := by
   unfold wd
   rw [if_neg (fun hc => h ((cell_iff _ _).mp hc))]
 
-lemma wd_pe (t j e : ℕ) (h : F t ((j : ℤ) - t)) (he : 2 * t - j = e) : wd t j = 2 ^ e := by
+lemma wd_pe (t j e : ℕ) (h : F t ((j : ℤ) - t) := by unfold F; omega) (he : 2 * t - j = e := by omega) : wd t j = 2 ^ e := by
   rw [wd_pos t j h, he]
 
-lemma wd_congr (t t' j j' e : ℕ) (h : F t' ((j' : ℤ) - t') ↔ F t ((j : ℤ) - t))
-    (he : 2 * t' - j' = e + (2 * t - j)) : wd t' j' = 2 ^ e * wd t j := by
+lemma wd_congr (t t' j j' e : ℕ) (h : F t' ((j' : ℤ) - t') ↔ F t ((j : ℤ) - t) := by unfold F; omega)
+    (he : 2 * t' - j' = e + (2 * t - j) := by omega) : wd t' j' = 2 ^ e * wd t j := by
   by_cases hf : F t ((j : ℤ) - t)
   · rw [wd_pos t' j' (h.mpr hf), wd_pos t j hf, he, pow_add]
   · rw [wd_zero t' j' (fun h' => hf (h.mp h')), wd_zero t j hf, mul_zero]
@@ -80,28 +81,23 @@ lemma stepd (t : ℕ) :
   have e2 : a t = ∑ j ∈ Finset.range ((2 * t + 1) + 0 + (0)), wd t j := by
     rw [a_wd, show 2 * t + 1 = (2 * t + 1) + 0 + (0) from by omega]
   rw [e1, e2, sum_cutZ (wd (t + 4)) (wd t) (2 ^ 4) (2 * t + 1) 0 (0) 4 4 0
-    (fun j _ => wd_congr _ _ _ _ 4 (by unfold F; omega) (by omega))
-    (fun x _ => wd_congr _ _ _ _ 4 (by unfold F; omega) (by omega))]
+    (fun j _ => wd_congr _ _ _ _ 4)
+    (fun x _ => wd_congr _ _ _ _ 4)]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  have v1 : wd (t + 4) (0) = 2 ^ (2 * t + 8) := wd_pe _ _ _ (by unfold F; omega) (by omega)
-  have v3 : wd (t + 4) (2) = 2 ^ (2 * t + 6) := wd_pe _ _ _ (by unfold F; omega) (by omega)
-  have v5 : wd (t + 4) (4 + (2 * t + 1) + 0) = 0 := wd_zero _ _ (by unfold F; omega)
-  have v6 : wd (t + 4) (4 + (2 * t + 1) + 1) = 0 := wd_zero _ _ (by unfold F; omega)
-  have v7 : wd (t + 4) (4 + (2 * t + 1) + 2) = 0 := wd_zero _ _ (by unfold F; omega)
-  have v8 : wd (t + 4) (4 + (2 * t + 1) + 3) = 0 := wd_zero _ _ (by unfold F; omega)
-  rw [v1, v3, v5, v6, v7, v8]
+  rw [wd_pe (t + 4) 0 (2 * t + 8), wd_pe (t + 4) 2 (2 * t + 6), wd_zero (t + 4) (4 + (2 * t + 1) + 0),
+    wd_zero (t + 4) (4 + (2 * t + 1) + 1), wd_zero (t + 4) (4 + (2 * t + 1) + 2), wd_zero (t + 4) (4 + (2 * t + 1) + 3)]
   ring
 
 lemma stepd0 (t : ℕ) (hp : t % 2 = 0) :
     a (t + 4) = 2 ^ 4 * a t + (2 : ℤ) ^ (2 * t + 8) + (2 : ℤ) ^ (2 * t + 6) + (2 : ℤ) ^ (2 * t + 5) := by
-  rw [stepd t, wd_zero (t + 4) 1 (by unfold F; omega),
-    wd_pe (t + 4) 3 (2 * t + 5) (by unfold F; omega) (by omega)]
+  rw [stepd t, wd_zero (t + 4) 1,
+    wd_pe (t + 4) 3 (2 * t + 5)]
   ring
 
 lemma stepd1 (t : ℕ) (hp : t % 2 = 1) :
     a (t + 4) = 2 ^ 4 * a t + (2 : ℤ) ^ (2 * t + 8) + (2 : ℤ) ^ (2 * t + 7) + (2 : ℤ) ^ (2 * t + 6) := by
-  rw [stepd t, wd_pe (t + 4) 1 (2 * t + 7) (by unfold F; omega) (by omega),
-    wd_zero (t + 4) 3 (by unfold F; omega)]
+  rw [stepd t, wd_pe (t + 4) 1 (2 * t + 7),
+    wd_zero (t + 4) 3]
   ring
 
 lemma rec6 (m : ℕ) : a (m + 6) = 16 * a (m + 4) + 16 * a (m + 2) - 256 * a m := by
@@ -116,7 +112,7 @@ lemma rec6 (m : ℕ) : a (m + 6) = 16 * a (m + 4) + 16 * a (m + 2) - 256 * a m :
 lemma ad0 : a 0 = 1 := by
   rw [a_wd]
   simp only [Finset.sum_range_succ]
-  rw [wd_pe 0 0 0 (by unfold F; omega) (by omega)]
+  rw [wd_pe 0 0 0]
   norm_num
 
 lemma ad1 : a 1 = 6 := by
@@ -147,7 +143,6 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
 
 end CAOEISA267855Aux
 
-set_option maxHeartbeats 4000000 in
 open OMA.S_oeis_a267855 CAOEISA267855Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267855.main := by
   refine ⟨?_, ?_⟩

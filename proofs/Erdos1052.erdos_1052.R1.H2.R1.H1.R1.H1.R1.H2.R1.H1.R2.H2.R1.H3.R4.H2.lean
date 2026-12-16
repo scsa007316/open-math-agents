@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H2_R1_H3_R4
+set_option maxHeartbeats 50000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /-!
 For a unitary perfect number n, let a be the exponent of 2 and let k
@@ -28,10 +32,10 @@ private theorem z8 {M : Type*} [Monoid M] (k : ℕ) (x : M) :
 
 /-- Lucas certificates evaluated by binary powering in the residue ring. -/
 private theorem w2 (p a : ℕ) (fs : List (ℕ × ℕ))
-    (hprod : p - 1 = (fs.map fun f => f.1 ^ f.2).prod)
-    (hprimes : ∀ f ∈ fs, Nat.Prime f.1)
-    (hfull : npowBinRec (p - 1) (a : ZMod p) = 1)
-    (hproper : ∀ f ∈ fs, npowBinRec ((p - 1) / f.1) (a : ZMod p) ≠ 1) :
+    
+    (hprimes : ∀ f ∈ fs, Nat.Prime f.1) (hprod : p - 1 = (fs.map fun f => f.1 ^ f.2).prod := by decide)
+    (hfull : npowBinRec (p - 1) (a : ZMod p) = 1 := by decide)
+    (hproper : ∀ f ∈ fs, npowBinRec ((p - 1) / f.1) (a : ZMod p) ≠ 1 := by decide) :
     p.Prime := by
   apply lucas_primality p (a : ZMod p) (by simpa only [z8] using hfull)
   intro q hq hdiv
@@ -42,63 +46,63 @@ private theorem w2 (p a : ℕ) (fs : List (ℕ × ℕ))
   simpa only [heq, z8] using hproper f hf
 
 private theorem v2 : Nat.Prime 18533742247 := by
-  apply w2 18533742247 6 [(2, 1), (3, 3), (181, 1), (1896229, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 18533742247 6 [(2, 1), (3, 3), (181, 1), (1896229, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl <;>
     norm_num
 
 private theorem q1 : Nat.Prime 116503103764643 := by
-  apply w2 116503103764643 2 [(2, 1), (7, 1), (449, 1), (18533742247, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 116503103764643 2 [(2, 1), (7, 1), (449, 1), (18533742247, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl <;>
     first | exact v2 | norm_num
 
 private theorem v0 : Nat.Prime 59649589127497217 := by
-  apply w2 59649589127497217 3 [(2, 9), (116503103764643, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 59649589127497217 3 [(2, 9), (116503103764643, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl <;>
     first | exact q1 | norm_num
 
 private theorem w7 : Nat.Prime 6939437 := by
-  apply w2 6939437 2 [(2, 2), (7, 1), (139, 1), (1783, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 6939437 2 [(2, 2), (7, 1), (139, 1), (1783, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl <;>
     norm_num
 
 private theorem w5 : Nat.Prime 55515497 := by
-  apply w2 55515497 3 [(2, 3), (6939437, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 55515497 3 [(2, 3), (6939437, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl <;>
     first | exact w7 | norm_num
 
 private theorem z2 : Nat.Prime 733803839347 := by
-  apply w2 733803839347 2 [(2, 1), (3, 1), (2203, 1), (55515497, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 733803839347 2 [(2, 1), (3, 1), (2203, 1), (55515497, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl <;>
     first | exact w5 | norm_num
 
 private theorem q0 : Nat.Prime 5704689200685129054721 := by
-  apply w2 5704689200685129054721 21 [(2, 9), (3, 5), (5, 1), (12497, 1), (733803839347, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 5704689200685129054721 21 [(2, 9), (3, 5), (5, 1), (12497, 1), (733803839347, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl | rfl <;>
     first | exact z2 | norm_num
 
 private theorem w0 : Nat.Prime 324942424281449593 := by
-  apply w2 324942424281449593 5 [(2, 3), (3, 1), (17, 1), (509, 1), (1677019, 1), (933019, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 324942424281449593 5 [(2, 3), (3, 1), (17, 1), (509, 1), (1677019, 1), (933019, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;>
     norm_num
 
 private theorem z0 : Nat.Prime 407477800048937789623 := by
-  apply w2 407477800048937789623 3 [(2, 1), (3, 1), (11, 1), (19, 1), (324942424281449593, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 407477800048937789623 3 [(2, 1), (3, 1), (11, 1), (19, 1), (324942424281449593, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl | rfl <;>
@@ -137,8 +141,8 @@ private theorem pair_dvd {n p r : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   rwa [Finset.prod_pair hne, prod_eq_two_mul hn] at h
 
 private theorem z12 {n d : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (ha : padicValNat 2 n % 256 = 128) (hodd : d.Coprime 2)
-    (hd : d ∣ 2 ^ 128 + 1) : d ∣ n := by
+    (ha : padicValNat 2 n % 256 = 128) (hodd : d.Coprime 2 := by decide)
+    (hd : d ∣ 2 ^ 128 + 1 := by decide) : d ∣ n := by
   have htwo : 2 ∣ n := dvd_of_one_le_padicValNat (by omega : 1 ≤ padicValNat 2 n)
   have hfermat : 2 ^ 128 + 1 ∣ w14 n 2 := by
     simpa only [w14, Nat.factorization_def _ Nat.prime_two, Nat.add_comm 1] using
@@ -166,7 +170,7 @@ private theorem w4 : ∀ t ∈ v12, t ∉ v9 := by decide
 private theorem z10 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (ha : padicValNat 2 n % 256 = 128) : ∃ p ∈ v12, p ^ 2 ∣ n := by
   by_contra! hs
-  have hp : 59649589127497217 ∣ n := z12 hn ha (by decide) (by decide)
+  have hp : 59649589127497217 ∣ n := z12 hn ha
   have h733 : 733 ∣ n :=
     successor_dvd hn v0 hp (hs _ (by decide)) (by decide) (by decide)
   have h367 : 367 ∣ n :=
@@ -184,7 +188,7 @@ private theorem z10 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
 private theorem w8 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (ha : padicValNat 2 n % 256 = 128) : ∃ p ∈ v9, p ^ 2 ∣ n := by
   by_contra! hs
-  have hq : 5704689200685129054721 ∣ n := z12 hn ha (by decide) (by decide)
+  have hq : 5704689200685129054721 ∣ n := z12 hn ha
   have hr : 407477800048937789623 ∣ n :=
     successor_dvd hn q0 hq (hs _ (by decide)) (by decide) (by decide)
   have h71699 : 71699 ∣ n :=
@@ -192,16 +196,6 @@ private theorem w8 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   exact hs 5 (by decide)
     (successor_dvd hn (by norm_num : Nat.Prime 71699) h71699 (hs _ (by decide))
       (by decide) (by decide))
-
-/-- Every unitary perfect number whose binary exponent is an odd multiple of
-128 has at least two distinct odd prime divisors of multiplicity at least two. -/
-theorem two_repeated_odd_primes {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (ha : padicValNat 2 n % 256 = 128) :
-    ∃ p q : ℕ, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ∧ q.Prime ∧ q ≠ 2 ∧ q ^ 2 ∣ n ∧ p ≠ q := by
-  obtain ⟨p, hp, hp2⟩ := z10 hn ha
-  obtain ⟨q, hq, hq2⟩ := w8 hn ha
-  exact ⟨p, q, (v3 p hp).1, (v3 p hp).2, hp2, (z3 q hq).1,
-    (z3 q hq).2, hq2, fun e => w4 _ hp (e ▸ hq)⟩
 
 end OMA.SeventhFermatLayer
 
@@ -290,9 +284,7 @@ lemma v7 {A S B : Finset ℕ} (G : Graph A S) (sub : B ⊆ A)
     intro p hp
     obtain ⟨ht,h1⟩ := Finset.mem_filter.mp hp
     have hga := ga p (td p ht) h1
-    have hgb : g p ∈ B := by
-      by_contra h
-      exact (Finset.mem_filter.mp ht).2 (Finset.mem_sdiff.mpr ⟨hga,h⟩)
+    have hgb : g p ∈ B := by grind
     refine Finset.mem_filter.mpr ⟨hgb,?_⟩
     intro b hb hd
     have e := G.unique _ hga _ (da _ (td _ ht)) _ (sub hb) (hg p).1 hd
@@ -577,8 +569,6 @@ private theorem z15 {A S : Finset ℕ} (G : Graph A S) {fuel B f lo u v}
       exact lt_of_le_of_ne (least _ (Finset.mem_sdiff.mpr ⟨ca,cb⟩))
         (fun e => cn (e ▸ Finset.mem_insert_self p B))
 /- The kernel checks the full branching search in natural arithmetic. -/
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 50000000 in
 private theorem q5 : z16 26 [] 2 1 1 = true := by decide +kernel
 
 private theorem v14 {A S : Finset ℕ} (G : Graph A S) : False := by
@@ -696,9 +686,7 @@ theorem small_repeated_prime {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     tauto
   have memS (p : ℕ) (hp : p ∈ S) : p ∈ n.primeFactors := Nat.mem_primeFactors.mpr
     ⟨((hS p).mp hp).1, (dvd_pow_self p two_ne_zero).trans ((hS p).mp hp).2.2, hn.2.ne'⟩
-  have small (p : ℕ) (hp : p ∈ A) : ¬ p^2 ∣ n := by
-    obtain ⟨pr,odd,_,out⟩ := (mem p).mp hp
-    exact fun h => out ((hS p).mpr ⟨pr,odd,h⟩)
+  have small (p : ℕ) (hp : p ∈ A) : ¬ p^2 ∣ n := by grind
   have simple (p : ℕ) (hp : p ∈ A) : n.factorization p = 1 := by
     obtain ⟨pr,_,pd,_⟩ := (mem p).mp hp
     have l := pr.factorization_pos_of_dvd hn.2.ne' pd
@@ -708,33 +696,19 @@ theorem small_repeated_prime {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     ext p
     simp only [Finset.mem_insert, Finset.mem_union]
     constructor
-    · intro hp
-      by_cases h2 : p = 2
-      · exact Or.inl h2
-      by_cases hs : p ∈ S
-      · exact Or.inr (Or.inl hs)
-      exact Or.inr (Or.inr ((mem p).mpr ⟨Nat.prime_of_mem_primeFactors hp,h2,
-        Nat.dvd_of_mem_primeFactors hp,hs⟩))
+    · grind
     · rintro (rfl | hs | hp)
       · exact Nat.mem_primeFactors.mpr ⟨Nat.prime_two,htwo,hn.2.ne'⟩
       · exact memS _ hs
-      · exact Nat.mem_primeFactors.mpr ⟨((mem p).mp hp).1,((mem p).mp hp).2.2.1,hn.2.ne'⟩
+      · grind
   have disjoint : Disjoint S A := Finset.disjoint_left.mpr fun p hs hp => ((mem p).mp hp).2.2.2 hs
-  have n2 : 2 ∉ S ∪ A := by
-    intro h
-    rcases Finset.mem_union.mp h with hs | hp
-    · exact ((hS _).mp hs).2.1 rfl
-    · exact ((mem _).mp hp).2.1 rfl
+  have n2 : 2 ∉ S ∪ A := by grind
   have ew : ∏ p ∈ A, part n p = q16 A :=
     Finset.prod_congr rfl fun p hp => by simp [part, w17, simple p hp]
   have eqn := v16 hn
   rw [split, Finset.prod_insert n2, Finset.prod_union disjoint, ew, ← mul_assoc] at eqn
-  have hlarge (z : ℕ) (hz : z ∈ S) : 100000000000000 ≤ z := by
-    have h := big z hz
-    exact (Nat.le_mul_of_pos_right _ (show 0 < (S.card+2)^2 from Nat.pow_pos (by omega))).trans h
-  have beyond (z : ℕ) (hz : z ∈ S) : S.card + 3 ≤ z := by
-    have h := big z hz
-    nlinarith only [h, Nat.zero_le S.card, Nat.zero_le (S.card^2)]
+  have hlarge (z : ℕ) (hz : z ∈ S) : 100000000000000 ≤ z := by grind
+  have beyond (z : ℕ) (hz : z ∈ S) : S.card + 3 ≤ z := by grind
   have kernelFactor (z : ℕ) (hz : z ∈ S) :
       part n z ≤ (z:ℚ) / (z-2-(S.card:ℚ)) := by
     have zpos : (1:ℚ) ≤ z := by exact_mod_cast ((hS z).mp hz).1.one_lt.le
@@ -798,7 +772,7 @@ theorem small_repeated_prime {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     apply small q hq
     apply SeventhFermatLayer.successor_dvd hn pp pd (small p hp) ((coprime qp qo).pow_left 2)
     simpa only [pow_two] using hd
-  · exact fun z hz => ⟨((hS z).mp hz).1, beyond z hz⟩
+  · grind
   · calc q16 A ≤ (part n 2 * ∏ z ∈ S, part n z) * q16 A :=
            le_mul_of_one_le_left (zero_le_one.trans (q13 A)) tpos
          _ = 2 := eqn
@@ -812,42 +786,42 @@ private abbrev w10 : ℕ := 5704689200685129054721
 private abbrev q6 : ℕ := 407477800048937789623
 
 private theorem z1 : Nat.Prime 13562889751591 := by
-  apply w2 13562889751591 6 [(2, 1), (3, 1), (5, 1), (503, 1), (57457, 1), (15643, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 13562889751591 6 [(2, 1), (3, 1), (5, 1), (503, 1), (57457, 1), (15643, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;>
     norm_num
 
 private theorem v1 : Nat.Prime 105619474963 := by
-  apply w2 105619474963 2 [(2, 1), (3, 3), (54167, 1), (36109, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 105619474963 2 [(2, 1), (3, 3), (54167, 1), (36109, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl <;>
     norm_num
 
 private theorem w1 : Nat.Prime 12040620145783 := by
-  apply w2 12040620145783 3 [(2, 1), (3, 1), (19, 1), (105619474963, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 12040620145783 3 [(2, 1), (3, 1), (19, 1), (105619474963, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl <;>
     first | exact v1 | norm_num
 
 private theorem v4 : Nat.Prime 41544593 := by
-  apply w2 41544593 3 [(2, 4), (73, 1), (35569, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 41544593 3 [(2, 4), (73, 1), (35569, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl <;>
     norm_num
 
 private theorem w3 : Nat.Prime 498535117 := by
-  apply w2 498535117 2 [(2, 2), (3, 1), (41544593, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 498535117 2 [(2, 2), (3, 1), (41544593, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl <;>
     first | exact v4 | norm_num
 
 private theorem v6 : Nat.Prime 8040889 := by
-  apply w2 8040889 11 [(2, 3), (3, 2), (29, 1), (3851, 1)] (by decide) ?_ (by decide) (by decide)
+  apply w2 8040889 11 [(2, 3), (3, 2), (29, 1), (3851, 1)] ?_
   intro f hf
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl <;>
@@ -857,9 +831,9 @@ private abbrev z13 : List ℕ := [13562889751591, 37967, 1440437, 240073, 307, 7
 private abbrev v10 : List ℕ := [12040620145783, 498535117, 8040889, 13, 7]
 
 private lemma w13 {n p r q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hp : p.Prime) (hr : r.Prime) (pd : p ∣ n) (rd : r ∣ n) (hne : p ≠ r)
-    (ps : ¬ p^2 ∣ n) (rs : ¬ r^2 ∣ n) (hq : (q^2).Coprime 2)
-    (dp : q ∣ p+1) (dr : q ∣ r+1) : q^2 ∣ n := by
+    (hp : p.Prime) (hr : r.Prime) (pd : p ∣ n) (rd : r ∣ n)
+    (ps : ¬ p^2 ∣ n) (rs : ¬ r^2 ∣ n) (hne : p ≠ r := by decide) (hq : (q^2).Coprime 2 := by decide)
+    (dp : q ∣ p+1 := by decide) (dr : q ∣ r+1 := by decide) : q^2 ∣ n := by
   have h := pair_dvd hn hp hr pd rd hne
   rw [simple_component hn.2.ne' hp pd ps, simple_component hn.2.ne' hr rd rs] at h
   apply hq.dvd_of_dvd_mul_left
@@ -875,23 +849,22 @@ private theorem w12 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   by_contra! miss
   have simple {p : ℕ} (hp : p.Prime) (h2 : p ≠ 2) (hm : p ∈ z13) :
       ¬ p^2 ∣ n := fun hd => miss _ ((hS p).mpr ⟨hp,h2,hd⟩) hm
-  have root : q11 ∣ n := z12 hn ha (by decide) (by decide)
+  have root : q11 ∣ n := z12 hn ha
   have hT : 13562889751591 ∣ n := successor_dvd hn v0 root ds (by decide) (by decide)
   have tSimple := simple z1 (by decide) (by decide)
   have h37967 : 37967 ∣ n := successor_dvd hn z1 hT tSimple (by decide) (by decide)
-  have h1440437 : 1440437 ∣ n := successor_dvd hn z1 hT tSimple (by decide) (by decide)
   have p1440437 : Nat.Prime 1440437 := by norm_num
   have p240073 : Nat.Prime 240073 := by norm_num
-  have h240073 : 240073 ∣ n := successor_dvd hn p1440437 h1440437
+  have h240073 : 240073 ∣ n := successor_dvd hn p1440437 (successor_dvd hn z1 hT tSimple (by decide) (by decide))
     (simple p1440437 (by decide) (by decide)) (by decide) (by decide)
   have h307 : 307 ∣ n := successor_dvd hn p240073 h240073
     (simple p240073 (by decide) (by decide)) (by decide) (by decide)
   have p37967 : Nat.Prime 37967 := by norm_num
   have p307 : Nat.Prime 307 := by norm_num
   exact simple (by decide : Nat.Prime 7) (by decide) (by decide)
-    (w13 hn p37967 p307 h37967 h307 (by decide)
+    (w13 hn p37967 p307 h37967 h307
       (simple p37967 (by decide) (by decide)) (simple p307 (by decide) (by decide))
-      (by decide) (by decide) (by decide))
+      )
 
 /-- A second contribution of 7 travels through 13 on the larger side. -/
 private theorem z9 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
@@ -902,21 +875,19 @@ private theorem z9 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   by_contra! miss
   have simple {p : ℕ} (hp : p.Prime) (h2 : p ≠ 2) (hm : p ∈ v10) :
       ¬ p^2 ∣ n := fun hd => miss _ ((hS p).mpr ⟨hp,h2,hd⟩) hm
-  have root : w10 ∣ n := z12 hn ha (by decide) (by decide)
+  have root : w10 ∣ n := z12 hn ha
   have hC : q6 ∣ n := successor_dvd hn q0 root qs (by decide) (by decide)
   have hT : 12040620145783 ∣ n := successor_dvd hn z0 hC rs (by decide) (by decide)
-  have h498535117 : 498535117 ∣ n := successor_dvd hn w1 hT
-    (simple w1 (by decide) (by decide)) (by decide) (by decide)
-  have h8040889 : 8040889 ∣ n := successor_dvd hn w3 h498535117
-    (simple w3 (by decide) (by decide)) (by decide) (by decide)
-  have h13 : 13 ∣ n := successor_dvd hn v6 h8040889
+  have h13 : 13 ∣ n := successor_dvd hn v6 (successor_dvd hn w3 (successor_dvd hn w1 hT
+    (simple w1 (by decide) (by decide)) (by decide) (by decide))
+    (simple w3 (by decide) (by decide)) (by decide) (by decide))
     (simple v6 (by decide) (by decide)) (by decide) (by decide)
   exact simple (by decide : Nat.Prime 7) (by decide) (by decide)
-    (w13 hn q0 (by decide) root h13 (by decide) qs
-      (simple (by decide : Nat.Prime 13) (by decide) (by decide)) (by decide) (by decide) (by decide))
+    (w13 hn q0 (by decide) root h13 qs
+      (simple (by decide : Nat.Prime 13) (by decide) (by decide)))
 
 private lemma w15 {S : Finset ℕ} {p q : ℕ} (hp : p ∈ S) (hq : q ∈ S)
-    (hne : p ≠ q) (hc : S.card ≤ 2) : S = {p,q} := by
+    (hc : S.card ≤ 2) (hne : p ≠ q := by decide) : S = {p,q} := by
   symm
   apply Finset.eq_of_subset_of_card_le
   · simpa only [Finset.insert_subset_iff, Finset.singleton_subset_iff] using And.intro hp hq
@@ -930,7 +901,7 @@ private theorem q3 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   obtain ⟨p,pl,ps⟩ := z10 hn ha
   obtain ⟨q,qr,qs⟩ := w8 hn ha
   have pair := w15 ((hS p).mpr ⟨(v3 p pl).1,(v3 p pl).2,ps⟩)
-    ((hS q).mpr ⟨(z3 q qr).1,(z3 q qr).2,qs⟩) (fun e => w4 p pl (e ▸ qr)) hc
+    ((hS q).mpr ⟨(z3 q qr).1,(z3 q qr).2,qs⟩) hc (fun e => w4 p pl (e ▸ qr))
   have miss (T : List ℕ) (off : ∀ t ∈ T, t ∉ v12 ∧ t ∉ v9) :
       ¬ ∃ t ∈ S, t ∈ T := by
     rintro ⟨t,ht,hm⟩
@@ -944,12 +915,12 @@ private theorem q3 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   have mA := (hS q11).mpr ⟨v0,by decide,hA⟩
   by_cases hB : w10^2 ∣ n
   · exact Or.inl (w15 mA ((hS w10).mpr ⟨q0,by decide,hB⟩)
-      (by decide) hc)
+      hc)
   have hC : q6^2 ∣ n := by
     by_contra ns
     exact miss v10 (by decide) (z9 hn ha hB ns S hS)
   exact Or.inr (w15 mA ((hS q6).mpr ⟨z0,by decide,hC⟩)
-    (by decide) hc)
+    hc)
 
 /-- At the seventh Fermat level at least three distinct odd primes divide
 the unitary perfect number with exponent at least two. -/
@@ -971,7 +942,6 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_
   refine ⟨0, ?_⟩
   intro n hn repeated _ _ _ _ _ _ _ _ ha
   have h128 : padicValNat 2 n % 256 = 128 := by omega
-  have one (p : ℕ) : p ∈ ({3} : Finset ℕ) ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n := by
-    simpa only [Finset.mem_singleton] using (repeated p).symm
+  have one (p : ℕ) : p ∈ ({3} : Finset ℕ) ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n := by grind
   have impossible := OMA.SeventhFermatLayer.three_repeated_odd_primes hn h128 {3} one
   simp at impossible

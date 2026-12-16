@@ -9,14 +9,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_243756.main := by
   · ext i j; fin_cases i <;> fin_cases j <;> simp [B]
   · intro x y hxy
     have hpos : 0 < x ^ 2 + y ^ 2 := by
-      rcases hxy with h | h
-      · have := sq_pos_of_ne_zero h; positivity
-      · have := sq_pos_of_ne_zero h; positivity
+      rcases hxy with h | h <;> (have := sq_pos_of_ne_zero h; positivity)
     constructor
     · simp [A, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-      rcases hxy with h | h
-      · have := sq_pos_of_ne_zero h; nlinarith [sq_nonneg y]
-      · have := sq_pos_of_ne_zero h; nlinarith [sq_nonneg x]
+      rcases hxy with h | h <;> (have := sq_pos_of_ne_zero h; nlinarith [sq_nonneg x, sq_nonneg y])
     · simp [B, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
       nlinarith [sq_nonneg (x - y), sq_nonneg (x + y)]
   · simp [A, B, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.mul_apply, Matrix.add_apply]

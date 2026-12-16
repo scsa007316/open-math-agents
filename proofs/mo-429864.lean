@@ -84,18 +84,11 @@ theorem N4 {a b c d : ℕ} {kf kg : K} (hac : a = c + 1) (hf : kf ≠ K.one) (hg
     (by cases kf <;> cases kg <;> simp_all [mul])
   cases kf <;> cases kg <;> cases kl <;> simp_all [mul, valid]
 
-theorem N5 {a b c d : ℕ} {kf kg : K} (hbd : b = d + 1) (hf : kf ≠ K.one) (hg : kg ≠ K.one)
-    (hx : ¬ (kf = K.zero ∧ kg = K.arr)) : ¬ lifts a b kf c d kg := by
-  intro hl
-  obtain ⟨kl, h1, h2, h3⟩ := hl K.zero K.arr trivial hbd
-    (by cases kf <;> cases kg <;> simp_all [mul])
-  cases kf <;> cases kg <;> cases kl <;> simp_all [mul, valid]
-
 theorem P {a b c d : ℕ} {kf kg : K} (hf : valid a b kf) (hg : valid c d kg)
-    (f1 : kf ≠ K.one) (g1 : kg ≠ K.one)
+    (g1 : kg ≠ K.one)
     (n1 : ¬ (kf = kg ∧ a = c ∧ b = d)) (n2 : ¬ (a = c ∧ kg = K.zero))
-    (n3 : ¬ (b = d ∧ kf = K.zero)) (n4 : a = c + 1 → kf = K.arr ∧ kg = K.zero)
-    (n5 : b = d + 1 → kf = K.zero ∧ kg = K.arr) : lifts a b kf c d kg := by
+    (n4 : a = c + 1 → kf = K.arr ∧ kg = K.zero)
+    (n5 : b = d + 1 → kf = K.zero ∧ kg = K.arr) (n3 : ¬ (b = d ∧ kf = K.zero) := by simp) (f1 : kf ≠ K.one := by simp) : lifts a b kf c d kg := by
   intro ku kv hu hv e
   cases kf <;> cases kg <;> cases ku <;> cases kv <;>
     first
@@ -105,15 +98,13 @@ theorem P {a b c d : ℕ} {kf kg : K} (hf : valid a b kf) (hg : valid c d kg)
 theorem lifts_one_left {a b c d : ℕ} {kg : K} (h : valid a b K.one) :
     lifts a b K.one c d kg := by
   intro ku kv hu hv e
-  have hab : a = b := h
-  subst hab
+  obtain rfl : a = b := h
   exact ⟨ku, hu, rfl, e⟩
 
 theorem lifts_one_right {a b c d : ℕ} {kf : K} (h : valid c d K.one) :
     lifts a b kf c d K.one := by
   intro ku kv hu hv e
-  have hcd : c = d := h
-  subst hcd
+  obtain rfl : c = d := h
   refine ⟨kv, hv, ?_, by cases kv <;> rfl⟩
   rw [← e]
   cases ku <;> rfl
@@ -133,16 +124,16 @@ theorem R {a b : ℕ} {kf : K} (j : ℕ) (hf : valid a b kf) :
       · by_cases hb : b = j
         · subst ha hb
           have hg : lifts (b + 1) (b + 1) K.zero (b + 1) b K.arr :=
-            P trivial rfl (by simp) (by simp) (by simp) (by simp) (by simp)
+            P trivial rfl (by simp) (by simp) (by simp)
               (by intro h; omega) (by simp)
           exact N4 (a := b + 2) (c := b + 1) (kf := K.zero) (kg := K.zero) rfl (by simp)
             (by simp) (by simp) (h (b + 1) (b + 1) K.zero trivial hg)
         · have hg : lifts 0 b K.zero (j + 1) j K.arr :=
-            P trivial rfl (by simp) (by simp) (by simp) (by simp) (fun h => hb h.1)
-              (by intro h; omega) (by simp)
+            P trivial rfl (by simp) (by simp) (by simp)
+              (by intro h; omega) (by simp) (fun h => hb h.1)
           exact N3 (a := a) (b := b) (c := 0) (kg := K.zero) (by simp) (h 0 b K.zero trivial hg)
       · have hg : lifts a (j + 1) K.zero (j + 1) j K.arr :=
-          P trivial rfl (by simp) (by simp) (by simp) (by simp) (by simp)
+          P trivial rfl (by simp) (by simp) (by simp)
             (fun h => absurd h ha) (by simp)
         exact N2 (a := a) (b := b) (d := j + 1) (kf := K.zero) (by simp)
           (h a (j + 1) K.zero trivial hg)
@@ -151,13 +142,13 @@ theorem R {a b : ℕ} {kf : K} (j : ℕ) (hf : valid a b kf) :
       by_cases hb : b = j
       · subst hab hb
         have hg : lifts (b + 1) (b + 1) K.zero (b + 1) b K.arr :=
-          P trivial rfl (by simp) (by simp) (by simp) (by simp) (by simp)
+          P trivial rfl (by simp) (by simp) (by simp)
             (by intro h; omega) (by simp)
         exact N2 (a := b + 1) (b := b) (d := b + 1) (kf := K.arr) (by simp)
           (h (b + 1) (b + 1) K.zero trivial hg)
       · have hb' : b ≠ j + 1 := fun e => hn (Or.inr ⟨rfl, e⟩)
         have hg : lifts a b K.arr (j + 1) j K.arr :=
-          P hf rfl (by simp) (by simp) (fun h => hb h.2.2) (by simp) (by simp)
+          P hf rfl (by simp) (fun h => hb h.2.2) (by simp)
             (by intro h; omega) (by intro h; omega)
         exact N1 (a := a) (b := b) (kf := K.arr) (by simp) (h a b K.arr hf hg)
   · rintro (rfl | ⟨rfl, rfl⟩)
@@ -169,7 +160,7 @@ theorem R {a b : ℕ} {kf : K} (j : ℕ) (hf : valid a b kf) :
       by_cases hk : kg = K.one
       · subst hk
         exact lifts_one_right hg
-      · refine P hf hg (by simp) hk ?_ ?_ (by simp) ?_ ?_
+      · refine P hf hg hk ?_ ?_ ?_ ?_
         · rintro ⟨rfl, rfl, rfl⟩
           exact N4 rfl (by simp) (by simp) (by simp) hl
         · rintro ⟨rfl, rfl⟩
@@ -262,12 +253,10 @@ theorem A_ne_llp (p k : ℕ) : A p ≠ (A k).llp := by
   have hmem : (A k).llp (⟨K.zero, trivial⟩ : (⟨0⟩ : V) ⟶ ⟨k + 1⟩) := by
     rw [memT_iff]
     show lifts 0 (k + 1) K.zero (k + 1) k K.arr
-    exact P trivial rfl (by simp) (by simp) (by simp) (by simp) (by simp) (by intro h; omega)
+    exact P trivial rfl (by simp) (by simp) (by simp) (by intro h; omega)
       (by simp)
   rw [← e] at hmem
-  rcases hmem with h1 | ⟨h1, _⟩
-  · cases h1
-  · cases h1
+  rcases hmem with h1 | ⟨h1, _⟩ <;> cases h1
 
 theorem distinct {m n : ℕ} (hmn : m < n) :
     (fun T : MorphismProperty V => T.llp)^[m + 1] (A 0) ≠

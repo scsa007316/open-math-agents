@@ -1,30 +1,15 @@
 import OMAReductions.R_Erdos101_erdos_101_R4
 import Mathlib
+open OMA.R_Erdos101_erdos_101_R4 (four_lines_finite four_points)
 
 /-!
 # Pre-verified proof of PR #40595 H1 (`Erdos101.erdos_101.R4.H1`)
-Credit: @DPS0340
 -/
 
 namespace Scratch40595H1
 
 open EuclideanGeometry
 open scoped Classical Finset
-
-private lemma four_lines_finite (S : Finset ℝ²) :
-    (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
-  apply (S.finite_toSet.image2 (fun p q => line[ℝ, p, q]) S.finite_toSet).subset
-  rintro L ⟨⟨p, hp, q, hq, _, he⟩, _⟩
-  exact ⟨p, hp, q, hq, he⟩
-
-private lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (S.filter (fun p => p ∈ L)).card = 4 := by
-  have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
-    ext p
-    simp [and_comm]
-  rw [← Set.ncard_coe_finset, he]
-  exact hL.2
 
 private lemma exists_rainbow_4 {S : Finset ℝ²} {A : Finset (AffineSubspace ℝ ℝ²)}
     (hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
@@ -221,10 +206,7 @@ theorem h1 :
     · exact hU3 hp
   have hL_in_U : ∀ L ∈ B, V.filter (fun p => p ∈ L) ⊆ U := by
     intro L hL
-    have hUVflt : U.filter (fun p => p ∈ L) ⊆ V.filter (fun p => p ∈ L) := by
-      intro p hp
-      obtain ⟨hpU, hpL⟩ := Finset.mem_filter.mp hp
-      exact Finset.mem_filter.mpr ⟨hUV hpU, hpL⟩
+    have hUVflt : U.filter (fun p => p ∈ L) ⊆ V.filter (fun p => p ∈ L) := by grind
     have hfilt_union : U.filter (fun p => p ∈ L) =
         ((U0.filter (fun p => p ∈ L) ∪ U1.filter (fun p => p ∈ L)) ∪
           U2.filter (fun p => p ∈ L)) ∪ U3.filter (fun p => p ∈ L) := by
@@ -283,7 +265,7 @@ theorem h1 :
     ext p
     simp only [V0, V1, V2, V3, Finset.mem_union, Finset.mem_inter]
     constructor
-    · rintro (((⟨_, h⟩ | ⟨_, h⟩) | ⟨_, h⟩) | ⟨_, h⟩) <;> exact h
+    · grind
     · intro hpS
       have hpU : p ∈ U := hSU hpS
       simp only [U, Finset.mem_union] at hpU
@@ -295,14 +277,12 @@ theorem h1 :
   have hfilt_eq : ∀ {Xi : Finset ℝ²} {L : AffineSubspace ℝ ℝ²},
       Xi ⊆ V → L ∈ A → (Xi ∩ S).filter (fun p => p ∈ L) = Xi.filter (fun p => p ∈ L) := by
     intro Xi L hXiV hLA
-    have hLsub : V.filter (fun p => p ∈ L) ⊆ S := (Finset.mem_filter.mp hLA).2
     ext p
     simp only [Finset.mem_filter, Finset.mem_inter]
     constructor
-    · rintro ⟨⟨hpX, _⟩, hpL⟩
-      exact ⟨hpX, hpL⟩
+    · grind
     · rintro ⟨hpX, hpL⟩
-      exact ⟨⟨hpX, hLsub (Finset.mem_filter.mpr ⟨hXiV hpX, hpL⟩)⟩, hpL⟩
+      exact ⟨⟨hpX, (Finset.mem_filter.mp hLA).2 (Finset.mem_filter.mpr ⟨hXiV hpX, hpL⟩)⟩, hpL⟩
   refine ⟨V0, V1, V2, V3,
     Finset.inter_subset_left.trans hU0, Finset.inter_subset_left.trans hU1,
     Finset.inter_subset_left.trans hU2, Finset.inter_subset_left.trans hU3,
@@ -320,16 +300,15 @@ theorem h1 :
     have hLB : L ∈ B := (Finset.mem_filter.mp hLA).1
     obtain ⟨c0, c1, c2, c3⟩ := hBrainbow L hLB
     refine ⟨hAall_mem L (hBA hLB), ?_, ?_, ?_, ?_⟩
-    · rw [hfilt_eq hU0 hLA]; exact c0
-    · rw [hfilt_eq hU1 hLA]; exact c1
-    · rw [hfilt_eq hU2 hLA]; exact c2
-    · rw [hfilt_eq hU3 hLA]; exact c3
+    · rwa [hfilt_eq hU0 hLA]
+    · rwa [hfilt_eq hU1 hLA]
+    · rwa [hfilt_eq hU2 hLA]
+    · rwa [hfilt_eq hU3 hLA]
   · rw [hV_union]
     intro p hpS
     by_contra hlt
     push Not at hlt
     let S' := S.erase p
-    have hS'U : S' ⊆ U := (Finset.erase_subset p S).trans hSU
     have hS'card_nat : S'.card + 1 = S.card := by
       have hpos : 0 < S.card := Finset.card_pos.mpr ⟨p, hpS⟩
       rw [Finset.card_erase_of_mem hpS]
@@ -343,8 +322,7 @@ theorem h1 :
         intro q hq
         have hqS : q ∈ S := (Finset.mem_filter.mp hLA).2 hq
         have hqL : q ∈ L := (Finset.mem_filter.mp hq).2
-        have hqp : q ≠ p := fun heq => hpL (heq ▸ hqL)
-        exact Finset.mem_erase.mpr ⟨hqp, hqS⟩
+        exact Finset.mem_erase.mpr ⟨fun heq => hpL (heq ▸ hqL), hqS⟩
     have hAcard_le : A.card ≤ (Aind S').card + (A.filter (fun L => p ∈ L)).card :=
       (Finset.card_le_card hAsub).trans (Finset.card_union_le _ _)
     have hAcard_real : (A.card : ℝ) ≤ (Aind S').card + (A.filter (fun L => p ∈ L)).card := by
@@ -353,7 +331,7 @@ theorem h1 :
       dsimp [valid] at hSvalid ⊢
       dsimp [A] at hAcard_real hlt
       nlinarith
-    have hS'C : S' ∈ C := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hS'U, hvalidS'⟩
+    have hS'C : S' ∈ C := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr ((Finset.erase_subset p S).trans hSU), hvalidS'⟩
     have hmin_le : S.card ≤ S'.card := hSmin S' hS'C
     omega
 

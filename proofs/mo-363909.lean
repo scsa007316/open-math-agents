@@ -11,9 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_363909.main := by
     change (T * P - P * T) x ∈ _
     rw [ContinuousLinearMap.sub_apply, ContinuousLinearMap.mul_apply, ContinuousLinearMap.mul_apply,
       hPx, hPx, map_smul]
-    apply Submodule.sub_mem
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
+    apply Submodule.sub_mem <;> exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
   have hfin : FiniteDimensional ℂ (Submodule.span ℂ ({T v, v} : Set H)) :=
     FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
   refine ⟨?_, ?_, Submodule.finiteDimensional_of_le hrange, ?_⟩
@@ -23,11 +21,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_363909.main := by
     have hv0 : v ≠ 0 := by rintro rfl; simp at hv
     simp at this
     exact hv0 this.symm
-  · have hU : FiniteDimensional ℂ (ℂ ∙ v) := inferInstance
-    have hid : IsCompactOperator (id : (ℂ ∙ v) → (ℂ ∙ v)) :=
-      isCompactOperator_id_iff_finiteDimensional.2 hU
-    have := (hid.comp_clm (ℂ ∙ v).orthogonalProjection).clm_comp (ℂ ∙ v).subtypeL
-    exact this
+  · have hid : IsCompactOperator (id : (ℂ ∙ v) → (ℂ ∙ v)) :=
+      (isCompactOperator_id_iff_finiteDimensional (𝕜 := ℂ)).2 inferInstance
+    exact (hid.comp_clm (ℂ ∙ v).orthogonalProjection).clm_comp (ℂ ∙ v).subtypeL
   · calc Module.finrank ℂ (LinearMap.range ((T * P - P * T : H →L[ℂ] H) : H →ₗ[ℂ] H))
         ≤ Module.finrank ℂ (Submodule.span ℂ ({T v, v} : Set H)) := Submodule.finrank_mono hrange
       _ ≤ 2 := by

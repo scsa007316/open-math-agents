@@ -50,10 +50,9 @@ lemma nat_card_subtype_val_ne_one {G : Type*} [Group G] [Finite G] (H : Subgroup
 /-- A finite nonabelian simple group cannot be a `p`-group. -/
 lemma not_isPGroup_of_simple_noncomm {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) {p : ℕ} [Fact p.Prime] (hP : IsPGroup p S) : False := by
-  have hbot_lt : ⊥ < Subgroup.center S := hP.bot_lt_center
   have htop : Subgroup.center S = ⊤ :=
     (IsSimpleGroup.eq_bot_or_eq_top_of_normal (Subgroup.center S) inferInstance).resolve_left
-      hbot_lt.ne'
+      hP.bot_lt_center.ne'
   apply hnc
   refine ⟨⟨fun a b => ?_⟩⟩
   have hb : b ∈ Subgroup.center S := htop ▸ Subgroup.mem_top b
@@ -113,39 +112,17 @@ lemma card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpleGroup S
 
 /-- Cardinality of a Sylow `p`-subgroup when `|S| = p ^ k * m` with `p ∤ m`. -/
 lemma sylow_card_of_eq_pow_mul {S : Type*} [Group S] [Finite S]
-    (p k m : ℕ) (hp : p.Prime) [Fact p.Prime] (hm0 : m ≠ 0) (hpm : ¬ p ∣ m)
-    (hcard : Nat.card S = p ^ k * m) (P : Sylow p S) : Nat.card P = p ^ k := by
+    (p k m : ℕ) (hp : p.Prime) [Fact p.Prime] (hm0 : m ≠ 0)
+    (hcard : Nat.card S = p ^ k * m) (P : Sylow p S) (hpm : ¬ p ∣ m := by decide) : Nat.card P = p ^ k := by
   have hfact : (Nat.card S).factorization p = k := by
     rw [hcard, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0,
       Nat.Prime.factorization_pow hp, Finsupp.coe_add, Pi.add_apply,
       Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hpm, add_zero]
   rw [P.card_eq_multiplicity, hfact]
 
-/-- Sylow index test: if `|S| = p ^ k * m` with `p ∤ m`, `1 < m`, and `|S| ∤ m!`,
-then `S` cannot be simple. -/
-lemma not_card_eq_pow_mul_of_not_dvd_fact {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
-    (p k m : ℕ) (hp : p.Prime) (hm1 : 1 < m) (hpm : ¬ p ∣ m)
-    (hndvd : ¬ (p ^ k * m ∣ m.factorial)) (hcard : Nat.card S = p ^ k * m) : False := by
-  have : Fact p.Prime := ⟨hp⟩
-  let P : Sylow p S := Classical.arbitrary (Sylow p S)
-  have hP_card : Nat.card P = p ^ k :=
-    sylow_card_of_eq_pow_mul p k m hp (by omega) hpm hcard P
-  have hidx : P.toSubgroup.index = m := by
-    have hmul := P.toSubgroup.index_mul_card
-    change P.toSubgroup.index * Nat.card P = Nat.card S at hmul
-    rw [hP_card, hcard, mul_comm (p ^ k) m] at hmul
-    exact Nat.eq_of_mul_eq_mul_right (Nat.pow_pos hp.pos) hmul
-  have hne_top : P.toSubgroup ≠ ⊤ := by
-    intro htop
-    rw [htop, Subgroup.index_top] at hidx
-    omega
-  have hdvd := card_dvd_index_factorial P.toSubgroup hne_top
-  rw [hcard, hidx] at hdvd
-  exact hndvd hdvd
-
 /-- In a finite nonabelian simple group `S`, every prime `p ∣ |S|` has `2 ≤ |Sylow p S|`. -/
 lemma two_le_card_sylow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
-    (hnc : ¬ IsMulCommutative S) {p : ℕ} (hp : p.Prime) (hdvd : p ∣ Nat.card S) :
+    (hnc : ¬ IsMulCommutative S) {p : ℕ} (hp : p.Prime := by decide) (hdvd : p ∣ Nat.card S := by omega) :
     haveI : Fact p.Prime := ⟨hp⟩
     2 ≤ Nat.card (Sylow p S) := by
   classical
@@ -202,7 +179,6 @@ lemma card_orderOf_prime_ge_sylow_mul {S : Type*} [Group S] [Finite S]
     have hg : x₁.1 = x₂.1 := congrArg Subtype.val h
     have hP_eq : P₁ = P₂ := by
       apply Sylow.ext
-      have hz_le₁ : Subgroup.zpowers x₁.1 ≤ P₁.toSubgroup := Subgroup.zpowers_le.mpr x₁.2
       have hz_le₂ : Subgroup.zpowers x₁.1 ≤ P₂.toSubgroup := by
         rw [hg]; exact Subgroup.zpowers_le.mpr x₂.2
       have hz_card : Nat.card (Subgroup.zpowers x₁.1) = p := by
@@ -220,7 +196,7 @@ lemma card_orderOf_prime_ge_sylow_mul {S : Type*} [Group S] [Finite S]
         apply le_antisymm hle
         intro y hy; obtain ⟨z, hz⟩ := hbij.2 ⟨y, hy⟩
         have hzy : z.1 = y := congrArg Subtype.val hz; rw [← hzy]; exact z.2
-      exact (eq_of_le_card P₁.toSubgroup hz_le₁ (hP_card P₁)).symm.trans
+      exact (eq_of_le_card P₁.toSubgroup (Subgroup.zpowers_le.mpr x₁.2) (hP_card P₁)).symm.trans
         (eq_of_le_card P₂.toSubgroup hz_le₂ (hP_card P₂))
     subst hP_eq
     exact Sigma.ext rfl (heq_of_eq (Subtype.ext (Subtype.ext hg)))
@@ -236,7 +212,6 @@ lemma card_orderOf_prime_ge_sylow_mul {S : Type*} [Group S] [Finite S]
       Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, smul_eq_mul]
   rw [← hSrc_card, Nat.card_eq_fintype_card]
   exact Fintype.card_le_of_injective f hf_inj
-
 
 /-! ### Part 2: Classification of Simple Groups of Order `60` (`S ≃* A_5`) and 2-Generation -/
 
@@ -268,8 +243,7 @@ lemma iso_alternating_of_index_five {S : Type*} [Group S] [Finite S] [IsSimpleGr
   have hψ_top : ψ.ker = ⊤ := by
     rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal ψ.ker inferInstance with hbot | htop
     · exfalso; apply hnc
-      have hψ_inj : Function.Injective ψ := (MonoidHom.ker_eq_bot_iff ψ).mp hbot
-      exact ⟨⟨fun a b => hψ_inj (by rw [map_mul, map_mul, mul_comm])⟩⟩
+      exact ⟨⟨fun a b => (MonoidHom.ker_eq_bot_iff ψ).mp hbot (by rw [map_mul, map_mul, mul_comm])⟩⟩
     · exact htop
   have hmem_alt : ∀ x : S, φ x ∈ alternatingGroup (Fin 5) := fun x => by
     have hx : x ∈ ψ.ker := by rw [hψ_top]; trivial
@@ -295,9 +269,9 @@ theorem simple_order_60_equiv_A5 (S : Type*) [Group S] [Finite S] [IsSimpleGroup
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
   let _ : Finite (Sylow 2 S) := finite_sylow S 2
   let _ : Finite (Sylow 5 S) := finite_sylow S 5
-  have h2_ge2 : 2 ≤ Nat.card (Sylow 2 S) := two_le_card_sylow hnc (by decide) (by omega)
+  have h2_ge2 : 2 ≤ Nat.card (Sylow 2 S) := two_le_card_sylow hnc
   have hP2_card : ∀ P : Sylow 2 S, Nat.card P = 4 := fun P =>
-    sylow_card_of_eq_pow_mul 2 2 15 (by decide) (by decide) (by decide) hcard P
+    sylow_card_of_eq_pow_mul 2 2 15 (by decide) (by decide) hcard P
   let P₀ : Sylow 2 S := Classical.arbitrary _
   have h2_idx : P₀.toSubgroup.index = 15 := by
     have h := P₀.toSubgroup.index_mul_card
@@ -394,9 +368,9 @@ theorem simple_order_60_equiv_A5 (S : Type*) [Group S] [Finite S] [IsSimpleGroup
     · exfalso
       have hall_triv : ∀ P₁ P₂ : Sylow 2 S, P₁ ≠ P₂ → P₁.toSubgroup ⊓ P₂.toSubgroup = ⊥ :=
         fun P₁ P₂ hne => Classical.byContradiction fun h => hex_inter ⟨P₁, P₂, hne, h⟩
-      have h5_ge2 : 2 ≤ Nat.card (Sylow 5 S) := two_le_card_sylow hnc (by decide) (by omega)
+      have h5_ge2 : 2 ≤ Nat.card (Sylow 5 S) := two_le_card_sylow hnc
       have hP5_card : ∀ P : Sylow 5 S, Nat.card P = 5 := fun P =>
-        sylow_card_of_eq_pow_mul 5 1 12 (by decide) (by decide) (by decide) hcard P
+        sylow_card_of_eq_pow_mul 5 1 12 (by decide) (by decide) hcard P
       let P5₀ : Sylow 5 S := Classical.arbitrary _
       have h5_idx : P5₀.toSubgroup.index = 12 := by
         have h := P5₀.toSubgroup.index_mul_card
@@ -434,7 +408,7 @@ theorem simple_order_60_equiv_A5 (S : Type*) [Group S] [Finite S] [IsSimpleGroup
         rwa [hP2_card P, ← Subgroup.orderOf_coe x] at hd0
       have hemb_inj : Function.Injective emb := by
         rintro (a | ⟨P₁, x₁, hx₁⟩) (b | ⟨P₂, x₂, hx₂⟩) h
-        · exact congrArg Sum.inl (Subtype.ext h)
+        · grind
         · exfalso; have hd := hord_dvd4 P₂ x₂
           rw [← show a.1 = x₂.1 from h, a.2] at hd; omega
         · exfalso; have hd := hord_dvd4 P₁ x₁
@@ -452,7 +426,6 @@ theorem simple_order_60_equiv_A5 (S : Type*) [Group S] [Finite S] [IsSimpleGroup
         ← Nat.card_eq_fintype_card (α := S), hcard] at hsum
       change 6 * 4 ≤ Nat.card E5 at hc5
       omega
-
 
 end OMA.SimpleSmallOrders
 

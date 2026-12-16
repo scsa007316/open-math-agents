@@ -7,7 +7,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib
-
+set_option maxHeartbeats 800000 in
+section
 
 /-! Erdős 1095 `lower_solved`, hypothesis H3: definitions.
 
@@ -19,16 +20,6 @@ Theorem 2 (4)), in the λ-form of van Doorn–Tang (arXiv:2606.19863, Theorem 4.
 open Filter Real
 
 namespace OMA.E1095
-
-/-- Verbatim copy of `H3` from `reductions/Erdos1095.erdos_1095.variants.lower_solved.R1.lean`. -/
-def H3stmt : Prop :=
-  ∀ d : ℝ, 0 < d → ∃ c : ℝ, 0 < c ∧
-    ∀ᶠ k : ℕ in atTop, ∀ n : ℕ, k ^ 3 ≤ n →
-      (n : ℝ) < Real.exp (c * Real.log k ^ 2) →
-      ∀ U : Finset ℕ, (∀ u ∈ U, k < u ∧ (u : ℝ) ≤ k + (k : ℝ) ^ (3 / 4 : ℝ) ∧
-        ∃ v w : ℕ, 2 ≤ w ∧ (w : ℝ) ≤ (k : ℝ) ^ (1 / 40 : ℝ) ∧
-          n * w < v * u ∧ v * u ≤ n * w + w * (u - k)) →
-        (U.card : ℝ) < d * (k : ℝ) ^ (3 / 4 : ℝ)
 
 /-- The three Konyagin terms (with the weakened exponents). -/
 noncomputable def konT (r : ℕ) (W δ lam Dr Dr1 : ℝ) : ℝ :=
@@ -64,7 +55,6 @@ theorem iter_deriv_recip (n k : ℝ) (j : ℕ) (x : ℝ) :
 
 end OMA.E1095
 
-
 /-! Konyagin, algebraic step: moments against polynomials, binomial shift. -/
 
 open Polynomial Finset
@@ -76,7 +66,7 @@ noncomputable def mom {n : ℕ} (b : Fin n → ℝ) (y : Fin n → ℕ) (p : ℕ
   ∑ i, b i * (y i : ℝ) ^ p
 
 theorem mom_poly_le {n : ℕ} (b : Fin n → ℝ) (y : Fin n → ℕ) (s : ℕ)
-    (hv : ∀ p < s, mom b y p = 0) (Q : ℝ[X]) (hQ : Q.natDegree ≤ s) :
+    (hv : ∀ p < s, mom b y p = 0) (Q : ℝ[X]) (hQ : Q.natDegree ≤ s := by rw [descPochhammer_natDegree]) :
     ∑ i, b i * Q.eval (y i : ℝ) = Q.coeff s * mom b y s := by
   have h1 : ∀ i, b i * Q.eval (y i : ℝ) =
       ∑ p ∈ range (s + 1), Q.coeff p * (b i * (y i : ℝ) ^ p) := by
@@ -162,7 +152,6 @@ theorem exists_mom_ne {n : ℕ} (b : Fin n → ℝ) (y : Fin n → ℕ) (hy : Fu
 
 end OMA.E1095.Kon
 
-
 /-! Konyagin, step: Siegel's lemma by pigeonhole, for the binomial moments. -/
 
 open Finset
@@ -215,12 +204,7 @@ theorem siegel (n r : ℕ) (hr : 1 ≤ r) (hn : 2 * r ≤ n) (y w : Fin n → �
     have := congrFun h0 i
     simp only [Pi.zero_apply, sub_eq_zero] at this
     exact_mod_cast this
-  · intro i
-    rw [Fintype.mem_piFinset] at hx hx'
-    have h1 := mem_range.1 (hx i)
-    have h2 := mem_range.1 (hx' i)
-    rw [abs_le]
-    constructor <;> push_cast <;> omega
+  · grind
   · intro p hp
     have := congrFun heq ⟨p, hp⟩
     simp only [g] at this
@@ -229,7 +213,6 @@ theorem siegel (n r : ℕ) (hr : 1 ≤ r) (hn : 2 * r ≤ n) (y w : Fin n → �
     simp only [sub_mul, sum_sub_distrib, h', sub_self]
 
 end OMA.E1095.Kon
-
 
 /-! Konyagin, step: Taylor expansion with Lagrange remainder in the `deriv^[p]` form. -/
 
@@ -253,9 +236,7 @@ theorem taylor_bound (f : ℝ → ℝ) (r : ℕ) (N : ℝ)
         simp
     rw [add_zero, this]
     simp
-  · have hsub : Set.Icc c (c + h) ⊆ Set.Ioo (-1) (N + 1) := by
-      intro x hx
-      constructor <;> linarith [hx.1, hx.2]
+  · have hsub : Set.Icc c (c + h) ⊆ Set.Ioo (-1) (N + 1) := by grind
     have hopen : IsOpen (Set.Ioo (-1 : ℝ) (N + 1)) := isOpen_Ioo
     have hCA : ∀ x ∈ Set.Icc c (c + h), ContDiffAt ℝ (r + 1 : ℕ) f x := fun x hx =>
       (hf.contDiffAt (hopen.mem_nhds (hsub hx)))
@@ -318,7 +299,6 @@ theorem taylor_bound (f : ℝ → ℝ) (r : ℕ) (N : ℝ)
 
 end OMA.E1095.Kon
 
-
 /-! Konyagin, step: a block of length `r X` (in a progression of step `l`) cannot contain `2r`
 good points, under three smallness conditions. -/
 
@@ -348,7 +328,7 @@ theorem bin_to_pow {n : ℕ} (b : Fin n → ℝ) (y : Fin n → ℕ) (s : ℕ)
   | _ p ih =>
     intro hp
     have hlow : ∀ q < p, mom b y q = 0 := fun q hq => ih q hq (by omega)
-    have h := mom_poly_le b y p hlow (descPochhammer ℝ p) (by rw [descPochhammer_natDegree])
+    have h := mom_poly_le b y p hlow (descPochhammer ℝ p)
     have hc : (descPochhammer ℝ p).coeff p = 1 := by
       have := (monic_descPochhammer ℝ p).coeff_natDegree
       rwa [descPochhammer_natDegree] at this
@@ -431,7 +411,7 @@ theorem block_vec (r : ℕ) (hr : 2 ≤ r) (W X : ℝ) (hW : 1 ≤ W) (hX : 1 �
     simp only [hb, Pi.zero_apply, mul_eq_zero, Int.cast_eq_zero, Nat.cast_eq_zero] at this
     rcases this with h | h
     · exact h
-    · exact absurd h (hw i).ne'
+    · grind
   have hex : ∃ p, p < 2 * r ∧ mom b y p ≠ 0 := by
     obtain ⟨p, hp, hp'⟩ := exists_mom_ne b y hy hbne
     exact ⟨p, hp, hp'⟩
@@ -443,9 +423,7 @@ theorem block_vec (r : ℕ) (hr : 2 ≤ r) (W X : ℝ) (hW : 1 ≤ W) (hX : 1 �
     have := Nat.find_min hex (hsdef ▸ hp)
     push_neg at this
     exact this (by omega)
-  have hrs : r ≤ s := by
-    by_contra h
-    exact hs.2 (hbpow s (by omega))
+  have hrs : r ≤ s := by grind
   obtain ⟨e, he⟩ : ∃ e, s = r + e := ⟨s - r, by omega⟩
   have hre : r + e < 2 * r := by omega
   rw [he] at hsmin hs
@@ -472,7 +450,7 @@ theorem block_vec (r : ℕ) (hr : 2 ≤ r) (W X : ℝ) (hW : 1 ≤ W) (hX : 1 �
     rw [← this]
     rfl
   have hb'r : mom b' y r = (r.factorial : ℝ) * Bint := by
-    have h := mom_poly_le b' y r hb'mom (descPochhammer ℝ r) (by rw [descPochhammer_natDegree])
+    have h := mom_poly_le b' y r hb'mom (descPochhammer ℝ r)
     have hc : (descPochhammer ℝ r).coeff r = 1 := by
       have := (monic_descPochhammer ℝ r).coeff_natDegree
       rwa [descPochhammer_natDegree] at this
@@ -501,7 +479,6 @@ theorem block_vec (r : ℕ) (hr : 2 ≤ r) (W X : ℝ) (hW : 1 ≤ W) (hX : 1 �
   · rw [← hb'r]
     exact congrArg (fun z => mom z y r) (funext fun i => (hb'a i).symm)
 
-
 theorem sum_card_const {n : ℕ} (q : ℝ) : ∑ _i : Fin n, q = n * q := by
   rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
 
@@ -528,11 +505,7 @@ theorem taylor_collapse (r : ℕ) (n : ℕ) (b : Fin n → ℝ) (y : Fin n → �
 theorem final_step (Z : ℤ) (M0 Rs E Dl α : ℝ) (hZ : (Z : ℝ) = M0 + Rs - E)
     (hM0 : |M0| ≤ α) (hα : α ≤ 1 / 4) (hRs : |Rs| ≤ Dl / 8) (hE : |E| ≤ Dl / 8)
     (hDl : Dl ≤ 1 / 4) (hDl0 : 0 < Dl) (hlow : Dl / 2 ≤ |M0|) : False := by
-  have h1 : |(Z : ℝ)| < 1 := by
-    rw [hZ]
-    have := abs_sub (M0 + Rs) E
-    have := abs_add_le M0 Rs
-    linarith
+  have h1 : |(Z : ℝ)| < 1 := by grind
   have hZ0 : Z = 0 := by
     by_contra h
     have h2 := Int.one_le_abs h
@@ -588,8 +561,7 @@ theorem block_false (r : ℕ) (hr : 2 ≤ r) (f : ℝ → ℝ) (N D D1 W δ X : 
     intro i
     rw [hb', abs_mul, Nat.abs_cast, hK]
     exact mul_le_mul (ha'K i) (hwW i) (by positivity) (by positivity)
-  have hK2 : 2 * r * (K * W) = 12 * (r : ℝ) ^ 2 * W ^ 2 * Real.exp r ^ 2 * X ^ (2 * r - 2) := by
-    rw [hK]; ring
+  have hK2 : 2 * r * (K * W) = 12 * (r : ℝ) ^ 2 * W ^ 2 * Real.exp r ^ 2 * X ^ (2 * r - 2) := by grind
   have hK0 : 0 ≤ K * W := le_trans (abs_nonneg _) (hb'K ⟨0, by omega⟩)
   -- Taylor
   obtain ⟨T, hT⟩ : ∃ T : Fin (2 * r) → ℝ, T = fun i =>
@@ -698,12 +670,11 @@ theorem block_false (r : ℕ) (hr : 2 ≤ r) (f : ℝ → ℝ) (N D D1 W δ X : 
   have hDl0 : 0 < (l : ℝ) ^ r * D := by positivity
   have hDl : (l : ℝ) ^ r * D ≤ 1 / 4 := by
     have hY := Y_ge_one r hr W hW
-    have hXp : 1 ≤ X ^ (3 * r - 2) := one_le_pow₀ hX
     have h1 : (l : ℝ) ^ r * D ≤ 12 * (r : ℝ) ^ 2 * W ^ 2 * Real.exp r ^ 3 * ((l : ℝ) ^ r * D) :=
       le_mul_of_one_le_left hDl0.le hY
     have h2 : 12 * (r : ℝ) ^ 2 * W ^ 2 * Real.exp r ^ 3 * ((l : ℝ) ^ r * D) ≤
         12 * (r : ℝ) ^ 2 * W ^ 2 * Real.exp r ^ 3 * ((l : ℝ) ^ r * D) * X ^ (3 * r - 2) :=
-      le_mul_of_one_le_right (by positivity) hXp
+      le_mul_of_one_le_right (by positivity) (one_le_pow₀ hX)
     linarith
   have hsplit : (Z : ℝ) = deriv^[r] f c * (l : ℝ) ^ r * Bint +
       ∑ i, b' i * (f ((c : ℝ) + l * y i) - T i) - (∑ i, b' i * f ((c : ℝ) + l * y i) - Z) := by
@@ -713,7 +684,6 @@ theorem block_false (r : ℕ) (hr : 2 ≤ r) (f : ℝ → ℝ) (N D D1 W δ X : 
   exact final_step Z _ _ _ ((l : ℝ) ^ r * D) _ hsplit hmain hA hRs hE hDl hDl0 hlow
 
 end OMA.E1095.Kon
-
 
 /-! Konyagin, step: counting by residue classes mod `l` and blocks of length `L`. -/
 
@@ -735,20 +705,12 @@ theorem block_count (S : Finset ℤ) (N : ℝ) (hN : 0 ≤ N) (hS : ∀ u ∈ S,
     obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h0
     have h1 : n = n % l + l * (n / l) := (Nat.mod_add_div n l).symm
     have h2 : n / l = n / l % L + L * (n / l / L) := (Nat.mod_add_div (n / l) L).symm
-    have h3 : n = n % l + l * L * (n / l / L) + l * (n / l % L) := by
-      generalize n / l / L = a at *
-      generalize n / l % L = b at *
-      generalize n / l = q at *
-      generalize n % l = r at *
-      subst h2
-      nlinarith
+    have h3 : n = n % l + l * L * (n / l / L) + l * (n / l % L) := by grind
     have hk : n / l / L ≤ K := by
       rw [hK]
       apply Nat.le_floor
       rw [le_div_iff₀ (by positivity)]
-      have a1 : n / l / L * L ≤ n / l := Nat.div_mul_le_self _ _
-      have a2 : n / l * l ≤ n := Nat.div_mul_le_self _ _
-      have a3 : n / l / L * L * l ≤ n := le_trans (Nat.mul_le_mul_right l a1) a2
+      have a3 : n / l / L * L * l ≤ n := le_trans (Nat.mul_le_mul_right l (Nat.div_mul_le_self _ _)) (Nat.div_mul_le_self _ _)
       have a4 : ((n / l / L * L * l : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast a3
       push_cast at a4
       push_cast at hN'
@@ -773,7 +735,6 @@ theorem block_count (S : Finset ℤ) (N : ℝ) (hN : 0 ≤ N) (hS : ∀ u ∈ S,
 
 end OMA.E1095.Kon
 
-
 /-! Konyagin, final assembly: `konyagin : KonyaginThm`. -/
 
 open Finset Real
@@ -781,8 +742,8 @@ open Finset Real
 namespace OMA.E1095.Kon
 
 /-- From `X ≤ 1 / z^{1/k}` get `z X^k ≤ 1`. -/
-theorem pow_le_of_le_rpow (k : ℕ) (hk : 0 < k) (kr : ℝ) (hkr : (k : ℝ) = kr) (z X : ℝ)
-    (hz : 0 < z) (hX : 0 ≤ X) (h : X * z ^ kr⁻¹ ≤ 1) : z * X ^ k ≤ 1 := by
+theorem pow_le_of_le_rpow (k : ℕ) (kr : ℝ) (z X : ℝ)
+    (hX : 0 ≤ X) (h : X * z ^ kr⁻¹ ≤ 1) (hk : 0 < k := by omega) (hkr : (k : ℝ) = kr := by rw [Nat.cast_sub (by omega)]; push_cast; ring) (hz : 0 < z := by positivity) : z * X ^ k ≤ 1 := by
   have hq : (z ^ kr⁻¹) ^ k = z := by
     rw [← hkr]; exact Real.rpow_inv_natCast_pow hz.le hk.ne'
   have h1 : (X * z ^ kr⁻¹) ^ k ≤ 1 := pow_le_one₀ (by positivity) h
@@ -896,8 +857,7 @@ theorem t_le_konT (r : ℕ) (hr : 2 ≤ r) (W δ lam Dr Dr1 : ℝ) (hW : 1 ≤ W
   have t1 : (4 * (12 * (r : ℝ) ^ 2 * W ^ 2 * Real.exp r ^ 3) * ((l : ℝ) ^ r * Dr)) ^
       (3 * (r : ℝ) - 2)⁻¹ ≤ Real.exp 6 * (Dr * lam ^ r * W ^ 2) ^ (3 * (r : ℝ) - 2)⁻¹ := by
     have e : 4 * (12 * (r : ℝ) ^ 2 * W ^ 2 * Real.exp r ^ 3) * ((l : ℝ) ^ r * Dr) =
-        (48 * (r : ℝ) ^ 2 * Real.exp (3 * r)) * (W ^ 2 * (l : ℝ) ^ r * Dr) := by
-      rw [hexp3]; ring
+        (48 * (r : ℝ) ^ 2 * Real.exp (3 * r)) * (W ^ 2 * (l : ℝ) ^ r * Dr) := by grind
     rw [e]
     apply term_bound _ _ _ _ _ (by linarith) (by positivity) _ (by positivity)
     · have : (l : ℝ) ^ r ≤ lam ^ r := pow_le_pow_left₀ hl0.le hll r
@@ -947,7 +907,6 @@ theorem t_le_konT (r : ℕ) (hr : 2 ≤ r) (W δ lam Dr Dr1 : ℝ) (hW : 1 ≤ W
   unfold konT
   nlinarith
 
-set_option maxHeartbeats 800000 in
 theorem konyagin : KonyaginThm := by
   refine ⟨4 * Real.exp 9, by positivity, ?_⟩
   intro r hr N W δ lam Dr Dr1 hN hW hδ hlam hDr hDr1 f hf hder S hS
@@ -997,9 +956,7 @@ theorem konyagin : KonyaginThm := by
       rw [← hL] at this
       have : (1 : ℝ) ≤ r / t := le_trans (by linarith) hrt
       linarith
-    have hL0 : (0 : ℝ) < L := by
-      have : (r : ℝ) ≤ L := by exact_mod_cast hLr
-      linarith
+    have hL0 : (0 : ℝ) < L := by grind
     obtain ⟨X, hX⟩ : ∃ X : ℝ, X = L / r := ⟨_, rfl⟩
     have hX1 : 1 ≤ X := by
       rw [hX, le_div_iff₀ (by positivity)]; simpa using (show (r : ℝ) ≤ L by exact_mod_cast hLr)
@@ -1011,21 +968,19 @@ theorem konyagin : KonyaginThm := by
     have hX0 : 0 ≤ X := by linarith
     -- the three conditions
     have hA : Y * ((l : ℝ) ^ r * Dr) * X ^ (3 * r - 2) ≤ 1 / 4 := by
-      have := pow_le_of_le_rpow (3 * r - 2) (by omega) (3 * (r : ℝ) - 2)
-        (by rw [Nat.cast_sub (by omega)]; push_cast; ring) (4 * Y * ((l : ℝ) ^ r * Dr)) X
-        (by positivity) hX0 (by rw [← ht1]; exact le_trans (mul_le_mul_of_nonneg_left (by linarith) hX0) hXt)
+      have := pow_le_of_le_rpow (3 * r - 2) (3 * (r : ℝ) - 2)
+        (4 * Y * ((l : ℝ) ^ r * Dr)) X
+        hX0 (by rw [← ht1]; exact le_trans (mul_le_mul_of_nonneg_left (by linarith) hX0) hXt)
       linarith
     have hB : Y * ((l : ℝ) ^ (r + 1) * Dr1) * X ^ (3 * r - 1) ≤ (l : ℝ) ^ r * Dr / 8 := by
-      have := pow_le_of_le_rpow (3 * r - 1) (by omega) (3 * (r : ℝ) - 1)
-        (by rw [Nat.cast_sub (by omega)]; push_cast; ring)
+      have := pow_le_of_le_rpow (3 * r - 1) (3 * (r : ℝ) - 1)
         (8 * Y * ((l : ℝ) ^ (r + 1) * Dr1) / ((l : ℝ) ^ r * Dr)) X
-        (by positivity) hX0 (by rw [← ht3]; exact le_trans (mul_le_mul_of_nonneg_left (by linarith) hX0) hXt)
+        hX0 (by rw [← ht3]; exact le_trans (mul_le_mul_of_nonneg_left (by linarith) hX0) hXt)
       rw [div_mul_eq_mul_div, div_le_one hDl0] at this
       linarith
     have hC : Y * δ * X ^ (2 * r - 2) ≤ (l : ℝ) ^ r * Dr / 8 := by
-      have := pow_le_of_le_rpow (2 * r - 2) (by omega) (2 * (r : ℝ) - 2)
-        (by rw [Nat.cast_sub (by omega)]; push_cast; ring)
-        (8 * Y * δ / ((l : ℝ) ^ r * Dr)) X (by positivity) hX0 (by rw [← ht2]; exact le_trans (mul_le_mul_of_nonneg_left (by linarith) hX0) hXt)
+      have := pow_le_of_le_rpow (2 * r - 2) (2 * (r : ℝ) - 2)
+        (8 * Y * δ / ((l : ℝ) ^ r * Dr)) X hX0 (by rw [← ht2]; exact le_trans (mul_le_mul_of_nonneg_left (by linarith) hX0) hXt)
       rw [div_mul_eq_mul_div, div_le_one hDl0] at this
       linarith
     rw [hY] at hA hB hC
@@ -1056,7 +1011,6 @@ theorem konyagin : KonyaginThm := by
     linarith
 
 end OMA.E1095
-
 
 /-! Erdős 1095 `lower_solved`, H3 in the elementary range `k^{1.03} ≤ n ≤ k^{1.9}`.
 
@@ -1165,8 +1119,7 @@ theorem card_Aw_real (k n w N0 : ℕ) (hn : 0 < n) (hw0 : 0 < w) (hw : w * N0 < 
     have ha' : (n * w : ℝ) / (k + N0) - 1 < a := by
       rw [sub_lt_iff_lt_add, div_lt_iff₀ hkN]; linarith
     have e1 : ((n * w + w * N0 : ℕ) : ℝ) / k - n * w / (k + N0) =
-        n * w * N0 / (k * (k + N0)) + w * N0 / k := by
-      push_cast; field_simp; ring
+        n * w * N0 / (k * (k + N0)) + w * N0 / k := by grind
     have e2 : (n * w * N0 : ℝ) / (k * (k + N0)) ≤ n * w * N0 / (k : ℝ) ^ 2 := by
       apply div_le_div_of_nonneg_left (by positivity) (by positivity)
       nlinarith
@@ -1258,8 +1211,7 @@ theorem H3elem : ∀ d : ℝ, 0 < d → ∀ᶠ k : ℕ in atTop, ∀ n : ℕ, (k
     exact (Nat.cast_le.2 this).trans hWn
   have hX : (2 * K * N0 / n + 1) * (n * Wn * N0 / K ^ 2 + 2) ≤ 9 * t ^ 144 := by
     have e : (2 * K * N0 / n + 1) * (n * Wn * N0 / K ^ 2 + 2) =
-        2 * Wn * N0 ^ 2 / K + 2 * (2 * K * N0 / n) + n * Wn * N0 / K ^ 2 + 2 := by
-      field_simp; ring
+        2 * Wn * N0 ^ 2 / K + 2 * (2 * K * N0 / n) + n * Wn * N0 / K ^ 2 + 2 := by grind
     have b1 : 2 * (Wn : ℝ) * N0 ^ 2 / K ≤ 2 * t ^ 105 := by
       rw [div_le_iff₀ hKpos, hK]
       calc 2 * (Wn : ℝ) * N0 ^ 2 ≤ 2 * t ^ 5 * (t ^ 150) ^ 2 := by gcongr
@@ -1290,7 +1242,6 @@ theorem H3elem : ∀ d : ℝ, 0 < d → ∀ᶠ k : ℕ in atTop, ∀ n : ℕ, (k
 
 end OMA.E1095
 
-
 /-! Erdős 1095 `lower_solved`: `KonyaginThm → H3` on the whole range `k^{1.9} ≤ n < exp(c log² k)`.
 
 Parameters: `t = k^{1/40}`, `N = t^{30}`, `W = t` and `δ = t^{-10}`.
@@ -1310,7 +1261,7 @@ theorem abs_iter_deriv_recip (n K : ℝ) (hn : 0 ≤ n) (j : ℕ) (x : ℝ) (hx 
     abs_of_nonneg hn, Nat.abs_cast, abs_inv, abs_of_pos (pow_pos hx _)]
   ring
 
-theorem lin_le_exp (a b m : ℝ) (hm : 0 < m) : ∃ M : ℝ, ∀ L ≥ M, a * L + b ≤ exp (L / m) := by
+theorem lin_le_exp (a b m : ℝ) (hm : 0 < m := by norm_num) : ∃ M : ℝ, ∀ L ≥ M, a * L + b ≤ exp (L / m) := by
   refine ⟨max 1 (2 * m ^ 2 * (|a| + |b|)), fun L hL => ?_⟩
   have hL1 : 1 ≤ L := le_trans (le_max_left _ _) hL
   have hL2 : 2 * m ^ 2 * (|a| + |b|) ≤ L := le_trans (le_max_right _ _) hL
@@ -1370,9 +1321,7 @@ theorem kon_points (k n : ℕ) (t : ℝ) (ht1 : 1 < t) (hKt : (k : ℝ) = t ^ 40
   · push_cast; linarith
   · simp only
     push_cast
-    have hu0 : (0 : ℝ) < u := by
-      have : (0 : ℝ) ≤ k := Nat.cast_nonneg _
-      linarith
+    have hu0 : (0 : ℝ) < u := by grind
     have hw0 : (0 : ℝ) < w := by
       have : (2 : ℝ) ≤ w := by exact_mod_cast hw2
       linarith
@@ -1382,8 +1331,7 @@ theorem kon_points (k n : ℕ) (t : ℝ) (ht1 : 1 < t) (hKt : (k : ℝ) = t ^ 40
     have hv2' : (v : ℝ) * u ≤ n * w + w * (u - k) := by
       have := (Nat.cast_le (α := ℝ)).2 hv2
       push_cast [Nat.cast_sub h1u.le] at this; exact this
-    have e2 : (n : ℝ) * (1 / u) - v / w = -((v * u - n * w) / (u * w)) := by
-      field_simp; ring
+    have e2 : (n : ℝ) * (1 / u) - v / w = -((v * u - n * w) / (u * w)) := by grind
     rw [e2, abs_neg, abs_of_pos (div_pos (by linarith) (by positivity)),
       div_lt_iff₀ (by positivity)]
     have hk10 : (k : ℝ) / t ^ 10 = t ^ 30 := by rw [hKt]; field_simp
@@ -1471,8 +1419,7 @@ theorem kon_choose (k n R : ℕ) (t : ℝ) (ht1 : 1 < t) (hKt : (k : ℝ) = t ^ 
       calc (k : ℝ) ^ 2 * t ^ 35 = (k : ℝ) * ((k : ℝ) * t ^ 35) := by ring
         _ ≤ (k : ℝ) * ((n : ℝ) * 2) := mul_le_mul_of_nonneg_left h75 hk0.le
     · have h2m : 2 ≤ r - 1 := by omega
-      have hlt : (k : ℝ) ^ (r - 1) * t ^ 35 < n * ((r - 1).factorial : ℝ) := by
-        by_contra h; push_neg at h; exact hmin (r - 1) (by omega) ⟨h2m, h⟩
+      have hlt : (k : ℝ) ^ (r - 1) * t ^ 35 < n * ((r - 1).factorial : ℝ) := by grind
       have hfle : ((r - 1).factorial : ℝ) ≤ r.factorial := by
         exact_mod_cast Nat.factorial_le (by omega)
       have hkr : (k : ℝ) ^ r = k * (k : ℝ) ^ (r - 1) := by
@@ -1539,8 +1486,7 @@ theorem kon_eps (L Λ A ε t : ℝ) (R : ℕ) (hpow3 : t ^ 3 = Real.exp (3 * (L 
     rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)]
     have hΛ0 : 0 < Λ := by linarith
     have h := mul_lt_mul_of_pos_left hRhi hΛ0
-    have e : Λ * (A * L + 3) = 3 / 160 * L + 3 * Λ := by
-      rw [mul_add, ← mul_assoc, mul_comm Λ A, hAΛ]; ring
+    have e : Λ * (A * L + 3) = 3 / 160 * L + 3 * Λ := by grind
     linarith
   rw [hpow3, one_div, ← Real.exp_neg, ← Real.exp_mul]
   calc _ ≤ Real.exp (Real.log ε) := Real.exp_le_exp.2 ?_
@@ -1570,17 +1516,15 @@ theorem H3kon (hKon : KonyaginThm) : ∀ d : ℝ, 0 < d → ∃ c : ℝ, 0 < c �
   have hA0 : 0 < A := by rw [hA]; positivity
   have hAΛ : A * Λ = 3 / 160 := by rw [hA]; field_simp
   refine ⟨A / 2, by positivity, ?_⟩
-  obtain ⟨M2, hM2⟩ := lin_le_exp A 3 2 (by norm_num)
-  obtain ⟨M3, hM3⟩ := lin_le_exp (2 * A) 8 4 (by norm_num)
-  obtain ⟨M4, hM4⟩ := lin_le_exp (2 * C * A / d) (6 * C / d + 1) 4 (by norm_num)
+  obtain ⟨M2, hM2⟩ := lin_le_exp A 3 2
+  obtain ⟨M3, hM3⟩ := lin_le_exp (2 * A) 8 4
+  obtain ⟨M4, hM4⟩ := lin_le_exp (2 * C * A / d) (6 * C / d + 1) 4
   have hlog : Tendsto (fun k : ℕ => Real.log k) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   filter_upwards [hlog.eventually_ge_atTop (max (max M2 M3) (max M4 (max (480 * Λ) 1)))]
     with k hkL
   intro n hn1 hn2 U hU
   have hL2 : M2 ≤ Real.log k := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hkL
-  have hL3 : M3 ≤ Real.log k := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hkL
-  have hL4 : M4 ≤ Real.log k := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hkL
   have hLΛ : 480 * Λ ≤ Real.log k :=
     le_trans (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) (le_max_right _ _)) hkL
   have hL1 : 1 ≤ Real.log k :=
@@ -1613,7 +1557,7 @@ theorem H3kon (hKon : KonyaginThm) : ∀ d : ℝ, 0 < d → ∃ c : ℝ, 0 < c �
   have hRhi : (R : ℝ) < A * Real.log k + 3 := by
     rw [hR]; push_cast; linarith [Nat.ceil_lt_add_one hAL0]
   have hR2 : 2 ≤ R := by rw [hR]; omega
-  have h2R1 : 2 * ((R : ℝ) + 1) ≤ t ^ 10 := by rw [ht10]; linarith [hM3 _ hL3]
+  have h2R1 : 2 * ((R : ℝ) + 1) ≤ t ^ 10 := by rw [ht10]; linarith [hM3 _ (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hkL)]
   have hPR := kon_PR k n R A t hk0 ht1 (by linarith [hM2 _ hL2]) hRlo hL1 hn2
   rw [h19] at hn1
   have hnr : (0 : ℝ) < n := lt_of_lt_of_le (by positivity) hn1
@@ -1633,7 +1577,7 @@ theorem H3kon (hKon : KonyaginThm) : ∀ d : ℝ, 0 < d → ∃ c : ℝ, 0 < c �
   have hkT := konT_le r R hr2 hrR t lam _ _ ht1 (by positivity) (by positivity) hlam1 h1 h3
   have hY := kon_eps (Real.log k) Λ A ε t R hpow3 hε0 hΛε hΛ1 hAΛ hRhi hLΛ hR2
   have hCR : C * r * lam < d / 2 * t ^ 30 := by
-    have h4 := hM4 _ hL4
+    have h4 := hM4 _ (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hkL)
     rw [← ht10] at h4
     have hCR' : C * R < d / 2 * t ^ 10 := by
       have e : d / 2 * ((2 * C * A / d) * Real.log k + (6 * C / d + 1)) =
@@ -1652,7 +1596,6 @@ theorem H3kon (hKon : KonyaginThm) : ∀ d : ℝ, 0 < d → ∃ c : ℝ, 0 < c �
     _ = d * t ^ 30 := by rw [hε]; field_simp; ring
 
 end OMA.E1095
-
 
 /-! Erdős 1095 `lower_solved`: H3 assembly.
 
@@ -1673,27 +1616,6 @@ def H3mid : Prop :=
         n * w < v * u ∧ v * u ≤ n * w + w * (u - k)) →
       (U.card : ℝ) < d * (k : ℝ) ^ (3 / 4 : ℝ)
 
-/-- Verbatim copy of `H3low` from `lemmas/erdos1095/h1/H1Split.lean`. -/
-def H3low (c : ℝ) : Prop :=
-  ∀ d : ℝ, 0 < d → ∀ᶠ k : ℕ in atTop, ∀ n : ℕ, c * (k : ℝ) ^ 2 / Real.log k ≤ n → n < k ^ 3 →
-      ∀ U : Finset ℕ, (∀ u ∈ U, k < u ∧ (u : ℝ) ≤ k + (k : ℝ) ^ (3 / 4 : ℝ) ∧
-        ∃ v w : ℕ, 2 ≤ w ∧ (w : ℝ) ≤ (k : ℝ) ^ (1 / 40 : ℝ) ∧
-          n * w < v * u ∧ v * u ≤ n * w + w * (u - k)) →
-        (U.card : ℝ) < d * (k : ℝ) ^ (3 / 4 : ℝ)
-
-theorem rpow19_le_pow3 (k : ℕ) (hk : 1 ≤ k) : (k : ℝ) ^ (19 / 10 : ℝ) ≤ (k : ℝ) ^ 3 := by
-  rw [← Real.rpow_natCast]
-  exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hk) (by norm_num)
-
-theorem H3_of_kon (hK : KonyaginThm) : H3stmt := by
-  intro d hd
-  obtain ⟨c, hc, hev⟩ := H3kon hK d hd
-  refine ⟨c, hc, ?_⟩
-  filter_upwards [hev, eventually_ge_atTop 1] with k hk hk1
-  intro n hn3 hn2 U hU
-  refine hk n ?_ hn2 U hU
-  exact (rpow19_le_pow3 k hk1).trans (by exact_mod_cast hn3)
-
 theorem H3mid_of_kon (hK : KonyaginThm) : H3mid := by
   intro d hd
   obtain ⟨c, hc, hev⟩ := H3kon hK d hd
@@ -1703,7 +1625,7 @@ theorem H3mid_of_kon (hK : KonyaginThm) : H3mid := by
     with k hk he hk1 hkl
   intro n hn1 hn3 U hU
   by_cases hsmall : (n : ℝ) ≤ (k : ℝ) ^ (19 / 10 : ℝ)
-  · exact he n hn1 hsmall U hU
+  · grind
   · refine hk n (le_of_not_ge hsmall) ?_ U hU
     have hk0 : (0 : ℝ) < k := by exact_mod_cast hk1
     have hL : 0 < Real.log k := lt_trans (by positivity) hkl
@@ -1716,47 +1638,14 @@ theorem H3mid_of_kon (hK : KonyaginThm) : H3mid := by
           have : 3 < c * Real.log k := by rwa [div_lt_iff₀ hc, mul_comm] at hkl
           nlinarith
 
-theorem H3low_of_H3mid (h : H3mid) (c : ℝ) (hc : 0 < c) : H3low c := by
-  intro d hd
-  have ht : Tendsto (fun k : ℕ => (k : ℝ) ^ (47 / 100 : ℝ)) atTop atTop :=
-    (tendsto_rpow_atTop (by norm_num)).comp tendsto_natCast_atTop_atTop
-  filter_upwards [h d hd, eventually_ge_atTop 3, ht.eventually_ge_atTop (2 / c)]
-    with k hk hk3 hkt
-  intro n hn1 hn3 U hU
-  refine hk n ?_ hn3 U hU
-  have hk3' : (3 : ℝ) ≤ k := by exact_mod_cast hk3
-  have hk0 : (0 : ℝ) < k := by linarith
-  have hL : 0 < Real.log k := Real.log_pos (by linarith)
-  refine le_trans ?_ hn1
-  rw [le_div_iff₀ hL]
-  have hlog : Real.log k ≤ (k : ℝ) ^ (1 / 2 : ℝ) / (1 / 2) := Real.log_le_rpow_div hk0.le (by norm_num)
-  have e1 : (k : ℝ) ^ (103 / 100 : ℝ) * (k : ℝ) ^ (1 / 2 : ℝ) = (k : ℝ) ^ (153 / 100 : ℝ) := by
-    rw [← Real.rpow_add hk0]; norm_num
-  have e2 : (k : ℝ) ^ 2 = (k : ℝ) ^ (153 / 100 : ℝ) * (k : ℝ) ^ (47 / 100 : ℝ) := by
-    rw [← Real.rpow_add hk0, ← Real.rpow_natCast]; norm_num
-  have h2 : 2 ≤ c * (k : ℝ) ^ (47 / 100 : ℝ) := by rwa [div_le_iff₀ hc, mul_comm] at hkt
-  have hp : (0 : ℝ) < (k : ℝ) ^ (103 / 100 : ℝ) := by positivity
-  have hq : (0 : ℝ) < (k : ℝ) ^ (153 / 100 : ℝ) := by positivity
-  calc (k : ℝ) ^ (103 / 100 : ℝ) * Real.log k
-      ≤ (k : ℝ) ^ (103 / 100 : ℝ) * ((k : ℝ) ^ (1 / 2 : ℝ) / (1 / 2)) :=
-        mul_le_mul_of_nonneg_left hlog hp.le
-    _ = 2 * (k : ℝ) ^ (153 / 100 : ℝ) := by rw [← e1]; ring
-    _ ≤ c * (k : ℝ) ^ (47 / 100 : ℝ) * (k : ℝ) ^ (153 / 100 : ℝ) :=
-        mul_le_mul_of_nonneg_right h2 hq.le
-    _ = c * (k : ℝ) ^ 2 := by rw [e2]; ring
-
 end OMA.E1095
-
 
 /-! Erdős 1095 `lower_solved`, hypothesis H3, proved unconditionally from `konyagin`. -/
 
 namespace OMA.E1095
 
-theorem H3_proved : H3stmt := H3_of_kon konyagin
-
 theorem H3mid_proved : H3mid := H3mid_of_kon konyagin
 
 end OMA.E1095
-
 
 theorem OMA.solution : OMA.R_Erdos1095_erdos_1095_variants_lower_solved_R1_H1_R1.H4 := OMA.E1095.H3mid_proved
