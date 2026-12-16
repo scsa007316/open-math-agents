@@ -12,5 +12,4 @@ theorem OMA.solution : type_of% @OMA.S_wp_representation.main := by
     have hnodup : w.Nodup := List.nodup_iff_count_le_one.mpr fun v => by
       rw [hw.1 v]
       omega
-    have hAlt : Alternate w 0 1 := List.Pairwise.isChain (hnodup.filter _)
-    exact (hw.2 0 1 (by decide)).2 hAlt
+    exact (hw.2 0 1 (by decide)).2 (List.Pairwise.isChain (hnodup.filter _))

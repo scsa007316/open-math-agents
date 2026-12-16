@@ -1,4 +1,3 @@
--- Credit: @MBimrose
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R2_H3_R1_H1_R1_H1_R1_H2_R1_H1_R1
 import Mathlib
 
@@ -41,23 +40,18 @@ theorem OMA.solution :
   have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ n.factorization 3 → c ∈ ({3} : Finset ℕ) :=
     prime_dvd_prime_pow (e := n.factorization 3) Nat.prime_three
   obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
-  have h13n : 13 ∣ n := hh11 13 (by norm_num)
-  have h13pf : 13 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by norm_num, h13n, hn0⟩
   have h13P : 13 ∈ (n.primeFactors.erase 2).filter (fun r => ¬r ∈ ({3} : Finset ℕ)) := by
     simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_singleton]
-    exact ⟨⟨by norm_num, h13pf⟩, by norm_num⟩
-  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+    exact ⟨⟨by norm_num, Nat.mem_primeFactors.mpr ⟨by norm_num, hh11 13 (by norm_num), hn0⟩⟩, by norm_num⟩
   have hD : n.factorization 2 % (2 * 668) = 668 := by
-    rw [ha]
+    rw [Nat.factorization_def n Nat.prime_two]
     norm_num at hh4 ⊢
     omega
   have hbig668 : 670297921 ∣ 2 ^ 668 + 1 := by
     rw [show (2 : ℕ) ^ 668 = (2 ^ 200) ^ 3 * 2 ^ 68 by rw [← pow_mul, ← pow_add]]
     norm_num
-  have hbig : 670297921 ∣ 2 ^ n.factorization 2 + 1 :=
-    hbig668.trans (two_pow_add_one_dvd_of_odd_mul (d := 668) hD)
-  have hbigP := S2 670297921 (by norm_num) (by norm_num) (by norm_num) hbig
   have heq : 13 = 670297921 :=
-    S3 7 (by norm_num) (by norm_num) (by norm_num) 13 h13P 670297921 hbigP
+    S3 7 (by norm_num) (by norm_num) (by norm_num) 13 h13P 670297921 (S2 670297921 (by norm_num) (by norm_num) (by norm_num)
+      (hbig668.trans (two_pow_add_one_dvd_of_odd_mul (d := 668) hD)))
       (by norm_num) (by norm_num)
   norm_num at heq

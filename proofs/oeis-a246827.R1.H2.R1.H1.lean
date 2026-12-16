@@ -48,19 +48,11 @@ theorem OMA.solution : OMA.R_oeis_a246827_R1_H2_R1.H1 := by
     intro k M hM hM2 hk
     by_contra hMn
     exact hno (OMA.A246827H2.perfect k M n hM hM2 hk hodd hMn)
-  have d3 : 3 ∣ n := T 1 3
-  have d7 : 7 ∣ n := T 2 7
-  have d31 : 31 ∣ n := T 4 31
-  have d127 : 127 ∣ n := T 6 127
-  have d8191 : 8191 ∣ n := T 12 8191
-  have d131071 : 131071 ∣ n := T 16 131071
-  have d524287 : 524287 ∣ n := T 18 524287
-  have d2147483647 : 2147483647 ∣ n := T 30 2147483647
   apply hN
-  have e1 := OMA.A246827H2.cop d3 d7 (by norm_num)
-  have e2 := OMA.A246827H2.cop e1 d31 (by norm_num)
-  have e3 := OMA.A246827H2.cop e2 d127 (by norm_num)
-  have e4 := OMA.A246827H2.cop e3 d8191 (by norm_num)
-  have e5 := OMA.A246827H2.cop e4 d131071 (by norm_num)
-  have e6 := OMA.A246827H2.cop e5 d524287 (by norm_num)
-  exact OMA.A246827H2.cop e6 d2147483647 (by norm_num)
+  exact OMA.A246827H2.cop (OMA.A246827H2.cop (OMA.A246827H2.cop (OMA.A246827H2.cop (OMA.A246827H2.cop (OMA.A246827H2.cop (OMA.A246827H2.cop (T 1 3) (T 2 7) (by norm_num))
+    (T 4 31) (by norm_num))
+    (T 6 127) (by norm_num))
+    (T 12 8191) (by norm_num))
+    (T 16 131071) (by norm_num))
+    (T 18 524287) (by norm_num))
+    (T 30 2147483647) (by norm_num)

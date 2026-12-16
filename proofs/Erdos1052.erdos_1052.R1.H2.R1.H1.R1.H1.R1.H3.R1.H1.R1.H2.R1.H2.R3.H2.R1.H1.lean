@@ -3,11 +3,9 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H2_R3_H2_R1.H1 := by
   intro m _ _ P hP _ heq p hp _
   have h2 : 2 ∣ 1 + 3 ^ 764 := Nat.dvd_of_mod_eq_zero (by rw [Nat.add_mod, Nat.pow_mod]; norm_num)
-  have hv : 2 ^ (p + 1).factorization 2 ∣ p + 1 := Nat.ordProj_dvd (p + 1) 2
-  have hpp : p + 1 ∣ ∏ p ∈ P, (p + 1) := Finset.dvd_prod_of_mem (fun p => p + 1) hp
   have h1 : 2 ^ ((p + 1).factorization 2 + 1) ∣ 2 ^ (m + 1) * (3 ^ 764 * ∏ p ∈ P, p) := by
     rw [← mul_assoc, ← heq, pow_succ, mul_comm (2 ^ _) 2]
-    exact mul_dvd_mul (Dvd.dvd.mul_left h2 _) (hv.trans hpp)
+    exact mul_dvd_mul (Dvd.dvd.mul_left h2 _) ((Nat.ordProj_dvd (p + 1) 2).trans (Finset.dvd_prod_of_mem (fun p => p + 1) hp))
   have hc : Nat.Coprime (2 ^ ((p + 1).factorization 2 + 1)) (3 ^ 764 * ∏ p ∈ P, p) := by
     apply Nat.Coprime.pow_left
     apply Nat.Coprime.mul_right

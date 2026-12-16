@@ -11,6 +11,5 @@ open AlgebraicGeometry CategoryTheory Topology
     have he : y = z := hm
     simpa [he] using hf
   · intro h x
-    have hx : x ∈ closure ({x} : Set X) := subset_closure (Set.mem_singleton x)
-    obtain ⟨z, hz, hc⟩ := isClosed_closure.exists_closed_singleton ⟨x, hx⟩
+    obtain ⟨z, hz, hc⟩ := isClosed_closure.exists_closed_singleton ⟨x, subset_closure (Set.mem_singleton x)⟩
     exact ⟨z, specializes_iff_mem_closure.mpr hz, h z hc⟩

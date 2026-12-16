@@ -12,16 +12,13 @@ theorem OMA.solution :
     intro z hz
     have hdvd : X - Polynomial.C z ∣ f := Polynomial.dvd_iff_isRoot.mpr hz
     rcases hdvd with ⟨q, hq⟩
-    have hunit := hf.isUnit_or_isUnit hq
-    rcases hunit with hlin | hq_unit
+    rcases hf.isUnit_or_isUnit hq with hlin | hq_unit
     · have hdeg : (X - Polynomial.C z).natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hlin
       have hdeg1 : (X - Polynomial.C z).natDegree = 1 := Polynomial.natDegree_X_sub_C z
       omega
     · have hdegq : q.natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hq_unit
-      have hne1 : X - Polynomial.C z ≠ 0 := Polynomial.X_sub_C_ne_zero z
-      have hneq : q ≠ 0 := hq_unit.ne_zero
       have hdegf : f.natDegree = (X - Polynomial.C z).natDegree + q.natDegree := by
-        rw [hq, Polynomial.natDegree_mul hne1 hneq]
+        rw [hq, Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero z) hq_unit.ne_zero]
       have hdeg1 : (X - Polynomial.C z).natDegree = 1 := Polynomial.natDegree_X_sub_C z
       omega
   rw [Asymptotics.isBigO_iff]
@@ -51,11 +48,8 @@ theorem OMA.solution :
     have hexp : (1 + 1 / (k : ℝ)) * (k : ℝ) = ((k + 1 : ℕ) : ℝ) := by
       push_cast
       field_simp [hk_pos.ne']
-    rw [hexp, Real.rpow_natCast]
-    exact hpowR
-  have hle_Cp : (n : ℝ) ^ (1 + 1 / (k : ℝ)) ≤ (C : ℝ) * (p : ℝ) :=
-    le_of_pow_le_pow_left₀ (by omega : k ≠ 0) (by positivity) hpow_rpow
+    rwa [hexp, Real.rpow_natCast]
   have hle_CF : (n : ℝ) ^ (1 + 1 / (k : ℝ)) ≤ (C : ℝ) * (Erdos976.F f n : ℝ) :=
-    le_trans hle_Cp (mul_le_mul_of_nonneg_left (by exact_mod_cast hp_le_F) (Nat.cast_nonneg C))
+    le_trans (le_of_pow_le_pow_left₀ (by omega : k ≠ 0) (by positivity) hpow_rpow) (mul_le_mul_of_nonneg_left (by exact_mod_cast hp_le_F) (Nat.cast_nonneg C))
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (Nat.cast_nonneg _)]
   exact hle_CF
