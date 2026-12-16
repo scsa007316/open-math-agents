@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R2.H1.R1.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R2.H1.R1
--- Credit: @ReSparkOS
 -- The class is empty, so A = 0 works: a is an odd multiple of 2536, so 2^2536 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 19 <- 6763 <- 40577 (prime factor of 2^2536 + 1); 89 <- 6763 <- 40577 (prime factor of 2^2536 + 1).
 -- Contradiction: 5 divides both 19 + 1 and 89 + 1, while every odd prime other than 3 occurs
@@ -22,9 +21,8 @@ theorem k_d2536 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
   obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
   rw [show (2 : ℕ) ^ 2536 = (2 ^ 200) ^ 12 * 2 ^ 136 by rw [← pow_mul, ← pow_add]] at hd
-  have R : ∀ x : ℕ, x ∣ (2 ^ 200) ^ 12 * 2 ^ 136 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
   have g40577 : 40577 ∈ P :=
-    S2 40577 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 40577 (by norm_num))
+    S2 40577 (by norm_num) (by norm_num) (hnz (by norm_num)) ((by norm_num : 40577 ∣ (2 ^ 200) ^ 12 * 2 ^ 136 + 1).trans hd)
   have g6763 : 6763 ∈ P :=
     S1 6763 (by norm_num) (by norm_num) (hnz (by norm_num)) 40577 g40577 (by norm_num)
   have g19 : 19 ∈ P :=
@@ -48,11 +46,8 @@ theorem OMA.solution :
     have : ¬ 2 ≤ n.factorization r := fun he' =>
       hr3 ((hiff r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr he'⟩)
     omega
-  have h3n : 3 ∣ n := (dvd_pow_self 3 (by norm_num : 2 ≠ 0)).trans ((hiff 3).mpr rfl).2.2
-  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
-  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
-  obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
+  obtain ⟨hP, E⟩ := kernel_balance_one h (Nat.mem_primeFactors.mpr ⟨Nat.prime_three, (dvd_pow_self 3 (by norm_num : 2 ≠ 0)).trans ((hiff 3).mpr rfl).2.2, hn0⟩) (by norm_num) hsimple
   have hD : n.factorization 2 % (2 * 2536) = 2536 := by
-    rw [ha]
+    rw [Nat.factorization_def n Nat.prime_two]
     exact hcls
   exact OMA.Helpers.k_d2536 hP E (two_pow_add_one_dvd_of_odd_mul (d := 2536) hD)

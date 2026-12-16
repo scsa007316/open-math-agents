@@ -1,4 +1,3 @@
--- Credit: @MBimrose
 import OMAReductions.R_Erdos1052_erdos_1052_R4_H2_R1_H2_R1_H1_R2_H1_R1
 
 /-!
@@ -45,16 +44,12 @@ private lemma succ_le_two_pow (k : ℕ) : k + 1 ≤ 2 ^ k := by
 `n = p * (n / p)` together with `φ p = p - 1` and `φ (n / p) ≥ 1`. -/
 private lemma totient_ge_of_dvd {p n : ℕ} (hp : p.Prime) (hn : 0 < n) (hpn : p ∣ n) :
     p - 1 ≤ n.totient := by
-  have hp_pos : 0 < p := hp.pos
-  have hle : p ≤ n := Nat.le_of_dvd hn hpn
-  have hdiv_pos : 0 < n / p := Nat.div_pos hle hp_pos
-  have htot_one : 1 ≤ (n / p).totient := Nat.totient_pos.mpr hdiv_pos
   have hmul : p * (n / p) = n := Nat.mul_div_cancel' hpn
   have hsuper := Nat.totient_super_multiplicative p (n / p)
   rw [hmul] at hsuper
   have hptot : p.totient = p - 1 := Nat.totient_prime hp
   calc p - 1 = p.totient * 1 := by rw [hptot, mul_one]
-    _ ≤ p.totient * (n / p).totient := Nat.mul_le_mul_left _ htot_one
+    _ ≤ p.totient * (n / p).totient := Nat.mul_le_mul_left _ (Nat.totient_pos.mpr (Nat.div_pos (Nat.le_of_dvd hn hpn) hp.pos))
     _ ≤ n.totient := hsuper
 
 /-- The announced statement: every prime dividing the index of a cyclotomic polynomial is

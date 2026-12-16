@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a000705_R1_H2_R2
 import Mathlib
 
--- Step proof (proverF2v for @YevhenDiachenko0): own proof.
 -- A rational exponent eps = m / s turns p ^ eps = (a + 1) / a into (a + 1) ^ s = p ^ m * a ^ s;
 -- coprimality of a and a + 1 forces a = 1 and then p = 2. The same holds for q, contradicting p ≠ q.
 
@@ -31,15 +30,11 @@ end F2vA705
 
 theorem OMA.solution : OMA.R_oeis_a000705_R1_H2_R2.H2 := by
   intro p q a b hp hq hpq ha hb ε hε _ hrat hpa hqb
-  have hmem : ε ∈ Set.range ((↑) : ℚ → ℝ) := not_not.mp hrat
-  obtain ⟨r, rfl⟩ := hmem
+  obtain ⟨r, rfl⟩ := not_not.mp hrat
   have hr : 0 < r := by exact_mod_cast hε
   have hnum : 0 < r.num := Rat.num_pos.mpr hr
-  have hcast : ((r.num.toNat : ℕ) : ℤ) = r.num := Int.toNat_of_nonneg hnum.le
   have hden : (r : ℝ) * ((r.den : ℕ) : ℝ) = ((r.num.toNat : ℕ) : ℝ) := by
-    rw [show ((r.num.toNat : ℕ) : ℝ) = ((r.num : ℤ) : ℝ) by exact_mod_cast hcast]
+    rw [show ((r.num.toNat : ℕ) : ℝ) = ((r.num : ℤ) : ℝ) by exact_mod_cast Int.toNat_of_nonneg hnum.le]
     exact_mod_cast Rat.mul_den_eq_num r
   have hm : 0 < r.num.toNat := by omega
-  have h1 := F2vA705.prime_eq_two_of_rpow hp ha hm r.den_pos _ hden hpa
-  have h2 := F2vA705.prime_eq_two_of_rpow hq hb hm r.den_pos _ hden hqb
-  exact hpq (h1.trans h2.symm)
+  exact hpq ((F2vA705.prime_eq_two_of_rpow hp ha hm r.den_pos _ hden hpa).trans (F2vA705.prime_eq_two_of_rpow hq hb hm r.den_pos _ hden hqb).symm)

@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R4_H2_R2_H1_R1
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R2.H2.R1.H3.R4.H2.R2.H1.R1.H3: each r in S divides at most one 1+q, so every element is reached from a minimal one by iterating the unique successor fewer than D times
--- Credit: @jacobtop-tcg
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R4_H2_R2_H1_R1.H3 := by
   intro S c k L D hc hS hdiv hL hD
@@ -21,23 +20,14 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R4_H2_R2_H1_R1.H3 
       have h5 := Finset.prod_dvd_prod_of_subset _ _ (fun q => 1 + q) h4
       rw [Finset.prod_pair hne] at h5
       exact dvd_trans (Nat.mul_dvd_mul h1 h2) h5
-    have h6 : r * r ∣ 2 ^ k * c * ∏ q ∈ S, q := dvd_trans h3 hdiv
-    have hrc' : Nat.Coprime r c := (Nat.Prime.coprime_iff_not_dvd hrp).2 hrc
-    have hr2' : Nat.Coprime r 2 := (Nat.coprime_primes hrp Nat.prime_two).2 hr2
-    have h7 : Nat.Coprime r (2 ^ k * c) := Nat.Coprime.mul_right (Nat.Coprime.pow_right k hr2') hrc'
-    have hcop : Nat.Coprime (r * r) (2 ^ k * c) := Nat.coprime_mul_iff_left.2 ⟨h7, h7⟩
-    have h8 : r * r ∣ ∏ q ∈ S, q := hcop.dvd_of_dvd_mul_left h6
+    have h7 : Nat.Coprime r (2 ^ k * c) := Nat.Coprime.mul_right (Nat.Coprime.pow_right k ((Nat.coprime_primes hrp Nat.prime_two).2 hr2)) ((Nat.Prime.coprime_iff_not_dvd hrp).2 hrc)
+    have h8 : r * r ∣ ∏ q ∈ S, q := (Nat.coprime_mul_iff_left.2 ⟨h7, h7⟩).dvd_of_dvd_mul_left (dvd_trans h3 hdiv)
     obtain ⟨q0, hq0, hrq0⟩ := (Prime.dvd_finsetProd_iff hrp.prime _).1 (dvd_trans (dvd_mul_right r r) h8)
-    have hq0p := (hS q0 hq0).1
-    have hrq : r = q0 := (Nat.prime_dvd_prime_iff_eq hrp hq0p).1 hrq0
+    have hrq : r = q0 := (Nat.prime_dvd_prime_iff_eq hrp (hS q0 hq0).1).1 hrq0
     subst hrq
-    have hsplit : r * ∏ q ∈ S.erase r, q = ∏ q ∈ S, q := Finset.mul_prod_erase S (fun q => q) hq0
-    rw [← hsplit] at h8
-    have h9 : r ∣ ∏ q ∈ S.erase r, q := Nat.dvd_of_mul_dvd_mul_left hrp.pos h8
-    obtain ⟨q', hq', hrq'⟩ := (Prime.dvd_finsetProd_iff hrp.prime _).1 h9
-    have hq'p := (hS q' (Finset.mem_of_mem_erase hq')).1
-    have hrq2 : r = q' := (Nat.prime_dvd_prime_iff_eq hrp hq'p).1 hrq'
-    exact (Finset.mem_erase.1 hq').1 hrq2.symm
+    rw [← Finset.mul_prod_erase S (fun q => q) hq0] at h8
+    obtain ⟨q', hq', hrq'⟩ := (Prime.dvd_finsetProd_iff hrp.prime _).1 (Nat.dvd_of_mul_dvd_mul_left hrp.pos h8)
+    exact (Finset.mem_erase.1 hq').1 ((Nat.prime_dvd_prime_iff_eq hrp (hS q' (Finset.mem_of_mem_erase hq')).1).1 hrq').symm
   have hsuccex : ∀ r : ℕ, ∃ p : ℕ, (∃ q ∈ S, r ∣ 1 + q) → (p ∈ S ∧ r ∣ 1 + p) := by
     intro r
     by_cases h : ∃ q ∈ S, r ∣ 1 + q
