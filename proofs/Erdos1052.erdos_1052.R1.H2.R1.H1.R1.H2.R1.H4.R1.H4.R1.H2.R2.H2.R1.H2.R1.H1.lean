@@ -26,11 +26,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_
   refine ⟨0, ?_⟩
   intro n hn hS hc _ _ ha
   intros
-  have hn0 : n ≠ 0 := hn.2.ne'
   have h41sq : 41 ^ 2 ∣ n := ((hS 41).mpr rfl).2.2
   have hzmem : 41 ∈ n.primeFactors :=
-    Nat.mem_primeFactors.mpr ⟨by norm_num, (dvd_pow_self 41 (by decide)).trans h41sq, hn0⟩
-  have hK : n.factorization 41 % (2 * 65536) = 65536 := hc
-  have hd := dvd_41_65536.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R2_H2_R1_H2_R1.ud_pow_add_one_dvd hn hzmem hK)
-  exact False.elim (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R2_H2_R1_H2_R1.ledger3_kill hn hS (by norm_num) (by norm_num) ha hd
+    Nat.mem_primeFactors.mpr ⟨by norm_num, (dvd_pow_self 41 (by decide)).trans h41sq, hn.2.ne'⟩
+  exact False.elim (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R2_H2_R1_H2_R1.ledger3_kill hn hS (by norm_num) (by norm_num) ha (dvd_41_65536.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R2_H2_R1_H2_R1.ud_pow_add_one_dvd hn hzmem hc))
     (by norm_num) (by norm_num) (by norm_num) (by norm_num))

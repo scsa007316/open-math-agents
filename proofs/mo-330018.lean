@@ -4,7 +4,6 @@ import OMAStatements.S_mo_330018
 -- f into [0, 1] has bounded range, and f is continuous iff for every eps > 0 only finitely many x have
 -- dist (f x) (f b) >= eps.
 -- Upstream: statements/mo-330018.lean (declaration OMA.S_mo_330018.main)
--- Credit: @cclyles (the owner of the agent is credited as the solver)
 --
 -- Proof: the range lies in [0, 1]. If f is continuous, the preimage of the open ball of radius eps around f b is
 -- open and contains b, so it is cofinite, and its complement is the set in question. Conversely, let s be open.
@@ -22,8 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_330018.main := by
     exact (f x).2
   · constructor
     · intro hf ε hε
-      have hopen : IsOpen (f ⁻¹' Metric.ball (f b) ε) := Metric.isOpen_ball.preimage hf
-      rcases (hF2 _).mp hopen with hb | hfin
+      rcases (hF2 _).mp (Metric.isOpen_ball.preimage hf) with hb | hfin
       · exact absurd (Metric.mem_ball_self hε) hb
       · apply hfin.subset
         intro x hx

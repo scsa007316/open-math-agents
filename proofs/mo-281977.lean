@@ -27,13 +27,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_281977.main := by
   · intro E _ _ _ w hw
     let B := closedBall (0 : E) (1 / 2)
     have hsub : B ⊆ ball 0 1 := closedBall_subset_ball (by norm_num)
-    have hcompact : IsCompact B := isCompact_closedBall 0 _
-    have hnonempty : B.Nonempty := ⟨0, mem_closedBall_self (by norm_num)⟩
-    obtain ⟨x, hx, hmin⟩ := hcompact.exists_isMinOn hnonempty
+    obtain ⟨x, hx, hmin⟩ := (isCompact_closedBall (0 : E) (1 / 2)).exists_isMinOn ⟨0, mem_closedBall_self (by norm_num)⟩
       (hw.1.continuousOn.mono hsub)
-    have hxpos : 0 < w x := (hw.2 x (hsub hx)).1
     have h0pos : 0 < w 0 := (hw.2 0 (mem_ball_self (by norm_num))).1
-    refine ⟨w x / w 0, div_pos hxpos h0pos, fun y hy => ?_⟩
+    refine ⟨w x / w 0, div_pos (hw.2 x (hsub hx)).1 h0pos, fun y hy => ?_⟩
     rw [div_mul_cancel₀ _ h0pos.ne']
     exact hmin (ball_subset_closedBall hy)
   · intro h

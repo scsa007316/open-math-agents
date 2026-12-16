@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R3_H1_R1_H3_R1
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R3.H1.R1.H3.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R3.H1.R1.H3.R1
--- Credit: @nickolasnielsen23
 
 -- The hypotheses of H1 are contradictory. With p1 = 2478250459649 and e1 = 2 mod 4,
 -- 313 divides p1^2 + 1, hence 1 + p1^e1, hence 2n. Neither 313 nor 157 can lie in S
@@ -72,27 +71,20 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R3_H1_
   -- a prime factor of n outside S has exponent one, so 1 + q divides 2 n
   have hsimple : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∣ n → q ∉ S → 1 + q ∣ 2 * n := by
     intro q hq hq2 hqn hqS
-    have hmem : q ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hq, hqn, hn0⟩
     have hge1 : 1 ≤ n.factorization q := (hq.dvd_iff_one_le_factorization hn0).mp hqn
     have hlt2 : ¬ 2 ≤ n.factorization q := fun h2 =>
       hqS ((hS q).mpr ⟨hq, hq2, (hq.pow_dvd_iff_le_factorization hn0).mpr h2⟩)
     have h1 : n.factorization q = 1 := by omega
-    have := hdvd q hmem
+    have := hdvd q (Nat.mem_primeFactors.mpr ⟨hq, hqn, hn0⟩)
     rwa [h1, pow_one] at this
   have hp1_data := (hS 2478250459649).mp hp1S
-  have hp1_n : 2478250459649 ∣ n := (dvd_pow_self _ (by norm_num : 2 ≠ 0)).trans hp1_data.2.2
   have hp1_mem : 2478250459649 ∈ n.primeFactors :=
-    Nat.mem_primeFactors.mpr ⟨hp1_data.1, hp1_n, hn0⟩
-  have h313_2n : 313 ∣ 2 * n := (dvd_one_add_pow_of_mod4 dvd_313 hmod4).trans (hdvd _ hp1_mem)
-  have h313_n : 313 ∣ n := (by norm_num : Nat.Coprime 313 2).dvd_of_dvd_mul_left h313_2n
+    Nat.mem_primeFactors.mpr ⟨hp1_data.1, (dvd_pow_self _ (by norm_num : 2 ≠ 0)).trans hp1_data.2.2, hn0⟩
+  have h313_n : 313 ∣ n := (by norm_num : Nat.Coprime 313 2).dvd_of_dvd_mul_left ((dvd_one_add_pow_of_mod4 dvd_313 hmod4).trans (hdvd _ hp1_mem))
   have h313_S : (313 : ℕ) ∉ S := not_mem_of_small S hadm1 hadm2 (by norm_num)
-  have h314 : 1 + 313 ∣ 2 * n := hsimple 313 (by norm_num) (by norm_num) h313_n h313_S
-  have h157_n : 157 ∣ n := by
-    have h157 : 157 ∣ 2 * n := (by norm_num : (157 : ℕ) ∣ 1 + 313).trans h314
-    exact (by norm_num : Nat.Coprime 157 2).dvd_of_dvd_mul_left h157
+  have h157_n : 157 ∣ n := (by norm_num : Nat.Coprime 157 2).dvd_of_dvd_mul_left
+    ((by norm_num : (157 : ℕ) ∣ 1 + 313).trans (hsimple 313 (by norm_num) (by norm_num) h313_n h313_S))
   have h157_S : (157 : ℕ) ∉ S := not_mem_of_small S hadm1 hadm2 (by norm_num)
-  have h158 : 1 + 157 ∣ 2 * n := hsimple 157 (by norm_num) (by norm_num) h157_n h157_S
-  have h79_n : 79 ∣ n := by
-    have h79 : 79 ∣ 2 * n := (by norm_num : (79 : ℕ) ∣ 1 + 157).trans h158
-    exact (by norm_num : Nat.Coprime 79 2).dvd_of_dvd_mul_left h79
+  have h79_n : 79 ∣ n := (by norm_num : Nat.Coprime 79 2).dvd_of_dvd_mul_left
+    ((by norm_num : (79 : ℕ) ∣ 1 + 157).trans (hsimple 157 (by norm_num) (by norm_num) h157_n h157_S))
   rcases hgap 79 (by norm_num) h79_n (by norm_num) with e | e | e | e | e | e <;> norm_num at e

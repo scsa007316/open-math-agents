@@ -1,7 +1,6 @@
 import OMAReductions.R_Transcendental_pi_pow_exp_transcendental_R1_H2_R1
 
 -- Step Transcendental.pi_pow_exp_transcendental.R1.H2.R1.H1: hypothesis H1 of reduction Transcendental.pi_pow_exp_transcendental.R1.H2.R1
--- Credit: @yidakra
 
 open IntermediateField in
 theorem OMA.solution : OMA.R_Transcendental_pi_pow_exp_transcendental_R1_H2_R1.H1 := by
@@ -12,9 +11,7 @@ theorem OMA.solution : OMA.R_Transcendental_pi_pow_exp_transcendental_R1_H2_R1.H
       rw [Rat.smul_def]; push_cast; rfl)
     exact_mod_cast h i
   · set x := Fin.append z (Complex.exp ∘ z) ∘ f
-    have hZ : AlgebraicIndependent ℤ x := algebraicIndependent_iff.mpr hf
     have : Algebra.IsAlgebraic ℤ ℚ := IsLocalization.isAlgebraic ℚ (nonZeroDivisors ℤ)
-    have hQ : AlgebraicIndependent ℚ x := hZ.extendScalars ℚ
     have hmem : ∀ i, x i ∈ adjoin ℚ (Set.range z ∪ Set.range (Complex.exp ∘ z)) := by
       intro i
       apply subset_adjoin
@@ -26,6 +23,5 @@ theorem OMA.solution : OMA.R_Transcendental_pi_pow_exp_transcendental_R1_H2_R1.H
     let y : Fin 3 → adjoin ℚ (Set.range z ∪ Set.range (Complex.exp ∘ z)) :=
       fun i => ⟨x i, hmem i⟩
     have hy : AlgebraicIndependent ℚ y :=
-      AlgebraicIndependent.of_comp (adjoin ℚ (Set.range z ∪ Set.range (Complex.exp ∘ z))).val hQ
-    have := hy.cardinalMk_le_trdeg
-    simpa using this
+      AlgebraicIndependent.of_comp (adjoin ℚ (Set.range z ∪ Set.range (Complex.exp ∘ z))).val ((algebraicIndependent_iff.mpr hf).extendScalars ℚ)
+    simpa using hy.cardinalMk_le_trdeg

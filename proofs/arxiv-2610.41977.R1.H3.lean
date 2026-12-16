@@ -17,11 +17,9 @@ theorem OMA.solution : OMA.R_arxiv_2610_41977_R1.H3 := by
   have hne : (Finset.univ.image f).card ≠ Nat.find hex := by
     intro h
     apply hf
-    have hinj := Finset.card_image_iff.mp (h.trans (Finset.card_fin _).symm)
     intro x y hxy
-    exact hinj (by simp) (by simp) hxy
-  have hlt : (Finset.univ.image f).card < Nat.find hex := lt_of_le_of_ne hle hne
-  apply Nat.find_min hex hlt
+    exact (Finset.card_image_iff.mp (h.trans (Finset.card_fin _).symm)) (by simp) (by simp) hxy
+  apply Nat.find_min hex (lt_of_le_of_ne hle hne)
   let S : Finset (Fin (Nat.find hex)) := Finset.univ.image f
   let g : Fin S.card → Fin (Nat.find hex) := fun i => ((S.equivFin.symm i : S) : Fin (Nat.find hex))
   let hom : K →g K.comap g :=

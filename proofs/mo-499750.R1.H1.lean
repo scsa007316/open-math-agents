@@ -70,25 +70,17 @@ theorem OMA.solution : OMA.R_mo_499750_R1.H1 := by
   have hdvd : ∀ q ∈ (k + 1).primeFactors,
       q ∣ (∑ p ∈ (k + 1).primeFactors, (k + 1) / p) - 1 := by
     intro q hq
-    have hqp := Nat.prime_of_mem_primeFactors hq
-    have hqn := Nat.dvd_of_mem_primeFactors hq
     have hT : q ∣ ∑ p ∈ (k + 1).primeFactors.erase q, (k + 1) / p := by
       apply Finset.dvd_sum
       intro p hp
-      have hpq : p ≠ q := Finset.ne_of_mem_erase hp
       have hp' := Finset.mem_of_mem_erase hp
-      have hpp := Nat.prime_of_mem_primeFactors hp'
-      have hcop : Nat.Coprime q p := (Nat.coprime_primes hqp hpp).mpr (Ne.symm hpq)
-      apply hcop.dvd_of_dvd_mul_left
+      apply ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors hq) (Nat.prime_of_mem_primeFactors hp')).mpr (Finset.ne_of_mem_erase hp).symm).dvd_of_dvd_mul_left
       rw [Nat.mul_div_cancel' (Nat.dvd_of_mem_primeFactors hp')]
-      exact hqn
-    have hsplit : (k + 1) / q + ∑ p ∈ (k + 1).primeFactors.erase q, (k + 1) / p =
-        ∑ p ∈ (k + 1).primeFactors, (k + 1) / p :=
-      Finset.add_sum_erase _ _ hq
+      exact Nat.dvd_of_mem_primeFactors hq
     have h1 := hpos q hq
     have heq : (∑ p ∈ (k + 1).primeFactors, (k + 1) / p) - 1 =
         ((k + 1) / q - 1) + ∑ p ∈ (k + 1).primeFactors.erase q, (k + 1) / p := by
-      rw [← hsplit]
+      rw [← Finset.add_sum_erase _ (fun p => (k + 1) / p) hq]
       generalize (k + 1) / q = a at h1 ⊢
       generalize ∑ p ∈ (k + 1).primeFactors.erase q, (k + 1) / p = T
       omega

@@ -57,32 +57,27 @@ lemma key {k : ℕ} (hk : 1 < k) (hdvd : k ∣ 2 ^ k - 2)
     rw [hc, pow_succ]
     have h1 : 1 ≤ 2 ^ c := Nat.one_le_two_pow
     omega
-  have hk2 := sub_one_pow_modEq_one (by omega : 1 ≤ k) hEven hdvd
   have hcop : Nat.Coprime (2 ^ k - 1) (k ^ 2) := by
     apply Nat.Coprime.pow_right
-    have hg1 : Nat.gcd (2 ^ k - 1) k ∣ 2 ^ k - 1 := Nat.gcd_dvd_left _ _
-    have hg2 : Nat.gcd (2 ^ k - 1) k ∣ 2 ^ k - 2 := (Nat.gcd_dvd_right _ _).trans hdvd
     have hsub : (2 ^ k - 1) - (2 ^ k - 2) = 1 := by omega
-    have h := Nat.dvd_sub hg1 hg2
+    have h := Nat.dvd_sub (Nat.gcd_dvd_left (2 ^ k - 1) k) ((Nat.gcd_dvd_right _ _).trans hdvd)
     rw [hsub] at h
     exact Nat.dvd_one.mp h
-  exact (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨hM, hk2⟩
+  exact (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨hM, sub_one_pow_modEq_one (by omega : 1 ≤ k) hEven hdvd⟩
 
 lemma prime_dvd_two_pow_sub_two {k : ℕ} (hk : k.Prime) : k ∣ 2 ^ k - 2 := by
   have hfact : Fact k.Prime := ⟨hk⟩
   have h : ((2 ^ k : ℕ) : ZMod k) = ((2 : ℕ) : ZMod k) := by
     push_cast
     exact ZMod.pow_card 2
-  have h' : 2 ≡ 2 ^ k [MOD k] := ((ZMod.natCast_eq_natCast_iff _ _ _).mp h).symm
   have hle : 2 ≤ 2 ^ k := by
     calc 2 = 2 ^ 1 := by norm_num
       _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk.one_lt.le
-  exact (Nat.modEq_iff_dvd' hle).mp h'
+  exact (Nat.modEq_iff_dvd' hle).mp ((ZMod.natCast_eq_natCast_iff _ _ _).mp h).symm
 
 lemma mersenne_case {k : ℕ} (hk : 1 < k) (hP : (2 ^ k - 1).Prime) :
     (k - 1) ^ (2 ^ k - 2) ≡ 1 [MOD (2 ^ k - 1) * k ^ 2] := by
-  have hkp : k.Prime := (Nat.prime_of_pow_sub_one_prime (by omega) hP).2
-  apply key hk (prime_dvd_two_pow_sub_two hkp)
+  apply key hk (prime_dvd_two_pow_sub_two (Nat.prime_of_pow_sub_one_prime (by omega) hP).2)
   have hlt : k < 2 ^ k := Nat.lt_two_pow_self
   have hcop : Nat.Coprime (k - 1) (2 ^ k - 1) := by
     apply Nat.Coprime.symm
@@ -118,25 +113,20 @@ lemma fermat_pow_modEq (m : ℕ) : 2 ^ (2 ^ 2 ^ m) ≡ 1 [MOD 2 ^ 2 ^ m + 1] := 
 lemma fermat_case (m : ℕ) :
     (2 ^ 2 ^ m + 1 - 1) ^ (2 ^ (2 ^ 2 ^ m + 1) - 2) ≡ 1
       [MOD (2 ^ (2 ^ 2 ^ m + 1) - 1) * (2 ^ 2 ^ m + 1) ^ 2] := by
-  have hF := fermat_pow_modEq m
-  have h1le : 1 ≤ 2 ^ (2 ^ 2 ^ m) := Nat.one_le_two_pow
-  have hd1 : (2 ^ 2 ^ m + 1) ∣ 2 ^ (2 ^ 2 ^ m) - 1 := (Nat.modEq_iff_dvd' h1le).mp hF.symm
   have hdvd : (2 ^ 2 ^ m + 1) ∣ 2 ^ (2 ^ 2 ^ m + 1) - 2 := by
     have e : 2 ^ (2 ^ 2 ^ m + 1) - 2 = (2 ^ (2 ^ 2 ^ m) - 1) * 2 := by
       rw [pow_succ]
       omega
     rw [e]
-    exact Dvd.dvd.mul_right hd1 2
+    exact Dvd.dvd.mul_right ((Nat.modEq_iff_dvd' Nat.one_le_two_pow).mp (fermat_pow_modEq m).symm) 2
   have hk : 1 < 2 ^ 2 ^ m + 1 := by
     have : 1 ≤ 2 ^ 2 ^ m := Nat.one_le_two_pow
     omega
   apply key hk hdvd
   obtain ⟨t, ht⟩ := hdvd
   rw [Nat.add_sub_cancel, ht, ← pow_mul]
-  have e2 : 2 ^ m * ((2 ^ 2 ^ m + 1) * t) = (2 ^ 2 ^ m + 1) * (2 ^ m * t) := by ring
-  rw [e2, pow_mul]
-  have hone := Nat.modEq_sub (Nat.one_le_two_pow (n := 2 ^ 2 ^ m + 1))
-  simpa only [one_pow] using hone.pow (2 ^ m * t)
+  rw [show 2 ^ m * ((2 ^ 2 ^ m + 1) * t) = (2 ^ 2 ^ m + 1) * (2 ^ m * t) by ring, pow_mul]
+  simpa only [one_pow] using (Nat.modEq_sub (Nat.one_le_two_pow (n := 2 ^ 2 ^ m + 1))).pow (2 ^ m * t)
 
 theorem forward :
     (∀ k : ℕ, 1 < k → ((2 ^ k - 1).Prime ∨ ∃ m : ℕ, k = 2 ^ (2 ^ m) + 1) →

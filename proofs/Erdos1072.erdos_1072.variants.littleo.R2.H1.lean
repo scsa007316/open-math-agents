@@ -26,29 +26,23 @@ theorem OMA.solution : OMA.R_Erdos1072_erdos_1072_variants_littleo_R2.H1 := by
   obtain ⟨N, hN⟩ := h (⌈1 / ε⌉₊ + 1)
   rw [Filter.eventually_atTop]
   refine ⟨max N 2, fun x hx => ?_⟩
-  have hxN : x ≥ N := le_trans (le_max_left _ _) hx
   have hx2 : 2 ≤ x := le_trans (le_max_right _ _) hx
-  have hb := hN x hxN
-  set c := ({p | p.Prime ∧ Erdos1072.f p = p - 1} ∩ Set.Icc 0 x).ncard with hc
-  set L := Nat.log 2 x + 1 with hL
+  set c := ({p | p.Prime ∧ Erdos1072.f p = p - 1} ∩ Set.Icc 0 x).ncard
+  set L := Nat.log 2 x + 1
   have hxpos : (0 : ℝ) < x := by exact_mod_cast (by omega : 0 < x)
   have hlog : Real.log x < L := LB3s7x.log_lt_log2_succ x (by omega)
   have hlogpos : 0 < Real.log x := Real.log_pos (by exact_mod_cast hx2)
-  have hb' : ((⌈1 / ε⌉₊ + 1 : ℕ) : ℝ) * c * L ≤ x := by exact_mod_cast hb
-  have hM : 1 / ε ≤ ((⌈1 / ε⌉₊ + 1 : ℕ) : ℝ) := by
-    push_cast; linarith [Nat.le_ceil (1 / ε)]
+  have hb' : ((⌈1 / ε⌉₊ + 1 : ℕ) : ℝ) * c * L ≤ x := by exact_mod_cast hN x (le_trans (le_max_left _ _) hx)
   have hcn : (0 : ℝ) ≤ c := by positivity
-  have hLpos : (0 : ℝ) ≤ L := by positivity
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hcn, abs_of_nonneg (by positivity)]
   rw [← mul_div_assoc, le_div_iff₀ hlogpos]
   have h1 : (c : ℝ) * Real.log x ≤ c * L := mul_le_mul_of_nonneg_left hlog.le hcn
   have h2 : (1 / ε) * (c * L) ≤ x := by
     calc (1 / ε) * (c * L) ≤ ((⌈1 / ε⌉₊ + 1 : ℕ) : ℝ) * (c * L) :=
-          mul_le_mul_of_nonneg_right hM (by positivity)
+          mul_le_mul_of_nonneg_right (by push_cast; linarith [Nat.le_ceil (1 / ε)]) (by positivity)
       _ = ((⌈1 / ε⌉₊ + 1 : ℕ) : ℝ) * c * L := by ring
       _ ≤ x := hb'
   have h3 : c * L ≤ ε * x := by
-    have := mul_le_mul_of_nonneg_left h2 hε.le
     calc c * (L : ℝ) = ε * ((1 / ε) * (c * L)) := by field_simp
-      _ ≤ ε * x := this
+      _ ≤ ε * x := mul_le_mul_of_nonneg_left h2 hε.le
   linarith
