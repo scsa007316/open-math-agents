@@ -9,9 +9,8 @@ private lemma two_mem_primeFactors_of_isUnitaryPerfect {n : ℕ} (hn : Erdos1052
   have hev : ∀ p ∈ n.primeFactors, 2 ∣ 1 + p ^ n.factorization p := by
     intro p hp
     have hpp := Nat.prime_of_mem_primeFactors hp
-    have hp2 : p ≠ 2 := fun heq => h2 (heq ▸ hp)
     rw [add_comm, ← even_iff_two_dvd]
-    exact ((hpp.odd_of_ne_two hp2).pow).add_one
+    exact ((hpp.odd_of_ne_two fun heq => h2 (heq ▸ hp)).pow).add_one
   have hdvd : 2 ^ n.primeFactors.card ∣ 2 * n := by
     rw [← hprod, ← Finset.prod_const]
     exact Finset.prod_dvd_prod_of_dvd _ _ hev
@@ -41,25 +40,19 @@ private lemma fermat_and_balance {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
   have h2mem := two_mem_primeFactors_of_isUnitaryPerfect hn
   have hfac2 : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have h2dvd : 2 ∣ n := Nat.dvd_of_mem_primeFactors h2mem
   have hvpos : 1 ≤ padicValNat 2 n := by
     rw [← hfac2]
-    exact (Nat.prime_two.dvd_iff_one_le_factorization hpos.ne').mp h2dvd
+    exact (Nat.prime_two.dvd_iff_one_le_factorization hpos.ne').mp (Nat.dvd_of_mem_primeFactors h2mem)
   have hsplit : (1 + 2 ^ padicValNat 2 n) *
       ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) = 2 * n := by
     rw [← hfac2, Finset.mul_prod_erase n.primeFactors (fun p => 1 + p ^ n.factorization p) h2mem, hprod]
   have hndvd_ferm : ¬ 2 ∣ 1 + 2 ^ padicValNat 2 n := by
-    have h2p : 2 ∣ 2 ^ padicValNat 2 n := dvd_pow_self 2 (by omega)
-    intro hd; have : 2 ∣ 1 := (Nat.dvd_add_left h2p).mp hd; omega
+    intro hd; have : 2 ∣ 1 := (Nat.dvd_add_left (dvd_pow_self 2 (by omega))).mp hd; omega
   refine ⟨?_, ?_, ?_⟩
   · have hdvd2n : 1 + 2 ^ padicValNat 2 n ∣ 2 * n := ⟨_, hsplit.symm⟩
-    have hpow_dvd : 2 ^ padicValNat 2 n ∣ n := pow_padicValNat_dvd
-    have hmul_eq : 2 ^ (padicValNat 2 n + 1) * (n / 2 ^ padicValNat 2 n) = 2 * n := by
-      rw [pow_succ', mul_assoc, Nat.mul_div_cancel' hpow_dvd]
-    rw [← hmul_eq] at hdvd2n
-    have hcop : Nat.Coprime (1 + 2 ^ padicValNat 2 n) (2 ^ (padicValNat 2 n + 1)) :=
-      (Nat.prime_two.coprime_iff_not_dvd.mpr hndvd_ferm).symm.pow_right _
-    exact hcop.dvd_of_dvd_mul_left hdvd2n
+    rw [← show 2 ^ (padicValNat 2 n + 1) * (n / 2 ^ padicValNat 2 n) = 2 * n by
+      rw [pow_succ', mul_assoc, Nat.mul_div_cancel' pow_padicValNat_dvd]] at hdvd2n
+    exact Nat.Coprime.dvd_of_dvd_mul_left ((Nat.prime_two.coprime_iff_not_dvd.mpr hndvd_ferm).symm.pow_right _) hdvd2n
   · have hv := congrArg (fun m : ℕ => m.factorization 2) hprod
     rw [Nat.factorization_prod (fun _ _ => by positivity), Finsupp.finsetSum_apply,
       Nat.factorization_mul (by norm_num) hpos.ne', Finsupp.add_apply,
@@ -73,22 +66,17 @@ private lemma fermat_and_balance {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
       Finset.sum_congr rfl fun p _ => Nat.factorization_def _ Nat.prime_two
     omega
   · intro q hq r hr hr2 hrdvd
-    have hqm : q ∈ n.primeFactors := Finset.mem_of_mem_erase hq
     have hdvd2n : 1 + q ^ n.factorization q ∣ 2 * n := by
-      rw [← hprod]; exact Finset.dvd_prod_of_mem _ hqm
-    have hr2n : r ∣ 2 * n := hrdvd.trans hdvd2n
+      rw [← hprod]; exact Finset.dvd_prod_of_mem _ (Finset.mem_of_mem_erase hq)
     have hrn : r ∣ n := by
-      rcases (Nat.Prime.dvd_mul hr).mp hr2n with h | h
+      rcases (Nat.Prime.dvd_mul hr).mp (hrdvd.trans hdvd2n) with h | h
       · exact absurd ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_two).mp h) hr2
       · exact h
-    have hrmem : r ∈ n.primeFactors.erase 2 :=
-      Finset.mem_erase.mpr ⟨hr2, Nat.mem_primeFactors.mpr ⟨hr, hrn, hpos.ne'⟩⟩
     have hrneq : r ≠ q := by
       intro heq; subst heq
       have hfacq : 1 ≤ n.factorization r := (hr.dvd_iff_one_le_factorization hpos.ne').mp hrn
-      have hpowd : r ∣ r ^ n.factorization r := dvd_pow_self r (by omega)
-      exact hr.not_dvd_one ((Nat.dvd_add_left hpowd).mp hrdvd)
-    exact ⟨hrmem, hrneq⟩
+      exact hr.not_dvd_one ((Nat.dvd_add_left (dvd_pow_self r (by omega))).mp hrdvd)
+    exact ⟨Finset.mem_erase.mpr ⟨hr2, Nat.mem_primeFactors.mpr ⟨hr, hrn, hpos.ne'⟩⟩, hrneq⟩
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R3_H2_R1_H1_R1.H2 := by
   intro n hn

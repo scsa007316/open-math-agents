@@ -17,11 +17,10 @@ lemma core (p : ℕ) (hp : p.Prime) (h3 : p % 3 = 1) (k : ℕ) (hk : 2 ^ k = 1 +
       rw [← hm, hk] at this
       omega
     · exact ⟨m, hm⟩
-  have h1 : 2 ^ a + 1 ∣ (2 ^ a) ^ k + 1 ^ k := Odd.nat_add_dvd_pow_add_pow _ _ hodd
   have h2 : 2 ^ k - 1 ∣ (2 ^ k) ^ a - 1 ^ a := Nat.sub_dvd_pow_sub_pow (2 ^ k) 1 a
   have hpk : 2 ^ k - 1 = p := by omega
   rw [hpk] at h2
-  have h1' : p ∣ (2 ^ a) ^ k + 1 ^ k := hdiv.trans h1
+  have h1' : p ∣ (2 ^ a) ^ k + 1 ^ k := hdiv.trans (Odd.nat_add_dvd_pow_add_pow _ _ hodd)
   have e : (2 ^ k) ^ a = (2 ^ a) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
   rw [e] at h2
   simp only [one_pow] at h1' h2
@@ -29,9 +28,7 @@ lemma core (p : ℕ) (hp : p.Prime) (h3 : p % 3 = 1) (k : ℕ) (hk : 2 ^ k = 1 +
   have h3' : p ∣ ((2 ^ a) ^ k + 1) - ((2 ^ a) ^ k - 1) := Nat.dvd_sub h1' h2
   have e2 : ((2 ^ a) ^ k + 1) - ((2 ^ a) ^ k - 1) = 2 := by omega
   rw [e2] at h3'
-  have hle : p ≤ 2 := Nat.le_of_dvd (by norm_num) h3'
-  have hge : 2 ≤ p := hp.two_le
-  have : p = 2 := le_antisymm hle hge
+  have : p = 2 := le_antisymm (Nat.le_of_dvd (by norm_num) h3') hp.two_le
   rw [this] at h3
   omega
 

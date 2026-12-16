@@ -6,10 +6,8 @@ open Finset
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R8_H2_R3.H3 := by
   intro k n p hp hkn
   constructor
-  · have hdesc_eq : Nat.descFactorial n (k + 1) = (k + 1).factorial * Nat.choose n (k + 1) :=
-      Nat.descFactorial_eq_factorial_mul_choose n (k + 1)
-    have hch_ne : Nat.choose n (k + 1) ≠ 0 := (Nat.choose_pos (by omega)).ne'
-    rw [hdesc_eq, Nat.factorization_mul (Nat.factorial_ne_zero _) hch_ne]
+  · have hch_ne : Nat.choose n (k + 1) ≠ 0 := (Nat.choose_pos (by omega)).ne'
+    rw [Nat.descFactorial_eq_factorial_mul_choose n (k + 1), Nat.factorization_mul (Nat.factorial_ne_zero _) hch_ne]
     rfl
   · intro h2kp m hle
     have hkp : k + 1 < p := by have := hp.two_le; omega
@@ -25,12 +23,10 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R8_H2_R3.H3 := by
         intro hjdvd
         rcases lt_or_gt_of_ne hji with hlt | hgt
         · have hdiff : (n - j) - (n - i) = i - j := by omega
-          have hd : p ∣ i - j := by rw [← hdiff]; exact Nat.dvd_sub hjdvd hidvd
-          have hle' := Nat.le_of_dvd (by omega : 0 < i - j) hd
+          have hle' := Nat.le_of_dvd (by omega : 0 < i - j) (by rw [← hdiff]; exact Nat.dvd_sub hjdvd hidvd : p ∣ i - j)
           omega
         · have hdiff : (n - i) - (n - j) = j - i := by omega
-          have hd : p ∣ j - i := by rw [← hdiff]; exact Nat.dvd_sub hidvd hjdvd
-          have hle' := Nat.le_of_dvd (by omega : 0 < j - i) hd
+          have hle' := Nat.le_of_dvd (by omega : 0 < j - i) (by rw [← hdiff]; exact Nat.dvd_sub hidvd hjdvd : p ∣ j - i)
           omega
       rw [Finset.sum_eq_single i hzero (fun h => (h hi).elim)]
       exact hle i hik hidvd

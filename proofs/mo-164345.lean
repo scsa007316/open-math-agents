@@ -9,26 +9,20 @@ private lemma exists_sigmaCompact_subset_of_nullMeasurableSet
     {S : Set G} (hS : NullMeasurableSet S μ) :
     ∃ K : ℕ → Set G, (∀ n, IsCompact (K n)) ∧ (⋃ n, K n) ⊆ S ∧ μ (S \ ⋃ n, K n) = 0 := by
   obtain ⟨s, hs, hSs⟩ := hS
-  have hsS : μ (s \ S) = 0 := ae_le_set.mp hSs.symm.le
-  have hSs_null : μ (S \ s) = 0 := ae_le_set.mp hSs.le
   let N := toMeasurable μ (s \ S)
-  have hN_meas : MeasurableSet N := measurableSet_toMeasurable μ (s \ S)
-  have hN_null : μ N = 0 := (measure_toMeasurable (s \ S)).trans hsS
   let s₁ := s \ N
-  have hs₁_meas : MeasurableSet s₁ := hs.diff hN_meas
-  have hs₁_sub : s₁ ⊆ S := fun x ⟨hx_s, hx_N⟩ =>
-    by_contra fun hx_S => hx_N (subset_toMeasurable μ (s \ S) ⟨hx_s, hx_S⟩)
   have hSs₁_null : μ (S \ s₁) = 0 := by
     have hsub : S \ s₁ ⊆ (S \ s) ∪ N := by
       intro x ⟨hxS, hxs₁⟩
       by_cases hxs : x ∈ s
       · exact Or.inr (by_contra fun hxN => hxs₁ ⟨hxs, hxN⟩)
       · exact Or.inl ⟨hxS, hxs⟩
-    exact measure_mono_null hsub (measure_union_null hSs_null hN_null)
+    exact measure_mono_null hsub (measure_union_null (ae_le_set.mp hSs.le) ((measure_toMeasurable (s \ S)).trans (ae_le_set.mp hSs.symm.le)))
   have hK : ∀ n : ℕ, ∃ K ⊆ s₁, IsCompact K ∧ μ (s₁ \ K) < ((n : ℝ≥0∞) + 1)⁻¹ :=
-    fun n => hs₁_meas.exists_isCompact_sdiff_lt (measure_ne_top μ s₁) (by simp)
+    fun n => (hs.diff (measurableSet_toMeasurable μ (s \ S))).exists_isCompact_sdiff_lt (measure_ne_top μ s₁) (by simp)
   choose K hK_sub hK_comp hK_lt using hK
-  refine ⟨K, hK_comp, (iUnion_subset hK_sub).trans hs₁_sub, ?_⟩
+  refine ⟨K, hK_comp, (iUnion_subset hK_sub).trans fun x ⟨hx_s, hx_N⟩ =>
+    by_contra fun hx_S => hx_N (subset_toMeasurable μ (s \ S) ⟨hx_s, hx_S⟩), ?_⟩
   have hs₁_diff_null : μ (s₁ \ ⋃ n, K n) = 0 := by
     apply nonpos_iff_eq_zero.mp
     have hle : ∀ n : ℕ, μ (s₁ \ ⋃ m, K m) ≤ ((n : ℝ≥0∞) + 1)⁻¹ := fun n =>
@@ -72,9 +66,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_164345.main := by
     intro h0
     have h1 : μQ univ = 0 := by
       rw [hμQ_eq, Measure.coe_nnreal_smul_apply, h0, zero_mul]
-    have h2 : μQ univ = μ univ := by
-      rw [Measure.map_apply hq_meas MeasurableSet.univ, preimage_univ]
-    rw [h2] at h1
+    rw [Measure.map_apply hq_meas MeasurableSet.univ, preimage_univ] at h1
     exact (IsOpen.measure_pos μ isOpen_univ univ_nonempty).ne' h1
   obtain ⟨K, hK_comp, hK_sub, hK_null⟩ :=
     exists_sigmaCompact_subset_of_nullMeasurableSet μ hE_meas
@@ -92,18 +84,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_164345.main := by
   have hqE_sub : q '' E ⊆ (q '' B_comp)ᶜ := by
     intro y hy hyB
     obtain ⟨x, hxB, rfl⟩ := hyB
-    have hxEc : x ∈ Eᶜ := hL_sub hxB
-    have hxE : x ∈ E := by rw [← hE_inv]; exact hy
-    exact hxEc hxE
+    exact hL_sub hxB (by rw [← hE_inv]; exact hy)
   let D : Set Q := (q '' B_comp)ᶜ \ (q '' A)
-  have hD_meas : MeasurableSet D := hqB_meas.compl.diff hqA_meas
   have hD_pre : q ⁻¹' D ⊆ (E \ A) ∪ (Eᶜ \ B_comp) := by
     intro x ⟨hxB, hxA⟩
     by_cases hxE : x ∈ E
     · exact Or.inl ⟨hxE, fun h => hxA (mem_image_of_mem q h)⟩
     · exact Or.inr ⟨hxE, fun h => hxB (mem_image_of_mem q h)⟩
   have hμQ_D : μQ D = 0 := by
-    rw [Measure.map_apply hq_meas hD_meas]
+    rw [Measure.map_apply hq_meas (hqB_meas.compl.diff hqA_meas)]
     exact measure_mono_null hD_pre (measure_union_null hK_null hL_null)
   have hν_D : ν D = 0 := by
     rw [hμQ_eq, Measure.coe_nnreal_smul_apply, mul_eq_zero] at hμQ_D

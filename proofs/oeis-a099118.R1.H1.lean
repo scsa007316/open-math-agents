@@ -31,13 +31,6 @@ lemma a099118_kempner_pp_dvd (k p e : ℕ) (hk : k ≠ 0) (hp : Nat.Prime p)
 theorem OMA.solution : OMA.R_oeis_a099118_R1.H1 := by
   intro k hk hpp heq
   obtain ⟨p, e, hp, _he, hs⟩ := (isPrimePow_nat_iff _).mp hpp
-  have hk0 : k ≠ 0 := by omega
-  have d1 : p ∣ k := a099118_kempner_pp_dvd k p e hk0 hp hs.symm
-  have hs' : kempner (k + 1) = p ^ e := by
-    rw [← heq]
-    exact hs.symm
-  have d2 : p ∣ k + 1 := a099118_kempner_pp_dvd (k + 1) p e (by omega) hp hs'
-  have d3 : p ∣ 1 := (Nat.dvd_add_right d1).mp d2
-  have h4 := Nat.le_of_dvd Nat.one_pos d3
+  have h4 := Nat.le_of_dvd Nat.one_pos ((Nat.dvd_add_right (a099118_kempner_pp_dvd k p e (by omega) hp hs.symm)).mp (a099118_kempner_pp_dvd (k + 1) p e (by omega) hp (by rw [← heq]; exact hs.symm)))
   have h5 := hp.one_lt
   omega
