@@ -4,7 +4,6 @@ import Mathlib
 /-!
 # A 4-edge-connected graph has a nowhere-zero 5-flow
 
-Credit: @mht77
 
 This proves step `H1` of `wp-every-bridgeless-graph-has-a-nowhere-zero-5-flow.R1`: a finite
 simple graph that is 4-edge-connected (Mathlib's `SimpleGraph.IsEdgeConnected`) has a
@@ -114,7 +113,7 @@ lemma exists_leave {R : V → V → Prop} {A : V → Prop} {u w : V}
   | refl => exact absurd hu hw
   | @tail b c _ hbc ih =>
     by_cases hb : A b
-    · exact ⟨b, c, hb, hw, hbc⟩
+    · grind
     · exact ih hb
 
 /-- In a connected edge set, after deleting `f` every vertex is still joined to an end of `f`. -/
@@ -190,20 +189,16 @@ lemma swap {tail head : E → V} {H : Set E} {f f' e' : E} (hf : f ∈ H)
         rcases Set.mem_insert_iff.1 hg with hg | hg
         · subst hg
           rcases hends with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · subst h1
-            subst h2
-            exact hiff.1 ih
-          · subst h1
-            subst h2
-            exact hiff.2 ih
+          · grind
+          · grind
         · exact jn_trans ih (Relation.ReflTransGen.single ⟨g, hg, hends⟩)
     exact hab (hall _ (h3 _ _))
   by_cases hc : Jn tail head (H \ {f'}) (tail f') (tail e') <;>
     by_cases hd : Jn tail head (H \ {f'}) (tail f') (head e')
-  · exact (closed ⟨fun _ => hd, fun _ => hc⟩).elim
-  · exact fin _ _ (Or.inl ⟨rfl, rfl⟩) hc ((hs _).resolve_left hd)
-  · exact fin _ _ (Or.inr ⟨rfl, rfl⟩) hd ((hs _).resolve_left hc)
-  · exact (closed ⟨fun h => absurd h hc, fun h => absurd h hd⟩).elim
+  · grind
+  · grind
+  · grind
+  · grind
 
 /-- For `e0` outside a connected edge set `T`, the ends of `e0` are joined by edges `f` of `T`
 that can be exchanged for `e0` (the edges of the fundamental cycle when `T` is a tree). -/
@@ -228,7 +223,7 @@ lemma nonbridge {tail head : E → V} {T R : Set E} (hT : Conn tail head T) (e0 
           exact ⟨g, hg, x, y, hends, hx, hy, Relation.ReflTransGen.refl⟩
         · rcases ih with hx' | ⟨f, hf, a, b, hab, ha, hb, hbx⟩
           · exact absurd hx' hx
-          · exact ⟨f, hf, a, b, hab, ha, hb, hbx.tail ⟨hx, hy, hxy⟩⟩
+          · grind
   rcases key _ (hT _ _) with h | ⟨f, hf, a, b, hab, ha, hb, hbw⟩
   · exact hno h
   · have hfR : f ∉ R := fun hfR =>
@@ -240,10 +235,10 @@ lemma nonbridge {tail head : E → V} {T R : Set E} (hT : Conn tail head T) (e0 
       refine ⟨g, ⟨hg, fun (h : g = f) => ?_⟩, hends⟩
       subst h
       rcases hab with ⟨h1, _⟩ | ⟨_, h2⟩ <;> rcases hends with ⟨h3, h4⟩ | ⟨h3, h4⟩
-      · exact hx (by rw [← h3, h1]; exact ha)
-      · exact hy (by rw [← h3, h1]; exact ha)
-      · exact hy (by rw [← h4, h2]; exact ha)
-      · exact hx (by rw [← h4, h2]; exact ha)
+      · grind
+      · grind
+      · grind
+      · grind
     have hsub : T \ {f} ⊆ insert e0 (T \ {f}) := Set.subset_insert _ _
     have hab' : Jn tail head (insert e0 (T \ {f})) a b :=
       jn_trans (jn_symm (jn_mono hsub (jn_mono hRsub ha)))
@@ -292,7 +287,7 @@ lemma transfer {tail head : E → V} {S1 S2 : Set E} {e0 e1 : E} {n : ℕ}
     refine Ch.base e ?_ h2
     intro h
     rcases Set.mem_insert_iff.1 h with h | h
-    · exact h2 (by rw [h]; exact he1)
+    · grind
     · exact h1 h.1
   | step k e e' hXX hch ih =>
     intro hk
@@ -304,43 +299,33 @@ lemma transfer {tail head : E → V} {S1 S2 : Set E} {e0 e1 : E} {n : ℕ}
       obtain ⟨he, he', hconn⟩ := hXX
       obtain ⟨h0, h1, hconn1⟩ := hX
       have hno' : ¬ Conn tail head (insert e' (S1 \ {e0})) := fun h => hno ⟨h0, he', h⟩
-      have hee0 : e ≠ e0 := by
-        rintro rfl
-        exact hno' hconn
-      have he'e1 : e' ≠ e1 := by
-        rintro rfl
-        exact hno' hconn1
-      have he'e : e' ≠ e := by
-        rintro rfl
-        exact he' he
+      have hee0 : e ≠ e0 := by grind
+      have he'e1 : e' ≠ e1 := by grind
+      have he'e : e' ≠ e := by grind
       have hs1 : insert e' (S1 \ {e}) ⊆ (insert e' S1) \ {e} := by
         intro x hx
         rcases Set.mem_insert_iff.1 hx with h | h
-        · exact ⟨Set.mem_insert_iff.2 (Or.inl h), fun (hxe : x = e) => he'e (h ▸ hxe)⟩
-        · exact ⟨Set.mem_insert_of_mem _ h.1, h.2⟩
+        · grind
+        · grind
       have hs2 : (insert e' S1) \ {e0} ⊆ insert e' (S1 \ {e0}) := by
         intro x hx
         rcases Set.mem_insert_iff.1 hx.1 with h | h
-        · exact Set.mem_insert_iff.2 (Or.inl h)
-        · exact Set.mem_insert_of_mem _ ⟨h, hx.2⟩
+        · grind
+        · grind
       have hs3 : insert e1 (S1 \ {e0}) ⊆ insert e1 ((insert e' S1) \ {e0}) := by
         intro x hx
         rcases Set.mem_insert_iff.1 hx with h | h
-        · exact Set.mem_insert_iff.2 (Or.inl h)
-        · exact Set.mem_insert_of_mem _ ⟨Set.mem_insert_of_mem _ h.1, h.2⟩
+        · grind
+        · grind
       have hs4 : (insert e1 ((insert e' S1) \ {e0})) \ {e} ⊆
           insert e' ((insert e1 (S1 \ {e0})) \ {e}) := by
         intro x hx
         rcases Set.mem_insert_iff.1 hx.1 with h | h
-        · exact Set.mem_insert_of_mem _ ⟨Set.mem_insert_iff.2 (Or.inl h), hx.2⟩
+        · grind
         · rcases Set.mem_insert_iff.1 h.1 with h' | h'
-          · exact Set.mem_insert_iff.2 (Or.inl h')
-          · exact Set.mem_insert_of_mem _ ⟨Set.mem_insert_of_mem _ ⟨h', h.2⟩, hx.2⟩
-      have he1H : e1 ∉ insert e' S1 := by
-        intro h
-        rcases Set.mem_insert_iff.1 h with h | h
-        · exact he'e1 h.symm
-        · exact h1 h
+          · grind
+          · grind
+      have he1H : e1 ∉ insert e' S1 := by grind
       have hsw := swap (H := insert e' S1) (f := e) (f' := e0) (e' := e1)
         (Set.mem_insert_of_mem _ he) he1H (conn_mono hs1 hconn)
         (fun h => hno' (conn_mono hs2 h)) (conn_mono hs3 hconn1)
@@ -365,28 +350,25 @@ lemma improve_step {tail head : E → V} [DecidableEq E] (n : ℕ)
     ∃ T1' T2' : Finset E, Conn tail head ↑T1' ∧ Conn tail head ↑T2' ∧ T1'.card = T1.card ∧
         T2'.card = T2.card ∧ (T1 ∪ T2).card < (T1' ∪ T2').card := by
   have hcoe : ((insert e1 (T1.erase e0) : Finset E) : Set E) =
-      insert e1 ((T1 : Set E) \ {e0}) := by
-    rw [Finset.coe_insert, Finset.coe_erase]
+      insert e1 ((T1 : Set E) \ {e0}) := by grind
   have he1T1 : e1 ∉ T1 := fun h => hX.2.1 (Finset.mem_coe.2 h)
   have hc1 : Conn tail head ↑(insert e1 (T1.erase e0)) := by
     rw [hcoe]
     exact hX.2.2
-  have hcard : (insert e1 (T1.erase e0)).card = T1.card := by
-    rw [Finset.card_insert_of_notMem (fun h => he1T1 (Finset.mem_of_mem_erase h)),
-      Finset.card_erase_add_one he1]
+  have hcard : (insert e1 (T1.erase e0)).card = T1.card := by grind
   by_cases he1T2 : e1 ∈ T2
   · have hun : insert e1 (T1.erase e0) ∪ T2 = T1 ∪ T2 := by
       ext x
       simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_erase]
       constructor
       · rintro ((h | ⟨_, h⟩) | h)
-        · exact Or.inr (h ▸ he1T2)
+        · grind
         · exact Or.inl h
         · exact Or.inr h
       · rintro (h | h)
         · by_cases hx : x = e0
-          · exact Or.inr (hx ▸ he2)
-          · exact Or.inl (Or.inr ⟨hx, h⟩)
+          · grind
+          · grind
         · exact Or.inr h
     have hch' : Ch tail head ↑(insert e1 (T1.erase e0)) ↑T2 n e1 := by
       rw [hcoe]
@@ -401,14 +383,10 @@ lemma improve_step {tail head : E → V} [DecidableEq E] (n : ℕ)
     · intro x hx
       rcases Finset.mem_union.1 hx with h | h
       · by_cases hx0 : x = e0
-        · exact Finset.mem_union_right _ (hx0 ▸ he2)
-        · exact Finset.mem_union_left _
-            (Finset.mem_insert_of_mem (Finset.mem_erase.2 ⟨hx0, h⟩))
-      · exact Finset.mem_union_right _ h
-    · intro h
-      rcases Finset.mem_union.1 h with h | h
-      · exact he1T1 h
-      · exact he1T2 h
+        · grind
+        · grind
+      · grind
+    · grind
 
 /-- Lemma 2.4.5 of Diestel for two connected edge sets: an edge of both sets that starts an
 exchange chain allows to enlarge the union without changing the two sizes. -/
@@ -421,8 +399,7 @@ lemma improve {tail head : E → V} [DecidableEq E] : ∀ n, ∀ (T1 T2 : Finset
   | _ n IH =>
     intro T1 T2 e0 h1 h2 he1 he2 hch
     by_cases hmin : ∃ m, m < n ∧ Ch tail head ↑T1 ↑T2 m e0
-    · obtain ⟨m, hm, hchm⟩ := hmin
-      exact IH m hm T1 T2 e0 h1 h2 he1 he2 hchm
+    · grind
     · have hmin : ∀ m, m < n → ¬ Ch tail head ↑T1 ↑T2 m e0 := fun m hm h => hmin ⟨m, hm, h⟩
       cases hch with
       | base _ h _ => exact absurd (Finset.mem_coe.2 he1) h
@@ -465,7 +442,7 @@ lemma exists_small_conn {V' E' : Type} [Fintype V'] (tail' head' : E' → V') (r
       obtain ⟨x, y, hx, hy, e, _, hends⟩ :=
         exists_leave (A := fun v => v ∈ U) (h r w) hr hw
       refine ⟨insert y U, insert e B, Finset.mem_insert_of_mem hr, ?_, ?_, ?_⟩
-      · rw [Finset.card_insert_of_notMem hy, hU]
+      · grind
       · exact (Finset.card_insert_le _ _).trans (by omega)
       · intro v hv
         have hsub : (↑B : Set E') ⊆ ↑(insert e B) := fun z hz =>
@@ -480,10 +457,8 @@ lemma exists_small_conn {V' E' : Type} [Fintype V'] (tail' head' : E' → V') (r
   obtain ⟨U, B, _, hU, hB, hreach⟩ := grow (Fintype.card V' - 1) (by omega)
   have hUuniv : U = Finset.univ := Finset.eq_univ_of_card U (by rw [hU]; omega)
   refine ⟨B, fun u w => jn_trans (jn_symm (hreach u ?_)) (hreach w ?_), by omega⟩
-  · rw [hUuniv]
-    exact Finset.mem_univ u
-  · rw [hUuniv]
-    exact Finset.mem_univ w
+  · grind
+  · grind
 
 /-- The equivalence relation: joined by edges of `D`. -/
 def cls (tail head : E → V) (D : Set E) : Setoid V :=
@@ -515,15 +490,14 @@ lemma shrink {tail head : E → V} (D : Set E) (T : Finset E)
     rintro a b ⟨e, he, hends⟩
     refine ⟨⟨e, Finset.mem_coe.1 he⟩, Set.mem_univ _, ?_⟩
     rcases hends with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact Or.inl ⟨congrArg _ h1, congrArg _ h2⟩
-    · exact Or.inr ⟨congrArg _ h1, congrArg _ h2⟩
+    · grind
+    · grind
   obtain ⟨B, hB, hcard⟩ := exists_small_conn _ _ (Quotient.mk (cls tail head D) r) hconn
   refine ⟨B.map (Function.Embedding.subtype _), ?_, ?_, ?_⟩
   · intro e he
     obtain ⟨⟨e', he'⟩, _, rfl⟩ := Finset.mem_map.1 he
     exact he'
-  · rw [Finset.card_map]
-    exact hcard
+  · grind
   · have lift : ∀ q q', Jn (fun e : {e // e ∈ T} => Quotient.mk (cls tail head D) (tail e.1))
         (fun e : {e // e ∈ T} => Quotient.mk (cls tail head D) (head e.1)) ↑B q q' →
         ∀ x y, Quotient.mk (cls tail head D) x = q → Quotient.mk (cls tail head D) y = q' →
@@ -567,10 +541,7 @@ lemma count_contra [Fintype V] [Fintype E] {tail head : E → V}
   obtain ⟨B1, hB1T, hB1c, hB1conn⟩ := shrink D T1 hT1 hc1 x0
   obtain ⟨B2, hB2T, hB2c, hB2conn⟩ := shrink D T2 hT2 hc2 x0
   have hcoe : ∀ (T B : Finset E), ((T.filter (fun e => e ∈ D) ∪ B : Finset E) : Set E) =
-      (↑T ∩ D) ∪ ↑B := by
-    intro T B
-    ext x
-    simp
+      (↑T ∩ D) ∪ ↑B := by grind
   obtain ⟨e1, e2⟩ := hmin (T1.filter (fun e => e ∈ D) ∪ B1) (T2.filter (fun e => e ∈ D) ∪ B2)
     (Finset.union_subset (Finset.filter_subset _ _) hB1T)
     (Finset.union_subset (Finset.filter_subset _ _) hB2T)
@@ -583,14 +554,14 @@ lemma count_contra [Fintype V] [Fintype E] {tail head : E → V}
     by_cases h1 : e ∈ T1
     · rw [← e1] at h1
       rcases Finset.mem_union.1 h1 with h | h
-      · exact absurd (Finset.mem_filter.1 h).2 heD
-      · exact Finset.mem_union_left _ h
+      · grind
+      · grind
     · by_cases h2 : e ∈ T2
       · rw [← e2] at h2
         rcases Finset.mem_union.1 h2 with h | h
-        · exact absurd (Finset.mem_filter.1 h).2 heD
-        · exact Finset.mem_union_right _ h
-      · exact absurd (hDbase e h1 h2) heD
+        · grind
+        · grind
+      · grind
   have hCrcard := (Finset.card_le_card hCrsub).trans (Finset.card_union_le B1 B2)
   have hδ : ∀ q : Quotient (cls tail head D),
       4 ≤ ((Finset.univ.filter (fun e => Quotient.mk (cls tail head D) (tail e) ≠
@@ -611,10 +582,8 @@ lemma count_contra [Fintype V] [Fintype E] {tail head : E → V}
     apply heS
     rw [Finset.mem_filter, Finset.mem_filter]
     rcases hends with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2]
-      exact ⟨⟨Finset.mem_univ _, fun h => hy (h.symm.trans hx)⟩, Or.inl hx⟩
-    · rw [h1, h2]
-      exact ⟨⟨Finset.mem_univ _, fun h => hy (h.trans hx)⟩, Or.inr hx⟩
+    · grind
+    · grind
   have hsum : ∑ q : Quotient (cls tail head D),
       ((Finset.univ.filter (fun e => Quotient.mk (cls tail head D) (tail e) ≠
         Quotient.mk (cls tail head D) (head e))).filter (fun e =>
@@ -638,8 +607,8 @@ lemma count_contra [Fintype V] [Fintype E] {tail head : E → V}
       have hne := (Finset.mem_filter.1 he).2
       by_cases ht : Quotient.mk (cls tail head D) (tail e) = q <;>
         by_cases hh : Quotient.mk (cls tail head D) (head e) = q
-      · exact absurd (ht.trans hh.symm) hne
-      · rw [if_pos (Or.inl ht), if_pos ht, if_neg hh]
+      · grind
+      · grind
       · rw [if_pos (Or.inr hh), if_neg ht, if_pos hh]
       · rw [if_neg (fun h => h.elim ht hh), if_neg ht, if_neg hh]
     rw [Finset.sum_congr rfl (fun q _ => h1 q), Finset.sum_comm]
@@ -1165,16 +1134,6 @@ lemma exists_pm [Fintype V] [Fintype E] [DecidableEq V] (tail head : E → V) (g
     (Finset.mem_univ v)
   exact abs_eq_zero.1 h
 
-/-- Conservation in the form used by the statement files. -/
-lemma flow_of_net [Fintype E] [DecidableEq V] (tail head : E → V) (f : E → ℤ) (v : V)
-    (h : net tail head f v = 0) :
-    (∑ e ∈ Finset.univ.filter (fun e => head e = v), f e) =
-      ∑ e ∈ Finset.univ.filter (fun e => tail e = v), f e := by
-  unfold net at h
-  rw [Finset.sum_sub_distrib] at h
-  rw [Finset.sum_filter, Finset.sum_filter]
-  linarith
-
 /-- Jaeger's theorem in the form of two circulations with values in `{1, -1, 0}` whose supports
 cover all edges. -/
 theorem core [Fintype V] [Fintype E] [DecidableEq V] (tail head : E → V)
@@ -1203,29 +1162,6 @@ theorem core [Fintype V] [Fintype E] [DecidableEq V] (tail head : E → V)
     have h2 := (hv1 e).2
     intro h0
     omega
-
-/-- Jaeger's 4-flow theorem for multigraphs: integer values with `0 < |f e| < 4`. -/
-theorem four_flow [Fintype V] [Fintype E] [DecidableEq V] (tail head : E → V)
-    (h4 : ∀ S : Finset E, S.card < 4 → ∀ u w : V,
-      Relation.ReflTransGen
-        (fun x y => ∃ e : E, e ∉ S ∧ ((tail e = x ∧ head e = y) ∨ (tail e = y ∧ head e = x)))
-        u w) :
-    ∃ f : E → ℤ, (∀ e, 0 < |f e| ∧ |f e| < 4) ∧
-      ∀ v : V, (∑ e ∈ Finset.univ.filter (fun e => head e = v), f e) =
-        ∑ e ∈ Finset.univ.filter (fun e => tail e = v), f e := by
-  obtain ⟨φ1, φ2, hn1, hn2, hv1, hv2, hne⟩ := core tail head h4
-  refine ⟨fun e => φ1 e + 2 * φ2 e, fun e => ?_, fun v => ?_⟩
-  · have hval : φ1 e + 2 * φ2 e = 1 ∨ φ1 e + 2 * φ2 e = -1 ∨ φ1 e + 2 * φ2 e = 2 ∨
-        φ1 e + 2 * φ2 e = -2 ∨ φ1 e + 2 * φ2 e = 3 ∨ φ1 e + 2 * φ2 e = -3 := by
-      have h1 := hv1 e
-      have h2 := hv2 e
-      have h3 := hne e
-      omega
-    show 0 < |φ1 e + 2 * φ2 e| ∧ |φ1 e + 2 * φ2 e| < 4
-    rcases hval with h | h | h | h | h | h <;> rw [h] <;> norm_num
-  · apply flow_of_net
-    rw [net_lin, hn1, hn2]
-    ring
 
 /-- First end of an edge of a simple graph, for an arbitrary fixed orientation of the edges. -/
 noncomputable def tl {V : Type} (G : SimpleGraph V) (e : G.edgeSet) : V :=

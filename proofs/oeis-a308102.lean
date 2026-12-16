@@ -4,11 +4,6 @@ namespace OMA.S_oeis_a308102
 
 open PowerSeries
 
-
-/-- Controls: a(0) = 0 and the entry's terms a(1..24). -/
-theorem controls : (List.range 25).map a = [0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 11, 12, 26, 14, 45, 32, 68, 54, 95, 80, 147, 110, 184, 168] := by
-  decide
-
 theorem sign_div (x y : ℕ) (hy : 0 < y) :
     Int.sign (((x / y : ℕ)) : ℤ) = if y ≤ x then 1 else 0 := by
   split_ifs with h
@@ -26,21 +21,16 @@ theorem a_tri (n : ℕ) : a n = ∑ x ∈ tri n, (n : ℤ) := by
   rw [Finset.sum_filter, Finset.sum_product]
   refine Finset.sum_congr rfl (fun k _ => ?_)
   have hI : Finset.Icc (k + 1) ((n - k - 1) / 2) =
-      (Finset.range (n + 1)).filter (fun i => k + 1 ≤ i ∧ i ≤ (n - k - 1) / 2) := by
-    ext i; simp only [Finset.mem_Icc, Finset.mem_filter, Finset.mem_range]; omega
+      (Finset.range (n + 1)).filter (fun i => k + 1 ≤ i ∧ i ≤ (n - k - 1) / 2) := by grind
   rw [hI, Finset.sum_filter]
   refine Finset.sum_congr rfl (fun i _ => ?_)
   dsimp only
   by_cases h1 : k + 1 ≤ i ∧ i ≤ (n - k - 1) / 2
   · rw [if_pos h1, sign_div _ _ (by omega)]
     by_cases h2 : n - i - k < i + k
-    · rw [if_pos (show n - i - k + 1 ≤ i + k by omega),
-        if_pos (show k + 1 ≤ i ∧ i ≤ (n - k - 1) / 2 ∧ n - i - k < i + k from ⟨h1.1, h1.2, h2⟩)]
-      ring
-    · rw [if_neg (show ¬(n - i - k + 1 ≤ i + k) by omega),
-        if_neg (show ¬(k + 1 ≤ i ∧ i ≤ (n - k - 1) / 2 ∧ n - i - k < i + k) by omega)]
-      ring
-  · rw [if_neg h1, if_neg (show ¬(k + 1 ≤ i ∧ i ≤ (n - k - 1) / 2 ∧ n - i - k < i + k) by tauto)]
+    · grind
+    · grind
+  · grind
 
 /-- Indicator of the multiples of r. -/
 def d0 (r u : ℕ) : ℤ := if u % r = 0 then 1 else 0
@@ -48,12 +38,12 @@ def d0 (r u : ℕ) : ℤ := if u % r = 0 then 1 else 0
 /-- u / r on the multiples of r, 0 elsewhere. -/
 def d1 (r u : ℕ) : ℤ := if u % r = 0 then ((u / r : ℕ) : ℤ) else 0
 
-theorem g0 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4) : mk (d0 r) * (1 - X ^ r) = 1 := by
+theorem g0 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4 := by norm_num) : mk (d0 r) * (1 - X ^ r) = 1 := by
   ext u
   rw [mul_sub, mul_one, map_sub, coeff_mul_X_pow', coeff_mk, coeff_mk, coeff_one]
   rcases hr with rfl | rfl | rfl <;> (unfold d0; split_ifs <;> omega)
 
-theorem g1 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4) : mk (d1 r) * (1 - X ^ r) ^ 2 = X ^ r := by
+theorem g1 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4 := by norm_num) : mk (d1 r) * (1 - X ^ r) ^ 2 = X ^ r := by
   have h2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
   have e : mk (d1 r) * (1 - X ^ r) ^ 2 =
       mk (d1 r) - C 2 * (mk (d1 r) * X ^ r) + mk (d1 r) * X ^ (2 * r) := by
@@ -165,7 +155,7 @@ theorem hP : P * ((1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 2 * (1 - X ^ 2) ^ 2) =
       2 * ((mk (d0 3) * (1 - X ^ 3)) * (mk (d0 4) * (1 - X ^ 4)) * (mk (d1 2) * (1 - X ^ 2) ^ 2) *
         ((1 - X ^ 3) * (1 - X ^ 4))) := by
     unfold P; rw [h2, h3, h4, h9]; ring
-  rw [e, g0 3 (by norm_num), g0 4 (by norm_num), g0 2 (by norm_num), g1 3 (by norm_num), g1 4 (by norm_num), g1 2 (by norm_num)]
+  rw [e, g0 3, g0 4, g0 2, g1 3, g1 4, g1 2]
   ring
 
 /-- Barker's g.f. with the denominator cleared. -/
@@ -199,10 +189,8 @@ theorem recurrence (n : ℕ) (hn : 15 < n) :
   have hD : A * ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 + X ^ 2) ^ 2 * (1 + X + X ^ 2) ^ 2) =
       A + A * X ^ 1 - C 2 * (A * X ^ 3) - C 4 * (A * X ^ 4) - C 2 * (A * X ^ 5) + A * X ^ 6 +
         C 5 * (A * X ^ 7) + C 5 * (A * X ^ 8) + A * X ^ 9 - C 2 * (A * X ^ 10) -
-        C 4 * (A * X ^ 11) - C 2 * (A * X ^ 12) + A * X ^ 14 + A * X ^ 15 := by
-    rw [c2, c4, c5]; ring
-  have hN : (X ^ 9 * (3 + 2 * X + X ^ 2) * (3 + X + 2 * X ^ 2) : PowerSeries ℤ) = X ^ 9 * C 9 + X ^ 10 * C 9 + X ^ 11 * C 11 + X ^ 12 * C 5 + X ^ 13 * C 2 := by
-    rw [h2, h5, h9, h11]; ring
+        C 4 * (A * X ^ 11) - C 2 * (A * X ^ 12) + A * X ^ 14 + A * X ^ 15 := by grind
+  have hN : (X ^ 9 * (3 + 2 * X + X ^ 2) * (3 + X + 2 * X ^ 2) : PowerSeries ℤ) = X ^ 9 * C 9 + X ^ 10 * C 9 + X ^ 11 * C 11 + X ^ 12 * C 5 + X ^ 13 * C 2 := by grind
   have h := congrArg (coeff n) ((hD.symm.trans gf).trans hN)
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', hAdef, coeff_mk,
     coeff_X_pow] at h

@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H2_R1_H2_R1_H2_R1_H2_R1_H2_R2
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 # The force383 reduction
@@ -148,7 +152,6 @@ theorem refined_charge_le (r g : ℕ) (hr : 1 < r) (growth : 2 * r ≤ g + 1) :
       have nz : (r : ℚ) ≠ 0 := by linarith
       have nz1 : (r : ℚ) - 1 ≠ 0 := by linarith
       field_simp
-
 
 theorem weighted_leaf_product (T E : Finset ℕ) (sub : E ⊆ T)
     (u w : ℕ → ℚ) (positive : ∀ r ∈ T, 0 < u r)
@@ -615,7 +618,6 @@ theorem dyadic_spacing (r0 r a b d : ℕ) (lt : r0 < r)
       _ = r + 1 := form.symm
   omega
 
-
 theorem odd_cost_product_dvd (E : Finset ℕ) (k D : ℕ)
     (budget : (∏ r ∈ E, (r + 1)) ∣ 2 ^ k * D) :
     (∏ r ∈ E, oddCost r) ∣ D := by
@@ -699,7 +701,6 @@ end
 section
 
 namespace FleetDivisorEnumeration
-
 
 theorem exists_two_pow_mul_odd (n : ℕ) :
     0 < n → ∃ a d : ℕ, 0 < d ∧ Odd d ∧ n = 2 ^ a * d := by
@@ -1472,7 +1473,6 @@ theorem qr (a b : ℕ) (hb : 0 < b) : a ≤ ceilDiv a b * b := by
   unfold ceilDiv
   omega
 
-
 def zB (composite : ℕ → Bool) (r : ℕ) : ℕ :=
   (r + 1) * (qW composite r + 1)
 
@@ -1485,11 +1485,6 @@ def qH (composite : ℕ → Bool) (r : ℕ) : ℕ :=
 def qi (composite : ℕ → Bool) (r C : ℕ) : Bool :=
   decide (1 < r ∧ 0 < qZ composite r ∧
     scale * zB composite r ≤ C * qZ composite r)
-
-
-
-
-
 
 def qG : List ℕ := [2, 3, 5, 7, 13, 17, 19, 31]
 
@@ -1529,9 +1524,6 @@ structure BoundsPacket where
   pure : ℕ
   combined : ℕ
   deriving Repr
-
-
-
 
 def no383Initial : State := ⟨[3, 3, 3, 3, 31, 47, 127], 27, 414⟩
 def with281Initial : State := ⟨[3, 3, 3, 31, 127, 281], 28, 681⟩
@@ -2018,7 +2010,7 @@ theorem parentFloor_first (composite : ℕ → Bool)
   dsimp [qW]
   omega
 
-theorem qb (composite : ℕ → Bool) (r : ℕ) (hr : 1 < r) :
+theorem qb (composite : ℕ → Bool) (r : ℕ) (hr : 1 < r := by omega) :
     qE composite r ≤ ((r : ℚ) + 1) / ((r : ℚ) - 1) := by
   exact FleetRefinedForest.refined_charge_le r (qW composite r) hr
     (zV composite r hr)
@@ -2043,9 +2035,8 @@ theorem zJ (composite : ℕ → Bool) (r : ℕ) (hr : 1 < r) :
     (le_div_iff₀ (by linarith)).mpr (by linarith)
   exact first.trans (zb composite r hr)
 
-theorem qL (composite : ℕ → Bool) (r : ℕ) (hr : 1 < r) :
+theorem qL (composite : ℕ → Bool) (r : ℕ) (hr : 1 < r := by have := large r (Finset.mem_filter.mp hr).1; omega) :
     0 ≤ qE composite r := zero_le_one.trans (zJ composite r hr)
-
 
 theorem zy (composite : ℕ → Bool) (r : ℕ) (hr : 1 < r) :
     1 ≤ charge composite r := zJ composite r hr
@@ -2131,7 +2122,7 @@ theorem refinedCharge_le_dyadic_price (composite : ℕ → Bool)
       apply (div_le_div_iff₀ (by linarith only [rr])
         (by linarith only [r0r])).mpr
       nlinarith only [gapQ]
-    exact (qb composite r (by omega)).trans
+    exact (qb composite r).trans
       (later_bound.trans ((zb composite r0 checks.1).trans priced))
   · simpa only [same] using priced
 
@@ -2152,12 +2143,10 @@ theorem zR (a : ℕ) (ha : a ∈ qG) : 2 ≤ a := by
   simp [qG] at ha
   omega
 
-
 theorem mersenne_one_lt (a : ℕ) (ha : 2 ≤ a) : 1 < 2 ^ a - 1 := by
   have bound := Nat.pow_le_pow_right (by decide : 0 < 2) ha
   norm_num at bound
   omega
-
 
 theorem xA (composite : ℕ → Bool) (N a : ℕ)
     (prices : zT composite N = true)
@@ -2168,12 +2157,10 @@ theorem xA (composite : ℕ → Bool) (N a : ℕ)
   have entry := zF _ _ prices ha
   simpa [large] using entry
 
-
 theorem roundedPureFinite_filter (composite : ℕ → Bool) (N : ℕ) :
     qQ composite N =
       (zg N).foldl (fun B a =>
         ceilDiv (B * qH composite (2 ^ a - 1)) scale) scale := rfl
-
 
 theorem pure_finite_list_bound (composite : ℕ → Bool) (N : ℕ) :
     ((zg N).map (fun a =>
@@ -2186,11 +2173,9 @@ theorem pure_finite_list_bound (composite : ℕ → Bool) (N : ℕ) :
   rw [← roundedPureFinite_filter] at rounded
   exact rounded
 
-
 theorem pure_tail_rounding :
     (2 : ℚ) ^ 61 / ((2 : ℚ) ^ 61 - 4) ≤ (qn : ℚ) / scale := by
   decide +kernel
-
 
 /-- Every finite collection of pure terminal costs is bounded by the computed
     rounded Mersenne factor. The finite scan only excludes composites with a
@@ -2264,7 +2249,7 @@ theorem zK (composite : ℕ → Bool)
           ∏ r ∈ F, (C (exponent r) : ℚ) / scale := by
         apply Finset.prod_le_prod
         · intro r hr
-          exact qL composite r (by have := large r (Finset.mem_filter.mp hr).1; omega)
+          exact qL composite r
         · intro r hr
           have hrE := (Finset.mem_filter.mp hr).1
           obtain ⟨listed, in_range⟩ := List.mem_filter.mp (selected hr)
@@ -2293,7 +2278,7 @@ theorem zK (composite : ℕ → Bool)
           ∏ r ∈ T, (((r : ℚ) + 1) / ((r : ℚ) - 1)) := by
         apply Finset.prod_le_prod
         · intro r hr
-          exact qL composite r (by have := large r (Finset.mem_filter.mp hr).1; omega)
+          exact qL composite r
         · intro r hr
           exact qb composite r (by have := large r (Finset.mem_filter.mp hr).1; omega)
       _ ≤ (2 : ℚ) ^ 61 / ((2 : ℚ) ^ 61 - 4) :=
@@ -2320,7 +2305,7 @@ theorem zK (composite : ℕ → Bool)
   have tail_nonnegative : 0 ≤ ∏ r ∈ T, qE composite r := by
     apply Finset.prod_nonneg
     intro r hr
-    exact qL composite r (by have := large r (Finset.mem_filter.mp hr).1; omega)
+    exact qL composite r
   have positive : 0 < scale := by norm_num [scale]
   calc
     (∏ r ∈ E, qE composite r) =
@@ -2331,7 +2316,6 @@ theorem zK (composite : ℕ → Bool)
     _ ≤ (qK composite N : ℚ) / scale :=
       FleetRoundedProduct.rounding_step scale (fun n => ceilDiv n scale) positive
         (fun n => qr n scale positive) (qQ composite N) qn
-
 
 end FleetCertificate
 
@@ -2415,10 +2399,8 @@ theorem zq (composite : ℕ → Bool) (s : State) (m : ℕ) (W : ℕ → ℕ)
     simpa only [Bool.and_eq_true, and_assoc] using entry
   exact ⟨of_decide_eq_true row.1, row.2.1, of_decide_eq_true row.2.2⟩
 
-
 def zG (ps : List ℕ) (W : ℕ → ℕ) : ℕ :=
   ps.foldl (fun B q => ceilDiv (B * (scale + W q)) scale) scale
-
 
 end FleetCertificate
 
@@ -2447,8 +2429,8 @@ theorem linearRounded_bound (ps : List ℕ) (W : ℕ → ℕ) :
   FleetRoundedProduct.rounded_product_bound scale (fun n => ceilDiv n scale)
     (fun q => scale + W q) qX (fun n => qr n scale qX) ps
 
-theorem zX (W r L : ℕ) (rlarge : 1 < r) (Le : L ≤ r)
-    (cert : scale ≤ W * (L - 1)) :
+theorem zX (W r L : ℕ) (Le : L ≤ r)
+    (cert : scale ≤ W * (L - 1)) (rlarge : 1 < r := by omega) :
     (1 : ℚ) / ((r : ℚ) - 1) ≤ (W : ℚ) / scale := by
   have rgt : (1 : ℚ) < r := by exact_mod_cast rlarge
   have den : (0 : ℚ) < (r : ℚ) - 1 := sub_pos.mpr rgt
@@ -2551,10 +2533,10 @@ theorem zm (composite : ℕ → Bool)
         have h : 2 * u * m - 1 ≤ r := by rw [mul_assoc]; omega
         exact max_le lower h
       have hqpay := zX (W q) r (qh s.lower m q)
-        (by omega) (threshold q qm) rowq.2.2
+        (threshold q qm) rowq.2.2
       have htpay := zX (W t) r (qh s.lower m t)
-        (by omega) (threshold t tm) rowt.2.2
-      exact (qb composite r (by omega)).trans
+        (threshold t tm) rowt.2.2
+      exact (qb composite r).trans
         (linear_two_factors_pay W q t rest r (by omega) hqpay htpay)
 
 theorem Witness.nonpure_linear_bound {s : State} (w : Witness s)
@@ -2633,7 +2615,6 @@ theorem Witness.false_of_nonpure_cap {s : State} (w : Witness s)
     change (combined : ℚ) / scale < (s.needNum : ℚ) / s.needDen
     exact (div_lt_div_iff₀ hs hd).mpr (by simpa only [mul_comm] using crossed)
   exact (not_lt_of_ge bounded) ((w.need_lt_refined_terminals composite sound).trans' final)
-
 
 end FleetCertificate
 
@@ -2715,7 +2696,6 @@ theorem checkPlan_sound {α : Type*} (Bad : α → Prop) (firstLeaf secondLeaf :
                 exact closed u (List.mem_append.mpr (Or.inl hu)) next
               · exact closed t (List.mem_append.mpr (Or.inr ht))
             · simp [qd, child, arity] at accepted
-
 
 end FleetCertificate
 
@@ -2979,8 +2959,6 @@ theorem eagerChildrenWith_eq (next : State → Option (List State)) (s : State) 
   | none => simp only [zH, h]
   | some cs => simp only [zH, h, forceChildStates_eq]
 
-
-
 end FleetCertificate
 
 end
@@ -3091,8 +3069,6 @@ theorem rawChoicesBounded_eq (s : State) : zt s = zC s := by
       (bounded_flatMap_filter keep generate
         (fun d missed => choiceRange_fails_first d s.lower U missed) ds.eraseDups)
 
-
-
 end FleetCertificate
 
 end
@@ -3185,8 +3161,6 @@ theorem roundedPure_eq_concretePureTable (N : ℕ) :
   by_cases h7 : N ≤ 2147483647
   · simpa only [qI, qR, if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6, if_pos h7] using pureEntry7
   simpa only [qI, qR, if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6, if_neg h7] using pureEntry8
-
-
 
 end FleetCertificate.ShortPureTable
 
@@ -3425,8 +3399,6 @@ theorem rawChoicesTruncated_eq (s : State) : zQ s = zC s := by
   simp only [zQ, zA, truncatedDivisors_eq,
     zt, fit]
 
-
-
 end FleetCertificate
 
 end
@@ -3492,8 +3464,6 @@ theorem choiceActiveAt_eq (composite : ℕ → Bool) (s : State) (c : Choice) :
     simp [zc, qq, hc, choice_abundance_lower_iff, and_assoc,
       and_comm]
 
-
-
 end FleetCertificate
 
 end
@@ -3526,12 +3496,6 @@ end FleetCertificate
 end
 
 section
-
-namespace FleetCertificate
-
-
-
-end FleetCertificate
 
 end
 
@@ -3579,7 +3543,6 @@ theorem coarseSum_price (composite : ℕ → Bool) (r W : ℕ) (large : 1 < r)
   apply (qb composite r large).trans
   rw [generic, Nat.cast_add, add_div, div_self hs.ne']
   simpa only [add_comm] using add_le_add_left excess 1
-
 
 /-- Multiplying out shows that the omitted terms in
     product(1+x_i) * (1-sum x_i) ≤ 1 all have the favorable sign. -/
@@ -3749,7 +3712,6 @@ theorem Witness.false_of_checked_sum {s : State} (w : Witness s)
   have last : (P : ℚ) / D < s.need := (div_lt_div_iff₀ dpos hd).mpr crossedQ
   exact (not_lt_of_ge bound) ((w.need_lt_refined_terminals composite sound).trans' last)
 
-
 end FleetCertificate
 
 end
@@ -3840,8 +3802,6 @@ section
 namespace FleetCertificate.SharedPrice
 open W20ShortFactorDispatch
 private def hotTable : PriceTree := (.node 786431 [⟨786432,1688847712780287,1208925819614630606363762⟩] (.node 16381 [⟨16382,33548287,1208925857365996855101857⟩,⟨33554168,2251387496824831,1208925819614630248644645⟩] (.node 3371 [⟨4464,3619583688703,1208925819614977087017942⟩] (.node 761 [⟨864,3191865343,1208925820031256525397566⟩] (.node 281 [⟨3348,77240691851263,1208925819614646782543632⟩] (.node 127 [⟨648,4261412863,1208925819929841747132756⟩] (.node 3 [⟨6144,786431,1208927613050741335958803⟩,⟨786432,51539607551,1208925819639202386959194⟩] .nil .nil) .nil) (.node 751 [⟨6092,6152191,1208926065243761288057257⟩] .nil .nil)) (.node 1523 [⟨6144,24952831,1208925872100443000386561⟩] (.node 1123 [⟨190392,588775423,1208925821961244631965566⟩,⟨773850368,1234751557992447,1208925819614631132874703⟩] (.node 991 [⟨8192,2029567,1208926613824112062435363⟩] .nil .nil) .nil) (.node 2251 [⟨73092,1237500337061887,1208925819614631128525151⟩] .nil .nil))) (.node 6737 [⟨126944,1808449667071,1208925819615464783958695⟩] (.node 6007 [⟨6008,49209343,1208925845474626852225283⟩] (.node 4603 [⟨4604,1265263005663231,1208925819614631085654041⟩] (.node 3967 [⟨131072,2031103,1208926563622914584337210⟩,⟨2096894,519962623,1208925822520909757964286⟩] .nil .nil) .nil) (.node 6143 [⟨26948,1572607,1208926844601440553376134⟩,⟨1724928,25161727,1208925874524592865802789⟩,⟨100650624,1688574982356991,1208925819614630606594997⟩] .nil .nil)) (.node 7933 [⟨72032,1015423,1208927307819689104953424⟩,⟨1048448,2180606435786751,1208925819614630283503986⟩] (.node 7927 [⟨7928,16624123903,1208925819689489207549509⟩] .nil .nil) (.node 8191 [⟨17828,262111,1208935044183089856322099⟩,⟨278744,1048447,1208928125743546857885233⟩,⟨1048574,1125762467889151,1208925819614631322452001⟩] .nil .nil)))) (.node 131071 [⟨131072,4194271,1208926179905455540239796⟩,⟨4523384,67108351,1208925842132799530998034⟩,⟨73110144,68718952447,1208925819633574750374500⟩] (.node 48767 [⟨48768,3121087,1208926239234355534195291⟩,⟨3145328,3272697970687,1208925819615012253395747⟩] (.node 26951 [⟨26952,1808650993663,1208925819615520392026968⟩] (.node 26947 [⟨26948,13796863,1208925919755474411542971⟩,⟨16121888,56511954943,1208925819643152362312318⟩] (.node 24571 [⟨24572,786271,1208927576807453478986889⟩,⟨786432,206116487167,1208925819621080955540668⟩] .nil .nil) .nil) (.node 36857 [⟨761568,37741567,1208925856222264288549407⟩] .nil .nil)) (.node 72031 [⟨194912,1237483157192703,1208925819614631128552275⟩] (.node 63487 [⟨63488,2181396709769215,1208925819614630283102292⟩] (.node 63463 [⟨63464,2180572076048383,1208925819614630283521457⟩] .nil .nil) .nil) (.node 126943 [⟨126944,16248703,1208925904644770982219545⟩,⟨16777184,259979263,1208925824523052833948050⟩] .nil .nil))) (.node 524287 [⟨524288,1048573,1208927356848188717715658⟩,⟨1140852,16777183,1208925915691612113091396⟩,⟨18253688,281474439839743,1208925819614634901340161⟩] (.node 262111 [⟨524288,549686607871,1208925819616928443007671⟩] (.node 195071 [⟨195072,12484543,1208925927207748333149727⟩,⟨12581358,818187075583,1208925819616173903327480⟩] (.node 143743 [⟨1179422,19292858875903,1208925819614693925262586⟩] .nil .nil) .nil) (.node 524221 [⟨524222,274842779647,1208925819619760884762484⟩] .nil .nil)) (.node 780287 [⟨780288,199753471,1208925826531302523121238⟩] (.node 589711 [⟨1521984,301932031,1208925823747756165900757⟩] .nil .nil) (.node 786271 [⟨786272,1610283007,1208925820472633328167120⟩] .nil .nil))))) (.node 16248703 [⟨16248704,2079833983,1208925820260474430497769⟩] (.node 2096893 [⟨2096894,2251521714552831,1208925819614630248580625⟩] (.node 1149943 [⟨1149944,9199543,1208925994829979679032576⟩,⟨9361932,37681332223,1208925819647995374312918⟩] (.node 1048573 [⟨1048574,2147477503,1208925820208855825927951⟩,⟨2147483648,8796067856383,1208925819614770328629803⟩] (.node 1048447 [⟨1048448,2096893,1208926588324024005997287⟩,⟨2281712,8588877823,1208925819766211271957160⟩] (.node 1015423 [⟨1015424,8123383,1208925976267775108622012⟩,⟨9199544,2180604288303103,1208925819614630283505078⟩] .nil .nil) .nil) (.node 1140967 [⟨1140968,584175103,1208925822373906462391723⟩] .nil .nil)) (.node 1724927 [⟨1724928,28261203967,1208925819671665000027727⟩] (.node 1572607 [⟨1572608,12882796543,1208925819739749608571683⟩] (.node 1179421 [⟨3022854,37741471,1208925855205476034847368⟩] .nil .nil) .nil) (.node 2031103 [⟨2031104,16248823,1208925898975508393239712⟩,⟨16777184,2180880239951871,1208925819614630283364779⟩] .nil .nil))) (.node 6291437 [⟨6291438,402651967,1208925823617840946310187⟩] (.node 3145721 [⟨3145722,201326143,1208925825859634586889603⟩] (.node 3121087 [⟨3121088,1675620824121343,1208925819614630617664872⟩] (.node 2358841 [⟨24373248,77294501887,1208925819631833741255062⟩] .nil .nil) .nil) (.node 4194271 [⟨4194272,33554167,1208925867653405068991702⟩,⟨35717622,137437872127,1208925819626357391011315⟩] .nil .nil)) (.node 8123383 [⟨8123384,2180604019867647,1208925819614630283505214⟩] (.node 6899663 [⟨6899664,1852114183651327,1208925819614630480161132⟩] .nil .nil) (.node 9199543 [⟨9199544,1234741760098303,1208925819614631132890242⟩] .nil .nil)))) (.node 66572383 [⟨66572384,2233798498451455,1208925819614630257100869⟩] (.node 33292033 [⟨33292034,279273814360063,1208925819614634946464966⟩] (.node 18870727 [⟨18870728,1266393051824127,1208925819614631083948837⟩] (.node 16777183 [⟨16777184,2251795384500223,1208925819614630248450113⟩] (.node 16248823 [⟨16248824,2180880105734143,1208925819614630283364847⟩] .nil .nil) .nil) (.node 25161727 [⟨25161728,1688574915248127,1208925819614630606595054⟩] .nil .nil)) (.node 33554167 [⟨33554168,1073733343,1208925820787450841299524⟩,⟨1168231424,2251782029836287,1208925819614630248456481⟩] (.node 33548287 [⟨33548288,2251387429715967,1208925819614630248644677⟩] .nil .nil) (.node 49938431 [⟨49938432,1675655687176191,1208925819614630617634851⟩] .nil .nil))) (.node 1073733343 [⟨1073733344,35184094183423,1208925819614665825383256⟩] (.node 536866807 [⟨536866808,70368206127103,1208925819614648263595671⟩] (.node 100646911 [⟨100646912,12882804607,1208925819716289463585564⟩] (.node 67108351 [⟨67108352,536866807,1208925822039662901214212⟩,⟨579875904,2199006445567,1208925819615224748057294⟩] .nil .nil) .nil) (.node 588775423 [⟨588775424,1234751555895295,1208925819614631132874707⟩] .nil .nil)) (.node 2147483647 [⟨2147483648,2251799812636671,1208925819614630248448001⟩] (.node 2147477503 [⟨2147477504,70368542818303,1208925819614652081263969⟩] .nil .nil) (.node 4261412863 [⟨4261412864,2234207627116543,1208925819614630256902661⟩] .nil .nil))))))
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem hotTable_valid : zN qF hotTable = true := by decide +kernel
 def hotLeaf : State → Bool := cachedLeaf qF hotTable
 theorem hotLeaf_eq (s : State) : hotLeaf s = qj qF s :=
@@ -3864,7 +3824,6 @@ theorem hotPureLeaf_sound (small : qe qF = true) (s : State)
     (accepted : zu s = true) : ¬ qT s :=
   leafOKLinearDirect_sound qF (@W20ShortFactorDispatch.isComposite_sound) small s
     ((hotPureLeaf_eq s).symm.trans accepted)
-
 
 def za (s : State) : Bool :=
   let m := qO s.tokens
@@ -3896,15 +3855,11 @@ namespace FleetFiniteExclusions
 def forbiddenFactors : Finset ℕ :=
   {5, 7, 11, 13, 17, 19, 23, 29, 41, 43, 53, 59, 67, 71, 83, 139, 157, 199}
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 theorem forbiddenFactors_spec :
     ∀ q ∈ forbiddenFactors,
       Nat.Prime q ∧ q ≤ 199 ∧ q ≠ 127 ∧ ¬ q ∣ 2 ∧ ¬ q ∣ 1062153 := by
   decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 theorem bounded_candidate_table :
     ∀ r : Fin 414, Nat.Prime r.val → 199 ≤ r.val →
       r.val = 281 ∨ r.val = 383 ∨ ∃ q ∈ forbiddenFactors, q ∣ r.val + 1 := by
@@ -4050,10 +4005,10 @@ theorem gap_no281_no383 (p : ℕ) (R : Finset ℕ)
   · exact no281 (a ▸ member)
   · exact no383 (b ▸ member)
 
-theorem balance_after127 (p : ℕ) (R : Finset ℕ) (large : 27 ≤ p)
+theorem balance_after127 (p : ℕ) (R : Finset ℕ)
     (member : 127 ∈ R)
     (balance : (2 ^ p + 1) * (∏ r ∈ R, (r + 1)) =
-      2 ^ (p - 20) * 1062153 * (∏ r ∈ R, r)) :
+      2 ^ (p - 20) * 1062153 * (∏ r ∈ R, r)) (large : 27 ≤ p := by omega) :
     (2 ^ p + 1) * (∏ r ∈ R.erase 127, (r + 1)) =
       2 ^ (p - 27) * 134893431 * (∏ r ∈ R.erase 127, r) := by
   have reduced := FleetResidualStep.erase_balance p 20 7 1 1062153 127 R
@@ -4067,7 +4022,7 @@ theorem zi (p : ℕ) (R : Finset ℕ) (large : 28 ≤ p)
       2 ^ (p - 20) * 1062153 * (∏ r ∈ R, r)) :
     (2 ^ p + 1) * (∏ r ∈ (R.erase 127).erase 281, (r + 1)) =
       2 ^ (p - 28) * 268830171 * (∏ r ∈ (R.erase 127).erase 281, r) := by
-  have first := balance_after127 p R (by omega) member127 balance
+  have first := balance_after127 p R member127 balance
   have member : 281 ∈ R.erase 127 := by simp [member281]
   have reduced := FleetResidualStep.erase_balance p 27 1 141 956691 281 (R.erase 127)
     (by decide) (by omega) member (by norm_num) (by simpa using first)
@@ -4100,7 +4055,7 @@ def no281_witness (p : ℕ) (R : Finset ℕ) (z : ℕ)
     FleetCertificate.Witness ze := by
   have cutoff : 1000 ≤ FleetCertificate.huge := by norm_num [FleetCertificate.huge]
   have zne : z ≠ 127 := by omega
-  have reduced := balance_after127 p R (by omega) member127 balance
+  have reduced := balance_after127 p R member127 balance
   refine {
     p := p
     support := R.erase 127
@@ -4282,13 +4237,6 @@ private theorem split (s : State) {xs : List State} (h : Every xs)
   obtain ⟨t, ht, next⟩ := B_sound s xs v bad
   exact h t ht next
 
-
-
-
-
-
-
-
 /-- Zero occupies one bit. All other opcodes occupy a tag bit and five data bits.
     The explicit count preserves trailing zero opcodes. -/
 private def zw : ℕ → ℕ → List ℕ
@@ -4301,7 +4249,6 @@ private def zw : ℕ → ℕ → List ℕ
     ordered list of qS against the actual state transition. -/
 private def child (s : State) (r a : ℕ) : State :=
   ⟨r :: removeCost ((r+1) / 2^a) s.tokens, s.exponent+a, r+1⟩
-
 
 /-- The low six bits record the dyadic exponent. The remaining bits record the
     zZ prime. A split accepts this proposed vector only when the actual
@@ -4345,42 +4292,20 @@ private def a93 := child a92 131071 17
 private def ca93 := qC a93 [129892299,75431882,112116545,292004034,67100615,268433349]
 private def a118 := child a93 1048447 7
 private def ca118 := qC a118 [1793865669,292004034,3149397965,1170259650,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha118 : Safe a118 := qB a118 (join (qA ca118 0 4 13 3767591834) (qA ca118 4 1 88 3413279143621436140432852465988113319064551359423578211551823431050518000487744258517))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha93 : Safe a93 := qB a93 (join (qA ca93 0 4 24 518114446847085446537) (join (qD ha118) (qA ca93 5 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha92 : Safe a92 := qB a92 (join (qD ha93) (qA ca92 1 6 85 182830004686778984194826532138779053924988548288072659458604049))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha90 : Safe a90 := qB a90 (join (qA ca90 0 1 1 0) (join (qD ha92) (qA ca90 2 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha89 : Safe a89 := qB a89 (join (qD ha90) (qA ca89 1 2 21 158949380826761))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha84 : Safe a84 := qB a84 (join (qA ca84 0 1 4 905) (join (qD ha89) (qA ca84 2 2 22 80938642)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha67 : Safe a67 := qB a67 (join (qA ca67 0 2 16 19886913193739) (join (qD ha84) (qA ca67 3 3 84 35705947695960016570543257753926887873730461280596615879689622)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha64 : Safe a64 := qB a64 (join (qA ca64 0 2 2 6) (join (qD ha67) (qA ca64 3 4 8 794)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha63 : Safe a63 := qB a63 (join (qD ha64) (join (qA ca63 1 5 29 13889125569121261612) (qA ca63 6 3 88 2603439795342895460545828959995238402752666187045407532044420079773325)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1 : Safe a1 := qB a1 (join (qA ca1 0 2 61 16342197813914268958015970037434069157519) (join (qD ha63) (qA ca1 3 7 35 226319399222812544523)))
 private def a614 := child a0 563 2
 private def ca614 := qC a614 [63429,253895,48705,97474,47555,95172,73671,285636,55237,214210,144066]
 private def a615 := child a614 991 5
 private def ca615 := qC a615 [393163,97474,73671,442312,438849,144066]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha615 : Safe a615 := qB a615 (join (qA ca615 0 2 15 103554590) (qA ca615 2 4 90 14931400308244209059787099322443900315374586782666725208316078672964841159120647361040659))
 private def a722 := child a614 761 1
 private def ca722 := qC a722 [63429,253895,393163,95172,73671,285636,144066]
@@ -4406,48 +4331,22 @@ private def a897 := child a896 524287 19
 private def ca897 := qC a897 [50331602,37404616,97406918,50321349,301928390,268433349,67108673,201326145]
 private def a909 := child a897 786271 5
 private def ca909 := qC a909 [97406918,268433349,67108673,1073739717,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha909 : Safe a909 := qB a909 (join (qA ca909 0 4 95 850689175831817210221430433407467875921940777827675561371529284572151751318113399501) (qA ca909 4 1 2 7))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha897 : Safe a897 := qB a897 (join (qA ca897 0 3 11 37864587) (join (qD ha909) (qA ca897 4 4 18 1476578108)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha896 : Safe a896 := qB a896 (join (qD ha897) (qA ca896 1 7 77 132363113667955298266220247942448908736634991080376731847177022478))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha818 : Safe a818 := qB a818 (join (qA ca818 0 5 77 878517726155457454319742621629778066378562452216530323) (join (qD ha896) (join (qA ca818 6 3 21 49592858336970394) (qA ca818 9 1 89 52135451912211699974612181867501688655937109956230315508085245485084484377031377))))
 private def a1243 := child a817 144061 1
 private def ca1243 := qC a1243 [33554387,50331602,18702279,37404616,97406918,16775109,67100615,12581315,50321349]
 private def a1287 := child a1243 262111 5
 private def ca1287 := qC a1287 [33554387,50331602,18702279,37404616,97406918,50321349,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1287 : Safe a1287 := qB a1287 (join (qA ca1287 0 6 34 13634273068932775310186533333) (qA ca1287 6 1 69 120953533539777175876968240549648169360247477548243))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1243 : Safe a1243 := qB a1243 (join (qA ca1243 0 5 43 203729023276829037030068131345) (join (qD ha1287) (qA ca1243 6 3 13 2809080128918)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha817 : Safe a817 := qB a817 (join (qD ha818) (join (qA ca817 1 7 31 388075003854096) (qD ha1243)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha795 : Safe a795 := qB a795 (join (qA ca795 0 4 21 2764180571155) (join (qD ha817) (qA ca795 5 2 2 3)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha776 : Safe a776 := qB a776 (join (qA ca776 0 4 18 7088425750) (join (qD ha795) (qA ca776 5 3 75 490523440984751490774223558773502533332826560397202606700733835)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha775 : Safe a775 := qB a775 (join (qD ha776) (qA ca775 1 5 8 88))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha754 : Safe a754 := qB a754 (join (qA ca754 0 2 20 209655961105) (join (qD ha775) (qA ca754 3 3 3 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha744 : Safe a744 := qB a744 (join (qA ca744 0 1 9 11279) (join (qD ha754) (qA ca744 2 4 16 27313818)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha723 : Safe a723 := qB a723 (join (qA ca723 0 3 20 2018465400027394755) (join (qD ha744) (qA ca723 4 4 12 105064)))
 private def a1529 := child a722 1151 7
 private def ca1529 := qC a1529 [524237,253895,144066,576452,294594]
@@ -4457,20 +4356,10 @@ private def a1543 := child a1541 3967 7
 private def ca1543 := qC a1543 [524237,294594,507713]
 private def a1545 := child a1543 4603 2
 private def ca1545 := qC a1545 [524237,4609989,507713]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1545 : Safe a1545 := qB a1545 (join (qA ca1545 0 2 88 39716710934767015082455293793215819666214784255420147371703003819021011167041614358413) (qA ca1545 2 1 31 17684856486591111346712552843))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1543 : Safe a1543 := qB a1543 (join (qA ca1543 0 1 1 0) (join (qD ha1545) (qA ca1543 2 1 8 180935)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1541 : Safe a1541 := qB a1541 (join (qA ca1541 0 1 1 0) (join (qD ha1543) (qA ca1541 2 1 2 199)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1529 : Safe a1529 := qB a1529 (join (qA ca1529 0 2 11 26351130) (join (qD ha1541) (qA ca1529 3 2 2 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha722 : Safe a722 := qB a722 (join (qD ha723) (join (qA ca722 1 3 9 9268) (join (qD ha1529) (qA ca722 5 2 6 794))))
 private def a1687 := child a614 743 3
 private def ca1687 := qC a1687 [393163,48705,97474,73671,144066,190146,285249]
@@ -4490,36 +4379,18 @@ private def a1736 := child a1734 24571 2
 private def ca1736 := qC a1736 [8388561,33554387,16775109,67100615,24344517,9222595,50321349]
 private def a1737 := child a1736 131071 17
 private def ca1737 := qC a1737 [33554387,16775109,67100615,24344517,50321349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1737 : Safe a1737 := qB a1737 (join (qA ca1737 0 1 95 26593795645679752126456872925292974752577373002883160851075959753124837368949449421) (qA ca1737 1 4 66 34973874053201546399800099910285295472555056564488273904329))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1736 : Safe a1736 := qB a1736 (join (qD ha1737) (qA ca1736 1 6 68 46540598163946999485830840646210891761534482169978500982906751770))
 private def a1967 := child a1734 23773 1
 private def ca1967 := qC a1967 [8388561,33554387,16775109,67100615,9222595]
 private def a1968 := child a1967 131071 17
 private def ca1968 := qC a1968 [33554387,100646856,67100615,194748359,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1968 : Safe a1968 := qB a1968 (qA ca1968 0 5 96 5659676540285335121682095338919275107899135570548843741365780348455338575)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1967 : Safe a1967 := qB a1967 (join (qD ha1968) (qA ca1967 1 4 53 1630780871906046518588049499797817048518365718))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1734 : Safe a1734 := qB a1734 (join (qA ca1734 0 1 1 0) (join (qD ha1736) (join (qD ha1967) (qA ca1734 3 1 1 0))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1711 : Safe a1711 := qB a1711 (join (qA ca1711 0 2 22 162149533644851990) (join (qD ha1734) (qA ca1711 3 1 1 3)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1710 : Safe a1710 := qB a1710 (join (qD ha1711) (qA ca1710 1 3 5 786))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1709 : Safe a1709 := qB a1709 (join (qD ha1710) (qA ca1709 1 3 3 3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1708 : Safe a1708 := qB a1708 (join (qD ha1709) (qA ca1708 1 3 3 3))
 private def a2131 := child a1689 2251 2
 private def ca2131 := qC a2131 [524237,760772,4564933,2337732,4609989,1728706]
@@ -4529,22 +4400,12 @@ private def a2133 := child a2132 131071 17
 private def ca2133 := qC a2133 [33554387,50331602,12173256,18702279,37404616,16775109,67100615,12581315]
 private def a2136 := child a2133 190207 8
 private def ca2136 := qC a2136 [33554387,50331602,18702279,37404616,16775109,67100615,12581315,73039425]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2136 : Safe a2136 := qB a2136 (join (qA ca2136 0 7 96 2497534954350509742118154920729675636857014230805824310978483910619383750673) (qA ca2136 7 1 1 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2133 : Safe a2133 := qB a2133 (join (qA ca2133 0 2 2 0) (join (qD ha2136) (qA ca2133 3 5 21 56574348604)))
 private def a2286 := child a2132 72031 5
 private def ca2286 := qC a2286 [8388561,33554387,50331602,12173256,18702279,37404616,16775109,67100615,12581315,9219905]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2286 : Safe a2286 := qB a2286 (join (qA ca2286 0 3 72 1278505438930912579590498341293057932257667621283348795149) (join (qA ca2286 3 3 63 1836494480696129808593849430510171366045817283113761174754385) (qA ca2286 6 4 64 247902715180957587358286674190693484316383187418016683087)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2132 : Safe a2132 := qB a2132 (join (qD ha2133) (join (qA ca2132 1 5 31 766334390093277443422242) (join (qD ha2286) (qA ca2132 7 2 6 13))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2131 : Safe a2131 := qB a2131 (join (qD ha2132) (qA ca2131 1 5 72 85862262771059739894325130080419855783204044084555728015))
 private def a2565 := child a1689 2971 2
 private def ca2565 := qC a2565 [524237,393163,576452,2337732,1521091]
@@ -4554,22 +4415,12 @@ private def a2567 := child a2566 9007 4
 private def ca2567 := qC a2567 [8388561,33554387,18702279,37404616,6084549,24338375,9126852,16775109,12581315]
 private def a2568 := child a2567 131071 17
 private def ca2568 := qC a2568 [33554387,50331602,18702279,37404616,24338375,9126852,73015239,16775109,67100615,12581315]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2568 : Safe a2568 := qB a2568 (join (qA ca2568 0 7 92 12093394489659303268178190612444110167933372903901227997417430713937935) (qA ca2568 7 3 88 243812880461903336770666233890743341837734384585378271721332368769875))
 private def a2752 := child a2567 95071 5
 private def ca2752 := qC a2752 [8388561,33554387,50331602,18702279,37404616,16775109,67100615,12581315,48676291,73014466]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2752 : Safe a2752 := qB a2752 (join (qA ca2752 0 3 87 497075596595853431026295076792901260030052638431674616964511478770402125) (join (qA ca2752 3 2 20 54540763435459275) (join (qA ca2752 5 2 84 249236328495059500940119710273281329640802614323910265549552376635225299) (qA ca2752 7 3 19 3439302741373643))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2567 : Safe a2567 := qB a2567 (join (qD ha2568) (join (qA ca2567 1 3 3 0) (join (qD ha2752) (qA ca2567 5 4 16 6992184082))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2566 : Safe a2566 := qB a2566 (join (qD ha2567) (qA ca2566 1 4 45 295383153902635843982292418056831770))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha2565 : Safe a2565 := qB a2565 (join (qD ha2566) (qA ca2565 1 4 56 119783116120248662682025419031357131212173))
 private def a3081 := child a1689 4457 1
 private def ca3081 := qC a3081 [524237,576452,1140930]
@@ -4577,17 +4428,9 @@ private def a3082 := child a3081 8191 13
 private def ca3082 := qC a3082 [576452,1140930,1048385]
 private def a3083 := child a3082 9007 4
 private def ca3083 := qC a3083 [1140930,1048385,1152833]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3083 : Safe a3083 := qB a3083 (join (qA ca3083 0 1 66 2421379199834649811797821206973210618378096354492983404425) (qA ca3083 1 2 35 44703974235847947112611915147))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3082 : Safe a3082 := qB a3082 (join (qD ha3083) (qA ca3082 1 2 2 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3081 : Safe a3081 := qB a3081 (join (qD ha3082) (qA ca3081 1 2 2 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1689 : Safe a1689 := qB a1689 (join (qA ca1689 0 1 18 217868289783157579) (join (qD ha1708) (join (qD ha2131) (join (qA ca1689 3 1 1 3) (join (qD ha2565) (join (qA ca1689 5 1 1 0) (qD ha3081)))))))
 private def a3189 := child a1687 1523 2
 private def ca3189 := qC a3189 [524237,393163,144066,576452,190146,285249,389826,584769]
@@ -4605,50 +4448,24 @@ private def a3285 := child a3284 131071 17
 private def ca3285 := qC a3285 [33554387,24338375,12474309,100646856,16775109,67100615]
 private def a3299 := child a3285 194911 5
 private def ca3299 := qC a3299 [33554387,24338375,100646856,67100615,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3299 : Safe a3299 := qB a3299 (qA ca3299 0 5 96 12866623362232035575792281581857661541735505119297741672955976540210959189901)
 private def a3397 := child a3285 262111 5
 private def ca3397 := qC a3397 [33554387,24338375,100646856,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3397 : Safe a3397 := qB a3397 (join (qA ca3397 0 3 61 426153364329243249202954863759784594046571403072323) (qA ca3397 3 1 36 62906977430135201662780363))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3285 : Safe a3285 := qB a3285 (join (qA ca3285 0 2 13 12797590) (join (qD ha3299) (join (qA ca3285 3 1 1 0) (join (qD ha3397) (qA ca3285 5 1 1 0)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3284 : Safe a3284 := qB a3284 (join (qD ha3285) (qA ca3284 1 6 95 2916442503719936800226189681311158718773577830597216856679362488655034202868548707990))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3283 : Safe a3283 := qB a3283 (join (qD ha3284) (qA ca3283 1 3 25 216671424815172886))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3231 : Safe a3231 := qB a3231 (join (qA ca3231 0 1 51 30488115297894475791656463895823) (join (qD ha3283) (qA ca3231 2 2 2 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3195 : Safe a3195 := qB a3195 (join (qA ca3195 0 2 35 704865371331105796550656207) (join (qD ha3231) (qA ca3195 3 2 2 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3192 : Safe a3192 := qB a3192 (join (qA ca3192 0 2 2 0) (join (qD ha3195) (qA ca3192 3 4 10 106456454)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3189 : Safe a3189 := qB a3189 (join (qA ca3189 0 2 2 0) (join (qD ha3192) (qA ca3189 3 5 15 26356766)))
 private def a3645 := child a1687 1151 7
 private def ca3645 := qC a3645 [524237,144066,576452,190146,294594]
 private def a3647 := child a3645 2251 2
 private def ca3647 := qC a3647 [524237,190146,760772,294594]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3647 : Safe a3647 := qB a3647 (join (qA ca3647 0 3 92 109520879427227740741980737176311412748355578832995765222895069027609028931818115745430) (qA ca3647 3 1 13 1213772361))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3645 : Safe a3645 := qB a3645 (join (qA ca3645 0 1 1 0) (join (qD ha3647) (qA ca3645 2 3 19 6908746765846)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha1687 : Safe a1687 := qB a1687 (join (qA ca1687 0 1 1 0) (join (qD ha1689) (join (qD ha3189) (join (qD ha3645) (qA ca1687 4 3 11 1181965)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha614 : Safe a614 := qB a614 (join (qD ha615) (join (qA ca614 1 1 1 0) (join (qD ha722) (join (qA ca614 3 1 4 11) (join (qD ha1687) (qA ca614 5 6 23 914254926712004809))))))
 private def a3806 := child a0 743 3
 private def ca3806 := qC a3806 [48068,48705,97474,73671,55237,190146]
@@ -4660,25 +4477,13 @@ private def a3915 := child a3912 1523 2
 private def ca3915 := qC a3915 [524237,190146,760772,384451,294594,389826]
 private def a3917 := child a3915 2971 2
 private def ca3917 := qC a3917 [524237,384451,294594,389826,1521091]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3917 : Safe a3917 := qB a3917 (join (qA ca3917 0 2 91 169655525106849713796310395147722606992817117631709712429935768283899306390) (qA ca3917 2 3 19 226319696312582861))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3915 : Safe a3915 := qB a3915 (join (qA ca3915 0 1 1 0) (join (qD ha3917) (qA ca3915 2 4 33 1911086860266401278686758534)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3912 : Safe a3912 := qB a3912 (join (qA ca3912 0 2 2 0) (join (qD ha3915) (qA ca3912 3 5 16 103155139343)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3807 : Safe a3807 := qB a3807 (join (qA ca3807 0 2 91 10589237641981547438197342904826430839702461052894972050441905425194) (join (qA ca3807 2 1 13 200977) (join (qD ha3912) (qA ca3807 4 4 4 195))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha3806 : Safe a3806 := qB a3806 (join (qD ha3807) (qA ca3806 1 5 12 13680843))
 private def a4097 := child a0 557 1
 private def ca4097 := qC a4097 [48068,48705,97474,36034,73671]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4097 : Safe a4097 := qB a4097 (join (qA ca4097 0 3 31 2122717875463248381306767) (qA ca4097 3 2 80 994829654669135762976727850886032426554428703899122830898455691719297295))
 private def a4209 := child a0 431 4
 private def ca4209 := qC a4209 [48068,63429,253895,48705,97474,36034,47555,95172,110274,330946]
@@ -4694,17 +4499,9 @@ private def a4237 := child a4229 24571 2
 private def ca4237 := qC a4237 [8388561,1765318,14012610,12208193,16775109]
 private def a4243 := child a4237 27583 6
 private def ca4243 := qC a4243 [33554387,129892299,95262785,67100615,50321349,225959879]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4243 : Safe a4243 := qB a4243 (join (qA ca4243 0 4 80 38912640183168379231602049143700371450569830796172690674720643358048462485) (qA ca4243 4 2 43 79296981692496905552129447172089974869951631))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4237 : Safe a4237 := qB a4237 (join (qA ca4237 0 1 5 13) (join (qD ha4243) (qA ca4237 2 3 3 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4229 : Safe a4229 := qB a4229 (join (qA ca4229 0 3 7 410) (join (qD ha4237) (qA ca4229 4 1 21 11995771853)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4228 : Safe a4228 := qB a4228 (join (qD ha4229) (qA ca4228 1 3 12 1444630))
 private def a4425 := child a4212 6007 3
 private def ca4425 := qC a4425 [524237,393163,3121095,1765318,661955,507331]
@@ -4718,23 +4515,11 @@ private def a4578 := child a4490 218947 2
 private def ca4578 := qC a4578 [33554387,50331602,129892299,48709576,36906949,73813958,25161155,268433349]
 private def a4579 := child a4578 524287 19
 private def ca4579 := qC a4579 [50331602,129892299,48709576,73813958,268433349,448403397,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4579 : Safe a4579 := qB a4579 (join (qA ca4579 0 6 71 92187848116354862804136670462767221468543432253054891350062821837) (qA ca4579 6 2 59 1098089241138628369363186833438727228348476542735))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4578 : Safe a4578 := qB a4578 (join (qD ha4579) (qA ca4578 1 7 20 15414945409376))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4490 : Safe a4490 := qB a4490 (join (qA ca4490 0 4 87 1618281648925750224301441223160615036395194807141682837441116335391445) (join (qD ha4578) (qA ca4490 5 8 85 29762300544981036020785150025322267620397384123569904274704339465)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4489 : Safe a4489 := qB a4489 (join (qD ha4490) (qA ca4489 1 11 44 465614010520171625385573648))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4426 : Safe a4426 := qB a4426 (join (qA ca4426 0 6 62 958428882289866344979458862885802527696552) (join (qD ha4489) (qA ca4426 7 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4425 : Safe a4425 := qB a4425 (join (qD ha4426) (qA ca4425 1 5 36 342708423799222482528265))
 private def a4897 := child a4212 7927 3
 private def ca4897 := qC a4897 [524237,3121095,1765318,661955,576706]
@@ -4746,23 +4531,11 @@ private def a5047 := child a5038 27583 6
 private def ca5047 := qC a5047 [8388561,33554387,50331602,12484553,49938379,12208193,18456519,25161155,14122435]
 private def a5048 := child a5047 131071 17
 private def ca5048 := qC a5048 [33554387,50331602,12484553,49938379,12208193,18456519,73249474,25161155,14122435]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5048 : Safe a5048 := qB a5048 (join (qA ca5048 0 4 68 866174029952725126240491238617142348346030796733714447) (join (qA ca5048 4 4 45 72819554993546216211210496511411151) (qA ca5048 8 1 52 1831952871528883344092063065863926997)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5047 : Safe a5047 := qB a5047 (join (qD ha5048) (qA ca5047 1 8 23 64430366928))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5038 : Safe a5038 := qB a5038 (join (qA ca5038 0 3 8 15) (join (qD ha5047) (qA ca5038 4 2 2 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4898 : Safe a4898 := qB a4898 (join (qA ca4898 0 4 85 40441055745529654848348521171771651630218333624216879204626763210812) (join (qA ca4898 4 1 54 842833678396117099143212231050210204516048509690705) (qD ha5038)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4897 : Safe a4897 := qB a4897 (join (qD ha4898) (qA ca4897 1 4 4 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4212 : Safe a4212 := qB a4212 (join (qA ca4212 0 1 15 1990170020823823) (join (qD ha4228) (join (qA ca4212 2 3 22 81162791063061910) (join (qD ha4425) (join (qA ca4212 6 1 1 0) (qD ha4897))))))
 private def a5304 := child a4210 1523 2
 private def ca5304 := qC a5304 [524237,253895,110274,384451,389826]
@@ -4774,24 +4547,14 @@ private def a5311 := child a5308 6091 2
 private def ca5311 := qC a5311 [524237,1765318,507713]
 private def a5312 := child a5311 8191 13
 private def ca5312 := qC a5312 [8388561,33554387,8124357,12474309,16775109,67100615]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5312 : Safe a5312 := qB a5312 (join (qA ca5312 0 3 94 16682280530339772519681557942331574535701823585651032296086506976617747060466509) (qA ca5312 3 3 26 42630796023981513474763))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5311 : Safe a5311 := qB a5311 (join (qD ha5312) (qA ca5311 1 2 19 7921073198843034))
 private def a5452 := child a5308 7933 1
 private def ca5452 := qC a5452 [524237,1765318,4061635]
 private def a5453 := child a5452 8191 13
 private def ca5453 := qC a5453 [8388561,1765318,4061635,16775109]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5453 : Safe a5453 := qB a5453 (qA ca5453 0 4 96 1161138537191507674081643797674542405309048705027257536082667480986)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5452 : Safe a5452 := qB a5452 (join (qD ha5453) (qA ca5452 1 2 2 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5308 : Safe a5308 := qB a5308 (join (qA ca5308 0 2 2 3) (join (qD ha5311) (qD ha5452)))
 private def a5552 := child a5306 6091 2
 private def ca5552 := qC a5552 [524237,1765318,507713]
@@ -4809,42 +4572,20 @@ private def a5562 := child a5561 524287 19
 private def ca5562 := qC a5562 [393740237,64987079,67100615,225959879,268433349,67108673]
 private def a5602 := child a5562 1048447 7
 private def ca5602 := qC a5602 [393740237,225959879,268433349,67108673,1073739717,134201153]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5602 : Safe a5602 := qB a5602 (join (qA ca5602 0 5 15 954207514) (qA ca5602 5 1 84 3976723586298409413999411683253371260968144996960939892060716049984775823))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5562 : Safe a5562 := qB a5562 (join (qA ca5562 0 2 39 61390983032641168051998) (join (qD ha5602) (qA ca5562 3 3 12 726572)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5561 : Safe a5561 := qB a5561 (join (qD ha5562) (qA ca5561 1 4 14 7633830859))
 private def a5729 := child a5559 262111 5
 private def ca5729 := qC a5729 [33554387,64987079,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5729 : Safe a5729 := qB a5729 (join (qA ca5729 0 2 15 492365) (qA ca5729 2 1 84 4848684378039923990519579280879666440342624503079370567827130004133966872099177549))
 private def a5830 := child a5559 220663 3
 private def ca5830 := qC a5830 [33554387,64987079,16775109,67100615]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5830 : Safe a5830 := qB a5830 (join (qA ca5830 0 2 96 206712577427980270919667523839575320508007699041367308915729100055429381375887) (qA ca5830 2 2 8 51979))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5559 : Safe a5559 := qB a5559 (join (qA ca5559 0 1 1 0) (join (qD ha5561) (join (qA ca5559 2 1 1 0) (join (qD ha5729) (join (qA ca5559 4 1 1 0) (qD ha5830))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5558 : Safe a5558 := qB a5558 (join (qD ha5559) (qA ca5558 1 5 66 78439744846418244686616579729704856947395190927126026263860766))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5556 : Safe a5556 := qB a5556 (join (qA ca5556 0 1 1 0) (join (qD ha5558) (qA ca5556 2 3 3 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5555 : Safe a5555 := qB a5555 (join (qD ha5556) (qA ca5555 1 2 2 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5552 : Safe a5552 := qB a5552 (join (qA ca5552 0 2 2 3) (qD ha5555))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5306 : Safe a5306 := qB a5306 (join (qA ca5306 0 1 1 0) (join (qD ha5308) (join (qD ha5552) (qA ca5306 3 1 1 3))))
 private def a6007 := child a5304 1723 2
 private def ca6007 := qC a6007 [524237,4063179]
@@ -4858,31 +4599,15 @@ private def a6022 := child a6021 524287 19
 private def ca6022 := qC a6022 [393740237,67100615,268433349,520091589,67108673]
 private def a6024 := child a6022 1048447 7
 private def ca6024 := qC a6024 [393740237,1596981198,268433349,520091589,2080366535,1073739717]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6024 : Safe a6024 := qB a6024 (join (qA ca6024 0 2 43 36218428740989756664399893268623) (qA ca6024 2 4 70 303800480069061459518730268767776051183090176022928704029494635254305873))
 private def a6140 := child a6022 1048573 1
 private def ca6140 := qC a6140 [393740237,1596981198,268433349,520091589,2080366535]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6140 : Safe a6140 := qB a6140 (qA ca6140 0 5 96 44843080206726364622203600343922255340698738813650936411862927448011814623688483802521364365)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6022 : Safe a6022 := qB a6022 (join (qA ca6022 0 1 1 0) (join (qD ha6024) (join (qA ca6022 2 2 2 0) (qD ha6140))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6021 : Safe a6021 := qB a6021 (join (qD ha6022) (qA ca6021 1 3 18 89932397161483))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6009 : Safe a6009 := qB a6009 (join (qA ca6009 0 1 11 117622155) (join (qD ha6021) (qA ca6009 2 4 83 2676360819103615533727678611616642898479177594253241535651979849)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6008 : Safe a6008 := qB a6008 (join (qD ha6009) (qA ca6008 1 5 84 52693550248155284911883389847384086966858528075820689723964305775272068481583898))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6007 : Safe a6007 := qB a6007 (join (qD ha6008) (qA ca6007 1 1 1 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha5304 : Safe a5304 := qB a5304 (join (qA ca5304 0 1 1 0) (join (qD ha5306) (join (qD ha6007) (qA ca5304 3 2 6 25737))))
 private def a6433 := child a4210 1723 2
 private def ca6433 := qC a6433 [524237,253895,503873,393163,761799,384451,576706,661569]
@@ -4890,28 +4615,14 @@ private def a6435 := child a6433 3967 7
 private def ca6435 := qC a6435 [524237,393163,384451,576706,661569,507713,1523265]
 private def a6526 := child a6435 6007 3
 private def ca6526 := qC a6526 [524237,393163,661569,507713,1523265]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6526 : Safe a6526 := qB a6526 (join (qA ca6526 0 3 45 2059103734686215026235727990325647) (qA ca6526 3 2 82 6404420341777295255839109927902465472072902938184937876356429620173))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6435 : Safe a6435 := qB a6435 (join (qA ca6435 0 2 90 33076165725820240204106188249096740850747827513603388093475612509119334001677) (join (qD ha6526) (qA ca6435 3 4 15 2959183660)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6433 : Safe a6433 := qB a6433 (join (qA ca6433 0 1 1 3) (join (qD ha6435) (qA ca6433 2 6 21 3418039739666182)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4210 : Safe a4210 := qB a4210 (join (qA ca4210 0 1 1 0) (join (qD ha4212) (join (qA ca4210 2 4 61 1686233517961051753551919633242576356911955300070419) (join (qD ha5304) (join (qA ca4210 7 1 4 651) (join (qD ha6433) (qA ca4210 9 3 3 0)))))))
 private def a6750 := child a4209 563 2
 private def ca6750 := qC a6750 [524237,253895,503873,110274,144066,576452]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha6750 : Safe a6750 := qB a6750 (join (qA ca6750 0 4 35 73186720826750369784758420570739222) (qA ca6750 4 2 66 2420044468404141072785655934718316095790930166324749355106891))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha4209 : Safe a4209 := qB a4209 (join (qD ha4210) (join (qA ca4209 1 4 57 128892659600890691803816151929643235528910823591185) (join (qD ha6750) (qA ca4209 6 4 29 6342354892943894157))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev ha0 : Safe a0 := qB a0 (join (qD ha1) (join (qA ca0 1 3 20 435444294078992587) (join (qD ha614) (join (qD ha3806) (join (qA ca0 6 2 4 18) (join (qD ha4097) (join (qD ha4209) (qA ca0 10 4 8 197067))))))))
 theorem no383_initial_absent : ¬ qT a0 := ha0
 private def b0 : State := with281Initial
@@ -4936,11 +4647,7 @@ private def b116 := child b115 786431 18
 private def cb116 := qC b116 [129990601,100646856,67100615,199749574,268433349,73596355,67108673]
 private def b119 := child b116 1048447 7
 private def cb119 := qC b119 [129990601,100646856,199749574,268433349,73596355,67108673,134201153]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb119 : Safe b119 := qB b119 (join (qA cb119 0 5 36 31775118252472560) (qA cb119 5 2 85 144862295650115120732068180272280032156453078001746089822493189777))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb116 : Safe b116 := qB b116 (join (qA cb116 0 2 2 0) (join (qD hb119) (qA cb116 3 4 9 120)))
 private def b253 := child b115 1048447 7
 private def cb253 := qC b253 [129990601,100646856,150970311,199749574,268433349,73596355,67108673,201326145,134201153]
@@ -4950,20 +4657,10 @@ private def b353 := child b307 1149943 3
 private def cb353 := qC b353 [129990601,100646856,150970311,199749574,299624389,268433349,134201153,402603585,402651969,441578049]
 private def b376 := child b353 1572607 8
 private def cb376 := qC b376 [129990601,199749574,299624389,268433349,134201153,402603585,402651969,588770755,441578049,603881025]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb376 : Safe b376 := qB b376 (qA cb376 0 10 96 170274574148526851503318681792149535043163351)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb353 : Safe b353 := qB b353 (join (qA cb353 0 1 22 1985559) (join (qD hb376) (qA cb353 2 8 15 304)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb307 : Safe b307 := qB b307 (join (qA cb307 0 6 45 4323474354726781971) (join (qD hb353) (qA cb307 7 1 6 15)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb253 : Safe b253 := qB b253 (join (qA cb253 0 6 53 17708917137391987523618) (join (qD hb307) (qA cb253 7 2 2 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb115 : Safe b115 := qB b115 (join (qD hb116) (join (qA cb115 1 3 3 0) (join (qD hb253) (qA cb115 5 4 36 1072169879740450))))
 private def b536 := child b114 262111 5
 private def cb536 := qC b536 [33554387,50331602,129990601,100646856,150970311,199749574,18726465,299624389,268433349,73596355,33550145]
@@ -4971,8 +4668,6 @@ private def b537 := child b536 524287 19
 private def cb537 := qC b537 [50331602,129990601,100646856,150970311,199749574,299624389,268433349,73596355,441578436,67108673,201326145]
 private def b587 := child b537 1572607 8
 private def cb587 := qC b587 [129990601,199749574,299624389,268433349,441578436,1073739717,201326145,603881025]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb587 : Safe b587 := qB b587 (join (qA cb587 0 3 91 625953900186748736156119798831133115102736281457225526999877787453810054229) (qA cb587 3 5 10 15))
 private def b700 := child b537 1149943 3
 private def cb700 := qC b700 [129990601,1559887819,100646856,1610350540,150970311,199749574,299624389,268433349,1073739717,201326145,588770755,441578049]
@@ -4980,24 +4675,14 @@ private def b701 := child b700 2031103 9
 private def cb701 := qC b701 [1610350540,6441402318,4294934473,6441639879,1073739717,588770755,441578049,1039924675]
 private def b719 := child b701 9199543 3
 private def cb719 := qC b719 [1610350540,6441402318,4294934473,6441639879,1073739717,1039924675,3532624449,14130497987]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb719 : Safe b719 := qB b719 (join (qA cb719 0 5 83 91395990046797379804539774604672289403590540218743229289334673) (qA cb719 5 3 48 36381617218705725822642659755820117))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb701 : Safe b701 := qB b701 (join (qA cb701 0 5 17 76969993) (join (qD hb719) (qA cb701 6 2 42 110953700724851228331383747021)))
 private def b910 := child b700 3121087 6
 private def cb910 := qC b910 [1559887819,1610350540,268433349,1073739717,201326145,588770755,441578049]
 private def b913 := child b910 4194271 5
 private def cb913 := qC b913 [1559887819,1610350540,6441402318,6441639879,1073739717,588770755,4793989571,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb913 : Safe b913 := qB b913 (join (qA cb913 0 5 70 210607347194339548830443338212914929742098489946701) (qA cb913 5 3 40 871786069874513489094653323415))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb910 : Safe b910 := qB b910 (join (qA cb910 0 2 2 0) (join (qD hb913) (qA cb910 3 4 37 557728911500402412809)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb700 : Safe b700 := qB b700 (join (qD hb701) (join (qA cb700 1 4 17 30937547674) (join (qD hb910) (qA cb700 6 6 80 17268992157667018302291757318404540536889512308904311987750))))
 private def b1142 := child b537 1048573 1
 private def cb1142 := qC b1142 [129990601,1559887819,1610350540,150970311,199749574,299624389,268433349,441578436,402651969]
@@ -5005,41 +4690,21 @@ private def b1192 := child b1142 3121087 6
 private def cb1192 := qC b1192 [1559887819,1610350540,268433349,4294934473,441578436,402651969]
 private def b1197 := child b1192 4194271 5
 private def cb1197 := qC b1197 [1559887819,1610350540,6441402318,6441639879,4793989571,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1197 : Safe b1197 := qB b1197 (join (qA cb1197 0 5 20 1658931678985) (qA cb1197 5 1 78 7605886148566456026230180033829774826242421568118379812207383038359))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1192 : Safe b1192 := qB b1192 (join (qA cb1192 0 2 4 18) (join (qD hb1197) (qA cb1192 3 3 3 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1142 : Safe b1142 := qB b1142 (join (qA cb1142 0 4 49 1191046455047721343479458421991033311823) (join (qD hb1192) (qA cb1142 5 4 22 9818085922)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb537 : Safe b537 := qB b537 (join (qA cb537 0 2 49 527352016458192218005052692964749) (join (qD hb587) (join (qA cb537 3 4 11 2360470) (join (qD hb700) (join (qA cb537 8 1 1 0) (join (qD hb1142) (qA cb537 10 1 1 0)))))))
 private def b1410 := child b536 524221 1
 private def cb1410 := qC b1410 [50331602,129990601,100646856,150970311,199749574,299624389,268433349,73596355,441578436]
 private def b1497 := child b1410 1149943 3
 private def cb1497 := qC b1497 [129990601,1559887819,100646856,1610350540,150970311,199749574,299624389,268433349,588770755,441578049]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1497 : Safe b1497 := qB b1497 (join (qA cb1497 0 5 74 734414801795053032339609600918593534744353680420236443836989903) (qA cb1497 5 5 82 3704595677034683482315931581463577781534389728723874075311821071))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1410 : Safe b1410 := qB b1410 (join (qA cb1410 0 7 86 127410120478687990589437947046131865800923157996020737100901474735096915337) (join (qD hb1497) (qA cb1410 8 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb536 : Safe b536 := qB b536 (join (qD hb537) (join (qA cb536 1 9 88 9929260800867439477136705080234418411437026093906959) (qD hb1410)))
 private def b1747 := child b114 292601 1
 private def cb1747 := qC b1747 [33554387,129990601,100646856,67100615,73596355]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1747 : Safe b1747 := qB b1747 (join (qA cb1747 0 3 91 693747988727312987260618084845431527246089781913943782900620630807532305) (qA cb1747 3 2 27 723862569163279))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb114 : Safe b114 := qB b114 (join (qD hb115) (join (qA cb114 1 4 4 0) (join (qD hb536) (join (qA cb114 6 2 92 648543174681001535888074487569469796449985504436728141689318576396303) (join (qD hb1747) (qA cb114 9 1 1 0))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb107 : Safe b107 := qB b107 (join (qA cb107 0 2 6 13) (join (qD hb114) (qA cb107 3 4 42 276856395007895012305)))
 private def b1948 := child b106 126943 5
 private def cb1948 := qC b1948 [8388561,33554387,50331602,9199559,16775109,67100615,12581315,18726465]
@@ -5047,8 +4712,6 @@ private def b1949 := child b1948 131071 17
 private def cb1949 := qC b1949 [33554387,50331602,110395337,100646856,150970311,16775109,67100615,12581315,18726465]
 private def b1950 := child b1949 524287 19
 private def cb1950 := qC b1950 [50331602,110395337,100646856,150970311,67100615,199749574,268433349,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1950 : Safe b1950 := qB b1950 (join (qA cb1950 0 4 50 4867832990336278104209962603472783) (qA cb1950 4 5 92 1382290697118486404977052281154656399279885912471))
 private def b2097 := child b1949 262111 5
 private def cb2097 := qC b2097 [33554387,50331602,110395337,100646856,150970311,199749574,299624389,268433349,33550145]
@@ -5056,59 +4719,35 @@ private def b2098 := child b2097 524287 19
 private def cb2098 := qC b2098 [110395337,1766326221,100646856,1610350540,150970311,199749574,299624389,1039916999,268433349,1073739717,201326145]
 private def b2110 := child b2098 1572607 8
 private def cb2110 := qC b2110 [137438953439,37681627091,42059781826,84119563715,266218766287,113030650689,51539509193,206158036939,154593558473,226052820545]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2110 : Safe b2110 := qB b2110 (join (qA cb2110 0 2 93 148398568840898452343792708334548158724346028794499658961142984950351) (qA cb2110 2 8 67 292607476168161364168795804159926619938865559867318859))
 private def b2278 := child b2098 3121087 6
 private def cb2278 := qC b2278 [1766326221,1610350540,1039916999,3119751111,268433349,1073739717]
 private def b2308 := child b2278 4194271 5
 private def cb2308 := qC b2308 [1766326221,7065305039,1610350540,6441402318,5298116290,1039916999,3119751111,6441639879,1073739717,4793989571,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2308 : Safe b2308 := qB b2308 (join (qA cb2308 0 5 80 17289648039936792444993031144835554094298393816794820431117) (join (qA cb2308 5 3 33 1309428738519483285) (qA cb2308 8 3 86 81119055557396922044432652437250751698249968815186861616646489097111)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2278 : Safe b2278 := qB b2278 (join (qA cb2278 0 4 29 294877805590) (join (qD hb2308) (qA cb2278 5 1 10 1679)))
 private def b2524 := child b2098 4194271 5
 private def cb2524 := qC b2524 [1766326221,1610350540,299624389,1039916999,3119751111,1073739717,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2524 : Safe b2524 := qB b2524 (qA cb2524 0 7 96 24673025447634485222079363288429474118358892347388842426794399146527768030121434684)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2098 : Safe b2098 := qB b2098 (join (qA cb2098 0 2 11 90701) (join (qD hb2110) (join (qA cb2098 3 2 7 1174) (join (qD hb2278) (join (qA cb2098 6 2 6 13) (join (qD hb2524) (qA cb2098 9 2 45 916122894047689004741796973238394390)))))))
 private def b2690 := child b2097 524221 1
 private def cb2690 := qC b2690 [110395337,1766326221,100646856,1610350540,150970311,199749574,299624389,1039916999,268433349]
 private def b2753 := child b2690 3121087 6
 private def cb2753 := qC b2753 [1766326221,1610350540,1039916999,3119751111,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2753 : Safe b2753 := qB b2753 (join (qA cb2753 0 4 10 5676) (qA cb2753 4 1 96 2801739170543964987062692717472937140565594383081975574514573247628853124481879))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2690 : Safe b2690 := qB b2690 (join (qA cb2690 0 5 62 211014306461034148115569464992339922972339049947725) (join (qD hb2753) (qA cb2690 6 3 39 223357818365135134204253351197707)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2097 : Safe b2097 := qB b2097 (join (qD hb2098) (join (qA cb2097 1 7 24 320233001226955) (qD hb2690)))
 private def b2934 := child b1949 292601 1
 private def cb2934 := qC b2934 [33554387,100646856,67100615,268433349]
 private def b2935 := child b2934 524287 19
 private def cb2935 := qC b2935 [100646856,67100615,1039916999,268433349,67108673,1073739717]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2935 : Safe b2935 := qB b2935 (qA cb2935 0 6 96 19856525162457880105707829963478908523476618577444172644170054301846726368095117059467)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2934 : Safe b2934 := qB b2934 (join (qD hb2935) (qA cb2934 1 3 8 1174))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1949 : Safe b1949 := qB b1949 (join (qD hb1950) (join (qA cb1949 1 4 4 0) (join (qD hb2097) (join (qA cb1949 6 2 35 213605335613964149631641615) (qD hb2934)))))
 private def b3045 := child b1948 143743 7
 private def cb3045 := qC b3045 [33554387,50331602,100646856,16775109,67100615,12581315,18726465,73596355]
 private def b3046 := child b3045 524287 19
 private def cb3046 := qC b3046 [50331602,100646856,150970311,67100615,199749574,73596355,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3046 : Safe b3046 := qB b3046 (join (qA cb3046 0 3 35 453407150197742166706063) (qA cb3046 3 5 93 16373965916329204412910875351995050303976552792915))
 private def b3177 := child b3045 262111 5
 private def cb3177 := qC b3177 [33554387,50331602,100646856,150970311,199749574,299624389,73596355,33550145]
@@ -5116,23 +4755,11 @@ private def b3178 := child b3177 524287 19
 private def cb3178 := qC b3178 [50331602,100646856,150970311,199749574,299624389,73596355,441578436,67108673,201326145]
 private def b3208 := child b3178 1149943 3
 private def cb3208 := qC b3208 [1610350540,150970311,199749574,299624389,1039916999,1073739717,201326145,588770755,441578049]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3208 : Safe b3208 := qB b3208 (join (qA cb3208 0 3 81 445575750429108462808374630899732066933834884803891221774) (qA cb3208 3 6 74 8637977576090633763186653417523713429347451489361349232015))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3178 : Safe b3178 := qB b3178 (join (qA cb3178 0 5 29 3747034713386406665) (join (qD hb3208) (qA cb3178 6 3 36 271482666036314555455524646)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3177 : Safe b3177 := qB b3177 (join (qD hb3178) (join (qA cb3177 1 6 28 475695185491315467) (qA cb3177 7 1 77 1821935708003216983178166459458558653669972444958061571064403)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3045 : Safe b3045 := qB b3045 (join (qD hb3046) (join (qA cb3045 1 2 2 0) (join (qD hb3177) (qA cb3045 4 4 54 3931206738521924182799402419148672057449944003))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb1948 : Safe b1948 := qB b1948 (join (qD hb1949) (join (qA cb1948 1 2 5 11) (join (qD hb3045) (qA cb1948 4 4 26 8358309790541))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb106 : Safe b106 := qB b106 (join (qD hb107) (join (qA cb106 1 2 39 1269369983306710818338) (join (qD hb1948) (qA cb106 4 3 7 13))))
 private def b3593 := child b69 73727 13
 private def cb3593 := qC b3593 [8388561,33554387,9199559,8124357,16775109]
@@ -5142,17 +4769,9 @@ private def b3613 := child b3612 131071 17
 private def cb3613 := qC b3613 [33554387,9199559,73021891,16775109,67100615]
 private def b3615 := child b3613 143743 7
 private def cb3615 := qC b3615 [33554387,100646856,16775109,67100615,73596355]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3615 : Safe b3615 := qB b3615 (join (qA cb3615 0 2 59 7327629456598965950253855281193292049) (qA cb3615 2 3 67 18560517059830401173219139525982734071323796561))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3613 : Safe b3613 := qB b3613 (join (qA cb3613 0 1 1 0) (join (qD hb3615) (qA cb3613 2 3 14 863258)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3612 : Safe b3612 := qB b3612 (join (qD hb3613) (qA cb3612 1 3 10 396566))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3593 : Safe b3593 := qB b3593 (join (qA cb3593 0 3 18 13195859412619) (join (qD hb3612) (qA cb3593 4 1 1 0)))
 private def b3773 := child b69 26951 3
 private def cb3773 := qC b3773 [33554387,50331602,12484553,49938379,129990601,193462593,100646856,150970311,16775109,67100615,12581315,41396675,82793412]
@@ -5162,17 +4781,9 @@ private def b3895 := child b3774 1048447 7
 private def cb3895 := qC b3895 [129990601,193462593,100646856,199721154,150970311,82793412,331173830,67108673,201326145,134201153,402603585]
 private def b3965 := child b3895 1048573 1
 private def cb3965 := qC b3965 [129990601,193462593,100646856,199721154,150970311,599163586,82793412,331173830,134201153,402603585,402651969]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3965 : Safe b3965 := qB b3965 (join (qA cb3965 0 6 89 4745902137765918640068607164586539717978456598089629282421425161438039) (qA cb3965 6 5 34 5200632872138097359))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3895 : Safe b3895 := qB b3895 (join (qA cb3895 0 7 69 19562249339521592535314439992191105294039059) (join (qD hb3965) (qA cb3895 8 3 8 30)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3774 : Safe b3774 := qB b3774 (join (qA cb3774 0 1 78 45019853627583646453804321387605922933414257849418940735951) (join (qA cb3774 1 6 42 5833369621632917645515435494669) (join (qD hb3895) (qA cb3774 8 5 81 11699949557687523895522938676519960815193155275939234097593377231))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb3773 : Safe b3773 := qB b3773 (join (qD hb3774) (join (qA cb3773 1 11 96 1404658020697672591381464957183710990586440669878138907961439558310413) (qA cb3773 12 1 1 0)))
 private def b4275 := child b69 40427 2
 private def cb4275 := qC b4275 [8388561,33554387,8124357,16775109,41397188]
@@ -5186,28 +4797,14 @@ private def b4319 := child b4318 524287 19
 private def cb4319 := qC b4319 [129990601,100646856,199721154,41397188,268433349,67108673]
 private def b4325 := child b4319 646831 4
 private def cb4325 := qC b4325 [129990601,1031800773,100646856,199721154,268433349,1073739717,1324709829]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4325 : Safe b4325 := qB b4325 (join (qA cb4325 0 2 89 12637819627467516481530101856571438441462026027110022262407942027024565967986312527022617863317) (qA cb4325 2 5 33 29981054259084501969))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4319 : Safe b4319 := qB b4319 (join (qA cb4319 0 3 5 18) (join (qD hb4325) (qA cb4319 4 2 17 61660476409242)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4318 : Safe b4318 := qB b4318 (join (qD hb4319) (qA cb4318 1 4 8 104))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4288 : Safe b4288 := qB b4288 (join (qA cb4288 0 4 29 393153025154577) (qD hb4318))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4276 : Safe b4276 := qB b4276 (join (qA cb4276 0 2 11 6671) (join (qD hb4288) (qA cb4276 3 2 2 0)))
 private def b4476 := child b4275 126943 5
 private def cb4476 := qC b4476 [8388561,33554387,16775109,67100615,41397188]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4476 : Safe b4476 := qB b4476 (join (qA cb4476 0 1 96 350731411044816553231810311917715603757798494987558018081951700928610473041) (qA cb4476 1 4 35 10888762674145882748801859))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4275 : Safe b4275 := qB b4275 (join (qD hb4276) (join (qA cb4275 1 1 1 0) (join (qD hb4476) (qA cb4275 3 2 2 3))))
 private def b4726 := child b69 24571 2
 private def cb4726 := qC b4726 [50331602,49938379,299630540,73021891,110395337,438131652,164299329,129990601,193462593,570232385,67100615,50321349,399426113,301928390,603856839,113223107]
@@ -5215,19 +4812,11 @@ private def b4822 := child b4726 1048447 7
 private def cb4822 := qC b4822 [1207959509,299630540,110395337,438131652,164299329,129990601,1031800773,1559887819,193462593,570232385,399426113,301928390,603856839,113223107,134201153,402603585]
 private def b4847 := child b4822 2031103 9
 private def cb4847 := qC b4847 [3196059601,1207959509,299630540,1766326221,438131652,1752526790,3505053639,399426113,301928390,603856839,1811570631,402603585,1039924675]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4847 : Safe b4847 := qB b4847 (join (qA cb4847 0 11 90 5764050666223925797699735839403401894216529702374443420418986060467303686179086) (qA cb4847 11 2 40 5739748360791719897908577043347))
 private def b5014 := child b4822 2096893 1
 private def cb5014 := qC b5014 [3196059601,1207959509,299630540,1766326221,438131652,1752526790,3505053639,1031800773,1559887819,570232385,399426113,301928390,603856839,1811570631,805206849,2415620673]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5014 : Safe b5014 := qB b5014 (join (qA cb5014 0 12 86 3174320386268167477825084834475113524591851414253368815886934806582482274574) (qA cb5014 12 4 33 8709221444375857141241763861))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4822 : Safe b4822 := qB b4822 (join (qA cb4822 0 5 24 17116835793243458530383420) (join (qD hb4847) (join (qA cb4822 6 8 36 195586335674193067023142460) (join (qD hb5014) (qA cb4822 15 1 8 19)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb4726 : Safe b4726 := qB b4726 (join (qA cb4726 0 10 95 1018173231027706412311750652479902621740810848527248504824907566358781761055) (join (qD hb4822) (qA cb4726 11 5 41 69059904770965455564538783)))
 private def b5183 := child b69 36857 1
 private def cb5183 := qC b5183 [8388561,33554387,50331602,12484553,49938379,9199559,8124357,16775109,67100615,12581315,37741508,28306114]
@@ -5243,24 +4832,14 @@ private def b5266 := child b5246 1048447 7
 private def cb5266 := qC b5266 [73021891,129990601,570232385,268433349,67108673,75482945,134201153]
 private def b5383 := child b5266 1179421 1
 private def cb5383 := qC b5383 [129990601,1031800773,570232385,268433349,1073739717,134201153,150965825]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5383 : Safe b5383 := qB b5383 (join (qA cb5383 0 5 54 239562167553168490225826410387212611916625) (qA cb5383 5 2 80 47002552103125689872679493188636687192033344022551550060200677139))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5266 : Safe b5266 := qB b5266 (join (qA cb5266 0 4 32 6595360303740153803471) (join (qA cb5266 4 1 84 1064687349580847591215524231754468254626299571384243578567357928143) (join (qD hb5383) (qA cb5266 6 1 3 9))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5246 : Safe b5246 := qB b5246 (join (qA cb5246 0 2 19 484849175819) (join (qD hb5266) (join (qA cb5246 3 2 92 1666610144091314068147243622299016878188094301027149331113356885062188020481164702) (qA cb5246 5 1 16 77315285581))))
 private def b5629 := child b5245 780287 11
 private def cb5629 := qC b5629 [129990601,67100615,268433349,67108673,75482945]
 private def b5631 := child b5629 1048447 7
 private def cb5631 := qC b5631 [129990601,570232385,268433349,67108673,75482945,134201153]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5631 : Safe b5631 := qB b5631 (join (qA cb5631 0 4 24 1018940939486627209) (qA cb5631 4 2 94 807456996748109736025552827380716915868615290872784676054985826915871675345))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5629 : Safe b5629 := qB b5629 (join (qA cb5629 0 1 1 0) (join (qD hb5631) (qA cb5629 2 3 41 15576384380493244877028102845466)))
 private def b5810 := child b5245 1048447 7
 private def cb5810 := qC b5810 [73021891,110395337,129990601,193462593,268433349,67108673,201326145,75482945,134201153,402603585]
@@ -5274,20 +4853,10 @@ private def b5834 := child b5826 2096893 1
 private def cb5834 := qC b5834 [268433349,1073739717,201326145,1752525251,2415454149,1039924675,805206849]
 private def b5835 := child b5834 4194271 5
 private def cb5835 := qC b5835 [1073739717,1752525251,2415454149,1039924675,805206849,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5835 : Safe b5835 := qB b5835 (join (qA cb5835 0 3 39 50708234416704410823795098817101) (qA cb5835 3 3 67 324724134866264856547009878057169548033774384461))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5834 : Safe b5834 := qB b5834 (join (qD hb5835) (qA cb5834 1 6 28 824340626339109636873))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5826 : Safe b5826 := qB b5826 (join (qA cb5826 0 3 7 13) (join (qD hb5834) (qA cb5826 4 3 83 30571427492994715618902130860992129671283806855722399128271562320038)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5825 : Safe b5825 := qB b5825 (join (qD hb5826) (qA cb5825 1 5 70 40563294242633199475773754745897160163511681791197138695))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5811 : Safe b5811 := qB b5811 (join (qA cb5811 0 3 13 183053) (join (qD hb5825) (qA cb5811 4 2 4 9)))
 private def b6139 := child b5810 1048573 1
 private def cb6139 := qC b6139 [73021891,110395337,438131652,129990601,193462593,570232385,268433349,75482945,134201153,402603585,402651969]
@@ -5297,8 +4866,6 @@ private def b6257 := child b6229 2031103 9
 private def cb6257 := qC b6257 [438131652,268433349,134201153,402603585,402651969,150965825,1039924675]
 private def b6274 := child b6257 2096893 1
 private def cb6274 := qC b6274 [3196059601,1766326221,438131652,1752526790,3505053639,268433349,4294934473,2130690113,402651969,2415454149,1039924675,805206849]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6274 : Safe b6274 := qB b6274 (join (qA cb6274 0 11 91 7817466424990614429651181244943882635576576666267383212433222708) (qA cb6274 11 1 8 5645))
 private def b6376 := child b6257 2358841 1
 private def cb6376 := qC b6376 [3196059601,1766326221,438131652,1752526790,3505053639,268433349,2130690113,402603585,402651969,1039924675,1207726531]
@@ -5308,20 +4875,10 @@ private def b6391 := child b6382 16248823 3
 private def cb6391 := qC b6391 [3196059601,1766326221,7065305039,1752526790,3505053639,25766633415,2147466691]
 private def b6420 := child b6391 33554167 3
 private def cb6420 := qC b6420 [137438953439,51136954325,37681627091,112161718220,25766633415,137438560203,68718933957,12884800065,51539200451]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6420 : Safe b6420 := qB b6420 (join (qA cb6420 0 7 36 1624900297269014745156) (qA cb6420 7 2 66 3368947185634383130530199765564273580438225477894865))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6391 : Safe b6391 := qB b6391 (join (qA cb6391 0 6 28 133039360850542571120519) (qD hb6420))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6382 : Safe b6382 := qB b6382 (join (qA cb6382 0 5 8 914) (join (qD hb6391) (qA cb6382 6 2 37 2013550967950664157706707859)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6376 : Safe b6376 := qB b6376 (join (qA cb6376 0 5 5 12) (join (qD hb6382) (qA cb6376 6 5 47 673603840228715888715280553498)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6257 : Safe b6257 := qB b6257 (join (qA cb6257 0 2 16 5778474) (join (qD hb6274) (join (qA cb6257 3 2 2 0) (join (qD hb6376) (qA cb6257 6 1 1 0)))))
 private def b6616 := child b6229 2096893 1
 private def cb6616 := qC b6616 [438131652,1031800773,1559887819,193462593,570232385,268433349,402651969,150965825,805206849]
@@ -5329,39 +4886,19 @@ private def b6647 := child b6616 2358841 1
 private def cb6647 := qC b6647 [3196059601,1766326221,438131652,1752526790,3505053639,1031800773,1559887819,193462593,570232385,268433349,2130690113,402651969,805206849,1207726531]
 private def b6681 := child b6647 4194271 5
 private def cb6681 := qC b6681 [3196059601,1766326221,7065305039,1752526790,3505053639,1031800773,1559887819,570232385,805206849,1207726531,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6681 : Safe b6681 := qB b6681 (join (qA cb6681 0 7 23 257287967288329106) (join (qA cb6681 7 1 74 341988962635132488883644276932161625720151649506342499) (join (qA cb6681 8 1 64 16860096770700546026306529663900923698155397857870455751) (qA cb6681 9 2 39 8047975616094869107648803155))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6647 : Safe b6647 := qB b6647 (join (qA cb6647 0 9 33 6505969933564572478476) (join (qD hb6681) (qA cb6647 10 4 35 5141680071025758144972190)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6616 : Safe b6616 := qB b6616 (join (qA cb6616 0 7 30 1832614093198920) (join (qD hb6647) (qA cb6616 8 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6229 : Safe b6229 := qB b6229 (join (qA cb6229 0 2 27 736602645573501775) (join (qD hb6257) (join (qA cb6229 3 3 8 60) (join (qD hb6616) (qA cb6229 7 3 39 240042494316614724692)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6139 : Safe b6139 := qB b6139 (join (qA cb6139 0 7 89 1317423763965110964143339173198131300110966715888822040720337) (join (qD hb6229) (qA cb6139 8 3 12 6671)))
 private def b6970 := child b5810 1179421 1
 private def cb6970 := qC b6970 [110395337,438131652,129990601,193462593,570232385,268433349,201326145,134201153,402603585,150965825]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb6970 : Safe b6970 := qB b6970 (join (qA cb6970 0 2 50 1163605981110862991369328720379224781) (qA cb6970 2 8 90 6515171886605306914396563959027535693688908321586486801))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5810 : Safe b5810 := qB b5810 (join (qD hb5811) (join (qA cb5810 1 4 12 11294) (join (qD hb6139) (join (qA cb5810 6 1 1 0) (join (qD hb6970) (qA cb5810 8 2 6 13))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5245 : Safe b5245 := qB b5245 (join (qD hb5246) (join (qD hb5629) (join (qA cb5245 2 4 19 77385275917) (join (qD hb5810) (join (qA cb5245 7 1 1 0) (join (qA cb5245 8 1 96 424054585195971676781780475824350162034005291146713544927109472770957808467) (qA cb5245 9 2 22 57186443093410)))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5185 : Safe b5185 := qB b5185 (join (qA cb5185 0 7 59 23367740600650132715146477861211919) (join (qD hb5245) (qA cb5185 8 2 9 591)))
 private def b7246 := child b5184 195071 9
 private def cb7246 := qC b7246 [33554387,129990601,67100615,37741508,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb7246 : Safe b7246 := qB b7246 (join (qA cb7246 0 3 86 1454618551557639964378010194361778174427259922902452006621812995550901327) (qA cb7246 3 2 13 303854285))
 private def b7432 := child b5184 262111 5
 private def cb7432 := qC b7432 [33554387,50331602,49938379,73021891,110395337,129990601,193462593,37741508,28306114,268433349,33550145]
@@ -5369,8 +4906,6 @@ private def b7433 := child b7432 524287 19
 private def cb7433 := qC b7433 [50331602,49938379,73021891,110395337,438131652,129990601,193462593,570232385,37741508,452898758,268433349,67108673,201326145]
 private def b7600 := child b7433 589711 4
 private def cb7600 := qC b7600 [3196059601,1766326221,438131652,1752526790,3505053639,1031800773,1559887819,570232385,4294934473,2130690113,6441639879,1073739717]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb7600 : Safe b7600 := qB b7600 (join (qA cb7600 0 7 60 937604253358212203370356179033913308204) (qA cb7600 7 5 77 34557782824013486561058975964408803446775626792174021346449))
 private def b7743 := child b7433 1048573 1
 private def cb7743 := qC b7743 [73021891,110395337,438131652,129990601,1031800773,193462593,570232385,452898758,268433349,402651969]
@@ -5378,17 +4913,9 @@ private def b7827 := child b7743 2031103 9
 private def cb7827 := qC b7827 [1766326221,438131652,1752526790,2415460298,452898758,268433349,2130690113,402651969,1039924675]
 private def b7836 := child b7827 4194271 5
 private def cb7836 := qC b7836 [3196059601,1766326221,438131652,1752526790,3505053639,2415460298,452898758,3623190473,402651969,1039924675,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb7836 : Safe b7836 := qB b7836 (join (qA cb7836 0 10 87 193309704738103581784092635777605392865162047296538948686062644) (qA cb7836 10 1 11 6673))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb7827 : Safe b7827 := qB b7827 (join (qA cb7827 0 5 8 6320) (join (qD hb7836) (qA cb7827 6 3 14 3937814)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb7743 : Safe b7743 := qB b7743 (join (qA cb7743 0 3 83 138596780427566492514940139286710998145581009058487404784732015272787) (join (qD hb7827) (qA cb7743 4 6 21 1242330301842)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb7433 : Safe b7433 := qB b7433 (join (qA cb7433 0 2 90 11215629702908282763766763240991893532270858144686255402807195183641679) (join (qA cb7433 2 6 76 26344282927466477751138526483749020803651865830479) (join (qD hb7600) (join (qA cb7433 9 2 5 22) (join (qD hb7743) (qA cb7433 12 1 1 0))))))
 private def b7982 := child b7432 589711 4
 private def cb7982 := qC b7982 [50331602,49938379,73021891,110395337,438131652,129990601,193462593,268433349,75482945]
@@ -5398,25 +4925,13 @@ private def b8077 := child b8056 2031103 9
 private def cb8077 := qC b8077 [438131652,268433349,150965825,1039924675]
 private def b8085 := child b8077 2358841 1
 private def cb8085 := qC b8085 [3196059601,1766326221,438131652,1752526790,268433349,2130690113,1039924675,1207726531]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8085 : Safe b8085 := qB b8085 (join (qA cb8085 0 4 4 12) (join (qA cb8085 4 2 95 6633441103505239698608656383202615817101651960213499510625635703432733847) (qA cb8085 6 2 19 125863953)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8077 : Safe b8077 := qB b8077 (join (qA cb8077 0 2 7 30) (join (qD hb8085) (qA cb8077 3 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8056 : Safe b8056 := qB b8056 (join (qA cb8056 0 2 20 218914785428301) (join (qD hb8077) (qA cb8056 3 4 28 108420681621342252)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb7982 : Safe b7982 := qB b7982 (join (qA cb7982 0 8 73 115743922952935458999449598805457424598189992213483748262712013) (qD hb8056))
 private def b8245 := child b7432 524221 1
 private def cb8245 := qC b8245 [50331602,49938379,73021891,110395337,438131652,129990601,193462593,570232385,37741508,452898758,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8245 : Safe b8245 := qB b8245 (join (qA cb8245 0 8 85 476169717498740559778245096924842208355981704714172255210473685837) (qA cb8245 8 3 31 130150671350011169049))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb7432 : Safe b7432 := qB b7432 (join (qD hb7433) (join (qA cb7432 1 6 11 9227) (join (qD hb7982) (join (qA cb7432 8 2 12 29405773) (qD hb8245)))))
 private def b8363 := child b5184 196583 3
 private def cb8363 := qC b8363 [33554387,73021891,129990601,37741508,268433349,201300932]
@@ -5426,20 +4941,10 @@ private def b8428 := child b8364 3145327 4
 private def cb8428 := qC b8428 [1031800773,570232385,2415460298,268433349,2130690113,1073739717]
 private def b8439 := child b8428 4194271 5
 private def cb8439 := qC b8439 [2415460298,9661841356,1073739717,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8439 : Safe b8439 := qB b8439 (join (qA cb8439 0 3 30 16735002447570385594501) (qA cb8439 3 1 71 113257577905840072387361567522577220908256250814330969474955))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8428 : Safe b8428 := qB b8428 (join (qA cb8428 0 3 10 361283) (join (qD hb8439) (qA cb8428 4 2 5 22)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8364 : Safe b8364 := qB b8364 (join (qA cb8364 0 4 63 32495776210178870470930981882470699395874736734671) (join (qD hb8428) (qA cb8364 5 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8363 : Safe b8363 := qB b8363 (join (qD hb8364) (qA cb8363 1 5 90 13443637284388371213069217365546713005600736112275472540692012705202677462636013446))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5184 : Safe b5184 := qB b5184 (join (qD hb5185) (join (qA cb5184 1 1 1 0) (join (qD hb7246) (join (qA cb5184 3 5 86 23626225258777604919775888732918392086799196424923670691386847693738) (join (qD hb7432) (join (qA cb5184 9 1 1 0) (join (qD hb8363) (join (qA cb5184 11 1 67 2375319291145573012111257243896956299879224951637) (qA cb5184 12 1 52 14633246401650132748324207661749093325)))))))))
 private def b8816 := child b5183 143743 7
 private def cb8816 := qC b8816 [33554387,50331602,12484553,49938379,16775109,67100615,12581315,37741508,28306114,73596355]
@@ -5451,11 +4956,7 @@ private def b8853 := child b8852 786431 18
 private def cb8853 := qC b8853 [129990601,67100615,73596355,67108673,75482945]
 private def b8855 := child b8853 1048447 7
 private def cb8855 := qC b8855 [129990601,73596355,67108673,75482945,134201153]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8855 : Safe b8855 := qB b8855 (join (qA cb8855 0 3 90 24409059620089740717892307846038374453046201967934414037610201886987049114432721479066) (qA cb8855 3 2 21 409890706409469293131))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8853 : Safe b8853 := qB b8853 (join (qA cb8853 0 1 1 0) (join (qD hb8855) (qA cb8853 2 3 45 1619690836331780665447555113995000235187840393)))
 private def b9101 := child b8852 1048447 7
 private def cb9101 := qC b9101 [129990601,193462593,73596355,67108673,201326145,75482945,134201153]
@@ -5465,41 +4966,21 @@ private def b9185 := child b9176 1149943 3
 private def cb9185 := qC b9185 [129990601,193462593,75482945,134201153,402603585,402651969,588770755,441578049]
 private def b9198 := child b9185 1179421 1
 private def cb9198 := qC b9198 [129990601,1031800773,193462593,134201153,402603585,402651969,588770755,441578049,150965825]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb9198 : Safe b9198 := qB b9198 (join (qA cb9198 0 6 96 26828350926126065313468967379193238663241457048789176625231528475273243383605289811) (qA cb9198 6 3 20 189348383828))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb9185 : Safe b9185 := qB b9185 (join (qA cb9185 0 2 12 975) (join (qD hb9198) (qA cb9185 3 5 10 15)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb9176 : Safe b9176 := qB b9176 (join (qA cb9176 0 2 8 1165) (join (qD hb9185) (qA cb9176 3 4 46 13313533872218136488567763)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb9101 : Safe b9101 := qB b9101 (join (qA cb9101 0 3 74 1306743128388677898683422325039818230205764) (join (qD hb9176) (qA cb9101 4 3 25 193960798947230)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8852 : Safe b8852 := qB b8852 (join (qD hb8853) (join (qA cb8852 1 3 89 4935346410731636405726680042342018651223443408378415399100294918360483727) (join (qD hb9101) (qA cb8852 5 4 52 2110087109800945337552577566710285))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8817 : Safe b8817 := qB b8817 (join (qA cb8817 0 4 34 52186074369648671164045) (join (qD hb8852) (qA cb8817 5 2 7 4630)))
 private def b9511 := child b8816 262111 5
 private def cb9511 := qC b9511 [33554387,50331602,49938379,129990601,193462593,37741508,28306114,73596355,33550145]
 private def b9512 := child b9511 524287 19
 private def cb9512 := qC b9512 [50331602,49938379,129990601,193462593,37741508,73596355,441578436,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb9512 : Safe b9512 := qB b9512 (join (qA cb9512 0 7 73 77550992917136116406943362687722080250045657712267) (qA cb9512 7 2 77 443083288275230830622724019913482075809312698109266363089))
 private def b9774 := child b9511 524221 1
 private def cb9774 := qC b9774 [33554387,50331602,49938379,129990601,193462593,37741508,73596355]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb9774 : Safe b9774 := qB b9774 (join (qA cb9774 0 6 89 6321646812113883474871111289180788563263649938600984927620928955605) (qA cb9774 6 1 9 719))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb9511 : Safe b9511 := qB b9511 (join (qD hb9512) (join (qA cb9511 1 5 96 140086822109631852916518904756471134201850172937648096967101603794031658447636532725769) (join (qA cb9511 6 2 15 38806291149) (qD hb9774))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb8816 : Safe b8816 := qB b8816 (join (qD hb8817) (join (qA cb8816 1 3 56 560325754129274254406742163439251112102905758) (join (qD hb9511) (join (qA cb8816 5 2 68 9953790166784683881559814854409195039369080231990353329283229342) (qA cb8816 7 3 66 10581297560309299388951116203516535889235712299606865)))))
 private def b10007 := child b5183 126943 5
 private def cb10007 := qC b10007 [33554387,50331602,12484553,49938379,9199559,73021891,110395337,16775109,67100615,12581315,37741508,28306114]
@@ -5513,26 +4994,12 @@ private def b10174 := child b10120 1048573 1
 private def cb10174 := qC b10174 [73021891,110395337,438131652,75482945,134201153,402603585,402651969]
 private def b10201 := child b10174 1179421 1
 private def cb10201 := qC b10201 [110395337,438131652,1039916999,134201153,402603585,402651969,150965825]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10201 : Safe b10201 := qB b10201 (join (qA cb10201 0 6 96 22498020198554446766985826664406648082367243339410115430328969) (qA cb10201 6 1 12 2368531))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10174 : Safe b10174 := qB b10174 (join (qA cb10174 0 3 26 64593001144902035087) (join (qD hb10201) (qA cb10174 4 3 6 11)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10120 : Safe b10120 := qB b10120 (join (qA cb10120 0 2 53 4768940671520310258662636853826001553037) (join (qD hb10174) (qA cb10120 3 4 33 5325354595958049039522)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10033 : Safe b10033 := qB b10033 (join (qA cb10033 0 4 86 3687321965964293820440482299562570851752435366880055535839006558029627753538939695230371508685) (join (qD hb10120) (qA cb10033 5 3 27 5338046863809351029325)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10008 : Safe b10008 := qB b10008 (join (qA cb10008 0 5 24 2018782671422859) (join (qD hb10033) (qA cb10008 6 2 4 329)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10007 : Safe b10007 := qB b10007 (join (qD hb10008) (join (qA cb10007 1 6 30 10639812389934574438038) (join (qA cb10007 7 2 91 7981994561980628721515198613228916824904588495675589668409545859845371221) (qA cb10007 9 3 59 10270678269643631049074197347729879043158370861901))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb5183 : Safe b5183 := qB b5183 (join (qD hb5184) (join (qA cb5183 1 4 60 8558788190675488902636061026675596518769681) (join (qD hb8816) (join (qD hb10007) (qA cb5183 7 5 87 76508327672292792115543936173090437538403912451155)))))
 private def b10647 := child b69 110573 1
 private def cb10647 := qC b10647 [8388561,9199559,8124357,16775109]
@@ -5550,37 +5017,17 @@ private def b10679 := child b10667 524221 1
 private def cb10679 := qC b10679 [33554387,268433349,73596355]
 private def b10680 := child b10679 524287 19
 private def cb10680 := qC b10680 [1039916999,268433349,73596355,905811909,67108673,1073739717]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10680 : Safe b10680 := qB b10680 (join (qA cb10680 0 4 31 6553369232335637203772) (qA cb10680 4 2 86 48127935864358598785635505729073339517105884421796611340938452820429))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10679 : Safe b10679 := qB b10679 (join (qD hb10680) (qA cb10679 1 2 2 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10667 : Safe b10667 := qB b10667 (join (qA cb10667 0 2 11 428299) (qD hb10679))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10662 : Safe b10662 := qB b10662 (join (qA cb10662 0 1 4 779) (join (qD hb10667) (qA cb10662 2 3 19 767771741484)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10660 : Safe b10660 := qB b10660 (join (qA cb10660 0 1 1 0) (join (qD hb10662) (qA cb10660 2 3 6 406)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10658 : Safe b10658 := qB b10658 (join (qA cb10658 0 1 1 0) (join (qD hb10660) (qA cb10658 2 2 6 781)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10657 : Safe b10657 := qB b10657 (join (qD hb10658) (qA cb10657 1 4 7 790))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10647 : Safe b10647 := qB b10647 (join (qA cb10647 0 2 9 50573) (join (qD hb10657) (qA cb10647 3 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb69 : Safe b69 := qB b69 (join (qA cb69 0 1 36 136313672823748927185618323) (join (qD hb106) (join (qA cb69 2 1 1 0) (join (qD hb3593) (join (qA cb69 4 2 6 26) (join (qD hb3773) (join (qD hb4275) (join (qA cb69 8 1 96 19585768493017204985460557015561053396802464207444475870553297) (join (qA cb69 9 2 20 154854175769) (join (qD hb4726) (join (qD hb5183) (join (qD hb10647) (qA cb69 14 2 2 0)))))))))))))
 private def b10844 := child b68 6737 1
 private def cb10844 := qC b10844 [8388561,33554387,50331602,12484553,49938379,8124357,6898628]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb10844 : Safe b10844 := qB b10844 (join (qA cb10844 0 5 63 191704275630907040030593769440546968783) (join (qA cb10844 5 1 94 4435254162418227733633711283155353794033073081800878647479653770028369) (qA cb10844 6 1 33 20268534808499795)))
 private def b11039 := child b68 7933 1
 private def cb11039 := qC b11039 [8388561,3121095,12484553,4718541,18874319,9199559,1724867,2587330,2358849,7076673,4061635,12185027]
@@ -5594,30 +5041,16 @@ private def b11071 := child b11070 524287 19
 private def cb11071 := qC b11071 [50331602,100646856,150970311,64987079,48740293,199749574,299624389,268433349,73596355,441578436,67108673,201326145]
 private def b11117 := child b11071 1015423 7
 private def cb11117 := qC b11117 [1610350540,199749574,299624389,268433349,441578436,1073739717,201326145,519896515]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11117 : Safe b11117 := qB b11117 (join (qA cb11117 0 4 94 1621518163563213178328584514324510608680225621862686746528184535511185187988638) (qA cb11117 4 4 15 38957420043))
 private def b11263 := child b11071 1149943 3
 private def cb11263 := qC b11263 [1610350540,150970311,199749574,299624389,268433349,1073739717,201326145,588770755,441578049]
 private def b11270 := child b11263 3121087 6
 private def cb11270 := qC b11270 [1610350540,4294934473,1073739717,588770755,441578049,4793989571]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11270 : Safe b11270 := qB b11270 (join (qA cb11270 0 4 80 44829434405876703371141762496656802933508420547957578112521) (qA cb11270 4 2 19 5128152769401423))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11263 : Safe b11263 := qB b11263 (join (qA cb11263 0 2 6 167446) (join (qD hb11270) (qA cb11263 3 6 77 3624241832648887348237360683068763602215272232370360809622797)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11071 : Safe b11071 := qB b11071 (join (qA cb11071 0 3 45 9516062040670150397711895762445) (join (qD hb11117) (join (qA cb11071 4 4 36 2853633146360506442458473718351) (join (qD hb11263) (qA cb11071 9 3 37 1628386605136679506920399094007590)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11070 : Safe b11070 := qB b11070 (join (qD hb11071) (join (qA cb11070 1 3 36 831221125876893282297743) (join (qA cb11070 4 1 90 668500363946539236918314542278859329778086690301393012334265425) (qA cb11070 5 5 28 232821610617357))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11061 : Safe b11061 := qB b11061 (join (qA cb11061 0 2 8 17) (join (qD hb11070) (qA cb11061 3 4 10 1682)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11060 : Safe b11060 := qB b11060 (join (qD hb11061) (qA cb11060 1 6 48 3576220821051057154108828663416998))
 private def b11809 := child b11039 36857 1
 private def cb11809 := qC b11809 [8388561,33554387,50331602,12484553,49938379,9199559,73021891,64987079,12185027,48740293,37741508,28306114]
@@ -5625,24 +5058,14 @@ private def b11810 := child b11809 131071 17
 private def cb11810 := qC b11810 [33554387,50331602,49938379,73021891,110395337,64987079,48740293,37741508,28306114,268433349]
 private def b11811 := child b11810 524287 19
 private def cb11811 := qC b11811 [50331602,49938379,73021891,110395337,438131652,64987079,48740293,37741508,452898758,268433349,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11811 : Safe b11811 := qB b11811 (join (qA cb11811 0 5 28 258582337877627258253) (join (qA cb11811 5 2 94 62307458179605174814580795639341630647045467293271153540046526427268051) (join (qA cb11811 7 3 84 299300430289298961840685903196196556138330784244966057983904335373019) (qA cb11811 10 2 19 155224769231))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11810 : Safe b11810 := qB b11810 (join (qD hb11811) (join (qA cb11810 1 6 20 39621813339531) (join (qA cb11810 7 1 83 1665956297645397889854249684150128156809338108089691219722539168567947735) (qA cb11810 8 2 28 2656529765998199924363))))
 private def b12227 := child b11809 143743 7
 private def cb12227 := qC b12227 [33554387,50331602,49938379,64987079,48740293,37741508,28306114,73596355]
 private def b12228 := child b12227 524287 19
 private def cb12228 := qC b12228 [50331602,49938379,64987079,48740293,37741508,73596355,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12228 : Safe b12228 := qB b12228 (join (qA cb12228 0 3 95 27472225398856346919766640172381613806610609317909958589902623605132439859899597398731) (qA cb12228 3 5 41 419998361503884440348185276325397321))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12227 : Safe b12227 := qB b12227 (join (qD hb12228) (join (qA cb12227 1 5 76 214616958008420256416145705869965483912314525002135398697318376008104986562661487049) (qA cb12227 6 2 23 782208582463938900854862411)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11809 : Safe b11809 := qB b11809 (join (qD hb11810) (join (qA cb11809 1 4 59 573956721796689214102436244170070773177679259667) (join (qD hb12227) (qA cb11809 6 6 26 1663603201167771071515436))))
 private def b12498 := child b11039 63463 3
 private def cb12498 := qC b12498 [8388561,33554387,12484553,4718541,18874319,9199559,7076673,24369729]
@@ -5654,11 +5077,7 @@ private def b12595 := child b12521 195071 9
 private def cb12595 := qC b12595 [33554387,50331602,100646856,150970311,24369729,268433349,73596355]
 private def b12596 := child b12595 524287 19
 private def cb12596 := qC b12596 [100646856,150970311,268433349,73596355,441578436,799010758,67108673,1073739717,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12596 : Safe b12596 := qB b12596 (join (qA cb12596 0 3 40 893143426003894474768962650928211) (join (qA cb12596 3 2 96 51683051391341755326813499671719035167323015610445073709216808923169158922837) (qA cb12596 5 4 19 5618119427738)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12595 : Safe b12595 := qB b12595 (join (qD hb12596) (qA cb12595 1 6 36 3990415912685707932650763))
 private def b12823 := child b12521 380777 1
 private def cb12823 := qC b12823 [33554387,50331602,49938379,100646856,150970311,73596355,97478850]
@@ -5666,39 +5085,19 @@ private def b12824 := child b12823 524287 19
 private def cb12824 := qC b12824 [50331602,49938379,100646856,199721154,150970311,268433349,73596355,97478850,67108673,201326145]
 private def b12825 := child b12824 786431 18
 private def cb12825 := qC b12825 [100646856,199721154,268433349,73596355,97478850,67108673]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12825 : Safe b12825 := qB b12825 (join (qA cb12825 0 5 46 744112914526167914469043217012344) (qA cb12825 5 1 66 3369346579602273905905275353570297003928448364773967))
 private def b13024 := child b12824 1048573 1
 private def cb13024 := qC b13024 [100646856,199721154,150970311,268433349,73596355,441578436,97478850,402651969]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13024 : Safe b13024 := qB b13024 (join (qA cb13024 0 6 93 790312217338553781321346003161019818934020197013847985177640136715) (qA cb13024 6 2 16 45907))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12824 : Safe b12824 := qB b12824 (join (qD hb12825) (join (qA cb12824 1 7 86 137733059046120501866991255176842376858522095865203330319) (join (qD hb13024) (qA cb12824 9 1 1 0))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12823 : Safe b12823 := qB b12823 (join (qD hb12824) (qA cb12823 1 6 10 25264909))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12521 : Safe b12521 := qB b12521 (join (qA cb12521 0 2 73 7854397257306754004099034159796877500329985113) (join (qD hb12595) (join (qA cb12521 3 4 35 681353015652576550515523) (join (qD hb12823) (qA cb12521 8 2 2 0)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12499 : Safe b12499 := qB b12499 (join (qA cb12499 0 5 21 77316333585) (join (qD hb12521) (qA cb12499 6 4 14 4404)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb12498 : Safe b12498 := qB b12498 (join (qD hb12499) (qA cb12498 1 7 96 131865346761428402239983600279384371387614450883650385592832773138078617121814))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb11039 : Safe b11039 := qB b11039 (join (qA cb11039 0 1 20 39638299739023) (join (qD hb11060) (join (qA cb11039 2 5 56 80155161909713879650452568287744239185034396822) (join (qA cb11039 7 1 57 1220232358936826823560211422158645162827) (join (qD hb11809) (join (qA cb11039 9 1 8 74441) (join (qD hb12498) (qA cb11039 11 1 1 0))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb68 : Safe b68 := qB b68 (join (qD hb69) (join (qA cb68 1 3 3 12) (join (qD hb10844) (join (qA cb68 5 2 4 9) (join (qD hb11039) (qA cb68 8 3 23 759941959439))))))
 private def b13293 := child b15 6857 1
 private def cb13293 := qC b13293 [524237,507713,1755330]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13293 : Safe b13293 := qB b13293 (join (qA cb13293 0 1 76 114757973417066981777831916588169384523219454946652664995341) (qA cb13293 1 2 44 424612267346249286823848314323258637))
 private def b13415 := child b15 6737 1
 private def cb13415 := qC b13415 [524237,3121095,4718541,1170372,507713,1523265,1724610]
@@ -5706,8 +5105,6 @@ private def b13416 := child b13415 8191 13
 private def cb13416 := qC b13416 [8388561,3121095,12484553,4718541,1170372,8124357,1523265,9139906,1724610,6898628,16775109,12581315]
 private def b13423 := child b13416 48767 7
 private def cb13423 := qC b13423 [8388561,8124357,6898628,16775109,12581315,18726465]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13423 : Safe b13423 := qB b13423 (join (qA cb13423 0 2 18 109917197) (qA cb13423 2 4 84 1245155368979294305259365758781794201570439938118468559))
 private def b13566 := child b13416 23801 1
 private def cb13566 := qC b13566 [8388561,33554387,50331602,12484553,49938379,6898628,16775109,12581315,6092994,18279106,36558275]
@@ -5717,22 +5114,12 @@ private def b13617 := child b13567 262111 5
 private def cb13617 := qC b13617 [33554387,50331602,49938379,165568455,36558275,268433349,33550145]
 private def b13618 := child b13617 524287 19
 private def cb13618 := qC b13618 [50331602,49938379,165568455,328549953,584933319,268433349,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13618 : Safe b13618 := qB b13618 (join (qA cb13618 0 6 27 5572591834978057254185648781) (qA cb13618 6 2 80 99440713324113077396347891175979867324561790139212490888720920639811756629))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13617 : Safe b13617 := qB b13617 (join (qD hb13618) (qA cb13617 1 6 21 79225155752455))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13567 : Safe b13567 := qB b13567 (join (qA cb13567 0 4 49 114812393722516576234948980764095187) (join (qD hb13617) (qA cb13567 5 4 49 155515051802118965199256633592822765389462)))
 private def b13917 := child b13566 95203 2
 private def cb13917 := qC b13917 [33554387,50331602,49938379,165568455,16775109,67100615,48743875,146231747]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13917 : Safe b13917 := qB b13917 (join (qA cb13917 0 4 91 1810284005853758748694532328879679385644502551989054020331656672927113659650380126083396185) (qA cb13917 4 4 27 1367731788581077078311501))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13566 : Safe b13566 := qB b13566 (join (qD hb13567) (join (qA cb13566 1 5 96 3668926369895240869699612149894520503623996631346522924209804024503511052081440988491399238188) (join (qA cb13566 6 2 25 2018077191994344273) (join (qD hb13917) (qA cb13566 9 2 2 0)))))
 private def b14039 := child b13416 26947 2
 private def cb14039 := qC b14039 [8388561,33554387,50331602,12484553,49938379,4718541,18874319,8124357,9139906,16775109,12581315,37744067]
@@ -5744,22 +5131,12 @@ private def b14094 := child b14052 262111 5
 private def cb14094 := qC b14094 [33554387,50331602,129990601,165562309,268433349,33550145]
 private def b14095 := child b14094 524287 19
 private def cb14095 := qC b14095 [129990601,882999241,165562309,268433349,799010758,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14095 : Safe b14095 := qB b14095 (join (qA cb14095 0 5 84 9268205213299815719038661089639389564340408484807691809555512076179) (qA cb14095 5 2 67 845875717482477999915387336105908419430345880372883))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14094 : Safe b14094 := qB b14094 (join (qD hb14095) (qA cb14094 1 5 41 1426115560995792144420453367024))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14052 : Safe b14052 := qB b14052 (join (qA cb14052 0 3 41 207834860018349744694097) (join (qD hb14094) (qA cb14052 4 2 5 22)))
 private def b14315 := child b14040 262111 5
 private def cb14315 := qC b14315 [33554387,50331602,49938379,18874319,129990601,62085826,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14315 : Safe b14315 := qB b14315 (join (qA cb14315 0 3 33 5194339599182627797) (join (qA cb14315 3 3 69 2672132032780327043933552977598861747416158175380171) (qA cb14315 6 1 83 32989019638231984333815371723714764870161918688302545)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14040 : Safe b14040 := qB b14040 (join (qA cb14040 0 2 11 721) (join (qD hb14052) (join (qA cb14040 3 3 22 126149479754995218) (join (qD hb14315) (qA cb14040 7 4 25 128861711002)))))
 private def b14571 := child b14039 126943 5
 private def cb14571 := qC b14571 [8388561,33554387,50331602,12484553,49938379,18874319,16775109,67100615,12581315,37744067,62085826]
@@ -5775,40 +5152,22 @@ private def b14754 := child b14682 4194271 5
 private def cb14754 := qC b14754 [3196059601,1207959509,1752201667,5297995722,10595991499,1314151233,10513210308,21026420677,1986748359,3942453825,16638672843,3119751111,2339813317,9662487492,1207956033,2147466691]
 private def b14760 := child b14754 18874367 21
 private def cb14760 := qC b14760 [137438953439,272730423257,448563642315,266218766287,528277864393,549688180685,272696870853,137438560203]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14760 : Safe b14760 := qB b14760 (join (qA cb14760 0 7 36 122837878228943473508947) (qA cb14760 7 1 88 535656260069552597385134208497020018196896840512516722020287839028760353920832981))
 private def b15004 := child b14754 33554167 3
 private def cb15004 := qC b15004 [3196059601,51136954325,38352715731,5297995722,10595991499,10513210308,21026420677,3942453825,16638672843,3119751111,25766633415,9662487492,12884800065,51539200451]
 private def b15005 := child b15004 49938431 17
 private def cb15005 := qC b15005 [137438953439,16638672843,25766633415,137438560203,68718933957,51539200451]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb15005 : Safe b15005 := qB b15005 (join (qA cb15005 0 2 92 23505994436270203594448647927016142070613790853551712807946013247594477131475618) (qA cb15005 2 4 24 269775760284087412245261))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb15004 : Safe b15004 := qB b15004 (join (qD hb15005) (join (qA cb15004 1 8 68 2614917185690263232459985118836409244523076) (qA cb15004 9 5 84 1250785272818359777848173456700102437700078620950334233)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14754 : Safe b14754 := qB b14754 (join (qA cb14754 0 1 5 13) (join (qD hb14760) (join (qA cb14754 2 12 60 56144020315743154323625586038209523210023501) (join (qA cb14754 14 1 59 41243374571851185083621847084160361002770723017941) (qD hb15004)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14682 : Safe b14682 := qB b14682 (join (qA cb14682 0 12 71 641939513765713647032705471177882503021690227508) (join (qD hb14754) (qA cb14682 13 5 96 1943016306463859456291640054049353625897167612156332864267136957292124)))
 private def b15379 := child b14641 2096893 1
 private def cb15379 := qC b15379 [1207959509,299630540,882999241,165562309,1314151233,1039916999,1169906628,268433349,1073739717,201326145,805206849]
 private def b15383 := child b15379 2586911 5
 private def cb15383 := qC b15383 [1039916999,268433349,2130690113,1073739717,201326145,805206849,662249154]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb15383 : Safe b15383 := qB b15383 (join (qA cb15383 0 3 96 1999788731452455057302907773380732144034592398452022458812232131554970379) (qA cb15383 3 4 47 349863621728002152375753227))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb15379 : Safe b15379 := qB b15379 (join (qA cb15379 0 3 3 0) (join (qD hb15383) (join (qA cb15379 4 5 31 73014487272) (qA cb15379 9 2 87 167297439413573995357813192867086873873666147110009520248632021))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14641 : Safe b14641 := qB b14641 (join (qA cb14641 0 4 40 491301378748369019214404) (join (qD hb14682) (join (qA cb14641 5 1 9 3341) (join (qD hb15379) (qA cb14641 7 1 1 0)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14573 : Safe b14573 := qB b14573 (join (qA cb14573 0 3 67 4530308933769222197281142264327435015374487) (join (qD hb14641) (qA cb14573 4 6 77 343542621036216426468171494391085253180637841500926221839)))
 private def b15770 := child b14572 262111 5
 private def cb15770 := qC b15770 [3196059601,1207959509,299630540,882999241,1752201667,1314151233,1986748359,1039916999,3119751111,1169906628,2339813317,268433349,2130690113,301951809,2415614916]
@@ -5816,26 +5175,12 @@ private def b15823 := child b15770 4194271 5
 private def cb15823 := qC b15823 [3196059601,1207959509,1752201667,5297995722,10595991499,1314151233,10513210308,21026420677,1986748359,3942453825,16638672843,3119751111,2339813317,6441639879,2415614916,4831229893,2147466691]
 private def b15919 := child b15823 33554167 3
 private def cb15919 := qC b15919 [3196059601,38352715731,5297995722,10595991499,10513210308,21026420677,3942453825,16638672843,3119751111,6441639879,4831229893,12884800065]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb15919 : Safe b15919 := qB b15919 (join (qA cb15919 0 7 93 499302009393142853145317136010322535334904118925594440164737654354151053) (qA cb15919 7 5 62 568786722191137118347098819689215889020943))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb15823 : Safe b15823 := qB b15823 (join (qA cb15823 0 16 95 99717841606760167595042298377340872822371123484862054918968141516477905933) (qD hb15919))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb15770 : Safe b15770 := qB b15770 (join (qA cb15770 0 11 52 123612665256441978307545396) (join (qD hb15823) (qA cb15770 12 3 27 2643637687409501086)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14572 : Safe b14572 := qB b14572 (join (qD hb14573) (join (qA cb14572 1 3 47 111989114590613927553409602716619) (join (qD hb15770) (qA cb14572 5 5 14 9442829))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14571 : Safe b14571 := qB b14571 (join (qD hb14572) (join (qA cb14571 1 5 44 22350724455014936917124440081) (qA cb14571 6 5 70 1686786986414856246972710507807099190260512513897425)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb14039 : Safe b14039 := qB b14039 (join (qD hb14040) (join (qA cb14039 1 6 45 128841501662112959102942884110019636) (join (qD hb14571) (qA cb14039 8 4 17 1476953225))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13416 : Safe b13416 := qB b13416 (join (qA cb13416 0 1 6 15) (join (qD hb13423) (join (qA cb13416 2 4 40 1023962851306322675110712858) (join (qD hb13566) (join (qA cb13416 7 1 1 0) (join (qD hb14039) (qA cb13416 9 3 25 511181779)))))))
 private def b16275 := child b13415 7933 1
 private def cb16275 := qC b16275 [8388561,3121095,12484553,4718541,1724610,6898628,4061635,12185027]
@@ -5843,17 +5188,9 @@ private def b16318 := child b16275 26947 2
 private def cb16318 := qC b16318 [8388561,33554387,50331602,12484553,49938379,4718541,18874319,12185027,48740293]
 private def b16319 := child b16318 131071 17
 private def cb16319 := qC b16319 [33554387,50331602,12484553,49938379,18874319,64987079,12185027,48740293,62085826]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16319 : Safe b16319 := qB b16319 (join (qA cb16319 0 4 87 487183020954963666466602988380098284498038114338281709096261370565461) (qA cb16319 4 5 64 656775146647808725491547729108373140799152998363849))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16318 : Safe b16318 := qB b16318 (join (qD hb16319) (qA cb16318 1 8 33 1968657443251994006986804))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16275 : Safe b16275 := qB b16275 (join (qA cb16275 0 4 42 7606875842595346188183133685150) (join (qD hb16318) (qA cb16275 5 3 38 52263376976142374011597)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb13415 : Safe b13415 := qB b13415 (join (qD hb13416) (join (qA cb13415 1 3 3 0) (join (qD hb16275) (qA cb13415 5 2 8 296073))))
 private def b16552 := child b15 7933 1
 private def cb16552 := qC b16552 [524237,3121095,4718541,1170372,1769418,1755587,1724867,2587330,4061635]
@@ -5875,34 +5212,16 @@ private def b16772 := child b16764 1015423 7
 private def cb16772 := qC b16772 [299614152,224710598,268433349,73596355,441578436,67108673,201326145,519896515]
 private def b16786 := child b16772 1149943 3
 private def cb16786 := qC b16786 [299614152,224710598,268433349,1073739717,201326145,519896515,588770755,441578049]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16786 : Safe b16786 := qB b16786 (join (qA cb16786 0 5 71 55699259065151862729850170263741304564541347481222440077) (qA cb16786 5 3 61 67690008343241398133478843129013407116171791))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16772 : Safe b16772 := qB b16772 (join (qA cb16772 0 3 13 734219) (join (qD hb16786) (qA cb16772 4 4 24 162517852855788454)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16764 : Safe b16764 := qB b16764 (join (qA cb16764 0 1 7 2317) (join (qD hb16772) (join (qA cb16764 2 6 36 26379511684364635572493) (qA cb16764 8 2 96 273722547233937885616715857864363801823318013194931318335136693818913293997835649617))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16763 : Safe b16763 := qB b16763 (join (qD hb16764) (qA cb16763 1 5 20 756132774093))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16656 : Safe b16656 := qB b16656 (join (qA cb16656 0 4 84 18401189841057740058025279469988285244074303946436441045) (join (qA cb16656 4 2 22 645423064724301) (qD hb16763)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16597 : Safe b16597 := qB b16597 (join (qA cb16597 0 5 58 1652761388474178031009859775089878738681128071377) (join (qD hb16656) (qA cb16597 6 4 78 38926593632415473869033934701320430747356678371366021270)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16594 : Safe b16594 := qB b16594 (join (qA cb16594 0 2 2 0) (join (qD hb16597) (qA cb16594 3 5 23 65297482123)))
 private def b17213 := child b16593 63463 3
 private def cb17213 := qC b17213 [8388561,33554387,50331602,9199559,16775109,67100615,12581315,28088771,24369729]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb17213 : Safe b17213 := qB b17213 (join (qA cb17213 0 4 58 26900879851931102277181045814436975464153103786575) (qA cb17213 4 5 71 162565387084259186219848388966961853839562986531312498281897563217))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16593 : Safe b16593 := qB b16593 (join (qD hb16594) (join (qA cb16593 1 2 17 142807590) (join (qD hb17213) (qA cb16593 4 5 92 343286042661163486581318576652521635210210350273792381343045591453354846230))))
 private def b17435 := child b16553 27647 10
 private def cb17435 := qC b17435 [8388561,9199559,4061635,16775109,7077570]
@@ -5910,29 +5229,17 @@ private def b17438 := child b17435 63463 3
 private def cb17438 := qC b17438 [8388561,9199559,16775109,7077570]
 private def b17454 := child b17438 110587 2
 private def cb17454 := qC b17454 [8388561,33554387,9199559,16775109,14155073]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb17454 : Safe b17454 := qB b17454 (join (qA cb17454 0 2 85 7701077143380183760347587337578541383781550363106784070154132760209) (qA cb17454 2 3 36 57482256618137682217941324875990415))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb17438 : Safe b17438 := qB b17438 (join (qA cb17438 0 3 15 825476957835) (qD hb17454))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb17435 : Safe b17435 := qB b17435 (join (qA cb17435 0 2 2 0) (join (qD hb17438) (qA cb17435 3 2 21 26402292418202)))
 private def b17612 := child b16553 26951 3
 private def cb17612 := qC b17612 [8388561,3121095,12484553,4718541,18874319,4061635,12185027,16775109,12581315]
 private def b17623 := child b17612 48767 7
 private def cb17623 := qC b17623 [8388561,33554387,4061635,12185027,16775109,12581315,41396675,18726465]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb17623 : Safe b17623 := qB b17623 (join (qA cb17623 0 2 68 12031252220571129169906333067201479897) (join (qA cb17623 2 2 95 329424422848188639464718391952268101518800060491173372987762119849175) (qA cb17623 4 4 10 17)))
 private def b17804 := child b17612 63463 3
 private def cb17804 := qC b17804 [8388561,33554387,12484553,4718541,18874319,16775109,12581315,37744067,24369729]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb17804 : Safe b17804 := qB b17804 (join (qA cb17804 0 3 94 152868862482639386589434257289467971000106789687807513369) (qA cb17804 3 6 39 106456349191579256799146701))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb17612 : Safe b17612 := qB b17612 (join (qA cb17612 0 1 10 3343) (join (qD hb17623) (join (qA cb17612 2 3 7 1170) (join (qD hb17804) (qA cb17612 6 3 3 0)))))
 private def b18003 := child b16553 16381 1
 private def cb18003 := qC b18003 [8388561,33554387,50331602,12484553,49938379,4718541,18874319,28311502,56180680,9199559,7762114,4061635,12185027,48740293,25161155,56612673]
@@ -5948,20 +5255,10 @@ private def b18085 := child b18083 1015423 7
 private def cb18085 := qC b18085 [110395337,268433349,799010758,67108673,1073739717,201326145,603978946,519896515]
 private def b18116 := child b18085 1048573 1
 private def cb18116 := qC b18116 [1766326221,2147090379,4294934473,799010758,2397032390,603978946,1207957955,519896515,402651969]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18116 : Safe b18116 := qB b18116 (join (qA cb18116 0 8 79 9520601614711091147353037689833292219364238876508669932159630320236566) (qA cb18116 8 1 20 12125062629259))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18085 : Safe b18085 := qB b18085 (join (qA cb18085 0 3 30 7502434205922919373) (join (qD hb18116) (qA cb18085 4 4 7 22)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18083 : Safe b18083 := qB b18083 (join (qA cb18083 0 1 1 0) (join (qD hb18085) (qA cb18083 2 3 12 3358)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18082 : Safe b18082 := qB b18082 (join (qD hb18083) (qA cb18082 1 7 63 24466103996364440662931293351727779593))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18081 : Safe b18081 := qB b18081 (join (qD hb18082) (qA cb18081 1 7 66 16464222093491371876596981368936699613156200275444875))
 private def b18441 := child b18004 143743 7
 private def cb18441 := qC b18441 [33554387,50331602,49938379,18874319,299630540,28311502,56180680,64987079,48740293,146220997,25161155,56612673,268433349,73596355]
@@ -5975,22 +5272,12 @@ private def b18622 := child b18491 33554167 3
 private def cb18622 := qC b18622 [3196059601,51136954325,38352715731,8253366215,12477530061,4260632517,3195474371,4830953417,66534642115,37386979269,56522047435,14020117186,51539509193,51136856770,4831828932,19327328199,3623873987,14495496133,12884800065,51539200451]
 private def b18692 := child b18622 66572383 5
 private def cb18692 := qC b18692 [137438953439,12477530061,56522047435,84783071178,145960091969,51539509193,206158036939,19327328199,154618625994,14495496133,68718933957,12884800065,51539200451,25563795009,76691385153]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18692 : Safe b18692 := qB b18692 (join (qA cb18692 0 11 91 15820901690657291743644871715213483780119885328424018560108474494872590047479710) (join (qA cb18692 11 2 34 84571023225639427141678490701) (qA cb18692 13 2 82 2353741437648408455461233479898866255679860337818733160664374751959)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18622 : Safe b18622 := qB b18622 (join (qA cb18622 0 5 69 210867584242245953756733346761580444301068579955789) (join (qD hb18692) (join (qA cb18622 6 9 90 1217745465549193600031120825019247661801347198400308802013020580515210449) (qA cb18622 15 5 56 468390450466914824830644095757708443669))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18491 : Safe b18491 := qB b18491 (join (qA cb18491 0 4 11 1444105) (join (qA cb18491 4 1 95 99332738839415347569613455391888092799100860605751651409035892809590723809) (join (qA cb18491 5 9 24 317279304173583) (qD hb18622))))
 private def b19048 := child b18443 6899663 4
 private def cb19048 := qC b19048 [3196059601,8253366215,2147090379,4260632517,798868545,3195474371,4294934473,2130690113,1073739717,603978946,1207957955,2649470529]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb19048 : Safe b19048 := qB b19048 (join (qA cb19048 0 8 21 765592748092) (join (qA cb19048 8 2 96 6215214257429544808338543355031880859105604064296344286817763090547616285) (qA cb19048 10 2 9 1167)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18443 : Safe b18443 := qB b18443 (join (qA cb18443 0 9 47 460491872326556892717411263723655198) (join (qD hb18491) (join (qA cb18443 10 2 2 0) (join (qD hb19048) (qA cb18443 13 6 89 49695041928733834999213847847649428357054258505627)))))
 private def b19264 := child b18442 780287 11
 private def cb19264 := qC b19264 [1207959509,2339536841,2147090379,268433349,4294934473,441578436,1073739717,2415914435,599260354]
@@ -5998,14 +5285,8 @@ private def b19268 := child b19264 4194271 5
 private def cb19268 := qC b19268 [12477530061,2339536841,2147090379,4830953417,2415914435,4831828932,12784222152,2147466691]
 private def b19325 := child b19268 33554167 3
 private def cb19325 := qC b19325 [12477530061,66534642115,56522047435,84783071178,51539509193,12784222152,76705333193,68718933957,12884800065,51539200451]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb19325 : Safe b19325 := qB b19325 (join (qA cb19325 0 5 36 16860595005519238175257) (join (qA cb19325 5 3 75 302196669058132588364911795843293509507246495313473963755161) (qA cb19325 8 2 24 1512576648339)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb19268 : Safe b19268 := qB b19268 (join (qA cb19268 0 7 56 208839098279701833867587895842706764) (qD hb19325))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb19264 : Safe b19264 := qB b19264 (join (qA cb19264 0 3 3 0) (join (qD hb19268) (qA cb19264 4 5 66 415033749894078929141257808856844942183928038814)))
 private def b19549 := child b18442 1015423 7
 private def cb19549 := qC b19549 [1207959509,299630540,449445835,2147090379,798868545,1811607494,268433349,2130690113,905962690,441578436,1987103171,1073739717,201326145,2415914435,519896515,2339534530]
@@ -6015,27 +5296,15 @@ private def b19669 := child b19583 6899663 4
 private def cb19669 := qC b19669 [3196059601,1207959509,2147090379,4260632517,798868545,3195474371,4830953417,1073739717,2415914435,4831828932,519896515,2339534530,2147466691,2649470529]
 private def b19782 := child b19669 8123383 3
 private def cb19782 := qC b19782 [3196059601,1207959509,2147090379,4260632517,3195474371,4830953417,1073739717,2415914435,4831828932,2147466691,2649470529,10597882307]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb19782 : Safe b19782 := qB b19782 (join (qA cb19782 0 2 10 481354887) (join (qA cb19782 2 1 95 126081539385190513047131565182036755253556038863812613538513) (qA cb19782 3 9 85 21718992553739007784748908109038121991271753907826657033)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb19669 : Safe b19669 := qB b19669 (join (qA cb19669 0 7 39 1623382100121705547802) (join (qA cb19669 7 3 73 579901050458693377220614049869160178869969369) (join (qD hb19782) (qA cb19669 11 3 11 42))))
 private def b20003 := child b19583 8123383 3
 private def cb20003 := qC b20003 [3196059601,1207959509,2147090379,4260632517,798868545,3195474371,4830953417,1811607494,1987103171,1073739717,2415914435,4831828932,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20003 : Safe b20003 := qB b20003 (join (qA cb20003 0 9 51 3486214222469386690421391133474) (qA cb20003 9 4 87 465882111156496482343127564731442252875203608037715855771))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb19583 : Safe b19583 := qB b19583 (join (qA cb19583 0 8 85 1287288600536652769228955748860842253639694884295826747350685338327439091494942) (join (qD hb19669) (join (qA cb19583 9 3 19 102706) (join (qD hb20003) (qA cb19583 13 2 2 0)))))
 private def b20190 := child b19549 3145721 1
 private def cb20190 := qC b20190 [3196059601,1207959509,299630540,2147090379,4260632517,798868545,3195474371,4830953417,268433349,4294934473,2130690113,441578436,519896515,2339534530,2415913666]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20190 : Safe b20190 := qB b20190 (join (qA cb20190 0 11 85 138588650800226412111943489242288309299971028310441595275572) (join (qA cb20190 11 1 33 3170998681516296343) (qA cb20190 12 3 68 720986630951268954405508223836637864477658647375782361)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb19549 : Safe b19549 := qB b19549 (join (qA cb19549 0 6 33 1648795338599348964634) (join (qD hb19583) (join (qA cb19549 7 5 46 26522309731628360796) (join (qD hb20190) (qA cb19549 13 3 22 79697454)))))
 private def b20399 := child b18442 761567 5
 private def cb20399 := qC b20399 [3196059601,1207959509,299630540,2147090379,4260632517,798868545,3195474371,4830953417,268433349,4294934473,2130690113,441578436,1073739717,2415914435,4831828932,3119378374,292441665,584883394,1169766851]
@@ -6043,14 +5312,8 @@ private def b20491 := child b20399 6899663 4
 private def cb20491 := qC b20491 [3196059601,2147090379,4260632517,798868545,3195474371,4294934473,2130690113,1073739717,3119378374,1169766851,2649470529,10597882307]
 private def b20550 := child b20491 16777183 5
 private def cb20550 := qC b20550 [3196059601,2147090379,4260632517,3195474371,4294934473,2130690113,25769607114,3119378374,18716270535,2649470529,10597882307,6442438209]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20550 : Safe b20550 := qB b20550 (join (qA cb20550 0 9 95 2244150412279011605900268585613524255215394952566955796084774) (qA cb20550 9 3 11 172277965257))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20491 : Safe b20491 := qB b20491 (join (qA cb20491 0 7 58 5290864533227330748594549042185309736997108715424030) (join (qD hb20550) (qA cb20491 8 4 36 1122865192070718891280170034577)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20399 : Safe b20399 := qB b20399 (join (qA cb20399 0 11 91 43245461040315427598935795192268037324451124684760129570) (join (qD hb20491) (join (qA cb20399 12 4 54 2976451757506771997054131019802779) (join (qA cb20399 16 2 90 35064551994648583148557216297708202648978918969568338780629) (qA cb20399 18 1 10 1425)))))
 private def b20872 := child b18442 1149943 3
 private def cb20872 := qC b20872 [1207959509,299630540,449445835,146220997,798868545,1811607494,268433349,905962690,1073739717,201326145,588770755,441578049]
@@ -6060,24 +5323,14 @@ private def b20909 := child b20882 9199543 3
 private def cb20909 := qC b20909 [3196059601,2147090379,4260632517,798868545,3195474371,4294934473,2130690113,1073739717,2339535812,877325889,3532624449]
 private def b20937 := child b20909 16777183 5
 private def cb20937 := qC b20937 [3196059601,2147090379,4260632517,3195474371,4294934473,2130690113,2339535812,3532624449,6442438209]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20937 : Safe b20937 := qB b20937 (join (qA cb20937 0 6 73 97095398391575787948013165026256245276800716070) (qA cb20937 6 3 28 497540822886037))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20909 : Safe b20909 := qB b20909 (join (qA cb20909 0 7 27 4041498393228351002) (join (qD hb20937) (qA cb20909 8 3 21 1000796176156687)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20882 : Safe b20882 := qB b20882 (join (qA cb20882 0 9 26 28236382752) (join (qD hb20909) (qA cb20882 10 3 67 83654968664766086479670089279579294263499576694428552545247955)))
 private def b21129 := child b20872 4194271 5
 private def cb21129 := qC b21129 [1207959509,299630540,449445835,2339536841,2147090379,798868545,1811607494,1073739717,2415914435,588770755,441578049,2649468610,2147466691]
 private def b21131 := child b21129 4681727 12
 private def cb21131 := qC b21131 [2147090379,1073739717,588770755,441578049,2147466691,4794088388]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21131 : Safe b21131 := qB b21131 (join (qA cb21131 0 3 81 882980935718120027735670557478784659641096761272262796694) (qA cb21131 3 3 28 8348163611734839169743))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21129 : Safe b21129 := qB b21129 (join (qA cb21129 0 1 1 0) (join (qD hb21131) (qA cb21129 2 11 93 146785416769115579856150843328120724739391624)))
 private def b21336 := child b20872 3145721 1
 private def cb21336 := qC b21336 [3196059601,1207959509,299630540,2339536841,2147090379,798868545,3195474371,268433349,2130690113,588770755,441578049,2649468610,2415913666]
@@ -6085,17 +5338,9 @@ private def b21363 := child b21336 4194271 5
 private def cb21363 := qC b21363 [3196059601,1207959509,8253366215,2339536841,2147090379,4260632517,798868545,3195474371,4830953417,588770755,2649468610,2415913666,2147466691]
 private def b21446 := child b21363 9199543 3
 private def cb21446 := qC b21446 [3196059601,38352715731,8253366215,12477530061,4260632517,3195474371,4830953417,12884873158,3532624449,14130497987,28260996036]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21446 : Safe b21446 := qB b21446 (join (qA cb21446 0 4 51 19754927334578308551129857468631466813482133) (join (qA cb21446 4 1 79 9095407729434389501115772476923492812640109202914163598201349587) (qA cb21446 5 6 87 6191733068289062952479517165963098093463579984528609249359441309447775635)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21363 : Safe b21363 := qB b21363 (join (qA cb21363 0 9 82 15636945171868244792242627593569364410099547960617575493) (join (qD hb21446) (qA cb21363 10 3 27 854875662282782)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21336 : Safe b21336 := qB b21336 (join (qA cb21336 0 7 26 64577275314490258484) (join (qD hb21363) (qA cb21336 8 5 33 2886264164154)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb20872 : Safe b20872 := qB b20872 (join (qA cb20872 0 3 9 4634) (join (qD hb20882) (join (qA cb20872 4 2 2 0) (join (qD hb21129) (join (qA cb20872 7 2 2 0) (join (qD hb21336) (qA cb20872 10 2 17 557079)))))))
 private def b21742 := child b18442 1048573 1
 private def cb21742 := qC b21742 [1207959509,299630540,449445835,146220997,2147090379,798868545,1811607494,268433349,2130690113,905962690,441578436,1987103171,402651969,1207956033]
@@ -6105,20 +5350,10 @@ private def b21856 := child b21792 6291437 1
 private def cb21856 := qC b21856 [3196059601,1207959509,2339536841,2147090379,4260632517,798868545,3195474371,4830953417,441578436,2147466691]
 private def b21885 := child b21856 6899663 4
 private def cb21885 := qC b21885 [3196059601,8253366215,12477530061,2147090379,4260632517,3195474371,2147466691,2649470529,10597882307]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21885 : Safe b21885 := qB b21885 (join (qA cb21885 0 6 83 7584365397382059134708445820782866174675528712842169349287908484248) (qA cb21885 6 3 38 174170432330967483999765079))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21856 : Safe b21856 := qB b21856 (join (qA cb21856 0 8 28 4098372796072215962) (join (qD hb21885) (qA cb21856 9 1 6 15)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21792 : Safe b21792 := qB b21792 (join (qA cb21792 0 11 63 361820159120932034012760969040324880410) (join (qD hb21856) (qA cb21792 12 2 6 13)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb21742 : Safe b21742 := qB b21742 (join (qA cb21742 0 7 49 12233315786507795585225926031595853846) (join (qD hb21792) (qA cb21742 8 6 25 2282815564)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18442 : Safe b18442 := qB b18442 (join (qD hb18443) (join (qD hb19264) (join (qA cb18442 2 3 22 8040320068291866) (join (qD hb19549) (join (qD hb20399) (join (qA cb18442 7 4 25 8304763379405031055) (join (qD hb20872) (join (qA cb18442 12 1 1 0) (join (qD hb21742) (qA cb18442 14 1 9 3341))))))))))
 private def b22053 := child b18441 786431 18
 private def cb22053 := qC b22053 [299630540,64987079,146220997,268433349,73596355,441578436]
@@ -6128,32 +5363,18 @@ private def b22066 := child b22055 1149943 3
 private def cb22066 := qC b22066 [3196059601,1207959509,299630540,2147090379,798868545,3195474371,268433349,2130690113,603978946,1207957955,3623873987,519896515,2339534530,588770755,441578049,2649468610]
 private def b22084 := child b22066 4194271 5
 private def cb22084 := qC b22084 [3196059601,1207959509,2147090379,4260632517,798868545,3195474371,4830953417,1207957955,3623873987,2339534530,2649468610,10597874628,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22084 : Safe b22084 := qB b22084 (join (qA cb22084 0 10 96 261553887985139690591388638376909956082443882655945227985757966533040336835525) (qA cb22084 10 3 24 159292217690476))
 private def b22220 := child b22066 8123383 3
 private def cb22220 := qC b22220 [3196059601,1207959509,2147090379,4260632517,798868545,3195474371,4830953417,4294934473,2130690113,603978946,1207957955,3623873987,588770755,2649468610]
 private def b22263 := child b22220 9199543 3
 private def cb22263 := qC b22263 [3196059601,1207959509,2147090379,4260632517,798868545,3195474371,4830953417,4294934473,2130690113,603978946,1207957955,3623873987,3532624449]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22263 : Safe b22263 := qB b22263 (join (qA cb22263 0 10 95 21718629360998334569874463853175856968898350779201694793575641416004397154761) (qA cb22263 10 3 57 452291800430726361615505432116128747704854935))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22220 : Safe b22220 := qB b22220 (join (qA cb22220 0 12 42 3364719049489777229563526) (join (qD hb22263) (qA cb22220 13 1 1 0)))
 private def b22466 := child b22066 6899657 1
 private def cb22466 := qC b22466 [3196059601,2147090379,4260632517,798868545,3195474371,4294934473,2130690113,603978946,1207957955,519896515]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22466 : Safe b22466 := qB b22466 (join (qA cb22466 0 9 24 128860798994) (qA cb22466 9 1 73 357037878489569237842695483785388372950583632370308083165077))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22066 : Safe b22066 := qB b22066 (join (qA cb22066 0 6 17 120335768636) (join (qD hb22084) (join (qA cb22066 7 4 15 213030) (join (qD hb22220) (join (qA cb22066 12 2 49 31045895432907522070594) (join (qD hb22466) (qA cb22066 15 1 1 0)))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22055 : Safe b22055 := qB b22055 (join (qA cb22055 0 3 10 76) (join (qD hb22066) (qA cb22055 4 3 3 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22053 : Safe b22053 := qB b22053 (join (qA cb22053 0 1 1 0) (join (qD hb22055) (qA cb22053 2 4 19 251892300)))
 private def b22587 := child b18441 780287 11
 private def cb22587 := qC b22587 [50331602,64987079,146220997,268433349,73596355,441578436]
@@ -6161,50 +5382,28 @@ private def b22628 := child b22587 1015423 7
 private def cb22628 := qC b22628 [268433349,73596355,441578436,599260354,519896515]
 private def b22633 := child b22628 1149943 3
 private def cb22633 := qC b22633 [1207959509,2147090379,268433349,599260354,519896515,2339534530,588770755,441578049,2649468610]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22633 : Safe b22633 := qB b22633 (join (qA cb22633 0 7 92 494562165273943099247805376568347345679599112578028439755918365805900) (qA cb22633 7 2 55 6321385344731854915557672653178533736520205))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22628 : Safe b22628 := qB b22628 (join (qA cb22628 0 1 4 11) (join (qD hb22633) (qA cb22628 2 3 3 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb22587 : Safe b22587 := qB b22587 (join (qA cb22587 0 1 40 5501582348500532959576913) (join (qD hb22628) (qA cb22587 2 4 12 5692)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18441 : Safe b18441 := qB b18441 (join (qD hb18442) (join (qD hb22053) (join (qD hb22587) (join (qA cb18441 3 3 74 311710361015184483192636395199344927376374625877598747) (join (qA cb18441 6 2 51 708915534253840099352411762035630795) (join (qA cb18441 8 2 74 245343768114235417451628853735028384361244115) (qA cb18441 10 4 77 1581535921190875654361942510057784884758537647614683007506997987089)))))))
 private def b23075 := child b18004 190391 3
 private def cb23075 := qC b23075 [33554387,50331602,12484553,49938379,18874319,73021891,110395337,164299329,25161155,146220226]
 private def b23076 := child b23075 524287 19
 private def cb23076 := qC b23076 [50331602,49938379,299630540,73021891,110395337,164299329,268433349,146220226,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb23076 : Safe b23076 := qB b23076 (join (qA cb23076 0 8 87 540492350111109453452671656106402644853771685998643688277) (qA cb23076 8 2 23 1548490808288661))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb23075 : Safe b23075 := qB b23075 (join (qD hb23076) (join (qA cb23075 1 7 64 336921073676803328056535446256611995033247352611013197) (qA cb23075 8 2 37 348852764395086733833712723)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18004 : Safe b18004 := qB b18004 (join (qA cb18004 0 2 76 19000012690220851764095795447098271999935969199195) (join (qD hb18081) (join (qA cb18004 3 4 77 17121059158403633201672669707852285342206779020450835114) (join (qD hb18441) (join (qA cb18004 8 3 3 0) (join (qD hb23075) (qA cb18004 12 3 93 4316388932080761490099384804868888254674843502322198391974)))))))
 private def b23399 := child b18003 73727 13
 private def cb23399 := qC b23399 [33554387,50331602,49938379,73021891,110395337,64987079,48740293,25161155]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb23399 : Safe b23399 := qB b23399 (join (qA cb23399 0 2 96 209585959344896536887684694447325753865731827745392056920407980361709283671384791) (qA cb23399 2 6 15 31406726138122))
 private def b23520 := child b18003 143743 7
 private def cb23520 := qC b23520 [33554387,50331602,12484553,49938379,18874319,28311502,56180680,64987079,12185027,48740293,25161155,56612673,73596355]
 private def b23548 := child b23520 195071 9
 private def cb23548 := qC b23548 [33554387,50331602,18874319,64987079,48740293,146220997,25161155,73596355]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb23548 : Safe b23548 := qB b23548 (join (qA cb23548 0 2 94 33644479205450948168467744342099933690076134260173457215389504339) (qA cb23548 2 6 65 61517951536635913795084059189365940065348345603303719499))
 private def b23750 := child b23520 190391 3
 private def cb23750 := qC b23750 [33554387,50331602,12484553,49938379,18874319,25161155,73596355,146220226]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb23750 : Safe b23750 := qB b23750 (join (qA cb23750 0 5 80 43773965709608285867037823136855854044733160923242492753) (qA cb23750 5 3 35 8908225641619924895832403637455))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb23520 : Safe b23520 := qB b23520 (join (qA cb23520 0 2 27 1295226201191253) (join (qD hb23548) (join (qA cb23520 3 5 42 2046419284375205172963440771091877423270) (join (qD hb23750) (qA cb23520 9 4 40 15637991616390767552851268490340770)))))
 private def b23949 := child b18003 63463 3
 private def cb23949 := qC b23949 [33554387,50331602,49938379,299630540,28311502,56180680,449445835,73021891,110395337,438131652,164299329,56612673,73109313]
@@ -6212,26 +5411,12 @@ private def b23950 := child b23949 524287 19
 private def cb23950 := qC b23950 [3196059601,1207959509,299630540,449445835,1766326221,438131652,1752526790,164299329,985796290,2147090379,798868545,3195474371,1811607494,877312451,1073739717,201326145,2415914435]
 private def b24019 := child b23950 3145721 1
 private def cb24019 := qC b24019 [3196059601,1207959509,1766326221,7065305039,1752526790,3505053639,2147090379,4260632517,3195474371,4830953417,6189927106,9284890689,12884873158,2415913666]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24019 : Safe b24019 := qB b24019 (join (qA cb24019 0 4 85 1022578363927687520983806301739032582451828601669440295504563065532807679241) (qA cb24019 4 10 92 3099790718363132682749557523182654260224697062909195488221287999597593551))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb23950 : Safe b23950 := qB b23950 (join (qA cb23950 0 15 68 374146446892710590340266471978776343463558) (join (qD hb24019) (qA cb23950 16 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb23949 : Safe b23949 := qB b23949 (join (qD hb23950) (qA cb23949 1 12 82 4569712441949128328622617582930723102970824066164467502627042483725552277))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb18003 : Safe b18003 := qB b18003 (join (qD hb18004) (join (qA cb18003 1 4 18 54529348) (join (qD hb23399) (join (qA cb18003 6 3 9 17) (join (qD hb23520) (join (qA cb18003 10 1 43 4117340543139194450679317224018765) (join (qD hb23949) (qA cb18003 12 4 34 2162643851873485651))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16553 : Safe b16553 := qB b16553 (join (qA cb16553 0 4 39 4427225720122962968998) (join (qD hb16593) (join (qD hb17435) (join (qA cb16553 6 2 15 828558093) (join (qD hb17612) (join (qA cb16553 9 4 62 577103581630869761363267325488350268954461585) (join (qD hb18003) (qA cb16553 14 1 1 0))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb16552 : Safe b16552 := qB b16552 (join (qD hb16553) (qA cb16552 1 8 10 36))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb15 : Safe b15 := qB b15 (join (qA cb15 0 1 52 16495048181200053768388536961303) (join (qD hb68) (join (qA cb15 2 4 12 102107940) (join (qD hb13293) (join (qA cb15 7 1 1 0) (join (qD hb13415) (join (qA cb15 9 2 2 0) (join (qD hb16552) (qA cb15 12 1 1 0)))))))))
 private def b24339 := child b2 6143 11
 private def cb24339 := qC b24339 [524237,503873,761799,1170372,431169,1724867,1572546,2358849]
@@ -6245,20 +5430,10 @@ private def b24405 := child b24394 24571 2
 private def cb24405 := qC b24405 [8388561,4718541,9199559,1724867,2587330,4030915,3023169]
 private def b24409 := child b24405 26951 3
 private def cb24409 := qC b24409 [8388561,4030915,3023169,25161155]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24409 : Safe b24409 := qB b24409 (join (qA cb24409 0 1 4 11) (join (qA cb24409 1 1 94 12638812893845993830186581813610238142890149663272116528037121070289) (qA cb24409 2 2 5 11)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24405 : Safe b24405 := qB b24405 (join (qA cb24405 0 3 3 0) (join (qD hb24409) (qA cb24405 4 3 18 80421119898435)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24394 : Safe b24394 := qB b24394 (join (qA cb24394 0 5 10 461928) (join (qD hb24405) (qA cb24394 6 4 10 36877)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24378 : Safe b24378 := qB b24378 (join (qA cb24378 0 7 15 364294) (qD hb24394))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24377 : Safe b24377 := qB b24377 (join (qD hb24378) (qA cb24377 1 5 5 0))
 private def b24548 := child b24339 6737 1
 private def cb24548 := qC b24548 [524237,503873,3121095,761799,1572546,2358849,1724610]
@@ -6274,20 +5449,10 @@ private def b24567 := child b24566 131071 17
 private def cb24567 := qC b24567 [33554387,16775109,67100615,195018696,50321349]
 private def b24568 := child b24567 524287 19
 private def cb24568 := qC b24568 [67100615,195018696,50321349,399426113,268433349,67108673]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24568 : Safe b24568 := qB b24568 (join (qA cb24568 0 2 88 2317205988998815654991586882449841170654293516216512536124401884687) (qA cb24568 2 4 61 535029106198460168151118967695873416907440613530588111))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24567 : Safe b24567 := qB b24567 (join (qD hb24568) (qA cb24567 1 4 30 6753049091231064622674765))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24566 : Safe b24566 := qB b24566 (join (qD hb24567) (qA cb24566 1 4 12 12947990))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24554 : Safe b24554 := qB b24554 (join (qA cb24554 0 2 11 6587789) (join (qD hb24566) (qA cb24554 3 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24552 : Safe b24552 := qB b24552 (join (qA cb24552 0 1 1 0) (join (qD hb24554) (qA cb24552 2 3 13 15092548171)))
 private def b24800 := child b24549 16381 1
 private def cb24800 := qC b24800 [8388561,4063179,3121095,6094794,1572546,2358849,1724610,6898628]
@@ -6301,26 +5466,12 @@ private def b24947 := child b24946 524287 19
 private def cb24947 := qC b24947 [50331602,49938379,798868545,50321349,399426113,301928390,603856839,882999241,165562309,520091589,195034306,780137412,67108673,201326145]
 private def b24996 := child b24947 1048573 1
 private def cb24996 := qC b24996 [3196059601,2147090379,798868545,3195474371,399426113,301928390,603856839,882999241,1752201667,1314151233,520091589,2080366535,195034306,780137412,402651969]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24996 : Safe b24996 := qB b24996 (join (qA cb24996 0 10 81 10700239628654426195939770584228992295258480602094006580410210608) (join (qA cb24996 10 4 90 33668133825808787293207620115234110140520840226707780179632672051017952039900699) (qA cb24996 14 1 33 271010435148069195922082577)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24947 : Safe b24947 := qB b24947 (join (qA cb24947 0 12 48 16881347997471786509581544269603657) (join (qD hb24996) (qA cb24947 13 1 4 11)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24946 : Safe b24946 := qB b24946 (join (qD hb24947) (qA cb24946 1 8 27 1268974011815433))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24921 : Safe b24921 := qB b24921 (join (qA cb24921 0 1 24 340213669384926674571733) (join (qD hb24946) (qA cb24921 2 6 43 393199967441793239694105834189214292945042)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24808 : Safe b24808 := qB b24808 (join (qA cb24808 0 3 39 6226097872608779) (join (qA cb24808 3 3 73 441391650721721090644258846759227851877668304352428360399) (join (qD hb24921) (qA cb24808 7 1 12 90957))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24800 : Safe b24800 := qB b24800 (join (qA cb24800 0 4 7 3094) (join (qD hb24808) (join (qA cb24800 5 1 6 1163) (qA cb24800 6 2 96 25345725793761515538451397970476534101220880960552484650135926958983777452755))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24549 : Safe b24549 := qB b24549 (join (qA cb24549 0 2 2 0) (join (qD hb24552) (join (qA cb24549 3 5 26 1697097006221346) (qD hb24800))))
 private def b25389 := child b24548 7873 1
 private def cb25389 := qC b25389 [524237,1572546,2358849,1724610,4030915,3023169]
@@ -6332,26 +5483,12 @@ private def b25442 := child b25441 131071 17
 private def cb25442 := qC b25442 [33554387,50331602,100646856,150970311,67100615,82783426,268433349]
 private def b25443 := child b25442 524287 19
 private def cb25443 := qC b25443 [1610350540,6441402318,1031929803,3095789515,883023815,4294934473,1073739717]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25443 : Safe b25443 := qB b25443 (join (qA cb25443 0 4 47 500519285303609231386940474661379593) (join (qA cb25443 4 2 94 106292020910846413104382882851206459657138063948037939362014319462949853608678638289) (qA cb25443 6 1 14 361423)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25442 : Safe b25442 := qB b25442 (join (qD hb25443) (join (qA cb25442 1 3 14 302064333) (join (qA cb25442 4 1 95 366872884883328835538219227293489053844977499958316861503830339348776306523847025747) (qA cb25442 5 2 5 203))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25441 : Safe b25441 := qB b25441 (join (qD hb25442) (qA cb25441 1 6 63 143438658197944080768748519572882911264126603279))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25390 : Safe b25390 := qB b25390 (join (qA cb25390 0 2 50 217305229361047962883064655) (join (qD hb25441) (qA cb25390 3 3 62 61356996312853721780751021922046109099816147)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25389 : Safe b25389 := qB b25389 (join (qD hb25390) (qA cb25389 1 5 15 5767885))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24548 : Safe b24548 := qB b24548 (join (qD hb24549) (join (qD hb25389) (qA cb24548 2 5 5 6)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb24339 : Safe b24339 := qB b24339 (join (qA cb24339 0 1 37 17299733599666603925) (join (qD hb24377) (join (qA cb24339 2 2 2 3) (join (qD hb24548) (qA cb24339 5 3 3 0)))))
 private def b25863 := child b2 4463 4
 private def cb25863 := qC b25863 [524237,393163,431169,1724867,1142466,1713729]
@@ -6365,14 +5502,8 @@ private def b25883 := child b25882 131071 17
 private def cb25883 := qC b25883 [33554387,73021891,100646856,16775109,67100615,36558789]
 private def b25962 := child b25883 262111 5
 private def cb25962 := qC b25962 [33554387,73021891,100646856,199721154,36558789,268433349,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25962 : Safe b25962 := qB b25962 (join (qA cb25962 0 6 91 30374223777571830440769544636890813350942425362114822292052653339208825456093028461516276976255825) (qA cb25962 6 1 11 5383684813))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25883 : Safe b25883 := qB b25883 (join (qA cb25883 0 3 78 730367520104990979785256046625275238516730805522492946315223569) (join (qD hb25962) (qA cb25883 4 2 6 26)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25882 : Safe b25882 := qB b25882 (join (qD hb25883) (join (qA cb25882 1 2 94 9959914916550841812601121017433308051938664092641315051354147521508139059106) (qA cb25882 3 2 18 3503505613)))
 private def b26183 := child b25879 24571 2
 private def cb26183 := qC b26183 [8388561,9199559,18280390,16775109]
@@ -6390,41 +5521,17 @@ private def b26229 := child b26228 524287 19
 private def cb26229 := qC b26229 [50321349,268433349,73596355,36560705,146243011,67108673]
 private def b26252 := child b26229 571261 1
 private def cb26252 := qC b26252 [50321349,399426113,268433349,73596355,67108673,292485571]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26252 : Safe b26252 := qB b26252 (join (qA cb26252 0 4 38 4026088796042673906201049306550477) (qA cb26252 4 2 63 5374467990040642162361496143473082575980375162457788173))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26229 : Safe b26229 := qB b26229 (join (qA cb26229 0 3 22 62833410049421) (join (qD hb26252) (qA cb26229 4 2 5 790)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26228 : Safe b26228 := qB b26228 (join (qD hb26229) (qA cb26228 1 4 9 2852))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26205 : Safe b26205 := qB b26205 (join (qA cb26205 0 3 22 13514287878873295) (join (qD hb26228) (qA cb26205 4 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26203 : Safe b26203 := qB b26203 (join (qA cb26203 0 1 1 0) (join (qD hb26205) (qA cb26203 2 3 6 812)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26186 : Safe b26186 := qB b26186 (join (qA cb26186 0 2 16 26019742) (join (qD hb26203) (qA cb26186 3 2 2 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26184 : Safe b26184 := qB b26184 (join (qA cb26184 0 1 1 0) (join (qD hb26186) (qA cb26184 2 2 10 199962)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26183 : Safe b26183 := qB b26183 (join (qD hb26184) (qA cb26183 1 3 9 101131))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25879 : Safe b25879 := qB b25879 (join (qA cb25879 0 2 2 0) (join (qD hb25882) (join (qD hb26183) (qA cb25879 4 1 82 2317508376690380967098341114376903166630401858896469545871506969551))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25878 : Safe b25878 := qB b25878 (join (qD hb25879) (qA cb25878 1 2 2 3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb25863 : Safe b25863 := qB b25863 (join (qA cb25863 0 1 14 303696143) (join (qD hb25878) (qA cb25863 2 4 83 648934432355454026651873380465072782011889592597124500290009162146763)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb2 : Safe b2 := qB b2 (join (qA cb2 0 1 12 851) (join (qD hb15) (join (qA cb2 2 1 13 852939) (join (qD hb24339) (join (qA cb2 4 2 2 0) (join (qD hb25863) (qA cb2 7 7 47 8513603195183629006733372434792905)))))))
 private def b26610 := child b0 991 5
 private def cb26610 := qC b26610 [524237,393163,215746,863172,1294787,1170372,442312,1769418,971073,1942210,438849,1755587,507331,1141569]
@@ -6446,34 +5553,16 @@ private def b26700 := child b26697 589711 4
 private def cb26700 := qC b26700 [129892299,220970952,268433349,67108673,75482945]
 private def b26704 := child b26700 1048573 1
 private def cb26704 := qC b26704 [129892299,220970952,268433349,75482945]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26704 : Safe b26704 := qB b26704 (qA cb26704 0 4 96 349255209165454988448364571969166855824973203748151853172336527515151013700096450749249136117191113)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26700 : Safe b26700 := qB b26700 (join (qA cb26700 0 3 3 0) (join (qD hb26704) (qA cb26700 4 1 63 13806189579826180664015435862486161759032904416853005133)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26697 : Safe b26697 := qB b26697 (join (qA cb26697 0 2 2 0) (join (qD hb26700) (qA cb26697 3 2 2 6)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26696 : Safe b26696 := qB b26696 (join (qD hb26697) (qA cb26696 1 2 5 1558))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26695 : Safe b26695 := qB b26695 (join (qD hb26696) (qA cb26695 1 2 2 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26650 : Safe b26650 := qB b26650 (join (qA cb26650 0 5 44 198922171019732480053146738701) (qD hb26695))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26640 : Safe b26640 := qB b26640 (join (qA cb26640 0 4 9 60) (qD hb26650))
 private def b26890 := child b26639 16381 1
 private def cb26890 := qC b26890 [8388561,3452870,6905799,3121095,4718541,1294787,1170372,1141569,1572546,2358849,7076673]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26890 : Safe b26890 := qB b26890 (join (qA cb26890 0 9 95 51800668795068764204842500182526884259681651434230715580985515286468110) (qA cb26890 9 2 6 13))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26639 : Safe b26639 := qB b26639 (join (qD hb26640) (join (qA cb26639 1 8 17 503915544) (qD hb26890)))
 private def b26999 := child b26638 7927 3
 private def cb26999 := qC b26999 [524237,863172,3452870,3121095,4718541,1294787,1170372,1572546,2358849]
@@ -6481,8 +5570,6 @@ private def b27000 := child b26999 8191 13
 private def cb27000 := qC b27000 [8388561,3452870,6905799,3121095,12484553,4718541,18874319,1294787,20717511,1572546,2358849,7076673,16775109,12581315]
 private def b27030 := child b27000 48767 7
 private def cb27030 := qC b27030 [8388561,33554387,3452870,6905799,16775109,12581315,18726465]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27030 : Safe b27030 := qB b27030 (join (qA cb27030 0 2 12 3855) (join (qA cb27030 2 1 95 1097969133407580248301873058411257334133012457782371531703212764389047554945749677005) (qA cb27030 3 4 30 13835252021934023501)))
 private def b27179 := child b27000 24571 2
 private def cb27179 := qC b27179 [8388561,33554387,36543428,50331602,55246794,12484553,49938379,54815171,18874319,20717511,97406918,36527555,16775109,67100615,12581315,37744067,50321349,113223107]
@@ -6490,8 +5577,6 @@ private def b27180 := child b27179 131071 17
 private def cb27180 := qC b27180 [50331602,55246794,49938379,54815171,219260869,662962124,299630540,128861249,97406918,855354945,386583873,67100615,50321349,399426113,301928390,603856839,113223107,268433349]
 private def b27181 := child b27180 786431 18
 private def cb27181 := qC b27181 [3196059601,3508174793,7016349642,855354945,3421419971,386583873,3092671428,1767683266,1597834691,399426113,603856839,4294934473,2130690113,603978946,1207957955]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27181 : Safe b27181 := qB b27181 (join (qA cb27181 0 10 90 144813305363654525396321334966948688988795834298093171986454339672) (qA cb27181 10 5 25 64798781576862697741))
 private def b27297 := child b27180 863231 10
 private def cb27297 := qC b27297 [3196059601,386583873,3092671428,1597834691,399426113,301928390,603856839,268433349,2130690113,220987074,3535794118]
@@ -6501,29 +5586,17 @@ private def b27339 := child b27318 33554167 3
 private def cb27339 := qC b27339 [3196059601,8247123911,32988495817,3092671428,8311047233,9661710283,19323420620,3535794118,12884800065]
 private def b27368 := child b27339 55246783 6
 private def cb27368 := qC b27368 [51136954325,8247123911,32988495817,103066632144,8311047233,132976756677,9661710283,19323420620,76689825735,68718933957,12884800065,51539200451]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27368 : Safe b27368 := qB b27368 (join (qA cb27368 0 10 84 2058394471543194127412877713977820091285869463235774629488483411477700600726) (qA cb27368 10 2 14 5920491791))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27339 : Safe b27339 := qB b27339 (join (qA cb27339 0 7 28 252836150910137357) (join (qD hb27368) (qA cb27339 8 1 2 7)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27318 : Safe b27318 := qB b27318 (join (qA cb27318 0 8 20 317924231447433) (qD hb27339))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27297 : Safe b27297 := qB b27297 (join (qA cb27297 0 7 20 757392609798) (join (qD hb27318) (qA cb27297 8 3 51 207293062350378969786782146759482)))
 private def b27629 := child b27180 1048447 7
 private def cb27629 := qC b27629 [219260869,1207959509,662962124,299630540,128861249,855354945,386583873,399426113,301928390,603856839,1811570631,268433349,2130690113,134201153,402603585]
 private def b27644 := child b27629 2013457 1
 private def cb27644 := qC b27644 [137438953439,56572772308,84859158483,339436634069,154587365327,84841893830,169683787719,57970261964,25769607114,42429255489,25766633415,65976958921,49482719175,296896315336]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27644 : Safe b27644 := qB b27644 (join (qA cb27644 0 8 53 10192684703662629075380617939786251121812505485) (join (qA cb27644 8 2 56 4136488835921752388669925752404973271197330039876064399852852691) (join (qA cb27644 10 2 95 15254110811671019264000612652935035297491086264908845398818446098389850051174678574558338910820051) (qA cb27644 12 2 23 320511175353169))))
 private def b27904 := child b27629 4194271 5
 private def cb27904 := qC b27904 [3196059601,3508174793,1207959509,662962124,299630540,855354945,3421419971,386583873,3092671428,399426113,301928390,603856839,1811570631,402603585,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27904 : Safe b27904 := qB b27904 (join (qA cb27904 0 10 79 1893098829141412209891109904286610430116289863148633414353495076) (join (qA cb27904 10 3 77 407236118167258930323168959169993730266357887200887125) (qA cb27904 13 2 22 23018675225)))
 private def b28084 := child b27629 2096893 1
 private def cb28084 := qC b28084 [3196059601,51136954325,3508174793,7016349642,56130797517,38352715731,36495146952,8247123911,32988495817,3421419971,3092671428,18556028869,37112057798,9661710283,19323420620,10605236675,4294934473,25769607114,42429255489,34087092545]
@@ -6531,40 +5604,22 @@ private def b28274 := child b28084 67108351 9
 private def cb28274 := qC b28274 [137438953439,56572772308,51136954325,56130797517,84859158483,38352715731,36495146952,8247123911,32988495817,82114080710,18556028869,37112057798,74224115655,9661710283,19323420620,154587365327,10605236675,84841893830,76689825735,57970261964,34087092545,34359475651,51539213506]
 private def b28442 := child b28274 301928447 12
 private def cb28442 := qC b28442 [137438953439,56572772308,51136954325,56130797517,36495146952,32988495817,34087092545,206132969417,204522555586,34359475651,51539213506]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb28442 : Safe b28442 := qB b28442 (join (qA cb28442 0 6 63 81545768241535570765759598907150877416087888918) (join (qA cb28442 6 3 76 4583007724429919130726915863825535696805341402747136438732767825) (qA cb28442 9 2 81 74148904884092573315650021957579646975397288233967429849683483427801)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb28274 : Safe b28274 := qB b28274 (join (qA cb28274 0 10 95 1819840820352126577906135222935354437562506072729601046) (join (qA cb28274 10 4 72 4058052940452653421508368170919758322745939186471852114825) (join (qD hb28442) (join (qA cb28274 15 6 76 22448828284963551608700372514002655454424027153639334) (qA cb28274 21 2 56 3991254119405227347705535662247)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb28084 : Safe b28084 := qB b28084 (join (qA cb28084 0 9 80 5788260815383137456124327386966632067230396827605526190707999445) (join (qA cb28084 9 5 96 4642381511316479805586624412310860495465950106508331541570523896016700573) (join (qA cb28084 14 2 13 106515) (join (qD hb28274) (qA cb28084 17 3 3 0)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27629 : Safe b27629 := qB b27629 (join (qA cb27629 0 4 14 44058245915213) (join (qD hb27644) (join (qA cb27629 5 6 32 2666717596368334620950) (join (qD hb27904) (join (qA cb27629 12 1 1 0) (join (qD hb28084) (qA cb27629 14 1 8 4623)))))))
 private def b28806 := child b27180 786271 5
 private def cb28806 := qC b28806 [3196059601,3508174793,7016349642,1207959509,662962124,855354945,3421419971,386583873,3092671428,1767683266,1597834691,4294934473,2130690113,2415424452,905784129]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb28806 : Safe b28806 := qB b28806 (join (qA cb28806 0 10 96 28532332797575693200082666036032709594892931551663449186489772269299068327405064312) (qA cb28806 10 5 21 3862253806603))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27180 : Safe b27180 := qB b27180 (join (qD hb27181) (join (qD hb27297) (join (qA cb27180 2 6 59 628964592258788235234205803755426978667763217) (join (qA cb27180 8 3 50 299909349662013739915920848078009324369) (join (qD hb27629) (join (qD hb28806) (qA cb27180 13 5 20 633974246810642)))))))
 private def b28944 := child b27179 524287 19
 private def cb28944 := qC b28944 [36543428,50331602,55246794,49938379,54815171,128861249,97406918,36527555,67100615,37744067,50321349,113223107,67108673]
 private def b29171 := child b28944 786271 5
 private def cb29171 := qC b29171 [50331602,55246794,54815171,128861249,97406918,67100615,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb29171 : Safe b29171 := qB b29171 (join (qA cb29171 0 6 93 24157427772300693167473942430426969851204090538999037979370325) (qA cb29171 6 2 5 11))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb28944 : Safe b28944 := qB b28944 (join (qA cb28944 0 1 86 56579777289321622551221847791164159375284476310693949334357) (join (qA cb28944 1 6 93 71058165388026057235680080561744130238710010745892777985418067) (join (qA cb28944 7 3 47 98937254296088895121536334436914107790159) (join (qD hb29171) (qA cb28944 11 2 5 22)))))
 private def b29296 := child b27179 195071 9
 private def cb29296 := qC b29296 [33554387,50331602,55246794,97406918,16775109,67100615,50321349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb29296 : Safe b29296 := qB b29296 (join (qA cb29296 0 5 93 23066661517653016065444443892315506116107948904850217735343677565380510293) (qA cb29296 5 2 29 10901789112433623114684939))
 private def b29490 := child b27179 262111 5
 private def cb29490 := qC b29490 [33554387,36543428,50331602,55246794,49938379,54815171,18874319,20717511,128861249,97406918,36527555,50321349,113223107,33550145]
@@ -6572,11 +5627,7 @@ private def b29491 := child b29490 524287 19
 private def cb29491 := qC b29491 [36543428,50331602,55246794,49938379,54815171,219260869,299630540,128861249,97406918,36527555,50321349,301928390,113223107,301951809,67108673,201326145]
 private def b29706 := child b29491 786271 5
 private def cb29706 := qC b29706 [50331602,55246794,54815171,219260869,299630540,128861249,97406918,386583873,301951809,67108673,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb29706 : Safe b29706 := qB b29706 (join (qA cb29706 0 9 82 38231521896922710708876233595007441064191950790100449999584811938817943) (qA cb29706 9 2 35 1401147991463619042865119833))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb29491 : Safe b29491 := qB b29491 (join (qA cb29491 0 1 58 12582318806907256820193328064486822104908887) (join (qA cb29491 1 2 90 47080211863676442663644238785160544637852258799320345645917) (join (qA cb29491 3 7 66 173565761625294690667464838105098946363636672883509502419) (join (qD hb29706) (qA cb29491 11 5 24 17848520)))))
 private def b29927 := child b29490 524221 1
 private def cb29927 := qC b29927 [33554387,36543428,50331602,55246794,49938379,54815171,219260869,299630540,128861249,97406918,36527555,50321349,301928390,113223107]
@@ -6584,27 +5635,15 @@ private def b29928 := child b29927 524287 19
 private def cb29928 := qC b29928 [50331602,55246794,49938379,54815171,219260869,662962124,299630540,128861249,97406918,855354945,386583873,50321349,399426113,301928390,603856839,113223107,603902529,67108673,201326145]
 private def b30165 := child b29928 786271 5
 private def cb30165 := qC b30165 [3196059601,3508174793,7016349642,1207959509,662962124,855354945,3421419971,386583873,3092671428,603902529,4831220676,1073739717,2415914435,4831828932,2415424452,905784129]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb30165 : Safe b30165 := qB b30165 (join (qA cb30165 0 14 96 9276432670676529620624935101934358757638487805947856716222539249826949192) (qA cb30165 14 2 10 1853455))
 private def b30282 := child b29928 1048573 1
 private def cb30282 := qC b30282 [219260869,1207959509,662962124,299630540,128861249,855354945,386583873,399426113,301928390,603856839,1811570631,603902529,402651969,1207956033]
 private def b30292 := child b30282 2013457 1
 private def cb30292 := qC b30292 [137438953439,56572772308,84859158483,339436634069,154587365327,84841893830,169683787719,57970261964,137438560203,75430147266,412315680715,65976958921,49482719175,296896315336]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb30292 : Safe b30292 := qB b30292 (join (qA cb30292 0 7 84 7675104935712410549978770748623177988363706012609915841009292641427) (join (qA cb30292 7 4 51 581651210473892467911034641207099983) (join (qA cb30292 11 1 96 31822528167395722128707121567357450394338721551000247247993495438793917787) (qA cb30292 12 2 40 277840583893103028175233934553))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb30282 : Safe b30282 := qB b30282 (join (qA cb30282 0 4 9 1345888715) (join (qD hb30292) (qA cb30282 5 9 36 99540240260855240129046972182)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb29928 : Safe b29928 := qB b29928 (join (qA cb29928 0 1 48 18714834173736274305895906048873828893) (join (qA cb29928 1 1 84 463075722393088875351267460021810359775565493170290585487041943) (join (qA cb29928 2 6 81 127311446972626522741423157946552604794978869755857916387091405494713070159) (join (qA cb29928 8 3 23 1033666023190991059) (join (qD hb30165) (join (qA cb29928 12 5 10 467986) (join (qD hb30282) (qA cb29928 18 1 7 17))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb29927 : Safe b29927 := qB b29927 (join (qD hb29928) (join (qA cb29927 1 10 69 483808447981329199347599127664939332020141363495763) (qA cb29927 11 3 38 1434787544207084952851375547605)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb29490 : Safe b29490 := qB b29490 (join (qD hb29491) (join (qA cb29490 1 12 79 2957795372782713210727542168173863827269775340366410532156225192525) (qD hb29927)))
 private def b30715 := child b27179 196583 3
 private def cb30715 := qC b30715 [33554387,36543428,50331602,55246794,49938379,54815171,219260869,128861249,97406918,50321349,201300932]
@@ -6616,23 +5655,11 @@ private def b30794 := child b30792 2013457 1
 private def cb30794 := qC b30794 [201300932,1207805893,1073739717,201326145,2415424452]
 private def b30795 := child b30794 3145327 4
 private def cb30795 := qC b30795 [137438953439,56572772308,37715109570,51539509193,206158036939,226290657731,103058112459,339367143875,65976958921,49482719175,103066075081]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb30795 : Safe b30795 := qB b30795 (join (qA cb30795 0 8 65 1724535601660130762840679369576887001279563535282045133) (qA cb30795 8 3 54 6216556699459029524748059394255668437971))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb30794 : Safe b30794 := qB b30794 (join (qD hb30795) (qA cb30794 1 4 28 98872451663406948092713490))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb30792 : Safe b30792 := qB b30792 (join (qA cb30792 0 1 1 0) (join (qD hb30794) (qA cb30792 2 7 15 88304961737161)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb30716 : Safe b30716 := qB b30716 (join (qA cb30716 0 9 75 21298939764244784246410554005214710055757195062211749325242612562136337) (join (qD hb30792) (qA cb30716 10 5 44 102128041781553904248895348031556)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb30715 : Safe b30715 := qB b30715 (join (qD hb30716) (qA cb30715 1 10 36 951228833466294606430837295375))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27179 : Safe b27179 := qB b27179 (join (qD hb27180) (join (qD hb28944) (join (qA cb27179 2 3 21 257774977617) (join (qD hb29296) (join (qA cb27179 6 6 71 72413512868107756034113333324769049695459486181443554373719478076) (join (qD hb29490) (join (qA cb27179 13 1 1 0) (join (qD hb30715) (qA cb27179 15 3 14 1954)))))))))
 private def b31052 := child b27000 36857 1
 private def cb31052 := qC b31052 [8388561,33554387,36543428,3452870,6905799,3121095,12484553,16775109,12581315,37741508,28306114]
@@ -6642,14 +5669,8 @@ private def b31148 := child b31053 262111 5
 private def cb31148 := qC b31148 [33554387,36543428,50331602,55246794,49938379,54815171,97406918,37741508,28306114,33550145]
 private def b31206 := child b31148 524221 1
 private def cb31206 := qC b31206 [33554387,36543428,50331602,55246794,49938379,54815171,97406918,37741508]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31206 : Safe b31206 := qB b31206 (join (qA cb31206 0 7 96 2218173699873613403693215943485880805468972474810935459202007) (qA cb31206 7 1 8 19))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31148 : Safe b31148 := qB b31148 (join (qA cb31148 0 9 57 906424669076876045191706078036823) (qD hb31206))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31053 : Safe b31053 := qB b31053 (join (qA cb31053 0 7 94 61135636736584100024594388174755641459181570907318350206071583769559) (join (qD hb31148) (qA cb31053 8 4 14 362134)))
 private def b31367 := child b31052 107903 7
 private def cb31367 := qC b31367 [8388561,33554387,16775109,37741508,27623106]
@@ -6659,47 +5680,23 @@ private def b31369 := child b31368 524287 19
 private def cb31369 := qC b31369 [128861249,67100615,37741508,110492612,268433349,67108673]
 private def b31403 := child b31369 589711 4
 private def cb31403 := qC b31403 [128861249,67100615,110492612,268433349,67108673,75482945]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31403 : Safe b31403 := qB b31403 (join (qA cb31403 0 2 94 504696158697326536737404659278130727861250082110825364249864647525828002) (join (qA cb31403 2 3 37 44779296266975579193816265739) (qA cb31403 5 1 81 29477297466302509719335887968994864522877624666627146836525773)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31369 : Safe b31369 := qB b31369 (join (qA cb31369 0 2 33 688367974961232394521886) (join (qD hb31403) (qA cb31369 3 3 6 1580)))
 private def b31751 := child b31368 431611 2
 private def cb31751 := qC b31751 [33554387,128861249,67100615,37741508,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31751 : Safe b31751 := qB b31751 (join (qA cb31751 0 3 88 304163291550843330904275692601202351961942709467964367259586438719710861) (qA cb31751 3 2 26 269867371077243504747917))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31368 : Safe b31368 := qB b31368 (join (qD hb31369) (join (qA cb31368 1 3 75 477615092875751188386184839689532279715623691359955428537383880610) (join (qA cb31368 4 1 54 4459301807652453504690981043438407527516797454221) (join (qD hb31751) (qA cb31368 6 1 1 0)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31367 : Safe b31367 := qB b31367 (join (qD hb31368) (qA cb31367 1 4 70 34528675286992384464181570150293969541341707104309295138458))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31052 : Safe b31052 := qB b31052 (join (qD hb31053) (join (qA cb31052 1 3 42 441740268784700202019577909873555882216764) (join (qD hb31367) (qA cb31052 5 6 30 6650495739531729247986253))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb27000 : Safe b27000 := qB b27000 (join (qA cb27000 0 3 29 534912844851215) (join (qD hb27030) (join (qA cb27000 4 5 11 928786) (join (qD hb27179) (join (qD hb31052) (qA cb27000 11 3 5 9))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26999 : Safe b26999 := qB b26999 (join (qD hb27000) (qA cb26999 1 8 19 3495955213))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26638 : Safe b26638 := qB b26638 (join (qD hb26639) (join (qA cb26638 1 4 7 11) (join (qD hb26999) (qA cb26638 6 3 3 0))))
 private def b31994 := child b26610 3371 2
 private def cb31994 := qC b31994 [524237,393163,3121095,4718541,1170372,507331,1141569]
 private def b31995 := child b31994 8191 13
 private def cb31995 := qC b31995 [8388561,3121095,12484553,4718541,18874319,12177350,10355652,16775109,12581315]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31995 : Safe b31995 := qB b31995 (join (qA cb31995 0 1 17 3935507) (join (qA cb31995 1 4 96 31543186965868337523947579024344120570534076518178531607385457966503379) (qA cb31995 5 4 4 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb31994 : Safe b31994 := qB b31994 (join (qD hb31995) (join (qA cb31994 1 4 84 141626039130890317451500450580117428951034132688016531637146304137205531611) (qA cb31994 5 2 32 1033067841812424852433)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb26610 : Safe b26610 := qB b26610 (join (qA cb26610 0 1 27 180389053273) (join (qD hb26638) (join (qD hb31994) (qA cb26610 3 11 85 452031146683856156540942332367831978143946373273655911717960))))
 private def b32337 := child b0 761 1
 private def cb32337 := qC b32337 [524237,4063179,2229954,863172,3452870,761799,4718541,1294787,2337732,876609]
@@ -6717,43 +5714,23 @@ private def b32646 := child b32569 524221 1
 private def cb32646 := qC b32646 [33554387,50331602,268433349,218972611]
 private def b32647 := child b32646 524287 19
 private def cb32647 := qC b32647 [1207959509,780128198,268433349,218972611,656917955,1313835972,603902529,1073739717,201326145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32647 : Safe b32647 := qB b32647 (join (qA cb32647 0 3 14 13388) (join (qA cb32647 3 5 89 539703907776640366249636098099122438751552345896118502291) (qA cb32647 8 1 26 198792013974636689)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32646 : Safe b32646 := qB b32646 (join (qD hb32647) (qA cb32646 1 3 18 54952653))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32569 : Safe b32569 := qB b32569 (join (qA cb32569 0 2 76 3367374660926152252500639199297002453291187962995921) (join (qD hb32646) (qA cb32569 3 1 1 0)))
 private def b32857 := child b32506 524221 1
 private def cb32857 := qC b32857 [33554387,50331602,55246794,37404616,112213960,224427977]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32857 : Safe b32857 := qB b32857 (join (qA cb32857 0 1 96 7689876727135288607421078356020144203810392854947404254604581601523002029143) (qA cb32857 1 5 12 723209))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32506 : Safe b32506 := qB b32506 (join (qA cb32506 0 5 62 10812132194537980205537854984484969263991319322837955413) (join (qD hb32569) (join (qA cb32506 6 3 61 53959465067940844162920463445717325074108890233476175) (qD hb32857))))
 private def b32967 := child b32408 196583 3
 private def cb32967 := qC b32967 [33554387,50331602,55246794,27371585,18702279,37404616]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32967 : Safe b32967 := qB b32967 (join (qA cb32967 0 3 30 3173079518952964819) (join (qA cb32967 3 1 91 304058092863705217353924638096387344681127076122917928986228925991531727) (qA cb32967 4 2 31 68082998792012969649148491)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32408 : Safe b32408 := qB b32408 (join (qA cb32408 0 7 96 17700121772286909408280785806442689931351134527839303904081772909797384915) (join (qA cb32408 7 1 1 0) (join (qD hb32506) (join (qA cb32408 9 1 1 0) (join (qD hb32967) (qA cb32408 11 1 1 0))))))
 private def b33123 := child b32407 107903 7
 private def cb33123 := qC b33123 [8388561,33554387,50331602,18702279,37404616,16775109,67100615,12581315,27623106,41434689]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33123 : Safe b33123 := qB b33123 (join (qA cb33123 0 5 47 607644173424845803194717701379468648909) (qA cb33123 5 5 93 1276714499025120245785640899013642580850357708335827496710399364992191304195235242520908885))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32407 : Safe b32407 := qB b32407 (join (qD hb32408) (join (qA cb32407 1 2 2 0) (join (qD hb33123) (qA cb32407 4 11 95 3845023712613281830224890930149796402962288152558802447637969269359069701274))))
 private def b33360 := child b32338 34843 2
 private def cb33360 := qC b33360 [33554387,50331602,18874319,18702279,37404616,112213960,16775109,67100615,12581315,37744067,17839555]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33360 : Safe b33360 := qB b33360 (join (qA cb33360 0 4 96 1314544368133751783376706858682452125650971168344567034524414116667708046884270805) (qA cb33360 4 7 55 2577832624201440064053814517460638799997857858441))
 private def b33512 := child b32338 53951 6
 private def cb33512 := qC b33512 [8388561,33554387,16252877,50331602,6094794,18702279,37404616,36235715,16775109,12581315]
@@ -6773,41 +5750,21 @@ private def b33640 := child b33616 65011447 3
 private def cb33640 := qC b33640 [42428792780,4294934473,25769607114,25766633415,49928791234]
 private def b33642 := child b33640 67108351 9
 private def cb33642 := qC b33642 [137438953439,204279381974,612838146006,42428792780,549688180685,204254250690,306381376065,137438560203,412315680715,133143443397,49928791234,51539213506]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33642 : Safe b33642 := qB b33642 (join (qA cb33642 0 9 66 803219302149850969331609602932246837923152595) (join (qA cb33642 9 1 82 90893126593172232456791921891413977616338392968567148843160791) (qA cb33642 10 2 77 272607734035711348519989034891285284717231802388506238258807508009809)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33640 : Safe b33640 := qB b33640 (join (qA cb33640 0 1 1 0) (join (qD hb33642) (qA cb33640 2 3 3 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33616 : Safe b33616 := qB b33616 (join (qA cb33616 0 4 23 224345656077) (join (qD hb33640) (qA cb33616 5 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33612 : Safe b33612 := qB b33612 (join (qA cb33612 0 3 3 6) (join (qD hb33616) (qA cb33612 4 3 8 2825)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33574 : Safe b33574 := qB b33574 (join (qA cb33574 0 5 37 129935280705382358235892805038927) (join (qD hb33612) (qA cb33574 6 3 89 43903918494663827713430870203704635489728692089220003328589971145161)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33545 : Safe b33545 := qB b33545 (join (qA cb33545 0 2 28 3633353887793322234229451) (join (qD hb33574) (qA cb33545 3 6 34 7853449248104557643663312905)))
 private def b34018 := child b33544 262111 5
 private def cb34018 := qC b34018 [3535732682,1325899719,4294934473,520091589,2080366535,780137412,6241099719,6441639879]
 private def b34022 := child b34018 8126431 5
 private def cb34022 := qC b34022 [3535732682,4294934473,25769607114,6441639879,4160732611,16642930629]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34022 : Safe b34022 := qB b34022 (join (qA cb34022 0 4 62 10731593150183053001765965226147442791803962203933574541) (qA cb34022 4 2 38 54605835791022842710975932815))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34018 : Safe b34018 := qB b34018 (join (qA cb34018 0 3 3 6) (join (qD hb34022) (qA cb34018 4 4 9 4619)))
 private def b34138 := child b33544 507901 1
 private def cb34138 := qC b34138 [33554387,50331602,37404616,67100615,82868675,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34138 : Safe b34138 := qB b34138 (join (qA cb34138 0 2 87 483804743001054055589724949708604210306222615179689930111120410395217931954252796347171326932316753) (qA cb34138 2 4 39 486852687855756040728181013553735))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33544 : Safe b33544 := qB b33544 (join (qD hb33545) (join (qA cb33544 1 3 15 1237802615497) (join (qD hb34018) (join (qA cb33544 5 2 6 13) (join (qD hb34138) (qA cb33544 8 1 1 0))))))
 private def b34293 := child b33513 262111 5
 private def cb34293 := qC b34293 [33554387,50331602,195035087,18702279,37404616,36235715,82868675,33550145]
@@ -6815,20 +5772,10 @@ private def b34351 := child b34293 524221 1
 private def cb34351 := qC b34351 [33554387,50331602,195035087,37404616,36235715,289886150,82868675,268433349]
 private def b34352 := child b34351 524287 19
 private def cb34352 := qC b34352 [1560281042,3120562131,1546059722,289886150,3535732682,1325899719,268433349,520089665,1073739717,2080370753]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34352 : Safe b34352 := qB b34352 (join (qA cb34352 0 6 8 72) (join (qA cb34352 6 1 90 593494920886024749131575507082320902272351920740514953822797623305103) (qA cb34352 7 3 29 174427839227251174938888973)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34351 : Safe b34351 := qB b34351 (join (qD hb34352) (qA cb34351 1 7 15 19336937801))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34293 : Safe b34293 := qB b34293 (join (qA cb34293 0 7 57 2453139282235486282681689773472407032468185) (qD hb34351))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33513 : Safe b33513 := qB b33513 (join (qA cb33513 0 1 30 1328400816401667371601) (join (qD hb33544) (join (qA cb33513 2 4 27 665387784189331482002) (join (qD hb34293) (qA cb33513 7 3 19 3516982934)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb33512 : Safe b33512 := qB b33512 (join (qD hb33513) (join (qA cb33512 1 7 90 270351698072453570667203965679600932765717440264874411934518986606118) (qA cb33512 8 2 25 1793070918448974097)))
 private def b34629 := child b32338 107903 7
 private def cb34629 := qC b34629 [8388561,33554387,16252877,18702279,16775109,12581315,27623106]
@@ -6838,22 +5785,12 @@ private def b34632 := child b34630 253951 13
 private def cb34632 := qC b34632 [33554387,50331602,18702279,37404616,16775109,67100615,27623106,41434689,32505665]
 private def b34646 := child b34632 262111 5
 private def cb34646 := qC b34646 [33554387,50331602,18702279,37404616,27623106,41434689,32505665,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34646 : Safe b34646 := qB b34646 (join (qA cb34646 0 4 57 25574971834789616321116695828772245628055567) (join (qA cb34646 4 2 71 2108213570305329470968805961644514074628194289035019215) (qA cb34646 6 2 66 3291810211637172830627485351241973780267145823313)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34632 : Safe b34632 := qB b34632 (join (qA cb34632 0 4 13 2370612) (join (qD hb34646) (qA cb34632 5 4 32 1212762211485342)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34630 : Safe b34630 := qB b34630 (join (qA cb34630 0 1 1 0) (join (qD hb34632) (qA cb34630 2 8 67 804402430965248008464420893168615160389446150)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34629 : Safe b34629 := qB b34629 (join (qD hb34630) (qA cb34629 1 6 21 53601293325350))
 private def b34961 := child b32338 95231 10
 private def cb34961 := qC b34961 [8388561,33554387,6905799,27371585,18702279,37404616,16775109,12581315]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb34961 : Safe b34961 := qB b34961 (join (qA cb34961 0 2 40 21764561708974504970366997) (qA cb34961 2 6 67 150797603550373613222670364470073422696514026294639190127565))
 private def b35070 := child b32338 73727 13
 private def cb35070 := qC b35070 [8388561,33554387,16252877,27371585,16775109]
@@ -6863,28 +5800,14 @@ private def b35073 := child b35071 253951 13
 private def cb35073 := qC b35073 [33554387,27371585,16775109,67100615,32505665]
 private def b35115 := child b35073 262111 5
 private def cb35115 := qC b35115 [33554387,27371585,32505665,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35115 : Safe b35115 := qB b35115 (join (qA cb35115 0 3 95 106845561912990062339729869105165630871169235594162368597734864170046393204973224841) (qA cb35115 3 1 42 18540191043926094540156722659672777))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35073 : Safe b35073 := qB b35073 (join (qA cb35073 0 2 41 4546473657323865435409873027795721) (join (qD hb35115) (qA cb35073 3 2 9 91282)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35071 : Safe b35071 := qB b35071 (join (qA cb35071 0 1 1 0) (join (qD hb35073) (qA cb35071 2 3 18 8004824098554774)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35070 : Safe b35070 := qB b35070 (join (qD hb35071) (qA cb35070 1 4 15 23635106330))
 private def b35299 := child b32338 36527 4
 private def cb35299 := qC b35299 [33554387,16252877,50331602,55246794,13380035,16775109,67100615,12581315,56105411]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35299 : Safe b35299 := qB b35299 (join (qA cb35299 0 4 93 111498093440158292809416838058735804290154876099985361117668733828423594024742932256961235) (qA cb35299 4 5 44 383571855383485650516961889935055700425))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32338 : Safe b32338 := qB b32338 (join (qA cb32338 0 1 68 12726350085780392796389973494543944865) (join (qD hb32407) (join (qA cb32338 2 1 1 3) (join (qD hb33360) (join (qD hb33512) (join (qD hb34629) (join (qD hb34961) (join (qA cb32338 7 1 1 0) (join (qD hb35070) (join (qA cb32338 9 4 4 0) (join (qD hb35299) (qA cb32338 14 4 21 158572631737750))))))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb32337 : Safe b32337 := qB b32337 (join (qD hb32338) (qA cb32337 1 9 20 848306479156))
 private def b35478 := child b0 1523 2
 private def cb35478 := qC b35478 [524237,253895,393163,215746,863172,761799,285636,389826,584769]
@@ -6896,14 +5819,8 @@ private def b35509 := child b35490 7933 1
 private def cb35509 := qC b35509 [524237,863172,584769,2339267,1572546,2358849]
 private def b35510 := child b35509 8191 13
 private def cb35510 := qC b35510 [863172,3452870,584769,2339267,1572546,2358849,4061635,1048385]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35510 : Safe b35510 := qB b35510 (join (qA cb35510 0 7 96 6785374424489639862249739150392626385980443367439534157585213191344115336589) (qA cb35510 7 1 61 3288628522635477866513025838701435004221521430035))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35509 : Safe b35509 := qB b35509 (join (qD hb35510) (qA cb35509 1 5 5 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35490 : Safe b35490 := qB b35490 (join (qA cb35490 0 3 18 38780559573) (join (qD hb35509) (qA cb35490 4 2 2 0)))
 private def b35677 := child b35480 6091 2
 private def cb35677 := qC b35677 [524237,393163,863172,1294787,507713,1523265]
@@ -6921,20 +5838,10 @@ private def b35718 := child b35717 131071 17
 private def cb35718 := qC b35718 [33554387,12474309,16775109,67100615,50321349,48743875]
 private def b35720 := child b35718 194911 5
 private def cb35720 := qC b35720 [33554387,16775109,67100615,50321349,48743875]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35720 : Safe b35720 := qB b35720 (join (qA cb35720 0 1 93 595873684597681883151860964569855778937817753530609892033204066714346819434044707484526281423) (qA cb35720 1 4 23 10457437742003536591))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35718 : Safe b35718 := qB b35718 (join (qA cb35718 0 1 1 3) (join (qD hb35720) (qA cb35718 2 4 43 1703002557466846117518467789)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35717 : Safe b35717 := qB b35717 (join (qD hb35718) (qA cb35717 1 3 17 206252150042))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35707 : Safe b35707 := qB b35707 (join (qA cb35707 0 3 9 50571) (qD hb35717))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35704 : Safe b35704 := qB b35704 (join (qA cb35704 0 2 2 0) (join (qD hb35707) (qA cb35704 3 1 1 0)))
 private def b35908 := child b35694 16381 1
 private def cb35908 := qC b35908 [8388561,3452870,6905799,8124357,1523265,12474309,4677826,18711492,1572546,2358849]
@@ -6946,51 +5853,27 @@ private def b35952 := child b35951 524287 19
 private def cb35952 := qC b35952 [129990601,1559887819,798359499,438162114,1197539274,301928390,603856839,268433349,1073739717,201326145]
 private def b35953 := child b35952 2031103 9
 private def cb35953 := qC b35953 [798359499,1197539274,2147090379,603856839,9661710283,4294934473,1073739717,1039924675]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35953 : Safe b35953 := qB b35953 (join (qA cb35953 0 4 96 31224270365673312777084160034174491928584842260451123392418580053157327) (join (qA cb35953 4 3 52 35442680856941199248629031981459007817540) (qA cb35953 7 1 54 38170402423838346809653165216224297923153)))
 private def b36178 := child b35952 4194271 5
 private def cb36178 := qC b36178 [1559887819,798359499,438162114,1197539274,2147090379,301928390,603856839,1073739717,2147466691]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36178 : Safe b36178 := qB b36178 (join (qA cb36178 0 6 88 631584151043155715166334801330626581318728518291951620788402463447236227969205607601690) (qA cb36178 6 3 18 55910146765))
 private def b36286 := child b35952 3145721 1
 private def cb36286 := qC b36286 [798359499,438162114,2147090379,268433349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36286 : Safe b36286 := qB b36286 (join (qA cb36286 0 3 5 9) (qA cb36286 3 1 96 150301963919376705175166757191500040942149845516726936871588049220174185632893179205821254582989))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35952 : Safe b35952 := qB b35952 (join (qD hb35953) (join (qA cb35952 1 6 22 3024892212246) (join (qD hb36178) (join (qA cb35952 8 1 1 0) (qD hb36286)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35951 : Safe b35951 := qB b35951 (join (qD hb35952) (join (qA cb35951 1 4 23 96866008286029) (qA cb35951 5 3 81 30330274576747293696378178063929853562723131300709563455718670512975)))
 private def b36514 := child b35950 126943 5
 private def cb36514 := qC b36514 [33554387,50331602,55246794,438162114,50321349,301928390]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36514 : Safe b36514 := qB b36514 (join (qA cb36514 0 2 96 146812560025464684830753157675848134610219500231399700784018385974919109561394431558377612119) (qA cb36514 2 4 6 36))
 private def b36617 := child b35950 194911 5
 private def cb36617 := qC b36617 [33554387,50331602,55246794,129990601,25161155,50321349]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36617 : Safe b36617 := qB b36617 (join (qA cb36617 0 5 95 106344631400757179153679940168282236310957061202860345330159328033942558647437025875) (qA cb36617 5 1 4 11))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35950 : Safe b35950 := qB b35950 (join (qD hb35951) (join (qA cb35950 1 4 22 1517757143567) (join (qD hb36514) (join (qD hb36617) (qA cb35950 7 3 11 1180363)))))
 private def b36728 := child b35908 36857 1
 private def cb36728 := qC b36728 [8388561,33554387,8124357,12474309,37741508]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36728 : Safe b36728 := qB b36728 (join (qA cb36728 0 2 7 1163) (qA cb36728 2 3 94 4269090656923609681485459234943379228556406472862270452070929918487297008150549197))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35908 : Safe b35908 := qB b35908 (join (qA cb35908 0 8 41 1949998551733655225317117147579915) (join (qD hb35950) (qD hb36728)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35694 : Safe b35694 := qB b35694 (join (qA cb35694 0 5 9 794) (join (qD hb35704) (join (qA cb35694 6 3 10 38) (qD hb35908))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35693 : Safe b35693 := qB b35693 (join (qD hb35694) (qA cb35693 1 6 34 3748767307586538316))
 private def b36866 := child b35677 7933 1
 private def cb36866 := qC b36866 [524237,863172,1294787]
@@ -7002,26 +5885,12 @@ private def b36876 := child b36868 16381 1
 private def cb36876 := qC b36876 [8388561,33554387,50331602,12474309,18711492,64987079,12185027,48740293,25161155]
 private def b36877 := child b36876 131071 17
 private def cb36877 := qC b36877 [33554387,50331602,12474309,18711492,64987079,12185027,48740293,25161155]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36877 : Safe b36877 := qB b36877 (join (qA cb36877 0 5 74 65839769440803721115413945503442138399600773938731269044946654035) (qA cb36877 5 3 62 1162969604795972122545904769823689190183905398830171531))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36876 : Safe b36876 := qB b36876 (join (qD hb36877) (qA cb36876 1 8 25 159586103332156))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36868 : Safe b36868 := qB b36868 (join (qA cb36868 0 3 7 52) (qD hb36876))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36867 : Safe b36867 := qB b36867 (join (qD hb36868) (qA cb36867 1 6 42 7463909832577629747765375584))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb36866 : Safe b36866 := qB b36866 (join (qD hb36867) (qA cb36866 1 2 2 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35677 : Safe b35677 := qB b35677 (join (qA cb35677 0 1 15 251732559) (join (qD hb35693) (join (qA cb35677 2 2 2 0) (join (qD hb36866) (qA cb35677 5 1 1 0)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35480 : Safe b35480 := qB b35480 (join (qA cb35480 0 1 9 2831) (join (qD hb35490) (join (qA cb35480 2 2 2 0) (join (qD hb35677) (qA cb35480 5 3 26 58626070061066138)))))
 private def b37120 := child b35478 3371 2
 private def cb37120 := qC b37120 [524237,253895,393163,761799,389826,584769]
@@ -7035,20 +5904,10 @@ private def b37177 := child b37176 131071 17
 private def cb37177 := qC b37177 [33554387,50331602,10355652,64987079,12185027,48740293,16775109,67100615,12581315]
 private def b37254 := child b37177 262111 5
 private def cb37254 := qC b37254 [33554387,50331602,149716937,64987079,48740293,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37254 : Safe b37254 := qB b37254 (join (qA cb37254 0 5 73 205559936598358375169708093502597730386088350419) (qA cb37254 5 1 37 831238429587726462780497))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37177 : Safe b37177 := qB b37177 (join (qA cb37177 0 6 76 271443789515335931010743601332350745416961048289751764241) (join (qD hb37254) (qA cb37177 7 2 56 24524798309470306597673997946572353169046)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37176 : Safe b37176 := qB b37176 (join (qD hb37177) (qA cb37176 1 8 43 8172480325442381210299149364))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37175 : Safe b37175 := qB b37175 (join (qD hb37176) (qA cb37175 1 3 17 22476105524875))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37125 : Safe b37125 := qB b37125 (join (qA cb37125 0 5 49 197194878025457847953963388958726517994317) (join (qD hb37175) (qA cb37125 6 1 1 0)))
 private def b37488 := child b37120 6091 2
 private def cb37488 := qC b37488 [524237,393163,761799]
@@ -7058,23 +5917,11 @@ private def b37495 := child b37494 8191 13
 private def cb37495 := qC b37495 [8388561,4063179,12474309,1572546,1048385]
 private def b37499 := child b37495 24571 2
 private def cb37499 := qC b37499 [8388561,33554387,4063179,16252877,12474309,16775109]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37499 : Safe b37499 := qB b37499 (join (qA cb37499 0 2 78 72431579516025024762553698974771308938516780689342003394075740047) (qA cb37499 2 4 75 593356912038318071898965735802940360238642902076621182243105016443729))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37495 : Safe b37495 := qB b37495 (join (qA cb37495 0 3 3 0) (join (qD hb37499) (qA cb37495 4 1 38 53723264447431576043766479)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37494 : Safe b37494 := qB b37494 (join (qD hb37495) (qA cb37494 1 1 1 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37488 : Safe b37488 := qB b37488 (join (qA cb37488 0 1 5 1161) (join (qD hb37494) (qA cb37488 2 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37120 : Safe b37120 := qB b37120 (join (qA cb37120 0 1 4 11) (join (qD hb37125) (join (qA cb37120 2 2 6 25161) (join (qD hb37488) (qA cb37120 5 1 1 0)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb35478 : Safe b35478 := qB b35478 (join (qA cb35478 0 1 1 3) (join (qD hb35480) (join (qA cb35478 2 1 10 973) (join (qD hb37120) (qA cb35478 4 5 24 211537021325068)))))
 private def b37718 := child b0 743 3
 private def cb37718 := qC b37718 [524237,863172,3452870,6905799,3121095,4718541,1294787,1170372,760772,4564933]
@@ -7082,14 +5929,8 @@ private def b37719 := child b37718 8191 13
 private def cb37719 := qC b37719 [33554387,36543428,50331602,55246794,49938379,54815171,219260869,299630540,292159435,320690627,438239178,240517953,108703809,67100615,37744067]
 private def b37720 := child b37719 524287 19
 private def cb37720 := qC b37720 [219260869,1207959509,662962124,299630540,292159435,320690627,2319015879,438239178,240517953,1767683266,1597834691,2336990529,1073739717,201326145,2415914435]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37720 : Safe b37720 := qB b37720 (qA cb37720 0 15 96 4963328581386505357681976306908997803465269458326394866729754648790168890184350991755)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37719 : Safe b37719 := qB b37719 (join (qD hb37720) (qA cb37719 1 14 86 8426835663961533511162798874878521541227667391147674124295894172555))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb37718 : Safe b37718 := qB b37718 (join (qD hb37719) (join (qA cb37718 1 7 12 98319) (qA cb37718 8 2 91 2346494327621902212629802349316058685450440731936431573797395366871)))
 private def b38006 := child b0 1487 4
 private def cb38006 := qC b38006 [524237,393163,215746,863172,97474]
@@ -7097,14 +5938,8 @@ private def b38023 := child b38006 1523 2
 private def cb38023 := qC b38023 [524237,863172,3452870,584769,2339267]
 private def b38024 := child b38023 8191 13
 private def cb38024 := qC b38024 [8388561,33554387,3452870,6905799,16775109,12581315]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38024 : Safe b38024 := qB b38024 (join (qA cb38024 0 3 63 206512578766588330486981603441432394263453500241) (qA cb38024 3 3 56 622816782152398343773034136234739364244165336836973391))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38023 : Safe b38023 := qB b38023 (join (qD hb38024) (qA cb38023 1 4 7 50980))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38006 : Safe b38006 := qB b38006 (join (qA cb38006 0 4 16 1679936922637) (qD hb38023))
 private def b38151 := child b0 1151 7
 private def cb38151 := qC b38151 [524237,253895,503873,393163,215746,863172,761799,294594]
@@ -7122,33 +5957,17 @@ private def b38199 := child b38198 131071 17
 private def cb38199 := qC b38199 [33554387,36543428,75431882,37421250,16775109,67100615,50321349]
 private def b38277 := child b38199 262111 5
 private def cb38277 := qC b38277 [33554387,36543428,75431882,37421250,50321349,268433349,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38277 : Safe b38277 := qB b38277 (join (qA cb38277 0 4 93 13546814490711350235785470520532554182581591447619596320714753105702871727929926355) (qA cb38277 4 3 93 219774115821619176408493747563979565829150332544399116995200512628607635704597759754697))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38199 : Safe b38199 := qB b38199 (join (qA cb38199 0 4 77 14126993175374010074097325252910148207717606567191436092369) (join (qD hb38277) (qA cb38199 5 2 2 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38198 : Safe b38198 := qB b38198 (join (qD hb38199) (qA cb38198 1 5 21 15974536))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38170 : Safe b38170 := qB b38170 (join (qA cb38170 0 4 27 207315018257) (join (qD hb38198) (qA cb38170 5 1 1 3)))
 private def b38488 := child b38167 16381 1
 private def cb38488 := qC b38488 [33554387,36543428,75431882,37421250,129990601,100646856,199721154]
 private def b38489 := child b38488 524287 19
 private def cb38489 := qC b38489 [75431882,129990601,1031800773,100646856,199721154,67108673,1073739717]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38489 : Safe b38489 := qB b38489 (join (qA cb38489 0 5 49 38180781663846422048167956472160648729553) (qA cb38489 5 2 54 5243331268793332101617277248130313764344338693997017))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38488 : Safe b38488 := qB b38488 (join (qD hb38489) (qA cb38488 1 6 34 18682623208031745523158219963104461387))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38167 : Safe b38167 := qB b38167 (join (qA cb38167 0 2 2 0) (join (qD hb38170) (qD hb38488)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38166 : Safe b38166 := qB b38166 (join (qD hb38167) (qA cb38166 1 2 41 73521401939753870010954804168894347))
 private def b38669 := child b38156 4603 2
 private def cb38669 := qC b38669 [524237,863172,3452870,3121095,507713,1523265,1767489]
@@ -7160,35 +5979,19 @@ private def b38672 := child b38671 524287 19
 private def cb38672 := qC b38672 [3196059601,3508174793,7016349642,33277607889,6848882629,5297942470,42052418754,3619946444,7239892941,3973456836,28733325256,4294934473,25769607114,37715109570]
 private def b38724 := child b38672 67108351 9
 private def cb38724 := qC b38724 [56572772308,51136954325,7016349642,56130797517,33277607889,6848882629,54363006273,42052418754,7239892941,28733325256,103066632144,37715109570,51539509193,51136856770,34359475651,51539213506]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38724 : Safe b38724 := qB b38724 (join (qA cb38724 0 8 85 740124432644016828427430326065877403145722250683151363314347776572) (qA cb38724 8 8 68 55179943380547794056392037423586294841838890926763855123))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38672 : Safe b38672 := qB b38672 (join (qA cb38672 0 11 51 1466043505817983247743876892133011) (join (qD hb38724) (qA cb38672 12 2 2 0)))
 private def b38948 := child b38671 1048447 7
 private def cb38948 := qC b38948 [219260869,129990601,1031800773,193462593,452493257,268433349,134201153,402603585]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38948 : Safe b38948 := qB b38948 (join (qA cb38948 0 6 93 24304512249771936738224636432118160640065647699006818373298719380014510) (qA cb38948 6 2 54 12604994858269451621655467094482673887117785))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38671 : Safe b38671 := qB b38671 (join (qD hb38672) (join (qA cb38671 1 9 68 176837991521719841756802589420541312249689005718564669285263) (join (qD hb38948) (qA cb38671 11 1 1 0))))
 private def b39228 := child b38670 262111 5
 private def cb39228 := qC b39228 [33554387,36543428,50331602,55246794,49938379,54815171,129990601,28280773,33550145]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb39228 : Safe b39228 := qB b39228 (join (qA cb39228 0 8 72 179293177015235556880192181946795737439553886757229664703449) (qA cb39228 8 1 89 999938156163921491271446778446657850403418175549963598213191369155475159))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38670 : Safe b38670 := qB b38670 (join (qD hb38671) (join (qA cb38670 1 8 74 1776295719544803045813358077863428347578372618829338723157) (join (qA cb38670 9 2 57 405248240602652839174373304879229576252826067) (join (qD hb39228) (qA cb38670 12 2 20 256221600043067030)))))
 private def b39413 := child b38669 7933 1
 private def cb39413 := qC b39413 [33554387,36543428,50331602,55246794,12484553,49938379,54815171,28280773,64987079,12185027,48740293]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb39413 : Safe b39413 := qB b39413 (join (qA cb39413 0 7 66 1445458076239999673384732132211566122648137354795341982347588697) (qA cb39413 7 4 35 53586811260939685674094391051384828619))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38669 : Safe b38669 := qB b38669 (join (qD hb38670) (join (qA cb38669 1 3 3 3) (join (qD hb39413) (qA cb38669 5 2 2 0))))
 private def b39517 := child b38156 7933 1
 private def cb39517 := qC b39517 [524237,863172,3452870,3121095]
@@ -7198,26 +6001,12 @@ private def b39520 := child b39518 13487 4
 private def cb39520 := qC b39520 [8388561,33554387,4061635,16775109]
 private def b39526 := child b39520 63463 3
 private def cb39526 := qC b39526 [8388561,33554387,75431882,37421250,16775109,67100615]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb39526 : Safe b39526 := qB b39526 (join (qA cb39526 0 3 96 365097170127460377159278780921672332786718377422068642225208947857805364964314895313) (qA cb39526 3 3 21 7072902971917722))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb39520 : Safe b39520 := qB b39520 (join (qA cb39520 0 2 5 779) (join (qD hb39526) (qA cb39520 3 1 1 0)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb39518 : Safe b39518 := qB b39518 (join (qA cb39518 0 1 1 0) (join (qD hb39520) (qA cb39518 2 5 96 24064791556482368202291358903570034637865568029987501929993445484616)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb39517 : Safe b39517 := qB b39517 (join (qD hb39518) (qA cb39517 1 3 3 0))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38156 : Safe b38156 := qB b38156 (join (qA cb38156 0 1 9 360655) (join (qD hb38166) (join (qA cb38156 2 1 1 0) (join (qD hb38669) (join (qD hb39517) (qA cb38156 5 1 1 0))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb38151 : Safe b38151 := qB b38151 (join (qA cb38151 0 1 4 11) (join (qD hb38156) (join (qA cb38151 2 5 31 22371026521516940837140136521) (qA cb38151 7 1 95 127234882915090941021202422842929852918288813520777290538218656279274005715))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev hb0 : Safe b0 := qB b0 (join (qA cb0 0 1 1 0) (join (qD hb2) (join (qD hb26610) (join (qA cb0 3 4 23 13506365621647) (join (qD hb32337) (join (qD hb35478) (join (qD hb37718) (join (qD hb38006) (join (qD hb38151) (qA cb0 12 5 32 12194481028576848394946206))))))))))
 theorem with281_initial_absent : ¬ qT b0 := hb0
 end FleetCertificate.ForestChunks

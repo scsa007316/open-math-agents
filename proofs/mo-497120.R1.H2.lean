@@ -16,6 +16,10 @@ import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.LegendreSymbol
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 noncomputable section
 
@@ -91,25 +95,6 @@ theorem signed_choose_sub_one (p k : Nat) (hp : Prime p) (hk : k < p) :
 def sumBelow : Nat → (Nat → Int) → Int
   | 0, _ => 0
   | n+1, f => sumBelow n f + f n
-
-theorem sum_congr_dvd (p n : Nat) (f g : Nat → Int)
-    (h : ∀ k, k < n → (p : Int) ∣ f k - g k) :
-    (p : Int) ∣ sumBelow n f - sumBelow n g := by
-  induction n with
-  | zero => simp [sumBelow]
-  | succ n ih =>
-    obtain ⟨a, ha⟩ := ih (fun k hk => h k (by omega))
-    obtain ⟨b, hb⟩ := h n (by omega)
-    exact ⟨a+b, by simp only [sumBelow]; grind⟩
-
-theorem signed_sum (p n : Nat) (hp : Prime p) (hn : n ≤ p) (f : Nat → Int) :
-    (p : Int) ∣ sumBelow n (fun k => (-1 : Int)^k * (choose (p-1) k : Int) * f k)
-      - sumBelow n f := by
-  apply sum_congr_dvd
-  intro k hk
-  obtain ⟨a, ha⟩ := signed_choose_sub_one p k hp (by omega)
-  exact ⟨a*f k, by grind⟩
-
 
 end MO497120PrimeChoose
 
@@ -490,29 +475,10 @@ def residual : Row := plus (times (op 1 20 64) (jet 3))
 def zero (p : P) := p.all (· == 0)
 
 -- Equality of integer polynomials, not a finite set of x evaluations.
-theorem annihilation : zero residual.1 = true ∧ zero residual.2.1 = true ∧
-    zero residual.2.2 = true := by decide +kernel
-
 -- The signed Domb operator determines its normalized solution in characteristic zero.
 def relation (b : Nat → Int) (n : Nat) : Int :=
   let k : Int := n+2
   k^3*b (n+2) + 2*(2*k-1)*(5*k*(k-1)+2)*b (n+1) + 64*(k-1)^3*b n
-
-theorem unique (a b : Nat → Int) (h0 : a 0=b 0) (h1 : a 1=b 1)
-    (ha : ∀ n, relation a n=0) (hb : ∀ n, relation b n=0) : ∀ n, a n=b n := by
-  have pair (n : Nat) : a n=b n ∧ a (n+1)=b (n+1) := by
-    induction n with
-    | zero => exact ⟨h0,h1⟩
-    | succ n ih =>
-      refine ⟨ih.2, ?_⟩
-      have s := ha n
-      have t := hb n
-      unfold relation at s t
-      rw [ih.1,ih.2] at s
-      apply Int.eq_of_mul_eq_mul_left (a := ((n:Int)+2)^3)
-      · simp [Int.pow_succ, Int.mul_eq_zero]; omega
-      · grind
-  exact fun n => (pair n).1
 
 end MO497120LowerOperator
 
@@ -528,15 +494,6 @@ theorem actual_residual (n : Nat) : relation twisted n = 0 := by
 
 -- A candidate from formal substitution has a single remaining condition
 -- once the first two coefficients and its cleared ODE are computed.
-theorem identify (candidate : Nat → Int) (a : candidate 0 = 1) (b : candidate 1 = -4)
-    (ode : ∀ n, relation candidate n = 0) :
-    ∀ n, candidate n = (-1:Int)^n*domb n := by
-  apply MO497120LowerOperator.unique candidate twisted
-  · simp [twisted,seeds.1,a]
-  · simp [twisted,seeds.2,b]
-  · exact ode
-  · exact actual_residual
-
 end MO497120DombIdentification
 
 namespace MO497120ReciprocalGauge
@@ -569,14 +526,6 @@ theorem step_unique (p n a b c d inv : R) (unit : (3*(n+1)^2)*inv=1)
 
 -- Replace R derivatives after R=Δ^(p/2)A. Clearing 4Δ leaves precisely
 -- the p² term from the square of the logarithmic derivative.
-theorem gaugeCancel (p x d h j r r1 r2 : R) (hp:p^2=0)
-    (input : x*(4*d^2*r2-4*p*d*h*r1 + (p*(p+2)*h^2-2*p*d*j)*r)
-       + (d+x*h)*(4*d*r1-2*p*h*r) + 4*(9*x-3)*d*r=0) :
-    2*d*(2*x*d*r2+2*(d+x*h-p*x*h)*r1+
-      (2*(9*x-3)-p*(h+x*j))*r)=0 := by grind
-
-theorem square_scale (s a b : R) (hs:s^2=1) : (s*a)*(s*b)=a*b := by grind
-
 -- Uniform finite uniqueness with the exterior value fixed at degree zero.
 theorem prefixUnique (m : Nat) (r s : Nat → R) (h0 : r 0=s 0)
     (h1 : 0 < m → r 1=s 1)
@@ -592,12 +541,6 @@ theorem prefixUnique (m : Nat) (r s : Nat → R) (h0 : r 0=s 0)
       cases i with
       | zero => exact h1 (by omega)
       | succ n => exact step n h (ih n (by omega) (by omega)) (ih (n+1) (by omega) (by omega))
-
-theorem endpointsScale (m : Nat) (r : Nat → R) (h0 : r 0=1)
-    (mirror : ∀ i, i ≤ m → r (m-i)=r m*r i) : (r m)^2=1 := by
-  have h := mirror m (by omega)
-  rw [Nat.sub_self,h0] at h
-  grind
 
 end MO497120ReciprocalGauge
 
@@ -672,94 +615,12 @@ theorem reciprocal (m : Nat) (p : R) (r : Int → R) (hp : p^2=0) (hm : p=ix m+1
   simp [h0] at e
   grind
 
-def upto (n : Nat) (f : Nat → R) : R :=
-  match n with
-  | 0 => f 0
-  | k+1 => upto k f + f (k+1)
-
-theorem upto_congr (n : Nat) (f g : Nat → R) (h : ∀ i, i ≤ n → f i=g i) :
-    upto n f = upto n g := by
-  induction n with
-  | zero => exact h 0 (by omega)
-  | succ n ih => rw [upto,upto,ih (fun i hi => h i (by omega)), h (n+1) (by omega)]
-
 -- Coefficient of the square of the degree-m truncation. For the upper half,
 -- index terms by their distances from the top coefficient.
-def convolution (m : Nat) (r : Int → R) (k : Nat) : R :=
-  if k ≤ m then upto k (fun j => r j * r (↑(k-j:Nat)))
-  else if k ≤ 2*m then upto (2*m-k) (fun j =>
-     r ((m:Int)-j) * r ((m:Int)-↑(2*m-k-j:Nat)))
-  else 0
-
 -- Coverage and uniqueness: exactly the ordinary convolution pairs i+j=k.
-theorem upperPair (m k t : Nat) (hk : m < k) (hK : k ≤ 2*m) (ht : t ≤ 2*m-k) :
-    m-t ≤ m ∧ m-(2*m-k-t) ≤ m ∧ (m-t) + (m-(2*m-k-t)) = k := by omega
-
-theorem upperPairUnique (m k i j : Nat) (hk : m < k) (hi : i ≤ m) (hj : j ≤ m) (eq : i+j=k) :
-    ∃ t, t ≤ 2*m-k ∧ i=m-t ∧ j=m-(2*m-k-t) ∧
-       ∀ u, u ≤ 2*m-k → i=m-u → u=t := by
-  refine ⟨m-i, by omega, by omega, by omega, ?_⟩
-  intro u hu he; omega
-
-theorem convolutionMirror (m : Nat) (r : Int → R)
-    (mirror : ∀ i : Nat, i ≤ m → r ((m:Int)-i)=r m*r i) (hs : (r m)^2=1)
-    (k : Nat) (hk : m < k) (hK : k ≤ 2*m) :
-    convolution m r k = convolution m r (2*m-k) := by
-  simp only [convolution, if_neg (show ¬k ≤ m by omega), if_pos hK,
-    if_pos (show 2*m-k ≤ m by omega)]
-  apply upto_congr
-  intro j hj
-  rw [mirror j (by omega),mirror (2*m-k-j) (by omega)]
-  exact square_scale _ _ _ hs
-
-theorem globalSquare (m : Nat) (p : R) (r : Int → R) (F : Nat → R)
-    (hp : p^2=0) (hm : p=ix m+1)
-    (units : ∀ i : Nat, i < m → ∃ v : R, (3*(ix i+1)^2)*v=1)
-    (rec : Sol m p r) (h0 : r 0=1)
-    (low : ∀ k, k ≤ m → F k=convolution m r k)
-    (rev : ∀ k, m < k → k ≤ 2*m → F k=F (2*m-k)) :
-    ∀ k, k ≤ 2*m → F k=convolution m r k := by
-  have ⟨mirror,scale⟩ := reciprocal m p r hp hm units rec h0
-  intro k hk
-  by_cases h : k ≤ m
-  · exact low k h
-  · rw [rev k (by omega) hk,convolutionMirror m r mirror scale k (by omega) hk,
-      low (2*m-k) (by omega)]
-
 -- Coefficients of ∑ b_j z^j (1 + c*z + z²)^(m-j), j=0,...,m.
 -- Increasing m multiplies the old polynomial by the quadratic and inserts
 -- just the new central monomial.
-def pull (b : Nat → R) (c : R) : Nat → Int → R
-  | 0, k => if k=0 then b 0 else 0
-  | m+1, k => pull b c m k + c*pull b c m (k-1) + pull b c m (k-2) +
-      (if k=(m+1:Nat) then b (m+1) else 0)
-
-theorem pullMirror (b : Nat → R) (c : R) (m : Nat) (k : Int) :
-    pull b c m k = pull b c m (2*(m:Int)-k) := by
-  induction m generalizing k with
-  | zero =>
-    simp only [pull,Int.natCast_zero,Int.mul_zero,Int.zero_sub]
-    split <;> split <;> grind
-  | succ m ih =>
-    simp only [pull,Int.natCast_succ]
-    have a := ih k
-    have h := ih (k-1)
-    have j := ih (k-2)
-    have i : (k=(m:Int)+1) ↔ 2*((m:Int)+1)-k=(m:Int)+1 := by omega
-    simp only [←i]
-    grind
-
-theorem pullbackSquare (m : Nat) (p c : R) (r : Int → R) (b : Nat → R)
-    (hp : p^2=0) (hm : p=ix m+1)
-    (units : ∀ i : Nat, i < m → ∃ v : R, (3*(ix i+1)^2)*v=1)
-    (rec : Sol m p r) (h0 : r 0=1)
-    (low : ∀ k : Nat, k ≤ m → pull b c m k=convolution m r k) :
-    ∀ k : Nat, k ≤ 2*m → pull b c m k=convolution m r k := by
-  apply globalSquare m p r (fun k => pull b c m k) hp hm units rec h0 low
-  intro k hk hK
-  have e := pullMirror b c m k
-  simpa only [show (↑(2*m-k:Nat):Int)=2*(m:Int)-k by omega] using e
-
 end MO497120ReciprocalClosure
 
 namespace MO497120GaugedPeriod
@@ -915,7 +776,6 @@ theorem gaugedSol (p : R) (e m : ℕ) (he : 2*(e:R)=p)
        6*((n:R)+1-p)^2*u^n*coeff n (gauged e : R⟦X⟧))*hu +
       (18*u^n*u*coeff n (gauged e : R⟦X⟧))*hp
 
-
 /-- Integer gauge exponent. For odd p, twice this exponent is p + p². -/
 def gaugeExponent (p : ℕ) : ℕ := p * (p / 2 + 1)
 
@@ -942,7 +802,7 @@ private theorem prime_power_dvd_small_choose (p a k : ℕ) (hp : p.Prime)
   rw [hm, ← Nat.add_one_mul_choose_eq]
   exact dvd_mul_right _ _
 
-theorem delta_power_low (p a : ℕ) (hp : p.Prime) (hc : ((p^a:ℕ):R)=0) :
+theorem delta_power_low (p a : ℕ) (hp : p.Prime) (hc : ((p^a:ℕ):R)=0 := by simpa using hc) :
     (X : R⟦X⟧)^p ∣ (delta : R⟦X⟧)^(p^a)-1 := by
   obtain ⟨v, hv⟩ : (X : R⟦X⟧) ∣ (delta : R⟦X⟧)-1 := by
     rw [X_dvd_iff]
@@ -973,12 +833,12 @@ theorem gauge_mod_prime_low (p : ℕ) (hp : p.Prime) (hc : (p:R)=0) :
   unfold gaugeExponent
   rw [pow_mul]
   have h : (X : R⟦X⟧)^p ∣ (delta : R⟦X⟧)^p-1 := by
-    simpa using (delta_power_low (R:=R) p 1 hp (by simpa using hc))
+    simpa using (delta_power_low (R:=R) p 1 hp)
   exact dvd_trans h (pow_sub_one_dvd _ _)
 
 theorem gauge_square_low (p : ℕ) (hp : p.Prime) (hodd : Odd p) (hc : (p:R)^2=0) :
     (X : R⟦X⟧)^p ∣ (gauged (gaugeExponent p) : R⟦X⟧)^2-delta^p*A^2 := by
-  have h := delta_power_low p 2 hp (by simpa using hc)
+  have h := delta_power_low p 2 hp
   have he := twice_gaugeExponent p hodd
   unfold gauged
   rw [mul_pow, ← pow_mul, Nat.mul_comm _ 2, he, pow_add]
@@ -1199,7 +1059,6 @@ theorem pullback_of_candidate (h : pulledOperator (d*a^2) = 0) :
     MO497120DombSeries.operator_B
   rw [← he, candidate_subst]
 
-
 private abbrev Row := S × S × S
 private noncomputable def rEval (r : Row) : S :=
   r.1*a^2 + r.2.1*a*D a + r.2.2*(D a)^2
@@ -1259,7 +1118,6 @@ private theorem jet_eval (n : ℕ) :
   | zero => simp [jet, rEval]
   | succ n ih => rw [Function.iterate_succ_apply', ih, T_rEval, jet]
 
-
 private noncomputable def W (b₀ b₁ b₂ : S) : S :=
   b₀*d^2+b₁*ell+b₂*x^2
 
@@ -1279,12 +1137,6 @@ private noncomputable def residualRow : Row :=
       (rAdd (rScale (W 0 18 192*eps^4) (jet 1))
         (rScale (W 0 4 64*eps^6) (jet 0))))
 
-private theorem derivative_num (n : ℕ) : D (n : S) = 0 := by
-  have hn := PowerSeries.derivative_C (R:=ℚ) (r := (n:ℚ))
-  simpa only [map_natCast] using hn
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 private theorem residualRow_zero : residualRow = (0,0,0) := by
   have h₂ : D (2:S) = 0 := (PowerSeries.derivative ℚ).map_natCast 2
   have h₃ : D (3:S) = 0 := (PowerSeries.derivative ℚ).map_natCast 3
@@ -1633,32 +1485,6 @@ theorem expand (n : Nat) (t : Int) : ∀ d x,
     funext k
     grind
 
-theorem hasse_expansion (p : Nat) (t : Int) :
-    iter (cubic t) (p-1) delta 0 0 =
-      isum (p-1+1) (fun k => (choose (p-1) k : Int) * ((-t)^k * balanced k)) :=
-  expand (p-1) t 0 0
-
-theorem isum_eq_sumBelow (n : Nat) (f : Nat → Int) :
-    isum n f = MO497120PrimeChoose.sumBelow n f := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [isum, MO497120PrimeChoose.sumBelow, ih]
-
-theorem hasse_mod_prime (p : Nat) (hp : MO497120PrimeChoose.Prime p) (t : Int) :
-    (p : Int) ∣ iter (cubic t) (p-1) delta 0 0 -
-      MO497120PrimeChoose.sumBelow p (fun k => t^k * balanced k) := by
-  have bound := hp.1
-  have hs : p-1+1 = p := by omega
-  rw [hasse_expansion, hs, isum_eq_sumBelow]
-  have e : (fun k => (choose (p-1) k : Int) * ((-t)^k * balanced k)) =
-      (fun k => (-1 : Int)^k * (choose (p-1) k : Int) * (t^k * balanced k)) := by
-    funext k
-    have h : -t = (-1 : Int) * t := by grind
-    rw [h, Int.mul_pow]
-    grind
-  rw [e]
-  exact MO497120PrimeChoose.signed_sum p p hp (Nat.le_refl p) _
-
 end MO497120CubicExpansion
 
 namespace CubicBinomial
@@ -1925,7 +1751,6 @@ theorem upstream_trace (p : ℕ) :
   rw [← lhs,rhs]
   ring
 
-set_option maxHeartbeats 4000000 in
 /-- Exact upstream divisibility throughout the finite exceptional range. -/
 theorem small_primes (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p) (h37 : p ≤ 37)
     (hj : jacobiSym p 3 = -jacobiSym p 13) :
@@ -2171,7 +1996,7 @@ theorem atom (n j : Nat) (w : Nat → R) :
   | succ n ih =>
     rw [partialSum,ih]; split <;> split <;> split <;> (try omega) <;> grind
 
-theorem lin_pick (n m i : Nat) (a : R) (hi : i ≤ m) :
+theorem lin_pick (n m i : Nat) (a : R) (hi : i ≤ m := by omega) :
     lin a (weight m) n i = (C n (m-i) : R)*a^(n-(m-i)) := by
   rw [lin_sum]; unfold row
   have h := congrSum (n+1) (fun k => (C n k:R)*(a^(n-k)*weight (R:=R) m (i+k)))
@@ -2221,12 +2046,12 @@ theorem source (m : Nat) (a b : R) : central m a b = expanded before m a b := by
   rw [central,e]; unfold row expanded
   rw [trim (m+1) (m/2+1) _ (by omega) (by
     intro k hk hm
-    simp only [Nat.zero_add]; dsimp [f]; rw [lin_pick _ _ _ _ (by omega),
+    simp only [Nat.zero_add]; dsimp [f]; rw [lin_pick _ _ _ _,
       show m-(m-k)=k by omega, outside (m-k) k (by omega),Lean.Grind.Ring.intCast_zero]; grind)]
   apply congrSum
   intro k hk
   simp only [Nat.zero_add]; dsimp [f]
-  rw [lin_pick _ _ _ _ (by omega),show m-(m-k)=k by omega,show m-k-k=m-2*k by omega]
+  rw [lin_pick _ _ _ _,show m-(m-k)=k by omega,show m-k-k=m-2*k by omega]
   unfold before;grind
 
 private theorem neg_even (a : R) (n : Nat) : (-1:R)^(2*n)=1 := by
@@ -2249,10 +2074,10 @@ theorem target (m : Nat) (a b : R) :
   rw [central,e]; unfold row expanded
   rw [trim (m+1) (m/2+1) _ (by omega) (by
     intro k hk hm
-    dsimp [f];rw [lin_pick _ _ _ _ (by omega),Nat.sub_zero,outside (2*(m-k)) m (by omega),Lean.Grind.Ring.intCast_zero]; grind)]
+    dsimp [f];rw [lin_pick _ _ _ _,Nat.sub_zero,outside (2*(m-k)) m (by omega),Lean.Grind.Ring.intCast_zero]; grind)]
   apply congrSum
   intro k hk
-  dsimp [f];rw [lin_pick _ _ _ _ (by omega),Nat.sub_zero,show 2*(m-k)-m=m-2*k by omega,
+  dsimp [f];rw [lin_pick _ _ _ _,Nat.sub_zero,show 2*(m-k)-m=m-2*k by omega,
     show 2*(m-k)=2*m-2*k by omega,minus_power]
   have e1 : (-1:R)^m=(-1:R)^(m-2*k) := by
     calc
@@ -2299,30 +2124,11 @@ def scalar : Nat → R
   | 0 => 0
   | n+1 => scalar n + 1
 
-theorem scalar_add (a b : Nat) : scalar (R:=R) (a+b) = scalar a + scalar b := by
-  induction b with
-  | zero => simp [scalar]; grind
-  | succ b ih => change scalar (a+b)+1 = scalar a+(scalar b+1); rw [ih]; grind
-
-theorem scalar_mul (a b : Nat) : scalar (R:=R) (a*b) = scalar a * scalar b := by
-  induction b with
-  | zero => simp [scalar]; grind
-  | succ b ih => rw [Nat.mul_succ,scalar_add,ih]; change _ = scalar a*(scalar b+1); grind
-
 -- Contribution of the higher monomials after X ↦ X+r. The unshifted
 -- coefficient at degree p−1 is unchanged by its own monomial.
 def tail (p : Nat) (r : R) (a : Nat → R) : Nat → R
   | 0 => 0
   | n+1 => tail p r a n + a (p+n) * (scalar (R:=R) (choose (p+n) (p-1))) * r^(n+1)
-
-theorem tail_zero (p : Nat) (hp : MO497120PrimeChoose.Prime p) (char : scalar (R:=R) p=0) (r : R) (a : Nat → R)
-    (n : Nat) (bound : p+n < 2*p) : tail p r a n = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    obtain ⟨u, hu⟩ := translated_tail p (p+n) hp (by omega) (by omega)
-    have hz : (scalar (R:=R) (choose (p+n) (p-1))) = 0 := by rw [hu,scalar_mul,char]; grind
-    rw [tail,ih (by omega),hz]; grind
 
 end MO497120HasseTranslation
 
@@ -2372,93 +2178,51 @@ def step (m : Model) (r : L) : Model :=
    plus (sc (-22) (cube r)) (sc (-8) (prod m.1 r)))
 def onKernel (m : Model) (r : L) :=
   plus (cube r) (plus (prod m.1 r) m.2) = liftK (k 0)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def J : K := ⟨0,1,0,0⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem canon : mul a (add (k 1728) (sm (-1) J)) = sm (3*D^4) J ∧
     mul b (add (k 1728) (sm (-1) J)) = sm (2*D^6) J := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem chain : onKernel start r0 ∧ onKernel (step start r0) r1 ∧
     onKernel (step (step start r0) r1) r2 ∧
     onKernel (step (step (step start r0) r1) r2) r3 := by unfold onKernel; decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def endpoint := step (step (step (step start r0) r1) r2) r3
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem closure : sc (D^8) endpoint.1 = prod (sq (sq s)) start.1 ∧
     sc (D^12) endpoint.2 = prod (sq (cube s)) start.2 ∧
     plus (sq s) (liftK (k (16*D^4))) = sc (5*D^2) s := by decide +kernel
 
 variable {R : Type} [Lean.Grind.CommRing R]
 local instance {T : Type} [Lean.Grind.Ring T] : IntCast T := Lean.Grind.Ring.intCast
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def ek (j : R) (v : K) : R := v.a + j*(v.b+j*(v.c+j*v.d))
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def el (j z : R) (v : L) := ek j v.u + z*ek j v.v
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def H (j : R) := j^4+331531596*j^3-429878960946*j^2+109873509788637459*j+20919104368024767633
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_k (j : R) (n : Int) : ek j (k n) = n := by simp only [ek,k,Lean.Grind.Ring.intCast_zero]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_add (j : R) (v w : K) : ek j (add v w)=ek j v+ek j w := by simp only [ek,add,Lean.Grind.Ring.intCast_add]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_sm (j : R) (n : Int) (v : K) : ek j (sm n v)=n*ek j v := by simp only [ek,sm,Lean.Grind.Ring.intCast_mul]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_times (j : R) (h : H j = 0) (v : K) : ek j (timesJ v)=j*ek j v := by
   unfold H at h
   simp only [ek,timesJ,Lean.Grind.Ring.intCast_mul,Lean.Grind.Ring.intCast_add,Lean.Grind.Ring.intCast_sub,Lean.Grind.Ring.intCast_neg]
   grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_mul (j : R) (h : H j = 0) (v w : K) : ek j (mul v w)=ek j v*ek j w := by
   simp only [mul,ek_add,ek_sm,ek_times j h]
   unfold ek; grind only
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem el_plus (j z : R) (v w : L) : el j z (plus v w)=el j z v+el j z w := by
   simp only [el,plus,ek_add]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem el_sc (j z : R) (n : Int) (v : L) : el j z (sc n v)=n*el j z v := by
   simp only [el,sc,ek_sm]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem el_k (j z : R) (n : Int) : el j z (liftK (k n))=n := by
   simp only [el,liftK,ek_k]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem el_prod (j z : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0) (v w : L) :
     el j z (prod v w)=el j z v*el j z w := by
   simp only [el,prod,ek_add,ek_sm,ek_mul j hj]
   grind
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def advance (m : R × R) (r : R) : R × R :=
   (-4*m.1-15*r^2, -22*r^3-8*m.1*r)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def evModel (j z : R) (m : Model) := (el j z m.1, el j z m.2)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem step_eval (j z : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
     (m : Model) (r : L) : evModel j z (step m r)=advance (evModel j z m) (el j z r) := by
   simp only [evModel,advance,step,el_plus,el_sc,cube,sq,el_prod j z hj hz]
   congr 1 <;> grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem kernel_eval (j z : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
     (m : Model) (r : L) (ok : onKernel m r) :
     (el j z r)^3 + (el j z m.1)*(el j z r) + el j z m.2=0 := by
@@ -2468,8 +2232,6 @@ theorem kernel_eval (j z : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
   simp only [el_plus,el_k,cube,sq,el_prod j z hj hz] at e
   grind
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem specializes (j z u : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
     (unit : (D:R)*u=1) :
     let a := evModel j z start
@@ -2496,8 +2258,6 @@ theorem specializes (j z u : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
       Lean.Grind.Ring.intCast_mul] at e
     grind
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem canonical_start (j z : R) (hj : H j=0) :
     (evModel j z start).1*(1728-j)=3*(D:R)^4*j ∧
     (evModel j z start).2*(1728-j)=2*(D:R)^6*j := by
@@ -2658,7 +2418,7 @@ theorem shifted (a b r : R) (root : r^3+a*r+b=0) (f : Nat → R) (n i : Nat) :
 private theorem test_shift (r : R) (m i : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1))
     (hp : (((2*m+1:Nat):Int):R)=0) (hi : i ≤ 3*m) :
     lin r (weight (2*m)) i 0 = weight (2*m) i := by
-  rw [lin_pick _ _ _ _ (by omega),Nat.sub_zero]
+  rw [lin_pick _ _ _ _,Nat.sub_zero]
   unfold weight
   split
   · next e => subst i; simp [diag,Lean.Grind.Ring.intCast_one,Lean.Grind.Semiring.pow_zero]; grind
@@ -2836,7 +2596,7 @@ theorem invariant_test (r : R) (p : Nat) (pr : MO497120PrimeChoose.Prime p)
   by_cases h : i+j=2*d ∧ k=d
   · obtain ⟨h,hk⟩:=h
     subst k
-    rw [mix_on r d i 0 j (by omega),lin_pick _ _ _ _ (by omega),Nat.sub_zero]
+    rw [mix_on r d i 0 j (by omega),lin_pick _ _ _ _,Nat.sub_zero]
     unfold diag
     by_cases e : i=d
     · have ej : j=d := by omega
@@ -3021,15 +2781,6 @@ theorem inert_root_of_euler (m : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1)) (
   rw [Lean.Grind.Semiring.pow_succ,even] at canon
   grind
 
-theorem inert_root (m : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1)) (hp : (((2*m+1:Nat):Int):R)=0)
-    (inert : ((2*m+1:Nat):Int) ∣ (-39:Int)^m+1) (t : R) (root : t^2-5*t+16=0) :
-    t*(t^2)^m=5-t := by
-  apply inert_root_of_euler m pr hp _ t root
-  have eu := cast_vanish (R:=R) (2*m+1) hp _ inert
-  simp only [Lean.Grind.Ring.intCast_add,Lean.Grind.Ring.intCast_pow,
-    Lean.Grind.Ring.intCast_one] at eu
-  grind
-
 end MO497120InertFiber
 
 namespace MO497120PlaneCover
@@ -3135,111 +2886,18 @@ def n (t : R) := -2-2*t
 def a (t : R) := 81*l t*n t-27*(m t)^2
 def b (t : R) := 27*(2*(m t)^3-9*m t*l t*n t+27*(l t)^2)
 
-theorem symmetric (t u v : R) :
-    F t u v = u*v*(1-t*(u+v+1))-t*(u+v)*(u+v+1) := by grind [F]
-
-theorem sum_chart (t u v x : R) (unit : x*(1-t*(u+v+1))=1) :
-    t*x*(u+v)=(1-t)*x-1 := by grind
-
-theorem product_chart (t u v x : R) (unit : x*(1-t*(u+v+1))=1)
-    (on_curve : F t u v = 0) : u*v=(x-1)*(u+v) := by
-  rw [symmetric] at on_curve
-  calc u*v = (u*v*(1-t*(u+v+1)))*x := by grind
-       _ = _ := by rw [show u*v*(1-t*(u+v+1))=t*(u+v)*(u+v+1) by grind]; grind
-
-theorem quadratic_chart (t u v x : R) (unit : x*(1-t*(u+v+1))=1)
-    (on_curve : F t u v=0) :
-    (t*x*(u-v))^2 = ((1-t)*x-1)*(-4*t*x^2+(1+3*t)*x-1) := by
-  have hs := sum_chart t u v x unit
-  have hp := product_chart t u v x unit on_curve
-  calc
-    _ = (t*x*(u+v))^2-4*(t*x)^2*(u*v) := by grind
-    _ = (t*x*(u+v))^2-4*(t*x)*(x-1)*(t*x*(u+v)) := by rw [hp];grind
-    _ = _ := by rw [hs];grind
-
-theorem expand_cubic (t x : R) :
-    ((1-t)*x-1)*(-4*t*x^2+(1+3*t)*x-1)=l t*x^3+m t*x^2+n t*x+1 := by
-  grind [l,m,n]
-
-theorem to_short (t x y : R) (hy : y^2=l t*x^3+m t*x^2+n t*x+1) :
-    (27*l t*y)^2=(9*l t*x+3*m t)^3+a t*(9*l t*x+3*m t)+b t := by
-  calc
-    _ = 729*(l t)^2*y^2 := by grind
-    _ = _ := by rw [hy]; unfold a b; grind only
-
 theorem short_invariant (t : R) :
    a t = -27*(9*t^4-12*t^3+30*t^2-12*t+1) := by unfold a l m n; grind only
 theorem short_discriminant (t : R) :
    4*(a t)^3+27*(b t)^2 = -136048896*t^6*(1-t)^3*(1-9*t) := by
    unfold a b l m n; grind only
 
-def fv (t u v : R) := u-t*((u*v+u+v)+(u+v+1)*(u+1))
-def fu (t u v : R) := v-t*((u*v+u+v)+(u+v+1)*(v+1))
-theorem tangent (t u v du dv : R) (tan : fu t u v *du+fv t u v *dv=0) :
-    fv t u v*(du+dv)=(u-v)*(1-t*(u+v+1))*du := by
-  have e : fv t u v-fu t u v=(u-v)*(1-t*(u+v+1)) := by unfold fv fu; grind only
-  grind
-
-theorem differential (t u v x du dv : R) (unit : x*(1-t*(u+v+1))=1)
-    (tan : fu t u v *du+fv t u v *dv=0) :
-    6*(9*l t*t*x^2*(du+dv))*fv t u v=2*(27*l t*(t*x*(u-v)))*du := by
-  have h := tangent t u v du dv tan
-  calc
-    _ = 54*l t*t*x^2*(fv t u v*(du+dv)) := by grind
-    _ = _ := by rw [h]; grind
-
-theorem twist (A B k h : R) (unit : ∃ u, (A*B)*u=1)
-    (_k_eq : 27*B^2*k=4*A^3) (_h_eq : 2*A*h=3*B)
-    (six : ∃ v, 6*v=1) : 3*k*h^2=A ∧ 2*k*h^3=B := by
-  obtain ⟨u,hu⟩ := unit
-  obtain ⟨v,hv⟩ := six
-  constructor <;> grind
-
 -- These linear reconstruction equations determine u and v on the dense chart.
-theorem inverse_chart (t x y u v w : R)
-    (inv : (2*t*x)*w=1)
-    (hu : (2*t*x)*u=(1-t)*x-1+y) (hv : (2*t*x)*v=(1-t)*x-1-y)
-    (hy : y^2=((1-t)*x-1)*(-4*t*x^2+(1+3*t)*x-1)) :
-    F t u v=0 ∧ x*(1-t*(u+v+1))=1 ∧ t*x*(u-v)=y := by
-  have hs : t*x*(u+v)=(1-t)*x-1 := by grind
-  have hd : t*x*(u-v)=y := by grind
-  have hx : x*(1-t*(u+v+1))=1 := by grind
-  have hraw : ((2*t*x)*u)*((2*t*x)*v)=(2*t*x)^2*((x-1)*(u+v)) := by
-    rw [hu,hv]
-    calc
-      _ = ((1-t)*x-1)^2 - y^2 := by grind
-      _ = 4*t*x*(x-1)*((1-t)*x-1) := by rw [hy]; grind
-      _ = _ := by rw [← hs]; grind
-  have hp : u*v=(x-1)*(u+v) := by
-    calc
-      u*v = w^2*(((2*t*x)*u)*((2*t*x)*v)) := by grind
-      _ = _ := by rw [hraw]; grind
-  refine ⟨?_,hx,hd⟩
-  rw [symmetric,hp]
-  grind
-
 -- The factor connecting the prescribed loop model to the short cubic is h.
 -- Choosing its square root over the algebraic closure gives the map on points.
-theorem square_root_scaling (A B k h lambda x y : R)
-    (hA : 3*k*h^2=A) (hB : 2*k*h^3=B) (hl : lambda^2=h)
-    (pt : y^2=x^3+3*k*x+2*k) :
-    (lambda^3*y)^2=(lambda^2*x)^3+A*(lambda^2*x)+B := by
-  calc _ = lambda^6*y^2 := by grind
-       _ = _ := by rw [pt,← hA,← hB,← hl];grind
-
 -- A constant change of differential normalization preserves the multiplier
 -- of an endomorphism: unlike an isogeny between unrelated charts the
 -- same unit occurs on both sides of the conjugation.
-theorem conjugate_differential (c ci s before after : R)
-    (unit : c*ci=1) (scaled : c*after=s*(c*before)) : after=s*before := by grind
-
-def classValue (j : Int) := j^4+331531596*j^3-429878960946*j^2+
-    109873509788637459*j+20919104368024767633
-
-theorem special_j :
-    classValue 0 = 3^15*17^3*23^3*29^3 ∧
-    classValue 1728 = 3^12*7^8*19^4*23^2 := by decide +kernel
-
 end MO497120CubicTransport
 
 namespace MO497120ChartCoefficient
@@ -3277,7 +2935,7 @@ theorem shift_power (a b r : R) (f : Nat→R) (n i : Nat) :
 private theorem shift_middle (r : R) (m i : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1))
     (hp : (((2*m+1:Nat):Int):R)=0) (hi : i ≤ 3*m) :
     lin r (weight (2*m)) i 0 = weight (2*m) i := by
-  rw [lin_pick _ _ _ _ (by omega),Nat.sub_zero]
+  rw [lin_pick _ _ _ _,Nat.sub_zero]
   unfold weight
   split
   · next e => subst i; simp [diag,Lean.Grind.Ring.intCast_one,Lean.Grind.Semiring.pow_zero];grind
@@ -3438,7 +3096,6 @@ theorem freshman (ws : Weights) (p : Nat) (pr : MO497120PrimeChoose.Prime p) (hp
     simp only [Nat.sub_zero,Nat.sub_self,Nat.zero_mul,Nat.add_zero,iter,actP,
       Lean.Grind.Semiring.pow_zero,ih];grind
 
-
 -- Product of the quadratic characters modulo 3 and 13.
 def gauss : Weights := [(1,1), (1,2), (1,4), (1,5), (-1,7), (1,8), (1,10), (1,11), (-1,14), (1,16), (-1,17), (-1,19), (1,20), (1,22), (-1,23), (1,25), (-1,28), (-1,29), (-1,31), (1,32), (-1,34), (-1,35), (-1,37), (-1,38)]
 
@@ -3457,7 +3114,6 @@ def eligible (r : Nat) : Prop :=
 
 instance (r : Nat) : Decidable (eligible r) := by unfold eligible; infer_instance
 
-set_option maxRecDepth 6000 in
 theorem gauss_table :
     (∀ i : Fin 39, coeff 1 gauss next i = -39*seed i) ∧
     (∀ r : Fin 39, eligible r → coeff r gauss seed 0 = -1) ∧
@@ -3531,17 +3187,6 @@ open MO497120PrimeChoose (Prime)
 variable {R : Type} [Lean.Grind.CommRing R]
 local instance {T : Type} [Lean.Grind.Ring T] : IntCast T := Lean.Grind.Ring.intCast
 
-theorem residue_classes (p : Nat) :
-    eligible (p%39) ↔
-      (p%3=1 ∧ ∀ x : Fin 13, x.val^2%13≠p%13) ∨
-      (p%3=2 ∧ p%13≠0 ∧ ∃ x : Fin 13, x.val^2%13=p%13) := by
-  have table : ∀ r : Fin 39, eligible r.val ↔
-      (r.val%3=1 ∧ ∀ x : Fin 13, x.val^2%13≠r.val%13) ∨
-      (r.val%3=2 ∧ r.val%13≠0 ∧ ∃ x : Fin 13, x.val^2%13=r.val%13) := by decide +kernel
-  have h := table ⟨p%39,Nat.mod_lt _ (by decide)⟩
-  simpa only [Nat.mod_mod_of_dvd p (by decide : 3 ∣ 39),
-    Nat.mod_mod_of_dvd p (by decide : 13 ∣ 39)] using h
-
 theorem eligible_root (m : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1)) (hp : (((2*m+1:Nat):Int):R)=0)
     (res : eligible ((2*m+1)%39)) (t : R) (h : t^2-5*t+16=0) :
     t*(t^2)^m=5-t :=
@@ -3567,7 +3212,6 @@ def denom (t : R) := t^6*(1-t)^3*(1-9*t)
 def homogeneousClass (a b : R) :=
   a^4+331531596*a^3*b-429878960946*a^2*b^2+
     109873509788637459*a*b^3+20919104368024767633*b^4
-set_option maxHeartbeats 4000000 in
 theorem factorization (t : R) :
     homogeneousClass (invI t ^ 3) (denom t) =
       fiber t * ((1)*t^0 + (-135)*t^1 + (8640)*t^2 + (-348768)*t^3 + (9966348)*t^4 + (-214501581)*t^5 + (3943368387)*t^6 + (-85587328404)*t^7 + (2451369963834)*t^8 + (-66847014708930)*t^9 + (1436862428356509)*t^10 + (-23684773832956971)*t^11 + (303263665810850430)*t^12 + (-3064983222108535056)*t^13 + (24746184198628337502)*t^14 + (-160743438976621472505)*t^15 + (841843984177366009506)*t^16 + (-3544195935011726512287)*t^17 + (11895304587627010466259)*t^18 + (-31429178894880941990571)*t^19 + (64930926151265946998877)*t^20 + (-110554926045835102057854)*t^21 + (201793278528400717787373)*t^22 + (-534274557147579117432573)*t^23 + (1590237308487593773061460)*t^24 + (-3962884434200736620508324)*t^25 + (7739582061054869670336867)*t^26 + (-11962341713593266708839616)*t^27 + (14938318410198618162834045)*t^28 + (-15327945659914454098533348)*t^29 + (13037825009897486987592744)*t^30 + (-9190632682885385583560583)*t^31 + (5324161651619109218786853)*t^32 + (-2498615172139531000383576)*t^33 + (932642675503023348220329)*t^34 + (-270692757822138985305891)*t^35 + (59063048189755351651179)*t^36 + (-8981354365500779549865)*t^37 + (750172624168209608898)*t^38 + (-7579665659403563607)*t^39 + (1490468283802870218)*t^40 + (-201387996531216180)*t^41 + (14271844013922636)*t^42 + (-52301766015)*t^43 + (3486784401)*t^44) := by
@@ -3614,13 +3258,6 @@ theorem actualClassRoot (t : R) (h : fiber t = 0) :
 
 -- At an eligible prime two double roots appear in the class polynomial.
 -- A squarefree supersingular polynomial cannot in general contain H itself.
-theorem collision19 (x : Int) :
-    19 ∣ homogeneousClass x 1 - ((x+1)*(x+12))^2 := by
-  refine ⟨(331531596-26)/19*x^3+((-429878960946-193)/19)*x^2+
-     ((109873509788637459-312)/19)*x+(20919104368024767633-144)/19,?_⟩
-  unfold homogeneousClass
-  grind
-
 end MO497120CMClass
 
 namespace MO497120ChartMiddle
@@ -4020,27 +3657,6 @@ def domb (n : Nat) : Int :=
     choose n k ^ 2 * choose (2*k) k * choose (2*(n-k)) (n-k))).sum
 
 -- Horner remainder modulo (X² - 11X + 1)², coefficients in ascending order.
-def quartic (p : Int) (n : Nat) :=
-  (List.range n).foldr (fun k (v : Int × Int × Int × Int) =>
-    let (a,b,c,d) := v
-    ((domb k-d)%p,(a+22*d)%p,(b-123*d)%p,(c+22*d)%p)) (0,0,0,0)
-
-def traceSum (p : Nat) : Int :=
-  let (a,b) := (List.range p).foldr (fun k (v : Int × Int) =>
-    ((domb k-v.2)%(p*p:Int),(v.1+11*v.2)%(p*p:Int))) (0,0)
-  (2*a+11*b)%(p*p:Int)
-
-theorem nonsplit19 :
-    (∀ x : Fin 19, (x.val*x.val + 19*11 + 1 - 11*x.val) % 19 ≠ 0) ∧
-    quartic 19 19 = (0,0,0,0) ∧ traceSum 19 = 0 := by decide +kernel
-
-def exactNorm (m : Nat) : Int :=
-  let (a,b) := (List.range m).foldr (fun k (v : Int × Int) =>
-    (domb k - v.2, v.1 + 11*v.2)) (0,0)
-  a^2 + 11*a*b + b^2
-
-theorem norm19Sharp : exactNorm 19 % (19^5) = 8 * 19^4 := by decide +kernel
-
 end MO497120Nonsplit19
 
 namespace MO497120InertChecks
@@ -4061,37 +3677,17 @@ def quadraticDomb (p : Nat) :=
   (List.range p).foldr (fun n (z : Int × Int) =>
     ((domb n-z.2)%(p^2:Int),(z.1+11*z.2)%(p^2:Int))) (0,0)
 
-set_option maxRecDepth 4000 in
-theorem inert_fibers :
-    (3*13:Int)%19=1 ∧ quarticPeriod 19 13=(0,0,0,0) ∧ quadraticDomb 19=(0,0) ∧
-    (3*21:Int)%31=1 ∧ quarticPeriod 31 21=(0,0,0,0) ∧ quadraticDomb 31=(0,0) := by
-  decide +kernel
-
 end MO497120InertChecks
 
 namespace MO497120FourLoopExceptions
 open MO497120InertChecks
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime7 : (3*5:Int)%7=1 ∧ quarticPeriod 7 5=(0,0,0,0) ∧ quadraticDomb 7=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime17 : (3*6:Int)%17=1 ∧ quarticPeriod 17 6=(0,0,0,0) ∧ quadraticDomb 17=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime19 : (3*13:Int)%19=1 ∧ quarticPeriod 19 13=(0,0,0,0) ∧ quadraticDomb 19=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime23 : (3*8:Int)%23=1 ∧ quarticPeriod 23 8=(0,0,0,0) ∧ quadraticDomb 23=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime29 : (3*10:Int)%29=1 ∧ quarticPeriod 29 10=(0,0,0,0) ∧ quadraticDomb 29=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime31 : (3*21:Int)%31=1 ∧ quarticPeriod 31 21=(0,0,0,0) ∧ quadraticDomb 31=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime37 : (3*25:Int)%37=1 ∧ quarticPeriod 37 25=(0,0,0,0) ∧ quadraticDomb 37=(0,0) := by decide +kernel
 end MO497120FourLoopExceptions
 
@@ -4212,8 +3808,6 @@ private theorem fold_value (t : K) (ht : MO497120CMClass.fiber (R := K) t = 0)
     simp only [List.foldr_cons, List.map_cons, List.sum_cons, step_value p t ht third hthird,
       mul_add, ← mul_assoc, ← pow_succ, ih _ hl]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 private theorem period_matches_small : ∀ n : Fin 37,
     MO497120PlanePeriod.zagier n.val = MO497120InertChecks.period n.val := by
   decide +kernel
@@ -4368,7 +3962,6 @@ theorem fiber_dvd_period {K : Type} [Field K] (p : ℕ) [CharP K p]
       rw [ih, Polynomial.map_intCast, C_eq_intCast]
   exact (Polynomial.map_dvd_map' e).1 (by rwa [hmap_fiber, hmap_period])
 
-
 private theorem period_map {R S : Type} [CommRing R] [CommRing S]
     (e : R →+* S) (n : ℕ) (x : R) :
     e (MO497120PlanePeriod.period (R := R) n x) =
@@ -4448,15 +4041,6 @@ theorem fiber_bezout (x : R) :
   unfold invDelta fiber delta
   grind
 
-theorem inverse_on_residual_fiber (x p h : R) (hp : p^2 = 0)
-    (hf : fiber x = p*h) :
-    delta x * (invDelta x * (1+(10-9*x)^2*p*h)) = 1 := by
-  have he := fiber_bezout x
-  rw [hf] at he
-  calc
-    _ = (delta x*invDelta x)*(1+(10-9*x)^2*p*h) := by grind
-    _ = 1 := by rw [he]; grind
-
 private theorem inverse_power (d i : R) (hi : d*i=1) (n : Nat) :
     d^n*i^n=1 := by
   induction n with
@@ -4484,57 +4068,18 @@ theorem local_pullback (m n : Nat) (d i p A B C D N k e t : R)
     _ = i^m*(d^m*B) := by grind
     _ = _ := by rw [defect,ha,cn]; grind
 
-theorem cm_pullback_mod_square (m n : Nat) (x p A B C D N k e t h : R)
-    (hp : p^2=0) (hf : fiber x=p*h) (ha : A=p*k)
-    (hD : D=(delta x)^n+p*t) (defect : (delta x)^m*B=A^2+p*C)
-    (cleared : D*C=A*N+p*e) : B=0 := by
-  have hB := local_pullback m n _ _ _ _ _ _ _ _ _ _ _
-    (inverse_on_residual_fiber x p h hp hf) ha hD defect cleared
-  rw [hp] at hB
-  grind
-
 private def coeffs (domb : Bool) : List Nat :=
   (List.range 7).map fun n =>
     ((List.range (n+1)).map fun j =>
       MO497120PrimeChoose.choose n j ^ 2 * MO497120PrimeChoose.choose (2*j) j *
         (if domb then MO497120PrimeChoose.choose (2*(n-j)) (n-j) else 1)).sum
 
-private theorem coefficients7 :
-    coeffs false = [1,3,15,93,639,4653,35169] ∧
-    coeffs true = [1,4,28,256,2716,31504,387136] := by decide +kernel
-
 private def eval (x : R) : List Nat → R
   | [] => 0
   | c :: rest => OfNat.ofNat c + x*eval x rest
 
-def zagier7 (x : R) : R := eval x (coeffs false)
-def domb7 (r : R) : R := eval r (coeffs true)
-
-theorem zagier7_cm (x h : R) (hx : fiber x=7*h) :
-    ∃ k : R, zagier7 x=7*k := by
-  refine ⟨(1+5*x+2*x^2)*h+x+7*x^2+21*x^3+135*x^4+630*x^5+5001*x^6, ?_⟩
-  have hp := fiber_quartic x
-  unfold zagier7
-  rw [coefficients7.1]
-  simp only [eval]
-  grind
-
 -- Valid for any lift of the residual Domb parameter, across all residue
 -- extensions. This fixed-prime result takes no arithmetic congruence as input.
-theorem domb7_cm (r h : R) (hr : r^2-11*r+1=7*h) :
-    ∃ k : R, domb7 r=49*k := by
-  refine ⟨-113662907+1239872148*r +
-    h*(775575792+292427720*r) + h^2*(140451900+8548496*r+387136*r^2), ?_⟩
-  unfold domb7
-  rw [coefficients7.2]
-  simp only [eval]
-  have cert : 1+4*r+28*r^2+256*r^3+2716*r^4+31504*r^5+387136*r^6 =
-      49*(-113662907+1239872148*r) +
-      7*(r^2-11*r+1)*(775575792+292427720*r) +
-      (r^2-11*r+1)^2*(140451900+8548496*r+387136*r^2) := by grind
-  rw [hr] at cert
-  grind
-
 end MO497120CMLocalPullback
 
 namespace MO497120Trace
@@ -4562,10 +4107,6 @@ theorem weighted_trace (m : ℕ) (r s : R) (hs : r+s=11)
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl (fun k _ => by rw [trace r s hs hr ht k, mul_add])
 
-theorem split17 :
-    (94 : ZMod 289)^2 = 11*94-1 ∧ (206 : ZMod 289)^2 = 11*206-1 ∧
-    (94 : ZMod 289)+206 = 11 ∧
-    transform 17 (94 : ZMod 289) = 0 ∧ transform 17 (206 : ZMod 289) = 0 := by decide +kernel
 end MO497120Trace
 
 namespace MO497120CorrectionTransfer
@@ -4640,21 +4181,6 @@ theorem exact_trace_of_root_values (p : ℕ) [CharP R (p^2)]
   rw [h₁, h₂, add_zero] at h
   simp only [← Int.cast_mul, ← Int.cast_sum] at h
   exact_mod_cast (CharP.intCast_eq_zero_iff R (p^2) _).1 h
-
-/-- A square of a gauged period congruent to the original period produces
-the correction term in (2.9). -/
-theorem correction_of_gauged_square (p : ℕ) (x g : R)
-    (hp : (p : R)^2 = 0)
-    (h : (p : R) ∣ g - MO497120PlanePeriod.period p x)
-    (hsq : clearedDomb p x = g^2) :
-    ∃ q : R, clearedDomb p x = (MO497120PlanePeriod.period p x)^2 +
-      (p : R)*MO497120PlanePeriod.period p x*q := by
-  obtain ⟨r, hr⟩ := h
-  refine ⟨2*r, ?_⟩
-  have hg : g = MO497120PlanePeriod.period p x + (p : R)*r := by
-    linear_combination hr
-  rw [hsq, hg]
-  linear_combination r^2*hp
 
 /-- Equation (2.9) evaluated at one CM root suffices for that Domb value. -/
 theorem of_lemma24_at_root (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p)
@@ -4979,7 +4505,7 @@ theorem unscaled_square (p : ℕ) (pp : p.Prime) (hodd : Odd p) (hp : (p:R)^2=0)
   exact rescale_inj u hu sq'
 
 private theorem unit_at_prime (p a : ℕ) [CharP R (p^2)]
-    (pp : p.Prime) (ha : 0 < a) (hlt : a < p) : IsUnit (a:R) := by
+    (pp : p.Prime) (ha : 0 < a) (hlt : a < p := by omega) : IsUnit (a:R) := by
   have hn : ¬p ∣ a := fun hd => (not_le_of_gt hlt) (Nat.le_of_dvd ha hd)
   have hc : a.Coprime (p^2) := ((pp.coprime_iff_not_dvd.2 hn).symm).pow_right 2
   let e : ZMod (p^2) →+* R := ZMod.castHom (dvd_refl _) R
@@ -4989,7 +4515,7 @@ private theorem unit_at_prime (p a : ℕ) [CharP R (p^2)]
 
 theorem unscaled_square_char (p : ℕ) [CharP R (p^2)] (pp : p.Prime) (hp : 3 < p) :
     finite (R:=R) (p-1) = (PowerSeries.trunc p (gauged (gaugeExponent p)) : R[X])^2 := by
-  have h2 : IsUnit (2:R) := unit_at_prime p 2 pp (by decide) (by omega)
+  have h2 : IsUnit (2:R) := unit_at_prime p 2 pp (by decide)
   have h3 : IsUnit (3:R) := unit_at_prime p 3 pp (by decide) hp
   have hp2 : (p:R)^2=0 := by rw [← Nat.cast_pow, CharP.cast_eq_zero R (p^2)]
   obtain ⟨u, hu⟩ := h3.exists_right_inv
@@ -5000,7 +4526,7 @@ theorem unscaled_square_char (p : ℕ) [CharP R (p^2)] (pp : p.Prime) (hp : 3 < 
     | zero => simp [ix]
     | succ n ih => rw [ix, ih, Nat.cast_succ]
   rw [ix_eq, ← Nat.cast_succ]
-  exact (h3.mul ((unit_at_prime p (i+1) pp (by omega) (by omega)).pow 2)).exists_right_inv
+  exact (h3.mul ((unit_at_prime p (i+1) pp (by omega)).pow 2)).exists_right_inv
 
 end MO497120FiniteSquare
 

@@ -41,10 +41,8 @@ theorem cone : ∀ (t : ℕ) (i : ℤ), (i < -(t : ℤ) ∨ (t : ℤ) < i) →
     show ruleOut 107 (cell 107 t (i - 1)) (cell 107 t i) (cell 107 t (i + 1)) = _
     rw [h1, h2, h3, rule107]
     rcases Nat.mod_two_eq_zero_or_one t with h | h
-    · have h' : (t + 1) % 2 = 1 := by omega
-      simp [h, h']
-    · have h' : (t + 1) % 2 = 0 := by omega
-      simp [h, h']
+    · grind
+    · grind
 
 def g0 (u : ℤ) : Bool := decide (u = 0 ∨ u = 1 ∨ u = 2 ∨ u = 8 ∨ u = 9 ∨ u = 10)
 def g1 (u : ℤ) : Bool := !decide (u = 0 ∨ u = 2 ∨ u = 8 ∨ u = 10)
@@ -64,63 +62,63 @@ theorem G1 : G 1 = g1 := rfl
 theorem G2 : G 2 = g2 := rfl
 theorem G3 : G 3 = g3 := rfl
 
-theorem g0_far (u : ℤ) (h : u < 0 ∨ 10 < u) : g0 u = false := by
+theorem g0_far (u : ℤ) (h : u < 0 ∨ 10 < u := by omega) : g0 u = false := by
   simp [g0]; omega
-theorem g1_far (u : ℤ) (h : u < 0 ∨ 10 < u) : g1 u = true := by
+theorem g1_far (u : ℤ) (h : u < 0 ∨ 10 < u := by omega) : g1 u = true := by
   simp [g1]; omega
-theorem g2_far (u : ℤ) (h : u < 0 ∨ 12 < u) : g2 u = false := by
+theorem g2_far (u : ℤ) (h : u < 0 ∨ 12 < u := by omega) : g2 u = false := by
   simp [g2]; omega
-theorem g3_far (u : ℤ) (h : u < 0 ∨ 8 < u) : g3 u = true := by
+theorem g3_far (u : ℤ) (h : u < 0 ∨ 8 < u := by omega) : g3 u = true := by
   simp [g3]; omega
 
 theorem step01 (u : ℤ) : ruleOut 107 (g0 u) (g0 (u - 1)) (g0 (u - 2)) = g1 u := by
   rcases lt_or_ge u 0 with h | h
-  · rw [g0_far u (by omega), g0_far (u - 1) (by omega), g0_far (u - 2) (by omega),
-      g1_far u (by omega)]
+  · rw [g0_far u, g0_far (u - 1), g0_far (u - 2),
+      g1_far u]
     decide
   · rcases lt_or_ge u 15 with h2 | h2
     · interval_cases u <;> decide
-    · rw [g0_far u (by omega), g0_far (u - 1) (by omega), g0_far (u - 2) (by omega),
-        g1_far u (by omega)]
+    · rw [g0_far u, g0_far (u - 1), g0_far (u - 2),
+        g1_far u]
       decide
 
 theorem step12 (u : ℤ) : ruleOut 107 (g1 u) (g1 (u - 1)) (g1 (u - 2)) = g2 u := by
   rcases lt_or_ge u 0 with h | h
-  · rw [g1_far u (by omega), g1_far (u - 1) (by omega), g1_far (u - 2) (by omega),
-      g2_far u (by omega)]
+  · rw [g1_far u, g1_far (u - 1), g1_far (u - 2),
+      g2_far u]
     decide
   · rcases lt_or_ge u 15 with h2 | h2
     · interval_cases u <;> decide
-    · rw [g1_far u (by omega), g1_far (u - 1) (by omega), g1_far (u - 2) (by omega),
-        g2_far u (by omega)]
+    · rw [g1_far u, g1_far (u - 1), g1_far (u - 2),
+        g2_far u]
       decide
 
 theorem step23 (u : ℤ) : ruleOut 107 (g2 u) (g2 (u - 1)) (g2 (u - 2)) = g3 u := by
   rcases lt_or_ge u 0 with h | h
-  · rw [g2_far u (by omega), g2_far (u - 1) (by omega), g2_far (u - 2) (by omega),
-      g3_far u (by omega)]
+  · rw [g2_far u, g2_far (u - 1), g2_far (u - 2),
+      g3_far u]
     decide
   · rcases lt_or_ge u 15 with h2 | h2
     · interval_cases u <;> decide
-    · rw [g2_far u (by omega), g2_far (u - 1) (by omega), g2_far (u - 2) (by omega),
-        g3_far u (by omega)]
+    · rw [g2_far u, g2_far (u - 1), g2_far (u - 2),
+        g3_far u]
       decide
 
 theorem step30 (u : ℤ) : ruleOut 107 (g3 u) (g3 (u - 1)) (g3 (u - 2)) = g0 u := by
   rcases lt_or_ge u 0 with h | h
-  · rw [g3_far u (by omega), g3_far (u - 1) (by omega), g3_far (u - 2) (by omega),
-      g0_far u (by omega)]
+  · rw [g3_far u, g3_far (u - 1), g3_far (u - 2),
+      g0_far u]
     decide
   · rcases lt_or_ge u 15 with h2 | h2
     · interval_cases u <;> decide
-    · rw [g3_far u (by omega), g3_far (u - 1) (by omega), g3_far (u - 2) (by omega),
-        g0_far u (by omega)]
+    · rw [g3_far u, g3_far (u - 1), g3_far (u - 2),
+        g0_far u]
       decide
 
 /-- The row at time 7. -/
 theorem base7 (i : ℤ) : cell 107 7 i = g3 (7 - i) := by
   by_cases h : i < -7 ∨ 7 < i
-  · rw [cone 7 i (by omega), g3_far (7 - i) (by omega)]
+  · rw [cone 7 i (by omega), g3_far (7 - i)]
     decide
   · have h1 : -7 ≤ i := by omega
     have h2 : i ≤ 7 := by omega
@@ -180,21 +178,21 @@ theorem tail0 (m : ℕ) :
     ∑ x ∈ Finset.range m, (if G 0 ((15 + x : ℕ) : ℤ) then 1 else 0) = 0 := by
   apply Finset.sum_eq_zero
   intro x _
-  have h : g0 ((15 + x : ℕ) : ℤ) = false := g0_far _ (by omega)
+  have h : g0 ((15 + x : ℕ) : ℤ) = false := g0_far _
   exact if_neg (by rw [G0, h]; simp)
 
 theorem tail2 (m : ℕ) :
     ∑ x ∈ Finset.range m, (if G 2 ((15 + x : ℕ) : ℤ) then 1 else 0) = 0 := by
   apply Finset.sum_eq_zero
   intro x _
-  have h : g2 ((15 + x : ℕ) : ℤ) = false := g2_far _ (by omega)
+  have h : g2 ((15 + x : ℕ) : ℤ) = false := g2_far _
   exact if_neg (by rw [G2, h]; simp)
 
 theorem tail1 (m : ℕ) :
     ∑ x ∈ Finset.range m, (if G 1 ((15 + x : ℕ) : ℤ) then 1 else 0) = m := by
   have key : ∀ x ∈ Finset.range m, (if G 1 ((15 + x : ℕ) : ℤ) then 1 else 0) = 1 := by
     intro x _
-    have h : g1 ((15 + x : ℕ) : ℤ) = true := g1_far _ (by omega)
+    have h : g1 ((15 + x : ℕ) : ℤ) = true := g1_far _
     exact if_pos (by rw [G1, h])
   rw [Finset.sum_congr rfl key]
   simp
@@ -203,7 +201,7 @@ theorem tail3 (m : ℕ) :
     ∑ x ∈ Finset.range m, (if G 3 ((15 + x : ℕ) : ℤ) then 1 else 0) = m := by
   have key : ∀ x ∈ Finset.range m, (if G 3 ((15 + x : ℕ) : ℤ) then 1 else 0) = 1 := by
     intro x _
-    have h : g3 ((15 + x : ℕ) : ℤ) = true := g3_far _ (by omega)
+    have h : g3 ((15 + x : ℕ) : ℤ) = true := g3_far _
     exact if_pos (by rw [G3, h])
   rw [Finset.sum_congr rfl key]
   simp
@@ -211,22 +209,22 @@ theorem tail3 (m : ℕ) :
 /-- The number of OFF cells in row `t`. -/
 def off (t : ℕ) : ℤ := (2 * t + 1 : ℤ) - onCount 107 t
 
-theorem off0 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 0) : off t = 2 * (t : ℤ) - 5 := by
+theorem off0 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 0 := by omega) : off t = 2 * (t : ℤ) - 5 := by
   unfold off
   rw [onCount_eq t ht, h, sum_split _ t ht, head0, tail0]
   omega
 
-theorem off1 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 1) : off t = 4 := by
+theorem off1 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 1 := by omega) : off t = 4 := by
   unfold off
   rw [onCount_eq t ht, h, sum_split _ t ht, head1, tail1]
   omega
 
-theorem off2 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 2) : off t = 2 * (t : ℤ) - 7 := by
+theorem off2 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 2 := by omega) : off t = 2 * (t : ℤ) - 7 := by
   unfold off
   rw [onCount_eq t ht, h, sum_split _ t ht, head2, tail2]
   omega
 
-theorem off3 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 3) : off t = 2 := by
+theorem off3 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 3 := by omega) : off t = 2 := by
   unfold off
   rw [onCount_eq t ht, h, sum_split _ t ht, head3, tail3]
   omega
@@ -234,18 +232,18 @@ theorem off3 (t : ℕ) (ht : 7 ≤ t) (h : t % 4 = 3) : off t = 2 := by
 theorem off_rec (m : ℕ) (hm : 6 ≤ m) :
     off (m + 7) = off (m + 5) + off (m + 3) - off (m + 1) := by
   rcases (by omega : m % 4 = 0 ∨ m % 4 = 1 ∨ m % 4 = 2 ∨ m % 4 = 3) with h | h | h | h
-  · rw [off3 (m + 7) (by omega) (by omega), off1 (m + 5) (by omega) (by omega),
-      off3 (m + 3) (by omega) (by omega), off1 (m + 1) (by omega) (by omega)]
+  · rw [off3 (m + 7) (by omega), off1 (m + 5) (by omega),
+      off3 (m + 3) (by omega), off1 (m + 1) (by omega)]
     norm_num
-  · rw [off0 (m + 7) (by omega) (by omega), off2 (m + 5) (by omega) (by omega),
-      off0 (m + 3) (by omega) (by omega), off2 (m + 1) (by omega) (by omega)]
+  · rw [off0 (m + 7) (by omega), off2 (m + 5) (by omega),
+      off0 (m + 3) (by omega), off2 (m + 1) (by omega)]
     push_cast
     ring
-  · rw [off1 (m + 7) (by omega) (by omega), off3 (m + 5) (by omega) (by omega),
-      off1 (m + 3) (by omega) (by omega), off3 (m + 1) (by omega) (by omega)]
+  · rw [off1 (m + 7) (by omega), off3 (m + 5) (by omega),
+      off1 (m + 3) (by omega), off3 (m + 1) (by omega)]
     norm_num
-  · rw [off2 (m + 7) (by omega) (by omega), off0 (m + 5) (by omega) (by omega),
-      off2 (m + 3) (by omega) (by omega), off0 (m + 1) (by omega) (by omega)]
+  · rw [off2 (m + 7) (by omega), off0 (m + 5) (by omega),
+      off2 (m + 3) (by omega), off0 (m + 1) (by omega)]
     push_cast
     ring
 

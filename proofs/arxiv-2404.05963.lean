@@ -46,18 +46,6 @@ theorem twins_fort {a b : Fin n} (hab : a ≠ b)
     have := huniq a ⟨by simp, hiff.2 hxu⟩
     exact hab (this.trans hu)
 
-theorem exists_minimal : ∀ F : Finset (Fin n), IsFort G F → ∃ F' ⊆ F, IsMinimalFort G F' := by
-  intro F
-  induction F using Finset.strongInduction with
-  | H F ih =>
-    intro hF
-    by_cases hmin : ∀ F', F' ⊂ F → ¬ IsFort G F'
-    · exact ⟨F, subset_rfl, hF, hmin⟩
-    · push Not at hmin
-      obtain ⟨F', hlt, hF'⟩ := hmin
-      obtain ⟨F'', hsub, hm⟩ := ih F' hlt hF'
-      exact ⟨F'', hsub.trans hlt.subset, hm⟩
-
 /-- Lemma 4 and Theorem 5 of the paper: for `3 ≤ s ≤ n - 3`, not every `s`-set is a minimal
 fort. -/
 theorem no_layer {s : ℕ} (hs3 : 3 ≤ s) (hsn : s + 3 ≤ n) :
@@ -91,18 +79,15 @@ theorem no_layer {s : ℕ} (hs3 : 3 ≤ s) (hsn : s + 3 ≤ n) :
         rw [hR, card_univ_sdiff, card_insert_of_notMem hu_nb, Fintype.card_fin]
         omega
       obtain ⟨R', hR'R, hR'card⟩ := Finset.exists_subset_card_eq hRcard
-      have hmemR : ∀ x, x ∈ R ↔ x ≠ u ∧ x ∉ nb G u := by
-        intro x
-        simp [hR]
+      have hmemR : ∀ x, x ∈ R ↔ x ≠ u ∧ x ∉ nb G u := by grind
       have hw_notin : w ∉ R' := fun h => ((hmemR w).1 (hR'R h)).2 hw
       have hX := hfort (insert w R') (by rw [card_insert_of_notMem hw_notin, hR'card]; omega)
       apply hX.2 u
       · intro h
         rw [mem_insert] at h
         rcases h with h | h
-        · rw [← h] at hw
-          exact hu_nb hw
-        · exact ((hmemR u).1 (hR'R h)).1 rfl
+        · grind
+        · grind
       · refine ⟨w, ⟨mem_insert_self _ _, mem_nb.1 hw⟩, fun z hz => ?_⟩
         obtain ⟨hz, huz⟩ := hz
         rw [mem_insert] at hz
@@ -122,24 +107,19 @@ theorem no_layer {s : ℕ} (hs3 : 3 ≤ s) (hsn : s + 3 ≤ n) :
   have hShcard : Sh.card = n - s := by
     rw [hSh, card_univ_sdiff, card_insert_of_notMem huS, Fintype.card_fin, hScard]
     omega
-  have hmemSh : ∀ x, x ∈ Sh ↔ x ≠ u ∧ x ∉ S := by
-    intro x
-    simp [hSh]
+  have hmemSh : ∀ x, x ∈ Sh ↔ x ≠ u ∧ x ∉ S := by grind
   have hNu : nb G u = insert v Sh := by
     apply eq_of_subset_of_card_le
     · intro x hx
       have hux := mem_nb.1 hx
       rw [mem_insert, hmemSh]
       by_cases hxS : x ∈ S
-      · left
-        exact hvuniq x ⟨hxS, hux⟩
+      · grind
       · right
         refine ⟨fun h => ?_, hxS⟩
         rw [h] at hux
         exact G.irrefl hux
-    · calc (insert v Sh).card ≤ Sh.card + 1 := card_insert_le _ _
-        _ = n - s + 1 := by rw [hShcard]
-        _ ≤ (nb G u).card := hdeg u
+    · grind
   have hadj_u : ∀ x ∈ Sh, G.Adj u x := fun x hx => mem_nb.1 (hNu ▸ mem_insert_of_mem hx)
   have hSh_S : ∀ x ∈ Sh, ∃ y ∈ S, G.Adj x y := by
     intro x hx
@@ -173,8 +153,7 @@ theorem no_layer {s : ℕ} (hs3 : 3 ≤ s) (hsn : s + 3 ≤ n) :
         have hwy := mem_nb.1 hy
         rw [mem_insert, mem_insert, mem_erase, hmemSh]
         by_cases hyS : y ∈ S
-        · left
-          exact hwv y hyS hwy
+        · grind
         · right
           by_cases hyu : y = u
           · left
@@ -183,11 +162,7 @@ theorem no_layer {s : ℕ} (hs3 : 3 ≤ s) (hsn : s + 3 ≤ n) :
             refine ⟨fun h => ?_, hyu, hyS⟩
             rw [h] at hwy
             exact G.irrefl hwy
-      · have h1 := card_insert_le v (insert u (Sh.erase w))
-        have h2 := card_insert_le u (Sh.erase w)
-        have h3 := card_erase_of_mem hwSh
-        have h4 := hdeg w
-        omega
+      · grind
     apply hsmall {u, w} (hcard2 u w)
     apply twins_fort (fun h => hwSh'.1 h.symm)
     intro x hxu hxw
@@ -205,11 +180,8 @@ theorem no_layer {s : ℕ} (hs3 : 3 ≤ s) (hsn : s + 3 ≤ n) :
         by_cases hyu : y = u
         · left
           exact hyu
-        · right
-          exact ⟨hyu, fun hyS => hc2 y hyS hvy⟩
-      · calc (insert u Sh).card ≤ Sh.card + 1 := card_insert_le _ _
-          _ = n - s + 1 := by rw [hShcard]
-          _ ≤ (nb G v).card := hdeg v
+        · grind
+      · grind
     apply hsmall {u, v} (hcard2 u v)
     apply twins_fort (fun h => huS (by rw [h]; exact hvS))
     intro x hxu hxv
@@ -219,10 +191,7 @@ theorem no_layer {s : ℕ} (hs3 : 3 ≤ s) (hsn : s + 3 ≤ n) :
   -- Case 3: `(S \ {v}) ∪ {u}` is a fort with `s - 1` vertices
   push Not at hc2
   obtain ⟨y0, hy0S, hvy0⟩ := hc2
-  have hcard3 : (insert u (S.erase v)).card < s := by
-    have h1 := card_insert_le u (S.erase v)
-    have h2 := card_erase_of_mem hvS
-    omega
+  have hcard3 : (insert u (S.erase v)).card < s := by grind
   apply hsmall _ hcard3
   refine ⟨⟨u, mem_insert_self _ _⟩, fun x hx => ?_⟩
   rw [mem_insert, mem_erase] at hx
@@ -318,12 +287,7 @@ theorem shadow_card_gt {k : ℕ} (hn : n = 2 * k + 1) {B : Finset (Finset (Fin n
       | succ m ih =>
         intro s hs Z hZ hm
         obtain ⟨b, hb⟩ : (Z \ s).Nonempty := card_pos.1 (by omega)
-        have hsz : (s \ Z).card = (Z \ s).card := by
-          have h1 := card_sdiff_add_card_inter s Z
-          have h2 := card_sdiff_add_card_inter Z s
-          rw [inter_comm] at h2
-          have := hB s hs
-          omega
+        have hsz : (s \ Z).card = (Z \ s).card := by grind
         obtain ⟨a, ha⟩ : (s \ Z).Nonempty := card_pos.1 (by omega)
         rw [mem_sdiff] at ha hb
         refine ih (insert b (s.erase a)) (hswap s hs a ha.1 b hb.2) Z hZ ?_
@@ -331,11 +295,8 @@ theorem shadow_card_gt {k : ℕ} (hn : n = 2 * k + 1) {B : Finset (Finset (Fin n
           ext x
           simp only [mem_sdiff, mem_insert, mem_erase]
           constructor
-          · rintro ⟨hxZ, hx⟩
-            push Not at hx
-            exact ⟨hx.1, hxZ, fun hxs => hx.2 (fun hxa => ha.2 (hxa ▸ hxZ)) hxs⟩
-          · rintro ⟨hxb, hxZ, hxs⟩
-            exact ⟨hxZ, fun h => h.elim hxb (fun h' => hxs h'.2)⟩
+          · grind
+          · grind
         rw [hset, card_erase_of_mem (mem_sdiff.2 hb)]
         omega
     obtain ⟨s0, hs0⟩ := hne
@@ -405,12 +366,7 @@ theorem card_lt_two_layers {k : ℕ} (hn : n = 2 * k + 1) {M : Finset (Finset (F
   set A := M.filter (fun F => F.card = k) with hA
   set B := M.filter (fun F => ¬ F.card = k) with hBdef
   have hMAB : A.card + B.card = M.card := card_filter_add_card_filter_not _
-  have hBsz : ∀ s ∈ B, s.card = k + 1 := by
-    intro s hs
-    rw [hBdef, mem_filter] at hs
-    rcases hsz s hs.1 with h | h
-    · exact absurd h hs.2
-    · exact h
+  have hBsz : ∀ s ∈ B, s.card = k + 1 := by grind
   rcases B.eq_empty_or_nonempty with hB0 | hBne
   · rw [hB0, card_empty, add_zero] at hMAB
     rw [← hMAB]
@@ -451,9 +407,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2404_05963.main := by
   intro n hn G
   classical
   set M := (univ : Finset (Finset (Fin n))).filter (IsMinimalFort G) with hMdef
-  have hset : {F : Finset (Fin n) | IsMinimalFort G F} = (M : Set (Finset (Fin n))) := by
-    ext F
-    simp [hMdef]
+  have hset : {F : Finset (Fin n) | IsMinimalFort G F} = (M : Set (Finset (Fin n))) := by grind
   rw [hset, Set.ncard_coe_finset]
   have hanti := antichain G
   by_cases hsmall : ∃ F ∈ M, n.choose F.card < n.choose (n / 2)

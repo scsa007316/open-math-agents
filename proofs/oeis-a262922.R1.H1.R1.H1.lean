@@ -4,7 +4,6 @@ import Mathlib.Tactic.FieldSimp
 
 -- Step oeis-a262922.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a262922.R1.H1.R1
 -- (the prime-power period case of the reset-free branch of A262922).
--- Credit: @Takagi-Masao
 
 /-!
 Step `oeis-a262922.R1.H1.R1.H1` of A262922.
@@ -28,8 +27,6 @@ namespace A262922
 
 open OMA.S_oeis_a262922
 
-
-
 theorem affine_dvd_implies_proportional {a b c d N : ℕ} (hb : 0 < b)
     (h : ∀ k ≥ N, a + k * b ∣ c + k * d) : b * c = d * a := by
   let determinant := (b : ℤ) * c - (d : ℤ) * a
@@ -40,9 +37,7 @@ theorem affine_dvd_implies_proportional {a b c d N : ℕ} (hb : 0 < b)
   have hleft : ((a : ℤ) + k * b) ∣ determinant := by
     have h₁ := dvd_mul_of_dvd_right hcast (b : ℤ)
     have h₂ := dvd_mul_right ((a : ℤ) + k * b) (d : ℤ)
-    have hdet : (b : ℤ) * ((c : ℤ) + k * d) - ((a : ℤ) + k * b) * d = determinant := by
-      unfold determinant
-      ring
+    have hdet : (b : ℤ) * ((c : ℤ) + k * d) - ((a : ℤ) + k * b) * d = determinant := by grind
     rw [← hdet]
     exact h₁.sub h₂
   have hnat : a + k * b ∣ determinant.natAbs := by
@@ -50,9 +45,7 @@ theorem affine_dvd_implies_proportional {a b c d N : ℕ} (hb : 0 < b)
     rw [show (a : ℤ) + k * b = ((a + k * b : ℕ) : ℤ) by push_cast; rfl] at hdvd
     simpa only [Int.natAbs_natCast] using hdvd
   by_contra hne
-  have hd : determinant ≠ 0 := by
-    intro hz
-    exact hne (by exact_mod_cast sub_eq_zero.mp hz)
+  have hd : determinant ≠ 0 := by grind
   have hlarge : determinant.natAbs < a + k * b := by
     have hmul := Nat.le_mul_of_pos_right k hb
     dsimp [k] at *
@@ -84,10 +77,7 @@ theorem affine_lane_gcd_or_reset {a b c d n T R : ℕ}
     nlinarith
   have add_unique (i j : ℕ) (hi : g i = 1) (hj : g j = 1) : i = j := by
     have add_eq (k : ℕ) (hk : g k = 1) :
-        c + k * d = (a + k * b) + (n + k * T) + R := by
-      have he := hstep k
-      change c + k * d = if g k = 1 then _ else _ at he
-      rwa [if_pos hk] at he
+        c + k * d = (a + k * b) + (n + k * T) + R := by grind
     have h₁ := add_eq i hi
     have h₂ := add_eq j hj
     have hmul : ((i : ℤ) - j) * ((d : ℤ) - b - T) = 0 := by
@@ -108,12 +98,9 @@ theorem affine_lane_gcd_or_reset {a b c d n T R : ℕ}
     have hgN := gpos N
     have hNne := hN N le_rfl
     have hNmul := divide N hNne
-    have hcancel : (c + N * d) * (d * g N) = (c + N * d) * b := by
-      linear_combination d * hNmul.symm + hdet
+    have hcancel : (c + N * d) * (d * g N) = (c + N * d) * b := by grind
     have hfactor : d * g N = b := Nat.eq_of_mul_eq_mul_left (by omega) hcancel
-    have hbase : a = c * g N := by
-      rw [← hfactor] at hNmul
-      nlinarith only [hNmul]
+    have hbase : a = c * g N := by grind
     left
     refine ⟨g N, fun k => ?_⟩
     have hx : a + k * b = (c + k * d) * g N := by rw [hbase, ← hfactor]; ring
@@ -140,8 +127,7 @@ theorem affine_lane_gcd_or_reset {a b c d n T R : ℕ}
     · have hb0 : b = 0 := by omega
       left
       refine ⟨g N, fun k => ?_⟩
-      have hx : a = c * g N := by
-        simpa [hb0, hd0] using divide N (hN N le_rfl)
+      have hx : a = c * g N := by grind
       have hk : g k ≠ 1 := by
         intro hg
         have hr := hstep k
@@ -226,7 +212,7 @@ theorem fixed_gcd_int {a b n T g : ℕ}
       (by rw [hA]; exact dvd_zero _) (by rw [hB]; exact dvd_zero _)
     have := Nat.le_of_dvd hg hh
     omega
-  · exact lift d (Nat.pos_of_ne_zero hd) hA hB
+  · grind
 theorem affine_step_at_origin {a b c d m T K R : ℕ}
     (hc : 0 < c) (hd : 0 < d) (hKT : 0 < K * T)
     (h : ∀ k : ℕ,
@@ -366,19 +352,14 @@ theorem reset_free_four_seeds {R initial T N : ℕ}
         omega
   let vals (j : ℕ) := (v (j + 2)).toNat
   have vcast (j : ℕ) : (vals j : ℤ) = v (j + 2) := Int.toNat_of_nonneg (vpos j).le
-  have hper (j : ℕ) : s (j + T) = s j := by
-    have he := hqp (q + j) (hprefix j)
-    change a (q + j + 2 * T) + a (q + j) = 2 * a (q + j + T) at he
-    dsimp only [s]
-    rw [show q + (j + T) + T = q + j + 2 * T by omega, ← Nat.add_assoc q j T]
-    omega
+  have hper (j : ℕ) : s (j + T) = s j := by grind
   refine ⟨vals, fun j => s (j + 2), ?_, fun j => hs (j + 2),
     fun j => by simpa only [show j + T + 2 = j + 2 + T by omega] using hper (j + 2),
     ?_, ?_⟩
   · have hv := vcast 0
     rcases v2 with he | he | he | he
-    · exact Or.inl (by exact_mod_cast hv.trans he)
-    · exact Or.inr (Or.inl (by exact_mod_cast hv.trans he))
+    · grind
+    · grind
     · exact Or.inr (Or.inr (Or.inl (by exact_mod_cast hv.trans he)))
     · exact Or.inr (Or.inr (Or.inr (by exact_mod_cast hv.trans he)))
   · intro j
@@ -414,7 +395,6 @@ theorem reset_free_four_seeds {R initial T N : ℕ}
   consecutive additions.
 -/
 
-
 /-- A step of a reset-free word: an addition or a division by `g ≥ 2`. -/
 inductive WordStep where
   | add : WordStep
@@ -424,10 +404,7 @@ inductive WordStep where
 /-- Any divisor `≥ 2` of `3^k` is divisible by `3`. -/
 theorem three_dvd_of_dvd_three_pow {m k : ℕ} (hm : 2 ≤ m) (h : m ∣ 3^k) : 3 ∣ m := by
   obtain ⟨c, hc, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_three).mp h
-  have hc1 : 1 ≤ c := by
-    rcases Nat.eq_zero_or_pos c with h0 | h0
-    · subst h0; simp at hm
-    · exact h0
+  have hc1 : 1 ≤ c := by grind
   exact dvd_pow_self 3 (by omega)
 
 /-- **Arithmetic core of the `3^k` case.** -/
@@ -449,9 +426,7 @@ theorem word_3k_structure {T k : ℕ} (hT : T = 3 ^ k) (step : ℕ → WordStep)
   have hdiv3 : ∀ (n m : ℕ), step n = .div m → 3 ∣ n + 2 := by
     intro n m h
     have hm2 : 2 ≤ m := hdiv2 n m h
-    have hdvd : m ∣ 3 ^ k := by
-      have := hdivT n m h
-      rwa [hT] at this
+    have hdvd : m ∣ 3 ^ k := by grind
     exact (three_dvd_of_dvd_three_pow hm2 hdvd).trans (hdivoff n m h)
   -- a position with `gcd(T, n+2) = 1` (i.e. `¬ 3 ∣ n+2`) is an addition
   -- `¬3 ∣ n+2` forces an addition
@@ -469,17 +444,10 @@ theorem word_3k_structure {T k : ℕ} (hT : T = 3 ^ k) (step : ℕ → WordStep)
     have hnadd : step n = .add := by
       rcases hs : step n with _ | m
       · rfl
-      · exact absurd ⟨m, hs⟩ hcon
-    have h1 : step (n - 1) = .add := by
-      apply hadd_of_not
-      have : (n - 1) + 2 = n + 1 := by omega
-      rw [this]; omega
-    have h2 : step (n + 1) = .add := by
-      apply hadd_of_not
-      omega
-    have h3' : step (n + 2) = .add := by
-      apply hadd_of_not
-      omega
+      · grind
+    have h1 : step (n - 1) = .add := by grind
+    have h2 : step (n + 1) = .add := by grind
+    have h3' : step (n + 2) = .add := by grind
     have e1 : n - 1 + 1 = n := by omega
     have e2 : n - 1 + 2 = n + 1 := by omega
     have e3 : n - 1 + 3 = n + 2 := by omega
@@ -488,9 +456,7 @@ theorem word_3k_structure {T k : ℕ} (hT : T = 3 ^ k) (step : ℕ → WordStep)
   have hdiv_eq : ∀ (n m : ℕ), step n = .div m → m = 3 := by
     intro n m h
     have hm2 : 2 ≤ m := hdiv2 n m h
-    have hdvd : m ∣ 3 ^ k := by
-      have := hdivT n m h
-      rwa [hT] at this
+    have hdvd : m ∣ 3 ^ k := by grind
     obtain ⟨c, hc, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_three).mp hdvd
     have hα : α (n+1) * 3 ^ c = α n := hdiv n (3^c) h
     have hpos : 0 < α (n+1) := hαpos _
@@ -502,26 +468,14 @@ theorem word_3k_structure {T k : ℕ} (hT : T = 3 ^ k) (step : ℕ → WordStep)
         have h3 : 3 ^ 2 ≤ 3 ^ c := Nat.pow_le_pow_right (by norm_num) h2
         simpa using h3
       nlinarith
-    have hc2 : 1 ≤ c := by
-      rcases Nat.eq_zero_or_pos c with h0 | h0
-      · subst h0; simp at hm2
-      · exact h0
+    have hc2 : 1 ≤ c := by grind
     have : c = 1 := by omega
     subst this
     norm_num
   constructor
   · exact hdiv_eq
   constructor
-  · intro n
-    constructor
-    · intro h h3
-      obtain ⟨m', hm'⟩ := hdiv_of_dvd n h3
-      rw [h] at hm'
-      exact absurd hm' (by simp)
-    · intro hn
-      rcases hs : step n with _ | m
-      · rfl
-      · exact absurd (hdiv3 n m hs) hn
+  · grind
   · intro j
     -- class `3j+1` is a division, by `3`; its slope is `3`
     have hdiv_j : ∃ m, step (3*j+1) = .div m := by
@@ -533,46 +487,26 @@ theorem word_3k_structure {T k : ℕ} (hT : T = 3 ^ k) (step : ℕ → WordStep)
     have hαj : α (3*j+2) * 3 = α (3*j+1) := hdiv (3*j+1) 3 hm
     have hpos2 : 0 < α (3*j+2) := hαpos _
     have hle6 : α (3*j+1) ≤ 6 := hα6 _
-    have h3dvd : α (3*j+1) = 3 ∨ α (3*j+1) = 6 := by
-      have h : α (3*j+1) = α (3*j+2) * 3 := hαj.symm
-      omega
+    have h3dvd : α (3*j+1) = 3 ∨ α (3*j+1) = 6 := by grind
     -- the two following classes are additions
-    have hA1 : step (3*j+2) = .add := by
-      apply hadd_of_not
-      omega
-    have hA2 : step (3*j+3) = .add := by
-      apply hadd_of_not
-      omega
-    have hα2 : α (3*j+3) = α (3*j+2) + 1 := by
-      have := hadd (3*j+2) hA1
-      simpa using this
-    have hα3 : α (3*j+4) = α (3*j+3) + 1 := by
-      have := hadd (3*j+3) hA2
-      simpa using this
+    have hA1 : step (3*j+2) = .add := by grind
+    have hA2 : step (3*j+3) = .add := by grind
+    have hα2 : α (3*j+3) = α (3*j+2) + 1 := by grind
+    have hα3 : α (3*j+4) = α (3*j+3) + 1 := by grind
     -- and `3j+4` is again a division, with slope `3`
     obtain ⟨m4, hm4⟩ := hdiv_of_dvd (n := 3*j+4) (by omega)
     have hm43 : m4 = 3 := hdiv_eq _ _ hm4
     subst hm43
     have hα4 : α (3*j+5) * 3 = α (3*j+4) := hdiv (3*j+4) 3 hm4
     have hle4 : α (3*j+4) ≤ 6 := hα6 _
-    have hdiv4 : α (3*j+4) = 3 ∨ α (3*j+4) = 6 := by
-      have hpos5 : 0 < α (3*j+5) := hαpos _
-      have h4 : α (3*j+4) = α (3*j+5) * 3 := hα4.symm
-      omega
+    have hdiv4 : α (3*j+4) = 3 ∨ α (3*j+4) = 6 := by grind
     -- `α (3j+4) = α (3j+1) + 2`, so `α (3j+1) = 3`
     have hrel : α (3*j+4) = α (3*j+2) + 2 := by omega
-    have hα2eq : α (3*j+2) = 1 := by
-      have h3d : α (3*j+1) = 3 ∨ α (3*j+1) = 6 := h3dvd
-      have h5 : α (3*j+1) = α (3*j+2) * 3 := hαj.symm
-      rcases hdiv4 with h4 | h4 <;> omega
-    have hα1 : α (3*j+1) = 3 := by
-      have h5 : α (3*j+1) = α (3*j+2) * 3 := hαj.symm
-      omega
+    have hα2eq : α (3*j+2) = 1 := by grind
+    have hα1 : α (3*j+1) = 3 := by grind
     refine ⟨?_, hα1, hα2eq⟩
     · -- `α (3j) = 2`
-      have hA0 : step (3*j) = .add := by
-        apply hadd_of_not
-        omega
+      have hA0 : step (3*j) = .add := by grind
       have := hadd (3*j) hA0
       rw [hα1] at this
       omega
@@ -604,10 +538,9 @@ theorem word_3k_structure {T k : ℕ} (hT : T = 3 ^ k) (step : ℕ → WordStep)
 
 open OMA.S_oeis_a262922
 
-
 /-! ### Sequence-level facts (copied from the merged R1 reduction) -/
 
-theorem odd_before {a m : ℕ} (h : a.gcd m = 1) (hm : 2 ∣ m) : ¬ 2 ∣ a := by
+theorem odd_before {a m : ℕ} (h : a.gcd m = 1) (hm : 2 ∣ m := by omega) : ¬ 2 ∣ a := by
   intro ha
   have h2 := Nat.dvd_gcd ha hm
   rw [h] at h2
@@ -634,8 +567,8 @@ theorem hit_even {R u n : ℕ} (he : 2 ∣ n) :
        (sequence R u (n+1)).gcd (n+3) = 1 ∧
        (sequence R u (n+2)).gcd (n+4) = 1) := by
   rintro ⟨h0,h1,h2⟩
-  have ha := odd_before h0 (by omega)
-  have hc := odd_before h2 (by omega)
+  have ha := odd_before h0
+  have hc := odd_before h2
   have b : sequence R u (n+1) = sequence R u n + (n+2) + R := by
     rw [OMA.S_oeis_a262922.sequence, if_pos h0]
   have c : sequence R u (n+2) = sequence R u (n+1) + (n+3) + R := by
@@ -840,8 +773,7 @@ theorem value_affine_periodic (hR : 4 ≤ R) (H : Hyp R T v s) :
         rw [hvj]
         exact Nat.div_mul_cancel (Nat.gcd_dvd_left (v j) (j + 2))
       exact_mod_cast h
-    have e5 : (s (j + 1) : ℤ) * ((v j).gcd (j + 2) : ℤ) = (s j : ℤ) := by
-      exact_mod_cast hsj
+    have e5 : (s (j + 1) : ℤ) * ((v j).gcd (j + 2) : ℤ) = (s j : ℤ) := by grind
     simp only [hD]
     rw [show j + 1 + T = j + T + 1 by omega]
     linear_combination e1 - e2 - e5
@@ -851,10 +783,7 @@ theorem value_affine_periodic (hR : 4 ≤ R) (H : Hyp R T v s) :
     by_cases h1 : (v j).gcd (j + 2) = 1
     · rw [hadd j h1]
     · constructor
-      · intro h
-        have := hdiv j h1
-        rw [h, zero_mul] at this
-        exact this.symm
+      · grind
       · intro h
         have hpos : ((v j).gcd (j + 2) : ℤ) ≠ 0 := by
           have := Nat.gcd_pos_of_pos_right (v j) (by omega : 0 < j + 2)
@@ -1036,11 +965,7 @@ theorem slope_bound (hR : 4 ≤ R) (H : Hyp R T v s) : ∀ j, s j ≤ 6 * T := b
     have h2 : k * (6 * T + 1) = 6 * T * k + k := by ring
     omega
   -- upper bound from growth
-  have hup : v (j + k * T) ≤ v 0 + 6 * (j + R + 6) + 6 * T * k := by
-    have h1 : (j + k * T) + R + 6 = (j + R + 6) + T * k := by ring
-    rw [h1] at hg
-    have h2 : 6 * ((j + R + 6) + T * k) = 6 * (j + R + 6) + 6 * T * k := by ring
-    omega
+  have hup : v (j + k * T) ≤ v 0 + 6 * (j + R + 6) + 6 * T * k := by grind
   -- contradiction: `k = v 0 + 6*(j+R+6) + 1`
   have hk2 : k = v 0 + 6 * (j + R + 6) + 1 := rfl
   omega
@@ -1106,29 +1031,11 @@ theorem prod_pow_three {s : Finset ℕ} {f : ℕ → ℕ} (h : ∀ i ∈ s, ∃ 
     obtain ⟨b, hb⟩ := ih (fun i hi => h i (by simp [hi]))
     exact ⟨c + b, by rw [Finset.prod_insert ha, hc, hb, pow_add]⟩
 
-/-- Products of factors `>= 1` are `>= 1`. -/
-theorem prod_one_le {s : Finset ℕ} {f : ℕ → ℕ} (h : ∀ i ∈ s, 1 ≤ f i) :
-    1 ≤ ∏ i ∈ s, f i := by
-  induction s using Finset.induction with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha]
-    have h1 : 1 ≤ f a := h a (by simp)
-    have h2 : 1 ≤ ∏ i ∈ s, f i := ih (fun i hi => h i (by simp [hi]))
-    nlinarith
-
 /-- `3 ∤ (3^a - 1)` for `a >= 1`, hence `3^a - 1` is coprime to `3^k`. -/
 theorem coprime_pow_three_sub_one {a k : ℕ} (ha : 1 ≤ a) :
     Nat.Coprime (3 ^ a - 1) (3 ^ k) := by
   have h3dvd : (3:ℕ) ∣ 3 ^ a := dvd_pow_self 3 (by omega)
-  have h3not : ¬ (3:ℕ) ∣ (3 ^ a - 1) := by
-    intro h
-    have h1 : (3:ℕ) ∣ 3 ^ a - (3 ^ a - 1) := Nat.dvd_sub h3dvd h
-    have h2 : 3 ^ a - (3 ^ a - 1) = 1 := by
-      have hpos : 0 < 3 ^ a := pow_pos (by norm_num) a
-      omega
-    rw [h2] at h1
-    omega
+  have h3not : ¬ (3:ℕ) ∣ (3 ^ a - 1) := by grind
   have h3 : Nat.Coprime (3 ^ a - 1) 3 := by
     rw [Nat.coprime_comm]
     exact (Nat.prime_three.coprime_iff_not_dvd).mpr h3not
@@ -1160,8 +1067,7 @@ theorem integrality (H : Hyp R T v s) (hR : 4 ≤ R) (hT3 : ∃ k, T = 3 ^ k) :
       push Not at hcon
       apply hnf
       have hvseq := eq_sequence (R := R) H
-      have e : ∀ m : ℕ, m < 4 → (sequence R (v 0) (r + m)).gcd (r + m + 2) = 1 := by
-        intro m hm; rw [hvseq]; exact hcon m hm
+      have e : ∀ m : ℕ, m < 4 → (sequence R (v 0) (r + m)).gcd (r + m + 2) = 1 := by grind
       exact ⟨e 0 (by omega), e 1 (by omega), e 2 (by omega), e 3 (by omega)⟩
     obtain ⟨m, _hm, hgm⟩ := hex
     refine ⟨m % T, Nat.mod_lt _ H.hT, ?_⟩
@@ -1186,19 +1092,9 @@ theorem integrality (H : Hyp R T v s) (hR : 4 ≤ R) (hT3 : ∃ k, T = 3 ^ k) :
         (fun x => if (v (r + x)).gcd (r + x + 2) = 1 then 1 else (v (r + x)).gcd (r + x + 2)) hmem]
     rw [hsplit]
     have hrest : 1 ≤ ∏ x ∈ (Finset.range T).erase i,
-        (if (v (r + x)).gcd (r + x + 2) = 1 then 1 else (v (r + x)).gcd (r + x + 2)) := by
-      apply Finset.one_le_prod
-      intro x _
-      split
-      · norm_num
-      · exact Nat.gcd_pos_of_pos_right _ (by omega)
+        (if (v (r + x)).gcd (r + x + 2) = 1 then 1 else (v (r + x)).gcd (r + x + 2)) := by grind
     nlinarith
-  have ha : 1 ≤ a := by
-    by_contra h
-    push Not at h
-    interval_cases a
-    rw [hPa] at hPge2
-    norm_num at hPge2
+  have ha : 1 ≤ a := by grind
   -- telescoped identity at `n = T`
   have htel := telescoping (R := R) (T := T) H r T
   rw [H.per r] at htel
@@ -1206,19 +1102,12 @@ theorem integrality (H : Hyp R T v s) (hR : 4 ≤ R) (hT3 : ∃ k, T = 3 ^ k) :
   -- `Q = 3^a - 1` divides `Wt`
   obtain ⟨Q, hQ⟩ : ∃ Q, P v r T = Q + 1 := ⟨P v r T - 1, by omega⟩
   have hQ3 : Q = 3 ^ a - 1 := by rw [hQ] at hPa; omega
-  have hQpos : 0 < Q := by
-    rw [hQ3]
-    have h1 : 1 < 3 ^ a := by
-      calc 1 = 3 ^ 0 := by norm_num
-        _ < 3 ^ a := Nat.pow_lt_pow_right (by norm_num) ha
-    omega
+  have hQpos : 0 < Q := by grind
   have hcop : Nat.Coprime Q T := by
     rw [hQ3, hk]
     exact coprime_pow_three_sub_one ha
   have hQdvd : Q ∣ T * Wt v r T := by
-    have hTeq : T * Wt v r T = Q * s r := by
-      rw [hQ] at hmul
-      nlinarith
+    have hTeq : T * Wt v r T = Q * s r := by grind
     rw [hTeq]
     exact ⟨s r, rfl⟩
   have hQW : Q ∣ Wt v r T := hcop.dvd_of_dvd_mul_left hQdvd
@@ -1255,12 +1144,8 @@ theorem three_k_word (hR : 4 ≤ R) (hk : ∃ k, T = 3 ^ k) (H : Hyp R T v s) :
     intro n
     have h1 : g (n + T) = g n := gcd_periodic (R := R) (T := T) H n
     by_cases h : g n = 1
-    · have h2 : g (n + T) = 1 := by rw [h1]; exact h
-      unfold step
-      rw [if_pos h2, if_pos h]
-    · have h2 : g (n + T) ≠ 1 := by rw [h1]; exact h
-      unfold step
-      rw [if_neg h2, if_neg h, h1]
+    · grind
+    · grind
   have hα_per : ∀ n, α (n + T) = α n := by
     intro n
     have h1 : T * α (n + T) = T * α n := by
@@ -1269,106 +1154,57 @@ theorem three_k_word (hR : 4 ≤ R) (hk : ∃ k, T = 3 ^ k) (H : Hyp R T v s) :
   have hg_eq : ∀ n, g n = (v n).gcd (n + 2) := fun n => rfl
   have hadd : ∀ n, step n = .add → α (n + 1) = α n + 1 := by
     intro n hn
-    have hg1 : g n = 1 := by
-      by_contra h
-      unfold step at hn
-      rw [if_neg h] at hn
-      exact absurd hn (by simp)
+    have hg1 : g n = 1 := by grind
     have hs := H.sstep n
     rw [if_pos hg1] at hs
-    have h1 : T * α (n + 1) = T * (α n + 1) := by
-      rw [← hα (n + 1), hs, hα n]
-      ring
+    have h1 : T * α (n + 1) = T * (α n + 1) := by grind
     exact Nat.eq_of_mul_eq_mul_left H.hT h1
   have hdiv : ∀ n m, step n = .div m → α (n + 1) * m = α n := by
     intro n m hn
-    have hne : g n ≠ 1 := by
-      intro h
-      unfold step at hn
-      rw [if_pos h] at hn
-      exact absurd hn (by simp)
-    have hgm : (v n).gcd (n + 2) = m := by
-      unfold step at hn
-      rw [if_neg hne] at hn
-      simpa using hn
+    have hne : g n ≠ 1 := by grind
+    have hgm : (v n).gcd (n + 2) = m := by grind
     have hs := H.sstep n
     rw [if_neg hne] at hs
     rw [hgm] at hs
-    have h1 : T * (α (n + 1) * m) = T * α n := by
-      rw [← mul_assoc, ← hα (n + 1), ← hα n]
-      exact hs
+    have h1 : T * (α (n + 1) * m) = T * α n := by grind
     exact Nat.eq_of_mul_eq_mul_left H.hT h1
   have hdiv2 : ∀ n m, step n = .div m → 2 ≤ m := by
     intro n m hn
-    have hne : g n ≠ 1 := by
-      intro h
-      unfold step at hn
-      rw [if_pos h] at hn
-      exact absurd hn (by simp)
-    have hgm : (v n).gcd (n + 2) = m := by
-      unfold step at hn
-      rw [if_neg hne] at hn
-      simpa using hn
+    have hne : g n ≠ 1 := by grind
+    have hgm : (v n).gcd (n + 2) = m := by grind
     have hpos : 0 < (v n).gcd (n + 2) := Nat.gcd_pos_of_pos_right _ (by omega)
     rw [hgm] at hpos
     have hne' : m ≠ 1 := by rw [← hgm]; exact hne
     omega
   have hdivT : ∀ n m, step n = .div m → m ∣ T := by
     intro n m hn
-    have hne : g n ≠ 1 := by
-      intro h
-      unfold step at hn
-      rw [if_pos h] at hn
-      exact absurd hn (by simp)
-    have hgm : (v n).gcd (n + 2) = m := by
-      unfold step at hn
-      rw [if_neg hne] at hn
-      simpa using hn
+    have hne : g n ≠ 1 := by grind
+    have hgm : (v n).gcd (n + 2) = m := by grind
     rw [← hgm]
     exact div_dvd_T (R := R) (T := T) H n
   have hdivoff : ∀ n m, step n = .div m → m ∣ n + 2 := by
     intro n m hn
-    have hne : g n ≠ 1 := by
-      intro h
-      unfold step at hn
-      rw [if_pos h] at hn
-      exact absurd hn (by simp)
-    have hgm : (v n).gcd (n + 2) = m := by
-      unfold step at hn
-      rw [if_neg hne] at hn
-      simpa using hn
+    have hne : g n ≠ 1 := by grind
+    have hgm : (v n).gcd (n + 2) = m := by grind
     rw [← hgm]
     exact Nat.gcd_dvd_right _ _
   have hnofour : ∀ n, ¬ (step n = .add ∧ step (n + 1) = .add ∧
       step (n + 2) = .add ∧ step (n + 3) = .add) := by
     intro n h
-    have hg1 : ∀ i, step (n + i) = .add → g (n + i) = 1 := by
-      intro i hi
-      by_contra hne
-      unfold step at hi
-      rw [if_neg hne] at hi
-      exact absurd hi (by simp)
+    have hg1 : ∀ i, step (n + i) = .add → g (n + i) = 1 := by grind
     have hv0 : 0 < v 0 := by rcases H.seed with h | h | h | h <;> omega
     have hnf := no_four_adds (R := R) (u := v 0) hR hv0 n
     have hvseq := eq_sequence (R := R) H
     have e : ∀ i : ℕ, i < 4 → (sequence R (v 0) (n + i)).gcd (n + i + 2) = 1 := by
       intro i hi
       rw [hvseq]
-      have hsi : step (n + i) = .add := by
-        match i with
-        | 0 => simpa using h.1
-        | 1 => simpa using h.2.1
-        | 2 => simpa using h.2.2.1
-        | 3 => simpa using h.2.2.2
+      have hsi : step (n + i) = .add := by grind
       exact hg1 i hsi
     exact hnf ⟨e 0 (by omega), e 1 (by omega), e 2 (by omega), e 3 (by omega)⟩
   have hαpos : ∀ n, 0 < α n := by
     intro n
     have h1 : 0 < T * α n := by rw [← hα n]; exact H.pos n
-    have hne : α n ≠ 0 := by
-      intro h
-      rw [h, mul_zero] at h1
-      exact absurd h1 (by omega)
+    have hne : α n ≠ 0 := by grind
     exact Nat.pos_of_ne_zero hne
   have hα6 : ∀ n, α n ≤ 6 := by
     intro n
@@ -1384,27 +1220,18 @@ theorem three_k_word (hR : 4 ≤ R) (hk : ∃ k, T = 3 ^ k) (H : Hyp R T v s) :
   · intro n
     constructor
     · intro h1
-      have hstep : step n = .add := by
-        unfold step
-        rw [if_pos h1]
+      have hstep : step n = .add := by grind
       exact (hadd_iff n).mp hstep
-    · intro h3
-      have hstep := (hadd_iff n).mpr h3
-      unfold step at hstep
-      by_contra hne
-      rw [if_neg hne] at hstep
-      exact absurd hstep (by simp)
+    · grind
   · intro n hn
-    have hstep : step n = .div ((v n).gcd (n + 2)) := by
-      unfold step
-      rw [if_neg hn]
+    have hstep : step n = .div ((v n).gcd (n + 2)) := by grind
     exact hdiv3 n ((v n).gcd (n + 2)) hstep
   · intro j
     obtain ⟨h1, h2, h3⟩ := hslopes j
     refine ⟨?_, ?_, ?_⟩
-    · rw [hα (3 * j), h1, mul_comm]
-    · rw [hα (3 * j + 1), h2, mul_comm]
-    · rw [hα (3 * j + 2), h3, mul_one]
+    · grind
+    · grind
+    · grind
 
 /-! ### The excess and the seed
 
@@ -1431,21 +1258,14 @@ theorem no_reset_free_three_pow {R initial : ℕ} (hR : 4 ≤ R) (hu : 0 < initi
     subst hTk
     have hv0 : 0 < v 0 := by rcases hseed with h | h | h | h <;> omega
     have hvseq := eq_sequence (R := R) H
-    have hex : ∃ i, (v i).gcd (i + 2) ≠ 1 := by
-      by_contra hcon
-      push Not at hcon
-      exact no_four_adds (R := R) (u := v 0) hR hv0 0
-        ⟨by rw [hvseq]; exact hcon 0, by rw [hvseq]; exact hcon 1,
-         by rw [hvseq]; exact hcon 2, by rw [hvseq]; exact hcon 3⟩
+    have hex : ∃ i, (v i).gcd (i + 2) ≠ 1 := by grind
     obtain ⟨i, hi⟩ := hex
     have hdvd := div_dvd_T (R := R) H i
     rw [Nat.dvd_one] at hdvd
     exact hi hdvd
   · -- `k >= 1`
     obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-    have hTmod3 : T % 3 = 0 := by
-      rw [hTk, pow_succ]
-      exact Nat.mod_eq_zero_of_dvd ⟨3 ^ k', by rw [mul_comm]⟩
+    have hTmod3 : T % 3 = 0 := by grind
     obtain ⟨hadd_iff, hdiv3, hslopes⟩ := three_k_word (R := R) (T := T) hR ⟨k'+1, hTk⟩ H
     -- the slopes are integers
     let α : ℕ → ℕ := fun n => s n / T
@@ -1454,10 +1274,7 @@ theorem no_reset_free_three_pow {R initial : ℕ} (hR : 4 ≤ R) (hu : 0 < initi
       have hdvd := integrality (R := R) (T := T) H hR ⟨k'+1, hTk⟩ n
       dsimp only [α]
       rw [Nat.mul_comm, Nat.div_mul_cancel hdvd]
-    have hαT : ∀ n, α (n + T) = α n := by
-      intro n
-      have h1 : T * α (n + T) = T * α n := by rw [← hα (n + T), ← hα n, H.per n]
-      exact Nat.eq_of_mul_eq_mul_left H.hT h1
+    have hαT : ∀ n, α (n + T) = α n := by grind
     -- the three slope values
     have hα0 : ∀ j, α (3 * j) = 2 := by
       intro j
@@ -1711,7 +1528,6 @@ theorem no_reset_free_three_pow {R initial : ℕ} (hR : 4 ≤ R) (hu : 0 < initi
 
 open OMA.S_oeis_a262922
 
-
 /-! ### Slope integrality for prime-power periods -/
 
 /-- A product of powers of `p` is a power of `p`. -/
@@ -1836,7 +1652,6 @@ theorem integrality_of_prime (H : Hyp R T v s) (hR : 4 ≤ R) {p : ℕ} (hp : p.
   have hQs : Q * s r = Q * (T * c) := by nlinarith
   exact Nat.eq_of_mul_eq_mul_left hQpos hQs
 
-
 /-- **Slope integrality for a prime-power period.** -/
 theorem integrality_two (H : Hyp R T v s) (hR : 4 ≤ R) (hT : ∃ k, T = 2 ^ k) :
     ∀ r, T ∣ s r :=
@@ -1853,7 +1668,7 @@ variable {R T k : ℕ} {v s : ℕ → ℕ}
 
 /-- When `T = 2^k`, every odd class is an addition. -/
 theorem odd_add (H : Hyp R T v s) {k : ℕ} (hT2 : T = 2 ^ k)
-    (n : ℕ) (hn : ¬ 2 ∣ n) : (v n).gcd (n + 2) = 1 := by
+    (n : ℕ) (hn : ¬ 2 ∣ n := by omega) : (v n).gcd (n + 2) = 1 := by
   by_contra hne
   have hdvd : (v n).gcd (n + 2) ∣ T := div_dvd_T (R := R) (T := T) H n
   rw [hT2] at hdvd
@@ -2048,9 +1863,9 @@ theorem no_two_adds (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 2 ^ k)
   rintro ⟨h1, h2⟩
   have hv0 : 0 < v 0 := by rcases H.seed with h | h | h | h <;> omega
   have hg1 : (v (2 * j + 1)).gcd (2 * j + 1 + 2) = 1 :=
-    odd_add (R := R) (T := T) H hT2 _ (by omega)
+    odd_add (R := R) (T := T) H hT2 _
   have hg3 : (v (2 * (j + 1) + 1)).gcd (2 * (j + 1) + 1 + 2) = 1 :=
-    odd_add (R := R) (T := T) H hT2 _ (by omega)
+    odd_add (R := R) (T := T) H hT2 _
   have hnf := no_four_adds (R := R) (u := v 0) hR hv0 (2 * j)
   have hvseq := eq_sequence (R := R) (T := T) H
   apply hnf
@@ -2293,9 +2108,9 @@ theorem g_four (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 2 ^ k) (hk2
   · have hn : n = 2 * j + 1 := by omega
     subst hn
     have h1 : (v (2 * j + 1)).gcd (2 * j + 1 + 2) = 1 :=
-      odd_add (R := R) (T := T) H hT2 _ (by omega)
+      odd_add (R := R) (T := T) H hT2 _
     have h3 : (v (2 * (j + 2) + 1)).gcd (2 * (j + 2) + 1 + 2) = 1 :=
-      odd_add (R := R) (T := T) H hT2 _ (by omega)
+      odd_add (R := R) (T := T) H hT2 _
     rw [h1, show 2 * j + 1 + 4 = 2 * (j + 2) + 1 by ring, h3]
 
 /-! ### The excess and its four-periodicity in case (Q) -/
@@ -2404,7 +2219,7 @@ theorem case_Q_impossible (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 
     have hα1 : s 1 / T = 5 := by
       have h := alpha_add (R := R) (T := T) H hR hT2 0 hg0
       rw [h40] at h; exact h
-    have hodd1 : (v 1).gcd (1 + 2) = 1 := odd_add (R := R) (T := T) H hT2 1 (by omega)
+    have hodd1 : (v 1).gcd (1 + 2) = 1 := odd_add (R := R) (T := T) H hT2 1
     have hα2 : s 2 / T = 6 := by
       have h := alpha_add (R := R) (T := T) H hR hT2 1 hodd1
       rw [hα1] at h; exact h
@@ -2414,7 +2229,7 @@ theorem case_Q_impossible (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 
       rw [hg2, hα2] at h
       change s (2 + 1) / T = 3
       omega
-    have hodd3 : (v 3).gcd (3 + 2) = 1 := odd_add (R := R) (T := T) H hT2 3 (by omega)
+    have hodd3 : (v 3).gcd (3 + 2) = 1 := odd_add (R := R) (T := T) H hT2 3
     have hα4 : s 4 / T = 4 := by
       have h := alpha_add (R := R) (T := T) H hR hT2 3 hodd3
       rw [hα3] at h; exact h
@@ -2530,7 +2345,7 @@ theorem case_Q_impossible (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 
       rw [hg0, h60] at h
       change s (0 + 1) / T = 3
       omega
-    have hodd1 : (v 1).gcd (1 + 2) = 1 := odd_add (R := R) (T := T) H hT2 1 (by omega)
+    have hodd1 : (v 1).gcd (1 + 2) = 1 := odd_add (R := R) (T := T) H hT2 1
     have hα2 : s 2 / T = 4 := by
       have h := alpha_add (R := R) (T := T) H hR hT2 1 hodd1
       rw [hα1] at h; exact h
@@ -2540,7 +2355,7 @@ theorem case_Q_impossible (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 
     have hα3 : s 3 / T = 5 := by
       have h := alpha_add (R := R) (T := T) H hR hT2 2 hg2
       rw [hα2] at h; exact h
-    have hodd3 : (v 3).gcd (3 + 2) = 1 := odd_add (R := R) (T := T) H hT2 3 (by omega)
+    have hodd3 : (v 3).gcd (3 + 2) = 1 := odd_add (R := R) (T := T) H hT2 3
     have hα4 : s 4 / T = 6 := by
       have h := alpha_add (R := R) (T := T) H hR hT2 3 hodd3
       rw [hα3] at h; exact h
@@ -2774,53 +2589,6 @@ theorem xr_mid (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 2 ^ k) (j :
   rw [hidx]
   linarith [h1, h2'']
 
-/-- A `2`-class with an addition (unit `U₄`), first half. -/
-theorem xr_four_start (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 2 ^ k)
-    (hP : ∀ j, s (2 * j) / T ≠ 6) (j : ℕ)
-    (h2 : s (2 * j) / T = 2) (hg : (v (2 * j)).gcd (2 * j + 2) = 1) (h4 : s (2 * (j + 1)) / T = 4) :
-    4 * xr v s T R (2 * (j + 2)) = xr v s T R (2 * j) - 19 := by
-  -- class `2j`: an addition with slope `2`
-  have h1 := xr_add (R := R) (T := T) H hR hT2 (2 * j) hg
-  rw [h2] at h1
-  push_cast at h1
-  -- class `2j+1`: an addition with slope `3`
-  have hodd : ¬ 2 ∣ 2 * j + 1 := by omega
-  have hadd : (v (2 * j + 1)).gcd (2 * j + 1 + 2) = 1 := odd_add (R := R) (T := T) H hT2 _ hodd
-  have h2' := xr_add (R := R) (T := T) H hR hT2 (2 * j + 1) hadd
-  have hα1 : s (2 * j + 1) / T = 3 := by
-    have h := alpha_add (R := R) (T := T) H hR hT2 (2 * j) hg
-    rw [h2] at h
-    exact h
-  rw [hα1] at h2'
-  push_cast at h2'
-  have h2'' : xr v s T R (2 * (j + 1)) = xr v s T R (2 * j) - 7 := by
-    have h := h2'
-    rw [show 2 * (j + 1) = 2 * j + 1 + 1 by ring]
-    linarith [h1, h]
-  -- class `2j+2`: division by `4`
-  have hg4 : (v (2 * (j + 1))).gcd (2 * (j + 1) + 2) = 4 :=
-    four_div (R := R) (T := T) H hR hT2 hP (j + 1) h4
-  have hne : (v (2 * (j + 1))).gcd (2 * (j + 1) + 2) ≠ 1 := by rw [hg4]; omega
-  have h3 := xr_div (R := R) (T := T) H hR hT2 (2 * (j + 1)) hne
-  rw [hg4, h4] at h3
-  push_cast at h3
-  -- class `2j+3`: an addition with slope `1`
-  have hodd' : ¬ 2 ∣ 2 * (j + 1) + 1 := by omega
-  have hadd' : (v (2 * (j + 1) + 1)).gcd (2 * (j + 1) + 1 + 2) = 1 :=
-    odd_add (R := R) (T := T) H hT2 _ hodd'
-  have h4' := xr_add (R := R) (T := T) H hR hT2 (2 * (j + 1) + 1) hadd'
-  have hα3 : s (2 * (j + 1) + 1) / T = 1 := by
-    have h := alpha_div (R := R) (T := T) H hR hT2 (2 * (j + 1)) hne
-    rw [hg4, h4] at h
-    omega
-  rw [hα3] at h4'
-  push_cast at h4'
-  have h4'' : 4 * xr v s T R (2 * (j + 1) + 1 + 1) = 4 * xr v s T R (2 * (j + 1) + 1) - 8 := by
-    linarith [h4']
-  have hidx : 2 * (j + 2) = 2 * (j + 1) + 1 + 1 := by ring
-  rw [hidx]
-  linarith [h2'', h3, h4'']
-
 /-! ### The composition of affine recursions
 
 The generic product-sum formula for iterating `x (j+1) * m j = x j + b j`, and
@@ -2885,7 +2653,7 @@ theorem case_P_all_two (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 2 ^
   -- the odd classes are additions with slope `1`
   have hodd : ∀ j, (v (2 * j + 1)).gcd (2 * j + 1 + 2) = 1 := by
     intro j
-    exact odd_add (R := R) (T := T) H hT2 _ (by omega)
+    exact odd_add (R := R) (T := T) H hT2 _
   have hαodd : ∀ j, s (2 * j + 1) / T = 1 := by
     intro j
     have h := alpha_div (R := R) (T := T) H hR hT2 (2 * j) (by rw [hdiv j]; omega)
@@ -3113,32 +2881,6 @@ theorem pb_eq (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 2 ^ k)
       simp [h2', hn]
   · have : pb s T j = -12 := by
       dsimp only [pb]
-      rw [if_pos h4]
-    rw [this]
-    simp [h4]
-
-/-- Pointwise evaluation of `pm − 1`. -/
-theorem pm_eq (H : Hyp R T v s) (hR : 4 ≤ R) {k : ℕ} (hT2 : T = 2 ^ k)
-    (hP : ∀ j, s (2 * j) / T ≠ 6) (j : ℕ) :
-    (pm s T j : ℤ) - 1 = 1 * (if s (2 * j) / T = 2 ∧ s (2 * (j + 1)) / T = 2 then (1 : ℤ) else 0)
-      + 0 * (if s (2 * j) / T = 2 ∧ s (2 * (j + 1)) / T = 4 then (1 : ℤ) else 0)
-      + 3 * (if s (2 * j) / T = 4 then (1 : ℤ) else 0) := by
-  rcases A_two_four (R := R) (T := T) H hR hT2 hP j with h2 | h4
-  · have h2' : s (2 * j) / T = 2 := h2
-    rcases A_two_four (R := R) (T := T) H hR hT2 hP (j + 1) with hn | hn
-    · have : pm s T j = 2 := by
-        dsimp only [pm]
-        rw [if_neg (by omega : ¬ s (2 * j) / T = 4),
-          if_neg (by omega : ¬ s (2 * (j + 1)) / T = 4)]
-      rw [this]
-      simp [h2', hn]
-    · have : pm s T j = 1 := by
-        dsimp only [pm]
-        rw [if_neg (by omega : ¬ s (2 * j) / T = 4), if_pos hn]
-      rw [this]
-      simp [h2', hn]
-  · have : pm s T j = 4 := by
-      dsimp only [pm]
       rw [if_pos h4]
     rw [this]
     simp [h4]
@@ -3559,10 +3301,9 @@ theorem no_reset_free_two_pow {R initial : ℕ} (hR : 4 ≤ R) (hu : 0 < initial
   `PeriodDiv6.lean`, where they are private).
 -/
 
-
 open OMA.S_oeis_a262922
 
-private theorem pp_odd_before {a m : ℕ} (h : a.gcd m = 1) (hm : 2 ∣ m) : ¬ 2 ∣ a := by
+private theorem pp_odd_before {a m : ℕ} (h : a.gcd m = 1) (hm : 2 ∣ m := by omega) : ¬ 2 ∣ a := by
   intro ha
   have h2 := Nat.dvd_gcd ha hm
   rw [h] at h2
@@ -3589,8 +3330,8 @@ private theorem pp_hit_even {R u n : ℕ} (he : 2 ∣ n) :
        (sequence R u (n+1)).gcd (n+3) = 1 ∧
        (sequence R u (n+2)).gcd (n+4) = 1) := by
   rintro ⟨h0,h1,h2⟩
-  have ha := pp_odd_before h0 (by omega)
-  have hc := pp_odd_before h2 (by omega)
+  have ha := pp_odd_before h0
+  have hc := pp_odd_before h2
   have b : sequence R u (n+1) = sequence R u n + (n+2) + R := by
     rw [OMA.S_oeis_a262922.sequence, if_pos h0]
   have c : sequence R u (n+2) = sequence R u (n+1) + (n+3) + R := by
@@ -3727,7 +3468,6 @@ theorem no_period_prime_pow_ge_five {R u T p k : ℕ} (hR : 4 ≤ R) (hu : 0 < u
   have a4 : (sequence R u (r+4)).gcd (r+4+2) = 1 := hcop _ (by simpa [Nat.add_assoc] using key 4 (by omega) (by omega))
   exact pp_no_four_adds hR hu (r+1) ⟨a1, by simpa [Nat.add_assoc] using a2,
     by simpa [Nat.add_assoc] using a3, by simpa [Nat.add_assoc] using a4⟩
-
 
 /-! ### The prime-power case, from the four-seed normalisation
 

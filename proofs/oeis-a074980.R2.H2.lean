@@ -985,11 +985,11 @@ private theorem impossible {y z : ℤ} (hz : 0 < z) (hy : y^2 = z^3 + h^2*g)
     have hh := pos_of_mul_pos_left hp (sq_nonneg U.norm)
     simpa [Zsqrtd.norm, pow_two, mul_assoc] using hh
 
-private theorem finish {y z : ℤ} (hg : 0 < g) (hh : 0 < h) (hle : h ≤ 4*g)
+private theorem finish {y z : ℤ}
     (hz : 0 < z) (hy : y^2 = z^3 + h^2*g) (hp : Patterns g h y E t)
     (hE : blocked h 1 E)
     (ht : t ≠ 1 → blocked h 125 t ∧ blocked h 125 (t*E) ∧
-      blocked h 125 (t*star E)) : False := by
+      blocked h 125 (t*star E)) (hg : 0 < g := by decide) (hh : 0 < h := by decide) (hle : h ≤ 4*g := by decide) : False := by
   obtain ⟨T,V,U,hT,hV,he⟩ := hp
   by_cases h : T = 1
   · subst T
@@ -1030,8 +1030,8 @@ private theorem reprMod (w : ℕ) (hw : 0 < w) (a : ℤ) :
   rw [Int.toNat_of_nonneg h]
   exact Int.mod_modEq _ _
 
-private theorem modular (w : ℕ) (hw : 0 < w)
-    (test : ∀ i j : Fin w, G C i.val j.val % w ≠ (q*h)%w) : blocked h q C := by
+private theorem modular (w : ℕ) (hw : 0 < w := by decide)
+    (test : ∀ i j : Fin w, G C i.val j.val % w ≠ (q*h)%w := by decide +kernel) : blocked h q C := by
   intro r s he _
   obtain ⟨i,hi⟩ := reprMod w hw r
   obtain ⟨j,hj⟩ := reprMod w hw s
@@ -1093,7 +1093,7 @@ open Forms
 theorem form10 (h0 : Thue 1 0 3 (-6))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+10)
     (hp : Patterns 10 1 y ⟨3,1⟩ 1) : False := by
-  refine finish (g := 10) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 10) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*10=10 by decide] using hy
   · exact transfer 1 0 1 0 (-3) 1 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1101,31 +1101,31 @@ theorem form10 (h0 : Thue 1 0 3 (-6))
 theorem form42
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+42)
     (hp : Patterns 42 1 y ⟨13,2⟩ 1) : False := by
-  refine finish (g := 42) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 42) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*42=42 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form50
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+50)
     (hp : Patterns 2 5 y ⟨1,1⟩ 1) : False := by
-  refine finish (g := 2) (h := 5) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 2) (h := 5) hz ?_ hp ?_ ?_
   · simpa only [show (5:ℤ)^2*2=50 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form78
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+78)
     (hp : Patterns 78 1 y ⟨53,6⟩ 1) : False := by
-  refine finish (g := 78) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 78) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*78=78 by decide] using hy
-  · exact modular 3 (by decide) (by decide +kernel)
+  · exact modular 3
   · exact fun h => (h rfl).elim
 
 theorem form82 (h0 : Thue 1 0 3 (-18))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+82)
     (hp : Patterns 82 1 y ⟨9,1⟩ 1) : False := by
-  refine finish (g := 82) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 82) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*82=82 by decide] using hy
   · exact transfer 1 0 1 0 (-9) 1 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1133,7 +1133,7 @@ theorem form82 (h0 : Thue 1 0 3 (-18))
 theorem form102 (h0 : Thue 2 0 3 (-10))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+102)
     (hp : Patterns 102 1 y ⟨101,10⟩ 1) : False := by
-  refine finish (g := 102) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 102) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*102=102 by decide] using hy
   · exact transfer 1 0 (-10) 1 (-1) 0 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1141,7 +1141,7 @@ theorem form102 (h0 : Thue 2 0 3 (-10))
 theorem form110 (h0 : Thue 2 3 0 10)
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+110)
     (hp : Patterns 110 1 y ⟨21,2⟩ 1) : False := by
-  refine finish (g := 110) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 110) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*110=110 by decide] using hy
   · exact transfer 1 0 1 0 (-10) 1 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1149,7 +1149,7 @@ theorem form110 (h0 : Thue 2 3 0 10)
 theorem form122 (h0 : Thue 1 0 3 (-22))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+122)
     (hp : Patterns 122 1 y ⟨11,1⟩ 1) : False := by
-  refine finish (g := 122) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 122) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*122=122 by decide] using hy
   · exact transfer 1 0 1 0 (-11) 1 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1157,7 +1157,7 @@ theorem form122 (h0 : Thue 1 0 3 (-22))
 theorem form130 (h0 : Thue 3 3 (-78) 130)
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+130)
     (hp : Patterns 130 1 y ⟨57,5⟩ 1) : False := by
-  refine finish (g := 130) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 130) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*130=130 by decide] using hy
   · exact transfer 1 0 21 (-2) (-52) 5 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1165,7 +1165,7 @@ theorem form130 (h0 : Thue 3 3 (-78) 130)
 theorem form134 (h0 : Thue 1 0 15 (-6))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+134)
     (hp : Patterns 134 1 y ⟨145925,12606⟩ 1) : False := by
-  refine finish (g := 134) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 134) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*134=134 by decide] using hy
   · exact transfer 1 0 (-81) 7 (-139) 12 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1173,23 +1173,23 @@ theorem form134 (h0 : Thue 1 0 15 (-6))
 theorem form182
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+182)
     (hp : Patterns 182 1 y ⟨27,2⟩ 1) : False := by
-  refine finish (g := 182) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 182) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*182=182 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form202
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+202)
     (hp : Patterns 202 1 y ⟨3141,221⟩ 1) : False := by
-  refine finish (g := 202) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 202) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*202=202 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form206 (h0 : Thue 1 0 15 18)
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+206)
     (hp : Patterns 206 1 y ⟨59535,4148⟩ 1) : False := by
-  refine finish (g := 206) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 206) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*206=206 by decide] using hy
   · exact transfer 1 0 (-43) 3 (-201) 14 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1197,7 +1197,7 @@ theorem form206 (h0 : Thue 1 0 15 18)
 theorem form226 (h0 : Thue 1 0 3 (-30))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+226)
     (hp : Patterns 226 1 y ⟨15,1⟩ 1) : False := by
-  refine finish (g := 226) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 226) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*226=226 by decide] using hy
   · exact transfer 1 0 1 0 (-15) 1 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1205,23 +1205,23 @@ theorem form226 (h0 : Thue 1 0 3 (-30))
 theorem form230
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+230)
     (hp : Patterns 230 1 y ⟨91,6⟩ 1) : False := by
-  refine finish (g := 230) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 230) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*230=230 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form238
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+238)
     (hp : Patterns 238 1 y ⟨11663,756⟩ 1) : False := by
-  refine finish (g := 238) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 238) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*238=238 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form246 (h0 : Thue 1 0 15 22)
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+246)
     (hp : Patterns 246 1 y ⟨88805,5662⟩ 1) : False := by
-  refine finish (g := 246) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 246) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*246=246 by decide] using hy
   · exact transfer 1 0 (-47) 3 (-251) 16 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1229,27 +1229,27 @@ theorem form246 (h0 : Thue 1 0 15 22)
 theorem form254 (h0 : Thue 2 0 (-3) (-16)) (h1 : Thue 2 3 (-24) (-51)) (h3 : Thue 2 0 15 (-2))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+254)
     (hp : Patterns 254 1 y ⟨255,16⟩ ⟨-111,7⟩) : False := by
-  refine finish (g := 254) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 254) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*254=254 by decide] using hy
   · exact transfer 1 0 (-16) 1 (-1) 0 h0 (by decide +kernel)
   · intro _
     refine ⟨?_, ?_, ?_⟩
     · exact transfer 5 3 2 1 3 2 h1 (by decide +kernel)
-    · exact modular 9 (by decide) (by decide +kernel)
+    · exact modular 9
     · exact transfer 5 3 13 5 18 7 h3 (by decide +kernel)
 
 theorem form258
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+258)
     (hp : Patterns 258 1 y ⟨257,16⟩ 1) : False := by
-  refine finish (g := 258) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 258) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*258=258 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form290 (h0 : Thue 1 0 3 (-34))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+290)
     (hp : Patterns 290 1 y ⟨17,1⟩ 1) : False := by
-  refine finish (g := 290) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 290) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*290=290 by decide] using hy
   · exact transfer 1 0 1 0 (-17) 1 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1257,15 +1257,15 @@ theorem form290 (h0 : Thue 1 0 3 (-34))
 theorem form310
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+310)
     (hp : Patterns 310 1 y ⟨848719,48204⟩ 1) : False := by
-  refine finish (g := 310) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 310) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*310=310 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form322 (h0 : Thue 2 0 (-3) (-18))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+322)
     (hp : Patterns 322 1 y ⟨323,18⟩ 1) : False := by
-  refine finish (g := 322) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 322) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*322=322 by decide] using hy
   · exact transfer 1 0 (-18) 1 (-1) 0 h0 (by decide +kernel)
   · exact fun h => (h rfl).elim
@@ -1273,53 +1273,53 @@ theorem form322 (h0 : Thue 2 0 (-3) (-18))
 theorem form326 (h1 : Thue 2 3 (-60) 102) (h3 : Thue 2 0 (-15) (-24))
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+326)
     (hp : Patterns 326 1 y ⟨325,18⟩ ⟨-53,3⟩) : False := by
-  refine finish (g := 326) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 326) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*326=326 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · intro _
     refine ⟨?_, ?_, ?_⟩
     · exact transfer 5 1 (-2) (-1) 7 3 h1 (by decide +kernel)
-    · exact modular 7 (by decide) (by decide +kernel)
+    · exact modular 7
     · exact transfer 5 1 17 5 10 3 h3 (by decide +kernel)
 
 theorem form330
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+330)
     (hp : Patterns 330 1 y ⟨109,6⟩ 1) : False := by
-  refine finish (g := 330) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 330) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*330=330 by decide] using hy
-  · exact modular 3 (by decide) (by decide +kernel)
+  · exact modular 3
   · exact fun h => (h rfl).elim
 
 theorem form354
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+354)
     (hp : Patterns 354 1 y ⟨258065,13716⟩ 1) : False := by
-  refine finish (g := 354) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 354) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*354=354 by decide] using hy
-  · exact modular 3 (by decide) (by decide +kernel)
+  · exact modular 3
   · exact fun h => (h rfl).elim
 
 theorem form358
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+358)
     (hp : Patterns 358 1 y ⟨176579805797,9332532726⟩ 1) : False := by
-  refine finish (g := 358) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 358) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*358=358 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form374
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+374)
     (hp : Patterns 374 1 y ⟨3365,174⟩ 1) : False := by
-  refine finish (g := 374) (h := 1) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 374) (h := 1) hz ?_ hp ?_ ?_
   · simpa only [show (1:ℤ)^2*374=374 by decide] using hy
-  · exact modular 9 (by decide) (by decide +kernel)
+  · exact modular 9
   · exact fun h => (h rfl).elim
 
 theorem form378
     (y z : ℤ) (hz : 0 < z) (hy : y^2=z^3+378)
     (hp : Patterns 42 3 y ⟨13,2⟩ 1) : False := by
-  refine finish (g := 42) (h := 3) (by decide) (by decide) (by decide) hz ?_ hp ?_ ?_
+  refine finish (g := 42) (h := 3) hz ?_ hp ?_ ?_
   · simpa only [show (3:ℤ)^2*42=378 by decide] using hy
-  · exact modular 27 (by decide) (by decide +kernel)
+  · exact modular 27
   · exact fun h => (h rfl).elim
 
 end Pos
@@ -1387,7 +1387,7 @@ private theorem fromRatio (hg : 0 < g) (hs : Squarefree g) (hmod : g%4=2)
   · exact ⟨-U,by push_cast at hk ⊢; linear_combination hk⟩
 
 private theorem productNorm (T V : Zsqrtd g) (w : ℤ)
-    (ht : T.norm=w^3 ∨ T.norm= -(w^3)) (hv : V.norm=1 ∨ V.norm= -1) :
+    (ht : T.norm=w^3 ∨ T.norm= -(w^3)) (hv : V.norm=1 ∨ V.norm= -1 := by rwa [norm_conj]) :
     (T*V).norm=w^3 ∨ (T*V).norm= -(w^3) := by
   rw [norm_mul]
   rcases ht with ht|ht <;> rcases hv with hv|hv <;> simp [ht,hv]
@@ -1408,7 +1408,7 @@ private theorem classCube (hg : 0 < g) (hs : Squarefree g) (hmod : g%4=2)
         _ = T*Q^3*V^2 := by linear_combination V^2*he
         _ = _ := by linear_combination -T*Q^3*V^2*((V*star V)^2+1)*hqv
     obtain ⟨U,hu⟩ := fromRatio hg hs hmod _ _ _ _ (by rw [norm_mul]; exact mul_ne_zero (by omega) hp)
-      hh w (productNorm T (star V) w ht (by rwa [norm_conj]))
+      hh w (productNorm T (star V) w ht)
     exact ⟨_,U,.inr rfl,hu⟩
   · have ht1 : T=1 := hw.resolve_right (by decide)
     subst T
@@ -1421,7 +1421,7 @@ private theorem classCube (hg : 0 < g) (hs : Squarefree g) (hmod : g%4=2)
         _ = T*Q^3*V^2 := by linear_combination V^2*he
         _ = _ := by linear_combination -T*Q^3*V^2*((V*star V)^2+1)*hqv
     obtain ⟨U,hu⟩ := fromRatio hg hs hmod _ _ _ _ (by rw [norm_mul,norm_mul]; exact mul_ne_zero (by omega) (mul_ne_zero hγ hp))
-      hh w (productNorm T (star V) w ht (by rwa [norm_conj]))
+      hh w (productNorm T (star V) w ht)
     exact ⟨_,U,.inr rfl,hu⟩
   · have ht1 : T=1 := hw.resolve_right (by decide)
     subst T
@@ -1515,7 +1515,7 @@ private theorem noPoint (x : ℕ) (g h H B : ℤ) (E t : Zsqrtd g) (q : ℕ) (s 
     (data : (x:ℤ) = h^2*g ∧ 0 < g ∧ g.natAbs.primeFactorsList.Nodup ∧ g%4=2 ∧
       0 < h ∧ 0 < H ∧ h^2*g < H^2 ∧ (B=g ∨ (B=10 ∧ g=2)) ∧ 0 < B ∧
       4*(h^2*g) ∣ B^3 ∧ (E.norm=1 ∨ E.norm= -1) ∧ (t=1 ∨ t.norm= -125) ∧
-      NonCubeCert g E q s) :
+      NonCubeCert g E q s := by decide +kernel) :
     ∀ m n : ℕ, m^2 ≠ n^3+x := by
   obtain ⟨hx,hg,hs,hmod,hh,hH,hbound,hhB,hB,hdB,he,ht,hnc⟩ := data
   have hsf : Squarefree g := Int.squarefree_natAbs.mp
@@ -1556,61 +1556,61 @@ theorem close
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact noPoint 10 10 1 4 10 ⟨3,1⟩ 1 13 6 cert10
-      (form10 h100) (by decide +kernel)
+      (form10 h100)
   · exact noPoint 42 42 1 7 42 ⟨13,2⟩ 1 19 2 cert42
-      form42 (by decide +kernel)
+      form42
   · exact noPoint 50 2 5 8 10 ⟨1,1⟩ 1 7 3 cert50
-      form50 (by decide +kernel)
+      form50
   · exact noPoint 78 78 1 9 78 ⟨53,6⟩ 1 7 1 cert78
-      form78 (by decide +kernel)
+      form78
   · exact noPoint 82 82 1 10 82 ⟨9,1⟩ 1 13 2 cert82
-      (form82 h820) (by decide +kernel)
+      (form82 h820)
   · exact noPoint 102 102 1 11 102 ⟨101,10⟩ 1 7 2 cert102
-      (form102 h1020) (by decide +kernel)
+      (form102 h1020)
   · exact noPoint 110 110 1 11 110 ⟨21,2⟩ 1 37 6 cert110
-      (form110 h1100) (by decide +kernel)
+      (form110 h1100)
   · exact noPoint 122 122 1 12 122 ⟨11,1⟩ 1 37 14 cert122
-      (form122 h1220) (by decide +kernel)
+      (form122 h1220)
   · exact noPoint 130 130 1 12 130 ⟨57,5⟩ 1 7 2 cert130
-      (form130 h1300) (by decide +kernel)
+      (form130 h1300)
   · exact noPoint 134 134 1 12 134 ⟨145925,12606⟩ 1 7 1 cert134
-      (form134 h1340) (by decide +kernel)
+      (form134 h1340)
   · exact noPoint 182 182 1 14 182 ⟨27,2⟩ 1 19 7 cert182
-      form182 (by decide +kernel)
+      form182
   · exact noPoint 202 202 1 15 202 ⟨3141,221⟩ 1 31 4 cert202
-      form202 (by decide +kernel)
+      form202
   · exact noPoint 206 206 1 15 206 ⟨59535,4148⟩ 1 19 4 cert206
-      (form206 h2060) (by decide +kernel)
+      (form206 h2060)
   · exact noPoint 226 226 1 16 226 ⟨15,1⟩ 1 7 3 cert226
-      (form226 h2260) (by decide +kernel)
+      (form226 h2260)
   · exact noPoint 230 230 1 16 230 ⟨91,6⟩ 1 43 12 cert230
-      form230 (by decide +kernel)
+      form230
   · exact noPoint 238 238 1 16 238 ⟨11663,756⟩ 1 13 2 cert238
-      form238 (by decide +kernel)
+      form238
   · exact noPoint 246 246 1 16 246 ⟨88805,5662⟩ 1 7 1 cert246
-      (form246 h2460) (by decide +kernel)
+      (form246 h2460)
   · exact noPoint 254 254 1 16 254 ⟨255,16⟩ ⟨-111,7⟩ 7 3 cert254
-      (form254 h2540 h2541 h2543) (by decide +kernel)
+      (form254 h2540 h2541 h2543)
   · exact noPoint 258 258 1 17 258 ⟨257,16⟩ 1 37 6 cert258
-      form258 (by decide +kernel)
+      form258
   · exact noPoint 290 290 1 18 290 ⟨17,1⟩ 1 13 2 cert290
-      (form290 h2900) (by decide +kernel)
+      (form290 h2900)
   · exact noPoint 310 310 1 18 310 ⟨848719,48204⟩ 1 7 3 cert310
-      form310 (by decide +kernel)
+      form310
   · exact noPoint 322 322 1 18 322 ⟨323,18⟩ 1 13 6 cert322
-      (form322 h3220) (by decide +kernel)
+      (form322 h3220)
   · exact noPoint 326 326 1 19 326 ⟨325,18⟩ ⟨-53,3⟩ 7 2 cert326
-      (form326 h3261 h3263) (by decide +kernel)
+      (form326 h3261 h3263)
   · exact noPoint 330 330 1 19 330 ⟨109,6⟩ 1 7 1 cert330
-      form330 (by decide +kernel)
+      form330
   · exact noPoint 354 354 1 19 354 ⟨258065,13716⟩ 1 7 2 cert354
-      form354 (by decide +kernel)
+      form354
   · exact noPoint 358 358 1 19 358 ⟨176579805797,9332532726⟩ 1 7 1 cert358
-      form358 (by decide +kernel)
+      form358
   · exact noPoint 374 374 1 20 374 ⟨3365,174⟩ 1 13 6 cert374
-      form374 (by decide +kernel)
+      form374
   · exact noPoint 378 42 3 20 42 ⟨13,2⟩ 1 19 2 cert378
-      form378 (by decide +kernel)
+      form378
 
 end Pos
 
@@ -1644,7 +1644,6 @@ def norm (X : Tri A B C D) : ℤ :=
   X.x*X.adj.x-A*(C*X.y+D*X.z)*X.adj.y-D*(A*X.y+B*X.z)*X.adj.z
 
 def discr (A B C D : ℤ) := B^2*C^2-4*A*C^3-4*B^3*D-27*A^2*D^2+18*A*B*C*D
-
 
 theorem ext {X Y : Tri A B C D} (hx : X.x = Y.x) (hy : X.y = Y.y) (hz : X.z = Y.z) :
     X = Y := by cases X; cases Y; simp_all
@@ -1693,9 +1692,6 @@ instance : CommRing (Tri A B C D) where
   mul_assoc X Y Z := by apply ext <;> simp <;> ring
   left_distrib X Y Z := by apply ext <;> simp <;> ring
   right_distrib X Y Z := by apply ext <;> simp <;> ring
-
-theorem intCast_def (n : ℤ) : (n : Tri A B C D) = ⟨n,0,0⟩ := rfl
-theorem natCast_def (n : ℕ) : (n : Tri A B C D) = ⟨n,0,0⟩ := rfl
 
 @[simp] theorem x_intCast (n : ℤ) : (n : Tri A B C D).x = n := rfl
 @[simp] theorem x_natCast (n : ℕ) : (n : Tri A B C D).x = n := rfl
@@ -2023,7 +2019,6 @@ theorem norm_zero_of_test {p : ℕ} (hp : p.Prime) (ht : NormTest A B C D p)
       omega
     rw [he, ih (mass Y) lt Y hy' rfl, mul_zero]
 
-
 set_option maxHeartbeats 1500000 in
 theorem no_zero_100 (X : Tri 1 0 3 (-6)) (h : X.norm = 0) : X = 0 := by
   exact norm_zero_of_test (p := 11) (by decide) (by decide +kernel) X h
@@ -2282,77 +2277,77 @@ theorem base {A B C D : ℤ} (a c d : ℤ) (ha : 0 < a) (hc : A*C=a*c)
 
 private theorem mixed_of_list {A B C D a : ℤ} {t : ℕ} {W : Tri A B C D}
     (V : List (Tri A B C D)) (h : ∀ i : Fin (t+1),
-      (a:Tri A B C D)^(t-i.val)*th^i.val = W * V.getD i.val 0) :
+      (a:Tri A B C D)^(t-i.val)*th^i.val = W * V.getD i.val 0 := by decide +kernel) :
     ∀ i : ℕ, i ≤ t → W ∣ (a:Tri A B C D)^(t-i)*th^i :=
   fun i hi => ⟨V.getD i 0, h ⟨i,Nat.lt_succ_of_le hi⟩⟩
 
 theorem dvds_100 : ∀ i : ℕ, i ≤ 1 →
     (⟨1,0,0⟩ : Tri 1 0 3 (-6)) ∣ ((1:ℤ):Tri 1 0 3 (-6))^(1-i)*th^i :=
-  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩] (by decide +kernel)
+  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩]
 
 theorem dvds_820 : ∀ i : ℕ, i ≤ 1 →
     (⟨1,0,0⟩ : Tri 1 0 3 (-18)) ∣ ((1:ℤ):Tri 1 0 3 (-18))^(1-i)*th^i :=
-  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩] (by decide +kernel)
+  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩]
 
 theorem dvds_1020 : ∀ i : ℕ, i ≤ 1 →
     (⟨-332,-7,50⟩ : Tri 2 0 3 (-10)) ∣ ((2:ℤ):Tri 2 0 3 (-10))^(1-i)*th^i :=
-  mixed_of_list [⟨33712,11863,8349⟩, ⟨47901,16856,11863⟩] (by decide +kernel)
+  mixed_of_list [⟨33712,11863,8349⟩, ⟨47901,16856,11863⟩]
 
 theorem dvds_1100 : ∀ i : ℕ, i ≤ 1 →
     (⟨25349454,-14377705,6037110⟩ : Tri 2 3 0 10) ∣ ((2:ℤ):Tri 2 3 0 10)^(1-i)*th^i :=
-  mixed_of_list [⟨8163,1035,-770⟩, ⟨7700,2529,1035⟩] (by decide +kernel)
+  mixed_of_list [⟨8163,1035,-770⟩, ⟨7700,2529,1035⟩]
 
 theorem dvds_1220 : ∀ i : ℕ, i ≤ 1 →
     (⟨1,0,0⟩ : Tri 1 0 3 (-22)) ∣ ((1:ℤ):Tri 1 0 3 (-22))^(1-i)*th^i :=
-  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩] (by decide +kernel)
+  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩]
 
 theorem dvds_1300 : ∀ i : ℕ, i ≤ 1 →
     (⟨1487745,-94288,15063⟩ : Tri 3 3 (-78) 130) ∣ ((3:ℤ):Tri 3 3 (-78) 130)^(1-i)*th^i :=
-  mixed_of_list [⟨-24027,-2214,-845⟩, ⟨-62842,-5795,-2214⟩] (by decide +kernel)
+  mixed_of_list [⟨-24027,-2214,-845⟩, ⟨-62842,-5795,-2214⟩]
 
 theorem dvds_1340 : ∀ i : ℕ, i ≤ 1 →
     (⟨1,0,0⟩ : Tri 1 0 15 (-6)) ∣ ((1:ℤ):Tri 1 0 15 (-6))^(1-i)*th^i :=
-  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩] (by decide +kernel)
+  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩]
 
 theorem dvds_2060 : ∀ i : ℕ, i ≤ 1 →
     (⟨1,0,0⟩ : Tri 3 0 5 2) ∣ ((1:ℤ):Tri 3 0 5 2)^(1-i)*th^i :=
-  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩] (by decide +kernel)
+  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩]
 
 theorem dvds_2260 : ∀ i : ℕ, i ≤ 1 →
     (⟨1,0,0⟩ : Tri 1 0 3 (-30)) ∣ ((1:ℤ):Tri 1 0 3 (-30))^(1-i)*th^i :=
-  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩] (by decide +kernel)
+  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩]
 
 theorem dvds_2460 : ∀ i : ℕ, i ≤ 1 →
     (⟨1,0,0⟩ : Tri 1 0 15 22) ∣ ((1:ℤ):Tri 1 0 15 22)^(1-i)*th^i :=
-  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩] (by decide +kernel)
+  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩]
 
 theorem dvds_2540 : ∀ i : ℕ, i ≤ 9 →
     (⟨0,16,0⟩ : Tri 2 0 (-3) (-16)) ∣ ((2:ℤ):Tri 2 0 (-3) (-16))^(9-i)*th^i :=
-  mixed_of_list [⟨0,0,1⟩, ⟨16,0,0⟩, ⟨0,8,0⟩, ⟨24,0,8⟩, ⟨128,12,0⟩, ⟨36,64,12⟩, ⟨384,18,64⟩, ⟨1078,192,18⟩, ⟨864,539,192⟩, ⟨4689,432,539⟩] (by decide +kernel)
+  mixed_of_list [⟨0,0,1⟩, ⟨16,0,0⟩, ⟨0,8,0⟩, ⟨24,0,8⟩, ⟨128,12,0⟩, ⟨36,64,12⟩, ⟨384,18,64⟩, ⟨1078,192,18⟩, ⟨864,539,192⟩, ⟨4689,432,539⟩]
 
 theorem dvds_2541 : ∀ i : ℕ, i ≤ 3 →
     (⟨67396,6521,1778⟩ : Tri 2 3 (-24) (-51)) ∣ ((2:ℤ):Tri 2 3 (-24) (-51))^(3-i)*th^i :=
-  mixed_of_list [⟨77,35,-24⟩, ⟨-384,-14,35⟩, ⟨1449,-171,-14⟩, ⟨-4818,981,-171⟩] (by decide +kernel)
+  mixed_of_list [⟨77,35,-24⟩, ⟨-384,-14,35⟩, ⟨1449,-171,-14⟩, ⟨-4818,981,-171⟩]
 
 theorem dvds_2543 : ∀ i : ℕ, i ≤ 3 →
     (⟨0,2,0⟩ : Tri 2 0 15 (-2)) ∣ ((2:ℤ):Tri 2 0 15 (-2))^(3-i)*th^i :=
-  mixed_of_list [⟨0,0,1⟩, ⟨2,0,0⟩, ⟨0,1,0⟩, ⟨-15,0,1⟩] (by decide +kernel)
+  mixed_of_list [⟨0,0,1⟩, ⟨2,0,0⟩, ⟨0,1,0⟩, ⟨-15,0,1⟩]
 
 theorem dvds_2900 : ∀ i : ℕ, i ≤ 1 →
     (⟨1,0,0⟩ : Tri 1 0 3 (-34)) ∣ ((1:ℤ):Tri 1 0 3 (-34))^(1-i)*th^i :=
-  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩] (by decide +kernel)
+  mixed_of_list [⟨1,0,0⟩, ⟨0,1,0⟩]
 
 theorem dvds_3220 : ∀ i : ℕ, i ≤ 1 →
     (⟨14,3,4⟩ : Tri 6 0 (-1) (-2)) ∣ ((2:ℤ):Tri 6 0 (-1) (-2))^(1-i)*th^i :=
-  mixed_of_list [⟨-2,1,-1⟩, ⟨-3,-1,3⟩] (by decide +kernel)
+  mixed_of_list [⟨-2,1,-1⟩, ⟨-3,-1,3⟩]
 
 theorem dvds_3261 : ∀ i : ℕ, i ≤ 3 →
     (⟨40,5,2⟩ : Tri 2 3 (-60) 102) ∣ ((2:ℤ):Tri 2 3 (-60) 102)^(3-i)*th^i :=
-  mixed_of_list [⟨5,-1,0⟩, ⟨-60,4,-1⟩, ⟨342,-36,4⟩, ⟨-2568,225,-36⟩] (by decide +kernel)
+  mixed_of_list [⟨5,-1,0⟩, ⟨-60,4,-1⟩, ⟨342,-36,4⟩, ⟨-2568,225,-36⟩]
 
 theorem dvds_3263 : ∀ i : ℕ, i ≤ 3 →
     (⟨40,-6,0⟩ : Tri 2 0 (-15) (-24)) ∣ ((2:ℤ):Tri 2 0 (-15) (-24))^(3-i)*th^i :=
-  mixed_of_list [⟨200,30,9⟩, ⟨666,100,30⟩, ⟨2220,333,100⟩, ⟨7395,1110,333⟩] (by decide +kernel)
+  mixed_of_list [⟨200,30,9⟩, ⟨666,100,30⟩, ⟨2220,333,100⟩, ⟨7395,1110,333⟩]
 
 end Pos.Tri
 
@@ -2546,7 +2541,7 @@ private def orbTest (a : ℤ) (q t : ℕ) (E W : Tri A B C D) : Bool :=
        else orbRes q (W^((q-1)/3)*(orbRes q (E^((q-1)/3)))^i.val-1) ≠ 0))
 
 private theorem orb_certify {a : ℤ} {q t : ℕ} {E W : Tri A B C D}
-    (hc : orbTest a q t E W = true) : OrbitData a q t E W := by
+    (hc : orbTest a q t E W = true := by decide +kernel) : OrbitData a q t E W := by
   simp only [orbTest, decide_eq_true_eq] at hc
   obtain ⟨ht, he, hz, hp⟩ := hc
   refine ⟨?_, ?_, hz, ?_, ?_⟩
@@ -2563,71 +2558,71 @@ private theorem orb_certify {a : ℤ} {q t : ℕ} {E W : Tri A B C D}
 
 theorem tc100 : OrbitData 1 233 1
     (⟨112,-11,-21⟩ : Tri 1 0 3 (-6)) ⟨1,0,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc820 : OrbitData 1 137 1
     (⟨-104,7,11⟩ : Tri 1 0 3 (-18)) ⟨1,0,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc1020 : OrbitData 2 23 1
     (⟨110968713,-291578230,101967472⟩ : Tri 2 0 3 (-10)) ⟨-332,-7,50⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc1100 : OrbitData 2 109 1
     (⟨1540433809,295463686,-31700443⟩ : Tri 2 3 0 10) ⟨25349454,-14377705,6037110⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc1220 : OrbitData 1 233 1
     (⟨238,-145,13⟩ : Tri 1 0 3 (-22)) ⟨1,0,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc1300 : OrbitData 3 97 1
     (⟨26497796017,2457012656,945763451⟩ : Tri 3 3 (-78) 130) ⟨1487745,-94288,15063⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc1340 : OrbitData 1 11 1
     (⟨-22091,6490,1288⟩ : Tri 1 0 15 (-6)) ⟨1,0,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc2060 : OrbitData 1 157 1
     (⟨10475,-1394,-2222⟩ : Tri 3 0 5 2) ⟨1,0,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc2260 : OrbitData 1 53 1
     (⟨414354182620,-169927785221,5497044139⟩ : Tri 1 0 3 (-30)) ⟨1,0,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc2460 : OrbitData 1 47 1
     (⟨8815692756,410734147,-494672449⟩ : Tri 1 0 15 22) ⟨1,0,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc2540 : OrbitData 2 163 9
     (⟨9,-2,0⟩ : Tri 2 0 (-3) (-16)) ⟨0,16,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc2541 : OrbitData 2 7 3
     (⟨23851,1810,-2670⟩ : Tri 2 3 (-24) (-51)) ⟨67396,6521,1778⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc2543 : OrbitData 2 19 3
     (⟨2499,-916,-150⟩ : Tri 2 0 15 (-2)) ⟨0,2,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc2900 : OrbitData 1 89 1
     (⟨-439560121314220,207471287190249,-14550801209245⟩ : Tri 1 0 3 (-34)) ⟨1,0,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc3220 : OrbitData 2 167 1
     (⟨-50707,-9537,36706⟩ : Tri 6 0 (-1) (-2)) ⟨14,3,4⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc3261 : OrbitData 2 97 3
     (⟨-359,-42,-15⟩ : Tri 2 3 (-60) 102) ⟨40,5,2⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 theorem tc3263 : OrbitData 2 181 3
     (⟨10939,-3691,1896⟩ : Tri 2 0 (-15) (-24)) ⟨40,-6,0⟩ :=
-  orb_certify (by decide +kernel)
+  orb_certify
 
 end Pos.Tri
 
@@ -2654,16 +2649,16 @@ private theorem notHigher {q t : ℕ} {X V : Tri A B C D}
   rw [← pow_mul,he,pow_mul] at hi
   simpa only [one_pow, sub_sub_sub_cancel_left] using dvd_sub (mod_power hx v) hi
 
-theorem solve (a c d : ℤ) (ha : 0 < a) (hc : A*C=a*c) (hd : A^2*D=a^2*d)
-    (hA : 0 < A) (hΔ : discr A B C D < 0)
+theorem solve (a c d : ℤ)
+    
     (hn : ∀ X : Tri A B C D, X.norm=0 → X=0)
-    (q t : ℕ) (E W : Tri A B C D) (hq : q.Prime) (hq5 : 5 ≤ q)
-    (haq : ¬ (q : ℤ) ∣ a^2)
-    (ht : t=1 ∨ (3 ∣ t ∧ 3 ∣ q-1))
-    (hm : a=1 → W=1)
-    (he : E.norm=1) (hw : W.norm=a^(2*t))
+    (q t : ℕ) (E W : Tri A B C D)
+    
+    
+    
+    
     (hv : ∀ i : ℕ, i ≤ t → W ∣ (a:Tri A B C D)^(t-i)*th^i)
-    (hdata : OrbitData a q t E W) : Thue a B c d := by
+    (hdata : OrbitData a q t E W) (ha : 0 < a := by decide) (hc : A*C=a*c := by decide) (hd : A^2*D=a^2*d := by decide) (hA : 0 < A := by decide) (hΔ : discr A B C D < 0 := by decide) (hq : q.Prime := by decide) (hq5 : 5 ≤ q := by decide) (haq : ¬ (q : ℤ) ∣ a^2 := by decide) (ht : t=1 ∨ (3 ∣ t ∧ 3 ∣ q-1) := by decide) (hm : a=1 → W=1 := by decide) (he : E.norm=1 := by decide) (hw : W.norm=a^(2*t) := by decide) : Thue a B c d := by
   intro R S h
   obtain ⟨hx,Y,hy,hxy⟩ := base a c d ha hc hd R S h t W hw hv
   let X : Tri A B C D := ⟨a*R,-S,0⟩
@@ -2706,121 +2701,104 @@ namespace Pos.Tri
 
 set_option maxRecDepth 8192 in
 theorem solve100 : Thue 1 0 3 (-6) :=
-  solve 1 3 (-6) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_100 233 1 ⟨112,-11,-21⟩ ⟨1,0,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 1 3 (-6)
+    no_zero_100 233 1 ⟨112,-11,-21⟩ ⟨1,0,0⟩
     dvds_100 tc100
 
 set_option maxRecDepth 8192 in
 theorem solve820 : Thue 1 0 3 (-18) :=
-  solve 1 3 (-18) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_820 137 1 ⟨-104,7,11⟩ ⟨1,0,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 1 3 (-18)
+    no_zero_820 137 1 ⟨-104,7,11⟩ ⟨1,0,0⟩
     dvds_820 tc820
 
 set_option maxRecDepth 8192 in
 theorem solve1020 : Thue 2 0 3 (-10) :=
-  solve 2 3 (-10) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_1020 23 1 ⟨110968713,-291578230,101967472⟩ ⟨-332,-7,50⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 2 3 (-10)
+    no_zero_1020 23 1 ⟨110968713,-291578230,101967472⟩ ⟨-332,-7,50⟩
     dvds_1020 tc1020
 
 set_option maxRecDepth 8192 in
 theorem solve1100 : Thue 2 3 0 10 :=
-  solve 2 0 10 (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_1100 109 1 ⟨1540433809,295463686,-31700443⟩ ⟨25349454,-14377705,6037110⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 2 0 10
+    no_zero_1100 109 1 ⟨1540433809,295463686,-31700443⟩ ⟨25349454,-14377705,6037110⟩
     dvds_1100 tc1100
 
 set_option maxRecDepth 8192 in
 theorem solve1220 : Thue 1 0 3 (-22) :=
-  solve 1 3 (-22) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_1220 233 1 ⟨238,-145,13⟩ ⟨1,0,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 1 3 (-22)
+    no_zero_1220 233 1 ⟨238,-145,13⟩ ⟨1,0,0⟩
     dvds_1220 tc1220
 
 set_option maxRecDepth 8192 in
 theorem solve1300 : Thue 3 3 (-78) 130 :=
-  solve 3 (-78) 130 (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_1300 97 1 ⟨26497796017,2457012656,945763451⟩ ⟨1487745,-94288,15063⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 3 (-78) 130
+    no_zero_1300 97 1 ⟨26497796017,2457012656,945763451⟩ ⟨1487745,-94288,15063⟩
     dvds_1300 tc1300
 
 set_option maxRecDepth 8192 in
 theorem solve1340 : Thue 1 0 15 (-6) :=
-  solve 1 15 (-6) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_1340 11 1 ⟨-22091,6490,1288⟩ ⟨1,0,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 1 15 (-6)
+    no_zero_1340 11 1 ⟨-22091,6490,1288⟩ ⟨1,0,0⟩
     dvds_1340 tc1340
 
 set_option maxRecDepth 8192 in
 theorem solve2060 : Thue 1 0 15 18 :=
-  solve 1 15 18 (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_2060 157 1 ⟨10475,-1394,-2222⟩ ⟨1,0,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 1 15 18
+    no_zero_2060 157 1 ⟨10475,-1394,-2222⟩ ⟨1,0,0⟩
     dvds_2060 tc2060
 
 set_option maxRecDepth 8192 in
 theorem solve2260 : Thue 1 0 3 (-30) :=
-  solve 1 3 (-30) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_2260 53 1 ⟨414354182620,-169927785221,5497044139⟩ ⟨1,0,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 1 3 (-30)
+    no_zero_2260 53 1 ⟨414354182620,-169927785221,5497044139⟩ ⟨1,0,0⟩
     dvds_2260 tc2260
 
 set_option maxRecDepth 8192 in
 theorem solve2460 : Thue 1 0 15 22 :=
-  solve 1 15 22 (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_2460 47 1 ⟨8815692756,410734147,-494672449⟩ ⟨1,0,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 1 15 22
+    no_zero_2460 47 1 ⟨8815692756,410734147,-494672449⟩ ⟨1,0,0⟩
     dvds_2460 tc2460
 
 set_option maxRecDepth 8192 in
 theorem solve2540 : Thue 2 0 (-3) (-16) :=
-  solve 2 (-3) (-16) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_2540 163 9 ⟨9,-2,0⟩ ⟨0,16,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 2 (-3) (-16)
+    no_zero_2540 163 9 ⟨9,-2,0⟩ ⟨0,16,0⟩
     dvds_2540 tc2540
 
 set_option maxRecDepth 8192 in
 theorem solve2541 : Thue 2 3 (-24) (-51) :=
-  solve 2 (-24) (-51) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_2541 7 3 ⟨23851,1810,-2670⟩ ⟨67396,6521,1778⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 2 (-24) (-51)
+    no_zero_2541 7 3 ⟨23851,1810,-2670⟩ ⟨67396,6521,1778⟩
     dvds_2541 tc2541
 
 set_option maxRecDepth 8192 in
 theorem solve2543 : Thue 2 0 15 (-2) :=
-  solve 2 15 (-2) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_2543 19 3 ⟨2499,-916,-150⟩ ⟨0,2,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 2 15 (-2)
+    no_zero_2543 19 3 ⟨2499,-916,-150⟩ ⟨0,2,0⟩
     dvds_2543 tc2543
 
 set_option maxRecDepth 8192 in
 theorem solve2900 : Thue 1 0 3 (-34) :=
-  solve 1 3 (-34) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_2900 89 1 ⟨-439560121314220,207471287190249,-14550801209245⟩ ⟨1,0,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 1 3 (-34)
+    no_zero_2900 89 1 ⟨-439560121314220,207471287190249,-14550801209245⟩ ⟨1,0,0⟩
     dvds_2900 tc2900
 
 set_option maxRecDepth 8192 in
 theorem solve3220 : Thue 2 0 (-3) (-18) :=
-  solve 2 (-3) (-18) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_3220 167 1 ⟨-50707,-9537,36706⟩ ⟨14,3,4⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 2 (-3) (-18)
+    no_zero_3220 167 1 ⟨-50707,-9537,36706⟩ ⟨14,3,4⟩
     dvds_3220 tc3220
 
 set_option maxRecDepth 8192 in
 theorem solve3261 : Thue 2 3 (-60) 102 :=
-  solve 2 (-60) 102 (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_3261 97 3 ⟨-359,-42,-15⟩ ⟨40,5,2⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 2 (-60) 102
+    no_zero_3261 97 3 ⟨-359,-42,-15⟩ ⟨40,5,2⟩
     dvds_3261 tc3261
 
 set_option maxRecDepth 8192 in
 theorem solve3263 : Thue 2 0 (-15) (-24) :=
-  solve 2 (-15) (-24) (by decide) (by decide) (by decide)
-    (by decide) (by decide) no_zero_3263 181 3 ⟨10939,-3691,1896⟩ ⟨40,-6,0⟩
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  solve 2 (-15) (-24)
+    no_zero_3263 181 3 ⟨10939,-3691,1896⟩ ⟨40,-6,0⟩
     dvds_3263 tc3263
 
 end Pos.Tri

@@ -118,13 +118,11 @@ lemma card_Inv (t : Finset α) : (Inv t).card = D t.card := by
       obtain ⟨hwv, hwt⟩ := mem_erase.mp hw
       rw [card_eq_sum_ones, sum_fiber hv hwt (Ne.symm hwv), ← card_eq_sum_ones]
       apply ih
-      · have := card_pos.mpr ⟨v, hv⟩
-        omega
-      · rw [card_erase_of_mem (mem_erase.mpr ⟨hwv, hwt⟩), card_erase_of_mem hv]
-        omega
+      · grind
+      · grind
     rw [sum_congr rfl hfib, sum_const, card_erase_of_mem hv, smul_eq_mul]
     rcases m with _ | _ | m
-    · exact absurd h (card_pos.mpr ⟨v, hv⟩).ne'
+    · grind
     · simp [h, D]
     · simp [h, D]
 
@@ -144,11 +142,7 @@ lemma wt_split {t s : Finset α} (hst : s ⊆ t) {v : α} (hv : v ∈ s) {f : Eq
       else 0 := by
   have hff : ∀ x, f (f x) = x := fun x => ((mem_Inv.mp hf) x).1
   have hwv : f v ≠ v := (Inv_mem hf (hst hv)).2
-  have key : ∀ x, x ≠ v → x ≠ f v → f x ≠ v ∧ f x ≠ f v := by
-    intro x h1 h2
-    refine ⟨fun h => h2 ?_, fun h => h1 ?_⟩
-    · rw [← h, hff]
-    · rw [← hff x, h, hff]
+  have key : ∀ x, x ≠ v → x ≠ f v → f x ≠ v ∧ f x ≠ f v := by grind
   unfold wt
   rw [← mul_prod_erase s _ hv]
   split_ifs with hr
@@ -187,8 +181,7 @@ lemma wt_split {t s : Finset α} (hst : s ⊆ t) {v : α} (hv : v ∈ s) {f : Eq
         have hn : ¬ G.Adj v (f v) := fun h => hr ⟨(mem_erase.mp hx).2, h⟩
         have hn' : ¬ G.Adj (f v) v := fun h => hn h.symm
         simp [hff, hn']
-      · have h1 := (key x (mem_erase.mp hx).1 hxw).1
-        simp [h1]
+      · grind
     rw [e1, add_zero]
 
 lemma W_rec {t s : Finset α} (hst : s ⊆ t) {v : α} (hv : v ∈ s) :
@@ -205,13 +198,7 @@ lemma W_rec {t s : Finset α} (hst : s ⊆ t) {v : α} (hv : v ∈ s) :
     have hwv : v ≠ w := G.ne_of_adj hw.2
     rw [filter_filter]
     have hfl : (Inv t).filter (fun f => (f v ∈ s ∧ G.Adj v (f v)) ∧ f v = w) =
-        (Inv t).filter (fun f => f v = w) := by
-      apply filter_congr
-      intro f _
-      constructor
-      · exact fun h => h.2
-      · intro h
-        exact ⟨h ▸ hw, h⟩
+        (Inv t).filter (fun f => f v = w) := by grind
     rw [hfl, sum_congr rfl (fun f hf => by rw [(mem_filter.mp hf).2]),
       sum_fiber (hst hv) (hst hw.1) hwv]
     apply sum_congr rfl
@@ -219,18 +206,14 @@ lemma W_rec {t s : Finset α} (hst : s ⊆ t) {v : α} (hv : v ∈ s) :
     unfold wt
     apply prod_congr rfl
     intro x hx
-    have hxt : x ∈ (t.erase v).erase w := by
-      simp only [mem_erase] at hx ⊢
-      exact ⟨hx.1, hx.2.1, hst hx.2.2⟩
+    have hxt : x ∈ (t.erase v).erase w := by grind
     have hgx := (Inv_mem hg hxt).1
     simp only [mem_erase] at hgx
     have : (Equiv.swap v w * g) x = g x := by
       simp only [Equiv.Perm.coe_mul, Function.comp_apply]
       exact Equiv.swap_apply_of_ne_of_ne hgx.2.1 hgx.1
     rw [this]
-  · intro f hf
-    rw [mem_filter] at hf ⊢
-    exact hf.2
+  · grind
 
 lemma W_empty (t : Finset α) : W G t ∅ = C ((D t.card : ℕ) : ℤ) := by
   simp [W, wt, ← card_Inv t]
@@ -246,31 +229,16 @@ lemma W_rec' {t s : Finset α} (hst : s ⊆ t) {v : α} (hv : v ∈ s) (N : Fins
     (hN : ∀ w, w ∈ N ↔ w ∈ s ∧ G.Adj v w) :
     W G t s = X * W G t (s.erase v) + (1 - X ^ 2) *
       ∑ w ∈ N, W G ((t.erase v).erase w) ((s.erase v).erase w) := by
-  have : s.filter (G.Adj v) = N := by
-    ext w
-    simp [hN]
+  have : s.filter (G.Adj v) = N := by grind
   rw [W_rec G hst hv, this]
 
 lemma sub1 {t s : Finset α} {j : ℕ} (hst : s ⊆ t) (hcard : t.card = s.card + j) {v : α}
-    (hv : v ∈ s) : s.erase v ⊆ t ∧ t.card = (s.erase v).card + (j + 1) := by
-  refine ⟨(erase_subset v s).trans hst, ?_⟩
-  rw [card_erase_of_mem hv, hcard]
-  have := card_pos.mpr ⟨v, hv⟩
-  omega
+    (hv : v ∈ s) : s.erase v ⊆ t ∧ t.card = (s.erase v).card + (j + 1) := by grind
 
 lemma sub2 {t s : Finset α} {j : ℕ} (hst : s ⊆ t) (hcard : t.card = s.card + j) {v w : α}
     (hv : v ∈ s) (hw : w ∈ s) (hvw : v ≠ w) :
     (s.erase v).erase w ⊆ (t.erase v).erase w ∧
-      ((t.erase v).erase w).card = ((s.erase v).erase w).card + j := by
-  refine ⟨erase_subset_erase w (erase_subset_erase v hst), ?_⟩
-  have hw' : w ∈ s.erase v := mem_erase.mpr ⟨hvw.symm, hw⟩
-  rw [card_erase_of_mem hw', card_erase_of_mem hv,
-    card_erase_of_mem ((erase_subset_erase v hst) hw'), card_erase_of_mem (hst hv), hcard]
-  have : 2 ≤ s.card := by
-    have := card_le_card (show ({v, w} : Finset α) ⊆ s by
-      intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption)
-    rwa [card_pair hvw] at this
-  omega
+      ((t.erase v).erase w).card = ((s.erase v).erase w).card + j := by grind
 
 lemma case0 {t s : Finset α} {j : ℕ} (hst : s ⊆ t) (hcard : t.card = s.card + j) {v : α}
     (hv : v ∈ s) (hN : ∀ w, w ∈ s → ¬ G.Adj v w) {A : ℕ → ℤ}
@@ -349,18 +317,6 @@ def V : ℕ → St
 abbrev L (n : ℕ) : SimpleGraph (Fin 2 × Fin n) :=
   SimpleGraph.pathGraph 2 □ SimpleGraph.pathGraph n
 
-lemma adj2 (r x : Fin 2) : (SimpleGraph.pathGraph 2).Adj r x ↔ x ≠ r := by
-  fin_cases r <;> fin_cases x <;> simp [SimpleGraph.pathGraph_adj]
-
-lemma fin2_ne (r x : Fin 2) : x = r + 1 ↔ x ≠ r := by
-  fin_cases r <;> fin_cases x <;> decide
-
-lemma ladj {n : ℕ} (x y : Fin 2 × Fin n) : (L n).Adj x y ↔
-    (y.1 ≠ x.1 ∧ x.2 = y.2) ∨
-      ((x.2.val + 1 = y.2.val ∨ y.2.val + 1 = x.2.val) ∧ x.1 = y.1) := by
-  show (SimpleGraph.pathGraph 2 □ SimpleGraph.pathGraph n).Adj x y ↔ _
-  rw [SimpleGraph.boxProd_adj, adj2, SimpleGraph.pathGraph_adj]
-
 section ladder
 
 variable (n : ℕ) [DecidableRel (L n).Adj]
@@ -379,9 +335,7 @@ def C2 (a : ℕ) : Prop := a + 2 ≤ n → ∀ (r : Fin 2) (s t : Finset (Fin 2 
 
 lemma c0_zero : C0 n 0 := by
   intro _ s t j e hs hst hcard
-  have : s = ∅ := by
-    ext x
-    simp [hs]
+  have : s = ∅ := by grind
   subst this
   rw [W_empty, coeff_C]
   simp [V, v0, hcard]
@@ -505,11 +459,9 @@ lemma a_eq (n : ℕ) : (OMA.S_oeis_a318268.a n : ℤ) = V n 0 0 6 := by
   apply filter_congr
   intro f _
   simp only [mem_univ, not_true_eq_false, iff_false, ne_eq]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨fun x => ⟨(h1 x).2, (h1 x).1⟩, h2.symm⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨fun x => ⟨(h1 x).2, (h1 x).1⟩, h2.symm⟩
+  constructor <;> (
+    rintro ⟨h1, h2⟩
+    exact ⟨fun x => ⟨(h1 x).2, (h1 x).1⟩, h2.symm⟩)
 
 /-! ## The values of the transfer for small `a` -/
 

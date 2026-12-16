@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H2_R1_H4_R1_H2_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-! Verify the least-prime classification after cancelling 47 in the four-unit reduction of PR 91924. -/
 /-!
@@ -9,10 +13,7 @@ The remaining forest bounds come from `RapidFourRemaining.lean` through
 `coverage_bound`. Their state records whether 37 is present and the unused
 factors of three. Both choices of side are covered.
 
-The nine-prime normalization follows PR #41536 and @studer's six-prime balance
 in PR #35627. The finite candidate and Mersenne arguments build on MatriX-'s
-PR #42675 and @studer's prime-path inequalities. The upstream prime-source
-lemmas are due to @adammcarter and @Dugongue. @npnelson and @huurou supplied
 earlier numerical evidence for the exponent-eleven support restrictions.
 The structural reduction identifying 19 and the two branches is PR #43647.
 
@@ -180,7 +181,6 @@ theorem fermatReject_sound {fuel p a : Nat} (h : fermatReject fuel p a = true) :
     rw [modPow_correct _ _ _ _ hp.pos hfuel,hf,Nat.mod_eq_of_lt hp.one_lt]
   simp [hmod] at hbad
 def trialBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53]
-def fermatBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37]
 def trialReject (p : Nat) : Bool := trialBases.any (divisorReject p)
 
 theorem trialReject_sound {p : Nat} (h : trialReject p = true) : ¬ p.Prime := by
@@ -199,7 +199,6 @@ structure Frac where
 def Frac.mul (a b : Frac) : Frac := ⟨a.n*b.n, a.d*b.d⟩
 def Frac.pow (a : Frac) (k : Nat) : Frac := ⟨a.n^k,a.d^k⟩
 def Frac.val (a : Frac) : ℚ := (a.n : ℚ)/a.d
-def aWeight (p : Nat) : Frac := ⟨p+1,p⟩
 def bWeight (p : Nat) : Frac := ⟨p+1,p-1⟩
 
 def mExponents : List Nat := [2, 3, 5, 7, 13, 17, 19, 31, 61]
@@ -369,30 +368,6 @@ theorem present_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
   · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h] at cost
     simpa only [show (37+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] using cost
 
-theorem absent_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
-    (cost : ∑ p ∈ T, (p+1).factorization 3 = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p ∈ S, (p+1)) = 2^(a+1)*282007899*(∏ p ∈ S, p) ∧
-    ∑ p ∈ S, (p+1).factorization 3 = 4 := by
-  classical
-  dsimp only
-  have still31 : 31 ∈ T.erase 23 := mem_erase.mpr ⟨by decide,h31⟩
-  unfold balance at bal
-  rw [← mul_prod_erase T (fun p : ℕ => p+1) h23, ← mul_prod_erase T (fun p : ℕ => p) h23,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p+1) still31,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p) still31] at bal
-  constructor
-  · apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3)
-    calc
-      3*((2^a+1)*2^29*(∏ p ∈ (T.erase 23).erase 31, (p+1))) =
-          (2^a+1)*2^21*((23+1)*((31+1)*(∏ p ∈ (T.erase 23).erase 31, (p+1)))) := by ring
-      _ = 2^(a+1)*(3^5*257*19)*(23*(31*(∏ p ∈ (T.erase 23).erase 31, p))) := bal
-      _ = 3*(2^(a+1)*282007899*(∏ p ∈ (T.erase 23).erase 31, p)) := by ring
-  · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h23,
-      ← add_sum_erase (T.erase 23) (fun p : ℕ => (p+1).factorization 3) still31] at cost
-    simp only [show (23+1 : ℕ).factorization 3 = 1 by decide +kernel,
-      show (31+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] at cost
-    omega
 end OMA.ElevenPartitionStart
 
 namespace OMA.ElevenPartitionBridge
@@ -419,9 +394,6 @@ def value (p : Pattern) := p.ones + 2*p.twos + 3*p.threes + 4*p.fours + 5*p.five
 def presentPatterns : List Pattern :=
   [⟨0,0,0,0,1⟩, ⟨1,0,0,1,0⟩, ⟨0,1,1,0,0⟩, ⟨2,0,1,0,0⟩,
    ⟨1,2,0,0,0⟩, ⟨3,1,0,0,0⟩, ⟨5,0,0,0,0⟩]
-
-def absentPatterns : List Pattern :=
-  [⟨0,0,0,1,0⟩, ⟨1,0,1,0,0⟩, ⟨0,2,0,0,0⟩, ⟨2,1,0,0,0⟩, ⟨4,0,0,0,0⟩]
 
 theorem count_insert {p : ℕ} {S : Finset ℕ} (hp : p ∉ S) (j : ℕ) :
     count (insert p S) j = count S j + if cost p = j then 1 else 0 := by
@@ -460,20 +432,6 @@ private theorem five {p : Pattern} (hv : value p = 5) : p ∈ presentPatterns :=
   · right; right; right; right; right; left; omega
   · right; right; right; right; right; right; omega
 
-private theorem four {p : Pattern} (hv : value p = 4) : p ∈ absentPatterns := by
-  rcases p with ⟨u,v,w,x,y⟩
-  change u+2*v+3*w+4*x+5*y = 4 at hv
-  simp only [absentPatterns,List.mem_cons,List.not_mem_nil,or_false,Pattern.mk.injEq]
-  by_cases hx : 0 < x
-  · left; omega
-  by_cases hw : 0 < w
-  · right; left; omega
-  by_cases hv2 : v = 2
-  · right; right; left; omega
-  by_cases hv1 : v = 1
-  · right; right; right; left; omega
-  · right; right; right; right; omega
-
 theorem bounded_cost {S : Finset ℕ} (h : ∑ p∈S,cost p ≤ 5) :
     ∀ p ∈ S, cost p ≤ 5 := by
   intro p hp
@@ -487,15 +445,6 @@ theorem present {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a
     partition S ∈ presentPatterns := by
   obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h
   exact ⟨eq,five ((partition_value _ (bounded_cost sum.le)).trans sum)⟩
-
-/-- Every actual normalized solution in the 37-absent case starts in one of the five jobs. -/
-theorem absent {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a T)
-    (budget : ∑ p ∈ T,cost p = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p∈S,(p+1)) = 2^(a+1)*282007899*(∏ p∈S,p) ∧
-    partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  exact ⟨eq,four ((partition_value _ (bounded_cost (sum.le.trans (by decide)))).trans sum)⟩
 
 /-- An actual positive cost is always admitted by its partition slot. -/
 theorem count_pos {S : Finset ℕ} {p : ℕ} (hp : p∈S) : 0 < count S (cost p) := by
@@ -524,7 +473,6 @@ theorem erase_balance {S : Finset ℕ} {p a z k D d : ℕ} (hp : p∈S)
     _ = 2^(a+1)*D*(p*(∏ q∈S.erase p,q)) := bal
     _ = 2^(a+1)*((D/d)*d)*(p*(∏ q∈S.erase p,q)) := by rw [D_eq]
     _ = d*(2^(a+1)*((D/d)*p)*(∏ q∈S.erase p,q)) := by ring
-
 
 end OMA.ElevenPartitionBridge
 
@@ -590,23 +538,6 @@ theorem candidate_shape {p : ℕ}
     _ = ∏ c∈insert 2 (insert 3 (used p)),f c := same
     _ = _ := by rw [prod_insert first,prod_insert second,unweighted]; simp [f,cost,mul_assoc]
 
-/-- Erasing a chosen supplier removes each simple factor it consumed from
-the open set. Unique supply prevents any remaining successor from using it. -/
-theorem remaining_children {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
-    (children : ∀ q∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∈O∪S)
-    (unique : ∀ q∈S, ∀ r∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∣r+1 → q=r) :
-    ∀ q∈S.erase p, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 →
-      c∈insert p (O \ used p) ∪ S.erase p := by
-  intro q hq c prime c2 c3 dv
-  obtain ⟨ne,hs⟩ := mem_erase.mp hq
-  rcases mem_union.mp (children q hs c prime c2 c3 dv) with old|future
-  · refine mem_union_left _ (mem_insert_of_mem (mem_sdiff.mpr ⟨old,?_⟩))
-    intro hu
-    exact ne (unique q hs p hp c prime c2 c3 dv (used_iff.mp hu).2.2.2)
-  · by_cases e : c=p
-    · exact mem_union_left _ (mem_insert.mpr (Or.inl e))
-    · exact mem_union_right _ (mem_erase.mpr ⟨e,future⟩)
-
 end OMA.ElevenPartitionBridge
 
 namespace OMA.ElevenPartitionBridge
@@ -659,8 +590,6 @@ theorem recipient_count (S : Finset ℕ) (small : ∀ p∈S,cost p ≤ 5) :
       rcases cases with h|h|h|h|h|h <;> simp [h] at * <;> omega
     · have zero : cost p=0 := by have hn := mt hd.mpr v; omega
       simp [v,zero,ih']
-
-theorem listed_once : presentPatterns.Nodup ∧ absentPatterns.Nodup := by decide
 
 end OMA.ElevenPartitionBridge
 
@@ -789,83 +718,6 @@ end OMA.ElevenPartitionBridge
 namespace OMA.ElevenPartitionBridge
 open Finset
 
-abbrev InitialPrime (T : Finset ℕ) :=
-  ∀ p∈T,p.Prime ∧ p≠2 ∧ p∉({3,5,7,11,17,19,43,67,83,257,331,661}:Finset ℕ)
-
-private theorem initial_prime {T : Finset ℕ} (h : InitialPrime T) {p : ℕ} (hp : p∈T) :
-    p.Prime ∧ 5 ≤ p := by
-  obtain ⟨pr,n2,excluded⟩ := h p hp
-  have n3 : p≠3 := fun he => excluded (by rw [he]; decide)
-  have n4 : p≠4 := fun he => (by have hh : (4:ℕ).Prime := he ▸ pr; norm_num at hh)
-  exact ⟨pr,by have := pr.two_le; omega⟩
-
-theorem present_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h37 : 37∈T) :
-    State a 22 5 {37} (T.erase 37) ∧ partition (T.erase 37) ∈ presentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h37
-  refine ⟨⟨?_,fun p hp => initial_prime h (mem_of_mem_erase hp),?_,
-    fun p hp => no257 p (mem_of_mem_erase hp),sum,?_⟩,(present bal budget h37).2⟩
-  · intro p hp
-    have := mem_singleton.mp hp
-    subst p; decide
-  · simp
-  · simpa only [show denominator 5 {37}=2310687 by decide] using eq
-
-theorem absent_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h23 : 23∈T) (h31 : 31∈T) :
-    let S := (T.erase 23).erase 31
-    State a 29 4 {19,23,31} S ∧ partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  let S := (T.erase 23).erase 31
-  have inc : S⊆T := fun _ hp => mem_of_mem_erase (mem_of_mem_erase hp)
-  refine ⟨⟨?_,fun _ hp => initial_prime h (inc hp),?_,fun p hp => no257 p (inc hp),sum,?_⟩,
-    (absent bal budget h23 h31).2⟩
-  · intro p hp
-    simp only [mem_insert,mem_singleton] at hp
-    rcases hp with rfl|rfl|rfl <;> decide
-  · apply Finset.disjoint_left.mpr
-    intro p ho hf
-    simp only [mem_insert,mem_singleton] at ho
-    rcases ho with rfl|rfl|rfl
-    · exact (h 19 (inc hf)).2.2 (by decide)
-    · exact (mem_erase.mp (mem_of_mem_erase hf)).1 rfl
-    · exact (mem_erase.mp hf).1 rfl
-  · simpa only [show denominator 4 {19,23,31}=282007899 by decide] using eq
-
-/-- An empty actual remainder necessarily triggers the recorded exact-terminal
-condition. The census requires the count of such terminal hits to be zero. -/
-theorem terminal {a z b : ℕ} {O : Finset ℕ} (ha : 0<a) (state : State a z b O ∅) :
-    b=0 ∧ z=a+1 ∧ denominator b O=2^a+1 ∧ 2*denominator b O-2^z=2 := by
-  have bzero : b=0 := by simpa using state.total.symm
-  have nodvd : ¬2 ∣ denominator b O := by
-    intro h
-    rcases Nat.prime_two.dvd_mul.mp h with v|v
-    · rcases Nat.prime_two.dvd_mul.mp v with w|w
-      · exact (by decide : ¬2∣257) w
-      · exact (by decide : ¬2∣3) (Nat.prime_two.dvd_of_dvd_pow w)
-    · obtain ⟨p,hp,dv⟩ := (Prime.dvd_finsetProd_iff Nat.prime_two.prime _).mp v
-      have eq := (Nat.prime_dvd_prime_iff_eq Nat.prime_two (state.old p hp).1).mp dv
-      have := (state.old p hp).2
-      omega
-  have E : (2^a+1)*2^z=2^(a+1)*denominator b O := by simpa using state.balance
-  have nodvd1 : ¬2∣2^a+1 := by
-    have even : 2∣(2:ℕ)^a := dvd_pow_self _ (by omega)
-    omega
-  have hd : denominator b O≠0 := fun he => nodvd (by simp [he])
-  have val := congrArg (fun n : ℕ => n.factorization 2) E
-  simp [Nat.factorization_mul (show 2^a+1≠0 by omega) (show (2:ℕ)^z≠0 by positivity),
-    Nat.factorization_mul (show (2:ℕ)^(a+1)≠0 by positivity) hd,
-    Nat.factorization_eq_zero_of_not_dvd nodvd1,Nat.factorization_eq_zero_of_not_dvd nodvd,
-    Nat.factorization_pow,Nat.prime_two.factorization] at val
-  have zeq : z=a+1 := val
-  rw [zeq,mul_comm (2^a+1)] at E
-  have deq : denominator b O = 2^a+1 := (Nat.eq_of_mul_eq_mul_left (by positivity) E).symm
-  refine ⟨bzero,zeq,deq,?_⟩
-  rw [zeq,deq,pow_succ]
-  omega
-
 end OMA.ElevenPartitionBridge
 
 namespace ElevenCensusState
@@ -912,7 +764,6 @@ theorem from_integer_balance (H V N D : ℕ) (T : Finset ℕ) (le : H≤V) (hd :
 end ElevenCensusState
 
 /- Candidate-specific path inequality for the exponent-eleven census. The underlying
-finite path argument is adapted from MatriX- (PR #42675), using @studer's path_bound.
 The open set need not be a prefix of the complete ordered support. -/
 namespace ElevenForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
@@ -1162,7 +1013,6 @@ theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
       · have hr : R = ∅ := Finset.not_nonempty_iff_eq_empty.mp hnon
         rw [hr, Finset.prod_empty]
         exact rootCap_one hf _ _ fun p hp => (he p hp).1
-
 
 end ElevenForest
 
@@ -1570,30 +1420,6 @@ end OMA.ElevenPartitionBridge
 namespace OMA.ElevenPartitionBridge
 open Finset
 
-def fixedPresent : Finset ℕ := {5,7,11,17,19,37,43,67,83,257,331,661}
-def fixedAbsent : Finset ℕ := insert 23 (insert 31 fixedPresent)
-
-theorem present_exclusions {T : Finset ℕ} (h : InitialPrime T) :
-    Disjoint fixedPresent (T.erase 37) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have hx := (h p (mem_of_mem_erase hs)).2.2
-  have n37 := (mem_erase.mp hs).1
-  simp only [fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
-theorem absent_exclusions {T : Finset ℕ} (h : InitialPrime T) (no37 : 37∉T) :
-    Disjoint fixedAbsent ((T.erase 23).erase 31) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have ht := mem_of_mem_erase (mem_of_mem_erase hs)
-  have hx := (h p ht).2.2
-  have n31 := (mem_erase.mp hs).1
-  have n23 := (mem_erase.mp (mem_of_mem_erase hs)).1
-  have n37 : p≠37 := fun e => no37 (e ▸ ht)
-  simp only [fixedAbsent,fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
 /-- Every genuine state with positive gap has a genuine next choice. It passes the
 interval, fixed-prime, exact partition, factorization, and exact-division tests.
 The final conjunct preserves the lower endpoint for the recursive call. -/
@@ -1702,78 +1528,10 @@ structure Catalog (O S : Finset ℕ) (es : List Entry) (C : ℕ) : Prop where
   bounds : ∀ e∈es, 2≤e.p ∧ e.p≤C
   cover : ∀ p∈S, p≤C → used p ⊆ O → entry p ∈ es
 
-def supplier (es : List Entry) (r m C : ℕ) :=
-  let default := max (2*r-1) (C+1)
-  let found := ((es.find? (fun e => decide (r∈e.spent))).map Entry.p).getD default
-  min (2*r*m-1) (min default found)
-
 def smoothList (es : List Entry) (j : ℕ) :=
   (es.filter fun e => decide (e.spent=∅ ∧ e.j=j)).map Entry.p
 
 def smoothFloor (C j : ℕ) := max (C+1) (2*3^j-1)
-
-def remainingWeight (es : List Entry) (O : Finset ℕ) (n : ℕ → ℕ) (m C : ℕ) : ℚ :=
-  (∏r∈O, BW (supplier es r m C)) *
-    ((∏j∈Icc 1 5, rootCap (smoothFloor C j) (n j) (smoothList es j)) *
-      (Core243Large.mtDynamic (m-1)).val)
-
-private theorem first_match {es : List Entry} {pred : Entry → Bool} (ord : ordered es)
-    {e : Entry} (mem : e∈es) (yes : pred e = true) :
-    ∃ f, es.find? pred = some f ∧ f.p≤e.p := by
-  induction es with
-  | nil => simp at mem
-  | cons a es ih =>
-    obtain ⟨head,tail⟩ := List.pairwise_cons.mp ord
-    by_cases hit : pred a = true
-    · refine ⟨a,by simp [List.find?,hit],?_⟩
-      rcases List.mem_cons.mp mem with rfl|h
-      · exact le_rfl
-      · exact head _ h
-    · have af : pred a = false := Bool.eq_false_iff.mpr hit
-      have m : e∈es := (List.mem_cons.mp mem).resolve_left (fun he => hit (he ▸ yes))
-      obtain ⟨f,hf,bound⟩ := ih tail m
-      exact ⟨f,by simpa [List.find?,af] using hf,bound⟩
-
-theorem supplier_two {O S : Finset ℕ} {es : List Entry} {C r m : ℕ}
-    (cat : Catalog O S es C) (hr : 5 ≤ r) (hm : 2 ≤ m) : 2 ≤ supplier es r m C := by
-  have mul : 2*r*2≤2*r*m := Nat.mul_le_mul_left _ hm
-  have d : 2 ≤ max (2*r-1) (C+1) := (show 2≤2*r-1 by omega).trans (le_max_left _ _)
-  unfold supplier
-  apply le_min (by omega)
-  apply le_min d
-  cases he : es.find? (fun e => decide (r∈e.spent)) with
-  | none => exact d
-  | some e => exact (cat.bounds _ (List.mem_of_find?_eq_some he)).1
-
-private theorem supplier_le {a z b : ℕ} {O S : Finset ℕ} {es : List Entry} {C m : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (low : ∀ q∈S,m≤q)
-    {r p : ℕ} (hr : r∈O) (hp : p∈S) (dv : r∣p+1) : supplier es r m C ≤ p := by
-  obtain ⟨rpr,r5⟩ := st.old _ hr
-  obtain ⟨ppr,p5⟩ := st.future _ hp
-  have step := two_mul_le rpr (by omega) ppr (by omega) dv
-  unfold supplier
-  by_cases hi : p≤C
-  · by_cases old : used p⊆O
-    · have yes : (decide (r∈(entry p).spent)) = true :=
-        decide_eq_true (used_iff.mpr ⟨rpr,by omega,by omega,dv⟩)
-      obtain ⟨f,hf,le⟩ := first_match (pred:=fun e => decide (r∈e.spent)) cat.order
-        (cat.cover _ hp hi old) yes
-      rw [hf]
-      exact (min_le_right _ _).trans ((min_le_right _ _).trans le)
-    · obtain ⟨c,hc,hn⟩ := Finset.not_subset.mp old
-      obtain ⟨pr,c2,c3,dc⟩ := used_iff.mp hc
-      have cS := (mem_union.mp ((graph st).1 _ hp _ pr c2 c3 dc)).resolve_left hn
-      have rc : r≠c := fun e => hn (e ▸ hr)
-      have tr := (Nat.coprime_primes Nat.prime_two rpr).mpr (by omega)
-      have tc := (Nat.coprime_primes Nat.prime_two pr).mpr (by omega)
-      have rc' := (Nat.coprime_primes rpr pr).mpr rc
-      have odd := Nat.odd_iff.mp (ppr.odd_of_ne_two (by omega))
-      have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-      have both : 2*r*c ∣ p+1 := (Nat.coprime_mul_iff_left.mpr ⟨tc,rc'⟩).mul_dvd_of_dvd_of_dvd
-        (tr.mul_dvd_of_dvd_of_dvd even dv) dc
-      have size := (Nat.mul_le_mul_left (2*r) (low _ cS)).trans (Nat.le_of_dvd (by omega) both)
-      exact (min_le_left _ _).trans (by omega)
-  · exact (min_le_right _ _).trans ((min_le_left _ _).trans (max_le (by omega) (by omega)))
 
 private theorem smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
   apply Finset.eq_empty_iff_forall_notMem.mpr
@@ -1783,53 +1541,6 @@ private theorem smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
   rcases pr.dvd_mul.mp dv with d|d
   · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
   · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
-
-private theorem smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
-    (small : ∀p∈S,cost p≤5) (sub : R⊆S)
-    (smooth : ∀p∈R, 3∣p+1 ∧ ∃ k j : ℕ, p+1=2^k*3^j) :
-    (∏p∈R,BW p) ≤ ∏j∈Icc 1 5, rootCap (smoothFloor C j) (count S j) (smoothList es j) := by
-  classical
-  have maps (p : ℕ) (hp : p∈R) : cost p∈Icc 1 5 :=
-    mem_Icc.mpr ⟨Nat.prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
-  rw [← Finset.prod_fiberwise_of_maps_to maps BW]
-  apply Finset.prod_le_prod
-  · intro j hj
-    apply Finset.prod_nonneg
-    intro p hp
-    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.mp hp).1)
-    unfold BW
-    apply div_nonneg (by positivity)
-    exact sub_nonneg.mpr (by exact_mod_cast (show 1≤p by omega))
-  · intro j hj
-    apply rootCap_sound (floor:=smoothFloor C j) ((by omega : 2≤C+1).trans (le_max_left _ _))
-    · intro p hp
-      obtain ⟨e,he,rfl⟩ := List.mem_map.mp hp
-      have hh := cat.bounds _ (List.mem_filter.mp he).1
-      exact ⟨hh.1,hh.2.trans ((Nat.le_succ C).trans (le_max_left _ _))⟩
-    · exact List.pairwise_map.mpr (cat.order.filter _)
-    · apply Finset.card_le_card
-      intro p hp
-      obtain ⟨hr,eq⟩ := mem_filter.mp hp
-      exact mem_filter.mpr ⟨sub hr,eq⟩
-    · intro p hp
-      obtain ⟨hr,hj'⟩ := mem_filter.mp hp
-      obtain ⟨_,k,t,shape⟩ := smooth _ hr
-      have empty := smooth_empty shape
-      by_cases hi : p≤C
-      · left
-        apply List.mem_map.mpr
-        refine ⟨entry p,List.mem_filter.mpr ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
-        simp [entry,empty,hj']
-      · right
-        have odd := Nat.odd_iff.mp ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
-        have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-        have twos := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
-        have two : 2≤2^(p+1).factorization 2 := Nat.pow_le_pow_right (n:=2) (by decide) twos
-        have form := candidate_shape ((graph st).2.2 _ (sub hr))
-        rw [empty,Finset.prod_empty,mul_one,hj'] at form
-        have bound := Nat.mul_le_mul_right (3^j) two
-        exact max_le (by omega) (by omega)
 
 /-- The smallest retained entry is a lower bound for every future prime: the actual
 least prime has only old children and the global horizon places it in the catalog. -/
@@ -1847,29 +1558,6 @@ theorem first_lower {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entr
     · exact le_of_eq (congrArg Entry.p eq.symm)
     · exact (List.pairwise_cons.mp cat.order).1 _ mem
   exact fun q hq => eu.trans (least _ hq)
-
-/-- The exact three factors in the C++ per-node comparison, with the real multiplicities,
-including missing recipients and suppliers beyond the horizon. -/
-theorem remainingWeight_sound {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S (e::es) C) (small : ∀q∈S,cost q≤5)
-    (within : ∃p∈S,p≤C) :
-    (∏p∈S, AW p) ≤ remainingWeight (e::es) O (count S) e.p C := by
-  classical
-  have low := first_lower st cat within
-  have bounds := cat.bounds e (by simp)
-  have g := graph st
-  apply weight_by_roots O S _ _ _ st.old st.future st.disjoint g.1 g.2.1
-  · intro r hr
-    exact supplier_two cat (st.old _ hr).2 bounds.1
-  · intro r hr p hp hv
-    exact supplier_le st cat low hr hp hv
-  · intro R sub h
-    exact smooth_bound st cat (by omega) small sub h
-  · intro R sub h
-    apply Core243Large.mersenne_dynamic (e.p-1) R (fun p hp => (st.future _ (sub hp)).1) h
-    intro p hp
-    have := low p (sub hp)
-    omega
 
 end OMA.ElevenRemainingWeight
 
@@ -1935,24 +1623,6 @@ private theorem smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
   apply Bool.eq_iff_iff.mpr
   simp [List.any_eq_false, and_comm]
 
-private theorem slot_tags (xs : List ℕ) (s : Node) {r first hi : ℕ}
-    (hr : r∈s.openPrimes) (bounded : ∀p∈xs,p≤hi) :
-    ElevenRemainingWeight.supplier (xs.map (tag s)) r first hi = slotFloor xs first hi r := by
-  unfold ElevenRemainingWeight.supplier slotFloor
-  rw [List.find?_map]
-  have same : (fun e : E => decide (r∈e.spent)) ∘ tag s =
-      (fun p => (p+1)%r==0) := by
-    funext p
-    apply Bool.eq_iff_iff.mpr
-    simp [tag,hr]
-  rw [same]
-  cases h : xs.find? (fun p => (p+1)%r==0) with
-  | none => simp [min_comm]
-  | some p =>
-    have b := bounded _ (List.mem_of_find?_eq_some h)
-    have le : p ≤ max (2*r-1) (hi+1) := b.trans ((Nat.le_succ _).trans (le_max_right _ _))
-    simp [tag,min_eq_right le,min_comm]
-
 private theorem cap_take (f n : ℕ) (l : List ℕ) :
     ((l.take n).map BW).prod * BW f^(n-(l.take n).length)=rootCap f n l := by
   induction n generalizing l with
@@ -1963,7 +1633,7 @@ private theorem cap_take (f n : ℕ) (l : List ℕ) :
     | cons x l => simpa [rootCap,mul_assoc] using congrArg (BW x * ·) (ih l)
 
 private theorem smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
-    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi) :
+    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi := by omega) :
     val (smoothCap xs s hi v j) = val v *
       rootCap (ElevenRemainingWeight.smoothFloor hi j) (s.parts.count j) (smoothList xs s.openPrimes j) := by
   let n := s.parts.count j
@@ -1985,56 +1655,6 @@ private theorem smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
       have mem := List.mem_of_mem_take hp
       exact inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
     rw [List.map_replicate,List.prod_replicate,mul_assoc,cap_take]
-
-private theorem cap_value {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
-    (st : State a z b O S) (cat : Cata O S ((h::t).map (tag s)) C)
-    (nd : s.openPrimes.Nodup) (rep : s.openPrimes.toFinset=O)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j) :
-    val (cap (h::t) s h C)=ElevenRemainingWeight.remainingWeight
-      ((h::t).map (tag s)) O (count S) h C := by
-  let xs := h::t
-  let rs := xs.map (tag s)
-  have bounds (p : ℕ) (hp : p∈xs) : 2≤p ∧ p≤C :=
-    cat.bounds _ (List.mem_map_of_mem (f:=tag s) hp)
-  have hh := bounds h (by simp [xs])
-  have floors (r : ℕ) (hr : r∈s.openPrimes) :
-      2 ≤ ElevenRemainingWeight.supplier rs r h C := by
-    have ho : r∈O := rep ▸ List.mem_toFinset.mpr hr
-    exact ElevenRemainingWeight.supplier_two cat (st.old _ ho).2 hh.1
-  let slot := fun r => ElevenRemainingWeight.supplier rs r h C
-  let smooth := fun j => rootCap (ElevenRemainingWeight.smoothFloor C j) (count S j)
-      (ElevenRemainingWeight.smoothList rs j)
-  have jset : ([1,2,3,4,5]:List ℕ).toFinset = Icc 1 5 := by decide
-  have proveJ (j : ℕ) (hj : j∈([1,2,3,4,5]:List ℕ)) (v : Ratio) :
-      val (smoothCap xs s C v j) = val v * smooth j := by
-    have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.mpr hj
-    rw [smooth_value xs s C j v (fun p hp => (bounds _ hp).1) (by omega)]
-    simp only [smooth,rs,smooth_tags,parts j jmem]
-  have jint := List.prod_toFinset smooth (l:=[1,2,3,4,5]) (by decide)
-  rw [jset] at jint
-  have sint := List.prod_toFinset (fun r => BW (slot r)) nd
-  rw [rep] at sint
-  unfold cap
-  rw [fold_factor _ (smoothCap xs s C) smooth (fun v j hj => proveJ _ hj v),←jint]
-  rw [fold_factor _ _ (fun r => BW (slot r)) (by
-    intro v r hr
-    rw [←slot_tags xs s hr (fun p hp => (bounds _ hp).2)]
-    exact inc_val _ ((by decide : 1≤2).trans (floors _ hr))),←sint]
-  have mt := congrArg Core243Large.Frac.val (tail_frac h ((by decide : 1≤2).trans hh.1))
-  change val (mersenneTail h)=_ at mt
-  rw [mt]
-  unfold ElevenRemainingWeight.remainingWeight
-  change _ = (∏r∈O,BW (slot r))*((∏j∈Icc 1 5,smooth j)*_)
-  ring
-
-theorem cap_sound {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
-    (st : State a z b O S) (cat : Cata O S ((h::t).map (tag s)) C)
-    (nd : s.openPrimes.Nodup) (rep : s.openPrimes.toFinset=O)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j)
-    (small : ∀p∈S,cost p≤5) (within : ∃p∈S,p≤C) :
-    (∏p∈S,AW p) ≤ val (cap (h::t) s h C) := by
-  rw [cap_value st cat nd rep parts]
-  exact ElevenRemainingWeight.remainingWeight_sound st cat small within
 
 end OMA.ElevenReplayCap
 
@@ -2101,26 +1721,6 @@ theorem choices_catalog {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finse
     have short : p+1<2^128 := by omega
     rw [←true_tag st short old]
     exact List.mem_map_of_mem (survives p hp (old_shape st nd hp old (lower _ hp) hhi limit) short)
-
-theorem choices_cap_cross {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finset ℕ}
-    {h : ℕ} {t : List ℕ} (st : State a z s.parts.sum s.openPrimes.toFinset S)
-    (nd : s.openPrimes.Nodup) (lo2 : 2≤lo) (lower : ∀p∈S,lo≤p)
-    (limit : hi+1<2^128) (within : ∃p∈S,p≤hi) (small : ∀p∈S,cost p≤5)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j)
-    (survives : ∀p∈S,p∈Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes →
-      p+1<2^128 → p∈choices present s lo hi) (head : choices present s lo hi=h::t) :
-    let v := cap (h::t) s h hi
-    (v.denominator:ℚ)*(∏p∈S,AW p) ≤ v.numerator := by
-  let v := cap (h::t) s h hi
-  have cat := choices_catalog st nd lo2 lower limit survives
-  rw [head] at cat
-  have bound := cap_sound st cat nd rfl parts small within
-  change (∏p∈S,AW p) ≤ (v.numerator:ℚ)/v.denominator at bound
-  change (v.denominator:ℚ)*(∏p∈S,AW p) ≤ v.numerator
-  by_cases zero : v.denominator=0
-  · simp [zero]
-  · have pos : (0:ℚ)<v.denominator := by exact_mod_cast Nat.pos_of_ne_zero zero
-    simpa only [mul_comm] using (le_div_iff₀ pos).mp bound
 
 end OMA.ElevenReplayCap
 
@@ -2229,17 +1829,6 @@ end OMA.ElevenReplaySound
 namespace OMA.ElevenReplaySound
 open Finset ElevenCensusReplay ElevenPartitionBridge
 
-/-- The only analytic pruning input to the recursive soundness theorem.
-The cap ratio is cross-multiplied to allow a zero denominator. -/
-def CapSound : Prop :=
-  ∀ {present : Bool} {a : ℕ} {s : Node} {S : Finset ℕ} {first : ℕ} {rest : List ℕ},
-    Realizes present a s S → 262≤a →
-    2^s.twos<2*s.denominator → 2^s.twos<threshold*(2*s.denominator-2^s.twos) →
-    ceiling s+1<2^128 → floor s≤ceiling s →
-    choices present s (floor s) (ceiling s)=first::rest →
-    let v := cap (first::rest) s first (ceiling s)
-    (v.denominator:ℚ)*(∏p∈S,ElevenForest.AW p) ≤ v.numerator
-
 private theorem erase_sum {present a s S p} (r : Realizes present a s S) (hp : p∈S) :
     (s.parts.erase (cost p)).sum = s.parts.sum-cost p := by
   by_cases z : cost p=0
@@ -2342,15 +1931,6 @@ end OMA.ElevenReplaySound
 /-! A faster rational upper bound for each of the four remaining distributions. -/
 namespace OMA.ElevenRemainingWeight
 open Finset ElevenForest ElevenPartitionBridge
-private theorem rapid_smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro c hc
-  obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
-  rw [h] at dv
-  rcases pr.dvd_mul.mp dv with d|d
-  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
-  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
-
 private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
     (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
     (small : ∀p∈S,cost p≤5) (sub : R⊆S)
@@ -2382,7 +1962,7 @@ private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List
     · intro p hp
       obtain ⟨hr,hj'⟩ := mem_filter.mp hp
       obtain ⟨_,k,t,shape⟩ := smooth _ hr
-      have empty := rapid_smooth_empty shape
+      have empty := smooth_empty shape
       by_cases hi : p≤C
       · left
         apply List.mem_map.mpr
@@ -2401,94 +1981,11 @@ private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List
 end OMA.ElevenRemainingWeight
 namespace OMA.ElevenReplayCap
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay
-private theorem rapid_inc_val (v : Ratio) {p : ℕ} (hp : 1≤p) :
-    val (includePath v p)=val v * BW p := by
-  simp [val,includePath,BW,Nat.cast_sub hp,div_mul_div_comm]
-
-private theorem rapid_fold_factor {α : Type} (xs : List α) (step : Ratio → α → Ratio) (f : α → ℚ)
-    (h : ∀v,∀x∈xs,val (step v x)=val v*f x) (v : Ratio) :
-    val (xs.foldl step v)=val v*(xs.map f).prod := by
-  induction xs generalizing v with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.foldl_cons,ih (fun v y hy => h v y (by simp [hy])),h v x (by simp)]
-    simp [mul_assoc]
-
-private theorem rapid_tail_frac (first : ℕ) (hfirst : 1≤first) :
-    frac (mersenneTail first)=Core243Large.mtDynamic (first-1) := by
-  let start : Ratio := ⟨2^60,2^60-1⟩
-  have same (l : List ℕ) (v : Ratio) :
-      frac ((l.filter (fun p => decide (first≤p))).foldl includePath v) =
-      l.foldl (fun acc p => acc.mul (if first-1<p then Core243Large.bWeight p else ⟨1,1⟩))
-        (frac v) := by
-    induction l generalizing v with
-    | nil => rfl
-    | cons p l ih =>
-      by_cases yes : first≤p
-      · have pos : first-1<p := by omega
-        simp only [List.filter_cons,decide_eq_true yes,ite_true,List.foldl_cons,if_pos pos]
-        exact ih (includePath v p)
-      · have neg : ¬first-1<p := by omega
-        simpa [List.filter_cons,yes,neg,Core243Large.Frac.mul,frac] using ih v
-  by_cases big : first>2305843009213693951
-  · have test : ¬first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_pos big,Core243Large.mtDynamic,if_neg test]
-    simp [frac,Core243Large.dyadicCeiling,
-      show first-1+1=first by omega]
-  · have test : first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_neg big,Core243Large.mtDynamic,if_pos test]
-    exact same mersennes start
-
-private theorem rapid_smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
-    ElevenRemainingWeight.smoothList (xs.map (tag s)) j = smoothList xs s.openPrimes j := by
-  simp only [ElevenRemainingWeight.smoothList,List.filter_map,List.map_map]
-  change (List.map id _)=_
-  rw [List.map_id]
-  apply List.filter_congr
-  intro p hp
-  simp only [Function.comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
-  apply Bool.eq_iff_iff.mpr
-  simp [List.any_eq_false, and_comm]
-
-private theorem rapid_cap_take (f n : ℕ) (l : List ℕ) :
-    ((l.take n).map BW).prod * BW f^(n-(l.take n).length)=rootCap f n l := by
-  induction n generalizing l with
-  | zero => simp [rootCap]
-  | succ n ih =>
-    cases l with
-    | nil => simp [rootCap]
-    | cons x l => simpa [rootCap,mul_assoc] using congrArg (BW x * ·) (ih l)
-
-private theorem rapid_smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
-    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi) :
-    val (smoothCap xs s hi v j) = val v *
-      rootCap (ElevenRemainingWeight.smoothFloor hi j) (s.parts.count j) (smoothList xs s.openPrimes j) := by
-  let n := s.parts.count j
-  let l := smoothList xs s.openPrimes j
-  let f := ElevenRemainingWeight.smoothFloor hi j
-  have fl : 1≤f := (show 1≤hi+1 by omega).trans (le_max_left _ _)
-  by_cases zero : n=0
-  · simp [smoothCap,show s.parts.count j=0 from zero,rootCap]
-  · have nn : (s.parts.count j==0)=false := by simpa [n] using zero
-    simp only [smoothCap,nn,Bool.false_eq_true,if_false]
-    change val ((List.replicate (n-(l.take n).length) f).foldl includePath
-      ((l.take n).foldl includePath v)) = val v * rootCap f n l
-    rw [rapid_fold_factor _ includePath BW (by
-      intro a p hp
-      have eq := (List.mem_replicate.mp hp).2
-      exact rapid_inc_val a (eq ▸ fl))]
-    rw [rapid_fold_factor _ includePath BW (by
-      intro a p hp
-      have mem := List.mem_of_mem_take hp
-      exact rapid_inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
-    rw [List.map_replicate,List.prod_replicate,mul_assoc,rapid_cap_take]
-
 end OMA.ElevenReplayCap
 
 /- Adapted from the 23-and-47 estimate. Each minimal future prime is charged to one ordinary open child. When every
 ordinary prime is at least 23 and the ternary budget is spent, only the five
 dyadic multipliers below 23 can lead to another future prime. The exact
-integer effective floor applies @studer's Graham path bound to this restricted
 set of multipliers. The full forest decomposition uses the earlier path
 inequality and ordinary-prime uniqueness from the accepted reductions. -/
 namespace OMA.ElevenParentRapid
@@ -2586,13 +2083,13 @@ theorem shifted_ge {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) : p  ≤  shifted p
   unfold shifted
   omega
 
-theorem effect_ge (s : Node) {p : Nat} (hp : 2 ≤ p) : p  ≤  effect s p := by
+theorem effect_ge (s : Node) {p : Nat} (hp : 2 ≤ p := by omega) : p  ≤  effect s p := by
   unfold effect
   split
   · exact shifted_ge hp (multi_pos _)
   · exact le_rfl
 
-theorem shifted_cap {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) :
+theorem shifted_cap {p t : Nat} (ht : 1 ≤ t) (hp : 2 ≤ p := by omega) :
     AW p * BW (2*t*p-1)  ≤  BW (shifted p t) := by
   let E := shifted p t
   have e2 : 2 ≤ E := hp.trans (shifted_ge hp ht)
@@ -2631,7 +2128,6 @@ namespace ElevenMinimalRoots
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 
 def roots (T : Finset ℕ) := T.filter (fun p => ∀ c ∈ T, ¬ c ∣ p+1)
-def sockets (O : Finset ℕ) (p : ℕ) := O.filter (fun c => c ∣ p+1)
 def W (p : ℕ) : ℚ := 1+1/(p:ℚ)
 def B (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
 
@@ -2696,7 +2192,7 @@ theorem path_effect {a s S} (r : Realizes side a s S) :
     have p5 := (r.state.future _ hp).2
     by_cases en : enabled s=true
     · have mp := multi_pos p
-      have step := shifted_cap (p:=p) (by omega) mp
+      have step := shifted_cap (p:=p) mp
       have h : 2  ≤  2*multFloor p*p-1 := by rw [Nat.mul_assoc]; have h:=Nat.mul_le_mul_right p mp; omega
       change AW p  ≤  _
       rw [effect,if_pos en]
@@ -2706,7 +2202,7 @@ theorem path_effect {a s S} (r : Realizes side a s S) :
     obtain ⟨xp,x5⟩ := r.state.future _ hx
     obtain ⟨pp,p5⟩ := r.state.future _ hp
     have ordinary := two_mul_le xp (by omega) pp (by omega) dvd
-    have height := effect_ge s (p:=p) (by omega)
+    have height := effect_ge s (p:=p)
     have small := B_anti (a:=p) (by omega : 2 ≤ p) height
     change AW x * BW (effect s p)  ≤  BW (effect s x)
     apply (mul_le_mul_of_nonneg_left small (apos _).le).trans
@@ -2716,7 +2212,7 @@ theorem path_effect {a s S} (r : Realizes side a s S) :
       have h : 2  ≤  2*multFloor x*x-1 := by rw [Nat.mul_assoc]; have h:=Nat.mul_le_mul_right x t; omega
       have hB := B_anti h (show 2*multFloor x*x-1 ≤ p by omega)
       rw [effect,if_pos en]
-      exact (mul_le_mul_of_nonneg_left hB (apos _).le).trans (shifted_cap (by omega) t)
+      exact (mul_le_mul_of_nonneg_left hB (apos _).le).trans (shifted_cap t)
     · rw [effect,if_neg en]
       apply B_step (by omega) ordinary
 
@@ -2727,7 +2223,6 @@ theorem root_old {a s S} (st : Realizes side a s S) {p} (hp : p∈ElevenMinimalR
   obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
   exact (mem_union.mp ((graph st.state).1 p mem _ pr c2 c3 dv)).resolve_right fun hh => leaf _ hh dv
 
-set_option maxHeartbeats 1000000 in
 theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth mers : ℚ)
     (hf : ∀r∈s.openPrimes.toFinset, 2 ≤ F r)
     (charge : ∀p∈ElevenMinimalRoots.roots S,(used p).Nonempty →
@@ -2762,10 +2257,10 @@ theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth 
   have effnonneg {p} (h : p∈S) : 0  ≤  wt p := by
     have p5:=(st.state.future _ h).2
     apply (bpos _).le
-    exact (show 2 ≤ p by omega).trans (effect_ge s (by omega))
+    exact (show 2 ≤ p by omega).trans (effect_ge s)
   have effle {p} (h : p∈S) : wt p ≤ BW p := by
     have p5:=(st.state.future _ h).2
-    exact B_anti (by omega : 2 ≤ p) (effect_ge s (by omega))
+    exact B_anti (by omega : 2 ≤ p) (effect_ge s)
   have e_bound : (∏p∈E,wt p)  ≤  smooth*mers := by
     have decomp := (Finset.prod_filter_mul_prod_filter_not E (fun p=>3∣p+1) wt).symm
     change (∏p∈E,wt p)=(∏p∈E3,wt p)*(∏p∈EM,wt p) at decomp
@@ -2888,8 +2383,8 @@ theorem rapid_upper_value {a s S x xs C} (r : ElevenReplaySound.Realizes side a 
   have valJ (j : Nat) (hj : j∈([1,2,3,4,5]:List Nat)) (v : Ratio) :
       val (smoothCap vs s C v j)=val v*sm j := by
     have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.mpr hj
-    rw [rapid_smooth_value vs s C j v (fun p hp=>(bounds _ hp).1) (by omega)]
-    simp only [sm,rs,rapid_smooth_tags,r.counts j (mem_Icc.mp jmem).1]
+    rw [smooth_value vs s C j v (fun p hp=>(bounds _ hp).1)]
+    simp only [sm,rs,smooth_tags,r.counts j (mem_Icc.mp jmem).1]
   have jint:=List.prod_toFinset sm (l:=[1,2,3,4,5]) (by decide)
   rw [jset] at jint
   have ws : P.map (fun q=>BW q.2)=s.openPrimes.map (fun r=>BW (F r)) := by
@@ -2898,11 +2393,11 @@ theorem rapid_upper_value {a s S x xs C} (r : ElevenReplaySound.Realizes side a 
     intro q hq
     simp [hF q hq]
   have sint:=List.prod_toFinset (fun r=>BW (F r)) r.nodup
-  have mt:=congrArg Core243Large.Frac.val (rapid_tail_frac x (by omega))
+  have mt:=congrArg Core243Large.Frac.val (tail_frac x (by omega))
   change val (mersenneTail x)=_ at mt
   unfold upper
-  rw [rapid_fold_factor _ (smoothCap vs s C) sm (fun v j hj=>valJ j hj v),←jint]
-  rw [rapid_fold_factor _ _ (fun w : Nat×Nat => BW w.2) (fun v w hw=>rapid_inc_val v (by have h:=pos w hw; omega)),
+  rw [fold_factor _ (smoothCap vs s C) sm (fun v j hj=>valJ j hj v),←jint]
+  rw [fold_factor _ _ (fun w : Nat×Nat => BW w.2) (fun v w hw=>inc_val v (by have h:=pos w hw; omega)),
     ws,←sint,mt]
   change _ = (∏r∈s.openPrimes.toFinset,BW (F r))*((∏j∈Icc 1 5,sm j)*_)
   ring
@@ -2967,7 +2462,7 @@ theorem coverage_bound {a s S x xs C} (r : Realizes side a s S)
         (desc _ hu).trans_le ck.2⟩
     · have eq := desc _ hw
       have large:= (r.state.future _ mem).2
-      have ef:=effect_ge s (p:=p) (by omega)
+      have ef:=effect_ge s (p:=p)
       exact ⟨t,ht,by rw [←wt,desc _ hw]; have h:=(pos _ hw).2; omega⟩
   have hh:=cat.bounds (tag s x) (List.mem_map.mpr ⟨x,by simp,rfl⟩)
   have lo := ElevenRemainingWeight.first_lower r.state cat within
@@ -2991,7 +2486,6 @@ end OMA.ElevenParentRapid
 composites, and any rejected candidate must pass a sound compositeness check.
 The original cut uses the unshifted weight when the parent estimate is
 disabled, including states with an open 19. -/
-
 
 namespace OMA.ElevenParentRapid.GuidedFull
 open Finset ElevenCensusReplay ElevenReplayCap ElevenReplaySound
@@ -3387,13 +2881,7 @@ theorem join {side : Bool} (p : Point) (refs : List {q : Point // Closed side q}
     subst q
     simpa only [witness,e] using Classical.choose_spec r.property
 
-theorem atRoot {side : Bool} {p : Point} {fuel : Nat} {s : Node} (eq : p=(fuel,s)) (done : Closed side p) :
-    ∃t,ElevenParentRapid.GuidedFull.run side fuel s t=true := by
-  subst p
-  exact done
-
 end OMA.ElevenGuidedFullChunks
-
 
 namespace OMA.ElevenGuidedFullChunks
 open Finset ElevenCensusReplay ElevenReplaySound
@@ -3404,11 +2892,7 @@ theorem close {side : Bool} {fuel : Nat} {s : Node} (done : Closed side (fuel,s)
   exact ElevenParentRapid.GuidedFull.run_sound ha fuel s plan S real hplan
 
 abbrev Box := Point × Tree
-abbrev Ticket (side : Bool) := {x : Box // Closed side x.1}
 abbrev good (side : Bool) (x : Box) (rs : List Box) := check side (rs.map Prod.fst) x.1.1 x.1.2 x.2=true
-def give {side : Bool} (x : Box) (rs : List (Ticket side)) (ok : good side x (rs.map Subtype.val)) : Ticket side := by
-  refine ⟨x,join x.1 (rs.map (fun r=>⟨r.val.1,r.property⟩)) x.2 ?_⟩
-  simpa only [good,List.map_map,Function.comp_def] using ok
 end OMA.ElevenGuidedFullChunks
 
 /-! Extract a short, exhaustive list of possible minima after a verified tail cut. -/
@@ -3506,7 +2990,6 @@ private theorem take_covers {side : Bool} {a s S hi C p rich codes} (r : Realize
         have := least q hq
         omega
       exact List.mem_cons_of_mem _ (ih xs tail subcat ok)
-
 
 theorem next_in_prefix {s : Node} {a C n : Nat} {S : Finset Nat} {rich : Bool} {codes : List Nat}
     (real : Realizes true a s S) (ha : 262≤a) (below : 2^s.twos<2*s.denominator)
@@ -3796,8 +3279,6 @@ private def ex743_26_w : Tree := unpack 23 0x12820014300005000001410d08408200000
 private def ex743_26_p : Point := (77,⟨[23,47,743,14207,16381],[1],144115826432630631,58,16382⟩)
 private def ex743_27_w : Tree := unpack 40 0x26027c0fe05f01f807c0cc1610a085800860820b00108200061080040008004002201040801400a001800801000a0010808410008004000800620200400000100
 private def ex743_27_p : Point := (78,⟨[23,47,743,8191,14207],[1],72062312087764941,57,14208⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_27 : Closed true ex743_27_p := by
   have ex743_16 : Closed true ex743_16_p := join _ [] ex743_16_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_16_p.1 ex743_16_p.2 ex743_16_w = true))
   have ex743_17 : Closed true ex743_17_p := join _ [] ex743_17_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_17_p.1 ex743_17_p.2 ex743_17_w = true))
@@ -3843,8 +3324,6 @@ private def ex743_52_w : Tree := unpack 41 0x46031810420000202181082820010000180
 private def ex743_52_p : Point := (73,⟨[37,47,131071,141307,262111,380383],[1],2475885724794568626792131109,92,380384⟩)
 private def ex743_53_w : Tree := unpack 33 0x480a0858028005f021800c3c004108000000881010a08580280042080040020010001f811003e1410a086001021800800004200100
 private def ex743_53_p : Point := (74,⟨[37,47,11887,131071,141307,262111],[1],77371632303843855447478101,87,262112⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_53 : Closed true ex743_53_p := by
   have ex743_39 : Closed true ex743_39_p := join _ [] ex743_39_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_39_p.1 ex743_39_p.2 ex743_39_w = true))
   have ex743_40 : Closed true ex743_40_p := join _ [] ex743_40_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_40_p.1 ex743_40_p.2 ex743_40_w = true))
@@ -3891,8 +3370,6 @@ private def ex743_56_w : Tree := unpack 23 0x19c0be04301f86042821a10a10604200181
 private def ex743_56_p : Point := (76,⟨[37,47,8191,11887,35327,131071],[1],604472461212966913549041,80,131072⟩)
 private def ex743_57_w : Tree := unpack 54 0x10c1430a1800020210108005042c2100001800020210100004042021800b0858420210108000fc08c01f0b001143001410d0030810204102085000820420208400200041030020028014005005043801000218400280060
 private def ex743_57_p : Point := (77,⟨[37,47,8191,11887,35327],[1],4611794075065933071,63,35328⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_57 : Closed true ex743_57_p := by
   have ex743_29 : Closed true ex743_29_p := join _ [] ex743_29_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_29_p.1 ex743_29_p.2 ex743_29_w = true))
   have ex743_30 : Closed true ex743_30_p := join _ [] ex743_30_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_30_p.1 ex743_30_p.2 ex743_30_w = true))
@@ -3948,8 +3425,6 @@ private def ex743_77_w : Tree := unpack 38 0x8804702304000060420b004000840000800
 private def ex743_77_p : Point := (75,⟨[23,11887,27823,131071,196583],[1],151116192914987945367069,78,196584⟩)
 private def ex743_78_w : Tree := unpack 25 0x4702180042821010a0050008007f02f80fc03e06202104042c004102082000820610208184200060
 private def ex743_78_p : Point := (76,⟨[23,8191,11887,27823,131071],[1,1],18889620203679864390639,75,131072⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_78 : Closed true ex743_78_p := by
   have ex743_60 : Closed true ex743_60_p := join _ [] ex743_60_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_60_p.1 ex743_60_p.2 ex743_60_w = true))
   have ex743_61 : Closed true ex743_61_p := join _ [] ex743_61_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_61_p.1 ex743_61_p.2 ex743_61_w = true))
@@ -4008,8 +3483,6 @@ private def ex743_112_w : Tree := unpack 30 0x9414002204001020830000000000062031
 private def ex743_112_p : Point := (74,⟨[23,37,23773,262111,288767,524287],[1],618970321809939854072274027,90,524288⟩)
 private def ex743_113_w : Tree := unpack 25 0x480420394280042080010000004000001fc28010002f80fc03e04102001880c210008001040c00c0
 private def ex743_113_p : Point := (76,⟨[23,37,47,23773,262111],[1,1],576464129520991983,60,262112⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_113 : Closed true ex743_113_p := by
   have ex743_96 : Closed true ex743_96_p := join _ [] ex743_96_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_96_p.1 ex743_96_p.2 ex743_96_w = true))
   have ex743_97 : Closed true ex743_97_p := join _ [⟨_,ex743_96⟩] ex743_97_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex743_96_p] ex743_97_p.1 ex743_97_p.2 ex743_97_w = true))
@@ -4057,8 +3530,6 @@ private def ex743_136_w : Tree := unpack 13 0x6608084082c01400a105002c2100080000
 private def ex743_136_p : Point := (74,⟨[23,37,47,131071,1048447,1141103],[1],4835704313938252944592857,83,1141104⟩)
 private def ex743_137_w : Tree := unpack 28 0x4401fc0be03f022040428214002205002c0140030040020001f0208104200043021000420004000080000c0080
 private def ex743_137_p : Point := (75,⟨[23,37,47,23773,131071,1048447],[1,1],302231784480246096763761,79,1048448⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_137 : Closed true ex743_137_p := by
   have ex743_125 : Closed true ex743_125_p := join _ [] ex743_125_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_125_p.1 ex743_125_p.2 ex743_125_w = true))
   have ex743_126 : Closed true ex743_126_p := join _ [] ex743_126_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_126_p.1 ex743_126_p.2 ex743_126_w = true))
@@ -4089,8 +3560,6 @@ private def ex743_160_w : Tree := unpack 30 0x14808401f838410404103101083000800a
 private def ex743_160_p : Point := (72,⟨[37,8191,131071,16777183,35422207,48687103],[1,1],2658456067449225336842324295287558163,122,48687104⟩)
 private def ex743_161_w : Tree := unpack 8 0x2200fc03e0610310400080040
 private def ex743_161_p : Point := (73,⟨[37,8191,23773,131071,16777183,35422207],[1,1],1298074278345754807649010775438233,111,35422208⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_161 : Closed true ex743_161_p := by
   have ex743_155 : Closed true ex743_155_p := join _ [] ex743_155_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_155_p.1 ex743_155_p.2 ex743_155_w = true))
   have ex743_156 : Closed true ex743_156_p := join _ [] ex743_156_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_156_p.1 ex743_156_p.2 ex743_156_w = true))
@@ -4135,8 +3604,6 @@ private def ex743_171_w : Tree := unpack 28 0x3281100c40410800000086160020840020
 private def ex743_171_p : Point := (73,⟨[37,23773,131071,16777183,17708941],[1,1],79228164165712314670964697669,97,17708942⟩)
 private def ex743_172_w : Tree := unpack 23 0x3c027e11f07f837c17e09f03f817c07e0c2021000020000000f82000c206003001000820a0
 private def ex743_172_p : Point := (74,⟨[23,37,47,8191,23773,131071,16777183],[1,1],39614084319809913229533683439,96,16777184⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_172 : Closed true ex743_172_p := by
   have ex743_149 : Closed true ex743_149_p := join _ [] ex743_149_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_149_p.1 ex743_149_p.2 ex743_149_w = true))
   have ex743_150 : Closed true ex743_150_p := join _ [] ex743_150_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_150_p.1 ex743_150_p.2 ex743_150_w = true))
@@ -4177,8 +3644,6 @@ private def ex743_194_w : Tree := unpack 25 0x6c02185000000800b184042801410a0850
 private def ex743_194_p : Point := (73,⟨[37,47,8191,131071,524287,9043967,48687103],[1],332307000876052518007115387331777183,119,48687104⟩)
 private def ex743_195_w : Tree := unpack 35 0x23407e0010b0007c0cc1400000400084000000000000000002306002c0160032800000000000000000000000a001040000000000500080000
 private def ex743_195_p : Point := (74,⟨[37,47,8191,23773,131071,524287,9043967],[1],162259281104205286368818331685053,108,9043968⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_195 : Closed true ex743_195_p := by
   have ex743_186 : Closed true ex743_186_p := join _ [] ex743_186_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_186_p.1 ex743_186_p.2 ex743_186_w = true))
   have ex743_187 : Closed true ex743_187_p := join _ [] ex743_187_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_187_p.1 ex743_187_p.2 ex743_187_w = true))
@@ -4232,8 +3697,6 @@ private def ex743_199_w : Tree := unpack 31 0x1a003e04002280042800020d0050010804
 private def ex743_199_p : Point := (74,⟨[37,47,8191,131071,524287,8748463],[1,1],19807041076439455243755507987,95,8748464⟩)
 private def ex743_200_w : Tree := unpack 29 0x530af84fc23e0ff06f82fc13e07f02f80fc0c001f020840008006203081040020000a001041000420300400100040
 private def ex743_200_p : Point := (75,⟨[23,37,47,8191,23773,131071,524287],[1,1],1237940208781186923774541071,91,524288⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_200 : Closed true ex743_200_p := by
   have ex743_147 : Closed true ex743_147_p := join _ [] ex743_147_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_147_p.1 ex743_147_p.2 ex743_147_w = true))
   have ex743_148 : Closed true ex743_148_p := join _ [] ex743_148_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_148_p.1 ex743_148_p.2 ex743_148_w = true))
@@ -4281,8 +3744,6 @@ private def ex743_146_w : Tree := unpack 33 0xa5023860007e06808084042c001f050810
 private def ex743_146_p : Point := (75,⟨[37,47,8191,23773,131071,565247],[1],19342818435652681022803779,85,565248⟩)
 private def ex743_201_w : Tree := unpack 33 0xa906f8190002040030840008000005f827c0fe0450408004084042021050008010005004002821010800104002000040017c07e01f
 private def ex743_201_p : Point := (76,⟨[23,37,47,8191,23773,131071],[1,1],2361188068331251630833,72,131072⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_201 : Closed true ex743_201_p := by
   have ex743_123 : Closed true ex743_123_p := join _ [] ex743_123_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_123_p.1 ex743_123_p.2 ex743_123_w = true))
   have ex743_124 : Closed true ex743_124_p := join _ [] ex743_124_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_124_p.1 ex743_124_p.2 ex743_124_w = true))
@@ -4324,8 +3785,6 @@ private def ex743_122_w : Tree := unpack 33 0x702101800000840a085082021410010400
 private def ex743_122_p : Point := (76,⟨[37,47,8191,23773,141311],[1],36893583964610562237,66,141312⟩)
 private def ex743_202_w : Tree := unpack 40 0x45847c1fe0df054050017e09f03084002800a1080040000007f02f810c1061410a0850420200008086000c404208001802001400a000fc03e0400210104000000
 private def ex743_202_p : Point := (77,⟨[23,37,47,8191,23773],[1,1],18014572776062223,55,23774⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_202 : Closed true ex743_202_p := by
   have ex743_93 : Closed true ex743_93_p := join _ [] ex743_93_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_93_p.1 ex743_93_p.2 ex743_93_w = true))
   have ex743_94 : Closed true ex743_94_p := join _ [⟨_,ex743_93⟩] ex743_94_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex743_93_p] ex743_94_p.1 ex743_94_p.2 ex743_94_w = true))
@@ -4378,8 +3837,6 @@ private def ex743_92_w : Tree := unpack 57 0x4701f86080061000a005042800010a08504
 private def ex743_92_p : Point := (77,⟨[37,8191,11887,25943],[1],72058544630401737,57,25944⟩)
 private def ex743_203_w : Tree := unpack 27 0x3a417e09f03f817c07e01f031018408414002104001400410a0038410404208001082800600300204082140
 private def ex743_203_p : Point := (78,⟨[23,37,47,8191,11887],[1,1],9007665275272437,54,11888⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_203 : Closed true ex743_203_p := by
   have ex743_28 : Closed true ex743_28_p := join _ [] ex743_28_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_28_p.1 ex743_28_p.2 ex743_28_w = true))
   have ex743_58 : Closed true ex743_58_p := join _ [] ex743_58_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_58_p.1 ex743_58_p.2 ex743_58_w = true))
@@ -4441,8 +3898,6 @@ private def ex743_225_w : Tree := unpack 30 0x2c61630a0040428010208006003061030b
 private def ex743_225_p : Point := (76,⟨[37,743,8191,8831,131071,144383],[],9671484632950290045008611,84,144384⟩)
 private def ex743_226_w : Tree := unpack 24 0x35817c07e1600b085883821010c004042c21c000f85002801400a001040820400210204200100
 private def ex743_226_p : Point := (77,⟨[37,47,743,8191,8831,131071],[1],9444874626832735823097,74,131072⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_226 : Closed true ex743_226_p := by
   have ex743_207 : Closed true ex743_207_p := join _ [] ex743_207_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_207_p.1 ex743_207_p.2 ex743_207_w = true))
   have ex743_208 : Closed true ex743_208_p := join _ [⟨_,ex743_207⟩] ex743_208_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex743_207_p] ex743_208_p.1 ex743_208_p.2 ex743_208_w = true))
@@ -4510,8 +3965,6 @@ private def ex743_251_w : Tree := unpack 33 0x6403f82900c805f0010108088004000040
 private def ex743_251_p : Point := (76,⟨[37,8191,8647,131071,190207],[1,1],151116835453392886641189,78,190208⟩)
 private def ex743_252_w : Tree := unpack 20 0x2280fc0880010800010200100080010000000000f81040c21000210104200060
 private def ex743_252_p : Point := (77,⟨[37,743,8191,8647,131071],[1,1],590303241951510274461,70,131072⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_252 : Closed true ex743_252_p := by
   have ex743_231 : Closed true ex743_231_p := join _ [] ex743_231_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_231_p.1 ex743_231_p.2 ex743_231_w = true))
   have ex743_232 : Closed true ex743_232_p := join _ [] ex743_232_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_232_p.1 ex743_232_p.2 ex743_232_w = true))
@@ -4581,8 +4034,6 @@ private def ex743_254_w : Tree := unpack 34 0x8a0450a000fc08810108085042c20010a0
 private def ex743_254_p : Point := (78,⟨[37,743,8191,8647],[1,1],4503690686357091,53,8648⟩)
 private def ex743_255_w : Tree := unpack 27 0x2b017e09f02180042c00620b0010820004108004000fe05f01f807c0861400a005000800410208400080060
 private def ex743_255_p : Point := (79,⟨[23,37,47,743,8191],[1,1],563026440609693,50,8192⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_255 : Closed true ex743_255_p := by
   have ex743_4 : Closed true ex743_4_p := join _ [] ex743_4_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_4_p.1 ex743_4_p.2 ex743_4_w = true))
   have ex743_5 : Closed true ex743_5_p := join _ [] ex743_5_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_5_p.1 ex743_5_p.2 ex743_5_w = true))
@@ -4650,8 +4101,6 @@ private def ex743_292_w : Tree := unpack 21 0x6601f840428410108081003001020a1060
 private def ex743_292_p : Point := (76,⟨[23,37,47,6143,131071,380383],[1],9444740361767691249513,74,380384⟩)
 private def ex743_293_w : Tree := unpack 48 0x44817c08c0460d00000088140080040020010000004000821a0080040020000100000fc0881020a080003400430a0010408200108000040001000a0050820410100085002c01c000f8500200100
 private def ex743_293_p : Point := (77,⟨[23,37,47,6143,11887,131071],[1],295148912228812922457,69,131072⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_293 : Closed true ex743_293_p := by
   have ex743_273 : Closed true ex743_273_p := join _ [] ex743_273_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_273_p.1 ex743_273_p.2 ex743_273_w = true))
   have ex743_274 : Closed true ex743_274_p := join _ [] ex743_274_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_274_p.1 ex743_274_p.2 ex743_274_w = true))
@@ -4708,8 +4157,6 @@ private def ex743_295_w : Tree := unpack 34 0x15609f03f817c208001080050028410108
 private def ex743_295_p : Point := (78,⟨[23,37,47,6143,11887],[1],2251824676921767,52,11888⟩)
 private def ex743_296_w : Tree := unpack 48 0x2580fc28616208185082800000800400202142080000028210208185842021e20a004042001a00a085042001800c085002821010a0007c28006308085003021010c005000821400800500000100
 private def ex743_296_p : Point := (79,⟨[23,37,47,743,6143],[1],140750882052063,48,6144⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_296 : Closed true ex743_296_p := by
   have ex743_260 : Closed true ex743_260_p := join _ [] ex743_260_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_260_p.1 ex743_260_p.2 ex743_260_w = true))
   have ex743_261 : Closed true ex743_261_p := join _ [⟨_,ex743_260⟩] ex743_261_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex743_260_p] ex743_261_p.1 ex743_261_p.2 ex743_261_w = true))
@@ -4747,8 +4194,6 @@ private def ex743_297_w : Tree := unpack 41 0x4700101102c21c00410104200100000840
 private def ex743_297_p : Point := (79,⟨[23,37,47,4457],[1],137443570959,38,4458⟩)
 private def ex743_298_w : Tree := unpack 66 0xd40df05f827c0fe05f0328404202140023040c0001610a004040021010a000fc0c41010b085842021410808580144140080010820214003085000001400c005001000020010404300041030000008204302201042800020a084043000000008000080100080007c082100
 private def ex743_298_p : Point := (80,⟨[23,37,47,743],[1,1],68737204323,37,744⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex743_298 : Closed true ex743_298_p := by
   have ex743_1 : Closed true ex743_1_p := join _ [] ex743_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_1_p.1 ex743_1_p.2 ex743_1_w = true))
   have ex743_2 : Closed true ex743_2_p := join _ [] ex743_2_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex743_2_p.1 ex743_2_p.2 ex743_2_w = true))
@@ -4803,8 +4248,6 @@ private def ex1103_22_w : Tree := unpack 33 0x42023040003e0630210188086140021058
 private def ex1103_22_p : Point := (77,⟨[47,1103,7103,7933],[1],2252200327999689,52,7934⟩)
 private def ex1103_23_w : Tree := unpack 27 0x20803e04300185042c41420b084002041400a004042801010a105882041800b000040801800208180280140
 private def ex1103_23_p : Point := (78,⟨[47,1103,3967,7103],[1],1126242115363011,51,7104⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1103_23 : Closed true ex1103_23_p := by
   have ex1103_3 : Closed true ex1103_3_p := join _ [] ex1103_3_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_3_p.1 ex1103_3_p.2 ex1103_3_w = true))
   have ex1103_4 : Closed true ex1103_4_p := join _ [⟨_,ex1103_3⟩] ex1103_4_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex1103_3_p] ex1103_4_p.1 ex1103_4_p.2 ex1103_4_w = true))
@@ -4867,8 +4310,6 @@ private def ex1103_41_w : Tree := unpack 42 0x2841010a105082021410c0840428014200
 private def ex1103_41_p : Point := (76,⟨[1103,3967,6143,8191,10433],[],590333575844090464753,70,10434⟩)
 private def ex1103_42_w : Tree := unpack 34 0x8e09f0a101fc30405f0c105083021420a104043001410c005842821010d0070028218001f84042821610a0850003e0420208100080040
 private def ex1103_42_p : Point := (77,⟨[37,47,1103,3967,6143,8191],[1],295195079572378026897,69,8192⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1103_42 : Closed true ex1103_42_p := by
   have ex1103_24 : Closed true ex1103_24_p := join _ [] ex1103_24_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_24_p.1 ex1103_24_p.2 ex1103_24_w = true))
   have ex1103_25 : Closed true ex1103_25_p := join _ [] ex1103_25_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_25_p.1 ex1103_25_p.2 ex1103_25_w = true))
@@ -4915,8 +4356,6 @@ private def ex1103_54_w : Tree := unpack 17 0x1430d0058828a1010b005042c003f0b005
 private def ex1103_54_p : Point := (72,⟨[37,47,1103,6143,131071,262111,380777],[],39614237520262854629718950579,96,380778⟩)
 private def ex1103_55_w : Tree := unpack 35 0x2202041410b084042021800a105082c21600c006042021610d001fc0be06601f84000881400a00004200100080040020001f0800204200100
 private def ex1103_55_p : Point := (73,⟨[37,47,1103,6143,63463,131071,262111],[1],19807170777765791080074587703,95,262112⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1103_55 : Closed true ex1103_55_p := by
   have ex1103_44 : Closed true ex1103_44_p := join _ [] ex1103_44_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_44_p.1 ex1103_44_p.2 ex1103_44_w = true))
   have ex1103_45 : Closed true ex1103_45_p := join _ [] ex1103_45_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_45_p.1 ex1103_45_p.2 ex1103_45_w = true))
@@ -4974,8 +4413,6 @@ private def ex1103_74_w : Tree := unpack 47 0x12007e01f0a086000840430a0860028006
 private def ex1103_74_p : Point := (76,⟨[37,47,1103,6143,7933,8191],[1],590315746470298686003,70,8192⟩)
 private def ex1103_75_w : Tree := unpack 45 0x6600f85040041010a084002801410a1860c2021400a085880041600b0058420000108085002c41420b005042841400a0000428016100085002021410a085042c00420208200100060
 private def ex1103_75_p : Point := (77,⟨[37,47,1103,6143,7933],[1],72068825109302733,57,7934⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1103_75 : Closed true ex1103_75_p := by
   have ex1103_43 : Closed true ex1103_43_p := join _ [] ex1103_43_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_43_p.1 ex1103_43_p.2 ex1103_43_w = true))
   have ex1103_56 : Closed true ex1103_56_p := join _ [] ex1103_56_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_56_p.1 ex1103_56_p.2 ex1103_56_w = true))
@@ -5028,8 +4465,6 @@ private def ex1103_86_w : Tree := unpack 34 0x860440b080042801410a0010c086061000
 private def ex1103_86_p : Point := (79,⟨[47,1103,2293],[1,1],274949578269,39,2294⟩)
 private def ex1103_87_w : Tree := unpack 49 0x4702280042c0001020820820014006185840041410a004000040400210104200100080050008005f01f807c1481010a08604082160023040020014008004000c000000001040841000800288080040
 private def ex1103_87_p : Point := (80,⟨[31,37,47,1103],[1,1],137534743251,38,1104⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1103_87 : Closed true ex1103_87_p := by
   have ex1103_1 : Closed true ex1103_1_p := join _ [] ex1103_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_1_p.1 ex1103_1_p.2 ex1103_1_w = true))
   have ex1103_2 : Closed true ex1103_2_p := join _ [] ex1103_2_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1103_2_p.1 ex1103_2_p.2 ex1103_2_w = true))
@@ -5075,8 +4510,6 @@ private def ex1471_46_w : Tree := unpack 23 0x50c2841630a205802821400b0840030006
 private def ex1471_46_p : Point := (69,⟨[47,1471,8191,24571,56821,131071,380777],[],10141206013464566736463346742143,104,380778⟩)
 private def ex1471_47_w : Tree := unpack 40 0x2401fc0be03f00f84042c41410b0058828200008085040001010b105002821810e001902c214208105002c01a1080800008614002101042001000300400180100
 private def ex1471_47_p : Point := (70,⟨[47,1471,8191,24571,56821,63463,131071],[1],5070616323195742905660058572051,103,131072⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_47 : Closed true ex1471_47_p := by
   have ex1471_34 : Closed true ex1471_34_p := join _ [] ex1471_34_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_34_p.1 ex1471_34_p.2 ex1471_34_w = true))
   have ex1471_35 : Closed true ex1471_35_p := join _ [] ex1471_35_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_35_p.1 ex1471_35_p.2 ex1471_35_w = true))
@@ -5132,8 +4565,6 @@ private def ex1471_33_w : Tree := unpack 27 0x50c2c41020a1050420206100084002821a
 private def ex1471_33_p : Point := (70,⟨[1471,8191,24571,56821,63463,144383],[],39614217890567293528904681503,96,144384⟩)
 private def ex1471_48_w : Tree := unpack 38 0x8e0c804f81fc2821610a085800be1010b004042c21610a085042821010c080042000630210184280140031050020014003000fc03e1600a00000082100
 private def ex1471_48_p : Point := (72,⟨[47,1471,7933,8191,24571,56821],[1],4835829647649461103362271,83,56822⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_48 : Closed true ex1471_48_p := by
   have ex1471_16 : Closed true ex1471_16_p := join _ [] ex1471_16_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_16_p.1 ex1471_16_p.2 ex1471_16_w = true))
   have ex1471_17 : Closed true ex1471_17_p := join _ [] ex1471_17_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_17_p.1 ex1471_17_p.2 ex1471_17_w = true))
@@ -5182,8 +4613,6 @@ private def ex1471_74_w : Tree := unpack 33 0xaa02085042820000a085842801620a0840
 private def ex1471_74_p : Point := (70,⟨[47,1471,28411,49141,63463,262111],[1],1237944755237834284953342861,91,262112⟩)
 private def ex1471_75_w : Tree := unpack 35 0x1ac2821610a085840021000c107042c41600a105042001a00c080042c009f03f817c2c403f0b085042c21e10a0007c0c41400200500200060
 private def ex1471_75_p : Point := (71,⟨[47,1471,8191,28411,49141,63463],[1],38685921194276854569448941,86,63464⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_75 : Closed true ex1471_75_p := by
   have ex1471_63 : Closed true ex1471_63_p := join _ [] ex1471_63_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_63_p.1 ex1471_63_p.2 ex1471_63_w = true))
   have ex1471_64 : Closed true ex1471_64_p := join _ [⟨_,ex1471_63⟩] ex1471_64_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex1471_63_p] ex1471_64_p.1 ex1471_64_p.2 ex1471_64_w = true))
@@ -5230,8 +4659,6 @@ private def ex1471_108_w : Tree := unpack 35 0x58c2c6184000070028410000086003c20
 private def ex1471_108_p : Point := (68,⟨[1471,7933,8191,49141,56821,524287,770047,786431],[],21778099908946603544942690385360781910059,135,786432⟩)
 private def ex1471_109_w : Tree := unpack 13 0x6602f80fc03e08308001882801000000400082000
 private def ex1471_109_p : Point := (69,⟨[1471,7933,8191,49141,56821,524287,770047],[1],83076963810988898752500945608810367,117,770048⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_109 : Closed true ex1471_109_p := by
   have ex1471_95 : Closed true ex1471_95_p := join _ [] ex1471_95_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_95_p.1 ex1471_95_p.2 ex1471_95_w = true))
   have ex1471_96 : Closed true ex1471_96_p := join _ [⟨_,ex1471_95⟩] ex1471_96_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex1471_95_p] ex1471_96_p.1 ex1471_96_p.2 ex1471_96_w = true))
@@ -5294,8 +4721,6 @@ private def ex1471_111_w : Tree := unpack 24 0xa1007c2841440a084042001030b005842
 private def ex1471_111_p : Point := (69,⟨[47,1471,8191,49141,56821,524287,761567],[],162259692597053650769530723946711,108,761568⟩)
 private def ex1471_112_w : Tree := unpack 34 0x940bf04f81fc0be03f023007c280140021800c0841000800400200002000040000004203084002000a007184002800410300400200080
 private def ex1471_112_p : Point := (70,⟨[47,1471,7933,8191,49141,56821,524287],[1],5070622051792264941448436840367,103,524288⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_112 : Closed true ex1471_112_p := by
   have ex1471_76 : Closed true ex1471_76_p := join _ [] ex1471_76_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_76_p.1 ex1471_76_p.2 ex1471_76_w = true))
   have ex1471_77 : Closed true ex1471_77_p := join _ [⟨_,ex1471_76⟩] ex1471_77_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex1471_76_p] ex1471_77_p.1 ex1471_77_p.2 ex1471_77_w = true))
@@ -5349,8 +4774,6 @@ private def ex1471_125_w : Tree := unpack 30 0x2c81400a0858428416200105002800020
 private def ex1471_125_p : Point := (70,⟨[47,1471,7933,49141,56821,196583],[],77371306297904611940367011,87,196584⟩)
 private def ex1471_126_w : Tree := unpack 45 0x4b0a105042c20000a0850438007f02f80fc03e16002185842021a10a0840c3401410a005842821c0030810c20000203084002000c002104000801600a002041041000800188200100
 private def ex1471_126_p : Point := (71,⟨[47,1471,7933,8191,49141,56821],[1],9671462484845637869045841,84,56822⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_126 : Closed true ex1471_126_p := by
   have ex1471_113 : Closed true ex1471_113_p := join _ [] ex1471_113_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_113_p.1 ex1471_113_p.2 ex1471_113_w = true))
   have ex1471_114 : Closed true ex1471_114_p := join _ [] ex1471_114_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_114_p.1 ex1471_114_p.2 ex1471_114_w = true))
@@ -5406,8 +4829,6 @@ private def ex1471_127_w : Tree := unpack 38 0x920df05f827c08e10303f858430405f0a
 private def ex1471_127_p : Point := (72,⟨[47,1471,7933,8191,28411,49141],[1],4835816347071495001803231,83,49142⟩)
 private def ex1471_128_w : Tree := unpack 42 0xc806603f817c08c03f02305842841410a085842c21610a006002800640a005002800a00a00400200140000010820010000005042800820a0050000001f0210500140140
 private def ex1471_128_p : Point := (74,⟨[47,1471,7103,7933,8191,24571],[1],604510620848878446651453,80,24572⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_128 : Closed true ex1471_128_p := by
   have ex1471_13 : Closed true ex1471_13_p := join _ [] ex1471_13_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_13_p.1 ex1471_13_p.2 ex1471_13_w = true))
   have ex1471_14 : Closed true ex1471_14_p := join _ [] ex1471_14_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_14_p.1 ex1471_14_p.2 ex1471_14_w = true))
@@ -5464,8 +4885,6 @@ private def ex1471_168_w : Tree := unpack 31 0x11810a1e203005840020000b105040020
 private def ex1471_168_p : Point := (72,⟨[47,1471,7103,16381,24571,63463],[1],9671427124370903715409653,84,63464⟩)
 private def ex1471_169_w : Tree := unpack 22 0x9005f0a1850428014408004042801400a086002820010a0858007e01f0b00500280100
 private def ex1471_169_p : Point := (73,⟨[47,1471,7103,7933,16381,24571],[1],1208947439888350364375223,81,24572⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_169 : Closed true ex1471_169_p := by
   have ex1471_153 : Closed true ex1471_153_p := join _ [] ex1471_153_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_153_p.1 ex1471_153_p.2 ex1471_153_w = true))
   have ex1471_154 : Closed true ex1471_154_p := join _ [⟨_,ex1471_153⟩] ex1471_154_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex1471_153_p] ex1471_154_p.1 ex1471_154_p.2 ex1471_154_w = true))
@@ -5514,8 +4933,6 @@ private def ex1471_170_w : Tree := unpack 30 0x2821420a105882881420b005043821020
 private def ex1471_170_p : Point := (73,⟨[1471,6143,7103,7933,16381,18047],[],38685748935998892079135753,86,18048⟩)
 private def ex1471_171_w : Tree := unpack 38 0xce0bf04f81200fe05f01f81182821010a0850428214108086802801400a005000c21000a0040000010000f810c2c21410b001841021400300500082060
 private def ex1471_171_p : Point := (74,⟨[47,1471,6143,7103,7933,16381],[1],302249160523956545861259,79,16382⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_171 : Closed true ex1471_171_p := by
   have ex1471_141 : Closed true ex1471_141_p := join _ [] ex1471_141_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_141_p.1 ex1471_141_p.2 ex1471_141_w = true))
   have ex1471_142 : Closed true ex1471_142_p := join _ [] ex1471_142_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_142_p.1 ex1471_142_p.2 ex1471_142_w = true))
@@ -5563,8 +4980,6 @@ private def ex1471_140_w : Tree := unpack 32 0xb105100be1830c0850428010300005043
 private def ex1471_140_p : Point := (74,⟨[1471,6143,7103,7933,8191,18047],[],19344055279577982114657283,85,18048⟩)
 private def ex1471_172_w : Tree := unpack 33 0x4302181180fe05f01f81102c21610a085042c006202105800c0140020850028014003005042c0001020818010601f0a08500300000
 private def ex1471_172_p : Point := (77,⟨[47,1471,3967,6143,7103],[1],9226764567440517261,64,7104⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_172 : Closed true ex1471_172_p := by
   have ex1471_11 : Closed true ex1471_11_p := join _ [] ex1471_11_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_11_p.1 ex1471_11_p.2 ex1471_11_w = true))
   have ex1471_12 : Closed true ex1471_12_p := join _ [⟨_,ex1471_11⟩] ex1471_12_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex1471_11_p] ex1471_12_p.1 ex1471_12_p.2 ex1471_12_w = true))
@@ -5607,8 +5022,6 @@ private def ex1471_173_w : Tree := unpack 15 0x19007e01f031810408214002101082801
 private def ex1471_173_p : Point := (78,⟨[37,47,1471,3967,6143],[1,1],144188493169913757,58,6144⟩)
 private def ex1471_174_w : Tree := unpack 15 0x11003e0020008204082080020818008204202002800c2000
 private def ex1471_174_p : Point := (79,⟨[37,47,1471,3967],[1,1,1],70415998617897,47,3968⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_174 : Closed true ex1471_174_p := by
   have ex1471_1 : Closed true ex1471_1_p := join _ [] ex1471_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_1_p.1 ex1471_1_p.2 ex1471_1_w = true))
   have ex1471_2 : Closed true ex1471_2_p := join _ [⟨_,ex1471_1⟩] ex1471_2_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [ex1471_1_p] ex1471_2_p.1 ex1471_2_p.2 ex1471_2_w = true))
@@ -5658,8 +5071,6 @@ private def ex1471_190_w : Tree := unpack 23 0x11407e0420a0840800218300005002c41
 private def ex1471_190_p : Point := (79,⟨[37,47,1471,1487],[1,1],8798301818739,44,1488⟩)
 private def ex1471_191_w : Tree := unpack 18 0x18a05f01f807c0c20a1000810414004202081082001000218100080060
 private def ex1471_191_p : Point := (80,⟨[31,37,47,1471],[1,1,1],550263664521,40,1472⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1471_191 : Closed true ex1471_191_p := by
   have ex1471_175 : Closed true ex1471_175_p := join _ [] ex1471_175_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_175_p.1 ex1471_175_p.2 ex1471_175_w = true))
   have ex1471_176 : Closed true ex1471_176_p := join _ [] ex1471_176_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1471_176_p.1 ex1471_176_p.2 ex1471_176_w = true))
@@ -5686,8 +5097,6 @@ private def ex1487_2_w : Tree := unpack 43 0x18c2041620a085842061010c08404300141
 private def ex1487_2_p : Point := (77,⟨[37,1487,2161,6143,8191],[1],4612530795895659057,63,8192⟩)
 private def ex1487_3_w : Tree := unpack 44 0x41800c0861420b1840820018008104082821400a10500200160001050428216108084042821010a086002801010a000fc0000010308184300041030007c0840010b001880c0100
 private def ex1487_3_p : Point := (80,⟨[23,37,47,1487],[1,1],137566921707,38,1488⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex1487_3 : Closed true ex1487_3_p := by
   have ex1487_1 : Closed true ex1487_1_p := join _ [] ex1487_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1487_1_p.1 ex1487_1_p.2 ex1487_1_w = true))
   have ex1487_2 : Closed true ex1487_2_p := join _ [] ex1487_2_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex1487_2_p.1 ex1487_2_p.2 ex1487_2_w = true))
@@ -5696,47 +5105,34 @@ private theorem ex1487_3 : Closed true ex1487_3_p := by
 
 private def ex2161_1_w : Tree := unpack 14 0x14404100081040c00c1031028400204103081042800c0
 private def ex2161_1_p : Point := (80,⟨[31,37,2161],[1,1,1],17199470313,35,2162⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex2161_1 : Closed true ex2161_1_p := by
   have ex2161_1 : Closed true ex2161_1_p := join _ [] ex2161_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex2161_1_p.1 ex2161_1_p.2 ex2161_1_w = true))
   exact ex2161_1
 
 private def ex2207_1_w : Tree := unpack 30 0xc80810208188200100031810c0820010a00184086100080040008610008004000820c005001040820400010500102100
 private def ex2207_1_p : Point := (80,⟨[31,37,47,2207],[1,1],275194178019,39,2208⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex2207_1 : Closed true ex2207_1_p := by
   have ex2207_1 : Closed true ex2207_1_p := join _ [] ex2207_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex2207_1_p.1 ex2207_1_p.2 ex2207_1_w = true))
   exact ex2207_1
 
 private def ex2293_1_w : Tree := unpack 1 0x60
 private def ex2293_1_p : Point := (80,⟨[23,47,2293],[1,1,1],17199928287,35,2294⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex2293_1 : Closed true ex2293_1_p := by
   have ex2293_1 : Closed true ex2293_1_p := join _ [] ex2293_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex2293_1_p.1 ex2293_1_p.2 ex2293_1_w = true))
   exact ex2293_1
 
 private def ex2851_1_w : Tree := unpack 2 0x82080
 private def ex2851_1_p : Point := (80,⟨[37,47,2851],[1,1,1],34402791771,36,2852⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex2851_1 : Closed true ex2851_1_p := by
   have ex2851_1 : Closed true ex2851_1_p := join _ [] ex2851_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex2851_1_p.1 ex2851_1_p.2 ex2851_1_w = true))
   exact ex2851_1
 
 private def ex3967_1_w : Tree := unpack 3 0x184102060
 private def ex3967_1_p : Point := (80,⟨[23,37,47,3967],[1,1,1],1100997938961,41,3968⟩)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ex3967_1 : Closed true ex3967_1_p := by
   have ex3967_1 : Closed true ex3967_1_p := join _ [] ex3967_1_w (useExact OMA.FastPool.pool_eq (by decide +kernel : checkWith OMA.FastPool.poolF true [] ex3967_1_p.1 ex3967_1_p.2 ex3967_1_w = true))
   exact ex3967_1
 
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private theorem candidates {a : ℕ} {S : Finset ℕ} (real : Realizes true a origin S) (ha : 262≤a) :
     ∃q∈({751,887,991}:Finset ℕ), q∈S ∧ ∀r∈S,q ≤ r := by
   obtain ⟨p,mem,hit,least,short⟩ := Eleven283Prefix.next_in_prefix (C:=89920) (n:=12)

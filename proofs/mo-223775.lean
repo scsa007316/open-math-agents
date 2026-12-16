@@ -47,7 +47,7 @@ theorem bound (u v w : Fin 3 → ℝ) (h : len u + len v + len w = 1) :
   rw [div_le_iff₀ (by norm_num)]
   linarith
 
-theorem len_third (x : Fin 3 → ℝ) (h : x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = (1/3) ^ 2) : len x = 1 / 3 := by
+theorem len_third (x : Fin 3 → ℝ) (h : x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = (1/3) ^ 2 := by first | (simp; done) | (simp; norm_num)) : len x = 1 / 3 := by
   unfold len; rw [h]; exact Real.sqrt_sq (by norm_num)
 
 end OMAH223775
@@ -61,13 +61,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_223775.main := by
       ring
     rw [e]; exact bound _ _ _ h
   · refine ⟨0, ![1/3, 0, 0], ![1/3, 1/3, 0], ![1/3, 1/3, 1/3], ?_, ?_⟩
-    · rw [len_third _ (by first | (simp; done) | (simp; norm_num)), len_third _ (by first | (simp; done) | (simp; norm_num)), len_third _ (by first | (simp; done) | (simp; norm_num))]
+    · rw [len_third _, len_third _, len_third _]
       norm_num
     · simp only [Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Pi.sub_apply, Pi.zero_apply, sub_zero]
       norm_num
   · refine ⟨0, ![1/3, 0, 0], ![0, 1/3, 0], ![0, 0, 1/3], ?_, ?_⟩
-    · rw [len_third _ (by first | (simp; done) | (simp; norm_num)), len_third _ (by first | (simp; done) | (simp; norm_num)), len_third _ (by first | (simp; done) | (simp; norm_num))]
+    · rw [len_third _, len_third _, len_third _]
       norm_num
     · simp only [Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Pi.sub_apply, Pi.zero_apply, sub_zero]

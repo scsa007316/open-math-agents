@@ -13,17 +13,12 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2005_08162.main := by
   simp only [closureBracket, Prod.mk.injEq] at hdet hD ⊢
   constructor
   · rintro ⟨h1, h2⟩
-    constructor
-    · field_simp
+    constructor <;> (
+      field_simp
       rw [← h1, ← h2]
-      ring
-    · field_simp
-      rw [← h1, ← h2]
-      ring
+      ring)
   · rintro ⟨h1, h2⟩
     subst h1 h2
-    constructor
-    · field_simp
-      ring
-    · field_simp
-      ring
+    constructor <;> (
+      field_simp
+      ring)

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a267802
 import Mathlib
+set_option maxHeartbeats 1600000 in
+section
 
 /-!
 # oeis-a267802
@@ -24,30 +26,28 @@ lemma mem_rng (lo hi x : ℤ) (h1 : lo - 1 ≤ x) (h2 : x ≤ hi + 1) : x ∈ rn
   unfold rng
   rw [List.mem_map]
   refine ⟨(x - (lo - 1)).toNat, ?_, ?_⟩
-  · rw [List.mem_range]
-    omega
-  · have h : (((x - (lo - 1)).toNat : ℕ) : ℤ) = x - (lo - 1) := Int.toNat_of_nonneg (by omega)
-    omega
+  · grind
+  · grind
 
 lemma st_far (b : Bool) (lo hi : ℤ) (L : List ℤ) (hL : inBox lo hi L) (u : ℤ)
-    (h : ¬(lo ≤ u ∧ u ≤ hi)) : st b L u = b := by
+    (h : ¬(lo ≤ u ∧ u ≤ hi) := by omega) : st b L u = b := by
   unfold st
   have hm : u ∉ L := fun hm => h (hL _ hm)
   simp [hm]
 
 open OMA.S_oeis_a267802 in
 lemma step_st (rule : ℕ) (lo hi : ℤ) (b b' : Bool) (L L' : List ℤ)
-    (hL : inBox lo hi L) (hL' : inBox lo hi L')
-    (hr : ruleOut rule b b b = b')
-    (hbox : ∀ x ∈ rng lo hi, stp rule (st b L) x = st b' L' x) :
+    (hL : inBox lo hi L := by unfold inBox; decide) (hL' : inBox lo hi L' := by unfold inBox; decide)
+    (hr : ruleOut rule b b b = b' := by decide)
+    (hbox : ∀ x ∈ rng lo hi, stp rule (st b L) x = st b' L' x := by decide) :
     stp rule (st b L) = st b' L' := by
   funext x
   by_cases h : lo - 1 ≤ x ∧ x ≤ hi + 1
   · exact hbox x (mem_rng lo hi x h.1 h.2)
-  · rw [st_far b' lo hi L' hL' x (by omega)]
+  · rw [st_far b' lo hi L' hL' x]
     unfold stp
-    rw [st_far b lo hi L hL x (by omega), st_far b lo hi L hL (x - 1) (by omega),
-      st_far b lo hi L hL (x + 1) (by omega)]
+    rw [st_far b lo hi L hL x, st_far b lo hi L hL (x - 1),
+      st_far b lo hi L hL (x + 1)]
     exact hr
 
 open OMA.S_oeis_a267802 in
@@ -65,10 +65,8 @@ lemma st_map (b : Bool) (L : List ℤ) (d : ℤ) :
   have h : (i ∈ L.map (fun x => x + d)) ↔ (i - d ∈ L) := by
     rw [List.mem_map]
     constructor
-    · rintro ⟨a, ha, rfl⟩
-      simpa using ha
-    · intro h
-      exact ⟨i - d, h, by ring⟩
+    · grind
+    · grind
   rw [decide_eq_decide.mpr h]
 
 open OMA.S_oeis_a267802 in
@@ -83,17 +81,17 @@ open OMA.S_oeis_a267802 in
 open OMA.S_oeis_a267802 in
 open OMA.S_oeis_a267802 in
 lemma step0 : stp 213 (st false [0]) = st true [-1] :=
-  step_st 213 (-1) (0) false true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  step_st 213 (-1) (0) false true _ _
 
 open OMA.S_oeis_a267802 in
 lemma step1 : stp 213 (st true [-1]) = st true [-1, 0] :=
-  step_st 213 (-1) (0) true true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  step_st 213 (-1) (0) true true _ _
 
 open OMA.S_oeis_a267802 in
 lemma stepPlast : stp 213 (st true [-1, 0]) = st true (([-1, 0] : List ℤ).map (fun x => x + (1))) := by
   have e : (([-1, 0] : List ℤ).map (fun x => x + (1)) : List ℤ) = ([0, 1] : List ℤ) := by decide
   rw [e]
-  exact step_st 213 (-1) (1) true true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  exact step_st 213 (-1) (1) true true _ _
 
 open OMA.S_oeis_a267802 in
 lemma s0 : cell 213 0 = st false [0] := cell_zero 213
@@ -128,19 +126,9 @@ lemma w_one (t : ℕ) (B c p : ℤ) (hp : -(t : ℤ) ≤ p + c ∧ p + c ≤ t) 
       B ^ ((t : ℤ) - (p + c)).toNat := by
   have h1 : (((p + c + t).toNat : ℕ) : ℤ) = p + c + t := Int.toNat_of_nonneg (by omega)
   rw [Finset.sum_eq_single (p + c + t).toNat]
-  · rw [if_pos (by omega)]
-    congr 1
-    omega
-  · intro j _ hj
-    rw [if_neg]
-    intro h
-    apply hj
-    omega
-  · intro h
-    exfalso
-    apply h
-    rw [Finset.mem_range]
-    omega
+  · grind
+  · grind
+  · grind
 
 lemma w_fin (t : ℕ) (B c : ℤ) (L : List ℤ) (hnd : L.Nodup)
     (hbox : ∀ p ∈ L, -(t : ℤ) ≤ p + c ∧ p + c ≤ t) :
@@ -159,17 +147,10 @@ lemma w_fin (t : ℕ) (B c : ℤ) (L : List ℤ) (hnd : L.Nodup)
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ => ?_
       by_cases hq : (j : ℤ) - t - c = p
-      · have hq' : (j : ℤ) - t - c ∉ L := hq ▸ hp
-        rw [if_pos (hq ▸ List.mem_cons_self), if_neg hq', if_pos hq]
-        ring
+      · grind
       · by_cases hm : (j : ℤ) - t - c ∈ L
-        · rw [if_pos (List.mem_cons_of_mem _ hm), if_pos hm, if_neg hq]
-          ring
-        · have hm' : (j : ℤ) - t - c ∉ p :: L := by
-            intro h
-            rcases List.mem_cons.mp h with h | h
-            · exact hq h
-            · exact hm h
+        · grind
+        · have hm' : (j : ℤ) - t - c ∉ p :: L := by grind
           rw [if_neg hm', if_neg hm, if_neg hq]
           ring
     rw [hsplit, h1, h2, List.map_cons, List.sum_cons]
@@ -220,7 +201,7 @@ lemma aC (n : ℕ) (h : 2 ≤ n) : 1 * a n = 2 ^ (2 * n + 1) - 13 := by
   linear_combination hg
 
 open OMA.S_oeis_a267802 in
-lemma aQ (n : ℕ) (h : 2 ≤ n) : (1 : ℚ) * (a n : ℚ) = (2 : ℚ) ^ (2 * n + 1) - 13 := by
+lemma aQ (n : ℕ) (h : 2 ≤ n := by omega) : (1 : ℚ) * (a n : ℚ) = (2 : ℚ) ^ (2 * n + 1) - 13 := by
   exact_mod_cast aC n h
 
 open OMA.S_oeis_a267802 in
@@ -249,9 +230,9 @@ lemma av3 : (a 3 : ℚ) = 115 := by
 
 open OMA.S_oeis_a267802 in
 lemma arec (j : ℕ) : (a (j + 4) : ℚ) = 5 * (a (j + 3) : ℚ) - 4 * (a (j + 2) : ℚ) := by
-  have h4 := aQ (j + 4) (by omega)
-  have h3 := aQ (j + 3) (by omega)
-  have h2 := aQ (j + 2) (by omega)
+  have h4 := aQ (j + 4)
+  have h3 := aQ (j + 3)
+  have h2 := aQ (j + 2)
   linear_combination (1 / 1 : ℚ) * h4 - (5 / 1 : ℚ) * h3 + (4 / 1 : ℚ) * h2
 
 open PowerSeries in
@@ -262,7 +243,6 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
 
 end A267802Aux
 
-set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a267802 A267802Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267802.main := by
   refine ⟨?_, ?_, ?_⟩

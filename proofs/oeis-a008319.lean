@@ -44,15 +44,8 @@ theorem isSumSqOf_cons {t : ℕ} {l : List ℕ} {m : ℕ} :
     IsSumSqOf (t :: l) m ↔ IsSumSqOf l m ∨ (t ^ 2 ≤ m ∧ IsSumSqOf l (m - t ^ 2)) := by
   simp only [isSumSqOf_iff, List.sublist_cons_iff]
   constructor
-  · rintro ⟨s, hs | ⟨r, rfl, hr⟩, rfl⟩
-    · exact Or.inl ⟨s, hs, rfl⟩
-    · right
-      refine ⟨by simp, r, hr, by simp⟩
-  · rintro (⟨s, hs, rfl⟩ | ⟨h1, s, hs, h2⟩)
-    · exact ⟨s, Or.inl hs, rfl⟩
-    · refine ⟨t :: s, Or.inr ⟨s, rfl, hs⟩, ?_⟩
-      simp only [List.map_cons, List.sum_cons]
-      omega
+  · grind
+  · grind
 
 theorem sq_le_of_mem {s : List ℕ} {t : ℕ} (ht : t ∈ s) : t ^ 2 ≤ (s.map (· ^ 2)).sum :=
   List.le_sum_of_mem (List.mem_map_of_mem ht)
@@ -68,16 +61,13 @@ theorem testBit_bitsT (B : ℕ) :
     rw [bitsT, Nat.testBit_mod_two_pow, isSumSqOf_nil]
     rcases m with _ | m
     · simp
-    · simp [Nat.testBit_succ]
+    · grind
   | t :: l, m => by
     rw [bitsT, Nat.testBit_mod_two_pow, Nat.testBit_lor, Nat.testBit_shiftLeft, isSumSqOf_cons]
     have h1 := testBit_bitsT B l m
     have h2 := testBit_bitsT B l (m - t ^ 2)
     by_cases hm : m < B
-    · by_cases ht : t ^ 2 ≤ m
-      · have : m - t ^ 2 < B := by omega
-        simp_all
-      · simp [hm, ht, h1]
+    · grind
     · simp_all
 
 theorem testBit_of_window {x s n : ℕ} (h : (x >>> s) % 2 ^ n = 2 ^ n - 1) {m : ℕ}
@@ -172,7 +162,7 @@ theorem a_strict {i j : ℕ} (hi : 2 ≤ i) (hij : i < j) : a i < a j := by
     obtain ⟨n, rfl⟩ : ∃ n, j = n + 2 := ⟨j - 2, by omega⟩
     exact ih.trans (a_lt_succ n)
 
-theorem a_le {k i : ℕ} (hk : 1 ≤ k) (hki : k ≤ i) : a k ≤ a i := by
+theorem a_le {k i : ℕ} (hk : 1 ≤ k := by omega) (hki : k ≤ i := by omega) : a k ≤ a i := by
   rcases Nat.lt_or_ge k 2 with h | h
   · obtain rfl : k = 1 := by omega
     rcases Nat.lt_or_ge i 3 with h' | h'
@@ -212,14 +202,14 @@ theorem V_add {x m : ℕ} (hx2 : 2 ≤ x) (hx : InT x) (hm : V x m) : V (x + 1) 
   refine ⟨i, ?_, ?_⟩
   · intro t ht
     obtain ⟨k, hk, rfl⟩ := mem_terms.mp ht
-    have := a_le (k := k + 1) (i := i) (by omega) (by omega)
+    have := a_le (k := k + 1) (i := i)
     omega
   · have e := terms_succ (i - 1) (by omega)
     rw [Nat.sub_add_cancel hi1] at e
     rw [e]
     exact (hjm.mono (terms_mono hji)).append_single _
 
-theorem InT_of_V {x : ℕ} (hx : 2 ≤ x) (h : V x x) : InT x := by
+theorem InT_of_V {x : ℕ} (h : V x x) (hx : 2 ≤ x := by omega) : InT x := by
   obtain ⟨j, hj, hjx⟩ := h
   obtain ⟨j, hj2, hj, hjx⟩ :
       ∃ j, 2 ≤ j ∧ (∀ t ∈ terms j, t < x) ∧ IsSumSqOf (terms j) x := by
@@ -233,12 +223,7 @@ theorem InT_of_V {x : ℕ} (hx : 2 ≤ x) (h : V x x) : InT x := by
   have hajx : a j < x := hj _ (a_mem_terms (by omega))
   have hex' : ∃ k, j ≤ k ∧ x ≤ a k := ⟨x + j + 2, by omega, by have := a_ge (x + j); omega⟩
   have hk0 := Nat.find_spec hex'
-  have hk0j : j < Nat.find hex' := by
-    rcases Nat.lt_or_ge j (Nat.find hex') with h | h
-    · exact h
-    · have : Nat.find hex' = j := le_antisymm h hk0.1
-      rw [this] at hk0
-      omega
+  have hk0j : j < Nat.find hex' := by grind
   obtain ⟨k, hk⟩ : ∃ k, Nat.find hex' = k + 1 := ⟨Nat.find hex' - 1, by omega⟩
   have hak : a k < x := by
     have := Nat.find_min hex' (show k < Nat.find hex' by omega)
@@ -277,7 +262,7 @@ theorem chk_spec : ∀ (t : ℕ) (L : List ℕ), chk (t :: L) = true →
     obtain ⟨⟨hut, hbit⟩, hrest⟩ := h
     obtain ⟨hu, hu1, hV⟩ := chk_spec u (v :: l) hrest
     have ht := (testBit_bitsT B0 _ t).mp hbit
-    have htT : InT t := InT_of_V (by omega) ((hV t ht.2).mono (by omega))
+    have htT : InT t := InT_of_V ((hV t ht.2).mono (by omega))
     refine ⟨htT, by omega, fun m hm => ?_⟩
     rcases isSumSqOf_cons.mp hm with hm | ⟨h1, h2⟩
     · exact (hV m hm).mono (by omega)
@@ -304,7 +289,7 @@ theorem big : ∀ x, 893 ≤ x → ∀ m, 893 ≤ m → m ≤ x ^ 2 + 892 → V 
   | base => exact base
   | succ x hx ih =>
     intro m hm1 hm2
-    have hxT : InT x := InT_of_V (by omega) (ih x (by omega) (by nlinarith))
+    have hxT : InT x := InT_of_V (ih x (by omega) (by nlinarith))
     by_cases hm : m ≤ x ^ 2 + 892
     · exact (ih m hm1 hm).mono (by omega)
     · have h3 : 893 ≤ m - x ^ 2 := by omega
@@ -317,7 +302,7 @@ theorem big : ∀ x, 893 ≤ x → ∀ m, 893 ≤ m → m ≤ x ^ 2 + 892 → V 
 
 theorem terms_step (n : ℕ) (L : List ℕ) (p c : ℕ) (hL : terms (n + 2) = L) (hp : a (n + 2) = p)
     (hc : decide (p < c ∧ c < 1000 ∧ (bitsT 1000 L).testBit c = true ∧
-      ∀ m < c, p < m → (bitsT 1000 L).testBit m = false) = true) :
+      ∀ m < c, p < m → (bitsT 1000 L).testBit m = false) = true := by decide +kernel) :
     terms (n + 3) = L ++ [c] ∧ a (n + 3) = c := by
   simp only [decide_eq_true_eq] at hc
   obtain ⟨hpc, hc1000, hcb, hgap⟩ := hc
@@ -340,21 +325,21 @@ theorem terms_step (n : ℕ) (L : List ℕ) (p c : ℕ) (hL : terms (n + 2) = L)
 def L16 : List ℕ := [1, 1, 2, 4, 5, 6, 16, 17, 18, 20, 21, 22, 25, 26, 27, 29]
 
 theorem terms16 : terms 16 = L16 ∧ a 17 = 30 := by
-  obtain ⟨h3, a3⟩ := terms_step 0 [1, 1] 1 2 rfl rfl (by decide +kernel)
-  obtain ⟨h4, a4⟩ := terms_step 1 _ 2 4 h3 a3 (by decide +kernel)
-  obtain ⟨h5, a5⟩ := terms_step 2 _ 4 5 h4 a4 (by decide +kernel)
-  obtain ⟨h6, a6⟩ := terms_step 3 _ 5 6 h5 a5 (by decide +kernel)
-  obtain ⟨h7, a7⟩ := terms_step 4 _ 6 16 h6 a6 (by decide +kernel)
-  obtain ⟨h8, a8⟩ := terms_step 5 _ 16 17 h7 a7 (by decide +kernel)
-  obtain ⟨h9, a9⟩ := terms_step 6 _ 17 18 h8 a8 (by decide +kernel)
-  obtain ⟨h10, a10⟩ := terms_step 7 _ 18 20 h9 a9 (by decide +kernel)
-  obtain ⟨h11, a11⟩ := terms_step 8 _ 20 21 h10 a10 (by decide +kernel)
-  obtain ⟨h12, a12⟩ := terms_step 9 _ 21 22 h11 a11 (by decide +kernel)
-  obtain ⟨h13, a13⟩ := terms_step 10 _ 22 25 h12 a12 (by decide +kernel)
-  obtain ⟨h14, a14⟩ := terms_step 11 _ 25 26 h13 a13 (by decide +kernel)
-  obtain ⟨h15, a15⟩ := terms_step 12 _ 26 27 h14 a14 (by decide +kernel)
-  obtain ⟨h16, a16⟩ := terms_step 13 _ 27 29 h15 a15 (by decide +kernel)
-  obtain ⟨_, a17⟩ := terms_step 14 _ 29 30 h16 a16 (by decide +kernel)
+  obtain ⟨h3, a3⟩ := terms_step 0 [1, 1] 1 2 rfl rfl
+  obtain ⟨h4, a4⟩ := terms_step 1 _ 2 4 h3 a3
+  obtain ⟨h5, a5⟩ := terms_step 2 _ 4 5 h4 a4
+  obtain ⟨h6, a6⟩ := terms_step 3 _ 5 6 h5 a5
+  obtain ⟨h7, a7⟩ := terms_step 4 _ 6 16 h6 a6
+  obtain ⟨h8, a8⟩ := terms_step 5 _ 16 17 h7 a7
+  obtain ⟨h9, a9⟩ := terms_step 6 _ 17 18 h8 a8
+  obtain ⟨h10, a10⟩ := terms_step 7 _ 18 20 h9 a9
+  obtain ⟨h11, a11⟩ := terms_step 8 _ 20 21 h10 a10
+  obtain ⟨h12, a12⟩ := terms_step 9 _ 21 22 h11 a11
+  obtain ⟨h13, a13⟩ := terms_step 10 _ 22 25 h12 a12
+  obtain ⟨h14, a14⟩ := terms_step 11 _ 25 26 h13 a13
+  obtain ⟨h15, a15⟩ := terms_step 12 _ 26 27 h14 a14
+  obtain ⟨h16, a16⟩ := terms_step 13 _ 27 29 h15 a15
+  obtain ⟨_, a17⟩ := terms_step 14 _ 29 30 h16 a16
   exact ⟨h16, a17⟩
 
 theorem filter_terms_sublist (N : ℕ) :
@@ -369,12 +354,8 @@ theorem filter_terms_sublist (N : ℕ) :
       rw [terms_succ N (by omega), List.filter_append]
       have h30 : 30 ≤ a (N + 1) := by
         rw [← terms16.2]
-        exact a_le (by omega) (by omega)
-      have : ([a (N + 1)].filter (fun t => decide (t < 30))) = [] := by
-        simp only [List.filter_cons, List.filter_nil]
-        simp only [decide_eq_true_eq, ite_eq_right_iff]
-        intro h
-        omega
+        exact a_le
+      have : ([a (N + 1)].filter (fun t => decide (t < 30))) = [] := by grind
       rw [this, List.append_nil]
       exact ih
 
@@ -407,4 +388,4 @@ open OMA.S_oeis_a008319
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a008319.main := by
   refine ⟨not_892, fun m hm => ?_⟩
-  exact InT_of_V (by omega) (big m (by omega) m (by omega) (by nlinarith))
+  exact InT_of_V (big m (by omega) m (by omega) (by nlinarith))

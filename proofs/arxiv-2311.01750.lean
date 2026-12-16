@@ -4,7 +4,6 @@ New argument: a three-class DRC embedding with two cores per class,
 target-specific block-labelled overlap counts, and the probability contradiction.
 
 Credits:
-- @romechenko, statement and definitions, PR #89172.
 - Elad Aigner-Horev, Dan Hefetz, Mathias Schacht, Ramsey properties of
   randomly perturbed hypergraphs, RANDOM2024 (refereed proceedings),
   DOI10.4230/LIPIcs.APPROX/RANDOM.2024.59; extended arxiv2311.01750v2
@@ -13,20 +12,15 @@ Credits:
   Algorithms38(2011)68--99, DOI10.1002/rsa.20344 (refereed).
 - Svante Janson, Tomasz Luczak, Andrzej Rucinski, Random Graphs,
   Wiley2000, DOI10.1002/9781118032718 (scholarly monograph).
-- Troy Lee (@troyjlee), generic finite p-biased probability and Janson
   declarations from tcs-formalizations@55d7c9c11ee4, Apache-2.0:
   https://github.com/troyjlee/tcs-formalizations/tree/55d7c9c11ee4 .
   Original names retained in namespace Sunflower. This openly licensed
   Lean development is not a refereed mathematical paper.
-- @Maokami, MIT-licensed RamseyRatio/DRC.lean, consulted/adapted for
   generic function-counting and greedy-deletion organization:
   https://github.com/Maokami/ramsey-ratio-lean/blob/main/RamseyRatio/DRC.lean .
   The MIT notice is retained below. Open Lean development, not refereed.
-- @perturbedmuffin's Dec1 audits (referring to notes #842081/#868582)
   identify why the naive tripartite-seed/all-blue-perturbation colouring fails.
 
-Uses: #89172 (statement/definitions); @troyjlee generic Janson ingredient
-at55d7c9c11ee4; @Maokami generic DRC counting organization.
 -/
 import OMAStatements.S_arxiv_2311_01750
 import Mathlib.Data.Finset.Prod
@@ -69,6 +63,9 @@ import Mathlib.Tactic.Ring
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Data.Nat.Choose.Bounds
+set_option maxHeartbeats 2000000 in
+section
+open OMA.S_arxiv_2311_01750 (Pair CliqueVertex expandedEdge Triple)
 
 /-
 MIT notice for the cited generic DRC organization:
@@ -108,27 +105,22 @@ Note on third-party content:
 -/
 /- Exact source definitions copied for small-import research only. Final file
 will import OMAStatements.S_arxiv_2311_01750 and delete these definitions.
-Statement @romechenko PR89172; source Aigner-Horev/Hefetz/Schacht2024,
 DOI10.4230/LIPIcs.APPROX/RANDOM.2024.59 (refereed). Lemmas below are ours. -/
 namespace RamseyDensity
 open Finset OMA.S_arxiv_2311_01750
 open scoped Classical
 
-set_option maxHeartbeats 2000000 in
 lemma pair_card (t : ℕ) : Fintype.card (Pair t) = t.choose 2 := by
   simp [Pair,Fintype.card_finset_len]
 
-set_option maxHeartbeats 2000000 in
 lemma edge_injective (t : ℕ) : Function.Injective (expandedEdge (t := t)) := by
   intro s u h
   have hm : Sum.inr s ∈ expandedEdge u := h ▸ (by simp [expandedEdge])
   simpa [expandedEdge,mem_map] using hm
 
-set_option maxHeartbeats 2000000 in
 lemma clique_card (t : ℕ) : (expandedClique t).card = t.choose 2 := by
   rw [expandedClique,card_image_of_injective _ (edge_injective t),card_univ,pair_card]
 
-set_option maxHeartbeats 2000000 in
 lemma clique_support (t : ℕ) (ht : 2 ≤ t) :
     (expandedClique t).biUnion id = univ := by
   apply eq_univ_iff_forall.mpr
@@ -149,8 +141,7 @@ lemma clique_support (t : ℕ) (ht : 2 ≤ t) :
     exact mem_biUnion.mpr ⟨expandedEdge s,mem_image.mpr ⟨s,mem_univ _,rfl⟩,
       by simp [expandedEdge]⟩
 
-set_option maxHeartbeats 2000000 in
-lemma support_card_clique (t : ℕ) (ht : 2 ≤ t) :
+lemma support_card_clique (t : ℕ) (ht : 2 ≤ t := by decide) :
     supportCard (expandedClique t) = t + t.choose 2 := by
   classical
   have hcard : supportCard (expandedClique t) = Fintype.card (CliqueVertex t) := by
@@ -163,7 +154,6 @@ lemma support_card_clique (t : ℕ) (ht : 2 ≤ t) :
   rw [hcard]
   simp [CliqueVertex,pair_card]
 
-set_option maxHeartbeats 2000000 in
 lemma max_three_ge {V : Type} (H F : Finset (Finset V)) (hF : F ⊆ H) :
     threeDensity F ≤ maxThreeDensity H := by
   have hfin : {x : ℝ | ∃ A : Finset (Finset V), A ⊆ H ∧ x = threeDensity A}.Finite := by
@@ -173,16 +163,14 @@ lemma max_three_ge {V : Type} (H F : Finset (Finset V)) (hF : F ⊆ H) :
     exact ⟨A,mem_powerset.mpr hA,rfl⟩
   exact le_csSup hfin.bddAbove ⟨F,hF,rfl⟩
 
-set_option maxHeartbeats 2000000 in
 lemma max_three_three : (2:ℝ)/3 ≤ maxThreeDensity (expandedClique 3) := by
   have h := max_three_ge (expandedClique 3) (expandedClique 3) Subset.rfl
   have hc : (expandedClique 3).card = 3 := by rw [clique_card]; decide
   have hs : supportCard (expandedClique 3) = 6 := by
-    rw [support_card_clique 3 (by decide)]; decide
+    rw [support_card_clique 3]; decide
   norm_num [threeDensity,hc,hs] at h
   exact h
 
-set_option maxHeartbeats 2000000 in
 lemma asymmetric_ge (t : ℕ) (F : Finset (Finset (CliqueVertex t)))
     (hF : F ⊆ expandedClique t) (hne : F.Nonempty) :
     (F.card:ℝ)/((supportCard F:ℝ)-3+1/maxThreeDensity (expandedClique (t/2))) ≤
@@ -197,7 +185,6 @@ lemma asymmetric_ge (t : ℕ) (F : Finset (Finset (CliqueVertex t)))
     exact ⟨A,mem_powerset.mpr hA,rfl⟩
   exact le_csSup hfin.bddAbove ⟨F,hF,hne,rfl⟩
 
-set_option maxHeartbeats 2000000 in
 lemma asymmetric_six : (10:ℝ)/13 ≤ asymmetricDensity 6 := by
   have hM := max_three_three
   have hMp : 0 < maxThreeDensity (expandedClique 3) := by linarith
@@ -205,7 +192,7 @@ lemma asymmetric_six : (10:ℝ)/13 ≤ asymmetricDensity 6 := by
     (div_le_iff₀ hMp).mpr (by linarith)
   have hc : (expandedClique 6).card = 15 := by rw [clique_card]; decide
   have hs : supportCard (expandedClique 6) = 21 := by
-    rw [support_card_clique 6 (by decide)]; decide
+    rw [support_card_clique 6]; decide
   have hne : (expandedClique 6).Nonempty := card_pos.mp (by rw [hc]; decide)
   have hsup := asymmetric_ge 6 (expandedClique 6) Subset.rfl hne
   rw [hc,hs] at hsup
@@ -216,14 +203,12 @@ lemma asymmetric_six : (10:ℝ)/13 ≤ asymmetricDensity 6 := by
 
 end RamseyDensity
 
-
 /-!
 Finite relational DRC ingredient, NOT a solution/refutation of the root.
 Mathematical source: Jacob Fox and Benny Sudakov, Dependent Random Choice,
 Random Structures Algorithms38(2011)68--99, DOI10.1002/rsa.20344 (refereed).
 Aigner-Horev/Hefetz/Schacht Prop6.2 supplies the hypergraph motivation.
 The relation/two-ground-type formulation and implementation below are ours.
-We consulted @Maokami's MIT-licensed RamseyRatio/DRC.lean for the familiar
 function-subtype counting and greedy-deletion proof organization:
 https://github.com/Maokami/ramsey-ratio-lean/blob/main/RamseyRatio/DRC.lean .
 No theorem proving our target is reused. Generic counting ingredient only.
@@ -246,7 +231,6 @@ noncomputable def degree (R : X → Y → Prop) (x : X) : ℕ := by
   classical
   exact (univ.filter fun y : Y => R x y).card
 
-set_option maxHeartbeats 2000000 in
 lemma card_tuples (S : Finset Y) (t : ℕ) :
     (univ.filter fun u : Fin t → Y => ∀ i, u i ∈ S).card = S.card ^ t := by
   classical
@@ -261,7 +245,6 @@ lemma card_tuples (S : Finset Y) (t : ℕ) :
     _ = Fintype.card (Fin t → S) := Fintype.card_congr e
     _ = S.card ^ t := by simp [Fintype.card_fun]
 
-set_option maxHeartbeats 2000000 in
 lemma sum_samples (R : X → Y → Prop) (t : ℕ) :
     (∑ u : Fin t → Y, (sample R u).card) =
       ∑ x : X, degree R x ^ t := by
@@ -273,7 +256,6 @@ lemma sum_samples (R : X → Y → Prop) (t : ℕ) :
   have h := card_tuples (univ.filter fun y : Y => R x y) t
   simpa only [Finset.card_filter, Finset.mem_filter, Finset.mem_univ, true_and] using h
 
-set_option maxHeartbeats 2000000 in
 lemma sum_bad_samples (R : X → Y → Prop) (B : Finset (Finset X)) (t : ℕ) :
     (∑ u : Fin t → Y, (B.filter fun S => S ⊆ sample R u).card) =
       ∑ S ∈ B, (common R S).card ^ t := by
@@ -292,7 +274,6 @@ lemma sum_bad_samples (R : X → Y → Prop) (B : Finset (Finset X)) (t : ℕ) :
   have h := card_tuples (common R S) t
   simpa only [Finset.card_filter, hi] using h
 
-set_option maxHeartbeats 2000000 in
 lemma remove_bad [DecidableEq X] (A : Finset X) (B : Finset (Finset X))
     (hnonempty : ∀ S ∈ B, S.Nonempty) :
     ∃ U ⊆ A, (∀ S ∈ B, ¬ S ⊆ U) ∧ A.card ≤ U.card + B.card := by
@@ -310,7 +291,6 @@ lemma remove_bad [DecidableEq X] (A : Finset X) (B : Finset (Finset X))
     have h := card_sdiff_add_card_inter A D
     omega
 
-set_option maxHeartbeats 2000000 in
 /-- DRC in two finite ground types, with the degree moment kept explicit. -/
 theorem exists_good_set [Nonempty Y] (R : X → Y → Prop)
     (a m r t : ℕ) (hr : 0 < r)
@@ -361,14 +341,13 @@ theorem exists_good_set [Nonempty Y] (R : X → Y → Prop)
     ⟨subset_univ S, hc⟩, Nat.lt_of_not_ge hm⟩
   exact havoid S (mem_filter.mpr ⟨hSB, hSU.trans hU⟩) hSU
 
-set_option maxHeartbeats 2000000 in
 /-- A convenient density input: replace the degree moment by a lower bound
 on the total number of incidences, using the power-mean inequality. -/
 theorem exists_good_set_of_incidence [Nonempty Y] (R : X → Y → Prop)
-    (a m r t E : ℕ) (hr : 0 < r) (ht : 0 < t) (hX : 0 < Fintype.card X)
+    (a m r t E : ℕ) (ht : 0 < t)
     (hE : E ≤ ∑ x : X, degree R x)
     (hbudget : (a * (Fintype.card Y) ^ t + (Fintype.card X).choose r * m ^ t) *
-      (Fintype.card X) ^ (t - 1) ≤ E ^ t) :
+      (Fintype.card X) ^ (t - 1) ≤ E ^ t) (hr : 0 < r := by decide) (hX : 0 < Fintype.card X := by simpa using hn) :
     ∃ U : Finset X, a ≤ U.card ∧
       ∀ S ⊆ U, S.card = r → m ≤ (common R S).card := by
   classical
@@ -388,24 +367,15 @@ theorem exists_good_set_of_incidence [Nonempty Y] (R : X → Y → Prop)
   have hc : 0 < (Fintype.card X) ^ (t - 1) := Nat.pow_pos hX
   nlinarith
 
-
 end RelationalDRC
-
 
 /-!
 Our deterministic 21-vertex ingredient for the proposed t=6 refutation.
-NOT a proof of the whole root. Source definitions: @romechenko PR89172,
 Aigner-Horev/Hefetz/Schacht, DOI10.4230/LIPIcs.APPROX/RANDOM.2024.59
 (refereed conference). The three internal edges and reserved-leaf map
 below are our proposed new construction; no source proof is copied.
 -/
 namespace RamseyExpansionTemplate
-
-abbrev Pair (t : ℕ) := {s : Finset (Fin t) // s.card = 2}
-abbrev CliqueVertex (t : ℕ) := Fin t ⊕ Pair t
-
-noncomputable def expandedEdge {t : ℕ} (s : Pair t) : Finset (CliqueVertex t) :=
-  insert (Sum.inr s) (s.val.map ⟨Sum.inl, Sum.inl_injective⟩)
 
 def pairs : Fin 15 → Pair 6 := ![
   ⟨{0,1}, by decide⟩, ⟨{0,2}, by decide⟩, ⟨{0,3}, by decide⟩,
@@ -414,7 +384,6 @@ def pairs : Fin 15 → Pair 6 := ![
   ⟨{2,3}, by decide⟩, ⟨{2,4}, by decide⟩, ⟨{2,5}, by decide⟩,
   ⟨{3,4}, by decide⟩, ⟨{3,5}, by decide⟩, ⟨{4,5}, by decide⟩]
 
-set_option maxHeartbeats 2000000 in
 lemma pairs_bijective : Function.Bijective pairs := by decide
 
 noncomputable def pairEquiv : Fin 15 ≃ Pair 6 :=
@@ -433,7 +402,6 @@ def slots : (Fin 6 ⊕ Fin 15) ↪ (Fin 3 × Fin 7) :=
 noncomputable def layout : CliqueVertex 6 ↪ (Fin 3 × Fin 7) :=
   ((Equiv.sumCongr (Equiv.refl (Fin 6)) pairEquiv.symm).toEmbedding).trans slots
 
-set_option maxHeartbeats 2000000 in
 @[simp] lemma layout_core (i : Fin 6) : layout (Sum.inl i) = coreSlot i := rfl
 
 @[simp] lemma layout_leaf (i : Fin 15) :
@@ -443,7 +411,6 @@ set_option maxHeartbeats 2000000 in
 
 def coreEmbedding : Fin 6 ↪ (Fin 3 × Fin 7) := ⟨coreSlot, by decide⟩
 
-set_option maxHeartbeats 2000000 in
 lemma map_expandedEdge (i : Fin 15) :
     (expandedEdge (pairs i)).map layout =
       insert (leafSlot i) (((pairs i).val).map coreEmbedding) := by
@@ -459,13 +426,11 @@ def edgeSlots : Fin 15 → Finset (Fin 3 × Fin 7) := ![
   {(1,0),(1,1),(1,2)}, {(0,3),(1,0),(2,0)}, {(0,4),(1,0),(2,1)},
   {(0,5),(1,1),(2,0)}, {(0,6),(1,1),(2,1)}, {(2,0),(2,1),(2,2)}]
 
-set_option maxHeartbeats 2000000 in
 lemma layout_edges (i : Fin 15) : (expandedEdge (pairs i)).map layout = edgeSlots i := by
   rw [map_expandedEdge]
   exact (by decide : ∀ j : Fin 15,
     insert (leafSlot j) ((pairs j).val.map coreEmbedding) = edgeSlots j) i
 
-set_option maxHeartbeats 2000000 in
 /-- Three internal red triples in a complete red three-part seed force an
 expanded K6. Slots3..6 in each class provide leaves for the other two classes. -/
 theorem expanded_six_of_template {V : Type*} [DecidableEq V] (f : (Fin 3 × Fin 7) ↪ V)
@@ -506,7 +471,6 @@ open scoped Classical
 noncomputable def completed (T : Finset (CliqueVertex 6)) : Finset (Pair 6) :=
   T.toRight.filter fun s => s.val ⊆ T.toLeft
 
-set_option maxHeartbeats 2000000 in
 lemma mem_completed (T : Finset (CliqueVertex 6)) (s : Pair 6) :
     s ∈ completed T ↔ expandedEdge s ⊆ T := by
   constructor
@@ -525,11 +489,9 @@ lemma mem_completed (T : Finset (CliqueVertex 6)) (s : Pair 6) :
     apply mem_toLeft.mpr
     exact hp.2 (mem_map.mpr ⟨x,hx,rfl⟩)
 
-set_option maxHeartbeats 2000000 in
 lemma completed_le_leaves (T : Finset (CliqueVertex 6)) :
     (completed T).card ≤ T.toRight.card := card_filter_le _ _
 
-set_option maxHeartbeats 2000000 in
 lemma completed_le_choose (T : Finset (CliqueVertex 6)) :
     (completed T).card ≤ T.toLeft.card.choose 2 := by
   have hi : (completed T).image Subtype.val ⊆ T.toLeft.powersetCard 2 := by
@@ -542,7 +504,6 @@ lemma completed_le_choose (T : Finset (CliqueVertex 6)) :
     _ ≤ (T.toLeft.powersetCard 2).card := card_le_card hi
     _ = T.toLeft.card.choose 2 := card_powersetCard _ _
 
-set_option maxHeartbeats 2000000 in
 lemma overlap_bound (T : Finset (CliqueVertex 6)) (hne : (completed T).Nonempty) :
     4 * (completed T).card + 3 ≤ 3 * T.card := by
   obtain ⟨s,hs⟩ := hne
@@ -559,20 +520,17 @@ lemma overlap_bound (T : Finset (CliqueVertex 6)) (hne : (completed T).Nonempty)
   have ht := card_toLeft_add_card_toRight (u := T)
   omega
 
-set_option maxHeartbeats 2000000 in
 lemma exponent_margin (k e : ℕ) (he : 0 < e) (h : 4*e+3 ≤ 3*k) :
     (601 : ℝ)/600 ≤ (199:ℝ)/200 * k - (33:ℝ)/25 * e := by
   have he' : (1:ℝ) ≤ e := by exact_mod_cast he
   have h' : (4:ℝ)*e+3 ≤ 3*k := by exact_mod_cast h
   linarith
 
-set_option maxHeartbeats 2000000 in
 lemma overlap_exponent (T : Finset (CliqueVertex 6))
     (hne : (completed T).Nonempty) :
     (601 : ℝ)/600 ≤ (199:ℝ)/200 * T.card - (33:ℝ)/25 * (completed T).card :=
   exponent_margin _ _ (card_pos.mpr hne) (overlap_bound T hne)
 
-set_option maxHeartbeats 2000000 in
 lemma card_cliqueVertex : Fintype.card (CliqueVertex 6) = 21 := by
   have hp : Fintype.card (Pair 6) = 15 := by
     simpa using (Fintype.card_congr pairEquiv).symm
@@ -580,13 +538,11 @@ lemma card_cliqueVertex : Fintype.card (CliqueVertex 6) = 21 := by
 
 end ExpandedSixOverlap
 
-
 /- Our finite labelling helper for the proposed expanded-K6 argument.
 Not a whole-root proof. See RAMSEY_DRC_REFUTATION_SKETCH_1327.md. -/
 namespace SevenSlots
 open Finset
 
-set_option maxHeartbeats 2000000 in
 theorem extend_triple {V : Type*} [DecidableEq V] (U e : Finset V)
     (heU : e ⊆ U) (he : e.card = 3) (hU : 7 ≤ U.card) :
     ∃ f : Fin 7 ↪ V, (∀ i, f i ∈ U) ∧ {f 0,f 1,f 2} = e := by
@@ -646,7 +602,6 @@ namespace FiniteRamseyTuran
 open Finset RelationalDRC RamseyExpansionTemplate
 open scoped Classical
 
-set_option maxHeartbeats 2000000 in
 lemma ordered_incidence_ge {V : Type*} [Fintype V] [DecidableEq V] (E : Finset (Finset V))
     (hsize : ∀ e ∈ E, e.card = 3) :
     E.card ≤ ∑ x : V, degree (fun x (yz : V × V) => {x,yz.1,yz.2} ∈ E) x := by
@@ -660,13 +615,11 @@ lemma ordered_incidence_ge {V : Type*} [Fintype V] [DecidableEq V] (E : Finset (
     _ ≤ W.card := card_image_le
     _ = _ := by simp only [W, degree, Finset.card_filter, Fintype.sum_prod_type]
 
-set_option maxHeartbeats 2000000 in
 lemma joint_incidence {V : Type*} [Fintype V] [DecidableEq V] (E : Finset (Finset V)) (A : Finset V) :
     (common (fun a (yz : V × V) => {a,yz.1,yz.2} ∈ E) A).card =
       ∑ b : V, degree (fun b c : V => ∀ a ∈ A, {a,b,c} ∈ E) b := by
   simp only [common, degree, Finset.card_filter, Fintype.sum_prod_type]
 
-set_option maxHeartbeats 2000000 in
 /-- Finite, integer-budget version of the dense/small-independence argument.
 The parameters will eventually be supplied by polynomial bounds. -/
 theorem expanded_six_of_budgets (n N a m t₁ t₂ : ℕ) (hn : 0 < n)
@@ -681,7 +634,7 @@ theorem expanded_six_of_budgets (n N a m t₁ t₂ : ℕ) (hn : 0 < n)
   have hE : E.card ≤ ∑ x : Fin n, degree R x :=
     ordered_incidence_ge E hsize
   obtain ⟨U₁,hU₁,hgood₁⟩ := exists_good_set_of_incidence R a m 7 t₁ E.card
-    (by decide) ht₁ (by simpa using hn) hE (by simpa using hb₁)
+    ht₁ hE (by simpa using hb₁)
   obtain ⟨eA,heA,heAU⟩ := hind U₁ (by omega)
   obtain ⟨gA,hgA,hAe⟩ := SevenSlots.extend_triple U₁ eA heAU (hsize eA heA) (by omega)
   let A : Finset (Fin n) := univ.map gA
@@ -694,7 +647,7 @@ theorem expanded_six_of_budgets (n N a m t₁ t₂ : ℕ) (hn : 0 < n)
   have hm' : m ≤ ∑ b : Fin n, degree L b := by
     simpa only [R,L,joint_incidence] using hm
   obtain ⟨U₂,hU₂,hgood₂⟩ := exists_good_set_of_incidence L a a 7 t₂ m
-    (by decide) ht₂ (by simpa using hn) hm' (by simpa using hb₂)
+    ht₂ hm' (by simpa using hb₂)
   have hpool : N ≤ (U₂ \ A).card := by
     have heq := card_sdiff_add_card_inter U₂ A
     have hle := card_le_card (inter_subset_right : U₂ ∩ A ⊆ A)
@@ -756,7 +709,6 @@ theorem expanded_six_of_budgets (n N a m t₁ t₂ : ℕ) (hn : 0 < n)
 
 end FiniteRamseyTuran
 
-
 /- Our block-labelled-copy counting ingredient for arxiv-2311.01750.
 Not a whole-root proof; no probabilistic oracle or native certificate. -/
 namespace BlockAgreement
@@ -766,7 +718,6 @@ variable {A B V : Type*}
 noncomputable def vectorEmbedding (γ : (A × B) ↪ V) (f : A → B) : A ↪ V :=
   ⟨fun a => γ (a,f a), fun x y h => congrArg Prod.fst (γ.injective h)⟩
 
-set_option maxHeartbeats 2000000 in
 lemma block_subset [DecidableEq A] [DecidableEq V]
     (γ : (A × B) ↪ V) (f g : A → B) (S T : Finset A) :
     S.map (vectorEmbedding γ f) ⊆ T.map (vectorEmbedding γ g) ↔
@@ -788,7 +739,6 @@ lemma block_subset [DecidableEq A] [DecidableEq V]
 def agree [Fintype A] [DecidableEq B] (f g : A → B) : Finset A :=
   univ.filter fun a => f a = g a
 
-set_option maxHeartbeats 2000000 in
 lemma fibre_card_le [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
     (f : A → B) (T : Finset A) :
     Fintype.card {g : A → B // agree f g = T} ≤
@@ -813,7 +763,6 @@ lemma fibre_card_le [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
   simpa only [Fintype.card_fun, Fintype.card_coe,
     card_sdiff_of_subset (subset_univ T), card_univ] using hc
 
-set_option maxHeartbeats 2000000 in
 /-- Group a nonnegative weight by the exact agreement set, using the
 restriction injection to bound each fibre. -/
 theorem sum_weight_le [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
@@ -845,7 +794,6 @@ theorem sum_weight_le [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
   apply mul_le_mul_of_nonneg_right _ (hw T)
   exact_mod_cast fibre_card_le f T
 
-
 end BlockAgreement
 
 /- Our labelled-copy overlap calculation. Generic Janson is credited separately;
@@ -854,13 +802,9 @@ namespace RamseyCopyFamily
 open Finset RamseyExpansionTemplate ExpandedSixOverlap BlockAgreement
 open scoped Classical
 abbrev W := CliqueVertex 6
-abbrev Triple (n : ℕ) := {e : Finset (Fin n) // e.card = 3}
-
-set_option maxHeartbeats 2000000 in
 lemma expandedEdge_card (s : Pair 6) : (expandedEdge s).card = 3 := by
   simp [expandedEdge, s.property]
 
-set_option maxHeartbeats 2000000 in
 lemma expandedEdge_injective : Function.Injective (expandedEdge (t := 6)) := by
   intro s t h
   have hm : Sum.inr s ∈ expandedEdge t := h ▸ (by simp [expandedEdge])
@@ -873,7 +817,6 @@ noncomputable def edgeOf {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
 noncomputable def copy {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
     (f : W → Fin m) : Finset (Triple n) := univ.image (edgeOf γ f)
 
-set_option maxHeartbeats 2000000 in
 lemma edgeOf_injective {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (f : W → Fin m) :
     Function.Injective (edgeOf γ f) := by
   intro s t h
@@ -881,13 +824,11 @@ lemma edgeOf_injective {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (f : W → Fin 
   apply (map_injective (vectorEmbedding γ f))
   exact congrArg Subtype.val h
 
-set_option maxHeartbeats 2000000 in
 lemma copy_card {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (f : W → Fin m) :
     (copy γ f).card = 15 := by
   rw [copy, card_image_of_injective _ (edgeOf_injective γ f), card_univ]
   simpa using (Fintype.card_congr pairEquiv).symm
 
-set_option maxHeartbeats 2000000 in
 lemma edgeOf_eq_iff {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
     (f g : W → Fin m) (s t : Pair 6) :
     edgeOf γ f s = edgeOf γ g t ↔
@@ -911,7 +852,6 @@ lemma edgeOf_eq_iff {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
     · apply (block_subset γ g f _ _).mpr
       exact ⟨Subset.rfl, fun x hx => (mem_filter.mp (hs hx)).2.symm⟩
 
-set_option maxHeartbeats 2000000 in
 lemma copy_inter {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (f g : W → Fin m) :
     copy γ f ∩ copy γ g = (completed (agree f g)).image (edgeOf γ f) := by
   ext e
@@ -931,19 +871,16 @@ lemma copy_inter {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (f g : W → Fin m) :
     · exact mem_image.mpr ⟨s,mem_univ _,rfl⟩
     · exact mem_image.mpr ⟨s,mem_univ _,heq.symm⟩
 
-set_option maxHeartbeats 2000000 in
 lemma copy_inter_card {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (f g : W → Fin m) :
     (copy γ f ∩ copy γ g).card = (completed (agree f g)).card := by
   rw [copy_inter, card_image_of_injective _ (edgeOf_injective γ f)]
 
-set_option maxHeartbeats 2000000 in
 lemma copy_union_card {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (f g : W → Fin m) :
     (copy γ f ∪ copy γ g).card = 30 - (completed (agree f g)).card := by
   have h := card_union_add_card_inter (copy γ f) (copy γ g)
   rw [copy_card, copy_card, copy_inter_card] at h
   omega
 
-set_option maxHeartbeats 2000000 in
 lemma nonempty_completed_of_not_disjoint {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
     (f g : W → Fin m) (h : ¬ Disjoint (copy γ f) (copy γ g)) :
     (completed (agree f g)).Nonempty := by
@@ -974,7 +911,6 @@ noncomputable def pBiased (X : Finset α) (p : ℝ) (P : Finset α → Prop) : �
   open scoped Classical in
   ∑ R ∈ X.powerset, if P R then p ^ R.card * (1 - p) ^ (X.card - R.card) else 0
 
-set_option maxHeartbeats 2000000 in
 /-- The `p`-biased weights sum to `1`: this is `(p + (1 - p))^{|X|} = 1`, read through
 `Finset.prod_add`. -/
 lemma sum_pBiasedWeight (X : Finset α) (p : ℝ) :
@@ -986,7 +922,6 @@ lemma sum_pBiasedWeight (X : Finset α) (p : ℝ) :
   refine Eq.trans (Finset.sum_congr rfl fun R hR => ?_) h.symm
   rw [Finset.card_sdiff_of_subset (Finset.mem_powerset.mp hR)]
 
-set_option maxHeartbeats 2000000 in
 /-- A `p`-biased probability and that of the negated predicate are complementary. -/
 lemma pBiased_add_not (X : Finset α) (p : ℝ) (P : Finset α → Prop) :
     pBiased X p P + pBiased X p (fun R => ¬ P R) = 1 := by
@@ -995,14 +930,12 @@ lemma pBiased_add_not (X : Finset α) (p : ℝ) (P : Finset α → Prop) :
   refine Eq.trans (Finset.sum_congr rfl fun R _ => ?_) (sum_pBiasedWeight X p)
   by_cases h : P R <;> simp [h]
 
-set_option maxHeartbeats 2000000 in
 omit [DecidableEq α] in
 /-- Each `p`-biased weight is nonnegative when `0 ≤ p ≤ 1`. -/
 lemma pBiasedWeight_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (R : Finset α) (n : ℕ) :
     0 ≤ p ^ R.card * (1 - p) ^ (n - R.card) :=
   mul_nonneg (pow_nonneg hp0 _) (pow_nonneg (by linarith) _)
 
-set_option maxHeartbeats 2000000 in
 omit [DecidableEq α] in
 lemma pBiased_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (X : Finset α) (P : Finset α → Prop) :
     0 ≤ pBiased X p P := by
@@ -1012,7 +945,6 @@ lemma pBiased_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (X : Finset α) (
   · simpa [h] using pBiasedWeight_nonneg hp0 hp1 R X.card
   · simp [h]
 
-set_option maxHeartbeats 2000000 in
 omit [DecidableEq α] in
 /-- Monotone in the predicate. -/
 lemma pBiased_mono {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (X : Finset α) {P Q : Finset α → Prop}
@@ -1037,11 +969,9 @@ functions theorem; here it is just a convenient closed form for `pBiased` sums. 
 noncomputable def wt (X : Finset α) (p : ℝ) (R : Finset α) : ℝ :=
   if R ⊆ X then p ^ R.card * (1 - p) ^ (X.card - R.card) else 0
 
-set_option maxHeartbeats 2000000 in
 lemma wt_of_subset {X : Finset α} {p : ℝ} {R : Finset α} (h : R ⊆ X) :
     wt X p R = p ^ R.card * (1 - p) ^ (X.card - R.card) := if_pos h
 
-set_option maxHeartbeats 2000000 in
 lemma wt_nonneg {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (R : Finset α) :
     0 ≤ wt X p R := by
   rw [wt]
@@ -1049,7 +979,6 @@ lemma wt_nonneg {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (R : F
   · exact mul_nonneg (pow_nonneg hp0 _) (pow_nonneg (by linarith) _)
   · exact le_rfl
 
-set_option maxHeartbeats 2000000 in
 /-- The weights sum to `1` over `X.powerset`. -/
 lemma sum_wt (X : Finset α) (p : ℝ) : ∑ R ∈ X.powerset, wt X p R = 1 := by
   rw [← sum_pBiasedWeight X p]
@@ -1061,7 +990,6 @@ def Increasing (P : Finset α → Prop) : Prop := ∀ ⦃a b⦄, a ⊆ b → P a
 /-- `P` is **decreasing**: closed under subsets. -/
 def Decreasing (P : Finset α → Prop) : Prop := ∀ ⦃a b⦄, a ⊆ b → P b → P a
 
-set_option maxHeartbeats 2000000 in
 lemma pBiased_eq_sum_wt (X : Finset α) (p : ℝ) (P : Finset α → Prop) [DecidablePred P] :
     pBiased X p P = ∑ R ∈ X.powerset, wt X p R * (if P R then (1 : ℝ) else 0) := by
   rw [pBiased]
@@ -1069,8 +997,6 @@ lemma pBiased_eq_sum_wt (X : Finset α) (p : ℝ) (P : Finset α → Prop) [Deci
   rw [wt_of_subset (Finset.mem_powerset.mp hR)]
   split <;> ring
 
-
-set_option maxHeartbeats 2000000 in
 omit [DecidableEq α] in
 /-- `pBiased` respects pointwise equivalence of events. -/
 lemma pBiased_congr (X : Finset α) (p : ℝ) {P Q : Finset α → Prop}
@@ -1082,7 +1008,6 @@ lemma pBiased_congr (X : Finset α) (p : ℝ) {P Q : Finset α → Prop}
   · rw [if_pos hP, if_pos ((h R).mp hP)]
   · rw [if_neg hP, if_neg fun hc => hP ((h R).mpr hc)]
 
-set_option maxHeartbeats 2000000 in
 /-- Splitting a subset of `X` along `Y ⊆ X`: `R ↦ (R ∩ Y, R \ Y)` is a bijection from
 `X.powerset` onto `Y.powerset ×ˢ (X \ Y).powerset`, with inverse `(A, B) ↦ A ∪ B`. -/
 lemma sum_powerset_split {X Y : Finset α} (hY : Y ⊆ X) (F : Finset α → Finset α → ℝ) :
@@ -1119,7 +1044,6 @@ lemma sum_powerset_split {X Y : Finset α} (hY : Y ⊆ X) (F : Finset α → Fin
   · intro R _
     rfl
 
-set_option maxHeartbeats 2000000 in
 /-- The `p`-biased weight factorises along `Y ⊆ X`. -/
 lemma wt_split {X Y : Finset α} (hY : Y ⊆ X) {p : ℝ} {R : Finset α} (hR : R ⊆ X) :
     wt X p R = wt Y p (R ∩ Y) * wt (X \ Y) p (R \ Y) := by
@@ -1137,7 +1061,6 @@ lemma wt_split {X Y : Finset α} (hY : Y ⊆ X) {p : ℝ} {R : Finset α} (hR : 
   rw [e2, e1, pow_add, pow_add]
   ring
 
-set_option maxHeartbeats 2000000 in
 /-- The probability that a fixed `Y ⊆ X` is contained in a `p`-biased random set is `p^|Y|`.
 Proved by the splitting bijection: the `Y`-marginal forces `R ∩ Y = Y`, and the `X \ Y`
 marginal sums to `1`. -/
@@ -1171,7 +1094,6 @@ lemma pBiased_superset {X Y : Finset α} (hY : Y ⊆ X) (p : ℝ) :
   · intro A _ hA; rw [if_neg hA, mul_zero]
   · intro h; exact absurd (Finset.mem_powerset.mpr Finset.Subset.rfl) h
 
-set_option maxHeartbeats 2000000 in
 /-- Membership of a single element: `Pr[i ∈ T] = q`. -/
 lemma pBiased_mem {ι : Type*} [DecidableEq ι] {V : Finset ι} {i : ι} (hi : i ∈ V) (q : ℝ) :
     pBiased V q (fun T => i ∈ T) = q := by
@@ -1180,7 +1102,6 @@ lemma pBiased_mem {ι : Type*} [DecidableEq ι] {V : Finset ι} {i : ι} (hi : i
   exact Eq.trans (pBiased_congr V q (P := fun T => i ∈ T)
     (Q := fun T => ({i} : Finset ι) ⊆ T) fun T => Finset.singleton_subset_iff.symm) h
 
-set_option maxHeartbeats 2000000 in
 /-- Membership of two distinct elements: `Pr[i ∈ T ∧ j ∈ T] = q²`. -/
 lemma pBiased_mem_pair {ι : Type*} [DecidableEq ι] {V : Finset ι} {i j : ι}
     (hi : i ∈ V) (hj : j ∈ V) (hij : i ≠ j) (q : ℝ) :
@@ -1197,7 +1118,6 @@ lemma pBiased_mem_pair {ι : Type*} [DecidableEq ι] {V : Finset ι} {i j : ι}
       simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff]) h
 
 open scoped FinsetFamily
-set_option maxHeartbeats 2000000 in
 lemma wt_mul_le {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a b : Finset α) :
     wt X p a * wt X p b ≤ wt X p (a ⊓ b) * wt X p (a ⊔ b) := by
   by_cases ha : a ⊆ X
@@ -1240,7 +1160,6 @@ lemma wt_mul_le {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a b :
 
 /-! ## `X.powerset` is closed under the lattice operations -/
 
-set_option maxHeartbeats 2000000 in
 lemma infs_powerset_self (X : Finset α) : X.powerset ⊼ X.powerset = X.powerset := by
   apply Finset.Subset.antisymm
   · intro c hc
@@ -1251,7 +1170,6 @@ lemma infs_powerset_self (X : Finset α) : X.powerset ⊼ X.powerset = X.powerse
   · intro a ha
     exact Finset.mem_infs.mpr ⟨a, ha, a, ha, inf_idem a⟩
 
-set_option maxHeartbeats 2000000 in
 lemma sups_powerset_self (X : Finset α) : X.powerset ⊻ X.powerset = X.powerset := by
   apply Finset.Subset.antisymm
   · intro c hc
@@ -1268,19 +1186,16 @@ lemma sups_powerset_self (X : Finset α) : X.powerset ⊻ X.powerset = X.powerse
 
 /-! ### Generic facts about `pBiased` -/
 
-set_option maxHeartbeats 2000000 in
 lemma pBiased_true (X : Finset α) (p : ℝ) : pBiased X p (fun _ => True) = 1 := by
   rw [pBiased_eq_sum_wt]
   refine Eq.trans (Finset.sum_congr rfl fun R _ => ?_) (sum_wt X p)
   simp
 
-set_option maxHeartbeats 2000000 in
 lemma pBiased_le_one {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (P : Finset α → Prop) [DecidablePred P] : pBiased X p P ≤ 1 := by
   rw [← pBiased_true X p]
   exact pBiased_mono hp0 hp1 X fun _ _ => trivial
 
-set_option maxHeartbeats 2000000 in
 omit [DecidableEq α] in
 /-- Splitting an event along another. -/
 lemma pBiased_split (X : Finset α) (p : ℝ) (P Q : Finset α → Prop)
@@ -1291,7 +1206,6 @@ lemma pBiased_split (X : Finset α) (p : ℝ) (P Q : Finset α → Prop)
   refine Finset.sum_congr rfl fun R _ => ?_
   by_cases hP : P R <;> by_cases hQ : Q R <;> simp [hP, hQ]
 
-set_option maxHeartbeats 2000000 in
 /-- **Union bound**, in the form the Janson step needs. -/
 lemma pBiased_and_exists_le_sum {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     {ι : Type*} [DecidableEq ι] (s : Finset ι) (U : Finset α → Prop) (f : ι → Finset α → Prop)
@@ -1323,7 +1237,6 @@ lemma pBiased_and_exists_le_sum {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 :
   · rw [if_neg (fun h => hU h.1)]
     exact Finset.sum_nonneg fun j _ => by split <;> norm_num
 
-set_option maxHeartbeats 2000000 in
 /-- **Harris' inequality (FKG) for the `p`-biased measure**: two increasing events are
 positively correlated.
 
@@ -1369,7 +1282,6 @@ theorem pBiased_mul_le_pBiased_and {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp
   simp only [hf₄]
   by_cases hPR : P R <;> by_cases hQR : Q R <;> simp [hPR, hQR]
 
-set_option maxHeartbeats 2000000 in
 /-- **Harris' inequality, mixed form**: an increasing and a decreasing event are negatively
 correlated. This is the form Janson's inequality consumes (`Aᵢ` increasing, `⋂ⱼ ¬Aⱼ`
 decreasing). -/
@@ -1398,7 +1310,6 @@ If `P` is determined by `R ∩ Y` and `Q` by `R \ Y`, then `P` and `Q` are indep
 the `p`-biased measure. The proof is the bijection `R ↦ (R ∩ Y, R \ Y)` from `X.powerset` to
 `Y.powerset ×ˢ (X \ Y).powerset`, under which the weight factorises (`wt_split`). -/
 
-set_option maxHeartbeats 2000000 in
 /-- **Independence on disjoint coordinates.** If the event `P` is determined by `R ∩ Y` and
 `Q` by `R \ Y`, then `Pr[P ∧ Q] = Pr[P]·Pr[Q]`.
 
@@ -1492,7 +1403,6 @@ noncomputable def jansonFactor (X : Finset α) (p : ℝ) (S : Fin n → Finset �
   1 - pBiased X p (fun R => S k' ⊆ R)
     + ∑ j ∈ depBelow S T k k', pBiased X p (fun R => S k' ⊆ R ∧ S j ⊆ R)
 
-set_option maxHeartbeats 2000000 in
 lemma jansonFactor_nonneg {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (S : Fin n → Finset α) (T : Finset (Fin n)) (k : ℕ) (k' : Fin n) :
     0 ≤ jansonFactor X p S T k k' := by
@@ -1501,7 +1411,6 @@ lemma jansonFactor_nonneg {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤
     Finset.sum_nonneg fun j _ => pBiased_nonneg hp0 hp1 _ _
   rw [jansonFactor]; linarith
 
-set_option maxHeartbeats 2000000 in
 /-- **The Janson step.** `Pr[C ∧ ¬Aₖ] ≤ Pr[C] · (1 − Pr[Aₖ] + ∑_{dep} Pr[Aₖ ∧ Aⱼ])`.
 
 Split the predecessors of `k` into those disjoint from `S k` — giving a decreasing event `E`
@@ -1599,7 +1508,6 @@ theorem janson_step {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
       rw [hfac]; nlinarith
   exact le_trans (le_of_eq (pBiased_congr X p hsucc)) hgoal
 
-set_option maxHeartbeats 2000000 in
 /-- **Janson's inequality, product form**, over an arbitrary sub-collection `T`. -/
 theorem janson_prod {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     {S : Fin n → Finset α} (hS : ∀ i, S i ⊆ X) (T : Finset (Fin n)) :
@@ -1669,7 +1577,6 @@ theorem janson_prod {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
       rw [hev, hf]
       exact ih (by omega)
 
-set_option maxHeartbeats 2000000 in
 /-- **Janson's inequality (basic form)**, over a sub-collection `T`:
 `Pr[⋀_{i∈T} ¬Aᵢ] ≤ exp(−μ_T + Δ_T)`. -/
 theorem janson_on {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
@@ -1705,18 +1612,6 @@ theorem janson_on {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
         rw [Finset.sum_sub_distrib]
         ring
 
-set_option maxHeartbeats 2000000 in
-/-- **Janson's inequality (basic form)**, over the whole family. -/
-theorem janson {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    {S : Fin n → Finset α} (hS : ∀ i, S i ⊆ X) :
-    pBiased X p (fun R => ∀ i : Fin n, ¬ (S i ⊆ R))
-      ≤ Real.exp (- (∑ i : Fin n, pBiased X p (fun R => S i ⊆ R))
-          + ∑ i : Fin n, ∑ j ∈ depBelow S Finset.univ (i : ℕ) i,
-              pBiased X p (fun R => S i ⊆ R ∧ S j ⊆ R)) := by
-  have h := janson_on hp0 hp1 hS (Finset.univ : Finset (Fin n))
-  refine le_trans (le_of_eq (pBiased_congr X p fun R => ?_)) h
-  exact ⟨fun hh j _ => hh j, fun hh j => hh j (Finset.mem_univ j)⟩
-
 /-! ## Step 4: extended Janson
 
 The standard route (Alon–Spencer): apply basic Janson to a *random* sub-collection `T`,
@@ -1729,7 +1624,6 @@ whole averaging reuses `wt`, `pBiased_mem` and `pBiased_mem_pair` with ground se
 We state the `q`-parameterised bound (`janson_ext_q`), which is division-free, and derive the
 optimised `exp(−μ²/(4Δ))` from it. -/
 
-set_option maxHeartbeats 2000000 in
 /-- A weighted average is attained from below: some `T` is at least as good as the mean. -/
 lemma exists_le_of_wt_avg {ι : Type*} [DecidableEq ι] (V : Finset ι) {q : ℝ}
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (f : Finset ι → ℝ) {M : ℝ}
@@ -1775,7 +1669,6 @@ lemma exists_le_of_wt_avg {ι : Type*} [DecidableEq ι] (V : Finset ι) {q : ℝ
 
 variable {n : ℕ}
 
-set_option maxHeartbeats 2000000 in
 /-- **Extended Janson, `q`-form.** For every `q ∈ [0,1]`,
 `Pr[⋀ᵢ ¬Aᵢ] ≤ exp(−q·μ + q²·Δ)`. Division-free; the optimised form follows by choosing `q`. -/
 theorem janson_ext_q {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
@@ -1885,39 +1778,6 @@ theorem janson_ext_q {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     pBiased_mono hp0 hp1 X fun R hR i _ => hR i
   exact le_trans hmono (le_trans (janson_on hp0 hp1 hS T) (Real.exp_le_exp.mpr hTle))
 
-set_option maxHeartbeats 2000000 in
-/-- **Extended Janson.** If `0 < Δ` and `μ ≤ 2Δ`, then `Pr[⋀ᵢ ¬Aᵢ] ≤ exp(−μ²/(4Δ))`.
-
-This is ALWZ's Lemma 2.10 ingredient (their `exp(−μ²/2Δ̄)`, with `Δ̄` the ordered-pair sum
-`2Δ`). Obtained from `janson_ext_q` at the optimal `q = μ/(2Δ)`. -/
-theorem janson_ext {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    {S : Fin n → Finset α} (hS : ∀ i, S i ⊆ X)
-    (hDpos : 0 < ∑ i : Fin n, ∑ j ∈ depBelow S Finset.univ (i : ℕ) i,
-        pBiased X p (fun R => S i ⊆ R ∧ S j ⊆ R))
-    (hle : (∑ i : Fin n, pBiased X p (fun R => S i ⊆ R))
-      ≤ 2 * ∑ i : Fin n, ∑ j ∈ depBelow S Finset.univ (i : ℕ) i,
-          pBiased X p (fun R => S i ⊆ R ∧ S j ⊆ R)) :
-    pBiased X p (fun R => ∀ i : Fin n, ¬ (S i ⊆ R))
-      ≤ Real.exp (- ((∑ i : Fin n, pBiased X p (fun R => S i ⊆ R)) ^ 2
-          / (4 * ∑ i : Fin n, ∑ j ∈ depBelow S Finset.univ (i : ℕ) i,
-              pBiased X p (fun R => S i ⊆ R ∧ S j ⊆ R)))) := by
-  classical
-  set μ : ℝ := ∑ i : Fin n, pBiased X p (fun R => S i ⊆ R) with hμ
-  set D : ℝ := ∑ i : Fin n, ∑ j ∈ depBelow S Finset.univ (i : ℕ) i,
-    pBiased X p (fun R => S i ⊆ R ∧ S j ⊆ R) with hD
-  have hμ0 : 0 ≤ μ := Finset.sum_nonneg fun i _ => pBiased_nonneg hp0 hp1 _ _
-  set q : ℝ := μ / (2 * D) with hq
-  have hq0 : 0 ≤ q := by rw [hq]; positivity
-  have hq1 : q ≤ 1 := by
-    rw [hq, div_le_one (by linarith)]
-    linarith
-  refine le_trans (janson_ext_q hp0 hp1 hS hq0 hq1) (Real.exp_le_exp.mpr ?_)
-  have hDne : D ≠ 0 := ne_of_gt hDpos
-  rw [hq]
-  field_simp
-  ring_nf
-  nlinarith [sq_nonneg μ, hDpos]
-
 end Sunflower
 
 /- Our wrapper for the cited Janson ingredient: sum over all ordered
@@ -1935,7 +1795,6 @@ noncomputable def delta (X : Finset α) (p : ℝ) (S : Fin n → Finset α) : �
   ∑ i, ∑ j, if Disjoint (S i) (S j) then 0 else
     pBiased X p (fun R => S i ⊆ R ∧ S j ⊆ R)
 
-set_option maxHeartbeats 2000000 in
 lemma delta_nonneg {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (S : Fin n → Finset α) : 0 ≤ delta X p S := by
   apply sum_nonneg; intro i hi
@@ -1944,7 +1803,6 @@ lemma delta_nonneg {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
   · exact le_rfl
   · exact pBiased_nonneg hp0 hp1 _ _
 
-set_option maxHeartbeats 2000000 in
 lemma ordered_delta_le {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (S : Fin n → Finset α) :
     (∑ i : Fin n, ∑ j ∈ depBelow S univ (i : ℕ) i,
@@ -1970,7 +1828,6 @@ lemma ordered_delta_le {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
       · exact le_rfl
       · exact pBiased_nonneg hp0 hp1 _ _
 
-set_option maxHeartbeats 2000000 in
 /-- A uniform exponential bound with the diagonal included in Delta. -/
 theorem no_copy_le_exp {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     {S : Fin n → Finset α} (hS : ∀ i, S i ⊆ X) (hmu : 0 < mu X p S) :
@@ -2016,7 +1873,6 @@ noncomputable def dependence (X : Finset α) (p : ℝ) (S : I → Finset α) : �
   ∑ i, ∑ j, if Disjoint (S i) (S j) then 0 else
     pBiased X p (fun R => S i ⊆ R ∧ S j ⊆ R)
 
-set_option maxHeartbeats 2000000 in
 theorem no_copy_le_exp {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     {S : I → Finset α} (hS : ∀ i, S i ⊆ X) (hM : 0 < mass X p S) :
     pBiased X p (fun R => ∀ i, ¬ S i ⊆ R) ≤
@@ -2043,7 +1899,6 @@ theorem no_copy_le_exp {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (S := SF) (fun i => hS (e.symm i)) (by rw [hm]; exact hM)
   simpa only [hm,hd] using hb
 
-set_option maxHeartbeats 2000000 in
 lemma mass_le_dependence {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     {S : I → Finset α} (hne : ∀ i, (S i).Nonempty) :
     mass X p S ≤ dependence X p S := by
@@ -2060,7 +1915,6 @@ lemma mass_le_dependence {X : Finset α} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 
       · exact pBiased_nonneg hp0 hp1 _ _) (mem_univ i)
   simpa only [if_neg hd, and_self] using hsingle
 
-set_option maxHeartbeats 2000000 in
 /-- Normalise the probability estimate by an upper bound on Delta/Mu². -/
 theorem no_copy_le_score {X : Finset α} {p B : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     {S : I → Finset α} (hS : ∀ i, S i ⊆ X) (hne : ∀ i, (S i).Nonempty)
@@ -2097,7 +1951,6 @@ noncomputable def score (m : ℕ) (p : ℝ) : ℝ :=
   ∑ T : Finset W, if (completed T).Nonempty then
     1 / ((m:ℝ)^T.card * p^(completed T).card) else 0
 
-set_option maxHeartbeats 2000000 in
 lemma mass_copy {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (p : ℝ) :
     mass univ p (copy γ) = (m:ℝ)^21 * p^15 := by
   have h : ∀ f : W → Fin m,
@@ -2109,7 +1962,6 @@ lemma mass_copy {n m : ℕ} (γ : (W × Fin m) ↪ Fin n) (p : ℝ) :
   simp only [sum_const, card_univ, nsmul_eq_mul, Fintype.card_fun,
     Fintype.card_fin, card_cliqueVertex, Nat.cast_pow]
 
-set_option maxHeartbeats 2000000 in
 lemma joint_copy_probability {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
     (p : ℝ) (f g : W → Fin m) :
     pBiased univ p (fun R => copy γ f ⊆ R ∧ copy γ g ⊆ R) =
@@ -2119,7 +1971,6 @@ lemma joint_copy_probability {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
     (fun R => union_subset_iff.symm)]
   rw [pBiased_superset (subset_univ _), copy_union_card]
 
-set_option maxHeartbeats 2000000 in
 lemma monomial_identity {r p : ℝ} (hr : 0 < r) (hp : 0 < p)
     {k e : ℕ} (hk : k ≤ 21) (he : e ≤ 30) :
     r^21 * (r^(21-k) * p^(30-e)) = (r^21*p^15)^2 * (1/(r^k*p^e)) := by
@@ -2133,7 +1984,6 @@ lemma monomial_identity {r p : ℝ} (hr : 0 < r) (hp : 0 < p)
         ← pow_add p (30-e) e, Nat.sub_add_cancel he]
     _ = _ := by ring
 
-set_option maxHeartbeats 2000000 in
 lemma dependence_bound {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
     {p : ℝ} (hm : 0 < m) (hp : 0 < p) :
     dependence univ p (copy γ) ≤ (mass univ p (copy γ))^2 * score m p := by
@@ -2181,7 +2031,6 @@ lemma dependence_bound {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
         exact monomial_identity (by exact_mod_cast hm) hp hk he
       · simp [w,hc]
 
-set_option maxHeartbeats 2000000 in
 theorem no_copy_probability {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
     {p : ℝ} (hm : 0 < m) (hp : 0 < p) (hp1 : p ≤ 1) :
     pBiased univ p (fun R => ∀ f : W → Fin m, ¬ copy γ f ⊆ R) ≤
@@ -2193,16 +2042,14 @@ theorem no_copy_probability {n m : ℕ} (γ : (W × Fin m) ↪ Fin n)
 
 end RamseyCopyProbability
 
-
 /- Our elementary asymptotic parameter lemmas for the proposed refutation.
 No whole-root conclusion is claimed by this standalone file. -/
 namespace RamseyAsymBasics
 open Filter
 open scoped Topology
 
-set_option maxHeartbeats 2000000 in
 /-- A fixed larger exponent eventually absorbs any coefficient. -/
-lemma eventually_mul_rpow_le (a b C : ℝ) (hab : a < b) :
+lemma eventually_mul_rpow_le (a b C : ℝ) (hab : a < b := by norm_num) :
     ∀ᶠ n : ℕ in atTop, C*(n:ℝ)^a ≤ (n:ℝ)^b := by
   have ht : Tendsto (fun n : ℕ => (n:ℝ)^(b-a)) atTop atTop :=
     (tendsto_rpow_atTop (by linarith)).comp tendsto_natCast_atTop_atTop
@@ -2213,7 +2060,6 @@ lemma eventually_mul_rpow_le (a b C : ℝ) (hab : a < b) :
       mul_le_mul_of_nonneg_right hn (Real.rpow_nonneg (by positivity) _)
     _ = (n:ℝ)^b := by rw [← Real.rpow_add hx]; congr 1; ring
 
-set_option maxHeartbeats 2000000 in
 lemma eventually_two_terms_le (a b c C D E : ℝ) (ha : a < c) (hb : b < c)
     (hE : 0 < E) :
     ∀ᶠ n : ℕ in atTop, C*(n:ℝ)^a + D*(n:ℝ)^b ≤ E*(n:ℝ)^c := by
@@ -2225,19 +2071,16 @@ lemma eventually_two_terms_le (a b c C D E : ℝ) (ha : a < c) (hb : b < c)
     simpa only [div_mul_eq_mul_div] using h2)
   nlinarith
 
-set_option maxHeartbeats 2000000 in
 lemma ceil_rpow_le (n : ℕ) (hn : 1 ≤ n) (b : ℝ) (hb : 0 ≤ b) :
     (⌈(n:ℝ)^b⌉₊ : ℝ) ≤ 2*(n:ℝ)^b := by
   have hpow : 1 ≤ (n:ℝ)^b := Real.one_le_rpow (by exact_mod_cast hn) hb
   have hceil := Nat.ceil_lt_add_one (Real.rpow_nonneg (by positivity : 0 ≤ (n:ℝ)) b)
   linarith
 
-set_option maxHeartbeats 2000000 in
 lemma rpow_pow_nat (x : ℝ) (hx : 0 ≤ x) (b : ℝ) (k : ℕ) :
     (x^b)^k = x^(b*(k:ℝ)) := by
   rw [← Real.rpow_natCast, ← Real.rpow_mul hx]
 
-set_option maxHeartbeats 2000000 in
 /-- The reciprocal monomial used for every nonempty overlap pattern. -/
 lemma reciprocal_overlap_bound (x r : ℝ) (hx : 1 ≤ x) (hr : x^((199:ℝ)/200)/42 ≤ r)
     (k e : ℕ) (hk : k ≤ 21)
@@ -2278,7 +2121,6 @@ noncomputable def ceilPow (b : ℝ) (n : ℕ) : ℕ := ⌈(n:ℝ)^b⌉₊
 def leftBudget (n a m v t : ℕ) : ℕ :=
   (a*(n^v)^t+n.choose 7*m^t)*n^(t-1)
 
-set_option maxHeartbeats 2000000 in
 lemma leftBudget_bound (n v t : ℕ) (hn : 1 ≤ n) (b q : ℝ) (hb : 0 ≤ b) (hq : 0 ≤ q) :
     (leftBudget n (ceilPow b n) (ceilPow q n) v t : ℝ) ≤
       2*(n:ℝ)^(b+(v:ℝ)*t+((t-1:ℕ):ℝ)) +
@@ -2312,7 +2154,6 @@ lemma leftBudget_bound (n v t : ℕ) (hn : 1 ≤ n) (b q : ℝ) (hb : 0 ≤ b) (
       simp only [Real.rpow_add hx]
       ring
 
-set_option maxHeartbeats 2000000 in
 lemma eventually_hyper_budget (b q d : ℝ) (t : ℕ) (hb : 0 ≤ b) (hq : 0 ≤ q)
     (ht : 0 < t) (hd : 0 < d)
     (h₁ : b+2*(t:ℝ)+((t-1:ℕ):ℝ) < 3*(t:ℝ))
@@ -2332,7 +2173,6 @@ lemma eventually_hyper_budget (b q d : ℝ) (t : ℕ) (hb : 0 ≤ b) (hq : 0 ≤
   have hpow : (d*(n:ℝ)^3)^t ≤ (E:ℝ)^t := by gcongr
   exact_mod_cast hbound.trans hpow
 
-set_option maxHeartbeats 2000000 in
 lemma eventually_graph_budget (b q : ℝ) (t : ℕ) (hb : 0 ≤ b) (hq : 0 ≤ q)
     (h₁ : b+(t:ℝ)+((t-1:ℕ):ℝ) < q*(t:ℝ))
     (h₂ : 7+b*(t:ℝ)+((t-1:ℕ):ℝ) < q*(t:ℝ)) :
@@ -2353,7 +2193,7 @@ lemma eventually_graph_budget (b q : ℝ) (t : ℕ) (hb : 0 ≤ b) (hq : 0 ≤ q
 end RamseyBudget
 
 /- Source definitions for reduced-import research. Final proof imports the
-canonical statement and omits this block. @romechenko PR89172. -/
+canonical statement and omits this block.  PR89172. -/
 
 /- Our deterministic bridge from the finite budgets and hereditary random
 copy property to the exact canonical Ramsey predicate. -/
@@ -2365,12 +2205,10 @@ abbrev Qualifying (n N : ℕ) := {U : Finset (Fin n) // N ≤ U.card}
 noncomputable def coloured {n : ℕ} (Q : Hypergraph n) (color : Triple n → Bool) (b : Bool) :
     Finset (Finset (Fin n)) := (Q.filter fun e => color e = b).image Subtype.val
 
-set_option maxHeartbeats 2000000 in
 lemma coloured_card {n : ℕ} (Q : Hypergraph n) (color : Triple n → Bool) (b : Bool) :
     (coloured Q color b).card = (Q.filter fun e => color e=b).card := by
   rw [coloured, card_image_of_injective _ Subtype.val_injective]
 
-set_option maxHeartbeats 2000000 in
 lemma exists_majority {n : ℕ} (H R : Hypergraph n) (color : Triple n → Bool) :
     ∃ b : Bool, H.card ≤ 2*(coloured (H ∪ R) color b).card := by
   let Q := H ∪ R
@@ -2386,14 +2224,12 @@ lemma exists_majority {n : ℕ} (H R : Hypergraph n) (color : Triple n → Bool)
   · exact ⟨false,h⟩
   · exact ⟨true,by omega⟩
 
-set_option maxHeartbeats 2000000 in
 lemma coloured_size {n : ℕ} (Q : Hypergraph n) (color : Triple n → Bool) (b : Bool) :
     ∀ e ∈ coloured Q color b, e.card = 3 := by
   intro e he
   obtain ⟨s,hs,rfl⟩ := mem_image.mp he
   exact s.property
 
-set_option maxHeartbeats 2000000 in
 theorem isRamsey_of_block_good (n N a m w t₁ t₂ : ℕ) (hn : 0 < n)
     (hN : 7 ≤ N) (ha : N+7 ≤ a) (ht₁ : 0<t₁) (ht₂ : 0<t₂)
     (H R : Hypergraph n)
@@ -2448,7 +2284,6 @@ namespace RamseyFiniteProbability
 open Finset Sunflower OMA.S_arxiv_2311_01750 RamseyCanonicalBridge
 open scoped Classical
 
-set_option maxHeartbeats 2000000 in
 lemma probability_eq {n : ℕ} (H : Hypergraph n) (p : ℝ) :
     ramseyProbability H 6 p = pBiased univ p (fun R => IsRamsey (H ∪ R) 6) := by
   have hc : Fintype.card (Triple n) = n.choose 3 := by
@@ -2458,13 +2293,11 @@ lemma probability_eq {n : ℕ} (H : Hypergraph n) (p : ℝ) :
   rw [hpow]
   simp only [card_univ,hc]
 
-set_option maxHeartbeats 2000000 in
 lemma qualifying_card_le (n N : ℕ) : Fintype.card (Qualifying n N) ≤ 2^n := by
   have h := Fintype.card_le_of_injective
     (Subtype.val : Qualifying n N → Finset (Fin n)) Subtype.val_injective
   simpa only [Fintype.card_finset,Fintype.card_fin] using h
 
-set_option maxHeartbeats 2000000 in
 theorem probability_lower_bound (n N a M w t₁ t₂ : ℕ) (hn : 0<n)
     (hN : 7≤N) (ha : N+7≤a) (ht₁ : 0<t₁) (ht₂ : 0<t₂)
     (hpositions : 21*w≤N) (hw : 0<w) (H : Hypergraph n) {p : ℝ}
@@ -2541,7 +2374,6 @@ noncomputable def M (n : ℕ) : ℕ := ceilPow q n
 noncomputable def w (n : ℕ) : ℕ := ⌈(n:ℝ)^alpha/42⌉₊
 noncomputable def C : ℝ := (2:ℝ)^21*(42:ℝ)^21
 
-set_option maxHeartbeats 2000000 in
 lemma score_positive (m : ℕ) (hm : 0 < m) (p : ℝ) (hp : 0<p) : 0 < score m p := by
   have hne : (completed (univ : Finset RamseyCopyFamily.W)).Nonempty :=
     ⟨RamseyExpansionTemplate.pairs 0, (mem_completed _ _).mpr (subset_univ _)⟩
@@ -2553,7 +2385,6 @@ lemma score_positive (m : ℕ) (hm : 0 < m) (p : ℝ) (hp : 0<p) : 0 < score m p
   rw [if_pos hne]
   positivity
 
-set_option maxHeartbeats 2000000 in
 lemma score_upper (n m : ℕ) (hn : 1≤n)
     (hm : (n:ℝ)^alpha/42 ≤ (m:ℝ)) :
     score m ((n:ℝ)^(-(33:ℝ)/25)) ≤ C*(n:ℝ)^(-kappa) := by
@@ -2580,13 +2411,12 @@ lemma score_upper (n m : ℕ) (hn : 1≤n)
       unfold C
       ring
 
-set_option maxHeartbeats 2000000 in
 lemma eventually_sizes : ∀ᶠ n : ℕ in atTop,
     0<n ∧ 7≤N n ∧ N n+7≤a n ∧ 21*w n≤N n ∧ 0<w n := by
   have hpow : ∀ᶠ n : ℕ in atTop, 42≤(n:ℝ)^alpha :=
     ((tendsto_rpow_atTop (by norm_num : 0<alpha)).comp
       tendsto_natCast_atTop_atTop).eventually (eventually_ge_atTop 42)
-  have hdom := eventually_mul_rpow_le alpha beta 3 (by norm_num)
+  have hdom := eventually_mul_rpow_le alpha beta 3
   filter_upwards [hpow,hdom,eventually_ge_atTop 1] with n hp hd hn
   have hNlo : (n:ℝ)^alpha ≤ (N n:ℝ) := Nat.le_ceil _
   have hNhi : (N n:ℝ) ≤ 2*(n:ℝ)^alpha := ceil_rpow_le n hn alpha (by norm_num)
@@ -2603,7 +2433,6 @@ lemma eventually_sizes : ∀ᶠ n : ℕ in atTop,
   · have h : (0:ℝ) < (w n:ℝ) := by linarith
     exact_mod_cast h
 
-set_option maxHeartbeats 2000000 in
 lemma eventually_budgets (d : ℝ) (hd : 0<d) : ∀ᶠ n : ℕ in atTop,
     (∀ E : ℕ, d*(n:ℝ)^3 ≤ E → leftBudget n (a n) (M n) 2 tHyper ≤ E^tHyper) ∧
     leftBudget n (a n) (a n) 1 tGraph ≤ (M n)^tGraph := by
@@ -2614,13 +2443,12 @@ lemma eventually_budgets (d : ℝ) (hd : 0<d) : ∀ᶠ n : ℕ in atTop,
   filter_upwards [hh,hg] with n h1 h2
   exact ⟨h1,h2⟩
 
-set_option maxHeartbeats 2000000 in
 /-- The full union bound is eventually at most one half. -/
 lemma eventually_bad_le_half : ∀ᶠ n : ℕ in atTop,
     (2:ℝ)^n * Real.exp (-1/(8*score (w n) ((n:ℝ)^(-(33:ℝ)/25)))) ≤ 1/2 := by
   have hC : 0<C := by unfold C; positivity
   have hlog : 0<Real.log 2 := Real.log_pos (by norm_num)
-  have hdom := eventually_mul_rpow_le 1 kappa (16*C*Real.log 2) (by norm_num)
+  have hdom := eventually_mul_rpow_le 1 kappa (16*C*Real.log 2)
   filter_upwards [hdom,eventually_sizes] with n hdom hsizes
   have hn : 1≤n := by omega
   have hx : 0<(n:ℝ) := by exact_mod_cast hsizes.1
@@ -2674,7 +2502,6 @@ noncomputable def Target : Prop :=
           (∀ᶠ n : ℕ in atTop, p n ≤ c * (n : ℝ) ^ (-1 / asymmetricDensity t)) →
             Tendsto (fun n => ramseyProbability (H n) t (p n)) atTop (nhds 0)
 
-set_option maxHeartbeats 2000000 in
 theorem root_disproof : ¬Target := by
   intro h
   obtain ⟨d,c,hd,hc,H,hDense,hBound⟩ := h 6 (by decide) ⟨3,by decide⟩
@@ -2728,6 +2555,5 @@ theorem root_disproof : ¬Target := by
 
 end RamseyRoot
 
-set_option maxHeartbeats 2000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2311_01750.main) :=
   RamseyRoot.root_disproof

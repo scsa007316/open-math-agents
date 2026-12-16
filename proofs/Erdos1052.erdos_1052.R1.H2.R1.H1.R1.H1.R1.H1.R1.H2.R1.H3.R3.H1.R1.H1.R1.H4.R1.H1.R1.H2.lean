@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R3_H1_R1_H1_R1_H4_R1_H1_R1
+set_option maxHeartbeats 120000000 in
+section
+set_option maxRecDepth 32768 in
+section
 /-! Seed 127 step of the parent reduction: the parent's finite search, with its soundness proof copied
 from the parent (credits there: hkvst, adammcarter, nocluetoday, alanaut24, ruben-deev, manolosake,
 kunyoungparkk, drdedge). Here each state enumerates its candidates p = 2^i*w - 1 directly; the search is
@@ -153,7 +157,6 @@ so the soundness bridge is unchanged. The doubling loop starts at the first `2^s
 theorem brec_eq {α : Sort _} (c : Bool) (x y : α) : @Bool.rec (fun _ => α) y x c = cond c x y := by cases c <;> rfl
 theorem bltS (a b : ℕ) : Nat.ble (Nat.succ a) b = decide (a < b) := by
   rw [Bool.eq_iff_iff]; simp only [Nat.ble_eq, decide_eq_true_eq]; omega
-theorem bltS' (a b : ℕ) : Nat.ble (a+1) b = decide (a < b) := bltS a b
 theorem and_cond (a b : Bool) : (a && b) = cond a b false := by cases a <;> rfl
 theorem one_one : (1:ℕ) + 1 = 2 := rfl
 theorem bltA (a b : ℕ) : Nat.ble (Nat.add a 1) b = decide (a < b) := bltS a b
@@ -169,8 +172,6 @@ theorem addN (a b : ℕ) : Nat.add a b = a + b := rfl
 theorem divN (a b : ℕ) : Nat.div a b = a / b := rfl
 theorem modN (a b : ℕ) : Nat.mod a b = a % b := rfl
 theorem powN (a b : ℕ) : Nat.pow a b = a ^ b := rfl
-theorem succN (a : ℕ) : Nat.succ a = a + 1 := rfl
-
 def dvF (p X k : ℕ) : ℕ := (fun g => @Bool.rec (fun _ => ℕ) k g
     (@Bool.rec (fun _ => Bool) false (Nat.ble ((Nat.add g 1)) p) (Nat.ble 2 g))) (Nat.gcd p X)
 def divF (p : ℕ) : ℕ := dvF p primo (dvF p modB (dvF p modZ0 (dvF p modZ1 (dvF p modZ2 (dvF p modZ3 1)))))
@@ -456,8 +457,6 @@ theorem orderedF_eq (pool : ℕ → ℕ) (cut : ℕ → ℕ → List ℕ → Boo
     simp only [brec_eq, maxF, ble_dec, Bool.cond_decide, ← Nat.max_def, prodF_eq, lenF_eq, mulN, powN, addN, divN, subN]
     rw [Bool.cond_eq_ite]
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
 theorem bridge
     (supplies : ∀ P : (ℕ × ℕ × List ℕ) → Prop,
       (∀ (s : ℕ × ℕ × List ℕ) (xs : List (ℕ × ℕ × List ℕ)), (∀ r ∈ xs, P r) →
@@ -1515,1901 +1514,637 @@ theorem bridge
   · exact below
   · exact close
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk0 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 134 [1236727,97927,16381,6007,61,5503,26407,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk1 : PLift (dynamicOrderedT witnessT (markedT [(1236728,134,[1236727,97927,16381,6007,61,5503,26407,131071,524287])]) 100 97928 90 [97927,16381,6007,4831,61,5503,26407] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk2 : PLift (dynamicOrderedT witnessT (markedT [(97928,90,[97927,16381,6007,4831,61,5503,26407])]) 100 12242 83 [12241,5503,3301,61,4831,6007,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk3 : PLift (dynamicOrderedT witnessT (markedT []) 100 572312 136 [572311,524221,24481,151,127,6007,131071,499423,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk4 : PLift (dynamicOrderedT witnessT (markedT []) 100 524222 110 [524221,24481,5503,151,127,6007,131071,405781] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk5 : PLift (dynamicOrderedT witnessT (markedT [(572312,136,[572311,524221,24481,151,127,6007,131071,499423,524287])]) 100 499424 113 [499423,131071,6007,127,13,151,5503,24481,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk6 : PLift (dynamicOrderedT witnessT (markedT []) 100 251264 110 [251263,24481,5503,127,6007,8191,15607,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk7 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 137 [524287,262111,131071,6007,127,13,43,97927,154591,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk8 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 133 [524287,262111,131071,6007,127,43,97927,154591,405781] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk9 : PLift (dynamicOrderedT witnessT (markedT []) 100 524222 114 [524221,154591,97927,43,13,127,6007,15607,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk10 : PLift (dynamicOrderedT witnessT (markedT [(524288,133,[524287,262111,131071,6007,127,43,97927,154591,405781])]) 100 405782 114 [405781,154591,97927,43,127,6007,131071,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk11 : PLift (dynamicOrderedT witnessT (markedT [(524222,114,[524221,154591,97927,43,13,127,6007,15607,131071]),(405782,114,[405781,154591,97927,43,127,6007,131071,262111]),(524288,137,[524287,262111,131071,6007,127,13,43,97927,154591,499423])]) 100 131072 103 [131071,15607,8191,6007,127,13,43,4831,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk12 : PLift (dynamicOrderedT witnessT (markedT []) 100 154592 112 [154591,71551,12241,127,6007,8191,15607,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk13 : PLift (dynamicOrderedT witnessT (markedT [(154592,112,[154591,71551,12241,127,6007,8191,15607,131071]),(131072,103,[131071,15607,8191,6007,127,13,43,4831,97927])]) 100 15608 83 [15607,8191,6007,127,13,43,4831,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk14 : PLift (dynamicOrderedT witnessT (markedT []) 100 11184128 143 [11184127,783487,249727,16381,6007,13,9661,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk15 : PLift (dynamicOrderedT witnessT (markedT [(11184128,143,[11184127,783487,249727,16381,6007,13,9661,131071,1048573])]) 100 783488 131 [783487,249727,16381,6007,127,13,43,9661,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk16 : PLift (dynamicOrderedT witnessT (markedT []) 100 1004744 127 [1004743,249727,16381,6007,127,43,6121,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk17 : PLift (dynamicOrderedT witnessT (markedT []) 100 783488 126 [783487,131071,9661,43,13,127,6007,8191,15607,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk18 : PLift (dynamicOrderedT witnessT (markedT []) 100 699008 126 [699007,131071,9661,6121,13,6007,8191,15607,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk19 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 126 [1048447,131071,9661,6121,43,13,127,6007,15607,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk20 : PLift (dynamicOrderedT witnessT (markedT []) 100 49209344 157 [49209343,12535807,1048573,499423,8191,127,13,43,9661,33554167] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk21 : PLift (dynamicOrderedT witnessT (markedT [(49209344,157,[49209343,12535807,1048573,499423,8191,127,13,43,9661,33554167])]) 100 12535808 141 [12535807,1048573,499423,8191,6007,127,13,43,9661,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk22 : PLift (dynamicOrderedT witnessT (markedT []) 100 9995648 137 [9995647,1048573,499423,8191,127,43,6121,9661,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk23 : PLift (dynamicOrderedT witnessT (markedT []) 100 24412448 146 [24412447,4194271,9661,6121,43,13,499423,1048447,16777183] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk24 : PLift (dynamicOrderedT witnessT (markedT []) 100 1073733344 175 [1073733343,49209343,12535807,1048447,127,13,43,9661,524287,63926143] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk25 : PLift (dynamicOrderedT witnessT (markedT [(1073733344,175,[1073733343,49209343,12535807,1048447,127,13,43,9661,524287,63926143])]) 100 33554168 150 [33554167,524287,9661,43,13,127,6007,499423,1048447,12535807] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk26 : PLift (dynamicOrderedT witnessT (markedT [(24412448,146,[24412447,4194271,9661,6121,43,13,499423,1048447,16777183])]) 100 16777184 141 [16777183,1048447,499423,6007,127,13,43,6121,9661,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk27 : PLift (dynamicOrderedT witnessT (markedT []) 100 9995648 143 [9995647,1048447,499423,127,43,6121,9661,524287,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk28 : PLift (dynamicOrderedT witnessT (markedT [(16777184,141,[16777183,1048447,499423,6007,127,13,43,6121,9661,4194271]),(9995648,143,[9995647,1048447,499423,127,43,6121,9661,524287,4194271]),(33554168,150,[33554167,524287,9661,43,13,127,6007,499423,1048447,12535807])]) 100 4194272 136 [4194271,524287,9661,6121,43,13,127,6007,499423,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk29 : PLift (dynamicOrderedT witnessT (markedT []) 100 16777184 136 [16777183,131071,9661,43,13,127,6007,8191,499423,783487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk30 : PLift (dynamicOrderedT witnessT (markedT []) 100 45083264 138 [45083263,524287,131071,9661,13,127,6007,499423,783487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk31 : PLift (dynamicOrderedT witnessT (markedT [(16777184,136,[16777183,131071,9661,43,13,127,6007,8191,499423,783487]),(45083264,138,[45083263,524287,131071,9661,13,127,6007,499423,783487])]) 100 783488 131 [783487,499423,8191,6007,127,13,43,9661,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk32 : PLift (dynamicOrderedT witnessT (markedT []) 100 1004744 127 [1004743,499423,8191,6007,127,43,6121,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk33 : PLift (dynamicOrderedT witnessT (markedT [(12535808,141,[12535807,1048573,499423,8191,6007,127,13,43,9661,4194271]),(9995648,137,[9995647,1048573,499423,8191,127,43,6121,9661,4194271])]) 100 1048574 125 [1048573,499423,8191,6007,127,13,43,6121,9661,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk34 : PLift (dynamicOrderedT witnessT (markedT [(783488,131,[783487,499423,8191,6007,127,13,43,9661,131071,524287]),(1004744,127,[1004743,499423,8191,6007,127,43,6121,131071,524287]),(1048574,125,[1048573,499423,8191,6007,127,13,43,6121,9661,131071]),(4194272,136,[4194271,524287,9661,6121,43,13,127,6007,499423,1048447])]) 100 524288 124 [524287,131071,9661,6121,43,13,127,6007,8191,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk35 : PLift (dynamicOrderedT witnessT (markedT [(524288,124,[524287,131071,9661,6121,43,13,127,6007,8191,499423])]) 100 499424 105 [499423,8191,6007,127,13,43,6121,9661,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk36 : PLift (dynamicOrderedT witnessT (markedT [(783488,126,[783487,131071,9661,43,13,127,6007,8191,15607,524287]),(699008,126,[699007,131071,9661,6121,13,6007,8191,15607,524287]),(1048448,126,[1048447,131071,9661,6121,43,13,127,6007,15607,524287])]) 100 524288 119 [524287,15607,8191,6007,127,13,43,6121,9661,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk37 : PLift (dynamicOrderedT witnessT (markedT []) 100 262112 105 [262111,15607,6007,127,13,43,6121,9661,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk38 : PLift (dynamicOrderedT witnessT (markedT []) 100 262112 88 [262111,9661,6121,43,13,127,6007,15607] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk39 : PLift (dynamicOrderedT witnessT (markedT [(262112,88,[262111,9661,6121,43,13,127,6007,15607]),(499424,105,[499423,8191,6007,127,13,43,6121,9661,131071]),(524288,119,[524287,15607,8191,6007,127,13,43,6121,9661,131071]),(262112,105,[262111,15607,6007,127,13,43,6121,9661,131071])]) 100 15608 83 [15607,8191,6007,127,13,43,6121,9661] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk40 : PLift (dynamicOrderedT witnessT (markedT [(15608,83,[15607,8191,6007,127,13,43,6121,9661]),(783488,131,[783487,249727,16381,6007,127,13,43,9661,131071,524287]),(1004744,127,[1004743,249727,16381,6007,127,43,6121,131071,524287]),(15608,83,[15607,8191,6007,127,13,43,4831,12241])]) 100 8192 79 [8191,6007,127,13,43,1951,4831,6121] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk41 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 143 [4194271,2473453,16381,13,751,1951,391711,1048573,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk42 : PLift (dynamicOrderedT witnessT (markedT []) 100 3995648 148 [3995647,783421,131071,751,13,16381,524287,1236727,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk43 : PLift (dynamicOrderedT witnessT (markedT []) 100 33548288 174 [33548287,6267367,4194271,1397761,1951,13,2473453,6152191,16777183] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk44 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 153 [4194271,2473453,524287,16381,13,751,783421,1397761,3995647] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk45 : PLift (dynamicOrderedT witnessT (markedT []) 100 196870112 168 [196870111,6267367,2795521,1951,13,16381,524287,2473453,67108351] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk46 : PLift (dynamicOrderedT witnessT (markedT [(196870112,168,[196870111,6267367,2795521,1951,13,16381,524287,2473453,67108351])]) 100 67108352 163 [67108351,6152191,2473453,524287,16381,13,1951,2795521,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk47 : PLift (dynamicOrderedT witnessT (markedT []) 100 49217528 157 [49217527,2473453,524287,16381,13,1951,131071,2795521,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk48 : PLift (dynamicOrderedT witnessT (markedT []) 100 5591042 139 [5591041,2473453,524287,16381,13,751,1951,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk49 : PLift (dynamicOrderedT witnessT (markedT [(67108352,163,[67108351,6152191,2473453,524287,16381,13,1951,2795521,6267367]),(49217528,157,[49217527,2473453,524287,16381,13,1951,131071,2795521,6267367])]) 100 6152192 151 [6152191,2473453,524287,16381,13,1951,131071,783421,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk50 : PLift (dynamicOrderedT witnessT (markedT [(5591042,139,[5591041,2473453,524287,16381,13,751,1951,131071,783421]),(6152192,151,[6152191,2473453,524287,16381,13,1951,131071,783421,2795521])]) 100 2795522 138 [2795521,783421,131071,1951,751,13,16381,524287,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk51 : PLift (dynamicOrderedT witnessT (markedT [(33548288,174,[33548287,6267367,4194271,1397761,1951,13,2473453,6152191,16777183])]) 100 4194272 142 [4194271,1397761,783421,1951,751,13,16381,524287,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk52 : PLift (dynamicOrderedT witnessT (markedT [(3995648,148,[3995647,783421,131071,751,13,16381,524287,1236727,2795521])]) 100 2795522 137 [2795521,1236727,524287,16381,13,751,1951,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk53 : PLift (dynamicOrderedT witnessT (markedT [(2795522,137,[2795521,1236727,524287,16381,13,751,1951,131071,783421]),(2795522,138,[2795521,783421,131071,1951,751,13,16381,524287,2473453]),(4194272,142,[4194271,1397761,783421,1951,751,13,16381,524287,2473453]),(4194272,153,[4194271,2473453,524287,16381,13,751,783421,1397761,3995647])]) 100 1397762 136 [1397761,783421,131071,1951,751,13,16381,524287,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk54 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 159 [33554167,6152191,2795521,1048573,154591,16381,13,1951,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk55 : PLift (dynamicOrderedT witnessT (markedT []) 100 33548288 167 [33548287,6152191,2795521,1048573,154591,13,1951,4194271,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk56 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 147 [33554167,5591041,1048573,154591,16381,13,751,1951,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk57 : PLift (dynamicOrderedT witnessT (markedT [(33554168,147,[33554167,5591041,1048573,154591,16381,13,751,1951,6267367])]) 100 6267368 144 [6267367,4194271,1951,751,13,16381,154591,1048573,5591041] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk58 : PLift (dynamicOrderedT witnessT (markedT [(33554168,159,[33554167,6152191,2795521,1048573,154591,16381,13,1951,6267367]),(33548288,167,[33548287,6152191,2795521,1048573,154591,13,1951,4194271,6267367])]) 100 6152192 153 [6152191,2795521,1048573,154591,16381,13,1951,783421,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk59 : PLift (dynamicOrderedT witnessT (markedT []) 100 6152192 159 [6152191,2795521,1048573,154591,16381,13,131071,783421,3995647] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk60 : PLift (dynamicOrderedT witnessT (markedT [(6152192,153,[6152191,2795521,1048573,154591,16381,13,1951,783421,4194271]),(6267368,144,[6267367,4194271,1951,751,13,16381,154591,1048573,5591041])]) 100 4194272 140 [4194271,783421,1951,751,13,16381,154591,1048573,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk61 : PLift (dynamicOrderedT witnessT (markedT []) 100 5591042 136 [5591041,783421,131071,1951,751,13,16381,154591,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk62 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 182 [33554167,6267367,1236727,13,127,5503,1048573,3995647,6152191,33548287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk63 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 171 [33554167,6152191,3995647,1048573,16381,5503,127,13,1236727,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk64 : PLift (dynamicOrderedT witnessT (markedT []) 100 514478222 185 [514478221,255721471,33554167,1048573,5503,127,751,33548287,200555743] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk65 : PLift (dynamicOrderedT witnessT (markedT [(514478222,185,[514478221,255721471,33554167,1048573,5503,127,751,33548287,200555743])]) 100 200555744 164 [200555743,33548287,1951,751,13,127,5503,1048573,2473453,33554167] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk66 : PLift (dynamicOrderedT witnessT (markedT []) 100 98435054 162 [98435053,33554167,783421,1951,13,127,5503,16381,1048573,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk67 : PLift (dynamicOrderedT witnessT (markedT []) 100 196870112 174 [196870111,33548287,783421,1951,13,127,5503,1048573,2473453,33554167] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk68 : PLift (dynamicOrderedT witnessT (markedT [(98435054,162,[98435053,33554167,783421,1951,13,127,5503,16381,1048573,2473453])]) 100 33554168 158 [33554167,783421,1951,13,127,5503,16381,1048573,2473453,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk69 : PLift (dynamicOrderedT witnessT (markedT [(33554168,158,[33554167,783421,1951,13,127,5503,16381,1048573,2473453,6152191]),(196870112,174,[196870111,33548287,783421,1951,13,127,5503,1048573,2473453,33554167])]) 100 6152192 155 [6152191,2473453,1048573,16381,5503,127,13,1951,783421,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk70 : PLift (dynamicOrderedT witnessT (markedT [(6152192,155,[6152191,2473453,1048573,16381,5503,127,13,1951,783421,4194271]),(200555744,164,[200555743,33548287,1951,751,13,127,5503,1048573,2473453,33554167])]) 100 4194272 142 [4194271,783421,1951,751,13,127,5503,16381,1048573,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk71 : PLift (dynamicOrderedT witnessT (markedT []) 100 3995648 148 [3995647,783421,131071,751,13,127,5503,16381,1048573,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk72 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 146 [4194271,1236727,783421,1951,751,127,16381,1048573,2289247] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk73 : PLift (dynamicOrderedT witnessT (markedT [(33554168,171,[33554167,6152191,3995647,1048573,16381,5503,127,13,1236727,6267367]),(33554168,182,[33554167,6267367,1236727,13,127,5503,1048573,3995647,6152191,33548287])]) 100 3995648 147 [3995647,1048573,16381,5503,127,13,751,131071,783421,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk74 : PLift (dynamicOrderedT witnessT (markedT [(4194272,146,[4194271,1236727,783421,1951,751,127,16381,1048573,2289247])]) 100 2289248 141 [2289247,1048573,16381,127,751,1951,131071,783421,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk75 : PLift (dynamicOrderedT witnessT (markedT []) 100 1397762 137 [1397761,1048573,16381,13,751,1951,131071,783421,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk76 : PLift (dynamicOrderedT witnessT (markedT [(4194272,140,[4194271,783421,1951,751,13,16381,154591,1048573,2795521]),(5591042,136,[5591041,783421,131071,1951,751,13,16381,154591,1048573]),(6152192,159,[6152191,2795521,1048573,154591,16381,13,131071,783421,3995647])]) 100 1397762 134 [1397761,783421,131071,1951,751,13,16381,154591,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk77 : PLift (dynamicOrderedT witnessT (markedT [(1397762,134,[1397761,783421,131071,1951,751,13,16381,154591,1048573]),(3995648,147,[3995647,1048573,16381,5503,127,13,751,131071,783421,1236727]),(2289248,141,[2289247,1048573,16381,127,751,1951,131071,783421,1236727]),(1397762,137,[1397761,1048573,16381,13,751,1951,131071,783421,1236727]),(4194272,142,[4194271,783421,1951,751,13,127,5503,16381,1048573,2473453]),(3995648,148,[3995647,783421,131071,751,13,127,5503,16381,1048573,2473453])]) 100 1048574 133 [1048573,154591,16381,5503,127,13,751,1951,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk78 : PLift (dynamicOrderedT witnessT (markedT []) 100 2473454 139 [2473453,1048573,16381,127,751,1951,131071,391711,572311] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk79 : PLift (dynamicOrderedT witnessT (markedT []) 100 783422 135 [783421,524287,154591,16381,127,751,1951,131071,572311] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk80 : PLift (dynamicOrderedT witnessT (markedT [(2473454,139,[2473453,1048573,16381,127,751,1951,131071,391711,572311])]) 100 1048574 135 [1048573,154591,16381,127,751,1951,131071,391711,572311] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk81 : PLift (dynamicOrderedT witnessT (markedT [(4194272,143,[4194271,2473453,16381,13,751,1951,391711,1048573,2795521])]) 100 1048574 132 [1048573,391711,131071,1951,751,13,127,5503,16381,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk82 : PLift (dynamicOrderedT witnessT (markedT [(1048574,133,[1048573,154591,16381,5503,127,13,751,1951,131071,783421]),(1397762,136,[1397761,783421,131071,1951,751,13,16381,524287,1236727])]) 100 783422 132 [783421,131071,1951,751,13,127,5503,16381,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk83 : PLift (dynamicOrderedT witnessT (markedT []) 100 33548288 172 [33548287,6152191,2473453,249727,12241,13,1397761,4194271,16777183] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk84 : PLift (dynamicOrderedT witnessT (markedT []) 100 100278272 165 [100278271,2795521,524287,16381,13,131071,249727,2473453,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk85 : PLift (dynamicOrderedT witnessT (markedT [(100278272,165,[100278271,2795521,524287,16381,13,131071,249727,2473453,6152191])]) 100 6152192 152 [6152191,2473453,249727,131071,12241,13,16381,524287,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk86 : PLift (dynamicOrderedT witnessT (markedT [(33548288,172,[33548287,6152191,2473453,249727,12241,13,1397761,4194271,16777183])]) 100 4194272 143 [4194271,1397761,524287,16381,13,751,12241,249727,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk87 : PLift (dynamicOrderedT witnessT (markedT []) 100 1566848 144 [1566847,1236727,249727,131071,751,13,16381,524287,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk88 : PLift (dynamicOrderedT witnessT (markedT [(4194272,143,[4194271,1397761,524287,16381,13,751,12241,249727,2473453]),(6152192,152,[6152191,2473453,249727,131071,12241,13,16381,524287,2795521])]) 100 2473454 138 [2473453,249727,131071,12241,751,13,16381,524287,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk89 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 157 [33554167,154591,16381,13,12241,249727,1048573,2795521,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk90 : PLift (dynamicOrderedT witnessT (markedT [(33554168,157,[33554167,154591,16381,13,12241,249727,1048573,2795521,6152191])]) 100 4194272 141 [4194271,154591,16381,13,751,12241,249727,1048573,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk91 : PLift (dynamicOrderedT witnessT (markedT []) 100 66572384 151 [66572383,5503,13,751,12241,249727,1048573,2473453,33554167] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk92 : PLift (dynamicOrderedT witnessT (markedT []) 100 1073733344 162 [1073733343,33548287,2473453,1048573,249727,12241,751,13,127,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk93 : PLift (dynamicOrderedT witnessT (markedT [(1073733344,162,[1073733343,33548287,2473453,1048573,249727,12241,751,13,127,5503])]) 100 33554168 157 [33554167,5503,127,13,751,12241,249727,1048573,2473453,33548287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk94 : PLift (dynamicOrderedT witnessT (markedT []) 100 1566848 144 [1566847,1048573,249727,131071,751,13,127,5503,16381,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk95 : PLift (dynamicOrderedT witnessT (markedT [(1566848,144,[1566847,1048573,249727,131071,751,13,127,5503,16381,1236727]),(66572384,151,[66572383,5503,13,751,12241,249727,1048573,2473453,33554167]),(33554168,157,[33554167,5503,127,13,751,12241,249727,1048573,2473453,33548287])]) 100 1236728 137 [1236727,16381,5503,127,13,751,12241,131071,249727,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk96 : PLift (dynamicOrderedT witnessT (markedT [(1566848,144,[1566847,1236727,249727,131071,751,13,16381,524287,1397761]),(2473454,138,[2473453,249727,131071,12241,751,13,16381,524287,1397761])]) 100 1236728 136 [1236727,249727,131071,12241,751,13,127,5503,16381,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk97 : PLift (dynamicOrderedT witnessT (markedT [(1236728,137,[1236727,16381,5503,127,13,751,12241,131071,249727,1048573]),(4194272,141,[4194271,154591,16381,13,751,12241,249727,1048573,2795521])]) 100 1048574 134 [1048573,249727,131071,12241,751,13,127,5503,16381,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk98 : PLift (dynamicOrderedT witnessT (markedT []) 100 391712 119 [391711,154591,16381,5503,127,13,751,131071,249727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk99 : PLift (dynamicOrderedT witnessT (markedT []) 100 67108352 140 [67108351,190753,12241,1951,13,5503,16381,524287,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk100 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 136 [33554167,1048573,190753,12241,1951,13,5503,16381,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk101 : PLift (dynamicOrderedT witnessT (markedT [(33554168,136,[33554167,1048573,190753,12241,1951,13,5503,16381,154591])]) 100 1048574 128 [1048573,190753,131071,12241,1951,13,5503,16381,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk102 : PLift (dynamicOrderedT witnessT (markedT [(1048574,128,[1048573,190753,131071,12241,1951,13,5503,16381,154591]),(67108352,140,[67108351,190753,12241,1951,13,5503,16381,524287,2473453])]) 100 190754 108 [190753,131071,12241,1951,13,5503,16381,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk103 : PLift (dynamicOrderedT witnessT (markedT [(1048574,132,[1048573,391711,131071,1951,751,13,127,5503,16381,154591]),(783422,132,[783421,131071,1951,751,13,127,5503,16381,154591,524287]),(783422,135,[783421,524287,154591,16381,127,751,1951,131071,572311]),(1048574,135,[1048573,154591,16381,127,751,1951,131071,391711,572311])]) 100 391712 112 [391711,131071,1951,751,13,127,5503,16381,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk104 : PLift (dynamicOrderedT witnessT (markedT [(190754,108,[190753,131071,12241,1951,13,5503,16381,154591]),(391712,112,[391711,131071,1951,751,13,127,5503,16381,154591]),(391712,119,[391711,154591,16381,5503,127,13,751,131071,249727]),(1236728,136,[1236727,249727,131071,12241,751,13,127,5503,16381,524287]),(1048574,134,[1048573,249727,131071,12241,751,13,127,5503,16381,154591])]) 100 154592 107 [154591,16381,5503,127,13,751,1951,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk105 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 112 [524287,97927,1951,751,13,127,5503,16381,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk106 : PLift (dynamicOrderedT witnessT (markedT []) 100 3995648 138 [3995647,97927,4831,751,13,16381,131071,1048573,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk107 : PLift (dynamicOrderedT witnessT (markedT [(3995648,138,[3995647,97927,4831,751,13,16381,131071,1048573,2795521])]) 100 1048574 125 [1048573,131071,16381,5503,127,13,751,1951,4831,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk108 : PLift (dynamicOrderedT witnessT (markedT [(1048574,125,[1048573,131071,16381,5503,127,13,751,1951,4831,97927])]) 100 524288 124 [524287,97927,4831,1951,751,13,127,5503,16381,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk109 : PLift (dynamicOrderedT witnessT (markedT [(524288,124,[524287,97927,4831,1951,751,13,127,5503,16381,131071])]) 100 131072 105 [131071,16381,5503,127,13,751,1951,4831,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk110 : PLift (dynamicOrderedT witnessT (markedT []) 100 154592 90 [154591,12241,1951,751,13,127,5503,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk111 : PLift (dynamicOrderedT witnessT (markedT []) 100 405782 98 [405781,154591,751,127,5503,8191,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk112 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 126 [524287,391711,154591,751,13,127,5503,262111,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk113 : PLift (dynamicOrderedT witnessT (markedT []) 100 524222 103 [524221,15607,5503,127,13,751,154591,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk114 : PLift (dynamicOrderedT witnessT (markedT [(524288,126,[524287,391711,154591,751,13,127,5503,262111,499423])]) 100 499424 107 [499423,262111,5503,127,13,751,154591,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk115 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 121 [524287,262111,15607,5503,127,13,751,154591,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk116 : PLift (dynamicOrderedT witnessT (markedT []) 100 499424 102 [499423,154591,12241,751,13,127,5503,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk117 : PLift (dynamicOrderedT witnessT (markedT [(524222,103,[524221,15607,5503,127,13,751,154591,391711]),(499424,107,[499423,262111,5503,127,13,751,154591,391711]),(524288,121,[524287,262111,15607,5503,127,13,751,154591,391711])]) 100 391712 102 [391711,154591,751,13,127,5503,15607,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk118 : PLift (dynamicOrderedT witnessT (markedT []) 100 391712 98 [391711,154591,13,5503,8191,15607,190753] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk119 : PLift (dynamicOrderedT witnessT (markedT [(391712,98,[391711,154591,13,5503,8191,15607,190753])]) 100 190754 93 [190753,15607,8191,5503,13,12241,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk120 : PLift (dynamicOrderedT witnessT (markedT [(405782,98,[405781,154591,751,127,5503,8191,391711])]) 100 391712 97 [391711,15607,8191,5503,127,13,751,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk121 : PLift (dynamicOrderedT witnessT (markedT []) 100 6152192 163 [6152191,2795521,13,4831,499423,783421,1048573,2096893,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk122 : PLift (dynamicOrderedT witnessT (markedT []) 100 572312 136 [572311,499423,131071,4831,751,127,8191,391711,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk123 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 138 [1048447,783421,131071,4831,751,127,5503,524287,811561] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk124 : PLift (dynamicOrderedT witnessT (markedT [(1048448,138,[1048447,783421,131071,4831,751,127,5503,524287,811561])]) 100 405782 110 [405781,131071,4831,751,127,5503,8191,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk125 : PLift (dynamicOrderedT witnessT (markedT []) 100 1397762 135 [1397761,524221,13,751,4831,12241,131071,499423,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk126 : PLift (dynamicOrderedT witnessT (markedT []) 100 2795522 137 [2795521,1048573,262111,15607,13,751,4831,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk127 : PLift (dynamicOrderedT witnessT (markedT []) 100 98435054 155 [98435053,6267367,524221,15607,5503,127,13,4831,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk128 : PLift (dynamicOrderedT witnessT (markedT [(98435054,155,[98435053,6267367,524221,15607,5503,127,13,4831,131071,524287])]) 100 49217528 154 [49217527,524287,131071,4831,13,127,5503,15607,524221,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk129 : PLift (dynamicOrderedT witnessT (markedT [(49217528,154,[49217527,524287,131071,4831,13,127,5503,15607,524221,6267367])]) 100 783422 135 [783421,524221,15607,5503,127,13,751,4831,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk130 : PLift (dynamicOrderedT witnessT (markedT []) 100 6267368 142 [6267367,524287,131071,4831,751,13,127,5503,262111,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk131 : PLift (dynamicOrderedT witnessT (markedT []) 100 1397762 139 [1397761,499423,262111,13,751,4831,131071,391711,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk132 : PLift (dynamicOrderedT witnessT (markedT [(1397762,139,[1397761,499423,262111,13,751,4831,131071,391711,524287]),(6267368,142,[6267367,524287,131071,4831,751,13,127,5503,262111,499423])]) 100 524288 138 [524287,391711,131071,4831,751,13,127,5503,262111,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk133 : PLift (dynamicOrderedT witnessT (markedT [(2795522,137,[2795521,1048573,262111,15607,13,751,4831,131071,783421])]) 100 524288 133 [524287,262111,15607,5503,127,13,751,4831,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk134 : PLift (dynamicOrderedT witnessT (markedT [(524288,138,[524287,391711,131071,4831,751,13,127,5503,262111,499423])]) 100 499424 119 [499423,262111,5503,127,13,751,4831,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk135 : PLift (dynamicOrderedT witnessT (markedT [(1397762,135,[1397761,524221,13,751,4831,12241,131071,499423,524287])]) 100 499424 114 [499423,131071,12241,4831,751,13,127,5503,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk136 : PLift (dynamicOrderedT witnessT (markedT [(524288,133,[524287,262111,15607,5503,127,13,751,4831,131071,391711]),(499424,119,[499423,262111,5503,127,13,751,4831,131071,391711]),(783422,135,[783421,524221,15607,5503,127,13,751,4831,131071,524287])]) 100 391712 114 [391711,131071,4831,751,13,127,5503,15607,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk137 : PLift (dynamicOrderedT witnessT (markedT []) 100 391712 110 [391711,131071,4831,13,5503,8191,15607,190753] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk138 : PLift (dynamicOrderedT witnessT (markedT []) 100 49217528 151 [49217527,2795521,1048573,15607,8191,13,12241,131071,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk139 : PLift (dynamicOrderedT witnessT (markedT []) 100 67108352 145 [67108351,1048573,15607,8191,13,751,12241,2473453,5591041] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk140 : PLift (dynamicOrderedT witnessT (markedT [(49217528,151,[49217527,2795521,1048573,15607,8191,13,12241,131071,2473453]),(67108352,145,[67108351,1048573,15607,8191,13,751,12241,2473453,5591041])]) 100 2473454 134 [2473453,131071,12241,751,13,8191,15607,1048573,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk141 : PLift (dynamicOrderedT witnessT (markedT []) 100 257239112 154 [257239111,5591041,524287,12241,751,15607,1048447,67108351] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk142 : PLift (dynamicOrderedT witnessT (markedT []) 100 6152192 154 [6152191,2473453,524287,131071,12241,13,15607,1048447,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk143 : PLift (dynamicOrderedT witnessT (markedT [(6152192,154,[6152191,2473453,524287,131071,12241,13,15607,1048447,2795521]),(257239112,154,[257239111,5591041,524287,12241,751,15607,1048447,67108351])]) 100 2795522 141 [2795521,1048447,15607,13,751,12241,131071,524287,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk144 : PLift (dynamicOrderedT witnessT (markedT []) 100 2096894 140 [2096893,1236727,524287,131071,12241,751,13,15607,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk145 : PLift (dynamicOrderedT witnessT (markedT [(2795522,141,[2795521,1048447,15607,13,751,12241,131071,524287,2473453])]) 100 2473454 140 [2473453,524287,131071,12241,751,13,15607,1048447,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk146 : PLift (dynamicOrderedT witnessT (markedT [(2096894,140,[2096893,1236727,524287,131071,12241,751,13,15607,1397761]),(2473454,140,[2473453,524287,131071,12241,751,13,15607,1048447,1397761])]) 100 1397762 139 [1397761,1048447,15607,13,751,12241,131071,524287,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk147 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 159 [33554167,1048447,154591,15607,13,12241,1048573,2795521,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk148 : PLift (dynamicOrderedT witnessT (markedT []) 100 100278272 158 [100278271,2096893,1048573,751,13,127,5503,15607,1236727,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk149 : PLift (dynamicOrderedT witnessT (markedT []) 100 6152192 153 [6152191,1236727,15607,5503,127,13,12241,131071,1048573,2096893] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk150 : PLift (dynamicOrderedT witnessT (markedT []) 100 2473454 140 [2473453,1048573,131071,12241,751,13,127,5503,15607,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk151 : PLift (dynamicOrderedT witnessT (markedT [(6152192,153,[6152191,1236727,15607,5503,127,13,12241,131071,1048573,2096893]),(100278272,158,[100278271,2096893,1048573,751,13,127,5503,15607,1236727,4194271])]) 100 2096894 140 [2096893,1048573,131071,12241,751,13,127,5503,15607,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk152 : PLift (dynamicOrderedT witnessT (markedT [(33554168,159,[33554167,1048447,154591,15607,13,12241,1048573,2795521,6152191])]) 100 1397762 137 [1397761,1048447,154591,15607,13,751,12241,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk153 : PLift (dynamicOrderedT witnessT (markedT [(2473454,140,[2473453,1048573,131071,12241,751,13,127,5503,15607,1048447]),(2096894,140,[2096893,1048573,131071,12241,751,13,127,5503,15607,1236727])]) 100 1236728 139 [1236727,1048447,15607,5503,127,13,751,12241,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk154 : PLift (dynamicOrderedT witnessT (markedT [(1397762,139,[1397761,1048447,15607,13,751,12241,131071,524287,1236727])]) 100 1236728 138 [1236727,524287,131071,12241,751,13,127,5503,15607,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk155 : PLift (dynamicOrderedT witnessT (markedT []) 100 1397762 136 [1397761,524287,131071,12241,751,13,15607,154591,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk156 : PLift (dynamicOrderedT witnessT (markedT [(2473454,134,[2473453,131071,12241,751,13,8191,15607,1048573,1397761])]) 100 1048574 129 [1048573,154591,15607,8191,5503,127,13,751,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk157 : PLift (dynamicOrderedT witnessT (markedT []) 100 572312 131 [572311,154591,15607,8191,127,751,12241,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk158 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 131 [1236727,15607,8191,5503,127,13,751,12241,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk159 : PLift (dynamicOrderedT witnessT (markedT []) 100 851864 131 [851863,154591,15607,5503,127,751,12241,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk160 : PLift (dynamicOrderedT witnessT (markedT []) 100 2473454 126 [2473453,499423,131071,12241,751,13,1048447,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk161 : PLift (dynamicOrderedT witnessT (markedT []) 100 2096894 126 [2096893,1236727,499423,131071,12241,751,13,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk162 : PLift (dynamicOrderedT witnessT (markedT []) 100 1566848 131 [1566847,1048447,5503,127,13,751,131071,499423,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk163 : PLift (dynamicOrderedT witnessT (markedT [(1566848,131,[1566847,1048447,5503,127,13,751,131071,499423,1236727]),(2473454,126,[2473453,499423,131071,12241,751,13,1048447,1397761]),(2096894,126,[2096893,1236727,499423,131071,12241,751,13,1397761])]) 100 1236728 124 [1236727,499423,131071,12241,751,13,127,5503,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk164 : PLift (dynamicOrderedT witnessT (markedT []) 100 2795522 135 [2795521,524287,154591,8191,13,751,12241,131071,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk165 : PLift (dynamicOrderedT witnessT (markedT []) 100 16777184 155 [16777183,2473453,8191,5503,127,13,12241,131071,499423,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk166 : PLift (dynamicOrderedT witnessT (markedT []) 100 49217528 153 [49217527,2473453,524287,8191,5503,127,13,12241,131071,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk167 : PLift (dynamicOrderedT witnessT (markedT []) 100 109051904 189 [109051903,63926143,33554167,154591,8191,5503,127,12241,1048573,98435053] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk168 : PLift (dynamicOrderedT witnessT (markedT [(109051904,189,[109051903,63926143,33554167,154591,8191,5503,127,12241,1048573,98435053])]) 100 49217528 158 [49217527,1048573,499423,12241,13,127,5503,8191,154591,33554167] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk169 : PLift (dynamicOrderedT witnessT (markedT []) 100 100278272 185 [100278271,63926143,33554167,524287,154591,5503,127,13,1048447,98435053] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk170 : PLift (dynamicOrderedT witnessT (markedT [(100278272,185,[100278271,63926143,33554167,524287,154591,5503,127,13,1048447,98435053])]) 100 33554168 161 [33554167,524287,154591,5503,127,13,12241,499423,1048447,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk171 : PLift (dynamicOrderedT witnessT (markedT []) 100 100278272 154 [100278271,499423,131071,751,13,127,5503,154591,524287,2096893] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk172 : PLift (dynamicOrderedT witnessT (markedT [(100278272,154,[100278271,499423,131071,751,13,127,5503,154591,524287,2096893])]) 100 2096894 141 [2096893,524287,154591,5503,127,13,751,12241,131071,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk173 : PLift (dynamicOrderedT witnessT (markedT [(16777184,155,[16777183,2473453,8191,5503,127,13,12241,131071,499423,6152191]),(49217528,153,[49217527,2473453,524287,8191,5503,127,13,12241,131071,499423])]) 100 1236728 136 [1236727,499423,131071,12241,751,13,127,5503,8191,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk174 : PLift (dynamicOrderedT witnessT (markedT [(2096894,141,[2096893,524287,154591,5503,127,13,751,12241,131071,499423]),(33554168,161,[33554167,524287,154591,5503,127,13,12241,499423,1048447,6152191])]) 100 1048448 140 [1048447,499423,131071,12241,751,13,127,5503,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk175 : PLift (dynamicOrderedT witnessT (markedT [(1236728,136,[1236727,499423,131071,12241,751,13,127,5503,8191,524287]),(1048448,140,[1048447,499423,131071,12241,751,13,127,5503,154591,524287]),(49217528,158,[49217527,1048573,499423,12241,13,127,5503,8191,154591,33554167]),(2795522,135,[2795521,524287,154591,8191,13,751,12241,131071,499423])]) 100 524288 133 [524287,154591,8191,5503,127,13,751,12241,131071,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk176 : PLift (dynamicOrderedT witnessT (markedT [(1236728,124,[1236727,499423,131071,12241,751,13,127,5503,1048447])]) 100 1048448 121 [1048447,154591,5503,127,13,751,12241,131071,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk177 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 117 [1236727,8191,5503,127,13,751,12241,131071,499423] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk178 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048574 130 [1048573,405781,131071,12241,751,127,5503,8191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk179 : PLift (dynamicOrderedT witnessT (markedT [(1048574,130,[1048573,405781,131071,12241,751,127,5503,8191,154591])]) 100 524288 129 [524287,154591,8191,5503,127,751,12241,131071,405781] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk180 : PLift (dynamicOrderedT witnessT (markedT []) 100 1397762 116 [1397761,131071,751,13,8191,15607,154591,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk181 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 122 [1048447,131071,751,13,127,5503,15607,154591,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk182 : PLift (dynamicOrderedT witnessT (markedT []) 100 67108352 150 [67108351,1236727,391711,751,13,127,5503,8191,15607,16777183] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk183 : PLift (dynamicOrderedT witnessT (markedT [(1397762,116,[1397761,131071,751,13,8191,15607,154591,783421]),(1048448,122,[1048447,131071,751,13,127,5503,15607,154591,783421])]) 100 783422 115 [783421,154591,15607,8191,5503,127,13,751,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk184 : PLift (dynamicOrderedT witnessT (markedT [(67108352,150,[67108351,1236727,391711,751,13,127,5503,8191,15607,16777183])]) 100 524288 133 [524287,154591,15607,8191,5503,127,13,751,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk185 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 121 [1048447,154591,15607,5503,127,13,751,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk186 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 117 [1236727,15607,5503,127,13,751,12241,131071,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk187 : PLift (dynamicOrderedT witnessT (markedT [(524288,129,[524287,154591,8191,5503,127,751,12241,131071,405781])]) 100 405782 110 [405781,131071,12241,751,127,5503,8191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk188 : PLift (dynamicOrderedT witnessT (markedT [(783422,115,[783421,154591,15607,8191,5503,127,13,751,131071]),(524288,133,[524287,154591,15607,8191,5503,127,13,751,131071,391711]),(1048448,121,[1048447,154591,15607,5503,127,13,751,131071,391711])]) 100 391712 114 [391711,131071,751,13,127,5503,8191,15607,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk189 : PLift (dynamicOrderedT witnessT (markedT [(524288,133,[524287,154591,8191,5503,127,13,751,12241,131071,499423]),(1048448,121,[1048447,154591,5503,127,13,751,12241,131071,499423]),(1236728,117,[1236727,8191,5503,127,13,751,12241,131071,499423])]) 100 499424 114 [499423,131071,12241,751,13,127,5503,8191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk190 : PLift (dynamicOrderedT witnessT (markedT [(1236728,117,[1236727,15607,5503,127,13,751,12241,131071,262111])]) 100 262112 114 [262111,131071,12241,751,13,127,5503,15607,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk191 : PLift (dynamicOrderedT witnessT (markedT [(405782,110,[405781,131071,12241,751,127,5503,8191,154591]),(391712,114,[391711,131071,751,13,127,5503,8191,15607,154591]),(499424,114,[499423,131071,12241,751,13,127,5503,8191,154591]),(262112,114,[262111,131071,12241,751,13,127,5503,15607,154591]),(1048574,129,[1048573,154591,15607,8191,5503,127,13,751,12241,131071]),(572312,131,[572311,154591,15607,8191,127,751,12241,131071,524287]),(1236728,131,[1236727,15607,8191,5503,127,13,751,12241,131071,524287]),(851864,131,[851863,154591,15607,5503,127,751,12241,131071,524287]),(1236728,138,[1236727,524287,131071,12241,751,13,127,5503,15607,1048447]),(1397762,136,[1397761,524287,131071,12241,751,13,15607,154591,1048447]),(1397762,137,[1397761,1048447,154591,15607,13,751,12241,131071,1048573]),(1236728,139,[1236727,1048447,15607,5503,127,13,751,12241,131071,1048573])]) 100 154592 109 [154591,15607,8191,5503,127,13,751,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk192 : PLift (dynamicOrderedT witnessT (markedT [(405782,110,[405781,131071,4831,751,127,5503,8191,391711]),(572312,136,[572311,499423,131071,4831,751,127,8191,391711,524287]),(6152192,163,[6152191,2795521,13,4831,499423,783421,1048573,2096893,4194271])]) 100 391712 109 [391711,15607,8191,5503,127,13,751,4831,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk193 : PLift (dynamicOrderedT witnessT (markedT [(499424,114,[499423,131071,12241,4831,751,13,127,5503,262111]),(391712,114,[391711,131071,4831,751,13,127,5503,15607,262111])]) 100 262112 109 [262111,15607,5503,127,13,751,4831,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk194 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 114 [1048447,97927,4831,751,13,127,5503,15607,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk195 : PLift (dynamicOrderedT witnessT (markedT []) 100 154592 95 [154591,15607,8191,5503,127,13,751,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk196 : PLift (dynamicOrderedT witnessT (markedT []) 100 262112 95 [262111,15607,5503,127,13,751,4831,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk197 : PLift (dynamicOrderedT witnessT (markedT [(154592,95,[154591,15607,8191,5503,127,13,751,97927]),(262112,95,[262111,15607,5503,127,13,751,4831,97927]),(1048448,114,[1048447,97927,4831,751,13,127,5503,15607,131071])]) 100 97928 90 [97927,4831,751,13,127,5503,8191,15607] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk198 : PLift (dynamicOrderedT witnessT (markedT [(154592,109,[154591,15607,8191,5503,127,13,751,12241,131071]),(391712,109,[391711,15607,8191,5503,127,13,751,4831,131071]),(262112,109,[262111,15607,5503,127,13,751,4831,12241,131071]),(391712,110,[391711,131071,4831,13,5503,8191,15607,190753])]) 100 131072 104 [131071,12241,4831,751,13,127,5503,8191,15607] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk199 : PLift (dynamicOrderedT witnessT (markedT [(190754,93,[190753,15607,8191,5503,13,12241,154591]),(391712,97,[391711,15607,8191,5503,127,13,751,154591]),(499424,102,[499423,154591,12241,751,13,127,5503,262111]),(391712,102,[391711,154591,751,13,127,5503,15607,262111])]) 100 154592 92 [154591,12241,751,13,127,5503,8191,15607] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk200 : PLift (dynamicOrderedT witnessT (markedT [(154592,90,[154591,12241,1951,751,13,127,5503,16381]),(131072,105,[131071,16381,5503,127,13,751,1951,4831,97927]),(524288,112,[524287,97927,1951,751,13,127,5503,16381,154591]),(154592,107,[154591,16381,5503,127,13,751,1951,12241,131071])]) 100 16382 85 [16381,5503,127,13,751,1951,4831,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk201 : PLift (dynamicOrderedT witnessT (markedT []) 100 9662 84 [9661,6121,1951,751,13,127,5503,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk202 : PLift (dynamicOrderedT witnessT (markedT [(9662,84,[9661,6121,1951,751,13,127,5503,8191]),(16382,85,[16381,5503,127,13,751,1951,4831,12241]),(97928,90,[97927,4831,751,13,127,5503,8191,15607]),(131072,104,[131071,12241,4831,751,13,127,5503,8191,15607]),(154592,92,[154591,12241,751,13,127,5503,8191,15607])]) 100 6122 70 [6121,4831,1951,751,13,127,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk203 : PLift (dynamicOrderedT witnessT (markedT [(8192,79,[8191,6007,127,13,43,1951,4831,6121])]) 100 6008 65 [6007,3061,127,13,43,1951,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk204 : PLift (dynamicOrderedT witnessT (markedT []) 100 12534272 125 [12534271,52813,43,151,751,1951,16381,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk205 : PLift (dynamicOrderedT witnessT (markedT []) 100 11721608 119 [11721607,52813,24481,43,151,16381,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk206 : PLift (dynamicOrderedT witnessT (markedT [(12534272,125,[12534271,52813,43,151,751,1951,16381,131071,1048573]),(11721608,119,[11721607,52813,24481,43,151,16381,131071,1048573])]) 100 131072 96 [131071,16381,1951,751,151,43,24481,52813] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk207 : PLift (dynamicOrderedT witnessT (markedT []) 100 783488 126 [783487,131071,1951,751,151,5503,8191,52813,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk208 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 102 [4194271,16381,6121,3301,1951,751,151,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk209 : PLift (dynamicOrderedT witnessT (markedT [(783488,126,[783487,131071,1951,751,151,5503,8191,52813,524287])]) 100 26408 82 [26407,6121,1951,751,151,5503,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk210 : PLift (dynamicOrderedT witnessT (markedT [(26408,82,[26407,6121,1951,751,151,5503,8191]),(4194272,102,[4194271,16381,6121,3301,1951,751,151,5503])]) 100 6122 66 [6121,3301,1951,751,151,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk211 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048574 114 [1048573,154591,97927,1951,751,43,52813,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk212 : PLift (dynamicOrderedT witnessT (markedT []) 100 15608 68 [15607,3301,751,43,4831,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk213 : PLift (dynamicOrderedT witnessT (markedT []) 100 8192 77 [8191,4831,43,751,1951,3301,6121] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk214 : PLift (dynamicOrderedT witnessT (markedT [(8192,77,[8191,4831,43,751,1951,3301,6121]),(15608,68,[15607,3301,751,43,4831,12241]),(1048574,114,[1048573,154591,97927,1951,751,43,52813,131071])]) 100 6122 64 [6121,3301,1951,751,43,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk215 : PLift (dynamicOrderedT witnessT (markedT [(131072,96,[131071,16381,1951,751,151,43,24481,52813])]) 100 6122 59 [6121,43,151,751,1951,3301] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk216 : PLift (dynamicOrderedT witnessT (markedT [(6122,64,[6121,3301,1951,751,43,4831])]) 100 4832 63 [4831,3061,43,751,1951,3301] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk217 : PLift (dynamicOrderedT witnessT (markedT []) 100 6008 61 [6007,3061,43,151,1951,3301] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk218 : PLift (dynamicOrderedT witnessT (markedT [(251264,110,[251263,24481,5503,127,6007,8191,15607,131071]),(499424,113,[499423,131071,6007,127,13,151,5503,24481,262111]),(524222,110,[524221,24481,5503,151,127,6007,131071,405781])]) 100 5504 64 [5503,1951,751,151,13,127,3061] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk219 : PLift (dynamicOrderedT witnessT (markedT [(6008,65,[6007,3061,127,13,43,1951,4831]),(6122,70,[6121,4831,1951,751,13,127,5503])]) 100 4832 62 [4831,1951,751,43,13,127,3061] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk220 : PLift (dynamicOrderedT witnessT (markedT []) 100 3302 57 [3301,1531,43,151,751,1951] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk221 : PLift (dynamicOrderedT witnessT (markedT []) 100 31232 93 [31231,8191,6007,127,151,1663,5503,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk222 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 123 [4194271,16381,43,751,1663,4831,15493,24481,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk223 : PLift (dynamicOrderedT witnessT (markedT [(4194272,123,[4194271,16381,43,751,1663,4831,15493,24481,524287])]) 100 131072 99 [131071,16381,43,751,1663,4831,15493,24481] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk224 : PLift (dynamicOrderedT witnessT (markedT []) 100 131072 100 [131071,12241,8191,1663,751,127,9661,20983] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk225 : PLift (dynamicOrderedT witnessT (markedT []) 100 3405824 136 [3405823,1048573,131071,751,61,43,127,9661,16381,1566847] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk226 : PLift (dynamicOrderedT witnessT (markedT []) 100 2288288 130 [2288287,1048573,131071,751,61,127,9661,16381,1566847] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk227 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 124 [4194271,1048573,12241,1663,751,43,127,16381,1178641] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk228 : PLift (dynamicOrderedT witnessT (markedT []) 100 3405824 130 [3405823,1048573,131071,12241,751,43,127,16381,1178641] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk229 : PLift (dynamicOrderedT witnessT (markedT [(4194272,124,[4194271,1048573,12241,1663,751,43,127,16381,1178641]),(3405824,130,[3405823,1048573,131071,12241,751,43,127,16381,1178641])]) 100 1178642 119 [1178641,16381,127,43,751,1663,12241,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk230 : PLift (dynamicOrderedT witnessT (markedT []) 100 6152192 144 [6152191,699007,131071,1663,61,9661,16381,524287,1566847] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk231 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048574 125 [1048573,16381,9661,61,751,1663,12241,131071,699007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk232 : PLift (dynamicOrderedT witnessT (markedT []) 100 3405824 135 [3405823,524287,16381,9661,61,751,12241,131071,699007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk233 : PLift (dynamicOrderedT witnessT (markedT [(1178642,119,[1178641,16381,127,43,751,1663,12241,131071,1048573]),(3405824,136,[3405823,1048573,131071,751,61,43,127,9661,16381,1566847]),(2288288,130,[2288287,1048573,131071,751,61,127,9661,16381,1566847])]) 100 1048574 118 [1048573,131071,12241,1663,751,61,43,127,9661,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk234 : PLift (dynamicOrderedT witnessT (markedT [(1048574,125,[1048573,16381,9661,61,751,1663,12241,131071,699007]),(3405824,135,[3405823,524287,16381,9661,61,751,12241,131071,699007]),(6152192,144,[6152191,699007,131071,1663,61,9661,16381,524287,1566847])]) 100 699008 124 [699007,131071,12241,1663,751,61,9661,16381,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk235 : PLift (dynamicOrderedT witnessT (markedT []) 100 11184128 154 [11184127,524287,131071,12241,1663,9661,16381,499711,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk236 : PLift (dynamicOrderedT witnessT (markedT []) 100 49217528 151 [49217527,4194271,499711,16381,9661,127,43,1663,12241,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk237 : PLift (dynamicOrderedT witnessT (markedT [(49217528,151,[49217527,4194271,499711,16381,9661,127,43,1663,12241,524287])]) 100 6152192 148 [6152191,524287,12241,1663,43,127,9661,16381,499711,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk238 : PLift (dynamicOrderedT witnessT (markedT [(6152192,148,[6152191,524287,12241,1663,43,127,9661,16381,499711,4194271])]) 100 4194272 135 [4194271,499711,16381,9661,127,43,751,1663,12241,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk239 : PLift (dynamicOrderedT witnessT (markedT [(11184128,154,[11184127,524287,131071,12241,1663,9661,16381,499711,6152191])]) 100 6152192 143 [6152191,499711,16381,9661,127,43,1663,12241,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk240 : PLift (dynamicOrderedT witnessT (markedT []) 100 49217528 140 [49217527,6267367,131071,1663,43,127,9661,16381,7995391] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk241 : PLift (dynamicOrderedT witnessT (markedT []) 100 36612608 146 [36612607,6267367,131071,127,9661,16381,6152191,7995391] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk242 : PLift (dynamicOrderedT witnessT (markedT [(49217528,140,[49217527,6267367,131071,1663,43,127,9661,16381,7995391]),(36612608,146,[36612607,6267367,131071,127,9661,16381,6152191,7995391])]) 100 7995392 137 [7995391,6152191,16381,9661,127,43,1663,131071,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk243 : PLift (dynamicOrderedT witnessT (markedT []) 100 11184128 131 [11184127,6152191,16381,9661,61,1663,131071,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk244 : PLift (dynamicOrderedT witnessT (markedT []) 100 33548288 133 [33548287,4194271,9661,127,43,61,1663,783421,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk245 : PLift (dynamicOrderedT witnessT (markedT []) 100 6267368 112 [6267367,1663,751,61,43,127,9661,16381,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk246 : PLift (dynamicOrderedT witnessT (markedT []) 100 6267368 118 [6267367,131071,751,61,43,127,9661,16381,3405823] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk247 : PLift (dynamicOrderedT witnessT (markedT [(7995392,137,[7995391,6152191,16381,9661,127,43,1663,131071,6267367]),(11184128,131,[11184127,6152191,16381,9661,61,1663,131071,6267367])]) 100 6152192 117 [6152191,16381,9661,127,43,61,1663,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk248 : PLift (dynamicOrderedT witnessT (markedT [(6267368,112,[6267367,1663,751,61,43,127,9661,16381,4194271]),(33548288,133,[33548287,4194271,9661,127,43,61,1663,783421,6152191])]) 100 4194272 109 [4194271,16381,9661,127,43,61,751,1663,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk249 : PLift (dynamicOrderedT witnessT (markedT [(6267368,118,[6267367,131071,751,61,43,127,9661,16381,3405823])]) 100 3405824 115 [3405823,16381,9661,127,43,61,751,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk250 : PLift (dynamicOrderedT witnessT (markedT []) 100 699008 110 [699007,131071,1663,751,61,9661,16381,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk251 : PLift (dynamicOrderedT witnessT (markedT [(4194272,135,[4194271,499711,16381,9661,127,43,751,1663,12241,524287]),(6152192,143,[6152191,499711,16381,9661,127,43,1663,12241,131071,524287])]) 100 499712 111 [499711,16381,9661,127,43,751,1663,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk252 : PLift (dynamicOrderedT witnessT (markedT [(699008,110,[699007,131071,1663,751,61,9661,16381,391711]),(6152192,117,[6152191,16381,9661,127,43,61,1663,131071,783421]),(4194272,109,[4194271,16381,9661,127,43,61,751,1663,783421]),(3405824,115,[3405823,16381,9661,127,43,61,751,131071,783421])]) 100 391712 103 [391711,16381,9661,127,43,61,751,1663,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk253 : PLift (dynamicOrderedT witnessT (markedT [(499712,111,[499711,16381,9661,127,43,751,1663,12241,131071]),(391712,103,[391711,16381,9661,127,43,61,751,1663,131071]),(1048574,118,[1048573,131071,12241,1663,751,61,43,127,9661,16381]),(699008,124,[699007,131071,12241,1663,751,61,9661,16381,524287])]) 100 131072 98 [131071,12241,1663,751,61,43,127,9661,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk254 : PLift (dynamicOrderedT witnessT (markedT []) 100 15494 81 [15493,9661,43,751,1663,8191,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk255 : PLift (dynamicOrderedT witnessT (markedT [(131072,98,[131071,12241,1663,751,61,43,127,9661,16381])]) 100 16382 81 [16381,9661,127,43,61,751,1663,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk256 : PLift (dynamicOrderedT witnessT (markedT [(15494,81,[15493,9661,43,751,1663,8191,12241]),(16382,81,[16381,9661,127,43,61,751,1663,12241]),(131072,100,[131071,12241,8191,1663,751,127,9661,20983])]) 100 9662 79 [9661,6121,127,43,61,751,1663,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk257 : PLift (dynamicOrderedT witnessT (markedT []) 100 6267368 115 [6267367,524287,262111,6007,127,43,61,1663,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk258 : PLift (dynamicOrderedT witnessT (markedT [(6267368,115,[6267367,524287,262111,6007,127,43,61,1663,4831])]) 100 783422 112 [783421,4831,1663,61,43,127,6007,262111,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk259 : PLift (dynamicOrderedT witnessT (markedT []) 100 524222 93 [524221,6007,127,43,61,1663,4831,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk260 : PLift (dynamicOrderedT witnessT (markedT [(524222,93,[524221,6007,127,43,61,1663,4831,391711]),(783422,112,[783421,4831,1663,61,43,127,6007,262111,524287])]) 100 391712 92 [391711,4831,1663,61,43,127,6007,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk261 : PLift (dynamicOrderedT witnessT (markedT []) 100 524222 88 [524221,12241,4831,1663,61,43,127,6007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk262 : PLift (dynamicOrderedT witnessT (markedT []) 100 2473454 110 [2473453,524287,12241,1663,61,43,127,6007,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk263 : PLift (dynamicOrderedT witnessT (markedT []) 100 2096894 114 [2096893,524287,12241,1663,61,43,127,6007,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk264 : PLift (dynamicOrderedT witnessT (markedT [(2096894,114,[2096893,524287,12241,1663,61,43,127,6007,154591])]) 100 1048448 113 [1048447,154591,6007,127,43,61,1663,12241,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk265 : PLift (dynamicOrderedT witnessT (markedT [(2473454,110,[2473453,524287,12241,1663,61,43,127,6007,8191])]) 100 1236728 109 [1236727,8191,6007,127,43,61,1663,12241,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk266 : PLift (dynamicOrderedT witnessT (markedT [(1048448,113,[1048447,154591,6007,127,43,61,1663,12241,524287]),(1236728,109,[1236727,8191,6007,127,43,61,1663,12241,524287])]) 100 524288 106 [524287,12241,1663,61,43,127,6007,8191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk267 : PLift (dynamicOrderedT witnessT (markedT []) 100 391712 92 [391711,1663,61,43,127,6007,8191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk268 : PLift (dynamicOrderedT witnessT (markedT []) 100 499712 100 [499711,12241,1663,43,127,6007,8191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk269 : PLift (dynamicOrderedT witnessT (markedT []) 100 2096894 114 [2096893,4831,1663,61,43,127,6007,131071,1566847] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk270 : PLift (dynamicOrderedT witnessT (markedT []) 100 2096894 107 [2096893,131071,6007,127,43,61,1663,4831,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk271 : PLift (dynamicOrderedT witnessT (markedT []) 100 16777184 145 [16777183,4194271,8191,6007,127,43,1663,4831,12241,7995391] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk272 : PLift (dynamicOrderedT witnessT (markedT [(16777184,145,[16777183,4194271,8191,6007,127,43,1663,4831,12241,7995391])]) 100 7995392 140 [7995391,524287,12241,4831,1663,43,127,6007,8191,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk273 : PLift (dynamicOrderedT witnessT (markedT []) 100 9430112 128 [9430111,524287,12241,1663,43,127,6007,8191,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk274 : PLift (dynamicOrderedT witnessT (markedT []) 100 11184128 134 [11184127,524287,12241,4831,1663,61,6007,8191,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk275 : PLift (dynamicOrderedT witnessT (markedT []) 100 16777184 151 [16777183,3405823,131071,8191,6007,127,43,4831,12241,7995391] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk276 : PLift (dynamicOrderedT witnessT (markedT [(16777184,151,[16777183,3405823,131071,8191,6007,127,43,4831,12241,7995391])]) 100 7995392 146 [7995391,524287,12241,4831,43,127,6007,8191,131071,3405823] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk277 : PLift (dynamicOrderedT witnessT (markedT []) 100 3109214 119 [3109213,131071,8191,6007,43,61,1663,4831,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk278 : PLift (dynamicOrderedT witnessT (markedT [(7995392,146,[7995391,524287,12241,4831,43,127,6007,8191,131071,3405823])]) 100 3405824 129 [3405823,131071,8191,6007,127,43,61,4831,12241,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk279 : PLift (dynamicOrderedT witnessT (markedT [(7995392,140,[7995391,524287,12241,4831,1663,43,127,6007,8191,4194271]),(9430112,128,[9430111,524287,12241,1663,43,127,6007,8191,4194271]),(11184128,134,[11184127,524287,12241,4831,1663,61,6007,8191,4194271])]) 100 4194272 123 [4194271,8191,6007,127,43,61,1663,4831,12241,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk280 : PLift (dynamicOrderedT witnessT (markedT []) 100 2357528 121 [2357527,131071,8191,6007,127,43,1663,12241,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk281 : PLift (dynamicOrderedT witnessT (markedT []) 100 499712 112 [499711,12241,4831,1663,43,127,6007,8191,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk282 : PLift (dynamicOrderedT witnessT (markedT [(2096894,107,[2096893,131071,6007,127,43,61,1663,4831,12241]),(2096894,114,[2096893,4831,1663,61,43,127,6007,131071,1566847])]) 100 1048448 106 [1048447,12241,4831,1663,61,43,127,6007,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk283 : PLift (dynamicOrderedT witnessT (markedT [(3109214,119,[3109213,131071,8191,6007,43,61,1663,4831,524287]),(3405824,129,[3405823,131071,8191,6007,127,43,61,4831,12241,524287]),(4194272,123,[4194271,8191,6007,127,43,61,1663,4831,12241,524287]),(2357528,121,[2357527,131071,8191,6007,127,43,1663,12241,524287])]) 100 524288 118 [524287,12241,4831,1663,61,43,127,6007,8191,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk284 : PLift (dynamicOrderedT witnessT (markedT [(524288,106,[524287,12241,1663,61,43,127,6007,8191,154591]),(391712,92,[391711,1663,61,43,127,6007,8191,154591]),(499712,100,[499711,12241,1663,43,127,6007,8191,154591])]) 100 154592 87 [154591,8191,6007,127,43,61,1663,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk285 : PLift (dynamicOrderedT witnessT (markedT []) 100 391712 87 [391711,8191,6007,127,43,61,1663,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk286 : PLift (dynamicOrderedT witnessT (markedT [(499712,112,[499711,12241,4831,1663,43,127,6007,8191,131071]),(1048448,106,[1048447,12241,4831,1663,61,43,127,6007,131071]),(524288,118,[524287,12241,4831,1663,61,43,127,6007,8191,131071])]) 100 131072 99 [131071,8191,6007,127,43,61,1663,4831,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk287 : PLift (dynamicOrderedT witnessT (markedT [(154592,87,[154591,8191,6007,127,43,61,1663,12241]),(391712,87,[391711,8191,6007,127,43,61,1663,4831]),(131072,99,[131071,8191,6007,127,43,61,1663,4831,12241]),(391712,92,[391711,4831,1663,61,43,127,6007,262111]),(524222,88,[524221,12241,4831,1663,61,43,127,6007])]) 100 8192 81 [8191,6007,127,43,61,1663,4831,6121] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk288 : PLift (dynamicOrderedT witnessT (markedT []) 100 2795522 117 [2795521,524287,131071,9661,61,751,1663,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk289 : PLift (dynamicOrderedT witnessT (markedT []) 100 6152192 129 [6152191,131071,9661,5503,127,61,1663,391711,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk290 : PLift (dynamicOrderedT witnessT (markedT [(2795522,117,[2795521,524287,131071,9661,61,751,1663,391711])]) 100 1397762 116 [1397761,391711,1663,751,61,9661,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk291 : PLift (dynamicOrderedT witnessT (markedT []) 100 783422 97 [783421,131071,9661,5503,127,61,751,1663] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk292 : PLift (dynamicOrderedT witnessT (markedT [(1397762,116,[1397761,391711,1663,751,61,9661,131071,524287]),(6152192,129,[6152191,131071,9661,5503,127,61,1663,391711,1048573])]) 100 524288 115 [524287,131071,9661,5503,127,61,751,1663,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk293 : PLift (dynamicOrderedT witnessT (markedT []) 100 499712 104 [499711,12241,1663,751,127,5503,9661,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk294 : PLift (dynamicOrderedT witnessT (markedT [(499712,104,[499711,12241,1663,751,127,5503,9661,131071]),(783422,97,[783421,131071,9661,5503,127,61,751,1663]),(524288,115,[524287,131071,9661,5503,127,61,751,1663,391711])]) 100 131072 91 [131071,9661,5503,127,61,751,1663,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk295 : PLift (dynamicOrderedT witnessT (markedT []) 100 6152192 123 [6152191,131071,61,1663,6121,16381,154591,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk296 : PLift (dynamicOrderedT witnessT (markedT [(6152192,123,[6152191,131071,61,1663,6121,16381,154591,2795521])]) 100 2795522 110 [2795521,154591,16381,6121,1663,751,61,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk297 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 114 [4194271,154591,16381,6121,1663,751,61,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk298 : PLift (dynamicOrderedT witnessT (markedT []) 100 31975712 145 [31975711,6152191,1236727,5503,127,1663,4194271,12535807] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk299 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 143 [33554167,6152191,1236727,5503,127,61,1663,16381,12535807] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk300 : PLift (dynamicOrderedT witnessT (markedT [(31975712,145,[31975711,6152191,1236727,5503,127,1663,4194271,12535807]),(33554168,143,[33554167,6152191,1236727,5503,127,61,1663,16381,12535807])]) 100 12535808 140 [12535807,4194271,16381,1663,61,127,5503,1236727,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk301 : PLift (dynamicOrderedT witnessT (markedT [(12535808,140,[12535807,4194271,16381,1663,61,127,5503,1236727,6152191])]) 100 6152192 129 [6152191,1236727,5503,127,61,1663,6121,16381,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk302 : PLift (dynamicOrderedT witnessT (markedT []) 100 6152192 135 [6152191,1236727,131071,5503,127,61,6121,16381,3405823] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk303 : PLift (dynamicOrderedT witnessT (markedT []) 100 7995392 129 [7995391,131071,5503,127,751,1663,6121,16381,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk304 : PLift (dynamicOrderedT witnessT (markedT [(6152192,129,[6152191,1236727,5503,127,61,1663,6121,16381,4194271])]) 100 4194272 116 [4194271,16381,6121,1663,751,61,127,5503,1236727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk305 : PLift (dynamicOrderedT witnessT (markedT [(7995392,129,[7995391,131071,5503,127,751,1663,6121,16381,2473453])]) 100 2473454 112 [2473453,16381,6121,1663,751,61,127,5503,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk306 : PLift (dynamicOrderedT witnessT (markedT [(4194272,116,[4194271,16381,6121,1663,751,61,127,5503,1236727]),(2473454,112,[2473453,16381,6121,1663,751,61,127,5503,131071]),(6152192,135,[6152191,1236727,131071,5503,127,61,6121,16381,3405823])]) 100 1236728 111 [1236727,131071,5503,127,61,751,1663,6121,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk307 : PLift (dynamicOrderedT witnessT (markedT [(2795522,110,[2795521,154591,16381,6121,1663,751,61,131071]),(4194272,114,[4194271,154591,16381,6121,1663,751,61,1397761])]) 100 1397762 109 [1397761,131071,61,751,1663,6121,16381,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk308 : PLift (dynamicOrderedT witnessT (markedT [(1236728,111,[1236727,131071,5503,127,61,751,1663,6121,16381]),(1397762,109,[1397761,131071,61,751,1663,6121,16381,154591])]) 100 154592 108 [154591,16381,6121,1663,751,61,127,5503,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk309 : PLift (dynamicOrderedT witnessT (markedT [(154592,108,[154591,16381,6121,1663,751,61,127,5503,131071])]) 100 131072 103 [131071,5503,127,61,751,1663,4831,6121,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk310 : PLift (dynamicOrderedT witnessT (markedT []) 100 49217528 146 [49217527,1048573,15493,4831,1663,5503,8191,131071,783487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk311 : PLift (dynamicOrderedT witnessT (markedT [(49217528,146,[49217527,1048573,15493,4831,1663,5503,8191,131071,783487])]) 100 783488 129 [783487,131071,8191,5503,751,1663,4831,15493,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk312 : PLift (dynamicOrderedT witnessT (markedT [(783488,129,[783487,131071,8191,5503,751,1663,4831,15493,524287])]) 100 131072 103 [131071,8191,5503,751,1663,4831,6121,15493] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk313 : PLift (dynamicOrderedT witnessT (markedT [(131072,103,[131071,5503,127,61,751,1663,4831,6121,16381])]) 100 16382 86 [16381,6121,4831,1663,751,61,127,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk314 : PLift (dynamicOrderedT witnessT (markedT [(131072,91,[131071,9661,5503,127,61,751,1663,12241])]) 100 9662 73 [9661,5503,127,61,751,1663,6121] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk315 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 124 [524287,16381,6007,4831,1663,61,127,3061,5503,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk316 : PLift (dynamicOrderedT witnessT (markedT [(524288,124,[524287,16381,6007,4831,1663,61,127,3061,5503,131071])]) 100 16382 88 [16381,6007,4831,1663,61,127,3061,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk317 : PLift (dynamicOrderedT witnessT (markedT [(9662,73,[9661,5503,127,61,751,1663,6121]),(16382,86,[16381,6121,4831,1663,751,61,127,5503]),(131072,103,[131071,8191,5503,751,1663,4831,6121,15493])]) 100 6122 72 [6121,4831,1663,751,61,127,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk318 : PLift (dynamicOrderedT witnessT (markedT [(9662,79,[9661,6121,127,43,61,751,1663,8191]),(131072,99,[131071,16381,43,751,1663,4831,15493,24481])]) 100 6122 65 [6121,127,43,61,751,1663,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk319 : PLift (dynamicOrderedT witnessT (markedT []) 100 499424 116 [499423,48991,8191,5503,1663,151,127,6007,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk320 : PLift (dynamicOrderedT witnessT (markedT [(499424,116,[499423,48991,8191,5503,1663,151,127,6007,131071])]) 100 15608 89 [15607,6007,1531,127,151,1663,5503,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk321 : PLift (dynamicOrderedT witnessT (markedT []) 100 19633184 123 [19633183,3405823,16381,6007,1951,1531,43,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk322 : PLift (dynamicOrderedT witnessT (markedT [(19633184,123,[19633183,3405823,16381,6007,1951,1531,43,4194271])]) 100 4194272 118 [4194271,4831,43,127,1531,1951,6007,16381,3405823] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk323 : PLift (dynamicOrderedT witnessT (markedT []) 100 33554168 121 [33554167,3135487,16381,6007,1951,127,43,1663,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk324 : PLift (dynamicOrderedT witnessT (markedT [(33554168,121,[33554167,3135487,16381,6007,1951,127,43,1663,4831])]) 100 4194272 118 [4194271,4831,1663,43,127,1951,6007,16381,3135487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk325 : PLift (dynamicOrderedT witnessT (markedT []) 100 3405824 124 [3405823,131071,4831,43,127,1951,6007,16381,3135487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk326 : PLift (dynamicOrderedT witnessT (markedT [(4194272,118,[4194271,4831,1663,43,127,1951,6007,16381,3135487]),(3405824,124,[3405823,131071,4831,43,127,1951,6007,16381,3135487])]) 100 3135488 113 [3135487,16381,6007,1951,127,43,1663,4831,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk327 : PLift (dynamicOrderedT witnessT (markedT []) 100 3995648 113 [3995647,16381,6007,1531,127,43,1663,4831,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk328 : PLift (dynamicOrderedT witnessT (markedT [(3135488,113,[3135487,16381,6007,1951,127,43,1663,4831,131071]),(3995648,113,[3995647,16381,6007,1531,127,43,1663,4831,131071]),(4194272,118,[4194271,4831,43,127,1531,1951,6007,16381,3405823])]) 100 131072 102 [131071,4831,1663,43,127,1531,1951,6007,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk329 : PLift (dynamicOrderedT witnessT (markedT []) 100 154592 90 [154591,1663,43,127,1531,1951,6007,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk330 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 118 [1048447,499423,4831,1663,43,127,1531,6007,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk331 : PLift (dynamicOrderedT witnessT (markedT [(1048448,118,[1048447,499423,4831,1663,43,127,1531,6007,524287])]) 100 499424 92 [499423,8191,4831,1663,43,127,1531,6007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk332 : PLift (dynamicOrderedT witnessT (markedT [(131072,102,[131071,4831,1663,43,127,1531,1951,6007,16381]),(154592,90,[154591,1663,43,127,1531,1951,6007,16381])]) 100 16382 85 [16381,6007,1951,1531,127,43,1663,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk333 : PLift (dynamicOrderedT witnessT (markedT []) 100 16777184 119 [16777183,131071,5503,1951,1531,127,1663,4831,6007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk334 : PLift (dynamicOrderedT witnessT (markedT []) 100 154592 83 [154591,5503,1951,1531,127,1663,6007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk335 : PLift (dynamicOrderedT witnessT (markedT [(154592,83,[154591,5503,1951,1531,127,1663,6007]),(16777184,119,[16777183,131071,5503,1951,1531,127,1663,4831,6007])]) 100 6008 78 [6007,4831,1663,127,1531,1951,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk336 : PLift (dynamicOrderedT witnessT (markedT [(16382,85,[16381,6007,1951,1531,127,43,1663,4831]),(499424,92,[499423,8191,4831,1663,43,127,1531,6007])]) 100 6008 71 [6007,1951,1531,127,43,1663,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk337 : PLift (dynamicOrderedT witnessT (markedT [(6008,78,[6007,4831,1663,127,1531,1951,5503])]) 100 5504 75 [5503,1951,1531,127,751,1663,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk338 : PLift (dynamicOrderedT witnessT (markedT []) 100 12535808 129 [12535807,1048573,131071,127,43,151,1663,15607,6152191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk339 : PLift (dynamicOrderedT witnessT (markedT [(12535808,129,[12535807,1048573,131071,127,43,151,1663,15607,6152191])]) 100 6152192 118 [6152191,15607,1663,151,43,127,6121,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk340 : PLift (dynamicOrderedT witnessT (markedT [(6152192,118,[6152191,15607,1663,151,43,127,6121,131071,1048573])]) 100 524288 104 [524287,15607,1663,751,151,43,127,6121,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk341 : PLift (dynamicOrderedT witnessT (markedT [(524288,104,[524287,15607,1663,751,151,43,127,6121,131071])]) 100 6122 65 [6121,1951,127,43,151,751,1663] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk342 : PLift (dynamicOrderedT witnessT (markedT [(6122,65,[6121,1951,127,43,151,751,1663])]) 100 3062 64 [3061,1663,751,151,43,127,1951] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk343 : PLift (dynamicOrderedT witnessT (markedT [(15608,89,[15607,6007,1531,127,151,1663,5503,8191])]) 100 5504 70 [5503,1663,751,151,127,1531,1951] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk344 : PLift (dynamicOrderedT witnessT (markedT [(6122,65,[6121,127,43,61,751,1663,4831]),(6122,72,[6121,4831,1663,751,61,127,5503]),(16382,88,[16381,6007,4831,1663,61,127,3061,5503]),(8192,81,[8191,6007,127,43,61,1663,4831,6121]),(31232,93,[31231,8191,6007,127,151,1663,5503,12241])]) 100 3062 59 [3061,127,43,61,151,751,1663] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk345 : PLift (dynamicOrderedT witnessT (markedT [(12242,83,[12241,5503,3301,61,4831,6007,8191])]) 100 3062 52 [3061,751,151,61,43,13,127] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk346 : PLift (dynamicOrderedT witnessT (markedT [(3062,59,[3061,127,43,61,151,751,1663]),(3062,64,[3061,1663,751,151,43,127,1951]),(5504,70,[5503,1663,751,151,127,1531,1951]),(6008,71,[6007,1951,1531,127,43,1663,4831]),(5504,75,[5503,1951,1531,127,751,1663,4831])]) 100 1664 58 [1663,751,151,61,43,127,1531] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk347 : PLift (dynamicOrderedT witnessT (markedT []) 100 24482 69 [24481,8191,1117,127,61,151,751] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk348 : PLift (dynamicOrderedT witnessT (markedT []) 100 571904 98 [571903,8191,6007,151,61,127,6121,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk349 : PLift (dynamicOrderedT witnessT (markedT []) 100 499712 83 [499711,6121,1117,127,151,6007,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk350 : PLift (dynamicOrderedT witnessT (markedT []) 100 12242 58 [12241,6007,151,61,127,1117] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk351 : PLift (dynamicOrderedT witnessT (markedT []) 100 6122 59 [6121,1117,127,61,751,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk352 : PLift (dynamicOrderedT witnessT (markedT [(24482,69,[24481,8191,1117,127,61,151,751])]) 100 6122 54 [6121,751,151,61,127,1117] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk353 : PLift (dynamicOrderedT witnessT (markedT [(12242,58,[12241,6007,151,61,127,1117]),(499712,83,[499711,6121,1117,127,151,6007,8191]),(571904,98,[571903,8191,6007,151,61,127,6121,524287])]) 100 6008 56 [6007,151,61,127,1117,3061] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk354 : PLift (dynamicOrderedT witnessT (markedT [(6122,54,[6121,751,151,61,127,1117]),(6008,56,[6007,151,61,127,1117,3061]),(6122,59,[6121,1117,127,61,751,4831])]) 100 1118 50 [1117,383,127,61,151,751] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk355 : PLift (dynamicOrderedT witnessT (markedT []) 100 195968 114 [195967,131071,8191,47,5503,15583,52813,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk356 : PLift (dynamicOrderedT witnessT (markedT [(195968,114,[195967,131071,8191,47,5503,15583,52813,154591])]) 100 52814 85 [52813,15583,5503,47,1531,4831,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk357 : PLift (dynamicOrderedT witnessT (markedT [(52814,85,[52813,15583,5503,47,1531,4831,8191])]) 100 26408 84 [26407,8191,4831,1531,47,5503,15583] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk358 : PLift (dynamicOrderedT witnessT (markedT []) 100 97928 79 [97927,8191,5503,127,13,487,56773] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk359 : PLift (dynamicOrderedT witnessT (markedT []) 100 101294 79 [101293,28387,8191,5503,127,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk360 : PLift (dynamicOrderedT witnessT (markedT []) 100 810344 117 [810343,131071,151,47,127,5503,8191,24481,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk361 : PLift (dynamicOrderedT witnessT (markedT [(810344,117,[810343,131071,151,47,127,5503,8191,24481,524287])]) 100 524288 114 [524287,101293,24481,8191,5503,127,47,151,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk362 : PLift (dynamicOrderedT witnessT (markedT [(524288,114,[524287,101293,24481,8191,5503,127,47,151,131071])]) 100 50648 77 [50647,151,47,127,5503,8191,24481] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk363 : PLift (dynamicOrderedT witnessT (markedT []) 100 16777184 128 [16777183,1176583,16381,5503,127,13,47,131071,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk364 : PLift (dynamicOrderedT witnessT (markedT [(16777184,128,[16777183,1176583,16381,5503,127,13,47,131071,6267367])]) 100 783422 117 [783421,131071,47,13,127,5503,16381,147073,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk365 : PLift (dynamicOrderedT witnessT (markedT []) 100 1176584 119 [1176583,391711,131071,47,13,127,5503,16381,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk366 : PLift (dynamicOrderedT witnessT (markedT [(783422,117,[783421,131071,47,13,127,5503,16381,147073,524287]),(1176584,119,[1176583,391711,131071,47,13,127,5503,16381,524287])]) 100 524288 116 [524287,147073,16381,5503,127,13,47,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk367 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 111 [524287,131071,12241,47,13,127,5503,16381,147073] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk368 : PLift (dynamicOrderedT witnessT (markedT [(524288,111,[524287,131071,12241,47,13,127,5503,16381,147073]),(524288,116,[524287,147073,16381,5503,127,13,47,131071,391711])]) 100 147074 92 [147073,16381,5503,127,13,47,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk369 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 120 [4194271,16381,13,47,151,487,97927,524287,2795521] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk370 : PLift (dynamicOrderedT witnessT (markedT []) 100 3079628 116 [3079627,97927,487,151,13,127,5503,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk371 : PLift (dynamicOrderedT witnessT (markedT [(4194272,120,[4194271,16381,13,47,151,487,97927,524287,2795521])]) 100 1397762 114 [1397761,131071,16381,13,47,151,487,97927,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk372 : PLift (dynamicOrderedT witnessT (markedT [(3079628,116,[3079627,97927,487,151,13,127,5503,131071,1048573])]) 100 1048574 114 [1048573,131071,16381,5503,127,13,47,151,487,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk373 : PLift (dynamicOrderedT witnessT (markedT []) 100 810368 120 [810367,131071,16381,5503,127,47,151,97927,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk374 : PLift (dynamicOrderedT witnessT (markedT [(1397762,114,[1397761,131071,16381,13,47,151,487,97927,524287]),(1048574,114,[1048573,131071,16381,5503,127,13,47,151,487,97927]),(810368,120,[810367,131071,16381,5503,127,47,151,97927,524287])]) 100 524288 113 [524287,97927,487,151,47,13,127,5503,16381,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk375 : PLift (dynamicOrderedT witnessT (markedT [(524288,113,[524287,97927,487,151,47,13,127,5503,16381,131071])]) 100 131072 94 [131071,16381,5503,127,13,47,151,487,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk376 : PLift (dynamicOrderedT witnessT (markedT [(147074,92,[147073,16381,5503,127,13,47,12241,131071])]) 100 131072 91 [131071,12241,487,151,47,13,127,5503,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk377 : PLift (dynamicOrderedT witnessT (markedT []) 100 1816832 137 [1816831,1048573,783421,15583,13,131071,1048447,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk378 : PLift (dynamicOrderedT witnessT (markedT []) 100 1994624 149 [1994623,1048447,770047,5503,127,13,151,131071,783421,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk379 : PLift (dynamicOrderedT witnessT (markedT []) 100 1397762 143 [1397761,1048447,770047,15583,13,151,131071,783421,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk380 : PLift (dynamicOrderedT witnessT (markedT [(1994624,149,[1994623,1048447,770047,5503,127,13,151,131071,783421,1048573]),(1397762,143,[1397761,1048447,770047,15583,13,151,131071,783421,1048573])]) 100 1048448 141 [1048447,770047,15583,5503,127,13,151,131071,524287,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk381 : PLift (dynamicOrderedT witnessT (markedT []) 100 1144622 131 [1144621,783421,524287,131071,151,47,127,15583,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk382 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 144 [1048447,770047,524287,131071,151,127,15583,572311,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk383 : PLift (dynamicOrderedT witnessT (markedT [(1144622,131,[1144621,783421,524287,131071,151,47,127,15583,1048447])]) 100 783422 123 [783421,524287,131071,151,47,127,8191,15583,572311] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk384 : PLift (dynamicOrderedT witnessT (markedT [(1816832,137,[1816831,1048573,783421,15583,13,131071,1048447,1397761])]) 100 783422 120 [783421,15583,8191,5503,127,13,47,151,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk385 : PLift (dynamicOrderedT witnessT (markedT []) 100 625664 129 [625663,391711,15583,8191,5503,127,151,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk386 : PLift (dynamicOrderedT witnessT (markedT [(783422,123,[783421,524287,131071,151,47,127,8191,15583,572311]),(1048448,144,[1048447,770047,524287,131071,151,127,15583,572311,783421])]) 100 572312 122 [572311,391711,15583,8191,127,47,151,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk387 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 128 [1048447,524287,5503,127,47,151,131071,405157,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk388 : PLift (dynamicOrderedT witnessT (markedT [(1048448,128,[1048447,524287,5503,127,47,151,131071,405157,783421])]) 100 405158 101 [405157,131071,151,47,127,5503,8191,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk389 : PLift (dynamicOrderedT witnessT (markedT []) 100 572312 122 [572311,262111,15583,127,47,151,12241,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk390 : PLift (dynamicOrderedT witnessT (markedT []) 100 1566848 129 [1566847,1048573,524221,131071,151,47,13,15583,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk391 : PLift (dynamicOrderedT witnessT (markedT [(1566848,129,[1566847,1048573,524221,131071,151,47,13,15583,1397761])]) 100 1397762 122 [1397761,15583,13,47,151,12241,131071,524221,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk392 : PLift (dynamicOrderedT witnessT (markedT []) 100 1994624 142 [1994623,770047,524221,131071,12241,151,13,524287,1397761] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk393 : PLift (dynamicOrderedT witnessT (markedT [(1994624,142,[1994623,770047,524221,131071,12241,151,13,524287,1397761])]) 100 1397762 135 [1397761,524287,15583,13,151,12241,131071,524221,770047] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk394 : PLift (dynamicOrderedT witnessT (markedT []) 100 1397762 121 [1397761,524221,131071,12241,151,47,13,15583,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk395 : PLift (dynamicOrderedT witnessT (markedT [(1397762,135,[1397761,524287,15583,13,151,12241,131071,524221,770047])]) 100 770048 134 [770047,524221,131071,12241,151,13,127,5503,15583,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk396 : PLift (dynamicOrderedT witnessT (markedT []) 100 572312 123 [572311,524221,131071,12241,151,47,127,15583,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk397 : PLift (dynamicOrderedT witnessT (markedT [(1397762,121,[1397761,524221,131071,12241,151,47,13,15583,524287]),(770048,134,[770047,524221,131071,12241,151,13,127,5503,15583,524287]),(572312,123,[572311,524221,131071,12241,151,47,127,15583,524287]),(1397762,122,[1397761,15583,13,47,151,12241,131071,524221,1048573])]) 100 524288 120 [524287,15583,5503,127,13,47,151,12241,131071,524221] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk398 : PLift (dynamicOrderedT witnessT (markedT []) 100 2147483648 176 [2147483647,6267367,1994623,262111,5503,127,13,47,151,4194271,16777183] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk399 : PLift (dynamicOrderedT witnessT (markedT [(2147483648,176,[2147483647,6267367,1994623,262111,5503,127,13,47,151,4194271,16777183])]) 100 16777184 145 [16777183,4194271,151,47,13,127,5503,262111,1994623,6267367] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk400 : PLift (dynamicOrderedT witnessT (markedT []) 100 236593142 127 [236593141,131071,47,13,127,5503,15583,262111,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk401 : PLift (dynamicOrderedT witnessT (markedT [(16777184,145,[16777183,4194271,151,47,13,127,5503,262111,1994623,6267367])]) 100 1994624 132 [1994623,524287,262111,5503,127,13,47,151,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk402 : PLift (dynamicOrderedT witnessT (markedT []) 100 1397762 126 [1397761,524287,262111,15583,13,47,151,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk403 : PLift (dynamicOrderedT witnessT (markedT [(236593142,127,[236593141,131071,47,13,127,5503,15583,262111,1048573])]) 100 1048574 126 [1048573,262111,15583,5503,127,13,47,151,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk404 : PLift (dynamicOrderedT witnessT (markedT [(1994624,132,[1994623,524287,262111,5503,127,13,47,151,131071,783421]),(1397762,126,[1397761,524287,262111,15583,13,47,151,131071,783421]),(1048574,126,[1048573,262111,15583,5503,127,13,47,151,131071,783421])]) 100 783422 125 [783421,131071,151,47,13,127,5503,15583,262111,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk405 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048574 125 [1048573,391711,131071,151,47,13,127,5503,15583,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk406 : PLift (dynamicOrderedT witnessT (markedT []) 100 1994624 114 [1994623,524221,5503,127,13,47,151,131071,783421] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk407 : PLift (dynamicOrderedT witnessT (markedT []) 100 1073733344 143 [1073733343,16777183,391711,151,47,13,127,5503,15583,524221] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk408 : PLift (dynamicOrderedT witnessT (markedT []) 100 2147483648 169 [2147483647,16777183,391711,151,47,13,127,5503,15583,524221,33554167] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk409 : PLift (dynamicOrderedT witnessT (markedT []) 100 1892747552 143 [1892747551,16777183,47,13,127,5503,15583,524221,33554167] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk410 : PLift (dynamicOrderedT witnessT (markedT [(1073733344,143,[1073733343,16777183,391711,151,47,13,127,5503,15583,524221]),(2147483648,169,[2147483647,16777183,391711,151,47,13,127,5503,15583,524221,33554167]),(1892747552,143,[1892747551,16777183,47,13,127,5503,15583,524221,33554167])]) 100 33554168 138 [33554167,524221,15583,5503,127,13,47,151,391711,16777183] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk411 : PLift (dynamicOrderedT witnessT (markedT [(1994624,114,[1994623,524221,5503,127,13,47,151,131071,783421])]) 100 783422 107 [783421,131071,151,47,13,127,5503,15583,524221] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk412 : PLift (dynamicOrderedT witnessT (markedT [(783422,125,[783421,131071,151,47,13,127,5503,15583,262111,524287]),(1048574,125,[1048573,391711,131071,151,47,13,127,5503,15583,262111])]) 100 524288 124 [524287,262111,15583,5503,127,13,47,151,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk413 : PLift (dynamicOrderedT witnessT (markedT [(783422,107,[783421,131071,151,47,13,127,5503,15583,524221]),(33554168,138,[33554167,524221,15583,5503,127,13,47,151,391711,16777183])]) 100 524222 106 [524221,15583,5503,127,13,47,151,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk414 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 119 [770047,262111,15583,5503,127,13,151,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk415 : PLift (dynamicOrderedT witnessT (markedT [(524288,124,[524287,262111,15583,5503,127,13,47,151,131071,391711]),(524222,106,[524221,15583,5503,127,13,47,151,131071,391711]),(770048,119,[770047,262111,15583,5503,127,13,151,131071,391711])]) 100 391712 105 [391711,131071,151,47,13,127,5503,15583,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk416 : PLift (dynamicOrderedT witnessT (markedT []) 100 405158 101 [405157,131071,12241,151,47,127,5503,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk417 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 135 [770047,251263,15583,8191,5503,127,12241,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk418 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 140 [770047,391711,131071,127,5503,8191,15583,251263,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk419 : PLift (dynamicOrderedT witnessT (markedT [(770048,140,[770047,391711,131071,127,5503,8191,15583,251263,524287])]) 100 524288 126 [524287,251263,15583,8191,5503,127,47,131071,391711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk420 : PLift (dynamicOrderedT witnessT (markedT []) 100 783422 108 [783421,251263,15583,8191,5503,127,47,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk421 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 126 [524287,251263,15583,5503,127,47,12241,131071,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk422 : PLift (dynamicOrderedT witnessT (markedT [(770048,135,[770047,251263,15583,8191,5503,127,12241,131071,524287])]) 100 524288 121 [524287,131071,12241,47,127,5503,8191,15583,251263] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk423 : PLift (dynamicOrderedT witnessT (markedT [(391712,105,[391711,131071,151,47,13,127,5503,15583,262111]),(405158,101,[405157,131071,12241,151,47,127,5503,262111]),(572312,122,[572311,262111,15583,127,47,151,12241,131071,524287]),(524288,120,[524287,15583,5503,127,13,47,151,12241,131071,524221])]) 100 262112 100 [262111,15583,5503,127,13,47,151,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk424 : PLift (dynamicOrderedT witnessT (markedT [(524288,121,[524287,131071,12241,47,127,5503,8191,15583,251263]),(524288,126,[524287,251263,15583,8191,5503,127,47,131071,391711]),(783422,108,[783421,251263,15583,8191,5503,127,47,131071]),(524288,126,[524287,251263,15583,5503,127,47,12241,131071,262111])]) 100 251264 102 [251263,15583,8191,5503,127,47,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk425 : PLift (dynamicOrderedT witnessT (markedT [(405158,101,[405157,131071,151,47,127,5503,8191,391711]),(783422,120,[783421,15583,8191,5503,127,13,47,151,131071,524287]),(625664,129,[625663,391711,15583,8191,5503,127,151,131071,524287]),(572312,122,[572311,391711,15583,8191,127,47,151,131071,524287]),(1048448,141,[1048447,770047,15583,5503,127,13,151,131071,524287,783421])]) 100 391712 100 [391711,15583,8191,5503,127,13,47,151,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk426 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048574 106 [1048573,262111,15583,5503,127,13,47,151,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk427 : PLift (dynamicOrderedT witnessT (markedT [(1048574,106,[1048573,262111,15583,5503,127,13,47,151,97927])]) 100 524288 105 [524287,97927,151,47,13,127,5503,15583,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk428 : PLift (dynamicOrderedT witnessT (markedT []) 100 131072 98 [131071,15583,8191,5503,127,13,47,151,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk429 : PLift (dynamicOrderedT witnessT (markedT [(524288,105,[524287,97927,151,47,13,127,5503,15583,262111])]) 100 262112 86 [262111,15583,5503,127,13,47,151,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk430 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 100 [524287,15583,8191,5503,127,13,47,151,97927] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk431 : PLift (dynamicOrderedT witnessT (markedT [(131072,98,[131071,15583,8191,5503,127,13,47,151,97927]),(262112,86,[262111,15583,5503,127,13,47,151,97927]),(524288,100,[524287,15583,8191,5503,127,13,47,151,97927])]) 100 97928 81 [97927,151,47,13,127,5503,8191,15583] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk432 : PLift (dynamicOrderedT witnessT (markedT []) 100 251264 85 [251263,12241,47,127,5503,8191,15583] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk433 : PLift (dynamicOrderedT witnessT (markedT [(101294,79,[101293,28387,8191,5503,127,12241]),(97928,79,[97927,8191,5503,127,13,487,56773])]) 100 28388 75 [28387,8191,5503,127,13,487,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk434 : PLift (dynamicOrderedT witnessT (markedT [(50648,77,[50647,151,47,127,5503,8191,24481])]) 100 24482 74 [24481,8191,5503,127,13,47,151,487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk435 : PLift (dynamicOrderedT witnessT (markedT [(97928,81,[97927,151,47,13,127,5503,8191,15583]),(251264,85,[251263,12241,47,127,5503,8191,15583]),(262112,100,[262111,15583,5503,127,13,47,151,12241,131071]),(251264,102,[251263,15583,8191,5503,127,47,12241,131071]),(391712,100,[391711,15583,8191,5503,127,13,47,151,131071])]) 100 15584 78 [15583,8191,5503,127,13,47,151,12241] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk436 : PLift (dynamicOrderedT witnessT (markedT []) 100 15584 77 [15583,6121,151,47,13,127,5503,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk437 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 114 [770047,131071,12241,43,13,127,9661,15583,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk438 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048574 101 [1048573,131071,12241,47,43,13,127,9661,15583] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk439 : PLift (dynamicOrderedT witnessT (markedT []) 100 1004744 103 [1004743,131071,12241,47,43,127,15583,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk440 : PLift (dynamicOrderedT witnessT (markedT [(770048,114,[770047,131071,12241,43,13,127,9661,15583,524287]),(1048574,101,[1048573,131071,12241,47,43,13,127,9661,15583]),(1004744,103,[1004743,131071,12241,47,43,127,15583,524287])]) 100 524288 100 [524287,15583,9661,127,13,43,47,12241,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk441 : PLift (dynamicOrderedT witnessT (markedT [(524288,100,[524287,15583,9661,127,13,43,47,12241,131071])]) 100 131072 81 [131071,12241,47,43,13,127,9661,15583] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk442 : PLift (dynamicOrderedT witnessT (markedT []) 100 699008 107 [699007,154591,15583,6121,47,13,16381,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk443 : PLift (dynamicOrderedT witnessT (markedT [(699008,107,[699007,154591,15583,6121,47,13,16381,524287])]) 100 524288 100 [524287,16381,127,13,43,47,6121,15583,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk444 : PLift (dynamicOrderedT witnessT (markedT []) 100 783488 126 [783487,524287,16381,4831,13,47,15583,131071,699007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk445 : PLift (dynamicOrderedT witnessT (markedT []) 100 783488 119 [783487,131071,15583,47,43,13,127,4831,16381,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk446 : PLift (dynamicOrderedT witnessT (markedT [(783488,126,[783487,524287,16381,4831,13,47,15583,131071,699007])]) 100 699008 119 [699007,131071,15583,6121,47,13,4831,16381,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk447 : PLift (dynamicOrderedT witnessT (markedT [(783488,119,[783487,131071,15583,47,43,13,127,4831,16381,524287]),(699008,119,[699007,131071,15583,6121,47,13,4831,16381,524287])]) 100 524288 112 [524287,16381,4831,127,13,43,47,6121,15583,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk448 : PLift (dynamicOrderedT witnessT (markedT [(524288,112,[524287,16381,4831,127,13,43,47,6121,15583,131071])]) 100 131072 93 [131071,15583,6121,47,43,13,127,4831,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk449 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 140 [770047,391711,154591,101293,43,127,131071,262111,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk450 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 127 [524287,391711,154591,101293,47,43,127,131071,524221] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk451 : PLift (dynamicOrderedT witnessT (markedT [(770048,140,[770047,391711,154591,101293,43,127,131071,262111,524287]),(524288,127,[524287,391711,154591,101293,47,43,127,131071,524221])]) 100 391712 107 [391711,154591,101293,47,43,127,131071,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk452 : PLift (dynamicOrderedT witnessT (markedT []) 100 131072 95 [131071,97927,47,43,127,4831,8191,101293] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk453 : PLift (dynamicOrderedT witnessT (markedT [(391712,107,[391711,154591,101293,47,43,127,131071,262111])]) 100 101294 75 [101293,12241,47,43,127,4831,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk454 : PLift (dynamicOrderedT witnessT (markedT []) 100 524222 83 [524221,154591,487,47,43,13,127,24481] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk455 : PLift (dynamicOrderedT witnessT (markedT [(524222,83,[524221,154591,487,47,43,13,127,24481])]) 100 262112 82 [262111,24481,127,13,43,47,487,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk456 : PLift (dynamicOrderedT witnessT (markedT []) 100 699008 120 [699007,262111,24481,4831,13,47,487,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk457 : PLift (dynamicOrderedT witnessT (markedT []) 100 625664 123 [625663,262111,24481,4831,127,43,487,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk458 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 127 [770047,262111,24481,4831,127,13,43,487,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk459 : PLift (dynamicOrderedT witnessT (markedT []) 100 524222 95 [524221,131071,487,47,43,13,127,4831,24481] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk460 : PLift (dynamicOrderedT witnessT (markedT []) 100 12534272 122 [12534271,154591,8191,127,13,43,47,487,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk461 : PLift (dynamicOrderedT witnessT (markedT []) 100 11184128 124 [11184127,154591,24481,8191,13,47,487,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk462 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 101 [1048447,131071,487,47,43,13,127,24481,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk463 : PLift (dynamicOrderedT witnessT (markedT [(12534272,122,[12534271,154591,8191,127,13,43,47,487,131071,524287]),(11184128,124,[11184127,154591,24481,8191,13,47,487,131071,524287])]) 100 524288 113 [524287,131071,487,47,43,13,127,8191,24481,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk464 : PLift (dynamicOrderedT witnessT (markedT []) 100 810368 101 [810367,131071,47,43,127,8191,24481,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk465 : PLift (dynamicOrderedT witnessT (markedT [(1048448,101,[1048447,131071,487,47,43,13,127,24481,154591]),(524288,113,[524287,131071,487,47,43,13,127,8191,24481,154591]),(810368,101,[810367,131071,47,43,127,8191,24481,154591])]) 100 154592 94 [154591,24481,8191,127,13,43,47,487,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk466 : PLift (dynamicOrderedT witnessT (markedT [(524222,95,[524221,131071,487,47,43,13,127,4831,24481]),(699008,120,[699007,262111,24481,4831,13,47,487,131071,524287]),(625664,123,[625663,262111,24481,4831,127,43,487,131071,524287]),(770048,127,[770047,262111,24481,4831,127,13,43,487,131071,524287])]) 100 262112 94 [262111,24481,4831,127,13,43,47,487,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk467 : PLift (dynamicOrderedT witnessT (markedT [(154592,94,[154591,24481,8191,127,13,43,47,487,131071]),(262112,94,[262111,24481,4831,127,13,43,47,487,131071])]) 100 131072 89 [131071,487,47,43,13,127,4831,8191,24481] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk468 : PLift (dynamicOrderedT witnessT (markedT [(131072,89,[131071,487,47,43,13,127,4831,8191,24481]),(262112,82,[262111,24481,127,13,43,47,487,154591])]) 100 24482 72 [24481,8191,4831,127,13,43,47,487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk469 : PLift (dynamicOrderedT witnessT (markedT []) 100 101294 75 [101293,9661,6121,47,43,127,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk470 : PLift (dynamicOrderedT witnessT (markedT [(24482,72,[24481,8191,4831,127,13,43,47,487]),(101294,75,[101293,12241,47,43,127,4831,8191]),(131072,95,[131071,97927,47,43,127,4831,8191,101293])]) 100 12242 71 [12241,487,47,43,13,127,4831,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk471 : PLift (dynamicOrderedT witnessT (markedT [(101294,75,[101293,9661,6121,47,43,127,8191])]) 100 9662 71 [9661,6121,487,47,43,13,127,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk472 : PLift (dynamicOrderedT witnessT (markedT [(12242,71,[12241,487,47,43,13,127,4831,8191]),(9662,71,[9661,6121,487,47,43,13,127,8191]),(131072,93,[131071,15583,6121,47,43,13,127,4831,16381]),(524288,100,[524287,16381,127,13,43,47,6121,15583,154591])]) 100 8192 70 [8191,4831,127,13,43,47,487,6121] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk473 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 119 [524287,9661,5503,3061,487,47,13,127,131071,524221] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk474 : PLift (dynamicOrderedT witnessT (markedT [(524288,119,[524287,9661,5503,3061,487,47,13,127,131071,524221])]) 100 262112 99 [262111,9661,5503,3061,487,47,13,127,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk475 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 105 [524287,15583,5503,47,13,127,4831,6121,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk476 : PLift (dynamicOrderedT witnessT (markedT [(524288,105,[524287,15583,5503,47,13,127,4831,6121,131071])]) 100 131072 86 [131071,6121,4831,127,13,47,5503,15583] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk477 : PLift (dynamicOrderedT witnessT (markedT [(131072,86,[131071,6121,4831,127,13,47,5503,15583])]) 100 6122 64 [6121,4831,127,13,47,487,5503] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk478 : PLift (dynamicOrderedT witnessT (markedT [(6122,64,[6121,4831,127,13,47,487,5503]),(262112,99,[262111,9661,5503,3061,487,47,13,127,131071])]) 100 5504 63 [5503,3061,487,47,13,127,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk479 : PLift (dynamicOrderedT witnessT (markedT []) 100 8192 66 [8191,3301,43,47,151,487,6121] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk480 : PLift (dynamicOrderedT witnessT (markedT [(8192,66,[8191,3301,43,47,151,487,6121])]) 100 6122 53 [6121,487,151,47,43,3301] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk481 : PLift (dynamicOrderedT witnessT (markedT [(15584,77,[15583,6121,151,47,13,127,5503,8191]),(28388,75,[28387,8191,5503,127,13,487,12241]),(24482,74,[24481,8191,5503,127,13,47,151,487]),(15584,78,[15583,8191,5503,127,13,47,151,12241]),(131072,91,[131071,12241,487,151,47,13,127,5503,16381]),(131072,94,[131071,16381,5503,127,13,47,151,487,97927])]) 100 5504 58 [5503,127,13,47,151,487,3061] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk482 : PLift (dynamicOrderedT witnessT (markedT [(5504,63,[5503,3061,487,47,13,127,4831]),(8192,70,[8191,4831,127,13,43,47,487,6121]),(131072,81,[131071,12241,47,43,13,127,9661,15583])]) 100 4832 56 [4831,127,13,43,47,487,3061] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk483 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 142 [770047,262111,154591,1663,487,43,127,131071,195967,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk484 : PLift (dynamicOrderedT witnessT (markedT [(770048,142,[770047,262111,154591,1663,487,43,127,131071,195967,524287])]) 100 524288 128 [524287,195967,131071,127,43,47,487,1663,154591,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk485 : PLift (dynamicOrderedT witnessT (markedT [(524288,128,[524287,195967,131071,127,43,47,487,1663,154591,262111])]) 100 262112 109 [262111,154591,1663,487,47,43,127,131071,195967] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk486 : PLift (dynamicOrderedT witnessT (markedT []) 100 262112 102 [262111,131071,1531,127,43,47,487,1663,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk487 : PLift (dynamicOrderedT witnessT (markedT []) 100 48992 80 [48991,4831,127,43,47,487,1663,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk488 : PLift (dynamicOrderedT witnessT (markedT [(48992,80,[48991,4831,127,43,47,487,1663,8191]),(262112,102,[262111,131071,1531,127,43,47,487,1663,154591]),(262112,109,[262111,154591,1663,487,47,43,127,131071,195967])]) 100 4832 62 [4831,1531,127,43,47,487,1663] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk489 : PLift (dynamicOrderedT witnessT (markedT [(26408,84,[26407,8191,4831,1531,47,5503,15583])]) 100 3302 51 [3301,487,151,47,43,1531] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk490 : PLift (dynamicOrderedT witnessT (markedT [(4832,62,[4831,1531,127,43,47,487,1663])]) 100 1664 57 [1663,487,151,47,43,127,1531] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk491 : PLift (dynamicOrderedT witnessT (markedT []) 100 1994624 86 [1994623,751,383,127,13,43,4831,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk492 : PLift (dynamicOrderedT witnessT (markedT []) 100 1568768 91 [1568767,15583,751,127,13,43,4831,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk493 : PLift (dynamicOrderedT witnessT (markedT []) 100 154592 67 [154591,43,13,127,383,751,15583] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk494 : PLift (dynamicOrderedT witnessT (markedT [(154592,67,[154591,43,13,127,383,751,15583]),(1994624,86,[1994623,751,383,127,13,43,4831,131071]),(1568768,91,[1568767,15583,751,127,13,43,4831,131071])]) 100 4832 57 [4831,487,43,13,127,383,751] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk495 : PLift (dynamicOrderedT witnessT (markedT [(3302,51,[3301,487,151,47,43,1531]),(1664,57,[1663,487,151,47,43,127,1531]),(5504,58,[5503,127,13,47,151,487,3061]),(4832,56,[4831,127,13,43,47,487,3061]),(6122,53,[6121,487,151,47,43,3301])]) 100 1532 50 [1531,127,13,43,47,151,487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk496 : PLift (dynamicOrderedT witnessT (markedT [(1532,50,[1531,127,13,43,47,151,487]),(4832,57,[4831,487,43,13,127,383,751])]) 100 488 48 [487,151,47,43,13,127,383] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk497 : PLift (dynamicOrderedT witnessT (markedT []) 100 143744 92 [143743,15607,4831,127,1117,8191,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk498 : PLift (dynamicOrderedT witnessT (markedT []) 100 16382 66 [16381,4831,1123,127,1117,1951] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk499 : PLift (dynamicOrderedT witnessT (markedT [(16382,66,[16381,4831,1123,127,1117,1951]),(143744,92,[143743,15607,4831,127,1117,8191,131071])]) 100 1118 40 [1117,151,61,127,281] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk500 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 134 [1236727,524287,26407,751,8221,131071,499711,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk501 : PLift (dynamicOrderedT witnessT (markedT [(1236728,134,[1236727,524287,26407,751,8221,131071,499711,1048447])]) 100 1048448 131 [1048447,499711,131071,8221,751,26407,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk502 : PLift (dynamicOrderedT witnessT (markedT []) 100 2104568 119 [2104567,131071,61,751,8191,26407,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk503 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 104 [1048447,154591,26407,751,61,131071,263071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk504 : PLift (dynamicOrderedT witnessT (markedT []) 100 262112 97 [262111,131071,8221,61,751,26407,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk505 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 111 [524287,131071,8221,61,751,8191,26407,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk506 : PLift (dynamicOrderedT witnessT (markedT [(262112,97,[262111,131071,8221,61,751,26407,154591]),(524288,111,[524287,131071,8221,61,751,8191,26407,154591]),(1048448,131,[1048447,499711,131071,8221,751,26407,154591,524287]),(1048448,104,[1048447,154591,26407,751,61,131071,263071]),(2104568,119,[2104567,131071,61,751,8191,26407,154591,524287])]) 100 154592 92 [154591,26407,8191,751,61,8221,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk507 : PLift (dynamicOrderedT witnessT (markedT [(154592,92,[154591,26407,8191,751,61,8221,131071])]) 100 131072 87 [131071,8221,4831,61,751,8191,26407] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk508 : PLift (dynamicOrderedT witnessT (markedT [(131072,87,[131071,8221,4831,61,751,8191,26407])]) 100 26408 70 [26407,8191,751,61,4831,8221] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk509 : PLift (dynamicOrderedT witnessT (markedT []) 100 8222 57 [8221,4831,3301,61,6007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk510 : PLift (dynamicOrderedT witnessT (markedT [(8222,57,[8221,4831,3301,61,6007])]) 100 6008 56 [6007,4111,61,3301,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk511 : PLift (dynamicOrderedT witnessT (markedT [(6008,56,[6007,4111,61,3301,4831]),(26408,70,[26407,8191,751,61,4831,8221])]) 100 4832 53 [4831,3301,61,751,4111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk512 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 92 [524287,8221,151,13,127,1951,6007,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk513 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 111 [1048447,131071,6007,1951,127,13,151,4111,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk514 : PLift (dynamicOrderedT witnessT (markedT [(524288,92,[524287,8221,151,13,127,1951,6007,131071])]) 100 8222 56 [8221,151,13,127,1951,6007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk515 : PLift (dynamicOrderedT witnessT (markedT []) 100 3302 49 [3301,751,151,257,1951] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk516 : PLift (dynamicOrderedT witnessT (markedT [(8222,56,[8221,151,13,127,1951,6007]),(1048448,111,[1048447,131071,6007,1951,127,13,151,4111,524287])]) 100 4112 52 [4111,751,151,13,127,1951] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk517 : PLift (dynamicOrderedT witnessT (markedT []) 100 131072 86 [131071,8191,1663,257,127,61,751,9661] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk518 : PLift (dynamicOrderedT witnessT (markedT [(131072,86,[131071,8191,1663,257,127,61,751,9661])]) 100 8192 68 [8191,1663,257,127,61,751,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk519 : PLift (dynamicOrderedT witnessT (markedT []) 100 4112 54 [4111,751,151,61,127,1663] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk520 : PLift (dynamicOrderedT witnessT (markedT [(4832,53,[4831,3301,61,751,4111])]) 100 3302 44 [3301,257,61,151,751] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk521 : PLift (dynamicOrderedT witnessT (markedT [(3302,49,[3301,751,151,257,1951]),(4112,52,[4111,751,151,13,127,1951])]) 100 1952 48 [1951,257,127,13,151,751] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk522 : PLift (dynamicOrderedT witnessT (markedT []) 100 4832 47 [4831,257,127,13,47,487] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk523 : PLift (dynamicOrderedT witnessT (markedT [(3302,44,[3301,257,61,151,751]),(1952,48,[1951,257,127,13,151,751]),(4112,54,[4111,751,151,61,127,1663]),(8192,68,[8191,1663,257,127,61,751,4831])]) 100 752 43 [751,151,61,13,127,257] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk524 : PLift (dynamicOrderedT witnessT (markedT []) 100 262112 99 [262111,56773,15607,127,5503,9931,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk525 : PLift (dynamicOrderedT witnessT (markedT [(262112,99,[262111,56773,15607,127,5503,9931,131071])]) 100 131072 94 [131071,9931,5503,127,8191,15607,56773] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk526 : PLift (dynamicOrderedT witnessT (markedT []) 100 262112 97 [262111,19861,5503,127,47,151,15607,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk527 : PLift (dynamicOrderedT witnessT (markedT []) 100 16382 75 [16381,9931,5503,127,47,151,15607] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk528 : PLift (dynamicOrderedT witnessT (markedT []) 100 39728 75 [39727,9661,127,43,47,8191,15607] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk529 : PLift (dynamicOrderedT witnessT (markedT [(39728,75,[39727,9661,127,43,47,8191,15607])]) 100 15608 71 [15607,8191,47,43,13,127,191,9661] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk530 : PLift (dynamicOrderedT witnessT (markedT []) 100 262112 91 [262111,154591,5503,47,13,127,191,249727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk531 : PLift (dynamicOrderedT witnessT (markedT []) 100 388112 107 [388111,249727,4831,13,47,5503,131071,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk532 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 136 [770047,524287,154591,8191,1951,131071,388111,572311] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk533 : PLift (dynamicOrderedT witnessT (markedT [(770048,136,[770047,524287,154591,8191,1951,131071,388111,572311])]) 100 572312 122 [572311,388111,131071,1951,47,8191,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk534 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 133 [770047,388111,131071,5503,1951,13,8191,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk535 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 128 [1048447,388111,154591,13,5503,131071,366787,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk536 : PLift (dynamicOrderedT witnessT (markedT [(1048448,128,[1048447,388111,154591,13,5503,131071,366787,524287])]) 100 388112 102 [388111,154591,8191,13,5503,131071,366787] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk537 : PLift (dynamicOrderedT witnessT (markedT []) 100 625664 130 [625663,262111,131071,5503,1951,127,191,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk538 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 134 [770047,262111,131071,5503,1951,13,127,191,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk539 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 125 [1236727,131071,5503,1951,47,13,127,191,524221,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk540 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 135 [770047,524221,154591,191,127,13,1951,5503,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk541 : PLift (dynamicOrderedT witnessT (markedT []) 100 572312 124 [572311,524221,154591,191,127,47,1951,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk542 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 124 [1236727,524221,191,127,13,47,1951,5503,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk543 : PLift (dynamicOrderedT witnessT (markedT [(770048,135,[770047,524221,154591,191,127,13,1951,5503,131071,524287]),(572312,124,[572311,524221,154591,191,127,47,1951,131071,524287]),(1236728,124,[1236727,524221,191,127,13,47,1951,5503,131071,524287]),(1236728,125,[1236727,131071,5503,1951,47,13,127,191,524221,1048573])]) 100 524288 121 [524287,131071,5503,1951,47,13,127,191,154591,524221] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk544 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 127 [1236727,388111,13,47,1951,5503,131071,262111,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk545 : PLift (dynamicOrderedT witnessT (markedT []) 100 572312 127 [572311,388111,154591,47,1951,131071,262111,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk546 : PLift (dynamicOrderedT witnessT (markedT [(1236728,127,[1236727,388111,13,47,1951,5503,131071,262111,524287]),(572312,127,[572311,388111,154591,47,1951,131071,262111,524287])]) 100 524288 124 [524287,262111,131071,5503,1951,47,13,154591,388111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk547 : PLift (dynamicOrderedT witnessT (markedT []) 100 524222 106 [524221,131071,5503,1951,47,13,154591,388111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk548 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 122 [524287,262111,131071,5503,13,127,191,154591,366787] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk549 : PLift (dynamicOrderedT witnessT (markedT [(625664,130,[625663,262111,131071,5503,1951,127,191,154591,524287]),(770048,134,[770047,262111,131071,5503,1951,13,127,191,154591,524287])]) 100 524288 120 [524287,154591,191,127,13,47,1951,5503,131071,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk550 : PLift (dynamicOrderedT witnessT (markedT [(524288,122,[524287,262111,131071,5503,13,127,191,154591,366787])]) 100 366788 103 [366787,154591,191,127,13,5503,131071,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk551 : PLift (dynamicOrderedT witnessT (markedT []) 100 127860224 150 [127860223,2795521,1048573,191,13,47,1048447,2473453,4194271] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk552 : PLift (dynamicOrderedT witnessT (markedT [(127860224,150,[127860223,2795521,1048573,191,13,47,1048447,2473453,4194271])]) 100 1236728 133 [1236727,1048447,249727,131071,5503,47,13,127,191,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk553 : PLift (dynamicOrderedT witnessT (markedT []) 100 1028956442 162 [1028956441,1048573,770047,249727,5503,127,191,1048447,67108351] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk554 : PLift (dynamicOrderedT witnessT (markedT [(1028956442,162,[1028956441,1048573,770047,249727,5503,127,191,1048447,67108351])]) 100 514478222 161 [514478221,67108351,1048447,191,127,5503,249727,770047,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk555 : PLift (dynamicOrderedT witnessT (markedT []) 100 536866808 161 [536866807,1048447,191,13,5503,249727,1048573,2473453,195591937] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk556 : PLift (dynamicOrderedT witnessT (markedT []) 100 2147477504 177 [2147477503,67108351,1048447,191,127,13,5503,770047,2473453,127860223] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk557 : PLift (dynamicOrderedT witnessT (markedT []) 100 1889718092 168 [1889718091,67108351,1048447,127,13,5503,770047,1048573,127860223] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk558 : PLift (dynamicOrderedT witnessT (markedT [(2147477504,177,[2147477503,67108351,1048447,191,127,13,5503,770047,2473453,127860223]),(1889718092,168,[1889718091,67108351,1048447,127,13,5503,770047,1048573,127860223])]) 100 127860224 166 [127860223,2473453,1048573,770047,5503,13,127,191,1048447,67108351] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk559 : PLift (dynamicOrderedT witnessT (markedT [(127860224,166,[127860223,2473453,1048573,770047,5503,13,127,191,1048447,67108351]),(536866808,161,[536866807,1048447,191,13,5503,249727,1048573,2473453,195591937]),(514478222,161,[514478221,67108351,1048447,191,127,5503,249727,770047,1048573])]) 100 67108352 157 [67108351,1048447,191,127,13,5503,249727,770047,1048573,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk560 : PLift (dynamicOrderedT witnessT (markedT []) 100 67268672 154 [67268671,1048447,127,13,131071,249727,770047,1048573,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk561 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 146 [1236727,770047,249727,131071,5503,13,127,191,524287,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk562 : PLift (dynamicOrderedT witnessT (markedT [(1236728,146,[1236727,770047,249727,131071,5503,13,127,191,524287,1048447]),(67108352,157,[67108351,1048447,191,127,13,5503,249727,770047,1048573,2473453]),(67268672,154,[67268671,1048447,127,13,131071,249727,770047,1048573,2473453])]) 100 1048448 143 [1048447,524287,154591,191,127,13,5503,131071,249727,770047] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk563 : PLift (dynamicOrderedT witnessT (markedT [(1048448,143,[1048447,524287,154591,191,127,13,5503,131071,249727,770047])]) 100 770048 136 [770047,249727,131071,5503,13,127,191,8191,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk564 : PLift (dynamicOrderedT witnessT (markedT []) 100 625664 132 [625663,249727,131071,5503,127,191,8191,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk565 : PLift (dynamicOrderedT witnessT (markedT []) 100 572312 125 [572311,249727,131071,47,127,191,8191,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk566 : PLift (dynamicOrderedT witnessT (markedT []) 100 933608 125 [933607,249727,131071,5503,127,8191,154591,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk567 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 133 [1048447,388111,154591,13,47,5503,131071,249727,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk568 : PLift (dynamicOrderedT witnessT (markedT []) 100 1236728 129 [1236727,388111,8191,13,47,5503,131071,249727,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk569 : PLift (dynamicOrderedT witnessT (markedT [(1048448,133,[1048447,388111,154591,13,47,5503,131071,249727,524287]),(1236728,129,[1236727,388111,8191,13,47,5503,131071,249727,524287])]) 100 524288 126 [524287,249727,131071,5503,47,13,8191,154591,388111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk570 : PLift (dynamicOrderedT witnessT (markedT []) 100 67108352 135 [67108351,262111,191,127,13,5503,249727,770047,2473453] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk571 : PLift (dynamicOrderedT witnessT (markedT [(67108352,135,[67108351,262111,191,127,13,5503,249727,770047,2473453])]) 100 770048 122 [770047,249727,131071,5503,13,127,191,154591,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk572 : PLift (dynamicOrderedT witnessT (markedT [(524288,126,[524287,249727,131071,5503,47,13,8191,154591,388111])]) 100 388112 107 [388111,154591,8191,13,47,5503,131071,249727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk573 : PLift (dynamicOrderedT witnessT (markedT [(770048,136,[770047,249727,131071,5503,13,127,191,8191,154591,524287]),(625664,132,[625663,249727,131071,5503,127,191,8191,154591,524287]),(572312,125,[572311,249727,131071,47,127,191,8191,154591,524287]),(933608,125,[933607,249727,131071,5503,127,8191,154591,524287]),(1236728,133,[1236727,1048447,249727,131071,5503,47,13,127,191,1048573])]) 100 524288 122 [524287,154591,8191,191,127,13,47,5503,131071,249727] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk574 : PLift (dynamicOrderedT witnessT (markedT [(524288,120,[524287,154591,191,127,13,47,1951,5503,131071,262111]),(366788,103,[366787,154591,191,127,13,5503,131071,262111]),(524288,124,[524287,262111,131071,5503,1951,47,13,154591,388111]),(524222,106,[524221,131071,5503,1951,47,13,154591,388111]),(524288,121,[524287,131071,5503,1951,47,13,127,191,154591,524221])]) 100 262112 101 [262111,131071,5503,1951,47,13,127,191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk575 : PLift (dynamicOrderedT witnessT (markedT [(388112,107,[388111,154591,8191,13,47,5503,131071,249727]),(524288,122,[524287,154591,8191,191,127,13,47,5503,131071,249727]),(770048,122,[770047,249727,131071,5503,13,127,191,154591,262111])]) 100 249728 103 [249727,131071,5503,47,13,127,191,8191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk576 : PLift (dynamicOrderedT witnessT (markedT [(572312,122,[572311,388111,131071,1951,47,8191,154591,524287]),(770048,133,[770047,388111,131071,5503,1951,13,8191,154591,524287])]) 100 388112 100 [388111,131071,5503,1951,47,13,8191,154591] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk577 : PLift (dynamicOrderedT witnessT (markedT [(262112,101,[262111,131071,5503,1951,47,13,127,191,154591]),(249728,103,[249727,131071,5503,47,13,127,191,8191,154591]),(388112,100,[388111,131071,5503,1951,47,13,8191,154591]),(388112,102,[388111,154591,8191,13,5503,131071,366787])]) 100 154592 96 [154591,8191,191,127,13,47,1951,5503,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk578 : PLift (dynamicOrderedT witnessT (markedT [(154592,96,[154591,8191,191,127,13,47,1951,5503,131071]),(388112,107,[388111,249727,4831,13,47,5503,131071,262111])]) 100 131072 91 [131071,5503,1951,47,13,127,191,4831,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk579 : PLift (dynamicOrderedT witnessT (markedT [(131072,91,[131071,5503,1951,47,13,127,191,4831,8191]),(262112,91,[262111,154591,5503,47,13,127,191,249727])]) 100 5504 61 [5503,1951,47,13,127,191,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk580 : PLift (dynamicOrderedT witnessT (markedT []) 100 1816832 112 [1816831,26407,1951,43,191,16381,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk581 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 122 [4194271,524287,26407,1951,151,43,191,16381,770047] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk582 : PLift (dynamicOrderedT witnessT (markedT [(1816832,112,[1816831,26407,1951,43,191,16381,131071,1048573])]) 100 1048574 104 [1048573,131071,16381,191,43,47,151,1951,26407] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk583 : PLift (dynamicOrderedT witnessT (markedT [(1048574,104,[1048573,131071,16381,191,43,47,151,1951,26407]),(4194272,122,[4194271,524287,26407,1951,151,43,191,16381,770047])]) 100 131072 84 [131071,16381,191,43,47,151,1951,26407] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk584 : PLift (dynamicOrderedT witnessT (markedT []) 100 15608 66 [15607,3301,191,43,47,151,8191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk585 : PLift (dynamicOrderedT witnessT (markedT [(5504,61,[5503,1951,47,13,127,191,4831]),(15608,71,[15607,8191,47,43,13,127,191,9661])]) 100 4832 54 [4831,191,127,13,43,47,1951] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk586 : PLift (dynamicOrderedT witnessT (markedT [(15608,66,[15607,3301,191,43,47,151,8191]),(131072,84,[131071,16381,191,43,47,151,1951,26407])]) 100 3302 50 [3301,191,43,47,151,1951] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk587 : PLift (dynamicOrderedT witnessT (markedT []) 100 20984 73 [20983,1663,47,127,191,4831,16381] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk588 : PLift (dynamicOrderedT witnessT (markedT []) 100 388112 79 [388111,9661,43,47,61,1663,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk589 : PLift (dynamicOrderedT witnessT (markedT []) 100 1270532 130 [1270531,1048447,9661,127,43,61,131071,770047,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk590 : PLift (dynamicOrderedT witnessT (markedT []) 100 1178642 129 [1178641,1048447,191,127,43,1663,131071,770047,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk591 : PLift (dynamicOrderedT witnessT (markedT [(1270532,130,[1270531,1048447,9661,127,43,61,131071,770047,1048573]),(1178642,129,[1178641,1048447,191,127,43,1663,131071,770047,1048573])]) 100 1048574 128 [1048573,770047,131071,1663,61,43,127,191,9661,1048447] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk592 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 120 [1048447,524287,9661,191,47,61,1663,131071,699007] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk593 : PLift (dynamicOrderedT witnessT (markedT []) 100 1048448 113 [1048447,131071,1663,61,47,43,127,191,9661,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk594 : PLift (dynamicOrderedT witnessT (markedT [(1048574,128,[1048573,770047,131071,1663,61,43,127,191,9661,1048447])]) 100 770048 120 [770047,131071,8191,1663,61,43,127,191,9661,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk595 : PLift (dynamicOrderedT witnessT (markedT [(1048448,120,[1048447,524287,9661,191,47,61,1663,131071,699007])]) 100 699008 113 [699007,131071,8191,1663,61,47,191,9661,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk596 : PLift (dynamicOrderedT witnessT (markedT []) 100 2096894 128 [2096893,499711,9661,191,127,43,47,1663,131071,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk597 : PLift (dynamicOrderedT witnessT (markedT [(2096894,128,[2096893,499711,9661,191,127,43,47,1663,131071,1048573])]) 100 1048448 126 [1048447,499711,9661,191,127,43,47,1663,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk598 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 133 [770047,499711,9661,191,127,43,1663,8191,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk599 : PLift (dynamicOrderedT witnessT (markedT [(1048448,126,[1048447,499711,9661,191,127,43,47,1663,131071,524287]),(770048,133,[770047,499711,9661,191,127,43,1663,8191,131071,524287])]) 100 524288 119 [524287,131071,8191,1663,47,43,127,191,9661,499711] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk600 : PLift (dynamicOrderedT witnessT (markedT []) 100 1178642 112 [1178641,131071,8191,1663,47,43,388111,1048573] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk601 : PLift (dynamicOrderedT witnessT (markedT []) 100 2096894 118 [2096893,524287,131071,1663,61,47,43,9661,388111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk602 : PLift (dynamicOrderedT witnessT (markedT [(2096894,118,[2096893,524287,131071,1663,61,47,43,9661,388111])]) 100 1048448 117 [1048447,388111,9661,43,47,61,1663,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk603 : PLift (dynamicOrderedT witnessT (markedT []) 100 776222 111 [776221,9661,43,47,61,1663,8191,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk604 : PLift (dynamicOrderedT witnessT (markedT [(1178642,112,[1178641,131071,8191,1663,47,43,388111,1048573])]) 100 1048574 111 [1048573,388111,9661,43,47,61,1663,8191,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk605 : PLift (dynamicOrderedT witnessT (markedT [(1048448,117,[1048447,388111,9661,43,47,61,1663,131071,524287]),(776222,111,[776221,9661,43,47,61,1663,8191,131071,524287]),(1048574,111,[1048573,388111,9661,43,47,61,1663,8191,131071])]) 100 524288 110 [524287,131071,8191,1663,61,47,43,9661,388111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk606 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 105 [770047,131071,8191,1663,61,43,9661,388111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk607 : PLift (dynamicOrderedT witnessT (markedT []) 100 499712 104 [499711,131071,8191,1663,47,43,9661,388111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk608 : PLift (dynamicOrderedT witnessT (markedT []) 100 524288 108 [524287,131071,8191,61,43,127,191,9661,312643] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk609 : PLift (dynamicOrderedT witnessT (markedT []) 100 3405824 122 [3405823,262111,9661,191,127,43,47,61,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk610 : PLift (dynamicOrderedT witnessT (markedT []) 100 4194272 116 [4194271,262111,9661,191,127,43,47,61,1663,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk611 : PLift (dynamicOrderedT witnessT (markedT []) 100 2288288 116 [2288287,262111,9661,191,127,47,61,131071,524287] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk612 : PLift (dynamicOrderedT witnessT (markedT []) 100 3405824 104 [3405823,9661,191,127,43,47,61,131071,524221] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk613 : PLift (dynamicOrderedT witnessT (markedT []) 100 770048 106 [770047,131071,1663,61,43,127,191,9661,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk614 : PLift (dynamicOrderedT witnessT (markedT [(3405824,104,[3405823,9661,191,127,43,47,61,131071,524221])]) 100 524222 93 [524221,131071,1663,61,47,43,127,191,9661] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk615 : PLift (dynamicOrderedT witnessT (markedT [(3405824,122,[3405823,262111,9661,191,127,43,47,61,131071,524287]),(4194272,116,[4194271,262111,9661,191,127,43,47,61,1663,524287]),(2288288,116,[2288287,262111,9661,191,127,47,61,131071,524287])]) 100 524288 111 [524287,131071,1663,61,47,43,127,191,9661,262111] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk616 : PLift (dynamicOrderedT witnessT (markedT [(770048,106,[770047,131071,1663,61,43,127,191,9661,262111]),(524222,93,[524221,131071,1663,61,47,43,127,191,9661]),(524288,111,[524287,131071,1663,61,47,43,127,191,9661,262111])]) 100 262112 92 [262111,9661,191,127,43,47,61,1663,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk617 : PLift (dynamicOrderedT witnessT (markedT [(1048448,113,[1048447,131071,1663,61,47,43,127,191,9661,524287]),(770048,120,[770047,131071,8191,1663,61,43,127,191,9661,524287]),(699008,113,[699007,131071,8191,1663,61,47,191,9661,524287])]) 100 524288 106 [524287,9661,191,127,43,47,61,1663,8191,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk618 : PLift (dynamicOrderedT witnessT (markedT [(524288,108,[524287,131071,8191,61,43,127,191,9661,312643])]) 100 312644 89 [312643,9661,191,127,43,61,8191,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk619 : PLift (dynamicOrderedT witnessT (markedT [(524288,110,[524287,131071,8191,1663,61,47,43,9661,388111]),(770048,105,[770047,131071,8191,1663,61,43,9661,388111]),(499712,104,[499711,131071,8191,1663,47,43,9661,388111])]) 100 388112 91 [388111,9661,43,47,61,1663,8191,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk620 : PLift (dynamicOrderedT witnessT (markedT []) 100 335744 94 [335743,9661,191,127,47,1663,8191,131071] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk621 : PLift (dynamicOrderedT witnessT (markedT [(388112,79,[388111,9661,43,47,61,1663,262111])]) 100 262112 75 [262111,1663,61,47,43,127,191,9661] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk622 : PLift (dynamicOrderedT witnessT (markedT []) 100 183488 76 [183487,8191,1663,43,127,191,9661] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk623 : PLift (dynamicOrderedT witnessT (markedT [(262112,92,[262111,9661,191,127,43,47,61,1663,131071]),(524288,106,[524287,9661,191,127,43,47,61,1663,8191,131071]),(312644,89,[312643,9661,191,127,43,61,8191,131071]),(388112,91,[388111,9661,43,47,61,1663,8191,131071]),(335744,94,[335743,9661,191,127,47,1663,8191,131071]),(524288,119,[524287,131071,8191,1663,47,43,127,191,9661,499711])]) 100 131072 87 [131071,8191,1663,61,47,43,127,191,9661] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk624 : PLift (dynamicOrderedT witnessT (markedT [(20984,73,[20983,1663,47,127,191,4831,16381]),(262112,75,[262111,1663,61,47,43,127,191,9661]),(183488,76,[183487,8191,1663,43,127,191,9661]),(131072,87,[131071,8191,1663,61,47,43,127,191,9661])]) 100 8192 69 [8191,1663,61,47,43,127,191,4831] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk625 : PLift (dynamicOrderedT witnessT (markedT [(4832,54,[4831,191,127,13,43,47,1951]),(3302,50,[3301,191,43,47,151,1951]),(16382,75,[16381,9931,5503,127,47,151,15607]),(262112,97,[262111,19861,5503,127,47,151,15607,131071]),(131072,94,[131071,9931,5503,127,8191,15607,56773])]) 100 1952 49 [1951,151,47,43,13,127,191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk626 : PLift (dynamicOrderedT witnessT (markedT []) 100 1118 45 [1117,151,61,47,127,191] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk627 : PLift (dynamicOrderedT witnessT (markedT [(1952,49,[1951,151,47,43,13,127,191]),(1118,45,[1117,151,61,47,127,191]),(8192,69,[8191,1663,61,47,43,127,191,4831])]) 100 192 44 [191,127,13,43,47,61,151] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk628 : PLift (dynamicOrderedT witnessT (markedT [(1118,40,[1117,151,61,127,281])]) 100 282 39 [281,127,13,43,61,151] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk629 : PLift (dynamicOrderedT witnessT (markedT [(488,48,[487,151,47,43,13,127,383]),(1118,50,[1117,383,127,61,151,751]),(3062,52,[3061,751,151,61,43,13,127]),(1664,58,[1663,751,151,61,43,127,1531]),(3302,57,[3301,1531,43,151,751,1951]),(5504,64,[5503,1951,751,151,13,127,3061]),(4832,62,[4831,1951,751,43,13,127,3061]),(6122,59,[6121,43,151,751,1951,3301]),(4832,63,[4831,3061,43,751,1951,3301]),(6008,61,[6007,3061,43,151,1951,3301]),(6122,66,[6121,3301,1951,751,151,5503])]) 100 384 45 [383,127,13,43,47,61,151] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk630 : PLift (dynamicOrderedT witnessT (markedT [(192,44,[191,127,13,43,47,61,151]),(282,39,[281,127,13,43,61,151]),(384,45,[383,127,13,43,47,61,151]),(752,43,[751,151,61,13,127,257]),(4832,47,[4831,257,127,13,47,487])]) 100 152 38 [151,61,47,43,13,3,127] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
 def blk631 : PLift (dynamicOrderedT witnessT (markedT [(152,38,[151,61,47,43,13,3,127])]) 100 128 35 [127,3,13,19,43,47,61] = true) := ⟨(orderedF_eq _ _ _ _ _ _).trans (by decide +kernel)⟩
 section Certificates
 variable {P : (ℕ × ℕ × List ℕ) → Prop}

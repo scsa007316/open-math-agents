@@ -6,7 +6,6 @@ A formal proof of Chen's conjecture on additive complements, for sets of non-neg
 Adapted from the merged open-math-agents proof of
 `Erdos785.erdos_785.variants.chen_conjecture`
 (proofs/Erdos785.erdos_785.variants.chen_conjecture.lean, PR 12857, upstream commit
-c3bb973bf9d24cda33d41b8d8ceb23815ae2a88b). Credit: @ppleskov. That statement assumes
 `0 ∉ A, B` and counts `A ∩ [1, x]`; here `0` is allowed and `A(x)` counts `A ∩ [0, x]`, as in the
 source arXiv:2610.35027. The only uses of `0 ∉ A` were the identifications of the counting
 function with `A ∩ [0, x]`, which now hold by definition; those lemmas and the final assembly were
@@ -26,29 +25,9 @@ open scoped Pointwise
 def IsAdditiveComplement (A B : Set ℕ) : Prop :=
   ∀ᶠ n : ℕ in Filter.atTop, n ∈ A + B
 
-
 open Filter OMA.S_arxiv_2610_35027
 
 namespace E785
-
-/-- Zhang, Lemma 2.2: with unique representations from `n₀` on, two distinct pairs with the same
-difference `b - a` involve only elements below `n₀`. -/
-theorem diff_unique (A B : Set ℕ) (n₀ : ℕ)
-    (hr : ∀ n, n₀ ≤ n → ∃! p : ℕ × ℕ, p.1 ∈ A ∧ p.2 ∈ B ∧ p.1 + p.2 = n)
-    {a b a' b' : ℕ} (ha : a ∈ A) (hb : b ∈ B) (ha' : a' ∈ A) (hb' : b' ∈ B)
-    (hne : (a, b) ≠ (a', b')) (hdiff : (b : ℤ) - a = (b' : ℤ) - a') :
-    a < n₀ ∧ b < n₀ ∧ a' < n₀ ∧ b' < n₀ := by
-  have hsum : a + b' = a' + b := by omega
-  have hlt : a + b' < n₀ := by
-    by_contra hcon
-    obtain ⟨p, -, huniq⟩ := hr (a + b') (by omega)
-    have h1 : (a, b') = p := huniq (a, b') ⟨ha, hb', rfl⟩
-    have h2 : (a', b) = p := huniq (a', b) ⟨ha', hb, hsum.symm⟩
-    have h3 : (a, b') = (a', b) := h1.trans h2.symm
-    rw [Prod.mk.injEq] at h3
-    apply hne
-    rw [h3.1, h3.2]
-  omega
 
 /-- The board's limsup hypothesis gives an eventual linear bound with a constant in `(1, 3/2)`
 (the paper's (3.1), at natural arguments). -/
@@ -88,10 +67,8 @@ theorem fr_counting_eq (A : Set ℕ) (X : ℕ) :
   simp only [Set.mem_inter_iff, Set.mem_Iic, Finset.coe_filter, Finset.mem_range,
     Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨ha, h⟩
-    exact ⟨by omega, ha⟩
-  · rintro ⟨h, ha⟩
-    exact ⟨ha, by omega⟩
+  · grind
+  · grind
 
 open Classical in
 /-- Zhang (2.1): `A(X) B(X) = Σ_{n ≤ X} r(n) + T(X)`. -/
@@ -120,10 +97,8 @@ theorem fr_identity (A B : Set ℕ) (X : ℕ) :
       ext p
       simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hn ⊢
       constructor
-      · rintro ⟨⟨⟨h1, h2⟩, ⟨ha, hb⟩, hle⟩, heq⟩
-        exact ⟨⟨by omega, by omega⟩, ha, hb, heq⟩
-      · rintro ⟨⟨h1, h2⟩, ha, hb, heq⟩
-        exact ⟨⟨⟨by omega, by omega⟩, ⟨ha, hb⟩, by omega⟩, heq⟩
+      · grind
+      · grind
     · intro p hp
       simp only [Finset.coe_filter, Finset.mem_product, Finset.mem_range, Set.mem_ofPred_eq,
         Finset.coe_range, Set.mem_Iio] at hp ⊢
@@ -131,9 +106,7 @@ theorem fr_identity (A B : Set ℕ) (X : ℕ) :
   have hT : ((Finset.range (X + 1) ×ˢ Finset.range (X + 1)).filter
         (fun p : ℕ × ℕ => (p.1 ∈ A ∧ p.2 ∈ B) ∧ ¬ p.1 + p.2 ≤ X)) =
       ((Finset.range (X + 1) ×ˢ Finset.range (X + 1)).filter
-        (fun p : ℕ × ℕ => p.1 ∈ A ∧ p.2 ∈ B ∧ X < p.1 + p.2)) := by
-    ext p
-    simp only [Finset.mem_filter, not_le, and_assoc]
+        (fun p : ℕ × ℕ => p.1 ∈ A ∧ p.2 ∈ B ∧ X < p.1 + p.2)) := by grind
   rw [hR, hT] at hsplit
   rw [hbox, ← hsplit]
 
@@ -198,9 +171,7 @@ theorem bounded_excess (A B : Set ℕ) (hA : A.Infinite) (hB : B.Infinite)
   obtain ⟨K₁, hfreq⟩ : ∃ K₁ : ℕ, ∃ᶠ X : ℕ in atTop, counting A X * counting B X ≤ X + K₁ := by
     refine ⟨⌈b⌉₊, hb.mono fun X hX => ?_⟩
     have h2 : b ≤ (⌈b⌉₊ : ℝ) := Nat.le_ceil b
-    have h3 : ((counting A X * counting B X : ℕ) : ℝ) < ((X + ⌈b⌉₊ : ℕ) : ℝ) := by
-      push_cast
-      linarith
+    have h3 : ((counting A X * counting B X : ℕ) : ℝ) < ((X + ⌈b⌉₊ : ℕ) : ℝ) := by grind
     exact (Nat.cast_lt.mp h3).le
   -- Every `n ≥ N` has a representation.
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hAB
@@ -223,10 +194,7 @@ theorem bounded_excess (A B : Set ℕ) (hA : A.Infinite) (hB : B.Infinite)
     exact Finset.sum_le_sum_of_subset (Finset.Ico_subset_Ico_right (by omega))
   have hsumIco : ∀ X, ∑ n ∈ Finset.Ico N (X + 1), fr_rep A B n = P X + (X + 1 - N) := by
     intro X
-    have h1 : ∀ n ∈ Finset.Ico N (X + 1), fr_rep A B n = (fr_rep A B n - 1) + 1 := by
-      intro n hn
-      have := hrN n (Finset.mem_Ico.mp hn).1
-      omega
+    have h1 : ∀ n ∈ Finset.Ico N (X + 1), fr_rep A B n = (fr_rep A B n - 1) + 1 := by grind
     rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_const, Nat.card_Ico,
       smul_eq_mul, mul_one, hP]
   have hPfreq : ∃ᶠ X in atTop, P X ≤ K₁ + N := by
@@ -262,9 +230,7 @@ theorem bounded_excess (A B : Set ℕ) (hA : A.Infinite) (hB : B.Infinite)
     · intro q hq
       obtain ⟨hqa, hqb, hqs⟩ := hq
       have hmem : q ∈ ((Finset.range (n + 1) ×ˢ Finset.range (n + 1)).filter
-          (fun p : ℕ × ℕ => p.1 ∈ A ∧ p.2 ∈ B ∧ p.1 + p.2 = n)) := by
-        rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range]
-        exact ⟨⟨by omega, by omega⟩, hqa, hqb, hqs⟩
+          (fun p : ℕ × ℕ => p.1 ∈ A ∧ p.2 ∈ B ∧ p.1 + p.2 = n)) := by grind
       rw [hp, Finset.mem_singleton] at hmem
       exact hmem
   · refine ⟨K₁ + max (X₁ + 1) N, hfreq.mono fun X hX => ⟨by omega, ?_⟩⟩
@@ -288,7 +254,7 @@ namespace E785
 theorem gt_unique {A B : Set ℕ} {n₀ : ℕ}
     (hr : ∀ n, n₀ ≤ n → ∃! p : ℕ × ℕ, p.1 ∈ A ∧ p.2 ∈ B ∧ p.1 + p.2 = n)
     {a b a' b' : ℕ} (ha : a ∈ A) (hb : b ∈ B) (ha' : a' ∈ A) (hb' : b' ∈ B)
-    (hsum : a + b = a' + b') (hn : n₀ ≤ a + b) : a = a' ∧ b = b' := by
+    (hsum : a + b = a' + b' := by omega) (hn : n₀ ≤ a + b := by omega) : a = a' ∧ b = b' := by
   obtain ⟨p, -, hp⟩ := hr (a + b) hn
   have h1 : (a, b) = p := hp (a, b) ⟨ha, hb, rfl⟩
   have h2 : (a', b') = p := hp (a', b') ⟨ha', hb', hsum.symm⟩
@@ -322,7 +288,7 @@ theorem gt_cnt_le_one {A B : Set ℕ} {n₀ : ℕ}
   rw [Finset.mem_filter, gt_mem_low] at ha ha'
   obtain ⟨⟨hax, haA⟩, h1, hbB⟩ := ha
   obtain ⟨⟨hax', haA'⟩, h1', hbB'⟩ := ha'
-  exact (gt_unique hr haA hbB' haA' hbB (by omega) (by omega)).1
+  exact (gt_unique hr haA hbB' haA' hbB).1
 
 /-- The key identity (4.4), by double counting: for `x + n₀ ≤ n < y`, the counts
 `gt_cnt A B x (n - a)` over the elements `a ≤ x` of `A` add up to the number of those
@@ -340,16 +306,9 @@ theorem gt_key {A B : Set ℕ} {n₀ : ℕ}
   rw [gt_mem_low] at ha'
   obtain ⟨⟨p1, p2⟩, ⟨hp1, hp2, hsum⟩, huniq⟩ := hr (n - x + a') (by omega)
   simp only at hp1 hp2 hsum
-  have hp1x : p1 ≤ x := by
-    by_contra h
-    have := hcons p1 hp1 (by omega)
-    omega
+  have hp1x : p1 ≤ x := by grind
   rw [Finset.sum_eq_single p1]
-  · rw [if_pos]
-    refine ⟨by omega, ?_⟩
-    have h2 : n - p1 + a' - x = p2 := by omega
-    rw [h2]
-    exact hp2
+  · grind
   · intro a ha hne
     rw [gt_mem_low] at ha
     rw [if_neg]
@@ -375,10 +334,7 @@ theorem gt_cnt_eq_one {A B : Set ℕ} {n₀ : ℕ}
     rw [← Finset.add_sum_erase _ _ hxS] at hkey
     have hkx : k + x - x = k := by omega
     rw [hkx] at hkey
-    have hcard : (gt_low A x).card = ((gt_low A x).erase x).card + 1 := by
-      rw [Finset.card_erase_of_mem hxS]
-      have hpos : 0 < (gt_low A x).card := Finset.card_pos.2 ⟨x, hxS⟩
-      omega
+    have hcard : (gt_low A x).card = ((gt_low A x).erase x).card + 1 := by grind
     by_cases hcase : x + n₀ ≤ k
     · have hle : gt_cnt A B x k ≤ 1 := gt_cnt_le_one hr hcase
       have hsum : ∑ a ∈ (gt_low A x).erase x, gt_cnt A B x (k + x - a)
@@ -417,7 +373,7 @@ theorem gap_transfer (A B : Set ℕ) (n₀ : ℕ) (hn₀ : 1 ≤ n₀)
   obtain ⟨a', ha'⟩ := Finset.card_pos.1 hpos
   rw [Finset.mem_filter, gt_mem_low] at ha'
   obtain ⟨⟨hax, haA⟩, hle, hbB⟩ := ha'
-  have huniq := gt_unique hr haA hb hyA hbB (by omega) (by omega)
+  have huniq := gt_unique hr haA hb hyA hbB
   omega
 
 end E785
@@ -667,9 +623,9 @@ lemma count_after_lower {A B : Set ℕ} {n₀ x y t : ℕ}
     intro a ha
     obtain ⟨haA, hat⟩ := mem_initial.mp ha
     by_cases hsmall : a < n₀
-    · exact Finset.mem_union_right _ (Finset.mem_union_left _ (Finset.mem_range.mpr hsmall))
+    · grind
     by_cases hlarge : a + n₀ ≤ t
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨ha, by omega, hlarge⟩)
+    · grind
     exact Finset.mem_union_right _ (Finset.mem_union_right _ (Finset.mem_Ioc.mpr ⟨by omega, hat⟩))
   have hcard := (Finset.card_le_card hboundary).trans (Finset.card_union_le _ _)
   have hedge := Finset.card_union_le (Finset.range n₀) (Finset.Ioc (t - n₀) t)
@@ -732,16 +688,14 @@ lemma gap_rectangle {A B : Set ℕ} {n₀ x y t : ℕ}
       obtain ⟨haA, hax⟩ := mem_initial.mp ha
       obtain ⟨hbB, hbt⟩ := mem_initial.mp hb
       by_cases hlow : a + b < n₀
-      · exact Finset.mem_union_left _ (Finset.mem_product.mpr
-          ⟨Finset.mem_range.mpr (by omega), Finset.mem_range.mpr (by omega)⟩)
+      · grind
       apply Finset.mem_union_right _
       apply Finset.mem_image.mpr
       refine ⟨a + b, Finset.mem_range.mpr ?_, ?_⟩
-      · rcases hg b hbB with h | h <;> omega
+      · grind
       · exact (hr _ (by omega : n₀ ≤ a + b)).unique (pairAt_spec hr (by omega)) ⟨haA, hbB, rfl⟩
     have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-    have hruns : runs.card ≤ y + n₀ := by
-      simpa [runs] using (Finset.card_image_le (s := Finset.range (y + n₀)) (f := pairAt A B))
+    have hruns : runs.card ≤ y + n₀ := by grind
     simp only [small, Finset.card_product, Finset.card_range] at hcard
     omega
 
@@ -809,10 +763,7 @@ theorem main_proof : ∀ A B : Set ℕ, A.Infinite → B.Infinite →
   have hL₃ : 16 * D * n₀ + 1 ≤ L := by dsimp [L]; omega
   rcases large_gap hA hB hr hc hs L with h | h
   · exact rule_out_gap hD hn hr hc hL₁ hL₂ hL₃ (fun x hx => hP x (by dsimp [L] at hx; omega)) h
-  · have hc' : ∀ z ≥ N, 2 * D * ((initial B z).card * (initial A z).card) + z ≤ 3 * D * z := by
-      intro z hz
-      rw [Nat.mul_comm (initial B z).card (initial A z).card]
-      exact hc z hz
+  · have hc' : ∀ z ≥ N, 2 * D * ((initial B z).card * (initial A z).card) + z ≤ 3 * D * z := by grind
     exact rule_out_gap hD hn (unique_swap hr) hc' hL₁ hL₂ hL₃
       (fun x hx => hQ x (by dsimp [L] at hx; omega)) h
 
