@@ -13,29 +13,8 @@ def cubicPhaseTest (n α β f g θ h : ℝ) : ℝ :=
   4 * h ^ 3 * g * Real.cos (n * θ + α) * Real.sin ((n - 3) * θ + α + β) +
   4 * h ^ 4 * f * Real.cos (2 * θ) - 4 * h ^ 6
 
-
 def quinticPhaseArea (α β f g : ℝ) : ℝ≥0∞ :=
   ∫⁻ θ in Icc (0:ℝ) Real.pi, ∫⁻ h : ℝ, if 0<cubicPhaseTest 5 α β f g θ h then (1:ℝ≥0∞) else 0
-
-
-theorem lintegral_Ioi_comp_neg (f : ℝ → ℝ≥0∞) :
-    (∫⁻ h in Ioi (0:ℝ), f (-h)) = ∫⁻ h in Iio (0:ℝ), f h := by
-  calc
-    _ = ∫⁻ h : ℝ, (Iio (0:ℝ)).indicator f (-h) := by
-      rw [← lintegral_indicator measurableSet_Ioi]
-      apply lintegral_congr
-      intro h
-      simp only [Set.indicator_apply,mem_Ioi,mem_Iio,neg_lt_zero]
-    _ = ∫⁻ h : ℝ, (Iio (0:ℝ)).indicator f h :=
-      lintegral_neg_eq_self (μ:=volume) _
-    _ = _ := lintegral_indicator measurableSet_Iio _
-
-theorem lintegral_Ioi_add_comp_neg (f : ℝ → ℝ≥0∞) :
-    (∫⁻ h in Ioi (0:ℝ), f h) + (∫⁻ h in Ioi (0:ℝ), f (-h)) =
-      ∫⁻ h : ℝ, f h := by
-  rw [lintegral_Ioi_comp_neg,Measure.restrict_congr_set Iio_ae_eq_Iic]
-  simpa only [compl_Ioi] using lintegral_add_compl f (A:=Ioi (0:ℝ)) measurableSet_Ioi
-
 
 end EHP
 

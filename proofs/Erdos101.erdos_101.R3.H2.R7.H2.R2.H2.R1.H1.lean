@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos101_erdos_101_R3_H2_R7_H2_R2_H2_R1
 import Mathlib
 
 -- Step Erdos101.erdos_101.R3.H2.R7.H2.R2.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R7.H2.R2.H2.R1
--- Credit: @YevhenDiachenko0 (retargeted copy; the proof itself is the merged main proof cited below)
 -- H1 has the same text as hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R7.H2.R2.H2.R2, proved on main.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos101.erdos_101.R3.H2.R7.H2.R2.H2.R2.H1.lean
 
@@ -15,12 +14,6 @@ namespace OMA.Step_Erdos101_R3_R7_R2_R2_H1
 
 open EuclideanGeometry
 open scoped Classical
-
-theorem lineThrough' {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
-    (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : line[ℝ, p, q] = L := by
-  obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
-  exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
 
 theorem anchorBound (B W : Finset ℝ²) (a b : ℝ² → ℝ²)
     (hW : ∀ p ∈ W, a p ∈ B ∧ b p ∈ B ∧ a p ≠ b p ∧ W.filter (fun x => x ∈ line[ℝ,a p,b p]) = {p})
@@ -69,7 +62,7 @@ theorem anchorBound (B W : Finset ℝ²) (a b : ℝ² → ℝ²)
     refine ⟨(c, x, y), by simp [hcB, hx, hy], ?_⟩
     simp only [g]
     rw [hP p hp c x hcx, hP q hq c y hcy]
-    exact lineThrough' (hLs l hlL) hpl hql hpq
+    exact OMA.R_Erdos101_erdos_101_R3_H2_R7_H2_R2.line_through (hLs l hlL) hpl hql hpq
   calc _ ≤ ((B ×ˢ B ×ˢ B).image g).card := Finset.card_le_card hsub
     _ ≤ (B ×ˢ B ×ˢ B).card := Finset.card_image_le
     _ = B.card ^ 3 := by rw [Finset.card_product, Finset.card_product]; ring

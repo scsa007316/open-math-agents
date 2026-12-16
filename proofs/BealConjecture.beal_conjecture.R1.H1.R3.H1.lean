@@ -28,8 +28,8 @@ theorem auxiliary_nonresidue_excludes_power {s t r A B m n C : ℕ}
   exact two ⟨C, by simpa only [one_add_one_eq_two] using atT.symm⟩
 
 private theorem auxiliary_character_nonresidue {q r d : ℕ} [Fact q.Prime]
-    {a : ZMod q} (rp : 0 < r) (ad : a^d ≠ 0)
-    (index : r*d=q-1) (character : a^d ≠ 1) : ¬ ∃ x : ZMod q, x^r=a := by
+    {a : ZMod q} (ad : a^d ≠ 0)
+    (character : a^d ≠ 1) (rp : 0 < r := by decide) (index : r*d=q-1 := by decide) : ¬ ∃ x : ZMod q, x^r=a := by
   rintro ⟨x,hx⟩
   have xn : x ≠ 0 := by
     rintro rfl
@@ -49,8 +49,8 @@ theorem residue_classes_67_23_exclude_eleventh {A B m n C : ℕ}
   let : Fact (Nat.Prime 67) := ⟨by decide⟩
   exact auxiliary_nonresidue_excludes_power (by decide : Nat.Prime 67)
     (by decide) np b67
-    (auxiliary_character_nonresidue (by decide) a67unit (by decide) a67char) a23 b23
-    (auxiliary_character_nonresidue (d:=2) (by decide) (by decide) (by decide) (by decide))
+    (auxiliary_character_nonresidue a67unit a67char) a23 b23
+    (auxiliary_character_nonresidue (d:=2) (by decide) (by decide))
 
 /-- Every pair of bases in these arithmetic progressions is excluded;
 no primality or coprimality hypotheses on the bases are needed. -/
@@ -75,8 +75,8 @@ namespace BealLayers.LocalGlobal
 /-- A finite multiplicative character, applied to an r-th power, gives one
 linear divisibility condition on the exponents of its two factors. -/
 theorem support_character_row {Q r h x y m n : ℕ} [Fact Q.Prime] (rr : r.Prime)
-    (idx : r*h=Q-1) {A B C g : ZMod Q} (gr : g^r=1) (g1 : g≠1)
-    (ha : A^h=g^x) (hb : B^h=g^y) (eq : A^m*B^n=C^r) :
+    {A B C g : ZMod Q}
+    (eq : A^m*B^n=C^r) (idx : r*h=Q-1 := by decide) (gr : g^r=1 := by decide) (g1 : g≠1 := by decide) (ha : A^h=g^x := by decide) (hb : B^h=g^y := by decide) :
     r∣x*m+y*n := by
   let : Fact r.Prime := ⟨rr⟩
   have go := orderOf_eq_prime gr g1
@@ -96,8 +96,8 @@ theorem support_character_row {Q r h x y m n : ℕ} [Fact Q.Prime] (rr : r.Prime
 /-- Two independent character constraints modulo a prime force both
 exponents to be multiples of that prime. -/
 theorem rank_two_support_exponents {r A B D E m n : ℕ} [Fact r.Prime]
-    (det : (A:ZMod r)*E-(B:ZMod r)*D≠0)
-    (h1 : r∣A*m+B*n) (h2 : r∣D*m+E*n) : r∣m ∧ r∣n := by
+    
+    (h1 : r∣A*m+B*n) (h2 : r∣D*m+E*n) (det : (A:ZMod r)*E-(B:ZMod r)*D≠0 := by decide) : r∣m ∧ r∣n := by
   have e1 := (ZMod.natCast_eq_zero_iff _ _).mpr h1
   have e2 := (ZMod.natCast_eq_zero_iff _ _).mpr h2
   push_cast at e1 e2
@@ -142,15 +142,15 @@ theorem four_support_eleven_divides {a b c d C : ℕ}
     simpa only [zero_pow hd.ne',mul_zero,add_zero] using e
   have rr : Nat.Prime 11 := by decide
   have row1 := support_character_row (g:=(270:ZMod 331)) (h:=30) (x:=6) (y:=6)
-    rr (by decide) (by decide) (by decide) (by decide) (by decide) power331
+    rr power331
   have row2 := support_character_row (g:=(58:ZMod 353)) (h:=32) (x:=8) (y:=6)
-    rr (by decide) (by decide) (by decide) (by decide) (by decide) power353
+    rr power353
   have row3 := support_character_row (g:=(290:ZMod 397)) (h:=36) (x:=4) (y:=10)
-    rr (by decide) (by decide) (by decide) (by decide) (by decide) power397
+    rr power397
   have row4 := support_character_row (g:=(158:ZMod 463)) (h:=42) (x:=2) (y:=4)
-    rr (by decide) (by decide) (by decide) (by decide) (by decide) power463
-  obtain ⟨cc,dd⟩ := rank_two_support_exponents (by decide) row1 row2
-  obtain ⟨aa,bb⟩ := rank_two_support_exponents (by decide) row3 row4
+    rr power463
+  obtain ⟨cc,dd⟩ := rank_two_support_exponents row1 row2
+  obtain ⟨aa,bb⟩ := rank_two_support_exponents row3 row4
   exact ⟨aa,bb,cc,dd⟩
 
 /-- A sum on these two disjoint composite supports is never an eleventh
@@ -190,15 +190,6 @@ private theorem coupled_residues {A B : ℕ}
     (rb (by decide : 23∣4577)).trans (by decide),
     (ra (by decide : 199∣4577)).trans (by decide),
     (rb (by decide : 199∣4577)).trans (by decide)⟩
-
-/-- The first prime permits the input exponents (11,5) and the second
-permits (3,5), both with an explicit unit root. -/
-theorem coupled_progressions_local_witnesses {A B : ℕ}
-    (a : A ≡ 899 [MOD 4577]) (b : B ≡ 598 [MOD 4577]) :
-    (A : ZMod 23)^11 + (B : ZMod 23)^5 = (2 : ZMod 23)^11 ∧
-    (A : ZMod 199)^3 + (B : ZMod 199)^5 = (41 : ZMod 199)^11 := by
-  obtain ⟨a23,b23,a199,b199⟩ := coupled_residues a b
-  exact ⟨by rw [a23,b23]; decide, by rw [a199,b199]; decide⟩
 
 /-- For common input exponents, even independent output roots at the
 two primes are impossible. The first prime forces 11 to divide m;

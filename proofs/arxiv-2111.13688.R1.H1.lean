@@ -3,7 +3,6 @@ import OMAReductions.R_arxiv_2111_13688_R1
 /-!
 # Step H1 of reduction R1 for arxiv-2111.13688: the cases d = 1 and d = 2
 
-Credit: @bigdegenenergy (proof of this step); statement credit @faddat.
 
 We take N = 1. After scaling by the smallest speed, the speeds are 1 ≤ r (≤ q).
 
@@ -20,7 +19,7 @@ namespace OMA.Aux_2111_13688_R1_H1
 /-- `x` lies in a closed window `[k + δ, k + 1 - δ]`. -/
 def G (δ x : ℝ) : Prop := ∃ k : ℤ, (k : ℝ) + δ ≤ x ∧ x ≤ k + 1 - δ
 
-theorem fr (δ x : ℝ) (hδ : 0 < δ) (h : G δ x) : δ ≤ Int.fract x ∧ Int.fract x ≤ 1 - δ := by
+theorem fr (δ x : ℝ) (h : G δ x) (hδ : 0 < δ := by norm_num) : δ ≤ Int.fract x ∧ Int.fract x ≤ 1 - δ := by
   obtain ⟨k, h1, h2⟩ := h
   have hf : ⌊x⌋ = k := Int.floor_eq_iff.mpr ⟨by linarith, by linarith⟩
   rw [← Int.self_sub_floor, hf]
@@ -42,8 +41,8 @@ theorem refine' (δ q a b : ℝ) (hδ : δ ≤ 1 / 2) (hq : 0 < q) (hab : a ≤ 
     · rw [max_eq_left h]; linarith
 
 theorem cell (r q : ℝ) (hr : 0 < r) (hq : 0 < q) (a b : ℤ)
-    (h1 : r ≤ 4 * a + 3) (h2 : 4 * a + 1 ≤ 3 * r) (h3 : q ≤ 4 * b + 3) (h4 : 4 * b + 1 ≤ 3 * q)
-    (h5 : q * (4 * a + 1) ≤ r * (4 * b + 3)) (h6 : r * (4 * b + 1) ≤ q * (4 * a + 3)) :
+    (h1 : r ≤ 4 * a + 3 := by push_cast; linarith) (h2 : 4 * a + 1 ≤ 3 * r := by push_cast; linarith) (h3 : q ≤ 4 * b + 3 := by push_cast; linarith) (h4 : 4 * b + 1 ≤ 3 * q := by push_cast; linarith)
+    (h5 : q * (4 * a + 1) ≤ r * (4 * b + 3) := by push_cast; linarith) (h6 : r * (4 * b + 1) ≤ q * (4 * a + 3) := by push_cast; linarith) :
     ∃ s, 0 ≤ s ∧ s ≤ 1 ∧ G (1 / 4) s ∧ G (1 / 4) (r * s) ∧ G (1 / 4) (q * s) := by
   have hu : r * (((a : ℝ) + 1 / 4) / r) = a + 1 / 4 := by field_simp
   have hv : q * (((b : ℝ) + 1 / 4) / q) = b + 1 / 4 := by field_simp
@@ -117,19 +116,11 @@ theorem core3 (r q : ℝ) (h1 : 1 ≤ r) (h2 : r ≤ q) :
       ⟨0, by push_cast; linarith, by push_cast; linarith⟩, hg⟩
   rcases le_total (5 / 3) q with ha | ha
   · rcases le_total (5 * r) (3 * q) with hb | hb
-    · exact cell r q hr hq 0 1 (by push_cast; linarith) (by push_cast; linarith)
-        (by push_cast; linarith) (by push_cast; linarith) (by push_cast; linarith)
-        (by push_cast; linarith)
+    · exact cell r q hr hq 0 1
     · rcases le_total q 3 with hc | hc
-      · exact cell r q hr hq 0 0 (by push_cast; linarith) (by push_cast; linarith)
-          (by push_cast; linarith) (by push_cast; linarith) (by push_cast; linarith)
-          (by push_cast; linarith)
-      · exact cell r q hr hq 1 2 (by push_cast; linarith) (by push_cast; linarith)
-          (by push_cast; linarith) (by push_cast; linarith) (by push_cast; linarith)
-          (by push_cast; linarith)
-  · exact cell r q hr hq 0 0 (by push_cast; linarith) (by push_cast; linarith)
-      (by push_cast; linarith) (by push_cast; linarith) (by push_cast; linarith)
-      (by push_cast; linarith)
+      · exact cell r q hr hq 0 0
+      · exact cell r q hr hq 1 2
+  · exact cell r q hr hq 0 0
 
 theorem core2 (r : ℝ) (h1 : 1 ≤ r) :
     ∃ s, 0 ≤ s ∧ s ≤ 1 ∧ G (1 / 3) s ∧ G (1 / 3) (r * s) := by
@@ -205,8 +196,8 @@ theorem OMA.solution : OMA.R_arxiv_2111_13688_R1.H1 := by
     · intro i
       rw [e]
       fin_cases i
-      · exact fr _ _ (by norm_num) g0
-      · exact fr _ _ (by norm_num) g1
+      · exact fr _ _ g0
+      · exact fr _ _ g1
   · refine ⟨1, le_refl _, fun w hw => ?_⟩
     obtain ⟨t, ht, hor, g0, g1, g2⟩ := sym3 (w 0) (w 1) (w 2) (hw 0) (hw 1) (hw 2)
     have e : (1 : ℝ) / (((2 : ℕ) : ℝ) + 2) = 1 / 4 := by norm_num
@@ -218,6 +209,6 @@ theorem OMA.solution : OMA.R_arxiv_2111_13688_R1.H1 := by
     · intro i
       rw [e]
       fin_cases i
-      · exact fr _ _ (by norm_num) g0
-      · exact fr _ _ (by norm_num) g1
-      · exact fr _ _ (by norm_num) g2
+      · exact fr _ _ g0
+      · exact fr _ _ g1
+      · exact fr _ _ g2
