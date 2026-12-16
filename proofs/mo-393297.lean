@@ -23,29 +23,18 @@ lemma ess_ge (φ : ℝ → ℝ) (C : ℝ) (h : ∀ t, |φ t| ≤ C)
   have key : (1 : ENNReal) ≤ eLpNormEssSup φ (volume.restrict (Ioo (0 : ℝ) 4)) := by
     by_contra hlt
     push Not at hlt
-    have hae := (ae_le_eLpNormEssSup (f := φ) (μ := volume.restrict (Ioo (0 : ℝ) 4)))
     have h0 : volume.restrict (Ioo (0 : ℝ) 4) (Ioo (2 : ℝ) 3) = 0 := by
       rw [measure_eq_zero_iff_ae_notMem]
-      filter_upwards [hae] with t ht hmem
-      have h1 := hlow t hmem
+      filter_upwards [ae_le_eLpNormEssSup (f := φ) (μ := volume.restrict (Ioo (0 : ℝ) 4))] with t ht hmem
       have : (1 : ENNReal) ≤ ‖φ t‖ₑ := by
-        rw [← ofReal_norm, Real.norm_eq_abs]
-        rw [← ENNReal.ofReal_one]
-        exact ENNReal.ofReal_le_ofReal (h1.trans (le_abs_self _))
+        rw [← ofReal_norm, Real.norm_eq_abs, ← ENNReal.ofReal_one]
+        exact ENNReal.ofReal_le_ofReal ((hlow t hmem).trans (le_abs_self _))
       exact absurd (lt_of_le_of_lt (this.trans ht) hlt) (lt_irrefl _)
     rw [Measure.restrict_apply measurableSet_Ioo] at h0
-    have hs : Ioo (2 : ℝ) 3 ∩ Ioo 0 4 = Ioo 2 3 := by
-      apply inter_eq_left.mpr
-      intro t ht
-      exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    have hs : Ioo (2 : ℝ) 3 ∩ Ioo 0 4 = Ioo 2 3 := by grind
     rw [hs, Real.volume_Ioo] at h0
     norm_num at h0
-  have := ENNReal.toReal_mono hfin key
-  simpa using this
-
-lemma st_sq_le (x : ℝ) : |Real.smoothTransition x| ≤ 1 := by
-  rw [abs_le]
-  exact ⟨by linarith [Real.smoothTransition.nonneg x], Real.smoothTransition.le_one x⟩
+  simpa using ENNReal.toReal_mono hfin key
 
 end OMA.P_mo_393297
 

@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a398403_R1
 
 -- Step oeis-a398403.R1.H1: hypothesis H1 of reduction oeis-a398403.R1
--- Credit: @absane
 
 /-!
 One witness works for every `bound ≤ 104850`: `r = 104851`, `s = (r^2 + 2) / 3 = 3664577401`.
@@ -16,9 +15,9 @@ namespace OMA.A398403H1
 open OMA.S_oeis_a398403
 
 theorem prime_of_lucas_list (n g : ℕ) (f : List (ℕ × ℕ))
-    (hf : n - 1 = (f.map fun x => x.1 ^ x.2).prod)
-    (hunit : (g : ZMod n) ^ (n - 1) = 1)
-    (hcert : ∀ x ∈ f, x.1.Prime ∧ (g : ZMod n) ^ ((n - 1) / x.1) ≠ 1) :
+    
+    
+    (hcert : ∀ x ∈ f, x.1.Prime ∧ (g : ZMod n) ^ ((n - 1) / x.1) ≠ 1) (hf : n - 1 = (f.map fun x => x.1 ^ x.2).prod := by norm_num) (hunit : (g : ZMod n) ^ (n - 1) = 1 := by reduce_mod_char) :
     n.Prime := by
   refine lucas_primality n (g : ZMod n) hunit ?_
   intro q hq hd
@@ -33,15 +32,15 @@ theorem p_r : Nat.Prime 104851 := by norm_num
 
 theorem p_s : Nat.Prime 3664577401 := by
   refine prime_of_lucas_list 3664577401 23
-    [(2, 3), (3, 1), (5, 2), (11, 1), (233, 1), (2383, 1)] (by norm_num) (by reduce_mod_char) ?_
+    [(2, 3), (3, 1), (5, 2), (11, 1), (233, 1), (2383, 1)] ?_
   intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+  simp at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;>
     exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
 
 theorem p_u : Nat.Prime 5496866101 := by
   refine prime_of_lucas_list 5496866101 7
-    [(2, 2), (3, 2), (5, 2), (11, 1), (233, 1), (2383, 1)] (by norm_num) (by reduce_mod_char) ?_
+    [(2, 2), (3, 2), (5, 2), (11, 1), (233, 1), (2383, 1)] ?_
   intro x hx
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -50,7 +49,7 @@ theorem p_u : Nat.Prime 5496866101 := by
 theorem p_t : Nat.Prime 4476375842639971601 := by
   refine prime_of_lucas_list 4476375842639971601 3
     [(2, 4), (5, 2), (11, 1), (29, 1), (233, 1), (463, 1), (2383, 1), (136463, 1)]
-    (by norm_num) (by reduce_mod_char) ?_
+    ?_
   intro x hx
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -59,7 +58,7 @@ theorem p_t : Nat.Prime 4476375842639971601 := by
 theorem p_v : Nat.Prime 6714563763959957401 := by
   refine prime_of_lucas_list 6714563763959957401 14
     [(2, 3), (3, 1), (5, 2), (11, 1), (29, 1), (233, 1), (463, 1), (2383, 1), (136463, 1)]
-    (by norm_num) (by reduce_mod_char) ?_
+    ?_
   intro x hx
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>

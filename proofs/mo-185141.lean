@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_185141
 
 -- Problem: mo-185141 (statement written in this run, statements/mo-185141.lean)
--- Credit: @julianibarz
 
 open AlgebraicGeometry CategoryTheory
 
@@ -26,13 +25,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_185141.main) := by
       rcases IsLocalRing.isUnit_or_isUnit_of_add_one hsum with h3 | h2
       · exact Or.inr h3
       · exact Or.inl ((IsUnit.neg_iff _).mp h2)
-    have hroot : ∃ x : ℤ_[p], F.eval₂ φ x = 0 := by
-      rcases hunit with ⟨u, hu⟩ | ⟨u, hu⟩
-      · refine ⟨↑(u⁻¹), ?_⟩
-        simp [F, Polynomial.eval₂_mul, Polynomial.eval₂_sub, ← hu]
-      · refine ⟨↑(u⁻¹), ?_⟩
-        simp [F, Polynomial.eval₂_mul, Polynomial.eval₂_sub, ← hu]
-    obtain ⟨x, hx⟩ := hroot
+    obtain ⟨x, hx⟩ : ∃ x : ℤ_[p], F.eval₂ φ x = 0 := by
+      rcases hunit with ⟨u, hu⟩ | ⟨u, hu⟩ <;> (
+        refine ⟨↑(u⁻¹), ?_⟩
+        simp [F, Polynomial.eval₂_mul, Polynomial.eval₂_sub, ← hu])
     refine ⟨Spec.map (CommRingCat.ofHom (AdjoinRoot.lift φ x hx)), ?_⟩
     rw [← Spec.map_comp]
     congr 1
@@ -40,6 +36,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_185141.main) := by
   obtain ⟨s, _⟩ := h (Spec (CommRingCat.of A)) (Spec.map i) localPoints
   let g : A →+* ℤ := PowerSeries.constantCoeff.comp (Spec.preimage s).hom
   have hz : (2 * g (AdjoinRoot.root F) - 1) * (3 * g (AdjoinRoot.root F) - 1) = 0 := by
-    have hr := congrArg g (AdjoinRoot.eval₂_root F)
-    simpa [F, Polynomial.eval₂_mul, Polynomial.eval₂_sub, map_ofNat] using hr
+    simpa [F, Polynomial.eval₂_mul, Polynomial.eval₂_sub, map_ofNat] using congrArg g (AdjoinRoot.eval₂_root F)
   rcases mul_eq_zero.mp hz with hz | hz <;> omega

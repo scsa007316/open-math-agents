@@ -1,9 +1,12 @@
 import OMAStatements.S_oeis_a097399
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 10000 in
+section
+open OMA.S_oeis_a097399 (offsets arrangements)
 
 /-!
 A097399: the maximum determinant for all n >= 0.
-Original proof: @arcstone09; prior shortening: @wezn (#65871).
-Symmetry reduction and unpacked certificate: @follperson with OpenAI Codex.
 Source: https://oeis.org/A097399
 Related positive-entry result: Brother U. Alfred, Note on Third Order
 Determinants, Fibonacci Quarterly 3(1) (1965), 59-60.
@@ -47,8 +50,6 @@ end A097399Numeric
 
 -- Core
 namespace A097399Research
-
-def offsets : List ℤ := [-4, -3, -2, -1, 0, 1, 2, 3, 4]
 
 def matrix (n : ℤ) (l : List ℤ) : Matrix (Fin 3) (Fin 3) ℤ :=
   fun i j => n + l.getD (3 * i.val + j.val) 0
@@ -94,8 +95,8 @@ theorem upper_from_certificate (hc : Certificate) (n : ℕ) (l : List ℤ)
   rw [affine]
   unfold answer
   split_ifs with h0 h1 h12
-  · subst n; norm_num; exact h.1
-  · subst n; norm_num; exact h.2.1
+  · grind
+  · grind
   · have hn2 : (2 : ℤ) ≤ n := by omega
     have hn12 : (n : ℤ) ≤ 12 := by omega
     have hleft := mul_nonneg (sub_nonneg.mpr hn2) (sub_nonneg.mpr h.2.2.2.1)
@@ -132,8 +133,6 @@ theorem attained (n : ℕ) : ∃ l, l.Perm offsets ∧ det n l = answer n := by
   · exact ⟨w2, w2_perm, w2_det n⟩
   · exact ⟨w3, w3_perm, w3_det n⟩
 
-def arrangements : Finset (List ℤ) := offsets.permutations.toFinset
-
 theorem arrangements_nonempty : arrangements.Nonempty := by
   refine ⟨offsets, ?_⟩
   simp only [arrangements, List.mem_toFinset, List.mem_permutations]
@@ -152,8 +151,7 @@ theorem formula_from_certificate (hc : Certificate) (n : ℕ) : a n = answer n :
     have hm : l ∈ arrangements := List.mem_toFinset.mpr (List.mem_permutations.mpr hl)
     have hh := Finset.le_sup' (fun l => (matrix (n : ℤ) l).det) hm
     change (matrix (n : ℤ) l).det ≤ a n at hh
-    rw [← det_eq_matrix, hd] at hh
-    exact hh
+    rwa [← det_eq_matrix, hd] at hh
 
 -- Coefficient of (86-68X+50X²+12X³+X¹³)/(1-X)².
 end A097399Research
@@ -179,9 +177,7 @@ lemma reconstruct (l : List ℤ) (hl : l.length = 9) :
     (List.range 9).map (fun k => l.getD k 0) = l := by
   apply List.ext_getElem
   · simp [hl]
-  · intro i hi hi'
-    simp only [List.getElem_map, List.getElem_range]
-    exact List.getD_eq_getElem l 0 hi'
+  · grind
 
 lemma rotate_perm (r c : Fin 3) (l : List ℤ) (hl : l.length = 9) :
     (rotate r c l).Perm l := by
@@ -215,15 +211,12 @@ lemma normalize (l : List ℤ) (hp : l.Perm offsets) :
   cases hrot : rotate r c l with
   | nil => simp [hrot] at hh
   | cons x tail =>
-    have hx : x = -4 := by simpa [hrot] using hh
-    subst x
+    obtain rfl : x = -4 := by simpa [hrot] using hh
     refine ⟨tail, ?_, ?_⟩
     · simpa only [offsets, hrot, List.erase_cons_head] using hr.erase (-4)
     · exact bounds_of_det_eq _ _ (by rw [← hrot, rotate_det]) (by rw [← hrot, rotate_det])
 
 end A097399Research
-
-
 
 namespace A097399Research
 
@@ -334,51 +327,32 @@ lemma checkCanonical_sound (k : ℕ) (acc rest suffix : List ℤ)
     | cons x xs =>
       have hx : x ∈ rest := hp.mem_iff.mp (by simp)
       have hp' : xs.Perm (rest.erase x) := by simpa only [List.erase_cons_head] using hp.erase x
-      have hcan : A097399Research.Canonical ((acc ++ [x]) ++ xs) := by
-        simpa only [List.append_assoc, List.singleton_append] using hcanon
-      have hg := branchOK_of_canonical (acc ++ [x]) xs hcan
+      have hcan : A097399Research.Canonical ((acc ++ [x]) ++ xs) := by grind
       have hh := List.all_eq_true.mp hc x hx
-      simp only [hg, if_true] at hh
+      simp only [branchOK_of_canonical (acc ++ [x]) xs hcan, if_true] at hh
       simpa only [List.append_assoc, List.singleton_append] using
         ih (acc ++ [x]) (rest.erase x) xs hp' (by simpa using hl) (by simp only [List.length_append, List.length_singleton]; omega) hcan hh
 
 end A097399Numeric
 
-
 namespace A097399Numeric
 
 def rootChunk (x : ℤ) := checkCanonical 7 [-4,x] ([-3,-2,-1,0,1,2,3,4].erase x)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem chunk0 : rootChunk (-3) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem chunk1 : rootChunk (-2) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem chunk2 : rootChunk (-1) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem chunk3 : rootChunk (0) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem chunk4 : rootChunk (1) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem chunk5 : rootChunk (2) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem chunk6 : rootChunk (3) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem chunk7 : rootChunk (4) = true := by decide +kernel
 
 theorem checked : checkCanonical 8 [-4] [-3,-2,-1,0,1,2,3,4] = true := by
@@ -407,8 +381,7 @@ theorem normalized_bounds (tail : List ℤ)
   have hl : tail.length = 8 := by simpa using ht.length_eq
   have hc := A097399Numeric.checkCanonical_sound 8 [-4] [-3,-2,-1,0,1,2,3,4] tail ht hl
     (by rfl) hcanon A097399Numeric.checked
-  rw [numeric_bounds_eq] at hc
-  exact hc
+  rwa [numeric_bounds_eq] at hc
 
 theorem finite_certificate : Certificate := by
   apply List.all_eq_true.mpr
@@ -428,7 +401,6 @@ namespace A097399Series
 def answer (n : ℕ) : ℤ :=
   if n = 0 then 86 else if n = 1 then 104 else if n ≤ 12 then 80*n+12 else 81*n
 
-set_option maxHeartbeats 2000000 in
 theorem answer_series :
     PowerSeries.mk answer * (1 - PowerSeries.X)^2 =
       PowerSeries.X^13 + 12*PowerSeries.X^3 + 50*PowerSeries.X^2 -

@@ -28,15 +28,11 @@ lemma grundy_eq_zero_iff (S : Finset ℕ) (x : ℕ) :
     apply h
     rw [Finset.mem_image]
     exact ⟨⟨s, Finset.mem_filter.mpr ⟨hs, hs0, hsx⟩⟩, Finset.mem_attach _ _, h0⟩
-  · intro h hmem
-    rw [Finset.mem_image] at hmem
-    obtain ⟨⟨s, hs⟩, -, h0⟩ := hmem
-    obtain ⟨hsS, hs0, hsx⟩ := Finset.mem_filter.mp hs
-    exact h s hsS hs0 hsx h0
+  · grind
 
 /-- Independence: an option of a P-position is not a P-position. -/
-lemma indep {S : Finset ℕ} {x s : ℕ} (hs : s ∈ S) (hs0 : 0 < s) (hsx : s ≤ x)
-    (h : grundy S x = 0) : grundy S (x - s) ≠ 0 :=
+lemma indep {S : Finset ℕ} {x s : ℕ} (hs : s ∈ S)
+    (h : grundy S x = 0) (hs0 : 0 < s := by omega) (hsx : s ≤ x := by omega) : grundy S (x - s) ≠ 0 :=
   (grundy_eq_zero_iff S x).mp h s hs hs0 hsx
 
 /-- Domination: an N-position has an option that is a P-position. -/
@@ -101,59 +97,59 @@ theorem not_purely_periodic_slab (a b c : ℕ) (hab : a < b) (hb2 : b < 2 * a)
   have P6 : g (Z0 + (a - r)) = 0 := hsm _ (by omega)
   -- N-positions obtained by independence
   have N1 : g (Z0 - (a + r)) ≠ 0 := by
-    have := indep (x := Z0 + (d - r)) hb (by omega) (by omega) P1
+    have := indep (x := Z0 + (d - r)) hb P1
     rwa [show Z0 + (d - r) - (a + d) = Z0 - (a + r) by omega] at this
   have N2 : g (Z0 - (2 * a + r)) ≠ 0 := by
-    have := indep (x := Z0 + d) hc (by omega) (by omega) P2
+    have := indep (x := Z0 + d) hc P2
     rwa [show Z0 + d - (2 * a + d + r) = Z0 - (2 * a + r) by omega] at this
   have N3 : g (Z0 - (2 * a + d + r)) ≠ 0 := by
-    have := indep (x := Z0 + 0) hc (by omega) (by omega) P3
+    have := indep (x := Z0 + 0) hc P3
     rwa [show Z0 + 0 - (2 * a + d + r) = Z0 - (2 * a + d + r) by omega] at this
   have N4 : g (Z0 - d) ≠ 0 := by
-    have := indep (x := Z0 + (a - d)) ha (by omega) (by omega) P4
+    have := indep (x := Z0 + (a - d)) ha P4
     rwa [show Z0 + (a - d) - a = Z0 - d by omega] at this
   have N5 : g (Z0 - (a + d)) ≠ 0 := by
-    have := indep (x := Z0 + 0) hb (by omega) (by omega) P3
+    have := indep (x := Z0 + 0) hb P3
     rwa [show Z0 + 0 - (a + d) = Z0 - (a + d) by omega] at this
   have N6 : g (Z0 - (a + 2 * d)) ≠ 0 := by
-    have := indep (x := Z0 + (a - d + r)) hc (by omega) (by omega) P5
+    have := indep (x := Z0 + (a - d + r)) hc P5
     rwa [show Z0 + (a - d + r) - (2 * a + d + r) = Z0 - (a + 2 * d) by omega] at this
   have N7 : g (Z0 - r) ≠ 0 := by
-    have := indep (x := Z0 + (a - r)) ha (by omega) (by omega) P6
+    have := indep (x := Z0 + (a - r)) ha P6
     rwa [show Z0 + (a - r) - a = Z0 - r by omega] at this
   -- forced P-positions by domination
   have F1 : g (Z0 - (a + r + (2 * a + d + r))) = 0 := by
     obtain ⟨s, hs, -, hsx, h0⟩ := dom N1
     simp only [Finset.mem_insert, Finset.mem_singleton] at hs
     rcases hs with h | h | h <;> rw [h] at h0
-    · exact absurd (by rwa [show Z0 - (a + r) - a = Z0 - (2 * a + r) by omega] at h0) N2
-    · exact absurd (by rwa [show Z0 - (a + r) - (a + d) = Z0 - (2 * a + d + r) by omega] at h0) N3
-    · rwa [show Z0 - (a + r) - (2 * a + d + r) = Z0 - (a + r + (2 * a + d + r)) by omega] at h0
+    · grind
+    · grind
+    · grind
   have F2 : g (Z0 - (d + (2 * a + d + r))) = 0 := by
     obtain ⟨s, hs, -, hsx, h0⟩ := dom N4
     simp only [Finset.mem_insert, Finset.mem_singleton] at hs
     rcases hs with h | h | h <;> rw [h] at h0
-    · exact absurd (by rwa [show Z0 - d - a = Z0 - (a + d) by omega] at h0) N5
-    · exact absurd (by rwa [show Z0 - d - (a + d) = Z0 - (a + 2 * d) by omega] at h0) N6
-    · rwa [show Z0 - d - (2 * a + d + r) = Z0 - (d + (2 * a + d + r)) by omega] at h0
+    · grind
+    · grind
+    · grind
   -- consequences
   have N8 : g (Z0 - ((2 * a + d + r) + r)) ≠ 0 := by
     intro h
-    have := indep (x := Z0 - ((2 * a + d + r) + r)) ha ha0 (by omega) h
+    have := indep (x := Z0 - ((2 * a + d + r) + r)) ha h ha0
     rw [show Z0 - ((2 * a + d + r) + r) - a = Z0 - (a + r + (2 * a + d + r)) by omega] at this
     exact this F1
   have N9 : g (Z0 - ((a + d) + r)) ≠ 0 := by
     intro h
-    have := indep (x := Z0 - ((a + d) + r)) hb hb0 (by omega) h
+    have := indep (x := Z0 - ((a + d) + r)) hb h hb0
     rw [show Z0 - ((a + d) + r) - (a + d) = Z0 - (d + (2 * a + d + r)) by omega] at this
     exact this F2
   -- contradiction at Z0 - r
   obtain ⟨s, hs, -, hsx, h0⟩ := dom N7
   simp only [Finset.mem_insert, Finset.mem_singleton] at hs
   rcases hs with h | h | h <;> rw [h] at h0
-  · exact N1 (by rwa [show Z0 - r - a = Z0 - (a + r) by omega] at h0)
-  · exact N9 (by rwa [show Z0 - r - (a + d) = Z0 - ((a + d) + r) by omega] at h0)
-  · exact N8 (by rwa [show Z0 - r - (2 * a + d + r) = Z0 - ((2 * a + d + r) + r) by omega] at h0)
+  · grind
+  · grind
+  · grind
 
 end OMA.Aux2609_05358
 

@@ -13,9 +13,7 @@ open OMA.S_arxiv_1912_06034
 /-- The four speeds. -/
 def V : Fin 4 → ℕ := ![1, 7, 8, 15]
 
-lemma V_inj : Function.Injective V := by
-  intro a b h
-  fin_cases a <;> fin_cases b <;> simp_all [V]
+lemma V_inj : Function.Injective V := by decide
 
 lemma V_pos : ∀ i, 0 < V i := by
   intro i
@@ -25,7 +23,7 @@ lemma dist_le (x : ℝ) (k : ℤ) : distNearestInt x ≤ |x - k| := round_le x k
 
 lemma dist_le_half (x : ℝ) : distNearestInt x ≤ 1 / 2 := abs_sub_round x
 
-lemma le_dist (x c : ℝ) (a : ℤ) (hc : 0 ≤ c) (h1 : c ≤ x - a) (h2 : c ≤ (a + 1) - x) :
+lemma le_dist (x c : ℝ) (a : ℤ) (hc : 0 ≤ c := by norm_num) (h1 : c ≤ x - a := by simp [V]; norm_num) (h2 : c ≤ (a + 1) - x := by simp [V]; norm_num) :
     c ≤ distNearestInt x := by
   unfold distNearestInt
   rcases le_or_gt (round x) a with h | h
@@ -110,10 +108,10 @@ lemma lower : (5 / 22 : ℝ) ≤ ⨅ i : Fin 4, distNearestInt ((7 / 22 : ℝ) *
   apply le_ciInf
   intro i
   fin_cases i
-  · exact le_dist _ _ 0 (by norm_num) (by simp [V]; norm_num) (by simp [V]; norm_num)
-  · exact le_dist _ _ 2 (by norm_num) (by simp [V]; norm_num) (by simp [V]; norm_num)
-  · exact le_dist _ _ 2 (by norm_num) (by simp [V]; norm_num) (by simp [V]; norm_num)
-  · exact le_dist _ _ 4 (by norm_num) (by simp [V]; norm_num) (by simp [V]; norm_num)
+  · exact le_dist _ _ 0
+  · exact le_dist _ _ 2
+  · exact le_dist _ _ 2
+  · exact le_dist _ _ 4
 
 lemma ML_V : ML V = 5 / 22 := by
   unfold ML

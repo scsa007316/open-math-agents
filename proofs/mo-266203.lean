@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_266203
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 namespace OMA.S_mo_266203
 open Matrix Finset
@@ -53,15 +57,9 @@ lemma had_bound_index {ι : Type*} [Fintype ι] [DecidableEq ι] (H : Matrix ι 
     have hsc : diagonal e=(N:ℝ) • (1 : Matrix ι ι ℝ) := by
       ext i j
       by_cases hij : i=j <;> simp [econ,hij]
-    rw [hsc,map_smul,map_one] at hspec
-    exact hspec
+    rwa [hsc,map_smul,map_one] at hspec
   · intro h
     simpa [det_mul,det_smul,pow_two] using congrArg Matrix.det h
-
-lemma had_bound {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ) (hn : 0<n)
-    (hsign : ∀ i j, H i j=1 ∨ H i j= -1) :
-    H.det^2 ≤ (n:ℝ)^n ∧ (H.det^2=(n:ℝ)^n ↔ H*Hᵀ=(n:ℝ) • 1) := by
-  simpa using had_bound_index H (by simpa using hn) hsign
 
 end OMA.S_mo_266203
 
@@ -141,8 +139,7 @@ theorem det_bound {n : ℕ} (a : Matrix (Fin n) (Fin n) Bool) :
       cases j with
       | inl j => exact Or.inl rfl
       | inr j => cases h : a i j <;> simp [border,signCore,fromBlocks,h]
-  have hb := had_bound_index (border 1 (signCore a)) (by simp) hs
-  simpa [extremalGram,Nat.add_comm] using hb
+  simpa [extremalGram,Nat.add_comm] using had_bound_index (border 1 (signCore a)) (by simp) hs
 private theorem affine_abs {n : ℕ} (hn : 0 < n) (x : ℝ) (a : Matrix (Fin n) (Fin n) Bool) (hx : 1<x) :
     |(value x a).det| = (x-1)^(n-1)/2^n *
       |(x+1)*(border 1 (signCore a)).det - 2*(signCore a).det| := by
@@ -185,9 +182,7 @@ theorem generic_optimum {n : ℕ} (hn : 0<n) (a : Matrix (Fin n) (Fin n) Bool) (
   have hA := (det_bound a).2.mpr ha
   by_cases hB : extremalGram b
   · have hsq := (det_bound b).2.mpr hB
-    have heq : |(border 1 (signCore b)).det| = |(border 1 (signCore a)).det| := by
-      nlinarith [sq_abs (border 1 (signCore a)).det,sq_abs (border 1 (signCore b)).det,
-        abs_nonneg (border 1 (signCore b)).det,abs_nonneg (border 1 (signCore a)).det]
+    have heq : |(border 1 (signCore b)).det| = |(border 1 (signCore a)).det| := by grind
     filter_upwards [eventually_gt_atTop (1:ℝ)] with x hx
     rw [formula hn a ha x hx,formula hn b hB x hx,heq]
     simp [hB]
@@ -230,8 +225,6 @@ private theorem rowFlip_transpose {n : ℕ} {a : Matrix (Fin n) (Fin n) Bool}
 private def signedExample : Matrix (Unit ⊕ Fin 15) (Unit ⊕ Fin 15) ℤ :=
   Matrix.fromBlocks (fun _ _ => 1) (fun _ _ => 1) (fun _ _ => 1)
     (fun i j => if exampleCore i j then -1 else 1)
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem checked_gram : ∀ i j, (∑ k, signedExample i k * signedExample j k) =
     (if i=j then 16 else 0) := by decide
 theorem exampleGram : extremalGram exampleCore := by
@@ -245,8 +238,6 @@ theorem exampleGram : extremalGram exampleCore := by
     exact_mod_cast hh
   · simp only [if_neg hij,mul_zero] at hh ⊢
     exact_mod_cast hh
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private def flipTest {n : ℕ} (a : Matrix (Fin n) (Fin n) Bool) : Bool :=
   (List.finRange n).any fun i => (List.finRange n).all fun j =>
     decide (i=j) || (List.finRange n).any fun k => (List.finRange n).all fun c =>
@@ -254,8 +245,6 @@ private def flipTest {n : ℕ} (a : Matrix (Fin n) (Fin n) Bool) : Bool :=
 private theorem flipTest_correct {n : ℕ} (a : Matrix (Fin n) (Fin n) Bool) :
     flipTest a = true ↔ rowFlip a := by
   simp [flipTest,rowFlip,or_iff_not_imp_left,ne_comm]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem example_asymmetric : ¬ symmetrizable exampleCore := by
   have hr : rowFlip exampleCore := (flipTest_correct _).mp (by decide)
   have hc : ¬rowFlip exampleCoreᵀ := fun h =>
@@ -272,8 +261,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_266203.main := by
   rw [formula (by decide) exampleCore exampleGram x hx]
   have hs : (border 1 (signCore exampleCore)).det^2 = 16^16 :=
     (det_bound exampleCore).2.mpr exampleGram
-  have ha : |(border 1 (signCore exampleCore)).det| = 4294967296 := by
-    nlinarith [sq_abs (border 1 (signCore exampleCore)).det,abs_nonneg (border 1 (signCore exampleCore)).det]
+  have ha : |(border 1 (signCore exampleCore)).det| = 4294967296 := by grind
   rw [ha]
   norm_num
   ring

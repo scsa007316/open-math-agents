@@ -20,7 +20,7 @@ theorem pr1 : Nat.Prime 11321 := by norm_num
 theorem pr2 : Nat.Prime 12583 := by norm_num
 theorem pr3 : Nat.Prime 13093 := by norm_num
 
-theorem sum_mul_prime {a p : ℕ} (hp : p.Prime) (h : a.Coprime p) :
+theorem sum_mul_prime {a p : ℕ} (hp : p.Prime) (h : a.Coprime p := by norm_num) :
     ∑ d ∈ (a * p).divisors, d = (∑ d ∈ a.divisors, d) * (p + 1) := by
   rw [Nat.Coprime.sum_divisors_mul h, hp.divisors, Finset.sum_pair hp.one_lt.ne]
   ring
@@ -36,32 +36,32 @@ def w : ℕ := 2 ^ 11 * 11321 * 12583 * 13093
 
 theorem sw : ∑ d ∈ w.divisors, d = 4095 * 11322 * 12584 * 13094 := by
   unfold w
-  rw [sum_mul_prime pr3 (by norm_num), sum_mul_prime pr2 (by norm_num),
-    sum_mul_prime pr1 (by norm_num), s211]
+  rw [sum_mul_prime pr3, sum_mul_prime pr2,
+    sum_mul_prime pr1, s211]
 
 theorem w_abundant : w.Abundant := by
   rw [Nat.abundant_iff_sum_divisors, sw]; unfold w; norm_num
 
-theorem not_ab (N : ℕ) (s : ℕ) (hs : ∑ d ∈ N.divisors, d = s) (h : s ≤ 2 * N) :
+theorem not_ab (N : ℕ) (s : ℕ) (hs : ∑ d ∈ N.divisors, d = s) (h : s ≤ 2 * N := by norm_num) :
     ¬ N.Abundant := by
   rw [Nat.abundant_iff_sum_divisors, hs]; omega
 
 theorem na2 : ¬ (2 ^ 10 * 11321 * 12583 * 13093).Abundant := by
-  apply not_ab _ (2047 * 11322 * 12584 * 13094) _ (by norm_num)
-  rw [sum_mul_prime pr3 (by norm_num), sum_mul_prime pr2 (by norm_num),
-    sum_mul_prime pr1 (by norm_num), s210]
+  apply not_ab _ (2047 * 11322 * 12584 * 13094) _
+  rw [sum_mul_prime pr3, sum_mul_prime pr2,
+    sum_mul_prime pr1, s210]
 
 theorem na3 : ¬ (2 ^ 11 * 12583 * 13093).Abundant := by
-  apply not_ab _ (4095 * 12584 * 13094) _ (by norm_num)
-  rw [sum_mul_prime pr3 (by norm_num), sum_mul_prime pr2 (by norm_num), s211]
+  apply not_ab _ (4095 * 12584 * 13094) _
+  rw [sum_mul_prime pr3, sum_mul_prime pr2, s211]
 
 theorem na4 : ¬ (2 ^ 11 * 11321 * 13093).Abundant := by
-  apply not_ab _ (4095 * 11322 * 13094) _ (by norm_num)
-  rw [sum_mul_prime pr3 (by norm_num), sum_mul_prime pr1 (by norm_num), s211]
+  apply not_ab _ (4095 * 11322 * 13094) _
+  rw [sum_mul_prime pr3, sum_mul_prime pr1, s211]
 
 theorem na5 : ¬ (2 ^ 11 * 11321 * 12583).Abundant := by
-  apply not_ab _ (4095 * 11322 * 12584) _ (by norm_num)
-  rw [sum_mul_prime pr2 (by norm_num), sum_mul_prime pr1 (by norm_num), s211]
+  apply not_ab _ (4095 * 11322 * 12584) _
+  rw [sum_mul_prime pr2, sum_mul_prime pr1, s211]
 
 theorem divisors_w : w.divisors =
     (2 ^ 11).divisors * ({1, 11321} : Finset ℕ) * {1, 12583} * {1, 13093} := by
@@ -94,14 +94,10 @@ theorem w_not_pseudo : ¬ w.Pseudoperfect := by
   have hst : ∑ i ∈ t, i + ∑ i ∈ s, i = ∑ i ∈ w.properDivisors, i :=
     Finset.sum_sdiff hs
   have hwv : w = 3819777860196352 := by unfold w; norm_num
-  have hT : ∑ i ∈ t, i = 43936 := by
-    rw [hprop, hsum] at hst
-    rw [hwv] at hst
-    omega
+  have hT : ∑ i ∈ t, i = 43936 := by grind
   have hsub : ∀ e ∈ t, e ∈ P2 ∨ e ∈ B := by
     intro e he
-    have he' : e ∈ w.properDivisors := (Finset.mem_sdiff.1 he).1
-    apply small_divisors e (Nat.mem_divisors.2 ⟨(Nat.mem_properDivisors.1 he').1, by
+    apply small_divisors e (Nat.mem_divisors.2 ⟨(Nat.mem_properDivisors.1 (Finset.mem_sdiff.1 he).1).1, by
       unfold w; norm_num⟩)
     rw [← hT]
     exact Finset.single_le_sum (f := fun i => i) (fun _ _ => Nat.zero_le _) he

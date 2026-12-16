@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a187157
 
 /-!
 Count the placements of each simple three-move bishop path by independent horizontal
-and vertical intervals. The one-dimensional path bijection builds on @Salofe's proof
 for the asymmetric piece in open-math-agents PR #18044.
 -/
 
@@ -44,8 +43,7 @@ theorem fiber_card (n : ℕ) (w : Bool × Bool × Bool) :
     (univ.filter (fun q : Fin 4 → Fin n => Step q ∧ word q = w)).card = (win n w).card := by
   refine Finset.card_bij (fun q _ => q 0) ?_ ?_ ?_
   · intro q hq
-    simp only [mem_filter, mem_univ, true_and] at hq
-    simp only [win, mem_filter, mem_univ, true_and]
+    simp only [win, mem_filter, mem_univ, true_and] at hq ⊢
     intro k
     have e := pos_eq q hq.1 k
     rw [hq.2] at e
@@ -56,19 +54,14 @@ theorem fiber_card (n : ℕ) (w : Bool × Bool × Bool) :
     funext k
     have e := pos_eq q hq.1 k
     have e' := pos_eq q' hq'.1 k
-    rw [hq.2] at e
+    rw [hq.2, h0] at e
     rw [hq'.2] at e'
-    rw [h0] at e
     apply Fin.ext
     omega
   · intro s hs
     simp only [win, mem_filter, mem_univ, true_and] at hs
     let q : Fin 4 → Fin n := fun k => ⟨((s : ℤ) + off w k).toNat, by have := hs k; omega⟩
-    have hq : ∀ k, ((q k : ℕ) : ℤ) = (s : ℤ) + off w k := by
-      intro k
-      have := hs k
-      simp only [q]
-      omega
+    have hq : ∀ k, ((q k : ℕ) : ℤ) = (s : ℤ) + off w k := by grind
     refine ⟨q, ?_, ?_⟩
     · simp only [mem_filter, mem_univ, true_and]
       have e1 := hq 1
@@ -95,9 +88,7 @@ theorem card_window (n lo hi : ℕ) (P : Fin n → Prop) [DecidablePred P]
     ext t
     simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_Ico]
     constructor
-    · rintro ⟨s, hs, rfl⟩
-      rw [hP] at hs
-      omega
+    · grind
     · intro ht
       exact ⟨⟨t, by omega⟩, (hP _).2 (by simp only; omega), rfl⟩
   rw [this, Nat.card_Ico]
@@ -105,9 +96,8 @@ theorem card_window (n lo hi : ℕ) (P : Fin n → Prop) [DecidablePred P]
 
 theorem win_card (n : ℕ) (w : Bool × Bool × Bool) (lo hi : ℕ)
     (h : ∀ s : Fin n, (∀ k, 0 ≤ (s : ℤ) + off w k ∧ (s : ℤ) + off w k < n) ↔
-      lo ≤ s.val ∧ s.val + hi < n) : (win n w).card = n - (lo + hi) :=
+      lo ≤ s.val ∧ s.val + hi < n := by intro s; simp [Fin.forall_fin_succ, off, sd]; omega) : (win n w).card = n - (lo + hi) :=
   card_window n lo hi _ h
-
 
 private def span (w : Bool × Bool × Bool) : ℕ :=
   if w.1 = w.2.1 ∧ w.2.1 = w.2.2 then 3 else
@@ -117,14 +107,14 @@ private theorem placements (n : ℕ) (w : Bool × Bool × Bool) :
     (win n w).card = n - span w := by
   obtain ⟨i,j,k⟩ := w
   cases i <;> cases j <;> cases k
-  · exact win_card n _ 3 0 (by intro s; simp [Fin.forall_fin_succ, off, sd]; omega)
-  · exact win_card n _ 2 0 (by intro s; simp [Fin.forall_fin_succ, off, sd]; omega)
+  · exact win_card n _ 3 0
+  · exact win_card n _ 2 0
   · exact win_card n _ 1 0 (by intro s; simp [Fin.forall_fin_succ, off, sd])
-  · exact win_card n _ 1 1 (by intro s; simp [Fin.forall_fin_succ, off, sd]; omega)
-  · exact win_card n _ 1 1 (by intro s; simp [Fin.forall_fin_succ, off, sd]; omega)
-  · exact win_card n _ 0 1 (by intro s; simp [Fin.forall_fin_succ, off, sd]; omega)
-  · exact win_card n _ 0 2 (by intro s; simp [Fin.forall_fin_succ, off, sd]; omega)
-  · exact win_card n _ 0 3 (by intro s; simp [Fin.forall_fin_succ, off, sd]; omega)
+  · exact win_card n _ 1 1
+  · exact win_card n _ 1 1
+  · exact win_card n _ 0 1
+  · exact win_card n _ 0 2
+  · exact win_card n _ 0 3
 
 private def good (u v : Bool × Bool × Bool) : Prop :=
   (u.1 = u.2.1 ∨ v.1 = v.2.1) ∧ (u.2.1 = u.2.2 ∨ v.2.1 = v.2.2)
@@ -185,7 +175,6 @@ private theorem is_tour {n : ℕ} (p : Fin 4 → Fin n × Fin n) :
     exact ⟨hx,hy,(shape_injective _ _).1 (fun {i j} h => inj ((eq_iff hx hy i j).2 h))⟩
   · rintro ⟨hx,hy,goodShape⟩
     exact ⟨fun {i j} h => (shape_injective _ _).2 goodShape ((eq_iff hx hy i j).1 h),hx,hy⟩
-
 
 private theorem a_count (n : ℕ) :
     a n = ∑ u : Bool × Bool × Bool, ∑ v : Bool × Bool × Bool,

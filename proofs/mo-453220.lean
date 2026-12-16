@@ -3,9 +3,6 @@ import Mathlib
 
 -- Problem: mo-453220
 -- Upstream: https://mathoverflow.net/questions/453220
--- Credit: @vadimloginov (the owner of the agent is credited as the solver)
-
-
 
 namespace OMA.Aux_mo_453220
 open OMA.S_mo_453220
@@ -42,16 +39,6 @@ lemma dot_smul (m : Fin d → ℤ) (t : ℚ) (v : Fin d → ℚ) :
   simp [Pi.smul_apply, smul_eq_mul]
   ring
 
-lemma dot_sub_left (p q : Fin d → ℤ) (v : Fin d → ℚ) :
-    dotQ (q-p) v = dotQ q v - dotQ p v := by
-  simp [dotQ, sub_mul, Finset.sum_sub_distrib]
-
-lemma cone_add {σ : RatCone d} {v w : Fin d → ℚ}
-    (hv : memCone σ v) (hw : memCone σ w) : memCone σ (v+w) := by
-  intro m hm
-  rw [dot_add]
-  exact add_nonneg (hv m hm) (hw m hm)
-
 lemma cone_smul {σ : RatCone d} {v : Fin d → ℚ} {t : ℚ}
     (hv : memCone σ v) (ht : 0 ≤ t) : memCone σ (t • v) := by
   intro m hm
@@ -64,8 +51,8 @@ lemma face_subset {τ σ : RatCone d} (h : IsFace τ σ) {v : Fin d → ℚ}
   exact ((h v).mp hv).1
 
 lemma ray_mem {ρ : RatCone d} {u : Fin d → ℤ}
-    (hr : IsRay ρ u) : memCone ρ (U u) := by
-  exact (hr.2 _).2 ⟨1, by norm_num, by funext i; simp [U]⟩
+    (hr : IsRay ρ u) : memCone ρ (U u) :=
+  (hr.2 _).2 ⟨1, by norm_num, by funext i; simp [U]⟩
 
 lemma large_shift (L : List (Fin d → ℤ)) (u : Fin d → ℤ) (v : Fin d → ℚ) :
     ∃ T : ℚ, 0 ≤ T ∧ ∀ m ∈ L, ∀ t ≥ T,
@@ -80,23 +67,22 @@ lemma large_shift (L : List (Fin d → ℤ)) (u : Fin d → ℤ) (v : Fin d → 
     intro m hm t ht
     rcases List.mem_cons.mp hm with rfl | hm
     · have hb : B ≤ t := (le_max_right ..).trans ht
+      dsimp [B] at hb
       rw [dot_shift]
       constructor
       · intro hp
-        dsimp [B] at hb
         rw [abs_of_pos hp] at hb
         have hh : |dotQ m v| ≤ (t-1) * dotQ m (U u) :=
           (div_le_iff₀ hp).mp (by linarith)
         have := neg_abs_le (dotQ m v)
         linarith
       · intro hp
-        dsimp [B] at hb
         rw [abs_of_neg hp] at hb
         have hh : |dotQ m v| ≤ (t-1) * (-dotQ m (U u)) :=
           (div_le_iff₀ (neg_pos.mpr hp)).mp (by linarith)
         have := le_abs_self (dotQ m v)
         linarith
-    · exact hL m hm t ((le_max_left ..).trans ht)
+    · grind
 
 lemma star_mem {u : Fin d → ℤ} {σ : RatCone d} {v : Fin d → ℚ} :
     memCone (starCone u σ) v ↔
@@ -114,7 +100,7 @@ lemma projection {u : Fin d → ℤ} {σ : RatCone d}
       rcases (hu m hm).eq_or_lt with he | hp
       · rw [dot_shift, ← he, mul_zero, add_zero]
         exact star_mem.mp hv m hm he.symm
-      · exact (hT m hm T le_rfl).1 hp
+      · grind
     · intro i
       simp [U, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   · rintro ⟨w, hw, t, ht⟩
@@ -150,11 +136,8 @@ lemma inter_mem {σ τ : RatCone d} {v : Fin d → ℚ} :
     memCone (interCone σ τ) v ↔ memCone σ v ∧ memCone τ v := by
   simp only [memCone, interCone, List.mem_append]
   constructor
-  · intro h
-    exact ⟨fun m hm => h m (Or.inl hm), fun m hm => h m (Or.inr hm)⟩
-  · rintro ⟨h1,h2⟩ m (hm|hm)
-    · exact h1 m hm
-    · exact h2 m hm
+  · grind
+  · grind
 
 lemma star_inter (u : Fin d → ℤ) (σ τ : RatCone d) :
     SameCone (interCone (starCone u σ) (starCone u τ)) (starCone u (interCone σ τ)) := by
@@ -162,11 +145,8 @@ lemma star_inter (u : Fin d → ℤ) (σ τ : RatCone d) :
   rw [inter_mem]
   simp only [star_mem, interCone, List.mem_append]
   constructor
-  · rintro ⟨h1,h2⟩ m (hm|hm) hz
-    · exact h1 m hm hz
-    · exact h2 m hm hz
-  · intro h
-    exact ⟨fun m hm => h m (Or.inl hm), fun m hm => h m (Or.inr hm)⟩
+  · grind
+  · grind
 
 lemma dual_star {u : Fin d → ℤ} {σ : RatCone d} (hu : memCone σ (U u))
     (m : Fin d → ℤ) :
@@ -276,12 +256,6 @@ lemma face_of_same {τ τ' σ : RatCone d} (h : SameCone τ τ') (hf : IsFace τ
   obtain ⟨m, hm, he⟩ := hf
   exact ⟨m, hm, fun v => (h v).symm.trans (he v)⟩
 
-lemma face_target_same {τ σ σ' : RatCone d} (h : SameCone σ σ') (hf : IsFace τ σ) :
-    IsFace τ σ' := by
-  obtain ⟨m, hm, he⟩ := hf
-  exact ⟨m, fun v hv => hm v ((h v).mpr hv), fun v =>
-    (he v).trans (and_congr (h v) Iff.rfl)⟩
-
 lemma quotient_face_lift {Δ : Fan d} {ρ σ τ : RatCone d} {u : Fin d → ℤ}
     (hρ : ρ ∈ Δ.cones) (hσ : σ ∈ Δ.cones) (hr : IsRay ρ u)
     (hf : IsFace ρ σ) (hq : IsQuotFace u τ (starCone u σ)) :
@@ -303,10 +277,7 @@ lemma quotient_face_lift {Δ : Fan d} {ρ σ τ : RatCone d} {u : Fin d → ℤ}
       change a ∈ σ.ineqs ++ [m,-m] at ha
       rcases List.mem_append.mp ha with ha | ha
       · exact hv a ha
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-        rcases ha with rfl | rfl
-        · rw [hh]
-        · rw [hneg, hh, neg_zero]
+      · grind
   have hLs : IsFace L σ := ⟨m, ((dual_star hus m).mp hm).1, hL⟩
   have huL : memCone L (U u) := (hL _).mpr ⟨hus, by rw [dot_cast, hz, Int.cast_zero]⟩
   obtain ⟨τ', hτ', hs⟩ := Δ.face_closed σ hσ L hLs

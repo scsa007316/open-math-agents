@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a283864
 import Mathlib
+set_option maxHeartbeats 2000000 in
+section
 
 namespace OMA.Helpers_a283864
 open OMA.S_oeis_a283864
@@ -49,7 +51,6 @@ theorem nb_succ (t : ℕ) (u y : ℤ) : nb (t + 1) u y = Nat.testBit 734 ((nb t 
 theorem nb_neg (t : ℕ) (u y : ℤ) (h : u < 0) : nb t u y = false := by
   unfold nb; apply cone; cases abs_cases (u - t) <;> cases abs_cases y <;> omega
 
-
 def R (c r l u d : Bool) : Bool := Nat.testBit 734 (c.toNat + 2 * (r.toNat + l.toNat + u.toNat + d.toNat))
 
 def newRow (rc ra rb : ℕ) : ℕ :=
@@ -91,16 +92,8 @@ def Wst : ℕ → List ℕ
 
 def SV (t : ℕ) (u y : ℤ) : Bool := ((Wst t).getD (y + 22).toNat 0).testBit u.toNat
 
-theorem getD_mapRange {α : Type} (n i : ℕ) (f : ℕ → α) (d : α) (h : i < n) :
-    ((List.range n).map f).getD i d = f i := by
-  rw [List.getD_eq_getElem _ _ (by simpa using h)]; simp
-
-theorem getD_mapRange_out {α : Type} (n i : ℕ) (f : ℕ → α) (d : α) (h : n ≤ i) :
-    ((List.range n).map f).getD i d = d := by
-  rw [List.getD_eq_default _ _ (by simpa using h)]
-
-theorem Wst_len (t : ℕ) : (Wst t).length = 45 := by
-  cases t <;> simp [Wst, step]
+theorem getD_mapRange {α : Type} (n i : ℕ) (f : ℕ → α) (d : α) (h : i < n := by omega) :
+    ((List.range n).map f).getD i d = f i := by grind
 
 theorem correct : ∀ t : ℕ, ∀ u y : ℤ, 0 ≤ u → |y| ≤ 22 - u → nb t u y = SV t u y := by
   intro t
@@ -110,14 +103,14 @@ theorem correct : ∀ t : ℕ, ∀ u y : ℤ, 0 ≤ u → |y| ≤ 22 - u → nb 
     have hy' : -22 ≤ y ∧ y ≤ 22 := by cases abs_cases y <;> constructor <;> omega
     unfold SV
     rw [show Wst 0 = (List.range 45).map fun yi => if yi = 22 then 1 else 0 from rfl,
-      getD_mapRange _ _ _ _ (by omega)]
+      getD_mapRange _ _ _ _]
     show decide (u - ((0 : ℕ) : ℤ) = 0 ∧ y = 0) = _
     by_cases h : y = 0
     · subst h
       rw [if_pos (by omega), show (1 : ℕ) = 2 ^ 0 from rfl, Nat.testBit_two_pow]
       simp only [Nat.cast_zero, sub_zero, and_true, decide_eq_decide]
       omega
-    · rw [if_neg (by omega)]; simp [h]
+    · grind
   | succ t ih =>
     intro u y hu hy
     have hy' : -22 ≤ y ∧ y ≤ 22 := by cases abs_cases y <;> constructor <;> omega
@@ -127,12 +120,12 @@ theorem correct : ∀ t : ℕ, ∀ u y : ℤ, 0 ≤ u → |y| ≤ 22 - u → nb 
       intro u' y' h
       rcases h with h | ⟨h1, h2⟩
       · rw [nb_neg t u' y' h]; simp; omega
-      · rw [ih u' y' h1 h2]; simp [h1]
+      · grind
     rw [nb_succ]
     unfold SV
     rw [show Wst (t + 1) = step (Wst t) from rfl]
     unfold step
-    rw [getD_mapRange _ _ _ _ (by omega), newRow_bit _ _ _ _ (by omega)]
+    rw [getD_mapRange _ _ _ _, newRow_bit _ _ _ _ (by omega)]
     unfold R
     rw [key (u - 1) y (by cases abs_cases y <;> omega), key u y (Or.inr ⟨hu, hy⟩),
       key (u - 2) y (by cases abs_cases y <;> omega),
@@ -149,15 +142,11 @@ theorem correct : ∀ t : ℕ, ∀ u y : ℤ, 0 ≤ u → |y| ≤ 22 - u → nb 
       have hu1 : decide (0 ≤ u - 1) = true := by simp; omega
       rw [h1, hu1, show decide (0 ≤ u) = true by simp; omega]
       have e2 : (if (y + 22).toNat = 0 then 0 else (Wst t).getD ((y + 22).toNat - 1) 0) =
-          (Wst t).getD (y - 1 + 22).toNat 0 := by
-        by_cases hy0 : (y + 22).toNat = 0
-        · exfalso; cases abs_cases y <;> omega
-        · rw [if_neg hy0]; congr 1; omega
+          (Wst t).getD (y - 1 + 22).toNat 0 := by grind
       rw [e2]
       by_cases h2 : u = 1
       · subst h2; simp
-      · rw [show decide (2 ≤ u.toNat) = true by simp; omega, show decide (0 ≤ u - 2) = true by simp; omega]
-        simp
+      · grind
 
 def mk (yi : ℕ) : ℕ := 2 ^ (23 - (if yi ≤ 22 then 22 - yi else yi - 22)) - 1
 
@@ -211,14 +200,14 @@ def winOK : Bool := (List.range 25).all fun i =>
 
 theorem winOK_t : winOK = true := by decide +kernel
 
-theorem bitkey (x : ℕ) (hx : (x >>> 10) &&& 4095 = 4095) (v : ℕ) (h1 : 10 ≤ v) (h2 : v ≤ 21) :
+theorem bitkey (x : ℕ) (hx : (x >>> 10) &&& 4095 = 4095) (v : ℕ) (h1 : 10 ≤ v := by omega) (h2 : v ≤ 21 := by omega) :
     x.testBit v = true := by
   have := congrArg (fun z => z.testBit (v - 10)) hx
   simp only [Nat.testBit_and, Nat.testBit_shiftRight] at this
   rw [show 10 + (v - 10) = v by omega] at this
   have h4 : (4095 : ℕ).testBit (v - 10) = true := by
     rw [show (4095 : ℕ) = 2 ^ 12 - 1 from rfl, Nat.testBit_two_pow_sub_one]; apply decide_eq_true; omega
-  rw [h4, Bool.and_true] at this; exact this
+  rwa [h4, Bool.and_true] at this
 
 theorem win (t : ℕ) (h1 : 21 ≤ t) (h2 : t ≤ 45) :
     (∀ u : ℤ, 10 ≤ u → u ≤ 21 → ∀ y : ℤ, |y| ≤ 1 → nb t u y = true) ∧
@@ -234,9 +223,9 @@ theorem win (t : ℕ) (h1 : 21 ≤ t) (h2 : t ≤ 45) :
     unfold SV
     have : y = -1 ∨ y = 0 ∨ y = 1 := by cases abs_cases y <;> omega
     rcases this with rfl | rfl | rfl
-    · rw [show ((-1 : ℤ) + 22).toNat = 21 from rfl]; exact bitkey _ a1 _ (by omega) (by omega)
-    · rw [show ((0 : ℤ) + 22).toNat = 22 from rfl]; exact bitkey _ a2 _ (by omega) (by omega)
-    · rw [show ((1 : ℤ) + 22).toNat = 23 from rfl]; exact bitkey _ a3 _ (by omega) (by omega)
+    · rw [show ((-1 : ℤ) + 22).toNat = 21 from rfl]; exact bitkey _ a1 _
+    · rw [show ((0 : ℤ) + 22).toNat = 22 from rfl]; exact bitkey _ a2 _
+    · rw [show ((1 : ℤ) + 22).toNat = 23 from rfl]; exact bitkey _ a3 _
   · intro k hk
     rw [correct t k 0 (by omega) (by simp; omega)]
     unfold SV
@@ -275,14 +264,13 @@ theorem band : ∀ t : ℕ, 21 ≤ t → ∀ u : ℤ, 10 ≤ u → u ≤ t → �
       have l : nb t (u - 2) y = true := ih (u - 2) (by omega) (by omega) y hy
       have r : nb t u y = true := by
         by_cases hut : u ≤ t
-        · exact ih u (by omega) hut y hy
+        · grind
         · have e : u = (t : ℤ) + 1 := by omega
           unfold nb
           rw [e, show (t : ℤ) + 1 - t = -((t : ℤ) - 1 - t) by ring, symm]
           exact ih ((t : ℤ) - 1) (by omega) (by omega) y hy
       rw [c, l, r]
-      have hy0 : y = -1 ∨ y = 0 ∨ y = 1 := by cases abs_cases y <;> omega
-      rcases hy0 with rfl | rfl | rfl
+      obtain rfl | rfl | rfl : y = -1 ∨ y = 0 ∨ y = 1 := by cases abs_cases y <;> omega
       · rw [show (-1 : ℤ) + 1 = 0 by norm_num, ih (u - 1) (by omega) (by omega) 0 (by norm_num)]
         cases nb t (u - 1) (-1 - 1) <;> decide
       · rw [ih (u - 1) (by omega) (by omega) (0 + 1) (by norm_num),
@@ -293,7 +281,7 @@ theorem band : ∀ t : ℕ, 21 ≤ t → ∀ u : ℤ, 10 ≤ u → u ≤ t → �
 
 def Tc (n : ℕ) : ℕ := if n % 2 = 1 then 1023 else if n % 4 = 2 then 957 else 955
 
-theorem aF (n : ℕ) (hn : 21 ≤ n) : a n = 2 ^ (n - 9) * ((Tc n : ℤ) + 1) - 1 := by
+theorem aF (n : ℕ) (hn : 21 ≤ n := by norm_num) : a n = 2 ^ (n - 9) * ((Tc n : ℤ) + 1) - 1 := by
   have hb := winAll n hn
   unfold a
   rw [show n + 1 = 10 + (n - 9) by omega, Finset.sum_range_add]
@@ -313,8 +301,7 @@ theorem aF (n : ℕ) (hn : 21 ≤ n) : a n = 2 ^ (n - 9) * ((Tc n : ℤ) + 1) - 
       band n hn _ (by push_cast; omega) (by push_cast; omega) 0 (by norm_num), if_pos rfl]
     congr 1; omega
   rw [Finset.sum_congr rfl s1, Finset.sum_congr rfl s2, ← Finset.mul_sum]
-  have hr := Finset.sum_range_reflect (fun j => (2 : ℤ) ^ j) (n - 9)
-  rw [hr]
+  rw [Finset.sum_range_reflect (fun j => (2 : ℤ) ^ j) (n - 9)]
   have hg := geom_sum_mul (2 : ℤ) (n - 9)
   norm_num at hg
   rw [hg]
@@ -337,7 +324,7 @@ theorem rec (n : ℕ) (hn : 26 ≤ n) : (a n : ℚ) = a (n - 1) + 16 * a (n - 4)
 
 def awN (n : ℕ) : ℕ := ∑ k ∈ Finset.range (n + 1), if ((Wst n).getD 22 0).testBit k then 2 ^ (n - k) else 0
 
-theorem a_aw (n : ℕ) (hn : n ≤ 22) : a n = ((awN n : ℕ) : ℤ) := by
+theorem a_aw (n : ℕ) (hn : n ≤ 22 := by norm_num) : a n = ((awN n : ℕ) : ℤ) := by
   unfold a awN
   push_cast
   refine Finset.sum_congr rfl fun k hk => ?_
@@ -346,35 +333,34 @@ theorem a_aw (n : ℕ) (hn : n ≤ 22) : a n = ((awN n : ℕ) : ℤ) := by
   unfold SV
   rw [show ((0 : ℤ) + 22).toNat = 22 from rfl, show ((k : ℤ)).toNat = k by omega]
 
-set_option maxHeartbeats 2000000 in
 open PowerSeries in
 theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (16 * X ^ 5 - 16 * X ^ 4 - X + 1 : PowerSeries ℚ) = -4096 * X ^ 25 + 4096 * X ^ 24 - 2048 * X ^ 23 + 2048 * X ^ 22 + 256 * X ^ 21 - 256 * X ^ 20 - 64 * X ^ 16 + 72 * X ^ 15 - 8 * X ^ 14 + 4 * X ^ 12 - 4 * X ^ 10 + 2 * X ^ 9 - 2 * X ^ 8 + 8 * X ^ 7 - 8 * X ^ 6 + 2 * X ^ 5 - 2 * X ^ 4 + 8 * X ^ 3 + 4 * X ^ 2 + 2 * X + 1 := by
-  have h0 : a 0 = 1 := by rw [a_aw 0 (by norm_num)]; decide +kernel
-  have h1 : a 1 = 3 := by rw [a_aw 1 (by norm_num)]; decide +kernel
-  have h2 : a 2 = 7 := by rw [a_aw 2 (by norm_num)]; decide +kernel
-  have h3 : a 3 = 15 := by rw [a_aw 3 (by norm_num)]; decide +kernel
-  have h4 : a 4 = 29 := by rw [a_aw 4 (by norm_num)]; decide +kernel
-  have h5 : a 5 = 63 := by rw [a_aw 5 (by norm_num)]; decide +kernel
-  have h6 : a 6 = 119 := by rw [a_aw 6 (by norm_num)]; decide +kernel
-  have h7 : a 7 = 255 := by rw [a_aw 7 (by norm_num)]; decide +kernel
-  have h8 : a 8 = 477 := by rw [a_aw 8 (by norm_num)]; decide +kernel
-  have h9 : a 9 = 1023 := by rw [a_aw 9 (by norm_num)]; decide +kernel
-  have h10 : a 10 = 1915 := by rw [a_aw 10 (by norm_num)]; decide +kernel
-  have h11 : a 11 = 4091 := by rw [a_aw 11 (by norm_num)]; decide +kernel
-  have h12 : a 12 = 7647 := by rw [a_aw 12 (by norm_num)]; decide +kernel
-  have h13 : a 13 = 16383 := by rw [a_aw 13 (by norm_num)]; decide +kernel
-  have h14 : a 14 = 30647 := by rw [a_aw 14 (by norm_num)]; decide +kernel
-  have h15 : a 15 = 65535 := by rw [a_aw 15 (by norm_num)]; decide +kernel
-  have h16 : a 16 = 122367 := by rw [a_aw 16 (by norm_num)]; decide +kernel
-  have h17 : a 17 = 262143 := by rw [a_aw 17 (by norm_num)]; decide +kernel
-  have h18 : a 18 = 490367 := by rw [a_aw 18 (by norm_num)]; decide +kernel
-  have h19 : a 19 = 1048575 := by rw [a_aw 19 (by norm_num)]; decide +kernel
-  have h20 : a 20 = 1957631 := by rw [a_aw 20 (by norm_num)]; decide +kernel
-  have h21 : a 21 = 4194303 := by rw [aF 21 (by norm_num)]; decide +kernel
-  have h22 : a 22 = 7847935 := by rw [aF 22 (by norm_num)]; decide +kernel
-  have h23 : a 23 = 16777215 := by rw [aF 23 (by norm_num)]; decide +kernel
-  have h24 : a 24 = 31326207 := by rw [aF 24 (by norm_num)]; decide +kernel
-  have h25 : a 25 = 67108863 := by rw [aF 25 (by norm_num)]; decide +kernel
+  have h0 : a 0 = 1 := by rw [a_aw 0]; decide +kernel
+  have h1 : a 1 = 3 := by rw [a_aw 1]; decide +kernel
+  have h2 : a 2 = 7 := by rw [a_aw 2]; decide +kernel
+  have h3 : a 3 = 15 := by rw [a_aw 3]; decide +kernel
+  have h4 : a 4 = 29 := by rw [a_aw 4]; decide +kernel
+  have h5 : a 5 = 63 := by rw [a_aw 5]; decide +kernel
+  have h6 : a 6 = 119 := by rw [a_aw 6]; decide +kernel
+  have h7 : a 7 = 255 := by rw [a_aw 7]; decide +kernel
+  have h8 : a 8 = 477 := by rw [a_aw 8]; decide +kernel
+  have h9 : a 9 = 1023 := by rw [a_aw 9]; decide +kernel
+  have h10 : a 10 = 1915 := by rw [a_aw 10]; decide +kernel
+  have h11 : a 11 = 4091 := by rw [a_aw 11]; decide +kernel
+  have h12 : a 12 = 7647 := by rw [a_aw 12]; decide +kernel
+  have h13 : a 13 = 16383 := by rw [a_aw 13]; decide +kernel
+  have h14 : a 14 = 30647 := by rw [a_aw 14]; decide +kernel
+  have h15 : a 15 = 65535 := by rw [a_aw 15]; decide +kernel
+  have h16 : a 16 = 122367 := by rw [a_aw 16]; decide +kernel
+  have h17 : a 17 = 262143 := by rw [a_aw 17]; decide +kernel
+  have h18 : a 18 = 490367 := by rw [a_aw 18]; decide +kernel
+  have h19 : a 19 = 1048575 := by rw [a_aw 19]; decide +kernel
+  have h20 : a 20 = 1957631 := by rw [a_aw 20]; decide +kernel
+  have h21 : a 21 = 4194303 := by rw [aF 21]; decide +kernel
+  have h22 : a 22 = 7847935 := by rw [aF 22]; decide +kernel
+  have h23 : a 23 = 16777215 := by rw [aF 23]; decide +kernel
+  have h24 : a 24 = 31326207 := by rw [aF 24]; decide +kernel
+  have h25 : a 25 = 67108863 := by rw [aF 25]; decide +kernel
   obtain ⟨f, hf⟩ : ∃ f : ℕ → ℚ, f = fun n => (a n : ℚ) := ⟨_, rfl⟩
   have g0 : f 0 = 1 := by simp only [hf, h0]; norm_num
   have g1 : f 1 = 3 := by simp only [hf, h1]; norm_num

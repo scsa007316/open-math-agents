@@ -50,8 +50,7 @@ theorem W_eq : ∀ t : ℕ, ∀ j : ℤ, j < 29 → state t (-(t : ℤ) + j) = c
       simp only [List.getElem_map, List.getElem_range]
       by_cases hz : j = 0
       · subst hz; simp
-      · have : j.toNat ≠ 0 := by omega
-        simp [hz, this]
+      · grind
   | succ t ih =>
     intro j hj
     by_cases h0 : j < 0
@@ -80,10 +79,8 @@ theorem run_of_list (v : Bool) (t L : ℕ) (hL : 1 ≤ L) (h : runList v (vec t)
   · intro k hk'
     rw [show -(t : ℤ) + j + k = -(t : ℤ) + ((j : ℤ) + k) by ring, W_eq t _ (by omega)]
     exact hk k hk'
-  · rw [show -(t : ℤ) + j - 1 = -(t : ℤ) + ((j : ℤ) - 1) by ring, W_eq t _ (by omega)]
-    exact h1
-  · rw [show -(t : ℤ) + j + L = -(t : ℤ) + ((j : ℤ) + L) by ring, W_eq t _ (by omega)]
-    exact h2
+  · rwa [show -(t : ℤ) + j - 1 = -(t : ℤ) + ((j : ℤ) - 1) by ring, W_eq t _ (by omega)]
+  · rwa [show -(t : ℤ) + j + L = -(t : ℤ) + ((j : ℤ) + L) by ring, W_eq t _ (by omega)]
 
 theorem list_of_run (v : Bool) (t L : ℕ) (ht : t ≤ 13) (h : IsRun v t L) : runList v (vec t) L := by
   obtain ⟨hL, i, hk, h1, h2⟩ := h
@@ -104,10 +101,8 @@ theorem list_of_run (v : Bool) (t L : ℕ) (ht : t ≤ 13) (h : IsRun v t L) : r
   · intro k hk'
     rw [← W_eq t _ (by omega), hj, show -(t : ℤ) + (i + t + k) = i + k by ring]
     exact hk k hk'
-  · rw [← W_eq t _ (by omega), hj, show -(t : ℤ) + (i + t - 1) = i - 1 by ring]
-    exact h1
-  · rw [← W_eq t _ (by omega), hj, show -(t : ℤ) + (i + t + L) = i + L by ring]
-    exact h2
+  · rwa [← W_eq t _ (by omega), hj, show -(t : ℤ) + (i + t - 1) = i - 1 by ring]
+  · rwa [← W_eq t _ (by omega), hj, show -(t : ℤ) + (i + t + L) = i + L by ring]
 
 theorem sInf_eq_of (S : Set ℕ) (c : ℕ) (hc : c ∈ S) (hlt : ∀ L < c, L ∉ S) : sInf S = c :=
   le_antisymm (Nat.sInf_le hc) (le_csInf ⟨c, hc⟩ fun L hL => not_lt.1 fun h => hlt L h hL)
@@ -124,8 +119,8 @@ theorem big : ∀ t, 14 ≤ t → runList true (vec t) 1 := by
     · rw [vec_red t (by omega)]
       exact ih (t - 4) (by omega) (by omega)
 
-theorem a_val (t c : ℕ) (ht : t ≤ 13) (hc1 : 1 ≤ c) (hc : runList true (vec t) c)
-    (hlt : ∀ L < c, 1 ≤ L → ¬ runList true (vec t) L) :
+theorem a_val (t c : ℕ) (hc : runList true (vec t) c)
+    (hlt : ∀ L < c, 1 ≤ L → ¬ runList true (vec t) L) (hc1 : 1 ≤ c := by norm_num) (ht : t ≤ 13 := by norm_num) :
     sInf {L : ℕ | IsRun true t L} = c := by
   refine sInf_eq_of _ c (run_of_list true t c hc1 hc) ?_
   intro L hL hS
@@ -139,13 +134,13 @@ theorem a_big (n : ℕ) (h : 15 ≤ n) : a n = 1 := by
 theorem vals : a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 1 ∧ a 4 = 2 ∧ a 5 = 1 ∧ a 6 = 2 ∧ a 7 = 1 ∧ a 8 = 2 ∧
     a 9 = 1 ∧ a 10 = 1 ∧ a 11 = 1 ∧ a 12 = 1 ∧ a 13 = 1 ∧ a 14 = 2 := by
   unfold a
-  refine ⟨a_val 0 1 (by norm_num) le_rfl ?_ ?_, a_val 1 3 (by norm_num) (by norm_num) ?_ ?_,
-    a_val 2 1 (by norm_num) le_rfl ?_ ?_, a_val 3 2 (by norm_num) (by norm_num) ?_ ?_,
-    a_val 4 1 (by norm_num) le_rfl ?_ ?_, a_val 5 2 (by norm_num) (by norm_num) ?_ ?_,
-    a_val 6 1 (by norm_num) le_rfl ?_ ?_, a_val 7 2 (by norm_num) (by norm_num) ?_ ?_,
-    a_val 8 1 (by norm_num) le_rfl ?_ ?_, a_val 9 1 (by norm_num) le_rfl ?_ ?_,
-    a_val 10 1 (by norm_num) le_rfl ?_ ?_, a_val 11 1 (by norm_num) le_rfl ?_ ?_,
-    a_val 12 1 (by norm_num) le_rfl ?_ ?_, a_val 13 2 (by norm_num) (by norm_num) ?_ ?_⟩ <;>
+  refine ⟨a_val 0 1 ?_ ?_ le_rfl, a_val 1 3 ?_ ?_,
+    a_val 2 1 ?_ ?_ le_rfl, a_val 3 2 ?_ ?_,
+    a_val 4 1 ?_ ?_ le_rfl, a_val 5 2 ?_ ?_,
+    a_val 6 1 ?_ ?_ le_rfl, a_val 7 2 ?_ ?_,
+    a_val 8 1 ?_ ?_ le_rfl, a_val 9 1 ?_ ?_ le_rfl,
+    a_val 10 1 ?_ ?_ le_rfl, a_val 11 1 ?_ ?_ le_rfl,
+    a_val 12 1 ?_ ?_ le_rfl, a_val 13 2 ?_ ?_⟩ <;>
     unfold runList <;> decide +kernel
 
 theorem gf : mk (fun m => (a (m + 1) : ℤ)) * (1 - X) =

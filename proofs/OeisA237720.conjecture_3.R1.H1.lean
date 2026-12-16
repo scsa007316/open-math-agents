@@ -1,4 +1,6 @@
 import OMAReductions.R_OeisA237720_conjecture_3_R1
+set_option maxRecDepth 100000 in
+section
 
 /-! Each case is settled by a bounded search evaluated in the kernel: witnesses are found by scanning and primality is decided by trial division, so no witness table is stored. The range is cut into chunks to bound kernel memory. -/
 
@@ -48,30 +50,24 @@ theorem OMA.hg {n} (h : g n) : ∃ p : ℕ, p.Prime ∧ p < n ∧ (Nat.sqrt (n +
   exact ⟨_, hp ⟨e.1.2, e.2⟩, e.1.1.1.2, Nat.eq_sqrt.2 ⟨e.1.1.1.1, e.1.1.2⟩ ▸ hp h.1⟩
 
 theorem OMA.hB {a b} (h : A (fun n => n < a || g n) b) (n) (u : a ≤ n) (v : n < b) : g n := by
-  have := hA h n v
-  simpa [Nat.not_lt.2 u] using this
+  simpa [Nat.not_lt.2 u] using hA h n v
 
-set_option maxRecDepth 100000 in
 theorem OMA.c0 : A (fun n => n < 3 || g n) 253 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem OMA.c1 : A (fun n => n < 253 || g n) 503 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem OMA.c2 : A (fun n => n < 503 || g n) 753 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem OMA.c3 : A (fun n => n < 753 || g n) 1003 = true := by decide +kernel
 
 open OMA in
 theorem OMA.solution : OMA.R_OeisA237720_conjecture_3_R1.H1 := by
   intro n a b
-  have H : g n := by
-    rcases lt_or_ge n 253 with u | u
-    · exact hB c0 n (by omega) (by omega)
-    rcases lt_or_ge n 503 with u | u
-    · exact hB c1 n (by omega) (by omega)
-    rcases lt_or_ge n 753 with u | u
-    · exact hB c2 n (by omega) (by omega)
-    exact hB c3 n (by omega) (by omega)
-  exact hg H
+  apply hg
+  rcases lt_or_ge n 253 with u | u
+  · exact hB c0 n (by omega) (by omega)
+  rcases lt_or_ge n 503 with u | u
+  · exact hB c1 n (by omega) (by omega)
+  rcases lt_or_ge n 753 with u | u
+  · exact hB c2 n (by omega) (by omega)
+  exact hB c3 n (by omega) (by omega)

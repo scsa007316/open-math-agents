@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_188626
 
--- Shorter proof by @gearashi. The two graphs are the upstream witness.
 open Matrix OMA.S_mo_188626
 
 private def adjacency (neighbors : Fin 10 → Finset (Fin 10)) : Matrix (Fin 10) (Fin 10) ℤ :=
@@ -27,7 +26,7 @@ private theorem walks (k : ℕ) :
       weighted.2, mulVec_sub, mulVec_smul, ih.1, ih.2, and_self]
 
 private theorem pairs {P : Fin 10 → Fin 10 → Prop}
-    (h : ∀ p ∈ (Finset.univ : Finset (Fin 10 × Fin 10)), P p.1 p.2) : ∀ i j, P i j :=
+    (h : ∀ p ∈ (Finset.univ : Finset (Fin 10 × Fin 10)), P p.1 p.2 := by decide +kernel) : ∀ i j, P i j :=
   fun i j => h (i,j) (Finset.mem_univ _)
 
 theorem OMA.solution : type_of% @OMA.S_mo_188626.main := by
@@ -50,7 +49,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_188626.main := by
         have hw : M ^ k *ᵥ v ∈ walkSpan M v := Submodule.subset_span ⟨k, rfl⟩
         rw [next, next, h _ hw, ih]
   · refine ⟨A, B, ?_, ?_, fun k => (walks k).1, ⟨1, 4, ?_⟩, ?_⟩
-    · exact ⟨pairs (by decide +kernel), by decide +kernel, pairs (by decide +kernel)⟩
-    · exact ⟨pairs (by decide +kernel), by decide +kernel, pairs (by decide +kernel)⟩
+    iterate 2 exact ⟨pairs, by decide +kernel, pairs⟩
     · decide +kernel
-    · exact pairs (by decide +kernel)
+    · exact pairs

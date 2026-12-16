@@ -1,11 +1,10 @@
 import OMAReductions.R_oeis_a387889_R1
 
--- Credit: @longvvy
 
 open OMA.S_oeis_a387889
 
-private theorem powersInWindow {n : ℕ} (hl : 1331 ≤ n) (hu : n ≤ 2197)
-    (hp : PerfectPower n) :
+private theorem powersInWindow {n : ℕ}
+    (hp : PerfectPower n) (hl : 1331 ≤ n := by omega) (hu : n ≤ 2197 := by omega) :
     n ∈ [1331, 1369, 1444, 1521, 1600, 1681, 1728, 1764, 1849, 1936,
       2025, 2048, 2116, 2187, 2197] := by
   obtain ⟨b, e, hb, he, rfl⟩ := hp
@@ -35,27 +34,24 @@ theorem OMA.solution : OMA.R_oeis_a387889_R1.H1 := by
   · refine ⟨by decide, by decide, by decide,
       ⟨11, 3, by decide, by decide, by decide⟩, pp1369, ?_⟩
     intro n h₁ h₂ hp
-    have h := powersInWindow (by omega) (by omega) hp
+    have h := powersInWindow hp
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h
     omega
   · refine ⟨by decide, by decide, by decide, pp2187,
       ⟨13, 3, by decide, by decide, by decide⟩, ?_⟩
     intro n h₁ h₂ hp
-    have h := powersInWindow (by omega) (by omega) hp
+    have h := powersInWindow hp
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h
     omega
   · intro n hlo hhi g hg
     obtain ⟨hnOdd, hentOdd, hgPos, hnPower, hentPower, hnone⟩ := hg
-    have hEnd : n + g ≤ 2187 := by
-      by_contra! hh
-      exact hnone 2187 hhi hh pp2187
-    have hs := powersInWindow (by omega) (by omega) hnPower
-    have ht := powersInWindow (by omega) (by omega) hentPower
+    have hEnd : n + g ≤ 2187 := by grind
+    have hs := powersInWindow hnPower
+    have ht := powersInWindow hentPower
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs ht
     have ho := Nat.odd_iff.mp hnOdd
     have he := Nat.odd_iff.mp hentOdd
-    have hStarts : n = 1369 ∨ n = 1521 ∨ n = 1681 ∨ n = 1849 ∨ n = 2025 := by omega
-    rcases hStarts with rfl | rfl | rfl | rfl | rfl
+    obtain rfl | rfl | rfl | rfl | rfl : n = 1369 ∨ n = 1521 ∨ n = 1681 ∨ n = 1849 ∨ n = 2025 := by omega
     · exact hnone 1444 (by decide) (by omega) ⟨38, 2, by decide, by decide, by decide⟩
     · exact hnone 1600 (by decide) (by omega) ⟨40, 2, by decide, by decide, by decide⟩
     · exact hnone 1728 (by decide) (by omega) ⟨12, 3, by decide, by decide, by decide⟩
