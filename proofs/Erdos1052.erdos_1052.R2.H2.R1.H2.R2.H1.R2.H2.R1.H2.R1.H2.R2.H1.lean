@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H2_R1_H2_R1_H2_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R2.H2.R1.H2.R2.H1.R2.H2.R1.H2.R1.H2.R2.H1: count prime factors with multiplicity: the odd primes of r+1 and one odd prime of each other non-power-of-two p+1 all divide q^e times the product of S
--- Credit: @jacobtop-tcg
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H2_R1_H2_R1_H2_R2.H1 := by
   intro S q e k hq hS hdiv r hr
@@ -87,8 +86,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H2_R1_H2_
         obtain ⟨hpS, hpr, _⟩ := hNmem p hp
         exact Finset.mem_erase.2 ⟨hpr, hpS⟩
     have hX : (∏ s ∈ A, s) * ∏ p ∈ N, g p ∣ ∏ p ∈ S, (1 + p) := by
-      have hsplit : (1 + r) * ∏ p ∈ S.erase r, (1 + p) = ∏ p ∈ S, (1 + p) := Finset.mul_prod_erase S (fun p => 1 + p) hr
-      rw [← hsplit]
+      rw [← Finset.mul_prod_erase S (fun p => 1 + p) hr]
       exact Nat.mul_dvd_mul hX1 hX2
     have hXY : (∏ s ∈ A, s) * ∏ p ∈ N, g p ∣ 2 ^ k * (q ^ e * ∏ p ∈ S, p) := by
       have h1 := dvd_trans hX hdiv
@@ -108,13 +106,10 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H2_R1_H2_
     have hN0 : ∏ p ∈ N, g p ≠ 0 := Finset.prod_ne_zero_iff.2 (fun p hp => (hg p hp).1.ne_zero)
     have hS0 : ∏ p ∈ S, p ≠ 0 := Finset.prod_ne_zero_iff.2 (fun p hp => (hS p hp).ne_zero)
     have hq0 : q ^ e ≠ 0 := pow_ne_zero e hq.ne_zero
-    have hΩA : ArithmeticFunction.cardFactors (∏ s ∈ A, s) = A.card := hΩprod A (fun s => s) (fun s hs => (hAmem s hs).1)
-    have hΩN : ArithmeticFunction.cardFactors (∏ p ∈ N, g p) = N.card := hΩprod N g (fun p hp => (hg p hp).1)
-    have hΩS : ArithmeticFunction.cardFactors (∏ p ∈ S, p) = S.card := hΩprod S (fun p => p) hS
     have hΩX : ArithmeticFunction.cardFactors ((∏ s ∈ A, s) * ∏ p ∈ N, g p) = A.card + N.card := by
-      rw [ArithmeticFunction.cardFactors_mul hA0 hN0, hΩA, hΩN]
+      rw [ArithmeticFunction.cardFactors_mul hA0 hN0, hΩprod A (fun s => s) (fun s hs => (hAmem s hs).1), hΩprod N g (fun p hp => (hg p hp).1)]
     have hΩZ : ArithmeticFunction.cardFactors (q ^ e * ∏ p ∈ S, p) = e + S.card := by
-      rw [ArithmeticFunction.cardFactors_mul hq0 hS0, ArithmeticFunction.cardFactors_apply_prime_pow hq, hΩS]
+      rw [ArithmeticFunction.cardFactors_mul hq0 hS0, ArithmeticFunction.cardFactors_apply_prime_pow hq, hΩprod S (fun p => p) hS]
     have hle := hΩdvd _ _ hXZ (Nat.mul_ne_zero hq0 hS0)
     rw [hΩX, hΩZ] at hle
     omega
