@@ -26,9 +26,8 @@ theorem k_d92852 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
   obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
   rw [show (2 : ℕ) ^ 92852 = ((2 ^ 200) ^ 256) ^ 1 * (2 ^ 200) ^ 208 * 2 ^ 52 by rw [← pow_mul, ← pow_mul, ← pow_mul, ← pow_add, ← pow_add]] at hd
-  have R : ∀ x : ℕ, x ∣ ((2 ^ 200) ^ 256) ^ 1 * (2 ^ 200) ^ 208 * 2 ^ 52 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
   have g10028017 : 10028017 ∈ P :=
-    S2 10028017 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 10028017 (by norm_num))
+    S2 10028017 (by norm_num) (by norm_num) (hnz (by norm_num)) ((by norm_num : 10028017 ∣ ((2 ^ 200) ^ 256) ^ 1 * (2 ^ 200) ^ 208 * 2 ^ 52 + 1).trans hd)
   have g13 : 13 ∈ P :=
     S1 13 (by norm_num) (by norm_num) (hnz (by norm_num)) 10028017 g10028017 (by norm_num)
   exact absurd (S3 7 (by norm_num) (by norm_num) (hnz (by norm_num)) 10028017 g10028017 13 g13 (by norm_num)
@@ -48,11 +47,8 @@ theorem OMA.solution :
     have : ¬ 2 ≤ n.factorization r := fun he' =>
       hr3 ((hiff r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr he'⟩)
     exact Nat.le_antisymm (Nat.le_of_lt_succ (Nat.not_le.mp this)) hpos
-  have h3n : 3 ∣ n := (dvd_pow_self 3 (by norm_num : 2 ≠ 0)).trans ((hiff 3).mpr rfl).2.2
-  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
-  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
-  obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
+  obtain ⟨hP, E⟩ := kernel_balance_one h (Nat.mem_primeFactors.mpr ⟨Nat.prime_three, (dvd_pow_self 3 (by norm_num : 2 ≠ 0)).trans ((hiff 3).mpr rfl).2.2, hn0⟩) (by norm_num) hsimple
   have hD : n.factorization 2 % (2 * 92852) = 92852 := by
-    rw [ha]
+    rw [Nat.factorization_def n Nat.prime_two]
     exact OMA.Helpers.cls_92852 hc9 hc6
   exact OMA.Helpers.k_d92852 hP E (two_pow_add_one_dvd_of_odd_mul (d := 92852) hD)

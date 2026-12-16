@@ -8,22 +8,17 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2304_10344.main := by
   · intro p hp q hq hpq
     have hp1 : 0 < 1 - p := by linarith [hp.2]
     have hq1 : 0 < 1 - q := by linarith [hq.2]
-    have hp0 : 0 < p := hp.1
     have hr : p / (1 - p) < q / (1 - q) := by
       rw [div_lt_div_iff₀ hp1 hq1]; nlinarith
-    have hrp : 0 < p / (1 - p) := div_pos hp0 hp1
-    have h1 : (p / (1 - p)) ^ (σ ^ 2 / (2 * α)) < (q / (1 - q)) ^ (σ ^ 2 / (2 * α)) :=
-      Real.rpow_lt_rpow hrp.le hr hγ
-    have h0 : 0 < (p / (1 - p)) ^ (σ ^ 2 / (2 * α)) := Real.rpow_pos_of_pos hrp _
+    have hrp : 0 < p / (1 - p) := div_pos hp.1 hp1
     have hbp := hb_pos p hp
     have hbq := hb_pos q hq
-    have hbm : b q ≤ b p := hb_mono hp hq hpq.le
     have h2 : (p / (1 - p)) ^ (σ ^ 2 / (2 * α)) / b p <
         (q / (1 - q)) ^ (σ ^ 2 / (2 * α)) / b q := by
       calc (p / (1 - p)) ^ (σ ^ 2 / (2 * α)) / b p
           ≤ (p / (1 - p)) ^ (σ ^ 2 / (2 * α)) / b q :=
-            div_le_div_of_nonneg_left h0.le hbq hbm
-        _ < (q / (1 - q)) ^ (σ ^ 2 / (2 * α)) / b q := div_lt_div_of_pos_right h1 hbq
+            div_le_div_of_nonneg_left (Real.rpow_pos_of_pos hrp _).le hbq (hb_mono hp hq hpq.le)
+        _ < (q / (1 - q)) ^ (σ ^ 2 / (2 * α)) / b q := div_lt_div_of_pos_right (Real.rpow_lt_rpow hrp.le hr hγ) hbq
     unfold transformedBoundary
     exact Real.log_lt_log (by positivity) h2
   · intro p hp

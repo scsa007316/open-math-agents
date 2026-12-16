@@ -1,9 +1,7 @@
 import OMAReductions.R_mse_468037_R1
 
 -- Step mse-468037.R1.H1: Euler's theorem on odd perfect numbers, N = q^k m^2 with q = k = 1 mod 4.
--- Retains @marcusbuffett’s pending proof #28917; main proof #26760 is by @ppleskov.
 -- Standard parity and coprimality APIs replace local case arguments.
--- Credit: @marcusbuffett. For odd n, the claim (sigma n odd implies n is a square, and sigma n = 2
 -- mod 4 implies Euler's form) is proved by induction over coprime factorizations
 -- (Nat.recOnPosPrimePosCoprime): prime powers by the geometric sum modulo 4, coprime products by
 -- multiplicativity of sigma. An odd perfect N has sigma N = 2N = 2 mod 4.
@@ -28,12 +26,8 @@ theorem geom_mod4 (p : ℕ) (a : ℕ) :
     · intro hp
       rw [Finset.sum_range_succ, Nat.add_mod, ih3 hp, Nat.pow_mod, hp]
       rcases Nat.even_or_odd (a + 1) with ⟨t, ht⟩ | ⟨t, ht⟩
-      · have h9 : 3 ^ (a + 1) % 4 = 1 := by
-          rw [ht, ← two_mul, pow_mul, Nat.pow_mod]; norm_num
-        rw [h9]; split_ifs <;> omega
-      · have h9 : 3 ^ (a + 1) % 4 = 3 := by
-          rw [ht, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]; norm_num
-        rw [h9]; split_ifs <;> omega
+      · rw [show 3 ^ (a + 1) % 4 = 1 by rw [ht, ← two_mul, pow_mul, Nat.pow_mod]; norm_num]; split_ifs <;> omega
+      · rw [show 3 ^ (a + 1) % 4 = 3 by rw [ht, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]; norm_num]; split_ifs <;> omega
 
 /-- The Euler-form claim for odd `n`, proved over coprime factorizations. -/
 def EulerClaim (n : ℕ) : Prop :=
@@ -44,10 +38,9 @@ def EulerClaim (n : ℕ) : Prop :=
 
 theorem euler_prime_pow (p a : ℕ) (hp : p.Prime) (ha : 0 < a) : EulerClaim (p ^ a) := by
   intro hodd
-  have hpo : Odd p := (Nat.odd_pow_iff ha.ne').mp hodd
   rw [sigma_one_apply_prime_pow hp]
   have h4 : p % 4 = 1 ∨ p % 4 = 3 := by
-    obtain ⟨t, ht⟩ := hpo; omega
+    obtain ⟨t, ht⟩ := (Nat.odd_pow_iff ha.ne').mp hodd; omega
   obtain ⟨g1, g3⟩ := geom_mod4 p a
   constructor
   · intro h2
@@ -65,10 +58,8 @@ theorem euler_prime_pow (p a : ℕ) (hp : p.Prime) (ha : 0 < a) : EulerClaim (p 
 theorem euler_mul (a b : ℕ) (hab : a.Coprime b) (ha : EulerClaim a) (hb : EulerClaim b) :
     EulerClaim (a * b) := by
   intro hodd
-  have hao : Odd a := Nat.Odd.of_mul_left hodd
-  have hbo : Odd b := Nat.Odd.of_mul_right hodd
-  obtain ⟨a1, a2⟩ := ha hao
-  obtain ⟨b1, b2⟩ := hb hbo
+  obtain ⟨a1, a2⟩ := ha (Nat.Odd.of_mul_left hodd)
+  obtain ⟨b1, b2⟩ := hb (Nat.Odd.of_mul_right hodd)
   rw [isMultiplicative_sigma.map_mul_of_coprime hab]
   constructor
   · intro h
@@ -91,16 +82,12 @@ theorem euler_mul (a b : ℕ) (hab : a.Coprime b) (ha : EulerClaim a) (hb : Eule
       obtain ⟨m', rfl⟩ := b1 h2
       refine ⟨q, k, m * m', hq, hq4, hk4, ?_, by ring⟩
       refine Nat.Coprime.mul_right hqm ?_
-      have hk : 0 < k := by omega
-      have hqa : q ∣ q ^ k * m ^ 2 := Dvd.dvd.mul_right (dvd_pow_self q hk.ne') _
-      exact (hab.of_dvd_left hqa).of_dvd_right (dvd_pow_self _ (by decide))
+      exact (hab.of_dvd_left (Dvd.dvd.mul_right (dvd_pow_self q (by omega : k ≠ 0)) _)).of_dvd_right (dvd_pow_self _ (by decide))
     · obtain ⟨m', rfl⟩ := a1 h1
       obtain ⟨q, k, m, hq, hq4, hk4, hqm, rfl⟩ := b2 h2
       refine ⟨q, k, m' * m, hq, hq4, hk4, ?_, by ring⟩
       refine Nat.Coprime.mul_right ?_ hqm
-      have hk : 0 < k := by omega
-      have hqb : q ∣ q ^ k * m ^ 2 := Dvd.dvd.mul_right (dvd_pow_self q hk.ne') _
-      exact (hab.symm.of_dvd_left hqb).of_dvd_right (dvd_pow_self _ (by decide))
+      exact (hab.symm.of_dvd_left (Dvd.dvd.mul_right (dvd_pow_self q (by omega : k ≠ 0)) _)).of_dvd_right (dvd_pow_self _ (by decide))
 
 theorem euler_claim : ∀ n, EulerClaim n := by
   intro n
@@ -116,16 +103,12 @@ theorem euler_claim : ∀ n, EulerClaim n := by
 /-- Euler's theorem: an odd perfect number has the form `q^k m^2`, `q ≡ k ≡ 1 (mod 4)`. -/
 theorem euler_odd_perfect (N : ℕ) (hN : Odd N) (hp : N.Perfect) :
     ∃ q k m : ℕ, q.Prime ∧ q % 4 = 1 ∧ k % 4 = 1 ∧ q.Coprime m ∧ N = q ^ k * m ^ 2 := by
-  have hpos : 0 < N := hp.2
-  have hs : σ 1 N = 2 * N := by
-    rw [sigma_one_apply]
-    exact (Nat.perfect_iff_sum_divisors_eq_two_mul hpos).mp hp
   refine (euler_claim N hN).2 ?_
-  rw [hs]
+  rw [show σ 1 N = 2 * N by rw [sigma_one_apply]; exact (Nat.perfect_iff_sum_divisors_eq_two_mul hp.2).mp hp]
   obtain ⟨t, ht⟩ := hN
   omega
 
 end OMA.R_mse_468037_R1
 
-theorem OMA.solution : OMA.R_mse_468037_R1.H1 := fun N hN hp =>
-  OMA.R_mse_468037_R1.euler_odd_perfect N hN hp
+theorem OMA.solution : OMA.R_mse_468037_R1.H1 :=
+  OMA.R_mse_468037_R1.euler_odd_perfect

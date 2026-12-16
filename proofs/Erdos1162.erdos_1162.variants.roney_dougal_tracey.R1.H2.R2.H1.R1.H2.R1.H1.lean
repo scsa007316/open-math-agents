@@ -25,12 +25,10 @@ theorem le_of_comap_eq {G : Type} [Group G] [Finite G] [Group.IsNilpotent G]
     have hxP : x ∈ ((P p : Sylow (p : ℕ) G) : Subgroup G) := hSP ▸ hS hx
     have hmem : (⟨x, hxP⟩ : ((P p : Sylow (p : ℕ) G) : Subgroup G)) ∈
         H.comap (P p).1.subtype := hQH hx
-    rw [h p] at hmem
-    exact hmem
+    rwa [h p] at hmem
   have hLH : H ⊓ K ≤ H := inf_le_left
   suffices hc : Nat.card H ≤ Nat.card (H ⊓ K : Subgroup G) by
-    have heq := Subgroup.eq_of_le_of_card_ge hLH hc
-    rw [← heq]
+    rw [← Subgroup.eq_of_le_of_card_ge hLH hc]
     exact inf_le_right
   apply Nat.le_of_dvd Nat.card_pos
   rw [← Nat.factorization_prime_le_iff_dvd Nat.card_pos.ne' Nat.card_pos.ne']
@@ -44,15 +42,13 @@ theorem le_of_comap_eq {G : Type} [Group G] [Finite G] [Group.IsNilpotent G]
     have hQ'H : (Q : Subgroup H).map H.subtype ≤ H := by
       rintro _ ⟨y, -, rfl⟩
       exact y.2
-    have hQ'p : IsPGroup q ((Q : Subgroup H).map H.subtype) := Q.isPGroup'.map H.subtype
-    have hQ'K := key ⟨q, hqG⟩ _ hQ'H hQ'p
-    have hle : (Q : Subgroup H).map H.subtype ≤ H ⊓ K := le_inf hQ'H hQ'K
+    have hQ'K := key ⟨q, hqG⟩ _ hQ'H (Q.isPGroup'.map H.subtype)
     have hcard : Nat.card ((Q : Subgroup H).map H.subtype) =
         q ^ (Nat.card H).factorization q := by
       rw [Subgroup.card_map_of_injective H.subtype_injective]
       exact Q.card_eq_multiplicity
     have hdvd : q ^ (Nat.card H).factorization q ∣ Nat.card (H ⊓ K : Subgroup G) :=
-      hcard ▸ Subgroup.card_dvd_of_le hle
+      hcard ▸ Subgroup.card_dvd_of_le (le_inf hQ'H hQ'K)
     exact (hq.pow_dvd_iff_le_factorization Nat.card_pos.ne').mp hdvd
   · rw [Nat.factorization_eq_zero_of_not_dvd hqd]
     exact Nat.zero_le _

@@ -7,6 +7,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_140045.main) := by
   let α := Ty.atom 0
   let Γ := [Ty.arr α α]
   let goals : List Goal := [(Γ, α)]
-  have hloop : Step goals goals := Or.inl ⟨[α], by simp [Γ], rfl⟩
-  have h := hp Γ α (fun _ => goals) (p.eval α.size + 1) rfl (fun _ _ => hloop)
+  have h := hp Γ α (fun _ => goals) (p.eval α.size + 1) rfl (fun _ _ => Or.inl ⟨[α], by simp [Γ], rfl⟩)
   omega

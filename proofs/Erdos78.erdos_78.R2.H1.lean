@@ -11,7 +11,5 @@ theorem OMA.solution : OMA.R_Erdos78_erdos_78_R2.H1 := by
   have hBc : (s \ A).card = k := by
     rw [Finset.card_sdiff_of_subset hAs]; omega
   obtain ⟨x, hx, y, hy, hn⟩ := h A (s \ A) hAc hBc Finset.disjoint_sdiff
-  have hyA : y ∉ A := (Finset.mem_sdiff.mp hy).2
-  have hne : x ≠ y := fun e => hyA (e ▸ hx)
   exact hn (hs.isClique (Finset.mem_coe.mpr (hAs hx))
-    (Finset.mem_coe.mpr (Finset.mem_sdiff.mp hy).1) hne)
+    (Finset.mem_coe.mpr (Finset.mem_sdiff.mp hy).1) fun e => (Finset.mem_sdiff.mp hy).2 (e ▸ hx))

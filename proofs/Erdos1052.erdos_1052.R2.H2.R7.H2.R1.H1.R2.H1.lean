@@ -18,8 +18,7 @@ private lemma not_sq_dvd_rhs {r M : ℕ} {S : Finset ℕ} (hr : r.Prime)
     ¬ r * r ∣ M * ∏ p ∈ S, p := by
   intro hd
   rw [← Finset.mul_prod_erase S (fun p => p) hrS, ← mul_assoc, mul_comm M r, mul_assoc] at hd
-  have hd' : r ∣ M * ∏ p ∈ S.erase r, p := Nat.dvd_of_mul_dvd_mul_left hr.pos hd
-  rcases hr.dvd_mul.mp hd' with hM | hP
+  rcases hr.dvd_mul.mp (Nat.dvd_of_mul_dvd_mul_left hr.pos hd) with hM | hP
   · exact hrM hM
   · obtain ⟨q, hq, hrq⟩ := (hr.prime.dvd_finsetProd_iff _).mp hP
     obtain ⟨hne, hqS⟩ := Finset.mem_erase.mp hq
@@ -81,19 +80,15 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R1_H1_R2.H1 := by
     rcases h5p.dvd_mul.mp hd with h2b | hP
     · exact absurd h2b h5_not_dvd
     · obtain ⟨q, hq, h5q⟩ := (h5p.prime.dvd_finsetProd_iff _).mp hP
-      have hq5 : 5 = q := (Nat.prime_dvd_prime_iff_eq h5p (hS q hq).1).mp h5q
-      exact hq5 ▸ hq
+      exact (Nat.prime_dvd_prime_iff_eq h5p (hS q hq).1).mp h5q ▸ hq
   have h3_mem : 3 ∈ S := by
-    have h6 : 1 + 5 ∣ ∏ p ∈ S, (1 + p) := Finset.dvd_prod_of_mem (fun p => 1 + p) h5_mem
-    have h3_prod : 3 ∣ ∏ p ∈ S, (1 + p) := (by norm_num : 3 ∣ 1 + 5).trans h6
     have hd : 3 ∣ (2 * b) * ∏ p ∈ S, p := by
       rw [← heq]
-      exact dvd_mul_of_dvd_right h3_prod _
+      exact dvd_mul_of_dvd_right ((by norm_num : 3 ∣ 1 + 5).trans (Finset.dvd_prod_of_mem (fun p => 1 + p) h5_mem)) _
     rcases h3p.dvd_mul.mp hd with h2b | hP
     · exact absurd h2b h3_not_dvd
     · obtain ⟨q, hq, h3q⟩ := (h3p.prime.dvd_finsetProd_iff _).mp hP
-      have hq3 : 3 = q := (Nat.prime_dvd_prime_iff_eq h3p (hS q hq).1).mp h3q
-      exact hq3 ▸ hq
+      exact (Nat.prime_dvd_prime_iff_eq h3p (hS q hq).1).mp h3q ▸ hq
   have h5_nosq := not_sq_dvd_rhs h5p (fun p hp => (hS p hp).1) h5_not_dvd h5_mem
   have h3_nosq := not_sq_dvd_rhs h3p (fun p hp => (hS p hp).1) h3_not_dvd h3_mem
   refine ⟨h5_mem, h3_mem, ?_⟩
@@ -107,11 +102,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R1_H1_R2.H1 := by
     intro h3p'
     apply h3_nosq
     rw [← heq]
-    have hp_er : p ∈ S.erase 5 := Finset.mem_erase.mpr ⟨hp5, hp⟩
     have hmul : (1 + 5) * (1 + p) ∣ ∏ q ∈ S, (1 + q) := by
       rw [← Finset.mul_prod_erase S (fun q => 1 + q) h5_mem]
-      exact mul_dvd_mul_left (1 + 5) (Finset.dvd_prod_of_mem (fun q => 1 + q) hp_er)
+      exact mul_dvd_mul_left (1 + 5) (Finset.dvd_prod_of_mem (fun q => 1 + q) (Finset.mem_erase.mpr ⟨hp5, hp⟩))
     exact dvd_mul_of_dvd_right ((mul_dvd_mul (by norm_num : 3 ∣ 1 + 5) h3p').trans hmul) u
-  have hc3 : Nat.Coprime (1 + p) 3 := (h3p.coprime_iff_not_dvd.mpr hnot3).symm
-  have hc5 : Nat.Coprime (1 + p) 5 := (h5p.coprime_iff_not_dvd.mpr hnot5).symm
-  simpa only [show (3 * 5 : ℕ) = 15 by norm_num] using hc3.mul_right hc5
+  simpa only [show (3 * 5 : ℕ) = 15 by norm_num] using (h3p.coprime_iff_not_dvd.mpr hnot3).symm.mul_right (h5p.coprime_iff_not_dvd.mpr hnot5).symm

@@ -1,4 +1,3 @@
--- Credit: @zhibuzhibu
 import OMAStatements.S_mo_343774
 
 namespace OMA.Work
@@ -39,12 +38,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_343774.main := by
   have hg : Differentiable ℂ g :=
     hf.comp (differentiable_id.prodMk (differentiable_const (0 : ℂ)))
   have ha : Function.Antiperiodic g 1 := fun z => h₁ z 0
-  have hp : Function.Periodic g 2 := by
-    simpa using ha.periodic_two_mul
-  have hq : Function.Periodic g Complex.I := fun z => hI z 0
-  have hb := OMA.Work.bounded_of_periods hg.continuous hp hq
-  have he : g 1 = g 0 := hg.apply_eq_apply_of_bounded hb 1 0
-  have hz : g 0 = 1 := h₀
   have hc := ha.eq
-  rw [he, hz] at hc
+  rw [hg.apply_eq_apply_of_bounded (OMA.Work.bounded_of_periods hg.continuous (by simpa using ha.periodic_two_mul) fun z => hI z 0) 1 0, show g 0 = 1 from h₀] at hc
   norm_num at hc

@@ -25,8 +25,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H1_R2.H1 
     have h2ne : (2 : ZMod q) ≠ 0 := by
       intro h
       have h' : ((2 : ℕ) : ZMod q) = 0 := by simpa using h
-      have hdiv : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp h'
-      have := Nat.le_of_dvd (by decide) hdiv
+      have := Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 q).mp h')
       omega
     have h2a_add : ((2 ^ a + 1 : ℕ) : ZMod q) = 0 :=
       (ZMod.natCast_eq_zero_iff (2 ^ a + 1) q).mpr hdvd
@@ -80,22 +79,15 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H1_R2.H1 
         have h1 : d' ∣ d := ⟨2 ^ k, by rw [hd_eq]; ring⟩
         have h2 : d' ∣ 2 * a := dvd_trans h1 hdvd2a
         rwa [ha_eq, show 2 * (2 ^ v * m) = 2 ^ (v + 1) * m by rw [pow_succ]; ring] at h2
-      have hcop : Nat.Coprime d' (2 ^ (v + 1)) :=
-        (Nat.prime_two.coprime_iff_not_dvd.mpr hd'_odd).symm.pow_right (v + 1)
-      have hd'_dvd_m : d' ∣ m := hcop.dvd_of_dvd_mul_left hd'_dvd
-      have hd_dvd_a : d ∣ a := by
+      exact hndvda (by
         rw [hd_eq, ha_eq]
-        exact mul_dvd_mul (Nat.pow_dvd_pow 2 hkv) hd'_dvd_m
-      exact hndvda hd_dvd_a
+        exact mul_dvd_mul (Nat.pow_dvd_pow 2 hkv) (((Nat.prime_two.coprime_iff_not_dvd.mpr hd'_odd).symm.pow_right (v + 1)).dvd_of_dvd_mul_left hd'_dvd))
     have h8_d : 8 ∣ d := by
       have h8_le : 2 ^ 3 ∣ 2 ^ (v + 1) := Nat.pow_dvd_pow 2 (by omega)
       have h8_d' : 2 ^ 3 ∣ d := dvd_trans h8_le hpow_dvd_d
       rwa [show (2 : ℕ) ^ 3 = 8 by rfl] at h8_d'
-    have hd_dvd_q1 : d ∣ q - 1 :=
-      orderOf_dvd_iff_pow_eq_one.mpr (ZMod.pow_card_sub_one_eq_one h2ne)
-    have h8_q1 : 8 ∣ q - 1 := dvd_trans h8_d hd_dvd_q1
     have hq8 : q % 8 = 1 := by
-      have := Nat.mod_eq_zero_of_dvd h8_q1
+      have := Nat.mod_eq_zero_of_dvd (dvd_trans h8_d (orderOf_dvd_iff_pow_eq_one.mpr (ZMod.pow_card_sub_one_eq_one h2ne)))
       omega
     exact ⟨hq8, h8_d, hnot5⟩
   · intro a ha
