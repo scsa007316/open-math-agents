@@ -41,10 +41,7 @@ theorem not_odd_mul_472 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime 
   have epow : (2 : ℕ) ^ 472 = 2 ^ 236 * 2 ^ 236 := by rw [← pow_add]
   rw [epow] at hd
   have qbig : 25342605037666235678081 ∣ 2 ^ 236 * 2 ^ 236 + 1 := ⟨481179036509768497015420550457208111785134994520324398393188410902867439380014463968159960257772718696016930349075972737, by norm_num⟩
-  have gbig : 25342605037666235678081 ∈ P := S2 25342605037666235678081 pr472_25342605037666235678081 (by norm_num) (hnz (by norm_num)) (qbig.trans hd)
-  have g673 : 673 ∈ P := S1 673 (by norm_num) (by norm_num) (hnz (by norm_num)) 25342605037666235678081 gbig (by norm_num)
-  have g337 : 337 ∈ P := S1 337 (by norm_num) (by norm_num) (hnz (by norm_num)) 673 g673 (by norm_num)
-  exact S6 13 (by norm_num) (by norm_num) (hnz (by norm_num)) 337 g337 (by norm_num)
+  exact S6 13 (by norm_num) (by norm_num) (hnz (by norm_num)) 337 (S1 337 (by norm_num) (by norm_num) (hnz (by norm_num)) 673 (S1 673 (by norm_num) (by norm_num) (hnz (by norm_num)) 25342605037666235678081 (S2 25342605037666235678081 pr472_25342605037666235678081 (by norm_num) (hnz (by norm_num)) (qbig.trans hd)) (by norm_num)) (by norm_num)) (by norm_num)
 
 -- Section 3. From a unitary perfect number to the balance equation (as in the main theorems of the parent files).
 theorem no_upn_472 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
@@ -58,13 +55,10 @@ theorem no_upn_472 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     have : ¬ 2 ≤ n.factorization r := fun he' =>
       hr3 ((hiff r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr he'⟩)
     omega
-  have h9 : 3 ^ 2 ∣ n := ((hiff 3).mpr rfl).2.2
-  have h3n : 3 ∣ n := (dvd_pow_self 3 (by norm_num)).trans h9
-  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
-  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, (dvd_pow_self 3 two_ne_zero).trans ((hiff 3).mpr rfl).2.2, hn0⟩
   obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
   have t1 := not_odd_mul_472 hP E
-  rw [ha] at t1
+  rw [Nat.factorization_def n Nat.prime_two] at t1
   exact t1 hc
 
 end S17E1052L472

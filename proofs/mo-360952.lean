@@ -14,9 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_360952.main := by
     let r : Dom n → X := fun w => g • p w
     have hr : IsPlot r := hp.dSmooth_comp' (hs g)
     have hrOn : PlotOn U r := fun w hw => ⟨r, hr, .rfl⟩
-    have hro : ∀ᶠ w in 𝓝 z, r w ∈ orbit (G := G) (p w) :=
-      Filter.Eventually.of_forall (fun w => ⟨g, rfl⟩)
-    obtain ⟨j, hj⟩ := hlocal r hrOn z hz hro
+    obtain ⟨j, hj⟩ := hlocal r hrOn z hz (Filter.Eventually.of_forall (fun w => ⟨g, rfl⟩))
     have hkj : k = j := (hchart z hz).1
       (hk.self_of_nhds.symm.trans (hg.symm.trans hj.self_of_nhds))
     subst j
@@ -30,9 +28,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_360952.main := by
       exact ⟨_, hp.dSmooth_comp' (hs g), .rfl⟩
     · intro q hq w hw he
       obtain ⟨r, hr, hqr⟩ := hq w hw
-      have hre : ∀ᶠ v in 𝓝 w, r v ∈ orbit (G := G) (p v) := by
+      obtain ⟨g, hg⟩ := hc n p r hp hr w (by
         filter_upwards [he, hqr] with v hv hv'
-        exact hv' ▸ hv
-      obtain ⟨g, hg⟩ := hc n p r hp hr w hre
+        exact hv' ▸ hv)
       have hg' : (fun v => g • p v) =ᶠ[𝓝 w] r := hg
       exact ⟨g, hqr.trans hg'.symm⟩

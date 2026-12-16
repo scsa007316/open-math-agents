@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a007374_R1_H2_R1_H2_R1
 
 -- Step oeis-a007374.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a007374.R1.H2.R1.H2.R1
--- Credit: @derek1403
 
 /-!
 The block switch `36 -> 13`. From `1806 ^ 2 ∣ x` we get `4 ∣ x` and `9 ∣ x`, so `x = 36 * m`.
@@ -19,10 +18,7 @@ theorem OMA.solution : OMA.R_oeis_a007374_R1_H2_R1_H2_R1.H1 := by
   have hm2 : ¬ 2 ∣ m := fun ⟨k, hk⟩ => h8 ⟨9 * k, by rw [hk]; ring⟩
   have hm3 : ¬ 3 ∣ m := fun ⟨k, hk⟩ => h27 ⟨4 * k, by rw [hk]; ring⟩
   have hm13 : ¬ 13 ∣ m := fun h => h13 (Dvd.dvd.mul_left h 36)
-  have c2 : Nat.Coprime 2 m := (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).2 hm2
-  have c3 : Nat.Coprime 3 m := (Nat.Prime.coprime_iff_not_dvd Nat.prime_three).2 hm3
-  have hcop' : Nat.Coprime (2 ^ 2 * 3 ^ 2) m := Nat.Coprime.mul_left (c2.pow_left 2) (c3.pow_left 2)
-  have hcop : Nat.Coprime 36 m := by simpa using hcop'
+  have hcop : Nat.Coprime 36 m := by simpa using Nat.Coprime.mul_left (((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).2 hm2).pow_left 2) (((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).2 hm3).pow_left 2)
   have hcop13 : Nat.Coprime 13 m :=
     (Nat.Prime.coprime_iff_not_dvd (by norm_num : Nat.Prime 13)).2 hm13
   have t36 : Nat.totient 36 = 12 := by

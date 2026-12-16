@@ -6,14 +6,11 @@ import Mathlib
 
 Every prime dividing `2 ^ a + 1 ∣ n / 2 ^ a ∣ n` is odd and lies in `n.primeFactors.erase 2`.
 
-Credit: @DPS0340
 -/
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R1_H3_R1.H2 := by
   intro n hn ha3 hseed
-  have hn0 : n ≠ 0 := hn.2.ne'
-  have h2pow : 2 ^ n.factorization 2 ∣ n := Nat.ordProj_dvd n 2
-  have hdvd_n : 2 ^ n.factorization 2 + 1 ∣ n := hseed.trans (Nat.div_dvd_of_dvd h2pow)
+  have hdvd_n : 2 ^ n.factorization 2 + 1 ∣ n := hseed.trans (Nat.div_dvd_of_dvd (Nat.ordProj_dvd n 2))
   have hodd : Odd (2 ^ n.factorization 2 + 1) :=
     (even_two.pow_of_ne_zero (by omega)).add_odd odd_one
   have hsub : (2 ^ n.factorization 2 + 1).primeFactors ⊆ n.primeFactors.erase 2 := by
@@ -25,5 +22,5 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R1_H3_R1.H2 := by
       obtain ⟨k, hk⟩ := hodd
       obtain ⟨m, hm⟩ := hqdvd
       omega
-    exact Finset.mem_erase.mpr ⟨hq2, Nat.mem_primeFactors.mpr ⟨hqpr, hqdvd.trans hdvd_n, hn0⟩⟩
+    exact Finset.mem_erase.mpr ⟨hq2, Nat.mem_primeFactors.mpr ⟨hqpr, hqdvd.trans hdvd_n, hn.2.ne'⟩⟩
   exact ⟨hsub, hodd, Nat.factorization_def n Nat.prime_two⟩

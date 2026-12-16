@@ -1,7 +1,6 @@
 import OMAReductions.R_mse_1416221_R1_H2_R1_H1_R1
 
 -- Step mse-1416221.R1.H2.R1.H1.R1.H1: hypothesis H1 of reduction mse-1416221.R1.H2.R1.H1.R1
--- Credit: @brunopjacob
 -- H1 := 
 
 theorem OMA.solution : OMA.R_mse_1416221_R1_H2_R1_H1_R1.H1 := by
@@ -20,8 +19,6 @@ theorem OMA.solution : OMA.R_mse_1416221_R1_H2_R1_H1_R1.H1 := by
     have h2 : 1 ≤ 2 ^ (q - 1) := Nat.one_le_two_pow
     omega
   rw [hexp, pow_mul, show (3 : ℕ) ^ 2 = 9 by norm_num] at hdvd
-  have hpos : 1 ≤ 9 ^ (2 ^ (q - 1) - 1) := Nat.one_le_pow _ _ (by norm_num)
-  have hmod : 1 ≡ 9 ^ (2 ^ (q - 1) - 1) [MOD 2 ^ q - 1] := (Nat.modEq_iff_dvd' hpos).mpr hdvd
-  have h1 : 9 ^ (2 ^ (q - 1) - 1) % (2 ^ q - 1) = 1 % (2 ^ q - 1) := hmod.symm
+  have h1 : 9 ^ (2 ^ (q - 1) - 1) % (2 ^ q - 1) = 1 % (2 ^ q - 1) := ((Nat.modEq_iff_dvd' (Nat.one_le_pow _ _ (by norm_num))).mpr hdvd).symm
   rw [h1]
   exact Nat.mod_eq_of_lt (by omega)
