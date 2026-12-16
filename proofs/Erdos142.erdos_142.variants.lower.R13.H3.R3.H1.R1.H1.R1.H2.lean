@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R13_H3_R3_H1_R1_H1_R1
+open OMA.R_Erdos142_erdos_142_variants_lower_R13 (card_le_r)
 
 -- Step Erdos142.erdos_142.variants.lower.R13.H3.R3.H1.R1.H1.R1.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R13.H3.R3.H1.R1.H1.R1
--- Credit: @MatEE404
 -- H2 := 2^i r k (2^j) <= 2^j r k (2^i) for i <= j (k >= 2).
 -- Proof: r k (2N) <= 2 r k N, since a k-AP-free S in [1, 2N] splits into its part in [1, N]
 -- and its part in [N+1, 2N], which shifted down by N is a k-AP-free subset of [1, N];
@@ -58,14 +58,6 @@ lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
       apply ht
       rw [heq]
       exact ⟨i, by exact_mod_cast hi, by simp [smul_eq_mul]⟩
-
-lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
-    (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ r k N := by
-  unfold r Set.IsAPOfLengthFree.maxCard
-  refine le_csSup ?_ ⟨S, hS, hf, rfl⟩
-  refine ⟨N, ?_⟩
-  rintro _ ⟨U, hU, -, rfl⟩
-  simpa using Finset.card_le_card hU
 
 lemma key (k N : ℕ) (hk : 2 ≤ k) (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 (2 * N))
     (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ 2 * r k N := by

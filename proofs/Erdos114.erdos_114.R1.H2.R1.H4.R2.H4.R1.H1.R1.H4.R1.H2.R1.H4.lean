@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H1_R1_H4_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
 
 namespace OMA.E114H4bBeta
 
@@ -61,7 +63,7 @@ theorem hasSum_pochhammer_rpow (a u : ℝ) (hu : |u| < 1) :
 def pochhammerCoefficient (a : ℝ) (k : ℕ) : ℝ :=
   (ascPochhammer ℝ k).eval a / (k.factorial : ℝ)
 
-theorem pochhammerCoefficient_pos (a : ℝ) (ha : 0 < a) (k : ℕ) :
+theorem pochhammerCoefficient_pos (a : ℝ) (k : ℕ) (ha : 0 < a := by linarith) :
     0 < pochhammerCoefficient a k :=
   div_pos (ascPochhammer_pos k a ha) (by positivity)
 
@@ -87,7 +89,7 @@ def betaHalfTerm (s : ℝ) (k : ℕ) : ℝ :=
 theorem betaHalfTerm_nonneg (s : ℝ) (hs : 0 < s) (hs1 : s < 1) (k : ℕ) :
     0 ≤ betaHalfTerm s k := by
   unfold betaHalfTerm
-  exact div_nonneg (mul_nonneg (pochhammerCoefficient_pos _ (by linarith) k).le
+  exact div_nonneg (mul_nonneg (pochhammerCoefficient_pos _ k).le
     (pow_nonneg (by norm_num) k)) (by positivity)
 
 theorem betaHalfTerm_le_geometric (s : ℝ) (hs : 0 < s) (hs1 : s < 1) (k : ℕ) :
@@ -139,7 +141,7 @@ theorem beta_half_integrand_series (s t : ℝ) (hs : 0 < s) (hs1 : s < 1)
   rw [← H'.tsum_eq]
   apply ENNReal.ofReal_tsum_of_nonneg _ H'.summable
   intro k
-  exact mul_nonneg (pochhammerCoefficient_pos _ (by linarith) k).le (Real.rpow_nonneg ht.1.le _)
+  exact mul_nonneg (pochhammerCoefficient_pos _ k).le (Real.rpow_nonneg ht.1.le _)
 
 theorem lintegral_beta_half_series (s : ℝ) (hs : 0 < s) (hs1 : s < 1) :
     (∫⁻ t in Ioc (0 : ℝ) (1 / 2), ENNReal.ofReal (t ^ (s - 1) * (1 - t) ^ (s - 1))) =
@@ -161,10 +163,10 @@ theorem lintegral_beta_half_series (s : ℝ) (hs : 0 < s) (hs1 : s < 1) :
       rw [show (fun t : ℝ => ENNReal.ofReal (pochhammerCoefficient (1 - s) k * t ^ (s + k - 1))) =
         (fun t : ℝ => ENNReal.ofReal (pochhammerCoefficient (1 - s) k) *
           ENNReal.ofReal (t ^ (s + k - 1))) by
-        funext t; exact ENNReal.ofReal_mul (pochhammerCoefficient_pos _ (by linarith) k).le]
+        funext t; exact ENNReal.ofReal_mul (pochhammerCoefficient_pos _ k).le]
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
         lintegral_rpow_zero_Ioc (1 / 2) (s + k) (by norm_num) (by positivity),
-        ← ENNReal.ofReal_mul (pochhammerCoefficient_pos _ (by linarith) k).le,
+        ← ENNReal.ofReal_mul (pochhammerCoefficient_pos _ k).le,
         Real.rpow_add (by norm_num : (0 : ℝ) < 1 / 2), Real.rpow_natCast]
       congr 1
       unfold betaHalfTerm
@@ -266,6 +268,7 @@ theorem negative_gamma_ratio_beta (x : ℝ) (hx : 0 < x) (hx1 : x < 1) :
     show (1 - x) / 2 + (1 - x) / 2 = -x + 1 by ring, hrec]
   field_simp
 
+/-- `U_n/(2π) - 1` in terms of the lower diagonal beta integral. -/
 theorem energy_beta (n : ℕ) (hn : 2 ≤ n) :
     -(Real.Gamma (-(1 / (n : ℝ))) / Real.Gamma ((1 - 1 / (n : ℝ)) / 2) ^ 2) =
       (n : ℝ) / realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2) := by
@@ -275,19 +278,6 @@ theorem energy_beta (n : ℕ) (hn : 2 ≤ n) :
   rw [negative_gamma_ratio_beta _ hx hx1]
   have hnr : (n : ℝ) ≠ 0 := by positivity
   field_simp
-
-theorem energy_of_partial (n : ℕ) (hn : 2 ≤ n) (s T r t : ℝ) (N : ℕ)
-    (hs : 0 < s) (hs1 : s < 1) (hsval : (1 - 1 / (n : ℝ)) / 2 = s) (hT : 0 < T)
-    (ht : 0 ≤ t) (hr : r ≤ 2 * (1 / 2 : ℝ) ^ s) (hpart : t ≤ betaHalfPartial s N)
-    (hnum : (n : ℝ) / T ≤ r * t) :
-    -(Real.Gamma (-(1 / (n : ℝ))) / Real.Gamma ((1 - 1 / (n : ℝ)) / 2) ^ 2) ≤ T := by
-  rw [energy_beta n hn, hsval]
-  have hb := ((mul_le_mul hr hpart ht (by positivity)).trans
-    (realBetaIntegral_diagonal_bounds s hs hs1 N).1)
-  have h := hnum.trans hb
-  have hn' : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  apply (div_le_iff₀ ((div_pos hn' hT).trans_le h)).mpr
-  simpa only [mul_comm] using (div_le_iff₀ hT).mp h
 
 end
 
@@ -311,17 +301,6 @@ theorem beta_lo_cert (s r t : ℝ) (q e N : ℕ) (hs : 0 < s) (hs1 : s < 1) (hq 
   exact (mul_le_mul hf ht ht0 (by positivity)).trans
     (realBetaIntegral_diagonal_bounds s hs hs1 N).1
 
-theorem beta_hi_cert (s r u : ℝ) (q e N : ℕ) (hs : 0 < s) (hs1 : s < 1) (hq : q ≠ 0)
-    (he : s * q = e) (hr0 : 0 ≤ r) (hr : 2 ^ q / 2 ^ e ≤ r ^ q)
-    (hu : betaHalfPartial s N + 2 * (1 / 2 : ℝ) ^ N / s ≤ u) :
-    realBetaIntegral s s ≤ r * u := by
-  have hf : 2 * (1 / 2 : ℝ) ^ s ≤ r :=
-    le_of_pow_le_pow_left₀ hq hr0 (by rw [two_half_rpow_pow s q e he]; exact hr)
-  have hnon : 0 ≤ betaHalfPartial s N + 2 * (1 / 2 : ℝ) ^ N / s :=
-    add_nonneg (Finset.sum_nonneg fun k _ => betaHalfTerm_nonneg s hs hs1 k) (by positivity)
-  exact (realBetaIntegral_diagonal_bounds s hs hs1 N).2.trans
-    (mul_le_mul hf hu hnon (by positivity))
-
 theorem energy_cert (n : ℕ) (hn : 2 ≤ n) (Lb T : ℝ) (hLb : 0 < Lb)
     (hb : Lb ≤ realBetaIntegral ((1 - 1 / (n : ℝ)) / 2) ((1 - 1 / (n : ℝ)) / 2))
     (hT : (n : ℝ) / Lb ≤ T) :
@@ -329,8 +308,6 @@ theorem energy_cert (n : ℕ) (hn : 2 ≤ n) (Lb T : ℝ) (hLb : 0 < Lb)
   rw [energy_beta n hn]
   exact (div_le_div_of_nonneg_left (Nat.cast_nonneg n) hLb hb).trans hT
 
-
-set_option maxHeartbeats 4000000 in
 theorem beta_lo_8 : (73841307/50000000 : ℝ) * (254771859/100000000) ≤
     realBetaIntegral ((1 - 1 / (8 : ℝ)) / 2) ((1 - 1 / (8 : ℝ)) / 2) := by
   rw [show (1 - 1 / (8 : ℝ)) / 2 = 7/16 by norm_num]
@@ -339,18 +316,6 @@ theorem beta_lo_8 : (73841307/50000000 : ℝ) * (254771859/100000000) ≤
   norm_num [betaHalfPartial, Finset.sum_range_succ, betaHalfTerm, pochhammerCoefficient,
       ascPochhammer_succ_eval, Nat.factorial_succ]
 
-set_option maxHeartbeats 4000000 in
-theorem beta_hi_8 :
-    realBetaIntegral ((1 + 1 / (8 : ℝ)) / 2) ((1 + 1 / (8 : ℝ)) / 2) ≤
-      (27085111/20000000 : ℝ) * (196223463/100000000) := by
-  rw [show (1 + 1 / (8 : ℝ)) / 2 = 9/16 by norm_num]
-  apply beta_hi_cert (9/16) _ _ 16 9 20 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)
-  norm_num [betaHalfPartial, Finset.sum_range_succ, betaHalfTerm, pochhammerCoefficient,
-      ascPochhammer_succ_eval, Nat.factorial_succ]
-
-
-set_option maxHeartbeats 4000000 in
 theorem beta_lo_9 : (146973449/100000000 : ℝ) * (62682703/25000000) ≤
     realBetaIntegral ((1 - 1 / (9 : ℝ)) / 2) ((1 - 1 / (9 : ℝ)) / 2) := by
   rw [show (1 - 1 / (9 : ℝ)) / 2 = 4/9 by norm_num]
@@ -359,18 +324,6 @@ theorem beta_lo_9 : (146973449/100000000 : ℝ) * (62682703/25000000) ≤
   norm_num [betaHalfPartial, Finset.sum_range_succ, betaHalfTerm, pochhammerCoefficient,
       ascPochhammer_succ_eval, Nat.factorial_succ]
 
-set_option maxHeartbeats 4000000 in
-theorem beta_hi_9 :
-    realBetaIntegral ((1 + 1 / (9 : ℝ)) / 2) ((1 + 1 / (9 : ℝ)) / 2) ≤
-      (136079001/100000000 : ℝ) * (198840541/100000000) := by
-  rw [show (1 + 1 / (9 : ℝ)) / 2 = 5/9 by norm_num]
-  apply beta_hi_cert (5/9) _ _ 9 5 19 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)
-  norm_num [betaHalfPartial, Finset.sum_range_succ, betaHalfTerm, pochhammerCoefficient,
-      ascPochhammer_succ_eval, Nat.factorial_succ]
-
-
-set_option maxHeartbeats 4000000 in
 theorem beta_lo_10 : (146408569/100000000 : ℝ) * (247580851/100000000) ≤
     realBetaIntegral ((1 - 1 / (10 : ℝ)) / 2) ((1 - 1 / (10 : ℝ)) / 2) := by
   rw [show (1 - 1 / (10 : ℝ)) / 2 = 9/20 by norm_num]
@@ -378,7 +331,6 @@ theorem beta_lo_10 : (146408569/100000000 : ℝ) * (247580851/100000000) ≤
     (by norm_num) (by norm_num) (by norm_num)
   norm_num [betaHalfPartial, Finset.sum_range_succ, betaHalfTerm, pochhammerCoefficient,
       ascPochhammer_succ_eval, Nat.factorial_succ]
-
 
 end
 end OMA.E114H4bBeta

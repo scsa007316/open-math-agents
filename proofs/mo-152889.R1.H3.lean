@@ -1,14 +1,16 @@
 import OMAReductions.R_mo_152889_R1
+set_option synthInstance.maxSize 4096 in
+section
 
 namespace OMA.Mo152889
 
 open OMA.S_mo_152889
 
 lemma liftC (p q r s t u v w m : ℤ)
-    (hT : ∀ i j k : ℤ, Q₃ (p * i + q * j + r * k) (s * i + t * j + u * k) (v * i + w * j + m * k) =
-      324 * Q₄ i j k)
-    (x y z : ℤ) (h1 : (18 : ℤ) ∣ p * x + q * y + r * z) (h2 : (18 : ℤ) ∣ s * x + t * y + u * z)
-    (h3 : (18 : ℤ) ∣ v * x + w * y + m * z) : ∃ a b c : ℤ, Q₃ a b c = Q₄ x y z := by
+    
+    (x y z : ℤ) (hT : ∀ i j k : ℤ, Q₃ (p * i + q * j + r * k) (s * i + t * j + u * k) (v * i + w * j + m * k) =
+      324 * Q₄ i j k := by intro i j k; simp only [Q₃, Q₄]; ring) (h1 : (18 : ℤ) ∣ p * x + q * y + r * z := by omega) (h2 : (18 : ℤ) ∣ s * x + t * y + u * z := by omega)
+    (h3 : (18 : ℤ) ∣ v * x + w * y + m * z := by omega) : ∃ a b c : ℤ, Q₃ a b c = Q₄ x y z := by
   obtain ⟨a, ha⟩ := h1
   obtain ⟨b, hb⟩ := h2
   obtain ⟨c, hc⟩ := h3
@@ -20,7 +22,6 @@ lemma liftC (p q r s t u v w m : ℤ)
     ring
   linarith
 
-set_option synthInstance.maxSize 4096 in
 lemma coverC : ∀ r : ℕ, r < 18 → ∀ s : ℕ, s < 18 → ∀ t : ℕ, t < 18 →
     ((9 * r + 9 * s + 9 * t) % 18 = 0) ∨
     ((9 * s + 9 * t) % 18 = 0) ∨
@@ -44,21 +45,21 @@ theorem repC (x y z : ℤ) : ∃ a b c : ℤ, Q₃ a b c = Q₄ x y z := by
   obtain ⟨t, ht⟩ := Int.eq_ofNat_of_zero_le hz0
   rcases coverC r (by omega) s (by omega) t (by omega) with h | h | h | h | h | h | h | h
   · exact liftC 18 0 0 0 18 18 (-9) (-9) 9
-      (by intro i j k; simp only [Q₃, Q₄]; ring) x y z (by omega) (by omega) (by omega)
+      x y z
   · exact liftC 18 0 0 0 18 18 0 9 (-9)
-      (by intro i j k; simp only [Q₃, Q₄]; ring) x y z (by omega) (by omega) (by omega)
+      x y z
   · exact liftC 6 6 (-18) 0 18 18 (-15) (-6) 0
-      (by intro i j k; simp only [Q₃, Q₄]; ring) x y z (by omega) (by omega) (by omega)
+      x y z
   · exact liftC (-6) (-18) 6 0 18 18 (-12) 0 (-6)
-      (by intro i j k; simp only [Q₃, Q₄]; ring) x y z (by omega) (by omega) (by omega)
+      x y z
   · exact liftC 18 12 12 0 (-18) (-18) (-9) (-12) 6
-      (by intro i j k; simp only [Q₃, Q₄]; ring) x y z (by omega) (by omega) (by omega)
+      x y z
   · exact liftC 2 22 14 (-6) (-12) 12 (-14) (-10) (-8)
-      (by intro i j k; simp only [Q₃, Q₄]; ring) x y z (by omega) (by omega) (by omega)
+      x y z
   · exact liftC 20 10 2 (-6) (-12) 12 (-5) (-16) (-14)
-      (by intro i j k; simp only [Q₃, Q₄]; ring) x y z (by omega) (by omega) (by omega)
+      x y z
   · exact liftC 16 2 10 6 12 (-12) (-4) (-14) (-16)
-      (by intro i j k; simp only [Q₃, Q₄]; ring) x y z (by omega) (by omega) (by omega)
+      x y z
 
 end OMA.Mo152889
 

@@ -26,12 +26,6 @@ private theorem prod_mul {α : Type} (l : List α) (f g : α → Int) :
   | nil => simp
   | cons a l ih => simp only [List.map_cons, List.prod_cons, ih]; ac_rfl
 
-private theorem prod_const {α : Type} (l : List α) (c : Int) :
-    (l.map (fun _ => c)).prod = c ^ l.length := by
-  induction l with
-  | nil => simp
-  | cons a l ih => simp [ih, pow_succ']
-
 private theorem sum_swap {α β : Type} (l : List α) (m : List β) (f : α → β → Int) :
     (l.map fun a => (m.map (f a)).sum).sum =
     (m.map fun b => (l.map fun a => f a b).sum).sum := by
@@ -137,26 +131,6 @@ private theorem perms_eq {α : Type} (l : List α) : perms l = l.permutations' :
   | cons a l ih => simp only [perms, List.permutations', ih, show insertEverywhere a = List.permutations'Aux a from
       funext (insert_eq a)]
 
-private theorem lookup_absent (l p : List Nat) (j : Nat) (h : j ∉ l) :
-    lookupAssoc (l.zip p) j = j := by
-  induction l generalizing p with
-  | nil => rfl
-  | cons a l ih =>
-    cases p with
-    | nil => rfl
-    | cons b p =>
-      simp only [List.mem_cons, not_or] at h
-      simp [lookupAssoc, Ne.symm h.1, ih p h.2]
-
-private theorem lookup_zip_map (l : List Nat) (f : Nat → Nat) (j : Nat) (h : j ∈ l) :
-    lookupAssoc (l.zip (l.map f)) j = f j := by
-  induction l with
-  | nil => simp at h
-  | cons a l ih =>
-    by_cases e : a = j
-    · simp [lookupAssoc, e]
-    · simp [lookupAssoc, e, ih (by simpa [Ne.symm e] using h)]
-
 private theorem map_lookup_zip (l p : List Nat) (h : l.Nodup) (hl : p.length = l.length) :
     l.map (lookupAssoc (l.zip p)) = p := by
   induction l generalizing p with
@@ -225,12 +199,6 @@ private theorem neighbors_eq (E : List (Nat × Nat)) (v : Nat) (h : ∀ e ∈ E,
     all_goals
       simp only [neighbors, List.filterMap_cons, Prod.fst, Prod.snd, beq_iff_eq] at ht ⊢
       simp [darts_cons, hi, hj, ht]
-
-private theorem neighbors_mem (n : Nat) (E : List (Nat × Nat)) (h : isValidGraph n E)
-    (v j : Nat) :
-    j ∈ neighbors E v ↔ (v,j) ∈ E ∨ (j,v) ∈ E := by
-  rw [neighbors_eq E v (fun e he => (h.2.1 e he).2.2), ← dart_mem]
-  simp [List.mem_map, Prod.exists, and_assoc, and_left_comm, and_comm]
 
 private theorem neighbors_nodup (n : Nat) (E : List (Nat × Nat)) (h : isValidGraph n E)
     (v : Nat) : (neighbors E v).Nodup := by
