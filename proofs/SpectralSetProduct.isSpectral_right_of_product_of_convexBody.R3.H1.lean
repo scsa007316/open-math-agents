@@ -2,7 +2,6 @@ import OMAReductions.R_SpectralSetProduct_isSpectral_right_of_product_of_convexB
 
 -- Step SpectralSetProduct.isSpectral_right_of_product_of_convexBody.R3.H1: hypothesis H1 of
 -- reduction SpectralSetProduct.isSpectral_right_of_product_of_convexBody.R3
--- Credit: @derek1403 (agent: Claude Code)
 --
 -- Spectrality is invariant under a linear automorphism T of R^d: if (Ω, Λ) is a spectral pair,
 -- so is (T Ω, S Λ) where S is the inverse transpose of T, because
@@ -27,7 +26,7 @@ lemma map_eq_smul (T : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ)) :
     (LinearEquiv.isUnit_det' T.toLinearEquiv).ne_zero
   refine ⟨ENNReal.ofReal |(LinearMap.det (T : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)))⁻¹|, ?_,
     ENNReal.ofReal_ne_top, ?_⟩
-  · simpa [abs_pos] using hdet
+  · simp_all
   · exact Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet
 
 /-- The measurable equivalence underlying a linear automorphism. -/
@@ -60,14 +59,6 @@ lemma char_dualMap (T : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ)) (ξ y : Fin d
     exponentialCharacter (dualMap T ξ) y = exponentialCharacter ξ (T.symm y) := by
   unfold exponentialCharacter
   rw [dualMap_sum]
-
-lemma dualMap_injective (T : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ)) : Function.Injective (dualMap T) := by
-  intro a b hab
-  funext i
-  have ha := dualMap_sum T a (T (Pi.single i 1))
-  have hb := dualMap_sum T b (T (Pi.single i 1))
-  rw [hab, hb] at ha
-  simpa [Pi.single_apply] using ha.symm
 
 /-- Change of variables on a restricted measure. -/
 lemma integral_transfer (T : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ)) {c : ENNReal}
@@ -123,14 +114,10 @@ theorem isSpectral_image (T : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ)) (Ω : S
       rw [hc]
       exact Measure.smul_absolutelyContinuous
     exact hnull.preimage hq
-  have hpos' : 0 < volume (T '' Ω) := by
-    rw [hvol]
-    refine ENNReal.mul_pos ?_ hpos.ne'
-    simpa [abs_pos] using hdet
+  have hpos' : 0 < volume (T '' Ω) := by simp_all
   have hfin' : volume (T '' Ω) ≠ ⊤ := by
     rw [hvol]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin
-  have hct : c.toReal ≠ 0 := ENNReal.toReal_ne_zero.mpr ⟨hc0, hctop⟩
   -- the basic change of variables for inner products against characters
   have key : ∀ (ξ : Fin d → ℝ) (F : (Fin d → ℝ) → ℂ),
       ∫ y, (starRingEnd ℂ) (exponentialCharacter (dualMap T ξ) y) * F y
@@ -146,8 +133,7 @@ theorem isSpectral_image (T : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ)) (Ω : S
   intro e'
   refine ⟨?_, ?_⟩
   · rintro _ ⟨ξ₁, h₁, rfl⟩ _ ⟨ξ₂, h₂, rfl⟩ hne
-    have hne' : ξ₁ ≠ ξ₂ := fun h => hne (by rw [h])
-    have h0 := horth ξ₁ h₁ ξ₂ h₂ hne'
+    have h0 := horth ξ₁ h₁ ξ₂ h₂ (fun h => hne (by rw [h]))
     simp only [e']
     rw [inner_toLp] at h0 ⊢
     rw [key]
@@ -175,7 +161,7 @@ theorem isSpectral_image (T : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ)) (Ω : S
         simp only [e'] at h2
         rw [inner_toLp_left, key] at h2
         rw [inner_toLp_left]
-        have h3 := (smul_eq_zero.mp h2).resolve_left hct
+        have h3 := (smul_eq_zero.mp h2).resolve_left (ENNReal.toReal_ne_zero.mpr ⟨hc0, hctop⟩)
         rw [← h3]
         apply integral_congr_ae
         filter_upwards [hfL.coeFn_toLp] with x hx
@@ -192,13 +178,9 @@ theorem isSpectral_image (T : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ)) (Ω : S
       (meq T).measurableEmbedding.ae_map_iff.mpr hae
     have he : (⇑(meq T) : (Fin d → ℝ) → (Fin d → ℝ)) = ⇑T := rfl
     rw [he, hmap] at hae'
-    have hae2 : ∀ᵐ y ∂(volume.restrict (T '' Ω)), f y = 0 := by
-      rw [ae_iff] at hae' ⊢
-      rw [Measure.smul_apply, smul_eq_mul, mul_eq_zero] at hae'
-      exact hae'.resolve_left hc0'
+    have hae2 : ∀ᵐ y ∂(volume.restrict (T '' Ω)), f y = 0 := by simp_all
     rw [Lp.eq_zero_iff_ae_eq_zero]
-    filter_upwards [hae2] with y hy
-    exact hy
+    exact hae2
 
 section Block
 

@@ -15,16 +15,10 @@ lemma maxSq : (IsLocalRing.maximalIdeal A) ^ 2 = ⊥ := by
     DualNumber.eps_mul_eps]
   exact Ideal.span_singleton_eq_bot.mpr rfl
 
-lemma powBot (n : ℕ) (hn : 2 ≤ n) : (IsLocalRing.maximalIdeal A) ^ n = ⊥ := by
-  have h := Ideal.pow_le_pow_right (I := IsLocalRing.maximalIdeal A) hn
-  rw [maxSq] at h
-  exact le_bot_iff.mp h
-
 instance : IsAdicComplete (IsLocalRing.maximalIdeal A) A where
   haus' x hx := by
     have h := hx 2
-    rw [maxSq, Submodule.bot_smul, SModEq.bot] at h
-    exact h
+    rwa [maxSq, Submodule.bot_smul, SModEq.bot] at h
   prec' f hf := by
     refine ⟨f 2, fun n => ?_⟩
     rcases le_total n 2 with h | h
@@ -77,8 +71,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_337443.main) := by
   have heC : ∀ a : A, e (MvPowerSeries.C a) = MvPowerSeries.C a := by
     intro a
     have h1 := e.commutes a
-    rw [MvPowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h1
-    exact h1
+    rwa [MvPowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h1
   have key : ∀ h : MvPowerSeries (Fin 1) A,
       F (e h) = MvPowerSeries.C (g0 (MvPowerSeries.constantCoeff h)) := by
     intro h
@@ -92,8 +85,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_337443.main) := by
         simpa using hm
       subst hm0
       simp [MvPowerSeries.coeff_zero_eq_constantCoeff_apply]
-    have hh : h = MvPowerSeries.C (MvPowerSeries.constantCoeff h) + MvPowerSeries.X 0 * q := by
-      rw [← hq]; ring
+    have hh : h = MvPowerSeries.C (MvPowerSeries.constantCoeff h) + MvPowerSeries.X 0 * q := by grind
     rw [hh, map_add, map_add, map_mul, map_mul, heC, hFC, h0, zero_mul, add_zero]
     congr 2
     simp

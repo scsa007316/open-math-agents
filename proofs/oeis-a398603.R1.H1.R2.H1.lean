@@ -1,8 +1,10 @@
 import OMAReductions.R_oeis_a398603_R1_H1_R2
-
 set_option maxHeartbeats 0 in
 section
 set_option maxRecDepth 8192 in
+section
+
+section
 section
 
 namespace A398603Lower
@@ -197,15 +199,13 @@ private theorem forceStride {n a d : ℕ} (hn : 13 ≤ n) (hs : ∀ j < n, P1 (a
   have h84 : 84 ∣ d := (by decide : Nat.Coprime 12 7).mul_dvd_of_dvd_of_dvd h12 h7
   by_cases h22 : n < 22
   · simpa [h14,h22] using h84
-  have h11 := forcedDivisor (p:=11) (by decide) (by decide) (by omega : 2*11 ≤ n) hs
-  have h924 : 924 ∣ d := (by decide : Nat.Coprime 84 11).mul_dvd_of_dvd_of_dvd h84 h11
-  simpa [h14,h22] using h924
+  simpa [h14,h22] using (by decide : Nat.Coprime 84 11).mul_dvd_of_dvd_of_dvd h84 (forcedDivisor (p:=11) (by decide) (by decide) (by omega : 2*11 ≤ n) hs)
 
-private theorem excludeBefore {n b stride steps m d : ℕ} (hn : 13 ≤ n) (hN : n ≤ 32)
+private theorem excludeBefore {n b stride steps m d : ℕ}
     (hstride : stride = (if n < 14 then 12 else if n < 22 then 84 else 924))
-    (hsteps : b ≤ stride*(steps+1)*(n-1))
+    
     (hchecked : checkRuns b n stride steps sievePrimes = true)
-    (hd : 0 < d) (hlen : d*(n-1) ≤ m) (hrep : ∀ i < n, P1 (m-d*i)) : b ≤ m := by
+    (hd : 0 < d) (hlen : d*(n-1) ≤ m) (hrep : ∀ i < n, P1 (m-d*i)) (hn : 13 ≤ n := by decide) (hN : n ≤ 32 := by decide) (hsteps : b ≤ stride*(steps+1)*(n-1) := by decide) : b ≤ m := by
   by_contra! hmb
   let a := m-d*(n-1)
   have hf (j : ℕ) (hj : j < n) : P1 (a+j*d) := by
@@ -235,8 +235,7 @@ private theorem excludeBefore {n b stride steps m d : ℕ} (hn : 13 ≤ n) (hN :
     have hm' := Nat.mul_le_mul_right (n-1) hm
     rw [← hk] at hm'
     omega
-  have hindex : k-1 ∈ List.range steps := List.mem_range.mpr (by omega)
-  have hh := List.all_eq_true.mp hchecked _ hindex
+  have hh := List.all_eq_true.mp hchecked (k-1) (List.mem_range.mpr (by omega))
   have hzero : runMask d (allowed b sievePrimes) 5 n = 0 := by
     have t := beq_iff_eq.mp hh
     rwa [Nat.sub_add_cancel hkp, ← hk] at t
@@ -287,41 +286,41 @@ theorem OMA.solution : OMA.R_oeis_a398603_R1_H1_R2.H1 := by
   intro m d hd hlen hrep
   interval_cases n
   · exact excludeBefore (n := 13) (b := 2225) (stride := 12) (steps := 15)
-      (by decide) (by decide) rfl (by decide) (c13) hd hlen hrep
+      rfl (c13) hd hlen hrep
   · exact excludeBefore (n := 14) (b := 2309) (stride := 84) (steps := 2)
-      (by decide) (by decide) rfl (by decide) (c14) hd hlen hrep
+      rfl (c14) hd hlen hrep
   · exact excludeBefore (n := 15) (b := 2393) (stride := 84) (steps := 2)
-      (by decide) (by decide) rfl (by decide) (c15) hd hlen hrep
+      rfl (c15) hd hlen hrep
   · exact excludeBefore (n := 16) (b := 2477) (stride := 84) (steps := 1)
-      (by decide) (by decide) rfl (by decide) (c16) hd hlen hrep
+      rfl (c16) hd hlen hrep
   · exact excludeBefore (n := 17) (b := 2561) (stride := 84) (steps := 1)
-      (by decide) (by decide) rfl (by decide) (c17) hd hlen hrep
+      rfl (c17) hd hlen hrep
   · exact excludeBefore (n := 18) (b := 2645) (stride := 84) (steps := 1)
-      (by decide) (by decide) rfl (by decide) (c18) hd hlen hrep
+      rfl (c18) hd hlen hrep
   · exact excludeBefore (n := 19) (b := 2729) (stride := 84) (steps := 1)
-      (by decide) (by decide) rfl (by decide) (c19) hd hlen hrep
+      rfl (c19) hd hlen hrep
   · exact excludeBefore (n := 20) (b := 2813) (stride := 84) (steps := 1)
-      (by decide) (by decide) rfl (by decide) (c20) hd hlen hrep
+      rfl (c20) hd hlen hrep
   · exact excludeBefore (n := 21) (b := 2897) (stride := 84) (steps := 1)
-      (by decide) (by decide) rfl (by decide) (c21) hd hlen hrep
+      rfl (c21) hd hlen hrep
   · exact excludeBefore (n := 22) (b := 71633) (stride := 924) (steps := 3)
-      (by decide) (by decide) rfl (by decide) (c22) hd hlen hrep
+      rfl (c22) hd hlen hrep
   · exact excludeBefore (n := 23) (b := 479581) (stride := 924) (steps := 23)
-      (by decide) (by decide) rfl (by decide) (c23) hd hlen hrep
+      rfl (c23) hd hlen hrep
   · exact excludeBefore (n := 24) (b := 664445) (stride := 924) (steps := 31)
-      (by decide) (by decide) rfl (by decide) (c24) hd hlen hrep
+      rfl (c24) hd hlen hrep
   · exact excludeBefore (n := 25) (b := 685697) (stride := 924) (steps := 30)
-      (by decide) (by decide) rfl (by decide) (c25) hd hlen hrep
+      rfl (c25) hd hlen hrep
   · exact excludeBefore (n := 26) (b := 1141625) (stride := 924) (steps := 49)
-      (by decide) (by decide) rfl (by decide) (c26) hd hlen hrep
+      rfl (c26) hd hlen hrep
   · exact excludeBefore (n := 27) (b := 1184129) (stride := 924) (steps := 49)
-      (by decide) (by decide) rfl (by decide) (c27) hd hlen hrep
+      rfl (c27) hd hlen hrep
   · exact excludeBefore (n := 28) (b := 4281133) (stride := 924) (steps := 171)
-      (by decide) (by decide) rfl (by decide) (c28) hd hlen hrep
+      rfl (c28) hd hlen hrep
   · exact excludeBefore (n := 29) (b := 4344889) (stride := 924) (steps := 167)
-      (by decide) (by decide) rfl (by decide) (c29) hd hlen hrep
+      rfl (c29) hd hlen hrep
   · exact excludeBefore (n := 30) (b := 4408645) (stride := 924) (steps := 164)
-      (by decide) (by decide) rfl (by decide) (c30) hd hlen hrep
+      rfl (c30) hd hlen hrep
 
 end
 end

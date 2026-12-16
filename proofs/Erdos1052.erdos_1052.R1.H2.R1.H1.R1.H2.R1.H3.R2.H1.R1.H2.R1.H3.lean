@@ -1,16 +1,16 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R2_H1_R1_H2_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic.NormNum.Prime
+set_option maxRecDepth 20000 in
+section
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H3.R2.H1.R1.H2.R1.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H3.R2.H1.R1.H2.R1
--- Credit: @tsik2011-dev
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (setup hK5)
 
 namespace OMA.Helpers69113H3
 
-set_option maxRecDepth 20000 in
 private theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
     let power := Nat.binaryRec (motive := fun _ => ℕ) (1 % p)
       (fun b _ t => (if b then a * (t * t) else t * t) % p)
@@ -56,14 +56,12 @@ private theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
     have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).mp hcast
     exact hall q hx (by simpa only [Nat.mod_eq_of_lt (power_lt _), Nat.mod_eq_of_lt hp] using hmod)
 
-set_option maxRecDepth 20000 in
 private theorem prime_1910094191 : Nat.Prime 1910094191 := by
   refine prime_of_cert 1910094191 11 [2, 5, 9349, 20431] (by decide) ?_
   intro q hq
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl <;> norm_num
 
-set_option maxRecDepth 20000 in
 private theorem prime_126066216607 : Nat.Prime 126066216607 := by
   refine prime_of_cert 126066216607 3 [2, 3, 11, 1910094191] (by decide) ?_
   intro q hq
@@ -74,7 +72,6 @@ private theorem prime_126066216607 : Nat.Prime 126066216607 := by
   · norm_num
   · exact prime_1910094191
 
-set_option maxRecDepth 20000 in
 private theorem prime_15884343292483 : Nat.Prime 15884343292483 := by
   refine prime_of_cert 15884343292483 2 [2, 3, 3, 7, 126066216607] (by decide) ?_
   intro q hq
@@ -86,7 +83,6 @@ private theorem prime_15884343292483 : Nat.Prime 15884343292483 := by
   · norm_num
   · exact prime_126066216607
 
-set_option maxRecDepth 20000 in
 private theorem prime_125960554963956072449 : Nat.Prime 125960554963956072449 := by
   refine prime_of_cert 125960554963956072449 3
     [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 11, 11, 15884343292483] (by decide) ?_
@@ -133,8 +129,7 @@ private theorem five_pow_two_pow_dvd {e v : ℕ} (hev : e % 2 ^ (v + 1) = 2 ^ v)
   let q := e / 2 ^ (v + 1)
   have he_eq : e = 2 ^ v * (2 * q + 1) := by
     have hdiv : e = 2 ^ (v + 1) * q + e % 2 ^ (v + 1) := (Nat.div_add_mod e (2 ^ (v + 1))).symm
-    have h2 : 2 ^ (v + 1) = 2 ^ v * 2 := pow_succ 2 v
-    rw [hev, h2] at hdiv
+    rw [hev, pow_succ 2 v] at hdiv
     linarith
   have hodd : Odd (2 * q + 1) := ⟨q, rfl⟩
   have hpow : (5 ^ (2 ^ v)) ^ (2 * q + 1) + 1 ^ (2 * q + 1) = 5 ^ e + 1 := by
@@ -148,9 +143,7 @@ private theorem obs_e_mod3 {e v p : ℕ} {P : Finset ℕ}
     (hp : p.Prime) (hp2 : p ≠ 2) (hp5 : p ≠ 5)
     (hdiv : (1 + sq5Mod p v) % p = 0) (h3p : 3 ∣ p + 1) : e % 2 ^ (v + 1) ≠ 2 ^ v := by
   intro hev
-  have hpe : p ∣ 1 + 5 ^ e := (dvd_one_add_five_pow_two_pow hdiv).trans (five_pow_two_pow_dvd hev)
-  have hpP : p ∈ P := s7 p hp hp2 (fun h => hp5 (Finset.mem_singleton.mp h)) hpe
-  exact cleanP p hpP h3p
+  exact cleanP p (s7 p hp hp2 (fun h => hp5 (Finset.mem_singleton.mp h)) ((dvd_one_add_five_pow_two_pow hdiv).trans (five_pow_two_pow_dvd hev))) h3p
 
 end OMA.Helpers69113H3
 
@@ -159,13 +152,10 @@ theorem OMA.solution :
   refine ⟨0, fun n hn hrepeat _ _ _ _ _ _ clean _ he12 => ?_⟩
   exfalso
   let P := (n.primeFactors.erase 2).filter (fun q => q ∉ ({5} : Finset ℕ))
-  have memP (q : ℕ) : q ∈ P ↔ q ∈ n.primeFactors ∧ q ≠ 2 ∧ q ≠ 5 := by
-    simp [P, and_assoc, and_left_comm, and_comm]
+  have memP (q : ℕ) : q ∈ P ↔ q ∈ n.primeFactors ∧ q ≠ 2 ∧ q ≠ 5 := by grind
   obtain ⟨hp, _, balance⟩ := setup hn hrepeat
   obtain ⟨_, _, _, _, _, _, s7, _⟩ := facts hp (hK5 (n.factorization 5)) balance
-  have cleanP : ∀ q ∈ P, ¬ 3 ∣ q + 1 := by
-    intro q hq
-    exact clean q ((memP q).mp hq).1 ((memP q).mp hq).2.1 ((memP q).mp hq).2.2
+  have cleanP : ∀ q ∈ P, ¬ 3 ∣ q + 1 := by grind
   have hne := OMA.Helpers69113H3.obs_e_mod3 (v := 12) (p := 125960554963956072449) s7 cleanP
     OMA.Helpers69113H3.prime_125960554963956072449 (by decide) (by decide) (by decide) (by decide)
   exact hne (by simpa using he12)

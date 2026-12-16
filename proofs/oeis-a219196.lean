@@ -3,7 +3,6 @@ import Mathlib
 
 open OMA.S_oeis_a219196
 
-
 /-- The primes `p` with `p - 1` a power of two at most `2^31`. -/
 def F : Finset ℕ := {2, 3, 5, 17, 257, 65537}
 
@@ -11,12 +10,7 @@ theorem two_pow_add_one_prime (i : ℕ) (hi : i ≤ 31) (hp : (2 ^ i + 1).Prime)
     2 ^ i + 1 ∈ F := by
   interval_cases i <;> first | (norm_num at hp; done) | simp [F]
 
-theorem F_prime : ∀ p ∈ F, p.Prime := by
-  intro p hp
-  simp only [F, Finset.mem_insert, Finset.mem_singleton] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
-
-theorem F_pos : ∀ p ∈ F, 1 ≤ p := fun p hp => (F_prime p hp).one_lt.le
+theorem F_prime : ∀ p ∈ F, p.Prime := by norm_num [F]
 
 theorem filter_eq (j : ℕ) (hj : j ≤ 31) :
     (Finset.range (2 ^ j + 2)).filter (fun p => p.Prime ∧ (p - 1) ∣ 2 ^ j) =
@@ -42,8 +36,7 @@ theorem den_eq (j : ℕ) (hj1 : 1 ≤ j) (hj : j ≤ 31) :
     rw [← pow_succ']; congr 1; omega
   obtain ⟨m, hm⟩ := Bernoulli.vonStaudt_clausen (2 ^ (j - 1))
   rw [← h2, filter_eq j hj] at hm
-  have : bernoulli (2 ^ j) = (m : ℚ) - ∑ p ∈ F.filter (fun p => (p - 1) ∣ 2 ^ j), (1 : ℚ) / p := by
-    rw [hm]; ring
+  have : bernoulli (2 ^ j) = (m : ℚ) - ∑ p ∈ F.filter (fun p => (p - 1) ∣ 2 ^ j), (1 : ℚ) / p := by grind
   rw [this, Rat.intCast_sub_den]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a219196.main := by

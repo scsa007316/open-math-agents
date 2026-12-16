@@ -3,7 +3,6 @@ import OMAReductions.R_oeis_a359868_R1
 /-!
 # oeis-a359868.R1.H1: the terms of A305411 up to 186481
 
-Own proof (proverW9 for @YevhenDiachenko0). A term is a prime `p` such that `p + q` is never a
 square for a prime `q ≤ p`. Each `p` with `p < 432 ^ 2` outside the 103 listed primes is excluded
 by kernel evaluation: a small prime factor, a square `r * r` with `p < r * r ≤ 2 p` and
 `r * r - p` prime, or a prime factor below `433`. Each listed prime is checked prime, and every
@@ -43,9 +42,7 @@ theorem tdL_false (n : ℕ) : ∀ l : List ℕ, tdL n l = false → ∃ d ∈ l,
     rw [tdL_cons] at h
     cases h1 : Nat.blt n (d * d)
     · cases h2 : Nat.beq (n % d) 0
-      · rw [h1, h2] at h
-        obtain ⟨e, he, he2, he3⟩ := ih (by simpa using h)
-        exact ⟨e, List.mem_cons_of_mem d he, he2, he3⟩
+      · grind
       · have hlt : ¬ n < d * d := by rw [← Nat.blt_eq, h1]; decide
         have hmod : n % d = 0 := by rw [← Nat.beq_eq, h2]
         exact ⟨d, List.mem_cons_self .., by omega, Nat.dvd_of_mod_eq_zero hmod⟩
@@ -68,9 +65,9 @@ theorem tdL_true (n : ℕ) : ∀ l : List ℕ, l.Pairwise (· < ·) → tdL n l 
         rcases List.mem_cons.1 hd with h3 | h3
         · have hmod : ¬ n % e = 0 := by rw [← Nat.beq_eq, h2]; decide
           exact hmod (Nat.mod_eq_zero_of_dvd (by rw [← h3]; exact hdvd))
-        · exact ih hs.2 h' d h3 hdn hdvd
-      · rw [h1, h2] at h; simp at h
-    · have hlt : n < e * e := by rw [← Nat.blt_eq]; exact h1
+        · grind
+      · grind
+    · have hlt : n < e * e := by rwa [← Nat.blt_eq]
       rcases List.mem_cons.1 hd with h3 | h3
       · rw [h3] at hdn; omega
       · have hed : e < d := hs.1 d h3
@@ -97,7 +94,7 @@ theorem prime_of_tdL {n : ℕ} (h2 : 2 ≤ n) (hn : n < 187489) (h : tdL n P = t
   by_contra hp
   have hmp : n.minFac.Prime := Nat.minFac_prime (by omega)
   have hsq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hp
-  have hsq' : n.minFac * n.minFac ≤ n := by rw [← pow_two]; exact hsq
+  have hsq' : n.minFac * n.minFac ≤ n := by rwa [← pow_two]
   have h433 : n.minFac < 433 := by
     by_contra hc
     have : 433 * 433 ≤ n.minFac * n.minFac := Nat.mul_le_mul (by omega) (by omega)
@@ -199,14 +196,13 @@ theorem rangeOk_sound (a : ℕ) : ∀ k, rangeOk a k = true → ∀ i < k,
     · subst h3; exact h.1
 
 theorem of_range {a k : ℕ} (hr : rangeOk a k = true) (p : ℕ) (hp : p < 187489)
-    (h1 : a ≤ Nat.sqrt p) (h2 : Nat.sqrt p < a + k) (hA : OMA.S_oeis_a359868.IsA305411 p) :
+    (hA : OMA.S_oeis_a359868.IsA305411 p) (h1 : a ≤ Nat.sqrt p := by omega) (h2 : Nat.sqrt p < a + k := by omega) :
     p ∈ L := by
   have hb := rangeOk_sound a k hr (Nat.sqrt p - a) (by omega)
   rw [show a + (Nat.sqrt p - a) = Nat.sqrt p by omega] at hb
   have hs1 := Nat.sqrt_le p
   have hs2 := Nat.lt_succ_sqrt p
-  have hs3 : p < Nat.sqrt p * Nat.sqrt p + 2 * Nat.sqrt p + 1 := by
-    simp only [Nat.succ_eq_add_one] at hs2; nlinarith [hs2]
+  have hs3 : p < Nat.sqrt p * Nat.sqrt p + 2 * Nat.sqrt p + 1 := by grind
   have hc := blockK_sound _ _ hb (p - Nat.sqrt p * Nat.sqrt p) (by omega)
   rw [show Nat.sqrt p * Nat.sqrt p + (p - Nat.sqrt p * Nat.sqrt p) = p by omega] at hc
   exact check_sound hp hc hA
@@ -228,7 +224,7 @@ theorem allRk_sound (p : ℕ) : ∀ k, allRk p k = true →
         Nat.blt (k * k - p) 2 || !(tdL (k * k - p) P)) && allRk p k) := rfl
     rw [e, Bool.and_eq_true] at h
     rcases Nat.lt_succ_iff_lt_or_eq.1 ht with h5 | h5
-    · exact ih h.2 t h5 h3 h4 hpr
+    · grind
     · have h6 := h.1
       rw [← h5] at h6
       have hb1 : Nat.blt p (t * t) = true := by rw [Nat.blt_eq]; exact h3
@@ -261,7 +257,6 @@ theorem listedOk_sound {p : ℕ} (h : listedOk p = true) : OMA.S_oeis_a359868.Is
   exact this hq
 
 def listed_all : L.all listedOk = true := by decide +kernel
-
 
 def chunk00 : rangeOk 0 108 = true := by decide +kernel
 
@@ -303,36 +298,36 @@ theorem upto (p : ℕ) (hp : p ≤ 186481) (h : OMA.S_oeis_a359868.IsA305411 p) 
     omega
   have hp' : p < 187489 := by omega
   by_cases h00 : Nat.sqrt p < 108
-  · exact of_range chunk00 p hp' (by omega) (by omega) h
+  · exact of_range chunk00 p hp' h
   by_cases h01 : Nat.sqrt p < 153
-  · exact of_range chunk01 p hp' (by omega) (by omega) h
+  · exact of_range chunk01 p hp' h
   by_cases h02 : Nat.sqrt p < 187
-  · exact of_range chunk02 p hp' (by omega) (by omega) h
+  · exact of_range chunk02 p hp' h
   by_cases h03 : Nat.sqrt p < 216
-  · exact of_range chunk03 p hp' (by omega) (by omega) h
+  · exact of_range chunk03 p hp' h
   by_cases h04 : Nat.sqrt p < 241
-  · exact of_range chunk04 p hp' (by omega) (by omega) h
+  · exact of_range chunk04 p hp' h
   by_cases h05 : Nat.sqrt p < 265
-  · exact of_range chunk05 p hp' (by omega) (by omega) h
+  · exact of_range chunk05 p hp' h
   by_cases h06 : Nat.sqrt p < 286
-  · exact of_range chunk06 p hp' (by omega) (by omega) h
+  · exact of_range chunk06 p hp' h
   by_cases h07 : Nat.sqrt p < 305
-  · exact of_range chunk07 p hp' (by omega) (by omega) h
+  · exact of_range chunk07 p hp' h
   by_cases h08 : Nat.sqrt p < 324
-  · exact of_range chunk08 p hp' (by omega) (by omega) h
+  · exact of_range chunk08 p hp' h
   by_cases h09 : Nat.sqrt p < 342
-  · exact of_range chunk09 p hp' (by omega) (by omega) h
+  · exact of_range chunk09 p hp' h
   by_cases h10 : Nat.sqrt p < 358
-  · exact of_range chunk10 p hp' (by omega) (by omega) h
+  · exact of_range chunk10 p hp' h
   by_cases h11 : Nat.sqrt p < 374
-  · exact of_range chunk11 p hp' (by omega) (by omega) h
+  · exact of_range chunk11 p hp' h
   by_cases h12 : Nat.sqrt p < 389
-  · exact of_range chunk12 p hp' (by omega) (by omega) h
+  · exact of_range chunk12 p hp' h
   by_cases h13 : Nat.sqrt p < 404
-  · exact of_range chunk13 p hp' (by omega) (by omega) h
+  · exact of_range chunk13 p hp' h
   by_cases h14 : Nat.sqrt p < 418
-  · exact of_range chunk14 p hp' (by omega) (by omega) h
-  exact of_range chunk15 p hp' (by omega) (by omega) h
+  · exact of_range chunk14 p hp' h
+  exact of_range chunk15 p hp' h
 
 theorem key (S : Finset ℕ) (hLS : ∀ p ∈ L, p ∈ S) (hSL : ∀ p ∈ S, p ∈ L) :
     ∀ p : ℕ, p ≤ 186481 → (OMA.S_oeis_a359868.IsA305411 p ↔ p ∈ S) := fun p hp =>

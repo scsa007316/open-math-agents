@@ -1,8 +1,11 @@
 import OMAReductions.R_oeis_a254639_R1
 import Mathlib
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 2000 in
+section
 
 -- Step oeis-a254639.R1.H1
--- Credit: @mjsechrest2
 
 namespace OMA.P_oeis_a254639_R1_H1
 
@@ -64,9 +67,7 @@ private lemma countZX_eq (m vy X Z : ℕ) (htzZ : m < tz Z) :
   induction fuel with
   | zero =>
     intro z x acc hfuel _ _
-    have hz : Z ≤ z := by omega
-    have hIco : Finset.Ico z Z = ∅ := Finset.Ico_eq_empty_of_le hz
-    simp [countZX, hIco]
+    simp [countZX, Finset.Ico_eq_empty_of_le (by omega : Z ≤ z)]
   | succ fuel ih =>
     intro z x acc hfuel hxX hinv
     simp only [countZX]
@@ -107,8 +108,7 @@ private lemma countZX_eq (m vy X Z : ℕ) (htzZ : m < tz Z) :
         constructor
         · rintro ⟨⟨_, rfl⟩, heq⟩
           refine ⟨?_, rfl⟩
-          have : tx a = tx x := by omega
-          exact tx_strictMono.injective this
+          exact tx_strictMono.injective (by omega)
         · rintro ⟨rfl, rfl⟩
           exact ⟨⟨by omega, rfl⟩, by omega⟩
       rw [hslice, Finset.card_singleton]
@@ -329,35 +329,15 @@ private def checkRow (row : ℕ × ℕ × ℕ × ℕ × ℕ) : Bool :=
   let (n, m, X, Y, Z) := row
   0 < m && m < tx (X + 1) && m < ty Y && m < tz Z && countY m X Z Y == n
 
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_0 : (wits.drop 0 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_1 : (wits.drop 10 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_2 : (wits.drop 20 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_3 : (wits.drop 30 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_4 : (wits.drop 40 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_5 : (wits.drop 50 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_6 : (wits.drop 60 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_7 : (wits.drop 70 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_8 : (wits.drop 80 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 private lemma wits_ok_9 : (wits.drop 90 |>.take 10).all checkRow = true := rfl
 
 private lemma wits_ok : wits.all checkRow = true := by
@@ -388,16 +368,13 @@ private lemma wits_ok : wits.all checkRow = true := by
       omega
   exact List.all_eq_true.mp (hchunk (i / 10) hk) _ hmem_c
 
-set_option maxRecDepth 2000 in
 private lemma wits_cover : (List.range' 1 100).all (fun n => wits.any (fun r => r.1 == n)) = true := rfl
 
 end OMA.P_oeis_a254639_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a254639_R1.H1 := by
   intro n hn hpos
-  have hmem_range : n ∈ List.range' 1 100 := by
-    rw [List.mem_range']
-    exact ⟨n - 1, by omega, by omega⟩
+  have hmem_range : n ∈ List.range' 1 100 := by grind
   have hany : OMA.P_oeis_a254639_R1_H1.wits.any (fun r => r.1 == n) = true :=
     List.all_eq_true.mp OMA.P_oeis_a254639_R1_H1.wits_cover n hmem_range
   rw [List.any_eq_true] at hany

@@ -20,17 +20,6 @@ theorem value_succ (n : ℕ) (x : ℝ) :
     value (n+1) x = value n x + (value n x)^(Nat.nth Nat.Prime (n+1)) := by
   simp [value, F, eval₂_add, eval₂_pow]
 
-theorem value_continuous (n : ℕ) : Continuous (value n) := by
-  induction n with
-  | zero =>
-    change Continuous (fun x : ℝ => value 0 x)
-    simp only [value_zero]
-    fun_prop
-  | succ n ih =>
-    change Continuous (fun x : ℝ => value (n+1) x)
-    simp only [value_succ]
-    exact ih.add (ih.pow _)
-
 private theorem X_dvd_F (n : ℕ) : (X : ℕ[X]) ∣ F n := by
   induction n with
   | zero => exact dvd_add (dvd_refl _) (dvd_pow_self _ (by decide : 2 ≠ 0))
@@ -107,11 +96,6 @@ open Set Filter Topology
 def orbit (e : ℕ → ℕ) : ℕ → ℝ → ℝ
   | 0, x => x
   | n+1, x => orbit e n x + (orbit e n x)^(e n)
-
-theorem orbit_zero (e : ℕ → ℕ) (x : ℝ) : orbit e 0 x = x := rfl
-
-theorem orbit_succ (e : ℕ → ℕ) (n : ℕ) (x : ℝ) :
-    orbit e (n+1) x = orbit e n x + (orbit e n x)^(e n) := rfl
 
 theorem orbit_nonneg {e : ℕ → ℕ} {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : 0 ≤ orbit e n x := by
   induction n with
@@ -215,21 +199,16 @@ theorem endpoint (e : ℕ → ℕ) (he : ∀ n, n+1 ≤ e n) :
   have mB : M < B := by dsimp [B]; linarith
   have B1 : B < 1 := by dsimp [B]; linarith
   have B0 : 0 ≤ B := mpos.trans mB.le
-  have gp := tendsto_pow_atTop_nhds_zero_of_lt_one B0 B1
-  have goalpos : 0 < (B-M)*(1-B) := mul_pos (sub_pos.mpr mB) (sub_pos.mpr B1)
-  obtain ⟨k,hk⟩ := (gp.eventually_lt_const goalpos).exists
+  obtain ⟨k,hk⟩ := ((tendsto_pow_atTop_nhds_zero_of_lt_one B0 B1).eventually_lt_const (mul_pos (sub_pos.mpr mB) (sub_pos.mpr B1))).exists
   have hd : B^(k+1)/(1-B) < B-M :=
     (div_lt_iff₀ (sub_pos.mpr B1)).mpr ((pow_le_pow_of_le_one B0 B1.le (Nat.le_succ k)).trans_lt hk)
   have op : IsOpen {x : ℝ | orbit e k x < B - B^(k+1)/(1-B)} :=
     isOpen_lt (orbit_continuous e k) continuous_const
-  have mem : r ∈ {x : ℝ | orbit e k x < B - B^(k+1)/(1-B)} := by
-    change orbit e k r < _
-    linarith [upper k]
+  have mem : r ∈ {x : ℝ | orbit e k x < B - B^(k+1)/(1-B)} := by grind
   obtain ⟨δ,hδ,ball⟩ := Metric.isOpen_iff.mp op r mem
   have near : r+δ/2 ∈ Metric.ball r δ := by
     rw [Metric.mem_ball,Real.dist_eq]
-    have : r+δ/2-r = δ/2 := by ring
-    rw [this,abs_of_pos (by linarith)]
+    rw [show r+δ/2-r = δ/2 by ring,abs_of_pos (by linarith)]
     linarith
   have val := ball near
   change orbit e k (r+δ/2) < _ at val

@@ -3,7 +3,6 @@ import Mathlib
 
 /-!
 Disproof of `OMA.S_mo_112458.main`.
-Credit: @bigdegenenergy
 
 Counterexample over `ℚ_2`: `Cv = {X^3, 2 X^3, 4 X^9, 32 X^9, 256 X^9}`.
 Every unit of `ℤ_2` is a cube and a ninth power (Hensel at `1`), so the image of `2^k X^n`
@@ -26,20 +25,17 @@ lemma two_root (n : ℕ) (hn : ‖(n : ℤ_[2])‖ = 1) (u : ℚ_[2]) (hu : ‖u
     interval_cases m
     · simp [hw] at hmem
     · rw [norm_sub_rev]; simpa using hmem
-  have hF : ∀ t : ℤ_[2], (X ^ n - C w : ℤ_[2][X]).aeval t = t ^ n - w := by
-    intro t; simp
+  have hF : ∀ t : ℤ_[2], (X ^ n - C w : ℤ_[2][X]).aeval t = t ^ n - w := by simp_all
   have hD : (derivative (X ^ n - C w : ℤ_[2][X])).aeval (1 : ℤ_[2]) = (n : ℤ_[2]) := by
     simp [derivative_X_pow]
   obtain ⟨z, hz, -⟩ := hensels_lemma (p := 2) (F := (X ^ n - C w : ℤ_[2][X])) (a := 1) (by
     rw [hF, hD, hn, one_pow]; simpa using hsub)
-  have h2 : z ^ n = w := sub_eq_zero.mp (by rw [← hF]; exact hz)
+  have h2 : z ^ n = w := sub_eq_zero.mp (by rwa [← hF])
   refine ⟨z, ?_⟩
   show ((z : ℚ_[2])) ^ n = ((w : ℤ_[2]) : ℚ_[2])
   rw [← PadicInt.coe_pow, h2]
 
-lemma val_two : (2 : ℚ_[2]).valuation = 1 := by
-  have := Padic.valuation_p (p := 2)
-  simpa using this
+lemma val_two : (2 : ℚ_[2]).valuation = 1 := by simp_all
 
 lemma surj (n k : ℕ) (hn : ‖(n : ℤ_[2])‖ = 1) (y : ℚ_[2]) (hy : y ≠ 0)
     (hv : (n : ℤ) ∣ y.valuation - k) : ∃ x : ℚ_[2], (2 : ℚ_[2]) ^ k * x ^ n = y := by
@@ -100,7 +96,7 @@ lemma h9 : ‖((9 : ℕ) : ℤ_[2])‖ = 1 := by
   rw [PadicInt.norm_natCast_eq_one_iff]; norm_num
 
 lemma cov_of (n k : ℕ) (hn : ‖(n : ℤ_[2])‖ = 1) (y : ℚ_[2]) (hy : y ≠ 0)
-    (hv : (n : ℤ) ∣ y.valuation - k) (hmem : C ((2 : ℚ_[2]) ^ k) * X ^ n ∈ Cv) :
+    (hmem : C ((2 : ℚ_[2]) ^ k) * X ^ n ∈ Cv) (hv : (n : ℤ) ∣ y.valuation - k := by push_cast; omega) :
     ∃ f ∈ Cv, ∃ x : ℚ_[2], f.eval x = y := by
   obtain ⟨x, hx⟩ := surj n k hn y hy hv
   exact ⟨_, hmem, x, by simpa using hx⟩
@@ -118,18 +114,18 @@ lemma isCover : IsCover ℚ_[2] Cv := by
   have m4 := (mem_Cv (C ((2 : ℚ_[2]) ^ 5) * X ^ 9)).2 (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   have m5 := (mem_Cv (C ((2 : ℚ_[2]) ^ 8) * X ^ 9)).2 (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
   rcases hr with h|h|h|h|h|h|h|h|h
-  · exact cov_of 3 0 h3 y hy (by push_cast; omega) m1
-  · exact cov_of 3 1 h3 y hy (by push_cast; omega) m2
-  · exact cov_of 9 2 h9 y hy (by push_cast; omega) m3
-  · exact cov_of 3 0 h3 y hy (by push_cast; omega) m1
-  · exact cov_of 3 1 h3 y hy (by push_cast; omega) m2
-  · exact cov_of 9 5 h9 y hy (by push_cast; omega) m4
-  · exact cov_of 3 0 h3 y hy (by push_cast; omega) m1
-  · exact cov_of 3 1 h3 y hy (by push_cast; omega) m2
-  · exact cov_of 9 8 h9 y hy (by push_cast; omega) m5
+  · exact cov_of 3 0 h3 y hy m1
+  · exact cov_of 3 1 h3 y hy m2
+  · exact cov_of 9 2 h9 y hy m3
+  · exact cov_of 3 0 h3 y hy m1
+  · exact cov_of 3 1 h3 y hy m2
+  · exact cov_of 9 5 h9 y hy m4
+  · exact cov_of 3 0 h3 y hy m1
+  · exact cov_of 3 1 h3 y hy m2
+  · exact cov_of 9 8 h9 y hy m5
 
 lemma not_hit (k j n : ℕ) (x : ℚ_[2]) (hx : (C ((2 : ℚ_[2]) ^ k) * X ^ n).eval x = 2 ^ j)
-    (hn : 0 < n) (hd : ((j : ℤ) - k) % (n : ℤ) ≠ 0) : False := by
+    (hn : 0 < n := by norm_num) (hd : ((j : ℤ) - k) % (n : ℤ) ≠ 0 := by decide) : False := by
   rw [eval_mul, eval_C, eval_pow, eval_X] at hx
   exact hd (Int.emod_eq_zero_of_dvd (val_dvd k j n x hn hx))
 
@@ -142,27 +138,27 @@ lemma isMin : IsMinimalCover ℚ_[2] Cv := by
   · obtain ⟨g, hgD, x, hx⟩ := hcov ((2 : ℚ_[2]) ^ 0)
     rcases (mem_Cv g).1 (hD.subset hgD) with h|h|h|h|h <;> rw [h] at hx hgD <;>
       first
-      | exact not_hit _ _ _ x hx (by norm_num) (by decide)
+      | exact not_hit _ _ _ x hx
       | exact hfD hgD
   · obtain ⟨g, hgD, x, hx⟩ := hcov ((2 : ℚ_[2]) ^ 1)
     rcases (mem_Cv g).1 (hD.subset hgD) with h|h|h|h|h <;> rw [h] at hx hgD <;>
       first
-      | exact not_hit _ _ _ x hx (by norm_num) (by decide)
+      | exact not_hit _ _ _ x hx
       | exact hfD hgD
   · obtain ⟨g, hgD, x, hx⟩ := hcov ((2 : ℚ_[2]) ^ 2)
     rcases (mem_Cv g).1 (hD.subset hgD) with h|h|h|h|h <;> rw [h] at hx hgD <;>
       first
-      | exact not_hit _ _ _ x hx (by norm_num) (by decide)
+      | exact not_hit _ _ _ x hx
       | exact hfD hgD
   · obtain ⟨g, hgD, x, hx⟩ := hcov ((2 : ℚ_[2]) ^ 5)
     rcases (mem_Cv g).1 (hD.subset hgD) with h|h|h|h|h <;> rw [h] at hx hgD <;>
       first
-      | exact not_hit _ _ _ x hx (by norm_num) (by decide)
+      | exact not_hit _ _ _ x hx
       | exact hfD hgD
   · obtain ⟨g, hgD, x, hx⟩ := hcov ((2 : ℚ_[2]) ^ 8)
     rcases (mem_Cv g).1 (hD.subset hgD) with h|h|h|h|h <;> rw [h] at hx hgD <;>
       first
-      | exact not_hit _ _ _ x hx (by norm_num) (by decide)
+      | exact not_hit _ _ _ x hx
       | exact hfD hgD
 
 end MoDisproof112458

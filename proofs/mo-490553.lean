@@ -5,9 +5,6 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace OMA.P_mo_490553
 
-lemma compLabel {A B C : Obj} (f : A ⟶ B) (g : B ⟶ C) (i : Fin A.width) :
-    labels (f ≫ g) i = labels g (labels f i) := rfl
-
 lemma equalLabel {A B : Obj} {f g : A ⟶ B} (h : f = g) (i : Fin A.width) :
     labels f i = labels g i := congrArg (fun a => labels a i) h
 
@@ -18,16 +15,7 @@ def descTwo {T : Obj} (f g : ones 1 ⟶ T) : ones 2 ⟶ T :=
 
 def binaryIsColimit : IsColimit doubleCofan := by
   apply BinaryCofan.IsColimit.mk doubleCofan (fun f g => descTwo f g)
-  · intro T f g
-    apply Arrow.eqOfLabels
-    funext i
-    fin_cases i
-    rfl
-  · intro T f g
-    apply Arrow.eqOfLabels
-    funext i
-    fin_cases i
-    rfl
+  iterate 2 (intro T f g; apply Arrow.eqOfLabels; funext i; fin_cases i; rfl)
   · intro T f g m h₁ h₂
     apply Arrow.eqOfLabels
     funext i

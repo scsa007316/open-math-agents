@@ -1,16 +1,12 @@
 import OMAStatements.S_mo_392271
 import Mathlib
 
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_392271.main) := by
   rintro ⟨D, h⟩
   let e0 : EuclideanSpace ℝ (Fin (D + 2)) := EuclideanSpace.single 0 1
   let e1 : EuclideanSpace ℝ (Fin (D + 2)) := EuclideanSpace.single 1 1
   let P : ℝ → ℝ → EuclideanSpace ℝ (Fin (D + 2)) := fun α β => α • e0 + β • e1
-  have h01 : (0 : Fin (D + 2)) ≠ 1 := by
-    intro hh
-    have := congrArg Fin.val hh
-    simp at this
+  have h01 : (0 : Fin (D + 2)) ≠ 1 := by simp_all
   have hn : ∀ α β : ℝ, ‖P α β‖ ^ 2 = α ^ 2 + β ^ 2 := by
     intro α β
     simp only [P]
@@ -21,8 +17,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_392271.main) := by
     intro α β α' β'
     have hsub : P α β - P α' β' = P (α - α') (β - β') := by
       simp only [P, sub_smul]; abel
-    rw [dist_eq_norm, hsub, ← hn]
-    rw [show (16 : ℝ) = ((16 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    rw [dist_eq_norm, hsub, ← hn, show (16 : ℝ) = ((16 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
     ring
   let x : Fin 3 → EuclideanSpace ℝ (Fin (D + 2)) := ![P (3/5) (4/5), P 1 0, P (3/5) (-4/5)]
   let a : Fin 3 → ℝ := ![1, -1, 1]
@@ -34,10 +29,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_392271.main) := by
       rw [hab] at this
       have hnn := norm_nonneg (P α β)
       nlinarith
-    fin_cases i
-    · exact h1 _ _ (by norm_num)
-    · exact h1 _ _ (by norm_num)
-    · exact h1 _ _ (by norm_num)
+    fin_cases i <;> exact h1 _ _ (by norm_num)
   have key := h (D + 2) (by omega) 16 (by norm_num) 3 x hx a
   simp only [Fin.sum_univ_three, x, a, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, hd] at key
@@ -45,8 +37,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_392271.main) := by
   have e1' := Real.add_one_le_exp (-(65536 / 390625 : ℝ))
   have e2 := Real.add_one_le_exp (281474976710656 / 152587890625 : ℝ)
   have e3 : Real.exp (-(281474976710656 / 152587890625 : ℝ)) ≤ 1 / 10 := by
-    rw [Real.exp_neg]
-    rw [inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
+    rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
     norm_num
     linarith
   linarith

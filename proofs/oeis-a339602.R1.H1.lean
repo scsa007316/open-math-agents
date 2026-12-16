@@ -34,7 +34,7 @@ theorem state_injective_verified : Function.Injective state := by
   intro i j h
   by_contra hne
   wlog hij : i < j generalizing i j
-  · exact this (i := j) (j := i) h.symm (Ne.symm hne) (by omega)
+  · grind
   have hj : j = i + (j-i) := by omega
   rw [state_iterate i, state_iterate j, hj, Function.iterate_add_apply] at h
   have hzero := (step_injective.iterate i) h
@@ -60,14 +60,13 @@ theorem term_unbounded_verified (B : ℕ) : ∃ n, B < term n := by
 
 private theorem reverseBits_lt_two_pow (n r : ℕ) (h : n < 2^r) :
     reverseBits n < 2^r := by
-  have hlen := (Nat.digits_length_le_iff (show 1 < 2 by decide) n).mpr h
   have hrev : reverseBits n < 2^((Nat.digits 2 n).length) := by
     unfold reverseBits
     rw [← List.length_reverse]
     apply Nat.ofDigits_lt_base_pow_length (by decide : 1 < 2)
     intro d hd
     exact Nat.digits_lt_base (by decide : 1 < 2) (List.mem_reverse.mp hd)
-  exact hrev.trans_le (Nat.pow_le_pow_right (by decide) hlen)
+  exact hrev.trans_le (Nat.pow_le_pow_right (by decide) ((Nat.digits_length_le_iff (show 1 < 2 by decide) n).mpr h))
 
 theorem term_hits_every_two_power_verified (r : ℕ) : ∃ n, term n = 2^r := by
   cases r with
@@ -92,19 +91,6 @@ theorem term_hits_every_two_power_verified (r : ℕ) : ∃ n, term n = 2^r := by
     have hxor : Nat.xor (term k) (reverseBits (term (k+1))) < 2^(r+1) :=
       Nat.xor_lt_two_pow h₁ h₂
     omega
-
-theorem term_not_eventually_periodic_verified :
-    ¬ ∃ N T : ℕ, 0 < T ∧ ∀ n ≥ N, term (n + T) = term n := by
-  rintro ⟨N, T, hT, h⟩
-  have hfirst := h N le_rfl
-  have hsecond := h (N+1) (by omega)
-  have hstate : state (N+T) = state N := by
-    apply Prod.ext hfirst
-    change term (N+T+1) = term (N+1)
-    rw [show N+T+1 = N+1+T by omega, hsecond]
-  have := state_injective_verified hstate
-  omega
-
 
 private theorem reverseBits_odd {b : ℕ} (hb : 0 < b) : reverseBits b % 2 = 1 := by
   have hn : Nat.digits 2 b ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hb.ne'
@@ -133,9 +119,8 @@ theorem term_mod_two_verified (n : ℕ) : term n % 2 = n % 2 := by
 
 private theorem reverseBits_even_lt {b r : ℕ} (hb : 0 < b) (he : b % 2 = 0)
     (h : b < 2^(r+1)) : reverseBits b < 2^r := by
-  have hdiv : b / 2 < 2^r := (Nat.div_lt_iff_lt_mul (by decide)).mpr (by
-    simpa only [pow_succ] using h)
-  have hh := reverseBits_lt_two_pow (b / 2) r hdiv
+  have hh := reverseBits_lt_two_pow (b / 2) r ((Nat.div_lt_iff_lt_mul (by decide)).mpr (by
+    simpa only [pow_succ] using h))
   unfold reverseBits at hh ⊢
   rw [Nat.digits_def' (by decide : 1 < 2) hb, he, Nat.ofDigits_reverse_zero_cons]
   exact hh
@@ -204,8 +189,7 @@ private theorem even_stays_above (r k : ℕ) (h : 2^r ≤ term (2*k+2)) :
     2^r ≤ term (2*(k+1)+2) := by
   obtain ⟨s, hs, hlo, hhi, hod⟩ := even_index_shell_verified k
   have hrs : r ≤ s := by
-    have hlt : 2^r < 2^(s+1) := h.trans_lt hhi
-    have hidx := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp hlt
+    have hidx := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (h.trans_lt hhi)
     omega
   obtain ⟨t, hst, ht, _⟩ := next_shell k s hs hlo hhi hod
   exact (Nat.pow_le_pow_right (by decide) (hrs.trans hst)).trans ht
@@ -238,7 +222,6 @@ theorem fixed_even_eventually_absent_verified (x : ℕ) (hx : x % 2 = 0) :
   have hge := hmono k m (by omega) (by rw [← hk, hj])
   rw [← hm, he] at hge
   omega
-
 
 end XorEvenOccurrence
 

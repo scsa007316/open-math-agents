@@ -7,7 +7,6 @@ kernel can evaluate it. The sum over indices of the n-th prime function is turne
 over the primes of an interval, whose endpoints are pinned down by counting primes. -/
 
 -- Step OeisA105720.conjecture.R1.H1: hypothesis H1 of reduction OeisA105720.conjecture.R1
--- Credit: @ivillar
 
 namespace A105720Step
 
@@ -47,10 +46,9 @@ lemma loop_iff (n : ℕ) : ∀ k : ℕ, loop n k = true ↔
           rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hlt | rfl
           · exact h j hlt hle
           · exact fun hd => h2 (Nat.mod_eq_zero_of_dvd hd)
-        · intro h j hj hle
-          exact h j (Nat.lt_succ_of_lt hj) hle
+        · grind
 
-lemma isP_iff (n : ℕ) (hn : n < 84681) : isP n = true ↔ n.Prime := by
+lemma isP_iff (n : ℕ) (hn : n < 84681 := by omega) : isP n = true ↔ n.Prime := by
   unfold isP
   simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, loop_iff]
   constructor
@@ -70,9 +68,8 @@ lemma isP_iff (n : ℕ) (hn : n < 84681) : isP n = true ↔ n.Prime := by
         by_contra hcon
         have : 291 * 291 ≤ m * m := Nat.mul_le_mul (by omega) (by omega)
         omega
-      have hj : (289 - m) / 2 < 144 := by omega
       have hd : 289 - 2 * ((289 - m) / 2) = m := by omega
-      have h3 := hloop ((289 - m) / 2) hj
+      have h3 := hloop ((289 - m) / 2) (by omega)
       rw [hd] at h3
       exact h3 hmm hdvd
   · intro hp
@@ -127,7 +124,7 @@ lemma count_eq : ∀ n : ℕ, n ≤ 84681 → Nat.count Nat.Prime n = cntP 0 n
   | n + 1, hn => by
     rw [Nat.count_succ, cntP, count_eq n (by omega), Nat.zero_add]
     congr 1
-    exact if_congr (isP_iff n (by omega)).symm rfl rfl
+    exact if_congr (isP_iff n).symm rfl rfl
 
 lemma sum_eq (lo : ℕ) : ∀ len : ℕ, lo + len ≤ 84681 →
     ∑ m ∈ (Finset.Ico lo (lo + len)).filter Nat.Prime, m = sumP lo len
@@ -137,7 +134,7 @@ lemma sum_eq (lo : ℕ) : ∀ len : ℕ, lo + len ≤ 84681 →
     rw [Finset.sum_filter] at ih ⊢
     rw [← Nat.add_assoc, Finset.sum_Ico_succ_top (Nat.le_add_right lo len), ih, sumP]
     congr 1
-    exact if_congr (isP_iff (lo + len) (by omega)).symm rfl rfl
+    exact if_congr (isP_iff (lo + len)).symm rfl rfl
 
 lemma sum_nth (a b : ℕ) (hab : a ≤ b) :
     ∑ i ∈ Finset.Ico a b, Nat.nth Nat.Prime i =
@@ -156,7 +153,7 @@ lemma sum_nth (a b : ℕ) (hab : a ≤ b) :
       constructor
       · rintro ⟨⟨hm1, hm2⟩, hmp⟩
         by_cases hlt : m < Nat.nth Nat.Prime b
-        · exact Or.inl ⟨⟨hm1, hlt⟩, hmp⟩
+        · grind
         · right
           have hmk : Nat.nth Nat.Prime (Nat.count Nat.Prime m) = m := Nat.nth_count hmp
           have hk1 : Nat.count Nat.Prime m < b + 1 := by
@@ -173,30 +170,27 @@ lemma sum_nth (a b : ℕ) (hab : a ≤ b) :
           rw [← hk]
           exact hmk.symm
       · rintro (⟨⟨hm1, hm2⟩, hmp⟩ | rfl)
-        · exact ⟨⟨hm1, by omega⟩, hmp⟩
+        · grind
         · exact ⟨⟨h1, h2⟩, Nat.prime_nth_prime b⟩
     rw [Finset.sum_Ico_succ_top hb, ih, hsplit, Finset.sum_union, Finset.sum_singleton]
     rw [Finset.disjoint_singleton_right]
     simp
 
 /-- The value `a n` as a kernel-computable sum, once the two end primes are identified. -/
-lemma a_eq (n P Q : ℕ) (hn : 0 < n) (hPQ : P ≤ Q) (hQ : Q < 84681)
-    (hP : isP P = true) (hQp : isP Q = true)
-    (hcP : cntP 0 P = n - 1) (hcQ : cntP 0 Q = 2 * n) :
+lemma a_eq (n P Q : ℕ)
+    
+    (hcP : cntP 0 P = n - 1) (hcQ : cntP 0 Q = 2 * n := by decide +kernel) (hn : 0 < n := by norm_num) (hPQ : P ≤ Q := by norm_num) (hQ : Q < 84681 := by norm_num) (hP : isP P = true := by decide +kernel) (hQp : isP Q = true := by decide +kernel) :
     OeisA105720.a n = sumP P (Q - P) := by
-  have hPp : P.Prime := (isP_iff P (by omega)).mp hP
-  have hQpr : Q.Prime := (isP_iff Q hQ).mp hQp
   have e1 : Nat.nth Nat.Prime (n - 1) = P := by
     rw [← hcP, ← count_eq P (by omega)]
-    exact Nat.nth_count hPp
+    exact Nat.nth_count ((isP_iff P).mp hP)
   have e2 : Nat.nth Nat.Prime (2 * n) = Q := by
     rw [← hcQ, ← count_eq Q (by omega)]
-    exact Nat.nth_count hQpr
+    exact Nat.nth_count ((isP_iff Q hQ).mp hQp)
   unfold OeisA105720.a
   rw [if_neg (by omega), sum_nth (n - 1) (2 * n) (by omega), e1, e2]
   have h3 := sum_eq P (Q - P) (by omega)
-  rw [Nat.add_sub_cancel' hPQ] at h3
-  exact h3
+  rwa [Nat.add_sub_cancel' hPQ] at h3
 
 lemma k1 : cntChunks 0 500 77 + cntP (0 + 500 * 77) 153 = 4071 := by decide +kernel
 
@@ -213,12 +207,12 @@ theorem OMA.solution : OMA.R_OeisA105720_conjecture_R1.H1 := by
   intro n hn
   rcases hn with rfl | rfl | rfl
   · refine ⟨6, ?_⟩
-    rw [a_eq 3 5 17 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)]
+    rw [a_eq 3 5 17
+      (by decide +kernel)]
     decide +kernel
   · refine ⟨13, ?_⟩
-    rw [a_eq 6 13 41 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)]
+    rw [a_eq 6 13 41
+      (by decide +kernel)]
     decide +kernel
   · have c1 : cntP 0 38653 = 4071 := by
       rw [show (38653 : ℕ) = 500 * 77 + 153 from rfl, cntP_add, ← cntChunks_eq]
@@ -232,6 +226,6 @@ theorem OMA.solution : OMA.R_OeisA105720_conjecture_R1.H1 := by
       rw [show (83431 - 38653 : ℕ) = 500 * 89 + 278 from rfl, sumP_add, ← sumChunks_eq]
       exact k3
     refine ⟨15735, ?_⟩
-    rw [a_eq 4072 38653 83431 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel)
-      (by decide +kernel) c1 c3]
+    rw [a_eq 4072 38653 83431
+      c1 c3]
     exact s1

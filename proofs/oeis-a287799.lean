@@ -9,8 +9,7 @@ def pm (a m : ℕ) : ℕ → ℕ → ℕ
 
 theorem pm_eq (a m : ℕ) : ∀ f e, e < 2^f → pm a m f e ≡ a^e [MOD m]
   | 0, e, h => by
-    obtain rfl : e = 0 := by
-      simpa using h
+    obtain rfl : e = 0 := by grind
     rfl
   | f+1, e, h => by
     have ih := pm_eq a m f (e/2) (by rw [pow_succ] at h; omega)
@@ -20,7 +19,7 @@ theorem pm_eq (a m : ℕ) : ∀ f e, e < 2^f → pm a m f e ≡ a^e [MOD m]
     exact (Nat.mod_modEq _ _).trans (hx.mul (ih.pow 2))
 
 /-- Lucas primality test with witness `a` and the list `l` of the primes dividing `p - 1`. -/
-theorem L (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime)
+theorem L (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime := by norm_num)
     (h : 1 < p ∧ p < 2^60 ∧ l.prod ^ 60 % (p-1) = 0 ∧ pm a p 60 (p-1) = 1 ∧
       l.all (fun q => pm a p 60 ((p-1)/q) ≠ 1) := by decide +kernel) : p.Prime := by
   obtain ⟨h0, h1, h2, h3, h4⟩ := h
@@ -33,12 +32,11 @@ theorem L (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime)
   rw [(Nat.prime_dvd_prime_iff_eq hq (hl r hr)).mp hqr, Ne, k _ (Nat.div_le_self _ _)]
   simpa using List.all_eq_true.mp h4 r hr
 
-theorem prime_403163 : Nat.Prime 403163 := by norm_num
-theorem prime_19667388952853 : Nat.Prime 19667388952853 := L _ 2 [2,373,1693,7786117] (by norm_num)
-theorem prime_195753197 : Nat.Prime 195753197 := L _ 2 [2,677,72287] (by norm_num)
-theorem prime_9030022597 : Nat.Prime 9030022597 := L _ 2 [2,3,7,109,547,601] (by norm_num)
-theorem prime_1280966411 : Nat.Prime 1280966411 := L _ 6 [2,5,149,859709] (by norm_num)
-theorem prime_783214604317 : Nat.Prime 783214604317 := L _ 2 [2,3,31,211,1108697] (by norm_num)
+theorem prime_19667388952853 : Nat.Prime 19667388952853 := L _ 2 [2,373,1693,7786117]
+theorem prime_195753197 : Nat.Prime 195753197 := L _ 2 [2,677,72287]
+theorem prime_9030022597 : Nat.Prime 9030022597 := L _ 2 [2,3,7,109,547,601]
+theorem prime_1280966411 : Nat.Prime 1280966411 := L _ 6 [2,5,149,859709]
+theorem prime_783214604317 : Nat.Prime 783214604317 := L _ 2 [2,3,31,211,1108697]
 
 open OMA.S_oeis_a287799
 
@@ -51,14 +49,14 @@ theorem inSeq : InSeq 13304379 := by
   obtain ⟨c, d, hc, hd, rfl⟩ := (Nat.dvd_mul).mp hb
   rcases (Nat.dvd_prime (by norm_num)).mp ha with rfl | rfl <;>
   rcases (Nat.dvd_prime (by norm_num)).mp hc with rfl | rfl <;>
-  rcases (Nat.dvd_prime prime_403163).mp hd with rfl | rfl
-  · exact (L _ 5 [2,3,11,403163] (by norm_num))
+  rcases (Nat.dvd_prime (by norm_num)).mp hd with rfl | rfl
+  · exact L _ 5 [2,3,11,403163]
   · exact (L _ 2 [2,3,9030022597] (by simp [prime_9030022597]; norm_num))
   · exact (L _ 5 [2,3,47,53,195753197] (by simp [prime_195753197]; norm_num))
-  · exact (L _ 2 [2,3,229,1429,1523,6577] (by norm_num))
+  · exact L _ 2 [2,3,229,1429,1523,6577]
   · exact (L _ 2 [2,19667388952853] (by simp [prime_19667388952853]; norm_num))
   · exact (L _ 2 [2,571,1280966411] (by simp [prime_1280966411]; norm_num))
-  · exact (L _ 2 [2,167,2383,408433] (by norm_num))
+  · exact L _ 2 [2,167,2383,408433]
   · exact (L _ 2 [2,113,783214604317] (by simp [prime_783214604317]; norm_num))
 
 end OMA.A287799

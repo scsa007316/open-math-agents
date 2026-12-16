@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R2_H1_R1
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R2.H1.R1.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R2.H1.R1
--- Credit: @sarrazola
 --
 -- The hypotheses are contradictory: five_dvd shows that every unitary perfect number whose only
 -- repeated odd prime is 3 is divisible by 5, so the hypothesis that 5 does not divide n never holds.
@@ -53,11 +52,6 @@ theorem zleaf_bound_three (i : ℕ) (hi : 2 ≤ i) (L : Finset ℕ)
     simp only [Nat.cast_one, one_mul, Nat.cast_ofNat] at hg
     norm_num at hg ⊢
     exact hg
-
-theorem one_le_B {q : ℕ} (hq : 2 ≤ q) : (1 : ℚ) ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1) := by
-  have h : (2 : ℚ) ≤ q := by exact_mod_cast hq
-  rw [le_div_iff₀ (by linarith)]
-  linarith
 
 theorem size_eq {m K K' : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2) (hK0 : 0 < K)
     (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p) :
@@ -156,8 +150,8 @@ theorem one_add_le_bw {x : ℕ} (hx : 2 ≤ x) : 1 + 1 / (x : ℚ) ≤ bw x := b
     rw [bw_of_not_mem h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 h17 h18 h19]
     exact one_add_le_B hx
 
-theorem bw_big {p c m : ℕ} (hm : 2 ≤ m) (hpm : m ≤ p)
-    (h : (1 + 1 / (c : ℚ)) * (((m : ℚ) + 1) / ((m : ℚ) - 1)) ≤ bw c) :
+theorem bw_big {p c m : ℕ} (hpm : m ≤ p) (hm : 2 ≤ m := by norm_num)
+    (h : (1 + 1 / (c : ℚ)) * (((m : ℚ) + 1) / ((m : ℚ) - 1)) ≤ bw c := by norm_num [bw]) :
     (1 + 1 / (c : ℚ)) * bw p ≤ bw c := by
   have h1 : bw p ≤ ((m : ℚ) + 1) / ((m : ℚ) - 1) :=
     (bw_le_B (hm.trans hpm)).trans (B_anti hm hpm)
@@ -187,25 +181,25 @@ theorem bw_step {p c : ℕ} (hp : p.Prime) (hcd : c ∣ p + 1)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hL
       rcases hL with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
         rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | omega | norm_num [bw]
-  · exact bw_big (m := 55) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 103) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 163) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 87) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 257) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 135) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 401) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 807) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 183) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 547) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 247) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 487) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 375) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 1123) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 423) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 421) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 1901) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 567) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 1697) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 55) (lb hp hcd hL)
+  · exact bw_big (m := 103) (lb hp hcd hL)
+  · exact bw_big (m := 163) (lb hp hcd hL)
+  · exact bw_big (m := 87) (lb hp hcd hL)
+  · exact bw_big (m := 257) (lb hp hcd hL)
+  · exact bw_big (m := 135) (lb hp hcd hL)
+  · exact bw_big (m := 401) (lb hp hcd hL)
+  · exact bw_big (m := 807) (lb hp hcd hL)
+  · exact bw_big (m := 183) (lb hp hcd hL)
+  · exact bw_big (m := 547) (lb hp hcd hL)
+  · exact bw_big (m := 247) (lb hp hcd hL)
+  · exact bw_big (m := 487) (lb hp hcd hL)
+  · exact bw_big (m := 375) (lb hp hcd hL)
+  · exact bw_big (m := 1123) (lb hp hcd hL)
+  · exact bw_big (m := 423) (lb hp hcd hL)
+  · exact bw_big (m := 421) (lb hp hcd hL)
+  · exact bw_big (m := 1901) (lb hp hcd hL)
+  · exact bw_big (m := 567) (lb hp hcd hL)
+  · exact bw_big (m := 1697) (lb hp hcd hL)
 
 theorem small_leaves7 {q k j : ℕ} (hpr : q.Prime) (h3 : q ≠ 3) (h5 : q ≠ 5)
     (hk1 : 1 ≤ k) (hj7 : j < 7) (hlt : q < 4096) (he : q + 1 = 2 ^ k * 3 ^ j) :
@@ -213,9 +207,7 @@ theorem small_leaves7 {q k j : ℕ} (hpr : q.Prime) (h3 : q ≠ 3) (h5 : q ≠ 5
       Finset ℕ) := by
   have hk12 : k ≤ 12 := by
     by_contra hk13
-    have t1 : 2 ^ 13 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-    have t2 : 1 ≤ 3 ^ j := Nat.one_le_pow _ _ (by norm_num)
-    have t3 : 2 ^ 13 * 1 ≤ 2 ^ k * 3 ^ j := Nat.mul_le_mul t1 t2
+    have t3 : 2 ^ 13 * 1 ≤ 2 ^ k * 3 ^ j := Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) (by omega)) (Nat.one_le_pow _ _ (by norm_num))
     omega
   obtain rfl : q = 2 ^ k * 3 ^ j - 1 := by omega
   interval_cases k <;> interval_cases j <;>
@@ -267,8 +259,7 @@ theorem leaf_bound7 (L : Finset ℕ)
       obtain ⟨hqL, hj7⟩ := hL'L q hq1
       obtain ⟨hpr, -, h3, h5, -⟩ := hL q hqL
       exact small_leaves7 hpr h3 h5 (hK1 q hqL) hj7 hlt (hKJ q hqL)
-    · intro q hq
-      exact hw0 q (hL'L q (Finset.mem_filter.mp hq).1).1
+    · grind
     · intro q hq _
       simp only [Finset.mem_insert, Finset.mem_singleton] at hq
       exact le_trans (by have : (0 : ℚ) ≤ 1 / (q : ℚ) := by positivity
@@ -300,9 +291,8 @@ theorem leaf_bound7 (L : Finset ℕ)
                 obtain ⟨hq1, hJq⟩ := Finset.mem_filter.mp hq
                 obtain ⟨hq1', hJq'⟩ := Finset.mem_filter.mp hq'
                 have hqL := (hL'L q (Finset.mem_filter.mp hq1).1).1
-                have hqL' := (hL'L q' (Finset.mem_filter.mp hq1').1).1
                 have e1 := hKJ q hqL
-                have e2 := hKJ q' hqL'
+                have e2 := hKJ q' (hL'L q' (Finset.mem_filter.mp hq1').1).1
                 rw [hJq] at e1
                 rw [hJq'] at e2
                 have hkk : K q < K q' := by
@@ -396,8 +386,7 @@ theorem five_dvd {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     omega
   have he5 : 5 ≤ n.factorization 3 := by
     by_contra hlt
-    have h90 := eq_ninety_of_three_pow_le_four h he2 (by omega) hs
-    rw [h90] at h5
+    rw [eq_ninety_of_three_pow_le_four h he2 (by omega) hs] at h5
     exact h5 (by norm_num)
   have h3pf : 3 ∈ n.primeFactors :=
     Nat.mem_primeFactors.mpr ⟨Nat.prime_three, (dvd_pow_self 3 two_ne_zero).trans h3sq, hn0⟩
@@ -429,10 +418,7 @@ theorem five_dvd {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two Nat.prime_three).mp
       (Nat.prime_two.dvd_of_dvd_pow h2)
     omega
-  have hK' : 2 ∣ 1 + 3 ^ n.factorization 3 := by
-    have : Odd (3 ^ n.factorization 3) := Odd.pow (by decide)
-    rw [add_comm]
-    exact even_iff_two_dvd.mp this.add_one
+  have hK' : 2 ∣ 1 + 3 ^ n.factorization 3 := by grind
   have hcard := card_le hP hK2 hK' E
   have hEq := size_eq hP (by positivity) E
   have hx0 : (0 : ℚ) ≤ ((1 + 3 ^ n.factorization 3 : ℕ) : ℚ) / ((3 ^ n.factorization 3 : ℕ) : ℚ) := by
