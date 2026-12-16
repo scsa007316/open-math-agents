@@ -17,13 +17,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_215685.main := by
     ring_nf
     simp [Real.sq_sqrt ht.le]
     ring
-  have hg : Continuous (fun x => Real.sqrt |f x|) := hf.continuous.abs.sqrt
-  have hs : HasCompactSupport (fun x => Real.sqrt |f x|) := hc.comp_left (g := fun y : ℝ => Real.sqrt |y|) (by simp)
-  have hex : ∃ x, f x ≠ 0 := by
+  obtain ⟨x,hx⟩ : ∃ x, f x ≠ 0 := by
     by_contra! h
     simp [h] at hn
-  obtain ⟨x,hx⟩ := hex
-  have hp : 0 < mass f := hg.integral_pos_of_hasCompactSupport_nonneg_nonzero hs (fun _ => Real.sqrt_nonneg _) (Real.sqrt_pos_of_pos (abs_pos.mpr hx)).ne'
+  have hp : 0 < mass f := hf.continuous.abs.sqrt.integral_pos_of_hasCompactSupport_nonneg_nonzero (hc.comp_left (g := fun y : ℝ => Real.sqrt |y|) (by simp)) (fun _ => Real.sqrt_nonneg _) (Real.sqrt_pos_of_pos (abs_pos.mpr hx)).ne'
   constructor
   · have hlim := (Real.continuous_sqrt.continuousAt (x := 0)).mul_const (mass f)
     apply Tendsto.congr' _ ((by simpa using hlim.tendsto : Tendsto (fun t => Real.sqrt t * mass f) (𝓝 0) (𝓝 0)).mono_left nhdsWithin_le_nhds)

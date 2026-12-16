@@ -16,5 +16,4 @@ theorem OMA.solution :
     omega
   obtain ⟨k, _, hk⟩ := hcore p hp hmod6 hrange
   refine ⟨k, fun n hn hbounds => ?_⟩
-  have hmem : n ∈ Finset.Ico (p ^ k) (p ^ (k + 1)) := Finset.mem_Ico.mpr hbounds
-  exact hk n hmem hn.2
+  exact hk n (Finset.mem_Ico.mpr hbounds) hn.2

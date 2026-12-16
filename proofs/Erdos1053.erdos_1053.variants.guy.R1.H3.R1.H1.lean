@@ -19,9 +19,7 @@ theorem OMA.solution : OMA.R_Erdos1053_erdos_1053_variants_guy_R1_H3_R1.H1 := by
   show m * m < M * M
   by_contra hge
   push_neg at hge
-  have hm : M ≤ m := Nat.mul_self_le_mul_self_iff.mp hge
-  have hmodd : Odd m := (Nat.odd_mul.mp hn).1
-  apply hM m hm hmodd
+  apply hM m (Nat.mul_self_le_mul_self_iff.mp hge) (Nat.odd_mul.mp hn).1
   simp only [Function.iterate_one] at hσ
   rw [sq]
   exact hσ
