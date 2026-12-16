@@ -18,15 +18,12 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R6_H2_R2_H1_R1.H1 := by
       rw [pow_add, pow_mul]
     rw [e]
     have := (h1.pow (a / m)).mul_right (2 ^ (a % m))
-    rw [one_pow, one_mul] at this
-    exact this
-  have h3 : 2 ^ a + 1 ≡ 2 ^ (a % m) + 1 [MOD p] := h2.add_right 1
-  have hd' : p ∣ 2 ^ (a % m) + 1 := (Nat.ModEq.dvd_iff h3 dvd_rfl).mp hd
+    rwa [one_pow, one_mul] at this
   have hlt : a % m < m := Nat.mod_lt _ (by omega)
   have hb : 2 ^ (a % m) ≤ 2 ^ (m - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
   have hc : 2 ^ m = 2 * 2 ^ (m - 1) := by
     rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ m)]
   have hd4 : 2 ^ 2 ≤ 2 ^ (m - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
   have h4 : (2 : ℕ) ^ 2 = 4 := by norm_num
-  have hle := Nat.le_of_dvd (Nat.succ_pos _) hd'
+  have hle := Nat.le_of_dvd (Nat.succ_pos _) ((Nat.ModEq.dvd_iff (h2.add_right 1) dvd_rfl).mp hd)
   omega

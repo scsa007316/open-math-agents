@@ -22,6 +22,4 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R6_H2_R1_H1_R1_H2_R2.H2 := by
   have hexp : b ^ ((2 * s) * 2) ≤ b ^ S.card :=
     pow_le_pow_right' (by dsimp [b]; omega) (by omega)
   rw [pow_mul, sq] at hexp
-  have hprod := hexp.trans (hb.trans (Nat.le_of_dvd hn hd))
-  have hsquare : T * T < b ^ (2 * s) * b ^ (2 * s) := Nat.mul_self_lt_mul_self hroot
-  exact (Nat.not_lt_of_ge (hprod.trans (hnT.trans (Nat.mul_le_mul_right T hT)))) hsquare
+  exact (Nat.not_lt_of_ge ((hexp.trans (hb.trans (Nat.le_of_dvd hn hd))).trans (hnT.trans (Nat.mul_le_mul_right T hT)))) (Nat.mul_self_lt_mul_self hroot)

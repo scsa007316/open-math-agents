@@ -20,8 +20,6 @@ theorem OMA.solution : OMA.R_oeis_a217500_R1_H2_R1.H1 := by
       congr 1
       omega
   rw [it]
-  have hT : LucasLehmerTest p := lucas_lehmer_necessity p (by omega) hM
-  have h0 : sMod p (p - 2) = 0 := (residue_eq_zero_iff_sMod_eq_zero p (by omega)).mp hT
   have h1 := sModNat_eq_sMod p (p - 2) (by omega)
-  rw [h0] at h1
+  rw [(residue_eq_zero_iff_sMod_eq_zero p (by omega)).mp (lucas_lehmer_necessity p (by omega) hM)] at h1
   exact_mod_cast h1

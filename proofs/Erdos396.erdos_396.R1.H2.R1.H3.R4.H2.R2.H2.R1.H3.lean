@@ -15,13 +15,12 @@ lemma mod_shift (n i p a m r : ℕ) (hp : 0 < p) (hip : i < p) (ha : 1 ≤ a) (h
     n % p ^ (r + a) = p ^ a * (m % p ^ r) + i := by
   have hpr : 0 < p ^ r := pow_pos hp r
   have hpa : p ≤ p ^ a := Nat.le_self_pow (by omega) p
-  have e1 : p ^ (r + a) = p ^ a * p ^ r := by rw [pow_add, mul_comm]
   have e2 : n = (p ^ a * (m % p ^ r) + i) + (p ^ a * p ^ r) * (m / p ^ r) := by
     have := Nat.div_add_mod m (p ^ r)
     rw [hn]
     calc p ^ a * m + i = p ^ a * (p ^ r * (m / p ^ r) + m % p ^ r) + i := by rw [this]
       _ = _ := by ring
-  rw [e1, e2, Nat.add_mul_mod_self_left]
+  rw [pow_add, mul_comm (p ^ r), e2, Nat.add_mul_mod_self_left]
   apply Nat.mod_eq_of_lt
   have h1 : m % p ^ r + 1 ≤ p ^ r := Nat.mod_lt m hpr
   have h2 : p ^ a * (m % p ^ r + 1) ≤ p ^ a * p ^ r := Nat.mul_le_mul_left _ h1
@@ -40,19 +39,13 @@ lemma carries_shift (n i p a m e : ℕ) (hp : p.Prime) (hip : i < p) (ha : 1 ≤
     obtain ⟨r, hr, rfl⟩ := Finset.mem_image.mp hj
     have hr' := Finset.mem_filter.mp hr
     have hr1 := (Finset.mem_Ico.mp hr'.1).1
-    have hmod := mod_shift n i p a m r hp0 hip ha hn
     have hkey : p ^ (r + a) ≤ 2 * (n % p ^ (r + a)) := by
-      rw [hmod]
-      have e1 : p ^ (r + a) = p ^ a * p ^ r := by rw [pow_add, mul_comm]
-      rw [e1]
+      rw [mod_shift n i p a m r hp0 hip ha hn, pow_add, mul_comm (p ^ r)]
       calc p ^ a * p ^ r ≤ p ^ a * (m % p ^ r + m % p ^ r) := Nat.mul_le_mul_left _ hr'.2
         _ = 2 * (p ^ a * (m % p ^ r)) := by ring
         _ ≤ 2 * (p ^ a * (m % p ^ r) + i) := by omega
-    have hle2n : p ^ (r + a) ≤ 2 * n := by
-      have := Nat.mod_le n (p ^ (r + a))
-      omega
     refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, ?_⟩, hkey⟩
-    exact Nat.le_log_of_pow_le hp.one_lt hle2n
+    exact Nat.le_log_of_pow_le hp.one_lt (by have := Nat.mod_le n (p ^ (r + a)); omega)
   have hinj : (R.image (fun r => r + a)).card = R.card :=
     Finset.card_image_of_injective _ (fun x y h => by simpa using h)
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp he1 with h0 | h1
@@ -75,8 +68,7 @@ lemma carries_shift (n i p a m e : ℕ) (hp : p.Prime) (hip : i < p) (ha : 1 ≤
       obtain ⟨r, hr, hr1⟩ := Finset.mem_image.mp hm
       have := (Finset.mem_Ico.mp (Finset.mem_filter.mp hr).1).1
       omega
-    have hsub2 : insert 1 (R.image (fun r => r + a)) ⊆ J := Finset.insert_subset hone hsub
-    have := Finset.card_le_card hsub2
+    have := Finset.card_le_card (Finset.insert_subset hone hsub)
     rw [Finset.card_insert_of_notMem hnot, hinj] at this
     omega
 
@@ -103,16 +95,13 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H3_R4_H2_R2_H2_R1.H3 :=
     rw [ha]
     exact le_trans (Nat.le_add_right 1 _) this
   · push_neg at hε
-    have hε0 : 2 * i / q = 0 := Nat.div_eq_of_lt hε
-    rw [hε0, add_zero, show 2 * m = m + m from two_mul m] at hdiv
-    have hfact := Nat.add_choose_mul_factorial_mul_factorial m m
-    have hpos : 0 < m.factorial ^ 2 := pow_pos (Nat.factorial_pos m) 2
+    rw [Nat.div_eq_of_lt hε, add_zero, show 2 * m = m + m from two_mul m] at hdiv
     have hdiv2 : p ^ a ∣ p ^ (2 * i / p) * (m + m).choose m := by
       have e : p ^ (2 * i / p) * (m + m).factorial
           = (p ^ (2 * i / p) * (m + m).choose m) * m.factorial ^ 2 := by
-        rw [← hfact]; ring
+        rw [← Nat.add_choose_mul_factorial_mul_factorial m m]; ring
       rw [e] at hdiv
-      exact Nat.dvd_of_mul_dvd_mul_right hpos hdiv
+      exact Nat.dvd_of_mul_dvd_mul_right (pow_pos (Nat.factorial_pos m) 2) hdiv
     have hC : 0 < (m + m).choose m := Nat.choose_pos (Nat.le_add_left m m)
     have hne : p ^ (2 * i / p) * (m + m).choose m ≠ 0 := by positivity
     have hle := (hp.pow_dvd_iff_le_factorization hne).mp hdiv2

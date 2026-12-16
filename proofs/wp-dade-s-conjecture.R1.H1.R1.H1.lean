@@ -14,5 +14,4 @@ theorem OMA.solution : OMA.R_wp_dade_s_conjecture_R1_H1_R1.H1 := by
     by_contra h
     rw [padicValNat.eq_zero_of_not_dvd h] at hv
     omega
-  have hN : (S : Subgroup G).Normal := inferInstance
-  exact S.ne_bot_of_dvd_card hdvd (hcore S hN S.isPGroup')
+  exact S.ne_bot_of_dvd_card hdvd (hcore S inferInstance S.isPGroup')

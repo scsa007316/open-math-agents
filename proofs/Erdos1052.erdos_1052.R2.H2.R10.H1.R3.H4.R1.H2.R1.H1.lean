@@ -1,4 +1,3 @@
--- Credit: @MBimrose
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R10_H1_R3_H4_R1_H2_R1
 
 /-!
@@ -48,22 +47,15 @@ lemma max'_not_dvd_prod_succ {S : Finset ℕ} (h : S.Nonempty)
   intro hdvd
   have hPmem : S.max' h ∈ S := Finset.max'_mem (s := S) (H := h)
   have hP : (S.max' h).Prime := (hp _ hPmem).1
-  have hP2 : (S.max' h) ≠ 2 := (hp _ hPmem).2
-  have hPodd : Odd (S.max' h) := hP.odd_of_ne_two hP2
   obtain ⟨p, hpS, hpdvd⟩ := prime_dvd_prod hP hdvd
-  have hpp : p.Prime := (hp p hpS).1
-  have hp2 : p ≠ 2 := (hp p hpS).2
   have hle : p ≤ S.max' h := Finset.le_max' S p hpS
   have hge : S.max' h ≤ p + 1 := Nat.le_of_dvd (Nat.succ_pos p) hpdvd
   have hcases : p = S.max' h ∨ p + 1 = S.max' h := by omega
   rcases hcases with hc | hc
   · rw [hc] at hpdvd
-    have h1 : S.max' h ∣ 1 := by
-      have h2 : S.max' h ∣ S.max' h + 1 := hpdvd
-      exact Nat.dvd_add_self_left.mp h2
-    exact hP.not_dvd_one h1
-  · obtain ⟨k, hk⟩ := hpp.odd_of_ne_two hp2
-    obtain ⟨j, hj⟩ := hPodd
+    exact hP.not_dvd_one (Nat.dvd_add_self_left.mp hpdvd)
+  · obtain ⟨k, hk⟩ := (hp p hpS).1.odd_of_ne_two (hp p hpS).2
+    obtain ⟨j, hj⟩ := hP.odd_of_ne_two (hp _ hPmem).2
     omega
 
 end Erdos1052R2H2R10H1R3H4R1H2R1Step
@@ -102,27 +94,19 @@ theorem OMA.solution :
         have h2' : r * (a.gcd b) ∣ (b / a.gcd b) * (a.gcd b) :=
           Nat.mul_dvd_mul_right hry _
         rwa [hyeq] at h2'
-      have h3 : r * (a.gcd b) ∣ a.gcd b := Nat.dvd_gcd h1 h2
-      have h4 : r * (a.gcd b) ≤ a.gcd b := Nat.le_of_dvd hg h3
       have h5 : r ≤ 1 :=
-        Nat.le_of_mul_le_mul_right (by simpa [Nat.one_mul] using h4) hg
+        Nat.le_of_mul_le_mul_right (by simpa [Nat.one_mul] using Nat.le_of_dvd hg (Nat.dvd_gcd h1 h2)) hg
       have := hrp.two_le
       omega
-    have hdivB : r ∣ ∏ p ∈ S, p := (hrp.dvd_mul.mp hdiv).resolve_left hnrY
-    obtain ⟨p, hpS, hpr⟩ := Erdos1052R2H2R10H1R3H4R1H2R1Step.prime_dvd_prod hrp hdivB
-    have hpp : p.Prime := (hp p hpS).1
-    have : r = p := (Nat.prime_dvd_prime_iff_eq hrp hpp).mp hpr
-    rwa [this]
+    obtain ⟨p, hpS, hpr⟩ := Erdos1052R2H2R10H1R3H4R1H2R1Step.prime_dvd_prod hrp ((hrp.dvd_mul.mp hdiv).resolve_left hnrY)
+    rwa [(Nat.prime_dvd_prime_iff_eq hrp (hp p hpS).1).mp hpr]
   -- the largest support prime divides the reduced numerator
   have hPmem : S.max' h ∈ (a / a.gcd b).primeFactors := by
     have hPmemS : S.max' h ∈ S := Finset.max'_mem (s := S) (H := h)
     have hP : (S.max' h).Prime := (hp _ hPmemS).1
-    have hPB : S.max' h ∣ ∏ p ∈ S, p := Finset.dvd_prod_of_mem id hPmemS
-    have hdiv : S.max' h ∣ (b / a.gcd b) * (∏ p ∈ S, p) := dvd_mul_of_dvd_right hPB _
+    have hdiv : S.max' h ∣ (b / a.gcd b) * (∏ p ∈ S, p) := dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem id hPmemS) _
     have hdiv2 : S.max' h ∣ (a / a.gcd b) * (∏ p ∈ S, (p + 1)) := hcancel ▸ hdiv
-    have hnotA : ¬ S.max' h ∣ ∏ p ∈ S, (p + 1) :=
-      Erdos1052R2H2R10H1R3H4R1H2R1Step.max'_not_dvd_prod_succ h hp
-    exact Nat.mem_primeFactors.mpr ⟨hP, (hP.dvd_mul.mp hdiv2).resolve_right hnotA, hxne⟩
+    exact Nat.mem_primeFactors.mpr ⟨hP, (hP.dvd_mul.mp hdiv2).resolve_right (Erdos1052R2H2R10H1R3H4R1H2R1Step.max'_not_dvd_prod_succ h hp), hxne⟩
   refine le_antisymm ?_ ?_
   · refine Finset.max_le (fun q hq => ?_)
     exact WithBot.coe_le_coe.mpr (Finset.le_max' S q (hsubset hq))

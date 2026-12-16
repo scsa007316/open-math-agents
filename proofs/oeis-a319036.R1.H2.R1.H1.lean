@@ -4,7 +4,7 @@ import OMAReductions.R_oeis_a319036_R1_H2_R1
 divisor is smaller than both neighbors, including at n = 0. -/
 
 private theorem residue_of_class {n d r q u : ℕ} (hr : n % d = r)
-    (period : 3^(12*d) ≡ 1 [MOD q]) (base : 2*3^(12*r+6) ≡ u [MOD q]) :
+    (period : 3^(12*d) ≡ 1 [MOD q] := by decide) (base : 2*3^(12*r+6) ≡ u [MOD q] := by decide) :
     2*3^(12*n+6) ≡ u [MOD q] := by
   have h := Nat.mod_add_div n d
   have hform : n = d*(n/d)+r := by omega
@@ -43,16 +43,16 @@ theorem OMA.solution : OMA.R_oeis_a319036_R1_H2_R1.H1 := by
       omega
     rcases h4 with h4 | h4
     · exact composite_minus (q := 17) (by decide) (by omega)
-        (residue_of_class (u := 1) h4 (by decide) (by decide)) primes.1
+        (residue_of_class (u := 1) h4) primes.1
     · exact composite_plus (q := 17) (by decide) (by omega)
-        (residue_of_class (u := 16) h4 (by decide) (by decide)) primes.2
+        (residue_of_class (u := 16) h4) primes.2
   · exact composite_minus (q := 31) (by decide) (by omega)
-      (residue_of_class (u := 1) h (by decide) (by decide)) primes.1
+      (residue_of_class (u := 1) h) primes.1
   · exact composite_plus (q := 11) (by decide) (by omega)
-      (residue_of_class (u := 10) h (by decide) (by decide)) primes.2
+      (residue_of_class (u := 10) h) primes.2
   · exact composite_plus (q := 43) (by decide) (by omega)
-      (residue_of_class (u := 42) h (by decide) (by decide)) primes.2
+      (residue_of_class (u := 42) h) primes.2
   · exact composite_minus (q := 23) (by decide) (by omega)
-      (residue_of_class (u := 1) h (by decide) (by decide)) primes.1
+      (residue_of_class (u := 1) h) primes.1
   · exact composite_minus (q := 127) (by decide) (by omega)
-      (residue_of_class (u := 1) h (by decide) (by decide)) primes.1
+      (residue_of_class (u := 1) h) primes.1
