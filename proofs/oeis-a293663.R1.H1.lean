@@ -121,15 +121,12 @@ theorem kill_covp {s t : List ℕ} {p : ℕ} (hs : s.length = 5) (hp1 : 1 < p) (
     omega
   rcases hpr.eq_one_or_self_of_dvd p (Nat.dvd_of_mod_eq_zero hz) with h | h
   · omega
-  · have : Nat.ofDigits 10 w ≤ Nat.ofDigits 10 w + 10 ^ 5 * Nat.ofDigits 10 t := Nat.le_add_right _ _
-    omega
+  · grind
 
 theorem kill_cov {s t : List ℕ} (hs : s.length = 5) (hc : cov s = true)
     (hall : ∀ w : List ℕ, w.Perm (s ++ t) → (Nat.ofDigits 10 w).Prime) : False := by
   unfold cov at hc
-  rcases Bool.or_eq_true_iff.1 hc with h | h
-  · exact kill_covp hs (by norm_num) h hall
-  · exact kill_covp hs (by norm_num) h hall
+  rcases Bool.or_eq_true_iff.1 hc with h | h <;> exact kill_covp hs (by norm_num) h hall
 
 theorem cov5 {a b c x y : ℕ} (ha : a ∈ DL) (hb : b ∈ DL) (hc : c ∈ DL) (hx : x ∈ DL) (hy : y ∈ DL)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : cov [a, b, c, x, y] = true := by
@@ -165,12 +162,12 @@ theorem comp4b {a b : ℕ} (ha : a ∈ DL) (hb : b ∈ DL) (hab : a ≠ b) : com
   simpa using h'
 
 /-- Residue step: if `p - 1 ∤ m`, some position of the exceptional digit gives a multiple of `p`. -/
-theorem divp (p : ℕ) (hpp : p.Prime) (hp100 : p < 100) (h9 : (9 : ZMod p) ≠ 0)
-    (hpow : (10 : ZMod p) ^ (p - 1) = 1)
+theorem divp (p : ℕ)
+    
     (hchk : ∀ r < p - 1, r ≠ 0 → ∀ a ∈ DL, ∀ b ∈ DL, a ≠ b →
       ∃ j < p - 1, (a : ZMod p) * (Rz p r - 10 ^ j) + b * 10 ^ j = 0)
-    {m a b : ℕ} (hm : p - 1 ≤ m) (hm4 : 4 ≤ m) (ha : a ∈ DL) (hb : b ∈ DL) (hab : a ≠ b)
-    (hj : ∀ j < m, (nearv m a b j).Prime) : (p - 1) ∣ m := by
+    {m a b : ℕ} (hm4 : 4 ≤ m) (ha : a ∈ DL) (hb : b ∈ DL) (hab : a ≠ b)
+    (hj : ∀ j < m, (nearv m a b j).Prime) (hpp : p.Prime := by norm_num) (hp100 : p < 100 := by norm_num) (h9 : (9 : ZMod p) ≠ 0 := by decide) (hpow : (10 : ZMod p) ^ (p - 1) = 1 := by decide) (hm : p - 1 ≤ m := by omega) : (p - 1) ∣ m := by
   have hpf : Fact p.Prime := ⟨hpp⟩
   have hp2 := hpp.two_le
   by_contra hnd
@@ -241,22 +238,22 @@ theorem nearrep {n m a b : ℕ} (hm : 4 ≤ m) (ha : a ∈ DL) (hb : b ∈ DL) (
     exact hasDiv_sound hd (hj j hjm)
   · push Not at hsm
     have h17 : (17 - 1) ∣ m := by
-      refine divp 17 (by norm_num) (by norm_num) (by decide) (by decide) ?_ (by omega) hm ha hb hab hj
+      refine divp 17 ?_ hm ha hb hab hj
       intro r hr hr0 a ha b hb hab
       obtain ⟨j, hj⟩ := chkZ17 ⟨r, hr⟩ hr0 a ha b hb hab
       exact ⟨j.val, j.isLt, hj⟩
     have h19 : (19 - 1) ∣ m := by
-      refine divp 19 (by norm_num) (by norm_num) (by decide) (by decide) ?_ (by omega) hm ha hb hab hj
+      refine divp 19 ?_ hm ha hb hab hj
       intro r hr hr0 a ha b hb hab
       obtain ⟨j, hj⟩ := chkZ19 ⟨r, hr⟩ hr0 a ha b hb hab
       exact ⟨j.val, j.isLt, hj⟩
     have h23 : (23 - 1) ∣ m := by
-      refine divp 23 (by norm_num) (by norm_num) (by decide) (by decide) ?_ (by omega) hm ha hb hab hj
+      refine divp 23 ?_ hm ha hb hab hj
       intro r hr hr0 a ha b hb hab
       obtain ⟨j, hj⟩ := chkZ23 ⟨r, hr⟩ hr0 a ha b hb hab
       exact ⟨j.val, j.isLt, hj⟩
     have h29 : (29 - 1) ∣ m := by
-      refine divp 29 (by norm_num) (by norm_num) (by decide) (by decide) ?_ (by omega) hm ha hb hab hj
+      refine divp 29 ?_ hm ha hb hab hj
       intro r hr hr0 a ha b hb hab
       obtain ⟨j, hj⟩ := chkZ29 ⟨r, hr⟩ hr0 a ha b hb hab
       exact ⟨j.val, j.isLt, hj⟩
@@ -293,21 +290,16 @@ theorem OMA.solution : OMA.R_oeis_a293663_R1.H1 := by
     have h25 : 2 ∣ d + 10 * Nat.ofDigits 10 (L.erase d) ∨
         5 ∣ d + 10 * Nat.ofDigits 10 (L.erase d) := by omega
     have hX : Nat.ofDigits 10 (L.erase d) = 0 := by
-      rcases h25 with h | h
-      · rcases hp1.eq_one_or_self_of_dvd _ h with h' | h' <;> omega
-      · rcases hp1.eq_one_or_self_of_dvd _ h with h' | h' <;> omega
+      rcases h25 with h | h <;> (rcases hp1.eq_one_or_self_of_dvd _ h with h' | h' <;> omega)
     rw [hX, zero_add] at hp2
-    have h10 : 10 ≤ 10 ^ (m - 1) := by
-      calc 10 = 10 ^ 1 := by norm_num
-        _ ≤ 10 ^ (m - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have h10 : 10 ≤ 10 ^ (m - 1) := by grind
     have h2 : 2 ∣ 10 ^ (m - 1) * d :=
       Dvd.dvd.mul_right (dvd_pow (by norm_num : 2 ∣ 10) (by omega)) d
     rcases hp2.eq_one_or_self_of_dvd _ h2 with h' | h'
     · omega
     · rcases Nat.eq_zero_or_pos d with hd0 | hd0
-      · rw [hd0, mul_zero] at h'; omega
-      · have : 10 ^ (m - 1) ≤ 10 ^ (m - 1) * d := Nat.le_mul_of_pos_right _ hd0
-        omega
+      · grind
+      · grind
   obtain ⟨a, ha⟩ : ∃ a, a ∈ L := List.exists_mem_of_length_pos (by omega)
   have haD := hD a ha
   by_cases hrd : ∀ x ∈ L, x = a
@@ -327,9 +319,7 @@ theorem OMA.solution : OMA.R_oeis_a293663_R1.H1 := by
   have hb' : b ∈ L.erase a := (List.mem_erase_of_ne hba).2 hb
   have hLT : L.Perm (a :: b :: (L.erase a).erase b) :=
     (List.perm_cons_erase ha).trans (List.Perm.cons a (List.perm_cons_erase hb'))
-  have hTlen : ((L.erase a).erase b).length = m - 2 := by
-    rw [List.length_erase_of_mem hb', List.length_erase_of_mem ha]
-    omega
+  have hTlen : ((L.erase a).erase b).length = m - 2 := by grind
   generalize hTdef : (L.erase a).erase b = T at hLT hTlen
   have hallT : ∀ w : List ℕ, w.Perm (a :: b :: T) → (Nat.ofDigits 10 w).Prime :=
     fun w hw => hall w (hw.trans hLT.symm)
@@ -339,8 +329,7 @@ theorem OMA.solution : OMA.R_oeis_a293663_R1.H1 := by
     obtain ⟨c, hc, hca, hcb⟩ := h3
     have hcD := hDT c hc
     have hTU : T.Perm (c :: T.erase c) := List.perm_cons_erase hc
-    have hUlen : (T.erase c).length = m - 3 := by
-      rw [List.length_erase_of_mem hc]; omega
+    have hUlen : (T.erase c).length = m - 3 := by grind
     have hall3 : ∀ w : List ℕ, w.Perm (a :: b :: c :: T.erase c) → (Nat.ofDigits 10 w).Prime :=
       fun w hw => hallT w (hw.trans ((hTU.cons b).cons a).symm)
     have hDU : ∀ x ∈ T.erase c, x ∈ DL := fun x hx => hDT x (List.mem_of_mem_erase hx)
@@ -359,8 +348,7 @@ theorem OMA.solution : OMA.R_oeis_a293663_R1.H1 := by
       have hbT' : b ∈ T.erase a := (List.mem_erase_of_ne hba).2 hbT
       have hTU : T.Perm (a :: b :: (T.erase a).erase b) :=
         (List.perm_cons_erase haT).trans (List.Perm.cons a (List.perm_cons_erase hbT'))
-      have hUlen : ((T.erase a).erase b).length = m - 4 := by
-        rw [List.length_erase_of_mem hbT', List.length_erase_of_mem haT]; omega
+      have hUlen : ((T.erase a).erase b).length = m - 4 := by grind
       have hall4 : ∀ w : List ℕ, w.Perm (a :: b :: a :: b :: (T.erase a).erase b) →
           (Nat.ofDigits 10 w).Prime :=
         fun w hw => hallT w (hw.trans ((hTU.cons b).cons a).symm)
@@ -376,18 +364,13 @@ theorem OMA.solution : OMA.R_oeis_a293663_R1.H1 := by
         refine List.eq_replicate_iff.2 ⟨hTlen, fun c hc => ?_⟩
         by_contra h
         exact hbT (h3 c hc h ▸ hc)
-      have hp : L.Perm (b :: List.replicate (m - 1) a) := by
-        refine hLT.trans ?_
-        rw [hTa, show m - 1 = (m - 2) + 1 by omega, List.replicate_succ]
-        exact List.Perm.swap _ _ _
+      have hp : L.Perm (b :: List.replicate (m - 1) a) := by grind
       exact ⟨nearrep hm4 haD hbD (Ne.symm hba) hp hall, a, b, by simpa [DL] using haD,
         by simpa [DL] using hbD, Ne.symm hba, hp⟩
   · -- a occurs once, every other digit is b
     have hTb : T = List.replicate (m - 2) b := by
       refine List.eq_replicate_iff.2 ⟨hTlen, fun c hc => ?_⟩
       exact h3 c hc (fun h => haT (h ▸ hc))
-    have hp : L.Perm (a :: List.replicate (m - 1) b) := by
-      refine hLT.trans ?_
-      rw [hTb, show m - 1 = (m - 2) + 1 by omega, List.replicate_succ]
+    have hp : L.Perm (a :: List.replicate (m - 1) b) := by grind
     exact ⟨nearrep hm4 hbD haD hba hp hall, b, a, by simpa [DL] using hbD,
       by simpa [DL] using haD, hba, hp⟩

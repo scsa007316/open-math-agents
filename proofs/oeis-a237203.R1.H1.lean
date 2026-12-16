@@ -40,42 +40,6 @@ private lemma phiFast_eq : ∀ fuel m, m < 2 ^ fuel → phiFast fuel m = Nat.tot
         have hcop : Nat.Coprime p q := hp.coprime_iff_not_dvd.mpr hndvd
         rw [ih, ← hpq, Nat.totient_mul hcop, Nat.totient_prime hp]
 
-private lemma totient_sq_eq : ∀ y : ℕ, 0 < y → Nat.totient (y ^ 2) = y * Nat.totient y := by
-  intro y
-  induction y using Nat.strong_induction_on with
-  | h y ih =>
-    intro hy
-    by_cases hy1 : y = 1
-    · subst hy1; simp
-    · set p := y.minFac
-      set q := y / p
-      have hp : p.Prime := Nat.minFac_prime hy1
-      have hpd : p ∣ y := Nat.minFac_dvd y
-      have hpq : p * q = y := Nat.mul_div_cancel' hpd
-      have hqpos : 0 < q := by
-        match hq0 : q with
-        | 0 => rw [mul_zero] at hpq; omega
-        | _ + 1 => exact Nat.succ_pos _
-      have hqlt : q < y := by have := hp.two_le; nlinarith
-      have hih : (q ^ 2).totient = q * q.totient := ih q hqlt hqpos
-      have hy2 : y ^ 2 = p * (p * q ^ 2) := by rw [← hpq]; ring
-      rw [hy2, Nat.totient_mul_of_prime_of_dvd hp (dvd_mul_right p (q ^ 2))]
-      by_cases hd : p ∣ q
-      · have hd2 : p ∣ q ^ 2 := dvd_trans hd (dvd_pow_self q (by omega))
-        rw [Nat.totient_mul_of_prime_of_dvd hp hd2, hih, ← hpq,
-          Nat.totient_mul_of_prime_of_dvd hp hd]
-        ring
-      · have hnd2 : ¬ p ∣ q ^ 2 := fun h => hd (hp.dvd_of_dvd_pow h)
-        have hcop1 : Nat.Coprime p q := hp.coprime_iff_not_dvd.mpr hd
-        have hcop2 : Nat.Coprime p (q ^ 2) := hp.coprime_iff_not_dvd.mpr hnd2
-        rw [Nat.totient_mul hcop2, Nat.totient_prime hp, hih, ← hpq,
-          Nat.totient_mul hcop1, Nat.totient_prime hp]
-        ring
-
-private lemma totient_sq_ge (y : ℕ) (hy : 0 < y) : y ≤ Nat.totient (y ^ 2) := by
-  rw [totient_sq_eq y hy]
-  exact Nat.le_mul_of_pos_right y (Nat.totient_pos.mpr hy)
-
 private lemma div8_lt_log (m L : ℕ) (hm : 0 < m)
     (h : 27183 ^ L < 10000 ^ L * m ^ 8) : ((L : ℝ) / 8) < Real.log (m : ℝ) := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := by positivity
@@ -96,7 +60,6 @@ private lemma div8_lt_log (m L : ℕ) (hm : 0 < m)
   push_neg at hge
   have : (m : ℝ) ^ 8 ≤ (Real.exp ((L : ℝ) / 8)) ^ 8 := pow_le_pow_left₀ (le_of_lt hm_pos) hge 8
   linarith
-
 
 private def isEmpty (n : ℕ) : Bool := n == 1 || n == 2 || n == 4 || n == 5 || n == 8
 
@@ -151,7 +114,6 @@ private lemma exists_ok (n : ℕ) (hhi : n < 3008) : ∃ v, okOne n v = true := 
   · by_cases h1 : n < 2048
     · exact checkWords_spec 1024 cw1 cwl1 n (by omega) (by simp only [cw1, List.length_cons, List.length_nil]; omega)
     · exact checkWords_spec 2048 cw2 cwl2 n (by omega) (by simp only [cw2, List.length_cons, List.length_nil]; omega)
-
 
 private lemma empty_a_zero (n : ℕ) (he : isEmpty n = true) : OMA.S_oeis_a237203.a n = 0 := by
   unfold OMA.S_oeis_a237203.a

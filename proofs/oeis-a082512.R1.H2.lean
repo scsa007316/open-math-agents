@@ -2,7 +2,6 @@ import OMAReductions.R_oeis_a082512_R1
 import Mathlib
 
 -- Step oeis-a082512.R1.H2: hypothesis H2 of reduction oeis-a082512.R1.
--- Credit: @MBimrose
 -- Source attribution: the general Mertens and Selberg development, the raw Selberg-sieve
 -- method (`card_quad_le_sieve`), and the Rankin/Euler estimates (`quad_rankin_half`,
 -- `quad_euler_ge`) are adapted from the merged file
@@ -87,7 +86,6 @@ theorem log_factorial_ge (N : ℕ) : N * Real.log N - N ≤ Real.log (N.factoria
   rw [Real.log_exp, Real.log_div hNp.ne' hf.ne', Real.log_pow] at h2
   linarith
 
-
 theorem summable_log_div_mul_sub_one :
     Summable (fun n : ℕ => Real.log n / ((n : ℝ) * ((n : ℝ) - 1))) := by
   have hs : Summable (fun n : ℕ => 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) :=
@@ -114,8 +112,7 @@ theorem summable_log_div_mul_sub_one :
             div_le_div_of_nonneg_left (Real.log_nonneg (by linarith)) hden0 hden
         _ ≤ ((n : ℝ) ^ (1 / 2 : ℝ) / (1 / 2)) / ((n : ℝ) * n / 2) :=
             div_le_div_of_nonneg_right hlog hden0.le
-        _ = 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹ := by
-            rw [← hsq]; field_simp; ring
+        _ = 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹ := by grind
 
 /-- Mertens' first theorem, upper half, over the naturals. -/
 theorem sum_log_div_le_nat (N : ℕ) :
@@ -143,8 +140,7 @@ theorem sum_log_div_le_nat (N : ℕ) :
   have hth := Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg N : (0 : ℝ) ≤ N)
   have hf := log_factorial_le N
   rw [hsplit] at key
-  have : (N : ℝ) * ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ N * (Real.log N + Real.log 4) := by
-    nlinarith
+  have : (N : ℝ) * ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ N * (Real.log N + Real.log 4) := by grind
   exact le_of_mul_le_mul_left this hNr
 
 /-- The convergent sum over primes of `log p / (p (p - 1))`, which bounds the contribution of
@@ -185,11 +181,7 @@ theorem sum_log_div_ge_nat (N : ℕ) :
     have h3 : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by
       rw [Nat.cast_sub hpp.one_lt.le]; simp
     rw [h3] at h2
-    have h4 : (N : ℝ) / ((p : ℝ) - 1) = (N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1)) := by
-      have : (p : ℝ) - 1 ≠ 0 := by linarith
-      have : (p : ℝ) ≠ 0 := by linarith
-      field_simp
-      ring
+    have h4 : (N : ℝ) / ((p : ℝ) - 1) = (N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1)) := by grind
     linarith
   have hsplit : ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) =
       N * (∑ p ∈ Nat.primesLE N, Real.log p / p +
@@ -204,7 +196,6 @@ theorem sum_log_div_ge_nat (N : ℕ) :
   have : (N : ℝ) * (Real.log N - 1 - primePowerConst) ≤ N * ∑ p ∈ Nat.primesLE N, Real.log p / p := by
     nlinarith
   exact le_of_mul_le_mul_left this hNr
-
 
 theorem primePowerConst_nonneg : 0 ≤ primePowerConst := by
   have := sum_log_div_mul_sub_one_le ∅
@@ -233,21 +224,6 @@ theorem log_le_log_floor_add (x : ℝ) (hx : 1 ≤ x) :
     apply Real.log_le_log (by linarith)
     linarith
 
-/-- **Mertens' first theorem.** For real `x ≥ 1`,
-`|∑_{p ≤ x} log p / p - log x| ≤ log 4 + log 2 + 1 + primePowerConst`. -/
-theorem abs_sum_log_div_sub_log_le (x : ℝ) (hx : 1 ≤ x) :
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ mertens1Const + Real.log 2 := by
-  have h := abs_sum_log_div_sub_log_le_nat ⌊x⌋₊
-  obtain ⟨h1, h2⟩ := log_le_log_floor_add x hx
-  have h3 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  rw [abs_le] at h ⊢
-  constructor <;> linarith [h.1, h.2]
-
-/-- **Mertens' first theorem**, existential form. -/
-theorem mertens1 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ C :=
-  ⟨mertens1Const + Real.log 2, fun x hx => abs_sum_log_div_sub_log_le x (by linarith)⟩
-
 theorem sum_succ_eq (N : ℕ) (f : ℕ → ℝ) :
     ∑ p ∈ Nat.primesLE (N + 1), f p =
       (∑ p ∈ Nat.primesLE N, f p) + if (N + 1).Prime then f (N + 1) else 0 := by
@@ -270,7 +246,6 @@ theorem recip_step (N : ℕ) :
     field_simp
     ring
   · simp
-
 
 /-- Elementary comparison of `log b - log a` with `(b - a) / b`, for `0 < a ≤ b ≤ a + 1`. -/
 theorem abs_log_sub_log_sub_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b ≤ a + 1) :
@@ -331,8 +306,7 @@ theorem mertensG_step (N : ℕ) (hN : 2 ≤ N) :
     field_simp
     ring
   have hE := abs_log_sub_log_sub_le ha hab hb1
-  have hpos : 0 ≤ 1 / a - 1 / b := by
-    rw [sub_nonneg]; exact one_div_le_one_div_of_le ha hab
+  have hpos : 0 ≤ 1 / a - 1 / b := by grind
   rw [hdiff]
   calc |(S0 - a) * (1 / a - 1 / b) + ((b - a) / b - (Real.log b - Real.log a))|
       ≤ |(S0 - a) * (1 / a - 1 / b)| + |(b - a) / b - (Real.log b - Real.log a)| := abs_add_le _ _
@@ -352,7 +326,6 @@ theorem abs_mertensG_sub_le (N : ℕ) (hN : 2 ≤ N) :
       _ ≤ |mertensG (n + 1) - mertensG n| + |mertensG n - mertensG 2| := abs_add_le _ _
       _ ≤ _ := add_le_add hs ih
       _ = _ := by push_cast; ring
-
 
 /-- The constant in Mertens' second theorem over the naturals. -/
 noncomputable def mertens2NatConst : ℝ :=
@@ -400,8 +373,7 @@ theorem abs_sum_inv_sub_log_log_le_nat (N : ℕ) (hN : 2 ≤ N) :
   calc _ ≤ |mertensG 2 + (mertensG N - mertensG 2)| +
         |((∑ p ∈ Nat.primesLE N, Real.log p / p) - Real.log N) / Real.log N| := abs_add_le _ _
     _ ≤ |mertensG 2| + |mertensG N - mertensG 2| +
-        |((∑ p ∈ Nat.primesLE N, Real.log p / p) - Real.log N) / Real.log N| := by
-      gcongr; exact abs_add_le _ _
+        |((∑ p ∈ Nat.primesLE N, Real.log p / p) - Real.log N) / Real.log N| := by grind
     _ ≤ _ := by linarith
 
 theorem log_log_floor_le (x : ℝ) (hx : 2 ≤ x) :
@@ -436,11 +408,6 @@ theorem abs_sum_inv_sub_log_log_le (x : ℝ) (hx : 2 ≤ x) :
   rw [abs_le] at h ⊢
   constructor <;> linarith [h.1, h.2]
 
-/-- **Mertens' second theorem**, existential form. -/
-theorem mertens2 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p - Real.log (Real.log x)| ≤ C :=
-  ⟨mertens2Const, abs_sum_inv_sub_log_log_le⟩
-
 theorem log_one_sub_inv_bounds {p : ℕ} (hp : p.Prime) :
     -(1 / (p : ℝ)) - Real.log p / ((p : ℝ) * ((p : ℝ) - 1)) / Real.log 2 ≤
         Real.log (1 - 1 / (p : ℝ)) ∧
@@ -452,11 +419,7 @@ theorem log_one_sub_inv_bounds {p : ℕ} (hp : p.Prime) :
   have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   constructor
   · have h := Real.one_sub_inv_le_log_of_pos hpos
-    have e : 1 - (1 - 1 / (p : ℝ))⁻¹ = -(1 / (p : ℝ)) - 1 / ((p : ℝ) * ((p : ℝ) - 1)) := by
-      have : (p : ℝ) - 1 ≠ 0 := by linarith
-      have : (p : ℝ) ≠ 0 := by linarith
-      field_simp
-      ring
+    have e : 1 - (1 - 1 / (p : ℝ))⁻¹ = -(1 / (p : ℝ)) - 1 / ((p : ℝ) * ((p : ℝ) - 1)) := by grind
     rw [e] at h
     have hden : 0 < (p : ℝ) * ((p : ℝ) - 1) := by nlinarith
     have hlp : Real.log 2 ≤ Real.log p := Real.log_le_log (by norm_num) hp2
@@ -510,33 +473,9 @@ theorem prod_one_sub_inv_bounds (z : ℝ) (hz : 2 ≤ z) :
     intro t
     rw [Real.exp_sub, Real.exp_log hlz]
   rw [hexp, hexp, ← Real.exp_log hPpos]
-  constructor
-  · apply Real.exp_le_exp.mpr; linarith [hM.1, hM.2]
-  · apply Real.exp_le_exp.mpr; linarith [hM.1, hM.2]
-
-/-- **Mertens' third theorem**, existential form: there are constants `0 < c₁` and `c₂` with
-`c₁ / log z ≤ ∏_{p ≤ z} (1 - 1 / p) ≤ c₂ / log z` for all real `z ≥ 2`. -/
-theorem mertens3 : ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∀ z : ℝ, 2 ≤ z →
-    c₁ / Real.log z ≤ ∏ p ∈ Nat.primesLE ⌊z⌋₊, (1 - 1 / (p : ℝ)) ∧
-      ∏ p ∈ Nat.primesLE ⌊z⌋₊, (1 - 1 / (p : ℝ)) ≤ c₂ / Real.log z :=
-  ⟨_, _, Real.exp_pos _, Real.exp_pos _, prod_one_sub_inv_bounds⟩
-
-
-/-- Upper half of Mertens' second theorem for any subset of the primes, for instance the primes
-in a residue class: `∑_{p ≤ x, P p} 1 / p ≤ log log x + mertens2Const` for real `x ≥ 2`. -/
-theorem sum_inv_filter_le (P : ℕ → Prop) [DecidablePred P] (x : ℝ) (hx : 2 ≤ x) :
-    ∑ p ∈ (Nat.primesLE ⌊x⌋₊).filter P, (1 : ℝ) / p ≤
-      Real.log (Real.log x) + mertens2Const := by
-  have h := abs_sum_inv_sub_log_log_le x hx
-  rw [abs_le] at h
-  have hsub : ∑ p ∈ (Nat.primesLE ⌊x⌋₊).filter P, (1 : ℝ) / p ≤
-      ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-      (fun p _ _ => by positivity)
-  linarith [h.2]
+  constructor <;> (apply Real.exp_le_exp.mpr; linarith [hM.1, hM.2])
 
 end OMALib.Mertens
-
 
 open scoped Classical
 open Finset
@@ -563,21 +502,10 @@ theorem sum_interval_neg_one_pow {U T : Finset ι} (hUT : U ⊆ T) :
   have h1 : ∑ S ∈ T.powerset with U ⊆ S, ((-1 : ℝ)) ^ S.card
       = ∑ V ∈ (T \ U).powerset, (-1 : ℝ) ^ U.card * (-1) ^ V.card := by
     refine Finset.sum_nbij' (fun S => S \ U) (fun V => U ∪ V) ?_ ?_ ?_ ?_ ?_
-    · intro S hS
-      simp only [mem_filter, mem_powerset, coe_filter, mem_coe] at hS ⊢
-      exact sdiff_subset_sdiff hS.1 le_rfl
-    · intro V hV
-      simp only [mem_filter, mem_powerset, coe_filter, mem_coe] at hV ⊢
-      refine ⟨union_subset hUT (hV.trans sdiff_subset), subset_union_left⟩
-    · intro S hS
-      simp only [mem_filter, mem_powerset, coe_filter, mem_coe] at hS
-      exact union_sdiff_of_subset hS.2
-    · intro V hV
-      simp only [mem_powerset, mem_coe] at hV
-      have : Disjoint U V := by
-        rw [disjoint_iff_ne]; intro a ha b hb hab; subst hab
-        have := hV hb; simp at this; exact this.2 ha
-      exact union_sdiff_cancel_left this
+    · grind
+    · grind
+    · grind
+    · grind
     · intro S hS
       simp only [mem_filter, mem_powerset, coe_filter, mem_coe] at hS
       rw [← pow_add, add_comm, card_sdiff_add_card_eq_card hS.2]
@@ -592,7 +520,7 @@ theorem sum_interval_neg_one_pow {U T : Finset ι} (hUT : U ⊆ T) :
     · intro h; subst h; simp
   by_cases hT : T = U
   · simp [hT]
-  · rw [if_neg (by rwa [this]), if_neg hT, mul_zero]
+  · grind
 
 section Abstract
 
@@ -647,11 +575,7 @@ theorem selbergY (hg0 : ∀ p ∈ Q, 0 < g p) (hDQ : ∀ S ∈ D, S ⊆ Q)
     intro T hT
     rw [← sum_filter]
     by_cases hUT : U ⊆ T
-    · have hf : D.filter (fun S => U ⊆ S ∧ S ⊆ T) = T.powerset.filter (fun S => U ⊆ S) := by
-        ext S; simp only [mem_filter, mem_powerset]
-        constructor
-        · rintro ⟨_, h1, h2⟩; exact ⟨h2, h1⟩
-        · rintro ⟨h2, h1⟩; exact ⟨hdown T hT S h2, h1, h2⟩
+    · have hf : D.filter (fun S => U ⊆ S ∧ S ⊆ T) = T.powerset.filter (fun S => U ⊆ S) := by grind
       rw [hf, ← sum_mul, ← sum_div, sum_interval_neg_one_pow hUT]
       by_cases hTU : T = U
       · subst hTU; simp
@@ -684,7 +608,7 @@ theorem prod_union_eq (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1) 
     ext U; simp only [mem_filter, mem_powerset, subset_inter_iff]
     constructor
     · exact fun h => h.2
-    · exact fun h => ⟨h.1.trans h₁, h⟩
+    · grind
   have hne : (∏ p ∈ S₁ ∩ S₂, g p) ≠ 0 :=
     (prod_pos fun p hp => hg0 p (h₁ (mem_inter.mp hp).1)).ne'
   rw [hsum, ← hinv, ← prod_union_inter (s₁ := S₁) (s₂ := S₂)]
@@ -729,9 +653,7 @@ theorem selberg_mainTerm (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 
       rw [← pow_mul, mul_comm (U.card) 2, pow_mul]; simp
     · simp
   rw [sum_congr rfl e3, ← sum_filter]
-  have : Q.powerset.filter (fun U => U ∈ D) = D := by
-    ext U; simp only [mem_filter, mem_powerset]
-    exact ⟨fun h => h.2, fun h => ⟨hDQ U h, h⟩⟩
+  have : Q.powerset.filter (fun U => U ∈ D) = D := by grind
   rw [this, ← sum_div]
   change G / G ^ 2 = 1 / G
   field_simp
@@ -779,19 +701,14 @@ theorem abs_selbergWeight_le (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g 
       simp only [mem_image, mem_product, mem_powerset, mem_filter] at hU
       obtain ⟨⟨W, T⟩, ⟨hW, hT, _⟩, rfl⟩ := hU
       exact hdown T hT _ (union_subset (hW.trans (by assumption)) sdiff_subset)
-    · intro U hU _
-      exact hnn U (hDQ U hU)
+    · grind
   · intro x hx y hy hxy
     simp only [coe_product, Set.mem_prod, mem_coe, mem_powerset, mem_filter] at hx hy
     simp only at hxy
-    have e1 : x.1 = (x.1 ∪ (x.2 \ S)) ∩ S := by
-      rw [union_inter_distrib_right, sdiff_inter_self, union_empty, inter_eq_left.mpr hx.1]
-    have e2 : y.1 = (y.1 ∪ (y.2 \ S)) ∩ S := by
-      rw [union_inter_distrib_right, sdiff_inter_self, union_empty, inter_eq_left.mpr hy.1]
-    have f1 : x.2 = S ∪ (x.1 ∪ (x.2 \ S)) := by
-      rw [← union_assoc, union_eq_left.mpr hx.1, union_sdiff_of_subset hx.2.2]
-    have f2 : y.2 = S ∪ (y.1 ∪ (y.2 \ S)) := by
-      rw [← union_assoc, union_eq_left.mpr hy.1, union_sdiff_of_subset hy.2.2]
+    have e1 : x.1 = (x.1 ∪ (x.2 \ S)) ∩ S := by grind
+    have e2 : y.1 = (y.1 ∪ (y.2 \ S)) ∩ S := by grind
+    have f1 : x.2 = S ∪ (x.1 ∪ (x.2 \ S)) := by grind
+    have f2 : y.2 = S ∪ (y.1 ∪ (y.2 \ S)) := by grind
     exact Prod.ext (by rw [e1, e2, hxy]) (by rw [f1, f2, hxy])
 
 theorem selbergWeight_empty (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
@@ -831,11 +748,7 @@ theorem selberg_sieve_abstract {α : Type*} (A : Finset α) (E : α → Finset �
         refine sum_congr rfl fun S hS => ?_
         by_cases hS0 : S = ∅
         · subst hS0; simp
-        · have : ¬ S ⊆ E a := by
-            intro h
-            apply hS0
-            exact subset_empty.mp fun x hx =>
-              (disjoint_left.mp hd (hDQ S hS hx) (h hx)).elim
+        · have : ¬ S ⊆ E a := by grind
           simp [this, hS0, Ne.symm hS0]
       have e1 : lam ∅ = 1 := selbergWeight_empty hg0 hg1 hDQ hemp
       rw [this, e1]; norm_num
@@ -881,7 +794,6 @@ end Abstract
 
 /-! ## Counting residue conditions -/
 
-
 theorem count_periodic_mul (P : ℕ → Prop) [DecidablePred P] {m : ℕ} (hper : ∀ n, P n ↔ P (n % m)) (q : ℕ) :
     Nat.count P (m * q) = q * Nat.count P m := by
   induction q with
@@ -919,14 +831,12 @@ theorem card_filter_range_periodic (P : ℕ → Prop) [DecidablePred P] {m : ℕ
   push_cast
   have hleR : ((Nat.count P (N % m) : ℕ) : ℝ) ≤ K := by exact_mod_cast hle
   have hK0 : (0 : ℝ) ≤ K := by positivity
-  have e : (N : ℝ) * K / m = ((N / m : ℕ) : ℝ) * K + ((N % m : ℕ) : ℝ) * K / m := by
-    rw [hNR]; field_simp
+  have e : (N : ℝ) * K / m = ((N / m : ℕ) : ℝ) * K + ((N % m : ℕ) : ℝ) * K / m := by grind
   have h2 : ((N % m : ℕ) : ℝ) * K / m ≤ K := by
     rw [div_le_iff₀ hmR]; nlinarith
   have h3 : 0 ≤ ((N % m : ℕ) : ℝ) * K / m := by positivity
   rw [e]
   constructor <;> nlinarith [Nat.cast_nonneg (α := ℝ) (Nat.count P (N % m))]
-
 
 theorem card_filter_range_mul (F : ℕ → Prop) [DecidablePred F] {p : ℕ} (hp : 0 < p) (m : ℕ) :
     ((range (p * m)).filter F).card
@@ -974,20 +884,14 @@ theorem card_filter_range_shift (P : ℕ → Prop) [DecidablePred P] {m p : ℕ}
       simp only [mem_image, mem_range] at hu ⊢
       obtain ⟨t, _, rfl⟩ := hu
       exact Nat.mod_lt _ hm
-    · rw [card_image_of_injOn hinj]
-  have hfilt : (range m).filter (fun t => P (j + p * t)) = (range m).filter (fun t => P (f t)) := by
-    refine filter_congr fun t _ => ?_
-    simp only [f]; exact hper _
+    · grind
+  have hfilt : (range m).filter (fun t => P (j + p * t)) = (range m).filter (fun t => P (f t)) := by grind
   have himg2 : (range m).filter P = ((range m).filter (fun t => P (f t))).image f := by
     ext u
     simp only [mem_filter, mem_image]
     constructor
-    · rintro ⟨hu, hP⟩
-      rw [← himg] at hu
-      obtain ⟨t, ht, rfl⟩ := mem_image.mp hu
-      exact ⟨t, ⟨ht, hP⟩, rfl⟩
-    · rintro ⟨t, ⟨ht, hP⟩, rfl⟩
-      exact ⟨mem_range.mpr (Nat.mod_lt _ hm), hP⟩
+    · grind
+    · grind
   rw [hfilt, himg2, card_image_of_injOn (hinj.mono (filter_subset _ _))]
 
 /-- Chinese remainder count: if each condition `C p` is `p`-periodic, the number of residues
@@ -1098,8 +1002,7 @@ theorem selberg_residue (N : ℕ) (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime)
     simp only [E, disjoint_left, mem_filter, not_and]
     exact ⟨fun h => ⟨h.1, fun p hp _ => h.2 p hp⟩, fun h => ⟨h.1, fun p hp => h.2 hp hp⟩⟩
   have hc' : (((range N).filter (fun n => ∀ p ∈ Q, ¬ C p n)).card : ℝ)
-      = (((range N).filter (fun n => Disjoint Q (E n))).card : ℝ) := by
-    exact_mod_cast hc
+      = (((range N).filter (fun n => Disjoint Q (E n))).card : ℝ) := by grind
   rw [hc']
   exact k2
 
@@ -1178,7 +1081,6 @@ theorem selbergG_congr {Q : Finset ℕ} {D : Finset (Finset ℕ)} (hDQ : ∀ S �
 
 /-! ## Prime pairs `p, p + d` -/
 
-
 /-! ## A lower bound for `G` (Rankin's trick) -/
 
 /-- **Rankin lower bound for Selberg's `G`.** If `Q ⊆ Qbig` consists of primes and `h ≥ 0`
@@ -1230,7 +1132,6 @@ theorem selbergG_ge_rankin (g : ℕ → ℝ) (Q Qbig : Finset ℕ) (hQQ : Q ⊆ 
         exact mul_le_mul_of_nonneg_left hge (Real.rpow_nonneg hz0.le _)
       nlinarith
   linarith
-
 
 end OMALib.Sieve
 
@@ -1309,10 +1210,10 @@ theorem fourOmega_le (d p : ℕ) (hp : p.Prime) : omega (fourCond d) p ≤ 4 := 
     rcases (Nat.Prime.dvd_mul hp).mp hdvd with h | h
     · rcases (Nat.Prime.dvd_mul hp).mp h with h | h
       · rcases (Nat.Prime.dvd_mul hp).mp h with h | h
-        · exact Or.inl (Or.inl (Or.inl ⟨hr, by simpa using h⟩))
-        · exact Or.inl (Or.inl (Or.inr ⟨hr, by simpa only [Nat.add_assoc] using h⟩))
-      · exact Or.inl (Or.inr ⟨hr, by simpa only [Nat.add_assoc] using h⟩)
-    · exact Or.inr ⟨hr, by simpa only [Nat.add_assoc] using h⟩
+        · grind
+        · grind
+      · grind
+    · grind
   refine (card_le_card hsub).trans ?_
   have h0 : ((range p).filter (fun r => p ∣ r + 0)).card ≤ 1 := card_root_le_one p 0 hp.pos
   have h2 : ((range p).filter (fun r => p ∣ r + 2)).card ≤ 1 := card_root_le_one p 2 hp.pos
@@ -1334,13 +1235,6 @@ theorem fourOmega_pos (d p : ℕ) (hp : p.Prime) : 0 < omega (fourCond d) p := b
   apply Finset.card_pos.mpr
   exact ⟨0, mem_filter.mpr ⟨mem_range.mpr hp.pos, by simp [fourCond]⟩⟩
 
-/-- NOTE: as stated in `proofs/oeis-a082512.R1.H2.lean` (without `h5`) this is false:
-`omega (fourCond 1) 2 = 2` and `omega (fourCond 2) 3 = 3` (every residue is a root).
-The sieve only needs it for `p ∈ fourQ B z`, where `B + 4 < p` gives `5 ≤ p`. -/
-theorem fourOmega_lt (d p : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) : omega (fourCond d) p < p := by
-  have := fourOmega_le d p hp
-  omega
-
 theorem fourOmega_eq (B d p : ℕ) (hd0 : 0 < d) (hd : d ≤ B) (hp : p.Prime)
     (hpB : B + 4 < p) : omega (fourCond d) p = 4 := by
   refine le_antisymm (fourOmega_le d p hp) ?_
@@ -1361,9 +1255,9 @@ theorem fourOmega_eq (B d p : ℕ) (hd0 : 0 < d) (hd : d ≤ B) (hp : p.Prime)
       exact dvd_mul_left p _
   have hcard : ({0, p - 2, p - (d + 2), p - (d + 4)} : Finset ℕ).card = 4 := by
     rw [card_insert_of_notMem, card_insert_of_notMem, card_insert_of_notMem, card_singleton]
-    · simp only [mem_singleton]; omega
-    · simp only [mem_insert, mem_singleton]; omega
-    · simp only [mem_insert, mem_singleton]; omega
+    · grind
+    · grind
+    · grind
   have := card_le_card hsub
   omega
 
@@ -1466,18 +1360,14 @@ theorem four_one_add_hFun_ge {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
     have hpinv : (1 : ℝ) / p ≤ 1 / 2 := by
       rw [div_le_div_iff₀ hp0 (by norm_num : (0 : ℝ) < 2)]
       linarith
-    have hr : (1 / 2 : ℝ) ≤ 1 - 1 / p := by
-      simp only [one_div] at hpinv ⊢
-      linarith
+    have hr : (1 / 2 : ℝ) ≤ 1 - 1 / p := by grind
     have hr4 : (1 / 16 : ℝ) ≤ (1 - 1 / p) ^ 4 := by
       have h := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1 / 2) hr 4
       norm_num at h ⊢
       exact h
     have hrpos : 0 < (1 - 1 / (p : ℝ)) ^ 4 := by
       have hpinv1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith)
-      have : 0 < 1 - 1 / (p : ℝ) := by
-        simp only [one_div]
-        linarith
+      have : 0 < 1 - 1 / (p : ℝ) := by grind
       positivity
     rw [inv_pow]
     have h1 : (1 : ℝ) / (1 - 1 / (p : ℝ)) ^ 4 ≤ 1 / (1 / 16) :=
@@ -1485,8 +1375,7 @@ theorem four_one_add_hFun_ge {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
     norm_num at h1 ⊢
     exact h1
   split_ifs with h
-  · have hp5' : 0 ≤ (1 - 1 / (p : ℝ))⁻¹ ^ 4 := by positivity
-    nlinarith [mul_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 16) hp5']
+  · grind
   · have hpR : (13 : ℝ) ≤ p := by exact_mod_cast (show 13 ≤ p by omega)
     rw [fourH_eq hp5]
     have hp0 : (0 : ℝ) < p := by exact_mod_cast (show 0 < p by omega)
@@ -1495,9 +1384,7 @@ theorem four_one_add_hFun_ge {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
     rw [one_mul, inv_pow]
     have heq : (1 - 1 / (p : ℝ)) = (p - 1) / p := by field_simp
     rw [heq, div_pow, inv_div]
-    have hright : 1 + 4 / ((p : ℝ) - 4) = (p : ℝ) / ((p : ℝ) - 4) := by
-      field_simp
-      ring
+    have hright : 1 + 4 / ((p : ℝ) - 4) = (p : ℝ) / ((p : ℝ) - 4) := by grind
     rw [hright, div_le_div_iff₀ (by positivity) hp4]
     have hquad : 0 ≤ 6 * (p : ℝ) ^ 2 - 4 * p + 1 := by
       nlinarith [sq_nonneg ((p : ℝ) - 1)]
@@ -1635,18 +1522,14 @@ theorem four_euler_factor_le_sixteen {p : ℕ} (hp : p.Prime) :
   have hpinv : (1 : ℝ) / p ≤ 1 / 2 := by
     rw [div_le_div_iff₀ hp0 (by norm_num : (0 : ℝ) < 2)]
     linarith
-  have hr : (1 / 2 : ℝ) ≤ 1 - 1 / p := by
-    simp only [one_div] at hpinv ⊢
-    linarith
+  have hr : (1 / 2 : ℝ) ≤ 1 - 1 / p := by grind
   have hr4 : (1 / 16 : ℝ) ≤ (1 - 1 / p) ^ 4 := by
     have h := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1 / 2) hr 4
     norm_num at h ⊢
     exact h
   have hrpos : 0 < (1 - 1 / (p : ℝ)) ^ 4 := by
     have hpinv1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith)
-    have : 0 < 1 - 1 / (p : ℝ) := by
-      simp only [one_div]
-      linarith
+    have : 0 < 1 - 1 / (p : ℝ) := by grind
     positivity
   rw [inv_pow]
   have h1 : (1 : ℝ) / (1 - 1 / (p : ℝ)) ^ 4 ≤ 1 / (1 / 16) :=
@@ -1668,20 +1551,12 @@ theorem four_euler_ge (B Y : ℕ) (hY : 5 ≤ Y) :
     intro p hp
     simpa [Q, fourTail] using hp
   have hQprime : ∀ p ∈ Q, p.Prime := fun p hp => hPprime p (hQmem p hp).1
-  have hQ5 : ∀ p ∈ Q, 5 ≤ p := by
-    intro p hp
-    have h1 := (hQmem p hp).2
-    have := hQprime p hp
-    omega
-  have hEprime : ∀ p ∈ E, p.Prime := by
-    intro p hp
-    exact hPprime p (mem_filter.mp hp).1
+  have hQ5 : ∀ p ∈ Q, 5 ≤ p := by grind
+  have hEprime : ∀ p ∈ E, p.Prime := by grind
   have hEsub : E ⊆ Finset.Icc 1 (B + 4) := by
     intro p hp
     have hPp := (mem_filter.mp hp).1
-    have hple : p ≤ B + 4 := by
-      have := (mem_filter.mp hp).2
-      omega
+    have hple : p ≤ B + 4 := by grind
     have hp1 : 1 ≤ p := (hPprime p hPp).one_lt.le
     exact mem_Icc.mpr ⟨hp1, hple⟩
   have hEcard : E.card ≤ B + 4 := by
@@ -1717,7 +1592,7 @@ theorem four_euler_ge (B Y : ℕ) (hY : 5 ≤ Y) :
       have hf0 := four_euler_factor_nonneg p
       simp only [g]
       split_ifs with h
-      · exact mul_nonneg hf0 (by norm_num)
+      · grind
       · simpa using hf0
     · intro p hp
       have h := four_one_add_hFun_ge (hQprime p hp) (hQ5 p hp)

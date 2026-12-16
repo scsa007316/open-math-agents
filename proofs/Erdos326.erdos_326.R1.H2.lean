@@ -5,7 +5,6 @@ import OMAReductions.R_Erdos326_erdos_326_R1
 -- increasing minimal asymptotic basis a with a k / k^2 tending to c, c nonzero; the step's
 -- deletion, lower-bound and Cauchy clauses are read off from it.
 
--- Credit: @senamakel
 
 /-!
 Adapted from github.com/davidlueng986-alt/erdos-326-lean-proof (commit 70c8cd1bad641f449a8532ea8e874e241387daca),
@@ -22,8 +21,6 @@ open scoped Classical
 namespace OMA.Port6
 
 -- ==== Cassels
-
-
 
 namespace Erdos326
 
@@ -85,10 +82,7 @@ lemma q6 (s : Fin 2) : q5 s = 3 ∨ q5 s = 6 := by
   unfold q5
   split <;> simp
 
-lemma scale_pos (s : Fin 2) : 0 < q5 s := by
-  rcases q6 s with h | h <;> omega
-
-lemma q7 (s : Fin 2) {i : ℕ} (hi : 0 < i) :
+lemma q7 (s : Fin 2) {i : ℕ} (hi : 0 < i := by omega) :
     q5 s * 4 ^ i < qSeq s i ∧ qSeq s i ≤ 2 * (q5 s * 4 ^ i) := by
   cases i with
   | zero => omega
@@ -107,12 +101,12 @@ lemma q9 (s : Fin 2) : StrictMono (qSeq s) := by
   cases i with
   | zero => exact (q2 s 0).one_lt
   | succ i =>
-    have h := (q7 s (i := i + 1) (by omega)).2
-    have h' := (q7 s (i := i + 1 + 1) (by omega)).1
+    have h := (q7 s (i := i + 1)).2
+    have h' := (q7 s (i := i + 1 + 1)).1
     rw [pow_succ (4 : ℕ) (i + 1), ← mul_assoc] at h'
     omega
 
-lemma q10 (s : Fin 2) {i j : ℕ} (hij : i ≠ j) :
+lemma q10 (s : Fin 2) {i j : ℕ} (hij : i ≠ j := by omega) :
     (qSeq s i).Coprime (qSeq s j) := by
   cases i with
   | zero => simp [qSeq]
@@ -150,25 +144,18 @@ lemma q17 (s : Fin 2) : StrictMono (q13 s) :=
 lemma q18 (s : Fin 2) (i : ℕ) :
     20 * q5 s * 4 ^ i < q11 s i ∧
     q11 s i ≤ 40 * q5 s * 4 ^ i := by
-  have h1 := q7 s (i := i + 1) (by omega)
-  have h2 := q7 s (i := i + 2) (by omega)
+  have h1 := q7 s (i := i + 1)
+  have h2 := q7 s (i := i + 2)
   have hr1 : (4 : ℕ) ^ (i + 1) = 4 ^ i * 4 := pow_succ 4 i
-  have hr2 : (4 : ℕ) ^ (i + 2) = 4 ^ i * 16 := by
-    rw [pow_add]
-    norm_num
+  have hr2 : (4 : ℕ) ^ (i + 2) = 4 ^ i * 16 := by grind
   rw [hr1, ← mul_assoc] at h1
   rw [hr2, ← mul_assoc] at h2
   unfold q11
   constructor
-  · calc
-      _ = q5 s * 4 ^ i * 4 + q5 s * 4 ^ i * 16 := by ring
-      _ < _ := Nat.add_lt_add h1.1 h2.1
-  · calc
-      _ ≤ 2 * (q5 s * 4 ^ i * 4) + 2 * (q5 s * 4 ^ i * 16) :=
-        Nat.add_le_add h1.2 h2.2
-      _ = _ := by ring
+  · grind
+  · grind
 
-lemma q19 (s : Fin 2) {i : ℕ} (hi : 0 < i) :
+lemma q19 (s : Fin 2) {i : ℕ} (hi : 0 < i := by omega) :
     20 * q5 s ^ 2 * 16 ^ i < q12 s i ∧
     q12 s i ≤ 80 * q5 s ^ 2 * 16 ^ i := by
   have hq := q7 s hi
@@ -196,8 +183,8 @@ lemma q20 (s : Fin 2) (i : ℕ) :
     change 4 * (q11 s 0 * 1) ≤ q12 s 1
     rcases q6 s with h | h <;> rw [h] at h0 h1 <;> norm_num at h0 h1 <;> omega
   | succ i =>
-    have h := (q19 s (i := i + 1) (by omega)).2
-    have h' := (q19 s (i := i + 1 + 1) (by omega)).1
+    have h := (q19 s (i := i + 1)).2
+    have h' := (q19 s (i := i + 1 + 1)).1
     rw [pow_succ (16 : ℕ) (i + 1), ← mul_assoc] at h'
     calc
       _ ≤ 4 * (80 * q5 s ^ 2 * 16 ^ (i + 1)) := Nat.mul_le_mul_left 4 h
@@ -226,7 +213,7 @@ lemma q21 (s : Fin 2) (i : ℕ) : q13 s i ≤ 6 * q5 s ^ 2 * 16 ^ i := by
 lemma q22 (s : Fin 2) {i : ℕ} (hi : 2 ≤ i) :
     q5 s ^ 2 * 16 ^ i ≤ q13 s i := by
   obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show i ≠ 0 by omega)
-  have h := (q19 s (i := i) (by omega)).1
+  have h := (q19 s (i := i)).1
   change q5 s ^ 2 * 16 ^ (i + 1) ≤ q13 s (i + 1)
   rw [q15, pow_succ]
   calc
@@ -305,7 +292,7 @@ lemma q29 (s : Fin 2) (i n : ℕ)
       (qSeq s (i + 2) + 1) * qSeq s i
   · refine ⟨i + 1, by omega, by omega, ?_⟩
     apply q28 s i (i + 1) (qSeq s (i + 2) + 1) n
-      (q10 s (by omega))
+      (q10 s)
     intro t htlo hthi
     have ht : t ≤ q11 s i := by omega
     have hmul₁ := Nat.mul_le_mul_right (qSeq s i) ht
@@ -313,7 +300,7 @@ lemma q29 (s : Fin 2) (i n : ℕ)
     rw [← q12] at hmul₁
     exact ⟨ht, by omega, by omega⟩
   · refine ⟨i + 2, by omega, by omega, ?_⟩
-    apply q28 s i (i + 2) 0 n (q10 s (by omega))
+    apply q28 s i (i + 2) 0 n (q10 s)
     intro t _ hthi
     have ht : t ≤ q11 s i := by omega
     have hmul := Nat.mul_le_mul_right (qSeq s i)
@@ -371,10 +358,8 @@ end Erdos326
 
 /- Supporting lemmas for Erdős #326. The existence of the constructed basis is not proved here. -/
 
-
 open scoped BigOperators
 open Filter Topology
-
 
 namespace Erdos326
 
@@ -403,35 +388,6 @@ lemma q33 (S : Set ℕ)
   rcases huniq x hx.1 y hy.1 hxy with rfl | rfl
   · exact hx.2 rfl
   · exact hy.2 rfl
-
-/-- Shifting a minimal asymptotic basis of order 2 in `ℕ` by `+1` yields a minimal
-    asymptotic basis of order 2 consisting strictly of positive integers. -/
-def q34 (S : Set ℕ) : Set ℕ := (· + 1) '' S
-
-lemma shiftOne_pos (S : Set ℕ) : ∀ x ∈ q34 S, 0 < x := by
-  rintro x ⟨a, _, rfl⟩
-  exact Nat.succ_pos a
-
-lemma shiftOne_minimal (S : Set ℕ) (hS : q32 S) :
-    q32 (q34 S) := by
-  rcases hS with ⟨⟨N₀, hbasis⟩, hmin⟩
-  refine ⟨⟨N₀ + 2, ?_⟩, ?_⟩
-  · intro n hn
-    have hge : n - 2 ≥ N₀ := by omega
-    rcases hbasis (n - 2) hge with ⟨a, ha, b, hb, hab⟩
-    refine ⟨a + 1, ⟨a, ha, rfl⟩, b + 1, ⟨b, hb, rfl⟩, ?_⟩
-    omega
-  · rintro _ ⟨a, ha, rfl⟩ ⟨N₁, hsub⟩
-    apply hmin a ha
-    refine ⟨N₁, ?_⟩
-    intro n hn
-    have hge : n + 2 ≥ N₁ := by omega
-    rcases hsub (n + 2) hge with ⟨x, ⟨⟨a', ha', rfl⟩, hxne⟩, y, ⟨⟨b', hb', rfl⟩, hyne⟩, hxy⟩
-    refine ⟨a', ⟨ha', ?_⟩, b', ⟨hb', ?_⟩, ?_⟩
-    · intro heq; subst heq; exact hxne rfl
-    · intro heq; subst heq; exact hyne rfl
-    · change a' + 1 + (b' + 1) = n + 2 at hxy
-      omega
 
 /-- Quadratic bin boundary `b m = ⌊m^2 / 10000⌋`. -/
 def q35 (m : ℕ) : ℕ := m ^ 2 / 10000
@@ -488,8 +444,7 @@ lemma q38 (C : Set ℕ) (hinf : C.Infinite)
     have hindex' : (q35 (k - (E + 1)) : ℝ) ≤ (Nat.nth (· ∈ C) k : ℝ) := by
       exact_mod_cast (Nat.le_of_succ_le hindex)
     calc
-      _ = (((k : ℝ) + (-(E : ℝ) - 1)) ^ 2 / 10000 - 1) / (k : ℝ) ^ 2 := by
-        field_simp
+      _ = (((k : ℝ) + (-(E : ℝ) - 1)) ^ 2 / 10000 - 1) / (k : ℝ) ^ 2 := by grind
       _ ≤ _ := div_le_div_of_nonneg_right (hb.trans hindex') (by positivity)
   · filter_upwards [eventually_ge_atTop (m₀ + 1)] with k hk
     have hpos : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
@@ -532,19 +487,12 @@ theorem q40 (C : Set ℕ) (hinf : C.Infinite)
   refine ⟨hbasis, ?_⟩
   intro T hT hTC a ha
   by_contra haT
-  have hsub : T ⊆ C \ {a} := by
-    intro t ht
-    refine ⟨hTC ht, ?_⟩
-    rw [Set.mem_singleton_iff]
-    exact fun heq => haT (heq ▸ ht)
+  have hsub : T ⊆ C \ {a} := by grind
   exact (q33 C hbasis hwit).2 a ha (q39 hsub hT)
 
 end Erdos326
 
-
 -- ==== Assembly
-
-
 
 open Filter Topology
 
@@ -697,8 +645,6 @@ end Erdos326
 
 -- ==== Spacing
 
-
-
 namespace Erdos326
 
 private lemma q45 {s : Fin 2} {x : ℕ} (hx : x ∈ q24 s) :
@@ -728,11 +674,7 @@ theorem q47 {s : Fin 2} {x y : ℕ}
     x < 96 * (y - x) ^ 2 := by
   obtain ⟨i, hix, hxi⟩ := q45 hx
   obtain ⟨j, hjy, hyj⟩ := q45 hy
-  have hi : 0 < i := by
-    by_contra! h
-    have hi0 : i = 0 := by omega
-    subst i
-    exact (not_lt_of_ge hx₀) (show x < q13 s 1 from hxi)
+  have hi : 0 < i := by grind
   have hij : i ≤ j := by
     by_contra! h
     have hstart := (q17 s).monotone (show j + 1 ≤ i by omega)
@@ -804,9 +746,9 @@ theorem q49 (s : Fin 2) (m : ℕ) (hm : 10009 ≤ m)
   apply Finset.card_le_one.2
   intro x hx y hy
   rcases lt_trichotomy x y with h | h | h
-  · exact (impossible x y hx hy h).elim
+  · grind
   · exact h
-  · exact (impossible y x hy hx h).elim
+  · grind
 
 /-- Both bases together contribute at most two points per group of three bins. -/
 theorem q50 (m : ℕ) (hm : 10009 ≤ m)
@@ -822,19 +764,13 @@ theorem q50 (m : ℕ) (hm : 10009 ≤ m)
     intro x hx
     obtain ⟨hxF, hxB⟩ := Finset.mem_filter.1 hx
     exact ⟨hxB, (hF x hxF).2⟩
-  have hsub : F ⊆ F₀ ∪ F₁ := by
-    intro x hx
-    rcases (hF x hx).1 with h | h
-    · exact Finset.mem_union.2 (.inl (Finset.mem_filter.2 ⟨hx, h⟩))
-    · exact Finset.mem_union.2 (.inr (Finset.mem_filter.2 ⟨hx, h⟩))
+  have hsub : F ⊆ F₀ ∪ F₁ := by grind
   exact (Finset.card_le_card hsub).trans ((Finset.card_union_le F₀ F₁).trans
     (Nat.add_le_add (hc 0) (hc 1)))
 
 end Erdos326
 
 -- ==== Collateral
-
-
 
 open scoped BigOperators
 
@@ -1046,8 +982,6 @@ end Erdos326
 
 -- ==== Witness
 
-
-
 open scoped BigOperators
 
 namespace Erdos326
@@ -1090,10 +1024,7 @@ theorem q64 (S targets : Finset ℕ) (budget : ℕ)
       have hvm := (Finset.mem_filter.1 (Finset.mem_sigma.1 hw).2).2.1
       change (n - y, y) = (m - v, v) at heq
       injection heq with hsub hsum
-      have hn : n = m := by
-        change y ≤ n at hyn
-        change v ≤ m at hvm
-        omega
+      have hn : n = m := by grind
       subst m
       subst v
       rfl
@@ -1134,11 +1065,9 @@ lemma q67 {S : Finset ℕ} {a N w : ℕ} (hodd : Odd N)
   have hpar := Nat.odd_iff.1 hodd
   intro x hx y hy hsum
   rcases Finset.mem_insert.1 hx with hxe | hx
+  · grind
   · rcases Finset.mem_insert.1 hy with hye | hy
-    · omega
-    · exact (hmiss y hy (by omega)).elim
-  · rcases Finset.mem_insert.1 hy with hye | hy
-    · exact (hmiss x hx (by omega)).elim
+    · grind
     · exact h x hx y hy hsum
 
 /-- Repair one hole by inserting a point above the previously frozen prefix. -/
@@ -1193,32 +1122,24 @@ theorem q69 (S H : Finset ℕ) {a N X Y : ℕ}
     obtain ⟨w, hwX, hwn, hRep, hForce⟩ := q68 (S ∪ P) hodd
       (Finset.mem_union_left _ h0) hpForce (hH n hnH).1 (hH n hnH).2.2
       (havoid P hPlt hpB n hnH)
-    have he : insert w (S ∪ P) = S ∪ insert w P := by
-      ext z
-      simp only [Finset.mem_insert, Finset.mem_union]
-      tauto
+    have he : insert w (S ∪ P) = S ∪ insert w P := by grind
     rw [he] at hRep hForce
     refine ⟨insert w P, ?_, ?_, ?_, hForce⟩
     · rw [Finset.card_insert_of_notMem hnG]
       exact (Finset.card_insert_le w P).trans (Nat.add_le_add_right hpG 1)
-    · intro z hz
-      rcases Finset.mem_insert.1 hz with rfl | hz
-      · exact ⟨hwX, hwn.trans (hH n hnH).2.1⟩
-      · exact hpB z hz
+    · grind
     · intro z hz
       rcases Finset.mem_insert.1 hz with rfl | hz
       · exact hRep
       · exact (hpCov z hz).mono (by
           intro v hv
           rcases Finset.mem_union.1 hv with hv | hv
-          · exact Finset.mem_union_left _ hv
+          · grind
           · exact Finset.mem_union_right _ (Finset.mem_insert_of_mem hv))
 
 end Erdos326
 
 -- ==== Stage
-
-
 
 namespace Erdos326
 
@@ -1286,11 +1207,7 @@ theorem q72 (S : Finset ℕ) {X d : ℕ}
     simp at hm
   let k := Nat.find hex
   obtain ⟨hk, hkS⟩ := Nat.find_spec hex
-  have hkpos : 0 < k := by
-    by_contra! h
-    have : k = 0 := by omega
-    rw [show Nat.find hex = k from rfl, this, Nat.zero_mul] at hkS
-    exact hkS h0
+  have hkpos : 0 < k := by grind
   have hprev : k - 1 < Nat.find hex := by change k - 1 < k; omega
   have hle : (k - 1) ≤ A.card := by change k ≤ A.card at hk; omega
   have hprevS : (k - 1) * d ∈ S := by
@@ -1355,8 +1272,7 @@ theorem q74 (S D : Finset ℕ) (bin : ℕ → ℕ) {N : ℕ}
     have hwS : w ∉ S := fun h => hw (Finset.mem_union_left _ h)
     have hwP : w ∉ P := fun h => hw (Finset.mem_union_right _ h)
     have hdisj' : Disjoint (insert w P) S := Finset.disjoint_insert_left.2 ⟨hwS, hdisj⟩
-    have hcard' : (insert w P).card = (insert d G).card := by
-      rw [Finset.card_insert_of_notMem hwP, Finset.card_insert_of_notMem hdG, hcard]
+    have hcard' : (insert w P).card = (insert d G).card := by grind
     refine ⟨insert w P, hdisj', hcard', ?_, ?_⟩
     · intro keep _
       have hPj : w ∉ P.filter (fun x => keep (bin x)) := fun h => hwP (Finset.mem_filter.1 h).1
@@ -1367,19 +1283,14 @@ theorem q74 (S D : Finset ℕ) (bin : ℕ → ℕ) {N : ℕ}
         rw [Finset.card_insert_of_notMem hPj, Finset.card_insert_of_notMem hGj, hbins keep]
       · have hj' : ¬ keep (bin w) := by rwa [hbin]
         simp only [Finset.filter_insert, hj, hj', ite_false, hbins keep]
-    · have he : (S \ D) ∪ insert w P = insert w ((S \ D) ∪ P) := by
-        ext z
-        simp only [Finset.mem_union, Finset.mem_insert]
-        tauto
+    · have he : (S \ D) ∪ insert w P = insert w ((S \ D) ∪ P) := by grind
       rw [he]
       have hpar := Nat.odd_iff.1 hodd
       rintro ⟨x, hx, y, hy, hxy⟩
       rcases Finset.mem_insert.1 hx with hxe | hx
+      · grind
       · rcases Finset.mem_insert.1 hy with hye | hy
-        · omega
-        · exact hsafe y hy (by omega)
-      · rcases Finset.mem_insert.1 hy with hye | hy
-        · exact hsafe x hx (by omega)
+        · grind
         · exact hn ⟨x, hx, y, hy, hxy⟩
 
 /-- The selected representation of `n` is present in the finite set. -/
@@ -1445,20 +1356,18 @@ theorem q78 (B D R : Finset ℕ) {Y₀ X L N Y a : ℕ}
     · subst n
       exact hW.1.mono fun _ hx => Finset.mem_union_left _ hx
     by_cases hh : Hits D 0 n ∧ Hits D 1 n
-    · exact hholes n (Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), hnN, hh⟩)
+    · grind
     have survive (s : Fin 2) (hs : ¬ Hits D s n) : q60 (S ∪ P) n :=
       (q76 (hBackground n (by omega) hn s) hs).mono
         (fun _ hx => Finset.mem_union_left _ (hsub hx))
     by_cases hz : Hits D 0 n
-    · exact survive 1 (fun ho => hh ⟨hz, ho⟩)
+    · grind
     · exact survive 0 hz
   · intro z hz
     rcases Finset.mem_union.1 hz with hz | hz
     · rcases Finset.mem_insert.1 hz with rfl | hz
-      · exact (Nat.sub_le _ _).trans hN
-      · rcases Finset.mem_union.1 hz with hb | hr
-        · exact hB z (Finset.mem_sdiff.1 hb).1
-        · exact (hR z hr).2
+      · grind
+      · grind
     · exact (hPb z hz).2
   · intro z hz
     constructor
@@ -1466,17 +1375,13 @@ theorem q78 (B D R : Finset ℕ) {Y₀ X L N Y a : ℕ}
       rcases Finset.mem_union.1 hzt with hzs | hzp
       · rcases Finset.mem_insert.1 hzs with he | hz'
         · omega
-        · rcases Finset.mem_union.1 hz' with hb | hr
-          · exact (Finset.mem_sdiff.1 hb).1
-          · exact (not_lt_of_ge hz (hR z hr).1).elim
-      · exact (not_lt_of_ge hz (hPb z hzp).1).elim
-    · exact fun hzb => Finset.mem_union_left _ (hsub (hsafe z hz hzb))
+        · grind
+      · grind
+    · grind
 
 end Erdos326
 
 -- ==== Bins
-
-
 
 namespace Erdos326
 
@@ -1504,7 +1409,7 @@ lemma q85 {x i : ℕ} :
   have hhi := q84 (x := x) (i := i + 1)
   omega
 
-private lemma q86 {i d : ℕ} (hi : 10000 * (d + 1) ≤ 18 * i + 9) :
+private lemma q86 {i d : ℕ} (hi : 10000 * (d + 1) ≤ 18 * i + 9 := by omega) :
     q79 i + d ≤ q79 (i + 1) := by
   have hlo : 10000 * q35 (3 * i) ≤ (3 * i) ^ 2 := by
     rw [Nat.mul_comm, q35]
@@ -1517,7 +1422,7 @@ private lemma q86 {i d : ℕ} (hi : 10000 * (d + 1) ≤ 18 * i + 9) :
 
 lemma q87 {i d : ℕ} (hi : 1000 * (d + 1) ≤ i) :
     q79 i + d ≤ q79 (i + 1) :=
-  q86 (by omega)
+  q86
 
 lemma q88 (d m : ℕ) : d ^ 2 * q35 m ≤ q35 (d * m) := by
   have h : 10000 * q35 m ≤ m ^ 2 := by
@@ -1565,10 +1470,8 @@ lemma q92 (S : Finset ℕ) (i : ℕ) :
     simp only [P, Q, Finset.mem_union, Finset.mem_filter, q85]
     have hlo : q79 i ≤ q79 (i + 1) := q81 (by omega)
     by_cases hx : x ≤ q79 i
-    · have hy : x ≤ q79 (i + 1) := hx.trans hlo
-      simp [hx, hy]
-    · have hx' : q79 i < x := by omega
-      simp [hx, hx']
+    · grind
+    · grind
   change (S.filter (· ≤ q79 (i + 1))).card = P.card + Q.card
   rw [he, Finset.card_union_of_disjoint hdis]
 
@@ -1625,7 +1528,7 @@ private lemma q97 (B : Finset ℕ) (i : ℕ) (hi : 4000 ≤ i)
   have hI : 5 ≤ I.card := by
     change 5 ≤ (Finset.Ioc (q79 i) (q79 (i + 1))).card
     rw [Nat.card_Ioc]
-    have hbig := q86 (i := i) (d := 5) (by omega)
+    have hbig := q86 (i := i) (d := 5)
     omega
   let need := (3 * (i + 1) + 2) - (B.card + G.card)
   have haveRoom : need ≤ (I \ G).card := by
@@ -1694,8 +1597,7 @@ theorem q98 {start E : ℕ} (hstart : 4000 ≤ start)
   induction j, hj using Nat.le_induction with
   | base =>
     refine ⟨p.points, p.bounded, fun _ _ => Iff.rfl, ?_, ?_⟩
-    · intro x h h'
-      exact (not_lt_of_ge h' h).elim
+    · grind
     · intro i hi hi'
       have h := p.counts i hi hi'
       simpa [Nat.sub_eq_zero_of_le hi'] using h
@@ -1711,8 +1613,8 @@ theorem q98 {start E : ℕ} (hstart : 4000 ≤ start)
     refine ⟨T, hTb, fun x hx => (hTagree x (hx.trans hcut)).trans (hagree x hx), ?_, ?_⟩
     · intro x hx hy hs
       by_cases h : x ≤ q79 j
-      · exact (hTagree x h).2 (hnew x hx h hs)
-      · exact hTnew x (by omega) hy hs
+      · grind
+      · grind
     · intro i hi hij
       by_cases h : i ≤ j
       · rw [q91 (fun x hx => hTagree x (hx.trans (q81 h)))]
@@ -1725,8 +1627,6 @@ theorem q98 {start E : ℕ} (hstart : 4000 ≤ start)
 end Erdos326
 
 -- ==== Initial
-
-
 
 namespace Erdos326
 
@@ -1784,9 +1684,7 @@ theorem q103 (E : ℕ) : Nonempty (StagePrefix q99 E) := by
     rw [Nat.card_Iic]
     decide
   have hsub : A ⊆ I := fun _ hx => Finset.mem_Iic.2 (q101.1 hx).1
-  have hroom : 3 * q99 + 2 - A.card ≤ (I \ A).card := by
-    have h := Finset.card_sdiff_add_card_eq_card hsub
-    omega
+  have hroom : 3 * q99 + 2 - A.card ≤ (I \ A).card := by grind
   obtain ⟨F, hF, hf⟩ := Finset.exists_subset_card_eq hroom
   have hdisj : Disjoint A F := Finset.disjoint_left.2
     (fun _ hx hy => (Finset.mem_sdiff.1 (hF hy)).2 hx)
@@ -1795,7 +1693,7 @@ theorem q103 (E : ℕ) : Nonempty (StagePrefix q99 E) := by
     intro x hx
     rcases Finset.mem_union.1 hx with hx | hx
     · exact (q101.1 hx).1
-    · exact Finset.mem_Iic.1 (Finset.mem_sdiff.1 (hF hx)).1
+    · grind
   have hsk : ∀ x ≤ q79 q99, x ∈ q93 → x ∈ S :=
     fun _ h₁ h₂ => Finset.mem_union_left _ (q101.2 ⟨h₁, h₂⟩)
   have hcard : S.card = 3 * q99 + 2 := by
@@ -1821,8 +1719,6 @@ theorem q103 (E : ℕ) : Nonempty (StagePrefix q99 E) := by
 end Erdos326
 
 -- ==== LocalCount
-
-
 
 open scoped BigOperators
 
@@ -1910,8 +1806,8 @@ theorem q109 {S : Finset ℕ} {J d p u w : ℕ}
     intro x hx
     obtain ⟨hxS, hu, hw⟩ := Finset.mem_filter.1 hx
     by_cases h : x ≤ q79 J
-    · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hxS, h⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hxS, hu, hw, by omega⟩)
+    · grind
+    · grind
   exact (Finset.card_le_card hsub).trans ((Finset.card_union_le H T).trans
     (Nat.add_le_add_left (q108 (u := u) (w := w) hd hJ hcap) _))
 
@@ -1920,11 +1816,7 @@ theorem q110 {S : Finset ℕ} {J d p u w : ℕ}
     (hJ : 1000 * (d + 1) ≤ J) (hcap : ∀ i > J, (S.filter (fun x => q83 x = i)).card ≤ p)
     (hu : q79 J < u) (hw : w < d) : q104 S u w ≤ 2 * p := by
   have he : S.filter (fun x => u ≤ x ∧ x ≤ u + w) =
-      S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ q79 J < x) := by
-    ext x
-    simp only [Finset.mem_filter]
-    exact ⟨fun ⟨hx, hux, hxu⟩ => ⟨hx, hux, hxu, hu.trans_le hux⟩,
-      fun ⟨hx, hux, hxu, _⟩ => ⟨hx, hux, hxu⟩⟩
+      S.filter (fun x => u ≤ x ∧ x ≤ u + w ∧ q79 J < x) := by grind
   unfold q104
   rw [he]
   simpa [Nat.div_eq_of_lt hw, Nat.mul_comm] using
@@ -1985,22 +1877,18 @@ theorem q112 (B P : Finset ℕ) (l W N Q : ℕ)
   refine ⟨w, hwl, hwh, ?_, ?_⟩
   · intro hx
     rcases Finset.mem_union.1 hx with hx | hx
-    · exact hm (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hw, hx⟩)))
-    · exact hm (Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hw, hx⟩)))
+    · grind
+    · grind
   · intro z hz he
     have hn : w ≤ N := by omega
     have hz' : N - w = z := by omega
     rcases Finset.mem_union.1 hz with hz | hz
-    · exact hm (Finset.mem_union_right _ (Finset.mem_union_left _
-        (Finset.mem_filter.2 ⟨hw, hn, hz' ▸ hz⟩)))
-    · exact hm (Finset.mem_union_right _ (Finset.mem_union_right _
-        (Finset.mem_filter.2 ⟨hw, hn, hz' ▸ hz⟩)))
+    · grind
+    · grind
 
 end Erdos326
 
 -- ==== Closure
-
-
 
 open Filter Topology
 
@@ -2409,40 +2297,11 @@ theorem erdos_326 :
 
 end Erdos326
 
-
 -- ==== Statement
-
-
 
 open scoped Pointwise
 
-namespace Erdos326
-
-/-- Equivalence with the order-two specialization of the definition used by
-    Formal Conjectures, expressed with the cofinite filter and pointwise sums. -/
-theorem q125 (A : Set ℕ) :
-    IsAsymptoticBasisOrder2 A ↔ ∀ᶠ n in cofinite, n ∈ (2 : ℕ) • A := by
-  rw [Nat.cofinite_eq_atTop, eventually_atTop]
-  simp only [IsAsymptoticBasisOrder2, two_nsmul, Set.mem_add]
-
-/-- Erdős #326 with the Formal Conjectures predicate unfolded. -/
-theorem erdos_326_cofinite :
-    ∃ a : ℕ → ℕ, StrictMono a ∧
-      Minimal (fun A : Set ℕ => ∀ᶠ n in cofinite, n ∈ (2 : ℕ) • A) (Set.range a) ∧
-      ∃ c : ℝ, c ≠ 0 ∧ Tendsto (fun k : ℕ => (a k : ℝ) / (k : ℝ) ^ 2) atTop (𝓝 c) := by
-  have h : IsAsymptoticBasisOrder2 =
-      (fun A : Set ℕ => ∀ᶠ n in cofinite, n ∈ (2 : ℕ) • A) :=
-    funext fun A => propext (q125 A)
-  rw [← h]
-  exact erdos_326
-
-end Erdos326
-
 end OMA.Port6
-
-theorem q126 : type_of% @Erdos326.erdos_326 := by
-  have h := OMA.Port6.Erdos326.erdos_326_cofinite
-  exact h
 
 theorem OMA.solution : OMA.R_Erdos326_erdos_326_R1.H2 := by
   obtain ⟨a, ha, hmin, c, hc, ht⟩ := OMA.Port6.Erdos326.erdos_326
