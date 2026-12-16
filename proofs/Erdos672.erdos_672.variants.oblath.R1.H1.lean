@@ -1,8 +1,13 @@
 import OMAReductions.R_Erdos672_erdos_672_variants_oblath_R1
 import Mathlib
+set_option maxRecDepth 100000 in
+section
+set_option synthInstance.maxHeartbeats 2000000 in
+section
+set_option synthInstance.maxSize 2000 in
+section
 
 -- Step Erdos672.erdos_672.variants.oblath.R1.H1: hypothesis H1 of reduction Erdos672.erdos_672.variants.oblath.R1
--- Credit: @aqron7
 
 /-! Euler: `x ^ 4 - x ^ 2 y ^ 2 + y ^ 4 = z ^ 2` forces `x y = 0` or `x ^ 2 = y ^ 2`. -/
 
@@ -34,12 +39,7 @@ lemma G_of_T {a b c d : ℤ} (ha : a ≠ 0) (hd : d ≠ 0) (hc : c ^ 2 = a ^ 2 +
   · intro e
     have : a ^ 2 = |c| ^ 2 + 2 * |c| * |d| + |d| ^ 2 := by rw [e]; ring
     nlinarith
-  · have ha2 : a ^ 2 = |c| ^ 2 - |d| ^ 2 := by rw [hc2, hd2]; ring
-    have hb3 : |b| ^ 2 = |c| ^ 2 + 3 * |d| ^ 2 := by rw [hb2, hc2, hd2]; ring
-    rw [mul_pow]
-    linear_combination (a ^ 2 + |c| ^ 2 - |d| ^ 2 - (|c| + |d|) ^ 2) * ha2
-      - (|c| + |d|) ^ 2 * hb3
-
+  · grind
 
 lemma three_dvd_of_sq_add {a d : ℤ} (h : (3 : ℤ) ∣ a ^ 2 + d ^ 2) : (3 : ℤ) ∣ a ∧ (3 : ℤ) ∣ d := by
   have h' : ((a : ZMod 3)) ^ 2 + ((d : ZMod 3)) ^ 2 = 0 := by
@@ -112,8 +112,7 @@ lemma step_one_even {x y z : ℤ} (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hz : 0 < z)
   have had : IsCoprime (a : ℤ) d := by
     rw [hmca] at hmn
     exact hmn.of_mul_left_right.of_mul_right_right
-  have hkey : (a : ℤ) ^ 2 * (b ^ 2 - c ^ 2) = d ^ 2 * (4 * c ^ 2 - b ^ 2) := by
-    rw [hxba, hmca] at e1; linear_combination e1
+  have hkey : (a : ℤ) ^ 2 * (b ^ 2 - c ^ 2) = d ^ 2 * (4 * c ^ 2 - b ^ 2) := by grind
   obtain ⟨k, hk⟩ : (a : ℤ) ^ 2 ∣ 4 * c ^ 2 - b ^ 2 := by
     have : (a : ℤ) ^ 2 ∣ d ^ 2 * (4 * c ^ 2 - b ^ 2) := ⟨b ^ 2 - c ^ 2, hkey.symm⟩
     exact (had.pow).dvd_of_dvd_mul_left this
@@ -153,8 +152,7 @@ lemma step_one_even {x y z : ℤ} (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hz : 0 < z)
         nlinarith [sq_nonneg b]
       have hR : 2 * (c ^ 2 + d ^ 2) * b ^ 2
           = 2 * ((a : ℤ) ^ 2 + 2 * d ^ 2) * ((a : ℤ) ^ 2 + 4 * d ^ 2) := by rw [hcT, hbT]; ring
-      have hz' : z = ((a : ℤ) ^ 2) ^ 2 + 2 * (a : ℤ) ^ 2 * d ^ 2 + 4 * (d ^ 2) ^ 2 := by
-        rw [hzv, hcT, hbT]; ring
+      have hz' : z = ((a : ℤ) ^ 2) ^ 2 + 2 * (a : ℤ) ^ 2 * d ^ 2 + 4 * (d ^ 2) ^ 2 := by grind
       have hsq : ((|c| + |d|) * |b|) ^ 2 < z ^ 2 := by
         have := size_bound ((a : ℤ) ^ 2) (d ^ 2) hA hD
         rw [hz']; linarith
@@ -181,9 +179,7 @@ lemma step_odd_odd {x y z : ℤ} (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hxy : x ^ 2 �
   have hn0 : n ≠ 0 := by rintro rfl; apply hd; rw [e2]; ring
   have hxy0 : x * y ≠ 0 := mul_ne_zero hx0 hy0
   refine ⟨m, n, w, ⟨hm0, hn0, fun e => hxy0 (by rw [e1, e]; ring), ?_⟩, ?_⟩
-  · have : 4 * (m ^ 4 - m ^ 2 * n ^ 2 + n ^ 4) = 4 * w ^ 2 := by
-      linear_combination (-4 * (m ^ 2 - n ^ 2 + x * y)) * e1
-        + (-(x ^ 2 - y ^ 2 + 2 * m * n)) * e2 + (x ^ 2 + y ^ 2 + 2 * w) * hw
+  · have : 4 * (m ^ 4 - m ^ 2 * n ^ 2 + n ^ 4) = 4 * w ^ 2 := by grind
     linarith
   · have hw0 : 0 < w := by
       have : 0 < x ^ 2 + y ^ 2 := by positivity
@@ -220,11 +216,10 @@ theorem G_aux (N : ℕ) : ∀ x y z : ℤ, z.natAbs = N → G x y z → False :=
     obtain ⟨z1, rfl⟩ := hpz
     apply ih' x1 y1 z1
     · refine ⟨fun e => hx0 (by rw [e, mul_zero]), fun e => hy0 (by rw [e, mul_zero]), ?_, ?_⟩
-      · intro e; apply hxy; rw [mul_pow, mul_pow, e]
+      · grind
       · have hp4 : (p : ℤ) ^ 4 ≠ 0 := pow_ne_zero _ hp0
         apply mul_left_cancel₀ hp4; linear_combination heq
-    · have hz1 : z1.natAbs ≠ 0 := by
-        intro e; apply hz0; simp [Int.natAbs_eq_zero.mp e]
+    · have hz1 : z1.natAbs ≠ 0 := by grind
       rw [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
       exact lt_mul_left (Nat.pos_of_ne_zero hz1) (Nat.one_lt_pow two_ne_zero hp.one_lt)
   have hcopI : IsCoprime x y := Int.isCoprime_iff_gcd_eq_one.mpr hcop
@@ -276,25 +271,16 @@ def L16 : List (List ℕ) := [[1, 1, 1, 1, 1], [1, 1, 2, 3, 1], [1, 3, 2, 1, 1],
 
 def L9 : List (List ℕ) := [[1, 1, 1, 1, 1], [1, 1, 2, 1, 6], [1, 1, 2, 3, 1], [1, 2, 1, 1, 2], [1, 2, 1, 6, 2], [1, 2, 2, 1, 2], [1, 2, 2, 1, 6], [1, 2, 3, 1, 2], [1, 2, 6, 1, 2], [1, 3, 2, 1, 1], [1, 3, 2, 1, 2], [1, 3, 2, 1, 3], [1, 3, 2, 1, 6], [1, 6, 2, 1, 3], [1, 6, 2, 1, 6], [2, 1, 1, 2, 1], [2, 1, 1, 2, 3], [2, 1, 2, 2, 1], [2, 1, 2, 3, 1], [2, 1, 3, 2, 1], [2, 1, 6, 2, 1], [2, 2, 1, 2, 3], [2, 2, 1, 6, 2], [2, 2, 2, 2, 2], [2, 3, 1, 2, 3], [2, 3, 1, 2, 6], [2, 6, 1, 2, 1], [2, 6, 1, 2, 2], [2, 6, 1, 2, 3], [2, 6, 1, 2, 6], [3, 1, 2, 3, 1], [3, 1, 2, 6, 1], [3, 2, 1, 1, 2], [3, 2, 1, 2, 2], [3, 2, 1, 3, 2], [3, 2, 1, 6, 2], [6, 1, 2, 1, 1], [6, 1, 2, 2, 1], [6, 1, 2, 3, 1], [6, 1, 2, 6, 1], [6, 2, 1, 3, 2], [6, 2, 1, 6, 2]]
 
-set_option maxRecDepth 100000 in
-set_option synthInstance.maxHeartbeats 2000000 in
-set_option synthInstance.maxSize 2000 in
 theorem loc16 : ∀ N D : Fin 16, (N.val % 2 = 1 ∨ D.val % 2 = 1) → ∀ k0 : Fin 4, ok 16 (cv k0) N = true →
     ∀ k1 : Fin 4, ok 16 (cv k1) (N + D) = true → ∀ k2 : Fin 4, ok 16 (cv k2) (N + 2 * D) = true →
     ∀ k3 : Fin 4, ok 16 (cv k3) (N + 3 * D) = true → ∀ k4 : Fin 4, ok 16 (cv k4) (N + 4 * D) = true →
     [cv k0, cv k1, cv k2, cv k3, cv k4] ∈ L16 := by decide
 
-set_option maxRecDepth 100000 in
-set_option synthInstance.maxHeartbeats 2000000 in
-set_option synthInstance.maxSize 2000 in
 theorem loc9 : ∀ N D : Fin 9, (N.val % 3 ≠ 0 ∨ D.val % 3 ≠ 0) → ∀ k0 : Fin 4, ok 9 (cv k0) N = true →
     ∀ k1 : Fin 4, ok 9 (cv k1) (N + D) = true → ∀ k2 : Fin 4, ok 9 (cv k2) (N + 2 * D) = true →
     ∀ k3 : Fin 4, ok 9 (cv k3) (N + 3 * D) = true → ∀ k4 : Fin 4, ok 9 (cv k4) (N + 4 * D) = true →
     [cv k0, cv k1, cv k2, cv k3, cv k4] ∈ L9 := by decide
 
-set_option maxRecDepth 100000 in
-set_option synthInstance.maxHeartbeats 2000000 in
-set_option synthInstance.maxSize 2000 in
 theorem combine : ∀ k0 k1 k2 k3 k4 : Fin 4, [cv k0, cv k1, cv k2, cv k3, cv k4] ∈ L16 →
     [cv k0, cv k1, cv k2, cv k3, cv k4] ∈ L9 →
     (∃ r : Fin 100, r.val * r.val = cv k0 * cv k1 * cv k2 * cv k3 * cv k4) →
@@ -302,7 +288,7 @@ theorem combine : ∀ k0 k1 k2 k3 k4 : Fin 4, [cv k0, cv k1, cv k2, cv k3, cv k4
     [cv k0, cv k1, cv k2, cv k3, cv k4] = [1, 3, 2, 1, 6] ∨
     [cv k0, cv k1, cv k2, cv k3, cv k4] = [6, 1, 2, 3, 1] := by decide
 
-lemma ok_intro {M : ℕ} (hM : 0 < M) {x c b : ℕ} (h : x % M = (b ^ 2 * c) % M) : ok M c x = true := by
+lemma ok_intro {M : ℕ} {x c b : ℕ} (h : x % M = (b ^ 2 * c) % M := by simp only; rw [← e0]; omega) (hM : 0 < M := by norm_num) : ok M c x = true := by
   simp only [ok, List.any_eq_true, List.mem_range, beq_iff_eq]
   refine ⟨b % M, Nat.mod_lt _ hM, ?_⟩
   have hm : c * (b % M) * (b % M) ≡ c * b * b [MOD M] :=
@@ -313,12 +299,8 @@ lemma ok_intro {M : ℕ} (hM : 0 < M) {x c b : ℕ} (h : x % M = (b ^ 2 * c) % M
 /-- Four squares in a nonconstant AP: impossible. -/
 lemma caseA {n d y0 y1 y2 y3 : ℕ} (hd : 0 < d) (h0 : n = y0 ^ 2) (h1 : n + d = y1 ^ 2)
     (h2 : n + 2 * d = y2 ^ 2) (h3 : n + 3 * d = y3 ^ 2) : False := by
-  have hr1 : (y2 : ℤ) ^ 2 = 2 * (y1 : ℤ) ^ 2 - (y0 : ℤ) ^ 2 := by
-    have := congrArg (Nat.cast : ℕ → ℤ) h0; have := congrArg (Nat.cast : ℕ → ℤ) h1
-    have := congrArg (Nat.cast : ℕ → ℤ) h2; push_cast at *; linarith
-  have hr2 : (y3 : ℤ) ^ 2 = 3 * (y1 : ℤ) ^ 2 - 2 * (y0 : ℤ) ^ 2 := by
-    have := congrArg (Nat.cast : ℕ → ℤ) h0; have := congrArg (Nat.cast : ℕ → ℤ) h1
-    have := congrArg (Nat.cast : ℕ → ℤ) h3; push_cast at *; linarith
+  have hr1 : (y2 : ℤ) ^ 2 = 2 * (y1 : ℤ) ^ 2 - (y0 : ℤ) ^ 2 := by grind
+  have hr2 : (y3 : ℤ) ^ 2 = 3 * (y1 : ℤ) ^ 2 - 2 * (y0 : ℤ) ^ 2 := by grind
   set a : ℤ := (y0 : ℤ); set b : ℤ := (y1 : ℤ); set c : ℤ := (y2 : ℤ); set e : ℤ := (y3 : ℤ)
   have hq := quartic_trivial (a + c) (b + e) (a * b - a * e + 3 * b * c + c * e) (by
     linear_combination (5 * a ^ 2 + 4 * a * c - 8 * b ^ 2 - 8 * b * e + c ^ 2 - 2 * e ^ 2) * hr1
@@ -333,13 +315,8 @@ lemma caseA {n d y0 y1 y2 y3 : ℕ} (hd : 0 < d) (h0 : n = y0 ^ 2) (h1 : n + d =
   have hy3 : 0 < y3 := by omega
   rcases hq with h | h
   · rcases mul_eq_zero.mp h with h | h
-    · have hy2 : 0 < y2 := Nat.pos_of_ne_zero (by rintro rfl; simp at h2; omega)
-      have : (0 : ℤ) < c := by show (0 : ℤ) < (y2 : ℤ); exact_mod_cast hy2
-      have : (0 : ℤ) ≤ a := by positivity
-      linarith
-    · have : (0 : ℤ) < b := by show (0 : ℤ) < (y1 : ℤ); exact_mod_cast hy1
-      have : (0 : ℤ) ≤ e := by positivity
-      linarith
+    · grind
+    · grind
   · have hab : a + c = b + e := by
       have h0' : (0 : ℤ) ≤ a + c := by positivity
       have h1' : (0 : ℤ) ≤ b + e := by positivity
@@ -348,8 +325,8 @@ lemma caseA {n d y0 y1 y2 y3 : ℕ} (hd : 0 < d) (h0 : n = y0 ^ 2) (h1 : n + d =
     linarith
 
 /-- `3u², 2v², w², 6s²` in AP (either direction): impossible. -/
-lemma caseB {u v w s : ℤ} (hu : u ≠ 0) (hs : 0 < s) (hv : 0 ≤ v)
-    (hw : w ^ 2 = 4 * v ^ 2 - 3 * u ^ 2) (hs2 : s ^ 2 = v ^ 2 - u ^ 2) : False := by
+lemma caseB {u v w s : ℤ} (hu : u ≠ 0) (hs : 0 < s) (hv : 0 ≤ v := by positivity)
+    (hw : w ^ 2 = 4 * v ^ 2 - 3 * u ^ 2 := by linarith) (hs2 : s ^ 2 = v ^ 2 - u ^ 2 := by linarith) : False := by
   have hq := quartic_trivial u (v + s) ((v + s) * w) (by
     linear_combination (-s ^ 2 - 2 * s * v - v ^ 2) * hw + (s ^ 2 + 4 * s * v + u ^ 2 + 3 * v ^ 2) * hs2)
   rcases hq with h | h
@@ -364,7 +341,7 @@ lemma no_large_prime_two {n d p i j : ℕ} (hnd : n.gcd d = 1) (hp : p.Prime) (h
     by_contra hlt; push_neg at hlt
     interval_cases p <;> first | (norm_num at hp; done) | (norm_num at hp6; done) | norm_num at hp hp6
   wlog hlt : i < j generalizing i j
-  · exact this hj hi (Ne.symm hij) hpj hpi (by omega)
+  · grind
   have hdiff : p ∣ (j - i) * d := by
     have : n + j * d = (n + i * d) + (j - i) * d := by
       rw [Nat.sub_mul]; have : i * d ≤ j * d := Nat.mul_le_mul_right _ hlt.le; omega
@@ -456,18 +433,18 @@ theorem ap5_ne_sq {n d q : ℕ} (hn : 0 < n) (hd : 0 < d) (hnd : n.gcd d = 1)
     rw [hnd] at this; exact hp.one_lt.ne' (Nat.dvd_one.mp this)
   have h16 := loc16 ⟨n % 16, Nat.mod_lt _ (by norm_num)⟩ ⟨d % 16, Nat.mod_lt _ (by norm_num)⟩
     (by have := hnotboth 2 Nat.prime_two; simp only; omega) k0
-    (ok_intro (by norm_num) (by simp only; rw [← e0]; omega)) k1
-    (ok_intro (by norm_num) (by simp only; rw [← e1]; omega)) k2
-    (ok_intro (by norm_num) (by simp only; rw [← e2]; omega)) k3
-    (ok_intro (by norm_num) (by simp only; rw [← e3]; omega)) k4
-    (ok_intro (by norm_num) (by simp only; rw [← e4]; omega))
+    (ok_intro) k1
+    (ok_intro (by simp only; rw [← e1]; omega)) k2
+    (ok_intro (by simp only; rw [← e2]; omega)) k3
+    (ok_intro (by simp only; rw [← e3]; omega)) k4
+    (ok_intro (by simp only; rw [← e4]; omega))
   have h9 := loc9 ⟨n % 9, Nat.mod_lt _ (by norm_num)⟩ ⟨d % 9, Nat.mod_lt _ (by norm_num)⟩
     (by have := hnotboth 3 Nat.prime_three; simp only; omega) k0
-    (ok_intro (by norm_num) (by simp only; rw [← e0]; omega)) k1
-    (ok_intro (by norm_num) (by simp only; rw [← e1]; omega)) k2
-    (ok_intro (by norm_num) (by simp only; rw [← e2]; omega)) k3
-    (ok_intro (by norm_num) (by simp only; rw [← e3]; omega)) k4
-    (ok_intro (by norm_num) (by simp only; rw [← e4]; omega))
+    (ok_intro) k1
+    (ok_intro (by simp only; rw [← e1]; omega)) k2
+    (ok_intro (by simp only; rw [← e2]; omega)) k3
+    (ok_intro (by simp only; rw [← e3]; omega)) k4
+    (ok_intro (by simp only; rw [← e4]; omega))
   have hCv : C = cv k0 * cv k1 * cv k2 * cv k3 * cv k4 := by
     rw [hC]; simp [Finset.prod_range_succ, hk0, hk1, hk2, hk3, hk4]
   have hcvle : ∀ k : Fin 4, cv k ≤ 6 := by decide
@@ -487,13 +464,13 @@ theorem ap5_ne_sq {n d q : ℕ} (hn : 0 < n) (hd : 0 < d) (hnd : n.gcd d = 1)
     have z3 := congrArg (Nat.cast : ℕ → ℤ) e3; have z4 := congrArg (Nat.cast : ℕ → ℤ) e4
     push_cast at z1 z2 z3 z4
     exact caseB (u := b 1) (v := b 2) (w := b 3) (s := b 4) (by exact_mod_cast (hb 1).ne')
-      (by exact_mod_cast hb 4) (by positivity) (by linarith) (by linarith)
+      (by exact_mod_cast hb 4)
   · rw [c0] at e0; rw [c1] at e1; rw [c2] at e2; rw [c3] at e3
     have z0 := congrArg (Nat.cast : ℕ → ℤ) e0; have z1 := congrArg (Nat.cast : ℕ → ℤ) e1
     have z2 := congrArg (Nat.cast : ℕ → ℤ) e2; have z3 := congrArg (Nat.cast : ℕ → ℤ) e3
     push_cast at z0 z1 z2 z3
     exact caseB (u := b 3) (v := b 2) (w := b 1) (s := b 0) (by exact_mod_cast (hb 3).ne')
-      (by exact_mod_cast hb 0) (by positivity) (by linarith) (by linarith)
+      (by exact_mod_cast hb 0)
 
 end OMA672H1
 

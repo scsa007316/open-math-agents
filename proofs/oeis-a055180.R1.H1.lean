@@ -1,7 +1,10 @@
 import OMAReductions.R_oeis_a055180_R1
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- Step oeis-a055180.R1.H1: hypothesis H1 of reduction oeis-a055180.R1
--- Credit: @treybeathard-jpg
 
 namespace CumulativeCounts
 
@@ -59,7 +62,6 @@ private theorem table_eq (n : ℕ) : table n = summarize (stage n) := by
 private theorem member {n m : ℕ} (h : m ∈ (table n).map Prod.fst) : m ∈ stage n := by
   simpa only [table_eq, keys_summary, List.mem_eraseDups] using h
 
-
 /-- The keys at every stage form a prefix of one list, since a stage only
 appends entries. Store the keys once. Each certificate checks the entire
 next table, including the newly encountered keys and all frequencies. -/
@@ -85,8 +87,6 @@ private def row1 : List (ℕ × ℕ) :=
   keys.zip [
     2, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert1 : table 1 = row1 :=
   (congrArg nextTable cert0).trans (by decide +kernel : nextTable row0 = row1)
 
@@ -94,8 +94,6 @@ private def row2 : List (ℕ × ℕ) :=
   keys.zip [
     3, 3, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert2 : table 2 = row2 :=
   (congrArg nextTable cert1).trans (by decide +kernel : nextTable row1 = row2)
 
@@ -103,8 +101,6 @@ private def row3 : List (ℕ × ℕ) :=
   keys.zip [
     4, 5, 2, 2]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert3 : table 3 = row3 :=
   (congrArg nextTable cert2).trans (by decide +kernel : nextTable row2 = row3)
 
@@ -112,8 +108,6 @@ private def row4 : List (ℕ × ℕ) :=
   keys.zip [
     6, 6, 5, 3, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert4 : table 4 = row4 :=
   (congrArg nextTable cert3).trans (by decide +kernel : nextTable row3 = row4)
 
@@ -121,8 +115,6 @@ private def row5 : List (ℕ × ℕ) :=
   keys.zip [
     7, 8, 6, 5, 3, 2]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert5 : table 5 = row5 :=
   (congrArg nextTable cert4).trans (by decide +kernel : nextTable row4 = row5)
 
@@ -130,8 +122,6 @@ private def row6 : List (ℕ × ℕ) :=
   keys.zip [
     8, 9, 8, 7, 5, 4, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert6 : table 6 = row6 :=
   (congrArg nextTable cert5).trans (by decide +kernel : nextTable row5 = row6)
 
@@ -139,8 +129,6 @@ private def row7 : List (ℕ × ℕ) :=
   keys.zip [
     10, 12, 9, 8, 7, 5, 3, 4, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert7 : table 7 = row7 :=
   (congrArg nextTable cert6).trans (by decide +kernel : nextTable row6 = row7)
 
@@ -148,8 +136,6 @@ private def row8 : List (ℕ × ℕ) :=
   keys.zip [
     12, 14, 10, 10, 9, 6, 5, 6, 3, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert8 : table 8 = row8 :=
   (congrArg nextTable cert7).trans (by decide +kernel : nextTable row7 = row8)
 
@@ -157,8 +143,6 @@ private def row9 : List (ℕ × ℕ) :=
   keys.zip [
     13, 17, 11, 12, 11, 9, 6, 7, 5, 4, 3, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert9 : table 9 = row9 :=
   (congrArg nextTable cert8).trans (by decide +kernel : nextTable row8 = row9)
 
@@ -166,8 +150,6 @@ private def row10 : List (ℕ × ℕ) :=
   keys.zip [
     15, 19, 12, 14, 13, 11, 8, 8, 7, 5, 5, 2, 1, 1, 2]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert10 : table 10 = row10 :=
   (congrArg nextTable cert9).trans (by decide +kernel : nextTable row9 = row10)
 
@@ -175,8 +157,6 @@ private def row11 : List (ℕ × ℕ) :=
   keys.zip [
     16, 22, 15, 15, 16, 12, 10, 11, 8, 6, 7, 4, 3, 2, 4, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert11 : table 11 = row11 :=
   (congrArg nextTable cert10).trans (by decide +kernel : nextTable row10 = row11)
 
@@ -184,8 +164,6 @@ private def row12 : List (ℕ × ℕ) :=
   keys.zip [
     19, 25, 17, 17, 17, 14, 12, 13, 9, 8, 9, 5, 4, 3, 6, 4, 2, 2, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert12 : table 12 = row12 :=
   (congrArg nextTable cert11).trans (by decide +kernel : nextTable row11 = row12)
 
@@ -193,8 +171,6 @@ private def row13 : List (ℕ × ℕ) :=
   keys.zip [
     22, 27, 20, 19, 19, 16, 13, 15, 12, 9, 11, 7, 6, 7, 7, 5, 4, 3, 2, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert13 : table 13 = row13 :=
   (congrArg nextTable cert12).trans (by decide +kernel : nextTable row12 = row13)
 
@@ -202,8 +178,6 @@ private def row14 : List (ℕ × ℕ) :=
   keys.zip [
     24, 29, 22, 21, 21, 18, 17, 16, 14, 10, 13, 8, 8, 8, 9, 7, 7, 5, 4, 2, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert14 : table 14 = row14 :=
   (congrArg nextTable cert13).trans (by decide +kernel : nextTable row13 = row14)
 
@@ -212,8 +186,6 @@ private def row15 : List (ℕ × ℕ) :=
     26, 32, 24, 22, 23, 19, 20, 20, 16, 12, 14, 10, 10, 10, 10, 8, 8, 7, 6, 3, 2, 2, 1, 1,
     2, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert15 : table 15 = row15 :=
   (congrArg nextTable cert14).trans (by decide +kernel : nextTable row14 = row15)
 
@@ -222,8 +194,6 @@ private def row16 : List (ℕ × ℕ) :=
     27, 36, 28, 24, 24, 21, 22, 23, 17, 17, 16, 12, 11, 11, 11, 9, 10, 9, 8, 4, 3, 5, 3, 2,
     3, 2, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert16 : table 16 = row16 :=
   (congrArg nextTable cert15).trans (by decide +kernel : nextTable row15 = row16)
 
@@ -232,8 +202,6 @@ private def row17 : List (ℕ × ℕ) :=
     29, 40, 31, 28, 26, 22, 23, 25, 20, 19, 18, 13, 12, 14, 15, 10, 11, 11, 10, 5, 5, 6, 6, 3,
     5, 3, 2, 2, 3, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert17 : table 17 = row17 :=
   (congrArg nextTable cert16).trans (by decide +kernel : nextTable row16 = row17)
 
@@ -242,8 +210,6 @@ private def row18 : List (ℕ × ℕ) :=
     30, 43, 34, 32, 30, 25, 24, 26, 21, 22, 20, 15, 14, 15, 18, 12, 13, 12, 12, 7, 6, 8, 7, 5,
     6, 5, 4, 3, 5, 2, 3, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert18 : table 18 = row18 :=
   (congrArg nextTable cert17).trans (by decide +kernel : nextTable row17 = row18)
 
@@ -252,8 +218,6 @@ private def row19 : List (ℕ × ℕ) :=
     32, 46, 36, 35, 34, 28, 27, 28, 22, 23, 24, 17, 16, 16, 19, 15, 14, 13, 14, 9, 7, 10, 9, 6,
     8, 7, 6, 5, 6, 3, 4, 2, 2, 2, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert19 : table 19 = row19 :=
   (congrArg nextTable cert18).trans (by decide +kernel : nextTable row18 = row19)
 
@@ -262,8 +226,6 @@ private def row20 : List (ℕ × ℕ) :=
     34, 49, 40, 37, 36, 32, 30, 30, 25, 25, 25, 20, 18, 18, 20, 17, 16, 16, 16, 10, 9, 11, 11, 7,
     9, 8, 7, 7, 8, 5, 7, 3, 3, 3, 2, 3, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert20 : table 20 = row20 :=
   (congrArg nextTable cert19).trans (by decide +kernel : nextTable row19 = row20)
 
@@ -272,8 +234,6 @@ private def row21 : List (ℕ × ℕ) :=
     35, 52, 42, 42, 38, 33, 35, 33, 28, 27, 26, 21, 19, 20, 23, 18, 17, 20, 17, 14, 10, 14, 12, 8,
     10, 11, 8, 9, 9, 7, 8, 5, 4, 6, 3, 5, 2, 2, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert21 : table 21 = row21 :=
   (congrArg nextTable cert20).trans (by decide +kernel : nextTable row20 = row21)
 
@@ -282,8 +242,6 @@ private def row22 : List (ℕ × ℕ) :=
     37, 55, 45, 44, 41, 35, 37, 37, 31, 30, 28, 24, 20, 23, 25, 19, 19, 21, 18, 15, 12, 17, 13, 9,
     12, 13, 10, 10, 11, 8, 10, 6, 5, 7, 4, 6, 3, 5, 2, 2, 1, 2, 1, 2]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert22 : table 22 = row22 :=
   (congrArg nextTable cert21).trans (by decide +kernel : nextTable row21 = row22)
 
@@ -292,8 +250,6 @@ private def row23 : List (ℕ × ℕ) :=
     39, 58, 50, 46, 44, 38, 39, 39, 33, 34, 31, 25, 23, 25, 27, 21, 22, 22, 19, 17, 13, 19, 15, 10,
     14, 15, 11, 11, 13, 9, 12, 7, 7, 9, 5, 7, 4, 7, 3, 6, 2, 3, 2, 3, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert23 : table 23 = row23 :=
   (congrArg nextTable cert22).trans (by decide +kernel : nextTable row22 = row23)
 
@@ -303,8 +259,6 @@ private def row24 : List (ℕ × ℕ) :=
     16, 16, 12, 12, 15, 10, 13, 8, 9, 10, 6, 9, 6, 8, 4, 7, 3, 4, 4, 5, 2, 2, 3, 2,
     3, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert24 : table 24 = row24 :=
   (congrArg nextTable cert23).trans (by decide +kernel : nextTable row23 = row24)
 
@@ -314,8 +268,6 @@ private def row25 : List (ℕ × ℕ) :=
     17, 17, 14, 13, 17, 13, 14, 11, 10, 12, 7, 10, 8, 9, 5, 8, 4, 5, 5, 7, 3, 3, 5, 4,
     4, 2, 3, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert25 : table 25 = row25 :=
   (congrArg nextTable cert24).trans (by decide +kernel : nextTable row24 = row25)
 
@@ -325,8 +277,6 @@ private def row26 : List (ℕ × ℕ) :=
     18, 20, 16, 15, 19, 15, 18, 12, 11, 13, 10, 11, 10, 10, 6, 9, 5, 6, 6, 8, 4, 5, 6, 5,
     7, 3, 4, 2, 2, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert26 : table 26 = row26 :=
   (congrArg nextTable cert25).trans (by decide +kernel : nextTable row25 = row26)
 
@@ -336,8 +286,6 @@ private def row27 : List (ℕ × ℕ) :=
     20, 23, 18, 17, 21, 16, 21, 13, 14, 14, 11, 13, 12, 11, 9, 10, 6, 8, 7, 9, 5, 6, 8, 7,
     9, 5, 5, 3, 4, 2, 2, 2, 2, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert27 : table 27 = row27 :=
   (congrArg nextTable cert26).trans (by decide +kernel : nextTable row26 = row27)
 
@@ -347,8 +295,6 @@ private def row28 : List (ℕ × ℕ) :=
     23, 25, 19, 19, 24, 17, 22, 14, 16, 16, 13, 15, 14, 12, 11, 12, 8, 9, 8, 11, 6, 7, 9, 9,
     10, 6, 6, 4, 5, 3, 4, 3, 4, 2, 2, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert28 : table 28 = row28 :=
   (congrArg nextTable cert27).trans (by decide +kernel : nextTable row27 = row28)
 
@@ -358,8 +304,6 @@ private def row29 : List (ℕ × ℕ) :=
     24, 26, 21, 22, 26, 19, 23, 16, 17, 18, 15, 16, 15, 14, 12, 14, 10, 10, 9, 12, 7, 8, 10, 10,
     11, 7, 7, 5, 6, 4, 5, 6, 6, 3, 3, 2, 3, 2, 3, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert29 : table 29 = row29 :=
   (congrArg nextTable cert28).trans (by decide +kernel : nextTable row28 = row29)
 
@@ -369,8 +313,6 @@ private def row30 : List (ℕ × ℕ) :=
     26, 28, 24, 23, 28, 21, 25, 17, 19, 20, 17, 18, 17, 15, 13, 16, 11, 11, 10, 14, 8, 9, 11, 11,
     14, 9, 9, 7, 7, 5, 6, 8, 7, 4, 4, 3, 4, 3, 5, 2, 2, 2, 2, 1, 1, 1, 2]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert30 : table 30 = row30 :=
   (congrArg nextTable cert29).trans (by decide +kernel : nextTable row29 = row30)
 
@@ -381,8 +323,6 @@ private def row31 : List (ℕ × ℕ) :=
     17, 10, 10, 8, 9, 7, 7, 9, 8, 5, 5, 4, 5, 7, 6, 3, 3, 3, 3, 2, 3, 2, 4, 1,
     1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert31 : table 31 = row31 :=
   (congrArg nextTable cert30).trans (by decide +kernel : nextTable row30 = row31)
 
@@ -393,8 +333,6 @@ private def row32 : List (ℕ × ℕ) :=
     19, 11, 13, 9, 10, 8, 10, 10, 9, 7, 7, 5, 7, 8, 7, 4, 4, 4, 4, 3, 4, 3, 5, 2,
     3, 2, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert32 : table 32 = row32 :=
   (congrArg nextTable cert31).trans (by decide +kernel : nextTable row31 = row32)
 
@@ -405,8 +343,6 @@ private def row33 : List (ℕ × ℕ) :=
     20, 12, 14, 10, 12, 9, 11, 12, 10, 8, 8, 6, 9, 10, 8, 5, 6, 6, 5, 5, 5, 4, 6, 3,
     5, 4, 2, 3, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert33 : table 33 = row33 :=
   (congrArg nextTable cert32).trans (by decide +kernel : nextTable row32 = row33)
 
@@ -417,8 +353,6 @@ private def row34 : List (ℕ × ℕ) :=
     21, 13, 16, 12, 13, 10, 12, 13, 13, 9, 9, 7, 10, 11, 9, 6, 7, 7, 6, 6, 6, 8, 8, 4,
     8, 5, 3, 4, 2, 2, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert34 : table 34 = row34 :=
   (congrArg nextTable cert33).trans (by decide +kernel : nextTable row33 = row34)
 
@@ -429,8 +363,6 @@ private def row35 : List (ℕ × ℕ) :=
     23, 15, 17, 13, 14, 12, 13, 14, 14, 12, 10, 9, 11, 13, 12, 7, 8, 8, 8, 8, 8, 9, 9, 6,
     9, 6, 4, 5, 3, 3, 2, 2, 2, 3, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert35 : table 35 = row35 :=
   (congrArg nextTable cert34).trans (by decide +kernel : nextTable row34 = row35)
 
@@ -441,8 +373,6 @@ private def row36 : List (ℕ × ℕ) :=
     29, 16, 18, 15, 15, 13, 14, 16, 16, 13, 11, 10, 12, 15, 14, 8, 9, 9, 10, 9, 10, 10, 12, 7,
     11, 7, 5, 7, 4, 4, 3, 3, 3, 4, 2, 2, 1, 1, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert36 : table 36 = row36 :=
   (congrArg nextTable cert35).trans (by decide +kernel : nextTable row35 = row36)
 
@@ -453,8 +383,6 @@ private def row37 : List (ℕ × ℕ) :=
     30, 18, 20, 16, 16, 14, 15, 17, 17, 14, 13, 12, 14, 17, 15, 9, 11, 10, 11, 10, 11, 11, 13, 8,
     12, 8, 6, 9, 6, 5, 4, 4, 4, 5, 3, 4, 2, 2, 2, 2, 3, 3, 2, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert37 : table 37 = row37 :=
   (congrArg nextTable cert36).trans (by decide +kernel : nextTable row36 = row37)
 
@@ -466,8 +394,6 @@ private def row38 : List (ℕ × ℕ) :=
     13, 9, 7, 13, 7, 6, 6, 6, 5, 6, 4, 5, 3, 3, 4, 4, 4, 4, 3, 3, 2, 2, 2, 1,
     1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert38 : table 38 = row38 :=
   (congrArg nextTable cert37).trans (by decide +kernel : nextTable row37 = row38)
 
@@ -479,8 +405,6 @@ private def row39 : List (ℕ × ℕ) :=
     15, 10, 9, 14, 8, 7, 7, 8, 6, 7, 6, 6, 4, 5, 5, 6, 5, 5, 4, 4, 3, 3, 3, 2,
     2, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert39 : table 39 = row39 :=
   (congrArg nextTable cert38).trans (by decide +kernel : nextTable row38 = row39)
 
@@ -492,8 +416,6 @@ private def row40 : List (ℕ × ℕ) :=
     16, 11, 10, 15, 10, 10, 8, 11, 7, 8, 7, 7, 6, 6, 7, 8, 6, 6, 7, 5, 4, 4, 4, 3,
     4, 2, 2, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert40 : table 40 = row40 :=
   (congrArg nextTable cert39).trans (by decide +kernel : nextTable row39 = row40)
 
@@ -505,8 +427,6 @@ private def row41 : List (ℕ × ℕ) :=
     17, 12, 11, 16, 11, 11, 9, 12, 8, 10, 9, 8, 7, 7, 9, 9, 7, 8, 8, 6, 5, 7, 5, 4,
     5, 3, 3, 2, 2, 1, 1, 1, 1, 2]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert41 : table 41 = row41 :=
   (congrArg nextTable cert40).trans (by decide +kernel : nextTable row40 = row41)
 
@@ -518,8 +438,6 @@ private def row42 : List (ℕ × ℕ) :=
     19, 13, 13, 17, 12, 12, 11, 13, 9, 11, 10, 9, 9, 8, 11, 10, 8, 10, 11, 7, 6, 9, 7, 5,
     6, 4, 4, 3, 3, 2, 2, 2, 2, 3, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert42 : table 42 = row42 :=
   (congrArg nextTable cert41).trans (by decide +kernel : nextTable row41 = row42)
 
@@ -531,8 +449,6 @@ private def row43 : List (ℕ × ℕ) :=
     20, 15, 14, 19, 13, 13, 13, 14, 12, 12, 11, 10, 11, 9, 12, 11, 11, 11, 12, 9, 7, 10, 8, 6,
     7, 5, 6, 4, 5, 3, 3, 3, 4, 4, 2, 2, 2, 2, 2, 1, 1, 1, 2]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert43 : table 43 = row43 :=
   (congrArg nextTable cert42).trans (by decide +kernel : nextTable row42 = row43)
 
@@ -544,8 +460,6 @@ private def row44 : List (ℕ × ℕ) :=
     21, 17, 15, 20, 14, 14, 15, 15, 14, 14, 13, 14, 12, 10, 13, 12, 13, 13, 13, 10, 8, 11, 9, 7,
     8, 6, 7, 5, 7, 4, 5, 4, 5, 6, 3, 3, 3, 3, 4, 2, 2, 2, 3, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert44 : table 44 = row44 :=
   (congrArg nextTable cert43).trans (by decide +kernel : nextTable row43 = row44)
 
@@ -558,8 +472,6 @@ private def row45 : List (ℕ × ℕ) :=
     9, 7, 8, 6, 8, 5, 7, 6, 6, 7, 4, 4, 4, 5, 5, 3, 3, 4, 4, 2, 3, 2, 3, 2,
     1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert45 : table 45 = row45 :=
   (congrArg nextTable cert44).trans (by decide +kernel : nextTable row44 = row45)
 
@@ -572,8 +484,6 @@ private def row46 : List (ℕ × ℕ) :=
     10, 8, 11, 7, 9, 6, 8, 7, 7, 8, 5, 6, 5, 6, 6, 4, 4, 6, 6, 3, 4, 4, 4, 3,
     2, 2, 2, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert46 : table 46 = row46 :=
   (congrArg nextTable cert45).trans (by decide +kernel : nextTable row45 = row46)
 
@@ -586,8 +496,6 @@ private def row47 : List (ℕ × ℕ) :=
     12, 9, 12, 9, 10, 7, 9, 9, 8, 10, 6, 7, 6, 7, 7, 5, 6, 7, 8, 4, 5, 6, 5, 5,
     3, 3, 3, 2, 3, 2, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert47 : table 47 = row47 :=
   (congrArg nextTable cert46).trans (by decide +kernel : nextTable row46 = row47)
 
@@ -600,8 +508,6 @@ private def row48 : List (ℕ × ℕ) :=
     13, 12, 13, 10, 12, 8, 10, 11, 9, 11, 8, 9, 7, 8, 10, 6, 7, 8, 9, 6, 6, 7, 6, 6,
     4, 4, 4, 3, 4, 3, 2, 2, 2, 3, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert48 : table 48 = row48 :=
   (congrArg nextTable cert47).trans (by decide +kernel : nextTable row47 = row48)
 
@@ -614,8 +520,6 @@ private def row49 : List (ℕ × ℕ) :=
     15, 13, 14, 12, 13, 10, 11, 12, 10, 13, 9, 10, 9, 11, 11, 7, 8, 10, 10, 8, 7, 8, 9, 7,
     5, 5, 5, 4, 5, 4, 3, 3, 3, 5, 2, 2, 2, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert49 : table 49 = row49 :=
   (congrArg nextTable cert48).trans (by decide +kernel : nextTable row48 = row49)
 
@@ -628,8 +532,6 @@ private def row50 : List (ℕ × ℕ) :=
     17, 15, 15, 13, 14, 12, 12, 13, 12, 14, 11, 11, 10, 12, 12, 8, 9, 11, 11, 9, 8, 10, 10, 8,
     7, 6, 6, 5, 6, 5, 4, 5, 4, 7, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert50 : table 50 = row50 :=
   (congrArg nextTable cert49).trans (by decide +kernel : nextTable row49 = row50)
 
@@ -643,8 +545,6 @@ private def row51 : List (ℕ × ℕ) :=
     8, 7, 8, 6, 8, 6, 5, 6, 5, 8, 4, 4, 4, 3, 3, 3, 3, 2, 2, 3, 2, 1, 1, 1,
     1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert51 : table 51 = row51 :=
   (congrArg nextTable cert50).trans (by decide +kernel : nextTable row50 = row51)
 
@@ -658,8 +558,6 @@ private def row52 : List (ℕ × ℕ) :=
     9, 9, 10, 7, 9, 7, 6, 8, 6, 10, 5, 5, 5, 4, 4, 4, 4, 3, 3, 4, 3, 2, 2, 2,
     2, 4, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert52 : table 52 = row52 :=
   (congrArg nextTable cert51).trans (by decide +kernel : nextTable row51 = row52)
 
@@ -673,8 +571,6 @@ private def row53 : List (ℕ × ℕ) :=
     10, 10, 11, 8, 10, 8, 7, 9, 7, 12, 7, 6, 7, 5, 5, 5, 5, 4, 4, 5, 4, 5, 3, 3,
     3, 5, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert53 : table 53 = row53 :=
   (congrArg nextTable cert52).trans (by decide +kernel : nextTable row52 = row53)
 
@@ -688,8 +584,6 @@ private def row54 : List (ℕ × ℕ) :=
     11, 11, 13, 9, 11, 9, 8, 10, 8, 14, 8, 8, 8, 6, 6, 7, 6, 5, 5, 7, 6, 6, 4, 4,
     4, 6, 4, 3, 3, 3, 3, 2, 2, 2, 2, 3, 1, 1, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert54 : table 54 = row54 :=
   (congrArg nextTable cert53).trans (by decide +kernel : nextTable row53 = row54)
 
@@ -703,8 +597,6 @@ private def row55 : List (ℕ × ℕ) :=
     12, 12, 15, 10, 13, 11, 9, 11, 9, 16, 9, 9, 9, 7, 7, 9, 7, 6, 7, 8, 8, 7, 5, 6,
     5, 8, 5, 4, 4, 4, 5, 3, 3, 3, 4, 4, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert55 : table 55 = row55 :=
   (congrArg nextTable cert54).trans (by decide +kernel : nextTable row54 = row55)
 
@@ -719,8 +611,6 @@ private def row56 : List (ℕ × ℕ) :=
     6, 10, 6, 5, 5, 5, 6, 4, 4, 4, 5, 5, 3, 3, 3, 4, 3, 4, 4, 2, 2, 2, 2, 1,
     1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert56 : table 56 = row56 :=
   (congrArg nextTable cert55).trans (by decide +kernel : nextTable row55 = row56)
 
@@ -735,8 +625,6 @@ private def row57 : List (ℕ × ℕ) :=
     8, 11, 8, 7, 7, 6, 7, 5, 6, 5, 6, 6, 5, 4, 4, 5, 5, 5, 5, 3, 3, 3, 3, 2,
     2, 2, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert57 : table 57 = row57 :=
   (congrArg nextTable cert56).trans (by decide +kernel : nextTable row56 = row57)
 
@@ -751,8 +639,6 @@ private def row58 : List (ℕ × ℕ) :=
     10, 12, 9, 8, 8, 7, 8, 6, 7, 7, 7, 8, 7, 5, 6, 6, 6, 6, 6, 5, 4, 4, 4, 3,
     3, 3, 2, 2, 2, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert58 : table 58 = row58 :=
   (congrArg nextTable cert57).trans (by decide +kernel : nextTable row57 = row58)
 
@@ -767,8 +653,6 @@ private def row59 : List (ℕ × ℕ) :=
     12, 13, 10, 9, 9, 9, 11, 7, 8, 8, 8, 10, 8, 6, 7, 8, 8, 8, 7, 6, 5, 5, 5, 4,
     4, 5, 3, 3, 4, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert59 : table 59 = row59 :=
   (congrArg nextTable cert58).trans (by decide +kernel : nextTable row58 = row59)
 
@@ -783,8 +667,6 @@ private def row60 : List (ℕ × ℕ) :=
     13, 14, 13, 10, 11, 10, 12, 8, 9, 9, 9, 11, 10, 7, 8, 9, 10, 9, 8, 7, 6, 6, 6, 5,
     6, 6, 4, 4, 5, 3, 3, 3, 4, 3, 2, 2, 2, 2, 2, 3, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert60 : table 60 = row60 :=
   (congrArg nextTable cert59).trans (by decide +kernel : nextTable row59 = row60)
 
@@ -800,8 +682,6 @@ private def row61 : List (ℕ × ℕ) :=
     7, 7, 5, 5, 6, 4, 4, 4, 5, 5, 3, 3, 3, 3, 3, 4, 2, 2, 2, 2, 2, 1, 1, 1,
     1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert61 : table 61 = row61 :=
   (congrArg nextTable cert60).trans (by decide +kernel : nextTable row60 = row61)
 
@@ -817,8 +697,6 @@ private def row62 : List (ℕ × ℕ) :=
     9, 9, 6, 7, 7, 5, 5, 5, 6, 6, 5, 4, 4, 4, 4, 5, 3, 3, 3, 3, 3, 2, 2, 2,
     2, 2, 2, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert62 : table 62 = row62 :=
   (congrArg nextTable cert61).trans (by decide +kernel : nextTable row61 = row62)
 
@@ -834,13 +712,9 @@ private def row63 : List (ℕ × ℕ) :=
     10, 11, 8, 8, 8, 6, 6, 6, 7, 7, 7, 5, 5, 5, 5, 6, 4, 4, 4, 4, 5, 3, 3, 3,
     3, 4, 3, 2, 2, 2, 2, 5, 1, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem cert63 : table 63 = row63 :=
   (congrArg nextTable cert62).trans (by decide +kernel : nextTable row62 = row63)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 /-- Stage 63 contains every positive integer up through 179. Stage 62 still misses 162. -/
 theorem firstComplete : (∀ m : ℕ, 0 < m → m ≤ 179 → m ∈ stage 63) ∧ 162 ∉ stage 62 := by
   have allHit : ∀ i : Fin 180, (i : ℕ) = 0 ∨ (i : ℕ) ∈ row63.map Prod.fst := by decide +kernel

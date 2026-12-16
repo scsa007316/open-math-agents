@@ -3,7 +3,6 @@ import Mathlib
 
 open OMA.S_oeis_a303273
 
-
 theorem T_val (m k : ℕ) : (2 * T m k : ℤ) = (m : ℤ) * ((m : ℤ) - 1) + 2 * k * m + 2 := by
   have h : (2 * T m k : ℚ) = m * (m - 1) + 2 * k * m + 2 := by
     unfold T
@@ -13,21 +12,13 @@ theorem T_val (m k : ℕ) : (2 * T m k : ℤ) = (m : ℤ) * ((m : ℤ) - 1) + 2 
 
 theorem conj1 (n : ℕ) : T (2 * n) (n + 4) = A186353 (4 * n + 1) := by
   unfold A186353
-  have hM : (4 * n + 1) * (4 * n + 1 + 1) / 2 = 8 * n ^ 2 + 6 * n + 1 := by
-    rw [show (4 * n + 1) * (4 * n + 1 + 1) = 2 * (8 * n ^ 2 + 6 * n + 1) by ring]
-    simp
+  have hM : (4 * n + 1) * (4 * n + 1 + 1) / 2 = 8 * n ^ 2 + 6 * n + 1 := by grind
   rw [hM]
   have hf : ((Finset.Icc 1 (8 * n ^ 2 + 6 * n + 1)).filter fun i => 2 * i - 1 < 8 * n ^ 2 + 6 * n + 1) =
-      Finset.Icc 1 (4 * n ^ 2 + 3 * n) := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_Icc]
-    generalize n ^ 2 = q
-    omega
+      Finset.Icc 1 (4 * n ^ 2 + 3 * n) := by grind
   rw [hf, Nat.card_Icc]
   have h := T_val (2 * n) (n + 4)
-  have : (T (2 * n) (n + 4) : ℤ) = ((4 * n + 1 + (4 * n ^ 2 + 3 * n + 1 - 1) : ℕ) : ℤ) := by
-    push_cast at h ⊢
-    nlinarith
+  have : (T (2 * n) (n + 4) : ℤ) = ((4 * n + 1 + (4 * n ^ 2 + 3 * n + 1 - 1) : ℕ) : ℤ) := by grind
   exact_mod_cast this
 
 theorem conj2 (n : ℕ) : (T (2 * n) (n + 5) : ℤ) = A184103 (8 * n + 1) := by
@@ -35,9 +26,7 @@ theorem conj2 (n : ℕ) : (T (2 * n) (n + 5) : ℤ) = A184103 (8 * n + 1) := by
   have hc : ⌈(((8 * n + 1 : ℕ) : ℚ) ^ 2 / 16)⌉ = 4 * (n : ℤ) ^ 2 + n + 1 := by
     rw [Int.ceil_eq_iff]
     push_cast
-    constructor
-    · nlinarith [sq_nonneg (n : ℚ)]
-    · nlinarith [sq_nonneg (n : ℚ)]
+    constructor <;> nlinarith [sq_nonneg (n : ℚ)]
   rw [hc]
   have h := T_val (2 * n) (n + 5)
   push_cast at h ⊢
@@ -54,9 +43,7 @@ theorem conj3 (n : ℕ) : (T (n + 2) (2 * n) : ℤ) = A249013 (5 * n + 4) := by
   have hf : ⌊((((5 * n + 4 : ℕ) : ℚ) - 1) * (((5 * n + 4 : ℕ) : ℚ) + 4) / 10)⌋ = (q : ℤ) + 2 := by
     rw [Int.floor_eq_iff]
     push_cast
-    constructor
-    · nlinarith
-    · nlinarith
+    constructor <;> nlinarith
   rw [hf]
   have h := T_val (n + 2) (2 * n)
   have hqz : (5 * (n : ℤ) ^ 2 + 11 * n) = 2 * q := by exact_mod_cast hq

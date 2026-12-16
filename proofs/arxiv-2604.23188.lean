@@ -1,4 +1,6 @@
 import OMAStatements.S_arxiv_2604_23188
+set_option maxHeartbeats 2000000 in
+section
 
 open OMA.S_arxiv_2604_23188
 
@@ -26,9 +28,6 @@ section WordBasics
 
 @[simp] lemma countB_cons_false (t : List Bool) : countB (false :: t) = countB t + 1 := by
   simp [countB]
-
-lemma countA_singleton_true : countA [true] = 1 := rfl
-lemma countA_singleton_false : countA [false] = 0 := rfl
 
 @[simp] lemma countA_replicate_true (n : ℕ) : countA (List.replicate n true) = n := by
   simp [countA]
@@ -129,7 +128,7 @@ lemma mem_factors_iff (u w : List Bool) : u ∈ factors w ↔ u <:+: w := by
     · rw [Finset.product_eq_sprod, Finset.mem_product, Finset.mem_range, Finset.mem_range]
       simp only [List.length_append]
       omega
-    · rw [List.append_assoc, List.drop_left, List.take_left]
+    · grind
 
 lemma isAbelianSquareB_iff (u : List Bool) : isAbelianSquareB u = true ↔ IsAbelianSquare u := by
   unfold isAbelianSquareB IsAbelianSquare
@@ -137,8 +136,8 @@ lemma isAbelianSquareB_iff (u : List Bool) : isAbelianSquareB u = true ↔ IsAbe
   constructor
   · rintro ⟨heven, hpos, hcnt⟩
     refine ⟨u.take (u.length / 2), u.drop (u.length / 2), ?_, ?_, hcnt, ?_⟩
-    · simp only [List.length_take, List.length_drop]; omega
-    · simp only [List.length_take]; omega
+    · grind
+    · grind
     · exact (List.take_append_drop _ _).symm
   · rintro ⟨x, y, hlen, hpos, hcnt, rfl⟩
     have hhalf : (x ++ y).length / 2 = x.length := by simp only [List.length_append]; omega
@@ -177,7 +176,7 @@ lemma theta_reverse (w : List Bool) : theta w.reverse = theta w := by
     rw [mem_abelianSquares_iff]
     exact ⟨List.reverse_infix.mpr hu.1, isAbelianSquare_reverse hu.2⟩
 
-lemma isAbelianSquare_replicate (c : Bool) {m : ℕ} (hm : 0 < m) :
+lemma isAbelianSquare_replicate (c : Bool) {m : ℕ} (hm : 0 < m := by omega) :
     IsAbelianSquare (List.replicate (2 * m) c) := by
   refine ⟨List.replicate m c, List.replicate m c, by simp, by simp [hm], rfl, ?_⟩
   rw [← List.replicate_add]
@@ -202,16 +201,7 @@ lemma not_trivial_of_pos_counts {u : List Bool} (ha : 0 < countA u) (hb : 0 < co
   · simp [countB_replicate_true] at hb
 
 lemma replicate_infix_replicate_iff {m n : ℕ} {c : Bool} :
-    List.replicate m c <:+: List.replicate n c ↔ m ≤ n := by
-  constructor
-  · intro h
-    have := h.length_le
-    simpa using this
-  · intro h
-    refine ⟨[], List.replicate (n - m) c, ?_⟩
-    simp only [List.nil_append, ← List.replicate_add]
-    congr 1
-    omega
+    List.replicate m c <:+: List.replicate n c ↔ m ≤ n := by grind
 
 lemma replicate_infix_split {m i : ℕ} {c d : Bool} {r : List Bool} (hcd : c ≠ d)
     (hin : List.replicate m c <:+: List.replicate i c ++ [d] ++ r) :
@@ -221,13 +211,8 @@ lemma replicate_infix_split {m i : ℕ} {c d : Bool} {r : List Bool} (hcd : c �
   · left; omega
   · by_cases hp2 : p.length ≤ i
     · exfalso
-      have hget1 : (List.replicate i c ++ [d] ++ r)[i]? = some d := by
-        rw [List.append_assoc, List.getElem?_append_right (by simp)]
-        simp
-      have hget2 : (p ++ List.replicate m c ++ s)[i]? = some c := by
-        rw [List.append_assoc, List.getElem?_append_right (by omega),
-          List.getElem?_append_left (by simp; omega)]
-        simp [show i - p.length < m by omega]
+      have hget1 : (List.replicate i c ++ [d] ++ r)[i]? = some d := by grind
+      have hget2 : (p ++ List.replicate m c ++ s)[i]? = some c := by grind
       have hsame := congrArg (·[i]?) heq
       rw [hget1, hget2] at hsame
       exact hcd (Option.some.inj hsame)
@@ -236,8 +221,7 @@ lemma replicate_infix_split {m i : ℕ} {c d : Bool} {r : List Bool} (hcd : c �
         have hlen : (List.replicate i c ++ [d]).length = i + 1 := by simp
         rw [← hlen, List.drop_left]
       have hdrop2 : (p ++ List.replicate m c ++ s).drop (i + 1) =
-          p.drop (i + 1) ++ List.replicate m c ++ s := by
-        rw [List.append_assoc, List.drop_append_of_le_length (by omega), List.append_assoc]
+          p.drop (i + 1) ++ List.replicate m c ++ s := by grind
       rw [← heq, hdrop2] at hdrop
       exact ⟨p.drop (i + 1), s, hdrop⟩
 
@@ -250,9 +234,7 @@ lemma replicate_infix_rev_split {m i : ℕ} {c d : Bool} {l : List Bool} (hcd : 
   rw [← List.append_assoc (List.replicate i c) [d] l.reverse] at hrev
   rcases replicate_infix_split hcd hrev with hle | hr
   · exact Or.inr hle
-  · left
-    have h2 := List.reverse_infix.mpr hr
-    simpa using h2
+  · grind
 
 lemma card_b_squares_le {w : List Bool} {k : ℕ} (h : List.replicate k false <:+: w) :
     k / 2 ≤ ((abelianSquares w).filter fun u => countA u = 0).card := by
@@ -270,31 +252,10 @@ lemma card_b_squares_le {w : List Bool} {k : ℕ} (h : List.replicate k false <:
     rcases Finset.mem_image.mp hu with ⟨t, ht, rfl⟩
     rw [Finset.mem_range] at ht
     rw [Finset.mem_filter, mem_abelianSquares_iff]
-    refine ⟨⟨?_, isAbelianSquare_replicate false (by omega)⟩, countA_replicate_false _⟩
+    refine ⟨⟨?_, isAbelianSquare_replicate false⟩, countA_replicate_false _⟩
     exact (replicate_infix_replicate_iff.mpr (by omega)).trans h
   calc k / 2 = S.card := hScard.symm
     _ ≤ ((abelianSquares w).filter fun u => countA u = 0).card := Finset.card_le_card hsub
-
-lemma card_a_squares_le {w : List Bool} {k : ℕ} (h : List.replicate k true <:+: w) :
-    k / 2 ≤ ((abelianSquares w).filter fun u => countB u = 0).card := by
-  let S : Finset (List Bool) :=
-    (Finset.range (k / 2)).image fun t => List.replicate (2 * (t + 1)) true
-  have hScard : S.card = k / 2 := by
-    rw [Finset.card_image_of_injective]
-    · simp
-    · intro a b hab
-      have := congrArg List.length hab
-      simp at this
-      omega
-  have hsub : S ⊆ (abelianSquares w).filter fun u => countB u = 0 := by
-    intro u hu
-    rcases Finset.mem_image.mp hu with ⟨t, ht, rfl⟩
-    rw [Finset.mem_range] at ht
-    rw [Finset.mem_filter, mem_abelianSquares_iff]
-    refine ⟨⟨?_, isAbelianSquare_replicate true (by omega)⟩, countB_replicate_true _⟩
-    exact (replicate_infix_replicate_iff.mpr (by omega)).trans h
-  calc k / 2 = S.card := hScard.symm
-    _ ≤ ((abelianSquares w).filter fun u => countB u = 0).card := Finset.card_le_card hsub
 
 lemma card_b_squares_eq_of_bound {w : List Bool} {k : ℕ}
     (hmax : ∀ m, List.replicate m false <:+: w → m ≤ k) (hach : List.replicate k false <:+: w) :
@@ -324,7 +285,7 @@ lemma card_b_squares_eq_of_bound {w : List Bool} {k : ℕ}
     · rintro ⟨t, ht, rfl⟩
       rw [Finset.mem_range] at ht
       refine ⟨⟨(replicate_infix_replicate_iff.mpr (by omega)).trans hach,
-        isAbelianSquare_replicate false (by omega)⟩, countA_replicate_false _⟩
+        isAbelianSquare_replicate false⟩, countA_replicate_false _⟩
   rw [heq, hScard]
 
 lemma card_a_squares_eq_of_bound {w : List Bool} {k : ℕ}
@@ -355,7 +316,7 @@ lemma card_a_squares_eq_of_bound {w : List Bool} {k : ℕ}
     · rintro ⟨t, ht, rfl⟩
       rw [Finset.mem_range] at ht
       refine ⟨⟨(replicate_infix_replicate_iff.mpr (by omega)).trans hach,
-        isAbelianSquare_replicate true (by omega)⟩, countB_replicate_true _⟩
+        isAbelianSquare_replicate true⟩, countB_replicate_true _⟩
   rw [heq, hScard]
 
 end WordBasics
@@ -389,9 +350,7 @@ theorem thm_three_runs (w : List Bool) (i₁ j₁ i₂ j₂ i₃ : ℕ)
               List.replicate (i₂ / 2) true ++ List.replicate (i₂ / 2) true := by
             rw [← List.replicate_add]; congr 1; omega
           simp only [u, hi, List.append_assoc]
-      · refine not_trivial_of_pos_counts ?_ ?_
-        · simp [u]; omega
-        · simp [u]; omega
+      · refine not_trivial_of_pos_counts ?_ ?_ <;> (simp [u]; omega)
     · let u := [true] ++ List.replicate j₁ false ++ List.replicate i₂ true ++ List.replicate j₁ false
       refine ⟨u, ?_, ?_, ?_⟩
       · have hsub : u <:+: List.replicate i₁ true ++ List.replicate j₁ false ++
@@ -439,9 +398,7 @@ theorem thm_three_runs (w : List Bool) (i₁ j₁ i₂ j₂ i₃ : ℕ)
               List.replicate (i₂ / 2) true ++ List.replicate (i₂ / 2) true := by
             rw [← List.replicate_add]; congr 1; omega
           simp only [u, hi, List.append_assoc]
-      · refine not_trivial_of_pos_counts ?_ ?_
-        · simp [u]; omega
-        · simp [u]; omega
+      · refine not_trivial_of_pos_counts ?_ ?_ <;> (simp [u]; omega)
     · let u := List.replicate j₂ false ++ List.replicate i₂ true ++ List.replicate j₂ false ++ [true]
       refine ⟨u, ?_, ?_, ?_⟩
       · have hsub : u <:+: List.replicate i₁ true ++ List.replicate j₁ false ++
@@ -512,7 +469,7 @@ lemma theta_one_a_eq (i j : ℕ) :
   · intro m hm
     rcases replicate_infix_split (by decide : false ≠ true) hm with h1 | h2
     · omega
-    · have := replicate_infix_replicate_iff.mp h2; omega
+    · grind
   · by_cases hij : i ≤ j
     · rw [max_eq_right hij]
       exact ⟨List.replicate i false ++ [true], [], by simp [w]⟩
@@ -531,7 +488,7 @@ theorem thm_x1 (n : ℕ) (hn : 1 ≤ n) :
     omega
   · refine ⟨List.replicate (n / 2) false ++ [true] ++ List.replicate ((n - 1) / 2) false,
       ?_, ?_, ?_⟩
-    · simp only [List.length_append, List.length_replicate, List.length_singleton]; omega
+    · grind
     · simp
     · rw [theta_one_a_eq]; omega
 
@@ -539,8 +496,8 @@ end Thm2_3_4
 
 section Thm5
 
-lemma abSq_two_a_mem {i j k x z : ℕ} (hx : x ≤ i) (hz : z ≤ k)
-    (hpar : (x + z) % 2 = j % 2) (h1 : x ≤ z + j) (h2 : z ≤ x + j) :
+lemma abSq_two_a_mem {i j k x z : ℕ}
+    (hpar : (x + z) % 2 = j % 2 := by omega) (hx : x ≤ i := by omega) (hz : z ≤ k := by omega) (h1 : x ≤ z + j := by omega) (h2 : z ≤ x + j := by omega) :
     (List.replicate x false ++ [true] ++ List.replicate j false ++ [true] ++ List.replicate z false)
       ∈ (abelianSquares (List.replicate i false ++ [true] ++ List.replicate j false ++ [true] ++
         List.replicate k false)).filter (fun u => countA u = 2) := by
@@ -558,7 +515,7 @@ lemma abSq_two_a_mem {i j k x z : ℕ} (hx : x ≤ i) (hz : z ≤ k)
     have hbal : x + y1 = y2 + z := by omega
     refine ⟨List.replicate x false ++ [true] ++ List.replicate y1 false,
       List.replicate y2 false ++ [true] ++ List.replicate z false, ?_, ?_, ?_, ?_⟩
-    · simp only [List.length_append, List.length_replicate, List.length_singleton]; omega
+    · grind
     · simp
     · simp
     · have hj : List.replicate j false = List.replicate y1 false ++ List.replicate y2 false := by
@@ -575,28 +532,16 @@ lemma two_a_factor_inj {j x1 z1 x2 z2 : ℕ}
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · have h1 : (List.replicate x1 false ++ [true] ++ List.replicate j false ++ [true] ++
-          List.replicate z1 false)[x1]? = some true := by
-        simp only [List.append_assoc]
-        rw [List.getElem?_append_right (by simp)]
-        simp
+          List.replicate z1 false)[x1]? = some true := by grind
       have h2 : (List.replicate x2 false ++ [true] ++ List.replicate j false ++ [true] ++
-          List.replicate z2 false)[x1]? = some false := by
-        simp only [List.append_assoc]
-        rw [List.getElem?_append_left (by simp; omega)]
-        simp [hlt]
+          List.replicate z2 false)[x1]? = some false := by grind
       have hsame := congrArg (·[x1]?) h
       rw [h1, h2] at hsame
       cases hsame
     · have h1 : (List.replicate x2 false ++ [true] ++ List.replicate j false ++ [true] ++
-          List.replicate z2 false)[x2]? = some true := by
-        simp only [List.append_assoc]
-        rw [List.getElem?_append_right (by simp)]
-        simp
+          List.replicate z2 false)[x2]? = some true := by grind
       have h2 : (List.replicate x1 false ++ [true] ++ List.replicate j false ++ [true] ++
-          List.replicate z1 false)[x2]? = some false := by
-        simp only [List.append_assoc]
-        rw [List.getElem?_append_left (by simp; omega)]
-        simp [hgt]
+          List.replicate z1 false)[x2]? = some false := by grind
       have hsame := congrArg (·[x2]?) h
       rw [h1, h2] at hsame
       cases hsame
@@ -612,13 +557,7 @@ lemma card_parity_range (m p : ℕ) :
     · intro a b hab
       simp only [f] at hab
       split_ifs at hab <;> omega
-  have hsub : S ⊆ (Finset.range (m + 1)).filter fun x => x % 2 = p % 2 := by
-    intro x hx
-    rcases Finset.mem_image.mp hx with ⟨t, ht, rfl⟩
-    rw [Finset.mem_range] at ht
-    rw [Finset.mem_filter, Finset.mem_range]
-    simp only [f]
-    split_ifs <;> omega
+  have hsub : S ⊆ (Finset.range (m + 1)).filter fun x => x % 2 = p % 2 := by grind
   calc (m + 1) / 2 = S.card := hcard.symm
     _ ≤ _ := Finset.card_le_card hsub
 
@@ -658,7 +597,7 @@ lemma two_a_lower_of_ge {i j k : ℕ} (hik : k ≤ i) :
       intro u hu
       rcases Finset.mem_image.mp hu with ⟨⟨x, z⟩, hp, rfl⟩
       rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range] at hp
-      exact abSq_two_a_mem (by omega) (by omega) hp.2 (by omega) (by omega)
+      exact abSq_two_a_mem hp.2
     have hPcard : (k + 1) * ((i + 1) / 2) ≤ P.card := by
       have hsum : P.card = ∑ z ∈ Finset.range (k + 1),
           ((Finset.range (i + 1)).filter fun x => (x + z) % 2 = j % 2).card := by
@@ -669,8 +608,7 @@ lemma two_a_lower_of_ge {i j k : ℕ} (hik : k ≤ i) :
             ((Finset.range (i + 1)).filter fun x => (x + z) % 2 = j % 2).card := by
           refine Finset.sum_le_sum fun z _ => ?_
           have heq : ((Finset.range (i + 1)).filter fun x => (x + z) % 2 = j % 2) =
-              ((Finset.range (i + 1)).filter fun x => x % 2 = (j + z) % 2) := by
-            ext x; simp only [Finset.mem_filter]; constructor <;> intro ⟨h1, h2⟩ <;> exact ⟨h1, by omega⟩
+              ((Finset.range (i + 1)).filter fun x => x % 2 = (j + z) % 2) := by grind
           rw [heq]
           exact card_parity_range i (j + z)
     have hS2 : (k + 1) * ((i + 1) / 2) ≤ S2.card := by
@@ -679,8 +617,7 @@ lemma two_a_lower_of_ge {i j k : ℕ} (hik : k ≤ i) :
         _ ≤ S2.card := Finset.card_le_card hPsub
     have harith : (i + j + k) / 2 ≤ j / 2 + (k + 1) * ((i + 1) / 2) := by
       by_cases hi0 : i = 0
-      · have hk0 : k = 0 := by omega
-        subst hi0; subst hk0; simp
+      · grind
       · have h1 : 1 ≤ (i + 1) / 2 := by omega
         have h2 : i / 2 ≤ (i + 1) / 2 := by omega
         have h3 : k * 1 ≤ k * ((i + 1) / 2) := Nat.mul_le_mul_left k h1
@@ -722,12 +659,10 @@ lemma two_a_lower_of_ge {i j k : ℕ} (hik : k ≤ i) :
       rcases Finset.mem_union.mp hp with hpA | hpB
       · rcases Finset.mem_image.mp hpA with ⟨t, ht, rfl⟩
         rw [Finset.mem_range] at ht
-        exact abSq_two_a_mem (by omega) (by omega) (by omega) (by omega) (by omega)
+        exact abSq_two_a_mem
       · rcases Finset.mem_image.mp hpB with ⟨t, ht, rfl⟩
         rw [Finset.mem_range] at ht
-        split_ifs with hj0
-        · exact abSq_two_a_mem (by omega) (by omega) (by omega) (by omega) (by omega)
-        · exact abSq_two_a_mem (by omega) (by omega) (by omega) (by omega) (by omega)
+        split_ifs with hj0 <;> exact abSq_two_a_mem
     have hS2 : j / 2 + 1 + k ≤ S2.card := by
       calc j / 2 + 1 + k = (A ∪ B).card := by
             rw [Finset.card_union_of_disjoint hABdisj, hAcard, hBcard]
@@ -747,8 +682,7 @@ lemma two_a_lower_all (i j k : ℕ) :
     have hwrev : (List.replicate k false ++ [true] ++ List.replicate j false ++ [true] ++
         List.replicate i false).reverse =
         List.replicate i false ++ [true] ++ List.replicate j false ++ [true] ++
-        List.replicate k false := by
-      simp [List.append_assoc]
+        List.replicate k false := by grind
     rw [← theta_reverse, hwrev] at hrev
     have hcomm : k + j + i = i + j + k := by omega
     rw [hcomm] at hrev
@@ -798,8 +732,7 @@ lemma two_a_abSq_upper_odd (m : ℕ) :
           omega
       subst hp_nil; subst hs_nil
       simp only [List.nil_append, List.append_nil] at heq
-      have hlen : u.length = 2 * m + 3 := by
-        rw [heq]; simp [w]
+      have hlen : u.length = 2 * m + 3 := by grind
       rcases hu.2 with ⟨x, y, hxy, _, _, rfl⟩
       simp only [List.length_append] at hlen
       omega
@@ -842,7 +775,7 @@ lemma two_a_abSq_upper_even (m : ℕ) :
       have hca := congrArg countA heq
       rw [hcw, countA_append, countA_append] at hca
       by_cases h0 : countA u = 0
-      · exact Or.inl ⟨hmem, h0⟩
+      · grind
       · exact Or.inr ⟨hmem, by omega⟩
     · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
   have hdisj : Disjoint S0 S2 := by
@@ -952,13 +885,12 @@ theorem thm_x2 (n : ℕ) (hn : 3 ≤ n) :
   · by_cases hpar : n % 2 = 1
     · let m := (n - 3) / 2
       refine ⟨[true] ++ List.replicate (2 * m + 1) false ++ [true], ?_, ?_, ?_⟩
-      · simp only [List.length_append, List.length_replicate, List.length_singleton]; omega
+      · grind
       · simp
       · rw [two_a_abSq_upper_odd]; omega
     · let m := (n - 4) / 2
       refine ⟨[true, false, true] ++ List.replicate (2 * m + 1) false, ?_, ?_, ?_⟩
-      · simp only [List.length_append, List.length_replicate, List.length_cons, List.length_nil]
-        omega
+      · grind
       · simp
       · rw [two_a_abSq_upper_even]; omega
 
@@ -966,23 +898,11 @@ end Thm5
 
 section Thm6
 
-lemma card_ge_two_of_mem {S : Finset (List Bool)} {u1 u2 : List Bool}
-    (h1 : u1 ∈ S) (h2 : u2 ∈ S) (hne : u1 ≠ u2) : 2 ≤ S.card := by
-  have hsub : ({u1, u2} : Finset (List Bool)) ⊆ S := by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> assumption
-  calc 2 = ({u1, u2} : Finset (List Bool)).card := (Finset.card_pair hne).symm
-    _ ≤ S.card := Finset.card_le_card hsub
-
 lemma card_ge_three_of_mem {S : Finset (List Bool)} {u1 u2 u3 : List Bool}
     (h1 : u1 ∈ S) (h2 : u2 ∈ S) (h3 : u3 ∈ S) (h12 : u1 ≠ u2) (h13 : u1 ≠ u3) (h23 : u2 ≠ u3) :
     3 ≤ S.card := by
-  have hsub : ({u1, u2, u3} : Finset (List Bool)) ⊆ S := by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl <;> assumption
-  have hcard : ({u1, u2, u3} : Finset (List Bool)).card = 3 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_pair h23]
-    simp [h12, h13]
+  have hsub : ({u1, u2, u3} : Finset (List Bool)) ⊆ S := by grind
+  have hcard : ({u1, u2, u3} : Finset (List Bool)).card = 3 := by grind
   calc 3 = ({u1, u2, u3} : Finset (List Bool)).card := hcard.symm
     _ ≤ S.card := Finset.card_le_card hsub
 
@@ -1047,7 +967,7 @@ lemma three_a_case_ge11 {s i j t : ℕ} (hs : 3 ≤ s) (ht : 3 ≤ t) (hij : i +
         · simp; omega
         · simp
         · simp
-        · simp [u3, List.append_assoc]
+        · grind
     have h12 : u1 ≠ u2 := by
       intro h
       have hri : List.replicate i false = false :: List.replicate (i - 1) false := by
@@ -1139,9 +1059,9 @@ lemma three_a_aaa_eq (s t : ℕ) :
       have hca := congrArg countA heq
       rw [hcw, countA_append, countA_append] at hca
       by_cases h0 : countA u = 0
-      · exact Or.inl ⟨hmem, h0⟩
-      · exact Or.inr ⟨hmem, by omega⟩
-    · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
+      · grind
+      · grind
+    · grind
   have hdisj : Disjoint S0 S2 := by
     rw [Finset.disjoint_left]
     intro u h0 h2
@@ -1151,20 +1071,18 @@ lemma three_a_aaa_eq (s t : ℕ) :
     refine card_b_squares_eq_of_bound ?_ ?_
     · intro m hm
       have hm1 : List.replicate m false <:+:
-          List.replicate s false ++ [true] ++ ([true, true] ++ List.replicate t false) := by
-        simpa [w, List.append_assoc] using hm
+          List.replicate s false ++ [true] ++ ([true, true] ++ List.replicate t false) := by grind
       rcases replicate_infix_split (by decide : false ≠ true) hm1 with h1 | hm2
       · omega
       · have hm2' : List.replicate m false <:+:
-            List.replicate 0 false ++ [true] ++ ([true] ++ List.replicate t false) := by
-          simpa using hm2
+            List.replicate 0 false ++ [true] ++ ([true] ++ List.replicate t false) := by grind
         rcases replicate_infix_split (by decide : false ≠ true) hm2' with h2 | hm3
         · omega
         · have hm3' : List.replicate m false <:+:
               List.replicate 0 false ++ [true] ++ List.replicate t false := by simpa using hm3
           rcases replicate_infix_split (by decide : false ≠ true) hm3' with h3 | hm4
           · omega
-          · have := replicate_infix_replicate_iff.mp hm4; omega
+          · grind
     · by_cases hst : s ≤ t
       · rw [max_eq_right hst]
         exact ⟨List.replicate s false ++ [true, true, true], [], by simp [w]⟩
@@ -1189,10 +1107,7 @@ lemma three_a_aaa_eq (s t : ℕ) :
               ([true] ++ List.replicate t false) := by simp [w, List.append_assoc]
           rw [hw', ← hlen1, List.drop_left]
         have hp_drop : (p ++ (x ++ y) ++ q).drop (s + 2) =
-            p.drop (s + 2) ++ (x ++ y) ++ q := by
-          have hrw : p ++ (x ++ y) ++ q = p ++ (x ++ y ++ q) := by simp [List.append_assoc]
-          rw [hrw, List.drop_append_of_le_length (by omega)]
-          simp [List.append_assoc]
+            p.drop (s + 2) ++ (x ++ y) ++ q := by grind
         rw [hw_drop, hp_drop] at hdrop
         have hcnt := congrArg countA hdrop
         simp at hcnt
@@ -1200,10 +1115,7 @@ lemma three_a_aaa_eq (s t : ℕ) :
       have hxp : s ≤ p.length + x.length := by
         by_contra hlt
         have htake := congrArg (List.take s) heq
-        have hw_take : w.take s = List.replicate s false := by
-          simp only [w, List.append_assoc]
-          rw [List.take_append_of_le_length (by simp)]
-          simp
+        have hw_take : w.take s = List.replicate s false := by grind
         have hpx : (p ++ (x ++ y) ++ q).take s = p ++ x ++ (y ++ q).take (s - (p.length + x.length)) := by
           have hrw : p ++ (x ++ y) ++ q = (p ++ x) ++ (y ++ q) := by simp [List.append_assoc]
           rw [hrw, List.take_append, List.take_of_length_le (by simp; omega)]
@@ -1220,40 +1132,20 @@ lemma three_a_aaa_eq (s t : ℕ) :
             by_contra hne2
             have hpxs0 : p.length + x.length = s := by omega
             have htake := congrArg (List.take s) heq
-            have hw_take : w.take s = List.replicate s false := by
-              simp only [w, List.append_assoc]
-              rw [List.take_append_of_le_length (by simp)]
-              simp
-            have hpx : (p ++ (x ++ y) ++ q).take s = p ++ x := by
-              have hrw : p ++ (x ++ y) ++ q = (p ++ x) ++ (y ++ q) := by simp [List.append_assoc]
-              rw [hrw, List.take_append_of_le_length (by simp; omega)]
-              exact List.take_of_length_le (by simp; omega)
+            have hw_take : w.take s = List.replicate s false := by grind
+            have hpx : (p ++ (x ++ y) ++ q).take s = p ++ x := by grind
             rw [hw_take, hpx] at htake
             have hcnt := congrArg countA htake
             simp at hcnt
             omega
           have hy0 : y[0]? = some true := by
-            have h1 : w[s + 1]? = some true := by
-              simp only [w, List.append_assoc]
-              rw [List.getElem?_append_right (by simp)]
-              simp
-            have h2 : (p ++ (x ++ y) ++ q)[s + 1]? = y[0]? := by
-              have hrw : p ++ (x ++ y) ++ q = (p ++ x) ++ (y ++ q) := by simp [List.append_assoc]
-              rw [hrw, List.getElem?_append_right (by simp; omega),
-                List.getElem?_append_left (by simp only [List.length_append]; omega)]
-              simp [hpxs]
+            have h1 : w[s + 1]? = some true := by grind
+            have h2 : (p ++ (x ++ y) ++ q)[s + 1]? = y[0]? := by grind
             have hsame := congrArg (·[s + 1]?) heq
             rw [h1, h2] at hsame; exact hsame
           have hy1' : y[1]? = some true := by
-            have h1 : w[s + 2]? = some true := by
-              simp only [w, List.append_assoc]
-              rw [List.getElem?_append_right (by simp)]
-              simp
-            have h2 : (p ++ (x ++ y) ++ q)[s + 2]? = y[1]? := by
-              have hrw : p ++ (x ++ y) ++ q = (p ++ x) ++ (y ++ q) := by simp [List.append_assoc]
-              rw [hrw, List.getElem?_append_right (by simp; omega),
-                List.getElem?_append_left (by simp only [List.length_append]; omega)]
-              simp [hpxs]
+            have h1 : w[s + 2]? = some true := by grind
+            have h2 : (p ++ (x ++ y) ++ q)[s + 2]? = y[1]? := by grind
             have hsame := congrArg (·[s + 2]?) heq
             rw [h1, h2] at hsame; exact hsame
           cases y with
@@ -1267,39 +1159,25 @@ lemma three_a_aaa_eq (s t : ℕ) :
               simp at hy1
         · by_cases hps2 : p.length ≤ s
           · have hx_a : x[s - p.length]? = some true := by
-              have h1 : w[s]? = some true := by
-                simp only [w, List.append_assoc]
-                rw [List.getElem?_append_right (by simp)]
-                simp
-              have h2 : (p ++ (x ++ y) ++ q)[s]? = x[s - p.length]? := by
-                rw [List.append_assoc, List.getElem?_append_right (by omega),
-                  List.getElem?_append_left (by simp; omega),
-                  List.getElem?_append_left (by omega)]
+              have h1 : w[s]? = some true := by grind
+              have h2 : (p ++ (x ++ y) ++ q)[s]? = x[s - p.length]? := by grind
               have hsame := congrArg (·[s]?) heq
               rw [h1, h2] at hsame; exact hsame
             have hx_b : x[s + 1 - p.length]? = some true := by
-              have h1 : w[s + 1]? = some true := by
-                simp only [w, List.append_assoc]
-                rw [List.getElem?_append_right (by simp)]
-                simp
-              have h2 : (p ++ (x ++ y) ++ q)[s + 1]? = x[s + 1 - p.length]? := by
-                rw [List.append_assoc, List.getElem?_append_right (by omega),
-                  List.getElem?_append_left (by simp; omega),
-                  List.getElem?_append_left (by omega)]
+              have h1 : w[s + 1]? = some true := by grind
+              have h2 : (p ++ (x ++ y) ++ q)[s + 1]? = x[s + 1 - p.length]? := by grind
               have hsame := congrArg (·[s + 1]?) heq
               rw [h1, h2] at hsame; exact hsame
             have h2a : 2 ≤ countA x := by
               have hsplit := List.take_append_drop (s + 1 - p.length) x
               have h1 : 1 ≤ countA (x.take (s + 1 - p.length)) := by
                 have hmem : true ∈ x.take (s + 1 - p.length) := by
-                  have hg : (x.take (s + 1 - p.length))[s - p.length]? = some true := by
-                    rw [List.getElem?_take_of_lt (by omega), hx_a]
+                  have hg : (x.take (s + 1 - p.length))[s - p.length]? = some true := by grind
                   exact List.mem_of_getElem? hg
                 exact List.count_pos_iff.mpr hmem
               have h2 : 1 ≤ countA (x.drop (s + 1 - p.length)) := by
                 have hmem : true ∈ x.drop (s + 1 - p.length) := by
-                  have hg : (x.drop (s + 1 - p.length))[0]? = some true := by
-                    rw [List.getElem?_drop, Nat.add_zero, hx_b]
+                  have hg : (x.drop (s + 1 - p.length))[0]? = some true := by grind
                   exact List.mem_of_getElem? hg
                 exact List.count_pos_iff.mpr hmem
               have hcnt := congrArg countA hsplit
@@ -1312,9 +1190,7 @@ lemma three_a_aaa_eq (s t : ℕ) :
               rw [show w = (List.replicate s false ++ [true, true, true]) ++ List.replicate t false from rfl,
                 ← hlen1, List.drop_left]
             have hpx_drop : (p ++ (x ++ y) ++ q).drop (s + 3) =
-                (p ++ x).drop (s + 3) ++ y ++ q := by
-              have hrw : p ++ (x ++ y) ++ q = (p ++ x) ++ (y ++ q) := by simp [List.append_assoc]
-              rw [hrw, List.drop_append_of_le_length (by simp; omega), List.append_assoc]
+                (p ++ x).drop (s + 3) ++ y ++ q := by grind
             rw [hw_drop, hpx_drop] at hdrop
             have hcnt := congrArg countA hdrop
             simp at hcnt
@@ -1347,7 +1223,6 @@ lemma three_a_aaa_eq (s t : ℕ) :
   unfold theta
   rw [hpart, Finset.card_union_of_disjoint hdisj, hS0, hS2, Finset.card_singleton]
 
-set_option maxHeartbeats 2000000 in
 lemma three_a_small_le10 {s i j t : ℕ} (hle : i ≤ j)
     (hn5 : 5 ≤ s + i + j + t + 3) (hn10 : s + i + j + t + 3 ≤ 10) :
     (s + i + j + t + 5) / 4 ≤

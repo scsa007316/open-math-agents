@@ -2,7 +2,7 @@ import OMAStatements.S_mo_218158
 
 import Mathlib
 
-/-! Proof of MO 218158, after Daniel Parry's question. Credit: @AnkeE347. -/
+/-! Proof of MO 218158, after Daniel Parry's question.. -/
 
 /- Geometry.lean -/
 namespace MO218158
@@ -141,28 +141,7 @@ theorem weightedMean_le_of_likelihoodRatio [LinearOrder α] {w₀ w₁ f : α �
   intro x y
   change (f x * w₀ x) * w₁ y + w₁ x * (f y * w₀ y) ≤
     (f x * w₁ x) * w₀ y + w₀ x * (f y * w₁ y)
-  rcases le_total x y with h | h
-  · nlinarith only [mul_nonneg (sub_nonneg.mpr (hf h)) (sub_nonneg.mpr (hr h))]
-  · nlinarith only [mul_nonneg (sub_nonneg.mpr (hf h)) (sub_nonneg.mpr (hr h))]
-
-/-- Tilting a nonnegative integrable density by an increasing nonnegative
-factor increases the normalized expectation of an increasing observable. -/
-theorem weightedMean_le_of_monotone_tilt [LinearOrder α] {w h f : α → ℝ}
-    (hw : Integrable w μ) (hwh : Integrable (fun x => h x * w x) μ)
-    (hfw : Integrable (fun x => f x * w x) μ)
-    (hfwh : Integrable (fun x => f x * (h x * w x)) μ)
-    (hwpos : 0 < ∫ x, w x ∂μ) (hwhpos : 0 < ∫ x, h x * w x ∂μ)
-    (hw₀ : ∀ x, 0 ≤ w x) (hh₀ : ∀ x, 0 ≤ h x)
-    (hf : Monotone f) (hh : Monotone h) :
-    (∫ x, f x * w x ∂μ) / (∫ x, w x ∂μ) ≤
-    (∫ x, f x * (h x * w x) ∂μ) / (∫ x, h x * w x ∂μ) := by
-  apply weightedMean_le_of_likelihoodRatio hw hwh hfw hfwh hwpos hwhpos hf
-  intro x y hxy
-  change h x * w x * w y ≤ h y * w y * w x
-  calc
-    h x * w x * w y ≤ h y * w x * w y :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (hh hxy) (hw₀ x)) (hw₀ y)
-    _ = h y * w y * w x := by ring
+  rcases le_total x y with h | h <;> nlinarith only [mul_nonneg (sub_nonneg.mpr (hf h)) (sub_nonneg.mpr (hr h))]
 
 end MO218158
 
@@ -193,25 +172,6 @@ theorem scaled_gamma_moment {s b : ℝ} (hs : -1 < s) (hb : 0 < b) :
   calc
     _ = b * (b ^ s * (∫ x : ℝ in Ioi 0, Real.exp (-(b * x)) * x ^ s)) := by ring
     _ = _ := hscale
-
-/-- Write the defining polylogarithm series as a sum of individually integrated terms.
-This coefficient identity also holds away from the disk of convergence. -/
-theorem polylog_sum_of_moments {s : ℝ} (hs : -1 < s) (z : ℂ) :
-    (∑' n : ℕ, z ^ (n + 1) / ((((n : ℝ) + 1) ^ (s + 1) : ℝ) : ℂ)) =
-      ∑' n : ℕ, z ^ (n + 1) *
-        (((∫ x : ℝ in Ioi 0, Real.exp (-(((n : ℝ) + 1) * x)) * x ^ s) /
-          Real.Gamma (s + 1) : ℝ) : ℂ) := by
-  apply tsum_congr
-  intro n
-  have hb : 0 < (n : ℝ) + 1 := by positivity
-  have hg : Real.Gamma (s + 1) ≠ 0 :=
-    (Real.Gamma_pos_of_pos (show 0 < s + 1 by linarith)).ne'
-  have hp : ((n : ℝ) + 1) ^ (s + 1) ≠ 0 := (Real.rpow_pos_of_pos hb _).ne'
-  rw [scaled_gamma_moment hs hb]
-  have h : Real.Gamma (s + 1) / ((n : ℝ) + 1) ^ (s + 1) / Real.Gamma (s + 1) =
-      (((n : ℝ) + 1) ^ (s + 1))⁻¹ := by
-    field_simp [hg, hp] <;> ring
-  rw [h, Complex.ofReal_inv, div_eq_mul_inv]
 
 /-- Absolute integrability of the rescaled Gamma integrand. -/
 theorem scaled_gamma_integrable {s b : ℝ} (hs : -1 < s) (hb : 0 < b) :
@@ -386,11 +346,6 @@ private theorem term_bound {a q : ℝ} {z : ℂ} (hz : ‖z‖ = 1) (hqa : q ≤
     Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos hp a)]
   exact one_div_le_one_div_of_le (Real.rpow_pos_of_pos hp q)
     (Real.rpow_le_rpow_of_exponent_le hb hqa)
-
-/-- On the unit circle the original power series converges absolutely at every order above one. -/
-theorem summable_polylog_terms {a : ℝ} {z : ℂ} (ha : 1 < a) (hz : ‖z‖ = 1) :
-    Summable (fun n : ℕ => z ^ (n + 1) / ((((n : ℝ) + 1) ^ a : ℝ) : ℂ)) :=
-  Summable.of_norm_bounded (summable_majorant ha) (term_bound hz le_rfl)
 
 /-- On the unit circle the polylogarithm is continuous in its real order above one. -/
 theorem continuousAt_polylogSeries_order {a : ℝ} {z : ℂ} (ha : 1 < a) (hz : ‖z‖ = 1) :
@@ -726,30 +681,9 @@ theorem kernel_coordinates (x : ℝ) :
   apply Complex.ext <;>
     simp [Complex.mul_re, Complex.mul_im, radialOmega, kernelA, kernelB] <;> ring
 
-theorem kernelA_pos {x : ℝ} (hx : 1 < x) : 0 < kernelA x := by
-  unfold kernelA
-  exact div_pos (mul_pos (sub_pos.mpr hx) (by linarith)) (by norm_num)
-
 theorem kernelB_pos {x : ℝ} (hx : 1 < x) : 0 < kernelB x := by
   unfold kernelB
   exact mul_pos (by positivity) (mul_pos (sub_pos.mpr hx) (by linarith))
-
-theorem kernelA_strictMonoOn : StrictMonoOn kernelA (Set.Ioi 1) := by
-  intro x hx y hy hxy
-  change 1 < x at hx
-  unfold kernelA
-  nlinarith [mul_pos (sub_pos.mpr hxy) (show 0 < x + y + 1 by linarith)]
-
-theorem kernelB_strictMonoOn : StrictMonoOn kernelB (Set.Ioi 1) := by
-  intro x hx y hy hxy
-  change 1 < x at hx
-  unfold kernelB
-  apply mul_lt_mul_of_pos_left _ (by positivity)
-  nlinarith [mul_pos (sub_pos.mpr hxy) (show 0 < x + y - 1 by linarith)]
-
-theorem kernel_ratio_pos {x : ℝ} (hx : 1 < x) :
-    0 < kernelA x / kernelB x :=
-  div_pos (kernelA_pos hx) (kernelB_pos hx)
 
 theorem kernel_ratio {x : ℝ} (hx : 1 < x) :
     kernelA x / kernelB x = ((x + 2) / x) / Real.sqrt 3 := by
@@ -758,37 +692,6 @@ theorem kernel_ratio {x : ℝ} (hx : 1 < x) :
   have hroot : Real.sqrt 3 ≠ 0 := ne_of_gt (by positivity)
   unfold kernelA kernelB
   field_simp [hsub, hx0, hroot] <;> ring
-
-theorem kernel_ratio_strictAntiOn :
-    StrictAntiOn (fun x => kernelA x / kernelB x) (Set.Ioi 1) := by
-  intro x hx y hy hxy
-  change 1 < x at hx
-  change 1 < y at hy
-  change kernelA y / kernelB y < kernelA x / kernelB x
-  rw [kernel_ratio hy, kernel_ratio hx]
-  apply (div_lt_div_iff_of_pos_right (by positivity : 0 < Real.sqrt 3)).2
-  apply (div_lt_div_iff₀ (by linarith : 0 < y) (by linarith : 0 < x)).2
-  nlinarith
-
-/-- Restore the common normalization in both Cartesian coordinates. -/
-theorem scaled_kernel_order (p : ℝ) :
-    let c : ℝ := (3 : ℝ) ^ (-p)
-    (∀ x : ℝ, 1 < x → 0 < c * kernelA x ∧ 0 < c * kernelB x) ∧
-      StrictMonoOn (fun x => c * kernelA x) (Set.Ioi 1) ∧
-      StrictMonoOn (fun x => c * kernelB x) (Set.Ioi 1) ∧
-      StrictAntiOn (fun x => (c * kernelA x) / (c * kernelB x)) (Set.Ioi 1) := by
-  dsimp only
-  have hc : 0 < (3 : ℝ) ^ (-p) := Real.rpow_pos_of_pos (by norm_num) _
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro x hx
-    exact ⟨mul_pos hc (kernelA_pos hx), mul_pos hc (kernelB_pos hx)⟩
-  · intro x hx y hy hxy
-    exact mul_lt_mul_of_pos_left (kernelA_strictMonoOn hx hy hxy) hc
-  · intro x hx y hy hxy
-    exact mul_lt_mul_of_pos_left (kernelB_strictMonoOn hx hy hxy) hc
-  · intro x hx y hy hxy
-    simpa only [mul_div_mul_left _ _ (ne_of_gt hc)] using
-      (kernel_ratio_strictAntiOn hx hy hxy)
 
 end MO218158
 
@@ -826,9 +729,6 @@ theorem mellinShiftRatio_monotone {u : ℝ} (hu : 0 ≤ u) :
 
 /-- The density multiplier at Mellin exponent `s = p - 1`. -/
 noncomputable def mellinTilt (s u y : ℝ) : ℝ := (mellinShiftRatio u y) ^ s
-
-theorem mellinTilt_nonneg (s u y : ℝ) : 0 ≤ mellinTilt s u y :=
-  Real.rpow_nonneg (mellinShiftRatio_nonneg u y) s
 
 theorem mellinTilt_monotone {s u : ℝ} (hs : 0 ≤ s) (hu : 0 ≤ u) :
     Monotone (mellinTilt s u) := by
@@ -995,11 +895,6 @@ theorem rayB_nonneg (y : ℝ) : 0 ≤ rayB y := by
   unfold rayB kernelB
   exact mul_nonneg (by positivity) (mul_nonneg (sub_nonneg.mpr (one_le_rayX y)) (rayX_pos y).le)
 
-theorem rayG_pos (y : ℝ) : 0 < rayG y := by
-  have hx := rayX_pos y
-  unfold rayG
-  positivity
-
 theorem rayA_monotone : Monotone rayA := by
   intro x y hxy
   have h := rayX_monotone hxy
@@ -1028,15 +923,6 @@ theorem rayB_mul_rayG (y : ℝ) : rayB y * rayG y = rayA y := by
   unfold rayA rayB rayG kernelA kernelB
   field_simp [(rayX_pos y).ne', (by positivity : 0 < Real.sqrt 3).ne'] <;> ring
 
-theorem rayA_of_nonpos {y : ℝ} (hy : y ≤ 0) : rayA y = 0 := by
-  simp [rayA, rayX, max_eq_right hy, kernelA]
-
-theorem rayB_of_nonpos {y : ℝ} (hy : y ≤ 0) : rayB y = 0 := by
-  simp [rayB, rayX, max_eq_right hy, kernelB]
-
-theorem rayG_of_nonpos {y : ℝ} (hy : y ≤ 0) : rayG y = 3 / Real.sqrt 3 := by
-  norm_num [rayG, rayX, max_eq_right hy]
-
 theorem rayA_of_pos {y : ℝ} (hy : 0 < y) : rayA y = kernelA (Real.exp y) := by
   simp only [rayA, rayX, max_eq_left hy.le]
 
@@ -1061,12 +947,6 @@ theorem ray_kernels_on_density_support {s u y : ℝ} (hu : 0 ≤ u)
     exact hy (by simp [mellinDensity, h])
   have hpos := lt_of_le_of_lt hu h
   exact ⟨rayA_of_pos hpos, rayB_of_pos hpos, rayG_eq_kernel_ratio hpos⟩
-
-theorem density_mul_rayA {s u : ℝ} (hu : 0 ≤ u) (y : ℝ) :
-    mellinDensity s u y * rayA y = mellinDensity s u y * kernelA (Real.exp y) := by
-  by_cases h : mellinDensity s u y = 0
-  · simp [h]
-  · rw [(ray_kernels_on_density_support hu h).1]
 
 theorem density_mul_rayB {s u : ℝ} (hu : 0 ≤ u) (y : ℝ) :
     mellinDensity s u y * rayB y = mellinDensity s u y * kernelB (Real.exp y) := by

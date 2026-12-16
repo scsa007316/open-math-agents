@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H3_R1
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 4096 in
+section
 
 namespace OMA.Erdos470S15T4
 
@@ -204,7 +208,7 @@ private def checkResidues (m p A : ℕ) (ds : List ℕ) : Bool :=
     (List.range p).all fun r => (List.range (A + 1)).any fun v => v % p == r && mask.testBit v
 
 private lemma checkResidues_sound {m p A : ℕ} {ds : List ℕ}
-    (h : checkResidues m p A ds = true) : Residues m p A := by
+    (h : checkResidues m p A ds = true := by decide +kernel) : Residues m p A := by
   simp only [checkResidues, Bool.and_eq_true, List.all_eq_true, beq_iff_eq,
     decide_eq_true_eq] at h
   obtain ⟨⟨hinc, hds⟩, hres⟩ := h
@@ -295,9 +299,9 @@ private lemma cover_mul_pow {m p C A T : ℕ} (hm : 0 < m) (hp : 0 < p)
     have hstep' := hstep.trans (Nat.add_le_add_right (Nat.le_mul_of_pos_right T hpow) 1)
     exact cover_mul hm' hp (residues_mono (dvd_mul_right m _) hm' hres) ih hstep'
 
-private lemma cover_mul_fresh_pow {m p C T : ℕ} (hm : 0 < m) (hp : 0 < p) (hC : 1 ≤ C)
+private lemma cover_mul_fresh_pow {m p C T : ℕ} (hm : 0 < m) (hp : 0 < p)
     (hnd : ¬ p ∣ m) (hcov : Covered m.properDivisors C T)
-    (hstep : p * (C + 1) + C ≤ T + 2) (e : ℕ) :
+    (hstep : p * (C + 1) + C ≤ T + 2) (e : ℕ) (hC : 1 ≤ C := by dsimp [C0]; omega) :
     Covered (m * p ^ e).properDivisors C (T * p ^ e) := by
   have hpC : p * C + p = p * (C + 1) := by ring
   have hCp : C + p - 1 + 1 = C + p := Nat.sub_add_cancel (by omega)
@@ -319,7 +323,7 @@ private lemma pp_of_sum {n : ℕ} (ha : n.Abundant)
   unfold Nat.Abundant at ha
   omega
 
-private lemma sigma_bound (p e a : ℕ) (hp : p.Prime) (ha : 1 ≤ a) (hap : a ≤ p) :
+private lemma sigma_bound (p e a : ℕ) (hp : p.Prime) (hap : a ≤ p := by omega) (ha : 1 ≤ a := by omega) :
     sigma 1 (p ^ e) * (a - 1) ≤ p ^ e * a := by
   have hp1 : 1 ≤ p := hp.one_lt.le
   have hg := geom_sum_mul_of_one_le hp1 (e + 1)
@@ -364,7 +368,7 @@ private lemma sigma_list (l : List (ℕ × ℕ)) (hp : ∀ x ∈ l, x.1.Prime)
     rw [isMultiplicative_sigma.map_mul_of_coprime hcop,
       ih (fun x hx => hp x (List.mem_cons_of_mem a hx)) (List.pairwise_cons.mp hs).2]
 
-private lemma not_dvd_prime_pow_of_ne {p q e : ℕ} (hp : p.Prime) (hq : q.Prime) (hne : p ≠ q) :
+private lemma not_dvd_prime_pow_of_ne {p q e : ℕ} (hp : p.Prime) (hq : q.Prime := by decide) (hne : p ≠ q := by omega) :
     ¬ p ∣ q ^ e := by
   intro h
   exact hne ((Nat.prime_dvd_prime_iff_eq hp hq).mp (hp.dvd_of_dvd_pow h))
@@ -438,84 +442,6 @@ private lemma powerSum_mul_sub (p e : ℕ) (hp : 1 ≤ p) :
   have hg := geom_sum_mul_of_one_le hp (e + 1)
   have hpos : 0 < p ^ (e + 1) := Nat.pow_pos (by omega)
   omega
-
-private lemma powerSum_odd_of_odd_even {p : ℕ} (hp : Odd p) : ∀ k : ℕ,
-    Odd (powerSum p (2 * k)) ∧ Even (powerSum p (2 * k + 1))
-  | 0 => by
-    simp only [powerSum]
-    refine ⟨⟨0, by simp⟩, ?_⟩
-    rcases hp with ⟨m, rfl⟩
-    exact ⟨m + 1, by ring⟩
-  | k + 1 => by
-    have ih := powerSum_odd_of_odd_even hp k
-    have h2k2 : powerSum p (2 * (k + 1)) = powerSum p (2 * k + 1) * p + 1 := by
-      rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, powerSum]
-    have hodd : Odd (powerSum p (2 * (k + 1))) := by
-      rw [h2k2]
-      rcases ih.2 with ⟨a, ha⟩
-      exact ⟨a * p, by rw [ha]; ring⟩
-    have h2k3 : powerSum p (2 * (k + 1) + 1) = powerSum p (2 * (k + 1)) * p + 1 := rfl
-    have heven : Even (powerSum p (2 * (k + 1) + 1)) := by
-      rw [h2k3]
-      rcases hodd with ⟨a, ha⟩
-      rcases hp with ⟨b, hb⟩
-      exact ⟨2 * a * b + a + b + 1, by rw [ha, hb]; ring⟩
-    exact ⟨hodd, heven⟩
-
-private lemma two_dvd_sigma_of_odd {p e : ℕ} (hp : p.Prime) (hpo : Odd p) (he : e % 2 = 1) :
-    2 ∣ sigma 1 (p ^ e) := by
-  rw [powerSum_eq_sigma hp]
-  have heq : e = 2 * (e / 2) + 1 := by omega
-  rw [heq]
-  rcases (powerSum_odd_of_odd_even hpo (e / 2)).2 with ⟨a, ha⟩
-  exact ⟨a, by omega⟩
-
-private lemma prod_bound_of_not_four_dvd {M : ℕ} (hM : 1 ≤ M) :
-    ∀ (l : List (ℕ × ℕ × ℕ × ℕ)),
-      (∀ x ∈ l, x.1.Prime ∧ Odd x.1 ∧ x.2.2.1 ≤ x.1 ∧ x.2.2.1 ≤ M ∧
-        (x.2.1 % 2 = 0 → x.2.2.2 ≤ x.2.1) ∧ (x.2.1 % 2 = 1 → x.2.2.2 ≤ x.2.1 + 1)) →
-      (¬ 2 ∣ (l.map fun x => sigma 1 (x.1 ^ x.2.1)).prod →
-        (l.map fun x => x.2.2.1 ^ x.2.2.2).prod ≤ (l.map fun x => x.1 ^ x.2.1).prod) ∧
-      (¬ 4 ∣ (l.map fun x => sigma 1 (x.1 ^ x.2.1)).prod →
-        (l.map fun x => x.2.2.1 ^ x.2.2.2).prod ≤ M * (l.map fun x => x.1 ^ x.2.1).prod)
-  | [], _ => ⟨fun _ => le_rfl, fun _ => by simp; exact hM⟩
-  | (p, e, c, ee) :: tl, hl => by
-    have hhd := hl (p, e, c, ee) (List.mem_cons_self ..)
-    have htl := prod_bound_of_not_four_dvd hM tl (fun x hx => hl x (List.mem_cons_of_mem _ hx))
-    rcases hhd with ⟨hp, hpo, hcp, hcM, hev, hod⟩
-    simp only [List.map_cons, List.prod_cons]
-    by_cases he : e % 2 = 0
-    · have hpow : c ^ ee ≤ p ^ e :=
-        le_trans (Nat.pow_le_pow_left hcp ee) (Nat.pow_le_pow_right hp.pos (hev he))
-      refine ⟨fun h2 => ?_, fun h4 => ?_⟩
-      · have h2tl : ¬ 2 ∣ (tl.map fun x => sigma 1 (x.1 ^ x.2.1)).prod :=
-          fun h => h2 (dvd_mul_of_dvd_right h _)
-        exact Nat.mul_le_mul hpow (htl.1 h2tl)
-      · have h4tl : ¬ 4 ∣ (tl.map fun x => sigma 1 (x.1 ^ x.2.1)).prod :=
-          fun h => h4 (dvd_mul_of_dvd_right h _)
-        calc c ^ ee * (tl.map fun x => x.2.2.1 ^ x.2.2.2).prod
-            ≤ p ^ e * (M * (tl.map fun x => x.1 ^ x.2.1).prod) := Nat.mul_le_mul hpow (htl.2 h4tl)
-          _ = M * (p ^ e * (tl.map fun x => x.1 ^ x.2.1).prod) := by ring
-    · have he1 : e % 2 = 1 := by omega
-      have h2p : 2 ∣ sigma 1 (p ^ e) := two_dvd_sigma_of_odd hp hpo he1
-      refine ⟨fun h2 => absurd (dvd_mul_of_dvd_left h2p _) h2, fun h4 => ?_⟩
-      have h2tl : ¬ 2 ∣ (tl.map fun x => sigma 1 (x.1 ^ x.2.1)).prod := by
-        intro h
-        rcases h2p with ⟨a, ha⟩
-        rcases h with ⟨b, hb⟩
-        exact h4 ⟨a * b, by rw [ha, hb]; ring⟩
-      have hpow : c ^ ee ≤ M * p ^ e := by
-        by_cases hc0 : c = 0
-        · subst hc0
-          rcases (show ee = 0 ∨ 1 ≤ ee by omega) with rfl | hee
-          · have : 0 < M * p ^ e := Nat.mul_pos hM (Nat.pow_pos hp.pos); simp; omega
-          · rw [zero_pow (by omega)]; exact Nat.zero_le _
-        · calc c ^ ee ≤ c ^ (e + 1) := Nat.pow_le_pow_right (by omega) (hod he1)
-            _ = c * c ^ e := by rw [pow_succ']
-            _ ≤ M * p ^ e := Nat.mul_le_mul hcM (Nat.pow_le_pow_left hcp e)
-      calc c ^ ee * (tl.map fun x => x.2.2.1 ^ x.2.2.2).prod
-          ≤ (M * p ^ e) * (tl.map fun x => x.1 ^ x.2.1).prod := Nat.mul_le_mul hpow (htl.1 h2tl)
-        _ = M * (p ^ e * (tl.map fun x => x.1 ^ x.2.1).prod) := by ring
 
 private lemma excess_ge_of_ge_pow2 {m S q C f : ℕ} (hq : 1 ≤ q) (hf : 2 ≤ f)
     (h2 : 2 * (m * q ^ 2) + C ≤ S * powerSum q 2) :
@@ -786,7 +712,7 @@ private def adm (p : ℕ) : Bool :=
 private def adm30 (p : ℕ) : Bool :=
   Nat.gcd p 215656441 == 1
 
-private lemma adm_of_prime_ge31 {p : ℕ} (hp : p.Prime) (h31 : 31 ≤ p) :
+private lemma adm_of_prime_ge31 {p : ℕ} (hp : p.Prime) (h31 : 31 ≤ p := by omega) :
     adm p = true := by
   have hcp : ∀ q : ℕ, q.Prime → q < 31 → p.Coprime q := fun q hqp hqlt =>
     (Nat.coprime_primes hp hqp).mpr (by omega)
@@ -798,7 +724,7 @@ private lemma adm_of_prime_ge31 {p : ℕ} (hp : p.Prime) (h31 : 31 ≤ p) :
       (hcp 23 (by decide) (by omega))).mul_right (hcp 29 (by decide) (by omega))
   simpa [adm, Nat.Coprime] using h
 
-private lemma adm30_of_prime_ge31 {p : ℕ} (hp : p.Prime) (h31 : 31 ≤ p) :
+private lemma adm30_of_prime_ge31 {p : ℕ} (hp : p.Prime) (h31 : 31 ≤ p := by omega) :
     adm30 p = true := by
   have hcp : ∀ q : ℕ, q.Prime → q < 31 → p.Coprime q := fun q hqp hqlt =>
     (Nat.coprime_primes hp hqp).mpr (by omega)
@@ -824,8 +750,8 @@ private lemma prime_mod30_cases {q : ℕ} (hq : q.Prime) (h31 : 31 ≤ q) :
   set r := q % 30
   interval_cases r <;> omega
 
-private lemma prime_mod3_eq_one_of_not_nine_dvd {q S : ℕ} (hq : q.Prime) (h31 : 31 ≤ q)
-    (hS3 : S % 3 = 0) (hnot9 : ¬ 9 ∣ S * (q + 1)) : q % 3 = 1 := by
+private lemma prime_mod3_eq_one_of_not_nine_dvd {q S : ℕ} (hq : q.Prime)
+    (hS3 : S % 3 = 0) (hnot9 : ¬ 9 ∣ S * (q + 1)) (h31 : 31 ≤ q := by omega) : q % 3 = 1 := by
   have h3_ne0 : q % 3 ≠ 0 := by
     intro h0
     have := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) hq).mp (Nat.dvd_of_mod_eq_zero h0)
@@ -857,8 +783,8 @@ private lemma checkWheel30_sound {stop f : ℕ → Bool}
     (hmono : ∀ a b, a ≤ b → stop a = true → stop b = true)
     {depth lo hi q : ℕ}
     (hchk : checkWheel30 stop f depth lo hi = true)
-    (hqp : q.Prime) (h31 : 31 ≤ q) (hlo : lo ≤ q) (hhi : q ≤ hi)
-    (hns : stop q = false) : f q = true := by
+    (hqp : q.Prime) (hlo : lo ≤ q) (hhi : q ≤ hi) (h31 : 31 ≤ q := by omega)
+    (hns : stop q = false := by simp only [decide_eq_false_iff_not]; omega) : f q = true := by
   have hnot : ¬ hi < lo := by omega
   simp only [checkWheel30, if_neg hnot] at hchk
   set i := q / 30 - lo / 30
@@ -909,8 +835,8 @@ private lemma checkWheel30_6_sound {stop f : ℕ → Bool}
     (hmono : ∀ a b, a ≤ b → stop a = true → stop b = true)
     {depth lo hi q : ℕ}
     (hchk : checkWheel30_6 stop f depth lo hi = true)
-    (hqp : q.Prime) (h31 : 31 ≤ q) (hq3 : q % 3 = 1) (hlo : lo ≤ q) (hhi : q ≤ hi)
-    (hns : stop q = false) : f q = true := by
+    (hqp : q.Prime) (hq3 : q % 3 = 1) (hlo : lo ≤ q) (hhi : q ≤ hi) (h31 : 31 ≤ q := by omega)
+    (hns : stop q = false := by simp only [decide_eq_false_iff_not]; omega) : f q = true := by
   have hnot : ¬ hi < lo := by omega
   simp only [checkWheel30_6, if_neg hnot] at hchk
   set i := q / 30 - lo / 30
@@ -1101,18 +1027,16 @@ private def checkFromSlot1 (m S : ℕ) : Bool :=
   let b := 1672263607541
   scanPowers 14 11 m S b 1 checkSlot
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private lemma baseCover : Covered B0.properDivisors C0 T0 := by
   have h : checkDivSet [(3, 3), (7, 1), (11, 1)] B0 9 C0 1761 = true := by
     decide +kernel
   exact checkDivSet_sound h
 
 private lemma res_3 : Residues B0 3 8 :=
-  checkResidues_sound (ds := [1, 7]) (by decide +kernel)
+  checkResidues_sound (ds := [1, 7])
 
 private lemma res_11 : Residues B0 11 17 :=
-  checkResidues_sound (ds := [1, 3, 7, 9]) (by decide +kernel)
+  checkResidues_sound (ds := [1, 3, 7, 9])
 
 private lemma sigma_3_3 : sigma 1 (3 ^ 3) = 40 := by
   rw [sigma_one_apply_prime_pow (by decide)]; decide
@@ -1126,33 +1050,21 @@ private lemma sigma_7_1 : sigma 1 (7 ^ 1) = 8 := by
 private lemma sigma_11_1 : sigma 1 (11 ^ 1) = 12 := by
   rw [sigma_one_apply_prime_pow (by decide)]; decide
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 4096 in
 private lemma cert_ok_e3 : checkFromSlot1 (7 * 3 ^ 3) (8 * powerSum 3 3) = true := by
   decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 4096 in
 private lemma cert_ok_e4 : checkFromSlot1 (7 * 3 ^ 4) (8 * powerSum 3 4) = true := by
   decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 4096 in
 private lemma cert_ok_e5 : checkFromSlot1 (7 * 3 ^ 5) (8 * powerSum 3 5) = true := by
   decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 4096 in
 private lemma cert_ok_e6 : checkFromSlot1 (7 * 3 ^ 6) (8 * powerSum 3 6) = true := by
   decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 4096 in
 private lemma cert_ok_e7 : checkFromSlot1 (7 * 3 ^ 7) (8 * powerSum 3 7) = true := by
   decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 4096 in
 private lemma cert_ok_e8 :
     scanPowers 23 3 7 8 (1672263607541 / 11) 8 checkFromSlot1 = true := by
   decide +kernel
@@ -1272,7 +1184,7 @@ private lemma checkLastCore_sound {q4 q5 f5 m4 S4 : ℕ}
       Nat.mul_le_mul_left m4 (le_trans hq5_lo (Nat.le_self_pow (by omega) q5))
     omega
   have hab4 : ¬ S4 * (q4 + 2) ≤ 2 * m4 * (q4 + 1) := by
-    have hb5 := sigma_bound q5 f5 (q4 + 2) hq5p (by omega) hq5_lo
+    have hb5 := sigma_bound q5 f5 (q4 + 2) hq5p hq5_lo
     rw [powerSum_eq_sigma hq5p] at hb5
     have hmul : 2 * (m4 * q5 ^ f5) * (q4 + 1) < S4 * powerSum q5 f5 * (q4 + 1) :=
       Nat.mul_lt_mul_of_pos_right habund (by omega)
@@ -1427,7 +1339,6 @@ private lemma checkLast_sound {q1 q2 q3 q4 q5 f5 m4 S4 : ℕ}
   · rw [if_neg hfk] at hchk
     exact Or.inl (checkLastCore_sound hchk hdef4 hq5p hq5_3 hq5_lo hq5_adm hf5 hsize habund hprim5)
 
-set_option maxHeartbeats 1000000 in
 private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
     (hchk_slot : checkSlot m0 S0 = true)
     (hm0_pos : 0 < m0)
@@ -1473,11 +1384,11 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
   have hm3_pos : 0 < m3 := Nat.mul_pos hm2_pos (Nat.pow_pos hq3p.pos)
   have hab_q1 : 2 * m0 * (q1 - 1) * (q1 + 1) * (q1 + 3) * (q1 + 5) * (q1 + 7) <
       S0 * q1 * (q1 + 2) * (q1 + 4) * (q1 + 6) * (q1 + 8) := by
-    have hb1 := sigma_bound q1 f1 q1 hq1p (by omega) le_rfl
-    have hb2 := sigma_bound q2 f2 (q1 + 2) hq2p (by omega) hq2_lo
-    have hb3 := sigma_bound q3 f3 (q1 + 4) hq3p (by omega) (by omega)
-    have hb4 := sigma_bound q4 f4 (q1 + 6) hq4p (by omega) (by omega)
-    have hb5 := sigma_bound q5 f5 (q1 + 8) hq5p (by omega) (by omega)
+    have hb1 := sigma_bound q1 f1 q1 hq1p le_rfl
+    have hb2 := sigma_bound q2 f2 (q1 + 2) hq2p hq2_lo
+    have hb3 := sigma_bound q3 f3 (q1 + 4) hq3p
+    have hb4 := sigma_bound q4 f4 (q1 + 6) hq4p
+    have hb5 := sigma_bound q5 f5 (q1 + 8) hq5p
     have hbm := bound_mul (bound_mul (bound_mul hb1 hb2) hb3) (bound_mul hb4 hb5)
     have hsc : (2 * m0 * (q1 - 1) * (q1 + 1) * (q1 + 3) * (q1 + 5) * (q1 + 7)) *
         (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) <
@@ -1503,11 +1414,11 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
     exact Nat.lt_of_mul_lt_mul_right hsc
   have hab_nxt : 2 * m0 * 52 * 54 * 56 * 58 * 60 <
       S0 * 53 * 55 * 57 * 59 * 61 := by
-    have hb1 := sigma_bound q1 f1 53 hq1p (by omega) hq1_lo
-    have hb2 := sigma_bound q2 f2 55 hq2p (by omega) (by omega)
-    have hb3 := sigma_bound q3 f3 57 hq3p (by omega) (by omega)
-    have hb4 := sigma_bound q4 f4 59 hq4p (by omega) (by omega)
-    have hb5 := sigma_bound q5 f5 61 hq5p (by omega) (by omega)
+    have hb1 := sigma_bound q1 f1 53 hq1p hq1_lo
+    have hb2 := sigma_bound q2 f2 55 hq2p
+    have hb3 := sigma_bound q3 f3 57 hq3p
+    have hb4 := sigma_bound q4 f4 59 hq4p
+    have hb5 := sigma_bound q5 f5 61 hq5p
     have hbm := bound_mul (bound_mul (bound_mul hb1 hb2) hb3) (bound_mul hb4 hb5)
     have hsc : (2 * m0 * 52 * 54 * 56 * 58 * 60) *
         (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) <
@@ -1584,14 +1495,12 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
             else true else true) = true := by
           by_cases hS0_3 : (S0 % 3 == 0) = true
           · rw [if_pos hS0_3] at hf1_0
-            have hq1_m3 : q1 % 3 = 1 := prime_mod3_eq_one_of_not_nine_dvd hq1p (by omega) (beq_iff_eq.mp hS0_3)
+            have hq1_m3 : q1 % 3 = 1 := prime_mod3_eq_one_of_not_nine_dvd hq1p (beq_iff_eq.mp hS0_3)
               (fun h9 => hgs_contra (goodSig_mul (goodSig_mul (goodSig_mul (Or.inl (hS1_eq.symm ▸ h9))))))
-            exact checkWheel30_6_sound hmono1 hf1_0 hq1p (by omega) hq1_m3 (max_le hq1_lo hq1_def_lo) hq1_hi
-              (by simp only [decide_eq_false_iff_not]; omega)
+            exact checkWheel30_6_sound hmono1 hf1_0 hq1p hq1_m3 (max_le hq1_lo hq1_def_lo) hq1_hi
           · rw [if_neg hS0_3] at hf1_0
-            exact checkWheel30_sound hmono1 hf1_0 hq1p (by omega) (max_le hq1_lo hq1_def_lo) hq1_hi
-              (by simp only [decide_eq_false_iff_not]; omega)
-        rw [if_pos (adm30_of_prime_ge31 hq1p (by omega))] at hq1_f1
+            exact checkWheel30_sound hmono1 hf1_0 hq1p (max_le hq1_lo hq1_def_lo) hq1_hi
+        rw [if_pos (adm30_of_prime_ge31 hq1p)] at hq1_f1
         by_cases hkill : ((S0 % 3 != 0 && (q1 + 1) % 9 == 0) || Nat.gcd (q1 + 1) 77 != 1 || S0 % q1 == 0) = true
         · exfalso
           simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at hkill
@@ -1620,9 +1529,8 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
               Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ hab) hab)
                 (by omega)) (by omega)) (by omega)) (by omega)
             omega)
-          hf2_0 hq1p (by omega) (max_le hq1_lo hq1_def_lo) hq1_hi
-          (by simp only [decide_eq_false_iff_not]; omega)
-        rw [if_pos (by simp [adm30_of_prime_ge31 hq1p (by omega), hab_q1])] at hq1_cb
+          hf2_0 hq1p (max_le hq1_lo hq1_def_lo) hq1_hi
+        rw [if_pos (by simp [adm30_of_prime_ge31 hq1p, hab_q1])] at hq1_cb
         have hraw := scanPowers_sound hq1p.pos hf1_2 (e := f1)
           (by
             have h1 : m1 * ((q1 + 2) * (q1 + 4) * (q1 + 6) * (q1 + 8)) ≤ limit := by
@@ -1637,10 +1545,10 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
         rwa [show S0 * powerSum q1 f1 = S1 by dsimp [S1]; rw [powerSum_eq_sigma hq1p]] at hraw
     clear hf2_0 hf1_0
     have hab_q2 : 2 * m1 * (q2 - 1) * (q2 + 1) * (q2 + 3) * (q2 + 5) < S1 * q2 * (q2 + 2) * (q2 + 4) * (q2 + 6) := by
-      have hb2 := sigma_bound q2 f2 q2 hq2p (by omega) le_rfl
-      have hb3 := sigma_bound q3 f3 (q2 + 2) hq3p (by omega) hq3_lo
-      have hb4 := sigma_bound q4 f4 (q2 + 4) hq4p (by omega) (by omega)
-      have hb5 := sigma_bound q5 f5 (q2 + 6) hq5p (by omega) (by omega)
+      have hb2 := sigma_bound q2 f2 q2 hq2p le_rfl
+      have hb3 := sigma_bound q3 f3 (q2 + 2) hq3p hq3_lo
+      have hb4 := sigma_bound q4 f4 (q2 + 4) hq4p
+      have hb5 := sigma_bound q5 f5 (q2 + 6) hq5p
       have hbm := bound_mul (bound_mul hb2 hb3) (bound_mul hb4 hb5)
       have hsc : (2 * m1 * (q2 - 1) * (q2 + 1) * (q2 + 3) * (q2 + 5)) * (q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) <
           (S1 * q2 * (q2 + 2) * (q2 + 4) * (q2 + 6)) * (q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) := by
@@ -1663,10 +1571,10 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
           _ = (S1 * q2 * (q2 + 2) * (q2 + 4) * (q2 + 6)) * (q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) := by ring
       exact Nat.lt_of_mul_lt_mul_right hsc
     have hab_q1_lo : 2 * m1 * (q1 + 1) * (q1 + 3) * (q1 + 5) * (q1 + 7) < S1 * (q1 + 2) * (q1 + 4) * (q1 + 6) * (q1 + 8) := by
-      have hb2 := sigma_bound q2 f2 (q1 + 2) hq2p (by omega) hq2_lo
-      have hb3 := sigma_bound q3 f3 (q1 + 4) hq3p (by omega) (by omega)
-      have hb4 := sigma_bound q4 f4 (q1 + 6) hq4p (by omega) (by omega)
-      have hb5 := sigma_bound q5 f5 (q1 + 8) hq5p (by omega) (by omega)
+      have hb2 := sigma_bound q2 f2 (q1 + 2) hq2p hq2_lo
+      have hb3 := sigma_bound q3 f3 (q1 + 4) hq3p
+      have hb4 := sigma_bound q4 f4 (q1 + 6) hq4p
+      have hb5 := sigma_bound q5 f5 (q1 + 8) hq5p
       have hbm := bound_mul (bound_mul hb2 hb3) (bound_mul hb4 hb5)
       have hsc : (2 * m1 * (q1 + 1) * (q1 + 3) * (q1 + 5) * (q1 + 7)) * (q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) <
           (S1 * (q1 + 2) * (q1 + 4) * (q1 + 6) * (q1 + 8)) * (q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) := by
@@ -1740,14 +1648,12 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
               else true else true) = true := by
             by_cases hS1_3 : (S1 % 3 == 0) = true
             · rw [if_pos hS1_3] at hf1_1
-              have hq2_m3 : q2 % 3 = 1 := prime_mod3_eq_one_of_not_nine_dvd hq2p (by omega) (beq_iff_eq.mp hS1_3)
+              have hq2_m3 : q2 % 3 = 1 := prime_mod3_eq_one_of_not_nine_dvd hq2p (beq_iff_eq.mp hS1_3)
                 (fun h9 => hgs_contra (goodSig_mul (goodSig_mul (Or.inl (hS2_eq.symm ▸ h9)))))
-              exact checkWheel30_6_sound hmono1 hf1_1 hq2p (by omega) hq2_m3 (max_le hq2_lo hq2_def_lo) hq2_hi
-                (by simp only [decide_eq_false_iff_not]; omega)
+              exact checkWheel30_6_sound hmono1 hf1_1 hq2p hq2_m3 (max_le hq2_lo hq2_def_lo) hq2_hi
             · rw [if_neg hS1_3] at hf1_1
-              exact checkWheel30_sound hmono1 hf1_1 hq2p (by omega) (max_le hq2_lo hq2_def_lo) hq2_hi
-                (by simp only [decide_eq_false_iff_not]; omega)
-          rw [if_pos (adm30_of_prime_ge31 hq2p (by omega))] at hq2_f1
+              exact checkWheel30_sound hmono1 hf1_1 hq2p (max_le hq2_lo hq2_def_lo) hq2_hi
+          rw [if_pos (adm30_of_prime_ge31 hq2p)] at hq2_f1
           by_cases hkill : ((S1 % 3 != 0 && (q2 + 1) % 9 == 0) || Nat.gcd (q2 + 1) 77 != 1 ||
               (q2 + 1) % q1 == 0 || S1 % q2 == 0) = true
           · exfalso
@@ -1776,9 +1682,8 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
               have : m1 * a * a * (a + 2) * (a + 4) * (a + 6) ≤ m1 * b * b * (b + 2) * (b + 4) * (b + 6) :=
                 Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ hab) hab) (by omega)) (by omega)) (by omega)
               omega)
-            hf2_1 hq2p (by omega) (max_le hq2_lo hq2_def_lo) hq2_hi
-            (by simp only [decide_eq_false_iff_not]; omega)
-          rw [if_pos (by simp [adm30_of_prime_ge31 hq2p (by omega), hab_q2])] at hq2_cb
+            hf2_1 hq2p (max_le hq2_lo hq2_def_lo) hq2_hi
+          rw [if_pos (by simp [adm30_of_prime_ge31 hq2p, hab_q2])] at hq2_cb
           have hraw := scanPowers_sound hq2p.pos hf2_2 (e := f2)
             (by
               have h1 : m2 * ((q2 + 2) * (q2 + 4) * (q2 + 6)) ≤ limit := by
@@ -1793,9 +1698,9 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
           rwa [show S1 * powerSum q2 f2 = S2 by dsimp [S2]; rw [powerSum_eq_sigma hq2p]] at hraw
       clear hf2_1 hf1_1
       have hab_q3 : 2 * m2 * (q3 - 1) * (q3 + 1) * (q3 + 3) < S2 * q3 * (q3 + 2) * (q3 + 4) := by
-        have hb3 := sigma_bound q3 f3 q3 hq3p (by omega) le_rfl
-        have hb4 := sigma_bound q4 f4 (q3 + 2) hq4p (by omega) hq4_lo
-        have hb5 := sigma_bound q5 f5 (q3 + 4) hq5p (by omega) (by omega)
+        have hb3 := sigma_bound q3 f3 q3 hq3p le_rfl
+        have hb4 := sigma_bound q4 f4 (q3 + 2) hq4p hq4_lo
+        have hb5 := sigma_bound q5 f5 (q3 + 4) hq5p
         have hbm := bound_mul (bound_mul hb3 hb4) hb5
         have hsc : (2 * m2 * (q3 - 1) * (q3 + 1) * (q3 + 3)) * (q3 ^ f3 * q4 ^ f4 * q5 ^ f5) <
             (S2 * q3 * (q3 + 2) * (q3 + 4)) * (q3 ^ f3 * q4 ^ f4 * q5 ^ f5) := by
@@ -1816,9 +1721,9 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
             _ = (S2 * q3 * (q3 + 2) * (q3 + 4)) * (q3 ^ f3 * q4 ^ f4 * q5 ^ f5) := by ring
         exact Nat.lt_of_mul_lt_mul_right hsc
       have hab_q2_lo : 2 * m2 * (q2 + 1) * (q2 + 3) * (q2 + 5) < S2 * (q2 + 2) * (q2 + 4) * (q2 + 6) := by
-        have hb3 := sigma_bound q3 f3 (q2 + 2) hq3p (by omega) hq3_lo
-        have hb4 := sigma_bound q4 f4 (q2 + 4) hq4p (by omega) (by omega)
-        have hb5 := sigma_bound q5 f5 (q2 + 6) hq5p (by omega) (by omega)
+        have hb3 := sigma_bound q3 f3 (q2 + 2) hq3p hq3_lo
+        have hb4 := sigma_bound q4 f4 (q2 + 4) hq4p
+        have hb5 := sigma_bound q5 f5 (q2 + 6) hq5p
         have hbm := bound_mul (bound_mul hb3 hb4) hb5
         have hsc : (2 * m2 * (q2 + 1) * (q2 + 3) * (q2 + 5)) * (q3 ^ f3 * q4 ^ f4 * q5 ^ f5) <
             (S2 * (q2 + 2) * (q2 + 4) * (q2 + 6)) * (q3 ^ f3 * q4 ^ f4 * q5 ^ f5) := by
@@ -1897,14 +1802,12 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
                 else true else true) = true := by
               by_cases hS2_3 : (S2 % 3 == 0) = true
               · rw [if_pos hS2_3] at hf1_2
-                have hq3_m3 : q3 % 3 = 1 := prime_mod3_eq_one_of_not_nine_dvd hq3p (by omega) (beq_iff_eq.mp hS2_3)
+                have hq3_m3 : q3 % 3 = 1 := prime_mod3_eq_one_of_not_nine_dvd hq3p (beq_iff_eq.mp hS2_3)
                   (fun h9 => hgs_contra (goodSig_mul (Or.inl (hS3_eq.symm ▸ h9))))
-                exact checkWheel30_6_sound hmono1 hf1_2 hq3p (by omega) hq3_m3 (max_le hq3_lo hq3_def_lo) hq3_hi
-                  (by simp only [decide_eq_false_iff_not]; omega)
+                exact checkWheel30_6_sound hmono1 hf1_2 hq3p hq3_m3 (max_le hq3_lo hq3_def_lo) hq3_hi
               · rw [if_neg hS2_3] at hf1_2
-                exact checkWheel30_sound hmono1 hf1_2 hq3p (by omega) (max_le hq3_lo hq3_def_lo) hq3_hi
-                  (by simp only [decide_eq_false_iff_not]; omega)
-            rw [if_pos (adm30_of_prime_ge31 hq3p (by omega))] at hq3_f1
+                exact checkWheel30_sound hmono1 hf1_2 hq3p (max_le hq3_lo hq3_def_lo) hq3_hi
+            rw [if_pos (adm30_of_prime_ge31 hq3p)] at hq3_f1
             by_cases hkill : ((S2 % 3 != 0 && (q3 + 1) % 9 == 0) || Nat.gcd (q3 + 1) 77 != 1 ||
                 (q3 + 1) % q1 == 0 || (q3 + 1) % q2 == 0 || S2 % q3 == 0) = true
             · exfalso
@@ -1934,9 +1837,8 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
                 have : m2 * a * a * (a + 2) * (a + 4) ≤ m2 * b * b * (b + 2) * (b + 4) :=
                   Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ hab) hab) (by omega)) (by omega)
                 omega)
-              hf2_2 hq3p (by omega) (max_le hq3_lo hq3_def_lo) hq3_hi
-              (by simp only [decide_eq_false_iff_not]; omega)
-            rw [if_pos (by simp [adm30_of_prime_ge31 hq3p (by omega), hab_q3])] at hq3_cb
+              hf2_2 hq3p (max_le hq3_lo hq3_def_lo) hq3_hi
+            rw [if_pos (by simp [adm30_of_prime_ge31 hq3p, hab_q3])] at hq3_cb
             have hraw := scanPowers_sound hq3p.pos hf3_2 (e := f3)
               (by
                 have h1 : m3 * ((q3 + 2) * (q3 + 4)) ≤ limit := by
@@ -1950,8 +1852,8 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
             rwa [show S2 * powerSum q3 f3 = S3 by dsimp [S3]; rw [powerSum_eq_sigma hq3p]] at hraw
         clear hf2_2 hf1_2
         have hab_q4 : 2 * m3 * (q4 - 1) * (q4 + 1) < S3 * q4 * (q4 + 2) := by
-          have hb4 := sigma_bound q4 f4 q4 hq4p (by omega) le_rfl
-          have hb5 := sigma_bound q5 f5 (q4 + 2) hq5p (by omega) hq5_lo
+          have hb4 := sigma_bound q4 f4 q4 hq4p le_rfl
+          have hb5 := sigma_bound q5 f5 (q4 + 2) hq5p hq5_lo
           have hbm := bound_mul hb4 hb5
           have hsc : (2 * m3 * (q4 - 1) * (q4 + 1)) * (q4 ^ f4 * q5 ^ f5) <
               (S3 * q4 * (q4 + 2)) * (q4 ^ f4 * q5 ^ f5) := by
@@ -1970,8 +1872,8 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
               _ = (S3 * q4 * (q4 + 2)) * (q4 ^ f4 * q5 ^ f5) := by ring
           exact Nat.lt_of_mul_lt_mul_right hsc
         have hab_q3_lo : 2 * m3 * (q3 + 1) * (q3 + 3) < S3 * (q3 + 2) * (q3 + 4) := by
-          have hb4 := sigma_bound q4 f4 (q3 + 2) hq4p (by omega) hq4_lo
-          have hb5 := sigma_bound q5 f5 (q3 + 4) hq5p (by omega) (by omega)
+          have hb4 := sigma_bound q4 f4 (q3 + 2) hq4p hq4_lo
+          have hb5 := sigma_bound q5 f5 (q3 + 4) hq5p
           have hbm := bound_mul hb4 hb5
           have hsc : (2 * m3 * (q3 + 1) * (q3 + 3)) * (q4 ^ f4 * q5 ^ f5) <
               (S3 * (q3 + 2) * (q3 + 4)) * (q4 ^ f4 * q5 ^ f5) := by
@@ -2048,14 +1950,12 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
                 else true else true) = true := by
               by_cases hS3_3 : (S3 % 3 == 0) = true
               · rw [if_pos hS3_3] at hf1_3
-                have hq4_m3 : q4 % 3 = 1 := prime_mod3_eq_one_of_not_nine_dvd hq4p (by omega) (beq_iff_eq.mp hS3_3)
+                have hq4_m3 : q4 % 3 = 1 := prime_mod3_eq_one_of_not_nine_dvd hq4p (beq_iff_eq.mp hS3_3)
                   (fun h9 => hgs_contra (Or.inl (hS4_eq.symm ▸ h9)))
-                exact checkWheel30_6_sound hmono1 hf1_3 hq4p (by omega) hq4_m3 (max_le hq4_lo hq4_def_lo) hq4_hi
-                  (by simp only [decide_eq_false_iff_not]; omega)
+                exact checkWheel30_6_sound hmono1 hf1_3 hq4p hq4_m3 (max_le hq4_lo hq4_def_lo) hq4_hi
               · rw [if_neg hS3_3] at hf1_3
-                exact checkWheel30_sound hmono1 hf1_3 hq4p (by omega) (max_le hq4_lo hq4_def_lo) hq4_hi
-                  (by simp only [decide_eq_false_iff_not]; omega)
-            rw [if_pos (adm30_of_prime_ge31 hq4p (by omega))] at hq4_f1
+                exact checkWheel30_sound hmono1 hf1_3 hq4p (max_le hq4_lo hq4_def_lo) hq4_hi
+            rw [if_pos (adm30_of_prime_ge31 hq4p)] at hq4_f1
             by_cases hkill : ((S3 % 3 != 0 && (q4 + 1) % 9 == 0) || Nat.gcd (q4 + 1) 77 != 1 ||
                 (q4 + 1) % q1 == 0 || (q4 + 1) % q2 == 0 || (q4 + 1) % q3 == 0 || S3 % q4 == 0) = true
             · simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at hkill
@@ -2069,7 +1969,7 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
             · rw [if_neg hkill, if_pos hab_q4] at hq4_f1
               rw [← hm4_eq, ← hS4_eq] at hq4_f1
               have hlast := checkLastCore_sound hq4_f1 hdef4 hq5p (by omega) hq5_lo
-                (adm_of_prime_ge31 hq5p (by omega)) hf5
+                (adm_of_prime_ge31 hq5p) hf5
                 (by rw [hm4q5]; exact hn_le_lim)
                 (by rw [hm4q5, hsig_m4q5]; exact habund) hprim5
               rcases hE_bad with h | h | h <;>
@@ -2098,9 +1998,8 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
                 have : m3 * a * a * (a + 2) ≤ m3 * b * b * (b + 2) :=
                   Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ hab) hab) (by omega)
                 omega)
-              hf2_3 hq4p (by omega) (max_le hq4_lo hq4_def_lo) hq4_hi2
-              (by simp only [decide_eq_false_iff_not]; omega)
-            rw [if_pos (by simp [adm30_of_prime_ge31 hq4p (by omega), hab_q4])] at hq4_cb
+              hf2_3 hq4p (max_le hq4_lo hq4_def_lo) hq4_hi2
+            rw [if_pos (by simp [adm30_of_prime_ge31 hq4p, hab_q4])] at hq4_cb
             have hchk_last_raw := scanPowers_sound hq4p.pos hf4_2 (e := f4)
               (by
                 have h1 : m4 * (q4 + 2) ≤ limit := by
@@ -2112,7 +2011,7 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
             have hchk_last : checkLast q1 q2 q3 q4 m4 S4 = true := by
               rwa [show S3 * powerSum q4 f4 = S4 by dsimp [S4]; rw [powerSum_eq_sigma hq4p]] at hchk_last_raw
             have hlast := checkLast_sound hchk_last hdef4 hq5p (by omega) hq5_lo
-              (adm_of_prime_ge31 hq5p (by omega)) hf5
+              (adm_of_prime_ge31 hq5p) hf5
               (by rw [hm4q5]; exact hn_le_lim)
               (by rw [hm4q5, hsig_m4q5]; exact habund) hprim5
             rcases hlast with ⟨hne2, hne6, hne26⟩ | hgs
@@ -2122,7 +2021,6 @@ private lemma navigate_cert_contra {m0 S0 q1 f1 q2 f2 q3 f3 q4 f4 q5 f5 n : ℕ}
                  exact hne26 (by rwa [hsig_m4q5, hm4q5])]
             · exact hgs_contra hgs
 
-set_option maxHeartbeats 1200000 in
 theorem solve :
     OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H3_R1.H1 := by
   intro xs ys ⟨hfa, hfold, hlen⟩ ⟨hprimes, hpw⟩ n hlt hweird hprim
@@ -2169,11 +2067,7 @@ theorem solve :
         have hlo : 69 ≤ q5 := by omega
         by_contra! hlt_p
         interval_cases q5 <;> exact absurd hq5p (by norm_num)
-      have hn_eq : n = 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 * q5 ^ f5) := by
-        dsimp only [n]
-        simp only [List.cons_append, List.nil_append, List.map_cons, List.map_nil,
-          List.prod_cons, List.prod_nil, mul_one]
-        ring
+      have hn_eq : n = 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 * q5 ^ f5) := by grind
       have hsig_eq : sigma 1 n = sigma 1 (3 ^ e0) * sigma 1 (7 ^ 1) * sigma 1 (11 ^ e2) *
           (sigma 1 (q1 ^ f1) * sigma 1 (q2 ^ f2) * sigma 1 (q3 ^ f3) * sigma 1 (q4 ^ f4) * sigma 1 (q5 ^ f5)) := by
         dsimp only [n]
@@ -2200,8 +2094,7 @@ theorem solve :
         calc 2079 * 3 ^ (e0 - 3) * 11 ^ (e2 - 1)
             = (27 * 3 ^ (e0 - 3)) * 7 ^ 1 * (11 * 11 ^ (e2 - 1)) := by ring
           _ = 3 ^ e0 * 7 ^ 1 * 11 ^ e2 := by rw [hpow0, hpow2]
-      have hm5_eq : n = m5 := by
-        rw [hn_eq, ← hms_last_eq]; dsimp [m5, m4, m3, m2, m1]; ring
+      have hm5_eq : n = m5 := by grind
       have hK_slot_pos : 0 < K_slot := by positivity
       have hm_s0_pos : 0 < m_s0 := by dsimp [m_s0, B0]; positivity
       have hm_s2_pos : 0 < m_s2 := Nat.mul_pos hm_s0_pos (by positivity)
@@ -2224,9 +2117,9 @@ theorem solve :
       have hnd_ms : ∀ {q : ℕ}, q.Prime → 53 ≤ q → ¬ q ∣ m_s2 := by
         intro q hqp hqlo
         rw [hms_last_eq, not_dvd_mul_iff hqp, not_dvd_mul_iff hqp]
-        exact ⟨⟨not_dvd_prime_pow_of_ne hqp (by decide) (by omega),
-          not_dvd_prime_pow_of_ne hqp (by decide) (by omega)⟩,
-          not_dvd_prime_pow_of_ne hqp (by decide) (by omega)⟩
+        exact ⟨⟨not_dvd_prime_pow_of_ne hqp,
+          not_dvd_prime_pow_of_ne hqp⟩,
+          not_dvd_prime_pow_of_ne hqp⟩
       have hn_le_lim : n ≤ limit := by dsimp [limit]; omega
       have habund_pre : 2 * n < sigma 1 n := by
         simpa only [sigma_one_apply] using Nat.abundant_iff_sum_divisors.mp hweird.1
@@ -2250,18 +2143,17 @@ theorem solve :
             have hb_s0 : sigma 1 (3 ^ e0) * 27 ≤ 3 ^ e0 * 40 := by rw [he0_3, sigma_3_3]; norm_num
             have hb_s1 : sigma 1 (7 ^ 1) * 7 ≤ 7 ^ 1 * 8 := by rw [sigma_7_1]; norm_num
             have hb_s2 : sigma 1 (11 ^ e2) * 11 ≤ 11 ^ e2 * 12 := by rw [he2_1, sigma_11_1]; norm_num
-            have hbq1 := sigma_bound q1 f1 63 hq1p (by omega) hq1_63
-            have hbq2 := sigma_bound q2 f2 65 hq2p (by omega) (by omega)
-            have hbq3 := sigma_bound q3 f3 67 hq3p (by omega) (by omega)
-            have hbq4 := sigma_bound q4 f4 69 hq4p (by omega) (by omega)
-            have hbq5 := sigma_bound q5 f5 71 hq5p (by omega) (by omega)
+            have hbq1 := sigma_bound q1 f1 63 hq1p hq1_63
+            have hbq2 := sigma_bound q2 f2 65 hq2p
+            have hbq3 := sigma_bound q3 f3 67 hq3p
+            have hbq4 := sigma_bound q4 f4 69 hq4p
+            have hbq5 := sigma_bound q5 f5 71 hq5p
             have hbm := bound_mul (bound_mul (bound_mul hb_s0 hb_s1) hb_s2)
               (bound_mul (bound_mul (bound_mul hbq1 hbq2) hbq3) (bound_mul hbq4 hbq5))
             have hsr : sigma 1 (3 ^ e0) * sigma 1 (7 ^ 1) * sigma 1 (11 ^ e2) *
                 (sigma 1 (q1 ^ f1) * sigma 1 (q2 ^ f2) * sigma 1 (q3 ^ f3) * (sigma 1 (q4 ^ f4) * sigma 1 (q5 ^ f5))) =
                 sigma 1 n := by rw [hsig_eq]; ring
-            have hnr : 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by
-              rw [hn_eq]; ring
+            have hnr : 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by grind
             rw [hsr, hnr] at hbm
             have h2n : 2 * n * (27 * 7 * 11 * (62 * 64 * 66 * (68 * 70))) <
                 sigma 1 n * (27 * 7 * 11 * (62 * 64 * 66 * (68 * 70))) :=
@@ -2277,12 +2169,7 @@ theorem solve :
           dsimp [T0, C0]; rw [hK1]; omega
         · have hK3 : 3 ≤ K_slot := by
             by_cases he0_3 : e0 = 3
-            · have he2_2 : 2 ≤ e2 := by
-                by_contra hlt2
-                have : e2 = 1 := by omega
-                dsimp [K_slot] at hK1
-                rw [he0_3, this] at hK1
-                simp at hK1
+            · have he2_2 : 2 ≤ e2 := by grind
               have h11 : 11 ≤ 11 ^ (e2 - 1) := Nat.le_self_pow (by omega) 11
               have h3 : 1 ≤ 3 ^ (e0 - 3) := Nat.one_le_pow _ _ (by omega)
               dsimp [K_slot]; exact le_trans (by omega) (Nat.mul_le_mul h3 h11)
@@ -2292,21 +2179,20 @@ theorem solve :
           have hq1_le81 : q1 ≤ 81 := by
             by_contra! hgt
             have hq1_83 : 83 ≤ q1 := by rcases hq1o with ⟨u, hu⟩; omega
-            have hb_s0 := sigma_bound 3 e0 3 (by decide) (by omega) le_rfl
+            have hb_s0 := sigma_bound 3 e0 3 (by decide) le_rfl
             have hb_s1 : sigma 1 (7 ^ 1) * 7 ≤ 7 ^ 1 * 8 := by rw [sigma_7_1]; norm_num
-            have hb_s2 := sigma_bound 11 e2 11 (by decide) (by omega) le_rfl
-            have hbq1 := sigma_bound q1 f1 83 hq1p (by omega) hq1_83
-            have hbq2 := sigma_bound q2 f2 85 hq2p (by omega) (by omega)
-            have hbq3 := sigma_bound q3 f3 87 hq3p (by omega) (by omega)
-            have hbq4 := sigma_bound q4 f4 89 hq4p (by omega) (by omega)
-            have hbq5 := sigma_bound q5 f5 91 hq5p (by omega) (by omega)
+            have hb_s2 := sigma_bound 11 e2 11 (by decide) le_rfl
+            have hbq1 := sigma_bound q1 f1 83 hq1p hq1_83
+            have hbq2 := sigma_bound q2 f2 85 hq2p
+            have hbq3 := sigma_bound q3 f3 87 hq3p
+            have hbq4 := sigma_bound q4 f4 89 hq4p
+            have hbq5 := sigma_bound q5 f5 91 hq5p
             have hbm := bound_mul (bound_mul (bound_mul hb_s0 hb_s1) hb_s2)
               (bound_mul (bound_mul (bound_mul hbq1 hbq2) hbq3) (bound_mul hbq4 hbq5))
             have hsr : sigma 1 (3 ^ e0) * sigma 1 (7 ^ 1) * sigma 1 (11 ^ e2) *
                 (sigma 1 (q1 ^ f1) * sigma 1 (q2 ^ f2) * sigma 1 (q3 ^ f3) * (sigma 1 (q4 ^ f4) * sigma 1 (q5 ^ f5))) =
                 sigma 1 n := by rw [hsig_eq]; ring
-            have hnr : 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by
-              rw [hn_eq]; ring
+            have hnr : 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by grind
             rw [hsr, hnr] at hbm
             have h2n : 2 * n * (2 * 7 * 10 * (82 * 84 * 86 * (88 * 90))) <
                 sigma 1 n * (2 * 7 * 10 * (82 * 84 * 86 * (88 * 90))) :=
@@ -2324,21 +2210,20 @@ theorem solve :
         have hq2_le97 : q2 ≤ 97 := by
           by_contra! hgt
           have hq2_99 : 99 ≤ q2 := by rcases hq2o with ⟨u, hu⟩; omega
-          have hb_s0 := sigma_bound 3 e0 3 (by decide) (by omega) le_rfl
+          have hb_s0 := sigma_bound 3 e0 3 (by decide) le_rfl
           have hb_s1 : sigma 1 (7 ^ 1) * 7 ≤ 7 ^ 1 * 8 := by rw [sigma_7_1]; norm_num
-          have hb_s2 := sigma_bound 11 e2 11 (by decide) (by omega) le_rfl
-          have hbq1 := sigma_bound q1 f1 53 hq1p (by omega) hq1_min
-          have hbq2 := sigma_bound q2 f2 99 hq2p (by omega) hq2_99
-          have hbq3 := sigma_bound q3 f3 101 hq3p (by omega) (by omega)
-          have hbq4 := sigma_bound q4 f4 103 hq4p (by omega) (by omega)
-          have hbq5 := sigma_bound q5 f5 105 hq5p (by omega) (by omega)
+          have hb_s2 := sigma_bound 11 e2 11 (by decide) le_rfl
+          have hbq1 := sigma_bound q1 f1 53 hq1p hq1_min
+          have hbq2 := sigma_bound q2 f2 99 hq2p hq2_99
+          have hbq3 := sigma_bound q3 f3 101 hq3p
+          have hbq4 := sigma_bound q4 f4 103 hq4p
+          have hbq5 := sigma_bound q5 f5 105 hq5p
           have hbm := bound_mul (bound_mul (bound_mul hb_s0 hb_s1) hb_s2)
             (bound_mul (bound_mul (bound_mul hbq1 hbq2) hbq3) (bound_mul hbq4 hbq5))
           have hsr : sigma 1 (3 ^ e0) * sigma 1 (7 ^ 1) * sigma 1 (11 ^ e2) *
               (sigma 1 (q1 ^ f1) * sigma 1 (q2 ^ f2) * sigma 1 (q3 ^ f3) * (sigma 1 (q4 ^ f4) * sigma 1 (q5 ^ f5))) =
               sigma 1 n := by rw [hsig_eq]; ring
-          have hnr : 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by
-            rw [hn_eq]; ring
+          have hnr : 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by grind
           rw [hsr, hnr] at hbm
           have h2n : 2 * n * (2 * 7 * 10 * (52 * 98 * 100 * (102 * 104))) <
               sigma 1 n * (2 * 7 * 10 * (52 * 98 * 100 * (102 * 104))) :=
@@ -2434,18 +2319,17 @@ theorem solve :
               · rw [h4, sigma_3_4]; norm_num
             have hb_s1 : sigma 1 (7 ^ 1) * 7 ≤ 7 ^ 1 * 8 := by rw [sigma_7_1]; norm_num
             have hb_s2 : sigma 1 (11 ^ e2) * 11 ≤ 11 ^ e2 * 12 := by rw [he2_1, sigma_11_1]; norm_num
-            have hbq1 := sigma_bound q1 f1 53 hq1p (by omega) hq1_min
-            have hbq2 := sigma_bound q2 f2 59 hq2p (by omega) hq2_min
-            have hbq3 := sigma_bound q3 f3 61 hq3p (by omega) hq3_min
-            have hbq4 := sigma_bound q4 f4 67 hq4p (by omega) hq4_min
-            have hbq5 := sigma_bound q5 f5 285 hq5p (by omega) (by omega)
+            have hbq1 := sigma_bound q1 f1 53 hq1p hq1_min
+            have hbq2 := sigma_bound q2 f2 59 hq2p hq2_min
+            have hbq3 := sigma_bound q3 f3 61 hq3p hq3_min
+            have hbq4 := sigma_bound q4 f4 67 hq4p hq4_min
+            have hbq5 := sigma_bound q5 f5 285 hq5p
             have hbm := bound_mul (bound_mul (bound_mul hb_s0 hb_s1) hb_s2)
               (bound_mul (bound_mul (bound_mul hbq1 hbq2) hbq3) (bound_mul hbq4 hbq5))
             have hsr : sigma 1 (3 ^ e0) * sigma 1 (7 ^ 1) * sigma 1 (11 ^ e2) *
                 (sigma 1 (q1 ^ f1) * sigma 1 (q2 ^ f2) * sigma 1 (q3 ^ f3) * (sigma 1 (q4 ^ f4) * sigma 1 (q5 ^ f5))) =
                 sigma 1 n := by rw [hsig_eq]; ring
-            have hnr : 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by
-              rw [hn_eq]; ring
+            have hnr : 3 ^ e0 * 7 ^ 1 * 11 ^ e2 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by grind
             rw [hsr, hnr] at hbm
             have h2n : 2 * n * (81 * 7 * 11 * (52 * 58 * 60 * (66 * 284))) <
                 sigma 1 n * (81 * 7 * 11 * (52 * 58 * 60 * (66 * 284))) :=
@@ -2464,55 +2348,52 @@ theorem solve :
           dsimp [T0, C0]; omega
       have hcov1 : Covered m1.properDivisors C0 (T0 * (K_slot * q1 ^ f1)) := by
         simpa only [mul_assoc] using
-          cover_mul_fresh_pow hm_s2_pos hq1p.pos (by dsimp [C0]; omega) (hnd_ms hq1p hq1_lo) hcov_slot hq1_step f1
+          cover_mul_fresh_pow hm_s2_pos hq1p.pos (hnd_ms hq1p hq1_lo) hcov_slot hq1_step f1
       have hcov2 : Covered m2.properDivisors C0 (T0 * (K_slot * q1 ^ f1 * q2 ^ f2)) := by
         have hnd2 : ¬ q2 ∣ m1 := by
           dsimp [m1]; rw [not_dvd_mul_iff hq2p]
-          exact ⟨hnd_ms hq2p (by omega), not_dvd_prime_pow_of_ne hq2p hq1p (by omega)⟩
-        simpa only [mul_assoc] using cover_mul_fresh_pow hm1_pos hq2p.pos (by dsimp [C0]; omega) hnd2 hcov1 hq2_step f2
+          exact ⟨hnd_ms hq2p (by omega), not_dvd_prime_pow_of_ne hq2p hq1p⟩
+        simpa only [mul_assoc] using cover_mul_fresh_pow hm1_pos hq2p.pos hnd2 hcov1 hq2_step f2
       have hcov3 : Covered m3.properDivisors C0 (T0 * (K_slot * q1 ^ f1 * q2 ^ f2 * q3 ^ f3)) := by
         have hnd3 : ¬ q3 ∣ m2 := by
           dsimp [m2, m1]; rw [not_dvd_mul_iff hq3p, not_dvd_mul_iff hq3p]
-          exact ⟨⟨hnd_ms hq3p (by omega), not_dvd_prime_pow_of_ne hq3p hq1p (by omega)⟩,
-            not_dvd_prime_pow_of_ne hq3p hq2p (by omega)⟩
-        simpa only [mul_assoc] using cover_mul_fresh_pow hm2_pos hq3p.pos (by dsimp [C0]; omega) hnd3 hcov2 hq3_step f3
+          exact ⟨⟨hnd_ms hq3p (by omega), not_dvd_prime_pow_of_ne hq3p hq1p⟩,
+            not_dvd_prime_pow_of_ne hq3p hq2p⟩
+        simpa only [mul_assoc] using cover_mul_fresh_pow hm2_pos hq3p.pos hnd3 hcov2 hq3_step f3
       have hcov4 : Covered m4.properDivisors C0 (T0 * (K_slot * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4)) := by
         have hnd4 : ¬ q4 ∣ m3 := by
           dsimp [m3, m2, m1]
           rw [not_dvd_mul_iff hq4p, not_dvd_mul_iff hq4p, not_dvd_mul_iff hq4p]
-          exact ⟨⟨⟨hnd_ms hq4p (by omega), not_dvd_prime_pow_of_ne hq4p hq1p (by omega)⟩,
-            not_dvd_prime_pow_of_ne hq4p hq2p (by omega)⟩,
-            not_dvd_prime_pow_of_ne hq4p hq3p (by omega)⟩
-        simpa only [mul_assoc] using cover_mul_fresh_pow hm3_pos hq4p.pos (by dsimp [C0]; omega) hnd4 hcov3 hq4_step f4
+          exact ⟨⟨⟨hnd_ms hq4p (by omega), not_dvd_prime_pow_of_ne hq4p hq1p⟩,
+            not_dvd_prime_pow_of_ne hq4p hq2p⟩,
+            not_dvd_prime_pow_of_ne hq4p hq3p⟩
+        simpa only [mul_assoc] using cover_mul_fresh_pow hm3_pos hq4p.pos hnd4 hcov3 hq4_step f4
       let K_all : ℕ := K_slot * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 * q5 ^ f5
       have hcov5 : Covered n.properDivisors C0 (T0 * K_all) := by
         have hnd5 : ¬ q5 ∣ m4 := by
           dsimp [m4, m3, m2, m1]
           rw [not_dvd_mul_iff hq5p, not_dvd_mul_iff hq5p, not_dvd_mul_iff hq5p, not_dvd_mul_iff hq5p]
-          exact ⟨⟨⟨⟨hnd_ms hq5p (by omega), not_dvd_prime_pow_of_ne hq5p hq1p (by omega)⟩,
-            not_dvd_prime_pow_of_ne hq5p hq2p (by omega)⟩,
-            not_dvd_prime_pow_of_ne hq5p hq3p (by omega)⟩,
-            not_dvd_prime_pow_of_ne hq5p hq4p (by omega)⟩
+          exact ⟨⟨⟨⟨hnd_ms hq5p (by omega), not_dvd_prime_pow_of_ne hq5p hq1p⟩,
+            not_dvd_prime_pow_of_ne hq5p hq2p⟩,
+            not_dvd_prime_pow_of_ne hq5p hq3p⟩,
+            not_dvd_prime_pow_of_ne hq5p hq4p⟩
         rw [hm5_eq]
-        simpa only [K_all, mul_assoc] using cover_mul_fresh_pow hm4_pos hq5p.pos (by dsimp [C0]; omega) hnd5 hcov4 hq5_step f5
-      have hn_B0K : n = B0 * K_all := by
-        rw [hm5_eq]; dsimp [m5, m4, m3, m2, m1, m_s2, m_s0, K_all, K_slot]; ring
+        simpa only [K_all, mul_assoc] using cover_mul_fresh_pow hm4_pos hq5p.pos hnd5 hcov4 hq5_step f5
+      have hn_B0K : n = B0 * K_all := by grind
       have hE_upper : sigma 1 n - 2 * n ≤ T0 * K_all := by
-        have hb_s0 : sigma 1 (3 ^ e0) * 2 ≤ 3 ^ e0 * 3 := sigma_bound 3 e0 3 (by decide) (by omega) (by omega)
+        have hb_s0 : sigma 1 (3 ^ e0) * 2 ≤ 3 ^ e0 * 3 := sigma_bound 3 e0 3 (by decide)
         have hb_s1 : sigma 1 (7 ^ 1) * 7 ≤ 7 ^ 1 * 8 := by rw [sigma_7_1]; norm_num
-        have hb_s2 : sigma 1 (11 ^ e2) * 10 ≤ 11 ^ e2 * 11 := sigma_bound 11 e2 11 (by decide) (by omega) (by omega)
-        have hbq1 : sigma 1 (q1 ^ f1) * 52 ≤ q1 ^ f1 * 53 := sigma_bound q1 f1 53 hq1p (by omega) hq1_min
-        have hbq2 : sigma 1 (q2 ^ f2) * 58 ≤ q2 ^ f2 * 59 := sigma_bound q2 f2 59 hq2p (by omega) hq2_min
-        have hbq3 : sigma 1 (q3 ^ f3) * 60 ≤ q3 ^ f3 * 61 := sigma_bound q3 f3 61 hq3p (by omega) hq3_min
-        have hbq4 : sigma 1 (q4 ^ f4) * 66 ≤ q4 ^ f4 * 67 := sigma_bound q4 f4 67 hq4p (by omega) hq4_min
-        have hbq5 : sigma 1 (q5 ^ f5) * 70 ≤ q5 ^ f5 * 71 := sigma_bound q5 f5 71 hq5p (by omega) hq5_min
+        have hb_s2 : sigma 1 (11 ^ e2) * 10 ≤ 11 ^ e2 * 11 := sigma_bound 11 e2 11 (by decide)
+        have hbq1 : sigma 1 (q1 ^ f1) * 52 ≤ q1 ^ f1 * 53 := sigma_bound q1 f1 53 hq1p hq1_min
+        have hbq2 : sigma 1 (q2 ^ f2) * 58 ≤ q2 ^ f2 * 59 := sigma_bound q2 f2 59 hq2p hq2_min
+        have hbq3 : sigma 1 (q3 ^ f3) * 60 ≤ q3 ^ f3 * 61 := sigma_bound q3 f3 61 hq3p hq3_min
+        have hbq4 : sigma 1 (q4 ^ f4) * 66 ≤ q4 ^ f4 * 67 := sigma_bound q4 f4 67 hq4p hq4_min
+        have hbq5 : sigma 1 (q5 ^ f5) * 70 ≤ q5 ^ f5 * 71 := sigma_bound q5 f5 71 hq5p hq5_min
         have hball := bound_mul (bound_mul (bound_mul hb_s0 hb_s1) hb_s2)
           (bound_mul (bound_mul (bound_mul hbq1 hbq2) hbq3) (bound_mul hbq4 hbq5))
         have hsig_re : (sigma 1 (3 ^ e0) * sigma 1 (7 ^ 1) * sigma 1 (11 ^ e2)) *
-            (sigma 1 (q1 ^ f1) * sigma 1 (q2 ^ f2) * sigma 1 (q3 ^ f3) * (sigma 1 (q4 ^ f4) * sigma 1 (q5 ^ f5))) = sigma 1 n := by
-          rw [hsig_eq]; ring
-        have hn_re : (3 ^ e0 * 7 ^ 1 * 11 ^ e2) * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by
-          rw [hn_eq]; ring
+            (sigma 1 (q1 ^ f1) * sigma 1 (q2 ^ f2) * sigma 1 (q3 ^ f3) * (sigma 1 (q4 ^ f4) * sigma 1 (q5 ^ f5))) = sigma 1 n := by grind
+        have hn_re : (3 ^ e0 * 7 ^ 1 * 11 ^ e2) * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * (q4 ^ f4 * q5 ^ f5)) = n := by grind
         rw [hsig_re, hn_re] at hball
         have hcoeff : B0 * 239549238456 ≤ (2 * B0 + T0) * 117044928000 := by dsimp [B0, T0]; norm_num
         have hsig_le : sigma 1 n * 117044928000 ≤ (2 * B0 + T0) * K_all * 117044928000 := by
@@ -2523,9 +2404,7 @@ theorem solve :
             _ ≤ (2 * B0 + T0) * 117044928000 * K_all := Nat.mul_le_mul_right K_all hcoeff
             _ = (2 * B0 + T0) * K_all * 117044928000 := by ring
         have hsig_le' : sigma 1 n ≤ (2 * B0 + T0) * K_all := Nat.le_of_mul_le_mul_right hsig_le (by omega)
-        have hsig_le'' : sigma 1 n ≤ T0 * K_all + 2 * n := by
-          rw [show (2 * B0 + T0) * K_all = T0 * K_all + 2 * n by rw [hn_B0K]; ring] at hsig_le'
-          exact hsig_le'
+        have hsig_le'' : sigma 1 n ≤ T0 * K_all + 2 * n := by grind
         exact Nat.sub_le_of_le_add hsig_le''
       have habund : 2 * n < sigma 1 n := habund_pre
       by_cases hE_big : C0 ≤ sigma 1 n - 2 * n
@@ -2535,12 +2414,7 @@ theorem solve :
           rw [hsig_eq, sigma_7_1]
           exact ⟨2 * sigma 1 (3 ^ e0) * sigma 1 (11 ^ e2) *
             (sigma 1 (q1 ^ f1) * sigma 1 (q2 ^ f2) * sigma 1 (q3 ^ f3) * sigma 1 (q4 ^ f4) * sigma 1 (q5 ^ f5)), by ring⟩
-        have hn_odd : Odd n := by
-          rw [hn_eq]
-          exact (((odd_pow_of_odd (by decide : Odd 3)).mul (odd_pow_of_odd (by decide : Odd 7))).mul
-            (odd_pow_of_odd (by decide : Odd 11))).mul
-            (((((odd_pow_of_odd hq1o).mul (odd_pow_of_odd hq2o)).mul (odd_pow_of_odd hq3o)).mul
-              (odd_pow_of_odd hq4o)).mul (odd_pow_of_odd hq5o))
+        have hn_odd : Odd n := by grind
         have hE_small : sigma 1 n - 2 * n = 10 ∨ sigma 1 n - 2 * n = 14 ∨ sigma 1 n - 2 * n = 18 ∨
             sigma 1 n - 2 * n = 22 ∨ (sigma 1 n - 2 * n = 2 ∨ sigma 1 n - 2 * n = 6 ∨ sigma 1 n - 2 * n = 26) := by
           rcases h4_sig with ⟨a, ha⟩
@@ -2548,10 +2422,7 @@ theorem solve :
           dsimp [C0] at hE_big
           omega
         have hK_all_pos : 0 < K_all := by dsimp [K_all]; positivity
-        have hn_gt40 : 40 < n := by
-          rw [hn_B0K]; dsimp [B0]
-          have : 2079 * 1 ≤ 2079 * K_all := Nat.mul_le_mul_left _ hK_all_pos
-          omega
+        have hn_gt40 : 40 < n := by grind
         have hdvd_pair : ∀ a b : ℕ, a ∣ B0 → b ∣ B0 → a < 40 → b < 40 → a ≠ b →
             sigma 1 n - 2 * n = a + b → False := by
           intro a b ha hb ha40 hb40 hab hEeq
@@ -2640,23 +2511,23 @@ theorem solve :
             dsimp [m1, S1]; rw [isMultiplicative_sigma.map_mul_of_coprime hcop, hsig_ms]
           have hnd2 : ¬ q2 ∣ m1 := by
             dsimp [m1]; rw [not_dvd_mul_iff hq2p]
-            exact ⟨hnd_ms hq2p (by omega), not_dvd_prime_pow_of_ne hq2p hq1p (by omega)⟩
+            exact ⟨hnd_ms hq2p (by omega), not_dvd_prime_pow_of_ne hq2p hq1p⟩
           have hsig_m2 : sigma 1 m2 = S2 := by
             have hcop : m1.Coprime (q2 ^ f2) := ((hq2p.coprime_iff_not_dvd.mpr hnd2).symm).pow_right f2
             dsimp [m2, S2]; rw [isMultiplicative_sigma.map_mul_of_coprime hcop, hsig_m1]
           have hnd3 : ¬ q3 ∣ m2 := by
             dsimp [m2, m1]; rw [not_dvd_mul_iff hq3p, not_dvd_mul_iff hq3p]
-            exact ⟨⟨hnd_ms hq3p (by omega), not_dvd_prime_pow_of_ne hq3p hq1p (by omega)⟩,
-              not_dvd_prime_pow_of_ne hq3p hq2p (by omega)⟩
+            exact ⟨⟨hnd_ms hq3p (by omega), not_dvd_prime_pow_of_ne hq3p hq1p⟩,
+              not_dvd_prime_pow_of_ne hq3p hq2p⟩
           have hsig_m3 : sigma 1 m3 = S3 := by
             have hcop : m2.Coprime (q3 ^ f3) := ((hq3p.coprime_iff_not_dvd.mpr hnd3).symm).pow_right f3
             dsimp [m3, S3]; rw [isMultiplicative_sigma.map_mul_of_coprime hcop, hsig_m2]
           have hnd4 : ¬ q4 ∣ m3 := by
             dsimp [m3, m2, m1]
             rw [not_dvd_mul_iff hq4p, not_dvd_mul_iff hq4p, not_dvd_mul_iff hq4p]
-            exact ⟨⟨⟨hnd_ms hq4p (by omega), not_dvd_prime_pow_of_ne hq4p hq1p (by omega)⟩,
-              not_dvd_prime_pow_of_ne hq4p hq2p (by omega)⟩,
-              not_dvd_prime_pow_of_ne hq4p hq3p (by omega)⟩
+            exact ⟨⟨⟨hnd_ms hq4p (by omega), not_dvd_prime_pow_of_ne hq4p hq1p⟩,
+              not_dvd_prime_pow_of_ne hq4p hq2p⟩,
+              not_dvd_prime_pow_of_ne hq4p hq3p⟩
           have hsig_m4 : sigma 1 m4 = S4 := by
             have hcop : m3.Coprime (q4 ^ f4) := ((hq4p.coprime_iff_not_dvd.mpr hnd4).symm).pow_right f4
             dsimp [m4, S4]; rw [isMultiplicative_sigma.map_mul_of_coprime hcop, hsig_m3]
@@ -2782,10 +2653,10 @@ theorem solve :
             have hnd5 : ¬ q5 ∣ m4 := by
               dsimp [m4, m3, m2, m1]
               rw [not_dvd_mul_iff hq5p, not_dvd_mul_iff hq5p, not_dvd_mul_iff hq5p, not_dvd_mul_iff hq5p]
-              exact ⟨⟨⟨⟨hnd_ms hq5p (by omega), not_dvd_prime_pow_of_ne hq5p hq1p (by omega)⟩,
-                not_dvd_prime_pow_of_ne hq5p hq2p (by omega)⟩,
-                not_dvd_prime_pow_of_ne hq5p hq3p (by omega)⟩,
-                not_dvd_prime_pow_of_ne hq5p hq4p (by omega)⟩
+              exact ⟨⟨⟨⟨hnd_ms hq5p (by omega), not_dvd_prime_pow_of_ne hq5p hq1p⟩,
+                not_dvd_prime_pow_of_ne hq5p hq2p⟩,
+                not_dvd_prime_pow_of_ne hq5p hq3p⟩,
+                not_dvd_prime_pow_of_ne hq5p hq4p⟩
             have hcop : m4.Coprime q5 := (hq5p.coprime_iff_not_dvd.mpr hnd5).symm
             rw [isMultiplicative_sigma.map_mul_of_coprime hcop, hsig_m4,
               show sigma 1 q5 = q5 + 1 by rw [← pow_one q5, powerSum_eq_sigma hq5p]; simp [powerSum]] at h3

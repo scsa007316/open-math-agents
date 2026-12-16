@@ -38,14 +38,6 @@ theorem isAP_of_card_le_two (s : Finset ℕ) (hne : s.Nonempty) (h : s.card ≤ 
     obtain ⟨a, b, -, rfl⟩ := Finset.card_eq_two.mp h3
     exact isAP_pair a b
 
-theorem isAP_Icc (a b : ℕ) (h : a ≤ b) : IsAP (Finset.Icc a b) := by
-  refine ⟨a, 1, b + 1 - a, by omega, by norm_num, ?_⟩
-  ext x
-  simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
-  constructor
-  · intro hx; exact ⟨x - a, by omega, by omega⟩
-  · rintro ⟨i, hi, rfl⟩; omega
-
 theorem family_mono {N : ℕ} {A B : Finset (Finset ℕ)} (h : IsArithInterFamily N A) (hB : B ⊆ A) :
     IsArithInterFamily N B :=
   ⟨hB.trans h.1, fun S hS T hT hne => h.2 S (hB hS) T (hB hT) hne⟩
@@ -68,8 +60,8 @@ theorem star_family_c (N c : ℕ) (hc1 : 1 ≤ c) (hcN : c ≤ N) :
       p = q := by
     by_cases a : c ∈ p <;> by_cases b : c ∈ q
     · simpa [a, b] using eq
-    · have := congrArg Finset.card eq; simp [a, b, (pp hp).2, (pp hq).2] at this
-    · have := congrArg Finset.card eq; simp [a, b, (pp hp).2, (pp hq).2] at this
+    · grind
+    · grind
     · simpa [a, b] using congrArg (fun z : Finset ℕ => z.erase c) eq
   have fresh : ({c} : Finset ℕ) ∉ P.image (insert c) := by
     rintro h
@@ -83,14 +75,14 @@ theorem star_family_c (N c : ℕ) (hc1 : 1 ≤ c) (hcN : c ≤ N) :
   refine ⟨F, size, ?_⟩
   intro s hs
   rcases Finset.mem_insert.mp hs with rfl | mem
-  · exact ⟨Finset.mem_singleton_self _, Finset.singleton_subset_iff.mpr hcU, by simp⟩
+  · grind
   · obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp mem
     refine ⟨Finset.mem_insert_self _ _, Finset.insert_subset hcU (pp hp).1, ?_⟩
     have := Finset.card_insert_le c p
     have sizep := (pp hp).2
     omega
 
-theorem isAP3 (a b c : ℕ) (h1 : a < b) (h2 : b < c) (h3 : b - a = c - b) :
+theorem isAP3 (a b c : ℕ) (h1 : a < b) (h2 : b < c) (h3 : b - a = c - b := by omega) :
     IsAP {a, b, c} := by
   refine ⟨a, b - a, 3, by norm_num, by omega, ?_⟩
   ext x
@@ -106,8 +98,8 @@ theorem isAP3 (a b c : ℕ) (h1 : a < b) (h2 : b < c) (h3 : b - a = c - b) :
     · right; left; omega
     · right; right; omega
 
-theorem isAP4 (a b c e : ℕ) (h1 : a < b) (h2 : b < c) (h3 : c < e) (h4 : b - a = c - b)
-    (h5 : c - b = e - c) : IsAP {a, b, c, e} := by
+theorem isAP4 (a b c e : ℕ) (h1 : a < b := by omega) (h2 : b < c := by omega) (h3 : c < e := by omega) (h4 : b - a = c - b := by omega)
+    (h5 : c - b = e - c := by omega) : IsAP {a, b, c, e} := by
   refine ⟨a, b - a, 4, by norm_num, by omega, ?_⟩
   ext x
   simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_image, Finset.mem_range]
@@ -121,8 +113,8 @@ theorem isAP4 (a b c e : ℕ) (h1 : a < b) (h2 : b < c) (h3 : c < e) (h4 : b - a
     interval_cases i
     · left; omega
     · right; left; omega
-    · right; right; left; omega
-    · right; right; right; omega
+    · grind
+    · grind
 
 theorem isAP5 (a b c e f : ℕ) (h1 : a < b) (h2 : b < c) (h3 : c < e) (h3' : e < f)
     (h4 : b - a = c - b) (h5 : c - b = e - c) (h6 : e - c = f - e) : IsAP {a, b, c, e, f} := by
@@ -140,16 +132,16 @@ theorem isAP5 (a b c e f : ℕ) (h1 : a < b) (h2 : b < c) (h3 : c < e) (h3' : e 
     interval_cases i
     · left; omega
     · right; left; omega
-    · right; right; left; omega
-    · right; right; right; left; omega
-    · right; right; right; right; omega
+    · grind
+    · grind
+    · grind
 
 theorem card3_sorted (s : Finset ℕ) (h : s.card = 3) :
     ∃ a b c : ℕ, a < b ∧ b < c ∧ s = {a, b, c} := by
   obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.mp h
   obtain h | h | h | h | h | h : (x < y ∧ y < z) ∨ (x < z ∧ z < y) ∨ (y < x ∧ x < z) ∨
       (y < z ∧ z < x) ∨ (z < x ∧ x < y) ∨ (z < y ∧ y < x) := by omega
-  · exact ⟨x, y, z, h.1, h.2, rfl⟩
+  · grind
   · exact ⟨x, z, y, h.1, h.2, by ext; simp; tauto⟩
   · exact ⟨y, x, z, h.1, h.2, by ext; simp; tauto⟩
   · exact ⟨y, z, x, h.1, h.2, by ext; simp; tauto⟩
@@ -164,37 +156,27 @@ theorem sub3 (m e : ℕ) (he : 0 < e) (hme : e ≤ m) (Y : Finset ℕ)
       simp only [Finset.mem_insert, Finset.mem_singleton]
       constructor
       · exact hY x
-      · rintro (h | h | h) <;> subst h <;> assumption
-    rw [this]; exact isAP3 _ _ _ (by omega) (by omega) (by omega)
+      · grind
+    rw [this]; exact isAP3 _ _ _ (by omega) (by omega)
   · have : Y = {m - e, m} := by
       ext x
       simp only [Finset.mem_insert, Finset.mem_singleton]
       constructor
-      · intro hx
-        have := hY x hx
-        have : x ≠ m + e := fun h => h2 (h ▸ hx)
-        omega
-      · rintro (h | h) <;> subst h <;> assumption
+      · grind
+      · grind
     rw [this]; exact isAP_pair _ _
   · have : Y = {m, m + e} := by
       ext x
       simp only [Finset.mem_insert, Finset.mem_singleton]
       constructor
-      · intro hx
-        have := hY x hx
-        have : x ≠ m - e := fun h => h1 (h ▸ hx)
-        omega
-      · rintro (h | h) <;> subst h <;> assumption
+      · grind
+      · grind
     rw [this]; exact isAP_pair _ _
   · have : Y = {m} := by
       ext x
       simp only [Finset.mem_singleton]
       constructor
-      · intro hx
-        have := hY x hx
-        have : x ≠ m - e := fun h => h1 (h ▸ hx)
-        have : x ≠ m + e := fun h => h2 (h ▸ hx)
-        omega
+      · grind
       · rintro rfl; exact hm
     rw [this]; exact isAP_single _
 
@@ -207,40 +189,30 @@ theorem sub5 (m d : ℕ) (hd : 0 < d) (hdm : 2 * d ≤ m) (Y : Finset ℕ)
       simp only [Finset.mem_insert, Finset.mem_singleton]
       constructor
       · exact hY x
-      · rintro (h | h | h | h | h) <;> subst h <;> assumption
+      · grind
     rw [this]; exact isAP5 _ _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by omega)
   · have : Y = {m - 2 * d, m - d, m, m + d} := by
       ext x
       simp only [Finset.mem_insert, Finset.mem_singleton]
       constructor
-      · intro hx
-        have := hY x hx
-        have : x ≠ m + 2 * d := fun h => b (h ▸ hx)
-        omega
-      · rintro (h | h | h | h) <;> subst h <;> assumption
-    rw [this]; exact isAP4 _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega)
+      · grind
+      · grind
+    rw [this]; exact isAP4 _ _ _ _
   · have : Y = {m - d, m, m + d, m + 2 * d} := by
       ext x
       simp only [Finset.mem_insert, Finset.mem_singleton]
       constructor
-      · intro hx
-        have := hY x hx
-        have : x ≠ m - 2 * d := fun h => a (h ▸ hx)
-        omega
-      · rintro (h | h | h | h) <;> subst h <;> assumption
-    rw [this]; exact isAP4 _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega)
+      · grind
+      · grind
+    rw [this]; exact isAP4 _ _ _ _
   · have : Y = {m - d, m, m + d} := by
       ext x
       simp only [Finset.mem_insert, Finset.mem_singleton]
       constructor
-      · intro hx
-        have := hY x hx
-        have : x ≠ m - 2 * d := fun h => a (h ▸ hx)
-        have : x ≠ m + 2 * d := fun h => b (h ▸ hx)
-        omega
-      · rintro (h | h | h) <;> subst h <;> assumption
-    rw [this]; exact isAP3 _ _ _ (by omega) (by omega) (by omega)
+      · grind
+      · grind
+    rw [this]; exact isAP3 _ _ _ (by omega) (by omega)
 
 def gset (N m d j : ℕ) : Finset ℕ :=
   (Finset.Icc 1 N).filter (fun x =>
@@ -261,18 +233,14 @@ theorem gset_card (N m k d j : ℕ) (hm1 : 2 * k + 1 ≤ m) (hmN : m + 2 * k ≤
       simp only [Finset.mem_insert, Finset.mem_singleton] at hx
       rw [mem_gset]
       omega
-    have hc : ({m - 2 * d, m - d, m, m + d} : Finset ℕ).card = 4 := by
-      rw [Finset.card_insert_of_notMem (by simp; omega),
-        Finset.card_insert_of_notMem (by simp; omega), Finset.card_pair (by omega)]
+    have hc : ({m - 2 * d, m - d, m, m + d} : Finset ℕ).card = 4 := by grind
     exact hc ▸ Finset.card_le_card hsub
   · have hsub : ({m - d, m, m + d, m + 2 * d} : Finset ℕ) ⊆ gset N m d j := by
       intro x hx
       simp only [Finset.mem_insert, Finset.mem_singleton] at hx
       rw [mem_gset]
       omega
-    have hc : ({m - d, m, m + d, m + 2 * d} : Finset ℕ).card = 4 := by
-      rw [Finset.card_insert_of_notMem (by simp; omega),
-        Finset.card_insert_of_notMem (by simp; omega), Finset.card_pair (by omega)]
+    have hc : ({m - d, m, m + d, m + 2 * d} : Finset ℕ).card = 4 := by grind
     exact hc ▸ Finset.card_le_card hsub
 
 theorem gset_inj (N m k d j d' j' : ℕ) (hm1 : 2 * k + 1 ≤ m) (hmN : m + 2 * k ≤ N)
@@ -377,11 +345,7 @@ theorem big_family (N m k : ℕ) (hm1 : 2 * k + 1 ≤ m) (hmN : m + 2 * k ≤ N)
   let G := S.filter (fun s => ¬ Blocked m k s)
   let H := (Finset.Icc 1 k ×ˢ Finset.range 3).image (fun p => gset N m p.1 p.2)
   have hGS : ∀ s ∈ G, s ∈ S := fun s hs => (Finset.mem_filter.mp hs).1
-  have hHmem : ∀ t ∈ H, ∃ d j, 1 ≤ d ∧ d ≤ k ∧ j < 3 ∧ t = gset N m d j := by
-    intro t ht
-    obtain ⟨⟨d, j⟩, hp, rfl⟩ := Finset.mem_image.mp ht
-    rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_range] at hp
-    exact ⟨d, j, hp.1.1, hp.1.2, hp.2, rfl⟩
+  have hHmem : ∀ t ∈ H, ∃ d j, 1 ≤ d ∧ d ≤ k ∧ j < 3 ∧ t = gset N m d j := by grind
   have hHcard : H.card = 3 * k := by
     rw [Finset.card_image_of_injOn, Finset.card_product, Nat.card_Icc, Finset.card_range]
     · simp; ring
@@ -406,8 +370,8 @@ theorem big_family (N m k : ℕ) (hm1 : 2 * k + 1 ≤ m) (hmN : m + 2 * k ≤ N)
       intro s hs
       have hs' : Blocked m k s := not_not.mp (Finset.mem_filter.mp hs).2
       obtain ⟨d, hd, h | h⟩ := hs'
-      · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨d, hd, h.symm⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨d, hd, h.symm⟩)
+      · grind
+      · grind
     have h2 := Finset.card_le_card hsub
     have h3 := Finset.card_union_le
       ((Finset.Icc 1 k).image (fun d => ({m - 2 * d, m, m + d} : Finset ℕ)))
@@ -422,7 +386,7 @@ theorem big_family (N m k : ℕ) (hm1 : 2 * k + 1 ≤ m) (hmN : m + 2 * k ≤ N)
   · intro s hs
     rw [Finset.mem_powerset]
     rcases Finset.mem_union.mp hs with h | h
-    · exact (hSprop s (hGS s h)).2.1
+    · grind
     · obtain ⟨d, j, -, -, -, rfl⟩ := hHmem s h
       exact gset_sub N m d j
   · intro s hs t ht hne

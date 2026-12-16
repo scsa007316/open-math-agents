@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a321766_R1
+set_option maxRecDepth 12000 in
+section
 
 namespace SunPrimePermutation
 
@@ -60,8 +62,6 @@ private lemma merge {m l h u : ℕ} (h₁ : Covers m l h) (h₂ : Covers m h u) 
   · exact h₁ k hk h
   · exact h₂ k h hu
 
-
-set_option maxRecDepth 12000 in
 private theorem b154_1 : Covers 154 1 97 :=
   verified 154 1 [
     5531,73,85,301,19001,6553,185,239,3541,553,15035,33247,
@@ -73,7 +73,6 @@ private theorem b154_1 : Covers 154 1 97 :=
     29,73,5,7,0,269,185,563,211,7,6035,6553,
     50059,1387,5,23779,0,1301,235,0,53,7,5,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b154_97 : Covers 154 97 167 :=
   verified 154 97 [
     37,73,85,7,899,3391,5,19,7727,7,485,4799,
@@ -86,7 +85,6 @@ private theorem b154_97 : Covers 154 97 167 :=
 private theorem row154 : Covers 154 1 167 :=
   (merge b154_1 b154_97)
 
-set_option maxRecDepth 12000 in
 private theorem b167_1 : Covers 167 1 97 :=
   verified 167 1 [
     77,5,443,19,2069,2585,7,709,293,5,187,271,
@@ -98,7 +96,6 @@ private theorem b167_1 : Covers 167 1 97 :=
     7,155,799,209,0,5,7,263,649,5,389,0,
     679,55,53,89069,2879,5,1309,0,6029,95,0,11] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b167_97 : Covers 167 97 193 :=
   verified 167 97 [
     7,235,259176566945951,2291,11,445,7,31,793311651427,55,17,0,
@@ -110,7 +107,6 @@ private theorem b167_97 : Covers 167 97 193 :=
     7,5,187,0,23099,5,7,11,2287,395,0,0,
     7469,5,0,551,709,55,119,277,0,20915,583,271] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b167_193 : Covers 167 193 289 :=
   verified 167 193 [
     7,6665,601,11,59,5,7,1831,11,95,17,461,
@@ -122,7 +118,6 @@ private theorem b167_193 : Covers 167 193 289 :=
     7,55,17,29,376729,5,77,15823,0,95,857,11,
     679,19135,0,0,11,235,119,1829,0,55,587,24473] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b167_289 : Covers 167 289 385 :=
   verified 167 289 [
     7,5,11,19,62987,5,371,319,1811,5,17,571,
@@ -134,7 +129,6 @@ private theorem b167_289 : Covers 167 289 385 :=
     77,215,17,19,0,4895,7,161127989531,257,5,649,34417,
     679,7285,0,11,1303,5,119,29,11,95,139,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b167_385 : Covers 167 385 481 :=
   verified 167 385 [
     7,55,0,463219,0,5,77,1579,66733,5,17,11,
@@ -146,7 +140,6 @@ private theorem b167_385 : Covers 167 385 481 :=
     7,295,17,18311,11,5,7,899,137,2585,1489,19441,
     679,5,11,19,263,5,119,11,15329,5,0,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b167_481 : Covers 167 481 526 :=
   verified 167 481 [
     77,5,0,5683,0,55,413,43,47,7505,187,29,
@@ -157,7 +150,6 @@ private theorem b167_481 : Covers 167 481 526 :=
 private theorem row167 : Covers 167 1 526 :=
   (merge (merge b167_1 (merge b167_97 b167_193)) (merge b167_289 (merge b167_385 b167_481)))
 
-set_option maxRecDepth 12000 in
 private theorem b526_1 : Covers 526 1 97 :=
   verified 526 1 [
     11369,803,5,7,19,0,2915,391,577,7,5,473,
@@ -169,7 +161,6 @@ private theorem b526_1 : Covers 526 1 97 :=
     0,139357,5,7,209,31,14065,317,67,77,5,0,
     23,73,55,119,11009,1559,5,11,599,7,95,989] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_97 : Covers 526 97 193 :=
   verified 526 97 [
     11,73,5,7,586711,11,335,17,67207229,7,36685,31,
@@ -181,7 +172,6 @@ private theorem b526_97 : Covers 526 97 193 :=
     67,73,5,77,23,0,485,181,11,7,5,43,
     114739,803,5,2737,19,433,55,0,101,7,9715,869] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_193 : Covers 526 193 289 :=
   verified 526 193 [
     0,73,115,7,913,31,5,17,577,77,95,88003,
@@ -193,7 +183,6 @@ private theorem b526_193 : Covers 526 193 289 :=
     0,73,2915,7,0,79,485,253,367,7,2755,0,
     11,73,27805,119,593,11,115,0,0,7,55,31] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_289 : Covers 526 289 385 :=
   verified 526 289 [
     101,73,5,77,19,23,5,17,11,7,5,349,
@@ -205,7 +194,6 @@ private theorem b526_289 : Covers 526 289 385 :=
     83,803,5,7,19,0,357445,10459,0,7,6095,11,
     269,73,5,119,11,31,5,0,223,1771,95,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_385 : Covers 526 385 481 :=
   verified 526 385 [
     95917,73,1595,7,67,43,5,187,23,7,5,317,
@@ -217,7 +205,6 @@ private theorem b526_385 : Covers 526 385 481 :=
     11,73,115,7,29299661,11,485,211,1999,7,55,31,
     20333,1679,145,1309,19,43,265,0,737,7,5,5171] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_481 : Covers 526 481 577 :=
   verified 526 481 [
     23,803,5,581,0,89,55,17,58277,7,95,253,
@@ -229,7 +216,6 @@ private theorem b526_481 : Covers 526 481 577 :=
     0,73,145,7,11,30659,485,0,2099,77,95,262831,
     67,6059,55,119,23,167,5,11,7477,623,5,149] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_577 : Covers 526 577 673 :=
   verified 526 577 [
     11,73,265,161,19,869,145,17,577,7,3685,31,
@@ -241,7 +227,6 @@ private theorem b526_577 : Covers 526 577 673 :=
     3733,73,5,77,1273,375493,485,109,253,7,5,79,
     3221,71467,5,119,0,0,1595,23,0,7,95,11] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_673 : Covers 526 673 769 :=
   verified 526 673 [
     0,73,335,7,11,31,115,17,577,77,265,43,
@@ -253,7 +238,6 @@ private theorem b526_673 : Covers 526 673 769 :=
     23,73,55,7,0,89,14065,11,433,7,5,23,
     11,73,5,119,19,11,335,27359,14730019,7,1265,1333] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_769 : Covers 526 769 865 :=
   verified 526 769 [
     277,73,415,77,619,43019167,5,17,11,161,2755,433,
@@ -265,7 +249,6 @@ private theorem b526_769 : Covers 526 769 865 :=
     6792229,803,5,161,109,1424760079,5335,217121539711,0,7,6365,473,
     83,73,115,119,11,31,5,11497,433,77,145,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_865 : Covers 526 865 961 :=
   verified 526 865 [
     12007,1679,55,7,19,347,5,187,67,7,5,0,
@@ -277,7 +260,6 @@ private theorem b526_865 : Covers 526 865 961 :=
     11,73,335,7,19,11,591215,3313,0,7,1595,31,
     88801,73,5,1309,24743,23,5,2237,11,7,95,6991909] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b526_961 : Covers 526 961 1005 :=
   verified 526 961 [
     67,803,5,7,23,102043,55,17,249841,7,5,869,
@@ -288,7 +270,6 @@ private theorem b526_961 : Covers 526 961 1005 :=
 private theorem row526 : Covers 526 1 1005 :=
   (merge (merge (merge b526_1 b526_97) (merge b526_193 (merge b526_289 b526_385))) (merge (merge b526_481 (merge b526_577 b526_673)) (merge b526_769 (merge b526_865 b526_961))))
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1 : Covers 1005 1 97 :=
   verified 1005 1 [
     5,371,703,23,295,22973,0,7,5,383,0,29,
@@ -300,7 +281,6 @@ private theorem b1005_1 : Covers 1005 1 97 :=
     5,7,703,8363,5,890737,17,7,115,2003,0,31,
     5,469,229,3782489,5,199,47,9499,3515,0,17,29] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_97 : Covers 1005 97 193 :=
   verified 1005 97 [
     5,301,773,409,5,0,23,7,5,53,241,67,
@@ -312,7 +292,6 @@ private theorem b1005_97 : Covers 1005 97 193 :=
     115,7,154956281,64067,5,2077,17,7,5,2237,59,667,
     5,301,33041,0,5,120247,137,7,5,0,391,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_193 : Covers 1005 193 289 :=
   verified 1005 193 [
     5,7,654161,67,5,4919059,8089,7,3515,23,0,31,
@@ -324,7 +303,6 @@ private theorem b1005_193 : Covers 1005 193 289 :=
     5,17759,0,23,5,0,17,7,3515,2493151,47,167,
     5,7,23,173,5,367,108391751387,469,5,6173,17,199] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_289 : Covers 1005 289 385 :=
   verified 1005 289 [
     5,161,703,29,395,31,59,7,5,47,0,24943,
@@ -336,7 +314,6 @@ private theorem b1005_289 : Covers 1005 289 385 :=
     5,7,703,91139,5,53,18377,7,5,0,79,67,
     5,7,372368473,29,5,23,0,7,3515,59,17,31] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_385 : Covers 1005 385 481 :=
   verified 1005 385 [
     5,7,0,2389,115,47,263,301,5,67,0,0,
@@ -348,7 +325,6 @@ private theorem b1005_385 : Covers 1005 385 481 :=
     5,7,47,1943,5,613,17,7,5,23,241,52951,
     295,371,703,27059,5,31,0,301,115,874597,17,11593] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_481 : Covers 1005 481 577 :=
   verified 1005 481 [
     5,22043,0,233,5,45160861,0,415541,3515,929,0,0,
@@ -360,7 +336,6 @@ private theorem b1005_481 : Covers 1005 481 577 :=
     5,161,4421,59,5,47112337,17,301,3515,6451,76409,31,
     115,7,0,0,5,67,0,203,5,2491,17,2047] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_577 : Covers 1005 577 673 :=
   verified 1005 577 [
     5,7,703,4339,5,0,383,7,295,4733,23,0,
@@ -372,7 +347,6 @@ private theorem b1005_577 : Covers 1005 577 673 :=
     5,7,703,0,115,31,17,203,5,67,0,0,
     5,7,246539,2047,5,47,56261,7,3515,0,17,59] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_673 : Covers 1005 673 769 :=
   verified 1005 673 [
     5,7,23,973537727,5,53,0,469,5,0,79,899,
@@ -384,7 +358,6 @@ private theorem b1005_673 : Covers 1005 673 769 :=
     5,469,811,13477,5,0,17,14329,5,4721,239,0,
     5,329,41477,3329,395,0,23,7,5,829,17,1943] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_769 : Covers 1005 769 865 :=
   verified 1005 769 [
     5,301,229,0,5,713,0,7,3515,192239,109,163,
@@ -396,7 +369,6 @@ private theorem b1005_769 : Covers 1005 769 865 :=
     5,7,151,0,5,59,17,7,3515,47,23,29,
     5,301,2699,67,5,28319,103,7,5,23,17,31] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_865 : Covers 1005 865 961 :=
   verified 1005 865 [
     5,7,703,0,5,495917,773,7,5405,239,59,0,
@@ -408,7 +380,6 @@ private theorem b1005_865 : Covers 1005 865 961 :=
     5,15953,16169,167,5,47,17,469,5,1187,241,59881,
     5,161,6079,0,5,31,0,7,3515,40609,17,743] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_961 : Covers 1005 961 1057 :=
   verified 1005 961 [
     115,413,27529,29,235,67,0,7,5,2089413457,0,23,
@@ -420,7 +391,6 @@ private theorem b1005_961 : Covers 1005 961 1057 :=
     5,329,1523,0,5,23,17,7,5,53,151,31,
     5,7,703,29,6785,311,133169,7,5,67,17,207703] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1057 : Covers 1005 1057 1153 :=
   verified 1005 1057 [
     235,7,1171,23,5,9836513,103,301,3515,915631,241,430327,
@@ -432,7 +402,6 @@ private theorem b1005_1057 : Covers 1005 1057 1153 :=
     5,7,103,29,5,31,17,413,80845,1777,137,173,
     5,469,151,86027,5,53,94849,6923,235,0,1343,305639] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1153 : Covers 1005 1153 1249 :=
   verified 1005 1153 [
     5,7,703,383,5,881,23,203,5,58169,0,2077,
@@ -444,7 +413,6 @@ private theorem b1005_1153 : Covers 1005 1153 1249 :=
     115,7,703,0,395,67,17,301,5,0,0,23,
     5,7,40973,878528041,235,18229,151,203,3515,2131,391,4241] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1249 : Covers 1005 1249 1345 :=
   verified 1005 1249 [
     5,371,0,3953,5,31,0,7,5,23,715679,0,
@@ -456,7 +424,6 @@ private theorem b1005_1249 : Covers 1005 1249 1345 :=
     5,7,0,23,5,40993,17,203,5,443,743,0,
     235,7,16169,706463,5,9689,59,469,5,0,17,31] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1345 : Covers 1005 1345 1441 :=
   verified 1005 1345 [
     5,161,383,19267,5,239,1399,7,3515,53,167,1363,
@@ -468,7 +435,6 @@ private theorem b1005_1345 : Covers 1005 1345 1441 :=
     5,7,211,40603933,5,0,391,7,165205,59,26269,67,
     5,7,0,0,5,713,2309,7,5,167,17,29] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1441 : Covers 1005 1441 1537 :=
   verified 1005 1441 [
     5,301,703,0,115,0,0,329,5,67,6907,0,
@@ -480,7 +446,6 @@ private theorem b1005_1441 : Covers 1005 1441 1537 :=
     295,7,703,67,235,787,17,7,5,23,7927,899,
     5,301,449,409,5,8820209,0,7,80845,22031,17,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1537 : Covers 1005 1537 1633 :=
   verified 1005 1537 [
     5,469,103,47,395,59,151,14329,5,0,33017,0,
@@ -492,7 +457,6 @@ private theorem b1005_1537 : Covers 1005 1537 1633 :=
     235,6923,0,12239,5,1643,17,7,5,0,79,2971,
     115,7,703,367,5,67,55973,7,295,0,17,96209] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1633 : Covers 1005 1633 1729 :=
   verified 1005 1633 [
     5,7,12781,29,5,6635449,411623,7,3515,0,23,31,
@@ -504,7 +468,6 @@ private theorem b1005_1633 : Covers 1005 1633 1729 :=
     5,7,239,0,115,457,17,7,3515,67,0,59,
     5,371,227,59363,5,0,0,329,5,659,17,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1729 : Covers 1005 1729 1825 :=
   verified 1005 1729 [
     5,7,16169,409,5,31,821,20167,5,0,0,229,
@@ -516,7 +479,6 @@ private theorem b1005_1729 : Covers 1005 1729 1825 :=
     5,469,41477,29,5,991,17,14329,5,1109,103,0,
     5,7,8849,47,5,503053,23,301,3515,53,17,2077] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1825 : Covers 1005 1825 1921 :=
   verified 1005 1825 [
     5,7,1667,173,5,23,1097,11977,5,0,23417,1193,
@@ -528,7 +490,6 @@ private theorem b1005_1825 : Covers 1005 1825 1921 :=
     5,7,0,0,5,0,17,301,5,0,23,47,
     5,7,703,67,5,31,18097,203,5,23,1003,383] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_1921 : Covers 1005 1921 2017 :=
   verified 1005 1921 [
     5,7,0,1349425621,5,53,127,7,80845,16763,3713,0,
@@ -540,7 +501,6 @@ private theorem b1005_1921 : Covers 1005 1921 2017 :=
     5,7,23,332115503,5,0,17,639247,3515,251,2129,31,
     5,9499,0,829,395,149,3041,7,5,269,17,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_2017 : Covers 1005 2017 2113 :=
   verified 1005 2017 [
     115,7,703,461,5,67,47,7,5,11465369261,241,667,
@@ -552,7 +512,6 @@ private theorem b1005_2017 : Covers 1005 2017 2113 :=
     5,7,703,47,295,713,17,7,5,2131,157177,555029,
     5,7,64237,5591,115,0,0,7,3515,67,17,29] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_2113 : Covers 1005 2113 2209 :=
   verified 1005 2113 [
     5,301,47,23,5,0,0,7,5,59,0,31,
@@ -564,7 +523,6 @@ private theorem b1005_2113 : Covers 1005 2113 2209 :=
     5,371,0,0,5,10331,17,7,115,10601,211103,29,
     5,20167,703,7963,5,48677,0,161,5,102077,799,1951] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_2209 : Covers 1005 2209 2305 :=
   verified 1005 2209 [
     295,7,2467,7433,5,31,23,7,3515,1103,103,67,
@@ -576,7 +534,6 @@ private theorem b1005_2209 : Covers 1005 2209 2305 :=
     115,301,1399,227,5,67,17,7,3515,53,109,23,
     5,7,1259,59,5,613,47,7,5,91537,391,31] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_2305 : Covers 1005 2305 2401 :=
   verified 1005 2305 [
     5,7,703,1943,5,229,5641,7,5,23,2293,36887,
@@ -588,7 +545,6 @@ private theorem b1005_2305 : Covers 1005 2305 2401 :=
     5,7,703,23,5,5794189,1003,7,5,3797,241,0,
     5,7,1081,29,5,1643,751,469,3515,38713,1343,99919] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_2401 : Covers 1005 2401 2497 :=
   verified 1005 2401 [
     5,161,0,4931,5,102929,0,301,5,2473,569,59,
@@ -600,7 +556,6 @@ private theorem b1005_2401 : Covers 1005 2401 2497 :=
     5,7,786109,29,395,367,391,7,5,0,47,2077,
     5,7,703,0,5,23,103,301,5,46439,17,0] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_2497 : Covers 1005 2497 2593 :=
   verified 1005 2497 [
     5,371,59,0,115,153863,0,203,3515,3149,26269,4339,
@@ -612,7 +567,6 @@ private theorem b1005_2497 : Covers 1005 2497 2593 :=
     5,7,24643673,67,5,31,799,301,3515,23,0,0,
     5,7,28597,125527,5,59,0,203,115,0,17,71317] (by decide +kernel)
 
-set_option maxRecDepth 12000 in
 private theorem b1005_2593 : Covers 1005 2593 2636 :=
   verified 1005 2593 [
     5,469,703,347,5,47,0,14329,5,53,0,31,

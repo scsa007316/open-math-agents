@@ -20,7 +20,6 @@ namespace OMA.S_oeis_a190038
 
 open PowerSeries Finset
 
-
 /-- The entry d may follow the entries p, q, r. -/
 def okc (p q r d : ℕ) : Prop := d = p ∨ d = q ∨ d = r ∨ d = p + q ∨ d = p + r ∨ d = q + r
 
@@ -131,8 +130,7 @@ lemma pref_succ (m : ℕ) (q r d : Fin 7) :
       simp only [mem_filter, mem_univ, true_and] at hy ⊢
       obtain ⟨hp, h1, h2, hd, hc⟩ := hy
       refine ⟨(pg_snoc y d).mpr ⟨hp, ?_, ?_⟩, ?_, ?_, ?_⟩
-      · rw [show (Fin.last (m + 2) : Fin (m + 3)) = ⟨m + 2, by omega⟩ from rfl, h2]
-        exact hd
+      · grind
       · rw [h1, h2]
         exact hc
       · rw [snoc_lt y d (m + 1) (by omega) (by omega)]
@@ -155,12 +153,8 @@ lemma pref_succ (m : ℕ) (q r d : Fin 7) :
     ext y
     simp only [mem_filter, mem_univ, true_and]
     constructor
-    · rintro ⟨⟨hp, h1, h2, _, _⟩, h0⟩
-      exact ⟨hp, h0, h1, h2⟩
-    · rintro ⟨hp, h0, h1, h2⟩
-      refine ⟨⟨hp, h1, h2, hc.1, ?_⟩, h0⟩
-      rw [h0]
-      exact hc.2
+    · grind
+    · grind
   · rw [card_eq_zero, filter_eq_empty_iff]
     rintro y - ⟨⟨_, _, _, hd, hok⟩, h0⟩
     rw [h0] at hok
@@ -204,10 +198,8 @@ lemma a_eq (m : ℕ) : a (m + 1) = ∑ p : Fin 7, ∑ q : Fin 7, pref m p q ⟨6
     unfold good pg
     rw [Fin.ext_iff]
     constructor
-    · rintro ⟨h1, h2, h3⟩
-      exact ⟨⟨h1, h3⟩, h2⟩
-    · rintro ⟨⟨h1, h3⟩, h2⟩
-      exact ⟨h1, h2, h3⟩
+    · grind
+    · grind
   rw [filter_congr (fun x _ => hg x)]
   rw [card_eq_sum_card_fiberwise (f := fun x : Fin (m + 3) → Fin 7 => x ⟨m, by omega⟩) (t := univ) (by simp)]
   refine sum_congr rfl (fun p _ => ?_)
@@ -270,22 +262,12 @@ lemma a_dual (m : ℕ) :
 
 /-! `Gv` is a computable function; the small values are computed directly. -/
 
-
 /-- The weights of the starts: the arrangements of length 3. -/
 def w (p q r : Fin 7) : ℤ :=
   if p ≤ q ∧ q ≤ r ∧ ((r : ℕ) = p ∨ (r : ℕ) = q ∨ (r : ℕ) = p + q) then 1 else 0
 
 lemma a_S (m : ℕ) : (a (m + 1) : ℤ) = ∑ p : Fin 7, ∑ q : Fin 7, ∑ r : Fin 7, w p q r * (Gv m p q r : ℤ) :=
   a_dual m
-
-lemma w_congr (f g : Fin 7 → Fin 7 → Fin 7 → ℕ) (h : ∀ p q r : Fin 7, p ≤ q → q ≤ r → f p q r = g p q r) :
-    ∑ p : Fin 7, ∑ q : Fin 7, ∑ r : Fin 7, w p q r * (f p q r : ℤ) =
-      ∑ p : Fin 7, ∑ q : Fin 7, ∑ r : Fin 7, w p q r * (g p q r : ℤ) := by
-  refine sum_congr rfl (fun p _ => sum_congr rfl (fun q _ => sum_congr rfl (fun r _ => ?_)))
-  unfold w
-  split_ifs with hc
-  · rw [h p q r hc.1 hc.2.1]
-  · simp
 
 lemma a1 : (a 1 : ℤ) = 10 := by
   rw [a_S]
@@ -378,7 +360,7 @@ lemma rec_a (n : ℕ) (hn : 6 ≤ n) : (a (n + 3) : ℤ) - 3 * (a (n + 2) : ℤ)
     simp only [mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
     refine sum_eq_zero (fun p _ => sum_eq_zero (fun q _ => sum_eq_zero (fun r _ => ?_)))
     by_cases hc : p ≤ q ∧ q ≤ r
-    · linear_combination (w p q r) * hR p q r hc.1 hc.2
+    · grind
     · have hw : w p q r = 0 := by
         unfold w
         rw [if_neg (fun h => hc ⟨h.1, h.2.1⟩)]
@@ -410,30 +392,14 @@ theorem gf :
     coeff_C_mul]
   rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | m
   · simp
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1, v2]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1, v2, v3]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v1, v2, v3, v4]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v2, v3, v4, v5]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v3, v4, v5, v6]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v4, v5, v6, v7]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true,
-      if_false, v5, v6, v7, v8]
-    all_goals norm_num
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
   · simp only [show ¬ (m + 9 = 0) by omega,
       show 1 ≤ m + 9 by omega,
       show m + 9 - 1 = m + 8 by omega,

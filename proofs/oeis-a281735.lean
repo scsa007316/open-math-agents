@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a281735
 
-
 /-!
 # The eventual Rule 390 axis digits
 
@@ -43,7 +42,7 @@ theorem mirrorY (t : ℕ) (x y : ℤ) : cell 390 t x (-y) = cell 390 t x y := by
     simp only [cell,show -y+1 = -(y-1) by omega, show -y-1 = -(y+1) by omega,ih]
     ac_rfl
 
-private theorem adjacent_abs (u v : ℤ) (hl : u-1≤v) (hr : v≤u+1) : |u| ≤ |v|+1 := by
+private theorem adjacent_abs (u v : ℤ) (hl : u-1≤v := by omega) (hr : v≤u+1 := by omega) : |u| ≤ |v|+1 := by
   have hv := abs_le.mp (le_refl |v|)
   exact abs_le.mpr (by omega)
 
@@ -56,10 +55,10 @@ theorem outside (t : ℕ) (x y : ℤ) (h : (t:ℤ) < |x| + |y|) :
     rintro ⟨rfl,rfl⟩
     simp at h
   | succ t ih =>
-    have xp := adjacent_abs x (x+1) (by omega) (by omega)
-    have xm := adjacent_abs x (x-1) (by omega) (by omega)
-    have yp := adjacent_abs y (y+1) (by omega) (by omega)
-    have ym := adjacent_abs y (y-1) (by omega) (by omega)
+    have xp := adjacent_abs x (x+1)
+    have xm := adjacent_abs x (x-1)
+    have yp := adjacent_abs y (y+1)
+    have ym := adjacent_abs y (y-1)
     simp only [cell,ih x y (by omega),ih (x+1) y (by omega),ih (x-1) y (by omega),
       ih x (y+1) (by omega),ih x (y-1) (by omega)]
     decide
@@ -89,9 +88,9 @@ theorem axis_blank_interval (t : ℕ) (r : ℤ)
   intro x hx
   have xb := abs_lt.mp hx
   apply axis_blank t x
-  · exact haxis _ (by omega)
-  · exact haxis _ (abs_lt.mpr (by omega))
-  · exact haxis _ (abs_lt.mpr (by omega))
+  · grind
+  · grind
+  · grind
   · exact href x
 
 /-- Two edge strips, together with the blank interval from the preceding
@@ -105,21 +104,18 @@ theorem axis_patterns_step (t : ℕ)
       cell 390 (t+2) x 0 = decide (|x|=(t:ℤ)+2)) :
     (∀ x : ℤ, |x| ≤ (t:ℤ)+1 → cell 390 (t+1) x 0 = decide ((t:ℤ)-1 ≤ |x|)) ∧
     (∀ x : ℤ, |x| ≤ (t:ℤ)+2 → cell 390 (t+2) x 0 = decide (|x|=(t:ℤ)+2)) := by
-  have hblank : ∀ x : ℤ, |x| < (t:ℤ) → cell 390 t x 0 = false := by
-    intro x hx
-    simp [base x hx.le, ne_of_lt hx]
+  have hblank : ∀ x : ℤ, |x| < (t:ℤ) → cell 390 t x 0 = false := by grind
   have hfirst := axis_blank_interval t t hblank (sym t)
   have hsecond := axis_blank_interval (t+1) ((t:ℤ)-1) hfirst (sym (t+1))
   constructor
   · intro x hx
     by_cases he : (t:ℤ)-1 ≤ |x|
-    · simpa [he] using edgeOdd x he hx
-    · simpa [he] using hfirst x (by omega)
+    · grind
+    · grind
   · intro x hx
     by_cases he : (t:ℤ)-2 ≤ |x|
     · exact edgeEven x he hx
-    · have hne : |x| ≠ (t:ℤ)+2 := by omega
-      simpa [hne] using hsecond x (by omega)
+    · grind
 
 end Rule390
 
@@ -272,12 +268,6 @@ theorem base24 (x : ℤ) (hx : |x| < 24) : cell 390 24 x 0 = false := by
   have hi : x.natAbs < 24 := by have := Int.natCast_natAbs x; omega
   simpa only [Int.natCast_natAbs] using h ⟨x.natAbs,hi⟩
 
-theorem axis24 (x : ℤ) (hx : |x| ≤ 24) : cell 390 24 x 0 = decide (|x|=24) := by
-  rw [←cell_abs 24 x 0,abs_zero,cell_preview 24 (by decide)]
-  have h : ∀ i : Fin 25, preview 24 i 0 = decide ((i:ℤ)=24) := by decide +kernel
-  have hi : x.natAbs < 25 := by have := Int.natCast_natAbs x; omega
-  simpa only [Int.natCast_natAbs] using h ⟨x.natAbs,hi⟩
-
 theorem early_values (t : Fin 26) : a t =
     (![1,11,100,1110,10001,111001,1000001,11100011,100000100,1110001110,10000000001,111000000001,1000000000001,11100000000001,100000000000001,1110000000000001,10000000000000001,111000000000000001,1000000000000000001,11100000000000000001,100000000000000000001,1110000000000000000001,10000000000000000000001,111000000000000000000011,1000000000000000000000000,11100000000000000000000000] : Fin 26 → ℤ) t := by
   unfold a
@@ -304,7 +294,7 @@ theorem axis_words_of
       cell 390 t x 0 = decide (|x|=(t:ℤ) ∨ (t%2=1 ∧ (t:ℤ)-2 ≤ |x|)) := by
     have sym : cell 390 t x 0 = cell 390 t (-|x|) 0 := by
       rcases le_total x 0 with hx | hx
-      · simp [abs_of_nonpos hx]
+      · grind
       · rw [abs_of_nonneg hx, mirrorX]
     have h := edge t ((t:ℤ)-|x|) ht (by omega) (by omega)
     rw [sym, show -|x| = (t:ℤ)-|x|-t by ring, h]
@@ -318,15 +308,9 @@ theorem axis_words_of
       E (2*h+2) := by
     have advance := axis_patterns_step (2*h) symY base
     have ho (x : ℤ) (lo : (2*h:ℕ)-1 ≤ |x|) (hi : |x| ≤ (2*h:ℕ)+1) :
-        cell 390 (2*h+1) x 0 = true := by
-      rw [edgeAbs (2*h+1) (by omega) x (by push_cast; omega) (by push_cast; omega)]
-      apply decide_eq_true
-      right
-      constructor <;> push_cast <;> omega
+        cell 390 (2*h+1) x 0 = true := by grind
     have he (x : ℤ) (lo : (2*h:ℕ)-2 ≤ |x|) (hi : |x| ≤ (2*h:ℕ)+2) :
-        cell 390 (2*h+2) x 0 = decide (|x|=(2*h:ℕ)+2) := by
-      have v := edgeAbs (2*h+2) (by omega) x (by push_cast; omega) (by push_cast; omega)
-      simpa [show (2*h+2)%2 ≠ 1 by omega] using v
+        cell 390 (2*h+2) x 0 = decide (|x|=(2*h:ℕ)+2) := by grind
     specialize advance ho he
     dsimp only [E]
     simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] using advance
@@ -335,26 +319,13 @@ theorem axis_words_of
     | base =>
       intro x hx
       by_cases he : |x|=(24:ℤ)
-      · have hv := edgeAbs 24 (by decide) x (by omega) (by omega)
-        simpa [he] using hv
-      · have hv := seed x (by change |x| ≤ 24 at hx; omega)
-        simpa [he] using hv
+      · grind
+      · grind
     | succ h hh ih =>
       simpa only [Nat.mul_succ] using (stepBoth h hh ih).2
   constructor
-  · intro h hh k hk
-    have hneg : (k:ℤ)-(2*h:ℕ) ≤ 0 := sub_nonpos.mpr (by exact_mod_cast hk)
-    have hhx : |(k:ℤ)-(2*h:ℕ)| ≤ (2*h:ℕ) := by rw [abs_of_nonpos hneg]; omega
-    rw [ev h hh _ hhx, abs_of_nonpos hneg]
-    rw [decide_eq_decide]
-    omega
-  · intro h hh k hk
-    have hneg : (k:ℤ)-(2*h+1:ℕ) ≤ 0 := sub_nonpos.mpr (by exact_mod_cast hk)
-    have hhx : |(k:ℤ)-(2*h+1:ℕ)| ≤ (2*h+1:ℕ) := by rw [abs_of_nonpos hneg]; omega
-    rw [(stepBoth h hh (ev h hh)).1 _ hhx, abs_of_nonpos hneg]
-    rw [decide_eq_decide]
-    push_cast
-    omega
+  · grind
+  · grind
 
 end Rule390
 
@@ -402,8 +373,8 @@ theorem three_digits (n : ℕ) (hn : 2≤n)
     intro k hk
     rw [bits k (by simpa using mem_range.mp hk)]
     by_cases h : k≤2
-    · interval_cases k <;> simp
-    · simp (disch := omega) only [decide_eq_false, Bool.false_eq_true,if_false,if_neg,add_zero]
+    · grind
+    · grind
   rw [eqn]
   simp (disch := omega) only [sum_ite_eq',mem_range,if_pos]
   obtain ⟨q,rfl⟩ : ∃ q, n=q+2 := ⟨n-2,by omega⟩
@@ -430,10 +401,8 @@ theorem all_values (hs : ∀ t : Fin 26, a t=firstTerms t)
     exact hs ⟨n,by omega⟩
   · rw [value,dif_neg hn]
     rcases Nat.even_or_odd n with ⟨h,hh⟩ | ⟨h,hh⟩
-    · rw [if_pos (by omega)]
-      simpa only [show n=2*h by omega] using he h (by omega)
-    · rw [if_neg (by omega),hh]
-      exact ho h (by omega)
+    · grind
+    · grind
 
 def gen : PowerSeries ℚ := PowerSeries.mk (fun n => (value n : ℚ))
 

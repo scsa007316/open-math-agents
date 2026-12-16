@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_314154
+set_option maxHeartbeats 800000 in
+section
 
 /-
 Crux. For every p q r tD tE tF tG tH tI : ℝ with p + q + r = π / 3,
@@ -24,7 +26,7 @@ open EuclideanGeometry
 
 private noncomputable def chordSin (p q : ℝ) : ℝ := Real.sin (2 * p + q)
 
-private lemma side_sine_difference (p q r : ℝ) (hs : p + q + r = Real.pi / 3) :
+private lemma side_sine_difference (p q r : ℝ) (hs : p + q + r = Real.pi / 3 := by linarith) :
     chordSin p q * Real.sin (3 * q) - chordSin q p * Real.sin (3 * p) =
       Real.sin (3 * r) * Real.sin (q - p) := by
   unfold chordSin
@@ -91,9 +93,9 @@ private lemma sixth_chord (p q r tD tE tF tG tH tI : ℝ)
   have h₁ : h * b - e * a = c * Real.sin (q - p) :=
     side_sine_difference p q r hs
   have h₂ : d * c - g * b = a * Real.sin (r - q) :=
-    side_sine_difference q r p (by linarith)
+    side_sine_difference q r p
   have h₃ : j * c - f * a = b * Real.sin (r - p) :=
-    side_sine_difference p r q (by linarith)
+    side_sine_difference p r q
   have h₄ : g * h - d * Real.sin (q - p) = a * f :=
     corner_sine_product p q r hs
   have h₅ : b * Real.sin (r - p) = d * Real.sin (q - p) + e * Real.sin (r - q) :=
@@ -121,7 +123,7 @@ private lemma corner_ratio (p q r : ℝ) (hs : p + q + r = Real.pi / 3)
     j*c*f*Y = h*b*e*Z := by
   intro a b c d g e h f j hFG hHI hGH
   have h₁ : h*b - e*a = c*Real.sin (q-p) := side_sine_difference p q r hs
-  have h₂ : j*c - f*a = b*Real.sin (r-p) := side_sine_difference p r q (by linarith)
+  have h₂ : j*c - f*a = b*Real.sin (r-p) := side_sine_difference p r q
   have h₃ : g*h - d*Real.sin (q-p) = a*f := corner_sine_product p q r hs
   have h₄ : d*j - g*Real.sin (r-p) = a*e := corner_sine_product p r q (by linarith)
   have hFG' : j*c*Y + (j*c-f*a)*Z = j*c*tG := by
@@ -133,7 +135,7 @@ private lemma corner_ratio (p q r : ℝ) (hs : p + q + r = Real.pi / 3)
     d*j*Y*h₁ - j*c*Y*h₃ - g*h*Z*h₂ + h*b*Z*h₄
 
 private lemma chord_sine_pos {p q r : ℝ} (hp : 0 < p) (hq : 0 < q) (hr : 0 < r)
-    (hs : p + q + r = Real.pi / 3) : 0 < chordSin p q := by
+    (hs : p + q + r = Real.pi / 3 := by linarith only [hpqr]) : 0 < chordSin p q := by
   unfold chordSin
   exact Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith)
 
@@ -145,8 +147,8 @@ private lemma chord_sine_rule (O U V X Y : Plane) {s t p q r k a b : ℝ}
     (hX : AffineMap.lineMap O U s = X) (hY : AffineMap.lineMap O V t = Y)
     (hs : s ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Icc (0 : ℝ) 1)
     (hk : k ≠ 0) (hu : dist O U = k*a) (hv : dist O V = k*b)
-    (hO : angle U O V = 3*p) (hpqr : p + q + r = Real.pi / 3)
-    (hpos : 0 < 2*q+r) (h : AngleEq Y X O (2*q+r)) :
+    (hO : angle U O V = 3*p)
+    (h : AngleEq Y X O (2*q+r)) (hpqr : p + q + r = Real.pi / 3 := by linarith only [hpqr]) (hpos : 0 < 2*q+r := by positivity) :
     chordSin r q * (b*t) = chordSin q r * (a*s) := by
   obtain ⟨hYX, hOX, hangle⟩ := h
   have hYO : Y ≠ O := by
@@ -185,11 +187,11 @@ private lemma coord_lineMap (b : AffineBasis (Fin 3) ℝ Plane) (i : Fin 3)
   rfl
 
 private lemma chord_line_equation (b : AffineBasis (Fin 3) ℝ Plane) {i j k : Fin 3}
-    (hji : j ≠ i) (hki : k ≠ i) (hjk : j ≠ k)
+    
     {P Q T : Plane} {s t L R : ℝ}
     (hP : AffineMap.lineMap (b i) (b j) s = P)
     (hQ : AffineMap.lineMap (b i) (b k) t = Q)
-    (h : L*s = R*t) (hT : T ∈ line P Q) :
+    (h : L*s = R*t) (hT : T ∈ line P Q) (hji : j ≠ i := by decide) (hki : k ≠ i := by decide) (hjk : j ≠ k := by decide) :
     L*b.coord j T + R*b.coord k T = L*s := by
   have hPj : b.coord j P = s := by
     rw [← hP, coord_lineMap]
@@ -212,10 +214,10 @@ private lemma sum_coords (b : AffineBasis (Fin 3) ℝ Plane) (P : Plane) :
   simpa only [Fin.sum_univ_three] using b.sum_coord_apply_eq_one P
 
 private lemma cevian_iff (b : AffineBasis (Fin 3) ℝ Plane) {i j k : Fin 3}
-    (hji : j ≠ i) (hki : k ≠ i) (hjk : j ≠ k)
+    
     (hsum : ∀ P, b.coord i P + b.coord j P + b.coord k P = 1)
     {T P : Plane} (hT : b i ≠ T) {L R : ℝ} (hR : R ≠ 0)
-    (h : L*b.coord j T = R*b.coord k T) :
+    (h : L*b.coord j T = R*b.coord k T) (hji : j ≠ i := by decide) (hki : k ≠ i := by decide) (hjk : j ≠ k := by decide) :
     Collinear ℝ ({b i, T, P} : Set Plane) ↔ L*b.coord j P = R*b.coord k P := by
   have hExt {U V : Plane} (hj : b.coord j U = b.coord j V)
       (hk : b.coord k U = b.coord k V) : U = V := by
@@ -294,7 +296,6 @@ private lemma intersection_members {U V W X T : Plane}
   have hT : T ∈ line U V ∩ line W X := by rw [h]; exact Set.mem_singleton _
   exact hT
 
-set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_mo_314154.main := by
   intro A B C D E F G H I A₁ B₁ C₁ hABC hD hG hI hF hE hH hangles
     hA₁ hB₁ hC₁ _ hAA₁ hBB₁ hCC₁
@@ -316,10 +317,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_314154.main := by
     have h : ¬Collinear ℝ ({B,A,C} : Set Plane) := by rwa [Set.insert_comm B A]
     exact div_pos (angle_pos_of_not_collinear h) (by norm_num)
   have hq : 0 < q := by
-    have heq : ({C,B,A} : Set Plane) = {A,B,C} := by
-      ext T
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      tauto
+    have heq : ({C,B,A} : Set Plane) = {A,B,C} := by grind
     exact div_pos (angle_pos_of_not_collinear (heq ▸ hABC)) (by norm_num)
   have hr : 0 < r := by
     have h : ¬Collinear ℝ ({A,C,B} : Set Plane) := by rwa [Set.pair_comm C B]
@@ -334,12 +332,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_314154.main := by
   let f := chordSin r p
   let j := chordSin p r
   have ha : 0 < a := Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith only [hpqr,hq,hr])
-  have hd : 0 < d := chord_sine_pos hq hr hp (by linarith only [hpqr])
-  have hg : 0 < g := chord_sine_pos hr hq hp (by linarith only [hpqr])
-  have he : 0 < e := chord_sine_pos hq hp hr (by linarith only [hpqr])
+  have hd : 0 < d := chord_sine_pos hq hr hp
+  have hg : 0 < g := chord_sine_pos hr hq hp
+  have he : 0 < e := chord_sine_pos hq hp hr
   have hh : 0 < h := chord_sine_pos hp hq hr hpqr
-  have hf : 0 < f := chord_sine_pos hr hp hq (by linarith only [hpqr])
-  have hj : 0 < j := chord_sine_pos hp hr hq (by linarith only [hpqr])
+  have hf : 0 < f := chord_sine_pos hr hp hq
+  have hj : 0 < j := chord_sine_pos hp hr hq
   let κ := dist B C / a
   have hκ : 0 < κ := div_pos (dist_pos.mpr hBC) ha
   have haDist : dist B C = κ*a := (div_mul_cancel₀ _ ha.ne').symm
@@ -368,39 +366,30 @@ theorem OMA.solution : type_of% @OMA.S_mo_314154.main := by
   obtain ⟨tG, htG, hLG⟩ := hG
   obtain ⟨tH, htH, hLH⟩ := hH
   obtain ⟨tI, htI, hLI⟩ := hI
-  have hLE' : AffineMap.lineMap A C (1-tE) = E := by
-    rw [AffineMap.lineMap_apply_one_sub, hLE]
-  have hLF' : AffineMap.lineMap B C (1-tF) = F := by
-    rw [AffineMap.lineMap_apply_one_sub, hLF]
-  have hLG' : AffineMap.lineMap B A (1-tG) = G := by
-    rw [AffineMap.lineMap_apply_one_sub, hLG]
-  have hLH' : AffineMap.lineMap A C (1-tH) = H := by
-    rw [AffineMap.lineMap_apply_one_sub, hLH]
-  have hDAng' : AngleEq E D A (2*q+r) := by
-    convert hDAng using 1 <;> dsimp [q,r] <;> ring
-  have hEAng' : AngleEq F E C (2*q+p) := by
-    convert hEAng using 1 <;> dsimp [q,p] <;> ring
-  have hFAng' : AngleEq G F B (2*r+p) := by
-    convert hFAng using 1 <;> dsimp [r,p] <;> ring
-  have hGAng' : AngleEq H G A (2*r+q) := by
-    convert hGAng using 1 <;> dsimp [r,q] <;> ring
-  have hHAng' : AngleEq I H C (2*p+q) := by
-    convert hHAng using 1 <;> dsimp [p,q] <;> ring
+  have hLE' : AffineMap.lineMap A C (1-tE) = E := by simp_all
+  have hLF' : AffineMap.lineMap B C (1-tF) = F := by simp_all
+  have hLG' : AffineMap.lineMap B A (1-tG) = G := by simp_all
+  have hLH' : AffineMap.lineMap A C (1-tH) = H := by simp_all
+  have hDAng' : AngleEq E D A (2*q+r) := by grind
+  have hEAng' : AngleEq F E C (2*q+p) := by grind
+  have hFAng' : AngleEq G F B (2*r+p) := by grind
+  have hGAng' : AngleEq H G A (2*r+q) := by grind
+  have hHAng' : AngleEq I H C (2*p+q) := by grind
   have hDE : g*(b*(1-tE)) = d*(c*tD) :=
     chord_sine_rule A B C D E hLD hLE' htD (unit_reverse htE) hκ.ne' hcDist hbDist'
-      hp3 hpqr (by positivity) hDAng'
+      hp3 hDAng' hpqr
   have hEF : h*(a*tF) = e*(b*tE) :=
     chord_sine_rule C A B E F hLE hLF htE htF hκ.ne' hbDist haDist'
-      hr3 (by linarith only [hpqr]) (by positivity) hEAng'
+      hr3 hEAng'
   have hFG : j*(c*(1-tG)) = f*(a*(1-tF)) :=
     chord_sine_rule B C A F G hLF' hLG' (unit_reverse htF) (unit_reverse htG) hκ.ne'
-      haDist hcDist' hq3 (by linarith only [hpqr]) (by positivity) hFAng'
+      haDist hcDist' hq3 hFAng'
   have hGH : d*(b*(1-tH)) = g*(c*tG) :=
     chord_sine_rule A B C G H hLG hLH' htG (unit_reverse htH) hκ.ne'
-      hcDist hbDist' hp3 (by linarith only [hpqr]) (by positivity) hGAng'
+      hcDist hbDist' hp3 hGAng'
   have hHI : e*(a*tI) = h*(b*tH) :=
     chord_sine_rule C A B H I hLH hLI htH htI hκ.ne' hbDist haDist'
-      hr3 (by linarith only [hpqr]) (by positivity) hHAng'
+      hr3 hHAng'
   have hID : f*(c*(1-tD)) = j*(a*(1-tI)) :=
     sixth_chord p q r tD tE tF tG tH tI hpqr (mul_ne_zero hd.ne' he.ne')
       hDE hEF hFG hGH hHI
@@ -417,16 +406,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_314154.main := by
   have lineDE (P : Plane) (hP : P ∈ line D E) :
       d*c*Y P + g*b*Z P = d*c*tD :=
     chord_line_equation base (i := 0) (j := 1) (k := 2)
-      (by decide) (by decide) (by decide) hLD hLE' (by linear_combination -hDE) hP
+      hLD hLE' (by linear_combination -hDE) hP
   have lineFG (P : Plane) (hP : P ∈ line F G) :
       j*c*X P + f*a*Z P = j*c*(1-tG) := by
     have hP' : P ∈ line G F := by simpa only [line, Set.pair_comm G F] using hP
     exact chord_line_equation base (i := 1) (j := 0) (k := 2)
-      (by decide) (by decide) (by decide) hLG' hLF' (by linear_combination hFG) hP'
+      hLG' hLF' (by linear_combination hFG) hP'
   have lineHI (P : Plane) (hP : P ∈ line H I) :
       h*b*X P + e*a*Y P = h*b*tH :=
     chord_line_equation base (i := 2) (j := 0) (k := 1)
-      (by decide) (by decide) (by decide) hLH hLI (by linear_combination -hHI) hP
+      hLH hLI (by linear_combination -hHI) hP
   have hA₁' := intersection_members hA₁
   have hB₁' := intersection_members hB₁
   have hC₁' := intersection_members hC₁
@@ -476,22 +465,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_314154.main := by
     Collinear ℝ ({base 2, C₁, P} : Set Plane)) ↔
     P = barycentricPoint (base 0) (base 1) (base 2) x y z
   rw [cevian_iff base (i := 0) (j := 1) (k := 2) (P := P)
-        (by decide) (by decide) (by decide) hsum hAA₁ hy.ne' hAz,
+        hsum hAA₁ hy.ne' hAz,
       cevian_iff base (i := 1) (j := 2) (k := 0) (P := P)
-        (by decide) (by decide) (by decide) hsumB hBB₁ hz.ne' hBx,
+        hsumB hBB₁ hz.ne' hBx,
       cevian_iff base (i := 2) (j := 0) (k := 1) (P := P)
-        (by decide) (by decide) (by decide) hsumC hCC₁ hx.ne' hCy]
+        hsumC hCC₁ hx.ne' hCy]
   constructor
   · rintro ⟨h₁, h₂, h₃⟩
-    have hXP : X P = x / (x + y + z) := by
-      apply (eq_div_iff hsumw).mpr
-      linear_combination x * hsum P + h₃ - h₂
+    have hXP : X P = x / (x + y + z) := by grind
     have hYP : Y P = y / (x + y + z) := by
       apply (eq_div_iff hsumw).mpr
       linear_combination y * hsum P + h₁ - h₃
-    have hZP : Z P = z / (x + y + z) := by
-      apply (eq_div_iff hsumw).mpr
-      linear_combination z * hsum P + h₂ - h₁
+    have hZP : Z P = z / (x + y + z) := by grind
     apply base.ext_elem
     intro i
     have hi : i = 0 ∨ i = 1 ∨ i = 2 := by omega
@@ -502,7 +487,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_314154.main := by
   · rintro rfl
     rw [hPX, hPY, hPZ]
     refine ⟨?_, ?_, ?_⟩
-    · rw [← mul_div_assoc z y, ← mul_div_assoc y z, mul_comm z y]
-    · rw [← mul_div_assoc x z, ← mul_div_assoc z x, mul_comm x z]
-    · rw [← mul_div_assoc y x, ← mul_div_assoc x y, mul_comm y x]
+    · grind
+    · grind
+    · grind
 

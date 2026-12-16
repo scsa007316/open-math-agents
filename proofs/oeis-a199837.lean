@@ -199,17 +199,9 @@ lemma sum_shift_Icc (n : ℕ) :
     ∑ u ∈ Finset.Icc (-(n : ℤ)) n, (X : ℤ⟦X⟧) ^ (u + n).toNat = Pn (2 * n + 1) := by
   rw [Pn]
   apply Finset.sum_nbij' (fun u : ℤ => (u + n).toNat) (fun j : ℕ => (j : ℤ) - n)
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    simp only [Finset.mem_range]
-    omega
-  · intro j hj
-    simp only [Finset.mem_range] at hj
-    simp only [Finset.mem_Icc]
-    omega
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    omega
+  · grind
+  · grind
+  · grind
   · intro j _
     simp
   · intro u _
@@ -232,18 +224,9 @@ lemma wch_ns (n : ℕ) : ∀ (L : ℕ) (v : ℤ), v ∈ Finset.Icc (-(n : ℤ)) 
     set S := Pn (2 * n + 1)
     set Y : ℤ⟦X⟧ := X ^ (2 * n)
     set m : ℤ⟦X⟧ := ((2 * n + 1 : ℕ) : ℤ⟦X⟧)
-    have hmem : -v ∈ Finset.Icc (-(n : ℤ)) n := by
-      simp only [Finset.mem_Icc] at hv ⊢
-      omega
+    have hmem : -v ∈ Finset.Icc (-(n : ℤ)) n := by grind
     have hfilter : (Finset.Icc (-(n : ℤ)) n).filter (fun u => v + u ≠ 0) =
-        (Finset.Icc (-(n : ℤ)) n).erase (-v) := by
-      ext u
-      simp only [Finset.mem_filter, Finset.mem_erase]
-      constructor
-      · rintro ⟨h1, h2⟩
-        exact ⟨fun h => h2 (by omega), h1⟩
-      · rintro ⟨h1, h2⟩
-        exact ⟨h2, fun h => h1 (by omega)⟩
+        (Finset.Icc (-(n : ℤ)) n).erase (-v) := by grind
     rw [wch, hfilter, Finset.sum_erase_eq_sub hmem]
     rw [Finset.sum_congr rfl (fun u hu => by rw [wch_ns n L u hu]), wch_ns n L (-v) hmem]
     have hS : ∑ u ∈ Finset.Icc (-(n : ℤ)) n, (X : ℤ⟦X⟧) ^ (u + n).toNat = S := sum_shift_Icc n
@@ -292,7 +275,7 @@ theorem count_ns (K n : ℕ) :
   rw [← Finset.sum_mul, sum_shift_Icc, h2]
   ring
 
-lemma coeff_ns_mono (a b K n : ℕ) (h : a + 2 * b = K) :
+lemma coeff_ns_mono (a b K n : ℕ) (h : a + 2 * b = K := by norm_num) :
     coeff (K * n) (Pn (2 * n + 1) ^ a * (X ^ (2 * n)) ^ b) = coeff (a * n) (Pn (2 * n + 1) ^ a) := by
   rw [← pow_mul, mul_comm (Pn (2 * n + 1) ^ a), coeff_X_pow_mul', if_pos (by rw [← h]; nlinarith)]
   rw [show K * n - 2 * n * b = a * n by
@@ -311,15 +294,13 @@ lemma coeff_natCast_pow_mul (k N j : ℕ) (F : ℤ⟦X⟧) :
   rw [← map_natCast (C (R := ℤ)) N, ← map_pow, coeff_C_mul]
 
 /-- The zero-sum a-tuples in -n..n, by inclusion-exclusion. -/
-lemma Nz_closed (a n : ℕ) (ha : 1 ≤ a) (hn : 1 ≤ n) :
+lemma Nz_closed (a n : ℕ) (hn : 1 ≤ n) (ha : 1 ≤ a := by norm_num) :
     ((coeff (a * n) (Pn (2 * n + 1) ^ a) : ℤ) : ℚ) = ∑ t ∈ Finset.range ((a + 1) / 2),
       (-1) ^ t * (a.choose t : ℚ) * (((a - 2 * t) * n + (a - 1 - t)).choose (a - 1) : ℚ) := by
   obtain ⟨d, rfl⟩ : ∃ d, a = d + 1 := ⟨a - 1, by omega⟩
   rw [coeff_Pn_pow d (2 * n + 1) _]
   have hsplit : Finset.range (d + 1 + 1) =
-      Finset.range ((d + 1 + 1) / 2) ∪ Finset.Ico ((d + 1 + 1) / 2) (d + 1 + 1) := by
-    rw [Finset.range_eq_Ico, Finset.range_eq_Ico,
-      Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (by omega)]
+      Finset.range ((d + 1 + 1) / 2) ∪ Finset.Ico ((d + 1 + 1) / 2) (d + 1 + 1) := by grind
   have hdisj : Disjoint (Finset.range ((d + 1 + 1) / 2)) (Finset.Ico ((d + 1 + 1) / 2) (d + 1 + 1)) := by
     rw [Finset.range_eq_Ico]
     exact Finset.Ico_disjoint_Ico_consecutive 0 _ _
@@ -336,8 +317,7 @@ lemma Nz_closed (a n : ℕ) (ha : 1 ≤ a) (hn : 1 ≤ n) :
   have e2 : 2 * t * n ≤ (d + 1) * n := Nat.mul_le_mul_right n (by omega)
   have e3 : t * (2 * n + 1) = 2 * t * n + t := by ring
   by_cases h : t * (2 * n + 1) ≤ (d + 1) * n
-  · rw [if_pos h, show d + ((d + 1) * n - t * (2 * n + 1)) = (d + 1 - 2 * t) * n + (d + 1 - 1 - t) by
-      omega, show d + 1 - 1 = d by omega]
+  · grind
   · have hz : ((d + 1 - 2 * t) * n + (d - t)).choose d = 0 :=
       Nat.choose_eq_zero_of_lt (by omega)
     rw [if_neg h, hz]
@@ -376,7 +356,7 @@ lemma pattern {M : Type*} [CommRing M] (S Y m : M) : alf S Y m 7 * S
 
 lemma N_2 (n : ℕ) (hn : 1 ≤ n) :
     ((coeff (2 * n) (Pn (2 * n + 1) ^ 2) : ℤ) : ℚ) = 2 * (n : ℚ) + 1 := by
-  rw [Nz_closed 2 n (by norm_num) hn]
+  rw [Nz_closed 2 n hn]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
@@ -385,7 +365,7 @@ lemma N_2 (n : ℕ) (hn : 1 ≤ n) :
 lemma N_4 (n : ℕ) (hn : 1 ≤ n) :
     ((coeff (4 * n) (Pn (2 * n + 1) ^ 4) : ℤ) : ℚ) = 16 / 3 * (n : ℚ) ^ 3 + 8 * (n : ℚ) ^ 2
       + 14 / 3 * (n : ℚ) + 1 := by
-  rw [Nz_closed 4 n (by norm_num) hn]
+  rw [Nz_closed 4 n hn]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
@@ -394,7 +374,7 @@ lemma N_4 (n : ℕ) (hn : 1 ≤ n) :
 lemma N_6 (n : ℕ) (hn : 1 ≤ n) :
     ((coeff (6 * n) (Pn (2 * n + 1) ^ 6) : ℤ) : ℚ) = 88 / 5 * (n : ℚ) ^ 5 + 44 * (n : ℚ) ^ 4
       + 46 * (n : ℚ) ^ 3 + 25 * (n : ℚ) ^ 2 + 37 / 5 * (n : ℚ) + 1 := by
-  rw [Nz_closed 6 n (by norm_num) hn]
+  rw [Nz_closed 6 n hn]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
@@ -404,23 +384,23 @@ lemma N_8 (n : ℕ) (hn : 1 ≤ n) :
     ((coeff (8 * n) (Pn (2 * n + 1) ^ 8) : ℤ) : ℚ) = 19328 / 315 * (n : ℚ) ^ 7
       + 9664 / 45 * (n : ℚ) ^ 6 + 14816 / 45 * (n : ℚ) ^ 5 + 2576 / 9 * (n : ℚ) ^ 4
       + 6896 / 45 * (n : ℚ) ^ 3 + 2296 / 45 * (n : ℚ) ^ 2 + 1066 / 105 * (n : ℚ) + 1 := by
-  rw [Nz_closed 8 n (by norm_num) hn]
+  rw [Nz_closed 8 n hn]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
 
 /-- Hardin's polynomial, for n ≥ 1. -/
-theorem poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 19328 / 315 * (n : ℚ) ^ 7
+theorem poly (n : ℕ) (hn : 1 ≤ n := by omega) : (a n : ℚ) = 19328 / 315 * (n : ℚ) ^ 7
     - 1424 / 45 * (n : ℚ) ^ 6 + 704 / 45 * (n : ℚ) ^ 5 - 112 / 9 * (n : ℚ) ^ 4
     - 124 / 45 * (n : ℚ) ^ 3 + 229 / 45 * (n : ℚ) ^ 2 - 131 / 105 * (n : ℚ) := by
   have h := a_coeff n
   rw [pattern] at h
   simp only [map_add, coeff_intCast_mul, coeff_natCast_pow_mul] at h
-  rw [coeff_ns_mono 0 4 (7 + 1) n (by norm_num),
-    coeff_ns_mono 2 3 (7 + 1) n (by norm_num),
-    coeff_ns_mono 4 2 (7 + 1) n (by norm_num),
-    coeff_ns_mono 6 1 (7 + 1) n (by norm_num), coeff_ns_mono 8 0 (7 + 1) n (by norm_num)] at h
+  rw [coeff_ns_mono 0 4 (7 + 1) n,
+    coeff_ns_mono 2 3 (7 + 1) n,
+    coeff_ns_mono 4 2 (7 + 1) n,
+    coeff_ns_mono 6 1 (7 + 1) n, coeff_ns_mono 8 0 (7 + 1) n] at h
   simp only [zero_mul, pow_zero, coeff_one, if_true] at h
   have hq : (a n : ℚ) = ((a n : ℤ) : ℚ) := by norm_cast
   rw [hq, h]
@@ -428,9 +408,9 @@ theorem poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 19328 / 315 * (n : ℚ) ^ 
   rw [N_2 n hn, N_4 n hn, N_6 n hn, N_8 n hn]
   ring
 
-lemma val (n v : ℕ) (hn : 1 ≤ n) (h : 19328 / 315 * (n : ℚ) ^ 7 - 1424 / 45 * (n : ℚ) ^ 6
+lemma val (n v : ℕ) (hn : 1 ≤ n := by norm_num) (h : 19328 / 315 * (n : ℚ) ^ 7 - 1424 / 45 * (n : ℚ) ^ 6
     + 704 / 45 * (n : ℚ) ^ 5 - 112 / 9 * (n : ℚ) ^ 4 - 124 / 45 * (n : ℚ) ^ 3
-    + 229 / 45 * (n : ℚ) ^ 2 - 131 / 105 * (n : ℚ) = v) : a n = v := by
+    + 229 / 45 * (n : ℚ) ^ 2 - 131 / 105 * (n : ℚ) = v := by norm_num) : a n = v := by
   have e := poly n hn
   rw [h] at e
   exact_mod_cast e
@@ -438,10 +418,10 @@ lemma val (n v : ℕ) (hn : 1 ≤ n) (h : 19328 / 315 * (n : ℚ) ^ 7 - 1424 / 4
 /-- The values a(1..8). -/
 theorem small : a 1 = 34 ∧ a 2 = 6126 ∧ a 3 = 113884 ∧ a 4 = 888420 ∧ a 5 = 4340094 ∧
     a 6 = 15805218 ∧ a 7 = 47040968 ∧ a 8 = 120843752 :=
-  ⟨val 1 34 (by norm_num) (by norm_num), val 2 6126 (by norm_num) (by norm_num),
-    val 3 113884 (by norm_num) (by norm_num), val 4 888420 (by norm_num) (by norm_num),
-    val 5 4340094 (by norm_num) (by norm_num), val 6 15805218 (by norm_num) (by norm_num),
-    val 7 47040968 (by norm_num) (by norm_num), val 8 120843752 (by norm_num) (by norm_num)⟩
+  ⟨val 1 34, val 2 6126,
+    val 3 113884, val 4 888420,
+    val 5 4340094, val 6 15805218,
+    val 7 47040968, val 8 120843752⟩
 
 /-- Barker's recurrence, for n > 8. -/
 theorem recurrence (n : ℕ) (hn : 8 < n) :
@@ -452,9 +432,9 @@ theorem recurrence (n : ℕ) (hn : 8 < n) :
     - 6 = q + 3 by omega, show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q + 1 by omega]
   apply Int.cast_injective (α := ℚ)
   push_cast
-  rw [poly (q + 9) (by omega), poly (q + 8) (by omega), poly (q + 7) (by omega),
-    poly (q + 6) (by omega), poly (q + 5) (by omega), poly (q + 4) (by omega),
-    poly (q + 3) (by omega), poly (q + 2) (by omega), poly (q + 1) (by omega)]
+  rw [poly (q + 9), poly (q + 8), poly (q + 7),
+    poly (q + 6), poly (q + 5), poly (q + 4),
+    poly (q + 3), poly (q + 2), poly (q + 1)]
   push_cast
   ring
 

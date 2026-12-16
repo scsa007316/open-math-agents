@@ -1,7 +1,8 @@
 import OMAReductions.R_arxiv_1903_09619_R1
+set_option maxHeartbeats 1000000 in
+section
 
 -- Problem: step arxiv-1903.09619.R1.H1, the prime number theorem in counting and nth-prime form
--- Credit: @semyonfox
 -- The prime number theorem machinery below is copied unchanged from the merged, checker-accepted
 -- proofs/oeis-a060254.lean, whose own credits follow. Only the final section is new.
 
@@ -30,8 +31,6 @@ abbrev Prime := {p : Nat // IsPrime p}
 theorem isPrime_iff_natPrime (p : Nat) : IsPrime p ↔ Nat.Prime p := by
   simp only [IsPrime, Nat.prime_def]
 
-theorem Prime.natPrime (p : Prime) : Nat.Prime p.1 := (isPrime_iff_natPrime p.1).mp p.2
-
 theorem Prime.two_le (p : Prime) : 2 ≤ p.1 := p.2.1
 
 theorem Prime.pos (p : Prime) : 0 < p.1 := Nat.lt_of_lt_of_le Nat.zero_lt_two p.two_le
@@ -40,90 +39,8 @@ theorem Prime.one_lt (p : Prime) : 1 < p.1 := Nat.lt_of_lt_of_le Nat.one_lt_two 
 
 def primeSubsetModulus (d : Finset Prime) : Nat := ∏ p ∈ d, p.1
 
-theorem primeValues_ne_zero (d : Finset Prime) : ∀ p ∈ d, p.1 ≠ 0 := by
-  intro p _hp
-  exact Nat.ne_of_gt p.pos
-
-theorem primeValues_pairwise_coprime (d : Finset Prime) : Set.Pairwise (d : Set Prime)
-      (fun p q : Prime => p.1.Coprime q.1) := by
-  intro p _hp q _hq hpq
-  exact (Nat.coprime_primes p.natPrime q.natPrime).mpr fun hpqval => hpq (Subtype.ext hpqval)
-
-theorem modEq_primeSubsetModulus_iff (u b : Nat) (d : Finset Prime) :
-    u ≡ b [MOD primeSubsetModulus d] ↔ ∀ p ∈ d, u ≡ b [MOD p.1] := by
-  classical
-  induction d using Finset.induction_on with
-  | empty =>
-      simp [primeSubsetModulus, Nat.modEq_one]
-  | @insert p d hpd ih =>
-      have hcop : p.1.Coprime (∏ q ∈ d, q.1) := by
-        rw [Nat.coprime_prod_right_iff]
-        intro q hqd
-        exact (Nat.coprime_primes p.natPrime q.natPrime).mpr fun hpqval => hpd (by
-              have hpq : p = q := Subtype.ext hpqval
-              simpa [hpq] using hqd)
-      rw [primeSubsetModulus, Finset.prod_insert hpd,
-        ← Nat.modEq_and_modEq_iff_modEq_mul hcop]
-      change
-        (u ≡ b [MOD p.1] ∧ u ≡ b [MOD primeSubsetModulus d]) ↔ ∀ q ∈ insert p d, u ≡ b [MOD q.1]
-      rw [ih]
-      simp [hpd]
-
-theorem primeSubsetModulus_ne_zero (d : Finset Prime) : primeSubsetModulus d ≠ 0 := by
-  classical
-  rw [primeSubsetModulus]
-  exact Finset.prod_ne_zero_iff.mpr fun p _hp => Nat.ne_of_gt p.pos
-
-theorem primeSubsetModulus_pos (d : Finset Prime) : 0 < primeSubsetModulus d :=
-  Nat.pos_of_ne_zero (primeSubsetModulus_ne_zero d)
-
-theorem totient_primeSubsetModulus (d : Finset Prime) : Nat.totient (primeSubsetModulus d) =
-      ∏ p ∈ d, (p.1 - 1) := by
-  classical
-  induction d using Finset.induction_on with
-  | empty =>
-      simp [primeSubsetModulus]
-  | @insert p d hpd ih =>
-      have hcop : p.1.Coprime (∏ q ∈ d, q.1) := by
-        rw [Nat.coprime_prod_right_iff]
-        intro q hqd
-        exact (Nat.coprime_primes p.natPrime q.natPrime).mpr fun hpqval => hpd (by
-              have hpq : p = q := Subtype.ext hpqval
-              simpa [hpq] using hqd)
-      rw [primeSubsetModulus, Finset.prod_insert hpd,
-        Nat.totient_mul hcop, Nat.totient_prime p.natPrime,
-        Finset.prod_insert hpd]
-      simpa [primeSubsetModulus] using congrArg (fun n => (p.1 - 1) * n) ih
-
-noncomputable def controllerExclusionProduct (H : Finset Prime) : Real :=
-  ∏ p ∈ H, (1 - 1 / ((p.1 : Real) - 1))
-
-theorem prod_one_sub_le_exp_neg_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (x : ι → Real)
-    (hx0 : ∀ i ∈ s, 0 ≤ x i)
-    (hx1 : ∀ i ∈ s, x i ≤ 1) :
-    (∏ i ∈ s, (1 - x i)) ≤ Real.exp (-(∑ i ∈ s, x i)) := by
-  calc
-    (∏ i ∈ s, (1 - x i)) ≤ ∏ i ∈ s, Real.exp (-x i) := by
-      apply Finset.prod_le_prod
-      · intro i hi
-        exact sub_nonneg.mpr (hx1 i hi)
-      · intro i _hi
-        exact Real.one_sub_le_exp_neg (x i)
-    _ = Real.exp (∑ i ∈ s, -x i) := by
-      exact (Real.exp_sum s (fun i => -x i)).symm
-    _ = Real.exp (-(∑ i ∈ s, x i)) := by
-      rw [Finset.sum_neg_distrib]
-
 noncomputable def nthPrimeScale (n : Nat) : Real := ((n + 2 : Nat) : Real) *
     Real.log ((n + 2 : Nat) : Real)
-
-theorem nthPrimeScale_pos (n : Nat) : 0 < nthPrimeScale n := by
-  unfold nthPrimeScale
-  have hn : (1 : Real) < ((n + 2 : Nat) : Real) := by
-    exact_mod_cast (by omega : 1 < n + 2)
-  exact mul_pos (by positivity) (Real.log_pos hn)
-
-theorem nthPrimeScale_ne_zero (n : Nat) : nthPrimeScale n ≠ 0 := (nthPrimeScale_pos n).ne'
 
 noncomputable def primeCountingScale (x : Nat) : Real := ((x + 2 : Nat) : Real) /
     Real.log ((x + 2 : Nat) : Real)
@@ -163,209 +80,12 @@ def HasPrimeCountingAsymptotic (P : Nat → Prop) (density : Real) : Prop := Ten
         primeCountingScale x)
     atTop (nhds density)
 
-/-- Positive counting density implies that the counted set is infinite. -/
-theorem infinite_of_counting {P : ℕ → Prop} {density : ℝ} (hd : 0 < density)
-    (hc : HasPrimeCountingAsymptotic P density) : (Set.ofPred P).Infinite := by
-  classical
-  have h : Tendsto (fun n : ℕ => (predicateCount P n : ℝ)) atTop atTop := by
-    change Tendsto (fun n : ℕ => (predicateCount P n : ℝ) / primeCountingScale n)
-      atTop (nhds density) at hc
-    refine (Tendsto.pos_mul_atTop hd hc primeCountingScale_tendsto_atTop).congr' ?_
-    exact Eventually.of_forall fun n => div_mul_cancel₀ _ (primeCountingScale_ne_zero n)
-  by_contra hInf
-  let S := (Set.not_infinite.mp hInf).toFinset
-  have hUpper (n : ℕ) : predicateCount P n ≤ S.card := by
-    rw [predicateCount, Nat.count_eq_card_filter_range]
-    refine Finset.card_le_card fun a ha => ?_
-    simpa [S] using (Finset.mem_filter.mp ha).2
-  obtain ⟨n, hn⟩ := (h.eventually_gt_atTop (S.card : ℝ)).exists
-  exact (not_lt_of_ge (by exact_mod_cast hUpper n)) hn
-
-theorem count_or_of_pointwise_disjoint (P Q : Nat → Prop) (hdisjoint : ∀ n, ¬ (P n ∧ Q n))
-    (x : Nat) :
-    predicateCount (fun n => P n ∨ Q n) x = predicateCount P x + predicateCount Q x := by
-  classical
-  unfold predicateCount
-  induction x with
-  | zero =>
-      simp
-  | succ x ih =>
-      rw [Nat.count_succ, Nat.count_succ,
-        Nat.count_succ, ih]
-      by_cases hp : P x <;>
-        by_cases hq : Q x <;>
-        simp [hp, hq, Nat.add_assoc,
-          Nat.add_comm, Nat.add_left_comm]
-      exact (hdisjoint x ⟨hp, hq⟩).elim
-
-theorem count_exists_mem_finset {ι : Type*} [DecidableEq ι] (R : Finset ι) (A : ι → Nat → Prop)
-    (hdisjoint : ∀ a ∈ R, ∀ b ∈ R, a ≠ b → ∀ n, ¬ (A a n ∧ A b n))
-    (x : Nat) :
-    predicateCount (fun n => ∃ a ∈ R, A a n) x = ∑ a ∈ R, predicateCount (A a) x := by
-  classical
-  induction R using Finset.induction_on with
-  | empty =>
-      simp [predicateCount]
-  | @insert a R ha ih =>
-      have hhead : ∀ n, ¬ (A a n ∧ ∃ b ∈ R, A b n) := by
-        intro n hn
-        rcases hn with ⟨han, b, hbR, hbn⟩
-        exact hdisjoint a (Finset.mem_insert_self a R)
-            b (Finset.mem_insert_of_mem hbR)
-            (by
-              intro hab
-              subst b
-              exact ha hbR)
-            n ⟨han, hbn⟩
-      have htail : ∀ b ∈ R, ∀ c ∈ R, b ≠ c → ∀ n, ¬ (A b n ∧ A c n) := by
-        intro b hb c hc hbc n
-        exact hdisjoint b (Finset.mem_insert_of_mem hb)
-            c (Finset.mem_insert_of_mem hc)
-            hbc n
-      have hor : predicateCount
-              (fun n => A a n ∨ ∃ b ∈ R, A b n) x =
-            predicateCount (A a) x +
-              predicateCount (fun n => ∃ b ∈ R, A b n) x :=
-        count_or_of_pointwise_disjoint
-          (A a) (fun n => ∃ b ∈ R, A b n)
-          hhead x
-      calc
-        predicateCount
-            (fun n => ∃ b ∈ insert a R, A b n) x =
-          predicateCount
-            (fun n => A a n ∨ ∃ b ∈ R, A b n) x := by
-              apply congrArg (fun P => predicateCount P x)
-              funext n
-              apply propext
-              simp only [Finset.mem_insert]
-              constructor
-              · rintro ⟨b, hb, hbn⟩
-                rcases hb with rfl | hbR
-                · exact Or.inl hbn
-                · exact Or.inr ⟨b, hbR, hbn⟩
-              · rintro (han | ⟨b, hbR, hbn⟩)
-                · exact ⟨a, Or.inl rfl, han⟩
-                · exact ⟨b, Or.inr hbR, hbn⟩
-        _ = predicateCount (A a) x +
-            predicateCount (fun n => ∃ b ∈ R, A b n) x := hor
-        _ = predicateCount (A a) x +
-            ∑ b ∈ R, predicateCount (A b) x := by
-              rw [ih htail]
-        _ = ∑ b ∈ insert a R, predicateCount (A b) x := by
-              simp [ha]
-
-theorem hasPrimeCountingAsymptotic_exists_mem_finset {ι : Type*} [DecidableEq ι]
-    (R : Finset ι) (A : ι → Nat → Prop)
-    (density : ι → Real)
-    (hdisjoint : ∀ a ∈ R, ∀ b ∈ R, a ≠ b → ∀ n, ¬ (A a n ∧ A b n))
-    (hAsymptotic : ∀ a ∈ R,
-        HasPrimeCountingAsymptotic
-          (A a) (density a)) :
-    HasPrimeCountingAsymptotic
-      (fun n => ∃ a ∈ R, A a n)
-      (∑ a ∈ R, density a) := by
-  classical
-  unfold HasPrimeCountingAsymptotic
-  have hsum : Tendsto
-        (fun x => ∑ a ∈ R,
-            ((predicateCount (A a) x : Nat) : Real) /
-              primeCountingScale x)
-        atTop
-        (nhds (∑ a ∈ R, density a)) := by
-    exact tendsto_finset_sum R
-        (fun a ha => by
-          simpa [HasPrimeCountingAsymptotic] using hAsymptotic a ha)
-  have heq : (fun x => ((predicateCount
-          (fun n => ∃ a ∈ R, A a n) x : Nat) : Real) /
-            primeCountingScale x) =
-      (fun x => ∑ a ∈ R,
-          ((predicateCount (A a) x : Nat) : Real) /
-            primeCountingScale x) := by
-    funext x
-    rw [count_exists_mem_finset R A hdisjoint x]
-    push_cast
-    rw [Finset.sum_div]
-  rw [heq]
-  exact hsum
-
-theorem HasPrimeCountingAsymptotic.congr_of_eventually_iff {P Q : Nat → Prop} {density : Real}
-    (N : Nat)
-    (hPQ : ∀ n, N ≤ n → (P n ↔ Q n))
-    (hQ : HasPrimeCountingAsymptotic Q density) :
-    HasPrimeCountingAsymptotic P density := by
-  unfold HasPrimeCountingAsymptotic at hQ ⊢
-  let cP : Real := predicateCount P N
-  let cQ : Real := predicateCount Q N
-  have hdiffEventually : (fun x => ((predicateCount P x : Nat) : Real) /
-            primeCountingScale x -
-          ((predicateCount Q x : Nat) : Real) /
-            primeCountingScale x) =ᶠ[atTop]
-      (fun x => (cP - cQ) /
-          primeCountingScale x) := by
-    filter_upwards [eventually_ge_atTop N] with x hx
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hx
-    have htail : (fun k => P (N + k)) = (fun k => Q (N + k)) := by
-      funext k
-      apply propext
-      exact hPQ (N + k) (Nat.le_add_right N k)
-    have htailCount : predicateCount (fun k => P (N + k)) t =
-          predicateCount (fun k => Q (N + k)) t :=
-      congrArg (fun S => predicateCount S t) htail
-    unfold cP cQ
-    rw [predicateCount_add,
-      predicateCount_add, htailCount]
-    push_cast
-    field_simp [primeCountingScale_ne_zero]
-    ring
-  have hdiffLimit : Tendsto
-        (fun x => ((predicateCount P x : Nat) : Real) /
-              primeCountingScale x -
-            ((predicateCount Q x : Nat) : Real) /
-              primeCountingScale x)
-        atTop (nhds 0) := by
-    apply Tendsto.congr' hdiffEventually.symm
-    exact primeCountingScale_tendsto_atTop
-        |>.const_div_atTop (cP - cQ)
-  simpa only [sub_add_cancel, zero_add] using hdiffLimit.add hQ
-
 def PrimeInModEq (q a n : Nat) : Prop := IsPrime n ∧ n ≡ a [MOD q]
 
 def FixedProgressionPrimeNumberTheorem (q : Nat) : Prop := ∀ a : Nat, a.Coprime q →
     HasPrimeCountingAsymptotic
       (PrimeInModEq q a)
       (1 / (Nat.totient q : Real))
-
-theorem primeInModEq_disjoint {q a b : Nat} (ha : a < q) (hb : b < q) (hab : a ≠ b) : ∀ n, ¬
-      (PrimeInModEq q a n ∧ PrimeInModEq q b n) := by
-  intro n hn
-  have hna : n % q = a := by
-    simpa [PrimeInModEq, Nat.ModEq,
-      Nat.mod_eq_of_lt ha] using hn.1.2
-  have hnb : n % q = b := by
-    simpa [PrimeInModEq, Nat.ModEq,
-      Nat.mod_eq_of_lt hb] using hn.2.2
-  exact hab (hna.symm.trans hnb)
-
-theorem fixedProgressionPNT_finiteUnion {q : Nat} (R : Finset Nat) (hRlt : ∀ a ∈ R, a < q)
-    (hRcoprime : ∀ a ∈ R, a.Coprime q)
-    (hPNT : FixedProgressionPrimeNumberTheorem q) :
-    HasPrimeCountingAsymptotic
-      (fun n => ∃ a ∈ R, PrimeInModEq q a n)
-      ((R.card : Real) /
-        (Nat.totient q : Real)) := by
-  have hUnion := hasPrimeCountingAsymptotic_exists_mem_finset
-      R (fun a => PrimeInModEq q a)
-      (fun _ => 1 / (Nat.totient q : Real))
-      (by
-        intro a ha b hb hab n
-        exact primeInModEq_disjoint
-            (hRlt a ha) (hRlt b hb)
-            hab n)
-      (by
-        intro a ha
-        exact hPNT a (hRcoprime a ha))
-  simpa [Finset.sum_const, nsmul_eq_mul,
-    div_eq_mul_inv] using hUnion
 
 def reducedResiduesModulus (q : Nat) : Finset Nat := (Finset.range q).filter fun a => q.Coprime a
 
@@ -385,99 +105,7 @@ theorem mem_primeAvoidingResidues {H : Finset Prime} {a : Nat} : a ∈ primeAvoi
       ∀ p ∈ H, a % p.1 ≠ 1 := by
   simp [primeAvoidingResidues, and_assoc]
 
-theorem prime_coprime_primeSubsetModulus (p : Prime) (H : Finset Prime) (hpH : p ∉ H) :
-    p.1.Coprime (primeSubsetModulus H) := by
-  rw [primeSubsetModulus,
-    Nat.coprime_prod_right_iff]
-  intro q hq
-  exact (Nat.coprime_primes
-      p.natPrime q.natPrime).2
-      (by
-        intro hpq
-        apply hpH
-        have hpqPrime : p = q := Subtype.ext hpq
-        simpa [hpqPrime] using hq)
-
 /- The CRT count for classes avoiding zero and one. -/
-theorem card_primeAvoidingResidues (H : Finset Prime) :
-    (primeAvoidingResidues H).card = ∏ p ∈ H, (p.1 - 2) := by
-  classical
-  have hCoprime (p : Prime) (a : ℕ) : p.1.Coprime a ↔ a % p.1 ≠ 0 := by
-    rw [p.natPrime.coprime_iff_not_dvd, Nat.dvd_iff_mod_eq_zero]
-  let residue : {a : ℕ // a ∈ primeAvoidingResidues H} →
-      ((p : {p : Prime // p ∈ H}) → Fin (p.1.1 - 2)) :=
-    fun a p => by
-      have ha := mem_primeAvoidingResidues.mp a.2
-      have hc := Nat.coprime_prod_left_iff.mp ha.2.1 p.1 p.2
-      have hnz := (hCoprime p.1 a.1).mp hc
-      have hno := ha.2.2 p.1 p.2
-      have hlt := Nat.mod_lt a.1 p.1.pos
-      exact ⟨a.1 % p.1.1 - 2, by omega⟩
-  have hbij : Function.Bijective residue := by
-    constructor
-    · intro a b hab
-      apply Subtype.ext
-      have ha := mem_primeAvoidingResidues.mp a.2
-      have hb := mem_primeAvoidingResidues.mp b.2
-      refine ((modEq_primeSubsetModulus_iff _ _ H).mpr ?_).eq_of_lt_of_lt ha.1 hb.1
-      intro p hp
-      have hnzA := (hCoprime p a.1).mp (Nat.coprime_prod_left_iff.mp ha.2.1 p hp)
-      have hnzB := (hCoprime p b.1).mp (Nat.coprime_prod_left_iff.mp hb.2.1 p hp)
-      have hnoA := ha.2.2 p hp
-      have hnoB := hb.2.2 p hp
-      have heq := congrArg Fin.val (congrFun hab ⟨p, hp⟩)
-      change a.1 % p.1 - 2 = b.1 % p.1 - 2 at heq
-      change a.1 % p.1 = b.1 % p.1
-      omega
-    · intro r
-      let digits (p : Prime) := if hp : p ∈ H then (r ⟨p, hp⟩).1 + 2 else 2
-      let a := Nat.chineseRemainderOfFinset digits (fun p : Prime => p.1) H
-        (primeValues_ne_zero H) (primeValues_pairwise_coprime H)
-      have ha : a.1 < primeSubsetModulus H := Nat.chineseRemainderOfFinset_lt_prod _ _ _ _
-      have hmod (p : Prime) (hp : p ∈ H) : a.1 % p.1 = (r ⟨p, hp⟩).1 + 2 := by
-        have hbound : (r ⟨p, hp⟩).1 < p.1 - 2 := (r ⟨p, hp⟩).isLt
-        have hdigit : (r ⟨p, hp⟩).1 + 2 < p.1 := by omega
-        simpa [digits, hp, Nat.ModEq, Nat.mod_eq_of_lt hdigit] using a.2 p hp
-      have hamem : a.1 ∈ primeAvoidingResidues H := by
-        refine mem_primeAvoidingResidues.mpr ⟨ha, Nat.coprime_prod_left_iff.mpr ?_, ?_⟩
-        · intro p hp
-          rw [hCoprime, hmod p hp]
-          omega
-        · intro p hp
-          rw [hmod p hp]
-          omega
-      refine ⟨⟨a.1, hamem⟩, ?_⟩
-      funext p
-      apply Fin.ext
-      change a.1 % p.1.1 - 2 = (r p).1
-      have hdigit := hmod p.1 p.2
-      change a.1 % p.1.1 = (r p).1 + 2 at hdigit
-      rw [hdigit]
-      omega
-  rw [← Finset.prod_attach H (fun p => p.1 - 2)]
-  simpa [Fintype.card_pi] using Fintype.card_congr (Equiv.ofBijective residue hbij)
-
-theorem one_sub_reciprocal_prime_pred (p : Prime) : 1 - 1 / ((p.1 : Real) - 1) =
-      ((p.1 - 2 : Nat) : Real) /
-        ((p.1 - 1 : Nat) : Real) := by
-  have hpOneReal : (p.1 : Real) - 1 ≠ 0 := by
-    apply sub_ne_zero.mpr
-    exact_mod_cast
-      (Nat.ne_of_gt p.one_lt)
-  rw [Nat.cast_sub p.natPrime.two_le,
-    Nat.cast_sub p.one_lt.le]
-  field_simp [hpOneReal]
-  ring
-
-theorem controllerExclusionProduct_eq_primeRatio (H : Finset Prime) : controllerExclusionProduct H =
-      (∏ p ∈ H,
-          ((p.1 - 2 : Nat) : Real)) /
-        (∏ p ∈ H,
-          ((p.1 - 1 : Nat) : Real)) := by
-  unfold controllerExclusionProduct
-  simp_rw [one_sub_reciprocal_prime_pred]
-  rw [Finset.prod_div_distrib]
-
 def HasImplicitNthAsymptotic (P : Nat → Prop) (hInf : Set.Infinite (setOf P))
     (density : Real) : Prop :=
   Tendsto
@@ -907,7 +535,6 @@ lemma hf' (f : W21) : Integrable (deriv f) := by
 lemma hf'' (f : W21) : Integrable (deriv (deriv f))  := by
   simpa [iteratedDeriv_succ] using f.integrable le_rfl
 end W21
-set_option maxHeartbeats 800000 in
 theorem W21_approximation (f : W21) (g : trunc) :
     Tendsto (fun R => ‖f - (g.scale R * f : W21)‖) atTop (𝓝 0) := by
   let f' := f.deriv
@@ -1103,9 +730,6 @@ theorem IsBigO.natCast {f g : ℝ → E} (h : f =O[atTop] g) :
 end Asymptotics
 end
 section
-namespace Function
-variable {α : Type*} [Zero α]
-end Function
 end
 section
 open MeasureTheory Set Real
@@ -2863,7 +2487,6 @@ lemma tendsto_S_S_zero {f : ℕ → ℝ} (hpos : 0 ≤ f) (hcheby : cheby f) :
       norm_of_nonneg r2, Real.norm_natCast] at r1 ⊢
     apply div_le_div_of_nonneg_right r1 (by positivity)
   simpa [Real.dist_eq, ← S_sub_S h2.2] using l2.trans_lt h1
-set_option maxHeartbeats 1000000 in
 theorem WienerIkeharaTheorem' {f : ℕ → ℝ} (hpos : 0 ≤ f)
     (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
     (hcheby : cheby f) (hG : ContinuousOn G {s | 1 ≤ s.re})

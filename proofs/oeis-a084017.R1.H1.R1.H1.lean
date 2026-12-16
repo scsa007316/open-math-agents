@@ -1,6 +1,11 @@
 -- split of proofs/oeis-a084017.lean (1 068 065 B > 512 KiB lint) via the reductions mechanism
 import OMAReductions.R_oeis_a084017_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 800000 in
+section
+set_option maxRecDepth 8192 in
+section
+open OMA.S_oeis_a084017 (tz)
 
 /-!
 # OEIS A084017 : no term is zero (Murthy and Srikanth, 2003)
@@ -46,21 +51,9 @@ namespace OMA.A084017Port
 
 section A084013src
 
-
-
-
-
 open scoped Pointwise
 
-
 section DeadCount
-
-
-section PalDiag
-
-
-end PalDiag
-
 
 theorem ofDigits_append' {α : Type*} [Semiring α] (b : α) (l1 l2 : List ℕ) :
     Nat.ofDigits b (l1 ++ l2) =
@@ -81,7 +74,6 @@ theorem ofDigits_append' {α : Type*} [Semiring α] (b : α) (l1 l2 : List ℕ) 
 theorem ofDigits_singleton' {α : Type*} [Semiring α] (b : α) (d : ℕ) :
     Nat.ofDigits b [d] = (d : α) := by simp [Nat.ofDigits]
 
-
 theorem ofDigits_zmod_range (m : ℕ) (g : ℕ → ℕ) (j : ℕ) :
     Nat.ofDigits (10 : ZMod m) ((List.range j).map g) =
       ∑ i ∈ Finset.range j, (g i : ZMod m) * (10 : ZMod m) ^ i := by
@@ -92,7 +84,6 @@ theorem ofDigits_zmod_range (m : ℕ) (g : ℕ → ℕ) (j : ℕ) :
       ofDigits_append', ofDigits_singleton', List.length_map,
       List.length_range, Finset.sum_range_succ, ih]
     ring
-
 
 theorem ofDigits_zmod_rev (m : ℕ) (g : ℕ → ℕ) (j : ℕ) :
     Nat.ofDigits (10 : ZMod m) ((List.range j).map g).reverse =
@@ -114,18 +105,11 @@ theorem ofDigits_zmod_rev (m : ℕ) (g : ℕ → ℕ) (j : ℕ) :
     rw [show j - 1 - (j - 1 - i) = i by omega]
   exact hr
 
-
 theorem ofDigits_replicate_zero (s : ℕ) :
     Nat.ofDigits 10 (List.replicate s 0) = 0 := by
   induction s with
   | zero => simp
   | succ s ih => simp [List.replicate_succ, Nat.ofDigits_cons, ih]
-
-
-
-
-
-
 
 end DeadCount
 
@@ -133,12 +117,7 @@ end A084013src
 
 section A084017src
 
-
-
 open Classical Finset
-
-
-
 
 theorem digit_sum_interval (t R : ℕ) (hR : R ≤ 9 * t) :
     ∃ d : ℕ → ℕ, (∀ i, d i ≤ 9) ∧ (∀ i, t ≤ i → d i = 0)
@@ -149,22 +128,11 @@ theorem digit_sum_interval (t R : ℕ) (hR : R ≤ 9 * t) :
     exact ⟨fun _ => 0, fun i => by simp, fun i _ => rfl, by simp⟩
   | succ t ih =>
     set d0 := min 9 R
-    have hrest : R - d0 ≤ 9 * t := by
-      by_cases h9 : 9 ≤ R
-      · have : d0 = 9 := min_eq_left h9
-        omega
-      · have : d0 = R := min_eq_right (by omega)
-        omega
+    have hrest : R - d0 ≤ 9 * t := by grind
     rcases ih (R - d0) hrest with ⟨e, he1, he2, he3⟩
     refine ⟨Function.update e t d0, ?_, ?_, ?_⟩
-    · intro i
-      by_cases hi : i = t
-      · subst hi; simp [Function.update_self, d0]
-      · rw [Function.update_of_ne hi]; exact he1 i
-    · intro i hi
-      have hi0 : i ≠ t := by omega
-      rw [Function.update_of_ne hi0]
-      exact he2 i (by omega)
+    · grind
+    · grind
     · rw [Finset.sum_range_succ, Function.update_self]
       have : (Finset.range t).sum (Function.update e t d0)
           = (Finset.range t).sum e := by
@@ -176,9 +144,7 @@ theorem digit_sum_interval (t R : ℕ) (hR : R ≤ 9 * t) :
       have hle : d0 ≤ R := Nat.min_le_right _ _
       omega
 
-
 open scoped Pointwise
-
 
 theorem ten_pow_mod81 (i : ℕ) :
     (10 : ZMod 81) ^ i = 1 + 9 * ((i % 9 : ℕ) : ZMod 81) := by
@@ -188,7 +154,6 @@ theorem ten_pow_mod81 (i : ℕ) :
   have hlt : i % 9 < 9 := Nat.mod_lt _ (by norm_num)
   set r := i % 9 with hr
   interval_cases r <;> decide
-
 
 theorem nine_mul_cast_mod9 (i : ℕ) :
     (9 : ZMod 81) * ((i % 9 : ℕ) : ZMod 81) = 9 * (i : ZMod 81) := by
@@ -209,7 +174,6 @@ theorem nine_mul_cast_mod9 (i : ℕ) :
         rw [show (81 : ZMod 81) = ((81 : ℕ) : ZMod 81) from rfl, h81]
         ring
 
-
 theorem ofDigits_cast (l : List ℕ) :
     ((Nat.ofDigits 10 l : ℕ) : ZMod 81)
       = Nat.ofDigits (10 : ZMod 81) l := by
@@ -221,7 +185,6 @@ theorem ofDigits_cast (l : List ℕ) :
       ofDigits_singleton', List.length_singleton, pow_one,
       Nat.cast_ofNat]
 
-
 theorem pal_mod81_even : ∀ (A : List ℕ),
     Nat.ofDigits (10 : ZMod 81) (A ++ A.reverse)
       = ((A.sum : ℕ) : ZMod 81)
@@ -230,8 +193,7 @@ theorem pal_mod81_even : ∀ (A : List ℕ),
   | nil => simp [Nat.ofDigits]
   | cons a A' ih =>
     have h1 : (a :: A') ++ (a :: A').reverse
-        = a :: ((A' ++ A'.reverse) ++ [a]) := by
-      simp [List.reverse_cons]
+        = a :: ((A' ++ A'.reverse) ++ [a]) := by grind
     rw [h1]
     rw [show a :: ((A' ++ A'.reverse) ++ [a])
         = [a] ++ ((A' ++ A'.reverse) ++ [a]) from rfl]
@@ -240,8 +202,7 @@ theorem pal_mod81_even : ∀ (A : List ℕ),
       show (A' ++ A'.reverse) ++ [a] = A' ++ A'.reverse ++ [a]
         from rfl,
       ofDigits_append', ofDigits_singleton', ih]
-    have hlen : ((A' ++ A'.reverse).length : ℕ) = 2 * A'.length := by
-      simp; omega
+    have hlen : ((A' ++ A'.reverse).length : ℕ) = 2 * A'.length := by grind
     rw [hlen]
     have hpow : (10 : ZMod 81) ^ (2 * A'.length + 1)
         = 1 + 9 * ((2 * A'.length + 1 : ℕ) : ZMod 81) := by
@@ -252,15 +213,13 @@ theorem pal_mod81_even : ∀ (A : List ℕ),
         = 10 * 10 ^ (2 * A'.length) := pow_succ' _ _
     have hpow2 :
         (10 : ZMod 81) * (10 ^ (2 * A'.length) * (a : ZMod 81))
-          = 10 ^ (2 * A'.length + 1) * (a : ZMod 81) := by
-      rw [← mul_assoc, ← h2]
+          = 10 ^ (2 * A'.length + 1) * (a : ZMod 81) := by grind
     rw [mul_add, hpow2, hpow, List.sum_cons, List.length_cons]
     push_cast
     have h81 : (81 : ZMod 81) = 0 := by decide
     linear_combination
       (((List.map Nat.cast A').sum : ZMod 81)
         * (2 * (A'.length : ZMod 81) - 1)) * h81
-
 
 theorem dvd3_pow_of_sigma_even (A : List ℕ) {v : ℕ} (hv : v ≤ 4)
     (hσ : 3 ^ v ∣ 2 * A.sum) :
@@ -275,8 +234,7 @@ theorem dvd3_pow_of_sigma_even (A : List ℕ) {v : ℕ} (hv : v ≤ 4)
   by_cases hA : A = []
   · subst hA; simp [Nat.ofDigits]
   have hl : 1 ≤ 2 * A.length := by
-    have : A.length ≠ 0 := by
-      intro h; apply hA; exact List.length_eq_zero_iff.mp h
+    have : A.length ≠ 0 := by grind
     omega
   have hU : ((2 + 9 * (2 * A.length - 1) : ℕ) : ZMod 81)
       = 2 + 9 * (2 * (A.length : ZMod 81) - 1) := by
@@ -295,10 +253,8 @@ theorem dvd3_pow_of_sigma_even (A : List ℕ) {v : ℕ} (hv : v ≤ 4)
     Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left hSdvd _)
   exact Nat.modEq_zero_iff_dvd.mp (hmodv.trans hS0)
 
-
 def palW (m L i : ℕ) : ZMod m :=
   (10 : ZMod m) ^ i + (10 : ZMod m) ^ (L - 1 - i)
-
 
 def pairDigit (e : ℕ → ℕ) (i : ℕ) : ℕ :=
   if i % 2 = 0 then e (i / 2) else 9 - e (i / 2)
@@ -316,11 +272,6 @@ theorem pairDigit_odd (e : ℕ → ℕ) (k : ℕ) :
     show (2 * k + 1) / 2 = k by omega]
   simp
 
-
-
-
-
-
 theorem sum_range_pair {α : Type*} [AddCommMonoid α] (f : ℕ → α) (K : ℕ) :
     ∑ i ∈ Finset.range (2 * K), f i
       = ∑ k ∈ Finset.range K, (f (2 * k) + f (2 * k + 1)) := by
@@ -334,15 +285,11 @@ theorem sum_range_pair {α : Type*} [AddCommMonoid α] (f : ℕ → α) (K : ℕ
         Finset.sum_range_succ, Finset.sum_range_succ]
     rw [h1, ih, Finset.sum_range_succ, add_assoc]
 
-
 theorem exists_free_block (t R : ℕ) (hR : R ≤ 9 * t) :
     ∃ F : List ℕ, F.length = t ∧ (∀ x ∈ F, x ≤ 9) ∧ F.sum = R := by
   obtain ⟨d, hd9, _, hdsum⟩ := digit_sum_interval t R hR
   refine ⟨(List.range t).map d, by simp, ?_, ?_⟩
-  · intro x hx
-    rw [List.mem_map] at hx
-    obtain ⟨i, _, rfl⟩ := hx
-    exact hd9 i
+  · grind
   · have hsum : ((List.range t).map d).sum
         = (Finset.range t).sum d := by
       rw [Finset.sum_list_map_count]
@@ -353,7 +300,6 @@ theorem exists_free_block (t R : ℕ) (hR : R ≤ 9 * t) :
     rw [hsum, hdsum]
 
 def twt (m L k : ℕ) : ZMod m := palW m L (2 * k) - palW m L (2 * k + 1)
-
 
 theorem sum_pair_weights_gen {m K L : ℕ} (e : ℕ → ℕ) (he : ∀ k, e k ≤ 9) :
     ∑ i ∈ Finset.range (2 * K),
@@ -370,7 +316,6 @@ theorem sum_pair_weights_gen {m K L : ℕ} (e : ℕ → ℕ) (he : ∀ k, e k �
   push_cast
   ring
 
-
 theorem ofDigits_pair_center {m K g : ℕ} (e : ℕ → ℕ)
     (he : ∀ k, e k ≤ 9) (C : List ℕ) (hC : C.length = g) :
     Nat.ofDigits (10 : ZMod m)
@@ -382,8 +327,7 @@ theorem ofDigits_pair_center {m K g : ℕ} (e : ℕ → ℕ)
           + (e k : ZMod m)
             * (palW m (4 * K + g) (2 * k)
               - palW m (4 * K + g) (2 * k + 1))) := by
-  have hlen : ((List.range (2 * K)).map (pairDigit e)).length = 2 * K := by
-    rw [List.length_map, List.length_range]
+  have hlen : ((List.range (2 * K)).map (pairDigit e)).length = 2 * K := by grind
   rw [ofDigits_append', ofDigits_append', hlen,
     List.length_append, hlen, hC]
   rw [ofDigits_zmod_range, ofDigits_zmod_rev]
@@ -399,15 +343,11 @@ theorem ofDigits_pair_center {m K g : ℕ} (e : ℕ → ℕ)
     calc (10 : ZMod m) ^ (2 * K + g)
           * ((pairDigit e i : ZMod m) * 10 ^ (2 * K - 1 - i))
         = (pairDigit e i : ZMod m)
-            * ((10 : ZMod m) ^ (2 * K + g) * 10 ^ (2 * K - 1 - i)) := by
-          ring
+            * ((10 : ZMod m) ^ (2 * K + g) * 10 ^ (2 * K - 1 - i)) := by grind
       _ = (pairDigit e i : ZMod m)
-            * (10 : ZMod m) ^ (2 * K + g + (2 * K - 1 - i)) := by
-          rw [← pow_add]
+            * (10 : ZMod m) ^ (2 * K + g + (2 * K - 1 - i)) := by grind
       _ = (pairDigit e i : ZMod m)
-            * (10 : ZMod m) ^ (4 * K + g - 1 - i) := by
-          rw [show 2 * K + g + (2 * K - 1 - i)
-              = 4 * K + g - 1 - i by omega]
+            * (10 : ZMod m) ^ (4 * K + g - 1 - i) := by grind
   have hsum : ∑ i ∈ Finset.range (2 * K),
         (pairDigit e i : ZMod m) * (10 : ZMod m) ^ i
       + ∑ i ∈ Finset.range (2 * K), (10 : ZMod m) ^ (2 * K + g)
@@ -427,39 +367,29 @@ theorem ofDigits_pair_center {m K g : ℕ} (e : ℕ → ℕ)
       from mul_comm _ _, add_comm]
   rw [sum_pair_weights_gen e he]
 
-
 namespace A084017
 
 open Finset List Nat BigOperators Pointwise
 
-
 variable {m : ℕ} [NeZero m]
 
-
-
-set_option maxHeartbeats 800000 in
 noncomputable def seg (w : ZMod m) (k : ℕ) : Finset (ZMod m) :=
   Finset.image (fun j : ℕ => (j : ZMod m) * w) (Finset.range (k + 1))
 
-set_option maxHeartbeats 800000 in
 theorem mem_seg {w : ZMod m} {k : ℕ} {x : ZMod m} :
     x ∈ seg w k ↔ ∃ j ≤ k, (j : ZMod m) * w = x := by
   simp [seg]
 
-set_option maxHeartbeats 800000 in
 theorem seg_mono {w : ZMod m} {a b : ℕ} (h : a ≤ b) : seg w a ⊆ seg w b := by
   intro x hx
   simp [seg] at hx ⊢
   obtain ⟨j, hj, rfl⟩ := hx
   exact ⟨j, le_trans hj h, rfl⟩
 
-set_option maxHeartbeats 800000 in
 theorem zero_mem_seg (w : ZMod m) (k : ℕ) : (0 : ZMod m) ∈ seg w k := by
   simp [seg]
   exact ⟨0, by simp⟩
 
-
-set_option maxHeartbeats 800000 in
 theorem seg_add_w (w : ZMod m) (k : ℕ) :
     seg w k + {w} ⊆ seg w (k + 1) := by
   intro x hx
@@ -472,24 +402,19 @@ theorem seg_add_w (w : ZMod m) (k : ℕ) :
   obtain ⟨j, hj, rfl⟩ := hy
   exact ⟨j + 1, by omega, by push_cast; ring⟩
 
-set_option maxHeartbeats 800000 in
 theorem add_sing_sing (S : Finset (ZMod m)) (x y : ZMod m) :
     (S + {x}) + {y} = S + {x + y} := by
   ext e
   simp [Finset.mem_add, add_assoc]
 
-set_option maxHeartbeats 800000 in
 theorem add_sing_zero (S : Finset (ZMod m)) :
     S + ({(0 : ZMod m)}) = S := by
   ext e
   simp [Finset.mem_add]
 
-set_option maxHeartbeats 800000 in
 theorem seg_zero (w : ZMod m) : seg w 0 = ({(0 : ZMod m)}) := by
   simp [seg]
 
-
-set_option maxHeartbeats 800000 in
 theorem card_add_seg_ge (S : Finset (ZMod m)) (w : ZMod m) (k : ℕ) :
     min (S.card + k) ((S + seg w m).card) ≤ (S + seg w k).card := by
   induction k with
@@ -529,8 +454,7 @@ theorem card_add_seg_ge (S : Finset (ZMod m)) (w : ZMod m) (k : ℕ) :
           rw [add_sing_zero]
           exact hS
         | succ j ih =>
-          have hstep : (((j + 1 : ℕ) : ZMod m) * w) = ((j : ℕ) : ZMod m) * w + w := by
-            push_cast; ring
+          have hstep : (((j + 1 : ℕ) : ZMod m) * w) = ((j : ℕ) : ZMod m) * w + w := by grind
           rw [hstep]
           rw [← add_sing_sing]
           exact (Finset.add_subset_add ih (Finset.Subset.refl _)).trans hinv
@@ -549,28 +473,11 @@ theorem card_add_seg_ge (S : Finset (ZMod m)) (w : ZMod m) (k : ℕ) :
         Finset.ssubset_iff_subset_ne.mpr ⟨hTk, fun h => hst h.symm⟩
       have hcard : T.card + 1 ≤ (S + seg w (k + 1)).card := Finset.card_lt_card hss
       rcases Nat.lt_or_ge (S.card + k) ((S + seg w m).card) with hB | hB
-      · 
-        rw [min_eq_left (le_of_lt hB)] at ih
-        calc min (S.card + (k + 1)) (S + seg w m).card
-            ≤ S.card + (k + 1) := min_le_left _ _
-          _ = S.card + k + 1 := rfl
-          _ ≤ T.card + 1 := by omega
-          _ ≤ (S + seg w (k + 1)).card := hcard
-      · 
-        rw [min_eq_right hB] at ih
-        calc min (S.card + (k + 1)) (S + seg w m).card
-            ≤ (S + seg w m).card := min_le_right _ _
-          _ ≤ T.card := ih
-          _ ≤ T.card + 1 := by omega
-          _ ≤ (S + seg w (k + 1)).card := hcard
-
-
+      · grind
+      · grind
 
 open Finset List Nat BigOperators Pointwise
 
-
-
-set_option maxHeartbeats 800000 in
 theorem card_add_sing (T : Finset (ZMod m)) (g : ZMod m) :
     (T + {g}).card = T.card := by
   have h : T + {g} = T.image (· + g) := by
@@ -590,13 +497,10 @@ theorem card_add_sing (T : Finset (ZMod m)) (g : ZMod m) :
   rw [h]
   exact Finset.card_image_of_injective T (add_left_injective g)
 
-
-set_option maxHeartbeats 800000 in
 theorem inv_add {T : Finset (ZMod m)} {x y : ZMod m}
     (hx : T + {x} = T) (hy : T + {y} = T) : T + {x + y} = T := by
   rw [← add_sing_sing, hx, hy]
 
-set_option maxHeartbeats 800000 in
 theorem inv_neg {T : Finset (ZMod m)} {x : ZMod m}
     (hx : T + {x} = T) : T + {-x} = T := by
   have h : (T + {x}) + {-x} = T := by
@@ -605,33 +509,9 @@ theorem inv_neg {T : Finset (ZMod m)} {x : ZMod m}
   rw [hx] at h
   exact h
 
-
-set_option maxHeartbeats 800000 in
 theorem add_sing_comm (T A : Finset (ZMod m)) (y : ZMod m) :
-    (T + A) + {y} = (T + {y}) + A := by
-  ext e
-  constructor <;> intro he
-  · rw [Finset.mem_add] at he
-    obtain ⟨u, hu, v, hv, hsum⟩ := he
-    rw [Finset.mem_singleton] at hv; subst hv
-    rw [Finset.mem_add] at hu
-    obtain ⟨t, ht, a, ha, htu⟩ := hu
-    have hge : (t + v) + a = e := by
-      rw [add_right_comm, htu, hsum]
-    exact Finset.mem_add.mpr
-      ⟨t + v, Finset.mem_add.mpr ⟨t, ht, v, Finset.mem_singleton_self v, rfl⟩, a, ha, hge⟩
-  · rw [Finset.mem_add] at he
-    obtain ⟨u, hu, a, ha, hsum⟩ := he
-    rw [Finset.mem_add] at hu
-    obtain ⟨t, ht, v, hv, htu⟩ := hu
-    rw [Finset.mem_singleton] at hv; subst hv
-    have hge : (t + a) + v = e := by
-      rw [← add_right_comm, htu, hsum]
-    exact Finset.mem_add.mpr
-      ⟨t + a, Finset.mem_add.mpr ⟨t, ht, a, ha, rfl⟩, v, Finset.mem_singleton_self v, hge⟩
+    (T + A) + {y} = (T + {y}) + A := by grind
 
-
-set_option maxHeartbeats 800000 in
 theorem inv_nsmul {T : Finset (ZMod m)} {x : ZMod m}
     (hx : T + {x} = T) : ∀ n : ℕ, T + {n • x} = T := by
   intro n
@@ -642,8 +522,6 @@ theorem inv_nsmul {T : Finset (ZMod m)} {x : ZMod m}
     rw [hs]
     exact inv_add ih hx
 
-
-set_option maxHeartbeats 800000 in
 theorem inv_zsmul {T : Finset (ZMod m)} {x : ZMod m}
     (hx : T + {x} = T) (z : ℤ) : T + {z • x} = T := by
   cases z with
@@ -652,22 +530,14 @@ theorem inv_zsmul {T : Finset (ZMod m)} {x : ZMod m}
     rw [Int.ofNat_eq_coe, h]
     exact inv_nsmul hx n
   | negSucc n =>
-    have h1 : (Int.negSucc n • x) = -(((n + 1 : ℕ) : ℤ) • x) := by
-      have e : (Int.negSucc n : ℤ) = -((n : ℤ) + 1) := rfl
-      rw [e, neg_zsmul]
-      simp
+    have h1 : (Int.negSucc n • x) = -(((n + 1 : ℕ) : ℤ) • x) := by grind
     rw [h1]
     have h2 : (((n + 1 : ℕ) : ℤ) • x) = (n + 1 : ℕ) • x := by simp
     rw [h2]
     exact inv_neg (inv_nsmul hx (n + 1))
 
-
-
 open Finset List Nat BigOperators Pointwise
 
-
-
-set_option maxHeartbeats 800000 in
 theorem exists_comb {a b : ℕ} (hgcd : Nat.gcd (Nat.gcd a b) m = 1) :
     ∃ x y : ℤ, (x : ZMod m) * (a : ZMod m) + (y : ZMod m) * (b : ZMod m) = 1 := by
   have h1 := Nat.gcd_eq_gcd_ab (Nat.gcd a b) m
@@ -678,13 +548,10 @@ theorem exists_comb {a b : ℕ} (hgcd : Nat.gcd (Nat.gcd a b) m = 1) :
   refine ⟨a.gcdA b * (Nat.gcd a b).gcdA m, a.gcdB b * (Nat.gcd a b).gcdA m, ?_⟩
   have eq : (a.gcdA b * (Nat.gcd a b).gcdA m : ℤ) * a
       + (a.gcdB b * (Nat.gcd a b).gcdA m : ℤ) * b
-      = (Nat.gcd a b : ℤ) * (Nat.gcd a b).gcdA m := by
-    rw [h2]; ring
+      = (Nat.gcd a b : ℤ) * (Nat.gcd a b).gcdA m := by grind
   have key : (((Nat.gcd a b : ℤ) * (Nat.gcd a b).gcdA m : ℤ) : ZMod m) = 1 := by
     have hm1 : ((Nat.gcd a b : ℤ) * (Nat.gcd a b).gcdA m : ℤ)
-        = 1 - (m : ℤ) * (Nat.gcd a b).gcdB m := by
-      rw [Nat.cast_one] at h1
-      linarith
+        = 1 - (m : ℤ) * (Nat.gcd a b).gcdB m := by grind
     rw [hm1]
     push_cast
     simp [CharP.cast_eq_zero (ZMod m) m]
@@ -696,8 +563,6 @@ theorem exists_comb {a b : ℕ} (hgcd : Nat.gcd (Nat.gcd a b) m = 1) :
   rw [conv, eq]
   exact key
 
-
-set_option maxHeartbeats 800000 in
 theorem inv_all {T : Finset (ZMod m)} {w₁ w₂ : ZMod m} {a b : ℕ}
     (hw₁ : T + {w₁} = T) (hw₂ : T + {w₂} = T)
     (ha : w₁ = (a : ZMod m)) (hb : w₂ = (b : ZMod m))
@@ -721,8 +586,6 @@ theorem inv_all {T : Finset (ZMod m)} {w₁ w₂ : ZMod m} {a b : ℕ}
   rw [hg]
   exact inv_zsmul h1 _
 
-
-set_option maxHeartbeats 800000 in
 theorem eq_univ_of_inv_all {T : Finset (ZMod m)} (hT : T.Nonempty)
     (h : ∀ g : ZMod m, T + {g} = T) : T = Finset.univ := by
   apply Finset.eq_univ_iff_forall.mpr
@@ -734,13 +597,8 @@ theorem eq_univ_of_inv_all {T : Finset (ZMod m)} (hT : T.Nonempty)
   have : t + (y - t) = y := by simp
   rwa [this] at hmem
 
-
-
 open Finset List Nat BigOperators Pointwise
 
-
-
-set_option maxHeartbeats 800000 in
 theorem seg_stable {w : ZMod m} {k : ℕ} (hk : m - 1 ≤ k) :
     seg w k + {w} ⊆ seg w k := by
   intro x hx
@@ -762,27 +620,20 @@ theorem seg_stable {w : ZMod m} {k : ℕ} (hk : m - 1 ≤ k) :
     push_cast
     ring
 
-
 end A084017
-
-
 
 namespace A084017
 
 open Finset List Nat BigOperators Pointwise
 
-
 variable {m : ℕ} [NeZero m]
 
-
-set_option maxHeartbeats 800000 in
 theorem subset_add_of_zero_mem {S T : Finset (ZMod m)} (h0 : (0 : ZMod m) ∈ T) :
     S ⊆ S + T := by
   intro x hx
   have h := Finset.add_mem_add hx h0
   rwa [add_zero] at h
 
-set_option maxHeartbeats 800000 in
 theorem segk_invariant {S : Finset (ZMod m)} {w : ZMod m} {k : ℕ}
     (h : (S + seg w k).card < S.card + k) :
     (S + seg w k) + {w} = S + seg w k := by
@@ -805,15 +656,7 @@ theorem segk_invariant {S : Finset (ZMod m)} {w : ZMod m} {k : ℕ}
     · 
       have hsub : seg w k ⊆ seg w m := seg_mono (by omega)
       have hsub2 : S + seg w k ⊆ S + seg w m := Finset.add_subset_add_left hsub
-      have hcard : (S + seg w m).card ≤ (S + seg w k).card := by
-        have hmin : min (S.card + k) (S + seg w m).card = (S + seg w m).card := by
-          apply min_eq_right
-          by_contra hc
-          push_neg at hc
-          rw [min_eq_left (le_of_lt hc)] at hg
-          omega
-        rw [hmin] at hg
-        exact hg
+      have hcard : (S + seg w m).card ≤ (S + seg w k).card := by grind
       have heq : S + seg w k = S + seg w m :=
         Finset.eq_of_subset_of_card_le hsub2 hcard
       rw [mem_seg] at hb'
@@ -824,7 +667,6 @@ theorem segk_invariant {S : Finset (ZMod m)} {w : ZMod m} {k : ℕ}
       exact Finset.add_mem_add ha' hbw
   · rw [card_add_sing]
 
-set_option maxHeartbeats 800000 in
 theorem pair_covers9 {S : Finset (ZMod m)} {a b : ℕ} {w₁ w₂ : ZMod m}
     (ha : w₁ = (a : ZMod m)) (hb : w₂ = (b : ZMod m))
     (hgcd : Nat.gcd (Nat.gcd a b) m = 1) (hS0 : (0 : ZMod m) ∈ S) :
@@ -851,15 +693,13 @@ theorem pair_covers9 {S : Finset (ZMod m)} {a b : ℕ} {w₁ w₂ : ZMod m}
       have hw2 : T₂ + {w₂} = T₂ := by
         rw [hT2]
         exact segk_invariant hbig2'
-      have hw1' : T₂ + {w₁} = T₂ := by
-        rw [hT2, add_sing_comm, hw1]
+      have hw1' : T₂ + {w₁} = T₂ := by grind
       have hne : T₂.Nonempty := ⟨0, hT1T2 (hST1 hS0)⟩
       have hu : T₂ = Finset.univ :=
         eq_univ_of_inv_all hne (inv_all hw1' hw2 ha hb hgcd)
       rw [hu, Finset.card_univ, ZMod.card]
       exact min_le_right _ _
 
-set_option maxHeartbeats 800000 in
 theorem zero_mem_sum_seg9 (w : ℕ → ZMod m) (r : ℕ) :
     (0 : ZMod m) ∈ ∑ i ∈ Finset.range r, seg (w i) 9 := by
   induction r with
@@ -869,7 +709,6 @@ theorem zero_mem_sum_seg9 (w : ℕ → ZMod m) (r : ℕ) :
     exact (zero_add (0 : ZMod m)) ▸
       Finset.add_mem_add ih (zero_mem_seg (w r) 9)
 
-set_option maxHeartbeats 800000 in
 theorem pair_covers_iter9 {S : Finset (ZMod m)} {w : ℕ → ZMod m} {a : ℕ → ℕ}
     (ha : ∀ i, w i = (a i : ZMod m))
     (hgcd : ∀ i, Nat.gcd (Nat.gcd (a (2 * i)) (a (2 * i + 1))) m = 1)
@@ -888,25 +727,16 @@ theorem pair_covers_iter9 {S : Finset (ZMod m)} {w : ℕ → ZMod m} {a : ℕ �
         Finset.add_mem_add hS0 (zero_mem_sum_seg9 w (2 * r))
     have hstep := pair_covers9 (ha (2 * r)) (ha (2 * r + 1)) (hgcd r) hT0
     have hmin : min (S.card + 9 * (r + 1)) m
-        ≤ min ((S + ∑ i ∈ Finset.range (2 * r), seg (w i) 9).card + 9) m := by
-      rw [show S.card + 9 * (r + 1) = (S.card + 9 * r) + 9 by ring]
-      exact min_add_le_min' ih
+        ≤ min ((S + ∑ i ∈ Finset.range (2 * r), seg (w i) 9).card + 9) m := by grind
     exact hmin.trans hstep
   where
     min_add_le_min' {x y : ℕ} (h : min x m ≤ y) :
-        min (x + 9) m ≤ min (y + 9) m := by
-      rcases Nat.lt_or_ge x m with hc | hc
-      · rw [min_eq_left (le_of_lt hc)] at h
-        exact le_min (by omega) (min_le_right _ _)
-      · rw [min_eq_right hc] at h
-        rw [min_eq_right (by omega : m ≤ y + 9)]
-        exact min_le_right _ _
+        min (x + 9) m ≤ min (y + 9) m := by grind
 
-set_option maxHeartbeats 800000 in
 theorem covers_univ {S : Finset (ZMod m)} {w : ℕ → ZMod m} {a : ℕ → ℕ}
     (ha : ∀ i, w i = (a i : ZMod m))
     (hgcd : ∀ i, Nat.gcd (Nat.gcd (a (2 * i)) (a (2 * i + 1))) m = 1)
-    (hS0 : (0 : ZMod m) ∈ S) {r : ℕ} (hr : m ≤ S.card + 9 * r) :
+    (hS0 : (0 : ZMod m) ∈ S) {r : ℕ} (hr : m ≤ S.card + 9 * r := by rw [hcard]; omega) :
     S + ∑ i ∈ Finset.range (2 * r), seg (w i) 9 = Finset.univ := by
   have h := pair_covers_iter9 ha hgcd hS0 r
   rw [min_eq_right hr] at h
@@ -917,18 +747,12 @@ theorem covers_univ {S : Finset (ZMod m)} {w : ℕ → ZMod m} {a : ℕ → ℕ}
 
 end A084017
 
-
-
 namespace A084017
-
 
 end A084017
 
-
 namespace A084017
 
-
-set_option maxHeartbeats 800000 in
 theorem palW_pair_factor {m L k : ℕ} (hk : 4 * k + 2 ≤ L) :
     palW m L (2 * k) - palW m L (2 * k + 1)
       = (9 : ZMod m) * (10 : ZMod m) ^ (2 * k)
@@ -939,13 +763,10 @@ theorem palW_pair_factor {m L k : ℕ} (hk : 4 * k + 2 ≤ L) :
   rw [h1, h2, pow_add, pow_add]
   ring
 
-
 end A084017
 
 namespace A084017
 
-
-set_option maxHeartbeats 800000 in
 theorem gadget_val_m {m le K g : ℕ} (de : List ℕ) (hle : de.length = le)
     (e : ℕ → ℕ) (he : ∀ k, e k ≤ 9) (C : List ℕ) (hC : C.length = g) :
     Nat.ofDigits (10 : ZMod m)
@@ -963,11 +784,8 @@ theorem gadget_val_m {m le K g : ℕ} (de : List ℕ) (hle : de.length = le)
   set G := (List.range (2 * K)).map (pairDigit e) with hG
   set X := (G ++ C) ++ G.reverse with hX
   have hGl : G.length = 2 * K := by rw [hG, List.length_map, List.length_range]
-  have hXl : X.length = 4 * K + g := by
-    rw [hX, List.length_append, List.length_append, hGl,
-      List.length_reverse, hGl, hC]; ring
-  have hlen : (de ++ X).length = le + (4 * K + g) := by
-    rw [List.length_append, hle, hXl]
+  have hXl : X.length = 4 * K + g := by grind
+  have hlen : (de ++ X).length = le + (4 * K + g) := by grind
   rw [ofDigits_append', ofDigits_append', hlen]
   have hInner := ofDigits_pair_center (m := m) (K := K) (g := g) e he C hC
   rw [← hG] at hInner
@@ -980,8 +798,6 @@ namespace A084017
 open Finset List Nat BigOperators Pointwise
 variable {m : ℕ} [NeZero m]
 
-
-set_option maxHeartbeats 800000 in
 theorem mem_sum_seg {w : ℕ → ZMod m} {r : ℕ} {x : ZMod m}
     (hx : x ∈ ∑ i ∈ Finset.range r, seg (w i) 9) :
     ∃ d : ℕ → ℕ, (∀ i, d i ≤ 9)
@@ -998,10 +814,7 @@ theorem mem_sum_seg {w : ℕ → ZMod m} {r : ℕ} {x : ZMod m}
     rw [mem_seg] at hz
     obtain ⟨j, hj, rfl⟩ := hz
     refine ⟨Function.update d r j, ?_, ?_⟩
-    · intro i
-      by_cases hi : i = r
-      · rw [hi, Function.update_self]; exact hj
-      · rw [Function.update_of_ne hi]; exact hd i
+    · grind
     · rw [← hsum, hx', Finset.sum_range_succ]
       rw [Function.update_self]
       rw [add_right_cancel_iff]
@@ -1015,16 +828,12 @@ namespace A084017
 open Finset List Nat BigOperators Pointwise
 variable {m : ℕ} [NeZero m]
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 variable {M : ℕ} [NeZero M]
 
-
-set_option maxHeartbeats 800000 in
 theorem nine_mul_repunit (t : ℕ) : 9 * ((10 ^ t - 1) / 9) = 10 ^ t - 1 := by
   have h9 : 9 ∣ 10 ^ t - 1 := by
     have hm : (10 : ℕ) ≡ 1 [MOD 9] := by decide
@@ -1033,8 +842,6 @@ theorem nine_mul_repunit (t : ℕ) : 9 * ((10 ^ t - 1) / 9) = 10 ^ t - 1 := by
     exact (Nat.modEq_iff_dvd' (Nat.one_le_pow t 10 (by norm_num))).mp h2.symm
   exact Nat.mul_div_cancel' h9
 
-
-set_option maxHeartbeats 800000 in
 theorem repunit_gcd (a b : ℕ) :
     Nat.gcd ((10 ^ a - 1) / 9) ((10 ^ b - 1) / 9)
       = (10 ^ Nat.gcd a b - 1) / 9 := by
@@ -1046,27 +853,13 @@ theorem repunit_gcd (a b : ℕ) :
   rw [← h9g] at h
   exact (Nat.mul_left_cancel (by norm_num : 0 < 9) h).symm
 
-
-set_option maxHeartbeats 800000 in
 theorem repunit_succ (t : ℕ) :
     (10 ^ (t + 1) - 1) / 9 = 10 * ((10 ^ t - 1) / 9) + 1 := by
   have h9 := nine_mul_repunit t
   have h10 := nine_mul_repunit (t + 1)
-  have hA : 9 * ((10 ^ (t + 1) - 1) / 9) = 9 * (10 * ((10 ^ t - 1) / 9) + 1) := by
-    rw [h10]
-    have hcalc : 10 ^ (t + 1) - 1 = 9 * (10 * ((10 ^ t - 1) / 9) + 1) := by
-      rw [Nat.mul_add, Nat.mul_one]
-      have e1 : 9 * (10 * ((10 ^ t - 1) / 9)) = 10 * (10 ^ t - 1) := by
-        rw [Nat.mul_left_comm, h9]
-      rw [e1]
-      have hp : 1 ≤ 10 ^ t := Nat.one_le_pow t 10 (by norm_num)
-      rw [Nat.mul_sub, Nat.mul_one, pow_succ]
-      omega
-    exact hcalc
+  have hA : 9 * ((10 ^ (t + 1) - 1) / 9) = 9 * (10 * ((10 ^ t - 1) / 9) + 1) := by grind
   exact Nat.mul_left_cancel (by norm_num : 0 < 9) hA
 
-
-set_option maxHeartbeats 800000 in
 theorem repunit_coprime10 {t : ℕ} (ht : 1 ≤ t) :
     Nat.Coprime ((10 ^ t - 1) / 9) 10 := by
   obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : t ≠ 0)
@@ -1083,29 +876,21 @@ namespace A084017
 open Finset List Nat BigOperators Pointwise
 variable {M : ℕ} [NeZero M]
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem ofDigits_rep9 (j : ℕ) :
     Nat.ofDigits 10 (List.replicate j 9) = 10 ^ j - 1 := by
   induction j with
@@ -1115,16 +900,12 @@ theorem ofDigits_rep9 (j : ℕ) :
     have h1 : 1 ≤ 10 ^ j := Nat.one_le_pow _ _ (by norm_num)
     omega
 
-
-set_option maxHeartbeats 800000 in
 theorem pow3_sub_one (y : ℕ) (hy : 1 ≤ y) :
     y ^ 3 - 1 = (y - 1) * (y ^ 2 + y + 1) := by
   have hy3 : 1 ≤ y ^ 3 := Nat.one_le_pow _ _ hy
   zify [hy, hy3]
   ring
 
-
-set_option maxHeartbeats 800000 in
 theorem three_pow2_dvd_pow10_sub_one (k : ℕ) :
     3 ^ (k + 2) ∣ 10 ^ (3 ^ k) - 1 := by
   induction k with
@@ -1136,8 +917,7 @@ theorem three_pow2_dvd_pow10_sub_one (k : ℕ) :
       rw [pow_succ, pow_mul]
     rw [h2, pow3_sub_one _ h1, ht]
     
-    have hxmod : (10 ^ (3 ^ k)) % 3 = 1 := by
-      rw [Nat.pow_mod]; norm_num
+    have hxmod : (10 ^ (3 ^ k)) % 3 = 1 := by grind
     obtain ⟨q, hq⟩ : ∃ q, 10 ^ (3 ^ k) = 3 * q + 1 :=
       ⟨(10 ^ (3 ^ k) - 1) / 3, by
         have := Nat.div_add_mod (10 ^ (3 ^ k)) 3
@@ -1148,8 +928,6 @@ theorem three_pow2_dvd_pow10_sub_one (k : ℕ) :
     rw [pow_succ 3 (k + 2)]
     ring
 
-
-set_option maxHeartbeats 800000 in
 theorem pow3v_dvd_pow10_sub_one {v j : ℕ} (hv : 2 ≤ v) (hj : 3 ^ (v - 2) ∣ j) :
     3 ^ v ∣ 10 ^ j - 1 := by
   obtain ⟨t, rfl⟩ := hj
@@ -1178,15 +956,11 @@ end A084017
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem center_repunit_even_val (j T : ℕ) :
     Nat.ofDigits 10 (List.replicate j 9 ++ List.replicate T 0
         ++ List.replicate T 0 ++ List.replicate j 9)
@@ -1196,40 +970,30 @@ theorem center_repunit_even_val (j T : ℕ) :
     rw [Nat.ofDigits_append_replicate_zero, Nat.ofDigits_append_replicate_zero,
       ofDigits_rep9]
   have hlen : ((List.replicate j 9 ++ List.replicate T 0
-      ++ List.replicate T 0) : List ℕ).length = j + 2 * T := by
-    simp [List.length_append, List.length_replicate]
-    omega
+      ++ List.replicate T 0) : List ℕ).length = j + 2 * T := by grind
   rw [Nat.ofDigits_append, h1, ofDigits_rep9, hlen]
   rw [mul_add, mul_one, mul_comm (10 ^ (j + 2 * T)) (10 ^ j - 1)]
 
-set_option maxHeartbeats 800000 in
 theorem center_repunit_even_len_sum (j T : ℕ) :
     (List.replicate j 9 ++ List.replicate T 0
         ++ List.replicate T 0 ++ List.replicate j 9).length = 2 * j + 2 * T
     ∧ (List.replicate j 9 ++ List.replicate T 0
         ++ List.replicate T 0 ++ List.replicate j 9).sum = 18 * j := by
   constructor
-  · simp [List.length_append, List.length_replicate]
-    omega
+  · grind
   · simp only [List.sum_append, List.sum_replicate, nsmul_eq_mul, Nat.cast_id]
     ring
 
-set_option maxHeartbeats 800000 in
 theorem center_repunit_even_pal (j T : ℕ) :
     (List.replicate j 9 ++ List.replicate T 0
         ++ List.replicate T 0 ++ List.replicate j 9).Palindrome := by
   apply List.Palindrome.of_reverse_eq
   simp only [List.reverse_append, List.reverse_replicate, List.append_assoc]
 
-set_option maxHeartbeats 800000 in
 theorem center_repunit_even_lt10 (j T : ℕ) :
     ∀ x ∈ (List.replicate j 9 ++ List.replicate T 0
-        ++ List.replicate T 0 ++ List.replicate j 9), x < 10 := by
-  intro x hx
-  simp only [List.mem_append, List.mem_replicate] at hx
-  omega
+        ++ List.replicate T 0 ++ List.replicate j 9), x < 10 := by grind
 
-set_option maxHeartbeats 800000 in
 theorem center_repunit_even_dvd3 {v j T : ℕ} (hv : 2 ≤ v) (hj : 3 ^ (v - 2) ∣ j) :
     3 ^ v ∣ Nat.ofDigits 10 (List.replicate j 9 ++ List.replicate T 0
         ++ List.replicate T 0 ++ List.replicate j 9) := by
@@ -1238,38 +1002,29 @@ theorem center_repunit_even_dvd3 {v j T : ℕ} (hv : 2 ≤ v) (hj : 3 ^ (v - 2) 
 
 end A084017
 
-
 namespace A084017
 open Finset List Nat BigOperators Pointwise
-
 
 end A084017
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
-
 
 end A084017
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem mid_pal {K : ℕ} (e : ℕ → ℕ) (C : List ℕ) (hC : C.Palindrome) :
     ((List.range (2 * K)).map (pairDigit e) ++ C
       ++ ((List.range (2 * K)).map (pairDigit e)).reverse).Palindrome := by
@@ -1277,8 +1032,6 @@ theorem mid_pal {K : ℕ} (e : ℕ → ℕ) (C : List ℕ) (hC : C.Palindrome) :
   rw [List.reverse_append, List.reverse_append, List.reverse_reverse,
     hC.reverse_eq, List.append_assoc]
 
-
-set_option maxHeartbeats 800000 in
 theorem mid_lt10 {K : ℕ} (e : ℕ → ℕ) (he : ∀ k, e k ≤ 9) (C : List ℕ)
     (hC : ∀ x ∈ C, x < 10) :
     ∀ x ∈ (List.range (2 * K)).map (pairDigit e) ++ C
@@ -1287,25 +1040,13 @@ theorem mid_lt10 {K : ℕ} (e : ℕ → ℕ) (he : ∀ k, e k ≤ 9) (C : List �
     intro i
     unfold pairDigit
     by_cases h : i % 2 = 0
-    · rw [if_pos h]
-      have := he (i / 2)
-      omega
-    · rw [if_neg h]
-      have := he (i / 2)
-      omega
+    · grind
+    · grind
   intro x hx
   rcases List.mem_append.mp hx with hx | hx
-  · rcases List.mem_append.mp hx with hx | hx
-    · rw [List.mem_map] at hx
-      obtain ⟨i, _, rfl⟩ := hx
-      exact hpd i
-    · exact hC x hx
-  · rw [List.mem_reverse, List.mem_map] at hx
-    obtain ⟨i, _, rfl⟩ := hx
-    exact hpd i
+  · grind
+  · grind
 
-
-set_option maxHeartbeats 800000 in
 theorem pairDigit_sum (e : ℕ → ℕ) (he : ∀ k, e k ≤ 9) (K : ℕ) :
     ((List.range (2 * K)).map (pairDigit e)).sum = 9 * K := by
   induction K with
@@ -1323,8 +1064,6 @@ theorem pairDigit_sum (e : ℕ → ℕ) (he : ∀ k, e k ≤ 9) (K : ℕ) :
     have := he k
     omega
 
-
-set_option maxHeartbeats 800000 in
 theorem mid_sum {K : ℕ} (e : ℕ → ℕ) (he : ∀ k, e k ≤ 9) (C : List ℕ) :
     ((List.range (2 * K)).map (pairDigit e) ++ C
       ++ ((List.range (2 * K)).map (pairDigit e)).reverse).sum
@@ -1335,12 +1074,9 @@ theorem mid_sum {K : ℕ} (e : ℕ → ℕ) (he : ∀ k, e k ≤ 9) (C : List �
 
 end A084017
 
-
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem sum_twt_81 {q K g : ℕ} (e : ℕ → ℕ) :
     ∑ k ∈ Finset.range K, (e k : ZMod q) * twt q (4 * K + g) k
       = (81 : ZMod q)
@@ -1369,12 +1105,7 @@ theorem sum_twt_81 {q K g : ℕ} (e : ℕ → ℕ) :
   have h81a : (81 : ZMod q)
         * (((10 ^ (2 * k)) * ((10 ^ D - 1) / 9) : ℕ) : ZMod q)
       = 9 * (10 : ZMod q) ^ (2 * k)
-          * (9 * (((10 ^ D - 1) / 9 : ℕ) : ZMod q)) := by
-    have hnat : (81 : ℕ) * ((10 ^ (2 * k)) * ((10 ^ D - 1) / 9))
-        = 9 * (10 ^ (2 * k)) * (9 * ((10 ^ D - 1) / 9)) := by ring
-    conv_lhs => rw [← Nat.cast_ofNat, ← Nat.cast_mul, hnat]
-    push_cast
-    ring
+          * (9 * (((10 ^ D - 1) / 9 : ℕ) : ZMod q)) := by grind
   rw [show (81 : ZMod q) * ((e k : ZMod q)
         * (((10 ^ (2 * k)) * ((10 ^ D - 1) / 9) : ℕ) : ZMod q))
       = (e k : ZMod q) * ((81 : ZMod q)
@@ -1383,24 +1114,18 @@ theorem sum_twt_81 {q K g : ℕ} (e : ℕ → ℕ) :
 
 end A084017
 
+namespace A084017
+open Finset List Nat BigOperators Pointwise
+
+end A084017
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
 end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
 
 namespace A084017
 
-set_option maxHeartbeats 800000 in
 theorem cast_ofDigits {q : ℕ} (L : List ℕ) :
     ((Nat.ofDigits 10 L : ℕ) : ZMod q) = Nat.ofDigits (10 : ZMod q) L := by
   induction L with
@@ -1409,12 +1134,9 @@ theorem cast_ofDigits {q : ℕ} (L : List ℕ) :
 
 end A084017
 
-
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem sum_palW_odd {m K g : ℕ} (hK : 1 ≤ K) :
     ∑ k ∈ Finset.range K, palW m (4 * K + g) (2 * k + 1)
       = ((10 : ZMod m) + (10 : ZMod m) ^ (2 * K + g))
@@ -1456,32 +1178,23 @@ theorem sum_palW_odd {m K g : ℕ} (hK : 1 ≤ K) :
 
 end A084017
 
-
 namespace A084017
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem castHom_ten {q m' : ℕ} (h : m' ∣ q) :
     (ZMod.castHom h (ZMod m')) (10 : ZMod q) = 10 := by
   have hh := map_natCast (ZMod.castHom h (ZMod m')) (10 : ℕ)
   simpa using hh
 
-
-set_option maxHeartbeats 800000 in
 theorem castHom_nine {q m' : ℕ} (h : m' ∣ q) :
     (ZMod.castHom h (ZMod m')) (9 : ZMod q) = 9 := by
   have hh := map_natCast (ZMod.castHom h (ZMod m')) (9 : ℕ)
   simpa using hh
 
-
-set_option maxHeartbeats 800000 in
 theorem castHom_ofDigits {q m' : ℕ} (h : m' ∣ q) (L : List ℕ) :
     (ZMod.castHom h (ZMod m')) (Nat.ofDigits (10 : ZMod q) L)
       = Nat.ofDigits (10 : ZMod m') L := by
@@ -1493,22 +1206,16 @@ theorem castHom_ofDigits {q m' : ℕ} (h : m' ∣ q) (L : List ℕ) :
     rw [map_add, map_natCast, map_mul, ih, castHom_ten]
     rfl
 
-
-set_option maxHeartbeats 800000 in
 theorem castHom_palW {q m' : ℕ} (h : m' ∣ q) (L i : ℕ) :
     (ZMod.castHom h (ZMod m')) (palW q L i) = palW m' L i := by
   unfold palW
   rw [map_add, map_pow, map_pow, castHom_ten]
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem sandwich_spec_gen (D MID : List ℕ) (hD : D ≠ [])
     (hD10 : ∀ x ∈ D, x < 10) (hD0 : D.head hD ≠ 0)
     (hMID : MID.Palindrome) (hd : ∀ x ∈ MID, x < 10)
@@ -1519,28 +1226,14 @@ theorem sandwich_spec_gen (D MID : List ℕ) (hD : D ≠ [])
       ∧ (Nat.digits 10 P).sum = 2 * D.sum + MID.sum := by
   subst hP; subst hL
   have hrevne : D.reverse ≠ [] := List.reverse_ne_nil_iff.mpr hD
-  have hall : ∀ x ∈ D ++ MID ++ D.reverse, x < 10 := by
-    intro x hx
-    rcases List.mem_append.mp hx with hx | hx
-    · rcases List.mem_append.mp hx with hx | hx
-      · exact hD10 x hx
-      · exact hd x hx
-    · exact hD10 x (List.mem_reverse.mp hx)
+  have hall : ∀ x ∈ D ++ MID ++ D.reverse, x < 10 := by grind
   have hLne : D ++ MID ++ D.reverse ≠ [] := by
     intro h
     exact hrevne (List.append_eq_nil_iff.mp h).2
   have hgl? : (D ++ MID ++ D.reverse).getLast?
-      = some (D.head hD) := by
-    rw [List.getLast?_append, List.getLast?_reverse]
-    have hhd : D.head? = some (D.head hD) := List.head?_eq_some_head hD
-    rw [hhd]
-    simp
+      = some (D.head hD) := by grind
   have hlast : ∀ h : D ++ MID ++ D.reverse ≠ [],
-      (D ++ MID ++ D.reverse).getLast h ≠ 0 := by
-    intro h
-    have heq := (List.getLast_eq_iff_getLast?_eq_some h
-      (a := D.head hD)).mpr hgl?
-    rw [heq]; exact hD0
+      (D ++ MID ++ D.reverse).getLast h ≠ 0 := by grind
   have hdigits : Nat.digits 10 (Nat.ofDigits 10 (D ++ MID ++ D.reverse))
       = D ++ MID ++ D.reverse :=
     Nat.digits_ofDigits 10 (by norm_num) _ hall hlast
@@ -1554,17 +1247,9 @@ theorem sandwich_spec_gen (D MID : List ℕ) (hD : D ≠ [])
     show (D ++ MID ++ D.reverse).reverse = D ++ MID ++ D.reverse
     rw [List.reverse_append, List.reverse_append, List.reverse_reverse,
       hMID.reverse_eq, List.append_assoc]
-  · rw [hdigits]
-    show (D ++ MID ++ D.reverse).length = _
-    simp only [List.length_append, List.length_reverse]
-    ring
-  · rw [hdigits]
-    show (D ++ MID ++ D.reverse).sum = _
-    simp only [List.sum_append, List.sum_reverse]
-    ring
+  · grind
+  · grind
 
-
-set_option maxHeartbeats 800000 in
 theorem ofDigits_replicate_zero (s : ℕ) :
     Nat.ofDigits 10 (List.replicate s 0) = 0 := by
   induction s with
@@ -1573,8 +1258,6 @@ theorem ofDigits_replicate_zero (s : ℕ) :
     rw [List.replicate_succ, Nat.ofDigits, ih]
     ring
 
-
-set_option maxHeartbeats 800000 in
 theorem pow25_dvd_pow10 {a' b' k : ℕ} (h : max a' b' ≤ k) :
     2 ^ a' * 5 ^ b' ∣ 10 ^ k := by
   have h10 : (10:ℕ) ^ k = 2 ^ k * 5 ^ k := by
@@ -1583,19 +1266,13 @@ theorem pow25_dvd_pow10 {a' b' k : ℕ} (h : max a' b' ≤ k) :
   exact Nat.mul_dvd_mul (pow_dvd_pow 2 (by omega))
     (pow_dvd_pow 5 (by omega))
 
-
-set_option maxHeartbeats 800000 in
 def r0b (a' b' q : ℕ) : ℕ :=
   (3 ^ (q - 2) - (Nat.digits 10 (9 * 2 ^ a' * 5 ^ b')).sum / 9 % 3 ^ (q - 2))
     % 3 ^ (q - 2)
 
-
-set_option maxHeartbeats 800000 in
 def rhob (a' b' q : ℕ) : ℕ :=
   ((Nat.digits 10 (9 * 2 ^ a' * 5 ^ b')).sum / 9 + r0b a' b' q) / 3 ^ (q - 2)
 
-
-set_option maxHeartbeats 800000 in
 theorem border_pal {a' b' q s₁ t : ℕ} (hq : 4 ≤ q)
     (hmin : a' = 0 ∨ b' = 0) (hs₁ : max a' b' ≤ s₁) :
     ∃ D : List ℕ, D.Palindrome ∧ (∀ x ∈ D, x < 10) ∧ D ≠ []
@@ -1609,9 +1286,7 @@ theorem border_pal {a' b' q s₁ t : ℕ} (hq : 4 ≤ q)
   classical
   set V := 9 * 2 ^ a' * 5 ^ b' with hV
   have hV9 : 9 ∣ V := ⟨2 ^ a' * 5 ^ b', by rw [hV]; ring⟩
-  have hVpos : 0 < V := by
-    rw [hV]
-    positivity
+  have hVpos : 0 < V := by grind
   have h9sdV : 9 ∣ (Nat.digits 10 V).sum := by
     have hmod := Nat.modEq_nine_digits_sum V
     have : (Nat.digits 10 V).sum % 9 = 0 := by
@@ -1636,10 +1311,8 @@ theorem border_pal {a' b' q s₁ t : ℕ} (hq : 4 ≤ q)
     rcases List.mem_append.mp hx with hx | hx
     · rcases List.mem_append.mp hx with hx | hx
       · exact Nat.digits_lt_base' (b := 8) hx
-      · have := List.mem_replicate.mp hx
-        omega
-    · have := List.mem_replicate.mp hx
-      omega
+      · grind
+    · grind
   have hXne : X ≠ [] := by
     rw [hX]
     intro h
@@ -1682,7 +1355,7 @@ theorem border_pal {a' b' q s₁ t : ℕ} (hq : 4 ≤ q)
     intro x hx
     rcases List.mem_append.mp (hD ▸ hx) with hx | hx
     · exact hX10 x hx
-    · exact hX10 x (List.mem_reverse.mp hx)
+    · grind
   have hDne : D ≠ [] := by
     rw [hD]
     intro h
@@ -1777,14 +1450,11 @@ theorem border_pal {a' b' q s₁ t : ℕ} (hq : 4 ≤ q)
 
 end A084017
 
-
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem B_dvd_P {a' b' le : ℕ} {de MID : List ℕ} (hle : de.length = le)
-    (he : 2 ^ a' * 5 ^ b' ∣ Nat.ofDigits 10 de) (hle_big : max a' b' ≤ le) :
+    (he : 2 ^ a' * 5 ^ b' ∣ Nat.ofDigits 10 de) (hle_big : max a' b' ≤ le := by omega) :
     2 ^ a' * 5 ^ b' ∣ Nat.ofDigits 10 (de ++ MID ++ de.reverse) := by
   rw [ofDigits_append', ofDigits_append']
   apply Nat.dvd_add
@@ -1797,14 +1467,11 @@ theorem B_dvd_P {a' b' le : ℕ} {de MID : List ℕ} (hle : de.length = le)
     rw [List.length_append, hle]
     omega
 
-
 end A084017
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem repunit100_mod9 (K : ℕ) :
     (∑ k ∈ Finset.range K, (100 : ℕ) ^ k) ≡ K [MOD 9] := by
   rw [← ZMod.natCast_eq_natCast_iff, Nat.cast_sum]
@@ -1813,21 +1480,16 @@ theorem repunit100_mod9 (K : ℕ) :
   rw [h100]
   simp
 
+end A084017
+
+namespace A084017
+open Finset List Nat BigOperators Pointwise
 
 end A084017
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-set_option maxHeartbeats 800000 in
 theorem sigma_t_solve {v ρ S M : ℕ} (hM : 0 < M)
     (hcop : (4 * 3 ^ v).Coprime M) :
     ∃ t : ℕ, t < M ∧ M ∣ 4 * 3 ^ v * (ρ + t) + 18 * S := by
@@ -1846,42 +1508,19 @@ theorem sigma_t_solve {v ρ S M : ℕ} (hM : 0 < M)
       _ = -↑(4 * 3 ^ v * ρ + 18 * S) := by
           rw [ZMod.mul_inv_of_unit _ hunit]; ring
   refine ⟨t, ?_, ?_⟩
-  · show t < M
-    exact ZMod.val_lt _
-  · have hcast : ((4 * 3 ^ v * (ρ + t) + 18 * S : ℕ) : ZMod M) = 0 := by
-      have hu' : u = (4 : ZMod M) * (3 : ZMod M) ^ v := by
-        rw [hu]; push_cast; ring
-      have hkey2 : u * (t : ZMod M) = -(u * ↑ρ + 18 * ↑S) := by
-        rw [hkey]
-        congr 1
-        rw [hu]
-        push_cast
-        ring
-      have hstep : u * ((ρ : ZMod M) + (t : ZMod M)) + 18 * (S : ZMod M)
-          = 0 := by
-        linear_combination hkey2
-      have heq : ((4 * 3 ^ v * (ρ + t) + 18 * S : ℕ) : ZMod M)
-          = u * (↑ρ + ↑t) + 18 * ↑S := by
-        rw [hu']
-        push_cast
-        ring
-      rw [heq, hstep]
+  · grind
+  · have hcast : ((4 * 3 ^ v * (ρ + t) + 18 * S : ℕ) : ZMod M) = 0 := by grind
     exact (CharP.cast_eq_zero_iff (ZMod M) M _).mp hcast
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
-
 
 end A084017
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-
-set_option maxHeartbeats 800000 in
 theorem sigma_t_solve2 {v ρ S M w : ℕ} (hM : 0 < M)
     (hcop : (4 * 3 ^ v).Coprime M) (hcop2 : M.Coprime (2 ^ w)) :
     ∃ t : ℕ, t < M * 2 ^ w ∧ 2 ^ w ∣ (ρ + t)
@@ -1912,46 +1551,31 @@ theorem sigma_t_solve2 {v ρ S M w : ℕ} (hM : 0 < M)
       have e : (M - 1) + M * (2 ^ w - 1) = M * 2 ^ w - 1 := by
         rw [Nat.mul_sub, Nat.mul_one]
         omega
-      calc t0 + M * s ≤ (M - 1) + M * (2 ^ w - 1) := by
-            apply Nat.add_le_add _ hs''
-            omega
+      calc t0 + M * s ≤ (M - 1) + M * (2 ^ w - 1) := by grind
         _ = M * 2 ^ w - 1 := e
         _ < M * 2 ^ w := by omega
-    · have ht2 : ((ρ + t : ℕ) : ZMod (2 ^ w)) = 0 := by
-        have e : ((ρ + t : ℕ) : ZMod (2 ^ w)) = ↑ρ + (↑t0 + Mu * ↑s) := by
-          rw [ht]
-          push_cast
-          rw [← hMu]
-        rw [e, hkey]
-        ring
+    · have ht2 : ((ρ + t : ℕ) : ZMod (2 ^ w)) = 0 := by grind
       exact (CharP.cast_eq_zero_iff (ZMod (2^w)) (2^w) _).mp ht2
     · have htmod : t % M = t0 % M := by
         rw [ht, Nat.add_mul_mod_self_left]
       have hcast : ((4 * 3 ^ v * (ρ + t) + 18 * S : ℕ) : ZMod M) = 0 := by
-        have htt : (t : ZMod M) = (t0 : ZMod M) := by
-          rw [ZMod.natCast_eq_natCast_iff]
-          exact htmod
+        have htt : (t : ZMod M) = (t0 : ZMod M) := by grind
         have hd0cast : ((4 * 3 ^ v * (ρ + t0) + 18 * S : ℕ) : ZMod M) = 0 :=
           (CharP.cast_eq_zero_iff (ZMod M) M _).mpr hd0
         have e : ((4 * 3 ^ v * (ρ + t) + 18 * S : ℕ) : ZMod M)
-            = ((4 * 3 ^ v * (ρ + t0) + 18 * S : ℕ) : ZMod M) := by
-          push_cast
-          rw [htt]
+            = ((4 * 3 ^ v * (ρ + t0) + 18 * S : ℕ) : ZMod M) := by grind
         rw [e]
         exact hd0cast
       exact (CharP.cast_eq_zero_iff (ZMod M) M _).mp hcast
   · have h0 : w = 0 := Nat.eq_zero_of_not_pos hw
     subst h0
     refine ⟨t0, ?_, ?_, hd0⟩
-    · rw [pow_zero, mul_one]
-      exact ht0
-    · rw [pow_zero]
-      exact one_dvd _
+    · grind
+    · grind
 
-set_option maxHeartbeats 800000 in
 theorem n_dvd_P_pow10_le {a b v m z a' b' P : ℕ}
     (h25 : 2 ^ a' * 5 ^ b' ∣ P) (h3m : 3 ^ v * m ∣ P)
-    (ha : a ≤ a' + z) (hb : b ≤ b' + z) (hm30 : m.Coprime 30) :
+    (hm30 : m.Coprime 30) (ha : a ≤ a' + z := by omega) (hb : b ≤ b' + z := by omega) :
     2 ^ a * 5 ^ b * 3 ^ v * m ∣ P * 10 ^ z := by
   have hm2 : m.Coprime 2 := by
     have h : Nat.Coprime 2 m := (Nat.prime_two.coprime_iff_not_dvd).mpr
@@ -2002,20 +1626,13 @@ theorem n_dvd_P_pow10_le {a b v m z a' b' P : ℕ}
     by ring
   rwa [e] at h
 
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-
 end A084017
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
 end A084017
+
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
@@ -2024,19 +1641,20 @@ namespace A084017
 open Finset List Nat BigOperators Pointwise
 
 end A084017
-
-
 namespace A084017
 open Finset List Nat BigOperators Pointwise
-
 
 end A084017
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
-set_option maxHeartbeats 800000 in
-theorem border_pal_q {a' b' q s₁ t : ℕ} (hq2 : 2 ≤ q) (hq4 : q ≤ 4)
-    (hmin : a' = 0 ∨ b' = 0) (hs₁ : max a' b' ≤ s₁) :
+
+end A084017
+
+namespace A084017
+open Finset List Nat BigOperators Pointwise
+theorem border_pal_q {a' b' q s₁ t : ℕ} (hq2 : 2 ≤ q)
+    (hmin : a' = 0 ∨ b' = 0) (hs₁ : max a' b' ≤ s₁) (hq4 : q ≤ 4 := by norm_num) :
     ∃ D : List ℕ, D.Palindrome ∧ (∀ x ∈ D, x < 10) ∧ D ≠ []
       ∧ (∀ h : D ≠ [], D.head h ≠ 0)
       ∧ 2 ^ a' * 5 ^ b' ∣ Nat.ofDigits 10 D
@@ -2048,9 +1666,7 @@ theorem border_pal_q {a' b' q s₁ t : ℕ} (hq2 : 2 ≤ q) (hq4 : q ≤ 4)
   classical
   set V := 9 * 2 ^ a' * 5 ^ b' with hV
   have hV9 : 9 ∣ V := ⟨2 ^ a' * 5 ^ b', by rw [hV]; ring⟩
-  have hVpos : 0 < V := by
-    rw [hV]
-    positivity
+  have hVpos : 0 < V := by grind
   have h9sdV : 9 ∣ (Nat.digits 10 V).sum := by
     have hmod := Nat.modEq_nine_digits_sum V
     have : (Nat.digits 10 V).sum % 9 = 0 := by
@@ -2075,10 +1691,8 @@ theorem border_pal_q {a' b' q s₁ t : ℕ} (hq2 : 2 ≤ q) (hq4 : q ≤ 4)
     rcases List.mem_append.mp hx with hx | hx
     · rcases List.mem_append.mp hx with hx | hx
       · exact Nat.digits_lt_base' (b := 8) hx
-      · have := List.mem_replicate.mp hx
-        omega
-    · have := List.mem_replicate.mp hx
-      omega
+      · grind
+    · grind
   have hXne : X ≠ [] := by
     rw [hX]
     intro h
@@ -2117,11 +1731,7 @@ theorem border_pal_q {a' b' q s₁ t : ℕ} (hq2 : 2 ≤ q) (hq4 : q ≤ 4)
     ring
   set D := X ++ X.reverse with hD
   have hDpal : D.Palindrome := hD.symm ▸ List.Palindrome.append_reverse X
-  have hD10 : ∀ x ∈ D, x < 10 := by
-    intro x hx
-    rcases List.mem_append.mp (hD ▸ hx) with hx | hx
-    · exact hX10 x hx
-    · exact hX10 x (List.mem_reverse.mp hx)
+  have hD10 : ∀ x ∈ D, x < 10 := by grind
   have hDne : D ≠ [] := by
     rw [hD]
     intro h
@@ -2150,9 +1760,7 @@ theorem border_pal_q {a' b' q s₁ t : ℕ} (hq2 : 2 ≤ q) (hq4 : q ≤ 4)
   have hVhead : (Nat.digits 10 V).head? = some (V % 10) := by
     rw [Nat.digits_def' (by norm_num) hVpos]
     rfl
-  have hXhead : X.head? = some (V % 10) := by
-    rw [hX, List.head?_append, List.head?_append, hVhead]
-    simp
+  have hXhead : X.head? = some (V % 10) := by grind
   have hD0 : ∀ h : D ≠ [], D.head h ≠ 0 := by
     intro h
     have e3 : D.head? = some (V % 10) := by
@@ -2211,12 +1819,10 @@ theorem border_pal_q {a' b' q s₁ t : ℕ} (hq2 : 2 ≤ q) (hq4 : q ≤ 4)
       rw [hD, List.length_append, List.length_reverse, hXl, hw']
       ring
 
-
 end A084017
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 
-set_option maxHeartbeats 800000 in
 theorem hs0_v0 {le K g : ℕ} (de : List ℕ) (C : List ℕ) :
     ∃ s₀ : ℕ,
       (Nat.ofDigits (10 : ZMod (3 ^ 0)) de
@@ -2231,7 +1837,6 @@ theorem hs0_v0 {le K g : ℕ} (de : List ℕ) (C : List ℕ) :
   rw [pow_zero]
   exact Subsingleton.elim _ _
 
-set_option maxHeartbeats 800000 in
 theorem ofDigits_dvd_of_mem {b k : ℕ} : ∀ (L : List ℕ),
     (∀ d ∈ L, k ∣ d) → k ∣ Nat.ofDigits b L := by
   intro L hL
@@ -2242,19 +1847,10 @@ theorem ofDigits_dvd_of_mem {b k : ℕ} : ∀ (L : List ℕ),
       exact Nat.dvd_add (hL d (by simp))
         (dvd_mul_of_dvd_right (ih (fun x hx => hL x (by simp [hx]))) b)
 
-
 end A084017
-
-
 
 namespace A084017
 
-
-set_option maxHeartbeats 800000 in
-def tz (x : ℕ) : ℕ := ((Nat.digits 10 x).takeWhile (· = 0)).length
-
-
-set_option maxHeartbeats 800000 in
 theorem tz_zero_of_not_dvd {n : ℕ} (h : ¬ 10 ∣ n) : tz n = 0 := by
   have hmod : n % 10 ≠ 0 := fun e => h (Nat.dvd_of_mod_eq_zero e)
   unfold tz
@@ -2272,8 +1868,6 @@ theorem tz_zero_of_not_dvd {n : ℕ} (h : ¬ 10 ∣ n) : tz n = 0 := by
     have hd0 : d ≠ 0 := fun e => hmod (hdmod.trans e)
     simp [hd0]
 
-
-set_option maxHeartbeats 800000 in
 theorem not10_2a3vm {a v m : ℕ} (hm30 : m.Coprime 30) :
     ¬ 10 ∣ 2 ^ a * 3 ^ v * m := by
   intro h
@@ -2293,15 +1887,11 @@ theorem not10_2a3vm {a v m : ℕ} (hm30 : m.Coprime 30) :
     rw [hcop] at hg
     exact absurd hg (by decide)
 
-
-set_option maxHeartbeats 800000 in
 abbrev witSpec (n z : ℕ) (L : List ℕ) : Prop :=
   (∀ x ∈ L, x < 10) ∧ L ≠ [] ∧ L.getLast? ≠ some 0
     ∧ L.Palindrome ∧ L.length + z = n
     ∧ z = tz n ∧ n ∣ Nat.ofDigits 10 L * 10 ^ z ∧ n ∣ L.sum
 
-
-set_option maxHeartbeats 800000 in
 abbrev finGoal (n : ℕ) : Prop :=
   ∃ P z : ℕ, P ≠ 0
     ∧ z = tz n
@@ -2310,8 +1900,6 @@ abbrev finGoal (n : ℕ) : Prop :=
     ∧ n ∣ P * 10 ^ z
     ∧ n ∣ (Nat.digits 10 P).sum
 
-
-set_option maxHeartbeats 800000 in
 abbrev relaxedGoal (n : ℕ) : Prop :=
   ∃ P z : ℕ, P ≠ 0
     ∧ (0 < z → 10 ∣ n)
@@ -2320,8 +1908,6 @@ abbrev relaxedGoal (n : ℕ) : Prop :=
     ∧ n ∣ P * 10 ^ z
     ∧ n ∣ (Nat.digits 10 P).sum
 
-
-set_option maxHeartbeats 800000 in
 theorem finGoal_of_relaxed {n : ℕ} (h10 : ¬ 10 ∣ n) :
     relaxedGoal n → finGoal n := by
   rintro ⟨P, z, hP, hz10, hpal, hlen, hdvd, hσ⟩
@@ -2334,39 +1920,13 @@ theorem finGoal_of_relaxed {n : ℕ} (h10 : ¬ 10 ∣ n) :
   · simpa using hlen
   · simpa using hdvd
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 variable {m : ℕ} [NeZero m]
 variable {M : ℕ} [NeZero M]
 
-
-set_option maxHeartbeats 800000 in
 theorem bnd72 (m : ℕ) : 72 * ((m - 1) / 9 + 1) ≤ 8 * (m - 1) + 72 := by
   have h := Nat.div_add_mod (m - 1) 9
   omega
 
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTabOpen : List (ℕ × ℕ × List ℕ) := [
   (22, 0, [2,0,0,0,0,0,0,0,0,0,9,9,0,0,0,0,0,0,0,0,0,2]),
   (44, 0, [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,9,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4]),
@@ -2395,15 +1955,11 @@ def witTabOpen : List (ℕ × ℕ × List ℕ) := [
   (83, 0, [4,0,9,2,9,9,2,0,0,9,9,9,9,9,9,9,9,9,9,9,9,9,9,0,9,9,9,9,9,0,9,9,9,9,7,0,0,0,0,0,0,0,0,0,0,0,0,0,7,9,9,9,9,0,9,9,9,9,9,0,9,9,9,9,9,9,9,9,9,9,9,9,9,9,0,0,2,9,9,2,9,0,4])
   ]
 
-
-set_option maxHeartbeats 800000 in
 def witLO (n : ℕ) : ℕ × List ℕ :=
   match witTabOpen.find? (fun t => t.1 == n) with
   | some (_, z, L) => (z, L)
   | none => (0, [])
 
-
-set_option maxHeartbeats 800000 in
 theorem wit_sound_of {n : ℕ}
     (h : decide (witSpec n (witLO n).1 (witLO n).2) = true) :
     finGoal n := by
@@ -2425,34 +1981,21 @@ theorem wit_sound_of {n : ℕ}
   · exact hdvd
   · rw [hdig]; exact hσ
 
-
-set_option maxHeartbeats 800000 in
 def residualHard (a b v m : ℕ) : Prop :=
   1 ≤ a ∧ b = 0 ∧ (11 ∣ m ∨ 101 ∣ m)
 
-
-
-
-
 end A084017
-
 
 end A084017src
 
 section A084017R2src
 
-
-
-
-
 namespace A084017
 open Finset List Nat BigOperators Pointwise
-
 
 theorem ofDigits_cons' {α : Type*} [Semiring α] (b : α) (d : ℕ)
     (L : List ℕ) :
     Nat.ofDigits b (d :: L) = (d : α) + b * Nat.ofDigits b L := rfl
-
 
 theorem ofDigits_neg1_rev (L : List ℕ) :
     Nat.ofDigits (-1 : ZMod 11) L.reverse
@@ -2470,7 +2013,6 @@ theorem ofDigits_neg1_rev (L : List ℕ) :
     rw [show L.length + 1 + 1 = L.length + 2 from rfl, hpow, pow_succ]
     ring
 
-
 theorem ofDigits_palPair11 (A : List ℕ) :
     Nat.ofDigits (10 : ZMod 11) (A ++ A.reverse) = 0 := by
   have h10 : (10 : ZMod 11) = -1 := by decide
@@ -2487,9 +2029,8 @@ theorem ofDigits_palPair11 (A : List ℕ) :
     ring
   rw [e, add_neg_cancel]
 
-
 theorem ofDigits_evenPal11 {L : List ℕ} (hL : L.Palindrome)
-    (hEv : Even L.length) :
+    (hEv : Even L.length := by rw [← hlenD']; exact hDeven) :
     Nat.ofDigits (10 : ZMod 11) L = 0 := by
   set n := L.length / 2 with hn
   have hnn : n + n = L.length := by
@@ -2509,7 +2050,6 @@ theorem ofDigits_evenPal11 {L : List ℕ} (hL : L.Palindrome)
   conv_lhs => rw [hsplit]
   exact ofDigits_palPair11 _
 
-
 theorem palW_mod11 {L i : ℕ} (hEv : Even L) (hi : i < L) :
     palW 11 L i = 0 := by
   unfold palW
@@ -2528,19 +2068,15 @@ theorem palW_mod11 {L i : ℕ} (hEv : Even L) (hi : i < L) :
     rw [ho.neg_one_pow, he'.neg_one_pow]
     norm_num
 
-
 theorem ofDigits_append_zero {α : Type*} [Semiring α] (b : α) (D : List ℕ) :
     Nat.ofDigits b (D ++ [0]) = Nat.ofDigits b D := by
   rw [ofDigits_append', ofDigits_singleton']
   simp
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
-
 
 theorem repunit99_dvd (s : ℕ) : 99 ∣ 10 ^ (2 * s) - 1 := by
   have h : (10 : ℕ) ^ (2 * s) ≡ 1 [MOD 99] := by
@@ -2549,18 +2085,15 @@ theorem repunit99_dvd (s : ℕ) : 99 ∣ 10 ^ (2 * s) - 1 := by
     rwa [← pow_mul, one_pow] at this
   exact (Nat.modEq_iff_dvd' (Nat.one_le_pow _ _ (by norm_num))).mp h.symm
 
-
 theorem repunit99_mul (s : ℕ) :
     99 * ((10 ^ (2 * s) - 1) / 99) = 10 ^ (2 * s) - 1 :=
   Nat.mul_div_cancel' (repunit99_dvd s)
-
 
 theorem repunit_eq_11_mul_repunit99 (s : ℕ) :
     (10 ^ (2 * s) - 1) / 9 = 11 * ((10 ^ (2 * s) - 1) / 99) := by
   have h := repunit99_mul s
   have h' := nine_mul_repunit (2 * s)
   omega
-
 
 theorem repunit99_succ (s : ℕ) :
     (10 ^ (2 * (s + 1)) - 1) / 99 = 100 * ((10 ^ (2 * s) - 1) / 99) + 1 := by
@@ -2574,7 +2107,6 @@ theorem repunit99_succ (s : ℕ) :
     omega
   omega
 
-
 theorem repunit99_coprime100 {s : ℕ} (hs : 1 ≤ s) :
     Nat.Coprime ((10 ^ (2 * s) - 1) / 99) 100 := by
   obtain ⟨s, rfl⟩ : ∃ k, s = k + 1 := ⟨s - 1, by omega⟩
@@ -2585,7 +2117,6 @@ theorem repunit99_coprime100 {s : ℕ} (hs : 1 ≤ s) :
       = 1 + ((10 ^ (2 * s) - 1) / 99) * 100 := by ring
   rw [e]
   exact h.symm
-
 
 theorem repunit99_gcd (a b : ℕ) :
     Nat.gcd ((10 ^ (2 * a) - 1) / 99) ((10 ^ (2 * b) - 1) / 99)
@@ -2602,17 +2133,13 @@ theorem repunit99_gcd (a b : ℕ) :
   rw [e, ← h99g] at h
   exact (Nat.mul_left_cancel (by norm_num : 0 < 99) h).symm
 
-
 theorem repunit99_one : (10 ^ (2 * 1) - 1) / 99 = 1 := by norm_num
 
-
 end A084017
-
 
 namespace A084017
 open Finset List Nat BigOperators Pointwise
 variable {M : ℕ} [NeZero M]
-
 
 theorem gadget_extract3_q11 {K g : ℕ} (hM10 : M.Coprime 10) (h11M : 11 ∣ M)
     (hg : 4 ≤ g) (hg4 : g % 4 = 0)
@@ -2718,7 +2245,7 @@ theorem gadget_extract3_q11 {K g : ℕ} (hM10 : M.Coprime 10) (h11M : 11 ∣ M)
     omega
   have hcover : ({0} : Finset (ZMod M₁))
       + ∑ i ∈ Finset.range (2 * r), seg (w i) 9 = Finset.univ :=
-    covers_univ (m := M₁) haw hgcd hS0 (r := r) (by rw [hcard]; omega)
+    covers_univ (m := M₁) haw hgcd hS0 (r := r)
   
   have h11tv : 11 ∣ t.val := by
     have hc : ((t.val : ℕ) : ZMod 11)
@@ -2820,7 +2347,6 @@ theorem gadget_extract3_q11 {K g : ℕ} (hM10 : M.Coprime 10) (h11M : 11 ∣ M)
       (ZMod.natCast_eq_natCast_iff _ _ _).mpr hSval
     rw [hcast2, htt, ZMod.natCast_val, ZMod.cast_id]
 
-
 theorem gadget_extract3_g4 {K g : ℕ} (hM10 : M.Coprime 10)
     (hM11 : ¬ (11 : ℕ) ∣ M)
     (hg : 4 ≤ g) (hg4 : g % 4 = 0)
@@ -2884,7 +2410,7 @@ theorem gadget_extract3_g4 {K g : ℕ} (hM10 : M.Coprime 10)
   have hcard : ({0} : Finset (ZMod M)).card = 1 := Finset.card_singleton 0
   have hcover : ({0} : Finset (ZMod M))
       + ∑ i ∈ Finset.range (2 * r), seg (w i) 9 = Finset.univ :=
-    covers_univ (m := M) haw hgcd hS0 (r := r) (by rw [hcard]; omega)
+    covers_univ (m := M) haw hgcd hS0 (r := r)
   have ht : t ∈ ({0} : Finset (ZMod M))
       + ∑ i ∈ Finset.range (2 * r), seg (w i) 9 := by
     rw [hcover]; exact Finset.mem_univ t
@@ -2924,10 +2450,8 @@ theorem gadget_extract3_g4 {K g : ℕ} (hM10 : M.Coprime 10)
 
 end A084017
 
-
 namespace A084017
 open Finset List Nat BigOperators Pointwise
-
 
 theorem extract3_target81_R2 {m v K g : ℕ} [NeZero m]
     (hm3 : m.Coprime 3) (hm10 : m.Coprime 10)
@@ -3145,7 +2669,6 @@ theorem extract3_target81_R2 {m v K g : ℕ} [NeZero m]
       push_cast
       ring
 
-
 theorem P_dvd_3m81_R2 {m v le K g : ℕ} [NeZero m]
     (hm3 : m.Coprime 3) (hm10 : m.Coprime 10)
     (de : List ℕ) (hle : de.length = le)
@@ -3325,7 +2848,6 @@ theorem P_dvd_3m81_R2 {m v le K g : ℕ} [NeZero m]
     exact hP3
   exact Nat.Coprime.mul_dvd_of_dvd_of_dvd (hm3.pow_right v) hdm hd3
 
-
 theorem hs0_v4' {v le K g : ℕ} (hv2 : 2 ≤ v) (hv4 : v ≤ 4) (hK1 : 1 ≤ K)
     (de : List ℕ)
     (hde3v : 3 ^ v ∣ Nat.ofDigits 10 de)
@@ -3405,7 +2927,6 @@ theorem hs0_v4' {v le K g : ℕ} (hv2 : 2 ≤ v) (hv4 : v ≤ 4) (hK1 : 1 ≤ K)
   rw [hde0, hde0', hC0, h9S]
   simp
 
-
 theorem hs0_v1' {le K g : ℕ}
     (de : List ℕ)
     (hde3 : 3 ∣ Nat.ofDigits 10 de)
@@ -3436,7 +2957,6 @@ theorem hs0_v1' {le K g : ℕ}
   simp only [Nat.cast_zero]
   rw [hde0, hde0', hC0, h9, h81]
   simp
-
 
 theorem hs0_solver' {v le K g : ℕ} (hv : 5 ≤ v) (hK1 : 1 ≤ K)
     (de : List ℕ)
@@ -3536,9 +3056,6 @@ theorem hs0_solver' {v le K g : ℕ} (hv : 5 ≤ v) (hK1 : 1 ≤ K)
   rw [h81]
   exact (CharP.cast_eq_zero_iff (ZMod (3 ^ v)) (3 ^ v) _).mpr (dvd_mul_right _ _)
 
-
-
-
 theorem assemble_v0e_R2 {a m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     (hm30 : m.Coprime 30)
     (hB : 72 * a + 72 * ((m - 1) / 9 + 1) + 99 ≤ 8 * (2 ^ a) * m)
@@ -3546,10 +3063,10 @@ theorem assemble_v0e_R2 {a m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     (hde10 : ∀ x ∈ de, x < 10) (hdene : de ≠ [])
     (hde0 : ∀ h : de ≠ [], de.head h ≠ 0)
     (hde2a : 2 ^ a * 5 ^ 0 ∣ Nat.ofDigits 10 de)
-    (hleb : le ≤ 4 * a + 5) (hlea : a ≤ le)
+    
     (hde11 : Nat.ofDigits (10 : ZMod 11) de = 0)
     (hde11r : Nat.ofDigits (10 : ZMod 11) de.reverse = 0)
-    (hpar : 4 ∣ 2 ^ a * m - 2 * le) :
+    (hpar : 4 ∣ 2 ^ a * m - 2 * le) (hleb : le ≤ 4 * a + 5 := by omega) (hlea : a ≤ le := by omega) :
     ∃ P z : ℕ, P ≠ 0
       ∧ (0 < z → 10 ∣ 2 ^ a * m)
       ∧ (Nat.digits 10 P).Palindrome
@@ -3676,13 +3193,13 @@ theorem assemble_v0e_R2 {a m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     hdene hde10 (hde0 hdene) hMIDpal hMID10 rfl rfl
   have h25P : 2 ^ a * 5 ^ 0 ∣ Nat.ofDigits 10
       (de ++ MID ++ de.reverse) :=
-    B_dvd_P (le := le) hle hde2a (by omega)
+    B_dvd_P (le := le) hle hde2a
   set P := Nat.ofDigits 10 (de ++ MID ++ de.reverse) with hP
   have hmP : 3 ^ 0 * m ∣ P := by simpa using hdvdP
   have hnP : n ∣ P := by
     have h := n_dvd_P_pow10_le (a := a) (b := 0) (v := 0) (m := m)
       (z := 0) (a' := a) (b' := 0) (P := P) h25P hmP
-      (by omega) (by omega) hm30
+      hm30
     have h' : 2 ^ a * m ∣ P := by simpa using h
     rw [hn]
     exact h'
@@ -3697,7 +3214,6 @@ theorem assemble_v0e_R2 {a m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
   · rw [hσ, hσ₀]
     rw [hn]
     exact dvd_mul_right _ _
-
 
 theorem v0e_R2_capacity {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
     (hbad : 11 ∣ m ∨ 101 ∣ m)
@@ -3766,7 +3282,6 @@ theorem v0e_R2_capacity {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
       _ ≤ 8 * (2 ^ a - 1) * m + 8 * m := by omega
       _ = 8 * 2 ^ a * m := hlast
 
-
 theorem hard_closed_v0 {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
     (hbad : 11 ∣ m ∨ 101 ∣ m) : finGoal (2 ^ a * m) := by
   have hm0 : 1 ≤ m := by
@@ -3779,12 +3294,10 @@ theorem hard_closed_v0 {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
     · exact Nat.le_of_dvd hm0 h
     · exact le_trans (by norm_num) (Nat.le_of_dvd hm0 h)
   by_cases hsm : (a = 1 ∧ m = 11) ∨ (a = 2 ∧ m = 11)
-  · rcases hsm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact wit_sound_of rfl
-    · exact wit_sound_of rfl
+  · rcases hsm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact wit_sound_of rfl
   obtain ⟨D, hDpal, hD10, hDne, hD0, hD25, _hD3v, _hDσ, hr₀lt, hlenD⟩ :=
     border_pal_q (a' := a) (b' := 0) (q := 2) (s₁ := a) (t := 0)
-      (by norm_num) (by norm_num) (Or.inr rfl)
+      (by norm_num) (Or.inr rfl)
       (le_of_eq (Nat.max_eq_left (Nat.zero_le a)))
   set lenD := D.length with hlenD'
   have hr0z : r0b a 0 2 = 0 := by
@@ -3820,7 +3333,7 @@ theorem hard_closed_v0 {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
     rw [hlenN]
     exact ⟨(Nat.digits 10 (9 * 2 ^ a)).length + a, by ring⟩
   have hde11D : Nat.ofDigits (10 : ZMod 11) D = 0 :=
-    ofDigits_evenPal11 hDpal (by rw [← hlenD']; exact hDeven)
+    ofDigits_evenPal11 hDpal
   have hde11Dr : Nat.ofDigits (10 : ZMod 11) D.reverse = 0 := by
     rw [hDpal.reverse_eq]
     exact hde11D
@@ -3870,7 +3383,7 @@ theorem hard_closed_v0 {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
       (by simpa using not10_2a3vm (a := a) (v := 0) (m := m) hm30)
       (assemble_v0e_R2 ha hm0 hm30 hcap (D ++ [0]) (lenD + 1)
         (by simp [← hlenD']) hde10 hdene hde0 hde2a
-        (by omega) (by omega) hde11 hde11r hpar)
+        hde11 hde11r hpar)
   · have ha2 : 2 ≤ a := by omega
     have hpar : 4 ∣ 2 ^ a * m - 2 * lenD := by
       have h2a : 2 ^ a = 4 * 2 ^ (a - 2) := by
@@ -3894,8 +3407,7 @@ theorem hard_closed_v0 {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
     exact finGoal_of_relaxed
       (by simpa using not10_2a3vm (a := a) (v := 0) (m := m) hm30)
       (assemble_v0e_R2 ha hm0 hm30 hcap D lenD hlenD'.symm
-        hD10 hDne hD0 hD25 (by omega) (by omega) hde11D hde11Dr hpar)
-
+        hD10 hDne hD0 hD25 hde11D hde11Dr hpar)
 
 theorem wit66 : finGoal 66 := by
   classical
@@ -3982,7 +3494,6 @@ theorem wit66 : finGoal 66 := by
   · simpa using h66
   · rw [hdig, hLsum]
 
-
 theorem assemble_sandwich_R2 {a v m le K j T : ℕ} (ha : 1 ≤ a)
     (hm0 : 1 ≤ m) (hm30 : m.Coprime 30)
     (hT : 2 * T = 2 ^ a * 3 ^ v * m - (4 * K + 2 * j + 2 * le))
@@ -3996,7 +3507,7 @@ theorem assemble_sandwich_R2 {a v m le K j T : ℕ} (ha : 1 ≤ a)
     (hde11 : Nat.ofDigits (10 : ZMod 11) de = 0)
     (hde11r : Nat.ofDigits (10 : ZMod 11) de.reverse = 0)
     (hpar : 4 ∣ 2 ^ a * 3 ^ v * m - 2 * le)
-    (hlea : a ≤ le)
+    
     (C : List ℕ) (hCdef : C = List.replicate j 9 ++ List.replicate T 0
         ++ List.replicate T 0 ++ List.replicate j 9)
     (s₀ : ℕ) (hs0 : (Nat.ofDigits (10 : ZMod (3 ^ v)) de
@@ -4008,7 +3519,7 @@ theorem assemble_sandwich_R2 {a v m le K j T : ℕ} (ha : 1 ≤ a)
           + (9 * ∑ k ∈ Finset.range K,
               palW (3 ^ v) (4 * K + (2 * j + 2 * T)) (2 * k + 1)
             + 81 * (s₀ : ZMod (3 ^ v)))) = 0)
-    (hσdiv : 2 ^ a * 3 ^ v * m ∣ 2 * de.sum + 18 * (K + j)) :
+    (hσdiv : 2 ^ a * 3 ^ v * m ∣ 2 * de.sum + 18 * (K + j)) (hlea : a ≤ le := by omega) :
     finGoal (2 ^ a * 3 ^ v * m) := by
   classical
   haveI : NeZero m := ⟨by omega⟩
@@ -4061,7 +3572,7 @@ theorem assemble_sandwich_R2 {a v m le K j T : ℕ} (ha : 1 ≤ a)
     hdene hde10 (hde0 hdene) hMIDpal hMID10 rfl rfl
   have h25P : 2 ^ a * 5 ^ 0 ∣ Nat.ofDigits 10
       (de ++ MID ++ de.reverse) :=
-    B_dvd_P (le := le) hle hde2a (by omega)
+    B_dvd_P (le := le) hle hde2a
   set P := Nat.ofDigits 10 (de ++ MID ++ de.reverse) with hP
   have hmP : 3 ^ v * m ∣ P := by
     obtain ⟨w, hw⟩ := hdvdP
@@ -4069,7 +3580,7 @@ theorem assemble_sandwich_R2 {a v m le K j T : ℕ} (ha : 1 ≤ a)
   have hnP : n ∣ P := by
     have h := n_dvd_P_pow10_le (a := a) (b := 0) (v := v) (m := m)
       (z := 0) (a' := a) (b' := 0) (P := P) h25P hmP
-      (by omega) (by omega) hm30
+      hm30
     have h' : 2 ^ a * 3 ^ v * m ∣ P := by simpa using h
     rw [hn]
     exact h'
@@ -4086,14 +3597,12 @@ theorem assemble_sandwich_R2 {a v m le K j T : ℕ} (ha : 1 ≤ a)
   · rw [hσ, hn]
     exact hσdiv
 
-
 theorem eb01a_R2_capacity {m : ℕ} (hm : 25 ≤ m) :
     8 * ((m - 1) / 9 + 1) + 20 ≤ 2 * m := by
   have hdm := Nat.div_add_mod (m - 1) 9
   have hlt : (m - 1) % 9 < 9 := Nat.mod_lt _ (by norm_num)
   have h9 : 9 * ((m - 1) / 9 + 1) ≤ m + 8 := by omega
   omega
-
 
 theorem assemble_eb01a_R2 {m : ℕ} (hm0 : 1 ≤ m) (hm30 : m.Coprime 30)
     (hB : 8 * ((m - 1) / 9 + 1) + 20 ≤ 2 * m) :
@@ -4129,7 +3638,7 @@ theorem assemble_eb01a_R2 {m : ℕ} (hm0 : 1 ≤ m) (hm30 : m.Coprime 30)
     omega
   obtain ⟨D, hDpal, hD10, hDne, hD0, hD25, hD3v, hDσ, hr₀lt, hlenD⟩ :=
     border_pal_q (a' := 1) (b' := 0) (q := 2) (s₁ := 1) (t := t)
-      (by norm_num) (by norm_num) (Or.inr rfl)
+      (by norm_num) (Or.inr rfl)
       (le_of_eq (Nat.max_eq_left (Nat.zero_le 1)))
   set lenD := D.length with hlenD'
   have hr0z : r0b 1 0 2 = 0 := by
@@ -4153,7 +3662,7 @@ theorem assemble_eb01a_R2 {m : ℕ} (hm0 : 1 ≤ m) (hm30 : m.Coprime 30)
     rw [hlenN]
     exact ⟨(Nat.digits 10 (9 * 2 ^ 1)).length + 1 + t, by ring⟩
   have hde11D : Nat.ofDigits (10 : ZMod 11) D = 0 :=
-    ofDigits_evenPal11 hDpal (by rw [← hlenD']; exact hDeven)
+    ofDigits_evenPal11 hDpal
   set de := D ++ [0] with hde
   set le := lenD + 1 with hle'
   have hle : de.length = le := by
@@ -4289,9 +3798,8 @@ theorem assemble_eb01a_R2 {m : ℕ} (hm0 : 1 ≤ m) (hm30 : m.Coprime 30)
     exact hσ6m
   exact assemble_sandwich_R2 (a := 1) (v := 1) (le := le) (K := K)
     (j := j) (T := T) (by norm_num) hm0 hm30 hT hbound (by omega)
-    hKcov de hle hde10 hdene hde0 hde2a hde11 hde11r hpar (by omega)
+    hKcov de hle hde10 hdene hde0 hde2a hde11 hde11r hpar
     C hCdef s₀ hs0 hσdiv
-
 
 theorem eb01_R2_capacity {a m : ℕ} (ha : 2 ≤ a) (hm : 11 ≤ m) :
     4 * m + 2 ^ a + 8 * a + 8 + 2 ^ a * m ≤ 3 * (2 ^ a * m) := by
@@ -4305,7 +3813,6 @@ theorem eb01_R2_capacity {a m : ℕ} (ha : 2 ≤ a) (hm : 11 ≤ m) :
           Nat.mul_le_mul_right (2 ^ a) (by omega)
       _ = 2 ^ a * m := by ring
   omega
-
 
 theorem assemble_eb01_R2 {a m : ℕ} (ha : 2 ≤ a) (hm0 : 1 ≤ m)
     (hm30 : m.Coprime 30)
@@ -4352,7 +3859,7 @@ theorem assemble_eb01_R2 {a m : ℕ} (ha : 2 ≤ a) (hm0 : 1 ≤ m)
     hM0 hcop43 hcop2
   obtain ⟨D, hDpal, hD10, hDne, hD0, hD25, hD3v, hDσ, hr₀lt, hlenD⟩ :=
     border_pal_q (a' := a) (b' := 0) (q := 2) (s₁ := a) (t := t)
-      (by norm_num) (by norm_num) (Or.inr rfl)
+      (by norm_num) (Or.inr rfl)
       (le_of_eq (Nat.max_eq_left (Nat.zero_le a)))
   set lenD := D.length with hlenD'
   have hr0z : r0b a 0 2 = 0 := by
@@ -4383,7 +3890,7 @@ theorem assemble_eb01_R2 {a m : ℕ} (ha : 2 ≤ a) (hm0 : 1 ≤ m)
     rw [hlenN]
     exact ⟨(Nat.digits 10 (9 * 2 ^ a)).length + a + t, by ring⟩
   have hde11 : Nat.ofDigits (10 : ZMod 11) D = 0 :=
-    ofDigits_evenPal11 hDpal (by rw [← hlenD']; exact hDeven)
+    ofDigits_evenPal11 hDpal
   have hde11r : Nat.ofDigits (10 : ZMod 11) D.reverse = 0 := by
     rw [hDpal.reverse_eq]
     exact hde11
@@ -4527,8 +4034,7 @@ theorem assemble_eb01_R2 {a m : ℕ} (ha : 2 ≤ a) (hm0 : 1 ≤ m)
   exact assemble_sandwich_R2 (a := a) (v := 1) (le := lenD) (K := K)
     (j := j) (T := T) (by omega) hm0 hm30 hT hbound hc1
     hKcov D hlenD'.symm hD10 hDne hD0 hD25 hde11 hde11r hpar
-    (by omega) C hCdef s₀ hs0 hσdiv
-
+    C hCdef s₀ hs0 hσdiv
 
 theorem hard_closed_v1 {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
     (hbad : 11 ∣ m ∨ 101 ∣ m) : finGoal (2 ^ a * 3 * m) := by
@@ -4575,7 +4081,6 @@ theorem hard_closed_v1 {a m : ℕ} (ha : 1 ≤ a) (hm30 : m.Coprime 30)
             _ ≤ 101 * q := Nat.le_mul_of_pos_right _ hq1
       exact assemble_eb01a_R2 hm0 hm30 (eb01a_R2_capacity hm25)
   · exact assemble_eb01_R2 ha2 hm0 hm30 (eb01_R2_capacity ha2 hmb)
-
 
 theorem hard_closed_v234 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     (hv2 : 2 ≤ v) (hv4 : v ≤ 4) (hm30 : m.Coprime 30)
@@ -4626,7 +4131,7 @@ theorem hard_closed_v234 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
   have hmin : a = 0 ∨ (0 : ℕ) = 0 := Or.inr rfl
   obtain ⟨D, hDpal, hD10, hDne, hD0, hD25, hD3v, hDσ, hr₀lt, hlenD⟩ :=
     border_pal_q (a' := a) (b' := 0) (q := v) (s₁ := a) (t := t)
-      hv2 hv4 hmin (le_of_eq (Nat.max_eq_left (Nat.zero_le a)))
+      hv2 hmin (le_of_eq (Nat.max_eq_left (Nat.zero_le a))) hv4
   set lenD := D.length with hlenD'
   have hlenN : lenD
       = 2 * ((Nat.digits 10 (9 * 2 ^ a)).length + a + r0b a 0 v)
@@ -4654,7 +4159,7 @@ theorem hard_closed_v234 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     exact ⟨(Nat.digits 10 (9 * 2 ^ a)).length + a + r0b a 0 v
       + 3 ^ (v - 2) * t, by ring⟩
   have hde11D : Nat.ofDigits (10 : ZMod 11) D = 0 :=
-    ofDigits_evenPal11 hDpal (by rw [← hlenD']; exact hDeven)
+    ofDigits_evenPal11 hDpal
   have hde11Dr : Nat.ofDigits (10 : ZMod 11) D.reverse = 0 := by
     rw [hDpal.reverse_eq]
     exact hde11D
@@ -4667,9 +4172,7 @@ theorem hard_closed_v234 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     · rw [← hlenD']
   have hle_le : le ≤ lenD + 1 := by
     rw [hle']
-    split_ifs
-    · omega
-    · omega
+    split_ifs <;> omega
   have hde10 : ∀ x ∈ de, x < 10 := by
     rw [hde]
     split_ifs with h1
@@ -4993,8 +4496,7 @@ theorem hard_closed_v234 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     exact Nat.mul_pos hc1 (by positivity)
   exact assemble_sandwich_R2 (a := a) (v := v) (le := le) (K := K)
     (j := j) (T := T) ha hm0 hm30 hT hbound hj1 hKcov de hle hde10
-    hdene hde0 hde2a hde11 hde11r hpar hlea C hCdef s₀ hs0 hσdiv
-
+    hdene hde0 hde2a hde11 hde11r hpar C hCdef s₀ hs0 hσdiv hlea
 
 theorem hard_closed_v5 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     (hv5 : 5 ≤ v) (hm30 : m.Coprime 30)
@@ -5074,7 +4576,7 @@ theorem hard_closed_v5 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     exact ⟨(Nat.digits 10 (9 * 2 ^ a)).length + a + r0b a 0 v
       + 3 ^ (v - 2) * t, by ring⟩
   have hde11D : Nat.ofDigits (10 : ZMod 11) D = 0 :=
-    ofDigits_evenPal11 hDpal (by rw [← hlenD']; exact hDeven)
+    ofDigits_evenPal11 hDpal
   have hde11Dr : Nat.ofDigits (10 : ZMod 11) D.reverse = 0 := by
     rw [hDpal.reverse_eq]
     exact hde11D
@@ -5087,9 +4589,7 @@ theorem hard_closed_v5 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     · rw [← hlenD']
   have hle_le : le ≤ lenD + 1 := by
     rw [hle']
-    split_ifs
-    · omega
-    · omega
+    split_ifs <;> omega
   have hde10 : ∀ x ∈ de, x < 10 := by
     rw [hde]
     split_ifs with h1
@@ -5432,8 +4932,7 @@ theorem hard_closed_v5 {a v m : ℕ} (ha : 1 ≤ a) (hm0 : 1 ≤ m)
     exact Nat.mul_pos hc1 (by positivity)
   exact assemble_sandwich_R2 (a := a) (v := v) (le := le) (K := K)
     (j := j) (T := T) ha hm0 hm30 hT hbound hj1 hKcov de hle hde10
-    hdene hde0 hde2a hde11 hde11r hpar hlea C hCdef s₀ hs0 hσdiv
-
+    hdene hde0 hde2a hde11 hde11r hpar C hCdef s₀ hs0 hσdiv hlea
 
 theorem hard_closed {a b v m : ℕ} (hm30 : m.Coprime 30)
     (hh : residualHard a b v m) :
@@ -5459,37 +4958,9 @@ theorem hard_closed {a b v m : ℕ} (hm30 : m.Coprime 30)
       · simpa only [pow_zero, mul_one] using
           hard_closed_v5 ha hm0 hv5 hm30 hbad
 
-
 end A084017
 
 end A084017R2src
-
-section SpecA084017src
-
-
-
-
-end SpecA084017src
-
-section PinnedTensrc
-
-
-
-
-
-namespace PinnedTen
-open Finset List Nat BigOperators Pointwise
-open A084017
-
-
-
-
-
-
-end PinnedTen
-
-end PinnedTensrc
-
 
 end OMA.A084017Port
 

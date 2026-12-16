@@ -41,16 +41,11 @@ theorem sol_of_isSol (h : IsSol a b) : Sol a b := by
   · intro z hz
     have hz' : z ∈ Set.range a ∪ Set.range b := by rw [hunion]; exact hz
     exact hz'
-  · intro m
-    have h := hrec (m + 2) (by omega)
-    have e1 : m + 2 - 1 = m + 1 := by omega
-    have e2 : m + 2 - 2 = m := by omega
-    rw [e1, e2, a0, a1, one_mul] at h
-    exact h
+  · grind
 
 /-- The successor of `b k` in the range of `b`. -/
 theorem next_b (hb : StrictMono b) {k x y : ℕ} (hx : b k = x) (hy : y ∈ Set.range b)
-    (hxy : x < y) (hgap : ∀ z, x < z → z < y → z ∉ Set.range b) : b (k + 1) = y := by
+    (hgap : ∀ z, x < z → z < y → z ∉ Set.range b) (hxy : x < y := by omega) : b (k + 1) = y := by
   obtain ⟨j, rfl⟩ := hy
   have hkj : k < j := hb.lt_iff_lt.mp (by rw [hx]; exact hxy)
   have h1 : b (k + 1) ≤ b j := hb.monotone (by omega)
@@ -58,8 +53,8 @@ theorem next_b (hb : StrictMono b) {k x y : ℕ} (hx : b k = x) (hy : y ∈ Set.
   by_contra hne
   exact hgap (b (k + 1)) h2 (lt_of_le_of_ne h1 hne) ⟨k + 1, rfl⟩
 
-theorem not_range_between {f : ℕ → ℕ} (hf : StrictMono f) {i z : ℕ} (h1 : f i < z)
-    (h2 : z < f (i + 1)) : z ∉ Set.range f := by
+theorem not_range_between {f : ℕ → ℕ} (hf : StrictMono f) {i z : ℕ} (h1 : f i < z := by omega)
+    (h2 : z < f (i + 1) := by omega) : z ∉ Set.range f := by
   rintro ⟨j, rfl⟩
   have := hf.lt_iff_lt.mp h1
   have := hf.lt_iff_lt.mp h2
@@ -94,9 +89,9 @@ theorem inner (s : Sol a b) {i m : ℕ} (hm : b m = a i + 1) :
     have h := ih (by omega)
     have hy : a i + 1 + t + 1 ∈ Set.range b := by
       rcases s.hmem (a i + 1 + t + 1) (by omega) with h' | h'
-      · exact absurd h' (not_range_between s.ha (i := i) (by omega) (by omega))
+      · exact absurd h' (not_range_between s.ha (i := i))
       · exact h'
-    exact next_b s.hb h hy (by omega) (fun z hz1 hz2 => absurd hz2 (by omega))
+    exact next_b s.hb h hy (fun z hz1 hz2 => absurd hz2 (by omega))
 
 theorem step (s : Sol a b) {i m0 : ℕ} (hi : 1 ≤ i) (h0 : m0 + i + 1 = a i)
     (hb0 : b m0 = a i + 1) :
@@ -109,18 +104,18 @@ theorem step (s : Sol a b) {i m0 : ℕ} (hi : 1 ≤ i) (h0 : m0 + i + 1 = a i)
   have h2 : b (m0 + T + 1) = a (i + 1) + 1 := by
     have hy : a (i + 1) + 1 ∈ Set.range b := by
       rcases s.hmem (a (i + 1) + 1) (by omega) with h' | h'
-      · exact absurd h' (not_range_between s.ha (i := i + 1) (by omega) (by omega))
+      · exact absurd h' (not_range_between s.ha (i := i + 1))
       · exact h'
-    refine next_b s.hb h1 hy (by omega) (fun z hz1 hz2 => ?_)
+    refine next_b s.hb h1 hy (fun z hz1 hz2 => ?_)
     have hz : z = a (i + 1) := by omega
     rw [hz]
     exact s.hdisj _ ⟨i + 1, rfl⟩
   have h3 : b (m0 + T + 1 + 1) = a (i + 1) + 2 := by
     have hy : a (i + 1) + 2 ∈ Set.range b := by
       rcases s.hmem (a (i + 1) + 2) (by omega) with h' | h'
-      · exact absurd h' (not_range_between s.ha (i := i + 1) (by omega) (by omega))
+      · exact absurd h' (not_range_between s.ha (i := i + 1))
       · exact h'
-    exact next_b s.hb h2 hy (by omega) (fun z hz1 hz2 => absurd hz2 (by omega))
+    exact next_b s.hb h2 hy (fun z hz1 hz2 => absurd hz2 (by omega))
   exact ⟨m0 + T, by omega, by omega, h2, h3⟩
 
 theorem B (s : Sol a b) : ∀ i, 1 ≤ i → ∃ m0, m0 + i + 1 = a i ∧ b m0 = a i + 1 := by
@@ -157,7 +152,7 @@ theorem b_ge (s : Sol a b) (k : ℕ) : 3 ≤ b k := by
   exact h
 
 theorem a_close (s : Sol a b) {p q : ℕ} (hp : p ∈ Set.range a) (hq : q ∈ Set.range a)
-    (h3 : 3 ≤ p) (hpq : p < q) (hq3 : q < p + 3) : False := by
+    (h3 : 3 ≤ p := by omega) (hpq : p < q := by omega) (hq3 : q < p + 3 := by omega) : False := by
   obtain ⟨i, rfl⟩ := hp
   obtain ⟨j, rfl⟩ := hq
   have hij : i < j := s.ha.lt_iff_lt.mp hpq
@@ -173,20 +168,20 @@ theorem a_close (s : Sol a b) {p q : ℕ} (hp : p ∈ Set.range a) (hq : q ∈ S
 theorem b_gap_le (s : Sol a b) (k : ℕ) : b (k + 1) ≤ b k + 2 := by
   by_contra h
   have h3 := b_ge s k
-  have n1 : b k + 1 ∉ Set.range b := not_range_between s.hb (i := k) (by omega) (by omega)
-  have n2 : b k + 2 ∉ Set.range b := not_range_between s.hb (i := k) (by omega) (by omega)
+  have n1 : b k + 1 ∉ Set.range b := not_range_between s.hb (i := k)
+  have n2 : b k + 2 ∉ Set.range b := not_range_between s.hb (i := k)
   have m1 := (s.hmem (b k + 1) (by omega)).resolve_right n1
   have m2 := (s.hmem (b k + 2) (by omega)).resolve_right n2
-  exact a_close s m1 m2 (by omega) (by omega) (by omega)
+  exact a_close s m1 m2
 
 theorem b_no_two (s : Sol a b) (k : ℕ) (h1 : b (k + 1) = b k + 2)
     (h2 : b (k + 1 + 1) = b (k + 1) + 2) : False := by
   have h3 := b_ge s k
-  have n1 : b k + 1 ∉ Set.range b := not_range_between s.hb (i := k) (by omega) (by omega)
-  have n2 : b k + 3 ∉ Set.range b := not_range_between s.hb (i := k + 1) (by omega) (by omega)
+  have n1 : b k + 1 ∉ Set.range b := not_range_between s.hb (i := k)
+  have n2 : b k + 3 ∉ Set.range b := not_range_between s.hb (i := k + 1)
   have m1 := (s.hmem (b k + 1) (by omega)).resolve_right n1
   have m2 := (s.hmem (b k + 3) (by omega)).resolve_right n2
-  exact a_close s m1 m2 (by omega) (by omega) (by omega)
+  exact a_close s m1 m2
 
 /-- Consecutive differences of `d` lie in `{-1, 0, 1}` from index 3 on. -/
 theorem diff (s : Sol a b) (k : ℕ) :
@@ -250,8 +245,7 @@ theorem ivt (f : ℕ → ℤ) (z : ℤ) (p : ℕ) (hstep : ∀ n, p ≤ n → f 
     intro h
     by_cases hc : f q ≤ z
     · exact ih hc
-    · have h1 := hstep q hq
-      exact ⟨q + 1, by omega, by omega⟩
+    · grind
 
 theorem main_proof : ∀ a b : ℕ → ℕ, IsSol a b →
     (∀ z : ℤ, Set.Infinite {n : ℕ | d a n = z}) ∧
@@ -275,9 +269,7 @@ theorem main_proof : ∀ a b : ℕ → ℕ, IsSol a b →
     have hb2 := bound2 s k2
     have t2 := Int.self_le_toNat (|z| + (k1 + 2 : ℕ) + 7 - d a 2)
     have h2 : d a (k2 + 2) ≤ -1 - (|z| + (k1 + 2 : ℕ) + 7) := by rw [hd2]; linarith
-    have hlt : k1 + 2 ≤ k2 + 2 := by
-      have : (k1 : ℤ) + 2 ≤ (k2 : ℤ) + 2 := by push_cast at h2; linarith [hb2.1]
-      omega
+    have hlt : k1 + 2 ≤ k2 + 2 := by grind
     obtain ⟨n, hn, hnz⟩ := ivt (d a) z (k1 + 2) (fun n hn => by
         obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
         have h := (diff s k).1

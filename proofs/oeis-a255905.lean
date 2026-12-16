@@ -32,9 +32,7 @@ lemma altList_map_orderIso {m N : ℕ} {S : Finset (Fin N)} (hS : S.card = m)
       have hab : ((S.orderIsoOfFin hS a).val.val < (S.orderIsoOfFin hS b).val.val) ↔ (a.val < b.val) :=
         (S.orderIsoOfFin hS).lt_iff_lt (x := a) (y := b)
       congr 1
-      · by_cases h : i % 2 = 0
-        · rw [if_pos h, if_pos h, decide_eq_decide]; exact hba
-        · rw [if_neg h, if_neg h, decide_eq_decide]; exact hab
+      · grind
       · exact ih (i + 1)
 
 noncomputable def allLists (n : ℕ) : Finset (List (Fin (2 * n))) :=
@@ -119,22 +117,16 @@ lemma sort_pair_props {N : ℕ} {A : Finset (Fin N)} {a₀ a₁ : Fin N} {r : Li
     have hx' : x ∈ a₀ :: a₁ :: r := by rw [← hs]; exact (A.mem_sort (· ≤ ·)).mpr hxA
     rcases List.mem_cons.mp hx' with h | hx'
     · exact absurd h hx0
-    · rcases List.mem_cons.mp hx' with h | hx'
-      · exact absurd h hx1
-      · exact h1 x hx'
+    · grind
   exact ⟨ha01, ha0, ha1, hmin, hmin2⟩
 
 lemma sort_insert_two {N : ℕ} {A : Finset (Fin N)} {b₀ b₁ : Fin N}
     (hb : b₁ < b₀) (hA : ∀ x ∈ A, b₀ < x) :
     ∃ r, (insert b₁ (insert b₀ A)).sort (· ≤ ·) = b₁ :: b₀ :: r := by
   set A' := insert b₁ (insert b₀ A)
-  have hb1_not : b₁ ∉ insert b₀ A := by
-    simp only [Finset.mem_insert, not_or]
-    exact ⟨hb.ne, fun h => (hb.trans (hA b₁ h)).ne rfl⟩
+  have hb1_not : b₁ ∉ insert b₀ A := by grind
   have hb0_not : b₀ ∉ A := fun h => (hA b₀ h).ne rfl
-  have hcard : 2 ≤ A'.card := by
-    rw [Finset.card_insert_of_notMem hb1_not, Finset.card_insert_of_notMem hb0_not]
-    omega
+  have hcard : 2 ≤ A'.card := by grind
   have hlen : 2 ≤ (A'.sort (· ≤ ·)).length := by simpa [Finset.length_sort] using hcard
   rcases hsort : A'.sort (· ≤ ·) with _ | ⟨x, r0⟩
   · simp [hsort] at hlen
@@ -149,12 +141,7 @@ lemma sort_insert_two {N : ℕ} {A : Finset (Fin N)} {b₀ b₁ : Fin N}
         intro z
         rw [← A'.mem_sort (· ≤ ·), hsort]
         simp
-      have hx_le : ∀ z ∈ A', x ≤ z := by
-        intro z hz
-        rcases (hmem z).mp hz with rfl | hzy | hz
-        · exact le_rfl
-        · rw [hzy]; exact (hx y (by simp)).le
-        · exact (hx z (by simp [hz])).le
+      have hx_le : ∀ z ∈ A', x ≤ z := by grind
       have hb1_mem : b₁ ∈ A' := Finset.mem_insert_self _ _
       have hb0_mem : b₀ ∈ A' := Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)
       have hx_eq : x = b₁ := by
@@ -162,24 +149,14 @@ lemma sort_insert_two {N : ℕ} {A : Finset (Fin N)} {b₀ b₁ : Fin N}
         have hxA : x ∈ A' := (A'.mem_sort (· ≤ ·)).mp (by simp [hsort])
         rcases Finset.mem_insert.mp hxA with rfl | hx1
         · exact le_rfl
-        · rcases Finset.mem_insert.mp hx1 with rfl | hx2
-          · exact hb.le
-          · exact (hb.trans (hA x hx2)).le
+        · grind
       subst hx_eq
       have hy_mem : y ∈ insert b₀ A := by
         have hyA : y ∈ A' := (A'.mem_sort (· ≤ ·)).mp (by simp [hsort])
         rcases Finset.mem_insert.mp hyA with rfl | hy1
-        · exfalso; exact (hx y (by simp)).ne rfl
+        · grind
         · exact hy1
-      have hy_eq : y = b₀ := by
-        apply le_antisymm
-        · rcases (hmem b₀).mp hb0_mem with h | h | h
-          · exfalso; exact hb.ne h.symm
-          · exact h.symm.le
-          · exact (hy b₀ h).le
-        · rcases Finset.mem_insert.mp hy_mem with rfl | hy2
-          · exact le_rfl
-          · exact (hA y hy2).le
+      have hy_eq : y = b₀ := by grind
       subst hy_eq
       rfl
 
@@ -219,12 +196,11 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
   have hlenA : (p.1.sort (· ≤ ·)).length = p.1.card := Finset.length_sort _
   rcases hA : p.1.sort (· ≤ ·) with _ | ⟨a₀, rA0⟩
   · -- p.1 = ∅
-    have hp1_empty : p.1 = ∅ := by
-      rw [← Finset.card_eq_zero, ← hlenA, hA]; rfl
+    have hp1_empty : p.1 = ∅ := by grind
     rcases hB : p.2 with _ | ⟨b₀, rB0⟩
-    · exfalso; rw [hp1_empty, hB] at hsum; simp at hsum; omega
+    · grind
     · rcases rB0 with _ | ⟨b₁, rest⟩
-      · exfalso; simp [hB] at hlen_even
+      · grind
       · have hphi : phi n p = (insert b₁ (insert b₀ p.1), rest) := by
           simp [phi, hA, hB]
         rw [hB] at hnodup hdisj hunion halt hlen_even
@@ -245,10 +221,8 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
           intro x hx hxrest
           rw [List.mem_toFinset] at hxrest
           rcases Finset.mem_insert.mp hx with rfl | hx
-          · exact hb1_not_rest hxrest
-          · rcases Finset.mem_insert.mp hx with rfl | hx
-            · exact hb0_not_rest hxrest
-            · exact Finset.disjoint_left.mp hdisj hx (by simp [hxrest])
+          · grind
+          · grind
         have hunion' : insert b₁ (insert b₀ p.1) ∪ rest.toFinset = Finset.univ := by
           rw [← hunion]
           ext x
@@ -258,9 +232,8 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
           rcases hrest with hnil | ⟨c, u, hcu, _, hu⟩
           · have hnil' : rest = [] := List.map_eq_nil_iff.mp hnil
             rw [hnil']; rfl
-          · rw [← hcu] at hu; exact hu
-        have hcard' : (phi n p).1.card = p.1.card + 2 := by
-          rw [hphi, Finset.card_insert_of_notMem hb1_not, Finset.card_insert_of_notMem hb0_not]
+          · grind
+        have hcard' : (phi n p).1.card = p.1.card + 2 := by grind
         have hp' : StatePred n (phi n p) := by
           rw [hphi]
           refine ⟨?_, hnodup_rest, hdisj', hunion', halt'⟩
@@ -273,21 +246,21 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
           rw [hnil']
           simp only [phi, hsort']
           ext1
-          · simp [Finset.erase_insert hb1_not, Finset.erase_insert hb0_not]
+          · grind
           · rw [hB, hnil']
         · rcases rest with _ | ⟨c', u'⟩
           · simp at hcu
           · rcases u' with _ | ⟨d', u''⟩
-            · exfalso; simp at hrest_even
+            · grind
             · simp only [List.map_cons, List.cons.injEq] at hcu
               rcases hcu with ⟨hc_eq, _⟩
               have hb1c' : b₁ < c' := Fin.lt_def.mpr (hc_eq ▸ hb1c)
               simp only [phi, hsort', hb1c', ↓reduceIte]
               ext1
-              · simp [Finset.erase_insert hb1_not, Finset.erase_insert hb0_not]
+              · grind
               · exact hB.symm
   · rcases rA0 with _ | ⟨a₁, rA⟩
-    · exfalso; rw [← hlenA, hA] at hcard_even; simp at hcard_even
+    · grind
     · obtain ⟨ha01, ha0, ha1, ha_min, ha_min2⟩ := sort_pair_props hA
       have hcard_ge2 : 2 ≤ p.1.card := by rw [← hlenA, hA]; simp
       rcases hB : p.2 with _ | ⟨b₀, rB0⟩
@@ -295,9 +268,7 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
         have hphi : phi n p = ((p.1.erase a₀).erase a₁, a₁ :: a₀ :: []) := by
           simp [phi, hA, hB]
         have ha1_in_erase : a₁ ∈ p.1.erase a₀ := Finset.mem_erase.mpr ⟨ha01.ne', ha1⟩
-        have hcard' : ((p.1.erase a₀).erase a₁).card = p.1.card - 2 := by
-          rw [Finset.card_erase_of_mem ha1_in_erase, Finset.card_erase_of_mem ha0]
-          omega
+        have hcard' : ((p.1.erase a₀).erase a₁).card = p.1.card - 2 := by grind
         have hcard_phi : (phi n p).1.card = p.1.card - 2 := by rw [hphi]; exact hcard'
         have hnodup' : ([a₁, a₀] : List (Fin (2 * n))).Nodup := by simp [ha01.ne']
         have hdisj' : Disjoint ((p.1.erase a₀).erase a₁) ([a₁, a₀] : List (Fin (2 * n))).toFinset := by
@@ -315,13 +286,11 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
           simp only [Finset.mem_union, Finset.mem_erase, List.toFinset_cons, List.toFinset_nil,
             Finset.mem_insert, Finset.notMem_empty, or_false]
           constructor
-          · rintro (⟨_, _, hx⟩ | rfl | rfl) <;> assumption
+          · grind
           · intro hx
             by_cases h1 : x = a₁
             · right; left; exact h1
-            · by_cases h0 : x = a₀
-              · right; right; exact h0
-              · left; exact ⟨h1, h0, hx⟩
+            · grind
         have halt' : altList 0 (([a₁, a₀] : List (Fin (2 * n))).map Fin.val) = true := by
           simp [altList, Fin.lt_def.mp ha01]
         have hp' : StatePred n (phi n p) := by
@@ -332,11 +301,7 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
         rcases hsort' : ((p.1.erase a₀).erase a₁).sort (· ≤ ·) with _ | ⟨x, r0'⟩
         · simp only [phi, hsort']
           ext1
-          · ext z
-            simp only [Finset.mem_insert, Finset.mem_erase]
-            constructor
-            · rintro (rfl | rfl | ⟨_, _, hz⟩) <;> assumption
-            · intro hz; by_cases z = a₀ <;> by_cases z = a₁ <;> tauto
+          · grind
           · exact hB.symm
         · rcases r0' with _ | ⟨y, r'⟩
           · exfalso
@@ -351,14 +316,10 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
             have hnot : ¬ (x < a₁) := by omega
             simp only [phi, hsort', hnot, ↓reduceIte]
             ext1
-            · ext z
-              simp only [Finset.mem_insert, Finset.mem_erase]
-              constructor
-              · rintro (rfl | rfl | ⟨_, _, hz⟩) <;> assumption
-              · intro hz; by_cases z = a₀ <;> by_cases z = a₁ <;> tauto
+            · grind
             · exact hB.symm
       · rcases rB0 with _ | ⟨b₁, rest⟩
-        · exfalso; simp [hB] at hlen_even
+        · grind
         · -- B = b₀ :: b₁ :: rest, A = a₀ :: a₁ :: rA
           rw [hB] at hnodup hdisj hunion halt hlen_even
           have hrest_even : rest.length % 2 = 0 := by simp at hlen_even; omega
@@ -366,18 +327,13 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
           · have hphi : phi n p = ((p.1.erase a₀).erase a₁, a₁ :: a₀ :: b₀ :: b₁ :: rest) := by
               simp [phi, hA, hB, hcmp]
             have ha1_in_erase : a₁ ∈ p.1.erase a₀ := Finset.mem_erase.mpr ⟨ha01.ne', ha1⟩
-            have hcard' : ((p.1.erase a₀).erase a₁).card = p.1.card - 2 := by
-              rw [Finset.card_erase_of_mem ha1_in_erase, Finset.card_erase_of_mem ha0]
-              omega
+            have hcard' : ((p.1.erase a₀).erase a₁).card = p.1.card - 2 := by grind
             have hcard_phi : (phi n p).1.card = p.1.card - 2 := by rw [hphi]; exact hcard'
             have ha0_not_B : a₀ ∉ b₀ :: b₁ :: rest := fun hm =>
               Finset.disjoint_left.mp hdisj ha0 (List.mem_toFinset.mpr hm)
             have ha1_not_B : a₁ ∉ b₀ :: b₁ :: rest := fun hm =>
               Finset.disjoint_left.mp hdisj ha1 (List.mem_toFinset.mpr hm)
-            have hnodup' : (a₁ :: a₀ :: b₀ :: b₁ :: rest).Nodup := by
-              rw [List.nodup_cons, List.nodup_cons]
-              refine ⟨?_, ha0_not_B, hnodup⟩
-              simp [ha01.ne', ha1_not_B]
+            have hnodup' : (a₁ :: a₀ :: b₀ :: b₁ :: rest).Nodup := by grind
             have hdisj' : Disjoint ((p.1.erase a₀).erase a₁) (a₁ :: a₀ :: b₀ :: b₁ :: rest).toFinset := by
               rw [Finset.disjoint_left]
               intro x hx hxlist
@@ -393,22 +349,14 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
               simp only [Finset.mem_union, Finset.mem_erase, List.toFinset_cons, Finset.mem_insert,
                 List.mem_toFinset]
               constructor
-              · rintro (⟨_, _, hx⟩ | rfl | rfl | rfl | rfl | hx)
-                · left; exact hx
-                · left; exact ha1
-                · left; exact ha0
-                · right; left; rfl
-                · right; right; left; rfl
-                · right; right; right; exact hx
+              · grind
               · rintro (hx | rfl | rfl | hx)
                 · by_cases h1 : x = a₁
                   · right; left; exact h1
-                  · by_cases h0 : x = a₀
-                    · right; right; left; exact h0
-                    · left; exact ⟨h1, h0, hx⟩
-                · right; right; right; left; rfl
-                · right; right; right; right; left; rfl
-                · right; right; right; right; right; exact hx
+                  · grind
+                · grind
+                · grind
+                · grind
             have halt' : altList 0 ((a₁ :: a₀ :: b₀ :: b₁ :: rest).map Fin.val) = true := by
               rw [List.map_cons, List.map_cons, altList_zero_cons_cons]
               refine ⟨Fin.lt_def.mp ha01, Or.inr ⟨b₀.val, (b₁ :: rest).map Fin.val, by simp, Fin.lt_def.mp hcmp, ?_⟩⟩
@@ -421,11 +369,7 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
             rcases hsort' : ((p.1.erase a₀).erase a₁).sort (· ≤ ·) with _ | ⟨x, r0'⟩
             · simp only [phi, hsort']
               ext1
-              · ext z
-                simp only [Finset.mem_insert, Finset.mem_erase]
-                constructor
-                · rintro (rfl | rfl | ⟨_, _, hz⟩) <;> assumption
-                · intro hz; by_cases z = a₀ <;> by_cases z = a₁ <;> tauto
+              · grind
               · exact hB.symm
             · rcases r0' with _ | ⟨y, r'⟩
               · exfalso
@@ -443,22 +387,18 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
                 · ext z
                   simp only [Finset.mem_insert, Finset.mem_erase]
                   constructor
-                  · rintro (rfl | rfl | ⟨_, _, hz⟩) <;> assumption
-                  · intro hz; by_cases z = a₀ <;> by_cases z = a₁ <;> tauto
+                  · grind
+                  · grind
                 · exact hB.symm
           · have hphi : phi n p = (insert b₁ (insert b₀ p.1), rest) := by
               simp [phi, hA, hB, hcmp]
             have hb0_not : b₀ ∉ p.1 := fun hm =>
               Finset.disjoint_left.mp hdisj hm (List.mem_toFinset.mpr (by simp))
-            have hb0_lt_a0 : b₀ < a₀ := by
-              have : b₀ ≠ a₀ := fun h => hb0_not (h ▸ ha0)
-              omega
+            have hb0_lt_a0 : b₀ < a₀ := by grind
             have hA_gt : ∀ x ∈ p.1, b₀ < x := fun x hx => lt_of_lt_of_le hb0_lt_a0 (ha_min x hx)
             simp only [List.map_cons, altList_zero_cons_cons, Fin.val_fin_lt] at halt
             rcases halt with ⟨hb10, hrest⟩
-            have hb1_not : b₁ ∉ insert b₀ p.1 := by
-              simp only [Finset.mem_insert, not_or]
-              exact ⟨hb10.ne, fun h => (hb10.trans (hA_gt b₁ h)).ne rfl⟩
+            have hb1_not : b₁ ∉ insert b₀ p.1 := by grind
             obtain ⟨r', hsort'⟩ := sort_insert_two hb10 hA_gt
             have hnodup_rest : rest.Nodup := (List.nodup_cons.mp (List.nodup_cons.mp hnodup).2).2
             have hb0_not_rest : b₀ ∉ rest :=
@@ -469,9 +409,9 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
               intro x hx hxrest
               rw [List.mem_toFinset] at hxrest
               rcases Finset.mem_insert.mp hx with rfl | hx
-              · exact hb1_not_rest hxrest
+              · grind
               · rcases Finset.mem_insert.mp hx with rfl | hx
-                · exact hb0_not_rest hxrest
+                · grind
                 · exact Finset.disjoint_left.mp hdisj hx (by simp [hxrest])
             have hunion' : insert b₁ (insert b₀ p.1) ∪ rest.toFinset = Finset.univ := by
               rw [← hunion]
@@ -482,9 +422,8 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
               rcases hrest with hnil | ⟨c, u, hcu, _, hu⟩
               · have hnil' : rest = [] := List.map_eq_nil_iff.mp hnil
                 rw [hnil']; rfl
-              · rw [← hcu] at hu; exact hu
-            have hcard' : (phi n p).1.card = p.1.card + 2 := by
-              rw [hphi, Finset.card_insert_of_notMem hb1_not, Finset.card_insert_of_notMem hb0_not]
+              · grind
+            have hcard' : (phi n p).1.card = p.1.card + 2 := by grind
             have hp' : StatePred n (phi n p) := by
               rw [hphi]
               refine ⟨?_, hnodup_rest, hdisj', hunion', halt'⟩
@@ -497,18 +436,18 @@ lemma phi_mem_and_invol {n : ℕ} (hn : 1 ≤ n) {p : Finset (Fin (2 * n)) × Li
               rw [hnil']
               simp only [phi, hsort']
               ext1
-              · simp [Finset.erase_insert hb1_not, Finset.erase_insert hb0_not]
+              · grind
               · rw [hB, hnil']
             · rcases rest with _ | ⟨c', u'⟩
               · simp at hcu
               · rcases u' with _ | ⟨d', u''⟩
-                · exfalso; simp at hrest_even
+                · grind
                 · simp only [List.map_cons, List.cons.injEq] at hcu
                   rcases hcu with ⟨hc_eq, _⟩
                   have hb1c' : b₁ < c' := Fin.lt_def.mpr (hc_eq ▸ hb1c)
                   simp only [phi, hsort', hb1c', ↓reduceIte]
                   ext1
-                  · simp [Finset.erase_insert hb1_not, Finset.erase_insert hb0_not]
+                  · grind
                   · exact hB.symm
 
 lemma neg_one_pow_mod_two (m : ℕ) : (-1 : ℤ) ^ m = if m % 2 = 0 then 1 else -1 := by
@@ -991,7 +930,7 @@ lemma pow_dvd_choose_of_dvd {p : ℕ} (hp : p.Prime) {n k a : ℕ} (hk1 : 1 ≤ 
   have hle : a - padicValNat p (k' + 1) ≤ padicValNat p (Nat.choose (n' + 1) (k' + 1)) := by omega
   exact (padicValNat_dvd_iff_le hc1).mpr hle
 
-lemma dvd_pow_sub_of_le {p : ℕ} (hp : p.Prime) {a b : ℕ} (h : p ^ a ∣ b) (hb : b ≠ 0) :
+lemma dvd_pow_sub_of_le {p : ℕ} (hp : p.Prime) {a b : ℕ} (h : p ^ a ∣ b) (hb : b ≠ 0 := by omega) :
     a ≤ padicValNat p b := by
   have : Fact p.Prime := ⟨hp⟩
   exact (padicValNat_dvd_iff_le hb).mp h
@@ -1051,12 +990,12 @@ lemma term_dwork_dvd {p r m M k : ℕ} (hp : p.Prime) (hr : 1 ≤ r) (hM : M = p
     have hpM' : p ^ padicValNat p k ∣ M :=
       (pow_dvd_pow p (by omega : padicValNat p k ≤ r - 1)).trans hpow_M
     have hpN : p ^ padicValNat p k ∣ N := Nat.dvd_sub hpM' hpk
-    have hleN : padicValNat p k ≤ padicValNat p N := dvd_pow_sub_of_le hp hpN (by omega)
+    have hleN : padicValNat p k ≤ padicValNat p N := dvd_pow_sub_of_le hp hpN
     omega
   · have hpk : p ^ (r - 1) ∣ k :=
       (pow_dvd_pow p (by omega : r - 1 ≤ padicValNat p k)).trans pow_padicValNat_dvd
     have hpN : p ^ (r - 1) ∣ N := Nat.dvd_sub hpow_M hpk
-    have hleN : r - 1 ≤ padicValNat p N := dvd_pow_sub_of_le hp hpN (by omega)
+    have hleN : r - 1 ≤ padicValNat p N := dvd_pow_sub_of_le hp hpN
     omega
 
 lemma secant_kummer (p : ℕ) (hp : p.Prime) :
@@ -1341,7 +1280,7 @@ lemma R_int_dwork {p r m : ℕ} (hp : p.Prime) (hr : 1 ≤ r) (hm : 1 ≤ m) (j 
         refine dvd_trans ?_ hd
         apply pow_dvd_pow
         have hval : r - 1 ≤ padicValNat p (p ^ (r - 1) * m) :=
-          dvd_pow_sub_of_le hp (dvd_mul_right _ m) (by omega)
+          dvd_pow_sub_of_le hp (dvd_mul_right _ m)
         omega
       · by_cases hkM : k = p ^ (r - 1) * m
         · subst hkM
@@ -1415,11 +1354,6 @@ lemma isPInt_add {p : ℕ} (hp : p.Prime) {a b : ℚ} (ha : IsPInt p a) (hb : Is
   · exact ha h
   · exact hb h
 
-lemma isPInt_sub {p : ℕ} (hp : p.Prime) {a b : ℚ} (ha : IsPInt p a) (hb : IsPInt p b) :
-    IsPInt p (a - b) := by
-  rw [sub_eq_add_neg]
-  exact isPInt_add hp ha (isPInt_neg hb)
-
 lemma isPInt_mul {p : ℕ} (hp : p.Prime) {a b : ℚ} (ha : IsPInt p a) (hb : IsPInt p b) :
     IsPInt p (a * b) := by
   intro hd
@@ -1427,12 +1361,6 @@ lemma isPInt_mul {p : ℕ} (hp : p.Prime) {a b : ℚ} (ha : IsPInt p a) (hb : Is
   rcases hp.dvd_mul.mp h1 with h | h
   · exact ha h
   · exact hb h
-
-lemma isPInt_pow {p : ℕ} (hp : p.Prime) {a : ℚ} (ha : IsPInt p a) (k : ℕ) :
-    IsPInt p (a ^ k) := by
-  induction k with
-  | zero => simpa using isPInt_one hp
-  | succ k ih => simpa [pow_succ] using isPInt_mul hp ih ha
 
 lemma isPInt_div_nat {p : ℕ} (hp : p.Prime) {q : ℚ} (hq : IsPInt p q)
     {n : ℕ} (_hn : n ≠ 0) (hnd : ¬ p ∣ n) : IsPInt p (q / n) := by
@@ -1550,11 +1478,6 @@ lemma isPIntPoly_add {p : ℕ} (hp : p.Prime) {P Q : Polynomial ℚ}
   rw [Polynomial.coeff_add]
   exact isPInt_add hp (hP k) (hQ k)
 
-lemma isPIntPoly_sub {p : ℕ} (hp : p.Prime) {P Q : Polynomial ℚ}
-    (hP : IsPIntPoly p P) (hQ : IsPIntPoly p Q) : IsPIntPoly p (P - Q) := fun k => by
-  rw [Polynomial.coeff_sub]
-  exact isPInt_sub hp (hP k) (hQ k)
-
 lemma isPIntPoly_sum {ι : Type*} {p : ℕ} (hp : p.Prime) (s : Finset ι) (f : ι → Polynomial ℚ)
     (hf : ∀ i ∈ s, IsPIntPoly p (f i)) : IsPIntPoly p (∑ i ∈ s, f i) := by
   classical
@@ -1590,42 +1513,6 @@ lemma isPIntPoly_pow {p : ℕ} (hp : p.Prime) {P : Polynomial ℚ}
   | zero => simpa using isPIntPoly_one hp
   | succ n ih => simpa [pow_succ] using isPIntPoly_mul hp ih hP
 
-lemma coeff_comp_X_pow {R : Type*} [CommRing R] {d : ℕ} (hd : 1 ≤ d) (P : Polynomial R) (j : ℕ) :
-    (P.comp (Polynomial.X ^ d)).coeff j = if d ∣ j then P.coeff (j / d) else 0 := by
-  rw [Polynomial.comp_eq_sum_left, Polynomial.sum_def]
-  simp only [Polynomial.finsetSum_coeff, ← pow_mul, Polynomial.coeff_C_mul_X_pow]
-  by_cases hdj : d ∣ j
-  · rw [if_pos hdj]
-    rcases hdj with ⟨k, rfl⟩
-    rw [Nat.mul_div_cancel_left k (by omega)]
-    by_cases hk : k ∈ P.support
-    · rw [Finset.sum_eq_single k]
-      · simp
-      · intro i _ hik
-        rw [if_neg]
-        intro h
-        exact hik (Nat.eq_of_mul_eq_mul_left (by omega) h.symm)
-      · intro h; exact absurd hk h
-    · rw [Polynomial.notMem_support_iff.mp hk, Finset.sum_eq_zero]
-      intro i hi
-      rw [if_neg]
-      intro h
-      have : i = k := Nat.eq_of_mul_eq_mul_left (by omega) h.symm
-      subst this
-      exact hk hi
-  · rw [if_neg hdj, Finset.sum_eq_zero]
-    intro i _
-    rw [if_neg]
-    intro h
-    exact hdj ⟨i, h⟩
-
-lemma isPIntPoly_comp_X_pow {p d : ℕ} (hp : p.Prime) (hd : 1 ≤ d) {P : Polynomial ℚ}
-    (hP : IsPIntPoly p P) : IsPIntPoly p (P.comp (Polynomial.X ^ d)) := fun k => by
-  rw [coeff_comp_X_pow hd]
-  split_ifs
-  · exact hP (k / d)
-  · exact isPInt_zero hp
-
 lemma isPIntPoly_map_int {p : ℕ} (hp : p.Prime) (P : Polynomial ℤ) :
     IsPIntPoly p (P.map (Int.castRingHom ℚ)) := fun k => by
   rw [Polynomial.coeff_map, eq_intCast]
@@ -1642,11 +1529,6 @@ lemma isPDvdPoly_add {p : ℕ} (hp : p.Prime) {P Q : Polynomial ℚ}
     (hP : IsPDvdPoly p P) (hQ : IsPDvdPoly p Q) : IsPDvdPoly p (P + Q) := fun k => by
   rw [Polynomial.coeff_add, add_div]
   exact isPInt_add hp (hP k) (hQ k)
-
-lemma isPDvdPoly_sub {p : ℕ} (hp : p.Prime) {P Q : Polynomial ℚ}
-    (hP : IsPDvdPoly p P) (hQ : IsPDvdPoly p Q) : IsPDvdPoly p (P - Q) := fun k => by
-  rw [Polynomial.coeff_sub, sub_div]
-  exact isPInt_sub hp (hP k) (hQ k)
 
 lemma isPDvdPoly_sum {ι : Type*} {p : ℕ} (hp : p.Prime) (s : Finset ι) (f : ι → Polynomial ℚ)
     (hf : ∀ i ∈ s, IsPDvdPoly p (f i)) : IsPDvdPoly p (∑ i ∈ s, f i) := by
@@ -1687,11 +1569,6 @@ lemma isPDvdPoly_mul_right {p : ℕ} (hp : p.Prime) {A B : Polynomial ℚ}
     (hA : IsPDvdPoly p A) (hB : IsPIntPoly p B) : IsPDvdPoly p (A * B) := by
   rw [mul_comm]
   exact isPDvdPoly_mul_left hp hB hA
-
-lemma isPDvdPoly_smul {p : ℕ} (hp : p.Prime) {c : ℚ} (hc : IsPInt p c) {P : Polynomial ℚ}
-    (hP : IsPDvdPoly p P) : IsPDvdPoly p (c • P) := by
-  rw [← Polynomial.C_mul']
-  exact isPDvdPoly_mul_left hp (isPIntPoly_C hp hc) hP
 
 lemma isPDvdPoly_sum_pow_sub {ι : Type*} {p : ℕ} (hp : p.Prime) (s : Finset ι)
     (f : ι → Polynomial ℚ) (hf : ∀ i ∈ s, IsPIntPoly p (f i)) :

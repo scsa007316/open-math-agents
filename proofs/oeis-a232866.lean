@@ -4,10 +4,6 @@ namespace OMA.S_oeis_a232866
 
 open Finset
 
-
-
-
-
 /-! ### The distance function -/
 
 /-- The number of moves needed to reach z from 0. -/
@@ -17,9 +13,6 @@ def d (z : GaussianInt) : ℤ :=
 
 lemma iu_mul_re (x : GaussianInt) : (iu * x).re = -x.im := by simp [iu]
 lemma iu_mul_im (x : GaussianInt) : (iu * x).im = x.re := by simp [iu]
-
-lemma d_nonneg (z : GaussianInt) : 0 ≤ d z := by
-  unfold d; split_ifs <;> omega
 
 lemma d_add_one (x : GaussianInt) : d (x + 1) ≤ d x + 1 := by
   have h1 : (x + 1).re = x.re + 1 := by simp
@@ -82,16 +75,16 @@ lemma mem_Lst (t : ℕ) (z : GaussianInt) : z ∈ Lst t ↔ d z ≤ t := by
     rw [mem_Lst_succ]
     constructor
     · rintro ⟨x, hx, h | h | h⟩
-      · rw [h]; have := (ih x).1 hx; push_cast; omega
+      · grind
       · rw [h]; have := (ih x).1 hx; have := d_add_one x; push_cast; omega
       · rw [h]; have := (ih x).1 hx; have := d_iu_mul x; push_cast; omega
     · intro h
       rcases lt_or_ge (d z) (t + 1) with hlt | hge
-      · exact ⟨z, (ih z).2 (by omega), Or.inl rfl⟩
+      · grind
       · have heq : d z = t + 1 := by push_cast at h; omega
         rcases d_parent z t heq with ⟨h1, _⟩ | ⟨h1, h2⟩
-        · exact ⟨z - 1, (ih _).2 (by omega), Or.inr (Or.inl (by ring))⟩
-        · exact ⟨_, (ih _).2 (by omega), Or.inr (Or.inr h2.symm)⟩
+        · grind
+        · grind
 
 /-! ### Generations -/
 
@@ -127,12 +120,6 @@ lemma d_nat (n : ℕ) : d (((n : ℤ) : GaussianInt)) = n := by
   unfold d
   simp only [Zsqrtd.re_intCast, Zsqrtd.im_intCast]
   split_ifs <;> omega
-
-lemma gen_sub (t : ℕ) : ∀ z ∈ gen t, z ∈ Lst t := by
-  intro z hz
-  cases t with
-  | zero => exact hz
-  | succ t => rw [Lst_succ]; exact List.mem_append_right _ hz
 
 /-- The integer t is the first element of generation t. -/
 lemma gen_head (t : ℕ) : ∃ r, gen t = (((t : ℤ) : GaussianInt)) :: r := by
@@ -224,11 +211,9 @@ lemma ball_succ (t : ℕ) : ball (t + 1) = ball t ∪ sph (t + 1) := by
   constructor
   · rintro ⟨_, h⟩
     rcases lt_or_ge (d ⟨x, y⟩) (t + 1) with h' | h'
-    · left; exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩
-    · right; exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩
-  · rintro (⟨_, h⟩ | ⟨_, h⟩)
-    · exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩
-    · exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩
+    · grind
+    · grind
+  · grind
 
 lemma ball_sph_disjoint (t : ℕ) : Disjoint (ball t) (sph (t + 1)) := by
   rw [Finset.disjoint_left]
@@ -262,15 +247,12 @@ lemma card_sph (s : ℕ) (hs : 4 ≤ s) : (sph s).card + 9 = 4 * s := by
           exact ⟨-y, ⟨by split_ifs at h <;> omega, by split_ifs at h <;> omega⟩,
             by split_ifs at h <;> omega, by ring⟩
       · rcases lt_or_ge x 0 with hx | hx
-        · right; right; left
-          exact ⟨y, ⟨by split_ifs at h <;> omega, by split_ifs at h <;> omega⟩,
-            by split_ifs at h <;> omega, rfl⟩
+        · grind
         · rcases lt_or_ge 0 y with hy' | hy'
           · right; left
             exact ⟨y, ⟨by split_ifs at h <;> omega, by split_ifs at h <;> omega⟩,
               by split_ifs at h <;> omega, rfl⟩
-          · left
-            exact ⟨by split_ifs at h <;> omega, by omega⟩
+          · grind
     · rintro (⟨rfl, rfl⟩ | ⟨b, ⟨h1, h2⟩, rfl, rfl⟩ | ⟨b, ⟨h1, h2⟩, rfl, rfl⟩ |
         ⟨c, ⟨h1, h2⟩, rfl, rfl⟩ | ⟨c, ⟨h1, h2⟩, rfl, rfl⟩) <;>
       refine ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, ?_⟩ <;> split_ifs <;> omega

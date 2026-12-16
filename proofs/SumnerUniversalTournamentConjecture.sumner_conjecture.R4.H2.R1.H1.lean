@@ -2,7 +2,6 @@ import OMAReductions.R_SumnerUniversalTournamentConjecture_sumner_conjecture_R4_
 
 /-!
 # Sumner's bound under a minimum semidegree condition
-Credit: @neeldhara.
 
 The theorem embed_tree_in_band proves the five-or-more-leaves case in every
 tournament on 2n-2 vertices with all outdegrees between n-4 and n+1.
@@ -105,17 +104,10 @@ theorem greedy_with_one_exclusion [DecidableEq V]
       have hu : used.card ≤ t :=
         Finset.card_image_le.trans (Finset.card_range t).le
       have he := Finset.card_erase_of_mem hmem
-      have hsmall : ((used.erase (f p)) ∪ ban t f).card < (choices t (f p)).card := by
-        have := Finset.card_union_le (used.erase (f p)) (ban t f)
-        have := hb t f
-        have := hn t (by omega) (by omega) (f p)
-        omega
+      have hsmall : ((used.erase (f p)) ∪ ban t f).card < (choices t (f p)).card := by grind
       obtain ⟨z, hz, hzavoid⟩ := Finset.exists_mem_notMem_of_card_lt_card hsmall
       have hban : z ∉ ban t f := fun h => hzavoid (Finset.mem_union_right _ h)
-      have hnew : z ∉ used := by
-        intro h
-        have hne : z ≠ f p := by intro heq; exact hloop t (f p) (heq ▸ hz)
-        exact hzavoid (Finset.mem_union_left _ (Finset.mem_erase.mpr ⟨hne,h⟩))
+      have hnew : z ∉ used := by grind
       let g := Function.update f t z
       have hsame : ∀ i, i < t → g i = f i :=
         fun i hi => Function.update_of_ne (Nat.ne_of_lt hi) _ _
@@ -123,19 +115,13 @@ theorem greedy_with_one_exclusion [DecidableEq V]
       refine ⟨g, (hsame 0 (by omega)).trans hf, ?_, ?_⟩
       · intro i j hi hj hij
         by_cases hit : i = t <;> by_cases hjt : j = t
-        · exact hit.trans hjt.symm
-        · subst i
-          rw [hnow, hsame j (by omega)] at hij
-          exact False.elim (hnew (hij ▸ Finset.mem_image_of_mem _ (Finset.mem_range.mpr (by omega : j < t))))
-        · subst j
-          rw [hnow, hsame i (by omega)] at hij
-          exact False.elim (hnew (hij ▸ Finset.mem_image_of_mem _ (Finset.mem_range.mpr (by omega : i < t))))
-        · exact hinj i j (by omega) (by omega) (by simpa only [hsame i (by omega),hsame j (by omega)] using hij)
+        · grind
+        · grind
+        · grind
+        · grind
       · intro i hi him
         by_cases hit : i = t
-        · subst i
-          rw [hnow, hsame (parent t) hpt, hprefix t g f hsame]
-          exact ⟨hz,hban⟩
+        · grind
         · have hit' : i < t := by omega
           have hpi := hp i hi (by omega)
           rw [hsame i hit', hsame (parent i) (by omega),
@@ -176,7 +162,7 @@ theorem exists_rooted_order {W : Type*} [Fintype W] (T : SimpleGraph W)
     obtain ⟨l₁, l₂, hne, h₁, h₂⟩ := hT.exists_ne_and_degree_eq_one
     obtain ⟨l, hl, hd⟩ : ∃ l, l ≠ root ∧ T.degree l = 1 := by
       by_cases h : l₁ = root
-      · exact ⟨l₂, fun he => hne (h.trans he.symm), h₂⟩
+      · grind
       · exact ⟨l₁, h, h₁⟩
     let S : Set W := {l}ᶜ
     have hr : root ∈ S := Ne.symm hl
@@ -195,22 +181,15 @@ theorem exists_rooted_order {W : Type*} [Fintype W] (T : SimpleGraph W)
     refine ⟨R, (hRs ⟨root,hr⟩).trans hr0, ?_, ?_, ?_⟩
     · intro a b hab
       by_cases ha : a = l <;> by_cases hb : b = l
-      · exact ha.trans hb.symm
-      · rw [ha,hRl,hRs ⟨b,hb⟩] at hab
-        have := hrlt ⟨b,hb⟩
-        omega
-      · rw [hb,hRl,hRs ⟨a,ha⟩] at hab
-        have := hrlt ⟨a,ha⟩
-        omega
-      · rw [hRs ⟨a,ha⟩,hRs ⟨b,hb⟩] at hab
-        exact congrArg Subtype.val (hri hab)
+      · grind
+      · grind
+      · grind
+      · grind
     · intro w
       by_cases hw : w = l
       · rw [hw,hRl]
         omega
-      · rw [hRs ⟨w,hw⟩]
-        have := hrlt ⟨w,hw⟩
-        omega
+      · grind
     · intro w hw
       by_cases he : w = l
       · subst w
@@ -225,15 +204,9 @@ theorem exists_rooted_order {W : Type*} [Fintype W] (T : SimpleGraph W)
       · have hwr : (⟨w,he⟩ : S) ≠ ⟨root,hr⟩ := fun h => hw (congrArg Subtype.val h)
         obtain ⟨p, hp, hu⟩ := hparent ⟨w,he⟩ hwr
         refine ⟨p.val, ⟨hp.1, ?_⟩, ?_⟩
-        · rw [hRs p, hRs ⟨w,he⟩]
-          exact hp.2
+        · grind
         · intro y hy
-          have hyl : y ≠ l := by
-            intro h
-            have hlt := hy.2
-            rw [h,hRl,hRs ⟨w,he⟩] at hlt
-            have := hrlt ⟨w,he⟩
-            omega
+          have hyl : y ≠ l := by grind
           apply congrArg Subtype.val (hu ⟨y,hyl⟩ ⟨hy.1,?_⟩)
           simpa only [← hRs ⟨y,hyl⟩, ← hRs ⟨w,he⟩] using hy.2
 
@@ -249,16 +222,16 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- All available candidates are used at equality, including every candidate in the common
 set of free neighbours of a deficient Hall set. -/
 theorem row_eq_of_tight (P : V → Prop) [DecidablePred P]
-    (C Z K : Finset V) (hK : K ⊆ C) (hblocked : ∀ x ∈ K, ¬ P x)
+    (C Z K : Finset V) (hK : K ⊆ C)
     (hfree : ∀ x, x ∉ C → P x → x ∈ Z)
-    (htight : C.card + Z.card ≤ (univ.filter P).card + K.card) :
+    (htight : C.card + Z.card ≤ (univ.filter P).card + K.card) (hblocked : ∀ x ∈ K, ¬ P x := by simpa using hloop p) :
     univ.filter P = (C \ K) ∪ Z := by
   apply eq_of_subset_of_card_le
   · intro x hx
     have hp := (mem_filter.mp hx).2
     by_cases hc : x ∈ C
-    · exact mem_union_left _ (mem_sdiff.mpr ⟨hc, fun hk => hblocked x hk hp⟩)
-    · exact mem_union_right _ (hfree x hc hp)
+    · grind
+    · grind
   · calc
       _ ≤ (C \ K).card + Z.card := card_union_le _ _
       _ ≤ _ := by
@@ -278,9 +251,9 @@ theorem tight_opposite_parents
     R p q ∧ ∀ z, z ≠ p → z ≠ q → (R p z ↔ R z q) := by
   classical
   have eqp := row_eq_of_tight (R p) C Z {p} (by simpa using hp)
-    (by simpa using hloop p) hfreep (by simpa using hdegp)
+    hfreep (by simpa using hdegp)
   have eqq := row_eq_of_tight (fun x => R x q) C Z {q} (by simpa using hq)
-    (by simpa using hloop q) hfreeq (by simpa using hdegq)
+    hfreeq (by simpa using hdegq) (by simpa using hloop q)
   have rows (z : V) : (R p z ↔ (z ∈ C ∧ z ≠ p) ∨ z ∈ Z) ∧
       (R z q ↔ (z ∈ C ∧ z ≠ q) ∨ z ∈ Z) := by
     constructor
@@ -302,7 +275,7 @@ private theorem tight_two (R : V → V → Prop) [DecidableRel R]
       rcases mem_insert.mp hx with h | h
       · exact h ▸ hp
       · exact (mem_singleton.mp h) ▸ hq)
-    (by simpa using And.intro (hloop p) hbad) hfree (by simpa [hpq] using hdegree)
+    hfree (by simpa [hpq] using hdegree) (by simpa using And.intro (hloop p) hbad)
   intro z
   simpa [and_assoc] using Finset.ext_iff.mp eqp z
 
@@ -327,23 +300,10 @@ theorem tight_three_parents
     tight_two R hloop C Z hpq hp hq ((ht q p hpq.symm).mp hqp) (hfree p hm) (hdegree p hm)
   have cyc (x y w : V) (hx : x ∈ T) (hy : y ∈ T) (hw : w ∈ T)
       (xc : x ∈ C) (yc : y ∈ C) (wc : w ∈ C) (xy : x ≠ y) (yw : y ≠ w) (wx : w ≠ x)
-      (edge : R x y) : R y w ∧ R w x := by
-    have ry := row hy yc xc xy.symm edge
-    have next := (ry w).mpr (Or.inl ⟨wc, yw.symm, wx⟩)
-    have rw' := row hw wc yc yw.symm next
-    exact ⟨next, (rw' x).mpr (Or.inl ⟨xc, wx.symm, xy⟩)⟩
+      (edge : R x y) : R y w ∧ R w x := by grind
   by_cases e : R a b
-  · obtain ⟨e', e''⟩ := cyc a b c hma hmb hmc ha hb hc hab hbc hca e
-    refine ⟨Or.inl ⟨e, e', e''⟩, ?_⟩
-    intro z za zb zc
-    simp [row hma ha hc hca.symm e'' z, row hmb hb ha hab.symm e z,
-      row hmc hc hb hbc.symm e' z, za, zb, zc]
-  · have e' := (ht b a hab.symm).mpr e
-    obtain ⟨e'', e'''⟩ := cyc b a c hmb hma hmc hb ha hc hab.symm hca.symm hbc.symm e'
-    refine ⟨Or.inr ⟨e', e''', e''⟩, ?_⟩
-    intro z za zb zc
-    simp [row hma ha hb hab e' z, row hmb hb hc hbc e''' z,
-      row hmc hc ha hca e'' z, za, zb, zc]
+  · grind
+  · grind
 
 /-- A signed parent rules out three or more omitted leaves at minimum semidegree
 `n - 4`. Here `k` counts all leaves, and `d` counts omitted leaves. -/
@@ -356,9 +316,8 @@ theorem omitted_le_two (P : V → Prop) [DecidablePred P] (C Z : Finset V)
     intro z hz
     have hP := (mem_filter.mp hz).2
     by_cases hc : z ∈ C
-    · apply mem_union_left
-      exact mem_erase.mpr ⟨fun e => hloop (e ▸ hP), hc⟩
-    · exact mem_union_right _ (hfree z hc hP)
+    · grind
+    · grind
   have h := (card_le_card hs).trans (card_union_le _ _)
   rw [card_erase_of_mem hp] at h
   have hp' : 0 < C.card := card_pos.mpr ⟨p, hp⟩
@@ -375,7 +334,7 @@ theorem same_sign_card_le_one
   classical
   have dom {p q : V} (hp : p ∈ A) (hq : q ∈ A) (hpq : p ≠ q) : R p q := by
     have hr := row_eq_of_tight (R p) C Z {p} (by simpa using hA hp)
-      (by simpa using hloop p) (hfree p hp) (by simpa using hdegree p hp)
+      (hfree p hp) (by simpa using hdegree p hp)
     have hmem : q ∈ (C \ {p}) ∪ Z :=
       mem_union_left _ (mem_sdiff.mpr ⟨hA hq, by simpa using hpq.symm⟩)
     rw [← hr] at hmem
@@ -384,27 +343,6 @@ theorem same_sign_card_le_one
   intro p hp q hq
   by_contra h
   exact ((ht p q h).mp (dom hp hq h)) (dom hq hp (Ne.symm h))
-
-/-- At the two-blocker bound there are at most three participating parents of a given sign. -/
-theorem same_sign_card_le_three
-    (R : V → V → Prop) [DecidableRel R] (hloop : ∀ x, ¬ R x x)
-    (ht : ∀ x y, x ≠ y → (R x y ↔ ¬ R y x))
-    (C Z A : Finset V) (hA : A ⊆ C)
-    (hfree : ∀ p ∈ A, ∀ z, z ∉ C → R p z → z ∈ Z)
-    (hdegree : ∀ p ∈ A, C.card + Z.card ≤ (univ.filter (R p)).card + 2) :
-    A.card ≤ 3 := by
-  classical
-  by_contra! H
-  obtain ⟨a,b,c,d,ha,hb,hc,hd,ab,ac,ad,bc,bd,cd⟩ := three_lt_card_iff.mp H
-  have triangle {x y z : V} (hx : x ∈ A) (hy : y ∈ A) (hz : z ∈ A)
-      (xy : x ≠ y) (xz : x ≠ z) (yz : y ≠ z) := by
-    have hs : ({x,y,z} : Finset V) ⊆ A := by simp [insert_subset_iff, hx, hy, hz]
-    exact tight_three_parents R hloop ht C Z xy yz xz.symm (hA hx) (hA hy) (hA hz)
-      (fun p hp => hfree p (hs hp)) (fun p hp => hdegree p (hs hp))
-  have hmod := (triangle ha hb hc ab ac bc).2 d ad.symm bd.symm cd.symm
-  rcases (triangle ha hb hd ab ad bd).1 with ⟨_,hbd,hda⟩ | ⟨_,hdb,had⟩
-  · exact ((ht d a ad.symm).mp hda) (hmod.1.mpr hbd)
-  · exact ((ht d b bd.symm).mp hdb) (hmod.1.mp had)
 
 end SumnerHallGeometry
 
@@ -476,7 +414,7 @@ theorem choose_group (par : L → W) (sign : L → Bool) (hk : 5 ≤ Fintype.car
       sa.trans sb.symm,sa.trans sc.symm,fun h => ab (unique h (sa.trans sb.symm)),
       fun h => bc (unique h (sb.trans sc.symm)),
       fun h => ac.symm (unique h (sc.trans sa.symm))⟩
-  · exact ⟨q,nonempty q,largest,fun h => (singleton h).elim⟩
+  · grind
 
 omit [DecidableEq L] in
 /-- An injective embedding of the parents preserves a bound on the sizes of all signed groups,
@@ -527,10 +465,7 @@ theorem anchor_room (P : V → Prop) [DecidablePred P] (C : Finset V)
     (x : V) (hx : x ∈ C) (hloop : ¬ P x) {k : ℕ}
     (hdeg : C.card + k ≤ (univ.filter P).card + 1) :
     k ≤ ((univ.filter P) \ C).card := by
-  have hs : (univ.filter P) ∩ C ⊆ C.erase x := by
-    intro z hz
-    obtain ⟨hp,hc⟩ := mem_inter.mp hz
-    exact mem_erase.mpr ⟨fun e => hloop (e ▸ (mem_filter.mp hp).2), hc⟩
+  have hs : (univ.filter P) ∩ C ⊆ C.erase x := by grind
   have h := card_le_card hs
   rw [card_erase_of_mem hx] at h
   have h' := card_sdiff_add_card_inter (univ.filter P) C
@@ -723,10 +658,10 @@ private theorem cycle_rotate {V : Type*} {G : Digraph V} {x y z : V}
     exact ⟨yz,(xy.trans yz).symm⟩
 
 private theorem ban_at {V : Type*} [Fintype V] [DecidableEq V] {m k : ℕ}
-    (hk : 0 < k) (hm : k < m)
+    (hm : k < m)
     (P : (ℕ → V) → V → Prop)
     (hdep : ∀ f g, (∀ j, j < k → f j = g j) → ∀ x, P f x ↔ P g x)
-    (huniq : ∀ f x y, P f x → P f y → x = y) :
+    (huniq : ∀ f x y, P f x → P f y → x = y) (hk : 0 < k := by omega) :
     ∃ ban : ℕ → (ℕ → V) → Finset V,
       (∀ i f, (ban i f).card ≤ 1) ∧
       (∀ i f g, (∀ j, j < i → f j = g j) → ban i f = ban i g) ∧
@@ -764,11 +699,11 @@ theorem pattern_exclusion {W V : Type*} [Fintype W] [Fintype V] [DecidableEq V]
   | pair a b hab =>
     have hne : rank a ≠ rank b := fun e => hab (hrank e)
     rcases lt_or_gt_of_ne hne with h | h
-    · exact ban_at (by omega) (hbound b)
+    · exact ban_at (hbound b)
         (fun f y => OppositePair G (f (rank a)) y)
         (fun f g eq y => by rw [eq _ h])
         (fun _ _ _ => oppositePair_right_unique hG)
-    · exact ban_at (by omega) (hbound a)
+    · exact ban_at (hbound a)
         (fun f x => OppositePair G x (f (rank b)))
         (fun f g eq x => by rw [eq _ h])
         (fun _ _ _ => oppositePair_left_unique hG)
@@ -786,7 +721,7 @@ theorem pattern_exclusion {W V : Type*} [Fintype W] [Fintype V] [DecidableEq V]
           (∀ i f g, (∀ j, j < i → f j = g j) → ban i f = ban i g) ∧
           ∀ f : ℕ → V, (∀ i, 0 < i → i < Fintype.card W → f i ∉ ban i f) →
             ¬ HomogeneousCycle D (f (rank a)) (f (rank b)) (f (rank c)) := by
-      obtain ⟨ban,hs,hp,hf⟩ := ban_at (by omega) (hbound z)
+      obtain ⟨ban,hs,hp,hf⟩ := ban_at (hbound z)
         (fun f t => HomogeneousCycle D (f (rank x)) (f (rank y)) t)
         (fun f g eq t => by rw [eq _ hx, eq _ hy])
         (fun _ _ _ => homogeneousCycle_unique hD)
@@ -1097,7 +1032,6 @@ lemma leaf_nbr_not_leaf {W : Type} [Fintype W] [DecidableEq W] (D : Digraph W) [
   have := hclosed l w wk (Or.inl rfl)
   simp only [mem_sdiff, mem_univ, mem_insert, mem_singleton, true_and] at hw
   exact hw this
-
 
 theorem decompose {W : Type} [Fintype W] [DecidableEq W]
     (D : Digraph W) [DecidableRel D.Adj]
