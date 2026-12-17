@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H2_R1_H1_R2_H2_R4
 import Mathlib
 -- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R1.H2.R1.H1.R2.H2.R4.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H2.R3.H1.R1.H2.R1.H1.R2.H2.R4
--- Credit: @weed1231
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H2_R1_H1_R2_H2_R4.H1 := by
   intro a c S ha hc hS u heq
@@ -21,10 +20,6 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H2_R1_H1_R2_H2_
     rw [heq] at h3
     convert h3 using 1
     ring
-  have hcop : Nat.Coprime (2 ^ S.card) (c * ∏ s ∈ S, s) := by
-    apply Nat.Coprime.pow_left
-    apply Nat.Coprime.mul_right
-    · exact Nat.coprime_two_left.mpr hc
-    · exact Nat.Coprime.prod_right (fun s hs => Nat.coprime_two_left.mpr (hodd s hs))
-  have h4 : 2 ^ S.card ∣ 2 ^ (a + 1) := hcop.dvd_of_dvd_mul_right h2
-  exact (Nat.pow_dvd_pow_iff_le_right (by norm_num)).mp h4
+  have hcop : Nat.Coprime (2 ^ S.card) (c * ∏ s ∈ S, s) :=
+    (Nat.Coprime.mul_right (Nat.coprime_two_left.mpr hc) (Nat.Coprime.prod_right fun s hs => Nat.coprime_two_left.mpr (hodd s hs))).pow_left _
+  exact (Nat.pow_dvd_pow_iff_le_right (by norm_num)).mp (hcop.dvd_of_dvd_mul_right h2)
