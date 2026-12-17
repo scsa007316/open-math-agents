@@ -42,13 +42,14 @@ lemma Q_mod4 (y : ℕ) (hy : y % 4 = 3) (j : ℕ) : Q y (2 * j + 1) % 4 = 1 := b
     rw [Q, Q]
     simp [Nat.add_mod, Nat.mul_mod, hy, ih]
 
+-- shorter proof of `J_y` adapted from merged proofs/oeis-a117547.lean
 lemma J_y (y : ℕ) (hy : y % 4 = 3) (j : ℕ) : jacobiSym (y : ℤ) (Q y (2 * j + 1)) = 1 := by
-  have hodd : Odd y := by rw [Nat.odd_iff]; omega
+  have hodd : Odd y := by grind
   rw [← jacobiSym.quadratic_reciprocity_one_mod_four (Q_mod4 y hy j) hodd]
-  have h : ((Q y (2 * j + 1) : ℕ) : ℤ) % (y : ℤ) = (1 : ℤ) % (y : ℤ) := by
-    rw [Q]; push_cast; simp
+  have h : ((Q y (2 * j + 1) : ℕ) : ℤ) % (y : ℤ) = (1 : ℤ) % (y : ℤ) := by simp [Q]
   rw [jacobiSym.mod_left' h, jacobiSym.one_left]
 
+-- shorter proof of `J_core` adapted from merged proofs/oeis-a117547.lean
 lemma J_core (y : ℕ) (hy : y % 4 = 3) : ∀ N m n : ℕ, m + n ≤ N → m % 2 = 1 → n % 2 = 1 →
     m.Coprime n → jacobiSym (Q y n : ℤ) (Q y m) = 1 := by
   intro N
@@ -72,7 +73,7 @@ lemma J_core (y : ℕ) (hy : y % 4 = 3) : ∀ N m n : ℕ, m + n ≤ N → m % 2
           rw [Q_add, h2m]; push_cast; ring
         rw [jacobiSym.mod_left' e, jacobiSym.mul_left, jacobiSym.pow_left, hJy, one_pow, one_mul]
         apply ih m r (by omega) hm (by omega)
-        have : m.Coprime (r + 2 * m) := by convert hc using 1; ring
+        have : m.Coprime (r + 2 * m) := by grind
         simpa using this
       · obtain ⟨r, hr⟩ : ∃ r, m + m = n + r := ⟨m + m - n, by omega⟩
         have e : ((Q y n : ℕ) : ℤ) % (Q y m : ℤ)
@@ -82,12 +83,11 @@ lemma J_core (y : ℕ) (hy : y % 4 = 3) : ∀ N m n : ℕ, m + n ≤ N → m % 2
           refine ⟨1 + (y : ℤ) ^ m, ?_⟩
           have h3 := Q_add y n r
           rw [← hr, h2m] at h3
-          have h4 : ((Q y m + y ^ m * Q y m : ℕ) : ℤ) = ((Q y n + y ^ n * Q y r : ℕ) : ℤ) := by
-            rw [h3]
+          have h4 : ((Q y m + y ^ m * Q y m : ℕ) : ℤ) = ((Q y n + y ^ n * Q y r : ℕ) : ℤ) := by omega
           push_cast at h4
           linear_combination -h4
         have hneg : jacobiSym (-1) (Q y m) = 1 := by
-          have ho : Odd (Q y m) := by rw [Nat.odd_iff]; omega
+          have ho : Odd (Q y m) := by grind
           rw [jacobiSym.at_neg_one ho, ZMod.χ₄_nat_one_mod_four hm4]
         rw [jacobiSym.mod_left' e, jacobiSym.mul_left, hneg, one_mul,
           jacobiSym.mul_left, jacobiSym.pow_left, hJy, one_pow, one_mul]
@@ -102,15 +102,12 @@ lemma J_core (y : ℕ) (hy : y % 4 = 3) : ∀ N m n : ℕ, m + n ≤ N → m % 2
     intro m n h hm hn hc
     rcases lt_trichotomy m n with hl | he | hg
     · exact core m n h hm hn hl hc
-    · subst he
-      have : m = 1 := by simpa using hc
-      subst this
-      simp [Q]
+    · simp_all [Q]
     · obtain ⟨j, hj⟩ : ∃ j, m = 2 * j + 1 := ⟨m / 2, by omega⟩
       obtain ⟨i, hi⟩ : ∃ i, n = 2 * i + 1 := ⟨n / 2, by omega⟩
       have hn4 : Q y n % 4 = 1 := by rw [hi]; exact Q_mod4 y hy i
       have hm4 : Q y m % 4 = 1 := by rw [hj]; exact Q_mod4 y hy j
-      have ho : Odd (Q y m) := by rw [Nat.odd_iff]; omega
+      have ho : Odd (Q y m) := by grind
       rw [jacobiSym.quadratic_reciprocity_one_mod_four hn4 ho]
       exact core n m (by omega) hn hm hg hc.symm
 
@@ -120,6 +117,7 @@ def st (z : ℕ) : ℕ → ℕ × ℕ
   | n + 1 => ((2 * z + 1) * (st z n).1 + 2 * z * (st z n).2,
       (2 * z + 1) * (st z n).2 + 2 * (z + 1) * (st z n).1)
 
+-- shorter proof of `descent` adapted from merged proofs/oeis-a117547.lean
 lemma descent (z : ℕ) (hz : 0 < z) : ∀ N W X : ℕ, W ≤ N →
     (z + 1) * X ^ 2 = z * W ^ 2 + 1 → ∃ n, st z n = (X, W) := by
   intro N
@@ -138,43 +136,23 @@ lemma descent (z : ℕ) (hz : 0 < z) : ∀ N W X : ℕ, W ≤ N →
       rcases h01 with rfl | rfl
       · exact ih 0 X (by omega) h
       · refine ⟨0, ?_⟩
-        have hx : X ^ 2 = 1 := by
-          have : (z + 1) * X ^ 2 = (z + 1) * 1 := by rw [h]; ring
-          exact Nat.eq_of_mul_eq_mul_left (by omega) this
+        have hx : X ^ 2 = 1 := by aesop
         have : X = 1 := by simpa using hx
         simp [st, this]
     · have hI : ((z : ℤ) + 1) * X ^ 2 = z * W ^ 2 + 1 := by exact_mod_cast h
-      have hzI : (1 : ℤ) ≤ z := by exact_mod_cast hz
-      have hWI : (2 : ℤ) ≤ W := by exact_mod_cast hW2
-      have hX0 : (0 : ℤ) ≤ X := by positivity
       have hXW : (X : ℤ) < W := by
         by_contra hc
         push Not at hc
         have : (W : ℤ) ^ 2 ≤ X ^ 2 := by nlinarith
         nlinarith
-      have hbig : 2 * (z : ℤ) + 2 ≤ W := by
-        by_contra hc
-        push Not at hc
-        have h1 : (X : ℤ) ^ 2 ≤ (W - 1) ^ 2 := by nlinarith
-        have h2 : ((W : ℤ) ^ 2 - 1) ≥ (z + 1) * (2 * W - 1) := by nlinarith
-        nlinarith
-      have hx1 : 2 * (z : ℤ) * W < (2 * z + 1) * X := by
-        apply lt_of_pow_lt_pow_left₀ 2 (by positivity)
-        nlinarith
-      have hw1 : 2 * ((z : ℤ) + 1) * X < (2 * z + 1) * W := by
-        apply lt_of_pow_lt_pow_left₀ 2 (by positivity)
-        nlinarith
-      have hw2 : (z : ℤ) * W < (z + 1) * X := by
-        apply lt_of_pow_lt_pow_left₀ 2 (by positivity)
-        nlinarith
+      have hx1 : 2 * (z : ℤ) * W < (2 * z + 1) * X := by nlinarith
+      have hw1 : 2 * ((z : ℤ) + 1) * X < (2 * z + 1) * W := by nlinarith
       obtain ⟨X', hX'⟩ : ∃ X' : ℕ, (X' : ℤ) = (2 * z + 1) * X - 2 * z * W :=
         ⟨((2 * (z : ℤ) + 1) * X - 2 * z * W).toNat, Int.toNat_of_nonneg (by linarith)⟩
       obtain ⟨W', hW'⟩ : ∃ W' : ℕ, (W' : ℤ) = (2 * z + 1) * W - 2 * (z + 1) * X :=
         ⟨((2 * (z : ℤ) + 1) * W - 2 * (z + 1) * X).toNat, Int.toNat_of_nonneg (by linarith)⟩
       have hlt : (W' : ℤ) < W := by rw [hW']; linarith
-      have hlt' : W' < W := by exact_mod_cast hlt
-      have heq : ((z : ℤ) + 1) * X' ^ 2 = z * W' ^ 2 + 1 := by
-        rw [hX', hW']; linear_combination hI
+      have heq : ((z : ℤ) + 1) * X' ^ 2 = z * W' ^ 2 + 1 := by grind
       obtain ⟨n, hn⟩ := ih W' X' (by omega) (by exact_mod_cast heq)
       refine ⟨n + 1, ?_⟩
       simp only [st, hn]
@@ -210,18 +188,17 @@ lemma sum_pairs (f : ℕ → ℝ) (k : ℕ) :
     rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
       Finset.sum_range_succ, ih]; ring
 
+-- shorter proof of `st_sum` adapted from merged proofs/oeis-a117547.lean
 lemma st_sum (z n : ℕ) : (st z n).1 =
     ∑ i ∈ Finset.range (n + 1), (2 * n + 1).choose (2 * i + 1) * (z + 1) ^ i * z ^ (n - i) := by
   set a := Real.sqrt ((z : ℝ) + 1) with hadef
   set b := Real.sqrt (z : ℝ) with hbdef
   have ha : a ^ 2 = z + 1 := Real.sq_sqrt (by positivity)
   have hb : b ^ 2 = z := Real.sq_sqrt (by positivity)
-  have ha0 : 0 < a := Real.sqrt_pos.2 (by positivity)
   obtain ⟨h1, h2⟩ := st_real z n a b ha hb
   have h3 : (a - b) ^ (2 * n + 1) = - (-a + b) ^ (2 * n + 1) := by
     rw [← Odd.neg_pow ⟨n, rfl⟩]; congr 1; ring
-  have h4 : 2 * a * (st z n).1 = (a + b) ^ (2 * n + 1) - (-a + b) ^ (2 * n + 1) := by
-    rw [← h1]; linear_combination h2 + h3
+  have h4 : 2 * a * (st z n).1 = (a + b) ^ (2 * n + 1) - (-a + b) ^ (2 * n + 1) := by grind
   have h5 : (a + b) ^ (2 * n + 1) - (-a + b) ^ (2 * n + 1) = 2 * a *
       ∑ i ∈ Finset.range (n + 1),
         ((2 * n + 1).choose (2 * i + 1) : ℝ) * (z + 1) ^ i * z ^ (n - i) := by
@@ -229,7 +206,6 @@ lemma st_sum (z n : ℕ) : (st z n).1 =
       sum_pairs, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro i hi
-    have hi' : i ≤ n := by have := Finset.mem_range.1 hi; omega
     have e1 : (-a) ^ (2 * i) = a ^ (2 * i) := Even.neg_pow ⟨i, by ring⟩ a
     have e2 : (-a) ^ (2 * i + 1) = - a ^ (2 * i + 1) := Odd.neg_pow ⟨i, rfl⟩ a
     rw [e1, e2, show 2 * n + 1 - (2 * i + 1) = 2 * (n - i) by omega, ← ha]
@@ -239,6 +215,7 @@ lemma st_sum (z n : ℕ) : (st z n).1 =
   have h7 := mul_left_cancel₀ (by positivity) h6
   exact_mod_cast h7
 
+-- shorter proof of `key_dvd` adapted from merged proofs/oeis-a117547.lean
 lemma key_dvd (z n e r : ℕ) (hr : r.Prime) (hr5 : 5 ≤ r) (hrz : r ∣ z + 1)
     (hX : r ^ e ∣ (st z n).1) : ∀ f ≤ e, r ^ f ∣ 2 * n + 1 := by
   intro f
@@ -246,7 +223,6 @@ lemma key_dvd (z n e r : ℕ) (hr : r.Prime) (hr5 : 5 ≤ r) (hrz : r ∣ z + 1)
   | zero => simp
   | succ f ih =>
     intro hf
-    have hft := ih (by omega)
     have hcz : r.Coprime z := by
       rw [hr.coprime_iff_not_dvd]
       intro h
@@ -267,7 +243,7 @@ lemma key_dvd (z n e r : ℕ) (hr : r.Prime) (hr5 : 5 ≤ r) (hrz : r ∣ z + 1)
         (show 2 * (i + 1) + 1 ≠ 0 by omega) r hr.ne_one
       have hs : s < i + 1 := by
         have hupos : 0 < u := Nat.pos_of_ne_zero (by rintro rfl; simp at hu)
-        have h1 : r ^ s ≤ 2 * (i + 1) + 1 := by rw [hsu]; exact Nat.le_mul_of_pos_right _ hupos
+        have h1 : r ^ s ≤ 2 * (i + 1) + 1 := by nlinarith
         have h2 : ∀ j : ℕ, 2 * (j + 1) + 1 < 5 ^ (j + 1) := by
           intro j
           induction j with
@@ -276,8 +252,7 @@ lemma key_dvd (z n e r : ℕ) (hr : r.Prime) (hr5 : 5 ≤ r) (hrz : r ∣ z + 1)
         have h3 : 5 ^ s ≤ r ^ s := Nat.pow_le_pow_left hr5 s
         exact (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 5)).1
           (lt_of_le_of_lt (h3.trans h1) (h2 i))
-      have h1 : r ^ f ∣ C * (r ^ s * u) := by
-        rw [← hsu, ← hid]; exact Dvd.dvd.mul_right hft _
+      have h1 : r ^ f ∣ C * (r ^ s * u) := by grind
       have h2 : r ^ f ∣ C * r ^ s := by
         have hcu : (r ^ f).Coprime u := ((hr.coprime_iff_not_dvd).2 hu).pow_left f
         apply hcu.dvd_of_dvd_mul_right
@@ -371,6 +346,7 @@ lemma sq_cop (a b c : ℕ) (hc : a.gcd b = 1) (h : a * b = c ^ 2) : ∃ d, a = d
   exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.2 hc) h
 
 /-- `u * q = k^2` with `gcd u q ∣ p` prime. -/
+-- shorter proof of `split` adapted from merged proofs/oeis-a117547.lean
 lemma split (u q k p : ℕ) (hp : p.Prime) (hk : 0 < k) (h : u * q = k ^ 2) (hg : u.gcd q ∣ p) :
     (∃ c, q = c ^ 2) ∨ (p ∣ u ∧ ∃ c, q = p * c ^ 2) := by
   rcases (Nat.dvd_prime hp).1 hg with h1 | h1
@@ -384,17 +360,15 @@ lemma split (u q k p : ℕ) (hp : p.Prime) (hk : 0 < k) (h : u * q = k ^ 2) (hg 
     obtain ⟨q', rfl⟩ := hpq
     have hpk : p ∣ k := hp.dvd_of_dvd_pow (n := 2) (h ▸ Dvd.dvd.mul_right (Dvd.intro _ rfl) _)
     obtain ⟨k', rfl⟩ := hpk
-    have hpp : 0 < p := hp.pos
     have hc : u'.gcd q' = 1 := by
       rw [Nat.gcd_mul_left] at h1
-      exact Nat.eq_of_mul_eq_mul_left hpp (by rw [h1, mul_one])
-    have h2 : u' * q' = k' ^ 2 := by
-      have : (p * p) * (u' * q') = (p * p) * k' ^ 2 := by linear_combination h
-      exact Nat.eq_of_mul_eq_mul_left (by positivity) this
+      nlinarith
+    have h2 : u' * q' = k' ^ 2 := by nlinarith
     obtain ⟨c, hc'⟩ := sq_cop _ _ _ ((Nat.gcd_comm _ _).trans hc) (by rw [mul_comm]; exact h2)
     exact ⟨c, by rw [hc']⟩
 
 /-- The case `Q p = p c^2` is impossible. -/
+-- shorter proof of `no_p` adapted from merged proofs/oeis-a117547.lean
 lemma no_p (y p u c : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1) (hy : y % 4 = 3) (hu : y = 2 * u + 1)
     (hpu : p ∣ u) (hq : Q y p = p * c ^ 2) : False := by
   have : Fact p.Prime := ⟨hp⟩
@@ -409,29 +383,23 @@ lemma no_p (y p u c : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1) (hy : y % 4 = 3) (hu
     intro hd
     apply ha
     rw [← hma, (ZMod.natCast_eq_zero_iff m p).2 hd]
-    exact ⟨0, by simp⟩
+    simp
   have hJ := J_core y hy (m + p) m p le_rfl hm2 (by omega) hcop
   obtain ⟨j, hj⟩ : ∃ j, m = 2 * j + 1 := ⟨m / 2, by omega⟩
   have hm4 : Q y m % 4 = 1 := by rw [hj]; exact Q_mod4 y hy j
-  have ho : Odd (Q y m) := by rw [Nat.odd_iff]; omega
+  have ho : Odd (Q y m) := by grind
   rw [hq] at hJ
   push_cast at hJ
   rw [jacobiSym.mul_left, jacobiSym.quadratic_reciprocity_one_mod_four hp4 ho] at hJ
   have hmod : ((Q y m : ℕ) : ℤ) % (p : ℤ) = (m : ℤ) % (p : ℤ) := by
-    have h1 : y ≡ 1 [MOD p] := by
-      apply Nat.ModEq.symm
-      apply (Nat.modEq_iff_dvd' (by omega)).2
-      rw [hu, Nat.add_sub_cancel]
-      exact Dvd.dvd.mul_left hpu 2
+    have h1 : y ≡ 1 [MOD p] := by simp_all [Dvd.dvd.mul_left]
     exact_mod_cast Q_modEq y p h1 m
   rw [jacobiSym.mod_left' hmod] at hJ
-  have hneg : jacobiSym (m : ℤ) p = -1 := by
-    apply ZMod.nonsquare_iff_jacobiSym_eq_neg_one.2
-    push_cast
-    rw [hma]; exact ha
+  have hneg : jacobiSym (m : ℤ) p = -1 := by simp_all [ZMod.nonsquare_iff_jacobiSym_eq_neg_one.2]
   rw [hneg, jacobiSym.pow_left] at hJ
   nlinarith [sq_nonneg (jacobiSym (c : ℤ) (Q y m))]
 
+-- shorter proof of `final` adapted from merged proofs/oeis-a117547.lean
 lemma final (k y p : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1) (hk : k % 2 = 1)
     (h : y ^ p = 2 * k ^ 2 + 1) : k = 11 := by
   have hp5 : 5 ≤ p := by have := hp.two_le; omega
@@ -446,33 +414,26 @@ lemma final (k y p : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1) (hk : k % 2 = 1)
     rw [Nat.pow_mod]
     have : k % 8 < 8 := Nat.mod_lt _ (by norm_num)
     have h' : k % 8 = 1 ∨ k % 8 = 3 ∨ k % 8 = 5 ∨ k % 8 = 7 := by omega
-    rcases h' with h' | h' | h' | h' <;> rw [h']
+    grind
   have hy8sq : y ^ 2 % 8 = 1 := by
     rw [Nat.pow_mod]
     have : y % 8 < 8 := Nat.mod_lt _ (by norm_num)
     have h' : y % 8 = 1 ∨ y % 8 = 3 ∨ y % 8 = 5 ∨ y % 8 = 7 := by omega
-    rcases h' with h' | h' | h' | h' <;> rw [h']
+    grind
   have hy8 : y % 8 = 3 := by
     have h1 : y ^ (2 * e + 1) % 8 = y % 8 := by
       rw [pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod, hy8sq]; simp
     omega
   obtain ⟨u, rfl⟩ : ∃ u, y = 2 * u + 1 := ⟨y / 2, by omega⟩
-  have hu0 : 0 < u := by omega
   have hk0 : 0 < k := by omega
   have hQ : 2 * u * Q (2 * u + 1) (2 * e + 1) + 1 = (2 * u + 1) ^ (2 * e + 1) := by
     have := Q_mul (2 * u) (2 * e + 1)
-    simpa using this
-  have huQ : u * Q (2 * u + 1) (2 * e + 1) = k ^ 2 := by
-    rw [h] at hQ
-    have : 2 * (u * Q (2 * u + 1) (2 * e + 1)) = 2 * k ^ 2 := by linarith
-    omega
+    grind
+  have huQ : u * Q (2 * u + 1) (2 * e + 1) = k ^ 2 := by grind
   have hgcd : u.gcd (Q (2 * u + 1) (2 * e + 1)) ∣ 2 * e + 1 := by
     have hm : Q (2 * u + 1) (2 * e + 1) ≡ 2 * e + 1 [MOD u] := by
       apply Q_modEq
-      apply Nat.ModEq.symm
-      apply (Nat.modEq_iff_dvd' (by omega)).2
-      rw [Nat.add_sub_cancel]
-      exact Dvd.intro_left 2 rfl
+      simp
     exact (hm.dvd_iff (Nat.gcd_dvd_left _ _)).1 (Nat.gcd_dvd_right _ _)
   rcases split u _ k (2 * e + 1) hp hk0 huQ hgcd with ⟨c, hc⟩ | ⟨hpu, c, hc⟩
   swap

@@ -2,7 +2,6 @@ import FormalConjectures.ErdosProblems.«821»
 
 -- Problem: Erdős Problem 821 — pillai
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/821.lean:68 (declaration Erdos821.erdos_821.variants.pillai)
--- Credit: @Genbox (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 namespace OMA821
@@ -10,38 +9,21 @@ namespace OMA821
 open Finset
 
 /-- Fibers of the totient function over a positive value are finite. -/
+-- shorter proof of `fiber_finite` adapted from merged proofs/Erdos821.erdos_821.variants.erdos.lean
 lemma fiber_finite (n : ℕ) (hn : 0 < n) : {m : ℕ | Nat.totient m = n}.Finite := by
-  apply Set.Finite.subset (Set.finite_Iic (n * ∏ i ∈ Finset.Icc 1 (n + 1), i))
+  obtain ⟨q, hq, hp⟩ := Nat.exists_infinite_primes (n + 2)
+  have hpow : 1 < q ^ n := one_lt_pow₀ hp.one_lt hn.ne'
+  apply (Set.finite_Iic (q ^ n - 1)).subset
   intro m hm
-  simp only [Set.mem_ofPred_eq] at hm
-  simp only [Set.mem_Iic]
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    simp at hm
+  change m.totient = n at hm
+  have hc : q.Coprime m := hp.coprime_iff_not_dvd.mpr fun h => by
+    have hd := Nat.totient_dvd_of_dvd h
+    rw [Nat.totient_prime hp, hm] at hd
+    have := Nat.le_of_dvd hn hd
     omega
-  have key := Nat.totient_mul_prod_primeFactors m
-  have hsub : m.primeFactors ⊆ Finset.Icc 1 (n + 1) := by
-    intro p hp
-    have hpp := Nat.prime_of_mem_primeFactors hp
-    have hpd := Nat.dvd_of_mem_primeFactors hp
-    have h1 : Nat.totient p ∣ Nat.totient m := Nat.totient_dvd_of_dvd hpd
-    rw [Nat.totient_prime hpp, hm] at h1
-    have h2 := Nat.le_of_dvd hn h1
-    have := hpp.two_le
-    simp only [Finset.mem_Icc]
-    omega
-  have h1 : ∏ p ∈ m.primeFactors, p ≤ ∏ i ∈ Finset.Icc 1 (n + 1), i :=
-    Finset.prod_le_prod_of_subset_of_one_le' hsub (fun i hi _ => by
-      simp only [Finset.mem_Icc] at hi; omega)
-  have h2 : 1 ≤ ∏ p ∈ m.primeFactors, (p - 1) := by
-    apply Finset.one_le_prod'
-    intro p hp
-    have := (Nat.prime_of_mem_primeFactors hp).two_le
-    omega
-  rw [hm] at key
-  calc m ≤ m * ∏ p ∈ m.primeFactors, (p - 1) := Nat.le_mul_of_pos_right m h2
-    _ = n * ∏ p ∈ m.primeFactors, p := key.symm
-    _ ≤ n * ∏ i ∈ Finset.Icc 1 (n + 1), i := Nat.mul_le_mul_left n h1
+  have he := Nat.ModEq.pow_totient hc
+  rw [hm] at he
+  exact Nat.le_of_dvd (Nat.sub_pos_of_lt hpow) ((Nat.modEq_iff_dvd' hpow.le).mp he.symm)
 
 /-- Totient of a product of distinct primes. -/
 lemma totient_prod_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :

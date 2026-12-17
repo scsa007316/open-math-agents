@@ -47,8 +47,7 @@ lemma ae (f : ZMod p → ℝ) (ξ : ZMod p → ZMod p) :
     ((Ssum f ξ : ℝ) : ℂ) = ∑ u : ZMod p, ∑ x : ZMod p, ((f x * f (x - u) : ℝ) : ℂ) * G f ξ u x := by
   rw [Ssum, Complex.ofReal_sum]
   simp_rw [sn, map_sum, map_mul, Complex.conj_ofReal, ← AddChar.map_neg_eq_conj,
-    sum_mul_sum]
-  simp_rw [G, mul_sum]
+    sum_mul_sum, G, mul_sum]
   symm
   rw [sum_comm]
   refine (sum_congr rfl fun x _ => sum_comm).trans ?_
@@ -71,27 +70,18 @@ lemma al (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p)
   refine (norm_sum_le _ _).trans (sum_le_sum fun u _ =>
     (norm_sum_le _ _).trans (sum_le_sum fun x _ => ?_))
   rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul]
-  have := mul_le_one₀ (hf x) (abs_nonneg _) (hf (x - u))
-  exact mul_le_of_le_one_left (norm_nonneg _) this
+  exact mul_le_of_le_one_left (norm_nonneg _) (mul_le_one₀ (hf x) (abs_nonneg _) (hf (x - u)))
 
 lemma cd (a : ZMod p → ZMod p → ℝ) :
     (∑ u : ZMod p, ∑ x : ZMod p, a u x) ^ 2 ≤ (p : ℝ) ^ 2 * ∑ u : ZMod p, ∑ x : ZMod p, a u x ^ 2 := by
-  have h1 := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p))) (f := fun u => ∑ x, a u x)
-  have h2 : ∀ u, (∑ x, a u x) ^ 2 ≤ (p : ℝ) * ∑ x, a u x ^ 2 := fun u => by
-    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p))) (f := fun x => a u x)
-    simpa [ZMod.card] using this
-  simp only [card_univ, ZMod.card] at h1
-  calc _ ≤ _ := h1
-    _ ≤ (p : ℝ) * ∑ u : ZMod p, ((p : ℝ) * ∑ x, a u x ^ 2) := by
-        gcongr with u; exact h2 u
-    _ = _ := by rw [← mul_sum]; ring
+  simpa [Fintype.sum_prod_type, ZMod.card, sq] using
+    sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p × ZMod p))) (f := fun q => a q.1 q.2)
 
 lemma be (f : ZMod p → ℝ) (ξ : ZMod p → ZMod p) (u : ZMod p) :
     ((∑ x : ZMod p, ‖G f ξ u x‖ ^ 2 : ℝ) : ℂ) = ∑ v : ZMod p, (C f u v : ℂ) * D ξ u v := by
   rw [Complex.ofReal_sum]
   simp_rw [sn, G, map_sum, map_mul, Complex.conj_ofReal, ← AddChar.map_neg_eq_conj,
-    sum_mul_sum]
-  simp_rw [C, D, Complex.ofReal_sum, sum_mul_sum]
+    sum_mul_sum, C, D, Complex.ofReal_sum, sum_mul_sum]
   rw [sum_comm]
   symm
   rw [sum_comm]
@@ -113,9 +103,8 @@ lemma be (f : ZMod p → ℝ) (ξ : ZMod p → ZMod p) (u : ZMod p) :
 lemma cp (a b : ZMod p → ZMod p → ℝ) :
     (∑ u : ZMod p, ∑ v : ZMod p, a u v * b u v) ^ 2 ≤
       (∑ u : ZMod p, ∑ v : ZMod p, a u v ^ 2) * ∑ u : ZMod p, ∑ v : ZMod p, b u v ^ 2 := by
-  have := sum_mul_sq_le_sq_mul_sq (univ : Finset (ZMod p × ZMod p))
+  simpa only [Fintype.sum_prod_type] using sum_mul_sq_le_sq_mul_sq (univ : Finset (ZMod p × ZMod p))
     (fun q => a q.1 q.2) (fun q => b q.1 q.2)
-  simpa only [Fintype.sum_prod_type] using this
 
 lemma bl (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p) :
     (∑ u : ZMod p, ∑ x : ZMod p, ‖G f ξ u x‖ ^ 2) ^ 2 ≤
@@ -129,46 +118,29 @@ lemma bl (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p)
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
   have hg : ∀ u s, |g f u s| ≤ 1 := fun u s => by
     rw [g, abs_mul]; exact mul_le_one₀ (hf s) (abs_nonneg _) (hf _)
-  have hC : ∀ u v, C f u v ^ 2 ≤ (p : ℝ) ^ 2 := fun u v => by
-    have h1 : |C f u v| ≤ p := by
-      rw [C]
-      refine (abs_sum_le_sum_abs _ _).trans ?_
-      calc ∑ s : ZMod p, |g f u s * g f u (s + v)| ≤ ∑ s : ZMod p, (1 : ℝ) :=
-            sum_le_sum fun s _ => by
-              rw [abs_mul]; exact mul_le_one₀ (hg u s) (abs_nonneg _) (hg u _)
-        _ = p := by simp [ZMod.card]
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) h1 2
-  have hCsum : ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ (p : ℝ) ^ 4 := by
-    calc ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ ∑ u : ZMod p, ∑ v : ZMod p, (p : ℝ) ^ 2 :=
-          sum_le_sum fun u _ => sum_le_sum fun v _ => by rw [sq_abs]; exact hC u v
-      _ = (p : ℝ) ^ 4 := by simp [ZMod.card]; ring
-  calc (∑ u : ZMod p, ∑ x : ZMod p, ‖G f ξ u x‖ ^ 2) ^ 2
-      ≤ (∑ u : ZMod p, ∑ v : ZMod p, |C f u v| * ‖D ξ u v‖) ^ 2 :=
-        pow_le_pow_left₀ (by positivity) hT 2
-    _ ≤ (∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2) * ∑ u : ZMod p, ∑ v : ZMod p, ‖D ξ u v‖ ^ 2 :=
-        cp _ _
-    _ ≤ (p : ℝ) ^ 4 * ∑ u : ZMod p, ∑ v : ZMod p, ‖D ξ u v‖ ^ 2 := by
-        gcongr
+  have hC (u v) : |C f u v| ^ 2 ≤ (p : ℝ) ^ 2 := by
+    refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sum_le_sum_abs _ _).trans ?_) 2
+    simpa [ZMod.card] using sum_le_sum fun s (_ : s ∈ univ) =>
+      (abs_mul _ _).trans_le (mul_le_one₀ (hg u s) (abs_nonneg _) (hg u (s + v)))
+  have hCsum : ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ (p : ℝ) ^ 4 :=
+    (sum_le_sum fun u _ => sum_le_sum fun v _ => hC u v).trans_eq (by simp [ZMod.card]; ring)
+  exact (pow_le_pow_left₀ (by positivity) hT 2).trans ((cp _ _).trans (by gcongr))
 
 lemma sc (ξ : ZMod p → ZMod p) :
     ∑ u : ZMod p, ∑ v : ZMod p, ‖D ξ u v‖ ^ 2 = (p : ℝ) *
       ((univ.filter (fun t : ZMod p × ZMod p × ZMod p =>
         ξ t.2.1 + ξ (t.2.2 + t.1) = ξ (t.2.1 + t.1) + ξ t.2.2)).card : ℝ) := by
-  classical
   apply Complex.ofReal_injective
-  simp_rw [Complex.ofReal_sum]
-  simp_rw [sn, D, map_sum, ← AddChar.map_neg_eq_conj, sum_mul_sum,
+  simp_rw [Complex.ofReal_sum, sn, D, map_sum, ← AddChar.map_neg_eq_conj, sum_mul_sum,
     ← AddChar.map_add_eq_mul]
-  have hw : ∀ u v h h' : ZMod p, u * (ξ h - ξ (h + v)) + -(u * (ξ h' - ξ (h' + v))) =
-      u * (ξ h + ξ (h' + v) - (ξ (h + v) + ξ h')) := by intros; ring
+  have hw (u v h h' : ZMod p) : u * (ξ h - ξ (h + v)) + -(u * (ξ h' - ξ (h' + v))) =
+      u * (ξ h + ξ (h' + v) - (ξ (h + v) + ξ h')) := by ring
   simp_rw [hw]
   rw [sum_comm]
-  have h2 : ∀ v : ZMod p, ∑ u : ZMod p, ∑ h : ZMod p, ∑ h' : ZMod p,
+  have h2 (v : ZMod p) : ∑ u : ZMod p, ∑ h : ZMod p, ∑ h' : ZMod p,
       (ZMod.stdAddChar (u * (ξ h + ξ (h' + v) - (ξ (h + v) + ξ h'))) : ℂ) =
       ∑ h : ZMod p, ∑ h' : ZMod p,
         if ξ h + ξ (h' + v) = ξ (h + v) + ξ h' then (p : ℂ) else 0 := by
-    intro v
     rw [sum_comm]
     refine sum_congr rfl fun h _ => ?_
     rw [sum_comm]
@@ -196,9 +168,7 @@ lemma cl (ξ : ZMod p → ZMod p) :
   · intro t _ t' _ htt
     simp only [Prod.mk.injEq] at htt
     obtain ⟨h1, h2, h3, h4⟩ := htt
-    have e1 : t.1 = t'.1 := by
-      have := h3; rw [h1] at this; exact add_left_cancel this
-    exact Prod.ext e1 (Prod.ext h1 h4)
+    exact Prod.ext (by simpa [h1] using h3) (Prod.ext h1 h4)
 
 
 lemma key (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p) :

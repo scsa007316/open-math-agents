@@ -14,8 +14,7 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
   have : NeZero p := ⟨hp.ne_zero⟩
   have hinj : Set.InjOn (fun x : ℕ => (x : ZMod p)) (S : Set ℕ) := by
     intro x hx y hy hxy
-    have hxN : x ≤ N := hS x hx
-    have hyN : y ≤ N := hS y hy
+    have := hS x hx; have := hS y hy
     have hval := congrArg ZMod.val hxy
     rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hval
   refine ⟨Finset.card_image_of_injOn hinj, ?_⟩
@@ -34,21 +33,15 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
       push_cast
       ring
     have hval := congrArg ZMod.val hEqZ
-    have hlt1 : xs (i + 1) hi + xs 0 (by omega) < p := by
-      have := hxs_le (i + 1) hi; have := hxs_le 0 (by omega); omega
-    have hlt2 : xs i (by omega) + xs 1 (by omega) < p := by
-      have := hxs_le i (by omega); have := hxs_le 1 (by omega); omega
+    have hlt1 : xs (i + 1) hi + xs 0 (by omega) < p := by linarith [hxs_le (i + 1) hi, hxs_le 0 (by omega)]
+    have hlt2 : xs i (by omega) + xs 1 (by omega) < p := by linarith [hxs_le i (by omega), hxs_le 1 (by omega)]
     rwa [ZMod.val_natCast_of_lt hlt1, ZMod.val_natCast_of_lt hlt2] at hval
   have hne01 : xs 0 (by omega) ≠ xs 1 (by omega) := by
     intro heq
     have h0 := hxseq 0 (by omega)
     have h1 := hxseq 1 (by omega)
     rw [heq] at h0
-    have hd0 : d = 0 := by
-      have : a + (0 : ℕ) * d = a + (1 : ℕ) * d := h0.symm.trans h1
-      simp only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_one, one_mul] at this
-      exact (add_left_cancel (this.symm.trans (add_zero a).symm))
-    exact hd hd0
+    exact hd (by simpa using h0.symm.trans h1)
   rcases lt_or_gt_of_ne hne01 with hlt | hgt
   · let δ : ℕ := xs 1 (by omega) - xs 0 (by omega)
     have hδ : 0 < δ := by omega
@@ -62,9 +55,7 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
         have hs := hstep i hi
         have : xs (i + 1) hi = xs i (by omega) + δ := by omega
         rw [this, hp']; ring
-    refine hfree ⟨xs 0 (by omega), δ, hδ, fun i hi => ?_⟩
-    rw [← hind i hi]
-    exact hxsS i hi
+    exact hfree ⟨xs 0 (by omega), δ, hδ, fun i hi => hind i hi ▸ hxsS i hi⟩
   · let δ : ℕ := xs 0 (by omega) - xs 1 (by omega)
     have hδ : 0 < δ := by omega
     have hstep_dec : ∀ i (hi : i + 1 < k), xs i (by omega) = xs (i + 1) hi + δ := by
@@ -84,9 +75,7 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
           congr 1
         rw [hcongr] at hs
         rw [hs, hp']; ring
-    refine hfree ⟨xs (k - 1) (by omega), δ, hδ, fun j hj => ?_⟩
-    rw [← hrev j hj]
-    exact hxsS (k - 1 - j) (by omega)
+    exact hfree ⟨xs (k - 1) (by omega), δ, hδ, fun j hj => hrev j hj ▸ hxsS (k - 1 - j) (by omega)⟩
 
 lemma bertrand_embed {k N : ℕ} (hk : 2 ≤ k) (hN : 1 ≤ N) {S : Finset ℕ}
     (hS : ∀ x ∈ S, x ≤ N)
@@ -96,9 +85,7 @@ lemma bertrand_embed {k N : ℕ} (hk : 2 ≤ k) (hN : 1 ≤ N) {S : Finset ℕ}
       ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k →
         a + (i : ZMod p) * d ∈ S.image (fun x : ℕ => (x : ZMod p)) := by
   obtain ⟨p, hp, hgt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
-  have h4 : p ≤ 4 * N := by omega
-  obtain ⟨hcard, hfp⟩ := wraparound_free_embed hk hp hgt hS hfree
-  exact ⟨p, hp, hgt, h4, hcard, hfp⟩
+  exact ⟨p, hp, hgt, by omega, wraparound_free_embed hk hp hgt hS hfree⟩
 
 end CyclicEmbed
 
@@ -122,9 +109,7 @@ lemma additive_energy_cauchy_schwarz (A : Finset ℕ) :
       (((A ×ˢ A) ×ˢ (A ×ˢ A)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card := by
     let Q := ((A ×ˢ A) ×ˢ (A ×ˢ A)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)
     have hfib := Finset.card_eq_sum_card_fiberwise (f := fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.1.1 + q.1.2)
-      (s := Q) (t := S) (fun q hq => by
-        have hq' := Finset.mem_filter.mp hq
-        exact Finset.mem_image_of_mem _ (Finset.mem_product.mp hq'.1).1)
+      (s := Q) (t := S) (fun q hq => Finset.mem_image_of_mem _ (Finset.mem_product.mp (Finset.mem_filter.mp hq).1).1)
     rw [hfib]
     refine Finset.sum_congr rfl fun s _ => ?_
     have hEq : Q.filter (fun q => q.1.1 + q.1.2 = s) =

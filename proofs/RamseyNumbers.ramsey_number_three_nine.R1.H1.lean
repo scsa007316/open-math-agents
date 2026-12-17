@@ -8,31 +8,27 @@ with an additional bound on the number of remaining vertices. -/
 open SimpleGraph
 namespace OMA.Ramsey35
 
+-- shorter proof of `exclude_search` adapted from merged proofs/RamseyNumbers.ramsey_number_three_six.lean
 lemma exclude_search {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (k : ℕ)
     (cert : (Nat.rec (motive := fun _ => List (Fin n) → Bool) (fun _ => true)
-      (fun j rec vs => if vs.length < j+1 then false else vs.any fun v => rec (vs.filter fun w => decide (v < w ∧ G.Adj v w)))
+      (fun _ rec vs => vs.any fun v => rec (vs.filter fun w => decide (v < w ∧ G.Adj v w)))
       k (List.finRange n)) = false) : G.CliqueFree k := by
   let search := Nat.rec (motive := fun _ => List (Fin n) → Bool) (fun _ => true)
-    (fun j rec vs => if vs.length < j+1 then false else vs.any fun v => rec (vs.filter fun w => decide (v < w ∧ G.Adj v w)))
+    (fun _ rec vs => vs.any fun v => rec (vs.filter fun w => decide (v < w ∧ G.Adj v w)))
   have found (j : ℕ) (vs : List (Fin n)) (s : Finset (Fin n)) (hs : G.IsNClique j s)
       (hsub : ∀ x ∈ s, x ∈ vs) : search j vs = true := by
     induction j generalizing vs s with
     | zero => rfl
     | succ j ih =>
-      have hne : s.Nonempty := Finset.card_pos.1 (by rw [hs.card_eq]; omega)
+      have hne : s.Nonempty := Finset.card_pos.mp (by rw [hs.card_eq]; omega)
       let v := s.min' hne
       have hv : v ∈ s := s.min'_mem hne
-      have hslen : s.card ≤ vs.length :=
-        (Finset.card_le_card (show s ⊆ vs.toFinset from fun x hx => List.mem_toFinset.2 (hsub x hx))).trans
-          (List.toFinset_card_le vs)
-      have hh : ¬ vs.length < j+1 := by rw [hs.card_eq] at hslen; omega
-      change (if vs.length < j+1 then false else vs.any _) = true
-      rw [if_neg hh]
-      apply List.any_eq_true.2
+      change (vs.any _) = true
+      apply List.any_eq_true.mpr
       refine ⟨v, hsub v hv, ih _ (s.erase v) (hs.erase_of_mem hv) ?_⟩
       intro w hw
-      obtain ⟨hne, hw⟩ := Finset.mem_erase.1 hw
-      exact List.mem_filter.2 ⟨hsub w hw, decide_eq_true
+      obtain ⟨hne, hw⟩ := Finset.mem_erase.mp hw
+      exact List.mem_filter.mpr ⟨hsub w hw, decide_eq_true
         ⟨lt_of_le_of_ne (s.min'_le _ hw) hne.symm, hs.isClique hv hw hne.symm⟩⟩
   intro s hs
   have yes := found k (List.finRange n) s hs (by simp)
