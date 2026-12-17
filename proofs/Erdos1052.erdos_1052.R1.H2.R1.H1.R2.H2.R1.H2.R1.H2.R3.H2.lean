@@ -9,9 +9,7 @@ open OMA.R_Erdos1052_erdos_1052_R1
 private lemma even_up {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 1 ≤ padicValNat 2 n := by
   have hpos := hn.2
   by_contra h0
-  have h2 : ¬ 2 ∣ n := fun hd => by
-    have := (Nat.prime_two.dvd_iff_one_le_factorization hpos.ne').mp hd
-    rw [Nat.factorization_def n Nat.prime_two] at this; omega
+  have h2 : ¬ 2 ∣ n := fun hd => h0 (one_le_padicValNat_of_dvd hpos.ne' hd)
   have hflt : n.primeFactors.filter (· ≠ 2) = n.primeFactors :=
     Finset.filter_eq_self.mpr fun p hp hp2 => absurd (hp2 ▸ Nat.dvd_of_mem_primeFactors hp) h2
   have hc := card_odd_primeFactors_le hn
@@ -43,9 +41,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R2_H2_R1_H2_R1_H2_
     rw [pow_succ, mul_comm (2 ^ a) 2, mul_assoc, Nat.mul_div_cancel' (Nat.ordProj_dvd n 2)]
   rw [hsplit] at hdvd2n
   -- 1 + 2^a は奇数なので 2^(a+1) と互いに素
-  have hodd : Odd (2 ^ a + 1) := by
-    have : Even (2 ^ a) := (Nat.even_pow.mpr ⟨even_two, by omega⟩)
-    exact this.add_one
+  have hodd : Odd (2 ^ a + 1) := (Nat.even_pow.mpr ⟨even_two, by omega⟩).add_one
   have hcop : Nat.Coprime (2 ^ a + 1) (2 ^ (a + 1)) :=
     Nat.Coprime.pow_right _ (Nat.coprime_two_right.mpr hodd)
   exact hcop.dvd_of_dvd_mul_left hdvd2n

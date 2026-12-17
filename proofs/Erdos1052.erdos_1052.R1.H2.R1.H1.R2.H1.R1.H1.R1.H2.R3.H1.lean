@@ -9,9 +9,7 @@ open OMA.R_Erdos1052_erdos_1052_R1
 private lemma even_up {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 1 ≤ padicValNat 2 n := by
   have hpos := hn.2
   by_contra h0
-  have h2 : ¬ 2 ∣ n := fun hd => by
-    have := (Nat.prime_two.dvd_iff_one_le_factorization hpos.ne').mp hd
-    rw [Nat.factorization_def n Nat.prime_two] at this; omega
+  have h2 : ¬ 2 ∣ n := fun hd => h0 (one_le_padicValNat_of_dvd hpos.ne' hd)
   have hflt : n.primeFactors.filter (· ≠ 2) = n.primeFactors :=
     Finset.filter_eq_self.mpr fun p hp hp2 => absurd (hp2 ▸ Nat.dvd_of_mem_primeFactors hp) h2
   have hc := card_odd_primeFactors_le hn

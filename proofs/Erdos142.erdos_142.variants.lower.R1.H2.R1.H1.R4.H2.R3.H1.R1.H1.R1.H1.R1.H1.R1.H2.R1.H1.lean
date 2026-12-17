@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R4_H2_R3_H1
 import Mathlib
 
 -- Step Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R3.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R3.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1
--- Credit: @futurum-dev
 
 /-! Expand the product of 1 + (g_j - 1) over all subsets; the empty subset gives the subtracted 1. The average is
 then a sum of fewer than 2^k averages indexed by nonempty subsets, so if each had norm at most eps / 2^k the total
@@ -38,12 +37,9 @@ lemma expand_aux {ι : Type*} [Fintype ι] (k : ℕ) (χ : ι → ℂ) (g : ι �
       refine (Finset.card_erase_le).trans ?_
       simp
     exact_mod_cast h1
-  have hpos : 0 < ε / (2 : ℝ) ^ k := by positivity
   rw [nsmul_eq_mul] at hb
-  have h3 : (((univ : Finset (Fin k)).powerset.erase ∅).card : ℝ) * (ε / (2 : ℝ) ^ k)
-      ≤ (2 : ℝ) ^ k * (ε / (2 : ℝ) ^ k) := mul_le_mul_of_nonneg_right hcard hpos.le
   have h4 : (2 : ℝ) ^ k * (ε / (2 : ℝ) ^ k) = ε := by field_simp
-  linarith
+  linarith [mul_le_mul_of_nonneg_right hcard (by positivity : (0 : ℝ) ≤ ε / (2 : ℝ) ^ k)]
 
 end OMA142Expand
 
