@@ -1,9 +1,10 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2_R3_H1_R1_H2_R1_H2_R1
 import Mathlib
+open ZMod
+open Finset
 
 -- Step Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R2.H2.R3.H1.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction
 -- Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R2.H2.R3.H1.R1.H2.R1.H2.R1
--- Credit: @cristian-frunze
 --
 -- Statement: let A be a nonempty subset of [1, N] with at most card A * q three-term progressions of positive
 -- step, and B a nonempty subset of [0, q] without three-term progressions with
@@ -34,29 +35,29 @@ theorem sum_fiber_card {N : ℕ} {A D : Finset ℕ} (hA : A ⊆ Finset.Icc 1 N) 
   have hmaps : ((A ×ˢ D : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)).MapsTo (fun p => p.1 + p.2)
       (Finset.Icc 2 (2 * N)) := by
     intro p hp
-    have hp' := Finset.mem_product.mp (Finset.mem_coe.mp hp)
-    have h1 := Finset.mem_Icc.mp (hA hp'.1)
-    have h2 := Finset.mem_Icc.mp (hD hp'.2)
-    have h3 : p.1 + p.2 ∈ Finset.Icc 2 (2 * N) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-    exact Finset.mem_coe.mpr h3
-  rw [← Finset.card_product, Finset.card_eq_sum_card_fiberwise hmaps]
-  refine Finset.sum_congr rfl (fun t _ => ?_)
+    have hp' := mem_product.mp (mem_coe.mp hp)
+    have h1 := mem_Icc.mp (hA hp'.1)
+    have h2 := mem_Icc.mp (hD hp'.2)
+    have h3 : p.1 + p.2 ∈ Finset.Icc 2 (2 * N) := mem_Icc.mpr ⟨by omega, by omega⟩
+    exact mem_coe.mpr h3
+  rw [← card_product, card_eq_sum_card_fiberwise hmaps]
+  refine sum_congr rfl (fun t _ => ?_)
   symm
-  refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
+  refine card_bij (fun p _ => p.1) ?_ ?_ ?_
   · intro p hp
-    have hp1 := Finset.mem_filter.mp hp
-    have hp2 := Finset.mem_product.mp hp1.1
+    have hp1 := mem_filter.mp hp
+    have hp2 := mem_product.mp hp1.1
     exact (hF t p.1).mpr ⟨hp2.1, p.2, hp2.2, hp1.2⟩
   · intro p hp p' hp' hpp
-    have h1 := (Finset.mem_filter.mp hp).2
-    have h2 := (Finset.mem_filter.mp hp').2
+    have h1 := (mem_filter.mp hp).2
+    have h2 := (mem_filter.mp hp').2
     have h3 : p.1 = p'.1 := hpp
     have h4 : p.1 + p.2 = t := h1
     have h5 : p'.1 + p'.2 = t := h2
     exact Prod.ext h3 (by omega)
   · intro a ha
     obtain ⟨haA, y, hyD, hay⟩ := (hF t a).mp ha
-    exact ⟨(a, y), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨haA, hyD⟩, hay⟩, rfl⟩
+    exact ⟨(a, y), mem_filter.mpr ⟨mem_product.mpr ⟨haA, hyD⟩, hay⟩, rfl⟩
 
 -- Power mean over the at most 2N values of t: (card A * card D)^3 <= (2N)^2 * sum of card (F t)^3.
 theorem energy_lower {N : ℕ} {A D : Finset ℕ} (hA : A ⊆ Finset.Icc 1 N) (hD : D ⊆ Finset.Icc 1 N)
@@ -78,7 +79,7 @@ namespace E142Tpl
 
 -- The template in residues mod M: blocks of length w at the positions 2 w b, b in B.
 abbrev tplN (w : ℕ) (B : Finset ℕ) : Finset ℕ :=
-  (B ×ˢ Finset.range w).image (fun p : ℕ × ℕ => 2 * w * p.1 + p.2)
+  (B ×ˢ range w).image (fun p : ℕ × ℕ => 2 * w * p.1 + p.2)
 
 abbrev tpl (M w : ℕ) (B : Finset ℕ) : Finset (ZMod M) :=
   (tplN w B).image (fun r : ℕ => (r : ZMod M))
@@ -89,8 +90,8 @@ abbrev dset (M N w : ℕ) (B : Finset ℕ) (u : ZMod M) : Finset ℕ :=
 
 -- The residues a step of a progression inside the template can have.
 abbrev badSet (M w : ℕ) : Finset (ZMod M) :=
-  (Finset.range w).image (fun i : ℕ => (i : ZMod M)) ∪
-    (Finset.range w).image (fun i : ℕ => -(i : ZMod M))
+  (range w).image (fun i : ℕ => (i : ZMod M)) ∪
+    (range w).image (fun i : ℕ => -(i : ZMod M))
 
 abbrev sbad (M N w : ℕ) (c : ℕ → ℕ) (u : ZMod M) : ℕ :=
   ∑ d ∈ Finset.Icc 1 N, (if u * (d : ZMod M) ∈ badSet M w then c d else 0)
@@ -110,7 +111,7 @@ theorem template_window {w : ℕ} (hw : 0 < w) {B : Finset ℕ} (hfree : ThreeAP
     rw [e0, h]; ring
   have e4 : b1 + b3 = b2 + b2 := by rw [← e1, e3, e2]
   have e5 : b1 = b2 :=
-    hfree (Finset.mem_coe.mpr h1) (Finset.mem_coe.mpr h2) (Finset.mem_coe.mpr h3) e4
+    hfree (mem_coe.mpr h1) (mem_coe.mpr h2) (mem_coe.mpr h3) e4
   have e6 : b3 = b2 := by omega
   rw [e5, e6] at h
   rw [e5]
@@ -118,21 +119,21 @@ theorem template_window {w : ℕ} (hw : 0 < w) {B : Finset ℕ} (hfree : ThreeAP
 
 theorem bad_card (M w : ℕ) : (badSet M w).card ≤ 2 * w := by
   calc (badSet M w).card
-      ≤ ((Finset.range w).image (fun i : ℕ => (i : ZMod M))).card +
-          ((Finset.range w).image (fun i : ℕ => -(i : ZMod M))).card := Finset.card_union_le _ _
-    _ ≤ w + w := Nat.add_le_add (Finset.card_image_le.trans (Finset.card_range w).le)
-        (Finset.card_image_le.trans (Finset.card_range w).le)
+      ≤ ((range w).image (fun i : ℕ => (i : ZMod M))).card +
+          ((range w).image (fun i : ℕ => -(i : ZMod M))).card := card_union_le _ _
+    _ ≤ w + w := Nat.add_le_add (card_image_le.trans (card_range w).le)
+        (card_image_le.trans (card_range w).le)
     _ = 2 * w := by ring
 
 theorem mem_bad_of_window {M w : ℕ} {r1 r2 : ℕ} {y e : ZMod M} (h1 : (r1 : ZMod M) = y)
     (h2 : (r2 : ZMod M) = y + e) (ha : r2 < r1 + w) (hb : r1 < r2 + w) : e ∈ badSet M w := by
   have he : e = (r2 : ZMod M) - (r1 : ZMod M) := by rw [h1, h2]; ring
   rcases Nat.le_total r1 r2 with hle | hle
-  · refine Finset.mem_union_left _ (Finset.mem_image.mpr
-      ⟨r2 - r1, Finset.mem_range.mpr (by omega), ?_⟩)
+  · refine mem_union_left _ (mem_image.mpr
+      ⟨r2 - r1, mem_range.mpr (by omega), ?_⟩)
     rw [he, Nat.cast_sub hle]
-  · refine Finset.mem_union_right _ (Finset.mem_image.mpr
-      ⟨r1 - r2, Finset.mem_range.mpr (by omega), ?_⟩)
+  · refine mem_union_right _ (mem_image.mpr
+      ⟨r1 - r2, mem_range.mpr (by omega), ?_⟩)
     rw [he, Nat.cast_sub hle]; ring
 
 theorem sum_of_casts {M : ℕ} {r1 r2 r3 : ℕ} {u x d : ZMod M} (h1 : (r1 : ZMod M) = u * x)
@@ -141,19 +142,19 @@ theorem sum_of_casts {M : ℕ} {r1 r2 r3 : ℕ} {u x d : ZMod M} (h1 : (r1 : ZMo
   have h : ((r1 + r3 : ℕ) : ZMod M) = ((2 * r2 : ℕ) : ZMod M) := by
     push_cast
     rw [h1, h2, h3]; ring
-  have h' := (ZMod.natCast_eq_natCast_iff' _ _ _).mp h
+  have h' := (natCast_eq_natCast_iff' _ _ _).mp h
   rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h'
 
 theorem tplN_mem {w : ℕ} {B : Finset ℕ} {r : ℕ} (hr : r ∈ tplN w B) :
     ∃ b ∈ B, ∃ i < w, r = 2 * w * b + i := by
-  obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hr
-  have hp' := Finset.mem_product.mp hp
-  exact ⟨p.1, hp'.1, p.2, Finset.mem_range.mp hp'.2, rfl⟩
+  obtain ⟨p, hp, rfl⟩ := mem_image.mp hr
+  have hp' := mem_product.mp hp
+  exact ⟨p.1, hp'.1, p.2, mem_range.mp hp'.2, rfl⟩
 
 theorem tplN_lt {w q M : ℕ} {B : Finset ℕ} (hB : B ⊆ Finset.Icc 0 q) (hM : (4 * q + 2) * w ≤ M)
     {r : ℕ} (hr : r ∈ tplN w B) : 2 * r < M := by
   obtain ⟨b, hb, i, hi, rfl⟩ := tplN_mem hr
-  have hbq : b ≤ q := (Finset.mem_Icc.mp (hB hb)).2
+  have hbq : b ≤ q := (mem_Icc.mp (hB hb)).2
   have h1 : w * b ≤ w * q := Nat.mul_le_mul_left _ hbq
   have e1 : (4 * q + 2) * w = 4 * (w * q) + 2 * w := by ring
   have e2 : 2 * (2 * w * b + i) = 4 * (w * b) + 2 * i := by ring
@@ -164,9 +165,9 @@ theorem bad_of_three {M N w q : ℕ} {B : Finset ℕ} (hw : 0 < w) (hB : B ⊆ F
     (hM : (4 * q + 2) * w ≤ M) (hfree : ThreeAPFree (B : Set ℕ)) {u : ZMod M} {x d : ℕ}
     (hx : x ∈ dset M N w B u) (hxd : x + d ∈ dset M N w B u)
     (hx2d : x + 2 * d ∈ dset M N w B u) : u * (d : ZMod M) ∈ badSet M w := by
-  obtain ⟨r1, hr1, e1⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hx).2
-  obtain ⟨r2, hr2, e2⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hxd).2
-  obtain ⟨r3, hr3, e3⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hx2d).2
+  obtain ⟨r1, hr1, e1⟩ := mem_image.mp (mem_filter.mp hx).2
+  obtain ⟨r2, hr2, e2⟩ := mem_image.mp (mem_filter.mp hxd).2
+  obtain ⟨r3, hr3, e3⟩ := mem_image.mp (mem_filter.mp hx2d).2
   have e1' : (r1 : ZMod M) = u * (x : ZMod M) := e1
   have e2' : (r2 : ZMod M) = u * ((x : ZMod M) + (d : ZMod M)) := by
     have e2a : (r2 : ZMod M) = u * ((x + d : ℕ) : ZMod M) := e2
@@ -183,39 +184,39 @@ theorem bad_of_three {M N w q : ℕ} {B : Finset ℕ} (hw : 0 < w) (hB : B ⊆ F
 
 -- For a nonzero step d, at most 2w multipliers u make u d a bad residue.
 theorem bad_count {M : ℕ} [Fact M.Prime] (w : ℕ) {d : ZMod M} (hd : d ≠ 0) :
-    (Finset.univ.filter (fun u : ZMod M => u * d ∈ badSet M w)).card ≤ 2 * w := by
-  refine le_trans (Finset.card_le_card_of_injOn (fun u => u * d) ?_ ?_) (bad_card M w)
+    (univ.filter (fun u : ZMod M => u * d ∈ badSet M w)).card ≤ 2 * w := by
+  refine le_trans (card_le_card_of_injOn (fun u => u * d) ?_ ?_) (bad_card M w)
   · intro u hu
-    exact Finset.mem_coe.mpr (Finset.mem_filter.mp (Finset.mem_coe.mp hu)).2
+    exact mem_coe.mpr (mem_filter.mp (mem_coe.mp hu)).2
   · intro u _ u' _ h
     exact mul_right_cancel₀ hd h
 
 -- For a nonzero x, at least card T multipliers u put u x into T.
 theorem tpl_count {M : ℕ} [Fact M.Prime] (T : Finset (ZMod M)) {x : ZMod M} (hx : x ≠ 0) :
-    T.card ≤ (Finset.univ.filter (fun u : ZMod M => u * x ∈ T)).card := by
-  refine Finset.card_le_card_of_injOn (fun t => t * x⁻¹) ?_ ?_
+    T.card ≤ (univ.filter (fun u : ZMod M => u * x ∈ T)).card := by
+  refine card_le_card_of_injOn (fun t => t * x⁻¹) ?_ ?_
   · intro t ht
-    refine Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩)
+    refine mem_coe.mpr (mem_filter.mpr ⟨mem_univ _, ?_⟩)
     have e : t * x⁻¹ * x = t := inv_mul_cancel_right₀ hx t
     rw [e]
-    exact Finset.mem_coe.mp ht
+    exact mem_coe.mp ht
   · intro t _ t' _ h
     exact mul_right_cancel₀ (inv_ne_zero hx) h
 
 theorem tpl_card {M w q : ℕ} (hw : 0 < w) {B : Finset ℕ} (hB : B ⊆ Finset.Icc 0 q)
     (hM : (4 * q + 2) * w ≤ M) : (tpl M w B).card = B.card * w := by
   have h1 : (tpl M w B).card = (tplN w B).card := by
-    refine Finset.card_image_of_injOn ?_
+    refine card_image_of_injOn ?_
     intro r hr r' hr' h
-    have hlt := tplN_lt hB hM (Finset.mem_coe.mp hr)
-    have hlt' := tplN_lt hB hM (Finset.mem_coe.mp hr')
-    have h' := (ZMod.natCast_eq_natCast_iff' _ _ _).mp h
+    have hlt := tplN_lt hB hM (mem_coe.mp hr)
+    have hlt' := tplN_lt hB hM (mem_coe.mp hr')
+    have h' := (natCast_eq_natCast_iff' _ _ _).mp h
     rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h'
-  have h2 : (tplN w B).card = (B ×ˢ Finset.range w).card := by
-    refine Finset.card_image_of_injOn ?_
+  have h2 : (tplN w B).card = (B ×ˢ range w).card := by
+    refine card_image_of_injOn ?_
     intro p hp p' hp' h
-    have hp1 := Finset.mem_range.mp (Finset.mem_product.mp (Finset.mem_coe.mp hp)).2
-    have hp1' := Finset.mem_range.mp (Finset.mem_product.mp (Finset.mem_coe.mp hp')).2
+    have hp1 := mem_range.mp (mem_product.mp (mem_coe.mp hp)).2
+    have hp1' := mem_range.mp (mem_product.mp (mem_coe.mp hp')).2
     have h2w : 0 < 2 * w := by omega
     have h' : 2 * w * p.1 + p.2 = 2 * w * p'.1 + p'.2 := h
     have e1 : (2 * w * p.1 + p.2) / (2 * w) = p.1 := by
@@ -227,36 +228,36 @@ theorem tpl_card {M w q : ℕ} (hw : 0 < w) {B : Finset ℕ} (hB : B ⊆ Finset.
       rw [e3] at h'
       exact Nat.add_left_cancel h'
     exact Prod.ext e3 e4
-  rw [h1, h2, Finset.card_product, Finset.card_range]
+  rw [h1, h2, card_product, card_range]
 
 theorem natCast_ne_zero_of_mem {M N x : ℕ} (hNM : N < M) (hx : x ∈ Finset.Icc 1 N) :
     (x : ZMod M) ≠ 0 := by
-  have hx' := Finset.mem_Icc.mp hx
-  exact (ZMod.natCast_eq_zero_iff x M).not.mpr (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
+  have hx' := mem_Icc.mp hx
+  exact (natCast_eq_zero_iff x M).not.mpr (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
 
 -- Double counting: the pull-backs have total size at least N * card T.
 theorem sum_dset_ge {M N w : ℕ} [Fact M.Prime] (hNM : N < M) (B : Finset ℕ) :
     N * (tpl M w B).card ≤ ∑ u : ZMod M, (dset M N w B u).card := by
-  have h := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-    (s := (Finset.univ : Finset (ZMod M))) (t := Finset.Icc 1 N)
+  have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+    (s := (univ : Finset (ZMod M))) (t := Finset.Icc 1 N)
     (r := fun (u : ZMod M) (x : ℕ) => u * (x : ZMod M) ∈ tpl M w B)
   have h' : ∑ u : ZMod M, (dset M N w B u).card = ∑ x ∈ Finset.Icc 1 N,
-      (Finset.univ.filter (fun u : ZMod M => u * (x : ZMod M) ∈ tpl M w B)).card := h
+      (univ.filter (fun u : ZMod M => u * (x : ZMod M) ∈ tpl M w B)).card := h
   rw [h']
   calc N * (tpl M w B).card = ∑ _x ∈ Finset.Icc 1 N, (tpl M w B).card := by
-        rw [Finset.sum_const, Nat.card_Icc, smul_eq_mul, Nat.add_sub_cancel]
+        rw [sum_const, Nat.card_Icc, smul_eq_mul, Nat.add_sub_cancel]
     _ ≤ ∑ x ∈ Finset.Icc 1 N,
-          (Finset.univ.filter (fun u : ZMod M => u * (x : ZMod M) ∈ tpl M w B)).card :=
-        Finset.sum_le_sum (fun x hx => tpl_count _ (natCast_ne_zero_of_mem hNM hx))
+          (univ.filter (fun u : ZMod M => u * (x : ZMod M) ∈ tpl M w B)).card :=
+        sum_le_sum (fun x hx => tpl_count _ (natCast_ne_zero_of_mem hNM hx))
 
 -- Double counting: the weighted number of bad steps, summed over the multipliers.
 theorem sum_bad_le {M N : ℕ} [Fact M.Prime] (hNM : N < M) (w : ℕ) (c : ℕ → ℕ) :
     ∑ u : ZMod M, sbad M N w c u ≤ 2 * w * ∑ d ∈ Finset.Icc 1 N, c d := by
   show ∑ u : ZMod M, ∑ d ∈ Finset.Icc 1 N,
     (if u * (d : ZMod M) ∈ badSet M w then c d else 0) ≤ 2 * w * ∑ d ∈ Finset.Icc 1 N, c d
-  rw [Finset.sum_comm, Finset.mul_sum]
-  refine Finset.sum_le_sum (fun d hd => ?_)
-  rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
+  rw [sum_comm, mul_sum]
+  refine sum_le_sum (fun d hd => ?_)
+  rw [← sum_filter, sum_const, smul_eq_mul]
   exact Nat.mul_le_mul_right _ (bad_count w (natCast_ne_zero_of_mem hNM hd))
 
 -- The mixed sum of a pull-back is at most its size times its weighted number of bad steps.
@@ -268,16 +269,16 @@ theorem mixed_le {M N w q : ℕ} {B : Finset ℕ} (hw : 0 < w) (hB : B ⊆ Finse
     ∑ d ∈ Finset.Icc 1 N, c d * (QD d).card ≤ (dset M N w B u).card * sbad M N w c u := by
   show ∑ d ∈ Finset.Icc 1 N, c d * (QD d).card ≤ (dset M N w B u).card *
     ∑ d ∈ Finset.Icc 1 N, (if u * (d : ZMod M) ∈ badSet M w then c d else 0)
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum (fun d _ => ?_)
+  rw [mul_sum]
+  refine sum_le_sum (fun d _ => ?_)
   by_cases hbad : u * (d : ZMod M) ∈ badSet M w
   · rw [if_pos hbad, Nat.mul_comm]
-    exact Nat.mul_le_mul_right _ (Finset.card_le_card (fun x hx => ((hQD d x).mp hx).1))
+    exact Nat.mul_le_mul_right _ (card_le_card (fun x hx => ((hQD d x).mp hx).1))
   · have hempty : QD d = ∅ := by
-      refine Finset.eq_empty_of_forall_notMem (fun x hx => ?_)
+      refine eq_empty_of_forall_notMem (fun x hx => ?_)
       have hx' := (hQD d x).mp hx
       exact hbad (bad_of_three hw hB hM hfree hx'.1 hx'.2.1 hx'.2.2)
-    exact le_of_eq_of_le (by rw [hempty, Finset.card_empty, Nat.mul_zero]) (Nat.zero_le _)
+    exact le_of_eq_of_le (by rw [hempty, card_empty, Nat.mul_zero]) (Nat.zero_le _)
 
 theorem key_arith {N a b q K M w sumS sumD sumD2 : ℕ} (hN : 0 < N) (hq : 0 < q) (hw : 0 < w)
     (hM1 : (4 * q + 2) * w ≤ M) (hM2 : M < (4 * q + 2) * w + (4 * q + 2))
@@ -346,25 +347,25 @@ theorem h1_assemble {N q K : ℕ} {A B : Finset ℕ} (hN : 0 < N) (hA : A ⊆ Fi
   rw [tpl_card hw hB hM1] at hD
   have hS : ∑ u : ZMod M, sbad M N w (fun d => (QA d).card) u ≤ 2 * w * (A.card * q) :=
     le_trans (sum_bad_le hNM w (fun d => (QA d).card)) (Nat.mul_le_mul_left _ hT)
-  have hCS := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (ZMod M)))
+  have hCS := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod M)))
     (f := fun u => (dset M N w B u).card)
-  simp only [Nat.cast_id, Finset.card_univ, ZMod.card] at hCS
+  simp only [Nat.cast_id, card_univ, ZMod.card] at hCS
   have key := key_arith hN hq hw hM1 hM2 hM3 hK hS hD hCS
   have hlt : ∑ u : ZMod M, 4 * N * (A.card + sbad M N w (fun d => (QA d).card) u)
       < ∑ u : ZMod M, K * (dset M N w B u).card ^ 2 := by
-    rw [← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const,
-      Finset.card_univ, ZMod.card, smul_eq_mul]
+    rw [← mul_sum, ← mul_sum, sum_add_distrib, sum_const,
+      card_univ, ZMod.card, smul_eq_mul]
     exact key
-  obtain ⟨u, -, hu⟩ := Finset.exists_lt_of_sum_lt hlt
-  refine ⟨dset M N w B u, Finset.filter_subset _ _, ?_, ?_⟩
-  · rw [← Finset.card_pos]
+  obtain ⟨u, -, hu⟩ := exists_lt_of_sum_lt hlt
+  refine ⟨dset M N w B u, filter_subset _ _, ?_, ?_⟩
+  · rw [← card_pos]
     rcases Nat.eq_zero_or_pos (dset M N w B u).card with h0 | h0
     · rw [h0] at hu
       simp at hu
     · exact h0
   intro QD F hQD hF
   have hR := mixed_le hw hB hM1 hfree u (fun d => (QA d).card) QD hQD
-  have hE := energy_lower hA (Finset.filter_subset _ _) F hF
+  have hE := energy_lower hA (filter_subset _ _) F hF
   exact final_arith hN hu hR hE
 
 end E142Tpl
@@ -372,5 +373,5 @@ end E142Tpl
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2_R3_H1_R1_H2_R1_H2_R1.H1 := by
   intro N q K A B hN _hAne hA hq _hBne hB hfree hT hK
   obtain ⟨D, hD, hne, h⟩ := E142Tpl.h1_assemble hN hA hq hB hfree _ hT hK
-  exact ⟨D, hD, hne, h _ _ (fun d x => by simp only [Finset.mem_filter])
-    (fun t a => by simp only [Finset.mem_filter])⟩
+  exact ⟨D, hD, hne, h _ _ (fun d x => by simp only [mem_filter])
+    (fun t a => by simp only [mem_filter])⟩

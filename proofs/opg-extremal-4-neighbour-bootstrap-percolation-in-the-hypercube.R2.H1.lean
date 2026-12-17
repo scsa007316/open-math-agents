@@ -1,7 +1,7 @@
 import OMAReductions.R_opg_extremal_4_neighbour_bootstrap_percolation_in_the_hypercube_R2
+open Finset
 
 -- Step opg-extremal-4-neighbour-bootstrap-percolation-in-the-hypercube.R2.H1: hypothesis H1 of reduction opg-extremal-4-neighbour-bootstrap-percolation-in-the-hypercube.R2
--- Credit: @zlutao663939-hub
 -- H1 := ∀ d : ℕ, 4 ≤ d → ∀ f : (Fin d → Bool) → ℕ, Function.Injective f →     (d * (d ^ 2 + 3 * d + 14) + 23) / 24 + 1 ≤ {v : Fin d → Bool | {w | DiffOne v w ∧ f w < f v}.ncard < 4}.ncard
 
 namespace BootstrapPercolationH1Proof
@@ -35,23 +35,23 @@ private noncomputable def polyOf {d : ℕ} (c : Idx d → ℚ) (v : Fin d → Bo
 /-- qPoly 对系数向量保持加法 -/
 private lemma qPoly_add {d : ℕ} (c₁ c₂ : Idx d → ℚ) (S : Sub3 d) :
     qPoly (c₁ + c₂) S = qPoly c₁ S + qPoly c₂ S := by
-  simp only [qPoly, Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib]
+  simp only [qPoly, Pi.add_apply, map_add, add_mul, sum_add_distrib]
 
 /-- qPoly 对系数向量保持数乘 -/
 private lemma qPoly_smul {d : ℕ} (r : ℚ) (c : Idx d → ℚ) (S : Sub3 d) :
     qPoly (r • c) S = Polynomial.C r * qPoly c S := by
-  simp only [qPoly, Pi.smul_apply, smul_eq_mul, map_mul, Finset.mul_sum, mul_assoc]
+  simp only [qPoly, Pi.smul_apply, smul_eq_mul, map_mul, mul_sum, mul_assoc]
 
 /-- polyOf 对系数向量保持加法 -/
 private lemma polyOf_add {d : ℕ} (c₁ c₂ : Idx d → ℚ) (v : Fin d → Bool) :
     polyOf (c₁ + c₂) v = polyOf c₁ v + polyOf c₂ v := by
-  simp only [polyOf, qPoly_add, mul_add, Finset.sum_add_distrib]
+  simp only [polyOf, qPoly_add, mul_add, sum_add_distrib]
 
 /-- polyOf 对系数向量保持数乘 -/
 private lemma polyOf_smul {d : ℕ} (r : ℚ) (c : Idx d → ℚ) (v : Fin d → Bool) :
     polyOf (r • c) v = Polynomial.C r * polyOf c v := by
-  simp only [polyOf, qPoly_smul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun S _ => ?_
+  simp only [polyOf, qPoly_smul, mul_sum]
+  refine sum_congr rfl fun S _ => ?_
   ring
 
 /-- 乘积因子 prodFactor S 的次数不超过 |S| -/
@@ -61,21 +61,21 @@ private lemma natDegree_prodFactor_le {d : ℕ} (S : Finset (Fin d)) :
   calc
     (∏ i ∈ S, (Polynomial.X - Polynomial.C ((i : ℕ) : ℚ))).natDegree
         ≤ ∑ i ∈ S, (Polynomial.X - Polynomial.C ((i : ℕ) : ℚ)).natDegree :=
-      Polynomial.natDegree_prod_le _ _
+      natDegree_prod_le _ _
     _ = ∑ _i ∈ S, 1 := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      exact Polynomial.natDegree_X_sub_C _
+      refine sum_congr rfl fun i _ => ?_
+      exact natDegree_X_sub_C _
     _ = S.card := by simp
 
 /-- 系数多项式 qPoly c S 的次数不超过 3 - |S| -/
 private lemma natDegree_qPoly_le {d : ℕ} (c : Idx d → ℚ) (S : Sub3 d) :
     (qPoly c S).natDegree ≤ 3 - S.val.card := by
-  rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+  rw [natDegree_le_iff_coeff_eq_zero]
   intro k hk
   unfold qPoly
-  rw [Polynomial.finsetSum_coeff]
-  refine Finset.sum_eq_zero fun j _ => ?_
-  rw [Polynomial.coeff_C_mul_X_pow]
+  rw [finsetSum_coeff]
+  refine sum_eq_zero fun j _ => ?_
+  rw [coeff_C_mul_X_pow]
   have hne : k ≠ (j : ℕ) := by
     have hj := j.isLt
     have hS := S.property
@@ -91,20 +91,20 @@ private lemma natDegree_indPoly_le {d : ℕ} (S : Finset (Fin d)) (v : Fin d →
 /-- 对任意顶点 v，polyOf c v 的次数不超过 3 -/
 private lemma natDegree_polyOf_le {d : ℕ} (c : Idx d → ℚ) (v : Fin d → Bool) :
     (polyOf c v).natDegree ≤ 3 := by
-  rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+  rw [natDegree_le_iff_coeff_eq_zero]
   intro k hk
   unfold polyOf
-  rw [Polynomial.finsetSum_coeff]
-  refine Finset.sum_eq_zero fun S _ => ?_
+  rw [finsetSum_coeff]
+  refine sum_eq_zero fun S _ => ?_
   have hdeg : (indPoly S.val v * prodFactor S.val * qPoly c S).natDegree ≤ 3 := by
-    have h1 := Polynomial.natDegree_mul_le (p := indPoly S.val v * prodFactor S.val) (q := qPoly c S)
-    have h2 := Polynomial.natDegree_mul_le (p := indPoly S.val v) (q := prodFactor S.val)
+    have h1 := natDegree_mul_le (p := indPoly S.val v * prodFactor S.val) (q := qPoly c S)
+    have h2 := natDegree_mul_le (p := indPoly S.val v) (q := prodFactor S.val)
     have h3 := natDegree_indPoly_le S.val v
     have h4 := natDegree_prodFactor_le S.val
     have h5 := natDegree_qPoly_le c S
     have hS := S.property
     omega
-  exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+  exact coeff_eq_zero_of_natDegree_lt (by omega)
 
 /-- 若 polyOf c v 的 0..3 次系数全为 0，则 polyOf c v = 0 -/
 private lemma polyOf_eq_zero_of_coeff_fin4 {d : ℕ} (c : Idx d → ℚ) (v : Fin d → Bool)
@@ -114,20 +114,20 @@ private lemma polyOf_eq_zero_of_coeff_fin4 {d : ℕ} (c : Idx d → ℚ) (v : Fi
   by_cases hk : k < 4
   · exact h ⟨k, hk⟩
   · have hdeg := natDegree_polyOf_le c v
-    exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    exact coeff_eq_zero_of_natDegree_lt (by omega)
 
 /-- 边不变性：若 v 与 w 仅在第 i₀ 个坐标不同，则 polyOf c v 与 polyOf c w 在 i₀ 处取值相等 -/
 private lemma polyOf_eval_eq_of_diffOne {d : ℕ} (c : Idx d → ℚ) {v w : Fin d → Bool}
     {i₀ : Fin d} (hagree : ∀ j : Fin d, j ≠ i₀ → v j = w j) :
     (polyOf c v).eval ((i₀ : ℕ) : ℚ) = (polyOf c w).eval ((i₀ : ℕ) : ℚ) := by
   unfold polyOf
-  simp only [Polynomial.eval_finsetSum, Polynomial.eval_mul]
-  refine Finset.sum_congr rfl fun S _ => ?_
+  simp only [eval_finsetSum, eval_mul]
+  refine sum_congr rfl fun S _ => ?_
   by_cases hi : i₀ ∈ S.val
   · have hprod : (prodFactor S.val).eval ((i₀ : ℕ) : ℚ) = 0 := by
       unfold prodFactor
-      rw [Polynomial.eval_prod]
-      refine Finset.prod_eq_zero hi ?_
+      rw [eval_prod]
+      refine prod_eq_zero hi ?_
       simp
     simp [hprod]
   · have hind : indPoly S.val v = indPoly S.val w := by
@@ -150,10 +150,10 @@ private lemma eq_zero_of_four_roots {P : Polynomial ℚ} (hdeg : P.natDegree ≤
   by_contra hne
   have hsub : R.val ⊆ P.roots := by
     intro r hr
-    exact (Polynomial.mem_roots hne).mpr (hroots r (Finset.mem_def.mpr hr))
+    exact (mem_roots hne).mpr (hroots r (mem_def.mpr hr))
   have hle : R.val ≤ P.roots := (Multiset.le_iff_subset R.nodup).mpr hsub
   have hc1 : R.card ≤ P.roots.card := Multiset.card_le_card hle
-  have hc2 : P.roots.card ≤ P.natDegree := Polynomial.card_roots' P
+  have hc2 : P.roots.card ≤ P.natDegree := card_roots' P
   omega
 
 /-- 若两个与 v 仅差一位的邻居在同一坐标处翻转，则这两个邻居必相等 -/
@@ -183,7 +183,7 @@ private lemma polyOf_eq_zero_all {d : ℕ} (f : (Fin d → Bool) → ℕ) (c : I
     · exact hbad v hv
     · push Not at hv
       let prevFin : Finset (Fin d → Bool) :=
-        Finset.univ.filter fun w => DiffOne v w ∧ f w < f v
+        univ.filter fun w => DiffOne v w ∧ f w < f v
       have hprev_card : 4 ≤ prevFin.card := by
         have hcoe : (prevFin : Set (Fin d → Bool)) = {w | DiffOne v w ∧ f w < f v} := by
           ext w
@@ -199,9 +199,9 @@ private lemma polyOf_eq_zero_all {d : ℕ} (f : (Fin d → Bool) → ℕ) (c : I
       have hinj : Set.InjOn coordOf (prevFin : Set (Fin d → Bool)) := by
         intro w₁ hw₁ w₂ hw₂ heq
         have hd₁ : ∃ i : Fin d, v i ≠ w₁ i ∧ ∀ j : Fin d, j ≠ i → v j = w₁ j :=
-          (Finset.mem_filter.mp hw₁).2.1
+          (mem_filter.mp hw₁).2.1
         have hd₂ : ∃ i : Fin d, v i ≠ w₂ i ∧ ∀ j : Fin d, j ≠ i → v j = w₂ j :=
-          (Finset.mem_filter.mp hw₂).2.1
+          (mem_filter.mp hw₂).2.1
         simp only [coordOf, dif_pos hd₁, dif_pos hd₂] at heq
         have hnat : (Classical.choose hd₁).val = (Classical.choose hd₂).val :=
           Nat.cast_injective heq
@@ -211,24 +211,24 @@ private lemma polyOf_eq_zero_all {d : ℕ} (f : (Fin d → Bool) → ℕ) (c : I
         rw [← hfin] at hs₂
         exact eq_of_diffOne_same_coord hs₁.1 hs₁.2 hs₂.1 hs₂.2
       have hR_card : 4 ≤ R.card := by
-        rw [Finset.card_image_of_injOn hinj]
+        rw [card_image_of_injOn hinj]
         exact hprev_card
       have hR_roots : ∀ r ∈ R, (polyOf c v).IsRoot r := by
         intro r hr
-        rcases Finset.mem_image.mp hr with ⟨w, hw, rfl⟩
-        have hwf := Finset.mem_filter.mp hw
+        rcases mem_image.mp hr with ⟨w, hw, rfl⟩
+        have hwf := mem_filter.mp hw
         have hdw : ∃ i : Fin d, v i ≠ w i ∧ ∀ j : Fin d, j ≠ i → v j = w j := hwf.2.1
         have hlt : f w < f v := hwf.2.2
         have hpw : polyOf c w = 0 := ih (f w) (hfv ▸ hlt) w rfl
         simp only [coordOf, dif_pos hdw, Polynomial.IsRoot]
         have hs := Classical.choose_spec hdw
-        rw [polyOf_eval_eq_of_diffOne c hs.2, hpw, Polynomial.eval_zero]
+        rw [polyOf_eval_eq_of_diffOne c hs.2, hpw, eval_zero]
       exact eq_zero_of_four_roots (natDegree_polyOf_le c v) R hR_card hR_roots
 
 /-- 乘积因子 prodFactor S 在整环 ℚ[X] 中非零 -/
 private lemma prodFactor_ne_zero {d : ℕ} (S : Finset (Fin d)) : prodFactor S ≠ 0 := by
   unfold prodFactor
-  rw [Finset.prod_ne_zero_iff]
+  rw [prod_ne_zero_iff]
   intro i _
   exact Polynomial.X_sub_C_ne_zero _
 
@@ -245,7 +245,7 @@ private lemma coeff_eq_zero_of_polyOf_eq_zero {d : ℕ} (c : Idx d → ℚ)
       have hv0 : polyOf c vS = 0 := hall vS
       have hsum : polyOf c vS = prodFactor S.val * qPoly c S := by
         unfold polyOf
-        rw [Finset.sum_eq_single S]
+        rw [sum_eq_single S]
         · have hindS : indPoly S.val vS = 1 := by
             unfold indPoly
             rw [if_pos]
@@ -258,7 +258,7 @@ private lemma coeff_eq_zero_of_polyOf_eq_zero {d : ℕ} (c : Idx d → ℚ)
               Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun h => hTS (Subtype.ext h)⟩
             have hlt : T.val.card < n := by
               rw [← hScard]
-              exact Finset.card_lt_card hssub
+              exact card_lt_card hssub
             rw [ih T.val.card hlt T rfl, mul_zero]
           · have hindT : indPoly T.val vS = 0 := by
               unfold indPoly
@@ -270,7 +270,7 @@ private lemma coeff_eq_zero_of_polyOf_eq_zero {d : ℕ} (c : Idx d → ℚ)
               simpa [vS] using this
             rw [hindT, zero_mul, zero_mul]
         · intro hmem
-          exact False.elim (hmem (Finset.mem_univ S))
+          exact False.elim (hmem (mem_univ S))
       rw [hsum] at hv0
       rcases mul_eq_zero.mp hv0 with hpf | hq0
       · exact False.elim (prodFactor_ne_zero S.val hpf)
@@ -278,15 +278,15 @@ private lemma coeff_eq_zero_of_polyOf_eq_zero {d : ℕ} (c : Idx d → ℚ)
   funext ⟨S, j⟩
   have hqS : qPoly c S = 0 := hq S.val.card S rfl
   have hcoeff := congrArg (fun p : Polynomial ℚ => p.coeff j.val) hqS
-  simp only [qPoly, Polynomial.finsetSum_coeff, Polynomial.coeff_zero] at hcoeff
-  rw [Finset.sum_eq_single j] at hcoeff
-  · simpa [Polynomial.coeff_C_mul_X_pow] using hcoeff
+  simp only [qPoly, finsetSum_coeff, Polynomial.coeff_zero] at hcoeff
+  rw [sum_eq_single j] at hcoeff
+  · simpa [coeff_C_mul_X_pow] using hcoeff
   · intro j' _ hj'
-    rw [Polynomial.coeff_C_mul_X_pow]
+    rw [coeff_C_mul_X_pow]
     have hne : j.val ≠ j'.val := fun h => hj' (Fin.ext h.symm)
     simp [hne]
   · intro hmem
-    exact False.elim (hmem (Finset.mem_univ j))
+    exact False.elim (hmem (mem_univ j))
 
 /-- 构造从多项式系数空间到坏顶点系数空间的 ℚ-线性映射 -/
 private noncomputable def evalLinearMap {d : ℕ} (A : Finset (Fin d → Bool)) :
@@ -304,44 +304,44 @@ private lemma six_mul_card_idx (d : ℕ) (hd : 4 ≤ d) :
     6 * Fintype.card (Idx d) = d * (d ^ 2 + 3 * d + 14) + 24 := by
   classical
   have hcard1 : Fintype.card (Idx d) =
-      ∑ S ∈ (Finset.univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3),
+      ∑ S ∈ (univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3),
         (4 - S.card) := by
     rw [Fintype.card_sigma]
     simp only [Fintype.card_fin]
-    exact (Finset.sum_subtype ((Finset.univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3))
+    exact (sum_subtype ((univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3))
       (fun S => by simp) (fun S => 4 - S.card)).symm
   have hcard2 :
-      (∑ S ∈ (Finset.univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3),
+      (∑ S ∈ (univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3),
         (4 - S.card)) =
-      ∑ k ∈ Finset.range 4, d.choose k * (4 - k) := by
-    have hmaps : ∀ S ∈ (Finset.univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3),
-        S.card ∈ Finset.range 4 := by
+      ∑ k ∈ range 4, d.choose k * (4 - k) := by
+    have hmaps : ∀ S ∈ (univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3),
+        S.card ∈ range 4 := by
       intro S hS
-      rw [Finset.mem_range]
-      have := (Finset.mem_filter.mp hS).2
+      rw [mem_range]
+      have := (mem_filter.mp hS).2
       omega
-    rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hklt : k < 4 := Finset.mem_range.mp hk
+    rw [← sum_fiberwise_of_maps_to hmaps]
+    refine sum_congr rfl fun k hk => ?_
+    have hklt : k < 4 := mem_range.mp hk
     have hfib :
-        (((Finset.univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3)).filter
+        (((univ : Finset (Finset (Fin d))).filter (fun S => S.card ≤ 3)).filter
           (fun S => S.card = k)) =
-        Finset.powersetCard k (Finset.univ : Finset (Fin d)) := by
+        powersetCard k (univ : Finset (Fin d)) := by
       ext S
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_powersetCard,
-        Finset.subset_univ]
+      simp only [mem_filter, mem_univ, true_and, mem_powersetCard,
+        subset_univ]
       omega
     rw [hfib]
     have hsum_const :
-        ∑ S ∈ Finset.powersetCard k (Finset.univ : Finset (Fin d)), (4 - S.card) =
-        ∑ _S ∈ Finset.powersetCard k (Finset.univ : Finset (Fin d)), (4 - k) := by
-      refine Finset.sum_congr rfl fun S hS => ?_
-      rw [(Finset.mem_powersetCard.mp hS).2]
-    rw [hsum_const, Finset.sum_const, Finset.card_powersetCard, Finset.card_univ,
+        ∑ S ∈ powersetCard k (univ : Finset (Fin d)), (4 - S.card) =
+        ∑ _S ∈ powersetCard k (univ : Finset (Fin d)), (4 - k) := by
+      refine sum_congr rfl fun S hS => ?_
+      rw [(mem_powersetCard.mp hS).2]
+    rw [hsum_const, sum_const, card_powersetCard, card_univ,
       Fintype.card_fin, smul_eq_mul]
   rw [hcard1, hcard2]
   have hrange :
-      ∑ k ∈ Finset.range 4, d.choose k * (4 - k) =
+      ∑ k ∈ range 4, d.choose k * (4 - k) =
         d.choose 0 * 4 + d.choose 1 * 3 + d.choose 2 * 2 + d.choose 3 * 1 := by
     simp [Finset.sum_range_succ]
   rw [hrange]
@@ -373,7 +373,7 @@ theorem OMA.solution : OMA.R_opg_extremal_4_neighbour_bootstrap_percolation_in_t
   classical
   open OMA.S_opg_extremal_4_neighbour_bootstrap_percolation_in_the_hypercube in
   let A : Finset (Fin d → Bool) :=
-    Finset.univ.filter fun v => {w | DiffOne v w ∧ f w < f v}.ncard < 4
+    univ.filter fun v => {w | DiffOne v w ∧ f w < f v}.ncard < 4
   have hA_card :
       A.card = {v : Fin d → Bool | {w | DiffOne v w ∧ f w < f v}.ncard < 4}.ncard := by
     have hcoe :
@@ -389,7 +389,7 @@ theorem OMA.solution : OMA.R_opg_extremal_4_neighbour_bootstrap_percolation_in_t
         {w | DiffOne v w ∧ f w < f v}.ncard < 4 →
         BootstrapPercolationH1Proof.polyOf c v = 0 := by
       intro v hv
-      have hvA : v ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩
+      have hvA : v ∈ A := mem_filter.mpr ⟨mem_univ v, hv⟩
       apply BootstrapPercolationH1Proof.polyOf_eq_zero_of_coeff_fin4
       intro j
       exact congrFun hc (⟨v, hvA⟩, j)

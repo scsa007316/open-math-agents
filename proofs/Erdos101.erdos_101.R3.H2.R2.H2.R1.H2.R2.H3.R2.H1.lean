@@ -58,16 +58,16 @@ private lemma card_vertical_le (T : Finset ℝ²) (E : Finset (AffineSubspace �
   let f : AffineSubspace ℝ ℝ² → ℝ := fun L =>
     if h : ∃ p ∈ T, ∃ q ∈ T, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧ p 0 = q 0 then (Classical.choose h) 0 else 0
   have hle : Ev.card ≤ (T.image (fun p : ℝ² => p 0)).card := by
-    apply Finset.card_le_card_of_injOn f
+    apply card_le_card_of_injOn f
     · intro L hL
-      have hcond := (Finset.mem_filter.mp hL).2
-      simp only [f, dif_pos hcond, Finset.mem_coe, Finset.mem_image]
+      have hcond := (mem_filter.mp hL).2
+      simp only [f, dif_pos hcond, mem_coe, mem_image]
       exact ⟨Classical.choose hcond, (Classical.choose_spec hcond).1, rfl⟩
     · intro L1 hL1 L2 hL2 hfeq
-      have h1E := (Finset.mem_filter.mp hL1).1
-      have h2E := (Finset.mem_filter.mp hL2).1
-      have h1 := (Finset.mem_filter.mp hL1).2
-      have h2 := (Finset.mem_filter.mp hL2).2
+      have h1E := (mem_filter.mp hL1).1
+      have h2E := (mem_filter.mp hL2).1
+      have h1 := (mem_filter.mp hL1).2
+      have h2 := (mem_filter.mp hL2).2
       simp only [f, dif_pos h1, dif_pos h2] at hfeq
       set p1 := Classical.choose h1
       obtain ⟨_, q1, _, hp1L1, hq1L1, hp1q1, hp1q10⟩ := Classical.choose_spec h1
@@ -86,7 +86,7 @@ private lemma card_vertical_le (T : Finset ℝ²) (E : Finset (AffineSubspace �
       have hL1eq2 : L1 = affineSpan ℝ {p2, q2} :=
         eq_affineSpan_of_mem_four (hE4 L1 h1E) hp2L1 hq2L1 hp2q2
       rw [hL1eq2, ← hL2eq]
-  exact hle.trans Finset.card_image_le
+  exact hle.trans card_image_le
 
 private lemma card_pencil_le (T : Finset ℝ²) (E : Finset (AffineSubspace ℝ ℝ²))
     (hE4 : ∀ L ∈ E, L ∈ linesWithPointsFor 4 (T : Set ℝ²)) (p : ℝ²) :
@@ -94,26 +94,26 @@ private lemma card_pencil_le (T : Finset ℝ²) (E : Finset (AffineSubspace ℝ 
   let Ep := E.filter (fun L => p ∈ L)
   have hex : ∀ L ∈ Ep, ∃ q ∈ T, q ∈ L ∧ q ≠ p := by
     intro L hL
-    have h4 := four_card_filter (hE4 L (Finset.mem_filter.mp hL).1)
+    have h4 := four_card_filter (hE4 L (mem_filter.mp hL).1)
     have hsub : (T.filter (fun q => q ∈ L)).erase p ⊆ T.filter (fun q => q ∈ L ∧ q ≠ p) := by
       intro q hq
-      obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp hq
-      obtain ⟨hqT, hqL⟩ := Finset.mem_filter.mp hmem
-      exact Finset.mem_filter.mpr ⟨hqT, hqL, hne⟩
+      obtain ⟨hne, hmem⟩ := mem_erase.mp hq
+      obtain ⟨hqT, hqL⟩ := mem_filter.mp hmem
+      exact mem_filter.mpr ⟨hqT, hqL, hne⟩
     have hcard : 3 ≤ ((T.filter (fun q => q ∈ L)).erase p).card := by
-      have h1 := Finset.pred_card_le_card_erase (s := T.filter (fun q => q ∈ L)) (a := p)
+      have h1 := pred_card_le_card_erase (s := T.filter (fun q => q ∈ L)) (a := p)
       omega
     have hpos : 0 < (T.filter (fun q => q ∈ L ∧ q ≠ p)).card :=
-      lt_of_lt_of_le (by omega) (hcard.trans (Finset.card_le_card hsub))
-    obtain ⟨q, hq⟩ := Finset.card_pos.mp hpos
-    obtain ⟨hqT, hqL, hqp⟩ := Finset.mem_filter.mp hq
+      lt_of_lt_of_le (by omega) (hcard.trans (card_le_card hsub))
+    obtain ⟨q, hq⟩ := card_pos.mp hpos
+    obtain ⟨hqT, hqL, hqp⟩ := mem_filter.mp hq
     exact ⟨q, hqT, hqL, hqp⟩
   let g : AffineSubspace ℝ ℝ² → ℝ² := fun L =>
     if h : ∃ q ∈ T, q ∈ L ∧ q ≠ p then Classical.choose h else p
-  apply Finset.card_le_card_of_injOn g
+  apply card_le_card_of_injOn g
   · intro L hL
     have h := hex L hL
-    simp only [g, dif_pos h, Finset.mem_coe]
+    simp only [g, dif_pos h, mem_coe]
     exact (Classical.choose_spec h).1
   · intro L1 hL1 L2 hL2 hgeq
     have h1 := hex L1 hL1
@@ -122,13 +122,13 @@ private lemma card_pencil_le (T : Finset ℝ²) (E : Finset (AffineSubspace ℝ 
     set q := Classical.choose h1
     have hq1 := Classical.choose_spec h1
     have hq2 := Classical.choose_spec h2
-    have hp1 : p ∈ L1 := (Finset.mem_filter.mp hL1).2
-    have hp2 : p ∈ L2 := (Finset.mem_filter.mp hL2).2
+    have hp1 : p ∈ L1 := (mem_filter.mp hL1).2
+    have hp2 : p ∈ L2 := (mem_filter.mp hL2).2
     have hqL1 : q ∈ L1 := hq1.2.1
     have hqL2 : q ∈ L2 := by rw [hgeq]; exact hq2.2.1
     have hqp : p ≠ q := hq1.2.2.symm
-    have e1 := eq_affineSpan_of_mem_four (hE4 L1 (Finset.mem_filter.mp hL1).1) hp1 hqL1 hqp
-    have e2 := eq_affineSpan_of_mem_four (hE4 L2 (Finset.mem_filter.mp hL2).1) hp2 hqL2 hqp
+    have e1 := eq_affineSpan_of_mem_four (hE4 L1 (mem_filter.mp hL1).1) hp1 hqL1 hqp
+    have e2 := eq_affineSpan_of_mem_four (hE4 L2 (mem_filter.mp hL2).1) hp2 hqL2 hqp
     rw [e1, ← e2]
 
 private def augGraph {T : Finset ℝ²} (G₁ : SimpleGraph T)
@@ -147,29 +147,29 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R2_H3_R2.H1 :=
   intro T B L_all L_good _hBT hsub hLall hLexc G₁ D₁ hD₁cov hD₁card
   let E := L_all \ L_good
   have hE4 : ∀ L ∈ E, L ∈ linesWithPointsFor 4 (T : Set ℝ²) :=
-    fun L hL => hLall L (Finset.mem_sdiff.mp hL).1
+    fun L hL => hLall L (mem_sdiff.mp hL).1
   have hE_card : E.card ≤ T.card + B.card * T.card := by
     let EB := E.filter (fun L => ∃ b ∈ B, b ∈ L)
     let Ev := E.filter (fun L => ∃ p ∈ T, ∃ q ∈ T, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧ p 0 = q 0)
     have hcov : E ⊆ Ev ∪ EB := by
       intro L hL
       rcases hLexc L hL with hB | hv
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hL, hB⟩)
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hL, hv⟩)
+      · exact mem_union_right _ (mem_filter.mpr ⟨hL, hB⟩)
+      · exact mem_union_left _ (mem_filter.mpr ⟨hL, hv⟩)
     have hEv_le : Ev.card ≤ T.card := card_vertical_le T E hE4
     have hEB_le : EB.card ≤ B.card * T.card := by
       have hEB_sub : EB ⊆ B.biUnion (fun b => E.filter (fun L => b ∈ L)) := by
         intro L hL
-        obtain ⟨hLE, b, hbB, hbL⟩ := Finset.mem_filter.mp hL
-        exact Finset.mem_biUnion.mpr ⟨b, hbB, Finset.mem_filter.mpr ⟨hLE, hbL⟩⟩
+        obtain ⟨hLE, b, hbB, hbL⟩ := mem_filter.mp hL
+        exact mem_biUnion.mpr ⟨b, hbB, mem_filter.mpr ⟨hLE, hbL⟩⟩
       calc EB.card
-          ≤ (B.biUnion (fun b => E.filter (fun L => b ∈ L))).card := Finset.card_le_card hEB_sub
-        _ ≤ ∑ b ∈ B, (E.filter (fun L => b ∈ L)).card := Finset.card_biUnion_le
-        _ ≤ ∑ _b ∈ B, T.card := Finset.sum_le_sum (fun b _ => card_pencil_le T E hE4 b)
+          ≤ (B.biUnion (fun b => E.filter (fun L => b ∈ L))).card := card_le_card hEB_sub
+        _ ≤ ∑ b ∈ B, (E.filter (fun L => b ∈ L)).card := card_biUnion_le
+        _ ≤ ∑ _b ∈ B, T.card := sum_le_sum (fun b _ => card_pencil_le T E hE4 b)
         _ = B.card * T.card := by simp
     calc E.card
-        ≤ (Ev ∪ EB).card := Finset.card_le_card hcov
-      _ ≤ Ev.card + EB.card := Finset.card_union_le Ev EB
+        ≤ (Ev ∪ EB).card := card_le_card hcov
+      _ ≤ Ev.card + EB.card := card_union_le Ev EB
       _ ≤ T.card + B.card * T.card := Nat.add_le_add hEv_le hEB_le
   have hex_tri : ∀ L ∈ E, ∃ A : Finset T, A.card = 3 ∧ ∀ p ∈ A, (p : ℝ²) ∈ L := by
     intro L hL
@@ -177,18 +177,18 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R2_H3_R2.H1 :=
     have hScard : S.card = 4 := by
       have hmap : S.image (Subtype.val : T → ℝ²) = T.filter (fun p => p ∈ L) := by
         ext x
-        simp only [S, Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and]
+        simp only [S, mem_image, mem_filter, mem_attach, true_and]
         constructor
         · rintro ⟨⟨y, hy⟩, hyL, rfl⟩
           exact ⟨hy, hyL⟩
         · rintro ⟨hxT, hxL⟩
           exact ⟨⟨x, hxT⟩, hxL, rfl⟩
-      rw [← Finset.card_image_of_injective S Subtype.val_injective, hmap]
+      rw [← card_image_of_injective S Subtype.val_injective, hmap]
       exact four_card_filter (hE4 L hL)
-    obtain ⟨A, hAS, hAcard⟩ := Finset.exists_subset_card_eq (s := S) (n := 3) (by omega)
+    obtain ⟨A, hAS, hAcard⟩ := exists_subset_card_eq (s := S) (n := 3) (by omega)
     refine ⟨A, hAcard, ?_⟩
     intro p hp
-    exact (Finset.mem_filter.mp (hAS hp)).2
+    exact (mem_filter.mp (hAS hp)).2
   let pick : AffineSubspace ℝ ℝ² → Finset T := fun L =>
     if h : ∃ A : Finset T, A.card = 3 ∧ ∀ p ∈ A, (p : ℝ²) ∈ L then Classical.choose h else ∅
   have hpick_card : ∀ L ∈ E, (pick L).card = 3 := by
@@ -207,42 +207,42 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R2_H3_R2.H1 :=
   · intro L hL
     by_cases hLg : L ∈ L_good
     · obtain ⟨A, hAD₁, hAcl, hAL⟩ := hD₁cov L hLg
-      refine ⟨A, Finset.mem_union_left _ hAD₁, ?_, hAL⟩
-      rw [SimpleGraph.mem_cliqueFinset_iff] at hAcl ⊢
+      refine ⟨A, mem_union_left _ hAD₁, ?_, hAL⟩
+      rw [mem_cliqueFinset_iff] at hAcl ⊢
       refine ⟨?_, hAcl.2⟩
       intro u hu v hv huv
       exact Or.inl (hAcl.1 hu hv huv)
-    · have hLE : L ∈ E := Finset.mem_sdiff.mpr ⟨hL, hLg⟩
-      refine ⟨pick L, Finset.mem_union_right _ (Finset.mem_image_of_mem pick hLE), ?_, hpick_mem L hLE⟩
-      rw [SimpleGraph.mem_cliqueFinset_iff]
+    · have hLE : L ∈ E := mem_sdiff.mpr ⟨hL, hLg⟩
+      refine ⟨pick L, mem_union_right _ (mem_image_of_mem pick hLE), ?_, hpick_mem L hLE⟩
+      rw [mem_cliqueFinset_iff]
       refine ⟨?_, hpick_card L hLE⟩
       intro u hu v hv huv
       exact Or.inr ⟨huv, L, hLE, hu, hv⟩
   · have hsplit : L_good.card + E.card = L_all.card := by
-      have h1 := Finset.card_sdiff_add_card_eq_card hsub
+      have h1 := card_sdiff_add_card_eq_card hsub
       change L_good.card + (L_all \ L_good).card = L_all.card
       omega
     calc D.card
-        ≤ D₁.card + (E.image pick).card := Finset.card_union_le D₁ (E.image pick)
-      _ ≤ L_good.card + E.card := Nat.add_le_add hD₁card Finset.card_image_le
+        ≤ D₁.card + (E.image pick).card := card_union_le D₁ (E.image pick)
+      _ ≤ L_good.card + E.card := Nat.add_le_add hD₁card card_image_le
       _ = L_all.card := hsplit
   · have hsub_tri :
         G.cliqueFinset 3 \ D ⊆
           (G₁.cliqueFinset 3 \ D₁) ∪ (G.cliqueFinset 3 \ G₁.cliqueFinset 3) := by
       intro A hA
-      obtain ⟨hAG, hAnD⟩ := Finset.mem_sdiff.mp hA
+      obtain ⟨hAG, hAnD⟩ := mem_sdiff.mp hA
       by_cases hAG₁ : A ∈ G₁.cliqueFinset 3
-      · exact Finset.mem_union_left _
-          (Finset.mem_sdiff.mpr ⟨hAG₁, fun h => hAnD (Finset.mem_union_left _ h)⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hAG, hAG₁⟩)
+      · exact mem_union_left _
+          (mem_sdiff.mpr ⟨hAG₁, fun h => hAnD (mem_union_left _ h)⟩)
+      · exact mem_union_right _ (mem_sdiff.mpr ⟨hAG, hAG₁⟩)
     let C : Finset (Finset T) :=
       E.biUnion (fun L =>
         ((pick L).powersetCard 2).biUnion (fun e =>
-          (Finset.univ : Finset T).image (fun w => insert w e)))
+          (univ : Finset T).image (fun w => insert w e)))
     have hnew_sub : G.cliqueFinset 3 \ G₁.cliqueFinset 3 ⊆ C := by
       intro A hA
-      obtain ⟨hAG, hAnG₁⟩ := Finset.mem_sdiff.mp hA
-      rw [SimpleGraph.mem_cliqueFinset_iff] at hAG hAnG₁
+      obtain ⟨hAG, hAnG₁⟩ := mem_sdiff.mp hA
+      rw [mem_cliqueFinset_iff] at hAG hAnG₁
       have hnotcl : ¬ G₁.IsClique (A : Set T) := fun hcl => hAnG₁ ⟨hcl, hAG.2⟩
       unfold SimpleGraph.IsClique Set.Pairwise at hnotcl
       push Not at hnotcl
@@ -255,27 +255,27 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R2_H3_R2.H1 :=
       obtain ⟨_, L, hLE, huL, hvL⟩ := hnewuv
       let e : Finset T := {u, v}
       have he_mem : e ∈ (pick L).powersetCard 2 := by
-        rw [Finset.mem_powersetCard]
-        refine ⟨?_, Finset.card_pair huv⟩
+        rw [mem_powersetCard]
+        refine ⟨?_, card_pair huv⟩
         intro x hx
-        simp only [e, Finset.mem_insert, Finset.mem_singleton] at hx
+        simp only [e, mem_insert, mem_singleton] at hx
         rcases hx with rfl | rfl <;> assumption
       have he_sub : e ⊆ A := by
         intro x hx
-        simp only [e, Finset.mem_insert, Finset.mem_singleton] at hx
+        simp only [e, mem_insert, mem_singleton] at hx
         rcases hx with rfl | rfl <;> assumption
       have hsdiff_card : (A \ e).card = 1 := by
-        have h1 := Finset.card_sdiff_add_card_eq_card he_sub
-        have h2 : e.card = 2 := Finset.card_pair huv
+        have h1 := card_sdiff_add_card_eq_card he_sub
+        have h2 : e.card = 2 := card_pair huv
         have h3 : A.card = 3 := hAG.2
         omega
-      obtain ⟨w, hw_eq⟩ := Finset.card_eq_one.mp hsdiff_card
+      obtain ⟨w, hw_eq⟩ := card_eq_one.mp hsdiff_card
       have hw_mem : w ∈ A := by
-        have : w ∈ A \ e := by rw [hw_eq]; exact Finset.mem_singleton_self w
-        exact (Finset.mem_sdiff.mp this).1
+        have : w ∈ A \ e := by rw [hw_eq]; exact mem_singleton_self w
+        exact (mem_sdiff.mp this).1
       have hA_eq : insert w e = A := by
         ext x
-        simp only [Finset.mem_insert]
+        simp only [mem_insert]
         constructor
         · rintro (rfl | hxe)
           · exact hw_mem
@@ -284,41 +284,41 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R1_H2_R2_H3_R2.H1 :=
           by_cases hxe : x ∈ e
           · exact Or.inr hxe
           · left
-            have : x ∈ A \ e := Finset.mem_sdiff.mpr ⟨hxA, hxe⟩
-            rw [hw_eq, Finset.mem_singleton] at this
+            have : x ∈ A \ e := mem_sdiff.mpr ⟨hxA, hxe⟩
+            rw [hw_eq, mem_singleton] at this
             exact this
-      refine Finset.mem_biUnion.mpr ⟨L, hLE, ?_⟩
-      refine Finset.mem_biUnion.mpr ⟨e, he_mem, ?_⟩
-      exact Finset.mem_image.mpr ⟨w, Finset.mem_univ w, hA_eq⟩
+      refine mem_biUnion.mpr ⟨L, hLE, ?_⟩
+      refine mem_biUnion.mpr ⟨e, he_mem, ?_⟩
+      exact mem_image.mpr ⟨w, mem_univ w, hA_eq⟩
     have hC_card : C.card ≤ 3 * E.card * T.card := by
       calc C.card
           ≤ ∑ L ∈ E, (((pick L).powersetCard 2).biUnion (fun e =>
-              (Finset.univ : Finset T).image (fun w => insert w e))).card := Finset.card_biUnion_le
+              (univ : Finset T).image (fun w => insert w e))).card := card_biUnion_le
         _ ≤ ∑ L ∈ E, ∑ e ∈ (pick L).powersetCard 2,
-              ((Finset.univ : Finset T).image (fun w => insert w e)).card :=
-            Finset.sum_le_sum (fun L _ => Finset.card_biUnion_le)
+              ((univ : Finset T).image (fun w => insert w e)).card :=
+            sum_le_sum (fun L _ => card_biUnion_le)
         _ ≤ ∑ L ∈ E, ∑ _e ∈ (pick L).powersetCard 2, T.card := by
-            apply Finset.sum_le_sum
+            apply sum_le_sum
             intro L _
-            apply Finset.sum_le_sum
+            apply sum_le_sum
             intro e _
-            calc ((Finset.univ : Finset T).image (fun w => insert w e)).card
-                ≤ (Finset.univ : Finset T).card := Finset.card_image_le
+            calc ((univ : Finset T).image (fun w => insert w e)).card
+                ≤ (univ : Finset T).card := card_image_le
               _ = T.card := by simp
         _ = ∑ L ∈ E, 3 * T.card := by
-            apply Finset.sum_congr rfl
+            apply sum_congr rfl
             intro L hL
-            simp [Finset.card_powersetCard, hpick_card L hL]
+            simp [card_powersetCard, hpick_card L hL]
         _ = 3 * E.card * T.card := by
-            simp [Finset.sum_const, smul_eq_mul]
+            simp [sum_const, smul_eq_mul]
             ring
     calc (G.cliqueFinset 3 \ D).card
         ≤ ((G₁.cliqueFinset 3 \ D₁) ∪ (G.cliqueFinset 3 \ G₁.cliqueFinset 3)).card :=
-          Finset.card_le_card hsub_tri
+          card_le_card hsub_tri
       _ ≤ (G₁.cliqueFinset 3 \ D₁).card + (G.cliqueFinset 3 \ G₁.cliqueFinset 3).card :=
-          Finset.card_union_le _ _
+          card_union_le _ _
       _ ≤ (G₁.cliqueFinset 3 \ D₁).card + C.card :=
-          Nat.add_le_add_left (Finset.card_le_card hnew_sub) _
+          Nat.add_le_add_left (card_le_card hnew_sub) _
       _ ≤ (G₁.cliqueFinset 3 \ D₁).card + 3 * E.card * T.card :=
           Nat.add_le_add_left hC_card _
       _ ≤ (G₁.cliqueFinset 3 \ D₁).card + 3 * (T.card + B.card * T.card) * T.card := by

@@ -1,5 +1,5 @@
--- Credit: @longvvy
 import OMAReductions.R_DeterminantalConjecture_determinantal_conjecture_R1_H2_R2
+open Finset
 
 /-! Proof of `DeterminantalConjecture.determinantal_conjecture.R1.H2.R2.H1` (3D block-span reduction). -/
 
@@ -10,40 +10,40 @@ open scoped NNReal BigOperators
 /-- For a 3-element type, `Equiv.Perm n` splits into 3 even and 3 odd permutations. -/
 private lemma card_even_odd_three {n : Type} [Fintype n] [DecidableEq n]
     (hcard : Fintype.card n = 3) :
-    (Finset.univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = 1).card = 3 ∧
-    (Finset.univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = -1).card = 3 := by
+    (univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = 1).card = 3 ∧
+    (univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = -1).card = 3 := by
   have h2 : 2 ≤ Fintype.card n := by omega
   obtain ⟨x, y, hxy⟩ := Fintype.exists_pair_of_one_lt_card (by omega : 1 < Fintype.card n)
   let τ : Equiv.Perm n := Equiv.swap x y
   have hτ : Equiv.Perm.sign τ = -1 := Equiv.Perm.sign_swap hxy
   have hbij :
-      (Finset.univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = 1).card =
-      (Finset.univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = -1).card := by
-    refine Finset.card_bij (fun σ _ => τ * σ) ?_ ?_ ?_
+      (univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = 1).card =
+      (univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = -1).card := by
+    refine card_bij (fun σ _ => τ * σ) ?_ ?_ ?_
     · intro σ hσ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
+      simp only [mem_filter, mem_univ, true_and] at hσ ⊢
       rw [map_mul, hτ, hσ, mul_one]
     · intro σ₁ _ σ₂ _ h
       exact mul_left_cancel h
     · intro σ hσ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
+      simp only [mem_filter, mem_univ, true_and] at hσ
       refine ⟨τ * σ, ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, map_mul, hτ, hσ]
+      · simp only [mem_filter, mem_univ, true_and, map_mul, hτ, hσ]
         decide
       · rw [← mul_assoc, Equiv.swap_mul_self, one_mul]
   have hsum :
-      (Finset.univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = 1).card +
-      (Finset.univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = -1).card =
+      (univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = 1).card +
+      (univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = -1).card =
       Fintype.card (Equiv.Perm n) := by
-    rw [← Finset.card_union_of_disjoint]
+    rw [← card_union_of_disjoint]
     · have huniv :
-          (Finset.univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = 1) ∪
-          (Finset.univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = -1) = Finset.univ := by
+          (univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = 1) ∪
+          (univ.filter fun σ : Equiv.Perm n => Equiv.Perm.sign σ = -1) = univ := by
         ext σ
-        simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+        simp only [mem_union, mem_filter, mem_univ, true_and, iff_true]
         exact Int.units_eq_one_or (Equiv.Perm.sign σ)
-      rw [huniv, Finset.card_univ]
-    · rw [Finset.disjoint_filter]
+      rw [huniv, card_univ]
+    · rw [disjoint_filter]
       intro σ _ h1 h2
       rw [h1] at h2
       exact absurd h2 (by decide)
@@ -80,42 +80,42 @@ private lemma exists_block_pair_three {n : Type} [Fintype n] [DecidableEq n]
   refine ⟨i, α i, fun σ => ?_⟩
   constructor
   · intro hσ
-    let S : Finset (Equiv.Perm n) := Finset.univ.filter fun τ => τ i = α i
+    let S : Finset (Equiv.Perm n) := univ.filter fun τ => τ i = α i
     have hcardS : S.card = 2 := by
       let e : Fin 3 ≃ n := (Fintype.equivFinOfCardEq hcard).symm
       let eP : Equiv.Perm (Fin 3) ≃ Equiv.Perm n := Equiv.permCongr e
       let i0 : Fin 3 := e.symm i
       let j0 : Fin 3 := e.symm (α i)
       have hcard0 : ∀ a0 b0 : Fin 3,
-          (Finset.univ.filter fun p : Equiv.Perm (Fin 3) => p a0 = b0).card = 2 := by
+          (univ.filter fun p : Equiv.Perm (Fin 3) => p a0 = b0).card = 2 := by
         decide
       rw [← hcard0 i0 j0]
-      refine Finset.card_bij (fun τ _ => eP.symm τ) ?_ ?_ ?_
+      refine card_bij (fun τ _ => eP.symm τ) ?_ ?_ ?_
       · intro τ hτ
-        simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hτ ⊢
+        simp only [S, mem_filter, mem_univ, true_and] at hτ ⊢
         simp [eP, i0, j0, hτ]
       · intro τ₁ _ τ₂ _ h
         exact eP.symm.injective h
       · intro p hp
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+        simp only [mem_filter, mem_univ, true_and] at hp
         refine ⟨eP p, ?_, eP.symm_apply_apply p⟩
-        simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, eP, Equiv.permCongr_apply]
+        simp only [S, mem_filter, mem_univ, true_and, eP, Equiv.permCongr_apply]
         simpa [i0, j0] using congrArg e hp
     have hsub : ({α, β} : Finset (Equiv.Perm n)) ⊆ S := by
       intro τ hτ
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hτ
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_insert, mem_singleton] at hτ
+      simp only [S, mem_filter, mem_univ, true_and]
       rcases hτ with rfl | rfl
       · rfl
       · exact hαβ.symm
-    have hpair : ({α, β} : Finset (Equiv.Perm n)).card = 2 := Finset.card_pair hne
+    have hpair : ({α, β} : Finset (Equiv.Perm n)).card = 2 := card_pair hne
     have heq : ({α, β} : Finset (Equiv.Perm n)) = S :=
-      Finset.eq_of_subset_of_card_le hsub (by omega)
+      eq_of_subset_of_card_le hsub (by omega)
     have hmem : σ ∈ ({α, β} : Finset (Equiv.Perm n)) := by
       rw [heq]
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [S, mem_filter, mem_univ, true_and]
       exact hσ
-    simpa only [Finset.mem_insert, Finset.mem_singleton] using hmem
+    simpa only [mem_insert, mem_singleton] using hmem
   · rintro (rfl | rfl)
     · rfl
     · exact hαβ.symm
@@ -124,7 +124,7 @@ private lemma exists_block_pair_three {n : Type} [Fintype n] [DecidableEq n]
 and so does the signed sum of `b (σ k) * p σ`. -/
 private lemma signed_sum_v_zero {n : Type} [Fintype n] [DecidableEq n]
     (hcard : Fintype.card n = 3) (a b : n → ℂ) (k : n) :
-    let p (σ : Equiv.Perm n) : ℂ := ∏ i ∈ Finset.univ.erase k, (a i + b (σ i))
+    let p (σ : Equiv.Perm n) : ℂ := ∏ i ∈ univ.erase k, (a i + b (σ i))
     (∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * p σ = 0) ∧
     (∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * (b (σ k) * p σ) = 0) := by
   intro p
@@ -143,8 +143,8 @@ private lemma signed_sum_v_zero {n : Type} [Fintype n] [DecidableEq n]
     have h2 :
         (∑ σ : Equiv.Perm n, ((Equiv.Perm.sign (σ * τ) : ℤ) : ℂ) * φ (σ * τ)) =
         -(∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * φ σ) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun σ _ => ?_
+      rw [← sum_neg_distrib]
+      refine sum_congr rfl fun σ _ => ?_
       rw [map_mul, Units.val_mul, Int.cast_mul, hτ, hinv σ]
       ring
     have h3 : (∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * φ σ) =
@@ -152,31 +152,31 @@ private lemma signed_sum_v_zero {n : Type} [Fintype n] [DecidableEq n]
     have h4 : (2 : ℂ) * (∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * φ σ) = 0 := by
       linear_combination h3
     exact (mul_eq_zero.mp h4).resolve_left (by norm_num)
-  have hcard_erase : (Finset.univ.erase k).card = 2 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ k), Finset.card_univ, hcard]
-  obtain ⟨k₁, k₂, hk12, herase⟩ := Finset.card_eq_two.mp hcard_erase
+  have hcard_erase : (univ.erase k).card = 2 := by
+    rw [card_erase_of_mem (mem_univ k), card_univ, hcard]
+  obtain ⟨k₁, k₂, hk12, herase⟩ := card_eq_two.mp hcard_erase
   have hk1_ne : k₁ ≠ k := by
-    have hmem : k₁ ∈ Finset.univ.erase k := by rw [herase]; simp
-    exact (Finset.mem_erase.mp hmem).1
+    have hmem : k₁ ∈ univ.erase k := by rw [herase]; simp
+    exact (mem_erase.mp hmem).1
   have hk2_ne : k₂ ≠ k := by
-    have hmem : k₂ ∈ Finset.univ.erase k := by rw [herase]; simp
-    exact (Finset.mem_erase.mp hmem).1
+    have hmem : k₂ ∈ univ.erase k := by rw [herase]; simp
+    exact (mem_erase.mp hmem).1
   have hp_eq : ∀ σ : Equiv.Perm n, p σ = (a k₁ + b (σ k₁)) * (a k₂ + b (σ k₂)) := by
     intro σ
-    simp only [p, herase, Finset.prod_pair hk12]
+    simp only [p, herase, prod_pair hk12]
   have hconst0 : ∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * (1 : ℂ) = 0 :=
     hswap_zero (fun _ => 1) k₁ k₂ hk12 (fun _ => rfl)
   have hb_one : ∀ x : n, ∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * b (σ x) = 0 := by
     intro x
-    have hcard_ex : (Finset.univ.erase x).card = 2 := by
-      rw [Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_univ, hcard]
-    obtain ⟨u, v, huv, hex⟩ := Finset.card_eq_two.mp hcard_ex
+    have hcard_ex : (univ.erase x).card = 2 := by
+      rw [card_erase_of_mem (mem_univ x), card_univ, hcard]
+    obtain ⟨u, v, huv, hex⟩ := card_eq_two.mp hcard_ex
     have hxu : x ≠ u := by
-      have hm : u ∈ Finset.univ.erase x := by rw [hex]; simp
-      exact (Finset.mem_erase.mp hm).1.symm
+      have hm : u ∈ univ.erase x := by rw [hex]; simp
+      exact (mem_erase.mp hm).1.symm
     have hxv : x ≠ v := by
-      have hm : v ∈ Finset.univ.erase x := by rw [hex]; simp
-      exact (Finset.mem_erase.mp hm).1.symm
+      have hm : v ∈ univ.erase x := by rw [hex]; simp
+      exact (mem_erase.mp hm).1.symm
     exact hswap_zero (fun σ => b (σ x)) u v huv fun σ => by
       simp [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne hxu hxv]
   have hb_two : ∀ x y : n, x ≠ y →
@@ -198,7 +198,7 @@ private lemma signed_sum_v_zero {n : Type} [Fintype n] [DecidableEq n]
         a k₂ * (((Equiv.Perm.sign σ : ℤ) : ℂ) * b (σ k₁)) +
         (((Equiv.Perm.sign σ : ℤ) : ℂ) * (b (σ k₁) * b (σ k₂))) := by
       intro σ; rw [hp_eq σ]; ring
-    simp_rw [hexp, Finset.sum_add_distrib, ← Finset.mul_sum]
+    simp_rw [hexp, sum_add_distrib, ← mul_sum]
     rw [hconst0, hb_one k₂, hb_one k₁, hb_two k₁ k₂ hk12]
     ring
   · have hexp : ∀ σ : Equiv.Perm n,
@@ -208,7 +208,7 @@ private lemma signed_sum_v_zero {n : Type} [Fintype n] [DecidableEq n]
         a k₂ * (((Equiv.Perm.sign σ : ℤ) : ℂ) * (b (σ k) * b (σ k₁))) +
         (((Equiv.Perm.sign σ : ℤ) : ℂ) * (b (σ k) * b (σ k₁) * b (σ k₂))) := by
       intro σ; rw [hp_eq σ]; ring
-    simp_rw [hexp, Finset.sum_add_distrib, ← Finset.mul_sum]
+    simp_rw [hexp, sum_add_distrib, ← mul_sum]
     rw [hb_one k, hb_two k k₂ hk2_ne.symm, hb_two k k₁ hk1_ne.symm, hb_three]
     ring
 
@@ -221,17 +221,17 @@ theorem OMA.solution :
   intro n _ _ a b U k hcard w v block f s _ hmax _ _ hblock
   exfalso
   apply hblock
-  let E : Finset (Equiv.Perm n) := Finset.univ.filter fun σ => Equiv.Perm.sign σ = 1
-  let O : Finset (Equiv.Perm n) := Finset.univ.filter fun σ => Equiv.Perm.sign σ = -1
+  let E : Finset (Equiv.Perm n) := univ.filter fun σ => Equiv.Perm.sign σ = 1
+  let O : Finset (Equiv.Perm n) := univ.filter fun σ => Equiv.Perm.sign σ = -1
   have hEO_card := OMA.Proof_DeterminantalConjecture_R1_H2_R2_H1.card_even_odd_three hcard
   have hE_card : E.card = 3 := hEO_card.1
   have hO_card : O.card = 3 := hEO_card.2
   have hEO_disj : Disjoint E O := by
-    rw [Finset.disjoint_filter]
+    rw [disjoint_filter]
     intro σ _ h1 h2; rw [h1] at h2; exact absurd h2 (by decide)
-  have hEO_univ : E ∪ O = Finset.univ := by
+  have hEO_univ : E ∪ O = univ := by
     ext σ
-    simp only [E, O, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+    simp only [E, O, mem_union, mem_filter, mem_univ, true_and, iff_true]
     exact Int.units_eq_one_or (Equiv.Perm.sign σ)
   -- Show `∑ σ ∈ E, v σ = ∑ σ ∈ O, v σ` from `signed_sum_v_zero`.
   have hv_eq : ∑ σ ∈ E, v σ = ∑ σ ∈ O, v σ := by
@@ -240,15 +240,15 @@ theorem OMA.solution :
         ∑ σ : Equiv.Perm n, ((Equiv.Perm.sign σ : ℤ) : ℂ) * φ σ = 0 →
         ∑ σ ∈ E, φ σ = ∑ σ ∈ O, φ σ := by
       intro φ hφ
-      rw [← hEO_univ, Finset.sum_union hEO_disj] at hφ
+      rw [← hEO_univ, sum_union hEO_disj] at hφ
       have h1 : ∑ σ ∈ E, ((Equiv.Perm.sign σ : ℤ) : ℂ) * φ σ = ∑ σ ∈ E, φ σ := by
-        refine Finset.sum_congr rfl fun σ hσ => ?_
-        have hs : Equiv.Perm.sign σ = 1 := (Finset.mem_filter.mp hσ).2
+        refine sum_congr rfl fun σ hσ => ?_
+        have hs : Equiv.Perm.sign σ = 1 := (mem_filter.mp hσ).2
         simp [hs]
       have h2 : ∑ σ ∈ O, ((Equiv.Perm.sign σ : ℤ) : ℂ) * φ σ = -(∑ σ ∈ O, φ σ) := by
-        rw [← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl fun σ hσ => ?_
-        have hs : Equiv.Perm.sign σ = -1 := (Finset.mem_filter.mp hσ).2
+        rw [← sum_neg_distrib]
+        refine sum_congr rfl fun σ hσ => ?_
+        have hs : Equiv.Perm.sign σ = -1 := (mem_filter.mp hσ).2
         simp [hs]
       rw [h1, h2] at hφ
       exact eq_of_sub_eq_zero (by simpa [sub_eq_add_neg] using hφ)
@@ -260,19 +260,19 @@ theorem OMA.solution :
   have hf_eq : ∑ σ ∈ E, f (v σ) = ∑ σ ∈ O, f (v σ) := by
     rw [← map_sum, ← map_sum, hv_eq]
   have hg_eq : ∑ σ ∈ E, g σ = ∑ σ ∈ O, g σ := by
-    simp only [g, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, hE_card, hO_card, hf_eq]
+    simp only [g, sum_sub_distrib, sum_const, nsmul_eq_mul, hE_card, hO_card, hf_eq]
   set S : ℝ := ∑ σ ∈ E, g σ
-  have hS_nonneg : 0 ≤ S := Finset.sum_nonneg fun σ _ => hg_nonneg σ
+  have hS_nonneg : 0 ≤ S := sum_nonneg fun σ _ => hg_nonneg σ
   by_cases hS0 : S = 0
   · have hg0 : g = 0 := by
       funext σ
       have hE0 : ∀ α ∈ E, g α = 0 :=
-        (Finset.sum_eq_zero_iff_of_nonneg fun α _ => hg_nonneg α).mp hS0
+        (sum_eq_zero_iff_of_nonneg fun α _ => hg_nonneg α).mp hS0
       have hO0 : ∀ β ∈ O, g β = 0 :=
-        (Finset.sum_eq_zero_iff_of_nonneg fun β _ => hg_nonneg β).mp (hg_eq.symm.trans hS0)
+        (sum_eq_zero_iff_of_nonneg fun β _ => hg_nonneg β).mp (hg_eq.symm.trans hS0)
       rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h1 | h2
-      · exact hE0 σ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩)
-      · exact hO0 σ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2⟩)
+      · exact hE0 σ (mem_filter.mpr ⟨mem_univ _, h1⟩)
+      · exact hO0 σ (mem_filter.mpr ⟨mem_univ _, h2⟩)
     change g ∈ Submodule.span ℝ≥0 (Set.range block)
     rw [hg0]
     exact Submodule.zero_mem _
@@ -282,9 +282,9 @@ theorem OMA.solution :
         ∀ σ : Equiv.Perm n, block IJ σ = if σ = α ∨ σ = β then 1 else 0 := by
       intro α hα β hβ
       obtain ⟨i, j, hij⟩ := OMA.Proof_DeterminantalConjecture_R1_H2_R2_H1.exists_block_pair_three
-        hcard (Finset.mem_filter.mp hα).2 (Finset.mem_filter.mp hβ).2
+        hcard (mem_filter.mp hα).2 (mem_filter.mp hβ).2
       refine ⟨({i}, {j}), fun σ => ?_⟩
-      simp only [block, Finset.mem_singleton, forall_eq, hij σ]
+      simp only [block, mem_singleton, forall_eq, hij σ]
     choose IJ hIJ using hpair
     have hmem_term : ∀ α (hα : α ∈ E), ∀ β (hβ : β ∈ O),
         (⟨g α * g β / S, div_nonneg (mul_nonneg (hg_nonneg α) (hg_nonneg β)) hS_pos.le⟩ : ℝ≥0) •
@@ -307,8 +307,8 @@ theorem OMA.solution :
       change (∑ α ∈ E.attach, ∑ β ∈ O.attach,
         g α.1 * g β.1 / S * block (IJ α.1 α.2 β.1 β.2) σ) = g σ
       rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h1 | h2
-      · have hσE : σ ∈ E := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩
-        have hσnotO : σ ∉ O := Finset.disjoint_left.mp hEO_disj hσE
+      · have hσE : σ ∈ E := mem_filter.mpr ⟨mem_univ _, h1⟩
+        have hσnotO : σ ∉ O := disjoint_left.mp hEO_disj hσE
         have hterm : ∀ α ∈ E.attach,
             (∑ β ∈ O.attach, g α.1 * g β.1 / S * block (IJ α.1 α.2 β.1 β.2) σ) =
             if α.1 = σ then g σ else 0 := by
@@ -320,17 +320,17 @@ theorem OMA.solution :
               intro β _
               rw [hIJ α.1 α.2 β.1 β.2 σ, if_pos (Or.inl hα.symm), hα]
               ring
-            rw [Finset.sum_congr rfl h1', ← Finset.mul_sum, Finset.sum_attach O g, ← hg_eq]
+            rw [sum_congr rfl h1', ← mul_sum, sum_attach O g, ← hg_eq]
             change g σ / S * S = g σ
             field_simp [hS_pos.ne']
           · rw [if_neg hα]
-            refine Finset.sum_eq_zero fun β _ => ?_
+            refine sum_eq_zero fun β _ => ?_
             have hσβ : σ ≠ β.1 := fun h => hσnotO (h ▸ β.2)
             rw [hIJ α.1 α.2 β.1 β.2 σ, if_neg (not_or.mpr ⟨Ne.symm hα, hσβ⟩), mul_zero]
-        rw [Finset.sum_congr rfl hterm, Finset.sum_attach E (fun x => if x = σ then g σ else 0),
-          Finset.sum_ite_eq', if_pos hσE]
-      · have hσO : σ ∈ O := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2⟩
-        have hσnotE : σ ∉ E := Finset.disjoint_right.mp hEO_disj hσO
+        rw [sum_congr rfl hterm, sum_attach E (fun x => if x = σ then g σ else 0),
+          sum_ite_eq', if_pos hσE]
+      · have hσO : σ ∈ O := mem_filter.mpr ⟨mem_univ _, h2⟩
+        have hσnotE : σ ∉ E := disjoint_right.mp hEO_disj hσO
         have hterm : ∀ α ∈ E.attach,
             (∑ β ∈ O.attach, g α.1 * g β.1 / S * block (IJ α.1 α.2 β.1 β.2) σ) =
             g α.1 * (g σ / S) := by
@@ -344,9 +344,9 @@ theorem OMA.solution :
             · rw [if_pos hβ, hIJ α.1 α.2 β.1 β.2 σ, if_pos (Or.inr hβ.symm), hβ]
               ring
             · rw [if_neg hβ, hIJ α.1 α.2 β.1 β.2 σ, if_neg (not_or.mpr ⟨hσα, Ne.symm hβ⟩), mul_zero]
-          rw [Finset.sum_congr rfl hinner]
-          simp [Finset.sum_attach O (fun x => if x = σ then g α.1 * (g σ / S) else 0), hσO]
-        rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, Finset.sum_attach E g]
+          rw [sum_congr rfl hinner]
+          simp [sum_attach O (fun x => if x = σ then g α.1 * (g σ / S) else 0), hσO]
+        rw [sum_congr rfl hterm, ← sum_mul, sum_attach E g]
         change S * (g σ / S) = g σ
         field_simp [hS_pos.ne']
     change g ∈ Submodule.span ℝ≥0 (Set.range block)

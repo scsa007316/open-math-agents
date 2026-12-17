@@ -27,12 +27,12 @@ private lemma dyadic_prime_recip_le (j : ℕ) (hj : 1 ≤ j) :
   set n := 2 ^ j
   have h2n : 2 ^ (j + 1) = 2 * n := by ring
   have hprod_dvd : (∏ p ∈ Q, p) ∣ n.centralBinom := by
-    apply Finset.prod_primes_dvd
+    apply prod_primes_dvd
     · intro p hp
-      exact (Finset.mem_filter.mp hp).2.prime
+      exact (mem_filter.mp hp).2.prime
     · intro p hp
-      have hmem := Finset.mem_filter.mp hp
-      have hIoc := Finset.mem_Ioc.mp hmem.1
+      have hmem := mem_filter.mp hp
+      have hIoc := mem_Ioc.mp hmem.1
       rw [h2n] at hIoc
       exact prime_dvd_centralBinom hmem.2 hIoc.1 hIoc.2
   have hcb_pos : 0 < n.centralBinom := Nat.centralBinom_pos n
@@ -42,11 +42,11 @@ private lemma dyadic_prime_recip_le (j : ℕ) (hj : 1 ≤ j) :
       _ = 2 ^ (2 * n) := by
         rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul]
   have hpow_le : (2 ^ j) ^ Q.card ≤ ∏ p ∈ Q, p := by
-    calc (2 ^ j) ^ Q.card = ∏ _p ∈ Q, (2 ^ j) := by rw [Finset.prod_const]
+    calc (2 ^ j) ^ Q.card = ∏ _p ∈ Q, (2 ^ j) := by rw [prod_const]
       _ ≤ ∏ p ∈ Q, p := by
-        apply Finset.prod_le_prod'
+        apply prod_le_prod'
         intro p hp
-        have hIoc := Finset.mem_Ioc.mp (Finset.mem_filter.mp hp).1
+        have hIoc := mem_Ioc.mp (mem_filter.mp hp).1
         omega
   have hcard_mul : j * Q.card ≤ 2 * n := by
     have hpow : 2 ^ (j * Q.card) ≤ 2 ^ (2 * n) := by
@@ -57,83 +57,83 @@ private lemma dyadic_prime_recip_le (j : ℕ) (hj : 1 ≤ j) :
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
   calc ∑ p ∈ Q, (1 : ℝ) / (p : ℝ)
       ≤ ∑ _p ∈ Q, (1 : ℝ) / (n : ℝ) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro p hp
-        have hIoc := Finset.mem_Ioc.mp (Finset.mem_filter.mp hp).1
+        have hIoc := mem_Ioc.mp (mem_filter.mp hp).1
         have hp_gt : (n : ℝ) < (p : ℝ) := by exact_mod_cast hIoc.1
         exact one_div_le_one_div_of_le hn_pos (le_of_lt hp_gt)
-    _ = (Q.card : ℝ) / (n : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul]; ring
+    _ = (Q.card : ℝ) / (n : ℝ) := by rw [sum_const, nsmul_eq_mul]; ring
     _ ≤ (2 : ℝ) / (j : ℝ) := by
         rw [div_le_div_iff₀ hn_pos hj_pos]
-        have hR : (j : ℝ) * (Q.card : ℝ) ≤ 2 * (n : ℝ) := by exact_mod_cast hcard_mul
+        have hR : (j : ℝ) * (Q.card : ℝ) ≤ 2 * (n : ℝ) := mod_cast hcard_mul
         linarith
 
 private lemma band_sum_le_three (L m : ℕ) (hm : 2 ≤ m) :
-    (∑ j ∈ (Finset.range (L + 1)).filter (fun j => 2 ≤ j ∧ j * m ≤ L ∧ L < (j + 1) * (m + 1)),
+    (∑ j ∈ (range (L + 1)).filter (fun j => 2 ≤ j ∧ j * m ≤ L ∧ L < (j + 1) * (m + 1)),
       (2 : ℝ) / (j : ℝ)) ≤ 3 := by
-  set S := (Finset.range (L + 1)).filter (fun j => 2 ≤ j ∧ j * m ≤ L ∧ L < (j + 1) * (m + 1))
+  set S := (range (L + 1)).filter (fun j => 2 ≤ j ∧ j * m ≤ L ∧ L < (j + 1) * (m + 1))
   by_cases hne : S.Nonempty
   · set a := S.min' hne
     set b := S.max' hne
-    have ha_mem : a ∈ S := Finset.min'_mem S hne
-    have hb_mem : b ∈ S := Finset.max'_mem S hne
-    have ha_prop := (Finset.mem_filter.mp ha_mem).2
-    have hb_prop := (Finset.mem_filter.mp hb_mem).2
+    have ha_mem : a ∈ S := min'_mem S hne
+    have hb_mem : b ∈ S := max'_mem S hne
+    have ha_prop := (mem_filter.mp ha_mem).2
+    have hb_prop := (mem_filter.mp hb_mem).2
     set S1 := S.filter (fun j => j ≤ a + 1)
     set S2 := S.filter (fun j => a + 2 ≤ j)
     have hS_split : (∑ j ∈ S, (2 : ℝ) / (j : ℝ)) =
         (∑ j ∈ S1, (2 : ℝ) / (j : ℝ)) + (∑ j ∈ S2, (2 : ℝ) / (j : ℝ)) := by
       have hdisj : Disjoint S1 S2 := by
-        rw [Finset.disjoint_filter]
+        rw [disjoint_filter]
         intro j _ h1 h2; omega
       have hunion : S1 ∪ S2 = S := by
         ext j
-        simp only [S1, S2, Finset.mem_union, Finset.mem_filter]
+        simp only [S1, S2, mem_union, mem_filter]
         constructor
         · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
         · intro h; by_cases hle : j ≤ a + 1 <;> [left; right] <;> exact ⟨h, by omega⟩
-      rw [← Finset.sum_union hdisj, hunion]
+      rw [← sum_union hdisj, hunion]
     have hS1_sub : S1 ⊆ {a, a + 1} := by
       intro j hj
-      have hjS := (Finset.mem_filter.mp hj).1
-      have hjle := (Finset.mem_filter.mp hj).2
-      have hja : a ≤ j := Finset.min'_le S j hjS
-      simp only [Finset.mem_insert, Finset.mem_singleton]
+      have hjS := (mem_filter.mp hj).1
+      have hjle := (mem_filter.mp hj).2
+      have hja : a ≤ j := min'_le S j hjS
+      simp only [mem_insert, mem_singleton]
       omega
-    have hS1_card : S1.card ≤ 2 := (Finset.card_le_card hS1_sub).trans Finset.card_le_two
+    have hS1_card : S1.card ≤ 2 := (card_le_card hS1_sub).trans card_le_two
     have hS1_le : (∑ j ∈ S1, (2 : ℝ) / (j : ℝ)) ≤ 2 := by
       calc ∑ j ∈ S1, (2 : ℝ) / (j : ℝ)
           ≤ ∑ _j ∈ S1, (1 : ℝ) := by
-            apply Finset.sum_le_sum
+            apply sum_le_sum
             intro j hj
-            have hj2 : 2 ≤ j := ((Finset.mem_filter.mp (Finset.mem_filter.mp hj).1).2).1
-            have hjR : (2 : ℝ) ≤ (j : ℝ) := by exact_mod_cast hj2
+            have hj2 : 2 ≤ j := ((mem_filter.mp (mem_filter.mp hj).1).2).1
+            have hjR : (2 : ℝ) ≤ (j : ℝ) := mod_cast hj2
             rw [div_le_one (by linarith)]
             exact hjR
         _ = (S1.card : ℝ) := by simp
-        _ ≤ 2 := by exact_mod_cast hS1_card
+        _ ≤ 2 := mod_cast hS1_card
     have hS2_le : (∑ j ∈ S2, (2 : ℝ) / (j : ℝ)) ≤ 1 := by
       by_cases hS2ne : S2.Nonempty
       · have hab : a + 2 ≤ b := by
           obtain ⟨j, hj⟩ := hS2ne
-          have hjS := (Finset.mem_filter.mp hj).1
-          have hj2 := (Finset.mem_filter.mp hj).2
-          have hjb : j ≤ b := Finset.le_max' S j hjS
+          have hjS := (mem_filter.mp hj).1
+          have hj2 := (mem_filter.mp hj).2
+          have hjb : j ≤ b := le_max' S j hjS
           omega
         have hS2_sub : S2 ⊆ Finset.Icc (a + 2) b := by
           intro j hj
-          have hjS := (Finset.mem_filter.mp hj).1
-          have hj2 := (Finset.mem_filter.mp hj).2
-          exact Finset.mem_Icc.mpr ⟨hj2, Finset.le_max' S j hjS⟩
+          have hjS := (mem_filter.mp hj).1
+          have hj2 := (mem_filter.mp hj).2
+          exact mem_Icc.mpr ⟨hj2, le_max' S j hjS⟩
         have hS2_card : S2.card ≤ b - (a + 1) := by
-          have hc := Finset.card_le_card hS2_sub
+          have hc := card_le_card hS2_sub
           rw [Nat.card_Icc] at hc
           omega
         have hL_pos : 0 < L := by
           have := hb_prop.2.1
           have := ha_prop.1
           nlinarith
-        have hL_posR : (0 : ℝ) < (L : ℝ) := by exact_mod_cast hL_pos
+        have hL_posR : (0 : ℝ) < (L : ℝ) := mod_cast hL_pos
         have hdiff_mul : (b - (a + 1)) * (m * (m + 1)) ≤ L := by
           have h1 : (a + 1) * (m + 1) ≥ L + 1 := ha_prop.2.2
           have h2 : b * m ≤ L := hb_prop.2.1
@@ -143,18 +143,18 @@ private lemma band_sum_le_three (L m : ℕ) (hm : 2 ≤ m) :
           nlinarith
         have hterm : ∀ j ∈ S2, (2 : ℝ) / (j : ℝ) ≤ 2 * ((m + 1 : ℕ) : ℝ) / (L : ℝ) := by
           intro j hj
-          have hj_ge : a + 2 ≤ j := (Finset.mem_filter.mp hj).2
+          have hj_ge : a + 2 ≤ j := (mem_filter.mp hj).2
           have hj_pos : (0 : ℝ) < (j : ℝ) := by exact_mod_cast (by omega : 0 < j)
           rw [div_le_div_iff₀ hj_pos hL_posR]
           have hnat : L ≤ j * (m + 1) := by
             have := ha_prop.2.2
             nlinarith
-          have hR : (L : ℝ) ≤ (j : ℝ) * ((m + 1 : ℕ) : ℝ) := by exact_mod_cast hnat
+          have hR : (L : ℝ) ≤ (j : ℝ) * ((m + 1 : ℕ) : ℝ) := mod_cast hnat
           linarith
         calc ∑ j ∈ S2, (2 : ℝ) / (j : ℝ)
-            ≤ ∑ _j ∈ S2, 2 * ((m + 1 : ℕ) : ℝ) / (L : ℝ) := Finset.sum_le_sum hterm
+            ≤ ∑ _j ∈ S2, 2 * ((m + 1 : ℕ) : ℝ) / (L : ℝ) := sum_le_sum hterm
           _ = (S2.card : ℝ) * (2 * ((m + 1 : ℕ) : ℝ) / (L : ℝ)) := by
-              rw [Finset.sum_const, nsmul_eq_mul]
+              rw [sum_const, nsmul_eq_mul]
           _ ≤ ((b - (a + 1) : ℕ) : ℝ) * (2 * ((m + 1 : ℕ) : ℝ) / (L : ℝ)) := by
               apply mul_le_mul_of_nonneg_right
               · exact_mod_cast hS2_card
@@ -165,13 +165,13 @@ private lemma band_sum_le_three (L m : ℕ) (hm : 2 ≤ m) :
                 have := (Nat.cast_le (α := ℝ)).mpr hdiff_mul
                 push_cast at this ⊢
                 linarith
-              have hmR : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+              have hmR : (2 : ℝ) ≤ (m : ℝ) := mod_cast hm
               have hnonneg : 0 ≤ ((b - (a + 1) : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ) := by positivity
               nlinarith
-      · rw [Finset.not_nonempty_iff_eq_empty.mp hS2ne, Finset.sum_empty]
+      · rw [not_nonempty_iff_eq_empty.mp hS2ne, sum_empty]
         norm_num
     linarith
-  · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.sum_empty]
+  · rw [not_nonempty_iff_eq_empty.mp hne, sum_empty]
     norm_num
 
 theorem solution_aux : OMA.R_Erdos396_erdos_396_R5_H3_R4.H1 := by
@@ -190,15 +190,15 @@ theorem solution_aux : OMA.R_Erdos396_erdos_396_R5_H3_R4.H1 := by
   have h2L_le : 2 ^ L ≤ T := Nat.pow_log_le_self 2 (by omega)
   have hT_lt : T < 2 ^ (L + 1) := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) T
   let S : ℕ → Finset ℕ := fun m =>
-    (Finset.range (L + 1)).filter (fun j => 2 ≤ j ∧ j * m ≤ L ∧ L < (j + 1) * (m + 1))
+    (range (L + 1)).filter (fun j => 2 ≤ j ∧ j * m ≤ L ∧ L < (j + 1) * (m + 1))
   let Q : ℕ → Finset ℕ := fun j => (Finset.Ioc (2 ^ j) (2 ^ (j + 1))).filter Nat.Prime
   have hmaps : ∀ p ∈ P,
       Nat.log p T ∈ Finset.Icc (u + 2) L ∧
       Nat.log 2 (p - 1) ∈ S (Nat.log p T) ∧
       p ∈ Q (Nat.log 2 (p - 1)) := by
     intro p hp
-    have hpP : p.Prime := (Finset.mem_filter.mp hp).2
-    have hIoc := Finset.mem_Ioc.mp (Finset.mem_filter.mp hp).1
+    have hpP : p.Prime := (mem_filter.mp hp).2
+    have hIoc := mem_Ioc.mp (mem_filter.mp hp).1
     have hp5 : 5 ≤ p := by
       have hp4 : 4 ≤ p := by omega
       have hne4 : p ≠ 4 := fun h => by rw [h] at hpP; norm_num at hpP
@@ -240,9 +240,9 @@ theorem solution_aux : OMA.R_Erdos396_erdos_396_R5_H3_R4.H1 := by
           _ ≤ (2 ^ (j + 1)) ^ (m + 1) := Nat.pow_le_pow_left hp_le_2j1 (m + 1)
           _ = 2 ^ ((j + 1) * (m + 1)) := (pow_mul 2 (j + 1) (m + 1)).symm
       exact (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hpow
-    refine ⟨Finset.mem_Icc.mpr ⟨hm_ge, hm_le⟩, ?_, ?_⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hj_le_L, hj_ge, hjm_le, hL_lt⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨h2j_lt, hp_le_2j1⟩, hpP⟩
+    refine ⟨mem_Icc.mpr ⟨hm_ge, hm_le⟩, ?_, ?_⟩
+    · exact mem_filter.mpr ⟨mem_range.mpr hj_le_L, hj_ge, hjm_le, hL_lt⟩
+    · exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨h2j_lt, hp_le_2j1⟩, hpP⟩
   -- Group P by m = Nat.log p T, then by j = Nat.log 2 (p - 1)
   have hstep1 :
       (∑ p ∈ P, (2 / 3 : ℝ) ^ (Nat.log p T - 2) / (p : ℝ)) ≤
@@ -252,42 +252,42 @@ theorem solution_aux : OMA.R_Erdos396_erdos_396_R5_H3_R4.H1 := by
         (∑ p ∈ P, (2 / 3 : ℝ) ^ (Nat.log p T - 2) / (p : ℝ)) =
         ∑ m ∈ Finset.Icc (u + 2) L,
           ∑ p ∈ P.filter (fun p => Nat.log p T = m), (2 / 3 : ℝ) ^ (m - 2) / (p : ℝ) := by
-      rw [← Finset.sum_fiberwise_of_maps_to (g := fun p => Nat.log p T)
+      rw [← sum_fiberwise_of_maps_to (g := fun p => Nat.log p T)
         (fun p hp => (hmaps p hp).1)]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro m _
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro p hp
-      rw [(Finset.mem_filter.mp hp).2]
+      rw [(mem_filter.mp hp).2]
     rw [hfiber]
-    apply Finset.sum_le_sum
+    apply sum_le_sum
     intro m _
     set Pm := P.filter (fun p => Nat.log p T = m)
     have hfactor :
         (∑ p ∈ Pm, (2 / 3 : ℝ) ^ (m - 2) / (p : ℝ)) =
         (2 / 3 : ℝ) ^ (m - 2) * ∑ p ∈ Pm, (1 : ℝ) / (p : ℝ) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [mul_sum]
+      apply sum_congr rfl
       intro p _; ring
     rw [hfactor]
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     have hfiber2 :
         (∑ p ∈ Pm, (1 : ℝ) / (p : ℝ)) =
         ∑ j ∈ S m, ∑ p ∈ Pm.filter (fun p => Nat.log 2 (p - 1) = j), (1 : ℝ) / (p : ℝ) := by
-      rw [← Finset.sum_fiberwise_of_maps_to (g := fun p => Nat.log 2 (p - 1))]
+      rw [← sum_fiberwise_of_maps_to (g := fun p => Nat.log 2 (p - 1))]
       intro p hp
-      have hpP := (Finset.mem_filter.mp hp).1
-      have hlog := (Finset.mem_filter.mp hp).2
+      have hpP := (mem_filter.mp hp).1
+      have hlog := (mem_filter.mp hp).2
       rw [← hlog]
       exact (hmaps p hpP).2.1
     rw [hfiber2]
-    apply Finset.sum_le_sum
+    apply sum_le_sum
     intro j _
-    apply Finset.sum_le_sum_of_subset_of_nonneg
+    apply sum_le_sum_of_subset_of_nonneg
     · intro p hp
-      have hpPm := (Finset.mem_filter.mp hp).1
-      have hj := (Finset.mem_filter.mp hp).2
-      have hpP := (Finset.mem_filter.mp hpPm).1
+      have hpPm := (mem_filter.mp hp).1
+      have hj := (mem_filter.mp hp).2
+      have hpP := (mem_filter.mp hpPm).1
       rw [← hj]
       exact (hmaps p hpP).2.2
     · intro p _ _; positivity
@@ -295,18 +295,18 @@ theorem solution_aux : OMA.R_Erdos396_erdos_396_R5_H3_R4.H1 := by
       (∑ m ∈ Finset.Icc (u + 2) L, (2 / 3 : ℝ) ^ (m - 2) *
         ∑ j ∈ S m, ∑ p ∈ Q j, (1 : ℝ) / (p : ℝ)) ≤
       ∑ m ∈ Finset.Icc (u + 2) L, (2 / 3 : ℝ) ^ (m - 2) * 3 := by
-    apply Finset.sum_le_sum
+    apply sum_le_sum
     intro m hm
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     have hm2 : 2 ≤ m := by
-      have := (Finset.mem_Icc.mp hm).1
+      have := (mem_Icc.mp hm).1
       omega
     calc ∑ j ∈ S m, ∑ p ∈ Q j, (1 : ℝ) / (p : ℝ)
         ≤ ∑ j ∈ S m, (2 : ℝ) / (j : ℝ) := by
-          apply Finset.sum_le_sum
+          apply sum_le_sum
           intro j hj
           have hj1 : 1 ≤ j := by
-            have := ((Finset.mem_filter.mp hj).2).1
+            have := ((mem_filter.mp hj).2).1
             omega
           exact dyadic_prime_recip_le j hj1
       _ ≤ 3 := band_sum_le_three L m hm2
@@ -316,26 +316,26 @@ theorem solution_aux : OMA.R_Erdos396_erdos_396_R5_H3_R4.H1 := by
     · set K := L - (u + 2) + 1
       have hreindex :
           (∑ m ∈ Finset.Icc (u + 2) L, (2 / 3 : ℝ) ^ (m - 2) * 3) =
-          3 * (2 / 3 : ℝ) ^ u * ∑ r ∈ Finset.range K, (2 / 3 : ℝ) ^ r := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_bij (fun m _ => m - (u + 2)) ?_ ?_ ?_ ?_
+          3 * (2 / 3 : ℝ) ^ u * ∑ r ∈ range K, (2 / 3 : ℝ) ^ r := by
+        rw [mul_sum]
+        refine sum_bij (fun m _ => m - (u + 2)) ?_ ?_ ?_ ?_
         · intro m hm
-          have := Finset.mem_Icc.mp hm
-          exact Finset.mem_range.mpr (by omega)
+          have := mem_Icc.mp hm
+          exact mem_range.mpr (by omega)
         · intro m1 hm1 m2 hm2 h
-          have := Finset.mem_Icc.mp hm1
-          have := Finset.mem_Icc.mp hm2
+          have := mem_Icc.mp hm1
+          have := mem_Icc.mp hm2
           omega
         · intro r hr
-          refine ⟨u + 2 + r, Finset.mem_Icc.mpr ⟨by omega, ?_⟩, by omega⟩
-          have := Finset.mem_range.mp hr
+          refine ⟨u + 2 + r, mem_Icc.mpr ⟨by omega, ?_⟩, by omega⟩
+          have := mem_range.mp hr
           omega
         · intro m hm
-          have := Finset.mem_Icc.mp hm
+          have := mem_Icc.mp hm
           rw [show m - 2 = u + (m - (u + 2)) by omega, pow_add]
           ring
       rw [hreindex]
-      have hgeom : (∑ r ∈ Finset.range K, (2 / 3 : ℝ) ^ r) ≤ 3 := by
+      have hgeom : (∑ r ∈ range K, (2 / 3 : ℝ) ^ r) ≤ 3 := by
         rw [geom_sum_eq (by norm_num : (2 / 3 : ℝ) ≠ 1)]
         have heq : ((2 / 3 : ℝ) ^ K - 1) / (2 / 3 - 1) = 3 * (1 - (2 / 3 : ℝ) ^ K) := by ring
         rw [heq]
@@ -343,7 +343,7 @@ theorem solution_aux : OMA.R_Erdos396_erdos_396_R5_H3_R4.H1 := by
         linarith
       nlinarith [show (0 : ℝ) ≤ (2 / 3 : ℝ) ^ u by positivity]
     · have hempty : Finset.Icc (u + 2) L = ∅ := Finset.Icc_eq_empty (by omega)
-      rw [hempty, Finset.sum_empty]
+      rw [hempty, sum_empty]
       positivity
   linarith
 
