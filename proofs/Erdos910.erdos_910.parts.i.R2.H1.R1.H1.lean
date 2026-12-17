@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos910_erdos_910_parts_i_R2_H1_R1
+open Cardinal
 
 -- Step Erdos910.erdos_910.parts.i.R2.H1.R1.H1: hypothesis H1 of reduction Erdos910.erdos_910.parts.i.R2.H1.R1
--- Credit: @eitan654
 
 open Set in
 theorem OMA.solution : OMA.R_Erdos910_erdos_910_parts_i_R2_H1_R1.H1 := by
@@ -61,32 +61,32 @@ theorem OMA.solution : OMA.R_Erdos910_erdos_910_parts_i_R2_H1_R1.H1 := by
     have heq : (g₁ : ↥X → EuclideanSpace ℝ (Fin n)) = g₂ :=
       g₁.continuous.ext_on hDdense g₂.continuous (fun d hd => congr_fun h ⟨d, hd⟩)
     exact congr_fun heq x
-  have hmk_D : Cardinal.mk D ≤ Cardinal.aleph0 := by
+  have hmk_D : mk D ≤ aleph0 := by
     have : Countable D := hDcount.to_subtype
-    exact Cardinal.mk_le_aleph0
-  have hmk_E : Cardinal.mk (EuclideanSpace ℝ (Fin n)) ≤ Cardinal.continuum := by
+    exact mk_le_aleph0
+  have hmk_E : mk (EuclideanSpace ℝ (Fin n)) ≤ continuum := by
     have heq : EuclideanSpace ℝ (Fin n) ≃ (Fin n → ℝ) := WithLp.equiv 2 (Fin n → ℝ)
-    rw [Cardinal.mk_congr heq, Cardinal.mk_pi, Cardinal.prod_const, Cardinal.mk_fin,
-      Cardinal.mk_real, Cardinal.lift_id, Cardinal.lift_id]
-    calc Cardinal.continuum ^ (n : Cardinal)
-        ≤ Cardinal.continuum ^ Cardinal.aleph0 :=
-          Cardinal.power_le_power_left Cardinal.continuum_ne_zero Cardinal.natCast_lt_aleph0.le
-      _ = Cardinal.continuum := by
-          rw [← Cardinal.two_power_aleph0, ← Cardinal.power_mul, Cardinal.aleph0_mul_aleph0]
-  have hmk_C : Cardinal.mk C(↥X, EuclideanSpace ℝ (Fin n)) ≤ Cardinal.continuum := by
-    calc Cardinal.mk C(↥X, EuclideanSpace ℝ (Fin n))
-        ≤ Cardinal.mk (D → EuclideanSpace ℝ (Fin n)) := Cardinal.mk_le_of_injective hres
-      _ = Cardinal.mk (EuclideanSpace ℝ (Fin n)) ^ Cardinal.mk D := by simp
-      _ ≤ Cardinal.continuum ^ Cardinal.aleph0 :=
-          le_trans (Cardinal.power_le_power_right hmk_E)
-            (Cardinal.power_le_power_left Cardinal.continuum_ne_zero hmk_D)
-      _ = Cardinal.continuum := by
-          rw [← Cardinal.two_power_aleph0, ← Cardinal.power_mul, Cardinal.aleph0_mul_aleph0]
-  have hlt : Cardinal.continuum < Cardinal.continuum := by
-    calc Cardinal.continuum
-        < (2 : Cardinal) ^ Cardinal.continuum := Cardinal.cantor _
-      _ ≤ (2 : Cardinal) ^ Cardinal.mk B := Cardinal.power_le_power_left (by norm_num) hcard
-      _ = Cardinal.mk (Set B) := (Cardinal.mk_set).symm
-      _ ≤ Cardinal.mk C(↥X, EuclideanSpace ℝ (Fin n)) := Cardinal.mk_le_of_injective hf
-      _ ≤ Cardinal.continuum := hmk_C
+    rw [mk_congr heq, mk_pi, prod_const, mk_fin,
+      mk_real, lift_id, lift_id]
+    calc continuum ^ (n : Cardinal)
+        ≤ continuum ^ aleph0 :=
+          power_le_power_left continuum_ne_zero natCast_lt_aleph0.le
+      _ = continuum := by
+          rw [← two_power_aleph0, ← power_mul, aleph0_mul_aleph0]
+  have hmk_C : mk C(↥X, EuclideanSpace ℝ (Fin n)) ≤ continuum := by
+    calc mk C(↥X, EuclideanSpace ℝ (Fin n))
+        ≤ mk (D → EuclideanSpace ℝ (Fin n)) := mk_le_of_injective hres
+      _ = mk (EuclideanSpace ℝ (Fin n)) ^ mk D := by simp
+      _ ≤ continuum ^ aleph0 :=
+          le_trans (power_le_power_right hmk_E)
+            (power_le_power_left continuum_ne_zero hmk_D)
+      _ = continuum := by
+          rw [← two_power_aleph0, ← power_mul, aleph0_mul_aleph0]
+  have hlt : continuum < continuum := by
+    calc continuum
+        < (2 : Cardinal) ^ continuum := cantor _
+      _ ≤ (2 : Cardinal) ^ mk B := power_le_power_left (by norm_num) hcard
+      _ = mk (Set B) := (mk_set).symm
+      _ ≤ mk C(↥X, EuclideanSpace ℝ (Fin n)) := mk_le_of_injective hf
+      _ ≤ continuum := hmk_C
   exact lt_irrefl _ hlt

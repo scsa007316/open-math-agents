@@ -1,29 +1,30 @@
 import OMAStatements.S_mo_492418
 import Mathlib
+open Subgroup
 
 theorem OMA.solution : type_of% @OMA.S_mo_492418.main := by
   intro G _ _ p _ S P₁ P₂ L₁ h₁ h₂ hL π hret hker
-  let Q := S.subtype (Subgroup.le_normalizer.trans h₁)
-  let T := Q.mapSurjective (fun l => ⟨Subgroup.inclusion hL l, hret l⟩ : Function.Surjective π)
+  let Q := S.subtype (le_normalizer.trans h₁)
+  let T := Q.mapSurjective (fun l => ⟨inclusion hL l, hret l⟩ : Function.Surjective π)
   have hQ : Q.toSubgroup = S.toSubgroup.subgroupOf P₁ := Sylow.coe_subtype _ _
   have hT : T.toSubgroup = Q.toSubgroup.map π := Sylow.coe_mapSurjective _ _
   have hmem (x : P₁) : π x ∈ T.toSubgroup ↔ x ∈ Q.toSubgroup := by
-    rw [hT, Subgroup.mem_map]
+    rw [hT, mem_map]
     constructor
     · rintro ⟨y, hy, he⟩
       have hm := Q.toSubgroup.mul_mem hy (hQ ▸ (show y⁻¹ * x ∈ S.toSubgroup.subgroupOf P₁ from hker (by simp [he])))
       rwa [mul_inv_cancel_left] at hm
     · intro hx
       exact ⟨x, hx, rfl⟩
-  have hN : Subgroup.normalizer (T.toSubgroup : Set L₁) =
-      (Subgroup.normalizer (S.toSubgroup : Set G)).subgroupOf L₁ := by
+  have hN : normalizer (T.toSubgroup : Set L₁) =
+      (normalizer (S.toSubgroup : Set G)).subgroupOf L₁ := by
     ext l
-    rw [Subgroup.mem_subgroupOf, Subgroup.mem_normalizer_iff, Subgroup.mem_normalizer_iff]
-    let a : P₁ := Subgroup.inclusion hL l
+    rw [mem_subgroupOf, mem_normalizer_iff, mem_normalizer_iff]
+    let a : P₁ := inclusion hL l
     have ha : π a = l := hret l
     constructor
     · intro hl x
-      have hSP : S.toSubgroup ≤ P₁ := Subgroup.le_normalizer.trans h₁
+      have hSP : S.toSubgroup ≤ P₁ := le_normalizer.trans h₁
       constructor
       · intro hx
         let y : P₁ := ⟨x, hSP hx⟩
@@ -45,7 +46,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_492418.main := by
         have hm := (hmem y).mp ((hl (π y)).mpr hc)
         rwa [hQ] at hm
     · intro hl x
-      let y : P₁ := Subgroup.inclusion hL x
+      let y : P₁ := inclusion hL x
       have hy : π y = x := hret x
       have hc : π (a * y * a⁻¹) = l * x * l⁻¹ := by simp [ha, hy]
       rw [← hc, ← hy, hmem, hmem, hQ]

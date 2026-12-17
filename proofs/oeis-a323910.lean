@@ -4,7 +4,7 @@ import Mathlib
 namespace OMA.S_oeis_a323910
 
 open ArithmeticFunction
-open scoped ArithmeticFunction.zeta
+open scoped zeta
 
 def lift (f : ℕ → ℤ) : ArithmeticFunction ℤ := ⟨fun n => if n = 0 then 0 else f n, by simp⟩
 
@@ -19,7 +19,7 @@ lemma divsum (f : ℕ → ℤ) {n : ℕ} (hn : n ≠ 0) :
 
 lemma mulzeta (f : ArithmeticFunction ℤ) (x : ℕ) :
     (f * ζ) x = ∑ d ∈ x.divisors, f d := by
-  have := ArithmeticFunction.coe_mul_zeta_apply (f := f) (x := x)
+  have := coe_mul_zeta_apply (f := f) (x := x)
   simpa using this
 
 def S : ArithmeticFunction ℤ := lift (fun n => (sigma 1 n : ℤ))
@@ -31,7 +31,7 @@ lemma I_zeta : I * ζ = S := by
   rw [mulzeta]
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [S, lift]
-  · rw [S, lift_apply _ hn.ne', ArithmeticFunction.sigma_one_apply]
+  · rw [S, lift_apply _ hn.ne', sigma_one_apply]
     push_cast
     refine Finset.sum_congr rfl (fun d hd => ?_)
     rw [I, lift_apply _ (Nat.pos_of_mem_divisors hd).ne']
@@ -77,7 +77,7 @@ lemma B_zeta (B : ℕ → ℤ) (h1 : B 1 = 1)
   · rw [divsum _ hn.ne', lift_sum_proper, lift_apply _ hn.ne']
     simp only [sub_app, ArithmeticFunction.add_apply]
     rw [lift_apply _ hn.ne']
-    rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, if_neg hn.ne']
+    rw [natCoe_apply, zeta_apply, if_neg hn.ne']
     rcases Nat.lt_or_ge n 2 with h2 | h2
     · have : n = 1 := by omega
       subst this
@@ -119,27 +119,27 @@ lemma uniq1 (X A K : ArithmeticFunction ℤ) (hA : A * K = 1) (hX : X * K = 1) :
     _ = A * (X * K) := by ring
     _ = A := by rw [hX, mul_one]
 
-lemma mu_sum (n : ℕ) : ∑ d ∈ n.divisors, ArithmeticFunction.moebius d = if n = 1 then 1 else 0 := by
-  have := congrArg (fun f : ArithmeticFunction ℤ => f n) ArithmeticFunction.moebius_mul_coe_zeta
+lemma mu_sum (n : ℕ) : ∑ d ∈ n.divisors, moebius d = if n = 1 then 1 else 0 := by
+  have := congrArg (fun f : ArithmeticFunction ℤ => f n) moebius_mul_coe_zeta
   rw [mulzeta] at this
   rw [this, ArithmeticFunction.one_apply]
 
-lemma Mob_I : lift (fun n => (n : ℤ) * ArithmeticFunction.moebius n) * I = 1 := by
+lemma Mob_I : lift (fun n => (n : ℤ) * moebius n) * I = 1 := by
   ext n
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [lift, I]
   · have h1 : I = lift (fun n : ℕ => (n : ℤ)) := rfl
     rw [mul_comm, h1, conv_apply _ _ hn.ne']
-    have h2 : ∀ d ∈ n.divisors, lift (fun n : ℕ => (n : ℤ)) d * (((n / d : ℕ) : ℤ) * ArithmeticFunction.moebius (n / d))
-        = (n : ℤ) * ArithmeticFunction.moebius (n / d) := by
+    have h2 : ∀ d ∈ n.divisors, lift (fun n : ℕ => (n : ℤ)) d * (((n / d : ℕ) : ℤ) * moebius (n / d))
+        = (n : ℤ) * moebius (n / d) := by
       intro d hd
       have hd0 : d ≠ 0 := (Nat.pos_of_mem_divisors hd).ne'
       have hnd : n / d ≠ 0 := (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne'
       rw [lift_apply _ hd0]
       have : (d : ℤ) * ((n / d : ℕ) : ℤ) = n := by exact_mod_cast Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd)
-      linear_combination (ArithmeticFunction.moebius (n / d)) * this
+      linear_combination (moebius (n / d)) * this
     rw [Finset.sum_congr rfl h2, ← Finset.mul_sum,
-      Nat.sum_div_divisors n (fun d => ArithmeticFunction.moebius d), mu_sum,
+      Nat.sum_div_divisors n (fun d => moebius d), mu_sum,
       ArithmeticFunction.one_apply]
     split_ifs with h
     · subst h; simp
@@ -189,18 +189,18 @@ theorem sol_aux : type_of% @OMA.S_oeis_a323910.main := by
     refine Finset.sum_congr rfl (fun d hd => ?_)
     rw [lift_apply _ (Nat.pos_of_mem_divisors hd).ne']
   · have E2 := H_zeta H hH.1 hH.2
-    have hX : (lift (fun n => (n : ℤ) * ArithmeticFunction.moebius n) * lift H) * (I + I - S) = 1 := by
-      linear_combination (-(lift (fun n => (n : ℤ) * ArithmeticFunction.moebius n) * lift H)) * E3
-        + (-(lift (fun n => (n : ℤ) * ArithmeticFunction.moebius n) * I)) * E2 + Mob_I
+    have hX : (lift (fun n => (n : ℤ) * moebius n) * lift H) * (I + I - S) = 1 := by
+      linear_combination (-(lift (fun n => (n : ℤ) * moebius n) * lift H)) * E3
+        + (-(lift (fun n => (n : ℤ) * moebius n) * I)) * E2 + Mob_I
     have := congrArg (fun f : ArithmeticFunction ℤ => f n) (uniq1 _ _ _ hA hX)
     rw [hAn, ← this, conv_apply _ _ (by omega)]
     refine Finset.sum_congr rfl (fun d hd => ?_)
     rw [lift_apply _ (Nat.pos_of_mem_divisors hd).ne']
   · have hk : I + I - S = ζ * (Φ + Φ - I) := by
       linear_combination (-2 : ArithmeticFunction ℤ) * Phi_zeta + (-1 : ArithmeticFunction ℤ) * E3
-    have E5 : (ArithmeticFunction.moebius : ArithmeticFunction ℤ) * ζ = 1 :=
-      ArithmeticFunction.moebius_mul_coe_zeta
-    have hX : (ArithmeticFunction.moebius * lift e) * (I + I - S) = 1 := by
+    have E5 : (moebius : ArithmeticFunction ℤ) * ζ = 1 :=
+      moebius_mul_coe_zeta
+    have hX : (moebius * lift e) * (I + I - S) = 1 := by
       rw [hk]
       linear_combination (lift e * (Φ + Φ - I)) * E5 + hE
     have := congrArg (fun f : ArithmeticFunction ℤ => f n) (uniq1 _ _ _ hA hX)

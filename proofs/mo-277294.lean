@@ -18,13 +18,13 @@ def Big : Set (Set ℝ) := Set.range fun a : ℝ => ({a}ᶜ : Set ℝ)
 def S : Set (Set ℝ) := insert R (Sing ∪ Big)
 
 lemma aleph0_lt : ℵ₀ < #ℝ := by
-  rw [Cardinal.mk_real]
-  exact Cardinal.aleph0_lt_continuum
+  rw [mk_real]
+  exact aleph0_lt_continuum
 
 lemma mk_big_mem (a : ℝ) : #(({a}ᶜ : Set ℝ)) = #ℝ := by
-  apply Cardinal.mk_compl_of_infinite
-  rw [Cardinal.mk_singleton]
-  exact lt_of_lt_of_le Cardinal.one_lt_aleph0 aleph0_lt.le
+  apply mk_compl_of_infinite
+  rw [mk_singleton]
+  exact lt_of_lt_of_le one_lt_aleph0 aleph0_lt.le
 
 lemma countable_small : (insert R Sing).Countable :=
   (Set.countable_range _).insert R
@@ -38,21 +38,21 @@ lemma mk_S : #S = #ℝ := by
         ext s
         simp [S, or_assoc]
       rw [this]
-      exact Cardinal.mk_union_le _ _
-    refine h1.trans (Cardinal.add_le_of_le (Cardinal.aleph0_le_mk ℝ) ?_ ?_)
-    · exact (Cardinal.le_aleph0_iff_set_countable.mpr countable_small).trans aleph0_lt.le
-    · exact Cardinal.mk_range_le
+      exact mk_union_le _ _
+    refine h1.trans (add_le_of_le (aleph0_le_mk ℝ) ?_ ?_)
+    · exact (le_aleph0_iff_set_countable.mpr countable_small).trans aleph0_lt.le
+    · exact mk_range_le
   · calc #ℝ = #Big :=
-      (Cardinal.mk_range_eq _ (compl_injective.comp Set.singleton_injective)).symm
-      _ ≤ #S := Cardinal.mk_le_mk_of_subset (by intro s hs; simp [S, hs])
+      (mk_range_eq _ (compl_injective.comp Set.singleton_injective)).symm
+      _ ≤ #S := mk_le_mk_of_subset (by intro s hs; simp [S, hs])
 
 lemma hall : ∀ T ⊆ S, #T ≤ #(⋃₀ T) := by
   intro T hT
   by_cases hb : ∃ a : ℝ, ({a}ᶜ : Set ℝ) ∈ T
   · obtain ⟨a, ha⟩ := hb
-    calc #T ≤ #S := Cardinal.mk_le_mk_of_subset hT
+    calc #T ≤ #S := mk_le_mk_of_subset hT
       _ = #(({a}ᶜ : Set ℝ)) := by rw [mk_S, mk_big_mem]
-      _ ≤ #(⋃₀ T) := Cardinal.mk_le_mk_of_subset (Set.subset_sUnion_of_mem ha)
+      _ ≤ #(⋃₀ T) := mk_le_mk_of_subset (Set.subset_sUnion_of_mem ha)
   simp only [not_exists] at hb
   have hT' : T ⊆ insert R Sing := by
     intro s hs
@@ -64,11 +64,11 @@ lemma hall : ∀ T ⊆ S, #T ≤ #(⋃₀ T) := by
   by_cases hR : R ∈ T
   · have : Countable R := (Set.countable_range _).to_subtype
     have : Infinite R := R_infinite.to_subtype
-    calc #T ≤ ℵ₀ := Cardinal.le_aleph0_iff_set_countable.mpr (countable_small.mono hT')
-      _ = #R := (Cardinal.mk_eq_aleph0 _).symm
-      _ ≤ #(⋃₀ T) := Cardinal.mk_le_mk_of_subset (Set.subset_sUnion_of_mem hR)
-  · refine (Cardinal.mk_le_mk_of_subset
-      (show T ⊆ Set.singleton '' (⋃₀ T) from ?_)).trans Cardinal.mk_image_le
+    calc #T ≤ ℵ₀ := le_aleph0_iff_set_countable.mpr (countable_small.mono hT')
+      _ = #R := (mk_eq_aleph0 _).symm
+      _ ≤ #(⋃₀ T) := mk_le_mk_of_subset (Set.subset_sUnion_of_mem hR)
+  · refine (mk_le_mk_of_subset
+      (show T ⊆ Set.singleton '' (⋃₀ T) from ?_)).trans mk_image_le
     intro s hs
     rcases hT' hs with rfl | ⟨n, rfl⟩
     · exact (hR hs).elim

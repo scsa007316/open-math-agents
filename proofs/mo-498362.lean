@@ -1,26 +1,27 @@
 import OMAStatements.S_mo_498362
 import Mathlib
+open Cardinal
 
 theorem OMA.solution : type_of% @OMA.S_mo_498362.main := by
   constructor
   · intro h
     by_contra hne
-    have hlt : (Cardinal.aleph 1 : Cardinal.{0}) < Cardinal.continuum :=
-      lt_of_le_of_ne Cardinal.aleph_one_le_continuum hne
-    let ι : Type := (Cardinal.aleph.{0} 1).out
-    have hι : Cardinal.mk ι = Cardinal.aleph 1 := Cardinal.mk_out _
+    have hlt : (aleph 1 : Cardinal.{0}) < continuum :=
+      lt_of_le_of_ne aleph_one_le_continuum hne
+    let ι : Type := (aleph.{0} 1).out
+    have hι : mk ι = aleph 1 := mk_out _
     have : Infinite ι := by
-      rw [Cardinal.infinite_iff, hι]; exact Cardinal.aleph0_le_aleph 1
+      rw [infinite_iff, hι]; exact aleph0_le_aleph 1
     have hunc : ¬ Countable ι := by
-      rw [← Cardinal.mk_le_aleph0_iff, hι, not_le]
-      exact Cardinal.aleph0_lt_aleph_one
-    have hG : Cardinal.mk (Multiplicative (ι →₀ Additive (Equiv.Perm (Fin 3))))
-        < Cardinal.continuum := by
-      have e : Cardinal.mk (Multiplicative (ι →₀ Additive (Equiv.Perm (Fin 3))))
-          = Cardinal.mk (ι →₀ Additive (Equiv.Perm (Fin 3))) := rfl
-      rw [e, Cardinal.mk_finsupp_of_infinite, hι]
-      have hfin : Cardinal.mk (Additive (Equiv.Perm (Fin 3))) ≤ Cardinal.aleph 1 :=
-        (Cardinal.lt_aleph0_of_finite _).le.trans (Cardinal.aleph0_le_aleph 1)
+      rw [← mk_le_aleph0_iff, hι, not_le]
+      exact aleph0_lt_aleph_one
+    have hG : mk (Multiplicative (ι →₀ Additive (Equiv.Perm (Fin 3))))
+        < continuum := by
+      have e : mk (Multiplicative (ι →₀ Additive (Equiv.Perm (Fin 3))))
+          = mk (ι →₀ Additive (Equiv.Perm (Fin 3))) := rfl
+      rw [e, mk_finsupp_of_infinite, hι]
+      have hfin : mk (Additive (Equiv.Perm (Fin 3))) ≤ aleph 1 :=
+        (lt_aleph0_of_finite _).le.trans (aleph0_le_aleph 1)
       rw [max_eq_left hfin]
       exact hlt
     obtain ⟨f, hf⟩ := h _ hG
@@ -68,8 +69,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_498362.main := by
       _ = b j (a j (n j)) := by rw [e2]
       _ = b i (a i (n i)) := e4.symm
   · intro hCH G _ hG
-    rw [← hCH, ← Cardinal.succ_aleph0, Order.lt_succ_iff] at hG
-    have hc : Countable G := Cardinal.mk_le_aleph0_iff.mp hG
+    rw [← hCH, ← succ_aleph0, Order.lt_succ_iff] at hG
+    have hc : Countable G := mk_le_aleph0_iff.mp hG
     obtain ⟨e, he⟩ := exists_injective_nat G
     exact ⟨(Equiv.Perm.viaEmbeddingHom ⟨e, he⟩).comp (MulAction.toPermHom G G),
       (Equiv.Perm.viaEmbeddingHom_injective _).comp MulAction.toPerm_injective⟩

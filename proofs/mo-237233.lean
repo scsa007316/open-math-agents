@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_237233
 import Mathlib
+open intervalIntegral
 
 theorem OMA.solution : type_of% @OMA.S_mo_237233.main := by
   intro u v a hu hv pu pu2 pv
@@ -19,7 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_237233.main := by
   set v1 := deriv v
   -- FTC for u*u*v
   have F1 : (∫ x in (0:ℝ)..1, (2 * u x * u1 x * v x + u x * u x * v1 x)) = 0 := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun x => u x * u x * v x)
+    rw [integral_eq_sub_of_hasDerivAt (f := fun x => u x * u x * v x)
       (fun x _ => by
         have h := (((hdu x).hasDerivAt.mul (hdu x).hasDerivAt).mul (hdv x).hasDerivAt)
         exact h.congr_deriv (by simp only [Pi.mul_apply, u1, v1]; ring))
@@ -28,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_237233.main := by
     have e2 : v 1 = v 0 := by simpa using pv 0
     simp only [e1, e2, sub_self]
   have F2 : (∫ x in (0:ℝ)..1, (u3 x * v x + u2 x * v1 x)) = 0 := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun x => u2 x * v x)
+    rw [integral_eq_sub_of_hasDerivAt (f := fun x => u2 x * v x)
       (fun x _ => ((hdu2 x).hasDerivAt.mul (hdv x).hasDerivAt))
       ((by fun_prop : Continuous fun x => u3 x * v x + u2 x * v1 x).intervalIntegrable _ _)]
     have e1 : u2 1 = u2 0 := by simpa using pu2 0
@@ -39,15 +40,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_237233.main := by
   have hJ : (∫ x in (0:ℝ)..1, u x * (u x * v1 x - v x * u1 x)) =
       (∫ x in (0:ℝ)..1, (2 * u x * u1 x * v x + u x * u x * v1 x)) -
         3 * ∫ x in (0:ℝ)..1, u x * u1 x * v x := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub
+    rw [← integral_const_mul, ← integral_sub
       (ii _ (by fun_prop)) (ii _ (by fun_prop))]
-    exact intervalIntegral.integral_congr (fun x _ => by ring)
+    exact integral_congr (fun x _ => by ring)
   have hK : (∫ x in (0:ℝ)..1, (-3 * u x * u1 x - a * u3 x) * v x) =
       -3 * (∫ x in (0:ℝ)..1, u x * u1 x * v x) - a * ((∫ x in (0:ℝ)..1, (u3 x * v x + u2 x * v1 x))
         - ∫ x in (0:ℝ)..1, u2 x * v1 x) := by
-    rw [← intervalIntegral.integral_sub (ii _ (by fun_prop)) (ii _ (by fun_prop)),
-      ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_sub (ii _ (by fun_prop)) (ii _ (by fun_prop))]
-    exact intervalIntegral.integral_congr (fun x _ => by ring)
+    rw [← integral_sub (ii _ (by fun_prop)) (ii _ (by fun_prop)),
+      ← integral_const_mul, ← integral_const_mul,
+      ← integral_sub (ii _ (by fun_prop)) (ii _ (by fun_prop))]
+    exact integral_congr (fun x _ => by ring)
   rw [hJ, hK, F1, F2]
   ring
