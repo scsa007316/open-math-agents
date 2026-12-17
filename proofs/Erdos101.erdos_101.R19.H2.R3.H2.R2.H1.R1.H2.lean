@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R19_H2_R3_H2_R2_H1_R1
+open Finset
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R19_H2_R3_H2_R2_H1_R1.H2 := by
   classical
@@ -9,28 +10,28 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R19_H2_R3_H2_R2_H1_R1.H2 := by
   set R := G.image Prod.snd
   have hsub : G ⊆ L ×ˢ R := by
     intro p hp
-    exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hp, Finset.mem_image_of_mem _ hp⟩
+    exact mem_product.mpr ⟨mem_image_of_mem _ hp, mem_image_of_mem _ hp⟩
   have h1 : G.card ≤ L.card * R.card := by
-    rw [← Finset.card_product]; exact Finset.card_le_card hsub
+    rw [← card_product]; exact card_le_card hsub
   have hL : L.card * (d + 1) ≤ G.card := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := Prod.fst) (t := L)
-      (fun p hp => Finset.mem_image_of_mem _ hp)]
-    rw [Finset.card_eq_sum_ones, Finset.sum_mul]
-    apply Finset.sum_le_sum
+    rw [card_eq_sum_card_fiberwise (f := Prod.fst) (t := L)
+      (fun p hp => mem_image_of_mem _ hp)]
+    rw [card_eq_sum_ones, sum_mul]
+    apply sum_le_sum
     intro x hx
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp hx
     have := (hcon p hp).1
     omega
   have hR : R.card * (d + 1) ≤ G.card := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := Prod.snd) (t := R)
-      (fun p hp => Finset.mem_image_of_mem _ hp)]
-    rw [Finset.card_eq_sum_ones, Finset.sum_mul]
-    apply Finset.sum_le_sum
+    rw [card_eq_sum_card_fiberwise (f := Prod.snd) (t := R)
+      (fun p hp => mem_image_of_mem _ hp)]
+    rw [card_eq_sum_ones, sum_mul]
+    apply sum_le_sum
     intro x hx
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp hx
     have := (hcon p hp).2
     omega
-  have hpos : 0 < G.card := Finset.card_pos.mpr hne
+  have hpos : 0 < G.card := card_pos.mpr hne
   have h2 : G.card * (d + 1) ^ 2 ≤ G.card * G.card := by
     calc G.card * (d + 1) ^ 2 ≤ (L.card * R.card) * (d + 1) ^ 2 :=
           Nat.mul_le_mul_right _ h1

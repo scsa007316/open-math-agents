@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos950_erdos_950_parts_iii_R1_H2_R1
+open Finset
 
 /-!
 For positive denominators, multiplication by their product preserves the inequality and
@@ -12,13 +13,13 @@ private theorem clear_denominators (s : Finset ℕ) (hs : ∀ d ∈ s, 0 < d) (m
     (m : ℚ) * (∑ d ∈ s, (1 : ℚ) / d) ≤ L ↔
       m * (∑ d ∈ s, (∏ e ∈ s, e) / d) ≤ L * (∏ e ∈ s, e) := by
   let P := ∏ e ∈ s, e
-  have hP : 0 < P := Finset.prod_pos hs
-  have hPQ : 0 < (P : ℚ) := by exact_mod_cast hP
+  have hP : 0 < P := prod_pos hs
+  have hPQ : 0 < (P : ℚ) := mod_cast hP
   have hsum : (∑ d ∈ s, (1 : ℚ) / d) * P = ((∑ d ∈ s, P / d : ℕ) : ℚ) := by
-    rw [Finset.sum_mul, Nat.cast_sum]
-    apply Finset.sum_congr rfl
+    rw [sum_mul, Nat.cast_sum]
+    apply sum_congr rfl
     intro d hd
-    have hdiv : d ∣ P := Finset.dvd_prod_of_mem (fun e : ℕ ↦ e) hd
+    have hdiv : d ∣ P := dvd_prod_of_mem (fun e : ℕ ↦ e) hd
     rw [Nat.cast_div_charZero hdiv]
     ring
   change _ ↔ m * (∑ d ∈ s, P / d) ≤ L * P
@@ -31,4 +32,4 @@ theorem OMA.solution : OMA.R_Erdos950_erdos_950_parts_iii_R1_H2_R1.H1 := by
   refine ⟨N, fun n hn ↦ ?_⟩
   apply (clear_denominators _ _ m _).mpr (hN n hn)
   intro d hd
-  exact (Finset.mem_Icc.mp (Finset.mem_filter.mp hd).1).1
+  exact (mem_Icc.mp (mem_filter.mp hd).1).1
