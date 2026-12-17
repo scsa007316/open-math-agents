@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_412889
 import Mathlib
+open Complex
+open Finset
 
 open OMA.S_mo_412889
 
@@ -11,7 +13,7 @@ theorem key {G : Type*} [AddCommGroup G] [Fintype G] (h : G) (χ ψ : AddChar G 
     intro g
     rw [AddChar.mul_apply, AddChar.inv_apply, show -(h - g) = -h + g by abel, AddChar.map_add_eq_mul]
     ring
-  simp_rw [e, ← Finset.mul_sum]
+  simp_rw [e, ← mul_sum]
   rw [AddChar.sum_eq_ite]
   have iff : χ⁻¹ * ψ = 0 ↔ ψ = χ := by
     rw [← AddChar.one_eq_zero, inv_mul_eq_one, eq_comm]
@@ -26,11 +28,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_412889.main := by
   intro G _ _ X h
   classical
   set n : ℂ := (Fintype.card G : ℂ)
-  set E : AddChar G ℂ → ℂ := fun χ => Complex.exp (∑ s, χ s * X s) with hE
-  have hE2 : ∀ χ : AddChar G ℂ, Complex.exp (∑ s, χ s * (2 * X s)) = E χ * E χ := by
+  set E : AddChar G ℂ → ℂ := fun χ => exp (∑ s, χ s * X s) with hE
+  have hE2 : ∀ χ : AddChar G ℂ, exp (∑ s, χ s * (2 * X s)) = E χ * E χ := by
     intro χ
-    rw [hE, ← Complex.exp_add, ← Finset.sum_add_distrib]
-    congr 1; refine Finset.sum_congr rfl fun s _ => ?_; ring
+    rw [hE, ← exp_add, ← sum_add_distrib]
+    congr 1; refine sum_congr rfl fun s _ => ?_; ring
   unfold tau
   simp_rw [hE2]
   change ∑ g, (1 / n * ∑ χ : AddChar G ℂ, χ (-g) * E χ) * (1 / n * ∑ ψ : AddChar G ℂ, ψ (-(h - g)) * E ψ) =
@@ -38,24 +40,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_412889.main := by
   have hn : n ≠ 0 := by simp [n]
   calc ∑ g, (1 / n * ∑ χ : AddChar G ℂ, χ (-g) * E χ) * (1 / n * ∑ ψ : AddChar G ℂ, ψ (-(h - g)) * E ψ)
       = ∑ g, ∑ χ : AddChar G ℂ, ∑ ψ : AddChar G ℂ, (1 / n) ^ 2 * (E χ * E ψ) * (χ (-g) * ψ (-(h - g))) := by
-        refine Finset.sum_congr rfl fun g _ => ?_
-        rw [mul_mul_mul_comm, Finset.sum_mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun χ _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun ψ _ => ?_
+        refine sum_congr rfl fun g _ => ?_
+        rw [mul_mul_mul_comm, sum_mul_sum, mul_sum]
+        refine sum_congr rfl fun χ _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun ψ _ => ?_
         ring
     _ = ∑ χ : AddChar G ℂ, ∑ ψ : AddChar G ℂ, (1 / n) ^ 2 * (E χ * E ψ) * ∑ g, (χ (-g) * ψ (-(h - g))) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun χ _ => ?_
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun ψ _ => ?_
-        rw [Finset.mul_sum]
+        rw [sum_comm]
+        refine sum_congr rfl fun χ _ => ?_
+        rw [sum_comm]
+        refine sum_congr rfl fun ψ _ => ?_
+        rw [mul_sum]
     _ = ∑ χ : AddChar G ℂ, (1 / n) ^ 2 * (E χ * E χ) * (n * χ (-h)) := by
-        refine Finset.sum_congr rfl fun χ _ => ?_
+        refine sum_congr rfl fun χ _ => ?_
         simp_rw [key h χ, mul_ite, mul_zero]
-        rw [Finset.sum_ite_eq']
+        rw [sum_ite_eq']
         simp [n]
     _ = 1 / n * ∑ χ : AddChar G ℂ, χ (-h) * (E χ * E χ) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun χ _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun χ _ => ?_
         field_simp

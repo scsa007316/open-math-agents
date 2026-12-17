@@ -1,8 +1,8 @@
 import OMAReductions.R_Erdos700_erdos_700_parts_iii_R2
 import Mathlib
+open Real
 
 /-!
-Step Erdos700.erdos_700.parts.iii.R2.H1 (credit: @lennyRug).
 For composite `n > 1` one has `n ≥ 4`, so `L = Nat.log 2 n ≥ 2` and `log n ≤ (L + 1) log 2 ≤ 2 L`.
 Taking `k ≥ A` gives `(log n)^A ≤ 2^k L^k`, which turns the integer bound into the real one.
 -/
@@ -12,7 +12,7 @@ namespace OMA.E700
 theorem transfer (f : ℕ → ℕ)
     (h : ∀ k : ℕ, ∃ C : ℕ, ∀ n : ℕ, ¬ n.Prime → 1 < n → f n * Nat.log 2 n ^ k ≤ C * n) :
     ∀ A : ℝ, 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ¬ n.Prime → 1 < n →
-      (f n : ℝ) ≤ C * (n : ℝ) / (Real.log n) ^ A := by
+      (f n : ℝ) ≤ C * (n : ℝ) / (log n) ^ A := by
   intro A hA
   obtain ⟨k, hk⟩ := exists_nat_ge A
   obtain ⟨C, hC⟩ := h k
@@ -29,27 +29,27 @@ theorem transfer (f : ℕ → ℕ)
   have hmainN := hC n hnp hn1
   generalize Nat.log 2 n = L at *
   have hnpos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have hLr : (2 : ℝ) ≤ L := by exact_mod_cast hL2
-  have hlog_le : Real.log n ≤ 2 * L := by
-    have h1 : Real.log n ≤ Real.log ((2 : ℝ) ^ (L + 1)) :=
-      Real.log_le_log hnpos (by exact_mod_cast hnlt.le)
-    rw [Real.log_pow] at h1
-    have h2 : Real.log 2 < 1 := by
-      have := Real.log_two_lt_d9
+  have hLr : (2 : ℝ) ≤ L := mod_cast hL2
+  have hlog_le : log n ≤ 2 * L := by
+    have h1 : log n ≤ log ((2 : ℝ) ^ (L + 1)) :=
+      log_le_log hnpos (by exact_mod_cast hnlt.le)
+    rw [log_pow] at h1
+    have h2 : log 2 < 1 := by
+      have := log_two_lt_d9
       linarith
-    have h3 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have h3 : 0 < log 2 := log_pos (by norm_num)
     push_cast at h1
     nlinarith
-  have hlogpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn1)
-  have hpow : (Real.log n) ^ A ≤ (2 : ℝ) ^ k * (L : ℝ) ^ k := by
-    calc (Real.log n) ^ A ≤ (2 * (L : ℝ)) ^ A := Real.rpow_le_rpow hlogpos.le hlog_le hA.le
-      _ ≤ (2 * (L : ℝ)) ^ (k : ℝ) := Real.rpow_le_rpow_of_exponent_le (by linarith) hk
-      _ = (2 * (L : ℝ)) ^ k := Real.rpow_natCast _ _
+  have hlogpos : 0 < log n := log_pos (by exact_mod_cast hn1)
+  have hpow : (log n) ^ A ≤ (2 : ℝ) ^ k * (L : ℝ) ^ k := by
+    calc (log n) ^ A ≤ (2 * (L : ℝ)) ^ A := rpow_le_rpow hlogpos.le hlog_le hA.le
+      _ ≤ (2 * (L : ℝ)) ^ (k : ℝ) := rpow_le_rpow_of_exponent_le (by linarith) hk
+      _ = (2 * (L : ℝ)) ^ k := rpow_natCast _ _
       _ = _ := mul_pow _ _ _
-  have hmain : (f n : ℝ) * (L : ℝ) ^ k ≤ C * n := by exact_mod_cast hmainN
-  have hpowpos : 0 < (Real.log n) ^ A := Real.rpow_pos_of_pos hlogpos A
+  have hmain : (f n : ℝ) * (L : ℝ) ^ k ≤ C * n := mod_cast hmainN
+  have hpowpos : 0 < (log n) ^ A := rpow_pos_of_pos hlogpos A
   rw [le_div_iff₀ hpowpos]
-  calc (f n : ℝ) * (Real.log n) ^ A ≤ (f n : ℝ) * ((2 : ℝ) ^ k * (L : ℝ) ^ k) :=
+  calc (f n : ℝ) * (log n) ^ A ≤ (f n : ℝ) * ((2 : ℝ) ^ k * (L : ℝ) ^ k) :=
         mul_le_mul_of_nonneg_left hpow (by positivity)
     _ = 2 ^ k * ((f n : ℝ) * (L : ℝ) ^ k) := by ring
     _ ≤ 2 ^ k * (C * n) := mul_le_mul_of_nonneg_left hmain (by positivity)

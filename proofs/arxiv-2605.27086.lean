@@ -1,4 +1,6 @@
 import OMAStatements.S_arxiv_2605_27086
+open Real
+open Finset
 
 open OMA.S_arxiv_2605_27086
 
@@ -13,28 +15,28 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2605_27086.main := by
   have htr : A.trace = ∑ i, L i := by
     rw [hH.trace_eq_sum_eigenvalues]
     simp [hL]
-  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have hdR : (0 : ℝ) < d := mod_cast hd
   set c := r ^ (2 / (d : ℝ)) with hc
   set w : Fin d → ℝ := fun _ => 1 / (d : ℝ) with hw
-  have hwpos : ∀ i ∈ (Finset.univ : Finset (Fin d)), 0 < w i := fun i _ => by
+  have hwpos : ∀ i ∈ (univ : Finset (Fin d)), 0 < w i := fun i _ => by
     simp [hw, hdR]
-  have hwsum : ∑ i ∈ (Finset.univ : Finset (Fin d)), w i = 1 := by
+  have hwsum : ∑ i ∈ (univ : Finset (Fin d)), w i = 1 := by
     simp [hw]
     field_simp
-  have hz : ∀ i ∈ (Finset.univ : Finset (Fin d)), 0 ≤ L i := fun i _ => (hLpos i).le
-  have hG : ∏ i ∈ (Finset.univ : Finset (Fin d)), L i ^ w i = c := by
+  have hz : ∀ i ∈ (univ : Finset (Fin d)), 0 ≤ L i := fun i _ => (hLpos i).le
+  have hG : ∏ i ∈ (univ : Finset (Fin d)), L i ^ w i = c := by
     simp only [hw]
-    rw [Real.finsetProd_rpow _ _ (fun i _ => (hLpos i).le), hprod, hc]
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hr.le]
+    rw [finsetProd_rpow _ _ (fun i _ => (hLpos i).le), hprod, hc]
+    rw [← rpow_natCast, ← rpow_mul hr.le]
     congr 1
     push_cast
     ring
-  have hA' : ∑ i ∈ (Finset.univ : Finset (Fin d)), w i * L i = A.trace / d := by
-    rw [htr, Finset.sum_div]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
+  have hA' : ∑ i ∈ (univ : Finset (Fin d)), w i * L i = A.trace / d := by
+    rw [htr, sum_div]
+    refine sum_congr rfl (fun i _ => ?_)
     simp [hw]
     ring
-  have hamgm := Real.geom_mean_le_arith_mean_weighted Finset.univ w L
+  have hamgm := geom_mean_le_arith_mean_weighted univ w L
     (fun i hi => (hwpos i hi).le) hwsum hz
   rw [hG, hA'] at hamgm
   have hle : (d : ℝ) * c ≤ A.trace := by
@@ -42,17 +44,17 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2605_27086.main := by
     linarith
   refine ⟨hle, ?_, ?_⟩
   · intro heq
-    have heq' : ∏ i ∈ (Finset.univ : Finset (Fin d)), L i ^ w i =
-        ∑ i ∈ (Finset.univ : Finset (Fin d)), w i * L i := by
+    have heq' : ∏ i ∈ (univ : Finset (Fin d)), L i ^ w i =
+        ∑ i ∈ (univ : Finset (Fin d)), w i * L i := by
       rw [hG, hA', heq]
       field_simp
-    have hall := (Real.geom_mean_eq_arith_mean_weighted_iff_of_pos Finset.univ w L hwpos hwsum
+    have hall := (geom_mean_eq_arith_mean_weighted_iff_of_pos univ w L hwpos hwsum
       hz).1 heq'
     have hLc : ∀ i, L i = c := by
       intro i
-      have h1 : ∑ j ∈ (Finset.univ : Finset (Fin d)), w j * L j = L i := by
-        rw [Finset.sum_congr rfl (fun j _ => by rw [hall j (Finset.mem_univ _) i (Finset.mem_univ _)])]
-        rw [← Finset.sum_mul, hwsum, one_mul]
+      have h1 : ∑ j ∈ (univ : Finset (Fin d)), w j * L j = L i := by
+        rw [sum_congr rfl (fun j _ => by rw [hall j (mem_univ _) i (mem_univ _)])]
+        rw [← sum_mul, hwsum, one_mul]
       rw [← h1, hA', heq]
       field_simp
     have hdiag : Matrix.diagonal (RCLike.ofReal ∘ hH.eigenvalues) =

@@ -1,5 +1,6 @@
 import OMAReductions.R_Bunyakovsky_bunyakovsky_conjecture_R1_H2_R1
 import Mathlib
+open Finset
 
 /-! Bridge: an irreducible `f` of degree at least `2` has `f 0 ≠ 0` (else `X ∣ f`); the Schinzel
 condition at `p` gives a residue `r < p` with `p ∤ f r` (as `n - n % p ∣ f n - f (n % p)`); a positive
@@ -14,18 +15,18 @@ theorem OMA.solution : OMA.R_Bunyakovsky_bunyakovsky_conjecture_R1_H2_R1.H1 := b
     intro hc
     obtain ⟨g, hg⟩ := Polynomial.X_dvd_iff.mpr hc
     rcases hirr.isUnit_or_isUnit hg with hu | hu
-    · exact Polynomial.not_isUnit_X hu
-    · have hg0 : g.natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hu
+    · exact not_isUnit_X hu
+    · have hg0 : g.natDegree = 0 := natDegree_eq_zero_of_isUnit hu
       have h1 : f.natDegree = 1 := by
-        rw [hg, Polynomial.natDegree_mul Polynomial.X_ne_zero hu.ne_zero, hg0,
-          Polynomial.natDegree_X]
+        rw [hg, natDegree_mul Polynomial.X_ne_zero hu.ne_zero, hg0,
+          natDegree_X]
       omega
   have hloc : ∀ p : ℕ, p.Prime → ∃ r : ℕ, r < p ∧ ¬ (p : ℤ) ∣ f.eval (r : ℤ) := by
     intro p hp
     obtain ⟨n, hn⟩ := hS p hp
-    have hn' := hn f (Finset.mem_singleton_self f)
+    have hn' := hn f (mem_singleton_self f)
     refine ⟨n % p, Nat.mod_lt _ hp.pos, fun hd => hn' ?_⟩
-    have h1 := Polynomial.sub_dvd_eval_sub (n : ℤ) ((n % p : ℕ) : ℤ) f
+    have h1 := sub_dvd_eval_sub (n : ℤ) ((n % p : ℕ) : ℤ) f
     have h2 : (p : ℤ) ∣ (n : ℤ) - ((n % p : ℕ) : ℤ) := by
       rw [Int.natCast_mod, Int.emod_def]
       simp
@@ -36,17 +37,17 @@ theorem OMA.solution : OMA.R_Bunyakovsky_bunyakovsky_conjecture_R1_H2_R1.H1 := b
       intro a b h
       exact Int.cast_injective h
     have hgdeg : (f.map (Int.castRingHom ℝ)).degree = f.degree :=
-      Polynomial.degree_map_eq_of_injective hinj f
+      degree_map_eq_of_injective hinj f
     have hglc : (f.map (Int.castRingHom ℝ)).leadingCoeff = (f.leadingCoeff : ℝ) :=
-      Polynomial.leadingCoeff_map_of_injective hinj f
-    have ht := Polynomial.tendsto_atTop_of_leadingCoeff_nonneg (f.map (Int.castRingHom ℝ))
+      leadingCoeff_map_of_injective hinj f
+    have ht := tendsto_atTop_of_leadingCoeff_nonneg (f.map (Int.castRingHom ℝ))
       (by rw [hgdeg]; exact lt_of_lt_of_le (by norm_num) hdeg1)
       (by rw [hglc]; exact_mod_cast hlc.le)
     have hev := (ht.comp tendsto_natCast_atTop_atTop).eventually (eventually_gt_atTop 0)
     obtain ⟨M, hM⟩ := eventually_atTop.mp hev
     refine ⟨M, fun n hn => ?_⟩
     have h1 := hM n hn
-    simp only [Function.comp, Polynomial.eval_natCast_map, eq_intCast] at h1
+    simp only [Function.comp, eval_natCast_map, eq_intCast] at h1
     exact_mod_cast h1
   have hres := H f hdeg hirr hlc h0 hloc hpos
   rw [Set.infinite_coe_iff]

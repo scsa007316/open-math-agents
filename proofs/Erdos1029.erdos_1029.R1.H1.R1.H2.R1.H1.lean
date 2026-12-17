@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1029_erdos_1029_R1_H1_R1_H2_R1
+open Real
 
 -- Shorter proof: ported from the twin step Erdos1029.erdos_1029.R1.H2.R1.H2.R1.H1 (identical hypothesis statement).
 
@@ -16,16 +17,16 @@ Assume `e * p * (D + 1) <= 1`.
 namespace OMAProof.Erdos1029LLL
 
 theorem pow_ge_inv_exp (D : ℕ) (hD : 1 ≤ D) :
-    (Real.exp 1)⁻¹ ≤ ((D : ℝ) / ((D : ℝ) + 1)) ^ D := by
-  have hD' : (0 : ℝ) < D := by exact_mod_cast hD
-  have h1 : 1 + 1 / (D : ℝ) ≤ Real.exp (1 / (D : ℝ)) := by
-    have := Real.add_one_le_exp (1 / (D : ℝ))
+    (exp 1)⁻¹ ≤ ((D : ℝ) / ((D : ℝ) + 1)) ^ D := by
+  have hD' : (0 : ℝ) < D := mod_cast hD
+  have h1 : 1 + 1 / (D : ℝ) ≤ exp (1 / (D : ℝ)) := by
+    have := add_one_le_exp (1 / (D : ℝ))
     linarith
-  have h2 : (1 + 1 / (D : ℝ)) ^ D ≤ Real.exp 1 := by
-    calc (1 + 1 / (D : ℝ)) ^ D ≤ (Real.exp (1 / (D : ℝ))) ^ D :=
+  have h2 : (1 + 1 / (D : ℝ)) ^ D ≤ exp 1 := by
+    calc (1 + 1 / (D : ℝ)) ^ D ≤ (exp (1 / (D : ℝ))) ^ D :=
           pow_le_pow_left₀ (by positivity) h1 D
-      _ = Real.exp 1 := by
-          rw [← Real.exp_nat_mul]
+      _ = exp 1 := by
+          rw [← exp_nat_mul]
           congr 1
           field_simp
   have h3 : (D : ℝ) / ((D : ℝ) + 1) = (1 + 1 / (D : ℝ))⁻¹ := by
@@ -37,15 +38,15 @@ end OMAProof.Erdos1029LLL
 
 theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R1_H1_R1_H2_R1.H1 := by
   intro D p hp hcond
-  have he : (1 : ℝ) < Real.exp 1 := by
-    have := Real.add_one_le_exp (1 : ℝ)
+  have he : (1 : ℝ) < exp 1 := by
+    have := add_one_le_exp (1 : ℝ)
     linarith
   rcases Nat.eq_zero_or_pos D with hD | hD
   · subst hD
     refine ⟨p, hp, ?_, by simp⟩
     simp at hcond
     nlinarith
-  · have hD' : (0 : ℝ) < D := by exact_mod_cast hD
+  · have hD' : (0 : ℝ) < D := mod_cast hD
     refine ⟨1 / ((D : ℝ) + 1), by positivity, ?_, ?_⟩
     · rw [div_lt_one (by positivity)]
       linarith
@@ -54,11 +55,11 @@ theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R1_H1_R1_H2_R1.H1 := by
         ring
       rw [hx]
       have hpow := OMAProof.Erdos1029LLL.pow_ge_inv_exp D hD
-      have hep : 0 < Real.exp 1 := Real.exp_pos 1
-      have hp' : p ≤ (Real.exp 1)⁻¹ * (1 / ((D : ℝ) + 1)) := by
+      have hep : 0 < exp 1 := exp_pos 1
+      have hp' : p ≤ (exp 1)⁻¹ * (1 / ((D : ℝ) + 1)) := by
         rw [inv_mul_eq_div, div_div, le_div_iff₀ (by positivity)]
         nlinarith
-      calc p ≤ (Real.exp 1)⁻¹ * (1 / ((D : ℝ) + 1)) := hp'
+      calc p ≤ (exp 1)⁻¹ * (1 / ((D : ℝ) + 1)) := hp'
         _ ≤ ((D : ℝ) / ((D : ℝ) + 1)) ^ D * (1 / ((D : ℝ) + 1)) :=
             mul_le_mul_of_nonneg_right hpow (by positivity)
         _ = 1 / ((D : ℝ) + 1) * ((D : ℝ) / ((D : ℝ) + 1)) ^ D := by ring

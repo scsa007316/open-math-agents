@@ -1,14 +1,16 @@
 import OMAStatements.S_mo_417689
 import Mathlib
+open Real
+open Finset
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_417689.main) := by
   rintro ⟨C, hC, H⟩
-  set K : ℝ := 7 / 2 + 5 / 2 * |Real.log C| with hK
+  set K : ℝ := 7 / 2 + 5 / 2 * |log C| with hK
   have hK0 : 0 ≤ K := by positivity
-  set δ : ℝ := 2 / 5 * Real.exp (-K) with hδ
+  set δ : ℝ := 2 / 5 * exp (-K) with hδ
   have hδ0 : 0 < δ := by positivity
   have hδ1 : δ ≤ 2 / 5 := by
-    have : Real.exp (-K) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+    have : exp (-K) ≤ 1 := exp_le_one_iff.mpr (by linarith)
     nlinarith
   obtain ⟨s, hs1, hs2⟩ := H 2 ![1 - δ, δ] ![3 / 5, 2 / 5]
     (by intro i; fin_cases i <;> simp <;> linarith)
@@ -22,24 +24,24 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_417689.main) := by
       fin_cases i
       · exact absurd hi h0
       · simp
-    have := Finset.sum_le_sum_of_subset_of_nonneg hsub (f := ![(3 : ℝ) / 5, 2 / 5])
+    have := sum_le_sum_of_subset_of_nonneg hsub (f := ![(3 : ℝ) / 5, 2 / 5])
       (by intro i _ _; fin_cases i <;> norm_num)
     simp at this
     linarith
   have hx : 1 - δ ≤ ∑ i ∈ s, ![1 - δ, δ] i := by
-    have := Finset.single_le_sum (f := ![1 - δ, δ])
+    have := single_le_sum (f := ![1 - δ, δ])
       (fun i _ => by fin_cases i <;> simp <;> linarith) h0
     simpa using this
   have hKL : 2 / 5 * K - 2 / 5 ≤
-      ∑ i, ![(3 : ℝ) / 5, 2 / 5] i * Real.log (![(3 : ℝ) / 5, 2 / 5] i / ![1 - δ, δ] i) := by
+      ∑ i, ![(3 : ℝ) / 5, 2 / 5] i * log (![(3 : ℝ) / 5, 2 / 5] i / ![1 - δ, δ] i) := by
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-    have e1 : Real.log (2 / 5 / δ) = K := by
-      have : 2 / 5 / δ = Real.exp K := by
-        rw [hδ, Real.exp_neg]
+    have e1 : log (2 / 5 / δ) = K := by
+      have : 2 / 5 / δ = exp K := by
+        rw [hδ, exp_neg]
         field_simp
-      rw [this, Real.log_exp]
-    have e2 : -2 / 3 ≤ Real.log (3 / 5 / (1 - δ)) := by
-      have h := Real.one_sub_inv_le_log_of_pos (x := 3 / 5 / (1 - δ)) (by
+      rw [this, log_exp]
+    have e2 : -2 / 3 ≤ log (3 / 5 / (1 - δ)) := by
+      have h := one_sub_inv_le_log_of_pos (x := 3 / 5 / (1 - δ)) (by
         apply div_pos (by norm_num); linarith)
       rw [inv_div] at h
       have : (1 - δ) / (3 / 5) ≤ 5 / 3 := by
@@ -47,12 +49,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_417689.main) := by
       linarith
     rw [e1]
     linarith
-  have hb : C * Real.exp (-(∑ i, ![(3 : ℝ) / 5, 2 / 5] i *
-      Real.log (![(3 : ℝ) / 5, 2 / 5] i / ![1 - δ, δ] i))) ≤ Real.exp (-1) := by
-    calc _ ≤ C * Real.exp (-1 - Real.log C) := by
+  have hb : C * exp (-(∑ i, ![(3 : ℝ) / 5, 2 / 5] i *
+      log (![(3 : ℝ) / 5, 2 / 5] i / ![1 - δ, δ] i))) ≤ exp (-1) := by
+    calc _ ≤ C * exp (-1 - log C) := by
           gcongr
-          linarith [le_abs_self (Real.log C)]
-      _ = Real.exp (-1) := by
-          rw [sub_eq_add_neg, Real.exp_add, Real.exp_neg (Real.log C), Real.exp_log hC]
+          linarith [le_abs_self (log C)]
+      _ = exp (-1) := by
+          rw [sub_eq_add_neg, exp_add, exp_neg (log C), exp_log hC]
           field_simp
-  linarith [Real.exp_neg_one_lt_half]
+  linarith [exp_neg_one_lt_half]

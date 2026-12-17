@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R9_H2_R2_H2_R1_H3_R2
+open Finset
 
 /-! Greedy packing of centers with disjoint neighborhoods. -/
 
@@ -16,42 +17,42 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1_H3_R2.H1 := by
     have xb : x ∈ B := by
       by_cases h : (N x).Nonempty
       · obtain ⟨z, hz⟩ := h
-        have hz' := Finset.mem_filter.mp hz
+        have hz' := mem_filter.mp hz
         rw [show B = reach from if_pos ⟨z, hz⟩]
-        exact Finset.mem_biUnion.mpr ⟨z, hz, Finset.mem_filter.mpr ⟨xv, symm x xv z hz'.1 hz'.2⟩⟩
+        exact mem_biUnion.mpr ⟨z, hz, mem_filter.mpr ⟨xv, symm x xv z hz'.1 hz'.2⟩⟩
       · simp [B, h]
     have bound : B.card ≤ 25 := by
       dsimp only [B]
       split
       · calc
-          reach.card ≤ ∑ z ∈ N x, (N z).card := Finset.card_biUnion_le
-          _ ≤ ∑ _z ∈ N x, 5 := Finset.sum_le_sum fun z hz => deg z (Finset.mem_filter.mp hz).1
+          reach.card ≤ ∑ z ∈ N x, (N z).card := card_biUnion_le
+          _ ≤ ∑ _z ∈ N x, 5 := sum_le_sum fun z hz => deg z (mem_filter.mp hz).1
           _ ≤ 25 := by simp; have := deg x xv; change (N x).card ≤ 5 at this; omega
       · simp
     have smaller : T \ B ⊂ T := Finset.ssubset_iff_subset_ne.mpr
-      ⟨Finset.sdiff_subset, fun e => (Finset.mem_sdiff.mp (e.symm ▸ hx)).2 xb⟩
-    obtain ⟨U, hu, size, sep⟩ := ih _ smaller (Finset.sdiff_subset.trans hTV)
-    have fresh : x ∉ U := fun h => (Finset.mem_sdiff.mp (hu h)).2 xb
+      ⟨sdiff_subset, fun e => (mem_sdiff.mp (e.symm ▸ hx)).2 xb⟩
+    obtain ⟨U, hu, size, sep⟩ := ih _ smaller (sdiff_subset.trans hTV)
+    have fresh : x ∉ U := fun h => (mem_sdiff.mp (hu h)).2 xb
     have compatible : ∀ y ∈ U, ∀ z ∈ V, R x z → ¬ R y z := by
       intro y hy z hz hxz hyz
-      have zn : z ∈ N x := Finset.mem_filter.mpr ⟨hz, hxz⟩
-      have yt := Finset.mem_sdiff.mp (hu hy)
+      have zn : z ∈ N x := mem_filter.mpr ⟨hz, hxz⟩
+      have yt := mem_sdiff.mp (hu hy)
       apply yt.2
       rw [show B = reach from if_pos ⟨z, zn⟩]
-      exact Finset.mem_biUnion.mpr ⟨z, zn, Finset.mem_filter.mpr
+      exact mem_biUnion.mpr ⟨z, zn, mem_filter.mpr
         ⟨hTV yt.1, symm y (hTV yt.1) z hz hyz⟩⟩
-    refine ⟨insert x U, Finset.insert_subset hx (hu.trans Finset.sdiff_subset), ?_, ?_⟩
-    · have count := Finset.card_sdiff_add_card_inter T B
-      have overlap := Finset.card_le_card (Finset.inter_subset_right : T ∩ B ⊆ B)
-      rw [Finset.card_insert_of_notMem fresh]
+    refine ⟨insert x U, insert_subset hx (hu.trans sdiff_subset), ?_, ?_⟩
+    · have count := card_sdiff_add_card_inter T B
+      have overlap := card_le_card (inter_subset_right : T ∩ B ⊆ B)
+      rw [card_insert_of_notMem fresh]
       omega
     · intro a ha b hb hab z hz haz hbz
-      rcases Finset.mem_insert.mp ha with ea | au
+      rcases mem_insert.mp ha with ea | au
       · subst a
-        rcases Finset.mem_insert.mp hb with eb | bu
+        rcases mem_insert.mp hb with eb | bu
         · exact hab eb.symm
         · exact compatible b bu z hz haz hbz
-      · rcases Finset.mem_insert.mp hb with eb | bu
+      · rcases mem_insert.mp hb with eb | bu
         · subst b
           exact compatible a au z hz hbz haz
         · exact sep a au b bu hab z hz haz hbz
