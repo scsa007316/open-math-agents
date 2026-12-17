@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos396_erdos_396_R2_H2_R2_H2_R4_H2_R2_H2_R1
 import Mathlib
 
 -- Step Erdos396.erdos_396.R2.H2.R2.H2.R4.H2.R2.H2.R1.H3: hypothesis H3 of reduction Erdos396.erdos_396.R2.H2.R2.H2.R4.H2.R2.H2.R1
--- Credit: @YevhenDiachenko0 (retargeted copy; the proof itself is the merged main proof cited below)
 -- H3 has the same text as hypothesis H3 of reduction Erdos396.erdos_396.R2.H2.R2.H2.R1.H2.R4.H2.R2, proved on main.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos396.erdos_396.R2.H2.R2.H2.R1.H2.R4.H2.R2.H3.lean
 
@@ -15,14 +14,12 @@ private lemma no_carry_of_small_digits {p q : ℕ}
     ∀ j : ℕ, 2 * (q % p ^ j) < p ^ j := by
   intro j
   induction j with
-  | zero => rw [pow_zero, Nat.mod_one]; decide
+  | zero => simp [Nat.mod_one]
   | succ j ih =>
     have hd : 2 * ((q / p ^ j) % p) + 1 ≤ p := hsmall j
     rw [pow_succ, Nat.mod_mul]
-    have hmul : p ^ j * (2 * ((q / p ^ j) % p)) + p ^ j ≤ p ^ j * p := by
-      calc p ^ j * (2 * ((q / p ^ j) % p)) + p ^ j
-          = p ^ j * (2 * ((q / p ^ j) % p) + 1) := by ring
-        _ ≤ p ^ j * p := Nat.mul_le_mul_left _ hd
+    have hmul := Nat.mul_le_mul_left (p ^ j) hd
+    rw [Nat.mul_add, Nat.mul_one] at hmul
     have hlin : 2 * (q % p ^ j + p ^ j * ((q / p ^ j) % p)) =
         2 * (q % p ^ j) + p ^ j * (2 * ((q / p ^ j) % p)) := by ring
     omega

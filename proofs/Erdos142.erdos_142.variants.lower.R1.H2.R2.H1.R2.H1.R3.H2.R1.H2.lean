@@ -16,14 +16,10 @@ lemma eChar_norm (q : ℕ) (t : ZMod q) : ‖eChar q t‖ = 1 := by
 
 lemma fourier_sq_le_sq_card (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (hg : ∀ x, |g x| ≤ 1) (r : ZMod q) :
     ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 ≤ (q : ℝ) ^ 2 := by
-  have h1 : ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ≤ (q : ℝ) := by
-    calc ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖
-        ≤ ∑ x : ZMod q, ‖(g x : ℂ) * eChar q (x * r)‖ := norm_sum_le _ _
-      _ ≤ ∑ _x : ZMod q, (1 : ℝ) := Finset.sum_le_sum fun x _ => by
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, eChar_norm, mul_one]
-          exact hg x
-      _ = (q : ℝ) := by simp [ZMod.card]
-  nlinarith [norm_nonneg (∑ x : ZMod q, (g x : ℂ) * eChar q (x * r))]
+  refine pow_le_pow_left₀ (norm_nonneg _) ((norm_sum_le _ _).trans ((Finset.sum_le_sum fun x _ => ?_).trans
+    (by simp [ZMod.card] : ∑ _x : ZMod q, (1 : ℝ) ≤ q))) 2
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, eChar_norm, mul_one]
+  exact hg x
 
 end GowersPop3
 
@@ -41,9 +37,8 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R2_H1
   classical
   let H : Finset (ZMod q) := Finset.univ.filter (fun h => (q : ℝ) ^ 2 * η / 2 ≤ F h)
   refine ⟨H, ?_, fun h hh => (Finset.mem_filter.mp hh).2⟩
-  have hH_le : ∑ h ∈ H, F h ≤ (H.card : ℝ) * (q : ℝ) ^ 2 := by
-    calc ∑ h ∈ H, F h ≤ ∑ _h ∈ H, (q : ℝ) ^ 2 := Finset.sum_le_sum fun h _ => hFM h
-      _ = (H.card : ℝ) * (q : ℝ) ^ 2 := by simp
+  have hH_le : ∑ h ∈ H, F h ≤ (H.card : ℝ) * (q : ℝ) ^ 2 :=
+    (Finset.sum_le_sum fun h _ => hFM h).trans_eq (by simp)
   have hHc_le : ∑ h ∈ Finset.univ \ H, F h ≤ (q : ℝ) * ((q : ℝ) ^ 2 * η / 2) := by
     calc ∑ h ∈ Finset.univ \ H, F h
         ≤ ∑ _h ∈ Finset.univ \ H, ((q : ℝ) ^ 2 * η / 2) := by

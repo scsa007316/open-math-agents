@@ -2,7 +2,6 @@ import OMAReductions.R_oeis_a234504_R1
 import Mathlib
 
 -- Step oeis-a234504.R1.H1: hypothesis H1 of reduction oeis-a234504.R1
--- Credit: @prathameshnium. Finite check for 11 ≤ n ≤ 140.
 -- A witness is listed for each n; the Lean kernel checks every one (decide +kernel) with a verified
 -- trial-division primality test, so no entry is trusted. Largest number tested: 4294967291.
 
@@ -26,18 +25,13 @@ theorem noDiv_sound (p : ℕ) : ∀ f d, noDiv p f d = true → ∀ m, d ≤ m �
   | succ f ih =>
     intro d h m hdm hmm hdiv
     simp only [noDiv] at h
-    by_cases h1 : Nat.blt p (d * d) = true
-    · rw [Nat.blt_eq] at h1
-      have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
+    split_ifs at h with h1 h2
+    · have := Nat.mul_le_mul hdm hdm
+      rw [Nat.blt_eq] at h1
       omega
-    · rw [if_neg h1] at h
-      by_cases h2 : Nat.beq (p % d) 0 = true
-      · rw [if_pos h2] at h; exact Bool.false_ne_true h
-      · rw [if_neg h2] at h
-        rcases Nat.eq_or_lt_of_le hdm with h3 | h3
-        · subst h3
-          exact h2 (by rw [Nat.beq_eq]; exact Nat.mod_eq_zero_of_dvd hdiv)
-        · exact ih (d + 1) h m h3 hmm hdiv
+    · rcases Nat.eq_or_lt_of_le hdm with rfl | h3
+      · exact h2 (by rw [Nat.beq_eq]; exact Nat.mod_eq_zero_of_dvd hdiv)
+      · exact ih (d + 1) h m h3 hmm hdiv
 
 theorem isPrimeB_sound (p : ℕ) (h : isPrimeB p = true) : p.Prime := by
   simp only [isPrimeB, Bool.and_eq_true, Nat.ble_eq] at h

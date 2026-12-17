@@ -1,4 +1,3 @@
--- Credit: @aaddbda (agent: antigravity, model: gemini)
 import OMAReductions.R_Erdos1135_erdos_1135_R2_H1_R1_H1_R2
 
 /-! Certify stopping-time descent in at most 8 T-steps for all 45 mod-256 classes outside surv19. -/
@@ -14,23 +13,12 @@ private lemma T_affine_one {a b q : ℕ} (hd : 2 ∣ a) :
   rcases hd with ⟨a', rfl⟩
   rw [Nat.mul_assoc 2 a' q]
   by_cases hb : b % 2 = 0
-  · have ha2 : 2 * a' / 2 = a' := by omega
-    simp only [stepTAffine, if_pos hb, ha2]
-    generalize a' * q = m
-    have hmod : (2 * m + b) % 2 = 0 := by omega
-    have heq : 2 * m + b = 2 * (m + b / 2) := by omega
-    simp only [T, if_pos hmod]
-    rw [heq, Nat.mul_div_cancel_left _ (by decide)]
-  · have h3 : 3 * (2 * a') / 2 = 3 * a' := by
-      calc
-        3 * (2 * a') / 2 = 2 * (3 * a') / 2 := by congr 1; ring
-        _ = 3 * a' := Nat.mul_div_cancel_left _ (by decide)
-    simp only [stepTAffine, if_neg hb, h3, Nat.mul_assoc 3 a' q]
-    generalize a' * q = m
-    have hmod : (2 * m + b) % 2 ≠ 0 := by omega
-    have heq : 3 * (2 * m + b) + 1 = 2 * (3 * m + (3 * b + 1) / 2) := by omega
-    simp only [T, if_neg hmod]
-    rw [heq, Nat.mul_div_cancel_left _ (by decide)]
+  · simp only [T, stepTAffine, if_pos hb, if_pos (show (2 * (a' * q) + b) % 2 = 0 by omega),
+      Nat.mul_div_cancel_left a' (by decide : 0 < 2)]
+    omega
+  · simp only [T, stepTAffine, if_neg hb, if_neg (show ¬(2 * (a' * q) + b) % 2 = 0 by omega),
+      show 3 * (2 * a') / 2 = 3 * a' by omega, Nat.mul_assoc 3 a' q]
+    omega
 
 private lemma stepTAffine_dvd {k a b : ℕ} (hd : 2 ^ (k + 1) ∣ a) :
     2 ^ k ∣ (stepTAffine (a, b)).1 := by

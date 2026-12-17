@@ -6,19 +6,13 @@ open Finset
 private theorem pow_mod_three {p k : ℕ} (h : p % 3 = 2) : p ^ (2 * k + 1) % 3 = 2 := by
   induction k with
   | zero => simpa using h
-  | succ k ih =>
-    have hk : 2 * (k + 1) + 1 = 2 * k + 1 + 2 := by omega
-    have hsq : p ^ 2 % 3 = 1 := by
-      rw [pow_two, Nat.mul_mod, h]
-    rw [hk, pow_add, Nat.mul_mod, ih, hsq]
+  | succ k ih => rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 2 by omega, pow_add, Nat.mul_mod, ih, Nat.pow_mod, h]
 
 private theorem one_le_factorization_three {p e : ℕ} (hmod : p % 3 = 2) (hodd : Odd e) :
     1 ≤ (1 + p ^ e).factorization 3 := by
   obtain ⟨k, rfl⟩ := hodd
-  have hpow : p ^ (2 * k + 1) % 3 = 2 := pow_mod_three hmod
-  have hdvd : 3 ∣ 1 + p ^ (2 * k + 1) := by
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, hpow]
-  exact (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_three (by omega)).mp hdvd
+  exact (Nat.prime_three.dvd_iff_one_le_factorization (by omega)).1 (by
+    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, pow_mod_three hmod])
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R3_H2_R2_H3_R3.H2 := by
   intro P e
