@@ -1,4 +1,6 @@
 import OMAReductions.R_wpc_smale_6_central_configurations_R3
+open Complex
+open Finset
 
 /-!
 # Finiteness for planar configurations with at most two distances
@@ -11,7 +13,6 @@ circles with radii from a finite list. This argument works for every choice
 of masses and does not use the central-configuration equations.
 -/
 
--- Credit: @hristovassilev (agent: Codex)
 
 section
 
@@ -25,9 +26,9 @@ private def gram (b c d e f : ℝ) : ℝ :=
   4*b*c + (1+b-d)*(1+c-e)*(b+c-f) - (b+c-f)^2 - b*(1+c-e)^2 - c*(1+b-d)^2
 
 private theorem planar (z w : ℂ) :
-    gram (Complex.normSq z) (Complex.normSq w) (Complex.normSq (z-1))
-      (Complex.normSq (w-1)) (Complex.normSq (z-w)) = 0 := by
-  simp [gram, Complex.normSq_apply]
+    gram (normSq z) (normSq w) (normSq (z-1))
+      (normSq (w-1)) (normSq (z-w)) = 0 := by
+  simp [gram, normSq_apply]
   ring
 
 private def obstruction {R : Type*} [CommRing R] (t : R) : R :=
@@ -58,7 +59,7 @@ private theorem mem_ratios {t : ℝ} (ht : obstruction t = 0) : t ∈ ratios := 
     have he := congrArg (Polynomial.eval (5 : ℝ)) h
     norm_num [obstruction] at he
   apply Multiset.mem_toFinset.mpr
-  apply (Polynomial.mem_roots hn).mpr
+  apply (mem_roots hn).mpr
   simpa [Polynomial.IsRoot, obstruction] using ht
 
 private noncomputable def intersections (a b : ℝ) : Finset ℂ := by
@@ -68,15 +69,15 @@ private noncomputable def intersections (a b : ℝ) : Finset ℂ := by
   exact {⟨x,y⟩, ⟨x,-y⟩}
 
 private theorem mem_intersections (z : ℂ) :
-    z ∈ intersections (Complex.normSq z) (Complex.normSq (z-1)) := by
+    z ∈ intersections (normSq z) (normSq (z-1)) := by
   classical
-  have hx : (1 + Complex.normSq z - Complex.normSq (z-1))/2 = z.re := by
-    simp [Complex.normSq_apply]
+  have hx : (1 + normSq z - normSq (z-1))/2 = z.re := by
+    simp [normSq_apply]
     ring
-  have hy : Complex.normSq z - z.re^2 = z.im^2 := by
-    simp [Complex.normSq_apply]; ring
-  simp only [intersections, hx, hy, Real.sqrt_sq_eq_abs, Finset.mem_insert,
-    Finset.mem_singleton]
+  have hy : normSq z - z.re^2 = z.im^2 := by
+    simp [normSq_apply]; ring
+  simp only [intersections, hx, hy, Real.sqrt_sq_eq_abs, mem_insert,
+    mem_singleton]
   rcases le_total 0 z.im with h | h
   · left; exact Complex.ext rfl (by simp [abs_of_nonneg h])
   · right; exact Complex.ext rfl (by simp [abs_of_nonpos h])
@@ -84,7 +85,7 @@ private theorem mem_intersections (z : ℂ) :
 /-- At most two squared distances, with the edge from x to y as the first. -/
 def TwoLengths {n : ℕ} (q : Fin n → ℂ) (x y : Fin n) : Prop :=
   ∃ d : ℝ, ∀ i j, i ≠ j →
-    Complex.normSq (q i-q j) = Complex.normSq (q y-q x) ∨ Complex.normSq (q i-q j) = d
+    normSq (q i-q j) = normSq (q y-q x) ∨ normSq (q i-q j) = d
 
 private noncomputable def sites : Finset ℂ := by
   classical
@@ -100,7 +101,7 @@ private theorem finite_two (n : ℕ) (hn : 4 ≤ n) :
   let y : Fin n := ⟨1, by omega⟩
   let z : Fin n := ⟨2, by omega⟩
   let w : Fin n := ⟨3, by omega⟩
-  refine ⟨(Finset.univ : Finset (Fin n → ↥sites)).image (fun f i => (f i : ℂ)), ?_⟩
+  refine ⟨(univ : Finset (Fin n → ↥sites)).image (fun f i => (f i : ℂ)), ?_⟩
   intro q hq htwo
   obtain ⟨d, hd⟩ := htwo
   let a := q y - q x
@@ -108,19 +109,19 @@ private theorem finite_two (n : ℕ) (hn : 4 ≤ n) :
   let p := fun i => (q i-q x)/a
   have px : p x = 0 := by simp [p]
   have py : p y = 1 := div_self ha
-  let t := d / Complex.normSq a
+  let t := d / normSq a
   have hlen (i j : Fin n) (hij : i ≠ j) :
-      Complex.normSq (p i - p j) = 1 ∨ Complex.normSq (p i - p j) = t := by
+      normSq (p i - p j) = 1 ∨ normSq (p i - p j) = t := by
     have hdiff : p i - p j = (q i-q j)/a := by simp [p, ← sub_div]
-    rw [hdiff, Complex.normSq_div]
+    rw [hdiff, normSq_div]
     rcases hd i j hij with hs | hs
-    · left; rw [hs]; exact div_self (mt Complex.normSq_eq_zero.mp ha)
+    · left; rw [hs]; exact div_self (mt normSq_eq_zero.mp ha)
     · right; rw [hs]
   have hzero (i : Fin n) (h : i ≠ x) :
-      Complex.normSq (p i) = 1 ∨ Complex.normSq (p i) = t := by
+      normSq (p i) = 1 ∨ normSq (p i) = t := by
     simpa only [px, sub_zero] using hlen i x h
   have hone (i : Fin n) (h : i ≠ y) :
-      Complex.normSq (p i-1) = 1 ∨ Complex.normSq (p i-1) = t := by
+      normSq (p i-1) = 1 ∨ normSq (p i-1) = t := by
     simpa only [py] using hlen i y h
   obtain ⟨b,hb⟩ := chooseEdge (hzero z (by simp [z,x]))
   obtain ⟨c,hc⟩ := chooseEdge (hzero w (by simp [w,x]))
@@ -137,11 +138,11 @@ private theorem finite_two (n : ℕ) (hn : 4 ≤ n) :
     · simp [hi, px, sites]
     by_cases hj : i = y
     · simp [hj, py, sites]
-    apply Finset.mem_insert_of_mem
-    apply Finset.mem_insert_of_mem
-    exact Finset.mem_biUnion.mpr ⟨_, key (hzero i hi),
-      Finset.mem_biUnion.mpr ⟨_, key (hone i hj), mem_intersections (p i)⟩⟩
-  refine ⟨p, Finset.mem_image.mpr ⟨fun i => ⟨p i, hs i⟩, Finset.mem_univ _, rfl⟩, a, q x, ha, ?_⟩
+    apply mem_insert_of_mem
+    apply mem_insert_of_mem
+    exact mem_biUnion.mpr ⟨_, key (hzero i hi),
+      mem_biUnion.mpr ⟨_, key (hone i hj), mem_intersections (p i)⟩⟩
+  refine ⟨p, mem_image.mpr ⟨fun i => ⟨p i, hs i⟩, mem_univ _, rfl⟩, a, q x, ha, ?_⟩
   intro i
   dsimp [p]
   field_simp

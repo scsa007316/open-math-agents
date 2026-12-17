@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R22_H2_R3_H2_R1_H2_R1
+open Finset
 
 -- Step Erdos101.erdos_101.R22.H2.R3.H2.R1.H2.R1.H2: hypothesis H2 of reduction Erdos101.erdos_101.R22.H2.R3.H2.R1.H2.R1
 -- H2 := eta |T|^2 edges E in T x T give >= delta |T|^4 ordered four-cycles with distinct vertices
@@ -29,28 +30,28 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R3_H2_R1_H2_R1.H2 := by
   have I1 : ∑ a ∈ A, deg a = E.card := by
     have h1 : (A ×ˢ Bs).filter (fun x => x ∈ E) = E := by
       ext x
-      simp only [Finset.mem_filter, and_iff_right_iff_imp]
+      simp only [mem_filter, and_iff_right_iff_imp]
       intro hx; exact hE hx
-    rw [← h1, Finset.card_filter, Finset.sum_product]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    simp only [deg]; rw [Finset.card_filter]
+    rw [← h1, card_filter, sum_product]
+    refine sum_congr rfl fun a _ => ?_
+    simp only [deg]; rw [card_filter]
   have I2 : ∑ p ∈ Bs ×ˢ Bs, f p = ∑ a ∈ A, deg a ^ 2 := by
-    simp only [f, Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [← Finset.card_filter, sq]
+    simp only [f, card_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun a _ => ?_
+    rw [← card_filter, sq]
     simp only [deg]
-    rw [← Finset.card_product, Finset.filter_product (fun b => (a, b) ∈ E) (fun b => (a, b) ∈ E)]
+    rw [← card_product, filter_product (fun b => (a, b) ∈ E) (fun b => (a, b) ∈ E)]
   have I3 : K.card = ∑ p ∈ Bs ×ˢ Bs, f p ^ 2 := by
     simp only [K]
-    rw [Finset.card_filter, Finset.sum_product, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [← Finset.card_filter, sq]
+    rw [card_filter, sum_product, sum_comm]
+    refine sum_congr rfl fun p _ => ?_
+    rw [← card_filter, sq]
     simp only [f]
-    rw [← Finset.card_product]
+    rw [← card_product]
     congr 1
     ext x
-    simp only [Finset.mem_filter, Finset.mem_product]
+    simp only [mem_filter, mem_product]
     tauto
   -- Cauchy-Schwarz
   have CS1 : E.card ^ 2 ≤ n * ∑ p ∈ Bs ×ˢ Bs, f p := by
@@ -61,7 +62,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R3_H2_R1_H2_R1.H2 := by
     rw [I3]
     refine (sq_sum_le_card_mul_sum_sq (s := Bs ×ˢ Bs) (f := f)).trans
       (Nat.mul_le_mul_right _ ?_)
-    rw [Finset.card_product, sq]; exact Nat.mul_le_mul hB hB
+    rw [card_product, sq]; exact Nat.mul_le_mul hB hB
   have hE4 : E.card ^ 4 ≤ n ^ 4 * K.card := by
     have h1 : (E.card ^ 2) ^ 2 ≤ (n * ∑ p ∈ Bs ×ˢ Bs, f p) ^ 2 := Nat.pow_le_pow_left CS1 2
     calc E.card ^ 4 = (E.card ^ 2) ^ 2 := by ring
@@ -78,35 +79,35 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R3_H2_R1_H2_R1.H2 := by
   let D2 := (A ×ˢ A) ×ˢ (Bs.image (fun b => (b, b)))
   have hsub : K ⊆ Tg ∪ D1 ∪ D2 := by
     intro z hz
-    simp only [K, Finset.mem_filter, Finset.mem_product] at hz
+    simp only [K, mem_filter, mem_product] at hz
     obtain ⟨⟨⟨ha1, ha2⟩, hb1, hb2⟩, he⟩ := hz
     by_cases h1 : z.1.1 = z.1.2
-    · refine Finset.mem_union_left _ (Finset.mem_union_right _ ?_)
-      refine Finset.mem_product.2 ⟨Finset.mem_image.2 ⟨z.1.1, ha1, ?_⟩, Finset.mem_product.2 ⟨hb1, hb2⟩⟩
+    · refine mem_union_left _ (mem_union_right _ ?_)
+      refine mem_product.2 ⟨mem_image.2 ⟨z.1.1, ha1, ?_⟩, mem_product.2 ⟨hb1, hb2⟩⟩
       exact Prod.ext rfl h1
     by_cases h2 : z.2.1 = z.2.2
-    · refine Finset.mem_union_right _ ?_
-      refine Finset.mem_product.2 ⟨Finset.mem_product.2 ⟨ha1, ha2⟩, Finset.mem_image.2 ⟨z.2.1, hb1, ?_⟩⟩
+    · refine mem_union_right _ ?_
+      refine mem_product.2 ⟨mem_product.2 ⟨ha1, ha2⟩, mem_image.2 ⟨z.2.1, hb1, ?_⟩⟩
       exact Prod.ext rfl h2
-    · refine Finset.mem_union_left _ (Finset.mem_union_left _ ?_)
-      simp only [Tg, Finset.mem_filter, Finset.mem_product]
+    · refine mem_union_left _ (mem_union_left _ ?_)
+      simp only [Tg, mem_filter, mem_product]
       exact ⟨⟨⟨ha1, ha2⟩, hb1, hb2⟩, h1, h2, he⟩
   have hD1 : D1.card ≤ n ^ 3 := by
     simp only [D1]
-    rw [Finset.card_product, Finset.card_product]
-    have := (Finset.card_image_le (s := A) (f := fun a => (a, a))).trans hA
+    rw [card_product, card_product]
+    have := (card_image_le (s := A) (f := fun a => (a, a))).trans hA
     calc _ ≤ n * (n * n) := Nat.mul_le_mul this (Nat.mul_le_mul hB hB)
       _ = n ^ 3 := by ring
   have hD2 : D2.card ≤ n ^ 3 := by
     simp only [D2]
-    rw [Finset.card_product, Finset.card_product]
-    have := (Finset.card_image_le (s := Bs) (f := fun b => (b, b))).trans hB
+    rw [card_product, card_product]
+    have := (card_image_le (s := Bs) (f := fun b => (b, b))).trans hB
     calc _ ≤ (n * n) * n := Nat.mul_le_mul (Nat.mul_le_mul hA hA) this
       _ = n ^ 3 := by ring
   have hKle : K.card ≤ Tg.card + n ^ 3 + n ^ 3 := by
-    have := Finset.card_le_card hsub
-    have h2 := Finset.card_union_le (Tg ∪ D1) D2
-    have h3 := Finset.card_union_le Tg D1
+    have := card_le_card hsub
+    have h2 := card_union_le (Tg ∪ D1) D2
+    have h3 := card_union_le Tg D1
     omega
   -- real arithmetic
   have hnR : ((4 / κ ^ 4 : ℝ)) ≤ n := by
@@ -114,7 +115,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R3_H2_R1_H2_R1.H2 := by
     exact this
   have hκ4 : 0 < κ ^ 4 := by positivity
   have hnpos : (0 : ℝ) < n := lt_of_lt_of_le (by positivity) hnR
-  have hE4R : ((E.card : ℝ)) ^ 4 ≤ (n : ℝ) ^ 4 * K.card := by exact_mod_cast hE4
+  have hE4R : ((E.card : ℝ)) ^ 4 ≤ (n : ℝ) ^ 4 * K.card := mod_cast hE4
   have hEκ : (κ * (n : ℝ) ^ 2) ^ 4 ≤ (E.card : ℝ) ^ 4 :=
     pow_le_pow_left₀ (by positivity) hEc 4
   have hK : κ ^ 4 * (n : ℝ) ^ 4 ≤ K.card := by
@@ -123,7 +124,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R3_H2_R1_H2_R1.H2 := by
         _ ≤ _ := hEκ.trans hE4R
     exact le_of_mul_le_mul_left h1 (by positivity)
   have hKR : (K.card : ℝ) ≤ Tg.card + 2 * (n : ℝ) ^ 3 := by
-    have : (K.card : ℝ) ≤ ((Tg.card + n ^ 3 + n ^ 3 : ℕ) : ℝ) := by exact_mod_cast hKle
+    have : (K.card : ℝ) ≤ ((Tg.card + n ^ 3 + n ^ 3 : ℕ) : ℝ) := mod_cast hKle
     push_cast at this; linarith
   have hbig : 2 * (n : ℝ) ^ 3 ≤ κ ^ 4 / 2 * (n : ℝ) ^ 4 := by
     have h1 : 4 ≤ κ ^ 4 * n := by
