@@ -12,41 +12,28 @@ private def cross {W : ℕ} (y : Fin W → ℕ) (k v : ℕ) := (lower y v).card 
 private theorem tie_iff {W k v : ℕ} (y : Fin W → ℕ) :
     (∃ S : Finset (Fin W), S.card = k ∧ (∀ i ∈ S, y i ≤ v) ∧ (∃ i ∈ S, y i = v) ∧
       (∀ i ∉ S, v ≤ y i) ∧ (∃ i ∉ S, y i = v)) ↔ cross y k v := by
-  have il (i) : i ∈ lower y v ↔ y i < v := by simp [lower]
-  have iu (i) : i ∈ upto y v ↔ y i ≤ v := by simp [upto]
+  unfold cross lower upto
   constructor
-  · rintro ⟨S,hS,hlo,⟨i,hi,ei⟩,hhi,⟨j,hj,ej⟩⟩
-    have hls : lower y v ⊆ S := by
-      intro a ha
-      by_contra hn
-      exact ((il a).mp ha).not_ge (hhi a hn)
-    have hsu : S ⊆ upto y v := fun a ha => (iu a).mpr (hlo a ha)
-    rw [← hS]
-    refine ⟨card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hls,?_⟩),
-      card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsu,?_⟩)⟩
-    · intro e
-      have hh := (il i).mp (e.symm ▸ hi)
+  · rintro ⟨S, rfl, h1, ⟨i, hi, ei⟩, h2, ⟨j, hj, ej⟩⟩
+    refine ⟨card_lt_card ((ssubset_iff_of_subset fun a ha => ?_).2 ⟨i, hi, by simp [ei]⟩),
+      card_lt_card ((ssubset_iff_of_subset fun a ha => ?_).2 ⟨j, by simp [ej], hj⟩)⟩
+    · by_contra h
+      have := h2 a h
+      simp at ha
       omega
-    · intro e
-      exact hj (e.symm ▸ (iu j).mpr ej.le)
-  · rintro ⟨hl,hu⟩
-    have sub : lower y v ⊆ upto y v := fun i hi => (iu i).mpr ((il i).mp hi).le
-    obtain ⟨S,hls,hsu,hs⟩ := exists_subsuperset_card_eq sub hl.le hu.le
-    have lo : ∃ i ∈ S, i ∉ lower y v := by
-      by_contra! h
-      have := card_le_card (show S ⊆ lower y v from h)
+    · simpa using h1 a ha
+  · rintro ⟨hl, hu⟩
+    obtain ⟨S, hls, hsu, rfl⟩ := exists_subsuperset_card_eq (by intro a h; simp at h ⊢; omega) hl.le hu.le
+    have h1 (a) (h : y a < v) : a ∈ S := hls (by simpa using h)
+    have h2 (a) (h : a ∈ S) : y a ≤ v := by simpa using hsu h
+    obtain ⟨i, hi, hi'⟩ := exists_mem_notMem_of_card_lt_card hl
+    obtain ⟨j, hj, hj'⟩ := exists_mem_notMem_of_card_lt_card hu
+    simp at hi' hj
+    refine ⟨S, rfl, h2, ⟨i, hi, ?_⟩, fun a ha => le_of_not_gt fun h => ha (h1 a h), ⟨j, hj', ?_⟩⟩
+    · have := h2 i hi
       omega
-    have hi : ∃ j ∈ upto y v, j ∉ S := by
-      by_contra! h
-      have := card_le_card (show upto y v ⊆ S from h)
-      omega
-    obtain ⟨i,hi',hni⟩ := lo
-    obtain ⟨j,hj,hnj⟩ := hi
-    refine ⟨S,hs,fun a ha => (iu a).mp (hsu ha),⟨i,hi',?_⟩,?_,⟨j,hnj,?_⟩⟩
-    · exact le_antisymm ((iu i).mp (hsu hi')) (le_of_not_gt (fun h => hni ((il i).mpr h)))
-    · intro a ha
-      exact le_of_not_gt (fun h => ha (hls ((il a).mpr h)))
-    · exact le_antisymm ((iu j).mp hj) (le_of_not_gt (fun h => hnj (hls ((il j).mpr h))))
+    · by_contra h
+      exact hj' (h1 j (by omega))
 
 private def win {W : ℕ} (f : ℕ → ℕ) (i : ℕ) (t : Fin W) := f (i+t.val)
 private theorem lower_sum {W : ℕ} (y : Fin W → ℕ) (v : ℕ) :
@@ -59,23 +46,19 @@ private theorem compareAdjacent (f : ℕ → ℕ) (i d v w : ℕ) (h : v < w) :
     (upto (win (W:=d+1) f i) v).card ≤ (lower (win (W:=d+1) f (i+1)) w).card + 1 ∧
     (upto (win (W:=d+1) f (i+1)) v).card ≤ (lower (win (W:=d+1) f i) w).card + 1 := by
   have shared : (∑ j : Fin d, if f (i+1+j.val) ≤ v then 1 else 0) ≤
-      ∑ j : Fin d, if f (i+1+j.val) < w then 1 else 0 := by
-    apply sum_le_sum
-    intro j _
-    split <;> split <;> omega
-  have ind (p : Prop) [Decidable p] : (if p then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
+      ∑ j : Fin d, if f (i+1+j.val) < w then 1 else 0 :=
+    sum_le_sum fun j _ => by split <;> split <;> omega
   simp only [upto_sum,lower_sum]
   constructor
   · rw [Fin.sum_univ_succ,Fin.sum_univ_castSucc]
     simp only [win,Fin.val_succ,Fin.val_castSucc,Fin.val_zero,Nat.add_zero,
       Nat.succ_add,Nat.add_succ] at shared ⊢
-    have hh := Nat.add_le_add (ind (f i ≤ v)) shared
-    exact hh.trans (by omega)
+    exact (Nat.add_le_add (b := 1) (ite_le_one le_rfl zero_le_one) shared).trans (by omega)
   · rw [Fin.sum_univ_castSucc,Fin.sum_univ_succ]
     simp only [win,Fin.val_succ,Fin.val_castSucc,Fin.val_zero,Nat.add_zero,
       Nat.succ_add,Nat.add_succ] at shared ⊢
-    have hh := Nat.add_le_add shared (ind (f (i+(Fin.last d).val).succ ≤ v))
-    exact hh.trans (Nat.succ_le_succ (Nat.le_add_left _ _))
+    exact (Nat.add_le_add (d := 1) shared (ite_le_one le_rfl zero_le_one)).trans
+      (Nat.succ_le_succ (Nat.le_add_left _ _))
 
 private theorem adjacent {f : ℕ → ℕ} {i d k v w : ℕ}
     (hv : cross (win (W:=d+1) f i) k v) (hw : cross (win (W:=d+1) f (i+1)) k w) :
@@ -89,10 +72,7 @@ private theorem adjacent {f : ℕ → ℕ} {i d k v w : ℕ}
 private theorem uniqueCut {W : ℕ} {y : Fin W → ℕ} {k v w : ℕ}
     (hv : cross y k v) (hw : cross y k w) : v=w := by
   have cmp (a b : ℕ) (h : a < b) : (upto y a).card ≤ (lower y b).card :=
-    card_le_card (by
-      intro i hi
-      have hy : y i ≤ a := by simpa [upto] using hi
-      simpa [lower] using (hy.trans_lt h))
+    card_le_card fun i hi => by simp [upto, lower] at hi ⊢; omega
   unfold cross at hv hw
   rcases lt_trichotomy v w with h | h | h
   · have := cmp _ _ h; omega
@@ -163,29 +143,21 @@ private theorem uniqueValue {n : ℕ} {x : Word n} {v w : Fin (n+1)}
 private def weight (l h : ℕ) (c : Tag) := if c = 0 then l else if c = 1 then 1 else h
 private theorem weightCard {n : ℕ} (v : Fin (n+1)) (c : Tag) :
     Fintype.card {x : Fin (n+1) // tag v.val x.val = c} = weight v.val (n-v.val) c := by
+  have key (c : Tag) (s : Finset (Fin (n+1))) (h : ∀ x : Fin (n+1), tag v.val x.val = c ↔ x ∈ s) :
+      #(univ.filter fun x : Fin (n+1) => tag v.val x.val = c) = #s := by
+    congr 1
+    ext
+    simp [h]
   rw [Fintype.card_subtype]
   fin_cases c
-  · have eqset : univ.filter (fun x : Fin (n+1) => tag v.val x.val = 0) = Iio v := by
-      ext x
-      simp only [mem_filter,mem_univ,true_and,mem_Iio]
-      change _ ↔ x.val < v.val
-      unfold tag
-      split <;> (try split) <;> simp_all
-    exact (congrArg Finset.card eqset).trans (Fin.card_Iio _)
-  · have eqset : univ.filter (fun x : Fin (n+1) => tag v.val x.val = 1) = {v} := by
-      ext x
-      simp only [mem_filter,mem_univ,true_and,mem_singleton,← Fin.val_inj]
-      unfold tag
-      split <;> (try split) <;> simp_all
-      omega
-    exact (congrArg Finset.card eqset).trans (card_singleton _)
-  · have eqset : univ.filter (fun x : Fin (n+1) => tag v.val x.val = 2) = Ioi v := by
-      ext x
-      simp only [mem_filter,mem_univ,true_and,mem_Ioi]
-      change _ ↔ v.val < x.val
-      unfold tag
-      split <;> (try split) <;> simp_all <;> omega
-    exact (congrArg Finset.card eqset).trans (Fin.card_Ioi _)
+  · exact (key 0 (Iio v) fun x => by
+      simp only [mem_Iio, Fin.lt_def]; unfold tag; split_ifs <;> simp_all).trans (Fin.card_Iio _)
+  · exact (key 1 {v} fun x => by
+      simp only [mem_singleton, ← Fin.val_inj]; unfold tag; split_ifs <;> simp_all <;> omega).trans
+      (card_singleton _)
+  · exact (key 2 (Ioi v) fun x => by
+      simp only [mem_Ioi, Fin.lt_def]; unfold tag; split_ifs <;> simp_all <;> omega).trans
+      (Fin.card_Ioi _)
 
 private abbrev Paint (n : ℕ) (v : Fin (n+1)) (c : Fin 7 → Tag) :=
   (i : Fin 7) → {x : Fin (n+1) // tag v.val x.val = c i}

@@ -88,70 +88,26 @@ private lemma cnt_eq_sum_choose (m : ℕ) :
 
 private def Δ (g : ℕ → ℤ) (m : ℕ) : ℤ := g (m + 1) - g m
 
-private lemma delta_iter_add (d : ℕ) (f g : ℕ → ℤ) (m : ℕ) :
-    (Δ^[d]) (fun x => f x + g x) m = (Δ^[d]) f m + (Δ^[d]) g m := by
-  induction d generalizing f g m with
-  | zero => rfl
-  | succ d ih =>
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_succ_apply]
-    have hfun : Δ (fun x => f x + g x) = fun x => Δ f x + Δ g x := by
-      funext x; simp only [Δ]; ring
-    rw [hfun, ih]
-
-private lemma delta_iter_const_mul (d : ℕ) (c : ℤ) (f : ℕ → ℤ) (m : ℕ) :
-    (Δ^[d]) (fun x => c * f x) m = c * (Δ^[d]) f m := by
-  induction d generalizing f m with
-  | zero => rfl
-  | succ d ih =>
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
-    have hfun : Δ (fun x => c * f x) = fun x => c * Δ f x := by
-      funext x; simp only [Δ]; ring
-    rw [hfun, ih]
-
-private lemma delta_iter_zero (d : ℕ) (m : ℕ) :
-    (Δ^[d]) (fun _ => (0 : ℤ)) m = 0 := by
-  induction d generalizing m with
-  | zero => rfl
-  | succ d ih =>
-    rw [Function.iterate_succ_apply]
-    have hfun : Δ (fun _ => (0 : ℤ)) = fun _ => (0 : ℤ) := by funext x; simp [Δ]
-    rw [hfun, ih]
-
-private lemma delta_iter_sum {ι : Type*} (s : Finset ι) (d : ℕ) (f : ι → ℕ → ℤ) (m : ℕ) :
-    (Δ^[d]) (fun x => ∑ i ∈ s, f i x) m = ∑ i ∈ s, (Δ^[d]) (f i) m := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [delta_iter_zero]
-  | insert a s ha ih =>
-    have hfun : (fun x => ∑ i ∈ insert a s, f i x) = fun x => f a x + ∑ i ∈ s, f i x := by
-      funext x; exact Finset.sum_insert ha
-    rw [hfun, delta_iter_add, ih, Finset.sum_insert ha]
-
 private lemma delta_iter_choose_eq_zero (r d : ℕ) (hr : r < d) (m : ℕ) :
     (Δ^[d]) (fun x => (Nat.choose x r : ℤ)) m = 0 := by
-  induction d generalizing r m with
-  | zero => omega
-  | succ d ih =>
-    rw [Function.iterate_succ_apply]
-    cases r with
-    | zero =>
-      have hfun : Δ (fun x => (Nat.choose x 0 : ℤ)) = fun _ => (0 : ℤ) := by
-        funext x; simp [Δ]
-      rw [hfun, delta_iter_zero]
-    | succ r =>
-      have hfun : Δ (fun x => (Nat.choose x (r + 1) : ℤ)) = fun x => (Nat.choose x r : ℤ) := by
-        funext x; simp only [Δ, Nat.choose_succ_succ]; push_cast; ring
-      rw [hfun]
-      exact ih r (by omega) m
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hr
+  have h : (Δ^[r]) (fun x => (Nat.choose x r : ℤ)) = fun _ => 1 :=
+    (fwdDiff_iter_choose 0 r).trans (funext fun x => by simp)
+  rw [show r + k + 1 = k + 1 + r by omega, Function.iterate_add_apply, h, Function.iterate_succ_apply,
+    show Δ (fun _ => (1 : ℤ)) = fun _ => 0 from funext fun _ => sub_self _,
+    Function.iterate_fixed (show Δ (fun _ => (0 : ℤ)) = fun _ => 0 from funext fun _ => sub_self _)]
 
 private lemma delta_iter_cnt_eq_zero (m : ℕ) :
     (Δ^[9]) (fun x => (cnt x : ℤ)) m = 0 := by
-  have hfun : (fun x => (cnt x : ℤ)) = fun x => ∑ r ∈ Finset.range 9, (surjCnt r : ℤ) * (Nat.choose x r : ℤ) := by
-    funext x; rw [cnt_eq_sum_choose]; push_cast; rfl
-  rw [hfun, delta_iter_sum]
-  apply Finset.sum_eq_zero; intro r hr
-  rw [Finset.mem_range] at hr
-  rw [delta_iter_const_mul, delta_iter_choose_eq_zero r 9 (by omega) m, mul_zero]
+  have hfun : (fun x => (cnt x : ℤ)) =
+      ∑ r ∈ Finset.range 9, (surjCnt r : ℤ) • fun x => (Nat.choose x r : ℤ) := by
+    funext x
+    simp only [cnt_eq_sum_choose, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Nat.cast_sum, Nat.cast_mul]
+  change (fwdDiff 1)^[9] _ m = 0
+  rw [hfun, fwdDiff_iter_finsetSum, Finset.sum_apply]
+  refine Finset.sum_eq_zero fun r hr => ?_
+  rw [fwdDiff_iter_const_smul, Pi.smul_apply]
+  exact smul_eq_zero_of_right _ (delta_iter_choose_eq_zero r 9 (Finset.mem_range.1 hr) m)
 
 private lemma delta_expand (g : ℕ → ℤ) (m : ℕ) :
     (Δ^[9]) g m = g (m + 9) - 9 * g (m + 8) + 36 * g (m + 7) - 84 * g (m + 6) + 126 * g (m + 5) - 126 * g (m + 4) + 84 * g (m + 3) - 36 * g (m + 2) + 9 * g (m + 1) - g m := by
