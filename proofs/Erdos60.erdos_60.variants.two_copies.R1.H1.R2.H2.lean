@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos60_erdos_60_variants_two_copies_R1_H1_R2
+open Function
 
 -- Step Erdos60.erdos_60.variants.two_copies.R1.H1.R2.H2: hypothesis H2 of reduction Erdos60.erdos_60.variants.two_copies.R1.H1.R2
--- Credit: @MatEE404
 -- H2 := in a four-cycle-free graph, |D(v)| + 1 + sum over neighbours w of v of (deg w - 1) = n.
 -- Proof: a vertex x other than v has at most one common neighbour with v (two would give a
 -- four-cycle x w v w'). So the sets N(w) minus v, for w adjacent to v, are pairwise disjoint,
@@ -39,39 +39,39 @@ theorem OMA.solution : OMA.R_Erdos60_erdos_60_variants_two_copies_R1_H1_R2.H2 :=
     exact ⟨⟨⟨f, fun {j k} hjk => hhom j k hjk⟩, hinj⟩⟩
   intro D
   set E : Finset (Fin n) :=
-    Finset.univ.filter fun x : Fin n => x ≠ v ∧ ∃ y, F.Adj x y ∧ F.Adj y v with hE
+    univ.filter fun x : Fin n => x ≠ v ∧ ∃ y, F.Adj x y ∧ F.Adj y v with hE
   have hDE : D.card + E.card = n - 1 := by
     have hdisj : Disjoint D E := by
       rw [Finset.disjoint_left]
       intro x hxD hxE
-      simp only [D, E, Finset.mem_filter, Finset.mem_univ, true_and] at hxD hxE
+      simp only [D, E, mem_filter, mem_univ, true_and] at hxD hxE
       exact hxD.2 hxE.2
-    have hunion : D ∪ E = Finset.univ.erase v := by
+    have hunion : D ∪ E = univ.erase v := by
       ext x
-      simp only [D, E, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
-        Finset.mem_erase, and_true]
+      simp only [D, E, mem_union, mem_filter, mem_univ, true_and,
+        mem_erase, and_true]
       tauto
-    rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_erase_of_mem (Finset.mem_univ _),
-      Finset.card_univ, Fintype.card_fin]
+    rw [← card_union_of_disjoint hdisj, hunion, card_erase_of_mem (mem_univ _),
+      card_univ, Fintype.card_fin]
   have hEsum : E.card = ∑ w ∈ F.neighborFinset v, (F.degree w - 1) := by
     have hbu : E = (F.neighborFinset v).biUnion fun w => (F.neighborFinset w).erase v := by
       ext x
-      simp only [E, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
-        mem_neighborFinset, Finset.mem_erase]
+      simp only [E, mem_filter, mem_univ, true_and, mem_biUnion,
+        mem_neighborFinset, mem_erase]
       constructor
       · rintro ⟨hxv, y, hxy, hyv⟩
         exact ⟨y, hyv.symm, hxv, hxy.symm⟩
       · rintro ⟨y, hvy, hxv, hyx⟩
         exact ⟨hxv, y, hyx.symm, hvy.symm⟩
-    rw [hbu, Finset.card_biUnion]
-    · refine Finset.sum_congr rfl fun w hw => ?_
+    rw [hbu, card_biUnion]
+    · refine sum_congr rfl fun w hw => ?_
       rw [mem_neighborFinset] at hw
-      rw [Finset.card_erase_of_mem ((mem_neighborFinset _ _ _).2 hw.symm), card_neighborFinset_eq_degree]
+      rw [card_erase_of_mem ((mem_neighborFinset _ _ _).2 hw.symm), card_neighborFinset_eq_degree]
     · intro w hw w' hw' hne
-      rw [Function.onFun, Finset.disjoint_left]
+      rw [onFun, Finset.disjoint_left]
       intro x hx hx'
-      rw [Finset.mem_erase, mem_neighborFinset] at hx hx'
-      rw [Finset.mem_coe, mem_neighborFinset] at hw hw'
+      rw [mem_erase, mem_neighborFinset] at hx hx'
+      rw [mem_coe, mem_neighborFinset] at hw hw'
       exact hne (huniq x w w' hx.1 hx.2.symm hw.symm hx'.2.symm hw'.symm)
   have hn : 1 ≤ n := by
     have := v.isLt

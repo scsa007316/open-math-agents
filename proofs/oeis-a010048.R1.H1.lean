@@ -1,25 +1,24 @@
 import OMAReductions.R_oeis_a010048_R1
 
 -- Step oeis-a010048.R1.H1: hypothesis H1 of reduction oeis-a010048.R1
--- Credit: @LK46DPA
 -- H1 := ∀ n : ℕ, Odd n → 1 < n → ¬ Irreducible (fibPoly n)
 
 open Finset Polynomial OMA.S_oeis_a010048
 
-private def ff (n : ℕ) : ℕ := ∏ i ∈ Finset.range n, Nat.fib (i + 1)
+private def ff (n : ℕ) : ℕ := ∏ i ∈ range n, Nat.fib (i + 1)
 
 private lemma ff_pos (n : ℕ) : 0 < ff n :=
-  Finset.prod_pos fun _ _ => Nat.fib_pos.mpr (by omega)
+  prod_pos fun _ _ => Nat.fib_pos.mpr (by omega)
 
 private lemma ff_split (n k : ℕ) (h : k ≤ n) :
-    ff n = ff (n - k) * ∏ i ∈ Finset.range k, Nat.fib (n - i) := by
+    ff n = ff (n - k) * ∏ i ∈ range k, Nat.fib (n - i) := by
   conv_lhs => rw [← Nat.sub_add_cancel h]
   unfold ff
-  rw [Finset.prod_range_add]
+  rw [prod_range_add]
   congr 1
-  rw [← Finset.prod_range_reflect (fun j => Nat.fib (n - j)) k]
-  refine Finset.prod_congr rfl fun i hi => ?_
-  have := Finset.mem_range.mp hi
+  rw [← prod_range_reflect (fun j => Nat.fib (n - j)) k]
+  refine prod_congr rfl fun i hi => ?_
+  have := mem_range.mp hi
   congr 1
   omega
 
@@ -43,16 +42,16 @@ private lemma fibPoly_eval_neg_one (n : ℕ) (hn : Odd n) :
   unfold fibPoly
   simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X]
   set f : ℕ → ℚ := fun k => (fibonomial n k : ℚ) * (-1 : ℚ) ^ k
-  have h1 : ∑ k ∈ Finset.range (n + 1), f k =
-      ∑ k ∈ Finset.range (n + 1), f (n - k) := by
-    rw [← Finset.sum_range_reflect f (n + 1)]
-    refine Finset.sum_congr rfl fun k _ => ?_
+  have h1 : ∑ k ∈ range (n + 1), f k =
+      ∑ k ∈ range (n + 1), f (n - k) := by
+    rw [← sum_range_reflect f (n + 1)]
+    refine sum_congr rfl fun k _ => ?_
     rw [show n + 1 - 1 - k = n - k by omega]
-  have h2 : ∑ k ∈ Finset.range (n + 1), f (n - k) =
-      - ∑ k ∈ Finset.range (n + 1), f k := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  have h2 : ∑ k ∈ range (n + 1), f (n - k) =
+      - ∑ k ∈ range (n + 1), f k := by
+    rw [← sum_neg_distrib]
+    refine sum_congr rfl fun k hk => ?_
+    have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
     dsimp [f]
     rw [← fibonomial_symm n k hk']
     have hpow : (-1 : ℚ) ^ (n - k) = -((-1 : ℚ) ^ k) := by
@@ -72,12 +71,12 @@ private lemma fibPoly_coeff (n k : ℕ) :
   rw [finsetSum_coeff]
   simp only [coeff_C_mul_X_pow]
   split_ifs with h
-  · rw [Finset.sum_eq_single k]
+  · rw [sum_eq_single k]
     · simp
     · intro b _ hbk; rw [if_neg hbk.symm]
-    · intro hk; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le h)) hk
-  · refine Finset.sum_eq_zero fun b hb => ?_
-    have hb' := Finset.mem_range.mp hb
+    · intro hk; exact absurd (mem_range.mpr (Nat.lt_succ_of_le h)) hk
+  · refine sum_eq_zero fun b hb => ?_
+    have hb' := mem_range.mp hb
     split_ifs with hbk
     · omega
     · rfl

@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos626_erdos_626_variants_h_odd_conjecture_R2
 import Mathlib
+open Real
 
 namespace Erdos626OddR2H1
 
@@ -25,7 +26,7 @@ private theorem solve_H1 : OMA.R_Erdos626_erdos_626_variants_h_odd_conjecture_R2
   have hn2 : 2 ≤ n := (le_max_right _ _).trans hn
   obtain ⟨hlo, hhi⟩ := hN n hnN
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-  have hlogn_pos : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < n by omega))
+  have hlogn_pos : 0 < log (n : ℝ) := log_pos (by exact_mod_cast (show 1 < n by omega))
   have hh_pos_nat : 0 < Erdos626.h m n := by
     by_contra h0
     have heq : Erdos626.h m n = 0 := by omega
@@ -35,36 +36,36 @@ private theorem solve_H1 : OMA.R_Erdos626_erdos_626_variants_h_odd_conjecture_R2
   have hh_pos : (0 : ℝ) < (Erdos626.h m n : ℝ) := Nat.cast_pos.mpr hh_pos_nat
   have hm1_pos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
   have hkm1_pos : (0 : ℝ) < (k : ℝ) * ((m : ℝ) + 1) := mul_pos hk_real hm1_pos
-  have hloR : (n : ℝ) ^ (2 * k) ≤ (Erdos626.h m n : ℝ) ^ (k * (m + 1)) * (n : ℝ) ^ (m + 1) := by
-    exact_mod_cast hlo
-  have hhiR : (Erdos626.h m n : ℝ) ^ (k * (m + 1)) ≤ (n : ℝ) ^ (2 * k + (m + 1)) := by
-    exact_mod_cast hhi
-  have hlog_lo := Real.log_le_log (pow_pos hn_pos _) hloR
-  rw [Real.log_mul (pow_pos hh_pos _).ne' (pow_pos hn_pos _).ne',
-    Real.log_pow, Real.log_pow, Real.log_pow] at hlog_lo
-  have hlog_hi := Real.log_le_log (pow_pos hh_pos _) hhiR
-  rw [Real.log_pow, Real.log_pow] at hlog_hi
+  have hloR : (n : ℝ) ^ (2 * k) ≤ (Erdos626.h m n : ℝ) ^ (k * (m + 1)) * (n : ℝ) ^ (m + 1) :=
+    mod_cast hlo
+  have hhiR : (Erdos626.h m n : ℝ) ^ (k * (m + 1)) ≤ (n : ℝ) ^ (2 * k + (m + 1)) :=
+    mod_cast hhi
+  have hlog_lo := log_le_log (pow_pos hn_pos _) hloR
+  rw [log_mul (pow_pos hh_pos _).ne' (pow_pos hn_pos _).ne',
+    log_pow, log_pow, log_pow] at hlog_lo
+  have hlog_hi := log_le_log (pow_pos hh_pos _) hhiR
+  rw [log_pow, log_pow] at hlog_hi
   push_cast at hlog_lo hlog_hi
-  have hden_pos : 0 < (k : ℝ) * ((m : ℝ) + 1) * Real.log (n : ℝ) := mul_pos hkm1_pos hlogn_pos
-  have hlower : 2 / ((m : ℝ) + 1) - 1 / (k : ℝ) ≤ Real.log (Erdos626.h m n : ℝ) / Real.log (n : ℝ) := by
+  have hden_pos : 0 < (k : ℝ) * ((m : ℝ) + 1) * log (n : ℝ) := mul_pos hkm1_pos hlogn_pos
+  have hlower : 2 / ((m : ℝ) + 1) - 1 / (k : ℝ) ≤ log (Erdos626.h m n : ℝ) / log (n : ℝ) := by
     rw [le_div_iff₀ hlogn_pos]
-    have h1 : (2 / ((m : ℝ) + 1) - 1 / (k : ℝ)) * Real.log (n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) ≤
-        Real.log (Erdos626.h m n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) := by
-      have hid : (2 / ((m : ℝ) + 1) - 1 / (k : ℝ)) * Real.log (n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) =
-          2 * (k : ℝ) * Real.log (n : ℝ) - ((m : ℝ) + 1) * Real.log (n : ℝ) := by
+    have h1 : (2 / ((m : ℝ) + 1) - 1 / (k : ℝ)) * log (n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) ≤
+        log (Erdos626.h m n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) := by
+      have hid : (2 / ((m : ℝ) + 1) - 1 / (k : ℝ)) * log (n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) =
+          2 * (k : ℝ) * log (n : ℝ) - ((m : ℝ) + 1) * log (n : ℝ) := by
         field_simp [hm1_pos.ne', hk_real.ne']
       rw [hid]; linarith
     exact le_of_mul_le_mul_right h1 hkm1_pos
-  have hupper : Real.log (Erdos626.h m n : ℝ) / Real.log (n : ℝ) ≤ 2 / ((m : ℝ) + 1) + 1 / (k : ℝ) := by
+  have hupper : log (Erdos626.h m n : ℝ) / log (n : ℝ) ≤ 2 / ((m : ℝ) + 1) + 1 / (k : ℝ) := by
     rw [div_le_iff₀ hlogn_pos]
-    have h1 : Real.log (Erdos626.h m n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) ≤
-        (2 / ((m : ℝ) + 1) + 1 / (k : ℝ)) * Real.log (n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) := by
-      have hid : (2 / ((m : ℝ) + 1) + 1 / (k : ℝ)) * Real.log (n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) =
-          (2 * (k : ℝ) + ((m : ℝ) + 1)) * Real.log (n : ℝ) := by
+    have h1 : log (Erdos626.h m n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) ≤
+        (2 / ((m : ℝ) + 1) + 1 / (k : ℝ)) * log (n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) := by
+      have hid : (2 / ((m : ℝ) + 1) + 1 / (k : ℝ)) * log (n : ℝ) * ((k : ℝ) * ((m : ℝ) + 1)) =
+          (2 * (k : ℝ) + ((m : ℝ) + 1)) * log (n : ℝ) := by
         field_simp [hm1_pos.ne', hk_real.ne']
       rw [hid]; linarith
     exact le_of_mul_le_mul_right h1 hkm1_pos
-  rw [Real.dist_eq, abs_lt]
+  rw [dist_eq, abs_lt]
   constructor <;> linarith
 
 end Erdos626OddR2H1
