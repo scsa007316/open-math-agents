@@ -12,45 +12,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 private theorem prime_156901 : Nat.Prime 156901 := by norm_num
 
 set_option maxHeartbeats 1500000 in
-private theorem prime_46146251 : Nat.Prime 46146251 := by
-  refine lucas_primality 46146251 (6 : ZMod 46146251) ?_ (fun r hr hd => ?_)
-  · rw [show 46146251 - 1 = 46146250 by norm_num]
-    reduce_mod_char
-  · have e : 46146251 - 1 = [2^1, 5^4, 19^1, 29^1, 67^1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hrx⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (46146251 - 1) / 2 = 23073125 by norm_num]
-      have hpow : (6 : ZMod 46146251) ^ 23073125 = (46146250 : ZMod 46146251) := by reduce_mod_char
-      rw [hpow]
-      decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (46146251 - 1) / 5 = 9229250 by norm_num]
-      have hpow : (6 : ZMod 46146251) ^ 9229250 = (35257773 : ZMod 46146251) := by reduce_mod_char
-      rw [hpow]
-      decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (46146251 - 1) / 19 = 2428750 by norm_num]
-      have hpow : (6 : ZMod 46146251) ^ 2428750 = (8443714 : ZMod 46146251) := by reduce_mod_char
-      rw [hpow]
-      decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (46146251 - 1) / 29 = 1591250 by norm_num]
-      have hpow : (6 : ZMod 46146251) ^ 1591250 = (9858143 : ZMod 46146251) := by reduce_mod_char
-      rw [hpow]
-      decide
-    · have eq := (Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)
-      subst r
-      rw [show (46146251 - 1) / 67 = 688750 by norm_num]
-      have hpow : (6 : ZMod 46146251) ^ 688750 = (21239450 : ZMod 46146251) := by reduce_mod_char
-      rw [hpow]
-      decide
+private theorem prime_46146251 : Nat.Prime 46146251 := by norm_num
 
 set_option maxHeartbeats 1500000 in
 private theorem prime_316955440822738177 : Nat.Prime 316955440822738177 := by

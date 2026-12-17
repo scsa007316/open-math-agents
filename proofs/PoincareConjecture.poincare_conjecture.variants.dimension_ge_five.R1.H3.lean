@@ -9,7 +9,6 @@ stereographic projection contracts the loop in the punctured sphere.
 -/
 
 -- Credit: adapted from the merged proof proofs/PoincareConjecture.poincare_conjecture.variants.
--- dimension_two.R1.H3.lean by @dk8827 (PR #1958), generalized from Fin 3 to Fin (m + 3).
 
 open Metric Filter Set Polynomial
 open scoped unitInterval BigOperators
@@ -104,53 +103,36 @@ private theorem omits_point {m : ℕ} (g : C(I, E m)) (hn : ∀ t, g t ≠ 0)
 
 private theorem homotopic_omitting {m : ℕ} {x : S m} (p : Path x x) :
     ∃ q : Path x x, p.Homotopic q ∧ ∃ y : S m, ∀ t : I, q t ≠ y := by
-  let f : C(I, E m) := ⟨fun t => (p t : E m), continuous_subtype_val.comp p.continuous⟩
-  have hnear : ∀ᶠ n in atTop, dist (bernsteinApproximation n f) f < 1 :=
-    (Metric.tendsto_nhds.1 (bernsteinApproximation_uniform f)) 1 zero_lt_one
-  obtain ⟨m', hm⟩ := eventually_atTop.1 hnear
+  let f : C(I, E m) := ⟨_, p.continuous.subtype_val⟩
+  obtain ⟨m', hm⟩ := eventually_atTop.1 ((Metric.tendsto_nhds.1 (bernsteinApproximation_uniform f)) 1 zero_lt_one)
   let n := m' + 1
   let g := bernsteinApproximation n f
   have hclose (t : I) : dist (g t) (f t) < 1 :=
-    (ContinuousMap.dist_apply_le_dist t).trans_lt (hm n (Nat.le_succ m'))
-  have g_zero : g 0 = (x : E m) := by simp [g, f, p.source]
-  have g_one : g 1 = (x : E m) := by
-    rw [show g 1 = f 1 from bernsteinApproximation.apply_one (by simp [n]) f]
-    exact congrArg Subtype.val p.target
+    (ContinuousMap.dist_apply_le_dist t).trans_lt (hm n m'.le_succ)
+  have g_zero : g 0 = x := by simp [g, f, p.source]
+  have g_one : g 1 = x :=
+    (bernsteinApproximation.apply_one (by simp [n]) f).trans (congrArg Subtype.val p.target)
   let B (u : I × I) : E m := f u.2 + (u.1 : ℝ) • (g u.2 - f u.2)
-  have B_cont : Continuous B := by unfold B; fun_prop
-  have B_ne (u : I × I) : B u ≠ 0 := by
-    intro h
-    have hneg : (u.1 : ℝ) • (g u.2 - f u.2) = -(f u.2) :=
-      eq_neg_of_add_eq_zero_right h
+  have B_ne (u : I × I) : B u ≠ 0 := fun h => by
     have hnorm : ‖(u.1 : ℝ) • (g u.2 - f u.2)‖ = 1 := by
-      rw [hneg, norm_neg]
-      exact norm_eq_of_mem_sphere (p u.2)
+      rw [eq_neg_of_add_eq_zero_right h, norm_neg]; exact norm_eq_of_mem_sphere (p u.2)
     rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg u.1.2.1, ← dist_eq_norm] at hnorm
     nlinarith [u.1.2.2, dist_nonneg (x := g u.2) (y := f u.2), hclose u.2]
   have g_ne (t : I) : g t ≠ 0 := by
     simpa [B] using B_ne (1, t)
-  have g_radial_cont : Continuous (fun t => radial (g t)) :=
-    radial_continuous.comp_continuous g.continuous (fun t => by simpa using g_ne t)
   let q : Path x x :=
     { toFun := fun t => ⟨radial (g t), radial_mem _ (g_ne t)⟩
-      continuous_toFun := g_radial_cont.subtype_mk _
+      continuous_toFun := (radial_continuous.comp_continuous g.continuous fun t => by simpa using g_ne t).subtype_mk _
       source' := Subtype.ext (by simpa [g_zero] using radial_fixed x)
       target' := Subtype.ext (by simpa [g_one] using radial_fixed x) }
-  have B_radial_cont : Continuous (fun u => radial (B u)) :=
-    radial_continuous.comp_continuous B_cont (fun u => by simpa using B_ne u)
   refine ⟨q, ⟨{
     toFun := fun u => ⟨radial (B u), radial_mem _ (B_ne u)⟩
-    continuous_toFun := B_radial_cont.subtype_mk _
+    continuous_toFun := (radial_continuous.comp_continuous (by unfold B; fun_prop) fun u => by simpa using B_ne u).subtype_mk _
     map_zero_left := fun t => Subtype.ext (by simpa [B, f] using radial_fixed (p t))
     map_one_left := fun t => Subtype.ext (by simp [B, q])
-    prop' := ?_ }⟩, ?_⟩
-  · intro t u hu
-    have h := (show u = 0 ∨ u = 1 by simpa using hu)
-    rcases h with rfl | rfl
-    · apply Subtype.ext
-      simp [B, f, g_zero, p.source, radial_fixed x]
-    · apply Subtype.ext
-      simp [B, f, g_one, p.target, radial_fixed x]
+    prop' := fun t u hu => ?_ }⟩, ?_⟩
+  · rcases (show u = 0 ∨ u = 1 by simpa using hu) with rfl | rfl <;> apply Subtype.ext <;>
+      simp [B, f, g_zero, g_one, p.source, p.target, radial_fixed x]
   · obtain ⟨P, hP⟩ := bernstein_coord n f
     obtain ⟨y, hy⟩ := omits_point g g_ne P hP
     exact ⟨y, fun t he => hy t (congrArg Subtype.val he)⟩

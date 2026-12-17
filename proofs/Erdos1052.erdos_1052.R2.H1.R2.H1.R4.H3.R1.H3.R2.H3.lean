@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R4_H3_R1_H3_R2
 
 -- Step Erdos1052.erdos_1052.R2.H1.R2.H1.R4.H3.R1.H3.R2.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R2.H1.R2.H1.R4.H3.R1.H3.R2
--- Credit: @YevhenDiachenko0 (retargeted copy; the proof itself is the merged main proof cited below)
 -- H3 has the same text as hypothesis H3 of reduction Erdos1052.erdos_1052.R2.H1.R2.H1.R4.H3.R1.H3.R1, proved on main.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos1052.erdos_1052.R2.H1.R2.H1.R4.H3.R1.H3.R1.H3.lean
 
@@ -43,27 +42,20 @@ private lemma prime_dvd_prod_pow_iff {n : ℕ} (S : Finset ℕ) (hS : S ⊆ n.pr
 private lemma unitary_prod_eq_two_mul {n : ℕ} (hup : Erdos1052.IsUnitaryPerfect n) :
     ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
   rcases hup with ⟨hsum, hpos⟩
-  have hn0 : n ≠ 0 := Nat.ne_of_gt hpos
+  have hn0 : n ≠ 0 := hpos.ne'
   let U : Finset ℕ := insert n (Erdos1052.properUnitaryDivisors n)
-  have hnotmem : n ∉ Erdos1052.properUnitaryDivisors n := by
-    simp [Erdos1052.properUnitaryDivisors]
   have hsumU : ∑ d ∈ U, d = 2 * n := by
-    rw [Finset.sum_insert hnotmem, hsum]
-    omega
-  have hmemU : ∀ d : ℕ, d ∈ U ↔ d ∣ n ∧ d.Coprime (n / d) := by
-    intro d
+    rw [Finset.sum_insert, hsum]
+    · omega
+    · simp [Erdos1052.properUnitaryDivisors]
+  have hmemU : ∀ d : ℕ, d ∈ U ↔ d ∣ n ∧ d.Coprime (n / d) := fun d => by
     simp only [U, Finset.mem_insert, Erdos1052.properUnitaryDivisors, Finset.mem_filter,
       Finset.mem_Ico]
-    constructor
-    · rintro (rfl | ⟨_, hd, hcop⟩)
-      · exact ⟨dvd_refl _, by rw [Nat.div_self hpos]; exact Nat.coprime_one_right _⟩
-      · exact ⟨hd, hcop⟩
-    · rintro ⟨hd, hcop⟩
-      have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hd hpos
-      have hdle : d ≤ n := Nat.le_of_dvd hpos hd
-      rcases lt_or_eq_of_le hdle with hlt | rfl
-      · exact Or.inr ⟨⟨hdpos, hlt⟩, hd, hcop⟩
-      · exact Or.inl rfl
+    refine ⟨?_, fun ⟨hd, hcop⟩ => (Nat.le_of_dvd hpos hd).lt_or_eq.symm.imp id
+      fun hlt => ⟨⟨Nat.pos_of_dvd_of_pos hd hpos, hlt⟩, hd, hcop⟩⟩
+    rintro (rfl | ⟨_, h⟩)
+    · simp [Nat.div_self hpos]
+    · exact h
   rw [← hsumU, Finset.prod_one_add]
   refine Finset.sum_nbij (fun S => ∏ p ∈ S, p ^ n.factorization p) ?_ ?_ ?_ (fun _ _ => rfl)
   · intro S hS
@@ -75,57 +67,32 @@ private lemma unitary_prod_eq_two_mul {n : ℕ} (hup : Erdos1052.IsUnitaryPerfec
       dsimp only [d, e]
       rw [mul_comm, Finset.prod_sdiff hS]
       exact prod_primeFactors_pow_factorization hn0
-    have hdpos : 0 < d := by
-      rcases Nat.eq_zero_or_pos d with hd0 | hdp
-      · rw [hd0, zero_mul] at hmul; exact absurd hmul.symm hn0
-      · exact hdp
-    have hdvd : d ∣ n := ⟨e, hmul.symm⟩
-    have hdiv : n / d = e := by
-      rw [← hmul, Nat.mul_div_cancel_left e hdpos]
-    refine ⟨hdvd, ?_⟩
-    rw [hdiv]
-    refine Nat.Coprime.prod_left fun p hp => Nat.Coprime.prod_right fun q hq => ?_
-    have hpp : p.Prime := Nat.prime_of_mem_primeFactors (hS hp)
-    have hqp : q.Prime := Nat.prime_of_mem_primeFactors (Finset.mem_sdiff.mp hq).1
-    have hne : p ≠ q := by
-      intro hEq
-      subst hEq
-      exact (Finset.mem_sdiff.mp hq).2 hp
-    exact ((Nat.coprime_primes hpp hqp).mpr hne).pow _ _
+    have hdpos : 0 < d := Nat.pos_of_ne_zero fun h => hn0 (by rw [← hmul, h, zero_mul])
+    refine ⟨⟨e, hmul.symm⟩, ?_⟩
+    rw [show n / d = e by rw [← hmul, Nat.mul_div_cancel_left e hdpos]]
+    exact Nat.Coprime.prod_left fun p hp => Nat.Coprime.prod_right fun q hq => ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors (hS hp))
+      (Nat.prime_of_mem_primeFactors (Finset.mem_sdiff.mp hq).1)).mpr
+      (by rintro rfl; exact (Finset.mem_sdiff.mp hq).2 hp)).pow _ _
   · intro S₁ hS₁ S₂ hS₂ heq
     rw [Finset.mem_coe, Finset.mem_powerset] at hS₁ hS₂
     dsimp only at heq
     ext p
     by_cases hp : p.Prime
     · rw [← prime_dvd_prod_pow_iff S₁ hS₁ hp, heq, prime_dvd_prod_pow_iff S₂ hS₂ hp]
-    · constructor
-      · intro h; exact absurd (Nat.prime_of_mem_primeFactors (hS₁ h)) hp
-      · intro h; exact absurd (Nat.prime_of_mem_primeFactors (hS₂ h)) hp
+    · exact iff_of_false (fun h => hp (Nat.prime_of_mem_primeFactors (hS₁ h)))
+        fun h => hp (Nat.prime_of_mem_primeFactors (hS₂ h))
   · intro d hd
-    rw [Finset.mem_coe, hmemU] at hd
-    rcases hd with ⟨hdvd, hcop⟩
-    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdvd hpos
-    have hd0 : d ≠ 0 := Nat.ne_of_gt hdpos
-    have hnd0 : n / d ≠ 0 := by
-      intro h0
-      have := Nat.mul_div_cancel' hdvd
-      rw [h0, mul_zero] at this
-      exact hn0 this.symm
-    refine ⟨d.primeFactors, ?_, ?_⟩
-    · rw [Finset.mem_coe, Finset.mem_powerset]
-      exact Nat.primeFactors_mono hdvd hn0
-    · have hfac : ∀ p ∈ d.primeFactors, n.factorization p = d.factorization p := by
-        intro p hp
-        have hpd : p ∣ d := Nat.dvd_of_mem_primeFactors hp
-        have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-        have hnotdvd : ¬ p ∣ n / d := fun h =>
-          hpp.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpd h)
-        have hmul : d * (n / d) = n := Nat.mul_div_cancel' hdvd
-        rw [← hmul, Nat.factorization_mul hd0 hnd0, Finsupp.add_apply,
-          Nat.factorization_eq_zero_of_not_dvd hnotdvd, add_zero]
-      dsimp only
-      rw [Finset.prod_congr rfl (fun p hp => by rw [hfac p hp])]
-      exact prod_primeFactors_pow_factorization hd0
+    obtain ⟨hdvd, hcop⟩ := (hmemU d).1 hd
+    have hd0 : d ≠ 0 := ne_zero_of_dvd_ne_zero hn0 hdvd
+    have hnd0 : n / d ≠ 0 := (Nat.div_pos (Nat.le_of_dvd hpos hdvd) (Nat.pos_of_ne_zero hd0)).ne'
+    refine ⟨d.primeFactors, Finset.mem_powerset.2 (Nat.primeFactors_mono hdvd hn0), ?_⟩
+    have hfac : ∀ p ∈ d.primeFactors, n.factorization p = d.factorization p := fun p hp => by
+      rw [← Nat.mul_div_cancel' hdvd, Nat.factorization_mul hd0 hnd0, Finsupp.add_apply,
+        Nat.factorization_eq_zero_of_not_dvd fun h => (Nat.prime_of_mem_primeFactors hp).not_dvd_one
+          (hcop.gcd_eq_one ▸ Nat.dvd_gcd (Nat.dvd_of_mem_primeFactors hp) h), add_zero]
+    dsimp only
+    rw [Finset.prod_congr rfl (fun p hp => by rw [hfac p hp])]
+    exact prod_primeFactors_pow_factorization hd0
 
 private lemma prod_pos_of_pos (S : Finset ℕ) (x : ℕ → ℕ) (hx : ∀ p ∈ S, 0 < x p) :
     (0 : ℚ) < ∏ p ∈ S, (1 + (x p : ℚ)⁻¹) := by

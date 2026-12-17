@@ -1,5 +1,7 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_H2_R1
 import Mathlib
+open Function
+open PowerSeries
 
 /-! Read the prime-power coefficients off the local power series. -/
 
@@ -9,41 +11,41 @@ namespace OMA.SolH1
 
 lemma coeff_rec_two (a q : ℤ) (g : PowerSeries ℤ)
     (h : (1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C q * PowerSeries.X ^ 2) * g = 1) :
-    PowerSeries.coeff 0 g = 1 ∧ PowerSeries.coeff 1 g = a ∧
-    ∀ k : ℕ, PowerSeries.coeff (k + 2) g =
-      a * PowerSeries.coeff (k + 1) g - q * PowerSeries.coeff k g := by
+    coeff 0 g = 1 ∧ coeff 1 g = a ∧
+    ∀ k : ℕ, coeff (k + 2) g =
+      a * coeff (k + 1) g - q * coeff k g := by
   have e : (1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C q * PowerSeries.X ^ 2) * g =
       g - PowerSeries.C a * (PowerSeries.X * g) +
         PowerSeries.C q * (PowerSeries.X * (PowerSeries.X * g)) := by ring
   rw [e] at h
-  have h0 := congrArg (PowerSeries.coeff 0) h
-  have h1 := congrArg (PowerSeries.coeff 1) h
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
-    PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_one] at h0 h1
-  have hc0 : PowerSeries.coeff 0 g = 1 := by simpa using h0
+  have h0 := congrArg (coeff 0) h
+  have h1 := congrArg (coeff 1) h
+  simp only [map_add, map_sub, coeff_C_mul, coeff_succ_X_mul,
+    coeff_zero_X_mul, PowerSeries.coeff_one] at h0 h1
+  have hc0 : coeff 0 g = 1 := by simpa using h0
   refine ⟨hc0, ?_, fun k => ?_⟩
   · rw [hc0] at h1
     simp at h1
     linarith
-  · have h2 := congrArg (PowerSeries.coeff (k + 2)) h
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
+  · have h2 := congrArg (coeff (k + 2)) h
+    simp only [map_add, map_sub, coeff_C_mul, coeff_succ_X_mul,
       PowerSeries.coeff_one] at h2
     simp at h2
     linarith
 
 lemma coeff_rec_one (c : ℤ) (g : PowerSeries ℤ)
     (h : (1 - PowerSeries.C c * PowerSeries.X) * g = 1) :
-    PowerSeries.coeff 0 g = 1 ∧
-      ∀ k : ℕ, PowerSeries.coeff (k + 1) g = c * PowerSeries.coeff k g := by
+    coeff 0 g = 1 ∧
+      ∀ k : ℕ, coeff (k + 1) g = c * coeff k g := by
   have e : (1 - PowerSeries.C c * PowerSeries.X) * g =
       g - PowerSeries.C c * (PowerSeries.X * g) := by ring
   rw [e] at h
-  have h0 := congrArg (PowerSeries.coeff 0) h
-  simp only [map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X_mul,
+  have h0 := congrArg (coeff 0) h
+  simp only [map_sub, coeff_C_mul, coeff_zero_X_mul,
     PowerSeries.coeff_one] at h0
   refine ⟨by simpa using h0, fun k => ?_⟩
-  have h2 := congrArg (PowerSeries.coeff (k + 1)) h
-  simp only [map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
+  have h2 := congrArg (coeff (k + 1)) h
+  simp only [map_sub, coeff_C_mul, coeff_succ_X_mul,
     PowerSeries.coeff_one] at h2
   simp at h2
   linarith
@@ -58,43 +60,43 @@ lemma localPolynomial_coeff_zero' {R K : Type*} [CommRing R] [IsDomain R]
 lemma localPowerSeries_constantCoeff' {R K : Type*} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     (W : WeierstrassCurve K) :
-    PowerSeries.constantCoeff (W.localPowerSeries R) = 1 := by
+    constantCoeff (W.localPowerSeries R) = 1 := by
   unfold WeierstrassCurve.localPowerSeries
-  have h0 : PowerSeries.constantCoeff ((W.localPolynomial R : PowerSeries ℤ)) = 1 := by
+  have h0 : constantCoeff ((W.localPolynomial R : PowerSeries ℤ)) = 1 := by
     rw [Polynomial.constantCoeff_coe, localPolynomial_coeff_zero']
   have hmul : (W.localPolynomial R : PowerSeries ℤ) *
-      PowerSeries.invOfUnit (W.localPolynomial R : PowerSeries ℤ) 1 = 1 :=
-    PowerSeries.mul_invOfUnit (W.localPolynomial R : PowerSeries ℤ) 1 h0
-  have hc := congrArg PowerSeries.constantCoeff hmul
+      invOfUnit (W.localPolynomial R : PowerSeries ℤ) 1 = 1 :=
+    mul_invOfUnit (W.localPolynomial R : PowerSeries ℤ) 1 h0
+  have hc := congrArg constantCoeff hmul
   rw [map_mul, map_one, h0, one_mul] at hc
   exact hc
 
 lemma local_cases {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [Field K] [Algebra R K] [IsFractionRing R K] (W : WeierstrassCurve K) :
     ((W.minimal R).HasGoodReduction R ∧
-      PowerSeries.coeff 1 (W.localPowerSeries R) =
+      coeff 1 (W.localPowerSeries R) =
         (Nat.card (IsLocalRing.ResidueField R) : ℤ) + 1 -
           (Nat.card ((W.minimal R).reduction R).toAffine.Point : ℤ) ∧
-      ∀ k : ℕ, PowerSeries.coeff (k + 2) (W.localPowerSeries R) =
-        PowerSeries.coeff 1 (W.localPowerSeries R) *
-            PowerSeries.coeff (k + 1) (W.localPowerSeries R) -
+      ∀ k : ℕ, coeff (k + 2) (W.localPowerSeries R) =
+        coeff 1 (W.localPowerSeries R) *
+            coeff (k + 1) (W.localPowerSeries R) -
           (Nat.card (IsLocalRing.ResidueField R) : ℤ) *
-            PowerSeries.coeff k (W.localPowerSeries R)) ∨
-    ((∀ k : ℕ, PowerSeries.coeff (k + 1) (W.localPowerSeries R) =
-        PowerSeries.coeff 1 (W.localPowerSeries R) * PowerSeries.coeff k (W.localPowerSeries R)) ∧
-      |PowerSeries.coeff 1 (W.localPowerSeries R)| ≤ 1) := by
-  have h0 : PowerSeries.constantCoeff ((W.localPolynomial R : PowerSeries ℤ)) = 1 := by
+            coeff k (W.localPowerSeries R)) ∨
+    ((∀ k : ℕ, coeff (k + 1) (W.localPowerSeries R) =
+        coeff 1 (W.localPowerSeries R) * coeff k (W.localPowerSeries R)) ∧
+      |coeff 1 (W.localPowerSeries R)| ≤ 1) := by
+  have h0 : constantCoeff ((W.localPolynomial R : PowerSeries ℤ)) = 1 := by
     rw [Polynomial.constantCoeff_coe, localPolynomial_coeff_zero']
   have hmul : (W.localPolynomial R : PowerSeries ℤ) * W.localPowerSeries R = 1 :=
-    PowerSeries.mul_invOfUnit _ 1 h0
+    mul_invOfUnit _ 1 h0
   have bad : ∀ c : ℤ, |c| ≤ 1 →
       (1 - PowerSeries.C c * PowerSeries.X) * W.localPowerSeries R = 1 →
-      ((∀ k : ℕ, PowerSeries.coeff (k + 1) (W.localPowerSeries R) =
-        PowerSeries.coeff 1 (W.localPowerSeries R) * PowerSeries.coeff k (W.localPowerSeries R)) ∧
-      |PowerSeries.coeff 1 (W.localPowerSeries R)| ≤ 1) := by
+      ((∀ k : ℕ, coeff (k + 1) (W.localPowerSeries R) =
+        coeff 1 (W.localPowerSeries R) * coeff k (W.localPowerSeries R)) ∧
+      |coeff 1 (W.localPowerSeries R)| ≤ 1) := by
     intro c hc h
     obtain ⟨hc0, hrec⟩ := coeff_rec_one c _ h
-    have hc1 : PowerSeries.coeff 1 (W.localPowerSeries R) = c := by
+    have hc1 : coeff 1 (W.localPowerSeries R) = c := by
       have := hrec 0
       simpa [hc0] using this
     refine ⟨fun k => ?_, by rw [hc1]; exact hc⟩
@@ -143,12 +145,12 @@ lemma prod_apply_pow_eq_one {ι : Type*} (s : Finset ι) (F : ι → ArithmeticF
   rw [mul_apply_pow_congr hp hA hB j, one_mul]
 
 lemma eulerProduct_apply_pow {ι : Type*} (q : ι → ℕ) (hq : Northcott q)
-    (f : ι → PowerSeries ℤ) (hf : ∀ i, PowerSeries.constantCoeff (f i) = 1)
+    (f : ι → PowerSeries ℤ) (hf : ∀ i, constantCoeff (f i) = 1)
     {p : ℕ} (hp : p.Prime) (v : ι) (hqv : q v = p)
     (hother : ∀ i, i ≠ v → ∀ j, ArithmeticFunction.ofPowerSeries (q i) (f i) (p ^ j) =
       (1 : ArithmeticFunction ℤ) (p ^ j)) (k : ℕ) :
     ArithmeticFunction.eulerProduct (fun i => ArithmeticFunction.ofPowerSeries (q i) (f i))
-      (p ^ k) = PowerSeries.coeff k (f v) := by
+      (p ^ k) = coeff k (f v) := by
   classical
   have := hq
   obtain ⟨s, hs, hvs⟩ := ((ArithmeticFunction.tendsTo_eulerProduct_ofPowerSeries q f hf
@@ -161,7 +163,7 @@ lemma eulerProduct_apply_pow {ι : Type*} (q : ι → ℕ) (hq : Northcott q)
   have h1 : 1 < q v := by rw [hqv]; exact hp.one_lt
   rw [← hqv, ArithmeticFunction.ofPowerSeries_apply_pow h1]
 
-lemma other_factor (f : PowerSeries ℤ) (hf : PowerSeries.constantCoeff f = 1) {l p : ℕ}
+lemma other_factor (f : PowerSeries ℤ) (hf : constantCoeff f = 1) {l p : ℕ}
     (hl : l.Prime) (hp : p.Prime) (hne : l ≠ p) (j : ℕ) :
     ArithmeticFunction.ofPowerSeries l f (p ^ j) = (1 : ArithmeticFunction ℤ) (p ^ j) := by
   rcases j with _ | j
@@ -175,7 +177,7 @@ lemma other_factor (f : PowerSeries ℤ) (hf : PowerSeries.constantCoeff f = 1) 
         omega
       · have hd : l ∣ p ^ (j + 1) := hm' ▸ dvd_pow_self l (Nat.succ_ne_zero m)
         exact hne ((Nat.prime_dvd_prime_iff_eq hl hp).mp (hl.dvd_of_dvd_pow hd))
-    rw [ArithmeticFunction.ofPowerSeries_apply hl.one_lt, Function.extend_apply' _ _ _ hn,
+    rw [ArithmeticFunction.ofPowerSeries_apply hl.one_lt, extend_apply' _ _ _ hn,
       Pi.zero_apply, ArithmeticFunction.one_apply_ne hpj.ne']
 
 lemma card_residue (v : HeightOneSpectrum (𝓞 ℚ)) :
@@ -198,7 +200,7 @@ lemma northcott_card : Northcott (fun v : HeightOneSpectrum (𝓞 ℚ) =>
 
 lemma LFunction_apply_pow (E : WeierstrassCurve ℚ) (v : HeightOneSpectrum (𝓞 ℚ)) {p : ℕ}
     (hp : p.Prime) (hv : ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) = p) (k : ℕ) :
-    E.LFunction (p ^ k) = PowerSeries.coeff k
+    E.LFunction (p ^ k) = coeff k
       ((E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ)) := by
   have hother : ∀ w : HeightOneSpectrum (𝓞 ℚ), w ≠ v → ∀ j,
       ArithmeticFunction.ofPowerSeries
@@ -231,7 +233,7 @@ theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_
   have hcard : Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) = p := by
     rw [OMA.SolH1.card_residue, hv']
   have hL := OMA.SolH1.LFunction_apply_pow E v hp hv'
-  have hp1 : E.LFunction p = PowerSeries.coeff 1
+  have hp1 : E.LFunction p = coeff 1
       ((E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ)) := by
     rw [← hL 1, pow_one]
   rcases OMA.SolH1.local_cases (R := v.adicCompletionIntegers ℚ)

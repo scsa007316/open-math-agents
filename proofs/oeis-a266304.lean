@@ -37,8 +37,7 @@ lemma R (n : ℕ) (hn : 4 < n) :
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
   have := K (m + 5); have := K (m + 4); have := K (m + 3); have := K (m + 2); have := K (m + 1)
   have := K m
-  simp only [pow_add, show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-    show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega, show m + 5 - 5 = m by omega] at *
+  simp only [pow_add, Nat.reduceSubDiff, Nat.add_sub_cancel] at *
   push_cast at *
   linarith
 
@@ -53,6 +52,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266304.main := by
   ext n
   simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
   rcases Nat.lt_or_ge n 6 with h | h
-  · interval_cases n <;> simp [v.1, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2.1, v.2.2.2.2.2]
+  · interval_cases n <;> simp [v]
   · have := R n (by omega)
     split_ifs <;> first | omega | linarith

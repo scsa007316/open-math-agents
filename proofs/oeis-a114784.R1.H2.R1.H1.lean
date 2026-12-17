@@ -101,19 +101,9 @@ private theorem cert1 : Nat.Prime 83 := by
 private theorem cert2 : Nat.Prime 151 := by
   decide
 
-private theorem cert3 : Nat.Prime 1511 := by
-  apply primeFromLucas 1511 2 [(151, 1)] (by decide) (by decide)
-  intro x hx
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-  subst x
-  exact cert2
+private theorem cert3 : Nat.Prime 1511 := by norm_num
 
-private theorem cert4 : Nat.Prime 3023 := by
-  apply primeFromLucas 3023 2 [(1511, 1)] (by decide) (by decide)
-  intro x hx
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-  subst x
-  exact cert3
+private theorem cert4 : Nat.Prime 3023 := by norm_num
 
 private theorem cert5 : Nat.Prime 29 := by
   decide
@@ -121,13 +111,7 @@ private theorem cert5 : Nat.Prime 29 := by
 private theorem cert6 : Nat.Prime 73 := by
   decide
 
-private theorem cert7 : Nat.Prime 334487 := by
-  apply primeFromLucas 334487 2 [(29, 1), (73, 1)] (by decide) (by decide)
-  intro x hx
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl
-  · exact cert5
-  · exact cert6
+private theorem cert7 : Nat.Prime 334487 := by norm_num
 
 private theorem cert8 : Nat.Prime 10629592223430188772061 := by
   apply primeFromLucas 10629592223430188772061 2 [(11, 1), (83, 1), (3023, 1), (334487, 1)] (by decide) (by decide)
@@ -172,12 +156,7 @@ private theorem cert14 : Nat.Prime 13 := by
 private theorem cert15 : Nat.Prime 59 := by
   decide
 
-private theorem cert16 : Nat.Prime 1601261 := by
-  apply primeFromLucas 1601261 2 [(59, 2)] (by decide) (by decide)
-  intro x hx
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-  subst x
-  exact cert15
+private theorem cert16 : Nat.Prime 1601261 := by norm_num
 
 private theorem cert17 : Nat.Prime 4124026842023969909081 := by
   apply primeFromLucas 4124026842023969909081 3 [(2, 3), (5, 1), (13, 1), (83, 1), (1601261, 1)] (by decide) (by decide)

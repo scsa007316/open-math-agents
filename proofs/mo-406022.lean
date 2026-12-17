@@ -10,8 +10,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_406022.main := by
   have hc (b c : A) : φ (star b * c) = (adjoint (p b)).comp (p c) := by
     rw [hm, hs, star_eq_adjoint, hp, hp, adjoint_comp]
     ext x
-    simp only [ContinuousLinearMap.mul_def, comp_apply, LinearIsometry.coe_toContinuousLinearMap, hv]
+    simp only [mul_def, comp_apply, LinearIsometry.coe_toContinuousLinearMap, hv]
   refine ⟨p, ?_, hc⟩
   intro a b c
-  rw [← hc, mul_assoc, hp, hp a, hm a (star b * c), ContinuousLinearMap.mul_def]
+  rw [← hc, mul_assoc, hp, hp a, hm a (star b * c), mul_def]
   rfl

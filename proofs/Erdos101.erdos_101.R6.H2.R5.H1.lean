@@ -19,48 +19,44 @@ private lemma balanced_peel {α ι : Type*} [DecidableEq α] (V : Finset α) (I 
     calc 2 ^ V.card * (3 * I.card) = ∑ _ ∈ I, 3 * 2 ^ V.card := by rw [sum_const, smul_eq_mul]; ring
       _ ≤ ∑ w ∈ I, 8 * ∑ A ∈ V.powerset, if (A ∩ C w).card = 2 then 1 else 0 := sum_le_sum fun w hw => by
           rw [← card_filter]
-          have hB := (hC w hw).1; have h4 := (hC w hw).2
+          obtain ⟨hB, h4⟩ := hC w hw
           have hcard : 6 * 2 ^ (V.card - 4) ≤ (V.powerset.filter fun A => (A ∩ C w).card = 2).card := by
             have hprod : ((C w).powersetCard 2 ×ˢ (V \ C w).powerset).card = 6 * 2 ^ (V.card - 4) := by
               rw [card_product, card_powersetCard, card_powerset, card_sdiff_of_subset hB, h4]; rfl
             rw [← hprod]
+            have key : ∀ U W : Finset α, U ⊆ C w → W ⊆ V \ C w → (U ∪ W) ∩ C w = U ∧ (U ∪ W) \ C w = W := fun U W hU hW =>
+              ⟨by ext x; simp only [mem_inter, mem_union]; exact ⟨fun ⟨hx, hxB⟩ => hx.resolve_right fun h => (mem_sdiff.1 (hW h)).2 hxB, fun h => ⟨Or.inl h, hU h⟩⟩,
+               by ext x; simp only [mem_sdiff, mem_union]; exact ⟨fun ⟨hx, hxB⟩ => hx.resolve_left fun h => hxB (hU h), fun h => ⟨Or.inr h, (mem_sdiff.1 (hW h)).2⟩⟩⟩
             refine card_le_card_of_injOn (fun p => p.1 ∪ p.2) (fun p hp => ?_) (fun p hp q hq he => ?_)
-            · obtain ⟨h1, h2⟩ := mem_product.mp (mem_coe.mp hp)
-              obtain ⟨h1s, h1c⟩ := mem_powersetCard.mp h1; have h2s := mem_powerset.mp h2
-              refine mem_coe.mpr (mem_filter.mpr ⟨mem_powerset.mpr (union_subset (h1s.trans hB) (h2s.trans sdiff_subset)), ?_⟩)
-              have : (p.1 ∪ p.2) ∩ C w = p.1 := by
-                ext x; simp only [mem_inter, mem_union]
-                exact ⟨fun ⟨hx, hxB⟩ => hx.resolve_right fun h => (mem_sdiff.mp (h2s h)).2 hxB, fun h => ⟨Or.inl h, h1s h⟩⟩
-              rw [this, h1c]
-            · obtain ⟨h1, h2⟩ := mem_product.mp (mem_coe.mp hp); obtain ⟨h1', h2'⟩ := mem_product.mp (mem_coe.mp hq)
-              have key : ∀ U W : Finset α, U ⊆ C w → W ⊆ V \ C w → (U ∪ W) ∩ C w = U ∧ (U ∪ W) \ C w = W := fun U W hU hW =>
-                ⟨by ext x; simp only [mem_inter, mem_union]; exact ⟨fun ⟨hx, hxB⟩ => hx.resolve_right fun h => (mem_sdiff.mp (hW h)).2 hxB, fun h => ⟨Or.inl h, hU h⟩⟩,
-                 by ext x; simp only [mem_sdiff, mem_union]; exact ⟨fun ⟨hx, hxB⟩ => hx.resolve_left fun h => hxB (hU h), fun h => ⟨Or.inr h, (mem_sdiff.mp (hW h)).2⟩⟩⟩
-              have k1 := key _ _ (mem_powersetCard.mp h1).1 (mem_powerset.mp h2)
-              have k2 := key _ _ (mem_powersetCard.mp h1').1 (mem_powerset.mp h2')
+            · obtain ⟨h1, h2⟩ := mem_product.1 (mem_coe.1 hp)
+              obtain ⟨h1s, h1c⟩ := mem_powersetCard.1 h1; have h2s := mem_powerset.1 h2
+              refine mem_coe.2 (mem_filter.2 ⟨mem_powerset.2 (union_subset (h1s.trans hB) (h2s.trans sdiff_subset)), ?_⟩)
+              rw [(key _ _ h1s h2s).1, h1c]
+            · obtain ⟨h1, h2⟩ := mem_product.1 (mem_coe.1 hp); obtain ⟨h1', h2'⟩ := mem_product.1 (mem_coe.1 hq)
+              have k1 := key _ _ (mem_powersetCard.1 h1).1 (mem_powerset.1 h2)
+              have k2 := key _ _ (mem_powersetCard.1 h1').1 (mem_powerset.1 h2')
               dsimp at he; exact Prod.ext (by rw [← k1.1, ← k2.1, he]) (by rw [← k1.2, ← k2.2, he])
           have h16 : 2 ^ V.card = 16 * 2 ^ (V.card - 4) := by
-            have := card_le_card hB; rw [h4] at this
-            rw [show (16 : ℕ) = 2 ^ 4 by norm_num, ← pow_add]; congr 1; omega
+            rw [show (16 : ℕ) = 2 ^ 4 by norm_num, ← pow_add, Nat.add_sub_cancel' (h4 ▸ card_le_card hB)]
           omega
   obtain ⟨A, hA, hbal⟩ := exists_le_of_sum_le ⟨∅, empty_mem_powerset V⟩ hsum
   set I1 := I.filter fun w => (A ∩ C w).card = 2 with hI1
   set Fam := V.powerset.filter fun X => (I1.card : ℝ) - ρ * V.card * (V.card - X.card) ≤ ((I1.filter fun w => C w ⊆ X).card : ℝ)
-  have hPF : V ∈ Fam := mem_filter.mpr ⟨mem_powerset_self V, by
-    rw [filter_true_of_mem fun w hw => (hC w (mem_filter.mp hw).1).1]; simp [I1]⟩
+  have hPF : V ∈ Fam := mem_filter.2 ⟨mem_powerset_self V, by
+    rw [filter_true_of_mem fun w hw => (hC w (mem_filter.1 hw).1).1]; simp [I1]⟩
   obtain ⟨X, hXF, hXmin⟩ := exists_min_image Fam card ⟨V, hPF⟩
-  obtain ⟨hXP, hXpot⟩ := mem_filter.mp hXF
-  refine ⟨A, mem_powerset.mp hA, X, mem_powerset.mp hXP, hbal, hXpot, fun z hz => ?_⟩
+  obtain ⟨hXP, hXpot⟩ := mem_filter.1 hXF
+  refine ⟨A, mem_powerset.1 hA, X, mem_powerset.1 hXP, hbal, hXpot, fun z hz => ?_⟩
   by_contra hlt
   have hW' : I1.filter (fun w => C w ⊆ X.erase z) = (I1.filter fun w => C w ⊆ X).filter fun w => z ∉ C w := by
     ext w; simp only [mem_filter]
     exact ⟨fun ⟨h1, h2⟩ => ⟨⟨h1, h2.trans (erase_subset _ _)⟩, fun hzC => notMem_erase z X (h2 hzC)⟩,
-      fun ⟨⟨h1, h2⟩, hzC⟩ => ⟨h1, fun x hx => mem_erase.mpr ⟨fun h => hzC (h ▸ hx), h2 hx⟩⟩⟩
-  have hsplitR : (((I1.filter fun w => C w ⊆ X).filter fun w => z ∈ C w).card : ℝ) +
-      (((I1.filter fun w => C w ⊆ X).filter fun w => z ∉ C w).card : ℝ) =
-      ((I1.filter fun w => C w ⊆ X).card : ℝ) := by exact_mod_cast card_filter_add_card_filter_not _
-  have hX1 : 1 ≤ X.card := card_pos.mpr ⟨z, hz⟩
-  have hmem : X.erase z ∈ Fam := mem_filter.mpr ⟨mem_powerset.mpr ((erase_subset _ _).trans (mem_powerset.mp hXP)), by
+      fun ⟨⟨h1, h2⟩, hzC⟩ => ⟨h1, fun x hx => mem_erase.2 ⟨fun h => hzC (h ▸ hx), h2 hx⟩⟩⟩
+  have hsplitR := congrArg (Nat.cast : ℕ → ℝ)
+    (card_filter_add_card_filter_not (s := I1.filter fun w => C w ⊆ X) fun w => z ∈ C w)
+  push_cast at hsplitR
+  have hX1 := card_pos.2 ⟨z, hz⟩
+  have hmem : X.erase z ∈ Fam := mem_filter.2 ⟨mem_powerset.2 ((erase_subset _ _).trans (mem_powerset.1 hXP)), by
     rw [hW', card_erase_of_mem hz, Nat.cast_sub hX1, Nat.cast_one]; nlinarith⟩
   have := hXmin _ hmem; rw [card_erase_of_mem hz] at this; omega
 
