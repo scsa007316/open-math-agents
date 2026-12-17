@@ -15,24 +15,12 @@ private lemma linesWithPointsFor_erase {U : Finset ℝ²} {p : ℝ²} {L : Affin
     (hL : L ∈ linesWithPointsFor 4 (U : Set ℝ²)) (hp : p ∉ L) :
     L ∈ linesWithPointsFor 4 ((U.erase p : Finset ℝ²) : Set ℝ²) := by
   rcases hL with ⟨⟨a, ha, b, hb, hab, rfl⟩, hcard⟩
-  have hap : a ≠ p := by
-    intro h; subst h; exact hp (left_mem_affineSpan_pair ℝ a b)
-  have hbp : b ≠ p := by
-    intro h; subst h; exact hp (right_mem_affineSpan_pair ℝ a b)
-  refine ⟨⟨a, ?_, b, ?_, hab, rfl⟩, ?_⟩
-  · exact Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hap, Finset.mem_coe.mp ha⟩)
-  · exact Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hbp, Finset.mem_coe.mp hb⟩)
-  · have heq : (↑line[ℝ, a, b] : Set ℝ²) ∩ ((U.erase p : Finset ℝ²) : Set ℝ²) =
-        (↑line[ℝ, a, b] : Set ℝ²) ∩ (U : Set ℝ²) := by
-      ext x
-      simp only [Set.mem_inter_iff, Finset.mem_coe, Finset.mem_erase]
-      constructor
-      · rintro ⟨hx1, _, hx2⟩; exact ⟨hx1, hx2⟩
-      · rintro ⟨hx1, hx2⟩
-        refine ⟨hx1, ?_, hx2⟩
-        intro hxp; subst hxp; exact hp hx1
-    rw [heq]
-    exact hcard
+  have hap : a ≠ p := by rintro rfl; exact hp (left_mem_affineSpan_pair ℝ _ b)
+  have hbp : b ≠ p := by rintro rfl; exact hp (right_mem_affineSpan_pair ℝ a _)
+  refine ⟨⟨a, Finset.mem_coe.2 (Finset.mem_erase.2 ⟨hap, ha⟩), b,
+    Finset.mem_coe.2 (Finset.mem_erase.2 ⟨hbp, hb⟩), hab, rfl⟩, ?_⟩
+  rwa [Finset.coe_erase, Set.inter_sdiff_left_comm,
+    Set.sdiff_singleton_eq_self (hp : p ∉ (line[ℝ, a, b] : Set ℝ²)), Set.inter_comm]
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R1_H2_R1_H3_R2_H2_R1.H3 := by
   intro c hc V G hG

@@ -67,27 +67,14 @@ theorem count_eq (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k →
   refine (Finset.sum_congr rfl (fun S _ => fiber_card hP S)).trans ?_
   rw [← Finset.powerset_univ, Finset.sum_powerset_apply_card (f := pc P)]
   simp only [Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-  have hz : ∀ j, k < j → pc P j = 0 := by
-    intro j hj
-    unfold pc
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    rintro g - ⟨hs, -⟩
-    have := Fintype.card_le_of_surjective g hs
-    simp only [Fintype.card_fin] at this
-    omega
-  have e1 : ∑ m ∈ Finset.range (n + 1 + 1), (n + 1).choose m * pc P m =
-      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
-    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
-    intro m _ hm
-    simp only [Finset.mem_range, not_lt] at hm
-    rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
-  have e2 : ∑ m ∈ Finset.range (k + 1), (n + 1).choose m * pc P m =
-      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
-    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
-    intro m _ hm
-    simp only [Finset.mem_range, not_lt] at hm
-    rw [hz m (by omega), mul_zero]
-  rw [e1, e2]
+  have hu : ∀ m ≥ min (n + 1 + 1) (k + 1), (n + 1).choose m * pc P m = 0 := fun m hm => by
+    rcases min_le_iff.mp hm with h | h
+    · rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
+    · rw [show pc P m = 0 from Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun g _ hg => by
+        have := Fintype.card_le_of_surjective g hg.1
+        simp only [Fintype.card_fin] at this
+        omega), mul_zero]
+  rw [Finset.eventually_constant_sum hu (min_le_left _ _), Finset.eventually_constant_sum hu (min_le_right _ _)]
 
 end Patterns
 
@@ -99,25 +86,8 @@ variable {k : ℕ} (P : (Fin (k + 1) → ℕ) → Prop) [DecidablePred P]
 theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [DecidablePred Q] :
     (Finset.univ.filter Q).card =
       ∑ v : Fin j, (Finset.univ.filter (fun h : Fin k → Fin j => Q (Fin.cons v h))).card := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g : Fin (k + 1) → Fin j => g 0) (t := Finset.univ)
-    (by intro x _; simp)]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  symm
-  apply Finset.card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
-  · intro h hh
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh ⊢
-    exact ⟨hh, by simp⟩
-  · intro h₁ _ h₂ _ e
-    simpa using congrArg Fin.tail e
-  · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    obtain ⟨hq, h0⟩ := hg
-    refine ⟨Fin.tail g, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [← h0, Fin.cons_self_tail]
-      exact hq
-    · show Fin.cons v (Fin.tail g) = g
-      rw [← h0, Fin.cons_self_tail]
+  simp only [Finset.card_filter]
+  exact ((Fin.consEquiv fun _ : Fin (k + 1) => Fin j).sum_comp _).symm.trans (Fintype.sum_prod_type _)
 
 /-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
 def pcs (j : ℕ) (v : Fin j) : ℕ :=
