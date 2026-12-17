@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H1_R2_H2_R2
 import Mathlib
+open Finset
 
 theorem cov3test (S U0 U1 U2 E : Finset ℕ) (f0 f1 f2 : ℕ → ℕ)
     (h : ∀ x ∈ S, (∃ j ∈ U0, f0 j = x) ∨ (∃ j ∈ U1, f1 j = x) ∨ (∃ j ∈ U2, f2 j = x) ∨ x ∈ E) :
@@ -13,37 +14,37 @@ theorem cov3test (S U0 U1 U2 E : Finset ℕ) (f0 f1 f2 : ℕ → ℕ)
   have hsub : S ⊆ F0.image f0 ∪ F1.image f1 ∪ F2.image f2 ∪ E := by
     intro x hx
     rcases h x hx with ⟨j, hj, e⟩ | ⟨j, hj, e⟩ | ⟨j, hj, e⟩ | hE
-    · refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
-        (Finset.mem_image.mpr ⟨j, ?_, e⟩)))
+    · refine mem_union_left _ (mem_union_left _ (mem_union_left _
+        (mem_image.mpr ⟨j, ?_, e⟩)))
       rw [hF0]
-      exact Finset.mem_filter.mpr ⟨hj, by rw [e]; exact hx⟩
-    · refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
-        (Finset.mem_image.mpr ⟨j, ?_, e⟩)))
+      exact mem_filter.mpr ⟨hj, by rw [e]; exact hx⟩
+    · refine mem_union_left _ (mem_union_left _ (mem_union_right _
+        (mem_image.mpr ⟨j, ?_, e⟩)))
       rw [hF1]
-      exact Finset.mem_filter.mpr ⟨hj, by rw [e]; exact hx⟩
-    · refine Finset.mem_union_left _ (Finset.mem_union_right _
-        (Finset.mem_image.mpr ⟨j, ?_, e⟩))
+      exact mem_filter.mpr ⟨hj, by rw [e]; exact hx⟩
+    · refine mem_union_left _ (mem_union_right _
+        (mem_image.mpr ⟨j, ?_, e⟩))
       rw [hF2]
-      exact Finset.mem_filter.mpr ⟨hj, by rw [e]; exact hx⟩
-    · exact Finset.mem_union_right _ hE
-  have a0 : (F0.image f0).card ≤ F0.card := Finset.card_image_le
-  have a1 : (F1.image f1).card ≤ F1.card := Finset.card_image_le
-  have a2 : (F2.image f2).card ≤ F2.card := Finset.card_image_le
-  have b1 := Finset.card_le_card hsub
-  have b2 := Finset.card_union_le (F0.image f0 ∪ F1.image f1 ∪ F2.image f2) E
-  have b3 := Finset.card_union_le (F0.image f0 ∪ F1.image f1) (F2.image f2)
-  have b4 := Finset.card_union_le (F0.image f0) (F1.image f1)
+      exact mem_filter.mpr ⟨hj, by rw [e]; exact hx⟩
+    · exact mem_union_right _ hE
+  have a0 : (F0.image f0).card ≤ F0.card := card_image_le
+  have a1 : (F1.image f1).card ≤ F1.card := card_image_le
+  have a2 : (F2.image f2).card ≤ F2.card := card_image_le
+  have b1 := card_le_card hsub
+  have b2 := card_union_le (F0.image f0 ∪ F1.image f1 ∪ F2.image f2) E
+  have b3 := card_union_le (F0.image f0 ∪ F1.image f1) (F2.image f2)
+  have b4 := card_union_le (F0.image f0) (F1.image f1)
   omega
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H1_R2_H2_R2.H3 := by
   intro N S hN hS
   constructor
   · intro r hr j hj
-    have hjI := Finset.mem_Icc.mp hj
+    have hjI := mem_Icc.mp hj
     have hrle : r ≤ 2 := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hr
+      simp only [mem_insert, mem_singleton] at hr
       omega
-    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    exact mem_Icc.mpr ⟨by omega, by omega⟩
   · have hcov := cov3test S (Finset.Icc 1 ((N - 0) / 3)) (Finset.Icc 1 ((N - 1) / 3))
       (Finset.Icc 1 ((N - 2) / 3)) {1, 2}
       (fun j => 0 + 3 * j) (fun j => 1 + 3 * j) (fun j => 2 + 3 * j) ?_
@@ -51,19 +52,19 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H1
       rw [hE] at hcov
       simpa using hcov
     · intro x hx
-      have hx' := Finset.mem_Icc.mp (hS hx)
+      have hx' := mem_Icc.mp (hS hx)
       by_cases hsmall : x ≤ 2
       · right; right; right
-        simp only [Finset.mem_insert, Finset.mem_singleton]
+        simp only [mem_insert, mem_singleton]
         omega
       have h3 : x % 3 = 0 ∨ x % 3 = 1 ∨ x % 3 = 2 := by omega
       rcases h3 with h3 | h3 | h3
       · left
-        refine ⟨x / 3, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
+        refine ⟨x / 3, mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
         omega
       · right; left
-        refine ⟨(x - 1) / 3, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
+        refine ⟨(x - 1) / 3, mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
         omega
       · right; right; left
-        refine ⟨(x - 2) / 3, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
+        refine ⟨(x - 2) / 3, mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
         omega

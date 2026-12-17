@@ -21,7 +21,7 @@ noncomputable def g (a : Fin 6 → ℝ) (B : Finset (Fin 6)) : ℝ := ∑ i, a i
 
 theorem g_eq (a : Fin 6 → ℝ) (B : Finset (Fin 6)) :
     g a B = ∑ i ∈ B, a i - ∑ i ∈ Bᶜ, a i := by
-  simp [g, sg, Finset.sum_ite, sub_eq_add_neg]
+  simp [g, sg, sum_ite, sub_eq_add_neg]
   congr 1
   ext i
   simp
@@ -29,12 +29,12 @@ theorem g_eq (a : Fin 6 → ℝ) (B : Finset (Fin 6)) :
 theorem g_sum (a : Fin 6 → ℝ) (A0 : Finset (Fin 6)) (hA0 : A0 ∈ powersetCard 3 univ) :
     ∑ B ∈ S2 A0, g a B = 3 * g a A0 := by
   simp only [g]
-  rw [Finset.sum_comm, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun i _ => ?_)
-  rw [← Finset.mul_sum]
+  rw [sum_comm, mul_sum]
+  refine sum_congr rfl (fun i _ => ?_)
+  rw [← mul_sum]
   have := key_int A0 hA0 i
-  have h' : (∑ B ∈ S2 A0, (sg B i : ℝ)) = 3 * (sg A0 i : ℝ) := by
-    exact_mod_cast this
+  have h' : (∑ B ∈ S2 A0, (sg B i : ℝ)) = 3 * (sg A0 i : ℝ) :=
+    mod_cast this
   rw [h']
   ring
 
@@ -43,42 +43,42 @@ theorem no19 (a : Fin 6 → ℝ) : w 6 3 a ≠ 19 := by
   set S := powersetCard 3 (univ : Finset (Fin 6)) with hS
   set P : Finset (Fin 6) → Prop := fun A => ∑ i ∈ Aᶜ, a i ≤ ∑ i ∈ A, a i with hP
   have hc : (S.filter P).card = 19 := by
-    simpa only [w, S, powersetCard_eq_filter, powerset_univ, Finset.filter_filter] using hw
+    simpa only [w, S, powersetCard_eq_filter, powerset_univ, filter_filter] using hw
   have hS20 : S.card = 20 := by
     rw [hS, card_powersetCard]
     rfl
   have hc1 : (S.filter (fun A => ¬ P A)).card = 1 := by
-    have := Finset.card_filter_add_card_filter_not (s := S) P
+    have := card_filter_add_card_filter_not (s := S) P
     omega
-  obtain ⟨A0, hA0⟩ := Finset.card_eq_one.1 hc1
+  obtain ⟨A0, hA0⟩ := card_eq_one.1 hc1
   have hmem : A0 ∈ S.filter (fun A => ¬ P A) := by
     rw [hA0]
-    exact Finset.mem_singleton_self A0
-  have hA0S : A0 ∈ S := (Finset.mem_filter.1 hmem).1
-  have hA0P : ¬ P A0 := (Finset.mem_filter.1 hmem).2
+    exact mem_singleton_self A0
+  have hA0S : A0 ∈ S := (mem_filter.1 hmem).1
+  have hA0P : ¬ P A0 := (mem_filter.1 hmem).2
   have hothers : ∀ B ∈ S, B ≠ A0 → P B := by
     intro B hB hne
     by_contra hPB
-    have : B ∈ S.filter (fun A => ¬ P A) := Finset.mem_filter.2 ⟨hB, hPB⟩
-    rw [hA0, Finset.mem_singleton] at this
+    have : B ∈ S.filter (fun A => ¬ P A) := mem_filter.2 ⟨hB, hPB⟩
+    rw [hA0, mem_singleton] at this
     exact hne this
   have hcard : ∀ B : Finset (Fin 6), B ∈ S ↔ B.card = 3 := by
     intro B
     simp [hS, mem_powersetCard]
   have hzero : ∀ B ∈ S2 A0, g a B = 0 := by
     intro B hB
-    simp only [S2, Finset.mem_filter] at hB
+    simp only [S2, mem_filter] at hB
     obtain ⟨hB1, hB2⟩ := hB
     have hBA : B ≠ A0 := by
       rintro rfl
-      rw [Finset.inter_self, (hcard B).1 hB1] at hB2
+      rw [inter_self, (hcard B).1 hB1] at hB2
       omega
     have hBc : Bᶜ ≠ A0 := by
       rintro rfl
-      rw [Finset.inter_compl] at hB2
+      rw [inter_compl] at hB2
       simp at hB2
     have hBcS : Bᶜ ∈ S := by
-      rw [hcard, Finset.card_compl, (hcard B).1 hB1]
+      rw [hcard, card_compl, (hcard B).1 hB1]
       rfl
     have p1 := hothers B hB1 hBA
     have p2 := hothers Bᶜ hBcS hBc
@@ -86,7 +86,7 @@ theorem no19 (a : Fin 6 → ℝ) : w 6 3 a ≠ 19 := by
     rw [g_eq]
     linarith
   have h3 := g_sum a A0 hA0S
-  rw [Finset.sum_eq_zero hzero, g_eq] at h3
+  rw [sum_eq_zero hzero, g_eq] at h3
   apply hA0P
   simp only [hP]
   linarith

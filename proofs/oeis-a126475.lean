@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a126475
 import Mathlib
+open List
+open Finset
 
 /-!
 Proof. The condition on consecutive entries says that `List.ofFn x` is a chain for `close` (`ai`).
@@ -13,11 +15,11 @@ recurrence together with a 0 = 1, a 1 = 7, a 2 = 37, a 3 = 203.
 open OMA.S_oeis_a126475 PowerSeries
 
 def cnt (n : ℕ) (v : Fin 7) : ℕ :=
-  (Finset.univ.filter fun g : Fin n → Fin 7 => (v :: List.ofFn g).IsChain close).card
+  (univ.filter fun g : Fin n → Fin 7 => (v :: ofFn g).IsChain close).card
 
 theorem ai {n : ℕ} (x : Fin n → Fin 7) :
-    (∀ i j : Fin n, (j : ℕ) = (i : ℕ) + 1 → close (x i) (x j)) ↔ (List.ofFn x).IsChain close := by
-  simp only [List.isChain_iff_getElem, List.length_ofFn, List.getElem_ofFn]
+    (∀ i j : Fin n, (j : ℕ) = (i : ℕ) + 1 → close (x i) (x j)) ↔ (ofFn x).IsChain close := by
+  simp only [isChain_iff_getElem, length_ofFn, List.getElem_ofFn]
   exact ⟨fun h i hi => h ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl, fun h i j e => by
     have := h i (e ▸ j.2)
     rwa [show (⟨i + 1, e ▸ j.2⟩ : Fin n) = j from Fin.ext e.symm] at this⟩
@@ -28,13 +30,13 @@ theorem sc (n : ℕ) (F : (Fin (n + 1) → Fin 7) → ℕ) :
   rfl
 
 theorem as (n : ℕ) : a (n + 1) = ∑ v, cnt n v := by
-  simp only [a, cnt, ai, Finset.card_filter, sc n, List.ofFn_cons]
+  simp only [a, cnt, ai, card_filter, sc n, ofFn_cons]
 
 theorem cs (n : ℕ) (v : Fin 7) :
-    cnt (n + 1) v = ∑ w ∈ Finset.univ.filter (close v), cnt n w := by
-  simp only [cnt, Finset.card_filter, sc n, Finset.sum_filter, List.ofFn_cons,
-    List.isChain_cons_cons]
-  exact Finset.sum_congr rfl fun w _ => by by_cases h : close v w <;> simp [h]
+    cnt (n + 1) v = ∑ w ∈ univ.filter (close v), cnt n w := by
+  simp only [cnt, card_filter, sc n, sum_filter, ofFn_cons,
+    isChain_cons_cons]
+  exact sum_congr rfl fun w _ => by by_cases h : close v w <;> simp [h]
 
 theorem c0 (v : Fin 7) : cnt 0 v = 1 := by simp [cnt]
 
@@ -44,8 +46,8 @@ theorem cr (n : ℕ) : ∀ v, (cnt (n + 4) v : ℤ) =
   | zero => simp only [cs, c0]; decide +kernel
   | succ n ih =>
     intro v
-    simp only [cs _ v, Nat.cast_sum, ih, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      ← Finset.mul_sum]
+    simp only [cs _ v, Nat.cast_sum, ih, sum_add_distrib, sum_sub_distrib,
+      ← mul_sum]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a126475.main := by
   have z : a 0 = 1 := by simp [a]
@@ -55,8 +57,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a126475.main := by
     cases n with
     | zero => simp [z, v]
     | succ n =>
-      simp only [as, Nat.cast_sum, cr n, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-        ← Finset.mul_sum]
+      simp only [as, Nat.cast_sum, cr n, sum_add_distrib, sum_sub_distrib,
+        ← mul_sum]
   have q (n : ℕ) : (a (n + 4) : ℚ) = 5 * a (n + 3) + 3 * a (n + 2) - 2 * a (n + 1) - a n := by
     exact_mod_cast r n
   refine ⟨?_, ?_⟩

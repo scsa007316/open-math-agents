@@ -10,7 +10,6 @@ Source: lemma A.af (progression-free sets have no explicit progression) is taken
 -/
 
 -- Step Erdos142.erdos_142.variants.lower.R22.H1.R2.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R22.H1.R2
--- Credit: @futurum-dev
 
 namespace A
 
@@ -28,43 +27,43 @@ lemma gavg (N : ℕ) (hN : 0 < N) (S W : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N)
       (2 * (N : ℝ)) * (∑ n ∈ W.filter (fun b => ∃ a ∈ S, b + N = a + t), w n) := by
   classical
   have hcount : ∀ n ∈ W,
-      ((Finset.range (2 * N)).filter (fun t => ∃ a ∈ S, n + N = a + t)).card = S.card := by
+      ((range (2 * N)).filter (fun t => ∃ a ∈ S, n + N = a + t)).card = S.card := by
     intro n hn
     have hn1 := hW n hn
-    have himg : (Finset.range (2 * N)).filter (fun t => ∃ a ∈ S, n + N = a + t)
+    have himg : (range (2 * N)).filter (fun t => ∃ a ∈ S, n + N = a + t)
         = S.image (fun a => n + N - a) := by
       ext t
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
+      simp only [mem_filter, mem_range, mem_image]
       constructor
       · rintro ⟨-, a, ha, e⟩
         exact ⟨a, ha, by omega⟩
       · rintro ⟨a, ha, rfl⟩
-        have ha1 := Finset.mem_Icc.1 (hS ha)
+        have ha1 := mem_Icc.1 (hS ha)
         exact ⟨by omega, a, ha, by omega⟩
     rw [himg]
-    apply Finset.card_image_of_injOn
+    apply card_image_of_injOn
     intro a1 h1 a2 h2 h
-    have ha1 := Finset.mem_Icc.1 (hS (Finset.mem_coe.1 h1))
-    have ha2 := Finset.mem_Icc.1 (hS (Finset.mem_coe.1 h2))
+    have ha1 := mem_Icc.1 (hS (mem_coe.1 h1))
+    have ha2 := mem_Icc.1 (hS (mem_coe.1 h2))
     simp only at h
     omega
-  have hsum : ∑ t ∈ Finset.range (2 * N), ∑ n ∈ W.filter (fun b => ∃ a ∈ S, b + N = a + t), w n
+  have hsum : ∑ t ∈ range (2 * N), ∑ n ∈ W.filter (fun b => ∃ a ∈ S, b + N = a + t), w n
       = (S.card : ℝ) * ∑ n ∈ W, w n := by
-    calc ∑ t ∈ Finset.range (2 * N), ∑ n ∈ W.filter (fun b => ∃ a ∈ S, b + N = a + t), w n
-        = ∑ t ∈ Finset.range (2 * N), ∑ n ∈ W, if (∃ a ∈ S, n + N = a + t) then w n else 0 :=
-          Finset.sum_congr rfl (fun t _ => Finset.sum_filter _ _)
-      _ = ∑ n ∈ W, ∑ t ∈ Finset.range (2 * N), if (∃ a ∈ S, n + N = a + t) then w n else 0 :=
-          Finset.sum_comm
+    calc ∑ t ∈ range (2 * N), ∑ n ∈ W.filter (fun b => ∃ a ∈ S, b + N = a + t), w n
+        = ∑ t ∈ range (2 * N), ∑ n ∈ W, if (∃ a ∈ S, n + N = a + t) then w n else 0 :=
+          sum_congr rfl (fun t _ => sum_filter _ _)
+      _ = ∑ n ∈ W, ∑ t ∈ range (2 * N), if (∃ a ∈ S, n + N = a + t) then w n else 0 :=
+          sum_comm
       _ = ∑ n ∈ W, (S.card : ℝ) * w n := by
-          refine Finset.sum_congr rfl (fun n hn => ?_)
-          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, hcount n hn]
-      _ = (S.card : ℝ) * ∑ n ∈ W, w n := by rw [Finset.mul_sum]
+          refine sum_congr rfl (fun n hn => ?_)
+          rw [← sum_filter, sum_const, nsmul_eq_mul, hcount n hn]
+      _ = (S.card : ℝ) * ∑ n ∈ W, w n := by rw [mul_sum]
   have hN' : (0 : ℝ) < 2 * (N : ℝ) := by positivity
-  obtain ⟨t, -, ht⟩ := Finset.exists_le_of_sum_le (s := Finset.range (2 * N))
+  obtain ⟨t, -, ht⟩ := exists_le_of_sum_le (s := range (2 * N))
     (f := fun _ => (S.card : ℝ) * (∑ n ∈ W, w n) / (2 * (N : ℝ)))
     (g := fun t => ∑ n ∈ W.filter (fun b => ∃ a ∈ S, b + N = a + t), w n)
-    ⟨0, Finset.mem_range.2 (by omega)⟩ (by
-      rw [hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    ⟨0, mem_range.2 (by omega)⟩ (by
+      rw [hsum, sum_const, card_range, nsmul_eq_mul]
       push_cast
       field_simp
       exact le_refl _)
