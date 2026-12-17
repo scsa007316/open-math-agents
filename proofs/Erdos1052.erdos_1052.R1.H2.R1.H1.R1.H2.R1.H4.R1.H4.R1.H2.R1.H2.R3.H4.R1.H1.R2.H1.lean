@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H2.R3.H4.R1.H1.R2.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H2.R3.H4.R1.H1.R2
--- Credit: @rudyschnare-tech
 --
 -- Here 53 is the only repeated odd prime and v_2(v_53(n)) = 12, so 53^4096 + 1 divides 1 + 53^e, a unitary
 -- factor of 2n. Its prime factor 6279254532097 (certified below) is then a simple prime of n, so its unitary
@@ -50,85 +49,36 @@ theorem chain_step {n z q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   exact h
 
 
-theorem pm_spec_gen (m : ℕ) (f : ℕ → ℕ → ℕ → ℕ)
-    (h0 : ∀ b e, f 0 b e = 1 % m)
-    (hs : ∀ k b e, f (k + 1) b e = if e = 0 then 1 % m else
-      if e % 2 = 1 then f k (b * b % m) (e / 2) * b % m else f k (b * b % m) (e / 2)) :
-    ∀ fuel b e, e < 2 ^ fuel → f fuel b e = b ^ e % m := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro b e h
-    have he : e = 0 := by simpa using h
-    subst he
-    rw [h0, pow_zero]
-  | succ k ih =>
-    intro b e h
-    have h2 : e / 2 < 2 ^ k := by
-      rw [pow_succ] at h
-      omega
-    rw [hs]
-    by_cases he : e = 0
-    · subst he
-      rw [if_pos rfl, pow_zero]
-    · rw [if_neg he, ih (b * b % m) (e / 2) h2, ← Nat.pow_mod, ← pow_two, ← pow_mul]
-      by_cases ho : e % 2 = 1
-      · rw [if_pos ho, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, ← pow_succ]
-        congr 2
-        omega
-      · rw [if_neg ho]
-        congr 2
-        omega
-
-theorem mem_of_dvd_prod {q : ℕ} (hq : q.Prime) (l : List ℕ) (hl : ∀ r ∈ l, r.Prime)
-    (h : q ∣ l.prod) : q ∈ l := by
-  obtain ⟨a, ha, hqa⟩ := (Prime.dvd_prod_iff hq.prime).mp h
-  have := (Nat.prime_dvd_prime_iff_eq hq (hl a ha)).mp hqa
-  exact this ▸ ha
-
--- Lucas primality test, with the modular powers evaluated by square-and-multiply.
-theorem prime_of_cert (p a : ℕ) (l : List ℕ) (hp : 2 ≤ p) (hfuel : p - 1 < 2 ^ 128)
-    (hl : ∀ r ∈ l, r.Prime) (hprod : l.prod = p - 1)
-    (hc : (Nat.rec (motive := fun _ => ℕ → ℕ → ℕ) (fun _ _ => 1 % p)
-        (fun _ ih b e => if e = 0 then 1 % p else
-          if e % 2 = 1 then ih (b * b % p) (e / 2) * b % p else ih (b * b % p) (e / 2))
-        128 a (p - 1) == 1 &&
-      l.all (fun q => Nat.rec (motive := fun _ => ℕ → ℕ → ℕ) (fun _ _ => 1 % p)
-        (fun _ ih b e => if e = 0 then 1 % p else
-          if e % 2 = 1 then ih (b * b % p) (e / 2) * b % p else ih (b * b % p) (e / 2))
-        128 a ((p - 1) / q) != 1)) = true) : p.Prime := by
-  have hspec := pm_spec_gen p (fun fuel => Nat.rec (motive := fun _ => ℕ → ℕ → ℕ) (fun _ _ => 1 % p)
-        (fun _ ih b e => if e = 0 then 1 % p else
-          if e % 2 = 1 then ih (b * b % p) (e / 2) * b % p else ih (b * b % p) (e / 2)) fuel)
-    (fun _ _ => rfl) (fun _ _ _ => rfl)
-  rw [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hc
-  obtain ⟨h1, h2⟩ := hc
-  rw [hspec 128 a (p - 1) hfuel] at h1
-  apply lucas_primality p (a : ZMod p)
-  · rw [← Nat.cast_pow, ← ZMod.natCast_mod, h1, Nat.cast_one]
-  · intro q hq hqd
-    have hmem : q ∈ l := mem_of_dvd_prod hq l hl (hprod ▸ hqd)
-    have hne := h2 q hmem
-    rw [bne_iff_ne] at hne
-    have hlt : (p - 1) / q < 2 ^ 128 := lt_of_le_of_lt (Nat.div_le_self _ _) hfuel
-    rw [hspec 128 a _ hlt] at hne
-    intro hcontra
-    apply hne
-    rw [← Nat.cast_pow] at hcontra
-    have hmod := (ZMod.natCast_eq_natCast_iff' (a ^ ((p - 1) / q)) 1 p).mp
-      (by rw [hcontra, Nat.cast_one])
-    rw [hmod]
-    exact Nat.mod_eq_of_lt (by omega)
-
--- end lucas
-
 set_option maxRecDepth 100000 in
-theorem prime_6279254532097 : Nat.Prime 6279254532097 := by
-  refine prime_of_cert 6279254532097 5 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 7, 13, 109, 25759]
-    (by norm_num) (by norm_num) ?_ (by norm_num) (by decide +kernel)
-  intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+-- shorter proof of `prime_6279254532097` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R2.H2.R2.H2.R1.H3.R1.H3.lean
+private theorem binPow_eq {M : Type*} [Monoid M] (n : ℕ) (a : M) :
+    npowBinRec n a = a ^ n := by
+  induction n with
+  | zero => simp [npowBinRec_zero]
+  | succ n ih => rw [npowBinRec_succ, ih, pow_succ]
+
+private theorem prime_of_certificate (p a : ℕ) (factors : List (ℕ × ℕ))
+    (hprod : p - 1 = (factors.map fun f => f.1 ^ f.2).prod)
+    (hprimes : ∀ f ∈ factors, f.1.Prime)
+    (hpow : npowBinRec (p - 1) (a : ZMod p) = 1)
+    (hproper : ∀ f ∈ factors, npowBinRec ((p - 1) / f.1) (a : ZMod p) ≠ 1) :
+    p.Prime := by
+  refine lucas_primality p (a : ZMod p) (by simpa only [binPow_eq] using hpow) ?_
+  intro q hq hd
+  rw [hprod] at hd
+  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
+  obtain ⟨⟨r, e⟩, hr, rfl⟩ := List.mem_map.mp hx
+  have hqr := (Nat.prime_dvd_prime_iff_eq hq (hprimes (r, e) hr)).mp
+    (hq.dvd_of_dvd_pow hqx)
+  subst q
+  simpa only [binPow_eq] using hproper (r, e) hr
+
+private theorem prime_6279254532097 : Nat.Prime 6279254532097 := by
+  refine prime_of_certificate 6279254532097 5
+    [(2, 13), (3, 1), (7, 1), (13, 1), (109, 1), (25759, 1)] (by decide) ?_ (by decide) (by decide)
+  rintro f hf
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hf
+  rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
 end OMA.P_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R3_H4_R1_H1_R2_H1
 

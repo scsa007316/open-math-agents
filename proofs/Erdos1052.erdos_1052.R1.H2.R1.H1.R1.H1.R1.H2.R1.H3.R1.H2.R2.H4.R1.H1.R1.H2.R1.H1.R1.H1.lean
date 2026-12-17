@@ -8,63 +8,22 @@ import Mathlib.Tactic.ReduceModChar
 
 namespace Source404
 
-private theorem prime_mem_of_dvd_prod (q : ℕ) (l : List ℕ)
-    (hq : q.Prime) (hl : ∀ p ∈ l, p.Prime) (hd : q ∣ l.prod) : q ∈ l := by
-  induction l with
-  | nil =>
-      exact False.elim (hq.not_dvd_one hd)
-  | cons p l ih =>
-      rcases hq.dvd_mul.mp hd with hp | ht
-      · have hqp : q = p := (Nat.prime_dvd_prime_iff_eq hq (hl p (by simp))).mp hp
-        simp [hqp]
-      · exact List.mem_cons_of_mem p (ih (fun r hr => hl r (List.mem_cons_of_mem p hr)) ht)
+-- shorter proof of `prime_4126631533969610752526181761` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H3.R1.H2.R2.H4.R1.H1.R1.H2.R1.H1.lean
+theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
+    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+  refine lucas_primality p a h1 fun q hq hd => ?_
+  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
+  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
+  exact h2 x hx
 
-private theorem lucas_list (n a : ℕ) (l : List ℕ)
-    (hl : ∀ q ∈ l, q.Prime) (he : l.prod = n - 1)
-    (ha : (a : ZMod n) ^ (n - 1) = 1)
-    (hd : ∀ q ∈ l, (a : ZMod n) ^ ((n - 1) / q) ≠ 1) : n.Prime := by
-  apply lucas_primality n (a : ZMod n) ha
-  intro q hq hqd
-  apply hd q
-  apply prime_mem_of_dvd_prod q l hq hl
-  rwa [he]
+private theorem prime_813402229 : Nat.Prime 813402229 :=
+  lcert 6 [2, 2, 3, 37, 1831987] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
 
-theorem prime_813402229 : Nat.Prime 813402229 := by
-  apply lucas_list 813402229 6 [2, 2, 3, 37, 1831987]
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
-  · norm_num
-  · reduce_mod_char
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl <;> (reduce_mod_char; decide)
+private theorem prime_2523228945996153559 : Nat.Prime 2523228945996153559 :=
+  lcert 3 [2, 3, 43, 383, 31393, 813402229] (by norm_num) (by reduce_mod_char) (by simp [prime_813402229] <;> norm_num) (by simp; reduce_mod_char; decide)
 
-theorem prime_2523228945996153559 : Nat.Prime 2523228945996153559 := by
-  apply lucas_list 2523228945996153559 3 [2, 3, 43, 383, 31393, 813402229]
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals first | exact prime_813402229 | norm_num
-  · norm_num
-  · reduce_mod_char
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> (reduce_mod_char; decide)
-
-theorem prime_4126631533969610752526181761 : Nat.Prime 4126631533969610752526181761 := by
-  apply lucas_list 4126631533969610752526181761 3
-    [2, 2, 2, 2, 2, 2, 2, 5, 101, 25301, 2523228945996153559]
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals first | exact prime_2523228945996153559 | norm_num
-  · norm_num
-  · reduce_mod_char
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      (reduce_mod_char; decide)
+private theorem prime_4126631533969610752526181761 : Nat.Prime 4126631533969610752526181761 :=
+  lcert 3 [2, 2, 2, 2, 2, 2, 2, 5, 101, 25301, 2523228945996153559] (by norm_num) (by reduce_mod_char) (by simp [prime_2523228945996153559] <;> norm_num) (by simp; reduce_mod_char; decide)
 
 end Source404
 

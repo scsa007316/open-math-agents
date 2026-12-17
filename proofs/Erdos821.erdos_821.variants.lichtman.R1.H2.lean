@@ -21,41 +21,21 @@ theorem tot_prod (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
   rw [mul_comm (∏ p ∈ s, p) (∏ p ∈ s, (p - 1))] at h
   exact Nat.eq_of_mul_eq_mul_right hpos h
 
-theorem fin_fiber (n : ℕ) (hn : 0 < n) : {m : ℕ | Nat.totient m = n}.Finite := by
-  apply (Set.finite_Iic (n * (n + 1) ^ (n + 2))).subset
+-- shorter proof of `fin_fiber` adapted from merged proofs/Erdos821.erdos_821.variants.erdos.lean
+lemma fin_fiber (n : ℕ) (hn : 0 < n) : {m : ℕ | Nat.totient m = n}.Finite := by
+  obtain ⟨q, hq, hp⟩ := Nat.exists_infinite_primes (n + 2)
+  have hpow : 1 < q ^ n := one_lt_pow₀ hp.one_lt hn.ne'
+  apply (Set.finite_Iic (q ^ n - 1)).subset
   intro m hm
-  have hm' : Nat.totient m = n := hm
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    rw [Nat.totient_zero] at hm'
+  change m.totient = n at hm
+  have hc : q.Coprime m := hp.coprime_iff_not_dvd.mpr fun h => by
+    have hd := Nat.totient_dvd_of_dvd h
+    rw [Nat.totient_prime hp, hm] at hd
+    have := Nat.le_of_dvd hn hd
     omega
-  have hsub : m.primeFactors ⊆ Finset.range (n + 2) := by
-    intro p hp
-    have hpp := Nat.prime_of_mem_primeFactors hp
-    have h1 : Nat.totient p ∣ Nat.totient m :=
-      Nat.totient_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hp)
-    rw [Nat.totient_prime hpp, hm'] at h1
-    have := Nat.le_of_dvd hn h1
-    rw [Finset.mem_range]
-    omega
-  have hprod : ∏ p ∈ m.primeFactors, p ≤ (n + 1) ^ (n + 2) := by
-    calc ∏ p ∈ m.primeFactors, p ≤ (n + 1) ^ m.primeFactors.card :=
-          Finset.prod_le_pow_card _ _ _ (fun p hp => by
-            have := hsub hp
-            rw [Finset.mem_range] at this
-            omega)
-      _ ≤ (n + 1) ^ (n + 2) := Nat.pow_le_pow_right (by omega)
-          (by simpa using Finset.card_le_card hsub)
-  have key := Nat.totient_mul_prod_primeFactors m
-  rw [hm'] at key
-  have h1 : 0 < ∏ p ∈ m.primeFactors, (p - 1) := Finset.prod_pos (fun p hp => by
-    have := (Nat.prime_of_mem_primeFactors hp).two_le
-    omega)
-  show m ≤ n * (n + 1) ^ (n + 2)
-  calc m = m * 1 := (mul_one m).symm
-    _ ≤ m * ∏ p ∈ m.primeFactors, (p - 1) := Nat.mul_le_mul_left _ h1
-    _ = n * ∏ p ∈ m.primeFactors, p := key.symm
-    _ ≤ n * (n + 1) ^ (n + 2) := Nat.mul_le_mul_left _ hprod
+  have he := Nat.ModEq.pow_totient hc
+  rw [hm] at he
+  exact Nat.le_of_dvd (Nat.sub_pos_of_lt hpow) ((Nat.modEq_iff_dvd' hpow.le).mp he.symm)
 
 end OMA.P1Erdos821H2
 

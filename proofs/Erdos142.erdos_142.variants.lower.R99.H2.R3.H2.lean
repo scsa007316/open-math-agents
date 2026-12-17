@@ -2,111 +2,56 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R99_H2_R3
 open Finset
 
 -- Step Erdos142.erdos_142.variants.lower.R99.H2.R3.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R99.H2.R3
--- Credit: @dogaozden
 
 namespace ODStep_Erdos142_erdos_142_variants_lower_R99_H2_R3_H2
 
 open EuclideanGeometry 
 open scoped BigOperators Classical
 
-/-! Opus-D (@dogaozden): basic facts about `Erdos142.r` (max AP-free subset of `[1, N]`). -/
-
-private lemma od_free_empty (k : ℕ) : ((∅ : Finset ℕ) : Set ℕ).IsAPOfLengthFree (k : ℕ∞) := by
-  intro t ht hap
-  have h0 : t = ∅ := Set.subset_empty_iff.mp (by simpa using ht)
-  subst h0
-  obtain ⟨a, d, hc, -⟩ := hap
-  rw [← hc]
-  change Set.encard (∅ : Set ℕ) ≤ 1
-  simp
+/-! Opus-D (): basic facts about `Erdos142.r` (max AP-free subset of `[1, N]`). -/
 
 private lemma od_free_mono {s t : Set ℕ} {l : ℕ∞} (h : t ⊆ s) (hs : s.IsAPOfLengthFree l) :
     t.IsAPOfLengthFree l :=
   fun u hu hap => hs u (hu.trans h) hap
 
-private lemma od_ap_shift {t : Set ℕ} {l : ℕ∞} (c : ℕ) (h : t.IsAPOfLength l) :
-    ((· + c) '' t).IsAPOfLength l := by
-  obtain ⟨a, d, hcard, heq⟩ := h
-  refine ⟨a + c, d, ?_, ?_⟩
-  · rw [← hcard]
-    first
-    | exact (add_left_injective c).encard_image t
-    | exact Function.Injective.encard_image (add_left_injective c) t
-    | (change Set.encard _ = Set.encard _; exact (add_left_injective c).encard_image t)
-  · rw [heq]
-    ext x
-    simp only [Set.mem_image, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨y, ⟨n, hn, rfl⟩, rfl⟩
-      exact ⟨n, hn, by simp only [smul_eq_mul]; ring⟩
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨a + n • d, ⟨n, hn, rfl⟩, by simp only [smul_eq_mul]; ring⟩
-
-
-
-
-
-
+-- shorter proof of `od_free_shift` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R12.H2.R3.H2.lean
 private lemma od_free_shift {S : Set ℕ} {l : ℕ∞} (c : ℕ) (hS : S.IsAPOfLengthFree l) :
     ((· + c) '' S).IsAPOfLengthFree l := by
-  intro u hu hap
-  by_contra hl
-  rw [not_le] at hl
-  obtain ⟨a, d, hcard, heq⟩ := hap
-  have hau : a ∈ u := by
-    rw [heq]
-    exact ⟨0, lt_trans (by norm_num : ((0 : ℕ) : ℕ∞) < 1) hl, by simp⟩
-  have hge : ∀ x ∈ u, c ≤ x := by
-    intro x hx
-    obtain ⟨y, -, rfl⟩ := hu hx
-    show c ≤ y + c
-    omega
-  have hac := hge a hau
-  have hinj : Set.InjOn (· - c) u := by
-    intro x hx y hy hxy
-    have := hge x hx
-    have := hge y hy
-    simp only at hxy
-    omega
-  refine absurd (hS ((· - c) '' u) ?_ ⟨a - c, d, ?_, ?_⟩) (not_le.mpr hl)
-  · rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨y, hy, rfl⟩ := hu hx
-    show y + c - c ∈ S
-    rwa [Nat.add_sub_cancel]
-  · rw [← hcard]
-    first
-    | exact hinj.encard_image
-    | exact Set.InjOn.encard_image hinj
-  · rw [heq]
-    ext x
-    simp only [Set.mem_image, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨y, ⟨n, hn, rfl⟩, rfl⟩
-      refine ⟨n, hn, ?_⟩
-      simp only [smul_eq_mul]
-      generalize n * d = m
-      omega
-    · rintro ⟨n, hn, rfl⟩
-      refine ⟨a + n • d, ⟨n, hn, rfl⟩, ?_⟩
-      simp only [smul_eq_mul]
-      generalize n * d = m
-      omega
+  intro u hu ⟨a, d, hc, heq⟩
+  by_contra hl; rw [not_le] at hl
+  have hge : ∀ x ∈ u, c ≤ x := fun x hx => by obtain ⟨y, -, rfl⟩ := hu hx; dsimp; omega
+  have hac := hge a (heq ▸ ⟨0, lt_trans (by norm_num : ((0 : ℕ) : ℕ∞) < 1) hl, by simp⟩)
+  have hinj : Set.InjOn (· - c) u := fun x hx y hy h => by have := hge x hx; have := hge y hy; dsimp at h; omega
+  refine absurd (hS ((· - c) '' u) (by rintro _ ⟨x, hx, rfl⟩; obtain ⟨y, hy, rfl⟩ := hu hx; simpa using hy)
+    ⟨a - c, d, hc ▸ hinj.encard_image, ?_⟩) (not_le.mpr hl)
+  rw [heq]; ext x; simp only [Set.mem_image, Set.mem_setOf_eq, smul_eq_mul]
+  constructor
+  · rintro ⟨_, ⟨n, hn, rfl⟩, rfl⟩; exact ⟨n, hn, by generalize n * d = m; omega⟩
+  · rintro ⟨n, hn, rfl⟩; exact ⟨a + n * d, ⟨n, hn, rfl⟩, by generalize n * d = m; omega⟩
 
+-- shorter proof of `od_r_mem` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R12.H2.R3.H2.lean
 private lemma od_r_mem (k N : ℕ) : ∃ S : Finset ℕ, S ⊆ Icc 1 N ∧
     (S : Set ℕ).IsAPOfLengthFree (k : ℕ∞) ∧ S.card = Erdos142.r k N := by
-  have hne : Set.Nonempty {card S | (S : Finset ℕ) (_ : S ⊆ Icc 1 N)
-      (_ : (S : Set ℕ).IsAPOfLengthFree (k : ℕ∞))} := ⟨0, ∅, empty_subset _, od_free_empty k, rfl⟩
-  have hb : BddAbove {card S | (S : Finset ℕ) (_ : S ⊆ Icc 1 N)
-      (_ : (S : Set ℕ).IsAPOfLengthFree (k : ℕ∞))} := by
-    refine ⟨N, ?_⟩
-    rintro x ⟨T, hT, -, rfl⟩
-    simpa using card_le_card hT
-  obtain ⟨S, hS, hf, h⟩ := Nat.sSup_mem hne hb
-  exact ⟨S, hS, hf, h⟩
+  have hne : Set.Nonempty {card S | (S : Finset ℕ) (_ : S ⊆ Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree (k : ℕ∞))} :=
+    ⟨0, ∅, empty_subset _, fun t ht ⟨_, _, hc, _⟩ => by
+      have h0 : t = ∅ := Set.subset_empty_iff.mp (by simpa using ht); subst h0; rw [← hc]; simp, rfl⟩
+  have hb : BddAbove {card S | (S : Finset ℕ) (_ : S ⊆ Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree (k : ℕ∞))} :=
+    ⟨N, by rintro _ ⟨T, hT, -, rfl⟩; simpa using card_le_card hT⟩
+  obtain ⟨S, hS, hf, h⟩ := Nat.sSup_mem hne hb; exact ⟨S, hS, hf, h⟩
+
+-- shorter proof of `od_free_of_shift` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R12.H2.R3.H2.lean
+private lemma ap_shift {t : Set ℕ} {l : ℕ∞} (c : ℕ) (h : t.IsAPOfLength l) :
+    ((· + c) '' t).IsAPOfLength l := by
+  obtain ⟨a, d, hc, heq⟩ := h
+  refine ⟨a + c, d, by rw [← hc]; exact (add_left_injective c).encard_image t, ?_⟩
+  rw [heq]; ext x; simp only [Set.mem_image, Set.mem_setOf_eq, smul_eq_mul]
+  constructor
+  · rintro ⟨_, ⟨n, hn, rfl⟩, rfl⟩; exact ⟨n, hn, by ring⟩
+  · rintro ⟨n, hn, rfl⟩; exact ⟨a + n * d, ⟨n, hn, rfl⟩, by ring⟩
 
 private lemma od_free_of_shift {A : Set ℕ} {l : ℕ∞} (c : ℕ) (h : ((· + c) '' A).IsAPOfLengthFree l) :
     A.IsAPOfLengthFree l :=
-  fun u hu hap => h _ (by rintro _ ⟨x, hx, rfl⟩; exact ⟨x, hu hx, rfl⟩) (od_ap_shift c hap)
+  fun _ hu hap => h _ (Set.image_mono hu) (ap_shift c hap)
 
 private lemma od_avg (k N : ℕ) (hN : 0 < N) (w : ℕ → ℝ) :
     ∃ A : Finset ℕ, A ⊆ Icc 1 N ∧ (A : Set ℕ).IsAPOfLengthFree (k : ℕ∞) ∧

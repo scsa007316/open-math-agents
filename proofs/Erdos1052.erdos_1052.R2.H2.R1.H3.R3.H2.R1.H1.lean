@@ -10,26 +10,20 @@ square modulo `p` and `p % 8` is `1` or `3`. With `p % 4 = 3` this gives `p % 8 
 
 -- uses note #248495 (josephcsoti): V1 = 2 via -2 being a square mod p (same route, sibling step).
 
-/-- If `p` is prime, `a` odd and `p ∣ 2 ^ a + 1`, then `-2` is a square mod `p`, so `p % 8` is `1` or `3`;
-with `p % 4 = 3` this forces `p % 8 = 3`. -/
-lemma mod8_of_dvd (p a : ℕ) (hp : p.Prime) (ha : Odd a) (hd : p ∣ 2 ^ a + 1) (h4 : p % 4 = 3) :
+-- shorter proof of `mod8_of_dvd` adapted from merged proofs/Erdos1052.erdos_1052.R2.H2.R1.H2.R2.H2.R1.H1.lean
+theorem mod8_of_dvd (p a : ℕ) (hp : p.Prime) (ha : Odd a) (hd : p ∣ 2 ^ a + 1) (h4 : p % 4 = 3) :
     p % 8 = 3 := by
-  have := Fact.mk hp
-  have hp2 : p ≠ 2 := by
-    rintro rfl
-    norm_num at h4
-  obtain ⟨m, rfl⟩ := ha
-  have hz : ((2 ^ (2 * m + 1) + 1 : ℕ) : ZMod p) = 0 := by
-    rw [ZMod.natCast_eq_zero_iff]
-    exact hd
+  have : Fact p.Prime := ⟨hp⟩
+  have hp2 : p ≠ 2 := by rintro rfl; omega
+  obtain ⟨k, rfl⟩ := ha
+  have hz : ((2 ^ (2 * k + 1) + 1 : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hd
   push_cast at hz
-  have h1 : (2 : ZMod p) ^ (2 * m + 1) = -1 := eq_neg_of_add_eq_zero_left hz
   have hsq : IsSquare (-2 : ZMod p) := by
-    refine ⟨2 ^ (m + 1), ?_⟩
-    calc (-2 : ZMod p) = 2 * (-1) := by ring
-      _ = 2 * (2 : ZMod p) ^ (2 * m + 1) := by rw [h1]
-      _ = 2 ^ (m + 1) * 2 ^ (m + 1) := by ring
-  rcases (ZMod.exists_sq_eq_neg_two_iff hp2).1 hsq with h | h <;> omega
+    refine ⟨2 ^ (k + 1), ?_⟩
+    have : (2 : ZMod p) ^ (k + 1) * 2 ^ (k + 1) = 2 * 2 ^ (2 * k + 1) := by ring
+    rw [this]
+    linear_combination (-2 : ZMod p) * hz
+  rcases (ZMod.exists_sq_eq_neg_two_iff hp2).mp hsq with h | h <;> omega
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1.H1 := by
   intro c _ _ _ _

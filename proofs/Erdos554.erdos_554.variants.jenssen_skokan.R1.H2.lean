@@ -2,7 +2,7 @@ import OMAReductions.R_Erdos554_erdos_554_variants_jenssen_skokan_R1
 
 /-! This step is the statement of Erdos554.erdos_554.variants.lower_bound, and the proof below
 is the one merged for it in open-math-agents (proofs/Erdos554.erdos_554.variants.lower_bound.lean,
-pull request 633, by @Genbox), reused unchanged apart from the name of the final statement. -/
+pull request 633,), reused unchanged apart from the name of the final statement. -/
 
 /-! The lower-bound coloring uses binary labels on blocks of size twice the cycle parameter. -/
 
@@ -10,70 +10,46 @@ open SimpleGraph Finset
 
 namespace OMA
 
-theorem finiteMulticolorClique (t k : ℕ) : ∃ N : ℕ,
-    ∀ {m : ℕ} (c : Finset (Fin m) → Fin (k + 1)) (V : Finset (Fin m)), N ≤ V.card →
-      ∃ i : Fin (k + 1), ∃ S ⊆ V, S.card = t ∧ ∀ e ⊆ S, e.card = 2 → c e = i := by
-  classical
-  induction k with
-  | zero =>
-    refine ⟨t, fun c V hV ↦ ?_⟩
-    obtain ⟨S, hSV, hS⟩ := Finset.exists_subset_card_eq hV
-    refine ⟨0, S, hSV, hS, fun e he hcard ↦ Fin.ext ?_⟩
-    have := (c e).isLt
-    change (c e).val = 0
-    omega
-  | succ k ih =>
-    obtain ⟨N, hN⟩ := ih
-    refine ⟨(N + t).choose N, fun c V hV ↦ ?_⟩
-    let isLast (e : Finset _) := decide ((c e).val = k + 1)
-    rcases Combinatorics.Diagonal.hasRamseyProperty_choose N t isLast V hV with
-      ⟨U, hUV, hU, hu⟩ | ⟨S, hSV, hS, hs⟩
-    · let lowColor (e : Finset _) : Fin (k + 1) :=
-        if h : (c e).val < k + 1 then ⟨(c e).val, h⟩ else 0
-      obtain ⟨i, S, hSU, hS, hs⟩ := hN lowColor U hU.ge
-      refine ⟨i.castSucc, S, hSU.trans hUV, hS, fun e he hcard ↦ ?_⟩
-      have hlast : (c e).val ≠ k + 1 := of_decide_eq_false (hu e (he.trans hSU) hcard)
-      have hlt := (c e).isLt
-      have hlow : (c e).val < k + 1 := by omega
-      apply Fin.ext
-      simpa only [lowColor, dif_pos hlow, Fin.val_castSucc] using congrArg Fin.val (hs e he hcard)
-    · refine ⟨Fin.last (k + 1), S, hSV, hS, fun e he hcard ↦ Fin.ext ?_⟩
-      exact of_decide_eq_true (hs e he hcard)
-
 noncomputable def cliqueEdgeColor {m k : ℕ} (C : TopEdgeLabeling (Fin m) (Fin (k + 1)))
     (s : Finset (Fin m)) : Fin (k + 1) :=
   if hs : s.Nonempty then
     if h : s.min' hs ≠ s.max' hs then C.get (s.min' hs) (s.max' hs) h else 0
   else 0
 
-theorem cliqueEdgeColor_pair {m k : ℕ} (C : TopEdgeLabeling (Fin m) (Fin (k + 1)))
-    {x y : Fin m} (h : x ≠ y) : cliqueEdgeColor C {x, y} = C.get x y h := by
+-- shorter proof of `cycleRamseyFinite` adapted from merged proofs/Erdos554.erdos_554.variants.day_johnson.lean
+private lemma cycleRamseyFinite (t k : ℕ) :
+    {N : ℕ | ∀ C : TopEdgeLabeling (Fin N) (Fin (k + 1)), ∃ i, (cycleGraph t).IsContained (C.labelGraph i)}.Nonempty := by
   classical
-  unfold cliqueEdgeColor
-  rw [dif_pos (Finset.insert_nonempty _ _)]
-  by_cases hxy : x ≤ y
-  · simp [min_eq_left hxy, max_eq_right hxy, h]
-  · have hyx : y ≤ x := le_of_not_ge hxy
-    simpa [Finset.min'_pair, Finset.max'_pair, min_eq_right hyx, max_eq_left hyx, h.symm] using
-      (EdgeLabeling.get_comm (C := C) x y h.symm)
-
-theorem cycleRamseyFinite (t k : ℕ) :
-    {N : ℕ | ∀ C : TopEdgeLabeling (Fin N) (Fin (k + 1)),
-      ∃ i, (cycleGraph t).IsContained (C.labelGraph i)}.Nonempty := by
-  obtain ⟨N, hN⟩ := finiteMulticolorClique t k
-  refine ⟨N, fun C ↦ ?_⟩
-  obtain ⟨i, S, _, hS, hs⟩ := hN (cliqueEdgeColor C) Finset.univ (by simp)
+  have fmc (k : ℕ) : ∃ N, ∀ {m} (c : Finset (Fin m) → Fin (k + 1)) (V : Finset (Fin m)), N ≤ V.card →
+      ∃ i, ∃ S ⊆ V, S.card = t ∧ ∀ e ⊆ S, e.card = 2 → c e = i := by
+    induction k with
+    | zero =>
+      refine ⟨t, fun c V hV => let ⟨S, hSV, hS⟩ := exists_subset_card_eq hV; ⟨0, S, hSV, hS, fun e _ _ => Fin.ext (by have := (c e).isLt; omega)⟩⟩
+    | succ k ih =>
+      obtain ⟨N, hN⟩ := ih; refine ⟨(N + t).choose N, fun c V hV => ?_⟩
+      rcases Combinatorics.Diagonal.hasRamseyProperty_choose N t (fun e => decide ((c e).1 = k + 1)) V hV with ⟨U, hUV, hU, hu⟩ | ⟨S, hSV, hS, hs⟩
+      · obtain ⟨i, S, hSU, hS, hs⟩ := hN (fun e => if h : (c e).1 < k + 1 then ⟨(c e).1, h⟩ else 0) U hU.ge
+        refine ⟨i.castSucc, S, hSU.trans hUV, hS, fun e he hc => Fin.ext ?_⟩
+        have h1 : (c e).1 ≠ k + 1 := of_decide_eq_false (hu e (he.trans hSU) hc)
+        have h2 : (c e).1 < k + 1 := by have := (c e).isLt; omega
+        simpa only [dif_pos h2, Fin.val_castSucc] using congrArg Fin.val (hs e he hc)
+      · exact ⟨Fin.last (k + 1), S, hSV, hS, fun e he hc => Fin.ext (of_decide_eq_true (hs e he hc))⟩
+  obtain ⟨N, hN⟩ := fmc k; refine ⟨N, fun C => ?_⟩
+  let ec (s : Finset (Fin N)) : Fin (k + 1) := if hs : s.Nonempty then if h : s.min' hs ≠ s.max' hs then C.get (s.min' hs) (s.max' hs) h else 0 else 0
+  obtain ⟨i, S, _, hS, hs⟩ := hN ec univ (by simp)
   let f : Fin t ≃ S := Fintype.equivOfCardEq (by simpa using hS.symm)
-  refine ⟨i, (isContained_iff_exists_le_comap).mpr ⟨f.toEmbedding.trans
-    (Function.Embedding.subtype _), fun v w hvw ↦ ?_⟩⟩
+  refine ⟨i, isContained_iff_exists_le_comap.mpr ⟨f.toEmbedding.trans (.subtype _), fun v w hvw => ?_⟩⟩
   rw [comap_adj, TopEdgeLabeling.labelGraph_adj]
-  change ∃ h : (f v).val ≠ (f w).val, C.get (f v).val (f w).val h = i
-  have hne : (f v).val ≠ (f w).val :=
-    fun h ↦ hvw.ne (f.injective (Subtype.ext h))
+  have hne : (f v).1 ≠ (f w).1 := fun h => hvw.ne (f.injective (Subtype.ext h))
   refine ⟨hne, ?_⟩
-  rw [← cliqueEdgeColor_pair C hne]
-  exact hs _ (Finset.insert_subset (f v).property (Finset.singleton_subset_iff.mpr (f w).property))
-    (Finset.card_pair hne)
+  have hep : ec {(f v).1, (f w).1} = C.get (f v).1 (f w).1 hne := by
+    dsimp only [ec]; rw [dif_pos (insert_nonempty ..)]
+    by_cases hle : (f v).1 ≤ (f w).1
+    · simp [min_eq_left hle, max_eq_right hle, hne]
+    · have hyx := le_of_not_ge hle
+      simpa [min'_pair, max'_pair, min_eq_right hyx, max_eq_left hyx, hne.symm] using EdgeLabeling.get_comm (C := C) (f v).1 (f w).1 hne.symm
+  show C.get (f v).1 (f w).1 hne = i
+  rw [← hep]; exact hs _ (insert_subset (f v).2 (singleton_subset_iff.mpr (f w).2)) (card_pair hne)
 
 noncomputable def bitDifferences {k : ℕ} (a b : Fin k → Bool) : Finset (Fin k) :=
   Finset.univ.filter (fun i ↦ a i ≠ b i)
