@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_313369
+open Submodule.Quotient
 
 namespace OMA.S_mo_313369.Proof
 
@@ -34,10 +35,10 @@ private def h2ToE2 : B.H2Tot →ₗ[k] B.E2_11 :=
     (by
       rintro w ⟨⟨y, z⟩, rfl⟩
       simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero]
-      refine ⟨Submodule.Quotient.mk (-z), ?_⟩
-      change Submodule.Quotient.mk (B.dh1 (-z)) =
-        Submodule.Quotient.mk (B.dv1 y - B.dh1 z)
+        mk_eq_zero]
+      refine ⟨mk (-z), ?_⟩
+      change mk (B.dh1 (-z)) =
+        mk (B.dv1 y - B.dh1 z)
       rw [Submodule.Quotient.eq]
       have h : B.dh1 (-z) - (B.dv1 y - B.dh1 z) = B.dv1 (-y) := by
         simp [map_neg, sub_eq_add_neg, add_comm]
@@ -48,7 +49,7 @@ private def e1ToH2 : B.E1_11 →ₗ[k] B.H2Tot :=
   Submodule.liftQ (LinearMap.range B.dv1) (Submodule.mkQ (LinearMap.range B.totD1))
     (by
       rintro w ⟨y, rfl⟩
-      simp only [LinearMap.mem_ker, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+      simp only [LinearMap.mem_ker, Submodule.mkQ_apply, mk_eq_zero]
       refine ⟨(y, 0), ?_⟩
       simp [CechBicomplex.totD1])
 
@@ -56,10 +57,10 @@ private def e2ToH2 : B.E2_11 →ₗ[k] B.H2Tot :=
   Submodule.liftQ (LinearMap.range B.d1_1) (e1ToH2 B)
     (by
       rintro q ⟨u, rfl⟩
-      refine Submodule.Quotient.induction_on _ u fun z => ?_
+      refine induction_on _ u fun z => ?_
       simp only [LinearMap.mem_ker]
-      change Submodule.Quotient.mk (B.dh1 z) = (0 : B.H2Tot)
-      rw [Submodule.Quotient.mk_eq_zero]
+      change mk (B.dh1 z) = (0 : B.H2Tot)
+      rw [mk_eq_zero]
       refine ⟨(0, -z), ?_⟩
       simp [CechBicomplex.totD1])
 
@@ -68,27 +69,27 @@ private def h2Equiv : B.H2Tot ≃ₗ[k] B.E2_11 :=
     (by
       apply LinearMap.ext
       intro q
-      refine Submodule.Quotient.induction_on _ q fun u => ?_
-      refine Submodule.Quotient.induction_on _ u fun w => ?_
+      refine induction_on _ q fun u => ?_
+      refine induction_on _ u fun w => ?_
       rfl)
     (by
       apply LinearMap.ext
       intro q
-      refine Submodule.Quotient.induction_on _ q fun w => ?_
+      refine induction_on _ q fun w => ?_
       rfl)
 
 private def lerayIotaRaw : B.E1_10 →ₗ[k] B.H1Tot where
   toFun y :=
-    Submodule.Quotient.mk ⟨(y.1, 0), by
+    mk ⟨(y.1, 0), by
       change B.dv1 y.1 - B.dh1 0 = 0
       rw [y.2, map_zero, sub_self]⟩
   map_add' y₁ y₂ := by
-    change Submodule.Quotient.mk _ = Submodule.Quotient.mk _ + Submodule.Quotient.mk _
-    rw [← Submodule.Quotient.mk_add]
+    change mk _ = mk _ + mk _
+    rw [← mk_add]
     congr 1; apply Subtype.ext; ext <;> simp
   map_smul' c y := by
-    change Submodule.Quotient.mk _ = c • Submodule.Quotient.mk _
-    rw [← Submodule.Quotient.mk_smul]
+    change mk _ = c • mk _
+    rw [← mk_smul]
     congr 1; apply Subtype.ext; ext <;> simp
 
 private def lerayIota : B.E2_10 →ₗ[k] B.H1Tot :=
@@ -96,16 +97,16 @@ private def lerayIota : B.E2_10 →ₗ[k] B.H1Tot :=
     (by
       rintro y ⟨x, rfl⟩
       simp only [LinearMap.mem_ker, lerayIotaRaw, LinearMap.coe_mk, AddHom.coe_mk,
-        Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype]
+        mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype]
       refine ⟨x.1, ?_⟩
       change (B.dh0 x.1, B.dv0 x.1) = (B.dh0 x.1, 0)
       rw [x.2])
 
 private def lerayPiRaw : LinearMap.ker B.totD1 →ₗ[k] B.E2_01 where
   toFun yz :=
-    ⟨Submodule.Quotient.mk yz.1.2, by
-      change Submodule.Quotient.mk (B.dh1 yz.1.2) = (0 : B.E1_11)
-      rw [Submodule.Quotient.mk_eq_zero]
+    ⟨mk yz.1.2, by
+      change mk (B.dh1 yz.1.2) = (0 : B.E1_11)
+      rw [mk_eq_zero]
       have h : B.dv1 yz.1.1 - B.dh1 yz.1.2 = 0 := yz.2
       exact ⟨yz.1.1, sub_eq_zero.mp h⟩⟩
   map_add' a b := by apply Subtype.ext; rfl
@@ -119,31 +120,31 @@ private def lerayPi : B.H1Tot →ₗ[k] B.E2_01 :=
       rintro yz ⟨x, hx⟩
       simp only [LinearMap.mem_ker, lerayPiRaw, LinearMap.coe_mk, AddHom.coe_mk]
       apply Subtype.ext
-      change Submodule.Quotient.mk yz.1.2 = (0 : B.E1_01)
-      rw [Submodule.Quotient.mk_eq_zero]
+      change mk yz.1.2 = (0 : B.E1_01)
+      rw [mk_eq_zero]
       exact ⟨x, congrArg Prod.snd hx⟩)
 
 private lemma lerayIota_injective : Function.Injective (lerayIota B) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro q hq
-  refine Submodule.Quotient.induction_on _ q (fun y hy => ?_) hq
+  refine induction_on _ q (fun y hy => ?_) hq
   simp only [LinearMap.mem_ker, lerayIota, Submodule.liftQ_apply, lerayIotaRaw,
-    LinearMap.coe_mk, AddHom.coe_mk, Submodule.Quotient.mk_eq_zero,
+    LinearMap.coe_mk, AddHom.coe_mk, mk_eq_zero,
     Submodule.mem_comap, Submodule.coe_subtype] at hy
   rcases hy with ⟨x, hx⟩
-  rw [Submodule.Quotient.mk_eq_zero]
+  rw [mk_eq_zero]
   refine ⟨⟨x, congrArg Prod.snd hx⟩, ?_⟩
   apply Subtype.ext
   exact congrArg Prod.fst hx
 
 private lemma lerayPi_surjective : Function.Surjective (lerayPi B) := by
   rintro ⟨q, hq⟩
-  refine Submodule.Quotient.induction_on _ q (fun z hz => ?_) hq
+  refine induction_on _ q (fun z hz => ?_) hq
   have hmem : B.dh1 z ∈ LinearMap.range B.dv1 := by
-    have h0 : Submodule.Quotient.mk (B.dh1 z) = (0 : B.E1_11) := hz
-    exact (Submodule.Quotient.mk_eq_zero _).mp h0
+    have h0 : mk (B.dh1 z) = (0 : B.E1_11) := hz
+    exact (mk_eq_zero _).mp h0
   rcases hmem with ⟨y, hy⟩
-  refine ⟨Submodule.Quotient.mk ⟨(y, z), sub_eq_zero.mpr hy⟩, ?_⟩
+  refine ⟨mk ⟨(y, z), sub_eq_zero.mpr hy⟩, ?_⟩
   apply Subtype.ext
   rfl
 
@@ -151,24 +152,24 @@ private lemma leray_exact : LinearMap.range (lerayIota B) = LinearMap.ker (leray
   ext a
   constructor
   · rintro ⟨q, rfl⟩
-    refine Submodule.Quotient.induction_on _ q fun y => ?_
+    refine induction_on _ q fun y => ?_
     simp only [LinearMap.mem_ker, lerayIota, lerayPi, Submodule.liftQ_apply,
       lerayIotaRaw, lerayPiRaw, LinearMap.coe_mk, AddHom.coe_mk]
     apply Subtype.ext
     rfl
   · intro ha
-    refine Submodule.Quotient.induction_on _ a (fun yz hyz => ?_) ha
+    refine induction_on _ a (fun yz hyz => ?_) ha
     simp only [LinearMap.mem_ker, lerayPi, Submodule.liftQ_apply, lerayPiRaw,
       LinearMap.coe_mk, AddHom.coe_mk] at hyz
-    have hz0 : Submodule.Quotient.mk yz.1.2 = (0 : B.E1_01) := congrArg Subtype.val hyz
-    rcases (Submodule.Quotient.mk_eq_zero _).mp hz0 with ⟨x, hx⟩
+    have hz0 : mk yz.1.2 = (0 : B.E1_01) := congrArg Subtype.val hyz
+    rcases (mk_eq_zero _).mp hz0 with ⟨x, hx⟩
     have hy' : B.dv1 (yz.1.1 - B.dh0 x) = 0 := by
       have hcomm := LinearMap.congr_fun B.comm x
       simp only [LinearMap.comp_apply] at hcomm
       have htot : B.dv1 yz.1.1 - B.dh1 yz.1.2 = 0 := yz.2
       rw [map_sub, hcomm, hx]
       exact htot
-    refine ⟨Submodule.Quotient.mk ⟨yz.1.1 - B.dh0 x, hy'⟩, ?_⟩
+    refine ⟨mk ⟨yz.1.1 - B.dh0 x, hy'⟩, ?_⟩
     simp only [lerayIota, Submodule.liftQ_apply, lerayIotaRaw, LinearMap.coe_mk, AddHom.coe_mk]
     rw [Submodule.Quotient.eq]
     refine ⟨-x, ?_⟩
@@ -231,8 +232,8 @@ variable {k : Type} [Field k] (B₁ B₂ : CechBicomplex k)
 private def dsE2_10Equiv : (B₁.directSum B₂).E2_10 ≃ₗ[k] B₁.E2_10 × B₂.E2_10 := by
   let fwdRaw : (B₁.directSum B₂).E1_10 →ₗ[k] B₁.E2_10 × B₂.E2_10 :=
     { toFun := fun y =>
-        (Submodule.Quotient.mk ⟨y.1.1, congrArg Prod.fst y.2⟩,
-         Submodule.Quotient.mk ⟨y.1.2, congrArg Prod.snd y.2⟩)
+        (mk ⟨y.1.1, congrArg Prod.fst y.2⟩,
+         mk ⟨y.1.2, congrArg Prod.snd y.2⟩)
       map_add' := fun a b => by ext <;> rfl
       map_smul' := fun c a => by ext <;> rfl }
   let fwd : (B₁.directSum B₂).E2_10 →ₗ[k] B₁.E2_10 × B₂.E2_10 :=
@@ -240,30 +241,30 @@ private def dsE2_10Equiv : (B₁.directSum B₂).E2_10 ≃ₗ[k] B₁.E2_10 × B
       rintro y ⟨x, rfl⟩
       simp only [LinearMap.mem_ker, fwdRaw, LinearMap.coe_mk, AddHom.coe_mk]
       apply Prod.ext
-      · change Submodule.Quotient.mk (B₁.d1_0 ⟨x.1.1, congrArg Prod.fst x.2⟩) = 0
-        rw [Submodule.Quotient.mk_eq_zero]
+      · change mk (B₁.d1_0 ⟨x.1.1, congrArg Prod.fst x.2⟩) = 0
+        rw [mk_eq_zero]
         exact ⟨_, rfl⟩
-      · change Submodule.Quotient.mk (B₂.d1_0 ⟨x.1.2, congrArg Prod.snd x.2⟩) = 0
-        rw [Submodule.Quotient.mk_eq_zero]
+      · change mk (B₂.d1_0 ⟨x.1.2, congrArg Prod.snd x.2⟩) = 0
+        rw [mk_eq_zero]
         exact ⟨_, rfl⟩)
   let bwd1 : B₁.E2_10 →ₗ[k] (B₁.directSum B₂).E2_10 :=
     Submodule.liftQ (LinearMap.range B₁.d1_0)
       { toFun := fun y₁ =>
-          Submodule.Quotient.mk ⟨(y₁.1, 0), Prod.ext y₁.2 (map_zero B₂.dv1)⟩
+          mk ⟨(y₁.1, 0), Prod.ext y₁.2 (map_zero B₂.dv1)⟩
         map_add' := fun a b => by
-          change Submodule.Quotient.mk _ = Submodule.Quotient.mk _ + Submodule.Quotient.mk _
-          rw [← Submodule.Quotient.mk_add]
+          change mk _ = mk _ + mk _
+          rw [← mk_add]
           congr 1; apply Subtype.ext
           exact Prod.ext rfl (add_zero (0 : B₂.K10)).symm
         map_smul' := fun c a => by
-          change Submodule.Quotient.mk _ = c • Submodule.Quotient.mk _
-          rw [← Submodule.Quotient.mk_smul]
+          change mk _ = c • mk _
+          rw [← mk_smul]
           congr 1; apply Subtype.ext
           exact Prod.ext rfl (smul_zero c).symm }
       (by
         rintro y₁ ⟨x₁, rfl⟩
         simp only [LinearMap.mem_ker, LinearMap.coe_mk, AddHom.coe_mk,
-          Submodule.Quotient.mk_eq_zero]
+          mk_eq_zero]
         refine ⟨⟨(x₁.1, 0), Prod.ext x₁.2 (map_zero B₂.dv0)⟩, ?_⟩
         apply Subtype.ext; apply Prod.ext
         · rfl
@@ -271,21 +272,21 @@ private def dsE2_10Equiv : (B₁.directSum B₂).E2_10 ≃ₗ[k] B₁.E2_10 × B
   let bwd2 : B₂.E2_10 →ₗ[k] (B₁.directSum B₂).E2_10 :=
     Submodule.liftQ (LinearMap.range B₂.d1_0)
       { toFun := fun y₂ =>
-          Submodule.Quotient.mk ⟨(0, y₂.1), Prod.ext (map_zero B₁.dv1) y₂.2⟩
+          mk ⟨(0, y₂.1), Prod.ext (map_zero B₁.dv1) y₂.2⟩
         map_add' := fun a b => by
-          change Submodule.Quotient.mk _ = Submodule.Quotient.mk _ + Submodule.Quotient.mk _
-          rw [← Submodule.Quotient.mk_add]
+          change mk _ = mk _ + mk _
+          rw [← mk_add]
           congr 1; apply Subtype.ext
           exact Prod.ext (add_zero (0 : B₁.K10)).symm rfl
         map_smul' := fun c a => by
-          change Submodule.Quotient.mk _ = c • Submodule.Quotient.mk _
-          rw [← Submodule.Quotient.mk_smul]
+          change mk _ = c • mk _
+          rw [← mk_smul]
           congr 1; apply Subtype.ext
           exact Prod.ext (smul_zero c).symm rfl }
       (by
         rintro y₂ ⟨x₂, rfl⟩
         simp only [LinearMap.mem_ker, LinearMap.coe_mk, AddHom.coe_mk,
-          Submodule.Quotient.mk_eq_zero]
+          mk_eq_zero]
         refine ⟨⟨(0, x₂.1), Prod.ext (map_zero B₁.dv0) x₂.2⟩, ?_⟩
         apply Subtype.ext; apply Prod.ext
         · exact map_zero B₁.dh0
@@ -296,25 +297,25 @@ private def dsE2_10Equiv : (B₁.directSum B₂).E2_10 ≃ₗ[k] B₁.E2_10 × B
     (by
       apply LinearMap.ext
       rintro ⟨q₁, q₂⟩
-      refine Submodule.Quotient.induction_on _ q₁ fun y₁ => ?_
-      refine Submodule.Quotient.induction_on _ q₂ fun y₂ => ?_
+      refine induction_on _ q₁ fun y₁ => ?_
+      refine induction_on _ q₂ fun y₂ => ?_
       simp only [LinearMap.comp_apply, LinearMap.id_apply, bwd, LinearMap.coprod_apply,
         map_add, bwd1, bwd2, fwd, Submodule.liftQ_apply, fwdRaw, LinearMap.coe_mk,
         AddHom.coe_mk]
       apply Prod.ext
-      · change Submodule.Quotient.mk ⟨y₁.1, _⟩ + Submodule.Quotient.mk ⟨0, _⟩ =
-          Submodule.Quotient.mk y₁
-        rw [← Submodule.Quotient.mk_add]; congr 1; apply Subtype.ext; simp
-      · change Submodule.Quotient.mk ⟨0, _⟩ + Submodule.Quotient.mk ⟨y₂.1, _⟩ =
-          Submodule.Quotient.mk y₂
-        rw [← Submodule.Quotient.mk_add]; congr 1; apply Subtype.ext; simp)
+      · change mk ⟨y₁.1, _⟩ + mk ⟨0, _⟩ =
+          mk y₁
+        rw [← mk_add]; congr 1; apply Subtype.ext; simp
+      · change mk ⟨0, _⟩ + mk ⟨y₂.1, _⟩ =
+          mk y₂
+        rw [← mk_add]; congr 1; apply Subtype.ext; simp)
     (by
       apply LinearMap.ext
       intro q
-      refine Submodule.Quotient.induction_on _ q fun y => ?_
+      refine induction_on _ q fun y => ?_
       simp only [LinearMap.comp_apply, LinearMap.id_apply, fwd, Submodule.liftQ_apply,
         fwdRaw, LinearMap.coe_mk, AddHom.coe_mk, bwd, LinearMap.coprod_apply, bwd1, bwd2]
-      rw [← Submodule.Quotient.mk_add]
+      rw [← mk_add]
       congr 1; apply Subtype.ext
       exact Prod.ext (add_zero y.1.1) (zero_add y.1.2))
 
@@ -326,34 +327,34 @@ private def dsE2_01Equiv : (B₁.directSum B₂).E2_01 ≃ₗ[k] B₁.E2_01 × B
       ((Submodule.mkQ (LinearMap.range B₁.dv0)).comp (LinearMap.fst k B₁.K01 B₂.K01))
       (by
         rintro _ ⟨x, rfl⟩
-        change Submodule.Quotient.mk (B₁.dv0 x.1) = (0 : B₁.E1_01)
-        rw [Submodule.Quotient.mk_eq_zero]
+        change mk (B₁.dv0 x.1) = (0 : B₁.E1_01)
+        rw [mk_eq_zero]
         exact ⟨x.1, rfl⟩)
   let proj2 : (B₁.directSum B₂).E1_01 →ₗ[k] B₂.E1_01 :=
     Submodule.liftQ pDS
       ((Submodule.mkQ (LinearMap.range B₂.dv0)).comp (LinearMap.snd k B₁.K01 B₂.K01))
       (by
         rintro _ ⟨x, rfl⟩
-        change Submodule.Quotient.mk (B₂.dv0 x.2) = (0 : B₂.E1_01)
-        rw [Submodule.Quotient.mk_eq_zero]
+        change mk (B₂.dv0 x.2) = (0 : B₂.E1_01)
+        rw [mk_eq_zero]
         exact ⟨x.2, rfl⟩)
   let fwd : (B₁.directSum B₂).E2_01 →ₗ[k] B₁.E2_01 × B₂.E2_01 :=
     { toFun := fun q =>
         (⟨proj1 q.1, by
-            refine Submodule.Quotient.induction_on _ q.1 (fun z hz => ?_) q.2
+            refine induction_on _ q.1 (fun z hz => ?_) q.2
             have h0 : (B₁.directSum B₂).dh1 z ∈ LinearMap.range (B₁.directSum B₂).dv1 :=
-              (Submodule.Quotient.mk_eq_zero _).mp hz
+              (mk_eq_zero _).mp hz
             rcases h0 with ⟨y, hy⟩
-            change Submodule.Quotient.mk (B₁.dh1 z.1) = (0 : B₁.E1_11)
-            rw [Submodule.Quotient.mk_eq_zero]
+            change mk (B₁.dh1 z.1) = (0 : B₁.E1_11)
+            rw [mk_eq_zero]
             exact ⟨y.1, congrArg Prod.fst hy⟩⟩,
          ⟨proj2 q.1, by
-            refine Submodule.Quotient.induction_on _ q.1 (fun z hz => ?_) q.2
+            refine induction_on _ q.1 (fun z hz => ?_) q.2
             have h0 : (B₁.directSum B₂).dh1 z ∈ LinearMap.range (B₁.directSum B₂).dv1 :=
-              (Submodule.Quotient.mk_eq_zero _).mp hz
+              (mk_eq_zero _).mp hz
             rcases h0 with ⟨y, hy⟩
-            change Submodule.Quotient.mk (B₂.dh1 z.2) = (0 : B₂.E1_11)
-            rw [Submodule.Quotient.mk_eq_zero]
+            change mk (B₂.dh1 z.2) = (0 : B₂.E1_11)
+            rw [mk_eq_zero]
             exact ⟨y.2, congrArg Prod.snd hy⟩⟩)
       map_add' := fun a b => by ext <;> simp
       map_smul' := fun c a => by ext <;> simp }
@@ -364,7 +365,7 @@ private def dsE2_01Equiv : (B₁.directSum B₂).E2_01 ≃ₗ[k] B₁.E2_01 × B
         rintro _ ⟨x₁, rfl⟩
         let v : (B₁.directSum B₂).K01 := (B₁.dv0 x₁, 0)
         change mkDS v = 0
-        rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+        rw [Submodule.mkQ_apply, mk_eq_zero]
         exact ⟨(x₁, 0), Prod.ext rfl (map_zero B₂.dv0)⟩)
   let inj2 : B₂.E1_01 →ₗ[k] (B₁.directSum B₂).E1_01 :=
     Submodule.liftQ (LinearMap.range B₂.dv0)
@@ -373,32 +374,32 @@ private def dsE2_01Equiv : (B₁.directSum B₂).E2_01 ≃ₗ[k] B₁.E2_01 × B
         rintro _ ⟨x₂, rfl⟩
         let v : (B₁.directSum B₂).K01 := (0, B₂.dv0 x₂)
         change mkDS v = 0
-        rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+        rw [Submodule.mkQ_apply, mk_eq_zero]
         exact ⟨(0, x₂), Prod.ext (map_zero B₁.dv0) rfl⟩)
   let bwd : B₁.E2_01 × B₂.E2_01 →ₗ[k] (B₁.directSum B₂).E2_01 :=
     { toFun := fun pq =>
         ⟨inj1 pq.1.1 + inj2 pq.2.1, by
-          refine Submodule.Quotient.induction_on _ pq.1.1 (fun z₁ hz₁ => ?_) pq.1.2
-          refine Submodule.Quotient.induction_on _ pq.2.1 (fun z₂ hz₂ => ?_) pq.2.2
-          have h1 : B₁.dh1 z₁ ∈ LinearMap.range B₁.dv1 := (Submodule.Quotient.mk_eq_zero _).mp hz₁
-          have h2 : B₂.dh1 z₂ ∈ LinearMap.range B₂.dv1 := (Submodule.Quotient.mk_eq_zero _).mp hz₂
+          refine induction_on _ pq.1.1 (fun z₁ hz₁ => ?_) pq.1.2
+          refine induction_on _ pq.2.1 (fun z₂ hz₂ => ?_) pq.2.2
+          have h1 : B₁.dh1 z₁ ∈ LinearMap.range B₁.dv1 := (mk_eq_zero _).mp hz₁
+          have h2 : B₂.dh1 z₂ ∈ LinearMap.range B₂.dv1 := (mk_eq_zero _).mp hz₂
           rcases h1 with ⟨y₁, hy₁⟩
           rcases h2 with ⟨y₂, hy₂⟩
           let v₁ : (B₁.directSum B₂).K01 := (z₁, 0)
           let v₂ : (B₁.directSum B₂).K01 := (0, z₂)
           let v₁₂ : (B₁.directSum B₂).K01 := (z₁, z₂)
-          have hsum : inj1 (Submodule.Quotient.mk z₁) + inj2 (Submodule.Quotient.mk z₂) =
+          have hsum : inj1 (mk z₁) + inj2 (mk z₂) =
               mkDS v₁₂ := by
             change mkDS v₁ + mkDS v₂ = mkDS v₁₂
             rw [← map_add]
             congr 1
             exact Prod.ext (add_zero z₁) (zero_add z₂)
           change (B₁.directSum B₂).d1_1
-            (inj1 (Submodule.Quotient.mk z₁) + inj2 (Submodule.Quotient.mk z₂)) = 0
+            (inj1 (mk z₁) + inj2 (mk z₂)) = 0
           rw [hsum]
           let w : (B₁.directSum B₂).K11 := (B₁.dh1 z₁, B₂.dh1 z₂)
-          change Submodule.Quotient.mk w = (0 : (B₁.directSum B₂).E1_11)
-          rw [Submodule.Quotient.mk_eq_zero]
+          change mk w = (0 : (B₁.directSum B₂).E1_11)
+          rw [mk_eq_zero]
           exact ⟨(y₁, y₂), Prod.ext hy₁ hy₂⟩⟩
       map_add' := fun a b => by
         apply Subtype.ext
@@ -412,23 +413,23 @@ private def dsE2_01Equiv : (B₁.directSum B₂).E2_01 ≃ₗ[k] B₁.E2_01 × B
     (by
       apply LinearMap.ext
       rintro ⟨⟨q₁, hq₁⟩, ⟨q₂, hq₂⟩⟩
-      refine Submodule.Quotient.induction_on _ q₁ (fun z₁ hz₁ => ?_) hq₁
-      refine Submodule.Quotient.induction_on _ q₂ (fun z₂ hz₂ => ?_) hq₂
+      refine induction_on _ q₁ (fun z₁ hz₁ => ?_) hq₁
+      refine induction_on _ q₂ (fun z₂ hz₂ => ?_) hq₂
       apply Prod.ext <;> apply Subtype.ext
-      · change proj1 (inj1 (Submodule.Quotient.mk z₁) + inj2 (Submodule.Quotient.mk z₂)) =
-          Submodule.Quotient.mk z₁
+      · change proj1 (inj1 (mk z₁) + inj2 (mk z₂)) =
+          mk z₁
         rw [map_add]
-        change Submodule.Quotient.mk z₁ + Submodule.Quotient.mk 0 = Submodule.Quotient.mk z₁
-        rw [← Submodule.Quotient.mk_add, add_zero]
-      · change proj2 (inj1 (Submodule.Quotient.mk z₁) + inj2 (Submodule.Quotient.mk z₂)) =
-          Submodule.Quotient.mk z₂
+        change mk z₁ + mk 0 = mk z₁
+        rw [← mk_add, add_zero]
+      · change proj2 (inj1 (mk z₁) + inj2 (mk z₂)) =
+          mk z₂
         rw [map_add]
-        change Submodule.Quotient.mk 0 + Submodule.Quotient.mk z₂ = Submodule.Quotient.mk z₂
-        rw [← Submodule.Quotient.mk_add, zero_add])
+        change mk 0 + mk z₂ = mk z₂
+        rw [← mk_add, zero_add])
     (by
       apply LinearMap.ext
       rintro ⟨q, hq⟩
-      refine Submodule.Quotient.induction_on _ q (fun z hz => ?_) hq
+      refine induction_on _ q (fun z hz => ?_) hq
       apply Subtype.ext
       let v₁ : (B₁.directSum B₂).K01 := (z.1, 0)
       let v₂ : (B₁.directSum B₂).K01 := (0, z.2)
@@ -478,20 +479,20 @@ private lemma e2_10_subsingleton_of_b_neg2 (a : ℤ) :
       exact Prod.ext (Subtype.ext h1) (Subtype.ext (heq.trans h1))
     rw [hzero u, hzero v]
   refine ⟨fun q₁ q₂ => ?_⟩
-  refine Submodule.Quotient.induction_on _ q₁ fun u => ?_
-  refine Submodule.Quotient.induction_on _ q₂ fun v => ?_
+  refine induction_on _ q₁ fun u => ?_
+  refine induction_on _ q₂ fun v => ?_
   rw [Subsingleton.elim u v]
 
 private lemma e2_01_subsingleton_of_b_zero (a : ℤ) :
     Subsingleton (lineBundleP1xP1 k a 0).E2_01 := by
   have hsub : Subsingleton (lineBundleP1xP1 k a 0).E1_01 := by
     refine ⟨fun q₁ q₂ => ?_⟩
-    refine Submodule.Quotient.induction_on _ q₁ fun t₁ => ?_
-    refine Submodule.Quotient.induction_on _ q₂ fun t₂ => ?_
+    refine induction_on _ q₁ fun t₁ => ?_
+    refine induction_on _ q₂ fun t₂ => ?_
     have hzero : ∀ t : (lineBundleP1xP1 k a 0).K01,
-        Submodule.Quotient.mk t = (0 : (lineBundleP1xP1 k a 0).E1_01) := by
+        mk t = (0 : (lineBundleP1xP1 k a 0).E1_01) := by
       intro t
-      rw [Submodule.Quotient.mk_eq_zero]
+      rw [mk_eq_zero]
       let f0 : ℤ × ℤ →₀ k := t.1.1
       let f1 : ℤ × ℤ →₀ k := t.2.1
       let s00 : laurentSub k (fun m => 0 ≤ m.1 ∧ 0 ≤ m.2) :=
@@ -544,7 +545,7 @@ private noncomputable def e2_10_neg2_0_equiv :
   have hinj : Function.Injective ev := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro q hq
-    refine Submodule.Quotient.induction_on _ q (fun u hu => ?_) hq
+    refine induction_on _ q (fun u hu => ?_) hq
     let g : ℤ × ℤ →₀ k := u.1.1.1
     have h0 : g (-1, 0) = 0 := hu
     have heq : u.1.2.1 = g := sub_eq_zero.mp u.2
@@ -559,7 +560,7 @@ private noncomputable def e2_10_neg2_0_equiv :
         rw [hpair] at hm
         exact Finsupp.mem_support_iff.mp hm h0
       exact ⟨hm2, by omega⟩
-    rw [Submodule.Quotient.mk_eq_zero]
+    rw [mk_eq_zero]
     let fNeg : ℤ × ℤ →₀ k := g.filter (fun m => m.1 ≤ -2)
     let fPos : ℤ × ℤ →₀ k := -(g.filter (fun m => 0 ≤ m.1))
     have hNeg : ∀ m ∈ fNeg.support, m.1 ≤ -2 ∧ m.2 = 0 := by
@@ -612,7 +613,7 @@ private noncomputable def e2_10_neg2_0_equiv :
       rw [h]
     let u : E.E1_10 := ⟨(⟨fc, hfc0⟩, ⟨fc, hfc1⟩), by
       change fc - fc = 0; exact sub_self fc⟩
-    refine ⟨Submodule.Quotient.mk u, ?_⟩
+    refine ⟨mk u, ?_⟩
     change fc (-1, 0) = c
     simp [fc]
   exact LinearEquiv.ofBijective ev ⟨hinj, hsurj⟩
@@ -664,11 +665,11 @@ private lemma mem_range_dv0_neg2 (a : ℤ) (t : (lineBundleP1xP1 k a (-2)).K01)
         rw [hpair]; exact (ht1 m.1).symm
 
 private lemma e2_01_eq_at_neg1 (a : ℤ) (t : (lineBundleP1xP1 k a (-2)).K01)
-    (ht : (lineBundleP1xP1 k a (-2)).d1_1 (Submodule.Quotient.mk t) = 0) (i : ℤ) :
+    (ht : (lineBundleP1xP1 k a (-2)).d1_1 (mk t) = 0) (i : ℤ) :
     t.2.1 (i, -1) = t.1.1 (i, -1) := by
   have hmem : (lineBundleP1xP1 k a (-2)).dh1 t ∈
       LinearMap.range (lineBundleP1xP1 k a (-2)).dv1 :=
-    (Submodule.Quotient.mk_eq_zero _).mp ht
+    (mk_eq_zero _).mp ht
   rcases hmem with ⟨u, hu⟩
   have hval := congrArg (fun f : ℤ × ℤ →₀ k => f (i, -1)) hu
   change u.2.1 (i, -1) - u.1.1 (i, -1) = t.2.1 (i, -1) - t.1.1 (i, -1) at hval
@@ -696,7 +697,7 @@ private noncomputable def e2_01_0_neg2_equiv :
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     rintro ⟨q, hq⟩ h0
     apply Subtype.ext
-    refine Submodule.Quotient.induction_on _ q (fun t ht h0' => ?_) hq h0
+    refine induction_on _ q (fun t ht h0' => ?_) hq h0
     have heq := e2_01_eq_at_neg1 0 t ht
     have ht0 : ∀ i : ℤ, t.1.1 (i, -1) = 0 := by
       intro i
@@ -707,7 +708,7 @@ private noncomputable def e2_01_0_neg2_equiv :
           exact laurentSub_apply_eq_zero t.2 (by omega)
         · exact laurentSub_apply_eq_zero t.1 (by omega)
     have ht1 : ∀ i : ℤ, t.2.1 (i, -1) = 0 := fun i => by rw [heq i, ht0 i]
-    exact (Submodule.Quotient.mk_eq_zero _).mpr (mem_range_dv0_neg2 0 t ht0 ht1)
+    exact (mk_eq_zero _).mpr (mem_range_dv0_neg2 0 t ht0 ht1)
   have hsurj : Function.Surjective ev := by
     intro c
     let fc : ℤ × ℤ →₀ k := Finsupp.single (0, -1) c
@@ -722,8 +723,8 @@ private noncomputable def e2_01_0_neg2_equiv :
       simp only [Finset.mem_singleton] at h
       rw [h]
     let t : E.K01 := (⟨fc, hfc0⟩, ⟨fc, hfc1⟩)
-    refine ⟨⟨Submodule.Quotient.mk t, ?_⟩, ?_⟩
-    · change Submodule.Quotient.mk (fc - fc) = (0 : E.E1_11)
+    refine ⟨⟨mk t, ?_⟩, ?_⟩
+    · change mk (fc - fc) = (0 : E.E1_11)
       rw [sub_self]; rfl
     · change fc (0, -1) = c
       simp [fc]
@@ -735,7 +736,7 @@ private lemma e2_01_neg2_neg2_subsingleton :
   have hzero : ∀ q : (lineBundleP1xP1 k (-2) (-2)).E2_01, q = 0 := by
     rintro ⟨q, hq⟩
     apply Subtype.ext
-    refine Submodule.Quotient.induction_on _ q (fun t ht => ?_) hq
+    refine induction_on _ q (fun t ht => ?_) hq
     have heq := e2_01_eq_at_neg1 (-2) t ht
     have ht0 : ∀ i : ℤ, t.1.1 (i, -1) = 0 := by
       intro i
@@ -744,7 +745,7 @@ private lemma e2_01_neg2_neg2_subsingleton :
         exact laurentSub_apply_eq_zero t.2 (by omega)
       · exact laurentSub_apply_eq_zero t.1 (by omega)
     have ht1 : ∀ i : ℤ, t.2.1 (i, -1) = 0 := fun i => by rw [heq i, ht0 i]
-    exact (Submodule.Quotient.mk_eq_zero _).mpr (mem_range_dv0_neg2 (-2) t ht0 ht1)
+    exact (mk_eq_zero _).mpr (mem_range_dv0_neg2 (-2) t ht0 ht1)
   rw [hzero a, hzero b]
 
 private noncomputable def e2_11_neg2_neg2_equiv :
@@ -764,7 +765,7 @@ private noncomputable def e2_11_neg2_neg2_equiv :
   let ev : E.E2_11 →ₗ[k] k :=
     Submodule.liftQ (LinearMap.range E.d1_1) ev1 (by
       rintro q ⟨u, rfl⟩
-      refine Submodule.Quotient.induction_on _ u fun t => ?_
+      refine induction_on _ u fun t => ?_
       change t.2.1 (-1, -1) - t.1.1 (-1, -1) = 0
       have h1 : t.2.1 (-1, -1) = 0 := laurentSub_apply_eq_zero t.2 (by omega)
       have h2 : t.1.1 (-1, -1) = 0 := laurentSub_apply_eq_zero t.1 (by omega)
@@ -772,10 +773,10 @@ private noncomputable def e2_11_neg2_neg2_equiv :
   have hinj : Function.Injective ev := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro q hq
-    refine Submodule.Quotient.induction_on _ q (fun u hu => ?_) hq
-    refine Submodule.Quotient.induction_on _ u (fun (f : ℤ × ℤ →₀ k) hf => ?_) hu
+    refine induction_on _ q (fun u hu => ?_) hq
+    refine induction_on _ u (fun (f : ℤ × ℤ →₀ k) hf => ?_) hu
     have hf0 : f (-1, -1) = 0 := hf
-    rw [Submodule.Quotient.mk_eq_zero]
+    rw [mk_eq_zero]
     let t0 : laurentSub k (fun m => 0 ≤ m.1) :=
       ⟨-(f.filter (fun m => m.2 = -1 ∧ 0 ≤ m.1)), fun m hm => by
         rw [Finsupp.support_neg] at hm
@@ -790,10 +791,10 @@ private noncomputable def e2_11_neg2_neg2_equiv :
     let u1 : laurentSub k (fun m => m.2 ≤ -2) :=
       ⟨f.filter (fun m => m.2 ≤ -2), fun m hm =>
         (filter_mem_support hm).1⟩
-    refine ⟨Submodule.Quotient.mk (t0, t1), ?_⟩
+    refine ⟨mk (t0, t1), ?_⟩
     let a : E.K11 := t1.1 - t0.1
     let b : E.K11 := f
-    change Submodule.Quotient.mk a = Submodule.Quotient.mk b
+    change mk a = mk b
     rw [Submodule.Quotient.eq]
     refine ⟨(-u0, -u1), ?_⟩
     apply Finsupp.ext
@@ -830,7 +831,7 @@ private noncomputable def e2_11_neg2_neg2_equiv :
             ring
   have hsurj : Function.Surjective ev := by
     intro c
-    refine ⟨Submodule.Quotient.mk (Submodule.Quotient.mk (Finsupp.single (-1, -1) c)), ?_⟩
+    refine ⟨mk (mk (Finsupp.single (-1, -1) c)), ?_⟩
     change (Finsupp.single (-1, -1) c) (-1, -1) = c
     simp
   exact LinearEquiv.ofBijective ev ⟨hinj, hsurj⟩

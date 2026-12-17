@@ -1,8 +1,10 @@
 import OMAStatements.S_oeis_a093585
+open Complex
+open Finset
+open intervalIntegral
 
 -- Problem: A093585: Numerators of even raw moments in the distribution of a triangle picked at random from points on the circumference of a unit circl
 -- Upstream: formal-conjectures statements/oeis-a093585.lean:0 (declaration OMA.S_oeis_a093585.main)
--- Credit: @tmarkovich (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 
@@ -43,7 +45,7 @@ lemma wz (n j : ℕ) :
       rcases Nat.lt_or_ge (2 * n + 1) m with hc | hc
       · rw [hu, hv, Nat.choose_eq_zero_of_lt hc, Nat.choose_eq_zero_of_lt (by omega)]; simp
       · have h' : (((2 * n + 1).choose (m + 1) * (m + 1) : ℕ) : ℝ)
-            = (((2 * n + 1).choose m * (2 * n + 1 - m) : ℕ) : ℝ) := by exact_mod_cast h
+            = (((2 * n + 1).choose m * (2 * n + 1 - m) : ℕ) : ℝ) := mod_cast h
         rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hc] at h'
         push_cast at h'
         rw [hu, hv]; linarith
@@ -53,7 +55,7 @@ lemma wz (n j : ℕ) :
           Nat.choose_eq_zero_of_lt (by omega)]; simp
       · have h := Nat.choose_mul_succ_eq (2 * n) (m + 1)
         have h' : (((2 * n).choose (m + 1) * (2 * n + 1) : ℕ) : ℝ)
-            = (((2 * n + 1).choose (m + 1) * (2 * n + 1 - (m + 1)) : ℕ) : ℝ) := by exact_mod_cast h
+            = (((2 * n + 1).choose (m + 1) * (2 * n + 1 - (m + 1)) : ℕ) : ℝ) := mod_cast h
         rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega)] at h'
         push_cast at h'
         rw [hw, hv]; linarith
@@ -80,17 +82,17 @@ lemma wz (n j : ℕ) :
       ring
     linear_combination (-1) ^ (m + 1) * key
 
-noncomputable def D (n : ℕ) : ℝ := ∑ j ∈ Finset.range (2 * n + 1), (-1) ^ j * ((2 * n).choose j : ℝ) ^ 3
+noncomputable def D (n : ℕ) : ℝ := ∑ j ∈ range (2 * n + 1), (-1) ^ j * ((2 * n).choose j : ℝ) ^ 3
 
 lemma D_rec (n : ℕ) : ((n : ℝ) + 1) ^ 2 * D (n + 1) = -(3 * (3 * n + 1) * (3 * n + 2)) * D n := by
-  have hD : D n = ∑ j ∈ Finset.range (2 * n + 3), (-1) ^ j * ((2 * n).choose j : ℝ) ^ 3 := by
+  have hD : D n = ∑ j ∈ range (2 * n + 3), (-1) ^ j * ((2 * n).choose j : ℝ) ^ 3 := by
     rw [Finset.sum_range_succ, Finset.sum_range_succ, Nat.choose_eq_zero_of_lt (by omega : 2 * n < 2 * n + 2),
       Nat.choose_eq_zero_of_lt (by omega : 2 * n < 2 * n + 1)]
     simp [D]
-  have hs := Finset.sum_congr (rfl : Finset.range (2 * n + 3) = Finset.range (2 * n + 3))
+  have hs := sum_congr (rfl : range (2 * n + 3) = range (2 * n + 3))
     (fun j _ => wz n j)
-  rw [Finset.sum_range_sub, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← hD] at hs
-  have hD' : D (n + 1) = ∑ j ∈ Finset.range (2 * n + 3), (-1) ^ j * ((2 * (n + 1)).choose j : ℝ) ^ 3 := by
+  rw [sum_range_sub, sum_add_distrib, ← mul_sum, ← mul_sum, ← hD] at hs
+  have hD' : D (n + 1) = ∑ j ∈ range (2 * n + 3), (-1) ^ j * ((2 * (n + 1)).choose j : ℝ) ^ 3 := by
     unfold D; rfl
   rw [← hD'] at hs
   have g0 : G n 0 = 0 := by simp [G, U]
@@ -163,7 +165,7 @@ namespace OMA.A093585
 
 /-! ### The integral side -/
 
-noncomputable def E (m : ℤ) (x : ℝ) : ℂ := Complex.exp ((m : ℂ) * Complex.I * x)
+noncomputable def E (m : ℤ) (x : ℝ) : ℂ := exp ((m : ℂ) * Complex.I * x)
 
 lemma E_cont (m : ℤ) : Continuous (E m) := by unfold E; fun_prop
 
@@ -174,8 +176,8 @@ lemma E_int (m : ℤ) : ∫ x in (0 : ℝ)..2 * Real.pi, E m x = if m = 0 then 2
       mul_ne_zero (by exact_mod_cast h) Complex.I_ne_zero
     unfold E
     rw [integral_exp_mul_complex hc]
-    have h1 : Complex.exp ((m : ℂ) * Complex.I * ((2 * Real.pi : ℝ) : ℂ)) = 1 := by
-      rw [Complex.exp_eq_one_iff]
+    have h1 : exp ((m : ℂ) * Complex.I * ((2 * Real.pi : ℝ) : ℂ)) = 1 := by
+      rw [exp_eq_one_iff]
       exact ⟨m, by push_cast; ring⟩
     rw [h1]; simp
 
@@ -188,10 +190,10 @@ lemma trip {ι : Type} (T : Finset ι) (w : ι → ℂ) (α β γ : ι → ℤ) 
       ∑ p ∈ T, w p * (E (α p) a * (E (β p) b * E (γ p) c)) =
       ∑ p ∈ T, w p * (E (α p) a * (E (β p) b * (if γ p = 0 then 2 * (Real.pi : ℂ) else 0))) := by
     intro a b
-    rw [intervalIntegral.integral_finsetSum]
-    · refine Finset.sum_congr rfl fun p _ => ?_
-      rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_const_mul, E_int]
+    rw [integral_finsetSum]
+    · refine sum_congr rfl fun p _ => ?_
+      rw [integral_const_mul, integral_const_mul,
+        integral_const_mul, E_int]
     · intro p _
       have := E_cont (γ p)
       exact Continuous.intervalIntegrable (by fun_prop) _ _
@@ -200,27 +202,27 @@ lemma trip {ι : Type} (T : Finset ι) (w : ι → ℂ) (α β γ : ι → ℤ) 
       ∑ p ∈ T, w p * (E (α p) a * ((if β p = 0 then 2 * (Real.pi : ℂ) else 0) *
         (if γ p = 0 then 2 * (Real.pi : ℂ) else 0))) := by
     intro a
-    rw [intervalIntegral.integral_finsetSum]
-    · refine Finset.sum_congr rfl fun p _ => ?_
-      rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_mul_const, E_int]
+    rw [integral_finsetSum]
+    · refine sum_congr rfl fun p _ => ?_
+      rw [integral_const_mul, integral_const_mul,
+        integral_mul_const, E_int]
     · intro p _
       have := E_cont (β p)
       exact Continuous.intervalIntegrable (by fun_prop) _ _
   simp_rw [h1, h2]
-  rw [intervalIntegral.integral_finsetSum]
-  · refine Finset.sum_congr rfl fun p _ => ?_
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_mul_const, E_int]
+  rw [integral_finsetSum]
+  · refine sum_congr rfl fun p _ => ?_
+    rw [integral_const_mul, integral_mul_const, E_int]
   · intro p _
     have := E_cont (α p)
     exact Continuous.intervalIntegrable (by fun_prop) _ _
 
 lemma sin_pow (n : ℕ) (x : ℝ) : (((2 * Real.sin (x / 2)) ^ (2 * n) : ℝ) : ℂ) =
-    (-1) ^ n * ∑ j ∈ Finset.range (2 * n + 1), (-1) ^ j * ((2 * n).choose j : ℂ) * E ((j : ℤ) - n) x := by
+    (-1) ^ n * ∑ j ∈ range (2 * n + 1), (-1) ^ j * ((2 * n).choose j : ℂ) * E ((j : ℤ) - n) x := by
   have hs : ((2 * Real.sin (x / 2) : ℝ) : ℂ) * Complex.I =
-      Complex.exp (((x / 2 : ℝ) : ℂ) * Complex.I) + - Complex.exp (-((x / 2 : ℝ) : ℂ) * Complex.I) := by
+      exp (((x / 2 : ℝ) : ℂ) * Complex.I) + - exp (-((x / 2 : ℝ) : ℂ) * Complex.I) := by
     push_cast
-    rw [Complex.sin]
+    rw [sin]
     ring_nf
     rw [Complex.I_sq]; ring
   have h := congrArg (fun z => z ^ (2 * n)) hs
@@ -229,22 +231,22 @@ lemma sin_pow (n : ℕ) (x : ℝ) : (((2 * Real.sin (x / 2)) ^ (2 * n) : ℝ) : 
   have hsq : ((-1 : ℂ) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow]; norm_num
   have h' : (((2 * Real.sin (x / 2)) ^ (2 * n) : ℝ) : ℂ) =
       (-1) ^ n * (((2 * Real.sin (x / 2) : ℝ) : ℂ) ^ (2 * n) * (-1) ^ n) := by
-    rw [Complex.ofReal_pow]
+    rw [ofReal_pow]
     linear_combination (-(((2 * Real.sin (x / 2) : ℝ) : ℂ) ^ (2 * n))) * hsq
   rw [h', h]
   congr 1
-  refine Finset.sum_congr rfl fun j hj => ?_
+  refine sum_congr rfl fun j hj => ?_
   have hj' : j ≤ 2 * n := by simpa [Nat.lt_succ_iff] using hj
-  rw [neg_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+  rw [neg_pow, ← exp_nat_mul, ← exp_nat_mul]
   have hpar : (-1 : ℂ) ^ (2 * n - j) = (-1) ^ j := by
     have : (-1 : ℂ) ^ (2 * n - j) * (-1) ^ j = 1 := by
       rw [← pow_add, Nat.sub_add_cancel hj', pow_mul]; norm_num
     have hjj : ((-1 : ℂ) ^ j) * (-1) ^ j = 1 := by rw [← mul_pow]; norm_num
     linear_combination ((-1) ^ j) * this - (-1) ^ (2 * n - j) * hjj
   rw [hpar]
-  have hexp : Complex.exp ((j : ℂ) * (((x / 2 : ℝ) : ℂ) * Complex.I)) *
-      Complex.exp (((2 * n - j : ℕ) : ℂ) * (-((x / 2 : ℝ) : ℂ) * Complex.I)) = E ((j : ℤ) - n) x := by
-    rw [← Complex.exp_add, E, Nat.cast_sub hj']
+  have hexp : exp ((j : ℂ) * (((x / 2 : ℝ) : ℂ) * Complex.I)) *
+      exp (((2 * n - j : ℕ) : ℂ) * (-((x / 2 : ℝ) : ℂ) * Complex.I)) = E ((j : ℤ) - n) x := by
+    rw [← exp_add, E, Nat.cast_sub hj']
     congr 1
     push_cast; ring
   rw [← hexp]; ring
@@ -275,29 +277,29 @@ lemma area_pow (n : ℕ) (a b c : ℝ) : area a b c ^ (2 * n) =
 lemma E_mul3 (k l m : ℤ) (a b c : ℝ) :
     E k (b - a) * E l (c - b) * E m (a - c) = E (m - k) a * (E (k - l) b * E (l - m) c) := by
   unfold E
-  rw [← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
+  rw [← exp_add, ← exp_add, ← exp_add, ← exp_add]
   congr 1
   push_cast; ring
 
 lemma moment_eq (n : ℕ) : moment (2 * n) = (1 / 16) ^ n * ((-1) ^ n * D n) := by
-  set R := Finset.range (2 * n + 1) with hR
+  set R := range (2 * n + 1) with hR
   have hpt : ∀ a b c : ℝ, ((area a b c ^ (2 * n) : ℝ) : ℂ) =
       ∑ p ∈ R ×ˢ (R ×ˢ R), ((1 / 16) ^ n * (-1) ^ n * ((-1) ^ p.1 * ((2 * n).choose p.1 : ℂ)) *
         ((-1) ^ p.2.1 * ((2 * n).choose p.2.1 : ℂ)) * ((-1) ^ p.2.2 * ((2 * n).choose p.2.2 : ℂ))) *
         (E ((p.2.2 : ℤ) - p.1) a * (E ((p.1 : ℤ) - p.2.1) b * E ((p.2.1 : ℤ) - p.2.2) c)) := by
     intro a b c
-    rw [area_pow, Complex.ofReal_mul, Complex.ofReal_mul, Complex.ofReal_mul, sin_pow, sin_pow, sin_pow]
-    rw [Finset.sum_product]
-    simp_rw [Finset.sum_product]
+    rw [area_pow, ofReal_mul, ofReal_mul, ofReal_mul, sin_pow, sin_pow, sin_pow]
+    rw [sum_product]
+    simp_rw [sum_product]
     have hsq : ((-1 : ℂ) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow]; norm_num
     rw [show ∀ X Y Z W : ℂ, W * ((-1) ^ n * X * ((-1) ^ n * Y) * ((-1) ^ n * Z)) =
       W * (-1) ^ n * (X * Y * Z) from fun X Y Z W => by linear_combination (W * (-1) ^ n * X * Y * Z) * hsq]
-    rw [Finset.sum_mul_sum, Finset.sum_mul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_mul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [sum_mul_sum, sum_mul, mul_sum]
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_mul, mul_sum]
+    refine sum_congr rfl fun j _ => ?_
+    rw [mul_sum, mul_sum]
+    refine sum_congr rfl fun k _ => ?_
     have h3 := E_mul3 ((i : ℤ) - n) ((j : ℤ) - n) ((k : ℤ) - n) a b c
     rw [show (k : ℤ) - n - (i - n) = k - i by ring, show (i : ℤ) - n - (j - n) = i - j by ring,
       show (j : ℤ) - n - (k - n) = j - k by ring] at h3
@@ -306,12 +308,12 @@ lemma moment_eq (n : ℕ) : moment (2 * n) = (1 / 16) ^ n * ((-1) ^ n * D n) := 
     ring
   have hC : ((moment (2 * n) : ℝ) : ℂ) = (((1 / 16) ^ n * ((-1) ^ n * D n) : ℝ) : ℂ) := by
     unfold moment
-    rw [Complex.ofReal_mul]
+    rw [ofReal_mul]
     simp only [← intervalIntegral.integral_ofReal]
     simp_rw [hpt]
     rw [trip]
-    rw [Finset.sum_product]
-    simp_rw [Finset.sum_product]
+    rw [sum_product]
+    simp_rw [sum_product]
     have hp : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
     have hin : ∀ i ∈ R, (∑ j ∈ R, ∑ k ∈ R,
         ((1 / 16) ^ n * (-1) ^ n * ((-1) ^ i * ((2 * n).choose i : ℂ)) *
@@ -321,7 +323,7 @@ lemma moment_eq (n : ℕ) : moment (2 * n) = (1 / 16) ^ n * ((-1) ^ n * D n) := 
           (if (j : ℤ) - k = 0 then 2 * (Real.pi : ℂ) else 0)))) =
         (2 * (Real.pi : ℂ)) ^ 3 * ((1 / 16) ^ n * (-1) ^ n) * ((-1) ^ i * ((2 * n).choose i : ℂ) ^ 3) := by
       intro i hi
-      rw [Finset.sum_eq_single i, Finset.sum_eq_single i]
+      rw [sum_eq_single i, sum_eq_single i]
       · have hii : ((-1 : ℂ) ^ i) * (-1) ^ i = 1 := by rw [← mul_pow]; norm_num
         simp only [sub_self, if_true]
         linear_combination ((2 * (Real.pi : ℂ)) ^ 3 * ((1 / 16) ^ n * (-1) ^ n) *
@@ -330,10 +332,10 @@ lemma moment_eq (n : ℕ) : moment (2 * n) = (1 / 16) ^ n * ((-1) ^ n * D n) := 
         rw [if_neg (by omega : ¬ ((k : ℤ) - i = 0))]; simp
       · intro h; exact absurd hi h
       · intro j _ hj
-        refine Finset.sum_eq_zero fun k _ => ?_
+        refine sum_eq_zero fun k _ => ?_
         rw [if_neg (by omega : ¬ ((i : ℤ) - j = 0))]; simp
       · intro h; exact absurd hi h
-    rw [Finset.sum_congr rfl hin, ← Finset.mul_sum]
+    rw [sum_congr rfl hin, ← mul_sum]
     unfold D
     push_cast
     rw [← hR]

@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_468032
+open Function
+open Metric
 
 /-!
 # Proof of MathOverflow 468032: `|J_ν(x)| ≤ 1` for all `ν ≥ 0, x ≥ 0`
@@ -59,7 +61,7 @@ lemma gamma_half_div_fact (m : ℕ) :
   | zero =>
     simp only [Nat.cast_zero, zero_add, mul_zero, pow_zero, Nat.factorial_zero, Nat.cast_one,
       mul_one, Real.Gamma_one_half_eq, div_one]
-    exact div_self (Real.sqrt_ne_zero'.mpr Real.pi_pos)
+    exact div_self (sqrt_ne_zero'.mpr pi_pos)
   | succ m ih =>
     have h1 : (((m + 1 : ℕ) : ℝ) + 1 / 2) = ((m : ℝ) + 1 / 2) + 1 := by push_cast; ring
     have hne : (m : ℝ) + 1 / 2 ≠ 0 := by positivity
@@ -67,7 +69,7 @@ lemma gamma_half_div_fact (m : ℕ) :
     have hfact : (2 * (m + 1)).factorial = (2 * m + 2) * ((2 * m + 1) * (2 * m).factorial) := by
       rw [show 2 * (m + 1) = (2 * m + 1) + 1 by ring, Nat.factorial_succ, Nat.factorial_succ]
     rw [hfact]
-    have hsqrt : √π ≠ 0 := Real.sqrt_ne_zero'.mpr Real.pi_pos
+    have hsqrt : √π ≠ 0 := sqrt_ne_zero'.mpr pi_pos
     have h2m : ((2 * m).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
     have hm : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
     have h2pow : (2 : ℝ) ^ (2 * m) ≠ 0 := by positivity
@@ -198,9 +200,9 @@ lemma real_beta_eq_gamma {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   have hcongr : ∫ x : ℝ in (0 : ℝ)..1,
       ((x : ℂ) ^ ((a : ℂ) - 1) * (1 - (x : ℂ)) ^ ((b : ℂ) - 1)).re =
       ∫ x : ℝ in (0 : ℝ)..1, x ^ (a - 1) * (1 - x) ^ (b - 1) := by
-    rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
-      MeasureTheory.integral_Ioc_eq_integral_Ioo, MeasureTheory.integral_Ioc_eq_integral_Ioo]
-    exact MeasureTheory.setIntegral_congr_fun measurableSet_Ioo hae
+    rw [integral_of_le zero_le_one, integral_of_le zero_le_one,
+      integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
+    exact setIntegral_congr_fun measurableSet_Ioo hae
   rw [hcongr] at hre
   rw [hre]
   rw [show (a : ℂ) + (b : ℂ) = ((a + b : ℝ) : ℂ) by push_cast; rfl,
@@ -208,105 +210,105 @@ lemma real_beta_eq_gamma {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     ← Complex.ofReal_mul, ← Complex.ofReal_div, Complex.ofReal_re]
 
 lemma integral_sin_cos_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    ∫ θ in (0 : ℝ)..(π / 2), (Real.sin θ) ^ (2 * a - 1) * (Real.cos θ) ^ (2 * b - 1) =
+    ∫ θ in (0 : ℝ)..(π / 2), (sin θ) ^ (2 * a - 1) * (cos θ) ^ (2 * b - 1) =
       Real.Gamma a * Real.Gamma b / (2 * Real.Gamma (a + b)) := by
   have hpi2 : (0 : ℝ) ≤ π / 2 := by positivity
-  rw [intervalIntegral.integral_of_le hpi2, MeasureTheory.integral_Ioc_eq_integral_Ioo]
-  let f : ℝ → ℝ := fun θ => Real.sin θ ^ 2
+  rw [integral_of_le hpi2, integral_Ioc_eq_integral_Ioo]
+  let f : ℝ → ℝ := fun θ => sin θ ^ 2
   have himg : f '' Set.Ioo 0 (π / 2) = Set.Ioo 0 1 := by
-    ext u; simp only [Set.mem_image, Set.mem_Ioo, f]; constructor
+    ext u; simp only [mem_image, mem_Ioo, f]; constructor
     · rintro ⟨θ, ⟨h0, h1⟩, rfl⟩
-      have hs : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi h0 (by linarith)
-      have hc : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith, h1⟩
-      have hsq : Real.sin θ ^ 2 + Real.cos θ ^ 2 = 1 := Real.sin_sq_add_cos_sq θ
+      have hs : 0 < sin θ := sin_pos_of_pos_of_lt_pi h0 (by linarith)
+      have hc : 0 < cos θ := cos_pos_of_mem_Ioo ⟨by linarith, h1⟩
+      have hsq : sin θ ^ 2 + cos θ ^ 2 = 1 := sin_sq_add_cos_sq θ
       exact ⟨sq_pos_of_pos hs, by nlinarith [sq_pos_of_pos hc]⟩
     · rintro ⟨hu0, hu1⟩
-      refine ⟨Real.arcsin √u, ⟨?_, ?_⟩, ?_⟩
-      · exact Real.arcsin_pos.mpr (Real.sqrt_pos.mpr hu0)
-      · rw [Real.arcsin_lt_pi_div_two]
-        have : √u < √1 := Real.sqrt_lt_sqrt (le_of_lt hu0) hu1
+      refine ⟨arcsin √u, ⟨?_, ?_⟩, ?_⟩
+      · exact arcsin_pos.mpr (sqrt_pos.mpr hu0)
+      · rw [arcsin_lt_pi_div_two]
+        have : √u < √1 := sqrt_lt_sqrt (le_of_lt hu0) hu1
         simpa using this
-      · rw [Real.sin_arcsin (by linarith [Real.sqrt_nonneg u])
-          (by rw [Real.sqrt_le_one]; exact le_of_lt hu1), Real.sq_sqrt (le_of_lt hu0)]
+      · rw [sin_arcsin (by linarith [sqrt_nonneg u])
+          (by rw [sqrt_le_one]; exact le_of_lt hu1), sq_sqrt (le_of_lt hu0)]
   have hinj : Set.InjOn f (Set.Ioo 0 (π / 2)) := by
     intro x hx y hy hxy
-    have hsx : 0 ≤ Real.sin x := le_of_lt (Real.sin_pos_of_pos_of_lt_pi hx.1 (by linarith [hx.2]))
-    have hsy : 0 ≤ Real.sin y := le_of_lt (Real.sin_pos_of_pos_of_lt_pi hy.1 (by linarith [hy.2]))
-    have hsin : Real.sin x = Real.sin y := by
-      have := congrArg Real.sqrt hxy
-      simpa [f, Real.sqrt_sq hsx, Real.sqrt_sq hsy] using this
-    exact Real.injOn_sin ⟨by linarith [hx.1], le_of_lt hx.2⟩ ⟨by linarith [hy.1], le_of_lt hy.2⟩ hsin
+    have hsx : 0 ≤ sin x := le_of_lt (sin_pos_of_pos_of_lt_pi hx.1 (by linarith [hx.2]))
+    have hsy : 0 ≤ sin y := le_of_lt (sin_pos_of_pos_of_lt_pi hy.1 (by linarith [hy.2]))
+    have hsin : sin x = sin y := by
+      have := congrArg sqrt hxy
+      simpa [f, sqrt_sq hsx, sqrt_sq hsy] using this
+    exact injOn_sin ⟨by linarith [hx.1], le_of_lt hx.2⟩ ⟨by linarith [hy.1], le_of_lt hy.2⟩ hsin
   have hderiv : ∀ θ ∈ Set.Ioo (0 : ℝ) (π / 2),
-      HasDerivWithinAt f (2 * Real.sin θ * Real.cos θ) (Set.Ioo 0 (π / 2)) θ := by
+      HasDerivWithinAt f (2 * sin θ * cos θ) (Set.Ioo 0 (π / 2)) θ := by
     intro θ _
-    have h1 : HasDerivAt f (2 * Real.sin θ * Real.cos θ) θ := by
-      have hd := (Real.hasDerivAt_sin θ).pow 2
-      have hval : (2 : ℕ) * Real.sin θ ^ (2 - 1) * Real.cos θ = 2 * Real.sin θ * Real.cos θ := by
+    have h1 : HasDerivAt f (2 * sin θ * cos θ) θ := by
+      have hd := (hasDerivAt_sin θ).pow 2
+      have hval : (2 : ℕ) * sin θ ^ (2 - 1) * cos θ = 2 * sin θ * cos θ := by
         simp [mul_assoc]
       rw [hval] at hd
       exact hd
     exact h1.hasDerivWithinAt
-  have hsub := MeasureTheory.integral_image_eq_integral_abs_deriv_smul
+  have hsub := integral_image_eq_integral_abs_deriv_smul
     measurableSet_Ioo hderiv hinj (fun u : ℝ => u ^ (a - 1) * (1 - u) ^ (b - 1))
   rw [himg] at hsub
   have hlhs : ∫ u in Set.Ioo (0 : ℝ) 1, u ^ (a - 1) * (1 - u) ^ (b - 1) =
       Real.Gamma a * Real.Gamma b / Real.Gamma (a + b) := by
-    rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one]
+    rw [← integral_Ioc_eq_integral_Ioo, ← integral_of_le zero_le_one]
     exact real_beta_eq_gamma ha hb
   have hrhs : ∫ θ in Set.Ioo (0 : ℝ) (π / 2),
-      |2 * Real.sin θ * Real.cos θ| • (f θ ^ (a - 1) * (1 - f θ) ^ (b - 1)) =
+      |2 * sin θ * cos θ| • (f θ ^ (a - 1) * (1 - f θ) ^ (b - 1)) =
       2 * ∫ θ in Set.Ioo (0 : ℝ) (π / 2),
-        Real.sin θ ^ (2 * a - 1) * Real.cos θ ^ (2 * b - 1) := by
+        sin θ ^ (2 * a - 1) * cos θ ^ (2 * b - 1) := by
     rw [← MeasureTheory.integral_const_mul]
-    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
-    have hs : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2])
-    have hc : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1], hθ.2⟩
-    have h1f : 1 - f θ = Real.cos θ ^ 2 := by
-      dsimp [f]; linarith [Real.sin_sq_add_cos_sq θ]
+    refine setIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
+    have hs : 0 < sin θ := sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2])
+    have hc : 0 < cos θ := cos_pos_of_mem_Ioo ⟨by linarith [hθ.1], hθ.2⟩
+    have h1f : 1 - f θ = cos θ ^ 2 := by
+      dsimp [f]; linarith [sin_sq_add_cos_sq θ]
     rw [smul_eq_mul, abs_of_pos (by positivity), h1f]
     dsimp [f]
-    rw [← Real.rpow_natCast (Real.sin θ) 2, ← Real.rpow_mul (le_of_lt hs),
-      ← Real.rpow_natCast (Real.cos θ) 2, ← Real.rpow_mul (le_of_lt hc)]
-    have hs1 : Real.sin θ * Real.sin θ ^ (2 * (a - 1)) = Real.sin θ ^ (2 * a - 1) := by
-      nth_rw 1 [← Real.rpow_one (Real.sin θ)]
-      rw [← Real.rpow_add hs]; congr 1; ring
-    have hc1 : Real.cos θ * Real.cos θ ^ (2 * (b - 1)) = Real.cos θ ^ (2 * b - 1) := by
-      nth_rw 1 [← Real.rpow_one (Real.cos θ)]
-      rw [← Real.rpow_add hc]; congr 1; ring
-    calc 2 * Real.sin θ * Real.cos θ *
-          (Real.sin θ ^ ((2 : ℕ) * (a - 1)) * Real.cos θ ^ ((2 : ℕ) * (b - 1)))
-        = 2 * ((Real.sin θ * Real.sin θ ^ (2 * (a - 1))) *
-            (Real.cos θ * Real.cos θ ^ (2 * (b - 1)))) := by push_cast; ring
-      _ = 2 * (Real.sin θ ^ (2 * a - 1) * Real.cos θ ^ (2 * b - 1)) := by rw [hs1, hc1]
+    rw [← rpow_natCast (sin θ) 2, ← rpow_mul (le_of_lt hs),
+      ← rpow_natCast (cos θ) 2, ← rpow_mul (le_of_lt hc)]
+    have hs1 : sin θ * sin θ ^ (2 * (a - 1)) = sin θ ^ (2 * a - 1) := by
+      nth_rw 1 [← rpow_one (sin θ)]
+      rw [← rpow_add hs]; congr 1; ring
+    have hc1 : cos θ * cos θ ^ (2 * (b - 1)) = cos θ ^ (2 * b - 1) := by
+      nth_rw 1 [← rpow_one (cos θ)]
+      rw [← rpow_add hc]; congr 1; ring
+    calc 2 * sin θ * cos θ *
+          (sin θ ^ ((2 : ℕ) * (a - 1)) * cos θ ^ ((2 : ℕ) * (b - 1)))
+        = 2 * ((sin θ * sin θ ^ (2 * (a - 1))) *
+            (cos θ * cos θ ^ (2 * (b - 1)))) := by push_cast; ring
+      _ = 2 * (sin θ ^ (2 * a - 1) * cos θ ^ (2 * b - 1)) := by rw [hs1, hc1]
   rw [hlhs, hrhs] at hsub
   linarith [show Real.Gamma a * Real.Gamma b / (2 * Real.Gamma (a + b)) =
     (Real.Gamma a * Real.Gamma b / Real.Gamma (a + b)) / 2 by ring]
 
 lemma integral_zero_pi_sin_cos {α : ℝ} (hα : 0 < α) (m : ℕ) :
-    ∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) * Real.cos θ ^ (2 * m) =
+    ∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) * cos θ ^ (2 * m) =
       Real.Gamma (α + 1 / 2) * Real.Gamma ((m : ℝ) + 1 / 2) / Real.Gamma ((m : ℝ) + α + 1) := by
-  have hcont : ∀ s : Set ℝ, ContinuousOn (fun θ : ℝ => Real.sin θ ^ (2 * α) * Real.cos θ ^ (2 * m)) s :=
-    fun _ => (Real.continuous_sin.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)).mul
-      (Real.continuous_cos.pow _).continuousOn
-  have hsplit := intervalIntegral.integral_add_adjacent_intervals (a := 0) (b := π / 2) (c := π)
+  have hcont : ∀ s : Set ℝ, ContinuousOn (fun θ : ℝ => sin θ ^ (2 * α) * cos θ ^ (2 * m)) s :=
+    fun _ => (continuous_sin.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)).mul
+      (continuous_cos.pow _).continuousOn
+  have hsplit := integral_add_adjacent_intervals (a := 0) (b := π / 2) (c := π)
     (μ := volume) (hcont _).intervalIntegrable (hcont _).intervalIntegrable
   rw [← hsplit]
-  have hsym : ∫ θ in (π / 2)..π, Real.sin θ ^ (2 * α) * Real.cos θ ^ (2 * m) =
-      ∫ θ in (0 : ℝ)..(π / 2), Real.sin θ ^ (2 * α) * Real.cos θ ^ (2 * m) := by
-    have hcomp := intervalIntegral.integral_comp_sub_left
-      (fun θ : ℝ => Real.sin θ ^ (2 * α) * Real.cos θ ^ (2 * m)) π (a := 0) (b := π / 2)
+  have hsym : ∫ θ in (π / 2)..π, sin θ ^ (2 * α) * cos θ ^ (2 * m) =
+      ∫ θ in (0 : ℝ)..(π / 2), sin θ ^ (2 * α) * cos θ ^ (2 * m) := by
+    have hcomp := integral_comp_sub_left
+      (fun θ : ℝ => sin θ ^ (2 * α) * cos θ ^ (2 * m)) π (a := 0) (b := π / 2)
     rw [sub_zero, show π - π / 2 = π / 2 by ring] at hcomp
     rw [← hcomp]
-    refine intervalIntegral.integral_congr fun θ _ => ?_
-    rw [Real.sin_pi_sub, Real.cos_pi_sub, Even.neg_pow (even_two_mul m)]
+    refine integral_congr fun θ _ => ?_
+    rw [sin_pi_sub, cos_pi_sub, Even.neg_pow (even_two_mul m)]
   rw [hsym, ← two_mul]
-  have hcongr : ∫ θ in (0 : ℝ)..(π / 2), Real.sin θ ^ (2 * α) * Real.cos θ ^ (2 * m) =
+  have hcongr : ∫ θ in (0 : ℝ)..(π / 2), sin θ ^ (2 * α) * cos θ ^ (2 * m) =
       ∫ θ in (0 : ℝ)..(π / 2),
-        Real.sin θ ^ (2 * (α + 1 / 2) - 1) * Real.cos θ ^ (2 * ((m : ℝ) + 1 / 2) - 1) := by
-    refine intervalIntegral.integral_congr fun θ _ => ?_
+        sin θ ^ (2 * (α + 1 / 2) - 1) * cos θ ^ (2 * ((m : ℝ) + 1 / 2) - 1) := by
+    refine integral_congr fun θ _ => ?_
     rw [show 2 * (α + 1 / 2) - 1 = 2 * α by ring,
       show 2 * ((m : ℝ) + 1 / 2) - 1 = ((2 * m : ℕ) : ℝ) by push_cast; ring,
-      Real.rpow_natCast]
+      rpow_natCast]
   rw [hcongr, integral_sin_cos_rpow (by linarith) (by positivity)]
   rw [show (α + 1 / 2) + ((m : ℝ) + 1 / 2) = (m : ℝ) + α + 1 by ring]
   ring
@@ -316,7 +318,7 @@ lemma integral_zero_pi_sin_cos {α : ℝ} (hα : 0 < α) (m : ℕ) :
 lemma besselG_term_norm_le {ν : ℝ} (hν : 0 ≤ ν) (x : ℝ) (m : ℕ) :
     ‖(-1 : ℝ) ^ m / ((m.factorial : ℝ) * Real.Gamma ((m : ℝ) + ν + 1)) * (x / 2) ^ (2 * m)‖ ≤
       (1 / Real.Gamma (ν + 1)) * ((x ^ 2 / 4) ^ m / (m.factorial : ℝ)) := by
-  rw [Real.norm_eq_abs, abs_mul, abs_div, abs_pow, abs_neg, abs_one, one_pow]
+  rw [norm_eq_abs, abs_mul, abs_div, abs_pow, abs_neg, abs_one, one_pow]
   have hGpos := gamma_add_nat_pos hν m
   have hG1pos : 0 < Real.Gamma (ν + 1) := Real.Gamma_pos_of_pos (by linarith)
   have hGge : Real.Gamma (ν + 1) ≤ Real.Gamma ((m : ℝ) + ν + 1) := by
@@ -341,20 +343,20 @@ lemma besselG_summable {ν : ℝ} (hν : 0 ≤ ν) (x : ℝ) :
       (-1 : ℝ) ^ m / ((m.factorial : ℝ) * Real.Gamma ((m : ℝ) + ν + 1)) * (x / 2) ^ (2 * m) := by
   refine Summable.of_norm_bounded (g := fun m : ℕ =>
       (1 / Real.Gamma (ν + 1)) * ((x ^ 2 / 4) ^ m / (m.factorial : ℝ))) ?_ (besselG_term_norm_le hν x)
-  exact ((Real.summable_pow_div_factorial (x ^ 2 / 4)).mul_left _)
+  exact ((summable_pow_div_factorial (x ^ 2 / 4)).mul_left _)
 
 lemma besselG_abs_le {ν : ℝ} (hν : 0 ≤ ν) (x : ℝ) :
-    |besselG ν x| ≤ Real.exp (x ^ 2 / 4) / Real.Gamma (ν + 1) := by
+    |besselG ν x| ≤ exp (x ^ 2 / 4) / Real.Gamma (ν + 1) := by
   have hsum : Summable (fun m : ℕ =>
       (1 / Real.Gamma (ν + 1)) * ((x ^ 2 / 4) ^ m / (m.factorial : ℝ))) :=
-    (Real.summable_pow_div_factorial (x ^ 2 / 4)).mul_left _
+    (summable_pow_div_factorial (x ^ 2 / 4)).mul_left _
   have h1 : |besselG ν x| ≤ ∑' m : ℕ,
       ‖(-1 : ℝ) ^ m / ((m.factorial : ℝ) * Real.Gamma ((m : ℝ) + ν + 1)) * (x / 2) ^ (2 * m)‖ :=
     norm_tsum_le_tsum_norm (besselG_summable hν x).norm
   have h2 := Summable.tsum_le_tsum (besselG_term_norm_le hν x) (besselG_summable hν x).norm hsum
   have h3 : (∑' m : ℕ, (1 / Real.Gamma (ν + 1)) * ((x ^ 2 / 4) ^ m / (m.factorial : ℝ))) =
-      Real.exp (x ^ 2 / 4) / Real.Gamma (ν + 1) := by
-    rw [tsum_mul_left, Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+      exp (x ^ 2 / 4) / Real.Gamma (ν + 1) := by
+    rw [tsum_mul_left, exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
     ring
   linarith
 
@@ -364,8 +366,8 @@ lemma besselJ_eq_rpow_mul_besselG {ν x : ℝ} (hx : 0 < x) :
   rw [← tsum_mul_left]
   congr 1; ext m
   have hx2 : 0 < x / 2 := by linarith
-  rw [Real.rpow_add hx2, show 2 * (m : ℝ) = ((2 * m : ℕ) : ℝ) by push_cast; ring,
-    Real.rpow_natCast]
+  rw [rpow_add hx2, show 2 * (m : ℝ) = ((2 * m : ℕ) : ℝ) by push_cast; ring,
+    rpow_natCast]
   ring
 
 lemma besselG_zero (ν : ℝ) : besselG ν 0 = 1 / Real.Gamma (ν + 1) := by
@@ -390,7 +392,7 @@ lemma hasDerivAt_besselG {ν : ℝ} (hν : 0 ≤ ν) (x : ℝ) :
   have hu : Summable u := by
     have hshift : Summable (fun k : ℕ =>
         (1 / Real.Gamma (ν + 1)) * (R / 2) * ((R ^ 2 / 4) ^ k / (k.factorial : ℝ))) := by
-      exact ((Real.summable_pow_div_factorial (R ^ 2 / 4)).mul_left _)
+      exact ((summable_pow_div_factorial (R ^ 2 / 4)).mul_left _)
     rw [← summable_nat_add_iff 1]
     refine hshift.congr fun k => ?_
     dsimp [u]
@@ -398,7 +400,7 @@ lemma hasDerivAt_besselG {ν : ℝ} (hν : 0 ≤ ν) (x : ℝ) :
       pow_succ (R / 2), pow_mul (R / 2) 2 k, show (R / 2) ^ 2 = R ^ 2 / 4 by ring]
     have hk : ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
     field_simp
-  have hgd : ∀ m y, y ∈ Metric.ball (0 : ℝ) R → HasDerivAt (g m) (g' m y) y := by
+  have hgd : ∀ m y, y ∈ ball (0 : ℝ) R → HasDerivAt (g m) (g' m y) y := by
     intro m y _
     dsimp [g, g']
     cases m with
@@ -420,9 +422,9 @@ lemma hasDerivAt_besselG {ν : ℝ} (hν : 0 ≤ ν) (x : ℝ) :
         push_cast; ring
       rw [hval] at h2
       exact h2
-  have hgb : ∀ m y, y ∈ Metric.ball (0 : ℝ) R → ‖g' m y‖ ≤ u m := by
+  have hgb : ∀ m y, y ∈ ball (0 : ℝ) R → ‖g' m y‖ ≤ u m := by
     intro m y hy
-    have hyR : |y| ≤ R := le_of_lt (by simpa [Metric.mem_ball, Real.dist_eq] using hy)
+    have hyR : |y| ≤ R := le_of_lt (by simpa [mem_ball, dist_eq] using hy)
     dsimp [g', u]
     have hGpos := gamma_add_nat_pos hν m
     have hG1pos : 0 < Real.Gamma (ν + 1) := Real.Gamma_pos_of_pos (by linarith)
@@ -443,10 +445,10 @@ lemma hasDerivAt_besselG {ν : ℝ} (hν : 0 ≤ ν) (x : ℝ) :
         ≤ 1 / ((m.factorial : ℝ) * Real.Gamma (ν + 1)) * ((m : ℝ) * (R / 2) ^ (2 * m - 1)) :=
           mul_le_mul hdiv (mul_le_mul_of_nonneg_left hpow (Nat.cast_nonneg m)) (by positivity) (by positivity)
       _ = 1 / Real.Gamma (ν + 1) * ((m : ℝ) * (R / 2) ^ (2 * m - 1) / (m.factorial : ℝ)) := by ring
-  have hxmem : x ∈ Metric.ball (0 : ℝ) R := by
-    simp [Metric.mem_ball, R]
-  have hd := hasDerivAt_tsum_of_isPreconnected hu Metric.isOpen_ball
-    (convex_ball (0 : ℝ) R).isPreconnected hgd hgb (Metric.mem_ball_self hR)
+  have hxmem : x ∈ ball (0 : ℝ) R := by
+    simp [mem_ball, R]
+  have hd := hasDerivAt_tsum_of_isPreconnected hu isOpen_ball
+    (convex_ball (0 : ℝ) R).isPreconnected hgd hgb (mem_ball_self hR)
     (besselG_summable hν 0) hxmem
   have hsum_eq : (∑' m : ℕ, g' m x) = -(x / 2) * besselG (ν + 1) x := by
     have hsg : Summable (fun m => g' m x) :=
@@ -532,9 +534,9 @@ lemma hasDerivAt_besselJ {ν : ℝ} (hν : 0 ≤ ν) {x : ℝ} (hx : 0 < x) :
     rw [besselJ_eq_rpow_mul_besselG hx, besselJ_eq_rpow_mul_besselG hx]
     have hx2 : 0 < x / 2 := by linarith
     have hpow1 : (x / 2) ^ (ν - 1) * (x / 2) = (x / 2) ^ ν := by
-      rw [← Real.rpow_add_one (ne_of_gt hx2)]; congr 1; ring
+      rw [← rpow_add_one (ne_of_gt hx2)]; congr 1; ring
     have hpow2 : (x / 2) ^ ν * (x / 2) = (x / 2) ^ (ν + 1) :=
-      (Real.rpow_add_one (ne_of_gt hx2) ν).symm
+      (rpow_add_one (ne_of_gt hx2) ν).symm
     have hne : x ≠ 0 := ne_of_gt hx
     rw [← hpow2, ← hpow1]
     field_simp
@@ -550,9 +552,9 @@ lemma hasDerivAt_besselJ_succ {μ : ℝ} (hμ : 0 ≤ μ) {x : ℝ} (hx : 0 < x)
     besselJ_eq_rpow_mul_besselG hx, show μ + 1 + 1 = μ + 2 by ring]
   have hx2 : 0 < x / 2 := by linarith
   have hpow1 : (x / 2) ^ (μ + 1) = (x / 2) ^ μ * (x / 2) := by
-    rw [Real.rpow_add hx2, Real.rpow_one]
+    rw [rpow_add hx2, rpow_one]
   have hpow2 : (x / 2) ^ (μ + 2) = (x / 2) ^ μ * (x ^ 2 / 4) := by
-    rw [Real.rpow_add hx2, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    rw [rpow_add hx2, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, rpow_natCast]
     ring
   rw [hpow1, hpow2, ← besselG_recurrence hμ x]
   have hne : x ≠ 0 := ne_of_gt hx
@@ -589,7 +591,7 @@ lemma abs_besselJ_zero_le_one {x : ℝ} (hx : 0 ≤ x) : |besselJ 0 x| ≤ 1 := 
         simpa using hasDerivAt_besselG le_rfl t
       have h1_eq : (fun u : ℝ => (u / 2) * besselG 1 u) =ᶠ[𝓝 t] besselJ (0 + 1) := by
         filter_upwards [Ioi_mem_nhds ht] with u hu
-        rw [zero_add, besselJ_eq_rpow_mul_besselG hu, Real.rpow_one]
+        rw [zero_add, besselJ_eq_rpow_mul_besselG hu, rpow_one]
       have h1 : HasDerivAt (fun u : ℝ => (u / 2) * besselG 1 u)
           (besselG 0 t - (1 / t) * ((t / 2) * besselG 1 t)) t := by
         have hd := (hasDerivAt_besselJ_succ le_rfl ht).congr_of_eventuallyEq h1_eq
@@ -607,7 +609,7 @@ lemma abs_besselJ_zero_le_one {x : ℝ} (hx : 0 ≤ x) : |besselJ 0 x| ≤ 1 := 
         have ht0 : 0 < t := ht
         positivity
       linarith
-  have hFx : F x ≤ 1 := hF0 ▸ hF_anti (Set.mem_Ici.mpr le_rfl) hx hx
+  have hFx : F x ≤ 1 := hF0 ▸ hF_anti (mem_Ici.mpr le_rfl) hx hx
   have hsq : besselJ 0 x ^ 2 ≤ 1 := by
     rcases eq_or_lt_of_le hx with rfl | hpos
     · have hb0 : besselJ 0 0 = 1 := by
@@ -616,9 +618,9 @@ lemma abs_besselJ_zero_le_one {x : ℝ} (hx : 0 ≤ x) : |besselJ 0 x| ≤ 1 := 
         · simp
         · intro m hm
           have h2m : 2 * (m : ℝ) + 0 ≠ 0 := by positivity
-          rw [zero_div, Real.zero_rpow h2m, mul_zero]
+          rw [zero_div, zero_rpow h2m, mul_zero]
       rw [hb0]; norm_num
-    · rw [besselJ_eq_rpow_mul_besselG hpos, Real.rpow_zero, one_mul]
+    · rw [besselJ_eq_rpow_mul_besselG hpos, rpow_zero, one_mul]
       have : 0 ≤ ((x / 2) * besselG 1 x) ^ 2 := sq_nonneg _
       dsimp [F] at hFx
       linarith
@@ -627,25 +629,25 @@ lemma abs_besselJ_zero_le_one {x : ℝ} (hx : 0 ≤ x) : |besselJ 0 x| ≤ 1 := 
 /-! ## Section 3: Poisson Integral and Uniform Bound `|besselG α u| ≤ 1 / Γ(α + 1)` -/
 
 lemma cos_eq_tsum (x : ℝ) :
-    Real.cos x = ∑' m : ℕ, (-1 : ℝ) ^ m * x ^ (2 * m) / ((2 * m).factorial : ℝ) :=
+    cos x = ∑' m : ℕ, (-1 : ℝ) ^ m * x ^ (2 * m) / ((2 * m).factorial : ℝ) :=
   Real.cos_eq_tsum x
 
 lemma besselG_eq_poisson {α : ℝ} (hα : 0 < α) (u : ℝ) :
     besselG α u = (1 / (√π * Real.Gamma (α + 1 / 2))) *
-      ∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) * Real.cos (u * Real.cos θ) := by
-  have hpi : (0 : ℝ) ≤ π := Real.pi_pos.le
-  rw [intervalIntegral.integral_of_le hpi]
+      ∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) * cos (u * cos θ) := by
+  have hpi : (0 : ℝ) ≤ π := pi_pos.le
+  rw [integral_of_le hpi]
   let f : ℕ → ℝ → ℝ := fun m θ =>
-    Real.sin θ ^ (2 * α) * ((-1 : ℝ) ^ m * (u * Real.cos θ) ^ (2 * m) / ((2 * m).factorial : ℝ))
-  have hsum_pt : ∀ θ : ℝ, Real.sin θ ^ (2 * α) * Real.cos (u * Real.cos θ) = ∑' m, f m θ := by
+    sin θ ^ (2 * α) * ((-1 : ℝ) ^ m * (u * cos θ) ^ (2 * m) / ((2 * m).factorial : ℝ))
+  have hsum_pt : ∀ θ : ℝ, sin θ ^ (2 * α) * cos (u * cos θ) = ∑' m, f m θ := by
     intro θ
     rw [cos_eq_tsum, ← tsum_mul_left]
   simp_rw [hsum_pt]
   have hf_meas : ∀ m : ℕ, AEStronglyMeasurable (f m) (volume.restrict (Set.Ioc 0 π)) := fun m => by
     refine (ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc)
     refine ContinuousOn.mul
-      (Real.continuous_sin.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)) ?_
-    exact (((continuous_const.mul ((continuous_const.mul Real.continuous_cos).pow _)).div_const _).continuousOn)
+      (continuous_sin.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)) ?_
+    exact (((continuous_const.mul ((continuous_const.mul continuous_cos).pow _)).div_const _).continuousOn)
   have hf_bound : ∀ m : ℕ, ∫⁻ θ in Set.Ioc (0 : ℝ) π, ‖f m θ‖ₑ ≤
       ENNReal.ofReal (π * (|u| ^ (2 * m) / ((2 * m).factorial : ℝ))) := by
     intro m
@@ -657,42 +659,42 @@ lemma besselG_eq_poisson {α : ℝ} (hα : 0 < α) (u : ℝ) :
       dsimp [f]
       rw [abs_mul, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
         one_mul, abs_pow, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < ((2 * m).factorial : ℝ))]
-      have hsin_nn : 0 ≤ Real.sin θ := Real.sin_nonneg_of_nonneg_of_le_pi (le_of_lt hθ.1) hθ.2
-      have hsin_le : Real.sin θ ^ (2 * α) ≤ 1 :=
-        Real.rpow_le_one hsin_nn (Real.sin_le_one θ) (by positivity)
-      have hcos_le : (|u| * |Real.cos θ|) ^ (2 * m) ≤ |u| ^ (2 * m) := by
-        have : |u| * |Real.cos θ| ≤ |u| := mul_le_of_le_one_right (abs_nonneg u) (Real.abs_cos_le_one θ)
+      have hsin_nn : 0 ≤ sin θ := sin_nonneg_of_nonneg_of_le_pi (le_of_lt hθ.1) hθ.2
+      have hsin_le : sin θ ^ (2 * α) ≤ 1 :=
+        rpow_le_one hsin_nn (sin_le_one θ) (by positivity)
+      have hcos_le : (|u| * |cos θ|) ^ (2 * m) ≤ |u| ^ (2 * m) := by
+        have : |u| * |cos θ| ≤ |u| := mul_le_of_le_one_right (abs_nonneg u) (abs_cos_le_one θ)
         exact pow_le_pow_left₀ (by positivity) this _
-      rw [abs_of_nonneg (Real.rpow_nonneg hsin_nn _)]
-      calc Real.sin θ ^ (2 * α) * ((|u| * |Real.cos θ|) ^ (2 * m) / ((2 * m).factorial : ℝ))
+      rw [abs_of_nonneg (rpow_nonneg hsin_nn _)]
+      calc sin θ ^ (2 * α) * ((|u| * |cos θ|) ^ (2 * m) / ((2 * m).factorial : ℝ))
           ≤ 1 * (|u| ^ (2 * m) / ((2 * m).factorial : ℝ)) :=
             mul_le_mul hsin_le (div_le_div_of_nonneg_right hcos_le (by positivity)) (by positivity) zero_le_one
         _ = |u| ^ (2 * m) / ((2 * m).factorial : ℝ) := one_mul _
     calc ∫⁻ θ in Set.Ioc (0 : ℝ) π, ‖f m θ‖ₑ
         ≤ ∫⁻ _ in Set.Ioc (0 : ℝ) π, ENNReal.ofReal (|u| ^ (2 * m) / ((2 * m).factorial : ℝ)) :=
-          MeasureTheory.setLIntegral_mono' measurableSet_Ioc hpt
+          setLIntegral_mono' measurableSet_Ioc hpt
       _ = ENNReal.ofReal (|u| ^ (2 * m) / ((2 * m).factorial : ℝ)) * volume (Set.Ioc (0 : ℝ) π) := by
           simp
       _ = ENNReal.ofReal (π * (|u| ^ (2 * m) / ((2 * m).factorial : ℝ))) := by
-          rw [Real.volume_Ioc, sub_zero, ← ENNReal.ofReal_mul (by positivity), mul_comm]
+          rw [volume_Ioc, sub_zero, ← ENNReal.ofReal_mul (by positivity), mul_comm]
   have hsum_ne_top : (∑' m : ℕ, ∫⁻ θ in Set.Ioc (0 : ℝ) π, ‖f m θ‖ₑ) ≠ ⊤ := by
     have hsumm : Summable fun m : ℕ => π * (|u| ^ (2 * m) / ((2 * m).factorial : ℝ)) :=
-      ((Real.summable_pow_div_factorial |u|).comp_injective fun _ _ h => by omega).mul_left π
+      ((summable_pow_div_factorial |u|).comp_injective fun _ _ h => by omega).mul_left π
     refine ne_of_lt (lt_of_le_of_lt (ENNReal.tsum_le_tsum hf_bound) ?_)
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => by positivity) hsumm]
     exact ENNReal.ofReal_lt_top
-  rw [MeasureTheory.integral_tsum hf_meas hsum_ne_top, ← tsum_mul_left]
+  rw [integral_tsum hf_meas hsum_ne_top, ← tsum_mul_left]
   unfold besselG
   congr 1; ext m
   have hterm : ∫ θ in Set.Ioc (0 : ℝ) π, f m θ =
       ((-1 : ℝ) ^ m * u ^ (2 * m) / ((2 * m).factorial : ℝ)) *
-        ∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) * Real.cos θ ^ (2 * m) := by
-    rw [intervalIntegral.integral_of_le hpi, ← MeasureTheory.integral_const_mul]
-    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun θ _ => ?_
+        ∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) * cos θ ^ (2 * m) := by
+    rw [integral_of_le hpi, ← MeasureTheory.integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioc fun θ _ => ?_
     dsimp [f]; rw [mul_pow]; ring
   rw [hterm, integral_zero_pi_sin_cos hα m]
   have hGne : Real.Gamma (α + 1 / 2) ≠ 0 := ne_of_gt (Real.Gamma_pos_of_pos (by linarith))
-  have hsqrt : √π ≠ 0 := Real.sqrt_ne_zero'.mpr Real.pi_pos
+  have hsqrt : √π ≠ 0 := sqrt_ne_zero'.mpr pi_pos
   have h2m : ((2 * m).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
   have hhalf := gamma_half_div_fact m
   symm
@@ -715,38 +717,38 @@ lemma abs_besselG_le_inv_Gamma {α : ℝ} (hα : 0 < α) (u : ℝ) :
     have := Real.Gamma_pos_of_pos (show 0 < α + 1 / 2 by linarith)
     positivity
   rw [abs_of_pos hc_pos]
-  have hint_le : |∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) * Real.cos (u * Real.cos θ)| ≤
-      ∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) := by
-    have hcont1 : ContinuousOn (fun θ : ℝ => Real.sin θ ^ (2 * α) * Real.cos (u * Real.cos θ))
+  have hint_le : |∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) * cos (u * cos θ)| ≤
+      ∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) := by
+    have hcont1 : ContinuousOn (fun θ : ℝ => sin θ ^ (2 * α) * cos (u * cos θ))
         (Set.Icc 0 π) :=
-      (Real.continuous_sin.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)).mul
-        (Real.continuous_cos.comp (continuous_const.mul Real.continuous_cos)).continuousOn
-    have hcont2 : ContinuousOn (fun θ : ℝ => Real.sin θ ^ (2 * α)) (Set.Icc 0 π) :=
-      Real.continuous_sin.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)
-    calc |∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) * Real.cos (u * Real.cos θ)|
-        ≤ ∫ θ in (0 : ℝ)..π, |Real.sin θ ^ (2 * α) * Real.cos (u * Real.cos θ)| :=
-          intervalIntegral.abs_integral_le_integral_abs Real.pi_pos.le
-      _ ≤ ∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) := by
-          refine intervalIntegral.integral_mono_on Real.pi_pos.le
-            (hcont1.abs.intervalIntegrable_of_Icc Real.pi_pos.le)
-            (hcont2.intervalIntegrable_of_Icc Real.pi_pos.le) fun θ hθ => ?_
-          have hs : 0 ≤ Real.sin θ := Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2
-          rw [abs_mul, abs_of_nonneg (Real.rpow_nonneg hs _)]
-          exact mul_le_of_le_one_right (Real.rpow_nonneg hs _) (Real.abs_cos_le_one _)
-  have hval : ∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) =
+      (continuous_sin.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)).mul
+        (continuous_cos.comp (continuous_const.mul continuous_cos)).continuousOn
+    have hcont2 : ContinuousOn (fun θ : ℝ => sin θ ^ (2 * α)) (Set.Icc 0 π) :=
+      continuous_sin.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)
+    calc |∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) * cos (u * cos θ)|
+        ≤ ∫ θ in (0 : ℝ)..π, |sin θ ^ (2 * α) * cos (u * cos θ)| :=
+          intervalIntegral.abs_integral_le_integral_abs pi_pos.le
+      _ ≤ ∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) := by
+          refine integral_mono_on pi_pos.le
+            (hcont1.abs.intervalIntegrable_of_Icc pi_pos.le)
+            (hcont2.intervalIntegrable_of_Icc pi_pos.le) fun θ hθ => ?_
+          have hs : 0 ≤ sin θ := sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2
+          rw [abs_mul, abs_of_nonneg (rpow_nonneg hs _)]
+          exact mul_le_of_le_one_right (rpow_nonneg hs _) (abs_cos_le_one _)
+  have hval : ∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) =
       Real.Gamma (α + 1 / 2) * √π / Real.Gamma (α + 1) := by
     have h0 := integral_zero_pi_sin_cos hα 0
     simp only [Nat.cast_zero, mul_zero, pow_zero, mul_one, zero_add] at h0
     rwa [Real.Gamma_one_half_eq] at h0
   calc 1 / (√π * Real.Gamma (α + 1 / 2)) *
-        |∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) * Real.cos (u * Real.cos θ)|
-      ≤ 1 / (√π * Real.Gamma (α + 1 / 2)) * ∫ θ in (0 : ℝ)..π, Real.sin θ ^ (2 * α) :=
+        |∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) * cos (u * cos θ)|
+      ≤ 1 / (√π * Real.Gamma (α + 1 / 2)) * ∫ θ in (0 : ℝ)..π, sin θ ^ (2 * α) :=
         mul_le_mul_of_nonneg_left hint_le (le_of_lt hc_pos)
     _ = 1 / (√π * Real.Gamma (α + 1 / 2)) * (Real.Gamma (α + 1 / 2) * √π / Real.Gamma (α + 1)) := by
         rw [hval]
     _ = 1 / Real.Gamma (α + 1) := by
         have hGne : Real.Gamma (α + 1 / 2) ≠ 0 := ne_of_gt (Real.Gamma_pos_of_pos (by linarith))
-        have hsqrt : √π ≠ 0 := Real.sqrt_ne_zero'.mpr Real.pi_pos
+        have hsqrt : √π ≠ 0 := sqrt_ne_zero'.mpr pi_pos
         field_simp
 
 /-! ## Section 4: Neumann's Integral for `besselG ν t ^ 2` and `besselJ ν t ^ 2` -/
@@ -761,7 +763,7 @@ lemma neumann_coeff_identity {ν : ℝ} (hν : 0 < ν) (n : ℕ) :
   have hGn : Real.Gamma ((n : ℝ) + ν + 1) ≠ 0 := ne_of_gt (Real.Gamma_pos_of_pos (by positivity))
   have hG2n : Real.Gamma ((n : ℝ) + 2 * ν + 1) ≠ 0 := ne_of_gt (Real.Gamma_pos_of_pos (by positivity))
   have hnf : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have hsqrt : √π ≠ 0 := Real.sqrt_ne_zero'.mpr Real.pi_pos
+  have hsqrt : √π ≠ 0 := sqrt_ne_zero'.mpr pi_pos
   have hdup := Real.Gamma_mul_Gamma_add_half ((n : ℝ) + ν + 1 / 2)
   have h2s : 2 * ((n : ℝ) + ν + 1 / 2) = 2 * (n : ℝ) + 2 * ν + 1 := by ring
   have hs1 : ((n : ℝ) + ν + 1 / 2) + 1 / 2 = (n : ℝ) + ν + 1 := by ring
@@ -806,9 +808,9 @@ lemma neumann_coeff_identity {ν : ℝ} (hν : 0 < ν) (n : ℕ) :
   rw [hdp_rhs] at hLHS
   have h2pow : (2 : ℝ) ^ (-(2 * (n : ℝ) + 2 * ν)) =
       ((2 : ℝ) ^ (2 * n) * (2 : ℝ) ^ (2 * ν))⁻¹ := by
-    rw [Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2),
-      Real.rpow_add (by norm_num : (0 : ℝ) < 2),
-      show 2 * (n : ℝ) = ((2 * n : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast]
+    rw [rpow_neg (by norm_num : (0 : ℝ) ≤ 2),
+      rpow_add (by norm_num : (0 : ℝ) < 2),
+      show 2 * (n : ℝ) = ((2 * n : ℕ) : ℝ) by push_cast; ring, rpow_natCast]
   rw [h2pow] at hdup
   have h2n_ne : (2 : ℝ) ^ (2 * n) ≠ 0 := by positivity
   have h2v_ne : (2 : ℝ) ^ (2 * ν) ≠ 0 := by positivity
@@ -825,22 +827,22 @@ lemma neumann_coeff_identity {ν : ℝ} (hν : 0 < ν) (n : ℕ) :
 
 lemma besselG_sq_eq_neumann {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
     besselG ν t ^ 2 = (2 : ℝ) ^ (2 * ν) * (2 / π) *
-      ∫ θ in (0 : ℝ)..(π / 2), Real.cos θ ^ (2 * ν) * besselG (2 * ν) (2 * t * Real.cos θ) := by
+      ∫ θ in (0 : ℝ)..(π / 2), cos θ ^ (2 * ν) * besselG (2 * ν) (2 * t * cos θ) := by
   have hpi2 : (0 : ℝ) ≤ π / 2 := by positivity
-  rw [intervalIntegral.integral_of_le hpi2]
+  rw [integral_of_le hpi2]
   let f : ℕ → ℝ → ℝ := fun n θ =>
-    Real.cos θ ^ (2 * ν) *
+    cos θ ^ (2 * ν) *
       ((-1 : ℝ) ^ n / ((n.factorial : ℝ) * Real.Gamma ((n : ℝ) + 2 * ν + 1)) *
-        ((2 * t * Real.cos θ) / 2) ^ (2 * n))
-  have hpt : ∀ θ : ℝ, Real.cos θ ^ (2 * ν) * besselG (2 * ν) (2 * t * Real.cos θ) =
+        ((2 * t * cos θ) / 2) ^ (2 * n))
+  have hpt : ∀ θ : ℝ, cos θ ^ (2 * ν) * besselG (2 * ν) (2 * t * cos θ) =
       ∑' n, f n θ := fun θ => by
     unfold besselG; rw [← tsum_mul_left]
   simp_rw [hpt]
   have hf_meas : ∀ n : ℕ, AEStronglyMeasurable (f n) (volume.restrict (Set.Ioc 0 (π / 2))) := fun n => by
     refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc
     refine ContinuousOn.mul
-      (Real.continuous_cos.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)) ?_
-    exact (continuous_const.mul (((continuous_const.mul Real.continuous_cos).div_const 2).pow _)).continuousOn
+      (continuous_cos.continuousOn.rpow_const fun _ _ => Or.inr (by positivity)) ?_
+    exact (continuous_const.mul (((continuous_const.mul continuous_cos).div_const 2).pow _)).continuousOn
   have hf_bound : ∀ n : ℕ, ∫⁻ θ in Set.Ioc (0 : ℝ) (π / 2), ‖f n θ‖ₑ ≤
       ENNReal.ofReal ((π / 2) * ((1 / Real.Gamma (2 * ν + 1)) * ((t ^ 2) ^ n / (n.factorial : ℝ)))) := by
     intro n
@@ -850,22 +852,22 @@ lemma besselG_sq_eq_neumann {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
       rw [← ofReal_norm]
       apply ENNReal.ofReal_le_ofReal
       dsimp [f]
-      have hc_nn : 0 ≤ Real.cos θ := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], hθ.2⟩
-      have hc_le : Real.cos θ ^ (2 * ν) ≤ 1 :=
-        Real.rpow_le_one hc_nn (Real.cos_le_one θ) (by positivity)
-      rw [abs_mul, abs_of_nonneg (Real.rpow_nonneg hc_nn _)]
-      have hterm := besselG_term_norm_le (by linarith : 0 ≤ 2 * ν) (2 * t * Real.cos θ) n
-      rw [Real.norm_eq_abs] at hterm
-      have hsq_le : (2 * t * Real.cos θ) ^ 2 / 4 ≤ t ^ 2 := by
-        have hc2 : Real.cos θ ^ 2 ≤ 1 := by nlinarith [Real.cos_le_one θ, hc_nn]
+      have hc_nn : 0 ≤ cos θ := cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], hθ.2⟩
+      have hc_le : cos θ ^ (2 * ν) ≤ 1 :=
+        rpow_le_one hc_nn (cos_le_one θ) (by positivity)
+      rw [abs_mul, abs_of_nonneg (rpow_nonneg hc_nn _)]
+      have hterm := besselG_term_norm_le (by linarith : 0 ≤ 2 * ν) (2 * t * cos θ) n
+      rw [norm_eq_abs] at hterm
+      have hsq_le : (2 * t * cos θ) ^ 2 / 4 ≤ t ^ 2 := by
+        have hc2 : cos θ ^ 2 ≤ 1 := by nlinarith [cos_le_one θ, hc_nn]
         nlinarith [sq_nonneg t]
-      have hpow_le : ((2 * t * Real.cos θ) ^ 2 / 4) ^ n ≤ (t ^ 2) ^ n :=
+      have hpow_le : ((2 * t * cos θ) ^ 2 / 4) ^ n ≤ (t ^ 2) ^ n :=
         pow_le_pow_left₀ (by positivity) hsq_le n
       have hG1pos : 0 < Real.Gamma (2 * ν + 1) := Real.Gamma_pos_of_pos (by positivity)
-      calc Real.cos θ ^ (2 * ν) *
+      calc cos θ ^ (2 * ν) *
             |(-1 : ℝ) ^ n / ((n.factorial : ℝ) * Real.Gamma ((n : ℝ) + 2 * ν + 1)) *
-              (2 * t * Real.cos θ / 2) ^ (2 * n)|
-          ≤ 1 * ((1 / Real.Gamma (2 * ν + 1)) * (((2 * t * Real.cos θ) ^ 2 / 4) ^ n / (n.factorial : ℝ))) :=
+              (2 * t * cos θ / 2) ^ (2 * n)|
+          ≤ 1 * ((1 / Real.Gamma (2 * ν + 1)) * (((2 * t * cos θ) ^ 2 / 4) ^ n / (n.factorial : ℝ))) :=
             mul_le_mul hc_le hterm (abs_nonneg _) zero_le_one
         _ ≤ (1 / Real.Gamma (2 * ν + 1)) * ((t ^ 2) ^ n / (n.factorial : ℝ)) := by
             rw [one_mul]
@@ -874,17 +876,17 @@ lemma besselG_sq_eq_neumann {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
     calc ∫⁻ θ in Set.Ioc (0 : ℝ) (π / 2), ‖f n θ‖ₑ
         ≤ ∫⁻ _ in Set.Ioc (0 : ℝ) (π / 2),
             ENNReal.ofReal ((1 / Real.Gamma (2 * ν + 1)) * ((t ^ 2) ^ n / (n.factorial : ℝ))) :=
-          MeasureTheory.setLIntegral_mono' measurableSet_Ioc hle
+          setLIntegral_mono' measurableSet_Ioc hle
       _ = ENNReal.ofReal ((π / 2) * ((1 / Real.Gamma (2 * ν + 1)) * ((t ^ 2) ^ n / (n.factorial : ℝ)))) := by
-          simp [Real.volume_Ioc, ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ π / 2), mul_comm]
+          simp [volume_Ioc, ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ π / 2), mul_comm]
   have hsum_ne_top : (∑' n : ℕ, ∫⁻ θ in Set.Ioc (0 : ℝ) (π / 2), ‖f n θ‖ₑ) ≠ ⊤ := by
     have hsumm : Summable fun n : ℕ =>
         (π / 2) * ((1 / Real.Gamma (2 * ν + 1)) * ((t ^ 2) ^ n / (n.factorial : ℝ))) :=
-      ((Real.summable_pow_div_factorial (t ^ 2)).mul_left _).mul_left _
+      ((summable_pow_div_factorial (t ^ 2)).mul_left _).mul_left _
     refine ne_of_lt (lt_of_le_of_lt (ENNReal.tsum_le_tsum hf_bound) ?_)
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => by positivity) hsumm]
     exact ENNReal.ofReal_lt_top
-  rw [MeasureTheory.integral_tsum hf_meas hsum_ne_top, ← tsum_mul_left]
+  rw [integral_tsum hf_meas hsum_ne_top, ← tsum_mul_left]
   -- Now expand `besselG ν t ^ 2` via Cauchy product `tsum_mul_tsum_eq_tsum_sum_antidiagonal`.
   rw [sq, besselG]
   have hsum_g := besselG_summable (le_of_lt hν) t
@@ -894,16 +896,16 @@ lemma besselG_sq_eq_neumann {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
   have hterm : ∫ θ in Set.Ioc (0 : ℝ) (π / 2), f n θ =
       ((-1 : ℝ) ^ n * t ^ (2 * n) / ((n.factorial : ℝ) * Real.Gamma ((n : ℝ) + 2 * ν + 1))) *
         ∫ θ in (0 : ℝ)..(π / 2),
-          Real.sin θ ^ (2 * (1 / 2 : ℝ) - 1) * Real.cos θ ^ (2 * ((n : ℝ) + ν + 1 / 2) - 1) := by
-    rw [intervalIntegral.integral_of_le hpi2, MeasureTheory.integral_Ioc_eq_integral_Ioo,
-      MeasureTheory.integral_Ioc_eq_integral_Ioo, ← MeasureTheory.integral_const_mul]
-    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
-    have hc_pos : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1], hθ.2⟩
+          sin θ ^ (2 * (1 / 2 : ℝ) - 1) * cos θ ^ (2 * ((n : ℝ) + ν + 1 / 2) - 1) := by
+    rw [integral_of_le hpi2, integral_Ioc_eq_integral_Ioo,
+      integral_Ioc_eq_integral_Ioo, ← MeasureTheory.integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
+    have hc_pos : 0 < cos θ := cos_pos_of_mem_Ioo ⟨by linarith [hθ.1], hθ.2⟩
     dsimp [f]
-    rw [show (2 : ℝ) * (1 / 2 : ℝ) - 1 = 0 by ring, Real.rpow_zero, one_mul,
-      show (2 * t * Real.cos θ) / 2 = t * Real.cos θ by ring, mul_pow,
+    rw [show (2 : ℝ) * (1 / 2 : ℝ) - 1 = 0 by ring, rpow_zero, one_mul,
+      show (2 * t * cos θ) / 2 = t * cos θ by ring, mul_pow,
       show 2 * ((n : ℝ) + ν + 1 / 2) - 1 = 2 * ν + ((2 * n : ℕ) : ℝ) by push_cast; ring,
-      Real.rpow_add hc_pos, Real.rpow_natCast]
+      rpow_add hc_pos, rpow_natCast]
     ring
   rw [hterm, integral_sin_cos_rpow (by norm_num) (by positivity)]
   rw [Real.Gamma_one_half_eq, show (1 / 2 : ℝ) + ((n : ℝ) + ν + 1 / 2) = (n : ℝ) + ν + 1 by ring]
@@ -931,81 +933,81 @@ lemma besselG_sq_eq_neumann {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
              (1 / (((n - j).factorial : ℝ) * Real.Gamma (((n - j : ℕ) : ℝ) + ν + 1)))) := by ring
       _ = _ := by rw [hpow1, hpow2]
   rw [hLHS_n, neumann_coeff_identity hν n, div_pow]
-  have hpi_ne : π ≠ 0 := Real.pi_ne_zero
-  have hsqrt_sq : √π * √π = π := Real.mul_self_sqrt Real.pi_pos.le
-  have hsqrt_ne : √π ≠ 0 := Real.sqrt_ne_zero'.mpr Real.pi_pos
+  have hpi_ne : π ≠ 0 := pi_ne_zero
+  have hsqrt_sq : √π * √π = π := mul_self_sqrt pi_pos.le
+  have hsqrt_ne : √π ≠ 0 := sqrt_ne_zero'.mpr pi_pos
   have h2n_ne : (2 : ℝ) ^ (2 * n) ≠ 0 := by positivity
   field_simp
-  rw [Real.sq_sqrt Real.pi_pos.le]
+  rw [sq_sqrt pi_pos.le]
 
 lemma besselJ_sq_eq_neumann {ν t : ℝ} (hν : 0 < ν) (ht : 0 < t) :
-    besselJ ν t ^ 2 = (2 / π) * ∫ θ in (0 : ℝ)..(π / 2), besselJ (2 * ν) (2 * t * Real.cos θ) := by
+    besselJ ν t ^ 2 = (2 / π) * ∫ θ in (0 : ℝ)..(π / 2), besselJ (2 * ν) (2 * t * cos θ) := by
   rw [besselJ_eq_rpow_mul_besselG ht, mul_pow, besselG_sq_eq_neumann hν t]
   have hpi2 : (0 : ℝ) ≤ π / 2 := by positivity
-  rw [intervalIntegral.integral_of_le hpi2, intervalIntegral.integral_of_le hpi2,
-    MeasureTheory.integral_Ioc_eq_integral_Ioo, MeasureTheory.integral_Ioc_eq_integral_Ioo]
+  rw [integral_of_le hpi2, integral_of_le hpi2,
+    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
   have hpow : ((t / 2) ^ ν) ^ 2 * (2 : ℝ) ^ (2 * ν) = t ^ (2 * ν) := by
-    rw [← Real.rpow_natCast ((t / 2) ^ ν) 2, ← Real.rpow_mul (by linarith),
-      show ν * (2 : ℕ) = 2 * ν by push_cast; ring, ← Real.mul_rpow (by linarith) (by norm_num)]
+    rw [← rpow_natCast ((t / 2) ^ ν) 2, ← rpow_mul (by linarith),
+      show ν * (2 : ℕ) = 2 * ν by push_cast; ring, ← mul_rpow (by linarith) (by norm_num)]
     congr 1; ring
   calc ((t / 2) ^ ν) ^ 2 * ((2 : ℝ) ^ (2 * ν) * (2 / π) *
-        ∫ θ in Set.Ioo (0 : ℝ) (π / 2), Real.cos θ ^ (2 * ν) * besselG (2 * ν) (2 * t * Real.cos θ))
+        ∫ θ in Set.Ioo (0 : ℝ) (π / 2), cos θ ^ (2 * ν) * besselG (2 * ν) (2 * t * cos θ))
       = (2 / π) * (t ^ (2 * ν) *
-        ∫ θ in Set.Ioo (0 : ℝ) (π / 2), Real.cos θ ^ (2 * ν) * besselG (2 * ν) (2 * t * Real.cos θ)) := by
+        ∫ θ in Set.Ioo (0 : ℝ) (π / 2), cos θ ^ (2 * ν) * besselG (2 * ν) (2 * t * cos θ)) := by
         rw [← hpow]; ring
-    _ = (2 / π) * ∫ θ in Set.Ioo (0 : ℝ) (π / 2), besselJ (2 * ν) (2 * t * Real.cos θ) := by
+    _ = (2 / π) * ∫ θ in Set.Ioo (0 : ℝ) (π / 2), besselJ (2 * ν) (2 * t * cos θ) := by
         congr 1
         rw [← MeasureTheory.integral_const_mul]
-        refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
-        have hc : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1], hθ.2⟩
-        rw [besselJ_eq_rpow_mul_besselG (by positivity : 0 < 2 * t * Real.cos θ),
-          show 2 * t * Real.cos θ / 2 = t * Real.cos θ by ring,
-          Real.mul_rpow (le_of_lt ht) (le_of_lt hc)]
+        refine setIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
+        have hc : 0 < cos θ := cos_pos_of_mem_Ioo ⟨by linarith [hθ.1], hθ.2⟩
+        rw [besselJ_eq_rpow_mul_besselG (by positivity : 0 < 2 * t * cos θ),
+          show 2 * t * cos θ / 2 = t * cos θ by ring,
+          mul_rpow (le_of_lt ht) (le_of_lt hc)]
         ring
 
 /-! ## Section 5: Laplace Transform `∫₀^∞ e^{-st} (α/t) J_α(a t) dt = exp(-α arsinh(s/a)) ≤ 1` -/
 
 lemma integrableOn_exp_neg_mul_rpow {s β : ℝ} (hs : 0 < s) (hβ : 0 < β) :
-    IntegrableOn (fun t : ℝ => Real.exp (-s * t) * t ^ (β - 1)) (Set.Ioi 0) := by
-  have hG_ind : Integrable ((Set.Ioi (0 : ℝ)).indicator (fun x : ℝ => Real.exp (-x) * x ^ (β - 1))) volume :=
+    IntegrableOn (fun t : ℝ => exp (-s * t) * t ^ (β - 1)) (Set.Ioi 0) := by
+  have hG_ind : Integrable ((Set.Ioi (0 : ℝ)).indicator (fun x : ℝ => exp (-x) * x ^ (β - 1))) volume :=
     (Real.GammaIntegral_convergent hβ).integrable_indicator measurableSet_Ioi
   have hcomp : IntegrableOn (fun t : ℝ =>
-      s ^ (-(β - 1)) * (Set.Ioi (0 : ℝ)).indicator (fun x : ℝ => Real.exp (-x) * x ^ (β - 1)) (s * t))
+      s ^ (-(β - 1)) * (Set.Ioi (0 : ℝ)).indicator (fun x : ℝ => exp (-x) * x ^ (β - 1)) (s * t))
       (Set.Ioi 0) :=
     ((hG_ind.comp_mul_left' (ne_of_gt hs)).integrableOn).const_mul (s ^ (-(β - 1)))
   refine hcomp.congr_fun (fun t ht => ?_) measurableSet_Ioi
   have ht0 : 0 < t := ht
   have hst : s * t ∈ Set.Ioi (0 : ℝ) := mul_pos hs ht0
   dsimp only
-  rw [Set.indicator_of_mem hst]
-  rw [Real.mul_rpow (le_of_lt hs) (le_of_lt ht0), ← mul_assoc,
+  rw [indicator_of_mem hst]
+  rw [mul_rpow (le_of_lt hs) (le_of_lt ht0), ← mul_assoc,
     mul_comm (s ^ (-(β - 1))), mul_assoc, ← mul_assoc (s ^ (-(β - 1))),
-    ← Real.rpow_add hs, neg_add_cancel, Real.rpow_zero, one_mul, neg_mul]
+    ← rpow_add hs, neg_add_cancel, rpow_zero, one_mul, neg_mul]
 
 lemma integral_exp_neg_mul_rpow {s β : ℝ} (hs : 0 < s) (hβ : 0 < β) :
-    ∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * t ^ (β - 1) = Real.Gamma β / s ^ β := by
+    ∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * t ^ (β - 1) = Real.Gamma β / s ^ β := by
   have h1 : ∀ t ∈ Set.Ioi (0 : ℝ),
-      Real.exp (-s * t) * t ^ (β - 1) =
-        s ^ (-(β - 1)) * (Real.exp (-(s * t)) * (s * t) ^ (β - 1)) := by
+      exp (-s * t) * t ^ (β - 1) =
+        s ^ (-(β - 1)) * (exp (-(s * t)) * (s * t) ^ (β - 1)) := by
     intro t ht
-    rw [Real.mul_rpow (le_of_lt hs) (le_of_lt ht), ← mul_assoc,
+    rw [mul_rpow (le_of_lt hs) (le_of_lt ht), ← mul_assoc,
       mul_comm (s ^ (-(β - 1))), mul_assoc, ← mul_assoc (s ^ (-(β - 1))),
-      ← Real.rpow_add hs, neg_add_cancel, Real.rpow_zero, one_mul, neg_mul]
-  rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi h1, MeasureTheory.integral_const_mul]
-  have hsub := MeasureTheory.integral_comp_mul_left_Ioi
-    (fun u : ℝ => Real.exp (-u) * u ^ (β - 1)) 0 hs
+      ← rpow_add hs, neg_add_cancel, rpow_zero, one_mul, neg_mul]
+  rw [setIntegral_congr_fun measurableSet_Ioi h1, MeasureTheory.integral_const_mul]
+  have hsub := integral_comp_mul_left_Ioi
+    (fun u : ℝ => exp (-u) * u ^ (β - 1)) 0 hs
   rw [mul_zero, smul_eq_mul, ← Real.Gamma_eq_integral hβ] at hsub
   rw [hsub]
   have hpow : s ^ (-(β - 1)) * s⁻¹ = (s ^ β)⁻¹ := by
-    rw [← Real.rpow_neg_one s, ← Real.rpow_add hs, show -(β - 1) + -1 = -β by ring,
-      Real.rpow_neg (le_of_lt hs)]
+    rw [← rpow_neg_one s, ← rpow_add hs, show -(β - 1) + -1 = -β by ring,
+      rpow_neg (le_of_lt hs)]
   calc s ^ (-(β - 1)) * (s⁻¹ * Real.Gamma β)
       = (s ^ (-(β - 1)) * s⁻¹) * Real.Gamma β := by ring
     _ = (s ^ β)⁻¹ * Real.Gamma β := by rw [hpow]
     _ = Real.Gamma β / s ^ β := by ring
 
 lemma integrableOn_laplace_besselG {γ a s β : ℝ} (hγ : 0 < γ) (hs : 0 < s) (hβ : 0 < β) :
-    IntegrableOn (fun t : ℝ => Real.exp (-s * t) * t ^ (β - 1) * besselG γ (a * t)) (Set.Ioi 0) := by
+    IntegrableOn (fun t : ℝ => exp (-s * t) * t ^ (β - 1) * besselG γ (a * t)) (Set.Ioi 0) := by
   have hdom := (integrableOn_exp_neg_mul_rpow hs hβ).const_mul (1 / Real.Gamma (γ + 1))
   refine hdom.mono' ?_ ?_
   · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
@@ -1017,126 +1019,126 @@ lemma integrableOn_laplace_besselG {γ a s β : ℝ} (hγ : 0 < γ) (hs : 0 < s)
     exact continuousOn_id.rpow_const fun t ht => Or.inl (ne_of_gt ht)
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     have ht0 : 0 < t := ht
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _),
-      abs_of_pos (Real.rpow_pos_of_pos ht0 _)]
+    rw [norm_eq_abs, abs_mul, abs_mul, abs_of_pos (exp_pos _),
+      abs_of_pos (rpow_pos_of_pos ht0 _)]
     have hle := abs_besselG_le_inv_Gamma hγ (a * t)
-    calc Real.exp (-s * t) * t ^ (β - 1) * |besselG γ (a * t)|
-        ≤ Real.exp (-s * t) * t ^ (β - 1) * (1 / Real.Gamma (γ + 1)) :=
+    calc exp (-s * t) * t ^ (β - 1) * |besselG γ (a * t)|
+        ≤ exp (-s * t) * t ^ (β - 1) * (1 / Real.Gamma (γ + 1)) :=
           mul_le_mul_of_nonneg_left hle (by positivity)
-      _ = 1 / Real.Gamma (γ + 1) * (Real.exp (-s * t) * t ^ (β - 1)) := by ring
+      _ = 1 / Real.Gamma (γ + 1) * (exp (-s * t) * t ^ (β - 1)) := by ring
 
 /-- Differentiation under the integral sign for `s ↦ ∫₀^∞ e^{-st} t^{β-1} besselG α (a t) dt`,
 proved directly via dominated convergence + the mean value theorem. -/
 lemma hasDerivAt_laplace_besselG {α a β s₀ : ℝ} (hα : 0 < α) (hβ : 0 < β) (hs₀ : 0 < s₀) :
     HasDerivAt
-      (fun s : ℝ => ∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * t ^ (β - 1) * besselG α (a * t))
-      (-(∫ t in Set.Ioi (0 : ℝ), Real.exp (-s₀ * t) * t ^ β * besselG α (a * t))) s₀ := by
+      (fun s : ℝ => ∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * t ^ (β - 1) * besselG α (a * t))
+      (-(∫ t in Set.Ioi (0 : ℝ), exp (-s₀ * t) * t ^ β * besselG α (a * t))) s₀ := by
   have hδ : 0 < s₀ / 2 := half_pos hs₀
   have hGcont : Continuous (fun t : ℝ => besselG α (a * t)) :=
     continuous_iff_continuousAt.mpr fun t =>
       (hasDerivAt_besselG (le_of_lt hα) (a * t)).continuousAt.comp
         ((continuous_const.mul continuous_id).continuousAt)
   let G : ℝ → ℝ → ℝ := fun h t =>
-    h⁻¹ * (Real.exp (-(s₀ + h) * t) - Real.exp (-s₀ * t)) * t ^ (β - 1) * besselG α (a * t)
-  let bound : ℝ → ℝ := fun t => (1 / Real.Gamma (α + 1)) * (Real.exp (-(s₀ / 2) * t) * t ^ β)
-  have hball : Metric.ball (0 : ℝ) (s₀ / 2) ∈ 𝓝[≠] (0 : ℝ) :=
-    nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 hδ)
+    h⁻¹ * (exp (-(s₀ + h) * t) - exp (-s₀ * t)) * t ^ (β - 1) * besselG α (a * t)
+  let bound : ℝ → ℝ := fun t => (1 / Real.Gamma (α + 1)) * (exp (-(s₀ / 2) * t) * t ^ β)
+  have hball : ball (0 : ℝ) (s₀ / 2) ∈ 𝓝[≠] (0 : ℝ) :=
+    nhdsWithin_le_nhds (ball_mem_nhds 0 hδ)
   have hlim : Tendsto (fun h : ℝ => ∫ t in Set.Ioi (0 : ℝ), G h t) (𝓝[≠] (0 : ℝ))
-      (𝓝 (∫ t in Set.Ioi (0 : ℝ), -(Real.exp (-s₀ * t) * t ^ β * besselG α (a * t)))) := by
+      (𝓝 (∫ t in Set.Ioi (0 : ℝ), -(exp (-s₀ * t) * t ^ β * besselG α (a * t)))) := by
     refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence bound ?_ ?_ ?_ ?_
     · refine Filter.Eventually.of_forall fun h =>
         ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-      have hexp1 : ContinuousOn (fun t : ℝ => Real.exp (-(s₀ + h) * t)) (Set.Ioi 0) :=
+      have hexp1 : ContinuousOn (fun t : ℝ => exp (-(s₀ + h) * t)) (Set.Ioi 0) :=
         ((continuous_const.mul continuous_id).rexp).continuousOn
-      have hexp2 : ContinuousOn (fun t : ℝ => Real.exp (-s₀ * t)) (Set.Ioi 0) :=
+      have hexp2 : ContinuousOn (fun t : ℝ => exp (-s₀ * t)) (Set.Ioi 0) :=
         ((continuous_const.mul continuous_id).rexp).continuousOn
       have hrp : ContinuousOn (fun t : ℝ => t ^ (β - 1)) (Set.Ioi 0) :=
         continuousOn_id.rpow_const fun t ht => Or.inl (ne_of_gt ht)
       exact ((continuousOn_const.mul (hexp1.sub hexp2)).mul hrp).mul hGcont.continuousOn
     · filter_upwards [hball] with h hh
-      rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at hh
+      rw [mem_ball, dist_zero_right, norm_eq_abs] at hh
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
       have ht0 : 0 < t := ht
       have hsh : s₀ / 2 < s₀ + h := by linarith [(abs_lt.mp hh).1]
       -- Mean value bound: `|exp(-(s₀+h)t) - exp(-s₀t)| ≤ (t * exp(-(s₀/2)t)) * |h|`.
-      have hmvt : |Real.exp (-(s₀ + h) * t) - Real.exp (-s₀ * t)| ≤
-          t * Real.exp (-(s₀ / 2) * t) * |h| := by
+      have hmvt : |exp (-(s₀ + h) * t) - exp (-s₀ * t)| ≤
+          t * exp (-(s₀ / 2) * t) * |h| := by
         have hderiv : ∀ u ∈ Set.Ioi (s₀ / 2),
-            HasDerivWithinAt (fun x : ℝ => Real.exp (-x * t)) (Real.exp (-u * t) * (-t)) (Set.Ioi (s₀ / 2)) u := by
+            HasDerivWithinAt (fun x : ℝ => exp (-x * t)) (exp (-u * t) * (-t)) (Set.Ioi (s₀ / 2)) u := by
           intro u _
           have hd := ((hasDerivAt_id u).neg.mul_const t).exp
           simp only [Pi.neg_apply, id_eq] at hd
-          have hval : Real.exp (-u * t) * (-1 * t) = Real.exp (-u * t) * (-t) := by ring
+          have hval : exp (-u * t) * (-1 * t) = exp (-u * t) * (-t) := by ring
           rw [hval] at hd
           exact (hd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun _ => rfl)).hasDerivWithinAt
-        have hbd : ∀ u ∈ Set.Ioi (s₀ / 2), ‖Real.exp (-u * t) * (-t)‖ ≤ t * Real.exp (-(s₀ / 2) * t) := by
+        have hbd : ∀ u ∈ Set.Ioi (s₀ / 2), ‖exp (-u * t) * (-t)‖ ≤ t * exp (-(s₀ / 2) * t) := by
           intro u hu
-          rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), abs_neg, abs_of_pos ht0]
-          have hexp : Real.exp (-u * t) ≤ Real.exp (-(s₀ / 2) * t) :=
-            Real.exp_le_exp.mpr (by nlinarith [show s₀ / 2 < u from hu])
+          rw [norm_eq_abs, abs_mul, abs_of_pos (exp_pos _), abs_neg, abs_of_pos ht0]
+          have hexp : exp (-u * t) ≤ exp (-(s₀ / 2) * t) :=
+            exp_le_exp.mpr (by nlinarith [show s₀ / 2 < u from hu])
           nlinarith
         have hle := (convex_Ioi (s₀ / 2)).norm_image_sub_le_of_norm_hasDerivWithin_le hderiv hbd
           (show s₀ ∈ Set.Ioi (s₀ / 2) from half_lt_self hs₀)
           (show s₀ + h ∈ Set.Ioi (s₀ / 2) from hsh)
-        simpa [Real.norm_eq_abs, add_sub_cancel_left] using hle
-      have hquot : |h⁻¹ * (Real.exp (-(s₀ + h) * t) - Real.exp (-s₀ * t))| ≤
-          t * Real.exp (-(s₀ / 2) * t) := by
+        simpa [norm_eq_abs, add_sub_cancel_left] using hle
+      have hquot : |h⁻¹ * (exp (-(s₀ + h) * t) - exp (-s₀ * t))| ≤
+          t * exp (-(s₀ / 2) * t) := by
         by_cases h0 : h = 0
         · subst h0; simp; positivity
         · rw [abs_mul, abs_inv]
           have hha : 0 < |h| := abs_pos.mpr h0
-          calc |h|⁻¹ * |Real.exp (-(s₀ + h) * t) - Real.exp (-s₀ * t)|
-              ≤ |h|⁻¹ * (t * Real.exp (-(s₀ / 2) * t) * |h|) :=
+          calc |h|⁻¹ * |exp (-(s₀ + h) * t) - exp (-s₀ * t)|
+              ≤ |h|⁻¹ * (t * exp (-(s₀ / 2) * t) * |h|) :=
                 mul_le_mul_of_nonneg_left hmvt (inv_nonneg.mpr (abs_nonneg h))
-            _ = t * Real.exp (-(s₀ / 2) * t) := by field_simp
+            _ = t * exp (-(s₀ / 2) * t) := by field_simp
       have hpow : t * t ^ (β - 1) = t ^ β := by
-        nth_rw 1 [← Real.rpow_one t]; rw [← Real.rpow_add ht0]; congr 1; ring
+        nth_rw 1 [← rpow_one t]; rw [← rpow_add ht0]; congr 1; ring
       dsimp only [G, bound]
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht0 _)]
+      rw [norm_eq_abs, abs_mul, abs_mul, abs_of_pos (rpow_pos_of_pos ht0 _)]
       have hg := abs_besselG_le_inv_Gamma hα (a * t)
-      calc |h⁻¹ * (Real.exp (-(s₀ + h) * t) - Real.exp (-s₀ * t))| * t ^ (β - 1) * |besselG α (a * t)|
-          ≤ (t * Real.exp (-(s₀ / 2) * t)) * t ^ (β - 1) * (1 / Real.Gamma (α + 1)) :=
-            mul_le_mul (mul_le_mul_of_nonneg_right hquot (le_of_lt (Real.rpow_pos_of_pos ht0 _)))
+      calc |h⁻¹ * (exp (-(s₀ + h) * t) - exp (-s₀ * t))| * t ^ (β - 1) * |besselG α (a * t)|
+          ≤ (t * exp (-(s₀ / 2) * t)) * t ^ (β - 1) * (1 / Real.Gamma (α + 1)) :=
+            mul_le_mul (mul_le_mul_of_nonneg_right hquot (le_of_lt (rpow_pos_of_pos ht0 _)))
               hg (abs_nonneg _) (by positivity)
-        _ = 1 / Real.Gamma (α + 1) * (Real.exp (-(s₀ / 2) * t) * (t * t ^ (β - 1))) := by ring
-        _ = 1 / Real.Gamma (α + 1) * (Real.exp (-(s₀ / 2) * t) * t ^ β) := by rw [hpow]
+        _ = 1 / Real.Gamma (α + 1) * (exp (-(s₀ / 2) * t) * (t * t ^ (β - 1))) := by ring
+        _ = 1 / Real.Gamma (α + 1) * (exp (-(s₀ / 2) * t) * t ^ β) := by rw [hpow]
     · have h1 := (integrableOn_exp_neg_mul_rpow hδ (show 0 < β + 1 by linarith)).const_mul
         (1 / Real.Gamma (α + 1))
       dsimp only [bound]
       simpa only [add_sub_cancel_right] using h1
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
       have ht0 : 0 < t := ht
-      have h1 : HasDerivAt (fun x : ℝ => Real.exp (-x * t)) (Real.exp (-s₀ * t) * (-t)) s₀ := by
+      have h1 : HasDerivAt (fun x : ℝ => exp (-x * t)) (exp (-s₀ * t) * (-t)) s₀ := by
         have hd := ((hasDerivAt_id s₀).neg.mul_const t).exp
         simp only [Pi.neg_apply, id_eq] at hd
-        have hval : Real.exp (-s₀ * t) * (-1 * t) = Real.exp (-s₀ * t) * (-t) := by ring
+        have hval : exp (-s₀ * t) * (-1 * t) = exp (-s₀ * t) * (-t) := by ring
         rw [hval] at hd
         exact hd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun _ => rfl)
       have hslope := hasDerivAt_iff_tendsto_slope_zero.mp h1
       simp only [smul_eq_mul] at hslope
       have hpow : t * t ^ (β - 1) = t ^ β := by
-        nth_rw 1 [← Real.rpow_one t]; rw [← Real.rpow_add ht0]; congr 1; ring
+        nth_rw 1 [← rpow_one t]; rw [← rpow_add ht0]; congr 1; ring
       have hlim_pt := (hslope.mul_const (t ^ (β - 1))).mul_const (besselG α (a * t))
-      have hval : Real.exp (-s₀ * t) * -t * t ^ (β - 1) * besselG α (a * t) =
-          -(Real.exp (-s₀ * t) * t ^ β * besselG α (a * t)) := by rw [← hpow]; ring
+      have hval : exp (-s₀ * t) * -t * t ^ (β - 1) * besselG α (a * t) =
+          -(exp (-s₀ * t) * t ^ β * besselG α (a * t)) := by rw [← hpow]; ring
       rwa [hval] at hlim_pt
   rw [MeasureTheory.integral_neg] at hlim
   rw [hasDerivAt_iff_tendsto_slope_zero]
   refine hlim.congr' ?_
   filter_upwards [hball] with h hh
-  rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at hh
+  rw [mem_ball, dist_zero_right, norm_eq_abs] at hh
   have hsh_pos : 0 < s₀ + h := by linarith [(abs_lt.mp hh).1]
   have hint1 := integrableOn_laplace_besselG (a := a) hα hsh_pos hβ
   have hint0 := integrableOn_laplace_besselG (a := a) hα hs₀ hβ
   rw [smul_eq_mul, ← MeasureTheory.integral_sub hint1 hint0, ← MeasureTheory.integral_const_mul]
-  refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
   dsimp only [G]; ring
 
 /-- The Bessel Laplace ODE: `(s² + a²) L₂(s) - s L₁(s) = α² L₀(s)` for all `α > 0, a > 0, s > 0`. -/
 lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
-    (s ^ 2 + a ^ 2) * (∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) -
-      s * (∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * t ^ α * besselG α (a * t)) =
-      α ^ 2 * (∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) := by
+    (s ^ 2 + a ^ 2) * (∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) -
+      s * (∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * t ^ α * besselG α (a * t)) =
+      α ^ 2 * (∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) := by
   let y : ℝ → ℝ := fun t => t ^ α * besselG α (a * t)
   let y' : ℝ → ℝ := fun t =>
     α * t ^ (α - 1) * besselG α (a * t) - (a ^ 2 / 2) * t ^ (α + 1) * besselG (α + 1) (a * t)
@@ -1154,7 +1156,7 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
         (show HasDerivAt (fun u : ℝ => a * u) a t by simpa using (hasDerivAt_id t).const_mul a)
       exact hcomp
     have hprod := hrp.mul hg
-    have hpow : t ^ α * t = t ^ (α + 1) := (Real.rpow_add_one (ne_of_gt ht) α).symm
+    have hpow : t ^ α * t = t ^ (α + 1) := (rpow_add_one (ne_of_gt ht) α).symm
     have hval : α * t ^ (α - 1) * besselG α (a * t) +
         t ^ α * (-(a * t / 2) * besselG (α + 1) (a * t) * a) = y' t := by
       dsimp [y']; rw [← hpow]; ring
@@ -1163,9 +1165,9 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
     intro t ht
     dsimp [z, y']
     have h1 : t * t ^ (α - 1) = t ^ α := by
-      nth_rw 1 [← Real.rpow_one t]; rw [← Real.rpow_add ht]; congr 1; ring
+      nth_rw 1 [← rpow_one t]; rw [← rpow_add ht]; congr 1; ring
     have h2 : t * t ^ (α + 1) = t ^ (α + 2) := by
-      nth_rw 1 [← Real.rpow_one t]; rw [← Real.rpow_add ht]; congr 1; ring
+      nth_rw 1 [← rpow_one t]; rw [← rpow_add ht]; congr 1; ring
     rw [← h1, ← h2]; ring
   have hz_deriv : ∀ t : ℝ, 0 < t → HasDerivAt z (z' t) t := by
     intro t ht
@@ -1184,9 +1186,9 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
       (hasDerivAt_besselG (by linarith) (a * t)).comp t
         (show HasDerivAt (fun u : ℝ => a * u) a t by simpa using (hasDerivAt_id t).const_mul a)
     have hdiff := ((hrp1.mul hg1).const_mul α).sub ((hrp2.mul hg2).const_mul (a ^ 2 / 2))
-    have hpow1 : t ^ α * t = t ^ (α + 1) := (Real.rpow_add_one (ne_of_gt ht) α).symm
+    have hpow1 : t ^ α * t = t ^ (α + 1) := (rpow_add_one (ne_of_gt ht) α).symm
     have hpow2 : t ^ (α + 2) * t = t ^ (α + 1) * t ^ 2 := by
-      rw [← Real.rpow_natCast t 2, ← Real.rpow_add ht, ← Real.rpow_add_one (ne_of_gt ht)]
+      rw [← rpow_natCast t 2, ← rpow_add ht, ← rpow_add_one (ne_of_gt ht)]
       congr 1; push_cast; ring
     have hrec := besselG_recurrence (le_of_lt hα) (a * t)
     have hval : α * (α * t ^ (α - 1) * besselG α (a * t) +
@@ -1227,22 +1229,22 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
         (continuous_const.mul continuous_id).continuousAt
   -- Finite-interval IBP identity on `[ε, R]` for `0 < ε < R`.
   have hibp : ∀ ε R : ℝ, 0 < ε → ε ≤ R →
-      α ^ 2 * (∫ t in ε..R, Real.exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) -
-        a ^ 2 * (∫ t in ε..R, Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) =
-      Real.exp (-s * R) * (z R + s * R * y R) - Real.exp (-s * ε) * (z ε + s * ε * y ε) -
-        s * (∫ t in ε..R, Real.exp (-s * t) * t ^ α * besselG α (a * t)) +
-        s ^ 2 * (∫ t in ε..R, Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) := by
+      α ^ 2 * (∫ t in ε..R, exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) -
+        a ^ 2 * (∫ t in ε..R, exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) =
+      exp (-s * R) * (z R + s * R * y R) - exp (-s * ε) * (z ε + s * ε * y ε) -
+        s * (∫ t in ε..R, exp (-s * t) * t ^ α * besselG α (a * t)) +
+        s ^ 2 * (∫ t in ε..R, exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) := by
     intro ε R hε hεR
-    have hpos_mem : ∀ t ∈ Set.uIcc ε R, 0 < t := fun t ht => by
-      rw [Set.uIcc_of_le hεR] at ht; linarith [ht.1]
-    have hcont_rpow : ∀ p : ℝ, ContinuousOn (fun t : ℝ => t ^ p) (Set.uIcc ε R) := fun p =>
+    have hpos_mem : ∀ t ∈ uIcc ε R, 0 < t := fun t ht => by
+      rw [uIcc_of_le hεR] at ht; linarith [ht.1]
+    have hcont_rpow : ∀ p : ℝ, ContinuousOn (fun t : ℝ => t ^ p) (uIcc ε R) := fun p =>
       continuousOn_id.rpow_const fun t ht => Or.inl (ne_of_gt (hpos_mem t ht))
-    have hcont_exp : ContinuousOn (fun t : ℝ => Real.exp (-s * t)) (Set.uIcc ε R) :=
+    have hcont_exp : ContinuousOn (fun t : ℝ => exp (-s * t)) (uIcc ε R) :=
       ((continuous_const.mul continuous_id).rexp).continuousOn
     -- First IBP: `∫ ε..R, exp(-st) * z'(t) dt`
     have h1 := intervalIntegral.integral_mul_deriv_eq_deriv_mul
       (a := ε) (b := R)
-      (u := fun t => Real.exp (-s * t)) (u' := fun t => -s * Real.exp (-s * t))
+      (u := fun t => exp (-s * t)) (u' := fun t => -s * exp (-s * t))
       (v := z) (v' := z')
       (fun t _ => by
         have hd := ((hasDerivAt_id t).const_mul (-s)).exp
@@ -1254,13 +1256,13 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
     -- Second IBP: `∫ ε..R, (exp(-st) * t) * y'(t) dt`
     have h2 := intervalIntegral.integral_mul_deriv_eq_deriv_mul
       (a := ε) (b := R)
-      (u := fun t => Real.exp (-s * t) * t) (u' := fun t => (1 - s * t) * Real.exp (-s * t))
+      (u := fun t => exp (-s * t) * t) (u' := fun t => (1 - s * t) * exp (-s * t))
       (v := y) (v' := y')
       (fun t _ => by
         have hd := (((hasDerivAt_id t).const_mul (-s)).exp).mul (hasDerivAt_id t)
         simp only [id_eq] at hd
-        have hval : Real.exp (-s * t) * (-s * 1) * t + Real.exp (-s * t) * 1 =
-            (1 - s * t) * Real.exp (-s * t) := by ring
+        have hval : exp (-s * t) * (-s * 1) * t + exp (-s * t) * 1 =
+            (1 - s * t) * exp (-s * t) := by ring
         rw [hval] at hd
         exact hd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun _ => rfl))
       (fun t ht => hy_deriv t (hpos_mem t ht))
@@ -1268,35 +1270,35 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
       ((((continuousOn_const.mul (hcont_rpow (α - 1))).mul hG0c.continuousOn).sub
         ((continuousOn_const.mul (hcont_rpow (α + 1))).mul hG1c.continuousOn)).intervalIntegrable)
     -- Rewrite LHS of `h1` and RHS integrals cleanly.
-    have hI0 : IntervalIntegrable (fun t => Real.exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) volume ε R :=
+    have hI0 : IntervalIntegrable (fun t => exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) volume ε R :=
       ((hcont_exp.mul (hcont_rpow (α - 1))).mul hG0c.continuousOn).intervalIntegrable
-    have hI1 : IntervalIntegrable (fun t => Real.exp (-s * t) * t ^ α * besselG α (a * t)) volume ε R :=
+    have hI1 : IntervalIntegrable (fun t => exp (-s * t) * t ^ α * besselG α (a * t)) volume ε R :=
       ((hcont_exp.mul (hcont_rpow α)).mul hG0c.continuousOn).intervalIntegrable
-    have hI2 : IntervalIntegrable (fun t => Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) volume ε R :=
+    have hI2 : IntervalIntegrable (fun t => exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) volume ε R :=
       ((hcont_exp.mul (hcont_rpow (α + 1))).mul hG0c.continuousOn).intervalIntegrable
-    have hLHS1 : ∫ t in ε..R, Real.exp (-s * t) * z' t =
-        α ^ 2 * (∫ t in ε..R, Real.exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) -
-        a ^ 2 * (∫ t in ε..R, Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) := by
-      have hfun : (fun t => Real.exp (-s * t) * z' t) =
-          (fun t => α ^ 2 * (Real.exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) -
-            a ^ 2 * (Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t))) := by
+    have hLHS1 : ∫ t in ε..R, exp (-s * t) * z' t =
+        α ^ 2 * (∫ t in ε..R, exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) -
+        a ^ 2 * (∫ t in ε..R, exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) := by
+      have hfun : (fun t => exp (-s * t) * z' t) =
+          (fun t => α ^ 2 * (exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) -
+            a ^ 2 * (exp (-s * t) * t ^ (α + 1) * besselG α (a * t))) := by
         ext t; dsimp [z']; ring
       rw [hfun, intervalIntegral.integral_sub (hI0.const_mul _) (hI2.const_mul _),
         intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
-    have hmid1 : ∫ t in ε..R, -s * Real.exp (-s * t) * z t =
-        -s * (∫ t in ε..R, Real.exp (-s * t) * t * y' t) := by
+    have hmid1 : ∫ t in ε..R, -s * exp (-s * t) * z t =
+        -s * (∫ t in ε..R, exp (-s * t) * t * y' t) := by
       rw [← intervalIntegral.integral_const_mul]
-      refine intervalIntegral.integral_congr fun t ht => ?_
+      refine integral_congr fun t ht => ?_
       rw [hz_eq t (hpos_mem t ht)]; ring
-    have hmid2 : ∫ t in ε..R, (1 - s * t) * Real.exp (-s * t) * y t =
-        (∫ t in ε..R, Real.exp (-s * t) * t ^ α * besselG α (a * t)) -
-        s * (∫ t in ε..R, Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) := by
-      have hcongr : ∫ t in ε..R, (1 - s * t) * Real.exp (-s * t) * y t =
-          ∫ t in ε..R, (Real.exp (-s * t) * t ^ α * besselG α (a * t) -
-            s * (Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t))) := by
-        refine intervalIntegral.integral_congr fun t ht => ?_
+    have hmid2 : ∫ t in ε..R, (1 - s * t) * exp (-s * t) * y t =
+        (∫ t in ε..R, exp (-s * t) * t ^ α * besselG α (a * t)) -
+        s * (∫ t in ε..R, exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) := by
+      have hcongr : ∫ t in ε..R, (1 - s * t) * exp (-s * t) * y t =
+          ∫ t in ε..R, (exp (-s * t) * t ^ α * besselG α (a * t) -
+            s * (exp (-s * t) * t ^ (α + 1) * besselG α (a * t))) := by
+        refine integral_congr fun t ht => ?_
         have hpow : t * t ^ α = t ^ (α + 1) := by
-          nth_rw 1 [← Real.rpow_one t]; rw [← Real.rpow_add (hpos_mem t ht)]; congr 1; ring
+          nth_rw 1 [← rpow_one t]; rw [← rpow_add (hpos_mem t ht)]; congr 1; ring
         dsimp [y]; rw [← hpow]; ring
       rw [hcongr, intervalIntegral.integral_sub hI1 (hI2.const_mul _),
         intervalIntegral.integral_const_mul]
@@ -1311,19 +1313,19 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
     have h1 : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
     linarith
   have hlim_int : ∀ β : ℝ, 0 < β →
-      Tendsto (fun n : ℕ => ∫ t in εs n..Rs n, Real.exp (-s * t) * t ^ (β - 1) * besselG α (a * t))
-        atTop (𝓝 (∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * t ^ (β - 1) * besselG α (a * t))) := by
+      Tendsto (fun n : ℕ => ∫ t in εs n..Rs n, exp (-s * t) * t ^ (β - 1) * besselG α (a * t))
+        atTop (𝓝 (∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * t ^ (β - 1) * besselG α (a * t))) := by
     intro β hβ
-    let g : ℝ → ℝ := fun t => Real.exp (-s * t) * t ^ (β - 1) * besselG α (a * t)
+    let g : ℝ → ℝ := fun t => exp (-s * t) * t ^ (β - 1) * besselG α (a * t)
     change Tendsto (fun n : ℕ => ∫ t in εs n..Rs n, g t) atTop (𝓝 (∫ t in Set.Ioi (0 : ℝ), g t))
     have hrewrite_ind : ∀ n : ℕ, ∫ t in εs n..Rs n, g t =
         ∫ t in Set.Ioi (0 : ℝ), (Set.Ioc (εs n) (Rs n)).indicator g t := fun n => by
-      rw [intervalIntegral.integral_of_le (hε_le_R n),
+      rw [integral_of_le (hε_le_R n),
         MeasureTheory.integral_indicator measurableSet_Ioc,
         MeasureTheory.Measure.restrict_restrict measurableSet_Ioc,
-        Set.inter_eq_left.mpr (Set.Ioc_subset_Ioi_self.trans (Set.Ioi_subset_Ioi (le_of_lt (hε_pos n))))]
+        inter_eq_left.mpr (Set.Ioc_subset_Ioi_self.trans (Set.Ioi_subset_Ioi (le_of_lt (hε_pos n))))]
     simp_rw [hrewrite_ind]
-    refine MeasureTheory.tendsto_integral_of_dominated_convergence (fun t => ‖g t‖) ?_ ?_ ?_ ?_
+    refine tendsto_integral_of_dominated_convergence (fun t => ‖g t‖) ?_ ?_ ?_ ?_
     · intro n
       exact ((integrableOn_laplace_besselG hα hs hβ).aestronglyMeasurable).indicator measurableSet_Ioc
     · exact (integrableOn_laplace_besselG hα hs hβ).norm
@@ -1335,7 +1337,7 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
       refine tendsto_const_nhds.congr' ?_
       obtain ⟨N₁, hN₁⟩ := exists_nat_gt (1 / t)
       obtain ⟨N₂, hN₂⟩ := exists_nat_gt t
-      filter_upwards [Filter.eventually_ge_atTop (max N₁ N₂)] with n hn
+      filter_upwards [eventually_ge_atTop (max N₁ N₂)] with n hn
       have h1 : εs n < t := by
         dsimp [εs]
         have hn1 : 1 / t < (n : ℝ) + 2 := by
@@ -1348,23 +1350,23 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
         dsimp [Rs]
         have : (N₂ : ℝ) ≤ (n : ℝ) := by exact_mod_cast le_trans (le_max_right _ _) hn
         linarith
-      exact (Set.indicator_of_mem (show t ∈ Set.Ioc (εs n) (Rs n) from ⟨h1, h2⟩) g).symm
+      exact (indicator_of_mem (show t ∈ Set.Ioc (εs n) (Rs n) from ⟨h1, h2⟩) g).symm
   -- Boundary terms vanish as `n → ∞`.
-  have hbd_R : Tendsto (fun n : ℕ => Real.exp (-s * Rs n) * (z (Rs n) + s * Rs n * y (Rs n)))
+  have hbd_R : Tendsto (fun n : ℕ => exp (-s * Rs n) * (z (Rs n) + s * Rs n * y (Rs n)))
       atTop (𝓝 0) := by
     have hR_top : Tendsto Rs atTop atTop :=
       tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
-    have hterm : ∀ p : ℝ, Tendsto (fun n : ℕ => Real.exp (-s * Rs n) * (Rs n) ^ p) atTop (𝓝 0) := fun p => by
+    have hterm : ∀ p : ℝ, Tendsto (fun n : ℕ => exp (-s * Rs n) * (Rs n) ^ p) atTop (𝓝 0) := fun p => by
       have h0 := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero p s hs).comp hR_top
       refine h0.congr fun n => ?_; dsimp; ring
     let C : ℝ := (α + s) * (1 / Real.Gamma (α + 1)) + (a ^ 2 / 2) * (1 / Real.Gamma (α + 2))
     refine squeeze_zero_norm (a := fun n =>
-        (α + s) * (1 / Real.Gamma (α + 1)) * (Real.exp (-s * Rs n) * (Rs n) ^ α) +
-        (a ^ 2 / 2) * (1 / Real.Gamma (α + 2)) * (Real.exp (-s * Rs n) * (Rs n) ^ (α + 2)) +
-        s * (1 / Real.Gamma (α + 1)) * (Real.exp (-s * Rs n) * (Rs n) ^ (α + 1))) ?_ ?_
+        (α + s) * (1 / Real.Gamma (α + 1)) * (exp (-s * Rs n) * (Rs n) ^ α) +
+        (a ^ 2 / 2) * (1 / Real.Gamma (α + 2)) * (exp (-s * Rs n) * (Rs n) ^ (α + 2)) +
+        s * (1 / Real.Gamma (α + 1)) * (exp (-s * Rs n) * (Rs n) ^ (α + 1))) ?_ ?_
     · intro n
       have hRn : 0 < Rs n := by dsimp [Rs]; positivity
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
+      rw [norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
       dsimp [z, y]
       have h1 := abs_besselG_le_inv_Gamma hα (a * Rs n)
       have h2 := abs_besselG_le_inv_Gamma (show 0 < α + 1 by linarith) (a * Rs n)
@@ -1376,7 +1378,7 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
           a ^ 2 / 2 * Rs n ^ (α + 2) * (1 / Real.Gamma (α + 2)) +
           s * Rs n ^ (α + 1) * (1 / Real.Gamma (α + 1)) := by
         have hpow : Rs n * Rs n ^ α = Rs n ^ (α + 1) := by
-          nth_rw 1 [← Real.rpow_one (Rs n)]; rw [← Real.rpow_add hRn]; congr 1; ring
+          nth_rw 1 [← rpow_one (Rs n)]; rw [← rpow_add hRn]; congr 1; ring
         have htri1 := abs_add_le
           (α * Rs n ^ α * besselG α (a * Rs n) - a ^ 2 / 2 * Rs n ^ (α + 2) * besselG (α + 1) (a * Rs n))
           (s * Rs n * (Rs n ^ α * besselG α (a * Rs n)))
@@ -1384,37 +1386,37 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
           (α * Rs n ^ α * besselG α (a * Rs n))
           (a ^ 2 / 2 * Rs n ^ (α + 2) * besselG (α + 1) (a * Rs n))
         have hb1 : |α * Rs n ^ α * besselG α (a * Rs n)| ≤ α * Rs n ^ α * (1 / Real.Gamma (α + 1)) := by
-          rw [abs_mul, abs_mul, abs_of_pos hα, abs_of_pos (Real.rpow_pos_of_pos hRn _)]
+          rw [abs_mul, abs_mul, abs_of_pos hα, abs_of_pos (rpow_pos_of_pos hRn _)]
           exact mul_le_mul_of_nonneg_left h1 (by positivity)
         have hb2 : |a ^ 2 / 2 * Rs n ^ (α + 2) * besselG (α + 1) (a * Rs n)| ≤
             a ^ 2 / 2 * Rs n ^ (α + 2) * (1 / Real.Gamma (α + 2)) := by
-          rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_pos (Real.rpow_pos_of_pos hRn _)]
+          rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_pos (rpow_pos_of_pos hRn _)]
           exact mul_le_mul_of_nonneg_left h2 (by positivity)
         have hb3 : |s * Rs n * (Rs n ^ α * besselG α (a * Rs n))| ≤
             s * Rs n ^ (α + 1) * (1 / Real.Gamma (α + 1)) := by
           rw [show s * Rs n * (Rs n ^ α * besselG α (a * Rs n)) =
             s * Rs n ^ (α + 1) * besselG α (a * Rs n) by rw [← hpow]; ring]
-          rw [abs_mul, abs_mul, abs_of_pos hs, abs_of_pos (Real.rpow_pos_of_pos hRn _)]
+          rw [abs_mul, abs_mul, abs_of_pos hs, abs_of_pos (rpow_pos_of_pos hRn _)]
           exact mul_le_mul_of_nonneg_left h1 (by positivity)
         linarith
       have hG1pos : 0 < Real.Gamma (α + 1) := Real.Gamma_pos_of_pos (by linarith)
-      have hexp_nn : 0 ≤ Real.exp (-s * Rs n) := le_of_lt (Real.exp_pos _)
+      have hexp_nn : 0 ≤ exp (-s * Rs n) := le_of_lt (exp_pos _)
       have hmul := mul_le_mul_of_nonneg_left htri hexp_nn
-      have hns : 0 ≤ s * (1 / Real.Gamma (α + 1)) * (Real.exp (-s * Rs n) * Rs n ^ α) := by positivity
+      have hns : 0 ≤ s * (1 / Real.Gamma (α + 1)) * (exp (-s * Rs n) * Rs n ^ α) := by positivity
       linarith
     · have hA := ((hterm α).const_mul ((α + s) * (1 / Real.Gamma (α + 1))))
       have hB := ((hterm (α + 2)).const_mul ((a ^ 2 / 2) * (1 / Real.Gamma (α + 2))))
       have hC := ((hterm (α + 1)).const_mul (s * (1 / Real.Gamma (α + 1))))
       simpa using (hA.add hB).add hC
-  have hbd_ε : Tendsto (fun n : ℕ => Real.exp (-s * εs n) * (z (εs n) + s * εs n * y (εs n)))
+  have hbd_ε : Tendsto (fun n : ℕ => exp (-s * εs n) * (z (εs n) + s * εs n * y (εs n)))
       atTop (𝓝 0) := by
     have hε_zero : Tendsto εs atTop (𝓝 0) :=
       tendsto_one_div_add_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1) |>.congr fun n => by
         dsimp [εs]; push_cast; ring
     have hpow_zero : ∀ p : ℝ, 0 < p → Tendsto (fun n : ℕ => (εs n) ^ p) atTop (𝓝 0) := fun p hp => by
       have h0 : Tendsto (fun x : ℝ => x ^ p) (𝓝 0) (𝓝 ((0 : ℝ) ^ p)) :=
-        (Real.continuous_rpow_const (le_of_lt hp)).continuousAt
-      rw [Real.zero_rpow (ne_of_gt hp)] at h0
+        (continuous_rpow_const (le_of_lt hp)).continuousAt
+      rw [zero_rpow (ne_of_gt hp)] at h0
       exact h0.comp hε_zero
     refine squeeze_zero_norm (a := fun n =>
         α * (1 / Real.Gamma (α + 1)) * (εs n) ^ α +
@@ -1422,14 +1424,14 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
         s * (1 / Real.Gamma (α + 1)) * (εs n) ^ (α + 1)) ?_ ?_
     · intro n
       have hεn : 0 < εs n := hε_pos n
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-      have hexp_le1 : Real.exp (-s * εs n) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
+      rw [norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
+      have hexp_le1 : exp (-s * εs n) ≤ 1 := exp_le_one_iff.mpr (by nlinarith)
       dsimp [z, y]
       have h1 := abs_besselG_le_inv_Gamma hα (a * εs n)
       have h2 := abs_besselG_le_inv_Gamma (show 0 < α + 1 by linarith) (a * εs n)
       rw [show α + 1 + 1 = α + 2 by ring] at h2
       have hpow : εs n * εs n ^ α = εs n ^ (α + 1) := by
-        nth_rw 1 [← Real.rpow_one (εs n)]; rw [← Real.rpow_add hεn]; congr 1; ring
+        nth_rw 1 [← rpow_one (εs n)]; rw [← rpow_add hεn]; congr 1; ring
       have htri1 := abs_add_le
         (α * εs n ^ α * besselG α (a * εs n) - a ^ 2 / 2 * εs n ^ (α + 2) * besselG (α + 1) (a * εs n))
         (s * εs n * (εs n ^ α * besselG α (a * εs n)))
@@ -1437,17 +1439,17 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
         (α * εs n ^ α * besselG α (a * εs n))
         (a ^ 2 / 2 * εs n ^ (α + 2) * besselG (α + 1) (a * εs n))
       have hb1 : |α * εs n ^ α * besselG α (a * εs n)| ≤ α * (1 / Real.Gamma (α + 1)) * εs n ^ α := by
-        rw [abs_mul, abs_mul, abs_of_pos hα, abs_of_pos (Real.rpow_pos_of_pos hεn _)]
+        rw [abs_mul, abs_mul, abs_of_pos hα, abs_of_pos (rpow_pos_of_pos hεn _)]
         nlinarith [mul_le_mul_of_nonneg_left h1 (show 0 ≤ α * εs n ^ α by positivity)]
       have hb2 : |a ^ 2 / 2 * εs n ^ (α + 2) * besselG (α + 1) (a * εs n)| ≤
           a ^ 2 / 2 * (1 / Real.Gamma (α + 2)) * εs n ^ (α + 2) := by
-        rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_pos (Real.rpow_pos_of_pos hεn _)]
+        rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_pos (rpow_pos_of_pos hεn _)]
         nlinarith [mul_le_mul_of_nonneg_left h2 (show 0 ≤ a ^ 2 / 2 * εs n ^ (α + 2) by positivity)]
       have hb3 : |s * εs n * (εs n ^ α * besselG α (a * εs n))| ≤
           s * (1 / Real.Gamma (α + 1)) * εs n ^ (α + 1) := by
         rw [show s * εs n * (εs n ^ α * besselG α (a * εs n)) =
           s * εs n ^ (α + 1) * besselG α (a * εs n) by rw [← hpow]; ring]
-        rw [abs_mul, abs_mul, abs_of_pos hs, abs_of_pos (Real.rpow_pos_of_pos hεn _)]
+        rw [abs_mul, abs_mul, abs_of_pos hs, abs_of_pos (rpow_pos_of_pos hεn _)]
         nlinarith [mul_le_mul_of_nonneg_left h1 (show 0 ≤ s * εs n ^ (α + 1) by positivity)]
       have hsum_le : |α * εs n ^ α * besselG α (a * εs n) -
           a ^ 2 / 2 * εs n ^ (α + 2) * besselG (α + 1) (a * εs n) +
@@ -1466,12 +1468,12 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
     ((hlim_int (α + 1) (by linarith)).const_mul s)).add
     ((hlim_int (α + 2) (by linarith)).const_mul (s ^ 2))
   have heq_seq : ∀ n : ℕ,
-      α ^ 2 * (∫ t in εs n..Rs n, Real.exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) -
-        a ^ 2 * (∫ t in εs n..Rs n, Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) =
-      Real.exp (-s * Rs n) * (z (Rs n) + s * Rs n * y (Rs n)) -
-        Real.exp (-s * εs n) * (z (εs n) + s * εs n * y (εs n)) -
-        s * (∫ t in εs n..Rs n, Real.exp (-s * t) * t ^ α * besselG α (a * t)) +
-        s ^ 2 * (∫ t in εs n..Rs n, Real.exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) :=
+      α ^ 2 * (∫ t in εs n..Rs n, exp (-s * t) * t ^ (α - 1) * besselG α (a * t)) -
+        a ^ 2 * (∫ t in εs n..Rs n, exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) =
+      exp (-s * Rs n) * (z (Rs n) + s * Rs n * y (Rs n)) -
+        exp (-s * εs n) * (z (εs n) + s * εs n * y (εs n)) -
+        s * (∫ t in εs n..Rs n, exp (-s * t) * t ^ α * besselG α (a * t)) +
+        s ^ 2 * (∫ t in εs n..Rs n, exp (-s * t) * t ^ (α + 1) * besselG α (a * t)) :=
     fun n => hibp (εs n) (Rs n) (hε_pos n) (hε_le_R n)
   simp only [add_sub_cancel_right, show α + 2 - 1 = α + 1 by ring] at hlimL hlimR
   have hlim_eq := tendsto_nhds_unique hlimL
@@ -1484,294 +1486,294 @@ lemma laplace_besselG_ode {α a s : ℝ} (hα : 0 < α) (hs : 0 < s) :
 /-- Exact Laplace transform: for `α > 0`, `a > 0`, `s > 0`,
 `∫₀^∞ e^{-st} (α/t) J_α(a t) dt = exp(-α arsinh(s / a))`. -/
 lemma laplace_besselJ_div_t {α a s : ℝ} (hα : 0 < α) (ha : 0 < a) (hs : 0 < s) :
-    ∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * (α / t) * besselJ α (a * t) =
-      Real.exp (-α * Real.arsinh (s / a)) := by
+    ∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * (α / t) * besselJ α (a * t) =
+      exp (-α * arsinh (s / a)) := by
   let L0 : ℝ → ℝ := fun x =>
-    ∫ t in Set.Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (α - 1) * besselG α (a * t)
+    ∫ t in Set.Ioi (0 : ℝ), exp (-x * t) * t ^ (α - 1) * besselG α (a * t)
   let L1 : ℝ → ℝ := fun x =>
-    ∫ t in Set.Ioi (0 : ℝ), Real.exp (-x * t) * t ^ α * besselG α (a * t)
+    ∫ t in Set.Ioi (0 : ℝ), exp (-x * t) * t ^ α * besselG α (a * t)
   let L2 : ℝ → ℝ := fun x =>
-    ∫ t in Set.Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (α + 1) * besselG α (a * t)
-  have hφ_eq : ∀ x : ℝ, ∫ t in Set.Ioi (0 : ℝ), Real.exp (-x * t) * (α / t) * besselJ α (a * t) =
+    ∫ t in Set.Ioi (0 : ℝ), exp (-x * t) * t ^ (α + 1) * besselG α (a * t)
+  have hφ_eq : ∀ x : ℝ, ∫ t in Set.Ioi (0 : ℝ), exp (-x * t) * (α / t) * besselJ α (a * t) =
       α * (a / 2) ^ α * L0 x := fun x => by
     dsimp [L0]
     rw [← MeasureTheory.integral_const_mul]
-    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+    refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
     have ht0 : 0 < t := ht
     rw [besselJ_eq_rpow_mul_besselG (by positivity : 0 < a * t),
-      show a * t / 2 = (a / 2) * t by ring, Real.mul_rpow (by positivity) (le_of_lt ht0)]
+      show a * t / 2 = (a / 2) * t by ring, mul_rpow (by positivity) (le_of_lt ht0)]
     have hpow : t ^ α / t = t ^ (α - 1) := by
-      rw [Real.rpow_sub ht0, Real.rpow_one]
-    calc Real.exp (-x * t) * (α / t) * ((a / 2) ^ α * t ^ α * besselG α (a * t))
-        = α * (a / 2) ^ α * (Real.exp (-x * t) * (t ^ α / t) * besselG α (a * t)) := by ring
-      _ = α * (a / 2) ^ α * (Real.exp (-x * t) * t ^ (α - 1) * besselG α (a * t)) := by rw [hpow]
+      rw [rpow_sub ht0, rpow_one]
+    calc exp (-x * t) * (α / t) * ((a / 2) ^ α * t ^ α * besselG α (a * t))
+        = α * (a / 2) ^ α * (exp (-x * t) * (t ^ α / t) * besselG α (a * t)) := by ring
+      _ = α * (a / 2) ^ α * (exp (-x * t) * t ^ (α - 1) * besselG α (a * t)) := by rw [hpow]
   rw [hφ_eq s]
   -- Define `h(u) = α * (a/2)^α * L0(a * sinh u)` on `u > 0`, and solve `h'' = α² h`.
   let Phi : ℝ → ℝ := fun x => α * (a / 2) ^ α * L0 x
-  let h : ℝ → ℝ := fun u => Phi (a * Real.sinh u)
-  let h' : ℝ → ℝ := fun u => -(α * (a / 2) ^ α * (a * Real.cosh u) * L1 (a * Real.sinh u))
+  let h : ℝ → ℝ := fun u => Phi (a * sinh u)
+  let h' : ℝ → ℝ := fun u => -(α * (a / 2) ^ α * (a * cosh u) * L1 (a * sinh u))
   have hh_deriv : ∀ u : ℝ, 0 < u → HasDerivAt h (h' u) u := fun u hu => by
-    have hsinh : 0 < a * Real.sinh u := mul_pos ha (Real.sinh_pos_iff.mpr hu)
-    have hL0 : HasDerivAt L0 (-L1 (a * Real.sinh u)) (a * Real.sinh u) :=
+    have hsinh : 0 < a * sinh u := mul_pos ha (sinh_pos_iff.mpr hu)
+    have hL0 : HasDerivAt L0 (-L1 (a * sinh u)) (a * sinh u) :=
       hasDerivAt_laplace_besselG hα hα hsinh
-    have hPhid : HasDerivAt Phi (α * (a / 2) ^ α * (-L1 (a * Real.sinh u))) (a * Real.sinh u) :=
+    have hPhid : HasDerivAt Phi (α * (a / 2) ^ α * (-L1 (a * sinh u))) (a * sinh u) :=
       hL0.const_mul _
-    have hcomp := hPhid.comp u ((Real.hasDerivAt_sinh u).const_mul a)
-    have hval : α * (a / 2) ^ α * -L1 (a * Real.sinh u) * (a * Real.cosh u) = h' u := by
+    have hcomp := hPhid.comp u ((hasDerivAt_sinh u).const_mul a)
+    have hval : α * (a / 2) ^ α * -L1 (a * sinh u) * (a * cosh u) = h' u := by
       dsimp [h']; ring
     rwa [hval] at hcomp
   have hh'_deriv : ∀ u : ℝ, 0 < u → HasDerivAt h' (α ^ 2 * h u) u := fun u hu => by
-    have hsinh : 0 < a * Real.sinh u := mul_pos ha (Real.sinh_pos_iff.mpr hu)
-    have hL1 : HasDerivAt L1 (-L2 (a * Real.sinh u)) (a * Real.sinh u) := by
+    have hsinh : 0 < a * sinh u := mul_pos ha (sinh_pos_iff.mpr hu)
+    have hL1 : HasDerivAt L1 (-L2 (a * sinh u)) (a * sinh u) := by
       have hd := hasDerivAt_laplace_besselG (a := a) (β := α + 1) hα (by linarith) hsinh
       simpa [L1, L2, add_sub_cancel_right] using hd
-    have hL1c := hL1.comp u ((Real.hasDerivAt_sinh u).const_mul a)
-    have hcosh := (Real.hasDerivAt_cosh u).const_mul a
+    have hL1c := hL1.comp u ((hasDerivAt_sinh u).const_mul a)
+    have hcosh := (hasDerivAt_cosh u).const_mul a
     have hprod := ((hcosh.mul hL1c).const_mul (α * (a / 2) ^ α)).neg
     have hode := laplace_besselG_ode (a := a) hα hsinh
-    have hch2 : (a * Real.sinh u) ^ 2 + a ^ 2 = (a * Real.cosh u) ^ 2 := by
-      have := Real.cosh_sq_sub_sinh_sq u
+    have hch2 : (a * sinh u) ^ 2 + a ^ 2 = (a * cosh u) ^ 2 := by
+      have := cosh_sq_sub_sinh_sq u
       nlinarith
     rw [hch2] at hode
     have hval : -(α * (a / 2) ^ α *
-        (a * Real.sinh u * L1 (a * Real.sinh u) +
-          a * Real.cosh u * (-L2 (a * Real.sinh u) * (a * Real.cosh u)))) = α ^ 2 * h u := by
+        (a * sinh u * L1 (a * sinh u) +
+          a * cosh u * (-L2 (a * sinh u) * (a * cosh u)))) = α ^ 2 * h u := by
       dsimp [h, Phi, L0, L1, L2] at hode ⊢
       linear_combination (α * (a / 2) ^ α) * hode
-    simp only [Function.comp_def] at hprod
+    simp only [comp_def] at hprod
     rw [hval] at hprod
     exact hprod.congr_of_eventuallyEq (Filter.Eventually.of_forall fun v => by
       simp only [h', Pi.neg_apply, Pi.mul_apply]; ring)
   -- Bound `|L0 x| ≤ Γ(α) / (Γ(α+1) * x^α)` and `|L1 x| ≤ Γ(α+1) / (Γ(α+1) * x^(α+1))` for `x > 0`.
   have hL_bound : ∀ (β x : ℝ), 0 < β → 0 < x →
-      |∫ t in Set.Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (β - 1) * besselG α (a * t)| ≤
+      |∫ t in Set.Ioi (0 : ℝ), exp (-x * t) * t ^ (β - 1) * besselG α (a * t)| ≤
         Real.Gamma β / (Real.Gamma (α + 1) * x ^ β) := fun β x hβ hx => by
-    calc |∫ t in Set.Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (β - 1) * besselG α (a * t)|
-        = ‖∫ t in Set.Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (β - 1) * besselG α (a * t)‖ :=
-          (Real.norm_eq_abs _).symm
-      _ ≤ ∫ t in Set.Ioi (0 : ℝ), ‖Real.exp (-x * t) * t ^ (β - 1) * besselG α (a * t)‖ :=
+    calc |∫ t in Set.Ioi (0 : ℝ), exp (-x * t) * t ^ (β - 1) * besselG α (a * t)|
+        = ‖∫ t in Set.Ioi (0 : ℝ), exp (-x * t) * t ^ (β - 1) * besselG α (a * t)‖ :=
+          (norm_eq_abs _).symm
+      _ ≤ ∫ t in Set.Ioi (0 : ℝ), ‖exp (-x * t) * t ^ (β - 1) * besselG α (a * t)‖ :=
           MeasureTheory.norm_integral_le_integral_norm _
-      _ ≤ ∫ t in Set.Ioi (0 : ℝ), (1 / Real.Gamma (α + 1)) * (Real.exp (-x * t) * t ^ (β - 1)) := by
-          refine MeasureTheory.setIntegral_mono_on
+      _ ≤ ∫ t in Set.Ioi (0 : ℝ), (1 / Real.Gamma (α + 1)) * (exp (-x * t) * t ^ (β - 1)) := by
+          refine setIntegral_mono_on
             (integrableOn_laplace_besselG hα hx hβ).norm
             ((integrableOn_exp_neg_mul_rpow hx hβ).const_mul _) measurableSet_Ioi fun t ht => ?_
           have ht0 : 0 < t := ht
-          rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _),
-            abs_of_pos (Real.rpow_pos_of_pos ht0 _)]
+          rw [norm_eq_abs, abs_mul, abs_mul, abs_of_pos (exp_pos _),
+            abs_of_pos (rpow_pos_of_pos ht0 _)]
           have hg := abs_besselG_le_inv_Gamma hα (a * t)
-          calc Real.exp (-x * t) * t ^ (β - 1) * |besselG α (a * t)|
-              ≤ Real.exp (-x * t) * t ^ (β - 1) * (1 / Real.Gamma (α + 1)) :=
+          calc exp (-x * t) * t ^ (β - 1) * |besselG α (a * t)|
+              ≤ exp (-x * t) * t ^ (β - 1) * (1 / Real.Gamma (α + 1)) :=
                 mul_le_mul_of_nonneg_left hg (by positivity)
-            _ = 1 / Real.Gamma (α + 1) * (Real.exp (-x * t) * t ^ (β - 1)) := by ring
+            _ = 1 / Real.Gamma (α + 1) * (exp (-x * t) * t ^ (β - 1)) := by ring
       _ = Real.Gamma β / (Real.Gamma (α + 1) * x ^ β) := by
           rw [MeasureTheory.integral_const_mul, integral_exp_neg_mul_rpow hx hβ]; ring
-  have hsinh_atTop : Tendsto Real.sinh atTop atTop := by
-    refine Filter.tendsto_atTop_mono' atTop (f₁ := fun u : ℝ => (Real.exp u + (-1)) / 2) ?_ ?_
-    · filter_upwards [Filter.eventually_ge_atTop (0 : ℝ)] with u hu
-      rw [Real.sinh_eq]
-      have : Real.exp (-u) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+  have hsinh_atTop : Tendsto sinh atTop atTop := by
+    refine tendsto_atTop_mono' atTop (f₁ := fun u : ℝ => (exp u + (-1)) / 2) ?_ ?_
+    · filter_upwards [eventually_ge_atTop (0 : ℝ)] with u hu
+      rw [sinh_eq]
+      have : exp (-u) ≤ 1 := exp_le_one_iff.mpr (by linarith)
       linarith
-    · exact (Real.tendsto_exp_atTop.atTop_add tendsto_const_nhds).atTop_div_const (by norm_num)
+    · exact (tendsto_exp_atTop.atTop_add tendsto_const_nhds).atTop_div_const (by norm_num)
   -- Wronskian 1: `W₁(u) = exp(-α u) * (h'(u) + α h(u))` has derivative `0` on `Ioi 0`, and `→ 0` at `∞`.
-  let W1 : ℝ → ℝ := fun u => Real.exp (-α * u) * (h' u + α * h u)
+  let W1 : ℝ → ℝ := fun u => exp (-α * u) * (h' u + α * h u)
   have hW1_zero : ∀ u : ℝ, 0 < u → W1 u = 0 := by
     have hW1_d : ∀ u ∈ Set.Ioi (0 : ℝ), HasDerivAt W1 0 u := fun u hu => by
-      have hd1 : HasDerivAt (fun v => Real.exp (-α * v)) (Real.exp (-α * u) * (-α)) u := by
+      have hd1 : HasDerivAt (fun v => exp (-α * v)) (exp (-α * u) * (-α)) u := by
         simpa using ((hasDerivAt_id u).const_mul (-α)).exp
       have hd2 : HasDerivAt (fun v => h' v + α * h v) (α ^ 2 * h u + α * h' u) u :=
         (hh'_deriv u hu).add ((hh_deriv u hu).const_mul α)
       have hprod := hd1.mul hd2
-      have hval : Real.exp (-α * u) * -α * (h' u + α * h u) +
-          Real.exp (-α * u) * (α ^ 2 * h u + α * h' u) = 0 := by ring
+      have hval : exp (-α * u) * -α * (h' u + α * h u) +
+          exp (-α * u) * (α ^ 2 * h u + α * h' u) = 0 := by ring
       rwa [hval] at hprod
     have hW1_const : ∀ u v : ℝ, 0 < u → 0 < v → W1 u = W1 v := fun u v hu hv =>
       (convex_Ioi (0 : ℝ)).is_const_of_fderivWithin_eq_zero
         (fun x hx => (hW1_d x hx).differentiableAt.differentiableWithinAt)
         (fun x hx => by
           rw [hasDerivAt_iff_hasFDerivAt.mp (hW1_d x hx) |>.hasFDerivWithinAt.fderivWithin
-            (uniqueDiffWithinAt_convex (convex_Ioi 0) (by simp [Set.nonempty_Ioi]) (subset_closure hx))]
+            (uniqueDiffWithinAt_convex (convex_Ioi 0) (by simp [nonempty_Ioi]) (subset_closure hx))]
           simp)
         hu hv
     -- Show `W1 u → 0` as `u → ∞`.
     have hW1_lim : Tendsto W1 atTop (𝓝 0) := by
-      have h1 : Tendsto (fun u : ℝ => Real.exp (-α * u) * (α * h u)) atTop (𝓝 0) := by
+      have h1 : Tendsto (fun u : ℝ => exp (-α * u) * (α * h u)) atTop (𝓝 0) := by
         refine squeeze_zero_norm' (a := fun u =>
-            Real.exp (-α * u) * (α * (α * (a / 2) ^ α *
-              (Real.Gamma α / (Real.Gamma (α + 1) * (a * Real.sinh u) ^ α))))) ?_ ?_
-        · filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with u hu
-          have hsu : 0 < a * Real.sinh u := mul_pos ha (Real.sinh_pos_iff.mpr hu)
-          rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), abs_mul, abs_of_pos hα]
-          have hb : |h u| ≤ α * (a / 2) ^ α * (Real.Gamma α / (Real.Gamma (α + 1) * (a * Real.sinh u) ^ α)) := by
+            exp (-α * u) * (α * (α * (a / 2) ^ α *
+              (Real.Gamma α / (Real.Gamma (α + 1) * (a * sinh u) ^ α))))) ?_ ?_
+        · filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
+          have hsu : 0 < a * sinh u := mul_pos ha (sinh_pos_iff.mpr hu)
+          rw [norm_eq_abs, abs_mul, abs_of_pos (exp_pos _), abs_mul, abs_of_pos hα]
+          have hb : |h u| ≤ α * (a / 2) ^ α * (Real.Gamma α / (Real.Gamma (α + 1) * (a * sinh u) ^ α)) := by
             dsimp [h, Phi]
             rw [abs_mul, abs_of_pos (by positivity)]
-            exact mul_le_mul_of_nonneg_left (hL_bound α (a * Real.sinh u) hα hsu) (by positivity)
+            exact mul_le_mul_of_nonneg_left (hL_bound α (a * sinh u) hα hsu) (by positivity)
           exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hb (le_of_lt hα)) (by positivity)
-        · have hsub : Tendsto (fun u : ℝ => (a * Real.sinh u) ^ α) atTop atTop :=
+        · have hsub : Tendsto (fun u : ℝ => (a * sinh u) ^ α) atTop atTop :=
             (tendsto_rpow_atTop hα).comp (hsinh_atTop.const_mul_atTop ha)
           have hinv : Tendsto (fun u : ℝ =>
-              Real.Gamma α / (Real.Gamma (α + 1) * (a * Real.sinh u) ^ α)) atTop (𝓝 0) := by
-            have hden : Tendsto (fun u : ℝ => Real.Gamma (α + 1) * (a * Real.sinh u) ^ α) atTop atTop :=
+              Real.Gamma α / (Real.Gamma (α + 1) * (a * sinh u) ^ α)) atTop (𝓝 0) := by
+            have hden : Tendsto (fun u : ℝ => Real.Gamma (α + 1) * (a * sinh u) ^ α) atTop atTop :=
               hsub.const_mul_atTop (Real.Gamma_pos_of_pos (by linarith))
             exact tendsto_const_nhds.div_atTop hden
-          have hexp0 : Tendsto (fun u : ℝ => Real.exp (-α * u)) atTop (𝓝 0) :=
-            Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
+          have hexp0 : Tendsto (fun u : ℝ => exp (-α * u)) atTop (𝓝 0) :=
+            tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
           simpa using hexp0.mul ((hinv.const_mul _).const_mul _)
-      have h2 : Tendsto (fun u : ℝ => Real.exp (-α * u) * h' u) atTop (𝓝 0) := by
+      have h2 : Tendsto (fun u : ℝ => exp (-α * u) * h' u) atTop (𝓝 0) := by
         refine squeeze_zero_norm' (a := fun u =>
-            Real.exp (-α * u) * (α * (a / 2) ^ α *
-              (a * Real.cosh u) * (Real.Gamma (α + 1) / (Real.Gamma (α + 1) * (a * Real.sinh u) ^ (α + 1))))) ?_ ?_
-        · filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with u hu
-          have hsu : 0 < a * Real.sinh u := mul_pos ha (Real.sinh_pos_iff.mpr hu)
-          rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
+            exp (-α * u) * (α * (a / 2) ^ α *
+              (a * cosh u) * (Real.Gamma (α + 1) / (Real.Gamma (α + 1) * (a * sinh u) ^ (α + 1))))) ?_ ?_
+        · filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
+          have hsu : 0 < a * sinh u := mul_pos ha (sinh_pos_iff.mpr hu)
+          rw [norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
           dsimp [h']
-          rw [abs_neg, abs_mul, abs_of_pos (by have := Real.cosh_pos u; positivity)]
-          have hL1b := hL_bound (α + 1) (a * Real.sinh u) (by linarith) hsu
+          rw [abs_neg, abs_mul, abs_of_pos (by have := cosh_pos u; positivity)]
+          have hL1b := hL_bound (α + 1) (a * sinh u) (by linarith) hsu
           simp only [add_sub_cancel_right] at hL1b
           exact mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left hL1b (by have := Real.cosh_pos u; positivity)) (by positivity)
+            (mul_le_mul_of_nonneg_left hL1b (by have := cosh_pos u; positivity)) (by positivity)
         · -- For `u ≥ 1`, `cosh u / sinh u ≤ 2`, so `(cosh u) / (sinh u)^(α+1) ≤ 2 / (sinh u)^α → 0`.
           refine squeeze_zero' ?_ ?_ (show Tendsto (fun u : ℝ =>
-              Real.exp (-α * u) * (α * (a / 2) ^ α * (2 / (a * Real.sinh u) ^ α))) atTop (𝓝 0) from ?_)
-          · filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with u hu
-            have hsu : 0 < a * Real.sinh u := mul_pos ha (Real.sinh_pos_iff.mpr hu)
-            have := Real.cosh_pos u
+              exp (-α * u) * (α * (a / 2) ^ α * (2 / (a * sinh u) ^ α))) atTop (𝓝 0) from ?_)
+          · filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
+            have hsu : 0 < a * sinh u := mul_pos ha (sinh_pos_iff.mpr hu)
+            have := cosh_pos u
             have := Real.Gamma_pos_of_pos (show 0 < α + 1 by linarith)
             positivity
-          · filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with u hu
-            have hsu : 0 < a * Real.sinh u := mul_pos ha (Real.sinh_pos_iff.mpr (by linarith))
+          · filter_upwards [eventually_ge_atTop (1 : ℝ)] with u hu
+            have hsu : 0 < a * sinh u := mul_pos ha (sinh_pos_iff.mpr (by linarith))
             have hGne : Real.Gamma (α + 1) ≠ 0 := ne_of_gt (Real.Gamma_pos_of_pos (by linarith))
-            have hcs : Real.cosh u ≤ 2 * Real.sinh u := by
-              rw [Real.cosh_eq, Real.sinh_eq]
-              have h1 : Real.exp (-u) ≤ Real.exp (-1) := Real.exp_le_exp.mpr (by linarith)
-              have h2 : (1 : ℝ) ≤ Real.exp u := Real.one_le_exp (by linarith)
-              have h3 : Real.exp (-u) * Real.exp u = 1 := by rw [← Real.exp_add]; simp
-              have h4 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-              have h5 : Real.exp 1 ≤ Real.exp u := Real.exp_le_exp.mpr hu
-              nlinarith [Real.exp_pos (-u)]
-            have hpow : (a * Real.sinh u) ^ (α + 1) = (a * Real.sinh u) ^ α * (a * Real.sinh u) :=
-              Real.rpow_add_one (ne_of_gt hsu) α
-            have hratio : a * Real.cosh u * (Real.Gamma (α + 1) / (Real.Gamma (α + 1) * (a * Real.sinh u) ^ (α + 1))) ≤
-                2 / (a * Real.sinh u) ^ α := by
+            have hcs : cosh u ≤ 2 * sinh u := by
+              rw [cosh_eq, sinh_eq]
+              have h1 : exp (-u) ≤ exp (-1) := exp_le_exp.mpr (by linarith)
+              have h2 : (1 : ℝ) ≤ exp u := one_le_exp (by linarith)
+              have h3 : exp (-u) * exp u = 1 := by rw [← exp_add]; simp
+              have h4 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+              have h5 : exp 1 ≤ exp u := exp_le_exp.mpr hu
+              nlinarith [exp_pos (-u)]
+            have hpow : (a * sinh u) ^ (α + 1) = (a * sinh u) ^ α * (a * sinh u) :=
+              rpow_add_one (ne_of_gt hsu) α
+            have hratio : a * cosh u * (Real.Gamma (α + 1) / (Real.Gamma (α + 1) * (a * sinh u) ^ (α + 1))) ≤
+                2 / (a * sinh u) ^ α := by
               rw [div_mul_eq_div_div, div_self hGne, one_div, hpow]
-              rw [show a * Real.cosh u * ((a * Real.sinh u) ^ α * (a * Real.sinh u))⁻¹ =
-                (a * Real.cosh u / (a * Real.sinh u)) / (a * Real.sinh u) ^ α by ring]
+              rw [show a * cosh u * ((a * sinh u) ^ α * (a * sinh u))⁻¹ =
+                (a * cosh u / (a * sinh u)) / (a * sinh u) ^ α by ring]
               refine div_le_div_of_nonneg_right ?_ (by positivity)
               rw [div_le_iff₀ hsu]
               nlinarith
             rw [mul_assoc (α * (a / 2) ^ α)]
             exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hratio (by positivity)) (by positivity)
-          · have hsub : Tendsto (fun u : ℝ => (a * Real.sinh u) ^ α) atTop atTop :=
+          · have hsub : Tendsto (fun u : ℝ => (a * sinh u) ^ α) atTop atTop :=
               (tendsto_rpow_atTop hα).comp (hsinh_atTop.const_mul_atTop ha)
-            have hexp0 : Tendsto (fun u : ℝ => Real.exp (-α * u)) atTop (𝓝 0) :=
-              Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
+            have hexp0 : Tendsto (fun u : ℝ => exp (-α * u)) atTop (𝓝 0) :=
+              tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
             simpa using hexp0.mul ((tendsto_const_nhds.div_atTop hsub).const_mul _)
       simpa [W1, mul_add] using h2.add h1
     intro u hu
     have hconst_lim : Tendsto W1 atTop (𝓝 (W1 u)) :=
       tendsto_const_nhds.congr' (by
-        filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with v hv
+        filter_upwards [eventually_gt_atTop (0 : ℝ)] with v hv
         exact hW1_const u v hu hv)
     exact tendsto_nhds_unique hconst_lim hW1_lim
   -- Wronskian 2: `W₂(u) = exp(α u) * h(u)` has derivative `0` on `Ioi 0`, and `→ 1` as `u → ∞`!
-  let W2 : ℝ → ℝ := fun u => Real.exp (α * u) * h u
+  let W2 : ℝ → ℝ := fun u => exp (α * u) * h u
   have hW2_const : ∀ u v : ℝ, 0 < u → 0 < v → W2 u = W2 v := by
     have hW2_d : ∀ u ∈ Set.Ioi (0 : ℝ), HasDerivAt W2 0 u := fun u hu => by
-      have hd1 : HasDerivAt (fun v => Real.exp (α * v)) (Real.exp (α * u) * α) u := by
+      have hd1 : HasDerivAt (fun v => exp (α * v)) (exp (α * u) * α) u := by
         simpa using ((hasDerivAt_id u).const_mul α).exp
       have hprod := hd1.mul (hh_deriv u hu)
       have hw1 : h' u + α * h u = 0 := by
         have := hW1_zero u hu
         dsimp [W1] at this
-        exact (mul_eq_zero.mp this).resolve_left (ne_of_gt (Real.exp_pos _))
-      have hval : Real.exp (α * u) * α * h u + Real.exp (α * u) * h' u = 0 := by
-        linear_combination Real.exp (α * u) * hw1
+        exact (mul_eq_zero.mp this).resolve_left (ne_of_gt (exp_pos _))
+      have hval : exp (α * u) * α * h u + exp (α * u) * h' u = 0 := by
+        linear_combination exp (α * u) * hw1
       rwa [hval] at hprod
     intro u v hu hv
     exact (convex_Ioi (0 : ℝ)).is_const_of_fderivWithin_eq_zero
       (fun x hx => (hW2_d x hx).differentiableAt.differentiableWithinAt)
       (fun x hx => by
         rw [hasDerivAt_iff_hasFDerivAt.mp (hW2_d x hx) |>.hasFDerivWithinAt.fderivWithin
-          (uniqueDiffWithinAt_convex (convex_Ioi 0) (by simp [Set.nonempty_Ioi]) (subset_closure hx))]
+          (uniqueDiffWithinAt_convex (convex_Ioi 0) (by simp [nonempty_Ioi]) (subset_closure hx))]
         simp)
       hu hv
   -- Compute `lim_{u → ∞} W2 u = 1` via change of variable `v = (a * sinh u) * t` and DCT!
   have hW2_lim : Tendsto W2 atTop (𝓝 1) := by
     -- Write `W2 u = (exp u / (2 * sinh u))^α * (α * ∫₀^∞ e^{-v} v^{α-1} besselG α (v / sinh u) dv)`.
     have hW2_eq : ∀ᶠ u : ℝ in atTop,
-        W2 u = (Real.exp u / (2 * Real.sinh u)) ^ α *
-          (α * ∫ v in Set.Ioi (0 : ℝ), Real.exp (-v) * v ^ (α - 1) * besselG α (v / Real.sinh u)) := by
-      filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with u hu
-      have hsu : 0 < Real.sinh u := Real.sinh_pos_iff.mpr hu
-      have hasu : 0 < a * Real.sinh u := mul_pos ha hsu
+        W2 u = (exp u / (2 * sinh u)) ^ α *
+          (α * ∫ v in Set.Ioi (0 : ℝ), exp (-v) * v ^ (α - 1) * besselG α (v / sinh u)) := by
+      filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
+      have hsu : 0 < sinh u := sinh_pos_iff.mpr hu
+      have hasu : 0 < a * sinh u := mul_pos ha hsu
       -- Change variable `t ↦ (a * sinh u) * t` inside `L0 (a * sinh u)`.
-      have hsub := MeasureTheory.integral_comp_mul_left_Ioi
-        (fun v : ℝ => Real.exp (-v) * v ^ (α - 1) * besselG α (v / Real.sinh u)) 0 hasu
+      have hsub := integral_comp_mul_left_Ioi
+        (fun v : ℝ => exp (-v) * v ^ (α - 1) * besselG α (v / sinh u)) 0 hasu
       rw [mul_zero, smul_eq_mul] at hsub
-      have hL0_eq : L0 (a * Real.sinh u) =
-          (a * Real.sinh u) ^ (-α) *
-            ∫ v in Set.Ioi (0 : ℝ), Real.exp (-v) * v ^ (α - 1) * besselG α (v / Real.sinh u) := by
-        have hcongr : L0 (a * Real.sinh u) =
-            (a * Real.sinh u) ^ (-(α - 1)) *
+      have hL0_eq : L0 (a * sinh u) =
+          (a * sinh u) ^ (-α) *
+            ∫ v in Set.Ioi (0 : ℝ), exp (-v) * v ^ (α - 1) * besselG α (v / sinh u) := by
+        have hcongr : L0 (a * sinh u) =
+            (a * sinh u) ^ (-(α - 1)) *
               ∫ t in Set.Ioi (0 : ℝ),
-                Real.exp (-(a * Real.sinh u * t)) * (a * Real.sinh u * t) ^ (α - 1) *
-                  besselG α (a * Real.sinh u * t / Real.sinh u) := by
+                exp (-(a * sinh u * t)) * (a * sinh u * t) ^ (α - 1) *
+                  besselG α (a * sinh u * t / sinh u) := by
           dsimp [L0]
           rw [← MeasureTheory.integral_const_mul]
-          refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+          refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
           have ht0 : 0 < t := ht
-          rw [show a * Real.sinh u * t / Real.sinh u = a * t by field_simp,
-            Real.mul_rpow (le_of_lt hasu) (le_of_lt ht0), neg_mul]
-          have hcancel : (a * Real.sinh u) ^ (-(α - 1)) * (a * Real.sinh u) ^ (α - 1) = 1 := by
-            rw [← Real.rpow_add hasu, neg_add_cancel, Real.rpow_zero]
-          calc Real.exp (-(a * Real.sinh u * t)) * t ^ (α - 1) * besselG α (a * t)
-              = ((a * Real.sinh u) ^ (-(α - 1)) * (a * Real.sinh u) ^ (α - 1)) *
-                  (Real.exp (-(a * Real.sinh u * t)) * t ^ (α - 1) * besselG α (a * t)) := by
+          rw [show a * sinh u * t / sinh u = a * t by field_simp,
+            mul_rpow (le_of_lt hasu) (le_of_lt ht0), neg_mul]
+          have hcancel : (a * sinh u) ^ (-(α - 1)) * (a * sinh u) ^ (α - 1) = 1 := by
+            rw [← rpow_add hasu, neg_add_cancel, rpow_zero]
+          calc exp (-(a * sinh u * t)) * t ^ (α - 1) * besselG α (a * t)
+              = ((a * sinh u) ^ (-(α - 1)) * (a * sinh u) ^ (α - 1)) *
+                  (exp (-(a * sinh u * t)) * t ^ (α - 1) * besselG α (a * t)) := by
                 rw [hcancel, one_mul]
             _ = _ := by ring
         rw [hcongr, hsub]
-        have hpow : (a * Real.sinh u) ^ (-(α - 1)) * (a * Real.sinh u)⁻¹ = (a * Real.sinh u) ^ (-α) := by
-          rw [← Real.rpow_neg_one (a * Real.sinh u), ← Real.rpow_add hasu]; congr 1; ring
+        have hpow : (a * sinh u) ^ (-(α - 1)) * (a * sinh u)⁻¹ = (a * sinh u) ^ (-α) := by
+          rw [← rpow_neg_one (a * sinh u), ← rpow_add hasu]; congr 1; ring
         rw [← mul_assoc, hpow]
       dsimp [W2, h, Phi]
       rw [hL0_eq]
-      have hfactor : Real.exp (α * u) * (a / 2) ^ α * (a * Real.sinh u) ^ (-α) =
-          (Real.exp u / (2 * Real.sinh u)) ^ α := by
-        rw [show α * u = u * α by ring, Real.exp_mul, Real.rpow_neg (le_of_lt hasu),
-          ← div_eq_mul_inv, ← Real.mul_rpow (le_of_lt (Real.exp_pos u)) (by positivity),
-          ← Real.div_rpow (by positivity) (le_of_lt hasu)]
+      have hfactor : exp (α * u) * (a / 2) ^ α * (a * sinh u) ^ (-α) =
+          (exp u / (2 * sinh u)) ^ α := by
+        rw [show α * u = u * α by ring, exp_mul, rpow_neg (le_of_lt hasu),
+          ← div_eq_mul_inv, ← mul_rpow (le_of_lt (exp_pos u)) (by positivity),
+          ← div_rpow (by positivity) (le_of_lt hasu)]
         congr 1; field_simp
-      calc Real.exp (α * u) * (α * (a / 2) ^ α * ((a * Real.sinh u) ^ (-α) *
-              ∫ v in Set.Ioi (0 : ℝ), Real.exp (-v) * v ^ (α - 1) * besselG α (v / Real.sinh u)))
-          = (Real.exp (α * u) * (a / 2) ^ α * (a * Real.sinh u) ^ (-α)) *
-              (α * ∫ v in Set.Ioi (0 : ℝ), Real.exp (-v) * v ^ (α - 1) * besselG α (v / Real.sinh u)) := by ring
+      calc exp (α * u) * (α * (a / 2) ^ α * ((a * sinh u) ^ (-α) *
+              ∫ v in Set.Ioi (0 : ℝ), exp (-v) * v ^ (α - 1) * besselG α (v / sinh u)))
+          = (exp (α * u) * (a / 2) ^ α * (a * sinh u) ^ (-α)) *
+              (α * ∫ v in Set.Ioi (0 : ℝ), exp (-v) * v ^ (α - 1) * besselG α (v / sinh u)) := by ring
         _ = _ := by rw [hfactor]
     -- Part 1: `(exp u / (2 * sinh u))^α → 1` as `u → ∞`.
-    have hfac_lim : Tendsto (fun u : ℝ => (Real.exp u / (2 * Real.sinh u)) ^ α) atTop (𝓝 1) := by
-      have hratio : Tendsto (fun u : ℝ => Real.exp u / (2 * Real.sinh u)) atTop (𝓝 1) := by
-        have heq : ∀ u : ℝ, Real.exp u / (2 * Real.sinh u) = (1 - Real.exp (-2 * u))⁻¹ := fun u => by
-          rw [Real.sinh_eq, show 2 * ((Real.exp u - Real.exp (-u)) / 2) = Real.exp u - Real.exp (-u) by ring]
-          have he : Real.exp u ≠ 0 := ne_of_gt (Real.exp_pos u)
-          have h2u : Real.exp (-2 * u) = Real.exp (-u) / Real.exp u := by
-            rw [← Real.exp_sub]; congr 1; ring
+    have hfac_lim : Tendsto (fun u : ℝ => (exp u / (2 * sinh u)) ^ α) atTop (𝓝 1) := by
+      have hratio : Tendsto (fun u : ℝ => exp u / (2 * sinh u)) atTop (𝓝 1) := by
+        have heq : ∀ u : ℝ, exp u / (2 * sinh u) = (1 - exp (-2 * u))⁻¹ := fun u => by
+          rw [sinh_eq, show 2 * ((exp u - exp (-u)) / 2) = exp u - exp (-u) by ring]
+          have he : exp u ≠ 0 := ne_of_gt (exp_pos u)
+          have h2u : exp (-2 * u) = exp (-u) / exp u := by
+            rw [← exp_sub]; congr 1; ring
           rw [h2u]; field_simp
         simp_rw [heq]
-        have h0 : Tendsto (fun u : ℝ => Real.exp (-2 * u)) atTop (𝓝 0) :=
-          Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by norm_num))
+        have h0 : Tendsto (fun u : ℝ => exp (-2 * u)) atTop (𝓝 0) :=
+          tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by norm_num))
         simpa using (tendsto_const_nhds.sub h0).inv₀ (by norm_num : (1 : ℝ) - 0 ≠ 0)
       have hcont : ContinuousAt (fun x : ℝ => x ^ α) 1 :=
         continuousAt_id.rpow_const (Or.inl one_ne_zero)
-      simpa [Function.comp_def] using hcont.tendsto.comp hratio
+      simpa [comp_def] using hcont.tendsto.comp hratio
     -- Part 2: `α * ∫₀^∞ e^{-v} v^{α-1} besselG α (v / sinh u) dv → 1` via DCT!
     have hint_lim : Tendsto (fun u : ℝ =>
-        α * ∫ v in Set.Ioi (0 : ℝ), Real.exp (-v) * v ^ (α - 1) * besselG α (v / Real.sinh u))
+        α * ∫ v in Set.Ioi (0 : ℝ), exp (-v) * v ^ (α - 1) * besselG α (v / sinh u))
         atTop (𝓝 1) := by
       have hGcont : Continuous (besselG α) :=
         continuous_iff_continuousAt.mpr fun z => (hasDerivAt_besselG (le_of_lt hα) z).continuousAt
       have hdct : Tendsto (fun u : ℝ =>
-          ∫ v in Set.Ioi (0 : ℝ), Real.exp (-v) * v ^ (α - 1) * besselG α (v / Real.sinh u))
-          atTop (𝓝 (∫ v in Set.Ioi (0 : ℝ), Real.exp (-v) * v ^ (α - 1) * (1 / Real.Gamma (α + 1)))) := by
+          ∫ v in Set.Ioi (0 : ℝ), exp (-v) * v ^ (α - 1) * besselG α (v / sinh u))
+          atTop (𝓝 (∫ v in Set.Ioi (0 : ℝ), exp (-v) * v ^ (α - 1) * (1 / Real.Gamma (α + 1)))) := by
         refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence
-          (fun v => (1 / Real.Gamma (α + 1)) * (Real.exp (-v) * v ^ (α - 1))) ?_ ?_ ?_ ?_
+          (fun v => (1 / Real.Gamma (α + 1)) * (exp (-v) * v ^ (α - 1))) ?_ ?_ ?_ ?_
         · refine Filter.Eventually.of_forall fun u =>
             ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
           refine ((continuous_neg.rexp.continuousOn).mul ?_).mul
@@ -1780,21 +1782,21 @@ lemma laplace_besselJ_div_t {α a s : ℝ} (hα : 0 < α) (ha : 0 < a) (hs : 0 <
         · refine Filter.Eventually.of_forall fun u => ?_
           filter_upwards [ae_restrict_mem measurableSet_Ioi] with v hv
           have hv0 : 0 < v := hv
-          rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _),
-            abs_of_pos (Real.rpow_pos_of_pos hv0 _)]
-          calc Real.exp (-v) * v ^ (α - 1) * |besselG α (v / Real.sinh u)|
-              ≤ Real.exp (-v) * v ^ (α - 1) * (1 / Real.Gamma (α + 1)) :=
+          rw [norm_eq_abs, abs_mul, abs_mul, abs_of_pos (exp_pos _),
+            abs_of_pos (rpow_pos_of_pos hv0 _)]
+          calc exp (-v) * v ^ (α - 1) * |besselG α (v / sinh u)|
+              ≤ exp (-v) * v ^ (α - 1) * (1 / Real.Gamma (α + 1)) :=
                 mul_le_mul_of_nonneg_left (abs_besselG_le_inv_Gamma hα _) (by positivity)
-            _ = 1 / Real.Gamma (α + 1) * (Real.exp (-v) * v ^ (α - 1)) := by ring
+            _ = 1 / Real.Gamma (α + 1) * (exp (-v) * v ^ (α - 1)) := by ring
         · exact (Real.GammaIntegral_convergent hα).const_mul _
         · filter_upwards [ae_restrict_mem measurableSet_Ioi] with v _
-          have hdiv0 : Tendsto (fun u : ℝ => v / Real.sinh u) atTop (𝓝 0) :=
+          have hdiv0 : Tendsto (fun u : ℝ => v / sinh u) atTop (𝓝 0) :=
             tendsto_const_nhds.div_atTop hsinh_atTop
-          have hlim_g : Tendsto (fun u : ℝ => besselG α (v / Real.sinh u)) atTop (𝓝 (1 / Real.Gamma (α + 1))) := by
+          have hlim_g : Tendsto (fun u : ℝ => besselG α (v / sinh u)) atTop (𝓝 (1 / Real.Gamma (α + 1))) := by
             rw [← besselG_zero α]
             exact hGcont.continuousAt.tendsto.comp hdiv0
           exact tendsto_const_nhds.mul hlim_g
-      have hval : α * ∫ v in Set.Ioi (0 : ℝ), Real.exp (-v) * v ^ (α - 1) * (1 / Real.Gamma (α + 1)) = 1 := by
+      have hval : α * ∫ v in Set.Ioi (0 : ℝ), exp (-v) * v ^ (α - 1) * (1 / Real.Gamma (α + 1)) = 1 := by
         rw [MeasureTheory.integral_mul_const, ← Real.Gamma_eq_integral hα,
           Real.Gamma_add_one (ne_of_gt hα)]
         have hGne : Real.Gamma α ≠ 0 := ne_of_gt (Real.Gamma_pos_of_pos hα)
@@ -1806,24 +1808,24 @@ lemma laplace_besselJ_div_t {α a s : ℝ} (hα : 0 < α) (ha : 0 < a) (hs : 0 <
     filter_upwards [hW2_eq] with u hu
     exact hu.symm
   -- Evaluate at `u₀ = arsinh (s / a) > 0`: `W2 u₀ = 1`, hence `h u₀ = exp(-α u₀)`.
-  let u₀ : ℝ := Real.arsinh (s / a)
+  let u₀ : ℝ := arsinh (s / a)
   have hu₀ : 0 < u₀ := by
     have : 0 < s / a := div_pos hs ha
     dsimp [u₀]
-    exact Real.sinh_lt_sinh.mp (by rw [Real.sinh_zero, Real.sinh_arsinh]; exact this)
+    exact sinh_lt_sinh.mp (by rw [sinh_zero, sinh_arsinh]; exact this)
   have hW2_u0 : W2 u₀ = 1 := by
     have hconst_lim : Tendsto W2 atTop (𝓝 (W2 u₀)) :=
       tendsto_const_nhds.congr' (by
-        filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with v hv
+        filter_upwards [eventually_gt_atTop (0 : ℝ)] with v hv
         exact hW2_const u₀ v hu₀ hv)
     exact tendsto_nhds_unique hconst_lim hW2_lim
-  have hsinh_u0 : a * Real.sinh u₀ = s := by
-    dsimp [u₀]; rw [Real.sinh_arsinh]; field_simp
-  have hEq : Real.exp (α * u₀) * Phi s = 1 := by
+  have hsinh_u0 : a * sinh u₀ = s := by
+    dsimp [u₀]; rw [sinh_arsinh]; field_simp
+  have hEq : exp (α * u₀) * Phi s = 1 := by
     simpa [W2, h, hsinh_u0] using hW2_u0
-  calc Phi s = Real.exp (-α * u₀) * (Real.exp (α * u₀) * Phi s) := by
-        rw [← mul_assoc, ← Real.exp_add, show -α * u₀ + α * u₀ = 0 by ring, Real.exp_zero, one_mul]
-    _ = Real.exp (-α * Real.arsinh (s / a)) := by rw [hEq, mul_one]
+  calc Phi s = exp (-α * u₀) * (exp (α * u₀) * Phi s) := by
+        rw [← mul_assoc, ← exp_add, show -α * u₀ + α * u₀ = 0 by ring, exp_zero, one_mul]
+    _ = exp (-α * arsinh (s / a)) := by rw [hEq, mul_one]
 
 /-! ## Section 6: Finite Telescoping Sum, Fubini, and `|J_ν(x)| ≤ 1` for all `ν ≥ 0, x ≥ 0` -/
 
@@ -1839,11 +1841,11 @@ lemma besselJ_sq_le_integral {ν x : ℝ} (hν : 0 < ν) (hx : 0 < x) :
     refine hprod.congr fun t ht => ?_
     rcases eq_or_lt_of_le ht.1 with rfl | ht0
     · dsimp only
-      rw [zero_div, Real.zero_rpow (ne_of_gt hμ), zero_mul]
+      rw [zero_div, zero_rpow (ne_of_gt hμ), zero_mul]
       unfold besselJ
       have h0 : ∀ m : ℕ, (-1 : ℝ) ^ m / ((m.factorial : ℝ) * Real.Gamma ((m : ℝ) + μ + 1)) *
           ((0 : ℝ) / 2) ^ (2 * (m : ℝ) + μ) = 0 := fun m => by
-        rw [zero_div, Real.zero_rpow (by positivity : 2 * (m : ℝ) + μ ≠ 0), mul_zero]
+        rw [zero_div, zero_rpow (by positivity : 2 * (m : ℝ) + μ ≠ 0), mul_zero]
       simp_rw [h0]
       exact tsum_zero
     · exact besselJ_eq_rpow_mul_besselG ht0
@@ -1851,7 +1853,7 @@ lemma besselJ_sq_le_integral {ν x : ℝ} (hν : 0 < ν) (hx : 0 < x) :
     unfold besselJ
     have h0 : ∀ m : ℕ, (-1 : ℝ) ^ m / ((m.factorial : ℝ) * Real.Gamma ((m : ℝ) + μ + 1)) *
         ((0 : ℝ) / 2) ^ (2 * (m : ℝ) + μ) = 0 := fun m => by
-      rw [zero_div, Real.zero_rpow (by positivity : 2 * (m : ℝ) + μ ≠ 0), mul_zero]
+      rw [zero_div, zero_rpow (by positivity : 2 * (m : ℝ) + μ ≠ 0), mul_zero]
     simp_rw [h0]
     exact tsum_zero
   -- Continuity of `(2ν/t) J_ν(t)² = ν * 2^(1-2ν) * t^(2ν-1) * g_ν(t)²` is integrable on `[0, x]`.
@@ -1859,19 +1861,19 @@ lemma besselJ_sq_le_integral {ν x : ℝ} (hν : 0 < ν) (hx : 0 < x) :
     have hGcont : Continuous (besselG ν) :=
       continuous_iff_continuousAt.mpr fun z => (hasDerivAt_besselG (le_of_lt hν) z).continuousAt
     have hpow_int : IntervalIntegrable (fun t : ℝ => t ^ (2 * ν - 1)) volume 0 x :=
-      intervalIntegral.intervalIntegrable_rpow' (by linarith)
+      intervalIntegrable_rpow' (by linarith)
     have h1 : IntervalIntegrable
         (fun t : ℝ => (2 * ν * (1 / 2) ^ (2 * ν) * besselG ν t ^ 2) * t ^ (2 * ν - 1)) volume 0 x :=
       hpow_int.continuousOn_mul ((continuous_const.mul (hGcont.pow 2)).continuousOn)
     refine h1.congr fun t ht => ?_
-    rw [Set.uIoc_of_le (le_of_lt hx)] at ht
+    rw [uIoc_of_le (le_of_lt hx)] at ht
     have ht0 : 0 < t := ht.1
     rw [besselJ_eq_rpow_mul_besselG ht0, mul_pow,
-      ← Real.rpow_natCast ((t / 2) ^ ν) 2, ← Real.rpow_mul (by linarith),
+      ← rpow_natCast ((t / 2) ^ ν) 2, ← rpow_mul (by linarith),
       show ν * (2 : ℕ) = 2 * ν by push_cast; ring,
-      show t / 2 = (1 / 2) * t by ring, Real.mul_rpow (by norm_num) (le_of_lt ht0)]
+      show t / 2 = (1 / 2) * t by ring, mul_rpow (by norm_num) (le_of_lt ht0)]
     have hdiv : t ^ (2 * ν) / t = t ^ (2 * ν - 1) := by
-      rw [Real.rpow_sub ht0, Real.rpow_one]
+      rw [rpow_sub ht0, rpow_one]
     calc 2 * ν * (1 / 2) ^ (2 * ν) * besselG ν t ^ 2 * t ^ (2 * ν - 1)
         = 2 * ν * (1 / 2) ^ (2 * ν) * besselG ν t ^ 2 * (t ^ (2 * ν) / t) := by rw [hdiv]
       _ = 2 * ν / t * ((1 / 2) ^ (2 * ν) * t ^ (2 * ν) * besselG ν t ^ 2) := by ring
@@ -1940,7 +1942,7 @@ lemma besselJ_sq_le_integral {ν x : ℝ} (hν : 0 < ν) (hx : 0 < x) :
         (fun t : ℝ => besselJ (ν + N) t * besselJ (ν + N + 1) t) volume 0 x :=
       ((hJ_cont (ν + N) (by positivity)).mul
         (hJ_cont (ν + N + 1) (by positivity))).intervalIntegrable_of_Icc (le_of_lt hx)
-    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (le_of_lt hx)
+    have hftc := integral_eq_sub_of_hasDerivAt_of_le (le_of_lt hx)
       hT_cont hT_deriv (hmain_int.sub (hrem_int.const_mul 2))
     rw [hT0, sub_zero, intervalIntegral.integral_sub hmain_int (hrem_int.const_mul 2),
       intervalIntegral.integral_const_mul] at hftc
@@ -1959,13 +1961,13 @@ lemma besselJ_sq_le_integral {ν x : ℝ} (hν : 0 < ν) (hx : 0 < x) :
       · rw [hJ_zero (ν + N) (by positivity), abs_zero]
         have := Real.Gamma_pos_of_pos (show 0 < ν + 1 by linarith)
         positivity
-      · rw [besselJ_eq_rpow_mul_besselG ht0, abs_mul, abs_of_pos (Real.rpow_pos_of_pos (by linarith) _)]
+      · rw [besselJ_eq_rpow_mul_besselG ht0, abs_mul, abs_of_pos (rpow_pos_of_pos (by linarith) _)]
         have h1 := abs_besselG_le_inv_Gamma (show 0 < ν + N by positivity) t
         have h2 := gamma_add_nat_ge (le_of_lt hν) N
         rw [show (N : ℝ) + ν + 1 = ν + N + 1 by ring] at h2
         have hpow : (t / 2) ^ (ν + N) ≤ (x / 2) ^ ν * (x / 2) ^ N := by
-          rw [Real.rpow_add (by linarith), Real.rpow_natCast]
-          exact mul_le_mul (Real.rpow_le_rpow (by linarith) (by linarith [ht.2]) (le_of_lt hν))
+          rw [rpow_add (by linarith), rpow_natCast]
+          exact mul_le_mul (rpow_le_rpow (by linarith) (by linarith [ht.2]) (le_of_lt hν))
             (pow_le_pow_left₀ (by linarith) (by linarith [ht.2]) N) (by positivity) (by positivity)
         have hGpos := Real.Gamma_pos_of_pos (show 0 < ν + 1 by linarith)
         have hGdiv : 1 / Real.Gamma (ν + N + 1) ≤ 1 / ((N.factorial : ℝ) * Real.Gamma (ν + 1)) :=
@@ -1978,25 +1980,25 @@ lemma besselJ_sq_le_integral {ν x : ℝ} (hν : 0 < ν) (hx : 0 < x) :
     refine squeeze_zero_norm (a := fun N =>
         C * ((x / 2) ^ N / (N.factorial : ℝ)) * ((x / 2) ^ (N + 1) / ((N + 1).factorial : ℝ))) ?_ ?_
     · intro N
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+      rw [norm_eq_abs, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
       have hbd : |∫ t in (0 : ℝ)..x, besselJ (ν + N) t * besselJ (ν + N + 1) t| ≤
           ((x / 2) ^ ν * ((x / 2) ^ N / (N.factorial : ℝ)) / Real.Gamma (ν + 1)) *
           ((x / 2) ^ ν * ((x / 2) ^ (N + 1) / ((N + 1).factorial : ℝ)) / Real.Gamma (ν + 1)) * x := by
-        have hpt : ∀ t ∈ Set.uIoc (0 : ℝ) x,
+        have hpt : ∀ t ∈ uIoc (0 : ℝ) x,
             ‖besselJ (ν + N) t * besselJ (ν + N + 1) t‖ ≤
               ((x / 2) ^ ν * ((x / 2) ^ N / (N.factorial : ℝ)) / Real.Gamma (ν + 1)) *
               ((x / 2) ^ ν * ((x / 2) ^ (N + 1) / ((N + 1).factorial : ℝ)) / Real.Gamma (ν + 1)) := by
           intro t ht
-          rw [Set.uIoc_of_le (le_of_lt hx)] at ht
+          rw [uIoc_of_le (le_of_lt hx)] at ht
           have htI : t ∈ Set.Icc 0 x := ⟨le_of_lt ht.1, ht.2⟩
-          rw [Real.norm_eq_abs, abs_mul]
+          rw [norm_eq_abs, abs_mul]
           have h1 := hJ_ub N t htI
           have h2 := hJ_ub (N + 1) t htI
           rw [show ν + ((N + 1 : ℕ) : ℝ) = ν + N + 1 by push_cast; ring] at h2
           exact mul_le_mul h1 h2 (abs_nonneg _) (by
             have := Real.Gamma_pos_of_pos (show 0 < ν + 1 by linarith); positivity)
         have hle := intervalIntegral.norm_integral_le_of_norm_le_const hpt
-        rw [Real.norm_eq_abs, sub_zero, abs_of_pos hx] at hle
+        rw [norm_eq_abs, sub_zero, abs_of_pos hx] at hle
         exact hle
       calc 2 * |∫ t in (0 : ℝ)..x, besselJ (ν + N) t * besselJ (ν + N + 1) t|
           ≤ 2 * (((x / 2) ^ ν * ((x / 2) ^ N / (N.factorial : ℝ)) / Real.Gamma (ν + 1)) *
@@ -2005,7 +2007,7 @@ lemma besselJ_sq_le_integral {ν x : ℝ} (hν : 0 < ν) (hx : 0 < x) :
         _ = C * ((x / 2) ^ N / (N.factorial : ℝ)) * ((x / 2) ^ (N + 1) / ((N + 1).factorial : ℝ)) := by
             dsimp [C]; ring
     · have h0 : Tendsto (fun N : ℕ => (x / 2) ^ N / (N.factorial : ℝ)) atTop (𝓝 0) :=
-        (Real.summable_pow_div_factorial (x / 2)).tendsto_atTop_zero
+        (summable_pow_div_factorial (x / 2)).tendsto_atTop_zero
       have h1 : Tendsto (fun N : ℕ => (x / 2) ^ (N + 1) / ((N + 1).factorial : ℝ)) atTop (𝓝 0) :=
         h0.comp (tendsto_add_atTop_nat 1)
       simpa using (h0.const_mul C).mul h1
@@ -2026,17 +2028,17 @@ theorem abs_besselJ_le_one (ν x : ℝ) (hν : 0 ≤ ν) (hx : 0 ≤ x) :
       unfold besselJ
       have hz : ∀ m : ℕ, (-1 : ℝ) ^ m / ((m.factorial : ℝ) * Real.Gamma ((m : ℝ) + ν + 1)) *
           ((0 : ℝ) / 2) ^ (2 * (m : ℝ) + ν) = 0 := fun m => by
-        rw [zero_div, Real.zero_rpow (by positivity : 2 * (m : ℝ) + ν ≠ 0), mul_zero]
+        rw [zero_div, zero_rpow (by positivity : 2 * (m : ℝ) + ν ≠ 0), mul_zero]
       simp_rw [hz]
       exact tsum_zero
     rw [h0, abs_zero]; exact zero_le_one
   -- For `ν > 0` and `x > 0`, show `exp(-s * x) * J_ν(x)² ≤ 1` for every `s > 0`, then let `s → 0⁺`.
-  have hsq_le : ∀ s : ℝ, 0 < s → Real.exp (-s * x) * besselJ ν x ^ 2 ≤ 1 := by
+  have hsq_le : ∀ s : ℝ, 0 < s → exp (-s * x) * besselJ ν x ^ 2 ≤ 1 := by
     intro s hs
-    have hstep1 : Real.exp (-s * x) * besselJ ν x ^ 2 ≤
-        ∫ t in (0 : ℝ)..x, Real.exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) := by
+    have hstep1 : exp (-s * x) * besselJ ν x ^ 2 ≤
+        ∫ t in (0 : ℝ)..x, exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) := by
       have h1 := mul_le_mul_of_nonneg_left (besselJ_sq_le_integral hν_pos hx_pos)
-        (le_of_lt (Real.exp_pos (-s * x)))
+        (le_of_lt (exp_pos (-s * x)))
       rw [← intervalIntegral.integral_const_mul] at h1
       refine h1.trans ?_
       -- Monotonicity on `(0, x]`: `exp(-s * x) ≤ exp(-s * t)` and `(2ν/t) J_ν(t)² ≥ 0`.
@@ -2045,33 +2047,33 @@ theorem abs_besselJ_le_one (ν x : ℝ) (hν : 0 ≤ ν) (hx : 0 ≤ x) :
           continuous_iff_continuousAt.mpr fun z => (hasDerivAt_besselG (le_of_lt hν_pos) z).continuousAt
         have h1' : IntervalIntegrable
             (fun t : ℝ => (2 * ν * (1 / 2) ^ (2 * ν) * besselG ν t ^ 2) * t ^ (2 * ν - 1)) volume 0 x :=
-          (intervalIntegral.intervalIntegrable_rpow' (by linarith)).continuousOn_mul
+          (intervalIntegrable_rpow' (by linarith)).continuousOn_mul
             ((continuous_const.mul (hGcont.pow 2)).continuousOn)
         refine h1'.congr fun t ht => ?_
-        rw [Set.uIoc_of_le (le_of_lt hx_pos)] at ht
+        rw [uIoc_of_le (le_of_lt hx_pos)] at ht
         rw [besselJ_eq_rpow_mul_besselG ht.1, mul_pow,
-          ← Real.rpow_natCast ((t / 2) ^ ν) 2, ← Real.rpow_mul (by linarith [ht.1]),
+          ← rpow_natCast ((t / 2) ^ ν) 2, ← rpow_mul (by linarith [ht.1]),
           show ν * (2 : ℕ) = 2 * ν by push_cast; ring,
-          show t / 2 = (1 / 2) * t by ring, Real.mul_rpow (by norm_num) (le_of_lt ht.1)]
+          show t / 2 = (1 / 2) * t by ring, mul_rpow (by norm_num) (le_of_lt ht.1)]
         have hdiv : t ^ (2 * ν) / t = t ^ (2 * ν - 1) := by
-          rw [Real.rpow_sub ht.1, Real.rpow_one]
+          rw [rpow_sub ht.1, rpow_one]
         calc 2 * ν * (1 / 2) ^ (2 * ν) * besselG ν t ^ 2 * t ^ (2 * ν - 1)
             = 2 * ν * (1 / 2) ^ (2 * ν) * besselG ν t ^ 2 * (t ^ (2 * ν) / t) := by rw [hdiv]
           _ = 2 * ν / t * ((1 / 2) ^ (2 * ν) * t ^ (2 * ν) * besselG ν t ^ 2) := by ring
       have hint_exp : IntervalIntegrable
-          (fun t : ℝ => Real.exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2)) volume 0 x :=
+          (fun t : ℝ => exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2)) volume 0 x :=
         hint_main.continuousOn_mul ((continuous_const.mul continuous_id).rexp.continuousOn)
-      refine intervalIntegral.integral_mono_on (le_of_lt hx_pos)
+      refine integral_mono_on (le_of_lt hx_pos)
         (hint_main.const_mul _) hint_exp fun t ht => ?_
-      have hexp : Real.exp (-s * x) ≤ Real.exp (-s * t) :=
-        Real.exp_le_exp.mpr (by nlinarith [ht.2])
+      have hexp : exp (-s * x) ≤ exp (-s * t) :=
+        exp_le_exp.mpr (by nlinarith [ht.2])
       have hnn : 0 ≤ (2 * ν / t) * besselJ ν t ^ 2 := by
         rcases eq_or_lt_of_le ht.1 with rfl | ht0
         · simp
         · positivity
       exact mul_le_mul_of_nonneg_right hexp hnn
     have hint_Ioi : IntegrableOn
-        (fun t : ℝ => Real.exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2)) (Set.Ioi 0) := by
+        (fun t : ℝ => exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2)) (Set.Ioi 0) := by
       have hdom := (integrableOn_exp_neg_mul_rpow hs (show 0 < 2 * ν by linarith)).const_mul
         (2 * ν * (1 / 2) ^ (2 * ν) * (1 / Real.Gamma (ν + 1)) ^ 2)
       refine hdom.mono' ?_ ?_
@@ -2086,57 +2088,57 @@ theorem abs_besselJ_le_one (ν x : ℝ) (hν : 0 ≤ ν) (hx : 0 ≤ x) :
           ((continuousOn_const.div continuousOn_id fun t ht => ne_of_gt ht).mul (hJcont.pow 2))
       · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
         have ht0 : 0 < t := ht
-        rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+        rw [norm_eq_abs, abs_of_nonneg (by positivity)]
         rw [besselJ_eq_rpow_mul_besselG ht0, mul_pow,
-          ← Real.rpow_natCast ((t / 2) ^ ν) 2, ← Real.rpow_mul (by linarith),
+          ← rpow_natCast ((t / 2) ^ ν) 2, ← rpow_mul (by linarith),
           show ν * (2 : ℕ) = 2 * ν by push_cast; ring,
-          show t / 2 = (1 / 2) * t by ring, Real.mul_rpow (by norm_num) (le_of_lt ht0)]
+          show t / 2 = (1 / 2) * t by ring, mul_rpow (by norm_num) (le_of_lt ht0)]
         have hdiv : t ^ (2 * ν) / t = t ^ (2 * ν - 1) := by
-          rw [Real.rpow_sub ht0, Real.rpow_one]
+          rw [rpow_sub ht0, rpow_one]
         have hg2 : besselG ν t ^ 2 ≤ (1 / Real.Gamma (ν + 1)) ^ 2 := by
           have := abs_besselG_le_inv_Gamma hν_pos t
           nlinarith [sq_abs (besselG ν t), abs_nonneg (besselG ν t)]
-        calc Real.exp (-s * t) * (2 * ν / t * ((1 / 2) ^ (2 * ν) * t ^ (2 * ν) * besselG ν t ^ 2))
-            = 2 * ν * (1 / 2) ^ (2 * ν) * besselG ν t ^ 2 * (Real.exp (-s * t) * t ^ (2 * ν - 1)) := by
+        calc exp (-s * t) * (2 * ν / t * ((1 / 2) ^ (2 * ν) * t ^ (2 * ν) * besselG ν t ^ 2))
+            = 2 * ν * (1 / 2) ^ (2 * ν) * besselG ν t ^ 2 * (exp (-s * t) * t ^ (2 * ν - 1)) := by
               rw [← hdiv]; ring
           _ ≤ 2 * ν * (1 / 2) ^ (2 * ν) * (1 / Real.Gamma (ν + 1)) ^ 2 *
-                (Real.exp (-s * t) * t ^ (2 * ν - 1)) :=
+                (exp (-s * t) * t ^ (2 * ν - 1)) :=
               mul_le_mul_of_nonneg_right
                 (mul_le_mul_of_nonneg_left hg2 (by positivity)) (by positivity)
-    have hstep2 : ∫ t in (0 : ℝ)..x, Real.exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) ≤
-        ∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) := by
-      rw [intervalIntegral.integral_of_le (le_of_lt hx_pos)]
-      exact MeasureTheory.setIntegral_mono_set hint_Ioi
+    have hstep2 : ∫ t in (0 : ℝ)..x, exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) ≤
+        ∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) := by
+      rw [integral_of_le (le_of_lt hx_pos)]
+      exact setIntegral_mono_set hint_Ioi
         (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht; have : 0 < t := ht; positivity)
         (Filter.Eventually.of_forall fun t ht => ht.1)
     -- Apply Neumann's integral + Fubini + Laplace transform!
-    have hstep3 : ∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) =
-        (2 / π) * ∫ θ in Set.Ioo (0 : ℝ) (π / 2), Real.exp (-2 * ν * Real.arsinh (s / (2 * Real.cos θ))) := by
-      have hcongr_t : ∫ t in Set.Ioi (0 : ℝ), Real.exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) =
+    have hstep3 : ∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) =
+        (2 / π) * ∫ θ in Set.Ioo (0 : ℝ) (π / 2), exp (-2 * ν * arsinh (s / (2 * cos θ))) := by
+      have hcongr_t : ∫ t in Set.Ioi (0 : ℝ), exp (-s * t) * ((2 * ν / t) * besselJ ν t ^ 2) =
           (2 / π) * ∫ t in Set.Ioi (0 : ℝ),
             ∫ θ in Set.Ioo (0 : ℝ) (π / 2),
-              Real.exp (-s * t) * (2 * ν / t) * besselJ (2 * ν) (2 * t * Real.cos θ) := by
+              exp (-s * t) * (2 * ν / t) * besselJ (2 * ν) (2 * t * cos θ) := by
         rw [← MeasureTheory.integral_const_mul]
-        refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
-        rw [besselJ_sq_eq_neumann hν_pos ht, intervalIntegral.integral_of_le (by positivity),
-          MeasureTheory.integral_Ioc_eq_integral_Ioo]
-        have h1 : Real.exp (-s * t) * (2 * ν / t * (2 / π *
-            ∫ θ in Set.Ioo (0 : ℝ) (π / 2), besselJ (2 * ν) (2 * t * Real.cos θ))) =
-            2 / π * (Real.exp (-s * t) * (2 * ν / t) *
-            ∫ θ in Set.Ioo (0 : ℝ) (π / 2), besselJ (2 * ν) (2 * t * Real.cos θ)) := by ring
+        refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+        rw [besselJ_sq_eq_neumann hν_pos ht, integral_of_le (by positivity),
+          integral_Ioc_eq_integral_Ioo]
+        have h1 : exp (-s * t) * (2 * ν / t * (2 / π *
+            ∫ θ in Set.Ioo (0 : ℝ) (π / 2), besselJ (2 * ν) (2 * t * cos θ))) =
+            2 / π * (exp (-s * t) * (2 * ν / t) *
+            ∫ θ in Set.Ioo (0 : ℝ) (π / 2), besselJ (2 * ν) (2 * t * cos θ)) := by ring
         rw [h1, ← MeasureTheory.integral_const_mul]
       rw [hcongr_t]
       congr 1
       -- Fubini on `Ioi 0 × Ioo 0 (π/2)`!
       let F2 : ℝ × ℝ → ℝ := fun p =>
-        Real.exp (-s * p.1) * (2 * ν / p.1) * besselJ (2 * ν) (2 * p.1 * Real.cos p.2)
+        exp (-s * p.1) * (2 * ν / p.1) * besselJ (2 * ν) (2 * p.1 * cos p.2)
       have hF2_int : Integrable F2 ((volume.restrict (Set.Ioi (0 : ℝ))).prod
           (volume.restrict (Set.Ioo (0 : ℝ) (π / 2)))) := by
         have hGcont : Continuous (besselG (2 * ν)) :=
           continuous_iff_continuousAt.mpr fun z =>
             (hasDerivAt_besselG (by linarith) z).continuousAt
         have hdom_t : IntegrableOn (fun t : ℝ =>
-            (2 * ν / Real.Gamma (2 * ν + 1)) * (Real.exp (-s * t) * t ^ (2 * ν - 1))) (Set.Ioi 0) :=
+            (2 * ν / Real.Gamma (2 * ν + 1)) * (exp (-s * t) * t ^ (2 * ν - 1))) (Set.Ioi 0) :=
           (integrableOn_exp_neg_mul_rpow hs (by linarith)).const_mul _
         have hdom_θ : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Set.Ioo 0 (π / 2)) :=
           integrableOn_const (hs := measure_Ioo_lt_top.ne)
@@ -2146,107 +2148,107 @@ theorem abs_besselJ_le_one (ν x : ℝ) (hν : 0 ≤ ν) (hx : 0 ≤ x) :
             measurableSet_Ioi.prod measurableSet_Ioo
           rw [MeasureTheory.Measure.prod_restrict]
           refine ContinuousOn.aestronglyMeasurable ?_ hset_meas
-          have hJ2 : ContinuousOn (fun p : ℝ × ℝ => besselJ (2 * ν) (2 * p.1 * Real.cos p.2))
+          have hJ2 : ContinuousOn (fun p : ℝ × ℝ => besselJ (2 * ν) (2 * p.1 * cos p.2))
               (Set.Ioi 0 ×ˢ Set.Ioo 0 (π / 2)) := by
-            have hbase : ContinuousOn (fun p : ℝ × ℝ => (p.1 * Real.cos p.2) ^ (2 * ν))
+            have hbase : ContinuousOn (fun p : ℝ × ℝ => (p.1 * cos p.2) ^ (2 * ν))
                 (Set.Ioi 0 ×ˢ Set.Ioo 0 (π / 2)) := by
-              refine (continuousOn_fst.mul (Real.continuous_cos.comp continuous_snd).continuousOn).rpow_const
+              refine (continuousOn_fst.mul (continuous_cos.comp continuous_snd).continuousOn).rpow_const
                 (p := 2 * ν) fun p hp => Or.inl ?_
               have h1 : 0 < p.1 := hp.1
-              have h2 : 0 < Real.cos p.2 := Real.cos_pos_of_mem_Ioo ⟨by linarith [hp.2.1, Real.pi_pos], hp.2.2⟩
-              dsimp only [Function.comp_def]
+              have h2 : 0 < cos p.2 := cos_pos_of_mem_Ioo ⟨by linarith [hp.2.1, pi_pos], hp.2.2⟩
+              dsimp only [comp_def]
               exact ne_of_gt (mul_pos h1 h2)
-            have hG2 : ContinuousOn (fun p : ℝ × ℝ => besselG (2 * ν) (2 * p.1 * Real.cos p.2))
+            have hG2 : ContinuousOn (fun p : ℝ × ℝ => besselG (2 * ν) (2 * p.1 * cos p.2))
                 (Set.Ioi 0 ×ˢ Set.Ioo 0 (π / 2)) :=
               (hGcont.comp ((continuous_const.mul continuous_fst).mul
-                (Real.continuous_cos.comp continuous_snd))).continuousOn
+                (continuous_cos.comp continuous_snd))).continuousOn
             refine (hbase.mul hG2).congr fun p hp => ?_
             have h1 : 0 < p.1 := hp.1
-            have h2 : 0 < Real.cos p.2 := Real.cos_pos_of_mem_Ioo ⟨by linarith [hp.2.1, Real.pi_pos], hp.2.2⟩
-            rw [besselJ_eq_rpow_mul_besselG (by positivity : 0 < 2 * p.1 * Real.cos p.2),
-              show 2 * p.1 * Real.cos p.2 / 2 = p.1 * Real.cos p.2 by ring]
+            have h2 : 0 < cos p.2 := cos_pos_of_mem_Ioo ⟨by linarith [hp.2.1, pi_pos], hp.2.2⟩
+            rw [besselJ_eq_rpow_mul_besselG (by positivity : 0 < 2 * p.1 * cos p.2),
+              show 2 * p.1 * cos p.2 / 2 = p.1 * cos p.2 by ring]
             rfl
           exact (((continuous_const.mul continuous_fst).rexp.continuousOn).mul
             (continuousOn_const.div continuousOn_fst fun p hp => ne_of_gt hp.1)).mul hJ2
         · rw [MeasureTheory.Measure.prod_restrict]
           filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioo)] with p hp
           have ht0 : 0 < p.1 := hp.1
-          have hc0 : 0 < Real.cos p.2 := Real.cos_pos_of_mem_Ioo ⟨by linarith [hp.2.1, Real.pi_pos], hp.2.2⟩
+          have hc0 : 0 < cos p.2 := cos_pos_of_mem_Ioo ⟨by linarith [hp.2.1, pi_pos], hp.2.2⟩
           dsimp [F2]
-          rw [besselJ_eq_rpow_mul_besselG (by positivity : 0 < 2 * p.1 * Real.cos p.2),
-            show 2 * p.1 * Real.cos p.2 / 2 = p.1 * Real.cos p.2 by ring,
-            Real.mul_rpow (le_of_lt ht0) (le_of_lt hc0),
+          rw [besselJ_eq_rpow_mul_besselG (by positivity : 0 < 2 * p.1 * cos p.2),
+            show 2 * p.1 * cos p.2 / 2 = p.1 * cos p.2 by ring,
+            mul_rpow (le_of_lt ht0) (le_of_lt hc0),
             abs_mul, abs_mul, abs_mul, abs_mul,
-            abs_of_pos (Real.exp_pos _), abs_of_pos (by positivity : 0 < 2 * ν / p.1),
-            abs_of_pos (Real.rpow_pos_of_pos ht0 _), abs_of_pos (Real.rpow_pos_of_pos hc0 _)]
-          have hc_le : Real.cos p.2 ^ (2 * ν) ≤ 1 :=
-            Real.rpow_le_one (le_of_lt hc0) (Real.cos_le_one p.2) (by positivity)
-          have hg_le := abs_besselG_le_inv_Gamma (show 0 < 2 * ν by linarith) (2 * p.1 * Real.cos p.2)
+            abs_of_pos (exp_pos _), abs_of_pos (by positivity : 0 < 2 * ν / p.1),
+            abs_of_pos (rpow_pos_of_pos ht0 _), abs_of_pos (rpow_pos_of_pos hc0 _)]
+          have hc_le : cos p.2 ^ (2 * ν) ≤ 1 :=
+            rpow_le_one (le_of_lt hc0) (cos_le_one p.2) (by positivity)
+          have hg_le := abs_besselG_le_inv_Gamma (show 0 < 2 * ν by linarith) (2 * p.1 * cos p.2)
           have hdiv : p.1 ^ (2 * ν) / p.1 = p.1 ^ (2 * ν - 1) := by
-            rw [Real.rpow_sub ht0, Real.rpow_one]
-          have hprod_le : Real.cos p.2 ^ (2 * ν) * |besselG (2 * ν) (2 * p.1 * Real.cos p.2)| ≤
+            rw [rpow_sub ht0, rpow_one]
+          have hprod_le : cos p.2 ^ (2 * ν) * |besselG (2 * ν) (2 * p.1 * cos p.2)| ≤
               1 / Real.Gamma (2 * ν + 1) := by
             simpa using mul_le_mul hc_le hg_le (abs_nonneg _) zero_le_one
-          calc Real.exp (-s * p.1) * (2 * ν / p.1) *
-                (p.1 ^ (2 * ν) * Real.cos p.2 ^ (2 * ν) * |besselG (2 * ν) (2 * p.1 * Real.cos p.2)|)
-              = (Real.exp (-s * p.1) * (2 * ν * p.1 ^ (2 * ν - 1))) *
-                  (Real.cos p.2 ^ (2 * ν) * |besselG (2 * ν) (2 * p.1 * Real.cos p.2)|) := by
+          calc exp (-s * p.1) * (2 * ν / p.1) *
+                (p.1 ^ (2 * ν) * cos p.2 ^ (2 * ν) * |besselG (2 * ν) (2 * p.1 * cos p.2)|)
+              = (exp (-s * p.1) * (2 * ν * p.1 ^ (2 * ν - 1))) *
+                  (cos p.2 ^ (2 * ν) * |besselG (2 * ν) (2 * p.1 * cos p.2)|) := by
                 rw [← hdiv]; ring
-            _ ≤ (Real.exp (-s * p.1) * (2 * ν * p.1 ^ (2 * ν - 1))) * (1 / Real.Gamma (2 * ν + 1)) :=
+            _ ≤ (exp (-s * p.1) * (2 * ν * p.1 ^ (2 * ν - 1))) * (1 / Real.Gamma (2 * ν + 1)) :=
                 mul_le_mul_of_nonneg_left hprod_le (by positivity)
-            _ = 2 * ν / Real.Gamma (2 * ν + 1) * (Real.exp (-s * p.1) * p.1 ^ (2 * ν - 1)) * 1 := by ring
-      rw [MeasureTheory.integral_integral_swap hF2_int]
-      refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
-      have hc0 : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
-      have hlap := laplace_besselJ_div_t (α := 2 * ν) (a := 2 * Real.cos θ) (s := s)
+            _ = 2 * ν / Real.Gamma (2 * ν + 1) * (exp (-s * p.1) * p.1 ^ (2 * ν - 1)) * 1 := by ring
+      rw [integral_integral_swap hF2_int]
+      refine setIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
+      have hc0 : 0 < cos θ := cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], hθ.2⟩
+      have hlap := laplace_besselJ_div_t (α := 2 * ν) (a := 2 * cos θ) (s := s)
         (by linarith) (by positivity) hs
-      have hneg : -(2 * ν) * Real.arsinh (s / (2 * Real.cos θ)) =
-          -2 * ν * Real.arsinh (s / (2 * Real.cos θ)) := by ring
+      have hneg : -(2 * ν) * arsinh (s / (2 * cos θ)) =
+          -2 * ν * arsinh (s / (2 * cos θ)) := by ring
       rw [hneg] at hlap
       convert hlap using 1
-      refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-      rw [show 2 * t * Real.cos θ = 2 * Real.cos θ * t by ring]
+      refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+      rw [show 2 * t * cos θ = 2 * cos θ * t by ring]
     have hstep4 : (2 / π) * ∫ θ in Set.Ioo (0 : ℝ) (π / 2),
-        Real.exp (-2 * ν * Real.arsinh (s / (2 * Real.cos θ))) ≤ 1 := by
+        exp (-2 * ν * arsinh (s / (2 * cos θ))) ≤ 1 := by
       have hint_le : ∫ θ in Set.Ioo (0 : ℝ) (π / 2),
-          Real.exp (-2 * ν * Real.arsinh (s / (2 * Real.cos θ))) ≤
+          exp (-2 * ν * arsinh (s / (2 * cos θ))) ≤
           ∫ _ in Set.Ioo (0 : ℝ) (π / 2), (1 : ℝ) := by
-        refine MeasureTheory.setIntegral_mono_on ?_
+        refine setIntegral_mono_on ?_
           (integrableOn_const (hs := measure_Ioo_lt_top.ne)) measurableSet_Ioo fun θ hθ => ?_
         · refine (integrableOn_const (hs := measure_Ioo_lt_top.ne) (C := (1 : ℝ))).mono' ?_ ?_
           · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioo
             refine ((continuousOn_const.mul ?_)).rexp
-            exact Real.continuous_arsinh.continuousOn.comp
-              (continuousOn_const.div (continuousOn_const.mul Real.continuous_cos.continuousOn)
-                fun θ hθ => ne_of_gt (mul_pos (by norm_num) (Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩)))
-              (Set.mapsTo_univ _ _)
+            exact continuous_arsinh.continuousOn.comp
+              (continuousOn_const.div (continuousOn_const.mul continuous_cos.continuousOn)
+                fun θ hθ => ne_of_gt (mul_pos (by norm_num) (cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], hθ.2⟩)))
+              (mapsTo_univ _ _)
           · filter_upwards [ae_restrict_mem measurableSet_Ioo] with θ hθ
-            have hc0 : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
-            have hars : 0 ≤ Real.arsinh (s / (2 * Real.cos θ)) :=
-              le_of_lt (Real.sinh_lt_sinh.mp (by rw [Real.sinh_zero, Real.sinh_arsinh]; positivity))
-            rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-            exact Real.exp_le_one_iff.mpr (by nlinarith)
-        · have hc0 : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
-          have hars : 0 ≤ Real.arsinh (s / (2 * Real.cos θ)) :=
-            le_of_lt (Real.sinh_lt_sinh.mp (by rw [Real.sinh_zero, Real.sinh_arsinh]; positivity))
-          exact Real.exp_le_one_iff.mpr (by nlinarith)
+            have hc0 : 0 < cos θ := cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], hθ.2⟩
+            have hars : 0 ≤ arsinh (s / (2 * cos θ)) :=
+              le_of_lt (sinh_lt_sinh.mp (by rw [sinh_zero, sinh_arsinh]; positivity))
+            rw [norm_eq_abs, abs_of_pos (exp_pos _)]
+            exact exp_le_one_iff.mpr (by nlinarith)
+        · have hc0 : 0 < cos θ := cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], hθ.2⟩
+          have hars : 0 ≤ arsinh (s / (2 * cos θ)) :=
+            le_of_lt (sinh_lt_sinh.mp (by rw [sinh_zero, sinh_arsinh]; positivity))
+          exact exp_le_one_iff.mpr (by nlinarith)
       have h1 : ∫ _ in Set.Ioo (0 : ℝ) (π / 2), (1 : ℝ) = π / 2 := by
-        rw [MeasureTheory.setIntegral_const, smul_eq_mul, mul_one,
-          MeasureTheory.Measure.real_def, Real.volume_Ioo, sub_zero,
+        rw [setIntegral_const, smul_eq_mul, mul_one,
+          MeasureTheory.Measure.real_def, volume_Ioo, sub_zero,
           ENNReal.toReal_ofReal (by positivity)]
       rw [h1] at hint_le
       calc (2 / π) * ∫ θ in Set.Ioo (0 : ℝ) (π / 2),
-            Real.exp (-2 * ν * Real.arsinh (s / (2 * Real.cos θ)))
+            exp (-2 * ν * arsinh (s / (2 * cos θ)))
           ≤ (2 / π) * (π / 2) := mul_le_mul_of_nonneg_left hint_le (by positivity)
         _ = 1 := by field_simp
     linarith
   -- Let `s → 0⁺`: `exp(-s * x) * J_ν(x)² → J_ν(x)²`, hence `J_ν(x)² ≤ 1` and `|J_ν(x)| ≤ 1`.
   have hsq : besselJ ν x ^ 2 ≤ 1 := by
-    have hlim : Tendsto (fun n : ℕ => Real.exp (-(1 / ((n : ℝ) + 1)) * x) * besselJ ν x ^ 2)
+    have hlim : Tendsto (fun n : ℕ => exp (-(1 / ((n : ℝ) + 1)) * x) * besselJ ν x ^ 2)
         atTop (𝓝 (besselJ ν x ^ 2)) := by
       have h0 : Tendsto (fun n : ℕ => -(1 / ((n : ℝ) + 1)) * x) atTop (𝓝 0) := by
         simpa using (tendsto_one_div_add_atTop_nhds_zero_nat.neg).mul_const x
-      simpa using (Real.continuous_exp.continuousAt.tendsto.comp h0).mul_const (besselJ ν x ^ 2)
+      simpa using (continuous_exp.continuousAt.tendsto.comp h0).mul_const (besselJ ν x ^ 2)
     exact le_of_tendsto hlim (Filter.Eventually.of_forall fun n =>
       hsq_le (1 / ((n : ℝ) + 1)) (by positivity))
   nlinarith [sq_abs (besselJ ν x), abs_nonneg (besselJ ν x)]

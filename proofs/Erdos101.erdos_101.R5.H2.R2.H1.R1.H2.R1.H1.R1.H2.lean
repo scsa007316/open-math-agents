@@ -1,7 +1,8 @@
 import OMAReductions.R_Erdos101_erdos_101_R5_H2_R2_H1_R1_H2_R1_H1_R1
+open Finset
+open Module
 
 -- Step Erdos101.erdos_101.R5.H2.R2.H1.R1.H2.R1.H1.R1.H2: hypothesis H2 of reduction Erdos101.erdos_101.R5.H2.R2.H1.R1.H2.R1.H1.R1
--- Credit: @MatEE404
 -- H2 := if a fraction a of the r-tuples (r = dim E) of functionals v s, s in S, fail to be jointly
 -- injective on E, then a fraction (a/(r+1))^2 of the (r+1)-tuples fail too.
 -- Proof: for a non-injective r-tuple u some entry u k vanishes on the common kernel of the other
@@ -61,7 +62,7 @@ lemma not_inj_iff {E : Type} [AddCommGroup E] [Module ℝ E] {A : Type} {k : ℕ
     exact hx (hinj x (funext fun j => by simp [h0 j]))
 
 lemma dep_exists {E : Type} [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E] {A : Type}
-    (S : Finset A) (v : A → E →ₗ[ℝ] ℝ) (m : ℕ) (hE : Module.finrank ℝ E = m + 1)
+    (S : Finset A) (v : A → E →ₗ[ℝ] ℝ) (m : ℕ) (hE : finrank ℝ E = m + 1)
     (u : Fin (m + 1) → ↥S) (hbad : ∃ x : E, x ≠ 0 ∧ ∀ j, v (u j).val x = 0) :
     ∃ k : Fin (m + 1), ∀ x : E, (∀ i, v (u (k.succAbove i)).val x = 0) → v (u k).val x = 0 := by
   by_contra hk
@@ -77,36 +78,36 @@ lemma dep_exists {E : Type} [AddCommGroup E] [Module ℝ E] [FiniteDimensional �
     refine ⟨∑ k, (y k / v (u k).val (X k)) • X k, ?_⟩
     funext j
     simp only [Φ, LinearMap.pi_apply, map_sum, map_smul, smul_eq_mul]
-    rw [Finset.sum_eq_single j]
+    rw [sum_eq_single j]
     · field_simp [hX1 j]
     · intro k _ hkj
       rw [hoff j k (Ne.symm hkj), mul_zero]
     · intro h
-      exact absurd (Finset.mem_univ j) h
+      exact absurd (mem_univ j) h
   have hinj : Function.Injective Φ :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (by rw [hE, Module.finrank_fin_fun ℝ])).mpr hsurj
+      (by rw [hE, finrank_fin_fun ℝ])).mpr hsurj
   obtain ⟨x, hx0, hx⟩ := hbad
   exact hx0 (hinj (by funext j; simp [Φ, hx j]))
 
 lemma key (E : Type) [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
     (A : Type) (S : Finset A) (v : A → E →ₗ[ℝ] ℝ) (a : ℝ) (ha : 0 < a) (n : ℕ)
-    (hn : Module.finrank ℝ E = n)
+    (hn : finrank ℝ E = n)
     (h : a * (S.card : ℝ) ^ n ≤
-      ((Finset.univ.filter (fun u : Fin n → ↥S =>
+      ((univ.filter (fun u : Fin n → ↥S =>
         ¬ Function.Injective (fun x : E => fun j => v (u j).val x))).card : ℝ)) :
     (a / ((n : ℝ) + 1)) ^ 2 * (S.card : ℝ) ^ (n + 1) ≤
-      ((Finset.univ.filter (fun u : Fin (n + 1) → ↥S =>
+      ((univ.filter (fun u : Fin (n + 1) → ↥S =>
         ¬ Function.Injective (fun x : E => fun j => v (u j).val x))).card : ℝ) := by
   cases n with
   | zero =>
     exfalso
-    have hempty : (Finset.univ.filter (fun u : Fin 0 → ↥S =>
+    have hempty : (univ.filter (fun u : Fin 0 → ↥S =>
         ¬ Function.Injective (fun x : E => fun j => v (u j).val x))) = ∅ := by
-      apply Finset.filter_false_of_mem
+      apply filter_false_of_mem
       intro u _ hu
       obtain ⟨x, hx0, -⟩ := (not_inj_iff S v u).mp hu
-      have := (Module.finrank_pos_iff_exists_ne_zero (R := ℝ)).mpr ⟨x, hx0⟩
+      have := (finrank_pos_iff_exists_ne_zero (R := ℝ)).mpr ⟨x, hx0⟩
       omega
     rw [hempty] at h
     simp at h
@@ -114,28 +115,28 @@ lemma key (E : Type) [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
   | succ m =>
     let Bp : (Fin m → ↥S) → ↥S → Prop := fun p t =>
       ∀ x : E, (∀ i, v (p i).val x = 0) → v t.val x = 0
-    let Bs : (Fin m → ↥S) → Finset ↥S := fun p => Finset.univ.filter (Bp p)
+    let Bs : (Fin m → ↥S) → Finset ↥S := fun p => univ.filter (Bp p)
     let Z : ℕ := ∑ p, (Bs p).card
     let Q : ℕ := ∑ p, (Bs p).card ^ 2
-    have h1 : (Finset.univ.filter (fun u : Fin (m + 1) → ↥S =>
+    have h1 : (univ.filter (fun u : Fin (m + 1) → ↥S =>
         ¬ Function.Injective (fun x : E => fun j => v (u j).val x))).card ≤ (m + 1) * Z := by
       let dep : (Fin (m + 1) → ↥S) → Fin (m + 1) → Prop := fun u k =>
         ∀ x : E, (∀ i, v (u (k.succAbove i)).val x = 0) → v (u k).val x = 0
-      have hsub : (Finset.univ.filter (fun u : Fin (m + 1) → ↥S =>
+      have hsub : (univ.filter (fun u : Fin (m + 1) → ↥S =>
           ¬ Function.Injective (fun x : E => fun j => v (u j).val x))) ⊆
-          Finset.univ.biUnion (fun k => Finset.univ.filter (fun u => dep u k)) := by
+          univ.biUnion (fun k => univ.filter (fun u => dep u k)) := by
         intro u hu
-        obtain ⟨k, hk⟩ := dep_exists S v m hn u ((not_inj_iff S v u).mp (Finset.mem_filter.mp hu).2)
-        exact Finset.mem_biUnion.mpr ⟨k, Finset.mem_univ _, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk⟩⟩
-      have hk : ∀ k : Fin (m + 1), (Finset.univ.filter (fun u => dep u k)).card ≤ Z := by
+        obtain ⟨k, hk⟩ := dep_exists S v m hn u ((not_inj_iff S v u).mp (mem_filter.mp hu).2)
+        exact mem_biUnion.mpr ⟨k, mem_univ _, mem_filter.mpr ⟨mem_univ _, hk⟩⟩
+      have hk : ∀ k : Fin (m + 1), (univ.filter (fun u => dep u k)).card ≤ Z := by
         intro k
-        have hle : (Finset.univ.filter (fun u => dep u k)).card ≤
-            ((Finset.univ : Finset (Fin m → ↥S)).sigma Bs).card := by
-          apply Finset.card_le_card_of_injOn
+        have hle : (univ.filter (fun u => dep u k)).card ≤
+            ((univ : Finset (Fin m → ↥S)).sigma Bs).card := by
+          apply card_le_card_of_injOn
             (fun u => (⟨fun i => u (k.succAbove i), u k⟩ : Σ _ : Fin m → ↥S, ↥S))
           · intro u hu
-            have hu' := (Finset.mem_filter.mp hu).2
-            exact Finset.mem_sigma.mpr ⟨Finset.mem_univ _, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu'⟩⟩
+            have hu' := (mem_filter.mp hu).2
+            exact mem_sigma.mpr ⟨mem_univ _, mem_filter.mpr ⟨mem_univ _, hu'⟩⟩
           · intro u _ u' _ huu
             simp only [Sigma.mk.injEq] at huu
             obtain ⟨e1, e2⟩ := huu
@@ -144,26 +145,26 @@ lemma key (E : Type) [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
             · exact eq_of_heq e2
             · obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hj
               exact congrFun e1 i
-        rw [Finset.card_sigma] at hle
+        rw [card_sigma] at hle
         exact hle
-      calc _ ≤ (Finset.univ.biUnion (fun k => Finset.univ.filter (fun u => dep u k))).card :=
-            Finset.card_le_card hsub
-        _ ≤ ∑ k : Fin (m + 1), (Finset.univ.filter (fun u => dep u k)).card := Finset.card_biUnion_le
-        _ ≤ ∑ _k : Fin (m + 1), Z := Finset.sum_le_sum (fun k _ => hk k)
+      calc _ ≤ (univ.biUnion (fun k => univ.filter (fun u => dep u k))).card :=
+            card_le_card hsub
+        _ ≤ ∑ k : Fin (m + 1), (univ.filter (fun u => dep u k)).card := card_biUnion_le
+        _ ≤ ∑ _k : Fin (m + 1), Z := sum_le_sum (fun k _ => hk k)
         _ = (m + 1) * Z := by simp
-    have h2 : Q ≤ (Finset.univ.filter (fun u : Fin (m + 1 + 1) → ↥S =>
+    have h2 : Q ≤ (univ.filter (fun u : Fin (m + 1 + 1) → ↥S =>
         ¬ Function.Injective (fun x : E => fun j => v (u j).val x))).card := by
-      have hle : ((Finset.univ : Finset (Fin m → ↥S)).sigma (fun p => Bs p ×ˢ Bs p)).card ≤
-          (Finset.univ.filter (fun u : Fin (m + 1 + 1) → ↥S =>
+      have hle : ((univ : Finset (Fin m → ↥S)).sigma (fun p => Bs p ×ˢ Bs p)).card ≤
+          (univ.filter (fun u : Fin (m + 1 + 1) → ↥S =>
             ¬ Function.Injective (fun x : E => fun j => v (u j).val x))).card := by
-        apply Finset.card_le_card_of_injOn
+        apply card_le_card_of_injOn
           (fun t => (Fin.cons t.2.1 (Fin.cons t.2.2 t.1 : Fin (m + 1) → ↥S) : Fin (m + 1 + 1) → ↥S))
         · intro t ht
-          obtain ⟨-, ht2⟩ := Finset.mem_sigma.mp ht
-          obtain ⟨hs1, hs2⟩ := Finset.mem_product.mp ht2
-          have hs1' := (Finset.mem_filter.mp hs1).2
-          have hs2' := (Finset.mem_filter.mp hs2).2
-          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+          obtain ⟨-, ht2⟩ := mem_sigma.mp ht
+          obtain ⟨hs1, hs2⟩ := mem_product.mp ht2
+          have hs1' := (mem_filter.mp hs1).2
+          have hs2' := (mem_filter.mp hs2).2
+          refine mem_filter.mpr ⟨mem_univ _, ?_⟩
           rw [not_inj_iff]
           obtain ⟨x, hx0, hx⟩ : ∃ x : E, x ≠ 0 ∧ ∀ i, v (t.1 i).val x = 0 := by
             rw [← not_inj_iff]
@@ -174,7 +175,7 @@ lemma key (E : Type) [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
               funext i
               simpa using congrFun hxy i
             have := LinearMap.finrank_le_finrank_of_injective hinj'
-            rw [hn, Module.finrank_fin_fun ℝ] at this
+            rw [hn, finrank_fin_fun ℝ] at this
             omega
           refine ⟨x, hx0, ?_⟩
           intro j
@@ -195,12 +196,12 @@ lemma key (E : Type) [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
           simp only at e1 e3 e4
           subst e1 e3 e4
           rfl
-      rw [Finset.card_sigma] at hle
-      simpa [Q, Finset.card_product, sq] using hle
+      rw [card_sigma] at hle
+      simpa [Q, card_product, sq] using hle
     have h3 : ((Z : ℕ) : ℝ) ^ 2 ≤ (S.card : ℝ) ^ m * (Q : ℝ) := by
-      have := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin m → ↥S)))
+      have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (Fin m → ↥S)))
         (f := fun p => ((Bs p).card : ℝ))
-      rw [Finset.card_univ, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin] at this
+      rw [card_univ, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin] at this
       have hZ : ((Z : ℕ) : ℝ) = ∑ p, ((Bs p).card : ℝ) := by simp only [Z, Nat.cast_sum]
       have hQ : ((Q : ℕ) : ℝ) = ∑ p, ((Bs p).card : ℝ) ^ 2 := by
         simp only [Q, Nat.cast_sum, Nat.cast_pow]

@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a036968_R1
+open PowerSeries
 
 open Finset OMA.S_oeis_a036968
 
@@ -14,55 +15,55 @@ theorem aodd (n : ℕ) : a (2 * n + 3) = 0 := by
   unfold a
   rw [bernoulli_eq_zero_of_odd ⟨n + 1, by ring⟩ (by omega), mul_zero]
 
-theorem seidel_ps : (PowerSeries.mk fun n => a n / (n.factorial : ℚ)) * (PowerSeries.exp ℚ + 1)
+theorem seidel_ps : (PowerSeries.mk fun n => a n / (n.factorial : ℚ)) * (exp ℚ + 1)
     = PowerSeries.X + PowerSeries.X := by
-  have hB : bernoulliPowerSeries ℚ * (PowerSeries.exp ℚ - 1) = PowerSeries.X :=
+  have hB : bernoulliPowerSeries ℚ * (exp ℚ - 1) = PowerSeries.X :=
     bernoulliPowerSeries_mul_exp_sub_one ℚ
-  have hR : PowerSeries.rescale (2 : ℚ) (bernoulliPowerSeries ℚ) * (PowerSeries.exp ℚ ^ 2 - 1)
+  have hR : rescale (2 : ℚ) (bernoulliPowerSeries ℚ) * (exp ℚ ^ 2 - 1)
       = PowerSeries.X + PowerSeries.X := by
-    have h := congrArg (PowerSeries.rescale (2 : ℚ)) hB
-    have he : PowerSeries.rescale (2 : ℚ) (PowerSeries.exp ℚ) = PowerSeries.exp ℚ ^ 2 := by
-      have h2 := PowerSeries.exp_pow_eq_rescale_exp (A := ℚ) 2
+    have h := congrArg (rescale (2 : ℚ)) hB
+    have he : rescale (2 : ℚ) (exp ℚ) = exp ℚ ^ 2 := by
+      have h2 := exp_pow_eq_rescale_exp (A := ℚ) 2
       rw [h2]; norm_num
     rw [map_mul, map_sub, he, map_one] at h
     rw [h]
     ext n
-    rw [PowerSeries.coeff_rescale, map_add, PowerSeries.coeff_X]
+    rw [coeff_rescale, map_add, coeff_X]
     split_ifs with hn
     · subst hn; norm_num
     · simp
   have hG : (PowerSeries.mk fun n => a n / (n.factorial : ℚ)) = bernoulliPowerSeries ℚ + bernoulliPowerSeries ℚ
-      - (PowerSeries.rescale (2 : ℚ) (bernoulliPowerSeries ℚ) + PowerSeries.rescale (2 : ℚ) (bernoulliPowerSeries ℚ)) := by
+      - (rescale (2 : ℚ) (bernoulliPowerSeries ℚ) + rescale (2 : ℚ) (bernoulliPowerSeries ℚ)) := by
     ext n
-    simp [PowerSeries.coeff_rescale, PowerSeries.coeff_mk, bernoulliPowerSeries, a]
+    simp [coeff_rescale, coeff_mk, bernoulliPowerSeries, a]
     ring
-  have hne : PowerSeries.exp ℚ - 1 ≠ 0 := by
+  have hne : exp ℚ - 1 ≠ 0 := by
     intro h
-    have h1 := congrArg (PowerSeries.coeff 1) h
-    simp [PowerSeries.coeff_exp] at h1
+    have h1 := congrArg (coeff 1) h
+    simp [coeff_exp] at h1
   apply mul_right_cancel₀ hne
   rw [hG]
-  calc _ = (bernoulliPowerSeries ℚ * (PowerSeries.exp ℚ - 1)) * (PowerSeries.exp ℚ + 1)
-        + (bernoulliPowerSeries ℚ * (PowerSeries.exp ℚ - 1)) * (PowerSeries.exp ℚ + 1)
-        - (PowerSeries.rescale (2 : ℚ) (bernoulliPowerSeries ℚ) * (PowerSeries.exp ℚ ^ 2 - 1)
-          + PowerSeries.rescale (2 : ℚ) (bernoulliPowerSeries ℚ) * (PowerSeries.exp ℚ ^ 2 - 1)) := by ring
+  calc _ = (bernoulliPowerSeries ℚ * (exp ℚ - 1)) * (exp ℚ + 1)
+        + (bernoulliPowerSeries ℚ * (exp ℚ - 1)) * (exp ℚ + 1)
+        - (rescale (2 : ℚ) (bernoulliPowerSeries ℚ) * (exp ℚ ^ 2 - 1)
+          + rescale (2 : ℚ) (bernoulliPowerSeries ℚ) * (exp ℚ ^ 2 - 1)) := by ring
     _ = _ := by rw [hB, hR]; ring
 
 theorem seidel (n : ℕ) (hn : 2 ≤ n) :
     ∑ l ∈ range (n + 1), (n.choose l : ℚ) * a l = - a n := by
   have hf : (n.factorial : ℚ) ≠ 0 := by positivity
-  have e : PowerSeries.coeff n ((PowerSeries.mk fun n => a n / (n.factorial : ℚ)) * PowerSeries.exp ℚ)
+  have e : coeff n ((PowerSeries.mk fun n => a n / (n.factorial : ℚ)) * exp ℚ)
       = (∑ l ∈ range (n + 1), (n.choose l : ℚ) * a l) / (n.factorial : ℚ) := by
-    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_div]
-    refine Finset.sum_congr rfl fun l hl => ?_
-    have hl2 : l ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
+    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_div]
+    refine sum_congr rfl fun l hl => ?_
+    have hl2 : l ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hl)
     have h1 : ((n - l).factorial : ℚ) ≠ 0 := by positivity
     have h2 : (l.factorial : ℚ) ≠ 0 := by positivity
-    simp [PowerSeries.coeff_exp, Nat.cast_choose ℚ hl2]
+    simp [coeff_exp, Nat.cast_choose ℚ hl2]
     field_simp
-  have h := congrArg (PowerSeries.coeff n) seidel_ps
-  rw [mul_add, mul_one, map_add, e, map_add, PowerSeries.coeff_X, if_neg (by omega), add_zero,
-    PowerSeries.coeff_mk, ← add_div, div_eq_zero_iff] at h
+  have h := congrArg (coeff n) seidel_ps
+  rw [mul_add, mul_one, map_add, e, map_add, coeff_X, if_neg (by omega), add_zero,
+    coeff_mk, ← add_div, div_eq_zero_iff] at h
   rcases h with h | h
   · linarith
   · exact absurd h hf
@@ -83,9 +84,9 @@ theorem b_sum : ∀ j i : ℕ, b i j = ∑ l ∈ range (j + 1), (j.choose l : �
     intro i
     have h1 : ∑ l ∈ range (j + 1 + 1), ((j + 1).choose l : ℚ) * a (i + l)
         = ∑ l ∈ range (j + 1), (((j.choose l : ℚ) + (j.choose (l + 1) : ℚ)) * a (i + (l + 1))) + a i := by
-      rw [Finset.sum_range_succ']
+      rw [sum_range_succ']
       congr 1
-      · refine Finset.sum_congr rfl fun l _ => ?_
+      · refine sum_congr rfl fun l _ => ?_
         rw [Nat.choose_succ_succ']; push_cast; ring
       · simp
     have h2 : ∑ l ∈ range (j + 1), (j.choose (l + 1) : ℚ) * a (i + (l + 1))
@@ -93,12 +94,12 @@ theorem b_sum : ∀ j i : ℕ, b i j = ∑ l ∈ range (j + 1), (j.choose l : �
       rw [Finset.sum_range_succ]; simp [Nat.choose_succ_self]
     have h3 : ∑ l ∈ range (j + 1), (j.choose l : ℚ) * a (i + l)
         = ∑ l ∈ range j, (j.choose (l + 1) : ℚ) * a (i + (l + 1)) + a i := by
-      rw [Finset.sum_range_succ']; simp
+      rw [sum_range_succ']; simp
     have h4 : ∑ l ∈ range (j + 1), (j.choose l : ℚ) * a (i + 1 + l)
         = ∑ l ∈ range (j + 1), (j.choose l : ℚ) * a (i + (l + 1)) :=
-      Finset.sum_congr rfl fun l _ => by rw [show i + 1 + l = i + (l + 1) by ring]
+      sum_congr rfl fun l _ => by rw [show i + 1 + l = i + (l + 1) by ring]
     rw [b_succ, ih, ih, h1, h3, h4, ← h2]
-    simp only [add_mul, Finset.sum_add_distrib]
+    simp only [add_mul, sum_add_distrib]
     ring
 
 theorem b0 (n : ℕ) (hn : 2 ≤ n) : b 0 n = - a n := by
@@ -109,7 +110,7 @@ theorem A_sum (n : ℕ) : ∑ p ∈ antidiagonal n, b p.2 p.1 = b 0 (n + 1) - b 
   have h2 := Finset.Nat.sum_antidiagonal_succ' (f := fun p : ℕ × ℕ => b p.2 p.1) (n := n)
   have h3 : ∀ p : ℕ × ℕ, b p.2 (p.1 + 1) = b p.2 p.1 + b (p.2 + 1) p.1 := fun p => b_succ _ _
   dsimp only at h1 h2
-  simp only [h3, Finset.sum_add_distrib] at h1
+  simp only [h3, sum_add_distrib] at h1
   linarith
 
 theorem Alt_sum : ∀ n : ℕ, ∑ p ∈ antidiagonal n, (-1 : ℚ) ^ p.1 * b p.2 p.1 = 0 := by
@@ -123,7 +124,7 @@ theorem Alt_sum : ∀ n : ℕ, ∑ p ∈ antidiagonal n, (-1 : ℚ) ^ p.1 * b p.
         = -((-1 : ℚ) ^ p.1 * b p.2 p.1) - (-1 : ℚ) ^ p.1 * b (p.2 + 1) p.1 := fun p => by
       rw [b_succ, pow_succ]; ring
     dsimp only at h1 h2
-    simp only [h3, Finset.sum_sub_distrib, Finset.sum_neg_distrib, ih, pow_zero, one_mul] at h1
+    simp only [h3, sum_sub_distrib, sum_neg_distrib, ih, pow_zero, one_mul] at h1
     have hz : b (n + 1) 0 + (-1 : ℚ) ^ (n + 1) * b 0 (n + 1) = 0 := by
       rcases n with _ | n
       · simp [b, a0, a1]
@@ -157,12 +158,12 @@ theorem odd_sum (m : ℕ) : ∑ l ∈ range (m + 1), b (2 * m + 2 - 2 * l) (2 * 
   rw [show 2 * m + 3 + 1 = 2 * m + 4 by ring, b0 _ (by omega), b_zero] at hA
   have h3 : ∀ l : ℕ, (-1 : ℚ) ^ (2 * l) = 1 := fun l => by simp
   have h4 : ∀ l : ℕ, (-1 : ℚ) ^ (2 * l + 1) = -1 := fun l => by rw [pow_succ, h3]; ring
-  simp only [h3, h4, Finset.sum_add_distrib, one_mul, neg_one_mul, Finset.sum_neg_distrib] at hA hAlt
+  simp only [h3, h4, sum_add_distrib, one_mul, neg_one_mul, sum_neg_distrib] at hA hAlt
   have hO : ∑ l ∈ range (m + 2), b (2 * m + 3 - (2 * l + 1)) (2 * l + 1)
       = ∑ l ∈ range (m + 1), b (2 * m + 2 - 2 * l) (2 * l + 1) := by
     rw [Finset.sum_range_succ, show 2 * m + 3 - (2 * (m + 1) + 1) = 0 by omega, b0 _ (by omega),
       show 2 * (m + 1) + 1 = 2 * m + 3 by ring, aodd, neg_zero, add_zero]
-    exact Finset.sum_congr rfl fun l _ => by rw [show 2 * m + 3 - (2 * l + 1) = 2 * m + 2 - 2 * l by omega]
+    exact sum_congr rfl fun l _ => by rw [show 2 * m + 3 - (2 * l + 1) = 2 * m + 2 - 2 * l by omega]
   rw [← hO]; linarith
 
 theorem delta (N : ℕ) : ∀ k : ℕ, k ≤ N + 1 →
@@ -197,9 +198,9 @@ theorem icc (f : ℕ → ℤ) (p q : ℕ) (h : p ≤ q + 1) :
     ∑ i ∈ Icc p q, f i = ∑ i ∈ range (q + 1), f i - ∑ i ∈ range p, f i := by
   have e : Icc p q = Ico p (q + 1) := by
     ext x
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
+    simp only [mem_Icc, mem_Ico]
     omega
-  rw [e, Finset.sum_Ico_eq_sub f h]
+  rw [e, sum_Ico_eq_sub f h]
 
 def U (m k : ℕ) : ℤ := ∑ i ∈ range k, Kr m i
 
@@ -211,7 +212,7 @@ theorem r1 (m j : ℕ) (h : j ≤ m + 1) :
 
 theorem r2 (m j : ℕ) : Kr (m + 1) (2 * j + 2) = Kr (m + 1) (2 * j + 1) - U m (2 * j + 1) := by
   rw [show 2 * j + 2 = 2 * j + 1 + 1 from rfl, Kr_s, if_neg (by omega), Nat.add_sub_cancel,
-    icc _ _ _ (by omega), Finset.sum_range_one, Kr_zero, sub_zero]
+    icc _ _ _ (by omega), sum_range_one, Kr_zero, sub_zero]
   unfold U
   ring
 
@@ -238,14 +239,14 @@ theorem US (m : ℕ) (ih : ∀ k : ℕ, k ≤ 2 * m →
     ((U m (2 * m + 2) : ℤ) : ℚ) = (-1) ^ m * a (2 * m + 4) := by
   have e : ∀ l ∈ range (m + 1), ((Kr m (2 * l) : ℚ) + (Kr m (2 * l + 1) : ℚ))
       = (-1) ^ (m + 1) * b (2 * m + 2 - 2 * l) (2 * l + 1) := fun l hl => by
-    have h := ih (2 * l) (by have := Finset.mem_range.mp hl; omega)
+    have h := ih (2 * l) (by have := mem_range.mp hl; omega)
     push_cast at h
     exact h
   rw [show 2 * m + 2 = 2 * (m + 1) by ring]
   unfold U
   rw [pair]
   push_cast
-  rw [Finset.sum_congr rfl e, ← Finset.mul_sum, odd_sum]
+  rw [sum_congr rfl e, ← mul_sum, odd_sum]
   ring
 
 theorem main_pair : ∀ m k : ℕ, k ≤ 2 * m →
@@ -277,8 +278,8 @@ theorem main_pair : ∀ m k : ℕ, k ≤ 2 * m →
         rw [← h2, Int.cast_add]
       have h3 : ((∑ i ∈ range k, (Kr m i + Kr m (i + 1)) : ℤ) : ℚ)
           = (-1) ^ (m + 1) * ∑ i ∈ range k, b (2 * m + 2 - i) (i + 1) := by
-        rw [Int.cast_sum, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i hi => ih i (by have := Finset.mem_range.mp hi; omega)
+        rw [Int.cast_sum, mul_sum]
+        exact sum_congr rfl fun i hi => ih i (by have := mem_range.mp hi; omega)
       have h4 := delta (2 * m + 2) k (by omega)
       rw [show 2 * m + 2 + 1 - k = 2 * m + 3 - k by omega, show 2 * m + 2 + 1 = 2 * m + 3 by ring,
         b_one (2 * m + 3), aodd m, show 2 * m + 3 + 1 = 2 * m + 4 by ring] at h4
@@ -321,7 +322,7 @@ theorem sol : OMA.R_oeis_a036968_R1.H2 := by
   · intro m
     have h := US m (main_pair m)
     have e : (∑ k ∈ Icc 1 (2 * m + 1), Kr m k) = ∑ i ∈ range (2 * m + 1 + 1), Kr m i := by
-      rw [icc _ _ _ (by omega), Finset.sum_range_one, Kr_zero, sub_zero]
+      rw [icc _ _ _ (by omega), sum_range_one, Kr_zero, sub_zero]
     have e2 : U m (2 * m + 2) = ∑ i ∈ range (2 * m + 1 + 1), Kr m i := rfl
     rw [e, ← e2, h, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨m, rfl⟩, one_mul]
 

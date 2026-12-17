@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_356899
+open Submodule.Quotient
 
 open OMA.S_mo_356899
 
@@ -15,8 +16,8 @@ lemma three_true :
   intro x
   induction x using Submodule.Quotient.induction_on with
   | H p =>
-    rw [Module.End.ofNat_apply, LinearMap.zero_apply, ← Submodule.Quotient.mk_smul,
-      Submodule.Quotient.mk_eq_zero]
+    rw [Module.End.ofNat_apply, LinearMap.zero_apply, ← mk_smul,
+      mk_eq_zero]
     obtain ⟨⟨a, b⟩, hab⟩ := p
     have h := key3 a b hab
     exact ⟨h.1, by simpa using h.2⟩
@@ -25,9 +26,9 @@ lemma three_false :
     (3 : Module.End ℤ (middlePullback ⧸ killedInBaerSum false)) ≠ 0 := by
   intro h
   have h1 := LinearMap.congr_fun h
-    (Submodule.Quotient.mk (⟨((1 : ZMod 9), (1 : ZMod 9)), rfl⟩ : middlePullback))
-  rw [Module.End.ofNat_apply, LinearMap.zero_apply, ← Submodule.Quotient.mk_smul,
-    Submodule.Quotient.mk_eq_zero] at h1
+    (mk (⟨((1 : ZMod 9), (1 : ZMod 9)), rfl⟩ : middlePullback))
+  rw [Module.End.ofNat_apply, LinearMap.zero_apply, ← mk_smul,
+    mk_eq_zero] at h1
   have h2 := h1.2
   revert h2
   change ¬ (((3 : ℕ) • (1 : ZMod 9)) = -((3 : ℕ) • (1 : ZMod 9)))

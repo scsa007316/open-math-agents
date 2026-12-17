@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_397071
 import Mathlib
+open Ideal.Quotient
 
 namespace OMA.P397071
 
@@ -7,28 +8,28 @@ lemma artQuot {A : Type*} [CommRing A] [IsLocalRing A] [IsNoetherianRing A] (e :
     IsArtinianRing (A ⧸ (IsLocalRing.maximalIdeal A) ^ e) := by
   rw [isArtinianRing_iff_krullDimLE_zero, Ring.krullDimLE_zero_iff]
   intro P hP
-  have hs : Function.Surjective (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e)) :=
-    Ideal.Quotient.mk_surjective
-  have hcp : (P.comap (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e))).IsPrime :=
+  have hs : Function.Surjective (mk ((IsLocalRing.maximalIdeal A) ^ e)) :=
+    mk_surjective
+  have hcp : (P.comap (mk ((IsLocalRing.maximalIdeal A) ^ e))).IsPrime :=
     Ideal.comap_isPrime _ P
   have h1 : (IsLocalRing.maximalIdeal A) ^ e ≤
-      P.comap (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e)) := by
+      P.comap (mk ((IsLocalRing.maximalIdeal A) ^ e)) := by
     intro x hx
     rw [Ideal.mem_comap]
-    have h0 : Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e) x = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.2 hx
+    have h0 : mk ((IsLocalRing.maximalIdeal A) ^ e) x = 0 :=
+      eq_zero_iff_mem.2 hx
     rw [h0]
     exact P.zero_mem
   have h2 : IsLocalRing.maximalIdeal A ≤
-      P.comap (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e)) := hcp.le_of_pow_le h1
-  have h3 : P.comap (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e)) =
+      P.comap (mk ((IsLocalRing.maximalIdeal A) ^ e)) := hcp.le_of_pow_le h1
+  have h3 : P.comap (mk ((IsLocalRing.maximalIdeal A) ^ e)) =
       IsLocalRing.maximalIdeal A :=
     le_antisymm (IsLocalRing.le_maximalIdeal hcp.ne_top) h2
-  have hmax : (P.comap (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e))).IsMaximal := by
+  have hmax : (P.comap (mk ((IsLocalRing.maximalIdeal A) ^ e))).IsMaximal := by
     rw [h3]
     infer_instance
-  have hk : RingHom.ker (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e)) ≤
-      P.comap (Ideal.Quotient.mk ((IsLocalRing.maximalIdeal A) ^ e)) := by
+  have hk : RingHom.ker (mk ((IsLocalRing.maximalIdeal A) ^ e)) ≤
+      P.comap (mk ((IsLocalRing.maximalIdeal A) ^ e)) := by
     intro x hx
     rw [Ideal.mem_comap, RingHom.mem_ker.1 hx]
     exact P.zero_mem
@@ -48,7 +49,7 @@ lemma artMod {A M : Type*} [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
     Module.Finite.of_restrictScalars_finite A _ M
   haveI : IsArtinian (A ⧸ (IsLocalRing.maximalIdeal A) ^ e) M := inferInstance
   exact isArtinian_of_surjective_algebraMap (R := A ⧸ (IsLocalRing.maximalIdeal A) ^ e)
-    Ideal.Quotient.mk_surjective
+    mk_surjective
 
 end OMA.P397071
 

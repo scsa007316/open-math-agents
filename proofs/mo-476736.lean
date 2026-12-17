@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_476736
 import Mathlib
+open Finset
+open Module
+open Submodule
 
 /-!
 k = n: the only n-dimensional subspace is V; n vectors spanning V are linearly independent, hence
@@ -17,45 +20,45 @@ open OMA.S_mo_476736
 theorem part_n (n p : ℕ) [Fact p.Prime] : C n p n = n := by
   apply le_antisymm
   · apply Nat.sInf_le
-    refine ⟨Finset.univ.image (fun i : Fin n => (Pi.single i 1 : Fin n → ZMod p)), ?_, ?_⟩
+    refine ⟨univ.image (fun i : Fin n => (Pi.single i 1 : Fin n → ZMod p)), ?_, ?_⟩
     · intro W hW
       have hW' : W = ⊤ := by
-        apply Submodule.eq_top_of_finrank_eq
-        rw [hW, Module.finrank_fin_fun]
-      refine ⟨fun i => Pi.single i 1, fun i => Finset.mem_image_of_mem _ (Finset.mem_univ i), ?_⟩
+        apply eq_top_of_finrank_eq
+        rw [hW, finrank_fin_fun]
+      refine ⟨fun i => Pi.single i 1, fun i => mem_image_of_mem _ (mem_univ i), ?_⟩
       rw [hW']
       rw [show (fun i : Fin n => (Pi.single i 1 : Fin n → ZMod p)) =
           ⇑(Pi.basisFun (ZMod p) (Fin n)) by funext i; simp]
       exact (Pi.basisFun (ZMod p) (Fin n)).span_eq
-    · rw [Finset.card_image_of_injective]
+    · rw [card_image_of_injective]
       · simp
       · intro i j h
         by_contra hne
         have := congrFun h i
         simp [Pi.single_apply, hne] at this
   · apply le_csInf
-    · refine ⟨_, Finset.univ, ?_, rfl⟩
+    · refine ⟨_, univ, ?_, rfl⟩
       intro W hW
       have hW' : W = ⊤ := by
-        apply Submodule.eq_top_of_finrank_eq
-        rw [hW, Module.finrank_fin_fun]
-      refine ⟨fun i => Pi.single i 1, fun i => Finset.mem_univ _, ?_⟩
+        apply eq_top_of_finrank_eq
+        rw [hW, finrank_fin_fun]
+      refine ⟨fun i => Pi.single i 1, fun i => mem_univ _, ?_⟩
       rw [hW']
       rw [show (fun i : Fin n => (Pi.single i 1 : Fin n → ZMod p)) =
           ⇑(Pi.basisFun (ZMod p) (Fin n)) by funext i; simp]
       exact (Pi.basisFun (ZMod p) (Fin n)).span_eq
     · rintro c ⟨S, hS, rfl⟩
-      obtain ⟨v, hvS, hv⟩ := hS ⊤ (by rw [finrank_top, Module.finrank_fin_fun])
+      obtain ⟨v, hvS, hv⟩ := hS ⊤ (by rw [finrank_top, finrank_fin_fun])
       have hli : LinearIndependent (ZMod p) v :=
         linearIndependent_of_top_le_span_of_card_eq_finrank (by rw [hv])
-          (by rw [Fintype.card_fin, Module.finrank_fin_fun])
+          (by rw [Fintype.card_fin, finrank_fin_fun])
       have hinj := hli.injective
-      calc n = (Finset.univ.image v).card := by
-              rw [Finset.card_image_of_injective _ hinj]; simp
+      calc n = (univ.image v).card := by
+              rw [card_image_of_injective _ hinj]; simp
         _ ≤ S.card := by
-              apply Finset.card_le_card
+              apply card_le_card
               intro x hx
-              obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+              obtain ⟨i, _, rfl⟩ := mem_image.mp hx
               exact hvS i
 
 theorem part_1 (n p : ℕ) [Fact p.Prime] :
@@ -63,18 +66,18 @@ theorem part_1 (n p : ℕ) [Fact p.Prime] :
   classical
   have : Fintype (Projectivization (ZMod p) (Fin n → ZMod p)) := Fintype.ofFinite _
   have span_rep : ∀ x : Projectivization (ZMod p) (Fin n → ZMod p),
-      Submodule.span (ZMod p) (Set.range (fun _ : Fin 1 => x.rep)) = x.submodule := by
+      span (ZMod p) (Set.range (fun _ : Fin 1 => x.rep)) = x.submodule := by
     intro x
     rw [Projectivization.submodule_eq, Set.range_const]
   have hS1 : KSpanning n p 1
-      (Finset.univ.image (fun x : Projectivization (ZMod p) (Fin n → ZMod p) => x.rep)) := by
+      (univ.image (fun x : Projectivization (ZMod p) (Fin n → ZMod p) => x.rep)) := by
     intro W hW
     refine ⟨fun _ => (Projectivization.mk'' W hW).rep,
-      fun _ => Finset.mem_image_of_mem _ (Finset.mem_univ _), ?_⟩
+      fun _ => mem_image_of_mem _ (mem_univ _), ?_⟩
     rw [span_rep, Projectivization.submodule_mk'']
-  have hc1 : (Finset.univ.image (fun x : Projectivization (ZMod p) (Fin n → ZMod p) => x.rep)).card =
+  have hc1 : (univ.image (fun x : Projectivization (ZMod p) (Fin n → ZMod p) => x.rep)).card =
       Nat.card (Projectivization (ZMod p) (Fin n → ZMod p)) := by
-    rw [Finset.card_image_of_injective, Finset.card_univ, Nat.card_eq_fintype_card]
+    rw [card_image_of_injective, card_univ, Nat.card_eq_fintype_card]
     intro x y h
     apply Projectivization.submodule_injective
     have h' : x.rep = y.rep := h
@@ -85,7 +88,7 @@ theorem part_1 (n p : ℕ) [Fact p.Prime] :
     · exact ⟨_, _, hS1, rfl⟩
     · rintro c ⟨S, hS, rfl⟩
       have hex : ∀ x : Projectivization (ZMod p) (Fin n → ZMod p), ∃ w ∈ S,
-          Submodule.span (ZMod p) {w} = x.submodule := by
+          span (ZMod p) {w} = x.submodule := by
         intro x
         obtain ⟨v, hvS, hv⟩ := hS x.submodule (Projectivization.finrank_submodule x)
         refine ⟨v 0, hvS 0, ?_⟩
@@ -94,8 +97,8 @@ theorem part_1 (n p : ℕ) [Fact p.Prime] :
         ext y
         simp [Fin.forall_fin_one, eq_comm]
       choose φ hφS hφ using hex
-      rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
-      apply Finset.card_le_card_of_injOn φ
+      rw [Nat.card_eq_fintype_card, ← card_univ]
+      apply card_le_card_of_injOn φ
       · intro x _
         exact hφS x
       · intro x _ y _ h

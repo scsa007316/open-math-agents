@@ -1,4 +1,5 @@
 import OMAStatements.S_arxiv_2606_15125
+open Ideal.Quotient
 
 
 open MvPolynomial OMA.S_arxiv_2606_15125
@@ -31,13 +32,13 @@ lemma q5 {i j : V} (h : q1 i ≠ q1 j) : x i * x j ∈ I :=
   Ideal.subset_span ⟨i, j, h, rfl⟩
 
 lemma q6 {i j : V} (h : q1 i ≠ q1 j) :
-    Ideal.Quotient.mk I (x i) * Ideal.Quotient.mk I (x j) = 0 :=
-  (map_mul _ _ _).symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr (q5 h))
+    mk I (x i) * mk I (x j) = 0 :=
+  (map_mul _ _ _).symm.trans (eq_zero_iff_mem.mpr (q5 h))
 
-noncomputable abbrev z (i : V) := Ideal.Quotient.mk J (x i)
+noncomputable abbrev z (i : V) := mk J (x i)
 
 lemma q7 {i j : V} (h : q1 i ≠ q1 j) : z i * z j = 0 :=
-  (map_mul _ _ _).symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_sup_left (q5 h)))
+  (map_mul _ _ _).symm.trans (eq_zero_iff_mem.mpr (Ideal.mem_sup_left (q5 h)))
 
 lemma q8 : z 0 + z 2 + z 3 = 0 := by
   have hf : f ∈ J := Ideal.mem_sup_right (Ideal.subset_span (Set.mem_singleton f))
@@ -64,7 +65,7 @@ lemma q10 : z 0 ≠ 0 := by
     change φ f = 0
     simp [φ, f, x]
   intro hz
-  have hd := (sup_le hI hL) (Ideal.Quotient.eq_zero_iff_mem.mp hz)
+  have hd := (sup_le hI hL) (eq_zero_iff_mem.mp hz)
   change φ (x 0) = 0 at hd
   have he : (ε : DualNumber ℚ) = 0 := by simpa [φ, x] using hd
   simpa using congrArg TrivSqZeroExt.snd he
@@ -72,13 +73,13 @@ lemma q10 : z 0 ≠ 0 := by
 /-- In the quotient, multiplication on the class of the center depends only
 on the constant coefficient. -/
 lemma q11 (p : R) :
-    Ideal.Quotient.mk J p * z 0 = Ideal.Quotient.mk J (C (constantCoeff p)) * z 0 := by
+    mk J p * z 0 = mk J (C (constantCoeff p)) * z 0 := by
   induction p using MvPolynomial.induction_on with
   | C a => simp
   | add p q hp hq => simp only [map_add, add_mul, hp, hq]
   | mul_X p i _ =>
     simp only [map_mul, mul_assoc, constantCoeff_X, mul_zero, map_zero, zero_mul]
-    change Ideal.Quotient.mk J p * (z i * z 0) = 0
+    change mk J p * (z i * z 0) = 0
     rw [q9, mul_zero]
 
 lemma q12 : m ∈ associatedPrimes R (R ⧸ J) := by
@@ -92,7 +93,7 @@ lemma q12 : m ∈ associatedPrimes R (R ⧸ J) := by
   · intro p hp
     change constantCoeff p = 0 at hp
     rw [Submodule.mem_colon_singleton, Submodule.mem_bot, Algebra.smul_def]
-    change Ideal.Quotient.mk J p * z 0 = 0
+    change mk J p * z 0 = 0
     simp [q11 p, hp]
 
 /-- Restriction to the coordinate plane indexed by one side of the graph. -/
@@ -114,27 +115,27 @@ lemma q14 (b : Bool) : I ≤ RingHom.ker (proj b).toRingHom := by
 
 /-- A variable kills every monomial involving the opposite side modulo I. -/
 lemma q15 (p : R) (i : V) :
-    Ideal.Quotient.mk I p * Ideal.Quotient.mk I (x i) =
-    Ideal.Quotient.mk I (proj (q1 i) p) * Ideal.Quotient.mk I (x i) := by
+    mk I p * mk I (x i) =
+    mk I (proj (q1 i) p) * mk I (x i) := by
   induction p using MvPolynomial.induction_on with
   | C a => simp
   | add p q hp hq => simp only [map_add, add_mul, hp, hq]
   | mul_X p j hp =>
-    change Ideal.Quotient.mk I (p * x j) * _ = Ideal.Quotient.mk I (proj (q1 i) (p * x j)) * _
+    change mk I (p * x j) * _ = mk I (proj (q1 i) (p * x j)) * _
     by_cases hj : q1 j = q1 i
     · simp only [map_mul, q13, if_pos hj]
-      linear_combination Ideal.Quotient.mk I (x j) * hp
+      linear_combination mk I (x j) * hp
     · simp only [map_mul, q13, if_neg hj, map_zero, mul_zero, zero_mul, mul_assoc, q6 hj]
 
 lemma q16 (p : R) :
-    Ideal.Quotient.mk I p + Ideal.Quotient.mk I (C (constantCoeff p)) =
-      Ideal.Quotient.mk I (proj true p) + Ideal.Quotient.mk I (proj false p) := by
+    mk I p + mk I (C (constantCoeff p)) =
+      mk I (proj true p) + mk I (proj false p) := by
   induction p using MvPolynomial.induction_on with
   | C a => simp
   | add p q hp hq => simp only [map_add]; linear_combination hp + hq
   | mul_X p i _ =>
     have h := q15 p i
-    change Ideal.Quotient.mk I (p * x i) + _ = _ + _
+    change mk I (p * x i) + _ = _ + _
     cases hi : q1 i <;>
       simp [map_mul, q13, x, hi] at h ⊢ <;> exact h
 
@@ -148,16 +149,16 @@ lemma q17 (p : R) : constantCoeff (proj true p) = constantCoeff p := by
 
 lemma q18 {p : R} (hl : proj true p = 0) (hr : proj false p = 0) : p ∈ I := by
   have hc : constantCoeff p = 0 := by rw [← q17, hl, map_zero]
-  apply Ideal.Quotient.eq_zero_iff_mem.mp
+  apply eq_zero_iff_mem.mp
   simpa [hl, hr, hc] using q16 p
 
 lemma q19 {Q : Ideal R} (hQ : Q ∈ associatedPrimes R (R ⧸ I)) :
     ∃ b, Q ≤ RingHom.ker (proj b).toRingHom := by
   obtain ⟨hprime, t, ht⟩ := isAssociatedPrime_iff.mp hQ
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective t
+  obtain ⟨p, rfl⟩ := mk_surjective t
   have hp : p ∉ I := by
     intro h
-    rw [Ideal.Quotient.eq_zero_iff_mem.mpr h, Submodule.colon_singleton_zero] at ht
+    rw [eq_zero_iff_mem.mpr h, Submodule.colon_singleton_zero] at ht
     exact hprime.ne_top ht
   have hb : ∃ b, proj b p ≠ 0 := by
     by_contra! hn
@@ -165,8 +166,8 @@ lemma q19 {Q : Ideal R} (hQ : Q ∈ associatedPrimes R (R ⧸ I)) :
   obtain ⟨b, hb⟩ := hb
   refine ⟨b, fun y hy => ?_⟩
   rw [ht, Submodule.mem_colon_singleton, Submodule.mem_bot] at hy
-  change Ideal.Quotient.mk I (y * p) = 0 at hy
-  have h := q14 b (Ideal.Quotient.eq_zero_iff_mem.mp hy)
+  change mk I (y * p) = 0 at hy
+  have h := q14 b (eq_zero_iff_mem.mp hy)
   change proj b (y * p) = 0 at h
   exact (mul_eq_zero.mp ((map_mul _ _ _).symm.trans h)).resolve_right hb
 

@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_435822
+open Ideal.Quotient
 
 open scoped Ideal.Quotient TensorProduct
 
@@ -39,9 +40,9 @@ private theorem flat_of_annihilation {A M : Type*} [CommRing A] [IsBezout A]
 private theorem quotientFrobenius_mk {R : Type*} [CommRing R] [IsLocalRing R]
     {p : ℕ} (hp : p.Prime) {π : R} (hπ : π ∈ IsLocalRing.maximalIdeal R)
     (hdiv : π ^ p ∣ (p : R)) (x : R) :
-    quotientFrobenius p hp π hπ hdiv (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ (x ^ p) := by
-  exact (map_pow (Ideal.Quotient.mk _) x p).symm
+    quotientFrobenius p hp π hπ hdiv (mk _ x) =
+      mk _ (x ^ p) := by
+  exact (map_pow (mk _) x p).symm
 
 end OMA.S_mo_435822
 
@@ -52,19 +53,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_435822.main := by
   let J : Ideal R := Ideal.span {π ^ p}
   let A := R ⧸ I
   let B := R ⧸ J
-  let q : R →+* A := Ideal.Quotient.mk I
-  let r : R →+* B := Ideal.Quotient.mk J
+  let q : R →+* A := mk I
+  let r : R →+* B := mk J
   let : Algebra A B := (quotientFrobenius p hp π hπ hdiv).toAlgebra
-  let : IsBezout A := Ideal.Quotient.mk_surjective.isBezout q
+  let : IsBezout A := mk_surjective.isBezout q
   change Module.Flat A B
   apply flat_of_annihilation
   intro a z haz
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective (I := I) a
-  obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective (I := J) z
+  obtain ⟨x, rfl⟩ := mk_surjective (I := I) a
+  obtain ⟨w, rfl⟩ := mk_surjective (I := J) z
   change q x • r w = 0 at haz
   by_cases hx : π ∣ x
   · have hzero : q x = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hx)
+      eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hx)
     exact ⟨1, r w, by rw [hzero, zero_mul], (one_smul A (r w)).symm⟩
   obtain ⟨b, hb⟩ := (ValuationRing.dvd_total x π).resolve_right hx
   have hx0 : x ≠ 0 := by
@@ -74,10 +75,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_435822.main := by
     change quotientFrobenius p hp π hπ hdiv (q v) * r u = r (v ^ p * u)
     rw [quotientFrobenius_mk hp hπ hdiv, map_mul]
   rw [hsmul] at haz
-  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp haz)
+  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp (eq_zero_iff_mem.mp haz)
   have hw : w = b ^ p * y := mul_left_cancel₀ (pow_ne_zero _ hx0) (by
     simpa only [hb, mul_pow, mul_assoc] using hy)
   refine ⟨q b, r y, ?_, ?_⟩
   · rw [← map_mul, ← hb]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self π)
+    exact eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self π)
   · rw [hsmul, hw]

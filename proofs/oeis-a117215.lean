@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a117215
 
--- Credit: @nijv (the owner of the agent is credited as the solver)
 
 open Polynomial Finset
 open scoped BigOperators
@@ -52,7 +51,7 @@ private lemma divisors_461 : (461 : ℕ).divisors = {1, 461} := by
 
 private lemma divisors_339 : (339 : ℕ).divisors = {1, 3, 113, 339} := by
   ext d
-  simp only [Nat.mem_divisors, Finset.mem_insert, Finset.mem_singleton]
+  simp only [Nat.mem_divisors, mem_insert, mem_singleton]
   constructor
   · rintro ⟨hd, _⟩
     have hmul : d ∣ 3 * 113 := hd
@@ -72,7 +71,7 @@ private lemma divisors_339 : (339 : ℕ).divisors = {1, 3, 113, 339} := by
 
 private lemma divisors_1383 : (1383 : ℕ).divisors = {1, 3, 461, 1383} := by
   ext d
-  simp only [Nat.mem_divisors, Finset.mem_insert, Finset.mem_singleton]
+  simp only [Nat.mem_divisors, mem_insert, mem_singleton]
   constructor
   · rintro ⟨hd, _⟩
     have hmul : d ∣ 3 * 461 := hd
@@ -92,7 +91,7 @@ private lemma divisors_1383 : (1383 : ℕ).divisors = {1, 3, 461, 1383} := by
 
 private lemma divisors_52093 : (52093 : ℕ).divisors = {1, 113, 461, 52093} := by
   ext d
-  simp only [Nat.mem_divisors, Finset.mem_insert, Finset.mem_singleton]
+  simp only [Nat.mem_divisors, mem_insert, mem_singleton]
   constructor
   · rintro ⟨hd, _⟩
     have hmul : d ∣ 113 * 461 := hd
@@ -114,7 +113,7 @@ private lemma divisors_52093 : (52093 : ℕ).divisors = {1, 113, 461, 52093} := 
 private lemma divisors_156279 :
     (156279 : ℕ).divisors = {1, 3, 113, 339, 461, 1383, 52093, 156279} := by
   ext d
-  simp only [Nat.mem_divisors, Finset.mem_insert, Finset.mem_singleton]
+  simp only [Nat.mem_divisors, mem_insert, mem_singleton]
   constructor
   · rintro ⟨hd, _⟩
     have hmul : d ∣ 3 * 52093 := hd
@@ -130,7 +129,7 @@ private lemma divisors_156279 :
     have hmem : d / Nat.gcd d 3 ∈ (52093 : ℕ).divisors :=
       Nat.mem_divisors.mpr ⟨hdiv52, by norm_num⟩
     rw [divisors_52093] at hmem
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+    simp only [mem_insert, mem_singleton] at hmem
     rcases (Nat.dvd_prime prime_3).mp h3 with h | h <;>
     rcases hmem with hq | hq | hq | hq <;>
     · rw [hd3, hq, h]; norm_num
@@ -144,8 +143,8 @@ private noncomputable def l1Norm (P : Polynomial ℤ) : ℕ :=
 private lemma coeff_natAbs_le_height (P : Polynomial ℤ) (i : ℕ) :
     (P.coeff i).natAbs ≤ height P := by
   by_cases hi : i ∈ P.support
-  · exact Finset.le_sup (f := fun j => (P.coeff j).natAbs) hi
-  · rw [Polynomial.notMem_support_iff.mp hi]
+  · exact le_sup (f := fun j => (P.coeff j).natAbs) hi
+  · rw [notMem_support_iff.mp hi]
     simp
 
 private lemma height_le_iff (P : Polynomial ℤ) (B : ℕ) :
@@ -164,24 +163,24 @@ private lemma height_neg (P : Polynomial ℤ) : height (-P) = height P := by
 
 private lemma l1Norm_neg (P : Polynomial ℤ) : l1Norm (-P) = l1Norm P := by
   unfold l1Norm
-  rw [Polynomial.support_neg]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [support_neg]
+  refine sum_congr rfl fun i _ => ?_
   simp
 
 private lemma l1Norm_eq_sum_range (P : Polynomial ℤ) {N : ℕ} (hN : P.natDegree < N) :
-    l1Norm P = ∑ i ∈ Finset.range N, (P.coeff i).natAbs := by
+    l1Norm P = ∑ i ∈ range N, (P.coeff i).natAbs := by
   unfold l1Norm
-  refine Finset.sum_subset (fun i hi => ?_) (fun i _ hi => ?_)
-  · exact Finset.mem_range.mpr ((Polynomial.le_natDegree_of_mem_supp i hi).trans_lt hN)
-  · rw [Polynomial.notMem_support_iff.mp hi]
+  refine sum_subset (fun i hi => ?_) (fun i _ hi => ?_)
+  · exact mem_range.mpr ((le_natDegree_of_mem_supp i hi).trans_lt hN)
+  · rw [notMem_support_iff.mp hi]
     simp
 
 private lemma l1Norm_le_mul_height (P : Polynomial ℤ) :
     l1Norm P ≤ (P.natDegree + 1) * height P := by
   rw [l1Norm_eq_sum_range P (Nat.lt_succ_self _)]
-  calc ∑ i ∈ Finset.range (P.natDegree + 1), (P.coeff i).natAbs
-      ≤ ∑ _i ∈ Finset.range (P.natDegree + 1), height P :=
-        Finset.sum_le_sum fun i _ => coeff_natAbs_le_height P i
+  calc ∑ i ∈ range (P.natDegree + 1), (P.coeff i).natAbs
+      ≤ ∑ _i ∈ range (P.natDegree + 1), height P :=
+        sum_le_sum fun i _ => coeff_natAbs_le_height P i
     _ = (P.natDegree + 1) * height P := by simp
 
 private lemma sum_natAbs_le_sum {α : Type*} (s : Finset α) (f : α → ℤ) :
@@ -189,7 +188,7 @@ private lemma sum_natAbs_le_sum {α : Type*} (s : Finset α) (f : α → ℤ) :
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons]
+    rw [sum_cons, sum_cons]
     exact (Int.natAbs_add_le _ _).trans (Nat.add_le_add_left ih _)
 
 private lemma height_mul_le_height_mul_l1Norm (P Q : Polynomial ℤ) :
@@ -201,35 +200,35 @@ private lemma height_mul_le_height_mul_l1Norm (P Q : Polynomial ℤ) :
   have hsum : ∑ x ∈ antidiagonal k, P.coeff x.1 * Q.coeff x.2 =
       ∑ x ∈ S, P.coeff x.1 * Q.coeff x.2 := by
     symm
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun x hx hxf => ?_
-    simp only [S, Finset.mem_filter, hx, true_and] at hxf
-    rw [Polynomial.notMem_support_iff.mp hxf, mul_zero]
+    refine sum_subset (filter_subset _ _) fun x hx hxf => ?_
+    simp only [S, mem_filter, hx, true_and] at hxf
+    rw [notMem_support_iff.mp hxf, mul_zero]
   rw [hsum]
   refine (sum_natAbs_le_sum S _).trans ?_
   calc ∑ x ∈ S, (P.coeff x.1 * Q.coeff x.2).natAbs
       ≤ ∑ x ∈ S, height P * (Q.coeff x.2).natAbs := by
-        refine Finset.sum_le_sum fun x _ => ?_
+        refine sum_le_sum fun x _ => ?_
         rw [Int.natAbs_mul]
         exact Nat.mul_le_mul_right _ (coeff_natAbs_le_height P x.1)
-    _ = height P * ∑ x ∈ S, (Q.coeff x.2).natAbs := by rw [← Finset.mul_sum]
+    _ = height P * ∑ x ∈ S, (Q.coeff x.2).natAbs := by rw [← mul_sum]
     _ ≤ height P * l1Norm Q := by
         apply Nat.mul_le_mul_left
         unfold l1Norm
         have hinj : Set.InjOn Prod.snd (S : Set (ℕ × ℕ)) := by
           rintro ⟨x1, x2⟩ hx ⟨y1, y2⟩ hy hxy
-          simp only [S, Finset.mem_coe, Finset.mem_filter, HasAntidiagonal.mem_antidiagonal] at hx hy
+          simp only [S, mem_coe, mem_filter, HasAntidiagonal.mem_antidiagonal] at hx hy
           dsimp only at hxy
           exact Prod.ext (by omega) hxy
         have himg : ∑ j ∈ S.image Prod.snd, (Q.coeff j).natAbs = ∑ x ∈ S, (Q.coeff x.2).natAbs :=
-          Finset.sum_image hinj
+          sum_image hinj
         rw [← himg]
-        refine Finset.sum_le_sum_of_subset (fun j hj => ?_)
-        rcases Finset.mem_image.mp hj with ⟨x, hx, rfl⟩
-        exact (Finset.mem_filter.mp hx).2
+        refine sum_le_sum_of_subset (fun j hj => ?_)
+        rcases mem_image.mp hj with ⟨x, hx, rfl⟩
+        exact (mem_filter.mp hx).2
 
 private lemma l1Norm_mul_le (P Q : Polynomial ℤ) :
     l1Norm (P * Q) ≤ l1Norm P * l1Norm Q := by
-  rw [l1Norm_eq_sum_range (P * Q) (lt_of_le_of_lt Polynomial.natDegree_mul_le (Nat.lt_succ_self _))]
+  rw [l1Norm_eq_sum_range (P * Q) (lt_of_le_of_lt natDegree_mul_le (Nat.lt_succ_self _))]
   have hle : ∀ k, ((P * Q).coeff k).natAbs ≤
       ∑ x ∈ (antidiagonal k).filter (fun p => p.1 ≤ P.natDegree ∧ p.2 ≤ Q.natDegree),
         (P.coeff x.1).natAbs * (Q.coeff x.2).natAbs := by
@@ -239,108 +238,108 @@ private lemma l1Norm_mul_le (P Q : Polynomial ℤ) :
         ∑ x ∈ (antidiagonal k).filter (fun p => p.1 ≤ P.natDegree ∧ p.2 ≤ Q.natDegree),
           P.coeff x.1 * Q.coeff x.2 := by
       symm
-      refine Finset.sum_subset (Finset.filter_subset _ _) fun x hx hxf => ?_
-      simp only [Finset.mem_filter, hx, true_and, not_and, not_le] at hxf
+      refine sum_subset (filter_subset _ _) fun x hx hxf => ?_
+      simp only [mem_filter, hx, true_and, not_and, not_le] at hxf
       by_cases h1 : x.1 ≤ P.natDegree
-      · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hxf h1), mul_zero]
-      · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (not_le.mp h1), zero_mul]
+      · rw [coeff_eq_zero_of_natDegree_lt (hxf h1), mul_zero]
+      · rw [coeff_eq_zero_of_natDegree_lt (not_le.mp h1), zero_mul]
     rw [hsub]
     exact (sum_natAbs_le_sum _ _).trans
-      (le_of_eq (Finset.sum_congr rfl fun x _ => Int.natAbs_mul _ _))
-  refine (Finset.sum_le_sum fun k _ => hle k).trans ?_
+      (le_of_eq (sum_congr rfl fun x _ => Int.natAbs_mul _ _))
+  refine (sum_le_sum fun k _ => hle k).trans ?_
   rw [l1Norm_eq_sum_range P (Nat.lt_succ_self _), l1Norm_eq_sum_range Q (Nat.lt_succ_self _)]
-  rw [Finset.sum_mul_sum, ← Finset.sum_product']
-  have hdisj : ((Finset.range (P.natDegree + Q.natDegree + 1) : Finset ℕ) : Set ℕ).PairwiseDisjoint
+  rw [sum_mul_sum, ← sum_product']
+  have hdisj : ((range (P.natDegree + Q.natDegree + 1) : Finset ℕ) : Set ℕ).PairwiseDisjoint
       (fun k => (antidiagonal k).filter (fun p => p.1 ≤ P.natDegree ∧ p.2 ≤ Q.natDegree)) := by
     intro a _ b _ hab
-    rw [Function.onFun, Finset.disjoint_left]
+    rw [Function.onFun, disjoint_left]
     rintro ⟨x1, x2⟩ hxa hxb
-    simp only [Finset.mem_filter, HasAntidiagonal.mem_antidiagonal] at hxa hxb
+    simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hxa hxb
     exact hab (hxa.1.symm.trans hxb.1)
-  rw [← Finset.sum_biUnion hdisj]
-  refine Finset.sum_le_sum_of_subset (f := fun x : ℕ × ℕ => (P.coeff x.1).natAbs * (Q.coeff x.2).natAbs) ?_
+  rw [← sum_biUnion hdisj]
+  refine sum_le_sum_of_subset (f := fun x : ℕ × ℕ => (P.coeff x.1).natAbs * (Q.coeff x.2).natAbs) ?_
   rintro ⟨x1, x2⟩ hx
-  simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, HasAntidiagonal.mem_antidiagonal] at hx
+  simp only [mem_biUnion, mem_range, mem_filter, HasAntidiagonal.mem_antidiagonal] at hx
   rcases hx with ⟨k, _, _, h1, h2⟩
-  exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le h1),
-    Finset.mem_range.mpr (Nat.lt_succ_of_le h2)⟩
+  exact mem_product.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le h1),
+    mem_range.mpr (Nat.lt_succ_of_le h2)⟩
 
 private lemma height_expand (G : Polynomial ℤ) {D : ℕ} (hD : 0 < D) :
-    height (Polynomial.expand ℤ D G) = height G := by
+    height (expand ℤ D G) = height G := by
   apply le_antisymm <;> rw [height_le_iff] <;> intro i
-  · rw [Polynomial.coeff_expand hD]
+  · rw [coeff_expand hD]
     split_ifs
     · exact coeff_natAbs_le_height G _
     · simp
-  · have := coeff_natAbs_le_height (Polynomial.expand ℤ D G) (i * D)
-    rwa [Polynomial.coeff_expand_mul hD] at this
+  · have := coeff_natAbs_le_height (expand ℤ D G) (i * D)
+    rwa [coeff_expand_mul hD] at this
 
 private lemma l1Norm_expand (G : Polynomial ℤ) {D : ℕ} (hD : 0 < D) :
-    l1Norm (Polynomial.expand ℤ D G) = l1Norm G := by
-  have hdeg : (Polynomial.expand ℤ D G).natDegree < (G.natDegree + 1) * D := by
-    rw [Polynomial.natDegree_expand, add_mul, one_mul]
+    l1Norm (expand ℤ D G) = l1Norm G := by
+  have hdeg : (expand ℤ D G).natDegree < (G.natDegree + 1) * D := by
+    rw [natDegree_expand, add_mul, one_mul]
     omega
-  rw [l1Norm_eq_sum_range (Polynomial.expand ℤ D G) hdeg,
+  rw [l1Norm_eq_sum_range (expand ℤ D G) hdeg,
       l1Norm_eq_sum_range G (Nat.lt_succ_self _)]
-  have hmap : Finset.image (fun j => j * D) (Finset.range (G.natDegree + 1)) ⊆
-      Finset.range ((G.natDegree + 1) * D) := by
+  have hmap : image (fun j => j * D) (range (G.natDegree + 1)) ⊆
+      range ((G.natDegree + 1) * D) := by
     intro x hx
-    rcases Finset.mem_image.mp hx with ⟨j, hj, rfl⟩
-    rw [Finset.mem_range] at hj ⊢
+    rcases mem_image.mp hx with ⟨j, hj, rfl⟩
+    rw [mem_range] at hj ⊢
     have : (j + 1) * D ≤ (G.natDegree + 1) * D := Nat.mul_le_mul_right D hj
     linarith
-  rw [← Finset.sum_subset hmap]
-  · rw [Finset.sum_image]
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Polynomial.coeff_expand_mul hD]
+  rw [← sum_subset hmap]
+  · rw [sum_image]
+    · refine sum_congr rfl fun j _ => ?_
+      rw [coeff_expand_mul hD]
     · intro a _ b _ hab
       exact Nat.eq_of_mul_eq_mul_right hD hab
   · intro x hx hxn
-    rw [Polynomial.coeff_expand hD]
+    rw [coeff_expand hD]
     split_ifs with hd
     · exfalso
       apply hxn
-      rw [Finset.mem_image]
+      rw [mem_image]
       refine ⟨x / D, ?_, Nat.div_mul_cancel hd⟩
-      rw [Finset.mem_range] at hx ⊢
+      rw [mem_range] at hx ⊢
       exact (Nat.div_lt_iff_lt_mul hD).mpr hx
     · simp
 
 private lemma height_expand_mul_le (G R : Polynomial ℤ) {D : ℕ} (hD : 0 < D) :
-    height (Polynomial.expand ℤ D G * R) ≤ height G * height R * (R.natDegree / D + 1) := by
+    height (expand ℤ D G * R) ≤ height G * height R * (R.natDegree / D + 1) := by
   rw [height_le_iff]
   intro k
   rw [Polynomial.coeff_mul]
   let S := (antidiagonal k).filter (fun x => D ∣ x.1 ∧ x.2 ≤ R.natDegree)
-  have hsum : ∑ x ∈ antidiagonal k, (Polynomial.expand ℤ D G).coeff x.1 * R.coeff x.2 =
-      ∑ x ∈ S, (Polynomial.expand ℤ D G).coeff x.1 * R.coeff x.2 := by
+  have hsum : ∑ x ∈ antidiagonal k, (expand ℤ D G).coeff x.1 * R.coeff x.2 =
+      ∑ x ∈ S, (expand ℤ D G).coeff x.1 * R.coeff x.2 := by
     symm
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun x hx hxs => ?_
-    simp only [S, Finset.mem_filter, hx, true_and, not_and, not_le] at hxs
+    refine sum_subset (filter_subset _ _) fun x hx hxs => ?_
+    simp only [S, mem_filter, hx, true_and, not_and, not_le] at hxs
     by_cases hd : D ∣ x.1
-    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hxs hd), mul_zero]
-    · rw [Polynomial.coeff_expand hD, if_neg hd, zero_mul]
+    · rw [coeff_eq_zero_of_natDegree_lt (hxs hd), mul_zero]
+    · rw [coeff_expand hD, if_neg hd, zero_mul]
   rw [hsum]
   refine (sum_natAbs_le_sum S _).trans ?_
-  have hterm : ∑ x ∈ S, ((Polynomial.expand ℤ D G).coeff x.1 * R.coeff x.2).natAbs ≤
+  have hterm : ∑ x ∈ S, ((expand ℤ D G).coeff x.1 * R.coeff x.2).natAbs ≤
       ∑ _x ∈ S, height G * height R := by
-    refine Finset.sum_le_sum fun x _ => ?_
+    refine sum_le_sum fun x _ => ?_
     rw [Int.natAbs_mul]
     apply Nat.mul_le_mul
     · rw [← height_expand G hD]
       exact coeff_natAbs_le_height _ _
     · exact coeff_natAbs_le_height _ _
   refine hterm.trans ?_
-  rw [Finset.sum_const, smul_eq_mul, mul_comm]
+  rw [sum_const, smul_eq_mul, mul_comm]
   apply Nat.mul_le_mul_left
-  have hcard : S.card ≤ (Finset.range (R.natDegree / D + 1)).card := by
-    refine Finset.card_le_card_of_injOn (fun x => x.2 / D) ?_ ?_
+  have hcard : S.card ≤ (range (R.natDegree / D + 1)).card := by
+    refine card_le_card_of_injOn (fun x => x.2 / D) ?_ ?_
     · intro x hx
-      simp only [S, Finset.mem_coe, Finset.mem_filter] at hx
-      rw [Finset.mem_coe, Finset.mem_range]
+      simp only [S, mem_coe, mem_filter] at hx
+      rw [mem_coe, mem_range]
       exact Nat.lt_succ_of_le (Nat.div_le_div_right hx.2.2)
     · rintro ⟨x1, x2⟩ hx ⟨y1, y2⟩ hy hxy
-      simp only [S, Finset.mem_coe, Finset.mem_filter, HasAntidiagonal.mem_antidiagonal] at hx hy
+      simp only [S, mem_coe, mem_filter, HasAntidiagonal.mem_antidiagonal] at hx hy
       dsimp only at hxy
       have hmod : x2 % D = y2 % D := by
         rcases hx.2.1 with ⟨qx, hqx⟩
@@ -364,7 +363,7 @@ private lemma height_le_of_reverse (P : Polynomial ℤ) (B : ℕ)
   rw [height_le_iff]
   intro i
   by_cases h1 : P.natDegree < i
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt h1]
+  · rw [coeff_eq_zero_of_natDegree_lt h1]
     simp
   by_cases h2 : i ≤ P.natDegree / 2
   · exact hhalf i h2
@@ -372,23 +371,23 @@ private lemma height_le_of_reverse (P : Polynomial ℤ) (B : ℕ)
     have hj : P.natDegree - i ≤ P.natDegree / 2 := by omega
     have hcoeff : (P.coeff i).natAbs = (P.coeff (P.natDegree - i)).natAbs := by
       have hr : P.reverse.coeff (P.natDegree - i) = P.coeff i := by
-        rw [Polynomial.coeff_reverse, Polynomial.revAt_le (Nat.sub_le _ _)]
+        rw [coeff_reverse, revAt_le (Nat.sub_le _ _)]
         congr 1
         omega
       rcases hrev with h | h
       · rw [← hr, h]
-      · rw [← hr, h, Polynomial.coeff_neg, Int.natAbs_neg]
+      · rw [← hr, h, coeff_neg, Int.natAbs_neg]
     rw [hcoeff]
     exact hhalf _ hj
 
 private lemma reverse_X_pow_sub_one {n : ℕ} (hn : 0 < n) :
     (X ^ n - 1 : Polynomial ℤ).reverse = -(X ^ n - 1) := by
-  have hdeg : (X ^ n - 1 : Polynomial ℤ).natDegree = n := Polynomial.natDegree_X_pow_sub_C
+  have hdeg : (X ^ n - 1 : Polynomial ℤ).natDegree = n := natDegree_X_pow_sub_C
   ext k
-  rw [Polynomial.coeff_reverse, hdeg, Polynomial.coeff_neg]
+  rw [coeff_reverse, hdeg, coeff_neg]
   by_cases hk : k ≤ n
-  · rw [Polynomial.revAt_le hk]
-    simp only [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_one]
+  · rw [revAt_le hk]
+    simp only [coeff_sub, coeff_X_pow, Polynomial.coeff_one]
     by_cases hk0 : k = 0
     · subst hk0; simp [hn.ne', hn.ne]
     · by_cases hkn : k = n
@@ -396,28 +395,28 @@ private lemma reverse_X_pow_sub_one {n : ℕ} (hn : 0 < n) :
       · have h1 : n - k ≠ n := by omega
         have h2 : n - k ≠ 0 := by omega
         simp [hk0, hkn, h1, h2]
-  · have hrev : Polynomial.revAt n k = k := by
+  · have hrev : revAt n k = k := by
       change (if k ≤ n then n - k else k) = k
       rw [if_neg hk]
     rw [hrev]
     have hk0 : k ≠ 0 := by omega
     have hkn : k ≠ n := by omega
-    simp [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_one, hk0, hkn]
+    simp [coeff_sub, coeff_X_pow, Polynomial.coeff_one, hk0, hkn]
 
 private lemma cyclotomic_reverse : ∀ n : ℕ, 2 ≤ n →
-    (Polynomial.cyclotomic n ℤ).reverse = Polynomial.cyclotomic n ℤ := by
+    (cyclotomic n ℤ).reverse = cyclotomic n ℤ := by
   intro n
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro hn
     have hpos : 0 < n := by omega
-    have hprod := Polynomial.prod_cyclotomic_eq_X_pow_sub_one hpos ℤ
-    have hrev_prod : (∏ d ∈ n.divisors, Polynomial.cyclotomic d ℤ).reverse =
-        ∏ d ∈ n.divisors, (Polynomial.cyclotomic d ℤ).reverse := by
+    have hprod := prod_cyclotomic_eq_X_pow_sub_one hpos ℤ
+    have hrev_prod : (∏ d ∈ n.divisors, cyclotomic d ℤ).reverse =
+        ∏ d ∈ n.divisors, (cyclotomic d ℤ).reverse := by
       induction n.divisors using Finset.cons_induction with
       | empty => simp [Polynomial.reverse]
       | cons a s ha hih =>
-        rw [Finset.prod_cons, Finset.prod_cons, Polynomial.reverse_mul_of_domain, hih]
+        rw [prod_cons, prod_cons, reverse_mul_of_domain, hih]
     rw [hprod, reverse_X_pow_sub_one hpos, ← hprod] at hrev_prod
     have h1mem : (1 : ℕ) ∈ n.divisors := Nat.one_mem_divisors.mpr hpos.ne'
     have hnmem : n ∈ n.divisors := Nat.mem_divisors_self n hpos.ne'
@@ -425,37 +424,37 @@ private lemma cyclotomic_reverse : ∀ n : ℕ, 2 ≤ n →
     have hsplit : ∀ f : ℕ → Polynomial ℤ,
         ∏ d ∈ n.divisors, f d = f 1 * f n * ∏ d ∈ (n.divisors.erase n).erase 1, f d := by
       intro f
-      have h1' : 1 ∈ n.divisors.erase n := Finset.mem_erase.mpr ⟨h1n, h1mem⟩
-      rw [← Finset.mul_prod_erase _ f hnmem, ← Finset.mul_prod_erase _ f h1']
+      have h1' : 1 ∈ n.divisors.erase n := mem_erase.mpr ⟨h1n, h1mem⟩
+      rw [← mul_prod_erase _ f hnmem, ← mul_prod_erase _ f h1']
       ring
-    have h1rev : (Polynomial.cyclotomic 1 ℤ).reverse = -Polynomial.cyclotomic 1 ℤ := by
-      rw [Polynomial.cyclotomic_one]
+    have h1rev : (cyclotomic 1 ℤ).reverse = -cyclotomic 1 ℤ := by
+      rw [cyclotomic_one]
       simpa using reverse_X_pow_sub_one (n := 1) Nat.one_pos
-    have hrest : ∏ d ∈ (n.divisors.erase n).erase 1, (Polynomial.cyclotomic d ℤ).reverse =
-        ∏ d ∈ (n.divisors.erase n).erase 1, Polynomial.cyclotomic d ℤ := by
-      refine Finset.prod_congr rfl fun d hd => ?_
-      have hd1 : d ≠ 1 := (Finset.mem_erase.mp hd).1
-      have hdn : d ≠ n := (Finset.mem_erase.mp (Finset.mem_erase.mp hd).2).1
-      have hddiv : d ∣ n := (Nat.mem_divisors.mp (Finset.mem_erase.mp (Finset.mem_erase.mp hd).2).2).1
+    have hrest : ∏ d ∈ (n.divisors.erase n).erase 1, (cyclotomic d ℤ).reverse =
+        ∏ d ∈ (n.divisors.erase n).erase 1, cyclotomic d ℤ := by
+      refine prod_congr rfl fun d hd => ?_
+      have hd1 : d ≠ 1 := (mem_erase.mp hd).1
+      have hdn : d ≠ n := (mem_erase.mp (mem_erase.mp hd).2).1
+      have hddiv : d ∣ n := (Nat.mem_divisors.mp (mem_erase.mp (mem_erase.mp hd).2).2).1
       have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hddiv hpos
       have hdlt : d < n := lt_of_le_of_ne (Nat.le_of_dvd hpos hddiv) hdn
       exact ih d hdlt (by omega)
-    rw [hsplit (fun d => (Polynomial.cyclotomic d ℤ).reverse), hsplit (fun d => Polynomial.cyclotomic d ℤ),
+    rw [hsplit (fun d => (cyclotomic d ℤ).reverse), hsplit (fun d => cyclotomic d ℤ),
         h1rev, hrest] at hrev_prod
-    have hneq : Polynomial.cyclotomic 1 ℤ *
-        ∏ d ∈ (n.divisors.erase n).erase 1, Polynomial.cyclotomic d ℤ ≠ 0 := by
-      refine mul_ne_zero (Polynomial.cyclotomic_ne_zero 1 ℤ) ?_
-      rw [Finset.prod_ne_zero_iff]
+    have hneq : cyclotomic 1 ℤ *
+        ∏ d ∈ (n.divisors.erase n).erase 1, cyclotomic d ℤ ≠ 0 := by
+      refine mul_ne_zero (cyclotomic_ne_zero 1 ℤ) ?_
+      rw [prod_ne_zero_iff]
       intro d _
-      exact Polynomial.cyclotomic_ne_zero d ℤ
-    have heq : (Polynomial.cyclotomic n ℤ).reverse *
-        (Polynomial.cyclotomic 1 ℤ * ∏ d ∈ (n.divisors.erase n).erase 1, Polynomial.cyclotomic d ℤ) =
-        Polynomial.cyclotomic n ℤ *
-        (Polynomial.cyclotomic 1 ℤ * ∏ d ∈ (n.divisors.erase n).erase 1, Polynomial.cyclotomic d ℤ) := by
-      have : -((Polynomial.cyclotomic n ℤ).reverse *
-          (Polynomial.cyclotomic 1 ℤ * ∏ d ∈ (n.divisors.erase n).erase 1, Polynomial.cyclotomic d ℤ)) =
-          -(Polynomial.cyclotomic n ℤ *
-          (Polynomial.cyclotomic 1 ℤ * ∏ d ∈ (n.divisors.erase n).erase 1, Polynomial.cyclotomic d ℤ)) := by
+      exact cyclotomic_ne_zero d ℤ
+    have heq : (cyclotomic n ℤ).reverse *
+        (cyclotomic 1 ℤ * ∏ d ∈ (n.divisors.erase n).erase 1, cyclotomic d ℤ) =
+        cyclotomic n ℤ *
+        (cyclotomic 1 ℤ * ∏ d ∈ (n.divisors.erase n).erase 1, cyclotomic d ℤ) := by
+      have : -((cyclotomic n ℤ).reverse *
+          (cyclotomic 1 ℤ * ∏ d ∈ (n.divisors.erase n).erase 1, cyclotomic d ℤ)) =
+          -(cyclotomic n ℤ *
+          (cyclotomic 1 ℤ * ∏ d ∈ (n.divisors.erase n).erase 1, cyclotomic d ℤ)) := by
         linear_combination -hrev_prod
       exact neg_injective this
     exact mul_right_cancel₀ hneq heq
@@ -472,31 +471,31 @@ private lemma l1Norm_one : l1Norm (1 : Polynomial ℤ) ≤ 1 := by
 private lemma height_X_pow_sub_one {n : ℕ} (hn : 0 < n) :
     height (X ^ n - 1 : Polynomial ℤ) ≤ 1 := by
   rw [height_le_iff]; intro i
-  simp only [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_one]
+  simp only [coeff_sub, coeff_X_pow, Polynomial.coeff_one]
   by_cases hi : i = n <;> by_cases hi0 : i = 0 <;> simp [hi, hi0] <;> omega
 
 private lemma l1Norm_X_pow_sub_one {n : ℕ} (hn : 0 < n) :
     l1Norm (X ^ n - 1 : Polynomial ℤ) ≤ 2 := by
   have hdeg : (X ^ n - 1 : Polynomial ℤ).natDegree < n + 1 := by
-    have : (X ^ n - 1 : Polynomial ℤ).natDegree = n := Polynomial.natDegree_X_pow_sub_C
+    have : (X ^ n - 1 : Polynomial ℤ).natDegree = n := natDegree_X_pow_sub_C
     omega
   rw [l1Norm_eq_sum_range (X ^ n - 1 : Polynomial ℤ) hdeg]
-  have hsum : ∑ i ∈ Finset.range (n + 1), ((X ^ n - 1 : Polynomial ℤ).coeff i).natAbs =
+  have hsum : ∑ i ∈ range (n + 1), ((X ^ n - 1 : Polynomial ℤ).coeff i).natAbs =
       ((X ^ n - 1 : Polynomial ℤ).coeff 0).natAbs + ((X ^ n - 1 : Polynomial ℤ).coeff n).natAbs := by
     cases n with
     | zero => omega
     | succ m =>
-      rw [Finset.sum_range_succ, Finset.sum_range_succ']
-      have hmid : ∑ k ∈ Finset.range m, ((X ^ (m + 1) - 1 : Polynomial ℤ).coeff (k + 1)).natAbs = 0 := by
-        refine Finset.sum_eq_zero fun k hk => ?_
-        rw [Finset.mem_range] at hk
-        simp only [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_one]
+      rw [Finset.sum_range_succ, sum_range_succ']
+      have hmid : ∑ k ∈ range m, ((X ^ (m + 1) - 1 : Polynomial ℤ).coeff (k + 1)).natAbs = 0 := by
+        refine sum_eq_zero fun k hk => ?_
+        rw [mem_range] at hk
+        simp only [coeff_sub, coeff_X_pow, Polynomial.coeff_one]
         have h1 : k ≠ m := by omega
         simp [h1]
       rw [hmid]
       ring
   rw [hsum]
-  simp [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_one, hn.ne', hn.ne]
+  simp [coeff_sub, coeff_X_pow, Polynomial.coeff_one, hn.ne', hn.ne]
 
 private lemma l1Norm_one_sub_X_pow {n : ℕ} (hn : 0 < n) :
     l1Norm (1 - X ^ n : Polynomial ℤ) ≤ 2 := by
@@ -505,65 +504,65 @@ private lemma l1Norm_one_sub_X_pow {n : ℕ} (hn : 0 < n) :
   exact l1Norm_X_pow_sub_one hn
 
 private lemma height_geom_sum (m : ℕ) :
-    height (∑ i ∈ Finset.range m, (X : Polynomial ℤ) ^ i) ≤ 1 := by
+    height (∑ i ∈ range m, (X : Polynomial ℤ) ^ i) ≤ 1 := by
   rw [height_le_iff]; intro k
-  rw [Polynomial.finsetSum_coeff]
-  have : ∑ i ∈ Finset.range m, ((X : Polynomial ℤ) ^ i).coeff k = if k < m then 1 else 0 := by
-    simp only [Polynomial.coeff_X_pow]
+  rw [finsetSum_coeff]
+  have : ∑ i ∈ range m, ((X : Polynomial ℤ) ^ i).coeff k = if k < m then 1 else 0 := by
+    simp only [coeff_X_pow]
     by_cases hk : k < m
-    · rw [if_pos hk, Finset.sum_eq_single k]
+    · rw [if_pos hk, sum_eq_single k]
       · simp
       · intro i _ hik; rw [if_neg (Ne.symm hik)]
-      · intro h; exact absurd (Finset.mem_range.mpr hk) h
+      · intro h; exact absurd (mem_range.mpr hk) h
     · rw [if_neg hk]
-      refine Finset.sum_eq_zero fun i hi => ?_
-      rw [Finset.mem_range] at hi
+      refine sum_eq_zero fun i hi => ?_
+      rw [mem_range] at hi
       rw [if_neg (by omega)]
   rw [this]; split_ifs <;> norm_num
 
 private lemma l1Norm_geom_sum (m : ℕ) :
-    l1Norm (∑ i ∈ Finset.range m, (X : Polynomial ℤ) ^ i) ≤ m := by
-  let P : Polynomial ℤ := ∑ i ∈ Finset.range m, (X : Polynomial ℤ) ^ i
+    l1Norm (∑ i ∈ range m, (X : Polynomial ℤ) ^ i) ≤ m := by
+  let P : Polynomial ℤ := ∑ i ∈ range m, (X : Polynomial ℤ) ^ i
   have hcoeff : ∀ k, P.coeff k = if k < m then 1 else 0 := by
     intro k
     dsimp only [P]
-    rw [Polynomial.finsetSum_coeff]
-    simp only [Polynomial.coeff_X_pow]
+    rw [finsetSum_coeff]
+    simp only [coeff_X_pow]
     by_cases hk : k < m
-    · rw [if_pos hk, Finset.sum_eq_single k]
+    · rw [if_pos hk, sum_eq_single k]
       · simp
       · intro i _ hik; rw [if_neg (Ne.symm hik)]
-      · intro h; exact absurd (Finset.mem_range.mpr hk) h
+      · intro h; exact absurd (mem_range.mpr hk) h
     · rw [if_neg hk]
-      refine Finset.sum_eq_zero fun i hi => ?_
-      rw [Finset.mem_range] at hi
+      refine sum_eq_zero fun i hi => ?_
+      rw [mem_range] at hi
       rw [if_neg (by omega)]
-  have hsupp : P.support ⊆ Finset.range m := by
+  have hsupp : P.support ⊆ range m := by
     intro k hk
-    rw [Polynomial.mem_support_iff, hcoeff] at hk
+    rw [mem_support_iff, hcoeff] at hk
     by_contra hnm
-    rw [if_neg (by simpa [Finset.mem_range] using hnm)] at hk
+    rw [if_neg (by simpa [mem_range] using hnm)] at hk
     exact hk rfl
   change l1Norm P ≤ m
   unfold l1Norm
   calc ∑ i ∈ P.support, (P.coeff i).natAbs
       ≤ ∑ i ∈ P.support, 1 := by
-        refine Finset.sum_le_sum fun i _ => ?_
+        refine sum_le_sum fun i _ => ?_
         rw [hcoeff]; split_ifs <;> norm_num
     _ = P.support.card := by simp
-    _ ≤ (Finset.range m).card := Finset.card_le_card hsupp
-    _ = m := Finset.card_range m
+    _ ≤ (range m).card := card_le_card hsupp
+    _ = m := card_range m
 
 private lemma height_cyclotomic_prime {p : ℕ} (hp : p.Prime) :
-    height (Polynomial.cyclotomic p ℤ) ≤ 1 := by
+    height (cyclotomic p ℤ) ≤ 1 := by
   have : Fact p.Prime := ⟨hp⟩
-  rw [Polynomial.cyclotomic_prime]
+  rw [cyclotomic_prime]
   exact height_geom_sum p
 
 private lemma l1Norm_cyclotomic_prime {p : ℕ} (hp : p.Prime) :
-    l1Norm (Polynomial.cyclotomic p ℤ) ≤ p := by
+    l1Norm (cyclotomic p ℤ) ≤ p := by
   have : Fact p.Prime := ⟨hp⟩
-  rw [Polynomial.cyclotomic_prime]
+  rw [cyclotomic_prime]
   exact l1Norm_geom_sum p
 
 /-! ### Part 3: General `(1 - xm a) * (1 - xm b)` recurrence & `Ncount` convolution -/
@@ -574,14 +573,14 @@ private lemma xm_eq_X_pow (n : ℕ) : xm n = X ^ n :=
   (Polynomial.X_pow_eq_monomial n).symm
 
 private lemma xm_mul (a b : ℕ) : xm a * xm b = xm (a + b) := by
-  simp [xm, Polynomial.monomial_mul_monomial]
+  simp [xm, monomial_mul_monomial]
 
 private lemma coeff_xm (n k : ℕ) : (xm n).coeff k = if k = n then 1 else 0 := by
-  rw [xm_eq_X_pow, Polynomial.coeff_X_pow]
+  rw [xm_eq_X_pow, coeff_X_pow]
 
 private lemma coeff_xm_mul (P : Polynomial ℤ) (a k : ℕ) :
     (xm a * P).coeff k = if a ≤ k then P.coeff (k - a) else 0 := by
-  rw [xm_eq_X_pow, Polynomial.coeff_X_pow_mul']
+  rw [xm_eq_X_pow, coeff_X_pow_mul']
 
 private lemma height_xm_sub_one {n : ℕ} (hn : 0 < n) : height (xm n - 1) ≤ 1 := by
   rw [xm_eq_X_pow]; exact height_X_pow_sub_one hn
@@ -593,12 +592,12 @@ private lemma l1Norm_one_sub_xm {n : ℕ} (hn : 0 < n) : l1Norm (1 - xm n) ≤ 2
   rw [xm_eq_X_pow]; exact l1Norm_one_sub_X_pow hn
 
 private lemma prod_cyclotomic_eq_xm_sub_one {n : ℕ} (hn : 0 < n) :
-    ∏ d ∈ n.divisors, Polynomial.cyclotomic d ℤ = xm n - 1 := by
-  rw [Polynomial.prod_cyclotomic_eq_X_pow_sub_one hn ℤ, xm_eq_X_pow]
+    ∏ d ∈ n.divisors, cyclotomic d ℤ = xm n - 1 := by
+  rw [prod_cyclotomic_eq_X_pow_sub_one hn ℤ, xm_eq_X_pow]
 
 private lemma coeff_mul_one_sub_xm (P : Polynomial ℤ) (a k : ℕ) :
     (P * (1 - xm a)).coeff k = P.coeff k - (if a ≤ k then P.coeff (k - a) else 0) := by
-  rw [mul_sub, mul_one, Polynomial.coeff_sub, mul_comm P (xm a), coeff_xm_mul]
+  rw [mul_sub, mul_one, coeff_sub, mul_comm P (xm a), coeff_xm_mul]
 
 private lemma coeff_mul_two_one_sub_xm (P : Polynomial ℤ) (a b k : ℕ) :
     (P * (1 - xm a) * (1 - xm b)).coeff k =
@@ -619,7 +618,7 @@ private lemma coeff_mul_two_one_sub_xm (P : Polynomial ℤ) (a b k : ℕ) :
     rw [if_neg hb, if_neg hb, if_neg hab]; ring
 
 private def Ncount (a b k : ℕ) : ℤ :=
-  ∑ x ∈ Finset.range (k / a + 1), if b ∣ (k - a * x) then 1 else 0
+  ∑ x ∈ range (k / a + 1), if b ∣ (k - a * x) then 1 else 0
 
 private lemma Ncount_step_a {a : ℕ} (ha : 0 < a) (b k : ℕ) :
     Ncount a b k - (if a ≤ k then Ncount a b (k - a) else 0) = if b ∣ k then 1 else 0 := by
@@ -628,19 +627,19 @@ private lemma Ncount_step_a {a : ℕ} (ha : 0 < a) (b k : ℕ) :
   · rw [if_pos hk]
     have hdiv : k / a = (k - a) / a + 1 := by
       rw [Nat.div_eq_sub_div ha hk]
-    rw [hdiv, Finset.sum_range_succ']
-    have hcongr : ∑ x ∈ Finset.range ((k - a) / a + 1),
+    rw [hdiv, sum_range_succ']
+    have hcongr : ∑ x ∈ range ((k - a) / a + 1),
         (if b ∣ (k - a * (x + 1)) then (1 : ℤ) else 0) =
-        ∑ x ∈ Finset.range ((k - a) / a + 1),
+        ∑ x ∈ range ((k - a) / a + 1),
         (if b ∣ (k - a - a * x) then (1 : ℤ) else 0) := by
-      refine Finset.sum_congr rfl fun x _ => ?_
+      refine sum_congr rfl fun x _ => ?_
       have : k - a * (x + 1) = k - a - a * x := by ring_nf; omega
       rw [this]
     rw [hcongr]
     simp
   · rw [if_neg hk, sub_zero]
     have hdiv : k / a = 0 := Nat.div_eq_of_lt (not_le.mp hk)
-    rw [hdiv, zero_add, Finset.range_one, Finset.sum_singleton]
+    rw [hdiv, zero_add, range_one, sum_singleton]
     simp
 
 private lemma Ncount_recurrence {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (k : ℕ) :
@@ -695,16 +694,16 @@ private lemma Ncount_recurrence {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (k : ℕ) 
 
 private lemma Ncount_nonneg (a b k : ℕ) : 0 ≤ Ncount a b k := by
   unfold Ncount
-  refine Finset.sum_nonneg fun x _ => ?_
+  refine sum_nonneg fun x _ => ?_
   split_ifs <;> norm_num
 
 private lemma Ncount_le_one {a b k : ℕ} (ha : 0 < a) (_hb : 0 < b) (hk : k < Nat.lcm a b) :
     Ncount a b k ≤ 1 := by
   unfold Ncount
-  have hcard : ((Finset.range (k / a + 1)).filter (fun x => b ∣ (k - a * x))).card ≤ 1 := by
-    rw [Finset.card_le_one]
+  have hcard : ((range (k / a + 1)).filter (fun x => b ∣ (k - a * x))).card ≤ 1 := by
+    rw [card_le_one]
     intro x hx y hy
-    simp only [Finset.mem_filter, Finset.mem_range] at hx hy
+    simp only [mem_filter, mem_range] at hx hy
     have hax : a * x ≤ k := by
       have : x ≤ k / a := Nat.lt_succ_iff.mp hx.1
       calc a * x ≤ a * (k / a) := Nat.mul_le_mul_left a this
@@ -729,16 +728,16 @@ private lemma Ncount_le_one {a b k : ℕ} (ha : 0 < a) (_hb : 0 < b) (hk : k < N
     have hzero : a * (y - x) = 0 := Nat.eq_zero_of_dvd_of_lt hdvd_lcm hlt
     have hyx : y - x = 0 := (mul_eq_zero.mp hzero).resolve_left ha.ne'
     omega
-  have hsum : ∑ x ∈ Finset.range (k / a + 1), (if b ∣ (k - a * x) then (1 : ℤ) else 0) =
-      (((Finset.range (k / a + 1)).filter (fun x => b ∣ (k - a * x))).card : ℤ) := by
-    rw [Finset.sum_boole]
+  have hsum : ∑ x ∈ range (k / a + 1), (if b ∣ (k - a * x) then (1 : ℤ) else 0) =
+      (((range (k / a + 1)).filter (fun x => b ∣ (k - a * x))).card : ℤ) := by
+    rw [sum_boole]
   rw [hsum]
   exact_mod_cast hcard
 
 private lemma Ncount_eq_zero_of_not_dvd {d a b k : ℕ} (hda : d ∣ a) (hdb : d ∣ b)
     (hk : ¬ d ∣ k) : Ncount a b k = 0 := by
   unfold Ncount
-  refine Finset.sum_eq_zero fun x hx => ?_
+  refine sum_eq_zero fun x hx => ?_
   rw [if_neg]
   intro hbk
   have h1 : d ∣ k - a * x := dvd_trans hdb hbk
@@ -747,7 +746,7 @@ private lemma Ncount_eq_zero_of_not_dvd {d a b k : ℕ} (hda : d ∣ a) (hdb : d
   · have := Nat.dvd_add h1 h2
     rw [Nat.sub_add_cancel hax] at this
     exact hk this
-  · rw [Finset.mem_range] at hx
+  · rw [mem_range] at hx
     have : a * x ≤ k := by
       calc a * x ≤ a * (k / a) := Nat.mul_le_mul_left a (Nat.lt_succ_iff.mp hx)
         _ ≤ k := Nat.mul_div_le k a
@@ -755,72 +754,72 @@ private lemma Ncount_eq_zero_of_not_dvd {d a b k : ℕ} (hda : d ∣ a) (hdb : d
 
 private lemma coeff_eq_conv_Ncount {P G : Polynomial ℤ} {a b M : ℕ} (ha : 0 < a) (hb : 0 < b)
     (hPG : ∀ k < M, (P * (1 - xm a) * (1 - xm b)).coeff k = G.coeff k) :
-    ∀ k < M, P.coeff k = ∑ j ∈ Finset.range (k + 1), G.coeff j * Ncount a b (k - j) := by
+    ∀ k < M, P.coeff k = ∑ j ∈ range (k + 1), G.coeff j * Ncount a b (k - j) := by
   intro k
   induction k using Nat.strongRecOn with
   | ind k ih =>
     intro hk
     have h1 := hPG k hk
     rw [coeff_mul_two_one_sub_xm] at h1
-    let h : ℕ → ℤ := fun m => ∑ j ∈ Finset.range (m + 1), G.coeff j * Ncount a b (m - j)
+    let h : ℕ → ℤ := fun m => ∑ j ∈ range (m + 1), G.coeff j * Ncount a b (m - j)
     have hrec : h k - (if a ≤ k then h (k - a) else 0) -
         (if b ≤ k then h (k - b) else 0) +
         (if a + b ≤ k then h (k - a - b) else 0) = G.coeff k := by
-      have hext : ∀ m ≤ k, h m = ∑ j ∈ Finset.range (k + 1),
+      have hext : ∀ m ≤ k, h m = ∑ j ∈ range (k + 1),
           G.coeff j * (if j ≤ m then Ncount a b (m - j) else 0) := by
         intro m hmk
         dsimp [h]
-        rw [← Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hmk))]
-        · refine Finset.sum_congr rfl fun j hj => ?_
-          rw [if_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))]
+        rw [← sum_subset (range_mono (Nat.succ_le_succ hmk))]
+        · refine sum_congr rfl fun j hj => ?_
+          rw [if_pos (Nat.lt_succ_iff.mp (mem_range.mp hj))]
         · intro j _ hjm
-          rw [if_neg (by simp only [Finset.mem_range] at hjm; omega), mul_zero]
+          rw [if_neg (by simp only [mem_range] at hjm; omega), mul_zero]
       have ha_eq : (if a ≤ k then h (k - a) else 0) =
-          ∑ j ∈ Finset.range (k + 1),
+          ∑ j ∈ range (k + 1),
             G.coeff j * (if a ≤ k - j then Ncount a b (k - j - a) else 0) := by
         by_cases hak : a ≤ k
         · rw [if_pos hak, hext (k - a) (Nat.sub_le _ _)]
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+          refine sum_congr rfl fun j hj => ?_
+          have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
           by_cases h1 : j ≤ k - a
           · rw [if_pos h1, if_pos (by omega : a ≤ k - j)]
             congr 2; omega
           · rw [if_neg h1, if_neg (by omega : ¬ a ≤ k - j)]
         · rw [if_neg hak]
-          symm; refine Finset.sum_eq_zero fun j _ => ?_
+          symm; refine sum_eq_zero fun j _ => ?_
           rw [if_neg (by omega : ¬ a ≤ k - j), mul_zero]
       have hb_eq : (if b ≤ k then h (k - b) else 0) =
-          ∑ j ∈ Finset.range (k + 1),
+          ∑ j ∈ range (k + 1),
             G.coeff j * (if b ≤ k - j then Ncount a b (k - j - b) else 0) := by
         by_cases hbk : b ≤ k
         · rw [if_pos hbk, hext (k - b) (Nat.sub_le _ _)]
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+          refine sum_congr rfl fun j hj => ?_
+          have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
           by_cases h1 : j ≤ k - b
           · rw [if_pos h1, if_pos (by omega : b ≤ k - j)]
             congr 2; omega
           · rw [if_neg h1, if_neg (by omega : ¬ b ≤ k - j)]
         · rw [if_neg hbk]
-          symm; refine Finset.sum_eq_zero fun j _ => ?_
+          symm; refine sum_eq_zero fun j _ => ?_
           rw [if_neg (by omega : ¬ b ≤ k - j), mul_zero]
       have hab_eq : (if a + b ≤ k then h (k - a - b) else 0) =
-          ∑ j ∈ Finset.range (k + 1),
+          ∑ j ∈ range (k + 1),
             G.coeff j * (if a + b ≤ k - j then Ncount a b (k - j - a - b) else 0) := by
         by_cases habk : a + b ≤ k
         · rw [if_pos habk, hext (k - a - b) (by omega)]
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+          refine sum_congr rfl fun j hj => ?_
+          have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
           by_cases h1 : j ≤ k - a - b
           · rw [if_pos h1, if_pos (by omega : a + b ≤ k - j)]
             congr 2; omega
           · rw [if_neg h1, if_neg (by omega : ¬ a + b ≤ k - j)]
         · rw [if_neg habk]
-          symm; refine Finset.sum_eq_zero fun j _ => ?_
+          symm; refine sum_eq_zero fun j _ => ?_
           rw [if_neg (by omega : ¬ a + b ≤ k - j), mul_zero]
       rw [ha_eq, hb_eq, hab_eq]
       dsimp [h]
-      rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-      have hsimp : ∀ j ∈ Finset.range (k + 1),
+      rw [← sum_sub_distrib, ← sum_sub_distrib, ← sum_add_distrib]
+      have hsimp : ∀ j ∈ range (k + 1),
           G.coeff j * Ncount a b (k - j) -
             G.coeff j * (if a ≤ k - j then Ncount a b (k - j - a) else 0) -
             G.coeff j * (if b ≤ k - j then Ncount a b (k - j - b) else 0) +
@@ -829,11 +828,11 @@ private lemma coeff_eq_conv_Ncount {P G : Polynomial ℤ} {a b M : ℕ} (ha : 0 
         intro j _
         rw [← Ncount_recurrence ha hb (k - j)]
         ring
-      rw [Finset.sum_congr rfl hsimp]
-      rw [Finset.sum_eq_single k]
+      rw [sum_congr rfl hsimp]
+      rw [sum_eq_single k]
       · simp
       · intro j hj hjk
-        have hle : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+        have hle : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
         rw [if_neg (by omega), mul_zero]
       · simp
     have hpa : (if a ≤ k then P.coeff (k - a) else 0) = (if a ≤ k then h (k - a) else 0) := by
@@ -859,9 +858,9 @@ private lemma coeff_natAbs_le_l1Norm_of_two_sub {P G : Polynomial ℤ} {a b M : 
   intro k hk
   rw [coeff_eq_conv_Ncount ha hb hPG k hk]
   refine (sum_natAbs_le_sum _ _).trans ?_
-  calc ∑ j ∈ Finset.range (k + 1), (G.coeff j * Ncount a b (k - j)).natAbs
-      ≤ ∑ j ∈ Finset.range (k + 1), (G.coeff j).natAbs := by
-        refine Finset.sum_le_sum fun j _ => ?_
+  calc ∑ j ∈ range (k + 1), (G.coeff j * Ncount a b (k - j)).natAbs
+      ≤ ∑ j ∈ range (k + 1), (G.coeff j).natAbs := by
+        refine sum_le_sum fun j _ => ?_
         rw [Int.natAbs_mul]
         have h0 : 0 ≤ Ncount a b (k - j) := Ncount_nonneg a b _
         have h1 : Ncount a b (k - j) ≤ 1 := Ncount_le_one ha hb (by omega)
@@ -871,89 +870,89 @@ private lemma coeff_natAbs_le_l1Norm_of_two_sub {P G : Polynomial ℤ} {a b M : 
           _ = (G.coeff j).natAbs := mul_one _
     _ ≤ l1Norm G := by
         unfold l1Norm
-        have hsub : (Finset.range (k + 1)).filter (fun j => j ∈ G.support) ⊆ G.support :=
-          fun _ hj => (Finset.mem_filter.mp hj).2
-        have hfeq : ∑ j ∈ Finset.range (k + 1), (G.coeff j).natAbs =
-            ∑ j ∈ (Finset.range (k + 1)).filter (fun j => j ∈ G.support), (G.coeff j).natAbs := by
+        have hsub : (range (k + 1)).filter (fun j => j ∈ G.support) ⊆ G.support :=
+          fun _ hj => (mem_filter.mp hj).2
+        have hfeq : ∑ j ∈ range (k + 1), (G.coeff j).natAbs =
+            ∑ j ∈ (range (k + 1)).filter (fun j => j ∈ G.support), (G.coeff j).natAbs := by
           symm
-          refine Finset.sum_subset (Finset.filter_subset _ _) fun j hj hfj => ?_
-          simp only [Finset.mem_filter, hj, true_and] at hfj
-          rw [Polynomial.notMem_support_iff.mp hfj]
+          refine sum_subset (filter_subset _ _) fun j hj hfj => ?_
+          simp only [mem_filter, hj, true_and] at hfj
+          rw [notMem_support_iff.mp hfj]
           simp
         rw [hfeq]
-        exact Finset.sum_le_sum_of_subset hsub
+        exact sum_le_sum_of_subset hsub
 
 /-! ### Cyclotomic identities for divisors of `156279` -/
 
 private lemma prod_X_pow_sub_3 :
-    Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 3 ℤ = xm 3 - 1 := by
+    cyclotomic 1 ℤ * cyclotomic 3 ℤ = xm 3 - 1 := by
   have h := prod_cyclotomic_eq_xm_sub_one (n := 3) (by norm_num)
-  rw [divisors_3, Finset.prod_pair (by norm_num)] at h
+  rw [divisors_3, prod_pair (by norm_num)] at h
   exact h
 
 private lemma prod_X_pow_sub_113 :
-    Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 113 ℤ = xm 113 - 1 := by
+    cyclotomic 1 ℤ * cyclotomic 113 ℤ = xm 113 - 1 := by
   have h := prod_cyclotomic_eq_xm_sub_one (n := 113) (by norm_num)
-  rw [divisors_113, Finset.prod_pair (by norm_num)] at h
+  rw [divisors_113, prod_pair (by norm_num)] at h
   exact h
 
 private lemma prod_X_pow_sub_461 :
-    Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 461 ℤ = xm 461 - 1 := by
+    cyclotomic 1 ℤ * cyclotomic 461 ℤ = xm 461 - 1 := by
   have h := prod_cyclotomic_eq_xm_sub_one (n := 461) (by norm_num)
-  rw [divisors_461, Finset.prod_pair (by norm_num)] at h
+  rw [divisors_461, prod_pair (by norm_num)] at h
   exact h
 
 private lemma prod_X_pow_sub_339 :
-    Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 3 ℤ *
-      Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 339 ℤ = xm 339 - 1 := by
+    cyclotomic 1 ℤ * cyclotomic 3 ℤ *
+      cyclotomic 113 ℤ * cyclotomic 339 ℤ = xm 339 - 1 := by
   have h := prod_cyclotomic_eq_xm_sub_one (n := 339) (by norm_num)
   rw [divisors_339] at h
-  simp only [Finset.prod_insert, Finset.mem_insert, Finset.mem_singleton, Finset.prod_singleton,
+  simp only [prod_insert, mem_insert, mem_singleton, prod_singleton,
     OfNat.one_ne_ofNat, Nat.reduceEqDiff, or_self, not_false_eq_true] at h
   simpa only [mul_assoc] using h
 
 private lemma prod_X_pow_sub_1383 :
-    Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 3 ℤ *
-      Polynomial.cyclotomic 461 ℤ * Polynomial.cyclotomic 1383 ℤ = xm 1383 - 1 := by
+    cyclotomic 1 ℤ * cyclotomic 3 ℤ *
+      cyclotomic 461 ℤ * cyclotomic 1383 ℤ = xm 1383 - 1 := by
   have h := prod_cyclotomic_eq_xm_sub_one (n := 1383) (by norm_num)
   rw [divisors_1383] at h
-  simp only [Finset.prod_insert, Finset.mem_insert, Finset.mem_singleton, Finset.prod_singleton,
+  simp only [prod_insert, mem_insert, mem_singleton, prod_singleton,
     OfNat.one_ne_ofNat, Nat.reduceEqDiff, or_self, not_false_eq_true] at h
   simpa only [mul_assoc] using h
 
 private lemma prod_X_pow_sub_52093 :
-    Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 113 ℤ *
-      Polynomial.cyclotomic 461 ℤ * Polynomial.cyclotomic 52093 ℤ = xm 52093 - 1 := by
+    cyclotomic 1 ℤ * cyclotomic 113 ℤ *
+      cyclotomic 461 ℤ * cyclotomic 52093 ℤ = xm 52093 - 1 := by
   have h := prod_cyclotomic_eq_xm_sub_one (n := 52093) (by norm_num)
   rw [divisors_52093] at h
-  simp only [Finset.prod_insert, Finset.mem_insert, Finset.mem_singleton, Finset.prod_singleton,
+  simp only [prod_insert, mem_insert, mem_singleton, prod_singleton,
     OfNat.one_ne_ofNat, Nat.reduceEqDiff, or_self, not_false_eq_true] at h
   simpa only [mul_assoc] using h
 
 private lemma prod_X_pow_sub_156279 :
-    Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 3 ℤ *
-      Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 339 ℤ *
-      Polynomial.cyclotomic 461 ℤ * Polynomial.cyclotomic 1383 ℤ *
-      Polynomial.cyclotomic 52093 ℤ * Polynomial.cyclotomic 156279 ℤ = xm 156279 - 1 := by
+    cyclotomic 1 ℤ * cyclotomic 3 ℤ *
+      cyclotomic 113 ℤ * cyclotomic 339 ℤ *
+      cyclotomic 461 ℤ * cyclotomic 1383 ℤ *
+      cyclotomic 52093 ℤ * cyclotomic 156279 ℤ = xm 156279 - 1 := by
   have h := prod_cyclotomic_eq_xm_sub_one (n := 156279) (by norm_num)
   rw [divisors_156279] at h
-  simp only [Finset.prod_insert, Finset.mem_insert, Finset.mem_singleton, Finset.prod_singleton,
+  simp only [prod_insert, mem_insert, mem_singleton, prod_singleton,
     OfNat.one_ne_ofNat, Nat.reduceEqDiff, or_self, not_false_eq_true] at h
   simpa only [mul_assoc] using h
 
 private lemma height_cyclotomic_pq {p q N : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     (hN : N = p * q)
-    (hid : Polynomial.cyclotomic N ℤ * (1 - xm p) * (1 - xm q) =
+    (hid : cyclotomic N ℤ * (1 - xm p) * (1 - xm q) =
       (1 - X) * (1 - xm N)) :
-    height (Polynomial.cyclotomic N ℤ) ≤ 1 := by
+    height (cyclotomic N ℤ) ≤ 1 := by
   subst hN
-  have hdeg : (Polynomial.cyclotomic (p * q) ℤ).natDegree < p * q := by
-    rw [Polynomial.natDegree_cyclotomic]
+  have hdeg : (cyclotomic (p * q) ℤ).natDegree < p * q := by
+    rw [natDegree_cyclotomic]
     have hcop : Nat.Coprime p q := (Nat.coprime_primes hp hq).mpr hpq
     rw [Nat.totient_mul hcop, Nat.totient_prime hp, Nat.totient_prime hq]
     exact Nat.mul_lt_mul_of_lt_of_lt (Nat.sub_lt hp.pos Nat.one_pos) (Nat.sub_lt hq.pos Nat.one_pos)
   have hPG : ∀ k < p * q,
-      (Polynomial.cyclotomic (p * q) ℤ * (1 - xm p) * (1 - xm q)).coeff k =
+      (cyclotomic (p * q) ℤ * (1 - xm p) * (1 - xm q)).coeff k =
         (1 - X : Polynomial ℤ).coeff k := by
     intro k hk
     rw [hid, coeff_mul_one_sub_xm, if_neg (not_le.mpr hk), sub_zero]
@@ -963,19 +962,19 @@ private lemma height_cyclotomic_pq {p q N : ℕ} (hp : p.Prime) (hq : q.Prime) (
   · rw [coeff_eq_conv_Ncount hp.pos hq.pos hPG k hk]
     have hlcm : Nat.lcm p q = p * q :=
       ((Nat.coprime_primes hp hq).mpr hpq).lcm_eq_mul
-    have hconv : ∑ j ∈ Finset.range (k + 1), (1 - X : Polynomial ℤ).coeff j * Ncount p q (k - j) =
+    have hconv : ∑ j ∈ range (k + 1), (1 - X : Polynomial ℤ).coeff j * Ncount p q (k - j) =
         Ncount p q k - (if 1 ≤ k then Ncount p q (k - 1) else 0) := by
       cases k with
       | zero => simp
       | succ m =>
-        rw [Finset.sum_range_succ', Finset.sum_range_succ']
-        have hrest : ∑ j ∈ Finset.range m,
+        rw [sum_range_succ', sum_range_succ']
+        have hrest : ∑ j ∈ range m,
             (1 - X : Polynomial ℤ).coeff (j + 2) * Ncount p q (m + 1 - (j + 2)) = 0 := by
-          refine Finset.sum_eq_zero fun j _ => ?_
-          simp only [Polynomial.coeff_sub, Polynomial.coeff_one, Polynomial.coeff_X]
+          refine sum_eq_zero fun j _ => ?_
+          simp only [coeff_sub, Polynomial.coeff_one, coeff_X]
           simp
         rw [hrest]
-        simp [Polynomial.coeff_sub, Polynomial.coeff_one, Polynomial.coeff_X]
+        simp [coeff_sub, Polynomial.coeff_one, coeff_X]
         ring
     rw [hconv]
     have h0a := Ncount_nonneg p q k
@@ -985,44 +984,44 @@ private lemma height_cyclotomic_pq {p q N : ℕ} (hp : p.Prime) (hq : q.Prime) (
       have h1b := Ncount_le_one hp.pos hq.pos (by omega : k - 1 < Nat.lcm p q)
       omega
     · omega
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_lt_of_le hdeg (not_lt.mp hk))]
+  · rw [coeff_eq_zero_of_natDegree_lt (lt_of_lt_of_le hdeg (not_lt.mp hk))]
     simp
 
 private lemma one_sub_eq_neg_sub (a : Polynomial ℤ) : 1 - a = -(a - 1) := by abel
 
 private lemma id_phi339 :
-    Polynomial.cyclotomic 339 ℤ * (1 - xm 3) * (1 - xm 113) = (1 - X) * (1 - xm 339) := by
+    cyclotomic 339 ℤ * (1 - xm 3) * (1 - xm 113) = (1 - X) * (1 - xm 339) := by
   rw [one_sub_eq_neg_sub (xm 3), one_sub_eq_neg_sub (xm 113),
       one_sub_eq_neg_sub X, one_sub_eq_neg_sub (xm 339),
-      ← prod_X_pow_sub_3, ← prod_X_pow_sub_113, ← prod_X_pow_sub_339, ← Polynomial.cyclotomic_one ℤ]
+      ← prod_X_pow_sub_3, ← prod_X_pow_sub_113, ← prod_X_pow_sub_339, ← cyclotomic_one ℤ]
   ring
 
 private lemma id_phi1383 :
-    Polynomial.cyclotomic 1383 ℤ * (1 - xm 3) * (1 - xm 461) = (1 - X) * (1 - xm 1383) := by
+    cyclotomic 1383 ℤ * (1 - xm 3) * (1 - xm 461) = (1 - X) * (1 - xm 1383) := by
   rw [one_sub_eq_neg_sub (xm 3), one_sub_eq_neg_sub (xm 461),
       one_sub_eq_neg_sub X, one_sub_eq_neg_sub (xm 1383),
-      ← prod_X_pow_sub_3, ← prod_X_pow_sub_461, ← prod_X_pow_sub_1383, ← Polynomial.cyclotomic_one ℤ]
+      ← prod_X_pow_sub_3, ← prod_X_pow_sub_461, ← prod_X_pow_sub_1383, ← cyclotomic_one ℤ]
   ring
 
 private lemma id_phi52093 :
-    Polynomial.cyclotomic 52093 ℤ * (1 - xm 113) * (1 - xm 461) = (1 - X) * (1 - xm 52093) := by
+    cyclotomic 52093 ℤ * (1 - xm 113) * (1 - xm 461) = (1 - X) * (1 - xm 52093) := by
   rw [one_sub_eq_neg_sub (xm 113), one_sub_eq_neg_sub (xm 461),
       one_sub_eq_neg_sub X, one_sub_eq_neg_sub (xm 52093),
-      ← prod_X_pow_sub_113, ← prod_X_pow_sub_461, ← prod_X_pow_sub_52093, ← Polynomial.cyclotomic_one ℤ]
+      ← prod_X_pow_sub_113, ← prod_X_pow_sub_461, ← prod_X_pow_sub_52093, ← cyclotomic_one ℤ]
   ring
 
-private lemma height_phi339 : height (Polynomial.cyclotomic 339 ℤ) ≤ 1 :=
+private lemma height_phi339 : height (cyclotomic 339 ℤ) ≤ 1 :=
   height_cyclotomic_pq prime_3 prime_113 (by norm_num) (by norm_num) id_phi339
 
-private lemma height_phi1383 : height (Polynomial.cyclotomic 1383 ℤ) ≤ 1 :=
+private lemma height_phi1383 : height (cyclotomic 1383 ℤ) ≤ 1 :=
   height_cyclotomic_pq prime_3 prime_461 (by norm_num) (by norm_num) id_phi1383
 
-private lemma height_phi52093 : height (Polynomial.cyclotomic 52093 ℤ) ≤ 1 :=
+private lemma height_phi52093 : height (cyclotomic 52093 ℤ) ≤ 1 :=
   height_cyclotomic_pq prime_113 prime_461 (by norm_num) (by norm_num) id_phi52093
 
 private lemma id_phi156279 :
-    Polynomial.cyclotomic 156279 ℤ * (1 - xm 339) * (1 - xm 1383) * (1 - xm 52093) =
-      (1 - xm 156279) * Polynomial.cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) := by
+    cyclotomic 156279 ℤ * (1 - xm 339) * (1 - xm 1383) * (1 - xm 52093) =
+      (1 - xm 156279) * cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) := by
   rw [one_sub_eq_neg_sub (xm 339), one_sub_eq_neg_sub (xm 1383),
       one_sub_eq_neg_sub (xm 52093), one_sub_eq_neg_sub (xm 156279),
       one_sub_eq_neg_sub (xm 113), one_sub_eq_neg_sub (xm 461),
@@ -1030,42 +1029,42 @@ private lemma id_phi156279 :
       ← prod_X_pow_sub_156279, ← prod_X_pow_sub_113, ← prod_X_pow_sub_461]
   ring
 
-private lemma deg_phi113 : (Polynomial.cyclotomic 113 ℤ).natDegree = 112 := by
-  rw [Polynomial.natDegree_cyclotomic, Nat.totient_prime prime_113]
+private lemma deg_phi113 : (cyclotomic 113 ℤ).natDegree = 112 := by
+  rw [natDegree_cyclotomic, Nat.totient_prime prime_113]
 
-private lemma deg_phi339 : (Polynomial.cyclotomic 339 ℤ).natDegree = 224 := by
-  rw [Polynomial.natDegree_cyclotomic, show (339 : ℕ) = 3 * 113 by norm_num,
+private lemma deg_phi339 : (cyclotomic 339 ℤ).natDegree = 224 := by
+  rw [natDegree_cyclotomic, show (339 : ℕ) = 3 * 113 by norm_num,
     Nat.totient_mul (by norm_num), Nat.totient_prime prime_3, Nat.totient_prime prime_113]
 
-private lemma deg_phi461 : (Polynomial.cyclotomic 461 ℤ).natDegree = 460 := by
-  rw [Polynomial.natDegree_cyclotomic, Nat.totient_prime prime_461]
+private lemma deg_phi461 : (cyclotomic 461 ℤ).natDegree = 460 := by
+  rw [natDegree_cyclotomic, Nat.totient_prime prime_461]
 
-private lemma deg_phi1383 : (Polynomial.cyclotomic 1383 ℤ).natDegree = 920 := by
-  rw [Polynomial.natDegree_cyclotomic, show (1383 : ℕ) = 3 * 461 by norm_num,
+private lemma deg_phi1383 : (cyclotomic 1383 ℤ).natDegree = 920 := by
+  rw [natDegree_cyclotomic, show (1383 : ℕ) = 3 * 461 by norm_num,
     Nat.totient_mul (by norm_num), Nat.totient_prime prime_3, Nat.totient_prime prime_461]
 
-private lemma deg_phi52093 : (Polynomial.cyclotomic 52093 ℤ).natDegree = 51520 := by
-  rw [Polynomial.natDegree_cyclotomic, show (52093 : ℕ) = 113 * 461 by norm_num,
+private lemma deg_phi52093 : (cyclotomic 52093 ℤ).natDegree = 51520 := by
+  rw [natDegree_cyclotomic, show (52093 : ℕ) = 113 * 461 by norm_num,
     Nat.totient_mul (by norm_num), Nat.totient_prime prime_113, Nat.totient_prime prime_461]
 
-private lemma deg_phi156279 : (Polynomial.cyclotomic 156279 ℤ).natDegree = 103040 := by
-  rw [Polynomial.natDegree_cyclotomic, show (156279 : ℕ) = 3 * 113 * 461 by norm_num,
+private lemma deg_phi156279 : (cyclotomic 156279 ℤ).natDegree = 103040 := by
+  rw [natDegree_cyclotomic, show (156279 : ℕ) = 3 * 113 * 461 by norm_num,
     Nat.totient_mul (by norm_num), Nat.totient_mul (by norm_num),
     Nat.totient_prime prime_3, Nat.totient_prime prime_113, Nat.totient_prime prime_461]
 
-private lemma height_phi156279 : height (Polynomial.cyclotomic 156279 ℤ) ≤ 2 := by
+private lemma height_phi156279 : height (cyclotomic 156279 ℤ) ≤ 2 := by
   refine height_le_of_reverse _ 2 (Or.inl (cyclotomic_reverse 156279 (by norm_num))) ?_
   intro k hk
   rw [deg_phi156279] at hk
   have hklt : k < 52093 := by omega
   have hPG : ∀ m < 52093,
-      (Polynomial.cyclotomic 156279 ℤ * (1 - xm 339) * (1 - xm 1383)).coeff m =
-        (Polynomial.cyclotomic 3 ℤ * ((1 - xm 113) * (1 - xm 461))).coeff m := by
+      (cyclotomic 156279 ℤ * (1 - xm 339) * (1 - xm 1383)).coeff m =
+        (cyclotomic 3 ℤ * ((1 - xm 113) * (1 - xm 461))).coeff m := by
     intro m hm
     have h1 := congrArg (fun P => P.coeff m) id_phi156279
     rw [coeff_mul_one_sub_xm _ 52093, if_neg (not_le.mpr hm), sub_zero] at h1
-    have hr : (1 - xm 156279) * Polynomial.cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) =
-        (Polynomial.cyclotomic 3 ℤ * ((1 - xm 113) * (1 - xm 461))) * (1 - xm 156279) := by ac_rfl
+    have hr : (1 - xm 156279) * cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) =
+        (cyclotomic 3 ℤ * ((1 - xm 113) * (1 - xm 461))) * (1 - xm 156279) := by ac_rfl
     rw [hr, coeff_mul_one_sub_xm _ 156279, if_neg (by omega), sub_zero] at h1
     exact h1
   rw [coeff_eq_conv_Ncount (by norm_num) (by norm_num) hPG k hklt]
@@ -1110,37 +1109,37 @@ private lemma height_phi156279 : height (Polynomial.cyclotomic 156279 ℤ) ≤ 2
         · omega
         · rw [if_neg h1, if_neg h2, hz0]; omega
   let H : Polynomial ℤ := (1 - xm 113) * (1 - xm 461)
-  have hPhi3 : Polynomial.cyclotomic 3 ℤ = 1 + X + X ^ 2 := by
-    rw [Polynomial.cyclotomic_three]; ring
-  have hcoeff_prod : ∀ j, (Polynomial.cyclotomic 3 ℤ * H).coeff j =
+  have hPhi3 : cyclotomic 3 ℤ = 1 + X + X ^ 2 := by
+    rw [cyclotomic_three]; ring
+  have hcoeff_prod : ∀ j, (cyclotomic 3 ℤ * H).coeff j =
       H.coeff j + (if 1 ≤ j then H.coeff (j - 1) else 0) +
         (if 2 ≤ j then H.coeff (j - 2) else 0) := by
     intro j
     rw [hPhi3, add_mul, add_mul, one_mul, Polynomial.coeff_add, Polynomial.coeff_add,
-      show X * H = X ^ 1 * H by simp, Polynomial.coeff_X_pow_mul', Polynomial.coeff_X_pow_mul']
-  have hsum_eq : ∑ j ∈ Finset.range (k + 1), (Polynomial.cyclotomic 3 ℤ * H).coeff j * Ncount 339 1383 (k - j) =
-      ∑ j ∈ Finset.range (k + 1), H.coeff j * N3 (k - j) := by
-    simp_rw [hcoeff_prod, add_mul, Finset.sum_add_distrib]
-    have hs1 : ∑ j ∈ Finset.range (k + 1),
+      show X * H = X ^ 1 * H by simp, coeff_X_pow_mul', coeff_X_pow_mul']
+  have hsum_eq : ∑ j ∈ range (k + 1), (cyclotomic 3 ℤ * H).coeff j * Ncount 339 1383 (k - j) =
+      ∑ j ∈ range (k + 1), H.coeff j * N3 (k - j) := by
+    simp_rw [hcoeff_prod, add_mul, sum_add_distrib]
+    have hs1 : ∑ j ∈ range (k + 1),
         (if 1 ≤ j then H.coeff (j - 1) else 0) * Ncount 339 1383 (k - j) =
-        ∑ j ∈ Finset.range (k + 1),
+        ∑ j ∈ range (k + 1),
           H.coeff j * (if 1 ≤ k - j then Ncount 339 1383 (k - j - 1) else 0) := by
       cases k with
       | zero => simp
       | succ m =>
-        conv_lhs => rw [Finset.sum_range_succ']
+        conv_lhs => rw [sum_range_succ']
         conv_rhs => rw [Finset.sum_range_succ]
         simp only [Nat.not_le.mpr Nat.zero_lt_one, if_false, zero_mul, add_zero,
           Nat.sub_self, mul_zero]
-        refine Finset.sum_congr rfl fun j hj => ?_
-        have hjm : j < m + 1 := Finset.mem_range.mp hj
+        refine sum_congr rfl fun j hj => ?_
+        have hjm : j < m + 1 := mem_range.mp hj
         rw [if_pos (Nat.succ_le_succ (Nat.zero_le j)), Nat.add_sub_cancel,
           if_pos (by omega : 1 ≤ m + 1 - j)]
         have : m + 1 - (j + 1) = m + 1 - j - 1 := by omega
         rw [this]
-    have hs2 : ∑ j ∈ Finset.range (k + 1),
+    have hs2 : ∑ j ∈ range (k + 1),
         (if 2 ≤ j then H.coeff (j - 2) else 0) * Ncount 339 1383 (k - j) =
-        ∑ j ∈ Finset.range (k + 1),
+        ∑ j ∈ range (k + 1),
           H.coeff j * (if 2 ≤ k - j then Ncount 339 1383 (k - j - 2) else 0) := by
       cases k with
       | zero => simp
@@ -1148,19 +1147,19 @@ private lemma height_phi156279 : height (Polynomial.cyclotomic 156279 ℤ) ≤ 2
         cases m with
         | zero => simp [Finset.sum_range_succ]
         | succ r =>
-          conv_lhs => rw [Finset.sum_range_succ', Finset.sum_range_succ']
+          conv_lhs => rw [sum_range_succ', sum_range_succ']
           conv_rhs => rw [Finset.sum_range_succ, Finset.sum_range_succ]
           simp only [show ¬ (2 ≤ 0) by omega, show ¬ (2 ≤ 1) by omega,
             show ¬ (2 ≤ r + 2 - (r + 2)) by omega, show ¬ (2 ≤ r + 2 - (r + 1)) by omega,
             if_false, zero_mul, mul_zero, add_zero]
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have hjr : j < r + 1 := Finset.mem_range.mp hj
+          refine sum_congr rfl fun j hj => ?_
+          have hjr : j < r + 1 := mem_range.mp hj
           rw [if_pos (by omega : 2 ≤ j + 2), show j + 2 - 2 = j by omega,
             if_pos (by omega : 2 ≤ r + 2 - j)]
           have : r + 2 - (j + 2) = r + 2 - j - 2 := by omega
           rw [this]
-    rw [hs1, hs2, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hs1, hs2, ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun j _ => ?_
     dsimp only [N3]; ring
   rw [hsum_eq]
   have hHexp : H = 1 - xm 113 - xm 461 + xm 574 := by
@@ -1173,23 +1172,23 @@ private lemma height_phi156279 : height (Polynomial.cyclotomic 156279 ℤ) ≤ 2
       (if j = 461 then 1 else 0) + (if j = 574 then 1 else 0) := by
     intro j
     rw [hHexp]
-    simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one, coeff_xm]
-  have hfinal : ∑ j ∈ Finset.range (k + 1), H.coeff j * N3 (k - j) =
+    simp only [Polynomial.coeff_add, coeff_sub, Polynomial.coeff_one, coeff_xm]
+  have hfinal : ∑ j ∈ range (k + 1), H.coeff j * N3 (k - j) =
       N3 k - (if 113 ≤ k then N3 (k - 113) else 0) -
       (if 461 ≤ k then N3 (k - 461) else 0) +
       (if 574 ≤ k then N3 (k - 574) else 0) := by
-    simp_rw [hHcoeff, add_mul, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
-    have hpt : ∀ c : ℕ, ∑ j ∈ Finset.range (k + 1), (if j = c then (1 : ℤ) else 0) * N3 (k - j) =
+    simp_rw [hHcoeff, add_mul, sub_mul, sum_add_distrib, sum_sub_distrib]
+    have hpt : ∀ c : ℕ, ∑ j ∈ range (k + 1), (if j = c then (1 : ℤ) else 0) * N3 (k - j) =
         if c ≤ k then N3 (k - c) else 0 := by
       intro c
       by_cases hc : c ≤ k
-      · rw [if_pos hc, Finset.sum_eq_single c]
+      · rw [if_pos hc, sum_eq_single c]
         · simp
         · intro j _ hjc; rw [if_neg hjc, zero_mul]
-        · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hc)) h
+        · intro h; exact absurd (mem_range.mpr (Nat.lt_succ_of_le hc)) h
       · rw [if_neg hc]
-        refine Finset.sum_eq_zero fun j hj => ?_
-        have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+        refine sum_eq_zero fun j hj => ?_
+        have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
         rw [if_neg (by omega), zero_mul]
     rw [hpt 0, hpt 113, hpt 461, hpt 574]
     simp
@@ -1203,11 +1202,11 @@ private lemma height_phi156279 : height (Polynomial.cyclotomic 156279 ℤ) ≤ 2
 /-! ### Algebraic bounds for `0xd4` (height ≤ 678) and `0xe8` (height ≤ 1350) -/
 
 private lemma height_0xd4 :
-    height (Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-      Polynomial.cyclotomic 52093 ℤ * Polynomial.cyclotomic 156279 ℤ) ≤ 678 := by
-  let P := Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-    Polynomial.cyclotomic 52093 ℤ * Polynomial.cyclotomic 156279 ℤ
-  let G := Polynomial.cyclotomic 3 ℤ * (1 - xm 461) * Polynomial.cyclotomic 113 ℤ
+    height (cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+      cyclotomic 52093 ℤ * cyclotomic 156279 ℤ) ≤ 678 := by
+  let P := cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+    cyclotomic 52093 ℤ * cyclotomic 156279 ℤ
+  let G := cyclotomic 3 ℤ * (1 - xm 461) * cyclotomic 113 ℤ
   have hid : P * (1 - xm 339) * (1 - xm 1383) = (1 - xm 156279) * G := by
     dsimp only [P, G]
     rw [one_sub_eq_neg_sub (xm 339), one_sub_eq_neg_sub (xm 1383),
@@ -1216,19 +1215,19 @@ private lemma height_0xd4 :
     ring
   have hdeg : P.natDegree < 156279 := by
     dsimp only [P]
-    have h1 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-      Polynomial.cyclotomic 52093 ℤ) (q := Polynomial.cyclotomic 156279 ℤ)
-    have h2 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ)
-      (q := Polynomial.cyclotomic 52093 ℤ)
-    have h3 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 113 ℤ) (q := Polynomial.cyclotomic 461 ℤ)
+    have h1 := natDegree_mul_le (p := cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+      cyclotomic 52093 ℤ) (q := cyclotomic 156279 ℤ)
+    have h2 := natDegree_mul_le (p := cyclotomic 113 ℤ * cyclotomic 461 ℤ)
+      (q := cyclotomic 52093 ℤ)
+    have h3 := natDegree_mul_le (p := cyclotomic 113 ℤ) (q := cyclotomic 461 ℤ)
     have hd1 := deg_phi113
     have hd2 := deg_phi461
     have hd3 := deg_phi52093
     have hd4 := deg_phi156279
     omega
   have hl1 : l1Norm G ≤ 678 := by
-    have h1 := l1Norm_mul_le (Polynomial.cyclotomic 3 ℤ * (1 - xm 461)) (Polynomial.cyclotomic 113 ℤ)
-    have h2 := l1Norm_mul_le (Polynomial.cyclotomic 3 ℤ) (1 - xm 461)
+    have h1 := l1Norm_mul_le (cyclotomic 3 ℤ * (1 - xm 461)) (cyclotomic 113 ℤ)
+    have h2 := l1Norm_mul_le (cyclotomic 3 ℤ) (1 - xm 461)
     have ha := l1Norm_cyclotomic_prime prime_3
     have hb := l1Norm_one_sub_xm (n := 461) (by norm_num)
     have hc := l1Norm_cyclotomic_prime prime_113
@@ -1240,48 +1239,48 @@ private lemma height_0xd4 :
   intro k
   by_cases hk : k < 156279
   · exact (coeff_natAbs_le_l1Norm_of_two_sub (by norm_num) (by norm_num) (by decide) hPG k hk).trans hl1
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_lt_of_le hdeg (not_lt.mp hk))]
+  · rw [coeff_eq_zero_of_natDegree_lt (lt_of_lt_of_le hdeg (not_lt.mp hk))]
     simp
 
 private lemma height_0xe8 :
-    height (Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
-      Polynomial.cyclotomic 52093 ℤ * Polynomial.cyclotomic 156279 ℤ) ≤ 1350 := by
-  let P := Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
-    Polynomial.cyclotomic 52093 ℤ * Polynomial.cyclotomic 156279 ℤ
-  let G := (1 - X) * (Polynomial.cyclotomic 3 ℤ * Polynomial.cyclotomic 1383 ℤ) *
-    Polynomial.cyclotomic 339 ℤ
+    height (cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
+      cyclotomic 52093 ℤ * cyclotomic 156279 ℤ) ≤ 1350 := by
+  let P := cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
+    cyclotomic 52093 ℤ * cyclotomic 156279 ℤ
+  let G := (1 - X) * (cyclotomic 3 ℤ * cyclotomic 1383 ℤ) *
+    cyclotomic 339 ℤ
   have hid : P * (1 - xm 339) * (1 - xm 1383) = (1 - xm 156279) * G := by
     dsimp only [P, G]
     rw [one_sub_eq_neg_sub X, one_sub_eq_neg_sub (xm 339), one_sub_eq_neg_sub (xm 1383),
-        one_sub_eq_neg_sub (xm 156279), ← Polynomial.cyclotomic_one ℤ,
+        one_sub_eq_neg_sub (xm 156279), ← cyclotomic_one ℤ,
         ← prod_X_pow_sub_339, ← prod_X_pow_sub_1383, ← prod_X_pow_sub_156279]
     ring
   have hdeg : P.natDegree < 156279 := by
     dsimp only [P]
-    have h1 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
-      Polynomial.cyclotomic 52093 ℤ) (q := Polynomial.cyclotomic 156279 ℤ)
-    have h2 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ)
-      (q := Polynomial.cyclotomic 52093 ℤ)
-    have h3 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 339 ℤ) (q := Polynomial.cyclotomic 1383 ℤ)
+    have h1 := natDegree_mul_le (p := cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
+      cyclotomic 52093 ℤ) (q := cyclotomic 156279 ℤ)
+    have h2 := natDegree_mul_le (p := cyclotomic 339 ℤ * cyclotomic 1383 ℤ)
+      (q := cyclotomic 52093 ℤ)
+    have h3 := natDegree_mul_le (p := cyclotomic 339 ℤ) (q := cyclotomic 1383 ℤ)
     have hd1 := deg_phi339
     have hd2 := deg_phi1383
     have hd3 := deg_phi52093
     have hd4 := deg_phi156279
     omega
   have hl1 : l1Norm G ≤ 1350 := by
-    have h1 := l1Norm_mul_le ((1 - X) * (Polynomial.cyclotomic 3 ℤ * Polynomial.cyclotomic 1383 ℤ))
-      (Polynomial.cyclotomic 339 ℤ)
-    have h2 := l1Norm_mul_le (1 - X) (Polynomial.cyclotomic 3 ℤ * Polynomial.cyclotomic 1383 ℤ)
+    have h1 := l1Norm_mul_le ((1 - X) * (cyclotomic 3 ℤ * cyclotomic 1383 ℤ))
+      (cyclotomic 339 ℤ)
+    have h2 := l1Norm_mul_le (1 - X) (cyclotomic 3 ℤ * cyclotomic 1383 ℤ)
     have ha : l1Norm (1 - X : Polynomial ℤ) ≤ 2 := by
       simpa using l1Norm_one_sub_X_pow (n := 1) Nat.one_pos
-    have hb : l1Norm (Polynomial.cyclotomic 3 ℤ * Polynomial.cyclotomic 1383 ℤ) ≤ 3 := by
-      have hexp := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_461 (n := 3) (by norm_num) ℤ
+    have hb : l1Norm (cyclotomic 3 ℤ * cyclotomic 1383 ℤ) ≤ 3 := by
+      have hexp := cyclotomic_expand_eq_cyclotomic_mul prime_461 (n := 3) (by norm_num) ℤ
       rw [show 3 * 461 = 1383 by norm_num, mul_comm] at hexp
       rw [← hexp, l1Norm_expand _ (by norm_num)]
       exact l1Norm_cyclotomic_prime prime_3
-    have hc : l1Norm (Polynomial.cyclotomic 339 ℤ) ≤ 225 := by
+    have hc : l1Norm (cyclotomic 339 ℤ) ≤ 225 := by
       have hd := deg_phi339
-      have := l1Norm_le_mul_height (Polynomial.cyclotomic 339 ℤ)
+      have := l1Norm_le_mul_height (cyclotomic 339 ℤ)
       have := height_phi339
       nlinarith
     nlinarith
@@ -1292,7 +1291,7 @@ private lemma height_0xe8 :
   intro k
   by_cases hk : k < 156279
   · exact (coeff_natAbs_le_l1Norm_of_two_sub (by norm_num) (by norm_num) (by decide) hPG k hk).trans hl1
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_lt_of_le hdeg (not_lt.mp hk))]
+  · rw [coeff_eq_zero_of_natDegree_lt (lt_of_lt_of_le hdeg (not_lt.mp hk))]
     simp
 
 /-! ### Part 4: Periodic `A(r0) + c(j)` framework for `0x68`, `0x69`, `0x94` -/
@@ -1302,7 +1301,7 @@ private def sumRange (f : ℕ → ℤ) : ℕ → ℤ
   | n + 1 => sumRange f n + f n
 
 private lemma sumRange_eq_finset (f : ℕ → ℤ) (n : ℕ) :
-    sumRange f n = ∑ i ∈ Finset.range n, f i := by
+    sumRange f n = ∑ i ∈ range n, f i := by
   induction n with
   | zero => simp [sumRange]
   | succ n ih => simp [sumRange, Finset.sum_range_succ, ih]
@@ -1381,7 +1380,7 @@ private lemma seq_eq_hRec {f g : ℕ → ℤ} {M : ℕ}
     linarith
 
 private lemma uRec_eq_sum (g : ℕ → ℤ) (k : ℕ) :
-    uRec g k = ∑ j ∈ Finset.range (k / 113 + 1), g (k % 113 + 113 * j) := by
+    uRec g k = ∑ j ∈ range (k / 113 + 1), g (k % 113 + 113 * j) := by
   induction k using Nat.strongRecOn with
   | ind k ih =>
     rw [uRec_eq]
@@ -1415,14 +1414,14 @@ private lemma uRec_eq_uPer {g : ℕ → ℤ} {K J : ℕ}
     have : m < m % 113 + 113 * j := by omega
     omega
   by_cases hle : m / 113 + 1 ≤ J
-  · refine Finset.sum_subset (Finset.range_mono hle) fun j _ hj => ?_
-    exact h2 j (by simp only [Finset.mem_range] at hj; omega)
+  · refine sum_subset (range_mono hle) fun j _ hj => ?_
+    exact h2 j (by simp only [mem_range] at hj; omega)
   · symm
-    refine Finset.sum_subset (Finset.range_mono (by omega)) fun j _ hj => ?_
-    exact h1 j (by simp only [Finset.mem_range] at hj; omega)
+    refine sum_subset (range_mono (by omega)) fun j _ hj => ?_
+    exact h1 j (by simp only [mem_range] at hj; omega)
 
 private lemma hRec_eq_sum (g : ℕ → ℤ) (r0 k : ℕ) (hr0 : r0 < 461) :
-    hRec g (r0 + 461 * k) = ∑ t ∈ Finset.range (k + 1), uRec g (r0 + 461 * t) := by
+    hRec g (r0 + 461 * k) = ∑ t ∈ range (k + 1), uRec g (r0 + 461 * t) := by
   induction k with
   | zero =>
     rw [mul_zero, add_zero, hRec_eq, if_neg (not_le.mpr hr0), add_zero]
@@ -1474,17 +1473,17 @@ private lemma hRec_periodic_formula {g : ℕ → ℤ} {K J : ℕ}
         cSum g J ((p0 + k + 1) % 113) := by
   intro p0
   rw [hRec_eq_sum g r0 k hr0]
-  have hsplit : ∑ t ∈ Finset.range (k + 1), uRec g (r0 + 461 * t) =
-      ∑ t ∈ Finset.range K, uRec g (r0 + 461 * t) +
+  have hsplit : ∑ t ∈ range (k + 1), uRec g (r0 + 461 * t) =
+      ∑ t ∈ range K, uRec g (r0 + 461 * t) +
       ∑ t ∈ Finset.Ico K (k + 1), uRec g (r0 + 461 * t) := by
-    rw [Finset.sum_range_add_sum_Ico _ (by omega)]
+    rw [sum_range_add_sum_Ico _ (by omega)]
   rw [hsplit, sumRange_eq_finset]
   have htail : ∑ t ∈ Finset.Ico K (k + 1), uRec g (r0 + 461 * t) =
       cSum g J (p0 + k + 1) - cSum g J (p0 + K) := by
     have hcongr : ∑ t ∈ Finset.Ico K (k + 1), uRec g (r0 + 461 * t) =
         ∑ t ∈ Finset.Ico K (k + 1), uPer g J ((461 * (p0 + t)) % 113) := by
-      refine Finset.sum_congr rfl fun t ht => ?_
-      have htK : K ≤ t := (Finset.mem_Ico.mp ht).1
+      refine sum_congr rfl fun t ht => ?_
+      have htK : K ≤ t := (mem_Ico.mp ht).1
       rw [uRec_eq_uPer hg hJ (by nlinarith)]
       have hmod : (r0 + 461 * t) % 113 = (461 * (p0 + t)) % 113 := by
         dsimp only [p0]
@@ -1499,7 +1498,7 @@ private lemma hRec_periodic_formula {g : ℕ → ℤ} {K J : ℕ}
     rw [hcongr]
     have hshift : ∑ t ∈ Finset.Ico K (k + 1), uPer g J ((461 * (p0 + t)) % 113) =
         ∑ s ∈ Finset.Ico (p0 + K) (p0 + k + 1), uPer g J ((461 * s) % 113) := by
-      have h1 := Finset.sum_Ico_add (fun s => uPer g J ((461 * s) % 113)) K (k + 1) p0
+      have h1 := sum_Ico_add (fun s => uPer g J ((461 * s) % 113)) K (k + 1) p0
       have h2 : K + p0 = p0 + K := by omega
       have h3 : k + 1 + p0 = p0 + k + 1 := by omega
       rw [h2, h3] at h1
@@ -1507,7 +1506,7 @@ private lemma hRec_periodic_formula {g : ℕ → ℤ} {K J : ℕ}
     rw [hshift]
     unfold cSum
     rw [sumRange_eq_finset, sumRange_eq_finset]
-    have := Finset.sum_range_add_sum_Ico (fun s => uPer g J ((461 * s) % 113)) (m := p0 + K) (n := p0 + k + 1) (by omega)
+    have := sum_range_add_sum_Ico (fun s => uPer g J ((461 * s) % 113)) (m := p0 + K) (n := p0 + k + 1) (by omega)
     linarith
   rw [htail, cSum_mod hc0 (p0 + k + 1), cSum_mod hc0 (p0 + K)]
   ring
@@ -1571,8 +1570,8 @@ private def checkTransAndSum (g : ℕ → ℤ) (B r0 : ℕ) : ℕ → ℕ → �
 
 private lemma checkTransAndSum_sound (g : ℕ → ℤ) (B r0 : ℕ) :
     ∀ rem t acc res, checkTransAndSum g B r0 rem t acc = some res →
-      res = acc + ∑ s ∈ Finset.range rem, uRec g (r0 + 461 * (t + s)) ∧
-      ∀ j < rem, (acc + ∑ s ∈ Finset.range (j + 1), uRec g (r0 + 461 * (t + s))).natAbs ≤ B := by
+      res = acc + ∑ s ∈ range rem, uRec g (r0 + 461 * (t + s)) ∧
+      ∀ j < rem, (acc + ∑ s ∈ range (j + 1), uRec g (r0 + 461 * (t + s))).natAbs ≤ B := by
   intro rem
   induction rem with
   | zero =>
@@ -1586,11 +1585,11 @@ private lemma checkTransAndSum_sound (g : ℕ → ℤ) (B r0 : ℕ) :
     have hih := ih (t + 1) (acc + uFast g (r0 + 461 * t)) res h
     rw [uFast_eq_uRec] at hle hih
     constructor
-    · rw [hih.1, Finset.sum_range_succ']
+    · rw [hih.1, sum_range_succ']
       simp only [add_zero]
-      have hcongr : ∑ s ∈ Finset.range rem, uRec g (r0 + 461 * (t + (s + 1))) =
-          ∑ s ∈ Finset.range rem, uRec g (r0 + 461 * (t + 1 + s)) := by
-        refine Finset.sum_congr rfl fun s _ => ?_
+      have hcongr : ∑ s ∈ range rem, uRec g (r0 + 461 * (t + (s + 1))) =
+          ∑ s ∈ range rem, uRec g (r0 + 461 * (t + 1 + s)) := by
+        refine sum_congr rfl fun s _ => ?_
         have : t + (s + 1) = t + 1 + s := by omega
         rw [this]
       rw [hcongr]; ring
@@ -1599,14 +1598,14 @@ private lemma checkTransAndSum_sound (g : ℕ → ℤ) (B r0 : ℕ) :
       | zero => simpa [Finset.sum_range_succ] using hle
       | succ j =>
         have h1 := hih.2 j (by omega)
-        have hsum : acc + ∑ s ∈ Finset.range (j + 1 + 1), uRec g (r0 + 461 * (t + s)) =
+        have hsum : acc + ∑ s ∈ range (j + 1 + 1), uRec g (r0 + 461 * (t + s)) =
             (acc + uRec g (r0 + 461 * t)) +
-            ∑ s ∈ Finset.range (j + 1), uRec g (r0 + 461 * (t + 1 + s)) := by
-          rw [Finset.sum_range_succ']
+            ∑ s ∈ range (j + 1), uRec g (r0 + 461 * (t + 1 + s)) := by
+          rw [sum_range_succ']
           simp only [add_zero]
-          have hcongr : ∑ s ∈ Finset.range (j + 1), uRec g (r0 + 461 * (t + (s + 1))) =
-              ∑ s ∈ Finset.range (j + 1), uRec g (r0 + 461 * (t + 1 + s)) := by
-            refine Finset.sum_congr rfl fun s _ => ?_
+          have hcongr : ∑ s ∈ range (j + 1), uRec g (r0 + 461 * (t + (s + 1))) =
+              ∑ s ∈ range (j + 1), uRec g (r0 + 461 * (t + 1 + s)) := by
+            refine sum_congr rfl fun s _ => ?_
             have : t + (s + 1) = t + 1 + s := by omega
             rw [this]
           rw [hcongr]; ring
@@ -1696,9 +1695,9 @@ private def f_phi3q (q k : ℕ) : ℤ :=
   else if q ≤ k then 1 else 0
 
 private lemma cyclotomic_3q_mul_one_sub_X3 {q N : ℕ} (hq : q.Prime) (hN : N = 3 * q)
-    (hid : Polynomial.cyclotomic N ℤ * (1 - xm 3) * (1 - xm q) =
+    (hid : cyclotomic N ℤ * (1 - xm 3) * (1 - xm q) =
       (1 - X) * (1 - xm N)) :
-    Polynomial.cyclotomic N ℤ * (1 - xm 3) =
+    cyclotomic N ℤ * (1 - xm 3) =
       (1 - X) * (1 + xm q + xm (2 * q)) := by
   subst hN
   have hfac : (1 - xm (3 * q) : Polynomial ℤ) = (1 + xm q + xm (2 * q)) * (1 - xm q) := by
@@ -1710,7 +1709,7 @@ private lemma cyclotomic_3q_mul_one_sub_X3 {q N : ℕ} (hq : q.Prime) (hN : N = 
   have hne : (1 - xm q : Polynomial ℤ) ≠ 0 := by
     intro h
     have := congrArg (fun P => P.coeff 0) h
-    rw [Polynomial.coeff_sub, Polynomial.coeff_one, coeff_xm, Polynomial.coeff_zero] at this
+    rw [coeff_sub, Polynomial.coeff_one, coeff_xm, Polynomial.coeff_zero] at this
     simp [hq.pos.ne] at this
   exact mul_right_cancel₀ hne hid
 
@@ -1722,7 +1721,7 @@ private lemma one_sub_X_mul_three (q : ℕ) :
   abel
 
 private lemma coeff_cyclotomic_339 (k : ℕ) :
-    (Polynomial.cyclotomic 339 ℤ).coeff k = f_phi3q 113 k := by
+    (cyclotomic 339 ℤ).coeff k = f_phi3q 113 k := by
   have hmul := cyclotomic_3q_mul_one_sub_X3 prime_113 (by norm_num) id_phi339
   induction k using Nat.strongRecOn with
   | ind k ih =>
@@ -1733,8 +1732,8 @@ private lemma coeff_cyclotomic_339 (k : ℕ) :
         (if k = 113 then 1 else 0) - (if k = 114 then 1 else 0) +
         (if k = 226 then 1 else 0) - (if k = 227 then 1 else 0) := by
       rw [one_sub_X_mul_three 113]
-      simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_X, coeff_xm]
+      simp only [Polynomial.coeff_add, coeff_sub, Polynomial.coeff_one,
+        coeff_X, coeff_xm]
       omega
     have hrec_f : f_phi3q 113 k - (if 3 ≤ k then f_phi3q 113 (k - 3) else 0) =
         (if k = 0 then (1 : ℤ) else 0) - (if k = 1 then 1 else 0) +
@@ -1742,7 +1741,7 @@ private lemma coeff_cyclotomic_339 (k : ℕ) :
         (if k = 226 then 1 else 0) - (if k = 227 then 1 else 0) := by
       unfold f_phi3q
       omega
-    have hprev : (if 3 ≤ k then (Polynomial.cyclotomic 339 ℤ).coeff (k - 3) else 0) =
+    have hprev : (if 3 ≤ k then (cyclotomic 339 ℤ).coeff (k - 3) else 0) =
         (if 3 ≤ k then f_phi3q 113 (k - 3) else 0) := by
       split_ifs with hk
       · exact ih _ (by omega)
@@ -1751,7 +1750,7 @@ private lemma coeff_cyclotomic_339 (k : ℕ) :
     linarith
 
 private lemma coeff_cyclotomic_1383 (k : ℕ) :
-    (Polynomial.cyclotomic 1383 ℤ).coeff k = f_phi3q 461 k := by
+    (cyclotomic 1383 ℤ).coeff k = f_phi3q 461 k := by
   have hmul := cyclotomic_3q_mul_one_sub_X3 prime_461 (by norm_num) id_phi1383
   induction k using Nat.strongRecOn with
   | ind k ih =>
@@ -1762,8 +1761,8 @@ private lemma coeff_cyclotomic_1383 (k : ℕ) :
         (if k = 461 then 1 else 0) - (if k = 462 then 1 else 0) +
         (if k = 922 then 1 else 0) - (if k = 923 then 1 else 0) := by
       rw [one_sub_X_mul_three 461]
-      simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_X, coeff_xm]
+      simp only [Polynomial.coeff_add, coeff_sub, Polynomial.coeff_one,
+        coeff_X, coeff_xm]
       omega
     have hrec_f : f_phi3q 461 k - (if 3 ≤ k then f_phi3q 461 (k - 3) else 0) =
         (if k = 0 then (1 : ℤ) else 0) - (if k = 1 then 1 else 0) +
@@ -1771,7 +1770,7 @@ private lemma coeff_cyclotomic_1383 (k : ℕ) :
         (if k = 922 then 1 else 0) - (if k = 923 then 1 else 0) := by
       unfold f_phi3q
       omega
-    have hprev : (if 3 ≤ k then (Polynomial.cyclotomic 1383 ℤ).coeff (k - 3) else 0) =
+    have hprev : (if 3 ≤ k then (cyclotomic 1383 ℤ).coeff (k - 3) else 0) =
         (if 3 ≤ k then f_phi3q 461 (k - 3) else 0) := by
       split_ifs with hk
       · exact ih _ (by omega)
@@ -1867,41 +1866,41 @@ private lemma f_prod_rec (k : ℕ) :
     norm_num
 
 private lemma coeff_phi339_mul_phi1383 (k : ℕ) :
-    (Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ).coeff k = f_prod k := by
+    (cyclotomic 339 ℤ * cyclotomic 1383 ℤ).coeff k = f_prod k := by
   have hmul := cyclotomic_3q_mul_one_sub_X3 prime_113 (by norm_num) id_phi339
-  have hprod : (Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ) * (1 - xm 3) =
-      (1 - X + xm 113 - xm 114 + xm 226 - xm 227) * Polynomial.cyclotomic 1383 ℤ := by
+  have hprod : (cyclotomic 339 ℤ * cyclotomic 1383 ℤ) * (1 - xm 3) =
+      (1 - X + xm 113 - xm 114 + xm 226 - xm 227) * cyclotomic 1383 ℤ := by
     have h1 := one_sub_X_mul_three 113
-    calc (Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ) * (1 - xm 3)
-        = (Polynomial.cyclotomic 339 ℤ * (1 - xm 3)) * Polynomial.cyclotomic 1383 ℤ := by ac_rfl
-      _ = ((1 - X) * (1 + xm 113 + xm (2 * 113))) * Polynomial.cyclotomic 1383 ℤ := by rw [hmul]
+    calc (cyclotomic 339 ℤ * cyclotomic 1383 ℤ) * (1 - xm 3)
+        = (cyclotomic 339 ℤ * (1 - xm 3)) * cyclotomic 1383 ℤ := by ac_rfl
+      _ = ((1 - X) * (1 + xm 113 + xm (2 * 113))) * cyclotomic 1383 ℤ := by rw [hmul]
       _ = _ := by rw [h1]
   induction k using Nat.strongRecOn with
   | ind k ih =>
     have h1 := congrArg (fun P => P.coeff k) hprod
     rw [coeff_mul_one_sub_xm] at h1
     have hrhs : ((1 - X + xm 113 - xm 114 + xm 226 - xm 227) *
-        Polynomial.cyclotomic 1383 ℤ).coeff k =
+        cyclotomic 1383 ℤ).coeff k =
         f_phi3q 461 k - (if 1 ≤ k then f_phi3q 461 (k - 1) else 0) +
         (if 113 ≤ k then f_phi3q 461 (k - 113) else 0) -
         (if 114 ≤ k then f_phi3q 461 (k - 114) else 0) +
         (if 226 ≤ k then f_phi3q 461 (k - 226) else 0) -
         (if 227 ≤ k then f_phi3q 461 (k - 227) else 0) := by
-      have hX : ∀ c : ℕ, (xm c * Polynomial.cyclotomic 1383 ℤ).coeff k =
+      have hX : ∀ c : ℕ, (xm c * cyclotomic 1383 ℤ).coeff k =
           if c ≤ k then f_phi3q 461 (k - c) else 0 := by
         intro c
         rw [coeff_xm_mul]
         split_ifs
         · exact coeff_cyclotomic_1383 _
         · rfl
-      have hX1 : (X * Polynomial.cyclotomic 1383 ℤ).coeff k =
+      have hX1 : (X * cyclotomic 1383 ℤ).coeff k =
           if 1 ≤ k then f_phi3q 461 (k - 1) else 0 := by
         have : (X : Polynomial ℤ) = xm 1 := by rw [xm_eq_X_pow, pow_one]
         rw [this]; exact hX 1
-      simp only [sub_mul, add_mul, one_mul, Polynomial.coeff_sub, Polynomial.coeff_add,
+      simp only [sub_mul, add_mul, one_mul, coeff_sub, Polynomial.coeff_add,
         coeff_cyclotomic_1383, hX1, hX]
     have hrec_f := f_prod_rec k
-    have hprev : (if 3 ≤ k then (Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ).coeff (k - 3) else 0) =
+    have hprev : (if 3 ≤ k then (cyclotomic 339 ℤ * cyclotomic 1383 ℤ).coeff (k - 3) else 0) =
         (if 3 ≤ k then f_prod (k - 3) else 0) := by
       split_ifs with hk
       · exact ih _ (by omega)
@@ -1928,10 +1927,10 @@ private lemma f69_zero_of_ge (k : ℕ) (hk : 3 * 461 ≤ k) : f69 k = 0 := by
   norm_num
 
 private lemma coeff_g68 (k : ℕ) :
-    ((1 - X) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ).coeff k = f68 k := by
+    ((1 - X) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ).coeff k = f68 k := by
   have h1 : (1 - X : Polynomial ℤ) = 1 - xm 1 := by rw [xm_eq_X_pow, pow_one]
-  have : (1 - X) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ =
-      (Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ) * (1 - xm 1) := by
+  have : (1 - X) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ =
+      (cyclotomic 339 ℤ * cyclotomic 1383 ℤ) * (1 - xm 1) := by
     rw [h1]; ac_rfl
   rw [this, coeff_mul_one_sub_xm, coeff_phi339_mul_phi1383]
   unfold f68
@@ -1940,10 +1939,10 @@ private lemma coeff_g68 (k : ℕ) :
   · rfl
 
 private lemma coeff_g69 (k : ℕ) :
-    ((X - 1) * ((1 - X) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ)).coeff k = f69 k := by
-  let G := (1 - X) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ
+    ((X - 1) * ((1 - X) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ)).coeff k = f69 k := by
+  let G := (1 - X) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ
   change ((X - 1) * G).coeff k = f69 k
-  rw [sub_mul, one_mul, Polynomial.coeff_sub,
+  rw [sub_mul, one_mul, coeff_sub,
       show X * G = xm 1 * G by rw [xm_eq_X_pow, pow_one], coeff_xm_mul]
   unfold f69
   by_cases hk : 1 ≤ k
@@ -1984,44 +1983,44 @@ private lemma fA_zero_of_ge (k : ℕ) (hk : 1 * 461 ≤ k) : fA (3 * k) = 0 ∧ 
   ⟨fA_zero_of_ge_aux _ (by omega), fA_zero_of_ge_aux _ (by omega), fA_zero_of_ge_aux _ (by omega)⟩
 
 private lemma coeff_phi113_mul_phi461 (k : ℕ) :
-    (Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ).coeff k = f_113_461 k := by
-  have h113 : Polynomial.cyclotomic 113 ℤ * (1 - X) = 1 - xm 113 := by
+    (cyclotomic 113 ℤ * cyclotomic 461 ℤ).coeff k = f_113_461 k := by
+  have h113 : cyclotomic 113 ℤ * (1 - X) = 1 - xm 113 := by
     rw [one_sub_eq_neg_sub X, one_sub_eq_neg_sub (xm 113),
-        ← Polynomial.cyclotomic_one ℤ, ← prod_X_pow_sub_113]
+        ← cyclotomic_one ℤ, ← prod_X_pow_sub_113]
     ring
-  have hprod : (Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ) * (1 - xm 1) =
-      Polynomial.cyclotomic 461 ℤ * (1 - xm 113) := by
+  have hprod : (cyclotomic 113 ℤ * cyclotomic 461 ℤ) * (1 - xm 1) =
+      cyclotomic 461 ℤ * (1 - xm 113) := by
     have h1 : (1 - xm 1 : Polynomial ℤ) = 1 - X := by rw [xm_eq_X_pow, pow_one]
     rw [h1]
-    calc (Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ) * (1 - X)
-        = (Polynomial.cyclotomic 113 ℤ * (1 - X)) * Polynomial.cyclotomic 461 ℤ := by ac_rfl
-      _ = (1 - xm 113) * Polynomial.cyclotomic 461 ℤ := by rw [h113]
+    calc (cyclotomic 113 ℤ * cyclotomic 461 ℤ) * (1 - X)
+        = (cyclotomic 113 ℤ * (1 - X)) * cyclotomic 461 ℤ := by ac_rfl
+      _ = (1 - xm 113) * cyclotomic 461 ℤ := by rw [h113]
       _ = _ := by ac_rfl
   have : Fact (Nat.Prime 461) := ⟨prime_461⟩
-  have h461 : ∀ m, (Polynomial.cyclotomic 461 ℤ).coeff m = if m < 461 then 1 else 0 := by
+  have h461 : ∀ m, (cyclotomic 461 ℤ).coeff m = if m < 461 then 1 else 0 := by
     intro m
-    rw [Polynomial.cyclotomic_prime, Polynomial.finsetSum_coeff]
-    simp only [Polynomial.coeff_X_pow]
+    rw [cyclotomic_prime, finsetSum_coeff]
+    simp only [coeff_X_pow]
     by_cases hm : m < 461
-    · rw [if_pos hm, Finset.sum_eq_single m]
+    · rw [if_pos hm, sum_eq_single m]
       · simp
       · intro i _ him; rw [if_neg (Ne.symm him)]
-      · intro h; exact absurd (Finset.mem_range.mpr hm) h
+      · intro h; exact absurd (mem_range.mpr hm) h
     · rw [if_neg hm]
-      refine Finset.sum_eq_zero fun i hi => ?_
-      rw [Finset.mem_range] at hi
+      refine sum_eq_zero fun i hi => ?_
+      rw [mem_range] at hi
       rw [if_neg (by omega)]
   induction k using Nat.strongRecOn with
   | ind k ih =>
     have h1 := congrArg (fun P => P.coeff k) hprod
     rw [coeff_mul_one_sub_xm, coeff_mul_one_sub_xm, h461] at h1
-    have h113c : (if 113 ≤ k then (Polynomial.cyclotomic 461 ℤ).coeff (k - 113) else 0) =
+    have h113c : (if 113 ≤ k then (cyclotomic 461 ℤ).coeff (k - 113) else 0) =
         if 113 ≤ k then (if k - 113 < 461 then 1 else 0) else 0 := by
       by_cases h : 113 ≤ k
       · rw [if_pos h, if_pos h, h461]
       · rw [if_neg h, if_neg h]
     rw [h113c] at h1
-    have hprev : (if 1 ≤ k then (Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ).coeff (k - 1) else 0) =
+    have hprev : (if 1 ≤ k then (cyclotomic 113 ℤ * cyclotomic 461 ℤ).coeff (k - 1) else 0) =
         if 1 ≤ k then f_113_461 (k - 1) else 0 := by
       split_ifs with hk
       · exact ih _ (by omega)
@@ -2044,9 +2043,9 @@ private lemma coeff_phi113_mul_phi461 (k : ℕ) :
     linarith
 
 private lemma coeff_gA (k : ℕ) :
-    (Polynomial.cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) *
-      Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ).coeff k = fA k := by
-  let P0 := Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ
+    (cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) *
+      cyclotomic 113 ℤ * cyclotomic 461 ℤ).coeff k = fA k := by
+  let P0 := cyclotomic 113 ℤ * cyclotomic 461 ℤ
   let P1 := P0 * (1 - xm 113)
   let P2 := P1 * (1 - xm 461)
   have hP1 : ∀ m, P1.coeff m = fA_1 m := by
@@ -2063,14 +2062,14 @@ private lemma coeff_gA (k : ℕ) :
     split_ifs
     · rw [hP1]
     · rfl
-  have heq : Polynomial.cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) *
-      Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ =
+  have heq : cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) *
+      cyclotomic 113 ℤ * cyclotomic 461 ℤ =
       (1 + X + X ^ 2) * P2 := by
-    have h3 : Polynomial.cyclotomic 3 ℤ = 1 + X + X ^ 2 := by
-      rw [Polynomial.cyclotomic_three]; ring
+    have h3 : cyclotomic 3 ℤ = 1 + X + X ^ 2 := by
+      rw [cyclotomic_three]; ring
     dsimp only [P2, P1, P0]; rw [h3]; ac_rfl
   rw [heq, add_mul, add_mul, one_mul, Polynomial.coeff_add, Polynomial.coeff_add,
-    show X * P2 = X ^ 1 * P2 by simp, Polynomial.coeff_X_pow_mul', Polynomial.coeff_X_pow_mul', hP2]
+    show X * P2 = X ^ 1 * P2 by simp, coeff_X_pow_mul', coeff_X_pow_mul', hP2]
   unfold fA
   split_ifs <;> simp [hP2]
 
@@ -2187,20 +2186,20 @@ set_option maxHeartbeats 800000 in
 private lemma checkR3_0x94_2 : checkPow2 (checkR0One (fun m => fA (3 * m + 2)) cLit_94_2 1 (-2029) 41 2070) 7 384 = true := by decide
 
 private lemma height_0x68 :
-    height (Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
-      Polynomial.cyclotomic 52093 ℤ) ≤ 3521 := by
-  let P := Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
-    Polynomial.cyclotomic 52093 ℤ
+    height (cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
+      cyclotomic 52093 ℤ) ≤ 3521 := by
+  let P := cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
+    cyclotomic 52093 ℤ
   have hrev : P.reverse = P := by
     dsimp only [P]
-    rw [Polynomial.reverse_mul_of_domain, Polynomial.reverse_mul_of_domain,
+    rw [reverse_mul_of_domain, reverse_mul_of_domain,
       cyclotomic_reverse 339 (by norm_num), cyclotomic_reverse 1383 (by norm_num),
       cyclotomic_reverse 52093 (by norm_num)]
   have hdeg : P.natDegree ≤ 52664 := by
     dsimp only [P]
-    have h1 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ)
-      (q := Polynomial.cyclotomic 52093 ℤ)
-    have h2 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 339 ℤ) (q := Polynomial.cyclotomic 1383 ℤ)
+    have h1 := natDegree_mul_le (p := cyclotomic 339 ℤ * cyclotomic 1383 ℤ)
+      (q := cyclotomic 52093 ℤ)
+    have h2 := natDegree_mul_le (p := cyclotomic 339 ℤ) (q := cyclotomic 1383 ℤ)
     have hd1 := deg_phi339
     have hd2 := deg_phi1383
     have hd3 := deg_phi52093
@@ -2212,13 +2211,13 @@ private lemma height_0x68 :
     intro k hk
     rw [← coeff_mul_two_one_sub_xm]
     have hid : P * (1 - xm 113) * (1 - xm 461) =
-        ((1 - X) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ) * (1 - xm 52093) := by
+        ((1 - X) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ) * (1 - xm 52093) := by
       dsimp only [P]
-      calc (Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ * Polynomial.cyclotomic 52093 ℤ) *
+      calc (cyclotomic 339 ℤ * cyclotomic 1383 ℤ * cyclotomic 52093 ℤ) *
             (1 - xm 113) * (1 - xm 461)
-          = Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
-              (Polynomial.cyclotomic 52093 ℤ * (1 - xm 113) * (1 - xm 461)) := by ac_rfl
-        _ = Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
+          = cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
+              (cyclotomic 52093 ℤ * (1 - xm 113) * (1 - xm 461)) := by ac_rfl
+        _ = cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
               ((1 - X) * (1 - xm 52093)) := by rw [id_phi52093]
         _ = _ := by ac_rfl
     rw [hid, coeff_mul_one_sub_xm, if_neg (not_le.mpr hk), sub_zero, coeff_g68]
@@ -2230,50 +2229,50 @@ private lemma height_0x68 :
 
 private lemma coeff_0x69_eq_hRec :
     ∀ k < 52093,
-      (Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ *
-        Polynomial.cyclotomic 1383 ℤ * Polynomial.cyclotomic 52093 ℤ).coeff k = hRec f69 k := by
-  let P := Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ *
-    Polynomial.cyclotomic 1383 ℤ * Polynomial.cyclotomic 52093 ℤ
+      (cyclotomic 1 ℤ * cyclotomic 339 ℤ *
+        cyclotomic 1383 ℤ * cyclotomic 52093 ℤ).coeff k = hRec f69 k := by
+  let P := cyclotomic 1 ℤ * cyclotomic 339 ℤ *
+    cyclotomic 1383 ℤ * cyclotomic 52093 ℤ
   refine seq_eq_hRec (M := 52093) ?_
   intro k hk
   rw [← coeff_mul_two_one_sub_xm]
   have hid : P * (1 - xm 113) * (1 - xm 461) =
-      ((X - 1) * ((1 - X) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ)) *
+      ((X - 1) * ((1 - X) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ)) *
         (1 - xm 52093) := by
     dsimp only [P]
-    rw [Polynomial.cyclotomic_one]
-    calc ((X - 1) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
-            Polynomial.cyclotomic 52093 ℤ) * (1 - xm 113) * (1 - xm 461)
-        = (X - 1) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
-            (Polynomial.cyclotomic 52093 ℤ * (1 - xm 113) * (1 - xm 461)) := by ac_rfl
-      _ = (X - 1) * Polynomial.cyclotomic 339 ℤ * Polynomial.cyclotomic 1383 ℤ *
+    rw [cyclotomic_one]
+    calc ((X - 1) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
+            cyclotomic 52093 ℤ) * (1 - xm 113) * (1 - xm 461)
+        = (X - 1) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
+            (cyclotomic 52093 ℤ * (1 - xm 113) * (1 - xm 461)) := by ac_rfl
+      _ = (X - 1) * cyclotomic 339 ℤ * cyclotomic 1383 ℤ *
             ((1 - X) * (1 - xm 52093)) := by rw [id_phi52093]
       _ = _ := by simp only [mul_assoc, mul_left_comm]
   rw [hid, coeff_mul_one_sub_xm, if_neg (not_le.mpr hk), sub_zero, coeff_g69]
 
 private lemma height_0x69 :
-    height (Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ *
-      Polynomial.cyclotomic 1383 ℤ * Polynomial.cyclotomic 52093 ℤ) ≤ 6210 := by
-  let P := Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ *
-    Polynomial.cyclotomic 1383 ℤ * Polynomial.cyclotomic 52093 ℤ
+    height (cyclotomic 1 ℤ * cyclotomic 339 ℤ *
+      cyclotomic 1383 ℤ * cyclotomic 52093 ℤ) ≤ 6210 := by
+  let P := cyclotomic 1 ℤ * cyclotomic 339 ℤ *
+    cyclotomic 1383 ℤ * cyclotomic 52093 ℤ
   have hrev : P.reverse = -P := by
     dsimp only [P]
-    have h1rev : (Polynomial.cyclotomic 1 ℤ).reverse = -Polynomial.cyclotomic 1 ℤ := by
-      rw [Polynomial.cyclotomic_one]; simpa using reverse_X_pow_sub_one (n := 1) Nat.one_pos
-    rw [Polynomial.reverse_mul_of_domain, Polynomial.reverse_mul_of_domain,
-      Polynomial.reverse_mul_of_domain, h1rev,
+    have h1rev : (cyclotomic 1 ℤ).reverse = -cyclotomic 1 ℤ := by
+      rw [cyclotomic_one]; simpa using reverse_X_pow_sub_one (n := 1) Nat.one_pos
+    rw [reverse_mul_of_domain, reverse_mul_of_domain,
+      reverse_mul_of_domain, h1rev,
       cyclotomic_reverse 339 (by norm_num), cyclotomic_reverse 1383 (by norm_num),
       cyclotomic_reverse 52093 (by norm_num)]
     ring
   have hdeg : P.natDegree ≤ 52665 := by
     dsimp only [P]
-    have h1 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ *
-      Polynomial.cyclotomic 1383 ℤ) (q := Polynomial.cyclotomic 52093 ℤ)
-    have h2 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ)
-      (q := Polynomial.cyclotomic 1383 ℤ)
-    have h3 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 1 ℤ) (q := Polynomial.cyclotomic 339 ℤ)
-    have hd0 : (Polynomial.cyclotomic 1 ℤ).natDegree = 1 := by
-      rw [Polynomial.natDegree_cyclotomic]; norm_num
+    have h1 := natDegree_mul_le (p := cyclotomic 1 ℤ * cyclotomic 339 ℤ *
+      cyclotomic 1383 ℤ) (q := cyclotomic 52093 ℤ)
+    have h2 := natDegree_mul_le (p := cyclotomic 1 ℤ * cyclotomic 339 ℤ)
+      (q := cyclotomic 1383 ℤ)
+    have h3 := natDegree_mul_le (p := cyclotomic 1 ℤ) (q := cyclotomic 339 ℤ)
+    have hd0 : (cyclotomic 1 ℤ).natDegree = 1 := by
+      rw [natDegree_cyclotomic]; norm_num
     have hd1 := deg_phi339
     have hd2 := deg_phi1383
     have hd3 := deg_phi52093
@@ -2286,24 +2285,24 @@ private lemma height_0x69 :
 
 private lemma coeff_0x94_mod3 (r : ℕ) (hr : r < 3) :
     ∀ m < 17364,
-      (Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-        Polynomial.cyclotomic 156279 ℤ).coeff (3 * m + r) =
+      (cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+        cyclotomic 156279 ℤ).coeff (3 * m + r) =
       hRec (fun j => fA (3 * j + r)) m := by
-  let P := Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-    Polynomial.cyclotomic 156279 ℤ
+  let P := cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+    cyclotomic 156279 ℤ
   refine seq_eq_hRec (M := 17364) ?_
   intro m hm
   have hklt : 3 * m + r < 52093 := by omega
   have hid : P * (1 - xm 339) * (1 - xm 1383) * (1 - xm 52093) =
-      (Polynomial.cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) *
-        Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ) * (1 - xm 156279) := by
+      (cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461) *
+        cyclotomic 113 ℤ * cyclotomic 461 ℤ) * (1 - xm 156279) := by
     dsimp only [P]
-    calc (Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ * Polynomial.cyclotomic 156279 ℤ) *
+    calc (cyclotomic 113 ℤ * cyclotomic 461 ℤ * cyclotomic 156279 ℤ) *
           (1 - xm 339) * (1 - xm 1383) * (1 - xm 52093)
-        = Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-            (Polynomial.cyclotomic 156279 ℤ * (1 - xm 339) * (1 - xm 1383) * (1 - xm 52093)) := by ac_rfl
-      _ = Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-            ((1 - xm 156279) * Polynomial.cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461)) := by
+        = cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+            (cyclotomic 156279 ℤ * (1 - xm 339) * (1 - xm 1383) * (1 - xm 52093)) := by ac_rfl
+      _ = cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+            ((1 - xm 156279) * cyclotomic 3 ℤ * (1 - xm 113) * (1 - xm 461)) := by
           rw [id_phi156279]
       _ = _ := by ac_rfl
   have hc := congrArg (fun Q => Q.coeff (3 * m + r)) hid
@@ -2329,20 +2328,20 @@ private lemma coeff_0x94_mod3 (r : ℕ) (hr : r < 3) :
   exact hc
 
 private lemma height_0x94 :
-    height (Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-      Polynomial.cyclotomic 156279 ℤ) ≤ 2070 := by
-  let P := Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-    Polynomial.cyclotomic 156279 ℤ
+    height (cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+      cyclotomic 156279 ℤ) ≤ 2070 := by
+  let P := cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+    cyclotomic 156279 ℤ
   have hrev : P.reverse = P := by
     dsimp only [P]
-    rw [Polynomial.reverse_mul_of_domain, Polynomial.reverse_mul_of_domain,
+    rw [reverse_mul_of_domain, reverse_mul_of_domain,
       cyclotomic_reverse 113 (by norm_num), cyclotomic_reverse 461 (by norm_num),
       cyclotomic_reverse 156279 (by norm_num)]
   have hdeg : P.natDegree ≤ 103612 := by
     dsimp only [P]
-    have h1 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ)
-      (q := Polynomial.cyclotomic 156279 ℤ)
-    have h2 := Polynomial.natDegree_mul_le (p := Polynomial.cyclotomic 113 ℤ) (q := Polynomial.cyclotomic 461 ℤ)
+    have h1 := natDegree_mul_le (p := cyclotomic 113 ℤ * cyclotomic 461 ℤ)
+      (q := cyclotomic 156279 ℤ)
+    have h2 := natDegree_mul_le (p := cyclotomic 113 ℤ) (q := cyclotomic 461 ℤ)
     have hd1 := deg_phi113
     have hd2 := deg_phi461
     have hd3 := deg_phi156279
@@ -2389,25 +2388,25 @@ private lemma eval_hRec_witness {g : ℕ → ℤ} {cs : List ℤ} {K J : ℕ}
   exact hval
 
 private lemma witness_sB_coeff :
-    (Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ *
-      Polynomial.cyclotomic 1383 ℤ * Polynomial.cyclotomic 52093 ℤ).coeff 8329 = 6210 := by
+    (cyclotomic 1 ℤ * cyclotomic 339 ℤ *
+      cyclotomic 1383 ℤ * cyclotomic 52093 ℤ).coeff 8329 = 6210 := by
   rw [coeff_0x69_eq_hRec 8329 (by norm_num)]
   change hRec f69 (31 + 461 * 18) = 6210
   exact eval_hRec_witness f69_zero_of_ge (by norm_num) checkC_0x69
     (by norm_num) (by norm_num) (by decide)
 
 private lemma witness_sA_coeff :
-    (Polynomial.cyclotomic 3 ℤ * Polynomial.cyclotomic 113 ℤ *
-      Polynomial.cyclotomic 461 ℤ * Polynomial.cyclotomic 156279 ℤ).coeff 9300 = 6210 := by
-  let P := Polynomial.cyclotomic 113 ℤ * Polynomial.cyclotomic 461 ℤ *
-    Polynomial.cyclotomic 156279 ℤ
-  have heq : Polynomial.cyclotomic 3 ℤ * Polynomial.cyclotomic 113 ℤ *
-      Polynomial.cyclotomic 461 ℤ * Polynomial.cyclotomic 156279 ℤ = (1 + X + X ^ 2) * P := by
-    have h3 : Polynomial.cyclotomic 3 ℤ = 1 + X + X ^ 2 := by
-      rw [Polynomial.cyclotomic_three]; ring
+    (cyclotomic 3 ℤ * cyclotomic 113 ℤ *
+      cyclotomic 461 ℤ * cyclotomic 156279 ℤ).coeff 9300 = 6210 := by
+  let P := cyclotomic 113 ℤ * cyclotomic 461 ℤ *
+    cyclotomic 156279 ℤ
+  have heq : cyclotomic 3 ℤ * cyclotomic 113 ℤ *
+      cyclotomic 461 ℤ * cyclotomic 156279 ℤ = (1 + X + X ^ 2) * P := by
+    have h3 : cyclotomic 3 ℤ = 1 + X + X ^ 2 := by
+      rw [cyclotomic_three]; ring
     dsimp only [P]; rw [h3]; ring
   rw [heq, add_mul, add_mul, one_mul, Polynomial.coeff_add, Polynomial.coeff_add,
-    show X * P = X ^ 1 * P by simp, Polynomial.coeff_X_pow_mul', Polynomial.coeff_X_pow_mul']
+    show X * P = X ^ 1 * P by simp, coeff_X_pow_mul', coeff_X_pow_mul']
   simp only [show 1 ≤ 9300 by norm_num, show 2 ≤ 9300 by norm_num, if_true]
   have h0 : P.coeff 9300 = 2070 := by
     change P.coeff (3 * 3100 + 0) = 2070
@@ -2453,12 +2452,12 @@ private def degAt : Fin 8 → ℕ
   | ⟨7, _⟩ => 103040
 
 private lemma natDegree_cyclotomic_divAt (i : Fin 8) :
-    (Polynomial.cyclotomic (divAt i) ℤ).natDegree = degAt i := by
+    (cyclotomic (divAt i) ℤ).natDegree = degAt i := by
   fin_cases i
-  · change (Polynomial.cyclotomic 1 ℤ).natDegree = 1
-    rw [Polynomial.natDegree_cyclotomic]; norm_num
-  · change (Polynomial.cyclotomic 3 ℤ).natDegree = 2
-    rw [Polynomial.natDegree_cyclotomic, Nat.totient_prime prime_3]
+  · change (cyclotomic 1 ℤ).natDegree = 1
+    rw [natDegree_cyclotomic]; norm_num
+  · change (cyclotomic 3 ℤ).natDegree = 2
+    rw [natDegree_cyclotomic, Nat.totient_prime prime_3]
   · exact deg_phi113
   · exact deg_phi339
   · exact deg_phi461
@@ -2467,7 +2466,7 @@ private lemma natDegree_cyclotomic_divAt (i : Fin 8) :
   · exact deg_phi156279
 
 private noncomputable def maskPoly (m : ℕ) : Polynomial ℤ :=
-  ∏ i : Fin 8, if (m >>> i.val) % 2 = 1 then Polynomial.cyclotomic (divAt i) ℤ else 1
+  ∏ i : Fin 8, if (m >>> i.val) % 2 = 1 then cyclotomic (divAt i) ℤ else 1
 
 private def maskDeg (m : ℕ) : ℕ :=
   (if (m >>> 0) % 2 = 1 then 1 else 0) +
@@ -2482,7 +2481,7 @@ private def maskDeg (m : ℕ) : ℕ :=
 private lemma natDegree_maskPoly_le (m : ℕ) : (maskPoly m).natDegree ≤ maskDeg m := by
   unfold maskPoly maskDeg
   rw [Fin.prod_univ_eight]
-  have hd : ∀ i : Fin 8, (if (m >>> i.val) % 2 = 1 then Polynomial.cyclotomic (divAt i) ℤ else 1).natDegree ≤
+  have hd : ∀ i : Fin 8, (if (m >>> i.val) % 2 = 1 then cyclotomic (divAt i) ℤ else 1).natDegree ≤
       if (m >>> i.val) % 2 = 1 then degAt i else 0 := by
     intro i
     split_ifs
@@ -2497,13 +2496,13 @@ private lemma natDegree_maskPoly_le (m : ℕ) : (maskPoly m).natDegree ≤ maskD
   have d6 := hd ⟨6, by norm_num⟩
   have d7 := hd ⟨7, by norm_num⟩
   dsimp only [degAt] at d0 d1 d2 d3 d4 d5 d6 d7
-  calc _ ≤ _ := Polynomial.natDegree_mul_le
-    _ ≤ _ := Nat.add_le_add Polynomial.natDegree_mul_le d7
-    _ ≤ _ := Nat.add_le_add (Nat.add_le_add Polynomial.natDegree_mul_le d6) le_rfl
-    _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add Polynomial.natDegree_mul_le d5) le_rfl) le_rfl
-    _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add Polynomial.natDegree_mul_le d4) le_rfl) le_rfl) le_rfl
-    _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add Polynomial.natDegree_mul_le d3) le_rfl) le_rfl) le_rfl) le_rfl
-    _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add Polynomial.natDegree_mul_le d2) le_rfl) le_rfl) le_rfl) le_rfl) le_rfl
+  calc _ ≤ _ := natDegree_mul_le
+    _ ≤ _ := Nat.add_le_add natDegree_mul_le d7
+    _ ≤ _ := Nat.add_le_add (Nat.add_le_add natDegree_mul_le d6) le_rfl
+    _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add natDegree_mul_le d5) le_rfl) le_rfl
+    _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add natDegree_mul_le d4) le_rfl) le_rfl) le_rfl
+    _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add natDegree_mul_le d3) le_rfl) le_rfl) le_rfl) le_rfl
+    _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add natDegree_mul_le d2) le_rfl) le_rfl) le_rfl) le_rfl) le_rfl
     _ ≤ _ := Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add d0 d1) le_rfl) le_rfl) le_rfl) le_rfl) le_rfl) le_rfl
 
 private lemma maskPoly_mul_of_disjoint {m1 m2 m : ℕ}
@@ -2513,8 +2512,8 @@ private lemma maskPoly_mul_of_disjoint {m1 m2 m : ℕ}
       ((m1 >>> i.val) % 2 = 0 ∧ (m2 >>> i.val) % 2 = 0 ∧ (m >>> i.val) % 2 = 0)) :
     maskPoly m = maskPoly m1 * maskPoly m2 := by
   unfold maskPoly
-  rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [← prod_mul_distrib]
+  refine prod_congr rfl fun i _ => ?_
   rcases hbit i with ⟨h1, h2, hm⟩ | ⟨h1, h2, hm⟩ | ⟨h1, h2, hm⟩ <;> simp [h1, h2, hm]
 
 private def bitDisjointAt (m1 m2 m k : ℕ) : Bool :=
@@ -2577,57 +2576,57 @@ private def atomStride : ℕ → ℕ
   | _ => 0
 
 private lemma maskPoly_eq_expand_0x22 :
-    maskPoly 0x22 = Polynomial.expand ℤ 461 (Polynomial.cyclotomic 3 ℤ) := by
-  have h := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_461 (n := 3) (by norm_num) ℤ
+    maskPoly 0x22 = expand ℤ 461 (cyclotomic 3 ℤ) := by
+  have h := cyclotomic_expand_eq_cyclotomic_mul prime_461 (n := 3) (by norm_num) ℤ
   rw [show 3 * 461 = 1383 by norm_num] at h
   unfold maskPoly; rw [Fin.prod_univ_eight]; dsimp [divAt]
   rw [h]; ring
 
 private lemma maskPoly_eq_expand_0x0c :
-    maskPoly 0x0c = Polynomial.expand ℤ 3 (Polynomial.cyclotomic 113 ℤ) := by
-  have h := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_3 (n := 113) (by norm_num) ℤ
+    maskPoly 0x0c = expand ℤ 3 (cyclotomic 113 ℤ) := by
+  have h := cyclotomic_expand_eq_cyclotomic_mul prime_3 (n := 113) (by norm_num) ℤ
   rw [show 113 * 3 = 339 by norm_num] at h
   unfold maskPoly; rw [Fin.prod_univ_eight]; dsimp [divAt]
   rw [h]; ring
 
 private lemma maskPoly_eq_expand_0x30 :
-    maskPoly 0x30 = Polynomial.expand ℤ 3 (Polynomial.cyclotomic 461 ℤ) := by
-  have h := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_3 (n := 461) (by norm_num) ℤ
+    maskPoly 0x30 = expand ℤ 3 (cyclotomic 461 ℤ) := by
+  have h := cyclotomic_expand_eq_cyclotomic_mul prime_3 (n := 461) (by norm_num) ℤ
   rw [show 461 * 3 = 1383 by norm_num] at h
   unfold maskPoly; rw [Fin.prod_univ_eight]; dsimp [divAt]
   rw [h]; ring
 
 private lemma maskPoly_eq_expand_0x44 :
-    maskPoly 0x44 = Polynomial.expand ℤ 461 (Polynomial.cyclotomic 113 ℤ) := by
-  have h := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_461 (n := 113) (by norm_num) ℤ
+    maskPoly 0x44 = expand ℤ 461 (cyclotomic 113 ℤ) := by
+  have h := cyclotomic_expand_eq_cyclotomic_mul prime_461 (n := 113) (by norm_num) ℤ
   rw [show 113 * 461 = 52093 by norm_num] at h
   unfold maskPoly; rw [Fin.prod_univ_eight]; dsimp [divAt]
   rw [h]; ring
 
 private lemma maskPoly_eq_expand_0x50 :
-    maskPoly 0x50 = Polynomial.expand ℤ 113 (Polynomial.cyclotomic 461 ℤ) := by
-  have h := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_113 (n := 461) (by norm_num) ℤ
+    maskPoly 0x50 = expand ℤ 113 (cyclotomic 461 ℤ) := by
+  have h := cyclotomic_expand_eq_cyclotomic_mul prime_113 (n := 461) (by norm_num) ℤ
   rw [show 461 * 113 = 52093 by norm_num] at h
   unfold maskPoly; rw [Fin.prod_univ_eight]; dsimp [divAt]
   rw [h]; ring
 
 private lemma maskPoly_eq_expand_0xc0 :
-    maskPoly 0xc0 = Polynomial.expand ℤ 3 (Polynomial.cyclotomic 52093 ℤ) := by
-  have h := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_3 (n := 52093) (by norm_num) ℤ
+    maskPoly 0xc0 = expand ℤ 3 (cyclotomic 52093 ℤ) := by
+  have h := cyclotomic_expand_eq_cyclotomic_mul prime_3 (n := 52093) (by norm_num) ℤ
   rw [show 52093 * 3 = 156279 by norm_num] at h
   unfold maskPoly; rw [Fin.prod_univ_eight]; dsimp [divAt]
   rw [h]; ring
 
 private lemma maskPoly_eq_expand_0x88 :
-    maskPoly 0x88 = Polynomial.expand ℤ 461 (Polynomial.cyclotomic 339 ℤ) := by
-  have h := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_461 (n := 339) (by norm_num) ℤ
+    maskPoly 0x88 = expand ℤ 461 (cyclotomic 339 ℤ) := by
+  have h := cyclotomic_expand_eq_cyclotomic_mul prime_461 (n := 339) (by norm_num) ℤ
   rw [show 339 * 461 = 156279 by norm_num] at h
   unfold maskPoly; rw [Fin.prod_univ_eight]; dsimp [divAt]
   rw [h]; ring
 
 private lemma maskPoly_eq_expand_0xa0 :
-    maskPoly 0xa0 = Polynomial.expand ℤ 113 (Polynomial.cyclotomic 1383 ℤ) := by
-  have h := Polynomial.cyclotomic_expand_eq_cyclotomic_mul prime_113 (n := 1383) (by norm_num) ℤ
+    maskPoly 0xa0 = expand ℤ 113 (cyclotomic 1383 ℤ) := by
+  have h := cyclotomic_expand_eq_cyclotomic_mul prime_113 (n := 1383) (by norm_num) ℤ
   rw [show 1383 * 113 = 156279 by norm_num] at h
   unfold maskPoly; rw [Fin.prod_univ_eight]; dsimp [divAt]
   rw [h]; ring
@@ -2645,7 +2644,7 @@ private lemma atomH_sound (m : ℕ) (h : atomH m ≠ 0) : height (maskPoly m) �
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · unfold maskPoly atomH; rw [Fin.prod_univ_eight]; simpa using height_one
   · unfold maskPoly atomH; rw [Fin.prod_univ_eight]; dsimp [divAt]
-    simp only [mul_one, Polynomial.cyclotomic_one]
+    simp only [mul_one, cyclotomic_one]
     simpa using height_X_pow_sub_one (n := 1) Nat.one_pos
   · unfold maskPoly atomH; rw [Fin.prod_univ_eight]; dsimp [divAt]
     simpa using height_cyclotomic_prime prime_3
@@ -2702,7 +2701,7 @@ private lemma atomL1_sound (m : ℕ) (h : atomL1 m ≠ 0) : l1Norm (maskPoly m) 
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · unfold maskPoly atomL1; rw [Fin.prod_univ_eight]; simpa using l1Norm_one
   · unfold maskPoly atomL1; rw [Fin.prod_univ_eight]; dsimp [divAt]
-    simp only [mul_one, Polynomial.cyclotomic_one]
+    simp only [mul_one, cyclotomic_one]
     simpa using l1Norm_X_pow_sub_one (n := 1) Nat.one_pos
   · unfold maskPoly atomL1; rw [Fin.prod_univ_eight]; dsimp [divAt]
     simpa using l1Norm_cyclotomic_prime prime_3
@@ -2710,8 +2709,8 @@ private lemma atomL1_sound (m : ℕ) (h : atomL1 m ≠ 0) : l1Norm (maskPoly m) 
     simpa using l1Norm_cyclotomic_prime prime_113
   · unfold maskPoly atomL1; rw [Fin.prod_univ_eight]; dsimp [divAt]
     simp only [mul_one, one_mul]
-    have h1 := l1Norm_le_mul_height (Polynomial.cyclotomic 339 ℤ)
-    have h2 : (Polynomial.cyclotomic 339 ℤ).natDegree = 224 :=
+    have h1 := l1Norm_le_mul_height (cyclotomic 339 ℤ)
+    have h2 : (cyclotomic 339 ℤ).natDegree = 224 :=
       natDegree_cyclotomic_divAt ⟨3, by norm_num⟩
     have h3 := height_phi339
     nlinarith
@@ -2719,8 +2718,8 @@ private lemma atomL1_sound (m : ℕ) (h : atomL1 m ≠ 0) : l1Norm (maskPoly m) 
     simpa using l1Norm_cyclotomic_prime prime_461
   · unfold maskPoly atomL1; rw [Fin.prod_univ_eight]; dsimp [divAt]
     simp only [mul_one, one_mul]
-    have h1 := l1Norm_le_mul_height (Polynomial.cyclotomic 1383 ℤ)
-    have h2 : (Polynomial.cyclotomic 1383 ℤ).natDegree = 920 :=
+    have h1 := l1Norm_le_mul_height (cyclotomic 1383 ℤ)
+    have h2 : (cyclotomic 1383 ℤ).natDegree = 920 :=
       natDegree_cyclotomic_divAt ⟨5, by norm_num⟩
     have h3 := height_phi1383
     nlinarith
@@ -2739,14 +2738,14 @@ private lemma atomL1_sound (m : ℕ) (h : atomL1 m ≠ 0) : l1Norm (maskPoly m) 
     exact l1Norm_cyclotomic_prime prime_461
 
 private lemma atomStride_sound (m : ℕ) (h : atomStride m ≠ 0) :
-    ∃ G : Polynomial ℤ, height G ≤ 1 ∧ maskPoly m = Polynomial.expand ℤ (atomStride m) G := by
+    ∃ G : Polynomial ℤ, height G ≤ 1 ∧ maskPoly m = expand ℤ (atomStride m) G := by
   rcases (show m = 0x44 ∨ m = 0x50 ∨ m = 0x88 ∨ m = 0xa0 by
     by_contra hnot; push Not at hnot; unfold atomStride at h; split at h <;> simp_all) with
     rfl | rfl | rfl | rfl
-  · exact ⟨Polynomial.cyclotomic 113 ℤ, height_cyclotomic_prime prime_113, maskPoly_eq_expand_0x44⟩
-  · exact ⟨Polynomial.cyclotomic 461 ℤ, height_cyclotomic_prime prime_461, maskPoly_eq_expand_0x50⟩
-  · exact ⟨Polynomial.cyclotomic 339 ℤ, height_phi339, maskPoly_eq_expand_0x88⟩
-  · exact ⟨Polynomial.cyclotomic 1383 ℤ, height_phi1383, maskPoly_eq_expand_0xa0⟩
+  · exact ⟨cyclotomic 113 ℤ, height_cyclotomic_prime prime_113, maskPoly_eq_expand_0x44⟩
+  · exact ⟨cyclotomic 461 ℤ, height_cyclotomic_prime prime_461, maskPoly_eq_expand_0x50⟩
+  · exact ⟨cyclotomic 339 ℤ, height_phi339, maskPoly_eq_expand_0x88⟩
+  · exact ⟨cyclotomic 1383 ℤ, height_phi1383, maskPoly_eq_expand_0xa0⟩
 
 private def hBoundList : List ℕ := [
   1, 1, 1, 2, 1, 2, 3, 6, 1, 2, 3, 6, 1, 2, 3, 6,
@@ -2843,7 +2842,7 @@ private lemma height_maskPoly_le_hBound :
       rcases atomStride_sound m1 hstne with ⟨G, hG, hGeq⟩
       rw [maskPoly_mul_of_bitsDisjointUnion hdisj, hGeq]
       have hstpos : 0 < st := Nat.pos_of_ne_zero hstne
-      calc height (Polynomial.expand ℤ st G * maskPoly m2)
+      calc height (expand ℤ st G * maskPoly m2)
           ≤ height G * height (maskPoly m2) * ((maskPoly m2).natDegree / st + 1) :=
             height_expand_mul_le G (maskPoly m2) hstpos
         _ ≤ 1 * hBoundList.getD m2 0 * (maskDeg m2 / st + 1) := by
@@ -2872,7 +2871,7 @@ private lemma bit_test_8 (b0 b1 b2 b3 b4 b5 b6 b7 : ℕ)
 
 private lemma divHeight_le_6210 (s : Finset ℕ) (hs : s ∈ (156279 : ℕ).divisors.powerset) :
     divHeight s ≤ 6210 := by
-  rw [Finset.mem_powerset, divisors_156279] at hs
+  rw [mem_powerset, divisors_156279] at hs
   let b : Fin 8 → ℕ := fun i => if divAt i ∈ s then 1 else 0
   have hb : ∀ i : Fin 8, b i ≤ 1 := fun i => by dsimp only [b]; split_ifs <;> omega
   let m : ℕ :=
@@ -2898,28 +2897,28 @@ private lemma divHeight_le_6210 (s : Finset ℕ) (hs : s ∈ (156279 : ℕ).divi
     · rw [show (m >>> 5) % 2 = b ⟨5, by norm_num⟩ from hbt.2.2.2.2.2.2.1]; exact hbi ⟨5, by norm_num⟩
     · rw [show (m >>> 6) % 2 = b ⟨6, by norm_num⟩ from hbt.2.2.2.2.2.2.2.1]; exact hbi ⟨6, by norm_num⟩
     · rw [show (m >>> 7) % 2 = b ⟨7, by norm_num⟩ from hbt.2.2.2.2.2.2.2.2]; exact hbi ⟨7, by norm_num⟩
-  have hprod : ∏ d ∈ s, Polynomial.cyclotomic d ℤ = maskPoly m := by
+  have hprod : ∏ d ∈ s, cyclotomic d ℤ = maskPoly m := by
     unfold maskPoly
-    have hbij : ∏ i : Fin 8, (if (m >>> i.val) % 2 = 1 then Polynomial.cyclotomic (divAt i) ℤ else 1) =
-        ∏ i ∈ (Finset.univ : Finset (Fin 8)).filter (fun i => divAt i ∈ s),
-          Polynomial.cyclotomic (divAt i) ℤ := by
-      rw [← Finset.prod_filter]
-      refine Finset.prod_congr (Finset.filter_congr fun i _ => hbit i) fun _ _ => rfl
+    have hbij : ∏ i : Fin 8, (if (m >>> i.val) % 2 = 1 then cyclotomic (divAt i) ℤ else 1) =
+        ∏ i ∈ (univ : Finset (Fin 8)).filter (fun i => divAt i ∈ s),
+          cyclotomic (divAt i) ℤ := by
+      rw [← prod_filter]
+      refine prod_congr (filter_congr fun i _ => hbit i) fun _ _ => rfl
     rw [hbij]
     symm
     have hinj : Set.InjOn divAt
-        (((Finset.univ : Finset (Fin 8)).filter (fun i => divAt i ∈ s)) : Set (Fin 8)) := by
+        (((univ : Finset (Fin 8)).filter (fun i => divAt i ∈ s)) : Set (Fin 8)) := by
       intro i _ j _ hij
       fin_cases i <;> fin_cases j <;> simp [divAt] at hij ⊢
-    rw [← Finset.prod_image (f := fun d => Polynomial.cyclotomic d ℤ) hinj]
+    rw [← prod_image (f := fun d => cyclotomic d ℤ) hinj]
     congr 1
     ext d
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_image, mem_filter, mem_univ, true_and]
     constructor
     · rintro ⟨i, hi, rfl⟩; exact hi
     · intro hd
       have hmem := hs hd
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+      simp only [mem_insert, mem_singleton] at hmem
       rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact ⟨⟨0, by norm_num⟩, hd, rfl⟩
       · exact ⟨⟨1, by norm_num⟩, hd, rfl⟩
@@ -2937,56 +2936,56 @@ private lemma a_156279_ne_one : a 156279 ≠ 1 := by
   let sA : Finset ℕ := {3, 113, 461, 156279}
   let sB : Finset ℕ := {1, 339, 1383, 52093}
   have hsA_mem : sA ∈ (156279 : ℕ).divisors.powerset := by
-    rw [Finset.mem_powerset, divisors_156279]; decide
+    rw [mem_powerset, divisors_156279]; decide
   have hsB_mem : sB ∈ (156279 : ℕ).divisors.powerset := by
-    rw [Finset.mem_powerset, divisors_156279]; decide
-  have hsA_eq : ∏ d ∈ sA, Polynomial.cyclotomic d ℤ =
-      Polynomial.cyclotomic 3 ℤ * Polynomial.cyclotomic 113 ℤ *
-        Polynomial.cyclotomic 461 ℤ * Polynomial.cyclotomic 156279 ℤ := by
+    rw [mem_powerset, divisors_156279]; decide
+  have hsA_eq : ∏ d ∈ sA, cyclotomic d ℤ =
+      cyclotomic 3 ℤ * cyclotomic 113 ℤ *
+        cyclotomic 461 ℤ * cyclotomic 156279 ℤ := by
     dsimp only [sA]
-    simp only [Finset.prod_insert, Finset.mem_insert, Finset.mem_singleton, Finset.prod_singleton,
+    simp only [prod_insert, mem_insert, mem_singleton, prod_singleton,
       Nat.reduceEqDiff, or_self, not_false_eq_true]
     ring
-  have hsB_eq : ∏ d ∈ sB, Polynomial.cyclotomic d ℤ =
-      Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ *
-        Polynomial.cyclotomic 1383 ℤ * Polynomial.cyclotomic 52093 ℤ := by
+  have hsB_eq : ∏ d ∈ sB, cyclotomic d ℤ =
+      cyclotomic 1 ℤ * cyclotomic 339 ℤ *
+        cyclotomic 1383 ℤ * cyclotomic 52093 ℤ := by
     dsimp only [sB]
-    simp only [Finset.prod_insert, Finset.mem_insert, Finset.mem_singleton, Finset.prod_singleton,
+    simp only [prod_insert, mem_insert, mem_singleton, prod_singleton,
       OfNat.one_ne_ofNat, Nat.reduceEqDiff, or_self, not_false_eq_true]
     ring
   have hgeA : 6210 ≤ divHeight sA := by
     unfold divHeight
     rw [hsA_eq]
-    have h := coeff_natAbs_le_height (Polynomial.cyclotomic 3 ℤ * Polynomial.cyclotomic 113 ℤ *
-        Polynomial.cyclotomic 461 ℤ * Polynomial.cyclotomic 156279 ℤ) 9300
+    have h := coeff_natAbs_le_height (cyclotomic 3 ℤ * cyclotomic 113 ℤ *
+        cyclotomic 461 ℤ * cyclotomic 156279 ℤ) 9300
     rw [witness_sA_coeff] at h
     simpa using h
   have hgeB : 6210 ≤ divHeight sB := by
     unfold divHeight
     rw [hsB_eq]
-    have h := coeff_natAbs_le_height (Polynomial.cyclotomic 1 ℤ * Polynomial.cyclotomic 339 ℤ *
-        Polynomial.cyclotomic 1383 ℤ * Polynomial.cyclotomic 52093 ℤ) 8329
+    have h := coeff_natAbs_le_height (cyclotomic 1 ℤ * cyclotomic 339 ℤ *
+        cyclotomic 1383 ℤ * cyclotomic 52093 ℤ) 8329
     rw [witness_sB_coeff] at h
     simpa using h
   have hsup : (156279 : ℕ).divisors.powerset.sup divHeight = 6210 := by
     apply le_antisymm
     · exact Finset.sup_le fun s hs => divHeight_le_6210 s hs
-    · exact hgeB.trans (Finset.le_sup (f := divHeight) hsB_mem)
+    · exact hgeB.trans (le_sup (f := divHeight) hsB_mem)
   have hA_val : divHeight sA = 6210 := le_antisymm (divHeight_le_6210 sA hsA_mem) hgeA
   have hB_val : divHeight sB = 6210 := le_antisymm (divHeight_le_6210 sB hsB_mem) hgeB
   have hsub : ({sA, sB} : Finset (Finset ℕ)) ⊆
       (156279 : ℕ).divisors.powerset.filter (fun s => divHeight s = (156279 : ℕ).divisors.powerset.sup divHeight) := by
     intro s hs
-    rw [Finset.mem_insert, Finset.mem_singleton] at hs
-    rw [Finset.mem_filter, hsup]
+    rw [mem_insert, mem_singleton] at hs
+    rw [mem_filter, hsup]
     rcases hs with rfl | rfl
     · exact ⟨hsA_mem, hA_val⟩
     · exact ⟨hsB_mem, hB_val⟩
   have hne : sA ≠ sB := by decide
   have hcard : 2 ≤ a 156279 := by
     unfold a
-    calc 2 = ({sA, sB} : Finset (Finset ℕ)).card := by rw [Finset.card_pair hne]
-      _ ≤ _ := Finset.card_le_card hsub
+    calc 2 = ({sA, sB} : Finset (Finset ℕ)).card := by rw [card_pair hne]
+      _ ≤ _ := card_le_card hsub
   omega
 
 end DisproofA117215
