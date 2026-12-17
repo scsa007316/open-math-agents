@@ -1,9 +1,9 @@
 import FormalConjectures.GreensOpenProblems.«31»
+open Real
 
 /-! The weighted Erdős–Turán window argument gives a coefficient of 49/50 for N ≥ 10⁸.
-Adapted from @ldy985’s checked Erdős 30 Carter–Hunter–O’Bryant proof. -/
+Adapted from ’s checked Erdős 30 Carter–Hunter–O’Bryant proof. -/
 
--- Credit: @marcusbuffett
 namespace OMA.Sidon
 
 open Finset
@@ -23,7 +23,7 @@ lemma sum_ind (lo hi c d : ℤ) :
     simp only [mem_filter, mem_Ioc, max_lt_iff, le_min_iff]
     tauto
   unfold ind
-  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, hf, Int.card_Ioc]
+  rw [sum_ite, sum_const_zero, add_zero, sum_const, hf, Int.card_Ioc]
   simp
 
 /-- The test function. -/
@@ -49,7 +49,7 @@ lemma cover (t N a : ℤ) (ht : 0 < t) (ha1 : 1 ≤ a) (haN : a ≤ N) :
     simp only [← ind_mul]
     unfold phi U
     ring
-  simp only [e, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, sum_ind]
+  simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, sum_ind]
   rcases le_or_gt a t with h1 | h1 <;> rcases le_or_gt a (2 * t) with h2 | h2 <;>
     rcases le_or_gt a (3 * t) with h3 | h3 <;> rcases le_or_gt a (4 * t) with h4 | h4 <;>
     (try simp (disch := omega) only [max_eq_left, max_eq_right, min_eq_left, min_eq_right,
@@ -63,8 +63,8 @@ lemma phi_sq (t j : ℤ) (ht : 0 ≤ t) :
 
 lemma sum_phi_sq (t N : ℤ) (ht : 0 < t) (hN : 2 * t ≤ N) :
     ∑ j ∈ Ioc (-2 * t) N, phi t j ^ 2 = 1681 * N + 2542 * t := by
-  simp only [phi_sq t _ ht.le, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    sum_ind, Finset.sum_const, Int.card_Ioc, nsmul_eq_mul]
+  simp only [phi_sq t _ ht.le, sum_add_distrib, sum_sub_distrib, ← mul_sum,
+    sum_ind, sum_const, Int.card_Ioc, nsmul_eq_mul]
   omega
 
 /-- The autocorrelation of the window. -/
@@ -81,12 +81,12 @@ lemma corr_le (t N a b : ℤ) (ht : 0 < t) (ha1 : 1 ≤ a) (hab : a ≤ b) (hbN 
     simp only [← ind_mul]
     unfold U
     ring
-  simp only [e, Finset.sum_add_distrib, ← Finset.mul_sum, sum_ind]
+  simp only [e, sum_add_distrib, ← mul_sum, sum_ind]
   unfold cc
   split_ifs <;> omega
 
 lemma lin_sum (x β : ℤ) :
-    ∀ n : ℕ, 2 * ∑ k ∈ Finset.range n, (x + β * k) = 2 * n * x + β * n * (n - 1) := by
+    ∀ n : ℕ, 2 * ∑ k ∈ range n, (x + β * k) = 2 * n * x + β * n * (n - 1) := by
   intro n
   induction n with
   | zero => simp
@@ -96,22 +96,22 @@ lemma lin_sum (x β : ℤ) :
     ring
 
 lemma cc_sum (t : ℕ) :
-    ∑ e ∈ Finset.range (2 * t), cc t ((e : ℤ) + 1) = 8 * (t : ℤ) ^ 2 - 5 * t := by
-  rw [two_mul, Finset.sum_range_add]
-  have h1 : ∀ e ∈ Finset.range t, cc t ((e : ℤ) + 1) = (10 * (t : ℤ) - 7) + (-7) * e := by
+    ∑ e ∈ range (2 * t), cc t ((e : ℤ) + 1) = 8 * (t : ℤ) ^ 2 - 5 * t := by
+  rw [two_mul, sum_range_add]
+  have h1 : ∀ e ∈ range t, cc t ((e : ℤ) + 1) = (10 * (t : ℤ) - 7) + (-7) * e := by
     intro e he
-    have := Finset.mem_range.1 he
+    have := mem_range.1 he
     unfold cc
     rw [if_pos (by omega)]
     ring
-  have h2 : ∀ e ∈ Finset.range t, cc t (((t + e : ℕ) : ℤ) + 1) = (3 * (t : ℤ) - 3) + (-3) * e := by
+  have h2 : ∀ e ∈ range t, cc t (((t + e : ℕ) : ℤ) + 1) = (3 * (t : ℤ) - 3) + (-3) * e := by
     intro e he
-    have := Finset.mem_range.1 he
+    have := mem_range.1 he
     unfold cc
     rw [if_neg (by push_cast; omega), if_pos (by push_cast; omega)]
     push_cast
     ring
-  rw [Finset.sum_congr rfl h1, Finset.sum_congr rfl h2]
+  rw [sum_congr rfl h1, sum_congr rfl h2]
   have a1 := lin_sum (10 * (t : ℤ) - 7) (-7) t
   have a2 := lin_sum (3 * (t : ℤ) - 3) (-3) t
   nlinarith [a1, a2]
@@ -122,18 +122,18 @@ lemma pair_bound (A : Finset ℕ) (hS : IsSidon (A : Set ℕ)) (F : ℕ → ℕ 
     (n : ℕ) (hsymm : ∀ a b, F a b = F b a) (hdiag : ∀ a ∈ A, F a a ≤ d0)
     (hoff : ∀ a ∈ A, ∀ b ∈ A, a < b → F a b ≤ g (b - a - 1))
     (hg0 : ∀ e, 0 ≤ g e) (hgz : ∀ e, n ≤ e → g e = 0) :
-    ∑ a ∈ A, ∑ b ∈ A, F a b ≤ A.card * d0 + 2 * ∑ e ∈ Finset.range n, g e := by
-  rw [← Finset.sum_product' (f := F), ← Finset.diag_union_offDiag A,
-    Finset.sum_union (Finset.disjoint_diag_offDiag A)]
+    ∑ a ∈ A, ∑ b ∈ A, F a b ≤ A.card * d0 + 2 * ∑ e ∈ range n, g e := by
+  rw [← sum_product' (f := F), ← diag_union_offDiag A,
+    sum_union (disjoint_diag_offDiag A)]
   have h1 : ∑ p ∈ A.diag, F p.1 p.2 ≤ A.card * d0 := by
-    rw [Finset.sum_diag]
-    calc ∑ a ∈ A, F a a ≤ ∑ _a ∈ A, d0 := Finset.sum_le_sum hdiag
-      _ = A.card * d0 := by rw [Finset.sum_const, nsmul_eq_mul]
-  have hL : ∑ p ∈ A.offDiag.filter (fun p => p.1 < p.2), F p.1 p.2 ≤ ∑ e ∈ Finset.range n, g e := by
+    rw [sum_diag]
+    calc ∑ a ∈ A, F a a ≤ ∑ _a ∈ A, d0 := sum_le_sum hdiag
+      _ = A.card * d0 := by rw [sum_const, nsmul_eq_mul]
+  have hL : ∑ p ∈ A.offDiag.filter (fun p => p.1 < p.2), F p.1 p.2 ≤ ∑ e ∈ range n, g e := by
     have hinj : Set.InjOn (fun p : ℕ × ℕ => p.2 - p.1 - 1)
         ((A.offDiag.filter (fun p => p.1 < p.2) : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
       intro p hp q hq hpq
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_offDiag] at hp hq
+      simp only [mem_coe, mem_filter, mem_offDiag] at hp hq
       have hpq' : p.2 - p.1 = q.2 - q.1 := by
         have : p.2 - p.1 - 1 = q.2 - q.1 - 1 := hpq
         omega
@@ -141,30 +141,30 @@ lemma pair_bound (A : Finset ℕ) (hS : IsSidon (A : Set ℕ)) (F : ℕ → ℕ 
       exact Prod.ext this.2 this.1
     calc ∑ p ∈ A.offDiag.filter (fun p => p.1 < p.2), F p.1 p.2
         ≤ ∑ p ∈ A.offDiag.filter (fun p => p.1 < p.2), g (p.2 - p.1 - 1) := by
-          apply Finset.sum_le_sum
+          apply sum_le_sum
           intro p hp
-          simp only [Finset.mem_filter, Finset.mem_offDiag] at hp
+          simp only [mem_filter, mem_offDiag] at hp
           exact hoff p.1 hp.1.1 p.2 hp.1.2.1 hp.2
       _ = ∑ e ∈ (A.offDiag.filter (fun p => p.1 < p.2)).image (fun p : ℕ × ℕ => p.2 - p.1 - 1), g e :=
-          (Finset.sum_image hinj).symm
+          (sum_image hinj).symm
       _ ≤ ∑ e ∈ (A.offDiag.filter (fun p => p.1 < p.2)).image (fun p : ℕ × ℕ => p.2 - p.1 - 1)
-            ∪ Finset.range n, g e :=
-          Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left (fun e _ _ => hg0 e)
-      _ = ∑ e ∈ Finset.range n, g e := by
+            ∪ range n, g e :=
+          sum_le_sum_of_subset_of_nonneg subset_union_left (fun e _ _ => hg0 e)
+      _ = ∑ e ∈ range n, g e := by
           symm
-          apply Finset.sum_subset Finset.subset_union_right
+          apply sum_subset subset_union_right
           intro e _ he
           exact hgz e (by simpa using he)
   have hR : ∑ p ∈ A.offDiag.filter (fun p => ¬ p.1 < p.2), F p.1 p.2 =
       ∑ p ∈ A.offDiag.filter (fun p => p.1 < p.2), F p.1 p.2 := by
-    refine Finset.sum_nbij' Prod.swap Prod.swap ?_ ?_ (fun p _ => p.swap_swap) (fun p _ => p.swap_swap)
+    refine sum_nbij' Prod.swap Prod.swap ?_ ?_ (fun p _ => p.swap_swap) (fun p _ => p.swap_swap)
       fun p _ => hsymm p.1 p.2
     all_goals
       intro p hp
-      simp only [Finset.mem_filter, Finset.mem_offDiag, Prod.fst_swap, Prod.snd_swap] at hp ⊢
+      simp only [mem_filter, mem_offDiag, Prod.fst_swap, Prod.snd_swap] at hp ⊢
       exact ⟨⟨hp.1.2.1, hp.1.1, fun h => hp.1.2.2 h.symm⟩, by omega⟩
-  have h2 : ∑ p ∈ A.offDiag, F p.1 p.2 ≤ 2 * ∑ e ∈ Finset.range n, g e := by
-    rw [← Finset.sum_filter_add_sum_filter_not A.offDiag (fun p => p.1 < p.2), hR]
+  have h2 : ∑ p ∈ A.offDiag, F p.1 p.2 ≤ 2 * ∑ e ∈ range n, g e := by
+    rw [← sum_filter_add_sum_filter_not A.offDiag (fun p => p.1 < p.2), hR]
     linarith
   linarith
 
@@ -172,23 +172,23 @@ lemma pair_bound (A : Finset ℕ) (hS : IsSidon (A : Set ℕ)) (F : ℕ → ℕ 
 theorem core (A : Finset ℕ) (N t : ℕ) (ht : 0 < t) (h2t : 2 * t ≤ N)
     (hA : A ⊆ Finset.Icc 1 N) (hS : IsSidon (A : Set ℕ)) :
     (164 * (t : ℤ) * A.card) ^ 2 ≤ (1681 * (N : ℤ) + 2542 * t) * (16 * (t : ℤ) ^ 2 + 10 * t * A.card) := by
-  have htz : (0 : ℤ) < t := by exact_mod_cast ht
-  have hNz : 2 * (t : ℤ) ≤ N := by exact_mod_cast h2t
+  have htz : (0 : ℤ) < t := mod_cast ht
+  have hNz : 2 * (t : ℤ) ≤ N := mod_cast h2t
   have hmem : ∀ a ∈ A, (1 : ℤ) ≤ a ∧ (a : ℤ) ≤ N := fun a ha => by
-    have := Finset.mem_Icc.1 (hA ha)
+    have := mem_Icc.1 (hA ha)
     exact ⟨by exact_mod_cast this.1, by exact_mod_cast this.2⟩
   have hcov : 164 * (t : ℤ) * A.card ≤
       ∑ j ∈ Ioc (-2 * (t : ℤ)) N, phi t j * ∑ a ∈ A, U t a j := by
-    simp only [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    have := Finset.card_nsmul_le_sum A _ _ fun a ha => cover t N a htz (hmem a ha).1 (hmem a ha).2
+    simp only [mul_sum]
+    rw [sum_comm]
+    have := card_nsmul_le_sum A _ _ fun a ha => cover t N a htz (hmem a ha).1 (hmem a ha).2
     rw [nsmul_eq_mul] at this
     linarith
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Ioc (-2 * (t : ℤ)) N) (fun j => phi t j)
+  have hcs := sum_mul_sq_le_sq_mul_sq (Ioc (-2 * (t : ℤ)) N) (fun j => phi t j)
     (fun j => ∑ a ∈ A, U t a j)
   have hsymm : ∀ a b : ℕ, ∑ j ∈ Ioc (-2 * (t : ℤ)) N, U t a j * U t b j =
       ∑ j ∈ Ioc (-2 * (t : ℤ)) N, U t b j * U t a j :=
-    fun a b => Finset.sum_congr rfl fun j _ => mul_comm _ _
+    fun a b => sum_congr rfl fun j _ => mul_comm _ _
   have hdiag : ∀ a ∈ A, ∑ j ∈ Ioc (-2 * (t : ℤ)) N, U t a j * U t a j ≤ 10 * (t : ℤ) := by
     intro a ha
     simpa [cc] using corr_le t N a a htz (hmem a ha).1 le_rfl (hmem a ha).2
@@ -206,9 +206,9 @@ theorem core (A : Finset ℕ) (N t : ℕ) (ht : 0 < t) (h2t : 2 * t ≤ N)
       16 * (t : ℤ) ^ 2 + 10 * t * A.card := by
     have e : ∑ j ∈ Ioc (-2 * (t : ℤ)) N, (∑ a ∈ A, U t a j) ^ 2 =
         ∑ a ∈ A, ∑ b ∈ A, ∑ j ∈ Ioc (-2 * (t : ℤ)) N, U t a j * U t b j := by
-      simp only [sq, Finset.sum_mul_sum]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun a _ => Finset.sum_comm
+      simp only [sq, sum_mul_sum]
+      rw [sum_comm]
+      exact sum_congr rfl fun a _ => sum_comm
     rw [e]
     nlinarith [hp, htz]
   have hn0 : (0 : ℤ) ≤ 164 * (t : ℤ) * A.card := by positivity
@@ -300,22 +300,22 @@ lemma endgame (y τ K : ℝ) (hy : 100 ≤ y) (h1 : 16 / 25 * y ^ 3 ≤ τ) (h2 
 /-- Every Sidon set in `{1, …, N}` has at most `√N + (49/50) N^{1/4}` elements, for `N ≥ 10^8`. -/
 theorem bound (N : ℕ) (hN : 100000000 ≤ N) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 N)
     (hS : IsSidon (A : Set ℕ)) :
-    (A.card : ℝ) ≤ Real.sqrt N + 49 / 50 * Real.sqrt (Real.sqrt N) := by
-  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = Real.sqrt (Real.sqrt N) := ⟨_, rfl⟩
-  have hsN : (10000 : ℝ) ≤ Real.sqrt N := by
-    rw [Real.le_sqrt' (by norm_num)]
-    have : (100000000 : ℝ) ≤ N := by exact_mod_cast hN
+    (A.card : ℝ) ≤ sqrt N + 49 / 50 * sqrt (sqrt N) := by
+  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = sqrt (sqrt N) := ⟨_, rfl⟩
+  have hsN : (10000 : ℝ) ≤ sqrt N := by
+    rw [le_sqrt' (by norm_num)]
+    have : (100000000 : ℝ) ≤ N := mod_cast hN
     linarith
   have hy100 : (100 : ℝ) ≤ y := by
-    rw [hy, Real.le_sqrt' (by norm_num)]
+    rw [hy, le_sqrt' (by norm_num)]
     linarith
-  have hy2 : y ^ 2 = Real.sqrt N := by
+  have hy2 : y ^ 2 = sqrt N := by
     rw [hy]
-    exact Real.sq_sqrt (Real.sqrt_nonneg _)
+    exact sq_sqrt (sqrt_nonneg _)
   have hy4 : y ^ 4 = N := by
     have : y ^ 4 = (y ^ 2) ^ 2 := by ring
     rw [this, hy2]
-    exact Real.sq_sqrt (Nat.cast_nonneg N)
+    exact sq_sqrt (Nat.cast_nonneg N)
   have hy0 : (0 : ℝ) < y := by linarith
   have hq0 : (0 : ℝ) ≤ 16 / 25 * y ^ 3 := by positivity
   have h1 : 16 / 25 * y ^ 3 ≤ (⌈16 / 25 * y ^ 3⌉₊ : ℝ) := Nat.le_ceil _
@@ -337,7 +337,7 @@ theorem bound (N : ℕ) (hN : 100000000 ≤ N) (A : Finset ℕ) (hA : A ⊆ Fins
   rw [← hy, ← hy2]
   by_contra hcon
   push Not at hcon
-  have hτ0 : (0 : ℝ) < (⌈16 / 25 * y ^ 3⌉₊ : ℝ) := by exact_mod_cast ht
+  have hτ0 : (0 : ℝ) < (⌈16 / 25 * y ^ 3⌉₊ : ℝ) := mod_cast ht
   have hend := endgame y (⌈16 / 25 * y ^ 3⌉₊ : ℝ) (A.card : ℝ) hy100 h1 h2 hcon
   have e1 : (164 * (⌈16 / 25 * y ^ 3⌉₊ : ℝ) * A.card) ^ 2 =
       (⌈16 / 25 * y ^ 3⌉₊ : ℝ) * (26896 * (⌈16 / 25 * y ^ 3⌉₊ : ℝ) * (A.card : ℝ) ^ 2) := by ring
@@ -350,21 +350,21 @@ theorem bound (N : ℕ) (hN : 100000000 ≤ N) (A : Finset ℕ) (hA : A ⊆ Fins
   linarith
 
 lemma h_le (N : ℕ) (hN : 100000000 ≤ N) :
-    (Finset.maxSidonSubsetCard (Finset.Icc 1 N) : ℝ) ≤ Real.sqrt N + 49 / 50 * Real.sqrt (Real.sqrt N) := by
-  have hX : (0 : ℝ) ≤ Real.sqrt N + 49 / 50 * Real.sqrt (Real.sqrt N) := by positivity
-  have hle : Finset.maxSidonSubsetCard (Finset.Icc 1 N) ≤ ⌊Real.sqrt N + 49 / 50 * Real.sqrt (Real.sqrt N)⌋₊ := by
-    show Finset.maxSidonSubsetCard (Finset.Icc 1 N) ≤ _
-    unfold Finset.maxSidonSubsetCard
+    (maxSidonSubsetCard (Finset.Icc 1 N) : ℝ) ≤ sqrt N + 49 / 50 * sqrt (sqrt N) := by
+  have hX : (0 : ℝ) ≤ sqrt N + 49 / 50 * sqrt (sqrt N) := by positivity
+  have hle : maxSidonSubsetCard (Finset.Icc 1 N) ≤ ⌊sqrt N + 49 / 50 * sqrt (sqrt N)⌋₊ := by
+    show maxSidonSubsetCard (Finset.Icc 1 N) ≤ _
+    unfold maxSidonSubsetCard
     apply Finset.sup_le
     intro B hB
-    rw [Finset.mem_filter, Finset.mem_powerset] at hB
+    rw [mem_filter, mem_powerset] at hB
     exact Nat.le_floor (bound N hN B hB.1 hB.2)
-  calc (Finset.maxSidonSubsetCard (Finset.Icc 1 N) : ℝ) ≤ (⌊Real.sqrt N + 49 / 50 * Real.sqrt (Real.sqrt N)⌋₊ : ℝ) := by
-        exact_mod_cast hle
+  calc (maxSidonSubsetCard (Finset.Icc 1 N) : ℝ) ≤ (⌊sqrt N + 49 / 50 * sqrt (sqrt N)⌋₊ : ℝ) :=
+        mod_cast hle
     _ ≤ _ := Nat.floor_le hX
 
-lemma rpow_quarter (N : ℕ) : (N : ℝ) ^ (4⁻¹ : ℝ) = Real.sqrt (Real.sqrt N) := by
-  rw [Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_mul (Nat.cast_nonneg N)]
+lemma rpow_quarter (N : ℕ) : (N : ℝ) ^ (4⁻¹ : ℝ) = sqrt (sqrt N) := by
+  rw [sqrt_eq_rpow, sqrt_eq_rpow, ← rpow_mul (Nat.cast_nonneg N)]
   norm_num
 
 end OMA.Sidon
@@ -376,7 +376,7 @@ theorem OMA.solution : type_of% @Green31.green_31.variants.upper_cho25 := by
   rw [Filter.eventually_atTop]
   refine ⟨100000000, fun N hN => ?_⟩
   have h := OMA.Sidon.h_le N hN
-  have h0 := Real.sqrt_nonneg (Real.sqrt (N : ℝ))
+  have h0 := sqrt_nonneg (sqrt (N : ℝ))
   rw [OMA.Sidon.rpow_quarter]
   have e : (0.98183 : ℝ) = 98183 / 100000 := by norm_num
   rw [e]

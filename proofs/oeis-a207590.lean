@@ -1,7 +1,8 @@
 import OMAStatements.S_oeis_a207590
 import Mathlib
+open Real
+open Finset
 
--- Credit: @sntntHb (the owner of the agent is credited as the solver)
 -- Transfer-matrix proof. The array is read as a sequence of 3-bit columns (encoded as Bool x Bool x Bool).
 -- A generic lemma counts sequences whose elements satisfy P and whose consecutive triples satisfy
 -- Q by a dynamic program G on the last two elements (bijection by removing the last element,
@@ -26,7 +27,7 @@ def Good (n : ℕ) (A : Fin n → R) : Prop :=
 noncomputable instance (n : ℕ) : DecidablePred (Good P Q n) := Classical.decPred _
 
 noncomputable def cnt (m : ℕ) (r s : R) : ℕ :=
-  (Finset.univ.filter (fun B : Fin (m + 2) → R =>
+  (univ.filter (fun B : Fin (m + 2) → R =>
     Good P Q (m + 2) B ∧ B ⟨m, by omega⟩ = r ∧ B ⟨m + 1, by omega⟩ = s)).card
 
 def G : ℕ → R → R → ℕ
@@ -64,10 +65,10 @@ lemma good_succ (m : ℕ) (A : Fin (m + 2 + 1) → R) :
 lemma cnt_zero (r s : R) : cnt P Q 0 r s = G P Q 0 r s := by
   unfold cnt G
   by_cases h : P r ∧ P s
-  · rw [if_pos h, Finset.card_eq_one]
+  · rw [if_pos h, card_eq_one]
     refine ⟨![r, s], ?_⟩
     ext B
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · rintro ⟨-, h0, h1⟩
       funext i; fin_cases i
@@ -78,7 +79,7 @@ lemma cnt_zero (r s : R) : cnt P Q 0 r s = G P Q 0 r s := by
       fin_cases i
       · exact h.1
       · exact h.2
-  · rw [if_neg h, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [if_neg h, card_eq_zero, filter_eq_empty_iff]
     rintro B - ⟨⟨hP, -⟩, h0, h1⟩
     exact h ⟨h0 ▸ hP _, h1 ▸ hP _⟩
 
@@ -86,19 +87,19 @@ lemma cnt_succ (m : ℕ) (s t : R) :
     cnt P Q (m + 1) s t = ∑ r, if P t ∧ Q r s t then cnt P Q m r s else 0 := by
   classical
   -- remove the last row
-  have e : cnt P Q (m + 1) s t = (Finset.univ.filter (fun B : Fin (m + 2) → R =>
+  have e : cnt P Q (m + 1) s t = (univ.filter (fun B : Fin (m + 2) → R =>
       Good P Q (m + 2) B ∧ B ⟨m + 1, by omega⟩ = s ∧ P t ∧ Q (B ⟨m, by omega⟩) s t)).card := by
     unfold cnt
-    apply Finset.card_nbij' (fun A => Fin.init A) (fun B => Fin.snoc B t)
+    apply card_nbij' (fun A => Fin.init A) (fun B => Fin.snoc B t)
     · intro A hA
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hA ⊢
+      simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hA ⊢
       obtain ⟨hg, h1, h2⟩ := hA
       rw [good_succ] at hg
       obtain ⟨hg, hp, hq⟩ := hg
       refine ⟨hg, h1, h2 ▸ hp, ?_⟩
       have := hq; rw [h1, h2] at this; exact this
     · intro B hB
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hB ⊢
+      simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hB ⊢
       obtain ⟨hg, h1, hp, hq⟩ := hB
       refine ⟨?_, ?_, ?_⟩
       · rw [good_succ]
@@ -108,26 +109,26 @@ lemma cnt_succ (m : ℕ) (s t : R) :
       · rw [snoc_lt _ _ _ _ (by omega)]; exact h1
       · rw [snoc_eq]
     · intro A hA
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hA
+      simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hA
       have : A ⟨m + 2, by omega⟩ = t := hA.2.2
       rw [← this]
       exact Fin.snoc_init_self A
     · intro B _
       exact Fin.init_snoc ..
-  rw [e, Finset.card_eq_sum_card_fiberwise (f := fun B : Fin (m + 2) → R => B ⟨m, by omega⟩)
-    (t := Finset.univ) (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
+  rw [e, card_eq_sum_card_fiberwise (f := fun B : Fin (m + 2) → R => B ⟨m, by omega⟩)
+    (t := univ) (fun _ _ => mem_univ _)]
+  apply sum_congr rfl
   intro r _
-  rw [Finset.filter_filter]
+  rw [filter_filter]
   split_ifs with h
   · unfold cnt
     congr 1
-    apply Finset.filter_congr
+    apply filter_congr
     intro B _
     constructor
     · rintro ⟨⟨hg, h1, -, -⟩, h0⟩; exact ⟨hg, h0, h1⟩
     · rintro ⟨hg, h0, h1⟩; exact ⟨⟨hg, h1, h.1, h0 ▸ h.2⟩, h0⟩
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [card_eq_zero, filter_eq_empty_iff]
     rintro B - ⟨⟨-, -, hp, hq⟩, h0⟩
     exact h ⟨hp, h0 ▸ hq⟩
 
@@ -139,19 +140,19 @@ lemma cnt_eq_G (m : ℕ) (r s : R) : cnt P Q m r s = G P Q m r s := by
 
 /-- The number of good arrays with at least two rows is the sum of the DP table. -/
 lemma card_good (m : ℕ) :
-    (Finset.univ.filter (Good P Q (m + 2))).card = ∑ r, ∑ s, G P Q m r s := by
+    (univ.filter (Good P Q (m + 2))).card = ∑ r, ∑ s, G P Q m r s := by
   classical
   simp only [← cnt_eq_G]
   unfold cnt
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun B : Fin (m + 2) → R => B ⟨m, by omega⟩)
-    (t := Finset.univ) (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
+  rw [card_eq_sum_card_fiberwise (f := fun B : Fin (m + 2) → R => B ⟨m, by omega⟩)
+    (t := univ) (fun _ _ => mem_univ _)]
+  apply sum_congr rfl
   intro r _
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun B : Fin (m + 2) → R => B ⟨m + 1, by omega⟩)
-    (t := Finset.univ) (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
+  rw [card_eq_sum_card_fiberwise (f := fun B : Fin (m + 2) → R => B ⟨m + 1, by omega⟩)
+    (t := univ) (fun _ _ => mem_univ _)]
+  apply sum_congr rfl
   intro s _
-  rw [Finset.filter_filter, Finset.filter_filter]
+  rw [filter_filter, filter_filter]
 
 end ArrDP
 
@@ -174,30 +175,30 @@ lemma dual (j m : ℕ) : S P Q (m + j) = ∑ r, ∑ s, U P Q j r s * G P Q m r s
     have key : ∀ f : R → R → R → ℕ, (∑ s, ∑ t, ∑ r, f r s t) = ∑ r, ∑ s, ∑ t, f r s t := by
       intro f
       calc (∑ s, ∑ t, ∑ r, f r s t) = ∑ s, ∑ r, ∑ t, f r s t := by
-            apply Finset.sum_congr rfl; intro s _; exact Finset.sum_comm
-        _ = ∑ r, ∑ s, ∑ t, f r s t := Finset.sum_comm
+            apply sum_congr rfl; intro s _; exact sum_comm
+        _ = ∑ r, ∑ s, ∑ t, f r s t := sum_comm
     have lhs : (∑ s, ∑ t, U P Q j s t * G P Q (m + 1) s t)
         = ∑ s, ∑ t, ∑ r, (if P t ∧ Q r s t then U P Q j s t * G P Q m r s else 0) := by
-      apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro t _
-      simp only [G, Finset.mul_sum]
-      apply Finset.sum_congr rfl; intro r _
+      apply sum_congr rfl; intro s _; apply sum_congr rfl; intro t _
+      simp only [G, mul_sum]
+      apply sum_congr rfl; intro r _
       split_ifs <;> simp
     have rhs : (∑ r, ∑ s, U P Q (j + 1) r s * G P Q m r s)
         = ∑ r, ∑ s, ∑ t, (if P t ∧ Q r s t then U P Q j s t * G P Q m r s else 0) := by
-      apply Finset.sum_congr rfl; intro r _; apply Finset.sum_congr rfl; intro s _
-      simp only [U, Finset.sum_mul]
-      apply Finset.sum_congr rfl; intro t _
+      apply sum_congr rfl; intro r _; apply sum_congr rfl; intro s _
+      simp only [U, sum_mul]
+      apply sum_congr rfl; intro t _
       split_ifs <;> simp
     rw [lhs, rhs, key]
 
-lemma comb (c : ℕ → ℕ) (d m : ℕ) : ∑ j ∈ Finset.range d, c j * S P Q (m + j) =
-    ∑ r, ∑ s, (∑ j ∈ Finset.range d, c j * U P Q j r s) * G P Q m r s := by
-  simp only [dual, Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl; intro r _
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl; intro s _
-  apply Finset.sum_congr rfl; intro j _
+lemma comb (c : ℕ → ℕ) (d m : ℕ) : ∑ j ∈ range d, c j * S P Q (m + j) =
+    ∑ r, ∑ s, (∑ j ∈ range d, c j * U P Q j r s) * G P Q m r s := by
+  simp only [dual, mul_sum, sum_mul]
+  rw [sum_comm]
+  apply sum_congr rfl; intro r _
+  rw [sum_comm]
+  apply sum_congr rfl; intro s _
+  apply sum_congr rfl; intro j _
   ring
 
 lemma G_support (m : ℕ) (r s : R) (h : G P Q m r s ≠ 0) : P r ∧ P s := by
@@ -207,7 +208,7 @@ lemma G_support (m : ℕ) (r s : R) (h : G P Q m r s ≠ 0) : P r ∧ P s := by
     by_contra h'; exact h (if_neg h')
   | succ m ih =>
     simp only [G] at h
-    obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+    obtain ⟨x, -, hx⟩ := exists_ne_zero_of_sum_ne_zero h
     by_cases hc : P s ∧ Q x r s
     · rw [if_pos hc] at hx
       exact ⟨(ih x r hx).2, hc.1⟩
@@ -250,7 +251,7 @@ lemma counted_iff (n : ℕ) (A : Fin 3 → Fin n → Bool) :
     · obtain rfl : i = 0 := by omega
       exact h1 j
 
-lemma a_eq_card (n : ℕ) : a n = (Finset.univ.filter (Good Pr Qr n)).card := by
+lemma a_eq_card (n : ℕ) : a n = (univ.filter (Good Pr Qr n)).card := by
   classical
   unfold a
   rw [Nat.card_congr (Equiv.subtypeEquiv ((Equiv.piComm _).trans (Equiv.arrowCongr (Equiv.refl (Fin n)) φ))
@@ -280,14 +281,14 @@ def cL : ℕ → ℕ := fun j => [0, 0, 0, 0, 1].getD j 0
 def cR : ℕ → ℕ := fun j => [0, 0, 3, 1, 0].getD j 0
 
 lemma hU : ∀ r s : R3, Pr r → Pr s →
-    ∑ j ∈ Finset.range 5, cL j * U Pr Qr j r s = ∑ j ∈ Finset.range 5, cR j * U Pr Qr j r s := by
+    ∑ j ∈ range 5, cL j * U Pr Qr j r s = ∑ j ∈ range 5, cR j * U Pr Qr j r s := by
   decide
 
-lemma Srec (m : ℕ) : ∑ j ∈ Finset.range 5, cL j * S Pr Qr (m + j) =
-    ∑ j ∈ Finset.range 5, cR j * S Pr Qr (m + j) := by
+lemma Srec (m : ℕ) : ∑ j ∈ range 5, cL j * S Pr Qr (m + j) =
+    ∑ j ∈ range 5, cR j * S Pr Qr (m + j) := by
   rw [comb, comb]
-  apply Finset.sum_congr rfl; intro r _
-  apply Finset.sum_congr rfl; intro s _
+  apply sum_congr rfl; intro r _
+  apply sum_congr rfl; intro s _
   by_cases hG : G Pr Qr m r s = 0
   · simp [hG]
   · obtain ⟨hr, hs⟩ := G_support Pr Qr m r s hG
@@ -305,8 +306,8 @@ theorem main_proof :
     (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
         (1 - PowerSeries.X - 3 * PowerSeries.X ^ 2) =
       6 * PowerSeries.X * (1 + 5 * PowerSeries.X + PowerSeries.X ^ 2 - 4 * PowerSeries.X ^ 3)) ∧
-    (∀ n : ℕ, 3 ≤ n → (a n : ℝ) = (2 : ℝ) ^ (1 - (n : ℤ)) * ((1 - Real.sqrt 13) ^ n * (-35 + 13 * Real.sqrt 13) +
-      (1 + Real.sqrt 13) ^ n * (35 + 13 * Real.sqrt 13)) / (9 * Real.sqrt 13)) := by
+    (∀ n : ℕ, 3 ≤ n → (a n : ℝ) = (2 : ℝ) ^ (1 - (n : ℤ)) * ((1 - sqrt 13) ^ n * (-35 + 13 * sqrt 13) +
+      (1 + sqrt 13) ^ n * (35 + 13 * sqrt 13)) / (9 * sqrt 13)) := by
   have v1 : a 1 = 6 := a_one
   have v2 : a 2 = 36 := by rw [show (2:ℕ) = 0 + 2 by rfl, a_two_add, S0]
   have v3 : a 3 = 60 := by rw [show (3:ℕ) = 1 + 2 by rfl, a_two_add, S1]
@@ -317,7 +318,7 @@ theorem main_proof :
     rcases m with _ | j
     · rw [v5, v4, v3]; norm_num
     have h := Srec j
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, cL, cR, List.getD] at h
+    simp only [Finset.sum_range_succ, sum_range_zero, cL, cR, List.getD] at h
     simp only [show j + 1 + 5 = (j + 4) + 2 by omega, show j + 1 + 4 = (j + 3) + 2 by omega,
       show j + 1 + 3 = (j + 2) + 2 by omega, a_two_add]
     norm_num at h
@@ -342,22 +343,22 @@ theorem main_proof :
       simp [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
         show m + 5 ≠ 1 by omega, show m + 5 ≠ 2 by omega, show m + 5 ≠ 3 by omega, show m + 5 ≠ 4 by omega]
       rw [hq]; ring
-  · have hs : Real.sqrt 13 ^ 2 = 13 := Real.sq_sqrt (by norm_num)
-    have hpos : (0 : ℝ) < Real.sqrt 13 := Real.sqrt_pos.mpr (by norm_num)
-    have key : ∀ m : ℕ, ∀ k ≤ m, (a (k + 3) : ℝ) * (2 ^ (k + 3) * (9 * Real.sqrt 13)) =
-        2 * ((1 - Real.sqrt 13) ^ (k + 3) * (-35 + 13 * Real.sqrt 13) +
-          (1 + Real.sqrt 13) ^ (k + 3) * (35 + 13 * Real.sqrt 13)) := by
+  · have hs : sqrt 13 ^ 2 = 13 := sq_sqrt (by norm_num)
+    have hpos : (0 : ℝ) < sqrt 13 := sqrt_pos.mpr (by norm_num)
+    have key : ∀ m : ℕ, ∀ k ≤ m, (a (k + 3) : ℝ) * (2 ^ (k + 3) * (9 * sqrt 13)) =
+        2 * ((1 - sqrt 13) ^ (k + 3) * (-35 + 13 * sqrt 13) +
+          (1 + sqrt 13) ^ (k + 3) * (35 + 13 * sqrt 13)) := by
       intro m
       induction m with
       | zero =>
         intro k hk; obtain rfl : k = 0 := by omega
-        rw [v3]; push_cast; linear_combination ((-296 : ℝ) * Real.sqrt 13 ^ 1) * hs
+        rw [v3]; push_cast; linear_combination ((-296 : ℝ) * sqrt 13 ^ 1) * hs
       | succ m ih =>
         intro k hk
         rcases (show k ≤ m ∨ k = m + 1 by omega) with hk | rfl
         · exact ih k hk
         · rcases (show m = 0 ∨ 1 ≤ m by omega) with rfl | hm
-          · rw [v4]; push_cast; linear_combination ((-52 : ℝ) * Real.sqrt 13 ^ 3 + (-1548 : ℝ) * Real.sqrt 13 ^ 1) * hs
+          · rw [v4]; push_cast; linear_combination ((-52 : ℝ) * sqrt 13 ^ 3 + (-1548 : ℝ) * sqrt 13 ^ 1) * hs
           · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
             have hq : (a (j + 5) : ℝ) = a (j + 4) + 3 * a (j + 3) := by
               exact_mod_cast hrec j
@@ -365,8 +366,8 @@ theorem main_proof :
             have i3 := ih j (by omega)
             rw [show j + 1 + 3 = j + 4 by omega] at i4
             rw [show j + 1 + 1 + 3 = j + 5 by omega, hq]
-            linear_combination 2 * i4 + 12 * i3 - (2 * ((-35 + 13 * Real.sqrt 13) * (1 - Real.sqrt 13) ^ (j + 3)
-              + (35 + 13 * Real.sqrt 13) * (1 + Real.sqrt 13) ^ (j + 3))) * hs
+            linear_combination 2 * i4 + 12 * i3 - (2 * ((-35 + 13 * sqrt 13) * (1 - sqrt 13) ^ (j + 3)
+              + (35 + 13 * sqrt 13) * (1 + sqrt 13) ^ (j + 3))) * hs
     intro n hn
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
     have hk := key k k le_rfl

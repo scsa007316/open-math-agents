@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R5_H2_R3_H2_R2_H2_R1
 import Mathlib
+open Finset
 
 /-!
 Proof of `Erdos101.erdos_101.R3.H2.R5.H2.R3.H2.R2.H2.R1.H1`:
@@ -8,7 +9,6 @@ via two-step incidence double-counting (`|B| ≥ (ε^2/4)|U|^2`) and uniform ave
 `A.powersetCard (Nat.sqrt U.card)`.
 -/
 
--- Credit: @longvvy
 
 namespace Erdos101SampleAnchorsProof
 
@@ -80,29 +80,29 @@ private lemma four_mul_card_B_ge {U : Finset ℝ²} {B : Finset (AffineSubspace 
       exact absurd this (by decide)
   have hinj : Set.InjOn yOf (B₀ : Set (AffineSubspace ℝ ℝ²)) := by
     intro M₁ hM₁ M₂ hM₂ heq
-    have h1 := Finset.mem_filter.mp hM₁
-    have h2 := Finset.mem_filter.mp hM₂
+    have h1 := mem_filter.mp hM₁
+    have h2 := mem_filter.mp hM₂
     have e1 : M₁ = line[ℝ, x₀, yOf M₁] :=
       line_eq_of_mem_of_ne (hp M₁ h1.1).1 h1.2 ((hp M₁ h1.1).2.2 (idx M₁)).2 (hyOf_ne M₁ h1.1).symm
     have e2 : M₂ = line[ℝ, x₀, yOf M₂] :=
       line_eq_of_mem_of_ne (hp M₂ h2.1).1 h2.2 ((hp M₂ h2.1).2.2 (idx M₂)).2 (hyOf_ne M₂ h2.1).symm
     rw [e1, e2, heq]
   let Y := B₀.image yOf
-  have hY_card : Y.card = B₀.card := Finset.card_image_of_injOn hinj
+  have hY_card : Y.card = B₀.card := card_image_of_injOn hinj
   have hY_sub : Y ⊆ U := by
     intro y hy
-    rcases Finset.mem_image.mp hy with ⟨M, hM, rfl⟩
-    exact ((hp M (Finset.mem_filter.mp hM).1).2.2 (idx M)).1
+    rcases mem_image.mp hy with ⟨M, hM, rfl⟩
+    exact ((hp M (mem_filter.mp hM).1).2.2 (idx M)).1
   have hY_deg : ∀ y ∈ Y, ε * U.card < ((B.filter (fun M => y ∈ M)).card : ℝ) := by
     intro y hy
-    rcases Finset.mem_image.mp hy with ⟨M, hM, rfl⟩
-    exact hdeg M (Finset.mem_filter.mp hM).1 (idx M)
+    rcases mem_image.mp hy with ⟨M, hM, rfl⟩
+    exact hdeg M (mem_filter.mp hM).1 (idx M)
   -- Double count incidences between Y and B
   have hdouble :
       ∑ y ∈ Y, (B.filter (fun M => y ∈ M)).card =
         ∑ M ∈ B, (Y.filter (fun y => y ∈ M)).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
+    simp only [card_filter]
+    exact sum_comm
   have hlower : ε ^ 2 * (U.card : ℝ) ^ 2 ≤
       ∑ y ∈ Y, ((B.filter (fun M => y ∈ M)).card : ℝ) := by
     calc ε ^ 2 * (U.card : ℝ) ^ 2
@@ -112,21 +112,21 @@ private lemma four_mul_card_B_ge {U : Finset ℝ²} {B : Finset (AffineSubspace 
           exact mul_le_mul_of_nonneg_right hB₀_gt.le (by positivity)
       _ = ∑ _y ∈ Y, (ε * U.card) := by simp
       _ ≤ ∑ y ∈ Y, ((B.filter (fun M => y ∈ M)).card : ℝ) :=
-          Finset.sum_le_sum fun y hy => (hY_deg y hy).le
+          sum_le_sum fun y hy => (hY_deg y hy).le
   have hupper_nat : ∑ M ∈ B, (Y.filter (fun y => y ∈ M)).card ≤ 4 * B.card := by
     calc ∑ M ∈ B, (Y.filter (fun y => y ∈ M)).card
         ≤ ∑ M ∈ B, (U.filter (fun y => y ∈ M)).card :=
-          Finset.sum_le_sum fun M _ =>
-            Finset.card_le_card (Finset.filter_subset_filter _ hY_sub)
+          sum_le_sum fun M _ =>
+            card_le_card (filter_subset_filter _ hY_sub)
       _ = ∑ _M ∈ B, 4 :=
-          Finset.sum_congr rfl fun M hM => card_filter_mem_line_eq_four (hp M hM).1
+          sum_congr rfl fun M hM => card_filter_mem_line_eq_four (hp M hM).1
       _ = 4 * B.card := by simp [mul_comm]
   have hdouble_real :
       (∑ y ∈ Y, ((B.filter (fun M => y ∈ M)).card : ℝ)) =
-        (∑ M ∈ B, ((Y.filter (fun y => y ∈ M)).card : ℝ)) := by
-    exact_mod_cast hdouble
-  have hupper : (∑ M ∈ B, ((Y.filter (fun y => y ∈ M)).card : ℝ)) ≤ 4 * (B.card : ℝ) := by
-    exact_mod_cast hupper_nat
+        (∑ M ∈ B, ((Y.filter (fun y => y ∈ M)).card : ℝ)) :=
+    mod_cast hdouble
+  have hupper : (∑ M ∈ B, ((Y.filter (fun y => y ∈ M)).card : ℝ)) ≤ 4 * (B.card : ℝ) :=
+    mod_cast hupper_nat
   linarith
 
 /-- One-step binomial identity: `a * (a - 1).choose (m - 1) = m * a.choose m` for `1 ≤ m ≤ a`. -/
@@ -138,12 +138,12 @@ private lemma mul_choose_sub_one {a m : ℕ} (hm : 1 ≤ m) (hma : m ≤ a) :
 
 /-- Iterated binomial identity for `k ≤ m ≤ a`. -/
 private lemma choose_sub_mul_prod {a m k : ℕ} (hkm : k ≤ m) (hma : m ≤ a) :
-    (a - k).choose (m - k) * (∏ i ∈ Finset.range k, (a - i)) =
-      a.choose m * (∏ i ∈ Finset.range k, (m - i)) := by
+    (a - k).choose (m - k) * (∏ i ∈ range k, (a - i)) =
+      a.choose m * (∏ i ∈ range k, (m - i)) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [Finset.prod_range_succ, Finset.prod_range_succ]
+    rw [prod_range_succ, prod_range_succ]
     have hstep : (a - k) * (a - (k + 1)).choose (m - (k + 1)) =
         (m - k) * (a - k).choose (m - k) := by
       have h1 : a - (k + 1) = (a - k) - 1 := by omega
@@ -151,41 +151,41 @@ private lemma choose_sub_mul_prod {a m k : ℕ} (hkm : k ≤ m) (hma : m ≤ a) 
       rw [h1, h2]
       exact mul_choose_sub_one (by omega) (by omega)
     have hih := ih (by omega)
-    calc (a - (k + 1)).choose (m - (k + 1)) * ((∏ i ∈ Finset.range k, (a - i)) * (a - k))
-        = ((a - k) * (a - (k + 1)).choose (m - (k + 1))) * (∏ i ∈ Finset.range k, (a - i)) := by ring
-      _ = ((m - k) * (a - k).choose (m - k)) * (∏ i ∈ Finset.range k, (a - i)) := by rw [hstep]
-      _ = (m - k) * ((a - k).choose (m - k) * (∏ i ∈ Finset.range k, (a - i))) := by ring
-      _ = (m - k) * (a.choose m * (∏ i ∈ Finset.range k, (m - i))) := by rw [hih]
-      _ = a.choose m * ((∏ i ∈ Finset.range k, (m - i)) * (m - k)) := by ring
+    calc (a - (k + 1)).choose (m - (k + 1)) * ((∏ i ∈ range k, (a - i)) * (a - k))
+        = ((a - k) * (a - (k + 1)).choose (m - (k + 1))) * (∏ i ∈ range k, (a - i)) := by ring
+      _ = ((m - k) * (a - k).choose (m - k)) * (∏ i ∈ range k, (a - i)) := by rw [hstep]
+      _ = (m - k) * ((a - k).choose (m - k) * (∏ i ∈ range k, (a - i))) := by ring
+      _ = (m - k) * (a.choose m * (∏ i ∈ range k, (m - i))) := by rw [hih]
+      _ = a.choose m * ((∏ i ∈ range k, (m - i)) * (m - k)) := by ring
 
 /-- Number of `m`-element subsets of `A` containing a given `W ⊆ A` of size `≤ m`. -/
 private lemma card_powersetCard_filter_subset {α : Type*} [DecidableEq α]
     {A W : Finset α} (hWA : W ⊆ A) {m : ℕ} (hWm : W.card ≤ m) :
     ((A.powersetCard m).filter (fun S => W ⊆ S)).card =
       (A.card - W.card).choose (m - W.card) := by
-  rw [← Finset.card_sdiff_of_subset hWA, ← Finset.card_powersetCard (m - W.card) (A \ W)]
-  refine Finset.card_bij (fun S _ => S \ W) ?_ ?_ ?_
+  rw [← card_sdiff_of_subset hWA, ← card_powersetCard (m - W.card) (A \ W)]
+  refine card_bij (fun S _ => S \ W) ?_ ?_ ?_
   · intro S hS
-    rcases Finset.mem_filter.mp hS with ⟨hSp, hWS⟩
-    rcases Finset.mem_powersetCard.mp hSp with ⟨hSA, hScard⟩
-    rw [Finset.mem_powersetCard]
-    refine ⟨Finset.sdiff_subset_sdiff hSA Finset.Subset.rfl, ?_⟩
-    rw [Finset.card_sdiff_of_subset hWS, hScard]
+    rcases mem_filter.mp hS with ⟨hSp, hWS⟩
+    rcases mem_powersetCard.mp hSp with ⟨hSA, hScard⟩
+    rw [mem_powersetCard]
+    refine ⟨sdiff_subset_sdiff hSA Finset.Subset.rfl, ?_⟩
+    rw [card_sdiff_of_subset hWS, hScard]
   · intro S₁ hS₁ S₂ hS₂ heq
-    have h1 := (Finset.mem_filter.mp hS₁).2
-    have h2 := (Finset.mem_filter.mp hS₂).2
-    rw [← Finset.union_sdiff_of_subset h1, ← Finset.union_sdiff_of_subset h2, heq]
+    have h1 := (mem_filter.mp hS₁).2
+    have h2 := (mem_filter.mp hS₂).2
+    rw [← union_sdiff_of_subset h1, ← union_sdiff_of_subset h2, heq]
   · intro T hT
-    rcases Finset.mem_powersetCard.mp hT with ⟨hTsub, hTcard⟩
+    rcases mem_powersetCard.mp hT with ⟨hTsub, hTcard⟩
     have hdisj : Disjoint W T :=
-      Disjoint.mono_right hTsub Finset.disjoint_sdiff
+      Disjoint.mono_right hTsub disjoint_sdiff
     refine ⟨W ∪ T, ?_, ?_⟩
-    · rw [Finset.mem_filter, Finset.mem_powersetCard]
-      refine ⟨⟨Finset.union_subset hWA (hTsub.trans Finset.sdiff_subset), ?_⟩,
-        Finset.subset_union_left⟩
-      rw [Finset.card_union_of_disjoint hdisj, hTcard]
+    · rw [mem_filter, mem_powersetCard]
+      refine ⟨⟨union_subset hWA (hTsub.trans sdiff_subset), ?_⟩,
+        subset_union_left⟩
+      rw [card_union_of_disjoint hdisj, hTcard]
       omega
-    · exact Finset.union_sdiff_cancel_left hdisj
+    · exact union_sdiff_cancel_left hdisj
 
 end Erdos101SampleAnchorsProof
 
@@ -209,9 +209,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R3_H2_R2_H2_R1.H1 :=
   · -- Case 1: A itself fits within the budget |S|^2 ≤ |U|
     refine ⟨A, (Nat.pow_le_pow_left hAm 2).trans hm_sq, ?_⟩
     have hfilter : B.filter (fun L => W L ⊆ A) = B :=
-      Finset.filter_true_of_mem fun L hL => (hW L hL).1
+      filter_true_of_mem fun L hL => (hW L hL).1
     rw [hfilter]
-    have hC1 : (1 : ℝ) ≤ (C : ℝ) := by exact_mod_cast hC_pos
+    have hC1 : (1 : ℝ) ≤ (C : ℝ) := mod_cast hC_pos
     have hdiv : ε ^ 2 / (4 * (C : ℝ)) * (U.card : ℝ) ^ 2 ≤ ε ^ 2 / 4 * (U.card : ℝ) ^ 2 := by
       have h1 : ε ^ 2 / (4 * (C : ℝ)) ≤ ε ^ 2 / 4 :=
         div_le_div_of_nonneg_left (sq_nonneg ε) (by positivity) (by linarith)
@@ -247,7 +247,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R3_H2_R2_H2_R1.H1 :=
       omega
     -- For every L ∈ B, C * ((A.powersetCard m).filter (W L ⊆ ·)).card ≥ (A.powersetCard m).card
     let ℱ := A.powersetCard m
-    have hℱ_card : ℱ.card = A.card.choose m := Finset.card_powersetCard m A
+    have hℱ_card : ℱ.card = A.card.choose m := card_powersetCard m A
     have hℱ_pos : 0 < ℱ.card := by
       rw [hℱ_card]
       exact Nat.choose_pos hma
@@ -260,62 +260,62 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R5_H2_R3_H2_R2_H2_R1.H1 :=
       have hkm : k ≤ m := by omega
       rw [hℱ_card, card_powersetCard_filter_subset hWA hkm]
       have hid := choose_sub_mul_prod hkm hma
-      have hprod_pos : 0 < ∏ i ∈ Finset.range k, (A.card - i) := by
-        refine Finset.prod_pos fun i hi => ?_
-        have hi' := Finset.mem_range.mp hi
+      have hprod_pos : 0 < ∏ i ∈ range k, (A.card - i) := by
+        refine prod_pos fun i hi => ?_
+        have hi' := mem_range.mp hi
         omega
-      have hprod_le : ∏ i ∈ Finset.range k, (A.card - i) ≤
-          C * ∏ i ∈ Finset.range k, (m - i) := by
-        calc ∏ i ∈ Finset.range k, (A.card - i)
-            ≤ ∏ i ∈ Finset.range k, (4 * (K + 1) * (m - i)) := by
-              refine Finset.prod_le_prod' fun i hi => ?_
-              have hi' := Finset.mem_range.mp hi
+      have hprod_le : ∏ i ∈ range k, (A.card - i) ≤
+          C * ∏ i ∈ range k, (m - i) := by
+        calc ∏ i ∈ range k, (A.card - i)
+            ≤ ∏ i ∈ range k, (4 * (K + 1) * (m - i)) := by
+              refine prod_le_prod' fun i hi => ?_
+              have hi' := mem_range.mp hi
               have hm2 : m ≤ 2 * (m - i) := by omega
               calc A.card - i ≤ A.card := Nat.sub_le _ _
                 _ ≤ 2 * (K + 1) * m := hA_le_lin
                 _ ≤ 2 * (K + 1) * (2 * (m - i)) := Nat.mul_le_mul_left _ hm2
                 _ = 4 * (K + 1) * (m - i) := by ring
-          _ = (4 * (K + 1)) ^ k * ∏ i ∈ Finset.range k, (m - i) := by
-              rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
-          _ ≤ C * ∏ i ∈ Finset.range k, (m - i) := by
+          _ = (4 * (K + 1)) ^ k * ∏ i ∈ range k, (m - i) := by
+              rw [prod_mul_distrib, prod_const, card_range]
+          _ ≤ C * ∏ i ∈ range k, (m - i) := by
               rw [hC_eq]
               exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by omega) hW16)
       have hmul_le :
-          A.card.choose m * (∏ i ∈ Finset.range k, (A.card - i)) ≤
-            (C * (A.card - k).choose (m - k)) * (∏ i ∈ Finset.range k, (A.card - i)) := by
-        calc A.card.choose m * (∏ i ∈ Finset.range k, (A.card - i))
-            ≤ A.card.choose m * (C * ∏ i ∈ Finset.range k, (m - i)) :=
+          A.card.choose m * (∏ i ∈ range k, (A.card - i)) ≤
+            (C * (A.card - k).choose (m - k)) * (∏ i ∈ range k, (A.card - i)) := by
+        calc A.card.choose m * (∏ i ∈ range k, (A.card - i))
+            ≤ A.card.choose m * (C * ∏ i ∈ range k, (m - i)) :=
               Nat.mul_le_mul_left _ hprod_le
-          _ = C * (A.card.choose m * ∏ i ∈ Finset.range k, (m - i)) := by ring
-          _ = C * ((A.card - k).choose (m - k) * ∏ i ∈ Finset.range k, (A.card - i)) := by
+          _ = C * (A.card.choose m * ∏ i ∈ range k, (m - i)) := by ring
+          _ = C * ((A.card - k).choose (m - k) * ∏ i ∈ range k, (A.card - i)) := by
               rw [← hid]
-          _ = (C * (A.card - k).choose (m - k)) * ∏ i ∈ Finset.range k, (A.card - i) := by ring
+          _ = (C * (A.card - k).choose (m - k)) * ∏ i ∈ range k, (A.card - i) := by ring
       exact Nat.le_of_mul_le_mul_right hmul_le hprod_pos
     -- Double count over (S, L) ∈ ℱ × B with W L ⊆ S
     have hsum_ge : B.card * ℱ.card ≤
         C * ∑ S ∈ ℱ, (B.filter (fun L => W L ⊆ S)).card := by
       have hswap : ∑ S ∈ ℱ, (B.filter (fun L => W L ⊆ S)).card =
           ∑ L ∈ B, (ℱ.filter (fun S => W L ⊆ S)).card := by
-        simp only [Finset.card_filter]
-        exact Finset.sum_comm
-      rw [hswap, Finset.mul_sum]
+        simp only [card_filter]
+        exact sum_comm
+      rw [hswap, mul_sum]
       calc B.card * ℱ.card
           = ∑ _L ∈ B, ℱ.card := by simp
         _ ≤ ∑ L ∈ B, C * (ℱ.filter (fun S => W L ⊆ S)).card :=
-            Finset.sum_le_sum fun L hL => hline_prob L hL
+            sum_le_sum fun L hL => hline_prob L hL
     -- Pigeonhole: some S ∈ ℱ achieves at least the average
     have hexists : ∃ S ∈ ℱ, B.card ≤ C * (B.filter (fun L => W L ⊆ S)).card := by
       by_contra hall
       push Not at hall
       have hlt : ∑ S ∈ ℱ, C * (B.filter (fun L => W L ⊆ S)).card < ∑ _S ∈ ℱ, B.card :=
-        Finset.sum_lt_sum_of_nonempty (Finset.card_pos.mp hℱ_pos) hall
-      rw [← Finset.mul_sum, Finset.sum_const, smul_eq_mul, mul_comm ℱ.card B.card] at hlt
+        sum_lt_sum_of_nonempty (card_pos.mp hℱ_pos) hall
+      rw [← mul_sum, sum_const, smul_eq_mul, mul_comm ℱ.card B.card] at hlt
       exact absurd hlt (not_lt_of_ge hsum_ge)
     rcases hexists with ⟨S, hSℱ, hSgood⟩
-    have hScard : S.card = m := (Finset.mem_powersetCard.mp hSℱ).2
+    have hScard : S.card = m := (mem_powersetCard.mp hSℱ).2
     refine ⟨S, by rw [hScard]; exact hm_sq, ?_⟩
-    have hSgood_r : (B.card : ℝ) ≤ (C : ℝ) * ((B.filter (fun L => W L ⊆ S)).card : ℝ) := by
-      exact_mod_cast hSgood
-    have hC_pos_r : (0 : ℝ) < (C : ℝ) := by exact_mod_cast hC_pos
+    have hSgood_r : (B.card : ℝ) ≤ (C : ℝ) * ((B.filter (fun L => W L ⊆ S)).card : ℝ) :=
+      mod_cast hSgood
+    have hC_pos_r : (0 : ℝ) < (C : ℝ) := mod_cast hC_pos
     rw [div_mul_eq_mul_div, div_le_iff₀ (mul_pos (by norm_num) hC_pos_r)]
     linarith

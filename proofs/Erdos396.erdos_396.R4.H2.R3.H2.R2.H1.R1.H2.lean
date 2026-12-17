@@ -17,29 +17,29 @@ open Finset
 open scoped Classical
 
 lemma card_range_modEq_le (N q r : ℕ) :
-    ((Finset.range N).filter (fun x => x % q = r)).card ≤ N / q + 1 := by
+    ((range N).filter (fun x => x % q = r)).card ≤ N / q + 1 := by
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · aesop
   · let f : ℕ → ℕ := fun x => x / q
-    have hinj : Set.InjOn f (((Finset.range N).filter (fun x => x % q = r)) : Set ℕ) := by
+    have hinj : Set.InjOn f (((range N).filter (fun x => x % q = r)) : Set ℕ) := by
       intro a ha b hb hab
-      have ha' := (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
-      have hb' := (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2
+      have ha' := (mem_filter.mp (mem_coe.mp ha)).2
+      have hb' := (mem_filter.mp (mem_coe.mp hb)).2
       dsimp only [f] at hab
       rw [← Nat.div_add_mod a q, ← Nat.div_add_mod b q, hab, ha', hb']
-    have hsub : ((Finset.range N).filter (fun x => x % q = r)).image f ⊆ Finset.range (N / q + 1) := by
+    have hsub : ((range N).filter (fun x => x % q = r)).image f ⊆ range (N / q + 1) := by
       intro y hy
-      rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
-      have hxN : x < N := Finset.mem_range.mp (Finset.mem_filter.mp hx).1
-      exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (le_of_lt hxN)))
-    calc ((Finset.range N).filter (fun x => x % q = r)).card
-        = (((Finset.range N).filter (fun x => x % q = r)).image f).card :=
-          (Finset.card_image_of_injOn hinj).symm
-      _ ≤ (Finset.range (N / q + 1)).card := Finset.card_le_card hsub
-      _ = N / q + 1 := Finset.card_range _
+      rcases mem_image.mp hy with ⟨x, hx, rfl⟩
+      have hxN : x < N := mem_range.mp (mem_filter.mp hx).1
+      exact mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (le_of_lt hxN)))
+    calc ((range N).filter (fun x => x % q = r)).card
+        = (((range N).filter (fun x => x % q = r)).image f).card :=
+          (card_image_of_injOn hinj).symm
+      _ ≤ (range (N / q + 1)).card := card_le_card hsub
+      _ = N / q + 1 := card_range _
 
 lemma card_high_digits_le_centralBinom_val (p x R : ℕ) (hp : p.Prime) :
-    ((Finset.range R).filter (fun s => p ≤ 2 * ((x / p ^ s) % p))).card ≤
+    ((range R).filter (fun s => p ≤ 2 * ((x / p ^ s) % p))).card ≤
       x.centralBinom.factorization p := by
   have : Fact p.Prime := ⟨hp⟩
   have hcb_eq : x.centralBinom * (x.factorial * x.factorial) = (2 * x).factorial := by
@@ -69,16 +69,16 @@ lemma card_high_digits_le_centralBinom_val (p x R : ℕ) (hp : p.Prime) :
       grind
     have hadd : (∑ j ∈ Finset.Ico 1 b, ((2 * x) / p ^ j - 2 * (x / p ^ j))) +
         ∑ j ∈ Finset.Ico 1 b, 2 * (x / p ^ j) = ∑ j ∈ Finset.Ico 1 b, (2 * x) / p ^ j := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j hj => Nat.sub_add_cancel (hle j hj)
-    rw [← Finset.mul_sum, ← hlegx, ← hleg2x] at hadd
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun j hj => Nat.sub_add_cancel (hle j hj)
+    rw [← mul_sum, ← hlegx, ← hleg2x] at hadd
     omega
   rw [hdiff_sum]
-  let S := (Finset.range R).filter (fun s => p ≤ 2 * ((x / p ^ s) % p))
+  let S := (range R).filter (fun s => p ≤ 2 * ((x / p ^ s) % p))
   have hS_img : S.image (· + 1) ⊆ Finset.Ico 1 b := by grind
   have hterm_ge1 : ∀ s ∈ S, 1 ≤ (2 * x) / p ^ (s + 1) - 2 * (x / p ^ (s + 1)) := by
     intro s hs
-    have hdig : p ≤ 2 * ((x / p ^ s) % p) := (Finset.mem_filter.mp hs).2
+    have hdig : p ≤ 2 * ((x / p ^ s) % p) := (mem_filter.mp hs).2
     have hdiv_step : x / p ^ s = p * (x / p ^ (s + 1)) + (x / p ^ s) % p := by
       rw [pow_succ, ← Nat.div_div_eq_div_mul]
       exact (Nat.div_add_mod (x / p ^ s) p).symm
@@ -95,25 +95,25 @@ lemma card_high_digits_le_centralBinom_val (p x R : ℕ) (hp : p.Prime) :
       (Nat.le_div_iff_mul_le (pow_pos hp.pos (s + 1))).mpr (by rw [mul_comm]; exact h2x_ge)
     omega
   calc S.card = (S.image (· + 1)).card :=
-        (Finset.card_image_of_injective S Nat.succ_injective).symm
+        (card_image_of_injective S Nat.succ_injective).symm
     _ = ∑ _j ∈ S.image (· + 1), 1 := by simp
     _ ≤ ∑ j ∈ S.image (· + 1), ((2 * x) / p ^ j - 2 * (x / p ^ j)) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         grind
     _ ≤ ∑ j ∈ Finset.Ico 1 b, ((2 * x) / p ^ j - 2 * (x / p ^ j)) :=
-        Finset.sum_le_sum_of_subset hS_img
+        sum_le_sum_of_subset hS_img
 
 lemma low_digits_card_le (p D : ℕ) (hp : 2 ≤ p) :
-    ((Finset.range (p ^ D)).filter (fun y => ∀ t < D, 2 * ((y / p ^ t) % p) < p)).card ≤
+    ((range (p ^ D)).filter (fun y => ∀ t < D, 2 * ((y / p ^ t) % p) < p)).card ≤
       ((p + 1) / 2) ^ D := by
   induction D with
   | zero =>
-    have hsub : (Finset.range (p ^ 0)).filter (fun y => ∀ t < 0, 2 * ((y / p ^ t) % p) < p) ⊆ {0} := by simp
-    refine (Finset.card_le_card (t := {0}) ?_).trans (by simp)
+    have hsub : (range (p ^ 0)).filter (fun y => ∀ t < 0, 2 * ((y / p ^ t) % p) < p) ⊆ {0} := by simp
+    refine (card_le_card (t := {0}) ?_).trans (by simp)
     convert hsub
   | succ D ih =>
-    let S1 := (Finset.range (p ^ (D + 1))).filter (fun y => ∀ t < D + 1, 2 * ((y / p ^ t) % p) < p)
-    let S0 := (Finset.range (p ^ D)).filter (fun y => ∀ t < D, 2 * ((y / p ^ t) % p) < p)
+    let S1 := (range (p ^ (D + 1))).filter (fun y => ∀ t < D + 1, 2 * ((y / p ^ t) % p) < p)
+    let S0 := (range (p ^ D)).filter (fun y => ∀ t < D, 2 * ((y / p ^ t) % p) < p)
     let f : ℕ → ℕ × ℕ := fun y => (y / p ^ D, y % p ^ D)
     have hinj : Set.InjOn f (S1 : Set ℕ) := by
       intro a _ b _ hab
@@ -121,21 +121,21 @@ lemma low_digits_card_le (p D : ℕ) (hp : 2 ≤ p) :
       have h1 : a / p ^ D = b / p ^ D := congrArg Prod.fst hab
       have h2 : a % p ^ D = b % p ^ D := congrArg Prod.snd hab
       rw [← Nat.div_add_mod a (p ^ D), ← Nat.div_add_mod b (p ^ D), h1, h2]
-    have hmaps : S1.image f ⊆ Finset.range ((p + 1) / 2) ×ˢ S0 := by
+    have hmaps : S1.image f ⊆ range ((p + 1) / 2) ×ˢ S0 := by
       intro z hz
-      rcases Finset.mem_image.mp hz with ⟨y, hy, rfl⟩
-      simp only [S1, Finset.mem_filter] at hy
+      rcases mem_image.mp hz with ⟨y, hy, rfl⟩
+      simp only [S1, mem_filter] at hy
       rcases hy with ⟨hylt, hydig⟩
-      have hylt' : y < p ^ (D + 1) := Finset.mem_range.mp hylt
+      have hylt' : y < p ^ (D + 1) := mem_range.mp hylt
       have htop_lt : y / p ^ D < p := by
         rw [Nat.div_lt_iff_lt_mul (pow_pos (by omega) D)]
         grind
       have htop_dig := hydig D (Nat.lt_succ_self D)
       rw [Nat.mod_eq_of_lt htop_lt] at htop_dig
       dsimp only [f]
-      refine Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩
-      simp only [S0, Finset.mem_filter]
-      refine ⟨Finset.mem_range.mpr (Nat.mod_lt y (pow_pos (by omega) D)), ?_⟩
+      refine mem_product.mpr ⟨mem_range.mpr (by omega), ?_⟩
+      simp only [S0, mem_filter]
+      refine ⟨mem_range.mpr (Nat.mod_lt y (pow_pos (by omega) D)), ?_⟩
       intro t ht
       have hpow : p ^ D = p ^ t * (p * p ^ (D - 1 - t)) := by
         have h : D = t + (1 + (D - 1 - t)) := by omega
@@ -148,15 +148,15 @@ lemma low_digits_card_le (p D : ℕ) (hp : 2 ≤ p) :
         rw [Nat.mul_add_div (pow_pos (by omega) t)]
       have hmod_eq : ((y % p ^ D) / p ^ t) % p = (y / p ^ t) % p := by aesop
       grind
-    calc S1.card = (S1.image f).card := (Finset.card_image_of_injOn hinj).symm
-      _ ≤ (Finset.range ((p + 1) / 2) ×ˢ S0).card := Finset.card_le_card hmaps
+    calc S1.card = (S1.image f).card := (card_image_of_injOn hinj).symm
+      _ ≤ (range ((p + 1) / 2) ×ˢ S0).card := card_le_card hmaps
       _ = ((p + 1) / 2) * S0.card := by simp
       _ ≤ ((p + 1) / 2) * ((p + 1) / 2) ^ D := Nat.mul_le_mul_left _ ih
       _ = ((p + 1) / 2) ^ (D + 1) := by rw [pow_succ']
 
 lemma single_prime_val_density (p K : ℕ) (hp : p.Prime) (hK : 1 ≤ K) :
     ∃ A : ℕ, ∀ M > A,
-      K * ((Finset.range M).filter (fun m =>
+      K * ((range M).filter (fun m =>
         m.centralBinom.factorization p < m.factorization p)).card ≤ M := by
   have hp_pos_R : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp.pos
   let r : ℕ := 4 * K
@@ -172,104 +172,104 @@ lemma single_prime_val_density (p K : ℕ) (hp : p.Prime) (hK : 1 ≤ K) :
     grind
   let A_const : ℕ := 4 * K * (1 + r * p ^ (r * D))
   refine ⟨A_const, fun M hM => ?_⟩
-  let Bad := (Finset.range M).filter (fun m => m.centralBinom.factorization p < m.factorization p)
-  let BadHi := (Finset.range M).filter (fun m => p ^ r ∣ m)
+  let Bad := (range M).filter (fun m => m.centralBinom.factorization p < m.factorization p)
+  let BadHi := (range M).filter (fun m => p ^ r ∣ m)
   let BadBlock : ℕ → Finset ℕ := fun b =>
-    (Finset.range M).filter (fun m => ∀ t < D, 2 * ((m / p ^ (b * D + t)) % p) < p)
-  let BadLo := (Finset.range r).biUnion BadBlock
+    (range M).filter (fun m => ∀ t < D, 2 * ((m / p ^ (b * D + t)) % p) < p)
+  let BadLo := (range r).biUnion BadBlock
   have hBad_sub : Bad ⊆ BadHi ∪ BadLo := by
     intro m hm
-    simp only [Bad, Finset.mem_filter] at hm
+    simp only [Bad, mem_filter] at hm
     rcases hm with ⟨hmM, hlt⟩
     have hm_ne0 : m ≠ 0 := by aesop
     by_cases hval : r ≤ m.factorization p
-    · apply Finset.mem_union_left
-      exact Finset.mem_filter.mpr ⟨hmM, (hp.pow_dvd_iff_le_factorization hm_ne0).mpr hval⟩
-    · apply Finset.mem_union_right
+    · apply mem_union_left
+      exact mem_filter.mpr ⟨hmM, (hp.pow_dvd_iff_le_factorization hm_ne0).mpr hval⟩
+    · apply mem_union_right
       have hcb_lt : m.centralBinom.factorization p < r := by omega
-      have htot_lt : ((Finset.range (r * D)).filter (fun s => p ≤ 2 * ((m / p ^ s) % p))).card < r :=
+      have htot_lt : ((range (r * D)).filter (fun s => p ≤ 2 * ((m / p ^ s) % p))).card < r :=
         lt_of_le_of_lt (card_high_digits_le_centralBinom_val p m (r * D) hp) hcb_lt
-      have hex_b : ∃ b ∈ Finset.range r, ∀ t < D, 2 * ((m / p ^ (b * D + t)) % p) < p := by
+      have hex_b : ∃ b ∈ range r, ∀ t < D, 2 * ((m / p ^ (b * D + t)) % p) < p := by
         by_contra hnone
         push Not at hnone
-        have hpick : ∀ b ∈ Finset.range r, ∃ t < D, p ≤ 2 * ((m / p ^ (b * D + t)) % p) := by omega
+        have hpick : ∀ b ∈ range r, ∃ t < D, p ≤ 2 * ((m / p ^ (b * D + t)) % p) := by omega
         choose t ht_lt ht_ge using hpick
-        let g : {b // b ∈ Finset.range r} → ℕ := fun b => b.1 * D + t b.1 b.2
-        have hinj : Set.InjOn g ((Finset.range r).attach : Set {b // b ∈ Finset.range r}) := by
+        let g : {b // b ∈ range r} → ℕ := fun b => b.1 * D + t b.1 b.2
+        have hinj : Set.InjOn g ((range r).attach : Set {b // b ∈ range r}) := by
           intro a _ b' _ hab
           dsimp only [g] at hab
           have hta : t a.1 a.2 < D := ht_lt a.1 a.2
           have htb : t b'.1 b'.2 < D := ht_lt b'.1 b'.2
           have heq_b : a.1 = b'.1 := by nlinarith
           grind
-        have hmaps : (Finset.range r).attach.image g ⊆
-            (Finset.range (r * D)).filter (fun s => p ≤ 2 * ((m / p ^ s) % p)) := by
+        have hmaps : (range r).attach.image g ⊆
+            (range (r * D)).filter (fun s => p ≤ 2 * ((m / p ^ s) % p)) := by
           intro s hs
-          rcases Finset.mem_image.mp hs with ⟨⟨b, hb⟩, _, rfl⟩
-          have hbr : b < r := Finset.mem_range.mp hb
+          rcases mem_image.mp hs with ⟨⟨b, hb⟩, _, rfl⟩
+          have hbr : b < r := mem_range.mp hb
           have htb : t b hb < D := ht_lt b hb
           have hslt : b * D + t b hb < r * D := by nlinarith
-          exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hslt, ht_ge b hb⟩
-        have hr_le : r ≤ ((Finset.range (r * D)).filter (fun s => p ≤ 2 * ((m / p ^ s) % p))).card := by
-          calc r = (Finset.range r).attach.card := by simp
-            _ = ((Finset.range r).attach.image g).card := (Finset.card_image_of_injOn hinj).symm
-            _ ≤ ((Finset.range (r * D)).filter (fun s => p ≤ 2 * ((m / p ^ s) % p))).card :=
-                Finset.card_le_card hmaps
+          exact mem_filter.mpr ⟨mem_range.mpr hslt, ht_ge b hb⟩
+        have hr_le : r ≤ ((range (r * D)).filter (fun s => p ≤ 2 * ((m / p ^ s) % p))).card := by
+          calc r = (range r).attach.card := by simp
+            _ = ((range r).attach.image g).card := (card_image_of_injOn hinj).symm
+            _ ≤ ((range (r * D)).filter (fun s => p ≤ 2 * ((m / p ^ s) % p))).card :=
+                card_le_card hmaps
         omega
       obtain ⟨b, hb, hbdig⟩ := hex_b
-      refine Finset.mem_biUnion.mpr ⟨b, hb, ?_⟩
-      simp only [BadBlock, Finset.mem_filter]
+      refine mem_biUnion.mpr ⟨b, hb, ?_⟩
+      simp only [BadBlock, mem_filter]
       exact ⟨hmM, hbdig⟩
   have hBadHi : BadHi.card ≤ M / p ^ r + 1 := by
-    have hsub : BadHi ⊆ (Finset.range M).filter (fun m => m % p ^ r = 0) := by
+    have hsub : BadHi ⊆ (range M).filter (fun m => m % p ^ r = 0) := by
       intro m hm
-      rcases Finset.mem_filter.mp hm with ⟨hmM, hdvd⟩
-      exact Finset.mem_filter.mpr ⟨hmM, Nat.mod_eq_zero_of_dvd hdvd⟩
-    exact (Finset.card_le_card hsub).trans (card_range_modEq_le M (p ^ r) 0)
-  have hBadBlock : ∀ b ∈ Finset.range r,
+      rcases mem_filter.mp hm with ⟨hmM, hdvd⟩
+      exact mem_filter.mpr ⟨hmM, Nat.mod_eq_zero_of_dvd hdvd⟩
+    exact (card_le_card hsub).trans (card_range_modEq_le M (p ^ r) 0)
+  have hBadBlock : ∀ b ∈ range r,
       ((BadBlock b).card : ℝ) ≤ (M : ℝ) * (2 / 3 : ℝ) ^ D + (p ^ (r * D) : ℕ) := by
     intro b hb
-    have hbr : b < r := Finset.mem_range.mp hb
+    have hbr : b < r := mem_range.mp hb
     let q : ℕ := p ^ ((b + 1) * D)
     have hq_pos : 0 < q := pow_pos hp.pos _
-    let G : Finset ℕ := (Finset.range q).filter (fun y => ∀ t < D, 2 * ((y / p ^ (b * D + t)) % p) < p)
+    let G : Finset ℕ := (range q).filter (fun y => ∀ t < D, 2 * ((y / p ^ (b * D + t)) % p) < p)
     have hG_card : G.card ≤ p ^ (b * D) * ((p + 1) / 2) ^ D := by
       let f : ℕ → ℕ × ℕ := fun y => (y % p ^ (b * D), y / p ^ (b * D))
-      let S_hi := (Finset.range (p ^ D)).filter (fun z => ∀ t < D, 2 * ((z / p ^ t) % p) < p)
+      let S_hi := (range (p ^ D)).filter (fun z => ∀ t < D, 2 * ((z / p ^ t) % p) < p)
       have hinj : Set.InjOn f (G : Set ℕ) := by
         intro a _ c _ hac
         dsimp only [f] at hac
         have h1 : a % p ^ (b * D) = c % p ^ (b * D) := congrArg Prod.fst hac
         have h2 : a / p ^ (b * D) = c / p ^ (b * D) := congrArg Prod.snd hac
         rw [← Nat.div_add_mod a (p ^ (b * D)), ← Nat.div_add_mod c (p ^ (b * D)), h1, h2]
-      have hmaps : G.image f ⊆ Finset.range (p ^ (b * D)) ×ˢ S_hi := by
+      have hmaps : G.image f ⊆ range (p ^ (b * D)) ×ˢ S_hi := by
         intro w hw
-        rcases Finset.mem_image.mp hw with ⟨y, hy, rfl⟩
-        simp only [G, Finset.mem_filter] at hy
+        rcases mem_image.mp hw with ⟨y, hy, rfl⟩
+        simp only [G, mem_filter] at hy
         rcases hy with ⟨hylt, hydig⟩
-        have hylt' : y < p ^ ((b + 1) * D) := Finset.mem_range.mp hylt
+        have hylt' : y < p ^ ((b + 1) * D) := mem_range.mp hylt
         have hdiv_lt : y / p ^ (b * D) < p ^ D := by
           rw [Nat.div_lt_iff_lt_mul (pow_pos hp.pos _)]
           have heq : p ^ D * p ^ (b * D) = p ^ ((b + 1) * D) := by ring
           omega
         dsimp only [f]
-        refine Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt y (pow_pos hp.pos _)), ?_⟩
-        simp only [S_hi, Finset.mem_filter]
-        refine ⟨Finset.mem_range.mpr hdiv_lt, ?_⟩
+        refine mem_product.mpr ⟨mem_range.mpr (Nat.mod_lt y (pow_pos hp.pos _)), ?_⟩
+        simp only [S_hi, mem_filter]
+        refine ⟨mem_range.mpr hdiv_lt, ?_⟩
         intro t ht
         rw [Nat.div_div_eq_div_mul, ← pow_add]
         grind
-      calc G.card = (G.image f).card := (Finset.card_image_of_injOn hinj).symm
-        _ ≤ (Finset.range (p ^ (b * D)) ×ˢ S_hi).card := Finset.card_le_card hmaps
+      calc G.card = (G.image f).card := (card_image_of_injOn hinj).symm
+        _ ≤ (range (p ^ (b * D)) ×ˢ S_hi).card := card_le_card hmaps
         _ = p ^ (b * D) * S_hi.card := by simp
         _ ≤ p ^ (b * D) * ((p + 1) / 2) ^ D := Nat.mul_le_mul_left _ (low_digits_card_le p D hp.two_le)
-    have hsub : BadBlock b ⊆ G.biUnion fun y => (Finset.range M).filter (fun x => x % q = y) := by
+    have hsub : BadBlock b ⊆ G.biUnion fun y => (range M).filter (fun x => x % q = y) := by
       intro x hx
-      simp only [BadBlock, Finset.mem_filter] at hx
+      simp only [BadBlock, mem_filter] at hx
       rcases hx with ⟨hxM, hxdig⟩
-      refine Finset.mem_biUnion.mpr ⟨x % q, ?_, Finset.mem_filter.mpr ⟨hxM, rfl⟩⟩
-      simp only [G, Finset.mem_filter]
-      refine ⟨Finset.mem_range.mpr (Nat.mod_lt x hq_pos), ?_⟩
+      refine mem_biUnion.mpr ⟨x % q, ?_, mem_filter.mpr ⟨hxM, rfl⟩⟩
+      simp only [G, mem_filter]
+      refine ⟨mem_range.mpr (Nat.mod_lt x hq_pos), ?_⟩
       intro t ht
       have hpow : q = p ^ (b * D + t) * (p * p ^ ((b + 1) * D - 1 - (b * D + t))) := by
         dsimp only [q]
@@ -285,10 +285,10 @@ lemma single_prime_val_density (p K : ℕ) (hp : p.Prime) (hK : 1 ≤ K) :
       rw [show ((x % q) / p ^ (b * D + t)) % p = (x / p ^ (b * D + t)) % p by rw [hdiv, Nat.mul_add_mod]]
       grind
     have hcard_nat : (BadBlock b).card ≤ p ^ (b * D) * ((p + 1) / 2) ^ D * (M / q + 1) := by
-      calc (BadBlock b).card ≤ (G.biUnion fun y => (Finset.range M).filter (fun x => x % q = y)).card :=
-            Finset.card_le_card hsub
-        _ ≤ ∑ y ∈ G, ((Finset.range M).filter (fun x => x % q = y)).card := Finset.card_biUnion_le
-        _ ≤ ∑ _y ∈ G, (M / q + 1) := Finset.sum_le_sum fun y _ => card_range_modEq_le M q y
+      calc (BadBlock b).card ≤ (G.biUnion fun y => (range M).filter (fun x => x % q = y)).card :=
+            card_le_card hsub
+        _ ≤ ∑ y ∈ G, ((range M).filter (fun x => x % q = y)).card := card_biUnion_le
+        _ ≤ ∑ _y ∈ G, (M / q + 1) := sum_le_sum fun y _ => card_range_modEq_le M q y
         _ = G.card * (M / q + 1) := by simp
         _ ≤ p ^ (b * D) * ((p + 1) / 2) ^ D * (M / q + 1) := Nat.mul_le_mul_right _ hG_card
     have hdiv_real : ((M / q : ℕ) : ℝ) ≤ (M : ℝ) / ((p : ℝ) ^ (b * D) * (p : ℝ) ^ D) := by
@@ -310,8 +310,8 @@ lemma single_prime_val_density (p K : ℕ) (hp : p.Prime) (hK : 1 ≤ K) :
         _ = p ^ ((b + 1) * D) := by rw [← pow_add]; congr 1; ring
         _ ≤ p ^ (r * D) := Nat.pow_le_pow_right hp.pos (Nat.mul_le_mul_right D (by omega))
     calc ((BadBlock b).card : ℝ)
-        ≤ ((p : ℝ) ^ (b * D) * ((((p + 1) / 2 : ℕ) : ℝ)) ^ D) * (((M / q : ℕ) : ℝ) + 1) := by
-          exact_mod_cast hcard_nat
+        ≤ ((p : ℝ) ^ (b * D) * ((((p + 1) / 2 : ℕ) : ℝ)) ^ D) * (((M / q : ℕ) : ℝ) + 1) :=
+          mod_cast hcard_nat
       _ ≤ ((p : ℝ) ^ (b * D) * ((((p + 1) / 2 : ℕ) : ℝ)) ^ D) *
             ((M : ℝ) / ((p : ℝ) ^ (b * D) * (p : ℝ) ^ D) + 1) := by gcongr
       _ = (M : ℝ) * ((((p + 1) / 2 : ℕ) : ℝ) / (p : ℝ)) ^ D +
@@ -323,21 +323,21 @@ lemma single_prime_val_density (p K : ℕ) (hp : p.Prime) (hK : 1 ≤ K) :
             pow_le_pow_left₀ (by positivity) hratio D
           have h2 : (M : ℝ) * ((((p + 1) / 2 : ℕ) : ℝ) / (p : ℝ)) ^ D ≤ (M : ℝ) * (2 / 3 : ℝ) ^ D :=
             mul_le_mul_of_nonneg_left h1 (by positivity)
-          have h3 : (p : ℝ) ^ (b * D) * ((((p + 1) / 2 : ℕ) : ℝ)) ^ D ≤ ((p ^ (r * D) : ℕ) : ℝ) := by
-            exact_mod_cast hG_le_top
+          have h3 : (p : ℝ) ^ (b * D) * ((((p + 1) / 2 : ℕ) : ℝ)) ^ D ≤ ((p ^ (r * D) : ℕ) : ℝ) :=
+            mod_cast hG_le_top
           grind
   have hBad_real : (K : ℝ) * (Bad.card : ℝ) ≤ (M : ℝ) := by
     have hcard_le : (Bad.card : ℝ) ≤ (BadHi.card : ℝ) + (BadLo.card : ℝ) := by
-      exact_mod_cast (Finset.card_le_card hBad_sub).trans (Finset.card_union_le _ _)
+      exact_mod_cast (card_le_card hBad_sub).trans (card_union_le _ _)
     have hBadLo_real : (BadLo.card : ℝ) ≤ (r : ℝ) * ((M : ℝ) * (2 / 3 : ℝ) ^ D + ((p ^ (r * D) : ℕ) : ℝ)) := by
-      have h1 : (BadLo.card : ℝ) ≤ ∑ b ∈ Finset.range r, ((BadBlock b).card : ℝ) := by
-        exact_mod_cast Finset.card_biUnion_le
+      have h1 : (BadLo.card : ℝ) ≤ ∑ b ∈ range r, ((BadBlock b).card : ℝ) :=
+        mod_cast card_biUnion_le
       calc (BadLo.card : ℝ)
-          ≤ ∑ b ∈ Finset.range r, ((BadBlock b).card : ℝ) := h1
-        _ ≤ ∑ _b ∈ Finset.range r, ((M : ℝ) * (2 / 3 : ℝ) ^ D + ((p ^ (r * D) : ℕ) : ℝ)) :=
-            Finset.sum_le_sum hBadBlock
+          ≤ ∑ b ∈ range r, ((BadBlock b).card : ℝ) := h1
+        _ ≤ ∑ _b ∈ range r, ((M : ℝ) * (2 / 3 : ℝ) ^ D + ((p ^ (r * D) : ℕ) : ℝ)) :=
+            sum_le_sum hBadBlock
         _ = (r : ℝ) * ((M : ℝ) * (2 / 3 : ℝ) ^ D + ((p ^ (r * D) : ℕ) : ℝ)) := by
-            rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+            rw [sum_const, card_range, nsmul_eq_mul]
     have hBadHi_real : (K : ℝ) * (BadHi.card : ℝ) ≤ (M : ℝ) / 4 + (K : ℝ) := by
       have hpr_pos : (0 : ℝ) < ((p ^ r : ℕ) : ℝ) := by simp_all
       have hdiv : ((M / p ^ r : ℕ) : ℝ) ≤ (M : ℝ) / (p ^ r : ℕ) := by
@@ -347,7 +347,7 @@ lemma single_prime_val_density (p K : ℕ) (hp : p.Prime) (hK : 1 ≤ K) :
         have := Nat.mul_le_mul_left K hBadHi
         exact_mod_cast this
       have h2 : (K : ℝ) * ((M : ℝ) / (p ^ r : ℕ)) ≤ (M : ℝ) / 4 := by
-        have hpr_real : 4 * (K : ℝ) ≤ ((p ^ r : ℕ) : ℝ) := by exact_mod_cast hpr_ge
+        have hpr_real : 4 * (K : ℝ) ≤ ((p ^ r : ℕ) : ℝ) := mod_cast hpr_ge
         rw [show (K : ℝ) * ((M : ℝ) / (p ^ r : ℕ)) = ((K : ℝ) * (M : ℝ)) / (p ^ r : ℕ) by ring]
         rw [div_le_div_iff₀ hpr_pos (by norm_num)]
         nlinarith
@@ -380,8 +380,8 @@ lemma sum_inv_sq_le (B N : ℕ) (hB : 0 < B) :
       by_cases hmB : B = m + 1
       · aesop
       · have hsp : Finset.Icc (B + 1) (m + 1) = insert (m + 1) (Finset.Icc (B + 1) m) := by
-          ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-        rw [hsp, Finset.sum_insert (by simp), ih (by omega), Nat.add_sub_cancel]
+          ext x; simp only [mem_Icc, mem_insert]; omega
+        rw [hsp, sum_insert (by simp), ih (by omega), Nat.add_sub_cancel]
         ring
   have htel : ∑ p ∈ Finset.Icc (B + 1) N, ((1 : ℚ) / ((p - 1 : ℕ) : ℚ) - 1 / (p : ℚ)) ≤
       1 / (B : ℚ) := by
@@ -389,11 +389,11 @@ lemma sum_inv_sq_le (B N : ℕ) (hB : 0 < B) :
     · rw [hsum_eq N hBN]
       have : (0 : ℚ) ≤ 1 / (N : ℚ) := by positivity
       linarith
-    · simp only [Finset.Icc_eq_empty (by omega : ¬ B + 1 ≤ N), Finset.sum_empty]
+    · simp only [Finset.Icc_eq_empty (by omega : ¬ B + 1 ≤ N), sum_empty]
       positivity
   calc ∑ p ∈ Finset.Icc (B + 1) N, (1 : ℚ) / (p : ℚ) ^ 2
       ≤ ∑ p ∈ Finset.Icc (B + 1) N, ((1 : ℚ) / ((p - 1 : ℕ) : ℚ) - 1 / (p : ℚ)) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro p hp
         have hp2 : 2 ≤ p := by grind
         have hp_pos : (0 : ℚ) < (p : ℚ) := by positivity
@@ -415,61 +415,61 @@ lemma large_prime_sq_card_le (P0 M : ℕ) (hP0 : 0 < P0) :
   let Q := Finset.Icc (P0 + 1) (Nat.sqrt M)
   have hsub : S ⊆ Q.biUnion fun p => (Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m) := by
     intro m hm
-    simp only [S, Finset.mem_filter] at hm
+    simp only [S, mem_filter] at hm
     rcases hm with ⟨hmI, p, hp, hpP0, hdvd⟩
-    have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hmI).1
-    have hmM : m ≤ M := (Finset.mem_Icc.mp hmI).2
+    have hm1 : 1 ≤ m := (mem_Icc.mp hmI).1
+    have hmM : m ≤ M := (mem_Icc.mp hmI).2
     have hp2_le : p ^ 2 ≤ M := le_trans (Nat.le_of_dvd (by omega) hdvd) hmM
     have hp_sq : p ≤ Nat.sqrt M := Nat.le_sqrt.mpr (by simpa [pow_two] using hp2_le)
-    exact Finset.mem_biUnion.mpr ⟨p, Finset.mem_Icc.mpr ⟨by omega, hp_sq⟩,
-      Finset.mem_filter.mpr ⟨hmI, hdvd⟩⟩
+    exact mem_biUnion.mpr ⟨p, mem_Icc.mpr ⟨by omega, hp_sq⟩,
+      mem_filter.mpr ⟨hmI, hdvd⟩⟩
   have hmult_le : ∀ p ∈ Q, ((Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m)).card ≤ M / p ^ 2 := by
     intro p hpQ
     have hp_pos : 0 < p := by grind
     let f : ℕ → ℕ := fun m => m / p ^ 2
     have hinj : Set.InjOn f (((Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m)) : Set ℕ) := by
       intro a ha b hb hab
-      have ha' := (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
-      have hb' := (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2
+      have ha' := (mem_filter.mp (mem_coe.mp ha)).2
+      have hb' := (mem_filter.mp (mem_coe.mp hb)).2
       dsimp only [f] at hab
       rw [← Nat.mul_div_cancel' ha', ← Nat.mul_div_cancel' hb', hab]
     have hmaps : ((Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m)).image f ⊆ Finset.Icc 1 (M / p ^ 2) := by
       intro y hy
-      rcases Finset.mem_image.mp hy with ⟨m, hm, rfl⟩
-      rcases Finset.mem_filter.mp hm with ⟨hmI, hdvd⟩
-      have hmM : m ≤ M := (Finset.mem_Icc.mp hmI).2
+      rcases mem_image.mp hy with ⟨m, hm, rfl⟩
+      rcases mem_filter.mp hm with ⟨hmI, hdvd⟩
+      have hmM : m ≤ M := (mem_Icc.mp hmI).2
       have hpos_q : 1 ≤ m / p ^ 2 := by
         have hmul := Nat.mul_div_cancel' hdvd
         grind
-      exact Finset.mem_Icc.mpr ⟨hpos_q, Nat.div_le_div_right hmM⟩
+      exact mem_Icc.mpr ⟨hpos_q, Nat.div_le_div_right hmM⟩
     calc ((Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m)).card
         = (((Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m)).image f).card :=
-          (Finset.card_image_of_injOn hinj).symm
-      _ ≤ (Finset.Icc 1 (M / p ^ 2)).card := Finset.card_le_card hmaps
+          (card_image_of_injOn hinj).symm
+      _ ≤ (Finset.Icc 1 (M / p ^ 2)).card := card_le_card hmaps
       _ = M / p ^ 2 := by simp
   have hsum_div : ∑ p ∈ Q, M / p ^ 2 ≤ M / P0 := by
     have hQ : ((∑ p ∈ Q, (M / p ^ 2) : ℕ) : ℚ) ≤ (M : ℚ) / (P0 : ℚ) := by
       calc ((∑ p ∈ Q, (M / p ^ 2) : ℕ) : ℚ)
           = ∑ p ∈ Q, ((M / p ^ 2 : ℕ) : ℚ) := by push_cast; rfl
         _ ≤ ∑ p ∈ Q, (M : ℚ) / (p : ℚ) ^ 2 := by
-            apply Finset.sum_le_sum
+            apply sum_le_sum
             intro p hp
             have hp_pos : 0 < p := by grind
             rw [le_div_iff₀ (by positivity)]
             exact_mod_cast Nat.div_mul_le_self M (p ^ 2)
-        _ = (M : ℚ) * ∑ p ∈ Q, (1 : ℚ) / (p : ℚ) ^ 2 := by grind [Finset.mul_sum, Finset.sum_congr]
+        _ = (M : ℚ) * ∑ p ∈ Q, (1 : ℚ) / (p : ℚ) ^ 2 := by grind [mul_sum, sum_congr]
         _ ≤ (M : ℚ) * (1 / (P0 : ℚ)) := by
             gcongr
             exact sum_inv_sq_le P0 (Nat.sqrt M) hP0
         _ = (M : ℚ) / (P0 : ℚ) := by ring
-    have hP0Q : (0 : ℚ) < (P0 : ℚ) := by exact_mod_cast hP0
+    have hP0Q : (0 : ℚ) < (P0 : ℚ) := mod_cast hP0
     rw [le_div_iff₀ hP0Q] at hQ
-    have hnat : (∑ p ∈ Q, M / p ^ 2) * P0 ≤ M := by exact_mod_cast hQ
+    have hnat : (∑ p ∈ Q, M / p ^ 2) * P0 ≤ M := mod_cast hQ
     exact (Nat.le_div_iff_mul_le hP0).mpr hnat
   calc S.card ≤ (Q.biUnion fun p => (Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m)).card :=
-        Finset.card_le_card hsub
-    _ ≤ ∑ p ∈ Q, ((Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m)).card := Finset.card_biUnion_le
-    _ ≤ ∑ p ∈ Q, (M / p ^ 2) := Finset.sum_le_sum hmult_le
+        card_le_card hsub
+    _ ≤ ∑ p ∈ Q, ((Finset.Icc 1 M).filter (fun m => p ^ 2 ∣ m)).card := card_biUnion_le
+    _ ≤ ∑ p ∈ Q, (M / p ^ 2) := sum_le_sum hmult_le
     _ ≤ M / P0 := hsum_div
     _ ≤ M / P0 + Nat.sqrt M := Nat.le_add_right _ _
 
@@ -478,21 +478,21 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R4_H2_R3_H2_R2_H1_R1.H2 := by
   by_cases hND : N = 0 ∨ D = 0
   · rcases hND with rfl | rfl
     · exact ⟨0, fun X _ => ⟨∅, by simp, fun a _ _ i hi => by omega⟩⟩
-    · exact ⟨0, fun X _ => ⟨Finset.range X, by simp, fun a ha hnot => (hnot (Finset.mem_range.mpr ha)).elim⟩⟩
+    · exact ⟨0, fun X _ => ⟨range X, by simp, fun a ha hnot => (hnot (mem_range.mpr ha)).elim⟩⟩
   have hN_pos : 1 ≤ N := by omega
   have hD_pos : 1 ≤ D := by omega
   let P0 : ℕ := 8 * D * N
   have hP0_pos : 0 < P0 := by positivity
   let P : Finset ℕ := (Finset.Icc 1 P0).filter Nat.Prime
   have hP_card : P.card ≤ P0 := by
-    calc P.card ≤ (Finset.Icc 1 P0).card := Finset.card_le_card (Finset.filter_subset _ _)
+    calc P.card ≤ (Finset.Icc 1 P0).card := card_le_card (filter_subset _ _)
       _ = P0 := by simp
   let K : ℕ := 4 * D * N * (P0 + 1)
   have hK_pos : 1 ≤ K := show 0 < K by positivity
   have hex : ∀ p ∈ P, ∃ A : ℕ, ∀ M > A,
-      K * ((Finset.range M).filter (fun m => m.centralBinom.factorization p < m.factorization p)).card ≤ M := by
+      K * ((range M).filter (fun m => m.centralBinom.factorization p < m.factorization p)).card ≤ M := by
     intro p hp
-    exact single_prime_val_density p K (Finset.mem_filter.mp hp).2 hK_pos
+    exact single_prime_val_density p K (mem_filter.mp hp).2 hK_pos
   choose Ap hAp using hex
   let Amax : ℕ := P.attach.sup (fun p => Ap p.1 p.2)
   let L : ℕ := max (max Amax N) ((8 * D * N) ^ 2 + 1)
@@ -502,26 +502,26 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R4_H2_R3_H2_R2_H1_R1.H2 := by
   have hM_gt_A : ∀ p (hp : p ∈ P), Ap p hp < M := by
     intro p hp
     have h1 : Ap p hp ≤ Amax :=
-      Finset.le_sup (f := fun q : {q // q ∈ P} => Ap q.1 q.2) (Finset.mem_attach P ⟨p, hp⟩)
+      le_sup (f := fun q : {q // q ∈ P} => Ap q.1 q.2) (mem_attach P ⟨p, hp⟩)
     omega
   let BadM_small : Finset ℕ := P.biUnion fun p =>
-    (Finset.range M).filter (fun m => m.centralBinom.factorization p < m.factorization p)
+    (range M).filter (fun m => m.centralBinom.factorization p < m.factorization p)
   let BadM_large : Finset ℕ :=
     (Finset.Icc 1 M).filter (fun m => ∃ p : ℕ, p.Prime ∧ P0 < p ∧ p ^ 2 ∣ m)
   let BadM : Finset ℕ := BadM_small ∪ BadM_large
-  let B : Finset ℕ := (Finset.range N).biUnion fun i =>
-    (Finset.range X).filter (fun a => a + i + 1 ∈ BadM)
+  let B : Finset ℕ := (range N).biUnion fun i =>
+    (range X).filter (fun a => a + i + 1 ∈ BadM)
   refine ⟨B, ?_, ?_⟩
   · -- Bound BadM_small.card
     have hSmall : (4 * D * N) * BadM_small.card ≤ M := by
       have h1 : K * BadM_small.card ≤ P.card * M := by
         calc K * BadM_small.card
-            ≤ K * ∑ p ∈ P, ((Finset.range M).filter (fun m =>
+            ≤ K * ∑ p ∈ P, ((range M).filter (fun m =>
                 m.centralBinom.factorization p < m.factorization p)).card :=
-              Nat.mul_le_mul_left K Finset.card_biUnion_le
-          _ = ∑ p ∈ P, K * ((Finset.range M).filter (fun m =>
-                m.centralBinom.factorization p < m.factorization p)).card := Finset.mul_sum _ _ _
-          _ ≤ ∑ _p ∈ P, M := Finset.sum_le_sum fun p hp => hAp p hp M (hM_gt_A p hp)
+              Nat.mul_le_mul_left K card_biUnion_le
+          _ = ∑ p ∈ P, K * ((range M).filter (fun m =>
+                m.centralBinom.factorization p < m.factorization p)).card := mul_sum _ _ _
+          _ ≤ ∑ _p ∈ P, M := sum_le_sum fun p hp => hAp p hp M (hM_gt_A p hp)
           _ = P.card * M := by simp
       have h2 : P.card * M ≤ (P0 + 1) * M := Nat.mul_le_mul_right M (by omega)
       have h3 : (P0 + 1) * ((4 * D * N) * BadM_small.card) ≤ (P0 + 1) * M := by grind
@@ -540,19 +540,19 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R4_H2_R3_H2_R2_H1_R1.H2 := by
       grind
     -- Bound B.card ≤ N * BadM.card
     have hB_le : B.card ≤ N * BadM.card := by
-      calc B.card ≤ ∑ i ∈ Finset.range N, ((Finset.range X).filter (fun a => a + i + 1 ∈ BadM)).card :=
-            Finset.card_biUnion_le
-        _ ≤ ∑ _i ∈ Finset.range N, BadM.card := by
-            apply Finset.sum_le_sum
+      calc B.card ≤ ∑ i ∈ range N, ((range X).filter (fun a => a + i + 1 ∈ BadM)).card :=
+            card_biUnion_le
+        _ ≤ ∑ _i ∈ range N, BadM.card := by
+            apply sum_le_sum
             intro i _
             have hinj : Function.Injective (fun a : ℕ => a + i + 1) := fun a b h => by grind
-            have hmaps : ((Finset.range X).filter (fun a => a + i + 1 ∈ BadM)).image (fun a => a + i + 1) ⊆ BadM := by grind
-            calc ((Finset.range X).filter (fun a => a + i + 1 ∈ BadM)).card
-                = (((Finset.range X).filter (fun a => a + i + 1 ∈ BadM)).image (fun a => a + i + 1)).card :=
-                  (Finset.card_image_of_injective _ hinj).symm
-              _ ≤ BadM.card := Finset.card_le_card hmaps
+            have hmaps : ((range X).filter (fun a => a + i + 1 ∈ BadM)).image (fun a => a + i + 1) ⊆ BadM := by grind
+            calc ((range X).filter (fun a => a + i + 1 ∈ BadM)).card
+                = (((range X).filter (fun a => a + i + 1 ∈ BadM)).image (fun a => a + i + 1)).card :=
+                  (card_image_of_injective _ hinj).symm
+              _ ≤ BadM.card := card_le_card hmaps
         _ = N * BadM.card := by simp
-    have hBadM_le : BadM.card ≤ BadM_small.card + BadM_large.card := Finset.card_union_le _ _
+    have hBadM_le : BadM.card ≤ BadM_small.card + BadM_large.card := card_union_le _ _
     have h4D : 4 * D * B.card ≤ 2 * M := by
       calc 4 * D * B.card ≤ 4 * D * (N * BadM.card) := Nat.mul_le_mul_left _ hB_le
         _ = (4 * D * N) * BadM.card := by ring
@@ -566,13 +566,13 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R4_H2_R3_H2_R2_H1_R1.H2 := by
     by_contra hlt
     push Not at hlt
     apply haB
-    refine Finset.mem_biUnion.mpr ⟨i, Finset.mem_range.mpr hiN, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr haX, ?_⟩⟩
+    refine mem_biUnion.mpr ⟨i, mem_range.mpr hiN, mem_filter.mpr ⟨mem_range.mpr haX, ?_⟩⟩
     by_cases hpP0 : p ≤ P0
-    · apply Finset.mem_union_left
-      refine Finset.mem_biUnion.mpr ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hp.pos, hpP0⟩, hp⟩, ?_⟩
-      simp only [Finset.mem_filter]
-      exact ⟨Finset.mem_range.mpr (by omega), hlt⟩
-    · apply Finset.mem_union_right
-      simp only [BadM_large, Finset.mem_filter]
-      refine ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, p, hp, by omega, ?_⟩
+    · apply mem_union_left
+      refine mem_biUnion.mpr ⟨p, mem_filter.mpr ⟨mem_Icc.mpr ⟨hp.pos, hpP0⟩, hp⟩, ?_⟩
+      simp only [mem_filter]
+      exact ⟨mem_range.mpr (by omega), hlt⟩
+    · apply mem_union_right
+      simp only [BadM_large, mem_filter]
+      refine ⟨mem_Icc.mpr ⟨by omega, by omega⟩, p, hp, by omega, ?_⟩
       exact (hp.pow_dvd_iff_le_factorization (by omega)).mpr hge2

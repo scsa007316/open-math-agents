@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos564_erdos_564_R1_H2_R1
 import Mathlib
+open Finset
 
 /-!
 Proves `Erdos564.erdos_564.R1.H2.R1.H1`: eventually `2 * (4 ^ (30 * n) + 1) ≤ hypergraphRamsey 3 n`.
@@ -24,30 +25,30 @@ private def HasRamsey (r n m : ℕ) : Prop :=
 private lemma hasRamsey_one (n : ℕ) : HasRamsey 1 n (2 * n) := by
   intro c
   classical
-  let A : Finset (Fin (2 * n)) := Finset.univ.filter fun x => c {x} = false
-  let B : Finset (Fin (2 * n)) := Finset.univ.filter fun x => c {x} = true
+  let A : Finset (Fin (2 * n)) := univ.filter fun x => c {x} = false
+  let B : Finset (Fin (2 * n)) := univ.filter fun x => c {x} = true
   have hsum : A.card + B.card = 2 * n := by
     have hdisj : Disjoint A B := by
-      rw [Finset.disjoint_filter]
+      rw [disjoint_filter]
       intro x _ h1 h2
       simp [h1] at h2
-    have hunion : A ∪ B = Finset.univ := by
+    have hunion : A ∪ B = univ := by
       ext x
-      simp only [A, B, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+      simp only [A, B, mem_union, mem_filter, mem_univ, true_and, iff_true]
       cases c {x} <;> simp
-    rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ, Fintype.card_fin]
+    rw [← card_union_of_disjoint hdisj, hunion, card_univ, Fintype.card_fin]
   by_cases hA : n ≤ A.card
-  · obtain ⟨S, hSA, hScard⟩ := Finset.exists_subset_card_eq hA
+  · obtain ⟨S, hSA, hScard⟩ := exists_subset_card_eq hA
     refine ⟨S, hScard, false, fun e heS hecard => ?_⟩
-    obtain ⟨x, rfl⟩ := Finset.card_eq_one.mp hecard
-    have hxA : x ∈ A := hSA (heS (Finset.mem_singleton_self x))
-    exact (Finset.mem_filter.mp hxA).2
+    obtain ⟨x, rfl⟩ := card_eq_one.mp hecard
+    have hxA : x ∈ A := hSA (heS (mem_singleton_self x))
+    exact (mem_filter.mp hxA).2
   · have hB : n ≤ B.card := by omega
-    obtain ⟨S, hSB, hScard⟩ := Finset.exists_subset_card_eq hB
+    obtain ⟨S, hSB, hScard⟩ := exists_subset_card_eq hB
     refine ⟨S, hScard, true, fun e heS hecard => ?_⟩
-    obtain ⟨x, rfl⟩ := Finset.card_eq_one.mp hecard
-    have hxB : x ∈ B := hSB (heS (Finset.mem_singleton_self x))
-    exact (Finset.mem_filter.mp hxB).2
+    obtain ⟨x, rfl⟩ := card_eq_one.mp hecard
+    have hxB : x ∈ B := hSB (heS (mem_singleton_self x))
+    exact (mem_filter.mp hxB).2
 
 private lemma exists_large_fiber {α β : Type*} [DecidableEq α] [Fintype β] [DecidableEq β]
     (A : Finset α) (f : α → β) (k : ℕ) (hk : Fintype.card β * k < A.card) :
@@ -55,11 +56,11 @@ private lemma exists_large_fiber {α β : Type*} [DecidableEq α] [Fintype β] [
   by_contra h
   push Not at h
   have hsum : A.card = ∑ b : β, (A.filter fun x => f x = b).card := by
-    simpa using Finset.card_eq_sum_card_fiberwise (f := f) (s := A) (t := Finset.univ)
-      (fun _ _ => Finset.mem_univ _)
+    simpa using Finset.card_eq_sum_card_fiberwise (f := f) (s := A) (t := univ)
+      (fun _ _ => mem_univ _)
   have hle : ∑ b : β, (A.filter fun x => f x = b).card ≤ ∑ _ : β, k :=
     Finset.sum_le_sum fun b _ => Nat.le_of_lt_succ (h b)
-  rw [Finset.sum_const, Finset.card_univ, smul_eq_mul] at hle
+  rw [sum_const, card_univ, smul_eq_mul] at hle
   omega
 
 private def pool (d M : ℕ) : ℕ → ℕ
@@ -70,18 +71,18 @@ private lemma pool_pos (d M t : ℕ) : 1 ≤ pool d M t := by
   cases t <;> simp [pool]
 
 private lemma finset_card_eq_image_fin {α : Type*} [DecidableEq α] {k d : ℕ}
-    (v : Fin k → α) (F : Finset α) (hFsub : F ⊆ Finset.univ.image v) (hFcard : F.card = d) :
-    ∃ u : Fin d → Fin k, Finset.univ.image (v ∘ u) = F := by
+    (v : Fin k → α) (F : Finset α) (hFsub : F ⊆ univ.image v) (hFcard : F.card = d) :
+    ∃ u : Fin d → Fin k, univ.image (v ∘ u) = F := by
   classical
   let e : Fin d ≃ F := (Fintype.equivFinOfCardEq (by simpa using hFcard)).symm
   have hpre : ∀ i : Fin d, ∃ j : Fin k, v j = (e i).1 := by
     intro i
-    obtain ⟨j, _, hj⟩ := Finset.mem_image.mp (hFsub (e i).2)
+    obtain ⟨j, _, hj⟩ := mem_image.mp (hFsub (e i).2)
     exact ⟨j, hj⟩
   choose u hu using hpre
   refine ⟨u, ?_⟩
   ext x
-  simp only [Finset.mem_image, Finset.mem_univ, Function.comp_apply, true_and]
+  simp only [mem_image, mem_univ, Function.comp_apply, true_and]
   constructor
   · rintro ⟨i, rfl⟩
     rw [hu i]
@@ -121,9 +122,9 @@ private lemma erdos_rado_step_seq {d M N : ℕ} (c : Finset (Fin N) → Bool)
   induction k with
   | zero =>
     intro _
-    refine ⟨Fin.elim0, Finset.univ, fun i => i.elim0, fun i => i.elim0, by simpa using hN,
+    refine ⟨Fin.elim0, univ, fun i => i.elim0, fun i => i.elim0, by simpa using hN,
       ?_, ?_, ?_⟩
-    · intro F hF; exfalso; rw [Finset.eq_empty_of_isEmpty F] at hF; simp at hF
+    · intro F hF; exfalso; rw [eq_empty_of_isEmpty F] at hF; simp at hF
     · intro F j₁; exact j₁.elim0
     · intro F j; exact j.elim0
   | succ k ih =>
@@ -131,7 +132,7 @@ private lemma erdos_rado_step_seq {d M N : ℕ} (c : Finset (Fin N) → Bool)
     obtain ⟨v, A, hv_inj, hv_disj, hA_card, hInvA, hSeq, hCross⟩ := ih (Nat.le_of_succ_le hkM)
     have hsub : M - k = (M - (k + 1)) + 1 := by omega
     rw [hsub] at hA_card
-    have hA_ne : A.Nonempty := Finset.card_pos.mp (lt_of_lt_of_le (pool_pos d M _) hA_card)
+    have hA_ne : A.Nonempty := card_pos.mp (lt_of_lt_of_le (pool_pos d M _) hA_card)
     obtain ⟨w, hwA⟩ := hA_ne
     let A0 : Finset (Fin N) := A.erase w
     have hA0_card : 2 ^ (M ^ d) * pool d M (M - (k + 1)) ≤ A0.card := by
@@ -139,7 +140,7 @@ private lemma erdos_rado_step_seq {d M N : ℕ} (c : Finset (Fin N) → Bool)
       have hdef : pool d M ((M - (k + 1)) + 1) = 1 + 2 ^ (M ^ d) * pool d M (M - (k + 1)) := rfl
       omega
     let f : Fin N → ((Fin d → Fin k) → Bool) :=
-      fun x u => c (insert x (insert w (Finset.univ.image (v ∘ u))))
+      fun x u => c (insert x (insert w (univ.image (v ∘ u))))
     have hcardβ : Fintype.card ((Fin d → Fin k) → Bool) ≤ 2 ^ (M ^ d) := by
       simp only [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
       exact Nat.pow_le_pow_right (by decide) (Nat.pow_le_pow_left (by omega) d)
@@ -157,8 +158,8 @@ private lemma erdos_rado_step_seq {d M N : ℕ} (c : Finset (Fin N) → Bool)
     have hA'_card : pool d M (M - (k + 1)) ≤ A'.card := by
       change pool d M (M - (k + 1)) ≤ (A0.filter fun x => f x = g).card
       omega
-    have hA'_sub_A0 : A' ⊆ A0 := Finset.filter_subset _ _
-    have hA'_sub_A : A' ⊆ A := hA'_sub_A0.trans (Finset.erase_subset _ _)
+    have hA'_sub_A0 : A' ⊆ A0 := filter_subset _ _
+    have hA'_sub_A : A' ⊆ A := hA'_sub_A0.trans (erase_subset _ _)
     let v' : Fin (k + 1) → Fin N := Fin.snoc v w
     have hv'_inj : Function.Injective v' := by
       intro i j
@@ -176,42 +177,42 @@ private lemma erdos_rado_step_seq {d M N : ℕ} (c : Finset (Fin N) → Bool)
     have hv'_disj : ∀ i : Fin (k + 1), v' i ∉ A' := by
       intro i hi
       refine Fin.lastCases ?_ (fun i' => ?_) i hi
-      · intro h; simp only [v', Fin.snoc_last] at h; exact (Finset.notMem_erase w A) (hA'_sub_A0 h)
+      · intro h; simp only [v', Fin.snoc_last] at h; exact (notMem_erase w A) (hA'_sub_A0 h)
       · intro h; simp only [v', Fin.snoc_castSucc] at h; exact hv_disj i' (hA'_sub_A h)
     have hpull : ∀ (F : Finset (Fin (k + 1))), Fin.last k ∉ F →
         ∃ F0 : Finset (Fin k), F = F0.image Fin.castSucc ∧ F0.card = F.card ∧ F.image v' = F0.image v := by
       intro F hlast
-      let F0 : Finset (Fin k) := Finset.univ.filter fun i => i.castSucc ∈ F
+      let F0 : Finset (Fin k) := univ.filter fun i => i.castSucc ∈ F
       have hFeq : F = F0.image Fin.castSucc := by
         ext j
-        simp only [F0, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [F0, mem_image, mem_filter, mem_univ, true_and]
         constructor
         · intro hj
           refine Fin.lastCases (fun h => absurd h hlast) (fun j' h => ⟨j', h, rfl⟩) j hj
         · rintro ⟨i, hi, rfl⟩; exact hi
       have hcard : F0.card = F.card := by
-        rw [hFeq, Finset.card_image_of_injective _ (Fin.castSucc_injective k)]
+        rw [hFeq, card_image_of_injective _ (Fin.castSucc_injective k)]
       have himg : F.image v' = F0.image v := by
-        rw [hFeq, Finset.image_image]
+        rw [hFeq, image_image]
         congr 1; ext i; simp [v']
       exact ⟨F0, hFeq, hcard, himg⟩
     have hInvA' : ∀ F : Finset (Fin (k + 1)), F.card = d + 1 →
         ∀ x ∈ A', ∀ y ∈ A', c (insert x (F.image v')) = c (insert y (F.image v')) := by
       intro F hFcard x hx y hy
       by_cases hlast : Fin.last k ∈ F
-      · have hnotlast : Fin.last k ∉ F.erase (Fin.last k) := Finset.notMem_erase _ _
+      · have hnotlast : Fin.last k ∉ F.erase (Fin.last k) := notMem_erase _ _
         obtain ⟨F0, _, hF0card, hF0img⟩ := hpull (F.erase (Fin.last k)) hnotlast
         have hF0d : F0.card = d := by
-          have := Finset.card_erase_add_one hlast
+          have := card_erase_add_one hlast
           omega
         obtain ⟨u, hu⟩ := finset_card_eq_image_fin v (F0.image v)
-          (Finset.image_subset_image (Finset.subset_univ _))
-          (by rw [Finset.card_image_of_injective _ hv_inj, hF0d])
+          (image_subset_image (subset_univ _))
+          (by rw [card_image_of_injective _ hv_inj, hF0d])
         have hw_eq : w = v' (Fin.last k) := by simp [v']
-        have hFimg : F.image v' = insert w (Finset.univ.image (v ∘ u)) := by
-          rw [hu, ← hF0img, hw_eq, ← Finset.image_insert, Finset.insert_erase hlast]
-        have hfx : f x = g := (Finset.mem_filter.mp hx).2
-        have hfy : f y = g := (Finset.mem_filter.mp hy).2
+        have hFimg : F.image v' = insert w (univ.image (v ∘ u)) := by
+          rw [hu, ← hF0img, hw_eq, ← image_insert, insert_erase hlast]
+        have hfx : f x = g := (mem_filter.mp hx).2
+        have hfy : f y = g := (mem_filter.mp hy).2
         have hfg : f x u = f y u := by rw [hfx, hfy]
         simpa [f, hFimg] using hfg
       · obtain ⟨F0, _, hF0card, hF0img⟩ := hpull F hlast
@@ -232,12 +233,12 @@ private lemma erdos_rado_step_seq {d M N : ℕ} (c : Finset (Fin N) → Bool)
         refine Fin.lastCases (fun _ => rfl) (fun j₂' hj₂' => ?_) j₂ hj₂
         simp only [v', Fin.snoc_last, Fin.snoc_castSucc]
         have hlt2 : ∀ i ∈ F0, i < j₂' := fun i hi => by
-          have := hj₂' i.castSucc (hFeq ▸ Finset.mem_image_of_mem _ hi)
+          have := hj₂' i.castSucc (hFeq ▸ mem_image_of_mem _ hi)
           exact Fin.castSucc_lt_castSucc_iff.mp this
         exact (hCross F0 j₂' w (by omega) hlt2 hwA).symm
       · intro hj₁'
         have hlt1 : ∀ i ∈ F0, i < j₁' := fun i hi => by
-          have := hj₁' i.castSucc (hFeq ▸ Finset.mem_image_of_mem _ hi)
+          have := hj₁' i.castSucc (hFeq ▸ mem_image_of_mem _ hi)
           exact Fin.castSucc_lt_castSucc_iff.mp this
         refine Fin.lastCases ?_ (fun j₂' hj₂' => ?_) j₂ hj₂
         · intro _
@@ -245,7 +246,7 @@ private lemma erdos_rado_step_seq {d M N : ℕ} (c : Finset (Fin N) → Bool)
           exact hCross F0 j₁' w (by omega) hlt1 hwA
         · simp only [v', Fin.snoc_castSucc]
           have hlt2 : ∀ i ∈ F0, i < j₂' := fun i hi => by
-            have := hj₂' i.castSucc (hFeq ▸ Finset.mem_image_of_mem _ hi)
+            have := hj₂' i.castSucc (hFeq ▸ mem_image_of_mem _ hi)
             exact Fin.castSucc_lt_castSucc_iff.mp this
           exact hSeq F0 j₁' j₂' (by omega) hlt1 hlt2
     have hCross' : ∀ (F : Finset (Fin (k + 1))) (j : Fin (k + 1)) (x : Fin N), F.card = d + 1 →
@@ -263,7 +264,7 @@ private lemma erdos_rado_step_seq {d M N : ℕ} (c : Finset (Fin N) → Bool)
         exact hInvA F0 (by omega) w hwA x (hA'_sub_A hx)
       · simp only [v', Fin.snoc_castSucc]
         have hlt : ∀ i ∈ F0, i < j' := fun i hi => by
-          have := hj' i.castSucc (hFeq ▸ Finset.mem_image_of_mem _ hi)
+          have := hj' i.castSucc (hFeq ▸ mem_image_of_mem _ hi)
           exact Fin.castSucc_lt_castSucc_iff.mp this
         exact hCross F0 j' x (by omega) hlt (hA'_sub_A hx)
     exact ⟨v', A', hv'_inj, hv'_disj, hA'_card, hInvA', hSeq', hCross'⟩
@@ -278,61 +279,61 @@ private lemma hasRamsey_succ {d n m : ℕ} (hm : HasRamsey (d + 1) n m) :
   obtain ⟨S0, hS0card, col, hS0mono⟩ := hm c'
   let S : Finset (Fin (m + 1)) := insert (Fin.last m) (S0.image Fin.castSucc)
   have hlast_notmem : Fin.last m ∉ S0.image Fin.castSucc := by
-    simp only [Finset.mem_image, not_exists, not_and]
+    simp only [mem_image, not_exists, not_and]
     intro i _ h
     exact Fin.castSucc_ne_last i h
   have hScard : (S.image v).card = n + 1 := by
-    rw [Finset.card_image_of_injective _ hv_inj, Finset.card_insert_of_notMem hlast_notmem,
-      Finset.card_image_of_injective _ (Fin.castSucc_injective m), hS0card]
+    rw [card_image_of_injective _ hv_inj, card_insert_of_notMem hlast_notmem,
+      card_image_of_injective _ (Fin.castSucc_injective m), hS0card]
   refine ⟨S.image v, hScard, col, ?_⟩
   intro e heS hecard
   let U : Finset (Fin (m + 1)) := S.filter fun i => v i ∈ e
   have hU_img : U.image v = e := by
     ext z
-    simp only [U, Finset.mem_image, Finset.mem_filter]
+    simp only [U, mem_image, mem_filter]
     constructor
     · rintro ⟨i, ⟨_, hzi⟩, rfl⟩; exact hzi
     · intro hz
-      obtain ⟨i, hiS, rfl⟩ := Finset.mem_image.mp (heS hz)
+      obtain ⟨i, hiS, rfl⟩ := mem_image.mp (heS hz)
       exact ⟨i, ⟨hiS, hz⟩, rfl⟩
   have hU_card : U.card = d + 2 := by
-    rw [← Finset.card_image_of_injective U hv_inj, hU_img, hecard]
-  have hU_ne : U.Nonempty := Finset.card_pos.mp (by omega)
+    rw [← card_image_of_injective U hv_inj, hU_img, hecard]
+  have hU_ne : U.Nonempty := card_pos.mp (by omega)
   let top : Fin (m + 1) := U.max' hU_ne
-  have htop_mem : top ∈ U := Finset.max'_mem U hU_ne
+  have htop_mem : top ∈ U := max'_mem U hU_ne
   let F : Finset (Fin (m + 1)) := U.erase top
   have hF_card : F.card = d + 1 := by
-    have := Finset.card_erase_add_one htop_mem
+    have := card_erase_add_one htop_mem
     dsimp [F]
     omega
   have hF_lt_top : ∀ i ∈ F, i < top := by
     intro i hi
-    have hne : i ≠ top := (Finset.mem_erase.mp hi).1
-    have hle : i ≤ top := Finset.le_max' U i (Finset.mem_erase.mp hi).2
+    have hne : i ≠ top := (mem_erase.mp hi).1
+    have hle : i ≤ top := le_max' U i (mem_erase.mp hi).2
     exact lt_of_le_of_ne hle hne
   have hF_lt_last : ∀ i ∈ F, i < Fin.last m :=
     fun i hi => lt_of_lt_of_le (hF_lt_top i hi) (Fin.le_last top)
   have hF_sub_S0 : F ⊆ S0.image Fin.castSucc := by
     intro i hi
-    have hiU : i ∈ U := (Finset.mem_erase.mp hi).2
-    have hiS : i ∈ S := (Finset.mem_filter.mp hiU).1
-    rcases Finset.mem_insert.mp hiS with rfl | hmem
+    have hiU : i ∈ U := (mem_erase.mp hi).2
+    have hiS : i ∈ S := (mem_filter.mp hiU).1
+    rcases mem_insert.mp hiS with rfl | hmem
     · exact absurd (hF_lt_last _ hi) (lt_irrefl _)
     · exact hmem
   let E : Finset (Fin m) := S0.filter fun i => i.castSucc ∈ F
-  have hE_sub : E ⊆ S0 := Finset.filter_subset _ _
+  have hE_sub : E ⊆ S0 := filter_subset _ _
   have hE_img : E.image Fin.castSucc = F := by
     ext j
-    simp only [E, Finset.mem_image, Finset.mem_filter]
+    simp only [E, mem_image, mem_filter]
     constructor
     · rintro ⟨i, ⟨_, hiF⟩, rfl⟩; exact hiF
     · intro hjF
-      obtain ⟨i, hiS0, rfl⟩ := Finset.mem_image.mp (hF_sub_S0 hjF)
+      obtain ⟨i, hiS0, rfl⟩ := mem_image.mp (hF_sub_S0 hjF)
       exact ⟨i, ⟨hiS0, hjF⟩, rfl⟩
   have hE_card : E.card = d + 1 := by
-    rw [← Finset.card_image_of_injective E (Fin.castSucc_injective m), hE_img, hF_card]
+    rw [← card_image_of_injective E (Fin.castSucc_injective m), hE_img, hF_card]
   have he_eq : e = insert (v top) (F.image v) := by
-    rw [← hU_img, ← Finset.image_insert, Finset.insert_erase htop_mem]
+    rw [← hU_img, ← image_insert, insert_erase htop_mem]
   rw [he_eq, hseq F top (Fin.last m) hF_card hF_lt_top hF_lt_last, ← hE_img]
   exact hS0mono E hE_sub hE_card
 
@@ -340,7 +341,7 @@ private lemma hasRamsey_mono_n {r n₁ n₂ m : ℕ} (h : HasRamsey r n₂ m) (h
     HasRamsey r n₁ m := by
   intro c
   obtain ⟨S, hScard, col, hmono⟩ := h c
-  obtain ⟨S', hS'sub, hS'card⟩ := Finset.exists_subset_card_eq (hScard ▸ hle)
+  obtain ⟨S', hS'sub, hS'card⟩ := exists_subset_card_eq (hScard ▸ hle)
   exact ⟨S', hS'card, col, fun e he => hmono e (he.trans hS'sub)⟩
 
 private lemma exists_hasRamsey : ∀ r n : ℕ, 1 ≤ r → ∃ m : ℕ, HasRamsey r n m := by
@@ -357,16 +358,16 @@ private lemma exists_hasRamsey : ∀ r n : ℕ, 1 ≤ r → ∃ m : ℕ, HasRams
 
 private lemma card_fix (m : ℕ) (T : Finset (Finset (Fin m))) (b : Bool) :
     (Fintype.piFinset (fun e : Finset (Fin m) =>
-      if e ∈ T then ({b} : Finset Bool) else Finset.univ)).card * 2 ^ T.card = 2 ^ (2 ^ m) := by
+      if e ∈ T then ({b} : Finset Bool) else univ)).card * 2 ^ T.card = 2 ^ (2 ^ m) := by
   classical
   rw [Fintype.card_piFinset]
-  have h1 : ∀ e : Finset (Fin m), (if e ∈ T then ({b} : Finset Bool) else Finset.univ).card =
+  have h1 : ∀ e : Finset (Fin m), (if e ∈ T then ({b} : Finset Bool) else univ).card =
       if e ∈ T then 1 else 2 := by
     intro e; split_ifs <;> simp
   simp_rw [h1]
-  rw [Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const, ← pow_add]
+  rw [prod_ite, prod_const_one, one_mul, prod_const, ← pow_add]
   congr 1
-  rw [show (Finset.univ.filter fun x => x ∉ T) = Tᶜ by ext; simp, Finset.card_compl,
+  rw [show (univ.filter fun x => x ∉ T) = Tᶜ by ext; simp, card_compl,
     Fintype.card_finset, Fintype.card_fin]
   have := T.card_le_univ
   rw [Fintype.card_finset, Fintype.card_fin] at this
@@ -375,37 +376,37 @@ private lemma card_fix (m : ℕ) (T : Finset (Finset (Fin m))) (b : Bool) :
 private lemma key {n m : ℕ} (h : HasRamsey 3 n m) : 2 ^ (n.choose 3) ≤ 2 * m.choose n := by
   classical
   let A : Finset (Fin m) → Bool → Finset (Finset (Fin m) → Bool) := fun S b =>
-    Fintype.piFinset (fun e => if e ∈ S.powersetCard 3 then ({b} : Finset Bool) else Finset.univ)
-  have cover : (Finset.univ : Finset (Finset (Fin m) → Bool)) ⊆
-      (Finset.univ.powersetCard n).biUnion (fun S => Finset.univ.biUnion (A S)) := by
+    Fintype.piFinset (fun e => if e ∈ S.powersetCard 3 then ({b} : Finset Bool) else univ)
+  have cover : (univ : Finset (Finset (Fin m) → Bool)) ⊆
+      (univ.powersetCard n).biUnion (fun S => univ.biUnion (A S)) := by
     intro c _
     obtain ⟨S, hS, b, hb⟩ := h c
-    simp only [Finset.mem_biUnion, Finset.mem_powersetCard, Finset.mem_univ, true_and,
-      Finset.subset_univ]
+    simp only [mem_biUnion, mem_powersetCard, mem_univ, true_and,
+      subset_univ]
     refine ⟨S, hS, b, ?_⟩
     rw [Fintype.mem_piFinset]
     intro e
     split_ifs with he
-    · rw [Finset.mem_powersetCard] at he
+    · rw [mem_powersetCard] at he
       simp [hb e he.1 he.2]
     · simp
-  have hc := (Finset.card_le_card cover).trans (Finset.card_biUnion_le.trans
-    (Finset.sum_le_sum fun S _ => Finset.card_biUnion_le))
-  rw [Finset.card_univ, Fintype.card_fun, Fintype.card_finset, Fintype.card_fin,
+  have hc := (card_le_card cover).trans (card_biUnion_le.trans
+    (Finset.sum_le_sum fun S _ => card_biUnion_le))
+  rw [card_univ, Fintype.card_fun, Fintype.card_finset, Fintype.card_fin,
     Fintype.card_bool] at hc
   have hmul := Nat.mul_le_mul_right (2 ^ n.choose 3) hc
-  rw [Finset.sum_mul] at hmul
-  have hS : ∀ S ∈ (Finset.univ : Finset (Fin m)).powersetCard n,
+  rw [sum_mul] at hmul
+  have hS : ∀ S ∈ (univ : Finset (Fin m)).powersetCard n,
       (∑ b, (A S b).card) * 2 ^ n.choose 3 = 2 * 2 ^ (2 ^ m) := by
     intro S hS
-    rw [Finset.mem_powersetCard] at hS
-    rw [Finset.sum_mul]
+    rw [mem_powersetCard] at hS
+    rw [sum_mul]
     have : ∀ b, (A S b).card * 2 ^ n.choose 3 = 2 ^ (2 ^ m) := by
       intro b
       have := card_fix m (S.powersetCard 3) b
-      rwa [Finset.card_powersetCard, hS.2] at this
-    simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_bool, smul_eq_mul]
-  rw [Finset.sum_congr rfl hS, Finset.sum_const, Finset.card_powersetCard, Finset.card_univ,
+      rwa [card_powersetCard, hS.2] at this
+    simp only [this, sum_const, card_univ, Fintype.card_bool, smul_eq_mul]
+  rw [sum_congr rfl hS, sum_const, card_powersetCard, card_univ,
     Fintype.card_fin, smul_eq_mul] at hmul
   have hp : 0 < 2 ^ (2 ^ m) := by positivity
   have : 2 ^ (2 ^ m) * 2 ^ n.choose 3 ≤ 2 ^ (2 ^ m) * (2 * m.choose n) := by
