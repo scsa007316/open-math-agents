@@ -10,14 +10,12 @@ private lemma no_carry_of_small_digits {p q : ℕ}
     ∀ j : ℕ, 2 * (q % p ^ j) < p ^ j := by
   intro j
   induction j with
-  | zero => rw [pow_zero, Nat.mod_one]; decide
+  | zero => simp [Nat.mod_one]
   | succ j ih =>
     have hd : 2 * ((q / p ^ j) % p) + 1 ≤ p := hsmall j
     rw [pow_succ, Nat.mod_mul]
-    have hmul : p ^ j * (2 * ((q / p ^ j) % p)) + p ^ j ≤ p ^ j * p := by
-      calc p ^ j * (2 * ((q / p ^ j) % p)) + p ^ j
-          = p ^ j * (2 * ((q / p ^ j) % p) + 1) := by ring
-        _ ≤ p ^ j * p := Nat.mul_le_mul_left _ hd
+    have hmul := Nat.mul_le_mul_left (p ^ j) hd
+    rw [Nat.mul_add, Nat.mul_one] at hmul
     have hlin : 2 * (q % p ^ j + p ^ j * ((q / p ^ j) % p)) =
         2 * (q % p ^ j) + p ^ j * (2 * ((q / p ^ j) % p)) := by ring
     omega

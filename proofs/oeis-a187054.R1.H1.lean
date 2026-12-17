@@ -41,9 +41,8 @@ theorem red : ∀ n : ℕ, ∀ a b c d e f : ℤ, 0 < a → 0 < a * b - f ^ 2 �
     · obtain ⟨k, hk1, hk2⟩ := round_ex f a ha
       have hf2 : 4 * (f + k * a) ^ 2 ≤ a ^ 2 := by nlinarith
       have hab : a * (b + 2 * k * f + k ^ 2 * a) = (a * b - f ^ 2) + (f + k * a) ^ 2 := by ring
-      have hb' : 0 < b + 2 * k * f + k ^ 2 * a := by
-        have : 0 < a * (b + 2 * k * f + k ^ 2 * a) := by nlinarith [sq_nonneg (f + k * a)]
-        exact (mul_pos_iff_of_pos_left ha).mp this
+      have hb' : 0 < b + 2 * k * f + k ^ 2 * a :=
+        (mul_pos_iff_of_pos_left ha).1 (by nlinarith [sq_nonneg (f + k * a)])
       have hlt : b + 2 * k * f + k ^ 2 * a < a := by
         by_contra hc
         have : a * a ≤ a * (b + 2 * k * f + k ^ 2 * a) := by nlinarith
@@ -62,10 +61,8 @@ theorem red : ∀ n : ℕ, ∀ a b c d e f : ℤ, 0 < a → 0 < a * b - f ^ 2 �
         have hid : (a * b - f ^ 2) * (a * (c + 2 * k * d + k ^ 2 * b) - (e + k * f) ^ 2)
             = a + (a * d - e * f + k * (a * b - f ^ 2)) ^ 2 := by
           linear_combination a * hdet
-        have hpos : 0 < a * (c + 2 * k * d + k ^ 2 * b) - (e + k * f) ^ 2 := by
-          have : 0 < (a * b - f ^ 2) * (a * (c + 2 * k * d + k ^ 2 * b) - (e + k * f) ^ 2) := by
-            nlinarith [sq_nonneg (a * d - e * f + k * (a * b - f ^ 2))]
-          exact (mul_pos_iff_of_pos_left hA).mp this
+        have hpos : 0 < a * (c + 2 * k * d + k ^ 2 * b) - (e + k * f) ^ 2 :=
+          (mul_pos_iff_of_pos_left hA).1 (by nlinarith [sq_nonneg (a * d - e * f + k * (a * b - f ^ 2))])
         have hlt : a * (c + 2 * k * d + k ^ 2 * b) - (e + k * f) ^ 2 < a * b - f ^ 2 := by
           by_contra hc
           have : (a * b - f ^ 2) * (a * b - f ^ 2)
@@ -95,9 +92,7 @@ open ZMod
 /-- Dirichlet's construction: a positive ternary form of determinant one that represents `m`. -/
 theorem of_sqrt (m δ t s : ℤ) (hδ : 0 < δ) (hb : 0 < δ * m - 1)
     (h : t ^ 2 + δ = (δ * m - 1) * s) : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 2 = m := by
-  have hs : 0 < s := by
-    have : 0 < (δ * m - 1) * s := by nlinarith [sq_nonneg t]
-    exact (mul_pos_iff_of_pos_left hb).mp this
+  have hs : 0 < s := (mul_pos_iff_of_pos_left hb).1 (by nlinarith [sq_nonneg t])
   have hA : s * (δ * m - 1) - t ^ 2 = δ := by linarith
   have key := red _ s (δ * m - 1) m 0 1 t hs (by rw [hA]; exact hδ)
     (by linear_combination m * hA) le_rfl
@@ -126,9 +121,8 @@ theorem jacE (δ p : ℕ) (hδ : δ % 4 = 1) (hp : p % 4 = 1) (hd : δ ∣ p + 1
   have : J((p : ℤ) | δ) = J(-1 | δ) := by
     apply jacobiSym.mod_left'
     exact Int.ModEq.eq ((Int.modEq_iff_dvd).mpr (by
-      have : (δ : ℤ) ∣ ((p + 1 : ℕ) : ℤ) := Int.natCast_dvd_natCast.mpr hd
-      have h2 : (-1 - (p : ℤ)) = -((p + 1 : ℕ) : ℤ) := by push_cast; ring
-      rw [h2]; exact (dvd_neg).mpr this))
+      rw [show (-1 - (p : ℤ)) = -((p + 1 : ℕ) : ℤ) by push_cast; ring, dvd_neg]
+      exact Int.natCast_dvd_natCast.mpr hd))
   rw [this, jacobiSym.at_neg_one hδo, χ₄_nat_one_mod_four hδ]
 
 /-- The symbol in the odd case: `δ = 1, 3 mod 8`, `δ ∣ 2 p + 1`. -/
@@ -140,9 +134,8 @@ theorem jacO (δ p : ℕ) (hδ : δ % 8 = 1 ∨ δ % 8 = 3) (hd : δ ∣ 2 * p +
     have e1 : J(-2 * (p : ℤ) | δ) = J(1 | δ) := by
       apply jacobiSym.mod_left'
       exact Int.ModEq.eq ((Int.modEq_iff_dvd).mpr (by
-        have : (δ : ℤ) ∣ ((2 * p + 1 : ℕ) : ℤ) := Int.natCast_dvd_natCast.mpr hd
-        have h2 : (1 - (-2 * (p : ℤ))) = ((2 * p + 1 : ℕ) : ℤ) := by push_cast; ring
-        rw [h2]; exact this))
+        rw [show (1 - (-2 * (p : ℤ))) = ((2 * p + 1 : ℕ) : ℤ) by push_cast; ring]
+        exact Int.natCast_dvd_natCast.mpr hd))
     rw [jacobiSym.mul_left, jacobiSym.at_neg_two hδo, jacobiSym.one_left,
       χ₈'_nat_eq_if_mod_eight] at e1
     have h2 : δ % 2 ≠ 0 := by omega
@@ -151,25 +144,17 @@ theorem jacO (δ p : ℕ) (hδ : δ % 8 = 1 ∨ δ % 8 = 3) (hd : δ ∣ 2 * p +
   rw [jacobiSym.neg _ hpo, ← h2, h1]
   rcases h4 with h | ⟨h, h'⟩
   · rw [χ₄_nat_one_mod_four h]
-    have : ¬ (δ % 4 = 3 ∧ p % 4 = 3) := by omega
-    simp [this]
+    simp [show ¬(δ % 4 = 3 ∧ p % 4 = 3) by omega]
   · rw [χ₄_nat_three_mod_four h']
     simp [h, h']
 
-theorem cop4 (r : ℕ) (h : r % 2 = 1) : Nat.Coprime r 4 := by
-  have e := Nat.gcd_rec 4 r
-  show Nat.gcd r 4 = 1
-  rw [Nat.gcd_comm, e]
-  rcases (by omega : r % 4 = 1 ∨ r % 4 = 3) with h | h <;> rw [h] <;> norm_num
+theorem cop4 (r : ℕ) (h : r % 2 = 1) : Nat.Coprime r 4 :=
+  (Nat.coprime_two_right.2 (Nat.odd_iff.2 h)).pow_right 2
 
 /-- The case `m = 2 mod 4`. -/
 theorem caseE (m : ℕ) (hm : m % 4 = 2) : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 2 = m := by
-  have hc : Nat.Coprime (m - 1) (4 * m) := by
-    apply Nat.Coprime.mul_right (cop4 _ (by omega))
-    apply Nat.isCoprime_iff_coprime.mp
-    refine ⟨-1, 1, ?_⟩
-    have : ((m - 1 : ℕ) : ℤ) = (m : ℤ) - 1 := by omega
-    rw [this]; ring
+  have hc : Nat.Coprime (m - 1) (4 * m) := Nat.Coprime.mul_right (cop4 _ (by omega))
+    ((Nat.coprime_self_sub_left (by omega)).2 (Nat.coprime_one_left _))
   obtain ⟨p, -, hp, hmod⟩ := Nat.forall_exists_prime_gt_and_modEq 0 (q := 4 * m) (by omega) hc
   have h1 : p % (4 * m) = m - 1 := by
     rw [hmod, Nat.mod_eq_of_lt (by omega)]
@@ -184,7 +169,7 @@ theorem caseE (m : ℕ) (hm : m % 4 = 2) : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 
   have hJ := jacE (4 * j + 1) p (by omega) (by omega) ⟨m, hδm.symm⟩
   obtain ⟨t, s, hts⟩ := sqrt_of_jac _ p hp hJ
   have hz : ((4 * j + 1 : ℕ) : ℤ) * m - 1 = p := by
-    have : (((4 * j + 1) * m : ℕ) : ℤ) = ((p + 1 : ℕ) : ℤ) := by rw [hδm]
+    have := congrArg (Nat.cast : ℕ → ℤ) hδm
     push_cast at this ⊢; linarith
   exact of_sqrt m ((4 * j + 1 : ℕ) : ℤ) t s (by positivity)
     (by rw [hz]; exact_mod_cast hp.pos) (by rw [hz]; exact hts)
@@ -192,16 +177,9 @@ theorem caseE (m : ℕ) (hm : m % 4 = 2) : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 
 /-- The odd cases: with `c * m = 2 * r + 1`, `c = 1, 3 mod 8` fitting the class of `m`. -/
 theorem caseO (m c r : ℕ) (hcm : c * m = 2 * r + 1) (hc : c = 1 ∨ c = 3) (hr : r % 2 = 1)
     (h4 : r % 4 = 1 ∨ (c = 3 ∧ r % 4 = 3)) : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 2 = m := by
-  have hm0 : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h | h
-    · rw [h] at hcm; omega
-    · exact h
-  have hcop : Nat.Coprime r (4 * m) := by
-    apply Nat.Coprime.mul_right (cop4 _ hr)
-    apply Nat.isCoprime_iff_coprime.mp
-    refine ⟨-2, c, ?_⟩
-    have : ((c * m : ℕ) : ℤ) = ((2 * r + 1 : ℕ) : ℤ) := by rw [hcm]
-    push_cast at this; linarith
+  have hm0 : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; omega)
+  have hcop : Nat.Coprime r (4 * m) := Nat.Coprime.mul_right (cop4 _ hr) (Nat.isCoprime_iff_coprime.mp
+    ⟨-2, c, by have := congrArg (Nat.cast : ℕ → ℤ) hcm; push_cast at this; linarith⟩)
   obtain ⟨p, -, hp, hmod⟩ := Nat.forall_exists_prime_gt_and_modEq 0 (q := 4 * m) (by omega) hcop
   have h1 : p % (4 * m) = r := by
     rw [hmod, Nat.mod_eq_of_lt (by rcases hc with h | h <;> subst h <;> omega)]
@@ -216,11 +194,9 @@ theorem caseO (m c r : ℕ) (hcm : c * m = 2 * r + 1) (hc : c = 1 ∨ c = 3) (hr
   have hJ := jacO (8 * j + c) p (by omega) ⟨m, hδm.symm⟩ (by omega)
   obtain ⟨t, s, hts⟩ := sqrt_of_jac _ p hp hJ
   have hz : ((8 * j + c : ℕ) : ℤ) * m - 1 = 2 * p := by
-    have : (((8 * j + c) * m : ℕ) : ℤ) = ((2 * p + 1 : ℕ) : ℤ) := by rw [hδm]
+    have := congrArg (Nat.cast : ℕ → ℤ) hδm
     push_cast at this ⊢; linarith
-  have hδ0 : (0 : ℤ) < ((8 * j + c : ℕ) : ℤ) := by
-    have : 0 < 8 * j + c := by omega
-    exact_mod_cast this
+  have hδ0 : (0 : ℤ) < ((8 * j + c : ℕ) : ℤ) := by omega
   have hb : (0 : ℤ) < ((8 * j + c : ℕ) : ℤ) * m - 1 := by
     rw [hz]; have := hp.pos; positivity
   obtain ⟨l, hl⟩ : ∃ l : ℤ, (p : ℤ) = 2 * l + 1 := ⟨(x : ℤ) * 2 + (r / 2 : ℕ), by omega⟩
@@ -244,17 +220,12 @@ theorem three_squares : ∀ m : ℕ, (¬∃ s t : ℕ, m = 4 ^ s * (8 * t + 7)) 
         exact hm ⟨s + 1, t, by rw [hk, hst]; ring⟩)
       exact ⟨2 * u, 2 * v, 2 * w, by rw [hk, ← h]; ring⟩
     · have h7 : m % 8 ≠ 7 := fun h => hm ⟨0, m / 8, by omega⟩
-      have key : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 2 = m := by
-        by_cases he : m % 4 = 2
-        · exact caseE m he
-        · by_cases h3 : m % 8 = 3
-          · exact caseO m 1 ((m - 1) / 2) (by omega) (Or.inl rfl) (by omega) (by omega)
-          · exact caseO m 3 ((3 * m - 1) / 2) (by omega) (Or.inr rfl) (by omega) (by omega)
-      obtain ⟨u, v, w, h⟩ := key
-      refine ⟨u.natAbs, v.natAbs, w.natAbs, ?_⟩
-      apply Int.natCast_inj.mp
-      push_cast [Int.natCast_natAbs, sq_abs]
-      exact h
+      obtain ⟨u, v, w, h⟩ : ∃ u v w : ℤ, u ^ 2 + v ^ 2 + w ^ 2 = m :=
+        if he : m % 4 = 2 then caseE m he
+        else if h3 : m % 8 = 3 then caseO m 1 ((m - 1) / 2) (by omega) (.inl rfl) (by omega) (by omega)
+        else caseO m 3 ((3 * m - 1) / 2) (by omega) (.inr rfl) (by omega) (by omega)
+      exact ⟨u.natAbs, v.natAbs, w.natAbs, Int.natCast_inj.mp (by
+        push_cast [Int.natCast_natAbs, sq_abs]; exact h)⟩
 
 theorem sorted_three (n : ℕ) (h4 : n % 4 ≠ 0) (h7 : n % 8 ≠ 7) :
     ∃ a b c : ℕ, a ≤ b ∧ b ≤ c ∧ n = a ^ 2 + b ^ 2 + c ^ 2 := by
