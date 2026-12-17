@@ -1,5 +1,6 @@
 import OMAStatements.S_arxiv_1908_06041
 import Mathlib
+open Complex
 theorem OMA.solution : type_of% @OMA.S_arxiv_1908_06041.main := by
   have key : ∀ A B α : ℂ, α ∈ spectrum ℂ !![A, B; B, A] ↔ α = A + B ∨ α = A - B := by
     intro A B α
@@ -15,8 +16,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1908_06041.main := by
   unfold OMA.S_arxiv_1908_06041.intervalDtN
   simp only
   rw [key]
-  have e1 : k * -Complex.cot (2 * (a : ℂ) * k) + k * (Complex.sin (2 * (a : ℂ) * k))⁻¹ =
-      k * ((Complex.sin (2 * (a : ℂ) * k))⁻¹ - Complex.cot (2 * (a : ℂ) * k)) := by ring
-  have e2 : k * -Complex.cot (2 * (a : ℂ) * k) - k * (Complex.sin (2 * (a : ℂ) * k))⁻¹ =
-      k * (-(Complex.sin (2 * (a : ℂ) * k))⁻¹ - Complex.cot (2 * (a : ℂ) * k)) := by ring
+  have e1 : k * -cot (2 * (a : ℂ) * k) + k * (sin (2 * (a : ℂ) * k))⁻¹ =
+      k * ((sin (2 * (a : ℂ) * k))⁻¹ - cot (2 * (a : ℂ) * k)) := by ring
+  have e2 : k * -cot (2 * (a : ℂ) * k) - k * (sin (2 * (a : ℂ) * k))⁻¹ =
+      k * (-(sin (2 * (a : ℂ) * k))⁻¹ - cot (2 * (a : ℂ) * k)) := by ring
   rw [e1, e2]
