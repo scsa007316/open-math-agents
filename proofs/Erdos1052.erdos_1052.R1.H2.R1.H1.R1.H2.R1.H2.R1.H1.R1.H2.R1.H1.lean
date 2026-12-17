@@ -26,50 +26,7 @@ private theorem collision {m x y : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Pr
   subst r
   exact square p hp p2 p5 ((Nat.mul_dvd_mul hpx hry).trans hd)
 
-private theorem cert_16271191 : Nat.Prime 16271191 := by
-  refine lucas_primality 16271191 (3 : ZMod 16271191) ?_ (fun q hq hd => ?_)
-  · rw [show 16271191-1 = 16271190 by norm_num]
-    reduce_mod_char
-  · have e : 16271191-1 = [2^1, 3^2, 5^1, 13^1, 13907^1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl
-    · have eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      rw [show (16271191-1)/2 = 8135595 by norm_num]
-      have val : (3 : ZMod 16271191)^8135595 = ((16271190 : ℕ) : ZMod 16271191) := by
-        push_cast
-        reduce_mod_char
-      exact val ▸ zmod_ne_one (by norm_num)
-    · have eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      rw [show (16271191-1)/3 = 5423730 by norm_num]
-      have val : (3 : ZMod 16271191)^5423730 = ((8194362 : ℕ) : ZMod 16271191) := by
-        push_cast
-        reduce_mod_char
-      exact val ▸ zmod_ne_one (by norm_num)
-    · have eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      rw [show (16271191-1)/5 = 3254238 by norm_num]
-      have val : (3 : ZMod 16271191)^3254238 = ((8919392 : ℕ) : ZMod 16271191) := by
-        push_cast
-        reduce_mod_char
-      exact val ▸ zmod_ne_one (by norm_num)
-    · have eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      rw [show (16271191-1)/13 = 1251630 by norm_num]
-      have val : (3 : ZMod 16271191)^1251630 = ((1707681 : ℕ) : ZMod 16271191) := by
-        push_cast
-        reduce_mod_char
-      exact val ▸ zmod_ne_one (by norm_num)
-    · have eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      rw [show (16271191-1)/13907 = 1170 by norm_num]
-      have val : (3 : ZMod 16271191)^1170 = ((8578763 : ℕ) : ZMod 16271191) := by
-        push_cast
-        reduce_mod_char
-      exact val ▸ zmod_ne_one (by norm_num)
+private theorem cert_16271191 : Nat.Prime 16271191 := by norm_num
 
 private theorem cert_2099331561841897633 : Nat.Prime 2099331561841897633 := by
   refine lucas_primality 2099331561841897633 (5 : ZMod 2099331561841897633) ?_ (fun q hq hd => ?_)

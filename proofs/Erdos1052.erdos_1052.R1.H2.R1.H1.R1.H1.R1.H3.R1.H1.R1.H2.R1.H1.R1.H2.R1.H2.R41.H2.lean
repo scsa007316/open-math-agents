@@ -108,11 +108,7 @@ theorem OMAn_small (n p : ℕ) (hup : Erdos1052.IsUnitaryPerfect n) (hp : p ∈ 
   obtain ⟨hn, h⟩ := OMAup_main n hup
   have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
   have hd : 1 + p ∣ 2 * n := by
-    have hh : 1 + p ^ n.factorization p ∣
-        ∏ q ∈ n.primeFactors, (1 + q ^ n.factorization q) :=
-      Finset.dvd_prod_of_mem (fun q => 1 + q ^ n.factorization q) hp
-    rw [hv, pow_one, h] at hh
-    exact hh
+    simpa [hv, h] using Finset.dvd_prod_of_mem (fun q => 1 + q ^ n.factorization q) hp
   refine ⟨(p + 1).factorization 2, ?_⟩
   have hsplit : 2 ^ (p + 1).factorization 2 * ((p + 1) / 2 ^ (p + 1).factorization 2) =
       p + 1 := Nat.ordProj_mul_ordCompl_eq_self (p + 1) 2
@@ -131,32 +127,19 @@ theorem OMAn_small (n p : ℕ) (hup : Erdos1052.IsUnitaryPerfect n) (hp : p ∈ 
   have hr2n : r ∣ 2 * n := by
     have hh : r ∣ 1 + p := by rwa [add_comm] at hrp1
     exact hh.trans hd
-  have hrn : r ∣ n := by
-    rcases (Nat.Prime.dvd_mul hr).1 hr2n with h2 | hn'
-    · exact absurd ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_two).1 h2) hrodd
-    · exact hn'
+  have hrn : r ∣ n := ((Nat.Prime.dvd_mul hr).1 hr2n).resolve_left fun h2 =>
+    hrodd ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_two).1 h2)
   have hrmem : r ∈ n.primeFactors := Nat.mem_primeFactors.2 ⟨hr, hrn, hn.ne'⟩
   have hpr : p ≤ r := hmin r hrmem hrodd
-  have hpodd : Odd p := hpp.odd_of_ne_two hp2
-  have h2dvd : 2 ∣ p + 1 := by
-    rcases hpodd with ⟨k, hk⟩
-    exact ⟨k + 1, by omega⟩
+  have h2dvd : 2 ∣ p + 1 := (hpp.odd_of_ne_two hp2).add_one.two_dvd
   have hc1 : 1 ≤ (p + 1).factorization 2 :=
     (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_two (by omega)).1 h2dvd
-  have hpow : 2 ≤ 2 ^ (p + 1).factorization 2 := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ (p + 1).factorization 2 := Nat.pow_le_pow_right (by norm_num) hc1
-  have hmpos : 0 < (p + 1) / 2 ^ (p + 1).factorization 2 := by
-    rcases Nat.eq_zero_or_pos ((p + 1) / 2 ^ (p + 1).factorization 2) with h0 | h0
-    · rw [h0, mul_zero] at hsplit
-      omega
-    · exact h0
+  have hpow : 2 ≤ 2 ^ (p + 1).factorization 2 := Nat.le_self_pow (by omega) 2
+  have hmpos : 0 < (p + 1) / 2 ^ (p + 1).factorization 2 :=
+    Nat.pos_of_ne_zero fun h0 => by rw [h0, mul_zero] at hsplit; omega
   have hrle : r ≤ (p + 1) / 2 ^ (p + 1).factorization 2 := Nat.le_of_dvd hmpos hrm
-  have h2m : 2 * ((p + 1) / 2 ^ (p + 1).factorization 2) ≤ p + 1 := by
-    calc 2 * ((p + 1) / 2 ^ (p + 1).factorization 2)
-        ≤ 2 ^ (p + 1).factorization 2 * ((p + 1) / 2 ^ (p + 1).factorization 2) :=
-          Nat.mul_le_mul_right _ hpow
-      _ = p + 1 := hsplit
+  have h2m : 2 * ((p + 1) / 2 ^ (p + 1).factorization 2) ≤ p + 1 :=
+    (Nat.mul_le_mul_right _ hpow).trans_eq hsplit
   have hp3 : 2 ≤ p := hpp.two_le
   omega
 

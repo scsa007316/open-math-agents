@@ -68,26 +68,7 @@ private theorem dvd_pow_two_pow_add_one {b p k : ℕ} (hchk : (iterSqMod b p k +
   rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, pow_two_pow_mod b p k]
   simpa [Nat.add_mod] using hchk
 
-private theorem pr_75270673 : Nat.Prime 75270673 := by
-  refine lucas_primality 75270673 ((5 : ℕ) : ZMod 75270673) ?_ (fun q hq hd => ?_)
-  · exact pow_mod_eq_one (p := 75270673) (g := 5) (k := 30) (by decide) (by decide +kernel)
-  · have e : 75270673 - 1 = ([2 ^ 4, 3 ^ 2, 719 ^ 1, 727 ^ 1] : List ℕ).prod := by decide +kernel
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl
-    · have hq_eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      exact pow_mod_ne_one (p := 75270673) (g := 5) (e := (75270673 - 1) / 2) (k := 30) (by decide) (by decide +kernel)
-    · have hq_eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      exact pow_mod_ne_one (p := 75270673) (g := 5) (e := (75270673 - 1) / 3) (k := 30) (by decide) (by decide +kernel)
-    · have hq_eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      exact pow_mod_ne_one (p := 75270673) (g := 5) (e := (75270673 - 1) / 719) (k := 30) (by decide) (by decide +kernel)
-    · have hq_eq := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst q
-      exact pow_mod_ne_one (p := 75270673) (g := 5) (e := (75270673 - 1) / 727) (k := 30) (by decide) (by decide +kernel)
+private theorem pr_75270673 : Nat.Prime 75270673 := by norm_num
 
 private theorem pr_201891841 : Nat.Prime 201891841 := by
   refine lucas_primality 201891841 ((13 : ℕ) : ZMod 201891841) ?_ (fun q hq hd => ?_)

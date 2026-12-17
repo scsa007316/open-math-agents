@@ -20,19 +20,15 @@ theorem OMA.qr_of_reciprocity (p r : ℕ) (hp : p.Prime) (hr : r.Prime) (hr3 : r
     IsQuadraticResidue r p := by
   have := Fact.mk hp
   have := Fact.mk hr
-  have hcast : ((p % r : ℕ) : ZMod r) = (p : ZMod r) := ZMod.natCast_mod p r
-  rw [hcast] at h
+  rw [ZMod.natCast_mod] at h
   have hsq : IsSquare (r : ZMod p) := by
     rcases h with ⟨h4, hs⟩ | ⟨h4, hs⟩
     · exact (ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_one h4 (by omega)).mpr hs
     · exact (ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_three h4 hr3 (by omega)).mpr hs
-  refine ⟨fun hd => by have := Nat.le_of_dvd hr.pos hd; omega, ?_⟩
   obtain ⟨y, hy⟩ := hsq
-  refine ⟨y.val, ?_⟩
+  refine ⟨fun hd => by have := Nat.le_of_dvd hr.pos hd; omega, y.val, ?_⟩
   rw [← ZMod.natCast_eq_natCast_iff]
-  push_cast
-  rw [ZMod.natCast_zmod_val, hy]
-  ring
+  simp [hy, sq]
 
 set_option maxRecDepth 100000 in
 theorem OMA.solution : OMA.R_oeis_a235709_R1_H2_R1.H2 := by
