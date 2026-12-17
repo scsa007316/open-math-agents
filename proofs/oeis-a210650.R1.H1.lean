@@ -20,44 +20,34 @@ lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
   induction f with
   | zero =>
     intro d hd h
-    simp only [Nat.add_zero] at h
     simp only [go, true_iff]
     intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
+    nlinarith [Nat.mul_le_mul hm hm]
   | succ f ih =>
     intro d hd h
     simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
+    split_ifs with h1 h2
+    · simp only [true_iff]
       intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
+      nlinarith [Nat.mul_le_mul hm hm]
+    · simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
+      exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+    · rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
+      constructor
+      · intro H m hm hmm
+        obtain rfl | e := hm.eq_or_lt
+        · intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
+        · exact H m e hmm
+      · intro H m hm hmm
+        exact H m (by omega) hmm
 
 def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
 
 lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
   rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
     go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+  exact ⟨fun ⟨h1, h2⟩ => ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩,
+    fun ⟨h1, h2⟩ => ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩⟩
 
 def chk (n : ℕ) : Bool :=
   (List.range n).any fun k => decide (0 < k) &&
