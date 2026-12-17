@@ -58,17 +58,11 @@ lemma al (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p)
   have := mul_le_one₀ (hf x) (abs_nonneg _) (hf (x - u))
   exact mul_le_of_le_one_left (norm_nonneg _) this
 
+-- shorter proof of `cd` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.lean
 lemma cd (a : ZMod p → ZMod p → ℝ) :
     (∑ u : ZMod p, ∑ x : ZMod p, a u x) ^ 2 ≤ (p : ℝ) ^ 2 * ∑ u : ZMod p, ∑ x : ZMod p, a u x ^ 2 := by
-  have h1 := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p))) (f := fun u => ∑ x, a u x)
-  have h2 : ∀ u, (∑ x, a u x) ^ 2 ≤ (p : ℝ) * ∑ x, a u x ^ 2 := fun u => by
-    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p))) (f := fun x => a u x)
-    simpa [ZMod.card] using this
-  simp only [card_univ, ZMod.card] at h1
-  calc _ ≤ _ := h1
-    _ ≤ (p : ℝ) * ∑ u : ZMod p, ((p : ℝ) * ∑ x, a u x ^ 2) := by
-        gcongr with u; exact h2 u
-    _ = _ := by rw [← mul_sum]; ring
+  simpa [Fintype.sum_prod_type, ZMod.card, sq] using
+    sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p × ZMod p))) (f := fun q => a q.1 q.2)
 
 lemma be (f : ZMod p → ℝ) (ξ : ZMod p → ZMod p) (u : ZMod p) :
     ((∑ x : ZMod p, ‖G f ξ u x‖ ^ 2 : ℝ) : ℂ) = ∑ v : ZMod p, (C f u v : ℂ) * D ξ u v := by
@@ -101,6 +95,7 @@ lemma cp (a b : ZMod p → ZMod p → ℝ) :
     (fun q => a q.1 q.2) (fun q => b q.1 q.2)
   simpa only [Fintype.sum_prod_type] using this
 
+-- shorter proof of `bl` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.lean
 lemma bl (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p) :
     (∑ u : ZMod p, ∑ x : ZMod p, ‖G f ξ u x‖ ^ 2) ^ 2 ≤
       (p : ℝ) ^ 4 * ∑ u : ZMod p, ∑ v : ZMod p, ‖D ξ u v‖ ^ 2 := by
@@ -113,20 +108,12 @@ lemma bl (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p)
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
   have hg : ∀ u s, |g f u s| ≤ 1 := fun u s => by
     rw [g, abs_mul]; exact mul_le_one₀ (hf s) (abs_nonneg _) (hf _)
-  have hC : ∀ u v, C f u v ^ 2 ≤ (p : ℝ) ^ 2 := fun u v => by
-    have h1 : |C f u v| ≤ p := by
-      rw [C]
-      refine (abs_sum_le_sum_abs _ _).trans ?_
-      calc ∑ s : ZMod p, |g f u s * g f u (s + v)| ≤ ∑ s : ZMod p, (1 : ℝ) :=
-            sum_le_sum fun s _ => by
-              rw [abs_mul]; exact mul_le_one₀ (hg u s) (abs_nonneg _) (hg u _)
-        _ = p := by simp [ZMod.card]
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) h1 2
-  have hCsum : ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ (p : ℝ) ^ 4 := by
-    calc ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ ∑ u : ZMod p, ∑ v : ZMod p, (p : ℝ) ^ 2 :=
-          sum_le_sum fun u _ => sum_le_sum fun v _ => by rw [sq_abs]; exact hC u v
-      _ = (p : ℝ) ^ 4 := by simp [ZMod.card]; ring
+  have hC (u v) : |C f u v| ^ 2 ≤ (p : ℝ) ^ 2 := by
+    refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sum_le_sum_abs _ _).trans ?_) 2
+    simpa [ZMod.card] using sum_le_sum fun s (_ : s ∈ univ) =>
+      (abs_mul _ _).trans_le (mul_le_one₀ (hg u s) (abs_nonneg _) (hg u (s + v)))
+  have hCsum : ∑ u : ZMod p, ∑ v : ZMod p, |C f u v| ^ 2 ≤ (p : ℝ) ^ 4 :=
+    (sum_le_sum fun u _ => sum_le_sum fun v _ => hC u v).trans_eq (by simp [ZMod.card]; ring)
   calc (∑ u : ZMod p, ∑ x : ZMod p, ‖G f ξ u x‖ ^ 2) ^ 2
       ≤ (∑ u : ZMod p, ∑ v : ZMod p, |C f u v| * ‖D ξ u v‖) ^ 2 :=
         pow_le_pow_left₀ (by positivity) hT 2
@@ -167,6 +154,7 @@ lemma sc (ξ : ZMod p → ZMod p) :
     sum_congr rfl fun h' _ => ?_
   split_ifs <;> simp
 
+-- shorter proof of `cl` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.lean
 lemma cl (ξ : ZMod p → ZMod p) :
     (univ.filter (fun t : ZMod p × ZMod p × ZMod p =>
         ξ t.2.1 + ξ (t.2.2 + t.1) = ξ (t.2.1 + t.1) + ξ t.2.2)).card ≤
@@ -180,9 +168,7 @@ lemma cl (ξ : ZMod p → ZMod p) :
   · intro t _ t' _ htt
     simp only [Prod.mk.injEq] at htt
     obtain ⟨h1, h2, h3, h4⟩ := htt
-    have e1 : t.1 = t'.1 := by
-      have := h3; rw [h1] at this; exact add_left_cancel this
-    exact Prod.ext e1 (Prod.ext h1 h4)
+    exact Prod.ext (by simpa [h1] using h3) (Prod.ext h1 h4)
 
 end W
 

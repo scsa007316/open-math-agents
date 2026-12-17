@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1
--- Credit: @quenzburn
--- Structure adapted from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H3 (credit there: @ReSparkOS, PR #65074); new forced-prime chain for d = 2104.
 -- The class is empty, so A = 0 works: a is an odd multiple of 2104, so 2^2104 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 257 | 2^2104+1; 58913 | 2^2104+1; 43 | 257+1; 1091 | 58913+1; 11 | 43+1; 7 | 1091+1; 13 | 1091+1.
 -- Contradiction: 7 divides both 1091+1 and 13+1.
@@ -14,6 +12,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 namespace OMA.Helpers
 
 /-- `a` is not an odd multiple of `2104` when a power of `3` is the only repeated odd prime power. -/
+-- shorter proof of `k_d2104` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H4.lean
 theorem k_d2104 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
     (hd : 2 ^ 2104 + 1 ∣ 2 ^ m + 1) : False := by
@@ -23,18 +22,10 @@ theorem k_d2104 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
   rw [show (2 : ℕ) ^ 2104 = (2 ^ 200) ^ 10 * 2 ^ 104 by rw [← pow_mul, ← pow_add]] at hd
   have R : ∀ x : ℕ, x ∣ (2 ^ 200) ^ 10 * 2 ^ 104 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
-  have g257 : 257 ∈ P :=
-    S2 257 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 257 (by norm_num))
   have g58913 : 58913 ∈ P :=
     S2 58913 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 58913 (by norm_num))
-  have g43 : 43 ∈ P :=
-    S1 43 (by norm_num) (by norm_num) (hnz (by norm_num)) 257 g257 (by norm_num)
   have g1091 : 1091 ∈ P :=
     S1 1091 (by norm_num) (by norm_num) (hnz (by norm_num)) 58913 g58913 (by norm_num)
-  have g11 : 11 ∈ P :=
-    S1 11 (by norm_num) (by norm_num) (hnz (by norm_num)) 43 g43 (by norm_num)
-  have g7 : 7 ∈ P :=
-    S1 7 (by norm_num) (by norm_num) (hnz (by norm_num)) 1091 g1091 (by norm_num)
   have g13 : 13 ∈ P :=
     S1 13 (by norm_num) (by norm_num) (hnz (by norm_num)) 1091 g1091 (by norm_num)
   exact absurd (S3 7 (by norm_num) (by norm_num) (hnz (by norm_num)) 1091 g1091 13 g13 (by norm_num)

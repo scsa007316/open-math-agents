@@ -12,15 +12,12 @@ that uniquely determines the line together with `b`), giving at most `|B| * |V|`
 open EuclideanGeometry Finset
 open scoped EuclideanGeometry Classical
 
+-- shorter proof of `line_eq_of_mem_pair` adapted from merged proofs/Erdos101.erdos_101.R1.H1.R2.H2.R1.H2.R1.H3.R2.H2.R1.H1.lean
 private lemma line_eq_of_mem_pair {a b p q : ℝ²} (hpq : p ≠ q)
     (hp : p ∈ line[ℝ, a, b]) (hq : q ∈ line[ℝ, a, b]) :
     line[ℝ, p, q] = line[ℝ, a, b] := by
-  have hle : line[ℝ, p, q] ≤ line[ℝ, a, b] := by
-    rw [affineSpan_le]
-    intro x hx
-    rcases hx with rfl | rfl
-    · exact hp
-    · exact hq
+  have hle : line[ℝ, p, q] ≤ line[ℝ, a, b] :=
+    affineSpan_le.2 fun x hx => by rcases hx with rfl | rfl <;> assumption
   apply le_antisymm hle
   intro r hr
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq] at hp hq hr ⊢
@@ -29,22 +26,12 @@ private lemma line_eq_of_mem_pair {a b p q : ℝ²} (hpq : p ≠ q)
   obtain ⟨tr, htr⟩ := hr
   have hne : tq - tp ≠ 0 := by
     intro h0
-    have hteq : tp = tq := by linarith
     apply hpq
-    rw [← htp, ← htq, hteq]
+    rw [← htp, ← htq, sub_eq_zero.mp h0]
   refine ⟨(tr - tp) / (tq - tp), ?_⟩
   ext i
-  have hp_i : p i = (1 - tp) * a i + tp * b i := by
-    have := congrArg (fun v : ℝ² => v i) htp.symm
-    simpa [AffineMap.lineMap_apply_module] using this
-  have hq_i : q i = (1 - tq) * a i + tq * b i := by
-    have := congrArg (fun v : ℝ² => v i) htq.symm
-    simpa [AffineMap.lineMap_apply_module] using this
-  have hr_i : r i = (1 - tr) * a i + tr * b i := by
-    have := congrArg (fun v : ℝ² => v i) htr.symm
-    simpa [AffineMap.lineMap_apply_module] using this
+  rw [← htp, ← htq, ← htr]
   simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-  rw [hp_i, hq_i, hr_i]
   field_simp [hne]
   ring
 

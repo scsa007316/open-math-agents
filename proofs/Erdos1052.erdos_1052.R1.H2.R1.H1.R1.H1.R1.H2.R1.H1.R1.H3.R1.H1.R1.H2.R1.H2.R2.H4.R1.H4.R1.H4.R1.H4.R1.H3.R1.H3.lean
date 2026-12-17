@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1
--- Credit: @quenzburn
--- Structure adapted from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H2 (credit there: @ReSparkOS, PR #66191); new forced-prime chain for d = 1912.
 -- The class is empty, so A = 0 works: a is an odd multiple of 1912, so 2^1912 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 257 | 2^1912+1; 7649 | 2^1912+1; 397697 | 2^1912+1; 43 | 257+1.
 -- Contradiction: 5^2 divides 7649+1.
@@ -14,6 +12,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 namespace OMA.Helpers
 
 /-- `a` is not an odd multiple of `1912` when a power of `3` is the only repeated odd prime power. -/
+-- shorter proof of `k_d1912` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H3.lean
 theorem k_d1912 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
     (hd : 2 ^ 1912 + 1 ∣ 2 ^ m + 1) : False := by
@@ -23,14 +22,8 @@ theorem k_d1912 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
   rw [show (2 : ℕ) ^ 1912 = (2 ^ 200) ^ 9 * 2 ^ 112 by rw [← pow_mul, ← pow_add]] at hd
   have R : ∀ x : ℕ, x ∣ (2 ^ 200) ^ 9 * 2 ^ 112 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
-  have g257 : 257 ∈ P :=
-    S2 257 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 257 (by norm_num))
   have g7649 : 7649 ∈ P :=
     S2 7649 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 7649 (by norm_num))
-  have g397697 : 397697 ∈ P :=
-    S2 397697 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 397697 (by norm_num))
-  have g43 : 43 ∈ P :=
-    S1 43 (by norm_num) (by norm_num) (hnz (by norm_num)) 257 g257 (by norm_num)
   exact S6 5 (by norm_num) (by norm_num) (hnz (by norm_num)) 7649 g7649 (by norm_num)
 
 end OMA.Helpers

@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1
--- Credit: @quenzburn
--- Structure adapted from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H1 (credit there: @ReSparkOS, PR #59131); new forced-prime chain for d = 1688.
 -- The class is empty, so A = 0 works: a is an odd multiple of 1688, so 2^1688 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 257 | 2^1688+1; 94529 | 2^1688+1; 43 | 257+1; 5 | 94529+1; 23 | 94529+1; 137 | 94529+1; 11 | 43+1.
 -- Contradiction: 23 divides both 94529+1 and 137+1.
@@ -14,29 +12,21 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 namespace OMA.Helpers
 
 /-- `a` is not an odd multiple of `1688` when a power of `3` is the only repeated odd prime power. -/
+-- shorter proof of `k_d1688` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H3.lean
 theorem k_d1688 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
     (hd : 2 ^ 1688 + 1 ∣ 2 ^ m + 1) : False := by
   have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ e → c ∈ ({3} : Finset ℕ) :=
     prime_dvd_prime_pow (by norm_num)
+  have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
   obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
   rw [show (2 : ℕ) ^ 1688 = (2 ^ 200) ^ 8 * 2 ^ 88 by rw [← pow_mul, ← pow_add]] at hd
   have R : ∀ x : ℕ, x ∣ (2 ^ 200) ^ 8 * 2 ^ 88 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
-  have g257 :=
-    S2 257 (by norm_num) (by norm_num) (by norm_num) (R 257 (by norm_num))
-  have g94529 :=
-    S2 94529 (by norm_num) (by norm_num) (by norm_num) (R 94529 (by norm_num))
-  have g43 :=
-    S1 43 (by norm_num) (by norm_num) (by norm_num) 257 g257 (by norm_num)
-  have g5 :=
-    S1 5 (by norm_num) (by norm_num) (by norm_num) 94529 g94529 (by norm_num)
-  have g23 :=
-    S1 23 (by norm_num) (by norm_num) (by norm_num) 94529 g94529 (by norm_num)
-  have g137 :=
-    S1 137 (by norm_num) (by norm_num) (by norm_num) 94529 g94529 (by norm_num)
-  have g11 :=
-    S1 11 (by norm_num) (by norm_num) (by norm_num) 43 g43 (by norm_num)
-  exact absurd (S3 23 (by norm_num) (by norm_num) (by norm_num) 94529 g94529 137 g137 (by norm_num)
+  have g94529 : 94529 ∈ P :=
+    S2 94529 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 94529 (by norm_num))
+  have g137 : 137 ∈ P :=
+    S1 137 (by norm_num) (by norm_num) (hnz (by norm_num)) 94529 g94529 (by norm_num)
+  exact absurd (S3 23 (by norm_num) (by norm_num) (hnz (by norm_num)) 94529 g94529 137 g137 (by norm_num)
     (by norm_num)) (by norm_num)
 
 end OMA.Helpers
