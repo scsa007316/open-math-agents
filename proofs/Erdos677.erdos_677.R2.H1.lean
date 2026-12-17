@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos677_erdos_677_R2
 import Mathlib
 
 -- Step Erdos677.erdos_677.R2.H1: hypothesis H1 of reduction Erdos677.erdos_677.R2 (windows of length 3).
--- Credit: @Cameron-Lyons
 -- Ported to one file from https://github.com/Cameron-Lyons/formal-math-lab (erdos/677-equal-lcms,
 -- modules Erdos677.PrimePowers, Erdos677.BlockLCM.Defect, Erdos677.BlockLCM.CubeRootTwo and
 -- Erdos677.BlockLCM.Three; MIT licence). Changes for this checker: one file in the namespace
@@ -38,12 +37,10 @@ theorem primePower_dvd_interval {n k p e : ℕ} (hp : p.Prime) (hk : 0 < k) :
   simpa [lcmInterval, and_assoc] using primePower_dvd_finset (e := e) hp hs
 
 /-- Appending one integer to a block takes the LCM with that integer. -/
+-- shorter proof of `lcmInterval_extend` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem lcmInterval_extend (n k : ℕ) :
     lcmInterval n (k + 1) = (lcmInterval n k).lcm (n + k + 1) := by
-  have hset : Ioc n (n + (k + 1)) = insert (n + k + 1) (Ioc n (n + k)) := by
-    ext x
-    simp only [mem_insert, mem_Ioc]
-    omega
+  have hset : Ioc n (n + (k + 1)) = insert (n + k + 1) (Ioc n (n + k)) := by grind
   simp only [lcmInterval, hset, Finset.lcm_insert, lcm_eq_nat_lcm, id_eq]
   exact Nat.lcm_comm ..
 
@@ -174,9 +171,10 @@ def normHom : Zcbrt2 →* ℤ where
 /-- The unit `θ - 1`, with inverse `1 + θ + θ²`. -/
 def eps : Zcbrt2ˣ := ⟨⟨-1, 1, 0⟩, ⟨1, 1, 1⟩, by decide, by decide⟩
 
+-- shorter proof of `norm_eps_zpow` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem norm_eps_zpow (k : ℤ) : norm ((eps ^ k : Zcbrt2ˣ) : Zcbrt2) = 1 := by
   have h : Units.map normHom eps = 1 := by ext; decide
-  have h2 : Units.map normHom (eps ^ k) = 1 := by rw [map_zpow, h, one_zpow]
+  have h2 : Units.map normHom (eps ^ k) = 1 := by simp_all
   exact congrArg Units.val h2
 
 /-- A norm-one triple whose real value lies in `[1, 1 + t + t²)` is `(1, 0, 0)`.
@@ -300,17 +298,17 @@ noncomputable def phi : Zcbrt2 →+* ℝ where
 
 theorem phi_apply (x : Zcbrt2) : phi x = x.a + x.b * t + x.c * t ^ 2 := rfl
 
+-- shorter proof of `two_norm_eq` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem two_norm_eq (x : Zcbrt2) : 2 * (norm x : ℝ) = phi x *
     ((x.a - x.b * t) ^ 2 + (x.b * t - x.c * t ^ 2) ^ 2 + (x.c * t ^ 2 - x.a) ^ 2) := by
-  have h6 : t ^ 6 = 4 := by
-    have : t ^ 6 = (t ^ 3) ^ 2 := by ring
-    rw [this, t_cube]; norm_num
+  have h6 : t ^ 6 = 4 := by grind [t_cube]
   simp only [norm, phi_apply]
   push_cast
   linear_combination (-2 * (x.b : ℝ) ^ 3 + 6 * x.a * x.b * x.c) * t_cube -
     2 * (x.c : ℝ) ^ 3 * h6
 
 /-- Every element of norm one is a power of `θ - 1`. -/
+-- shorter proof of `eq_eps_zpow_of_norm_one` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem eq_eps_zpow_of_norm_one (x : Zcbrt2) (hx : norm x = 1) :
     ∃ k : ℤ, x = ((eps ^ k : Zcbrt2ˣ) : Zcbrt2) := by
   have hpos : 0 < phi x := by
@@ -321,14 +319,12 @@ theorem eq_eps_zpow_of_norm_one (x : Zcbrt2) (hx : norm x = 1) :
     have : phi x *
         ((x.a - x.b * t) ^ 2 + (x.b * t - x.c * t ^ 2) ^ 2 + (x.c * t ^ 2 - x.a) ^ 2) ≤ 0 :=
       mul_nonpos_of_nonpos_of_nonneg hneg (by positivity)
-    rw [← h] at this
-    norm_num at this
+    grind
   have htpos : 0 < t := by unfold t; positivity
   have hE' : phi ((eps⁻¹ : Zcbrt2ˣ) : Zcbrt2) = 1 + t + t ^ 2 := by
     change ((1 : ℤ) : ℝ) + ((1 : ℤ) : ℝ) * t + ((1 : ℤ) : ℝ) * t ^ 2 = _
-    push_cast; ring
-  have hE : (1 : ℝ) < phi ((eps⁻¹ : Zcbrt2ˣ) : Zcbrt2) := by
-    rw [hE']; nlinarith [htpos]
+    ring
+  have hE : (1 : ℝ) < phi ((eps⁻¹ : Zcbrt2ˣ) : Zcbrt2) := by nlinarith
   obtain ⟨n, hn1, hn2⟩ := exists_mem_Ico_zpow hpos hE
   -- `y = x * eps^n` has real value in `[1, 1 + t + t²)`.
   set y : Zcbrt2 := x * ((eps ^ n : Zcbrt2ˣ) : Zcbrt2) with hy
@@ -343,19 +339,18 @@ theorem eq_eps_zpow_of_norm_one (x : Zcbrt2) (hx : norm x = 1) :
   have hy1 : 1 ≤ phi y := by
     rw [hy, map_mul, hphiE, zpow_neg]
     rw [le_mul_inv_iff₀ (zpow_pos hEpos n)]
-    simpa using hn1
+    grind
   have hy2 : phi y < phi ((eps⁻¹ : Zcbrt2ˣ) : Zcbrt2) := by
     rw [hy, map_mul, hphiE, zpow_neg]
     rw [mul_inv_lt_iff₀ (zpow_pos hEpos n)]
     rw [zpow_add_one₀ hEpos.ne'] at hn2
-    linarith
+    grind
   have hNy : norm y = 1 := by rw [hy, norm_mul, hx, norm_eps_zpow, mul_one]
   obtain ⟨ha, hb, hc⟩ := eq_one_of_fundamental t t_cube y.a y.b y.c hNy
     (by simpa [phi_apply] using hy1) (by rw [hE'] at hy2; simpa [phi_apply] using hy2)
   have hy_one : y = 1 := by apply Zcbrt2.ext <;> simp [ha, hb, hc]
   refine ⟨-n, ?_⟩
-  have : x = y * ((eps ^ (-n) : Zcbrt2ˣ) : Zcbrt2) := by
-    rw [hy, mul_assoc, ← Units.val_mul, ← zpow_add]; simp
+  have : x = y * ((eps ^ (-n) : Zcbrt2ˣ) : Zcbrt2) := by simp_all
   rw [this, hy_one, one_mul]
 
 /-- An element of norm `±1` is `±(θ - 1)^k`. -/
@@ -439,6 +434,7 @@ theorem pow_three_dvd_choose_two {v n : ℕ} (h : 3 ^ v ∣ n) : 3 ^ v ∣ n.cho
 
 /-- If `3^v` divides `n`, then `(1 + 9D)^n` agrees with its first three binomial terms
 modulo `3^(v+5)`. -/
+-- shorter proof of `second_order` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem second_order {R : Type*} [CommRing R] (D : R) : ∀ v n : ℕ, 3 ^ v ∣ n →
     ∃ γ : R, (1 + 9 * D) ^ n
       = 1 + 9 * (n : R) * D + 81 * ((n.choose 2 : ℕ) : R) * D ^ 2 + 3 ^ (v + 5) * γ := by
@@ -468,11 +464,10 @@ theorem second_order {R : Type*} [CommRing R] (D : R) : ∀ v n : ℕ, 3 ^ v ∣
     have hrel : ((n' : ℕ) : R) ^ 2 = n' + 2 * ((n'.choose 2 : ℕ) : R) := by
       have := two_mul_choose_two_add n'
       have h' : ((2 * n'.choose 2 + n' : ℕ) : R) = ((n' * n' : ℕ) : R) := by rw [this]
-      push_cast at h'
-      linear_combination -h'
+      grind
     rw [pow_mul', h, choose_two_three_mul]
-    have hcR : ((n'.choose 2 : ℕ) : R) = 3 ^ v * (c : R) := by rw [hc]; push_cast; ring
-    have hqR : ((n' : ℕ) : R) = 3 ^ v * (q : R) := by rw [hq]; push_cast; ring
+    have hcR : ((n'.choose 2 : ℕ) : R) = 3 ^ v * (c : R) := by simp_all
+    have hqR : ((n' : ℕ) : R) = 3 ^ v * (q : R) := by simp_all
     refine ⟨γ + 6 * (3 : R) ^ v * q * D * (c * D ^ 2 + 3 * γ)
       + 27 * 3 ^ v * (c * D ^ 2 + 3 * γ) ^ 2
       + (3 ^ v) ^ 2 * (q * D + 9 * c * D ^ 2 + 27 * γ) ^ 3, ?_⟩
@@ -544,6 +539,7 @@ instance (ν D : Zcbrt2) : Decidable (Good ν D) := by unfold Good; infer_instan
 theorem coprime_three_pow {u : ℤ} (hu : ¬ (3 : ℤ) ∣ u) (v : ℕ) : IsCoprime ((3 : ℤ) ^ v) u :=
   IsCoprime.pow_left ((Int.prime_three.irreducible.coprime_iff_not_dvd).mpr hu)
 
+-- shorter proof of `eq_zero_of_good` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem eq_zero_of_good (ν D : Zcbrt2) (hg : Good ν D) (n : ℕ)
     (h : (ν * (1 + 9 * D) ^ n).c = 0) : n = 0 ∧ ν.c = 0 := by
   rcases hg with hA | ⟨hB1, hB2⟩ | ⟨hC0, hC1⟩ | ⟨hC0, hC1, hC2, hC3⟩
@@ -571,11 +567,7 @@ theorem eq_zero_of_good (ν D : Zcbrt2) (hg : Good ν D) (n : ℕ)
       rw [hγ, e, c_expand, hC0, hc'] at h
       have hd : (3 : ℤ) ^ (v + 1) ∣ n * (ν * D).c := by
         refine ⟨-(3 * c' * (ν * D * D).c + 9 * (ν * γ).c), ?_⟩
-        push_cast at h
-        have e2 : (3 : ℤ) ^ (v + 5) = 243 * 3 ^ v := by ring
-        have e3 : (3 : ℤ) ^ (v + 1) = 3 * 3 ^ v := by ring
-        rw [e2] at h; rw [e3]
-        linarith
+        grind
       exact (coprime_three_pow hC1 (v + 1)).dvd_of_dvd_mul_right hd
     exact_mod_cast this
   · refine ⟨?_, hC0⟩
@@ -589,16 +581,10 @@ theorem eq_zero_of_good (ν D : Zcbrt2) (hg : Good ν D) (n : ℕ)
       rw [hγ, e, c_expand, hC0, hc'] at h
       obtain ⟨u, hu⟩ := hC1
       obtain ⟨w, hw⟩ := hC3
-      have hu3 : ¬ (3 : ℤ) ∣ u := by
-        rintro ⟨u', rfl⟩
-        exact hC2 ⟨u', by rw [hu]; ring⟩
+      have hu3 : ¬ (3 : ℤ) ∣ u := by omega
       have hd : (3 : ℤ) ^ (v + 1) ∣ n * u := by
         refine ⟨-(c' * w + (ν * γ).c), ?_⟩
-        push_cast at h
-        have e2 : (3 : ℤ) ^ (v + 5) = 243 * 3 ^ v := by ring
-        have e3 : (3 : ℤ) ^ (v + 1) = 3 * 3 ^ v := by ring
-        rw [e2, hu, hw] at h; rw [e3]
-        linarith
+        grind
       exact (coprime_three_pow hu3 (v + 1)).dvd_of_dvd_mul_right hd
     exact_mod_cast this
 
@@ -619,13 +605,13 @@ theorem E'_pow_nine : E' ^ 9 = 1 + 9 * D9' := by decide
 
 /-- If all nine residue classes of the exponent are good in both directions, a zero
 `θ²` coefficient of `μ·(θ - 1)^k` occurs only for `0 ≤ k < 9`. -/
+-- shorter proof of `zero_class` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem zero_class (μ : Zcbrt2)
     (hg : ∀ k0 : Fin 9, Good (μ * E ^ k0.val) D9 ∧ Good (μ * E ^ k0.val) D9')
     (k : ℤ) (h : (μ * ((eps ^ k : Zcbrt2ˣ) : Zcbrt2)).c = 0) :
     ∃ k0 : Fin 9, k = k0.val ∧ (μ * E ^ k0.val).c = 0 := by
   have hk : k % 9 + 9 * (k / 9) = k := by omega
   have h0 : 0 ≤ k % 9 := Int.emod_nonneg k (by norm_num)
-  have h9 : k % 9 < 9 := Int.emod_lt_of_pos k (by norm_num)
   obtain ⟨k0, hk0⟩ : ∃ k0 : ℕ, k % 9 = k0 := ⟨(k % 9).toNat, by omega⟩
   have hk0lt : k0 < 9 := by omega
   obtain ⟨n, hn | hn⟩ := Int.eq_nat_or_neg (k / 9)
@@ -655,11 +641,12 @@ theorem good_one_add_theta :
   decide
 
 /-- The `θ²` coefficient of `(θ - 1)^k` vanishes only for `k = 0, 1`. -/
+-- shorter proof of `eps_zpow_c` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem eps_zpow_c (k : ℤ) (h : ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).c = 0) : k = 0 ∨ k = 1 := by
   obtain ⟨k0, hk, hc⟩ := zero_class 1 good_one k (by simpa using h)
   have : ∀ k0 : Fin 9, ((1 : Zcbrt2) * E ^ k0.val).c = 0 → k0.val = 0 ∨ k0.val = 1 := by
     decide
-  rcases this k0 hc with h | h <;> simp [hk, h]
+  grind
 
 /-- The `θ²` coefficient of `(1 + θ)(θ - 1)^k` vanishes only for `k = 0, 3`. -/
 theorem one_add_theta_mul_eps_zpow_c (k : ℤ)
@@ -670,23 +657,22 @@ theorem one_add_theta_mul_eps_zpow_c (k : ℤ)
   rcases this k0 hc with h | h <;> simp [hk, h]
 
 /-- Solutions of `y³ - 2x³ = ±1`. -/
+-- shorter proof of `thue_one` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem thue_one (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 1 ∨ y ^ 3 - 2 * x ^ 3 = -1) :
     x = 0 ∨ x = 1 ∨ x = -1 := by
   have hn : norm ⟨y, -x, 0⟩ = y ^ 3 - 2 * x ^ 3 := by simp only [norm]; ring
   obtain ⟨k, hk⟩ := units ⟨y, -x, 0⟩ (by rw [hn]; exact h)
-  have hc : ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).c = 0 := by
-    rcases hk with hk | hk
-    · have := congrArg Zcbrt2.c hk; simpa using this.symm
-    · have := congrArg Zcbrt2.c hk; simp only [neg_c] at this; linarith
+  have hc : ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).c = 0 := by grind [neg_c]
   have hb : ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).b = 0 ∨ ((eps ^ k : Zcbrt2ˣ) : Zcbrt2).b = 1 := by
     rcases eps_zpow_c k hc with rfl | rfl
     · left; simp
     · right; rw [zpow_one]; rfl
   rcases hk with hk | hk
-  · have := congrArg Zcbrt2.b hk; simp only at this; rcases hb with hb | hb <;> omega
-  · have := congrArg Zcbrt2.b hk; simp only [neg_b] at this; rcases hb with hb | hb <;> omega
+  · grind
+  · grind [neg_b]
 
 /-- Solutions of `y³ - 2x³ = ±3`. -/
+-- shorter proof of `thue_three` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem thue_three (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 3 ∨ y ^ 3 - 2 * x ^ 3 = -3) :
     x = 1 ∨ x = -1 ∨ (x = 4 ∧ y = 5) ∨ (x = -4 ∧ y = -5) := by
   have hn : norm ⟨y, -x, 0⟩ = y ^ 3 - 2 * x ^ 3 := by simp only [norm]; ring
@@ -696,9 +682,7 @@ theorem thue_three (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 3 ∨ y ^ 3 - 2 * x ^ 3 
     have h3 : norm (⟨1, 1, 0⟩ : Zcbrt2) = 3 := by decide
     have := congrArg norm hw
     rw [hn, norm_mul, h3] at this
-    rcases h with h | h
-    · left; omega
-    · right; omega
+    omega
   obtain ⟨k, hk⟩ := units w hnw
   have hc : ((⟨1, 1, 0⟩ : Zcbrt2) * ((eps ^ k : Zcbrt2ˣ) : Zcbrt2)).c = 0 := by
     rcases hk with hk | hk
@@ -707,9 +691,7 @@ theorem thue_three (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 3 ∨ y ^ 3 - 2 * x ^ 3 
       rw [hk, mul_neg] at this
       simp only [neg_c] at this
       linarith
-  have e3 : ((⟨1, 1, 0⟩ : Zcbrt2) * ((eps ^ (3 : ℤ) : Zcbrt2ˣ) : Zcbrt2)) = ⟨-5, 4, 0⟩ := by
-    rw [show (3 : ℤ) = ((3 : ℕ) : ℤ) from rfl, zpow_natCast, Units.val_pow_eq_pow_val]
-    decide
+  have e3 : ((⟨1, 1, 0⟩ : Zcbrt2) * ((eps ^ (3 : ℤ) : Zcbrt2ˣ) : Zcbrt2)) = ⟨-5, 4, 0⟩ := by tauto
   rcases one_add_theta_mul_eps_zpow_c k hc with rfl | rfl
   · rcases hk with hk | hk
     · rw [hk] at hw
@@ -721,11 +703,7 @@ theorem thue_three (x y : ℤ) (h : y ^ 3 - 2 * x ^ 3 = 3 ∨ y ^ 3 - 2 * x ^ 3 
       simp at hb
       left; omega
   · rcases hk with hk | hk
-    · rw [hk, e3] at hw
-      have hb := congrArg Zcbrt2.b hw
-      have ha := congrArg Zcbrt2.a hw
-      simp only at hb ha
-      right; right; right; constructor <;> omega
+    · grind
     · rw [hk, mul_neg, e3] at hw
       have hb := congrArg Zcbrt2.b hw
       have ha := congrArg Zcbrt2.a hw
@@ -741,23 +719,16 @@ theorem odd_dvd_six (c : ℤ) (h1 : Odd c) (h2 : c ∣ 6) : c = 1 ∨ c = -1 ∨
   interval_cases j <;> first | (norm_num at h2; done) | norm_num
 
 /-- The integer points of `y³ - y = 2(x³ - x)` with `x ≥ 2` even and `y` odd. -/
+-- shorter proof of `cubic_points` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem cubic_points (x y : ℤ) (hx : 2 ≤ x) (hxe : Even x) (hyo : Odd y)
     (h : y ^ 3 - y = 2 * (x ^ 3 - x)) : x = 4 ∧ y = 5 := by
   have hg : 0 < Int.gcd x y := Int.gcd_pos_of_ne_zero_left _ (by omega)
   obtain ⟨x1, y1, hco, hx1, hy1⟩ := Int.exists_gcd_one hg
   generalize hgdef : (Int.gcd x y : ℤ) = g at hx1 hy1
-  have hgpos : 0 < g := by rw [← hgdef]; exact_mod_cast hg
   have hkey : g ^ 2 * (y1 ^ 3 - 2 * x1 ^ 3) = y1 - 2 * x1 := by
-    have : g * (g ^ 2 * (y1 ^ 3 - 2 * x1 ^ 3)) = g * (y1 - 2 * x1) := by
-      rw [hx1, hy1] at h; linear_combination h
-    exact mul_left_cancel₀ hgpos.ne' this
-  have hgodd : Odd g := by rw [hy1] at hyo; exact (Int.odd_mul.mp hyo).2
-  have hy1odd : Odd y1 := by rw [hy1] at hyo; exact (Int.odd_mul.mp hyo).1
-  have hx1even : Even x1 := by
-    rw [hx1] at hxe
-    rcases Int.even_mul.mp hxe with h | h
-    · exact h
-    · exact absurd h (Int.not_even_iff_odd.mpr hgodd)
+    have : g * (g ^ 2 * (y1 ^ 3 - 2 * x1 ^ 3)) = g * (y1 - 2 * x1) := by grind
+    nlinarith
+  have hy1odd : Odd y1 := by grind
   have hcodd : Odd (y1 ^ 3 - 2 * x1 ^ 3) := Odd.sub_even hy1odd.pow (even_two_mul _)
   -- `y1³ - 2x1³` divides `y1 - 2x1`, hence `6x1³`, and it is coprime to `x1`.
   have hc6 : (y1 ^ 3 - 2 * x1 ^ 3) ∣ 6 := by
@@ -773,22 +744,21 @@ theorem cubic_points (x y : ℤ) (hx : 2 ≤ x) (hxe : Even x) (hyo : Odd y)
       have hc' : y1 ^ 3 - 2 * x1 ^ 3 = y1 ^ 3 + x1 * (-2 * x1 ^ 2) := by ring
       rw [hc']; exact h2.pow_right
     exact hcop.dvd_of_dvd_mul_right h2
-  have hxne : x1 ≠ 0 := by rintro rfl; simp at hx1; omega
+  have hxne : x1 ≠ 0 := by grind
   rcases odd_dvd_six _ hcodd hc6 with hc | hc | hc | hc
   · rcases thue_one x1 y1 (Or.inl hc) with h0 | h0 | h0
     · exact absurd h0 hxne
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
+    · grind
+    · grind
   · rcases thue_one x1 y1 (Or.inr hc) with h0 | h0 | h0
     · exact absurd h0 hxne
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
+    · grind
+    · grind
   all_goals
-    have h3 : y1 ^ 3 - 2 * x1 ^ 3 = 3 ∨ y1 ^ 3 - 2 * x1 ^ 3 = -3 := by
-      first | exact Or.inl hc | exact Or.inr hc
+    have h3 : y1 ^ 3 - 2 * x1 ^ 3 = 3 ∨ y1 ^ 3 - 2 * x1 ^ 3 = -3 := by omega
     rcases thue_three x1 y1 h3 with h0 | h0 | ⟨hx4, hy5⟩ | ⟨hx4, hy5⟩
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
-    · rw [h0] at hx1even; exact absurd hx1even (by decide)
+    · grind
+    · grind
     · rw [hx4, hy5] at hkey
       have hg1 : g = 1 := by nlinarith
       rw [hx1, hy1, hx4, hy5, hg1]; norm_num
@@ -809,6 +779,7 @@ theorem lcmInterval_three_mul_defect (n : ℕ) :
   simpa only [threeBlockProduct, Nat.gcd_one_left, Nat.one_mul] using h
 
 /-- Two distinct length-three blocks have the same LCM precisely for the starts 2 and 3. -/
+-- shorter proof of `three_collision_iff` adapted from merged proofs/Erdos677.erdos_677.R1.H2.lean
 theorem three_collision_iff {n m : ℕ} (hlt : n < m) :
     lcmInterval m 3 = lcmInterval n 3 ↔ (n,m) = (2,3) := by
   constructor
@@ -830,9 +801,7 @@ theorem three_collision_iff {n m : ℕ} (hlt : n < m) :
       have hP : threeBlockProduct m = 2 * threeBlockProduct n := by omega
       have hZ : ((m:ℤ)+2)^3 - ((m:ℤ)+2) = 2 * (((n:ℤ)+2)^3 - ((n:ℤ)+2)) := by
         unfold threeBlockProduct at hP
-        have := congrArg (Nat.cast : ℕ → ℤ) hP
-        push_cast at this
-        linear_combination this
+        grind
       obtain ⟨hx, hy⟩ := Zcbrt2.cubic_points ((n:ℤ)+2) ((m:ℤ)+2) (by omega)
         ⟨(j:ℤ), by omega⟩ ⟨(i:ℤ)-1, by omega⟩ hZ
       obtain rfl : n = 2 := by omega

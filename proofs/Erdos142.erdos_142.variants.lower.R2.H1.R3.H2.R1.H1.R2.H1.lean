@@ -90,6 +90,16 @@ lemma sl (Φ : ZMod p → ℝ) (c : ZMod p) : ∑ x, ∑ d, Φ (x + c * d) = p *
 lemma rs (u : ZMod p) (hu : u ≠ 0) (F : ZMod p → ℝ) : ∑ h, F (u * h) = ∑ h, F h :=
   Equiv.sum_comp (Equiv.mulLeft₀ u hu) F
 
+lemma ch8 {L S1 S2 T q : ℝ} (e1 : L ^ 2 ≤ q * S1) (e2 : S1 ^ 2 ≤ q * q * S2)
+    (e3 : S2 ^ 2 ≤ q * q * q * (q * T)) : L ^ 8 ≤ q ^ 12 * T :=
+  calc L ^ 8 = ((L ^ 2) ^ 2) ^ 2 := by ring
+    _ ≤ ((q * S1) ^ 2) ^ 2 := by gcongr
+    _ = (q ^ 2 * S1 ^ 2) ^ 2 := by ring
+    _ ≤ (q ^ 2 * (q * q * S2)) ^ 2 := by gcongr
+    _ = q ^ 8 * S2 ^ 2 := by ring
+    _ ≤ q ^ 8 * (q * q * q * (q * T)) := by gcongr
+    _ = q ^ 12 * T := by ring
+
 theorem gvn (c₀ c₁ c₂ c₃ : ZMod p) (hu0 : c₃ - c₀ ≠ 0) (hu1 : c₃ - c₁ ≠ 0) (hu2 : c₃ - c₂ ≠ 0)
     (f₀ f₁ f₂ f₃ : ZMod p → ℝ) (hf₀ : ∀ x, |f₀ x| ≤ 1) (hf₁ : ∀ x, |f₁ x| ≤ 1)
     (hf₂ : ∀ x, |f₂ x| ≤ 1) :
@@ -175,31 +185,8 @@ theorem gvn (c₀ c₁ c₂ c₃ : ZMod p) (hu0 : c₃ - c₀ ≠ 0) (hu1 : c₃
                 Cb f₃ x h₁ h₂ h₃ :=
                 sum_congr rfl fun h₁ _ => sum_comm
             _ = _ := sum_comm
-  set L := ∑ x, ∑ d, f₀ (x + c₀ * d) * f₁ (x + c₁ * d) * f₂ (x + c₂ * d) * f₃ (x + c₃ * d)
-  set S1 := ∑ h, ∑ x, ∑ d, (f₁ (x + c₁ * d) * f₁ (x + c₁ * d + (c₁ - c₀) * h)) *
-        ((f₂ (x + c₂ * d) * f₂ (x + c₂ * d + (c₂ - c₀) * h)) *
-          (f₃ (x + c₃ * d) * f₃ (x + c₃ * d + (c₃ - c₀) * h)))
-  set S2 := ∑ hh : ZMod p × ZMod p, ∑ x, ∑ d,
-        (f₂ (x + c₂ * d) * f₂ (x + c₂ * d + (c₂ - c₀) * hh.1) *
-          (f₂ (x + c₂ * d + (c₂ - c₁) * hh.2) *
-            f₂ (x + c₂ * d + (c₂ - c₁) * hh.2 + (c₂ - c₀) * hh.1))) *
-        (f₃ (x + c₃ * d) * f₃ (x + c₃ * d + (c₃ - c₀) * hh.1) *
-          (f₃ (x + c₃ * d + (c₃ - c₁) * hh.2) *
-            f₃ (x + c₃ * d + (c₃ - c₁) * hh.2 + (c₃ - c₀) * hh.1)))
-  set T := ∑ x, ∑ h₁, ∑ h₂, ∑ h₃, Cb f₃ x h₁ h₂ h₃
   rw [q4] at e3
-  have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg p
-  have a1 : L ^ 4 ≤ (p : ℝ) ^ 4 * S2 := by
-    calc L ^ 4 = (L ^ 2) ^ 2 := by ring
-      _ ≤ (p * S1) ^ 2 := pow_le_pow_left₀ (sq_nonneg L) e1 2
-      _ = (p : ℝ) ^ 2 * S1 ^ 2 := by ring
-      _ ≤ (p : ℝ) ^ 2 * (p * p * S2) := mul_le_mul_of_nonneg_left e2 (by positivity)
-      _ = (p : ℝ) ^ 4 * S2 := by ring
-  calc L ^ 8 = (L ^ 4) ^ 2 := by ring
-    _ ≤ ((p : ℝ) ^ 4 * S2) ^ 2 := pow_le_pow_left₀ (by positivity) a1 2
-    _ = (p : ℝ) ^ 8 * S2 ^ 2 := by ring
-    _ ≤ (p : ℝ) ^ 8 * (p * p * p * (p * T)) := mul_le_mul_of_nonneg_left e3 (by positivity)
-    _ = (p : ℝ) ^ 12 * T := by ring
+  exact ch8 e1 e2 e3
 
 end W
 

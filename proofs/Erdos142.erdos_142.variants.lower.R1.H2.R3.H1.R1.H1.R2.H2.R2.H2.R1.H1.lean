@@ -5,6 +5,7 @@ namespace CyclicEmbed
 
 open Finset
 
+-- shorter proof of `wraparound_free_embed` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R1.H1.R2.H2.R1.H1.R2.H1.lean
 lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
     (hpN : 2 * N < p) {S : Finset ℕ} (hS : ∀ x ∈ S, x ≤ N)
     (hfree : ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) :
@@ -31,24 +32,16 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
         ((xs i (by omega) + xs 1 (by omega) : ℕ) : ZMod p) := by
       push_cast
       rw [hxseq (i + 1) hi, hxseq 0 (by omega), hxseq i (by omega), hxseq 1 (by omega)]
-      push_cast
-      ring
+      push_cast; ring
     have hval := congrArg ZMod.val hEqZ
-    have hlt1 : xs (i + 1) hi + xs 0 (by omega) < p := by
-      have := hxs_le (i + 1) hi; have := hxs_le 0 (by omega); omega
-    have hlt2 : xs i (by omega) + xs 1 (by omega) < p := by
-      have := hxs_le i (by omega); have := hxs_le 1 (by omega); omega
-    rwa [ZMod.val_natCast_of_lt hlt1, ZMod.val_natCast_of_lt hlt2] at hval
+    rwa [ZMod.val_natCast_of_lt (by have := hxs_le (i + 1) hi; have := hxs_le 0 (by omega); omega),
+      ZMod.val_natCast_of_lt (by have := hxs_le i (by omega); have := hxs_le 1 (by omega); omega)]
+      at hval
   have hne01 : xs 0 (by omega) ≠ xs 1 (by omega) := by
     intro heq
     have h0 := hxseq 0 (by omega)
-    have h1 := hxseq 1 (by omega)
     rw [heq] at h0
-    have hd0 : d = 0 := by
-      have : a + (0 : ℕ) * d = a + (1 : ℕ) * d := h0.symm.trans h1
-      simp only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_one, one_mul] at this
-      exact (add_left_cancel (this.symm.trans (add_zero a).symm))
-    exact hd hd0
+    exact hd (by simpa using h0.symm.trans (hxseq 1 (by omega)))
   rcases lt_or_gt_of_ne hne01 with hlt | hgt
   · let δ : ℕ := xs 1 (by omega) - xs 0 (by omega)
     have hδ : 0 < δ := by omega
@@ -58,10 +51,9 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
       | zero => intro _; simp
       | succ i ih =>
         intro hi
-        have hp' := ih (by omega)
         have hs := hstep i hi
-        have : xs (i + 1) hi = xs i (by omega) + δ := by omega
-        rw [this, hp']; ring
+        have h1 : xs (i + 1) hi = xs i (by omega) + δ := by omega
+        rw [h1, ih (by omega)]; ring
     refine hfree ⟨xs 0 (by omega), δ, hδ, fun i hi => ?_⟩
     rw [← hind i hi]
     exact hxsS i hi
@@ -77,13 +69,11 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
       | zero => intro _; simp
       | succ j ih =>
         intro hj
-        have hp' := ih (by omega)
-        have hidx : k - 1 - (j + 1) + 1 = k - 1 - j := by omega
         have hs := hstep_dec (k - 1 - (j + 1)) (by omega)
         have hcongr : xs (k - 1 - (j + 1) + 1) (by omega) = xs (k - 1 - j) (by omega) := by
-          congr 1
+          congr 1; omega
         rw [hcongr] at hs
-        rw [hs, hp']; ring
+        rw [hs, ih (by omega)]; ring
     refine hfree ⟨xs (k - 1) (by omega), δ, hδ, fun j hj => ?_⟩
     rw [← hrev j hj]
     exact hxsS (k - 1 - j) (by omega)

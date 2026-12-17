@@ -3,30 +3,19 @@ import Mathlib
 namespace OMA.Absorb
 open Real MvPolynomial Set
 open scoped NNReal BigOperators
+-- shorter proof of `P0_mem` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R4.H1.R1.H1.R1.H2.lean
 theorem P0_mem (a c : ℝ) (W : Unit ⊕ Fin 0 → ℕ) (B : ℕ) (hW : W (Sum.inl ()) ≤ B) :
     (C a * X (Sum.inl ()) - C c : MvPolynomial (Unit ⊕ Fin 0) ℝ) ∈
       restrictSupport ℝ {m | Finsupp.weight W m ≤ B} := by
-  refine Submodule.sub_mem _ ?_ ?_
-  · rw [C_mul_X_eq_monomial, mem_restrictSupport_iff]
-    intro m hm
-    have hm' := support_monomial_subset (Finset.mem_coe.mp hm)
-    rw [Finset.mem_singleton] at hm'
-    subst hm'
-    show Finsupp.weight W _ ≤ B
-    rw [Finsupp.weight_single]
-    simpa using hW
-  · rw [C_apply, mem_restrictSupport_iff]
-    intro m hm
-    have hm' := support_monomial_subset (Finset.mem_coe.mp hm)
-    rw [Finset.mem_singleton] at hm'
-    subst hm'
-    show Finsupp.weight W _ ≤ B
-    rw [map_zero]
-    exact Nat.zero_le _
+  rw [C_mul_X_eq_monomial, C_apply]
+  refine Submodule.sub_mem _ ?_ ?_ <;> rw [mem_restrictSupport_iff] <;> intro m hm <;>
+    obtain rfl := Finset.mem_singleton.1 (support_monomial_subset (Finset.mem_coe.1 hm)) <;>
+    simp [Finsupp.weight_single, hW]
 theorem aeval_P0 (a c : ℝ) (f : Unit ⊕ Fin 0 → ℝ) :
     aeval f (C a * X (Sum.inl ()) - C c : MvPolynomial (Unit ⊕ Fin 0) ℝ) = a * f (Sum.inl ()) - c := by
   simp
 set_option maxHeartbeats 1600000 in
+-- shorter proof of `absorb` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R4.H1.R1.H1.R1.H2.lean
 theorem absorb (k : ℕ) (hk : 4 ≤ k) (N d : ℕ) (x : ℝ) (g : ℕ → ℝ) (v : ℝ → ℝ) (hN : 0 < N)
     (hp : ∃ (w : Fin d → ℕ) (P : (i : Fin d) → MvPolynomial (Unit ⊕ Fin i.val) ℝ)
       (φ : (Fin d → ℝ) → ℝ) (L : ℝ≥0), Monotone w ∧ (∀ i, 1 ≤ w i ∧ w i ≤ k-2) ∧
@@ -63,40 +52,16 @@ theorem absorb (k : ℕ) (hk : 4 ≤ k) (N d : ℕ) (x : ℝ) (g : ℕ → ℝ) 
         φ' (fun i => (z i : ℝ) - aeval
           (Sum.elim (fun _ => (t : ℝ)) (fun j : Fin i.val => (z (j.castLE i.isLt.le) : ℝ))) (P' i)),
     ⟨w', P', φ', Lv + L, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun t => rfl⟩, ?_⟩
-  ·
-    intro i j hij
-    induction i using Fin.cases with
-    | zero =>
-      induction j using Fin.cases with
-      | zero => exact le_rfl
-      | succ j =>
-        show (Fin.cons 1 w : Fin (d+1) → ℕ) 0 ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) j.succ
-        rw [Fin.cons_zero, Fin.cons_succ]
-        exact (hw12 j).1
-    | succ i =>
-      induction j using Fin.cases with
-      | zero => exact absurd hij (by simp [Fin.le_def])
-      | succ j =>
-        show (Fin.cons 1 w : Fin (d+1) → ℕ) i.succ ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) j.succ
-        rw [Fin.cons_succ, Fin.cons_succ]
-        exact hmono (Fin.succ_le_succ_iff.mp hij)
+  · intro i j hij
+    cases i using Fin.cases <;> cases j using Fin.cases <;> simp [w'] at hij ⊢
+    exacts [(hw12 _).1, hmono hij]
   · intro i
-    induction i using Fin.cases with
-    | zero =>
-      show 1 ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) 0 ∧ (Fin.cons 1 w : Fin (d+1) → ℕ) 0 ≤ k - 2
-      rw [Fin.cons_zero]
-      omega
-    | succ i =>
-      show 1 ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) i.succ ∧ (Fin.cons 1 w : Fin (d+1) → ℕ) i.succ ≤ k - 2
-      rw [Fin.cons_succ]
-      exact hw12 i
-  ·
+    cases i using Fin.cases <;> simp [w', hw12] <;> omega
+  · -- restrictSupport
     intro i
     induction i using Fin.cases with
     | zero =>
-      refine P0_mem (1/(N:ℝ)) c _ _ ?_
-      show (1 : ℕ) ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) 0
-      rw [Fin.cons_zero]
+      exact P0_mem _ c _ _ (by simp [w'])
     | succ i =>
       show (rename (Sum.map id Fin.succ) (P i) : MvPolynomial (Unit ⊕ Fin (i.val + 1)) ℝ) ∈ _
       rw [mem_restrictSupport_iff]
@@ -134,7 +99,7 @@ theorem absorb (k : ℕ) (hk : 4 ≤ k) (N d : ℕ) (x : ℝ) (g : ℕ → ℝ) 
       rw [e, abs_neg] at this
       exact this.le
     | succ i => exact hφsupp _ hy2 i
-  ·
+  · -- Lipschitz
     apply LipschitzWith.of_dist_le_mul
     intro y y'
     have h1 : dist (v (c - y 0)) (v (c - y' 0)) ≤ Lv * dist y y' := by
@@ -160,14 +125,14 @@ theorem absorb (k : ℕ) (hk : 4 ≤ k) (N d : ℕ) (x : ℝ) (g : ℕ → ℝ) 
       (mul_le_of_le_one_left (abs_nonneg _) a1.2).trans h2
     push_cast
     linarith
-  ·
+  · -- exp bound
     have e : (2*x+1) - ((d+1 : ℕ) : ℝ) = x + (x - d) := by push_cast; ring
     rw [e, exp_add]
     have hLv0 : (0 : ℝ) ≤ Lv := Lv.coe_nonneg
     have hL0 : (0 : ℝ) ≤ L := L.coe_nonneg
     push_cast
     nlinarith [mul_le_mul hLv hLexp (by linarith) (by linarith [exp_pos x])]
-  ·
+  · -- value on [0,N)
     intro t ht
     have htr : (0 : ℝ) ≤ (t : ℝ) / N := by positivity
     have htr1 : (t : ℝ) / N < 1 := by
