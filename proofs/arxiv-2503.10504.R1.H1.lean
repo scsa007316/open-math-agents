@@ -1,8 +1,8 @@
 import OMAReductions.R_arxiv_2503_10504_R1
 import Mathlib
+open Finset
 
 -- Step arxiv-2503.10504.R1.H1: A shortest odd closed walk has length L at least 11; each vertex meets at most 2 of its positions while each position has 4 neighbours, so 4L is at most 40, a contradiction.
--- Credit: @jacobtop-tcg
 
 theorem OMA.solution : OMA.R_arxiv_2503_10504_R1.H1 := by
   show ∀ (V : Type) [Fintype V] (G : SimpleGraph V), Fintype.card V ≤ 20 → (∀ x, ∃ f : Fin 4 → V, Function.Injective f ∧ ∀ i, G.Adj x (f i)) → (∀ x (w : G.Walk x x), w.length ≤ 9 → Even w.length) → G.Colorable 2
@@ -61,15 +61,15 @@ theorem OMA.solution : OMA.R_arxiv_2503_10504_R1.H1 := by
     simp only [SimpleGraph.Walk.length_cons, SimpleGraph.Walk.length_concat,
       SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_copy, hp, hq1, hq2] at hA hB
     omega
-  have hcnt : ∀ v : V, (Finset.bipartiteBelow (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y)
-      (Finset.range L) v).card ≤ 2 := by
+  have hcnt : ∀ v : V, (bipartiteBelow (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y)
+      (range L) v).card ≤ 2 := by
     intro v
     by_contra hgt
-    have h3 : 2 < (Finset.bipartiteBelow (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y)
-        (Finset.range L) v).card := by omega
-    rw [Finset.two_lt_card] at h3
+    have h3 : 2 < (bipartiteBelow (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y)
+        (range L) v).card := by omega
+    rw [two_lt_card] at h3
     obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := h3
-    simp only [Finset.mem_bipartiteBelow, Finset.mem_range] at ha hb hc
+    simp only [mem_bipartiteBelow, mem_range] at ha hb hc
     have k1 : a < b → (b - a = 2 ∨ b - a = L - 2) :=
       fun h => hkey v a b h hb.1 ha.2.symm hb.2.symm
     have k2 : b < a → (a - b = 2 ∨ a - b = L - 2) :=
@@ -83,32 +83,32 @@ theorem OMA.solution : OMA.R_arxiv_2503_10504_R1.H1 := by
     have k6 : c < b → (b - c = 2 ∨ b - c = L - 2) :=
       fun h => hkey v c b h hb.1 hc.2.symm hb.2.symm
     omega
-  have hlow : ∀ i ∈ Finset.range L, 4 ≤ (Finset.bipartiteAbove
-      (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y) (Finset.univ : Finset V) i).card := by
+  have hlow : ∀ i ∈ range L, 4 ≤ (bipartiteAbove
+      (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y) (univ : Finset V) i).card := by
     intro i _
     obtain ⟨f, hf, hfa⟩ := hdeg (w.getVert i)
-    have himg : (Finset.image f Finset.univ).card = 4 := by
-      rw [Finset.card_image_of_injective _ hf]
+    have himg : (image f univ).card = 4 := by
+      rw [card_image_of_injective _ hf]
       simp
-    have hsub : Finset.image f Finset.univ ⊆ Finset.bipartiteAbove
-        (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y) (Finset.univ : Finset V) i := by
+    have hsub : image f univ ⊆ bipartiteAbove
+        (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y) (univ : Finset V) i := by
       intro y hy
-      rw [Finset.mem_image] at hy
+      rw [mem_image] at hy
       obtain ⟨k, _, rfl⟩ := hy
-      rw [Finset.mem_bipartiteAbove]
-      exact ⟨Finset.mem_univ _, hfa k⟩
-    have hle := Finset.card_le_card hsub
+      rw [mem_bipartiteAbove]
+      exact ⟨mem_univ _, hfa k⟩
+    have hle := card_le_card hsub
     omega
-  have hdc := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+  have hdc := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
     (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y)
-    (s := Finset.range L) (t := (Finset.univ : Finset V))
+    (s := range L) (t := (univ : Finset V))
   have hfin : L * 4 ≤ Fintype.card V * 2 := by
-    calc L * 4 = ∑ _i ∈ Finset.range L, 4 := by simp
-      _ ≤ ∑ i ∈ Finset.range L, (Finset.bipartiteAbove
-          (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y) (Finset.univ : Finset V) i).card :=
-        Finset.sum_le_sum hlow
-      _ = ∑ v ∈ (Finset.univ : Finset V), (Finset.bipartiteBelow
-          (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y) (Finset.range L) v).card := hdc
-      _ ≤ ∑ _v ∈ (Finset.univ : Finset V), 2 := Finset.sum_le_sum (fun v _ => hcnt v)
+    calc L * 4 = ∑ _i ∈ range L, 4 := by simp
+      _ ≤ ∑ i ∈ range L, (bipartiteAbove
+          (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y) (univ : Finset V) i).card :=
+        sum_le_sum hlow
+      _ = ∑ v ∈ (univ : Finset V), (bipartiteBelow
+          (fun (i : ℕ) (y : V) => G.Adj (w.getVert i) y) (range L) v).card := hdc
+      _ ≤ ∑ _v ∈ (univ : Finset V), 2 := sum_le_sum (fun v _ => hcnt v)
       _ = Fintype.card V * 2 := by simp
   omega

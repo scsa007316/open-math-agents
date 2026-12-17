@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_488785
+open Real
+open Finset
 
 open Filter
 open scoped Topology BigOperators
@@ -7,8 +9,8 @@ open OMA.S_mo_488785
 theorem OMA.solution : type_of% @OMA.S_mo_488785.main := by
   constructor
   · intro s hs β hβ w hw
-    let c : ℕ → ℝ := fun n => Real.exp (((n : ℝ) + 1) ^ 2)
-    have hc_pos : ∀ n, 0 < c n := fun n => Real.exp_pos _
+    let c : ℕ → ℝ := fun n => exp (((n : ℝ) + 1) ^ 2)
+    have hc_pos : ∀ n, 0 < c n := fun n => exp_pos _
     let v : (n : ℕ) → Fin (s n) → ℝ := fun n i => c n * w n i
     refine ⟨v, ?_, ?_, ?_⟩
     · intro n i
@@ -16,12 +18,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_488785.main := by
     · intro n i
       unfold normalized
       have hsum_w_pos : 0 < ∑ j, w n j := by
-        apply Finset.sum_pos
+        apply sum_pos
         · intro j _
           exact hw n j
-        · exact ⟨⟨0, hs n⟩, Finset.mem_univ _⟩
+        · exact ⟨⟨0, hs n⟩, mem_univ _⟩
       have hsum_v : ∑ j, v n j = c n * ∑ j, w n j := by
-        simp [v, Finset.mul_sum]
+        simp [v, mul_sum]
       rw [hsum_v]
       simp only [v]
       field_simp [ne_of_gt (hc_pos n), ne_of_gt hsum_w_pos]
@@ -31,31 +33,31 @@ theorem OMA.solution : type_of% @OMA.S_mo_488785.main := by
       have hP_pos : ∀ n, 0 < P n := by
         intro n
         dsimp [P, partition]
-        apply Finset.sum_pos
+        apply sum_pos
         · intro i _
-          exact mul_pos (hw n i) (Real.exp_pos _)
-        · exact ⟨⟨0, hs n⟩, Finset.mem_univ _⟩
+          exact mul_pos (hw n i) (exp_pos _)
+        · exact ⟨⟨0, hs n⟩, mem_univ _⟩
       have hpart_v : ∀ n, partition β (E n) (v n) = c n * P n := by
         intro n
         dsimp [partition, P, v]
         calc
-          ∑ i, (c n * w n i) * Real.exp (-β * E n i)
-              = ∑ i, c n * (w n i * Real.exp (-β * E n i)) := by
-                apply Finset.sum_congr rfl
+          ∑ i, (c n * w n i) * exp (-β * E n i)
+              = ∑ i, c n * (w n i * exp (-β * E n i)) := by
+                apply sum_congr rfl
                 intro i _
                 ring
-          _ = c n * ∑ i, w n i * Real.exp (-β * E n i) := by
-                rw [Finset.mul_sum]
+          _ = c n * ∑ i, w n i * exp (-β * E n i) := by
+                rw [mul_sum]
       have hg_eq : ∀ n : ℕ, freePerSite β ((n : ℝ) + 1) (E n) (v n) =
           freePerSite β ((n : ℝ) + 1) (E n) (w n) - ((n : ℝ) + 1) / β := by
         intro n
         unfold freePerSite
         rw [hpart_v n]
-        change -(Real.log (c n * P n)) / (β * ((n : ℝ) + 1)) =
-          -(Real.log (P n)) / (β * ((n : ℝ) + 1)) - ((n : ℝ) + 1) / β
+        change -(log (c n * P n)) / (β * ((n : ℝ) + 1)) =
+          -(log (P n)) / (β * ((n : ℝ) + 1)) - ((n : ℝ) + 1) / β
         have hc : 0 < c n := hc_pos n
-        rw [Real.log_mul (ne_of_gt hc) (ne_of_gt (hP_pos n))]
-        rw [show Real.log (c n) = ((n : ℝ) + 1) ^ 2 by simp [c]]
+        rw [log_mul (ne_of_gt hc) (ne_of_gt (hP_pos n))]
+        rw [show log (c n) = ((n : ℝ) + 1) ^ 2 by simp [c]]
         have hNpos : 0 < ((n : ℝ) + 1) := by positivity
         have hN : ((n : ℝ) + 1) ≠ 0 := ne_of_gt hNpos
         field_simp [hβ.ne', hN]
@@ -74,7 +76,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_488785.main := by
         intro M
         obtain ⟨N, hN⟩ := exists_nat_ge (M * β)
         filter_upwards [eventually_ge_atTop N] with n hn
-        have hn' : (N : ℝ) ≤ n := by exact_mod_cast hn
+        have hn' : (N : ℝ) ≤ n := mod_cast hn
         have hMβ : M * β ≤ (n : ℝ) := le_trans hN hn'
         rw [le_div_iff₀ hβ]
         linarith
@@ -86,15 +88,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_488785.main := by
       exact (not_le_of_gt hn.1) hn.2
   · intro k A c hA hmax
     have hk_pos : 0 < k := lt_of_le_of_lt (Nat.zero_le c.val) c.isLt
-    have hk_real_pos : (0 : ℝ) < k := by exact_mod_cast hk_pos
+    have hk_real_pos : (0 : ℝ) < k := mod_cast hk_pos
     have hAc_le_sum : A c ≤ ∑ i, A i := by
-      apply Finset.single_le_sum
+      apply single_le_sum
       · intro i _
         exact le_of_lt (hA i)
-      · exact Finset.mem_univ c
+      · exact mem_univ c
     have hsum_pos : 0 < ∑ i, A i := lt_of_lt_of_le (hA c) hAc_le_sum
     constructor
-    · exact Real.log_le_log (hA c) hAc_le_sum
+    · exact log_le_log (hA c) hAc_le_sum
     · have hsum_le : ∑ i, A i ≤ ∑ i : Fin k, A c := by
         apply Finset.sum_le_sum
         intro i _
@@ -103,7 +105,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_488785.main := by
         simp
       have hsum_le' : ∑ i, A i ≤ (k : ℝ) * A c := by
         simpa [hsum_const] using hsum_le
-      have hlog_le : Real.log (∑ i, A i) ≤ Real.log ((k : ℝ) * A c) :=
-        Real.log_le_log hsum_pos hsum_le'
-      rw [Real.log_mul (ne_of_gt hk_real_pos) (ne_of_gt (hA c))] at hlog_le
+      have hlog_le : log (∑ i, A i) ≤ log ((k : ℝ) * A c) :=
+        log_le_log hsum_pos hsum_le'
+      rw [log_mul (ne_of_gt hk_real_pos) (ne_of_gt (hA c))] at hlog_le
       linarith

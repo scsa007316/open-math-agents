@@ -26,8 +26,8 @@ theorem denominator_sieve {q : ℕ} {a k : ℤ} (hq : 0 < q) (hq' : q ≤ 1420)
   rcases cases' hprod with hh | hh | hh | hh | hh <;> omega
 
 /-- Reduce a square obstruction to a complete residue system of any divisor. -/
-theorem square_obstruction {n q p : ℕ} {a w : ℤ} (hp : 0 < p) (hd : (p : ℤ) ∣ q)
-    (cert : ∀ r : Fin p, ¬ w ≡ a*(r.val : ℤ)^2 [ZMOD p]) : ¬ w ≡ a*(n : ℤ)^2 [ZMOD q] := by
+theorem square_obstruction {n q p : ℕ} {a w : ℤ}
+    (cert : ∀ r : Fin p, ¬ w ≡ a*(r.val : ℤ)^2 [ZMOD p] := by decide) (hp : 0 < p := by decide) (hd : (p : ℤ) ∣ q := by decide) : ¬ w ≡ a*(n : ℤ)^2 [ZMOD q] := by
   intro h
   let r : Fin p := ⟨n%p, Nat.mod_lt n hp⟩
   have hr : (r.val : ℤ) ≡ (n : ℤ) [ZMOD p] := by
@@ -64,18 +64,18 @@ theorem OMA.solution : OMA.R_OeisA64313_conjecture_R2_H1_R1.H1 := by
     ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩)
   all_goals norm_num at lo hi
   · obtain rfl : w = 16 := by omega
-    exact square_obstruction (p := 3) (by decide) (by decide) (by decide)
+    exact square_obstruction (p := 3)
   · obtain rfl : w = 23 := by omega
-    exact square_obstruction (p := 11) (by decide) (by decide) (by decide)
+    exact square_obstruction (p := 11)
   · obtain rfl : w = 46 := by omega
-    exact square_obstruction (p := 11) (by decide) (by decide) (by decide)
+    exact square_obstruction (p := 11)
   · obtain rfl : w = 99 := by omega
-    exact square_obstruction (p := 13) (by decide) (by decide) (by decide)
+    exact square_obstruction (p := 13)
   · obtain rfl : w = 372 := by omega
     exact last_small n upper
   · obtain rfl : w = 27411 := by omega
-    exact square_obstruction (p := 17) (by decide) (by decide) (by decide)
+    exact square_obstruction (p := 17)
   · obtain rfl : w = 81862 := by omega
-    exact square_obstruction (p := 359) (by decide) (by decide) nonresidue359
+    exact square_obstruction (p := 359) nonresidue359
   · obtain rfl : w = 5675131 := by omega
-    exact square_obstruction (p := 4) (by decide) (by decide) (by decide)
+    exact square_obstruction (p := 4)

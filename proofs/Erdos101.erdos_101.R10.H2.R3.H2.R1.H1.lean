@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R10_H2_R3_H2_R1
+open Finset
 
 /- References:
 None beyond Mathlib.
@@ -12,8 +13,8 @@ private theorem shell_incidence_count {α β : Type*} (U : Finset α) (C : Finse
     (R : β → α → Prop) [DecidableRel R] :
     (∑ u ∈ U, (C.filter (fun m => R m u)).card) =
       ∑ m ∈ C, (U.filter (R m)).card := by
-  simp only [Finset.card_eq_sum_ones, Finset.sum_filter]
-  exact Finset.sum_comm
+  simp only [card_eq_sum_ones, sum_filter]
+  exact sum_comm
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R3_H2_R1.H1 := by
   classical
@@ -25,7 +26,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R3_H2_R1.H1 := by
     by_contra! h
     have := mul_nonpos_of_nonpos_of_nonneg h hρ.le
     linarith
-  have hKnat : 0 < K := by exact_mod_cast hKpos
+  have hKnat : 0 < K := mod_cast hKpos
   have hc : 0 < ρ / (K : ℝ) := div_pos hρ hKpos
   refine ⟨ρ / K, hc, 1, ?_⟩
   intro U C hn hfour hcap hdense
@@ -47,14 +48,14 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R3_H2_R1.H1 := by
     rw [shell_incidence_count U C inc]
     calc
       (∑ m ∈ C, (U.filter (inc m)).card) = ∑ _m ∈ C, (4 : ℕ) :=
-        Finset.sum_congr rfl hfour
+        sum_congr rfl hfour
       _ = 4 * C.card := by simp [mul_comm]
-  have hcountR : (∑ u ∈ U, (d u : ℝ)) = 4 * (C.card : ℝ) := by
-    exact_mod_cast hcount
+  have hcountR : (∑ u ∈ U, (d u : ℝ)) = 4 * (C.card : ℝ) :=
+    mod_cast hcount
   have hupper : (∑ u ∈ U, (d u : ℝ)) ≤ ρ * n ^ 2 + (P.card : ℝ) * n := by
     calc
       (∑ u ∈ U, (d u : ℝ)) ≤ ∑ u ∈ U, (ρ * n + if B ≤ d u then n else 0) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro u hu
         split_ifs with h
         · have hd : (d u : ℝ) ≤ (U.card : ℝ) := by exact_mod_cast hdle u hu
@@ -63,8 +64,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R3_H2_R1.H1 := by
         · have hd : (d u : ℝ) < ρ * n := Nat.lt_ceil.mp (lt_of_not_ge h)
           linarith
       _ = ρ * n ^ 2 + (P.card : ℝ) * n := by
-        rw [Finset.sum_add_distrib, ← Finset.sum_filter]
-        simp only [Finset.sum_const, nsmul_eq_mul]
+        rw [sum_add_distrib, ← sum_filter]
+        simp only [sum_const, nsmul_eq_mul]
         change n * (ρ * n) + (P.card : ℝ) * n = _
         ring
   have hpop : ρ * n ≤ (P.card : ℝ) := by
@@ -72,9 +73,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R3_H2_R1.H1 := by
     change ρ * n ^ 2 ≤ (C.card : ℝ) at hdense
     nlinarith [mul_nonneg hρ.le (sq_nonneg n)]
   let q (u : Fin 3 → ℝ) := d u / B
-  have hmaps : Set.MapsTo q (↑P : Set (Fin 3 → ℝ)) (↑(Finset.range K) : Set ℕ) := by
+  have hmaps : Set.MapsTo q (↑P : Set (Fin 3 → ℝ)) (↑(range K) : Set ℕ) := by
     intro u hu
-    have huU : u ∈ U := (Finset.mem_filter.mp (show u ∈ P from hu)).1
+    have huU : u ∈ U := (mem_filter.mp (show u ∈ P from hu)).1
     have hprod : n < (K : ℝ) * (B : ℝ) := by
       calc
         n = 1 * n := by ring
@@ -82,30 +83,30 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R3_H2_R1.H1 := by
         _ = (K : ℝ) * (ρ * n) := by ring
         _ ≤ (K : ℝ) * (B : ℝ) := mul_le_mul_of_nonneg_left hB hKpos.le
     change (U.card : ℝ) < (K : ℝ) * (B : ℝ) at hprod
-    have hnat : U.card < K * B := by exact_mod_cast hprod
-    exact Finset.mem_range.mpr ((Nat.div_lt_iff_lt_mul hBpos).mpr
+    have hnat : U.card < K * B := mod_cast hprod
+    exact mem_range.mpr ((Nat.div_lt_iff_lt_mul hBpos).mpr
       (lt_of_le_of_lt (hdle u huU) hnat))
   let F (j : ℕ) := P.filter (fun u => q u = j)
-  have hfib : P.card = ∑ j ∈ Finset.range K, (F j).card :=
-    Finset.card_eq_sum_card_fiberwise hmaps
-  have hfibR : (P.card : ℝ) = ∑ j ∈ Finset.range K, ((F j).card : ℝ) := by
-    exact_mod_cast hfib
-  have havg : (∑ _j ∈ Finset.range K, ρ / (K : ℝ) * n) ≤
-      ∑ j ∈ Finset.range K, ((F j).card : ℝ) := by
-    rw [← hfibR, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hfib : P.card = ∑ j ∈ range K, (F j).card :=
+    card_eq_sum_card_fiberwise hmaps
+  have hfibR : (P.card : ℝ) = ∑ j ∈ range K, ((F j).card : ℝ) :=
+    mod_cast hfib
+  have havg : (∑ _j ∈ range K, ρ / (K : ℝ) * n) ≤
+      ∑ j ∈ range K, ((F j).card : ℝ) := by
+    rw [← hfibR, sum_const, card_range, nsmul_eq_mul]
     calc
       (K : ℝ) * (ρ / (K : ℝ) * n) = ρ * n := by field_simp
       _ ≤ (P.card : ℝ) := hpop
-  obtain ⟨j, _, hj⟩ := Finset.exists_le_of_sum_le
-    (Finset.nonempty_range_iff.mpr (Nat.ne_of_gt hKnat)) havg
+  obtain ⟨j, _, hj⟩ := exists_le_of_sum_le
+    (nonempty_range_iff.mpr (Nat.ne_of_gt hKnat)) havg
   change ρ / (K : ℝ) * n ≤ ((F j).card : ℝ) at hj
-  have hsub : F j ⊆ U := (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+  have hsub : F j ⊆ U := (filter_subset _ _).trans (filter_subset _ _)
   have hdeg (u) (hu : u ∈ F j) : B ≤ d u ∧ d u / B = j := by
-    obtain ⟨hp, hq⟩ := Finset.mem_filter.mp hu
-    exact ⟨(Finset.mem_filter.mp hp).2, hq⟩
+    obtain ⟨hp, hq⟩ := mem_filter.mp hu
+    exact ⟨(mem_filter.mp hp).2, hq⟩
   have hnonempty : (F j).Nonempty := by
     have hp : 0 < ((F j).card : ℝ) := (mul_pos hc hnpos).trans_le hj
-    exact Finset.card_pos.mp (by exact_mod_cast hp)
+    exact card_pos.mp (by exact_mod_cast hp)
   obtain ⟨v, hv⟩ := hnonempty
   let D := B * j
   have hlow (u) (hu : u ∈ F j) : D ≤ d u := by

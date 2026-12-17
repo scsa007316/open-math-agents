@@ -1,8 +1,8 @@
 import OMAStatements.S_arxiv_2610_04103
+open Complex
 
 /-!
 # Affine parametrization of lifted gluing solutions
-Credit: @Oceanswave
 
 Subtract the affine base point from the first and negative third
 coordinates to recover the kernel vector. The logarithmic sum recovers
@@ -14,20 +14,20 @@ open OMA.S_arxiv_2610_04103
 
 namespace FaceCoordinates
 
-private lemma shapes (z s : ℂ) (h : Complex.exp z * (1 - Complex.exp (-s)) = 1) :
-    Complex.exp z ≠ 0 ∧ Complex.exp z ≠ 1 ∧
-    Complex.exp (ipi - z + s) = 1 / (1 - Complex.exp z) ∧
-    Complex.exp (-s) = 1 - 1 / Complex.exp z := by
-  have hz := Complex.exp_ne_zero z
-  have hs := Complex.exp_ne_zero s
-  rw [Complex.exp_neg] at h
+private lemma shapes (z s : ℂ) (h : exp z * (1 - exp (-s)) = 1) :
+    exp z ≠ 0 ∧ exp z ≠ 1 ∧
+    exp (ipi - z + s) = 1 / (1 - exp z) ∧
+    exp (-s) = 1 - 1 / exp z := by
+  have hz := exp_ne_zero z
+  have hs := exp_ne_zero s
+  rw [exp_neg] at h
   field_simp [hs] at h
-  have hn : Complex.exp z ≠ 1 := by intro he; rw [he] at h; apply one_ne_zero (α := ℂ); linear_combination -h
+  have hn : exp z ≠ 1 := by intro he; rw [he] at h; apply one_ne_zero (α := ℂ); linear_combination -h
   refine ⟨hz,hn,?_,?_⟩
-  · rw [Complex.exp_add,Complex.exp_sub,ipi,Complex.exp_pi_mul_I]
+  · rw [exp_add,exp_sub,ipi,exp_pi_mul_I]
     field_simp [hz,sub_ne_zero.mpr hn.symm]
     linear_combination h
-  · rw [Complex.exp_neg]
+  · rw [exp_neg]
     field_simp [hs,hz]
     linear_combination -h
 
@@ -88,13 +88,13 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2610_04103.main := by
     refine ⟨Φ.symm v,?_,?_⟩
     · change ∀ i, _; intro i
       rw [Φ.apply_symm_apply]
-      change Complex.exp ((a + (Z-a)) i) * (1 - Complex.exp (-((b + (-U-b)) i))) = 1
+      change exp ((a + (Z-a)) i) * (1 - exp (-((b + (-U-b)) i))) = 1
       rw [show a + (Z-a) = Z by abel,show b + (-U-b) = -U by abel]
       simp only [Pi.neg_apply,neg_neg]
       have h := (hshape i).2.2.2
-      change Complex.exp (U i) = 1 - 1 / Complex.exp (Z i) at h
+      change exp (U i) = 1 - 1 / exp (Z i) at h
       rw [h]
-      field_simp [Complex.exp_ne_zero]
+      field_simp [exp_ne_zero]
       ring
     · dsimp only
       rw [Φ.apply_symm_apply]

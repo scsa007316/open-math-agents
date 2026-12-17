@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R4_H2_R2_H2_R1
+open Finset
 
--- Credit: @longvvy
 
 /-!
 # Proof of `Erdos1052.erdos_1052.R2.H1.R3.H1.R4.H2.R2.H2.R1.H1`
@@ -24,58 +24,58 @@ private lemma extract_disjoint_pairs_aux :
     rcases X.eq_empty_or_nonempty with rfl | ⟨p, hpX⟩
     · exact ⟨∅, Finset.Subset.refl _, by simp, by simp⟩
     · let bad := X.filter (fun q => q = p ∨ q = f p ∨ f q = p ∨ f q = f p)
-      have hp_bad : p ∈ bad := Finset.mem_filter.mpr ⟨hpX, Or.inl rfl⟩
+      have hp_bad : p ∈ bad := mem_filter.mpr ⟨hpX, Or.inl rfl⟩
       have hbad_sub : bad ⊆ ({p, f p} : Finset ℕ) ∪ X.filter (fun q => f q = p) := by
         intro q hq
-        obtain ⟨hqX, hcond⟩ := Finset.mem_filter.mp hq
+        obtain ⟨hqX, hcond⟩ := mem_filter.mp hq
         rcases hcond with rfl | h1 | h2 | h3
-        · exact Finset.mem_union_left _ (by simp)
-        · exact Finset.mem_union_left _ (by simp [h1])
-        · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hqX, h2⟩)
+        · exact mem_union_left _ (by simp)
+        · exact mem_union_left _ (by simp [h1])
+        · exact mem_union_right _ (mem_filter.mpr ⟨hqX, h2⟩)
         · have hqp : q = p := hinj hqX hpX h3
-          exact Finset.mem_union_left _ (by simp [hqp])
+          exact mem_union_left _ (by simp [hqp])
       have hpre_card : (X.filter (fun q => f q = p)).card ≤ 1 := by
-        refine Finset.card_le_one.mpr ?_
+        refine card_le_one.mpr ?_
         intro a ha b hb
-        exact hinj (Finset.mem_filter.mp ha).1 (Finset.mem_filter.mp hb).1
-          ((Finset.mem_filter.mp ha).2.trans (Finset.mem_filter.mp hb).2.symm)
-      have hpair_card : ({p, f p} : Finset ℕ).card ≤ 2 := Finset.card_le_two
+        exact hinj (mem_filter.mp ha).1 (mem_filter.mp hb).1
+          ((mem_filter.mp ha).2.trans (mem_filter.mp hb).2.symm)
+      have hpair_card : ({p, f p} : Finset ℕ).card ≤ 2 := card_le_two
       have hbad_card : bad.card ≤ 3 := by
-        have := (Finset.card_le_card hbad_sub).trans (Finset.card_union_le _ _)
+        have := (card_le_card hbad_sub).trans (card_union_le _ _)
         omega
       let X' := X \ bad
       have hX'_ssub : X' ⊂ X := Finset.ssubset_iff_subset_ne.mpr
-        ⟨Finset.sdiff_subset, fun heq => (Finset.mem_sdiff.mp (heq ▸ hpX)).2 hp_bad⟩
-      have hX'_lt : X'.card < n := hcard ▸ Finset.card_lt_card hX'_ssub
+        ⟨sdiff_subset, fun heq => (mem_sdiff.mp (heq ▸ hpX)).2 hp_bad⟩
+      have hX'_lt : X'.card < n := hcard ▸ card_lt_card hX'_ssub
       have hX'_card_sum : X.card ≤ X'.card + 3 := by
-        have h1 := Finset.card_sdiff_add_card_inter X bad
-        have h2 : (X ∩ bad).card ≤ bad.card := Finset.card_le_card Finset.inter_subset_right
+        have h1 := card_sdiff_add_card_inter X bad
+        have h2 : (X ∩ bad).card ≤ bad.card := card_le_card inter_subset_right
         change X'.card + (X ∩ bad).card = X.card at h1
         omega
       obtain ⟨Y', hY'X', hY'card, hY'disj⟩ :=
-        ih X'.card hX'_lt X' f rfl (hinj.mono Finset.sdiff_subset)
-      have hp_not_Y' : p ∉ Y' := fun h => (Finset.mem_sdiff.mp (hY'X' h)).2 hp_bad
-      refine ⟨insert p Y', Finset.insert_subset_iff.mpr ⟨hpX, hY'X'.trans Finset.sdiff_subset⟩, ?_, ?_⟩
-      · rw [Finset.card_insert_of_notMem hp_not_Y']
+        ih X'.card hX'_lt X' f rfl (hinj.mono sdiff_subset)
+      have hp_not_Y' : p ∉ Y' := fun h => (mem_sdiff.mp (hY'X' h)).2 hp_bad
+      refine ⟨insert p Y', insert_subset_iff.mpr ⟨hpX, hY'X'.trans sdiff_subset⟩, ?_, ?_⟩
+      · rw [card_insert_of_notMem hp_not_Y']
         omega
       · intro a ha b hb hab
-        rcases Finset.mem_insert.mp ha with rfl | ha' <;> rcases Finset.mem_insert.mp hb with rfl | hb'
+        rcases mem_insert.mp ha with rfl | ha' <;> rcases mem_insert.mp hb with rfl | hb'
         · exact absurd rfl hab
-        · have hb_not_bad : b ∉ bad := (Finset.mem_sdiff.mp (hY'X' hb')).2
-          have hbX : b ∈ X := Finset.sdiff_subset (hY'X' hb')
+        · have hb_not_bad : b ∉ bad := (mem_sdiff.mp (hY'X' hb')).2
+          have hbX : b ∈ X := sdiff_subset (hY'X' hb')
           have hnb : ¬ (b = a ∨ b = f a ∨ f b = a ∨ f b = f a) :=
-            fun h => hb_not_bad (Finset.mem_filter.mpr ⟨hbX, h⟩)
-          rw [Finset.disjoint_left]
+            fun h => hb_not_bad (mem_filter.mpr ⟨hbX, h⟩)
+          rw [disjoint_left]
           intro z hz1 hz2
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hz1 hz2
+          simp only [mem_insert, mem_singleton] at hz1 hz2
           rcases hz1 with rfl | rfl <;> rcases hz2 with h | h <;> exact hnb (by tauto)
-        · have ha_not_bad : a ∉ bad := (Finset.mem_sdiff.mp (hY'X' ha')).2
-          have haX : a ∈ X := Finset.sdiff_subset (hY'X' ha')
+        · have ha_not_bad : a ∉ bad := (mem_sdiff.mp (hY'X' ha')).2
+          have haX : a ∈ X := sdiff_subset (hY'X' ha')
           have hna : ¬ (a = b ∨ a = f b ∨ f a = b ∨ f a = f b) :=
-            fun h => ha_not_bad (Finset.mem_filter.mpr ⟨haX, h⟩)
-          rw [Finset.disjoint_left]
+            fun h => ha_not_bad (mem_filter.mpr ⟨haX, h⟩)
+          rw [disjoint_left]
           intro z hz1 hz2
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hz1 hz2
+          simp only [mem_insert, mem_singleton] at hz1 hz2
           rcases hz1 with rfl | rfl <;> rcases hz2 with h | h <;> exact hna (by tauto)
         · exact hY'disj a ha' b hb' hab
 

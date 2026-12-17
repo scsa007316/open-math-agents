@@ -7,7 +7,6 @@ is a p-th power in every field containing ℂ. The Steinberg argument for
 {a,−a}=0 also appears in the Matzri reduction degree_two.R1.H2.R1.H1.R1.
 -/
 
--- Credit: @csjune
 namespace OMA.MilnorSlotAbsorption
 
 open MilnorK
@@ -87,39 +86,6 @@ theorem absorb [Algebra ℂ F] (hp : 0 < p) {n : ℕ} (a b : Fin n → Fˣ)
   simp only [of_inv, of_pow, mul_add, neg_left, scale_left, scale_right,
     py, sy, scale_neg, neg_neg, nsmul_zero, neg_zero, add_zero]
   abel
-
-/-- In a multiplicative relation modulo p-th powers, a pivot with exponent
-coprime to p can be made to have exponent one. The new exponent is < p. -/
-theorem normalize_relation {G : Type*} [CommGroup G] {p e : ℕ} (hp : 1 < p)
-    (he : e.Coprime p) (x u v : G) (rel : x ^ e = u ^ p * v) :
-    ∃ (w : G) (k : ℕ), k < p ∧ x = w ^ p * v ^ k := by
-  obtain ⟨k, hk, inv⟩ := Nat.exists_mul_mod_eq_one_of_coprime he hp
-  let t := e * k / p
-  have ek : e * k = 1 + p * t := by
-    simpa only [t, inv] using (Nat.mod_add_div (e * k) p).symm
-  have h : x * (x ^ t) ^ p = (u ^ k) ^ p * v ^ k := calc
-    _ = x ^ (1 + p * t) := by rw [pow_add, pow_one, ← pow_mul, Nat.mul_comm t p]
-    _ = x ^ (e * k) := by rw [ek]
-    _ = (u ^ p * v) ^ k := by rw [pow_mul, rel]
-    _ = _ := by rw [mul_pow, ← pow_mul, ← pow_mul, Nat.mul_comm p k]
-  refine ⟨u ^ k / x ^ t, k, hk, ?_⟩
-  calc
-    x = (x * (x ^ t) ^ p) / (x ^ t) ^ p := by simp
-    _ = ((u ^ k) ^ p * v ^ k) / (x ^ t) ^ p := by rw [h]
-    _ = (u ^ k / x ^ t) ^ p * v ^ k := by rw [div_pow, div_mul_eq_mul_div]
-
-/-- Any relation with a coefficient invertible modulo p yields an explicit
-shortening. All old slots are shifted by powers of the partner of the pivot. -/
-theorem absorb_coprime [Algebra ℂ F] {e : ℕ} (hp : 1 < p) (he : e.Coprime p)
-    {n : ℕ} (a b : Fin n → Fˣ) (x y w : Fˣ) (d : ℕ) (r s : Fin n → ℕ)
-    (rel : x ^ e = w ^ p * (y ^ d * ∏ i, (a i) ^ r i * (b i) ^ s i)) :
-    ∃ k < p, (∑ i, of p (a i) * of p (b i)) + of p x * of p y =
-      ∑ i, of p (a i * (y ^ (s i * k))⁻¹) * of p (b i * y ^ (r i * k)) := by
-  obtain ⟨w', k, hk, hx⟩ := normalize_relation hp he x w _ rel
-  simp only [mul_pow, ← Finset.prod_pow, ← pow_mul] at hx
-  refine ⟨k, hk, ?_⟩
-  rw [hx, ← mul_assoc]
-  exact absorb p (by omega) a b y w' (d * k) (fun i => r i * k) (fun i => s i * k)
 
 end OMA.MilnorSlotAbsorption
 

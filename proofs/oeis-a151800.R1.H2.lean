@@ -6,6 +6,8 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.NormNum
+open Set
+open Real
 
 /-!
 Monotonicity of the allowance follows from an exponential lower bound
@@ -15,48 +17,48 @@ The initial inequality follows by comparing fourth powers.
 
 namespace A151800AllowanceProof
 
-lemma cube_le_exp (t : ℝ) (ht : 0 ≤ t) : t ^ 3 ≤ 2 * Real.exp t + t := by
-  have h := Real.sum_le_exp_of_nonneg ht 5
+lemma cube_le_exp (t : ℝ) (ht : 0 ≤ t) : t ^ 3 ≤ 2 * exp t + t := by
+  have h := sum_le_exp_of_nonneg ht 5
   norm_num [Finset.sum_range_succ] at h
   nlinarith [sq_nonneg (t ^ 2 - 4 * t - 4), sq_nonneg (2 * t + 1)]
 
-lemma log_cube_le (x : ℝ) (hx : 1 ≤ x) : (Real.log x) ^ 3 ≤ 2 * x + Real.log x := by
-  have h := cube_le_exp (Real.log x) (Real.log_nonneg hx)
-  rwa [Real.exp_log (by linarith : 0 < x)] at h
+lemma log_cube_le (x : ℝ) (hx : 1 ≤ x) : (log x) ^ 3 ≤ 2 * x + log x := by
+  have h := cube_le_exp (log x) (log_nonneg hx)
+  rwa [exp_log (by linarith : 0 < x)] at h
 
 noncomputable def allowance (x : ℝ) : ℝ :=
-  Real.exp (Real.log x * Real.exp (Real.log x / x)) - x
+  exp (log x * exp (log x / x)) - x
 
 noncomputable def allowanceDeriv (x : ℝ) : ℝ :=
-  Real.exp (Real.log x * (Real.exp (Real.log x / x) - 1) + Real.log x / x) *
-    (1 - Real.log x * (Real.log x - 1) / x) - 1
+  exp (log x * (exp (log x / x) - 1) + log x / x) *
+    (1 - log x * (log x - 1) / x) - 1
 
 lemma allowance_eq {x : ℝ} (hx : 0 < x) :
     allowance x = x ^ (x ^ (1 / x)) - x := by
-  simp [allowance, Real.rpow_def_of_pos hx, div_eq_mul_inv]
+  simp [allowance, rpow_def_of_pos hx, div_eq_mul_inv]
 
 lemma allowance_hasDerivAt {x : ℝ} (hx : 0 < x) :
     HasDerivAt allowance (allowanceDeriv x) x := by
-  have hlog := Real.hasDerivAt_log hx.ne'
+  have hlog := hasDerivAt_log hx.ne'
   have hd := (hlog.mul (hlog.div (hasDerivAt_id x) hx.ne').exp).exp.sub
     (hasDerivAt_id x)
-  have he : Real.exp (Real.log x * Real.exp (Real.log x / x)) =
-      x * Real.exp (Real.log x * (Real.exp (Real.log x / x) - 1)) := by
+  have he : exp (log x * exp (log x / x)) =
+      x * exp (log x * (exp (log x / x) - 1)) := by
     calc
-      _ = Real.exp (Real.log x + Real.log x * (Real.exp (Real.log x / x) - 1)) := by
+      _ = exp (log x + log x * (exp (log x / x) - 1)) := by
         congr 1
         ring
-      _ = _ := by rw [Real.exp_add, Real.exp_log hx]
+      _ = _ := by rw [exp_add, exp_log hx]
   apply hd.congr_deriv
   unfold allowanceDeriv
   dsimp only [Pi.mul_apply, Pi.div_apply, id_eq]
-  rw [Real.exp_add, he]
+  rw [exp_add, he]
   field_simp
   ring
 
 lemma derivative_nonneg_algebra {x L : ℝ} (hx : 0 < x) (hL : 0 ≤ L)
     (hL3 : L ^ 3 ≤ 2 * x + L) :
-    0 ≤ Real.exp (L * (Real.exp (L / x) - 1) + L / x) *
+    0 ≤ exp (L * (exp (L / x) - 1) + L / x) *
       (1 - L * (L - 1) / x) - 1 := by
   let A := L * (L + 1) / x
   let T := L * (L - 1) / x
@@ -76,15 +78,15 @@ lemma derivative_nonneg_algebra {x L : ℝ} (hx : 0 < x) (hL : 0 ≤ L)
     have hn' : 1 - T < 0 := lt_of_not_ge hn
     have hh : (1 + A) * (1 - T) < 0 := mul_neg_of_pos_of_neg (by linarith) hn'
     linarith
-  have hE : 1 + L / x ≤ Real.exp (L / x) := by
-    linarith [Real.add_one_le_exp (L / x)]
-  have hb : A ≤ L * (Real.exp (L / x) - 1) + L / x := by
+  have hE : 1 + L / x ≤ exp (L / x) := by
+    linarith [add_one_le_exp (L / x)]
+  have hb : A ≤ L * (exp (L / x) - 1) + L / x := by
     have hm := mul_le_mul_of_nonneg_left hE hL
     have hAid : A = L * (L / x) + L / x := by dsimp [A]; ring
     rw [hAid]
     nlinarith
-  have hExp : 1 + A ≤ Real.exp (L * (Real.exp (L / x) - 1) + L / x) := by
-    linarith [Real.add_one_le_exp (L * (Real.exp (L / x) - 1) + L / x)]
+  have hExp : 1 + A ≤ exp (L * (exp (L / x) - 1) + L / x) := by
+    linarith [add_one_le_exp (L * (exp (L / x) - 1) + L / x)]
   have hm := mul_le_mul_of_nonneg_right hExp hT
   dsimp [T] at hm hprod
   linarith
@@ -96,12 +98,12 @@ lemma allowance_monotone :
   · intro x hx
     exact (allowance_hasDerivAt (by change 4 ≤ x at hx; linarith)).continuousAt.continuousWithinAt
   · intro x hx
-    have hx4 : 4 < x := by simpa only [interior_Ici, Set.mem_Ioi] using hx
+    have hx4 : 4 < x := by simpa only [interior_Ici, mem_Ioi] using hx
     exact (allowance_hasDerivAt (by linarith)).hasDerivWithinAt
   · intro x hx
-    have hx4 : 4 < x := by simpa only [interior_Ici, Set.mem_Ioi] using hx
+    have hx4 : 4 < x := by simpa only [interior_Ici, mem_Ioi] using hx
     exact derivative_nonneg_algebra (by linarith)
-      (Real.log_nonneg (by linarith)) (log_cube_le x (by linarith))
+      (log_nonneg (by linarith)) (log_cube_le x (by linarith))
 
 lemma rpow_allowance_monotone :
     MonotoneOn (fun x : ℝ => x ^ (x ^ (1 / x)) - x) (Set.Ici 4) := by
@@ -116,15 +118,15 @@ lemma initial_bound : (5 : ℝ) < (4 : ℝ) ^ ((4 : ℝ) ^ ((1 : ℝ) / 4)) := b
     simpa using Real.rpow_inv_natCast_pow (show (0 : ℝ) ≤ 4 by norm_num)
       (show (4 : ℕ) ≠ 0 by norm_num)
   have hroot : (5 / 4 : ℝ) < (4 : ℝ) ^ ((1 : ℝ) / 4) := by
-    apply lt_of_pow_lt_pow_left₀ 4 (Real.rpow_nonneg (by norm_num) _)
+    apply lt_of_pow_lt_pow_left₀ 4 (rpow_nonneg (by norm_num) _)
     rw [hpow]
     norm_num
   have houter : (4 : ℝ) ^ (5 / 4 : ℝ) <
       (4 : ℝ) ^ ((4 : ℝ) ^ ((1 : ℝ) / 4)) :=
-    Real.rpow_lt_rpow_of_exponent_lt (by norm_num) hroot
+    rpow_lt_rpow_of_exponent_lt (by norm_num) hroot
   have hbase : (5 : ℝ) < (4 : ℝ) ^ (5 / 4 : ℝ) := by
     rw [show (5 / 4 : ℝ) = 1 / 4 + 1 by norm_num,
-      Real.rpow_add_one (show (4 : ℝ) ≠ 0 by norm_num)]
+      rpow_add_one (show (4 : ℝ) ≠ 0 by norm_num)]
     have hmul := mul_lt_mul_of_pos_right hroot (show (0 : ℝ) < 4 by norm_num)
     norm_num at hmul
     exact hmul

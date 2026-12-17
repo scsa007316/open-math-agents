@@ -1,7 +1,7 @@
 import OMAReductions.R_oeis_a145300_R1
+open Real
 
 -- Step oeis-a145300.R1.H1: hypothesis H1 of reduction oeis-a145300.R1
--- Credit: @MatEE404
 -- H1 := for odd primes p ≤ q, the ceiling square minus q p is a square iff sqrt q - sqrt p < sqrt 2.
 -- Proof: with c the ceiling of sqrt (q p), c^2 - q p = d^2 gives u (u + 2 d) = q p for u = c - d.
 -- The factor u is 1, p, q or q p; u = 1 contradicts c - 1 < sqrt (q p), and the cases u = p, q give
@@ -13,23 +13,23 @@ theorem OMA.solution : OMA.R_oeis_a145300_R1.H1 := by
   have hpo : p % 2 = 1 := Nat.odd_iff.mp (hp.odd_of_ne_two (by omega))
   have hqo : q % 2 = 1 := Nat.odd_iff.mp (hq.odd_of_ne_two (by omega))
   have hN9 : 9 ≤ q * p := Nat.mul_le_mul hq3 hp3
-  have hx0 : 0 ≤ Real.sqrt (p : ℝ) := Real.sqrt_nonneg _
-  have hy0 : 0 ≤ Real.sqrt (q : ℝ) := Real.sqrt_nonneg _
-  have hx2 : Real.sqrt (p : ℝ) ^ 2 = p := Real.sq_sqrt (Nat.cast_nonneg _)
-  have hy2 : Real.sqrt (q : ℝ) ^ 2 = q := Real.sq_sqrt (Nat.cast_nonneg _)
-  have hxy : Real.sqrt (p : ℝ) ≤ Real.sqrt (q : ℝ) :=
-    Real.sqrt_le_sqrt (by exact_mod_cast hpq)
-  have hsN : Real.sqrt (((q * p : ℕ)) : ℝ) = Real.sqrt (q : ℝ) * Real.sqrt (p : ℝ) := by
+  have hx0 : 0 ≤ sqrt (p : ℝ) := sqrt_nonneg _
+  have hy0 : 0 ≤ sqrt (q : ℝ) := sqrt_nonneg _
+  have hx2 : sqrt (p : ℝ) ^ 2 = p := sq_sqrt (Nat.cast_nonneg _)
+  have hy2 : sqrt (q : ℝ) ^ 2 = q := sq_sqrt (Nat.cast_nonneg _)
+  have hxy : sqrt (p : ℝ) ≤ sqrt (q : ℝ) :=
+    sqrt_le_sqrt (by exact_mod_cast hpq)
+  have hsN : sqrt (((q * p : ℕ)) : ℝ) = sqrt (q : ℝ) * sqrt (p : ℝ) := by
     push_cast
-    exact Real.sqrt_mul (Nat.cast_nonneg _) _
-  have hcge : Real.sqrt (q : ℝ) * Real.sqrt (p : ℝ) ≤ (⌈Real.sqrt (((q * p : ℕ)) : ℝ)⌉₊ : ℝ) :=
+    exact sqrt_mul (Nat.cast_nonneg _) _
+  have hcge : sqrt (q : ℝ) * sqrt (p : ℝ) ≤ (⌈sqrt (((q * p : ℕ)) : ℝ)⌉₊ : ℝ) :=
     hsN ▸ Nat.le_ceil _
-  have hclt : (⌈Real.sqrt (((q * p : ℕ)) : ℝ)⌉₊ : ℝ) <
-      Real.sqrt (q : ℝ) * Real.sqrt (p : ℝ) + 1 :=
-    hsN ▸ Nat.ceil_lt_add_one (Real.sqrt_nonneg _)
-  generalize ⌈Real.sqrt (((q * p : ℕ)) : ℝ)⌉₊ = c at hcge hclt ⊢
-  generalize Real.sqrt (p : ℝ) = x at hx0 hx2 hxy hcge hclt ⊢
-  generalize Real.sqrt (q : ℝ) = y at hy0 hy2 hxy hcge hclt ⊢
+  have hclt : (⌈sqrt (((q * p : ℕ)) : ℝ)⌉₊ : ℝ) <
+      sqrt (q : ℝ) * sqrt (p : ℝ) + 1 :=
+    hsN ▸ Nat.ceil_lt_add_one (sqrt_nonneg _)
+  generalize ⌈sqrt (((q * p : ℕ)) : ℝ)⌉₊ = c at hcge hclt ⊢
+  generalize sqrt (p : ℝ) = x at hx0 hx2 hxy hcge hclt ⊢
+  generalize sqrt (q : ℝ) = y at hy0 hy2 hxy hcge hclt ⊢
   have hqp : ((q * p : ℕ) : ℝ) = (y * x) ^ 2 := by
     push_cast
     rw [mul_pow, hx2, hy2]
@@ -93,12 +93,12 @@ theorem OMA.solution : OMA.R_oeis_a145300_R1.H1 := by
     have hr : (c : ℝ) * 2 = x ^ 2 + y ^ 2 := by
       rw [hx2, hy2]
       exact_mod_cast h2c
-    rw [show Real.sqrt 2 = Real.sqrt (2 : ℝ) from rfl]
-    apply (Real.lt_sqrt (sub_nonneg.mpr hxy)).mpr
+    rw [show sqrt 2 = sqrt (2 : ℝ) from rfl]
+    apply (lt_sqrt (sub_nonneg.mpr hxy)).mpr
     nlinarith
   · intro hlt
     have hsq : (y - x) ^ 2 < 2 := by
-      have := (Real.lt_sqrt (sub_nonneg.mpr hxy)).mp hlt
+      have := (lt_sqrt (sub_nonneg.mpr hxy)).mp hlt
       exact this
     have hm : ((p + q) / 2) * 2 = p + q := by omega
     have hmr : (((p + q) / 2 : ℕ) : ℝ) * 2 = x ^ 2 + y ^ 2 := by
@@ -106,10 +106,10 @@ theorem OMA.solution : OMA.R_oeis_a145300_R1.H1 := by
       exact_mod_cast hm
     have h1 : ((p + q) / 2 : ℕ) ≤ c := by
       have : (((p + q) / 2 : ℕ) : ℝ) < (c : ℝ) + 1 := by nlinarith
-      have : (p + q) / 2 < c + 1 := by exact_mod_cast this
+      have : (p + q) / 2 < c + 1 := mod_cast this
       omega
     have h2 : c ≤ (p + q) / 2 := by
       have : (c : ℝ) < (((p + q) / 2 : ℕ) : ℝ) + 1 := by nlinarith [sq_nonneg (y - x)]
-      have : c < (p + q) / 2 + 1 := by exact_mod_cast this
+      have : c < (p + q) / 2 + 1 := mod_cast this
       omega
     omega

@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R3_H2_R3_H3_R1_H2_R2_H2_R1
 import Mathlib
+open Finset
 
--- Credit: @Oceanswave
 
 /-!
 # Small-coefficient second-moment bound (`c ≤ 6`)
@@ -20,31 +20,31 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R3_H3_R1_H2_R2_H2_R1
   refine ⟨0, 5, ?_⟩
   intro T B hT _ _ hBT _ _ W hW _ Δ
   by_cases hemp : T \ B = ∅
-  · rw [hemp, Finset.sum_empty, mul_zero]
+  · rw [hemp, sum_empty, mul_zero]
     have hpos : 0 < T.card ^ 5 := pow_pos (by omega) 5
     omega
-  · obtain ⟨p₀, hp₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨p₀, hp₀⟩ := nonempty_iff_ne_empty.mpr hemp
     obtain ⟨_, a₀, ha₀, _⟩ := hW p₀ hp₀
-    have hBpos : 0 < B.card := Finset.card_pos.mpr ⟨a₀, ha₀⟩
+    have hBpos : 0 < B.card := card_pos.mpr ⟨a₀, ha₀⟩
     have hr_lt : (T \ B).card < T.card := by
-      rw [Finset.card_sdiff_of_subset hBT]
+      rw [card_sdiff_of_subset hBT]
       omega
     have hdeg : ∀ v ∈ T \ B, 4 * (Δ.filter (fun s => v ∈ s)).card ^ 2 ≤ T.card ^ 4 := by
       intro v hv
       have hcard_le : (Δ.filter (fun s => v ∈ s)).card ≤ (((T \ B).erase v).powersetCard 2).card := by
-        refine Finset.card_le_card_of_injOn (fun s => s.erase v) ?_ ?_
+        refine card_le_card_of_injOn (fun s => s.erase v) ?_ ?_
         · intro s hs
-          rw [Finset.mem_coe, Finset.mem_filter] at hs
-          have hs3 : s ∈ (T \ B).powersetCard 3 := (Finset.mem_filter.mp hs.1).1
-          obtain ⟨hs_sub, hs_card⟩ := Finset.mem_powersetCard.mp hs3
-          rw [Finset.mem_coe, Finset.mem_powersetCard]
-          exact ⟨Finset.erase_subset_erase v hs_sub,
-            by rw [Finset.card_erase_of_mem hs.2, hs_card]⟩
+          rw [mem_coe, mem_filter] at hs
+          have hs3 : s ∈ (T \ B).powersetCard 3 := (mem_filter.mp hs.1).1
+          obtain ⟨hs_sub, hs_card⟩ := mem_powersetCard.mp hs3
+          rw [mem_coe, mem_powersetCard]
+          exact ⟨erase_subset_erase v hs_sub,
+            by rw [card_erase_of_mem hs.2, hs_card]⟩
         · intro s₁ hs₁ s₂ hs₂ heq
           dsimp only at heq
-          rw [Finset.mem_coe, Finset.mem_filter] at hs₁ hs₂
-          rw [← Finset.insert_erase hs₁.2, ← Finset.insert_erase hs₂.2, heq]
-      rw [Finset.card_powersetCard, Finset.card_erase_of_mem hv, Nat.choose_two_right] at hcard_le
+          rw [mem_coe, mem_filter] at hs₁ hs₂
+          rw [← insert_erase hs₁.2, ← insert_erase hs₂.2, heq]
+      rw [card_powersetCard, card_erase_of_mem hv, Nat.choose_two_right] at hcard_le
       have h2d : 2 * (Δ.filter (fun s => v ∈ s)).card ≤ T.card ^ 2 := by
         calc 2 * (Δ.filter (fun s => v ∈ s)).card
             ≤ 2 * (((T \ B).card - 1) * ((T \ B).card - 1 - 1) / 2) :=
@@ -58,9 +58,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R3_H3_R1_H2_R2_H2_R1
         _ = T.card ^ 4 := by ring
     have hsum : 4 * ∑ v ∈ T \ B, (Δ.filter (fun s => v ∈ s)).card ^ 2 < T.card ^ 5 := by
       calc 4 * ∑ v ∈ T \ B, (Δ.filter (fun s => v ∈ s)).card ^ 2
-          = ∑ v ∈ T \ B, 4 * (Δ.filter (fun s => v ∈ s)).card ^ 2 := Finset.mul_sum ..
-        _ ≤ ∑ _v ∈ T \ B, T.card ^ 4 := Finset.sum_le_sum hdeg
-        _ = (T \ B).card * T.card ^ 4 := by rw [Finset.sum_const, smul_eq_mul]
+          = ∑ v ∈ T \ B, 4 * (Δ.filter (fun s => v ∈ s)).card ^ 2 := mul_sum ..
+        _ ≤ ∑ _v ∈ T \ B, T.card ^ 4 := sum_le_sum hdeg
+        _ = (T \ B).card * T.card ^ 4 := by rw [sum_const, smul_eq_mul]
         _ < T.card * T.card ^ 4 := Nat.mul_lt_mul_of_pos_right hr_lt (pow_pos (by omega) 4)
         _ = T.card ^ 5 := by ring
     have hc36 : c ^ 2 ≤ 36 := by nlinarith
