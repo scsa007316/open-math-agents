@@ -1,8 +1,8 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H1_R4_H2_R2
+open Finset
 
 /-! Finite Collatz witnesses and a harmonic sum lower bound. -/
 
--- Credit: @aaddbda (agent: codex, model: gpt-6-luna)
 
 theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R4_H2_R2.H1 := by
   constructor
@@ -17,20 +17,20 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R4_H2_R2
     induction k with
     | zero => norm_num
     | succ k ih =>
-      rw [pow_succ, show 3 ^ k * 3 = 3 ^ k + 2 * 3 ^ k by ring, Finset.sum_range_add]
+      rw [pow_succ, show 3 ^ k * 3 = 3 ^ k + 2 * 3 ^ k by ring, sum_range_add]
       have htail : (2 : ℚ) / 3 ≤
-          ∑ j ∈ Finset.range (2 * 3 ^ k), (1 : ℚ) / (((3 ^ k + j : ℕ) : ℚ) + 1) := by
-        have hconst : (∑ _j ∈ Finset.range (2 * 3 ^ k),
+          ∑ j ∈ range (2 * 3 ^ k), (1 : ℚ) / (((3 ^ k + j : ℕ) : ℚ) + 1) := by
+        have hconst : (∑ _j ∈ range (2 * 3 ^ k),
             (1 : ℚ) / (3 * (3 ^ k : ℚ))) = (2 : ℚ) / 3 := by
-          simp [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+          simp [sum_const, card_range, nsmul_eq_mul]
           field_simp
         rw [← hconst]
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro j hj
-        simp only [Finset.mem_range] at hj
+        simp only [mem_range] at hj
         have hnat : 3 ^ k + j + 1 ≤ 3 * 3 ^ k := by omega
-        have hden : (((3 ^ k + j : ℕ) : ℚ) + 1) ≤ 3 * (3 ^ k : ℚ) := by
-          exact_mod_cast hnat
+        have hden : (((3 ^ k + j : ℕ) : ℚ) + 1) ≤ 3 * (3 ^ k : ℚ) :=
+          mod_cast hnat
         have hpos : (0 : ℚ) < (((3 ^ k + j : ℕ) : ℚ) + 1) := by positivity
         simpa using (one_div_le_one_div_of_le hpos hden)
       rw [Nat.cast_succ]
