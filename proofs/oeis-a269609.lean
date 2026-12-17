@@ -35,15 +35,7 @@ lemma reps_cons {m N : ℕ} (v : Fin N) (t : Fin (m + 1) → Fin N) :
     reps (Fin.cons v t : Fin (m + 2) → Fin N) = (if v = t 0 then [v] else []) ++ reps t := by
   unfold reps
   rw [List.finRange_succ, List.filterMap_cons, List.filterMap_map]
-  have hf : ((fun i : Fin (m + 1) => if (Fin.cons v t : Fin (m + 2) → Fin N) i.castSucc =
-      (Fin.cons v t : Fin (m + 2) → Fin N) i.succ then some ((Fin.cons v t : Fin (m + 2) → Fin N)
-        i.castSucc) else none) ∘ Fin.succ) =
-      fun i : Fin m => if t i.castSucc = t i.succ then some (t i.castSucc) else none := by
-    funext i
-    simp only [Function.comp_apply, ← Fin.succ_castSucc, Fin.cons_succ]
-  rw [hf]
-  simp only [Fin.castSucc_zero, Fin.cons_zero, Fin.succ_zero_eq_one, Fin.cons_one]
-  by_cases h : v = t 0 <;> simp [h]
+  by_cases h : v = t 0 <;> simp [h, Function.comp_def, ← Fin.succ_castSucc]
 
 /-- The arrays continuing from last value v with last repeated value r (none: no repeat yet). -/
 def Vd {m n : ℕ} (r : Option (Fin (n + 1))) (v : Fin (n + 1)) (t : Fin m → Fin (n + 1)) : Prop :=
@@ -104,61 +96,18 @@ lemma G_succ {n : ℕ} (m : ℕ) (v : Fin (n + 1)) (r : Option (Fin (n + 1))) :
       ∑ a : Fin (n + 1), if a = v then 0 else G m a r := by
   rw [← split_sum]
   unfold G
-  rw [card_eq_sum_card_fiberwise (f := fun t => t 0) (t := univ) (by simp)]
-  refine sum_congr rfl (fun a _ => ?_)
-  rw [filter_filter]
+  simp only [Finset.card_filter]
+  rw [← (Fin.consEquiv fun _ : Fin (m + 1) => Fin (n + 1)).sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, Vd_cons]
   by_cases ha : a = v
-  · subst ha
-    rw [if_pos rfl]
+  · rw [if_pos ha]
+    simp only [if_pos ha.symm]
+    rw [ha]
     split_ifs with hr
-    · refine card_bij' (fun t _ => Fin.tail t) (fun s _ => Fin.cons a s) ?_ ?_ ?_ ?_
-      · intro t ht
-        simp only [mem_filter, mem_univ, true_and] at ht ⊢
-        obtain ⟨hV, h0⟩ := ht
-        have e : t = Fin.cons a (Fin.tail t) := by
-          rw [← h0]
-          exact (Fin.cons_self_tail t).symm
-        rw [e, Vd_cons, if_pos rfl] at hV
-        exact hV.2
-      · intro s hs
-        simp only [mem_filter, mem_univ, true_and] at hs ⊢
-        refine ⟨?_, rfl⟩
-        rw [Vd_cons, if_pos rfl]
-        exact ⟨hr, hs⟩
-      · intro t ht
-        simp only [mem_filter, mem_univ, true_and] at ht
-        rw [← ht.2]
-        exact Fin.cons_self_tail t
-      · intro s _
-        simp
-    · rw [card_eq_zero, filter_eq_empty_iff]
-      rintro t - ⟨hV, h0⟩
-      have e : t = Fin.cons a (Fin.tail t) := by
-        rw [← h0]
-        exact (Fin.cons_self_tail t).symm
-      rw [e, Vd_cons, if_pos rfl] at hV
-      exact hr hV.1
-  · rw [if_neg ha]
-    refine card_bij' (fun t _ => Fin.tail t) (fun s _ => Fin.cons a s) ?_ ?_ ?_ ?_
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht ⊢
-      obtain ⟨hV, h0⟩ := ht
-      have e : t = Fin.cons a (Fin.tail t) := by
-        rw [← h0]
-        exact (Fin.cons_self_tail t).symm
-      rw [e, Vd_cons, if_neg (Ne.symm ha)] at hV
-      exact hV
-    · intro s hs
-      simp only [mem_filter, mem_univ, true_and] at hs ⊢
-      refine ⟨?_, rfl⟩
-      rw [Vd_cons, if_neg (Ne.symm ha)]
-      exact hs
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht
-      rw [← ht.2]
-      exact Fin.cons_self_tail t
-    · intro s _
-      simp
+    · simp only [eq_true hr, true_and]
+    · exact Finset.sum_eq_zero fun s _ => if_neg fun h => hr h.1
+  · simp only [if_neg ha, if_neg (Ne.symm ha)]
 
 
 lemma a_eq (n : ℕ) : a n = ∑ v : Fin (n + 1), G 5 v none := by
