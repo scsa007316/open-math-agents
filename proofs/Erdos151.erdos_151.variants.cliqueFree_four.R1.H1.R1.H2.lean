@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1
 
 /-! Pure-kernel proof of Bikov's 7-vertex link-extension lemma (R1.H1.R1.H2). -/
 -- Step: Erdos151.erdos_151.variants.cliqueFree_four.R1.H1.R1.H2
--- Credit: @SanskarX10
 
 -- === BEGIN HELPERS ===
 private abbrev V := Fin 7
@@ -38,15 +37,11 @@ private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
     let B : V → V → Prop :=
       fun x y => ∃ i j, f i = x ∧ f j = y ∧ L.Adj i j
     have hBsym : ∀ x y, B x y → B y x := by
-      intro x y h
-      rcases h with ⟨i, j, hix, hjy, hij⟩
-      exact ⟨j, i, hjy, hix, L.symm.symm i j hij⟩
+      rintro x y ⟨i, j, hix, hjy, hij⟩
+      exact ⟨j, i, hjy, hix, hij.symm⟩
     have hBloopy : ∀ x, ¬ B x x := by
-      intro x h
-      rcases h with ⟨i, j, hix, hjx, hij⟩
-      have heq : i = j := f.injective (hix.trans hjx.symm)
-      subst j
-      exact L.loopless.irrefl i hij
+      rintro x ⟨i, j, hix, hjx, hij⟩
+      exact hij.ne (f.injective (hix.trans hjx.symm))
     have hBtf : ∀ x y z, B x y → B y z → B z x → False := by
       intro x y z hxy hyz hzx
       rcases hxy with ⟨i, j, hix, hjy, hij⟩
@@ -58,39 +53,7 @@ private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
       subst j'
       subst l'
       subst i'
-      have hneij : i ≠ j := by
-        intro heq
-        subst j
-        exact L.loopless.irrefl i hij
-      have hnejl : j ≠ l := by
-        intro heq
-        subst l
-        exact L.loopless.irrefl j hjl
-      have hneil : i ≠ l := by
-        intro heq
-        subst l
-        exact L.loopless.irrefl i hli
-      have hji : L.Adj j i := L.symm.symm i j hij
-      have hlj : L.Adj l j := L.symm.symm j l hjl
-      have hil : L.Adj i l := L.symm.symm l i hli
-      have hClique : L.IsClique (↑({i, j, l} : Finset (Fin k))) := by
-        intro a ha b hb hab
-        simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at ha hb
-        rcases ha with rfl | rfl | rfl <;>
-          rcases hb with rfl | rfl | rfl <;>
-          first
-          | exact False.elim (hab rfl)
-          | exact hij
-          | exact hji
-          | exact hjl
-          | exact hlj
-          | exact hli
-          | exact hil
-      have hcard : ({i, j, l} : Finset (Fin k)).card = 3 := by
-        simp [hneij, hnejl, hneil, ne_comm]
-      have hNC : L.IsNClique 3 ({i, j, l} : Finset (Fin k)) :=
-        ⟨hClique, hcard⟩
-      exact (ht {i, j, l}) hNC
+      exact ht {i, j, l} (SimpleGraph.is3Clique_triple_iff.2 ⟨hij, hli.symm, hjl⟩)
     let S₀ : Finset (V × V) := Finset.univ.filter fun p => B p.1 p.2
     have hS₀sym : ∀ x y, (x, y) ∈ S₀ → (y, x) ∈ S₀ := by
       intro x y h
@@ -117,7 +80,7 @@ private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
     let C : Finset (Finset (V × V)) := Finset.univ.powerset.filter Good
     have hC : C.Nonempty := by
       refine ⟨S₀, Finset.mem_filter.mpr ⟨?_, ?_⟩⟩
-      · exact Finset.mem_powerset.mpr (by intro p hp; exact Finset.mem_univ p)
+      · exact Finset.mem_powerset.mpr (Finset.subset_univ _)
       · exact ⟨hS₀sym, hS₀loop, hS₀tf, hS₀base⟩
     have hnset : (C.image Finset.card).Nonempty := by
       rcases hC with ⟨s, hs⟩
@@ -128,7 +91,7 @@ private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
     have hSgood : Good S := (Finset.mem_filter.mp hSC).2
     have hSmax (T : Finset (V × V)) (hT : Good T) : T.card ≤ S.card := by
       have hTm : T ∈ C := Finset.mem_filter.mpr
-        ⟨Finset.mem_powerset.mpr (by intro p hp; exact Finset.mem_univ p), hT⟩
+        ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), hT⟩
       have hcard : T.card ∈ C.image Finset.card :=
         Finset.mem_image.mpr ⟨T, hTm, rfl⟩
       calc
@@ -136,15 +99,10 @@ private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
         _ = S.card := hSn.symm
     let M : SimpleGraph V :=
       { Adj := fun x y => (x, y) ∈ S
-        symm := ⟨by
-          intro x y h
-          exact hSgood.1 x y h⟩
-        loopless := ⟨by
-          intro x h
-          exact hSgood.2.1 x h⟩ }
+        symm := ⟨hSgood.1⟩
+        loopless := ⟨hSgood.2.1⟩ }
     refine ⟨f, M, ?_, ?_, ?_⟩
-    · intro x y z hxy hyz hzx
-      exact hSgood.2.2.1 x y z hxy hyz hzx
+    · exact hSgood.2.2.1
     · intro x y hxy hnot
       by_contra hsat
       have hNoCommon : ∀ z, ¬ ((x, z) ∈ S ∧ (y, z) ∈ S) := by
@@ -158,10 +116,8 @@ private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
           (a, b) ∈ T ↔ (a, b) ∈ S ∨ Extra a b := by
         simp [T, Extra, Prod.mk.injEq] <;> tauto
       have hextra (a b : V) : Extra a b → Extra b a := by
-        intro h
-        rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-        · exact Or.inr ⟨hb, ha⟩
-        · exact Or.inl ⟨hb, ha⟩
+        rintro (⟨ha, hb⟩ | ⟨ha, hb⟩)
+        exacts [Or.inr ⟨hb, ha⟩, Or.inl ⟨hb, ha⟩]
       have hTloop : ∀ a, (a, a) ∉ T := by
         intro a ha
         rcases (memT a a).mp ha with hs | he
@@ -241,8 +197,7 @@ private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
         exact hnew (hTS hxyT)
       have hcard : S.card < T.card := Finset.card_lt_card hstrict
       exact (not_le_of_gt hcard) (hSmax T hTgood)
-    · intro i j hij
-      exact hSgood.2.2.2 i j hij
+    · exact hSgood.2.2.2
 
 private lemma exists_c5_of_not_bipartite (M : SimpleGraph V)
     (ht : TF M) (hs : Saturated M) (hb : ¬ Bip M) :
@@ -266,118 +221,63 @@ private lemma exists_c5_of_not_bipartite (M : SimpleGraph V)
       intro x y hxy
       by_cases hx : M.Adj 0 x
       · by_cases hy : M.Adj 0 y
-        · have htri : False := ht 0 x y hx hxy (M.symm.symm 0 y hy)
-          exact False.elim htri
+        · exact (ht 0 x y hx hxy hy.symm).elim
         · simp [d, hx, hy]
       · by_cases hy : M.Adj 0 y
         · simp [d, hx, hy]
-        · have hx0 : x ≠ 0 := by
-            intro h
-            subst x
-            exact hy hxy
-          have hy0 : y ≠ 0 := by
-            intro h
-            subst y
-            exact hx (M.symm.symm x 0 hxy)
-          have hxy' : x ≠ y := by
-            intro h
-            subst y
-            exact M.loopless.irrefl x hxy
+        · have hx0 : x ≠ 0 := fun h => hy (h ▸ hxy)
+          have hy0 : y ≠ 0 := fun h => hx (h ▸ hxy.symm)
+          have hxy' : x ≠ y := hxy.ne
           obtain ⟨z, h0z, hxz⟩ := hs 0 x hx0.symm hx
           obtain ⟨w, h0w, hyw⟩ := hs 0 y hy0.symm hy
-          have hz0 : z ≠ 0 := by
-            intro h
-            subst z
-            exact M.loopless.irrefl 0 h0z
-          have hzx : z ≠ x := by
-            intro h
-            subst z
-            exact M.loopless.irrefl x hxz
-          have hzy : z ≠ y := by
-            intro h
-            subst z
-            exact hy h0z
-          have hw0 : w ≠ 0 := by
-            intro h
-            subst w
-            exact M.loopless.irrefl 0 h0w
-          have hwx : w ≠ x := by
-            intro h
-            subst w
-            exact hx h0w
-          have hwy : w ≠ y := by
-            intro h
-            subst w
-            exact M.loopless.irrefl y hyw
-          have hzw : z ≠ w := by
-            intro h
-            subst w
-            exact ht x y z hxy hyw (M.symm.symm x z hxz)
+          have hz0 : z ≠ 0 := h0z.ne'
+          have hzx : z ≠ x := hxz.ne'
+          have hzy : z ≠ y := fun h => hy (h ▸ h0z)
+          have hw0 : w ≠ 0 := h0w.ne'
+          have hwx : w ≠ x := fun h => hx (h ▸ h0w)
+          have hwy : w ≠ y := hyw.ne'
+          have hzw : z ≠ w := fun h => ht x y z hxy (h ▸ hyw) hxz.symm
           let p0 : Equiv.Perm V := 1
           have hp00 : p0 0 = 0 := by simp [p0]
           let p1 : Equiv.Perm V := Equiv.swap (p0 1) z * p0
           have hp10 : p1 0 = 0 := by
-            change (Equiv.swap (p0 1) z * p0) 0 = 0
-            rw [swapKeep p0 1 0 z (by decide) (by simpa [hp00] using hz0)]
-            exact hp00
+            exact (swapKeep p0 1 0 z (by decide) (by simpa [hp00] using hz0)).trans hp00
           have hp11 : p1 1 = z := by
-            change (Equiv.swap (p0 1) z * p0) 1 = z
             exact swapAt p0 1 z
           let p2 : Equiv.Perm V := Equiv.swap (p1 2) x * p1
           have hp20 : p2 0 = 0 := by
-            change (Equiv.swap (p1 2) x * p1) 0 = 0
-            rw [swapKeep p1 2 0 x (by decide) (by simpa [hp10] using hx0)]
-            exact hp10
+            exact (swapKeep p1 2 0 x (by decide) (by simpa [hp10] using hx0)).trans hp10
           have hp21 : p2 1 = z := by
-            change (Equiv.swap (p1 2) x * p1) 1 = z
-            rw [swapKeep p1 2 1 x (by decide) (by simpa [hp11] using hzx.symm)]
-            exact hp11
+            exact (swapKeep p1 2 1 x (by decide) (by simpa [hp11] using hzx.symm)).trans hp11
           have hp22 : p2 2 = x := by
-            change (Equiv.swap (p1 2) x * p1) 2 = x
             exact swapAt p1 2 x
           let p3 : Equiv.Perm V := Equiv.swap (p2 3) y * p2
           have hp30 : p3 0 = 0 := by
-            change (Equiv.swap (p2 3) y * p2) 0 = 0
-            rw [swapKeep p2 3 0 y (by decide) (by simpa [hp20] using hy0)]
-            exact hp20
+            exact (swapKeep p2 3 0 y (by decide) (by simpa [hp20] using hy0)).trans hp20
           have hp31 : p3 1 = z := by
-            change (Equiv.swap (p2 3) y * p2) 1 = z
-            rw [swapKeep p2 3 1 y (by decide) (by simpa [hp21] using hzy.symm)]
-            exact hp21
+            exact (swapKeep p2 3 1 y (by decide) (by simpa [hp21] using hzy.symm)).trans hp21
           have hp32 : p3 2 = x := by
-            change (Equiv.swap (p2 3) y * p2) 2 = x
-            rw [swapKeep p2 3 2 y (by decide) (by simpa [hp22] using hxy'.symm)]
-            exact hp22
+            exact (swapKeep p2 3 2 y (by decide) (by simpa [hp22] using hxy'.symm)).trans hp22
           have hp33 : p3 3 = y := by
-            change (Equiv.swap (p2 3) y * p2) 3 = y
             exact swapAt p2 3 y
           let p4 : Equiv.Perm V := Equiv.swap (p3 4) w * p3
           have hp40 : p4 0 = 0 := by
-            change (Equiv.swap (p3 4) w * p3) 0 = 0
-            rw [swapKeep p3 4 0 w (by decide) (by simpa [hp30] using hw0)]
-            exact hp30
+            exact (swapKeep p3 4 0 w (by decide) (by simpa [hp30] using hw0)).trans hp30
           have hp41 : p4 1 = z := by
-            change (Equiv.swap (p3 4) w * p3) 1 = z
-            rw [swapKeep p3 4 1 w (by decide) (by simpa [hp31] using hzw.symm)]
-            exact hp31
+            exact (swapKeep p3 4 1 w (by decide) (by simpa [hp31] using hzw.symm)).trans hp31
           have hp42 : p4 2 = x := by
-            change (Equiv.swap (p3 4) w * p3) 2 = x
-            rw [swapKeep p3 4 2 w (by decide) (by simpa [hp32] using hwx)]
-            exact hp32
+            exact (swapKeep p3 4 2 w (by decide) (by simpa [hp32] using hwx)).trans hp32
           have hp43 : p4 3 = y := by
-            change (Equiv.swap (p3 4) w * p3) 3 = y
-            rw [swapKeep p3 4 3 w (by decide) (by simpa [hp33] using hwy)]
-            exact hp33
+            exact (swapKeep p3 4 3 w (by decide) (by simpa [hp33] using hwy)).trans hp33
           have hp44 : p4 4 = w := by
-            change (Equiv.swap (p3 4) w * p3) 4 = w
             exact swapAt p3 4 w
           have hcycle : HasC5 M p4 := by
             change M.Adj (p4 0) (p4 1) ∧ M.Adj (p4 1) (p4 2) ∧
               M.Adj (p4 2) (p4 3) ∧ M.Adj (p4 3) (p4 4) ∧
               M.Adj (p4 4) (p4 0)
             rw [hp40, hp41, hp42, hp43, hp44]
-            exact ⟨h0z, M.symm.symm x z hxz, hxy, hyw,
-              M.symm.symm 0 w h0w⟩
+            exact ⟨h0z, hxz.symm, hxy, hyw,
+              h0w.symm⟩
           exact False.elim (hno ⟨p4, hcycle⟩)
     exact hb hB
 
@@ -405,7 +305,7 @@ private lemma outside_deg_two_in_c5 (M : SimpleGraph V)
       l = r ∨ l = r + 1 ∨ l = r + 2 ∨ l = r + 3 ∨ l = r + 4 := by
     rcases five r with rfl | rfl | rfl | rfl | rfl <;>
       rcases five l with rfl | rfl | rfl | rfl | rfl <;> decide
-  have rev {b c : V} (h : M.Adj b c) : M.Adj c b := M.symm.symm b c h
+  have rev {b c : V} (h : M.Adj b c) : M.Adj c b := h.symm
   obtain ⟨h01, h12, h23, h34, h40⟩ := ha
   have edge (r : Fin 5) : M.Adj (x r) (x (r + 1)) := by
     rcases five r with rfl | rfl | rfl | rfl | rfl
@@ -598,7 +498,7 @@ private lemma three_templates_cover (M : SimpleGraph V)
       ∀ x y, M.Adj x y → TemplateAdj t (e x) (e y) := by
   obtain ⟨i, j, hij, h5⟩ := ho (a 5) (Or.inl rfl)
   obtain ⟨k, l, hkl, h6⟩ := ho (a 6) (Or.inr rfl)
-  have rev {u v : V} (h : M.Adj u v) : M.Adj v u := M.symm.symm u v h
+  have rev {u v : V} (h : M.Adj u v) : M.Adj v u := h.symm
   have edge (m : Fin 5) : M.Adj (a (onCycle m)) (a (onCycle (m + 1))) := by
     rcases cover_cycle_facts.1 m with rfl | rfl | rfl | rfl | rfl
     · exact ha.1
