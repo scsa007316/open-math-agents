@@ -1,8 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R2_H2_R1_H1_R2_H2_R1
--- adapted from proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R2.H2.R1.H2.R1.H1.R3.H3.lean by @shtorin
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R2.H2.R1.H2.R1.H1.R3.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R2.H2.R1.H2.R1.H1.R3
--- Credit: @shtorin
 -- H3 := ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 1 ≤ n.factorization 2 →     (∀ q : ℕ, q.Prime → q ∣ 1 + 2 ^ n.factorization 2 →       2 ^ ((n.factorization 2).factorization 2 + 1) ∣ q - 1 ∧ q ∈ n.primeFactors.erase 2) ∧     (((n.primeFactors.erase 2).filter (fun p => p % 3 = 2 ∧ Odd (n.factorization p))).card +       (1 + 2 ^ n.factorization 2).factorization 3 ≤ n.factorization 3)
 
 -- Uses the merged unitary divisor-sum lemmas sum_udiv_of_isUnitaryPerfect and sum_udiv_eq_prod of
@@ -20,9 +18,9 @@ theorem prod_eq_two_mul {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
 theorem two_pow_dvd_sub_one {a q : ℕ} (hq : q.Prime) (hdvd : q ∣ 1 + 2 ^ a) (hq2 : q ≠ 2) :
     2 ^ (a.factorization 2 + 1) ∣ q - 1 := by
   haveI := Fact.mk hq
-  haveI : Fact (2 < q) := ⟨lt_of_le_of_ne hq.two_le (Ne.symm hq2)⟩
+  haveI : Fact (2 < q) := ⟨hq.two_le.lt_of_ne' hq2⟩
   have h0 : (2 : ZMod q) ^ a = -1 := by
-    have : ((1 + 2 ^ a : ℕ) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hdvd
+    have := (ZMod.natCast_eq_zero_iff _ _).2 hdvd
     push_cast at this
     linear_combination this
   set s := a.factorization 2
@@ -31,16 +29,8 @@ theorem two_pow_dvd_sub_one {a q : ℕ} (hq : q.Prime) (hdvd : q ∣ 1 + 2 ^ a) 
   set z : ZMod q := 2 ^ m
   have hz : z ^ 2 ^ s = -1 := by
     simp only [z, ← pow_mul, mul_comm m, ha, h0]
-  have hord : orderOf z = 2 ^ (s + 1) := by
-    apply orderOf_eq_prime_pow
-    · rw [hz]; exact ZMod.neg_one_ne_one
-    · rw [pow_succ, pow_mul, hz]; norm_num
-  have hz0 : z ≠ 0 := by
-    intro h
-    rw [h, zero_pow (by positivity)] at hz
-    exact neg_ne_zero.mpr one_ne_zero hz.symm
-  rw [← hord]
-  exact ZMod.orderOf_dvd_card_sub_one hz0
+  exact orderOf_eq_prime_pow (by rw [hz]; exact ZMod.neg_one_ne_one)
+    (by rw [pow_succ, pow_mul, hz]; norm_num) ▸ ZMod.orderOf_dvd_card_sub_one (a := z) fun h => by simp [h] at hz
 
 end OMA.Shtorin1052H3
 

@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R50_H1_R3_H1_R1_H1_R2
 
 -- Step Erdos142.erdos_142.variants.lower.R50.H1.R3.H1.R1.H1.R2.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R50.H1.R3.H1.R1.H1.R2
--- Credit: @longvvy
 -- H1 :=
 
 private lemma isAPOfLengthFree_shift {A B : Set ℕ} {k : ℕ} (hBA : B ⊆ A)
@@ -47,68 +46,40 @@ private lemma greedy_step {j : ℕ} {B U : Finset ℕ}
       (2 ^ (j + 1) - B.card) * U.card := by
   classical
   let T := Finset.Ico 1 (2 ^ (j + 1))
-  have hT_ne : T.Nonempty := ⟨1, Finset.mem_Ico.mpr ⟨le_rfl, by
-    have h2j : 1 ≤ 2 ^ j := Nat.one_le_pow j 2 (by norm_num)
-    rw [pow_succ]; linarith⟩⟩
-  have hT_card : T.card ≤ 2 ^ (j + 1) := by
-    rw [Nat.card_Ico]; exact Nat.sub_le _ _
-  have hmaps : ∀ p ∈ U ×ˢ B, p.2 - p.1 ∈ T := by
-    intro p hp
-    rcases Finset.mem_product.mp hp with ⟨hu, hb⟩
-    have hu' : p.1 < 2 ^ j := Finset.mem_range.mp (hU_sub hu)
-    have hb' := hB_sub p.2 hb
-    exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-  have hsum_eq : (U ×ˢ B).card =
-      ∑ t ∈ T, ((U ×ˢ B).filter (fun p => p.2 - p.1 = t)).card := by
-    simp only [Finset.card_eq_sum_ones]
-    exact (Finset.sum_fiberwise_of_maps_to hmaps (fun _ => 1)).symm
+  have hmaps : ∀ p ∈ U ×ˢ B, p.2 - p.1 ∈ T := fun p hp => by
+    obtain ⟨hu, hb⟩ := Finset.mem_product.1 hp
+    have := Finset.mem_range.1 (hU_sub hu)
+    have := hB_sub p.2 hb
+    exact Finset.mem_Ico.2 ⟨by omega, by omega⟩
   have hfiber_le : ∀ t ∈ T,
       ((U ×ˢ B).filter (fun p => p.2 - p.1 = t)).card ≤
         (U.filter (fun u => u + t ∈ B)).card := by
     intro t ht
+    have := (Finset.mem_Ico.1 ht).1
     apply Finset.card_le_card_of_injOn Prod.fst
     · intro p hp
-      rcases Finset.mem_filter.mp hp with ⟨hpUB, hsub⟩
-      rcases Finset.mem_product.mp hpUB with ⟨hu, hb⟩
-      have hu' : p.1 < 2 ^ j := Finset.mem_range.mp (hU_sub hu)
-      have hb' := hB_sub p.2 hb
-      refine Finset.mem_filter.mpr ⟨hu, ?_⟩
-      have hadd : p.1 + t = p.2 := by omega
-      rwa [hadd]
+      obtain ⟨hpUB, hsub⟩ := Finset.mem_filter.1 hp
+      obtain ⟨hu, hb⟩ := Finset.mem_product.1 hpUB
+      exact Finset.mem_filter.2 ⟨hu, by rwa [show p.1 + t = p.2 by omega]⟩
     · intro p₁ hp₁ p₂ hp₂ heq
-      rcases Finset.mem_filter.mp hp₁ with ⟨hp₁UB, hsub₁⟩
-      rcases Finset.mem_filter.mp hp₂ with ⟨hp₂UB, hsub₂⟩
-      rcases Finset.mem_product.mp hp₁UB with ⟨hu₁, hb₁⟩
-      rcases Finset.mem_product.mp hp₂UB with ⟨hu₂, hb₂⟩
-      have hu₁' : p₁.1 < 2 ^ j := Finset.mem_range.mp (hU_sub hu₁)
-      have hu₂' : p₂.1 < 2 ^ j := Finset.mem_range.mp (hU_sub hu₂)
-      have hb₁' := hB_sub p₁.2 hb₁
-      have hb₂' := hB_sub p₂.2 hb₂
-      ext
-      · exact heq
-      · omega
+      have := (Finset.mem_filter.1 hp₁).2
+      have := (Finset.mem_filter.1 hp₂).2
+      exact Prod.ext heq (by omega)
   have hsum_le : U.card * B.card ≤ ∑ t ∈ T, (U.filter (fun u => u + t ∈ B)).card := by
-    calc U.card * B.card = (U ×ˢ B).card := (Finset.card_product U B).symm
-      _ = ∑ t ∈ T, ((U ×ˢ B).filter (fun p => p.2 - p.1 = t)).card := hsum_eq
-      _ ≤ ∑ t ∈ T, (U.filter (fun u => u + t ∈ B)).card := Finset.sum_le_sum hfiber_le
-  obtain ⟨t, htT, htmax⟩ := Finset.exists_max_image T (fun t => (U.filter (fun u => u + t ∈ B)).card) hT_ne
-  have hcov : U.card * B.card ≤ 2 ^ (j + 1) * (U.filter (fun u => u + t ∈ B)).card := by
-    have h1 : U.card * B.card ≤ T.card * (U.filter (fun u => u + t ∈ B)).card := by
-      calc U.card * B.card ≤ ∑ s ∈ T, (U.filter (fun u => u + s ∈ B)).card := hsum_le
-        _ ≤ ∑ _s ∈ T, (U.filter (fun u => u + t ∈ B)).card := Finset.sum_le_sum (fun s hs => htmax s hs)
-        _ = T.card * (U.filter (fun u => u + t ∈ B)).card := by
-            rw [Finset.sum_const, smul_eq_mul]
-    exact h1.trans (Nat.mul_le_mul_right _ hT_card)
-  have hsplit : (U.filter (fun u => u + t ∈ B)).card +
-      (U.filter (fun u => u + t ∉ B)).card = U.card :=
-    Finset.card_filter_add_card_filter_not (fun u => u + t ∈ B)
+    rw [← Finset.card_product, Finset.card_eq_sum_card_fiberwise hmaps]
+    exact Finset.sum_le_sum hfiber_le
+  obtain ⟨t, htT, htmax⟩ := Finset.exists_max_image T (fun t => (U.filter (fun u => u + t ∈ B)).card)
+    ⟨1, Finset.mem_Ico.2 ⟨le_rfl, Nat.one_lt_two_pow (by omega)⟩⟩
+  have hcov : U.card * B.card ≤ 2 ^ (j + 1) * (U.filter (fun u => u + t ∈ B)).card :=
+    (hsum_le.trans (Finset.sum_le_card_nsmul _ _ _ htmax)).trans
+      (Nat.mul_le_mul_right _ ((Nat.card_Ico _ _).trans_le (Nat.sub_le _ _)))
   have hB_le : B.card ≤ 2 ^ (j + 1) := by
-    have hBI : B ⊆ Finset.Ico (2 ^ j) (2 ^ (j + 1)) := fun x hx => Finset.mem_Ico.mpr (hB_sub x hx)
-    exact (Finset.card_le_card hBI).trans (by rw [Nat.card_Ico]; omega)
+    have hBI : B ⊆ Finset.Ico (2 ^ j) (2 ^ (j + 1)) := fun x hx => Finset.mem_Ico.2 (hB_sub x hx)
+    exact (Finset.card_le_card hBI).trans (by rw [Nat.card_Ico]; exact Nat.sub_le _ _)
   refine ⟨t, ?_⟩
   zify [hB_le] at hcov ⊢
-  have hsplit_z : ((U.filter (fun u => u + t ∈ B)).card : ℤ) +
-      ((U.filter (fun u => u + t ∉ B)).card : ℤ) = (U.card : ℤ) := by exact_mod_cast hsplit
+  have := congrArg (Nat.cast : ℕ → ℤ) (Finset.card_filter_add_card_filter_not (s := U) fun u => u + t ∈ B)
+  push_cast at this
   nlinarith
 
 private lemma nat_pow_ge_two_mul {N s q : ℕ} (hs : s < N) (hq : N ≤ q * s) :

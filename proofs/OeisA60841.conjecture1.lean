@@ -2,7 +2,6 @@ import FormalConjectures.OEIS.«60841»
 
 /-! Smith determinant and a 2-adic obstruction for the reciprocal lcm matrix. -/
 
--- Original Lean proof by @sho-404 (PR #766).
 -- Rational denominator and factorial-product helpers now use Mathlib.
 --
 -- Proof outline.
@@ -53,93 +52,49 @@ theorem key (k : ℕ) : k ≠ 0 →
   · intro p e hp he _
     have hsum : (∑ q ∈ S, if q ∣ p ^ e then w q else 0) = if p ∈ S then w p else 0 := by
       rw [← Finset.sum_ite_eq' S p w]
-      refine Finset.sum_congr rfl ?_
-      intro q hq
+      refine Finset.sum_congr rfl fun q hq => ?_
       have hqp := (S_spec q hq).1
-      have : q ∣ p ^ e ↔ q = p := by
-        constructor
-        · intro h
-          exact (Nat.prime_dvd_prime_iff_eq hqp hp).mp (hqp.dvd_of_dvd_pow h)
-        · intro h
-          rw [h]
-          exact dvd_pow_self p he.ne'
-      simp only [this]
+      simp only [show q ∣ p ^ e ↔ q = p from ⟨fun h => (Nat.prime_dvd_prime_iff_eq hqp hp).1
+        (hqp.dvd_of_dvd_pow h), fun h => by rw [h]; exact dvd_pow_self p he.ne'⟩]
     rw [hsum, Nat.totient_prime_pow hp he]
     by_cases h2 : p = 2
     · subst h2
-      rw [if_neg two_not_mem_S, if_pos (dvd_pow_self 2 he.ne')]
-      have h1 : padicValNat 2 (2 ^ e) = e := padicValNat.prime_pow e
-      have h3 : padicValNat 2 (2 ^ (e - 1) * (2 - 1)) = e - 1 := by
-        simp
+      rw [if_neg two_not_mem_S, if_pos (dvd_pow_self 2 he.ne'), padicValNat.prime_pow]
+      have h3 : padicValNat 2 (2 ^ (e - 1) * (2 - 1)) = e - 1 := by simp
       omega
-    · have hnd : ¬ 2 ∣ p ^ e := by
-        intro h
-        exact h2 ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).mp
-          (Nat.prime_two.dvd_of_dvd_pow h)).symm
+    · have hnd : ¬ 2 ∣ p ^ e := fun h => h2 ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1
+        (Nat.prime_two.dvd_of_dvd_pow h)).symm
       rw [if_neg hnd, padicValNat.eq_zero_of_not_dvd hnd]
       have hpos : p ^ (e - 1) * (p - 1) ≠ 0 :=
         Nat.mul_ne_zero (pow_ne_zero _ hp.ne_zero) (Nat.sub_ne_zero_of_lt hp.one_lt)
-      by_cases hmem : p ∈ S
-      · rw [if_pos hmem]
-        have hdvd : 2 ^ (w p) ∣ p ^ (e - 1) * (p - 1) :=
-          Dvd.dvd.mul_left (S_spec p hmem).2.2 _
-        have := (padicValNat_dvd_iff_le hpos).mp hdvd
+      split_ifs with hmem
+      · have := (padicValNat_dvd_iff_le hpos).1 ((S_spec p hmem).2.2.mul_left _)
         omega
-      · rw [if_neg hmem]
-        omega
-  · intro h
-    exact absurd rfl h
+      · omega
+  · exact fun h => absurd rfl h
   · intro _
-    have hsum : (∑ q ∈ S, if q ∣ 1 then w q else 0) = 0 := by
-      refine Finset.sum_eq_zero ?_
-      intro q hq
-      have hqp := (S_spec q hq).1
-      rw [if_neg]
-      intro h
-      exact hqp.one_lt.ne' (Nat.dvd_one.mp h)
-    rw [hsum]
+    rw [Finset.sum_eq_zero fun q hq => if_neg fun h => (S_spec q hq).1.one_lt.ne' (Nat.dvd_one.1 h)]
     simp
   · intro a b ha hb hab iha ihb _
-    have ha0 : a ≠ 0 := by omega
-    have hb0 : b ≠ 0 := by omega
-    have iha' := iha ha0
-    have ihb' := ihb hb0
+    have iha' := iha (by omega)
+    have ihb' := ihb (by omega)
     have hsum : (∑ q ∈ S, if q ∣ a * b then w q else 0) ≤
         (∑ q ∈ S, if q ∣ a then w q else 0) + (∑ q ∈ S, if q ∣ b then w q else 0) := by
       rw [← Finset.sum_add_distrib]
-      refine Finset.sum_le_sum ?_
-      intro q hq
-      have hqp := (S_spec q hq).1
+      refine Finset.sum_le_sum fun q hq => ?_
       by_cases h : q ∣ a * b
-      · rw [if_pos h]
-        rcases (Nat.Prime.dvd_mul hqp).mp h with h1 | h1
-        · rw [if_pos h1]
-          exact Nat.le_add_right _ _
-        · rw [if_pos h1]
-          exact Nat.le_add_left _ _
-      · rw [if_neg h]
-        exact Nat.zero_le _
-    have hv : padicValNat 2 (a * b) = padicValNat 2 a + padicValNat 2 b :=
-      padicValNat.mul ha0 hb0
+      · rcases (S_spec q hq).1.dvd_mul.1 h with h1 | h1 <;> simp [h, h1]
+      · simp [h]
     have hta : a.totient ≠ 0 := (Nat.totient_pos.mpr (by omega)).ne'
     have htb : b.totient ≠ 0 := (Nat.totient_pos.mpr (by omega)).ne'
-    have hvt : padicValNat 2 (a * b).totient = padicValNat 2 a.totient + padicValNat 2 b.totient := by
-      rw [Nat.totient_mul hab]
-      exact padicValNat.mul hta htb
-    have hpar : (if 2 ∣ a then 1 else 0) + (if 2 ∣ b then 1 else 0) ≤
-        (if 2 ∣ a * b then 1 else 0) := by
-      by_cases h1 : 2 ∣ a
-      · by_cases h2 : 2 ∣ b
-        · exfalso
-          have h3 := Nat.dvd_gcd h1 h2
-          rw [Nat.Coprime.gcd_eq_one hab] at h3
-          omega
-        · rw [if_pos h1, if_neg h2, if_pos (Dvd.dvd.mul_right h1 b)]
-      · by_cases h2 : 2 ∣ b
-        · rw [if_neg h1, if_pos h2, if_pos (Dvd.dvd.mul_left h2 a)]
-        · rw [if_neg h1, if_neg h2]
-          exact Nat.zero_le _
-    omega
+    have h2 := Nat.prime_two.dvd_mul (m := a) (n := b)
+    have hab2 : ¬ (2 ∣ a ∧ 2 ∣ b) := fun h => by
+      have := Nat.dvd_gcd h.1 h.2
+      rw [hab.gcd_eq_one] at this
+      omega
+    rw [padicValNat.mul (p := 2) (by omega : a ≠ 0) (by omega : b ≠ 0), Nat.totient_mul hab,
+      padicValNat.mul (p := 2) hta htb]
+    split_ifs at iha' ihb' ⊢ <;> omega
 
 theorem total (n : ℕ) :
     (∑ q ∈ S, w q * (n / q)) + padicValNat 2 n.factorial ≤ padicValNat 2 (P n) + n / 2 := by

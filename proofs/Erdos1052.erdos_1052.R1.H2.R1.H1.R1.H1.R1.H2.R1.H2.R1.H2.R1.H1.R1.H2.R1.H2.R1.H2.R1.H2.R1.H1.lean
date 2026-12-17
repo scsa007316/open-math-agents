@@ -34,15 +34,13 @@ theorem k_d584 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
     (hd : 2 ^ 584 + 1 ∣ 2 ^ m + 1) : False := by
   have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ e → c ∈ ({3} : Finset ℕ) :=
     prime_dvd_prime_pow (by norm_num)
-  have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
   obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
   rw [show (2 : ℕ) ^ 584 = (2 ^ 200) ^ 2 * 2 ^ 184 by rw [← pow_mul, ← pow_add]] at hd
-  have R : ∀ x : ℕ, x ∣ (2 ^ 200) ^ 2 * 2 ^ 184 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
   have g32871186029052837857 : 32871186029052837857 ∈ P :=
-    S2 32871186029052837857 prime_32871186029052837857 (by norm_num) (hnz (by norm_num)) (R 32871186029052837857 (by norm_num))
+    S2 32871186029052837857 prime_32871186029052837857 (by norm_num) (by simp) (Nat.dvd_trans (by norm_num) hd)
   have g126923 : 126923 ∈ P :=
-    S1 126923 (by norm_num) (by norm_num) (hnz (by norm_num)) 32871186029052837857 g32871186029052837857 (by norm_num)
-  exact absurd (S3 7 (by norm_num) (by norm_num) (hnz (by norm_num)) 32871186029052837857 g32871186029052837857 126923 g126923 (by norm_num)
+    S1 126923 (by norm_num) (by norm_num) (by simp) 32871186029052837857 g32871186029052837857 (by norm_num)
+  exact absurd (S3 7 (by norm_num) (by norm_num) (by simp) 32871186029052837857 g32871186029052837857 126923 g126923 (by norm_num)
     (by norm_num)) (by norm_num)
 
 end OMA.D3R73
