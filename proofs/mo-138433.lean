@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_138433
 import Mathlib
+open Function
+open Submodule
 
 namespace OMA.P138433
 
@@ -12,16 +14,16 @@ variable (K : Type*) {W ι : Type*} [Field K] [AddCommGroup W] [Module K W] [Fin
 
 /-- The span of the sets `A j`, `j ∈ J`. -/
 def U (A : ι → Finset W) (J : Finset ι) : Submodule K W :=
-  ⨆ j ∈ J, Submodule.span K (A j : Set W)
+  ⨆ j ∈ J, span K (A j : Set W)
 
 variable {K}
 
 lemma U_le {A : ι → Finset W} {J : Finset ι} {P : Submodule K W}
-    (h : ∀ j ∈ J, Submodule.span K (A j : Set W) ≤ P) : U K A J ≤ P := iSup₂_le h
+    (h : ∀ j ∈ J, span K (A j : Set W) ≤ P) : U K A J ≤ P := iSup₂_le h
 
 lemma le_U (A : ι → Finset W) {J : Finset ι} {j : ι} (hj : j ∈ J) :
-    Submodule.span K (A j : Set W) ≤ U K A J :=
-  le_biSup (fun j => Submodule.span K (A j : Set W)) hj
+    span K (A j : Set W) ≤ U K A J :=
+  le_biSup (fun j => span K (A j : Set W)) hj
 
 /-- Rado's theorem for vector spaces. -/
 theorem rado (n : ℕ) : ∀ (A : ι → Finset W), ∑ i, (A i).card = n →
@@ -34,85 +36,85 @@ theorem rado (n : ℕ) : ∀ (A : ι → Finset W), ∑ i, (A i).card = n →
   · obtain ⟨i, hi⟩ := hbig
     obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.1 hi
     have key : ∀ z ∈ A i,
-        (∀ J : Finset ι, J.card ≤ finrank K (U K (Function.update A i ((A i).erase z)) J)) →
+        (∀ J : Finset ι, J.card ≤ finrank K (U K (update A i ((A i).erase z)) J)) →
         ∃ f : ι → W, (∀ i, f i ∈ A i) ∧ LinearIndependent K f := by
       intro z hz hc
-      have hlt : ∑ j, (Function.update A i ((A i).erase z) j).card < n := by
+      have hlt : ∑ j, (update A i ((A i).erase z) j).card < n := by
         rw [← hn]
         apply Finset.sum_lt_sum
         · intro j _
           by_cases hj : j = i
           · subst hj
             simp [Finset.card_erase_of_mem hz]
-          · simp [Function.update_of_ne hj]
+          · simp [update_of_ne hj]
         · refine ⟨i, Finset.mem_univ _, ?_⟩
-          simp only [Function.update_self, Finset.card_erase_of_mem hz]
+          simp only [update_self, Finset.card_erase_of_mem hz]
           omega
       obtain ⟨f, hf, hli⟩ := ih _ hlt _ rfl hc
       refine ⟨f, fun j => ?_, hli⟩
       have hfj := hf j
       by_cases hj : j = i
       · subst hj
-        simp only [Function.update_self] at hfj
+        simp only [update_self] at hfj
         exact Finset.mem_of_mem_erase hfj
-      · simpa [Function.update_of_ne hj] using hfj
+      · simpa [update_of_ne hj] using hfj
     by_contra hcon
     have hx' : ¬ ∀ J : Finset ι,
-        J.card ≤ finrank K (U K (Function.update A i ((A i).erase x)) J) :=
+        J.card ≤ finrank K (U K (update A i ((A i).erase x)) J) :=
       fun hc => hcon (key x hx hc)
     have hy' : ¬ ∀ J : Finset ι,
-        J.card ≤ finrank K (U K (Function.update A i ((A i).erase y)) J) :=
+        J.card ≤ finrank K (U K (update A i ((A i).erase y)) J) :=
       fun hc => hcon (key y hy hc)
     push Not at hx' hy'
     obtain ⟨J, hJ⟩ := hx'
     obtain ⟨J', hJ'⟩ := hy'
     have mem : ∀ (z : W) (L : Finset ι),
-        finrank K (U K (Function.update A i ((A i).erase z)) L) < L.card → i ∈ L := by
+        finrank K (U K (update A i ((A i).erase z)) L) < L.card → i ∈ L := by
       intro z L hL
       by_contra hiL
-      have hle : U K A L ≤ U K (Function.update A i ((A i).erase z)) L := by
+      have hle : U K A L ≤ U K (update A i ((A i).erase z)) L := by
         apply U_le
         intro j hj
         have hji : j ≠ i := fun e => hiL (e ▸ hj)
-        have := le_U (K := K) (Function.update A i ((A i).erase z)) hj
-        simpa [Function.update_of_ne hji] using this
-      have := Submodule.finrank_mono hle
+        have := le_U (K := K) (update A i ((A i).erase z)) hj
+        simpa [update_of_ne hji] using this
+      have := finrank_mono hle
       have := h L
       omega
     have hiJ := mem x J hJ
     have hiJ' := mem y J' hJ'
-    set P := U K (Function.update A i ((A i).erase x)) J with hP
-    set Q := U K (Function.update A i ((A i).erase y)) J' with hQ
-    have hPi : Submodule.span K (((A i).erase x : Finset W) : Set W) ≤ P := by
-      have := le_U (K := K) (Function.update A i ((A i).erase x)) hiJ
+    set P := U K (update A i ((A i).erase x)) J with hP
+    set Q := U K (update A i ((A i).erase y)) J' with hQ
+    have hPi : span K (((A i).erase x : Finset W) : Set W) ≤ P := by
+      have := le_U (K := K) (update A i ((A i).erase x)) hiJ
       simpa using this
-    have hQi : Submodule.span K (((A i).erase y : Finset W) : Set W) ≤ Q := by
-      have := le_U (K := K) (Function.update A i ((A i).erase y)) hiJ'
+    have hQi : span K (((A i).erase y : Finset W) : Set W) ≤ Q := by
+      have := le_U (K := K) (update A i ((A i).erase y)) hiJ'
       simpa using this
-    have hPj : ∀ j ∈ J, j ≠ i → Submodule.span K (A j : Set W) ≤ P := by
+    have hPj : ∀ j ∈ J, j ≠ i → span K (A j : Set W) ≤ P := by
       intro j hj hji
-      have := le_U (K := K) (Function.update A i ((A i).erase x)) hj
-      simpa [Function.update_of_ne hji] using this
-    have hQj : ∀ j ∈ J', j ≠ i → Submodule.span K (A j : Set W) ≤ Q := by
+      have := le_U (K := K) (update A i ((A i).erase x)) hj
+      simpa [update_of_ne hji] using this
+    have hQj : ∀ j ∈ J', j ≠ i → span K (A j : Set W) ≤ Q := by
       intro j hj hji
-      have := le_U (K := K) (Function.update A i ((A i).erase y)) hj
-      simpa [Function.update_of_ne hji] using this
+      have := le_U (K := K) (update A i ((A i).erase y)) hj
+      simpa [update_of_ne hji] using this
     have hsup : U K A (J ∪ J') ≤ P ⊔ Q := by
       apply U_le
       intro j hj
       by_cases hji : j = i
       · subst hji
-        rw [Submodule.span_le]
+        rw [span_le]
         intro z hz
         by_cases hzx : z = x
         · apply (le_sup_right : Q ≤ P ⊔ Q)
           apply hQi
-          apply Submodule.subset_span
+          apply subset_span
           simp only [Finset.coe_erase, Set.mem_sdiff, Set.mem_singleton_iff]
           exact ⟨hz, by rw [hzx]; exact hxy⟩
         · apply (le_sup_left : P ≤ P ⊔ Q)
           apply hPi
-          apply Submodule.subset_span
+          apply subset_span
           simp only [Finset.coe_erase, Set.mem_sdiff, Set.mem_singleton_iff]
           exact ⟨hz, hzx⟩
       · rcases Finset.mem_union.1 hj with hj | hj
@@ -123,9 +125,9 @@ theorem rado (n : ℕ) : ∀ (A : ι → Finset W), ∑ i, (A i).card = n →
       intro j hj
       rw [Finset.mem_erase, Finset.mem_inter] at hj
       exact le_inf (hPj j hj.2.1 hj.1) (hQj j hj.2.2 hj.1)
-    have e1 := Submodule.finrank_sup_add_finrank_inf_eq P Q
-    have e2 := Submodule.finrank_mono hsup
-    have e3 := Submodule.finrank_mono hinf
+    have e1 := finrank_sup_add_finrank_inf_eq P Q
+    have e2 := finrank_mono hsup
+    have e3 := finrank_mono hinf
     have e4 := h (J ∪ J')
     have e5 := h ((J ∩ J').erase i)
     have e6 := Finset.card_union_add_card_inter J J'
@@ -148,20 +150,20 @@ theorem rado (n : ℕ) : ∀ (A : ι → Finset W), ∑ i, (A i).card = n →
         subst hj
         simp [h0]
       have h2 := h {i}
-      have h3 := Submodule.finrank_mono hle
+      have h3 := finrank_mono hle
       rw [Finset.card_singleton] at h2
       rw [finrank_bot] at h3
       omega
     choose f hf using h1
     refine ⟨f, fun i => by simp [hf], ?_⟩
     rw [linearIndependent_iff_card_le_finrank_span]
-    have hle : U K A Finset.univ ≤ Submodule.span K (Set.range f) := by
+    have hle : U K A Finset.univ ≤ span K (Set.range f) := by
       apply U_le
       intro j _
-      apply Submodule.span_mono
+      apply span_mono
       simp [hf]
     have h2 := h Finset.univ
-    have h3 := Submodule.finrank_mono hle
+    have h3 := finrank_mono hle
     rw [Finset.card_univ] at h2
     exact h2.trans h3
 
@@ -188,8 +190,8 @@ lemma exists_ge_finrank [FiniteDimensional K V] (d : ℕ) :
       by_contra hc
       push Not at hc
       exact hne (eq_top_iff.2 fun x _ => hc x)
-    obtain ⟨W, hW, hWm⟩ := ih (W' ⊔ Submodule.span K {v}) m hm
-      (by rw [Submodule.finrank_sup_span_singleton hv]; omega)
+    obtain ⟨W, hW, hWm⟩ := ih (W' ⊔ span K {v}) m hm
+      (by rw [finrank_sup_span_singleton hv]; omega)
     exact ⟨W, le_sup_left.trans hW, hWm⟩
 
 lemma two_finrank_le [FiniteDimensional K V] (S : Submodule K V) :
@@ -198,10 +200,10 @@ lemma two_finrank_le [FiniteDimensional K V] (S : Submodule K V) :
   rw [← LinearMap.prod_eq_sup_map]
   have hinj : Function.Injective (S.subtype.prodMap S.subtype) := by
     intro a b hab
-    simp only [LinearMap.prodMap_apply, Submodule.subtype_apply, Prod.mk.injEq] at hab
+    simp only [LinearMap.prodMap_apply, subtype_apply, Prod.mk.injEq] at hab
     exact Prod.ext (Subtype.ext hab.1) (Subtype.ext hab.2)
   have h1 := LinearMap.finrank_range_of_inj hinj
-  rw [LinearMap.range_prodMap, Submodule.range_subtype, Module.finrank_prod] at h1
+  rw [LinearMap.range_prodMap, range_subtype, finrank_prod] at h1
   omega
 
 theorem core [DecidableEq V] (r p : ℕ) (hV : finrank K V = r + 1) (hp : 1 ≤ p) (hpr : p + 1 ≤ r)
@@ -214,14 +216,14 @@ theorem core [DecidableEq V] (r p : ℕ) (hV : finrank K V = r + 1) (hp : 1 ≤ 
       LinearIndependent K (fun v : X₂ => (v : V)) := by
   haveI : FiniteDimensional K V := FiniteDimensional.of_finrank_pos (by omega)
   have hY : ∀ s : ℕ, p ≤ s → s + 1 ≤ r → ∀ Y : Finset V, Y ⊆ X → Y.card = 2 * s + 2 - p →
-      s + 2 ≤ finrank K (Submodule.span K (Y : Set V)) := by
+      s + 2 ≤ finrank K (span K (Y : Set V)) := by
     intro s hs hsr Y hYX hYc
     by_contra hlt
-    obtain ⟨W, hW, hWd⟩ := exists_ge_finrank (s + 1 - finrank K (Submodule.span K (Y : Set V)))
-      (Submodule.span K (Y : Set V)) (s + 1) (by omega) (by omega)
-    exact hsub s hs hsr Y hYX hYc W hWd (fun y hy => hW (Submodule.subset_span hy))
+    obtain ⟨W, hW, hWd⟩ := exists_ge_finrank (s + 1 - finrank K (span K (Y : Set V)))
+      (span K (Y : Set V)) (s + 1) (by omega) (by omega)
+    exact hsub s hs hsr Y hYX hYc W hWd (fun y hy => hW (subset_span hy))
   have hcov : ∀ T : Finset V, T ⊆ X →
-      T.card ≤ 2 * finrank K (Submodule.span K (T : Set V)) := by
+      T.card ≤ 2 * finrank K (span K (T : Set V)) := by
     intro T hT
     have hTc := Finset.card_le_card hT
     by_cases h1 : p + 2 ≤ T.card
@@ -229,35 +231,35 @@ theorem core [DecidableEq V] (r p : ℕ) (hV : finrank K V = r + 1) (hp : 1 ≤ 
       · obtain ⟨Y, hYT, hYc⟩ :=
           Finset.exists_subset_card_eq (show 2 * (r - 1) + 2 - p ≤ T.card by omega)
         have := hY (r - 1) (by omega) (by omega) Y (hYT.trans hT) hYc
-        have := Submodule.finrank_mono
-          (Submodule.span_mono (R := K) (Finset.coe_subset.2 hYT))
+        have := finrank_mono
+          (span_mono (R := K) (Finset.coe_subset.2 hYT))
         omega
       · obtain ⟨Y, hYT, hYc⟩ := Finset.exists_subset_card_eq
           (show 2 * ((T.card + p - 2) / 2) + 2 - p ≤ T.card by omega)
         have := hY ((T.card + p - 2) / 2) (by omega) (by omega) Y (hYT.trans hT) hYc
-        have := Submodule.finrank_mono
-          (Submodule.span_mono (R := K) (Finset.coe_subset.2 hYT))
+        have := finrank_mono
+          (span_mono (R := K) (Finset.coe_subset.2 hYT))
         omega
     · obtain ⟨Y, hTY, hYX, hYc⟩ :=
         Finset.exists_subsuperset_card_eq hT (show T.card ≤ p + 2 by omega) (by omega)
       have h3 := hY p le_rfl (by omega) Y hYX (by omega)
-      have h4 : Submodule.span K (Y : Set V) = Submodule.span K (T : Set V) ⊔
-          Submodule.span K ((Y \ T : Finset V) : Set V) := by
-        rw [← Submodule.span_union, ← Finset.coe_union, Finset.union_sdiff_of_subset hTY]
-      have h5 := Submodule.finrank_add_le_finrank_add_finrank (Submodule.span K (T : Set V))
-        (Submodule.span K ((Y \ T : Finset V) : Set V))
-      have h6 : finrank K (Submodule.span K ((Y \ T : Finset V) : Set V)) ≤ (Y \ T).card :=
+      have h4 : span K (Y : Set V) = span K (T : Set V) ⊔
+          span K ((Y \ T : Finset V) : Set V) := by
+        rw [← span_union, ← Finset.coe_union, Finset.union_sdiff_of_subset hTY]
+      have h5 := finrank_add_le_finrank_add_finrank (span K (T : Set V))
+        (span K ((Y \ T : Finset V) : Set V))
+      have h6 : finrank K (span K ((Y \ T : Finset V) : Set V)) ≤ (Y \ T).card :=
         finrank_span_finset_le_card (R := K) (Y \ T)
       have h7 := Finset.card_sdiff_of_subset hTY
       rw [h4] at h3
       omega
-  have hspan : Submodule.span K (X : Set V) = ⊤ := by
-    apply Submodule.eq_top_of_finrank_eq
+  have hspan : span K (X : Set V) = ⊤ := by
+    apply eq_top_of_finrank_eq
     obtain ⟨Y, hYX, hYc⟩ :=
       Finset.exists_subset_card_eq (show 2 * (r - 1) + 2 - p ≤ X.card by omega)
     have := hY (r - 1) (by omega) (by omega) Y hYX hYc
-    have := Submodule.finrank_mono (Submodule.span_mono (R := K) (Finset.coe_subset.2 hYX))
-    have := Submodule.finrank_le (Submodule.span K (X : Set V))
+    have := finrank_mono (span_mono (R := K) (Finset.coe_subset.2 hYX))
+    have := finrank_le (span K (X : Set V))
     omega
   let A : X → Finset (V × V) := fun e => {((e : V), 0), (0, (e : V))}
   have hR : ∀ J : Finset X, J.card ≤ finrank K (U K A J) := by
@@ -269,28 +271,28 @@ theorem core [DecidableEq V] (r p : ℕ) (hV : finrank K V = r + 1) (hp : 1 ≤ 
       exact j.2)
     rw [Finset.card_map] at hc
     have h2 := two_finrank_le
-      (Submodule.span K ((J.map (Function.Embedding.subtype _) : Finset V) : Set V))
-    have hle : (Submodule.span K ((J.map (Function.Embedding.subtype _) : Finset V) : Set V)).map
+      (span K ((J.map (Function.Embedding.subtype _) : Finset V) : Set V))
+    have hle : (span K ((J.map (Function.Embedding.subtype _) : Finset V) : Set V)).map
           (LinearMap.inl K V V) ⊔
-        (Submodule.span K ((J.map (Function.Embedding.subtype _) : Finset V) : Set V)).map
+        (span K ((J.map (Function.Embedding.subtype _) : Finset V) : Set V)).map
           (LinearMap.inr K V V) ≤ U K A J := by
-      rw [Submodule.map_span, Submodule.map_span]
+      rw [map_span, map_span]
       apply sup_le
-      · rw [Submodule.span_le]
+      · rw [span_le]
         rintro _ ⟨v, hv, rfl⟩
         rw [Finset.mem_coe, Finset.mem_map] at hv
         obtain ⟨j, hj, rfl⟩ := hv
         apply le_U A hj
-        apply Submodule.subset_span
+        apply subset_span
         simp [A]
-      · rw [Submodule.span_le]
+      · rw [span_le]
         rintro _ ⟨v, hv, rfl⟩
         rw [Finset.mem_coe, Finset.mem_map] at hv
         obtain ⟨j, hj, rfl⟩ := hv
         apply le_U A hj
-        apply Submodule.subset_span
+        apply subset_span
         simp [A]
-    have := Submodule.finrank_mono hle
+    have := finrank_mono hle
     omega
   obtain ⟨f, hf, hli⟩ := rado _ A rfl hR
   have hf' : ∀ e : X, f e = ((e : V), 0) ∨ f e = (0, (e : V)) := by
@@ -326,9 +328,9 @@ theorem core [DecidableEq V] (r p : ℕ) (hV : finrank K V = r + 1) (hp : 1 ≤ 
   have hBli : LinearIndepOn K id (B : Set V) := hB ▸ hb
   have hBc : B.card = r + 1 := by
     rw [← finrank_span_finset_eq_card hBli, hB, ← hV]
-    have : Submodule.span K b = ⊤ := by
+    have : span K b = ⊤ := by
       rw [eq_top_iff, ← hspan]
-      exact Submodule.span_le.2 hXb
+      exact span_le.2 hXb
     rw [this, finrank_top]
   have hBX : B ⊆ X := Finset.filter_subset _ _
   have hc2 : (X \ B).card = r - p := by

@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_247822
 import Mathlib
+open Cardinal
 
 theorem OMA.solution : type_of% @OMA.S_mo_247822.main := by
   intro S
@@ -7,13 +8,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_247822.main := by
   · rintro ⟨X, hX⟩
     by_contra hS
     rw [not_subsingleton_iff_nontrivial] at hS
-    have h2 : 2 ≤ Cardinal.mk S := Cardinal.two_le_iff.mpr (exists_pair_ne S)
-    have key : ∀ n, Cardinal.mk (X (n + 1)) < Cardinal.mk (X n) := by
+    have h2 : 2 ≤ mk S := two_le_iff.mpr (exists_pair_ne S)
+    have key : ∀ n, mk (X (n + 1)) < mk (X n) := by
       intro n
       obtain ⟨e⟩ := hX n
-      rw [Cardinal.mk_congr e, ← Cardinal.power_def]
-      exact lt_of_lt_of_le (Cardinal.cantor _) (Cardinal.power_le_power_right h2)
-    obtain ⟨n, hn⟩ := WellFounded.not_rel_apply_succ (r := (· < ·)) (fun n => Cardinal.mk (X n))
+      rw [mk_congr e, ← power_def]
+      exact lt_of_lt_of_le (cantor _) (power_le_power_right h2)
+    obtain ⟨n, hn⟩ := WellFounded.not_rel_apply_succ (r := (· < ·)) (fun n => mk (X n))
     exact hn (key n)
   · intro hS
     rcases isEmpty_or_nonempty S with hE | hN

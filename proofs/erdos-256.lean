@@ -1,4 +1,6 @@
 import OMAStatements.S_erdos_256
+open intervalIntegral
+open Metric
 
 namespace Erdos256Disproof
 
@@ -6,11 +8,11 @@ open Filter Finset BigOperators Real
 
 /-! ### Part 0: Elementary trig, harmonic sum, and complex exponential orthogonality -/
 
-private lemma abs_sin_sub_sin_le (a b : ℝ) : |Real.sin a - Real.sin b| ≤ |a - b| := by
-  rw [Real.sin_sub_sin, abs_mul, abs_mul]
-  have h1 : |Real.sin ((a - b) / 2)| ≤ |(a - b) / 2| := Real.abs_sin_le_abs
-  have h2 : |Real.cos ((a + b) / 2)| ≤ 1 := Real.abs_cos_le_one _
-  have h3 : (2 : ℝ) * |Real.sin ((a - b) / 2)| * |Real.cos ((a + b) / 2)| ≤
+private lemma abs_sin_sub_sin_le (a b : ℝ) : |sin a - sin b| ≤ |a - b| := by
+  rw [sin_sub_sin, abs_mul, abs_mul]
+  have h1 : |sin ((a - b) / 2)| ≤ |(a - b) / 2| := abs_sin_le_abs
+  have h2 : |cos ((a + b) / 2)| ≤ 1 := abs_cos_le_one _
+  have h3 : (2 : ℝ) * |sin ((a - b) / 2)| * |cos ((a + b) / 2)| ≤
       2 * |(a - b) / 2| * 1 := by
     gcongr
   have h4 : (2 : ℝ) * |(a - b) / 2| * 1 = |a - b| := by
@@ -18,7 +20,7 @@ private lemma abs_sin_sub_sin_le (a b : ℝ) : |Real.sin a - Real.sin b| ≤ |a 
   simpa [abs_two] using h3.trans_eq h4
 
 private lemma harmonic_sum_le (J : ℕ) (hJ : 1 ≤ J) :
-    ∑ j ∈ Finset.range J, (1 : ℝ) / ((j : ℝ) + 1) ≤ 1 + Real.log (J : ℝ) := by
+    ∑ j ∈ range J, (1 : ℝ) / ((j : ℝ) + 1) ≤ 1 + log (J : ℝ) := by
   induction J with
   | zero => omega
   | succ k ih =>
@@ -28,32 +30,32 @@ private lemma harmonic_sum_le (J : ℕ) (hJ : 1 ≤ J) :
       have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk1
       have hk1pos : (0 : ℝ) < (k : ℝ) + 1 := by linarith
       rw [Finset.sum_range_succ]
-      have hstep : (1 : ℝ) / ((k : ℝ) + 1) ≤ Real.log ((k : ℝ) + 1) - Real.log (k : ℝ) := by
-        have hexp : (k : ℝ) / ((k : ℝ) + 1) ≤ Real.exp (-(1 / ((k : ℝ) + 1))) := by
-          have h := Real.add_one_le_exp (-(1 / ((k : ℝ) + 1)))
+      have hstep : (1 : ℝ) / ((k : ℝ) + 1) ≤ log ((k : ℝ) + 1) - log (k : ℝ) := by
+        have hexp : (k : ℝ) / ((k : ℝ) + 1) ≤ exp (-(1 / ((k : ℝ) + 1))) := by
+          have h := add_one_le_exp (-(1 / ((k : ℝ) + 1)))
           have heq : -(1 / ((k : ℝ) + 1)) + 1 = (k : ℝ) / ((k : ℝ) + 1) := by
             field_simp; ring
           linarith
-        have hlog := Real.log_le_log (div_pos hkpos hk1pos) hexp
-        rw [Real.log_div hkpos.ne' hk1pos.ne', Real.log_exp] at hlog
+        have hlog := log_le_log (div_pos hkpos hk1pos) hexp
+        rw [log_div hkpos.ne' hk1pos.ne', log_exp] at hlog
         linarith
       have hih := ih hk1
       push_cast
       linarith
 
 private lemma dirichlet_cos_sum (N : ℕ) (x : ℝ) :
-    2 * Real.sin (x / 2) * ∑ k ∈ Finset.Icc 1 N, Real.cos ((k : ℝ) * x) =
-      Real.sin (((N : ℝ) + 1 / 2) * x) - Real.sin (x / 2) := by
+    2 * sin (x / 2) * ∑ k ∈ Finset.Icc 1 N, cos ((k : ℝ) * x) =
+      sin (((N : ℝ) + 1 / 2) * x) - sin (x / 2) := by
   induction N with
   | zero => simp [div_eq_inv_mul]
   | succ n ih =>
     have hIcc : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) := by
-      ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      ext k; simp only [mem_Icc, mem_insert]; omega
     have hnot : n + 1 ∉ Finset.Icc 1 n := by simp
-    rw [hIcc, Finset.sum_insert hnot, mul_add, ih]
-    have htrig : 2 * Real.sin (x / 2) * Real.cos (((n + 1 : ℕ) : ℝ) * x) =
-        Real.sin ((((n + 1 : ℕ) : ℝ) + 1 / 2) * x) - Real.sin (((n : ℝ) + 1 / 2) * x) := by
-      rw [Real.sin_sub_sin]
+    rw [hIcc, sum_insert hnot, mul_add, ih]
+    have htrig : 2 * sin (x / 2) * cos (((n + 1 : ℕ) : ℝ) * x) =
+        sin ((((n + 1 : ℕ) : ℝ) + 1 / 2) * x) - sin (((n : ℝ) + 1 / 2) * x) := by
+      rw [sin_sub_sin]
       have h1 : ((((n + 1 : ℕ) : ℝ) + 1 / 2) * x - ((n : ℝ) + 1 / 2) * x) / 2 = x / 2 := by
         push_cast; ring
       have h2 : ((((n + 1 : ℕ) : ℝ) + 1 / 2) * x + ((n : ℝ) + 1 / 2) * x) / 2 =
@@ -85,7 +87,7 @@ private lemma integral_cexp_int_mul (n : ℤ) :
     have hcont : ContinuousOn (fun t : ℝ => Complex.exp (Complex.I * (n : ℂ) * (t : ℂ)))
         (Set.uIcc 0 (2 * Real.pi)) := by
       fun_prop
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hcont.intervalIntegrable)]
+    rw [integral_eq_sub_of_hasDerivAt hderiv (hcont.intervalIntegrable)]
     dsimp [F]
     have h2pi : Complex.exp (Complex.I * (n : ℂ) * ((2 * Real.pi : ℝ) : ℂ)) = 1 := by
       have heq : Complex.I * (n : ℂ) * ((2 * Real.pi : ℝ) : ℂ) =
@@ -96,14 +98,14 @@ private lemma integral_cexp_int_mul (n : ℤ) :
     simp
 
 private lemma integral_cos_mul_cos (k m : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) :
-    (∫ t in (0 : ℝ)..(2 * Real.pi), Real.cos ((k : ℝ) * t) * Real.cos ((m : ℝ) * t)) =
+    (∫ t in (0 : ℝ)..(2 * Real.pi), cos ((k : ℝ) * t) * cos ((m : ℝ) * t)) =
       if k = m then Real.pi else 0 := by
-  have hident : ∀ t : ℝ, Real.cos ((k : ℝ) * t) * Real.cos ((m : ℝ) * t) =
+  have hident : ∀ t : ℝ, cos ((k : ℝ) * t) * cos ((m : ℝ) * t) =
       (1 / 2 : ℝ) * (Complex.exp (Complex.I * ((k : ℤ) + (m : ℤ) : ℤ) * (t : ℂ))).re +
       (1 / 2 : ℝ) * (Complex.exp (Complex.I * ((k : ℤ) - (m : ℤ) : ℤ) * (t : ℂ))).re := by
     intro t
     have hre : ∀ z : ℤ,
-        (Complex.exp (Complex.I * (z : ℂ) * (t : ℂ))).re = Real.cos ((z : ℝ) * t) := by
+        (Complex.exp (Complex.I * (z : ℂ) * (t : ℂ))).re = cos ((z : ℝ) * t) := by
       intro z
       have h1 : Complex.I * (z : ℂ) * (t : ℂ) = (((z : ℝ) * t : ℝ) : ℂ) * Complex.I := by
         push_cast; ring
@@ -113,7 +115,7 @@ private lemma integral_cos_mul_cos (k m : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) :
       ring
     rw [hre ((k : ℤ) + (m : ℤ)), hre ((k : ℤ) - (m : ℤ))]
     push_cast
-    rw [add_mul, sub_mul, Real.cos_add, Real.cos_sub]
+    rw [add_mul, sub_mul, cos_add, cos_sub]
     ring
   simp_rw [hident]
   have hint : ∀ z : ℤ, IntervalIntegrable
@@ -124,8 +126,8 @@ private lemma integral_cos_mul_cos (k m : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) :
       (fun t : ℝ => Complex.exp (Complex.I * (z : ℂ) * (t : ℂ)))
       MeasureTheory.volume 0 (2 * Real.pi) := by
     intro z; exact (by fun_prop : Continuous _).intervalIntegrable _ _
-  rw [intervalIntegral.integral_add ((hint _).const_mul _) ((hint _).const_mul _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+  rw [integral_add ((hint _).const_mul _) ((hint _).const_mul _),
+      integral_const_mul, integral_const_mul]
   have hre_int : ∀ z : ℤ,
       (∫ t in (0 : ℝ)..(2 * Real.pi), (Complex.exp (Complex.I * (z : ℂ) * (t : ℂ))).re) =
         (∫ t in (0 : ℝ)..(2 * Real.pi), Complex.exp (Complex.I * (z : ℂ) * (t : ℂ))).re := by
@@ -143,13 +145,13 @@ private lemma integral_cos_mul_cos (k m : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) :
     simp
 
 private lemma integral_sin_mul_cos (k m : ℕ) :
-    (∫ t in (0 : ℝ)..(2 * Real.pi), Real.sin ((k : ℝ) * t) * Real.cos ((m : ℝ) * t)) = 0 := by
-  have hident : ∀ t : ℝ, Real.sin ((k : ℝ) * t) * Real.cos ((m : ℝ) * t) =
+    (∫ t in (0 : ℝ)..(2 * Real.pi), sin ((k : ℝ) * t) * cos ((m : ℝ) * t)) = 0 := by
+  have hident : ∀ t : ℝ, sin ((k : ℝ) * t) * cos ((m : ℝ) * t) =
       (1 / 2 : ℝ) * (Complex.exp (Complex.I * ((k : ℤ) + (m : ℤ) : ℤ) * (t : ℂ))).im +
       (1 / 2 : ℝ) * (Complex.exp (Complex.I * ((k : ℤ) - (m : ℤ) : ℤ) * (t : ℂ))).im := by
     intro t
     have him : ∀ z : ℤ,
-        (Complex.exp (Complex.I * (z : ℂ) * (t : ℂ))).im = Real.sin ((z : ℝ) * t) := by
+        (Complex.exp (Complex.I * (z : ℂ) * (t : ℂ))).im = sin ((z : ℝ) * t) := by
       intro z
       have h1 : Complex.I * (z : ℂ) * (t : ℂ) = (((z : ℝ) * t : ℝ) : ℂ) * Complex.I := by
         push_cast; ring
@@ -159,7 +161,7 @@ private lemma integral_sin_mul_cos (k m : ℕ) :
       ring
     rw [him ((k : ℤ) + (m : ℤ)), him ((k : ℤ) - (m : ℤ))]
     push_cast
-    rw [add_mul, sub_mul, Real.sin_add, Real.sin_sub]
+    rw [add_mul, sub_mul, sin_add, sin_sub]
     ring
   simp_rw [hident]
   have hint : ∀ z : ℤ, IntervalIntegrable
@@ -170,8 +172,8 @@ private lemma integral_sin_mul_cos (k m : ℕ) :
       (fun t : ℝ => Complex.exp (Complex.I * (z : ℂ) * (t : ℂ)))
       MeasureTheory.volume 0 (2 * Real.pi) := by
     intro z; exact (by fun_prop : Continuous _).intervalIntegrable _ _
-  rw [intervalIntegral.integral_add ((hint _).const_mul _) ((hint _).const_mul _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+  rw [integral_add ((hint _).const_mul _) ((hint _).const_mul _),
+      integral_const_mul, integral_const_mul]
   have him_int : ∀ z : ℤ,
       (∫ t in (0 : ℝ)..(2 * Real.pi), (Complex.exp (Complex.I * (z : ℂ) * (t : ℂ))).im) =
         (∫ t in (0 : ℝ)..(2 * Real.pi), Complex.exp (Complex.I * (z : ℂ) * (t : ℂ))).im := by
@@ -181,8 +183,8 @@ private lemma integral_sin_mul_cos (k m : ℕ) :
   split_ifs <;> simp
 
 private lemma integral_cos_nat (k : ℕ) (hk : 1 ≤ k) :
-    (∫ t in (0 : ℝ)..(2 * Real.pi), Real.cos ((k : ℝ) * t)) = 0 := by
-  have hident : ∀ t : ℝ, Real.cos ((k : ℝ) * t) =
+    (∫ t in (0 : ℝ)..(2 * Real.pi), cos ((k : ℝ) * t)) = 0 := by
+  have hident : ∀ t : ℝ, cos ((k : ℝ) * t) =
       (Complex.exp (Complex.I * ((k : ℤ) : ℂ) * (t : ℂ))).re := by
     intro t
     have h1 : Complex.I * ((k : ℤ) : ℂ) * (t : ℂ) = (((k : ℝ) * t : ℝ) : ℂ) * Complex.I := by
@@ -206,7 +208,7 @@ private lemma integral_cos_nat (k : ℕ) (hk : 1 ≤ k) :
   simp
 
 private lemma integral_sin_nat (k : ℕ) :
-    (∫ t in (0 : ℝ)..(2 * Real.pi), Real.sin ((k : ℝ) * t)) = 0 := by
+    (∫ t in (0 : ℝ)..(2 * Real.pi), sin ((k : ℝ) * t)) = 0 := by
   have := integral_sin_mul_cos k 0
   simpa using this
 
@@ -215,7 +217,7 @@ private lemma integral_sin_nat (k : ℕ) :
 private lemma summable_inv_shift_pow (q A : ℕ) (hq : 2 ≤ q) (hA : 1 ≤ A) :
     Summable (fun j : ℕ => ((j + A : ℕ) : ℝ)⁻¹ ^ q) := by
   have hbase : Summable (fun n : ℕ => ((n : ℝ) ^ 2)⁻¹) :=
-    (Real.summable_nat_pow_inv (p := 2)).mpr Nat.one_lt_two
+    (summable_nat_pow_inv (p := 2)).mpr Nat.one_lt_two
   have hshift : Summable (fun j : ℕ => (((j + A : ℕ) : ℝ) ^ 2)⁻¹) :=
     hbase.comp_injective (fun a b h => by omega)
   refine Summable.of_nonneg_of_le (fun j => by positivity) (fun j => ?_) hshift
@@ -226,13 +228,13 @@ private lemma summable_inv_shift_pow (q A : ℕ) (hq : 2 ≤ q) (hA : 1 ≤ A) :
   exact inv_anti₀ (by positivity) hpow
 
 private lemma summable_sin_div_pow (q A : ℕ) (hq : 2 ≤ q) (hA : 1 ≤ A) (x : ℝ) :
-    Summable (fun j : ℕ => Real.sin (x / ((j + A : ℕ) : ℝ) ^ q)) := by
+    Summable (fun j : ℕ => sin (x / ((j + A : ℕ) : ℝ) ^ q)) := by
   refine Summable.of_norm_bounded ((summable_inv_shift_pow q A hq hA).mul_left |x|) ?_
   intro j
-  rw [Real.norm_eq_abs]
+  rw [norm_eq_abs]
   calc
-    |Real.sin (x / ((j + A : ℕ) : ℝ) ^ q)| ≤ |x / ((j + A : ℕ) : ℝ) ^ q| :=
-      Real.abs_sin_le_abs
+    |sin (x / ((j + A : ℕ) : ℝ) ^ q)| ≤ |x / ((j + A : ℕ) : ℝ) ^ q| :=
+      abs_sin_le_abs
     _ = |x| * ((j + A : ℕ) : ℝ)⁻¹ ^ q := by
       rw [abs_div, abs_of_nonneg (pow_nonneg (Nat.cast_nonneg (α := ℝ) (j + A)) q),
           div_eq_mul_inv, inv_pow]
@@ -244,11 +246,11 @@ private lemma alt_sum_even_lower {I : ℕ → ℝ} (hanti : ∀ k ≥ 1, I (k + 
   | succ m ih =>
     have hsplit : Finset.Ico 1 (2 * (m + 1) + 1) =
         insert (2 * m + 2) (insert (2 * m + 1) (Finset.Ico 1 (2 * m + 1))) := by
-      ext k; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+      ext k; simp only [mem_Ico, mem_insert]; omega
     have hnot1 : 2 * m + 1 ∉ Finset.Ico 1 (2 * m + 1) := by simp
     have hnot2 : 2 * m + 2 ∉ insert (2 * m + 1) (Finset.Ico 1 (2 * m + 1)) := by
-      simp only [Finset.mem_insert, Finset.mem_Ico]; omega
-    rw [hsplit, Finset.sum_insert hnot2, Finset.sum_insert hnot1]
+      simp only [mem_insert, mem_Ico]; omega
+    rw [hsplit, sum_insert hnot2, sum_insert hnot1]
     have hp1 : (-1 : ℝ) ^ (2 * m + 1) = -1 := by
       rw [pow_succ, pow_mul]; norm_num
     have hp2 : (-1 : ℝ) ^ (2 * m + 2) = 1 := by
@@ -269,9 +271,9 @@ private lemma alt_sum_with_rem_lower {I : ℕ → ℝ} (hanti : ∀ k ≥ 1, I (
     have hKeq : K = 2 * r + 2 := by omega
     rw [hKeq]
     have hsplit : Finset.Ico 1 (2 * r + 2) = insert (2 * r + 1) (Finset.Ico 1 (2 * r + 1)) := by
-      ext k; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+      ext k; simp only [mem_Ico, mem_insert]; omega
     have hnot : 2 * r + 1 ∉ Finset.Ico 1 (2 * r + 1) := by simp
-    rw [hsplit, Finset.sum_insert hnot]
+    rw [hsplit, sum_insert hnot]
     have hp1 : (-1 : ℝ) ^ (2 * r + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
     have hp2 : (-1 : ℝ) ^ (2 * r + 2) = 1 := by
       have : 2 * r + 2 = 2 * (r + 1) := by ring
@@ -288,106 +290,106 @@ private lemma alt_sum_with_rem_lower {I : ℕ → ℝ} (hanti : ∀ k ≥ 1, I (
 
 private lemma integral_rpow_sin_lower (q : ℕ) (hq : 2 ≤ q) (a M : ℝ)
     (ha0 : 0 < a) (ha : a ≤ Real.pi / 4) (hM : Real.pi < M) :
-    (1 / 40 : ℝ) ≤ ∫ u in a..M, u ^ (-(1 : ℝ) - 1 / (q : ℝ)) * Real.sin u := by
+    (1 / 40 : ℝ) ≤ ∫ u in a..M, u ^ (-(1 : ℝ) - 1 / (q : ℝ)) * sin u := by
   let p : ℝ := -(1 : ℝ) - 1 / (q : ℝ)
   let h : ℝ → ℝ := fun u => u ^ p
   have hp_neg : p < 0 := by
     dsimp [p]
     have hqpos : (0 : ℝ) < (q : ℝ) := by positivity
     linarith [div_pos one_pos hqpos]
-  have hh_pos : ∀ u : ℝ, 0 < u → 0 < h u := fun u hu => Real.rpow_pos_of_pos hu p
+  have hh_pos : ∀ u : ℝ, 0 < u → 0 < h u := fun u hu => rpow_pos_of_pos hu p
   have hh_anti : ∀ u v : ℝ, 0 < u → u ≤ v → h v ≤ h u := fun u v hu huv =>
-    Real.rpow_le_rpow_of_nonpos hu huv hp_neg.le
+    rpow_le_rpow_of_nonpos hu huv hp_neg.le
   have hh_cont : ∀ u v : ℝ, 0 < u → u ≤ v →
-      ContinuousOn (fun t => h t * Real.sin t) (Set.uIcc u v) := by
+      ContinuousOn (fun t => h t * sin t) (Set.uIcc u v) := by
     intro u v hu huv
     rw [Set.uIcc_of_le huv]
-    refine ContinuousOn.mul ?_ Real.continuous_sin.continuousOn
+    refine ContinuousOn.mul ?_ continuous_sin.continuousOn
     refine ContinuousOn.rpow_const continuousOn_id fun t ht => Or.inl (lt_of_lt_of_le hu ht.1).ne'
   have hint : ∀ u v : ℝ, 0 < u → u ≤ v →
-      IntervalIntegrable (fun t => h t * Real.sin t) MeasureTheory.volume u v :=
+      IntervalIntegrable (fun t => h t * sin t) MeasureTheory.volume u v :=
     fun u v hu huv => (hh_cont u v hu huv).intervalIntegrable
   -- Split [a, M] into [a, pi], [k*pi, (k+1)*pi] for 1 <= k < K, and [K*pi, M]
   let K : ℕ := Nat.floor (M / Real.pi)
   have hK1 : 1 ≤ K := by
     rw [Nat.one_le_floor_iff]
-    exact (one_lt_div Real.pi_pos).mpr hM |>.le
+    exact (one_lt_div pi_pos).mpr hM |>.le
   have hKpi_le : (K : ℝ) * Real.pi ≤ M := by
-    have := Nat.floor_le (div_nonneg (lt_trans Real.pi_pos hM).le Real.pi_pos.le)
-    exact (le_div_iff₀ Real.pi_pos).mp this
+    have := Nat.floor_le (div_nonneg (lt_trans pi_pos hM).le pi_pos.le)
+    exact (le_div_iff₀ pi_pos).mp this
   have hM_lt : M < ((K + 1 : ℕ) : ℝ) * Real.pi := by
     have := Nat.lt_floor_add_one (M / Real.pi)
     push_cast
-    exact (div_lt_iff₀ Real.pi_pos).mp this
-  have ha_le_pi : a ≤ Real.pi := le_trans ha (by linarith [Real.pi_pos])
-  have hsplit1 : (∫ u in a..M, h u * Real.sin u) =
-      (∫ u in a..Real.pi, h u * Real.sin u) +
-      (∫ u in Real.pi..((K : ℝ) * Real.pi), h u * Real.sin u) +
-      (∫ u in ((K : ℝ) * Real.pi)..M, h u * Real.sin u) := by
+    exact (div_lt_iff₀ pi_pos).mp this
+  have ha_le_pi : a ≤ Real.pi := le_trans ha (by linarith [pi_pos])
+  have hsplit1 : (∫ u in a..M, h u * sin u) =
+      (∫ u in a..Real.pi, h u * sin u) +
+      (∫ u in Real.pi..((K : ℝ) * Real.pi), h u * sin u) +
+      (∫ u in ((K : ℝ) * Real.pi)..M, h u * sin u) := by
     have hKpi_pos : 0 < (K : ℝ) * Real.pi := by positivity
     have hpi_le_Kpi : Real.pi ≤ (K : ℝ) * Real.pi := by
-      have : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK1
-      nlinarith [Real.pi_pos]
-    have h1 := intervalIntegral.integral_add_adjacent_intervals
-      (hint a Real.pi ha0 ha_le_pi) (hint Real.pi ((K : ℝ) * Real.pi) Real.pi_pos hpi_le_Kpi)
-    have h2 := intervalIntegral.integral_add_adjacent_intervals
+      have : (1 : ℝ) ≤ (K : ℝ) := mod_cast hK1
+      nlinarith [pi_pos]
+    have h1 := integral_add_adjacent_intervals
+      (hint a Real.pi ha0 ha_le_pi) (hint Real.pi ((K : ℝ) * Real.pi) pi_pos hpi_le_Kpi)
+    have h2 := integral_add_adjacent_intervals
       (hint a ((K : ℝ) * Real.pi) ha0 (ha_le_pi.trans hpi_le_Kpi))
       (hint ((K : ℝ) * Real.pi) M hKpi_pos hKpi_le)
     linarith
-  have hmid : (∫ u in Real.pi..((K : ℝ) * Real.pi), h u * Real.sin u) =
+  have hmid : (∫ u in Real.pi..((K : ℝ) * Real.pi), h u * sin u) =
       ∑ k ∈ Finset.Ico 1 K, ∫ u in ((k : ℝ) * Real.pi)..(((k + 1 : ℕ) : ℝ) * Real.pi),
-        h u * Real.sin u := by
-    have hsum := intervalIntegral.sum_integral_adjacent_intervals_Ico (m := 1) (n := K)
-      (f := fun u => h u * Real.sin u) (μ := MeasureTheory.volume)
+        h u * sin u := by
+    have hsum := sum_integral_adjacent_intervals_Ico (m := 1) (n := K)
+      (f := fun u => h u * sin u) (μ := MeasureTheory.volume)
       (a := fun k : ℕ => (k : ℝ) * Real.pi) hK1 (fun k hk => by
         have hk1 : 1 ≤ k := (Set.mem_Ico.mp hk).1
         have hkpos : 0 < (k : ℝ) * Real.pi := by positivity
         have hle : (k : ℝ) * Real.pi ≤ ((k + 1 : ℕ) : ℝ) * Real.pi := by
-          push_cast; nlinarith [Real.pi_pos]
+          push_cast; nlinarith [pi_pos]
         exact hint _ _ hkpos hle)
     simpa using hsum.symm
   -- Rewrite each arch k >= 1 as (-1)^k * I k
-  let I : ℕ → ℝ := fun k => ∫ t in (0 : ℝ)..Real.pi, h (t + (k : ℝ) * Real.pi) * Real.sin t
+  let I : ℕ → ℝ := fun k => ∫ t in (0 : ℝ)..Real.pi, h (t + (k : ℝ) * Real.pi) * sin t
   have harch : ∀ k : ℕ, 1 ≤ k →
-      (∫ u in ((k : ℝ) * Real.pi)..(((k + 1 : ℕ) : ℝ) * Real.pi), h u * Real.sin u) =
+      (∫ u in ((k : ℝ) * Real.pi)..(((k + 1 : ℕ) : ℝ) * Real.pi), h u * sin u) =
         (-1 : ℝ) ^ k * I k := by
     intro k _
-    have hcomp := intervalIntegral.integral_comp_add_right
-      (f := fun u => h u * Real.sin u) (a := (0 : ℝ)) (b := Real.pi) ((k : ℝ) * Real.pi)
+    have hcomp := integral_comp_add_right
+      (f := fun u => h u * sin u) (a := (0 : ℝ)) (b := Real.pi) ((k : ℝ) * Real.pi)
     have h0 : (0 : ℝ) + (k : ℝ) * Real.pi = (k : ℝ) * Real.pi := zero_add _
     have h1 : Real.pi + (k : ℝ) * Real.pi = ((k + 1 : ℕ) : ℝ) * Real.pi := by push_cast; ring
     rw [h0, h1] at hcomp
     rw [← hcomp]
-    have hsin : ∀ t : ℝ, h (t + (k : ℝ) * Real.pi) * Real.sin (t + (k : ℝ) * Real.pi) =
-        (-1 : ℝ) ^ k * (h (t + (k : ℝ) * Real.pi) * Real.sin t) := by
+    have hsin : ∀ t : ℝ, h (t + (k : ℝ) * Real.pi) * sin (t + (k : ℝ) * Real.pi) =
+        (-1 : ℝ) ^ k * (h (t + (k : ℝ) * Real.pi) * sin t) := by
       intro t
-      rw [Real.sin_add_nat_mul_pi]
+      rw [sin_add_nat_mul_pi]
       ring
     simp_rw [hsin]
-    rw [intervalIntegral.integral_const_mul]
-  let R : ℝ := ∫ t in (0 : ℝ)..(M - (K : ℝ) * Real.pi), h (t + (K : ℝ) * Real.pi) * Real.sin t
-  have hrem : (∫ u in ((K : ℝ) * Real.pi)..M, h u * Real.sin u) = (-1 : ℝ) ^ K * R := by
-    have hcomp := intervalIntegral.integral_comp_add_right
-      (f := fun u => h u * Real.sin u) (a := (0 : ℝ)) (b := M - (K : ℝ) * Real.pi)
+    rw [integral_const_mul]
+  let R : ℝ := ∫ t in (0 : ℝ)..(M - (K : ℝ) * Real.pi), h (t + (K : ℝ) * Real.pi) * sin t
+  have hrem : (∫ u in ((K : ℝ) * Real.pi)..M, h u * sin u) = (-1 : ℝ) ^ K * R := by
+    have hcomp := integral_comp_add_right
+      (f := fun u => h u * sin u) (a := (0 : ℝ)) (b := M - (K : ℝ) * Real.pi)
       ((K : ℝ) * Real.pi)
     have h0 : (0 : ℝ) + (K : ℝ) * Real.pi = (K : ℝ) * Real.pi := zero_add _
     have h1 : M - (K : ℝ) * Real.pi + (K : ℝ) * Real.pi = M := sub_add_cancel _ _
     rw [h0, h1] at hcomp
     rw [← hcomp]
-    have hsin : ∀ t : ℝ, h (t + (K : ℝ) * Real.pi) * Real.sin (t + (K : ℝ) * Real.pi) =
-        (-1 : ℝ) ^ K * (h (t + (K : ℝ) * Real.pi) * Real.sin t) := by
+    have hsin : ∀ t : ℝ, h (t + (K : ℝ) * Real.pi) * sin (t + (K : ℝ) * Real.pi) =
+        (-1 : ℝ) ^ K * (h (t + (K : ℝ) * Real.pi) * sin t) := by
       intro t
-      rw [Real.sin_add_nat_mul_pi]
+      rw [sin_add_nat_mul_pi]
       ring
     simp_rw [hsin]
-    rw [intervalIntegral.integral_const_mul]
+    rw [integral_const_mul]
   have hI_int : ∀ k : ℕ, 1 ≤ k → ∀ c d : ℝ, 0 ≤ c → c ≤ d → d ≤ Real.pi →
-      IntervalIntegrable (fun t => h (t + (k : ℝ) * Real.pi) * Real.sin t)
+      IntervalIntegrable (fun t => h (t + (k : ℝ) * Real.pi) * sin t)
         MeasureTheory.volume c d := by
     intro k hk c d hc hcd _
-    have hcont : ContinuousOn (fun t => h (t + (k : ℝ) * Real.pi) * Real.sin t) (Set.uIcc c d) := by
+    have hcont : ContinuousOn (fun t => h (t + (k : ℝ) * Real.pi) * sin t) (Set.uIcc c d) := by
       rw [Set.uIcc_of_le hcd]
-      refine ContinuousOn.mul ?_ Real.continuous_sin.continuousOn
+      refine ContinuousOn.mul ?_ continuous_sin.continuousOn
       refine ContinuousOn.rpow_const (continuousOn_id.add continuousOn_const) fun t ht => ?_
       left
       have hkpos : 0 < (k : ℝ) * Real.pi := by positivity
@@ -395,19 +397,19 @@ private lemma integral_rpow_sin_lower (q : ℕ) (hq : 2 ≤ q) (a M : ℝ)
     exact hcont.intervalIntegrable
   have hanti : ∀ k : ℕ, 1 ≤ k → I (k + 1) ≤ I k := by
     intro k hk
-    apply intervalIntegral.integral_mono_on Real.pi_pos.le
-      (hI_int (k + 1) (by omega) 0 Real.pi le_rfl Real.pi_pos.le le_rfl)
-      (hI_int k hk 0 Real.pi le_rfl Real.pi_pos.le le_rfl)
+    apply integral_mono_on pi_pos.le
+      (hI_int (k + 1) (by omega) 0 Real.pi le_rfl pi_pos.le le_rfl)
+      (hI_int k hk 0 Real.pi le_rfl pi_pos.le le_rfl)
     intro t ht
-    have hsin_nn : 0 ≤ Real.sin t := Real.sin_nonneg_of_nonneg_of_le_pi ht.1 ht.2
+    have hsin_nn : 0 ≤ sin t := sin_nonneg_of_nonneg_of_le_pi ht.1 ht.2
     have hpos : 0 < t + (k : ℝ) * Real.pi := by
       have : 0 < (k : ℝ) * Real.pi := by positivity
       linarith [ht.1]
     have hle : t + (k : ℝ) * Real.pi ≤ t + ((k + 1 : ℕ) : ℝ) * Real.pi := by
-      push_cast; nlinarith [Real.pi_pos]
+      push_cast; nlinarith [pi_pos]
     exact mul_le_mul_of_nonneg_right (hh_anti _ _ hpos hle) hsin_nn
   have hR0 : 0 ≤ R := by
-    apply intervalIntegral.integral_nonneg (sub_nonneg.mpr hKpi_le)
+    apply integral_nonneg (sub_nonneg.mpr hKpi_le)
     intro t ht
     have ht_le_pi : t ≤ Real.pi := by
       have : M - (K : ℝ) * Real.pi ≤ Real.pi := by push_cast at hM_lt; linarith
@@ -415,102 +417,102 @@ private lemma integral_rpow_sin_lower (q : ℕ) (hq : 2 ≤ q) (a M : ℝ)
     have hpos : 0 < t + (K : ℝ) * Real.pi := by
       have : 0 < (K : ℝ) * Real.pi := by positivity
       linarith [ht.1]
-    exact mul_nonneg (hh_pos _ hpos).le (Real.sin_nonneg_of_nonneg_of_le_pi ht.1 ht_le_pi)
+    exact mul_nonneg (hh_pos _ hpos).le (sin_nonneg_of_nonneg_of_le_pi ht.1 ht_le_pi)
   have hRK : R ≤ I K := by
     have hMsub_nn : 0 ≤ M - (K : ℝ) * Real.pi := sub_nonneg.mpr hKpi_le
     have hMsub_le : M - (K : ℝ) * Real.pi ≤ Real.pi := by push_cast at hM_lt; linarith
-    have hsplitR := intervalIntegral.integral_add_adjacent_intervals
+    have hsplitR := integral_add_adjacent_intervals
       (hI_int K hK1 0 (M - (K : ℝ) * Real.pi) le_rfl hMsub_nn hMsub_le)
       (hI_int K hK1 (M - (K : ℝ) * Real.pi) Real.pi hMsub_nn hMsub_le le_rfl)
     have htail_nn : 0 ≤ ∫ t in (M - (K : ℝ) * Real.pi)..Real.pi,
-        h (t + (K : ℝ) * Real.pi) * Real.sin t := by
-      apply intervalIntegral.integral_nonneg hMsub_le
+        h (t + (K : ℝ) * Real.pi) * sin t := by
+      apply integral_nonneg hMsub_le
       intro t ht
       have ht0 : 0 ≤ t := hMsub_nn.trans ht.1
       have hpos : 0 < t + (K : ℝ) * Real.pi := by
         have : 0 < (K : ℝ) * Real.pi := by positivity
         linarith
-      exact mul_nonneg (hh_pos _ hpos).le (Real.sin_nonneg_of_nonneg_of_le_pi ht0 ht.2)
+      exact mul_nonneg (hh_pos _ hpos).le (sin_nonneg_of_nonneg_of_le_pi ht0 ht.2)
     dsimp [R, I] at hsplitR ⊢
     linarith
   have htail_bound : -I 1 ≤
-      (∫ u in Real.pi..((K : ℝ) * Real.pi), h u * Real.sin u) +
-      (∫ u in ((K : ℝ) * Real.pi)..M, h u * Real.sin u) := by
-    rw [hmid, Finset.sum_congr rfl (fun k hk => harch k (Finset.mem_Ico.mp hk).1), hrem]
+      (∫ u in Real.pi..((K : ℝ) * Real.pi), h u * sin u) +
+      (∫ u in ((K : ℝ) * Real.pi)..M, h u * sin u) := by
+    rw [hmid, sum_congr rfl (fun k hk => harch k (mem_Ico.mp hk).1), hrem]
     exact alt_sum_with_rem_lower hanti K hK1 R hR0 hRK
   -- Now prove (∫ u in a..pi, h u * sin u) - I 1 >= 1/40
-  have hhead : (1 / 40 : ℝ) ≤ (∫ u in a..Real.pi, h u * Real.sin u) - I 1 := by
+  have hhead : (1 / 40 : ℝ) ≤ (∫ u in a..Real.pi, h u * sin u) - I 1 := by
     have hpi4_pos : (0 : ℝ) < Real.pi / 4 := by positivity
-    have hpi4_le : Real.pi / 4 ≤ Real.pi := by linarith [Real.pi_pos]
-    have hI0_ge : (∫ u in (Real.pi / 4)..Real.pi, h u * Real.sin u) ≤
-        ∫ u in a..Real.pi, h u * Real.sin u := by
-      have hsp := intervalIntegral.integral_add_adjacent_intervals
+    have hpi4_le : Real.pi / 4 ≤ Real.pi := by linarith [pi_pos]
+    have hI0_ge : (∫ u in (Real.pi / 4)..Real.pi, h u * sin u) ≤
+        ∫ u in a..Real.pi, h u * sin u := by
+      have hsp := integral_add_adjacent_intervals
         (hint a (Real.pi / 4) ha0 ha) (hint (Real.pi / 4) Real.pi hpi4_pos hpi4_le)
-      have hnn : 0 ≤ ∫ u in a..(Real.pi / 4), h u * Real.sin u := by
-        apply intervalIntegral.integral_nonneg ha
+      have hnn : 0 ≤ ∫ u in a..(Real.pi / 4), h u * sin u := by
+        apply integral_nonneg ha
         intro u hu
         have hu_pos : 0 < u := lt_of_lt_of_le ha0 hu.1
         have hu_le : u ≤ Real.pi := hu.2.trans hpi4_le
         exact mul_nonneg (hh_pos u hu_pos).le
-          (Real.sin_nonneg_of_nonneg_of_le_pi hu_pos.le hu_le)
+          (sin_nonneg_of_nonneg_of_le_pi hu_pos.le hu_le)
       linarith
     have hI1_sp : I 1 =
-        (∫ t in (0 : ℝ)..(Real.pi / 4), h (t + Real.pi) * Real.sin t) +
-        (∫ t in (Real.pi / 4)..Real.pi, h (t + Real.pi) * Real.sin t) := by
-      have := intervalIntegral.integral_add_adjacent_intervals
+        (∫ t in (0 : ℝ)..(Real.pi / 4), h (t + Real.pi) * sin t) +
+        (∫ t in (Real.pi / 4)..Real.pi, h (t + Real.pi) * sin t) := by
+      have := integral_add_adjacent_intervals
         (hI_int 1 le_rfl 0 (Real.pi / 4) le_rfl hpi4_pos.le hpi4_le)
         (hI_int 1 le_rfl (Real.pi / 4) Real.pi hpi4_pos.le hpi4_le le_rfl)
       simpa [I] using this.symm
-    have hcos_pi4 : (1 / 2 : ℝ) ≤ Real.cos (Real.pi / 4) := by
-      rw [Real.cos_pi_div_four]
-      have : (1 : ℝ) ≤ Real.sqrt 2 := by
-        rw [← Real.sqrt_one]
-        exact Real.sqrt_le_sqrt (by norm_num)
+    have hcos_pi4 : (1 / 2 : ℝ) ≤ cos (Real.pi / 4) := by
+      rw [cos_pi_div_four]
+      have : (1 : ℝ) ≤ sqrt 2 := by
+        rw [← sqrt_one]
+        exact sqrt_le_sqrt (by norm_num)
       linarith
     -- Upper bound on first piece of I 1: <= (1/2) * h pi
-    have hI1a : (∫ t in (0 : ℝ)..(Real.pi / 4), h (t + Real.pi) * Real.sin t) ≤
+    have hI1a : (∫ t in (0 : ℝ)..(Real.pi / 4), h (t + Real.pi) * sin t) ≤
         (1 / 2 : ℝ) * h Real.pi := by
-      have h1 : (∫ t in (0 : ℝ)..(Real.pi / 4), h (t + Real.pi) * Real.sin t) ≤
-          ∫ t in (0 : ℝ)..(Real.pi / 4), h Real.pi * Real.sin t := by
-        apply intervalIntegral.integral_mono_on hpi4_pos.le
+      have h1 : (∫ t in (0 : ℝ)..(Real.pi / 4), h (t + Real.pi) * sin t) ≤
+          ∫ t in (0 : ℝ)..(Real.pi / 4), h Real.pi * sin t := by
+        apply integral_mono_on hpi4_pos.le
           (by simpa using hI_int 1 le_rfl 0 (Real.pi / 4) le_rfl hpi4_pos.le hpi4_le)
-          ((Real.continuous_sin.const_mul (h Real.pi)).intervalIntegrable _ _)
+          ((continuous_sin.const_mul (h Real.pi)).intervalIntegrable _ _)
         intro t ht
-        have hsin_nn : 0 ≤ Real.sin t :=
-          Real.sin_nonneg_of_nonneg_of_le_pi ht.1 (ht.2.trans hpi4_le)
-        exact mul_le_mul_of_nonneg_right (hh_anti Real.pi (t + Real.pi) Real.pi_pos (by linarith [ht.1])) hsin_nn
-      rw [intervalIntegral.integral_const_mul, integral_sin, Real.cos_zero] at h1
-      have hpos : 0 ≤ h Real.pi := (hh_pos Real.pi Real.pi_pos).le
+        have hsin_nn : 0 ≤ sin t :=
+          sin_nonneg_of_nonneg_of_le_pi ht.1 (ht.2.trans hpi4_le)
+        exact mul_le_mul_of_nonneg_right (hh_anti Real.pi (t + Real.pi) pi_pos (by linarith [ht.1])) hsin_nn
+      rw [integral_const_mul, integral_sin, cos_zero] at h1
+      have hpos : 0 ≤ h Real.pi := (hh_pos Real.pi pi_pos).le
       nlinarith
     -- Lower bound on difference on [pi/4, pi]: >= (3/4) * h pi
     have hdiff_ge : (3 / 4 : ℝ) * h Real.pi ≤
-        (∫ t in (Real.pi / 4)..Real.pi, h t * Real.sin t) -
-        (∫ t in (Real.pi / 4)..Real.pi, h (t + Real.pi) * Real.sin t) := by
-      rw [← intervalIntegral.integral_sub (hint (Real.pi / 4) Real.pi hpi4_pos hpi4_le)
+        (∫ t in (Real.pi / 4)..Real.pi, h t * sin t) -
+        (∫ t in (Real.pi / 4)..Real.pi, h (t + Real.pi) * sin t) := by
+      rw [← integral_sub (hint (Real.pi / 4) Real.pi hpi4_pos hpi4_le)
         (by simpa using hI_int 1 le_rfl (Real.pi / 4) Real.pi hpi4_pos.le hpi4_le le_rfl)]
-      have h1 : (∫ t in (Real.pi / 4)..Real.pi, ((1 / 2 : ℝ) * h Real.pi) * Real.sin t) ≤
-          ∫ t in (Real.pi / 4)..Real.pi, (h t * Real.sin t - h (t + Real.pi) * Real.sin t) := by
-        apply intervalIntegral.integral_mono_on hpi4_le
-          ((Real.continuous_sin.const_mul _).intervalIntegrable _ _)
+      have h1 : (∫ t in (Real.pi / 4)..Real.pi, ((1 / 2 : ℝ) * h Real.pi) * sin t) ≤
+          ∫ t in (Real.pi / 4)..Real.pi, (h t * sin t - h (t + Real.pi) * sin t) := by
+        apply integral_mono_on hpi4_le
+          ((continuous_sin.const_mul _).intervalIntegrable _ _)
           ((hint (Real.pi / 4) Real.pi hpi4_pos hpi4_le).sub
             (by simpa using hI_int 1 le_rfl (Real.pi / 4) Real.pi hpi4_pos.le hpi4_le le_rfl))
         intro t ht
         have ht_pos : 0 < t := lt_of_lt_of_le hpi4_pos ht.1
-        have hsin_nn : 0 ≤ Real.sin t :=
-          Real.sin_nonneg_of_nonneg_of_le_pi ht_pos.le ht.2
+        have hsin_nn : 0 ≤ sin t :=
+          sin_nonneg_of_nonneg_of_le_pi ht_pos.le ht.2
         have h2t : 2 * t ≤ t + Real.pi := by linarith [ht.2]
         have hhalf : h (t + Real.pi) ≤ (1 / 2 : ℝ) * h t := by
           have hstep1 : h (t + Real.pi) ≤ h (2 * t) := hh_anti (2 * t) (t + Real.pi) (by linarith) h2t
           have hstep2 : h (2 * t) = (2 : ℝ) ^ p * h t := by
             dsimp [h]
-            exact Real.mul_rpow (by norm_num) ht_pos.le
+            exact mul_rpow (by norm_num) ht_pos.le
           have h2p : (2 : ℝ) ^ p ≤ (1 / 2 : ℝ) := by
             have hple : p ≤ -1 := by
               dsimp [p]
               have : (0 : ℝ) < 1 / (q : ℝ) := by positivity
               linarith
             calc
-              (2 : ℝ) ^ p ≤ (2 : ℝ) ^ (-1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) hple
+              (2 : ℝ) ^ p ≤ (2 : ℝ) ^ (-1 : ℝ) := rpow_le_rpow_of_exponent_le (by norm_num) hple
               _ = 1 / 2 := by norm_num
           have hht_nn : 0 ≤ h t := (hh_pos t ht_pos).le
           nlinarith
@@ -518,24 +520,24 @@ private lemma integral_rpow_sin_lower (q : ℕ) (hq : 2 ≤ q) (a M : ℝ)
         have hcoeff : (1 / 2 : ℝ) * h Real.pi ≤ h t - h (t + Real.pi) := by linarith
         have := mul_le_mul_of_nonneg_right hcoeff hsin_nn
         linarith
-      rw [intervalIntegral.integral_const_mul, integral_sin, Real.cos_pi] at h1
-      have hpos : 0 ≤ h Real.pi := (hh_pos Real.pi Real.pi_pos).le
+      rw [integral_const_mul, integral_sin, cos_pi] at h1
+      have hpos : 0 ≤ h Real.pi := (hh_pos Real.pi pi_pos).le
       nlinarith
     -- Finally h pi >= 1 / 10
     have hhpi_ge : (1 / 10 : ℝ) ≤ h Real.pi := by
       dsimp [h, p]
-      have hpi1 : (1 : ℝ) ≤ Real.pi := by linarith [Real.pi_gt_three]
+      have hpi1 : (1 : ℝ) ≤ Real.pi := by linarith [pi_gt_three]
       have hple : (-2 : ℝ) ≤ -(1 : ℝ) - 1 / (q : ℝ) := by
-        have hq2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
+        have hq2 : (2 : ℝ) ≤ (q : ℝ) := mod_cast hq
         have : (1 : ℝ) / (q : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hq2
         linarith
       have h1 : Real.pi ^ (-2 : ℝ) ≤ Real.pi ^ (-(1 : ℝ) - 1 / (q : ℝ)) :=
-        Real.rpow_le_rpow_of_exponent_le hpi1 hple
+        rpow_le_rpow_of_exponent_le hpi1 hple
       have h2 : (1 / 10 : ℝ) ≤ Real.pi ^ (-2 : ℝ) := by
-        rw [show (-2 : ℝ) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg Real.pi_pos.le,
-            Real.rpow_natCast]
-        have hpi_lt : Real.pi < 3.15 := by linarith [Real.pi_lt_d2]
-        have hsq : Real.pi ^ 2 < 10 := by nlinarith [Real.pi_pos]
+        rw [show (-2 : ℝ) = -((2 : ℕ) : ℝ) by norm_num, rpow_neg pi_pos.le,
+            rpow_natCast]
+        have hpi_lt : Real.pi < 3.15 := by linarith [pi_lt_d2]
+        have hsq : Real.pi ^ 2 < 10 := by nlinarith [pi_pos]
         rw [one_div]
         exact inv_anti₀ (by positivity) hsq.le
       linarith
@@ -545,7 +547,7 @@ private lemma integral_rpow_sin_lower (q : ℕ) (hq : 2 ≤ q) (a M : ℝ)
 private lemma integral_sin_div_pow_lower (q A B : ℕ) (hq : 2 ≤ q) (hA : 1 ≤ A) (x : ℝ)
     (hx : Real.pi * (A : ℝ) ^ q < x) (hB : x / (B : ℝ) ^ q ≤ Real.pi / 4) (hAB : A < B) :
     x ^ ((1 : ℝ) / (q : ℝ)) / (40 * (q : ℝ)) ≤
-      ∫ t in (A : ℝ)..(B : ℝ), Real.sin (x / t ^ q) := by
+      ∫ t in (A : ℝ)..(B : ℝ), sin (x / t ^ q) := by
   have hApos : (0 : ℝ) < (A : ℝ) := Nat.cast_pos.mpr hA
   have hBpos : (0 : ℝ) < (B : ℝ) := Nat.cast_pos.mpr (by omega)
   have hxpos : 0 < x := lt_trans (by positivity) hx
@@ -554,7 +556,7 @@ private lemma integral_sin_div_pow_lower (q A B : ℕ) (hq : 2 ≤ q) (hA : 1 �
   let M : ℝ := x / (A : ℝ) ^ q
   have ha0 : 0 < a := by positivity
   have hM : Real.pi < M := (lt_div_iff₀ (by positivity)).mpr hx
-  have ha_le_M : a ≤ M := le_trans hB (by linarith [Real.pi_pos])
+  have ha_le_M : a ≤ M := le_trans hB (by linarith [pi_pos])
   -- Substitution t = phi u = x^(1/q) * u^(-1/q)
   let φ : ℝ → ℝ := fun u => x ^ ((1 : ℝ) / (q : ℝ)) * u ^ (-(1 : ℝ) / (q : ℝ))
   let φ' : ℝ → ℝ := fun u =>
@@ -563,7 +565,7 @@ private lemma integral_sin_div_pow_lower (q A B : ℕ) (hq : 2 ≤ q) (hA : 1 �
     intro u hu
     rw [Set.uIcc_of_le ha_le_M] at hu
     have hu_pos : 0 < u := lt_of_lt_of_le ha0 hu.1
-    have h1 := (Real.hasDerivAt_rpow_const (x := u) (p := -(1 : ℝ) / (q : ℝ)) (Or.inl hu_pos.ne')).const_mul
+    have h1 := (hasDerivAt_rpow_const (x := u) (p := -(1 : ℝ) / (q : ℝ)) (Or.inl hu_pos.ne')).const_mul
       (x ^ ((1 : ℝ) / (q : ℝ)))
     have hder : x ^ ((1 : ℝ) / (q : ℝ)) * (-(1 : ℝ) / (q : ℝ) * u ^ (-(1 : ℝ) / (q : ℝ) - 1)) =
         φ' u := by
@@ -580,51 +582,51 @@ private lemma integral_sin_div_pow_lower (q A B : ℕ) (hq : 2 ≤ q) (hA : 1 �
     intro u hu
     rw [Set.uIcc_of_le ha_le_M] at hu
     have hu_pos : 0 < u := lt_of_lt_of_le ha0 hu.1
-    exact mul_pos (Real.rpow_pos_of_pos hxpos _) (Real.rpow_pos_of_pos hu_pos _)
-  have hg_cont : ContinuousOn (fun t : ℝ => Real.sin (x / t ^ q)) (φ '' Set.uIcc a M) := by
-    refine Real.continuous_sin.comp_continuousOn
+    exact mul_pos (rpow_pos_of_pos hxpos _) (rpow_pos_of_pos hu_pos _)
+  have hg_cont : ContinuousOn (fun t : ℝ => sin (x / t ^ q)) (φ '' Set.uIcc a M) := by
+    refine continuous_sin.comp_continuousOn
       (ContinuousOn.div continuousOn_const (continuousOn_id.pow q) ?_)
     rintro t ⟨u, hu, rfl⟩
     exact (pow_pos (hφ_pos u hu) q).ne'
-  have hsub := intervalIntegral.integral_comp_mul_deriv' hφ_deriv hφ'_cont hg_cont
+  have hsub := integral_comp_mul_deriv' hφ_deriv hφ'_cont hg_cont
   have hφa : φ a = (B : ℝ) := by
     dsimp [φ, a]
-    rw [Real.div_rpow hxpos.le (by positivity), mul_div_assoc',
-        ← Real.rpow_add hxpos, show (1 : ℝ) / (q : ℝ) + -(1 : ℝ) / (q : ℝ) = 0 by ring,
-        Real.rpow_zero, one_div, ← Real.rpow_neg (by positivity),
+    rw [div_rpow hxpos.le (by positivity), mul_div_assoc',
+        ← rpow_add hxpos, show (1 : ℝ) / (q : ℝ) + -(1 : ℝ) / (q : ℝ) = 0 by ring,
+        rpow_zero, one_div, ← rpow_neg (by positivity),
         show -(-(1 : ℝ) / (q : ℝ)) = (1 : ℝ) / (q : ℝ) by ring,
-        ← Real.rpow_natCast, ← Real.rpow_mul hBpos.le,
-        mul_one_div_cancel hqpos.ne', Real.rpow_one]
+        ← rpow_natCast, ← rpow_mul hBpos.le,
+        mul_one_div_cancel hqpos.ne', rpow_one]
   have hφM : φ M = (A : ℝ) := by
     dsimp [φ, M]
-    rw [Real.div_rpow hxpos.le (by positivity), mul_div_assoc',
-        ← Real.rpow_add hxpos, show (1 : ℝ) / (q : ℝ) + -(1 : ℝ) / (q : ℝ) = 0 by ring,
-        Real.rpow_zero, one_div, ← Real.rpow_neg (by positivity),
+    rw [div_rpow hxpos.le (by positivity), mul_div_assoc',
+        ← rpow_add hxpos, show (1 : ℝ) / (q : ℝ) + -(1 : ℝ) / (q : ℝ) = 0 by ring,
+        rpow_zero, one_div, ← rpow_neg (by positivity),
         show -(-(1 : ℝ) / (q : ℝ)) = (1 : ℝ) / (q : ℝ) by ring,
-        ← Real.rpow_natCast, ← Real.rpow_mul hApos.le,
-        mul_one_div_cancel hqpos.ne', Real.rpow_one]
-  rw [hφa, hφM, intervalIntegral.integral_symm (a := (A : ℝ)) (b := (B : ℝ))] at hsub
+        ← rpow_natCast, ← rpow_mul hApos.le,
+        mul_one_div_cancel hqpos.ne', rpow_one]
+  rw [hφa, hφM, integral_symm (a := (A : ℝ)) (b := (B : ℝ))] at hsub
   have hcomp_eq : ∀ u ∈ Set.uIcc a M,
-      ((fun t : ℝ => Real.sin (x / t ^ q)) ∘ φ) u * φ' u =
-        -(x ^ ((1 : ℝ) / (q : ℝ)) / (q : ℝ)) * (u ^ (-(1 : ℝ) - 1 / (q : ℝ)) * Real.sin u) := by
+      ((fun t : ℝ => sin (x / t ^ q)) ∘ φ) u * φ' u =
+        -(x ^ ((1 : ℝ) / (q : ℝ)) / (q : ℝ)) * (u ^ (-(1 : ℝ) - 1 / (q : ℝ)) * sin u) := by
     intro u hu
     rw [Set.uIcc_of_le ha_le_M] at hu
     have hu_pos : 0 < u := lt_of_lt_of_le ha0 hu.1
     simp only [Function.comp_apply]
     have hpow : (φ u) ^ q = x / u := by
       dsimp [φ]
-      rw [mul_pow, ← Real.rpow_natCast (x ^ _), ← Real.rpow_mul hxpos.le,
-          one_div_mul_cancel hqpos.ne', Real.rpow_one,
-          ← Real.rpow_natCast (u ^ _), ← Real.rpow_mul hu_pos.le,
+      rw [mul_pow, ← rpow_natCast (x ^ _), ← rpow_mul hxpos.le,
+          one_div_mul_cancel hqpos.ne', rpow_one,
+          ← rpow_natCast (u ^ _), ← rpow_mul hu_pos.le,
           show -(1 : ℝ) / (q : ℝ) * (q : ℝ) = -1 by field_simp,
-          Real.rpow_neg_one, div_eq_mul_inv]
+          rpow_neg_one, div_eq_mul_inv]
     rw [hpow, div_div_cancel₀ hxpos.ne']
     dsimp [φ']
     ring
-  rw [intervalIntegral.integral_congr hcomp_eq, intervalIntegral.integral_const_mul] at hsub
-  have heq : (∫ t in (A : ℝ)..(B : ℝ), Real.sin (x / t ^ q)) =
+  rw [integral_congr hcomp_eq, integral_const_mul] at hsub
+  have heq : (∫ t in (A : ℝ)..(B : ℝ), sin (x / t ^ q)) =
       (x ^ ((1 : ℝ) / (q : ℝ)) / (q : ℝ)) *
-        ∫ u in a..M, u ^ (-(1 : ℝ) - 1 / (q : ℝ)) * Real.sin u := by
+        ∫ u in a..M, u ^ (-(1 : ℝ) - 1 / (q : ℝ)) * sin u := by
     linarith
   rw [heq]
   have hlow := integral_rpow_sin_lower q hq a M ha0 hB hM
@@ -633,22 +635,22 @@ private lemma integral_sin_div_pow_lower (q A B : ℕ) (hq : 2 ≤ q) (hA : 1 �
     x ^ ((1 : ℝ) / (q : ℝ)) / (40 * (q : ℝ)) =
         (x ^ ((1 : ℝ) / (q : ℝ)) / (q : ℝ)) * (1 / 40) := by ring
     _ ≤ (x ^ ((1 : ℝ) / (q : ℝ)) / (q : ℝ)) *
-        ∫ u in a..M, u ^ (-(1 : ℝ) - 1 / (q : ℝ)) * Real.sin u :=
+        ∫ u in a..M, u ^ (-(1 : ℝ) - 1 / (q : ℝ)) * sin u :=
       mul_le_mul_of_nonneg_left hlow hfac
 
 private lemma sum_sub_integral_sin_div_pow_le (q A B : ℕ) (_hq : 2 ≤ q) (hA : 1 ≤ A) (x : ℝ)
     (hx : 1 ≤ x) (hJ : max A (Nat.ceil (x ^ ((1 : ℝ) / ((q : ℝ) + 1)))) ≤ B) :
-    |∑ m ∈ Finset.Ico A B, Real.sin (x / (m : ℝ) ^ q) -
-      ∫ t in (A : ℝ)..(B : ℝ), Real.sin (x / t ^ q)| ≤
+    |∑ m ∈ Finset.Ico A B, sin (x / (m : ℝ) ^ q) -
+      ∫ t in (A : ℝ)..(B : ℝ), sin (x / t ^ q)| ≤
       7 * x ^ ((1 : ℝ) / ((q : ℝ) + 1)) := by
-  let g : ℝ → ℝ := fun t => Real.sin (x / t ^ q)
+  let g : ℝ → ℝ := fun t => sin (x / t ^ q)
   have hAB : A ≤ B := le_trans (le_max_left _ _) hJ
   have hg_int : ∀ m : ℕ, 1 ≤ m →
       IntervalIntegrable g MeasureTheory.volume (m : ℝ) ((m + 1 : ℕ) : ℝ) := by
     intro m hm
     have hcont : ContinuousOn g (Set.uIcc (m : ℝ) ((m + 1 : ℕ) : ℝ)) := by
       rw [Set.uIcc_of_le (by push_cast; linarith)]
-      refine Real.continuous_sin.comp_continuousOn
+      refine continuous_sin.comp_continuousOn
         (ContinuousOn.div continuousOn_const (continuousOn_id.pow q) ?_)
       intro t ht
       have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
@@ -656,60 +658,60 @@ private lemma sum_sub_integral_sin_div_pow_le (q A B : ℕ) (_hq : 2 ≤ q) (hA 
     exact hcont.intervalIntegrable
   have hint_sum : (∫ t in (A : ℝ)..(B : ℝ), g t) =
       ∑ m ∈ Finset.Ico A B, ∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), g t := by
-    have := intervalIntegral.sum_integral_adjacent_intervals_Ico (m := A) (n := B)
+    have := sum_integral_adjacent_intervals_Ico (m := A) (n := B)
       (f := g) (μ := MeasureTheory.volume) (a := fun m : ℕ => (m : ℝ)) hAB
       (fun m hm => hg_int m (le_trans hA (Set.mem_Ico.mp hm).1))
     exact this.symm
   have hgm_int : ∀ m : ℕ, g (m : ℝ) =
       ∫ _ in (m : ℝ)..((m + 1 : ℕ) : ℝ), g (m : ℝ) := by
     intro m
-    rw [intervalIntegral.integral_const]
+    rw [integral_const]
     push_cast
     simp
   rw [hint_sum]
   have hdiff_eq : (∑ m ∈ Finset.Ico A B, g (m : ℝ)) -
       ∑ m ∈ Finset.Ico A B, ∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), g t =
       ∑ m ∈ Finset.Ico A B, ∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t) := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun m hm => ?_
-    have hm1 : 1 ≤ m := le_trans hA (Finset.mem_Ico.mp hm).1
+    rw [← sum_sub_distrib]
+    refine sum_congr rfl fun m hm => ?_
+    have hm1 : 1 ≤ m := le_trans hA (mem_Ico.mp hm).1
     conv_lhs => rw [hgm_int m]
-    rw [intervalIntegral.integral_sub intervalIntegrable_const (hg_int m hm1)]
+    rw [integral_sub intervalIntegrable_const (hg_int m hm1)]
   rw [hdiff_eq]
   have htri : |∑ m ∈ Finset.Ico A B, ∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)| ≤
       ∑ m ∈ Finset.Ico A B, |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)| :=
-    Finset.abs_sum_le_sum_abs _ _
+    abs_sum_le_sum_abs _ _
   let J : ℕ := max A (Nat.ceil (x ^ ((1 : ℝ) / ((q : ℝ) + 1))))
   have hAJ : A ≤ J := le_max_left _ _
   have hJB : J ≤ B := hJ
   have hsplit : ∑ m ∈ Finset.Ico A B, |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)| =
       (∑ m ∈ Finset.Ico A J, |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)|) +
       (∑ m ∈ Finset.Ico J B, |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)|) :=
-    (Finset.sum_Ico_consecutive _ hAJ hJB).symm
+    (sum_Ico_consecutive _ hAJ hJB).symm
   -- Head bound: <= 2 * (J - A) <= 6 * x^(1/(q+1))
   have hhead : ∑ m ∈ Finset.Ico A J, |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)| ≤
       6 * x ^ ((1 : ℝ) / ((q : ℝ) + 1)) := by
     have h1 : ∑ m ∈ Finset.Ico A J, |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)| ≤
         ∑ _ ∈ Finset.Ico A J, (2 : ℝ) := by
       refine Finset.sum_le_sum fun m hm => ?_
-      have hm1 : 1 ≤ m := le_trans hA (Finset.mem_Ico.mp hm).1
+      have hm1 : 1 ≤ m := le_trans hA (mem_Ico.mp hm).1
       have hle : (m : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by push_cast; linarith
       calc
         |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)|
             ≤ ∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), |g (m : ℝ) - g t| :=
-          intervalIntegral.abs_integral_le_integral_abs hle
+          abs_integral_le_integral_abs hle
         _ ≤ ∫ _ in (m : ℝ)..((m + 1 : ℕ) : ℝ), (2 : ℝ) := by
-          apply intervalIntegral.integral_mono_on hle
+          apply integral_mono_on hle
             ((intervalIntegrable_const.sub (hg_int m hm1)).abs) intervalIntegrable_const
           intro t _
-          have hgm : |g (m : ℝ)| ≤ 1 := Real.abs_sin_le_one _
-          have hgt : |g t| ≤ 1 := Real.abs_sin_le_one _
+          have hgm : |g (m : ℝ)| ≤ 1 := abs_sin_le_one _
+          have hgt : |g t| ≤ 1 := abs_sin_le_one _
           have := abs_sub (g (m : ℝ)) (g t)
           linarith
-        _ = 2 := by rw [intervalIntegral.integral_const]; push_cast; simp
-    rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul] at h1
+        _ = 2 := by rw [integral_const]; push_cast; simp
+    rw [sum_const, Nat.card_Ico, nsmul_eq_mul] at h1
     have hxpow_ge1 : (1 : ℝ) ≤ x ^ ((1 : ℝ) / ((q : ℝ) + 1)) :=
-      Real.one_le_rpow hx (by positivity)
+      one_le_rpow hx (by positivity)
     have hJA : ((J - A : ℕ) : ℝ) ≤ 3 * x ^ ((1 : ℝ) / ((q : ℝ) + 1)) := by
       by_cases hcmp : A ≤ Nat.ceil (x ^ ((1 : ℝ) / ((q : ℝ) + 1)))
       · have hJeq : J = Nat.ceil (x ^ ((1 : ℝ) / ((q : ℝ) + 1))) := max_eq_right hcmp
@@ -730,15 +732,15 @@ private lemma sum_sub_integral_sin_div_pow_le (q A B : ℕ) (_hq : 2 ≤ q) (hA 
     have h1 : ∑ m ∈ Finset.Ico J B, |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)| ≤
         ∑ m ∈ Finset.Ico J B, (x / (m : ℝ) ^ q - x / ((m + 1 : ℕ) : ℝ) ^ q) := by
       refine Finset.sum_le_sum fun m hm => ?_
-      have hm1 : 1 ≤ m := le_trans (le_trans hA hAJ) (Finset.mem_Ico.mp hm).1
+      have hm1 : 1 ≤ m := le_trans (le_trans hA hAJ) (mem_Ico.mp hm).1
       have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm1
       have hle : (m : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by push_cast; linarith
       calc
         |∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), (g (m : ℝ) - g t)|
             ≤ ∫ t in (m : ℝ)..((m + 1 : ℕ) : ℝ), |g (m : ℝ) - g t| :=
-          intervalIntegral.abs_integral_le_integral_abs hle
+          abs_integral_le_integral_abs hle
         _ ≤ ∫ _ in (m : ℝ)..((m + 1 : ℕ) : ℝ), (x / (m : ℝ) ^ q - x / ((m + 1 : ℕ) : ℝ) ^ q) := by
-          apply intervalIntegral.integral_mono_on hle
+          apply integral_mono_on hle
             ((intervalIntegrable_const.sub (hg_int m hm1)).abs) intervalIntegrable_const
           intro t ht
           have ht_pos : 0 < t := lt_of_lt_of_le hmpos ht.1
@@ -753,29 +755,29 @@ private lemma sum_sub_integral_sin_div_pow_le (q A B : ℕ) (_hq : 2 ≤ q) (hA 
             _ = x / (m : ℝ) ^ q - x / t ^ q := abs_of_nonneg (sub_nonneg.mpr hdiv1)
             _ ≤ x / (m : ℝ) ^ q - x / ((m + 1 : ℕ) : ℝ) ^ q := by linarith
         _ = x / (m : ℝ) ^ q - x / ((m + 1 : ℕ) : ℝ) ^ q := by
-          rw [intervalIntegral.integral_const]; push_cast; simp
+          rw [integral_const]; push_cast; simp
     have htele : ∑ m ∈ Finset.Ico J B, (x / (m : ℝ) ^ q - x / ((m + 1 : ℕ) : ℝ) ^ q) =
         x / (J : ℝ) ^ q - x / (B : ℝ) ^ q := by
-      have hneg := Finset.sum_Ico_sub (f := fun m : ℕ => x / (m : ℝ) ^ q) hJB
+      have hneg := sum_Ico_sub (f := fun m : ℕ => x / (m : ℝ) ^ q) hJB
       have hrev : ∑ m ∈ Finset.Ico J B, (x / (m : ℝ) ^ q - x / ((m + 1 : ℕ) : ℝ) ^ q) =
           -(∑ m ∈ Finset.Ico J B, (x / ((m + 1 : ℕ) : ℝ) ^ q - x / (m : ℝ) ^ q)) := by
-        rw [← Finset.sum_neg_distrib]
-        exact Finset.sum_congr rfl fun m _ => by ring
+        rw [← sum_neg_distrib]
+        exact sum_congr rfl fun m _ => by ring
       rw [hrev, hneg]; ring
     have hJge : x ^ ((1 : ℝ) / ((q : ℝ) + 1)) ≤ (J : ℝ) :=
       le_trans (Nat.le_ceil _) (Nat.cast_le.mpr (le_max_right A _))
     have hJpow : x ^ ((q : ℝ) / ((q : ℝ) + 1)) ≤ (J : ℝ) ^ q := by
       have h1 : (x ^ ((1 : ℝ) / ((q : ℝ) + 1))) ^ q ≤ (J : ℝ) ^ q :=
         pow_le_pow_left₀ (by positivity) hJge q
-      rw [← Real.rpow_natCast (x ^ _), ← Real.rpow_mul (by linarith)] at h1
+      rw [← rpow_natCast (x ^ _), ← rpow_mul (by linarith)] at h1
       have hexp : (1 : ℝ) / ((q : ℝ) + 1) * (q : ℝ) = (q : ℝ) / ((q : ℝ) + 1) := by ring
       rwa [hexp] at h1
     have hxdiv : x / (J : ℝ) ^ q ≤ x ^ ((1 : ℝ) / ((q : ℝ) + 1)) := by
       have hdiv_le : x / (J : ℝ) ^ q ≤ x / x ^ ((q : ℝ) / ((q : ℝ) + 1)) :=
-        div_le_div_of_nonneg_left (by linarith) (Real.rpow_pos_of_pos (by linarith) _) hJpow
+        div_le_div_of_nonneg_left (by linarith) (rpow_pos_of_pos (by linarith) _) hJpow
       have heq : x / x ^ ((q : ℝ) / ((q : ℝ) + 1)) = x ^ ((1 : ℝ) / ((q : ℝ) + 1)) := by
-        conv_lhs => arg 1; rw [← Real.rpow_one x]
-        rw [← Real.rpow_sub (by linarith : (0 : ℝ) < x)]
+        conv_lhs => arg 1; rw [← rpow_one x]
+        rw [← rpow_sub (by linarith : (0 : ℝ) < x)]
         congr 1
         have hqp1 : (q : ℝ) + 1 ≠ 0 := by positivity
         field_simp
@@ -786,13 +788,13 @@ private lemma sum_sub_integral_sin_div_pow_le (q A B : ℕ) (_hq : 2 ≤ q) (hA 
   linarith
 
 private lemma sin_pow_tsum_nonneg (q : ℕ) (hq : 2 ≤ q) (x : ℝ) (hx : 0 < x) :
-    0 ≤ ∑' j : ℕ, Real.sin (x / ((j + (280 * q) ^ (q + 1) : ℕ) : ℝ) ^ q) := by
+    0 ≤ ∑' j : ℕ, sin (x / ((j + (280 * q) ^ (q + 1) : ℕ) : ℝ) ^ q) := by
   let A : ℕ := (280 * q) ^ (q + 1)
   have hA1 : 1 ≤ A := Nat.one_le_pow _ _ (by omega)
   by_cases hxle : x ≤ Real.pi * (A : ℝ) ^ q
   · apply tsum_nonneg
     intro j
-    apply Real.sin_nonneg_of_nonneg_of_le_pi
+    apply sin_nonneg_of_nonneg_of_le_pi
     · positivity
     · have hAj : (A : ℝ) ^ q ≤ ((j + A : ℕ) : ℝ) ^ q :=
         pow_le_pow_left₀ (by positivity) (by exact_mod_cast Nat.le_add_left A j) q
@@ -806,7 +808,7 @@ private lemma sin_pow_tsum_nonneg (q : ℕ) (hq : 2 ≤ q) (x : ℝ) (hx : 0 < x
     -- Need N large enough that B = A + N satisfies x / B^q <= pi / 4 and J < B
     let J : ℕ := max A (Nat.ceil (x ^ ((1 : ℝ) / ((q : ℝ) + 1))))
     let N₀ : ℕ := J + Nat.ceil (4 * x / Real.pi) + 2
-    filter_upwards [Filter.eventually_ge_atTop N₀] with N hN
+    filter_upwards [eventually_ge_atTop N₀] with N hN
     let B : ℕ := A + N
     have hAB : A < B := by omega
     have hJB : J ≤ B := by omega
@@ -819,21 +821,21 @@ private lemma sin_pow_tsum_nonneg (q : ℕ) (hq : 2 ≤ q) (x : ℝ) (hx : 0 < x
         simpa using pow_le_pow_right₀ hB1 (by omega : 1 ≤ q)
       have hBpos : (0 : ℝ) < (B : ℝ) := by linarith
       rw [div_le_iff₀ (pow_pos hBpos q)]
-      have hmul : 4 * x ≤ (B : ℝ) * Real.pi := (div_le_iff₀ Real.pi_pos).mp hB_ge
-      nlinarith [Real.pi_pos]
-    have hsum_eq : ∑ j ∈ Finset.range N, Real.sin (x / ((j + A : ℕ) : ℝ) ^ q) =
-        ∑ m ∈ Finset.Ico A B, Real.sin (x / (m : ℝ) ^ q) := by
-      have hbij : Finset.Ico A B = (Finset.range N).image (fun j => j + A) := by
+      have hmul : 4 * x ≤ (B : ℝ) * Real.pi := (div_le_iff₀ pi_pos).mp hB_ge
+      nlinarith [pi_pos]
+    have hsum_eq : ∑ j ∈ range N, sin (x / ((j + A : ℕ) : ℝ) ^ q) =
+        ∑ m ∈ Finset.Ico A B, sin (x / (m : ℝ) ^ q) := by
+      have hbij : Finset.Ico A B = (range N).image (fun j => j + A) := by
         ext m
-        simp only [Finset.mem_Ico, Finset.mem_image, Finset.mem_range]
+        simp only [mem_Ico, mem_image, mem_range]
         constructor
         · intro ⟨h1, h2⟩; exact ⟨m - A, by omega, by omega⟩
         · rintro ⟨j, hj, rfl⟩; omega
-      rw [hbij, Finset.sum_image (fun a _ b _ h => by omega)]
+      rw [hbij, sum_image (fun a _ b _ h => by omega)]
     rw [hsum_eq]
     have hx1 : (1 : ℝ) ≤ x := by
       have hAq : (1 : ℝ) ≤ (A : ℝ) ^ q := by exact_mod_cast Nat.one_le_pow q A hA1
-      nlinarith [Real.pi_gt_three]
+      nlinarith [pi_gt_three]
     have hlow := integral_sin_div_pow_lower q A B hq hA1 x hxle hB_pow hAB
     have herr := sum_sub_integral_sin_div_pow_le q A B hq hA1 x hx1 hJB
     have hmain : 7 * x ^ ((1 : ℝ) / ((q : ℝ) + 1)) ≤ x ^ ((1 : ℝ) / (q : ℝ)) / (40 * (q : ℝ)) := by
@@ -844,20 +846,20 @@ private lemma sin_pow_tsum_nonneg (q : ℕ) (hq : 2 ≤ q) (x : ℝ) (hx : 0 < x
         dsimp [A]; push_cast; rfl
       have hAq_lt : ((280 * (q : ℝ)) ^ (q + 1)) ^ q < x := by
         have h1 : (A : ℝ) ^ q ≤ Real.pi * (A : ℝ) ^ q := by
-          have : (1 : ℝ) ≤ Real.pi := by linarith [Real.pi_gt_three]
+          have : (1 : ℝ) ≤ Real.pi := by linarith [pi_gt_three]
           nlinarith [pow_nonneg (Nat.cast_nonneg (α := ℝ) A) q]
         rw [← hA_val]; linarith
       have hx_lb : (280 * (q : ℝ)) ^ ((q : ℝ) * ((q : ℝ) + 1)) ≤ x := by
         have heq : ((280 * (q : ℝ)) ^ (q + 1)) ^ q =
             (280 * (q : ℝ)) ^ ((q : ℝ) * ((q : ℝ) + 1)) := by
-          rw [← pow_mul, ← Real.rpow_natCast]
+          rw [← pow_mul, ← rpow_natCast]
           congr 1; push_cast; ring
         linarith
       have hgap : (280 * (q : ℝ)) ≤ x ^ ((1 : ℝ) / ((q : ℝ) * ((q : ℝ) + 1))) := by
-        have h1 := Real.rpow_le_rpow (by positivity) hx_lb (by positivity : (0 : ℝ) ≤ 1 / ((q : ℝ) * ((q : ℝ) + 1)))
-        rw [← Real.rpow_mul (by positivity),
+        have h1 := rpow_le_rpow (by positivity) hx_lb (by positivity : (0 : ℝ) ≤ 1 / ((q : ℝ) * ((q : ℝ) + 1)))
+        rw [← rpow_mul (by positivity),
             mul_one_div_cancel (by positivity : (q : ℝ) * ((q : ℝ) + 1) ≠ 0),
-            Real.rpow_one] at h1
+            rpow_one] at h1
         exact h1
       have hexp : (1 : ℝ) / ((q : ℝ) + 1) + 1 / ((q : ℝ) * ((q : ℝ) + 1)) = 1 / (q : ℝ) := by
         field_simp
@@ -867,7 +869,7 @@ private lemma sin_pow_tsum_nonneg (q : ℕ) (hq : 2 ≤ q) (x : ℝ) (hx : 0 < x
         _ ≤ x ^ ((1 : ℝ) / ((q : ℝ) * ((q : ℝ) + 1))) * x ^ ((1 : ℝ) / ((q : ℝ) + 1)) :=
           mul_le_mul_of_nonneg_right hgap (by positivity)
         _ = x ^ ((1 : ℝ) / (q : ℝ)) := by
-          rw [mul_comm, ← Real.rpow_add hx, hexp]
+          rw [mul_comm, ← rpow_add hx, hexp]
     have habs := (abs_le.mp herr).1
     linarith
 
@@ -879,7 +881,7 @@ private def bkWeight (q A M k : ℕ) : ℕ :=
 private lemma bkWeight_pos (q A M k : ℕ) (_hq : 2 ≤ q) (_hA : 1 ≤ A) (hM : 1 ≤ M)
     (_hk1 : 1 ≤ k) (hkM : k ≤ M) : 1 ≤ bkWeight q A M k := by
   unfold bkWeight
-  refine Finset.card_pos.mpr ⟨A, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨le_rfl, ?_⟩, ?_⟩⟩
+  refine card_pos.mpr ⟨A, mem_filter.mpr ⟨mem_Icc.mpr ⟨le_rfl, ?_⟩, ?_⟩⟩
   · exact Nat.le_mul_of_pos_right A hM
   · exact Nat.mul_le_mul_right (A ^ q) hkM
 
@@ -904,18 +906,18 @@ private lemma tsum_inv_pow_tail_le (q m₀ : ℕ) (hq : 2 ≤ q) (hm₀ : 2 ≤ 
       have hq1 : q - 1 = (q - 2) + 1 := by omega
       rw [hq1]
       have hgeom : (a + 1) ^ ((q - 2) + 1) - a ^ ((q - 2) + 1) =
-          ∑ i ∈ Finset.range ((q - 2) + 1), (a + 1) ^ i * a ^ ((q - 2) - i) := by
+          ∑ i ∈ range ((q - 2) + 1), (a + 1) ^ i * a ^ ((q - 2) - i) := by
         have := geom_sum₂_mul (a + 1) a ((q - 2) + 1)
         have hsub : a + 1 - a = 1 := by ring
         rw [hsub, mul_one] at this
-        have hidx : ∀ i ∈ Finset.range ((q - 2) + 1),
+        have hidx : ∀ i ∈ range ((q - 2) + 1),
             (a + 1) ^ i * a ^ ((q - 2) + 1 - 1 - i) = (a + 1) ^ i * a ^ ((q - 2) - i) := by
           intro i _; rfl
         rw [← this]
-        exact Finset.sum_congr rfl hidx
+        exact sum_congr rfl hidx
       rw [hgeom]
-      have h0mem : 0 ∈ Finset.range ((q - 2) + 1) := Finset.mem_range.mpr (Nat.succ_pos _)
-      have hge := Finset.single_le_sum (f := fun i => (a + 1) ^ i * a ^ ((q - 2) - i))
+      have h0mem : 0 ∈ range ((q - 2) + 1) := mem_range.mpr (Nat.succ_pos _)
+      have hge := single_le_sum (f := fun i => (a + 1) ^ i * a ^ ((q - 2) - i))
         (fun i _ => by positivity) h0mem
       simpa using hge
     have hmul : (1 : ℝ) / (a + 1) ^ q ≤ (1 : ℝ) / (a * (a + 1) ^ (q - 1)) := by
@@ -940,14 +942,14 @@ private lemma tsum_inv_pow_tail_le (q m₀ : ℕ) (hq : 2 ≤ q) (hm₀ : 2 ≤ 
             gcongr
         _ = ((a + 1) ^ (q - 1) - a ^ (q - 1)) * (a * (a + 1) ^ (q - 1)) := by ring
     linarith
-  have hsum_le : ∑ r ∈ Finset.range N, (1 : ℝ) / ((r + m₀ : ℕ) : ℝ) ^ q ≤
-      ∑ r ∈ Finset.range N,
+  have hsum_le : ∑ r ∈ range N, (1 : ℝ) / ((r + m₀ : ℕ) : ℝ) ^ q ≤
+      ∑ r ∈ range N,
         ((1 : ℝ) / ((r + (m₀ - 1) : ℕ) : ℝ) ^ (q - 1) - (1 : ℝ) / ((r + m₀ : ℕ) : ℝ) ^ (q - 1)) :=
     Finset.sum_le_sum fun r _ => hstep r
-  have htele : ∑ r ∈ Finset.range N,
+  have htele : ∑ r ∈ range N,
       ((1 : ℝ) / ((r + (m₀ - 1) : ℕ) : ℝ) ^ (q - 1) - (1 : ℝ) / ((r + m₀ : ℕ) : ℝ) ^ (q - 1)) =
       (1 : ℝ) / ((m₀ - 1 : ℕ) : ℝ) ^ (q - 1) - (1 : ℝ) / ((N + (m₀ - 1) : ℕ) : ℝ) ^ (q - 1) := by
-    have hsub := Finset.sum_range_sub' (f := fun r : ℕ => (1 : ℝ) / ((r + (m₀ - 1) : ℕ) : ℝ) ^ (q - 1)) N
+    have hsub := sum_range_sub' (f := fun r : ℕ => (1 : ℝ) / ((r + (m₀ - 1) : ℕ) : ℝ) ^ (q - 1)) N
     have heq : ∀ r : ℕ, r + 1 + (m₀ - 1) = r + m₀ := fun r => by omega
     simp_rw [heq] at hsub
     simpa using hsub
@@ -957,14 +959,14 @@ private lemma tsum_inv_pow_tail_le (q m₀ : ℕ) (hq : 2 ≤ q) (hm₀ : 2 ≤ 
 private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ : ℝ) :
     let A := (280 * q) ^ (q + 1)
     0 ≤ 5 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) +
-      ∑ k ∈ Finset.Icc 1 M, (bkWeight q A M k : ℝ) * Real.cos ((k : ℝ) * θ) := by
+      ∑ k ∈ Finset.Icc 1 M, (bkWeight q A M k : ℝ) * cos ((k : ℝ) * θ) := by
   intro A
   have hA1 : 1 ≤ A := Nat.one_le_pow _ _ (by omega)
   have hA2 : 2 ≤ A := by
     have hbase : 2 ≤ 280 * q := by omega
     exact le_trans hbase (Nat.le_self_pow (by omega) _)
   -- Reduce θ to [0, pi] by 2*pi periodicity and evenness of cos
-  have hreduce : ∃ φ : ℝ, 0 ≤ φ ∧ φ ≤ Real.pi ∧ ∀ k : ℕ, Real.cos ((k : ℝ) * θ) = Real.cos ((k : ℝ) * φ) := by
+  have hreduce : ∃ φ : ℝ, 0 ≤ φ ∧ φ ≤ Real.pi ∧ ∀ k : ℕ, cos ((k : ℝ) * θ) = cos ((k : ℝ) * φ) := by
     let t : ℝ := θ - (Int.floor (θ / (2 * Real.pi)) : ℤ) * (2 * Real.pi)
     have ht0 : 0 ≤ t := by
       have := Int.floor_le (θ / (2 * Real.pi))
@@ -974,34 +976,34 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
       have := Int.lt_floor_add_one (θ / (2 * Real.pi))
       have hmul := (div_lt_iff₀ (by positivity : (0 : ℝ) < 2 * Real.pi)).mp this
       dsimp [t]; linarith
-    have hcos_t : ∀ k : ℕ, Real.cos ((k : ℝ) * θ) = Real.cos ((k : ℝ) * t) := by
+    have hcos_t : ∀ k : ℕ, cos ((k : ℝ) * θ) = cos ((k : ℝ) * t) := by
       intro k
       have heq : (k : ℝ) * θ = (k : ℝ) * t + ((k : ℤ) * Int.floor (θ / (2 * Real.pi)) : ℤ) * (2 * Real.pi) := by
         dsimp [t]; push_cast; ring
-      rw [heq, Real.cos_add_int_mul_two_pi]
+      rw [heq, cos_add_int_mul_two_pi]
     by_cases hle : t ≤ Real.pi
     · exact ⟨t, ht0, hle, hcos_t⟩
     · refine ⟨2 * Real.pi - t, by linarith, by linarith, fun k => ?_⟩
       rw [hcos_t k]
       have heq : (k : ℝ) * (2 * Real.pi - t) = -((k : ℝ) * t) + (k : ℤ) * (2 * Real.pi) := by
         push_cast; ring
-      rw [heq, Real.cos_add_int_mul_two_pi, Real.cos_neg]
+      rw [heq, cos_add_int_mul_two_pi, cos_neg]
   obtain ⟨φ, hφ0, hφpi, hφeq⟩ := hreduce
   simp_rw [hφeq]
   rcases eq_or_lt_of_le hφ0 with rfl | hφpos
-  · simp only [mul_zero, Real.cos_zero, mul_one]
+  · simp only [mul_zero, cos_zero, mul_one]
     positivity
   -- φ ∈ (0, pi]
-  have hsin_pos : 0 < Real.sin (φ / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
-  have hjordan : (2 / Real.pi) * (φ / 2) ≤ Real.sin (φ / 2) :=
-    Real.mul_le_sin (by linarith) (by linarith)
-  have hφ_le_sin : φ / 2 ≤ 2 * Real.sin (φ / 2) := by
-    have hpi_lt4 : Real.pi < 4 := by linarith [Real.pi_lt_four]
-    have h1 : φ / 2 ≤ (Real.pi / 2) * Real.sin (φ / 2) := by
-      have hmul : (φ / 2) * (2 / Real.pi) ≤ Real.sin (φ / 2) := by linarith [hjordan]
+  have hsin_pos : 0 < sin (φ / 2) :=
+    sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have hjordan : (2 / Real.pi) * (φ / 2) ≤ sin (φ / 2) :=
+    mul_le_sin (by linarith) (by linarith)
+  have hφ_le_sin : φ / 2 ≤ 2 * sin (φ / 2) := by
+    have hpi_lt4 : Real.pi < 4 := by linarith [pi_lt_four]
+    have h1 : φ / 2 ≤ (Real.pi / 2) * sin (φ / 2) := by
+      have hmul : (φ / 2) * (2 / Real.pi) ≤ sin (φ / 2) := by linarith [hjordan]
       have hdiv := (le_div_iff₀ (by positivity : (0 : ℝ) < 2 / Real.pi)).mpr hmul
-      have heq : Real.sin (φ / 2) / (2 / Real.pi) = (Real.pi / 2) * Real.sin (φ / 2) := by
+      have heq : sin (φ / 2) / (2 / Real.pi) = (Real.pi / 2) * sin (φ / 2) := by
         rw [div_div_eq_mul_div]; ring
       linarith
     nlinarith
@@ -1009,18 +1011,18 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
   let K_M : ℕ := Nat.floor ((A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)))
   have hAK_M : A ≤ K_M := by
     rw [Nat.le_floor_iff (by positivity)]
-    have hM1 : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
-    have hMr : (1 : ℝ) ≤ (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := Real.one_le_rpow hM1 (by positivity)
+    have hM1 : (1 : ℝ) ≤ (M : ℝ) := mod_cast hM
+    have hMr : (1 : ℝ) ≤ (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := one_le_rpow hM1 (by positivity)
     nlinarith [Nat.cast_nonneg (α := ℝ) A]
   have hKM_le_AM : K_M ≤ A * M := by
-    have hM1 : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
+    have hM1 : (1 : ℝ) ≤ (M : ℝ) := mod_cast hM
     have hq1 : ((1 : ℝ) / (q : ℝ)) ≤ 1 := by
       have : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (by omega : 1 ≤ q)
       exact (div_le_one (by positivity)).mpr this
     have hMr : (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) ≤ (M : ℝ) := by
       calc
-        (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) ≤ (M : ℝ) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hM1 hq1
-        _ = (M : ℝ) := Real.rpow_one _
+        (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) ≤ (M : ℝ) ^ (1 : ℝ) := rpow_le_rpow_of_exponent_le hM1 hq1
+        _ = (M : ℝ) := rpow_one _
     have h1 : (K_M : ℝ) ≤ (A : ℝ) * (M : ℝ) :=
       le_trans (Nat.floor_le (by positivity)) (mul_le_mul_of_nonneg_left hMr (Nat.cast_nonneg A))
     exact_mod_cast h1
@@ -1032,49 +1034,49 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
     constructor
     · intro hle
       rw [Nat.le_floor_iff (by positivity)]
-      have hreal : (m : ℝ) ^ q ≤ (M : ℝ) * (A : ℝ) ^ q := by exact_mod_cast hle
-      have hrpow := Real.rpow_le_rpow (by positivity) hreal (by positivity : (0 : ℝ) ≤ 1 / (q : ℝ))
-      rw [← Real.rpow_natCast (m : ℝ), ← Real.rpow_mul (Nat.cast_nonneg m),
-          mul_one_div_cancel hqpos.ne', Real.rpow_one,
-          Real.mul_rpow hMpos.le (by positivity),
-          ← Real.rpow_natCast (A : ℝ), ← Real.rpow_mul hApos.le,
-          mul_one_div_cancel hqpos.ne', Real.rpow_one, mul_comm] at hrpow
+      have hreal : (m : ℝ) ^ q ≤ (M : ℝ) * (A : ℝ) ^ q := mod_cast hle
+      have hrpow := rpow_le_rpow (by positivity) hreal (by positivity : (0 : ℝ) ≤ 1 / (q : ℝ))
+      rw [← rpow_natCast (m : ℝ), ← rpow_mul (Nat.cast_nonneg m),
+          mul_one_div_cancel hqpos.ne', rpow_one,
+          mul_rpow hMpos.le (by positivity),
+          ← rpow_natCast (A : ℝ), ← rpow_mul hApos.le,
+          mul_one_div_cancel hqpos.ne', rpow_one, mul_comm] at hrpow
       exact hrpow
     · intro hle
       have hreal : (m : ℝ) ≤ (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) :=
         le_trans (by exact_mod_cast hle) (Nat.floor_le (by positivity))
       have hpow : (m : ℝ) ^ q ≤ ((A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ))) ^ q :=
         pow_le_pow_left₀ (Nat.cast_nonneg m) hreal q
-      rw [mul_pow, ← Real.rpow_natCast ((M : ℝ) ^ _), ← Real.rpow_mul hMpos.le,
-          one_div_mul_cancel hqpos.ne', Real.rpow_one, mul_comm] at hpow
+      rw [mul_pow, ← rpow_natCast ((M : ℝ) ^ _), ← rpow_mul hMpos.le,
+          one_div_mul_cancel hqpos.ne', rpow_one, mul_comm] at hpow
       exact_mod_cast hpow
-  have hswap : ∑ k ∈ Finset.Icc 1 M, (bkWeight q A M k : ℝ) * Real.cos ((k : ℝ) * φ) =
-      ∑ m ∈ Finset.Icc A K_M, ∑ k ∈ Finset.Icc 1 (M * A ^ q / m ^ q), Real.cos ((k : ℝ) * φ) := by
+  have hswap : ∑ k ∈ Finset.Icc 1 M, (bkWeight q A M k : ℝ) * cos ((k : ℝ) * φ) =
+      ∑ m ∈ Finset.Icc A K_M, ∑ k ∈ Finset.Icc 1 (M * A ^ q / m ^ q), cos ((k : ℝ) * φ) := by
     have h1 : ∀ k ∈ Finset.Icc 1 M,
-        (bkWeight q A M k : ℝ) * Real.cos ((k : ℝ) * φ) =
-          ∑ m ∈ Finset.Icc A K_M, if k * m ^ q ≤ M * A ^ q then Real.cos ((k : ℝ) * φ) else 0 := by
+        (bkWeight q A M k : ℝ) * cos ((k : ℝ) * φ) =
+          ∑ m ∈ Finset.Icc A K_M, if k * m ^ q ≤ M * A ^ q then cos ((k : ℝ) * φ) else 0 := by
       intro k hk
-      rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+      rw [← sum_filter, sum_const, nsmul_eq_mul]
       congr 2
       unfold bkWeight
       congr 1
       ext m
-      simp only [Finset.mem_filter, Finset.mem_Icc]
+      simp only [mem_filter, mem_Icc]
       constructor
       · rintro ⟨⟨hAm, _⟩, hkm⟩
-        have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
+        have hk1 : 1 ≤ k := (mem_Icc.mp hk).1
         have hmq : m ^ q ≤ M * A ^ q := le_trans (Nat.le_mul_of_pos_left _ hk1) hkm
         exact ⟨⟨hAm, (hmq_iff m hAm).mp hmq⟩, hkm⟩
       · rintro ⟨⟨hAm, hmK⟩, hkm⟩
         exact ⟨⟨hAm, hmK.trans hKM_le_AM⟩, hkm⟩
-    rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun m hm => ?_
-    have hAm : A ≤ m := (Finset.mem_Icc.mp hm).1
+    rw [sum_congr rfl h1, Finset.sum_comm]
+    refine sum_congr rfl fun m hm => ?_
+    have hAm : A ≤ m := (mem_Icc.mp hm).1
     have hmq_pos : 0 < m ^ q := pow_pos (lt_of_lt_of_le hA1 hAm) q
-    rw [← Finset.sum_filter]
-    refine Finset.sum_congr ?_ fun _ _ => rfl
+    rw [← sum_filter]
+    refine sum_congr ?_ fun _ _ => rfl
     ext k
-    simp only [Finset.mem_filter, Finset.mem_Icc]
+    simp only [mem_filter, mem_Icc]
     constructor
     · rintro ⟨⟨hk1, _⟩, hkm⟩
       exact ⟨hk1, (Nat.le_div_iff_mul_le hmq_pos).mpr hkm⟩
@@ -1086,11 +1088,11 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
         exact Nat.le_of_mul_le_mul_right h1 (pow_pos hA1 q)
       exact ⟨⟨hk1, hkM⟩, hkm⟩
   -- Multiply by 2 * sin(φ / 2) > 0 and compare with admissible tsum
-  suffices hmul : 0 ≤ 2 * Real.sin (φ / 2) *
+  suffices hmul : 0 ≤ 2 * sin (φ / 2) *
       (5 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) +
-        ∑ k ∈ Finset.Icc 1 M, (bkWeight q A M k : ℝ) * Real.cos ((k : ℝ) * φ)) by
+        ∑ k ∈ Finset.Icc 1 M, (bkWeight q A M k : ℝ) * cos ((k : ℝ) * φ)) by
     exact nonneg_of_mul_nonneg_right hmul (by positivity)
-  rw [hswap, mul_add, Finset.mul_sum]
+  rw [hswap, mul_add, mul_sum]
   simp_rw [dirichlet_cos_sum]
   -- Invoke Part 1 at x = M * A^q * φ > 0
   let x : ℝ := (M : ℝ) * (A : ℝ) ^ q * φ
@@ -1100,28 +1102,28 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
   let L : ℕ := K_M - A + 1
   rw [← hsum.sum_add_tsum_nat_add L] at hadm
   -- Head comparison: sum over j ∈ range L corresponds to m ∈ Icc A K_M
-  have hhead_eq : ∑ j ∈ Finset.range L, Real.sin (x / ((j + A : ℕ) : ℝ) ^ q) =
-      ∑ m ∈ Finset.Icc A K_M, Real.sin (x / (m : ℝ) ^ q) := by
-    have hbij : Finset.Icc A K_M = (Finset.range L).image (fun j => j + A) := by
+  have hhead_eq : ∑ j ∈ range L, sin (x / ((j + A : ℕ) : ℝ) ^ q) =
+      ∑ m ∈ Finset.Icc A K_M, sin (x / (m : ℝ) ^ q) := by
+    have hbij : Finset.Icc A K_M = (range L).image (fun j => j + A) := by
       ext m
-      simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+      simp only [mem_Icc, mem_image, mem_range]
       constructor
       · intro ⟨h1, h2⟩; exact ⟨m - A, by omega, by omega⟩
       · rintro ⟨j, hj, rfl⟩; omega
-    rw [hbij, Finset.sum_image (fun a _ b _ h => by omega)]
+    rw [hbij, sum_image (fun a _ b _ h => by omega)]
   rw [hhead_eq] at hadm
   have hhead_err : ∑ m ∈ Finset.Icc A K_M,
-      (Real.sin (x / (m : ℝ) ^ q) -
-        (Real.sin (((M * A ^ q / m ^ q : ℕ) + (1 / 2 : ℝ)) * φ) - Real.sin (φ / 2))) ≤
-      3 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by
+      (sin (x / (m : ℝ) ^ q) -
+        (sin (((M * A ^ q / m ^ q : ℕ) + (1 / 2 : ℝ)) * φ) - sin (φ / 2))) ≤
+      3 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by
     have hterm : ∀ m ∈ Finset.Icc A K_M,
-        Real.sin (x / (m : ℝ) ^ q) -
-          (Real.sin (((M * A ^ q / m ^ q : ℕ) + (1 / 2 : ℝ)) * φ) - Real.sin (φ / 2)) ≤
-          3 * Real.sin (φ / 2) := by
+        sin (x / (m : ℝ) ^ q) -
+          (sin (((M * A ^ q / m ^ q : ℕ) + (1 / 2 : ℝ)) * φ) - sin (φ / 2)) ≤
+          3 * sin (φ / 2) := by
       intro m hm
-      have hAm : A ≤ m := (Finset.mem_Icc.mp hm).1
+      have hAm : A ≤ m := (mem_Icc.mp hm).1
       have hmq_pos : 0 < m ^ q := pow_pos (lt_of_lt_of_le hA1 hAm) q
-      have hmq_rpos : (0 : ℝ) < (m : ℝ) ^ q := by exact_mod_cast hmq_pos
+      have hmq_rpos : (0 : ℝ) < (m : ℝ) ^ q := mod_cast hmq_pos
       have hdiv_le : ((M * A ^ q / m ^ q : ℕ) : ℝ) ≤ (M : ℝ) * (A : ℝ) ^ q / (m : ℝ) ^ q := by
         rw [le_div_iff₀ hmq_rpos]
         exact_mod_cast Nat.div_mul_le_self (M * A ^ q) (m ^ q)
@@ -1140,56 +1142,56 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
         have habs : |(M : ℝ) * (A : ℝ) ^ q / (m : ℝ) ^ q - ((M * A ^ q / m ^ q : ℕ) : ℝ) - 1 / 2| ≤ 1 / 2 := by
           rw [abs_le]; constructor <;> linarith
         nlinarith
-      have hsin_diff : |Real.sin (x / (m : ℝ) ^ q) -
-          Real.sin ((((M * A ^ q / m ^ q : ℕ) : ℝ) + 1 / 2) * φ)| ≤ φ / 2 :=
+      have hsin_diff : |sin (x / (m : ℝ) ^ q) -
+          sin ((((M * A ^ q / m ^ q : ℕ) : ℝ) + 1 / 2) * φ)| ≤ φ / 2 :=
         le_trans (abs_sin_sub_sin_le _ _) hdiff_abs
       have hsin_le := (abs_le.mp hsin_diff).2
       linarith
     have h1 := Finset.sum_le_sum hterm
-    rw [Finset.sum_const, Nat.card_Icc, nsmul_eq_mul] at h1
+    rw [sum_const, Nat.card_Icc, nsmul_eq_mul] at h1
     have hcard : ((K_M + 1 - A : ℕ) : ℝ) ≤ (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := by
       have hK_le : (K_M : ℝ) ≤ (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) :=
         Nat.floor_le (by positivity)
       have hsub_le : ((K_M + 1 - A : ℕ) : ℝ) ≤ (K_M : ℝ) := by
         exact_mod_cast (by omega : K_M + 1 - A ≤ K_M)
       linarith
-    have h2 : ((K_M + 1 - A : ℕ) : ℝ) * (3 * Real.sin (φ / 2)) ≤
-        3 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by
+    have h2 : ((K_M + 1 - A : ℕ) : ℝ) * (3 * sin (φ / 2)) ≤
+        3 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by
       nlinarith
     linarith
   -- Tail upper bound: <= 6 * A * M^(1/q) * sin(φ / 2)
-  have htail_le : ∑' r : ℕ, Real.sin (x / ((r + L + A : ℕ) : ℝ) ^ q) ≤
-      6 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by
+  have htail_le : ∑' r : ℕ, sin (x / ((r + L + A : ℕ) : ℝ) ^ q) ≤
+      6 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by
     let m₀ : ℕ := L + A
     have hm₀_eq : m₀ = K_M + 1 := by dsimp [m₀, L]; omega
-    have hsum_tail : Summable (fun r : ℕ => Real.sin (x / ((r + L + A : ℕ) : ℝ) ^ q)) :=
+    have hsum_tail : Summable (fun r : ℕ => sin (x / ((r + L + A : ℕ) : ℝ) ^ q)) :=
       hsum.comp_injective (fun a b h => by omega)
     rw [hsum_tail.tsum_eq_zero_add]
     -- r = 0 term: m = K_M + 1 > A * M^(1/q), so m^q > M * A^q, hence sin(x/m^q) <= φ <= 4 sin(φ/2) <= 2 A M^(1/q) sin(φ/2)
-    have hM1_r : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
-    have hMr_ge1 : (1 : ℝ) ≤ (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := Real.one_le_rpow hM1_r (by positivity)
+    have hM1_r : (1 : ℝ) ≤ (M : ℝ) := mod_cast hM
+    have hMr_ge1 : (1 : ℝ) ≤ (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := one_le_rpow hM1_r (by positivity)
     have hm₀_gt : (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) < (m₀ : ℝ) := by
       rw [hm₀_eq]; push_cast; exact Nat.lt_floor_add_one _
     have hm₀_pow : (M : ℝ) * (A : ℝ) ^ q ≤ (m₀ : ℝ) ^ q := by
       have h1 := pow_le_pow_left₀ (by positivity) hm₀_gt.le q
       have hqpos : (0 : ℝ) < (q : ℝ) := by positivity
       have hMpos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM
-      rw [mul_pow, ← Real.rpow_natCast ((M : ℝ) ^ _), ← Real.rpow_mul hMpos.le,
-          one_div_mul_cancel hqpos.ne', Real.rpow_one, mul_comm] at h1
+      rw [mul_pow, ← rpow_natCast ((M : ℝ) ^ _), ← rpow_mul hMpos.le,
+          one_div_mul_cancel hqpos.ne', rpow_one, mul_comm] at h1
       exact h1
-    have hr0_le : Real.sin (x / ((0 + L + A : ℕ) : ℝ) ^ q) ≤
-        2 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by
+    have hr0_le : sin (x / ((0 + L + A : ℕ) : ℝ) ^ q) ≤
+        2 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by
       have h0eq : (0 + L + A : ℕ) = m₀ := by dsimp [m₀]; omega
       rw [h0eq]
-      have h1 : Real.sin (x / (m₀ : ℝ) ^ q) ≤ x / (m₀ : ℝ) ^ q :=
-        (le_abs_self _).trans (Real.abs_sin_le_abs.trans_eq (abs_of_nonneg (by positivity)))
+      have h1 : sin (x / (m₀ : ℝ) ^ q) ≤ x / (m₀ : ℝ) ^ q :=
+        (le_abs_self _).trans (abs_sin_le_abs.trans_eq (abs_of_nonneg (by positivity)))
       have h2 : x / (m₀ : ℝ) ^ q ≤ φ := by
         dsimp [x]
         rw [div_le_iff₀ (by positivity)]
         nlinarith
-      have hA_r : (2 : ℝ) ≤ (A : ℝ) := by exact_mod_cast hA2
-      have h3 : φ ≤ 2 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by
-        have h4 : 4 * Real.sin (φ / 2) ≤ 2 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by
+      have hA_r : (2 : ℝ) ≤ (A : ℝ) := mod_cast hA2
+      have h3 : φ ≤ 2 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by
+        have h4 : 4 * sin (φ / 2) ≤ 2 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by
           have : (4 : ℝ) ≤ 2 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := by nlinarith
           nlinarith
         linarith
@@ -1197,22 +1199,22 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
     -- r >= 1 tail: starts at m₁ = m₀ + 1 = K_M + 2, so m₁ - 1 = m₀ > A * M^(1/q)
     let m₁ : ℕ := m₀ + 1
     have hm₁_ge2 : 2 ≤ m₁ := by omega
-    have hsum_tail1 : Summable (fun r : ℕ => Real.sin (x / ((r + 1 + L + A : ℕ) : ℝ) ^ q)) :=
+    have hsum_tail1 : Summable (fun r : ℕ => sin (x / ((r + 1 + L + A : ℕ) : ℝ) ^ q)) :=
       hsum_tail.comp_injective (fun a b h => by omega)
     have hsum_inv1 : Summable (fun r : ℕ => x * ((1 : ℝ) / ((r + m₁ : ℕ) : ℝ) ^ q)) := by
       have := (summable_inv_shift_pow q m₁ hq (by omega)).mul_left x
       simpa [one_div, inv_pow] using this
-    have htail1 : ∑' r : ℕ, Real.sin (x / ((r + 1 + L + A : ℕ) : ℝ) ^ q) ≤
-        4 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by
-      have hle1 : ∑' r : ℕ, Real.sin (x / ((r + 1 + L + A : ℕ) : ℝ) ^ q) ≤
+    have htail1 : ∑' r : ℕ, sin (x / ((r + 1 + L + A : ℕ) : ℝ) ^ q) ≤
+        4 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by
+      have hle1 : ∑' r : ℕ, sin (x / ((r + 1 + L + A : ℕ) : ℝ) ^ q) ≤
           ∑' r : ℕ, x * ((1 : ℝ) / ((r + m₁ : ℕ) : ℝ) ^ q) := by
         refine Summable.tsum_le_tsum (fun r => ?_) hsum_tail1 hsum_inv1
         have hreq : r + 1 + L + A = r + m₁ := by dsimp [m₁, m₀]; omega
         rw [hreq]
         calc
-          Real.sin (x / ((r + m₁ : ℕ) : ℝ) ^ q) ≤ |Real.sin (x / ((r + m₁ : ℕ) : ℝ) ^ q)| :=
+          sin (x / ((r + m₁ : ℕ) : ℝ) ^ q) ≤ |sin (x / ((r + m₁ : ℕ) : ℝ) ^ q)| :=
             le_abs_self _
-          _ ≤ |x / ((r + m₁ : ℕ) : ℝ) ^ q| := Real.abs_sin_le_abs
+          _ ≤ |x / ((r + m₁ : ℕ) : ℝ) ^ q| := abs_sin_le_abs
           _ = x * (1 / ((r + m₁ : ℕ) : ℝ) ^ q) := by
             rw [abs_of_nonneg (by positivity)]; ring
       rw [tsum_mul_left] at hle1
@@ -1232,8 +1234,8 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
         have hqeq : (q : ℕ) = (q - 1) + 1 := by omega
         have hbase : ((A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ))) ^ (q - 1) *
             ((A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ))) = (M : ℝ) * (A : ℝ) ^ q := by
-          rw [← pow_succ, ← hqeq, mul_pow, ← Real.rpow_natCast ((M : ℝ) ^ _),
-              ← Real.rpow_mul hMpos.le, one_div_mul_cancel hqpos.ne', Real.rpow_one, mul_comm]
+          rw [← pow_succ, ← hqeq, mul_pow, ← rpow_natCast ((M : ℝ) ^ _),
+              ← rpow_mul hMpos.le, one_div_mul_cancel hqpos.ne', rpow_one, mul_comm]
         have hne : ((A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ))) ^ (q - 1) ≠ 0 := by positivity
         dsimp [x]
         rw [← hbase]
@@ -1247,42 +1249,42 @@ private lemma cosine_poly_nonneg (q M : ℕ) (hq : 2 ≤ q) (hM : 1 ≤ M) (θ :
             mul_le_mul_of_nonneg_left hdiv_le hxpos.le
           _ = (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * φ := hratio
       have hstep2 : (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * φ ≤
-          4 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by
+          4 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by
         have hpos : 0 ≤ (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := by positivity
         nlinarith
       linarith
     linarith
-  rw [Finset.sum_sub_distrib] at hhead_err
-  have h10 : 2 * Real.sin (φ / 2) * (5 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ))) =
-      10 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by ring
-  have hnn_am : 0 ≤ (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * Real.sin (φ / 2) := by positivity
+  rw [sum_sub_distrib] at hhead_err
+  have h10 : 2 * sin (φ / 2) * (5 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ))) =
+      10 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by ring
+  have hnn_am : 0 ≤ (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ)) * sin (φ / 2) := by positivity
   linarith
 
 /-! ### Part 3: Master reduction from non-negative cosine polynomial to supNorm -/
 
 private lemma poisson_smoothing (M : ℕ) (w : ℕ → ℕ) (c₀ : ℝ)
-    (hnonneg : ∀ θ : ℝ, 0 ≤ c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * Real.cos ((k : ℝ) * θ))
+    (hnonneg : ∀ θ : ℝ, 0 ≤ c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * cos ((k : ℝ) * θ))
     (ρ : ℝ) (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (φ : ℝ) :
-    0 ≤ c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * Real.cos ((k : ℝ) * φ) := by
-  let T : ℝ → ℝ := fun θ => c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * Real.cos ((k : ℝ) * θ)
-  let P : ℝ → ℝ := fun t => (1 - ρ ^ 2) / ((1 - ρ * Real.cos t) ^ 2 + (ρ * Real.sin t) ^ 2)
-  have hden_pos : ∀ t : ℝ, 0 < (1 - ρ * Real.cos t) ^ 2 + (ρ * Real.sin t) ^ 2 := by
+    0 ≤ c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * cos ((k : ℝ) * φ) := by
+  let T : ℝ → ℝ := fun θ => c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * cos ((k : ℝ) * θ)
+  let P : ℝ → ℝ := fun t => (1 - ρ ^ 2) / ((1 - ρ * cos t) ^ 2 + (ρ * sin t) ^ 2)
+  have hden_pos : ∀ t : ℝ, 0 < (1 - ρ * cos t) ^ 2 + (ρ * sin t) ^ 2 := by
     intro t
-    have hcos : ρ * Real.cos t ≤ ρ := by
-      have := Real.cos_le_one t; nlinarith
-    have h1 : 0 < 1 - ρ * Real.cos t := by linarith
+    have hcos : ρ * cos t ≤ ρ := by
+      have := cos_le_one t; nlinarith
+    have h1 : 0 < 1 - ρ * cos t := by linarith
     positivity
   have hP_pos : ∀ t : ℝ, 0 ≤ P t := by
     intro t
     exact div_nonneg (by nlinarith) (hden_pos t).le
   have hP_repr : ∀ K : ℕ, ∀ t : ℝ,
-      P t = 1 + 2 * ∑ m ∈ Finset.Icc 1 K, ρ ^ m * Real.cos ((m : ℝ) * t) +
+      P t = 1 + 2 * ∑ m ∈ Finset.Icc 1 K, ρ ^ m * cos ((m : ℝ) * t) +
         (2 * ((ρ : ℂ) * Complex.exp (Complex.I * (t : ℂ))) ^ (K + 1) /
           (1 - (ρ : ℂ) * Complex.exp (Complex.I * (t : ℂ)))).re := by
     intro K t
     set z : ℂ := (ρ : ℂ) * Complex.exp (Complex.I * (t : ℂ))
     have hz_norm : ‖z‖ = ρ := by
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hρ0,
+      rw [norm_mul, Complex.norm_real, norm_eq_abs, abs_of_pos hρ0,
           show Complex.I * (t : ℂ) = (t : ℂ) * Complex.I by ring,
           Complex.norm_exp_ofReal_mul_I, mul_one]
     have h1z_ne : (1 : ℂ) - z ≠ 0 := by
@@ -1293,30 +1295,30 @@ private lemma poisson_smoothing (M : ℕ) (w : ℕ → ℕ) (c₀ : ℝ)
       linarith
     have hgeom : (1 + z) / (1 - z) =
         1 + 2 * ∑ m ∈ Finset.Icc 1 K, z ^ m + 2 * z ^ (K + 1) / (1 - z) := by
-      have hgs : (∑ m ∈ Finset.range (K + 1), z ^ m) * (1 - z) = 1 - z ^ (K + 1) := by
+      have hgs : (∑ m ∈ range (K + 1), z ^ m) * (1 - z) = 1 - z ^ (K + 1) := by
         have := geom_sum_mul z (K + 1)
         linear_combination -this
-      have hsplit : ∑ m ∈ Finset.range (K + 1), z ^ m = 1 + ∑ m ∈ Finset.Icc 1 K, z ^ m := by
-        rw [Finset.sum_range_succ']
+      have hsplit : ∑ m ∈ range (K + 1), z ^ m = 1 + ∑ m ∈ Finset.Icc 1 K, z ^ m := by
+        rw [sum_range_succ']
         simp only [pow_zero]
-        have hbij : Finset.Icc 1 K = (Finset.range K).image (fun m => m + 1) := by
-          ext m; simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+        have hbij : Finset.Icc 1 K = (range K).image (fun m => m + 1) := by
+          ext m; simp only [mem_Icc, mem_image, mem_range]
           constructor
           · intro ⟨h1, h2⟩; exact ⟨m - 1, by omega, by omega⟩
           · rintro ⟨m, hm, rfl⟩; omega
-        rw [hbij, Finset.sum_image (fun a _ b _ h => by omega), add_comm]
+        rw [hbij, sum_image (fun a _ b _ h => by omega), add_comm]
       rw [hsplit] at hgs
       field_simp [h1z_ne]
       linear_combination -2 * hgs
     have hLHS : ((1 + z) / (1 - z)).re = P t := by
-      have hre_z : z.re = ρ * Real.cos t := by
+      have hre_z : z.re = ρ * cos t := by
         dsimp [z]
         rw [show Complex.I * (t : ℂ) = (t : ℂ) * Complex.I by ring, Complex.exp_mul_I,
             ← Complex.ofReal_cos, ← Complex.ofReal_sin]
         simp only [Complex.mul_re, Complex.add_re, Complex.add_im, Complex.mul_im,
           Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
         ring
-      have him_z : z.im = ρ * Real.sin t := by
+      have him_z : z.im = ρ * sin t := by
         dsimp [z]
         rw [show Complex.I * (t : ℂ) = (t : ℂ) * Complex.I by ring, Complex.exp_mul_I,
             ← Complex.ofReal_cos, ← Complex.ofReal_sin]
@@ -1324,16 +1326,16 @@ private lemma poisson_smoothing (M : ℕ) (w : ℕ → ℕ) (c₀ : ℝ)
           Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
         ring
       rw [Complex.div_re]
-      have hns : Complex.normSq (1 - z) = (1 - ρ * Real.cos t) ^ 2 + (ρ * Real.sin t) ^ 2 := by
+      have hns : Complex.normSq (1 - z) = (1 - ρ * cos t) ^ 2 + (ρ * sin t) ^ 2 := by
         rw [Complex.normSq_apply]
         simp [hre_z, him_z]
         ring
       have hnum : (1 + z).re * (1 - z).re + (1 + z).im * (1 - z).im = 1 - ρ ^ 2 := by
         simp [hre_z, him_z]
-        have hsc := Real.sin_sq_add_cos_sq t
+        have hsc := sin_sq_add_cos_sq t
         nlinarith
       rw [← add_div, hnum, hns]
-    have hpow_re : ∀ m : ℕ, (z ^ m).re = ρ ^ m * Real.cos ((m : ℝ) * t) := by
+    have hpow_re : ∀ m : ℕ, (z ^ m).re = ρ ^ m * cos ((m : ℝ) * t) := by
       intro m
       dsimp [z]
       rw [mul_pow, ← Complex.exp_nat_mul]
@@ -1354,7 +1356,7 @@ private lemma poisson_smoothing (M : ℕ) (w : ℕ → ℕ) (c₀ : ℝ)
     exact continuous_const.div (by fun_prop) (fun t => (hden_pos t).ne')
   have hInt_nn : 0 ≤ (1 / (2 * Real.pi)) * ∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * P t := by
     apply mul_nonneg (by positivity)
-    exact intervalIntegral.integral_nonneg (by positivity) fun t _ =>
+    exact integral_nonneg (by positivity) fun t _ =>
       mul_nonneg (hnonneg (φ - t)) (hP_pos t)
   -- For any K >= M, compute the exact main integral + remainder bound
   let B : ℝ := |c₀| + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ)
@@ -1362,111 +1364,111 @@ private lemma poisson_smoothing (M : ℕ) (w : ℕ → ℕ) (c₀ : ℝ)
     intro t
     dsimp [T, B]
     calc
-      |c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * Real.cos ((k : ℝ) * (φ - t))|
-          ≤ |c₀| + |∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * Real.cos ((k : ℝ) * (φ - t))| :=
+      |c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * cos ((k : ℝ) * (φ - t))|
+          ≤ |c₀| + |∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * cos ((k : ℝ) * (φ - t))| :=
         abs_add_le _ _
-      _ ≤ |c₀| + ∑ k ∈ Finset.Icc 1 M, |(w k : ℝ) * Real.cos ((k : ℝ) * (φ - t))| := by
-        gcongr; exact Finset.abs_sum_le_sum_abs _ _
+      _ ≤ |c₀| + ∑ k ∈ Finset.Icc 1 M, |(w k : ℝ) * cos ((k : ℝ) * (φ - t))| := by
+        gcongr; exact abs_sum_le_sum_abs _ _
       _ ≤ |c₀| + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) := by
         gcongr with k _
         rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
-        exact mul_le_of_le_one_right (Nat.cast_nonneg _) (Real.abs_cos_le_one _)
+        exact mul_le_of_le_one_right (Nat.cast_nonneg _) (abs_cos_le_one _)
   have happrox : ∀ K ≥ M,
       |(1 / (2 * Real.pi)) * (∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * P t) -
-        (c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * Real.cos ((k : ℝ) * φ))| ≤
+        (c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * cos ((k : ℝ) * φ))| ≤
         B * (2 * ρ ^ (K + 1) / (1 - ρ)) := by
     intro K hKM
     let R : ℝ → ℝ := fun t =>
       (2 * ((ρ : ℂ) * Complex.exp (Complex.I * (t : ℂ))) ^ (K + 1) /
         (1 - (ρ : ℂ) * Complex.exp (Complex.I * (t : ℂ)))).re
-    let Q : ℝ → ℝ := fun t => 1 + 2 * ∑ m ∈ Finset.Icc 1 K, ρ ^ m * Real.cos ((m : ℝ) * t)
+    let Q : ℝ → ℝ := fun t => 1 + 2 * ∑ m ∈ Finset.Icc 1 K, ρ ^ m * cos ((m : ℝ) * t)
     have hPQ : ∀ t : ℝ, P t = Q t + R t := hP_repr K
     have hQ_cont : Continuous Q := by dsimp [Q]; fun_prop
     have hR_cont : Continuous R := by
       have hEq : R = fun t => P t - Q t := by ext t; linarith [hPQ t]
       rw [hEq]; exact hP_cont.sub hQ_cont
     have hmain_int : (1 / (2 * Real.pi)) * (∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * Q t) =
-        c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * Real.cos ((k : ℝ) * φ) := by
+        c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * cos ((k : ℝ) * φ) := by
       -- Expand T(φ - t) * Q(t)
       have h1 : ∀ t : ℝ, T (φ - t) * Q t =
-          c₀ * Q t + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * (Real.cos ((k : ℝ) * (φ - t)) * Q t) := by
-        intro t; dsimp [T]; rw [add_mul, Finset.sum_mul]
-        congr 1; exact Finset.sum_congr rfl fun k _ => by ring
+          c₀ * Q t + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * (cos ((k : ℝ) * (φ - t)) * Q t) := by
+        intro t; dsimp [T]; rw [add_mul, sum_mul]
+        congr 1; exact sum_congr rfl fun k _ => by ring
       simp_rw [h1]
-      rw [intervalIntegral.integral_add ((hQ_cont.const_mul c₀).intervalIntegrable _ _)
+      rw [integral_add ((hQ_cont.const_mul c₀).intervalIntegrable _ _)
         ((continuous_finsetSum _ fun k _ => by fun_prop).intervalIntegrable _ _)]
-      rw [intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_finsetSum fun k _ => (by fun_prop : Continuous _).intervalIntegrable _ _]
+      rw [integral_const_mul,
+          integral_finsetSum fun k _ => (by fun_prop : Continuous _).intervalIntegrable _ _]
       -- ∫ Q = 2 * pi
       have hQ_int : (∫ t in (0 : ℝ)..(2 * Real.pi), Q t) = 2 * Real.pi := by
         dsimp [Q]
-        rw [intervalIntegral.integral_add intervalIntegrable_const
+        rw [integral_add intervalIntegrable_const
           (((continuous_finsetSum _ fun m _ => by fun_prop).const_mul 2).intervalIntegrable _ _),
-          intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_finsetSum fun m _ => (by fun_prop : Continuous _).intervalIntegrable _ _]
+          integral_const, integral_const_mul,
+          integral_finsetSum fun m _ => (by fun_prop : Continuous _).intervalIntegrable _ _]
         have hzero : ∑ m ∈ Finset.Icc 1 K,
-            ∫ t in (0 : ℝ)..(2 * Real.pi), ρ ^ m * Real.cos ((m : ℝ) * t) = 0 := by
-          refine Finset.sum_eq_zero fun m hm => ?_
-          rw [intervalIntegral.integral_const_mul, integral_cos_nat m (Finset.mem_Icc.mp hm).1, mul_zero]
+            ∫ t in (0 : ℝ)..(2 * Real.pi), ρ ^ m * cos ((m : ℝ) * t) = 0 := by
+          refine sum_eq_zero fun m hm => ?_
+          rw [integral_const_mul, integral_cos_nat m (mem_Icc.mp hm).1, mul_zero]
         rw [hzero]; simp
       -- For each k ∈ Icc 1 M, ∫ cos(k(φ - t)) * Q(t) = 2 * pi * ρ^k * cos(k φ)
       have hterm_int : ∀ k ∈ Finset.Icc 1 M,
-          (∫ t in (0 : ℝ)..(2 * Real.pi), (w k : ℝ) * (Real.cos ((k : ℝ) * (φ - t)) * Q t)) =
-            (w k : ℝ) * (2 * Real.pi * ρ ^ k * Real.cos ((k : ℝ) * φ)) := by
+          (∫ t in (0 : ℝ)..(2 * Real.pi), (w k : ℝ) * (cos ((k : ℝ) * (φ - t)) * Q t)) =
+            (w k : ℝ) * (2 * Real.pi * ρ ^ k * cos ((k : ℝ) * φ)) := by
         intro k hk
-        have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
-        have hkK : k ∈ Finset.Icc 1 K := Finset.mem_Icc.mpr ⟨hk1, (Finset.mem_Icc.mp hk).2.trans hKM⟩
-        rw [intervalIntegral.integral_const_mul]
+        have hk1 : 1 ≤ k := (mem_Icc.mp hk).1
+        have hkK : k ∈ Finset.Icc 1 K := mem_Icc.mpr ⟨hk1, (mem_Icc.mp hk).2.trans hKM⟩
+        rw [integral_const_mul]
         congr 1
-        have hexp : ∀ t : ℝ, Real.cos ((k : ℝ) * (φ - t)) * Q t =
-            Real.cos ((k : ℝ) * φ) * Real.cos ((k : ℝ) * t) +
-            Real.sin ((k : ℝ) * φ) * Real.sin ((k : ℝ) * t) +
+        have hexp : ∀ t : ℝ, cos ((k : ℝ) * (φ - t)) * Q t =
+            cos ((k : ℝ) * φ) * cos ((k : ℝ) * t) +
+            sin ((k : ℝ) * φ) * sin ((k : ℝ) * t) +
             ∑ m ∈ Finset.Icc 1 K,
-              (2 * ρ ^ m * Real.cos ((k : ℝ) * φ) * (Real.cos ((k : ℝ) * t) * Real.cos ((m : ℝ) * t)) +
-               2 * ρ ^ m * Real.sin ((k : ℝ) * φ) * (Real.sin ((k : ℝ) * t) * Real.cos ((m : ℝ) * t))) := by
+              (2 * ρ ^ m * cos ((k : ℝ) * φ) * (cos ((k : ℝ) * t) * cos ((m : ℝ) * t)) +
+               2 * ρ ^ m * sin ((k : ℝ) * φ) * (sin ((k : ℝ) * t) * cos ((m : ℝ) * t))) := by
           intro t
           dsimp [Q]
-          rw [mul_sub, Real.cos_sub, mul_add, mul_one, Finset.mul_sum, Finset.mul_sum]
+          rw [mul_sub, cos_sub, mul_add, mul_one, mul_sum, mul_sum]
           congr 1
-          exact Finset.sum_congr rfl fun m _ => by ring
+          exact sum_congr rfl fun m _ => by ring
         simp_rw [hexp]
-        rw [intervalIntegral.integral_add
+        rw [integral_add
           (((by fun_prop : Continuous _).intervalIntegrable _ _).add
             ((by fun_prop : Continuous _).intervalIntegrable _ _))
           ((continuous_finsetSum _ fun m _ => by fun_prop).intervalIntegrable _ _),
-          intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
+          integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
             ((by fun_prop : Continuous _).intervalIntegrable _ _),
-          intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+          integral_const_mul, integral_const_mul,
           integral_cos_nat k hk1, integral_sin_nat k, mul_zero, mul_zero, add_zero, zero_add,
-          intervalIntegral.integral_finsetSum fun m _ => (by fun_prop : Continuous _).intervalIntegrable _ _]
+          integral_finsetSum fun m _ => (by fun_prop : Continuous _).intervalIntegrable _ _]
         have hsum_val : ∀ m ∈ Finset.Icc 1 K,
             (∫ t in (0 : ℝ)..(2 * Real.pi),
-              (2 * ρ ^ m * Real.cos ((k : ℝ) * φ) * (Real.cos ((k : ℝ) * t) * Real.cos ((m : ℝ) * t)) +
-               2 * ρ ^ m * Real.sin ((k : ℝ) * φ) * (Real.sin ((k : ℝ) * t) * Real.cos ((m : ℝ) * t)))) =
-            if k = m then 2 * Real.pi * ρ ^ k * Real.cos ((k : ℝ) * φ) else 0 := by
+              (2 * ρ ^ m * cos ((k : ℝ) * φ) * (cos ((k : ℝ) * t) * cos ((m : ℝ) * t)) +
+               2 * ρ ^ m * sin ((k : ℝ) * φ) * (sin ((k : ℝ) * t) * cos ((m : ℝ) * t)))) =
+            if k = m then 2 * Real.pi * ρ ^ k * cos ((k : ℝ) * φ) else 0 := by
           intro m hm
-          rw [intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
+          rw [integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
             ((by fun_prop : Continuous _).intervalIntegrable _ _),
-            intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-            integral_cos_mul_cos k m hk1 (Finset.mem_Icc.mp hm).1,
+            integral_const_mul, integral_const_mul,
+            integral_cos_mul_cos k m hk1 (mem_Icc.mp hm).1,
             integral_sin_mul_cos k m, mul_zero, add_zero]
           split_ifs with hkm
           · subst hkm; ring
           · simp
-        rw [Finset.sum_congr rfl hsum_val, Finset.sum_ite_eq, if_pos hkK]
-      rw [hQ_int, Finset.sum_congr rfl hterm_int]
+        rw [sum_congr rfl hsum_val, sum_ite_eq, if_pos hkK]
+      rw [hQ_int, sum_congr rfl hterm_int]
       have h2pi_ne : (2 * Real.pi : ℝ) ≠ 0 := by positivity
-      rw [mul_add, Finset.mul_sum]
+      rw [mul_add, mul_sum]
       congr 1
       · field_simp
-      · refine Finset.sum_congr rfl fun k _ => ?_
+      · refine sum_congr rfl fun k _ => ?_
         field_simp
     -- Now bound the remainder integral
     have hsplit_int : (∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * P t) =
         (∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * Q t) +
         (∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * R t) := by
       simp_rw [hPQ, mul_add]
-      exact intervalIntegral.integral_add
+      exact integral_add
         ((hT_cont.mul hQ_cont).intervalIntegrable _ _)
         ((hT_cont.mul hR_cont).intervalIntegrable _ _)
     rw [hsplit_int, mul_add, hmain_int, add_sub_cancel_left, abs_mul,
@@ -1475,7 +1477,7 @@ private lemma poisson_smoothing (M : ℕ) (w : ℕ → ℕ) (c₀ : ℝ)
       intro t
       set z : ℂ := (ρ : ℂ) * Complex.exp (Complex.I * (t : ℂ))
       have hz_norm : ‖z‖ = ρ := by
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hρ0,
+        rw [norm_mul, Complex.norm_real, norm_eq_abs, abs_of_pos hρ0,
             show Complex.I * (t : ℂ) = (t : ℂ) * Complex.I by ring,
             Complex.norm_exp_ofReal_mul_I, mul_one]
       have hden_ge : 1 - ρ ≤ ‖(1 : ℂ) - z‖ := by
@@ -1491,49 +1493,49 @@ private lemma poisson_smoothing (M : ℕ) (w : ℕ → ℕ) (c₀ : ℝ)
     calc
       (1 / (2 * Real.pi)) * |∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * R t|
           ≤ (1 / (2 * Real.pi)) * ∫ t in (0 : ℝ)..(2 * Real.pi), |T (φ - t) * R t| := by
-        gcongr; exact intervalIntegral.abs_integral_le_integral_abs (by positivity)
+        gcongr; exact abs_integral_le_integral_abs (by positivity)
       _ ≤ (1 / (2 * Real.pi)) * ∫ _ in (0 : ℝ)..(2 * Real.pi), (B * (2 * ρ ^ (K + 1) / (1 - ρ))) := by
         gcongr
-        apply intervalIntegral.integral_mono_on (by positivity)
+        apply integral_mono_on (by positivity)
           ((hT_cont.mul hR_cont).abs.intervalIntegrable _ _) intervalIntegrable_const
         intro t _
         dsimp only [Pi.mul_apply]
         rw [abs_mul]
         exact mul_le_mul (hT_bound t) (hR_bound t) (abs_nonneg _)
-          (add_nonneg (abs_nonneg _) (Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _))
+          (add_nonneg (abs_nonneg _) (sum_nonneg fun _ _ => Nat.cast_nonneg _))
       _ = B * (2 * ρ ^ (K + 1) / (1 - ρ)) := by
-        rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero]
+        rw [integral_const, smul_eq_mul, sub_zero]
         have h2pi_ne : (2 * Real.pi : ℝ) ≠ 0 := by positivity
         field_simp
   -- Take K -> ∞: the value equals the nonnegative integral!
-  have hval_eq : c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * Real.cos ((k : ℝ) * φ) =
+  have hval_eq : c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * cos ((k : ℝ) * φ) =
       (1 / (2 * Real.pi)) * ∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * P t := by
     by_contra hne
     set δ : ℝ := |(1 / (2 * Real.pi)) * (∫ t in (0 : ℝ)..(2 * Real.pi), T (φ - t) * P t) -
-        (c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * Real.cos ((k : ℝ) * φ))|
+        (c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * ρ ^ k * cos ((k : ℝ) * φ))|
     have hδ : 0 < δ := abs_pos.mpr (sub_ne_zero.mpr (Ne.symm hne))
     have htend : Tendsto (fun K : ℕ => B * (2 * ρ ^ (K + 1) / (1 - ρ))) atTop (nhds 0) := by
       have h1 : Tendsto (fun K : ℕ => ρ ^ (K + 1)) atTop (nhds 0) :=
         (tendsto_pow_atTop_nhds_zero_of_lt_one hρ0.le hρ1).comp (tendsto_add_atTop_nat 1)
       have h2 := ((h1.const_mul 2).div_const (1 - ρ)).const_mul B
       simpa using h2
-    obtain ⟨K, hKlt, hKM⟩ := ((htend.eventually (gt_mem_nhds hδ)).and (Filter.eventually_ge_atTop M)).exists
+    obtain ⟨K, hKlt, hKM⟩ := ((htend.eventually (gt_mem_nhds hδ)).and (eventually_ge_atTop M)).exists
     have := happrox K hKM
     linarith
   linarith
 
 private lemma log_norm_one_sub_approx (w : ℂ) (hw : ‖w‖ < 1) (J : ℕ) :
-    |Real.log ‖(1 : ℂ) - w‖ + ∑ j ∈ Finset.range J, ((w ^ (j + 1)).re / ((j : ℝ) + 1))| ≤
+    |log ‖(1 : ℂ) - w‖ + ∑ j ∈ range J, ((w ^ (j + 1)).re / ((j : ℝ) + 1))| ≤
       ‖w‖ ^ (J + 1) / (1 - ‖w‖) := by
   let h : ℝ → ℝ := fun t =>
-    (1 / 2 : ℝ) * Real.log (Complex.normSq (1 - (t : ℂ) * w)) +
-      ∑ j ∈ Finset.range J, (t ^ (j + 1) * (w ^ (j + 1)).re / ((j : ℝ) + 1))
+    (1 / 2 : ℝ) * log (Complex.normSq (1 - (t : ℂ) * w)) +
+      ∑ j ∈ range J, (t ^ (j + 1) * (w ^ (j + 1)).re / ((j : ℝ) + 1))
   let h' : ℝ → ℝ := fun t =>
     (-((t : ℂ) ^ J * w ^ (J + 1)) / (1 - (t : ℂ) * w)).re
   have h1tw_ne : ∀ t ∈ Set.Icc (0 : ℝ) 1, (1 : ℂ) - (t : ℂ) * w ≠ 0 := by
     intro t ht h0
     have hnorm : ‖(t : ℂ) * w‖ < 1 := by
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht.1]
+      rw [norm_mul, Complex.norm_real, norm_eq_abs, abs_of_nonneg ht.1]
       calc
         t * ‖w‖ ≤ 1 * ‖w‖ := mul_le_mul_of_nonneg_right ht.2 (norm_nonneg w)
         _ = ‖w‖ := one_mul _
@@ -1568,7 +1570,7 @@ private lemma log_norm_one_sub_approx (w : ℂ) (hw : ‖w‖ < 1) (J : ℕ) :
       have h5 := h2.fun_add h4
       rwa [show 2 * (1 - t * w.re) ^ 1 * -w.re + 2 * (t * w.im) ^ 1 * w.im =
         -2 * (w.re - t * (w.re ^ 2 + w.im ^ 2)) by ring] at h5
-    have hd_log : HasDerivAt (fun s : ℝ => (1 / 2 : ℝ) * Real.log (Complex.normSq (1 - (s : ℂ) * w)))
+    have hd_log : HasDerivAt (fun s : ℝ => (1 / 2 : ℝ) * log (Complex.normSq (1 - (s : ℂ) * w)))
         ((-w / (1 - (t : ℂ) * w)).re) t := by
       have h1 := (hd_ns.log (hns_pos t ht).ne').const_mul (1 / 2 : ℝ)
       have hder : (1 / 2 : ℝ) * (-2 * (w.re - t * (w.re ^ 2 + w.im ^ 2)) /
@@ -1583,9 +1585,9 @@ private lemma log_norm_one_sub_approx (w : ℂ) (hw : ‖w‖ < 1) (J : ℕ) :
       rwa [hder] at h1
     -- Derivative of finite sum
     have hd_sum : HasDerivAt
-        (fun s : ℝ => ∑ j ∈ Finset.range J, (s ^ (j + 1) * (w ^ (j + 1)).re / ((j : ℝ) + 1)))
-        (∑ j ∈ Finset.range J, (t ^ j * (w ^ (j + 1)).re)) t := by
-      have hterm : ∀ j ∈ Finset.range J,
+        (fun s : ℝ => ∑ j ∈ range J, (s ^ (j + 1) * (w ^ (j + 1)).re / ((j : ℝ) + 1)))
+        (∑ j ∈ range J, (t ^ j * (w ^ (j + 1)).re)) t := by
+      have hterm : ∀ j ∈ range J,
           HasDerivAt (fun s : ℝ => s ^ (j + 1) * (w ^ (j + 1)).re / ((j : ℝ) + 1))
             (t ^ j * (w ^ (j + 1)).re) t := by
         intro j _
@@ -1599,13 +1601,13 @@ private lemma log_norm_one_sub_approx (w : ℂ) (hw : ‖w‖ < 1) (J : ℕ) :
         rwa [hder] at h1
       exact HasDerivAt.fun_sum hterm
     have hcomb := hd_log.fun_add hd_sum
-    have hder : (-w / (1 - (t : ℂ) * w)).re + ∑ j ∈ Finset.range J, (t ^ j * (w ^ (j + 1)).re) =
+    have hder : (-w / (1 - (t : ℂ) * w)).re + ∑ j ∈ range J, (t ^ j * (w ^ (j + 1)).re) =
         h' t := by
       -- Combine via geom_sum_mul
-      have hsum_re : ∑ j ∈ Finset.range J, t ^ j * (w ^ (j + 1)).re =
-          (w * ∑ j ∈ Finset.range J, ((t : ℂ) * w) ^ j).re := by
-        rw [Finset.mul_sum, Complex.re_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+      have hsum_re : ∑ j ∈ range J, t ^ j * (w ^ (j + 1)).re =
+          (w * ∑ j ∈ range J, ((t : ℂ) * w) ^ j).re := by
+        rw [mul_sum, Complex.re_sum]
+        refine sum_congr rfl fun j _ => ?_
         have heq : w * ((t : ℂ) * w) ^ j = ((t ^ j : ℝ) : ℂ) * w ^ (j + 1) := by
           rw [mul_pow, pow_succ]; push_cast; ring
         rw [heq]
@@ -1613,19 +1615,19 @@ private lemma log_norm_one_sub_approx (w : ℂ) (hw : ‖w‖ < 1) (J : ℕ) :
       dsimp [h']
       rw [hsum_re, ← Complex.add_re]
       apply congrArg Complex.re
-      have hgs : (∑ j ∈ Finset.range J, ((t : ℂ) * w) ^ j) * (1 - (t : ℂ) * w) =
+      have hgs : (∑ j ∈ range J, ((t : ℂ) * w) ^ j) * (1 - (t : ℂ) * w) =
           1 - ((t : ℂ) * w) ^ J := by
         have := geom_sum_mul ((t : ℂ) * w) J
         linear_combination -this
       rw [mul_pow] at hgs
       have hne := h1tw_ne t ht
       calc
-        -w / (1 - (t : ℂ) * w) + w * ∑ j ∈ Finset.range J, ((t : ℂ) * w) ^ j
+        -w / (1 - (t : ℂ) * w) + w * ∑ j ∈ range J, ((t : ℂ) * w) ^ j
             = -w / (1 - (t : ℂ) * w) +
-                (w * ((∑ j ∈ Finset.range J, ((t : ℂ) * w) ^ j) * (1 - (t : ℂ) * w))) /
+                (w * ((∑ j ∈ range J, ((t : ℂ) * w) ^ j) * (1 - (t : ℂ) * w))) /
                   (1 - (t : ℂ) * w) := by
               rw [← mul_assoc, mul_div_cancel_right₀ _ hne]
-        _ = (-w + w * ((∑ j ∈ Finset.range J, ((t : ℂ) * w) ^ j) * (1 - (t : ℂ) * w))) /
+        _ = (-w + w * ((∑ j ∈ range J, ((t : ℂ) * w) ^ j) * (1 - (t : ℂ) * w))) /
               (1 - (t : ℂ) * w) := (add_div _ _ _).symm
         _ = (-w + w * (1 - (t : ℂ) ^ J * w ^ J)) / (1 - (t : ℂ) * w) := by rw [hgs]
         _ = -((t : ℂ) ^ J * w ^ (J + 1)) / (1 - (t : ℂ) * w) := by rw [pow_succ]; ring
@@ -1634,14 +1636,14 @@ private lemma log_norm_one_sub_approx (w : ℂ) (hw : ‖w‖ < 1) (J : ℕ) :
     intro t ht
     have hden : 1 - ‖w‖ ≤ ‖(1 : ℂ) - (t : ℂ) * w‖ := by
       have h1 := norm_sub_norm_le (1 : ℂ) ((t : ℂ) * w)
-      rw [norm_one, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht.1] at h1
+      rw [norm_one, norm_mul, Complex.norm_real, norm_eq_abs, abs_of_nonneg ht.1] at h1
       have h2 : t * ‖w‖ ≤ ‖w‖ := by nlinarith [ht.2, norm_nonneg w]
       linarith
     have htJ : t ^ J ≤ 1 := pow_le_one₀ ht.1 ht.2
     calc
       |h' t| ≤ ‖-((t : ℂ) ^ J * w ^ (J + 1)) / (1 - (t : ℂ) * w)‖ := Complex.abs_re_le_norm _
       _ = t ^ J * ‖w‖ ^ (J + 1) / ‖(1 : ℂ) - (t : ℂ) * w‖ := by
-        rw [norm_div, norm_neg, norm_mul, norm_pow, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+        rw [norm_div, norm_neg, norm_mul, norm_pow, norm_pow, Complex.norm_real, norm_eq_abs,
             abs_of_nonneg ht.1]
       _ ≤ 1 * ‖w‖ ^ (J + 1) / (1 - ‖w‖) := by
         apply div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_right htJ (by positivity))
@@ -1659,14 +1661,14 @@ private lemma log_norm_one_sub_approx (w : ℂ) (hw : ‖w‖ < 1) (J : ℕ) :
   have hh0 : h 0 = 0 := by
     dsimp [h]
     simp
-  have hh1 : h 1 = Real.log ‖(1 : ℂ) - w‖ + ∑ j ∈ Finset.range J, ((w ^ (j + 1)).re / ((j : ℝ) + 1)) := by
+  have hh1 : h 1 = log ‖(1 : ℂ) - w‖ + ∑ j ∈ range J, ((w ^ (j + 1)).re / ((j : ℝ) + 1)) := by
     dsimp [h]
-    have hlog : (1 / 2 : ℝ) * Real.log (Complex.normSq (1 - (1 : ℂ) * w)) = Real.log ‖(1 : ℂ) - w‖ := by
-      rw [one_mul, Complex.normSq_eq_norm_sq, Real.log_pow]
+    have hlog : (1 / 2 : ℝ) * log (Complex.normSq (1 - (1 : ℂ) * w)) = log ‖(1 : ℂ) - w‖ := by
+      rw [one_mul, Complex.normSq_eq_norm_sq, log_pow]
       ring
     rw [hlog]
     congr 1
-    exact Finset.sum_congr rfl fun j _ => by simp
+    exact sum_congr rfl fun j _ => by simp
   rwa [hh1, hh0, sub_zero] at hmvt
 
 private lemma poly_circle_to_circle_bound (P : Polynomial ℂ) (D : ℕ) (hD : P.natDegree ≤ D)
@@ -1677,13 +1679,13 @@ private lemma poly_circle_to_circle_bound (P : Polynomial ℂ) (D : ℕ) (hD : P
   let r : ℝ := (D : ℝ) / ((D : ℝ) + 1)
   have hr0 : 0 < r := by positivity
   have hr1 : r < 1 := (div_lt_one (by positivity)).mpr (by linarith)
-  have hP_eval : ∀ w : ℂ, P.eval w = ∑ m ∈ Finset.range (D + 1), P.coeff m * w ^ m := by
+  have hP_eval : ∀ w : ℂ, P.eval w = ∑ m ∈ range (D + 1), P.coeff m * w ^ m := by
     intro w
     rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hD)]
   -- Bound each coeff m by K / r^m
-  have hcoeff : ∀ m ∈ Finset.range (D + 1), ‖P.coeff m‖ ≤ K / r ^ D := by
+  have hcoeff : ∀ m ∈ range (D + 1), ‖P.coeff m‖ ≤ K / r ^ D := by
     intro m hm
-    have hmD : m ≤ D := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
+    have hmD : m ≤ D := Nat.lt_succ_iff.mp (mem_range.mp hm)
     have horth : (∫ θ in (0 : ℝ)..(2 * Real.pi),
         P.eval ((r : ℂ) * Complex.exp (Complex.I * (θ : ℂ))) *
           Complex.exp (Complex.I * (-(m : ℤ) : ℂ) * (θ : ℂ))) =
@@ -1691,12 +1693,12 @@ private lemma poly_circle_to_circle_bound (P : Polynomial ℂ) (D : ℕ) (hD : P
       have hexp : ∀ θ : ℝ,
           P.eval ((r : ℂ) * Complex.exp (Complex.I * (θ : ℂ))) *
             Complex.exp (Complex.I * (-(m : ℤ) : ℂ) * (θ : ℂ)) =
-          ∑ j ∈ Finset.range (D + 1),
+          ∑ j ∈ range (D + 1),
             (P.coeff j * (r : ℂ) ^ j) *
               Complex.exp (Complex.I * (((j : ℤ) - (m : ℤ) : ℤ) : ℂ) * (θ : ℂ)) := by
         intro θ
-        rw [hP_eval, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [hP_eval, sum_mul]
+        refine sum_congr rfl fun j _ => ?_
         rw [mul_pow, ← Complex.exp_nat_mul]
         have harg : (j : ℂ) * (Complex.I * (θ : ℂ)) + Complex.I * (-(m : ℤ) : ℂ) * (θ : ℂ) =
             Complex.I * (((j : ℤ) - (m : ℤ) : ℤ) : ℂ) * (θ : ℂ) := by push_cast; ring
@@ -1710,19 +1712,19 @@ private lemma poly_circle_to_circle_bound (P : Polynomial ℂ) (D : ℕ) (hD : P
                 Complex.exp (Complex.I * (((j : ℤ) - (m : ℤ) : ℤ) : ℂ) * (θ : ℂ)) := by
               rw [← Complex.exp_add, harg]
       simp_rw [hexp]
-      rw [intervalIntegral.integral_finsetSum fun j _ => (by fun_prop : Continuous _).intervalIntegrable _ _]
-      have hterm : ∀ j ∈ Finset.range (D + 1),
+      rw [integral_finsetSum fun j _ => (by fun_prop : Continuous _).intervalIntegrable _ _]
+      have hterm : ∀ j ∈ range (D + 1),
           (∫ θ in (0 : ℝ)..(2 * Real.pi),
             (P.coeff j * (r : ℂ) ^ j) *
               Complex.exp (Complex.I * (((j : ℤ) - (m : ℤ) : ℤ) : ℂ) * (θ : ℂ))) =
           if j = m then ((2 * Real.pi : ℝ) : ℂ) * P.coeff m * (r : ℂ) ^ m else 0 := by
         intro j _
-        rw [intervalIntegral.integral_const_mul, integral_cexp_int_mul]
+        rw [integral_const_mul, integral_cexp_int_mul]
         by_cases hjm : j = m
         · subst hjm; simp [sub_self]; ring
         · have hsub : ((j : ℤ) - (m : ℤ)) ≠ 0 := by omega
           rw [if_neg hsub, if_neg hjm, mul_zero]
-      rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq', if_pos hm]
+      rw [sum_congr rfl hterm, sum_ite_eq', if_pos hm]
     have hnorm_int : ‖((2 * Real.pi : ℝ) : ℂ) * P.coeff m * (r : ℂ) ^ m‖ ≤ (2 * Real.pi) * K := by
       rw [← horth]
       have hcont : Continuous (fun θ : ℝ =>
@@ -1736,9 +1738,9 @@ private lemma poly_circle_to_circle_bound (P : Polynomial ℂ) (D : ℕ) (hD : P
             ≤ ∫ θ in (0 : ℝ)..(2 * Real.pi),
               ‖P.eval ((r : ℂ) * Complex.exp (Complex.I * (θ : ℂ))) *
                 Complex.exp (Complex.I * (-(m : ℤ) : ℂ) * (θ : ℂ))‖ :=
-          intervalIntegral.norm_integral_le_integral_norm (by positivity)
+          norm_integral_le_integral_norm (by positivity)
         _ ≤ ∫ _ in (0 : ℝ)..(2 * Real.pi), K := by
-          apply intervalIntegral.integral_mono_on (by positivity)
+          apply integral_mono_on (by positivity)
             (hcont.norm.intervalIntegrable _ _) intervalIntegrable_const
           intro θ _
           rw [norm_mul,
@@ -1746,11 +1748,11 @@ private lemma poly_circle_to_circle_bound (P : Polynomial ℂ) (D : ℕ) (hD : P
                 push_cast; ring,
               Complex.norm_exp_ofReal_mul_I, mul_one]
           exact hK θ
-        _ = (2 * Real.pi) * K := by rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero]
-    rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity),
-        norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr0] at hnorm_int
+        _ = (2 * Real.pi) * K := by rw [integral_const, smul_eq_mul, sub_zero]
+    rw [norm_mul, norm_mul, Complex.norm_real, norm_eq_abs, abs_of_pos (by positivity),
+        norm_pow, Complex.norm_real, norm_eq_abs, abs_of_pos hr0] at hnorm_int
     have hrm_le : ‖P.coeff m‖ * r ^ m ≤ K := by
-      nlinarith [Real.pi_pos]
+      nlinarith [pi_pos]
     have hrD_le : r ^ D ≤ r ^ m := pow_le_pow_of_le_one hr0.le hr1.le hmD
     have h1 : ‖P.coeff m‖ * r ^ D ≤ K :=
       le_trans (mul_le_mul_of_nonneg_left hrD_le (norm_nonneg _)) hrm_le
@@ -1759,28 +1761,28 @@ private lemma poly_circle_to_circle_bound (P : Polynomial ℂ) (D : ℕ) (hD : P
   have hsum_bound : ‖P.eval z‖ ≤ ((D : ℝ) + 1) * (K / r ^ D) := by
     rw [hP_eval]
     calc
-      ‖∑ m ∈ Finset.range (D + 1), P.coeff m * z ^ m‖
-          ≤ ∑ m ∈ Finset.range (D + 1), ‖P.coeff m * z ^ m‖ := norm_sum_le _ _
-      _ ≤ ∑ _ ∈ Finset.range (D + 1), (K / r ^ D) := by
+      ‖∑ m ∈ range (D + 1), P.coeff m * z ^ m‖
+          ≤ ∑ m ∈ range (D + 1), ‖P.coeff m * z ^ m‖ := norm_sum_le _ _
+      _ ≤ ∑ _ ∈ range (D + 1), (K / r ^ D) := by
         refine Finset.sum_le_sum fun m hm => ?_
         rw [norm_mul, norm_pow, hz, one_pow, mul_one]
         exact hcoeff m hm
       _ = ((D : ℝ) + 1) * (K / r ^ D) := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; push_cast; rfl
+        rw [sum_const, card_range, nsmul_eq_mul]; push_cast; rfl
   -- Bound r^(-D) = (1 + 1/D)^D <= exp 1 < 3
   have hinv_rD : (1 : ℝ) / r ^ D ≤ 3 := by
     have h1 : (1 : ℝ) / r = 1 + 1 / (D : ℝ) := by
       dsimp [r]; have hDpos : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD1
       field_simp
-    have h2 : (1 + 1 / (D : ℝ)) ^ D ≤ Real.exp 1 := by
+    have h2 : (1 + 1 / (D : ℝ)) ^ D ≤ exp 1 := by
       calc
-        (1 + 1 / (D : ℝ)) ^ D ≤ (Real.exp (1 / (D : ℝ))) ^ D := by
+        (1 + 1 / (D : ℝ)) ^ D ≤ (exp (1 / (D : ℝ))) ^ D := by
           apply pow_le_pow_left₀ (by positivity)
-          linarith [Real.add_one_le_exp (1 / (D : ℝ))]
-        _ = Real.exp ((D : ℝ) * (1 / (D : ℝ))) := (Real.exp_nat_mul _ _).symm
-        _ = Real.exp 1 := by
+          linarith [add_one_le_exp (1 / (D : ℝ))]
+        _ = exp ((D : ℝ) * (1 / (D : ℝ))) := (exp_nat_mul _ _).symm
+        _ = exp 1 := by
           congr 1; have hDpos : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD1; field_simp
-    have h3 : Real.exp 1 ≤ 3 := le_of_lt Real.exp_one_lt_d9 |>.trans (by norm_num)
+    have h3 : exp 1 ≤ 3 := le_of_lt exp_one_lt_d9 |>.trans (by norm_num)
     rw [← one_div_pow, h1]
     exact h2.trans h3
   calc
@@ -1804,8 +1806,8 @@ private lemma build_monotone_tuple (M : ℕ) (w : ℕ → ℕ) :
     | succ m ih =>
       rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton, ih]
       have hIcc : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
-        ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      rw [hIcc, Finset.sum_insert (by simp), add_comm]
+        ext k; simp only [mem_Icc, mem_insert]; omega
+      rw [hIcc, sum_insert (by simp), add_comm]
   have hmem : ∀ x ∈ L, 1 ≤ x := by
     intro x hx
     simp only [L, List.mem_flatMap, List.mem_range, List.mem_replicate] at hx
@@ -1854,18 +1856,18 @@ private lemma build_monotone_tuple (M : ℕ) (w : ℕ → ℕ) :
         rw [List.range_succ, List.flatMap_append, List.map_append, List.prod_append, ih,
             List.flatMap_singleton, List.map_replicate, List.prod_replicate]
         have hIcc : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
-          ext j; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-        rw [hIcc, Finset.prod_insert (by simp), mul_comm]
+          ext j; simp only [mem_Icc, mem_insert]; omega
+        rw [hIcc, prod_insert (by simp), mul_comm]
     exact hflat M
 
 private lemma supNorm_bound_of_cosine_nonneg (M : ℕ) (w : ℕ → ℕ) (c₀ : ℝ)
     (hM : 1 ≤ M) (hc₀ : 0 ≤ c₀)
     (hw1 : ∀ k ∈ Finset.Icc 1 M, 1 ≤ w k)
-    (hnonneg : ∀ θ : ℝ, 0 ≤ c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * Real.cos ((k : ℝ) * θ)) :
+    (hnonneg : ∀ θ : ℝ, 0 ≤ c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * cos ((k : ℝ) * θ)) :
     let n := ∑ k ∈ Finset.Icc 1 M, w k
     ∃ a : Fin n → ℕ, (∀ i, 1 ≤ a i) ∧ Monotone a ∧
       OMA.S_erdos_256.supNorm a ≤
-        Real.exp ((c₀ + 3) * (6 + 5 * Real.log (n : ℝ))) := by
+        exp ((c₀ + 3) * (6 + 5 * log (n : ℝ))) := by
   intro n
   have hnM : M ≤ n := by
     calc
@@ -1877,14 +1879,14 @@ private lemma supNorm_bound_of_cosine_nonneg (M : ℕ) (w : ℕ → ℕ) (c₀ :
   let D : ℕ := ∑ k ∈ Finset.Icc 1 M, k * w k
   have hDn : n ≤ D := by
     refine Finset.sum_le_sum fun k hk => ?_
-    exact Nat.le_mul_of_pos_left _ (Finset.mem_Icc.mp hk).1
+    exact Nat.le_mul_of_pos_left _ (mem_Icc.mp hk).1
   have hD1 : 1 ≤ D := le_trans hn1 hDn
   have hD_le : D ≤ M * n := by
     calc
       D = ∑ k ∈ Finset.Icc 1 M, k * w k := rfl
       _ ≤ ∑ k ∈ Finset.Icc 1 M, M * w k :=
-        Finset.sum_le_sum fun k hk => Nat.mul_le_mul_right _ (Finset.mem_Icc.mp hk).2
-      _ = M * n := by rw [← Finset.mul_sum]
+        Finset.sum_le_sum fun k hk => Nat.mul_le_mul_right _ (mem_Icc.mp hk).2
+      _ = M * n := by rw [← mul_sum]
   have hD_le_n2 : D ≤ n * n := le_trans hD_le (Nat.mul_le_mul_right n hnM)
   let P : Polynomial ℂ := ∏ k ∈ Finset.Icc 1 M, (1 - Polynomial.X ^ k) ^ w k
   have hP_deg : P.natDegree ≤ D := by
@@ -1912,50 +1914,50 @@ private lemma supNorm_bound_of_cosine_nonneg (M : ℕ) (w : ℕ → ℕ) (c₀ :
     have hne : (D : ℝ) + 1 ≠ 0 := by positivity
     field_simp
     ring
-  let J : ℕ := (D + 1) * (Nat.floor (Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1)) + 1)
+  let J : ℕ := (D + 1) * (Nat.floor (log ((n : ℝ) * ((D : ℝ) + 1) + 1)) + 1)
   have hJ1 : 1 ≤ J := Nat.mul_pos (Nat.succ_pos D) (Nat.succ_pos _)
   -- Step 3B: bound ‖P.eval (r * exp(I θ))‖ <= exp(c₀ * (1 + log J) + 1)
-  let K : ℝ := Real.exp (c₀ * (1 + Real.log (J : ℝ)) + 1)
+  let K : ℝ := exp (c₀ * (1 + log (J : ℝ)) + 1)
   have hK_bound : ∀ θ : ℝ, ‖P.eval ((r : ℂ) * Complex.exp (Complex.I * (θ : ℂ)))‖ ≤ K := by
     intro θ
     set z : ℂ := (r : ℂ) * Complex.exp (Complex.I * (θ : ℂ))
     have hz_norm : ‖z‖ = r := by
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr0,
+      rw [norm_mul, Complex.norm_real, norm_eq_abs, abs_of_pos hr0,
           show Complex.I * (θ : ℂ) = (θ : ℂ) * Complex.I by ring,
           Complex.norm_exp_ofReal_mul_I, mul_one]
     rw [hP_eval z]
     have hnorm_pos : 0 < ‖∏ k ∈ Finset.Icc 1 M, (1 - z ^ k) ^ w k‖ := by
       rw [norm_prod]
-      refine Finset.prod_pos fun k hk => ?_
+      refine prod_pos fun k hk => ?_
       rw [norm_pow]
       refine pow_pos (norm_pos_iff.mpr (sub_ne_zero.mpr ?_)) _
       intro h1
       have hzk : ‖z ^ k‖ < 1 := by
         rw [norm_pow, hz_norm]
-        exact pow_lt_one₀ hr0.le hr1 (Nat.pos_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1)
+        exact pow_lt_one₀ hr0.le hr1 (Nat.pos_iff_ne_zero.mp (mem_Icc.mp hk).1)
       rw [← h1] at hzk
       simp at hzk
-    rw [← Real.exp_log hnorm_pos]
-    apply Real.exp_le_exp.mpr
-    have hlog_prod : Real.log ‖∏ k ∈ Finset.Icc 1 M, (1 - z ^ k) ^ w k‖ =
-        ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * Real.log ‖1 - z ^ k‖ := by
-      rw [norm_prod, Real.log_prod]
-      · refine Finset.sum_congr rfl fun k _ => by rw [norm_pow, Real.log_pow]
+    rw [← exp_log hnorm_pos]
+    apply exp_le_exp.mpr
+    have hlog_prod : log ‖∏ k ∈ Finset.Icc 1 M, (1 - z ^ k) ^ w k‖ =
+        ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * log ‖1 - z ^ k‖ := by
+      rw [norm_prod, log_prod]
+      · refine sum_congr rfl fun k _ => by rw [norm_pow, log_pow]
       · intro k hk
         rw [norm_pow]
         refine pow_ne_zero _ (norm_ne_zero_iff.mpr (sub_ne_zero.mpr ?_))
         intro h1
         have hzk : ‖z ^ k‖ < 1 := by
           rw [norm_pow, hz_norm]
-          exact pow_lt_one₀ hr0.le hr1 (Nat.pos_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1)
+          exact pow_lt_one₀ hr0.le hr1 (Nat.pos_iff_ne_zero.mp (mem_Icc.mp hk).1)
         rw [← h1] at hzk; simp at hzk
     rw [hlog_prod]
     have hterm_le : ∀ k ∈ Finset.Icc 1 M,
-        (w k : ℝ) * Real.log ‖1 - z ^ k‖ ≤
-          -(w k : ℝ) * (∑ j ∈ Finset.range J, ((z ^ k) ^ (j + 1)).re / ((j : ℝ) + 1)) +
+        (w k : ℝ) * log ‖1 - z ^ k‖ ≤
+          -(w k : ℝ) * (∑ j ∈ range J, ((z ^ k) ^ (j + 1)).re / ((j : ℝ) + 1)) +
             (w k : ℝ) * (r ^ (J + 1) / (1 - r)) := by
       intro k hk
-      have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
+      have hk1 : 1 ≤ k := (mem_Icc.mp hk).1
       have hzk_norm : ‖z ^ k‖ = r ^ k := by rw [norm_pow, hz_norm]
       have hzk_lt1 : ‖z ^ k‖ < 1 := by rw [hzk_norm]; exact pow_lt_one₀ hr0.le hr1 (by omega)
       have happrox := (abs_le.mp (log_norm_one_sub_approx (z ^ k) hzk_lt1 J)).2
@@ -1967,13 +1969,13 @@ private lemma supNorm_bound_of_cosine_nonneg (M : ℕ) (w : ℕ → ℕ) (c₀ :
       have hw_nn : (0 : ℝ) ≤ (w k : ℝ) := Nat.cast_nonneg _
       nlinarith
     have hsum1 := Finset.sum_le_sum hterm_le
-    rw [Finset.sum_add_distrib, ← Finset.sum_mul] at hsum1
+    rw [sum_add_distrib, ← sum_mul] at hsum1
     -- Swap sums and apply Poisson smoothing
     have hswap_sum : (∑ k ∈ Finset.Icc 1 M,
-        -(w k : ℝ) * ∑ j ∈ Finset.range J, ((z ^ k) ^ (j + 1)).re / ((j : ℝ) + 1)) =
-        ∑ j ∈ Finset.range J, (1 / ((j : ℝ) + 1)) *
-          (-(∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * (r ^ (j + 1)) ^ k * Real.cos ((k : ℝ) * (((j + 1 : ℕ) : ℝ) * θ)))) := by
-      have hre : ∀ k j : ℕ, ((z ^ k) ^ (j + 1)).re = (r ^ (j + 1)) ^ k * Real.cos ((k : ℝ) * (((j + 1 : ℕ) : ℝ) * θ)) := by
+        -(w k : ℝ) * ∑ j ∈ range J, ((z ^ k) ^ (j + 1)).re / ((j : ℝ) + 1)) =
+        ∑ j ∈ range J, (1 / ((j : ℝ) + 1)) *
+          (-(∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * (r ^ (j + 1)) ^ k * cos ((k : ℝ) * (((j + 1 : ℕ) : ℝ) * θ)))) := by
+      have hre : ∀ k j : ℕ, ((z ^ k) ^ (j + 1)).re = (r ^ (j + 1)) ^ k * cos ((k : ℝ) * (((j + 1 : ℕ) : ℝ) * θ)) := by
         intro k j
         dsimp [z]
         rw [← pow_mul, mul_pow, ← Complex.exp_nat_mul]
@@ -1986,61 +1988,61 @@ private lemma supNorm_bound_of_cosine_nonneg (M : ℕ) (w : ℕ → ℕ) (c₀ :
           Complex.add_im, Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero,
           mul_one]
         rw [← pow_mul, Nat.mul_comm k (j + 1), mul_comm]
-      simp_rw [hre, Finset.mul_sum]
+      simp_rw [hre, mul_sum]
       rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [mul_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun k _ => by ring
-    have hpois : ∑ j ∈ Finset.range J, (1 / ((j : ℝ) + 1)) *
-        (-(∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * (r ^ (j + 1)) ^ k * Real.cos ((k : ℝ) * (((j + 1 : ℕ) : ℝ) * θ)))) ≤
-        c₀ * (1 + Real.log (J : ℝ)) := by
+      refine sum_congr rfl fun j _ => ?_
+      rw [mul_neg, mul_sum, ← sum_neg_distrib]
+      refine sum_congr rfl fun k _ => by ring
+    have hpois : ∑ j ∈ range J, (1 / ((j : ℝ) + 1)) *
+        (-(∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * (r ^ (j + 1)) ^ k * cos ((k : ℝ) * (((j + 1 : ℕ) : ℝ) * θ)))) ≤
+        c₀ * (1 + log (J : ℝ)) := by
       calc
-        _ ≤ ∑ j ∈ Finset.range J, (1 / ((j : ℝ) + 1)) * c₀ := by
+        _ ≤ ∑ j ∈ range J, (1 / ((j : ℝ) + 1)) * c₀ := by
           refine Finset.sum_le_sum fun j _ => ?_
           apply mul_le_mul_of_nonneg_left _ (by positivity)
           have hsm := poisson_smoothing M w c₀ hnonneg (r ^ (j + 1))
             (pow_pos hr0 _) (pow_lt_one₀ hr0.le hr1 (Nat.succ_ne_zero j)) (((j + 1 : ℕ) : ℝ) * θ)
           linarith
-        _ = (∑ j ∈ Finset.range J, (1 : ℝ) / ((j : ℝ) + 1)) * c₀ := by rw [← Finset.sum_mul]
-        _ ≤ (1 + Real.log (J : ℝ)) * c₀ :=
+        _ = (∑ j ∈ range J, (1 : ℝ) / ((j : ℝ) + 1)) * c₀ := by rw [← sum_mul]
+        _ ≤ (1 + log (J : ℝ)) * c₀ :=
           mul_le_mul_of_nonneg_right (harmonic_sum_le J hJ1) hc₀
-        _ = c₀ * (1 + Real.log (J : ℝ)) := mul_comm _ _
+        _ = c₀ * (1 + log (J : ℝ)) := mul_comm _ _
     have hrem_le1 : (∑ k ∈ Finset.Icc 1 M, (w k : ℝ)) * (r ^ (J + 1) / (1 - r)) ≤ 1 := by
       have hsum_w : (∑ k ∈ Finset.Icc 1 M, (w k : ℝ)) = (n : ℝ) := by
         dsimp [n]; push_cast; rfl
       rw [hsum_w, h1mr]
-      have hr_exp : r ≤ Real.exp (-(1 / ((D : ℝ) + 1))) := by
-        have h := Real.add_one_le_exp (-(1 / ((D : ℝ) + 1)))
+      have hr_exp : r ≤ exp (-(1 / ((D : ℝ) + 1))) := by
+        have h := add_one_le_exp (-(1 / ((D : ℝ) + 1)))
         have heq : -(1 / ((D : ℝ) + 1)) + 1 = r := by
           dsimp [r]
           have hne : (D : ℝ) + 1 ≠ 0 := by positivity
           field_simp
           ring
         linarith
-      have hrJ_exp : r ^ (J + 1) ≤ Real.exp (-((J : ℝ) / ((D : ℝ) + 1))) := by
+      have hrJ_exp : r ^ (J + 1) ≤ exp (-((J : ℝ) / ((D : ℝ) + 1))) := by
         have h1 : r ^ (J + 1) ≤ r ^ J := by
           rw [pow_succ]; nlinarith [pow_nonneg hr0.le J]
-        have h2 : r ^ J ≤ (Real.exp (-(1 / ((D : ℝ) + 1)))) ^ J :=
+        have h2 : r ^ J ≤ (exp (-(1 / ((D : ℝ) + 1)))) ^ J :=
           pow_le_pow_left₀ hr0.le hr_exp J
-        rw [← Real.exp_nat_mul] at h2
+        rw [← exp_nat_mul] at h2
         have h3 : (J : ℝ) * -(1 / ((D : ℝ) + 1)) = -((J : ℝ) / ((D : ℝ) + 1)) := by ring
         rw [h3] at h2
         exact h1.trans h2
-      have hJ_div : Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1) ≤ (J : ℝ) / ((D : ℝ) + 1) := by
+      have hJ_div : log ((n : ℝ) * ((D : ℝ) + 1) + 1) ≤ (J : ℝ) / ((D : ℝ) + 1) := by
         have h1 : (J : ℝ) / ((D : ℝ) + 1) =
-            (Nat.floor (Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1)) : ℝ) + 1 := by
+            (Nat.floor (log ((n : ℝ) * ((D : ℝ) + 1) + 1)) : ℝ) + 1 := by
           dsimp [J]; push_cast
           have hne : (D : ℝ) + 1 ≠ 0 := by positivity
           field_simp
         rw [h1]
         exact (Nat.lt_floor_add_one _).le
-      have hexp_le : Real.exp (-((J : ℝ) / ((D : ℝ) + 1))) ≤ 1 / ((n : ℝ) * ((D : ℝ) + 1) + 1) := by
+      have hexp_le : exp (-((J : ℝ) / ((D : ℝ) + 1))) ≤ 1 / ((n : ℝ) * ((D : ℝ) + 1) + 1) := by
         calc
-          Real.exp (-((J : ℝ) / ((D : ℝ) + 1)))
-              ≤ Real.exp (-Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1)) :=
-            Real.exp_le_exp.mpr (neg_le_neg hJ_div)
+          exp (-((J : ℝ) / ((D : ℝ) + 1)))
+              ≤ exp (-log ((n : ℝ) * ((D : ℝ) + 1) + 1)) :=
+            exp_le_exp.mpr (neg_le_neg hJ_div)
           _ = 1 / ((n : ℝ) * ((D : ℝ) + 1) + 1) := by
-            rw [Real.exp_neg, Real.exp_log (by positivity), one_div]
+            rw [exp_neg, exp_log (by positivity), one_div]
       have hcomb : (n : ℝ) * (r ^ (J + 1) / (1 / ((D : ℝ) + 1))) ≤
           (n : ℝ) * ((D : ℝ) + 1) / ((n : ℝ) * ((D : ℝ) + 1) + 1) := by
         have h1 : (n : ℝ) * (r ^ (J + 1) / (1 / ((D : ℝ) + 1))) =
@@ -2058,68 +2060,68 @@ private lemma supNorm_bound_of_cosine_nonneg (M : ℕ) (w : ℕ → ℕ) (c₀ :
   -- Step 3C: circle-to-circle bound + simplify exponent
   apply ciSup_le
   intro ⟨z, hz⟩
-  rw [Metric.mem_sphere, dist_zero_right] at hz
+  rw [mem_sphere, dist_zero_right] at hz
   rw [haprod z, ← hP_eval z]
-  have hcc := poly_circle_to_circle_bound P D hP_deg hD1 K (Real.exp_pos _).le hK_bound z hz
+  have hcc := poly_circle_to_circle_bound P D hP_deg hD1 K (exp_pos _).le hK_bound z hz
   -- Bound 3 * (D + 1) * exp(c₀ * (1 + log J) + 1) <= exp((c₀ + 3) * (6 + 5 * log n))
   have hD_r : (D : ℝ) ≤ (n : ℝ) ^ 2 := by
-    have : (D : ℝ) ≤ (n : ℝ) * (n : ℝ) := by exact_mod_cast hD_le_n2
+    have : (D : ℝ) ≤ (n : ℝ) * (n : ℝ) := mod_cast hD_le_n2
     linarith [sq (n : ℝ)]
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn1
-  have hn_ge1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
-  have hlogn_nn : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg hn_ge1
-  have h3D : 3 * ((D : ℝ) + 1) ≤ Real.exp (2 + 2 * Real.log (n : ℝ)) := by
+  have hn_ge1 : (1 : ℝ) ≤ (n : ℝ) := mod_cast hn1
+  have hlogn_nn : 0 ≤ log (n : ℝ) := log_nonneg hn_ge1
+  have h3D : 3 * ((D : ℝ) + 1) ≤ exp (2 + 2 * log (n : ℝ)) := by
     have h1 : 3 * ((D : ℝ) + 1) ≤ 6 * (n : ℝ) ^ 2 := by nlinarith
-    have h6 : (6 : ℝ) ≤ Real.exp 2 := by
-      have he : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-      have hsq : Real.exp 2 = Real.exp 1 * Real.exp 1 := by
-        rw [← Real.exp_add]; norm_num
+    have h6 : (6 : ℝ) ≤ exp 2 := by
+      have he : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+      have hsq : exp 2 = exp 1 * exp 1 := by
+        rw [← exp_add]; norm_num
       nlinarith
-    have h2 : Real.exp (2 + 2 * Real.log (n : ℝ)) = Real.exp 2 * (n : ℝ) ^ 2 := by
-      rw [Real.exp_add, show (2 : ℝ) * Real.log (n : ℝ) = ((2 : ℕ) : ℝ) * Real.log (n : ℝ) by norm_num,
-          ← Real.log_pow, Real.exp_log (pow_pos hn_pos 2)]
+    have h2 : exp (2 + 2 * log (n : ℝ)) = exp 2 * (n : ℝ) ^ 2 := by
+      rw [exp_add, show (2 : ℝ) * log (n : ℝ) = ((2 : ℕ) : ℝ) * log (n : ℝ) by norm_num,
+          ← log_pow, exp_log (pow_pos hn_pos 2)]
     rw [h2]
     exact h1.trans (mul_le_mul_of_nonneg_right h6 (by positivity))
   have hJ_le : (J : ℝ) ≤ 12 * (n : ℝ) ^ 5 := by
-    have hlog_le : Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1) ≤ (n : ℝ) * ((D : ℝ) + 1) := by
-      have := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < (n : ℝ) * ((D : ℝ) + 1) + 1)
+    have hlog_le : log ((n : ℝ) * ((D : ℝ) + 1) + 1) ≤ (n : ℝ) * ((D : ℝ) + 1) := by
+      have := log_le_sub_one_of_pos (by positivity : (0 : ℝ) < (n : ℝ) * ((D : ℝ) + 1) + 1)
       linarith
-    have hfl_le : (Nat.floor (Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1)) : ℝ) ≤
+    have hfl_le : (Nat.floor (log ((n : ℝ) * ((D : ℝ) + 1) + 1)) : ℝ) ≤
         (n : ℝ) * ((D : ℝ) + 1) := by
-      have hnn : 0 ≤ Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1) :=
-        Real.log_nonneg (by nlinarith)
+      have hnn : 0 ≤ log ((n : ℝ) * ((D : ℝ) + 1) + 1) :=
+        log_nonneg (by nlinarith)
       exact (Nat.floor_le hnn).trans hlog_le
     have hJ_r : (J : ℝ) = ((D : ℝ) + 1) *
-        ((Nat.floor (Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1)) : ℝ) + 1) := by
+        ((Nat.floor (log ((n : ℝ) * ((D : ℝ) + 1) + 1)) : ℝ) + 1) := by
       dsimp [J]; push_cast; rfl
     have hD1_le : (D : ℝ) + 1 ≤ 2 * (n : ℝ) ^ 2 := by nlinarith
-    have hfac2 : (Nat.floor (Real.log ((n : ℝ) * ((D : ℝ) + 1) + 1)) : ℝ) + 1 ≤ 6 * (n : ℝ) ^ 3 := by
+    have hfac2 : (Nat.floor (log ((n : ℝ) * ((D : ℝ) + 1) + 1)) : ℝ) + 1 ≤ 6 * (n : ℝ) ^ 3 := by
       have hn3 : (n : ℝ) * ((D : ℝ) + 1) ≤ 2 * (n : ℝ) ^ 3 := by nlinarith
       have h1n3 : (1 : ℝ) ≤ (n : ℝ) ^ 3 := one_le_pow₀ hn_ge1
       nlinarith
     rw [hJ_r]
     have hmul := mul_le_mul hD1_le hfac2 (by positivity) (by positivity)
     linarith
-  have hlogJ_le : Real.log (J : ℝ) ≤ 3 + 5 * Real.log (n : ℝ) := by
+  have hlogJ_le : log (J : ℝ) ≤ 3 + 5 * log (n : ℝ) := by
     have hJpos : (0 : ℝ) < (J : ℝ) := Nat.cast_pos.mpr hJ1
-    have h1 := Real.log_le_log hJpos hJ_le
-    rw [Real.log_mul (by norm_num) (pow_pos hn_pos 5).ne', Real.log_pow] at h1
-    have hlog12 : Real.log 12 ≤ 3 := by
-      rw [Real.log_le_iff_le_exp (by norm_num)]
-      have he : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-      have h3 : Real.exp 3 = Real.exp 1 * Real.exp 1 * Real.exp 1 := by
-        rw [← Real.exp_add, ← Real.exp_add]; norm_num
+    have h1 := log_le_log hJpos hJ_le
+    rw [log_mul (by norm_num) (pow_pos hn_pos 5).ne', log_pow] at h1
+    have hlog12 : log 12 ≤ 3 := by
+      rw [log_le_iff_le_exp (by norm_num)]
+      have he : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+      have h3 : exp 3 = exp 1 * exp 1 * exp 1 := by
+        rw [← exp_add, ← exp_add]; norm_num
       nlinarith
     push_cast at h1
     linarith
   calc
     ‖P.eval z‖ ≤ 3 * ((D : ℝ) + 1) * K := hcc
-    _ ≤ Real.exp (2 + 2 * Real.log (n : ℝ)) * Real.exp (c₀ * (1 + Real.log (J : ℝ)) + 1) :=
-      mul_le_mul_of_nonneg_right h3D (Real.exp_pos _).le
-    _ = Real.exp (2 + 2 * Real.log (n : ℝ) + (c₀ * (1 + Real.log (J : ℝ)) + 1)) :=
-      (Real.exp_add _ _).symm
-    _ ≤ Real.exp ((c₀ + 3) * (6 + 5 * Real.log (n : ℝ))) := by
-      apply Real.exp_le_exp.mpr
+    _ ≤ exp (2 + 2 * log (n : ℝ)) * exp (c₀ * (1 + log (J : ℝ)) + 1) :=
+      mul_le_mul_of_nonneg_right h3D (exp_pos _).le
+    _ = exp (2 + 2 * log (n : ℝ) + (c₀ * (1 + log (J : ℝ)) + 1)) :=
+      (exp_add _ _).symm
+    _ ≤ exp ((c₀ + 3) * (6 + 5 * log (n : ℝ))) := by
+      apply exp_le_exp.mpr
       nlinarith
 
 /-! ### Part 4: Main disproof -/
@@ -2132,11 +2134,11 @@ private lemma f_le_supNorm {n : ℕ} (a : Fin n → ℕ) (ha1 : ∀ i, 1 ≤ a i
     refine ⟨0, ?_⟩
     rintro _ ⟨x, rfl⟩
     unfold OMA.S_erdos_256.supNorm
-    have hbdd_sup : BddAbove (Set.range fun z : Metric.sphere (0 : ℂ) 1 =>
+    have hbdd_sup : BddAbove (Set.range fun z : sphere (0 : ℂ) 1 =>
         ‖∏ i : Fin n, (1 - (z : ℂ) ^ x.1 i)‖) := by
       refine ⟨(2 : ℝ) ^ n, ?_⟩
       rintro _ ⟨⟨z, hz⟩, rfl⟩
-      rw [Metric.mem_sphere, dist_zero_right] at hz
+      rw [mem_sphere, dist_zero_right] at hz
       dsimp only
       rw [norm_prod]
       calc
@@ -2146,7 +2148,7 @@ private lemma f_le_supNorm {n : ℕ} (a : Fin n → ℕ) (ha1 : ∀ i, 1 ≤ a i
             ‖1 - z ^ x.1 i‖ ≤ ‖(1 : ℂ)‖ + ‖z ^ x.1 i‖ := norm_sub_le _ _
             _ = 2 := by rw [norm_one, norm_pow, hz, one_pow]; norm_num
         _ = 2 ^ n := by simp
-    have h1mem : (1 : ℂ) ∈ Metric.sphere (0 : ℂ) 1 := by simp
+    have h1mem : (1 : ℂ) ∈ sphere (0 : ℂ) 1 := by simp
     exact le_trans (norm_nonneg _) (le_ciSup hbdd_sup ⟨1, h1mem⟩)
   exact ciInf_le hbdd ⟨a, ha1, hamono⟩
 
@@ -2157,11 +2159,11 @@ private lemma f_nonneg (n : ℕ) : 0 ≤ OMA.S_erdos_256.f n := by
   apply le_ciInf
   intro x
   unfold OMA.S_erdos_256.supNorm
-  have hbdd_sup : BddAbove (Set.range fun z : Metric.sphere (0 : ℂ) 1 =>
+  have hbdd_sup : BddAbove (Set.range fun z : sphere (0 : ℂ) 1 =>
       ‖∏ i : Fin n, (1 - (z : ℂ) ^ x.1 i)‖) := by
     refine ⟨(2 : ℝ) ^ n, ?_⟩
     rintro _ ⟨⟨z, hz⟩, rfl⟩
-    rw [Metric.mem_sphere, dist_zero_right] at hz
+    rw [mem_sphere, dist_zero_right] at hz
     dsimp only
     rw [norm_prod]
     calc
@@ -2171,22 +2173,22 @@ private lemma f_nonneg (n : ℕ) : 0 ≤ OMA.S_erdos_256.f n := by
           ‖1 - z ^ x.1 i‖ ≤ ‖(1 : ℂ)‖ + ‖z ^ x.1 i‖ := norm_sub_le _ _
           _ = 2 := by rw [norm_one, norm_pow, hz, one_pow]; norm_num
       _ = 2 ^ n := by simp
-  have h1mem : (1 : ℂ) ∈ Metric.sphere (0 : ℂ) 1 := by simp
+  have h1mem : (1 : ℂ) ∈ sphere (0 : ℂ) 1 := by simp
   exact le_trans (norm_nonneg _) (le_ciSup hbdd_sup ⟨1, h1mem⟩)
 
-private lemma log_lt_of_le_exp_lt {y B : ℝ} (hy0 : 0 ≤ y) (hB : 0 < B) (hy : y < Real.exp B) :
-    Real.log y < B := by
+private lemma log_lt_of_le_exp_lt {y B : ℝ} (hy0 : 0 ≤ y) (hB : 0 < B) (hy : y < exp B) :
+    log y < B := by
   rcases eq_or_lt_of_le hy0 with rfl | hypos
   · simpa using hB
   · calc
-      Real.log y < Real.log (Real.exp B) := Real.log_lt_log hypos hy
-      _ = B := Real.log_exp B
+      log y < log (exp B) := log_lt_log hypos hy
+      _ = B := log_exp B
 
 theorem erdos_256_disproof :
     ¬ (∃ c : ℝ, 0 < c ∧ ∃ C : ℝ, 0 < C ∧
-      ∀ᶠ n : ℕ in Filter.atTop, C * (n : ℝ) ^ c ≤ Real.log (OMA.S_erdos_256.f n)) := by
+      ∀ᶠ n : ℕ in atTop, C * (n : ℝ) ^ c ≤ log (OMA.S_erdos_256.f n)) := by
   rintro ⟨c, hc, C, hC, hev⟩
-  rw [Filter.eventually_atTop] at hev
+  rw [eventually_atTop] at hev
   obtain ⟨N₀, hN₀⟩ := hev
   -- Pick integer q >= 2 with 1/q < c/2
   let q : ℕ := Nat.ceil (2 / c) + 2
@@ -2214,7 +2216,7 @@ theorem erdos_256_disproof :
   let w : ℕ → ℕ := bkWeight q A M
   let n : ℕ := ∑ k ∈ Finset.Icc 1 M, w k
   have hw1 : ∀ k ∈ Finset.Icc 1 M, 1 ≤ w k := fun k hk =>
-    bkWeight_pos q A M k hq2 hA1 hM1 (Finset.mem_Icc.mp hk).1 (Finset.mem_Icc.mp hk).2
+    bkWeight_pos q A M k hq2 hA1 hM1 (mem_Icc.mp hk).1 (mem_Icc.mp hk).2
   have hMn : M ≤ n := by
     calc
       M = ∑ _ ∈ Finset.Icc 1 M, 1 := by simp
@@ -2225,32 +2227,32 @@ theorem erdos_256_disproof :
   have hn_ge1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 1 ≤ n)
   let c₀ : ℝ := 5 * (A : ℝ) * (M : ℝ) ^ ((1 : ℝ) / (q : ℝ))
   have hc₀ : 0 ≤ c₀ := by positivity
-  have hcos : ∀ θ : ℝ, 0 ≤ c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * Real.cos ((k : ℝ) * θ) :=
+  have hcos : ∀ θ : ℝ, 0 ≤ c₀ + ∑ k ∈ Finset.Icc 1 M, (w k : ℝ) * cos ((k : ℝ) * θ) :=
     cosine_poly_nonneg q M hq2 hM1
   obtain ⟨a, ha1, hamono, hsup⟩ := supNorm_bound_of_cosine_nonneg M w c₀ hM1 hc₀ hw1 hcos
   -- Show exponent < C * n^c
-  have hlog_le : Real.log (n : ℝ) ≤ (n : ℝ) ^ δ / δ := by
-    have h1 := Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos hn_pos δ)
-    rw [Real.log_rpow hn_pos] at h1
-    have h2 : δ * Real.log (n : ℝ) ≤ (n : ℝ) ^ δ := by linarith
+  have hlog_le : log (n : ℝ) ≤ (n : ℝ) ^ δ / δ := by
+    have h1 := log_le_sub_one_of_pos (rpow_pos_of_pos hn_pos δ)
+    rw [log_rpow hn_pos] at h1
+    have h2 : δ * log (n : ℝ) ≤ (n : ℝ) ^ δ := by linarith
     exact (le_div_iff₀ hδ).mpr (by linarith)
   have hc₀_le : c₀ ≤ 5 * (A : ℝ) * (n : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := by
     dsimp [c₀]
-    have hMn_r : (M : ℝ) ≤ (n : ℝ) := by exact_mod_cast hMn
+    have hMn_r : (M : ℝ) ≤ (n : ℝ) := mod_cast hMn
     exact mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow (Nat.cast_nonneg M) hMn_r (by positivity)) (by positivity)
-  have hn_q_ge1 : (1 : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := Real.one_le_rpow hn_ge1 (by positivity)
-  have hn_δ_ge1 : (1 : ℝ) ≤ (n : ℝ) ^ δ := Real.one_le_rpow hn_ge1 hδ.le
-  have hexp_bound : (c₀ + 3) * (6 + 5 * Real.log (n : ℝ)) ≤
+      (rpow_le_rpow (Nat.cast_nonneg M) hMn_r (by positivity)) (by positivity)
+  have hn_q_ge1 : (1 : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := one_le_rpow hn_ge1 (by positivity)
+  have hn_δ_ge1 : (1 : ℝ) ≤ (n : ℝ) ^ δ := one_le_rpow hn_ge1 hδ.le
+  have hexp_bound : (c₀ + 3) * (6 + 5 * log (n : ℝ)) ≤
       Kconst * (n : ℝ) ^ ((1 : ℝ) / (q : ℝ) + δ) := by
     have hf1 : c₀ + 3 ≤ (5 * (A : ℝ) + 3) * (n : ℝ) ^ ((1 : ℝ) / (q : ℝ)) := by nlinarith
-    have hf2 : 6 + 5 * Real.log (n : ℝ) ≤ (6 + 5 / δ) * (n : ℝ) ^ δ := by
-      have h5 : 5 * Real.log (n : ℝ) ≤ (5 / δ) * (n : ℝ) ^ δ := by
+    have hf2 : 6 + 5 * log (n : ℝ) ≤ (6 + 5 / δ) * (n : ℝ) ^ δ := by
+      have h5 : 5 * log (n : ℝ) ≤ (5 / δ) * (n : ℝ) ^ δ := by
         have := mul_le_mul_of_nonneg_left hlog_le (by norm_num : (0 : ℝ) ≤ 5)
         linarith [show (5 : ℝ) * ((n : ℝ) ^ δ / δ) = (5 / δ) * (n : ℝ) ^ δ by ring]
       nlinarith
     have hmul := mul_le_mul hf1 hf2 (by positivity) (by positivity)
-    rw [Real.rpow_add hn_pos]
+    rw [rpow_add hn_pos]
     dsimp [Kconst]
     linarith
   have hlt_Cnc : Kconst * (n : ℝ) ^ ((1 : ℝ) / (q : ℝ) + δ) < C * (n : ℝ) ^ c := by
@@ -2260,21 +2262,21 @@ theorem erdos_256_disproof :
           (Nat.ceil ((Kconst / C) ^ (1 / (c - (1 / (q : ℝ) + δ)))) : ℝ) := Nat.le_ceil _
       have h2 : Nat.ceil ((Kconst / C) ^ (1 / (c - (1 / (q : ℝ) + δ)))) + 2 ≤ n :=
         le_trans (le_max_right _ _) hMn
-      have h2r : (Nat.ceil ((Kconst / C) ^ (1 / (c - (1 / (q : ℝ) + δ)))) : ℝ) + 2 ≤ (n : ℝ) := by
-        exact_mod_cast h2
+      have h2r : (Nat.ceil ((Kconst / C) ^ (1 / (c - (1 / (q : ℝ) + δ)))) : ℝ) + 2 ≤ (n : ℝ) :=
+        mod_cast h2
       linarith
-    have hpow := Real.rpow_lt_rpow (by positivity) hM_gt hrem_pos
-    rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hrem_pos.ne', Real.rpow_one] at hpow
+    have hpow := rpow_lt_rpow (by positivity) hM_gt hrem_pos
+    rw [← rpow_mul (by positivity), one_div_mul_cancel hrem_pos.ne', rpow_one] at hpow
     have hmul := (div_lt_iff₀ hC).mp hpow
     have hkey : (n : ℝ) ^ c = (n : ℝ) ^ (c - (1 / (q : ℝ) + δ)) * (n : ℝ) ^ (1 / (q : ℝ) + δ) := by
-      rw [← Real.rpow_add hn_pos]; congr 1; ring
+      rw [← rpow_add hn_pos]; congr 1; ring
     rw [hkey]
-    nlinarith [Real.rpow_pos_of_pos hn_pos (1 / (q : ℝ) + δ)]
-  have hf_lt : OMA.S_erdos_256.f n < Real.exp (C * (n : ℝ) ^ c) := by
+    nlinarith [rpow_pos_of_pos hn_pos (1 / (q : ℝ) + δ)]
+  have hf_lt : OMA.S_erdos_256.f n < exp (C * (n : ℝ) ^ c) := by
     calc
       OMA.S_erdos_256.f n ≤ OMA.S_erdos_256.supNorm a := f_le_supNorm a ha1 hamono
-      _ ≤ Real.exp ((c₀ + 3) * (6 + 5 * Real.log (n : ℝ))) := hsup
-      _ < Real.exp (C * (n : ℝ) ^ c) := Real.exp_lt_exp.mpr (lt_of_le_of_lt hexp_bound hlt_Cnc)
+      _ ≤ exp ((c₀ + 3) * (6 + 5 * log (n : ℝ))) := hsup
+      _ < exp (C * (n : ℝ) ^ c) := exp_lt_exp.mpr (lt_of_le_of_lt hexp_bound hlt_Cnc)
   have hlog_lt := log_lt_of_le_exp_lt (f_nonneg n) (by positivity) hf_lt
   have hge := hN₀ n hnN₀
   linarith

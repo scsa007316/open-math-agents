@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_284782
 import Mathlib
+open Set
+open Cardinal
 
 open Classical in
 theorem OMA.solution : type_of% @OMA.S_mo_284782.main := by
@@ -29,8 +31,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_284782.main := by
       split_ifs at hab
     · simp only [g, dif_neg ha, dif_pos hb] at hab
       split_ifs at hab
-    · have ha_sub : (f a).Subsingleton := Set.not_nontrivial_iff.mp ha
-      have hb_sub : (f b).Subsingleton := Set.not_nontrivial_iff.mp hb
+    · have ha_sub : (f a).Subsingleton := not_nontrivial_iff.mp ha
+      have hb_sub : (f b).Subsingleton := not_nontrivial_iff.mp hb
       simp only [g, dif_neg ha, dif_neg hb] at hab
       by_cases hnea : (f a).Nonempty <;> by_cases hneb : (f b).Nonempty
       · simp only [dif_pos hnea, dif_pos hneb, Sum.inr.injEq, Option.some.injEq] at hab
@@ -39,17 +41,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_284782.main := by
         exact hf (by rw [hfa, hfb, hab])
       · simp only [dif_pos hnea, dif_neg hneb, Sum.inr.injEq, reduceCtorEq] at hab
       · simp only [dif_neg hnea, dif_pos hneb, Sum.inr.injEq, reduceCtorEq] at hab
-      · have hfa : f a = ∅ := Set.not_nonempty_iff_eq_empty.mp hnea
-        have hfb : f b = ∅ := Set.not_nonempty_iff_eq_empty.mp hneb
+      · have hfa : f a = ∅ := not_nonempty_iff_eq_empty.mp hnea
+        have hfb : f b = ∅ := not_nonempty_iff_eq_empty.mp hneb
         exact hf (by rw [hfa, hfb])
-  have hle : Cardinal.mk (Set X) ≤ Cardinal.mk ((X × X) ⊕ Option X) :=
-    Cardinal.mk_le_of_injective hginj
-  have hinf : Cardinal.aleph0 ≤ Cardinal.mk X := Cardinal.aleph0_le_mk X
-  have hmul : Cardinal.mk (X × X) = Cardinal.mk X := by
-    rw [Cardinal.mk_prod, Cardinal.lift_id, Cardinal.mul_eq_self hinf]
-  have hopt : Cardinal.mk (Option X) = Cardinal.mk X := by
-    rw [Cardinal.mk_option, Cardinal.add_one_eq hinf]
-  have hsum : Cardinal.mk ((X × X) ⊕ Option X) = Cardinal.mk X := by
-    rw [Cardinal.mk_sum, Cardinal.lift_id, Cardinal.lift_id, hmul, hopt, Cardinal.add_eq_self hinf]
+  have hle : mk (Set X) ≤ mk ((X × X) ⊕ Option X) :=
+    mk_le_of_injective hginj
+  have hinf : aleph0 ≤ mk X := aleph0_le_mk X
+  have hmul : mk (X × X) = mk X := by
+    rw [mk_prod, lift_id, mul_eq_self hinf]
+  have hopt : mk (Option X) = mk X := by
+    rw [mk_option, add_one_eq hinf]
+  have hsum : mk ((X × X) ⊕ Option X) = mk X := by
+    rw [mk_sum, lift_id, lift_id, hmul, hopt, add_eq_self hinf]
   rw [hsum] at hle
-  exact not_le_of_gt (Cardinal.cantor (Cardinal.mk X)) (by simpa [Cardinal.mk_set] using hle)
+  exact not_le_of_gt (cantor (mk X)) (by simpa [mk_set] using hle)

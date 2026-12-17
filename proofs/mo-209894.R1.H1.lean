@@ -3,9 +3,9 @@ import Mathlib.SetTheory.Cardinal.Continuum
 import Mathlib.MeasureTheory.MeasurableSpace.Card
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+open Function
 
 /-!
-Credit: @bigdegenenergy
 
 Under CH there is a Sierpinski set (classical transfinite construction).
 -/
@@ -16,32 +16,32 @@ lemma mo209894_card_measurable : #{t : Set ℝ | MeasurableSet t} ≤ 𝔠 := by
   obtain ⟨b, hb, hm⟩ := (inferInstance : MeasurableSpace.CountablyGenerated ℝ).isCountablyGenerated
   have hb' : #b ≤ 𝔠 := by
     haveI : Countable b := hb.to_subtype
-    exact le_trans (Cardinal.mk_le_aleph0_iff.2 inferInstance) Cardinal.aleph0_le_continuum
+    exact le_trans (mk_le_aleph0_iff.2 inferInstance) aleph0_le_continuum
   have := MeasurableSpace.cardinal_measurableSet_le_continuum hb'
   rw [← hm] at this
   exact this
 
-lemma mo209894_sierpinski (hCH : Cardinal.mk ℝ = Cardinal.aleph 1) :
+lemma mo209894_sierpinski (hCH : mk ℝ = aleph 1) :
     ∃ s : Set ℝ, ¬ s.Countable ∧
       ∀ t : Set ℝ, t ⊆ s → ¬ t.Countable → MeasureTheory.volume t ≠ 0 := by
-  let T := (Cardinal.aleph 1).ord.ToType
-  have hT : #T = Cardinal.aleph 1 := by
-    rw [Cardinal.mk_toType, Cardinal.card_ord]
+  let T := (aleph 1).ord.ToType
+  have hT : #T = aleph 1 := by
+    rw [mk_toType, card_ord]
   have hcount : ∀ α : T, (Set.Iio α).Countable := fun α =>
-    (Cardinal.countable_iff_lt_aleph_one _).2 (Cardinal.mk_Iio_toType_ord_lt α)
+    (countable_iff_lt_aleph_one _).2 (mk_Iio_toType_ord_lt α)
   let 𝒩 : Set (Set ℝ) := {t : Set ℝ | MeasurableSet t ∧ volume t = 0}
   have hN : #𝒩 ≤ #T := by
-    rw [hT, ← hCH, Cardinal.mk_real]
-    exact le_trans (Cardinal.mk_le_mk_of_subset (fun t ht => ht.1)) mo209894_card_measurable
-  obtain ⟨e⟩ := (Cardinal.le_def _ _).1 hN
+    rw [hT, ← hCH, mk_real]
+    exact le_trans (mk_le_mk_of_subset (fun t ht => ht.1)) mo209894_card_measurable
+  obtain ⟨e⟩ := (le_def _ _).1 hN
   haveI : Nonempty 𝒩 := ⟨⟨∅, MeasurableSet.empty, measure_empty⟩⟩
-  let N : T → Set ℝ := fun a => (Function.invFun e a : 𝒩).1
+  let N : T → Set ℝ := fun a => (invFun e a : 𝒩).1
   have hcov : ∀ M : Set ℝ, MeasurableSet M → volume M = 0 → ∃ a, N a = M := by
     intro M hM hM0
     refine ⟨e ⟨M, hM, hM0⟩, ?_⟩
-    have := Function.leftInverse_invFun e.injective ⟨M, hM, hM0⟩
+    have := leftInverse_invFun e.injective ⟨M, hM, hM0⟩
     simp only [N, this]
-  have hNnull : ∀ a, volume (N a) = 0 := fun a => (Function.invFun e a).2.2
+  have hNnull : ∀ a, volume (N a) = 0 := fun a => (invFun e a).2.2
   have hex : ∀ (a : T) (g : ∀ b, b < a → ℝ), ∃ y : ℝ,
       (∀ b (h : b < a), y ≠ g b h) ∧ ∀ b, b < a → y ∉ N b := by
     intro a g
@@ -79,8 +79,8 @@ lemma mo209894_sierpinski (hCH : Cardinal.mk ℝ = Cardinal.aleph 1) :
     · exact (hx a).1 b h hab
   refine ⟨Set.range x, ?_, ?_⟩
   · intro hc
-    have h1 := (Cardinal.countable_iff_lt_aleph_one _).1 hc
-    rw [Cardinal.mk_range_eq x hinj, hT] at h1
+    have h1 := (countable_iff_lt_aleph_one _).1 hc
+    rw [mk_range_eq x hinj, hT] at h1
     exact lt_irrefl _ h1
   · intro t hts htc h0
     obtain ⟨M, htM, hMm, hM0⟩ := exists_measurable_superset_of_null h0

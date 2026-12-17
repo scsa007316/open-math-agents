@@ -1,6 +1,6 @@
 import OMAReductions.R_arxiv_2103_04040_R1
+open Subgroup
 
--- Credit: @dynamicwebpaige
 
 /-!
 # Proof of arxiv-2103.04040.R1.H1 (2-generated Sylow p-subgroup case)
@@ -20,12 +20,12 @@ namespace OMA.Proof_arxiv_2103_04040_R1_H1
 private lemma centralizer_sylow_isPNilpotent {G : Type} [Group G] [Finite G] {p : ℕ}
     (hp : p.Prime) (P : Sylow p G) (Δ : Finset G)
     (hΔcl : Subgroup.closure (Δ : Set G) = (P : Subgroup G)) :
-    OMA.S_arxiv_2103_04040.IsPNilpotent p (Subgroup.centralizer (Δ : Set G)) := by
+    OMA.S_arxiv_2103_04040.IsPNilpotent p (centralizer (Δ : Set G)) := by
   have : Fact p.Prime := ⟨hp⟩
-  let H : Subgroup G := Subgroup.centralizer (Δ : Set G)
-  have hH_eq : H = Subgroup.centralizer (P : Set G) := by
-    have h1 : Subgroup.centralizer ((Subgroup.closure (Δ : Set G) : Subgroup G) : Set G) =
-        Subgroup.centralizer (Δ : Set G) := Subgroup.centralizer_closure (Δ : Set G)
+  let H : Subgroup G := centralizer (Δ : Set G)
+  have hH_eq : H = centralizer (P : Set G) := by
+    have h1 : centralizer ((Subgroup.closure (Δ : Set G) : Subgroup G) : Set G) =
+        centralizer (Δ : Set G) := centralizer_closure (Δ : Set G)
     rw [hΔcl] at h1
     exact h1.symm
   let Z : Subgroup H := P.toSubgroup.subgroupOf H
@@ -34,11 +34,11 @@ private lemma centralizer_sylow_isPNilpotent {G : Type} [Group G] [Finite G] {p 
     intro Q hQp hZQ
     let Q' : Subgroup G := Q.map H.subtype
     have hQ'_p : IsPGroup p Q' := hQp.map H.subtype
-    have hQ'_cent : Q' ≤ Subgroup.centralizer (P : Set G) := by
+    have hQ'_cent : Q' ≤ centralizer (P : Set G) := by
       rintro x ⟨h, _, rfl⟩
       exact hH_eq ▸ h.2
-    have hQ'_norm : Q' ≤ Subgroup.normalizer (P : Subgroup G) :=
-      hQ'_cent.trans (Subgroup.centralizer_le_normalizer (P : Set G))
+    have hQ'_norm : Q' ≤ normalizer (P : Subgroup G) :=
+      hQ'_cent.trans (centralizer_le_normalizer (P : Set G))
     have hsup_p : IsPGroup p (Q' ⊔ (P : Subgroup G) : Subgroup G) :=
       hQ'_p.to_sup_of_normal_right' P.isPGroup' hQ'_norm
     have hsup_eq : Q' ⊔ (P : Subgroup G) = (P : Subgroup G) :=
@@ -52,16 +52,16 @@ private lemma centralizer_sylow_isPNilpotent {G : Type} [Group G] [Finite G] {p 
     { toSubgroup := Z
       isPGroup' := hZ_p
       is_maximal' := hZ_max }
-  have : ZSylow.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have : ZSylow.FiniteIndex := finiteIndex_of_finite_quotient
   have : Finite (Sylow p H) := ZSylow.finite_of_finiteIndex
-  have hnc : Subgroup.normalizer (ZSylow : Subgroup H) ≤ Subgroup.centralizer (ZSylow : Set H) := by
+  have hnc : normalizer (ZSylow : Subgroup H) ≤ centralizer (ZSylow : Set H) := by
     intro h _
-    rw [Subgroup.mem_centralizer_iff]
+    rw [mem_centralizer_iff]
     intro z hz
-    have hh : h.1 ∈ Subgroup.centralizer (P : Set G) := hH_eq ▸ h.2
+    have hh : h.1 ∈ centralizer (P : Set G) := hH_eq ▸ h.2
     have hzP : z.1 ∈ (P : Set G) := hz
     ext
-    exact Subgroup.mem_centralizer_iff.mp hh z.1 hzP
+    exact mem_centralizer_iff.mp hh z.1 hzP
   let N : Subgroup H := (MonoidHom.transferSylow ZSylow hnc).ker
   have hNn : N.Normal := MonoidHom.normal_ker _
   have hNcard : ¬ p ∣ Nat.card N := MonoidHom.not_dvd_card_ker_transferSylow ZSylow hnc
