@@ -11,40 +11,42 @@ verify the large prime using the factorization of its predecessor. -/
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts prime_dvd_prime_pow kernel_balance_one)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd_mul)
 
-private theorem power_by_squaring {M : Type*} [Monoid M] (a : M) (e : ℕ) :
-    a ^ e = npowBinRec e a := by
-  induction e with
-  | zero => simp [npowBinRec_zero]
-  | succ e ih => rw [pow_succ, npowBinRec_succ, ih]
+-- shorter proof of `prime_seed` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R4.H1.R1.H1.R1.H1.lean
+def Pm (a m : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => 1
+  | f + 1, e => if e = 0 then 1 else Pm a m f (e / 2) ^ 2 * a ^ (e % 2) % m
 
-private theorem prime_231388057 : Nat.Prime 231388057 := by
-  apply lucas_primality 231388057 (5 : ZMod 231388057)
-  · rw [power_by_squaring]
-    decide +kernel
-  · intro q hq hdiv
-    rw [show ((231388057 : ℕ) - 1) = 2^3 * 3^3 * 1071241 by decide] at hdiv
-    have prime_div {p : ℕ} (hp : p.Prime) := Nat.prime_dvd_prime_iff_eq hq hp
-    simp only [hq.dvd_mul, hq.prime.dvd_pow_iff_dvd (by decide : (3 : ℕ) ≠ 0),
-      prime_div Nat.prime_two,
-      prime_div Nat.prime_three,
-      prime_div (by norm_num : Nat.Prime 1071241), or_assoc] at hdiv
-    rcases hdiv with rfl | rfl | rfl <;> rw [power_by_squaring] <;> decide +kernel
+theorem PmOk (a m : ℕ) : ∀ f e, e < 2 ^ f → Pm a m f e % m = a ^ e % m := by
+  intro f
+  induction f with
+  | zero => intro e h; simp at h; simp [h, Pm]
+  | succ f ih =>
+    intro e h
+    rw [Pm]
+    split_ifs with h0
+    · simp [h0]
+    rw [Nat.mod_mod, Nat.mul_mod, Nat.pow_mod (Pm a m f (e / 2)), ih _ (by rw [pow_succ] at h; omega),
+      ← Nat.pow_mod, ← Nat.mul_mod, ← pow_mul, ← pow_add, Nat.div_add_mod']
 
-private theorem prime_seed : Nat.Prime 25342605037666235678081 := by
-  apply lucas_primality 25342605037666235678081 (3 : ZMod 25342605037666235678081)
-  · rw [power_by_squaring]
-    decide +kernel
-  · intro q hq hdiv
-    rw [show ((25342605037666235678081 : ℕ) - 1) = 2^7 * 5 * 59 * 41771 * 69439 * 231388057 by decide] at hdiv
-    have prime_div {p : ℕ} (hp : p.Prime) := Nat.prime_dvd_prime_iff_eq hq hp
-    simp only [hq.dvd_mul, hq.prime.dvd_pow_iff_dvd (by decide : (7 : ℕ) ≠ 0),
-      prime_div Nat.prime_two,
-      prime_div (by norm_num : Nat.Prime 5),
-      prime_div (by norm_num : Nat.Prime 59),
-      prime_div (by norm_num : Nat.Prime 41771),
-      prime_div (by norm_num : Nat.Prime 69439),
-      prime_div prime_231388057, or_assoc] at hdiv
-    rcases hdiv with rfl | rfl | rfl | rfl | rfl | rfl <;> rw [power_by_squaring] <;> decide +kernel
+-- Lucas test with kernel-computed powers, replacing the per-factor reduce_mod_char proofs.
+theorem Luc (p a : ℕ) (l : List ℕ) (e : p - 1 = l.prod) (hl : ∀ q ∈ l, q.Prime)
+    (h : Pm a p p (p - 1) % p = 1 ∧ ∀ q ∈ l, Pm a p p ((p - 1) / q) % p ≠ 1) : p.Prime := by
+  have hp : p ≠ 1 := by rintro rfl; have := h.1; omega
+  have k : ∀ n ≤ p, ((a : ZMod p) ^ n = 1 ↔ Pm a p p n % p = 1) := by
+    intro n hn
+    rw [PmOk a p p n (by have : p < 2 ^ p := Nat.lt_two_pow_self; omega), ← Nat.one_mod_eq_one.2 hp,
+      ← ZMod.natCast_eq_natCast_iff']
+    simp
+  refine lucas_primality p a ((k _ (by omega)).2 h.1) fun q hq hd => ?_
+  rw [e] at hd
+  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 hd
+  rw [(Nat.prime_dvd_prime_iff_eq hq (hl x hx)).1 hqx, Ne, k _ ((Nat.div_le_self _ _).trans (by omega))]
+  exact h.2 x hx
+
+
+theorem prime_231388057 : Nat.Prime 231388057 := Luc _ 5 [2, 2, 2, 3, 3, 3, 1071241] (by norm_num) (by norm_num) (by decide +kernel)
+
+theorem prime_seed : Nat.Prime 25342605037666235678081 := Luc _ 3 [2, 2, 2, 2, 2, 2, 2, 5, 59, 41771, 69439, 231388057] (by norm_num) (by simp [prime_231388057] <;> norm_num) (by decide +kernel)
 
 private theorem impossible_seed {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (hrepeated : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 3)

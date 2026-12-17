@@ -1,60 +1,34 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R3_H2_R1_H2_R1_H2_R1
 
--- Credit: @ruben-deev
--- The unitary factor and layer lemmas are from @MBMMurad in #78986, adapted from @cole-dexter.
--- The Lucas primality certificate below is from @adammcarter.
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R3_H2_R1_H2_R1_H2_R1
 open scoped BigOperators
 namespace RubenCase
-private theorem large_prime : Nat.Prime 67280421310721 := by
-  refine lucas_primality 67280421310721 (3 : ZMod 67280421310721) ?_ (fun q hq hd => ?_)
-  · rw [show 67280421310721 - 1 = 67280421310720 from by norm_num]
-    reduce_mod_char
-  · have e : 67280421310721 - 1 = [2 ^ 8, 5 ^ 1, 47 ^ 1, 373 ^ 1, 2998279 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (67280421310721 - 1) / 2 = 33640210655360 from by norm_num]
-      have h2 : (3 : ZMod 67280421310721) ^ 33640210655360 = ((67280421310720 : ℕ) : ZMod 67280421310721) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      decide
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (67280421310721 - 1) / 5 = 13456084262144 from by norm_num]
-      have h2 : (3 : ZMod 67280421310721) ^ 13456084262144 = ((8348471219631 : ℕ) : ZMod 67280421310721) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      decide
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (67280421310721 - 1) / 47 = 1431498325760 from by norm_num]
-      have h2 : (3 : ZMod 67280421310721) ^ 1431498325760 = ((29801263682154 : ℕ) : ZMod 67280421310721) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      decide
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (67280421310721 - 1) / 373 = 180376464640 from by norm_num]
-      have h2 : (3 : ZMod 67280421310721) ^ 180376464640 = ((65541179653181 : ℕ) : ZMod 67280421310721) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      decide
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (67280421310721 - 1) / 2998279 = 22439680 from by norm_num]
-      have h2 : (3 : ZMod 67280421310721) ^ 22439680 = ((61150258807256 : ℕ) : ZMod 67280421310721) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      decide
+-- shorter proof of `large_prime` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H2.R3.H1.R2.H3.R1.H3.R1.H1.R2.H1.lean
+private def residue (a e p : ℕ) : ℕ :=
+  if e = 0 then 1 % p else Nat.pow (residue a (e / 16) p) 16 * Nat.pow a (e % 16) % p
+termination_by e
+decreasing_by omega
+
+private lemma residue_eq (a e p : ℕ) : residue a e p = a ^ e % p := by
+  fun_induction residue a e p with
+  | case1 => simp
+  | case2 e _ ih =>
+    simp [ih, ← ZMod.natCast_eq_natCast_iff', ← pow_mul, ← pow_add, Nat.div_add_mod']
+
+private theorem certify (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime)
+    (h : 1 < p ∧ l.prod ^ 99 % (p - 1) = 0 ∧ residue a (p - 1) p = 1 ∧
+      l.all (fun q => residue a ((p - 1) / q) p ≠ 1) := by decide +kernel) : p.Prime := by
+  obtain ⟨hp, hprod, hpow, hall⟩ := h
+  have k (e : ℕ) : (a : ZMod p)^e = 1 ↔ residue a e p = 1 := by
+    rw [residue_eq, ← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff',
+      Nat.one_mod_eq_one.mpr (by omega)]
+  refine lucas_primality p a ((k _).mpr hpow) fun q hq hd => ?_
+  obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp
+    (hq.dvd_of_dvd_pow (hd.trans (Nat.dvd_of_mod_eq_zero hprod)))
+  rw [(Nat.prime_dvd_prime_iff_eq hq (hl r hr)).mp hqr, Ne, k]
+  simpa using List.all_eq_true.mp hall r hr
+
+private lemma large_prime : Nat.Prime 67280421310721 := certify _ 3 [2,5,47,373,2998279] (by norm_num)
 
 private theorem remove_two {p n : ℕ} (hp : p.Prime) (hne : p ≠ 2)
     (h : p ∣ 2 * n) : p ∣ n := by

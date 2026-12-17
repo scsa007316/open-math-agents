@@ -9,60 +9,54 @@ Open Math Agents contributors, Erdős 1052 reduction and base-7 certificate (202
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts prime_dvd_prime_pow kernel_balance_one)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd_mul)
 
-private theorem residue_ne_one {p c : ℕ} (h : c % p ≠ 1 % p) :
-    (c : ZMod p) ≠ 1 := by
-  intro he
-  exact h ((ZMod.natCast_eq_natCast_iff' c 1 p).mp (by simpa using he))
+-- shorter proof of `prime_286297736737` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+private theorem cast_ne_one {p r : ℕ} (hr : r % p ≠ 1 % p) : (r : ZMod p) ≠ 1 := by
+  intro h
+  have he : (r : ZMod p) = ((1 : ℕ) : ZMod p) := by simpa using h
+  rw [ZMod.natCast_eq_natCast_iff'] at he
+  exact hr he
 
 private theorem prime_286297736737 : Nat.Prime 286297736737 := by
   refine lucas_primality 286297736737 (7 : ZMod 286297736737) ?_ (fun q hq hd => ?_)
-  · rw [show 286297736737 - 1 = 286297736736 from by norm_num]
+  · rw [show 286297736737 - 1 = 286297736736 by norm_num]
     reduce_mod_char
-  · have e : 286297736737 - 1 = [2 ^ 5, 3 ^ 1, 11 ^ 1, 79 ^ 2, 43441 ^ 1].prod := by norm_num
-    rw [e] at hd
+  · have hp : 286297736737 - 1 = [2 ^ 5, 3 ^ 1, 11 ^ 1, 79 ^ 2, 43441 ^ 1].prod := by norm_num
+    rw [hp] at hd
     obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 2 = 143148868368 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 143148868368 = ((286297736736 : ℕ) : ZMod 286297736737) := by
+    rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+      have he := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx) <;>
+      subst q
+    · rw [show (286297736737 - 1) / 2 = 143148868368 by norm_num]
+      have hr : (7 : ZMod 286297736737) ^ 143148868368 = ((286297736736 : ℕ) : ZMod 286297736737) := by
         push_cast
         reduce_mod_char
-      rw [h2]
-      exact residue_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 3 = 95432578912 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 95432578912 = ((178026525535 : ℕ) : ZMod 286297736737) := by
+      rw [hr]
+      exact cast_ne_one (by norm_num)
+    · rw [show (286297736737 - 1) / 3 = 95432578912 by norm_num]
+      have hr : (7 : ZMod 286297736737) ^ 95432578912 = ((178026525535 : ℕ) : ZMod 286297736737) := by
         push_cast
         reduce_mod_char
-      rw [h2]
-      exact residue_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 11 = 26027066976 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 26027066976 = ((122434056610 : ℕ) : ZMod 286297736737) := by
+      rw [hr]
+      exact cast_ne_one (by norm_num)
+    · rw [show (286297736737 - 1) / 11 = 26027066976 by norm_num]
+      have hr : (7 : ZMod 286297736737) ^ 26027066976 = ((122434056610 : ℕ) : ZMod 286297736737) := by
         push_cast
         reduce_mod_char
-      rw [h2]
-      exact residue_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 79 = 3624021984 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 3624021984 = ((217095428881 : ℕ) : ZMod 286297736737) := by
+      rw [hr]
+      exact cast_ne_one (by norm_num)
+    · rw [show (286297736737 - 1) / 79 = 3624021984 by norm_num]
+      have hr : (7 : ZMod 286297736737) ^ 3624021984 = ((217095428881 : ℕ) : ZMod 286297736737) := by
         push_cast
         reduce_mod_char
-      rw [h2]
-      exact residue_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 43441 = 6590496 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 6590496 = ((180568610765 : ℕ) : ZMod 286297736737) := by
+      rw [hr]
+      exact cast_ne_one (by norm_num)
+    · rw [show (286297736737 - 1) / 43441 = 6590496 by norm_num]
+      have hr : (7 : ZMod 286297736737) ^ 6590496 = ((180568610765 : ℕ) : ZMod 286297736737) := by
         push_cast
         reduce_mod_char
-      rw [h2]
-      exact residue_ne_one (by norm_num)
+      rw [hr]
+      exact cast_ne_one (by norm_num)
 
 private theorem seed_dvd : 286297736737 ∣ (2 ^ 632 + 1 : ℕ) := by
   rw [show (2 : ℕ) ^ 632 = (2 ^ 200) ^ 3 * 2 ^ 32 by rw [← pow_mul, ← pow_add]]

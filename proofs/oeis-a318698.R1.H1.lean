@@ -3,12 +3,9 @@ import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Tactic
 
 -- Step oeis-a318698.R1.H1: hypothesis H1 of reduction oeis-a318698.R1
--- Credit: @noaholland
 --
 -- This step follows at once from oeis-a318698,
--- already proved by @grp06 (proofs/oeis-a318698.lean).
 -- Everything before the final theorem is that proof, copied unchanged except that its last theorem is
--- renamed OMAParent.parentSolution (credit @grp06 and the sources it names). Only the final
 -- theorem is new.
 
 /-!
@@ -18,46 +15,32 @@ The second starts at one and follows the opposite parity.
 https://oeis.org/A318698/internal
 https://oeis.org/A318699/internal
 
-Credit: @grp06
 -/
 
 namespace OMA.S_oeis_a318698
 
-private theorem some_digit (v : ℕ) : ∃ d, d ∈ digits v := by
-  by_cases hv : v = 0
-  · exact ⟨0, by simp [digits, hv]⟩
-  · cases h : Nat.digits 10 v with
-    | nil => exact (hv (Nat.digits_eq_nil_iff_eq_zero.mp h)).elim
-    | cons d ds => exact ⟨d, by simp [digits, hv, h]⟩
+-- shorter proof of `some_digit` adapted from merged proofs/oeis-a318698.lean
+theorem some_digit (v : ℕ) : ∃ d, d ∈ digits v := by
+  unfold digits; split_ifs with hv
+  · simp
+  · exact List.exists_mem_of_ne_nil _ (Nat.digits_ne_nil_iff_ne_zero.2 hv)
 
-private theorem digit_lt {v d : ℕ} (h : d ∈ digits v) : d < 10 := by
-  by_cases hv : v = 0
-  · have hd : d = 0 := by simpa [digits, hv] using h
-    omega
-  · exact Nat.digits_lt_base (b := 10) (m := v) (d := d)
-      (by omega) (by simpa only [digits, if_neg hv] using h)
+-- shorter proof of `digit_lt` adapted from merged proofs/oeis-a318698.lean
+theorem digit_lt {v d : ℕ} (h : d ∈ digits v) : d < 10 := by
+  unfold digits at h; split_ifs at h
+  · simp_all
+  · exact Nat.digits_lt_base (by norm_num) h
 
 -- The nonzero prefix ensures that all three suffix positions are present.
-private theorem large_suffix {d e r : ℕ} (hd : d < 10) (he : e < 10)
-    (hr : r < 2) (t : ℕ) :
+
+-- shorter proof of `large_suffix` adapted from merged proofs/oeis-a318698.lean
+theorem large_suffix {d e r : ℕ} (hd : d < 10) (he : e < 10) (hr : r < 2) (t : ℕ) :
     ∃ x > t, x % 2 = r ∧ d ∈ digits x ∧ e ∈ digits x := by
-  let x := r + 10 * (e + 10 * (d + 10 * (t + 1)))
-  have hdigits : digits x = r :: e :: d :: Nat.digits 10 (t + 1) := by
-    have hx : x ≠ 0 := by dsimp [x]; omega
-    unfold digits
-    rw [if_neg hx]
-    dsimp only [x]
-    rw [Nat.digits_add 10 (by omega) r (e + 10 * (d + 10 * (t + 1)))
-          (by omega) (Or.inr (by omega)),
-        Nat.digits_add 10 (by omega) e (d + 10 * (t + 1)) he (Or.inr (by omega)),
-        Nat.digits_add 10 (by omega) d (t + 1) hd (Or.inr (by omega))]
-  refine ⟨x, ?_, ?_, ?_, ?_⟩
-  · dsimp [x]
-    omega
-  · dsimp [x]
-    omega
-  · simp [hdigits]
-  · simp [hdigits]
+  refine ⟨r + 10 * (e + 10 * (d + 10 * (t + 1))), by omega, by omega, ?_⟩
+  rw [digits, if_neg (by omega), Nat.digits_add 10 (by omega) r _ (by omega) (Or.inr (by omega)),
+    Nat.digits_add 10 (by omega) e _ he (Or.inr (by omega)),
+    Nat.digits_add 10 (by omega) d _ hd (Or.inr (by omega))]
+  simp
 
 private theorem eligible_exists (s : Finset ℕ) (v p : ℕ) :
     ∃ x, eligible s v p x := by

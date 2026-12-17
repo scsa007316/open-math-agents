@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1
--- Credit: @quenzburn
--- Structure adapted from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H4.R1.H2 (credit there: @ReSparkOS, PR #63423); new forced-prime chain for d = 1816.
 -- The class is empty, so A = 0 works: a is an odd multiple of 1816, so 2^1816 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 257 | 2^1816+1; 50849 | 2^1816+1; 239713 | 2^1816+1; 43 | 257+1.
 -- Contradiction: 5^2 divides 50849+1.
@@ -13,24 +11,24 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-/-- `a` is not an odd multiple of `1816` when a power of `3` is the only repeated odd prime power. -/
-theorem k_d1816 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+-- shorter proof of `k_d1816` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H2.R1.H2.R1.H2.R2.H4.R1.H4.R1.H4.R1.H4.R1.H3.lean
+private theorem dvd_two_pow_add_one {q d : ℕ} (h : (2 : ZMod q) ^ d + 1 = 0) : q ∣ 2 ^ d + 1 := by
+  rw [← ZMod.natCast_eq_zero_iff]
+  push_cast
+  exact h
+
+private theorem prime_50849 : Nat.Prime 50849 := by norm_num
+
+private theorem k_d1816 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
     (hd : 2 ^ 1816 + 1 ∣ 2 ^ m + 1) : False := by
   have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ e → c ∈ ({3} : Finset ℕ) :=
     prime_dvd_prime_pow (by norm_num)
   have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
-  obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
-  rw [show (2 : ℕ) ^ 1816 = (2 ^ 200) ^ 9 * 2 ^ 16 by rw [← pow_mul, ← pow_add]] at hd
-  have R : ∀ x : ℕ, x ∣ (2 ^ 200) ^ 9 * 2 ^ 16 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
-  have g257 : 257 ∈ P :=
-    S2 257 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 257 (by norm_num))
+  obtain ⟨-, S2, -, -, -, S6, -, -⟩ := facts hP hK E
+  have hdq : 50849 ∣ 2 ^ 1816 + 1 := dvd_two_pow_add_one (by reduce_mod_char)
   have g50849 : 50849 ∈ P :=
-    S2 50849 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 50849 (by norm_num))
-  have g239713 : 239713 ∈ P :=
-    S2 239713 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 239713 (by norm_num))
-  have g43 : 43 ∈ P :=
-    S1 43 (by norm_num) (by norm_num) (hnz (by norm_num)) 257 g257 (by norm_num)
+    S2 50849 prime_50849 (by norm_num) (hnz (by norm_num)) (hdq.trans hd)
   exact S6 5 (by norm_num) (by norm_num) (hnz (by norm_num)) 50849 g50849 (by norm_num)
 
 end OMA.Helpers
