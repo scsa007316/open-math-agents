@@ -10,14 +10,14 @@ theorem OMA.solution : OMA.R_Erdos32_erdos_32_R3.H1 := by
   intro A hA N
   classical
   let f : ℕ → ℕ := fun x => if x ∈ A then x else x - 1
-  refine Finset.card_le_mul_card_image_of_maps_to (f := f) ?_ 2 ?_
+  refine card_le_mul_card_image_of_maps_to (f := f) ?_ 2 ?_
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_Icc, Set.mem_union, Set.mem_image] at hx ⊢
+    simp only [mem_filter, mem_Icc, Set.mem_union, Set.mem_image] at hx ⊢
     obtain ⟨⟨h1, h2⟩, hxA | ⟨a, ha, rfl⟩⟩ := hx
     · simp [f, *]
     · by_cases hs : Nat.succ a ∈ A <;> simp [f, *] <;> omega
   · intro a _
-    refine (Finset.card_le_card (t := {a, a + 1}) fun x hx => ?_).trans Finset.card_le_two
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hx
+    refine (card_le_card (t := {a, a + 1}) fun x hx => ?_).trans card_le_two
+    simp only [mem_filter, mem_Icc] at hx
     simp only [f] at hx
     split_ifs at hx <;> simp <;> omega
