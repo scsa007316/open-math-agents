@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_382684
+open WeierstrassCurve.Affine
 
 open OMA.S_mo_382684
 
@@ -12,9 +13,9 @@ private lemma kihara_nonsingular_P (c : ℚ) (hc0 : c ≠ 0) (hc1 : c ≠ -1) :
     (kiharaCurve c).toAffine.Nonsingular (c ^ 2) (c ^ 2 * (c + 1) / 2) := by
   have hc1' : c + 1 ≠ 0 := by
     intro h; exact hc1 (by linarith)
-  rw [WeierstrassCurve.Affine.nonsingular_iff]
+  rw [nonsingular_iff]
   refine ⟨?_, Or.inr ?_⟩
-  · simp only [WeierstrassCurve.Affine.equation_iff, WeierstrassCurve.toAffine, kiharaCurve]
+  · simp only [equation_iff, WeierstrassCurve.toAffine, kiharaCurve]
     ring
   · simp only [WeierstrassCurve.toAffine, kiharaCurve]
     intro h
@@ -23,9 +24,9 @@ private lemma kihara_nonsingular_P (c : ℚ) (hc0 : c ≠ 0) (hc1 : c ≠ -1) :
 
 private lemma kihara_nonsingular_Q (c : ℚ) (hc0 : c ≠ 0) :
     (kiharaCurve c).toAffine.Nonsingular 0 0 := by
-  rw [WeierstrassCurve.Affine.nonsingular_iff]
+  rw [nonsingular_iff]
   refine ⟨?_, Or.inl ?_⟩
-  · simp only [WeierstrassCurve.Affine.equation_iff, WeierstrassCurve.toAffine, kiharaCurve]
+  · simp only [equation_iff, WeierstrassCurve.toAffine, kiharaCurve]
     ring
   · simp only [WeierstrassCurve.toAffine, kiharaCurve]
     intro h
@@ -45,7 +46,7 @@ private lemma kihara_P_order_three (c : ℚ) (hc0 : c ≠ 0) (hc1 : c ≠ -1) :
   dsimp only [P]
   have hne_negY : ¬ (c ^ 2 = c ^ 2 ∧
       c ^ 2 * (c + 1) / 2 = (kiharaCurve c).toAffine.negY (c ^ 2) (c ^ 2 * (c + 1) / 2)) := by
-    simp only [WeierstrassCurve.Affine.negY, WeierstrassCurve.toAffine, kiharaCurve]
+    simp only [negY, WeierstrassCurve.toAffine, kiharaCurve]
     rintro ⟨_, h⟩
     apply mul_ne_zero (pow_ne_zero 2 hc0) hc1'
     linarith
@@ -56,7 +57,7 @@ private lemma kihara_P_order_three (c : ℚ) (hc0 : c ≠ 0) (hc1 : c ≠ -1) :
   have hslope : (kiharaCurve c).toAffine.slope (c ^ 2) (c ^ 2)
       (c ^ 2 * (c + 1) / 2) (c ^ 2 * (c + 1) / 2) = (3 * c + 1) / 2 := by
     rw [WeierstrassCurve.Affine.slope, if_pos rfl, if_neg (fun h => hne_negY ⟨rfl, h⟩)]
-    simp only [WeierstrassCurve.Affine.negY, WeierstrassCurve.toAffine, kiharaCurve]
+    simp only [negY, WeierstrassCurve.toAffine, kiharaCurve]
     have hden : c ^ 2 * (c + 1) / 2 - (-(c ^ 2 * (c + 1) / 2) - 0 * c ^ 2 - 0) =
         c ^ 2 * (c + 1) := by ring
     rw [hden]
@@ -68,11 +69,11 @@ private lemma kihara_P_order_three (c : ℚ) (hc0 : c ≠ 0) (hc1 : c ≠ -1) :
   · exfalso; exact hne_negY ⟨rfl, h.2⟩
   congr 1
   · rw [hslope]
-    simp only [WeierstrassCurve.Affine.addX, WeierstrassCurve.toAffine, kiharaCurve]
+    simp only [addX, WeierstrassCurve.toAffine, kiharaCurve]
     ring
   · rw [hslope]
-    simp only [WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negAddY,
-      WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.negY,
+    simp only [addY, negAddY,
+      addX, negY,
       WeierstrassCurve.toAffine, kiharaCurve]
     ring
 
@@ -87,7 +88,7 @@ private lemma kihara_Q_order_two (c : ℚ) (hc0 : c ≠ 0) :
   dsimp only [Q]
   simp only [WeierstrassCurve.Affine.Point.neg]
   congr 1
-  simp only [WeierstrassCurve.Affine.negY, WeierstrassCurve.toAffine, kiharaCurve]
+  simp only [negY, WeierstrassCurve.toAffine, kiharaCurve]
   ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_382684.main := by

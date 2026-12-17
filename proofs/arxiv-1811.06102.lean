@@ -1,4 +1,5 @@
 import OMAStatements.S_arxiv_1811_06102
+open Submodule.Quotient
 
 open OMA.S_arxiv_1811_06102
 
@@ -43,11 +44,11 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1811_06102.main := by
     rw [LinearMap.ker_rangeRestrict]
     ext x
     rw [LinearMap.mem_ker, LinearMap.mem_ker, hA]
-    show (Submodule.Quotient.mk (Submodule.Quotient.mk x : C) : C ⧸ Submodule.torsion ℤ C) = 0 ↔ _
-    rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_torsion_iff]
+    show (mk (mk x : C) : C ⧸ Submodule.torsion ℤ C) = 0 ↔ _
+    rw [mk_eq_zero, Submodule.mem_torsion_iff]
     constructor
     · rintro ⟨a, ha⟩
-      rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at ha
+      rw [Submonoid.smul_def, ← mk_smul, mk_eq_zero] at ha
       obtain ⟨y, hy⟩ := ha
       apply htf (a : ℤ) _ (nonZeroDivisors.coe_ne_zero a)
       have : S ((1 - g) y) = 0 := by
@@ -56,7 +57,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1811_06102.main := by
       exact this
     · intro h
       refine ⟨⟨(N : ℤ), mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast hN.ne')⟩, ?_⟩
-      rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+      rw [Submonoid.smul_def, ← mk_smul, mk_eq_zero]
       refine ⟨T x, ?_⟩
       rw [← Module.End.mul_apply, ← hT, LinearMap.sub_apply, h, sub_zero,
         Module.End.natCast_apply]
@@ -65,7 +66,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1811_06102.main := by
     ((Submodule.quotEquivOfEq _ _ hker).trans (φ.quotKerEquivOfSurjective hφ)), ?_⟩
   intro x
   have h1 : (π.quotKerEquivOfSurjective hπ).symm
-      (Submodule.Quotient.mk (Submodule.Quotient.mk x)) = Submodule.Quotient.mk x := by
+      (mk (mk x)) = mk x := by
     rw [LinearEquiv.symm_apply_eq, LinearMap.quotKerEquivOfSurjective_apply_mk]
     rfl
   rw [LinearEquiv.trans_apply, h1, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,

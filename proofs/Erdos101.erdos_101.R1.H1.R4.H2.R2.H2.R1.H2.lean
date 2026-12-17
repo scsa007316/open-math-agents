@@ -1,7 +1,9 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1
+open Finset
+open Module
+open LinearMap
 
 -- Step Erdos101.erdos_101.R1.H1.R4.H2.R2.H2.R1.H2: hypothesis H2 of reduction Erdos101.erdos_101.R1.H1.R4.H2.R2.H2.R1
--- Credit: @MatEE404
 -- H2 := if eps n^k of the k-samples (k = (d+1)(d+2)/2) of A lie, as points (f t, t), on a common
 -- nonzero curve of degree <= d, then one nonzero curve of degree <= d contains (eps/k) n of them.
 -- Proof: a polynomial of degree <= d is a functional on the monomial rows (x^a y^b, a+b <= d), and
@@ -49,27 +51,27 @@ lemma supp_mem {d : ℕ} (F : MvPolynomial (Fin 2) ℝ) (hF : F.totalDegree ≤ 
 lemma fun_of_poly (d : ℕ) (F : MvPolynomial (Fin 2) ℝ) (hF : F.totalDegree ≤ d) :
     ∃ φ : (Ix d → ℝ) →ₗ[ℝ] ℝ, (F ≠ 0 → φ ≠ 0) ∧ ∀ x, eval x F = φ (row d x) := by
   classical
-  let φ : (Ix d → ℝ) →ₗ[ℝ] ℝ := ∑ e : Ix d, F.coeff (mono e) • (LinearMap.proj e : (Ix d → ℝ) →ₗ[ℝ] ℝ)
+  let φ : (Ix d → ℝ) →ₗ[ℝ] ℝ := ∑ e : Ix d, F.coeff (mono e) • (proj e : (Ix d → ℝ) →ₗ[ℝ] ℝ)
   have hφ : ∀ v, φ v = ∑ e : Ix d, F.coeff (mono e) * v e := by
     intro v
     simp [φ]
   refine ⟨φ, ?_, ?_⟩
   · intro hne h0
-    obtain ⟨σ, hσ⟩ := MvPolynomial.ne_zero_iff.1 hne
+    obtain ⟨σ, hσ⟩ := ne_zero_iff.1 hne
     obtain ⟨e, rfl⟩ := supp_mem F hF σ (MvPolynomial.mem_support_iff.2 hσ)
     have := congrArg (fun f => f (fun e' => if e' = e then (1 : ℝ) else 0)) h0
     simp only [hφ, LinearMap.zero_apply, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, if_true] at this
+      sum_ite_eq', mem_univ, if_true] at this
     exact hσ this
   · intro x
-    rw [hφ, MvPolynomial.eval_eq]
-    have himg : F.support ⊆ Finset.univ.image (mono (d := d)) := by
+    rw [hφ, eval_eq]
+    have himg : F.support ⊆ univ.image (mono (d := d)) := by
       intro σ hσ
       obtain ⟨e, he⟩ := supp_mem F hF σ hσ
-      exact Finset.mem_image.2 ⟨e, Finset.mem_univ _, he⟩
-    rw [Finset.sum_subset himg (fun σ _ hσ => by
+      exact mem_image.2 ⟨e, mem_univ _, he⟩
+    rw [sum_subset himg (fun σ _ hσ => by
       rw [MvPolynomial.notMem_support_iff.1 hσ, zero_mul])]
-    rw [Finset.sum_image (fun a _ b _ h => mono_inj h)]
+    rw [sum_image (fun a _ b _ h => mono_inj h)]
     rfl
 
 lemma poly_of_fun (d : ℕ) (ψ : (Ix d → ℝ) →ₗ[ℝ] ℝ) (hψ : ψ ≠ 0) :
@@ -79,8 +81,8 @@ lemma poly_of_fun (d : ℕ) (ψ : (Ix d → ℝ) →ₗ[ℝ] ℝ) (hψ : ψ ≠ 
   let F : MvPolynomial (Fin 2) ℝ := ∑ e : Ix d, monomial (mono e) (c e)
   have hco : ∀ e, F.coeff (mono e) = c e := by
     intro e
-    simp only [F, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-    rw [Finset.sum_eq_single e]
+    simp only [F, coeff_sum, coeff_monomial]
+    rw [sum_eq_single e]
     · simp
     · intro b _ hb
       rw [if_neg]
@@ -92,8 +94,8 @@ lemma poly_of_fun (d : ℕ) (ψ : (Ix d → ℝ) →ₗ[ℝ] ℝ) (hψ : ψ ≠ 
     apply hψ
     apply LinearMap.ext
     intro v
-    rw [LinearMap.pi_apply_eq_sum_univ ψ v, LinearMap.zero_apply]
-    apply Finset.sum_eq_zero
+    rw [pi_apply_eq_sum_univ ψ v, LinearMap.zero_apply]
+    apply sum_eq_zero
     intro e _
     have : c e = 0 := by rw [← hco e, h0, MvPolynomial.coeff_zero]
     change v e • c e = 0
@@ -103,10 +105,10 @@ lemma poly_of_fun (d : ℕ) (ψ : (Ix d → ℝ) →ₗ[ℝ] ℝ) (hψ : ψ ≠ 
     rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two, mono_apply0, mono_apply1]
     exact e.2
   · intro x
-    rw [LinearMap.pi_apply_eq_sum_univ ψ, map_sum]
-    apply Finset.sum_congr rfl
+    rw [pi_apply_eq_sum_univ ψ, map_sum]
+    apply sum_congr rfl
     intro e _
-    rw [MvPolynomial.eval_monomial, smul_eq_mul, mul_comm]
+    rw [eval_monomial, smul_eq_mul, mul_comm]
     rfl
 
 lemma card_Ix (d : ℕ) : Fintype.card (Ix d) ≤ (d + 1) * (d + 2) / 2 := by
@@ -118,19 +120,19 @@ lemma card_Ix (d : ℕ) : Fintype.card (Ix d) ≤ (d + 1) * (d + 2) / 2 := by
       rw [Finset.sum_range_succ, add_mul, ih]
       ring
   have hle : Fintype.card (Ix d) ≤ ∑ s ∈ Finset.range (d + 1), (s + 1) := by
-    calc Fintype.card (Ix d) = (Finset.univ : Finset (Ix d)).card := Finset.card_univ.symm
+    calc Fintype.card (Ix d) = (univ : Finset (Ix d)).card := card_univ.symm
       _ ≤ ((Finset.range (d + 1)).biUnion Finset.HasAntidiagonal.antidiagonal).card := by
-          apply Finset.card_le_card_of_injOn (fun e : Ix d => (e.1.1.val, e.1.2.val))
+          apply card_le_card_of_injOn (fun e : Ix d => (e.1.1.val, e.1.2.val))
           · intro e _
-            simp only [Finset.coe_biUnion, Finset.coe_range, Set.mem_iUnion, Set.mem_Iio,
-              Finset.mem_coe, Finset.HasAntidiagonal.mem_antidiagonal, exists_prop]
+            simp only [coe_biUnion, Finset.coe_range, Set.mem_iUnion, Set.mem_Iio,
+              mem_coe, Finset.HasAntidiagonal.mem_antidiagonal, exists_prop]
             exact ⟨e.1.1.val + e.1.2.val, by have := e.2; omega, rfl⟩
           · intro e _ e' _ h
             simp only [Prod.mk.injEq] at h
             exact Subtype.ext (Prod.ext (Fin.ext h.1) (Fin.ext h.2))
-      _ ≤ ∑ s ∈ Finset.range (d + 1), (Finset.HasAntidiagonal.antidiagonal s).card := Finset.card_biUnion_le
+      _ ≤ ∑ s ∈ Finset.range (d + 1), (Finset.HasAntidiagonal.antidiagonal s).card := card_biUnion_le
       _ = ∑ s ∈ Finset.range (d + 1), (s + 1) := by
-          apply Finset.sum_congr rfl
+          apply sum_congr rfl
           intro s _
           rw [Finset.Nat.card_antidiagonal]
   have h2 := hsum d
@@ -148,7 +150,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
     rw [hK]
     apply Nat.div_pos _ (by norm_num)
     nlinarith
-  have hKr : (0 : ℝ) < K := by exact_mod_cast hKpos
+  have hKr : (0 : ℝ) < K := mod_cast hKpos
   refine ⟨ε / K, by positivity, ?_⟩
   intro n A f hAn
   dsimp only
@@ -162,7 +164,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
     obtain ⟨F, hF0, hFd, hev⟩ := OMA.E101M.poly_of_fun d ψ hψ
     have := H F hF0 hFd
     have heq : A.filter (fun t => ψ (rw' t) = 0) = A.filter (fun t => eval ![f t, t] F = 0) := by
-      apply Finset.filter_congr
+      apply filter_congr
       intro x _
       rw [hev]
     rw [heq]
@@ -176,15 +178,15 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
     exact lt_irrefl _ h0
   have hAne : A.Nonempty := by
     by_contra hT
-    rw [Finset.not_nonempty_iff_eq_empty] at hT
+    rw [not_nonempty_iff_eq_empty] at hT
     subst hT
     have h0 : (Fintype.piFinset (fun _ : Fin K => (∅ : Finset ℝ))) = ∅ := by
       haveI : NeZero K := ⟨hKpos.ne'⟩
-      rw [Finset.eq_empty_iff_forall_notMem]
+      rw [eq_empty_iff_forall_notMem]
       intro t ht
       rw [Fintype.mem_piFinset] at ht
-      exact Finset.notMem_empty _ (ht 0)
-    rw [h0, Finset.filter_empty, Finset.card_empty, Nat.cast_zero] at hbad
+      exact notMem_empty _ (ht 0)
+    rw [h0, filter_empty, card_empty, Nat.cast_zero] at hbad
     have : (0 : ℝ) < ε * (n : ℝ) ^ K := by positivity
     linarith
   obtain ⟨x0, hx0⟩ := hAne
@@ -194,29 +196,29 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
       Submodule.span ℝ (Set.range (fun j : {j // j ≠ i} => rw' (t j))) ≠ ⊤)
   have hsub : ((Fintype.piFinset (fun _ : Fin K => A)).filter
       (fun u => ∃ F : MvPolynomial (Fin 2) ℝ, F ≠ 0 ∧ F.totalDegree ≤ d ∧
-        ∀ i, eval ![f (u i), u i] F = 0)) ⊆ Finset.univ.biUnion Bi := by
+        ∀ i, eval ![f (u i), u i] F = 0)) ⊆ univ.biUnion Bi := by
     intro t ht
-    rw [Finset.mem_filter] at ht
+    rw [mem_filter] at ht
     obtain ⟨htT, F, hF0, hFd, hFz⟩ := ht
     obtain ⟨φ, hφ0, hφ⟩ := OMA.E101M.fun_of_poly d F hFd
     have hφne := hφ0 hF0
-    have hall : Submodule.span ℝ (Set.range (fun i => rw' (t i))) ≤ LinearMap.ker φ := by
+    have hall : Submodule.span ℝ (Set.range (fun i => rw' (t i))) ≤ ker φ := by
       rw [Submodule.span_le]
       rintro v ⟨i, rfl⟩
-      rw [SetLike.mem_coe, LinearMap.mem_ker, ← hφ]
+      rw [SetLike.mem_coe, mem_ker, ← hφ]
       exact hFz i
     have hne : Submodule.span ℝ (Set.range (fun i => rw' (t i))) ≠ ⊤ := by
       intro htop
-      rw [htop, top_le_iff, LinearMap.ker_eq_top] at hall
+      rw [htop, top_le_iff, ker_eq_top] at hall
       exact hφne hall
     have hnli : ¬ LinearIndependent ℝ (fun i => rw' (t i)) := by
       intro hli
       have h1 := linearIndependent_iff_card_eq_finrank_span.1 hli
       have h2 := Submodule.finrank_lt hne
-      rw [Module.finrank_fintype_fun_eq_card] at h2
+      rw [finrank_fintype_fun_eq_card] at h2
       have h3 := OMA.E101M.card_Ix d
       rw [Fintype.card_fin] at h1
-      change K = Module.finrank ℝ (Submodule.span ℝ (Set.range (fun i => rw' (t i)))) at h1
+      change K = finrank ℝ (Submodule.span ℝ (Set.range (fun i => rw' (t i)))) at h1
       omega
     rw [linearIndependent_iff_notMem_span] at hnli
     push_neg at hnli
@@ -232,9 +234,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
       · rintro ⟨j, hj, rfl⟩
         exact ⟨j, hj, rfl⟩
     rw [himg] at hi
-    simp only [Finset.mem_biUnion, Finset.mem_univ, true_and]
+    simp only [mem_biUnion, mem_univ, true_and]
     refine ⟨i, ?_⟩
-    simp only [Bi, Finset.mem_filter]
+    simp only [Bi, mem_filter]
     refine ⟨htT, hi, ?_⟩
     intro htop
     apply hne
@@ -252,25 +254,25 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
       intro w
       by_cases htop : Submodule.span ℝ (Set.range (fun j => rw' (w j))) = ⊤
       · have : Z w = ∅ := by
-          apply Finset.filter_false_of_mem
+          apply filter_false_of_mem
           intro x _ h
           exact h.2 htop
-        rw [this, Finset.card_empty, Nat.cast_zero]
+        rw [this, card_empty, Nat.cast_zero]
         positivity
       · obtain ⟨φ, hφ, hker⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 htop)
         refine lt_of_le_of_lt ?_ (hsmall φ hφ)
         apply Nat.cast_le.2
-        apply Finset.card_le_card
+        apply card_le_card
         intro x hx
-        simp only [Z, Finset.mem_filter] at hx
-        simp only [Finset.mem_filter]
-        exact ⟨hx.1, LinearMap.mem_ker.1 (hker hx.2.1)⟩
+        simp only [Z, mem_filter] at hx
+        simp only [mem_filter]
+        exact ⟨hx.1, mem_ker.1 (hker hx.2.1)⟩
     have hcard : (Bi i).card = ∑ w ∈ PW, (Z w).card := by
-      rw [← Finset.card_sigma]
-      apply Finset.card_bij (fun u _ => ⟨fun j => u j, u i⟩)
+      rw [← card_sigma]
+      apply card_bij (fun u _ => ⟨fun j => u j, u i⟩)
       · intro u hu
-        simp only [Bi, Finset.mem_filter, Fintype.mem_piFinset] at hu
-        simp only [Finset.mem_sigma, PW, Z, Fintype.mem_piFinset, Finset.mem_filter]
+        simp only [Bi, mem_filter, Fintype.mem_piFinset] at hu
+        simp only [mem_sigma, PW, Z, Fintype.mem_piFinset, mem_filter]
         exact ⟨fun j => hu.1 j, hu.1 i, hu.2⟩
       · intro u₁ _ u₂ _ h
         have h' := Sigma.mk.inj_iff.1 h
@@ -280,13 +282,13 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
           exact eq_of_heq h'.2
         · exact congrFun h'.1 ⟨j, hj⟩
       · rintro ⟨w, x⟩ hwx
-        simp only [Finset.mem_sigma, PW, Z, Fintype.mem_piFinset, Finset.mem_filter] at hwx
+        simp only [mem_sigma, PW, Z, Fintype.mem_piFinset, mem_filter] at hwx
         have e1 : ((Equiv.piSplitAt i (fun _ => ℝ)).symm (x, w)) i = x := by
           simp [Equiv.piSplitAt]
         have e3 : ∀ j : {j // j ≠ i}, ((Equiv.piSplitAt i (fun _ => ℝ)).symm (x, w)) j = w j :=
           fun j => by simp [Equiv.piSplitAt, j.2]
         refine ⟨(Equiv.piSplitAt i (fun _ => ℝ)).symm (x, w), ?_, ?_⟩
-        · simp only [Bi, Finset.mem_filter, Fintype.mem_piFinset, e1, e3]
+        · simp only [Bi, mem_filter, Fintype.mem_piFinset, e1, e3]
           refine ⟨?_, hwx.2.2⟩
           intro j
           by_cases hj : j = i
@@ -297,19 +299,19 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
             exact hwx.1 ⟨j, hj⟩
         · simp only [e1, e3]
     have hPW : PW.card = A.card ^ (K - 1) := by
-      simp only [PW, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ,
+      simp only [PW, Fintype.card_piFinset, prod_const, card_univ,
         Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
     have hPWne : PW.Nonempty := ⟨fun _ => x0, Fintype.mem_piFinset.2 fun _ => hx0⟩
     rw [hcard]
     push_cast
     calc ∑ w ∈ PW, ((Z w).card : ℝ) < ∑ _w ∈ PW, ε / K * n :=
-          Finset.sum_lt_sum_of_nonempty hPWne (fun w _ => hS w)
+          sum_lt_sum_of_nonempty hPWne (fun w _ => hS w)
       _ = (A.card : ℝ) ^ (K - 1) * (ε / K * n) := by
-        rw [Finset.sum_const, nsmul_eq_mul, hPW]
+        rw [sum_const, nsmul_eq_mul, hPW]
         push_cast
         ring
-  have htot := Finset.card_le_card hsub
-  have hU := Finset.card_biUnion_le (s := Finset.univ) (t := Bi)
+  have htot := card_le_card hsub
+  have hU := card_biUnion_le (s := univ) (t := Bi)
   have hpow : (A.card : ℝ) ^ (K - 1) * n ≤ (n : ℝ) ^ K := by
     have h1 : (A.card : ℝ) ^ (K - 1) ≤ (n : ℝ) ^ (K - 1) :=
       pow_le_pow_left₀ (Nat.cast_nonneg _) (by exact_mod_cast hAn) _
@@ -318,15 +320,15 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R2_H2_R1.H2 := by
       _ = (n : ℝ) ^ K := by rw [← pow_succ, Nat.sub_add_cancel hKpos]
   have hlt : (∑ i : Fin K, ((Bi i).card : ℝ)) < ∑ _i : Fin K, ε * (n : ℝ) ^ K / K := by
     haveI : NeZero K := ⟨hKpos.ne'⟩
-    apply Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty
+    apply sum_lt_sum_of_nonempty univ_nonempty
     intro i _
     calc ((Bi i).card : ℝ) < (A.card : ℝ) ^ (K - 1) * (ε / K * n) := hBi i
       _ = ε / K * ((A.card : ℝ) ^ (K - 1) * n) := by ring
       _ ≤ ε / K * (n : ℝ) ^ K := mul_le_mul_of_nonneg_left hpow (by positivity)
       _ = ε * (n : ℝ) ^ K / K := by ring
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hlt
+  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hlt
   rw [mul_div_cancel₀ _ hKr.ne'] at hlt
-  have hcast : ((Finset.univ.biUnion Bi).card : ℝ) ≤ ∑ i : Fin K, ((Bi i).card : ℝ) := by
-    exact_mod_cast hU
+  have hcast : ((univ.biUnion Bi).card : ℝ) ≤ ∑ i : Fin K, ((Bi i).card : ℝ) :=
+    mod_cast hU
   have hcast2 := (Nat.cast_le (α := ℝ)).2 htot
   linarith

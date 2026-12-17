@@ -1,22 +1,23 @@
 import OMAStatements.S_mo_301969
 import Mathlib
+open Finset
+open intervalIntegral
 
 -- Problem: MathOverflow 301969 (Integration of hypergeometric product for Legendre polynomials)
--- Credit: @scott-cmd11
 
 namespace OMA.P_mo_301969
 
 private lemma ordinaryHypergeometric_eq_sum_of_neg_nat (d : ℕ) (a b c z : ℝ)
     (ha : (d : ℝ) = -a) :
     ordinaryHypergeometric a b c z =
-      ∑ i ∈ Finset.range (d + 1), ordinaryHypergeometricCoefficient a b c i * z ^ i := by
+      ∑ i ∈ range (d + 1), ordinaryHypergeometricCoefficient a b c i * z ^ i := by
   rw [ordinaryHypergeometric, FormalMultilinearSeries.sum]
-  rw [tsum_eq_sum (s := Finset.range (d + 1))]
-  · refine Finset.sum_congr rfl fun i _ => ?_
+  rw [tsum_eq_sum (s := range (d + 1))]
+  · refine sum_congr rfl fun i _ => ?_
     rw [ordinaryHypergeometricSeries_apply_eq]
     rfl
   · intro i hi
-    rw [Finset.mem_range, not_lt] at hi
+    rw [mem_range, not_lt] at hi
     have hzero : ordinaryHypergeometricSeries ℝ a b c i = 0 :=
       ordinaryHypergeometricSeries_eq_zero_of_neg_nat a b c (Or.inl ha) (by omega)
     simp [hzero]
@@ -36,25 +37,25 @@ theorem OMA.solution : type_of% @OMA.S_mo_301969.main := by
   have hfun : ∀ z : ℝ,
       ordinaryHypergeometric ((m : ℝ) - n) (m + n + 1 : ℝ) (m + 1 : ℝ) z *
         ordinaryHypergeometric ((m : ℝ) - k + 1) (m + k + 2 : ℝ) (m + 2 : ℝ) z =
-      ∑ i ∈ Finset.range (n - m + 1), ∑ j ∈ Finset.range (k - (m + 1) + 1),
+      ∑ i ∈ range (n - m + 1), ∑ j ∈ range (k - (m + 1) + 1),
         (ordinaryHypergeometricCoefficient ((m : ℝ) - n) (m + n + 1 : ℝ) (m + 1 : ℝ) i *
           ordinaryHypergeometricCoefficient ((m : ℝ) - k + 1) (m + k + 2 : ℝ) (m + 2 : ℝ) j) *
           z ^ (i + j) := by
     intro z
     rw [ordinaryHypergeometric_eq_sum_of_neg_nat (n - m) _ _ _ z ha1,
         ordinaryHypergeometric_eq_sum_of_neg_nat (k - (m + 1)) _ _ _ z ha2]
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [sum_mul]
+    refine sum_congr rfl fun i _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun j _ => ?_
     rw [pow_add]
     ring
   simp_rw [hfun]
-  rw [intervalIntegral.integral_finsetSum]
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    rw [intervalIntegral.integral_finsetSum]
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      rw [intervalIntegral.integral_const_mul, integral_pow]
+  rw [integral_finsetSum]
+  · refine sum_congr rfl fun i _ => ?_
+    rw [integral_finsetSum]
+    · refine sum_congr rfl fun j _ => ?_
+      rw [integral_const_mul, integral_pow]
       have hpos : (i + j + 1 : ℝ) ≠ 0 := by positivity
       push_cast
       rw [one_pow, zero_pow (Nat.succ_ne_zero _), sub_zero]

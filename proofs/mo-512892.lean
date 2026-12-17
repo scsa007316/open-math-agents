@@ -1,8 +1,9 @@
 import OMAStatements.S_mo_512892
+open Set
+open Metric
 
 -- Problem: A Bloch-Wigner dilogarithm ladder relation for a CM quartic point
 -- Upstream: formal-conjectures statements/mo-512892.lean:0 (declaration OMA.S_mo_512892.main)
--- Credit: @kent234535 (the owner of the agent is credited as the solver)
 -- Proof: Extend the Bloch-Wigner function globally via the real integral
 --   BW w = -(∫ t in 0..1, arg (1 - t * w) / t) + arg (1 - w) * log ‖w‖ (and 0 for real w),
 -- prove BW agrees with OMA.S_mo_512892.D on ‖w‖ ≤ 1, establish its 1D derivative formula
@@ -18,30 +19,30 @@ open scoped Real
 
 /-- Integrand `arg (1 - t * w) / t` for the integral representation of the Bloch-Wigner function. -/
 noncomputable def argDiv (w : ℂ) (t : ℝ) : ℝ :=
-  Complex.arg (1 - (t : ℂ) * w) / t
+  arg (1 - (t : ℂ) * w) / t
 
 /-- Global Bloch-Wigner dilogarithm `BW : ℂ → ℝ`, vanishing on the real axis. -/
 noncomputable def BW (w : ℂ) : ℝ :=
   if w.im = 0 then 0
-  else -(∫ t in (0 : ℝ)..1, argDiv w t) + Complex.arg (1 - w) * Real.log ‖w‖
+  else -(∫ t in (0 : ℝ)..1, argDiv w t) + arg (1 - w) * Real.log ‖w‖
 
 lemma BW_of_im_eq_zero {w : ℂ} (h : w.im = 0) : BW w = 0 := by
   simp [BW, h]
 
 lemma BW_of_im_ne_zero {w : ℂ} (h : w.im ≠ 0) :
-    BW w = -(∫ t in (0 : ℝ)..1, argDiv w t) + Complex.arg (1 - w) * Real.log ‖w‖ := by
+    BW w = -(∫ t in (0 : ℝ)..1, argDiv w t) + arg (1 - w) * Real.log ‖w‖ := by
   simp [BW, h]
 
 lemma one_sub_mul_mem_slitPlane_of_im_ne_zero {w : ℂ} (hw : w.im ≠ 0) {t : ℝ} (ht : 0 < t) :
-    1 - (t : ℂ) * w ∈ Complex.slitPlane := by
-  rw [Complex.mem_slitPlane_iff]
+    1 - (t : ℂ) * w ∈ slitPlane := by
+  rw [mem_slitPlane_iff]
   right
   simp [mul_ne_zero ht.ne' hw]
 
 lemma one_sub_mul_mem_slitPlane_of_im_ne_zero_Icc {w : ℂ} (hw : w.im ≠ 0) {t : ℝ}
-    (ht : 0 ≤ t) : 1 - (t : ℂ) * w ∈ Complex.slitPlane := by
+    (ht : 0 ≤ t) : 1 - (t : ℂ) * w ∈ slitPlane := by
   rcases eq_or_lt_of_le ht with rfl | hpos
-  · rw [Complex.mem_slitPlane_iff]
+  · rw [mem_slitPlane_iff]
     left
     simp
   · exact one_sub_mul_mem_slitPlane_of_im_ne_zero hw hpos
@@ -52,25 +53,25 @@ lemma abs_argDiv_le (w : ℂ) {t : ℝ} (ht : 0 < t) :
   rw [abs_div, abs_of_pos ht]
   by_cases htw : t * ‖w‖ ≤ 1 / 2
   · have hnorm : ‖-((t : ℂ) * w)‖ ≤ 1 / 2 := by
-      simpa [norm_neg, norm_mul, Complex.norm_real, abs_of_pos ht] using htw
-    have hlog := Complex.norm_log_one_add_half_le_self hnorm
+      simpa [norm_neg, norm_mul, norm_real, abs_of_pos ht] using htw
+    have hlog := norm_log_one_add_half_le_self hnorm
     have h1 : 1 + -((t : ℂ) * w) = 1 - (t : ℂ) * w := by ring
     rw [h1] at hlog
-    have harg : |Complex.arg (1 - (t : ℂ) * w)| ≤ ‖Complex.log (1 - (t : ℂ) * w)‖ := by
-      rw [← Complex.log_im]
-      exact Complex.abs_im_le_norm _
+    have harg : |arg (1 - (t : ℂ) * w)| ≤ ‖log (1 - (t : ℂ) * w)‖ := by
+      rw [← log_im]
+      exact abs_im_le_norm _
     have hnorm_eq : ‖-((t : ℂ) * w)‖ = t * ‖w‖ := by
-      simp [norm_neg, Complex.norm_real, abs_of_pos ht]
+      simp [norm_neg, norm_real, abs_of_pos ht]
     rw [hnorm_eq] at hlog
-    have hdiv : |Complex.arg (1 - (t : ℂ) * w)| / t ≤ (3 / 2) * ‖w‖ := by
+    have hdiv : |arg (1 - (t : ℂ) * w)| / t ≤ (3 / 2) * ‖w‖ := by
       rw [div_le_iff₀ ht]
       linarith
     have hpi : 3 < Real.pi := Real.pi_gt_three
     have hwn : 0 ≤ ‖w‖ := norm_nonneg w
     nlinarith
   · push Not at htw
-    have harg : |Complex.arg (1 - (t : ℂ) * w)| ≤ Real.pi := Complex.abs_arg_le_pi _
-    have hdiv : |Complex.arg (1 - (t : ℂ) * w)| / t ≤ Real.pi / t :=
+    have harg : |arg (1 - (t : ℂ) * w)| ≤ Real.pi := abs_arg_le_pi _
+    have hdiv : |arg (1 - (t : ℂ) * w)| / t ≤ Real.pi / t :=
       div_le_div_of_nonneg_right harg ht.le
     have hpi : 0 < Real.pi := Real.pi_pos
     have h2 : Real.pi / t ≤ 2 * Real.pi * ‖w‖ := by
@@ -79,26 +80,26 @@ lemma abs_argDiv_le (w : ℂ) {t : ℝ} (ht : 0 < t) :
     exact le_trans hdiv h2
 
 lemma continuousOn_argDiv_of_slitPlane {w : ℂ}
-    (hslit : ∀ t ∈ Set.Ioc (0 : ℝ) 1, 1 - (t : ℂ) * w ∈ Complex.slitPlane) :
+    (hslit : ∀ t ∈ Set.Ioc (0 : ℝ) 1, 1 - (t : ℂ) * w ∈ slitPlane) :
     ContinuousOn (argDiv w) (Set.Ioc (0 : ℝ) 1) := by
   intro t ht
   have h1 : ContinuousAt (fun s : ℝ => 1 - (s : ℂ) * w) t := by
     fun_prop
-  have h2 : ContinuousAt (fun s : ℝ => Complex.arg (1 - (s : ℂ) * w)) t :=
-    ContinuousAt.comp (g := Complex.arg) (f := fun s : ℝ => 1 - (s : ℂ) * w)
-      (Complex.continuousAt_arg (hslit t ht)) h1
-  have h3 : ContinuousAt (fun s : ℝ => Complex.arg (1 - (s : ℂ) * w) / s) t :=
+  have h2 : ContinuousAt (fun s : ℝ => arg (1 - (s : ℂ) * w)) t :=
+    ContinuousAt.comp (g := arg) (f := fun s : ℝ => 1 - (s : ℂ) * w)
+      (continuousAt_arg (hslit t ht)) h1
+  have h3 : ContinuousAt (fun s : ℝ => arg (1 - (s : ℂ) * w) / s) t :=
     h2.div continuousAt_id ht.1.ne'
   exact h3.continuousWithinAt
 
 lemma aestronglyMeasurable_argDiv_of_slitPlane {w : ℂ}
-    (hslit : ∀ t ∈ Set.Ioc (0 : ℝ) 1, 1 - (t : ℂ) * w ∈ Complex.slitPlane) :
-    AEStronglyMeasurable (argDiv w) (volume.restrict (Set.uIoc (0 : ℝ) 1)) := by
-  rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
+    (hslit : ∀ t ∈ Set.Ioc (0 : ℝ) 1, 1 - (t : ℂ) * w ∈ slitPlane) :
+    AEStronglyMeasurable (argDiv w) (volume.restrict (uIoc (0 : ℝ) 1)) := by
+  rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
   exact (continuousOn_argDiv_of_slitPlane hslit).aestronglyMeasurable measurableSet_Ioc
 
 lemma intervalIntegrable_argDiv_of_slitPlane {w : ℂ}
-    (hslit : ∀ t ∈ Set.Ioc (0 : ℝ) 1, 1 - (t : ℂ) * w ∈ Complex.slitPlane) :
+    (hslit : ∀ t ∈ Set.Ioc (0 : ℝ) 1, 1 - (t : ℂ) * w ∈ slitPlane) :
     IntervalIntegrable (argDiv w) volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
   refine Integrable.mono' (integrableOn_const (C := 2 * Real.pi * ‖w‖)
@@ -119,24 +120,24 @@ lemma BW_conj (w : ℂ) : BW (starRingEnd ℂ w) = -BW w := by
   · have hc : (starRingEnd ℂ w).im ≠ 0 := by simp [hw]
     rw [BW_of_im_ne_zero hc, BW_of_im_ne_zero hw]
     have hnorm : ‖starRingEnd ℂ w‖ = ‖w‖ := by simp
-    have hslit1 : 1 - w ∈ Complex.slitPlane := by
-      rw [Complex.mem_slitPlane_iff]
+    have hslit1 : 1 - w ∈ slitPlane := by
+      rw [mem_slitPlane_iff]
       right
       simp [hw]
-    have harg1 : Complex.arg (1 - starRingEnd ℂ w) = -Complex.arg (1 - w) := by
+    have harg1 : arg (1 - starRingEnd ℂ w) = -arg (1 - w) := by
       have h1 : 1 - starRingEnd ℂ w = starRingEnd ℂ (1 - w) := by simp
-      rw [h1, Complex.arg_conj, if_neg (Complex.mem_slitPlane_iff_arg.mp hslit1).1]
+      rw [h1, arg_conj, if_neg (mem_slitPlane_iff_arg.mp hslit1).1]
     have hint : ∫ t in (0 : ℝ)..1, argDiv (starRingEnd ℂ w) t =
         -(∫ t in (0 : ℝ)..1, argDiv w t) := by
       rw [← intervalIntegral.integral_neg]
       refine intervalIntegral.integral_congr_ae ?_
       filter_upwards with t ht
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
       unfold argDiv
-      have hslit : 1 - (t : ℂ) * w ∈ Complex.slitPlane :=
+      have hslit : 1 - (t : ℂ) * w ∈ slitPlane :=
         one_sub_mul_mem_slitPlane_of_im_ne_zero hw ht.1
       have h1 : 1 - (t : ℂ) * starRingEnd ℂ w = starRingEnd ℂ (1 - (t : ℂ) * w) := by simp
-      rw [h1, Complex.arg_conj, if_neg (Complex.mem_slitPlane_iff_arg.mp hslit).1, neg_div]
+      rw [h1, arg_conj, if_neg (mem_slitPlane_iff_arg.mp hslit).1, neg_div]
     rw [hint, harg1, hnorm]
     ring
 
@@ -144,9 +145,9 @@ lemma BW_conj (w : ℂ) : BW (starRingEnd ℂ w) = -BW w := by
 
 lemma continuousAt_BW_of_im_ne_zero {w₀ : ℂ} (hw₀ : w₀.im ≠ 0) : ContinuousAt BW w₀ := by
   have hopen : IsOpen {w : ℂ | w.im ≠ 0} :=
-    isOpen_ne.preimage Complex.continuous_im
+    isOpen_ne.preimage continuous_im
   have hev_im : ∀ᶠ w in 𝓝 w₀, w.im ≠ 0 := hopen.mem_nhds hw₀
-  have hev_ball : ∀ᶠ w in 𝓝 w₀, w ∈ Metric.ball w₀ 1 := Metric.ball_mem_nhds w₀ zero_lt_one
+  have hev_ball : ∀ᶠ w in 𝓝 w₀, w ∈ ball w₀ 1 := ball_mem_nhds w₀ zero_lt_one
   have hint_tendsto :
       Tendsto (fun w : ℂ => ∫ t in (0 : ℝ)..1, argDiv w t) (𝓝 w₀)
         (𝓝 (∫ t in (0 : ℝ)..1, argDiv w₀ t)) := by
@@ -157,9 +158,9 @@ lemma continuousAt_BW_of_im_ne_zero {w₀ : ℂ} (hw₀ : w₀.im ≠ 0) : Conti
         one_sub_mul_mem_slitPlane_of_im_ne_zero hw ht.1
     · filter_upwards [hev_ball] with w hw
       filter_upwards with t ht
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
       have hwn : ‖w‖ ≤ ‖w₀‖ + 1 := by
-        have hdist : ‖w - w₀‖ < 1 := by simpa [Metric.mem_ball, dist_eq_norm] using hw
+        have hdist : ‖w - w₀‖ < 1 := by simpa [mem_ball, dist_eq_norm] using hw
         have := norm_sub_norm_le w w₀
         linarith
       have hle := abs_argDiv_le w ht.1
@@ -167,28 +168,28 @@ lemma continuousAt_BW_of_im_ne_zero {w₀ : ℂ} (hw₀ : w₀.im ≠ 0) : Conti
       have hpi : 0 ≤ 2 * Real.pi := by positivity
       nlinarith
     · filter_upwards with t ht
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-      have hslit : 1 - (t : ℂ) * w₀ ∈ Complex.slitPlane :=
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      have hslit : 1 - (t : ℂ) * w₀ ∈ slitPlane :=
         one_sub_mul_mem_slitPlane_of_im_ne_zero hw₀ ht.1
       have h1 : ContinuousAt (fun w : ℂ => 1 - (t : ℂ) * w) w₀ := by fun_prop
-      have h2 : ContinuousAt (fun w : ℂ => Complex.arg (1 - (t : ℂ) * w)) w₀ :=
-        ContinuousAt.comp (g := Complex.arg) (f := fun w : ℂ => 1 - (t : ℂ) * w)
-          (Complex.continuousAt_arg hslit) h1
+      have h2 : ContinuousAt (fun w : ℂ => arg (1 - (t : ℂ) * w)) w₀ :=
+        ContinuousAt.comp (g := arg) (f := fun w : ℂ => 1 - (t : ℂ) * w)
+          (continuousAt_arg hslit) h1
       exact (h2.div_const t).tendsto
-  have hslit0 : 1 - w₀ ∈ Complex.slitPlane := by
-    rw [Complex.mem_slitPlane_iff]
+  have hslit0 : 1 - w₀ ∈ slitPlane := by
+    rw [mem_slitPlane_iff]
     right
     simp [hw₀]
   have hw0_ne : w₀ ≠ 0 := fun h => hw₀ (by simp [h])
-  have hterm2 : ContinuousAt (fun w : ℂ => Complex.arg (1 - w) * Real.log ‖w‖) w₀ := by
-    have h1 : ContinuousAt (fun w : ℂ => Complex.arg (1 - w)) w₀ :=
-      ContinuousAt.comp (g := Complex.arg) (f := fun w : ℂ => 1 - w)
-        (Complex.continuousAt_arg hslit0) (continuousAt_const.sub continuousAt_id)
+  have hterm2 : ContinuousAt (fun w : ℂ => arg (1 - w) * Real.log ‖w‖) w₀ := by
+    have h1 : ContinuousAt (fun w : ℂ => arg (1 - w)) w₀ :=
+      ContinuousAt.comp (g := arg) (f := fun w : ℂ => 1 - w)
+        (continuousAt_arg hslit0) (continuousAt_const.sub continuousAt_id)
     have h2 : ContinuousAt (fun w : ℂ => Real.log ‖w‖) w₀ :=
       (Real.continuousAt_log (norm_ne_zero_iff.mpr hw0_ne)).comp continuousAt_id.norm
     exact h1.mul h2
   have hcomb : Tendsto (fun w : ℂ => -(∫ t in (0 : ℝ)..1, argDiv w t) +
-      Complex.arg (1 - w) * Real.log ‖w‖) (𝓝 w₀) (𝓝 (BW w₀)) := by
+      arg (1 - w) * Real.log ‖w‖) (𝓝 w₀) (𝓝 (BW w₀)) := by
     rw [BW_of_im_ne_zero hw₀]
     exact hint_tendsto.neg.add hterm2.tendsto
   refine hcomb.congr' ?_
@@ -205,9 +206,9 @@ lemma continuousAt_BW_zero : ContinuousAt BW 0 := by
     have hbase : Tendsto (fun r : ℝ => Real.log r * r) (𝓝[>] 0) (𝓝 0) := by
       simpa using tendsto_log_mul_rpow_nhdsGT_zero zero_lt_one
     have h0 : Tendsto (fun r : ℝ => Real.log r * r) (𝓝 0) (𝓝 0) := by
-      rw [Metric.tendsto_nhds_nhds] at *
+      rw [tendsto_nhds_nhds] at *
       intro ε hε
-      obtain ⟨δ, hδ, hlt⟩ := Metric.tendsto_nhdsWithin_nhds.mp hbase ε hε
+      obtain ⟨δ, hδ, hlt⟩ := tendsto_nhdsWithin_nhds.mp hbase ε hε
       refine ⟨δ, hδ, fun r hr => ?_⟩
       rcases lt_trichotomy r 0 with hneg | rfl | hpos
       · have hpos' : 0 < -r := neg_pos.mpr hneg
@@ -229,9 +230,9 @@ lemma continuousAt_BW_zero : ContinuousAt BW 0 := by
       simpa [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 2)] using this
     simpa using h1.add h2'
   refine squeeze_zero_norm' ?_ hbound
-  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 2)] with w hw
+  filter_upwards [ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 2)] with w hw
   have hwn : ‖w‖ ≤ 1 / 2 := by
-    have : ‖w‖ < 1 / 2 := by simpa [Metric.mem_ball, dist_eq_norm] using hw
+    have : ‖w‖ < 1 / 2 := by simpa [mem_ball, dist_eq_norm] using hw
     exact this.le
   by_cases him : w.im = 0
   · rw [BW_of_im_eq_zero him, norm_zero]
@@ -241,22 +242,22 @@ lemma continuousAt_BW_zero : ContinuousAt BW 0 := by
       have hle := intervalIntegral.norm_integral_le_of_norm_le_const
         (f := argDiv w) (a := (0 : ℝ)) (b := 1) (C := 2 * Real.pi * ‖w‖)
         (fun t ht => by
-          rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+          rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
           simpa [Real.norm_eq_abs] using abs_argDiv_le w ht.1)
       simpa [Real.norm_eq_abs] using hle
-    have harg_le : |Complex.arg (1 - w)| ≤ (3 / 2 : ℝ) * ‖w‖ := by
-      have hlog := Complex.norm_log_one_add_half_le_self (z := -w) (by simpa using hwn)
+    have harg_le : |arg (1 - w)| ≤ (3 / 2 : ℝ) * ‖w‖ := by
+      have hlog := norm_log_one_add_half_le_self (z := -w) (by simpa using hwn)
       have h1 : 1 + -w = 1 - w := by ring
       rw [h1, norm_neg] at hlog
-      have harg : |Complex.arg (1 - w)| ≤ ‖Complex.log (1 - w)‖ := by
-        rw [← Complex.log_im]
-        exact Complex.abs_im_le_norm _
+      have harg : |arg (1 - w)| ≤ ‖log (1 - w)‖ := by
+        rw [← log_im]
+        exact abs_im_le_norm _
       exact le_trans harg hlog
-    have hprod : |Complex.arg (1 - w) * Real.log ‖w‖| ≤ (3 / 2 : ℝ) * |Real.log ‖w‖ * ‖w‖| := by
+    have hprod : |arg (1 - w) * Real.log ‖w‖| ≤ (3 / 2 : ℝ) * |Real.log ‖w‖ * ‖w‖| := by
       rw [abs_mul, abs_mul, abs_of_nonneg (norm_nonneg w)]
       have hlogn : 0 ≤ |Real.log ‖w‖| := abs_nonneg _
       nlinarith
-    have htri := abs_add_le (-(∫ t in (0 : ℝ)..1, argDiv w t)) (Complex.arg (1 - w) * Real.log ‖w‖)
+    have htri := abs_add_le (-(∫ t in (0 : ℝ)..1, argDiv w t)) (arg (1 - w) * Real.log ‖w‖)
     rw [abs_neg] at htri
     linarith
 
@@ -264,32 +265,32 @@ lemma continuousAt_BW_of_real_lt_one {r₀ : ℝ} (hr₀_ne : r₀ ≠ 0) (hr₀
     ContinuousAt BW (r₀ : ℂ) := by
   rw [ContinuousAt, BW_of_im_eq_zero (by simp)]
   have hint_zero : ∫ t in (0 : ℝ)..1, argDiv (r₀ : ℂ) t = 0 := by
-    have heq : ∀ t ∈ Set.uIoc (0 : ℝ) 1, argDiv (r₀ : ℂ) t = 0 := by
+    have heq : ∀ t ∈ uIoc (0 : ℝ) 1, argDiv (r₀ : ℂ) t = 0 := by
       intro t ht
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
       unfold argDiv
       have hpos : 0 ≤ 1 - t * r₀ := by nlinarith [ht.1, ht.2]
-      have harg : Complex.arg (1 - (t : ℂ) * (r₀ : ℂ)) = 0 := by
+      have harg : arg (1 - (t : ℂ) * (r₀ : ℂ)) = 0 := by
         have hcoe : (1 - (t : ℂ) * (r₀ : ℂ)) = ((1 - t * r₀ : ℝ) : ℂ) := by push_cast; ring
-        rw [hcoe, Complex.arg_ofReal_of_nonneg hpos]
+        rw [hcoe, arg_ofReal_of_nonneg hpos]
       simp [harg]
     rw [intervalIntegral.integral_congr_ae (ae_of_all _ heq)]
     simp
-  have hball : ∀ᶠ w in 𝓝 (r₀ : ℂ), w ∈ Metric.ball (r₀ : ℂ) ((1 - r₀) / 2) :=
-    Metric.ball_mem_nhds _ (by linarith)
-  have hslit_near : ∀ w ∈ Metric.ball (r₀ : ℂ) ((1 - r₀) / 2),
-      ∀ t ∈ Set.Ioc (0 : ℝ) 1, 1 - (t : ℂ) * w ∈ Complex.slitPlane := by
+  have hball : ∀ᶠ w in 𝓝 (r₀ : ℂ), w ∈ ball (r₀ : ℂ) ((1 - r₀) / 2) :=
+    ball_mem_nhds _ (by linarith)
+  have hslit_near : ∀ w ∈ ball (r₀ : ℂ) ((1 - r₀) / 2),
+      ∀ t ∈ Set.Ioc (0 : ℝ) 1, 1 - (t : ℂ) * w ∈ slitPlane := by
     intro w hw t ht
-    rw [Complex.mem_slitPlane_iff]
+    rw [mem_slitPlane_iff]
     left
     have hre : |w.re - r₀| < (1 - r₀) / 2 := by
       have h1 : ‖w - (r₀ : ℂ)‖ < (1 - r₀) / 2 := by
-        simpa [Metric.mem_ball, dist_eq_norm] using hw
-      have h2 := Complex.abs_re_le_norm (w - (r₀ : ℂ))
+        simpa [mem_ball, dist_eq_norm] using hw
+      have h2 := abs_re_le_norm (w - (r₀ : ℂ))
       simpa using lt_of_le_of_lt h2 h1
     have hw_lt : w.re < (1 + r₀) / 2 := by linarith [(abs_lt.mp hre).2]
     have hpos : 0 < 1 - t * w.re := by nlinarith [ht.1, ht.2, hw_lt, hr₀_lt]
-    simpa [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im] using hpos
+    simpa [sub_re, mul_re, ofReal_re, ofReal_im] using hpos
   have hint_tendsto :
       Tendsto (fun w : ℂ => ∫ t in (0 : ℝ)..1, argDiv w t) (𝓝 (r₀ : ℂ)) (𝓝 0) := by
     have hT : Tendsto (fun w : ℂ => ∫ t in (0 : ℝ)..1, argDiv w t) (𝓝 (r₀ : ℂ))
@@ -301,10 +302,10 @@ lemma continuousAt_BW_of_real_lt_one {r₀ : ℝ} (hr₀_ne : r₀ ≠ 0) (hr₀
         exact aestronglyMeasurable_argDiv_of_slitPlane (hslit_near w hw)
       · filter_upwards [hball] with w hw
         filter_upwards with t ht
-        rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+        rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
         have hwn : ‖w‖ ≤ ‖(r₀ : ℂ)‖ + (1 - r₀) / 2 := by
           have h1 : ‖w - (r₀ : ℂ)‖ < (1 - r₀) / 2 := by
-            simpa [Metric.mem_ball, dist_eq_norm] using hw
+            simpa [mem_ball, dist_eq_norm] using hw
           have := norm_sub_norm_le w (r₀ : ℂ)
           linarith
         have hle := abs_argDiv_le w ht.1
@@ -312,34 +313,34 @@ lemma continuousAt_BW_of_real_lt_one {r₀ : ℝ} (hr₀_ne : r₀ ≠ 0) (hr₀
         have hpi : 0 ≤ 2 * Real.pi := by positivity
         nlinarith
       · filter_upwards with t ht
-        rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-        have hslit : 1 - (t : ℂ) * (r₀ : ℂ) ∈ Complex.slitPlane :=
-          hslit_near (r₀ : ℂ) (Metric.mem_ball_self (by linarith)) t ht
+        rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+        have hslit : 1 - (t : ℂ) * (r₀ : ℂ) ∈ slitPlane :=
+          hslit_near (r₀ : ℂ) (mem_ball_self (by linarith)) t ht
         have h1 : ContinuousAt (fun w : ℂ => 1 - (t : ℂ) * w) (r₀ : ℂ) := by fun_prop
-        have h2 : ContinuousAt (fun w : ℂ => Complex.arg (1 - (t : ℂ) * w)) (r₀ : ℂ) :=
-          ContinuousAt.comp (g := Complex.arg) (f := fun w : ℂ => 1 - (t : ℂ) * w)
-            (Complex.continuousAt_arg hslit) h1
+        have h2 : ContinuousAt (fun w : ℂ => arg (1 - (t : ℂ) * w)) (r₀ : ℂ) :=
+          ContinuousAt.comp (g := arg) (f := fun w : ℂ => 1 - (t : ℂ) * w)
+            (continuousAt_arg hslit) h1
         exact (h2.div_const t).tendsto
     rwa [hint_zero] at hT
-  have hslit1 : 1 - (r₀ : ℂ) ∈ Complex.slitPlane := by
-    rw [Complex.mem_slitPlane_iff]
+  have hslit1 : 1 - (r₀ : ℂ) ∈ slitPlane := by
+    rw [mem_slitPlane_iff]
     left
     simpa using sub_pos.mpr hr₀_lt
-  have harg0 : Complex.arg (1 - (r₀ : ℂ)) = 0 := by
+  have harg0 : arg (1 - (r₀ : ℂ)) = 0 := by
     have hcoe : 1 - (r₀ : ℂ) = ((1 - r₀ : ℝ) : ℂ) := by push_cast; ring
-    rw [hcoe, Complex.arg_ofReal_of_nonneg (by linarith)]
-  have hterm2 : Tendsto (fun w : ℂ => Complex.arg (1 - w) * Real.log ‖w‖) (𝓝 (r₀ : ℂ)) (𝓝 0) := by
-    have h1 : ContinuousAt (fun w : ℂ => Complex.arg (1 - w)) (r₀ : ℂ) :=
-      ContinuousAt.comp (g := Complex.arg) (f := fun w : ℂ => 1 - w)
-        (Complex.continuousAt_arg hslit1) (continuousAt_const.sub continuousAt_id)
+    rw [hcoe, arg_ofReal_of_nonneg (by linarith)]
+  have hterm2 : Tendsto (fun w : ℂ => arg (1 - w) * Real.log ‖w‖) (𝓝 (r₀ : ℂ)) (𝓝 0) := by
+    have h1 : ContinuousAt (fun w : ℂ => arg (1 - w)) (r₀ : ℂ) :=
+      ContinuousAt.comp (g := arg) (f := fun w : ℂ => 1 - w)
+        (continuousAt_arg hslit1) (continuousAt_const.sub continuousAt_id)
     have h2 : ContinuousAt (fun w : ℂ => Real.log ‖w‖) (r₀ : ℂ) :=
       (Real.continuousAt_log (by simpa using hr₀_ne)).comp continuousAt_id.norm
-    have h3 : Tendsto (fun w : ℂ => Complex.arg (1 - w) * Real.log ‖w‖) (𝓝 (r₀ : ℂ))
-        (𝓝 (Complex.arg (1 - (r₀ : ℂ)) * Real.log ‖(r₀ : ℂ)‖)) :=
+    have h3 : Tendsto (fun w : ℂ => arg (1 - w) * Real.log ‖w‖) (𝓝 (r₀ : ℂ))
+        (𝓝 (arg (1 - (r₀ : ℂ)) * Real.log ‖(r₀ : ℂ)‖)) :=
       (h1.mul h2).tendsto
     simpa [harg0] using h3
   have hcomb : Tendsto (fun w : ℂ => -(∫ t in (0 : ℝ)..1, argDiv w t) +
-      Complex.arg (1 - w) * Real.log ‖w‖) (𝓝 (r₀ : ℂ)) (𝓝 0) := by
+      arg (1 - w) * Real.log ‖w‖) (𝓝 (r₀ : ℂ)) (𝓝 0) := by
     simpa using hint_tendsto.neg.add hterm2
   refine squeeze_zero_norm' ?_ (by simpa using hcomb.norm)
   filter_upwards with w
@@ -350,7 +351,7 @@ lemma continuousAt_BW_of_real_lt_one {r₀ : ℝ} (hr₀_ne : r₀ ≠ 0) (hr₀
 
 lemma continuousAt_BW_one : ContinuousAt BW 1 := by
   rw [ContinuousAt, BW_of_im_eq_zero (by simp)]
-  have hball : ∀ᶠ w in 𝓝 (1 : ℂ), w ∈ Metric.ball (1 : ℂ) 1 := Metric.ball_mem_nhds 1 zero_lt_one
+  have hball : ∀ᶠ w in 𝓝 (1 : ℂ), w ∈ ball (1 : ℂ) 1 := ball_mem_nhds 1 zero_lt_one
   have hint_tendsto :
       Tendsto (fun w : ℂ => if w.im = 0 then (0 : ℝ) else ∫ t in (0 : ℝ)..1, argDiv w t)
         (𝓝 (1 : ℂ)) (𝓝 0) := by
@@ -369,13 +370,13 @@ lemma continuousAt_BW_one : ContinuousAt BW 1 := by
             one_sub_mul_mem_slitPlane_of_im_ne_zero hw ht.1
       · filter_upwards [hball] with w hw
         filter_upwards with t ht
-        rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+        rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
         by_cases him : w.im = 0
         · simp only [him, ↓reduceIte, norm_zero]
           positivity
         · simp only [him, ↓reduceIte, Real.norm_eq_abs]
           have hwn : ‖w‖ ≤ 2 := by
-            have h1 : ‖w - 1‖ < 1 := by simpa [Metric.mem_ball, dist_eq_norm] using hw
+            have h1 : ‖w - 1‖ < 1 := by simpa [mem_ball, dist_eq_norm] using hw
             have := norm_sub_norm_le w (1 : ℂ)
             simp only [norm_one] at this
             linarith
@@ -386,22 +387,22 @@ lemma continuousAt_BW_one : ContinuousAt BW 1 := by
           rw [ae_iff]
           simp
         filter_upwards [hae] with t ht_ne ht
-        rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+        rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
         have ht_lt : t < 1 := lt_of_le_of_ne ht.2 ht_ne
-        have hslit : 1 - (t : ℂ) * (1 : ℂ) ∈ Complex.slitPlane := by
-          rw [Complex.mem_slitPlane_iff]
+        have hslit : 1 - (t : ℂ) * (1 : ℂ) ∈ slitPlane := by
+          rw [mem_slitPlane_iff]
           left
           simpa using sub_pos.mpr ht_lt
-        have harg0 : Complex.arg (1 - (t : ℂ) * (1 : ℂ)) = 0 := by
+        have harg0 : arg (1 - (t : ℂ) * (1 : ℂ)) = 0 := by
           have hcoe : 1 - (t : ℂ) * (1 : ℂ) = ((1 - t : ℝ) : ℂ) := by push_cast; ring
-          rw [hcoe, Complex.arg_ofReal_of_nonneg (by linarith)]
+          rw [hcoe, arg_ofReal_of_nonneg (by linarith)]
         have hcont : Tendsto (fun w : ℂ => argDiv w t) (𝓝 (1 : ℂ)) (𝓝 0) := by
           have h1 : ContinuousAt (fun w : ℂ => 1 - (t : ℂ) * w) (1 : ℂ) := by fun_prop
-          have h2 : ContinuousAt (fun w : ℂ => Complex.arg (1 - (t : ℂ) * w)) (1 : ℂ) :=
-            ContinuousAt.comp (g := Complex.arg) (f := fun w : ℂ => 1 - (t : ℂ) * w)
-              (Complex.continuousAt_arg hslit) h1
-          have h3 : Tendsto (fun w : ℂ => Complex.arg (1 - (t : ℂ) * w) / t) (𝓝 (1 : ℂ))
-              (𝓝 (Complex.arg (1 - (t : ℂ) * (1 : ℂ)) / t)) :=
+          have h2 : ContinuousAt (fun w : ℂ => arg (1 - (t : ℂ) * w)) (1 : ℂ) :=
+            ContinuousAt.comp (g := arg) (f := fun w : ℂ => 1 - (t : ℂ) * w)
+              (continuousAt_arg hslit) h1
+          have h3 : Tendsto (fun w : ℂ => arg (1 - (t : ℂ) * w) / t) (𝓝 (1 : ℂ))
+              (𝓝 (arg (1 - (t : ℂ) * (1 : ℂ)) / t)) :=
             (h2.div_const t).tendsto
           rw [harg0, zero_div] at h3
           exact h3
@@ -428,15 +429,15 @@ lemma continuousAt_BW_one : ContinuousAt BW 1 := by
     positivity
   · rw [BW_of_im_ne_zero him, Real.norm_eq_abs]
     simp only [him, ↓reduceIte]
-    have htri := abs_add_le (-(∫ t in (0 : ℝ)..1, argDiv w t)) (Complex.arg (1 - w) * Real.log ‖w‖)
+    have htri := abs_add_le (-(∫ t in (0 : ℝ)..1, argDiv w t)) (arg (1 - w) * Real.log ‖w‖)
     rw [abs_neg, abs_mul] at htri
-    have harg := Complex.abs_arg_le_pi (1 - w)
+    have harg := abs_arg_le_pi (1 - w)
     have hln : 0 ≤ |Real.log ‖w‖| := abs_nonneg _
     nlinarith
 
 lemma integral_pow_zero_one (n : ℕ) :
     ∫ t in (0 : ℝ)..1, t ^ n = 1 / ((n : ℝ) + 1) := by
-  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
+  have h := integral_eq_sub_of_hasDerivAt
     (f := fun t : ℝ => t ^ (n + 1) / ((n : ℝ) + 1))
     (f' := fun t : ℝ => t ^ n) (a := (0 : ℝ)) (b := 1)
     (fun t _ => by
@@ -455,15 +456,15 @@ lemma BW_eq_D_of_norm_lt_one {w : ℂ} (hw_norm : ‖w‖ < 1) (hw_im : w.im ≠
   congr 1
   have hsum : HasSum (fun n : ℕ => ∫ t in (0 : ℝ)..1,
       ((t : ℂ) ^ n * (w ^ (n + 1) / ((n + 1 : ℕ) : ℂ))))
-      (∫ t in (0 : ℝ)..1, (-Complex.log (1 - (t : ℂ) * w) / (t : ℂ))) := by
+      (∫ t in (0 : ℝ)..1, (-log (1 - (t : ℂ) * w) / (t : ℂ))) := by
     refine intervalIntegral.hasSum_integral_of_dominated_convergence
       (fun n (_ : ℝ) => ‖w‖ ^ (n + 1)) ?_ ?_ ?_ ?_ ?_
     · intro n
       exact ((continuous_ofReal.pow n).mul continuous_const).aestronglyMeasurable
     · intro n
       filter_upwards with t ht
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-      rw [norm_mul, norm_div, norm_pow, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      rw [norm_mul, norm_div, norm_pow, norm_pow, norm_real, Real.norm_eq_abs,
         abs_of_pos ht.1]
       have ht1 : t ^ n ≤ 1 := pow_le_one₀ ht.1.le ht.2
       have hn1 : (1 : ℝ) ≤ ‖((n + 1 : ℕ) : ℂ)‖ := by
@@ -479,14 +480,14 @@ lemma BW_eq_D_of_norm_lt_one {w : ℂ} (hw_norm : ‖w‖ < 1) (hw_im : w.im ≠
       exact (summable_geometric_of_lt_one (norm_nonneg w) hw_norm).comp_injective Nat.succ_injective
     · exact intervalIntegrable_const
     · filter_upwards with t ht
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
       have htw_norm : ‖(t : ℂ) * w‖ < 1 := by
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht.1]
+        rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos ht.1]
         have : t * ‖w‖ ≤ 1 * ‖w‖ := mul_le_mul_of_nonneg_right ht.2 (norm_nonneg w)
         linarith
-      have hmerc := Complex.hasSum_taylorSeries_neg_log' htw_norm
+      have hmerc := hasSum_taylorSeries_neg_log' htw_norm
       have hdiv := hmerc.div_const (t : ℂ)
-      have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.1.ne'
+      have ht_ne : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.1.ne'
       have hfun : (fun n : ℕ => ((t : ℂ) * w) ^ (n + 1) / ((n : ℂ) + 1) / (t : ℂ)) =
           (fun n : ℕ => (t : ℂ) ^ n * (w ^ (n + 1) / ((n + 1 : ℕ) : ℂ))) := by
         ext n
@@ -508,31 +509,31 @@ lemma BW_eq_D_of_norm_lt_one {w : ℂ} (hw_norm : ‖w‖ < 1) (hw_im : w.im ≠
     push_cast
     field_simp [hn]
   have hLi2 : OMA.S_mo_512892.Li2 w =
-      ∫ t in (0 : ℝ)..1, (-Complex.log (1 - (t : ℂ) * w) / (t : ℂ)) := by
+      ∫ t in (0 : ℝ)..1, (-log (1 - (t : ℂ) * w) / (t : ℂ)) := by
     unfold OMA.S_mo_512892.Li2
     have hsum' : HasSum (fun n : ℕ => w ^ (n + 1) / ((n + 1 : ℕ) : ℂ) ^ 2)
-        (∫ t in (0 : ℝ)..1, (-Complex.log (1 - (t : ℂ) * w) / (t : ℂ))) := by
+        (∫ t in (0 : ℝ)..1, (-log (1 - (t : ℂ) * w) / (t : ℂ))) := by
       simpa only [heval] using hsum
     exact hsum'.tsum_eq
-  have hint_c : IntervalIntegrable (fun t : ℝ => -Complex.log (1 - (t : ℂ) * w) / (t : ℂ))
+  have hint_c : IntervalIntegrable (fun t : ℝ => -log (1 - (t : ℂ) * w) / (t : ℂ))
       volume 0 1 := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
-    have hcont : ContinuousOn (fun t : ℝ => -Complex.log (1 - (t : ℂ) * w) / (t : ℂ))
+    have hcont : ContinuousOn (fun t : ℝ => -log (1 - (t : ℂ) * w) / (t : ℂ))
         (Set.Ioc 0 1) := by
       intro t ht
-      have hslit : 1 - (t : ℂ) * w ∈ Complex.slitPlane :=
+      have hslit : 1 - (t : ℂ) * w ∈ slitPlane :=
         one_sub_mul_mem_slitPlane_of_im_ne_zero hw_im ht.1
       have h1 : ContinuousAt (fun s : ℝ => 1 - (s : ℂ) * w) t := by fun_prop
-      have h2 : ContinuousAt (fun s : ℝ => Complex.log (1 - (s : ℂ) * w)) t := h1.clog hslit
-      have h3 : ContinuousAt (fun s : ℝ => -Complex.log (1 - (s : ℂ) * w) / (s : ℂ)) t :=
-        h2.neg.div continuous_ofReal.continuousAt (Complex.ofReal_ne_zero.mpr ht.1.ne')
+      have h2 : ContinuousAt (fun s : ℝ => log (1 - (s : ℂ) * w)) t := h1.clog hslit
+      have h3 : ContinuousAt (fun s : ℝ => -log (1 - (s : ℂ) * w) / (s : ℂ)) t :=
+        h2.neg.div continuous_ofReal.continuousAt (ofReal_ne_zero.mpr ht.1.ne')
       exact h3.continuousWithinAt
     refine Integrable.mono' (integrableOn_const (C := 2 * Real.pi * ‖w‖ +
         1 / (1 - ‖w‖) * ‖w‖) (hs := by simp))
       (hcont.aestronglyMeasurable measurableSet_Ioc) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
     have htw_norm : ‖-((t : ℂ) * w)‖ < 1 := by
-      rw [norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht.1]
+      rw [norm_neg, norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos ht.1]
       have : t * ‖w‖ ≤ 1 * ‖w‖ := mul_le_mul_of_nonneg_right ht.2 (norm_nonneg w)
       linarith
     have hdenom : 1 - ‖w‖ ≤ 1 - t * ‖w‖ := by
@@ -540,15 +541,15 @@ lemma BW_eq_D_of_norm_lt_one {w : ℂ} (hw_norm : ‖w‖ < 1) (hw_im : w.im ≠
       linarith
     have hpos1 : 0 < 1 - ‖w‖ := sub_pos.mpr hw_norm
     have hpos2 : 0 < 1 - t * ‖w‖ := lt_of_lt_of_le hpos1 hdenom
-    have hlog_le := Complex.norm_log_one_add_le htw_norm
+    have hlog_le := norm_log_one_add_le htw_norm
     have h1 : 1 + -((t : ℂ) * w) = 1 - (t : ℂ) * w := by ring
-    rw [h1, norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht.1] at hlog_le
+    rw [h1, norm_neg, norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos ht.1] at hlog_le
     have hrew : (t * ‖w‖) ^ 2 * (1 - t * ‖w‖)⁻¹ / 2 =
         (t * ‖w‖) ^ 2 / (2 * (1 - t * ‖w‖)) := by
       field_simp [hpos2.ne']
     rw [hrew] at hlog_le
-    rw [norm_div, norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht.1]
-    have hdiv_le : ‖Complex.log (1 - (t : ℂ) * w)‖ / t ≤
+    rw [norm_div, norm_neg, norm_real, Real.norm_eq_abs, abs_of_pos ht.1]
+    have hdiv_le : ‖log (1 - (t : ℂ) * w)‖ / t ≤
         (t * ‖w‖) ^ 2 / (2 * (1 - t * ‖w‖)) / t + ‖w‖ := by
       rw [div_le_iff₀ ht.1]
       have : ((t * ‖w‖) ^ 2 / (2 * (1 - t * ‖w‖)) / t + ‖w‖) * t =
@@ -578,14 +579,14 @@ lemma BW_eq_D_of_norm_lt_one {w : ℂ} (hw_norm : ‖w‖ < 1) (hw_im : w.im ≠
       nlinarith [norm_nonneg w]
     linarith
   rw [hLi2]
-  have him_comm := Complex.imCLM.intervalIntegral_comp_comm hint_c
-  change -(∫ t in (0 : ℝ)..1, argDiv w t) = Complex.imCLM (∫ t in (0 : ℝ)..1,
-    (-Complex.log (1 - (t : ℂ) * w) / (t : ℂ)))
+  have him_comm := imCLM.intervalIntegral_comp_comm hint_c
+  change -(∫ t in (0 : ℝ)..1, argDiv w t) = imCLM (∫ t in (0 : ℝ)..1,
+    (-log (1 - (t : ℂ) * w) / (t : ℂ)))
   rw [← him_comm, ← intervalIntegral.integral_neg]
   refine intervalIntegral.integral_congr_ae ?_
   filter_upwards with t ht
-  rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-  simp only [Complex.imCLM_apply, argDiv, Complex.div_ofReal_im, Complex.neg_im, Complex.log_im,
+  rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+  simp only [imCLM_apply, argDiv, div_ofReal_im, neg_im, log_im,
     neg_div]
 
 lemma BW_eq_D_of_norm_eq_one {w : ℂ} (hw_norm : ‖w‖ = 1) (hw_im : w.im ≠ 0) :
@@ -613,23 +614,23 @@ lemma BW_eq_D_of_norm_eq_one {w : ℂ} (hw_norm : ‖w‖ = 1) (hw_im : w.im ≠
           fun_prop
         simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
       · filter_upwards [Ioo_mem_nhdsLT (by norm_num : (0 : ℝ) < 1)] with s hs n
-        rw [norm_div, norm_pow, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hs.1,
+        rw [norm_div, norm_pow, norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hs.1,
           hw_norm, mul_one, norm_pow, Complex.norm_natCast]
         have hs1 : s ^ (n + 1) ≤ 1 := pow_le_one₀ hs.1.le hs.2.le
         exact div_le_div_of_nonneg_right hs1 (by positivity)
     have him_tend : Tendsto (fun s : ℝ => (OMA.S_mo_512892.Li2 ((s : ℂ) * w)).im)
         (𝓝[<] (1 : ℝ)) (𝓝 (OMA.S_mo_512892.Li2 w).im) :=
-      (Complex.continuous_im.tendsto _).comp hLi
-    have hslit : 1 - w ∈ Complex.slitPlane := by
-      rw [Complex.mem_slitPlane_iff]
+      (continuous_im.tendsto _).comp hLi
+    have hslit : 1 - w ∈ slitPlane := by
+      rw [mem_slitPlane_iff]
       right
       simp [hw_im]
-    have harg_tend : Tendsto (fun s : ℝ => Complex.arg (1 - (s : ℂ) * w)) (𝓝[<] (1 : ℝ))
-        (𝓝 (Complex.arg (1 - w))) := by
-      have hc : ContinuousAt (fun s : ℝ => Complex.arg (1 - (s : ℂ) * w)) 1 := by
+    have harg_tend : Tendsto (fun s : ℝ => arg (1 - (s : ℂ) * w)) (𝓝[<] (1 : ℝ))
+        (𝓝 (arg (1 - w))) := by
+      have hc : ContinuousAt (fun s : ℝ => arg (1 - (s : ℂ) * w)) 1 := by
         have h' : ContinuousAt (fun s : ℝ => 1 - (s : ℂ) * w) 1 := by fun_prop
-        exact ContinuousAt.comp (g := Complex.arg) (f := fun s : ℝ => 1 - (s : ℂ) * w)
-          (Complex.continuousAt_arg (by simpa using hslit)) h'
+        exact ContinuousAt.comp (g := arg) (f := fun s : ℝ => 1 - (s : ℂ) * w)
+          (continuousAt_arg (by simpa using hslit)) h'
       simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
     have hlog_tend : Tendsto (fun s : ℝ => Real.log ‖(s : ℂ) * w‖) (𝓝[<] (1 : ℝ))
         (𝓝 (Real.log ‖w‖)) := by
@@ -642,7 +643,7 @@ lemma BW_eq_D_of_norm_eq_one {w : ℂ} (hw_norm : ‖w‖ = 1) (hw_im : w.im ≠
       (fun s : ℝ => OMA.S_mo_512892.D ((s : ℂ) * w)) := by
     filter_upwards [Ioo_mem_nhdsLT (by norm_num : (0 : ℝ) < 1)] with s hs
     apply BW_eq_D_of_norm_lt_one
-    · rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hs.1, hw_norm, mul_one]
+    · rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hs.1, hw_norm, mul_one]
       exact hs.2
     · simp [mul_ne_zero hs.1.ne' hw_im]
   exact tendsto_nhds_unique h1 (h2.congr' heq.symm)
@@ -653,9 +654,9 @@ lemma hasDerivAt_log_norm {γ : ℝ → ℂ} {γ' : ℂ} {s₀ : ℝ}
     (hγ : HasDerivAt γ γ' s₀) (hne : γ s₀ ≠ 0) :
     HasDerivAt (fun s => Real.log ‖γ s‖) ((γ' / γ s₀).re) s₀ := by
   have hre : HasDerivAt (fun s => (γ s).re) γ'.re s₀ :=
-    Complex.reCLM.hasFDerivAt.comp_hasDerivAt s₀ hγ
+    reCLM.hasFDerivAt.comp_hasDerivAt s₀ hγ
   have him : HasDerivAt (fun s => (γ s).im) γ'.im s₀ :=
-    Complex.imCLM.hasFDerivAt.comp_hasDerivAt s₀ hγ
+    imCLM.hasFDerivAt.comp_hasDerivAt s₀ hγ
   have hnsq : HasDerivAt (fun s => (γ s).re ^ 2 + (γ s).im ^ 2)
       (2 * (γ s₀).re * γ'.re + 2 * (γ s₀).im * γ'.im) s₀ := by
     have h1 := hre.pow 2
@@ -666,8 +667,8 @@ lemma hasDerivAt_log_norm {γ : ℝ → ℂ} {γ' : ℂ} {s₀ : ℝ}
     refine hadd.congr_deriv ?_
     norm_num
   have hnsq_pos : 0 < (γ s₀).re ^ 2 + (γ s₀).im ^ 2 := by
-    have hpos : 0 < Complex.normSq (γ s₀) := Complex.normSq_pos.mpr hne
-    simpa [Complex.normSq_apply, sq] using hpos
+    have hpos : 0 < normSq (γ s₀) := normSq_pos.mpr hne
+    simpa [normSq_apply, sq] using hpos
   have hlog := (Real.hasDerivAt_log hnsq_pos.ne').comp s₀ hnsq
   have hhalf : HasDerivAt (fun s => (1 / 2 : ℝ) * Real.log ((γ s).re ^ 2 + (γ s).im ^ 2))
       ((1 / 2 : ℝ) * (((γ s₀).re ^ 2 + (γ s₀).im ^ 2)⁻¹ *
@@ -677,13 +678,13 @@ lemma hasDerivAt_log_norm {γ : ℝ → ℂ} {γ' : ℂ} {s₀ : ℝ}
       (fun s => Real.log ‖γ s‖) := by
     ext s
     have hsq : (γ s).re ^ 2 + (γ s).im ^ 2 = ‖γ s‖ ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]
+      rw [Complex.sq_norm, normSq_apply]
       ring
     rw [hsq, Real.log_pow]
     ring
   rw [heq] at hhalf
   refine hhalf.congr_deriv ?_
-  rw [Complex.div_re, Complex.normSq_apply]
+  rw [div_re, normSq_apply]
   have hden : (γ s₀).re * (γ s₀).re + (γ s₀).im * (γ s₀).im ≠ 0 := by
     nlinarith [hnsq_pos]
   have hden' : (γ s₀).re ^ 2 + (γ s₀).im ^ 2 ≠ 0 := hnsq_pos.ne'
@@ -716,7 +717,7 @@ lemma hasDerivAt_BW_comp {γ γ' : ℝ → ℂ} {s₀ : ℝ}
       exact hc2.eventually (gt_mem_nhds (by linarith))
     have h3 : ∀ᶠ s in 𝓝 s₀, η < |(γ s).im| := by
       have hc3 : Tendsto (fun s => |(γ s).im|) (𝓝 s₀) (𝓝 |(γ s₀).im|) :=
-        ((Complex.continuous_im.continuousAt.comp hγ_cont).abs).tendsto
+        ((continuous_im.continuousAt.comp hγ_cont).abs).tendsto
       have hη_lt : η < |(γ s₀).im| := by
         have : 0 < |(γ s₀).im| := abs_pos.mpr him
         dsimp only [η]
@@ -725,8 +726,8 @@ lemma hasDerivAt_BW_comp {γ γ' : ℝ → ℂ} {s₀ : ℝ}
     filter_upwards [hγ, h1, h2, h3] with s hs h1s h2s h3s
     exact ⟨hs, h1s.le, h2s.le, h3s.le⟩
   obtain ⟨δ, hδ_pos, hball⟩ := Metric.eventually_nhds_iff.mp hev_all
-  have hball_mem : Metric.ball s₀ δ ∈ 𝓝 s₀ := Metric.ball_mem_nhds s₀ hδ_pos
-  have hball_im : ∀ s ∈ Metric.ball s₀ δ, (γ s).im ≠ 0 := by
+  have hball_mem : ball s₀ δ ∈ 𝓝 s₀ := ball_mem_nhds s₀ hδ_pos
+  have hball_im : ∀ s ∈ ball s₀ δ, (γ s).im ≠ 0 := by
     intro s hs
     have h4 := (hball hs).2.2.2
     intro h0
@@ -737,7 +738,7 @@ lemma hasDerivAt_BW_comp {γ γ' : ℝ → ℂ} {s₀ : ℝ}
     (F := fun s t => argDiv (γ s) t)
     (F' := fun s t => (-γ' s / (1 - (t : ℂ) * γ s)).im)
     (bound := fun _ => (‖γ' s₀‖ + 1) / c)
-    (x₀ := s₀) (s := Metric.ball s₀ δ) (a := (0 : ℝ)) (b := 1) (μ := volume)
+    (x₀ := s₀) (s := ball s₀ δ) (a := (0 : ℝ)) (b := 1) (μ := volume)
     hball_mem
     (by
       filter_upwards [hball_mem] with s hs
@@ -745,19 +746,19 @@ lemma hasDerivAt_BW_comp {γ γ' : ℝ → ℂ} {s₀ : ℝ}
         one_sub_mul_mem_slitPlane_of_im_ne_zero (hball_im s hs) ht.1)
     (intervalIntegrable_argDiv_of_im_ne_zero him)
     (by
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
       have hcont : ContinuousOn (fun t : ℝ => (-γ' s₀ / (1 - (t : ℂ) * γ s₀)).im)
           (Set.Ioc 0 1) := by
         intro t ht
         have hne : 1 - (t : ℂ) * γ s₀ ≠ 0 :=
-          Complex.slitPlane_ne_zero (one_sub_mul_mem_slitPlane_of_im_ne_zero him ht.1)
+          slitPlane_ne_zero (one_sub_mul_mem_slitPlane_of_im_ne_zero him ht.1)
         have h1 : ContinuousAt (fun r : ℝ => -γ' s₀ / (1 - (r : ℂ) * γ s₀)) t :=
           continuousAt_const.div (by fun_prop) hne
-        exact (Complex.continuous_im.continuousAt.comp h1).continuousWithinAt
+        exact (continuous_im.continuousAt.comp h1).continuousWithinAt
       exact hcont.aestronglyMeasurable measurableSet_Ioc)
     (by
       filter_upwards with t ht s hs
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
       obtain ⟨_, hM_s, hgp_s, hη_s⟩ := hball hs
       have hden_ge : c ≤ ‖1 - (t : ℂ) * γ s‖ := by
         by_cases htM : t ≤ 1 / (2 * M)
@@ -766,10 +767,10 @@ lemma hasDerivAt_BW_comp {γ γ' : ℝ → ℂ} {s₀ : ℝ}
             nlinarith [ht.1]
           have h2 : 1 - t * ‖γ s‖ ≤ ‖1 - (t : ℂ) * γ s‖ := by
             have := norm_sub_norm_le (1 : ℂ) ((t : ℂ) * γ s)
-            simpa [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht.1] using this
+            simpa [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos ht.1] using this
           exact le_trans (min_le_left _ _) (by linarith)
         · push Not at htM
-          have h1 : |(1 - (t : ℂ) * γ s).im| ≤ ‖1 - (t : ℂ) * γ s‖ := Complex.abs_im_le_norm _
+          have h1 : |(1 - (t : ℂ) * γ s).im| ≤ ‖1 - (t : ℂ) * γ s‖ := abs_im_le_norm _
           have him_eq : |(1 - (t : ℂ) * γ s).im| = t * |(γ s).im| := by
             simp [abs_neg, abs_mul, abs_of_pos ht.1]
           have h2 : η / (2 * M) ≤ t * |(γ s).im| := by
@@ -780,86 +781,86 @@ lemma hasDerivAt_BW_comp {γ γ' : ℝ → ℂ} {s₀ : ℝ}
           exact le_trans (min_le_right _ _) (by linarith)
       rw [Real.norm_eq_abs]
       have h1 : |(-γ' s / (1 - (t : ℂ) * γ s)).im| ≤ ‖-γ' s / (1 - (t : ℂ) * γ s)‖ :=
-        Complex.abs_im_le_norm _
+        abs_im_le_norm _
       rw [norm_div, norm_neg] at h1
       exact le_trans h1 (div_le_div₀ (by positivity) hgp_s hc_pos hden_ge))
     intervalIntegrable_const
     (by
       filter_upwards with t ht s hs
-      rw [Set.uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-      have hslit : 1 - (t : ℂ) * γ s ∈ Complex.slitPlane :=
+      rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      have hslit : 1 - (t : ℂ) * γ s ∈ slitPlane :=
         one_sub_mul_mem_slitPlane_of_im_ne_zero (hball_im s hs) ht.1
       have h1 : HasDerivAt (fun r => 1 - (t : ℂ) * γ r) (-(t : ℂ) * γ' s) s := by
         have hsub : HasDerivAt (fun r => (1 : ℂ) - (t : ℂ) * γ r) (0 - (t : ℂ) * γ' s) s :=
           (hasDerivAt_const s (1 : ℂ)).sub ((hball hs).1.const_mul (t : ℂ))
         exact hsub.congr_deriv (by ring)
       have h2 := h1.clog_real hslit
-      have h3 : HasDerivAt (fun r => Complex.arg (1 - (t : ℂ) * γ r))
+      have h3 : HasDerivAt (fun r => arg (1 - (t : ℂ) * γ r))
           ((-(t : ℂ) * γ' s / (1 - (t : ℂ) * γ s)).im) s := by
-        have hcomp : HasDerivAt (fun r => (Complex.log (1 - (t : ℂ) * γ r)).im)
+        have hcomp : HasDerivAt (fun r => (log (1 - (t : ℂ) * γ r)).im)
             ((-(t : ℂ) * γ' s / (1 - (t : ℂ) * γ s)).im) s :=
-          Complex.imCLM.hasFDerivAt.comp_hasDerivAt s h2
-        simpa only [Complex.log_im] using hcomp
+          imCLM.hasFDerivAt.comp_hasDerivAt s h2
+        simpa only [log_im] using hcomp
       have h4 := h3.div_const t
       refine h4.congr_deriv ?_
       have heq : -(t : ℂ) * γ' s / (1 - (t : ℂ) * γ s) =
           (t : ℂ) * (-γ' s / (1 - (t : ℂ) * γ s)) := by ring
-      rw [heq, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero]
+      rw [heq, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
       field_simp [ht.1.ne'])
   -- Evaluate ∫ t in 0..1, (-γ' s₀ / (1 - t * γ s₀)).im by FTC
   have hγ0_ne : γ s₀ ≠ 0 := fun h => him (by simp [h])
   have hFTC : ∫ t in (0 : ℝ)..1, (-γ' s₀ / (1 - (t : ℂ) * γ s₀)).im =
-      ((γ' s₀ / γ s₀) * Complex.log (1 - γ s₀)).im := by
-    have hderiv_F : ∀ t ∈ Set.uIcc (0 : ℝ) 1,
-        HasDerivAt (fun r : ℝ => ((γ' s₀ / γ s₀) * Complex.log (1 - (r : ℂ) * γ s₀)).im)
+      ((γ' s₀ / γ s₀) * log (1 - γ s₀)).im := by
+    have hderiv_F : ∀ t ∈ uIcc (0 : ℝ) 1,
+        HasDerivAt (fun r : ℝ => ((γ' s₀ / γ s₀) * log (1 - (r : ℂ) * γ s₀)).im)
           ((-γ' s₀ / (1 - (t : ℂ) * γ s₀)).im) t := by
       intro t ht
-      rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-      have hslit : 1 - (t : ℂ) * γ s₀ ∈ Complex.slitPlane :=
+      rw [uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+      have hslit : 1 - (t : ℂ) * γ s₀ ∈ slitPlane :=
         one_sub_mul_mem_slitPlane_of_im_ne_zero_Icc him ht.1
       have h1 : HasDerivAt (fun r : ℝ => 1 - (r : ℂ) * γ s₀) (-γ s₀) t := by
-        have hcoe : HasDerivAt (fun r : ℝ => (r : ℂ)) 1 t := Complex.ofRealCLM.hasDerivAt
+        have hcoe : HasDerivAt (fun r : ℝ => (r : ℂ)) 1 t := ofRealCLM.hasDerivAt
         have hsub : HasDerivAt (fun r : ℝ => (1 : ℂ) - (r : ℂ) * γ s₀) (0 - 1 * γ s₀) t :=
           (hasDerivAt_const t (1 : ℂ)).sub (hcoe.mul_const (γ s₀))
         exact hsub.congr_deriv (by ring)
       have h2 := (h1.clog_real hslit).const_mul (γ' s₀ / γ s₀)
-      have h3 : HasDerivAt (fun r : ℝ => ((γ' s₀ / γ s₀) * Complex.log (1 - (r : ℂ) * γ s₀)).im)
+      have h3 : HasDerivAt (fun r : ℝ => ((γ' s₀ / γ s₀) * log (1 - (r : ℂ) * γ s₀)).im)
           (((γ' s₀ / γ s₀) * (-γ s₀ / (1 - (t : ℂ) * γ s₀))).im) t :=
-        Complex.imCLM.hasFDerivAt.comp_hasDerivAt t h2
+        imCLM.hasFDerivAt.comp_hasDerivAt t h2
       refine h3.congr_deriv ?_
       congr 1
       field_simp [hγ0_ne]
-    have hres := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv_F hleib.1
-    simpa [Complex.log_one] using hres
+    have hres := integral_eq_sub_of_hasDerivAt hderiv_F hleib.1
+    simpa [log_one] using hres
   have hderiv_int : HasDerivAt (fun s => -(∫ t in (0 : ℝ)..1, argDiv (γ s) t))
-      (-((γ' s₀ / γ s₀) * Complex.log (1 - γ s₀)).im) s₀ := by
+      (-((γ' s₀ / γ s₀) * log (1 - γ s₀)).im) s₀ := by
     have := hleib.2.neg
     rwa [hFTC] at this
-  have hslit_1 : 1 - γ s₀ ∈ Complex.slitPlane := by
-    rw [Complex.mem_slitPlane_iff]
+  have hslit_1 : 1 - γ s₀ ∈ slitPlane := by
+    rw [mem_slitPlane_iff]
     right
     simp [him]
-  have hderiv_arg : HasDerivAt (fun s => Complex.arg (1 - γ s))
+  have hderiv_arg : HasDerivAt (fun s => arg (1 - γ s))
       ((-γ' s₀ / (1 - γ s₀)).im) s₀ := by
     have h1 : HasDerivAt (fun s => 1 - γ s) (-γ' s₀) s₀ := by
       have hsub : HasDerivAt (fun s => (1 : ℂ) - γ s) (0 - γ' s₀) s₀ :=
         (hasDerivAt_const s₀ (1 : ℂ)).sub hγ0
       exact hsub.congr_deriv (by ring)
-    have h2 : HasDerivAt (fun s => (Complex.log (1 - γ s)).im)
+    have h2 : HasDerivAt (fun s => (log (1 - γ s)).im)
         ((-γ' s₀ / (1 - γ s₀)).im) s₀ :=
-      Complex.imCLM.hasFDerivAt.comp_hasDerivAt s₀ (h1.clog_real hslit_1)
-    simpa only [Complex.log_im] using h2
+      imCLM.hasFDerivAt.comp_hasDerivAt s₀ (h1.clog_real hslit_1)
+    simpa only [log_im] using h2
   have hderiv_log : HasDerivAt (fun s => Real.log ‖γ s‖) ((γ' s₀ / γ s₀).re) s₀ :=
     hasDerivAt_log_norm hγ0 hγ0_ne
   have hderiv_prod := hderiv_arg.mul hderiv_log
   have hderiv_sum := hderiv_int.add hderiv_prod
   have hcongr : (fun s => BW (γ s)) =ᶠ[𝓝 s₀]
-      (fun s => -(∫ t in (0 : ℝ)..1, argDiv (γ s) t) + Complex.arg (1 - γ s) * Real.log ‖γ s‖) := by
+      (fun s => -(∫ t in (0 : ℝ)..1, argDiv (γ s) t) + arg (1 - γ s) * Real.log ‖γ s‖) := by
     filter_upwards [hball_mem] with s hs
     exact BW_of_im_ne_zero (hball_im s hs)
   have hfinal := hderiv_sum.congr_of_eventuallyEq hcongr
   refine hfinal.congr_deriv ?_
-  rw [Complex.mul_im, Complex.log_re, Complex.log_im, neg_div, Complex.neg_im]
+  rw [mul_im, log_re, log_im, neg_div, neg_im]
   ring
 
 /-! ### Section 4: Functional equations of `BW` (inversion, reflection, 5-term) -/
@@ -875,33 +876,33 @@ lemma eq_of_hasDerivAt_zero {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
 
 lemma BW_inv (w : ℂ) : BW w⁻¹ = -BW w := by
   by_cases hw : w.im = 0
-  · have hi : (w⁻¹).im = 0 := by simp [Complex.inv_im, hw]
+  · have hi : (w⁻¹).im = 0 := by simp [inv_im, hw]
     simp [BW, hw, hi]
   · have hne : w ≠ 0 := fun h => hw (by simp [h])
     set u : ℂ := w / (‖w‖ : ℂ)
     have hu_norm : ‖u‖ = 1 := by
-      simp [u, Complex.norm_real, div_self (norm_ne_zero_iff.mpr hne)]
+      simp [u, norm_real, div_self (norm_ne_zero_iff.mpr hne)]
     have hu_im : u.im ≠ 0 := by
-      have : u.im = w.im / ‖w‖ := by simp [u, Complex.div_ofReal_im]
+      have : u.im = w.im / ‖w‖ := by simp [u, div_ofReal_im]
       rw [this]
       exact div_ne_zero hw (norm_ne_zero_iff.mpr hne)
     let f : ℝ → ℝ := fun s => BW ((s : ℂ) * u) + BW (((s : ℂ) * u)⁻¹)
     have hf_at_one : f 1 = 0 := by
       have hu_inv : u⁻¹ = starRingEnd ℂ u := by
-        rw [Complex.inv_def, Complex.normSq_eq_norm_sq, hu_norm]
+        rw [inv_def, normSq_eq_norm_sq, hu_norm]
         simp
-      simp only [f, Complex.ofReal_one, one_mul, hu_inv, BW_conj, add_neg_cancel]
+      simp only [f, ofReal_one, one_mul, hu_inv, BW_conj, add_neg_cancel]
     have hf_deriv : ∀ s : ℝ, 0 < s → HasDerivAt f 0 s := by
       intro s hs
       have h1_im : ((s : ℂ) * u).im ≠ 0 := by simp [mul_ne_zero hs.ne' hu_im]
       have h1_ne : (s : ℂ) * u ≠ 0 := fun h => h1_im (by simp [h])
       have h2_im : (((s : ℂ) * u)⁻¹).im ≠ 0 := by
-        have hnsq : Complex.normSq ((s : ℂ) * u) ≠ 0 := (Complex.normSq_pos.mpr h1_ne).ne'
-        rw [Complex.inv_im]
+        have hnsq : normSq ((s : ℂ) * u) ≠ 0 := (normSq_pos.mpr h1_ne).ne'
+        rw [inv_im]
         exact div_ne_zero (neg_ne_zero.mpr h1_im) hnsq
       have hγ1 : ∀ᶠ (r : ℝ) in 𝓝 s, HasDerivAt (fun t : ℝ => (t : ℂ) * u) u r :=
         Eventually.of_forall fun r => by
-          have h := (Complex.ofRealCLM.hasDerivAt (x := r)).mul_const u
+          have h := (ofRealCLM.hasDerivAt (x := r)).mul_const u
           exact h.congr_deriv (by simp)
       have hd1 := hasDerivAt_BW_comp hγ1 continuousAt_const h1_im
       have hγ2 : ∀ᶠ (r : ℝ) in 𝓝 s, HasDerivAt (fun t : ℝ => ((t : ℂ) * u)⁻¹)
@@ -911,18 +912,18 @@ lemma BW_inv (w : ℂ) : BW w⁻¹ = -BW w := by
           intro h0
           have : ((r : ℂ) * u).im = 0 := by simp [h0]
           simp [mul_ne_zero hr.ne' hu_im] at this
-        have h := ((Complex.ofRealCLM.hasDerivAt (x := r)).mul_const u).inv hr_ne
+        have h := ((ofRealCLM.hasDerivAt (x := r)).mul_const u).inv hr_ne
         exact h.congr_deriv (by simp [neg_div])
       have hγ2'_cont : ContinuousAt (fun r : ℝ => -u / ((r : ℂ) * u) ^ 2) s := by
         exact continuousAt_const.div ((continuous_ofReal.continuousAt.mul continuousAt_const).pow 2)
           (pow_ne_zero 2 h1_ne)
       have hd2 := hasDerivAt_BW_comp hγ2 hγ2'_cont h2_im
       refine (hd1.add hd2).congr_deriv ?_
-      have hs_ne : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs.ne'
+      have hs_ne : (s : ℂ) ≠ 0 := ofReal_ne_zero.mpr hs.ne'
       have hsu_ne : (s : ℂ) * u ≠ 0 := h1_ne
       have h1sub_ne : 1 - (s : ℂ) * u ≠ 0 := fun h => by
         have h0 : (1 - (s : ℂ) * u).im = -((s : ℂ) * u).im := by simp
-        rw [h, Complex.zero_im] at h0
+        rw [h, zero_im] at h0
         exact h1_im (neg_eq_zero.mp h0.symm)
       have hq1 : u / ((s : ℂ) * u) = (1 / s : ℝ) := by
         have hu_ne : u ≠ 0 := fun h => hu_im (by simp [h])
@@ -950,11 +951,11 @@ lemma BW_inv (w : ℂ) : BW w⁻¹ = -BW w := by
       have hlog_inv : Real.log ‖((s : ℂ) * u)⁻¹‖ = -Real.log ‖(s : ℂ) * u‖ := by
         rw [norm_inv, Real.log_inv]
       rw [hq1, hq2, hq3, hlog_inv]
-      simp only [Complex.ofReal_im, Complex.neg_im, Complex.add_im, add_zero]
+      simp only [ofReal_im, neg_im, add_im, add_zero]
       ring
     have hf_cont : ∀ s : ℝ, 0 < s → ContinuousAt f s := fun s hs => (hf_deriv s hs).continuousAt
     have hw_eq : (‖w‖ : ℂ) * u = w := by
-      simp [u, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hne))]
+      simp [u, mul_div_cancel₀ _ (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hne))]
     have hwn_pos : 0 < ‖w‖ := norm_pos_iff.mpr hne
     have hf_wn : f ‖w‖ = 0 := by
       rcases lt_trichotomy (1 : ℝ) ‖w‖ with hlt | heq | hgt
@@ -975,7 +976,7 @@ lemma BW_inv (w : ℂ) : BW w⁻¹ = -BW w := by
 lemma continuousAt_BW_of_real_gt_one {r₀ : ℝ} (hr₀ : 1 < r₀) : ContinuousAt BW (r₀ : ℂ) := by
   have hinv_cont : ContinuousAt (fun w : ℂ => -BW w⁻¹) (r₀ : ℂ) := by
     have h1 : ContinuousAt (fun w : ℂ => w⁻¹) (r₀ : ℂ) :=
-      continuousAt_inv₀ (Complex.ofReal_ne_zero.mpr (by linarith))
+      continuousAt_inv₀ (ofReal_ne_zero.mpr (by linarith))
     have h2 : ContinuousAt BW ((r₀⁻¹ : ℝ) : ℂ) :=
       continuousAt_BW_of_real_lt_one (inv_ne_zero (by linarith)) (inv_lt_one_of_one_lt₀ hr₀)
     have h3 : ((r₀ : ℂ)⁻¹) = ((r₀⁻¹ : ℝ) : ℂ) := by simp
@@ -1019,19 +1020,19 @@ lemma BW_one_sub (w : ℂ) : BW (1 - w) = -BW w := by
       have hγ1 : ∀ᶠ (r : ℝ) in 𝓝 s, HasDerivAt γ (w - 1 / 2) r :=
         Eventually.of_forall fun r => by
           have h := (hasDerivAt_const r (1 / 2 : ℂ)).add
-            ((Complex.ofRealCLM.hasDerivAt (x := r)).mul_const (w - 1 / 2))
+            ((ofRealCLM.hasDerivAt (x := r)).mul_const (w - 1 / 2))
           exact h.congr_deriv (by simp)
       have hd1 := hasDerivAt_BW_comp hγ1 continuousAt_const h1_im
       have hγ2 : ∀ᶠ (r : ℝ) in 𝓝 s, HasDerivAt (fun t => 1 - γ t) (-(w - 1 / 2)) r :=
         Eventually.of_forall fun r => by
           have h' := (hasDerivAt_const r (1 : ℂ)).sub
             ((hasDerivAt_const r (1 / 2 : ℂ)).add
-              ((Complex.ofRealCLM.hasDerivAt (x := r)).mul_const (w - 1 / 2)))
+              ((ofRealCLM.hasDerivAt (x := r)).mul_const (w - 1 / 2)))
           exact h'.congr_deriv (by simp)
       have hd2 := hasDerivAt_BW_comp hγ2 continuousAt_const h2_im
       refine (hd1.add hd2).congr_deriv ?_
       have hsub : 1 - (1 - γ s) = γ s := by ring
-      rw [hsub, neg_div, neg_div, Complex.neg_im, Complex.neg_im]
+      rw [hsub, neg_div, neg_div, neg_im, neg_im]
       ring
     have heq := eq_of_hasDerivAt_zero zero_lt_one hf_cont hf_deriv
     have h0 : f 0 = 0 := by
@@ -1087,14 +1088,14 @@ lemma BW_five_term (x y : ℂ)
       exact hc.eventually_ne (fun h => hi2 (by simp [h]))
     -- Derivatives of u₁, u₂, u₃, u₄
     have hd_u1 : ∀ r : ℝ, HasDerivAt u₁ y r := fun r => by
-      have h := (Complex.ofRealCLM.hasDerivAt (x := r)).mul_const y
+      have h := (ofRealCLM.hasDerivAt (x := r)).mul_const y
       exact h.congr_deriv (by simp)
     have hd_u2 : ∀ r : ℝ, HasDerivAt u₂ (-(x * y)) r := fun r => by
       have hu2_eq : u₂ = fun s : ℝ => 1 - (s : ℂ) * (x * y) := by
         ext s; simp [u₂, mul_assoc]
       rw [hu2_eq]
       have h := (hasDerivAt_const r (1 : ℂ)).sub
-        ((Complex.ofRealCLM.hasDerivAt (x := r)).mul_const (x * y))
+        ((ofRealCLM.hasDerivAt (x := r)).mul_const (x * y))
       exact h.congr_deriv (by simp)
     have hd_u3 : ∀ᶠ r in 𝓝 t, HasDerivAt u₃ ((1 - x) * (x * y) / (u₂ r) ^ 2) r := by
       filter_upwards [hu₂_ev] with r hr
@@ -1121,12 +1122,12 @@ lemma BW_five_term (x y : ℂ)
     have hsum := (((hasDerivAt_const t (BW x)).add hB1).add hB3).add hB2 |>.add hB4
     refine hsum.congr_deriv ?_
     -- All nonzero facts for field_simp and Real.log_mul / Real.log_div
-    have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.1.ne'
+    have ht_ne : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.1.ne'
     have hy_ne : y ≠ 0 := fun h => hi1 (by simp [u₁, h])
     have hx_ne : x ≠ 0 := fun h => hi2 (by simp [u₂, h])
     have h1x_ne : 1 - x ≠ 0 := fun h => hi3 (by simp [u₃, h])
     have h1ty_ne : 1 - (t : ℂ) * y ≠ 0 := fun h => by
-      have := congrArg Complex.im h
+      have := congrArg im h
       simp [u₁] at hi1
       simp [hi1] at this
     have h1txy_ne : 1 - (t : ℂ) * x * y ≠ 0 := hu₂_ne t ⟨ht.1.le, ht.2.le⟩
@@ -1140,18 +1141,18 @@ lemma BW_five_term (x y : ℂ)
     have him_1a : (y / u₁ t).im = 0 := by
       have : y / u₁ t = ((1 / t : ℝ) : ℂ) := by
         simp only [u₁]; push_cast; field_simp [hy_ne, ht_ne]
-      rw [this, Complex.ofReal_im]
+      rw [this, ofReal_im]
     have him_1b : (y / (1 - u₁ t)).im = A := rfl
     have him_2a : (-(x * y) / u₂ t).im = -B := by
-      simp only [u₂, B, d2, neg_div, Complex.neg_im]
+      simp only [u₂, B, d2, neg_div, neg_im]
     have him_2b : (-(x * y) / (1 - u₂ t)).im = 0 := by
       have : -(x * y) / (1 - u₂ t) = ((-1 / t : ℝ) : ℂ) := by
         simp only [u₂]; push_cast; field_simp [hx_ne, hy_ne, ht_ne]; ring
-      rw [this, Complex.ofReal_im]
+      rw [this, ofReal_im]
     have him_3a : (((1 - x) * (x * y) / (u₂ t) ^ 2) / u₃ t).im = B := by
       have : ((1 - x) * (x * y) / d2 ^ 2) / ((1 - x) / d2) = (x * y) / d2 := by
         field_simp [h1x_ne, hd2_ne]
-      exact congrArg Complex.im this
+      exact congrArg im this
     have h1u3 : 1 - u₃ t = x * d1 / d2 := by
       show 1 - (1 - x) / d2 = x * d1 / d2
       rw [eq_div_iff hd2_ne, sub_mul, one_mul, div_mul_cancel₀ _ hd2_ne]
@@ -1164,14 +1165,14 @@ lemma BW_five_term (x y : ℂ)
         field_simp [hx_ne, hd1_ne, hd2_ne]
         dsimp only [d1, d2]
         ring
-      rw [hq, Complex.sub_im]
+      rw [hq, sub_im]
     have him_4a : ((-y * (1 - x) / (u₂ t) ^ 2) / u₄ t).im = -A + B := by
       have hq : (-y * (1 - x) / (u₂ t) ^ 2) / u₄ t = -(y / d1) + (x * y) / d2 := by
         change (-y * (1 - x) / d2 ^ 2) / (d1 / d2) = -(y / d1) + (x * y) / d2
         field_simp [hd1_ne, hd2_ne]
         dsimp only [d1, d2]
         ring
-      rw [hq, Complex.add_im, Complex.neg_im]
+      rw [hq, add_im, neg_im]
     have h1u4 : 1 - u₄ t = (t : ℂ) * y * (1 - x) / d2 := by
       show 1 - d1 / d2 = (t : ℂ) * y * (1 - x) / d2
       rw [eq_div_iff hd2_ne, sub_mul, one_mul, div_mul_cancel₀ _ hd2_ne]
@@ -1187,7 +1188,7 @@ lemma BW_five_term (x y : ℂ)
         field_simp [ht_ne, hy_ne, h1x_ne, hd2_ne]
         dsimp only [d2]
         ring
-      rw [hq, Complex.sub_im, Complex.ofReal_im, zero_sub]
+      rw [hq, sub_im, ofReal_im, zero_sub]
     -- Simplify the 6 log-norm expressions into base logs
     have hn_t : ‖(t : ℂ)‖ ≠ 0 := norm_ne_zero_iff.mpr ht_ne
     have hn_x : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx_ne
@@ -1242,7 +1243,7 @@ noncomputable def u : ℂ := (((1 + Real.sqrt 13) / 2 : ℝ) : ℂ)
 
 lemma w_eq : w = ((1 / 2 : ℝ) : ℂ) + ((Real.sqrt 3 / 2 : ℝ) : ℂ) * I := by
   unfold w OMA.S_mo_512892.ω
-  rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+  rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin,
     Real.cos_pi_div_three, Real.sin_pi_div_three]
 
 lemma w_re : w.re = 1 / 2 := by
@@ -1258,7 +1259,7 @@ lemma w_sq : w ^ 2 = w - 1 := by
   apply Complex.ext <;> simp [sq] <;> nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
 
 lemma w_conj : starRingEnd ℂ w = 1 - w := by
-  rw [w_eq, map_add, map_mul, Complex.conj_ofReal, Complex.conj_ofReal, Complex.conj_I]
+  rw [w_eq, map_add, map_mul, conj_ofReal, conj_ofReal, conj_I]
   apply Complex.ext
   · simp
     norm_num
@@ -1272,13 +1273,13 @@ lemma u_im : u.im = 0 := by
 
 lemma u_sq : u ^ 2 = u + 3 := by
   unfold u
-  rw [← Complex.ofReal_pow, ← Complex.ofReal_ofNat, ← Complex.ofReal_add]
+  rw [← ofReal_pow, ← ofReal_ofNat, ← ofReal_add]
   congr 1
   nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 13)]
 
 lemma u_conj : starRingEnd ℂ u = u := by
   unfold u
-  exact Complex.conj_ofReal _
+  exact conj_ofReal _
 
 lemma sqrt3_pos : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
 
@@ -1299,28 +1300,28 @@ lemma one_div_three_coe : (1 / 3 : ℂ) = ((1 / 3 : ℝ) : ℂ) := by push_cast;
 lemma two_div_three_coe : (2 / 3 : ℂ) = ((2 / 3 : ℝ) : ℂ) := by push_cast; rfl
 lemma one_div_six_coe : (1 / 6 : ℂ) = ((1 / 6 : ℝ) : ℂ) := by push_cast; rfl
 
-lemma one_div_two_re : (1 / 2 : ℂ).re = 1 / 2 := by rw [one_div_two_coe, Complex.ofReal_re]
-lemma one_div_two_im : (1 / 2 : ℂ).im = 0 := by rw [one_div_two_coe, Complex.ofReal_im]
-lemma one_div_three_re : (1 / 3 : ℂ).re = 1 / 3 := by rw [one_div_three_coe, Complex.ofReal_re]
-lemma one_div_three_im : (1 / 3 : ℂ).im = 0 := by rw [one_div_three_coe, Complex.ofReal_im]
-lemma two_div_three_re : (2 / 3 : ℂ).re = 2 / 3 := by rw [two_div_three_coe, Complex.ofReal_re]
-lemma two_div_three_im : (2 / 3 : ℂ).im = 0 := by rw [two_div_three_coe, Complex.ofReal_im]
-lemma one_div_six_re : (1 / 6 : ℂ).re = 1 / 6 := by rw [one_div_six_coe, Complex.ofReal_re]
-lemma one_div_six_im : (1 / 6 : ℂ).im = 0 := by rw [one_div_six_coe, Complex.ofReal_im]
+lemma one_div_two_re : (1 / 2 : ℂ).re = 1 / 2 := by rw [one_div_two_coe, ofReal_re]
+lemma one_div_two_im : (1 / 2 : ℂ).im = 0 := by rw [one_div_two_coe, ofReal_im]
+lemma one_div_three_re : (1 / 3 : ℂ).re = 1 / 3 := by rw [one_div_three_coe, ofReal_re]
+lemma one_div_three_im : (1 / 3 : ℂ).im = 0 := by rw [one_div_three_coe, ofReal_im]
+lemma two_div_three_re : (2 / 3 : ℂ).re = 2 / 3 := by rw [two_div_three_coe, ofReal_re]
+lemma two_div_three_im : (2 / 3 : ℂ).im = 0 := by rw [two_div_three_coe, ofReal_im]
+lemma one_div_six_re : (1 / 6 : ℂ).re = 1 / 6 := by rw [one_div_six_coe, ofReal_re]
+lemma one_div_six_im : (1 / 6 : ℂ).im = 0 := by rw [one_div_six_coe, ofReal_im]
 
 lemma z_eq_wu :
     OMA.S_mo_512892.z = 1 + w - (1 / 3 : ℂ) * u - (1 / 3 : ℂ) * (w * u) := by
   unfold OMA.S_mo_512892.z OMA.S_mo_512892.r
-  rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+  rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin,
     Real.cos_pi_div_six, Real.sin_pi_div_six]
   have hs3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   apply Complex.ext
-  · simp only [Complex.mul_re, Complex.add_re, Complex.sub_re, Complex.one_re,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.mul_im,
+  · simp only [mul_re, add_re, sub_re, one_re,
+      ofReal_re, ofReal_im, Complex.I_re, Complex.I_im, mul_im,
       one_div_three_re, one_div_three_im, w_re, w_im, u_re, u_im, sqrt39_eq]
     linear_combination ((5 - Real.sqrt 13) / 12) * hs3
-  · simp only [Complex.mul_im, Complex.add_im, Complex.sub_im, Complex.one_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.mul_re,
+  · simp only [mul_im, add_im, sub_im, one_im,
+      ofReal_re, ofReal_im, Complex.I_re, Complex.I_im, mul_re,
       one_div_three_re, one_div_three_im, w_re, w_im, u_re, u_im, sqrt39_eq]
     ring
 
@@ -1330,7 +1331,7 @@ lemma norm_w_eq_one : ‖w‖ = 1 := by
 
 lemma norm_z_lt_one : ‖OMA.S_mo_512892.z‖ < 1 := by
   unfold OMA.S_mo_512892.z OMA.S_mo_512892.r
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+  rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_eq_abs]
   have h1 : 0 < 5 * Real.sqrt 3 - Real.sqrt 39 := by
     rw [sqrt39_eq]
     nlinarith [sqrt3_pos, sqrt13_lt]
@@ -1345,14 +1346,14 @@ lemma norm_z_lt_one : ‖OMA.S_mo_512892.z‖ < 1 := by
 
 lemma z_re : OMA.S_mo_512892.z.re = (5 - Real.sqrt 13) / 4 := by
   rw [z_eq_wu]
-  simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.one_re,
+  simp only [add_re, sub_re, mul_re, one_re,
     one_div_three_re, one_div_three_im, w_re, w_im, u_re, u_im]
   ring
 
 lemma z_im : OMA.S_mo_512892.z.im = Real.sqrt 3 * (5 - Real.sqrt 13) / 12 := by
   rw [z_eq_wu]
-  simp only [Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.mul_re,
-    Complex.one_im, one_div_three_re, one_div_three_im, w_re, w_im, u_re, u_im]
+  simp only [add_im, sub_im, mul_im, mul_re,
+    one_im, one_div_three_re, one_div_three_im, w_re, w_im, u_re, u_im]
   ring
 
 lemma z_im_ne_zero : OMA.S_mo_512892.z.im ≠ 0 := by
@@ -1363,10 +1364,10 @@ lemma z_im_ne_zero : OMA.S_mo_512892.z.im ≠ 0 := by
 /-- Helper: `a / b` has nonzero imaginary part whenever `(a * conj b).im ≠ 0` and `b ≠ 0`. -/
 lemma div_im_ne_zero {a b : ℂ} (hb : b ≠ 0) (hab : (a * starRingEnd ℂ b).im ≠ 0) :
     (a / b).im ≠ 0 := by
-  have hdiv : a / b = (a * starRingEnd ℂ b) / (Complex.normSq b : ℂ) := by
-    rw [div_eq_mul_inv, Complex.inv_def, Complex.ofReal_inv, ← div_eq_mul_inv, mul_div_assoc]
-  rw [hdiv, Complex.div_ofReal_im]
-  exact div_ne_zero hab (Complex.normSq_pos.mpr hb).ne'
+  have hdiv : a / b = (a * starRingEnd ℂ b) / (normSq b : ℂ) := by
+    rw [div_eq_mul_inv, inv_def, ofReal_inv, ← div_eq_mul_inv, mul_div_assoc]
+  rw [hdiv, div_ofReal_im]
+  exact div_ne_zero hab (normSq_pos.mpr hb).ne'
 
 /-- Helper: `(1 + w - u/3 - wu/3)` and all five relations' constants. -/
 noncomputable def c3 : ℂ := -1 + w + u
@@ -1378,38 +1379,38 @@ noncomputable def c8 : ℂ := (1 / 2 : ℂ) - (1 / 2 : ℂ) * w + (1 / 2 : ℂ) 
 
 lemma c3_re : c3.re = Real.sqrt 13 / 2 := by
   unfold c3
-  simp only [Complex.add_re, Complex.neg_re, Complex.one_re, w_re, u_re]
+  simp only [add_re, neg_re, one_re, w_re, u_re]
   ring
 
 lemma c3_im : c3.im = Real.sqrt 3 / 2 := by
   unfold c3
-  simp only [Complex.add_im, Complex.neg_im, Complex.one_im, w_im, u_im]
+  simp only [add_im, neg_im, one_im, w_im, u_im]
   ring
 
 lemma y3_re : y3.re = (-1 + Real.sqrt 13) / 8 := by
   unfold y3
-  simp only [Complex.add_re, Complex.sub_re, Complex.neg_re, Complex.mul_re,
+  simp only [add_re, sub_re, neg_re, mul_re,
     one_div_two_re, one_div_two_im, one_div_three_re, one_div_three_im,
     one_div_six_re, one_div_six_im, w_re, w_im, u_re, u_im]
   ring
 
 lemma y3_im : y3.im = Real.sqrt 3 * (5 - Real.sqrt 13) / 24 := by
   unfold y3
-  simp only [Complex.add_im, Complex.sub_im, Complex.neg_im, Complex.mul_im, Complex.mul_re,
+  simp only [add_im, sub_im, neg_im, mul_im, mul_re,
     one_div_two_re, one_div_two_im, one_div_three_re, one_div_three_im,
     one_div_six_re, one_div_six_im, w_re, w_im, u_re, u_im]
   ring
 
 lemma c7_re : c7.re = 1 / 2 := by
   unfold c7
-  simp only [Complex.add_re, Complex.sub_re, Complex.mul_re,
+  simp only [add_re, sub_re, mul_re,
     one_div_three_re, one_div_three_im, two_div_three_re, two_div_three_im,
     w_re, w_im, u_re, u_im]
   ring
 
 lemma c7_im : c7.im = Real.sqrt 3 * (2 - Real.sqrt 13) / 6 := by
   unfold c7
-  simp only [Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.mul_re,
+  simp only [add_im, sub_im, mul_im, mul_re,
     one_div_three_re, one_div_three_im, two_div_three_re, two_div_three_im,
     w_re, w_im, u_re, u_im]
   ring
@@ -1435,7 +1436,7 @@ lemma rel1_BW :
         have : (1 - (t : ℂ) * (-1) * (-z)).im = -(t * z.im) := by simp
         rw [this]
         exact neg_ne_zero.mpr (mul_ne_zero ht.1.ne' hz_im_pos.ne')
-      refine div_im_ne_zero (fun h => hden_im (by rw [h, Complex.zero_im])) ?_
+      refine div_im_ne_zero (fun h => hden_im (by rw [h, zero_im])) ?_
       have : ((1 - (-1 : ℂ)) * starRingEnd ℂ (1 - (t : ℂ) * (-1) * (-z))).im = 2 * t * z.im := by
         simp; ring
       rw [this]
@@ -1445,14 +1446,14 @@ lemma rel1_BW :
         have : (1 - (t : ℂ) * (-1) * (-z)).im = -(t * z.im) := by simp
         rw [this]
         exact neg_ne_zero.mpr (mul_ne_zero ht.1.ne' hz_im_pos.ne')
-      refine div_im_ne_zero (fun h => hden_im (by rw [h, Complex.zero_im])) ?_
+      refine div_im_ne_zero (fun h => hden_im (by rw [h, zero_im])) ?_
       have : ((1 - (t : ℂ) * (-z)) * starRingEnd ℂ (1 - (t : ℂ) * (-1) * (-z))).im =
           2 * t * z.im := by
         simp; ring
       rw [this]
       exact ne_of_gt (by have := ht.1; positivity))
   have h1z_ne : 1 - z ≠ 0 := fun h => by
-    have := congrArg Complex.im h
+    have := congrArg im h
     simp [hz_im_pos.ne'] at this
   have hmul_c4 : c4 * (1 - z) = 2 := by
     rw [show z = 1 + w - (1 / 3 : ℂ) * u - (1 / 3 : ℂ) * (w * u) from z_eq_wu]
@@ -1491,7 +1492,7 @@ lemma rel2_BW : BW (w - 1) + 2 * BW c6 + BW w = 0 := by
         have : (1 - (t : ℂ) * (-1) * (w - 1)).im = t * w.im := by simp
         rw [this]
         exact mul_ne_zero ht.1.ne' hw_im_pos.ne'
-      refine div_im_ne_zero (fun h => hden_im (by rw [h, Complex.zero_im])) ?_
+      refine div_im_ne_zero (fun h => hden_im (by rw [h, zero_im])) ?_
       have : ((1 - (-1 : ℂ)) * starRingEnd ℂ (1 - (t : ℂ) * (-1) * (w - 1))).im =
           -(2 * t * w.im) := by simp; ring
       rw [this]
@@ -1501,7 +1502,7 @@ lemma rel2_BW : BW (w - 1) + 2 * BW c6 + BW w = 0 := by
         have : (1 - (t : ℂ) * (-1) * (w - 1)).im = t * w.im := by simp
         rw [this]
         exact mul_ne_zero ht.1.ne' hw_im_pos.ne'
-      refine div_im_ne_zero (fun h => hden_im (by rw [h, Complex.zero_im])) ?_
+      refine div_im_ne_zero (fun h => hden_im (by rw [h, zero_im])) ?_
       have : ((1 - (t : ℂ) * (w - 1)) * starRingEnd ℂ (1 - (t : ℂ) * (-1) * (w - 1))).im =
           -(2 * t * w.im) := by simp; ring
       rw [this]
@@ -1533,8 +1534,8 @@ lemma rel3_BW : BW c3 + BW c4 + BW c6 + BW c7 + BW c8 = 0 := by
     intro t
     have hmul : (t : ℂ) * c3 * y3 = (t : ℂ) * (1 - c7) := by rw [← hc3y3]; ring
     rw [hmul]
-    simp only [Complex.sub_im, Complex.one_im, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, c7_im]
+    simp only [sub_im, one_im, mul_im, ofReal_re,
+      ofReal_im, c7_im]
     ring
   have h5 := BW_five_term c3 y3
     (fun t ht => by
@@ -1547,8 +1548,8 @@ lemma rel3_BW : BW c3 + BW c4 + BW c6 + BW c7 + BW c8 = 0 := by
       exact neg_ne_zero.mpr (ne_of_gt (by have := ht.1; have := sqrt3_pos; positivity)))
     (fun t ht => by
       have hden_ne : 1 - (t : ℂ) * c3 * y3 ≠ 0 := fun h => by
-        have h0 := congrArg Complex.im h
-        rw [h1c3y3_im t, Complex.zero_im] at h0
+        have h0 := congrArg im h
+        rw [h1c3y3_im t, zero_im] at h0
         have hpos : 0 < t * Real.sqrt 3 * (Real.sqrt 13 - 2) / 6 := by
           have := ht.1; have := sqrt3_pos; positivity
         linarith
@@ -1557,8 +1558,8 @@ lemma rel3_BW : BW c3 + BW c4 + BW c6 + BW c7 + BW c8 = 0 := by
       rw [hmul]
       have him : ((1 - c3) * starRingEnd ℂ (1 - (t : ℂ) * (1 - c7))).im =
           -(Real.sqrt 3 * ((7 - 2 * Real.sqrt 13) * t + 3) / 6) := by
-        simp only [Complex.mul_im, Complex.sub_im, Complex.sub_re, Complex.one_re, Complex.one_im,
-          Complex.conj_re, Complex.conj_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+        simp only [mul_im, sub_im, sub_re, one_re, one_im,
+          conj_re, conj_im, mul_re, ofReal_re, ofReal_im,
           c3_re, c3_im, c7_re, c7_im]
         linear_combination (-Real.sqrt 3 * t / 12) * Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 13)
       rw [him]
@@ -1567,8 +1568,8 @@ lemma rel3_BW : BW c3 + BW c4 + BW c6 + BW c7 + BW c8 = 0 := by
       exact neg_ne_zero.mpr (ne_of_gt (by have := sqrt3_pos; positivity)))
     (fun t ht => by
       have hden_ne : 1 - (t : ℂ) * c3 * y3 ≠ 0 := fun h => by
-        have h0 := congrArg Complex.im h
-        rw [h1c3y3_im t, Complex.zero_im] at h0
+        have h0 := congrArg im h
+        rw [h1c3y3_im t, zero_im] at h0
         have hpos : 0 < t * Real.sqrt 3 * (Real.sqrt 13 - 2) / 6 := by
           have := ht.1; have := sqrt3_pos; positivity
         linarith
@@ -1577,8 +1578,8 @@ lemma rel3_BW : BW c3 + BW c4 + BW c6 + BW c7 + BW c8 = 0 := by
       rw [hmul]
       have him : ((1 - (t : ℂ) * y3) * starRingEnd ℂ (1 - (t : ℂ) * (1 - c7))).im =
           t * Real.sqrt 3 * ((5 * Real.sqrt 13 - 13) - (5 - Real.sqrt 13) * t) / 24 := by
-        simp only [Complex.mul_im, Complex.sub_im, Complex.sub_re, Complex.one_re, Complex.one_im,
-          Complex.conj_re, Complex.conj_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+        simp only [mul_im, sub_im, sub_re, one_re, one_im,
+          conj_re, conj_im, mul_re, ofReal_re, ofReal_im,
           y3_re, y3_im, c7_re, c7_im]
         linear_combination (-Real.sqrt 3 * t ^ 2 / 48) * Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 13)
       rw [him]
@@ -1586,8 +1587,8 @@ lemma rel3_BW : BW c3 + BW c4 + BW c6 + BW c7 + BW c8 = 0 := by
         nlinarith [ht.1, ht.2, sqrt13_gt, sqrt13_lt]
       exact ne_of_gt (by have := ht.1; have := sqrt3_pos; positivity))
   have hc7_ne : c7 ≠ 0 := fun h => by
-    have h0 := congrArg Complex.im h
-    rw [c7_im, Complex.zero_im] at h0
+    have h0 := congrArg im h
+    rw [c7_im, zero_im] at h0
     have hpos : 0 < Real.sqrt 3 * (Real.sqrt 13 - 2) / 6 := by
       have := sqrt3_pos; positivity
     linarith
@@ -1627,10 +1628,10 @@ lemma rel4_BW : -3 * BW (w - 1) + 2 * BW w = 0 := by
     (fun t ht => by
       have hsq : (-w) * (-w) = w - 1 := by linear_combination w_sq
       have hden_ne : 1 - (t : ℂ) * (-w) * (-w) ≠ 0 := fun h => by
-        have h0 := congrArg Complex.im h
+        have h0 := congrArg im h
         rw [mul_assoc, hsq] at h0
         have him : (1 - (t : ℂ) * (w - 1)).im = -(t * w.im) := by simp
-        rw [him, Complex.zero_im] at h0
+        rw [him, zero_im] at h0
         exact neg_ne_zero.mpr (mul_ne_zero ht.1.ne' hw_im_pos.ne') h0
       refine div_im_ne_zero hden_ne ?_
       rw [mul_assoc, hsq]
@@ -1643,10 +1644,10 @@ lemma rel4_BW : -3 * BW (w - 1) + 2 * BW w = 0 := by
     (fun t ht => by
       have hsq : (-w) * (-w) = w - 1 := by linear_combination w_sq
       have hden_ne : 1 - (t : ℂ) * (-w) * (-w) ≠ 0 := fun h => by
-        have h0 := congrArg Complex.im h
+        have h0 := congrArg im h
         rw [mul_assoc, hsq] at h0
         have him : (1 - (t : ℂ) * (w - 1)).im = -(t * w.im) := by simp
-        rw [him, Complex.zero_im] at h0
+        rw [him, zero_im] at h0
         exact neg_ne_zero.mpr (mul_ne_zero ht.1.ne' hw_im_pos.ne') h0
       refine div_im_ne_zero hden_ne ?_
       rw [mul_assoc, hsq]
@@ -1657,7 +1658,7 @@ lemma rel4_BW : -3 * BW (w - 1) + 2 * BW w = 0 := by
       rw [this]
       exact ne_of_gt (by have := ht.1; have := sqrt3_pos; positivity))
   have h1wm1_ne : 1 - (w - 1) ≠ 0 := fun h => by
-    have := congrArg Complex.im h
+    have := congrArg im h
     simp [hw_im_pos.ne'] at this
   have hnegw : -w = (w - 1)⁻¹ := by
     apply eq_inv_of_mul_eq_one_left
@@ -1685,8 +1686,8 @@ lemma rel5_BW : -2 * BW OMA.S_mo_512892.z + BW w + BW c8 + BW c7 = 0 := by
     intro t
     have hmul : (t : ℂ) * (1 - z) * w = (t : ℂ) * (1 - c7) := by rw [← h1zw]; ring
     rw [hmul]
-    simp only [Complex.sub_im, Complex.one_im, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, c7_im]
+    simp only [sub_im, one_im, mul_im, ofReal_re,
+      ofReal_im, c7_im]
     ring
   have h5 := BW_five_term (1 - z) w
     (fun t ht => by
@@ -1698,8 +1699,8 @@ lemma rel5_BW : -2 * BW OMA.S_mo_512892.z + BW w + BW c8 + BW c7 = 0 := by
       exact neg_ne_zero.mpr (ne_of_gt (by have := ht.1; have := sqrt3_pos; positivity)))
     (fun t ht => by
       have hden_ne : 1 - (t : ℂ) * (1 - z) * w ≠ 0 := fun h => by
-        have h0 := congrArg Complex.im h
-        rw [hden_im t, Complex.zero_im] at h0
+        have h0 := congrArg im h
+        rw [hden_im t, zero_im] at h0
         have hpos : 0 < t * Real.sqrt 3 * (Real.sqrt 13 - 2) / 6 := by
           have := ht.1; have := sqrt3_pos; positivity
         linarith
@@ -1708,8 +1709,8 @@ lemma rel5_BW : -2 * BW OMA.S_mo_512892.z + BW w + BW c8 + BW c7 = 0 := by
       rw [hmul, show 1 - (1 - z) = z by ring]
       have him : (z * starRingEnd ℂ (1 - (t : ℂ) * (1 - c7))).im =
           Real.sqrt 3 * ((5 - Real.sqrt 13) + (4 * Real.sqrt 13 - 14) * t) / 12 := by
-        simp only [Complex.mul_im, Complex.sub_im, Complex.sub_re, Complex.one_re, Complex.one_im,
-          Complex.conj_re, Complex.conj_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+        simp only [mul_im, sub_im, sub_re, one_re, one_im,
+          conj_re, conj_im, mul_re, ofReal_re, ofReal_im,
           show z.re = (5 - Real.sqrt 13) / 4 from z_re,
           show z.im = Real.sqrt 3 * (5 - Real.sqrt 13) / 12 from z_im, c7_re, c7_im]
         linear_combination (-Real.sqrt 3 * t / 24) * Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 13)
@@ -1719,8 +1720,8 @@ lemma rel5_BW : -2 * BW OMA.S_mo_512892.z + BW w + BW c8 + BW c7 = 0 := by
       exact ne_of_gt (by have := sqrt3_pos; positivity))
     (fun t ht => by
       have hden_ne : 1 - (t : ℂ) * (1 - z) * w ≠ 0 := fun h => by
-        have h0 := congrArg Complex.im h
-        rw [hden_im t, Complex.zero_im] at h0
+        have h0 := congrArg im h
+        rw [hden_im t, zero_im] at h0
         have hpos : 0 < t * Real.sqrt 3 * (Real.sqrt 13 - 2) / 6 := by
           have := ht.1; have := sqrt3_pos; positivity
         linarith
@@ -1729,21 +1730,21 @@ lemma rel5_BW : -2 * BW OMA.S_mo_512892.z + BW w + BW c8 + BW c7 = 0 := by
       rw [hmul]
       have him : ((1 - (t : ℂ) * w) * starRingEnd ℂ (1 - (t : ℂ) * (1 - c7))).im =
           -(t * Real.sqrt 3 * (5 - Real.sqrt 13) * (2 - t) / 12) := by
-        simp only [Complex.mul_im, Complex.sub_im, Complex.sub_re, Complex.one_re, Complex.one_im,
-          Complex.conj_re, Complex.conj_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+        simp only [mul_im, sub_im, sub_re, one_re, one_im,
+          conj_re, conj_im, mul_re, ofReal_re, ofReal_im,
           w_re, w_im, c7_re, c7_im]
         ring
       rw [him]
       have h2t : 0 < 2 - t := by linarith [ht.2]
       exact neg_ne_zero.mpr (ne_of_gt (by have := ht.1; have := sqrt3_pos; positivity)))
   have hc7_ne : c7 ≠ 0 := fun h => by
-    have h0 := congrArg Complex.im h
-    rw [c7_im, Complex.zero_im] at h0
+    have h0 := congrArg im h
+    rw [c7_im, zero_im] at h0
     have hpos : 0 < Real.sqrt 3 * (Real.sqrt 13 - 2) / 6 := by
       have := sqrt3_pos; positivity
     linarith
   have h1z_ne : 1 - z ≠ 0 := fun h => by
-    have h0 := congrArg Complex.im h
+    have h0 := congrArg im h
     simp at h0
     exact z_im_ne_zero h0
   have hden : 1 - (1 - z) * w = c7 := by rw [h1zw]; ring
@@ -1753,7 +1754,7 @@ lemma rel5_BW : -2 * BW OMA.S_mo_512892.z + BW w + BW c8 + BW c7 = 0 := by
       show z = 1 + w - (1 / 3 : ℂ) * u - (1 / 3 : ℂ) * (w * u) from z_eq_wu]
     unfold c7 c8
     rw [one_div_two_coe]
-    simp only [map_sub, map_add, map_one, map_mul, Complex.conj_ofReal, w_conj, u_conj]
+    simp only [map_sub, map_add, map_one, map_mul, conj_ofReal, w_conj, u_conj]
     rw [← one_div_two_coe]
     linear_combination ((1 / 3 : ℂ) * u ^ 2 - (5 / 6 : ℂ) * u + (1 / 2 : ℂ)) * w_sq +
       (-(1 / 6 : ℂ) * w - (1 / 6 : ℂ)) * u_sq
@@ -1763,7 +1764,7 @@ lemma rel5_BW : -2 * BW OMA.S_mo_512892.z + BW w + BW c8 + BW c7 = 0 := by
       rw [show z = 1 + w - (1 / 3 : ℂ) * u - (1 / 3 : ℂ) * (w * u) from z_eq_wu]
       unfold c7
       rw [one_div_three_coe]
-      simp only [map_sub, map_add, map_one, map_mul, Complex.conj_ofReal, w_conj, u_conj]
+      simp only [map_sub, map_add, map_one, map_mul, conj_ofReal, w_conj, u_conj]
       rw [← one_div_three_coe]
       linear_combination ((1 / 3 : ℂ) * u - 1) * w_sq
     have hne : starRingEnd ℂ (1 - z) ≠ 0 := (map_ne_zero _).mpr h1z_ne

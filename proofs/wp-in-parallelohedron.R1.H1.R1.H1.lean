@@ -1,5 +1,8 @@
 import OMAReductions.R_wp_in_parallelohedron_R1_H1_R1
 import Mathlib
+open Int
+open Finset
+open EuclideanSpace
 
 /-!
 Unconditional Proof of Voronoi's Conjecture for All `d`-Dimensional Parallelotopes
@@ -32,13 +35,13 @@ private lemma unitHypercube_eq_voronoiCell (d : ℕ) :
       norm_num
   }
   let b : Module.Basis (Fin d) ℝ (EuclideanSpace ℝ (Fin d)) :=
-    (EuclideanSpace.basisFun (Fin d) ℝ).toBasis.map scaleTwo
+    (basisFun (Fin d) ℝ).toBasis.map scaleTwo
   have hb_apply : ∀ i j : Fin d, (b i).ofLp j = if j = i then (2 : ℝ) else 0 := by
     intro i j
-    change (scaleTwo ((EuclideanSpace.basisFun (Fin d) ℝ) i)).ofLp j = _
-    rw [EuclideanSpace.basisFun_apply]
-    change ((2 : ℝ) • EuclideanSpace.single i (1 : ℝ)).ofLp j = _
-    simp [EuclideanSpace.single]
+    change (scaleTwo ((basisFun (Fin d) ℝ) i)).ofLp j = _
+    rw [basisFun_apply]
+    change ((2 : ℝ) • single i (1 : ℝ)).ofLp j = _
+    simp [single]
   have hlat_coords : ∀ v ∈ lattice b, ∃ m : Fin d → ℤ, ∀ i : Fin d, v.ofLp i = 2 * (m i : ℝ) := by
     intro v hv
     unfold lattice at hv
@@ -53,18 +56,18 @@ private lemma unitHypercube_eq_voronoiCell (d : ℕ) :
     · rintro x y _ _ ⟨mx, hmx⟩ ⟨my, hmy⟩
       refine ⟨fun i => mx i + my i, fun i => ?_⟩
       have hadd : (x + y).ofLp i = x.ofLp i + y.ofLp i := by simp
-      rw [hadd, hmx i, hmy i, Int.cast_add]
+      rw [hadd, hmx i, hmy i, cast_add]
       ring
     · rintro n x _ ⟨mx, hmx⟩
       refine ⟨fun i => n * mx i, fun i => ?_⟩
       have hsmul : (n • x).ofLp i = (n : ℝ) * x.ofLp i := by simp
-      rw [hsmul, hmx i, Int.cast_mul]
+      rw [hsmul, hmx i, cast_mul]
       ring
   have hnorm_sq : ∀ y : EuclideanSpace ℝ (Fin d),
       ‖y‖ ^ 2 = ∑ i : Fin d, (y.ofLp i) ^ 2 := by
     intro y
-    rw [EuclideanSpace.norm_sq_eq]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
+    rw [norm_sq_eq]
+    refine sum_congr rfl (fun i _ => ?_)
     rw [Real.norm_eq_abs, sq_abs]
   refine ⟨b, ?_⟩
   ext x
@@ -72,7 +75,7 @@ private lemma unitHypercube_eq_voronoiCell (d : ℕ) :
   · intro hx v hv
     rw [← sq_le_sq₀ (norm_nonneg x) (norm_nonneg (x - v)), hnorm_sq x, hnorm_sq (x - v)]
     obtain ⟨m, hm⟩ := hlat_coords v hv
-    refine Finset.sum_le_sum (fun i _ => ?_)
+    refine sum_le_sum (fun i _ => ?_)
     have hsub : (x - v).ofLp i = x.ofLp i - 2 * (m i : ℝ) := by
       simp [hm i]
     rw [hsub]
@@ -83,9 +86,9 @@ private lemma unitHypercube_eq_voronoiCell (d : ℕ) :
       simp
     · have hcases : 1 ≤ m i ∨ m i ≤ -1 := by omega
       rcases hcases with hpos | hneg
-      · have hpos_r : (1 : ℝ) ≤ (m i : ℝ) := by exact_mod_cast hpos
+      · have hpos_r : (1 : ℝ) ≤ (m i : ℝ) := mod_cast hpos
         nlinarith
-      · have hneg_r : (m i : ℝ) ≤ -1 := by exact_mod_cast hneg
+      · have hneg_r : (m i : ℝ) ≤ -1 := mod_cast hneg
         nlinarith
   · intro hx i
     have hb_mem : b i ∈ lattice b := Submodule.subset_span ⟨i, rfl⟩
@@ -96,23 +99,23 @@ private lemma unitHypercube_eq_voronoiCell (d : ℕ) :
       (sq_le_sq₀ (norm_nonneg x) (norm_nonneg (x - (-b i)))).mpr (hx (-b i) hnb_mem)
     rw [hnorm_sq x, hnorm_sq (x - b i)] at hle1
     rw [hnorm_sq x, hnorm_sq (x - (-b i))] at hle2
-    rw [← Finset.add_sum_erase Finset.univ (fun j => (x.ofLp j) ^ 2) (Finset.mem_univ i),
-      ← Finset.add_sum_erase Finset.univ (fun j => ((x - b i).ofLp j) ^ 2) (Finset.mem_univ i)]
+    rw [← add_sum_erase univ (fun j => (x.ofLp j) ^ 2) (mem_univ i),
+      ← add_sum_erase univ (fun j => ((x - b i).ofLp j) ^ 2) (mem_univ i)]
       at hle1
-    rw [← Finset.add_sum_erase Finset.univ (fun j => (x.ofLp j) ^ 2) (Finset.mem_univ i),
-      ← Finset.add_sum_erase Finset.univ (fun j => ((x - (-b i)).ofLp j) ^ 2) (Finset.mem_univ i)]
+    rw [← add_sum_erase univ (fun j => (x.ofLp j) ^ 2) (mem_univ i),
+      ← add_sum_erase univ (fun j => ((x - (-b i)).ofLp j) ^ 2) (mem_univ i)]
       at hle2
-    have herase1 : ∑ j ∈ Finset.univ.erase i, ((x - b i).ofLp j) ^ 2 =
-        ∑ j ∈ Finset.univ.erase i, (x.ofLp j) ^ 2 := by
-      refine Finset.sum_congr rfl (fun j hj => ?_)
-      have hji : j ≠ i := Finset.ne_of_mem_erase hj
+    have herase1 : ∑ j ∈ univ.erase i, ((x - b i).ofLp j) ^ 2 =
+        ∑ j ∈ univ.erase i, (x.ofLp j) ^ 2 := by
+      refine sum_congr rfl (fun j hj => ?_)
+      have hji : j ≠ i := ne_of_mem_erase hj
       have hbj : (b i).ofLp j = 0 := by simp [hb_apply i j, hji]
       have hsub : (x - b i).ofLp j = x.ofLp j := by simp [hbj]
       rw [hsub]
-    have herase2 : ∑ j ∈ Finset.univ.erase i, ((x - (-b i)).ofLp j) ^ 2 =
-        ∑ j ∈ Finset.univ.erase i, (x.ofLp j) ^ 2 := by
-      refine Finset.sum_congr rfl (fun j hj => ?_)
-      have hji : j ≠ i := Finset.ne_of_mem_erase hj
+    have herase2 : ∑ j ∈ univ.erase i, ((x - (-b i)).ofLp j) ^ 2 =
+        ∑ j ∈ univ.erase i, (x.ofLp j) ^ 2 := by
+      refine sum_congr rfl (fun j hj => ?_)
+      have hji : j ≠ i := ne_of_mem_erase hj
       have hbj : (b i).ofLp j = 0 := by simp [hb_apply i j, hji]
       have hsub : (x - (-b i)).ofLp j = x.ofLp j := by simp [hbj]
       rw [hsub]

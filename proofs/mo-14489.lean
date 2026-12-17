@@ -1,31 +1,33 @@
 import OMAStatements.S_mo_14489
+open Ideal
+open Ideal.Quotient
 
 open OMA.S_mo_14489
 
 namespace OMA.P_mo_14489
 
 lemma sup_eq_of_map_eq {R : Type*} [CommRing R] (A B K : Ideal R)
-    (h : A.map (Ideal.Quotient.mk K) = B.map (Ideal.Quotient.mk K)) : A ⊔ K = B ⊔ K := by
-  have h2 := congrArg (Ideal.comap (Ideal.Quotient.mk K)) h
-  rw [Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
-    Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective] at h2
-  have hk : Ideal.comap (Ideal.Quotient.mk K) ⊥ = K := by
-    rw [← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
+    (h : A.map (mk K) = B.map (mk K)) : A ⊔ K = B ⊔ K := by
+  have h2 := congrArg (Ideal.comap (mk K)) h
+  rw [comap_map_of_surjective _ mk_surjective,
+    comap_map_of_surjective _ mk_surjective] at h2
+  have hk : Ideal.comap (mk K) ⊥ = K := by
+    rw [← RingHom.ker_eq_comap_bot, mk_ker]
   rw [hk] at h2
   exact h2
 
 lemma y_pow_mem (k : Type) [Field k] (m e : ℕ) (he : m ≤ e) :
     (MvPolynomial.X 1 : Plane k) ^ e ∈ jetIdeal k m := by
   unfold jetIdeal
-  apply Ideal.pow_le_pow_right he
-  apply Ideal.pow_mem_pow
-  apply Ideal.subset_span
+  apply pow_le_pow_right he
+  apply pow_mem_pow
+  apply subset_span
   simp
 
 lemma jet_span_eq (k : Type) [Field k] (m : ℕ) (a b : Plane k) (h : a - b ∈ jetIdeal k m) :
-    jet k m (Ideal.span {a}) = jet k m (Ideal.span {b}) := by
+    jet k m (span {a}) = jet k m (span {b}) := by
   unfold jet
-  rw [Ideal.map_span, Ideal.map_span, Set.image_singleton, Set.image_singleton]
+  rw [map_span, map_span, Set.image_singleton, Set.image_singleton]
   congr 2
   exact Ideal.Quotient.eq.mpr h
 

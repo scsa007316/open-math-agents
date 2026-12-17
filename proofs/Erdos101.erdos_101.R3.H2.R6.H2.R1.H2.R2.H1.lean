@@ -36,12 +36,12 @@ private lemma collinear_finset_of_subset_line {T : Finset ℝ²} {a b : ℝ²}
       simpa using collinear_pair ℝ a b
     | @insert p U hp ih =>
       intro hU
-      have hU' := ih (fun q hq => hU q (Finset.mem_insert_of_mem hq))
-      have hpL : p ∈ line[ℝ, a, b] := hU p (Finset.mem_insert_self p U)
+      have hU' := ih (fun q hq => hU q (mem_insert_of_mem hq))
+      have hpL : p ∈ line[ℝ, a, b] := hU p (mem_insert_self p U)
       have hsub : ({a, b} : Set ℝ²) ⊆ (U : Set ℝ²) ∪ ({a, b} : Set ℝ²) := Set.subset_union_right
       have hmem : p ∈ affineSpan ℝ ((U : Set ℝ²) ∪ ({a, b} : Set ℝ²)) :=
         affineSpan_mono ℝ hsub hpL
-      rw [Finset.coe_insert, Set.insert_union]
+      rw [coe_insert, Set.insert_union]
       exact (collinear_insert_iff_of_mem_affineSpan hmem).mpr hU'
   exact (hgen T hT).subset Set.subset_union_left
 
@@ -51,11 +51,11 @@ private lemma pair_line_card_le_four {S : Finset ℝ²} (hnc : NonCollinearFor 5
   by_contra hgt
   have hgt' := not_le.mp hgt
   obtain ⟨T, hTsub, hTcard⟩ :=
-    Finset.exists_subset_card_eq (by omega : 5 ≤ (S.filter (fun p => p ∈ line[ℝ, a, b])).card)
+    exists_subset_card_eq (by omega : 5 ≤ (S.filter (fun p => p ∈ line[ℝ, a, b])).card)
   have hTS : (T : Set ℝ²) ⊆ (S : Set ℝ²) := fun x hx =>
-    (Finset.mem_filter.mp (hTsub hx)).1
+    (mem_filter.mp (hTsub hx)).1
   have hTcol : Collinear ℝ (T : Set ℝ²) :=
-    collinear_finset_of_subset_line fun x hx => (Finset.mem_filter.mp (hTsub hx)).2
+    collinear_finset_of_subset_line fun x hx => (mem_filter.mp (hTsub hx)).2
   exact hnc (T : Set ℝ²) hTS T.finite_toSet (by rw [Set.ncard_coe_finset]; exact hTcard) hTcol
 
 /-- Off the anchors, a line through two distinct anchors holds at most two points. -/
@@ -66,25 +66,25 @@ private lemma off_anchor_card_le_two {U B : Finset ℝ²} (hBU : B ⊆ U)
   have h4 : S.card ≤ 4 := pair_line_card_le_four hnc a y
   have hpair : ({a, y} : Finset ℝ²) ⊆ S := by
     intro z hz
-    rcases Finset.mem_insert.mp hz with rfl | hz
-    · exact Finset.mem_filter.mpr ⟨hBU ha, left_mem_affineSpan_pair ℝ _ _⟩
-    · rw [Finset.mem_singleton] at hz
+    rcases mem_insert.mp hz with rfl | hz
+    · exact mem_filter.mpr ⟨hBU ha, left_mem_affineSpan_pair ℝ _ _⟩
+    · rw [mem_singleton] at hz
       subst hz
-      exact Finset.mem_filter.mpr ⟨hBU hy, right_mem_affineSpan_pair ℝ _ _⟩
+      exact mem_filter.mpr ⟨hBU hy, right_mem_affineSpan_pair ℝ _ _⟩
   have hsub : (U \ B).filter (fun q => q ∈ line[ℝ, a, y]) ⊆ S \ {a, y} := by
     intro q hq
-    obtain ⟨hqUB, hqL⟩ := Finset.mem_filter.mp hq
-    obtain ⟨hqU, hqB⟩ := Finset.mem_sdiff.mp hqUB
-    refine Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨hqU, hqL⟩, ?_⟩
+    obtain ⟨hqUB, hqL⟩ := mem_filter.mp hq
+    obtain ⟨hqU, hqB⟩ := mem_sdiff.mp hqUB
+    refine mem_sdiff.mpr ⟨mem_filter.mpr ⟨hqU, hqL⟩, ?_⟩
     intro hq2
-    rcases Finset.mem_insert.mp hq2 with rfl | hq2
+    rcases mem_insert.mp hq2 with rfl | hq2
     · exact hqB ha
-    · rw [Finset.mem_singleton] at hq2
+    · rw [mem_singleton] at hq2
       subst hq2
       exact hqB hy
-  have hcard := Finset.card_sdiff_add_card_eq_card hpair
-  rw [Finset.card_pair hne] at hcard
-  have := Finset.card_le_card hsub
+  have hcard := card_sdiff_add_card_eq_card hpair
+  rw [card_pair hne] at hcard
+  have := card_le_card hsub
   omega
 
 /-- Witness sets: an anchor witnesses itself, any other point gets the four anchors of two
@@ -99,26 +99,26 @@ private lemma exists_witness (U B : Finset ℝ²)
       (p ∉ B → ∀ x ∈ w, ∃ y ∈ B, x ≠ y ∧ p ∈ line[ℝ, x, y]) := by
   intro p
   by_cases hpB : p ∈ B
-  · refine ⟨{p}, Finset.singleton_subset_iff.mpr hpB, by simp, fun _ => Or.inl (by simp),
+  · refine ⟨{p}, singleton_subset_iff.mpr hpB, by simp, fun _ => Or.inl (by simp),
       fun _ => rfl, fun h => absurd hpB h⟩
   by_cases hpU : p ∈ U
   · rcases hsup p hpU with h | ⟨a, ha, b, hb, c, hc, d, hd, hab, hcd, hne, hpab, hpcd⟩
     · exact absurd h hpB
-    · refine ⟨{a, b, c, d}, ?_, Finset.card_le_four, ?_, fun h => absurd h hpB, ?_⟩
+    · refine ⟨{a, b, c, d}, ?_, card_le_four, ?_, fun h => absurd h hpB, ?_⟩
       · intro z hz
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        simp only [mem_insert, mem_singleton] at hz
         rcases hz with rfl | rfl | rfl | rfl <;> assumption
       · intro _
         exact Or.inr ⟨a, by simp, b, by simp, c, by simp, d, by simp, hab, hcd, hne, hpab, hpcd⟩
       · intro _ x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        simp only [mem_insert, mem_singleton] at hx
         rcases hx with rfl | rfl | rfl | rfl
         · exact ⟨b, hb, hab, hpab⟩
         · exact ⟨a, ha, fun h => hab h.symm, by rw [Set.pair_comm]; exact hpab⟩
         · exact ⟨d, hd, hcd, hpcd⟩
         · exact ⟨c, hc, fun h => hcd h.symm, by rw [Set.pair_comm]; exact hpcd⟩
-  · exact ⟨∅, Finset.empty_subset _, by simp, fun h => absurd h hpU, fun h => absurd h hpB,
-      fun _ x hx => absurd hx (Finset.notMem_empty x)⟩
+  · exact ⟨∅, empty_subset _, by simp, fun h => absurd h hpU, fun h => absurd h hpB,
+      fun _ x hx => absurd hx (notMem_empty x)⟩
 
 theorem prune : OMA.R_Erdos101_erdos_101_R3_H2_R6_H2_R1_H2_R2.H1 := by
   dsimp only [OMA.R_Erdos101_erdos_101_R3_H2_R6_H2_R1_H2_R2.H1]
@@ -130,32 +130,32 @@ theorem prune : OMA.R_Erdos101_erdos_101_R3_H2_R6_H2_R1_H2_R2.H1 := by
     have hsub : U.filter (fun q => a ∈ w q) ⊆
         {a} ∪ (B.erase a).biUnion (fun y => (U \ B).filter (fun q => q ∈ line[ℝ, a, y])) := by
       intro q hq
-      obtain ⟨hqU, haq⟩ := Finset.mem_filter.mp hq
+      obtain ⟨hqU, haq⟩ := mem_filter.mp hq
       by_cases hqB : q ∈ B
-      · rw [hwself q hqB, Finset.mem_singleton] at haq
+      · rw [hwself q hqB, mem_singleton] at haq
         subst haq
-        exact Finset.mem_union_left _ (Finset.mem_singleton_self _)
+        exact mem_union_left _ (mem_singleton_self _)
       · obtain ⟨y, hyB, hay, hqline⟩ := hwoff q hqB a haq
-        refine Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨y, ?_, ?_⟩)
-        · exact Finset.mem_erase.mpr ⟨fun h => hay h.symm, hyB⟩
-        · exact Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hqU, hqB⟩, hqline⟩
+        refine mem_union_right _ (mem_biUnion.mpr ⟨y, ?_, ?_⟩)
+        · exact mem_erase.mpr ⟨fun h => hay h.symm, hyB⟩
+        · exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨hqU, hqB⟩, hqline⟩
     calc (U.filter (fun q => a ∈ w q)).card
         ≤ ({a} ∪ (B.erase a).biUnion
-            (fun y => (U \ B).filter (fun q => q ∈ line[ℝ, a, y]))).card := Finset.card_le_card hsub
+            (fun y => (U \ B).filter (fun q => q ∈ line[ℝ, a, y]))).card := card_le_card hsub
       _ ≤ ({a} : Finset ℝ²).card + ((B.erase a).biUnion
-            (fun y => (U \ B).filter (fun q => q ∈ line[ℝ, a, y]))).card := Finset.card_union_le _ _
+            (fun y => (U \ B).filter (fun q => q ∈ line[ℝ, a, y]))).card := card_union_le _ _
       _ ≤ 1 + ∑ y ∈ B.erase a, ((U \ B).filter (fun q => q ∈ line[ℝ, a, y])).card := by
-          rw [Finset.card_singleton]
-          exact Nat.add_le_add_left Finset.card_biUnion_le _
+          rw [card_singleton]
+          exact Nat.add_le_add_left card_biUnion_le _
       _ ≤ 1 + ∑ y ∈ B.erase a, 2 := by
           apply Nat.add_le_add_left
-          apply Finset.sum_le_sum
+          apply sum_le_sum
           intro y hy
-          obtain ⟨hya, hyB⟩ := Finset.mem_erase.mp hy
+          obtain ⟨hya, hyB⟩ := mem_erase.mp hy
           exact off_anchor_card_le_two hBU hnc ha hyB (fun h => hya h.symm)
       _ ≤ 1 + 2 * B.card := by
-          rw [Finset.sum_const, smul_eq_mul]
-          have := Finset.card_erase_le (s := B) (a := a)
+          rw [sum_const, smul_eq_mul]
+          have := card_erase_le (s := B) (a := a)
           omega
   -- each point overlaps the witness sets of at most 4(1 + 2|B|) points
   have hpoint : ∀ p ∈ U, (U.filter (fun q => ¬ Disjoint (w p) (w q))).card ≤ 4 * (1 + 2 * B.card) := by
@@ -163,17 +163,17 @@ theorem prune : OMA.R_Erdos101_erdos_101_R3_H2_R6_H2_R1_H2_R2.H1 := by
     have hsub : U.filter (fun q => ¬ Disjoint (w p) (w q)) ⊆
         (w p).biUnion (fun a => U.filter (fun q => a ∈ w q)) := by
       intro q hq
-      obtain ⟨hqU, hdis⟩ := Finset.mem_filter.mp hq
-      obtain ⟨a, hap, haq⟩ := Finset.not_disjoint_iff.mp hdis
-      exact Finset.mem_biUnion.mpr ⟨a, hap, Finset.mem_filter.mpr ⟨hqU, haq⟩⟩
+      obtain ⟨hqU, hdis⟩ := mem_filter.mp hq
+      obtain ⟨a, hap, haq⟩ := not_disjoint_iff.mp hdis
+      exact mem_biUnion.mpr ⟨a, hap, mem_filter.mpr ⟨hqU, haq⟩⟩
     calc (U.filter (fun q => ¬ Disjoint (w p) (w q))).card
-        ≤ ((w p).biUnion (fun a => U.filter (fun q => a ∈ w q))).card := Finset.card_le_card hsub
-      _ ≤ ∑ a ∈ w p, (U.filter (fun q => a ∈ w q)).card := Finset.card_biUnion_le
+        ≤ ((w p).biUnion (fun a => U.filter (fun q => a ∈ w q))).card := card_le_card hsub
+      _ ≤ ∑ a ∈ w p, (U.filter (fun q => a ∈ w q)).card := card_biUnion_le
       _ ≤ ∑ a ∈ w p, (1 + 2 * B.card) := by
-          apply Finset.sum_le_sum
+          apply sum_le_sum
           intro a ha
           exact hanchor a (hwB p ha)
-      _ = (w p).card * (1 + 2 * B.card) := by rw [Finset.sum_const, smul_eq_mul]
+      _ = (w p).card * (1 + 2 * B.card) := by rw [sum_const, smul_eq_mul]
       _ ≤ 4 * (1 + 2 * B.card) := Nat.mul_le_mul_right _ (hw4 p)
   -- ordered pairs of distinct points with overlapping witness sets
   set P := (U ×ˢ U).filter (fun pq => pq.1 ≠ pq.2 ∧ ¬ Disjoint (w pq.1) (w pq.2)) with hP
@@ -181,34 +181,34 @@ theorem prune : OMA.R_Erdos101_erdos_101_R3_H2_R6_H2_R1_H2_R2.H1 := by
     have hsub : P ⊆ U.biUnion (fun p =>
         (U.filter (fun q => ¬ Disjoint (w p) (w q))).image (fun q => (p, q))) := by
       intro pq hpq
-      obtain ⟨hmem, _, hdis⟩ := Finset.mem_filter.mp hpq
-      obtain ⟨h1, h2⟩ := Finset.mem_product.mp hmem
-      refine Finset.mem_biUnion.mpr ⟨pq.1, h1, Finset.mem_image.mpr ⟨pq.2, ?_, rfl⟩⟩
-      exact Finset.mem_filter.mpr ⟨h2, hdis⟩
-    calc P.card ≤ _ := Finset.card_le_card hsub
+      obtain ⟨hmem, _, hdis⟩ := mem_filter.mp hpq
+      obtain ⟨h1, h2⟩ := mem_product.mp hmem
+      refine mem_biUnion.mpr ⟨pq.1, h1, mem_image.mpr ⟨pq.2, ?_, rfl⟩⟩
+      exact mem_filter.mpr ⟨h2, hdis⟩
+    calc P.card ≤ _ := card_le_card hsub
       _ ≤ ∑ p ∈ U, ((U.filter (fun q => ¬ Disjoint (w p) (w q))).image (fun q => (p, q))).card :=
-          Finset.card_biUnion_le
+          card_biUnion_le
       _ ≤ ∑ p ∈ U, (4 * (1 + 2 * B.card)) := by
-          apply Finset.sum_le_sum
+          apply sum_le_sum
           intro p hp
-          exact Finset.card_image_le.trans (hpoint p hp)
-      _ = U.card * (4 * (1 + 2 * B.card)) := by rw [Finset.sum_const, smul_eq_mul]
+          exact card_image_le.trans (hpoint p hp)
+      _ = U.card * (4 * (1 + 2 * B.card)) := by rw [sum_const, smul_eq_mul]
   -- the good lines
   set K := A.filter (fun L => ∀ p ∈ U, ∀ q ∈ U, p ∈ L → q ∈ L → p ≠ q → Disjoint (w p) (w q))
     with hK
   have hbad : A.filter (fun L => ¬ (∀ p ∈ U, ∀ q ∈ U, p ∈ L → q ∈ L → p ≠ q →
       Disjoint (w p) (w q))) ⊆ P.image (fun pq => line[ℝ, pq.1, pq.2]) := by
     intro L hL
-    obtain ⟨hLA, hnot⟩ := Finset.mem_filter.mp hL
+    obtain ⟨hLA, hnot⟩ := mem_filter.mp hL
     push Not at hnot
     obtain ⟨p, hp, q, hq, hpL, hqL, hpq, hdis⟩ := hnot
-    refine Finset.mem_image.mpr ⟨(p, q), ?_, line_eq_of_four_line (hA L hLA) hpL hqL hpq⟩
-    exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hp, hq⟩, hpq, hdis⟩
-  refine ⟨K, Finset.filter_subset _ _, ?_, ?_⟩
-  · have hsplit := Finset.card_filter_add_card_filter_not
+    refine mem_image.mpr ⟨(p, q), ?_, line_eq_of_four_line (hA L hLA) hpL hqL hpq⟩
+    exact mem_filter.mpr ⟨mem_product.mpr ⟨hp, hq⟩, hpq, hdis⟩
+  refine ⟨K, filter_subset _ _, ?_, ?_⟩
+  · have hsplit := card_filter_add_card_filter_not
       (s := A) (fun L => ∀ p ∈ U, ∀ q ∈ U, p ∈ L → q ∈ L → p ≠ q → Disjoint (w p) (w q))
-    have h1 := Finset.card_le_card hbad
-    have h2 := (Finset.card_image_le (s := P) (f := fun pq => line[ℝ, pq.1, pq.2]))
+    have h1 := card_le_card hbad
+    have h2 := (card_image_le (s := P) (f := fun pq => line[ℝ, pq.1, pq.2]))
     have h3 : U.card * (4 * (1 + 2 * B.card)) ≤ 12 * (B.card + 1) * U.card := by
       have : 4 * (1 + 2 * B.card) ≤ 12 * (B.card + 1) := by omega
       calc U.card * (4 * (1 + 2 * B.card)) ≤ U.card * (12 * (B.card + 1)) :=
@@ -217,7 +217,7 @@ theorem prune : OMA.R_Erdos101_erdos_101_R3_H2_R6_H2_R1_H2_R2.H1 := by
     rw [← hK] at hsplit
     omega
   · intro L hLK
-    obtain ⟨hLA, hgood⟩ := Finset.mem_filter.mp hLK
+    obtain ⟨hLA, hgood⟩ := mem_filter.mp hLK
     set s := U.filter (fun p => p ∈ L) with hs
     have hscard : s.card = 4 := by
       have h := (hA L hLA).2
@@ -231,11 +231,11 @@ theorem prune : OMA.R_Erdos101_erdos_101_R3_H2_R6_H2_R1_H2_R2.H1 := by
     have hxs : ∀ i, x i ∈ s := fun i => (e.symm i).2
     refine ⟨x, fun i => w (x i), ?_, ?_⟩
     · intro i
-      obtain ⟨hxU, hxL⟩ := Finset.mem_filter.mp (hxs i)
+      obtain ⟨hxU, hxL⟩ := mem_filter.mp (hxs i)
       exact ⟨hxU, hxL, hwB _, hw4 _, hwS _ hxU⟩
     · intro i j hij
-      obtain ⟨hxU, hxL⟩ := Finset.mem_filter.mp (hxs i)
-      obtain ⟨hyU, hyL⟩ := Finset.mem_filter.mp (hxs j)
+      obtain ⟨hxU, hxL⟩ := mem_filter.mp (hxs i)
+      obtain ⟨hyU, hyL⟩ := mem_filter.mp (hxs j)
       exact hgood _ hxU _ hyU hxL hyL (fun h => hij (x.injective h))
 
 end PruneWitness

@@ -1,5 +1,8 @@
 import OMAReductions.R_wp_reinhardt_s_conjecture_R1_H2_R1
 import Mathlib
+open Real
+open ENNReal
+open Metric
 
 /-!
 Proof of `wp-reinhardt-s-conjecture.R1.H2.R1.H1`: Thue hexagonal circle and ellipse lattice-packing
@@ -19,16 +22,16 @@ private lemma norm_sq_eq (x : E) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
 
 /-- Planar Lebesgue area of the unit disk `Metric.closedBall (0 : E) 1` equals `π`. -/
 private lemma volume_unit_disk :
-    (volume (Metric.closedBall (0 : E) 1)).toReal = Real.pi := by
+    (volume (closedBall (0 : E) 1)).toReal = Real.pi := by
   rw [EuclideanSpace.volume_closedBall]
   have hcard : Fintype.card (Fin 2) = 2 := Fintype.card_fin 2
   rw [hcard]
-  have hsq_pi : Real.sqrt Real.pi ^ 2 = Real.pi := Real.sq_sqrt Real.pi_pos.le
+  have hsq_pi : sqrt Real.pi ^ 2 = Real.pi := sq_sqrt pi_pos.le
   have hgam_arg : ((2 : ℕ) : ℝ) / 2 + 1 = 1 + 1 := by norm_num
   have hgam : Real.Gamma (((2 : ℕ) : ℝ) / 2 + 1) = 1 := by
     rw [hgam_arg, Real.Gamma_add_one one_ne_zero, Real.Gamma_one, mul_one]
-  rw [ENNReal.ofReal_one, one_pow, one_mul, hsq_pi, hgam, div_one,
-    ENNReal.toReal_ofReal Real.pi_pos.le]
+  rw [ofReal_one, one_pow, one_mul, hsq_pi, hgam, div_one,
+    toReal_ofReal pi_pos.le]
 
 /-- Positive definiteness of the Eisenstein quadratic form `m^2 + m*n + n^2` on nonzero integer
 pairs `(m, n) ≠ (0, 0)`. -/
@@ -57,24 +60,24 @@ private lemma interior_image_add_right (v : E) (S : Set E) :
 `Metric.closedBall (0 : E) 1` with density `π / (2 * √3)`. -/
 private lemma hexagonal_density_le_unit_disk
     (hbdd : BddAbove {δ | ∃ b₁ b₂ : E, covol b₁ b₂ ≠ 0 ∧
-      Packs (Metric.closedBall (0 : E) 1) b₁ b₂ ∧
-      δ = (volume (Metric.closedBall (0 : E) 1)).toReal / covol b₁ b₂}) :
-    Real.pi / (2 * Real.sqrt 3) ≤ latticePackingDensity (Metric.closedBall (0 : E) 1) := by
+      Packs (closedBall (0 : E) 1) b₁ b₂ ∧
+      δ = (volume (closedBall (0 : E) 1)).toReal / covol b₁ b₂}) :
+    Real.pi / (2 * sqrt 3) ≤ latticePackingDensity (closedBall (0 : E) 1) := by
   let b₁ : E := (2 : ℝ) • EuclideanSpace.single 0 1
-  let b₂ : E := EuclideanSpace.single 0 1 + Real.sqrt 3 • EuclideanSpace.single 1 1
-  have hsqrt3_pos : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-  have hsq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  let b₂ : E := EuclideanSpace.single 0 1 + sqrt 3 • EuclideanSpace.single 1 1
+  have hsqrt3_pos : 0 < sqrt 3 := sqrt_pos.mpr (by norm_num)
+  have hsq3 : sqrt 3 ^ 2 = 3 := sq_sqrt (by norm_num)
   have hb₁0 : b₁ 0 = 2 := by simp [b₁]
   have hb₁1 : b₁ 1 = 0 := by simp [b₁]
   have hb₂0 : b₂ 0 = 1 := by simp [b₂]
-  have hb₂1 : b₂ 1 = Real.sqrt 3 := by simp [b₂]
-  have hcov : covol b₁ b₂ = 2 * Real.sqrt 3 := by
+  have hb₂1 : b₂ 1 = sqrt 3 := by simp [b₂]
+  have hcov : covol b₁ b₂ = 2 * sqrt 3 := by
     unfold covol
     rw [hb₁0, hb₁1, hb₂0, hb₂1]
-    have hpos : 0 < 2 * Real.sqrt 3 - 0 * 1 := by linarith
+    have hpos : 0 < 2 * sqrt 3 - 0 * 1 := by linarith
     rw [abs_of_pos hpos]
     ring
-  have hpack : Packs (Metric.closedBall (0 : E) 1) b₁ b₂ := by
+  have hpack : Packs (closedBall (0 : E) 1) b₁ b₂ := by
     rintro v ⟨m, n, hv_eq⟩ hv_ne
     have hmn : m ≠ 0 ∨ n ≠ 0 := by
       by_cases hm : m = 0
@@ -86,18 +89,18 @@ private lemma hexagonal_density_le_unit_disk
         · exact Or.inr hn
       · exact Or.inl hm
     have hquad_int : (1 : ℤ) ≤ m ^ 2 + m * n + n ^ 2 := eisenstein_norm_ge_one hmn
-    have hquad_real : (1 : ℝ) ≤ (m : ℝ) ^ 2 + (m : ℝ) * (n : ℝ) + (n : ℝ) ^ 2 := by
-      exact_mod_cast hquad_int
+    have hquad_real : (1 : ℝ) ≤ (m : ℝ) ^ 2 + (m : ℝ) * (n : ℝ) + (n : ℝ) ^ 2 :=
+      mod_cast hquad_int
     have hv0 : v 0 = 2 * (m : ℝ) + (n : ℝ) := by
       rw [hv_eq]
       simp [hb₁0, hb₂0]
       ring
-    have hv1 : v 1 = (n : ℝ) * Real.sqrt 3 := by
+    have hv1 : v 1 = (n : ℝ) * sqrt 3 := by
       rw [hv_eq]
       simp [hb₁1, hb₂1]
     have hnorm_sq : 4 ≤ ‖v‖ ^ 2 := by
       rw [norm_sq_eq v, hv0, hv1]
-      have h1sq : ((n : ℝ) * Real.sqrt 3) ^ 2 = 3 * (n : ℝ) ^ 2 := by
+      have h1sq : ((n : ℝ) * sqrt 3) ^ 2 = 3 * (n : ℝ) ^ 2 := by
         rw [mul_pow, hsq3]
         ring
       rw [h1sq]
@@ -107,9 +110,9 @@ private lemma hexagonal_density_le_unit_disk
     rw [Set.disjoint_left]
     intro y hy₁ hy₂
     rw [interior_image_add_right, interior_closedBall (0 : E) one_ne_zero] at hy₂
-    rw [interior_closedBall (0 : E) one_ne_zero, Metric.mem_ball, dist_zero_right] at hy₁
+    rw [interior_closedBall (0 : E) one_ne_zero, mem_ball, dist_zero_right] at hy₁
     rcases hy₂ with ⟨z, hz, rfl⟩
-    rw [Metric.mem_ball, dist_zero_right] at hz
+    rw [mem_ball, dist_zero_right] at hz
     have hsub : v = z + v - z := by abel
     have htri : ‖v‖ ≤ ‖z + v‖ + ‖z‖ := by
       conv_lhs => rw [hsub]
@@ -123,33 +126,33 @@ private lemma hexagonal_density_le_unit_disk
 
 /-- Numerical comparison `(8 - 4 * √2 - log 2) / (2 * √2 - 1) ≤ π / (2 * √3)`. -/
 private lemma smoothedOctagon_le_thue :
-    smoothedOctagonDensity ≤ Real.pi / (2 * Real.sqrt 3) := by
-  have hpi : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
-  have hlog2 : (0.693 : ℝ) < Real.log 2 := by linarith [Real.log_two_gt_d9]
-  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hsqrt2_nn : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
-  have hsqrt2_lb : (1.4142 : ℝ) < Real.sqrt 2 := by nlinarith
-  have hsq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hsqrt3_nn : 0 ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
-  have hsqrt3_pos : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-  have hsqrt3_ub : Real.sqrt 3 < (1.7321 : ℝ) := by nlinarith
+    smoothedOctagonDensity ≤ Real.pi / (2 * sqrt 3) := by
+  have hpi : (3.1415 : ℝ) < Real.pi := pi_gt_d4
+  have hlog2 : (0.693 : ℝ) < Real.log 2 := by linarith [log_two_gt_d9]
+  have hsq2 : sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
+  have hsqrt2_nn : 0 ≤ sqrt 2 := sqrt_nonneg 2
+  have hsqrt2_lb : (1.4142 : ℝ) < sqrt 2 := by nlinarith
+  have hsq3 : sqrt 3 ^ 2 = 3 := sq_sqrt (by norm_num)
+  have hsqrt3_nn : 0 ≤ sqrt 3 := sqrt_nonneg 3
+  have hsqrt3_pos : 0 < sqrt 3 := sqrt_pos.mpr (by norm_num)
+  have hsqrt3_ub : sqrt 3 < (1.7321 : ℝ) := by nlinarith
   unfold smoothedOctagonDensity
   rw [div_le_div_iff₀ (by linarith) (by linarith)]
-  have hlhs : (8 - 4 * Real.sqrt 2 - Real.log 2) * (2 * Real.sqrt 3) < 1.6502 * 3.4642 := by
+  have hlhs : (8 - 4 * sqrt 2 - Real.log 2) * (2 * sqrt 3) < 1.6502 * 3.4642 := by
     nlinarith
-  have hrhs : 3.1415 * 1.8284 < Real.pi * (2 * Real.sqrt 2 - 1) := by
+  have hrhs : 3.1415 * 1.8284 < Real.pi * (2 * sqrt 2 - 1) := by
     nlinarith
   linarith
 
 theorem main : OMA.R_wp_reinhardt_s_conjecture_R1_H2_R1.H1 := by
   intro K hbdd_ball _ hgl2 hell
   rcases hell with ⟨T, rfl⟩
-  have himg : T.symm '' (T '' Metric.closedBall (0 : E) 1) = Metric.closedBall (0 : E) 1 := by
+  have himg : T.symm '' (T '' closedBall (0 : E) 1) = closedBall (0 : E) 1 := by
     ext x
     simp
   have hdens_eq :
-      latticePackingDensity (T '' Metric.closedBall (0 : E) 1) =
-        latticePackingDensity (Metric.closedBall (0 : E) 1) := by
+      latticePackingDensity (T '' closedBall (0 : E) 1) =
+        latticePackingDensity (closedBall (0 : E) 1) := by
     have hsymm := hgl2 T.symm
     rw [himg] at hsymm
     exact hsymm.symm
