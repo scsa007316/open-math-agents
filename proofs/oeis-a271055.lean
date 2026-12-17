@@ -11,11 +11,7 @@ def bg : ℕ → Bool
 
 lemma countP_const (p : ℤ × ℤ) (f : ℤ × ℤ → Bool) (b : Bool) (h : ∀ q ∈ nbrs p, f q = b) :
     (nbrs p).countP f = cond b 4 0 := by
-  have h1 := h (p.1 + 1, p.2) (by simp [nbrs])
-  have h2 := h (p.1 - 1, p.2) (by simp [nbrs])
-  have h3 := h (p.1, p.2 + 1) (by simp [nbrs])
-  have h4 := h (p.1, p.2 - 1) (by simp [nbrs])
-  cases b <;> simp [nbrs, h1, h2, h3, h4]
+  cases b <;> simp_all [nbrs]
 
 /-- `p` lies outside the light cone of the origin at time `t`: `t < |x| + |y|`. -/
 def far (t : ℕ) (p : ℤ × ℤ) : Prop :=
@@ -75,12 +71,8 @@ lemma init_ok (s : Bool × List ℕ) (h : initOK s = true) : ∀ p, state 0 p = 
   · obtain ⟨i, hi, j, hj, rfl⟩ := in_window p hw
     rw [hcells i hi j hj]
     rfl
-  · unfold decode
-    rw [if_neg hw, hbg]
-    show decide (p = (0, 0)) = false
-    simp only [decide_eq_false_iff_not]
-    rintro rfl
-    exact hw ⟨by simp, by simp, by simp, by simp⟩
+  · rw [decode, if_neg hw, hbg]
+    exact decide_eq_false (by rintro rfl; exact hw ⟨by simp, by simp, by simp, by simp⟩)
 
 lemma step_ok (t : ℕ) (s s' : Bool × List ℕ) (ht : t + 1 ≤ W) (hs : ∀ p, state t p = decode s p)
     (hb : s.1 = bg t) (hok : stepOK s s' = true) : ∀ p, state (t + 1) p = decode s' p := by
@@ -131,7 +123,7 @@ lemma step_border (t : ℕ) (s s' : Bool × List ℕ) (hs : ∀ p, state t p = d
     rw [hcells i hi j hj]
     show rule (state t (cell i j)) ((nbrs (cell i j)).countP (fun q => state t q)) = _
     rw [hs, show (fun q => state t q) = decode s from funext hs]
-  · have hp : decode s p = s.1 := by unfold decode; rw [if_neg hw]
+  · have hp : decode s p = s.1 := if_neg hw
     have hn : ∀ q ∈ nbrs p, decode s q = s.1 := by
       intro q hq
       by_cases hqw : -(W : ℤ) ≤ q.1 ∧ q.1 ≤ W ∧ -(W : ℤ) ≤ q.2 ∧ q.2 ≤ W
@@ -139,7 +131,7 @@ lemma step_border (t : ℕ) (s s' : Bool × List ℕ) (hs : ∀ p, state t p = d
         have := (List.all_eq_true.mp ((List.all_eq_true.mp hbd) i (List.mem_range.mpr hi)))
           j (List.mem_range.mpr hj)
         rcases hb with rfl | rfl | rfl | rfl <;> simpa using this
-      · unfold decode; rw [if_neg hqw]
+      · exact if_neg hqw
     show rule (state t p) ((nbrs p).countP (fun q => state t q)) = decode s' p
     rw [hs, show (fun q => state t q) = decode s from funext hs, hp, countP_const p _ s.1 hn]
     unfold decode
@@ -346,22 +338,6 @@ theorem closed0 (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = ((((4 : ℚ) * ((4 : �
     push_cast at c0 ⊢
     linear_combination (1 / (1 : ℚ)) * c0
 
-/-- a(n) = 7*a(n-1) - 14*a(n-2) + 8*a(n-3) for n>4 -/
-theorem recurrence1 (n : ℕ) (hn : 5 ≤ n) : (a n : ℤ) = ((((7 : ℤ) * (a (n - 1) : ℤ)) - ((14 : ℤ) * (a (n - 2) : ℤ))) + ((8 : ℤ) * (a (n - 3) : ℤ))) := by
-  rcases Nat.lt_or_ge n 6 with hlt | hge
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6] at *
-  · suffices hq : (a n : ℚ) = ((((7 : ℚ) * (a (n - 1) : ℚ)) - ((14 : ℚ) * (a (n - 2) : ℚ))) + ((8 : ℚ) * (a (n - 3) : ℚ))) by exact_mod_cast hq
-    obtain ⟨q, rfl⟩ : ∃ q, n = 6 + q := ⟨n - 6, by omega⟩
-    have c0 := cfn0 (6 + q) (by omega) (by omega)
-    rw [show 6 + q - 1 = 5 + q by omega]
-    have c1 := cfn0 (5 + q) (by omega) (by omega)
-    rw [show 6 + q - 2 = 4 + q by omega]
-    have c2 := cfn0 (4 + q) (by omega) (by omega)
-    rw [show 6 + q - 3 = 3 + q by omega]
-    have c3 := cfn0 (3 + q) (by omega) (by omega)
-    try simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul] at c0 c1 c2 c3 ⊢
-    push_cast at c0 c1 c2 c3 ⊢
-    linear_combination (1 / (1 : ℚ)) * c0 + (-((7 : ℚ)) / (1 : ℚ)) * c1 + (-((-14 : ℚ)) / (1 : ℚ)) * c2 + (-((8 : ℚ)) / (1 : ℚ)) * c3
 
 lemma gfrec2 (n : ℕ) (hn : 5 ≤ n) : (a n : ℚ) = ((7 : ℚ)) * (a (n - 1) : ℚ) + ((-14 : ℚ)) * (a (n - 2) : ℚ) + ((8 : ℚ)) * (a (n - 3) : ℚ) := by
   rcases Nat.lt_or_ge n 6 with hlt | hge
@@ -377,6 +353,11 @@ lemma gfrec2 (n : ℕ) (hn : 5 ≤ n) : (a n : ℚ) = ((7 : ℚ)) * (a (n - 1) :
     try simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul] at c0 c1 c2 c3 ⊢
     push_cast at c0 c1 c2 c3 ⊢
     linear_combination (1 / (1 : ℚ)) * c0 + (-((7 : ℚ)) / (1 : ℚ)) * c1 + (-((-14 : ℚ)) / (1 : ℚ)) * c2 + (-((8 : ℚ)) / (1 : ℚ)) * c3
+
+/-- a(n) = 7*a(n-1) - 14*a(n-2) + 8*a(n-3) for n>4 -/
+theorem recurrence1 (n : ℕ) (hn : 5 ≤ n) : (a n : ℤ) = ((((7 : ℤ) * (a (n - 1) : ℤ)) - ((14 : ℤ) * (a (n - 2) : ℤ))) + ((8 : ℤ) * (a (n - 3) : ℤ))) := by
+  suffices hq : (a n : ℚ) = ((((7 : ℚ) * (a (n - 1) : ℚ)) - ((14 : ℚ) * (a (n - 2) : ℚ))) + ((8 : ℚ) * (a (n - 3) : ℚ))) by exact_mod_cast hq
+  linear_combination gfrec2 n hn
 
 open PowerSeries in
 /-- G.f.: (1 - 2*x + 15*x^2 + 22*x^3 - 72*x^4) / ((1 - x)*(1 - 2*x)*(1 - 4*x)) -/
