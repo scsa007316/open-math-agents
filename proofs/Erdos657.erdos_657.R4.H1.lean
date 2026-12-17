@@ -3,20 +3,16 @@ import Mathlib.Combinatorics.Additive.PluenneckeRuzsa
 import Mathlib.Combinatorics.SimpleGraph.Triangle.Tripartite
 import Mathlib.Combinatorics.SimpleGraph.Triangle.Removal
 
--- Credit: @longvvy
 -- Adapted from the merged proof of Erdos657.erdos_657.variants.higher_dim.R3.H1.
 
 /-!
 Step `Erdos657.erdos_657.R4.H1`: one-dimensional Euclidean distinct-distances
 lower bound for isosceles-free finite sets in `ℝ^1`.
 
-Original proof: `@bdolan02`.
-The transfer lemma in R4 follows the higher-dimensional reduction by `@perturbedmuffin`.
 Real-line bound `bnd_size` (via Pluennecke-Ruzsa and triangle removal, proving the 1D
 distinct-distances lower bound of Adrian Dumitrescu, Discrete Math. 2008, for Erdos Problem 657)
 adapted from the historical merged proof `proofs/Erdos657.erdos_657.variants.dim_one.lean`
 (commit `7c91a813a44cdb1a469d38d0adac643fb1730519`, blob `920a3baa5f9aec1ecd2b183451eb936db5e23c27`)
-by `@jacklarmer` (PR `#65013`), building on `@joshuadc11` (PR `#16178`) and `@Genbox` (PR `#1630`).
 -/
 
 namespace OMA.P_Erdos657_erdos_657_R4_H1
@@ -50,6 +46,7 @@ private instance idx_disj (A : Finset ℝ) [DecidableEq ℝ] : ExplicitDisjoint 
    fun _ _ _ _ h h' => Subtype.ext (by have := (mem_idx.mp h).2; have := (mem_idx.mp h').2; linarith),
    fun _ _ _ _ h h' => Subtype.ext ((mem_idx.mp h).2.trans (mem_idx.mp h').2.symm)⟩
 
+-- shorter proof of `bnd_size` adapted from merged proofs/Erdos657.erdos_657.variants.dim_one.lean
 private lemma bnd_size (C : ℝ) (hC : 0 ≤ C) :
     ∃ B : ℕ, ∀ A : Finset ℝ, B ≤ A.card → (A : Set ℝ).IsIsoscelesFree →
       C * A.card ≤ distinctDistances A := by
@@ -64,7 +61,7 @@ private lemma bnd_size (C : ℝ) (hC : 0 ≤ C) :
   refine ⟨B, fun A hcard hfree => ?_⟩
   by_contra! hsmall
   have hN : (0 : ℝ) < A.card := (lt_of_le_of_lt (le_max_left 0 (1 / δ)) hB).trans_le (by exact_mod_cast hcard)
-  have hN1 : (1 : ℝ) ≤ A.card := by exact_mod_cast Nat.succ_le_of_lt (show 0 < A.card by exact_mod_cast hN)
+  have hN1 : (1 : ℝ) ≤ A.card := by exact_mod_cast hN
   have hDb : (A - A).card ≤ 2 * distinctDistances A + 1 := by
     let D := distanceSet A
     have hs : A - A ⊆ insert 0 (D ∪ -D) := fun x hx => by
@@ -72,9 +69,8 @@ private lemma bnd_size (C : ℝ) (hC : 0 ≤ C) :
       by_cases h : a = b
       · simp [h]
       have hd' : dist a b ∈ D := mem_image.mpr ⟨(a, b), mem_offDiag.mpr ⟨ha, hb, h⟩, rfl⟩
-      rcases le_total 0 (a - b) with hp | hn
-      · exact mem_insert_of_mem (mem_union_left _ (by simpa [Real.dist_eq, abs_of_nonneg hp] using hd'))
-      · exact mem_insert_of_mem (mem_union_right _ (by simpa [Real.dist_eq, abs_of_nonpos hn] using hd'))
+      rw [Real.dist_eq] at hd'
+      rcases abs_choice (a - b) with h' | h' <;> simp_all
     have hcu := card_union_le D (-D); rw [card_neg] at hcu
     have := (card_le_card hs).trans (card_insert_le _ _)
     change _ ≤ 2 * D.card + 1; omega
@@ -84,7 +80,7 @@ private lemma bnd_size (C : ℝ) (hC : 0 ≤ C) :
   have hSum : ((A + A).card : ℝ) ≤ K ^ 2 * A.card := by
     have hR := NNRat.cast_le (K := ℝ).mpr (pluennecke_ruzsa_inequality_nsmul_sub (card_pos.mp (by exact_mod_cast hN)) A 2)
     have hsb : ((A + A).card : ℝ) ≤ (((A - A).card : ℝ) / A.card) ^ 2 * A.card := by
-      simpa only [two_nsmul, NNRat.cast_natCast, NNRat.cast_div, NNRat.cast_pow, NNRat.cast_mul] using hR
+      simpa [two_nsmul] using hR
     refine hsb.trans ?_; gcongr; exact (div_le_iff₀ hN).mpr hDiff
   let t := idx A
   have htcard : t.card = A.card ^ 2 := by simp [t, idx, Fintype.card_prod, sq]
@@ -105,11 +101,9 @@ private lemma bnd_size (C : ℝ) (hC : 0 ≤ C) :
   have htri := (farFromTriangleFree t (by simpa [v] using hcnt)).le_card_cliqueFinset
   rw [card_triangles, htcard] at htri
   have htri' : δ * (v : ℝ) ^ 3 ≤ (A.card : ℝ) ^ 2 := by
-    simpa [δ, v, Fintype.card_sum, Nat.cast_add, add_assoc] using htri
+    simpa [δ, v, add_assoc] using htri
   have hcancel : (A.card : ℝ) * δ ≤ 1 := le_of_mul_le_mul_right (a := (A.card : ℝ) ^ 2) (by
-    rw [one_mul]; calc (A.card : ℝ) * δ * (A.card : ℝ) ^ 2 = δ * (A.card : ℝ) ^ 3 := by ring
-      _ ≤ δ * (v : ℝ) ^ 3 := by gcongr
-      _ ≤ _ := htri') (pow_pos hN 2)
+    linarith [(mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hN.le hvl 3) hd.le).trans htri']) (pow_pos hN 2)
   exact (not_lt_of_ge ((le_div_iff₀ hd).mpr hcancel)) <|
     (lt_of_le_of_lt (le_max_right 0 (1 / δ)) hB).trans_le (by exact_mod_cast hcard)
 

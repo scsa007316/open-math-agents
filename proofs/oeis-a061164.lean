@@ -26,27 +26,19 @@ namespace A061164P
 
 open OMA.S_oeis_a061164
 
-lemma factorial_prod_ne_zero (L : List ℕ) : (L.map Nat.factorial).prod ≠ 0 := by
-  simp [Nat.factorial_ne_zero]
-
-lemma padic_prod_factorial (p : ℕ) [hp : Fact p.Prime] (L : List ℕ) :
-    padicValNat p (L.map Nat.factorial).prod = (L.map (fun n => padicValNat p n.factorial)).sum := by
-  rw [← Fin.prod_univ_fun_getElem L Nat.factorial, ← Fin.sum_univ_fun_getElem L (fun n => padicValNat p n.factorial)]
-  have hf (i : Fin L.length) (_hi : i ∈ Finset.univ) : (L[i.val]).factorial ≠ 0 := Nat.factorial_ne_zero _
-  have hh : (padicValNat p (∏ i : Fin L.length, (L[i.val]).factorial) : ℕ∞) =
-      ((∑ i : Fin L.length, padicValNat p (L[i.val]).factorial : ℕ) : ℕ∞) := by
-    rw [padicValNat_eq_emultiplicity (Finset.prod_ne_zero_iff.mpr hf), Nat.cast_sum]
-    exact (Finset.emultiplicity_prod (Nat.prime_iff.mp hp.out) Finset.univ (fun i : Fin L.length => (L[i.val]).factorial)).trans
-      (Finset.sum_congr rfl (fun i hi => (padicValNat_eq_emultiplicity (hf i hi)).symm))
-  exact_mod_cast hh
+-- shorter proof of `factorial_prod_dvd_of_floor` adapted from merged proofs/oeis-a295468.lean
+lemma padic_prod_factorial (p : ℕ) [Fact p.Prime] : ∀ L : List ℕ,
+    padicValNat p (L.map Nat.factorial).prod = (L.map (fun n => padicValNat p n.factorial)).sum
+  | [] => by simp
+  | a :: L => by simp [padicValNat.mul, Nat.factorial_ne_zero, padic_prod_factorial p L]
 
 lemma factorial_prod_dvd_of_floor (A B : List ℕ)
     (h : ∀ q : ℕ, 0 < q →
       (B.map (fun n => n / q)).sum ≤ (A.map (fun n => n / q)).sum) :
     (B.map Nat.factorial).prod ∣ (A.map Nat.factorial).prod := by
   classical
-  apply (Nat.factorization_prime_le_iff_dvd (factorial_prod_ne_zero B)
-    (factorial_prod_ne_zero A)).mp
+  apply (Nat.factorization_prime_le_iff_dvd (by simp [Nat.factorial_ne_zero])
+    (by simp [Nat.factorial_ne_zero])).mp
   intro p hp
   letI : Fact p.Prime := ⟨hp⟩
   rw [Nat.factorization_def _ hp, Nat.factorization_def _ hp,
@@ -60,17 +52,11 @@ lemma factorial_prod_dvd_of_floor (A B : List ℕ)
   have swap (L : List ℕ) (hL : ∀ x ∈ L, x ∈ A ++ B) :
       (L.map (fun n => padicValNat p n.factorial)).sum =
         ∑ j ∈ Finset.Ico 1 bound, (L.map (fun n => n / p^j)).sum := by
-    calc
-      _ = (L.map (fun n => ∑ j ∈ Finset.Ico 1 bound, n / p^j)).sum := by
-        congr 1
-        apply List.map_congr_left
-        intro n hn
-        exact vf n (hL n hn)
-      _ = _ := by
-        simpa only [Multiset.map_coe, Multiset.sum_coe] using
-          (Multiset.sum_map_sum (m := (L : Multiset ℕ)) (s := Finset.Ico 1 bound) (f := fun n j => n / p^j))
-  rw [swap B (by intro x hx; exact List.mem_append_right A hx),
-    swap A (by intro x hx; exact List.mem_append_left B hx)]
+    induction L with
+    | nil => simp
+    | cons a L ih =>
+      simp [vf a (hL a (by simp)), ih (fun x hx => hL x (by simp [hx])), Finset.sum_add_distrib]
+  rw [swap B (fun x hx => by simp [hx]), swap A (fun x hx => by simp [hx])]
   exact Finset.sum_le_sum (fun j _ => h (p^j) (pow_pos hp.pos j))
 
 lemma quotient_cast_integral {A B : ℕ} (h : B ∣ A) (hB : B ≠ 0) :
