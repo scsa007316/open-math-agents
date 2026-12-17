@@ -1,12 +1,13 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H1_R3_H2_R1_H3_R1_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H2_R1_H2_R1_H1_R1_H3_R1_H1_R1_H2_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 3000000 in
+section
+set_option maxRecDepth 32768 in
+section
 
--- Credit: @AllInStride
 /-! This is a formalization of a subcase of Fang's bound for odd weird
 numbers (https://arxiv.org/abs/2207.12906).  A checked scaled-divisor cover
 reduces the remaining arithmetic to two exact finite sieve certificates. -/
-
-
 
 /-
 # Small-excess coverage for the fixed odd-weird branch
@@ -38,7 +39,7 @@ subset summing to `n`.  This is the small specialization of the cited
 private lemma pseudoperfect_of_excess_subset {n E : ℕ}
     (hn : 0 < n)
     (hproper : (∑ d ∈ n.properDivisors, d) = n + E)
-    {s : Finset ℕ} (hsub : s ⊆ n.properDivisors) (hsum : ∑ d ∈ s, d = E) :
+    {s : Finset ℕ} (hsub : s ⊆ n.properDivisors) (hsum : ∑ d ∈ s, d = E := by decide) :
     n.Pseudoperfect := by
   refine ⟨hn, n.properDivisors \ s, sdiff_subset, ?_⟩
   have hsplit := sum_sdiff (f := fun d : ℕ => d) hsub
@@ -123,7 +124,7 @@ private lemma represented_mono {S T : Finset ℕ} {x : ℕ}
 is precisely what makes the translated old interval overlap the old one. -/
 private lemma represented_insert_interval {S : Finset ℕ} {L U a : ℕ}
     (hcov : ∀ x, L ≤ x → x ≤ U → Represented S x)
-    (hLpos : 0 < L) (hLU : L ≤ U) (ha : a ∉ S) (haU : a ≤ U - L + 1) :
+    (hLpos : 0 < L := by norm_num) (hLU : L ≤ U := by norm_num) (ha : a ∉ S := by decide) (haU : a ≤ U - L + 1 := by norm_num) :
     ∀ x, L ≤ x → x ≤ U + a → Represented (insert a S) x := by
   intro x hxL hxU
   by_cases hxold : x ≤ U
@@ -162,16 +163,16 @@ theorem cover_prefix {n : ℕ} (hd : 171545661 ∣ n) (hn : 171545661 < n) :
       (prefix_check x (Finset.mem_Icc.mpr ⟨hx19, hx242⟩))
   have h1 : ∀ x, 19 ≤ x → x ≤ 309 → Represented S1 x := by
     exact represented_insert_interval (S := S0) (L := 19) (U := 242) (a := 67)
-      h0 (by norm_num) (by norm_num) (by decide) (by norm_num)
+      h0
   have h2 : ∀ x, 19 ≤ x → x ≤ 378 → Represented S2 x := by
     exact represented_insert_interval (S := S1) (L := 19) (U := 309) (a := 69)
-      h1 (by norm_num) (by norm_num) (by decide) (by norm_num)
+      h1
   have h3 : ∀ x, 19 ≤ x → x ≤ 471 → Represented S3 x := by
     exact represented_insert_interval (S := S2) (L := 19) (U := 378) (a := 93)
-      h2 (by norm_num) (by norm_num) (by decide) (by norm_num)
+      h2
   have h4 : ∀ x, 19 ≤ x → x ≤ 604 → Represented S4 x := by
     exact represented_insert_interval (S := S3) (L := 19) (U := 471) (a := 133)
-      h3 (by norm_num) (by norm_num) (by decide) (by norm_num)
+      h3
   intro x hx19 hx500
   exact represented_mono hprefix (h4 x hx19 (by omega))
 
@@ -234,24 +235,21 @@ theorem excess_mem_of_small_even {n E : ℕ}
   rcases hcases with rfl | rfl | rfl | rfl | rfl
   · apply notPseudo
     exact pseudoperfect_of_excess_subset (s := {1, 3}) hn hproper
-      ((by decide : ({1, 3} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall) (by decide)
+      ((by decide : ({1, 3} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall)
   · apply notPseudo
     exact pseudoperfect_of_excess_subset (s := {1, 7}) hn hproper
-      ((by decide : ({1, 7} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall) (by decide)
+      ((by decide : ({1, 7} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall)
   · apply notPseudo
     exact pseudoperfect_of_excess_subset (s := {1, 9}) hn hproper
-      ((by decide : ({1, 9} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall) (by decide)
+      ((by decide : ({1, 9} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall)
   · apply notPseudo
     exact pseudoperfect_of_excess_subset (s := {3, 9}) hn hproper
-      ((by decide : ({3, 9} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall) (by decide)
+      ((by decide : ({3, 9} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall)
   · apply notPseudo
     exact pseudoperfect_of_excess_subset (s := {7, 9}) hn hproper
-      ((by decide : ({7, 9} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall) (by decide)
+      ((by decide : ({7, 9} : Finset ℕ) ⊆ {1, 3, 7, 9}).trans hsmall)
 
 end Erdos470Row14
-
-
-
 
 namespace W470
 
@@ -341,10 +339,6 @@ theorem dense_step {n x : ℕ} (h : Dense n) (hx : 500 ≤ x)
     omega
   refine ⟨d, Nat.mem_properDivisors.mpr ⟨hd, hdn⟩, hdx, ?_⟩
   omega
-
-
-
-
 
 end W470
 namespace W470
@@ -473,10 +467,7 @@ lemma covered_number {n p q r t a b c d e i j k l : ℕ}
   rw [hshape]
   simpa [M, mul_assoc] using htPow l
 
-
-
 end W470
-
 
 namespace W470A
 
@@ -672,9 +663,6 @@ theorem prune {N S lo : ℕ} (fs : List (ℕ × ℕ)) (hn : 10 ≤ N) (hs : 20 �
     exact (Nat.mul_lt_mul_right hPpos).mp h3
   exact ⟨hnS, hSN, hmain, Nat.mul_le_mul_left N hloP⟩
 
-
-
-
 private def badB (n s : ℕ) : Bool :=
   decide (s = 2*n+2 ∨ s = 2*n+6 ∨ s = 2*n+14 ∨ s = 2*n+18)
 
@@ -834,7 +822,6 @@ lemma skip_prime {p : ℕ} (hp : p.Prime) (h : 75 ≤ p) : skip p = false := by
 
 def doneBox (t N S lo : ℕ) : Bool :=
   decide (10^21 ≤ N * lo^t) || decide (S * lo^t ≤ 2*N*(lo-1)^t)
-
 
 /-- Both terms in the excess are divisible by the gcd of the two prefix
 coefficients, no matter how many prime powers are left. -/
@@ -1163,8 +1150,6 @@ theorem even_total (fs : List (ℕ × ℕ)) (h : (7,1) ∈ fs) : Even (total fs)
       · exact (by norm_num [geo] : Even (geo 7 1)).mul_right _
       · exact (ih h).mul_left _
 
-
-
 open ArithmeticFunction
 
 private theorem deficient_sigma_lt {d : ℕ} (h : d.Deficient) :
@@ -1233,7 +1218,6 @@ theorem modest {n E p : ℕ} (hn : 0 < n) (hp : p.Prime) (hp81 : 81 ≤ p)
 
 open ArithmeticFunction Erdos470Row14
 
-set_option maxHeartbeats 2600000 in
 theorem exclude_row {p q r a b c d e f i j k : ℕ}
     (cert : fixed slots 7 8 = true)
     (ha : 3 ≤ a) (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d) (he : 1 ≤ e)
@@ -1312,76 +1296,11 @@ theorem exclude_row {p q r a b c d e f i j k : ℕ}
 
 end W470A
 
-
 namespace W470B
-
-def Bad (n s : ℕ) : Prop :=
-  s = 2 * n + 2 ∨ s = 2 * n + 6 ∨ s = 2 * n + 14 ∨ s = 2 * n + 18
-
-def geo (p : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | j + 1 => geo p j * p + 1
+export W470A (Bad geo total geo_pos pow_pos_of geo_ge_pow geo_gt_pow geo_tel geo_ratio total_pos badB linearOK linear_dvd pow_two_le pow_three_le scanTo scanTo_hit scanOddTo scanOddTo_hit skip doneBox impossibleGap possibleGap coefficient remainderWitness Ready ready_all s_cons Fits geo_eq_sum even_total deficient_sigma_lt sigma_prime_pow_succ modest)
 
 def number (fs : List (ℕ × ℕ)) : ℕ :=
   (fs.map fun x => x.1 ^ x.2).prod
-
-def total (fs : List (ℕ × ℕ)) : ℕ :=
-  (fs.map fun x => geo x.1 x.2).prod
-
-private theorem geo_pos (p e : ℕ) : 0 < geo p e := by
-  cases e <;> simp [geo]
-
-private theorem pow_pos_of {p e : ℕ} (hp : 0 < p) : 0 < p ^ e := by
-  positivity
-
-private theorem geo_ge_pow {p e : ℕ} (_hp : 0 < p) : p ^ e ≤ geo p e := by
-  induction e with
-  | zero => simp [geo]
-  | succ e ih =>
-      rw [geo, pow_succ]
-      exact Nat.mul_le_mul_right p ih |>.trans (Nat.le_add_right _ _)
-
-private theorem geo_gt_pow {p e : ℕ} (hp : 0 < p) (he : 0 < e) :
-    p ^ e < geo p e := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : e ≠ 0)
-  rw [geo, pow_succ]
-  have h := geo_ge_pow (p := p) (e := j) hp
-  nlinarith
-
-private theorem geo_tel {p e : ℕ} (hp : 0 < p) :
-    geo p e * (p - 1) + 1 = p ^ (e + 1) := by
-  induction e with
-  | zero => simp [geo, Nat.sub_add_cancel hp]
-  | succ e ih =>
-      rw [geo, pow_succ]
-      have hsub : p - 1 + 1 = p := Nat.sub_add_cancel hp
-      nlinarith
-
-private theorem geo_ratio {p e lo : ℕ} (hl : 2 ≤ lo) (hp : lo ≤ p) (_he : 0 < e) :
-    geo p e * (lo - 1) < p ^ e * lo := by
-  have hp0 : 0 < p := by omega
-  have hlo0 : 0 < lo := by omega
-  have hbasic : geo p e * (p - 1) < p ^ e * p := by
-    have ht := geo_tel (p := p) (e := e) hp0
-    rw [pow_succ] at ht
-    omega
-  have hcross : p * (lo - 1) ≤ lo * (p - 1) := by
-    rw [Nat.mul_sub_left_distrib, Nat.mul_sub_left_distrib, mul_comm lo p]
-    omega
-  have h1 := Nat.mul_le_mul_left (geo p e) hcross
-  have h2 := Nat.mul_lt_mul_of_pos_left hbasic hlo0
-  have h3 : geo p e * (p * (lo - 1)) < p ^ e * (p * lo) := by
-    nlinarith
-  have h3' : p * (geo p e * (lo - 1)) < p * (p ^ e * lo) := by
-    simpa [mul_assoc, mul_left_comm, mul_comm] using h3
-  exact (Nat.mul_lt_mul_left hp0).mp h3'
-
-private theorem total_pos (fs : List (ℕ × ℕ)) : 0 < total fs := by
-  induction fs with
-  | nil => simp [total]
-  | cons x fs ih =>
-      simp only [total, List.map_cons, List.prod_cons]
-      exact Nat.mul_pos (geo_pos _ _) ih
 
 private theorem number_pos (fs : List (ℕ × ℕ))
     (hp : ∀ x ∈ fs, 0 < x.1) : 0 < number fs := by
@@ -1507,18 +1426,7 @@ theorem prune {N S lo : ℕ} (fs : List (ℕ × ℕ)) (hn : 10 ≤ N) (hs : 20 �
     exact (Nat.mul_lt_mul_right hPpos).mp h3
   exact ⟨hnS, hSN, hmain, Nat.mul_le_mul_left N hloP⟩
 
-
-
-
-private def badB (n s : ℕ) : Bool :=
-  decide (s = 2*n+2 ∨ s = 2*n+6 ∨ s = 2*n+14 ∨ s = 2*n+18)
-
 private def bound : ℕ := 10^21
-
-private def linearOK (N S : ℕ) : Bool :=
-  let d := 2*N-S
-  decide ((S-2) % d ≠ 0 ∧ (S-6) % d ≠ 0 ∧
-    (S-14) % d ≠ 0 ∧ (S-18) % d ≠ 0)
 
 /-- A deliberately fuel-bounded scan.  It succeeds only after reaching the
 square size cutoff, so exhausting the fuel can never certify a gap. -/
@@ -1554,24 +1462,6 @@ private theorem scan_ok {N S q p fuel : ℕ} (hqp : q ≤ p)
         have hmul := Nat.mul_le_mul_left N hpow
         have hcut : bound ≤ N*q^2 := Nat.le_of_not_gt hqbig
         exact (not_lt_of_ge (hcut.trans hmul) hsmall).elim
-
-private theorem linear_dvd {N S p c : ℕ} (hc : c ≤ S) (_hSN : S ≤ 2*N)
-    (h : S*(p+1) = 2*(N*p)+c) : 2*N-S ∣ S-c := by
-  refine ⟨p, ?_⟩
-  have heq : S*p+S = 2*N*p+c := by
-    calc
-      S*p+S = S*(p+1) := by ring
-      _ = 2*(N*p)+c := h
-      _ = 2*N*p+c := by ring
-  rw [Nat.sub_mul]
-  omega
-
-private theorem pow_two_le {p j : ℕ} (hp : 0 < p) (hj : 2 ≤ j) : p^2 ≤ p^j := by
-  exact Nat.pow_le_pow_right hp hj
-
-private theorem pow_three_le {lo p j : ℕ} (hlo : 0 < lo) (hp : lo ≤ p) (hj : 3 ≤ j) :
-    lo^3 ≤ p^j := by
-  exact (Nat.pow_le_pow_left hp 3).trans (Nat.pow_le_pow_right (by omega) hj)
 
 theorem guardLast_ok {N S lo p j : ℕ} (_hn : 10 ≤ N) (hs : 20 ≤ S)
     (hl : 81 ≤ lo) (hp : lo ≤ p) (hj : 0 < j)
@@ -1615,50 +1505,6 @@ theorem guardLast_ok {N S lo p j : ℕ} (_hn : 10 ≤ N) (hs : 20 ≤ S)
       subst j
       exact scan_ok hp hlt' hscan
 
-/-- Unit-step scan for exponents.  Exhaustion fails. -/
-def scanTo (stop accept : ℕ → Bool) : ℕ → ℕ → Bool
-  | 0, _ => false
-  | fuel+1, i => stop i || (accept i && scanTo stop accept fuel (i+1))
-
-theorem scanTo_hit {stop accept : ℕ → Bool} {fuel lo x : ℕ}
-    (ok : scanTo stop accept fuel lo = true) (hx : lo ≤ x)
-    (hn : ∀ i, lo ≤ i → i ≤ x → stop i = false) : accept x = true := by
-  induction fuel generalizing lo with
-  | zero => simp [scanTo] at ok
-  | succ fuel ih =>
-    simp only [scanTo, hn lo le_rfl hx, Bool.false_or, Bool.and_eq_true] at ok
-    rcases hx.eq_or_lt with rfl | hx
-    · exact ok.1
-    · exact ih ok.2 hx (fun i hi => hn i (by omega))
-
-/-- Prime scan specialized to odd positions.  All fixed cutoffs are odd. -/
-def scanOddTo (stop accept : ℕ → Bool) : ℕ → ℕ → Bool
-  | 0, _ => false
-  | fuel+1, i => stop i || (accept i && scanOddTo stop accept fuel (i+2))
-
-theorem scanOddTo_hit {stop accept : ℕ → Bool} {fuel lo x : ℕ}
-    (ok : scanOddTo stop accept fuel lo = true) (hx : lo ≤ x)
-    (hlo : Odd lo) (hxo : Odd x)
-    (hn : ∀ i, lo ≤ i → i ≤ x → stop i = false) : accept x = true := by
-  induction fuel generalizing lo with
-  | zero => simp [scanOddTo] at ok
-  | succ fuel ih =>
-    simp only [scanOddTo, hn lo le_rfl hx, Bool.false_or, Bool.and_eq_true] at ok
-    rcases hx.eq_or_lt with rfl | hx
-    · exact ok.1
-    · have hx2 : lo + 2 ≤ x := by
-        rcases hlo with ⟨a, ha⟩
-        rcases hxo with ⟨b, hb⟩
-        omega
-      have hlo2 : Odd (lo + 2) := by
-        rcases hlo with ⟨a, ha⟩
-        use a + 1
-        omega
-      exact ih ok.2 hx2 hlo2 (fun i hi => hn i (by omega))
-
-def skip (p : ℕ) : Bool :=
-  p%3 == 0 || p%5 == 0 || p%7 == 0 || p%11 == 0 || p%13 == 0
-
 lemma skip_prime {p : ℕ} (hp : p.Prime) (h : 81 ≤ p) : skip p = false := by
   have q (j : ℕ) (h1 : 2 ≤ j) (h2 : j < 81) : p%j ≠ 0 := by
     intro hd
@@ -1666,44 +1512,6 @@ lemma skip_prime {p : ℕ} (hp : p.Prime) (h : 81 ≤ p) : skip p = false := by
   simp [skip,q 3 (by decide) (by decide),q 5 (by decide) (by decide),
         q 7 (by decide) (by decide),q 11 (by decide) (by decide),
         q 13 (by decide) (by decide)]
-
-def doneBox (t N S lo : ℕ) : Bool :=
-  decide (10^21 ≤ N * lo^t) || decide (S * lo^t ≤ 2*N*(lo-1)^t)
-
-
-/-- Both terms in the excess are divisible by the gcd of the two prefix
-coefficients, no matter how many prime powers are left. -/
-private def impossibleGap (N S : ℕ) : Bool :=
-  let g := Nat.gcd (2*N) S
-  decide (¬g ∣ 2 ∧ ¬g ∣ 6 ∧ ¬g ∣ 14 ∧ ¬g ∣ 18)
-
-private theorem possibleGap {N S x y : ℕ} (h : Bad (N*x) (S*y)) :
-    impossibleGap N S = false := by
-  let g := Nat.gcd (2*N) S
-  have hd : g ∣ 2 * (N*x) := by
-    rw [← Nat.mul_assoc]
-    exact dvd_mul_of_dvd_left (Nat.gcd_dvd_left _ _) _
-  have hs : g ∣ S*y := dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _
-  have gap {e : ℕ} (he : S*y = 2*(N*x) + e) : g ∣ e :=
-    (Nat.dvd_add_right hd).mp (he ▸ hs)
-  apply decide_eq_false
-  intro hg
-  rcases h with h|h|h|h
-  · exact hg.1 (gap h)
-  · exact hg.2.1 (gap h)
-  · exact hg.2.2.1 (gap h)
-  · exact hg.2.2.2 (gap h)
-
-/-- A Euclidean witness.  Soundness uses only its checked remainders, not the
-    fact that it is an inverse (and therefore also covers the non-coprime case). -/
-private def coefficient (m : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, _, _, _, _ => 0
-  | fuel+1, a, x, b, y =>
-    if b == 0 then x
-    else coefficient m fuel b y (a%b) ((x + m - ((a/b)*y)%m)%m)
-
-private def remainderWitness (N S : ℕ) : ℕ :=
-  coefficient (2*N) 96 (2*N) 0 (S%(2*N)) 1
 
 private def remainderGuard (N S : ℕ) : Bool :=
   let m := 2*N
@@ -1736,27 +1544,8 @@ def fixed : List (ℕ × ℕ) → ℕ → ℕ → Bool
         (fun j => fixed xs (N*p^j) (S*geo p j)) 18 m
 
 def slots : List (ℕ × ℕ) := [(3,3),(19,1),(23,1),(31,1),(67,1),(79,1)]
-def Ready : ℕ → List (ℕ × ℕ) → Prop
-  | _, [] => True
-  | lo, (p,j)::xs => lo ≤ p ∧ p.Prime ∧ Odd p ∧ 0 < j ∧ Ready (p+2) xs
-
-lemma ready_all {lo z : ℕ} {fs : List (ℕ × ℕ)} (hr : Ready lo fs) (hz : z ≤ lo) :
-    ∀ x ∈ fs, z ≤ x.1 ∧ 0 < x.2 := by
-  induction fs generalizing lo with
-  | nil => simp
-  | cons x xs ih =>
-    rcases x with ⟨p,j⟩
-    obtain ⟨hp,_,_,hj,ht⟩ := hr
-    intro x hx
-    rcases List.mem_cons.mp hx with rfl|hx
-    · exact ⟨hz.trans hp,hj⟩
-    · exact ih ht (by omega) x hx
-
 lemma n_cons (p j : ℕ) (fs : List (ℕ × ℕ)) :
     number ((p,j)::fs) = p^j * number fs := by simp [number]
-
-lemma s_cons (p j : ℕ) (fs : List (ℕ × ℕ)) :
-    total ((p,j)::fs) = geo p j * total fs := by simp [total]
 
 lemma not_done {N S lo : ℕ} {fs : List (ℕ × ℕ)} (hn : 10 ≤ N) (hs : 20 ≤ S)
     (ha : 27 ∣ N) (hl : 81 ≤ lo) (hne : fs ≠ [])
@@ -1894,8 +1683,6 @@ theorem walk_ok {N S lo : ℕ} (fs : List (ℕ × ℕ))
         exact decide_eq_false (Nat.not_le.mpr hi''))
       exact ih hnn hss haa hll hop2 hrest hlt step2 hb
 
-def Fits (s x : ℕ × ℕ) : Prop := s.1 = x.1 ∧ 1 ≤ x.1 ∧ s.2 ≤ x.2
-
 lemma fits_bound {ds xs : List (ℕ × ℕ)} (h : List.Forall₂ Fits ds xs) :
     number ds ≤ number xs := by
   induction h with
@@ -1946,14 +1733,6 @@ theorem fixed_ok {N S : ℕ} {ds xs ys : List (ℕ × ℕ)}
       exact decide_eq_false
         (Nat.not_le.mpr ((Nat.mul_le_mul_right (81^3) hstep).trans_lt hsize)))
     exact ih hn hs ha hlt step hb hsize
-private theorem geo_eq_sum (p e : ℕ) :
-    geo p e = ∑ i ∈ Finset.range (e+1), p^i := by
-  induction e with
-  | zero => simp [geo]
-  | succ e ih =>
-      rw [geo, geom_sum_succ, ← ih]
-      ac_rfl
-
 private theorem coprime_tail {p e : ℕ} (hp : p.Prime) :
     ∀ (fs : List (ℕ × ℕ)),
       (∀ x ∈ fs, x.1.Prime ∧ p < x.1) →
@@ -1988,87 +1767,10 @@ theorem sigma_list (fs : List (ℕ × ℕ))
         ih htail hpair.2, ArithmeticFunction.sigma_one_apply_prime_pow hx,
         geo_eq_sum]
 
-theorem even_total (fs : List (ℕ × ℕ)) (h : (7,1) ∈ fs) : Even (total fs) := by
-  induction fs with
-  | nil => simp at h
-  | cons x fs ih =>
-      rw [List.mem_cons] at h
-      simp only [total, List.map_cons, List.prod_cons]
-      rcases h with rfl | h
-      · exact (by norm_num [geo] : Even (geo 7 1)).mul_right _
-      · exact (ih h).mul_left _
-
-
-
 open ArithmeticFunction
-
-private theorem deficient_sigma_lt {d : ℕ} (h : d.Deficient) :
-    sigma 1 d < 2*d := by
-  rw [sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
-  simpa [two_mul] using Nat.add_lt_add_right h d
-
-private theorem sigma_prime_pow_succ {p k : ℕ} (hp : p.Prime) :
-    sigma 1 (p^(k+1)) = p * sigma 1 (p^k) + 1 := by
-  rw [sigma_one_apply_prime_pow hp, sigma_one_apply_prime_pow hp, geom_sum_succ]
-
-theorem modest {n E p : ℕ} (hn : 0 < n) (hp : p.Prime) (hp81 : 81 ≤ p)
-    (hd : p ∣ n) (hmin : ∀ d ∈ n.properDivisors, d.Deficient)
-    (he : sigma 1 n = 2*n + E) : 40 * E < n := by
-  let e := n.factorization p
-  let m := ordCompl[p] n
-  have hepos : 0 < e := hp.factorization_pos_of_dvd hn.ne' hd
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hepos.ne'
-  have hsplit : p^(k+1) * m = n := by
-    simpa [e, hk, m] using Nat.ordProj_mul_ordCompl_eq_self n p
-  have hmpos : 0 < m := by
-    apply Nat.pos_of_ne_zero
-    intro hm
-    have hz : n = 0 := by rw [← hsplit, hm, mul_zero]
-    omega
-  let d := p^k * m
-  have hdpos : 0 < d := Nat.mul_pos (pow_pos hp.pos k) hmpos
-  have hnform : p*d = n := by
-    rw [← hsplit]
-    simp only [d, pow_succ]
-    ring
-  have hdn : d ∣ n := ⟨p, by rw [← hnform, mul_comm]⟩
-  have hdlt : d < n := by
-    have hh := Nat.mul_lt_mul_of_pos_right hp.one_lt hdpos
-    simpa [hnform] using hh
-  have hdef : d.Deficient := hmin d (Nat.mem_properDivisors.mpr ⟨hdn, hdlt⟩)
-  have hsigDlt : sigma 1 d < 2*d := deficient_sigma_lt hdef
-  have hcop : p.Coprime m := Nat.coprime_ordCompl hp hn.ne'
-  have hsigN : sigma 1 n = sigma 1 (p^(k+1)) * sigma 1 m := by
-    rw [← hsplit]
-    exact isMultiplicative_sigma.map_mul_of_coprime (hcop.pow_left (k+1))
-  have hsigD : sigma 1 d = sigma 1 (p^k) * sigma 1 m := by
-    dsimp only [d]
-    exact isMultiplicative_sigma.map_mul_of_coprime (hcop.pow_left k)
-  have hsigpk : 1 ≤ sigma 1 (p^k) :=
-    sigma_pos 1 _ (pow_ne_zero k hp.ne_zero)
-  have hlocal : sigma 1 (p^(k+1)) ≤ (p+1) * sigma 1 (p^k) := by
-    rw [sigma_prime_pow_succ hp]
-    nlinarith
-  have hsigle : sigma 1 n ≤ (p+1) * sigma 1 d := by
-    rw [hsigN, hsigD]
-    calc
-      _ ≤ ((p+1) * sigma 1 (p^k)) * sigma 1 m :=
-        Nat.mul_le_mul_right _ hlocal
-      _ = _ := by ring
-  have hE : E < 2*d := by
-    rw [he] at hsigle
-    have hstrict := hsigle.trans_lt (Nat.mul_lt_mul_of_pos_left hsigDlt (by omega))
-    rw [← hnform] at hstrict
-    nlinarith
-  calc
-    40*E < 40*(2*d) := Nat.mul_lt_mul_of_pos_left hE (by omega)
-    _ = 80*d := by ring
-    _ < p*d := Nat.mul_lt_mul_of_pos_right (by omega) hdpos
-    _ = n := hnform
 
 open ArithmeticFunction Erdos470Row14
 
-set_option maxHeartbeats 2600000 in
 theorem exclude_row {p q r a b c d e f i j k : ℕ}
     (cert : fixed slots 7 8 = true)
     (ha : 3 ≤ a) (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d) (he : 1 ≤ e)
@@ -2147,11 +1849,7 @@ theorem exclude_row {p q r a b c d e f i j k : ℕ}
 
 end W470B
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 3000000 in
 private theorem cert73 : W470A.fixed W470A.slots 7 8 = true := by decide +kernel
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 3000000 in
 private theorem cert79 : W470B.fixed W470B.slots 7 8 = true := by decide +kernel
 
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H1_R3_H2_R1_H3_R1_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H2_R1_H2_R1_H1_R1_H3_R1_H1_R1_H2_R1_H1_R1.H2 := by

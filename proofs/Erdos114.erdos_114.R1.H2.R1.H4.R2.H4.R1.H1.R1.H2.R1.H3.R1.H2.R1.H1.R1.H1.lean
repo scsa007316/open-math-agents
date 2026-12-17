@@ -4,10 +4,6 @@ import Mathlib
 noncomputable section
 section
 
-
-
-
-
 open MvPolynomial
 open scoped BigOperators
 
@@ -84,7 +80,6 @@ end EHP
 end
 section
 
-
 /-!
 # The geometric statement of the EHP conjecture
 
@@ -92,9 +87,6 @@ Length is one-dimensional Hausdorff measure in the ordinary Euclidean
 metric on `ℂ`. It is kept in `ℝ≥0∞`, so infinite length is never silently
 converted to zero. The finiteness obligation is recorded explicitly.
 -/
-
-
-
 
 open Polynomial
 open scoped MeasureTheory ENNReal
@@ -104,32 +96,11 @@ namespace EHP
 /-- The polynomial lemniscate, as a set without traversal multiplicities. -/
 def lemniscate (p : ℂ[X]) : Set ℂ := {z | ‖p.eval z‖ = 1}
 
-/-- Geometric length, including the possibility of infinity. -/
-def length (p : ℂ[X]) : ℝ≥0∞ := μH[1] (lemniscate p)
-
 /-- The model of degree `n` appearing in the manuscript. -/
 def model (n : ℕ) : ℂ[X] := X ^ n - 1
 
 /-- The proposed equality family, with its unit constant written explicitly. -/
 def extremalPolynomial (n : ℕ) (z₀ v : ℂ) : ℂ[X] := (X - C z₀) ^ n - C v
-
-/-- Exact algebraic description of the equality family. -/
-def IsExtremalForm (n : ℕ) (p : ℂ[X]) : Prop :=
-  ∃ z₀ v : ℂ, ‖v‖ = 1 ∧ p = extremalPolynomial n z₀ v
-
-/-- Finite length must be proved separately; it is not an implicit convention. -/
-def LengthFiniteness : Prop :=
-  ∀ p : ℂ[X], 1 ≤ p.natDegree → length p < ⊤
-
-/-- This definition records the open main inequality; it is not a proof. -/
-def MainInequality : Prop :=
-  ∀ (n : ℕ) (p : ℂ[X]), 1 ≤ n → p.Monic → p.natDegree = n →
-    length p ≤ length (model n)
-
-/-- This definition records the open equality classification. -/
-def EqualityClassification : Prop :=
-  ∀ (n : ℕ) (p : ℂ[X]), 1 ≤ n → p.Monic → p.natDegree = n →
-    (length p = length (model n) ↔ IsExtremalForm n p)
 
 @[simp] theorem mem_lemniscate (p : ℂ[X]) (z : ℂ) :
     z ∈ lemniscate p ↔ ‖p.eval z‖ = 1 := Iff.rfl
@@ -141,26 +112,10 @@ def EqualityClassification : Prop :=
     (extremalPolynomial n z₀ v).eval z = (z - z₀) ^ n - v := by
   simp [extremalPolynomial]
 
-/-- The unit-modulus formulation is exactly the exponential formulation
-in the paper; it does not enlarge the proposed equality family. -/
-theorem isExtremalForm_iff_exp (n : ℕ) (p : ℂ[X]) :
-    IsExtremalForm n p ↔
-      ∃ (z₀ : ℂ) (θ : ℝ), p = (X - C z₀) ^ n - C (Complex.exp (θ * Complex.I)) := by
-  constructor
-  · rintro ⟨z₀, v, hv, hp⟩
-    obtain ⟨θ, hθ⟩ := (Complex.norm_eq_one_iff v).mp hv
-    exact ⟨z₀, θ, by simpa [extremalPolynomial, hθ] using hp⟩
-  · rintro ⟨z₀, θ, hp⟩
-    exact ⟨z₀, Complex.exp (θ * Complex.I), Complex.norm_exp_ofReal_mul_I θ, hp⟩
-
 end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial
 
@@ -168,647 +123,38 @@ namespace EHP
 
 def IsCriticalPoint (p : ℂ[X]) (ζ : ℂ) : Prop := p.derivative.eval ζ = 0
 
-def criticalValues (p : ℂ[X]) : Set ℂ := p.eval '' {ζ | IsCriticalPoint p ζ}
-
-/-- Multiplicities are not discarded in the proof: the derivative roots,
-together with one copy of every distinct root, recover the entire root multiset. -/
-theorem roots_derivative_add_dedup (p : ℂ[X]) (hp : p ≠ 0) (hn : 0 < p.natDegree)
-    (hcrit : ∀ ζ : ℂ, p.derivative.IsRoot ζ → p.IsRoot ζ) :
-    p.derivative.roots + p.roots.dedup = p.roots := by
-  classical
-  have hp' : p.derivative ≠ 0 := derivative_ne_zero.mpr hn.ne'
-  apply Multiset.ext.mpr
-  intro ζ
-  by_cases hζ : ζ ∈ p.roots
-  · have hr : p.IsRoot ζ := (mem_roots hp).mp hζ
-    rw [Multiset.count_add, count_roots, Multiset.count_dedup,
-      if_pos hζ, count_roots, derivative_rootMultiplicity_of_root hr]
-    have hm : 0 < p.rootMultiplicity ζ := by
-      rw [← count_roots]
-      exact Multiset.count_pos.mpr hζ
-    omega
-  · have hζ' : ζ ∉ p.derivative.roots := by
-      intro h
-      exact hζ ((mem_roots hp).mpr (hcrit ζ ((mem_roots hp').mp h)))
-    simp [hζ, hζ']
-
-/-- If every critical point of a nonconstant monic polynomial is a zero,
-then that polynomial is a power of a monic linear polynomial. -/
-theorem eq_pow_of_critical_points_are_roots (p : ℂ[X]) (hp : p.Monic)
-    (hn : 0 < p.natDegree)
-    (hcrit : ∀ ζ : ℂ, p.derivative.IsRoot ζ → p.IsRoot ζ) :
-    ∃ z₀ : ℂ, p = (X - C z₀) ^ p.natDegree := by
-  classical
-  have hsum := roots_derivative_add_dedup p hp.ne_zero hn hcrit
-  have hcard := congrArg Multiset.card hsum
-  rw [Multiset.card_add,
-    ← (IsAlgClosed.splits p.derivative).natDegree_eq_card_roots,
-    ← (IsAlgClosed.splits p).natDegree_eq_card_roots,
-    natDegree_derivative] at hcard
-  have hone : p.roots.dedup.card = 1 := by omega
-  obtain ⟨z₀, hz₀⟩ := Multiset.card_eq_one.mp hone
-  have hroots : p.roots = Multiset.replicate p.roots.card z₀ := by
-    apply Multiset.eq_replicate_card.mpr
-    intro z hz
-    have hd : z ∈ p.roots.dedup := Multiset.mem_dedup.mpr hz
-    rw [hz₀] at hd
-    exact Multiset.mem_singleton.mp hd
-  refine ⟨z₀, ?_⟩
-  calc
-    p = (p.roots.map fun z => X - C z).prod :=
-      (IsAlgClosed.splits p).eq_prod_roots_of_monic hp
-    _ = (X - C z₀) ^ p.roots.card := by rw [hroots]; simp
-    _ = (X - C z₀) ^ p.natDegree := by
-      rw [← (IsAlgClosed.splits p).natDegree_eq_card_roots]
-
-/-- Algebraic classification of polynomials with one finite critical value.
-For degree one the hypothesis is vacuous, and the conclusion still holds. -/
-theorem single_critical_value (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
-    (v : ℂ) (hv : ∀ ζ : ℂ, IsCriticalPoint p ζ → p.eval ζ = v) :
-    ∃ z₀ : ℂ, p = (X - C z₀) ^ p.natDegree + C v := by
-  have hq : (p - C v).Monic := by
-    exact hp.sub_of_left ((degree_C_le).trans_lt (natDegree_pos_iff_degree_pos.mp hn))
-  have hnq : 0 < (p - C v).natDegree := by simpa using hn
-  have hc : ∀ ζ : ℂ, (p - C v).derivative.IsRoot ζ → (p - C v).IsRoot ζ := by
-    intro ζ hζ
-    have hpc : IsCriticalPoint p ζ := by simpa [IsCriticalPoint, IsRoot.def] using hζ
-    simp [IsRoot.def, hv ζ hpc]
-  obtain ⟨z₀, hz₀⟩ := eq_pow_of_critical_points_are_roots (p - C v) hq hnq hc
-  refine ⟨z₀, ?_⟩
-  simpa using (sub_eq_iff_eq_add.mp hz₀)
-
 end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial
 open scoped MeasureTheory
 
-namespace EHP
-
-theorem lemniscate_comp_affine (p : ℂ[X]) (u a : ℂ) :
-    lemniscate (p.comp (C u * X + C a)) =
-      (fun z : ℂ => u * z + a) ⁻¹' lemniscate p := by
-  ext z
-  simp [lemniscate, Polynomial.eval_comp]
-
-/-- Rotations and translations of the source preserve geometric length. -/
-theorem length_comp_affine (p : ℂ[X]) {u : ℂ} (hu : ‖u‖ = 1) (a : ℂ) :
-    length (p.comp (C u * X + C a)) = length p := by
-  have hu₀ : u ≠ 0 := by
-    intro h
-    simp [h] at hu
-  have hi : Isometry (fun z : ℂ => u * z + a) := by
-    apply isometry_iff_dist_eq.mpr
-    intro z w
-    simp only [dist_eq_norm]
-    calc
-      ‖u * z + a - (u * w + a)‖ = ‖u * (z - w)‖ := by congr 1; ring
-      _ = ‖z - w‖ := by rw [norm_mul, hu, one_mul]
-  have hs : Function.Surjective (fun z : ℂ => u * z + a) := by
-    intro w
-    refine ⟨(w - a) / u, ?_⟩
-    field_simp
-    ring
-  unfold length
-  rw [lemniscate_comp_affine, hi.hausdorffMeasure_preimage (Or.inr hs)]
-  simp [hs.range_eq]
-
-theorem length_comp_translate (p : ℂ[X]) (a : ℂ) :
-    length (p.comp (X + C a)) = length p := by
-  simpa using length_comp_affine p (u := 1) (by simp) a
-
-theorem lemniscate_mul_unit (p : ℂ[X]) {v : ℂ} (hv : ‖v‖ = 1) :
-    lemniscate (C v * p) = lemniscate p := by
-  ext z
-  simp [lemniscate, hv]
-
-/-- A rotation of the target does not change the lemniscate as a set. -/
-theorem length_mul_unit (p : ℂ[X]) {v : ℂ} (hv : ‖v‖ = 1) :
-    length (C v * p) = length p := by
-  unfold length
-  rw [lemniscate_mul_unit p hv]
-
-/-- Every monic linear polynomial has the model length. -/
-theorem length_eq_model_of_natDegree_one (p : ℂ[X]) (hp : p.Monic)
-    (hn : p.natDegree = 1) : length p = length (model 1) := by
-  have hpoly : (model 1).comp (X + C (p.coeff 0 + 1)) = p := by
-    rw [hp.eq_X_add_C hn]
-    simp [model]
-    ring
-  rw [← hpoly]
-  exact length_comp_translate (model 1) (p.coeff 0 + 1)
-
-/-- The equality classification has no exceptional linear case. -/
-theorem isExtremalForm_of_natDegree_one (p : ℂ[X]) (hp : p.Monic)
-    (hn : p.natDegree = 1) : IsExtremalForm 1 p := by
-  refine ⟨-(p.coeff 0 + 1), 1, by simp, ?_⟩
-  rw [hp.eq_X_add_C hn]
-  simp [extremalPolynomial]
-  ring
-
-/-- Each member of the proposed equality family has exactly the model length.
-This is the sufficiency direction, and uses no maximality assertion. -/
-theorem length_extremalPolynomial (n : ℕ) (hn : 0 < n) (z₀ v : ℂ)
-    (hv : ‖v‖ = 1) :
-    length (extremalPolynomial n z₀ v) = length (model n) := by
-  obtain ⟨u, hu⟩ := IsAlgClosed.exists_pow_nat_eq v hn
-  have hun : ‖u‖ ^ n = 1 := by
-    rw [← norm_pow, hu, hv]
-  have hu₁ : ‖u‖ = 1 := (pow_eq_one_iff_of_nonneg (norm_nonneg u) hn.ne').mp hun
-  have hpoly : (extremalPolynomial n z₀ v).comp (C u * X + C z₀) =
-      C v * model n := by
-    simp only [extremalPolynomial, sub_comp, pow_comp, X_comp, C_comp,
-      add_sub_cancel_right, mul_pow, ← map_pow, hu, model]
-    ring
-  calc
-    length (extremalPolynomial n z₀ v) =
-        length ((extremalPolynomial n z₀ v).comp (C u * X + C z₀)) :=
-      (length_comp_affine _ hu₁ _).symm
-    _ = length (C v * model n) := by rw [hpoly]
-    _ = length (model n) := length_mul_unit _ hv
-
-theorem length_eq_model_of_isExtremalForm {n : ℕ} (hn : 0 < n) {p : ℂ[X]}
-    (hp : IsExtremalForm n p) : length p = length (model n) := by
-  rcases hp with ⟨z₀, v, hv, rfl⟩
-  exact length_extremalPolynomial n hn z₀ v hv
-
-theorem degree_one_comparison (p : ℂ[X]) (hp : p.Monic) (hn : p.natDegree = 1) :
-    length p ≤ length (model 1) ∧
-      (length p = length (model 1) ↔ IsExtremalForm 1 p) := by
-  have h := length_eq_model_of_natDegree_one p hp hn
-  exact ⟨h.le, ⟨fun _ => isExtremalForm_of_natDegree_one p hp hn, fun _ => h⟩⟩
-
-end EHP
-
 end
 section
-
-
-
-
 
 open Polynomial
 
-namespace EHP
-
-def IsCentered (p : ℂ[X]) : Prop := p.coeff (p.natDegree - 1) = 0
-
-theorem isCentered_iff_sum_roots (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
-    IsCentered p ↔ p.roots.sum = 0 := by
-  rw [IsCentered, ← nextCoeff_of_natDegree_pos hn,
-    (IsAlgClosed.splits p).nextCoeff_eq_neg_sum_roots_of_monic hp, neg_eq_zero]
-
-theorem monic_comp_translate (p : ℂ[X]) (hp : p.Monic) (a : ℂ) :
-    (p.comp (X + C a)).Monic := by
-  change (p.comp (X + C a)).leadingCoeff = 1
-  rw [← taylor_apply, leadingCoeff_taylor]
-  exact hp
-
-theorem natDegree_comp_translate (p : ℂ[X]) (a : ℂ) :
-    (p.comp (X + C a)).natDegree = p.natDegree := by
-  rw [← taylor_apply, natDegree_taylor]
-
-theorem nextCoeff_comp_translate (p : ℂ[X]) (hp : p.Monic) (a : ℂ) :
-    (p.comp (X + C a)).nextCoeff = p.nextCoeff + p.natDegree * a := by
-  have hr : (p.comp (X + C a)).roots = p.roots.map (fun z => z - a) := by
-    simpa using roots_comp_C_mul_X_add_C p 1 a isUnit_one
-  rw [(IsAlgClosed.splits _).nextCoeff_eq_neg_sum_roots_of_monic
-    (monic_comp_translate p hp a), hr,
-    (IsAlgClosed.splits p).nextCoeff_eq_neg_sum_roots_of_monic hp]
-  simp only [Multiset.sum_map_sub, Multiset.map_id', Multiset.map_const',
-    Multiset.sum_replicate, nsmul_eq_mul]
-  rw [← (IsAlgClosed.splits p).natDegree_eq_card_roots]
-  ring
-
-/-- The translation used to center a monic polynomial. -/
-def centeringShift (p : ℂ[X]) : ℂ := -p.nextCoeff / p.natDegree
-
-def centeredPolynomial (p : ℂ[X]) : ℂ[X] := p.comp (X + C (centeringShift p))
-
-/-- Centering is a translation, preserves the degree and monicity, and
-preserves the geometric length exactly. -/
-theorem centeredPolynomial_spec (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
-    (centeredPolynomial p).Monic ∧
-      (centeredPolynomial p).natDegree = p.natDegree ∧
-      IsCentered (centeredPolynomial p) ∧
-      length (centeredPolynomial p) = length p := by
-  have hn₀ : (p.natDegree : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  refine ⟨monic_comp_translate p hp _, natDegree_comp_translate p _, ?_,
-    length_comp_translate p _⟩
-  unfold IsCentered
-  rw [← nextCoeff_of_natDegree_pos (by simpa [centeredPolynomial,
-    natDegree_comp_translate] using hn)]
-  rw [centeredPolynomial, nextCoeff_comp_translate p hp, centeringShift]
-  field_simp
-  ring
-
-end EHP
-
 end
 section
-
-
-
-
 
 open Polynomial
 
-namespace EHP
-
-/-- A global maximizer, with the admissible degree and leading coefficient
-included in its definition. This predicate does not assert existence. -/
-def IsMaximizer (n : ℕ) (p : ℂ[X]) : Prop :=
-  p.Monic ∧ p.natDegree = n ∧
-    ∀ q : ℂ[X], q.Monic → q.natDegree = n → length q ≤ length p
-
-theorem isExtremalForm_of_single_unit_critical_value (p : ℂ[X]) (hp : p.Monic)
-    (hn : 0 < p.natDegree) (v : ℂ) (hv : ‖v‖ = 1)
-    (hc : ∀ ζ : ℂ, IsCriticalPoint p ζ → p.eval ζ = v) :
-    IsExtremalForm p.natDegree p := by
-  obtain ⟨z₀, hz₀⟩ := single_critical_value p hp hn v hc
-  refine ⟨z₀, -v, by simpa using hv, ?_⟩
-  simpa [extremalPolynomial] using hz₀
-
-theorem single_critical_value_centered (p : ℂ[X]) (hp : p.Monic)
-    (hn : 2 ≤ p.natDegree) (hc : IsCentered p) (v : ℂ)
-    (hv : ∀ ζ : ℂ, IsCriticalPoint p ζ → p.eval ζ = v) :
-    p = X ^ p.natDegree + C v := by
-  have hnpos : 0 < p.natDegree := by omega
-  have hn₀ : (p.natDegree : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hnpos.ne'
-  obtain ⟨z₀, hz₀⟩ := single_critical_value p hp hnpos v hv
-  have hsub : p - C v = (X - C z₀) ^ p.natDegree := sub_eq_iff_eq_add.mpr hz₀
-  change p.coeff (p.natDegree - 1) = 0 at hc
-  have hnext : (p - C v).nextCoeff = 0 := by
-    rw [nextCoeff_of_natDegree_pos (by simpa using hnpos), natDegree_sub_C,
-      coeff_sub, coeff_C]
-    simp [show p.natDegree - 1 ≠ 0 by omega, hc]
-  have hh := congrArg Polynomial.nextCoeff hsub
-  rw [hnext, (monic_X_sub_C z₀).nextCoeff_pow, nextCoeff_X_sub_C,
-    nsmul_eq_mul] at hh
-  have hz : z₀ = 0 := by
-    have hmul : (p.natDegree : ℂ) * (-z₀) = 0 := hh.symm
-    exact neg_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left hn₀)
-  simpa [hz] using hz₀
-
-/-- The exact algebraic last step of the length comparison. Its hypothesis
-about a dominating polynomial is explicit and remains an analytic obligation. -/
-theorem comparison_of_dominating_single_critical_value
-    (n : ℕ) (hn : 0 < n) (p q : ℂ[X])
-    (hq : q.Monic) (hqn : q.natDegree = n) (hdom : length p ≤ length q)
-    (v : ℂ) (hv : ‖v‖ = 1)
-    (hc : ∀ ζ : ℂ, IsCriticalPoint q ζ → q.eval ζ = v) :
-    length p ≤ length (model n) := by
-  have hform := isExtremalForm_of_single_unit_critical_value q hq (by omega) v hv hc
-  rw [hqn] at hform
-  exact hdom.trans_eq (length_eq_model_of_isExtremalForm hn hform)
-
-/-- A polynomial attaining the model length is a maximizer once the
-global inequality has been established. The inequality is not assumed silently. -/
-theorem isMaximizer_of_model_equality
-    (hmain : MainInequality) (n : ℕ) (hn : 1 ≤ n) (p : ℂ[X])
-    (hp : p.Monic) (hpn : p.natDegree = n) (heq : length p = length (model n)) :
-    IsMaximizer n p := by
-  refine ⟨hp, hpn, fun q hq hqn => ?_⟩
-  rw [heq]
-  exact hmain n q hn hq hqn
-
-end EHP
-
 end
 section
-
-
-
-
 
 open Polynomial Filter
 open scoped Topology
 
-namespace EHP
-
-/-- Coefficient convergence in a fixed degree allows each root of the limit,
-including a multiple root, to be approached by roots of the sequence.
-No continuous labeling of all roots is assumed. -/
-theorem exists_tendsto_roots_of_coeff_tendsto (p : ℂ[X]) (P : ℕ → ℂ[X])
-    (hp : p.Monic) (hP : ∀ k, (P k).Monic)
-    (hdeg : ∀ k, (P k).natDegree = p.natDegree)
-    (hcoeff : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j)))
-    {a : ℂ} (ha : p.eval a = 0) :
-    ∃ z : ℕ → ℂ, (∀ k, (P k).eval (z k) = 0) ∧ Tendsto z atTop (𝓝 a) := by
-  classical
-  let e : ℕ → (Fin (p.natDegree + 1) → ℂ) :=
-    fun k j => (P k).coeff j - p.coeff j
-  let δ : ℕ → ℝ := fun k => ‖e k‖ + 1 / ((k : ℝ) + 1)
-  have hδpos : ∀ k, 0 < δ k := by
-    intro k
-    dsimp [δ]
-    positivity
-  have he : Tendsto e atTop (𝓝 0) := by
-    apply tendsto_pi_nhds.mpr
-    intro j
-    simpa [e] using (hcoeff j).sub (tendsto_const_nhds (x := p.coeff j))
-  have hδ : Tendsto δ atTop (𝓝 0) := by
-    simpa [δ] using he.norm.add tendsto_one_div_add_atTop_nhds_zero_nat
-  have hclose : ∀ k j, ‖(P k).coeff j - p.coeff j‖ < δ k := by
-    intro k j
-    by_cases hj : j < p.natDegree + 1
-    · have hle : ‖(P k).coeff j - p.coeff j‖ ≤ ‖e k‖ :=
-        norm_le_pi_norm (e k) ⟨j, hj⟩
-      exact hle.trans_lt (lt_add_of_pos_right _ (by positivity))
-    · have hlt : p.natDegree < j := by omega
-      rw [coeff_eq_zero_of_natDegree_lt (by rw [hdeg k]; exact hlt),
-        coeff_eq_zero_of_natDegree_lt hlt, sub_self, norm_zero]
-      exact hδpos k
-  have hx : ∀ k, ∃ z ∈ (P k).roots,
-      ‖a - z‖ < ((p.natDegree + 1) * δ k) ^ (p.natDegree : ℝ)⁻¹ * max ‖a‖ 1 := by
-    intro k
-    exact exists_roots_norm_sub_lt_of_norm_coeff_sub_lt (hδpos k) ha hp (hP k)
-      (hdeg k) (hclose k) (IsAlgClosed.splits _)
-  choose z hz hb using hx
-  refine ⟨z, fun k => (mem_roots (hP k).ne_zero).mp (hz k), ?_⟩
-  have hn : p.natDegree ≠ 0 := by
-    intro h
-    have hp1 := (hp.natDegree_eq_zero).mp h
-    simp [hp1] at ha
-  have hpow : 0 < (p.natDegree : ℝ)⁻¹ := by positivity
-  have hbzero : Tendsto
-      (fun k => ((p.natDegree + 1) * δ k) ^ (p.natDegree : ℝ)⁻¹ * max ‖a‖ 1)
-      atTop (𝓝 0) := by
-    have hm : Tendsto (fun k => ((p.natDegree : ℝ) + 1) * δ k) atTop (𝓝 0) := by
-      simpa using (tendsto_const_nhds (x := (p.natDegree : ℝ) + 1)).mul hδ
-    have h := (Real.continuousAt_rpow_const 0 (p.natDegree : ℝ)⁻¹
-      (Or.inr hpow.le)).tendsto.comp hm
-    simpa [Real.zero_rpow hpow.ne'] using h.mul_const (max ‖a‖ 1)
-  apply tendsto_iff_norm_sub_tendsto_zero.mpr
-  exact squeeze_zero (fun k => norm_nonneg _) (fun k => by simpa [norm_sub_rev] using (hb k).le)
-    hbzero
-
-/-- Evaluation is continuous when the coefficients and evaluation points
-converge and all degrees are bounded by one fixed integer. -/
-theorem tendsto_eval_of_coeff_tendsto (P : ℕ → ℂ[X]) (p : ℂ[X]) (n : ℕ)
-    (hP : ∀ k, (P k).natDegree ≤ n) (hp : p.natDegree ≤ n)
-    (hc : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j)))
-    (z : ℕ → ℂ) (a : ℂ) (hz : Tendsto z atTop (𝓝 a)) :
-    Tendsto (fun k => (P k).eval (z k)) atTop (𝓝 (p.eval a)) := by
-  have he : ∀ k, (P k).eval (z k) =
-      ∑ j ∈ Finset.range (n + 1), (P k).coeff j * z k ^ j :=
-    fun k => eval_eq_sum_range' ((hP k).trans_lt (Nat.lt_succ_self n)) _
-  simp_rw [he, eval_eq_sum_range' (hp.trans_lt (Nat.lt_succ_self n))]
-  exact tendsto_finsetSum _ fun j _ => (hc j).mul (hz.pow j)
-
-/-- A monic normalization of the derivative, used only in positive degree. -/
-def normalizedDerivative (p : ℂ[X]) : ℂ[X] :=
-  C (p.natDegree : ℂ)⁻¹ * p.derivative
-
-theorem normalizedDerivative_monic (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
-    (normalizedDerivative p).Monic := by
-  have hnz : (p.natDegree : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-  simp [normalizedDerivative, Monic, leadingCoeff_mul, hp.leadingCoeff, hnz]
-
-theorem normalizedDerivative_natDegree (p : ℂ[X]) (hn : 0 < p.natDegree) :
-    (normalizedDerivative p).natDegree = p.natDegree - 1 := by
-  have hnz : (p.natDegree : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-  rw [normalizedDerivative, natDegree_C_mul (inv_ne_zero hnz), natDegree_derivative]
-
-theorem normalizedDerivative_eval_zero_iff (p : ℂ[X]) (hn : 0 < p.natDegree) (ζ : ℂ) :
-    (normalizedDerivative p).eval ζ = 0 ↔ IsCriticalPoint p ζ := by
-  have hnz : (p.natDegree : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-  simp [normalizedDerivative, IsCriticalPoint, hnz]
-
-theorem exists_tendsto_criticalPoints_of_coeff_tendsto (p : ℂ[X]) (P : ℕ → ℂ[X])
-    (hp : p.Monic) (hn : 0 < p.natDegree) (hP : ∀ k, (P k).Monic)
-    (hd : ∀ k, (P k).natDegree = p.natDegree)
-    (hc : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j)))
-    {ζ : ℂ} (hζ : IsCriticalPoint p ζ) :
-    ∃ z : ℕ → ℂ, (∀ k, IsCriticalPoint (P k) (z k)) ∧ Tendsto z atTop (𝓝 ζ) := by
-  have hkn : ∀ k, 0 < (P k).natDegree := fun k => by rw [hd k]; exact hn
-  obtain ⟨z, hz, hlim⟩ := exists_tendsto_roots_of_coeff_tendsto
-    (normalizedDerivative p) (fun k => normalizedDerivative (P k))
-    (normalizedDerivative_monic p hp hn)
-    (fun k => normalizedDerivative_monic (P k) (hP k) (hkn k))
-    (fun k => by rw [normalizedDerivative_natDegree _ (hkn k),
-      normalizedDerivative_natDegree _ hn, hd k])
-    (fun j => by
-      simp only [normalizedDerivative, coeff_C_mul, coeff_derivative, hd]
-      exact tendsto_const_nhds.mul ((hc (j + 1)).mul tendsto_const_nhds))
-    ((normalizedDerivative_eval_zero_iff p hn ζ).mpr hζ)
-  exact ⟨z, fun k => (normalizedDerivative_eval_zero_iff (P k) (hkn k) (z k)).mp (hz k),
-    hlim⟩
-
-/-- The critical-value bound is sequentially closed in fixed monic degree;
-multiple critical points are included. -/
-theorem critical_value_bound_of_coeff_tendsto (p : ℂ[X]) (P : ℕ → ℂ[X])
-    (hp : p.Monic) (hn : 0 < p.natDegree) (hP : ∀ k, (P k).Monic)
-    (hd : ∀ k, (P k).natDegree = p.natDegree)
-    (hc : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j)))
-    (M : ℝ) (hM : ∀ k ζ, IsCriticalPoint (P k) ζ → ‖(P k).eval ζ‖ ≤ M)
-    {ζ : ℂ} (hζ : IsCriticalPoint p ζ) : ‖p.eval ζ‖ ≤ M := by
-  obtain ⟨z, hz, hlim⟩ := exists_tendsto_criticalPoints_of_coeff_tendsto
-    p P hp hn hP hd hc hζ
-  have he := tendsto_eval_of_coeff_tendsto P p p.natDegree
-    (fun k => (hd k).le) le_rfl hc z ζ hlim
-  exact le_of_tendsto he.norm (Filter.Eventually.of_forall (fun k => hM k (z k) (hz k)))
-
-theorem critical_value_bound_of_coeff_tendsto_variable (p : ℂ[X]) (P : ℕ → ℂ[X])
-    (hp : p.Monic) (hn : 0 < p.natDegree) (hP : ∀ k, (P k).Monic)
-    (hd : ∀ k, (P k).natDegree = p.natDegree)
-    (hc : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j)))
-    (M : ℕ → ℝ) (m : ℝ) (hlimM : Tendsto M atTop (𝓝 m))
-    (hM : ∀ k ζ, IsCriticalPoint (P k) ζ → ‖(P k).eval ζ‖ ≤ M k)
-    {ζ : ℂ} (hζ : IsCriticalPoint p ζ) : ‖p.eval ζ‖ ≤ m := by
-  obtain ⟨z, hz, hlim⟩ := exists_tendsto_criticalPoints_of_coeff_tendsto
-    p P hp hn hP hd hc hζ
-  have he := tendsto_eval_of_coeff_tendsto P p p.natDegree
-    (fun k => (hd k).le) le_rfl hc z ζ hlim
-  exact le_of_tendsto_of_tendsto he.norm hlimM
-    (Filter.Eventually.of_forall (fun k => hM k (z k) (hz k)))
-
-/-- The contradiction limit in the compactness argument: a centered monic
-limit with vanishing critical values must be the power map. -/
-theorem eq_power_of_critical_values_vanish (p : ℂ[X]) (P : ℕ → ℂ[X])
-    (hp : p.Monic) (hn : 2 ≤ p.natDegree) (hcenter : IsCentered p)
-    (hP : ∀ k, (P k).Monic) (hd : ∀ k, (P k).natDegree = p.natDegree)
-    (hc : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j)))
-    (M : ℕ → ℝ) (hlimM : Tendsto M atTop (𝓝 0))
-    (hM : ∀ k ζ, IsCriticalPoint (P k) ζ → ‖(P k).eval ζ‖ ≤ M k) :
-    p = X ^ p.natDegree := by
-  have hcrit : ∀ ζ, IsCriticalPoint p ζ → p.eval ζ = 0 := by
-    intro ζ hζ
-    exact norm_eq_zero.mp (le_antisymm
-      (critical_value_bound_of_coeff_tendsto_variable p P hp (by omega) hP hd hc M 0
-        hlimM hM hζ) (norm_nonneg _))
-  simpa using single_critical_value_centered p hp hn hcenter 0 hcrit
-
-end EHP
-
 end
 section
-
-
-
-
 
 open Polynomial Filter
 open scoped Topology
 
-namespace EHP
-
-/-- Coordinates for all monic degree-`n` polynomials; centering is the
-vanishing of the final entry. -/
-def monicFromCoefficients (n : ℕ) (a : Fin n → ℂ) : ℂ[X] :=
-  X ^ n + Polynomial.ofFn n a
-
-theorem monicFromCoefficients_monic (n : ℕ) (a : Fin n → ℂ) :
-    (monicFromCoefficients n a).Monic := by
-  apply (monic_X_pow n).add_of_left
-  simpa only [degree_X_pow] using Polynomial.ofFn_degree_lt a
-
-theorem monicFromCoefficients_natDegree (n : ℕ) (a : Fin n → ℂ) :
-    (monicFromCoefficients n a).natDegree = n := by
-  rw [monicFromCoefficients, natDegree_add_eq_left_of_degree_lt]
-  · simp
-  · simpa only [degree_X_pow] using Polynomial.ofFn_degree_lt a
-
-theorem monicFromCoefficients_coeff_low (n : ℕ) (a : Fin n → ℂ) (j : Fin n) :
-    (monicFromCoefficients n a).coeff j = a j := by
-  simp [monicFromCoefficients, coeff_X_pow, j.isLt.ne, Polynomial.ofFn_coeff_eq_val_of_lt a j.isLt]
-
-theorem monicFromCoefficients_coeff_high (n : ℕ) (a : Fin n → ℂ) (j : ℕ)
-    (hj : n ≤ j) :
-    (monicFromCoefficients n a).coeff j = if j = n then 1 else 0 := by
-  simp [monicFromCoefficients, Polynomial.ofFn_coeff_eq_zero_of_ge a hj, coeff_X_pow]
-
-theorem continuous_monicFromCoefficients_coeff (n j : ℕ) :
-    Continuous (fun a : Fin n → ℂ => (monicFromCoefficients n a).coeff j) := by
-  by_cases hj : j < n
-  · have he : (fun a : Fin n → ℂ => (monicFromCoefficients n a).coeff j) =
-        fun a => a ⟨j, hj⟩ := by
-      funext a
-      exact monicFromCoefficients_coeff_low n a ⟨j, hj⟩
-    rw [he]
-    exact continuous_apply _
-  · have he : (fun a : Fin n → ℂ => (monicFromCoefficients n a).coeff j) =
-        fun _ => if j = n then 1 else 0 := by
-      funext a
-      exact monicFromCoefficients_coeff_high n a j (by omega)
-    rw [he]
-    exact continuous_const
-
-theorem monicFromCoefficients_centered (n : ℕ) (hn : 0 < n) (a : Fin n → ℂ) :
-    IsCentered (monicFromCoefficients n a) ↔ a ⟨n - 1, by omega⟩ = 0 := by
-  rw [IsCentered, monicFromCoefficients_natDegree]
-  exact congrArg (fun z : ℂ => z = 0)
-    (monicFromCoefficients_coeff_low n a ⟨n - 1, by omega⟩) |>.to_iff
-
-theorem monicFromCoefficients_eq_power_iff (n : ℕ) (a : Fin n → ℂ) :
-    monicFromCoefficients n a = X ^ n ↔ a = 0 := by
-  constructor
-  · intro h
-    funext j
-    have hc := congrArg (fun p : ℂ[X] => p.coeff j) h
-    rw [monicFromCoefficients_coeff_low] at hc
-    simpa [coeff_X_pow, j.isLt.ne] using hc
-  · rintro rfl
-    simp [monicFromCoefficients]
-
-theorem monicFromCoefficients_toFn (p : ℂ[X]) (hp : p.Monic) :
-    monicFromCoefficients p.natDegree (Polynomial.toFn p.natDegree p) = p := by
-  ext j
-  by_cases hj : j < p.natDegree
-  · rw [monicFromCoefficients_coeff_low _ _ ⟨j, hj⟩]
-    rfl
-  · rw [monicFromCoefficients_coeff_high _ _ j (by omega)]
-    by_cases h : j = p.natDegree
-    · subst j
-      simp [hp.coeff_natDegree]
-    · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
-      simp [h]
-
-/-- The coefficient-space set occurring in the critical compactness lemma. -/
-def criticalBoundedCoefficients (n : ℕ) (M : ℝ) : Set (Fin n → ℂ) :=
-  {a | IsCentered (monicFromCoefficients n a) ∧
-    ∀ ζ, IsCriticalPoint (monicFromCoefficients n a) ζ →
-      ‖(monicFromCoefficients n a).eval ζ‖ ≤ M}
-
-theorem isClosed_criticalBoundedCoefficients (n : ℕ) (hn : 0 < n) (M : ℝ) :
-    IsClosed (criticalBoundedCoefficients n M) := by
-  apply isSeqClosed_iff_isClosed.mp
-  intro a v hv hlim
-  have hc : ∀ j, Tendsto (fun k => (monicFromCoefficients n (a k)).coeff j) atTop
-      (𝓝 ((monicFromCoefficients n v).coeff j)) :=
-    fun j => (continuous_monicFromCoefficients_coeff n j).tendsto v |>.comp hlim
-  refine ⟨?_, ?_⟩
-  · change (monicFromCoefficients n v).coeff ((monicFromCoefficients n v).natDegree - 1) = 0
-    rw [monicFromCoefficients_natDegree]
-    have hz : ∀ k, (monicFromCoefficients n (a k)).coeff (n - 1) = 0 := by
-      intro k
-      simpa [IsCentered, monicFromCoefficients_natDegree] using (hv k).1
-    exact tendsto_nhds_unique (hc (n - 1))
-      (by simpa only [hz] using (tendsto_const_nhds (x := (0 : ℂ))))
-  · exact fun ζ hζ => critical_value_bound_of_coeff_tendsto
-      (monicFromCoefficients n v) (fun k => monicFromCoefficients n (a k))
-      (monicFromCoefficients_monic n v) (by rwa [monicFromCoefficients_natDegree])
-      (fun k => monicFromCoefficients_monic n (a k))
-      (fun k => by simp only [monicFromCoefficients_natDegree]) hc M
-      (fun k => (hv k).2) hζ
-
-/-- A uniform nonzero critical-value bound on the normalized coefficient
-sphere. This is the qualitative estimate needed for properness. -/
-theorem exists_critical_value_lower_bound (n : ℕ) (hn : 2 ≤ n) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ a : Fin n → ℂ,
-      IsCentered (monicFromCoefficients n a) → ‖a‖ = 1 →
-      ∃ ζ : ℂ, IsCriticalPoint (monicFromCoefficients n a) ζ ∧
-        ε < ‖(monicFromCoefficients n a).eval ζ‖ := by
-  classical
-  by_contra! h
-  have hex : ∀ k : ℕ, ∃ a : Fin n → ℂ,
-      IsCentered (monicFromCoefficients n a) ∧ ‖a‖ = 1 ∧
-      ∀ ζ, IsCriticalPoint (monicFromCoefficients n a) ζ →
-        ‖(monicFromCoefficients n a).eval ζ‖ ≤ 1 / ((k : ℝ) + 1) := by
-    intro k
-    exact h (1 / ((k : ℝ) + 1)) (by positivity)
-  choose a hac han hab using hex
-  obtain ⟨v, hv, φ, hφ, hlim⟩ := (isCompact_sphere (0 : Fin n → ℂ) 1).tendsto_subseq
-    (fun k => by simpa [Metric.mem_sphere, dist_zero_right] using han k)
-  have hcoeff : ∀ j, Tendsto
-      (fun k => (monicFromCoefficients n (a (φ k))).coeff j) atTop
-      (𝓝 ((monicFromCoefficients n v).coeff j)) :=
-    fun j => (continuous_monicFromCoefficients_coeff n j).tendsto v |>.comp hlim
-  have hcenter : IsCentered (monicFromCoefficients n v) := by
-    change (monicFromCoefficients n v).coeff ((monicFromCoefficients n v).natDegree - 1) = 0
-    rw [monicFromCoefficients_natDegree]
-    have hz : ∀ k, (monicFromCoefficients n (a (φ k))).coeff (n - 1) = 0 := by
-      intro k
-      simpa [IsCentered, monicFromCoefficients_natDegree] using hac (φ k)
-    exact tendsto_nhds_unique (hcoeff (n - 1))
-      (by simpa only [hz] using (tendsto_const_nhds (x := (0 : ℂ))))
-  have heq : monicFromCoefficients n v = X ^ n := by
-    have hvanish := eq_power_of_critical_values_vanish
-      (monicFromCoefficients n v) (fun k => monicFromCoefficients n (a (φ k)))
-      (monicFromCoefficients_monic n v) (by simpa only [monicFromCoefficients_natDegree])
-      hcenter (fun k => monicFromCoefficients_monic n (a (φ k)))
-      (fun k => by simp only [monicFromCoefficients_natDegree]) hcoeff
-      (fun k => 1 / ((φ k : ℝ) + 1))
-      (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop)
-      (fun k => hab (φ k))
-    simpa only [monicFromCoefficients_natDegree] using hvanish
-  have hvzero := (monicFromCoefficients_eq_power_iff n v).mp heq
-  simp [hvzero] at hv
-
-end EHP
-
 end
 section
-
-
-
-
 
 open Polynomial Filter Set
 open scoped Topology NNReal
@@ -819,58 +165,10 @@ theorem monic_sub_C_of_positive_degree (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (w : ℂ) : (p - C w).Monic :=
   hp.sub_of_left (degree_C_le.trans_lt (natDegree_pos_iff_degree_pos.mp hn))
 
-theorem norm_le_of_monic_eval_le_one (p : ℂ[X]) (hp : p.Monic)
-    (hn : 0 < p.natDegree) (C₀ : ℝ) (hC : 0 ≤ C₀)
-    (hc : ∀ j < p.natDegree, ‖p.coeff j‖ ≤ C₀) (z : ℂ) (hz : ‖p.eval z‖ ≤ 1) :
-    ‖z‖ ≤ C₀ + 2 := by
-  let q := p - C (p.eval z)
-  let B : ℝ≥0 := ⟨C₀ + 1, by positivity⟩
-  have hq : q.Monic := monic_sub_C_of_positive_degree p hp hn _
-  have hd : q.natDegree = p.natDegree := natDegree_sub_C
-  have hcoeff (j : ℕ) (hj : j < q.natDegree) : ‖q.coeff j‖₊ ≤ B := by
-    apply NNReal.coe_le_coe.mp
-    change ‖q.coeff j‖ ≤ C₀ + 1
-    have H := hc j (by simpa only [hd] using hj)
-    dsimp [q]
-    rw [coeff_sub, coeff_C]
-    split_ifs with hj0
-    · exact (norm_sub_le _ _).trans (add_le_add H hz)
-    · simpa only [sub_zero] using H.trans (by linarith)
-  have hcb : q.cauchyBound ≤ B + 1 := by
-    simp only [cauchyBound, hq.leadingCoeff, nnnorm_one, div_one]
-    exact add_le_add (Finset.sup_le (fun j hj => hcoeff j (Finset.mem_range.mp hj))) le_rfl
-  have hzroot : q.IsRoot z := by simp [q, IsRoot]
-  have H := (hzroot.norm_lt_cauchyBound hq.ne_zero).le.trans hcb
-  have HR : ‖z‖ ≤ (B : ℝ) + 1 := by exact_mod_cast H
-  change ‖z‖ ≤ (C₀ + 1) + 1 at HR
-  linarith
-
-/-- A coefficient-convergent sequence of monic polynomials of one fixed
-positive degree has all unit lemniscates in one fixed source disk. -/
-theorem exists_uniform_lemniscate_bound (P : ℕ → ℂ[X]) (p : ℂ[X]) (n : ℕ)
-    (hn : 0 < n) (hP : ∀ k, (P k).Monic) (hd : ∀ k, (P k).natDegree = n)
-    (hc : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j))) :
-    ∃ B : ℝ, 0 < B ∧ ∀ k z, z ∈ lemniscate (P k) → ‖z‖ ≤ B := by
-  let a : ℕ → Fin n → ℂ := fun k j => (P k).coeff j
-  have ha : Tendsto a atTop (𝓝 (fun j : Fin n => p.coeff j)) :=
-    tendsto_pi_nhds.mpr (fun j => hc j)
-  obtain ⟨C₀, hC, hbound⟩ := ha.cauchySeq.isBounded_range.exists_pos_norm_le
-  refine ⟨C₀ + 2, by linarith, ?_⟩
-  intro k z hz
-  apply norm_le_of_monic_eval_le_one (P k) (hP k) (by rw [hd k]; exact hn) C₀ hC.le
-  · intro j hj
-    have hjn : j < n := by rwa [hd k] at hj
-    exact (norm_le_pi_norm (a k) ⟨j, hjn⟩).trans (hbound (a k) ⟨k, rfl⟩)
-  · exact le_of_eq hz
-
 end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial Filter Set
 open scoped Topology NNReal
@@ -901,43 +199,10 @@ theorem norm_le_of_monic_eval_le (p : ℂ[X]) (hp : p.Monic)
   have H := (hzroot.norm_lt_cauchyBound hq.ne_zero).le.trans hcb
   exact_mod_cast H
 
-/-- A fixed bounded target disk has a common bounded inverse image for
-the entire coefficient-convergent monic sequence and its limit. -/
-theorem exists_uniform_sublevel_bound (P : ℕ → ℂ[X]) (p : ℂ[X]) (n : ℕ)
-    (hn : 0 < n) (hp : p.Monic) (hdp : p.natDegree = n)
-    (hP : ∀ k, (P k).Monic) (hd : ∀ k, (P k).natDegree = n)
-    (hc : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j)))
-    (R : ℝ) (hR : 0 ≤ R) :
-    ∃ B : ℝ, 0 < B ∧ (∀ k z, ‖(P k).eval z‖ ≤ R → ‖z‖ < B) ∧
-      ∀ z, ‖p.eval z‖ ≤ R → ‖z‖ < B := by
-  let a : ℕ → Fin n → ℂ := fun k j => (P k).coeff j
-  have ha : Tendsto a atTop (𝓝 (fun j : Fin n => p.coeff j)) :=
-    tendsto_pi_nhds.mpr (fun j => hc j)
-  obtain ⟨C₀, hC, hbound⟩ := ha.cauchySeq.isBounded_range.exists_pos_norm_le
-  have hlimit : ‖fun j : Fin n => p.coeff j‖ ≤ C₀ :=
-    le_of_tendsto ha.norm (Eventually.of_forall (fun k => hbound (a k) ⟨k, rfl⟩))
-  refine ⟨C₀ + R + 2, by linarith, ?_, ?_⟩
-  · intro k z hz
-    apply (norm_le_of_monic_eval_le (P k) (hP k) (by rw [hd k]; exact hn)
-      C₀ R hC.le hR ?_ z hz).trans_lt (by linarith)
-    intro j hj
-    have hjn : j < n := by rwa [hd k] at hj
-    exact (norm_le_pi_norm (a k) ⟨j, hjn⟩).trans (hbound (a k) ⟨k, rfl⟩)
-  · intro z hz
-    apply (norm_le_of_monic_eval_le p hp (by rw [hdp]; exact hn)
-      C₀ R hC.le hR ?_ z hz).trans_lt (by linarith)
-    intro j hj
-    have hjn : j < n := by rwa [hdp] at hj
-    exact (norm_le_pi_norm (fun j : Fin n => p.coeff j) ⟨j, hjn⟩).trans hlimit
-
 end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial Complex Filter Metric Set
 open scoped Topology BigOperators
@@ -988,7 +253,7 @@ theorem scaleRoots_derivative_eval_mul (p : ℂ[X]) (t y : ℂ) :
 theorem homogenizedPolynomial_partial_ne_zero (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree)
     (hcv : ∀ ζ, IsCriticalPoint p ζ → ‖p.eval ζ‖ ≤ 1)
-    (t y : ℂ) (ht : ‖t‖ < 1) (hy : bivariateEval (homogenizedPolynomial p) t y = 1) :
+    (t y : ℂ) (hy : bivariateEval (homogenizedPolynomial p) t y = 1) (ht : ‖t‖ < 1 := by simpa only [mem_ball, dist_zero_right] using hz) :
     bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) t y ≠ 0 := by
   rw [homogenizedPolynomial_partial_y]
   by_cases ht0 : t = 0
@@ -1017,10 +282,6 @@ end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial Complex Filter Metric Set
 open scoped Topology BigOperators
@@ -1063,7 +324,7 @@ theorem homogenized_implicit_bounds (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natD
             homogenized_root_norm_le p hp hn x.1 x.2 (hx.1.trans hR1.le) hx.2⟩)
   have hne (x : ℂ × ℂ) (hx : x ∈ S) :
       bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) x.1 x.2 ≠ 0 :=
-    homogenizedPolynomial_partial_ne_zero p hp hn hcv x.1 x.2 (hx.1.trans_lt hR1) hx.2
+    homogenizedPolynomial_partial_ne_zero p hp hn hcv x.1 x.2 hx.2 (hx.1.trans_lt hR1)
   have hc : ContinuousOn (fun x : ℂ × ℂ =>
       (bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) x.1 x.2)⁻¹) S :=
     (bivariateEval_continuous _).continuousOn.inv₀ hne
@@ -1078,10 +339,6 @@ end EHP
 
 end
 section
-
-
-
-
 
 open Metric Filter
 open scoped Topology
@@ -1181,10 +438,6 @@ end EHP
 
 end
 section
-
-
-
-
 
 open Metric Filter
 open scoped Topology
@@ -1301,10 +554,6 @@ end EHP
 end
 section
 
-
-
-
-
 open Metric Filter
 open scoped Topology
 
@@ -1400,10 +649,6 @@ end EHP
 end
 section
 
-
-
-
-
 open Metric
 
 namespace EHP
@@ -1478,10 +723,6 @@ end EHP
 
 end
 section
-
-
-
-
 
 open Metric Filter Set
 open scoped Topology
@@ -1612,10 +853,6 @@ end EHP
 end
 section
 
-
-
-
-
 open Metric Set
 
 namespace EHP
@@ -1713,10 +950,6 @@ end EHP
 end
 section
 
-
-
-
-
 namespace EHP
 
 theorem holomorphic_linear_ode_zero (A f : ℂ → ℂ) (U : Set ℂ)
@@ -1743,10 +976,6 @@ end EHP
 
 end
 section
-
-
-
-
 
 open MvPolynomial Metric Set
 open scoped Topology
@@ -1901,157 +1130,17 @@ end EHP
 end
 section
 
-
-
-
-
 open MvPolynomial Metric Set Filter
 open scoped Topology
 
-namespace EHP
-
-def implicitRootState (P : MvPolynomial (Fin 2) ℂ) (g : ℂ → ℂ) (z : ℂ) : Fin 3 → ℂ :=
-  ![z, g z, (bivariateEval (pderiv 1 P) z (g z))⁻¹]
-
-theorem implicit_root_hasDerivAt (P : MvPolynomial (Fin 2) ℂ) (g : ℂ → ℂ)
-    (b z : ℂ) (hg : AnalyticAt ℂ g z)
-    (heq : ∀ᶠ t in 𝓝 z, bivariateEval P t (g t) = b)
-    (hne : bivariateEval (pderiv 1 P) z (g z) ≠ 0) :
-    HasDerivAt g (-bivariateEval (pderiv 0 P) z (g z) *
-      (bivariateEval (pderiv 1 P) z (g z))⁻¹) z := by
-  have hd := bivariateEval_hasDerivAt P (fun t => t) g 1 (deriv g z) z
-    (hasDerivAt_id z) hg.differentiableAt.hasDerivAt
-  have hz := (hasDerivAt_const z b).congr_of_eventuallyEq heq
-  have H := hd.unique hz
-  simp only [mul_one] at H
-  have hder : deriv g z = -bivariateEval (pderiv 0 P) z (g z) *
-      (bivariateEval (pderiv 1 P) z (g z))⁻¹ := by
-    apply (mul_right_cancel₀ hne)
-    rw [mul_assoc, inv_mul_cancel₀ hne, mul_one]
-    linear_combination H
-  rw [← hder]
-  exact hg.differentiableAt.hasDerivAt
-
-theorem implicitRootState_hasDerivAt (P : MvPolynomial (Fin 2) ℂ) (g : ℂ → ℂ)
-    (b z : ℂ) (hg : AnalyticAt ℂ g z)
-    (heq : ∀ᶠ t in 𝓝 z, bivariateEval P t (g t) = b)
-    (hne : bivariateEval (pderiv 1 P) z (g z) ≠ 0) :
-    HasDerivAt (implicitRootState P g)
-      (implicitPolynomialVectorField P (implicitRootState P g z)) z := by
-  have hd := implicit_root_hasDerivAt P g b z hg heq hne
-  have hQ := bivariateEval_hasDerivAt (pderiv 1 P) (fun t => t) g 1 _ z
-    (hasDerivAt_id z) hd
-  apply hasDerivAt_pi.mpr
-  intro i
-  fin_cases i
-  · simpa [implicitRootState, implicitPolynomialVectorField] using! hasDerivAt_id z
-  · simpa [implicitRootState, implicitPolynomialVectorField] using hd
-  · convert! hQ.inv hne using 1
-    simp [implicitRootState, implicitPolynomialVectorField, mul_one, inv_pow, div_eq_mul_inv]
-    ring
-
-/-- Analytic branches over a connected parameter domain cannot collide
-where the partial derivative in the root variable is nonzero. -/
-theorem polynomial_implicit_root_unique (P : MvPolynomial (Fin 2) ℂ)
-    (g h : ℂ → ℂ) (b : ℂ) (U : Set ℂ) (hU : IsOpen U) (hUc : IsPreconnected U)
-    (hg : AnalyticOnNhd ℂ g U) (hh : AnalyticOnNhd ℂ h U)
-    (hgP : ∀ z ∈ U, bivariateEval P z (g z) = b)
-    (hhP : ∀ z ∈ U, bivariateEval P z (h z) = b)
-    (hgQ : ∀ z ∈ U, bivariateEval (pderiv 1 P) z (g z) ≠ 0)
-    (hhQ : ∀ z ∈ U, bivariateEval (pderiv 1 P) z (h z) ≠ 0)
-    (c : ℂ) (hc : c ∈ U) (hgh : g c = h c) : EqOn g h U := by
-  have H := holomorphic_ode_unique_at (implicitPolynomialVectorField P)
-    (implicitPolynomialVectorField_analytic P) (implicitRootState P g) (implicitRootState P h)
-    U hU hUc c hc
-    (fun z hz => implicitRootState_hasDerivAt P g b z (hg z hz)
-      (Filter.mem_of_superset (hU.mem_nhds hz) hgP) (hgQ z hz))
-    (fun z hz => implicitRootState_hasDerivAt P h b z (hh z hz)
-      (Filter.mem_of_superset (hU.mem_nhds hz) hhP) (hhQ z hz))
-    (by simp only [implicitRootState, hgh])
-  intro z hz
-  exact congrArg (fun x : Fin 3 → ℂ => x 1) (H hz)
-
-end EHP
-
 end
 section
-
-
-
-
 
 open Polynomial MeasureTheory
 open scoped ENNReal
 
-namespace EHP
-
-def sublevel (p : ℂ[X]) : Set ℂ := {z | ‖p.eval z‖ < 1}
-
-theorem frontier_sublevel_eq_lemniscate (p : ℂ[X]) (hn : 0 < p.natDegree) :
-    frontier (sublevel p) = lemniscate p := by
-  have he : sublevel p = p.eval ⁻¹' Metric.ball (0 : ℂ) 1 := by
-    ext z
-    simp [sublevel]
-  have hopen := (p.isOpenQuotientMap_eval hn.ne').isOpenMap
-  rw [he, ← hopen.preimage_frontier_eq_frontier_preimage p.continuous
-    (Metric.ball 0 1), frontier_ball (0 : ℂ) one_ne_zero]
-  ext z
-  simp [lemniscate]
-
-theorem lemniscate_eq_preimage_sphere (p : ℂ[X]) :
-    lemniscate p = p.eval ⁻¹' Metric.sphere (0 : ℂ) 1 := by
-  ext z
-  simp [lemniscate]
-
-theorem isClosed_lemniscate (p : ℂ[X]) : IsClosed (lemniscate p) := by
-  rw [lemniscate_eq_preimage_sphere]
-  exact Metric.isClosed_sphere.preimage p.continuous
-
-theorem isCompact_lemniscate (p : ℂ[X]) (hn : 0 < p.natDegree) :
-    IsCompact (lemniscate p) := by
-  rw [lemniscate_eq_preimage_sphere]
-  exact (p.isProperMap_eval (natDegree_pos_iff_degree_pos.mp hn)).isCompact_preimage
-    (isCompact_sphere 0 1)
-
-/-- A direct Hausdorff measure upper bound on the unit circle. This proof
-uses the Lipschitz circle parameterization, and does not assume an arclength identity. -/
-theorem hausdorffMeasure_unitCircle_le :
-    μH[1] (Metric.sphere (0 : ℂ) 1) ≤ ENNReal.ofReal (2 * Real.pi) := by
-  have h := (lipschitzWith_circleMap (0 : ℂ) 1).hausdorffMeasure_image_le
-    (d := 1) (by positivity) (Set.Ioc (-Real.pi) Real.pi)
-  have hf : circleMap (0 : ℂ) 1 = fun θ : ℝ => Complex.exp (θ * Complex.I) := by
-    funext θ
-    simp [circleMap]
-  rw [hf, Complex.image_exp_Ioc_eq_sphere] at h
-  simpa [hausdorffMeasure_real, Real.volume_Ioc, sub_neg_eq_add, two_mul] using h
-
-theorem length_X_lt_top : length (X : ℂ[X]) < ⊤ := by
-  have hset : lemniscate (X : ℂ[X]) = Metric.sphere 0 1 := by
-    ext z
-    simp [lemniscate]
-  unfold length
-  rw [hset]
-  exact lt_of_le_of_lt hausdorffMeasure_unitCircle_le ENNReal.ofReal_lt_top
-
-theorem length_model_one_lt_top : length (model 1) < ⊤ := by
-  have h : length (model 1) = length (X : ℂ[X]) := by
-    simpa [model, sub_eq_add_neg] using length_comp_translate (X : ℂ[X]) (-1)
-  rw [h]
-  exact length_X_lt_top
-
-theorem length_lt_top_of_natDegree_one (p : ℂ[X]) (hp : p.Monic)
-    (hn : p.natDegree = 1) : length p < ⊤ := by
-  rw [length_eq_model_of_natDegree_one p hp hn]
-  exact length_model_one_lt_top
-
-end EHP
-
 end
 section
-
-
-
-
 
 open Polynomial Complex Filter Metric Set
 open scoped Topology BigOperators
@@ -2068,73 +1157,17 @@ theorem exists_exterior_multiplier_on_unitDisk (p : ℂ[X]) (hp : p.Monic)
   have hinit : bivariateEval (homogenizedPolynomial p) 0 1 = 1 := by
     rw [homogenizedPolynomial_eval_zero p hp, one_pow]
   have hpartial := homogenizedPolynomial_partial_ne_zero p hp hn hcv 0 1
-    (by norm_num) hinit
+    hinit (by norm_num)
   obtain ⟨g, hg0, hga, hg⟩ := exists_polynomial_implicit_function_on_disk
     (homogenizedPolynomial p) 1 hpartial (by
       intro R hR hR1
       simpa only [hinit] using homogenized_implicit_bounds p hp hn hcv R hR hR1)
   exact ⟨g, hg0, hga, by simpa only [hinit] using hg⟩
 
-theorem homogenizedPolynomial_homogeneous (p : ℂ[X]) (s t y : ℂ) :
-    bivariateEval (homogenizedPolynomial p) (s * t) (s * y) =
-      s ^ p.natDegree * bivariateEval (homogenizedPolynomial p) t y := by
-  simp only [homogenizedPolynomial, bivariateEval, map_sum, map_mul, map_pow,
-    MvPolynomial.eval_C, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro j hj
-  have hjn : j ≤ p.natDegree := le_natDegree_of_ne_zero (mem_support_iff.mp hj)
-  calc
-    p.coeff j * (s * t) ^ (p.natDegree - j) * (s * y) ^ j =
-        s ^ (p.natDegree - j + j) * (p.coeff j * t ^ (p.natDegree - j) * y ^ j) := by
-      rw [pow_add, mul_pow, mul_pow]
-      ring
-    _ = _ := by rw [Nat.sub_add_cancel hjn]
-
-/-- The n branches determined at infinity stay distinct throughout the
-exterior disk; this rules out a hidden sheet-multiplicity assumption. -/
-theorem exterior_multiplier_rotated_branch_eq (p : ℂ[X]) (hp : p.Monic)
-    (hn : 0 < p.natDegree)
-    (hcv : ∀ ζ, IsCriticalPoint p ζ → ‖p.eval ζ‖ ≤ 1)
-    (g : ℂ → ℂ) (hg0 : g 0 = 1) (hga : AnalyticOnNhd ℂ g (ball (0 : ℂ) 1))
-    (hg : ∀ t ∈ ball (0 : ℂ) 1, bivariateEval (homogenizedPolynomial p) t (g t) = 1)
-    (ω : ℂ) (hω : ω ^ p.natDegree = 1) (t : ℂ) (ht : ‖t‖ < 1)
-    (he : g t = ω * g (t / ω)) : ω = 1 := by
-  have hωnorm : ‖ω‖ = 1 := norm_eq_one_of_pow_eq_one hω hn.ne'
-  have hω0 : ω ≠ 0 := by intro h; rw [h, zero_pow hn.ne'] at hω; exact zero_ne_one hω
-  have hdiv (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : z / ω ∈ ball (0 : ℂ) 1 := by
-    simpa only [mem_ball, dist_zero_right, norm_div, hωnorm, div_one] using hz
-  let h : ℂ → ℂ := fun z => ω * g (z / ω)
-  have hha : AnalyticOnNhd ℂ h (ball (0 : ℂ) 1) := by
-    intro z hz
-    have hd : AnalyticAt ℂ (fun z : ℂ => z / ω) z :=
-      analyticAt_id.div analyticAt_const hω0
-    exact analyticAt_const.mul ((hga _ (hdiv z hz)).comp
-      (f := fun z : ℂ => z / ω) (x := z) hd)
-  have hh (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
-      bivariateEval (homogenizedPolynomial p) z (h z) = 1 := by
-    have H := homogenizedPolynomial_homogeneous p ω (z / ω) (g (z / ω))
-    have hez : ω * (z / ω) = z := by field_simp
-    rw [hez, hω, hg _ (hdiv z hz), one_mul] at H
-    exact H
-  have H := polynomial_implicit_root_unique (homogenizedPolynomial p) g h 1
-    (ball (0 : ℂ) 1) isOpen_ball (convex_ball (0 : ℂ) 1).isPreconnected hga hha hg hh
-    (fun z hz => homogenizedPolynomial_partial_ne_zero p hp hn hcv z (g z)
-      (by simpa only [mem_ball, dist_zero_right] using hz) (hg z hz))
-    (fun z hz => homogenizedPolynomial_partial_ne_zero p hp hn hcv z (h z)
-      (by simpa only [mem_ball, dist_zero_right] using hz) (hh z hz))
-    t (by simpa only [mem_ball, dist_zero_right] using ht) he
-  have H0 := H (mem_ball_self zero_lt_one : (0 : ℂ) ∈ ball 0 1)
-  simpa only [h, hg0, zero_div, mul_one] using H0.symm
-
 end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial Complex Filter Metric Set
 open scoped Topology BigOperators
@@ -2142,15 +1175,6 @@ open scoped Topology BigOperators
 namespace EHP
 
 def inverseFromMultiplier (g : ℂ → ℂ) (w : ℂ) : ℂ := w * g w⁻¹
-
-theorem inverseFromMultiplier_analyticAt (g : ℂ → ℂ) (w : ℂ) (hw : 1 < ‖w‖)
-    (hg : AnalyticOnNhd ℂ g (ball (0 : ℂ) 1)) :
-    AnalyticAt ℂ (inverseFromMultiplier g) w := by
-  have hw0 : w ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans hw)
-  have hi : AnalyticAt ℂ (fun w : ℂ => w⁻¹) w := analyticAt_id.inv hw0
-  have ht : w⁻¹ ∈ ball (0 : ℂ) 1 := by
-    simpa only [mem_ball, dist_zero_right, norm_inv] using (inv_lt_one₀ (zero_lt_one.trans hw)).mpr hw
-  exact analyticAt_id.mul ((hg _ ht).comp hi)
 
 theorem inverseFromMultiplier_power (p : ℂ[X]) (g : ℂ → ℂ)
     (hg : ∀ t ∈ ball (0 : ℂ) 1, bivariateEval (homogenizedPolynomial p) t (g t) = 1)
@@ -2164,15 +1188,10 @@ theorem inverseFromMultiplier_power (p : ℂ[X]) (g : ℂ → ℂ)
   have H' := ((inv_mul_eq_one₀ (pow_ne_zero p.natDegree hw0)).mp H).symm
   simpa only [inverseFromMultiplier, mul_comm] using H'
 
-
 end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial Metric Set Filter
 open scoped Topology
@@ -2230,15 +1249,10 @@ theorem exists_normalized_analytic_square_root (J : ℂ → ℂ) (R : ℝ) (hR :
   refine ⟨hp, div_ne_zero (hgn β hβ) (hgn 0 h0), ?_⟩
   rw [← norm_pow, hp]
 
-
 end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial Complex Filter Metric Set
 open scoped Topology

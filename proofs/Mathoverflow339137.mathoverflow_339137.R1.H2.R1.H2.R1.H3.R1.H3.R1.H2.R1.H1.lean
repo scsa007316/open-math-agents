@@ -1,7 +1,10 @@
 import OMAReductions.R_Mathoverflow339137_mathoverflow_339137_R1_H2_R1_H2_R1_H3_R1_H3_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 80000000 in
+section
+set_option maxRecDepth 8000 in
+section
 
--- Credit: @damred
 
 /-!
 # The degree-ten binary-end case of the unfair 0-1 polynomial conjecture
@@ -568,7 +571,6 @@ theorem signR {j : Box} (f : Frame j) (p : Rep) :
   exact ⟨fun h => div_nonpos_of_nonpos_of_nonneg (hn h) pos.le,
     fun h => hz ((div_eq_zero_iff.mp h).resolve_right pos.ne')⟩
 
-set_option maxHeartbeats 600000 in
 theorem reject_sound {j : Box} (f : Frame j) (s : List ℕ) {p q : List ℝ}
     (hp : Valid p) (hq : Valid q) (e : p = s.map (coord f))
     {d : ℕ} (st : Stream p d q) (qs : List Rep) (he : q = qs.map (value f)) :
@@ -847,8 +849,8 @@ theorem decode {p : List ℝ} {s : List ℕ} (hp : Valid p)
         simp [read,z,t]
 
 theorem direct {p : List ℝ} (h : Both p) (s : List ℕ) (w : Plan)
-    (nd : (params s).Nodup) (ok : verify s w whole whole whole = true)
-    (he : p.map digit = s.map cap) : False := by
+    (ok : verify s w whole whole whole = true)
+    (he : p.map digit = s.map cap) (nd : (params s).Nodup := by decide) : False := by
   obtain ⟨g,bg,hg⟩ := decode h.1 nd he
   have eq : read g = pick (g 1) (g 3) (g 4) := by
     funext i
@@ -949,7 +951,7 @@ theorem half {p : List ℝ} (h : Both p) (s : List ℕ) (w : Plan)
     rw [stretch_pad] at l
     rw [pad_rev,stretch_pad] at r
     exact ⟨stream_even l, stream_even r⟩
-  exact direct b s w nd ok ht
+  exact direct b s w ok ht nd
 def survivors : List (List ℕ) :=
   [[0,0,0,0,0,0,1,0,0],
    [0,0,0,0,0,0,1,0,2],
@@ -985,59 +987,23 @@ theorem triple {rs : List (List ℕ)} {p : List ℕ}
     allPatterns trial ([0,1,2] :: rs) p = true := by simp [allPatterns,a,b,c]
 
 def rest : List (List ℕ) := [[0,1,2],[0,1,2],[0,1,2],[0,1,2],[0,1,2],[0,2]]
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block000 : allPatterns trial rest [0,0,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block001 : allPatterns trial rest [1,0,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block002 : allPatterns trial rest [2,0,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block010 : allPatterns trial rest [0,1,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block011 : allPatterns trial rest [1,1,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block012 : allPatterns trial rest [2,1,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block020 : allPatterns trial rest [0,2,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block021 : allPatterns trial rest [1,2,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block022 : allPatterns trial rest [2,2,0] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block200 : allPatterns trial rest [0,0,2] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block201 : allPatterns trial rest [1,0,2] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block202 : allPatterns trial rest [2,0,2] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block210 : allPatterns trial rest [0,1,2] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block211 : allPatterns trial rest [1,1,2] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block212 : allPatterns trial rest [2,1,2] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block220 : allPatterns trial rest [0,2,2] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block221 : allPatterns trial rest [1,2,2] = true := by decide +kernel
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8000 in
 theorem block222 : allPatterns trial rest [2,2,2] = true := by decide +kernel
 
 theorem table : allPatterns trial choices [] = true :=
@@ -1051,359 +1017,183 @@ theorem table : allPatterns trial choices [] = true :=
       (triple block220 block221 block222))
 
 def tree0 : Plan := (.cutX (.leaf true 73) (.leaf true 42) (.leaf true 16))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert0_1 : verify [0,0,0,0,0,0,1,0,0] (.leaf true 73) whole.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert0_2 : verify [0,0,0,0,0,0,1,0,0] (.leaf true 42) whole.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert0_3 : verify [0,0,0,0,0,0,1,0,0] (.leaf true 16) whole.right whole whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert0 : verify [0,0,0,0,0,0,1,0,0] tree0 whole whole whole = true := by
   simp only [tree0,verify,Bool.and_eq_true]
   exact ⟨⟨cert0_1,cert0_2⟩,cert0_3⟩
 
 def tree1 : Plan := (.cutX (.leaf true 10) (.leaf true 10) (.cutX (.leaf true 18) (.leaf true 7) (.leaf true 7)))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert1_1 : verify [0,0,0,0,0,0,1,0,2] (.leaf true 10) whole.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert1_2 : verify [0,0,0,0,0,0,1,0,2] (.leaf true 10) whole.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert1_3 : verify [0,0,0,0,0,0,1,0,2] (.leaf true 18) whole.right.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert1_4 : verify [0,0,0,0,0,0,1,0,2] (.leaf true 7) whole.right.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert1_5 : verify [0,0,0,0,0,0,1,0,2] (.leaf true 7) whole.right.right whole whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert1 : verify [0,0,0,0,0,0,1,0,2] tree1 whole whole whole = true := by
   simp only [tree1,verify,Bool.and_eq_true]
   exact ⟨⟨cert1_1,cert1_2⟩,⟨⟨cert1_3,cert1_4⟩,cert1_5⟩⟩
 
 def tree2 : Plan := (.cutY (.leaf true 10) (.leaf true 10) (.cutX (.leaf true 11) (.leaf true 10) (.cutY (.cutX (.leaf true 10) (.leaf true 10) (.leaf true 14)) (.leaf true 14) (.cutX (.leaf true 10) (.leaf true 7) (.leaf true 7)))))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_1 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 10) whole whole.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_2 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 10) whole whole.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_3 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 11) whole.left whole.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_4 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 10) whole.mid whole.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_5 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 10) whole.right.left whole.right.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_6 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 10) whole.right.mid whole.right.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_7 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 14) whole.right.right whole.right.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_8 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 14) whole.right whole.right.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_9 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 10) whole.right.left whole.right.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_10 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 7) whole.right.mid whole.right.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert2_11 : verify [0,0,0,0,0,0,1,3,0] (.leaf true 7) whole.right.right whole.right.right whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert2 : verify [0,0,0,0,0,0,1,3,0] tree2 whole whole whole = true := by
   simp only [tree2,verify,Bool.and_eq_true]
   exact ⟨⟨cert2_1,cert2_2⟩,⟨⟨cert2_3,cert2_4⟩,⟨⟨⟨⟨cert2_5,cert2_6⟩,cert2_7⟩,cert2_8⟩,⟨⟨cert2_9,cert2_10⟩,cert2_11⟩⟩⟩⟩
 
 def tree3 : Plan := (.leaf true 14)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert3 : verify [0,0,0,0,0,0,2,1,0] tree3 whole whole whole = true := by decide +kernel
 
 def tree4 : Plan := (.cutX (.cutX (.leaf false 28) (.leaf false 28) (.cutX (.leaf false 28) (.leaf true 29) (.leaf true 29))) (.leaf true 19) (.leaf true 9))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert4_1 : verify [0,0,1,0] (.leaf false 28) whole.left.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert4_2 : verify [0,0,1,0] (.leaf false 28) whole.left.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert4_3 : verify [0,0,1,0] (.leaf false 28) whole.left.right.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert4_4 : verify [0,0,1,0] (.leaf true 29) whole.left.right.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert4_5 : verify [0,0,1,0] (.leaf true 29) whole.left.right.right whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert4_6 : verify [0,0,1,0] (.leaf true 19) whole.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert4_7 : verify [0,0,1,0] (.leaf true 9) whole.right whole whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert4 : verify [0,0,1,0] tree4 whole whole whole = true := by
   simp only [tree4,verify,Bool.and_eq_true]
   exact ⟨⟨⟨⟨cert4_1,cert4_2⟩,⟨⟨cert4_3,cert4_4⟩,cert4_5⟩⟩,cert4_6⟩,cert4_7⟩
 
 def tree5 : Plan := (.cutY (.leaf true 12) (.leaf true 10) (.leaf true 10))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert5_1 : verify [0,0,0,0,0,1,0,3,2] (.leaf true 12) whole whole.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert5_2 : verify [0,0,0,0,0,1,0,3,2] (.leaf true 10) whole whole.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert5_3 : verify [0,0,0,0,0,1,0,3,2] (.leaf true 10) whole whole.right whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert5 : verify [0,0,0,0,0,1,0,3,2] tree5 whole whole whole = true := by
   simp only [tree5,verify,Bool.and_eq_true]
   exact ⟨⟨cert5_1,cert5_2⟩,cert5_3⟩
 
 def tree6 : Plan := (.leaf true 10)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert6 : verify [0,0,0,0,0,1,0,2,2] tree6 whole whole whole = true := by decide +kernel
 
 def tree7 : Plan := (.leaf true 10)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert7 : verify [0,0,0,0,0,1,3,0,2] tree7 whole whole whole = true := by decide +kernel
 
 def tree8 : Plan := (.cutZ (.leaf true 10) (.leaf true 10) (.cutY (.leaf true 10) (.leaf true 10) (.cutX (.leaf false 25) (.leaf true 10) (.leaf true 10))))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert8_1 : verify [0,0,0,0,0,1,3,4,0] (.leaf true 10) whole whole whole.left = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert8_2 : verify [0,0,0,0,0,1,3,4,0] (.leaf true 10) whole whole whole.mid = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert8_3 : verify [0,0,0,0,0,1,3,4,0] (.leaf true 10) whole whole.left whole.right = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert8_4 : verify [0,0,0,0,0,1,3,4,0] (.leaf true 10) whole whole.mid whole.right = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert8_5 : verify [0,0,0,0,0,1,3,4,0] (.leaf false 25) whole.left whole.right whole.right = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert8_6 : verify [0,0,0,0,0,1,3,4,0] (.leaf true 10) whole.mid whole.right whole.right = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert8_7 : verify [0,0,0,0,0,1,3,4,0] (.leaf true 10) whole.right whole.right whole.right = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert8 : verify [0,0,0,0,0,1,3,4,0] tree8 whole whole whole = true := by
   simp only [tree8,verify,Bool.and_eq_true]
   exact ⟨⟨cert8_1,cert8_2⟩,⟨⟨cert8_3,cert8_4⟩,⟨⟨cert8_5,cert8_6⟩,cert8_7⟩⟩⟩
 
 def tree9 : Plan := (.cutY (.leaf true 10) (.leaf true 10) (.leaf true 7))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert9_1 : verify [0,0,0,0,0,1,3,2,0] (.leaf true 10) whole whole.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert9_2 : verify [0,0,0,0,0,1,3,2,0] (.leaf true 10) whole whole.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert9_3 : verify [0,0,0,0,0,1,3,2,0] (.leaf true 7) whole whole.right whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert9 : verify [0,0,0,0,0,1,3,2,0] tree9 whole whole whole = true := by
   simp only [tree9,verify,Bool.and_eq_true]
   exact ⟨⟨cert9_1,cert9_2⟩,cert9_3⟩
 
 def tree10 : Plan := (.leaf true 10)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert10 : verify [0,0,0,0,0,1,2,3,0] tree10 whole whole whole = true := by decide +kernel
 
 def tree11 : Plan := (.cutX (.cutX (.leaf false 87) (.leaf false 61) (.cutX (.leaf false 57) (.leaf false 31) (.leaf false 31))) (.leaf false 31) (.leaf false 19))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert11_1 : verify [0,0,0,0,2,0,1,0,0] (.leaf false 87) whole.left.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert11_2 : verify [0,0,0,0,2,0,1,0,0] (.leaf false 61) whole.left.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert11_3 : verify [0,0,0,0,2,0,1,0,0] (.leaf false 57) whole.left.right.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert11_4 : verify [0,0,0,0,2,0,1,0,0] (.leaf false 31) whole.left.right.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert11_5 : verify [0,0,0,0,2,0,1,0,0] (.leaf false 31) whole.left.right.right whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert11_6 : verify [0,0,0,0,2,0,1,0,0] (.leaf false 31) whole.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert11_7 : verify [0,0,0,0,2,0,1,0,0] (.leaf false 19) whole.right whole whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert11 : verify [0,0,0,0,2,0,1,0,0] tree11 whole whole whole = true := by
   simp only [tree11,verify,Bool.and_eq_true]
   exact ⟨⟨⟨⟨cert11_1,cert11_2⟩,⟨⟨cert11_3,cert11_4⟩,cert11_5⟩⟩,cert11_6⟩,cert11_7⟩
 
 def tree12 : Plan := (.cutX (.leaf true 39) (.leaf true 22) (.leaf true 13))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert12_1 : verify [0,0,0,0,2,1,0,0,0] (.leaf true 39) whole.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert12_2 : verify [0,0,0,0,2,1,0,0,0] (.leaf true 22) whole.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert12_3 : verify [0,0,0,0,2,1,0,0,0] (.leaf true 13) whole.right whole whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert12 : verify [0,0,0,0,2,1,0,0,0] tree12 whole whole whole = true := by
   simp only [tree12,verify,Bool.and_eq_true]
   exact ⟨⟨cert12_1,cert12_2⟩,cert12_3⟩
 
 def tree13 : Plan := (.leaf true 10)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert13 : verify [0,0,0,1,0,0,0,3,2] tree13 whole whole whole = true := by decide +kernel
 
 def tree14 : Plan := (.cutY (.cutX (.cutY (.cutX (.leaf true 53) (.leaf true 33) (.leaf true 33)) (.cutX (.leaf true 53) (.leaf true 33) (.leaf true 33)) (.cutX (.cutY (.leaf true 53) (.leaf false 18) (.leaf false 18)) (.leaf true 53) (.cutY (.leaf true 33) (.leaf true 33) (.leaf true 53)))) (.leaf false 18) (.leaf false 18)) (.cutX (.leaf false 27) (.leaf false 18) (.leaf false 18)) (.cutX (.leaf false 27) (.leaf false 18) (.leaf false 18)))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_1 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 53) whole.left.left whole.left.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_2 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 33) whole.left.mid whole.left.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_3 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 33) whole.left.right whole.left.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_4 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 53) whole.left.left whole.left.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_5 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 33) whole.left.mid whole.left.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_6 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 33) whole.left.right whole.left.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_7 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 53) whole.left.left whole.left.right.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_8 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 18) whole.left.left whole.left.right.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_9 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 18) whole.left.left whole.left.right.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_10 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 53) whole.left.mid whole.left.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_11 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 33) whole.left.right whole.left.right.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_12 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 33) whole.left.right whole.left.right.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_13 : verify [0,0,0,1,0,0,3,0,0] (.leaf true 53) whole.left.right whole.left.right.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_14 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 18) whole.mid whole.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_15 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 18) whole.right whole.left whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_16 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 27) whole.left whole.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_17 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 18) whole.mid whole.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_18 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 18) whole.right whole.mid whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_19 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 27) whole.left whole.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_20 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 18) whole.mid whole.right whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert14_21 : verify [0,0,0,1,0,0,3,0,0] (.leaf false 18) whole.right whole.right whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert14 : verify [0,0,0,1,0,0,3,0,0] tree14 whole whole whole = true := by
   simp only [tree14,verify,Bool.and_eq_true]
   exact ⟨⟨⟨⟨⟨⟨⟨⟨cert14_1,cert14_2⟩,cert14_3⟩,⟨⟨cert14_4,cert14_5⟩,cert14_6⟩⟩,⟨⟨⟨⟨cert14_7,cert14_8⟩,cert14_9⟩,cert14_10⟩,⟨⟨cert14_11,cert14_12⟩,cert14_13⟩⟩⟩,cert14_14⟩,cert14_15⟩,⟨⟨cert14_16,cert14_17⟩,cert14_18⟩⟩,⟨⟨cert14_19,cert14_20⟩,cert14_21⟩⟩
 
 def tree15 : Plan := (.leaf true 10)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert15 : verify [0,0,0,1,0,0,3,4,2] tree15 whole whole whole = true := by decide +kernel
 
 def tree16 : Plan := (.leaf false 18)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert16 : verify [0,0,0,1,0,0,2,0,0] tree16 whole whole whole = true := by decide +kernel
 
 def tree17 : Plan := (.leaf false 14)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert17 : verify [0,0,0,1,2,0,3,0,0] tree17 whole whole whole = true := by decide +kernel
 
 def tree18 : Plan := (.leaf false 18)
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert18 : verify [0,0,0,1,2,0,2,0,0] tree18 whole whole whole = true := by decide +kernel
 
 def tree19 : Plan := (.cutX (.leaf false 19) (.leaf false 19) (.leaf false 14))
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert19_1 : verify [0,0,1,0,0,0,0,2,0] (.leaf false 19) whole.left whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert19_2 : verify [0,0,1,0,0,0,0,2,0] (.leaf false 19) whole.mid whole whole = true := by decide +kernel
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 8000 in
 theorem cert19_3 : verify [0,0,1,0,0,0,0,2,0] (.leaf false 14) whole.right whole whole = true := by decide +kernel
-set_option maxHeartbeats 1000000 in
 theorem cert19 : verify [0,0,1,0,0,0,0,2,0] tree19 whole whole whole = true := by
   simp only [tree19,verify,Bool.and_eq_true]
   exact ⟨⟨cert19_1,cert19_2⟩,cert19_3⟩
 
-set_option maxHeartbeats 1200000 in
 theorem eliminated {p : List ℝ} (h : Both p) (e : p.map digit ∈ survivors) : False := by
   simp only [survivors,List.mem_cons,List.not_mem_nil,or_false] at e
   rcases e with e|e|e|e|e|e|e|e|e|e|e|e|e|e|e|e|e|e|e|e
-  · exact direct h [0,0,0,0,0,0,1,0,0] tree0 (by decide) cert0 e
-  · exact direct h [0,0,0,0,0,0,1,0,2] tree1 (by decide) cert1 e
-  · exact direct h [0,0,0,0,0,0,1,3,0] tree2 (by decide) cert2 e
-  · exact direct h [0,0,0,0,0,0,2,1,0] tree3 (by decide) cert3 e
+  · exact direct h [0,0,0,0,0,0,1,0,0] tree0 cert0 e
+  · exact direct h [0,0,0,0,0,0,1,0,2] tree1 cert1 e
+  · exact direct h [0,0,0,0,0,0,1,3,0] tree2 cert2 e
+  · exact direct h [0,0,0,0,0,0,2,1,0] tree3 cert3 e
   · exact half h [0,0,1,0] tree4 (by decide) cert4 e
-  · exact direct h [0,0,0,0,0,1,0,3,2] tree5 (by decide) cert5 e
-  · exact direct h [0,0,0,0,0,1,0,2,2] tree6 (by decide) cert6 e
-  · exact direct h [0,0,0,0,0,1,3,0,2] tree7 (by decide) cert7 e
-  · exact direct h [0,0,0,0,0,1,3,4,0] tree8 (by decide) cert8 e
-  · exact direct h [0,0,0,0,0,1,3,2,0] tree9 (by decide) cert9 e
-  · exact direct h [0,0,0,0,0,1,2,3,0] tree10 (by decide) cert10 e
-  · exact direct h [0,0,0,0,2,0,1,0,0] tree11 (by decide) cert11 e
-  · exact direct h [0,0,0,0,2,1,0,0,0] tree12 (by decide) cert12 e
-  · exact direct h [0,0,0,1,0,0,0,3,2] tree13 (by decide) cert13 e
-  · exact direct h [0,0,0,1,0,0,3,0,0] tree14 (by decide) cert14 e
-  · exact direct h [0,0,0,1,0,0,3,4,2] tree15 (by decide) cert15 e
-  · exact direct h [0,0,0,1,0,0,2,0,0] tree16 (by decide) cert16 e
-  · exact direct h [0,0,0,1,2,0,3,0,0] tree17 (by decide) cert17 e
-  · exact direct h [0,0,0,1,2,0,2,0,0] tree18 (by decide) cert18 e
-  · exact direct h [0,0,1,0,0,0,0,2,0] tree19 (by decide) cert19 e
+  · exact direct h [0,0,0,0,0,1,0,3,2] tree5 cert5 e
+  · exact direct h [0,0,0,0,0,1,0,2,2] tree6 cert6 e
+  · exact direct h [0,0,0,0,0,1,3,0,2] tree7 cert7 e
+  · exact direct h [0,0,0,0,0,1,3,4,0] tree8 cert8 e
+  · exact direct h [0,0,0,0,0,1,3,2,0] tree9 cert9 e
+  · exact direct h [0,0,0,0,0,1,2,3,0] tree10 cert10 e
+  · exact direct h [0,0,0,0,2,0,1,0,0] tree11 cert11 e
+  · exact direct h [0,0,0,0,2,1,0,0,0] tree12 cert12 e
+  · exact direct h [0,0,0,1,0,0,0,3,2] tree13 cert13 e
+  · exact direct h [0,0,0,1,0,0,3,0,0] tree14 cert14 e
+  · exact direct h [0,0,0,1,0,0,3,4,2] tree15 cert15 e
+  · exact direct h [0,0,0,1,0,0,2,0,0] tree16 cert16 e
+  · exact direct h [0,0,0,1,2,0,3,0,0] tree17 cert17 e
+  · exact direct h [0,0,0,1,2,0,2,0,0] tree18 cert18 e
+  · exact direct h [0,0,1,0,0,0,0,2,0] tree19 cert19 e
 
 theorem valid_pass {p : List ℝ} (v : Valid p) (h : Stream (p ++ [1]) 13 [1]) :
     pass (p.map digit) = true := by

@@ -11,14 +11,14 @@ theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x
   induction f with
   | zero =>
     intro x d h m hm hmx _
-    simp only [pl, Nat.blt_eq] at h
+    simp [pl] at h
     nlinarith [Nat.mul_le_mul hm hm]
   | succ f ih =>
     intro x d h m hm hmx hpar
-    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
+    simp [pl] at h
     rcases h with h | ⟨h1, h2⟩
     · nlinarith [Nat.mul_le_mul hm hm]
-    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
+    · obtain rfl | hlt := hm.eq_or_lt
       · omega
       · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
 
@@ -30,15 +30,10 @@ theorem pB_sound {x : ℕ} (h : pB x = true) : x.Prime := by
   · exact Nat.prime_two
   · by_contra hp
     have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
-    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
     have hd := Nat.minFac_dvd x
-    have hodd : x.minFac % 2 = 1 := by
-      rcases h4.eq_two_or_odd with h5 | h5
-      · rw [h5] at hd; omega
-      · exact h5
-    rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
-    · omega
-    · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
+    have hodd := h4.eq_two_or_odd.resolve_left fun h5 => by rw [h5] at hd; omega
+    have := h4.two_le
+    exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith [Nat.minFac_sq_le_self (by omega) hp]) (by omega) (Nat.mod_eq_zero_of_dvd hd)
 
 def srch (P : ℕ → Bool) : ℕ → ℕ → Bool
   | 0, _ => false
