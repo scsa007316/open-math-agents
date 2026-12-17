@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos425_erdos_425_parts_ii_R3
+open Function
+open Finset
 
 namespace OMA.Erdos425R3H1
 
@@ -20,27 +22,27 @@ private theorem no_square {A : Finset ℕ} (hA : Erdos425.RProductsDistinct 2 A)
   have h2 : p * y ≠ q * x := prime_mul_ne hp hq hpq hpb hx1 hxb
   have hS : ({p * x, q * y} : Finset ℕ) ⊆ A := by
     intro z hz
-    rcases Finset.mem_insert.mp hz with rfl | hz
+    rcases mem_insert.mp hz with rfl | hz
     · exact hpx
-    · rw [Finset.mem_singleton.mp hz]
+    · rw [mem_singleton.mp hz]
       exact hqy
   have hT : ({p * y, q * x} : Finset ℕ) ⊆ A := by
     intro z hz
-    rcases Finset.mem_insert.mp hz with rfl | hz
+    rcases mem_insert.mp hz with rfl | hz
     · exact hpy
-    · rw [Finset.mem_singleton.mp hz]
+    · rw [mem_singleton.mp hz]
       exact hqx
   have hprod : ({p * x, q * y} : Finset ℕ).prod id = ({p * y, q * x} : Finset ℕ).prod id := by
-    rw [Finset.prod_pair h1, Finset.prod_pair h2]
+    rw [prod_pair h1, prod_pair h2]
     simp only [id]
     ring
-  have heq := hA hS hT (Finset.card_pair h1) (Finset.card_pair h2) hprod
+  have heq := hA hS hT (card_pair h1) (card_pair h2) hprod
   have hmem : p * x ∈ ({p * y, q * x} : Finset ℕ) := by
     rw [← heq]
-    exact Finset.mem_insert_self _ _
-  rcases Finset.mem_insert.mp hmem with h | h
+    exact mem_insert_self _ _
+  rcases mem_insert.mp hmem with h | h
   · exact hxy (Nat.eq_of_mul_eq_mul_left hp.pos h)
-  · exact hpq (Nat.eq_of_mul_eq_mul_right (by omega) (Finset.mem_singleton.mp h))
+  · exact hpq (Nat.eq_of_mul_eq_mul_right (by omega) (mem_singleton.mp h))
 
 private theorem le_one_add_choose (d : ℕ) : d ≤ 1 + d.choose 2 := by
   rcases Nat.lt_or_ge d 2 with h | h
@@ -59,18 +61,18 @@ theorem OMA.solution : OMA.R_Erdos425_erdos_425_parts_ii_R3.H1 := by
   intro A P b hP hA
   let N : ℕ → Finset ℕ := fun p => (Finset.Icc 1 b).filter (fun x => p * x ∈ A)
   have hmemN {p x : ℕ} (h : x ∈ N p) : 1 ≤ x ∧ x ≤ b ∧ p * x ∈ A := by
-    have h' := Finset.mem_filter.mp h
-    exact ⟨(Finset.mem_Icc.mp h'.1).1, (Finset.mem_Icc.mp h'.1).2, h'.2⟩
+    have h' := mem_filter.mp h
+    exact ⟨(mem_Icc.mp h'.1).1, (mem_Icc.mp h'.1).2, h'.2⟩
   have hdisj : (P : Set ℕ).PairwiseDisjoint (fun p => (N p).powersetCard 2) := by
     intro p hp q hq hpq
-    simp only [Function.onFun]
-    rw [Finset.disjoint_left]
+    simp only [onFun]
+    rw [disjoint_left]
     intro S hSp hSq
-    obtain ⟨hSp, hcard⟩ := Finset.mem_powersetCard.mp hSp
-    obtain ⟨hSq, -⟩ := Finset.mem_powersetCard.mp hSq
-    obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hcard
-    have hxS : x ∈ ({x, y} : Finset ℕ) := Finset.mem_insert_self _ _
-    have hyS : y ∈ ({x, y} : Finset ℕ) := Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+    obtain ⟨hSp, hcard⟩ := mem_powersetCard.mp hSp
+    obtain ⟨hSq, -⟩ := mem_powersetCard.mp hSq
+    obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.mp hcard
+    have hxS : x ∈ ({x, y} : Finset ℕ) := mem_insert_self _ _
+    have hyS : y ∈ ({x, y} : Finset ℕ) := mem_insert_of_mem (mem_singleton_self _)
     obtain ⟨hx1, hxb, hpx⟩ := hmemN (hSp hxS)
     obtain ⟨-, -, hqx⟩ := hmemN (hSq hxS)
     obtain ⟨hy1, hyb, hpy⟩ := hmemN (hSp hyS)
@@ -80,22 +82,22 @@ theorem OMA.solution : OMA.R_Erdos425_erdos_425_parts_ii_R3.H1 := by
   have hpairs : ∑ p ∈ P, (N p).card.choose 2 ≤ b.choose 2 := by
     calc ∑ p ∈ P, (N p).card.choose 2
         = ∑ p ∈ P, ((N p).powersetCard 2).card := by
-          refine Finset.sum_congr rfl fun p _ => ?_
-          rw [Finset.card_powersetCard]
-      _ = (P.biUnion fun p => (N p).powersetCard 2).card := (Finset.card_biUnion hdisj).symm
+          refine sum_congr rfl fun p _ => ?_
+          rw [card_powersetCard]
+      _ = (P.biUnion fun p => (N p).powersetCard 2).card := (card_biUnion hdisj).symm
       _ ≤ ((Finset.Icc 1 b).powersetCard 2).card := by
-          refine Finset.card_le_card ?_
-          refine Finset.biUnion_subset.mpr fun p _ => ?_
-          exact Finset.powersetCard_mono (Finset.filter_subset _ _)
+          refine card_le_card ?_
+          refine biUnion_subset.mpr fun p _ => ?_
+          exact powersetCard_mono (filter_subset _ _)
       _ = b.choose 2 := by
-          rw [Finset.card_powersetCard, Nat.card_Icc]
+          rw [card_powersetCard, Nat.card_Icc]
           simp
   calc (P.biUnion fun p => ((N p).image fun x => p * x)).card
-      ≤ ∑ p ∈ P, ((N p).image fun x => p * x).card := Finset.card_biUnion_le
-    _ ≤ ∑ p ∈ P, (N p).card := Finset.sum_le_sum fun p _ => Finset.card_image_le
+      ≤ ∑ p ∈ P, ((N p).image fun x => p * x).card := card_biUnion_le
+    _ ≤ ∑ p ∈ P, (N p).card := sum_le_sum fun p _ => card_image_le
     _ ≤ ∑ p ∈ P, (1 + (N p).card.choose 2) :=
-        Finset.sum_le_sum fun p _ => le_one_add_choose _
+        sum_le_sum fun p _ => le_one_add_choose _
     _ = P.card + ∑ p ∈ P, (N p).card.choose 2 := by
-        rw [Finset.sum_add_distrib]
+        rw [sum_add_distrib]
         simp
     _ ≤ P.card + b.choose 2 := Nat.add_le_add_left hpairs _

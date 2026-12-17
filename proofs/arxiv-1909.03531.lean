@@ -1,4 +1,5 @@
 import OMAStatements.S_arxiv_1909_03531
+open Finset
 
 open Matrix Polynomial OMA.S_arxiv_1909_03531
 open scoped BigOperators
@@ -7,16 +8,16 @@ private theorem derivative_det_columns {ι R : Type*} [Fintype ι] [DecidableEq 
     (M : Matrix ι ι R[X]) :
     derivative M.det = ∑ j, (M.updateCol j (fun i => derivative (M i j))).det := by
   classical
-  conv_lhs => rw [Matrix.det_apply']
-  simp_rw [Polynomial.derivative_sum, Polynomial.derivative_intCast_mul,
-    Polynomial.derivative_prod_finset, Finset.mul_sum]
-  simp_rw [Matrix.det_apply']
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun σ _ => ?_
+  conv_lhs => rw [det_apply']
+  simp_rw [derivative_sum, derivative_intCast_mul,
+    derivative_prod_finset, Finset.mul_sum]
+  simp_rw [det_apply']
+  rw [sum_comm]
+  refine sum_congr rfl fun j _ => sum_congr rfl fun σ _ => ?_
   congr 1
-  rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ j), Matrix.updateCol_self]
+  rw [← prod_erase_mul _ _ (mem_univ j), updateCol_self]
   congr 1
-  exact Finset.prod_congr rfl fun k hk => (Matrix.updateCol_ne (Finset.ne_of_mem_erase hk)).symm
+  exact prod_congr rfl fun k hk => (updateCol_ne (ne_of_mem_erase hk)).symm
 
 private theorem derivative_det_eval_columns {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     (M : Matrix ι ι R[X]) :
@@ -24,9 +25,9 @@ private theorem derivative_det_eval_columns {ι R : Type*} [Fintype ι] [Decidab
       ∑ j, ((M.map (fun p => p.eval 0)).updateCol j (fun i => (derivative (M i j)).eval 0)).det := by
   change (evalRingHom 0) (derivative M.det) = _
   rw [derivative_det_columns, map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine sum_congr rfl fun j _ => ?_
   rw [RingHom.map_det]
-  exact congrArg Matrix.det (Matrix.map_updateCol (fun p : R[X] => p.eval 0))
+  exact congrArg det (map_updateCol (fun p : R[X] => p.eval 0))
 
 private theorem det_updateCol_zero {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     (B : Matrix ι ι R) (j : ι) : (B.updateCol j 0).det = 0 := by
@@ -51,14 +52,14 @@ private theorem derivative_hook {R : Type*} [CommRing R] {n : ℕ} (a : Fin n)
   have hcol (j : Fin n) (hj : j.val ≠ 0) : column j =
       (exponent a.val j.val : R) • fun i => x i ^ (exponent a.val j.val - 1) := by
     funext i
-    simp [column, M, hookMatrix, hj, Polynomial.derivative_pow]
+    simp [column, M, hookMatrix, hj, derivative_pow]
   have hzero (j : Fin n) (hj : j.val ≠ a.val + 1) : (B.updateCol j (column j)).det = 0 := by
     by_cases hj₀ : j.val = 0
     · have h : column j = 0 := by
         funext i
         simp [column, M, hookMatrix, hj₀]
       rw [h, det_updateCol_zero]
-    rw [hcol j hj₀, Matrix.det_updateCol_smul]
+    rw [hcol j hj₀, det_updateCol_smul]
     by_cases hj₁ : j.val = 1
     · have ha : 1 ≤ a.val := by omega
       simp [hj₁, exponent, ha]
@@ -76,10 +77,10 @@ private theorem derivative_hook {R : Type*} [CommRing R] {n : ℕ} (a : Fin n)
     have hcol_eq : (fun i => x i ^ (exponent a.val j.val - 1)) = fun i => B i k := by
       funext i
       simp [B, hookMatrix, hk₀, hexp]
-    rw [hcol_eq, Matrix.det_updateCol_eq_zero hkj, mul_zero]
+    rw [hcol_eq, det_updateCol_eq_zero hkj, mul_zero]
   split_ifs with ha
   · let j : Fin n := ⟨a.val + 1, ha⟩
-    rw [Finset.sum_eq_single j]
+    rw [sum_eq_single j]
     · have hj₀ : j.val ≠ 0 := by dsimp [j]; omega
       have hexp : exponent a.val j.val = a.val + 1 := by
         simp [exponent, j]
@@ -87,19 +88,19 @@ private theorem derivative_hook {R : Type*} [CommRing R] {n : ℕ} (a : Fin n)
         ext i k
         by_cases hkj : k = j
         · subst k
-          rw [Matrix.updateCol_self]
+          rw [updateCol_self]
           simp [hookMatrix, exponent, j]
         · have hk : k.val ≠ a.val + 1 := fun h => hkj (Fin.ext h)
           have hsame : exponent a.val k.val = exponent (a.val + 1) k.val := by
             simp only [exponent]
             split_ifs <;> omega
-          rw [Matrix.updateCol_ne hkj]
+          rw [updateCol_ne hkj]
           simp [B, hookMatrix, hsame]
-      rw [hcol j hj₀, Matrix.det_updateCol_smul, hexp, Nat.add_sub_cancel, hmatrix]
+      rw [hcol j hj₀, det_updateCol_smul, hexp, Nat.add_sub_cancel, hmatrix]
     · intro k _ hkj
       exact hzero k (fun h => hkj (Fin.ext h))
     · simp
-  · exact Finset.sum_eq_zero (fun j _ => hzero j (by omega))
+  · exact sum_eq_zero (fun j _ => hzero j (by omega))
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1909_03531.main := by
   intro n a x θ

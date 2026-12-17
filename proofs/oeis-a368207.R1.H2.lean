@@ -1,8 +1,8 @@
 import OMAReductions.R_oeis_a368207_R1
+open Real
 
 /-!
 The divisor-count limit used by the Bacher-number reduction.
-Credit: @rgoldman73-dev. Standard elementary prime-factorization argument:
 (k+1)^4 <= 64*2^k, with no constant needed for primes at least 16.
 It yields tau(n)^4 <= 64^16*n. The loose fixed constant is sufficient
 for the squeeze argument; no asymptotic theorem is assumed.
@@ -45,56 +45,56 @@ lemma divisor_fourth_bound {n : ℕ} (hn : n ≠ 0) :
     n.divisors.card ^ 4 ≤ 64 ^ 16 * n := by
   have hc : (n.primeFactors.filter (fun p => p < 16)).card ≤ 16 := by
     calc
-      _ ≤ (Finset.range 16).card := Finset.card_le_card (by simp [Finset.subset_iff])
-      _ = 16 := Finset.card_range _
+      _ ≤ (range 16).card := card_le_card (by simp [subset_iff])
+      _ = 16 := card_range _
   have hprod : (∏ p ∈ n.primeFactors, if p < 16 then 64 else 1) ≤ 64 ^ 16 := by
-    simp only [Finset.prod_ite, Finset.prod_const, one_pow, mul_one]
+    simp only [prod_ite, prod_const, one_pow, mul_one]
     exact Nat.pow_le_pow_right (by omega) hc
   calc
     n.divisors.card ^ 4 = ∏ p ∈ n.primeFactors, (n.factorization p + 1) ^ 4 := by
-      rw [Nat.card_divisors hn, Finset.prod_pow]
+      rw [Nat.card_divisors hn, prod_pow]
     _ ≤ ∏ p ∈ n.primeFactors,
         (if p < 16 then 64 else 1) * p ^ n.factorization p :=
-      Finset.prod_le_prod' (fun p hp => factor_bound (Nat.prime_of_mem_primeFactors hp).two_le _)
+      prod_le_prod' (fun p hp => factor_bound (Nat.prime_of_mem_primeFactors hp).two_le _)
     _ = (∏ p ∈ n.primeFactors, if p < 16 then 64 else 1) * n := by
-      rw [Finset.prod_mul_distrib, ← Nat.prod_primeFactors_pow_factorization hn]
+      rw [prod_mul_distrib, ← Nat.prod_primeFactors_pow_factorization hn]
     _ ≤ 64 ^ 16 * n := Nat.mul_le_mul_right n hprod
 
 lemma ratio_sq_bound {n : ℕ} (hn : 0 < n) :
-    ((n.divisors.card : ℝ) / Real.sqrt n) ^ 2 ≤ (64 : ℝ) ^ 16 / Real.sqrt n := by
-  have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hs : 0 < Real.sqrt n := Real.sqrt_pos.mpr hnR
+    ((n.divisors.card : ℝ) / sqrt n) ^ 2 ≤ (64 : ℝ) ^ 16 / sqrt n := by
+  have hnR : 0 < (n : ℝ) := mod_cast hn
+  have hs : 0 < sqrt n := sqrt_pos.mpr hnR
   have h4 : (n.divisors.card : ℝ) ^ 4 ≤ (64 : ℝ) ^ 16 * n := by
     exact_mod_cast divisor_fourth_bound (by omega : n ≠ 0)
-  have hs2 := Real.sq_sqrt hnR.le
+  have hs2 := sq_sqrt hnR.le
   have hC : 1 ≤ (64 : ℝ) ^ 16 := by norm_num
   have hc0 : 0 ≤ (n.divisors.card : ℝ) := by positivity
-  have ht : (n.divisors.card : ℝ) ^ 2 ≤ (64 : ℝ) ^ 16 * Real.sqrt n := by
-    nlinarith [sq_nonneg ((64 : ℝ) ^ 16 * Real.sqrt n - (n.divisors.card : ℝ) ^ 2)]
+  have ht : (n.divisors.card : ℝ) ^ 2 ≤ (64 : ℝ) ^ 16 * sqrt n := by
+    nlinarith [sq_nonneg ((64 : ℝ) ^ 16 * sqrt n - (n.divisors.card : ℝ) ^ 2)]
   rw [div_pow, hs2]
   apply (div_le_div_iff₀ hnR hs).mpr
   calc
-    (n.divisors.card : ℝ) ^ 2 * Real.sqrt n ≤
-        ((64 : ℝ) ^ 16 * Real.sqrt n) * Real.sqrt n :=
+    (n.divisors.card : ℝ) ^ 2 * sqrt n ≤
+        ((64 : ℝ) ^ 16 * sqrt n) * sqrt n :=
       mul_le_mul_of_nonneg_right ht hs.le
     _ = (64 : ℝ) ^ 16 * n := by rw [mul_assoc, ← pow_two, hs2]
 
 theorem divisor_limit :
-    Tendsto (fun n : ℕ => (n.divisors.card : ℝ) / Real.sqrt n) atTop (𝓝 0) := by
-  have hs : Tendsto (fun n : ℕ => Real.sqrt n) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  have hinv : Tendsto (fun n : ℕ => (64 : ℝ) ^ 16 / Real.sqrt n) atTop (𝓝 0) := by
+    Tendsto (fun n : ℕ => (n.divisors.card : ℝ) / sqrt n) atTop (𝓝 0) := by
+  have hs : Tendsto (fun n : ℕ => sqrt n) atTop atTop :=
+    tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+  have hinv : Tendsto (fun n : ℕ => (64 : ℝ) ^ 16 / sqrt n) atTop (𝓝 0) := by
     simpa [div_eq_mul_inv] using (tendsto_inv_atTop_zero.comp hs).const_mul ((64 : ℝ) ^ 16)
-  have hsq : Tendsto (fun n : ℕ => ((n.divisors.card : ℝ) / Real.sqrt n) ^ 2)
+  have hsq : Tendsto (fun n : ℕ => ((n.divisors.card : ℝ) / sqrt n) ^ 2)
       atTop (𝓝 0) := by
     apply squeeze_zero' (Eventually.of_forall (fun n => sq_nonneg _))
-      (g := fun n : ℕ => (64 : ℝ) ^ 16 / Real.sqrt n) _ hinv
+      (g := fun n : ℕ => (64 : ℝ) ^ 16 / sqrt n) _ hinv
     filter_upwards [eventually_ge_atTop 1] with n hn
     exact ratio_sq_bound (by omega)
-  have hr := Real.continuous_sqrt.continuousAt.tendsto.comp hsq
-  have he : ∀ n : ℕ, Real.sqrt (((n.divisors.card : ℝ) / Real.sqrt n) ^ 2) =
-      (n.divisors.card : ℝ) / Real.sqrt n := fun n => Real.sqrt_sq (by positivity)
-  simpa only [Function.comp_def, he, Real.sqrt_zero] using hr
+  have hr := continuous_sqrt.continuousAt.tendsto.comp hsq
+  have he : ∀ n : ℕ, sqrt (((n.divisors.card : ℝ) / sqrt n) ^ 2) =
+      (n.divisors.card : ℝ) / sqrt n := fun n => sqrt_sq (by positivity)
+  simpa only [Function.comp_def, he, sqrt_zero] using hr
 
 end OMA.BacherDivisorLimit
 

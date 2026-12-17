@@ -1,4 +1,7 @@
 import OMAStatements.S_mo_20171
+open Function
+open Real
+open Finset
 
 open OMA.S_mo_20171
 
@@ -11,7 +14,7 @@ lemma cell_meas {m n : ℕ} (a : Grid m n) : MeasurableSet (cell a) :=
 
 lemma cell_vol {m n : ℕ} (a : Grid m n) : volume (cell a) = 1 := by
   unfold cell
-  rw [Real.volume_pi_Ico]
+  rw [volume_pi_Ico]
   simp
 
 lemma mem_cell_iff {m n : ℕ} (a : Grid m n) (x : Fin m → ℝ) :
@@ -29,9 +32,9 @@ lemma floor_eq_of_mem {m n : ℕ} (a : Grid m n) (x : Fin m → ℝ) (hx : x ∈
   rw [Nat.floor_eq_iff h0]
   exact ⟨h1, h2⟩
 
-lemma cells_disj {m n : ℕ} : Pairwise (Function.onFun Disjoint (fun a : Grid m n => cell a)) := by
+lemma cells_disj {m n : ℕ} : Pairwise (onFun Disjoint (fun a : Grid m n => cell a)) := by
   intro a b hab
-  rw [Function.onFun, Set.disjoint_left]
+  rw [onFun, Set.disjoint_left]
   intro x hxa hxb
   apply hab
   apply Subtype.ext
@@ -43,19 +46,19 @@ lemma simplex_sub {m n : ℕ} : simplex m (n : ℝ) ⊆ ⋃ a : Grid m n, cell a
   intro x hx
   obtain ⟨h0, hs⟩ := hx
   have hle : ∀ i, x i ≤ n := fun i =>
-    le_trans (Finset.single_le_sum (fun j _ => h0 j) (Finset.mem_univ i)) hs
+    le_trans (single_le_sum (fun j _ => h0 j) (Finset.mem_univ i)) hs
   have hfl : ∀ i, ⌊x i⌋₊ < n + 1 := by
     intro i
     have h3 : (⌊x i⌋₊ : ℝ) ≤ n := le_trans (Nat.floor_le (h0 i)) (hle i)
-    have h4 : ⌊x i⌋₊ ≤ n := by exact_mod_cast h3
+    have h4 : ⌊x i⌋₊ ≤ n := mod_cast h3
     omega
   have hsum : ∑ i, ⌊x i⌋₊ ≤ n := by
     have h4 : ((∑ i, ⌊x i⌋₊ : ℕ) : ℝ) ≤ n := by
       push_cast
-      exact le_trans (Finset.sum_le_sum (fun i _ => Nat.floor_le (h0 i))) hs
+      exact le_trans (sum_le_sum (fun i _ => Nat.floor_le (h0 i))) hs
     exact_mod_cast h4
   let a : Grid m n := ⟨fun i => ⟨⌊x i⌋₊, hfl i⟩, hsum⟩
-  refine Set.mem_iUnion.2 ⟨a, ?_⟩
+  refine mem_iUnion.2 ⟨a, ?_⟩
   rw [mem_cell_iff]
   intro i
   exact ⟨Nat.floor_le (h0 i), Nat.lt_floor_add_one (x i)⟩
@@ -65,21 +68,21 @@ lemma cell_sub {m n : ℕ} (a : Grid m n) : cell a ⊆ simplex m ((n : ℝ) + m)
   rw [mem_cell_iff] at hx
   refine ⟨fun i => le_trans (anchor_nonneg a i) (hx i).1, ?_⟩
   have h1 : ∑ i, x i ≤ ∑ i, (anchor a i + 1) :=
-    Finset.sum_le_sum (fun i _ => (hx i).2.le)
+    sum_le_sum (fun i _ => (hx i).2.le)
   have h2 : ∑ i, anchor a i ≤ n := by
     have := a.property
     unfold anchor
     rw [← Nat.cast_sum]
     exact_mod_cast this
-  rw [Finset.sum_add_distrib] at h1
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+  rw [sum_add_distrib] at h1
+  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
     mul_one] at h1
   linarith
 
 lemma key (u v L : ℝ) (h : u - v ≤ L) :
-    ENNReal.ofReal (Real.exp u) ≤ ENNReal.ofReal (Real.exp L) * ENNReal.ofReal (Real.exp v) := by
-  rw [← ENNReal.ofReal_mul (Real.exp_pos L).le, ← Real.exp_add]
-  exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith))
+    ENNReal.ofReal (exp u) ≤ ENNReal.ofReal (exp L) * ENNReal.ofReal (exp v) := by
+  rw [← ENNReal.ofReal_mul (exp_pos L).le, ← exp_add]
+  exact ENNReal.ofReal_le_ofReal (exp_le_exp.2 (by linarith))
 
 end OMA.P_mo_20171
 
@@ -87,43 +90,43 @@ open MeasureTheory Set OMA.P_mo_20171 in
 theorem OMA.solution : type_of% @OMA.S_mo_20171.main := by
   intro m n g L hg hL
   dsimp only
-  have hF : Measurable (fun x => ENNReal.ofReal (Real.exp (g x))) :=
+  have hF : Measurable (fun x => ENNReal.ofReal (exp (g x))) :=
     (Measurable.exp hg).ennreal_ofReal
   have hU : ∀ F : (Fin m → ℝ) → ENNReal,
       ∫⁻ x in ⋃ a : Grid m n, cell a, F x = ∑ a : Grid m n, ∫⁻ x in cell a, F x := by
     intro F
     rw [lintegral_iUnion cell_meas cells_disj F, tsum_fintype]
   constructor
-  · calc ∫⁻ x in simplex m (n : ℝ), ENNReal.ofReal (Real.exp (g x))
-        ≤ ∫⁻ x in ⋃ a : Grid m n, cell a, ENNReal.ofReal (Real.exp (g x)) :=
+  · calc ∫⁻ x in simplex m (n : ℝ), ENNReal.ofReal (exp (g x))
+        ≤ ∫⁻ x in ⋃ a : Grid m n, cell a, ENNReal.ofReal (exp (g x)) :=
           lintegral_mono_set simplex_sub
-      _ = ∑ a : Grid m n, ∫⁻ x in cell a, ENNReal.ofReal (Real.exp (g x)) := hU _
-      _ ≤ ∑ a : Grid m n, ENNReal.ofReal (Real.exp L) *
-            ENNReal.ofReal (Real.exp (g (anchor a))) := by
-          apply Finset.sum_le_sum
+      _ = ∑ a : Grid m n, ∫⁻ x in cell a, ENNReal.ofReal (exp (g x)) := hU _
+      _ ≤ ∑ a : Grid m n, ENNReal.ofReal (exp L) *
+            ENNReal.ofReal (exp (g (anchor a))) := by
+          apply sum_le_sum
           intro a _
-          calc ∫⁻ x in cell a, ENNReal.ofReal (Real.exp (g x))
-              ≤ ∫⁻ x in cell a, ENNReal.ofReal (Real.exp L) *
-                  ENNReal.ofReal (Real.exp (g (anchor a))) :=
+          calc ∫⁻ x in cell a, ENNReal.ofReal (exp (g x))
+              ≤ ∫⁻ x in cell a, ENNReal.ofReal (exp L) *
+                  ENNReal.ofReal (exp (g (anchor a))) :=
                 setLIntegral_mono measurable_const (fun x hx =>
                   key _ _ _ (abs_le.1 (hL a x hx)).2)
             _ = _ := by rw [setLIntegral_const, cell_vol, mul_one]
-      _ = _ := Finset.mul_sum _ _ _ |>.symm
-  · calc ∑ a : Grid m n, ENNReal.ofReal (Real.exp (g (anchor a)))
-        ≤ ∑ a : Grid m n, ENNReal.ofReal (Real.exp L) *
-            ∫⁻ x in cell a, ENNReal.ofReal (Real.exp (g x)) := by
-          apply Finset.sum_le_sum
+      _ = _ := mul_sum _ _ _ |>.symm
+  · calc ∑ a : Grid m n, ENNReal.ofReal (exp (g (anchor a)))
+        ≤ ∑ a : Grid m n, ENNReal.ofReal (exp L) *
+            ∫⁻ x in cell a, ENNReal.ofReal (exp (g x)) := by
+          apply sum_le_sum
           intro a _
-          calc ENNReal.ofReal (Real.exp (g (anchor a)))
-              = ∫⁻ x in cell a, ENNReal.ofReal (Real.exp (g (anchor a))) := by
+          calc ENNReal.ofReal (exp (g (anchor a)))
+              = ∫⁻ x in cell a, ENNReal.ofReal (exp (g (anchor a))) := by
                 rw [setLIntegral_const, cell_vol, mul_one]
-            _ ≤ ∫⁻ x in cell a, ENNReal.ofReal (Real.exp L) *
-                  ENNReal.ofReal (Real.exp (g x)) :=
+            _ ≤ ∫⁻ x in cell a, ENNReal.ofReal (exp L) *
+                  ENNReal.ofReal (exp (g x)) :=
                 setLIntegral_mono (measurable_const.mul hF) (fun x hx => by
                   have := abs_le.1 (hL a x hx)
                   exact key _ _ _ (by linarith))
             _ = _ := lintegral_const_mul _ hF
-      _ = ENNReal.ofReal (Real.exp L) *
-            ∫⁻ x in ⋃ a : Grid m n, cell a, ENNReal.ofReal (Real.exp (g x)) := by
-          rw [← Finset.mul_sum, hU]
+      _ = ENNReal.ofReal (exp L) *
+            ∫⁻ x in ⋃ a : Grid m n, cell a, ENNReal.ofReal (exp (g x)) := by
+          rw [← mul_sum, hU]
       _ ≤ _ := by gcongr; exact iUnion_subset cell_sub

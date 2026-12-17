@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_447876
+open Complex
 
 open OMA.S_mo_447876
 
@@ -27,10 +28,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_447876.main := by
     rintro ⟨a, b, c, d⟩
     simp only [summand, Equiv.coe_fn_mk]
     congr 1
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im,
-      Complex.intCast_re, Complex.intCast_im, Complex.one_re, Complex.one_im,
-      Complex.inv_re, Complex.inv_im, Complex.sub_re, Complex.sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
+    simp only [normSq_apply, add_re, add_im, mul_re,
+      mul_im, neg_re, neg_im, conj_re, conj_im,
+      intCast_re, intCast_im, one_re, one_im,
+      inv_re, inv_im, sub_re, sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
     field_simp
     ring
   · refine OMA.P_mo_447876.reidx _ _ _ _
@@ -41,10 +42,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_447876.main := by
     rintro ⟨a, b, c, d⟩
     simp only [summand, Equiv.coe_fn_mk]
     congr 1
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im,
-      Complex.intCast_re, Complex.intCast_im, Complex.one_re, Complex.one_im,
-      Complex.inv_re, Complex.inv_im, Complex.sub_re, Complex.sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
+    simp only [normSq_apply, add_re, add_im, mul_re,
+      mul_im, neg_re, neg_im, conj_re, conj_im,
+      intCast_re, intCast_im, one_re, one_im,
+      inv_re, inv_im, sub_re, sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
     field_simp
     ring
   · refine OMA.P_mo_447876.reidx _ _ _ _
@@ -55,10 +56,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_447876.main := by
     rintro ⟨a, b, c, d⟩
     simp only [summand, Equiv.coe_fn_mk]
     congr 1
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im,
-      Complex.intCast_re, Complex.intCast_im, Complex.one_re, Complex.one_im,
-      Complex.inv_re, Complex.inv_im, Complex.sub_re, Complex.sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
+    simp only [normSq_apply, add_re, add_im, mul_re,
+      mul_im, neg_re, neg_im, conj_re, conj_im,
+      intCast_re, intCast_im, one_re, one_im,
+      inv_re, inv_im, sub_re, sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
     field_simp
     ring
   · refine OMA.P_mo_447876.reidx _ _ _ _
@@ -69,10 +70,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_447876.main := by
     rintro ⟨a, b, c, d⟩
     simp only [summand, Equiv.coe_fn_mk]
     congr 1
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im,
-      Complex.intCast_re, Complex.intCast_im, Complex.one_re, Complex.one_im,
-      Complex.inv_re, Complex.inv_im, Complex.sub_re, Complex.sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub, map_add, map_one]
+    simp only [normSq_apply, add_re, add_im, mul_re,
+      mul_im, neg_re, neg_im, conj_re, conj_im,
+      intCast_re, intCast_im, one_re, one_im,
+      inv_re, inv_im, sub_re, sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub, map_add, map_one]
     field_simp
     ring
   · refine OMA.P_mo_447876.reidx _ _ _ _
@@ -83,10 +84,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_447876.main := by
     rintro ⟨a, b, c, d⟩
     simp only [summand, Equiv.coe_fn_mk]
     congr 1
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im,
-      Complex.intCast_re, Complex.intCast_im, Complex.one_re, Complex.one_im,
-      Complex.inv_re, Complex.inv_im, Complex.sub_re, Complex.sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
+    simp only [normSq_apply, add_re, add_im, mul_re,
+      mul_im, neg_re, neg_im, conj_re, conj_im,
+      intCast_re, intCast_im, one_re, one_im,
+      inv_re, inv_im, sub_re, sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
     field_simp
     ring
   · refine OMA.P_mo_447876.reidx _ _ _ _
@@ -97,10 +98,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_447876.main := by
     rintro ⟨a, b, c, d⟩
     simp only [summand, Equiv.coe_fn_mk]
     congr 1
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im,
-      Complex.intCast_re, Complex.intCast_im, Complex.one_re, Complex.one_im,
-      Complex.inv_re, Complex.inv_im, Complex.sub_re, Complex.sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
+    simp only [normSq_apply, add_re, add_im, mul_re,
+      mul_im, neg_re, neg_im, conj_re, conj_im,
+      intCast_re, intCast_im, one_re, one_im,
+      inv_re, inv_im, sub_re, sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
     field_simp
     ring
   · refine OMA.P_mo_447876.reidx _ _ _ _
@@ -111,9 +112,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_447876.main := by
     rintro ⟨a, b, c, d⟩
     simp only [summand, Equiv.coe_fn_mk]
     congr 1
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im,
-      Complex.intCast_re, Complex.intCast_im, Complex.one_re, Complex.one_im,
-      Complex.inv_re, Complex.inv_im, Complex.sub_re, Complex.sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
+    simp only [normSq_apply, add_re, add_im, mul_re,
+      mul_im, neg_re, neg_im, conj_re, conj_im,
+      intCast_re, intCast_im, one_re, one_im,
+      inv_re, inv_im, sub_re, sub_im, Int.cast_neg, Int.cast_add, Int.cast_sub]
     field_simp
     ring

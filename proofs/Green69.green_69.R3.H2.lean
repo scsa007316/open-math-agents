@@ -1,4 +1,5 @@
 import OMAReductions.R_Green69_green_69_R3
+open Finset
 
 /-! Core pruning for Ben Green's problem 69, reduction PR #179123.
 Deleting p can also destroy pairs with two surviving endpoints. Such a pair
@@ -23,7 +24,7 @@ private lemma edge_iff {B : Finset Point} {x y : Point} :
 private lemma counted (B : Finset Point) : Green69.numPairsWithThird B = (edges B).card := by
   classical
   unfold Green69.numPairsWithThird edges
-  apply congrArg Finset.card
+  apply congrArg card
   ext e
   simp [Good]
 
@@ -39,26 +40,26 @@ private lemma deletion (B : Finset Point) (p : Point) :
   have uniqueThird {x y : Point} (h : (x,y) ∈ U) :
       x ∈ D ∧ y ∈ D ∧ x ≠ y ∧ p ∈ line[ℝ,x,y] ∧
       ∀ z ∈ D, z ≠ x → z ≠ y → z ∉ line[ℝ,x,y] := by
-    obtain ⟨h,hx,hy⟩ := Finset.mem_filter.mp h
-    obtain ⟨hold,hnew⟩ := Finset.mem_sdiff.mp h
+    obtain ⟨h,hx,hy⟩ := mem_filter.mp h
+    obtain ⟨hold,hnew⟩ := mem_sdiff.mp h
     obtain ⟨⟨hxB,hyB⟩,hxy,z,hz,hzx,hzy,hl⟩ := edge_iff.mp hold
-    have hxD : x ∈ D := Finset.mem_erase.mpr ⟨hx,hxB⟩
-    have hyD : y ∈ D := Finset.mem_erase.mpr ⟨hy,hyB⟩
+    have hxD : x ∈ D := mem_erase.mpr ⟨hx,hxB⟩
+    have hyD : y ∈ D := mem_erase.mpr ⟨hy,hyB⟩
     have noOther : ∀ w ∈ D, w ≠ x → w ≠ y → w ∉ line[ℝ,x,y] :=
       fun w hw hwx hwy hwL => hnew (edge_iff.mpr ⟨⟨hxD,hyD⟩,hxy,w,hw,hwx,hwy,hwL⟩)
     have he : z = p := by
       by_contra hn
-      exact noOther z (Finset.mem_erase.mpr ⟨hn,hz⟩) hzx hzy hl
+      exact noOther z (mem_erase.mpr ⟨hn,hz⟩) hzx hzy hl
     exact ⟨hxD,hyD,hxy,he ▸ hl,noOther⟩
   have hu : U.card ≤ (neighbors B p).card := by
-    apply Finset.card_le_card_of_injOn Prod.fst
+    apply card_le_card_of_injOn Prod.fst
     · rintro ⟨x,y⟩ h
       obtain ⟨hx,hy,hxy,hp,-⟩ := uniqueThird h
-      obtain ⟨hxp,hxB⟩ := Finset.mem_erase.mp hx
-      obtain ⟨hyp,hyB⟩ := Finset.mem_erase.mp hy
+      obtain ⟨hxp,hxB⟩ := mem_erase.mp hx
+      obtain ⟨hyp,hyB⟩ := mem_erase.mp hy
       have hl : line[ℝ,p,x] = line[ℝ,x,y] :=
         affineSpan_pair_eq_of_mem_of_mem_of_ne hp (left_mem_affineSpan_pair _ _ _) hxp.symm
-      apply Finset.mem_filter.mpr
+      apply mem_filter.mpr
       exact ⟨hxB,hxp.symm,y,hyB,hyp,hxy.symm,hl.symm ▸ right_mem_affineSpan_pair ℝ x y⟩
     · rintro ⟨x,y⟩ h ⟨x',w⟩ h' he
       change x = x' at he
@@ -67,7 +68,7 @@ private lemma deletion (B : Finset Point) (p : Point) :
       by_contra hne
       obtain ⟨hx,_,_,hp,noOther⟩ := uniqueThird h
       obtain ⟨_,hw,hxw,hp',_⟩ := uniqueThird h'
-      have hpx := (Finset.mem_erase.mp hx).1.symm
+      have hpx := (mem_erase.mp hx).1.symm
       have hl := (affineSpan_pair_eq_of_right_mem_of_ne hp hpx).symm.trans
         (affineSpan_pair_eq_of_right_mem_of_ne hp' hpx)
       exact noOther w hw hxw.symm (Ne.symm hne) (hl.symm ▸ right_mem_affineSpan_pair ℝ x w)
@@ -77,19 +78,19 @@ private lemma deletion (B : Finset Point) (p : Point) :
     obtain ⟨⟨hx,hy⟩,hg⟩ := edge_iff.mp h
     by_cases ex : x = p
     · subst x
-      exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
-        (Finset.mem_product.mpr ⟨Finset.mem_singleton_self _,Finset.mem_filter.mpr ⟨hy,hg⟩⟩)))
+      exact mem_union_left _ (mem_union_left _ (mem_union_right _
+        (mem_product.mpr ⟨mem_singleton_self _,mem_filter.mpr ⟨hy,hg⟩⟩)))
     by_cases ey : y = p
     · subst y
-      exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_product.mpr
-        ⟨Finset.mem_filter.mpr ⟨hx,reverse hg⟩,Finset.mem_singleton_self _⟩))
+      exact mem_union_left _ (mem_union_right _ (mem_product.mpr
+        ⟨mem_filter.mpr ⟨hx,reverse hg⟩,mem_singleton_self _⟩))
     by_cases hD : (x,y) ∈ edges D
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _ hD))
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨h,hD⟩,ex,ey⟩)
-  have hcard := (Finset.card_le_card cover).trans (Finset.card_union_le _ _)
-  have h2 := Finset.card_union_le (edges D ∪ ({p} ×ˢ N)) (N ×ˢ {p})
-  have h1 := Finset.card_union_le (edges D) ({p} ×ˢ N)
-  simp only [Finset.card_product, Finset.card_singleton, one_mul, mul_one] at h1 h2
+    · exact mem_union_left _ (mem_union_left _ (mem_union_left _ hD))
+    · exact mem_union_right _ (mem_filter.mpr ⟨mem_sdiff.mpr ⟨h,hD⟩,ex,ey⟩)
+  have hcard := (card_le_card cover).trans (card_union_le _ _)
+  have h2 := card_union_le (edges D ∪ ({p} ×ˢ N)) (N ×ˢ {p})
+  have h1 := card_union_le (edges D) ({p} ×ˢ N)
+  simp only [card_product, card_singleton, one_mul, mul_one] at h1 h2
   change (edges B).card ≤ (edges D).card + 3 * N.card
   change U.card ≤ N.card at hu
   omega
@@ -99,9 +100,9 @@ theorem core : OMA.R_Green69_green_69_R3.H2 := by
   intro δ hδ A hA
   let cost := δ * (A.card : ℝ) / 2
   let score := fun B : Finset Point => ((edges B).card : ℝ) - cost * B.card
-  obtain ⟨B,hB,hbest⟩ := A.powerset.exists_max_image score ⟨A,Finset.mem_powerset_self _⟩
-  have hsub := Finset.mem_powerset.mp hB
-  have hfull := hbest A (Finset.mem_powerset_self _)
+  obtain ⟨B,hB,hbest⟩ := A.powerset.exists_max_image score ⟨A,mem_powerset_self _⟩
+  have hsub := mem_powerset.mp hB
+  have hfull := hbest A (mem_powerset_self _)
   change ((edges A).card : ℝ) - cost * A.card ≤ (edges B).card - cost * B.card at hfull
   rw [counted] at hA
   refine ⟨B,hsub,?_,?_⟩
@@ -110,11 +111,11 @@ theorem core : OMA.R_Green69_green_69_R3.H2 := by
     dsimp [cost] at hfull hpos
     nlinarith
   · intro p hp
-    have h := hbest (B.erase p) (Finset.mem_powerset.mpr ((Finset.erase_subset _ _).trans hsub))
+    have h := hbest (B.erase p) (mem_powerset.mpr ((erase_subset _ _).trans hsub))
     change ((edges (B.erase p)).card : ℝ) - cost * (B.erase p).card ≤
       (edges B).card - cost * B.card at h
     have hcard : ((B.erase p).card : ℝ) + 1 = B.card := by
-      exact_mod_cast Finset.card_erase_add_one hp
+      exact_mod_cast card_erase_add_one hp
     have loss : ((edges B).card : ℝ) ≤ (edges (B.erase p)).card + 3 * (neighbors B p).card := by
       exact_mod_cast deletion B p
     convert_to δ / 6 * A.card ≤ ((neighbors B p).card : ℝ)

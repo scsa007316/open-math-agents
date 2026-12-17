@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_285854
 import Mathlib
+open Finset
 
 open MvPolynomial
 
@@ -9,13 +10,13 @@ variable {K : Type} [Field K] [DecidableEq K]
 
 private lemma eval_smul_of_hom {F : MvPolynomial (Fin 4) K} (hF : F.IsHomogeneous 3) (c : K)
     (x : Fin 4 → K) : eval (c • x) F = c ^ 3 * eval x F := by
-  simp only [eval_eq, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun d hd => ?_
+  simp only [eval_eq, mul_sum]
+  refine sum_congr rfl fun d hd => ?_
   have hdeg : ∑ i ∈ d.support, d i = 3 := by
     have := hF (mem_support_iff.1 hd)
     simpa [Finsupp.weight_apply, Finsupp.sum] using this
-  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib,
-    Finset.prod_pow_eq_pow_sum, hdeg]
+  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, prod_mul_distrib,
+    prod_pow_eq_pow_sum, hdeg]
   ring
 
 /-- The first nonzero coordinate (or `3`). -/
@@ -56,10 +57,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_285854.main := by
   set p := ringChar K with hp
   haveI : CharP K p := ringChar.charP K
   have hpp : p.Prime := CharP.char_is_prime K p
-  set Nn := Finset.univ.filter (fun x : Fin 4 → K =>
+  set Nn := univ.filter (fun x : Fin 4 → K =>
     eval x F = 0 ∧ ∃ i, x i = 1 ∧ ∀ j < i, x j = 0) with hNn
-  set Z := Finset.univ.filter (fun x : Fin 4 → K => eval x F = 0) with hZ
-  set Zs := Finset.univ.filter (fun x : Fin 4 → K => eval x F = 0 ∧ x ≠ 0) with hZs
+  set Z := univ.filter (fun x : Fin 4 → K => eval x F = 0) with hZ
+  set Zs := univ.filter (fun x : Fin 4 → K => eval x F = 0 ∧ x ≠ 0) with hZs
   -- Chevalley-Warning
   have hCW : p ∣ Z.card := by
     have h := char_dvd_card_solutions (K := K) (σ := Fin 4) p (f := F)
@@ -74,34 +75,34 @@ theorem OMA.solution : type_of% @OMA.S_mo_285854.main := by
   have hZcard : Z.card = Zs.card + 1 := by
     have : Z = insert 0 Zs := by
       ext x; by_cases hx : x = 0 <;> simp [hZ, hZs, hx, h0, h0c]
-    rw [this, Finset.card_insert_of_notMem (by simp [hZs])]
+    rw [this, card_insert_of_notMem (by simp [hZs])]
   -- orbits
   have hZs_card : Zs.card = (Fintype.card K - 1) * Nn.card := by
-    rw [← Fintype.card_units, ← Finset.card_univ, ← Finset.card_product]
+    rw [← Fintype.card_units, ← card_univ, ← card_product]
     symm
-    refine Finset.card_nbij' (fun cn => (cn.1 : K) • cn.2)
+    refine card_nbij' (fun cn => (cn.1 : K) • cn.2)
       (fun x => if h : x (lead x) = 0 then (1, x) else (Units.mk0 _ h, (x (lead x))⁻¹ • x))
       ?_ ?_ ?_ ?_
     · rintro ⟨c, n⟩ hcn
-      simp only [Finset.coe_product, Set.mem_prod, Finset.coe_univ, Set.mem_univ, true_and,
-        Finset.mem_coe, hNn, Finset.mem_filter, Finset.mem_univ] at hcn
+      simp only [coe_product, Set.mem_prod, coe_univ, Set.mem_univ, true_and,
+        mem_coe, hNn, mem_filter, mem_univ] at hcn
       obtain ⟨hn, i, hi, hj⟩ := hcn
-      simp only [Finset.mem_coe, hZs, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_coe, hZs, mem_filter, mem_univ, true_and]
       refine ⟨by rw [eval_smul_of_hom hF, hn, mul_zero], fun h => ?_⟩
       have := congrFun h i
       simp [hi] at this
     · intro x hx
-      simp only [Finset.mem_coe, hZs, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      simp only [mem_coe, hZs, mem_filter, mem_univ, true_and] at hx
       obtain ⟨hx, hx0⟩ := hx
       obtain ⟨hl, hlj⟩ := lead_spec hx0
-      simp only [dif_neg hl, Finset.coe_product, Set.mem_prod, Finset.coe_univ, Set.mem_univ,
-        true_and, Finset.mem_coe, hNn, Finset.mem_filter, Finset.mem_univ]
+      simp only [dif_neg hl, coe_product, Set.mem_prod, coe_univ, Set.mem_univ,
+        true_and, mem_coe, hNn, mem_filter, mem_univ]
       refine ⟨by rw [eval_smul_of_hom hF, hx, mul_zero], lead x, ?_, fun j hj => ?_⟩
       · simp [hl]
       · simp [hlj j hj]
     · rintro ⟨c, n⟩ hcn
-      simp only [Finset.coe_product, Set.mem_prod, Finset.coe_univ, Set.mem_univ, true_and,
-        Finset.mem_coe, hNn, Finset.mem_filter, Finset.mem_univ] at hcn
+      simp only [coe_product, Set.mem_prod, coe_univ, Set.mem_univ, true_and,
+        mem_coe, hNn, mem_filter, mem_univ] at hcn
       obtain ⟨-, i, hi, hj⟩ := hcn
       have hc : (c : K) ≠ 0 := c.ne_zero
       have hl : lead ((c : K) • n) = i :=
@@ -111,7 +112,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_285854.main := by
       refine Prod.ext (Units.ext (by simp)) ?_
       simp [smul_smul, hc]
     · intro x hx
-      simp only [Finset.mem_coe, hZs, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      simp only [mem_coe, hZs, mem_filter, mem_univ, true_and] at hx
       obtain ⟨-, hx0⟩ := hx
       have hl := (lead_spec hx0).1
       simp [dif_neg hl, smul_smul, hl]
@@ -124,7 +125,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_285854.main := by
     rw [Nat.modEq_iff_dvd]
     have h1 : (p : ℤ) ∣ ((Fintype.card K - 1) * Nn.card + 1 : ℕ) := by
       rw [← hZs_card, ← hZcard]; exact_mod_cast hCW
-    have h2 : (p : ℤ) ∣ (Fintype.card K : ℤ) := by exact_mod_cast hq
+    have h2 : (p : ℤ) ∣ (Fintype.card K : ℤ) := mod_cast hq
     have := dvd_sub (h2.mul_right Nn.card) h1
     push_cast [Nat.cast_sub hq1] at this
     have e : (1 : ℤ) - Nn.card = -((Fintype.card K : ℤ) * Nn.card -

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R12_H2_R1_H3_R1
+open Finset
 
 /-! A separating shear sends each selected quadruple to a distinct fourfold crossing. -/
 
@@ -21,8 +22,8 @@ private lemma separating_shear (S : Finset ℝ²) :
     · exact h
   · exfalso
     apply hk
-    apply Finset.mem_image.mpr
-    refine ⟨(a,b), Finset.mem_product.mpr ⟨ha,hb⟩, ?_⟩
+    apply mem_image.mpr
+    refine ⟨(a,b), mem_product.mpr ⟨ha,hb⟩, ?_⟩
     apply (div_eq_iff (sub_ne_zero.mpr h)).mpr
     linarith only [he]
 
@@ -55,21 +56,21 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R12_H2_R1_H3_R1.H1 := by
       ext l
       constructor
       · intro h
-        obtain ⟨hl, hz⟩ := Finset.mem_filter.mp h
-        obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hl
-        exact Finset.mem_image.mpr ⟨a, Finset.mem_filter.mpr ⟨ha, hz⟩, rfl⟩
+        obtain ⟨hl, hz⟩ := mem_filter.mp h
+        obtain ⟨a, ha, rfl⟩ := mem_image.mp hl
+        exact mem_image.mpr ⟨a, mem_filter.mpr ⟨ha, hz⟩, rfl⟩
       · intro h
-        obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp h
-        obtain ⟨haS, hz⟩ := Finset.mem_filter.mp ha
-        exact Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨a, haS, rfl⟩, hz⟩
-    rw [he, Finset.card_image_of_injOn (hi.mono (Finset.filter_subset ..))]
+        obtain ⟨a, ha, rfl⟩ := mem_image.mp h
+        obtain ⟨haS, hz⟩ := mem_filter.mp ha
+        exact mem_filter.mpr ⟨mem_image.mpr ⟨a, haS, rfl⟩, hz⟩
+    rw [he, card_image_of_injOn (hi.mono (filter_subset ..))]
   have cap (z) : (fiber z).card ≤ 4 := by
     by_contra! hn
-    obtain ⟨G, hG, hsize⟩ := Finset.exists_subset_card_eq (show 5 ≤ (fiber z).card by omega)
-    apply hf G (hG.trans (Finset.filter_subset ..)) hsize
+    obtain ⟨G, hG, hsize⟩ := exists_subset_card_eq (show 5 ≤ (fiber z).card by omega)
+    apply hf G (hG.trans (filter_subset ..)) hsize
     intro a ha b hb c hc
-    exact determinant_zero k z a b c (Finset.mem_filter.mp (hG ha)).2
-      (Finset.mem_filter.mp (hG hb)).2 (Finset.mem_filter.mp (hG hc)).2
+    exact determinant_zero k z a b c (mem_filter.mp (hG ha)).2
+      (mem_filter.mp (hG hb)).2 (mem_filter.mp (hG hc)).2
   let block (q : ℝ² × ℝ² × ℝ² × ℝ²) : Finset ℝ² := {q.1,q.2.1,q.2.2.1,q.2.2.2}
   have hit (q) (hqQ : q ∈ Q) : ∃ z, fiber z = block q := by
     obtain ⟨ha,hb,hc,hd,hab,hac,had,hbc,hbd,hcd,t,u,_,_,_,et,eu⟩ := hq q hqQ
@@ -88,32 +89,32 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R12_H2_R1_H3_R1.H1 := by
       linear_combination s * hend
     have hsub : block q ⊆ fiber (x,y) := by
       intro p h
-      simp only [block, Finset.mem_insert, Finset.mem_singleton] at h
+      simp only [block, mem_insert, mem_singleton] at h
       rcases h with e | e | e | e <;> subst p
-      · exact Finset.mem_filter.mpr ⟨ha,rfl⟩
-      · exact Finset.mem_filter.mpr ⟨hb,hinter t _ et⟩
-      · exact Finset.mem_filter.mpr ⟨hc,hinter u _ eu⟩
-      · exact Finset.mem_filter.mpr ⟨hd,hend⟩
+      · exact mem_filter.mpr ⟨ha,rfl⟩
+      · exact mem_filter.mpr ⟨hb,hinter t _ et⟩
+      · exact mem_filter.mpr ⟨hc,hinter u _ eu⟩
+      · exact mem_filter.mpr ⟨hd,hend⟩
     have hcard : (block q).card = 4 := by simp [block, hab,hac,had,hbc,hbd,hcd]
-    exact ⟨(x,y), (Finset.eq_of_subset_of_card_le hsub (hcard ▸ cap (x,y))).symm⟩
+    exact ⟨(x,y), (eq_of_subset_of_card_le hsub (hcard ▸ cap (x,y))).symm⟩
   let cross (q) := if h : q ∈ Q then (hit q h).choose else (0,0)
   have spec (q) (h : q ∈ Q) : fiber (cross q) = block q := by
     simpa [cross,h] using (hit q h).choose_spec
   have four (q) (h : q ∈ Q) : (block q).card = 4 := by
     obtain ⟨_,_,_,_,ab,ac,ad,bc,bd,cd,_⟩ := hq q h
     simp [block,ab,ac,ad,bc,bd,cd]
-  refine ⟨L, Q.image cross, Finset.card_image_of_injOn hi, Finset.card_image_of_injOn ?_, ?_,
+  refine ⟨L, Q.image cross, card_image_of_injOn hi, card_image_of_injOn ?_, ?_,
     fun z => (count z).trans_le (cap z), ?_⟩
   · intro q h r g e
     have same : block q = block r := by rw [← spec q h, e, spec r g]
     apply hp q h r g
     change 2 ≤ (block q ∩ block r).card
-    rw [same, Finset.inter_self, four r g]
+    rw [same, inter_self, four r g]
     decide
   · intro l hl n hn e
-    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hl
-    obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp hn
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hl
+    obtain ⟨b,hb,rfl⟩ := mem_image.mp hn
     exact congrArg line (hsep ha hb e)
   · intro z hz
-    obtain ⟨q,h,rfl⟩ := Finset.mem_image.mp hz
+    obtain ⟨q,h,rfl⟩ := mem_image.mp hz
     rw [count, spec q h, four q h]
