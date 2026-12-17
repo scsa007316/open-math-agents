@@ -9,12 +9,14 @@ lemma point_card (n : ℕ) : Fintype.card (Point n) = 3*n+3 := by
 lemma side_card (n : ℕ) (i : Fin 3) : (side n i).card = n+2 := by
   simp [side]; omega
 
+-- shorter proof of `side_inter_card` adapted from merged proofs/oeis-a367119.lean
 lemma side_inter_card (n : ℕ) (i j : Fin 3) (h : i ≠ j) :
     (side n i ∩ side n j).card ≤ 1 := by
-  apply card_le_one.mpr
-  rintro (p | p) hp (q | q) hq <;> simp [side] at hp hq
-  · have corner : ∀ i j p q : Fin 3, i ≠ j → p ≠ i → p ≠ j → q ≠ i → q ≠ j → p = q := by decide
-    exact congrArg Sum.inl (corner i j p q h hp.1 hp.2 hq.1 hq.2)
+  apply Finset.card_le_one.mpr
+  intro p hp q hq
+  rcases p with p | p <;> rcases q with q | q <;> simp [side] at hp hq ⊢
+  · revert h hp hq
+    decide +revert
   all_goals grind
 
 lemma card_split {α : Type*} [Fintype α] [DecidableEq α]
@@ -43,6 +45,7 @@ lemma card_split {α : Type*} [Fintype α] [DecidableEq α]
   rw [h, card_product, card_powersetCard, card_powersetCard,
     card_sdiff_of_subset (subset_univ _), card_univ]
 
+-- shorter proof of `bad_card` adapted from merged proofs/oeis-a367119.lean
 lemma bad_card {α : Type*} [Fintype α] [DecidableEq α] (s : Finset α) :
     ((univ.powersetCard 4).filter fun q => 2 < (q ∩ s).card).card =
       s.card.choose 4 + s.card.choose 3 * (Fintype.card α - s.card) := by
@@ -52,24 +55,12 @@ lemma bad_card {α : Type*} [Fintype α] [DecidableEq α] (s : Finset α) :
       ((univ.powersetCard 4).filter fun q => (q ∩ s).card = 4) := by
     ext q
     simp only [mem_filter, mem_union]
-    have hh : q ∈ (univ : Finset α).powersetCard 4 → (q ∩ s).card ≤ 4 := by
-      intro hq
-      simpa [(mem_powersetCard.mp hq).2] using card_le_card (inter_subset_left : q ∩ s ⊆ q)
-    by_cases hq : q ∈ (univ : Finset α).powersetCard 4
-    · have hhq := hh hq
-      simp only [hq, true_and]
-      omega
-    · simp [hq]
-  rw [he, card_union_of_disjoint]
-  · have h3 := card_split s 3 1
-    have h4 := card_split s 4 0
-    norm_num only [Nat.add_zero, Nat.reduceAdd, Nat.choose_one_right, Nat.choose_zero_right,
-      mul_one] at h3 h4
-    rw [h3, h4, add_comm]
-  · apply disjoint_left.mpr
-    intro q h3 h4
-    simp only [mem_filter] at h3 h4
+    have := card_le_card (inter_subset_left : q ∩ s ⊆ q)
+    simp [mem_powersetCard]
     omega
+  rw [he, card_union_of_disjoint]
+  · simpa [add_comm] using congrArg₂ (· + ·) (card_split s 3 1) (card_split s 4 0)
+  · exact disjoint_left.mpr fun q h3 h4 => by grind
 
 lemma chords_count (n : ℕ) :
     (chords n).card + 3 * (n+2).choose 2 = (3*n+3).choose 2 := by

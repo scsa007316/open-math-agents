@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a359507
 
 -- Problem: A359507: a(n) is the least integer k such that there exists a strictly increasing integer sequence n = b_1 < b_2 < ... < b_t = n + k with the property that b_1 XOR b_2 XOR ... XOR b_t = 0.
 -- Upstream: formal-conjectures statements/oeis-a359507.lean:0 (declaration OMA.S_oeis_a359507.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 -- Proof idea: write n + 1 = 2^v * (2q + 1).
 -- If q = 0 then v = w + 1 and a(n) = 2^w + 1: the sequence n, 3*2^w - 1, 3*2^w works, since
@@ -42,16 +41,7 @@ theorem fold_acc : ∀ (L : List ℕ) (c : ℕ),
     rw [ih (c ^^^ b), ih b, Nat.xor_assoc]
 
 theorem clos (A B y c : ℕ) (hy : y = 0 ∨ y = A ∨ y = B ∨ y = A ^^^ B) (hc : c = A ∨ c = B) :
-    c ^^^ y = 0 ∨ c ^^^ y = A ∨ c ^^^ y = B ∨ c ^^^ y = A ^^^ B := by
-  rcases hc with hc | hc <;> rcases hy with hy | hy | hy | hy <;> rw [hc, hy]
-  · exact Or.inr (Or.inl (Nat.xor_zero A))
-  · exact Or.inl (Nat.xor_self A)
-  · exact Or.inr (Or.inr (Or.inr rfl))
-  · exact Or.inr (Or.inr (Or.inl (by rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor])))
-  · exact Or.inr (Or.inr (Or.inl (Nat.xor_zero B)))
-  · exact Or.inr (Or.inr (Or.inr (Nat.xor_comm B A)))
-  · exact Or.inl (Nat.xor_self B)
-  · exact Or.inr (Or.inl (by rw [Nat.xor_comm A B, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]))
+    c ^^^ y = 0 ∨ c ^^^ y = A ∨ c ^^^ y = B ∨ c ^^^ y = A ^^^ B := by grind
 
 theorem inv (w A B : ℕ) : ∀ L : List ℕ, (∀ b ∈ L, b / 2 ^ w = A ∨ b / 2 ^ w = B) →
     L.foldl (· ^^^ ·) 0 / 2 ^ w = 0 ∨ L.foldl (· ^^^ ·) 0 / 2 ^ w = A ∨
@@ -72,9 +62,7 @@ theorem le_last (l : List ℕ) (z : ℕ) (hp : l.Pairwise (· < ·)) (hl : l.get
   obtain ⟨ys, rfl⟩ := List.getLast?_eq_some_iff.mp hl
   intro b hb
   rw [List.mem_append, List.mem_singleton] at hb
-  rcases hb with hb | hb
-  · exact Nat.le_of_lt ((List.pairwise_append.mp hp).2.2 b hb z (List.mem_singleton.mpr rfl))
-  · exact Nat.le_of_eq hb
+  rcases hb with hb | hb <;> grind
 
 theorem not_good (n k w A B : ℕ) (h0 : n / 2 ^ w ≠ 0) (hA : n / 2 ^ w ≠ A)
     (hB : n / 2 ^ w ≠ B) (hAB : n / 2 ^ w ≠ A ^^^ B)

@@ -161,6 +161,7 @@ private lemma X_mul_egf (f : ℕ → ℤ) :
     have h2 : (Nat.factorial m : ℚ) ≠ 0 := by positivity
     field_simp
 
+-- shorter proof of `hdivpow_congr_mod2` adapted from merged proofs/oeis-a396806.lean
 private lemma hdivpow_congr_mod2 {g1 g2 : ℕ → ℤ} {N : ℕ}
     (hg : ∀ m ≤ N, g1 m % 2 = g2 m % 2) :
     ∀ k n, n ≤ N → hdivpow g1 k n % 2 = hdivpow g2 k n % 2 := by
@@ -173,40 +174,19 @@ private lemma hdivpow_congr_mod2 {g1 g2 : ℕ → ℤ} {N : ℕ}
     | zero => rfl
     | succ m =>
       simp only [hdivpow]
-      conv_lhs => rw [Finset.sum_int_mod]
-      conv_rhs => rw [Finset.sum_int_mod]
-      congr 1
-      refine Finset.sum_congr rfl fun j hj => ?_
-      have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      have h1 := hg (j + 1) (by omega)
-      have h2 := ih (m - j) (by omega)
-      calc ((Nat.choose m j : ℤ) * g1 (j + 1) * hdivpow g1 k (m - j)) % 2
-          = (((Nat.choose m j : ℤ) * g1 (j + 1)) % 2 * (hdivpow g1 k (m - j) % 2)) % 2 :=
-              Int.mul_emod _ _ _
-        _ = ((((Nat.choose m j : ℤ) % 2 * (g1 (j + 1) % 2)) % 2) *
-              (hdivpow g1 k (m - j) % 2)) % 2 := by rw [Int.mul_emod (Nat.choose m j : ℤ)]
-        _ = ((((Nat.choose m j : ℤ) % 2 * (g2 (j + 1) % 2)) % 2) *
-              (hdivpow g2 k (m - j) % 2)) % 2 := by rw [h1, h2]
-        _ = (((Nat.choose m j : ℤ) * g2 (j + 1)) % 2 * (hdivpow g2 k (m - j) % 2)) % 2 := by
-              rw [← Int.mul_emod (Nat.choose m j : ℤ)]
-        _ = ((Nat.choose m j : ℤ) * g2 (j + 1) * hdivpow g2 k (m - j)) % 2 :=
-              (Int.mul_emod _ _ _).symm
+      exact Int.ModEq.sum fun j hj =>
+        Int.ModEq.mul (Int.ModEq.mul_left _ (hg (j + 1) (by have := Finset.mem_range.mp hj; omega)))
+          (ih (m - j) (by omega))
 
+-- shorter proof of `hcomp_congr_mod2` adapted from merged proofs/oeis-a396806.lean
 private lemma hcomp_congr_mod2 {f1 f2 g1 g2 : ℕ → ℤ} {N : ℕ}
     (hf : ∀ m ≤ N, f1 m % 2 = f2 m % 2)
     (hg : ∀ m ≤ N, g1 m % 2 = g2 m % 2) :
     ∀ n ≤ N, hcomp f1 g1 n % 2 = hcomp f2 g2 n % 2 := by
   intro n hn
   simp only [hcomp]
-  conv_lhs => rw [Finset.sum_int_mod]
-  conv_rhs => rw [Finset.sum_int_mod]
-  congr 1
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  calc (f1 k * hdivpow g1 k n) % 2
-      = (f1 k % 2 * (hdivpow g1 k n % 2)) % 2 := Int.mul_emod _ _ _
-    _ = (f2 k % 2 * (hdivpow g2 k n % 2)) % 2 := by rw [hf k (by omega), hdivpow_congr_mod2 hg k n hn]
-    _ = (f2 k * hdivpow g2 k n) % 2 := (Int.mul_emod _ _ _).symm
+  exact Int.ModEq.sum fun k hk =>
+    Int.ModEq.mul (hf k (by have := Finset.mem_range.mp hk; omega)) (hdivpow_congr_mod2 hg k n hn)
 
 private lemma hcomp_zero {f g : ℕ → ℤ} (hf0 : f 0 = 0) : hcomp f g 0 = 0 := by
   simp [hcomp, hdivpow, hf0]
@@ -231,65 +211,43 @@ private lemma hcomp_idSeq_left (g : ℕ → ℤ) (hg0 : g 0 = 0) : hcomp idSeq g
   apply egf_injective
   rw [← subst_egf idSeq g hg0, egf_idSeq, subst_X (egf_hasSubst g hg0)]
 
+-- shorter proof of `hdivpow_f0` adapted from merged proofs/oeis-a396806.lean
 private lemma hdivpow_f0 (k n : ℕ) :
     hdivpow f0 k n = (Nat.choose n k : ℤ) * (k : ℤ) ^ (n - k) := by
   have heq : egf (hdivpow f0 k) =
       egf (fun m => (Nat.choose m k : ℤ) * (k : ℤ) ^ (m - k)) := by
     rw [egf_hdivpow f0 rfl, egf_f0, mul_pow]
-    have hexp_pow : (exp ℚ) ^ k =
-        mk fun m => ((k : ℚ) ^ m) / (Nat.factorial m : ℚ) := by
+    have hexp_pow : (exp ℚ) ^ k = egf (fun m => (k : ℤ) ^ m) := by
       induction k with
-      | zero =>
-        ext m; cases m <;> simp [coeff_one]
+      | zero => ext m; cases m <;> simp [egf, coeff_one]
       | succ j ih =>
-        rw [pow_succ, ih, exp_eq_egf_one]
-        ext m
-        rw [coeff_mul]
-        rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (f := fun a b =>
-            coeff a (mk fun m => (j : ℚ) ^ m / (Nat.factorial m : ℚ)) *
-            coeff b (egf fun _ => 1)) m, coeff_mk]
-        have hadd : ((j + 1 : ℕ) : ℚ) ^ m =
-            ∑ i ∈ Finset.range (m + 1), (Nat.choose m i : ℚ) * (j : ℚ) ^ i := by
-          rw [Nat.cast_add, Nat.cast_one, add_pow]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [one_pow, mul_one, mul_comm]
-        rw [hadd, Finset.sum_div]
-        refine Finset.sum_congr rfl fun i hi => ?_
-        have him : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-        simp only [egf, coeff_mk, Int.cast_one]
-        rw [Nat.cast_choose ℚ him]
-        field_simp <;> ring
+        rw [pow_succ, ih, exp_eq_egf_one, egf_mul]
+        congr 1
+        funext m
+        rw [Nat.cast_succ, add_pow]
+        simp only [one_pow, mul_one]
+        exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
     rw [hexp_pow]
     ext m
-    rw [coeff_C_mul, coeff_X_pow_mul', egf, coeff_mk]
+    rw [coeff_C_mul, coeff_X_pow_mul']
+    simp only [egf, coeff_mk]
     split_ifs with hkm
-    · rw [coeff_mk]
-      push_cast
+    · push_cast
       rw [Nat.cast_choose ℚ hkm]
       field_simp <;> ring
-    · simp only [coeff_mk, Nat.choose_eq_zero_of_lt (by omega : m < k),
+    · simp only [Nat.choose_eq_zero_of_lt (by omega : m < k),
         Nat.cast_zero, zero_mul, Int.cast_zero, zero_div, mul_zero]
   exact congr_fun (egf_injective heq) n
 
+-- shorter proof of `sum_mul_choose` adapted from merged proofs/oeis-a396806.lean
 private lemma sum_mul_choose (n : ℕ) (hn : 1 ≤ n) :
     ∑ k ∈ Finset.range (n + 1), k * Nat.choose n k = n * 2 ^ (n - 1) := by
-  have h : ∑ k ∈ Finset.range (n + 1), k * Nat.choose n k =
-      ∑ k ∈ Finset.range n, (k + 1) * Nat.choose n (k + 1) := by
-    rw [Finset.sum_range_succ']
-    simp
-  rw [h]
-  have hstep : ∀ k ∈ Finset.range n,
-      (k + 1) * Nat.choose n (k + 1) = n * Nat.choose (n - 1) k := by
-    intro k _
-    have h2 : n = (n - 1) + 1 := by omega
-    have h3 := Nat.add_one_mul_choose_eq (n - 1) k
-    rw [← h2] at h3
-    linarith
-  have hsum : ∑ i ∈ Finset.range n, Nat.choose (n - 1) i = 2 ^ (n - 1) := by
-    conv_lhs => rw [show n = (n - 1) + 1 by omega]
-    exact Nat.sum_range_choose (n - 1)
-  rw [Finset.sum_congr rfl hstep, ← Finset.mul_sum, hsum]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [Finset.sum_range_succ']
+  simp only [Nat.add_sub_cancel, zero_mul, add_zero]
+  have h (k : ℕ) : (k + 1) * Nat.choose (m + 1) (k + 1) = (m + 1) * Nat.choose m k := by
+    rw [Nat.mul_comm (k + 1), ← Nat.add_one_mul_choose_eq]
+  simp_rw [h, ← Finset.mul_sum, Nat.sum_range_choose]
 
 private lemma hcomp_f0_f0_mod2 (n : ℕ) :
     hcomp f0 f0 n % 2 = idSeq n % 2 := by

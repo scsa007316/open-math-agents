@@ -26,27 +26,23 @@ lemma geom (p : ℕ) (hp : 1 ≤ p) (i : ℕ) : (∑ k ∈ range (i + 1), p ^ k)
   simpa using geom' c i
 
 /-- The abundancy bound: `σ(n) * ∏ (p - 1) ≤ n * ∏ p` over the primes dividing `n`. -/
+-- shorter proof of `sigma_bound` adapted from merged proofs/OeisA17666.conjecture.R1.H1.R1.H2.R1.H1.lean
 lemma sigma_bound (n : ℕ) :
     sigma 1 n * ∏ p ∈ n.primeFactors, (p - 1) ≤ n * ∏ p ∈ n.primeFactors, p := by
   induction n using Nat.recOnPosPrimePosCoprime with
   | prime_pow p k hp hk =>
-    rw [Nat.primeFactors_prime_pow hk.ne' hp, Finset.prod_singleton, Finset.prod_singleton,
+    rw [Nat.primeFactors_prime_pow hk.ne' hp, prod_singleton, prod_singleton,
       sigma_one_apply_prime_pow hp]
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    have h := geom p hp.one_lt.le (j + 1)
-    have h2 : p ^ (j + 1 + 1) = p ^ (j + 1) * p := pow_succ p (j + 1)
+    obtain ⟨c, rfl⟩ : ∃ c, p = c + 1 := ⟨p - 1, by have := hp.pos; omega⟩
+    have := geom_sum_mul_add c (k + 1)
+    simp [pow_succ] at *
     omega
   | zero => simp
   | one => simp
   | coprime a b ha hb hab iha ihb =>
     rw [isMultiplicative_sigma.map_mul_of_coprime hab, hab.primeFactors_mul,
-      Finset.prod_union hab.disjoint_primeFactors, Finset.prod_union hab.disjoint_primeFactors]
-    calc sigma 1 a * sigma 1 b * ((∏ p ∈ a.primeFactors, (p - 1)) * ∏ p ∈ b.primeFactors, (p - 1))
-        = (sigma 1 a * ∏ p ∈ a.primeFactors, (p - 1)) *
-            (sigma 1 b * ∏ p ∈ b.primeFactors, (p - 1)) := by ring
-      _ ≤ (a * ∏ p ∈ a.primeFactors, p) * (b * ∏ p ∈ b.primeFactors, p) :=
-          Nat.mul_le_mul iha ihb
-      _ = a * b * ((∏ p ∈ a.primeFactors, p) * ∏ p ∈ b.primeFactors, p) := by ring
+      prod_union hab.disjoint_primeFactors, prod_union hab.disjoint_primeFactors]
+    nlinarith [Nat.mul_le_mul iha ihb]
 
 /-- For distinct numbers `≥ c + 1` of the parity of `c + 1`:
 `∏ p / (p - 1) ≤ ∏_{j < r} (c + 2j + 1) / (c + 2j)`. -/

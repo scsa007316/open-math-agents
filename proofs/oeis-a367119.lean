@@ -18,6 +18,7 @@ lemma side_inter_card (n : ℕ) (i j : Fin 3) (h : i ≠ j) :
     decide +revert
   all_goals grind
 
+-- shorter proof of `card_split` adapted from merged proofs/oeis-a367118.lean
 lemma card_split {α : Type*} [Fintype α] [DecidableEq α]
     (s : Finset α) (k l : ℕ) :
     ((univ.powersetCard (k+l)).filter fun q => (q ∩ s).card = k).card =
@@ -28,24 +29,19 @@ lemma card_split {α : Type*} [Fintype α] [DecidableEq α]
     apply card_bij (fun q _ => (q ∩ s, q \ s))
     · intro q hq
       simp only [mem_filter, mem_powersetCard, subset_univ, true_and] at hq
+      have := card_inter_add_card_sdiff q s
       simp only [mem_product, mem_powersetCard]
-      refine ⟨⟨inter_subset_right, hq.2⟩, ⟨?_, ?_⟩⟩
-      · intro x hx
-        simp only [mem_sdiff, mem_univ, true_and]
-        exact (mem_sdiff.mp hx).2
-      · have := card_inter_add_card_sdiff q s
-        omega
-    · intro q _ r _ e
-      simpa [sdiff_union_inter] using congrArg (fun p => p.2 ∪ p.1) e
+      exact ⟨⟨inter_subset_right, hq.2⟩, ⟨by grind, by omega⟩⟩
+    · intro q hq r hr he
+      have := congrArg (fun p : Finset α × Finset α => p.2 ∪ p.1) he
+      simpa [sdiff_union_inter] using this
     · rintro ⟨u,v⟩ huv
-      obtain ⟨⟨hu, hku⟩, hv, hkv⟩ := (mem_product.mp huv).imp mem_powersetCard.mp mem_powersetCard.mp
-      have hd := disjoint_of_subset_left hv disjoint_sdiff_self_left
-      have hi : (u ∪ v) ∩ s = u := by
-        rw [union_inter_distrib_right, inter_eq_left.mpr hu, disjoint_iff_inter_eq_empty.mp hd, union_empty]
-      have hj : (u ∪ v) \ s = v := by
-        rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr hu, sdiff_eq_self_of_disjoint hd, empty_union]
-      refine ⟨u ∪ v, ?_, Prod.ext hi hj⟩
-      simp [hi, card_union_of_disjoint (disjoint_of_subset_left hu hd.symm), hku, hkv]
+      simp only [mem_product, mem_powersetCard] at huv
+      have hd : Disjoint u v := disjoint_left.mpr (by grind)
+      have hu : (u ∪ v) ∩ s = u := by ext; grind
+      have hv : (u ∪ v) \ s = v := by ext; grind
+      refine ⟨u ∪ v, ?_, Prod.ext hu hv⟩
+      simp [mem_powersetCard, hu, card_union_of_disjoint hd, huv.1.2, huv.2.2]
   rw [h, card_product, card_powersetCard, card_powersetCard,
     card_sdiff_of_subset (subset_univ _), card_univ]
 
