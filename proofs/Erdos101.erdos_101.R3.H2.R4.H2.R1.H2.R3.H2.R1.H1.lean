@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1
 import Mathlib
+open Finset
 
 /-!
 Proof of `Erdos101.erdos_101.R3.H2.R4.H2.R1.H2.R3.H2.R1.H1`:
@@ -7,7 +8,6 @@ extracting a 4-colored complete bipartite rectangle `K_{s,s}` with disjoint anch
 `A, C, D, E` via 4-coloring averaging and elementary Kővári–Sós–Turán double counting.
 -/
 
--- Credit: @longvvy
 
 namespace Erdos101FourColorKstProof
 
@@ -49,11 +49,11 @@ private lemma card_four_colorings_fixed {α : Type*} [Fintype α] [DecidableEq �
     {x₀ x₁ x₂ x₃ : α}
     (h01 : x₀ ≠ x₁) (h02 : x₀ ≠ x₂) (h03 : x₀ ≠ x₃)
     (h12 : x₁ ≠ x₂) (h13 : x₁ ≠ x₃) (h23 : x₂ ≠ x₃) :
-    256 * (Finset.univ.filter fun col : α → Fin 4 =>
+    256 * (univ.filter fun col : α → Fin 4 =>
         col x₀ = 0 ∧ col x₁ = 1 ∧ col x₂ = 2 ∧ col x₃ = 3).card =
       Fintype.card (α → Fin 4) := by
   let P (c : Fin 4 × Fin 4 × Fin 4 × Fin 4) : Finset (α → Fin 4) :=
-    Finset.univ.filter fun col : α → Fin 4 =>
+    univ.filter fun col : α → Fin 4 =>
       col x₀ = c.1 ∧ col x₁ = c.2.1 ∧ col x₂ = c.2.2.1 ∧ col x₃ = c.2.2.2
   have hsame : ∀ c : Fin 4 × Fin 4 × Fin 4 × Fin 4,
       (P c).card = (P (0, 1, 2, 3)).card := by
@@ -73,11 +73,11 @@ private lemma card_four_colorings_fixed {α : Type*} [Fintype α] [DecidableEq �
         else if x = x₃ then col x - (c.2.2.2 - 3)
         else col x
     symm
-    refine Finset.card_bij (fun col _ => shift c col) ?_ ?_ ?_
+    refine card_bij (fun col _ => shift c col) ?_ ?_ ?_
     · intro col hcol
-      rcases (Finset.mem_filter.mp hcol).2 with ⟨hc0, hc1, hc2, hc3⟩
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, ?_, ?_, ?_, ?_⟩
+      rcases (mem_filter.mp hcol).2 with ⟨hc0, hc1, hc2, hc3⟩
+      rw [mem_filter]
+      refine ⟨mem_univ _, ?_, ?_, ?_, ?_⟩
       · simp [shift, hc0]
       · simp [shift, h01.symm, hc1]
       · simp [shift, h02.symm, h12.symm, hc2]
@@ -93,10 +93,10 @@ private lemma card_four_colorings_fixed {α : Type*} [Fintype α] [DecidableEq �
       · exact add_right_cancel hx
       · exact hx
     · intro col hcol
-      rcases (Finset.mem_filter.mp hcol).2 with ⟨hc0, hc1, hc2, hc3⟩
+      rcases (mem_filter.mp hcol).2 with ⟨hc0, hc1, hc2, hc3⟩
       refine ⟨unshift c col, ?_, ?_⟩
-      · rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_, ?_, ?_, ?_⟩
+      · rw [mem_filter]
+        refine ⟨mem_univ _, ?_, ?_, ?_, ?_⟩
         · simp [unshift, hc0]
         · simp [unshift, h01.symm, hc1]
         · simp [unshift, h02.symm, h12.symm, hc2]
@@ -104,29 +104,29 @@ private lemma card_four_colorings_fixed {α : Type*} [Fintype α] [DecidableEq �
       · funext x
         dsimp only [shift, unshift]
         split_ifs <;> abel
-  have hpart : (Finset.univ : Finset (α → Fin 4)) =
-      Finset.univ.biUnion P := by
+  have hpart : (univ : Finset (α → Fin 4)) =
+      univ.biUnion P := by
     ext col
-    simp only [Finset.mem_univ, Finset.mem_biUnion, true_iff]
+    simp only [mem_univ, mem_biUnion, true_iff]
     exact ⟨(col x₀, col x₁, col x₂, col x₃), trivial, by simp [P]⟩
   have hdisj : Set.PairwiseDisjoint
-      ((Finset.univ : Finset (Fin 4 × Fin 4 × Fin 4 × Fin 4)) : Set _) P := by
+      ((univ : Finset (Fin 4 × Fin 4 × Fin 4 × Fin 4)) : Set _) P := by
     intro c₁ _ c₂ _ hne
     change Disjoint (P c₁) (P c₂)
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro col h1 h2
-    rcases (Finset.mem_filter.mp h1).2 with ⟨a0, a1, a2, a3⟩
-    rcases (Finset.mem_filter.mp h2).2 with ⟨b0, b1, b2, b3⟩
+    rcases (mem_filter.mp h1).2 with ⟨a0, a1, a2, a3⟩
+    rcases (mem_filter.mp h2).2 with ⟨b0, b1, b2, b3⟩
     exact hne (Prod.ext (a0.symm.trans b0)
       (Prod.ext (a1.symm.trans b1) (Prod.ext (a2.symm.trans b2) (a3.symm.trans b3))))
   have hcard : Fintype.card (α → Fin 4) =
       ∑ c : Fin 4 × Fin 4 × Fin 4 × Fin 4, (P c).card := by
-    rw [← Finset.card_univ, hpart, Finset.card_biUnion (fun c₁ h1 c₂ h2 hne => hdisj h1 h2 hne)]
+    rw [← card_univ, hpart, card_biUnion (fun c₁ h1 c₂ h2 hne => hdisj h1 h2 hne)]
   rw [hcard]
   have hsum : ∑ c : Fin 4 × Fin 4 × Fin 4 × Fin 4, (P c).card =
       ∑ _c : Fin 4 × Fin 4 × Fin 4 × Fin 4, (P (0, 1, 2, 3)).card :=
-    Finset.sum_congr rfl fun c _ => hsame c
-  rw [hsum, Finset.sum_const, Finset.card_univ, smul_eq_mul]
+    sum_congr rfl fun c _ => hsame c
+  rw [hsum, sum_const, card_univ, smul_eq_mul]
   have h256 : Fintype.card (Fin 4 × Fin 4 × Fin 4 × Fin 4) = 256 := by
     simp [Fintype.card_prod]
   rw [h256]
@@ -170,25 +170,25 @@ private lemma extract_kss {α β : Type*} [DecidableEq α] [DecidableEq β]
   have hE_eq : E.card = ∑ a ∈ A₁, (N a).card := by
     have hfilt : E = (A₁ ×ˢ C₁).filter (fun p => p ∈ E) := by
       ext p
-      simp only [Finset.mem_filter]
+      simp only [mem_filter]
       exact ⟨fun hp => ⟨hEsub hp, hp⟩, fun h => h.2⟩
-    rw [hfilt, Finset.card_filter, Finset.sum_product]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    simp only [N, Finset.card_filter]
+    rw [hfilt, card_filter, sum_product]
+    refine sum_congr rfl fun a _ => ?_
+    simp only [N, card_filter]
   -- High-degree vertices H = {a ∈ A₁ | 2 * m ≤ (N a).card}
   let H := A₁.filter (fun a => 2 * m ≤ (N a).card)
   let L := A₁.filter (fun a => ¬ (2 * m ≤ (N a).card))
   have hsum_split : ∑ a ∈ A₁, (N a).card = ∑ a ∈ H, (N a).card + ∑ a ∈ L, (N a).card :=
-    (Finset.sum_filter_add_sum_filter_not A₁ (fun a => 2 * m ≤ (N a).card) _).symm
+    (sum_filter_add_sum_filter_not A₁ (fun a => 2 * m ≤ (N a).card) _).symm
   have hL_le : 512 * ∑ a ∈ L, (N a).card ≤ t ^ 2 := by
     calc 512 * ∑ a ∈ L, (N a).card
-        = ∑ a ∈ L, 512 * (N a).card := Finset.mul_sum _ _ _
+        = ∑ a ∈ L, 512 * (N a).card := mul_sum _ _ _
       _ ≤ ∑ _a ∈ L, t := by
-          refine Finset.sum_le_sum fun a ha => ?_
-          have hlt := (Finset.mem_filter.mp ha).2
+          refine sum_le_sum fun a ha => ?_
+          have hlt := (mem_filter.mp ha).2
           omega
       _ = L.card * t := by simp
-      _ ≤ A₁.card * t := Nat.mul_le_mul_right t (Finset.card_filter_le _ _)
+      _ ≤ A₁.card * t := Nat.mul_le_mul_right t (card_filter_le _ _)
       _ ≤ t * t := Nat.mul_le_mul_right t hA
       _ = t ^ 2 := (sq t).symm
   have hH_sum : t ^ 2 ≤ 512 * ∑ a ∈ H, (N a).card := by
@@ -199,7 +199,7 @@ private lemma extract_kss {α β : Type*} [DecidableEq α] [DecidableEq β]
   have hH_card : 2 * m ≤ H.card := by
     have hupper : ∑ a ∈ H, (N a).card ≤ H.card * t := by
       calc ∑ a ∈ H, (N a).card
-          ≤ ∑ _a ∈ H, C₁.card := Finset.sum_le_sum fun a _ => Finset.card_filter_le _ _
+          ≤ ∑ _a ∈ H, C₁.card := sum_le_sum fun a _ => card_filter_le _ _
         _ = H.card * C₁.card := by simp
         _ ≤ H.card * t := Nat.mul_le_mul_left _ hC
     have h1 : t * t ≤ (512 * H.card) * t := by
@@ -219,14 +219,14 @@ private lemma extract_kss {α β : Type*} [DecidableEq α] [DecidableEq β]
       intro a _
       have heq : (C₁.powersetCard s).filter (fun C' => C' ⊆ N a) = (N a).powersetCard s := by
         ext C'
-        simp only [Finset.mem_filter, Finset.mem_powersetCard]
+        simp only [mem_filter, mem_powersetCard]
         constructor
         · rintro ⟨⟨_, hcard⟩, hsub⟩; exact ⟨hsub, hcard⟩
-        · rintro ⟨hsub, hcard⟩; exact ⟨⟨hsub.trans (Finset.filter_subset _ _), hcard⟩, hsub⟩
-      rw [heq, Finset.card_powersetCard]
-    rw [Finset.sum_congr rfl h1]
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
+        · rintro ⟨hsub, hcard⟩; exact ⟨⟨hsub.trans (filter_subset _ _), hcard⟩, hsub⟩
+      rw [heq, card_powersetCard]
+    rw [sum_congr rfl h1]
+    simp only [card_filter]
+    exact sum_comm
   -- By contradiction, some C' ∈ C₁.powersetCard s has ≥ s common neighbors in A₁
   have hex : ∃ C' ∈ C₁.powersetCard s, s ≤ (A₁.filter (fun a => C' ⊆ N a)).card := by
     by_contra hall
@@ -234,15 +234,15 @@ private lemma extract_kss {α β : Type*} [DecidableEq α] [DecidableEq β]
     have hupper_choose : ∑ a ∈ A₁, (N a).card.choose s ≤ C₁.card.choose s * s := by
       rw [← hdouble]
       calc ∑ C' ∈ C₁.powersetCard s, (A₁.filter (fun a => C' ⊆ N a)).card
-          ≤ ∑ _C' ∈ C₁.powersetCard s, s := Finset.sum_le_sum fun C' hC' => (hall C' hC').le
+          ≤ ∑ _C' ∈ C₁.powersetCard s, s := sum_le_sum fun C' hC' => (hall C' hC').le
         _ = (C₁.powersetCard s).card * s := by simp
-        _ = C₁.card.choose s * s := by rw [Finset.card_powersetCard]
+        _ = C₁.card.choose s * s := by rw [card_powersetCard]
     have hupper_desc : ∑ a ∈ A₁, (N a).card.descFactorial s ≤ s * t ^ s := by
       calc ∑ a ∈ A₁, (N a).card.descFactorial s
           = ∑ a ∈ A₁, s.factorial * (N a).card.choose s := by
-              refine Finset.sum_congr rfl fun a _ => ?_
+              refine sum_congr rfl fun a _ => ?_
               rw [Nat.descFactorial_eq_factorial_mul_choose]
-        _ = s.factorial * ∑ a ∈ A₁, (N a).card.choose s := (Finset.mul_sum _ _ _).symm
+        _ = s.factorial * ∑ a ∈ A₁, (N a).card.choose s := (mul_sum _ _ _).symm
         _ ≤ s.factorial * (C₁.card.choose s * s) := Nat.mul_le_mul_left _ hupper_choose
         _ = s * (s.factorial * C₁.card.choose s) := by ring
         _ = s * C₁.card.descFactorial s := by rw [Nat.descFactorial_eq_factorial_mul_choose]
@@ -253,11 +253,11 @@ private lemma extract_kss {α β : Type*} [DecidableEq α] [DecidableEq β]
           ≤ H.card * m ^ s := Nat.mul_le_mul_right _ hH_card
         _ = ∑ _a ∈ H, m ^ s := by simp
         _ ≤ ∑ a ∈ H, (N a).card.descFactorial s := by
-            refine Finset.sum_le_sum fun a ha => ?_
-            have hdeg := (Finset.mem_filter.mp ha).2
+            refine sum_le_sum fun a ha => ?_
+            have hdeg := (mem_filter.mp ha).2
             exact pow_le_descFactorial (by omega)
         _ ≤ ∑ a ∈ A₁, (N a).card.descFactorial s :=
-            Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+            sum_le_sum_of_subset (filter_subset _ _)
     have ht_pow : s * t ^ s = (s * 1024 ^ s) * m ^ s := by
       dsimp only [t]
       rw [mul_pow]
@@ -269,12 +269,12 @@ private lemma extract_kss {α β : Type*} [DecidableEq α] [DecidableEq β]
     have hfinal : 2 * m ≤ s * 1024 ^ s := Nat.le_of_mul_le_mul_right hcomb hm_pow_pos
     omega
   rcases hex with ⟨C', hC'mem, hA'card⟩
-  rcases Finset.mem_powersetCard.mp hC'mem with ⟨hC'sub, hC'card⟩
-  refine ⟨A₁.filter (fun a => C' ⊆ N a), Finset.filter_subset _ _, C', hC'sub,
+  rcases mem_powersetCard.mp hC'mem with ⟨hC'sub, hC'card⟩
+  refine ⟨A₁.filter (fun a => C' ⊆ N a), filter_subset _ _, C', hC'sub,
     hA'card, hC'card.ge, ?_⟩
   intro a ha c hc
-  have hsub := (Finset.mem_filter.mp ha).2
-  exact (Finset.mem_filter.mp (hsub hc)).2
+  have hsub := (mem_filter.mp ha).2
+  exact (mem_filter.mp (hsub hc)).2
 
 end Erdos101FourColorKstProof
 
@@ -286,9 +286,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1.H1 :=
   · subst hs0
     refine ⟨0, ?_⟩
     intro V B _ f g _ _ _ _
-    exact ⟨∅, Finset.empty_subset _, ∅, Finset.empty_subset _,
-      ∅, Finset.empty_subset _, ∅, Finset.empty_subset _,
-      Finset.disjoint_empty_left _, Finset.disjoint_empty_left _,
+    exact ⟨∅, empty_subset _, ∅, empty_subset _,
+      ∅, empty_subset _, ∅, empty_subset _,
+      disjoint_empty_left _, disjoint_empty_left _,
       le_rfl, le_rfl, by simp⟩
   have hs1 : 1 ≤ s := Nat.pos_of_ne_zero hs0
   set m := s * 1024 ^ s + s + 1
@@ -296,8 +296,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1.H1 :=
   refine ⟨t, ?_⟩
   intro V B hVB f g hfg hmem hlines hgrid
   rcases hgrid with ⟨A_big, hA_big, C_big, hC_big, hAC_big, hAcard, hCcard, hAClines⟩
-  obtain ⟨A₀, hA₀sub, hA₀card⟩ := Finset.exists_subset_card_eq hAcard
-  obtain ⟨C₀, hC₀sub, hC₀card⟩ := Finset.exists_subset_card_eq hCcard
+  obtain ⟨A₀, hA₀sub, hA₀card⟩ := exists_subset_card_eq hAcard
+  obtain ⟨C₀, hC₀sub, hC₀card⟩ := exists_subset_card_eq hCcard
   have hA₀B : A₀ ⊆ B := hA₀sub.trans hA_big
   have hC₀B : C₀ ⊆ B := hC₀sub.trans hC_big
   have hAC₀ : Disjoint A₀ C₀ := Disjoint.mono hA₀sub hC₀sub hAC_big
@@ -306,11 +306,11 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1.H1 :=
       ∃ p ∈ V, f p = line[ℝ, x.1, x.2] ∧
         ∃ u ∈ B, ∃ v ∈ B, u ≠ v ∧ g p = line[ℝ, u, v] := by
     intro x hx
-    rcases Finset.mem_product.mp hx with ⟨ha, hc⟩
+    rcases mem_product.mp hx with ⟨ha, hc⟩
     have hlin : line[ℝ, x.1, x.2] ∈ V.image f := hAClines x.1 (hA₀sub ha) x.2 (hC₀sub hc)
-    rcases Finset.mem_image.mp hlin with ⟨p, hpV, hfp⟩
+    rcases mem_image.mp hlin with ⟨p, hpV, hfp⟩
     have hgp_mem : g p ∈ V.image f ∪ V.image g :=
-      Finset.mem_union_right _ (Finset.mem_image_of_mem g hpV)
+      mem_union_right _ (mem_image_of_mem g hpV)
     rcases hlines (g p) hgp_mem with ⟨u, huB, v, hvB, huv, hgp⟩
     exact ⟨p, hpV, hfp, u, huB, v, hvB, huv, hgp⟩
   let pOf (x : ℝ² × ℝ²) : ℝ² :=
@@ -334,26 +334,26 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1.H1 :=
       x.1 ≠ x.2 ∧ x.1 ≠ uOf x ∧ x.1 ≠ vOf x ∧
         x.2 ≠ uOf x ∧ x.2 ≠ vOf x ∧ uOf x ≠ vOf x := by
     intro x hx
-    rcases Finset.mem_product.mp hx with ⟨ha, hc⟩
+    rcases mem_product.mp hx with ⟨ha, hc⟩
     have hs := hcell_spec x hx
-    have hac : x.1 ≠ x.2 := fun h => Finset.disjoint_left.mp hAC₀ ha (h ▸ hc)
+    have hac : x.1 ≠ x.2 := fun h => disjoint_left.mp hAC₀ ha (h ▸ hc)
     have hnot_eq : ∀ w ∈ ({x.1, x.2} : Finset ℝ²), w ∈ ({uOf x, vOf x} : Finset ℝ²) → False := by
       intro w hw1 hw2
       have hwB : w ∈ B := by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hw1
+        simp only [mem_insert, mem_singleton] at hw1
         rcases hw1 with rfl | rfl
         · exact hA₀B ha
         · exact hC₀B hc
-      have hpw : pOf x ≠ w := fun h => Finset.disjoint_left.mp hVB hs.1 (h ▸ hwB)
+      have hpw : pOf x ≠ w := fun h => disjoint_left.mp hVB hs.1 (h ▸ hwB)
       have hp_f : pOf x ∈ line[ℝ, x.1, x.2] := hs.2.1 ▸ (hmem (pOf x) hs.1).1
       have hp_g : pOf x ∈ line[ℝ, uOf x, vOf x] := hs.2.2.2.2.2 ▸ (hmem (pOf x) hs.1).2
       have hw_f : w ∈ line[ℝ, x.1, x.2] := by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hw1
+        simp only [mem_insert, mem_singleton] at hw1
         rcases hw1 with rfl | rfl
         · exact left_mem_affineSpan_pair ℝ x.1 x.2
         · exact right_mem_affineSpan_pair ℝ x.1 x.2
       have hw_g : w ∈ line[ℝ, uOf x, vOf x] := by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hw2
+        simp only [mem_insert, mem_singleton] at hw2
         rcases hw2 with rfl | rfl
         · exact left_mem_affineSpan_pair ℝ (uOf x) (vOf x)
         · exact right_mem_affineSpan_pair ℝ (uOf x) (vOf x)
@@ -362,8 +362,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1.H1 :=
       have hgeq : g (pOf x) = line[ℝ, pOf x, w] :=
         hs.2.2.2.2.2.trans (line_eq_of_mem_of_ne hs.2.2.2.2.1 hp_g hw_g hpw)
       have heq_fg : f (pOf x) = g (pOf x) := hfeq.trans hgeq.symm
-      exact Finset.disjoint_left.mp hfg (Finset.mem_image_of_mem f hs.1)
-        (heq_fg ▸ Finset.mem_image_of_mem g hs.1)
+      exact disjoint_left.mp hfg (mem_image_of_mem f hs.1)
+        (heq_fg ▸ mem_image_of_mem g hs.1)
     refine ⟨hac, ?_, ?_, ?_, ?_, hs.2.2.2.2.1⟩
     · intro h; exact hnot_eq x.1 (by simp) (by simp [h])
     · intro h; exact hnot_eq x.1 (by simp) (by simp [h])
@@ -372,23 +372,23 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1.H1 :=
   -- 4-coloring averaging over col : ↥B → Fin 4
   let good (col : ↥B → Fin 4) (x : ℝ² × ℝ²) : Prop :=
     ∃ (hx : x ∈ A₀ ×ˢ C₀),
-      col ⟨x.1, hA₀B (Finset.mem_product.mp hx).1⟩ = 0 ∧
-      col ⟨x.2, hC₀B (Finset.mem_product.mp hx).2⟩ = 1 ∧
+      col ⟨x.1, hA₀B (mem_product.mp hx).1⟩ = 0 ∧
+      col ⟨x.2, hC₀B (mem_product.mp hx).2⟩ = 1 ∧
       col ⟨uOf x, (hcell_spec x hx).2.2.1⟩ = 2 ∧
       col ⟨vOf x, (hcell_spec x hx).2.2.2.1⟩ = 3
   have hcell_count : ∀ x ∈ A₀ ×ˢ C₀,
-      256 * (Finset.univ.filter fun col : ↥B → Fin 4 => good col x).card =
+      256 * (univ.filter fun col : ↥B → Fin 4 => good col x).card =
         Fintype.card (↥B → Fin 4) := by
     intro x hx
     rcases hfour_disj x hx with ⟨h01, h02, h03, h12, h13, h23⟩
-    have hfilt : (Finset.univ.filter fun col : ↥B → Fin 4 => good col x) =
-        Finset.univ.filter fun col : ↥B → Fin 4 =>
-          col ⟨x.1, hA₀B (Finset.mem_product.mp hx).1⟩ = 0 ∧
-          col ⟨x.2, hC₀B (Finset.mem_product.mp hx).2⟩ = 1 ∧
+    have hfilt : (univ.filter fun col : ↥B → Fin 4 => good col x) =
+        univ.filter fun col : ↥B → Fin 4 =>
+          col ⟨x.1, hA₀B (mem_product.mp hx).1⟩ = 0 ∧
+          col ⟨x.2, hC₀B (mem_product.mp hx).2⟩ = 1 ∧
           col ⟨uOf x, (hcell_spec x hx).2.2.1⟩ = 2 ∧
           col ⟨vOf x, (hcell_spec x hx).2.2.2.1⟩ = 3 := by
       ext col
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, good]
+      simp only [mem_filter, mem_univ, true_and, good]
       exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨hx, h⟩⟩
     rw [hfilt]
     exact card_four_colorings_fixed
@@ -403,27 +403,27 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1.H1 :=
       256 * ∑ col : ↥B → Fin 4, ((A₀ ×ˢ C₀).filter fun x => good col x).card =
         t ^ 2 * Fintype.card (↥B → Fin 4) := by
     have hswap : ∑ col : ↥B → Fin 4, ((A₀ ×ˢ C₀).filter fun x => good col x).card =
-        ∑ x ∈ A₀ ×ˢ C₀, (Finset.univ.filter fun col : ↥B → Fin 4 => good col x).card := by
-      simp only [Finset.card_filter]
-      exact Finset.sum_comm
-    rw [hswap, Finset.mul_sum]
-    calc ∑ x ∈ A₀ ×ˢ C₀, 256 * (Finset.univ.filter fun col : ↥B → Fin 4 => good col x).card
+        ∑ x ∈ A₀ ×ˢ C₀, (univ.filter fun col : ↥B → Fin 4 => good col x).card := by
+      simp only [card_filter]
+      exact sum_comm
+    rw [hswap, mul_sum]
+    calc ∑ x ∈ A₀ ×ˢ C₀, 256 * (univ.filter fun col : ↥B → Fin 4 => good col x).card
         = ∑ _x ∈ A₀ ×ˢ C₀, Fintype.card (↥B → Fin 4) :=
-            Finset.sum_congr rfl fun x hx => hcell_count x hx
+            sum_congr rfl fun x hx => hcell_count x hx
       _ = (A₀ ×ˢ C₀).card * Fintype.card (↥B → Fin 4) := by simp
       _ = t ^ 2 * Fintype.card (↥B → Fin 4) := by
-            rw [Finset.card_product, hA₀card, hC₀card, sq]
+            rw [card_product, hA₀card, hC₀card, sq]
   -- Pick a coloring with ≥ t^2 / 256 good pairs
   have hex_col : ∃ col : ↥B → Fin 4,
       t ^ 2 ≤ 256 * ((A₀ ×ˢ C₀).filter fun x => good col x).card := by
     by_contra hall
     push Not at hall
-    have hnonempty : (Finset.univ : Finset (↥B → Fin 4)).Nonempty :=
-      ⟨fun _ => 0, Finset.mem_univ _⟩
+    have hnonempty : (univ : Finset (↥B → Fin 4)).Nonempty :=
+      ⟨fun _ => 0, mem_univ _⟩
     have hlt : ∑ col : ↥B → Fin 4, 256 * ((A₀ ×ˢ C₀).filter fun x => good col x).card <
         ∑ _col : ↥B → Fin 4, t ^ 2 :=
-      Finset.sum_lt_sum_of_nonempty hnonempty fun col _ => hall col
-    rw [← Finset.mul_sum, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+      sum_lt_sum_of_nonempty hnonempty fun col _ => hall col
+    rw [← mul_sum, sum_const, card_univ, smul_eq_mul,
       mul_comm (Fintype.card (↥B → Fin 4)) (t ^ 2)] at hlt
     exact absurd hlt (not_lt_of_ge hsum_eq.ge)
   rcases hex_col with ⟨col, hcol_dense⟩
@@ -434,51 +434,51 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R3_H2_R1.H1 :=
   let E_edges := (A₀ ×ˢ C₀).filter fun x => good col x
   have hE_sub : E_edges ⊆ A₁ ×ˢ C₁ := by
     intro x hx
-    rcases Finset.mem_filter.mp hx with ⟨hxAC, ⟨hx', h0, h1, _, _⟩⟩
-    rcases Finset.mem_product.mp hxAC with ⟨ha, hc⟩
-    rw [Finset.mem_product]
-    exact ⟨Finset.mem_filter.mpr ⟨ha, hA₀B ha, h0⟩, Finset.mem_filter.mpr ⟨hc, hC₀B hc, h1⟩⟩
-  have hA₁_le : A₁.card ≤ t := (Finset.card_filter_le _ _).trans hA₀card.le
-  have hC₁_le : C₁.card ≤ t := (Finset.card_filter_le _ _).trans hC₀card.le
+    rcases mem_filter.mp hx with ⟨hxAC, ⟨hx', h0, h1, _, _⟩⟩
+    rcases mem_product.mp hxAC with ⟨ha, hc⟩
+    rw [mem_product]
+    exact ⟨mem_filter.mpr ⟨ha, hA₀B ha, h0⟩, mem_filter.mpr ⟨hc, hC₀B hc, h1⟩⟩
+  have hA₁_le : A₁.card ≤ t := (card_filter_le _ _).trans hA₀card.le
+  have hC₁_le : C₁.card ≤ t := (card_filter_le _ _).trans hC₀card.le
   obtain ⟨A', hA'sub, C', hC'sub, hA'card, hC'card, hA'C'edges⟩ :=
     extract_kss hE_sub hs1 hA₁_le hC₁_le hcol_dense
-  have hA'B : A' ⊆ B := (hA'sub.trans (Finset.filter_subset _ _)).trans hA₀B
-  have hC'B : C' ⊆ B := (hC'sub.trans (Finset.filter_subset _ _)).trans hC₀B
+  have hA'B : A' ⊆ B := (hA'sub.trans (filter_subset _ _)).trans hA₀B
+  have hC'B : C' ⊆ B := (hC'sub.trans (filter_subset _ _)).trans hC₀B
   have hA'C'_disj : Disjoint A' C' :=
-    Disjoint.mono (hA'sub.trans (Finset.filter_subset _ _))
-      (hC'sub.trans (Finset.filter_subset _ _)) hAC₀
+    Disjoint.mono (hA'sub.trans (filter_subset _ _))
+      (hC'sub.trans (filter_subset _ _)) hAC₀
   have hD_sub : D ⊆ B \ (A' ∪ C') := by
     intro u hu
-    rcases Finset.mem_filter.mp hu with ⟨huB, _, hcol2⟩
-    rw [Finset.mem_sdiff]
+    rcases mem_filter.mp hu with ⟨huB, _, hcol2⟩
+    rw [mem_sdiff]
     refine ⟨huB, fun hunion => ?_⟩
-    rcases Finset.mem_union.mp hunion with huA | huC
-    · rcases (Finset.mem_filter.mp (hA'sub huA)).2 with ⟨_, hcol0⟩
+    rcases mem_union.mp hunion with huA | huC
+    · rcases (mem_filter.mp (hA'sub huA)).2 with ⟨_, hcol0⟩
       exact absurd (hcol2.symm.trans hcol0) (by decide)
-    · rcases (Finset.mem_filter.mp (hC'sub huC)).2 with ⟨_, hcol1⟩
+    · rcases (mem_filter.mp (hC'sub huC)).2 with ⟨_, hcol1⟩
       exact absurd (hcol2.symm.trans hcol1) (by decide)
   have hE_sub_B : E_set ⊆ B \ (A' ∪ C') := by
     intro v hv
-    rcases Finset.mem_filter.mp hv with ⟨hvB, _, hcol3⟩
-    rw [Finset.mem_sdiff]
+    rcases mem_filter.mp hv with ⟨hvB, _, hcol3⟩
+    rw [mem_sdiff]
     refine ⟨hvB, fun hunion => ?_⟩
-    rcases Finset.mem_union.mp hunion with hvA | hvC
-    · rcases (Finset.mem_filter.mp (hA'sub hvA)).2 with ⟨_, hcol0⟩
+    rcases mem_union.mp hunion with hvA | hvC
+    · rcases (mem_filter.mp (hA'sub hvA)).2 with ⟨_, hcol0⟩
       exact absurd (hcol3.symm.trans hcol0) (by decide)
-    · rcases (Finset.mem_filter.mp (hC'sub hvC)).2 with ⟨_, hcol1⟩
+    · rcases (mem_filter.mp (hC'sub hvC)).2 with ⟨_, hcol1⟩
       exact absurd (hcol3.symm.trans hcol1) (by decide)
   have hDE_disj : Disjoint D E_set := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro w hwD hwE
-    rcases (Finset.mem_filter.mp hwD).2 with ⟨_, hcol2⟩
-    rcases (Finset.mem_filter.mp hwE).2 with ⟨_, hcol3⟩
+    rcases (mem_filter.mp hwD).2 with ⟨_, hcol2⟩
+    rcases (mem_filter.mp hwE).2 with ⟨_, hcol3⟩
     exact absurd (hcol2.symm.trans hcol3) (by decide)
   refine ⟨A', hA'B, C', hC'B, D, hD_sub, E_set, hE_sub_B,
     hA'C'_disj, hDE_disj, hA'card, hC'card, ?_⟩
   intro a ha c hc
   have hedge := hA'C'edges a ha c hc
-  rcases Finset.mem_filter.mp hedge with ⟨hxAC, ⟨hx', _, _, hcol2, hcol3⟩⟩
+  rcases mem_filter.mp hedge with ⟨hxAC, ⟨hx', _, _, hcol2, hcol3⟩⟩
   have hspec := hcell_spec (a, c) hxAC
   refine ⟨pOf (a, c), hspec.1, hspec.2.1, uOf (a, c), ?_, vOf (a, c), ?_, hspec.2.2.2.2.2⟩
-  · exact Finset.mem_filter.mpr ⟨hspec.2.2.1, hspec.2.2.1, hcol2⟩
-  · exact Finset.mem_filter.mpr ⟨hspec.2.2.2.1, hspec.2.2.2.1, hcol3⟩
+  · exact mem_filter.mpr ⟨hspec.2.2.1, hspec.2.2.1, hcol2⟩
+  · exact mem_filter.mpr ⟨hspec.2.2.2.1, hspec.2.2.2.1, hcol3⟩

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos396_erdos_396_R4_H2_R3_H2_R1_H1_R1_H2_R1
+open Real
 
 /-!
 # Proof of `Erdos396.erdos_396.R4.H2.R3.H2.R1.H1.R1.H2.R1.H1`
@@ -73,54 +74,54 @@ private lemma prod_dvd_of_natCoprime {ι : Type*} [DecidableEq ι] (s : Finset �
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.prod_insert ha]
+    rw [prod_insert ha]
     have hca : Nat.Coprime (f a) (∏ b ∈ s, f b) :=
       Nat.Coprime.prod_right fun b hb =>
-        hcop a (Finset.mem_insert_self a s) b (Finset.mem_insert_of_mem hb)
+        hcop a (mem_insert_self a s) b (mem_insert_of_mem hb)
           (fun heq => ha (heq ▸ hb))
-    exact hca.mul_dvd_of_dvd_of_dvd (hdvd a (Finset.mem_insert_self a s))
-      (ih (fun x hx y hy hxy => hcop x (Finset.mem_insert_of_mem hx) y (Finset.mem_insert_of_mem hy) hxy)
-        (fun x hx => hdvd x (Finset.mem_insert_of_mem hx)))
+    exact hca.mul_dvd_of_dvd_of_dvd (hdvd a (mem_insert_self a s))
+      (ih (fun x hx y hy hxy => hcop x (mem_insert_of_mem hx) y (mem_insert_of_mem hy) hxy)
+        (fun x hx => hdvd x (mem_insert_of_mem hx)))
 
 private lemma sum_log_div_prime_le (X : ℕ) (hX : 1 ≤ X) :
-    ∑ p ∈ (Finset.Icc 2 X).filter Nat.Prime, Real.log (p : ℝ) / (p : ℝ) ≤
-      2 * Real.log (X : ℝ) := by
+    ∑ p ∈ (Finset.Icc 2 X).filter Nat.Prime, log (p : ℝ) / (p : ℝ) ≤
+      2 * log (X : ℝ) := by
   set P := (Finset.Icc 2 X).filter Nat.Prime
   have hprod_dvd : (∏ p ∈ P, p ^ (X / p)) ∣ X.factorial := by
     refine prod_dvd_of_natCoprime P (fun p => p ^ (X / p)) X.factorial ?_ ?_
     · intro p hp q hq hpq
-      have hp' := (Finset.mem_filter.mp hp).2
-      have hq' := (Finset.mem_filter.mp hq).2
+      have hp' := (mem_filter.mp hp).2
+      have hq' := (mem_filter.mp hq).2
       exact ((Nat.coprime_primes hp' hq').mpr hpq).pow _ _
     · intro p hp
-      have hp' := (Finset.mem_filter.mp hp).2
+      have hp' := (mem_filter.mp hp).2
       exact pow_div_dvd_factorial p hp'.pos X
   have hprod_le : ∏ p ∈ P, p ^ (X / p) ≤ X ^ X :=
     (Nat.le_of_dvd (Nat.factorial_pos X) hprod_dvd).trans (Nat.factorial_le_pow X)
   have hprod_pos : (0 : ℝ) < ∏ p ∈ P, (p : ℝ) ^ (X / p) := by
-    refine Finset.prod_pos fun p hp => ?_
-    have hp' := (Finset.mem_filter.mp hp).2
+    refine prod_pos fun p hp => ?_
+    have hp' := (mem_filter.mp hp).2
     have hpr : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp'.pos
     exact pow_pos hpr _
-  have hprod_le_real : (∏ p ∈ P, (p : ℝ) ^ (X / p)) ≤ (X : ℝ) ^ X := by
-    exact_mod_cast hprod_le
-  have hlog_le : Real.log (∏ p ∈ P, (p : ℝ) ^ (X / p)) ≤ Real.log ((X : ℝ) ^ X) :=
-    Real.log_le_log hprod_pos hprod_le_real
-  have hlog_lhs : Real.log (∏ p ∈ P, (p : ℝ) ^ (X / p)) =
-      ∑ p ∈ P, ((X / p : ℕ) : ℝ) * Real.log (p : ℝ) := by
-    rw [Real.log_prod]
-    · refine Finset.sum_congr rfl fun p _ => Real.log_pow (p : ℝ) (X / p)
+  have hprod_le_real : (∏ p ∈ P, (p : ℝ) ^ (X / p)) ≤ (X : ℝ) ^ X :=
+    mod_cast hprod_le
+  have hlog_le : log (∏ p ∈ P, (p : ℝ) ^ (X / p)) ≤ log ((X : ℝ) ^ X) :=
+    log_le_log hprod_pos hprod_le_real
+  have hlog_lhs : log (∏ p ∈ P, (p : ℝ) ^ (X / p)) =
+      ∑ p ∈ P, ((X / p : ℕ) : ℝ) * log (p : ℝ) := by
+    rw [log_prod]
+    · refine sum_congr rfl fun p _ => log_pow (p : ℝ) (X / p)
     · intro p hp
-      have hp' := (Finset.mem_filter.mp hp).2
+      have hp' := (mem_filter.mp hp).2
       exact pow_ne_zero _ (by exact_mod_cast hp'.ne_zero)
-  rw [hlog_lhs, Real.log_pow] at hlog_le
-  have hterm : ∀ p ∈ P, ((X : ℝ) / 2) * (Real.log (p : ℝ) / (p : ℝ)) ≤
-      ((X / p : ℕ) : ℝ) * Real.log (p : ℝ) := by
+  rw [hlog_lhs, log_pow] at hlog_le
+  have hterm : ∀ p ∈ P, ((X : ℝ) / 2) * (log (p : ℝ) / (p : ℝ)) ≤
+      ((X / p : ℕ) : ℝ) * log (p : ℝ) := by
     intro p hp
-    have hpI := Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1
+    have hpI := mem_Icc.mp (mem_filter.mp hp).1
     have hp_pos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast (by omega : 0 < p)
-    have hlog_nn : 0 ≤ Real.log (p : ℝ) :=
-      Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ p))
+    have hlog_nn : 0 ≤ log (p : ℝ) :=
+      log_nonneg (by exact_mod_cast (by omega : 1 ≤ p))
     have hdiv_ge1 : 1 ≤ X / p := Nat.div_pos hpI.2 (by omega)
     have hnat_ineq : X ≤ 2 * (X / p) * p := by
       have hdm := Nat.div_add_mod X p
@@ -128,15 +129,15 @@ private lemma sum_log_div_prime_le (X : ℕ) (hX : 1 ≤ X) :
       nlinarith
     have hrat : (X : ℝ) / (2 * (p : ℝ)) ≤ ((X / p : ℕ) : ℝ) := by
       rw [div_le_iff₀ (by positivity)]
-      have : (X : ℝ) ≤ 2 * ((X / p : ℕ) : ℝ) * (p : ℝ) := by exact_mod_cast hnat_ineq
+      have : (X : ℝ) ≤ 2 * ((X / p : ℕ) : ℝ) * (p : ℝ) := mod_cast hnat_ineq
       linarith
-    have heq : ((X : ℝ) / 2) * (Real.log (p : ℝ) / (p : ℝ)) =
-        ((X : ℝ) / (2 * (p : ℝ))) * Real.log (p : ℝ) := by ring
+    have heq : ((X : ℝ) / 2) * (log (p : ℝ) / (p : ℝ)) =
+        ((X : ℝ) / (2 * (p : ℝ))) * log (p : ℝ) := by ring
     rw [heq]
     exact mul_le_mul_of_nonneg_right hrat hlog_nn
-  have hsum_le : ((X : ℝ) / 2) * ∑ p ∈ P, Real.log (p : ℝ) / (p : ℝ) ≤ (X : ℝ) * Real.log (X : ℝ) := by
-    rw [Finset.mul_sum]
-    exact (Finset.sum_le_sum hterm).trans hlog_le
+  have hsum_le : ((X : ℝ) / 2) * ∑ p ∈ P, log (p : ℝ) / (p : ℝ) ≤ (X : ℝ) * log (X : ℝ) := by
+    rw [mul_sum]
+    exact (sum_le_sum hterm).trans hlog_le
   have hXpos : (0 : ℝ) < (X : ℝ) := by exact_mod_cast (by omega : 0 < X)
   nlinarith
 
@@ -144,76 +145,76 @@ private lemma sum_inv_prime_log_eq_le (N L : ℕ) (hN : 2 ≤ N) (hL : 1 ≤ L) 
     ∑ p ∈ (Finset.Icc 2 N).filter (fun p => p.Prime ∧ Nat.log p N = L), (1 / (p : ℝ)) ≤ 4 := by
   set PL := (Finset.Icc 2 N).filter (fun p => p.Prime ∧ Nat.log p N = L)
   by_cases hne : PL.Nonempty
-  · obtain ⟨X, hXmem, hXsup⟩ := Finset.exists_mem_eq_sup PL hne id
-    have hXI := Finset.mem_Icc.mp (Finset.mem_filter.mp hXmem).1
-    have hXlog : Nat.log X N = L := (Finset.mem_filter.mp hXmem).2.2
+  · obtain ⟨X, hXmem, hXsup⟩ := exists_mem_eq_sup PL hne id
+    have hXI := mem_Icc.mp (mem_filter.mp hXmem).1
+    have hXlog : Nat.log X N = L := (mem_filter.mp hXmem).2.2
     have hXL_le : X ^ L ≤ N := hXlog ▸ Nat.pow_log_le_self X (by omega)
-    have hXlog_le : (L : ℝ) * Real.log (X : ℝ) ≤ Real.log (N : ℝ) := by
+    have hXlog_le : (L : ℝ) * log (X : ℝ) ≤ log (N : ℝ) := by
       have hXpos : (0 : ℝ) < (X : ℝ) := by exact_mod_cast (by omega : 0 < X)
-      have h1 : Real.log ((X : ℝ) ^ L) ≤ Real.log (N : ℝ) :=
-        Real.log_le_log (pow_pos hXpos L) (by exact_mod_cast hXL_le)
-      rwa [Real.log_pow] at h1
+      have h1 : log ((X : ℝ) ^ L) ≤ log (N : ℝ) :=
+        log_le_log (pow_pos hXpos L) (by exact_mod_cast hXL_le)
+      rwa [log_pow] at h1
     have hsub : PL ⊆ (Finset.Icc 2 X).filter Nat.Prime := by
       intro p hp
-      have hpI := Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1
-      have hpP := (Finset.mem_filter.mp hp).2.1
+      have hpI := mem_Icc.mp (mem_filter.mp hp).1
+      have hpP := (mem_filter.mp hp).2.1
       have hle : p ≤ X := by
-        simpa [hXsup] using (Finset.le_sup (f := id) hp)
-      exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hpI.1, hle⟩, hpP⟩
-    have hcheb : ∑ p ∈ PL, Real.log (p : ℝ) / (p : ℝ) ≤ 2 * Real.log (X : ℝ) := by
-      refine (Finset.sum_le_sum_of_subset_of_nonneg hsub ?_).trans
+        simpa [hXsup] using (le_sup (f := id) hp)
+      exact mem_filter.mpr ⟨mem_Icc.mpr ⟨hpI.1, hle⟩, hpP⟩
+    have hcheb : ∑ p ∈ PL, log (p : ℝ) / (p : ℝ) ≤ 2 * log (X : ℝ) := by
+      refine (sum_le_sum_of_subset_of_nonneg hsub ?_).trans
         (sum_log_div_prime_le X (by omega))
       intro p hp _
-      have hpI := Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1
-      have hlog_nn : 0 ≤ Real.log (p : ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ p))
+      have hpI := mem_Icc.mp (mem_filter.mp hp).1
+      have hlog_nn : 0 ≤ log (p : ℝ) := log_nonneg (by exact_mod_cast (by omega : 1 ≤ p))
       exact div_nonneg hlog_nn (by positivity)
-    have hterm : ∀ p ∈ PL, (Real.log (N : ℝ) / ((L : ℝ) + 1)) * (1 / (p : ℝ)) ≤
-        Real.log (p : ℝ) / (p : ℝ) := by
+    have hterm : ∀ p ∈ PL, (log (N : ℝ) / ((L : ℝ) + 1)) * (1 / (p : ℝ)) ≤
+        log (p : ℝ) / (p : ℝ) := by
       intro p hp
-      have hpI := Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1
-      have hpP := (Finset.mem_filter.mp hp).2.1
-      have hplog : Nat.log p N = L := (Finset.mem_filter.mp hp).2.2
+      have hpI := mem_Icc.mp (mem_filter.mp hp).1
+      have hpP := (mem_filter.mp hp).2.1
+      have hplog : Nat.log p N = L := (mem_filter.mp hp).2.2
       have hlt : N < p ^ (L + 1) := hplog ▸ Nat.lt_pow_succ_log_self hpP.one_lt N
-      have hlog_lt : Real.log (N : ℝ) ≤ ((L : ℝ) + 1) * Real.log (p : ℝ) := by
-        have h1 : Real.log (N : ℝ) ≤ Real.log ((p : ℝ) ^ (L + 1)) :=
-          Real.log_le_log (by positivity) (by exact_mod_cast hlt.le)
-        rw [Real.log_pow] at h1
+      have hlog_lt : log (N : ℝ) ≤ ((L : ℝ) + 1) * log (p : ℝ) := by
+        have h1 : log (N : ℝ) ≤ log ((p : ℝ) ^ (L + 1)) :=
+          log_le_log (by positivity) (by exact_mod_cast hlt.le)
+        rw [log_pow] at h1
         push_cast at h1
         exact h1
-      have hdiv : Real.log (N : ℝ) / ((L : ℝ) + 1) ≤ Real.log (p : ℝ) :=
+      have hdiv : log (N : ℝ) / ((L : ℝ) + 1) ≤ log (p : ℝ) :=
         (div_le_iff₀ (by positivity)).mpr (by linarith)
       have hp_pos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hpP.pos
-      calc (Real.log (N : ℝ) / ((L : ℝ) + 1)) * (1 / (p : ℝ))
-          = (Real.log (N : ℝ) / ((L : ℝ) + 1)) / (p : ℝ) := by ring
-        _ ≤ Real.log (p : ℝ) / (p : ℝ) := div_le_div_of_nonneg_right hdiv hp_pos.le
-    have hsum_lo : (Real.log (N : ℝ) / ((L : ℝ) + 1)) * ∑ p ∈ PL, (1 / (p : ℝ)) ≤
-        2 * Real.log (X : ℝ) := by
-      rw [Finset.mul_sum]
-      exact (Finset.sum_le_sum hterm).trans hcheb
-    have hlogN_pos : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
-    have hLpos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast hL
-    have hL1 : (1 : ℝ) ≤ (L : ℝ) := by exact_mod_cast hL
-    have hX_bound : 2 * Real.log (X : ℝ) ≤ 2 * Real.log (N : ℝ) / (L : ℝ) := by
+      calc (log (N : ℝ) / ((L : ℝ) + 1)) * (1 / (p : ℝ))
+          = (log (N : ℝ) / ((L : ℝ) + 1)) / (p : ℝ) := by ring
+        _ ≤ log (p : ℝ) / (p : ℝ) := div_le_div_of_nonneg_right hdiv hp_pos.le
+    have hsum_lo : (log (N : ℝ) / ((L : ℝ) + 1)) * ∑ p ∈ PL, (1 / (p : ℝ)) ≤
+        2 * log (X : ℝ) := by
+      rw [mul_sum]
+      exact (sum_le_sum hterm).trans hcheb
+    have hlogN_pos : 0 < log (N : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < N))
+    have hLpos : (0 : ℝ) < (L : ℝ) := mod_cast hL
+    have hL1 : (1 : ℝ) ≤ (L : ℝ) := mod_cast hL
+    have hX_bound : 2 * log (X : ℝ) ≤ 2 * log (N : ℝ) / (L : ℝ) := by
       rw [le_div_iff₀ hLpos]
       linarith
-    have hcomb : (Real.log (N : ℝ) / ((L : ℝ) + 1)) * ∑ p ∈ PL, (1 / (p : ℝ)) ≤
-        2 * Real.log (N : ℝ) / (L : ℝ) := hsum_lo.trans hX_bound
+    have hcomb : (log (N : ℝ) / ((L : ℝ) + 1)) * ∑ p ∈ PL, (1 / (p : ℝ)) ≤
+        2 * log (N : ℝ) / (L : ℝ) := hsum_lo.trans hX_bound
     have hfinal : (∑ p ∈ PL, (1 / (p : ℝ))) ≤ 2 * ((L : ℝ) + 1) / (L : ℝ) := by
-      have h1 : Real.log (N : ℝ) * (∑ p ∈ PL, (1 / (p : ℝ))) ≤
-          Real.log (N : ℝ) * (2 * ((L : ℝ) + 1) / (L : ℝ)) := by
+      have h1 : log (N : ℝ) * (∑ p ∈ PL, (1 / (p : ℝ))) ≤
+          log (N : ℝ) * (2 * ((L : ℝ) + 1) / (L : ℝ)) := by
         have hpos : (0 : ℝ) < (L : ℝ) + 1 := by positivity
         have hmul := mul_le_mul_of_nonneg_left hcomb hpos.le
-        have hlhs : ((L : ℝ) + 1) * (Real.log (N : ℝ) / ((L : ℝ) + 1) * ∑ p ∈ PL, (1 / (p : ℝ))) =
-            Real.log (N : ℝ) * ∑ p ∈ PL, (1 / (p : ℝ)) := by field_simp
-        have hrhs : ((L : ℝ) + 1) * (2 * Real.log (N : ℝ) / (L : ℝ)) =
-            Real.log (N : ℝ) * (2 * ((L : ℝ) + 1) / (L : ℝ)) := by ring
+        have hlhs : ((L : ℝ) + 1) * (log (N : ℝ) / ((L : ℝ) + 1) * ∑ p ∈ PL, (1 / (p : ℝ))) =
+            log (N : ℝ) * ∑ p ∈ PL, (1 / (p : ℝ)) := by field_simp
+        have hrhs : ((L : ℝ) + 1) * (2 * log (N : ℝ) / (L : ℝ)) =
+            log (N : ℝ) * (2 * ((L : ℝ) + 1) / (L : ℝ)) := by ring
         linarith
       exact le_of_mul_le_mul_left h1 hlogN_pos
     have hle4 : 2 * ((L : ℝ) + 1) / (L : ℝ) ≤ 4 := by
       rw [div_le_iff₀ hLpos]
       linarith
     exact hfinal.trans hle4
-  · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.sum_empty]
+  · rw [not_nonempty_iff_eq_empty.mp hne, sum_empty]
     norm_num
 
 private lemma digit_mod_pow_eq (p u j r : ℕ) (hp : 0 < p) (hjr : j < r) :
@@ -235,20 +236,20 @@ private lemma digit_mod_pow_eq (p u j r : ℕ) (hp : 0 < p) (hjr : j < r) :
   rw [hquot, mul_comm ((u / p ^ r) * k) p, Nat.mul_add_mod]
 
 private lemma card_goodMod_le (p : ℕ) (hp : 2 ≤ p) :
-    ∀ r : ℕ, ((Finset.range (p ^ r)).filter (fun w => ∀ j < r, 2 * ((w / p ^ j) % p) < p)).card ≤
+    ∀ r : ℕ, ((range (p ^ r)).filter (fun w => ∀ j < r, 2 * ((w / p ^ j) % p) < p)).card ≤
       ((p + 1) / 2) ^ r
   | 0 => by
     simp only [pow_zero]
-    exact (Finset.card_filter_le _ _).trans (by simp)
+    exact (card_filter_le _ _).trans (by simp)
   | r + 1 => by
-    set S1 := (Finset.range (p ^ (r + 1))).filter (fun w => ∀ j < r + 1, 2 * ((w / p ^ j) % p) < p)
-    set S0 := (Finset.range (p ^ r)).filter (fun w => ∀ j < r, 2 * ((w / p ^ j) % p) < p)
-    have hcard : S1.card ≤ (S0 ×ˢ Finset.range ((p + 1) / 2)).card := by
-      refine Finset.card_le_card_of_injOn (fun w => (w % p ^ r, w / p ^ r)) ?_ ?_
+    set S1 := (range (p ^ (r + 1))).filter (fun w => ∀ j < r + 1, 2 * ((w / p ^ j) % p) < p)
+    set S0 := (range (p ^ r)).filter (fun w => ∀ j < r, 2 * ((w / p ^ j) % p) < p)
+    have hcard : S1.card ≤ (S0 ×ˢ range ((p + 1) / 2)).card := by
+      refine card_le_card_of_injOn (fun w => (w % p ^ r, w / p ^ r)) ?_ ?_
       · intro w hw
-        obtain ⟨hwR, hwD⟩ := Finset.mem_filter.mp hw
-        have hw_lt : w < p ^ (r + 1) := Finset.mem_range.mp hwR
-        refine Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
+        obtain ⟨hwR, hwD⟩ := mem_filter.mp hw
+        have hw_lt : w < p ^ (r + 1) := mem_range.mp hwR
+        refine mem_product.mpr ⟨mem_filter.mpr ⟨mem_range.mpr
           (Nat.mod_lt w (pow_pos (by omega : 0 < p) r)), ?_⟩, ?_⟩
         · intro j hj
           rw [digit_mod_pow_eq p w j r (by omega) hj]
@@ -259,33 +260,33 @@ private lemma card_goodMod_le (p : ℕ) (hp : 2 ≤ p) :
           have htop := hwD r (Nat.lt_succ_self r)
           rw [Nat.mod_eq_of_lt hq_lt] at htop
           dsimp only
-          exact Finset.mem_range.mpr (by omega)
+          exact mem_range.mpr (by omega)
       · intro w₁ _ w₂ _ heq
         have h1 : w₁ % p ^ r = w₂ % p ^ r := congrArg Prod.fst heq
         have h2 : w₁ / p ^ r = w₂ / p ^ r := congrArg Prod.snd heq
         rw [← Nat.div_add_mod w₁ (p ^ r), ← Nat.div_add_mod w₂ (p ^ r), h1, h2]
-    rw [Finset.card_product, Finset.card_range] at hcard
+    rw [card_product, card_range] at hcard
     rw [pow_succ]
     exact hcard.trans (Nat.mul_le_mul_right _ (card_goodMod_le p hp r))
 
 private lemma bad_card_le (N p : ℕ) (hp : p.Prime) (hL : 2 ≤ Nat.log p N) :
-    (((Finset.range N).filter (fun m => p ∣ m ∧ ∀ t : ℕ, 2 * ((m / p) % p ^ t) < p ^ t)).card : ℝ) ≤
+    (((range N).filter (fun m => p ∣ m ∧ ∀ t : ℕ, 2 * ((m / p) % p ^ t) < p ^ t)).card : ℝ) ≤
       2 * (N : ℝ) * (2 / 3 : ℝ) ^ (Nat.log p N - 1) * (1 / (p : ℝ)) := by
   set L := Nat.log p N
-  set Bad := (Finset.range N).filter (fun m => p ∣ m ∧ ∀ t : ℕ, 2 * ((m / p) % p ^ t) < p ^ t)
-  set Good := (Finset.range (p ^ (L - 1))).filter (fun w => ∀ j < L - 1, 2 * ((w / p ^ j) % p) < p)
+  set Bad := (range N).filter (fun m => p ∣ m ∧ ∀ t : ℕ, 2 * ((m / p) % p ^ t) < p ^ t)
+  set Good := (range (p ^ (L - 1))).filter (fun w => ∀ j < L - 1, 2 * ((w / p ^ j) % p) < p)
   have hp2 : 2 ≤ p := hp.two_le
   have hp_pos : 0 < p := hp.pos
   have hpowL : p ^ L ≤ N := Nat.pow_log_le_self p (by
     intro h0; subst h0; simp [L] at hL)
   have hcard_nat : Bad.card ≤ Good.card * (N / p ^ L + 1) := by
-    have hcard_prod : Bad.card ≤ (Good ×ˢ Finset.range (N / p ^ L + 1)).card := by
-      refine Finset.card_le_card_of_injOn (fun m => ((m / p) % p ^ (L - 1), (m / p) / p ^ (L - 1))) ?_ ?_
+    have hcard_prod : Bad.card ≤ (Good ×ˢ range (N / p ^ L + 1)).card := by
+      refine card_le_card_of_injOn (fun m => ((m / p) % p ^ (L - 1), (m / p) / p ^ (L - 1))) ?_ ?_
       · intro m hm
-        obtain ⟨hmN, _, hmt⟩ := Finset.mem_filter.mp hm
-        have hm_lt : m < N := Finset.mem_range.mp hmN
+        obtain ⟨hmN, _, hmt⟩ := mem_filter.mp hm
+        have hm_lt : m < N := mem_range.mp hmN
         set u := m / p
-        refine Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
+        refine mem_product.mpr ⟨mem_filter.mpr ⟨mem_range.mpr
           (Nat.mod_lt u (pow_pos hp_pos (L - 1))), ?_⟩, ?_⟩
         · intro j hj
           rw [digit_mod_pow_eq p u j (L - 1) hp_pos hj]
@@ -314,17 +315,17 @@ private lemma bad_card_le (N p : ℕ) (hp : p.Prime) (hL : 2 ≤ Nat.log p N) :
                 congr 1
                 rw [← pow_succ', show L - 1 + 1 = L by omega]
           dsimp only
-          exact Finset.mem_range.mpr (Nat.lt_succ_of_le hq_le)
+          exact mem_range.mpr (Nat.lt_succ_of_le hq_le)
       · intro m₁ hm₁ m₂ hm₂ heq
-        have hd1 : p ∣ m₁ := (Finset.mem_filter.mp hm₁).2.1
-        have hd2 : p ∣ m₂ := (Finset.mem_filter.mp hm₂).2.1
+        have hd1 : p ∣ m₁ := (mem_filter.mp hm₁).2.1
+        have hd2 : p ∣ m₂ := (mem_filter.mp hm₂).2.1
         have hrem : (m₁ / p) % p ^ (L - 1) = (m₂ / p) % p ^ (L - 1) := congrArg Prod.fst heq
         have hquo : (m₁ / p) / p ^ (L - 1) = (m₂ / p) / p ^ (L - 1) := congrArg Prod.snd heq
         have hu_eq : m₁ / p = m₂ / p := by
           rw [← Nat.div_add_mod (m₁ / p) (p ^ (L - 1)), ← Nat.div_add_mod (m₂ / p) (p ^ (L - 1)),
             hrem, hquo]
         rw [← Nat.mul_div_cancel' hd1, ← Nat.mul_div_cancel' hd2, hu_eq]
-    rwa [Finset.card_product, Finset.card_range] at hcard_prod
+    rwa [card_product, card_range] at hcard_prod
   have hgood := card_goodMod_le p hp2 (L - 1)
   have hdiv_ge1 : 1 ≤ N / p ^ L := Nat.div_pos hpowL (pow_pos hp_pos L)
   have hbad_le_nat : Bad.card ≤ ((p + 1) / 2) ^ (L - 1) * (2 * (N / p ^ L)) := by
@@ -339,9 +340,9 @@ private lemma bad_card_le (N p : ℕ) (hp : p.Prime) (hL : 2 ≤ Nat.log p N) :
     rw [le_div_iff₀ (by positivity)]
     have : (N / p ^ L) * p ^ L ≤ N := Nat.div_mul_le_self N (p ^ L)
     exact_mod_cast this
-  have hcast : (Bad.card : ℝ) ≤ ((((p + 1) / 2 : ℕ) : ℝ) ^ (L - 1)) * (2 * ((N / p ^ L : ℕ) : ℝ)) := by
-    exact_mod_cast hbad_le_nat
-  have hp_rpos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp_pos
+  have hcast : (Bad.card : ℝ) ≤ ((((p + 1) / 2 : ℕ) : ℝ) ^ (L - 1)) * (2 * ((N / p ^ L : ℕ) : ℝ)) :=
+    mod_cast hbad_le_nat
+  have hp_rpos : (0 : ℝ) < (p : ℝ) := mod_cast hp_pos
   have hpow_split : (p : ℝ) ^ L = (p : ℝ) * (p : ℝ) ^ (L - 1) := by
     conv_lhs => rw [show L = (L - 1) + 1 by omega, pow_succ']
   calc (Bad.card : ℝ)
@@ -364,7 +365,7 @@ private lemma geom_two_thirds_sum_le (a b : ℕ) (ha : 1 ≤ a) :
   induction b with
   | zero =>
     have hempty : Finset.Icc a 0 = ∅ := Finset.Icc_eq_empty (by omega)
-    rw [hempty, Finset.sum_empty]
+    rw [hempty, sum_empty]
     positivity
   | succ b ih =>
     by_cases hle : a ≤ b + 1
@@ -377,13 +378,13 @@ private lemma geom_two_thirds_sum_le (a b : ℕ) (ha : 1 ≤ a) :
         | succ m ihm =>
           intro h
           by_cases ham : a ≤ m
-          · rw [Finset.sum_Icc_succ_top h, ihm ham]
+          · rw [sum_Icc_succ_top h, ihm ham]
             have hm1 : m + 1 - 1 = m := by omega
             rw [hm1, pow_succ]
             ring
           · have hmeq : a = m + 1 := by omega
             subst hmeq
-            rw [Finset.Icc_self, Finset.sum_singleton]
+            rw [Finset.Icc_self, sum_singleton]
             have hm1 : m + 1 - 1 = m := by omega
             rw [hm1, pow_succ]
             ring
@@ -391,7 +392,7 @@ private lemma geom_two_thirds_sum_le (a b : ℕ) (ha : 1 ≤ a) :
       have hnn : (0 : ℝ) ≤ (2 / 3 : ℝ) ^ (b + 1) := by positivity
       linarith
     · have hempty : Finset.Icc a (b + 1) = ∅ := Finset.Icc_eq_empty hle
-      rw [hempty, Finset.sum_empty]
+      rw [hempty, sum_empty]
       positivity
 
 end OMA.E396R4H2R3H2R1H1R1H2R1H1

@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R2_H1_R1_H1_R3
 import Mathlib
+open ZMod
+open Real
 
 
 
@@ -14,18 +16,18 @@ lemma sum_swap4 {ι κ : Type*} (s : Finset ι) (t : Finset κ) (G : ι → ι �
       = ∑ γ ∈ t, ∑ γ' ∈ t, ∑ u ∈ s, ∑ y ∈ s, G u y γ γ' := by
   calc ∑ u ∈ s, ∑ y ∈ s, ∑ γ ∈ t, ∑ γ' ∈ t, G u y γ γ'
       = ∑ u ∈ s, ∑ γ ∈ t, ∑ y ∈ s, ∑ γ' ∈ t, G u y γ γ' :=
-        Finset.sum_congr rfl (fun u _ => Finset.sum_comm)
-    _ = ∑ γ ∈ t, ∑ u ∈ s, ∑ y ∈ s, ∑ γ' ∈ t, G u y γ γ' := Finset.sum_comm
+        sum_congr rfl (fun u _ => sum_comm)
+    _ = ∑ γ ∈ t, ∑ u ∈ s, ∑ y ∈ s, ∑ γ' ∈ t, G u y γ γ' := sum_comm
     _ = ∑ γ ∈ t, ∑ u ∈ s, ∑ γ' ∈ t, ∑ y ∈ s, G u y γ γ' :=
-        Finset.sum_congr rfl (fun γ _ => Finset.sum_congr rfl (fun u _ => Finset.sum_comm))
+        sum_congr rfl (fun γ _ => sum_congr rfl (fun u _ => sum_comm))
     _ = ∑ γ ∈ t, ∑ γ' ∈ t, ∑ u ∈ s, ∑ y ∈ s, G u y γ γ' :=
-        Finset.sum_congr rfl (fun γ _ => Finset.sum_comm)
+        sum_congr rfl (fun γ _ => sum_comm)
 
 lemma sum_card_filter_eq {β : Type*} (A : Finset β) (R : β → β → Prop) [DecidableRel R] :
     ∑ v ∈ A, (A.filter (fun a => R a v)).card = ((A ×ˢ A).filter (fun q => R q.1 q.2)).card := by
-  simp_rw [Finset.card_filter]
-  rw [Finset.sum_product]
-  exact Finset.sum_comm
+  simp_rw [card_filter]
+  rw [sum_product]
+  exact sum_comm
 
 lemma abs_mul_le_one' {x y : ℝ} (hx : |x| ≤ 1) (hy : |y| ≤ 1) : |x * y| ≤ 1 := by
   rw [abs_mul]
@@ -39,32 +41,32 @@ lemma energy_cs {α : Type*} [AddCommGroup α] [Fintype α] [DecidableEq α] (Γ
         * ∑ d : α, Φ d ^ 2 := by
   have h1 : ∑ γ ∈ Γ, ∑ γ' ∈ Γ, Φ (γ - γ')
       = ∑ d : α, (((Γ ×ˢ Γ).filter (fun q => q.1 - q.2 = d)).card : ℝ) * Φ d := by
-    rw [← Finset.sum_product' Γ Γ (fun γ γ' => Φ (γ - γ')),
-      ← Finset.sum_fiberwise' (Γ ×ˢ Γ) (fun q : α × α => q.1 - q.2) Φ]
-    refine Finset.sum_congr rfl (fun d _ => ?_)
-    rw [Finset.sum_const, nsmul_eq_mul]
+    rw [← sum_product' Γ Γ (fun γ γ' => Φ (γ - γ')),
+      ← sum_fiberwise' (Γ ×ˢ Γ) (fun q : α × α => q.1 - q.2) Φ]
+    refine sum_congr rfl (fun d _ => ?_)
+    rw [sum_const, nsmul_eq_mul]
   have h2n : ∑ d : α, ((Γ ×ˢ Γ).filter (fun q => q.1 - q.2 = d)).card ^ 2
       ≤ (((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card := by
     have e1 : ∑ d : α, ((Γ ×ˢ Γ).filter (fun q : α × α => q.1 - q.2 = d)).card ^ 2
         = ∑ d : α, ∑ _q ∈ (Γ ×ˢ Γ).filter (fun q : α × α => q.1 - q.2 = d),
             ((Γ ×ˢ Γ).filter (fun q : α × α => q.1 - q.2 = d)).card := by
-      refine Finset.sum_congr rfl (fun d _ => ?_)
-      rw [Finset.sum_const, smul_eq_mul, sq]
-    have e2 := Finset.sum_fiberwise' (Γ ×ˢ Γ) (fun q : α × α => q.1 - q.2)
+      refine sum_congr rfl (fun d _ => ?_)
+      rw [sum_const, smul_eq_mul, sq]
+    have e2 := sum_fiberwise' (Γ ×ˢ Γ) (fun q : α × α => q.1 - q.2)
       (fun d => ((Γ ×ˢ Γ).filter (fun q : α × α => q.1 - q.2 = d)).card)
     have e3 := sum_card_filter_eq (Γ ×ˢ Γ) (fun q u : α × α => q.1 - q.2 = u.1 - u.2)
     have e4 : (((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter
         (fun w : (α × α) × (α × α) => w.1.1 - w.1.2 = w.2.1 - w.2.2)).card
         ≤ (((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter
           (fun q : (α × α) × (α × α) => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card := by
-      refine Finset.card_le_card_of_injOn
+      refine card_le_card_of_injOn
         (fun w : (α × α) × (α × α) => ((w.1.1, w.2.2), (w.2.1, w.1.2))) ?_ ?_
       · intro w hw
-        rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_product,
-          Finset.mem_product] at hw
+        rw [mem_coe, mem_filter, mem_product, mem_product,
+          mem_product] at hw
         obtain ⟨⟨⟨h11, h12⟩, ⟨h21, h22⟩⟩, hd⟩ := hw
-        rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_product,
-          Finset.mem_product]
+        rw [mem_coe, mem_filter, mem_product, mem_product,
+          mem_product]
         exact ⟨⟨⟨h11, h22⟩, ⟨h21, h12⟩⟩, sub_eq_sub_iff_add_eq_add.mp hd⟩
       · intro w _ w' _ h
         have h1 := (Prod.mk.injEq _ _ _ _).mp h
@@ -74,15 +76,15 @@ lemma energy_cs {α : Type*} [AddCommGroup α] [Fintype α] [DecidableEq α] (Γ
     rw [e1, e2, e3]
     exact e4
   have h2 : ∑ d : α, (((Γ ×ˢ Γ).filter (fun q => q.1 - q.2 = d)).card : ℝ) ^ 2
-      ≤ ((((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card : ℝ) := by
-    exact_mod_cast h2n
+      ≤ ((((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card : ℝ) :=
+    mod_cast h2n
   rw [h1]
   calc (∑ d : α, (((Γ ×ˢ Γ).filter (fun q => q.1 - q.2 = d)).card : ℝ) * Φ d) ^ 2
       ≤ (∑ d : α, (((Γ ×ˢ Γ).filter (fun q => q.1 - q.2 = d)).card : ℝ) ^ 2)
-          * ∑ d : α, Φ d ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+          * ∑ d : α, Φ d ^ 2 := sum_mul_sq_le_sq_mul_sq _ _ _
     _ ≤ ((((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card : ℝ)
           * ∑ d : α, Φ d ^ 2 :=
-        mul_le_mul_of_nonneg_right h2 (Finset.sum_nonneg (fun d _ => sq_nonneg _))
+        mul_le_mul_of_nonneg_right h2 (sum_nonneg (fun d _ => sq_nonneg _))
 
 end General
 
@@ -91,109 +93,109 @@ section Char
 variable {p : ℕ} [Fact p.Prime]
 
 lemma exp_eq_stdAddChar (t : ZMod p) :
-    Complex.exp (2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (p : ℂ)) = ZMod.stdAddChar t := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+    Complex.exp (2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (p : ℂ)) = stdAddChar t := by
+  rw [stdAddChar_apply, toCircle_apply]
 
-lemma norm_char (t : ZMod p) : ‖(ZMod.stdAddChar t : ℂ)‖ = 1 := by
-  rw [ZMod.stdAddChar_apply]
+lemma norm_char (t : ZMod p) : ‖(stdAddChar t : ℂ)‖ = 1 := by
+  rw [stdAddChar_apply]
   exact Circle.norm_coe _
 
 lemma conj_char (t : ZMod p) :
-    (starRingEnd ℂ) (ZMod.stdAddChar t : ℂ) = ZMod.stdAddChar (-t) := by
+    (starRingEnd ℂ) (stdAddChar t : ℂ) = stdAddChar (-t) := by
   rw [AddChar.map_neg_eq_inv, Complex.inv_eq_conj (norm_char t)]
 
 lemma sum_char (t : ZMod p) :
-    ∑ ξ : ZMod p, (ZMod.stdAddChar (t * ξ) : ℂ) = if t = 0 then (p : ℂ) else 0 := by
-  have h := AddChar.sum_mulShift (R := ZMod p) (R' := ℂ) t (ZMod.isPrimitive_stdAddChar p)
+    ∑ ξ : ZMod p, (stdAddChar (t * ξ) : ℂ) = if t = 0 then (p : ℂ) else 0 := by
+  have h := AddChar.sum_mulShift (R := ZMod p) (R' := ℂ) t (isPrimitive_stdAddChar p)
   rw [ZMod.card] at h
-  have h' : ∑ ξ : ZMod p, (ZMod.stdAddChar (t * ξ) : ℂ)
-      = ∑ x : ZMod p, (ZMod.stdAddChar (x * t) : ℂ) :=
-    Finset.sum_congr rfl (fun ξ _ => by rw [mul_comm])
+  have h' : ∑ ξ : ZMod p, (stdAddChar (t * ξ) : ℂ)
+      = ∑ x : ZMod p, (stdAddChar (x * t) : ℂ) :=
+    sum_congr rfl (fun ξ _ => by rw [mul_comm])
   rw [h', h]
   split_ifs
   · rfl
   · exact Nat.cast_zero
 
-lemma card_zmod_real : ((Finset.univ : Finset (ZMod p)).card : ℝ) = (p : ℝ) := by
-  rw [Finset.card_univ, ZMod.card]
+lemma card_zmod_real : ((univ : Finset (ZMod p)).card : ℝ) = (p : ℝ) := by
+  rw [card_univ, ZMod.card]
 
 lemma plancherel (c d : ZMod p → ℝ) :
-    ∑ ξ : ZMod p, (∑ u : ZMod p, (c u : ℂ) * ZMod.stdAddChar (u * ξ)) *
-        (∑ v : ZMod p, (d v : ℂ) * ZMod.stdAddChar (-(v * ξ)))
+    ∑ ξ : ZMod p, (∑ u : ZMod p, (c u : ℂ) * stdAddChar (u * ξ)) *
+        (∑ v : ZMod p, (d v : ℂ) * stdAddChar (-(v * ξ)))
       = (p : ℂ) * ∑ u : ZMod p, ((c u * d u : ℝ) : ℂ) := by
-  simp_rw [Finset.sum_mul_sum]
-  rw [Finset.sum_comm, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun u _ => ?_)
-  rw [Finset.sum_comm]
-  have h : ∀ v : ZMod p, ∑ ξ : ZMod p, (c u : ℂ) * ZMod.stdAddChar (u * ξ) *
-        ((d v : ℂ) * ZMod.stdAddChar (-(v * ξ)))
+  simp_rw [sum_mul_sum]
+  rw [sum_comm, mul_sum]
+  refine sum_congr rfl (fun u _ => ?_)
+  rw [sum_comm]
+  have h : ∀ v : ZMod p, ∑ ξ : ZMod p, (c u : ℂ) * stdAddChar (u * ξ) *
+        ((d v : ℂ) * stdAddChar (-(v * ξ)))
       = (c u : ℂ) * (d v : ℂ) * (if u - v = 0 then (p : ℂ) else 0) := by
     intro v
-    rw [← sum_char (u - v), Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun ξ _ => ?_)
-    have h3 : (ZMod.stdAddChar (u * ξ) : ℂ) * ZMod.stdAddChar (-(v * ξ))
-        = ZMod.stdAddChar ((u - v) * ξ) := by
+    rw [← sum_char (u - v), mul_sum]
+    refine sum_congr rfl (fun ξ _ => ?_)
+    have h3 : (stdAddChar (u * ξ) : ℂ) * stdAddChar (-(v * ξ))
+        = stdAddChar ((u - v) * ξ) := by
       rw [← AddChar.map_add_eq_mul]
       congr 1
       ring
     linear_combination (c u : ℂ) * (d v : ℂ) * h3
   simp_rw [h]
-  rw [Finset.sum_eq_single u]
+  rw [sum_eq_single u]
   · rw [sub_self, if_pos rfl]
     push_cast
     ring
   · intro v _ hv
     rw [if_neg (sub_ne_zero.mpr (Ne.symm hv)), mul_zero]
   · intro h'
-    exact absurd (Finset.mem_univ u) h'
+    exact absurd (mem_univ u) h'
 
 lemma normSq_expand (a : ZMod p → ℝ) (ξ : ZMod p) :
-    ((‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
-      = (∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)) *
-        (∑ y : ZMod p, (a y : ℂ) * ZMod.stdAddChar (-(y * ξ))) := by
+    ((‖∑ x : ZMod p, (a x : ℂ) * stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
+      = (∑ x : ZMod p, (a x : ℂ) * stdAddChar (x * ξ)) *
+        (∑ y : ZMod p, (a y : ℂ) * stdAddChar (-(y * ξ))) := by
   rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sum]
   congr 1
-  refine Finset.sum_congr rfl (fun y _ => ?_)
+  refine sum_congr rfl (fun y _ => ?_)
   rw [map_mul (starRingEnd ℂ), Complex.conj_ofReal, conj_char]
 
 lemma normSq_fourier (a : ZMod p → ℝ) (ξ : ZMod p) :
-    ((‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
-      = ∑ u : ZMod p, ((∑ y : ZMod p, a y * a (y + u) : ℝ) : ℂ) * ZMod.stdAddChar (u * ξ) := by
-  rw [normSq_expand, Finset.mul_sum]
-  have h2 : ∀ y : ZMod p, (∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)) *
-        ((a y : ℂ) * ZMod.stdAddChar (-(y * ξ)))
-      = ∑ u : ZMod p, ((a y * a (y + u) : ℝ) : ℂ) * ZMod.stdAddChar (u * ξ) := by
+    ((‖∑ x : ZMod p, (a x : ℂ) * stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
+      = ∑ u : ZMod p, ((∑ y : ZMod p, a y * a (y + u) : ℝ) : ℂ) * stdAddChar (u * ξ) := by
+  rw [normSq_expand, mul_sum]
+  have h2 : ∀ y : ZMod p, (∑ x : ZMod p, (a x : ℂ) * stdAddChar (x * ξ)) *
+        ((a y : ℂ) * stdAddChar (-(y * ξ)))
+      = ∑ u : ZMod p, ((a y * a (y + u) : ℝ) : ℂ) * stdAddChar (u * ξ) := by
     intro y
-    rw [Finset.sum_mul]
+    rw [sum_mul]
     refine (Fintype.sum_equiv (Equiv.addLeft y) _ _ (fun u => ?_)).symm
-    have h3 : (ZMod.stdAddChar ((y + u) * ξ) : ℂ) * ZMod.stdAddChar (-(y * ξ))
-        = ZMod.stdAddChar (u * ξ) := by
+    have h3 : (stdAddChar ((y + u) * ξ) : ℂ) * stdAddChar (-(y * ξ))
+        = stdAddChar (u * ξ) := by
       rw [← AddChar.map_add_eq_mul]
       congr 1
       ring
     simp only [Equiv.coe_addLeft, Complex.ofReal_mul]
     linear_combination (-(a y : ℂ) * (a (y + u) : ℂ)) * h3
   simp_rw [h2]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun u _ => ?_)
-  rw [Complex.ofReal_sum, Finset.sum_mul]
+  rw [sum_comm]
+  refine sum_congr rfl (fun u _ => ?_)
+  rw [Complex.ofReal_sum, sum_mul]
 
 lemma parseval (a : ZMod p → ℝ) :
-    ∑ ξ : ZMod p, ‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2
+    ∑ ξ : ZMod p, ‖∑ x : ZMod p, (a x : ℂ) * stdAddChar (x * ξ)‖ ^ 2
       = (p : ℝ) * ∑ y : ZMod p, a y ^ 2 := by
-  have h : ((∑ ξ : ZMod p, ‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
+  have h : ((∑ ξ : ZMod p, ‖∑ x : ZMod p, (a x : ℂ) * stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
       = (((p : ℝ) * ∑ y : ZMod p, a y ^ 2 : ℝ) : ℂ) := by
     rw [Complex.ofReal_sum]
     simp_rw [normSq_expand]
     rw [plancherel]
     push_cast
     congr 1
-    refine Finset.sum_congr rfl (fun u _ => ?_)
+    refine sum_congr rfl (fun u _ => ?_)
     ring
   exact_mod_cast h
 
 noncomputable def Phi (f : ZMod p → ℝ) (k ξ : ZMod p) : ℝ :=
-  ‖∑ x : ZMod p, ((f x * f (x + k) : ℝ) : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2
+  ‖∑ x : ZMod p, ((f x * f (x + k) : ℝ) : ℂ) * stdAddChar (x * ξ)‖ ^ 2
 
 
 noncomputable def K4 (f : ZMod p → ℝ) (y k u : ZMod p) : ℝ :=
@@ -201,7 +203,7 @@ noncomputable def K4 (f : ZMod p → ℝ) (y k u : ZMod p) : ℝ :=
 
 
 noncomputable def TT (f : ZMod p → ℝ) (Γ : Finset (ZMod p × ZMod p)) (u y : ZMod p) : ℂ :=
-  ∑ γ ∈ Γ, ((f (y + γ.1) * f (y + γ.1 + u) : ℝ) : ℂ) * ZMod.stdAddChar (u * γ.2)
+  ∑ γ ∈ Γ, ((f (y + γ.1) * f (y + γ.1 + u) : ℝ) : ℂ) * stdAddChar (u * γ.2)
 
 lemma Phi_nonneg (f : ZMod p → ℝ) (k ξ : ZMod p) : 0 ≤ Phi f k ξ := by
   unfold Phi
@@ -209,21 +211,21 @@ lemma Phi_nonneg (f : ZMod p → ℝ) (k ξ : ZMod p) : 0 ≤ Phi f k ξ := by
 
 lemma Phi_eq (f : ZMod p → ℝ) (k ξ : ZMod p) :
     ((Phi f k ξ : ℝ) : ℂ)
-      = ∑ u : ZMod p, ((∑ y : ZMod p, K4 f y k u : ℝ) : ℂ) * ZMod.stdAddChar (u * ξ) :=
+      = ∑ u : ZMod p, ((∑ y : ZMod p, K4 f y k u : ℝ) : ℂ) * stdAddChar (u * ξ) :=
   normSq_fourier (fun x => f x * f (x + k)) ξ
 
 lemma Phi_le (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (k ξ : ZMod p) :
     Phi f k ξ ≤ (p : ℝ) ^ 2 := by
   unfold Phi
-  have h : ‖∑ x : ZMod p, ((f x * f (x + k) : ℝ) : ℂ) * ZMod.stdAddChar (x * ξ)‖ ≤ (p : ℝ) := by
-    calc ‖∑ x : ZMod p, ((f x * f (x + k) : ℝ) : ℂ) * ZMod.stdAddChar (x * ξ)‖
-        ≤ ∑ x : ZMod p, ‖((f x * f (x + k) : ℝ) : ℂ) * ZMod.stdAddChar (x * ξ)‖ :=
+  have h : ‖∑ x : ZMod p, ((f x * f (x + k) : ℝ) : ℂ) * stdAddChar (x * ξ)‖ ≤ (p : ℝ) := by
+    calc ‖∑ x : ZMod p, ((f x * f (x + k) : ℝ) : ℂ) * stdAddChar (x * ξ)‖
+        ≤ ∑ x : ZMod p, ‖((f x * f (x + k) : ℝ) : ℂ) * stdAddChar (x * ξ)‖ :=
           norm_sum_le _ _
       _ ≤ ∑ _x : ZMod p, (1 : ℝ) := by
-          refine Finset.sum_le_sum (fun x _ => ?_)
-          rw [norm_mul, norm_char, mul_one, Complex.norm_real, Real.norm_eq_abs]
+          refine sum_le_sum (fun x _ => ?_)
+          rw [norm_mul, norm_char, mul_one, Complex.norm_real, norm_eq_abs]
           exact abs_mul_le_one' (hf x) (hf (x + k))
-      _ = (p : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_one, card_zmod_real]
+      _ = (p : ℝ) := by rw [sum_const, nsmul_eq_mul, mul_one, card_zmod_real]
   exact pow_le_pow_left₀ (norm_nonneg _) h 2
 
 lemma sum_Phi_le (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (k : ZMod p) :
@@ -233,29 +235,29 @@ lemma sum_Phi_le (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (k : ZMod p) :
   rw [h', sq]
   refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
   calc ∑ y : ZMod p, (f y * f (y + k)) ^ 2 ≤ ∑ _y : ZMod p, (1 : ℝ) := by
-        refine Finset.sum_le_sum (fun y _ => ?_)
+        refine sum_le_sum (fun y _ => ?_)
         have h1 := abs_mul_le_one' (hf y) (hf (y + k))
         rw [← sq_abs]
         exact pow_le_one₀ (abs_nonneg _) h1
-    _ = (p : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_one, card_zmod_real]
+    _ = (p : ℝ) := by rw [sum_const, nsmul_eq_mul, mul_one, card_zmod_real]
 
 lemma sum_all_Phi_le (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) :
     ∑ γ : ZMod p × ZMod p, Phi f γ.1 γ.2 ≤ (p : ℝ) ^ 3 := by
   rw [Fintype.sum_prod_type]
   calc ∑ k : ZMod p, ∑ ξ : ZMod p, Phi f k ξ ≤ ∑ _k : ZMod p, (p : ℝ) ^ 2 :=
-        Finset.sum_le_sum (fun k _ => sum_Phi_le f hf k)
+        sum_le_sum (fun k _ => sum_Phi_le f hf k)
     _ = (p : ℝ) ^ 3 := by
-        rw [Finset.sum_const, nsmul_eq_mul, card_zmod_real]
+        rw [sum_const, nsmul_eq_mul, card_zmod_real]
         ring
 
 lemma sum_all_Phi_sq_le (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) :
     ∑ γ : ZMod p × ZMod p, Phi f γ.1 γ.2 ^ 2 ≤ (p : ℝ) ^ 5 := by
   calc ∑ γ : ZMod p × ZMod p, Phi f γ.1 γ.2 ^ 2
       ≤ ∑ γ : ZMod p × ZMod p, (p : ℝ) ^ 2 * Phi f γ.1 γ.2 := by
-        refine Finset.sum_le_sum (fun γ _ => ?_)
+        refine sum_le_sum (fun γ _ => ?_)
         rw [sq]
         exact mul_le_mul_of_nonneg_right (Phi_le f hf γ.1 γ.2) (Phi_nonneg f γ.1 γ.2)
-    _ = (p : ℝ) ^ 2 * ∑ γ : ZMod p × ZMod p, Phi f γ.1 γ.2 := by rw [Finset.mul_sum]
+    _ = (p : ℝ) ^ 2 * ∑ γ : ZMod p × ZMod p, Phi f γ.1 γ.2 := by rw [mul_sum]
     _ ≤ (p : ℝ) ^ 2 * (p : ℝ) ^ 3 :=
         mul_le_mul_of_nonneg_left (sum_all_Phi_le f hf) (by positivity)
     _ = (p : ℝ) ^ 5 := by ring
@@ -265,12 +267,12 @@ lemma W_eq (f : ZMod p → ℝ) (Γ : Finset (ZMod p × ZMod p)) :
       ∑ u : ZMod p, ∑ y : ZMod p, ((f y * f (y + u) : ℝ) : ℂ) * TT f Γ u y := by
   rw [Complex.ofReal_sum]
   simp_rw [Phi_eq]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun u _ => ?_)
+  rw [sum_comm]
+  refine sum_congr rfl (fun u _ => ?_)
   unfold TT
-  simp_rw [Finset.mul_sum, Complex.ofReal_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun y _ => Finset.sum_congr rfl (fun γ _ => ?_))
+  simp_rw [mul_sum, Complex.ofReal_sum, sum_mul]
+  rw [sum_comm]
+  refine sum_congr rfl (fun y _ => sum_congr rfl (fun γ _ => ?_))
   unfold K4
   rw [add_right_comm y u γ.1]
   push_cast
@@ -280,23 +282,23 @@ lemma W_sq_le (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (Γ : Finset (ZMod 
     (∑ γ ∈ Γ, Phi f γ.1 γ.2) ^ 2
       ≤ (p : ℝ) ^ 2 * ∑ u : ZMod p, ∑ y : ZMod p, ‖TT f Γ u y‖ ^ 2 := by
   have hW0 : 0 ≤ ∑ γ ∈ Γ, Phi f γ.1 γ.2 :=
-    Finset.sum_nonneg (fun γ _ => Phi_nonneg f γ.1 γ.2)
+    sum_nonneg (fun γ _ => Phi_nonneg f γ.1 γ.2)
   have h1 : ∑ γ ∈ Γ, Phi f γ.1 γ.2 ≤ ∑ u : ZMod p, ∑ y : ZMod p, ‖TT f Γ u y‖ := by
     have h2 : ‖((∑ γ ∈ Γ, Phi f γ.1 γ.2 : ℝ) : ℂ)‖
         ≤ ∑ u : ZMod p, ∑ y : ZMod p, ‖TT f Γ u y‖ := by
       rw [W_eq f Γ]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun u _ => ?_))
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun y _ => ?_))
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+      refine (norm_sum_le _ _).trans (sum_le_sum (fun u _ => ?_))
+      refine (norm_sum_le _ _).trans (sum_le_sum (fun y _ => ?_))
+      rw [norm_mul, Complex.norm_real, norm_eq_abs]
       calc |f y * f (y + u)| * ‖TT f Γ u y‖ ≤ 1 * ‖TT f Γ u y‖ :=
             mul_le_mul_of_nonneg_right (abs_mul_le_one' (hf y) (hf (y + u))) (norm_nonneg _)
         _ = ‖TT f Γ u y‖ := one_mul _
-    rwa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hW0] at h2
+    rwa [Complex.norm_real, norm_eq_abs, abs_of_nonneg hW0] at h2
   have h3 : (∑ u : ZMod p, ∑ y : ZMod p, ‖TT f Γ u y‖) ^ 2
       ≤ (p : ℝ) ^ 2 * ∑ u : ZMod p, ∑ y : ZMod p, ‖TT f Γ u y‖ ^ 2 := by
-    have hcs := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (ZMod p × ZMod p)))
+    have hcs := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (ZMod p × ZMod p)))
       (f := fun q => ‖TT f Γ q.1 q.2‖)
-    rw [Finset.card_univ, Fintype.card_prod, ZMod.card, Fintype.sum_prod_type,
+    rw [card_univ, Fintype.card_prod, ZMod.card, Fintype.sum_prod_type,
       Fintype.sum_prod_type] at hcs
     calc (∑ u : ZMod p, ∑ y : ZMod p, ‖TT f Γ u y‖) ^ 2
         ≤ ((p * p : ℕ) : ℝ) * ∑ u : ZMod p, ∑ y : ZMod p, ‖TT f Γ u y‖ ^ 2 := hcs
@@ -313,15 +315,15 @@ lemma sum_normSq_TT (f : ZMod p → ℝ) (Γ : Finset (ZMod p × ZMod p)) :
   have hT : ∀ u y : ZMod p, ((‖TT f Γ u y‖ ^ 2 : ℝ) : ℂ) =
       ∑ γ ∈ Γ, ∑ γ' ∈ Γ,
         ((f (y + γ.1) * f (y + γ.1 + u) * (f (y + γ'.1) * f (y + γ'.1 + u)) : ℝ) : ℂ)
-          * ZMod.stdAddChar (u * (γ.2 - γ'.2)) := by
+          * stdAddChar (u * (γ.2 - γ'.2)) := by
     intro u y
     rw [Complex.ofReal_pow, ← Complex.mul_conj']
     unfold TT
-    rw [map_sum, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl (fun γ _ => Finset.sum_congr rfl (fun γ' _ => ?_))
+    rw [map_sum, sum_mul_sum]
+    refine sum_congr rfl (fun γ _ => sum_congr rfl (fun γ' _ => ?_))
     rw [map_mul (starRingEnd ℂ), Complex.conj_ofReal, conj_char]
-    have h3 : (ZMod.stdAddChar (u * γ.2) : ℂ) * ZMod.stdAddChar (-(u * γ'.2))
-        = ZMod.stdAddChar (u * (γ.2 - γ'.2)) := by
+    have h3 : (stdAddChar (u * γ.2) : ℂ) * stdAddChar (-(u * γ'.2))
+        = stdAddChar (u * (γ.2 - γ'.2)) := by
       rw [← AddChar.map_add_eq_mul]
       congr 1
       ring
@@ -333,9 +335,9 @@ lemma sum_normSq_TT (f : ZMod p → ℝ) (Γ : Finset (ZMod p × ZMod p)) :
     simp only [Complex.ofReal_sum]
     simp_rw [hT, Phi_eq]
     rw [sum_swap4]
-    refine Finset.sum_congr rfl (fun γ _ => Finset.sum_congr rfl (fun γ' _ =>
-      Finset.sum_congr rfl (fun u _ => ?_)))
-    rw [← Finset.sum_mul, ← Complex.ofReal_sum]
+    refine sum_congr rfl (fun γ _ => sum_congr rfl (fun γ' _ =>
+      sum_congr rfl (fun u _ => ?_)))
+    rw [← sum_mul, ← Complex.ofReal_sum]
     congr 2
     refine Fintype.sum_equiv (Equiv.addRight γ'.1) _ _ (fun y => ?_)
     have e1 : y + γ'.1 + (γ.1 - γ'.1) = y + γ.1 := by ring
@@ -354,7 +356,7 @@ lemma gowers_energy (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (Γ : Finset 
   have h2 := energy_cs Γ (fun d : ZMod p × ZMod p => Phi f d.1 d.2)
   have h3 := sum_all_Phi_sq_le f hf
   have hS0 : 0 ≤ ∑ γ ∈ Γ, ∑ γ' ∈ Γ, Phi f (γ.1 - γ'.1) (γ.2 - γ'.2) :=
-    Finset.sum_nonneg (fun γ _ => Finset.sum_nonneg (fun γ' _ => Phi_nonneg f _ _))
+    sum_nonneg (fun γ _ => sum_nonneg (fun γ' _ => Phi_nonneg f _ _))
   have hE0 : (0 : ℝ) ≤
       ((((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card : ℝ) :=
     Nat.cast_nonneg _
@@ -375,38 +377,38 @@ theorem graph_energy (f : ZMod p → ℝ) (η : ℝ) (hf : ∀ x, |f x| ≤ 1) (
     (ξ : ZMod p → ZMod p)
     (hU : (p : ℝ) ^ 3 * η ≤ ∑ h : ZMod p, Phi f h (ξ h)) :
     η ^ 4 * (p : ℝ) ^ 3 ≤
-      ((((Finset.univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+      ((((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
         (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧
           ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card : ℕ) : ℝ) := by
   have hp : (0 : ℝ) < (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).pos
   obtain ⟨Γ, hΓ⟩ : ∃ Γ : Finset (ZMod p × ZMod p),
-      Γ = (Finset.univ : Finset (ZMod p)).image (fun h => (h, ξ h)) := ⟨_, rfl⟩
+      Γ = (univ : Finset (ZMod p)).image (fun h => (h, ξ h)) := ⟨_, rfl⟩
   have hmem : ∀ γ : ZMod p × ZMod p, γ ∈ Γ ↔ γ.2 = ξ γ.1 := by
     intro γ
-    rw [hΓ, Finset.mem_image]
+    rw [hΓ, mem_image]
     constructor
     · rintro ⟨h, _, rfl⟩
       rfl
     · intro h
-      exact ⟨γ.1, Finset.mem_univ _, by rw [← h]⟩
+      exact ⟨γ.1, mem_univ _, by rw [← h]⟩
   have hsum : ∑ γ ∈ Γ, Phi f γ.1 γ.2 = ∑ h : ZMod p, Phi f h (ξ h) := by
-    rw [hΓ, Finset.sum_image]
+    rw [hΓ, sum_image]
     intro a _ b _ hab
     exact (Prod.mk.inj hab).1
   have hG := gowers_energy f hf Γ
   rw [hsum] at hG
   have hcard : (((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card ≤
-      ((Finset.univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+      ((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
         (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧
           ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card := by
-    apply Finset.card_le_card_of_injOn
+    apply card_le_card_of_injOn
       (fun q : ((ZMod p × ZMod p) × (ZMod p × ZMod p)) × ((ZMod p × ZMod p) × (ZMod p × ZMod p)) =>
         (q.1.1.1, q.1.2.1, q.2.1.1, q.2.2.1))
     · intro q hq
-      have hq' := Finset.mem_filter.mp (Finset.mem_coe.mp hq)
-      have hm := Finset.mem_product.mp hq'.1
-      have hm1 := Finset.mem_product.mp hm.1
-      have hm2 := Finset.mem_product.mp hm.2
+      have hq' := mem_filter.mp (mem_coe.mp hq)
+      have hm := mem_product.mp hq'.1
+      have hm1 := mem_product.mp hm.1
+      have hm2 := mem_product.mp hm.2
       have e1 := (hmem _).mp hm1.1
       have e2 := (hmem _).mp hm1.2
       have e3 := (hmem _).mp hm2.1
@@ -415,19 +417,19 @@ theorem graph_energy (f : ZMod p → ℝ) (η : ℝ) (hf : ∀ x, |f x| ≤ 1) (
       have ha1 := congrArg Prod.fst hadd
       have ha2 := congrArg Prod.snd hadd
       simp only [Prod.fst_add, Prod.snd_add] at ha1 ha2
-      refine Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha1, ?_⟩)
+      refine mem_coe.mpr (mem_filter.mpr ⟨mem_univ _, ha1, ?_⟩)
       show ξ q.1.1.1 + ξ q.1.2.1 = ξ q.2.1.1 + ξ q.2.2.1
       rw [← e1, ← e2, ← e3, ← e4]
       exact ha2
     · intro q hq q' hq' heq
-      have hq1 := Finset.mem_filter.mp (Finset.mem_coe.mp hq)
-      have hq1' := Finset.mem_filter.mp (Finset.mem_coe.mp hq')
-      have hm := Finset.mem_product.mp hq1.1
-      have hm1 := Finset.mem_product.mp hm.1
-      have hm2 := Finset.mem_product.mp hm.2
-      have hm' := Finset.mem_product.mp hq1'.1
-      have hm1' := Finset.mem_product.mp hm'.1
-      have hm2' := Finset.mem_product.mp hm'.2
+      have hq1 := mem_filter.mp (mem_coe.mp hq)
+      have hq1' := mem_filter.mp (mem_coe.mp hq')
+      have hm := mem_product.mp hq1.1
+      have hm1 := mem_product.mp hm.1
+      have hm2 := mem_product.mp hm.2
+      have hm' := mem_product.mp hq1'.1
+      have hm1' := mem_product.mp hm'.1
+      have hm2' := mem_product.mp hm'.2
       simp only [Prod.mk.injEq] at heq
       obtain ⟨h1, h2, h3, h4⟩ := heq
       have key : ∀ γ γ' : ZMod p × ZMod p, γ ∈ Γ → γ' ∈ Γ → γ.1 = γ'.1 → γ = γ' := by
@@ -438,15 +440,15 @@ theorem graph_energy (f : ZMod p → ℝ) (η : ℝ) (hf : ∀ x, |f x| ≤ 1) (
         (Prod.ext (key _ _ hm2.1 hm2'.1 h3) (key _ _ hm2.2 hm2'.2 h4))
   have hcardR : ((((Γ ×ˢ Γ) ×ˢ (Γ ×ˢ Γ)).filter
       (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card : ℝ) ≤
-      ((((Finset.univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+      ((((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
         (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧
-          ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card : ℕ) : ℝ) := by
-    exact_mod_cast hcard
+          ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card : ℕ) : ℝ) :=
+    mod_cast hcard
   have h0 : 0 ≤ (p : ℝ) ^ 3 * η := by positivity
   have h4 : ((p : ℝ) ^ 3 * η) ^ 4 ≤ (∑ h : ZMod p, Phi f h (ξ h)) ^ 4 :=
     pow_le_pow_left₀ h0 hU 4
   have h5 : ((p : ℝ) ^ 3 * η) ^ 4 ≤ (p : ℝ) ^ 9 *
-      ((((Finset.univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+      ((((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
         (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧
           ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card : ℕ) : ℝ) :=
     h4.trans (hG.trans (mul_le_mul_of_nonneg_left hcardR (by positivity)))
@@ -465,7 +467,7 @@ theorem h2_main : ∃ (c₁ : ℝ) (K₁ : ℕ), 0 < c₁ ∧
             ‖∑ x : ZMod p, ((f x * f (x + h) : ℝ) : ℂ) *
               Complex.exp (2 * Real.pi * Complex.I * (((x * ξ h).val : ℕ) : ℂ) / (p : ℂ))‖ ^ 2 →
         c₁ * α ^ K₁ * (p : ℝ) ^ 3 ≤
-          ((((Finset.univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+          ((((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
             (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧
               ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card : ℕ) : ℝ) := by
   refine ⟨1 / 8 ^ 32, 128, by positivity, ?_⟩

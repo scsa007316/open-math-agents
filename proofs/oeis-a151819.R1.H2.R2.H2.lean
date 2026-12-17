@@ -3,9 +3,9 @@ import Mathlib.NumberTheory.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
+open Real
 
 -- Step oeis-a151819.R1.H2.R2.H2: hypothesis H2 of reduction oeis-a151819.R1.H2.R2
--- Credit: @zepedroc
 -- H2 := ∀ t : ℕ, 4096 ≤ t →   3*(t : ℝ)/(5*Real.log t) < (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ)
 
 /-! Chebyshev's 1852 argument, with explicit constants.
@@ -26,12 +26,12 @@ namespace A151819
 
 /-- `log N! = ∑ Λ(d) ⌊N/d⌋`. -/
 lemma log_factorial_eq (N : ℕ) :
-    Real.log (N.factorial : ℝ)
+    log (N.factorial : ℝ)
       = ∑ d ∈ Finset.Ioc 0 N, ArithmeticFunction.vonMangoldt d * ((N / d : ℕ) : ℝ) := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [Nat.factorial_succ, Nat.cast_mul, Real.log_mul (by positivity) (by positivity), ih,
+    rw [Nat.factorial_succ, Nat.cast_mul, log_mul (by positivity) (by positivity), ih,
       ← ArithmeticFunction.vonMangoldt_sum]
     have h1 : ∑ d ∈ Finset.Ioc 0 (N+1),
           ArithmeticFunction.vonMangoldt d * (((N+1) / d : ℕ) : ℝ)
@@ -47,7 +47,7 @@ lemma log_factorial_eq (N : ℕ) :
     simp [Nat.div_eq_of_lt]
 
 lemma log_factorial_eq' {N M : ℕ} (h : N ≤ M) :
-    Real.log (N.factorial : ℝ)
+    log (N.factorial : ℝ)
       = ∑ d ∈ Finset.Ioc 0 M, ArithmeticFunction.vonMangoldt d * ((N / d : ℕ) : ℝ) := by
   rw [log_factorial_eq]
   apply Finset.sum_subset (Finset.Ioc_subset_Ioc_right h)
@@ -64,9 +64,9 @@ lemma G_one (k : ℕ) (h1 : 1 ≤ k) (h5 : k ≤ 5) : k + k/30 = k/2 + k/3 + k/5
 
 /-- Chebyshev's combination of logarithms of factorials. -/
 noncomputable def S (m : ℕ) : ℝ :=
-  Real.log ((30*m).factorial : ℝ) - Real.log ((15*m).factorial : ℝ)
-    - Real.log ((10*m).factorial : ℝ) - Real.log ((6*m).factorial : ℝ)
-    + Real.log (m.factorial : ℝ)
+  log ((30*m).factorial : ℝ) - log ((15*m).factorial : ℝ)
+    - log ((10*m).factorial : ℝ) - log ((6*m).factorial : ℝ)
+    + log (m.factorial : ℝ)
 
 /-- The weight attached to `Λ d`. -/
 noncomputable def G (k : ℕ) : ℝ :=
@@ -74,21 +74,21 @@ noncomputable def G (k : ℕ) : ℝ :=
 
 lemma G_nonneg (k : ℕ) : 0 ≤ G k := by
   have h := (G_bounds k).1
-  have h' : ((k/2 + k/3 + k/5 : ℕ) : ℝ) ≤ ((k + k/30 : ℕ) : ℝ) := by exact_mod_cast h
+  have h' : ((k/2 + k/3 + k/5 : ℕ) : ℝ) ≤ ((k + k/30 : ℕ) : ℝ) := mod_cast h
   push_cast at h'
   unfold G
   linarith
 
 lemma G_le_one (k : ℕ) : G k ≤ 1 := by
   have h := (G_bounds k).2
-  have h' : ((k + k/30 : ℕ) : ℝ) ≤ ((k/2 + k/3 + k/5 + 1 : ℕ) : ℝ) := by exact_mod_cast h
+  have h' : ((k + k/30 : ℕ) : ℝ) ≤ ((k/2 + k/3 + k/5 + 1 : ℕ) : ℝ) := mod_cast h
   push_cast at h'
   unfold G
   linarith
 
 lemma G_eq_one (k : ℕ) (h1 : 1 ≤ k) (h5 : k ≤ 5) : G k = 1 := by
   have h := G_one k h1 h5
-  have h' : ((k + k/30 : ℕ) : ℝ) = ((k/2 + k/3 + k/5 + 1 : ℕ) : ℝ) := by exact_mod_cast h
+  have h' : ((k + k/30 : ℕ) : ℝ) = ((k/2 + k/3 + k/5 + 1 : ℕ) : ℝ) := mod_cast h
   push_cast at h'
   unfold G
   linarith
@@ -153,58 +153,58 @@ lemma psi_sub_le_S (m : ℕ) :
 /-! ### Stirling -/
 
 lemma stirling_formula {n : ℕ} (hn : n ≠ 0) :
-    Real.log (n.factorial : ℝ) = n * Real.log n - n + (1/2) * (Real.log 2 + Real.log n)
-      + Real.log (Stirling.stirlingSeq n) := by
-  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
+    log (n.factorial : ℝ) = n * log n - n + (1/2) * (log 2 + log n)
+      + log (Stirling.stirlingSeq n) := by
+  have hn' : (n : ℝ) ≠ 0 := mod_cast hn
   have h := Stirling.log_stirlingSeq_formula n
-  rw [Real.log_div hn' (Real.exp_ne_zero 1), Real.log_exp,
-    Real.log_mul (by norm_num) hn'] at h
+  rw [log_div hn' (exp_ne_zero 1), log_exp,
+    log_mul (by norm_num) hn'] at h
   linarith
 
 lemma sigma_lower {n : ℕ} (hn : n ≠ 0) :
-    (1/2) * Real.log 3 ≤ Real.log (Stirling.stirlingSeq n) := by
+    (1/2) * log 3 ≤ log (Stirling.stirlingSeq n) := by
   have h := Stirling.sqrt_pi_le_stirlingSeq hn
-  have h1 : Real.log (Real.sqrt Real.pi) ≤ Real.log (Stirling.stirlingSeq n) :=
-    Real.log_le_log (Real.sqrt_pos.mpr Real.pi_pos) h
-  rw [Real.log_sqrt Real.pi_pos.le] at h1
-  have h2 : Real.log 3 ≤ Real.log Real.pi :=
-    Real.log_le_log (by norm_num) Real.pi_gt_three.le
+  have h1 : log (sqrt Real.pi) ≤ log (Stirling.stirlingSeq n) :=
+    log_le_log (sqrt_pos.mpr pi_pos) h
+  rw [log_sqrt pi_pos.le] at h1
+  have h2 : log 3 ≤ log Real.pi :=
+    log_le_log (by norm_num) pi_gt_three.le
   linarith
 
 lemma sigma_upper {n : ℕ} (hn : n ≠ 0) :
-    Real.log (Stirling.stirlingSeq n) ≤ 1 - (1/2) * Real.log 2 := by
+    log (Stirling.stirlingSeq n) ≤ 1 - (1/2) * log 2 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   have h : Stirling.stirlingSeq (k+1) ≤ Stirling.stirlingSeq (0+1) :=
     Stirling.stirlingSeq'_antitone (Nat.zero_le k)
   rw [zero_add, Stirling.stirlingSeq_one] at h
-  have h1 := Real.log_le_log (Stirling.stirlingSeq'_pos k) h
-  rw [Real.log_div (Real.exp_ne_zero 1) (by positivity), Real.log_exp,
-    Real.log_sqrt (by norm_num)] at h1
+  have h1 := log_le_log (Stirling.stirlingSeq'_pos k) h
+  rw [log_div (exp_ne_zero 1) (by positivity), log_exp,
+    log_sqrt (by norm_num)] at h1
   have : k.succ = k + 1 := rfl
   rw [this]
   linarith
 
 /-- `K = 30 A` where `A` is Chebyshev's constant. -/
-noncomputable def K : ℝ := 14 * Real.log 2 + 9 * Real.log 3 + 5 * Real.log 5
+noncomputable def K : ℝ := 14 * log 2 + 9 * log 3 + 5 * log 5
 
 lemma S_stirling {m : ℕ} (hm : m ≠ 0) :
-    S m = K * m - (1/2) * (2 * Real.log 2 + Real.log 3 + Real.log 5 + Real.log m)
-      + (Real.log (Stirling.stirlingSeq (30*m)) - Real.log (Stirling.stirlingSeq (15*m))
-        - Real.log (Stirling.stirlingSeq (10*m)) - Real.log (Stirling.stirlingSeq (6*m))
-        + Real.log (Stirling.stirlingSeq m)) := by
-  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm
-  have h30 : Real.log ((30 : ℝ) * m) = Real.log 2 + Real.log 3 + Real.log 5 + Real.log m := by
-    rw [show (30 : ℝ) * m = 2 * 3 * 5 * m by ring, Real.log_mul (by norm_num) hm',
-      Real.log_mul (by norm_num) (by norm_num), Real.log_mul (by norm_num) (by norm_num)]
-  have h15 : Real.log ((15 : ℝ) * m) = Real.log 3 + Real.log 5 + Real.log m := by
-    rw [show (15 : ℝ) * m = 3 * 5 * m by ring, Real.log_mul (by norm_num) hm',
-      Real.log_mul (by norm_num) (by norm_num)]
-  have h10 : Real.log ((10 : ℝ) * m) = Real.log 2 + Real.log 5 + Real.log m := by
-    rw [show (10 : ℝ) * m = 2 * 5 * m by ring, Real.log_mul (by norm_num) hm',
-      Real.log_mul (by norm_num) (by norm_num)]
-  have h6 : Real.log ((6 : ℝ) * m) = Real.log 2 + Real.log 3 + Real.log m := by
-    rw [show (6 : ℝ) * m = 2 * 3 * m by ring, Real.log_mul (by norm_num) hm',
-      Real.log_mul (by norm_num) (by norm_num)]
+    S m = K * m - (1/2) * (2 * log 2 + log 3 + log 5 + log m)
+      + (log (Stirling.stirlingSeq (30*m)) - log (Stirling.stirlingSeq (15*m))
+        - log (Stirling.stirlingSeq (10*m)) - log (Stirling.stirlingSeq (6*m))
+        + log (Stirling.stirlingSeq m)) := by
+  have hm' : (m : ℝ) ≠ 0 := mod_cast hm
+  have h30 : log ((30 : ℝ) * m) = log 2 + log 3 + log 5 + log m := by
+    rw [show (30 : ℝ) * m = 2 * 3 * 5 * m by ring, log_mul (by norm_num) hm',
+      log_mul (by norm_num) (by norm_num), log_mul (by norm_num) (by norm_num)]
+  have h15 : log ((15 : ℝ) * m) = log 3 + log 5 + log m := by
+    rw [show (15 : ℝ) * m = 3 * 5 * m by ring, log_mul (by norm_num) hm',
+      log_mul (by norm_num) (by norm_num)]
+  have h10 : log ((10 : ℝ) * m) = log 2 + log 5 + log m := by
+    rw [show (10 : ℝ) * m = 2 * 5 * m by ring, log_mul (by norm_num) hm',
+      log_mul (by norm_num) (by norm_num)]
+  have h6 : log ((6 : ℝ) * m) = log 2 + log 3 + log m := by
+    rw [show (6 : ℝ) * m = 2 * 3 * m by ring, log_mul (by norm_num) hm',
+      log_mul (by norm_num) (by norm_num)]
   unfold S K
   rw [stirling_formula (show 30*m ≠ 0 by omega), stirling_formula (show 15*m ≠ 0 by omega),
     stirling_formula (show 10*m ≠ 0 by omega), stirling_formula (show 6*m ≠ 0 by omega),
@@ -215,34 +215,34 @@ lemma S_stirling {m : ℕ} (hm : m ≠ 0) :
 
 lemma K_lower : (27.6387 : ℝ) ≤ K := by
   unfold K
-  linarith [Real.log_two_gt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9]
+  linarith [log_two_gt_d9, log_three_gt_d9, log_five_gt_d9]
 
 lemma K_upper : K ≤ (27.6389 : ℝ) := by
   unfold K
-  linarith [Real.log_two_lt_d9, Real.log_three_lt_d9, Real.log_five_lt_d9]
+  linarith [log_two_lt_d9, log_three_lt_d9, log_five_lt_d9]
 
 lemma S_le (m : ℕ) : S m ≤ K * m := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp [S]
   have hm0 : m ≠ 0 := by omega
   rw [S_stirling hm0]
-  have hlm : 0 ≤ Real.log (m : ℝ) := Real.log_nonneg (by exact_mod_cast hm)
+  have hlm : 0 ≤ log (m : ℝ) := log_nonneg (by exact_mod_cast hm)
   have a1 := sigma_upper (show 30*m ≠ 0 by omega)
   have a2 := sigma_lower (show 15*m ≠ 0 by omega)
   have a3 := sigma_lower (show 10*m ≠ 0 by omega)
   have a4 := sigma_lower (show 6*m ≠ 0 by omega)
   have a5 := sigma_upper hm0
-  linarith [Real.log_two_gt_d9, Real.log_two_lt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9]
+  linarith [log_two_gt_d9, log_two_lt_d9, log_three_gt_d9, log_five_gt_d9]
 
-lemma S_ge {m : ℕ} (hm0 : m ≠ 0) : K * m - (1/2) * Real.log m - 3 ≤ S m := by
+lemma S_ge {m : ℕ} (hm0 : m ≠ 0) : K * m - (1/2) * log m - 3 ≤ S m := by
   rw [S_stirling hm0]
   have a1 := sigma_lower (show 30*m ≠ 0 by omega)
   have a2 := sigma_upper (show 15*m ≠ 0 by omega)
   have a3 := sigma_upper (show 10*m ≠ 0 by omega)
   have a4 := sigma_upper (show 6*m ≠ 0 by omega)
   have a5 := sigma_lower hm0
-  linarith [Real.log_two_gt_d9, Real.log_two_lt_d9, Real.log_three_gt_d9, Real.log_three_lt_d9,
-    Real.log_five_gt_d9, Real.log_five_lt_d9]
+  linarith [log_two_gt_d9, log_two_lt_d9, log_three_gt_d9, log_three_lt_d9,
+    log_five_gt_d9, log_five_lt_d9]
 
 /-- Chebyshev: `ψ(30m) - ψ(5m) ≤ K m`. -/
 lemma psi_step (m : ℕ) :
@@ -251,7 +251,7 @@ lemma psi_step (m : ℕ) :
 
 /-- Chebyshev: `ψ(30m) ≥ K m - (log m)/2 - 3`. -/
 lemma psi_lower {m : ℕ} (hm0 : m ≠ 0) :
-    K * m - (1/2) * Real.log m - 3 ≤ Chebyshev.psi ((30*m : ℕ) : ℝ) :=
+    K * m - (1/2) * log m - 3 ≤ Chebyshev.psi ((30*m : ℕ) : ℝ) :=
   (S_ge hm0).trans (S_le_psi m)
 
 /-! ### The upper bound by induction -/
@@ -260,17 +260,17 @@ lemma K_nonneg : 0 ≤ K := by linarith [K_lower]
 
 lemma psi_thirty : Chebyshev.psi ((30*1 : ℕ) : ℝ) ≤ 55 := by
   have h := psi_step 1
-  have h5 : Chebyshev.psi ((5*1 : ℕ) : ℝ) ≤ (Real.log 4 + 4) * ((5*1 : ℕ) : ℝ) :=
+  have h5 : Chebyshev.psi ((5*1 : ℕ) : ℝ) ≤ (log 4 + 4) * ((5*1 : ℕ) : ℝ) :=
     Chebyshev.psi_le_const_mul_self (by positivity)
-  have hl4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4:ℝ) = 2^2 by norm_num, Real.log_pow]; norm_num
+  have hl4 : log 4 = 2 * log 2 := by
+    rw [show (4:ℝ) = 2^2 by norm_num, log_pow]; norm_num
   have hKu := K_upper
   push_cast at h h5 ⊢
   rw [hl4] at h5
-  linarith [Real.log_two_lt_d9]
+  linarith [log_two_lt_d9]
 
 lemma psi_upper : ∀ m : ℕ, 2 ≤ m →
-    Chebyshev.psi ((30*m : ℕ) : ℝ) ≤ (6/5) * K * m + 16 * Real.log ((m:ℝ) - 1) + 55 := by
+    Chebyshev.psi ((30*m : ℕ) : ℝ) ≤ (6/5) * K * m + 16 * log ((m:ℝ) - 1) + 55 := by
   intro m
   induction m using Nat.strong_induction_on with
   | _ m ih =>
@@ -278,9 +278,9 @@ lemma psi_upper : ∀ m : ℕ, 2 ≤ m →
     have hstep := psi_step m
     have hmono : Chebyshev.psi ((5*m : ℕ) : ℝ) ≤ Chebyshev.psi ((30*((m+5)/6) : ℕ) : ℝ) :=
       Chebyshev.psi_mono (by exact_mod_cast (show 5*m ≤ 30*((m+5)/6) by omega))
-    have hmR : (2:ℝ) ≤ m := by exact_mod_cast hm
+    have hmR : (2:ℝ) ≤ m := mod_cast hm
     have hm1 : (0:ℝ) < (m:ℝ) - 1 := by linarith
-    have hlog_nonneg : 0 ≤ Real.log ((m:ℝ) - 1) := Real.log_nonneg (by linarith)
+    have hlog_nonneg : 0 ≤ log ((m:ℝ) - 1) := log_nonneg (by linarith)
     have hK := K_lower
     have hKu := K_upper
     by_cases h7 : 7 ≤ m
@@ -289,19 +289,19 @@ lemma psi_upper : ∀ m : ℕ, 2 ≤ m →
       have hih := ih ((m+5)/6) hm'lt hm'2
       have hc1 : (((m+5)/6 : ℕ) : ℝ) ≤ ((m:ℝ) + 5)/6 := by
         have h6 : 6 * ((m+5)/6) ≤ m + 5 := Nat.mul_div_le (m+5) 6
-        have h6' : ((6 * ((m+5)/6) : ℕ) : ℝ) ≤ ((m + 5 : ℕ) : ℝ) := by exact_mod_cast h6
+        have h6' : ((6 * ((m+5)/6) : ℕ) : ℝ) ≤ ((m + 5 : ℕ) : ℝ) := mod_cast h6
         push_cast at h6'
         linarith
-      have hc2 : (2:ℝ) ≤ (((m+5)/6 : ℕ) : ℝ) := by exact_mod_cast hm'2
-      have hlog : Real.log ((((m+5)/6 : ℕ) : ℝ) - 1) ≤ Real.log ((m:ℝ) - 1) - Real.log 6 := by
-        rw [← Real.log_div hm1.ne' (by norm_num)]
-        apply Real.log_le_log (by linarith)
+      have hc2 : (2:ℝ) ≤ (((m+5)/6 : ℕ) : ℝ) := mod_cast hm'2
+      have hlog : log ((((m+5)/6 : ℕ) : ℝ) - 1) ≤ log ((m:ℝ) - 1) - log 6 := by
+        rw [← log_div hm1.ne' (by norm_num)]
+        apply log_le_log (by linarith)
         linarith
-      have hl6 : Real.log 6 = Real.log 2 + Real.log 3 := by
-        rw [show (6:ℝ) = 2*3 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
+      have hl6 : log 6 = log 2 + log 3 := by
+        rw [show (6:ℝ) = 2*3 by norm_num, log_mul (by norm_num) (by norm_num)]
       have hKm : (6/5) * K * (((m+5)/6 : ℕ) : ℝ) ≤ (6/5) * K * (((m:ℝ) + 5)/6) :=
         mul_le_mul_of_nonneg_left hc1 (by linarith)
-      linarith [Real.log_two_gt_d9, Real.log_three_gt_d9]
+      linarith [log_two_gt_d9, log_three_gt_d9]
     · have hm' : (m+5)/6 = 1 := by omega
       rw [hm'] at hmono
       have h30 := psi_thirty
@@ -309,21 +309,21 @@ lemma psi_upper : ∀ m : ℕ, 2 ≤ m →
       linarith
 
 lemma psi_upper_nat {N : ℕ} (hN : 30 ≤ N) :
-    Chebyshev.psi (N : ℝ) ≤ (K/25) * N + (6/5) * K + 16 * Real.log N + 55 := by
+    Chebyshev.psi (N : ℝ) ≤ (K/25) * N + (6/5) * K + 16 * log N + 55 := by
   have hm : 2 ≤ N/30 + 1 := by omega
   have h := psi_upper (N/30 + 1) hm
   have hmono : Chebyshev.psi (N : ℝ) ≤ Chebyshev.psi ((30*(N/30+1) : ℕ) : ℝ) :=
     Chebyshev.psi_mono (by exact_mod_cast (show N ≤ 30*(N/30+1) by omega))
   have hc : ((N/30 : ℕ) : ℝ) ≤ (N:ℝ)/30 := by
     have h6 : 30 * (N/30) ≤ N := Nat.mul_div_le N 30
-    have h6' : ((30 * (N/30) : ℕ) : ℝ) ≤ ((N : ℕ) : ℝ) := by exact_mod_cast h6
+    have h6' : ((30 * (N/30) : ℕ) : ℝ) ≤ ((N : ℕ) : ℝ) := mod_cast h6
     push_cast at h6'
     linarith
   have h1 : (1:ℝ) ≤ ((N/30 : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ N/30 by omega)
-  have hNR : (30:ℝ) ≤ N := by exact_mod_cast hN
-  have hlog : Real.log (((N/30 : ℕ) : ℝ) + 1 - 1) ≤ Real.log N := by
+  have hNR : (30:ℝ) ≤ N := mod_cast hN
+  have hlog : log (((N/30 : ℕ) : ℝ) + 1 - 1) ≤ log N := by
     rw [add_sub_cancel_right]
-    apply Real.log_le_log (by linarith)
+    apply log_le_log (by linarith)
     linarith
   have hKm : (6/5) * K * (((N/30 : ℕ) : ℝ) + 1) ≤ (6/5) * K * ((N:ℝ)/30 + 1) :=
     mul_le_mul_of_nonneg_left (by linarith) (by linarith [K_nonneg])
@@ -331,38 +331,38 @@ lemma psi_upper_nat {N : ℕ} (hN : 30 ≤ N) :
   linarith
 
 lemma psi_lower_nat {N : ℕ} (hN : 30 ≤ N) :
-    K * (((N:ℝ) - 29)/30) - (1/2) * Real.log N - 3 ≤ Chebyshev.psi (N : ℝ) := by
+    K * (((N:ℝ) - 29)/30) - (1/2) * log N - 3 ≤ Chebyshev.psi (N : ℝ) := by
   have hm : N/30 ≠ 0 := by omega
   have h := psi_lower hm
   have hmono : Chebyshev.psi ((30*(N/30) : ℕ) : ℝ) ≤ Chebyshev.psi (N : ℝ) :=
     Chebyshev.psi_mono (by exact_mod_cast (Nat.mul_div_le N 30))
   have hc : ((N:ℝ) - 29)/30 ≤ ((N/30 : ℕ) : ℝ) := by
     have h6 : N ≤ 30 * (N/30) + 29 := by omega
-    have h6' : ((N : ℕ) : ℝ) ≤ ((30 * (N/30) + 29 : ℕ) : ℝ) := by exact_mod_cast h6
+    have h6' : ((N : ℕ) : ℝ) ≤ ((30 * (N/30) + 29 : ℕ) : ℝ) := mod_cast h6
     push_cast at h6'
     linarith
   have h1 : (1:ℝ) ≤ ((N/30 : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ N/30 by omega)
-  have hlog : Real.log ((N/30 : ℕ) : ℝ) ≤ Real.log N :=
-    Real.log_le_log (by linarith) (by exact_mod_cast Nat.div_le_self N 30)
+  have hlog : log ((N/30 : ℕ) : ℝ) ≤ log N :=
+    log_le_log (by linarith) (by exact_mod_cast Nat.div_le_self N 30)
   have hKm : K * (((N:ℝ) - 29)/30) ≤ K * ((N/30 : ℕ) : ℝ) :=
     mul_le_mul_of_nonneg_left hc K_nonneg
   linarith
 
 lemma psi_sub_theta_le_sqrt {x : ℝ} (hx : 1 ≤ x) :
-    Chebyshev.psi x - Chebyshev.theta x ≤ 3 * (Real.log 4 + 4) * Real.sqrt x := by
+    Chebyshev.psi x - Chebyshev.theta x ≤ 3 * (log 4 + 4) * sqrt x := by
   have h := Chebyshev.psi_sub_theta_le_psi_add_psi_add_psi x
   have hx0 : 0 ≤ x := by linarith
-  have h2 : Chebyshev.psi (x ^ (2:ℝ)⁻¹) ≤ (Real.log 4 + 4) * x ^ (2:ℝ)⁻¹ :=
-    Chebyshev.psi_le_const_mul_self (Real.rpow_nonneg hx0 _)
-  have h3 : Chebyshev.psi (x ^ (3:ℝ)⁻¹) ≤ (Real.log 4 + 4) * x ^ (3:ℝ)⁻¹ :=
-    Chebyshev.psi_le_const_mul_self (Real.rpow_nonneg hx0 _)
-  have h5 : Chebyshev.psi (x ^ (5:ℝ)⁻¹) ≤ (Real.log 4 + 4) * x ^ (5:ℝ)⁻¹ :=
-    Chebyshev.psi_le_const_mul_self (Real.rpow_nonneg hx0 _)
-  have e3 : x ^ (3:ℝ)⁻¹ ≤ x ^ (2:ℝ)⁻¹ := Real.rpow_le_rpow_of_exponent_le hx (by norm_num)
-  have e5 : x ^ (5:ℝ)⁻¹ ≤ x ^ (2:ℝ)⁻¹ := Real.rpow_le_rpow_of_exponent_le hx (by norm_num)
-  have es : Real.sqrt x = x ^ (2:ℝ)⁻¹ := by rw [Real.sqrt_eq_rpow]; norm_num
-  have hc : 0 ≤ Real.log 4 + 4 := by
-    have := Real.log_nonneg (show (1:ℝ) ≤ 4 by norm_num)
+  have h2 : Chebyshev.psi (x ^ (2:ℝ)⁻¹) ≤ (log 4 + 4) * x ^ (2:ℝ)⁻¹ :=
+    Chebyshev.psi_le_const_mul_self (rpow_nonneg hx0 _)
+  have h3 : Chebyshev.psi (x ^ (3:ℝ)⁻¹) ≤ (log 4 + 4) * x ^ (3:ℝ)⁻¹ :=
+    Chebyshev.psi_le_const_mul_self (rpow_nonneg hx0 _)
+  have h5 : Chebyshev.psi (x ^ (5:ℝ)⁻¹) ≤ (log 4 + 4) * x ^ (5:ℝ)⁻¹ :=
+    Chebyshev.psi_le_const_mul_self (rpow_nonneg hx0 _)
+  have e3 : x ^ (3:ℝ)⁻¹ ≤ x ^ (2:ℝ)⁻¹ := rpow_le_rpow_of_exponent_le hx (by norm_num)
+  have e5 : x ^ (5:ℝ)⁻¹ ≤ x ^ (2:ℝ)⁻¹ := rpow_le_rpow_of_exponent_le hx (by norm_num)
+  have es : sqrt x = x ^ (2:ℝ)⁻¹ := by rw [sqrt_eq_rpow]; norm_num
+  have hc : 0 ≤ log 4 + 4 := by
+    have := log_nonneg (show (1:ℝ) ≤ 4 by norm_num)
     linarith
   rw [es]
   have m3 := mul_le_mul_of_nonneg_left e3 hc
@@ -371,62 +371,62 @@ lemma psi_sub_theta_le_sqrt {x : ℝ} (hx : 1 ≤ x) :
 
 lemma theta_diff_le_card (t : ℕ) (ht : 1 ≤ t) :
     Chebyshev.theta ((2*t : ℕ) : ℝ) - Chebyshev.theta ((t : ℕ) : ℝ)
-      ≤ ((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℝ) * Real.log ((2*t : ℕ) : ℝ) := by
+      ≤ ((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℝ) * log ((2*t : ℕ) : ℝ) := by
   rw [Chebyshev.theta_eq_sum_primesLE_log, Chebyshev.theta_eq_sum_primesLE_log]
   have hsub : Nat.primesLE t ⊆ Nat.primesLE (2*t) := by
     intro p hp
     rw [Nat.mem_primesLE] at hp ⊢
     exact ⟨by omega, hp.2⟩
   rw [← Finset.sum_sdiff hsub]
-  have hle : ∑ p ∈ Nat.primesLE (2*t) \ Nat.primesLE t, Real.log (p : ℝ)
-      ≤ ((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℝ) * Real.log ((2*t : ℕ) : ℝ) := by
-    calc ∑ p ∈ Nat.primesLE (2*t) \ Nat.primesLE t, Real.log (p : ℝ)
-        ≤ ∑ _p ∈ Nat.primesLE (2*t) \ Nat.primesLE t, Real.log ((2*t : ℕ) : ℝ) := by
+  have hle : ∑ p ∈ Nat.primesLE (2*t) \ Nat.primesLE t, log (p : ℝ)
+      ≤ ((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℝ) * log ((2*t : ℕ) : ℝ) := by
+    calc ∑ p ∈ Nat.primesLE (2*t) \ Nat.primesLE t, log (p : ℝ)
+        ≤ ∑ _p ∈ Nat.primesLE (2*t) \ Nat.primesLE t, log ((2*t : ℕ) : ℝ) := by
           apply Finset.sum_le_sum
           intro p hp
           obtain ⟨hp1, -⟩ := Finset.mem_sdiff.mp hp
           rw [Nat.mem_primesLE] at hp1
-          exact Real.log_le_log (by exact_mod_cast hp1.2.pos) (by exact_mod_cast hp1.1)
+          exact log_le_log (by exact_mod_cast hp1.2.pos) (by exact_mod_cast hp1.1)
       _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
   linarith
 
 lemma large_range (t : ℕ) (ht : 131072 ≤ t) :
-    3*(t : ℝ)/(5*Real.log t) < (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ) := by
-  have htR : (131072:ℝ) ≤ t := by exact_mod_cast ht
+    3*(t : ℝ)/(5*log t) < (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ) := by
+  have htR : (131072:ℝ) ≤ t := mod_cast ht
   have htpos : (0:ℝ) < t := by linarith
   have h1 := theta_diff_le_card t (by omega)
   have hD := psi_sub_theta_le_sqrt (x := ((2*t : ℕ) : ℝ)) (by push_cast; linarith)
   have hL := psi_lower_nat (N := 2*t) (by omega)
   have hU := psi_upper_nat (N := t) (by omega)
   have hθψ := Chebyshev.theta_le_psi ((t : ℕ) : ℝ)
-  have hlog2t : Real.log ((2*t : ℕ) : ℝ) = Real.log 2 + Real.log (t:ℝ) := by
+  have hlog2t : log ((2*t : ℕ) : ℝ) = log 2 + log (t:ℝ) := by
     push_cast
-    rw [Real.log_mul (by norm_num) htpos.ne']
-  have hLlow : 17 * Real.log 2 ≤ Real.log (t:ℝ) := by
-    have h := Real.log_le_log (by norm_num : (0:ℝ) < 2^17)
+    rw [log_mul (by norm_num) htpos.ne']
+  have hLlow : 17 * log 2 ≤ log (t:ℝ) := by
+    have h := log_le_log (by norm_num : (0:ℝ) < 2^17)
       (show (2:ℝ)^17 ≤ t by rw [show (2:ℝ)^17 = 131072 by norm_num]; exact htR)
-    rw [Real.log_pow] at h
+    rw [log_pow] at h
     norm_num at h
     linarith
-  have hLup : Real.log (t:ℝ) ≤ t/131072 - 1 + 17 * Real.log 2 := by
-    have h := Real.log_le_sub_one_of_pos (show 0 < (t:ℝ)/131072 by positivity)
-    rw [Real.log_div htpos.ne' (by norm_num), show (131072:ℝ) = 2^17 by norm_num,
-      Real.log_pow] at h
+  have hLup : log (t:ℝ) ≤ t/131072 - 1 + 17 * log 2 := by
+    have h := log_le_sub_one_of_pos (show 0 < (t:ℝ)/131072 by positivity)
+    rw [log_div htpos.ne' (by norm_num), show (131072:ℝ) = 2^17 by norm_num,
+      log_pow] at h
     norm_num at h
     linarith
-  have hR0 : 0 ≤ Real.sqrt (2 * (t:ℝ)) := Real.sqrt_nonneg _
-  have hR : Real.sqrt (2 * (t:ℝ)) ≤ t/512 + 256 := by
-    have hsq : Real.sqrt (2 * (t:ℝ)) ^ 2 = 2*t := Real.sq_sqrt (by positivity)
-    nlinarith [sq_nonneg (Real.sqrt (2 * (t:ℝ)) - 512)]
-  have hl4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4:ℝ) = 2^2 by norm_num, Real.log_pow]; norm_num
+  have hR0 : 0 ≤ sqrt (2 * (t:ℝ)) := sqrt_nonneg _
+  have hR : sqrt (2 * (t:ℝ)) ≤ t/512 + 256 := by
+    have hsq : sqrt (2 * (t:ℝ)) ^ 2 = 2*t := sq_sqrt (by positivity)
+    nlinarith [sq_nonneg (sqrt (2 * (t:ℝ)) - 512)]
+  have hl4 : log 4 = 2 * log 2 := by
+    rw [show (4:ℝ) = 2^2 by norm_num, log_pow]; norm_num
   have hK := K_lower
   have hKu := K_upper
-  have p1 : 3 * (Real.log 4 + 4) * Real.sqrt (2 * (t:ℝ)) ≤ 16.2 * ((t:ℝ)/512 + 256) := by
-    have hc : 3 * (Real.log 4 + 4) ≤ 16.2 := by rw [hl4]; linarith [Real.log_two_lt_d9]
-    have hc0 : 0 ≤ 3 * (Real.log 4 + 4) := by rw [hl4]; linarith [Real.log_two_gt_d9]
-    calc 3 * (Real.log 4 + 4) * Real.sqrt (2 * (t:ℝ))
-        ≤ 3 * (Real.log 4 + 4) * ((t:ℝ)/512 + 256) := mul_le_mul_of_nonneg_left hR hc0
+  have p1 : 3 * (log 4 + 4) * sqrt (2 * (t:ℝ)) ≤ 16.2 * ((t:ℝ)/512 + 256) := by
+    have hc : 3 * (log 4 + 4) ≤ 16.2 := by rw [hl4]; linarith [log_two_lt_d9]
+    have hc0 : 0 ≤ 3 * (log 4 + 4) := by rw [hl4]; linarith [log_two_gt_d9]
+    calc 3 * (log 4 + 4) * sqrt (2 * (t:ℝ))
+        ≤ 3 * (log 4 + 4) * ((t:ℝ)/512 + 256) := mul_le_mul_of_nonneg_left hR hc0
       _ ≤ 16.2 * ((t:ℝ)/512 + 256) := mul_le_mul_of_nonneg_right hc (by positivity)
   have p2 : 27.6387 * ((2*(t:ℝ) - 29)/30) ≤ K * ((2*(t:ℝ) - 29)/30) :=
     mul_le_mul_of_nonneg_right hK (by linarith)
@@ -435,11 +435,11 @@ lemma large_range (t : ℕ) (ht : 131072 ≤ t) :
   rw [hlog2t] at h1 hL
   push_cast at h1 hL hD hU hθψ
   have key : (3/5) * (t:ℝ) * (18/17)
-      < ((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℝ) * (Real.log 2 + Real.log (t:ℝ)) := by
-    linarith [Real.log_two_lt_d9, Real.log_two_gt_d9]
-  have hLpos : 0 < Real.log (t:ℝ) := by linarith [Real.log_two_gt_d9]
+      < ((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℝ) * (log 2 + log (t:ℝ)) := by
+    linarith [log_two_lt_d9, log_two_gt_d9]
+  have hLpos : 0 < log (t:ℝ) := by linarith [log_two_gt_d9]
   rw [div_lt_iff₀ (by positivity)]
-  have hfac : Real.log 2 + Real.log (t:ℝ) ≤ (18/17) * Real.log (t:ℝ) := by linarith
+  have hfac : log 2 + log (t:ℝ) ≤ (18/17) * log (t:ℝ) := by linarith
   have hc0 : (0:ℝ) ≤ ((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℝ) := Nat.cast_nonneg _
   have hmul := mul_le_mul_of_nonneg_left hfac hc0
   linarith
@@ -587,7 +587,7 @@ def blockOK (a b : ℕ) : Bool :=
     (34655 * Nat.log2 a * cntR 20 (b+1+b%2) ((2*a - b - b%2)/16))
 
 lemma block_sound {a b t : ℕ} (hok : blockOK a b = true) (hat : a ≤ t) (htb : t ≤ b) :
-    3*(t : ℝ)/(5*Real.log t)
+    3*(t : ℝ)/(5*log t)
       < (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ) := by
   simp only [blockOK, Bool.and_eq_true] at hok
   obtain ⟨⟨⟨ha1, ha2⟩, hb2⟩, hmain⟩ := hok
@@ -610,34 +610,34 @@ lemma block_sound {a b t : ℕ} (hok : blockOK a b = true) (hat : a ≤ t) (htb 
     rw [Finset.mem_sdiff, Nat.mem_primesLE, Nat.mem_primesLE]
     exact ⟨⟨by omega, hp2⟩, fun h => by omega⟩
   have hpow : 2 ^ Nat.log2 a ≤ a := Nat.log2_self_le (by omega)
-  have hlog : (Nat.log2 a : ℝ) * Real.log 2 ≤ Real.log t := by
+  have hlog : (Nat.log2 a : ℝ) * log 2 ≤ log t := by
     have hle : ((2 ^ Nat.log2 a : ℕ) : ℝ) ≤ (t : ℝ) := by exact_mod_cast hpow.trans hat
-    have h := Real.log_le_log (by positivity) hle
-    rwa [Nat.cast_pow, Real.log_pow, Nat.cast_ofNat] at h
+    have h := log_le_log (by positivity) hle
+    rwa [Nat.cast_pow, log_pow, Nat.cast_ofNat] at h
   have hK1 : 1 ≤ Nat.log2 a := by
     rcases Nat.eq_zero_or_pos (Nat.log2 a) with h0 | h0
     · rw [h0] at hmain'
       omega
     · exact h0
-  have hK1R : (1:ℝ) ≤ (Nat.log2 a : ℝ) := by exact_mod_cast hK1
-  have hl2 := Real.log_two_gt_d9
-  have hLpos : 0 < Real.log t := by nlinarith
+  have hK1R : (1:ℝ) ≤ (Nat.log2 a : ℝ) := mod_cast hK1
+  have hl2 := log_two_gt_d9
+  have hLpos : 0 < log t := by nlinarith
   rw [div_lt_iff₀ (by positivity)]
   have hc : ((cntR 20 (b+1+b%2) ((2*a - b - b%2)/16) : ℕ) : ℝ)
       ≤ (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ) := by
     exact_mod_cast hcnt.trans hcard
   have hmainR : (30000:ℝ)*b + 1
-      ≤ 34655 * (Nat.log2 a : ℝ) * ((cntR 20 (b+1+b%2) ((2*a - b - b%2)/16) : ℕ) : ℝ) := by
-    exact_mod_cast hmain'
+      ≤ 34655 * (Nat.log2 a : ℝ) * ((cntR 20 (b+1+b%2) ((2*a - b - b%2)/16) : ℕ) : ℝ) :=
+    mod_cast hmain'
   have hcard0 : (0:ℝ) ≤ (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ) :=
     Nat.cast_nonneg _
   have h_a := mul_le_mul_of_nonneg_left hc (show (0:ℝ) ≤ (Nat.log2 a : ℝ) by positivity)
   have h_b : 0.6931 * ((Nat.log2 a : ℝ) * (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ))
-      ≤ Real.log 2 * ((Nat.log2 a : ℝ)
+      ≤ log 2 * ((Nat.log2 a : ℝ)
         * (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ)) :=
     mul_le_mul_of_nonneg_right (by linarith) (by positivity)
   have h_c := mul_le_mul_of_nonneg_right hlog hcard0
-  have htb' : (t:ℝ) ≤ b := by exact_mod_cast htb
+  have htb' : (t:ℝ) ≤ b := mod_cast htb
   nlinarith
 
 /-- Consecutive blocks `[a, b₁], [b₁ + 1, b₂], …`; returns the first uncovered point. -/
@@ -646,7 +646,7 @@ def cover : ℕ → List ℕ → ℕ
   | a, b :: bs => bif blockOK a b then cover (b+1) bs else a
 
 lemma cover_sound : ∀ (bs : List ℕ) (a t : ℕ), a ≤ t → t < cover a bs →
-    3*(t : ℝ)/(5*Real.log t)
+    3*(t : ℝ)/(5*log t)
       < (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ) := by
   intro bs
   induction bs with
@@ -676,7 +676,7 @@ lemma cover4 : cover 32768 [40192, 49036, 59356, 65535] = 65536 := by decide +ke
 lemma cover5 : cover 65536 [80624, 98494, 119601, 131071] = 131072 := by decide +kernel
 
 lemma small_range (t : ℕ) (h1 : 4096 ≤ t) (h2 : t < 131072) :
-    3*(t : ℝ)/(5*Real.log t)
+    3*(t : ℝ)/(5*log t)
       < (((Nat.primesLE (2*t) \ Nat.primesLE t).card : ℕ) : ℝ) := by
   by_cases c1 : t < 8192
   · exact cover_sound _ 4096 t h1 (by rw [cover1]; exact c1)

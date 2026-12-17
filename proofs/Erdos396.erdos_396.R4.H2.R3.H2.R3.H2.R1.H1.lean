@@ -3,17 +3,16 @@ import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Tactic
 
 /-! Proof of Erdos396.erdos_396.R4.H2.R3.H2.R3.H2.R1.H1
--- Credit: @longvvy
 -/
 
 open Finset
 
 private def digitCarries (p s y : ℕ) : ℕ :=
-  ((Finset.range s).filter (fun i => p ≤ 2 * ((y / p ^ i) % p))).card
+  ((range s).filter (fun i => p ≤ 2 * ((y / p ^ i) % p))).card
 
 private lemma digitCarries_le (p s y : ℕ) : digitCarries p s y ≤ s := by
   unfold digitCarries
-  exact (Finset.card_filter_le _ _).trans (by simp)
+  exact (card_filter_le _ _).trans (by simp)
 
 private lemma digitCarries_succ {p s d y : ℕ} (hp : p.Prime) (hd : d < p) (hy : y < p ^ s) :
     digitCarries p (s + 1) (d * p ^ s + y) =
@@ -23,10 +22,10 @@ private lemma digitCarries_succ {p s d y : ℕ} (hp : p.Prime) (hd : d < p) (hy 
     have hps : 0 < p ^ s := pow_pos hp.pos s
     rw [add_comm, Nat.add_mul_div_right y d hps, Nat.div_eq_of_lt hy, zero_add]
     exact Nat.mod_eq_of_lt hd
-  have hlt : ∀ i ∈ Finset.range s,
+  have hlt : ∀ i ∈ range s,
       ((d * p ^ s + y) / p ^ i % p) = ((y / p ^ i) % p) := by
     intro i hi
-    have his : i < s := Finset.mem_range.mp hi
+    have his : i < s := mem_range.mp hi
     have hpi : 0 < p ^ i := pow_pos hp.pos i
     have hps_eq : p ^ s = p ^ (s - i) * p ^ i := by
       rw [← pow_add, show s - i + i = s by omega]
@@ -38,33 +37,33 @@ private lemma digitCarries_succ {p s d y : ℕ} (hp : p.Prime) (hd : d < p) (hy 
     rw [hdiv]
     obtain ⟨t, ht⟩ := hp_dvd
     rw [ht, Nat.mul_add_mod]
-  have hfilt : (Finset.range s).filter (fun i => p ≤ 2 * ((d * p ^ s + y) / p ^ i % p)) =
-      (Finset.range s).filter (fun i => p ≤ 2 * (y / p ^ i % p)) := by
-    refine Finset.filter_congr fun i hi => ?_
+  have hfilt : (range s).filter (fun i => p ≤ 2 * ((d * p ^ s + y) / p ^ i % p)) =
+      (range s).filter (fun i => p ≤ 2 * (y / p ^ i % p)) := by
+    refine filter_congr fun i hi => ?_
     rw [hlt i hi]
-  rw [Finset.range_add_one, Finset.filter_insert, htop]
+  rw [range_add_one, filter_insert, htop]
   split_ifs with hcond
-  · have hns : s ∉ (Finset.range s).filter (fun i => p ≤ 2 * ((d * p ^ s + y) / p ^ i % p)) := by
+  · have hns : s ∉ (range s).filter (fun i => p ≤ 2 * ((d * p ^ s + y) / p ^ i % p)) := by
       simp
-    rw [Finset.card_insert_of_notMem hns, hfilt]
+    rw [card_insert_of_notMem hns, hfilt]
   · simp [hfilt]
 
 private lemma weight_sum_bound {p : ℕ} (hp : p.Prime) (s : ℕ) :
-    3 ^ s * (∑ y ∈ Finset.range (p ^ s), 3 ^ (s - digitCarries p s y)) ≤ (7 * p) ^ s := by
+    3 ^ s * (∑ y ∈ range (p ^ s), 3 ^ (s - digitCarries p s y)) ≤ (7 * p) ^ s := by
   induction s with
   | zero => simp [digitCarries]
   | succ s ih =>
     have hsplit :
-        ∑ y ∈ Finset.range (p ^ (s + 1)), 3 ^ (s + 1 - digitCarries p (s + 1) y) =
-          ∑ x ∈ Finset.range p ×ˢ Finset.range (p ^ s),
+        ∑ y ∈ range (p ^ (s + 1)), 3 ^ (s + 1 - digitCarries p (s + 1) y) =
+          ∑ x ∈ range p ×ˢ range (p ^ s),
             3 ^ (s + 1 - digitCarries p (s + 1) (x.1 * p ^ s + x.2)) := by
-      refine (Finset.sum_bij (fun x _ => x.1 * p ^ s + x.2) ?_ ?_ ?_ ?_).symm
+      refine (sum_bij (fun x _ => x.1 * p ^ s + x.2) ?_ ?_ ?_ ?_).symm
       · intro ⟨d, y⟩ hx
-        simp only [Finset.mem_product, Finset.mem_range] at hx ⊢
+        simp only [mem_product, mem_range] at hx ⊢
         rw [pow_succ']
         nlinarith
       · intro ⟨d₁, y₁⟩ hx₁ ⟨d₂, y₂⟩ hx₂ heq
-        simp only [Finset.mem_product, Finset.mem_range] at hx₁ hx₂
+        simp only [mem_product, mem_range] at hx₁ hx₂
         have hps : 0 < p ^ s := pow_pos hp.pos s
         have h1 : (d₁ * p ^ s + y₁) / p ^ s = d₁ := by
           rw [add_comm, Nat.add_mul_div_right _ _ hps, Nat.div_eq_of_lt hx₁.2, zero_add]
@@ -77,24 +76,24 @@ private lemma weight_sum_bound {p : ℕ} (hp : p.Prime) (s : ℕ) :
       · intro y hy
         have hy' : y < p * p ^ s := by simpa [pow_succ'] using Finset.mem_range.mp hy
         have hps : 0 < p ^ s := pow_pos hp.pos s
-        refine ⟨(y / p ^ s, y % p ^ s), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
-        · exact Finset.mem_range.mpr (Nat.div_lt_of_lt_mul (by rwa [mul_comm]))
-        · exact Finset.mem_range.mpr (Nat.mod_lt y hps)
+        refine ⟨(y / p ^ s, y % p ^ s), mem_product.mpr ⟨?_, ?_⟩, ?_⟩
+        · exact mem_range.mpr (Nat.div_lt_of_lt_mul (by rwa [mul_comm]))
+        · exact mem_range.mpr (Nat.mod_lt y hps)
         · dsimp
           rw [mul_comm, Nat.div_add_mod]
       · intro _ _
         rfl
     have hfactor :
-        ∑ x ∈ Finset.range p ×ˢ Finset.range (p ^ s),
+        ∑ x ∈ range p ×ˢ range (p ^ s),
             3 ^ (s + 1 - digitCarries p (s + 1) (x.1 * p ^ s + x.2)) =
-          (∑ d ∈ Finset.range p, (if p ≤ 2 * d then 1 else 3)) *
-            ∑ y ∈ Finset.range (p ^ s), 3 ^ (s - digitCarries p s y) := by
-      rw [Finset.sum_product, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun d hd => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun y hy => ?_
-      have hd' := Finset.mem_range.mp hd
-      have hy' := Finset.mem_range.mp hy
+          (∑ d ∈ range p, (if p ≤ 2 * d then 1 else 3)) *
+            ∑ y ∈ range (p ^ s), 3 ^ (s - digitCarries p s y) := by
+      rw [sum_product, sum_mul]
+      refine sum_congr rfl fun d hd => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun y hy => ?_
+      have hd' := mem_range.mp hd
+      have hy' := mem_range.mp hy
       have hle := digitCarries_le p s y
       rw [digitCarries_succ hp hd' hy']
       split_ifs with hc
@@ -102,14 +101,14 @@ private lemma weight_sum_bound {p : ℕ} (hp : p.Prime) (s : ℕ) :
         rw [this, one_mul]
       · have : s + 1 - (digitCarries p s y + 0) = (s - digitCarries p s y) + 1 := by omega
         rw [this, pow_succ']
-    have hcoeff : 3 * (∑ d ∈ Finset.range p, (if p ≤ 2 * d then 1 else 3)) ≤ 7 * p := by
-      let A := ((Finset.range p).filter (fun d => ¬ p ≤ 2 * d)).card
-      let B := ((Finset.range p).filter (fun d => p ≤ 2 * d)).card
+    have hcoeff : 3 * (∑ d ∈ range p, (if p ≤ 2 * d then 1 else 3)) ≤ 7 * p := by
+      let A := ((range p).filter (fun d => ¬ p ≤ 2 * d)).card
+      let B := ((range p).filter (fun d => p ≤ 2 * d)).card
       have hAB : B + A = p := by
-        simpa [A, B, Finset.card_range] using
-          (Finset.range p).card_filter_add_card_filter_not (fun d => p ≤ 2 * d)
-      have hsum_AB : ∑ d ∈ Finset.range p, (if p ≤ 2 * d then 1 else 3) = B + 3 * A := by
-        rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const, smul_eq_mul, smul_eq_mul,
+        simpa [A, B, card_range] using
+          (range p).card_filter_add_card_filter_not (fun d => p ≤ 2 * d)
+      have hsum_AB : ∑ d ∈ range p, (if p ≤ 2 * d then 1 else 3) = B + 3 * A := by
+        rw [sum_ite, sum_const, sum_const, smul_eq_mul, smul_eq_mul,
           mul_one, mul_comm A 3]
       rw [hsum_AB]
       rcases eq_or_ne p 2 with rfl | hp2
@@ -118,39 +117,39 @@ private lemma weight_sum_bound {p : ℕ} (hp : p.Prime) (s : ℕ) :
           have := hp.two_le
           omega
         have hA : A ≤ (p + 1) / 2 := by
-          have hsub : (Finset.range p).filter (fun d => ¬ p ≤ 2 * d) ⊆ Finset.range ((p + 1) / 2) := by
+          have hsub : (range p).filter (fun d => ¬ p ≤ 2 * d) ⊆ range ((p + 1) / 2) := by
             intro d hd
-            have := (Finset.mem_filter.mp hd).2
-            exact Finset.mem_range.mpr (by omega)
-          exact (Finset.card_le_card hsub).trans (by simp)
+            have := (mem_filter.mp hd).2
+            exact mem_range.mpr (by omega)
+          exact (card_le_card hsub).trans (by simp)
         omega
     calc
-      3 ^ (s + 1) * (∑ y ∈ Finset.range (p ^ (s + 1)), 3 ^ (s + 1 - digitCarries p (s + 1) y))
-          = (3 * (∑ d ∈ Finset.range p, (if p ≤ 2 * d then 1 else 3))) *
-              (3 ^ s * ∑ y ∈ Finset.range (p ^ s), 3 ^ (s - digitCarries p s y)) := by
+      3 ^ (s + 1) * (∑ y ∈ range (p ^ (s + 1)), 3 ^ (s + 1 - digitCarries p (s + 1) y))
+          = (3 * (∑ d ∈ range p, (if p ≤ 2 * d then 1 else 3))) *
+              (3 ^ s * ∑ y ∈ range (p ^ s), 3 ^ (s - digitCarries p s y)) := by
             rw [hsplit, hfactor, pow_succ']
             ring
       _ ≤ (7 * p) * (7 * p) ^ s := Nat.mul_le_mul hcoeff ih
       _ = (7 * p) ^ (s + 1) := (pow_succ' (7 * p) s).symm
 
 private lemma digitCarries_filter_card {p s r : ℕ} (hp : p.Prime) (hrs : r ≤ s) :
-    ((Finset.range (p ^ s)).filter (fun y => digitCarries p s y < r)).card * 9 ^ s ≤
+    ((range (p ^ s)).filter (fun y => digitCarries p s y < r)).card * 9 ^ s ≤
       3 ^ r * 7 ^ s * p ^ s := by
-  let G := (Finset.range (p ^ s)).filter (fun y => digitCarries p s y < r)
-  have hG : G.card * 3 ^ (s - r) ≤ ∑ y ∈ Finset.range (p ^ s), 3 ^ (s - digitCarries p s y) := by
+  let G := (range (p ^ s)).filter (fun y => digitCarries p s y < r)
+  have hG : G.card * 3 ^ (s - r) ≤ ∑ y ∈ range (p ^ s), 3 ^ (s - digitCarries p s y) := by
     calc
-      G.card * 3 ^ (s - r) = ∑ _ ∈ G, 3 ^ (s - r) := by rw [Finset.sum_const, smul_eq_mul]
+      G.card * 3 ^ (s - r) = ∑ _ ∈ G, 3 ^ (s - r) := by rw [sum_const, smul_eq_mul]
       _ ≤ ∑ y ∈ G, 3 ^ (s - digitCarries p s y) := by
-        refine Finset.sum_le_sum fun y hy => ?_
-        have hyr : digitCarries p s y < r := (Finset.mem_filter.mp hy).2
+        refine sum_le_sum fun y hy => ?_
+        have hyr : digitCarries p s y < r := (mem_filter.mp hy).2
         exact Nat.pow_le_pow_right (by norm_num) (by omega)
-      _ ≤ ∑ y ∈ Finset.range (p ^ s), 3 ^ (s - digitCarries p s y) :=
-        Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+      _ ≤ ∑ y ∈ range (p ^ s), 3 ^ (s - digitCarries p s y) :=
+        sum_le_sum_of_subset (filter_subset _ _)
   have h1 : G.card * 3 ^ (s - r) * 3 ^ s ≤ (7 * p) ^ s := by
     calc
       G.card * 3 ^ (s - r) * 3 ^ s
           = 3 ^ s * (G.card * 3 ^ (s - r)) := by ring
-      _ ≤ 3 ^ s * (∑ y ∈ Finset.range (p ^ s), 3 ^ (s - digitCarries p s y)) :=
+      _ ≤ 3 ^ s * (∑ y ∈ range (p ^ s), 3 ^ (s - digitCarries p s y)) :=
           Nat.mul_le_mul_left _ hG
       _ ≤ (7 * p) ^ s := weight_sum_bound hp s
   have h2 : G.card * 9 ^ s = 3 ^ r * (G.card * 3 ^ (s - r) * 3 ^ s) := by
@@ -221,16 +220,16 @@ theorem OMA.solution :
   have hF_dvd_p : F.card ≤ N / p := by
     have hinj : Set.InjOn (fun m => m / p) (F : Set ℕ) := by
       intro m₁ hm₁ m₂ hm₂ heq
-      have hm1F := Finset.mem_coe.mp hm₁
-      have hm2F := Finset.mem_coe.mp hm₂
-      have hm1_pos : 0 < m₁ := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm1F).1).1
-      have hm2_pos : 0 < m₂ := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm2F).1).1
+      have hm1F := mem_coe.mp hm₁
+      have hm2F := mem_coe.mp hm₂
+      have hm1_pos : 0 < m₁ := (mem_Icc.mp (mem_filter.mp hm1F).1).1
+      have hm2_pos : 0 < m₂ := (mem_Icc.mp (mem_filter.mp hm2F).1).1
       have hdvd1 : p ∣ m₁ :=
         hp.dvd_iff_one_le_factorization hm1_pos.ne' |>.mpr
-          (Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) (Finset.mem_filter.mp hm1F).2))
+          (Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) (mem_filter.mp hm1F).2))
       have hdvd2 : p ∣ m₂ :=
         hp.dvd_iff_one_le_factorization hm2_pos.ne' |>.mpr
-          (Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) (Finset.mem_filter.mp hm2F).2))
+          (Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) (mem_filter.mp hm2F).2))
       dsimp at heq
       calc
         m₁ = (m₁ / p) * p := (Nat.div_mul_cancel hdvd1).symm
@@ -238,16 +237,16 @@ theorem OMA.solution :
         _ = m₂ := Nat.div_mul_cancel hdvd2
     have hmap : ∀ m ∈ (F : Set ℕ), m / p ∈ ((Finset.Icc 1 (N / p)) : Set ℕ) := by
       intro m hm
-      have hmF := Finset.mem_coe.mp hm
-      have hm_icc := Finset.mem_Icc.mp (Finset.mem_filter.mp hmF).1
+      have hmF := mem_coe.mp hm
+      have hm_icc := mem_Icc.mp (mem_filter.mp hmF).1
       have hm_pos : 0 < m := hm_icc.1
       have hdvd : p ∣ m :=
         hp.dvd_iff_one_le_factorization hm_pos.ne' |>.mpr
-          (Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) (Finset.mem_filter.mp hmF).2))
+          (Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) (mem_filter.mp hmF).2))
       have hq_pos : 0 < m / p := Nat.div_pos (Nat.le_of_dvd hm_pos hdvd) hp_pos
       have hq_le : m / p ≤ N / p := Nat.div_le_div_right hm_icc.2
-      exact Finset.mem_coe.mpr (Finset.mem_Icc.mpr ⟨hq_pos, hq_le⟩)
-    have hle := Finset.card_le_card_of_injOn (fun m => m / p) hmap hinj
+      exact mem_coe.mpr (mem_Icc.mpr ⟨hq_pos, hq_le⟩)
+    have hle := card_le_card_of_injOn (fun m => m / p) hmap hinj
     simpa using hle
   by_cases hk204 : k < 204
   · refine (Nat.le_div_iff_mul_le hden_pos).mpr ?_
@@ -274,16 +273,16 @@ theorem OMA.solution :
     have hApq : A.card ≤ N / p ^ q := by
       have hinj : Set.InjOn (fun m => m / p ^ q) (A : Set ℕ) := by
         intro m₁ hm₁ m₂ hm₂ heq
-        have hm1A := Finset.mem_coe.mp hm₁
-        have hm2A := Finset.mem_coe.mp hm₂
-        have hm1F := (Finset.mem_filter.mp hm1A).1
-        have hm2F := (Finset.mem_filter.mp hm2A).1
-        have hm1_pos : 0 < m₁ := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm1F).1).1
-        have hm2_pos : 0 < m₂ := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm2F).1).1
+        have hm1A := mem_coe.mp hm₁
+        have hm2A := mem_coe.mp hm₂
+        have hm1F := (mem_filter.mp hm1A).1
+        have hm2F := (mem_filter.mp hm2A).1
+        have hm1_pos : 0 < m₁ := (mem_Icc.mp (mem_filter.mp hm1F).1).1
+        have hm2_pos : 0 < m₂ := (mem_Icc.mp (mem_filter.mp hm2F).1).1
         have hd1 : p ^ q ∣ m₁ :=
-          (hp.pow_dvd_iff_le_factorization hm1_pos.ne').mpr (Finset.mem_filter.mp hm1A).2
+          (hp.pow_dvd_iff_le_factorization hm1_pos.ne').mpr (mem_filter.mp hm1A).2
         have hd2 : p ^ q ∣ m₂ :=
-          (hp.pow_dvd_iff_le_factorization hm2_pos.ne').mpr (Finset.mem_filter.mp hm2A).2
+          (hp.pow_dvd_iff_le_factorization hm2_pos.ne').mpr (mem_filter.mp hm2A).2
         dsimp at heq
         calc
           m₁ = (m₁ / p ^ q) * p ^ q := (Nat.div_mul_cancel hd1).symm
@@ -291,14 +290,14 @@ theorem OMA.solution :
           _ = m₂ := Nat.div_mul_cancel hd2
       have hmap : ∀ m ∈ (A : Set ℕ), m / p ^ q ∈ ((Finset.Icc 1 (N / p ^ q)) : Set ℕ) := by
         intro m hm
-        have hmA := Finset.mem_coe.mp hm
-        have hmF := (Finset.mem_filter.mp hmA).1
-        have hm_icc := Finset.mem_Icc.mp (Finset.mem_filter.mp hmF).1
+        have hmA := mem_coe.mp hm
+        have hmF := (mem_filter.mp hmA).1
+        have hm_icc := mem_Icc.mp (mem_filter.mp hmF).1
         have hm_pos : 0 < m := hm_icc.1
         have hd : p ^ q ∣ m :=
-          (hp.pow_dvd_iff_le_factorization hm_pos.ne').mpr (Finset.mem_filter.mp hmA).2
+          (hp.pow_dvd_iff_le_factorization hm_pos.ne').mpr (mem_filter.mp hmA).2
         have hqp : 0 < m / p ^ q := Nat.div_pos (Nat.le_of_dvd hm_pos hd) (pow_pos hp_pos q)
-        exact Finset.mem_coe.mpr (Finset.mem_Icc.mpr ⟨hqp, Nat.div_le_div_right hm_icc.2⟩)
+        exact mem_coe.mpr (mem_Icc.mpr ⟨hqp, Nat.div_le_div_right hm_icc.2⟩)
       simpa using Finset.card_le_card_of_injOn (fun m => m / p ^ q) hmap hinj
     have hpq_ge : p * k ^ 2 ≤ p ^ q := by
       have hk2_le : k ^ 2 ≤ 2 ^ (q - 1) := by
@@ -319,53 +318,53 @@ theorem OMA.solution :
     let Br := fun r : ℕ => B.filter (fun m => m.factorization p = r)
     have hB_part : B = (Finset.Ico 1 q).biUnion Br := by
       ext m
-      rw [Finset.mem_biUnion]
+      rw [mem_biUnion]
       constructor
       · intro hm
-        have hmF := (Finset.mem_filter.mp hm).1
-        have hlt := (Finset.mem_filter.mp hmF).2
-        have hr_lt := (Finset.mem_filter.mp hm).2
+        have hmF := (mem_filter.mp hm).1
+        have hlt := (mem_filter.mp hmF).2
+        have hr_lt := (mem_filter.mp hm).2
         have hr_pos : 1 ≤ m.factorization p := by omega
-        exact ⟨m.factorization p, Finset.mem_Ico.mpr ⟨hr_pos, hr_lt⟩,
-          Finset.mem_filter.mpr ⟨hm, rfl⟩⟩
+        exact ⟨m.factorization p, mem_Ico.mpr ⟨hr_pos, hr_lt⟩,
+          mem_filter.mpr ⟨hm, rfl⟩⟩
       · rintro ⟨_, _, hm⟩
-        exact (Finset.mem_filter.mp hm).1
+        exact (mem_filter.mp hm).1
     have hB_disj : Set.PairwiseDisjoint ↑(Finset.Ico 1 q) Br := by
       intro r₁ _ r₂ _ hne
       dsimp [Function.onFun]
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro m hm₁ hm₂
-      exact hne ((Finset.mem_filter.mp hm₁).2.symm.trans (Finset.mem_filter.mp hm₂).2)
+      exact hne ((mem_filter.mp hm₁).2.symm.trans (mem_filter.mp hm₂).2)
     have hB_card : B.card = ∑ r ∈ Finset.Ico 1 q, (Br r).card := by
-      rw [hB_part, Finset.card_biUnion hB_disj]
+      rw [hB_part, card_biUnion hB_disj]
     have hBr_bound : ∀ r ∈ Finset.Ico 1 q,
         (Br r).card * (p * 9 ^ k) ≤ 2 * (27 * 7 ^ 11) ^ q * 9 ^ (k % 12) * N := by
       intro r hr
-      have hr1 : 1 ≤ r := (Finset.mem_Ico.mp hr).1
-      have hrq : r < q := (Finset.mem_Ico.mp hr).2
+      have hr1 : 1 ≤ r := (mem_Ico.mp hr).1
+      have hrq : r < q := (mem_Ico.mp hr).2
       have hrs : r ≤ k - r := by omega
       set s := k - r
       set Q := N / p ^ k
       have hQ_pos : 1 ≤ Q := by
         have hpkN : p ^ k ≤ N := Nat.pow_log_le_self p (by omega)
         exact Nat.div_pos hpkN (pow_pos hp_pos k)
-      let G := (Finset.range (p ^ s)).filter (fun y => digitCarries p s y < r)
+      let G := (range (p ^ s)).filter (fun y => digitCarries p s y < r)
       have hBr_le_G : (Br r).card ≤ (Q + 1) * G.card := by
         let f : ℕ → ℕ × ℕ := fun m => ((m / p ^ r) / p ^ s, (m / p ^ r) % p ^ s)
         have hinj : Set.InjOn f ((Br r) : Set ℕ) := by
           intro m₁ hm₁ m₂ hm₂ heq
-          have hm1B := (Finset.mem_filter.mp (Finset.mem_coe.mp hm₁)).1
-          have hm2B := (Finset.mem_filter.mp (Finset.mem_coe.mp hm₂)).1
-          have hm1F := (Finset.mem_filter.mp hm1B).1
-          have hm2F := (Finset.mem_filter.mp hm2B).1
-          have hm1_pos : 0 < m₁ := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm1F).1).1
-          have hm2_pos : 0 < m₂ := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm2F).1).1
+          have hm1B := (mem_filter.mp (mem_coe.mp hm₁)).1
+          have hm2B := (mem_filter.mp (mem_coe.mp hm₂)).1
+          have hm1F := (mem_filter.mp hm1B).1
+          have hm2F := (mem_filter.mp hm2B).1
+          have hm1_pos : 0 < m₁ := (mem_Icc.mp (mem_filter.mp hm1F).1).1
+          have hm2_pos : 0 < m₂ := (mem_Icc.mp (mem_filter.mp hm2F).1).1
           have hd1 : p ^ r ∣ m₁ :=
             (hp.pow_dvd_iff_le_factorization hm1_pos.ne').mpr
-              (le_of_eq (Finset.mem_filter.mp (Finset.mem_coe.mp hm₁)).2.symm)
+              (le_of_eq (mem_filter.mp (mem_coe.mp hm₁)).2.symm)
           have hd2 : p ^ r ∣ m₂ :=
             (hp.pow_dvd_iff_le_factorization hm2_pos.ne').mpr
-              (le_of_eq (Finset.mem_filter.mp (Finset.mem_coe.mp hm₂)).2.symm)
+              (le_of_eq (mem_filter.mp (mem_coe.mp hm₂)).2.symm)
           have hq_eq : m₁ / p ^ r = m₂ / p ^ r := by
             have h1 := Nat.div_add_mod (m₁ / p ^ r) (p ^ s)
             have h2 := Nat.div_add_mod (m₂ / p ^ r) (p ^ s)
@@ -377,17 +376,17 @@ theorem OMA.solution :
             _ = (m₂ / p ^ r) * p ^ r := by rw [hq_eq]
             _ = m₂ := Nat.div_mul_cancel hd2
         have hmap : ∀ m ∈ ((Br r) : Set ℕ),
-            f m ∈ ((((Finset.range (Q + 1)) ×ˢ G : Finset (ℕ × ℕ)) : Set (ℕ × ℕ))) := by
+            f m ∈ ((((range (Q + 1)) ×ˢ G : Finset (ℕ × ℕ)) : Set (ℕ × ℕ))) := by
           intro m hm
-          have hmBr := Finset.mem_coe.mp hm
-          have hr_eq : m.factorization p = r := (Finset.mem_filter.mp hmBr).2
-          have hmB := (Finset.mem_filter.mp hmBr).1
-          have hmF := (Finset.mem_filter.mp hmB).1
-          have hm_icc := Finset.mem_Icc.mp (Finset.mem_filter.mp hmF).1
+          have hmBr := mem_coe.mp hm
+          have hr_eq : m.factorization p = r := (mem_filter.mp hmBr).2
+          have hmB := (mem_filter.mp hmBr).1
+          have hmF := (mem_filter.mp hmB).1
+          have hm_icc := mem_Icc.mp (mem_filter.mp hmF).1
           have hm_pos : 0 < m := hm_icc.1
           have hm_le_N : m ≤ N := hm_icc.2
           have hcent_lt : m.centralBinom.factorization p < r := by
-            simpa [hr_eq] using (Finset.mem_filter.mp hmF).2
+            simpa [hr_eq] using (mem_filter.mp hmF).2
           have hc_lt : (m / p ^ r) / p ^ s < Q + 1 := by
             have hdiv : (m / p ^ r) / p ^ s = m / p ^ k := by
               rw [Nat.div_div_eq_div_mul, ← pow_add, show r + s = k by omega]
@@ -414,18 +413,18 @@ theorem OMA.solution :
               ext j
               simp [two_mul]
             have hinj_i : Set.InjOn (fun i => r + i + 1)
-                (((Finset.range s).filter (fun i => p ≤ 2 * (((m / p ^ r) % p ^ s) / p ^ i % p))) :
+                (((range s).filter (fun i => p ≤ 2 * (((m / p ^ r) % p ^ s) / p ^ i % p))) :
                   Set ℕ) := by
               intro i₁ _ i₂ _ h
               dsimp at h
               omega
-            have hmap_i : ∀ i ∈ (((Finset.range s).filter (fun i =>
+            have hmap_i : ∀ i ∈ (((range s).filter (fun i =>
                 p ≤ 2 * (((m / p ^ r) % p ^ s) / p ^ i % p))) : Set ℕ),
                 r + i + 1 ∈ (((Finset.Ico 1 (k + 2)).filter
                   (fun j => p ^ j ≤ 2 * (m % p ^ j))) : Set ℕ) := by
               intro i hi
-              have hi' := Finset.mem_filter.mp (Finset.mem_coe.mp hi)
-              have his : i < s := Finset.mem_range.mp hi'.1
+              have hi' := mem_filter.mp (mem_coe.mp hi)
+              have his : i < s := mem_range.mp hi'.1
               have hdig : ((m / p ^ r) % p ^ s) / p ^ i % p = (m / p ^ (r + i)) % p := by
                 have hps_eq : p ^ s = p ^ (s - i) * p ^ i := by
                   rw [← pow_add, show s - i + i = s by omega]
@@ -439,17 +438,17 @@ theorem OMA.solution :
               have hcond : p ≤ 2 * ((m / p ^ (r + i)) % p) := by
                 simpa [hdig] using hi'.2
               have hcarry := carry_at_digit hp hcond
-              exact Finset.mem_coe.mpr (Finset.mem_filter.mpr
-                ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, hcarry⟩)
-            have hcard_le := Finset.card_le_card_of_injOn (fun i => r + i + 1) hmap_i hinj_i
+              exact mem_coe.mpr (mem_filter.mpr
+                ⟨mem_Ico.mpr ⟨by omega, by omega⟩, hcarry⟩)
+            have hcard_le := card_le_card_of_injOn (fun i => r + i + 1) hmap_i hinj_i
             have hle_cent : digitCarries p s ((m / p ^ r) % p ^ s) ≤
                 m.centralBinom.factorization p := by
               simpa [digitCarries, hkum] using hcard_le
             exact lt_of_le_of_lt hle_cent hcent_lt
-          refine Finset.mem_coe.mpr (Finset.mem_product.mpr ⟨Finset.mem_range.mpr hc_lt,
-            Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hy_lt, hy_carries⟩⟩)
-        have hle := Finset.card_le_card_of_injOn f hmap hinj
-        simpa [Finset.card_product] using hle
+          refine mem_coe.mpr (mem_product.mpr ⟨mem_range.mpr hc_lt,
+            mem_filter.mpr ⟨mem_range.mpr hy_lt, hy_carries⟩⟩)
+        have hle := card_le_card_of_injOn f hmap hinj
+        simpa [card_product] using hle
       have hG_bound := digitCarries_filter_card hp hrs
       have h9k : 9 ^ k = 9 ^ r * 9 ^ s := by
         rw [← pow_add, show r + s = k by omega]
@@ -504,13 +503,13 @@ theorem OMA.solution :
               rw [mul_pow, ← pow_mul]; ring
     have hsum_Br :
         B.card * (p * 9 ^ k) ≤ q * (2 * (27 * 7 ^ 11) ^ q * 9 ^ (k % 12) * N) := by
-      rw [hB_card, Finset.sum_mul]
+      rw [hB_card, sum_mul]
       calc
         ∑ r ∈ Finset.Ico 1 q, (Br r).card * (p * 9 ^ k)
             ≤ ∑ _ ∈ Finset.Ico 1 q, 2 * (27 * 7 ^ 11) ^ q * 9 ^ (k % 12) * N :=
-          Finset.sum_le_sum hBr_bound
+          sum_le_sum hBr_bound
         _ = (Finset.Ico 1 q).card * (2 * (27 * 7 ^ 11) ^ q * 9 ^ (k % 12) * N) := by
-          rw [Finset.sum_const, smul_eq_mul]
+          rw [sum_const, smul_eq_mul]
         _ ≤ q * (2 * (27 * 7 ^ 11) ^ q * 9 ^ (k % 12) * N) := by
           refine Nat.mul_le_mul_right _ ?_
           simp only [Nat.card_Ico]
