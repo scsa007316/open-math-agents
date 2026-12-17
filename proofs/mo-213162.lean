@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_213162
 import Mathlib
+open Ideal
+open Submodule.Quotient
 
 theorem OMA.mo213162_prod_dvd {R : Type} [CommRing R] [IsDomain R] {n : ℕ} (x : Fin n → R)
     (s : Finset (Fin n)) (hp : ∀ i ∈ s, Prime (x i))
@@ -29,18 +31,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_213162.main := by
   have he0 : ∀ w, e w ≠ 0 := fun w =>
     Finset.prod_ne_zero_iff.mpr (fun i hi => (hx i (Finset.mem_sdiff.1 hi).1).ne_zero)
   have hle : ∀ (i : {i // i ∈ h}) (w : {w : W // i.val ∉ w.val}),
-      Ideal.span {e w.val} ≤ Ideal.span {x i.val} := by
+      span {e w.val} ≤ span {x i.val} := by
     intro i w
-    rw [Ideal.span_singleton_le_span_singleton]
+    rw [span_singleton_le_span_singleton]
     exact Finset.dvd_prod_of_mem _ (Finset.mem_sdiff.2 ⟨i.2, w.2⟩)
   let a : (W → R) →ₗ[R] (W → R) :=
     { toFun := fun u w => e w * u w
       map_add' := by intro u v; funext w; simp [mul_add]
       map_smul' := by intro r u; funext w; simp; ring }
   let b : (W → R) →ₗ[R] Q := LinearMap.pi fun w =>
-    (Submodule.mkQ (Ideal.span {e w})).comp (LinearMap.proj w)
+    (Submodule.mkQ (span {e w})).comp (LinearMap.proj w)
   let c : Q →ₗ[R] T := LinearMap.pi fun i => LinearMap.pi fun w =>
-    (Submodule.factor (hle i w)).comp (LinearMap.proj (R := R) (φ := fun w : W => R ⧸ Ideal.span {e w}) w.val)
+    (Submodule.factor (hle i w)).comp (LinearMap.proj (R := R) (φ := fun w : W => R ⧸ span {e w}) w.val)
   refine ⟨a, b, c, fun u w => rfl, fun u w => rfl, fun u i w => rfl, ?_, ?_, ?_, ?_⟩
   · intro u v huv
     funext w
@@ -50,30 +52,30 @@ theorem OMA.solution : type_of% @OMA.S_mo_213162.main := by
     · intro hy
       have hd : ∀ w, e w ∣ y w := fun w => by
         have := congrFun hy w
-        exact Ideal.mem_span_singleton.mp ((Submodule.Quotient.mk_eq_zero _).mp this)
+        exact mem_span_singleton.mp ((mk_eq_zero _).mp this)
       choose v hv using hd
       exact ⟨v, funext fun w => (hv w).symm⟩
     · rintro ⟨v, rfl⟩
       funext w
-      exact (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton.mpr (dvd_mul_right _ _))
+      exact (mk_eq_zero _).mpr (mem_span_singleton.mpr (dvd_mul_right _ _))
   · intro q
-    choose r hr using fun w => Submodule.Quotient.mk_surjective (Ideal.span {e w}) (q w)
+    choose r hr using fun w => mk_surjective (span {e w}) (q w)
     exact ⟨r, funext fun w => hr w⟩
   · rw [injective_iff_map_eq_zero]
     intro q hq
     funext w
-    obtain ⟨r, hr⟩ := Submodule.Quotient.mk_surjective _ (q w)
+    obtain ⟨r, hr⟩ := mk_surjective _ (q w)
     rw [← hr]
-    apply (Submodule.Quotient.mk_eq_zero _).mpr
-    rw [Ideal.mem_span_singleton]
+    apply (mk_eq_zero _).mpr
+    rw [mem_span_singleton]
     apply OMA.mo213162_prod_dvd x (h \ w.val) (fun i hi => hx i (Finset.mem_sdiff.1 hi).1)
       (fun i hi j hj hij => hnd i (Finset.mem_sdiff.1 hi).1 j (Finset.mem_sdiff.1 hj).1 hij)
     intro i hi
     have := congrFun (congrFun hq ⟨i, (Finset.mem_sdiff.1 hi).1⟩) ⟨w, (Finset.mem_sdiff.1 hi).2⟩
     have h2 : c q ⟨i, (Finset.mem_sdiff.1 hi).1⟩ ⟨w, (Finset.mem_sdiff.1 hi).2⟩ =
-        Submodule.Quotient.mk r := by
+        mk r := by
       show Submodule.factor (hle ⟨i, (Finset.mem_sdiff.1 hi).1⟩ ⟨w, (Finset.mem_sdiff.1 hi).2⟩) (q w) = _
       rw [← hr]
       rfl
     rw [h2] at this
-    exact Ideal.mem_span_singleton.mp ((Submodule.Quotient.mk_eq_zero _).mp this)
+    exact mem_span_singleton.mp ((mk_eq_zero _).mp this)

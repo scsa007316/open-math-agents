@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_68354
+open Real
 
 theorem OMA.solution : type_of% @OMA.S_mo_68354.main := by
   intro x y z
@@ -6,6 +7,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_68354.main := by
   · rintro ⟨a, b, ha, hb, rfl, rfl, rfl⟩
     exact ⟨sq_nonneg _, mul_nonneg ha hb, sq_nonneg _, by ring⟩
   · rintro ⟨hx, hy, hz, h⟩
-    refine ⟨√x, √z, Real.sqrt_nonneg _, Real.sqrt_nonneg _, Real.sq_sqrt hx, ?_,
-      Real.sq_sqrt hz⟩
-    rw [← Real.sqrt_mul hx, ← h, Real.sqrt_sq hy]
+    refine ⟨√x, √z, sqrt_nonneg _, sqrt_nonneg _, sq_sqrt hx, ?_,
+      sq_sqrt hz⟩
+    rw [← sqrt_mul hx, ← h, sqrt_sq hy]

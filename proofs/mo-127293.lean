@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_127293
+open Finset
+open Ideal.Quotient
 
 /-!
 Proof of OMA.S_mo_127293.main.
@@ -17,19 +19,19 @@ open OMA.S_mo_127293 MvPolynomial
 
 lemma hom_ext (K : Type*) [Field K] {n : ℕ} (Δ : FinSimplicialComplex n) {S : Type*}
     [CommRing S] [Algebra K S] (φ ψ : StanleyReisnerRing K Δ →ₐ[K] S)
-    (h : ∀ j, φ (Ideal.Quotient.mkₐ K (stanleyReisnerIdeal K Δ) (X j)) =
-      ψ (Ideal.Quotient.mkₐ K (stanleyReisnerIdeal K Δ) (X j))) : φ = ψ :=
+    (h : ∀ j, φ (mkₐ K (stanleyReisnerIdeal K Δ) (X j)) =
+      ψ (mkₐ K (stanleyReisnerIdeal K Δ) (X j))) : φ = ψ :=
   Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext fun j => h j)
 
 lemma key (K : Type*) [Field K] {n m : ℕ} (Δ : FinSimplicialComplex n)
     (Δ' : FinSimplicialComplex m) (f : Fin n → Fin m) (hf : IsSimplicialMap Δ Δ' f)
     (τ : Finset (Fin m)) (hτ : τ ∉ Δ'.faces) :
-    (∏ j ∈ τ, ∑ i ∈ Finset.univ.filter (fun i : Fin n => f i = j), (X i : MvPolynomial (Fin n) K))
+    (∏ j ∈ τ, ∑ i ∈ univ.filter (fun i : Fin n => f i = j), (X i : MvPolynomial (Fin n) K))
       ∈ stanleyReisnerIdeal K Δ := by
   classical
-  rw [Finset.prod_sum]
+  rw [prod_sum]
   refine Ideal.sum_mem _ fun p hp => ?_
-  rw [Finset.mem_pi] at hp
+  rw [mem_pi] at hp
   have hpf : ∀ (j : Fin m) (hj : j ∈ τ), f (p j hj) = j := fun j hj => by
     have := hp j hj
     simpa using this
@@ -42,7 +44,7 @@ lemma key (K : Type*) [Field K] {n m : ℕ} (Δ : FinSimplicialComplex n)
     simp only at hxy
     rw [← h1, ← h2, hxy]
   have hprod : (∏ x ∈ τ.attach, (X (p x.1 x.2) : MvPolynomial (Fin n) K)) = faceMonomial K σ := by
-    rw [faceMonomial, hσ, Finset.prod_image hinj]
+    rw [faceMonomial, hσ, prod_image hinj]
   rw [hprod]
   apply Ideal.subset_span
   refine ⟨σ, ?_, rfl⟩
@@ -50,7 +52,7 @@ lemma key (K : Type*) [Field K] {n m : ℕ} (Δ : FinSimplicialComplex n)
   apply hτ
   have himg : σ.image f = τ := by
     ext j
-    simp only [hσ, Finset.mem_image, Finset.mem_attach, true_and]
+    simp only [hσ, mem_image, mem_attach, true_and]
     constructor
     · rintro ⟨i, ⟨x, rfl⟩, rfl⟩
       rw [hpf x.1 x.2]; exact x.2
@@ -68,29 +70,29 @@ theorem OMA.solution : type_of% @OMA.S_mo_127293.main := by
   · intro n m Δ Δ' f hf
     classical
     let P : MvPolynomial (Fin m) K →ₐ[K] StanleyReisnerRing K Δ :=
-      aeval fun j => ∑ i ∈ Finset.univ.filter (fun i : Fin n => f i = j),
-        Ideal.Quotient.mkₐ K (stanleyReisnerIdeal K Δ) (X i)
+      aeval fun j => ∑ i ∈ univ.filter (fun i : Fin n => f i = j),
+        mkₐ K (stanleyReisnerIdeal K Δ) (X i)
     have hP : ∀ a ∈ stanleyReisnerIdeal K Δ', P a = 0 := by
       intro a ha
       have hle : stanleyReisnerIdeal K Δ' ≤ RingHom.ker P := by
         rw [stanleyReisnerIdeal, Ideal.span_le]
         rintro q ⟨τ, hτ, rfl⟩
         rw [SetLike.mem_coe, RingHom.mem_ker]
-        have e : P (faceMonomial K τ) = Ideal.Quotient.mkₐ K (stanleyReisnerIdeal K Δ)
-            (∏ j ∈ τ, ∑ i ∈ Finset.univ.filter (fun i : Fin n => f i = j), X i) := by
+        have e : P (faceMonomial K τ) = mkₐ K (stanleyReisnerIdeal K Δ)
+            (∏ j ∈ τ, ∑ i ∈ univ.filter (fun i : Fin n => f i = j), X i) := by
           simp [P, faceMonomial, map_prod, map_sum]
-        rw [e, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+        rw [e, mkₐ_eq_mk, eq_zero_iff_mem]
         exact key K Δ Δ' f hf τ hτ
       exact hle ha
-    refine ⟨Ideal.Quotient.liftₐ _ P hP, fun j => ?_, fun ψ hψ => ?_⟩
-    · have := AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp _ P hP) (X j)
+    refine ⟨liftₐ _ P hP, fun j => ?_, fun ψ hψ => ?_⟩
+    · have := AlgHom.congr_fun (liftₐ_comp _ P hP) (X j)
       rw [AlgHom.comp_apply] at this
       rw [this]
       simp [P]
     · apply hom_ext K Δ'
       intro j
       rw [hψ j]
-      have := AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp _ P hP) (X j)
+      have := AlgHom.congr_fun (liftₐ_comp _ P hP) (X j)
       rw [AlgHom.comp_apply] at this
       rw [this]
       simp [P]
@@ -98,7 +100,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_127293.main := by
     apply hom_ext K Δ
     intro j
     rw [hφ j]
-    simp [Finset.filter_eq']
+    simp [filter_eq']
   · intro n m l Δ Δ' Δ'' f g φf φg φgf hf hg hgf
     classical
     apply hom_ext K Δ''
@@ -106,16 +108,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_127293.main := by
     rw [hgf k, AlgHom.comp_apply, hg k, map_sum]
     simp_rw [hf]
     symm
-    rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ.filter (fun i : Fin n => g (f i) = k))
-      (t := Finset.univ.filter (fun j : Fin m => g j = k)) (g := f)]
-    · refine Finset.sum_congr rfl fun j hj => ?_
-      rw [Finset.mem_filter] at hj
+    rw [← sum_fiberwise_of_maps_to (s := univ.filter (fun i : Fin n => g (f i) = k))
+      (t := univ.filter (fun j : Fin m => g j = k)) (g := f)]
+    · refine sum_congr rfl fun j hj => ?_
+      rw [mem_filter] at hj
       congr 1
       ext i
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
       constructor
       · intro h; exact ⟨by rw [h]; exact hj.2, h⟩
       · rintro ⟨_, h⟩; exact h
     · intro i hi
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+      simp only [mem_filter, mem_univ, true_and] at hi ⊢
       exact hi
