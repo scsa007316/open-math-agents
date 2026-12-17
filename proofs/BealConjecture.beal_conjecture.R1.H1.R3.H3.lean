@@ -76,41 +76,6 @@ theorem power_residue_criterion {q h : ℕ} [Fact q.Prime] (idx : r*h=q-1)
       rw [e, zero_pow (by intro h0; rw [h0, Nat.zero_mul] at idx; omega)])
     rw [←pow_mul, idx, ZMod.pow_card_sub_one_eq_one x0]
 
-/-- For any prime rows satisfying the index divisibility, every choice
-of bases invertible in those rows admits a character matrix. -/
-theorem exists_of_unit_bases (q : κ → ℕ) (qp : ∀ j, (q j).Prime)
-    (divides : ∀ j, r ∣ q j - 1)
-    (units : ∀ j i, (base i : ZMod (q j)) ≠ 0) :
-    ∃ M : SupportCharacterMatrix r ι κ base, M.prime = q := by
-  classical
-  choose h idx using divides
-  have row (j : κ) :
-      ∃ (t : (ZMod (q j))ˣ) (c : ι → ℕ), orderOf t = r ∧
-        ∀ i, (base i : ZMod (q j)) ^ h j = (t : ZMod (q j)) ^ c i := by
-    let : Fact (q j).Prime := ⟨qp j⟩
-    obtain ⟨g,gen⟩ := IsCyclic.exists_generator (α := (ZMod (q j))ˣ)
-    have og : orderOf g = q j - 1 := by
-      rw [orderOf_eq_card_of_forall_mem_zpowers gen, Nat.card_units,
-        Nat.card_eq_fintype_card, ZMod.card]
-    have hpos : 0 < h j := by
-      have hj := idx j
-      have hjq := (qp j).two_le
-      by_contra! hn
-      rw [show h j = 0 by omega, Nat.mul_zero] at hj
-      omega
-    have hdiv : h j ∣ orderOf g := by rw [og, idx j]; exact dvd_mul_left _ _
-    have genOrd : orderOf (g ^ h j) = r := by
-      rw [orderOf_pow_of_dvd hpos.ne' hdiv, og, idx j, Nat.mul_div_cancel _ hpos]
-    let a (i : ι) : (ZMod (q j))ˣ := Units.mk0 (base i : ZMod (q j)) (units j i)
-    have col (i : ι) : ∃ k : ℕ, g ^ k = a i := mem_powers_iff_mem_zpowers.mpr (gen (a i))
-    choose c hc using col
-    refine ⟨g ^ h j, c, genOrd, fun i => ?_⟩
-    change ((a i : (ZMod (q j))ˣ) : ZMod (q j)) ^ h j = _
-    exact congrArg Units.val (show (a i)^(h j) = (g^(h j))^(c i) by
-      rw [←hc i, pow_right_comm])
-  choose t c ord ev using row
-  exact ⟨⟨q, qp, h, fun j => (idx j).symm, t, ord, c, ev⟩, rfl⟩
-
 variable [Fintype ι]
 
 /-- Applying a single character to the product converts multiplication of
@@ -187,66 +152,6 @@ theorem lift_power_layer (a t:ℤ_[p]) (r:ℕ)
   rintro y ⟨e,d⟩
   exact unique y (by rw [ev,e,sub_self]) (by rwa [der])
 
-/-- At finitely many primes at once, one unbounded family of *integer* input
-pairs has genuine p-adic output roots, even at primes dividing the exponent. -/
-theorem local_output_at_marked_prime {A i j r:ℕ} (ip:0 < i) (rp:0 < r)
-    (mult:p*r^2∣A) :
-    ∃! z:ℤ_[p], z^r=(A:ℤ_[p])^i+(((A+1)^r:ℕ):ℤ_[p])^j ∧
-      ‖z-((A+1:ℕ):ℤ_[p])^j‖ < ‖(r:ℤ_[p])‖ := by
-  have pA : p∣A := (dvd_mul_right ..).trans mult
-  have pnext : ¬p∣A+1 := by
-    intro d
-    exact (Fact.out (p:=p.Prime)).not_dvd_one ((Nat.dvd_add_iff_right pA).mpr d)
-  have next : ‖((A+1:ℕ):ℤ_[p])‖=1 := PadicInt.norm_natCast_eq_one_iff.mpr
-    ((Fact.out (p:=p.Prime)).coprime_iff_not_dvd.mpr pnext)
-  have rn : 0<‖(r:ℤ_[p])‖^2 := pow_pos (norm_pos_iff.mpr (by exact_mod_cast rp.ne')) _
-  obtain ⟨k,hk⟩:=mult
-  have bound : ‖(A:ℤ_[p])‖ < ‖(r:ℤ_[p])‖^2 := calc
-    _ = ‖(p:ℤ_[p])‖*‖(r:ℤ_[p])‖^2*‖(k:ℤ_[p])‖ := by rw [hk]; push_cast; simp [norm_mul]
-    _ ≤ ‖(p:ℤ_[p])‖*‖(r:ℤ_[p])‖^2*1 := by gcongr; apply PadicInt.norm_le_one
-    _ < _ := by
-      rw [mul_one]
-      exact mul_lt_of_lt_one_left rn (PadicInt.norm_natCast_lt_one_iff.mpr dvd_rfl)
-  have powbd : ‖(A:ℤ_[p])^i‖ < ‖(r:ℤ_[p])‖^2 := by
-    rw [norm_pow]
-    exact (pow_le_of_le_one (norm_nonneg _) (PadicInt.norm_le_one _) ip.ne').trans_lt bound
-  let v:=((A+1:ℕ):ℤ_[p])^j
-  let T:=(A:ℤ_[p])^i+(((A+1)^r:ℕ):ℤ_[p])^j
-  have der : ‖(r:ℤ_[p])*v^(r-1)‖=‖(r:ℤ_[p])‖ := by simp only [v,norm_mul,norm_pow,next,one_pow,mul_one]
-  have close : ‖v^r-T‖ < ‖(r:ℤ_[p])*v^(r-1)‖^2 := by
-    rw [der]
-    have eq : v^r-T= -(A:ℤ_[p])^i := by dsimp [v,T]; push_cast; rw [←pow_mul,←pow_mul,mul_comm j r]; ring
-    rwa [eq,norm_neg]
-  simpa only [der,v,T] using lift_power_layer v T r close
-
-theorem finite_prime_sets_admit_layers (S:Finset ℕ) (i j r N:ℕ)
-    (ip:0 < i) (jp:0 < j) (rp:0 < r) (primes:∀p∈S,p.Prime) :
-    ∃ A B:ℕ, N<A ∧ N<B ∧ A.Coprime B ∧ ∀p∈S, ∀ _hp:Fact p.Prime,
-      ∃ C:ℤ_[p], C≠0 ∧ C≠1 ∧ (A:ℤ_[p])^i+(B:ℤ_[p])^j=C^r := by
-  let A:=(∏p∈S,p)*r^2*(N+2)
-  let B:=(A+1)^r
-  have pp:0<∏p∈S,p := Finset.prod_pos fun q h => (primes q h).pos
-  have rr:0<r^2 := pow_pos rp _
-  have na:N<A := by
-    have b:=Nat.mul_le_mul_right (N+2) (show 1≤(∏p∈S,p)*r^2 from Nat.mul_pos pp rr)
-    dsimp [A]; omega
-  have ab:A<B := by dsimp [B]; exact (Nat.lt_succ_self A).trans_le (Nat.le_self_pow rp.ne' _)
-  refine ⟨A,B,na,na.trans ab,(Nat.coprime_self_add_right.mpr (by simp)).pow_right r,?_⟩
-  intro q h fact
-  letI:Fact q.Prime:=fact
-  have dv:q*r^2∣A := (mul_dvd_mul (Finset.dvd_prod_of_mem (fun n:ℕ => n) h) (dvd_refl (r^2))).trans (dvd_mul_right ..)
-  obtain ⟨z,⟨e,_⟩,_⟩ := local_output_at_marked_prime (p:=q) (j:=j) ip rp dv
-  change z^r=(A:ℤ_[q])^i+(B:ℤ_[q])^j at e
-  have a1 : 1≤A^i := pow_pos (by omega : 0<A) _
-  have b1 : 1≤B^j := pow_pos (by omega : 0<B) _
-  refine ⟨z,?_,?_,e.symm⟩
-  · intro h; rw [h,zero_pow rp.ne'] at e
-    have : (0:ℕ)=A^i+B^j := by exact_mod_cast e
-    omega
-  · intro h; rw [h,one_pow] at e
-    have : (1:ℕ)=A^i+B^j := by exact_mod_cast e
-    omega
-
 end BealLayers.PadicMotion
 
 namespace BealLayers.LocalGlobal
@@ -275,147 +180,10 @@ theorem tame_power_residue_lift {q r N : ℕ} [hq : Fact q.Prime]
   exact ⟨z,⟨zr,((equal_residues_iff_near z a).mpr near).trans red⟩,fun w h =>
     uniq w ⟨h.1,der ▸ (equal_residues_iff_near w a).mp (h.2.trans red.symm)⟩⟩
 
-/-- The valuation at each of the distinct prime generators is its
-corresponding exponent, even when some exponents are zero. -/
-theorem prime_product_exponent {ι : Type*} [Fintype ι] {b : ι → ℕ}
-    (prime : ∀ i, (b i).Prime) (distinct : Function.Injective b) (e : ι → ℕ) (i : ι) :
-    (∏ j, b j ^ e j).factorization (b i) = e i := by
-  classical
-  rw [Nat.factorization_prod_apply (fun j _ => pow_ne_zero _ (prime j).ne_zero)]
-  rw [Finset.sum_eq_single i]
-  · exact Nat.factorization_pow_self (prime i)
-  · intro j _ ji
-    apply Nat.factorization_eq_zero_of_not_dvd
-    intro h
-    exact ji (distinct (((Nat.prime_dvd_prime_iff_eq (prime i) (prime j)).mp ((prime i).dvd_of_dvd_pow h)).symm))
-  · simp
-
-theorem prime_product_power_iff {ι : Type*} [Fintype ι] {b : ι → ℕ}
-    (prime : ∀ i, (b i).Prime) (distinct : Function.Injective b) (e : ι → ℕ) (r : ℕ) :
-    (∃ c : ℕ, c^r=∏ i,b i^e i) ↔ ∀ i, r ∣ e i := by
-  classical
-  constructor
-  · rintro ⟨c,h⟩ i
-    have ord := prime_product_exponent prime distinct e i
-    rw [←h,Nat.factorization_pow,Finsupp.smul_apply,smul_eq_mul] at ord
-    exact ord ▸ dvd_mul_right _ _
-  · intro h
-    refine ⟨∏ i,b i^(e i/r),?_⟩
-    rw [←Finset.prod_pow]
-    exact Finset.prod_congr rfl fun i _ => by rw [←pow_mul,Nat.div_mul_cancel (h i)]
-
-end BealLayers.LocalGlobal
-
-namespace BealLayers.LocalGlobal
-namespace SupportCharacterMatrix
-
-variable {ι κ : Type*} [Fintype ι] {r : ℕ} [hr : Fact r.Prime] {base : ι → ℕ}
-
-/-- At every test prime the kernel detects exact p-adic solvability of
-the product, including when the test family is empty. -/
-theorem kernel_iff_padic_roots (M : SupportCharacterMatrix r ι κ base) (e : ι → ℕ) :
-    M.matrix.mulVec (fun i => (e i : ZMod r)) = 0 ↔
-      ∀ j, ∀ (_hq : Fact (M.prime j).Prime), ∃ z : ℤ_[M.prime j],
-        z^r=((∏ i,base i^e i : ℕ) : ℤ_[M.prime j]) := by
-  rw [M.kernel_iff_local_powers]
-  constructor
-  · intro roots j hq
-    obtain ⟨u,h⟩ := roots j
-    have nz : ((∏ i,base i^e i : ℕ) : ZMod (M.prime j)) ≠ 0 := by
-      push_cast
-      exact Finset.prod_ne_zero_iff.mpr fun i _ => pow_ne_zero _ (M.base_ne_zero j i)
-    have un : u ≠ 0 := fun zero => nz (by rw [←h,zero,zero_pow hr.out.ne_zero])
-    have qp := (M.prime_isPrime j).two_le
-    have dr : r ∣ M.prime j-1 := (M.index_eq j) ▸ dvd_mul_right r _
-    have rle := Nat.le_of_dvd (by omega : 0 < M.prime j-1) dr
-    obtain ⟨z,web,_⟩ := tame_power_residue_lift (Nat.not_dvd_of_pos_of_lt hr.out.pos (by omega)) un h
-    exact ⟨z,web.1⟩
-  · intro roots j
-    let : Fact (M.prime j).Prime := ⟨M.prime_isPrime j⟩
-    obtain ⟨z,h⟩ := roots j inferInstance
-    exact ⟨PadicInt.toZMod z,by simpa only [map_pow,map_natCast] using congrArg PadicInt.toZMod h⟩
-
-/-- Positive exponents representing any residue vector; all generating
-primes stay in the support, including coordinates whose residue is zero. -/
-def positiveLift (v : ι → ZMod r) (i : ι) : ℕ := (v i).val+r
-
-omit [Fintype ι] in
-private theorem lift_cast (v : ι → ZMod r) :
-    (fun i => (positiveLift v i : ZMod r)) = v := by ext i; simp [positiveLift]
-
-theorem lifted_product_power_iff_zero (prime : ∀ i, (base i).Prime)
-    (distinct : Function.Injective base) (v : ι → ZMod r) :
-    (∃ c : ℕ, c^r=∏ i,base i^positiveLift v i) ↔ v=0 := by
-  rw [prime_product_power_iff prime distinct]
-  constructor
-  · intro h
-    funext i
-    simpa [positiveLift] using (ZMod.natCast_eq_zero_iff _ _).mpr (h i)
-  · rintro rfl i
-    simp [positiveLift]
-
-/-- A nonzero kernel vector supplies a positive product of the distinct
-generating primes that has roots at every test prime but no natural root. -/
-theorem singular_local_nonpower (M : SupportCharacterMatrix r ι κ base)
-    (prime : ∀ i, (base i).Prime) (distinct : Function.Injective base)
-    (singular : ¬ Function.Injective M.matrix.mulVec) :
-    ∃ e : ι → ℕ, (∀ i, 0 < e i) ∧
-      (∀ j, ∀ (_hq : Fact (M.prime j).Prime), ∃ z : ℤ_[M.prime j],
-        z^r=((∏ i,base i^e i : ℕ) : ℤ_[M.prime j])) ∧
-      ¬∃ c : ℕ, c^r=∏ i,base i^e i := by
-  classical
-  have non : ¬ ∀ v, M.matrix.mulVec v=0 → v=0 := by
-    intro h
-    exact singular (LinearMap.ker_eq_bot.mp (Matrix.ker_mulVecLin_eq_bot_iff.mpr h))
-  push Not at non
-  obtain ⟨v,ker,nz⟩ := non
-  refine ⟨positiveLift v,fun i => Nat.add_pos_right _ hr.out.pos,(M.kernel_iff_padic_roots _).mp ?_,
-    fun g => nz ((lifted_product_power_iff_zero prime distinct v).mp g)⟩
-  rwa [lift_cast]
-
-/-- The local tests detect ordinary powers on every product with this
-exact prime support if and only if the character matrix is injective. -/
-theorem injective_iff_uniform_reconstruction (M : SupportCharacterMatrix r ι κ base)
-    (prime : ∀ i, (base i).Prime) (distinct : Function.Injective base) :
-    Function.Injective M.matrix.mulVec ↔
-      ∀ e : ι → ℕ, (∀ i, 0 < e i) →
-      (∀ j, ∀ (_hq : Fact (M.prime j).Prime), ∃ z : ℤ_[M.prime j],
-        z^r=((∏ i,base i^e i : ℕ) : ℤ_[M.prime j])) →
-      ∃ c : ℕ, c^r=∏ i,base i^e i := by
-  constructor
-  · intro inj e _ h
-    exact ⟨_,(M.global_power_of_injective inj e
-      ((M.kernel_iff_local_powers e).mp ((M.kernel_iff_padic_roots e).mpr h))).2⟩
-  · intro uniform
-    by_contra bad
-    obtain ⟨e,ep,roots,none⟩ := M.singular_local_nonpower prime distinct bad
-    exact none (uniform e ep roots)
-
-/-- The number of locally admissible exponent classes is determined
-exactly by the rank of the matrix of characters. -/
-theorem card_locally_admissible_classes (M : SupportCharacterMatrix r ι κ base) :
-    Nat.card {v : ι → ZMod r // ∀ j, ∀ (_hq : Fact (M.prime j).Prime),
-      ∃ z : ℤ_[M.prime j], z^r=((∏ i,base i^positiveLift v i : ℕ) : ℤ_[M.prime j])} =
-    r^(Fintype.card ι - Module.finrank (ZMod r) (LinearMap.range M.matrix.mulVecLin)) := by
-  classical
-  let L := M.matrix.mulVecLin
-  have ident (v : ι → ZMod r) := M.kernel_iff_padic_roots (positiveLift v)
-  have equiv := Equiv.subtypeEquivRight (fun v => by
-    simpa only [lift_cast] using (ident v).symm)
-  change Nat.card _ = _
-  have card : Nat.card {v : ι → ZMod r // M.matrix.mulVec v=0} =
-      r^Module.finrank (ZMod r) (LinearMap.ker L) := by
-    change Nat.card (LinearMap.ker L) = _
-    rw [Nat.card_eq_fintype_card,Module.card_eq_pow_finrank (K:=ZMod r),ZMod.card]
-  have ranks := L.finrank_range_add_finrank_ker
-  rw [Module.finrank_pi] at ranks
-  exact (Nat.card_congr equiv).trans (card.trans (congrArg (r^·) (by dsimp [L] at *; omega)))
-
-end SupportCharacterMatrix
 end BealLayers.LocalGlobal
 
 /- The private Barlow–Abel and first-case lemmas below are taken from
-Left to Solve, BealConjecture.beal_conjecture.R3.H3.R2, by @noaholland. -/
+Left to Solve, BealConjecture.beal_conjecture.R3.H3.R2,. -/
 
 namespace BealLayers.LocalGlobal.Germain
 
@@ -445,7 +213,7 @@ private lemma cofactor {p : ℕ} (hodd : Odd p) (y z : ℤ) :
 /-- Barlow-Abel relation: if u ^ p + v ^ p + w ^ p = 0 with u, v coprime and p not dividing w,
 then u + v is a p-th power and so is the cofactor, which is p * u ^ (p - 1) modulo u + v. -/
 private lemma barlow {p : ℕ} (hp : p.Prime) (hodd : Odd p) {u v w : ℤ} (huv : IsCoprime u v)
-    (h : u ^ p + v ^ p + w ^ p = 0) (hw : ¬ (p : ℤ) ∣ w) :
+    (hw : ¬ (p : ℤ) ∣ w) (h : u ^ p + v ^ p + w ^ p = 0 := by linear_combination h) :
     ∃ a α : ℤ, u + v = a ^ p ∧ (u + v) ∣ α ^ p - (p : ℤ) * u ^ (p - 1) := by
   obtain ⟨φ, hφ, hdiv⟩ := cofactor hodd u v
   have hprod : (u + v) * φ = (-w) ^ p := by
@@ -534,14 +302,14 @@ known to divide x. -/
 private lemma core {p q : ℕ} [Fact q.Prime] (hp : p.Prime) (hodd : Odd p)
     (hA : ∀ e1 e2 e3 : ZMod q, e1 ^ p + e2 ^ p + e3 ^ p = 0 → e1 = 0 ∨ e2 = 0 ∨ e3 = 0)
     (hB : ∀ t : ZMod q, t ^ p ≠ (p : ZMod q))
-    {x y z : ℤ} (h : x ^ p + y ^ p + z ^ p = 0)
+    {x y z : ℤ}
     (hxy : IsCoprime x y) (hyz : IsCoprime y z) (hxz : IsCoprime x z)
     (hpx : ¬ (p : ℤ) ∣ x) (hpy : ¬ (p : ℤ) ∣ y) (hpz : ¬ (p : ℤ) ∣ z)
-    (hx : (x : ZMod q) = 0) : False := by
+    (hx : (x : ZMod q) = 0) (h : x ^ p + y ^ p + z ^ p = 0 := by linear_combination h) : False := by
   have hp0 : p ≠ 0 := hp.ne_zero
-  obtain ⟨a, α, ha, hα⟩ := barlow hp hodd hyz (by linear_combination h) hpx
-  obtain ⟨b, -, hb, -⟩ := barlow hp hodd hxz.symm (by linear_combination h) hpy
-  obtain ⟨c, -, hc, -⟩ := barlow hp hodd hxy h hpz
+  obtain ⟨a, α, ha, hα⟩ := barlow hp hodd hyz hpx
+  obtain ⟨b, -, hb, -⟩ := barlow hp hodd hxz.symm hpy
+  obtain ⟨c, -, hc, -⟩ := barlow hp hodd hxy hpz h
   have ha' : (y : ZMod q) + (z : ZMod q) = (a : ZMod q) ^ p := by
     exact_mod_cast congrArg (Int.cast : ℤ → ZMod q) ha
   have hb' : (z : ZMod q) + (x : ZMod q) = (b : ZMod q) ^ p := by
@@ -594,9 +362,9 @@ private theorem criterion {p q : ℕ} [Fact q.Prime] (hp : p.Prime) (hodd : Odd 
   have hc := congrArg (Int.cast : ℤ → ZMod q) h
   push_cast at hc
   rcases hA _ _ _ hc with t | t | t
-  · exact core hp hodd hA hB h hxy hyz hxz hpx hpy hpz t
-  · exact core hp hodd hA hB (by linear_combination h) hyz hxz.symm hxy.symm hpy hpz hpx t
-  · exact core hp hodd hA hB (by linear_combination h) hxz.symm hxy hyz.symm hpz hpx hpy t
+  · exact core hp hodd hA hB hxy hyz hxz hpx hpy hpz t h
+  · exact core hp hodd hA hB hyz hxz.symm hxy.symm hpy hpz hpx t
+  · exact core hp hodd hA hB hxz.symm hxy hyz.symm hpz hpx hpy t
 
 /-- Property (A) for q = 2 p + 1. -/
 private lemma germain_A {p q : ℕ} [Fact q.Prime] (hp0 : p ≠ 0) (hp3 : 3 ≤ p) (hq : q = 2 * p + 1) :
@@ -659,13 +427,13 @@ private lemma coprime_third {a b c m n k : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) (h
 divides a specified coordinate must divide that same coordinate twice. -/
 theorem fermat_divisible_coordinate_square {p : ℕ} {x y z : ℤ}
     (hp : p.Prime) (po : Odd p) (xy : IsCoprime x y) (xz : IsCoprime x z)
-    (eq : x^p + y^p + z^p = 0) (px : (p : ℤ) ∣ x) : (p : ℤ)^2 ∣ x := by
+    (px : (p : ℤ) ∣ x) (eq : x^p + y^p + z^p = 0 := by linear_combination signed) : (p : ℤ)^2 ∣ x := by
   let : Fact p.Prime := ⟨hp⟩
   have pp : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
   have py : ¬(p : ℤ) ∣ y := fun h => pp.not_isUnit (xy.isUnit_of_dvd' px h)
   have pz : ¬(p : ℤ) ∣ z := fun h => pp.not_isUnit (xz.isUnit_of_dvd' px h)
-  obtain ⟨a,_,ha,_⟩ := barlow hp po xy eq pz
-  obtain ⟨b,_,hb,_⟩ := barlow hp po xz (by linear_combination eq) py
+  obtain ⟨a,_,ha,_⟩ := barlow hp po xy pz eq
+  obtain ⟨b,_,hb,_⟩ := barlow hp po xz py (by linear_combination eq)
   have zeroX := (ZMod.intCast_zmod_eq_zero_iff_dvd x p).mpr px
   have linear : (y : ZMod p) + (z : ZMod p) = 0 := by
     have e := congrArg (Int.cast : ℤ → ZMod p) eq
@@ -739,13 +507,13 @@ theorem sophie_germain_square_and_auxiliary {p A B C : ℕ}
   · rcases pp.dvd_or_dvd mark with ab|c
     · rcases pp.dvd_or_dvd ab with a|b
       · left
-        exact_mod_cast fermat_divisible_coordinate_square hp po xy xz signed a
+        exact_mod_cast fermat_divisible_coordinate_square hp po xy xz a signed
       · right; left
         exact_mod_cast fermat_divisible_coordinate_square hp po xy.symm yz
-          (by linear_combination signed) b
+          b
     · right; right
       exact_mod_cast (dvd_neg.mp (fermat_divisible_coordinate_square hp po xz.symm yz.symm
-        (by linear_combination signed) c))
+        c))
   · have reduce := congrArg (Int.cast : ℤ → ZMod q) signed
     push_cast at reduce
     rcases aux _ _ _ reduce with a|b|c
@@ -756,49 +524,6 @@ theorem sophie_germain_square_and_auxiliary {p A B C : ℕ}
 end BealLayers.LocalGlobal.Germain
 
 namespace BealLayers.LocalGlobal
-
-/-- For products of distinct prime bases, existence of the ordinary
-positive root and equality to every selected p-adic branch have explicit
-and separately checkable exponent and residue conditions. -/
-theorem prescribed_support_branches_iff {ι κ : Type*} [Fintype ι] {r : ℕ}
-    [hr : Fact r.Prime] {b : ι → ℕ} (M : SupportCharacterMatrix r ι κ b)
-    (prime : ∀ i, (b i).Prime) (distinct : Function.Injective b) (e : ι → ℕ)
-    (z : (j : κ) → (_h : Fact (M.prime j).Prime) → ℤ_[M.prime j])
-    (roots : ∀ j, ∀ (h : Fact (M.prime j).Prime),
-      (z j h)^r=((∏ i,b i^e i : ℕ) : ℤ_[M.prime j])) :
-    let B := ∏ i,b i^(e i/r)
-    (∃ c : ℕ, 0<c ∧ c^r=∏ i,b i^e i ∧
-      ∀ j, ∀ (h : Fact (M.prime j).Prime), z j h=(c:ℤ_[M.prime j])) ↔
-    (∀ i, r ∣ e i) ∧ ∀ j, ∀ (h : Fact (M.prime j).Prime), PadicInt.toZMod (z j h)=(B:ZMod (M.prime j)) := by
-  intro B
-  have rebuild (dv : ∀ i,r ∣ e i) : B^r=∏ i,b i^e i := by
-    dsimp [B]
-    rw [←Finset.prod_pow]
-    exact Finset.prod_congr rfl fun i _ => by rw [←pow_mul,Nat.div_mul_cancel (dv i)]
-  have bp : 0<B := Finset.prod_pos fun i _ => pow_pos (prime i).pos _
-  constructor
-  · rintro ⟨c,_,cr,selections⟩
-    have dv := (prime_product_power_iff prime distinct e r).mp ⟨c,cr⟩
-    have cb : c=B := Nat.pow_left_injective hr.out.ne_zero (cr.trans (rebuild dv).symm)
-    exact ⟨dv,fun j h => by rw [selections j h,cb,map_natCast]⟩
-  · rintro ⟨dv,selected⟩
-    refine ⟨B,bp,rebuild dv,?_⟩
-    intro j hq
-    let q := M.prime j
-    have qgt := (M.prime_isPrime j).two_le
-    have dr : r ∣ M.prime j-1 := (M.index_eq j) ▸ dvd_mul_right r _
-    have rle := Nat.le_of_dvd (by omega : 0 < M.prime j-1) dr
-    have unit : (B : ZMod q) ≠ 0 := by
-      dsimp [B,q]
-      push_cast
-      exact Finset.prod_ne_zero_iff.mpr fun i _ => pow_ne_zero _ (M.base_ne_zero j i)
-    have rb : (B : ZMod q)^r=((∏ i,b i^e i : ℕ) : ZMod q) := by
-      simpa only [Nat.cast_pow] using congrArg (fun n : ℕ => (n : ZMod q)) (rebuild dv)
-    have ib : (B : ℤ_[M.prime j])^r=((∏ i,b i^e i : ℕ) : ℤ_[M.prime j]) := by exact_mod_cast rebuild dv
-    obtain ⟨w,_,unique⟩ := tame_power_residue_lift (q:=M.prime j)
-      (Nat.not_dvd_of_pos_of_lt hr.out.pos (by omega)) unit rb
-    exact (unique (z j hq) ⟨roots j hq,selected j hq⟩).trans
-      (unique (B:ℤ_[M.prime j]) ⟨ib,map_natCast _ _⟩).symm
 
 /-- Once both summands have ordinary r-th roots, the Sophie Germain
 divisibilities lift to the original summands or their sum. -/
@@ -1135,19 +860,6 @@ theorem progressions_finite_product_exclude_eleventh {ι : Type*} [Fintype ι]
       exact ZMod.pow_card_sub_one_eq_one un
     exact (by decide : (2 : ZMod 199)^18 ≠ 1) last
 
-/-- The two-column instance permits positive exponents (1,10) at the
-row prime and (1,2) at the auxiliary prime, with explicit unit roots. -/
-theorem two_column_progressions_have_separate_roots {A D B : ℕ}
-    (a : A ≡ 899 [MOD 4577]) (d : D ≡ 899 [MOD 4577]) (b : B ≡ 598 [MOD 4577]) :
-    (A : ZMod 23)*(D : ZMod 23)^10+(B : ZMod 23)^5 = (2 : ZMod 23)^11 ∧
-    (A : ZMod 199)*(D : ZMod 199)^2+(B : ZMod 199)^5 = (41 : ZMod 199)^11 := by
-  have rb {q : ℕ} (dq : q∣4577) : (B : ZMod q) = (598 : ℕ) :=
-    (ZMod.natCast_eq_natCast_iff ..).mpr (b.of_dvd dq)
-  obtain ⟨a23,a199⟩ := class899_residues a
-  obtain ⟨d23,d199⟩ := class899_residues d
-  exact ⟨by rw [a23,d23,rb (by decide : 23∣4577)]; decide,
-    by rw [a199,d199,rb (by decide : 199∣4577)]; decide⟩
-
 end BealLayers.LocalGlobal
 
 /- The classical power-residue example of Trost (1934), associated with
@@ -1229,24 +941,6 @@ theorem wang_all_odd_places {k s : ℕ} (hk : 0 < k) (hs : 0 < s) :
     exact ⟨z*(s:ℤ_[q]), by rw [mul_pow,pow_mul z, hz]⟩
   · rintro ⟨n, hn⟩
     exact wang_no_dyadic_root hk hs ⟨n, by exact_mod_cast hn⟩
-
-/-- Even with arbitrarily many rows, every eighth-power character matrix
-on the singleton prime base 2 kills the nonzero exponent class 4. -/
-theorem wang_matrix_not_injective {κ : Type*}
-    (M : SupportCharacterMatrix 8 Unit κ (fun _ => 2)) :
-    M.matrix.mulVec (fun _ => (4 : ZMod 8)) = 0 ∧ ¬Function.Injective M.matrix.mulVec := by
-  have ker := (M.kernel_iff_local_powers (fun _ => 4)).mpr (by
-    intro j
-    let : Fact (M.prime j).Prime := ⟨M.prime_isPrime j⟩
-    have odd : M.prime j ≠ 2 := by
-      intro he
-      have hj := M.index_eq j
-      rw [he] at hj
-      omega
-    simpa using wang_eighth_root_residue odd)
-  refine ⟨ker, fun inj => ?_⟩
-  have zero := congrFun (inj (ker.trans M.matrix.mulVec_zero.symm)) ()
-  exact (by decide : (4 : ZMod 8) ≠ 0) zero
 
 end BealLayers.LocalGlobal
 

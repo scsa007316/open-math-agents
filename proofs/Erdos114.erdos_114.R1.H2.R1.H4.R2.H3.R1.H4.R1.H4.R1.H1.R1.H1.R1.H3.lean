@@ -1,14 +1,16 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H4_R1_H1_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 90000000 in
+section
+set_option maxRecDepth 48000 in
+section
 
 /-!
 ## A centered interval certificate for the septic, upper left box
 
-Adapted from the integer interval and quadtree lemmas of @bigdegenenergy
 in lefttosolve2/open-math-agents PR #279877, under the Apache 2.0 license.
 The centered divided-difference enclosure, the witness search and this
 box certificate are new. The same midpoint construction is used for
-the companion degree-six problem by @sashaMSU. All interval endpoints are integers, with
 scale 2^18 for the inputs. The finite checks use kernel reduction.
 -/
 
@@ -23,7 +25,6 @@ def criticalPairDerivativeWeight (n j : ℕ) (t b : ℂ) : ℂ :=
 def criticalPairValueWeight (n j : ℕ) (t b : ℂ) : ℂ :=
   n*(1-t^(j+1))-(j+1:ℕ)*(1-t^n+b*(t^j-t^(n-1)))
 end EHP
-
 
 namespace EHP.Certificates
 
@@ -40,7 +41,6 @@ def Contains (I : IntSpan) (x : ℝ) : Prop := (I.lo:ℝ)  ≤  x ∧ x  ≤  (I
 def point (a : ℤ) : IntSpan := ⟨a,a⟩
 def add (I J : IntSpan) : IntSpan := ⟨I.lo+J.lo,I.hi+J.hi⟩
 def sub (I J : IntSpan) : IntSpan := ⟨I.lo-J.hi,I.hi-J.lo⟩
-def neg (I : IntSpan) : IntSpan := ⟨-I.hi,-I.lo⟩
 def scale (n : ℕ) (I : IntSpan) : IntSpan := ⟨(n:ℤ)*I.lo,(n:ℤ)*I.hi⟩
 def mul (I J : IntSpan) : IntSpan :=
   let a := I.lo*J.lo
@@ -61,10 +61,6 @@ theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains
 theorem sub_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
     (I.sub J).Contains (x-y) := by
   simpa only [Contains,sub,Int.cast_sub] using ⟨sub_le_sub hx.1 hy.2,sub_le_sub hx.2 hy.1⟩
-
-theorem neg_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    I.neg.Contains (-x) := by
-  simpa only [Contains,neg,Int.cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
 
 theorem scale_mem (n : ℕ) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
     (scale n I).Contains ((n:ℝ)*x) := by
@@ -126,15 +122,12 @@ def Contains (I : IntRectangle) (z : ℂ) : Prop := I.re.Contains z.re ∧ I.im.
 def realPoint (a : ℤ) : IntRectangle := ⟨.point a,.point 0⟩
 def add (I J : IntRectangle) : IntRectangle := ⟨I.re.add J.re,I.im.add J.im⟩
 def sub (I J : IntRectangle) : IntRectangle := ⟨I.re.sub J.re,I.im.sub J.im⟩
-def neg (I : IntRectangle) : IntRectangle := ⟨I.re.neg,I.im.neg⟩
 def scale (n : ℕ) (I : IntRectangle) : IntRectangle := ⟨.scale n I.re,.scale n I.im⟩
 def mul (I J : IntRectangle) : IntRectangle :=
   ⟨(I.re.mul J.re).sub (I.im.mul J.im),(I.re.mul J.im).add (I.im.mul J.re)⟩
 def square (I : IntRectangle) : IntRectangle :=
   ⟨I.re.square.sub I.im.square,.scale 2 (I.re.mul I.im)⟩
 def normSq (I : IntRectangle) : IntSpan := I.re.square.add I.im.square
-def det (I J : IntRectangle) : IntSpan := (I.re.mul J.im).sub (I.im.mul J.re)
-
 theorem realPoint_mem (a : ℤ) : (realPoint a).Contains (a:ℂ) := by
   simpa only [Contains,realPoint,Complex.intCast_re,Complex.intCast_im,Int.cast_zero] using
     And.intro (IntSpan.point_mem a) (IntSpan.point_mem 0)
@@ -144,9 +137,6 @@ theorem add_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Con
 
 theorem sub_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
     (I.sub J).Contains (z-w) := ⟨IntSpan.sub_mem hz.1 hw.1,IntSpan.sub_mem hz.2 hw.2⟩
-
-theorem neg_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.neg.Contains (-z) := ⟨IntSpan.neg_mem hz.1,IntSpan.neg_mem hz.2⟩
 
 theorem scale_mem (n : ℕ) {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
     (scale n I).Contains ((n:ℂ)*z) := by
@@ -174,10 +164,6 @@ theorem normSq_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
     I.normSq.Contains (‖z‖^2) := by
   rw [Complex.sq_norm,Complex.normSq_apply,←sq,←sq]
   exact IntSpan.add_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
-
-theorem det_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.det J).Contains (z.re*w.im-z.im*w.re) :=
-  IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)
 
 end IntRectangle
 end EHP.Certificates
@@ -268,8 +254,8 @@ private theorem boxPow_correct (I : IntRectangle) (z : ℂ) (h : I.Contains z) (
   | zero => simpa only [boxPow,pow_zero,Int.cast_one] using IntRectangle.realPoint_mem 1
   | succ k ih => simpa only [boxPow,pow_succ] using IntRectangle.mul_mem ih h
 
-private theorem commonPower_correct (I : IntRectangle) (n j : ℕ) (hj : j ≤ n)
-    (t : ℂ) (h : I.Contains ((base:ℂ)*t)) :
+private theorem commonPower_correct (I : IntRectangle) (n j : ℕ)
+    (t : ℂ) (h : I.Contains ((base:ℂ)*t)) (hj : j ≤ n := by omega) :
     (commonPower I n j).Contains ((base:ℂ)^n*t^j) := by
   have e : ((base^(n-j):ℕ):ℂ)*((base:ℂ)*t)^j=(base:ℂ)^n*t^j := by
     rw [Nat.cast_pow,mul_pow,←mul_assoc,←pow_add,Nat.sub_add_cancel hj]
@@ -293,7 +279,7 @@ private theorem derivativeAt_correct (n j : ℕ) (hj : j ≤ n) (I : IntRectangl
     (derivativeAt n j I w).Contains ((base:ℂ)^(n+1)*criticalPairDerivativeWeight n j t (decode w.bRe w.bIm)) := by
   have u := IntRectangle.add_mem (IntRectangle.realPoint_mem ((base^(n+1):ℕ):ℤ))
     (IntRectangle.mul_mem (point_correct w.bRe w.bIm)
-      (IntRectangle.sub_mem (commonPower_correct I n j hj t h) (commonPower_correct I n (n-1) (Nat.sub_le ..) t h)))
+      (IntRectangle.sub_mem (commonPower_correct I n j t h hj) (commonPower_correct I n (n-1) t h (Nat.sub_le ..))))
   convert u using 1
   · rfl
   unfold criticalPairDerivativeWeight
@@ -305,13 +291,13 @@ private theorem valueAt_correct (n j : ℕ) (hj : j+1 ≤ n) (I : IntRectangle) 
     (t : ℂ) (h : I.Contains ((base:ℂ)*t)) :
     (valueAt n j I w).Contains ((base:ℂ)^(n+1)*criticalPairValueWeight n j t (decode w.aRe w.aIm)) := by
   have u := IntRectangle.sub_mem
-    (IntRectangle.scale_mem (n*base) (IntRectangle.sub_mem (commonPower_correct I n 0 (by omega) t h)
-      (commonPower_correct I n (j+1) hj t h)))
+    (IntRectangle.scale_mem (n*base) (IntRectangle.sub_mem (commonPower_correct I n 0 t h)
+      (commonPower_correct I n (j+1) t h hj)))
     (IntRectangle.scale_mem (j+1) (IntRectangle.add_mem
-      (IntRectangle.scale_mem base (IntRectangle.sub_mem (commonPower_correct I n 0 (by omega) t h)
-        (commonPower_correct I n n le_rfl t h)))
+      (IntRectangle.scale_mem base (IntRectangle.sub_mem (commonPower_correct I n 0 t h)
+        (commonPower_correct I n n t h le_rfl)))
       (IntRectangle.mul_mem (point_correct w.aRe w.aIm) (IntRectangle.sub_mem
-        (commonPower_correct I n j (by omega) t h) (commonPower_correct I n (n-1) (Nat.sub_le ..) t h)))))
+        (commonPower_correct I n j t h) (commonPower_correct I n (n-1) t h (Nat.sub_le ..))))))
   convert u using 1
   · rfl
   unfold criticalPairValueWeight
@@ -348,7 +334,6 @@ private theorem scaledSlope_mem (I : IntRectangle) (t : ℂ) (h : I.Contains ((b
   rw [Nat.cast_pow, mul_left_comm, ← eq, mul_sub, mul_pow, mul_pow,
     ← mul_assoc, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hk]
 
-set_option maxHeartbeats 1300000 in
 private theorem derivativeBox_correct (n j : ℕ) (hj : j ≤ n) (I : IntRectangle) (w : Witness)
     (t : ℂ) (h : I.Contains ((base:ℂ)*t)) :
     ‖criticalPairDerivativeWeight n j t (decode w.bRe w.bIm)‖ ≤ (normBound n (derivativeBox n j I w):ℝ) := by
@@ -364,7 +349,6 @@ private theorem derivativeBox_correct (n j : ℕ) (hj : j ≤ n) (I : IntRectang
   rw [pow_succ (base:ℂ) n]
   linear_combination (base:ℂ) * decode w.bRe w.bIm * (eq - er)
 
-set_option maxHeartbeats 2400000 in
 private theorem valueBox_correct (n j : ℕ) (hj : j+1 ≤ n) (I : IntRectangle) (w : Witness)
     (t : ℂ) (h : I.Contains ((base:ℂ)*t)) :
     ‖criticalPairValueWeight n j t (decode w.aRe w.aIm)‖ ≤ (normBound n (valueBox n j I w):ℝ) := by
@@ -489,10 +473,6 @@ end EHP.Certificates.CriticalPair
 namespace EHP.Certificates.SepticLeft
 open CriticalPair
 
-
-
-
-
 def caps : ℕ → ℚ
   | 1 => 470/1000
   | 2 => 425/1000
@@ -509,13 +489,9 @@ end EHP.Certificates.SepticLeft
 
 namespace EHP.Certificates.SepticLeft
 open CriticalPair
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile000 : BoxCovered ⟨⟨-262144,-229376⟩,⟨131072,147456⟩⟩ :=
   ⟨.outside, by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile001 : BoxCovered ⟨⟨-229376,-196608⟩,⟨131072,147456⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -538,13 +514,9 @@ theorem tile001 : BoxCovered ⟨⟨-229376,-196608⟩,⟨131072,147456⟩⟩ :=
       (.leaf ⟨262369,-95104,-115840,448352,-145984⟩)
       (.leaf ⟨264672,-91024,-133888,412672,-132128⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile002 : BoxCovered ⟨⟨-262144,-229376⟩,⟨147456,163840⟩⟩ :=
   ⟨.outside, by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile003 : BoxCovered ⟨⟨-229376,-196608⟩,⟨147456,163840⟩⟩ :=
   ⟨(.branch
     (.branch .outside
@@ -561,13 +533,9 @@ theorem tile003 : BoxCovered ⟨⟨-229376,-196608⟩,⟨147456,163840⟩⟩ :=
       (.leaf ⟨257728,-63968,-114480,381296,-139264⟩)
       (.leaf ⟨260293,-52992,-130656,331120,-127760⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile00 : BoxCovered ⟨⟨-262144,-196608⟩,⟨131072,163840⟩⟩ :=
   covered_branch tile000 tile001 tile002 tile003
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile010 : BoxCovered ⟨⟨-196608,-163840⟩,⟨131072,147456⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -591,8 +559,6 @@ theorem tile010 : BoxCovered ⟨⟨-196608,-163840⟩,⟨131072,147456⟩⟩ :=
       (.leaf ⟨271385,-35952,-170512,277008,-108112⟩)
       (.leaf ⟨273131,0,-175488,244144,-113696⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0110 : BoxCovered ⟨⟨-163840,-147456⟩,⟨131072,139264⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨276948,-17216,-157776,241664,-101824⟩)
@@ -608,8 +574,6 @@ theorem tile0110 : BoxCovered ⟨⟨-163840,-147456⟩,⟨131072,139264⟩⟩ :=
       (.leaf ⟨275353,44784,-193504,205104,-103056⟩)
       (.leaf ⟨276003,72064,-183776,171216,-105776⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0111 : BoxCovered ⟨⟨-147456,-131072⟩,⟨131072,139264⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -633,8 +597,6 @@ theorem tile0111 : BoxCovered ⟨⟨-147456,-131072⟩,⟨131072,139264⟩⟩ :=
       (.leaf ⟨277386,141504,-134080,88496,-126784⟩)
       (.leaf ⟨277693,160304,-110544,57168,-141664⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0112 : BoxCovered ⟨⟨-163840,-147456⟩,⟨139264,147456⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -658,8 +620,6 @@ theorem tile0112 : BoxCovered ⟨⟨-163840,-147456⟩,⟨139264,147456⟩⟩ :=
       (.leaf ⟨273293,111392,-186480,105104,-109520⟩)
       (.leaf ⟨273886,144064,-174592,66384,-111776⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0113 : BoxCovered ⟨⟨-147456,-131072⟩,⟨139264,147456⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -683,13 +643,9 @@ theorem tile0113 : BoxCovered ⟨⟨-147456,-131072⟩,⟨139264,147456⟩⟩ :=
       (.leaf ⟨275219,217744,-115584,-27008,-139232⟩)
       (.leaf ⟨275505,236064,-87888,-52592,-147456⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile011 : BoxCovered ⟨⟨-163840,-131072⟩,⟨131072,147456⟩⟩ :=
   covered_branch tile0110 tile0111 tile0112 tile0113
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0120 : BoxCovered ⟨⟨-196608,-180224⟩,⟨147456,155648⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨265957,-73888,-147856,340992,-114432⟩)
@@ -697,8 +653,6 @@ theorem tile0120 : BoxCovered ⟨⟨-196608,-180224⟩,⟨147456,155648⟩⟩ :=
       (.leaf ⟨264867,-63936,-147728,321056,-117920⟩)
       (.leaf ⟨267268,-39440,-159968,286720,-119792⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0121 : BoxCovered ⟨⟨-180224,-163840⟩,⟨147456,155648⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨270390,-18144,-170688,266240,-114176⟩)
@@ -718,8 +672,6 @@ theorem tile0121 : BoxCovered ⟨⟨-180224,-163840⟩,⟨147456,155648⟩⟩ :=
       (.leaf ⟨267597,53280,-189248,149824,-121744⟩)
       (.leaf ⟨268430,94784,-191568,75120,-119216⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0122 : BoxCovered ⟨⟨-196608,-180224⟩,⟨155648,163840⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨263780,-49696,-146032,308896,-123232⟩)
@@ -731,8 +683,6 @@ theorem tile0122 : BoxCovered ⟨⟨-196608,-180224⟩,⟨155648,163840⟩⟩ :=
       (.leaf ⟨260704,-12208,-159840,217104,-142656⟩)
       (.leaf ⟨261862,23632,-169200,130896,-145664⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0123 : BoxCovered ⟨⟨-180224,-163840⟩,⟨155648,163840⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -756,13 +706,9 @@ theorem tile0123 : BoxCovered ⟨⟨-180224,-163840⟩,⟨155648,163840⟩⟩ :=
       (.leaf ⟨264003,186336,-198912,87248,-146864⟩)
       (.leaf ⟨264528,227008,-196896,73136,-148496⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile012 : BoxCovered ⟨⟨-196608,-163840⟩,⟨147456,163840⟩⟩ :=
   covered_branch tile0120 tile0121 tile0122 tile0123
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0130 : BoxCovered ⟨⟨-163840,-147456⟩,⟨147456,155648⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -786,8 +732,6 @@ theorem tile0130 : BoxCovered ⟨⟨-163840,-147456⟩,⟨147456,155648⟩⟩ :=
       (.leaf ⟨270338,195648,-174352,24528,-130128⟩)
       (.leaf ⟨270857,227296,-159312,6208,-135296⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0131 : BoxCovered ⟨⟨-147456,-131072⟩,⟨147456,155648⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -799,8 +743,6 @@ theorem tile0131 : BoxCovered ⟨⟨-147456,-131072⟩,⟨147456,155648⟩⟩ :=
       (.leaf ⟨274360,209152,-107488,8128,-155648⟩)
       (.leaf ⟨274750,249088,-65232,-12352,-176128⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0132 : BoxCovered ⟨⟨-163840,-147456⟩,⟨155648,163840⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -812,8 +754,6 @@ theorem tile0132 : BoxCovered ⟨⟨-163840,-147456⟩,⟨155648,163840⟩⟩ :=
       (.leaf ⟨269523,180240,-152224,56416,-153312⟩)
       (.leaf ⟨270284,245296,-123904,26208,-162208⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0133 : BoxCovered ⟨⟨-147456,-131072⟩,⟨155648,163840⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨272741,247952,-94464,-3952,-163888⟩)
@@ -821,18 +761,12 @@ theorem tile0133 : BoxCovered ⟨⟨-147456,-131072⟩,⟨155648,163840⟩⟩ :=
       (.leaf ⟨270851,275088,-90112,3232,-179056⟩)
       (.leaf ⟨271280,302624,-49152,-36944,-196608⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile013 : BoxCovered ⟨⟨-163840,-131072⟩,⟨147456,163840⟩⟩ :=
   covered_branch tile0130 tile0131 tile0132 tile0133
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile01 : BoxCovered ⟨⟨-196608,-131072⟩,⟨131072,163840⟩⟩ :=
   covered_branch tile010 tile011 tile012 tile013
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile02 : BoxCovered ⟨⟨-262144,-196608⟩,⟨163840,196608⟩⟩ :=
   ⟨(.branch .outside
     (.branch .outside
@@ -846,8 +780,6 @@ theorem tile02 : BoxCovered ⟨⟨-262144,-196608⟩,⟨163840,196608⟩⟩ :=
     (.branch .outside
       (.leaf ⟨253618,-9552,-132096,234144,-163232⟩) .outside .outside) .outside .outside)) .outside .outside), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0300 : BoxCovered ⟨⟨-196608,-180224⟩,⟨163840,172032⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -871,8 +803,6 @@ theorem tile0300 : BoxCovered ⟨⟨-196608,-180224⟩,⟨163840,172032⟩⟩ :=
       (.leaf ⟨257148,128480,-184000,139904,-170000⟩)
       (.leaf ⟨257624,146560,-182432,126816,-170560⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0301 : BoxCovered ⟨⟨-180224,-163840⟩,⟨163840,172032⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -888,8 +818,6 @@ theorem tile0301 : BoxCovered ⟨⟨-180224,-163840⟩,⟨163840,172032⟩⟩ :=
       (.leaf ⟨258557,186944,-176704,102112,-172096⟩))
       (.leaf ⟨264434,197904,-154896,83136,-171184⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0302 : BoxCovered ⟨⟨-196608,-180224⟩,⟨172032,180224⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -908,8 +836,6 @@ theorem tile0302 : BoxCovered ⟨⟨-196608,-180224⟩,⟨172032,180224⟩⟩ :=
       (.leaf ⟨251971,113808,-154256,147952,-190992⟩))
       (.leaf ⟨258242,131888,-149248,132112,-188736⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0303 : BoxCovered ⟨⟨-180224,-163840⟩,⟨172032,180224⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨261337,163840,-154848,108592,-180416⟩)
@@ -917,13 +843,9 @@ theorem tile0303 : BoxCovered ⟨⟨-180224,-163840⟩,⟨172032,180224⟩⟩ :=
       (.leaf ⟨259024,164000,-141472,109552,-191408⟩)
       (.leaf ⟨259752,196544,-126912,87776,-195024⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile030 : BoxCovered ⟨⟨-196608,-163840⟩,⟨163840,180224⟩⟩ :=
   covered_branch tile0300 tile0301 tile0302 tile0303
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile031 : BoxCovered ⟨⟨-163840,-131072⟩,⟨163840,180224⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -947,8 +869,6 @@ theorem tile031 : BoxCovered ⟨⟨-163840,-131072⟩,⟨163840,180224⟩⟩ :=
       (.leaf ⟨261470,296320,-40960,21152,-226176⟩)
       (.leaf ⟨261907,312080,4848,80,-244464⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile032 : BoxCovered ⟨⟨-196608,-163840⟩,⟨180224,196608⟩⟩ :=
   ⟨(.branch
     (.branch (.branch .outside
@@ -968,8 +888,6 @@ theorem tile032 : BoxCovered ⟨⟨-196608,-163840⟩,⟨180224,196608⟩⟩ :=
       (.leaf ⟨249816,150144,-89600,115680,-229232⟩)
       (.leaf ⟨250269,175488,-74560,98784,-233888⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile033 : BoxCovered ⟨⟨-163840,-131072⟩,⟨180224,196608⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -993,18 +911,12 @@ theorem tile033 : BoxCovered ⟨⟨-163840,-131072⟩,⟨180224,196608⟩⟩ :=
       (.leaf ⟨251220,239616,6272,49968,-261776⟩)
       (.leaf ⟨251786,253872,45056,36112,-276128⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile03 : BoxCovered ⟨⟨-196608,-131072⟩,⟨163840,196608⟩⟩ :=
   covered_branch tile030 tile031 tile032 tile033
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile0 : BoxCovered ⟨⟨-262144,-131072⟩,⟨131072,196608⟩⟩ :=
   covered_branch tile00 tile01 tile02 tile03
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile100 : BoxCovered ⟨⟨-131072,-98304⟩,⟨131072,147456⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -1028,8 +940,6 @@ theorem tile100 : BoxCovered ⟨⟨-131072,-98304⟩,⟨131072,147456⟩⟩ :=
       (.leaf ⟨277207,227904,112912,-33760,-278384⟩)
       (.leaf ⟨276390,234672,215952,-39984,-352800⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile101 : BoxCovered ⟨⟨-98304,-65536⟩,⟨131072,147456⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨279752,76288,109056,208,-398640⟩)
@@ -1037,8 +947,6 @@ theorem tile101 : BoxCovered ⟨⟨-98304,-65536⟩,⟨131072,147456⟩⟩ :=
       (.leaf ⟨278922,98416,163216,512,-433664⟩)
       (.leaf ⟨278347,39936,202416,24848,-594832⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile102 : BoxCovered ⟨⟨-131072,-98304⟩,⟨147456,163840⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -1058,8 +966,6 @@ theorem tile102 : BoxCovered ⟨⟨-131072,-98304⟩,⟨147456,163840⟩⟩ :=
       (.leaf ⟨271838,294784,61984,-84848,-258048⟩))
       (.leaf ⟨276627,190784,139456,-11200,-306384⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile103 : BoxCovered ⟨⟨-98304,-65536⟩,⟨147456,163840⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨277483,172064,225312,0,-425040⟩)
@@ -1067,13 +973,9 @@ theorem tile103 : BoxCovered ⟨⟨-98304,-65536⟩,⟨147456,163840⟩⟩ :=
       (.leaf ⟨275341,191088,255600,-5152,-418800⟩)
       (.leaf ⟨275579,83440,264736,-15200,-565808⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile10 : BoxCovered ⟨⟨-131072,-65536⟩,⟨131072,163840⟩⟩ :=
   covered_branch tile100 tile101 tile102 tile103
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile11 : BoxCovered ⟨⟨-65536,0⟩,⟨131072,163840⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨280266,-16320,51072,147456,-472832⟩)
@@ -1081,8 +983,6 @@ theorem tile11 : BoxCovered ⟨⟨-65536,0⟩,⟨131072,163840⟩⟩ :=
       (.leaf ⟨279865,-31728,74144,111920,-500736⟩)
       (.leaf ⟨279322,-116096,51200,220960,-327600⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile12 : BoxCovered ⟨⟨-131072,-65536⟩,⟨163840,196608⟩⟩ :=
   ⟨(.branch
     (.branch (.branch
@@ -1109,8 +1009,6 @@ theorem tile12 : BoxCovered ⟨⟨-131072,-65536⟩,⟨163840,196608⟩⟩ :=
       (.leaf ⟨263463,124128,215920,15376,-388064⟩)
       (.leaf ⟨264956,44544,262832,48432,-424768⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile13 : BoxCovered ⟨⟨-65536,0⟩,⟨163840,196608⟩⟩ :=
   ⟨(.branch
       (.leaf ⟨278998,-49024,93216,122880,-457760⟩)
@@ -1122,18 +1020,12 @@ theorem tile13 : BoxCovered ⟨⟨-65536,0⟩,⟨163840,196608⟩⟩ :=
       (.leaf ⟨267360,-174208,199440,162368,-423712⟩))
       (.leaf ⟨276016,-155344,57920,155536,-297600⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile1 : BoxCovered ⟨⟨-131072,0⟩,⟨131072,196608⟩⟩ :=
   covered_branch tile10 tile11 tile12 tile13
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile20 : BoxCovered ⟨⟨-262144,-196608⟩,⟨196608,229376⟩⟩ :=
   ⟨.outside, by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile210 : BoxCovered ⟨⟨-196608,-163840⟩,⟨196608,212992⟩⟩ :=
   ⟨(.branch .outside
     (.branch
@@ -1141,8 +1033,6 @@ theorem tile210 : BoxCovered ⟨⟨-196608,-163840⟩,⟨196608,212992⟩⟩ :=
       (.leaf ⟨247963,166880,-62976,101632,-242112⟩) .outside
       (.leaf ⟨245737,157504,-52320,104464,-249824⟩)) .outside .outside), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile211 : BoxCovered ⟨⟨-163840,-131072⟩,⟨196608,212992⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -1158,13 +1048,9 @@ theorem tile211 : BoxCovered ⟨⟨-163840,-131072⟩,⟨196608,212992⟩⟩ :=
       (.leaf ⟨241483,168896,5616,84432,-277744⟩))
       (.leaf ⟨253669,179024,41984,65040,-289632⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile212 : BoxCovered ⟨⟨-196608,-163840⟩,⟨212992,229376⟩⟩ :=
   ⟨.outside, by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile213 : BoxCovered ⟨⟨-163840,-131072⟩,⟨212992,229376⟩⟩ :=
   ⟨(.branch
     (.branch .outside
@@ -1172,28 +1058,18 @@ theorem tile213 : BoxCovered ⟨⟨-163840,-131072⟩,⟨212992,229376⟩⟩ :=
       (.leaf ⟨249201,159872,49472,75392,-299328⟩) .outside
       (.leaf ⟨244990,136624,52496,84224,-307904⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile21 : BoxCovered ⟨⟨-196608,-131072⟩,⟨196608,229376⟩⟩ :=
   covered_branch tile210 tile211 tile212 tile213
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile22 : BoxCovered ⟨⟨-262144,-196608⟩,⟨229376,262144⟩⟩ :=
   ⟨.outside, by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile23 : BoxCovered ⟨⟨-196608,-131072⟩,⟨229376,262144⟩⟩ :=
   ⟨.outside, by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile2 : BoxCovered ⟨⟨-262144,-131072⟩,⟨196608,262144⟩⟩ :=
   covered_branch tile20 tile21 tile22 tile23
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile30 : BoxCovered ⟨⟨-131072,-65536⟩,⟨196608,229376⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -1217,8 +1093,6 @@ theorem tile30 : BoxCovered ⟨⟨-131072,-65536⟩,⟨196608,229376⟩⟩ :=
       (.leaf ⟨249380,57312,184704,67296,-360640⟩)
       (.leaf ⟨250212,-4528,203888,77536,-370832⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile31 : BoxCovered ⟨⟨-65536,0⟩,⟨196608,229376⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -1234,8 +1108,6 @@ theorem tile31 : BoxCovered ⟨⟨-65536,0⟩,⟨196608,229376⟩⟩ :=
       (.leaf ⟨252434,-145552,174224,108816,-357728⟩))
       (.leaf ⟨268526,-151168,49152,119504,-311296⟩)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile32 : BoxCovered ⟨⟨-131072,-65536⟩,⟨229376,262144⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -1251,8 +1123,6 @@ theorem tile32 : BoxCovered ⟨⟨-131072,-65536⟩,⟨229376,262144⟩⟩ :=
       (.leaf ⟨238319,21376,128688,81280,-357168⟩)
       (.leaf ⟨239324,-19392,139664,81584,-360384⟩) .outside .outside)), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile33 : BoxCovered ⟨⟨-65536,0⟩,⟨229376,262144⟩⟩ :=
   ⟨(.branch
     (.branch
@@ -1276,13 +1146,9 @@ theorem tile33 : BoxCovered ⟨⟨-65536,0⟩,⟨229376,262144⟩⟩ :=
       (.leaf ⟨236566,-121856,62464,74208,-336128⟩)
       (.leaf ⟨234985,-138016,22016,64112,-319408⟩))), by decide +kernel⟩
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile3 : BoxCovered ⟨⟨-131072,0⟩,⟨196608,262144⟩⟩ :=
   covered_branch tile30 tile31 tile32 tile33
 
-set_option maxRecDepth 48000 in
-set_option maxHeartbeats 90000000 in
 theorem tile : BoxCovered ⟨⟨-262144,0⟩,⟨131072,262144⟩⟩ :=
   covered_branch tile0 tile1 tile2 tile3
 

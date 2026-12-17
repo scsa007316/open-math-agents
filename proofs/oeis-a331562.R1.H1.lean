@@ -152,7 +152,6 @@ theorem exists_word {Q : V→List V} {s t : V} {height : V→ℕ}
 
 end WordStacks
 
-
 namespace WordStacks
 open Finset
 variable {V : Type*} [Fintype V] [DecidableEq V]
@@ -245,7 +244,6 @@ theorem last_toward (s : Vert n) (w : List (Vert n)) (i : Vert n) (smooth : vali
     · simp only [queues,Function.update_of_ne h] at nonempty ⊢; exact ih b rest ne nonempty
 
 end WordStacks
-
 
 namespace WordStacks
 open Finset
@@ -364,7 +362,6 @@ theorem encode_condition {k : ℕ} {s : Vert n} {w : List (Vert n)} (h : WordCon
 
 end WordStacks
 
-
 namespace WordStacks
 open Finset OMA.S_oeis_a331562
 noncomputable section
@@ -463,7 +460,6 @@ theorem count_stacks (n k : ℕ) : A (n+1) (k+1) = Nat.card (Stacks n k) := by
 end
 end WordStacks
 
-
 namespace WordStacks
 open Finset MvPolynomial OMA.S_oeis_a331562
 noncomputable section
@@ -548,97 +544,5 @@ theorem word_coefficient (n k : ℕ) : A (n+1) (k+1) = (numerator n k).coeff (ta
 
 end
 end WordStacks
-
-
-namespace PathCenters
-open Finset Matrix
-
-/-- Any finite union of paths admits a set of centers meeting the closed
-    neighborhood of each vertex exactly once. -/
-theorem centers (S : Finset ℤ) : ∃ D : Finset ℤ, D⊆S ∧ ∀ x∈S, ∑ d∈D,(if |x-d|≤1 then (1:ℤ) else 0) = 1 := by
-  classical
-  induction S using Finset.strongInductionOn
-  rename_i S ih
-  by_cases empty : S=∅
-  · subst S; exact ⟨∅,Finset.Subset.rfl,by simp⟩
-  have nonempty := Finset.nonempty_iff_ne_empty.mpr empty
-  let a:=S.min' nonempty
-  have ha : a∈S := Finset.min'_mem _ _
-  have least (x : ℤ) (hx : x∈S) : a ≤ x := Finset.min'_le _ _ hx
-  by_cases next : a+1∈S
-  · let T:=S.filter (fun x => a+3≤x)
-    have st : T⊂S := Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _,fun eq => by
-      have no : a∉T := by simp [T]
-      exact no (eq ▸ ha)⟩
-    obtain ⟨D,sub,cover⟩ := ih T st
-    have bound (z : ℤ) (hz : z∈D) := (Finset.mem_filter.mp (sub hz)).2
-    let c:=if a+3∈D then a else a+1
-    have cm : c∈S := by dsimp [c]; split_ifs <;> assumption
-    have lc : a≤c := by dsimp [c]; split_ifs <;> omega
-    have uc : c≤a+1 := by dsimp [c]; split_ifs <;> omega
-    have nc : c∉D := fun h => (by have := bound c h; omega)
-    refine ⟨insert c D,Finset.insert_subset cm (fun _ hx => (Finset.mem_filter.mp (sub hx)).1),?_⟩
-    intro x hx; rw [Finset.sum_insert nc]
-    by_cases inT : a+3≤x
-    · have h := cover x (Finset.mem_filter.mpr ⟨hx,inT⟩)
-      rw [h,if_neg (by rw [abs_le]; omega),zero_add]
-    have ll := least x hx
-    by_cases close : x≤a+1
-    · have zero : ∑ d∈D,(if |x-d|≤1 then (1:ℤ) else 0)=0 := Finset.sum_eq_zero (fun d hd => if_neg (by have := bound d hd; rw [abs_le]; omega))
-      rw [zero,if_pos (by rw [abs_le]; omega),add_zero]
-    · have xx : x=a+2 := by omega
-      have eq (d : ℤ) (hd : d∈D) : (if |x-d|≤1 then (1:ℤ) else 0)=(if d=a+3 then 1 else 0) := by
-        have hd' := bound d hd; simp only [abs_le]; split_ifs <;> omega
-      rw [Finset.sum_congr rfl eq]; by_cases inside : a+3∈D <;> simp [inside,c,xx]
-  · let T:=S.erase a
-    obtain ⟨D,sub,cover⟩ := ih T (Finset.erase_ssubset ha)
-    have bound (z : ℤ) (hz : z∈T) : a+2≤z := by
-      obtain ⟨ne,mem⟩ := Finset.mem_erase.mp hz
-      have le := least z mem; have no : z≠a+1 := fun e => next (e ▸ mem); omega
-    have nc : a∉D := fun h => (by have := bound a (sub h); omega)
-    refine ⟨insert a D,Finset.insert_subset ha (sub.trans (Finset.erase_subset _ _)),?_⟩
-    intro x hx; rw [Finset.sum_insert nc]; by_cases eq : x=a
-    · subst x; have zero : ∑ d∈D,(if |a-d|≤1 then (1:ℤ) else 0)=0 := Finset.sum_eq_zero (fun d hd => if_neg (by have := bound d (sub hd); rw [abs_le]; omega))
-      simp [zero]
-    · have h : x∈T := Finset.mem_erase.mpr ⟨eq,hx⟩
-      rw [cover x h,if_neg (by have := bound x h; rw [abs_le]; omega),zero_add]
-
-variable {I : Type*} [Fintype I] [DecidableEq I]
-
-def band (pos : I→ℤ) : Matrix I I ℤ := fun i j => if |pos i-pos j|≤1 then 1 else 0
-
-omit [DecidableEq I] in
-private theorem weight_vector (pos : I→ℤ) (inj : Function.Injective pos) :
-    ∃ w : I→ℤ, (∀ i,w i=0 ∨ w i=1) ∧ band pos *ᵥ w=fun _ => 1 := by
-  classical
-  let S:=Finset.univ.image pos
-  obtain ⟨D,sub,cover⟩ := centers S
-  let w (i : I) : ℤ := if pos i∈D then 1 else 0
-  refine ⟨w,fun i => by dsimp [w]; split_ifs <;> simp,?_⟩
-  funext i
-  let h (z : ℤ) := if |pos i-z|≤1 then (1:ℤ) else 0
-  have d := cover (pos i) (Finset.mem_image_of_mem pos (Finset.mem_univ _))
-  have eq : ∑ z∈S,(if z∈D then h z else 0) = 1 := by
-    rw [← Finset.sum_filter,Finset.filter_mem_eq_inter,Finset.inter_eq_right.mpr sub]; exact d
-  rw [show S=Finset.univ.image pos from rfl,Finset.sum_image (g:=pos) (f:=fun z => if z∈D then h z else 0) (fun _ _ _ _ h => inj h)] at eq
-  change (∑ j, (if |pos i-pos j|≤1 then (1:ℤ) else 0)*w j) = 1
-  simpa only [w,mul_ite,mul_one,mul_zero,h] using eq
-
-/-- The numerator minor is an integer multiple of the corresponding
-    denominator minor, including when that minor is singular. -/
-theorem principal_minor_ratio (pos : I→ℤ) (inj : Function.Injective pos) :
-    (band pos).det ∣ (band pos - (Matrix.of fun _ _ => (1:ℤ))).det := by
-  classical
-  obtain ⟨w,_,solve⟩ := weight_vector pos inj
-  let C := Matrix.replicateCol (Fin 1) w
-  let R := Matrix.replicateRow (Fin 1) (fun _ : I => (1:ℤ))
-  have u : band pos * C * R = Matrix.of (fun _ _ => (1:ℤ)) := by
-    ext i j; simp only [Matrix.mul_apply,Fin.sum_univ_one,C,R,replicateRow_apply,replicateCol_apply,mul_one,Matrix.of_apply]
-    exact congrFun solve i
-  have factor : band pos * (1-C*R) = band pos-Matrix.of (fun _ _ => (1:ℤ)) := by
-    rw [Matrix.mul_sub,Matrix.mul_one,← Matrix.mul_assoc,u]
-  exact ⟨(1-C*R).det,by rw [← factor,Matrix.det_mul]⟩
-
-end PathCenters
 
 theorem OMA.solution : OMA.R_oeis_a331562_R1.H1 := WordStacks.word_coefficient

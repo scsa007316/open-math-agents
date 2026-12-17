@@ -10,7 +10,8 @@ import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-
+set_option maxHeartbeats 2000000 in
+section
 
 namespace OMA.A000330Local
 
@@ -38,7 +39,6 @@ private theorem fiber_bound {F : Type*} [Field F] [Fintype F] [DecidableEq F] (y
     simpa [P, Polynomial.IsRoot, cubic] using sub_eq_zero.mpr he
   exact (Finset.card_le_card hs).trans ((Multiset.toFinset_card_le _).trans ((card_roots' _).trans hd))
 
-set_option maxHeartbeats 2000000 in
 /-- Three values of `x³ - x` represent every residue modulo every prime
 at least five. -/
 theorem three_cubics {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (z : ZMod p) :
@@ -149,7 +149,6 @@ theorem regular_cubics_mod_prime {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (m : �
 
 end OMA.A000330Local
 
-
 namespace OMA.A000330Local
 
 /-- Lift a regular solution once by changing the first coordinate by a multiple
@@ -224,7 +223,6 @@ theorem lift_three_cubics {p : ℕ} (hp : p.Prime) {s t u m : ℤ}
 
 end OMA.A000330Local
 
-
 namespace OMA.A000330Local
 
 /-- The generalized square pyramidal number at an integer index. -/
@@ -261,57 +259,9 @@ theorem squarePyr_product_family (a b : ℤ) :
       rw [← squarePyr_cubic, ← squarePyr_cubic, ← squarePyr_cubic]
       ring
 
-private theorem odd_representative {u m : ℤ} (hm : Odd m) :
-    ∃ a : ℤ, (2*a + 1) ≡ u [ZMOD m] := by
-  obtain ⟨q, hq⟩ := hm
-  refine ⟨(q + 1)*u + q, Int.modEq_iff_dvd.mpr ?_⟩
-  refine ⟨-(u+1), ?_⟩
-  rw [hq]
-  ring
-
-/-- Every target is represented modulo each power of a prime at least five. -/
-theorem pyramidal_mod_large_prime_power {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (k : ℕ) (m : ℤ) :
-    ∃ a b c : ℤ, (p : ℤ)^k ∣ squarePyr a + squarePyr b + squarePyr c - m := by
-  obtain ⟨x, y, z, hxyz, hxreg⟩ := regular_cubics_mod_prime hp hp5 (24*m)
-  obtain ⟨w, _, hw, _⟩ := lift_three_cubics hp hxyz hxreg k
-  obtain ⟨r, hr⟩ := hp.odd_of_ne_two (by omega : p ≠ 2)
-  have hodd : Odd ((p : ℤ)^k) := (show Odd (p : ℤ) from ⟨r, by exact_mod_cast hr⟩).pow
-  obtain ⟨a, ha⟩ := odd_representative (u := w) hodd
-  obtain ⟨b, hb⟩ := odd_representative (u := y) hodd
-  obtain ⟨c, hc⟩ := odd_representative (u := z) hodd
-  let N := p^k
-  have hp2 := show ¬ p ∣ 2 from fun h => (by omega : ¬ p ≤ 2) (Nat.le_of_dvd (by decide) h)
-  have hp3 := show ¬ p ∣ 3 from fun h => (by omega : ¬ p ≤ 3) (Nat.le_of_dvd (by decide) h)
-  have hcop : Nat.Coprime p 24 := hp.coprime_iff_not_dvd.mpr (by
-    change ¬ p ∣ 2^3 * 3
-    exact hp.not_dvd_mul (fun h => hp2 (hp.dvd_of_dvd_pow h)) hp3)
-  have hunit : IsUnit (24 : ZMod N) := (ZMod.isUnit_iff_coprime 24 N).mpr (hcop.symm.pow_right k)
-  have hcub : cubic w + cubic y + cubic z ≡ 24*m [ZMOD (p : ℤ)^k] :=
-    (Int.modEq_iff_dvd.mpr hw).symm
-  have hmod : 24*(squarePyr a + squarePyr b + squarePyr c) ≡ 24*m [ZMOD (N : ℤ)] := by
-    rw [Nat.cast_pow, mul_add, mul_add, squarePyr_cubic, squarePyr_cubic, squarePyr_cubic]
-    have hmap (x y : ℤ) (h : x ≡ y [ZMOD (p : ℤ)^k]) : cubic x ≡ cubic y [ZMOD (p : ℤ)^k] :=
-      (h.pow 3).sub h
-    exact (((hmap _ _ ha).add (hmap _ _ hb)).add (hmap _ _ hc)).trans hcub
-  have he := (ZMod.intCast_eq_intCast_iff _ _ N).2 hmod
-  push_cast at he
-  have hsum := hunit.mul_left_cancel he
-  have hcast : (m : ZMod N) = ((squarePyr a + squarePyr b + squarePyr c : ℤ) : ZMod N) := by
-    push_cast
-    exact hsum.symm
-  exact ⟨a, b, c, by simpa only [N, Nat.cast_pow] using
-    (ZMod.intCast_eq_intCast_iff_dvd_sub m (squarePyr a + squarePyr b + squarePyr c) N).mp hcast⟩
-
 end OMA.A000330Local
 
-
 namespace OMA.A000330Local
-
-private theorem squarePyr_product (a : ℤ) : 6 * squarePyr a = a * (a + 1) * (2 * a + 1) := by
-  have h := squarePyr_cubic a
-  change 24 * squarePyr a = (2 * a + 1) ^ 3 - (2 * a + 1) at h
-  rw [show (2 * a + 1) ^ 3 - (2 * a + 1) = 4 * (a * (a + 1) * (2 * a + 1)) by ring] at h
-  omega
 
 /-- The compressed pyramidal polynomial permutes a finite ring when its
 parameter is nilpotent. -/
@@ -344,44 +294,7 @@ theorem compressedPyr_six_surjective (p k : ℕ) (hp : 0 < p) (hdiv : p ∣ 6) :
   simpa only [Nat.cast_ofNat, show (2 : ZMod (p ^ k)) * 6 = 12 by ring] using
     compressedPyr_surjective_zmod_pow p 6 k hp hdiv
 
-/-- When `p` is coprime to `6 / p`, a single pyramidal number represents every
-class modulo `p^k` using an index divisible by `p`. -/
-theorem squarePyr_surjective_power_of_factor (p c k : ℕ) (hp : 0 < p)
-    (hpc : p * c = 6) (hcop : c.Coprime p) (m : ℤ) :
-    ∃ a : ℤ, (p : ℤ) ^ k ∣ squarePyr a - m := by
-  let _ : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne'⟩
-  have hmul (b : ℤ) : (c : ℤ) * squarePyr ((p : ℤ) * b) =
-      b * ((p : ℤ) * b + 1) * (2 * (p : ℤ) * b + 1) := by
-    have hpcI : (p : ℤ) * (c : ℤ) = 6 := by exact_mod_cast hpc
-    apply mul_left_cancel₀ (show (p : ℤ) ≠ 0 by exact_mod_cast hp.ne')
-    calc
-      _ = 6 * squarePyr ((p : ℤ) * b) := by rw [← mul_assoc, hpcI]
-      _ = _ := by rw [squarePyr_product]; ring
-  obtain ⟨b, hb⟩ := compressedPyr_surjective_zmod_pow p p k hp (dvd_refl p)
-    ((c : ZMod (p ^ k)) * (m : ZMod (p ^ k)))
-  let a : ℤ := (p : ℤ) * (b.val : ℤ)
-  have hEq : (c : ZMod (p ^ k)) * (squarePyr a : ZMod (p ^ k)) =
-      b * ((p : ZMod (p ^ k)) * b + 1) * (2 * (p : ZMod (p ^ k)) * b + 1) := by
-    have hCast := congrArg (fun x : ℤ => (x : ZMod (p ^ k))) (hmul (b.val : ℤ))
-    change (((c : ℤ) * squarePyr a : ℤ) : ZMod (p ^ k)) = _ at hCast
-    push_cast at hCast
-    simpa only [ZMod.natCast_zmod_val] using hCast
-  have hu : IsUnit (c : ZMod (p ^ k)) := (ZMod.isUnit_iff_coprime _ _).2 (hcop.pow_right k)
-  have ha := hu.mul_left_cancel (hEq.trans hb)
-  have hdvd : ((p ^ k : ℕ) : ℤ) ∣ squarePyr a - m := by
-    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    rw [Int.cast_sub, sub_eq_zero]
-    exact ha
-  exact ⟨a, by simpa only [Nat.cast_pow] using hdvd⟩
-
-theorem squarePyr_surjective_small_prime_power {p : ℕ} (hp : p = 2 ∨ p = 3) (k : ℕ) (m : ℤ) :
-    ∃ a : ℤ, (p : ℤ) ^ k ∣ squarePyr a - m := by
-  rcases hp with rfl | rfl
-  · exact squarePyr_surjective_power_of_factor 2 3 k (by decide) (by decide) (by decide) m
-  · exact squarePyr_surjective_power_of_factor 3 2 k (by decide) (by decide) (by decide) m
-
 end OMA.A000330Local
-
 
 namespace OMA.A000330Local
 

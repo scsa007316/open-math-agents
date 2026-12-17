@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H2_R1_H1_R1_H2_R1_H2_R2_H3_R1_H2_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 32768 in
+section
 
 /-! Exclude the smaller family of exact original-set windows. -/
 namespace No43LightFromH2
@@ -289,8 +293,6 @@ private def table : List (List (ℕ × ℕ) × ℕ) := [
       (2305843009213693951,177088751903704717723)],8796093022208)
 ]
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private def tableCertificate : { _u : Unit // SharpCheck.tablesOf 8 88 = table } :=
   ⟨(), by decide +kernel⟩
 
@@ -323,7 +325,7 @@ theorem of_check {st : State}
     {frontier : List State}
     (covered : ∀ st ∈ frontier, Covers st)
     (checked : FastSharp.runOf 12 8 88 table frontier
-      st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 ≠ 0) :
+      st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 ≠ 0 := by decide +kernel) :
     Covers st :=
   of_check_at (by decide) table_eq covered checked
 
@@ -401,111 +403,81 @@ theorem fromRoots
       decide +kernel
     exact h9 p prime high residue far T allowed balance inv
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block0 : Covers (884736,571021,[61, 37, 23, 11],127,3) := by
-  refine of_check (st := (884736,571021,[61, 37, 23, 11],127,3)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (884736,571021,[61, 37, 23, 11],127,3)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block1 : Covers (63700992,40542491,[71, 61, 37, 23, 11],127,5) := by
-  refine of_check (st := (63700992,40542491,[71, 61, 37, 23, 11],127,5)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (63700992,40542491,[71, 61, 37, 23, 11],127,5)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block2 : Covers (10872408208517789573682561024,6787624288772369317156225399,[131071, 8191, 1093, 523, 73, 61],131071,5) := by
-  refine of_check (st := (10872408208517789573682561024,6787624288772369317156225399,[131071, 8191, 1093, 523, 73, 61],131071,5)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (10872408208517789573682561024,6787624288772369317156225399,[131071, 8191, 1093, 523, 73, 61],131071,5)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block3 : Covers (180284031079450198708486836438767365333608113293492224,112550983080096510116893511680362845394588517095959447,[391711, 131071, 16381, 11743, 191, 131, 73, 61],391711,6) := by
-  refine of_check (st := (180284031079450198708486836438767365333608113293492224,112550983080096510116893511680362845394588517095959447,[391711, 131071, 16381, 11743, 191, 131, 73, 61],391711,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (180284031079450198708486836438767365333608113293492224,112550983080096510116893511680362845394588517095959447,[391711, 131071, 16381, 11743, 191, 131, 73, 61],391711,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block4 : Covers (13930860651376548348417008744792064,8698149983655583636011265908202547,[9343, 8191, 6121, 367, 191, 131, 61],9343,6) := by
-  refine of_check (st := (13930860651376548348417008744792064,8698149983655583636011265908202547,[9343, 8191, 6121, 367, 191, 131, 61],9343,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (13930860651376548348417008744792064,8698149983655583636011265908202547,[9343, 8191, 6121, 367, 191, 131, 61],9343,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block5 : Covers (9708601224160346112,6066216529920677999,[1531, 367, 191, 131, 73, 61],1531,6) := by
   refine of_check (st := (9708601224160346112,6066216529920677999,[1531, 367, 191, 131, 73, 61],1531,6)) (frontier := [(13930860651376548348417008744792064,8698149983655583636011265908202547,[9343, 8191, 6121, 367, 191, 131, 61],9343,6),
-    (180284031079450198708486836438767365333608113293492224,112550983080096510116893511680362845394588517095959447,[391711, 131071, 16381, 11743, 191, 131, 73, 61],391711,6)]) ?_ (by decide +kernel)
+    (180284031079450198708486836438767365333608113293492224,112550983080096510116893511680362845394588517095959447,[391711, 131071, 16381, 11743, 191, 131, 73, 61],391711,6)]) ?_
   intro s mem
   simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl
   · exact block4
   · exact block3
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block6 : Covers (6337207065378816,3962257694265629,[383, 367, 191, 131, 73, 61],383,6) := by
-  refine of_check (st := (6337207065378816,3962257694265629,[383, 367, 191, 131, 73, 61],383,6)) (frontier := [(9708601224160346112,6066216529920677999,[1531, 367, 191, 131, 73, 61],1531,6)]) ?_ (by decide +kernel)
+  refine of_check (st := (6337207065378816,3962257694265629,[383, 367, 191, 131, 73, 61],383,6)) (frontier := [(9708601224160346112,6066216529920677999,[1531, 367, 191, 131, 73, 61],1531,6)]) ?_
   intro s mem
   obtain rfl := List.mem_singleton.mp mem
   exact block5
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block7 : Covers (8053533978918912,5038171010724181,[487, 367, 191, 131, 73],487,5) := by
-  refine of_check (st := (8053533978918912,5038171010724181,[487, 367, 191, 131, 73],487,5)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (8053533978918912,5038171010724181,[487, 367, 191, 131, 73],487,5)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block8 : Covers (8403687630176256,5257818793208069,[487, 383, 191, 131, 73, 23],487,6) := by
-  refine of_check (st := (8403687630176256,5257818793208069,[487, 383, 191, 131, 73, 23],487,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (8403687630176256,5257818793208069,[487, 383, 191, 131, 73, 23],487,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block9 : Covers (8559592035321671530965273806918151727164201166562131968,5343728353823855870993418073431904098091828581298760971,[149503, 131071, 24481, 8191, 733, 523, 487],149503,5) := by
-  refine of_check (st := (8559592035321671530965273806918151727164201166562131968,5343728353823855870993418073431904098091828581298760971,[149503, 131071, 24481, 8191, 733, 523, 487],149503,5)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (8559592035321671530965273806918151727164201166562131968,5343728353823855870993418073431904098091828581298760971,[149503, 131071, 24481, 8191, 733, 523, 487],149503,5)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block10 : Covers (17841995834779196006361854825957947342848,11139320472907032964833453959792144504107,[12241, 8191, 733, 523, 487, 73],12241,5) := by
-  refine of_check (st := (17841995834779196006361854825957947342848,11139320472907032964833453959792144504107,[12241, 8191, 733, 523, 487, 73],12241,5)) (frontier := [(8559592035321671530965273806918151727164201166562131968,5343728353823855870993418073431904098091828581298760971,[149503, 131071, 24481, 8191, 733, 523, 487],149503,5)]) ?_ (by decide +kernel)
+  refine of_check (st := (17841995834779196006361854825957947342848,11139320472907032964833453959792144504107,[12241, 8191, 733, 523, 487, 73],12241,5)) (frontier := [(8559592035321671530965273806918151727164201166562131968,5343728353823855870993418073431904098091828581298760971,[149503, 131071, 24481, 8191, 733, 523, 487],149503,5)]) ?_
   intro s mem
   obtain rfl := List.mem_singleton.mp mem
   exact block9
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block11 : Covers (177910309359189252164298611884032,111097650538366607578527307616197,[6121, 733, 523, 487, 73],6121,5) := by
-  refine of_check (st := (177910309359189252164298611884032,111097650538366607578527307616197,[6121, 733, 523, 487, 73],6121,5)) (frontier := [(17841995834779196006361854825957947342848,11139320472907032964833453959792144504107,[12241, 8191, 733, 523, 487, 73],12241,5)]) ?_ (by decide +kernel)
+  refine of_check (st := (177910309359189252164298611884032,111097650538366607578527307616197,[6121, 733, 523, 487, 73],6121,5)) (frontier := [(17841995834779196006361854825957947342848,11139320472907032964833453959792144504107,[12241, 8191, 733, 523, 487, 73],12241,5)]) ?_
   intro s mem
   obtain rfl := List.mem_singleton.mp mem
   exact block10
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block12 : Covers (32232701952,20219251723,[137, 131, 73, 61],137,5) := by
-  refine of_check (st := (32232701952,20219251723,[137, 131, 73, 61],137,5)) (frontier := [(10872408208517789573682561024,6787624288772369317156225399,[131071, 8191, 1093, 523, 73, 61],131071,5)]) ?_ (by decide +kernel)
+  refine of_check (st := (32232701952,20219251723,[137, 131, 73, 61],137,5)) (frontier := [(10872408208517789573682561024,6787624288772369317156225399,[131071, 8191, 1093, 523, 73, 61],131071,5)]) ?_
   intro s mem
   obtain rfl := List.mem_singleton.mp mem
   exact block2
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block13 : Covers (46883930112,29479977703,[191, 137, 73, 61, 11],191,5) := by
-  refine of_check (st := (46883930112,29479977703,[191, 137, 73, 61, 11],191,5)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (46883930112,29479977703,[191, 137, 73, 61, 11],191,5)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block14 : Covers (233570304,147585779,[131, 73, 61, 23],131,4) := by
   refine of_check (st := (233570304,147585779,[131, 73, 61, 23],131,4)) (frontier := [(32232701952,20219251723,[137, 131, 73, 61],137,5),
     (6337207065378816,3962257694265629,[383, 367, 191, 131, 73, 61],383,6),
     (8053533978918912,5038171010724181,[487, 367, 191, 131, 73],487,5),
     (8403687630176256,5257818793208069,[487, 383, 191, 131, 73, 23],487,6),
-    (177910309359189252164298611884032,111097650538366607578527307616197,[6121, 733, 523, 487, 73],6121,5)]) ?_ (by decide +kernel)
+    (177910309359189252164298611884032,111097650538366607578527307616197,[6121, 733, 523, 487, 73],6121,5)]) ?_
   intro s mem
   simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl
@@ -515,90 +487,66 @@ private theorem block14 : Covers (233570304,147585779,[131, 73, 61, 23],131,4) :
   · exact block8
   · exact block11
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block15 : Covers (1769472,1126609,[73, 61, 23, 11],127,3) := by
   refine of_check (st := (1769472,1126609,[73, 61, 23, 11],127,3)) (frontier := [(233570304,147585779,[131, 73, 61, 23],131,4),
-    (46883930112,29479977703,[191, 137, 73, 61, 11],191,5)]) ?_ (by decide +kernel)
+    (46883930112,29479977703,[191, 137, 73, 61, 11],191,5)]) ?_
   intro s mem
   simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl
   · exact block14
   · exact block13
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block16 : Covers (95551488,61099247,[107, 61, 37, 23, 11],127,6) := by
-  refine of_check (st := (95551488,61099247,[107, 61, 37, 23, 11],127,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (95551488,61099247,[107, 61, 37, 23, 11],127,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block17 : Covers (113246208,72519667,[127, 61, 37, 23, 11],127,3) := by
-  refine of_check (st := (113246208,72519667,[127, 61, 37, 23, 11],127,3)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (113246208,72519667,[127, 61, 37, 23, 11],127,3)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block18 : Covers (48922361856,30635878537,[383, 73, 71, 61, 23, 11],383,6) := by
-  refine of_check (st := (48922361856,30635878537,[383, 73, 71, 61, 23, 11],383,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (48922361856,30635878537,[383, 73, 71, 61, 23, 11],383,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block19 : Covers (46883930112,29356050713,[367, 73, 71, 61, 11],367,5) := by
-  refine of_check (st := (46883930112,29356050713,[367, 73, 71, 61, 11],367,5)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (46883930112,29356050713,[367, 73, 71, 61, 11],367,5)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block20 : Covers (127401984,79989239,[73, 71, 61, 23, 11],127,5) := by
   refine of_check (st := (127401984,79989239,[73, 71, 61, 23, 11],127,5)) (frontier := [(48922361856,30635878537,[383, 73, 71, 61, 23, 11],383,6),
-    (46883930112,29356050713,[367, 73, 71, 61, 11],367,5)]) ?_ (by decide +kernel)
+    (46883930112,29356050713,[367, 73, 71, 61, 11],367,5)]) ?_
   intro s mem
   simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl
   · exact block18
   · exact block19
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block21 : Covers (11369696462807187638716756076231179370496,7098076640466705714522945503020295688241,[131071, 9397, 8191, 3061, 733, 283, 61, 11],131071,6) := by
-  refine of_check (st := (11369696462807187638716756076231179370496,7098076640466705714522945503020295688241,[131071, 9397, 8191, 3061, 733, 283, 61, 11],131071,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (11369696462807187638716756076231179370496,7098076640466705714522945503020295688241,[131071, 9397, 8191, 3061, 733, 283, 61, 11],131071,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block22 : Covers (9230038307652013874656120406016,5762949906221186167087339878643,[8191, 3061, 733, 283, 127, 61, 37, 11],8191,6) := by
-  refine of_check (st := (9230038307652013874656120406016,5762949906221186167087339878643,[8191, 3061, 733, 283, 127, 61, 37, 11],8191,6)) (frontier := [(11369696462807187638716756076231179370496,7098076640466705714522945503020295688241,[131071, 9397, 8191, 3061, 733, 283, 61, 11],131071,6)]) ?_ (by decide +kernel)
+  refine of_check (st := (9230038307652013874656120406016,5762949906221186167087339878643,[8191, 3061, 733, 283, 127, 61, 37, 11],8191,6)) (frontier := [(11369696462807187638716756076231179370496,7098076640466705714522945503020295688241,[131071, 9397, 8191, 3061, 733, 283, 61, 11],131071,6)]) ?_
   intro s mem
   obtain rfl := List.mem_singleton.mp mem
   exact block21
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block23 : Covers (987622294270381725252059136,616687664913911276725198819,[2683, 1531, 733, 283, 127, 37],2683,6) := by
-  refine of_check (st := (987622294270381725252059136,616687664913911276725198819,[2683, 1531, 733, 283, 127, 37],2683,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (987622294270381725252059136,616687664913911276725198819,[2683, 1531, 733, 283, 127, 37],2683,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block24 : Covers (718270759469368527456043008,448437433562072642896333543,[1951, 1531, 733, 283, 127, 37, 11],1951,6) := by
-  refine of_check (st := (718270759469368527456043008,448437433562072642896333543,[1951, 1531, 733, 283, 127, 37, 11],1951,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (718270759469368527456043008,448437433562072642896333543,[1951, 1531, 733, 283, 127, 37, 11],1951,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block25 : Covers (2994934701293098986533375305293083449491456,1869928365775671830726936929826437617108787,[12241, 8191, 1951, 1627, 367, 283, 127],12241,6) := by
-  refine of_check (st := (2994934701293098986533375305293083449491456,1869928365775671830726936929826437617108787,[12241, 8191, 1951, 1627, 367, 283, 127],12241,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (2994934701293098986533375305293083449491456,1869928365775671830726936929826437617108787,[12241, 8191, 1951, 1627, 367, 283, 127],12241,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block26 : Covers (240187061094655721472,150130661548256464603,[733, 383, 283, 127, 61, 37, 11],733,6) := by
   refine of_check (st := (240187061094655721472,150130661548256464603,[733, 383, 283, 127, 61, 37, 11],733,6)) (frontier := [(987622294270381725252059136,616687664913911276725198819,[2683, 1531, 733, 283, 127, 37],2683,6),
     (718270759469368527456043008,448437433562072642896333543,[1951, 1531, 733, 283, 127, 37, 11],1951,6),
-    (9230038307652013874656120406016,5762949906221186167087339878643,[8191, 3061, 733, 283, 127, 61, 37, 11],8191,6)]) ?_ (by decide +kernel)
+    (9230038307652013874656120406016,5762949906221186167087339878643,[8191, 3061, 733, 283, 127, 61, 37, 11],8191,6)]) ?_
   intro s mem
   simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl | rfl
@@ -606,42 +554,32 @@ private theorem block26 : Covers (240187061094655721472,150130661548256464603,[7
   · exact block24
   · exact block22
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block27 : Covers (327230328466833408,204816727896666391,[383, 367, 283, 127, 61, 37, 11],383,6) := by
   refine of_check (st := (327230328466833408,204816727896666391,[383, 367, 283, 127, 61, 37, 11],383,6)) (frontier := [(240187061094655721472,150130661548256464603,[733, 383, 283, 127, 61, 37, 11],733,6),
-    (2994934701293098986533375305293083449491456,1869928365775671830726936929826437617108787,[12241, 8191, 1951, 1627, 367, 283, 127],12241,6)]) ?_ (by decide +kernel)
+    (2994934701293098986533375305293083449491456,1869928365775671830726936929826437617108787,[12241, 8191, 1951, 1627, 367, 283, 127],12241,6)]) ?_
   intro s mem
   simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl
   · exact block26
   · exact block25
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block28 : Covers (1565515579392,983439204187,[191, 127, 71, 61, 37, 23, 11],191,6) := by
-  refine of_check (st := (1565515579392,983439204187,[191, 127, 71, 61, 37, 23, 11],191,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (1565515579392,983439204187,[191, 127, 71, 61, 37, 23, 11],191,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block29 : Covers (1125214322688,705398800909,[137, 127, 71, 61, 37, 11],137,6) := by
-  refine of_check (st := (1125214322688,705398800909,[137, 127, 71, 61, 37, 11],137,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (1125214322688,705398800909,[137, 127, 71, 61, 37, 11],137,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block30 : Covers (1076291960832,674505422767,[131, 127, 71, 61, 37, 23],131,6) := by
-  refine of_check (st := (1076291960832,674505422767,[131, 127, 71, 61, 37, 23],131,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (1076291960832,674505422767,[131, 127, 71, 61, 37, 23],131,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block31 : Covers (8153726976,5148896357,[127, 71, 61, 37, 23, 11],127,5) := by
   refine of_check (st := (8153726976,5148896357,[127, 71, 61, 37, 23, 11],127,5)) (frontier := [(1565515579392,983439204187,[191, 127, 71, 61, 37, 23, 11],191,6),
     (1125214322688,705398800909,[137, 127, 71, 61, 37, 11],137,6),
     (1076291960832,674505422767,[131, 127, 71, 61, 37, 23],131,6),
-    (327230328466833408,204816727896666391,[383, 367, 283, 127, 61, 37, 11],383,6)]) ?_ (by decide +kernel)
+    (327230328466833408,204816727896666391,[383, 367, 283, 127, 61, 37, 11],383,6)]) ?_
   intro s mem
   simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl
@@ -650,24 +588,17 @@ private theorem block31 : Covers (8153726976,5148896357,[127, 71, 61, 37, 23, 11
   · exact block30
   · exact block27
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block32 : Covers (191102976,120547163,[107, 73, 61, 23, 11],127,6) := by
-  refine of_check (st := (191102976,120547163,[107, 73, 61, 23, 11],127,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (191102976,120547163,[107, 73, 61, 23, 11],127,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block33 : Covers (12230590464,7759604369,[127, 107, 61, 37, 23, 11],127,6) := by
-  refine of_check (st := (12230590464,7759604369,[127, 107, 61, 37, 23, 11],127,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (12230590464,7759604369,[127, 107, 61, 37, 23, 11],127,6)) (frontier := []) ?_
   simp
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 private theorem block34 : Covers (24461180928,15309489701,[127, 107, 73, 61, 23, 11],127,6) := by
-  refine of_check (st := (24461180928,15309489701,[127, 107, 73, 61, 23, 11],127,6)) (frontier := []) ?_ (by decide +kernel)
+  refine of_check (st := (24461180928,15309489701,[127, 107, 73, 61, 23, 11],127,6)) (frontier := []) ?_
   simp
-
 
 end No43LightFromH2
 

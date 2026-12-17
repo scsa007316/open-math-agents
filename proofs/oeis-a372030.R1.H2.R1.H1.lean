@@ -1,7 +1,10 @@
 import OMAReductions.R_oeis_a372030_R1_H2_R1
+set_option maxHeartbeats 1500000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 -- Step oeis-a372030.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a372030.R1.H2.R1
--- Credit: @sn31122
 -- H1 := ∀ p : ℕ, 3 ≤ p → p ≤ 7 → ∀ T : ℕ, ∃ n : ℕ, 0 < n ∧ T ≤ a n ∧ p ∣ a n
 
 namespace OMA.Proof_oeis_a372030
@@ -32,7 +35,7 @@ lemma terms_getD_le {k k' i : ℕ} (hkk : k ≤ k') (hi : i < 2 * k + 1) :
   | succ d ih =>
     rw [← Nat.add_assoc, terms_getD_succ (by omega), ih (by omega)]
 
-lemma a_eq_terms_getD {n k : ℕ} (hn : 1 ≤ n) (hnk : n ≤ 2 * k + 1) :
+lemma a_eq_terms_getD {n k : ℕ} (hn : 1 ≤ n) (hnk : n ≤ 2 * k + 1 := by omega) :
     a n = (terms k).getD (n - 1) 0 := by
   unfold a
   by_cases h : k ≤ n
@@ -40,7 +43,7 @@ lemma a_eq_terms_getD {n k : ℕ} (hn : 1 ≤ n) (hnk : n ≤ 2 * k + 1) :
   · exact (terms_getD_le (by omega) (by omega)).symm
 
 lemma a_one : a 1 = 1 := by
-  rw [a_eq_terms_getD (k := 0) (by omega) (by omega)]
+  rw [a_eq_terms_getD (k := 0) (by omega)]
   rfl
 
 lemma list_mem_le_foldr_max {L : List ℕ} {x : ℕ} (hx : x ∈ L) : x ≤ L.foldr max 0 := by
@@ -79,9 +82,7 @@ lemma choose_min {L : List ℕ} {n v : ℕ} (hy : 0 < L.getD (n - 1) 0)
   by_contra hnot
   have hmem : v ∈ {m : ℕ | 0 < m ∧ m ∉ L ∧ 0 < op m (L.getD (n - 1) 0) ∧
       op m (L.getD (n - 1) 0) ∉ L ∧ op m (L.getD (n - 1) 0) ≠ m} := by
-    refine ⟨hv_pos, hv_not, ?_, hnot, ?_⟩
-    · unfold op; omega
-    · unfold op; omega
+    refine ⟨hv_pos, hv_not, ?_, hnot, ?_⟩ <;> (unfold op; omega)
   have hle : choose L n ≤ v := Nat.sInf_le hmem
   omega
 
@@ -148,7 +149,7 @@ lemma a_injOn : Set.InjOn a {n : ℕ | 1 ≤ n} := by
 lemma a_even_eq_choose {k : ℕ} (hk : 1 ≤ k) :
     a (2 * k) = choose (terms (k - 1)) k := by
   obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-  rw [a_eq_terms_getD (k := m + 1) (by omega) (by omega)]
+  rw [a_eq_terms_getD (k := m + 1) (by omega)]
   simp only [terms]
   have hidx : 2 * (m + 1) - 1 = (terms m).length := by rw [terms_length]; omega
   rw [hidx, List.getD_eq_getElem?_getD, List.getElem?_append_right (le_refl _)]
@@ -158,8 +159,8 @@ lemma a_recurrence {k : ℕ} (hk : 1 ≤ k) :
     a (2 * k + 1) = a (2 * k) + a k := by
   obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
   rw [a_even_eq_choose hk]
-  rw [a_eq_terms_getD (n := 2 * (m + 1) + 1) (k := m + 1) (by omega) (by omega)]
-  rw [a_eq_terms_getD (n := m + 1) (k := m) (by omega) (by omega)]
+  rw [a_eq_terms_getD (n := 2 * (m + 1) + 1) (k := m + 1) (by omega)]
+  rw [a_eq_terms_getD (n := m + 1) (k := m) (by omega)]
   simp only [terms]
   have hidx : 2 * (m + 1) + 1 - 1 = (terms m).length + 1 := by rw [terms_length]; omega
   rw [hidx, List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega)]
@@ -172,7 +173,7 @@ lemma mem_terms_iff {k x : ℕ} :
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
     have hlen : i < 2 * k + 1 := by rw [← terms_length k]; exact hi
     refine ⟨i + 1, by omega, by omega, ?_⟩
-    rw [a_eq_terms_getD (n := i + 1) (k := k) (by omega) (by omega)]
+    rw [a_eq_terms_getD (n := i + 1) (k := k) (by omega)]
     simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
   · rintro ⟨j, hj1, hj2, rfl⟩
     rw [a_eq_terms_getD hj1 hj2]
@@ -195,7 +196,7 @@ lemma greedy_alternative {k v : ℕ} (hk : 1 ≤ k) (hv : 1 ≤ v) (hlt : v < a 
   by_cases hmem : v ∈ terms u
   · obtain ⟨j,hj,hle,he⟩ := mem_terms_iff.mp hmem
     exact ⟨j,hj,by omega,Or.inl he⟩
-  have hy := a_eq_terms_getD (n := u+1) (k := u) (by omega) (by omega)
+  have hy := a_eq_terms_getD (n := u+1) (k := u) (by omega)
   simp only [Nat.add_sub_cancel] at hy
   rw [a_even_eq_choose hk, Nat.add_sub_cancel] at hlt
   have hx := choose_min (L := terms u) (n := u+1)
@@ -204,64 +205,11 @@ lemma greedy_alternative {k v : ℕ} (hk : 1 ≤ k) (hv : 1 ≤ v) (hlt : v < a 
   obtain ⟨j,hj,hle,he⟩ := mem_terms_iff.mp hx
   exact ⟨j,hj,by omega,Or.inr he⟩
 
-lemma blocked_before {k v : ℕ} (hk : 1 ≤ k) (hv : 1 ≤ v) (hlt : v < a (2*k))
-    (hmiss : ∀ n, 1 ≤ n → a n ≠ v) :
+lemma blocked_before {k v : ℕ} (hv : 1 ≤ v) (hlt : v < a (2*k))
+    (hmiss : ∀ n, 1 ≤ n → a n ≠ v) (hk : 1 ≤ k := by omega) :
     ∃ j, 1 ≤ j ∧ j < 2*k ∧ a j = v + a k := by
   obtain ⟨j,hj,hl,he⟩ := greedy_alternative hk hv hlt
   exact ⟨j,hj,hl,he.resolve_left (hmiss j hj)⟩
-
-lemma omitted_blocks {v : ℕ} (hv : 1 ≤ v) (hmiss : ∀ n, 1 ≤ n → a n ≠ v) :
-    ∃ K0 : ℕ, 1 ≤ K0 ∧ ∀ k : ℕ, K0 ≤ k → ∃ j : ℕ, 1 ≤ j ∧ j < 2 * k ∧ a j = v + a k := by
-  obtain ⟨K,hK,h⟩ := eventually_large (v+1)
-  exact ⟨K,hK,fun k hk => blocked_before (by omega) hv (h _ (by omega)) hmiss⟩
-
-/-- For any permanent omission, one of the two terms of each sufficiently
-late pair has a predecessor at distance v strictly between indices k and 2k. -/
-theorem predecessor_in_middle {v : ℕ} (hv : 1 ≤ v)
-    (hmiss : ∀ n, 1 ≤ n → a n ≠ v) :
-    ∃ K, ∀ k ≥ K, ∃ j, k < j ∧ j < 2*k ∧
-      (a j + v = a (2*k) ∨ a j + v = a (2*k+1)) := by
-  obtain ⟨D,hD,hblock⟩ := omitted_blocks hv hmiss
-  let M := (terms D).foldr max 0
-  obtain ⟨K,hK,hlarge⟩ := eventually_large (M+v+1)
-  refine ⟨K,fun k hk => ?_⟩
-  have hk1 : 1 ≤ k := by omega
-  have hb := hlarge (2*k) (by omega)
-  obtain ⟨j,hj,hlt,he⟩ := greedy_alternative (k := k) (v := a (2*k)-v) hk1
-    (by omega) (by omega)
-  have hr := a_recurrence hk1
-  have he' : a j + v = a (2*k) ∨ a j + v = a (2*k+1) := by
-    rcases he with h | h <;> omega
-  have hDj : D ≤ j := by
-    by_contra! h
-    have hm : a j ∈ terms D := mem_terms_iff.mpr ⟨j,hj,by omega,rfl⟩
-    have hu : a j ≤ M := list_mem_le_foldr_max hm
-    rcases he' with h | h <;> omega
-  obtain ⟨i,hi,hi2,hie⟩ := hblock j hDj
-  refine ⟨j,?_,hlt,he'⟩
-  rcases he' with h | h
-  · have heq : a i = a (2*k) := by omega
-    have := a_injOn hi (show 1 ≤ 2*k by omega) heq
-    omega
-  · have heq : a i = a (2*k+1) := by omega
-    have := a_injOn hi (show 1 ≤ 2*k+1 by omega) heq
-    omega
-
-/-- If large multiples are missing, every positive candidate up to the even
-choice whose sum with the parent is such a multiple was already present. -/
-lemma earlier_in_opposite_class {p T k x : ℕ}
-    (hmiss : ∀ n, 1 ≤ n → T ≤ a n → ¬ p ∣ a n) (hk : 1 ≤ k)
-    (hx : 1 ≤ x) (hle : x ≤ a (2*k)) (hT : T ≤ x + a k) (hd : p ∣ x + a k) :
-    ∃ j, 1 ≤ j ∧ j < 2*k ∧ a j = x := by
-  have absent : ∀ n, 1 ≤ n → a n ≠ x + a k := by
-    intro n hn he
-    exact hmiss n hn (he ▸ hT) (he ▸ hd)
-  have hlt : x < a (2*k) := by
-    have hr := a_recurrence hk
-    have hn := absent (2*k+1) (by omega)
-    omega
-  obtain ⟨j,hj,hl,he⟩ := greedy_alternative hk hx hlt
-  exact ⟨j,hj,hl,he.resolve_right (absent j hj)⟩
 
 /-- Above the last represented multiple, each new sum lies less than one
 modulus above an earlier value, in the residue class of its parent. -/
@@ -286,7 +234,7 @@ lemma earlier_in_parent_class {p T : ℕ} (hp : 0 < p)
     intro n hn he
     apply hmiss n hn (he ▸ hmT)
     exact he ▸ dvd_mul_right p _
-  obtain ⟨j,hj,hlt,he⟩ := blocked_before hk1 hmpos hmb hm
+  obtain ⟨j,hj,hlt,he⟩ := blocked_before hmpos hmb hm hk1
   have hTj : T ≤ a j := by omega
   refine ⟨j,hj,hlt,hTj,hmiss j hj hTj,?_⟩
   rw [a_recurrence hk1]
@@ -351,7 +299,7 @@ theorem two_class_block_bound {p T K k B L h : ℕ} (hp : 0 < p) (hcount : L < 2
       intro n hn he
       exact hmiss n hn (by omega) (he ▸ hd)
     obtain ⟨j,hj,hjl,he⟩ := blocked_before (k := l) (v := y-a l)
-      (by omega) (by omega) (by omega) hmy
+      (by omega) (by omega) hmy
     have hjy : a j = y := by omega
     obtain ⟨u,hu,hu',heu⟩ := odd j hj (by omega) (by omega)
     exact Finset.mem_image.mpr ⟨u,Finset.mem_Ioc.mpr ⟨hu,hu'⟩,heu ▸ hjy⟩
@@ -415,7 +363,7 @@ theorem two_class_block_bound {p T K k B L h : ℕ} (hp : 0 < p) (hcount : L < 2
 
 /-- Uniform growth bound over late blocks under the missing-multiple hypothesis. -/
 theorem omitted_multiples_block_growth {p T : ℕ} (hp : 0 < p)
-    (hmiss : ∀ n, 1 ≤ n → T ≤ a n → ¬ p ∣ a n) (L h : ℕ) (hcount : L < 2*h) :
+    (hmiss : ∀ n, 1 ≤ n → T ≤ a n → ¬ p ∣ a n) (L h : ℕ) (hcount : L < 2*h := by decide) :
     ∃ K ≥ 1, ∀ k ≥ K, ∀ B, (∀ i, 1 ≤ i → i ≤ 2*k+1 → a i ≤ B) →
       ∀ i, 1 ≤ i → i ≤ 2*(k+L)+1 → a i ≤ B+p*(h+2) := by
   obtain ⟨J,hJ,hprev⟩ := earlier_in_parent_class hp hmiss
@@ -426,11 +374,10 @@ theorem omitted_multiples_block_growth {p T : ℕ} (hp : 0 < p)
   exact two_class_block_bound hp hcount hmiss (fun i hi => hlarge i ((le_max_left ..).trans hi))
     (fun i hi => hprev i ((le_max_right ..).trans hi)) hK hk hB
 
-set_option maxRecDepth 8192 in
 private lemma small_modulus_envelope {p T : ℕ} (hp : 3 ≤ p ∧ p ≤ 6)
     (hmiss : ∀ n, 1 ≤ n → T ≤ a n → ¬ p ∣ a n) :
     ∃ C, ∀ n, 100*a n ≤ 151*n+C := by
-  obtain ⟨K,_,hblock⟩ := omitted_multiples_block_growth (by omega) hmiss 1000 501 (by decide)
+  obtain ⟨K,_,hblock⟩ := omitted_multiples_block_growth (by omega) hmiss 1000 501
   let B := (terms K).foldr max 0
   have bound (s : ℕ) : ∀ i, 1 ≤ i → i ≤ 2*(K+1000*s)+1 → a i ≤ B+3020*s := by
     induction s with
@@ -449,7 +396,6 @@ private lemma small_modulus_envelope {p T : ℕ} (hp : 3 ≤ p ∧ p ≤ 6)
     omega
   have h := bound (n/2000+1) n (by omega) (by omega)
   omega
-
 
 /-- Clipping distinct natural numbers to the size of the sample still leaves
 their sum at least as large as the sum of the first n natural numbers. -/
@@ -578,20 +524,6 @@ theorem multiples_three_to_six {p : ℕ} (hp : 3 ≤ p ∧ p ≤ 6) (T : ℕ) :
   obtain ⟨_,_⟩ := hp
   interval_cases p <;> omega
 
-/-- For the multiples hypothesis of the upstream reduction, only moduli
-from seven onward remain. -/
-theorem multiples_of_ge_seven
-    (h : ∀ p ≥ 7, ∀ T, ∃ n : ℕ, 1 ≤ n ∧ T ≤ a n ∧ p ∣ a n) :
-    ∀ p ≥ 3, ∀ T, ∃ n : ℕ, 1 ≤ n ∧ T ≤ a n ∧ p ∣ a n := by
-  intro p hp T
-  by_cases hl : p ≤ 6
-  · exact multiples_three_to_six ⟨hp,hl⟩ T
-  · exact h p (by omega) T
-
-theorem bijOn_of_coverage (h : ∀ v : ℕ, 1 ≤ v → ∃ n : ℕ, 1 ≤ n ∧ a n = v) :
-    type_of% @OMA.S_oeis_a372030.main := by
-  exact ⟨fun _ hn => a_pos hn, a_injOn, fun v hv => h v hv⟩
-
 private def sevenStripe (base r n : ℕ) : Finset ℕ :=
   (Finset.range n).image (fun i => base+7*i+r)
 
@@ -659,7 +591,7 @@ private lemma seven_block_setup {T : ℕ}
       (∀ l, k < l → l ≤ k+100000 → a (2*l+1)%7 ≠ a l%7) ∧
       (∀ t, k < 4*t → ¬7 ∣ a t) := by
   obtain ⟨J,hJ,hbound⟩ := omitted_multiples_block_growth (p := 7) (by decide)
-    hmiss 100000 50001 (by decide)
+    hmiss 100000 50001
   obtain ⟨D,hD,hlarge⟩ := eventually_large (T+400000)
   refine ⟨J+4*D,by omega,?_⟩
   intro k hk B hB
@@ -690,7 +622,7 @@ private lemma seven_block_setup {T : ℕ}
       apply hmiss n hn (by omega)
       omega
     obtain ⟨i,hi,hil,he⟩ := blocked_before (k := l) (v := y-a l)
-      (by omega) (by omega) (by omega) hm
+      (by omega) (by omega) hm
     obtain ⟨j,hj,_,hij⟩ := odd i hi (by omega) (by omega)
     rw [hij] at he
     exact ⟨j,hj,by omega,by omega⟩
@@ -724,7 +656,6 @@ private lemma sevenOdds_mono {k l m : ℕ} (hl : l ≤ m) : sevenOdds k l ⊆ se
   apply Finset.image_subset_image
   exact Finset.Ioc_subset_Ioc le_rfl hl
 
-set_option maxHeartbeats 1500000 in
 private lemma seven_high_stripes {k B base r s : ℕ}
     (hbase : B < base) (hmod : base%7=0) (hrs : r<s) (hs : s<7)
     (hR : sevenStripe base r 41850 ⊆ sevenOdds k (k+100000))
@@ -857,7 +788,6 @@ private lemma seven_block_growth {T : ℕ}
   · exact seven_high_stripes hbase hm hh (Nat.mod_lt _ (by decide)) h₁ h₂ stripe diff nz
   · exact seven_high_stripes hbase hm hh (Nat.mod_lt _ (by decide)) h₂ h₁ stripe diff nz
 
-set_option maxRecDepth 8192 in
 private lemma seven_envelope {T : ℕ} (hmiss : ∀ n, 1 ≤ n → T ≤ a n → ¬ 7 ∣ a n) :
     ∃ C, ∀ n, 50*(a n - a n/7) ≤ 63*n+C := by
   obtain ⟨K,_,hblock⟩ := seven_block_growth hmiss
@@ -885,16 +815,6 @@ theorem multiples_seven (T : ℕ) :
     ∃ n : ℕ, 1 ≤ n ∧ T ≤ a n ∧ 7 ∣ a n := by
   by_contra! hmiss
   exact compressed_envelope_impossible (p := 7) (by decide) hmiss (seven_envelope hmiss)
-
-/-- Only moduli at least eight remain in the multiples hypothesis. -/
-theorem multiples_of_ge_eight
-    (h : ∀ p ≥ 8, ∀ T, ∃ n : ℕ, 1 ≤ n ∧ T ≤ a n ∧ p ∣ a n) :
-    ∀ p ≥ 3, ∀ T, ∃ n : ℕ, 1 ≤ n ∧ T ≤ a n ∧ p ∣ a n := by
-  apply multiples_of_ge_seven
-  intro p hp T
-  rcases eq_or_lt_of_le hp with rfl | hh
-  · exact multiples_seven T
-  · exact h p hh T
 
 end OMA.Proof_oeis_a372030
 

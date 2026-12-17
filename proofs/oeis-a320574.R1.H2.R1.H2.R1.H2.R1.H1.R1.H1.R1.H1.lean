@@ -1,7 +1,11 @@
 import OMAReductions.R_oeis_a320574_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1
+set_option maxHeartbeats 30000000 in
+section
+set_option maxRecDepth 200000 in
+section
+set_option synthInstance.maxSize 4096 in
+section
 
-
--- Credit: @mathceo
 noncomputable section
 namespace H2SmallSwap
 
@@ -43,10 +47,6 @@ end
 noncomputable section
 namespace H2SmallSwap
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-set_option synthInstance.maxSize 4096 in
 private theorem H2Small7_checked_table : ∀ a b c : Fin 7,
     a ≠ b →
     a ≠ b.rev →
@@ -61,9 +61,6 @@ private theorem H2Small7_checked_table : ∀ a b c : Fin 7,
     gain ![a, b, c, 3, c.rev, b.rev, a.rev] 0 4 := by
   decide +kernel
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-set_option synthInstance.maxSize 4096 in
 theorem size_7 : AtSize 7 := by
   intro σ turn
   have mid : σ 3=3 := central_mid (m:=3) σ turn 3 rfl
@@ -95,17 +92,12 @@ theorem size_7 : AtSize 7 := by
     rw [shape]
     exact h
 
-
 end H2SmallSwap
 end
 
 noncomputable section
 namespace H2SmallSwap
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-set_option synthInstance.maxSize 4096 in
 private theorem H2Small9_checked_table : ∀ a b c d : Fin 9,
     a ≠ b →
     a ≠ b.rev →
@@ -127,9 +119,6 @@ private theorem H2Small9_checked_table : ∀ a b c d : Fin 9,
     gain ![a, b, c, d, 4, d.rev, c.rev, b.rev, a.rev] 0 2 := by
   decide +kernel
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 12000000 in
-set_option synthInstance.maxSize 4096 in
 theorem size_9 : AtSize 9 := by
   intro σ turn
   have mid : σ 4=4 := central_mid (m:=4) σ turn 4 rfl
@@ -169,7 +158,6 @@ theorem size_9 : AtSize 9 := by
   · refine ⟨0, 2, by decide, by decide, ?_⟩
     rw [shape]
     exact h
-
 
 end H2SmallSwap
 end
@@ -306,10 +294,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_0 :
     (0:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -351,10 +335,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_1 :
     (1:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -396,10 +376,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_2 :
     (2:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -441,10 +417,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_3 :
     (3:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -486,10 +458,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_4 :
     (4:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -531,10 +499,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_5 :
     (5:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -576,10 +540,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_6 :
     (6:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -621,10 +581,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_7 :
     (7:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -666,10 +622,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_8 :
     (8:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -711,10 +663,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_9 :
     (9:Fin 11) ≠ 5 →
     ∀ b : Fin 11,
@@ -756,10 +704,6 @@ noncomputable section
 namespace H2SmallSwap
 open H2SmallFast
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 30000000 in
-set_option synthInstance.maxSize 4096 in
 theorem table_11_10 :
     (10:Fin 11) ≠ 5 →
     ∀ b : Fin 11,

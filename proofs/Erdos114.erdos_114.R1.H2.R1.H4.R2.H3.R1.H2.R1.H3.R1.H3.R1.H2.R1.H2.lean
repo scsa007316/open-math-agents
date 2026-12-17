@@ -8,7 +8,6 @@ namespace EHP
 def sexticDeficit (a₀ a₁ a₂ a₃ a₄ h : ℝ) : ℝ :=
   a₀ + a₁ * h + a₂ * h ^ 2 + a₃ * h ^ 3 + a₄ * h ^ 4 - 4 * h ^ 6
 
-
 def cubicPhaseTest (n α β f g θ h : ℝ) : ℝ :=
   g ^ 2 * Real.sin (n * θ + α) ^ 2 * Real.sin ((n - 3) * θ + α + β) ^ 2 +
   4 / 27 * f ^ 3 * Real.sin (n * θ + α) * Real.sin ((n - 2) * θ + α) ^ 3 +
@@ -16,7 +15,6 @@ def cubicPhaseTest (n α β f g θ h : ℝ) : ℝ :=
   h ^ 2 * f ^ 2 * (Real.sin (2 * θ) ^ 2 - 4 / 3 * Real.sin ((n - 2) * θ + α) ^ 2) +
   4 * h ^ 3 * g * Real.cos (n * θ + α) * Real.sin ((n - 3) * θ + α + β) +
   4 * h ^ 4 * f * Real.cos (2 * θ) - 4 * h ^ 6
-
 
 theorem cubicPhaseTest_as_sextic (n α β f g θ : ℝ) :
     cubicPhaseTest n α β f g θ =
@@ -31,10 +29,8 @@ theorem cubicPhaseTest_as_sextic (n α β f g θ : ℝ) :
   dsimp [cubicPhaseTest, sexticDeficit]
   ring
 
-
 def quinticPhaseArea (α β f g : ℝ) : ℝ≥0∞ :=
   ∫⁻ θ in Icc (0:ℝ) Real.pi, ∫⁻ h : ℝ, if 0<cubicPhaseTest 5 α β f g θ h then (1:ℝ≥0∞) else 0
-
 
 theorem lintegral_Icc_translate (f : ℝ → ℝ≥0∞) (a b c : ℝ) :
     (∫⁻ x in Icc a b, f (x+c)) = ∫⁻ x in Icc (a+c) (b+c), f x := by
@@ -50,7 +46,6 @@ theorem lintegral_Icc_translate (f : ℝ → ℝ≥0∞) (a b c : ℝ) :
       lintegral_add_right_eq_self (μ:=volume) _ c
     _ = _ := lintegral_indicator measurableSet_Icc _
 
-
 end EHP
 
 noncomputable section
@@ -59,92 +54,7 @@ open scoped ENNReal
 
 namespace EHP
 
-/-- A positive sample at the left endpoint certifies its entire cell except
-when the cell contains a zero. The cells are half-open, so a zero at a mesh
-point is charged at most once. Only zeros in the sampled interval are needed. -/
-theorem positive_samples_measure_lower (F : ℝ → ℝ) (hF : Continuous F)
-    (a w : ℝ) (hw : 0 < w) (m : ℕ) (s : Finset ℕ)
-    (hs : s ⊆ Finset.range m) (Z : Finset ℝ)
-    (hZ : ∀ x ∈ Ioc a (a+(m:ℝ)*w), F x=0 → x∈Z)
-    (hpos : ∀ k∈s, 0<F (a+(k:ℝ)*w)) :
-    ENNReal.ofReal (((s.card-Z.card:ℕ):ℝ)*w)  ≤ 
-      volume ({x : ℝ | 0<F x} ∩ Ioc a (a+(m:ℝ)*w)) := by
-  classical
-  let left (k : ℕ) := a+(k:ℝ)*w
-  let cell (k : ℕ) := Ioc (left k) (left k+w)
-  have hsep {k j : ℕ} (hk : k<j) : left k+w  ≤  left j := by
-    have hh : (k:ℝ)+1 ≤ j := by exact_mod_cast hk
-    dsimp [left]
-    linarith only [mul_le_mul_of_nonneg_right hh hw.le]
-  have hd {k j : ℕ} (hk : k ≠ j) : Disjoint (cell k) (cell j) := by
-    rcases lt_or_gt_of_ne hk with h|h
-    · exact Ioc_disjoint_Ioc_of_le (hsep h)
-    · exact (Ioc_disjoint_Ioc_of_le (hsep h)).symm
-  have hsub {k : ℕ} (hk : k∈s) : cell k ⊆ Ioc a (a+(m:ℝ)*w) := by
-    intro x hx
-    have hl : a ≤ left k := le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg k) hw.le)
-    exact ⟨hl.trans_lt hx.1,hx.2.trans (hsep (Finset.mem_range.mp (hs hk)))⟩
-  let good := s.filter fun k => ∀ x ∈ cell k, 0<F x
-  have hgood : good ⊆ s := Finset.filter_subset _ _
-  let bad := s \ good
-  have hasZero {k : ℕ} (hk : k∈bad) : ∃ r ∈ cell k, r∈Z := by
-    obtain ⟨hks,hkg⟩ := Finset.mem_sdiff.mp hk
-    have hbad : ¬∀ x ∈ cell k, 0<F x := fun H => hkg (Finset.mem_filter.mpr ⟨hks,H⟩)
-    push_neg at hbad
-    obtain ⟨y,hy,hFy⟩ := hbad
-    obtain ⟨r,hr,hr0⟩ := intermediate_value_Icc' hy.1.le hF.continuousOn
-      (show 0∈Icc (F y) (F (left k)) from ⟨hFy,(hpos k hks).le⟩)
-    have hlr : left k < r := lt_of_le_of_ne hr.1 (by
-      rintro he
-      exact (hpos k hks).ne' (by change F (left k)=0; rw [he,hr0]))
-    have hrc : r ∈ cell k := ⟨hlr,hr.2.trans hy.2⟩
-    exact ⟨r,hrc,hZ r (hsub hks hrc) hr0⟩
-  let pick (k : ℕ) : ℝ := if hk : k∈bad then (hasZero hk).choose else 0
-  have hpick {k : ℕ} (hk : k∈bad) : pick k∈cell k ∧ pick k∈Z := by
-    simpa only [pick,dif_pos hk] using (hasZero hk).choose_spec
-  have hb : bad.card  ≤  Z.card := Finset.card_le_card_of_injOn pick
-    (fun _ hk => (hpick hk).2) (by
-      intro k hk j hj he
-      by_contra hn
-      exact Set.disjoint_left.mp (hd hn) (hpick hk).1 (he ▸ (hpick hj).1))
-  have hcard := Finset.card_sdiff_add_card_eq_card hgood
-  change bad.card+good.card=s.card at hcard
-  have hg : s.card-Z.card  ≤  good.card := by omega
-  have hmu : volume (⋃ k∈good, cell k) = ENNReal.ofReal ((good.card:ℝ)*w) := by
-    rw [measure_biUnion_finset (fun _ _ _ _ h => hd h) (fun _ _ => measurableSet_Ioc)]
-    simp only [cell,Real.volume_Ioc,add_sub_cancel_left,Finset.sum_const,nsmul_eq_mul]
-    rw [ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-    simp
-  have inc : (⋃ k∈good, cell k) ⊆ {x : ℝ | 0<F x} ∩ Ioc a (a+(m:ℝ)*w) := by
-    intro x hx
-    obtain ⟨k,hk,hx⟩ := Set.mem_iUnion₂.mp hx
-    exact ⟨(Finset.mem_filter.mp hk).2 x hx,hsub (hgood hk) hx⟩
-  calc
-    _  ≤  ENNReal.ofReal ((good.card:ℝ)*w) := ENNReal.ofReal_le_ofReal
-      (mul_le_mul_of_nonneg_right (by exact_mod_cast hg) hw.le)
-    _ = _ := hmu.symm
-    _  ≤  _ := measure_mono inc
-
-/-- A polynomial of degree d loses at most d mesh cells in this lower
-quadrature bound, independently of its coefficients and any repeated roots. -/
-theorem polynomial_positive_samples_lower (P : ℝ[X]) (a w : ℝ) (hw : 0<w)
-    (m : ℕ) (s : Finset ℕ) (hs : s ⊆ Finset.range m)
-    (hp : ∀ k∈s, 0<P.eval (a+(k:ℝ)*w)) :
-    ENNReal.ofReal (((s.card-P.natDegree:ℕ):ℝ)*w)  ≤ 
-      volume ({x : ℝ | 0<P.eval x} ∩ Ioc a (a+(m:ℝ)*w)) := by
-  classical
-  by_cases hP : P=0
-  · subst P
-    have he : s=∅ := Finset.eq_empty_iff_forall_notMem.mpr (fun k hk => by simpa using hp k hk)
-    simp [he]
-  have hb := positive_samples_measure_lower P.eval P.continuous a w hw m s hs P.roots.toFinset
-    (fun _ _ h => Multiset.mem_toFinset.mpr ((mem_roots hP).mpr h)) hp
-  have hd := P.roots.toFinset_card_le.trans (card_roots' P)
-  refine le_trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ hw.le)) hb
-  exact_mod_cast (show s.card-P.natDegree  ≤  s.card-P.roots.toFinset.card by omega)
-
 end EHP
-
 
 noncomputable section
 open MeasureTheory Set Polynomial
@@ -280,24 +190,6 @@ theorem zero_or_root_cover (hF : TrigDegreeLE d F) :
   refine Finset.mem_image.mpr ⟨_,hr,?_⟩
   rw [Complex.arg_exp_mul_I,toIocMod_eq_self]
   exact ⟨ht.1, by simpa [two_mul] using ht.2⟩
-
-/-- At most 2d positive mesh cells can be lost to zeros on an interval
-of principal arguments. The zero polynomial has no positive samples. -/
-theorem sampled_positive_measure (hF : TrigDegreeLE d F) (hc : Continuous F)
-    (a w : ℝ) (hw : 0<w) (m : ℕ) (ha : -Real.pi  ≤  a)
-    (hb : a+(m:ℝ)*w  ≤  Real.pi) (s : Finset ℕ) (hs : s ⊆ Finset.range m)
-    (hp : ∀ k∈s, 0<F (a+(k:ℝ)*w)) :
-    ENNReal.ofReal (((s.card-2*d:ℕ):ℝ)*w)  ≤ 
-      volume ({t : ℝ | 0<F t} ∩ Ioc a (a+(m:ℝ)*w)) := by
-  rcases hF.zero_or_root_cover with zero | ⟨roots,hcard,hzeros⟩
-  · have he : s=∅ := Finset.eq_empty_iff_forall_notMem.mpr (fun k hk => by
-      have h := hp k hk; rw [zero] at h; exact h.false)
-    simp [he]
-  have hz : ∀ t ∈ Ioc a (a+(m:ℝ)*w), F t=0 → t∈roots :=
-    fun t ht => hzeros t ⟨ha.trans_lt ht.1,ht.2.trans hb⟩
-  refine le_trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ hw.le))
-    (positive_samples_measure_lower F hc a w hw m s hs roots hz hp)
-  exact_mod_cast (show s.card-2*d  ≤  s.card-roots.card by omega)
 
 end TrigDegreeLE
 end EHP
@@ -451,7 +343,6 @@ theorem midpoint_count_le_measure_add (F : ℝ → ℝ) (hc : Continuous F)
 
 end EHP
 
-
 noncomputable section
 open MeasureTheory Set
 open scoped ENNReal
@@ -487,17 +378,6 @@ theorem cubicPhaseTest_trigDegree (k : ℕ) (α β f g h : ℝ) :
     ((TrigDegreeLE.const (4*h^6)).mono (Nat.zero_le _))
   simpa only [cubicPhaseTest,y,x,j,r,s,c,show (k:ℝ)+3-2=(k:ℝ)+1 by ring,
     add_sub_cancel_right,add_assoc,mul_assoc] using total
-
-/-- Positive samples on a uniform angular grid give a lower bound on the
-positive angular measure. All phases, magnitudes and heights are allowed. -/
-theorem cubic_sampled_angle_lower (k : ℕ) (α β f g h a w : ℝ) (hw : 0<w)
-    (m : ℕ) (ha : -Real.pi  ≤  a) (hb : a+(m:ℝ)*w  ≤  Real.pi)
-    (s : Finset ℕ) (hs : s ⊆ Finset.range m)
-    (hp : ∀ i∈s, 0<cubicPhaseTest ((k:ℝ)+3) α β f g (a+(i:ℝ)*w) h) :
-    ENNReal.ofReal (((s.card-2*(4*k+6):ℕ):ℝ)*w)  ≤ 
-      volume ({θ : ℝ | 0<cubicPhaseTest ((k:ℝ)+3) α β f g θ h} ∩ Ioc a (a+(m:ℝ)*w)) :=
-  (cubicPhaseTest_trigDegree k α β f g h).sampled_positive_measure
-    (by unfold cubicPhaseTest; fun_prop) a w hw m ha hb s hs hp
 
 end EHP
 
@@ -648,18 +528,6 @@ theorem quintic_rectangle_midpoint_lower (α β f g b a u v : ℝ) (hu : 0<u) (h
     rw [←mul_add,←Nat.cast_add,Nat.sub_add_cancel hk]
     exact weighted
   · simp [Nat.sub_eq_zero_of_le (le_of_not_ge hk)]
-
-/-- On the interval of directions used to define the phase area. -/
-theorem quintic_area_midpoint_lower (α β f g a u v : ℝ) (hu : 0<u) (hv : 0<v)
-    (m l : ℕ) (span : 2*(m:ℝ)*u=Real.pi) (s : ℕ → Finset ℕ)
-    (hs : ∀ j<l, s j ⊆ Finset.range m)
-    (mark : ∀ j<l, ∀ i∈s j, 0<cubicPhaseTest 5 α β f g
-      ((2*(i:ℝ)+1)*u) (a+(2*(j:ℝ)+1)*v)) :
-    ENNReal.ofReal ((4*u*v)*(((∑ j ∈ Finset.range l, (s j).card)-(14*l+3*m):ℕ):ℝ))  ≤ 
-      quinticPhaseArea α β f g := by
-  simpa only [quinticPhaseArea,zero_add,span] using
-    quintic_rectangle_midpoint_lower α β f g 0 a u v hu hv m l
-      (by linarith only [Real.pi_pos]) (by rw [zero_add,span]) s hs (by simpa only [zero_add] using mark)
 
 end EHP
 

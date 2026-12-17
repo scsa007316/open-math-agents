@@ -1,11 +1,13 @@
 import OMAReductions.R_oeis_a007299_R1_H1_R1
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 4096 in
+section
 
 -- The circulant constructions and certificates below are from proofs/oeis-a007299.R2.H1.lean
 -- (Git blob 4e08fda311fed6d8534c230a5c67ec0091e41ddf). Only the 16 remaining orders are needed.
 -- Adapted from these merged open-math-agents main files, under Apache-2.0:
--- proofs/Hadamard.HadamardConjecture.variants.first_cases.lean, credit @koolkao;
 -- proofs/Hadamard.HadamardConjecture.variants.167.lean;
--- reductions/Hadamard.HadamardConjecture.R2.lean, credit @RequirePants.
 -- Main snapshot: 15a200a6aec853255730f276e1325bd6a72ac4db.
 -- Numeric certificates: Hadamard Matrix Explorer v64, December 2026,
 -- https://www.math74.com/Hadamard/Data/Hadamard-Data.zip
@@ -13,7 +15,6 @@ import OMAReductions.R_oeis_a007299_R1_H1_R1
 -- https://hexagonmath.org/2611.00637v1, CC0 1.0.
 
 -- Adapted from main proofs/Hadamard.HadamardConjecture.variants.first_cases.lean
--- Original credit: @koolkao. Licensed under Apache-2.0.
 
 open Matrix Finset
 namespace LTSHad
@@ -36,8 +37,6 @@ lemma hexI_of_isHad {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι
   simp only [Matrix.mul_apply, Matrix.transpose_apply] at this
   rw [this]
   simp [Matrix.smul_apply, Matrix.one_apply]
-
-lemma hexI_congr {m n : ℕ} (h : m = n) (hm : HexI m) : HexI n := h ▸ hm
 
 section GS
 
@@ -145,11 +144,6 @@ theorem gs_isHad {a b c d : G → ℤ} (h : GSQuad a b c d) : IsHad (gs a b c d)
            linarith)
 
 end GS
-def sg (N i : ℕ) : ℤ := if N.testBit i then -1 else 1
-
-lemma sg_pm (N i : ℕ) : sg N i = 1 ∨ sg N i = -1 := by
-  unfold sg; split_ifs <;> simp
-
 section Spence
 
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
@@ -490,32 +484,6 @@ theorem wide_sum (n a : ℕ) (hn : n < 1023) (ha : packedValid n a) :
   simpa only [wideSign, Nat.zero_testBit, Bool.false_eq_true, ↓reduceIte, mul_one,
     packedDot] using h
 
-def packedRow (q a i : ℕ) : ℕ :=
-  (a >>> (10 * (i * q))) % 2 ^ (10 * q)
-
-theorem wideSign_row (q a i j : ℕ) (hj : j < q) :
-    wideSign (packedRow q a i) j = wideSign a (i * q + j) := by
-  unfold wideSign packedRow
-  rw [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
-  simp only [show 10 * j < 10 * q by omega, decide_true, Bool.true_and]
-  rw [show 10 * (i * q) + 10 * j = 10 * (i * q + j) by omega]
-
-def gridCheck (p q a b c d : ℕ) : Prop :=
-  (∀ i : Fin p,
-    packedValid q (packedRow q a i.val) ∧ packedValid q (packedRow q b i.val) ∧
-    packedValid q (packedRow q c i.val) ∧ packedValid q (packedRow q d i.val)) ∧
-  (∀ s : Fin q, ∀ i : Fin p,
-    packedValid q (packedRot q (packedRow q a i.val) s.val) ∧
-    packedValid q (packedRot q (packedRow q b i.val) s.val) ∧
-    packedValid q (packedRot q (packedRow q c i.val) s.val) ∧
-    packedValid q (packedRot q (packedRow q d i.val) s.val)) ∧
-  (∀ s : Fin p, ∀ t : Fin q, s.val ≠ 0 ∨ t.val ≠ 0 →
-    (∑ i : Fin p,
-      (packedDot q (packedRow q a i.val) (packedRot q (packedRow q a ((i.val + s.val) % p)) t.val) +
-      packedDot q (packedRow q b i.val) (packedRot q (packedRow q b ((i.val + s.val) % p)) t.val) +
-      packedDot q (packedRow q c i.val) (packedRot q (packedRow q c ((i.val + s.val) % p)) t.val) +
-      packedDot q (packedRow q d i.val) (packedRot q (packedRow q d ((i.val + s.val) % p)) t.val))) = 0)
-
 end LTSHad
 
 namespace LTSHad
@@ -552,8 +520,8 @@ theorem cyclicCheck_spec (n a b c d : ℕ) (target : ℤ) (hn : n + 1 < 1023)
     packed_correlation n c s hn hc hrc, packed_correlation n d s hn hd hrd]
   exact he
 
-theorem gs_packed (n a b c d : ℕ) (hn : n + 1 < 1023)
-    (h : cyclicCheck (n + 1) (fastPack a) (fastPack b) (fastPack c) (fastPack d) 0) :
+theorem gs_packed (n a b c d : ℕ) (hn : n + 1 < 1023 := by decide)
+    (h : cyclicCheck (n + 1) (fastPack a) (fastPack b) (fastPack c) (fastPack d) 0 := by unfold cyclicCheck packedValid; decide +kernel) :
     HexI (4 * (n + 1)) := by
   have hq : GSQuad (G := ZMod (n + 1)) (fun x => wideSign (fastPack a) x.val)
       (fun x => wideSign (fastPack b) x.val) (fun x => wideSign (fastPack c) x.val)
@@ -563,12 +531,12 @@ theorem gs_packed (n a b c d : ℕ) (hn : n + 1 < 1023)
   have hh := hexI_of_isHad (gs_isHad hq)
   simpa [Fintype.card_prod, ZMod.card] using hh
 
-theorem spence_packed (n a b c d : ℕ) (hn : n + 1 < 1023)
-    (h : cyclicCheck (n + 1) (fastPack a) (fastPack b) (fastPack c) (fastPack d) (-4))
-    (ha : packedDot (n + 1) (fastPack a) 0 = 0)
-    (hb : packedDot (n + 1) (fastPack b) 0 = 0)
-    (hc : packedDot (n + 1) (fastPack c) 0 = 0)
-    (hd : packedDot (n + 1) (fastPack d) 0 = 2) : HexI (4 + 4 * (n + 1)) := by
+theorem spence_packed (n a b c d : ℕ) (hn : n + 1 < 1023 := by decide)
+    (h : cyclicCheck (n + 1) (fastPack a) (fastPack b) (fastPack c) (fastPack d) (-4) := by unfold cyclicCheck packedValid; decide +kernel)
+    (ha : packedDot (n + 1) (fastPack a) 0 = 0 := by decide +kernel)
+    (hb : packedDot (n + 1) (fastPack b) 0 = 0 := by decide +kernel)
+    (hc : packedDot (n + 1) (fastPack c) 0 = 0 := by decide +kernel)
+    (hd : packedDot (n + 1) (fastPack d) 0 = 2 := by decide +kernel) : HexI (4 + 4 * (n + 1)) := by
   have hq : SpenceQuad (G := ZMod (n + 1)) (fun x => wideSign (fastPack a) x.val)
       (fun x => wideSign (fastPack b) x.val) (fun x => wideSign (fastPack c) x.val)
       (fun x => wideSign (fastPack d) x.val) := by
@@ -581,172 +549,120 @@ theorem spence_packed (n a b c d : ℕ) (hn : n + 1 < 1023)
   have hh := hexI_of_isHad (spence_isHad hq)
   simpa [Fintype.card_sum, Fintype.card_prod, ZMod.card] using hh
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_43 : HexI (4 * 43) :=
   gs_packed 42
     5117392458156
     5117392458156
     3755977809018
     1395688473793
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_47 : HexI (4 * 47) :=
   gs_packed 46
     65168284714926
     52206268122953
     65168286021713
     88531205687113
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_59 : HexI (4 * 59) :=
   gs_packed 58
     437091855667246112
     235746216561030177
     437091855960427487
     340714535449211937
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_67 : HexI (4 * 67) :=
   gs_packed 66
     61808106872519771730
     7860292854920327566
     114717466348671366736
     7339548030373285052
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_73 : HexI (4 * 73) :=
   gs_packed 72
     9042599403342592790176
     1715294641098217138176
     8094605636775596943008
     23389805723951640927
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_89 : HexI (4 * 89) :=
   gs_packed 88
     113974647585430478000108224
     421700132593588082370006335
     113974647201934702312279359
     197269887432597830407146815
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_93 : HexI (4 * 93) :=
   gs_packed 92
     2598311555733345003793503866
     3997333041610256279656339788
     9791329286632119855180460524
     5606887207705569911202946152
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_101 : HexI (4 * 101) :=
   spence_packed 99
     410811836209302887598968423125
     24395363851291877618874379350
     24395363851294129418688064596
     55674014173602952415937886624
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_103 : HexI (4 * 103) :=
   gs_packed 102
     7794179692703159759099620882872
     443043060329971472411804821444
     7882672018541227811069763415694
     9021438811519065711278011865630
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_107 : HexI (4 * 107) :=
   gs_packed 106
     119248894060070021979558352815746
     63299323569783054129665832089981
     119248894061210615305632627521917
     98959953258289715935848051472765
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_109 : HexI (4 * 109) :=
   gs_packed 108
     123459675551352000816092535023078
     133430319674679116411051224115224
     441819033027258125526959733944914
     230730465453557616443923388797274
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_113 : HexI (4 * 113) :=
   gs_packed 112
     3344197861305871323060357997126506
     7986437295470406459173996972920784
     4990453293018079577299979729491238
     9291803127227728181044594075947476
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_127 : HexI (4 * 127) :=
   gs_packed 126
     30790515292689894969866990722818747158
     164553985446118980021128635465599674774
     170031998885396078193270883716963993398
     144750698989741433121040559526395792544
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_149 : HexI (4 * 149) :=
   spence_packed 147
     353024592154045679079155997483901472280655105
     24758326043423676451150098424897699664054550
     24758326043423676451187877356760656825764116
     60230286346533571983165205272000523227290024
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_151 : HexI (4 * 151) :=
   gs_packed 150
     1144267159190969317896070117456432421177003314
     720663383830420833255545847144864618580641812
     2486594102399190239895960764092477504680166398
     1846614654125591630493096650747539574244785736
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_163 : HexI (4 * 163) :=
   gs_packed 162
     1664259177461776699951958694591402940219036787638
     6216067312173878904540994703258213788490468754946
     10385147151030179519217636758261853422182935052370
     3461422350741554151044530629799274536264528082016
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
 private def residual : List ℕ := [43, 47, 59, 67, 73, 89, 93, 101, 103, 107, 109, 113, 127, 149, 151, 163]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 private lemma classify : ∀ i : Fin 167, 42 < i.val → Odd i.val →
     i.val ≠ 65 → i.val ≠ 81 → i.val ≠ 119 → i.val ≠ 133 → i.val ≠ 153 →
     ¬ IsPrimePow (4*i.val-1) → ¬ IsPrimePow (2*i.val-1) → i.val ∈ residual := by

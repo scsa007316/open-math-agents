@@ -7,7 +7,6 @@ import Mathlib.Analysis.SpecificLimits.Normed
 -- reduction import (the root imported OMAStatements.S_mo_365240, which the reduction imports), its Mathlib
 -- imports follow it; and its final theorem is renamed (OMA.solution -> oma_root_main_mo_365240).
 -- The step is derived from the root proof in the tail after it. All credit for the proof goes
--- to its authors. Assembled by @poyih (Claude Code, claude-opus-5-5).
 
 open ZeroAtInfty Topology Filter
 open OMA.S_mo_365240
@@ -64,12 +63,6 @@ private def constBump (φ : C(X, ℝ)) (hφ : HasCompactSupport φ) (a : A) : C�
 @[simp]
 private lemma constBump_apply (φ : C(X, ℝ)) (hφ : HasCompactSupport φ) (a : A) (t : X) :
     constBump φ hφ a t = (φ t : ℂ) • a := rfl
-
-private lemma mulBump_mul_eq (φ : C(X, ℝ)) (hφ : HasCompactSupport φ) (g r : C₀(X, A)) :
-    mulBump φ hφ g * r = g * mulBump φ hφ r := by
-  ext t
-  change ((φ t : ℂ) • g t) * r t = g t * ((φ t : ℂ) • r t)
-  rw [smul_mul_assoc, mul_smul_comm]
 
 private lemma isCompact_norm_ge (f : C₀(X, A)) {r : ℝ} (hr : 0 < r) :
     IsCompact {x : X | r ≤ ‖f x‖} := by
@@ -401,142 +394,7 @@ private lemma mem_iff_forall_mem_fiber (I : TwoSidedIdeal C₀(X, A))
 
 /-! ### 2. Primitive ideals of `C₀(X, A)` -/
 
-private lemma primitive_subset_left {R : Type*} [NonUnitalRing R] {P : TwoSidedIdeal R}
-    {L : Set R} (hL : IsModularMaximalLeftIdeal L) (hPL : ∀ a : R, a ∈ P ↔ ∀ r : R, a * r ∈ L)
-    {p : R} (hp : p ∈ P) : p ∈ L := by
-  obtain ⟨hL_ideal, _, ⟨u, hu⟩, _⟩ := hL
-  have h1 : p - p * u ∈ L := hu p
-  have h2 : p * u ∈ L := (hPL p).mp hp u
-  have heq : p = (p - p * u) + p * u := by abel
-  rw [heq]
-  exact hL_ideal.2.1 _ _ h1 h2
-
-private lemma primitive_ne_top {R : Type*} [NonUnitalRing R] {P : TwoSidedIdeal R}
-    (hP : IsPrimitiveIdeal P) : P ≠ ⊤ := by
-  intro htop
-  obtain ⟨L, hL, hPL⟩ := hP
-  apply hL.2.1
-  ext x
-  simp only [Set.mem_univ, iff_true]
-  exact primitive_subset_left hL hPL (by rw [htop]; trivial)
-
-omit [LocallyCompactSpace X] [T2Space X] in
-private def powSucc (v : A) : ℕ → A
-  | 0 => v
-  | k + 1 => powSucc v k * v
-
-private lemma norm_powSucc_le (v : A) : ∀ k : ℕ, ‖powSucc v k‖ ≤ ‖v‖ ^ (k + 1)
-  | 0 => by simp [powSucc]
-  | k + 1 => by
-    calc ‖powSucc v (k + 1)‖ = ‖powSucc v k * v‖ := rfl
-      _ ≤ ‖powSucc v k‖ * ‖v‖ := norm_mul_le _ _
-      _ ≤ ‖v‖ ^ (k + 1) * ‖v‖ := mul_le_mul_of_nonneg_right (norm_powSucc_le v k) (norm_nonneg v)
-      _ = ‖v‖ ^ (k + 2) := (pow_succ ‖v‖ (k + 1)).symm
-
-private lemma modular_eq_top_of_norm_lt_one (J : TwoSidedIdeal A) {v : A}
-    (hv : ∀ a : A, a - a * v ∈ J ∧ a - v * a ∈ J) (hnorm : ‖v‖ < 1) : J = ⊤ := by
-  have hsumm : Summable (powSucc v) := by
-    have hgeo : Summable (fun k : ℕ => ‖v‖ ^ (k + 1)) :=
-      (summable_geometric_of_lt_one (norm_nonneg v) hnorm).comp_injective Nat.succ_injective
-    exact Summable.of_norm_bounded hgeo (norm_powSucc_le v)
-  let s : A := ∑' k : ℕ, powSucc v k
-  have hsv : s * v = ∑' k : ℕ, powSucc v (k + 1) := by
-    simpa [s, powSucc] using (hsumm.tsum_mul_right v).symm
-  have hsplit : s = v + ∑' k : ℕ, powSucc v (k + 1) := hsumm.tsum_eq_zero_add
-  have hs_eq : s - s * v = v := by
-    rw [hsv, hsplit, add_sub_cancel_right]
-  apply le_antisymm le_top
-  intro a _
-  let b : A := a + a * s
-  have hbJ : b - b * v ∈ J := (hv b).1
-  have hba : b - b * v = a := by
-    calc b - b * v = (a + a * s) - (a * v + a * (s * v)) := by
-          simp only [b, add_mul, mul_assoc]
-      _ = a + a * (s - s * v) - a * v := by
-          rw [mul_sub]; abel
-      _ = a + a * v - a * v := by rw [hs_eq]
-      _ = a := add_sub_cancel_right a (a * v)
-  rwa [hba] at hbJ
-
-omit [LocallyCompactSpace X] [T2Space X] in
-private lemma modular_mulBump {I : TwoSidedIdeal C₀(X, A)} (hI_mod : IsModularIdeal I)
-    (φ : C(X, ℝ)) (hφ : HasCompactSupport φ) (g : C₀(X, A)) (hg : g ∈ I) :
-    mulBump φ hφ g ∈ I := by
-  obtain ⟨u, hu⟩ := hI_mod
-  have h1 : mulBump φ hφ g - mulBump φ hφ g * u ∈ I := (hu (mulBump φ hφ g)).1
-  have h2 : mulBump φ hφ g * u ∈ I := by
-    rw [mulBump_mul_eq]
-    exact I.mul_mem_right g (mulBump φ hφ u) hg
-  have heq : mulBump φ hφ g = (mulBump φ hφ g - mulBump φ hφ g * u) + mulBump φ hφ g * u := by
-    abel
-  rw [heq]
-  exact I.add_mem h1 h2
-
-private lemma modular_structure (I : TwoSidedIdeal C₀(X, A))
-    (hI_closed : IsClosed (I : Set C₀(X, A))) (hI_mod : IsModularIdeal I) :
-    ∃ (K : Set X) (Iseq : X → TwoSidedIdeal A),
-      IsCompact K ∧
-      (∀ x ∈ K, IsClosed (Iseq x : Set A) ∧ IsModularIdeal (Iseq x) ∧ Iseq x ≠ ⊤) ∧
-      ∀ f : C₀(X, A), f ∈ I ↔ ∀ x ∈ K, f x ∈ Iseq x := by
-  have hI_inv := modular_mulBump hI_mod
-  have hfib := mem_iff_forall_mem_fiber I hI_closed hI_inv
-  obtain ⟨u, hu⟩ := hI_mod
-  have hfib_mod : ∀ (u' : C₀(X, A)),
-      (∀ f : C₀(X, A), f - f * u' ∈ I ∧ f - u' * f ∈ I) →
-      ∀ (x : X) (a : A), a - a * u' x ∈ fiberIdeal I x ∧ a - u' x * a ∈ fiberIdeal I x := by
-    intro u' hu' x a
-    obtain ⟨f, rfl⟩ := exists_eval_eq (X := X) x a
-    constructor
-    · exact (mem_fiberIdeal_iff I x _).mpr ⟨f - f * u', (hu' f).1, rfl⟩
-    · exact (mem_fiberIdeal_iff I x _).mpr ⟨f - u' * f, (hu' f).2, rfl⟩
-  let K : Set X := {x : X | fiberIdeal I x ≠ ⊤}
-  have hK_sub : K ⊆ {x : X | 1 ≤ ‖u x‖} := by
-    intro x hx
-    by_contra hlt
-    have hlt' : ‖u x‖ < 1 := not_le.mp hlt
-    exact hx (modular_eq_top_of_norm_lt_one (fiberIdeal I x) (hfib_mod u hu x) hlt')
-  have hK_closed : IsClosed K := by
-    rw [← isOpen_compl_iff]
-    refine isOpen_iff_forall_mem_open.mpr fun x0 hx0 => ?_
-    have hx0_top : fiberIdeal I x0 = ⊤ := by
-      simpa [K] using hx0
-    have hu0 : u x0 ∈ fiberIdeal I x0 := by rw [hx0_top]; trivial
-    obtain ⟨f, hfI, hfx0⟩ := (mem_fiberIdeal_iff I x0 (u x0)).mp hu0
-    let u' : C₀(X, A) := u - f
-    have hu'_mod : ∀ g : C₀(X, A), g - g * u' ∈ I ∧ g - u' * g ∈ I := by
-      intro g
-      constructor
-      · have heq : g - g * u' = (g - g * u) + g * f := by
-          simp only [u', mul_sub]; abel
-        rw [heq]
-        exact I.add_mem (hu g).1 (I.mul_mem_left g f hfI)
-      · have heq : g - u' * g = (g - u * g) + f * g := by
-          simp only [u', sub_mul]; abel
-        rw [heq]
-        exact I.add_mem (hu g).2 (I.mul_mem_right f g hfI)
-    let U : Set X := {x : X | ‖u' x‖ < 1}
-    refine ⟨U, ?_, isOpen_lt (continuous_norm.comp u'.continuous) continuous_const, ?_⟩
-    · intro x hxU
-      change ¬ (fiberIdeal I x ≠ ⊤)
-      push Not
-      exact modular_eq_top_of_norm_lt_one (fiberIdeal I x) (hfib_mod u' hu'_mod x) hxU
-    · change ‖u' x0‖ < 1
-      have h0 : u' x0 = 0 := by simp [u', hfx0]
-      rw [h0, norm_zero]
-      exact zero_lt_one
-  have hK_comp : IsCompact K := (isCompact_norm_ge u zero_lt_one).of_isClosed_subset hK_closed hK_sub
-  refine ⟨K, fiberIdeal I, hK_comp, ?_, ?_⟩
-  · intro x hx
-    exact ⟨fiberIdeal_isClosed I hI_closed hI_inv x, ⟨u x, hfib_mod u hu x⟩, hx⟩
-  · intro f
-    rw [hfib]
-    constructor
-    · intro h x _; exact h x
-    · intro h x
-      by_cases hx : x ∈ K
-      · exact h x hx
-      · have htop : fiberIdeal I x = ⊤ := by simpa [K] using hx
-        rw [htop]; trivial
+/-! ### 3. Structure of closed modular ideals of `C₀(X, A)` -/
 
 end Helpers
 
