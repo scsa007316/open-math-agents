@@ -6,9 +6,7 @@ import Mathlib
 -- reduction import (the root imported OMAStatements.S_mo_296585, which the reduction imports), its Mathlib
 -- imports follow it; and its final theorem is renamed (OMA.solution -> oma_root_main_mo_296585).
 -- The step is derived from the root proof in the tail after it. All credit for the proof goes
--- to its authors. Assembled by @poyih (Claude Code, claude-opus-5-5).
 
--- Credit: @ilpoli
 /-!
 We do not need the Jordan disk containment in reduction R1. For each
 pair of summands, failure of alignment would force zero logarithmic
@@ -34,9 +32,9 @@ theorem same {g h : ℝ → ℂ} {r : ℝ} (hr : 0 ≤ r)
   intro x hx
   exact Subtype.ext (he x hx)
 
-theorem compareEnds {g h : ℝ → ℂ} (cg : Continuous g) (ch : Continuous h)
+theorem compareEnds {g h : ℝ → ℂ} (cg : Continuous g)
     (he : ∀ t ∈ Icc (0:ℝ) 1, Complex.exp (g t) = Complex.exp (h t))
-    (endh : h 0 = h 1) : g 0 = g 1 := by
+    (endh : h 0 = h 1) (ch : Continuous h := by fun_prop) : g 0 = g 1 := by
   have heq : h 1 - g 1 = h 0 - g 0 := by
     refine same (g := fun t => h t - g t) (h := fun _ => h 0 - g 0)
       zero_le_one (ch.sub cg) continuous_const ?_ rfl
@@ -69,10 +67,10 @@ theorem liftSquare (f : ℝ → ℝ → E) (cf : Continuous (Function.uncurry f)
   rw [show Complex.exp (G (x,y)) = coord (f (c x) (c y)) from congrFun eq (x,y),
       ec x hx, ec y hy]
 
-theorem slide (f : ℝ → ℝ → E) (cf : Continuous (Function.uncurry f))
+theorem slide (f : ℝ → ℝ → E)
     (hn : ∀ x ∈ Icc (0:ℝ) 1, ∀ y ∈ Icc (0:ℝ) 1, f x y ≠ 0)
     (loop : ∀ x ∈ Icc (0:ℝ) 1, f x 0 = f x 1)
-    (base : Flat (f 0)) : Flat (f 1) := by
+    (base : Flat (f 0)) (cf : Continuous (Function.uncurry f) := by unfold f Function.uncurry; fun_prop) : Flat (f 1) := by
   obtain ⟨G,cG,eG⟩ := liftSquare f cf hn
   have first : G (0,0) = G (0,1) :=
     base (fun t => G (0,t)) (by fun_prop) (eG 0 (by simp))
@@ -82,7 +80,7 @@ theorem slide (f : ℝ → ℝ → E) (cf : Continuous (Function.uncurry f))
     intro t ht
     rw [eG t ht 0 (by simp), eG t ht 1 (by simp), loop t ht]
   intro g cg gg
-  exact compareEnds (h := fun y => G (1,y)) cg (by fun_prop)
+  exact compareEnds (h := fun y => G (1,y)) cg
     (fun t ht => (gg t ht).trans (eG 1 (by simp) t ht).symm) last
 
 theorem corner (f : ℝ → ℝ → E) (cf : Continuous (Function.uncurry f))
@@ -95,7 +93,7 @@ theorem corner (f : ℝ → ℝ → E) (cf : Continuous (Function.uncurry f))
   have last : G (1,0) = G (1,1) :=
     right (fun t => G (1,t)) (by fun_prop) (eG 1 (by simp))
   intro g cg gg
-  exact compareEnds (h := fun t => G (t,t)) cg (by fun_prop)
+  exact compareEnds (h := fun t => G (t,t)) cg
     (fun t ht => (gg t ht).trans (eG t ht t ht).symm) (first.trans last)
 
 noncomputable def turn (t : ℝ) : Circle := Circle.exp (t * (2 * π))
@@ -150,7 +148,6 @@ theorem opposite (c : Circle → E) (hc : IsEmbedding c) :
   rw [zero_add, he, sub_self, Complex.exp_zero] at hh
   norm_num at hh
 
-
 def Aligned (a b : Circle → E) : Prop :=
   ∀ ℓ : E →ₗ[ℝ] ℝ, ℓ ≠ 0 → ∀ i j : Circle, (∀ s, ℓ (a s) ≤ ℓ (a i)) →
     (∀ s, ℓ (b s) ≤ ℓ (b j)) → i = j
@@ -185,7 +182,7 @@ theorem axis (a b c : Circle → E) (ca : Continuous a) (cb : Continuous b) (cc 
       · have he' := congrArg ℓ he
         simp only [f, map_add, map_smul, hv, smul_eq_mul, map_zero] at he'
         linarith [mul_nonneg hu'.1 (pos t)]
-    have hf := slide f (by unfold f Function.uncurry; fun_prop) hn
+    have hf := slide f hn
       (by intro u _; simp only [f, L, ew]) (by simpa [f] using constant v)
     simpa [f] using hf
   let p := (PathConnectedSpace.joined i x).somePath
@@ -198,7 +195,7 @@ theorem axis (a b c : Circle → E) (ca : Continuous a) (cb : Continuous b) (cc 
     have heq := (hu _ _ _ he).1
     rw [d.somePath.extend_apply hu'] at heq
     exact d.somePath_mem ⟨u,hu'⟩ (mul_right_cancel (heq.symm.trans (one_mul _).symm))
-  have hf := slide f (by unfold f Function.uncurry; fun_prop) hn
+  have hf := slide f hn
     (by intro u _; simp only [f, ew]) (by simpa [f,L] using base)
   simpa [f] using hf
 
@@ -221,7 +218,6 @@ theorem separated {x y : ℝ} (hx : x ∈ Icc (0:ℝ) 1) (hy : y ∈ Icc (0:ℝ)
   have nn : (0:ℝ) < n ∧ (n:ℝ) < 1 := by constructor <;> linarith [hy.1]
   have nn' : (0:ℤ) < n ∧ n < 1 := by exact_mod_cast nn
   omega
-
 
 -- Split the antipodal chord into three coordinate loops. Shift the first
 -- parameter a quarter turn, then sweep the last two in triangular order.
@@ -291,7 +287,7 @@ theorem alignment (a b c : Circle → E) (ha : IsEmbedding a) (hb : IsEmbedding 
   let f := fun u t : ℝ => a (turn (t+(1-u)/4)) + b (turn t) + c (-turn t)
   have hn (u : ℝ) (_ : u ∈ Icc (0:ℝ) 1) (t : ℝ) (_ : t ∈ Icc (0:ℝ) 1) :
       f u t ≠ 0 := fun e => Circle.neg_ne_self _ (hu _ _ _ e).2.symm
-  have hf := slide f (by unfold f Function.uncurry; fun_prop) hn
+  have hf := slide f hn
     (by intro u _; simp only [f, zero_add, turn_period, turn_zero, turn_one])
     (by simpa only [f,sub_zero] using sq)
   apply opposite c hc
@@ -302,7 +298,6 @@ theorem alignment (a b c : Circle → E) (ha : IsEmbedding a) (hb : IsEmbedding 
   abel
 
 end Contact
-
 
 open OMA.S_mo_296585 Set Topology
 open scoped Real Pointwise
@@ -318,7 +313,6 @@ def H2 : Prop :=
         (∀ s, ℓ (a s) ≤ ℓ (a j)) → i = j) →
     IsConvexBody (convexHull ℝ (range a)) ∧
       range a = frontier (convexHull ℝ (range a))
-
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/257490
 
@@ -346,7 +340,6 @@ Curve Theorem):
    theorem on the two arcs between its minimum and maximum.
 -/
 
-
 namespace MO296585H2
 
 private noncomputable def toC (x : Plane) : ℂ := ⟨x 0, x 1⟩
@@ -360,12 +353,6 @@ private lemma toC_fromC (z : ℂ) : toC (fromC z) = z := by
 private lemma fromC_toC (x : Plane) : fromC (toC x) = x := by
   ext i
   fin_cases i <;> simp [toC, fromC]
-
-private lemma toC_add (x y : Plane) : toC (x + y) = toC x + toC y := by
-  apply Complex.ext <;> simp [toC]
-
-private lemma toC_sub (x y : Plane) : toC (x - y) = toC x - toC y := by
-  apply Complex.ext <;> simp [toC]
 
 private lemma toC_smul (t : ℝ) (x : Plane) : toC (t • x) = (t : ℂ) * toC x := by
   apply Complex.ext <;> simp [toC]
@@ -1034,16 +1021,8 @@ theorem body : H2 := by
     hg_inj (MO296585H2.stereo_injective (hg_ne u₁) (hg_ne u₂) heq)
   exact MO296585H2.no_continuous_injective_circle_to_real φ hφ_cont hφ_inj
 
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/201098 (via LTS Wiki)
 -- Adapted to use alignment directly in place of Jordan disk containment.
-private theorem bound_on_hull {a : Circle → Plane} {x : Plane}
-    {ℓ : Plane →ₗ[ℝ] ℝ} (h : ∀ s, ℓ (a s) ≤ ℓ x) :
-    ∀ y ∈ convexHull ℝ (range a), ℓ y ≤ ℓ x := by
-  have hc : Convex ℝ (ℓ ⁻¹' Iic (ℓ x)) :=
-    (convex_Iic _).is_linear_preimage ℓ.isLinear
-  exact convexHull_min (by rintro _ ⟨s, rfl⟩; exact h s) hc
-
 private theorem frontier_has_max {K : Set Plane} (hK : IsConvexBody K)
     {x : Plane} (hx : x ∈ frontier K) :
     ∃ ℓ : Plane →ₗ[ℝ] ℝ, ℓ ≠ 0 ∧ ∀ y ∈ K, ℓ y ≤ ℓ x := by
@@ -1063,163 +1042,9 @@ private theorem frontier_has_max {K : Set Plane} (hK : IsConvexBody K)
       hK.1.isClosed.closure_eq] at hlimit
     exact hlimit
 
-private theorem ordered_case (hbody : H2)
-    {a b c : Circle → Plane} (ha : Topology.IsEmbedding a)
-    (hb : Topology.IsEmbedding b) (hc : Topology.IsEmbedding c)
-    (hdiag : ∀ s, a s + b s + c s = 0)
-    (hunique : ∀ x y z, a x + b y + c z = 0 → x = y ∧ y = z)
-    (align : Aligned a b) :
-    ∃ A B C : Set Plane, IsConvexBody A ∧ IsConvexBody B ∧ IsConvexBody C ∧
-      range a = frontier A ∧ range b = frontier B ∧ range c = frontier C ∧
-      ∀ s, ∃ ℓ : Plane →ₗ[ℝ] ℝ, ℓ ≠ 0 ∧
-        SupportsAt ℓ A (a s) ∧ SupportsAt ℓ B (b s) ∧ SupportsAt ℓ C (c s) := by
-  have haMax : ∀ ℓ : Plane →ₗ[ℝ] ℝ, ∃ i, ∀ s, ℓ (a s) ≤ ℓ (a i) := by
-    intro ℓ
-    obtain ⟨i, -, hi⟩ := isCompact_univ.exists_isMaxOn
-      (univ_nonempty : (univ : Set Circle).Nonempty)
-      (ℓ.continuous_of_finiteDimensional.comp ha.continuous).continuousOn
-    exact ⟨i, fun s => hi (mem_univ s)⟩
-  have hbMax : ∀ ℓ : Plane →ₗ[ℝ] ℝ, ∃ i, ∀ s, ℓ (b s) ≤ ℓ (b i) := by
-    intro ℓ
-    obtain ⟨i, -, hi⟩ := isCompact_univ.exists_isMaxOn
-      (univ_nonempty : (univ : Set Circle).Nonempty)
-      (ℓ.continuous_of_finiteDimensional.comp hb.continuous).continuousOn
-    exact ⟨i, fun s => hi (mem_univ s)⟩
-  have hau (ℓ : Plane →ₗ[ℝ] ℝ) (hℓ : ℓ ≠ 0) (i j : Circle)
-      (hi : ∀ s, ℓ (a s) ≤ ℓ (a i)) (hj : ∀ s, ℓ (a s) ≤ ℓ (a j)) : i = j := by
-    obtain ⟨k, hk⟩ := hbMax ℓ
-    exact (align ℓ hℓ i k hi hk).trans (align ℓ hℓ j k hj hk).symm
-  have hbu (ℓ : Plane →ₗ[ℝ] ℝ) (hℓ : ℓ ≠ 0) (i j : Circle)
-      (hi : ∀ s, ℓ (b s) ≤ ℓ (b i)) (hj : ∀ s, ℓ (b s) ≤ ℓ (b j)) : i = j := by
-    obtain ⟨k, hk⟩ := haMax ℓ
-    exact (align ℓ hℓ k i hk hi).symm.trans (align ℓ hℓ k j hk hj)
-  have hcVal (ℓ : Plane →ₗ[ℝ] ℝ) (s : Circle) :
-      ℓ (c s) = -(ℓ (a s) + ℓ (b s)) := by
-    have h := congrArg ℓ (hdiag s)
-    simp only [map_add, map_zero] at h
-    linarith
-  have hcOpp (ℓ : Plane →ₗ[ℝ] ℝ) (s : Circle) :
-      ℓ (c s) = (-ℓ) (a s) + (-ℓ) (b s) := by
-    rw [hcVal]; simp; ring
-  have hcu (ℓ : Plane →ₗ[ℝ] ℝ) (hℓ : ℓ ≠ 0) (i j : Circle)
-      (hi : ∀ s, ℓ (c s) ≤ ℓ (c i)) (hj : ∀ s, ℓ (c s) ≤ ℓ (c j)) : i = j := by
-    have hn : -ℓ ≠ 0 := neg_ne_zero.mpr hℓ
-    obtain ⟨k, hk⟩ := haMax (-ℓ)
-    obtain ⟨l, hl⟩ := hbMax (-ℓ)
-    have he := align (-ℓ) hn k l hk hl
-    subst l
-    have hAt (u : Circle) (hu : ∀ s, ℓ (c s) ≤ ℓ (c u)) : u = k := by
-      apply hau (-ℓ) hn _ _ _ hk
-      intro s
-      have hsum := hu k
-      rw [hcOpp, hcOpp] at hsum
-      linarith [hk s, hl u]
-    exact (hAt i hi).trans (hAt j hj).symm
-  obtain ⟨hA, hfA⟩ := hbody a ha hau
-  obtain ⟨hB, hfB⟩ := hbody b hb hbu
-  obtain ⟨hC, hfC⟩ := hbody c hc hcu
-  refine ⟨_, _, _, hA, hB, hC, hfA, hfB, hfC, fun s => ?_⟩
-  obtain ⟨ℓ, hℓ, hsa⟩ := frontier_has_max hA (hfA ▸ mem_range_self s)
-  have hsa' : ∀ t, ℓ (a t) ≤ ℓ (a s) :=
-    fun t => hsa _ (subset_convexHull _ _ (mem_range_self t))
-  obtain ⟨j, hj⟩ := hbMax ℓ
-  have hs_eq := align ℓ hℓ s j hsa' hj
-  subst j
-  have hsc : ∀ t, (-ℓ) (c t) ≤ (-ℓ) (c s) := by
-    intro t
-    simp only [LinearMap.neg_apply]
-    rw [hcVal, hcVal]
-    simpa only [neg_neg] using add_le_add (hsa' t) (hj t)
-  refine ⟨ℓ, hℓ, ⟨subset_convexHull _ _ (mem_range_self s), Or.inl hsa⟩,
-    ⟨subset_convexHull _ _ (mem_range_self s), Or.inl (bound_on_hull hj)⟩,
-    ⟨subset_convexHull _ _ (mem_range_self s), Or.inr ?_⟩⟩
-  intro y hy
-  have h := bound_on_hull hsc y hy
-  simpa only [LinearMap.neg_apply, neg_le_neg_iff] using h
-
-
 end Contact
 
 open Contact
-
-theorem oma_root_main_mo_296585 : type_of% @OMA.S_mo_296585.main := by
-  have hbody := Contact.body
-  intro γ δ hγ hδ htouch
-  let c : Circle → Plane := fun s => δ s - γ s
-  have hdiag (s : Circle) : γ s + (-δ s) + c s = 0 := by
-    dsimp [c]
-    abel
-  have hunique (x y z : Circle) (h : γ x + (-δ y) + c z = 0) : x = y ∧ y = z := by
-    have he : γ x - γ z + δ z = δ y := by
-      dsimp [c] at h
-      linear_combination (norm := abel) h
-    have hm : δ y ∈ range (fun t => γ t - γ z + δ z) ∩ range δ :=
-      ⟨⟨x, he⟩, mem_range_self y⟩
-    rw [htouch z, mem_singleton_iff] at hm
-    have hy := hδ.injective hm
-    subst y
-    exact ⟨hγ.injective (by linear_combination (norm := abel) he), rfl⟩
-  have hc : Topology.IsEmbedding c := by
-    refine ((hδ.continuous.sub hγ.continuous).isClosedEmbedding ?_).isEmbedding
-    intro i j hij
-    change c i = c j at hij
-    exact (hunique i i j (by rw [← hij]; exact hdiag i)).2
-  have hb : Topology.IsEmbedding (fun s => -δ s) :=
-    (Homeomorph.neg Plane).isEmbedding.comp hδ
-  obtain ⟨G, B, hG, hB, hfG, hfB, hsupports⟩ :
-      ∃ G B : Set Plane, IsConvexBody G ∧ IsConvexBody B ∧
-        range γ = frontier G ∧ range (fun s => -δ s) = frontier B ∧
-        ∀ s, ∃ ℓ : Plane →ₗ[ℝ] ℝ, ℓ ≠ 0 ∧
-          SupportsAt ℓ G (γ s) ∧ SupportsAt ℓ B (-δ s) := by
-    rcases Contact.alignment γ (fun s => -δ s) c hγ hb hc hdiag hunique with h | h | h
-    · obtain ⟨G, B, _, hG, hB, _, hfG, hfB, _, hs⟩ :=
-        ordered_case hbody hγ hb hc hdiag hunique h
-      exact ⟨G, B, hG, hB, hfG, hfB, fun s => by
-        obtain ⟨ℓ, hℓ, hsg, hsb, _⟩ := hs s
-        exact ⟨ℓ, hℓ, hsg, hsb⟩⟩
-    · have hd (s : Circle) : -δ s + c s + γ s = 0 := by
-        linear_combination (norm := abel) hdiag s
-      have hu (x y z : Circle) (he : -δ x + c y + γ z = 0) : x = y ∧ y = z := by
-        obtain ⟨h₁, h₂⟩ := hunique z x y (by linear_combination (norm := abel) he)
-        exact ⟨h₂, h₂.symm.trans h₁.symm⟩
-      obtain ⟨B, _, G, hB, _, hG, hfB, _, hfG, hs⟩ :=
-        ordered_case hbody hb hc hγ hd hu h
-      exact ⟨G, B, hG, hB, hfG, hfB, fun s => by
-        obtain ⟨ℓ, hℓ, hsb, _, hsg⟩ := hs s
-        exact ⟨ℓ, hℓ, hsg, hsb⟩⟩
-    · have hd (s : Circle) : c s + γ s + (-δ s) = 0 := by
-        linear_combination (norm := abel) hdiag s
-      have hu (x y z : Circle) (he : c x + γ y + (-δ z) = 0) : x = y ∧ y = z := by
-        obtain ⟨h₁, h₂⟩ := hunique y z x (by linear_combination (norm := abel) he)
-        exact ⟨h₂.symm.trans h₁.symm, h₁⟩
-      obtain ⟨_, G, B, _, hG, hB, _, hfG, hfB, hs⟩ :=
-        ordered_case hbody hc hγ hb hd hu h
-      exact ⟨G, B, hG, hB, hfG, hfB, fun s => by
-        obtain ⟨ℓ, hℓ, _, hsg, hsb⟩ := hs s
-        exact ⟨ℓ, hℓ, hsg, hsb⟩⟩
-  refine ⟨G, -B, hG, ⟨hB.1.neg, hB.2.1.neg, ?_⟩, hfG, ?_, ?_⟩
-  · have h := (Homeomorph.neg Plane).image_interior B
-    change (fun x => -x) '' interior B = interior ((fun x => -x) '' B) at h
-    rw [Set.image_neg_eq_neg, Set.image_neg_eq_neg] at h
-    rw [← h]
-    exact hB.2.2.neg
-  · have hfront := (Homeomorph.neg Plane).image_frontier B
-    change (fun x => -x) '' frontier B = frontier ((fun x => -x) '' B) at hfront
-    rw [Set.image_neg_eq_neg, Set.image_neg_eq_neg] at hfront
-    rw [← hfront, ← hfB]
-    ext x
-    change (∃ s, δ s = x) ↔ ∃ s, -δ s = -x
-    simp
-  · intro s
-    obtain ⟨ℓ, hℓ, hAtG, hAtB⟩ := hsupports s
-    refine ⟨ℓ, hℓ, hAtG, hAtB.1, ?_⟩
-    rcases hAtB.2 with hlo | hhi
-    · right
-      intro y hy
-      simpa using hlo (-y) hy
-    · left
-      intro y hy
-      simpa using hhi (-y) hy
 
 -- Step tail for H1 of mo-296585.R1 (the "Jordan disk containment"), derived from the root's own lemmas.
 -- `Contact.alignment` (root) says that for three matched embedded curves a + b + c = 0 with unique

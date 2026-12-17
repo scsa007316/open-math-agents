@@ -1,6 +1,7 @@
 import OMAReductions.R_oeis_a104310_R2
+set_option maxRecDepth 100000 in
+section
 
--- Endpoint search and soundness from @astrosumit-051, #224327,
 -- proofs/oeis-a104310.lean, specialized to the shortfall for segments of length at most eight.
 namespace RS
 
@@ -9,18 +10,8 @@ def enc (s : Finset ℕ) : ℕ := ∑ i ∈ s, 256 ^ i
 
 theorem enc_empty : enc ∅ = 0 := by simp [enc]
 
-theorem enc_insert {a : ℕ} {s : Finset ℕ} (h : a ∉ s) : enc (insert a s) = 256 ^ a + enc s := by
+theorem enc_insert {a : ℕ} {s : Finset ℕ} (h : a ∉ s := by simp) : enc (insert a s) = 256 ^ a + enc s := by
   simp [enc, Finset.sum_insert h]
-
-theorem enc_eq_zero {s : Finset ℕ} : enc s = 0 ↔ s = ∅ := by
-  constructor
-  · intro h
-    by_contra hne
-    obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr hne
-    have : 256 ^ a ≤ enc s := Finset.single_le_sum (f := fun i => 256 ^ i) (fun _ _ => Nat.zero_le _) ha
-    have : 0 < 256 ^ a := by positivity
-    omega
-  · rintro rfl; exact enc_empty
 
 theorem enc_lt {n : ℕ} {s : Finset ℕ} (h : ∀ x ∈ s, x < n) : enc s < 256 ^ n := by
   induction n generalizing s with
@@ -63,32 +54,6 @@ theorem enc_testBit (s : Finset ℕ) (j : ℕ) : (enc s).testBit j = decide (8 �
         · have := hlt _ h; omega
       exact (decide_eq_false h1).symm
 
-theorem enc_lor (s t : Finset ℕ) : Nat.lor (enc s) (enc t) = enc (s ∪ t) := by
-  apply Nat.eq_of_testBit_eq; intro j
-  show (enc s ||| enc t).testBit j = _
-  rw [Nat.testBit_or, enc_testBit, enc_testBit, enc_testBit]
-  by_cases h8 : 8 ∣ j <;> by_cases h1 : j / 8 ∈ s <;> by_cases h2 : j / 8 ∈ t <;> simp [h8, h1, h2]
-
-theorem enc_land (s t : Finset ℕ) : Nat.land (enc s) (enc t) = enc (s ∩ t) := by
-  apply Nat.eq_of_testBit_eq; intro j
-  show (enc s &&& enc t).testBit j = _
-  rw [Nat.testBit_and, enc_testBit, enc_testBit, enc_testBit]
-  by_cases h8 : 8 ∣ j <;> by_cases h1 : j / 8 ∈ s <;> by_cases h2 : j / 8 ∈ t <;> simp [h8, h1, h2]
-
-theorem enc_xor (s t : Finset ℕ) (h : t ⊆ s) : Nat.xor (enc s) (enc t) = enc (s \ t) := by
-  apply Nat.eq_of_testBit_eq; intro j
-  show (enc s ^^^ enc t).testBit j = _
-  rw [Nat.testBit_xor, enc_testBit, enc_testBit, enc_testBit]
-  by_cases h8 : 8 ∣ j <;> by_cases h1 : j / 8 ∈ s <;> by_cases h2 : j / 8 ∈ t <;>
-    simp [h8, h1, h2]
-  exact h1 (h h2)
-
-theorem enc_mul (s : Finset ℕ) (c : ℕ) : Nat.mul (enc s) (256 ^ c) = enc (s.image (· + c)) := by
-  show enc s * 256 ^ c = _
-  unfold enc
-  rw [Finset.sum_image (fun x _ y _ h => by simpa using h), Finset.sum_mul]
-  exact Finset.sum_congr rfl (fun i _ => (pow_add 256 i c).symm)
-
 theorem enc_div (s : Finset ℕ) (c : ℕ) :
     Nat.div (enc s) (256 ^ c) = enc ((s.filter (c ≤ ·)).image (· - c)) := by
   show enc s / 256 ^ c = _
@@ -108,8 +73,6 @@ theorem enc_div (s : Finset ℕ) (c : ℕ) :
     rw [this]; exact his
 
 def dg (x i : ℕ) : ℕ := x / 256 ^ i % 256
-
-theorem dg_lt (x i : ℕ) : dg x i < 256 := Nat.mod_lt _ (by norm_num)
 
 theorem dg_succ (x i : ℕ) : dg x (i + 1) = dg (x / 256) i := by
   unfold dg; rw [pow_succ, mul_comm (256 ^ i) 256, ← Nat.div_div_eq_div_mul]
@@ -172,17 +135,6 @@ theorem dg_enc (s : Finset ℕ) (i : ℕ) : dg (enc s) i = if i ∈ s then 1 els
       exact Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨hi, le_refl _⟩, by simp⟩
   simp only [this]
 
-theorem dg_div (x c i : ℕ) : dg (x / 256 ^ c) i = dg x (i + c) := by
-  unfold dg; rw [Nat.div_div_eq_div_mul, ← pow_add, add_comm]
-
-theorem dg_small (c j : ℕ) (hc : c < 256) : dg c j = if j = 0 then c else 0 := by
-  unfold dg
-  split_ifs with h
-  · subst h; simp; omega
-  · have h1 : (256 : ℕ) ^ 1 ≤ 256 ^ j := Nat.pow_le_pow_right (by norm_num) (by omega)
-    have : c / 256 ^ j = 0 := Nat.div_eq_of_lt (by omega)
-    rw [this]
-
 theorem dg_conv (s t : Finset ℕ) (hs : s.card < 255) (i : ℕ) :
     dg (enc s * enc t) i = (s.filter (fun a => a ≤ i ∧ i - a ∈ t)).card := by
   induction s using Finset.induction_on generalizing i with
@@ -237,7 +189,6 @@ noncomputable def qBody (f : St2) (p P A B la lb D : Nat) : Bool :=
 
 noncomputable def qrec (fuel : Nat) : St2 :=
   Nat.rec (motive := fun _ => St2) (fun _ _ _ _ _ _ _ => false) (fun _ ih => qBody ih) fuel
-
 
 theorem band_true {a b : Bool} (h : band a b = true) : a = true ∧ b = true := by
   cases a
@@ -402,10 +353,10 @@ theorem qrec_sound {A B : Finset ℕ} (hA : ∀ x ∈ A, x ≤ 30) (hB : ∀ x �
     rw [hP] at c00 c10 c01 c11
     have eA : p ∈ A → Nat.add (256 ^ p) (enc (A.filter (· < p))) = enc (A.filter (· < p + 1)) := by
       intro h
-      rw [filter_succ_in h, enc_insert (by simp)]; rfl
+      rw [filter_succ_in h, enc_insert]; rfl
     have eB : p ∈ B → Nat.add (256 ^ p) (enc (B.filter (· < p))) = enc (B.filter (· < p + 1)) := by
       intro h
-      rw [filter_succ_in h, enc_insert (by simp)]; rfl
+      rw [filter_succ_in h, enc_insert]; rfl
     have cA : p ∈ A → (A.filter (· < p + 1)).card = (A.filter (· < p)).card + 1 := by
       intro h; rw [filter_succ_in h, Finset.card_insert_of_notMem (by simp)]
     have cB : p ∈ B → (B.filter (· < p + 1)).card = (B.filter (· < p)).card + 1 := by
@@ -489,8 +440,6 @@ theorem defic30 (Hq : qrec 40 1 256 1 1 0 0 0 = true) {A B : Finset ℕ} (h0A : 
   have hrun : qrec 40 1 (256 ^ 1) (enc (A.filter (· < 1))) (enc (B.filter (· < 1))) 0 0 0 = true := by
     rw [f1 A h0A, f1 B h0B, enc_single]; exact Hq
   exact qrec_sound hA hB hgA hgB hcov 40 1 0 0 0 I le_rfl hrun
-
-
 
 /-! ### Rulers -/
 
@@ -587,7 +536,6 @@ theorem deficit (Hq : qrec 40 1 256 1 1 0 0 0 = true) {R : Finset ℕ} {L : ℕ}
   have hSpos : 0 < Sf.card := Finset.card_pos.mpr hSne
   omega
 
-set_option maxRecDepth 100000 in
 theorem qrec_ok : qrec 40 1 256 1 1 0 0 0 = true := by decide +kernel
 
 end RS

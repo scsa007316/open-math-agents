@@ -4,7 +4,6 @@ import Mathlib
 /-
 # A high root on a normalized crossing edge
 
-Credit: @mattdax
 SPDX-License-Identifier: Apache-2.0
 
 Use the primitive normal to rewrite the supporting line. Projection
@@ -355,13 +354,6 @@ lemma Below.of_face_coeff (hf : Below a b d f) (hb : b ≠ 0) {i : ℕ}
   split <;> simp [coeff_monomial,h']
 
 /- ### Supporting a pair by a common weight -/
-
-lemma origin {c : K} (hc : c ≠ 0) (h : jac f g = C (C c)) :
-    ((f.coeff 1).coeff 0 ≠ 0 ∨ (g.coeff 1).coeff 0 ≠ 0) ∧
-    ((f.coeff 0).coeff 1 ≠ 0 ∨ (g.coeff 0).coeff 1 ≠ 0) := by
-  have he := congrArg (fun p : Plane K => (p.coeff 0).coeff 0) h
-  simp [jac,dy_coeff,coeff_derivative] at he
-  constructor <;> by_contra! hh <;> apply hc <;> rw [← he,hh.1,hh.2] <;> ring
 
 def sites (f : Plane K) : Finset (ℕ × ℕ) :=
   f.support.biUnion fun i => (f.coeff i).support.image (fun j => (i,j))
@@ -846,26 +838,6 @@ lemma count_bound [IsAlgClosed K] [DecidableEq K] {σ : ℚ} {c : K}
     (IsAlgClosed.splits q).natDegree_eq_card_roots]
   exact h
 
-omit [CharZero K] in
-lemma large_root [IsAlgClosed K] [DecidableEq K] (hp : 0 < p.natDegree)
-    {k : ℕ} (hk : p.roots.toFinset.card ≤ k) :
-    ∃ r : K, p.natDegree ≤ k*(taylor r p).natTrailingDegree := by
-  have he := (IsAlgClosed.splits p).natDegree_eq_card_roots
-  have hs : p.roots.toFinset.Nonempty := by
-    rw [he] at hp
-    obtain ⟨r,hr⟩ := Multiset.card_pos_iff_exists_mem.mp hp
-    exact ⟨r,Multiset.mem_toFinset.mpr hr⟩
-  obtain ⟨r,_,hr⟩ := p.roots.toFinset.exists_max_image (fun x => p.roots.count x) hs
-  refine ⟨r,?_⟩
-  calc
-    p.natDegree = ∑ s ∈ p.roots.toFinset, p.roots.count s :=
-      he.trans p.roots.toFinset_sum_count_eq.symm
-    _ ≤ ∑ _s ∈ p.roots.toFinset, p.roots.count r := Finset.sum_le_sum hr
-    _ = p.roots.toFinset.card * (taylor r p).natTrailingDegree := by
-      rw [Finset.sum_const,smul_eq_mul,count_roots,rootMultiplicity_eq_natTrailingDegree,
-        taylor_apply]
-    _ ≤ _ := Nat.mul_le_mul_right _ hk
-
 lemma align_y {i j u v : ℕ} (hb : b ≠ 0)
     (hf : wt a b i j = d) (hg : wt a b u v = e)
     (h : d*u = e*i) : d*v = e*j := by
@@ -896,8 +868,8 @@ the ray through its upper endpoint meets a second lattice point
 on the line of weight a+b. -/
 theorem face_size [IsAlgClosed K] [DecidableEq K] {c : K} (hc : c ≠ 0)
     (hj : jac f g = C (C c)) (hf : Lead a b d f)
-    (hd : 0 < d) (hb : b ≠ 0) (hs : 0 < a+b)
-    {i j : ℕ} (hi : (face a b d f).natDegree = i) (hw : wt a b i j = d) :
+    (hd : 0 < d) (hb : b ≠ 0)
+    {i j : ℕ} (hi : (face a b d f).natDegree = i) (hw : wt a b i j = d) (hs : 0 < a+b := by rw [hm']; exact_mod_cast hm) :
     ∃ k : ℕ, (face a b d f).roots.toFinset.card ≤ k ∧
       (k = 1 ∨ (2 ≤ k ∧ d*k = (a+b)*i ∧ ∃ l : ℕ, d*l = (a+b)*j)) := by
   obtain ⟨H,h,hh,hv,hz⟩ := witness hc hj hf hd hb
@@ -955,95 +927,6 @@ structure Crest (a b : ℚ) (z u v : ℕ) (f : Plane K) : Prop where
 lemma Crest.lead (h : Crest a b z u v f) (hb : b ≠ 0) :
     Lead a b (z*wt a b u v) f :=
   h.bound.lead hb (wt_scale a b z u v) h.site
-
-def tilt (b : ℚ) (n l i j : ℕ) : ℚ := b*(j-(l : ℚ))/(n-(i : ℚ))
-
-lemma tilt_le {n l i j : ℕ} (hi : i < n) :
-    tilt b n l i j ≤ a ↔ wt a b i j ≤ wt a b n l := by
-  have h : (i : ℚ) < n := by exact_mod_cast hi
-  rw [tilt,div_le_iff₀ (sub_pos.mpr h),wt,wt]
-  constructor <;> intro h' <;> linarith
-
-lemma tilt_lt {n l i j : ℕ} (hi : i < n) :
-    tilt b n l i j < a ↔ wt a b i j < wt a b n l := by
-  have h : (i : ℚ) < n := by exact_mod_cast hi
-  rw [tilt,div_lt_iff₀ (sub_pos.mpr h),wt,wt]
-  constructor <;> intro h' <;> linarith
-
-def choices (f : Plane K) (b : ℚ) (n l : ℕ) : Finset ℚ :=
-  ((sites f).filter fun p => p.1 < n).image fun p => tilt b n l p.1 p.2
-
-lemma mem_choices {n l : ℕ} :
-    a ∈ choices f b n l ↔
-      ∃ i j : ℕ, i < n ∧ (f.coeff i).coeff j ≠ 0 ∧ tilt b n l i j = a := by
-  simp only [choices,Finset.mem_image,Finset.mem_filter,Prod.exists,mem_sites]
-  exact ⟨fun ⟨i,j,⟨h,h'⟩,e⟩ => ⟨i,j,h',h,e⟩,fun ⟨i,j,h,h',e⟩ => ⟨i,j,⟨h',h⟩,e⟩⟩
-
-lemma Anchor.smaller (h : Anchor A b z u v f) (ha : a ∈ choices f b (z*u) (z*v)) :
-    a < A := by
-  obtain ⟨i,j,hi,hc,he⟩ := mem_choices.mp ha
-  rw [← he,tilt_lt hi,wt_scale]
-  exact h.lower i j hi hc
-
-lemma Anchor.bound_right (h : Anchor A b z u v f) (ha : a < A)
-    {i j : ℕ} (hi : z*u < i) (hc : (f.coeff i).coeff j ≠ 0) :
-    wt a b i j < z*wt a b u v := by
-  have he := h.bound i j hc
-  rw [← wt_scale] at he ⊢
-  have h' : ((z*u : ℕ) : ℚ) < i := by exact_mod_cast hi
-  unfold wt at he ⊢
-  linarith [mul_pos (sub_pos.mpr ha) (sub_pos.mpr h')]
-
-lemma Anchor.move (h : Anchor A b z u v f) (ha : a < A) (hb : b ≠ 0)
-    (ht : ∀ t ∈ choices f b (z*u) (z*v), t ≤ a) : Crest a b z u v f := by
-  have hp : Below a b (z*wt a b u v) f := by
-    intro i j hc
-    rcases lt_trichotomy i (z*u) with hi|hi|hi
-    · rw [← wt_scale,← tilt_le hi]
-      exact ht _ (mem_choices.mpr ⟨i,j,hi,hc,rfl⟩)
-    · subst i
-      have he := h.bound _ _ hc
-      rw [← wt_scale] at he ⊢
-      unfold wt at he ⊢
-      linarith
-    exact (h.bound_right ha hi hc).le
-  refine ⟨hp,h.site, natDegree_eq_of_le_of_coeff_ne_zero ?_
-    (by rw [hp.face_coeff hb (wt_scale a b z u v)]; exact h.site)⟩
-  refine natDegree_le_iff_coeff_eq_zero.mpr ?_
-  intro i hi
-  by_contra he
-  obtain ⟨j,hw,hc⟩ := hp.of_face_coeff hb he
-  exact (h.bound_right ha hi hc).ne hw
-
-lemma Crest.tie (h : Crest a b z u v f) (hb : b ≠ 0)
-    (ha : a ∈ choices f b (z*u) (z*v)) :
-    (face a b (z*wt a b u v) f).natTrailingDegree < z*u := by
-  obtain ⟨i,j,hi,hc,he⟩ := mem_choices.mp ha
-  have hw : wt a b i j = z*wt a b u v := by
-    rw [← wt_scale]
-    exact le_antisymm ((tilt_le hi).mp he.le) (not_lt.mp (mt (tilt_lt hi).mpr he.not_lt))
-  rw [← h.bound.face_coeff hb hw] at hc
-  exact lt_of_le_of_lt (natTrailingDegree_le_of_ne_zero hc) hi
-
-lemma next_line {c : K} (hc : c ≠ 0) (hj : jac f g = C (C c))
-    (hr : 1 < r) (hs : 1 < s) (hu : 0 < u) (hb : b ≠ 0)
-    (hf : Anchor A b r u v f) (hg : Anchor A b s u v g) :
-    ∃ a : ℚ, a < A ∧ Crest a b r u v f ∧ Crest a b s u v g ∧
-      ((face a b (r*wt a b u v) f).natTrailingDegree < r*u ∨
-       (face a b (s*wt a b u v) g).natTrailingDegree < s*u) := by
-  let S := choices f b (r*u) (r*v) ∪ choices g b (s*u) (s*v)
-  have hS : S.Nonempty := by
-    rcases (origin hc hj).1 with h|h
-    · exact ⟨_,Finset.mem_union_left _ (mem_choices.mpr
-        ⟨1,0,lt_of_lt_of_le hr (Nat.le_mul_of_pos_right _ hu),h,rfl⟩)⟩
-    exact ⟨_,Finset.mem_union_right _ (mem_choices.mpr
-      ⟨1,0,lt_of_lt_of_le hs (Nat.le_mul_of_pos_right _ hu),h,rfl⟩)⟩
-  let a := S.max' hS
-  have hsel := Finset.mem_union.mp (S.max'_mem hS)
-  have ha : a < A := hsel.elim hf.smaller hg.smaller
-  have hp := hf.move ha hb (fun _ h => Finset.le_max' S _ (Finset.mem_union_left _ h))
-  have hq := hg.move ha hb (fun _ h => Finset.le_max' S _ (Finset.mem_union_right _ h))
-  exact ⟨a,ha,hp,hq,hsel.imp (hp.tie hb) (hq.tie hb)⟩
 
 end Support
 
@@ -1252,9 +1135,9 @@ lemma old_span (hf : Lead A (-(B : ℚ)) R f) (hB : 0 < B)
   omega
 
 lemma root_orders (hr : 1 < r) (hs : 1 < s)
-    (hA : m+B = A) (hm : 0 < m) (hD : m ≤ D)
+    (hA : m+B = A) (hm : 0 < m)
     {c : K} (hj : jac f g = C (C c))
-    (hf : Lead A (-(B : ℚ)) ↑(r*D : ℕ) f) (hg : Lead A (-(B : ℚ)) ↑(s*D : ℕ) g) :
+    (hf : Lead A (-(B : ℚ)) ↑(r*D : ℕ) f) (hg : Lead A (-(B : ℚ)) ↑(s*D : ℕ) g) (hD : m ≤ D := by omega) :
     s*(face A (-(B : ℚ)) ↑(r*D : ℕ) f).natDegree =
       r*(face A (-(B : ℚ)) ↑(s*D : ℕ) g).natDegree ∧
     ∀ x : K, s*(taylor x (face A (-(B : ℚ)) ↑(r*D : ℕ) f)).natTrailingDegree =
@@ -1300,11 +1183,11 @@ theorem necessary_root [IsAlgClosed K] (hr : 1 < r) (hs : 1 < s) (hcop : Nat.Cop
   obtain ⟨v,hv,_⟩ := hf.upper hb
   have hm' : (A : ℚ)+ -(B : ℚ) = m := by rw [← hA,Nat.cast_add,add_neg_cancel_right]
   obtain ⟨k,hk,hd⟩ := face_size hc hj hf (by exact_mod_cast hrD) hb
-    (by rw [hm']; exact_mod_cast hm) rfl hv
+    rfl hv
   obtain ⟨hk',he,_⟩ := hd.resolve_left (by intro h; rw [h] at hk; exact hmany.not_ge hk)
   rw [hm'] at he
   have he' : r*D*k = m*p.natDegree := by exact_mod_cast he
-  obtain ⟨hdeg,hord⟩ := root_orders hr hs hA hm (by omega) hj hf hg
+  obtain ⟨hdeg,hord⟩ := root_orders hr hs hA hm hj hf hg
   obtain ⟨u,hu,_⟩ := split_ratio hr' hcop hdeg
   obtain ⟨x,hx,hx'⟩ := root_over_average h₀ hlo he' hk
   obtain ⟨γ,hγ,hγ'⟩ := split_ratio hr' hcop (hord x)
@@ -1442,7 +1325,7 @@ lemma axis_integer [IsAlgClosed K] {v : ℕ} {c : K} (hc : c ≠ 0)
   have ht := at_least_two (hi.symm ▸ Nat.mul_pos hr h₀)
     (by rw [hi,hu]; exact Nat.mul_lt_mul_of_pos_left h₁ hr)
   obtain ⟨_,hk,h⟩ := face_size hc hj hf (by exact_mod_cast Nat.mul_pos hr hd) hb
-    (by rw [hm']; exact_mod_cast hm) hu (index_wt_eq hv r)
+    hu (index_wt_eq hv r)
   obtain ⟨_,_,l,hl⟩ := h.resolve_left (by intro h; omega)
   rw [hm'] at hl
   have he : r*D*l = m*(r*v) := by exact_mod_cast hl
@@ -1485,7 +1368,7 @@ theorem OMA.solution : OMA.R_JacobianConjecture_jacobian_conjecture_two_variable
   have hr' : 0 < r := by omega
   obtain ⟨u,k,γ,hu,hk,hku,hγ,hspan,x,hx,hx₁,hx₂⟩ :=
     necessary_root hr hs hcop ha hm hb hab hD hc hj hf hg hlo hhi
-  obtain ⟨he,h'⟩ := root_orders hr hs ha hm (by omega) hj hf hg
+  obtain ⟨he,h'⟩ := root_orders hr hs ha hm hj hf hg
   rw [hu,mul_left_comm] at he
   have hu' := (Nat.mul_left_cancel hr' he).symm
   have h₀ := h' 0

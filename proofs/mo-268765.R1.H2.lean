@@ -157,24 +157,6 @@ private theorem coeff_mul_strictNeg {p q : LaurentPolynomial F}
     omega
   · rfl
 
-private theorem coeff_mul_bound {p q : LaurentPolynomial F} {d₁ d₂ : ℕ}
-    (hp : ∀ k : ℤ, (d₁ : ℤ) < |k| → p.coeff k = 0)
-    (hq : ∀ k : ℤ, (d₂ : ℤ) < |k| → q.coeff k = 0) :
-    ∀ m : ℤ, ((d₁ + d₂ : ℕ) : ℤ) < |m| → (p * q).coeff m = 0 := by
-  intro m hm
-  rw [AddMonoidAlgebra.coeff_mul]
-  rw [Finsupp.sum]; apply Finset.sum_eq_zero
-  intro m₁ hm₁
-  rw [Finsupp.sum]; apply Finset.sum_eq_zero
-  intro m₂ hm₂
-  split_ifs with h
-  · have h1 : |m₁| ≤ (d₁ : ℤ) := not_lt.mp fun hgt => (Finsupp.mem_support_iff.mp hm₁) (hp m₁ hgt)
-    have h2 : |m₂| ≤ (d₂ : ℤ) := not_lt.mp fun hgt => (Finsupp.mem_support_iff.mp hm₂) (hq m₂ hgt)
-    have htri : |m| ≤ |m₁| + |m₂| := by rw [← h]; exact abs_add_le m₁ m₂
-    push_cast at hm
-    omega
-  · rfl
-
 private theorem coeff_prod_pos {ι : Type*} (s : Finset ι) (f : ι → LaurentPolynomial F)
     (hf : ∀ i ∈ s, ∀ k : ℤ, k < 0 → (f i).coeff k = 0) :
     (∀ m : ℤ, m < 0 → (∏ i ∈ s, f i).coeff m = 0) ∧
@@ -209,26 +191,6 @@ private theorem coeff_prod_neg {ι : Type*} (s : Finset ι) (f : ι → LaurentP
     rw [Finset.prod_insert ha, Finset.prod_insert ha]
     exact ⟨hmul.1, by rw [hmul.2, ih'.2]⟩
 
-private theorem coeff_prod_bound {ι : Type*} (s : Finset ι) (f : ι → LaurentPolynomial F) (d : ℕ)
-    (hf : ∀ i ∈ s, ∀ k : ℤ, (d : ℤ) < |k| → (f i).coeff k = 0) :
-    ∀ m : ℤ, ((s.card * d : ℕ) : ℤ) < |m| → (∏ i ∈ s, f i).coeff m = 0 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    intro m hm
-    rw [Finset.prod_empty, coeff_one_apply]
-    have hm0 : m ≠ 0 := by simp at hm; omega
-    exact if_neg hm0
-  | insert a s ha ih =>
-    intro m hm
-    rw [Finset.prod_insert ha]
-    have hfa := hf a (Finset.mem_insert_self a s)
-    have ih' := ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
-    have hcard : (insert a s).card * d = d + s.card * d := by
-      rw [Finset.card_insert_of_notMem ha, Nat.add_mul, Nat.one_mul, Nat.add_comm]
-    rw [hcard] at hm
-    exact coeff_mul_bound hfa ih' m hm
-
 private theorem truncPos_coeff (p : LaurentPolynomial F) (m : ℤ) :
     (truncPos p).coeff m = if 0 ≤ m then p.coeff m else 0 := by
   change (Finsupp.filter (fun r : ℤ => 0 ≤ r) p.coeff) m = if 0 ≤ m then p.coeff m else 0
@@ -259,10 +221,6 @@ private theorem coeff_C_apply (c : F) (m : ℤ) :
     (C c).coeff m = if m = 0 then c else 0 :=
   LaurentPolynomial.C_apply c m
 
-private theorem coeff_T_apply (k m : ℤ) :
-    (T k : LaurentPolynomial F).coeff m = if k = m then 1 else 0 :=
-  LaurentPolynomial.T_apply m k
-
 private theorem coeff_one_matrix {n : ℕ} (i j : Fin n) (m : ℤ) :
     ((1 : Matrix (Fin n) (Fin n) (LaurentPolynomial F)) i j).coeff m =
       if i = j ∧ m = 0 then 1 else 0 := by
@@ -276,23 +234,6 @@ end LaurentHelpers
 section MatrixLoopHelpers
 
 variable {F : Type} [Field F] {n : ℕ}
-
-private theorem isPosLoop_one : isPosLoop (1 : Matrix (Fin n) (Fin n) (LaurentPolynomial F)) := by
-  intro i j k hk
-  rw [coeff_one_matrix, if_neg]
-  intro h; exact ne_of_lt hk h.2
-
-private theorem isNegLoop_one : isNegLoop (1 : Matrix (Fin n) (Fin n) (LaurentPolynomial F)) := by
-  intro i j k hk
-  rw [coeff_one_matrix, if_neg]
-  intro h; exact ne_of_gt hk h.2
-
-private theorem evalZero_one :
-    evalZero (1 : Matrix (Fin n) (Fin n) (LaurentPolynomial F)) = 1 := by
-  ext i j
-  by_cases hij : i = j
-  · subst hij; simp [evalZero, Matrix.one_apply_eq]
-  · simp [evalZero, Matrix.one_apply_ne hij]
 
 private theorem isPosLoop_mul {M N : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
     (hM : isPosLoop M) (hN : isPosLoop N) :
@@ -440,17 +381,6 @@ private theorem det_adjugate_of_det_one {R : Type} [CommRing R] {M : Matrix (Fin
   rw [Matrix.det_mul, h, one_mul] at h1
   exact h1
 
-private theorem isUpperTri_mul {A B : Matrix (Fin n) (Fin n) F}
-    (hA : isUpperTri A) (hB : isUpperTri B) : isUpperTri (A * B) := by
-  intro i j hji
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro k _
-  by_cases hki : k < i
-  · rw [hA i k hki, zero_mul]
-  · have hjk : j < k := lt_of_lt_of_le hji (not_lt.mp hki)
-    rw [hB k j hjk, mul_zero]
-
 private theorem isUnitLowerTri_mul {A B : Matrix (Fin n) (Fin n) F}
     (hA : isUnitLowerTri A) (hB : isUnitLowerTri B) : isUnitLowerTri (A * B) := by
   constructor
@@ -562,13 +492,6 @@ private theorem isUnitLowerTri_inv_of_mul_eq_one {A B : Matrix (Fin n) (Fin n) F
     · rw [hA.1 i k hgt, zero_mul]
   · intro hi; exact absurd (Finset.mem_univ i) hi
 
-private theorem inUMinus_mul {u₁ u₂ : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
-    (h1 : inUMinus u₁) (h2 : inUMinus u₂) : inUMinus (u₁ * u₂) := by
-  have hm := isNegLoop_mul h1.2.1 h2.2.1
-  refine ⟨by rw [Matrix.det_mul, h1.1, h2.1, mul_one], hm.1, ?_⟩
-  rw [hm.2]
-  exact isUnitLowerTri_mul h1.2.2 h2.2.2
-
 private theorem inUMinus_adjugate {u : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
     (hu : inUMinus u) : inUMinus u.adjugate := by
   have ha := isNegLoop_adjugate hu.2.1
@@ -578,13 +501,6 @@ private theorem inUMinus_adjugate {u : Matrix (Fin n) (Fin n) (LaurentPolynomial
     rw [← (det_neg hu.2.1).2, hu.1, coeff_one_apply, if_pos rfl]
   exact isUnitLowerTri_inv_of_mul_eq_one hu.2.2 (mul_adjugate_of_det_one hdet0)
 
-private theorem inBMin_mul {b₁ b₂ : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
-    (h1 : inBMin b₁) (h2 : inBMin b₂) : inBMin (b₁ * b₂) := by
-  have hm := isPosLoop_mul h1.2.1 h2.2.1
-  refine ⟨by rw [Matrix.det_mul, h1.1, h2.1, mul_one], hm.1, ?_⟩
-  rw [hm.2]
-  exact isUpperTri_mul h1.2.2 h2.2.2
-
 private theorem inBMin_adjugate {b : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
     (hb : inBMin b) : inBMin b.adjugate := by
   have ha := isPosLoop_adjugate hb.2.1
@@ -593,45 +509,6 @@ private theorem inBMin_adjugate {b : Matrix (Fin n) (Fin n) (LaurentPolynomial F
   have hdet0 : (evalZero b).det = 1 := by
     rw [← (det_pos hb.2.1).2, hb.1, coeff_one_apply, if_pos rfl]
   exact isUpperTri_inv_of_mul_eq_one hb.2.2 (mul_adjugate_of_det_one hdet0)
-
-private theorem inUMinus_inter_inBMin {M : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
-    (hu : inUMinus M) (hb : inBMin M) : M = 1 := by
-  ext i j m
-  rw [coeff_one_matrix]
-  rcases lt_trichotomy m 0 with hlt | rfl | hgt
-  · rw [hb.2.1 i j m hlt, if_neg (fun h => ne_of_lt hlt h.2)]
-  · change evalZero M i j = if i = j ∧ (0 : ℤ) = 0 then 1 else 0
-    rcases lt_trichotomy i j with hij | rfl | hji
-    · rw [hu.2.2.1 i j hij, if_neg (fun h => ne_of_lt hij h.1)]
-    · rw [hu.2.2.2 i, if_pos ⟨rfl, rfl⟩]
-    · rw [hb.2.2 i j hji, if_neg (fun h => ne_of_gt hji h.1)]
-  · rw [hu.2.1 i j m hgt, if_neg (fun h => ne_of_gt hgt h.2)]
-
-private theorem gaussian_unique {u₁ u₂ b₁ b₂ : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
-    (hu₁ : inUMinus u₁) (hu₂ : inUMinus u₂) (hb₁ : inBMin b₁) (hb₂ : inBMin b₂)
-    (heq : u₁ * b₁ = u₂ * b₂) : u₁ = u₂ ∧ b₁ = b₂ := by
-  have hprod : u₂.adjugate * u₁ = b₂ * b₁.adjugate := by
-    calc u₂.adjugate * u₁
-        = u₂.adjugate * (u₁ * (b₁ * b₁.adjugate)) := by rw [mul_adjugate_of_det_one hb₁.1, Matrix.mul_one]
-      _ = u₂.adjugate * ((u₁ * b₁) * b₁.adjugate) := by rw [Matrix.mul_assoc]
-      _ = u₂.adjugate * ((u₂ * b₂) * b₁.adjugate) := by rw [heq]
-      _ = (u₂.adjugate * u₂) * (b₂ * b₁.adjugate) := by simp only [Matrix.mul_assoc]
-      _ = b₂ * b₁.adjugate := by rw [adjugate_mul_of_det_one hu₂.1, Matrix.one_mul]
-  have hu : inUMinus (u₂.adjugate * u₁) := inUMinus_mul (inUMinus_adjugate hu₂) hu₁
-  have hb : inBMin (u₂.adjugate * u₁) := by rw [hprod]; exact inBMin_mul hb₂ (inBMin_adjugate hb₁)
-  have hone : u₂.adjugate * u₁ = 1 := inUMinus_inter_inBMin hu hb
-  have hu_eq : u₁ = u₂ := by
-    calc u₁ = (u₂ * u₂.adjugate) * u₁ := by rw [mul_adjugate_of_det_one hu₂.1, Matrix.one_mul]
-      _ = u₂ * (u₂.adjugate * u₁) := by rw [Matrix.mul_assoc]
-      _ = u₂ := by rw [hone, Matrix.mul_one]
-  have hb_eq : b₁ = b₂ := by
-    rw [hu_eq] at heq
-    calc b₁ = (u₂.adjugate * u₂) * b₁ := by rw [adjugate_mul_of_det_one hu₂.1, Matrix.one_mul]
-      _ = u₂.adjugate * (u₂ * b₁) := by rw [Matrix.mul_assoc]
-      _ = u₂.adjugate * (u₂ * b₂) := by rw [heq]
-      _ = (u₂.adjugate * u₂) * b₂ := by rw [← Matrix.mul_assoc]
-      _ = b₂ := by rw [adjugate_mul_of_det_one hu₂.1, Matrix.one_mul]
-  exact ⟨hu_eq, hb_eq⟩
 
 private theorem inGMinus_sub_inUMinus {g : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
     (hg : inGMinus g) : inUMinus g := by
@@ -650,68 +527,6 @@ private theorem inGPlus_adjugate {g : Matrix (Fin n) (Fin n) (LaurentPolynomial 
   ⟨det_adjugate_of_det_one hg.1, (isPosLoop_adjugate hg.2).1⟩
 
 end MatrixLoopHelpers
-
-section Part2Filtration
-
-variable {F : Type} [Field F] {n : ℕ}
-
-private theorem filtration_mul {d₁ d₂ : ℕ} {M N : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
-    (hM : inFiltration d₁ M) (hN : inFiltration d₂ N) : inFiltration (d₁ + d₂) (M * N) := by
-  refine ⟨by rw [Matrix.det_mul, hM.1, hN.1, mul_one], fun i j k hk => ?_⟩
-  rw [Matrix.mul_apply, coeff_sum_apply]
-  apply Finset.sum_eq_zero
-  intro r _
-  exact coeff_mul_bound (hM.2 i r) (hN.2 r j) k hk
-
-private theorem filtration_adjugate {d : ℕ} {M : Matrix (Fin n) (Fin n) (LaurentPolynomial F)}
-    (hM : inFiltration d M) : inFiltration ((n - 1) * d) M.adjugate := by
-  refine ⟨det_adjugate_of_det_one hM.1, fun i j k hk => ?_⟩
-  rw [Matrix.adjugate_apply, Matrix.det_apply, coeff_sum_apply]
-  apply Finset.sum_eq_zero
-  intro σ _
-  rw [coeff_smul_units_int_apply]
-  set r₀ : Fin n := σ⁻¹ j
-  have hr₀ : σ r₀ = j := σ.apply_symm_apply j
-  have hprod_split :
-      (∏ r : Fin n, (M.updateRow j (Pi.single i 1)) (σ r) r) =
-      (M.updateRow j (Pi.single i 1)) (σ r₀) r₀ *
-        ∏ r ∈ Finset.univ.erase r₀, (M.updateRow j (Pi.single i 1)) (σ r) r :=
-    (Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r₀)).symm
-  rw [hprod_split, hr₀, Matrix.updateRow_self]
-  by_cases hri : r₀ = i
-  · rw [hri, Pi.single_eq_same, one_mul]
-    have hcard : (Finset.univ.erase r₀).card = n - 1 := by
-      rw [Finset.card_erase_of_mem (Finset.mem_univ r₀), Finset.card_univ, Fintype.card_fin]
-    have hbound : ∀ r ∈ Finset.univ.erase r₀, ∀ m : ℤ, (d : ℤ) < |m| →
-        ((M.updateRow j (Pi.single i 1)) (σ r) r).coeff m = 0 := by
-      intro r hr m hm
-      have hne : σ r ≠ j := by
-        intro heq
-        have : r = r₀ := by rw [← σ.symm_apply_apply r, heq]; rfl
-        exact (Finset.mem_erase.mp hr).1 this
-      rw [Matrix.updateRow_ne hne]
-      exact hM.2 (σ r) r m hm
-    have h0 := coeff_prod_bound (Finset.univ.erase r₀) _ d hbound k (by rw [hcard]; exact hk)
-    rw [hri] at h0; rw [h0, smul_zero]
-  · rw [Pi.single_eq_of_ne hri, zero_mul, coeff_zero_apply, smul_zero]
-
-private theorem filtration_exhaustive (M : Matrix (Fin n) (Fin n) (LaurentPolynomial F))
-    (hdet : M.det = 1) : ∃ d : ℕ, inFiltration d M := by
-  let d : ℕ := Finset.univ.sup fun p : Fin n × Fin n =>
-    (M p.1 p.2).coeff.support.sup fun k : ℤ => k.natAbs
-  refine ⟨d, hdet, fun i j k hk => ?_⟩
-  by_contra hne
-  have hmem : k ∈ (M i j).coeff.support := Finsupp.mem_support_iff.mpr hne
-  have hle1 : k.natAbs ≤ (M i j).coeff.support.sup fun m : ℤ => m.natAbs :=
-    Finset.le_sup (f := fun m : ℤ => m.natAbs) hmem
-  have hle2 : ((M i j).coeff.support.sup fun m : ℤ => m.natAbs) ≤ d :=
-    Finset.le_sup (f := fun p : Fin n × Fin n => (M p.1 p.2).coeff.support.sup fun m : ℤ => m.natAbs)
-      (Finset.mem_univ (i, j))
-  have hle : k.natAbs ≤ d := le_trans hle1 hle2
-  have habs : |k| = (k.natAbs : ℤ) := (Int.natCast_natAbs k).symm
-  omega
-
-end Part2Filtration
 
 section Part3Birkhoff
 
@@ -1428,350 +1243,6 @@ private theorem gaussian_iff_all_toeplitzW
     exact leading_minor_ne_zero_of_toeplitzW_inj hgPos k hinj_gPos
 
 end Part5IwahoriProjection
-
-section Part6Periodic
-
-variable {F : Type} [Field F] {n : ℕ}
-
-private theorem toPeriodic_periodic (hn : 0 < n)
-    (M : Matrix (Fin n) (Fin n) (LaurentPolynomial F)) (i j : ℤ) :
-    toPeriodic hn M (i + n) (j + n) = toPeriodic hn M i j := by
-  have hpos : (0 : ℤ) < (n : ℤ) := Int.natCast_pos.mpr hn
-  have hne : (n : ℤ) ≠ 0 := ne_of_gt hpos
-  simp only [toPeriodic]
-  have hmod_i : (i + (n : ℤ)) % (n : ℤ) = i % (n : ℤ) := Int.add_emod_right i (n : ℤ)
-  have hmod_j : (j + (n : ℤ)) % (n : ℤ) = j % (n : ℤ) := Int.add_emod_right j (n : ℤ)
-  have hdiv_i : (i + (n : ℤ)) / (n : ℤ) = i / (n : ℤ) + 1 := by
-    simpa [one_mul] using Int.add_mul_ediv_right i 1 hne
-  have hdiv_j : (j + (n : ℤ)) / (n : ℤ) = j / (n : ℤ) + 1 := by
-    simpa [one_mul] using Int.add_mul_ediv_right j 1 hne
-  have hsub : (j + (n : ℤ)) / (n : ℤ) - (i + (n : ℤ)) / (n : ℤ) = j / (n : ℤ) - i / (n : ℤ) := by
-    rw [hdiv_i, hdiv_j]; omega
-  rw [hsub]
-  have hi1 := Int.emod_nonneg (i + (n : ℤ)) hne
-  have hi2 := Int.emod_lt_of_pos (i + (n : ℤ)) hpos
-  have hi3 := Int.emod_nonneg i hne
-  have hi4 := Int.emod_lt_of_pos i hpos
-  have hj1 := Int.emod_nonneg (j + (n : ℤ)) hne
-  have hj2 := Int.emod_lt_of_pos (j + (n : ℤ)) hpos
-  have hj3 := Int.emod_nonneg j hne
-  have hj4 := Int.emod_lt_of_pos j hpos
-  have hi_fin : (⟨((i + (n : ℤ)) % (n : ℤ)).toNat, by omega⟩ : Fin n) =
-      ⟨(i % (n : ℤ)).toNat, by omega⟩ := Fin.ext (by simp [hmod_i])
-  have hj_fin : (⟨((j + (n : ℤ)) % (n : ℤ)).toNat, by omega⟩ : Fin n) =
-      ⟨(j % (n : ℤ)).toNat, by omega⟩ := Fin.ext (by simp [hmod_j])
-  rw [hi_fin, hj_fin]
-
-private theorem toPeriodic_eval (hn : 0 < n)
-    (M : Matrix (Fin n) (Fin n) (LaurentPolynomial F)) (r s : Fin n) (q : ℤ) :
-    toPeriodic hn M (r.val : ℤ) (q * (n : ℤ) + (s.val : ℤ)) = (M r s).coeff q := by
-  have hpos : (0 : ℤ) < (n : ℤ) := Int.natCast_pos.mpr hn
-  have hne : (n : ℤ) ≠ 0 := ne_of_gt hpos
-  have hr_mod : (r.val : ℤ) % (n : ℤ) = (r.val : ℤ) :=
-    Int.emod_eq_of_lt (Int.natCast_nonneg r.val) (Int.ofNat_lt.mpr r.isLt)
-  have hr_div : (r.val : ℤ) / (n : ℤ) = 0 :=
-    Int.ediv_eq_zero_of_lt (Int.natCast_nonneg r.val) (Int.ofNat_lt.mpr r.isLt)
-  have hs_mod : (q * (n : ℤ) + (s.val : ℤ)) % (n : ℤ) = (s.val : ℤ) := by
-    rw [Int.add_comm, Int.add_mul_emod_self_right]
-    exact Int.emod_eq_of_lt (Int.natCast_nonneg s.val) (Int.ofNat_lt.mpr s.isLt)
-  have hs_div : (q * (n : ℤ) + (s.val : ℤ)) / (n : ℤ) = q := by
-    rw [Int.add_comm, Int.add_mul_ediv_right _ _ hne,
-      Int.ediv_eq_zero_of_lt (Int.natCast_nonneg s.val) (Int.ofNat_lt.mpr s.isLt), zero_add]
-  simp only [toPeriodic, hr_div, hs_div, sub_zero]
-  have h1 : (⟨((r.val : ℤ) % (n : ℤ)).toNat, by omega⟩ : Fin n) = r := by
-    apply Fin.ext; simp [hr_mod]
-  have h2 : (⟨((q * (n : ℤ) + (s.val : ℤ)) % (n : ℤ)).toNat, by omega⟩ : Fin n) = s := by
-    apply Fin.ext; simp [hs_mod]
-  rw [h1, h2]
-
-private theorem toPeriodic_injective (hn : 0 < n)
-    (M N : Matrix (Fin n) (Fin n) (LaurentPolynomial F))
-    (h : toPeriodic hn M = toPeriodic hn N) : M = N := by
-  ext r s q
-  rw [← toPeriodic_eval hn M r s q, ← toPeriodic_eval hn N r s q, h]
-
-private theorem inBMin_iff_toPeriodic (hn : 0 < n)
-    (M : Matrix (Fin n) (Fin n) (LaurentPolynomial F)) :
-    inBMin M ↔ (M.det = 1 ∧ ∀ i j : ℤ, j < i → toPeriodic hn M i j = 0) := by
-  have hpos : (0 : ℤ) < (n : ℤ) := Int.natCast_pos.mpr hn
-  constructor
-  · rintro ⟨hdet, hposM, htri⟩
-    refine ⟨hdet, fun i j hji => ?_⟩
-    simp only [toPeriodic]
-    have hi_eq : (n : ℤ) * (i / (n : ℤ)) + i % (n : ℤ) = i := Int.mul_ediv_add_emod i (n : ℤ)
-    have hj_eq : (n : ℤ) * (j / (n : ℤ)) + j % (n : ℤ) = j := Int.mul_ediv_add_emod j (n : ℤ)
-    have hi_nn : 0 ≤ i % (n : ℤ) := Int.emod_nonneg i (ne_of_gt hpos)
-    have hi_lt : i % (n : ℤ) < (n : ℤ) := Int.emod_lt_of_pos i hpos
-    have hj_nn : 0 ≤ j % (n : ℤ) := Int.emod_nonneg j (ne_of_gt hpos)
-    have hj_lt : j % (n : ℤ) < (n : ℤ) := Int.emod_lt_of_pos j hpos
-    rcases lt_trichotomy (j / (n : ℤ)) (i / (n : ℤ)) with hlt | heq | hgt
-    · exact hposM _ _ (j / (n : ℤ) - i / (n : ℤ)) (by omega)
-    · rw [heq, sub_self]
-      have hmul_eq : (n : ℤ) * (j / (n : ℤ)) = (n : ℤ) * (i / (n : ℤ)) := by rw [heq]
-      have hrm : j % (n : ℤ) < i % (n : ℤ) := by omega
-      exact htri _ _ (Fin.mk_lt_mk.mpr (by omega))
-    · exfalso
-      have h1 : (n : ℤ) * (i / (n : ℤ) + 1) ≤ (n : ℤ) * (j / (n : ℤ)) :=
-        Int.mul_le_mul_of_nonneg_left (by omega) (le_of_lt hpos)
-      rw [Int.mul_add, Int.mul_one] at h1
-      omega
-  · rintro ⟨hdet, hzero⟩
-    refine ⟨hdet, fun r s q hq => ?_, fun r s hrs => ?_⟩
-    · rw [← toPeriodic_eval hn M r s q]
-      apply hzero
-      have h1 : q * (n : ℤ) ≤ -((n : ℤ)) := by
-        have := Int.mul_le_mul_of_nonneg_right (show q ≤ -1 by omega) (le_of_lt hpos)
-        simpa using this
-      have hs : (s.val : ℤ) < (n : ℤ) := Int.ofNat_lt.mpr s.isLt
-      have hr : (0 : ℤ) ≤ (r.val : ℤ) := Int.natCast_nonneg r.val
-      omega
-    · change (M r s).coeff 0 = 0
-      rw [← toPeriodic_eval hn M r s 0]
-      apply hzero
-      simp only [zero_mul, zero_add]
-      exact Int.ofNat_lt.mpr hrs
-
-private theorem inUMinus_iff_toPeriodic (hn : 0 < n)
-    (M : Matrix (Fin n) (Fin n) (LaurentPolynomial F)) :
-    inUMinus M ↔ (M.det = 1 ∧ (∀ i j : ℤ, i < j → toPeriodic hn M i j = 0) ∧
-      ∀ i : ℤ, toPeriodic hn M i i = 1) := by
-  have hpos : (0 : ℤ) < (n : ℤ) := Int.natCast_pos.mpr hn
-  constructor
-  · rintro ⟨hdet, hnegM, htri⟩
-    refine ⟨hdet, fun i j hij => ?_, fun i => ?_⟩
-    · simp only [toPeriodic]
-      have hi_eq : (n : ℤ) * (i / (n : ℤ)) + i % (n : ℤ) = i := Int.mul_ediv_add_emod i (n : ℤ)
-      have hj_eq : (n : ℤ) * (j / (n : ℤ)) + j % (n : ℤ) = j := Int.mul_ediv_add_emod j (n : ℤ)
-      have hi_nn : 0 ≤ i % (n : ℤ) := Int.emod_nonneg i (ne_of_gt hpos)
-      have hi_lt : i % (n : ℤ) < (n : ℤ) := Int.emod_lt_of_pos i hpos
-      have hj_nn : 0 ≤ j % (n : ℤ) := Int.emod_nonneg j (ne_of_gt hpos)
-      have hj_lt : j % (n : ℤ) < (n : ℤ) := Int.emod_lt_of_pos j hpos
-      rcases lt_trichotomy (i / (n : ℤ)) (j / (n : ℤ)) with hlt | heq | hgt
-      · exact hnegM _ _ (j / (n : ℤ) - i / (n : ℤ)) (by omega)
-      · rw [heq, sub_self]
-        have hmul_eq : (n : ℤ) * (i / (n : ℤ)) = (n : ℤ) * (j / (n : ℤ)) := by rw [heq]
-        have hrm : i % (n : ℤ) < j % (n : ℤ) := by omega
-        exact htri.1 _ _ (Fin.mk_lt_mk.mpr (by omega))
-      · exfalso
-        have h1 : (n : ℤ) * (j / (n : ℤ) + 1) ≤ (n : ℤ) * (i / (n : ℤ)) :=
-          Int.mul_le_mul_of_nonneg_left (by omega) (le_of_lt hpos)
-        rw [Int.mul_add, Int.mul_one] at h1
-        omega
-    · simp only [toPeriodic, sub_self]
-      exact htri.2 _
-  · rintro ⟨hdet, hzero, hdiag⟩
-    refine ⟨hdet, fun r s q hq => ?_, ⟨fun r s hrs => ?_, fun r => ?_⟩⟩
-    · rw [← toPeriodic_eval hn M r s q]
-      apply hzero
-      have h1 : (n : ℤ) ≤ q * (n : ℤ) := by
-        have := Int.mul_le_mul_of_nonneg_right (show (1 : ℤ) ≤ q by omega) (le_of_lt hpos)
-        simpa using this
-      have hr : (r.val : ℤ) < (n : ℤ) := Int.ofNat_lt.mpr r.isLt
-      have hs : (0 : ℤ) ≤ (s.val : ℤ) := Int.natCast_nonneg s.val
-      omega
-    · change (M r s).coeff 0 = 0
-      rw [← toPeriodic_eval hn M r s 0]
-      apply hzero
-      simp only [zero_mul, zero_add]
-      exact Int.ofNat_lt.mpr hrs
-    · change (M r r).coeff 0 = 1
-      rw [← toPeriodic_eval hn M r r 0]
-      simpa using hdiag (r.val : ℤ)
-
-end Part6Periodic
-
-section Part7Witnesses
-
-variable {F : Type} [Field F]
-
-private theorem T_mul_T_neg_one :
-    (T 1 : LaurentPolynomial F) * T (-1) = 1 := by
-  rw [← LaurentPolynomial.T_add]
-  simp
-
-private theorem T_neg_one_mul_T :
-    (T (-1) : LaurentPolynomial F) * T 1 = 1 := by
-  rw [← LaurentPolynomial.T_add]
-  simp
-
-private theorem witnessGood_ok (h2 : (2 : F) ≠ 0) :
-    inFiltration 1 (witnessGood (F := F)) ∧
-    ∃ u b : Matrix (Fin 2) (Fin 2) (LaurentPolynomial F),
-      inUMinus u ∧ inBMin b ∧ witnessGood = u * b := by
-  have hdet : (witnessGood (F := F)).det = 1 := by
-    rw [Matrix.det_fin_two]
-    simp only [witnessGood, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul]
-    rw [T_neg_one_mul_T]
-    ext m
-    rw [coeff_sub_apply, coeff_C_apply, coeff_one_apply]
-    split_ifs <;> norm_num
-  refine ⟨⟨hdet, fun i j k hk => ?_⟩, ?_⟩
-  · fin_cases i <;> fin_cases j <;> simp [witnessGood, coeff_one_apply] <;>
-      (rcases abs_cases k with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] at hk <;> omega)
-  · let u : Matrix (Fin 2) (Fin 2) (LaurentPolynomial F) := !![1, C (2⁻¹ : F) * T (-1); 0, 1]
-    let b : Matrix (Fin 2) (Fin 2) (LaurentPolynomial F) := !![C (2⁻¹ : F), 0; T 1, C 2]
-    have hu_det : u.det = 1 := by
-      rw [Matrix.det_fin_two]; simp [u]
-    have hu_neg : isNegLoop u := by
-      intro i j k hk
-      fin_cases i <;> fin_cases j
-      · simp [u, coeff_one_apply, ne_of_gt hk]
-      · change (C (2⁻¹ : F) * T (-1)).coeff k = 0
-        exact (coeff_mul_neg (fun r hr => by rw [coeff_C_apply, if_neg (ne_of_gt hr)])
-          (fun r hr => by rw [coeff_T_apply, if_neg (by omega)])).1 k hk
-      · simp [u]
-      · simp [u, coeff_one_apply, ne_of_gt hk]
-    have hu_tri : isUnitLowerTri (evalZero u) := by
-      refine ⟨fun i j hij => ?_, fun i => ?_⟩
-      · fin_cases i <;> fin_cases j
-        · exact absurd hij (lt_irrefl _)
-        · change (C (2⁻¹ : F) * T (-1)).coeff 0 = 0
-          rw [(coeff_mul_neg (fun r hr => by rw [coeff_C_apply, if_neg (ne_of_gt hr)])
-            (fun r hr => by rw [coeff_T_apply, if_neg (by omega)])).2,
-            coeff_T_apply, if_neg (by omega), mul_zero]
-        · exact absurd hij (by decide)
-        · exact absurd hij (lt_irrefl _)
-      · fin_cases i <;> simp [evalZero, u]
-    have hb_det : b.det = 1 := by
-      rw [Matrix.det_fin_two]
-      simp only [b, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, zero_mul, sub_zero]
-      rw [← map_mul, inv_mul_cancel₀ h2, map_one]
-    have hb_pos : isPosLoop b := by
-      intro i j k hk
-      fin_cases i <;> fin_cases j
-      · simp [b, ne_of_lt hk]
-      · simp [b]
-      · simp [b]; omega
-      · simp [b, ne_of_lt hk]
-    have hb_tri : isUpperTri (evalZero b) := by
-      intro i j hji
-      fin_cases i <;> fin_cases j
-      · exact absurd hji (lt_irrefl _)
-      · exact absurd hji (by decide)
-      · simp [evalZero, b]
-      · exact absurd hji (lt_irrefl _)
-    have hmul : witnessGood = u * b := by
-      apply Matrix.ext; intro i j
-      fin_cases i <;> fin_cases j
-      · dsimp only [witnessGood, u, b]; rw [Matrix.mul_apply, Fin.sum_univ_two]
-        change (1 : LaurentPolynomial F) = 1 * C (2⁻¹ : F) + C (2⁻¹ : F) * T (-1) * T 1
-        rw [one_mul, mul_assoc, T_neg_one_mul_T, mul_one, ← map_add]
-        have hhalf : (2⁻¹ : F) + (2⁻¹ : F) = 1 := by
-          have h : (2 : F) * ((2⁻¹ : F) + (2⁻¹ : F)) = (2 : F) * 1 := by
-            rw [mul_add, mul_inv_cancel₀ h2, mul_one]; ring
-          exact mul_left_cancel₀ h2 h
-        rw [hhalf, map_one]
-      · dsimp only [witnessGood, u, b]; rw [Matrix.mul_apply, Fin.sum_univ_two]
-        change (T (-1) : LaurentPolynomial F) = 1 * 0 + C (2⁻¹ : F) * T (-1) * C 2
-        rw [mul_zero, zero_add, mul_right_comm, ← map_mul, inv_mul_cancel₀ h2, map_one, one_mul]
-      · dsimp only [witnessGood, u, b]; rw [Matrix.mul_apply, Fin.sum_univ_two]
-        change (T 1 : LaurentPolynomial F) = 0 * C (2⁻¹ : F) + 1 * T 1
-        simp
-      · dsimp only [witnessGood, u, b]; rw [Matrix.mul_apply, Fin.sum_univ_two]
-        change (C 2 : LaurentPolynomial F) = 0 * 0 + 1 * C 2
-        simp
-    exact ⟨u, b, ⟨hu_det, hu_neg, hu_tri⟩, ⟨hb_det, hb_pos, hb_tri⟩, hmul⟩
-
-private theorem witnessBirkhoffFail_ok :
-    inFiltration 1 (witnessBirkhoffFail (F := F)) ∧
-    ¬ ∃ gNeg gPos : Matrix (Fin 2) (Fin 2) (LaurentPolynomial F),
-      inGMinus gNeg ∧ inGPlus gPos ∧ witnessBirkhoffFail = gNeg * gPos := by
-  have hdet : (witnessBirkhoffFail (F := F)).det = 1 := by
-    rw [Matrix.det_fin_two]
-    change (T 1 : LaurentPolynomial F) * T (-1) - 0 * 0 = 1
-    rw [T_mul_T_neg_one, mul_zero, sub_zero]
-  refine ⟨⟨hdet, fun i j k hk => ?_⟩, ?_⟩
-  · fin_cases i <;> fin_cases j <;> simp [witnessBirkhoffFail] <;>
-      (rcases abs_cases k with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] at hk <;> omega)
-  · intro h
-    rw [birkhoff_iff_toeplitzPos _ hdet] at h
-    have hsurj := h.2
-    let e0 : PosVec F 2 := ⟨Pi.single 0 (1 : LaurentPolynomial F), fun i m hm => by
-      fin_cases i
-      · simp [Pi.single_eq_same, coeff_one_apply, ne_of_lt hm]
-      · simp [Pi.single_eq_of_ne]⟩
-    obtain ⟨v, hv⟩ := hsurj e0
-    have h0 := congr_arg (fun p : LaurentPolynomial F => p.coeff 0)
-      (congr_fun (congr_arg Subtype.val hv) 0)
-    change (truncPos ((witnessBirkhoffFail (F := F)).mulVec v.1 0)).coeff 0 =
-      (Pi.single (M := fun _ => LaurentPolynomial F) 0 1 0).coeff 0 at h0
-    rw [truncPos_coeff, if_pos (le_refl 0), Pi.single_eq_same, coeff_one_apply, if_pos rfl] at h0
-    have hmv : (witnessBirkhoffFail (F := F)).mulVec v.1 0 = T 1 * v.1 0 := by
-      simp [witnessBirkhoffFail, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    rw [hmv] at h0
-    have hT0 : (T 1 * v.1 0).coeff 0 = 0 := by
-      rw [AddMonoidAlgebra.coeff_mul]
-      rw [Finsupp.sum]; apply Finset.sum_eq_zero
-      intro m₁ hm₁
-      rw [Finsupp.sum]; apply Finset.sum_eq_zero
-      intro m₂ hm₂
-      split_ifs with heq
-      · have hm1 : m₁ = 1 := by
-          by_contra hne
-          exact (Finsupp.mem_support_iff.mp hm₁) (by rw [coeff_T_apply, if_neg (Ne.symm hne)])
-        have hm2 : ¬ m₂ < 0 := fun hlt => (Finsupp.mem_support_iff.mp hm₂) (v.2 0 m₂ hlt)
-        omega
-      · rfl
-    rw [hT0] at h0
-    exact zero_ne_one h0
-
-private theorem witnessGaussianFail_ok :
-    inFiltration 0 (witnessGaussianFail (F := F)) ∧
-    (∃ gNeg gPos : Matrix (Fin 2) (Fin 2) (LaurentPolynomial F),
-      inGMinus gNeg ∧ inGPlus gPos ∧ witnessGaussianFail = gNeg * gPos) ∧
-    ¬ ∃ u b : Matrix (Fin 2) (Fin 2) (LaurentPolynomial F),
-      inUMinus u ∧ inBMin b ∧ witnessGaussianFail = u * b := by
-  have hdet : (witnessGaussianFail (F := F)).det = 1 := by
-    rw [Matrix.det_fin_two]; simp [witnessGaussianFail]
-  have hpos : isPosLoop (witnessGaussianFail (F := F)) := by
-    intro i j k hk
-    fin_cases i <;> fin_cases j <;> simp [witnessGaussianFail, coeff_one_apply, ne_of_lt hk]
-  refine ⟨⟨hdet, fun i j k hk => ?_⟩, ?_, ?_⟩
-  · fin_cases i <;> fin_cases j <;> simp [witnessGaussianFail, coeff_one_apply] <;>
-      (rcases abs_cases k with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] at hk <;> omega)
-  · exact ⟨1, witnessGaussianFail,
-      ⟨Matrix.det_one, isNegLoop_one, evalZero_one⟩, ⟨hdet, hpos⟩, (Matrix.one_mul _).symm⟩
-  · intro h
-    rw [gaussian_iff_birkhoff_minors _ hdet] at h
-    rcases h with ⟨gNeg, gPos, hgNeg, hgPos, heq, hminors⟩
-    have huniq : gNeg = 1 ∧ gPos = witnessGaussianFail := by
-      have hprod : gNeg.adjugate * 1 = gPos * witnessGaussianFail.adjugate := by
-        calc gNeg.adjugate * 1 = gNeg.adjugate * (witnessGaussianFail * witnessGaussianFail.adjugate) := by
-              rw [mul_adjugate_of_det_one hdet]
-          _ = gNeg.adjugate * ((gNeg * gPos) * witnessGaussianFail.adjugate) := by rw [heq]
-          _ = (gNeg.adjugate * gNeg) * (gPos * witnessGaussianFail.adjugate) := by
-              simp only [Matrix.mul_assoc]
-          _ = gPos * witnessGaussianFail.adjugate := by rw [adjugate_mul_of_det_one hgNeg.1, Matrix.one_mul]
-      have hneg : isNegLoop gNeg.adjugate := (isNegLoop_adjugate hgNeg.2.1).1
-      have hpos' : isPosLoop gNeg.adjugate := by
-        rw [← Matrix.mul_one gNeg.adjugate, hprod]
-        exact (isPosLoop_mul hgPos.2 (isPosLoop_adjugate hpos).1).1
-      have hgNeg'_one : gNeg.adjugate = 1 := by
-        ext i j m
-        rw [coeff_one_matrix]
-        rcases lt_trichotomy m 0 with hlt | rfl | hgt
-        · rw [hpos' i j m hlt, if_neg (fun h => ne_of_lt hlt h.2)]
-        · have hz : evalZero gNeg.adjugate = 1 := (inGMinus_adjugate hgNeg).2.2
-          change evalZero gNeg.adjugate i j = _
-          rw [hz, Matrix.one_apply]
-          by_cases hij : i = j <;> simp [hij]
-        · rw [hneg i j m hgt, if_neg (fun h => ne_of_gt hgt h.2)]
-      have hgNeg_one : gNeg = 1 := by
-        calc gNeg = gNeg * gNeg.adjugate := by rw [hgNeg'_one, Matrix.mul_one]
-          _ = 1 := mul_adjugate_of_det_one hgNeg.1
-      rw [hgNeg_one, Matrix.one_mul] at heq
-      exact ⟨hgNeg_one, heq.symm⟩
-    have hm0 := hminors 0
-    rw [huniq.2, Matrix.det_apply] at hm0
-    have h00 : ∑ σ : Equiv.Perm (Fin (0 + 1)),
-        Equiv.Perm.sign σ • ∏ i : Fin (0 + 1),
-          leadingSubmatrix (evalZero (witnessGaussianFail (F := F))) 0 (σ i) i = 0 := by
-      simp [leadingSubmatrix, evalZero, witnessGaussianFail]
-    exact hm0 h00
-
-end Part7Witnesses
 
 end OMA.P_mo_268765
 

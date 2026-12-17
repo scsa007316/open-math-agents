@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a002893_R1_H2_R1_H2_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 80000000 in
+section
+set_option maxRecDepth 16384 in
+section
 
 /-!
 # A simultaneous local factor-degree sieve for the Barrucand polynomials
@@ -142,15 +146,6 @@ private theorem poly_ofDigits (p : ℕ) (a : Coeffs) : poly p a = Nat.ofDigits (
   induction a with
   | nil => rfl
   | cons c a ih => simp [poly, Nat.ofDigits, ih]
-
-private theorem poly_add_raw (p : ℕ) (a b : Coeffs) :
-    poly p (add 0 a b) = poly p a + poly p b := by
-  simp [poly_ofDigits, ofDigits_add]
-
-private theorem poly_scale_raw (p c : ℕ) (a : Coeffs) :
-    poly p (scale 0 c a) = C (c : ZMod p) * poly p a := by
-  rw [poly_ofDigits, ofDigits_scale, ← poly_ofDigits]
-  simp
 
 private theorem poly_append_zeroes (p : ℕ) (a : Coeffs) (k : ℕ) :
     poly p (a ++ List.replicate k 0) = poly p a := by
@@ -524,7 +519,6 @@ def sieve (n : ℕ) : ℕ :=
   let d := sweep n (n/2)
   if d == 0 then 0 else sweep n d
 
-
 lemma eval_neg_two (b : ℕ) (hb : 2 ≤ b) (a : Coeffs) :
     (valNeg b a : ZMod b) = (poly b a).eval (-2) := by
   induction a with
@@ -730,607 +724,306 @@ lemma assumptions (n : ℕ)
 end Barrucand
 
 namespace Barrucand
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree151 : verify 151 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree152 : verify 152 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree153 : verify 153 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree154 : verify 154 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree155 : verify 155 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree156 : verify 156 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree157 : verify 157 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree158 : verify 158 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree159 : verify 159 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree160 : verify 160 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree161 : verify 161 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree162 : verify 162 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree163 : verify 163 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree164 : verify 164 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree165 : verify 165 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree166 : verify 166 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree167 : verify 167 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree168 : verify 168 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree169 : verify 169 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree170 : verify 170 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree171 : verify 171 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree172 : verify 172 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree173 : verify 173 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree174 : verify 174 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree175 : verify 175 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree176 : verify 176 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree177 : verify 177 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree178 : verify 178 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree179 : verify 179 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree180 : verify 180 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree181 : verify 181 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree182 : verify 182 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree183 : verify 183 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree184 : verify 184 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree185 : verify 185 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree186 : verify 186 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree187 : verify 187 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree188 : verify 188 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree189 : verify 189 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree190 : verify 190 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree191 : verify 191 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree192 : verify 192 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree193 : verify 193 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree194 : verify 194 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree195 : verify 195 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree196 : verify 196 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree197 : verify 197 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree198 : verify 198 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree199 : verify 199 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree200 : verify 200 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree201 : verify 201 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree202 : verify 202 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree203 : verify 203 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree204 : verify 204 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree205 : verify 205 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree206 : verify 206 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree207 : verify 207 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree208 : verify 208 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree209 : verify 209 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree210 : verify 210 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree211 : verify 211 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree212 : verify 212 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree213 : verify 213 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree214 : verify 214 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree215 : verify 215 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree216 : verify 216 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree217 : verify 217 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree218 : verify 218 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree219 : verify 219 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree220 : verify 220 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree221 : verify 221 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree222 : verify 222 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree223 : verify 223 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree224 : verify 224 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree225 : verify 225 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree226 : verify 226 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree227 : verify 227 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree228 : verify 228 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree229 : verify 229 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree230 : verify 230 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree231 : verify 231 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree232 : verify 232 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree233 : verify 233 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree234 : verify 234 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree235 : verify 235 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree236 : verify 236 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree237 : verify 237 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree238 : verify 238 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree239 : verify 239 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree240 : verify 240 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree241 : verify 241 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree242 : verify 242 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree243 : verify 243 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree244 : verify 244 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree245 : verify 245 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree246 : verify 246 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree247 : verify 247 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree248 : verify 248 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree249 : verify 249 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree250 : verify 250 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree251 : verify 251 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree252 : verify 252 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree253 : verify 253 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree254 : verify 254 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree255 : verify 255 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree256 : verify 256 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree257 : verify 257 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree258 : verify 258 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree259 : verify 259 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree260 : verify 260 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree261 : verify 261 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree262 : verify 262 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree263 : verify 263 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree264 : verify 264 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree265 : verify 265 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree266 : verify 266 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree267 : verify 267 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree268 : verify 268 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree269 : verify 269 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree270 : verify 270 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree271 : verify 271 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree272 : verify 272 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree273 : verify 273 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree274 : verify 274 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree275 : verify 275 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree276 : verify 276 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree277 : verify 277 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree278 : verify 278 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree279 : verify 279 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree280 : verify 280 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree281 : verify 281 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree282 : verify 282 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree283 : verify 283 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree284 : verify 284 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree285 : verify 285 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree286 : verify 286 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree287 : verify 287 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree288 : verify 288 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree289 : verify 289 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree290 : verify 290 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree291 : verify 291 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree292 : verify 292 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree293 : verify 293 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree294 : verify 294 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree295 : verify 295 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree296 : verify 296 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree297 : verify 297 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree298 : verify 298 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree299 : verify 299 := by decide +kernel
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 80000000 in
 private theorem degree300 : verify 300 := by decide +kernel
 
-set_option maxHeartbeats 1800000 in
 theorem interval (n : ℕ) (hlo : 150 < n) (hhi : n ≤ 300) : verify n := by
   interval_cases n
   · exact degree151
@@ -1487,7 +1180,6 @@ theorem interval (n : ℕ) (hlo : 150 < n) (hhi : n ≤ 300) : verify n := by
 end Barrucand
 
 -- Step oeis-a002893.R1.H2.R1.H2.R1.H1.R1.H2: hypothesis H2 of reduction oeis-a002893.R1.H2.R1.H2.R1.H1.R1
--- Credit: @istamenkovic
 -- H2 := ∀ n : ℕ, 150 < n → n ≤ 300 → (∀ p r : ℕ, p.Prime → n ≠ p ^ (r + 1)) →     (∀ p r : ℕ, p.Prime → 5 ≤ p → ¬ IsSquare (10 : ZMod p) → ¬ 6 ^ (p - 1) ≡ 1 [MOD p ^ 2] →       n ≠ 2 * p ^ (r + 1)) →     n ∉ [111, 123, 201, 213, 219, 237] →     Irreducible (g n)
 
 theorem OMA.solution : OMA.R_oeis_a002893_R1_H2_R1_H2_R1_H1_R1.H2 := by

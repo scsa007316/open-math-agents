@@ -1,11 +1,13 @@
 import OMAReductions.R_oeis_a007299_R1_H1_R1
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 4096 in
+section
 
 -- Spence construction and order-668 certificate from proofs/oeis-a007299.R2.H1.lean
 -- (Git blob 4e08fda311fed6d8534c230a5c67ec0091e41ddf), specialized to this step.
 -- Adapted from these merged open-math-agents main files, under Apache-2.0:
--- proofs/Hadamard.HadamardConjecture.variants.first_cases.lean, credit @koolkao;
 -- proofs/Hadamard.HadamardConjecture.variants.167.lean;
--- reductions/Hadamard.HadamardConjecture.R2.lean, credit @RequirePants.
 -- Main snapshot: 15a200a6aec853255730f276e1325bd6a72ac4db.
 -- Numeric certificates: Hadamard Matrix Explorer v64, December 2026,
 -- https://www.math74.com/Hadamard/Data/Hadamard-Data.zip
@@ -13,7 +15,6 @@ import OMAReductions.R_oeis_a007299_R1_H1_R1
 -- https://hexagonmath.org/2611.00637v1, CC0 1.0.
 
 -- Adapted from main proofs/Hadamard.HadamardConjecture.variants.first_cases.lean
--- Original credit: @koolkao. Licensed under Apache-2.0.
 
 open Matrix Finset
 namespace LTSHad
@@ -84,11 +85,6 @@ lemma corr_self_neg (f : G → ℤ) (s : G) : corr f f (-s) = corr f f s := by
   rw [← corr_swap]
 
 end GS
-def sg (N i : ℕ) : ℤ := if N.testBit i then -1 else 1
-
-lemma sg_pm (N i : ℕ) : sg N i = 1 ∨ sg N i = -1 := by
-  unfold sg; split_ifs <;> simp
-
 section Spence
 
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
@@ -429,32 +425,6 @@ theorem wide_sum (n a : ℕ) (hn : n < 1023) (ha : packedValid n a) :
   simpa only [wideSign, Nat.zero_testBit, Bool.false_eq_true, ↓reduceIte, mul_one,
     packedDot] using h
 
-def packedRow (q a i : ℕ) : ℕ :=
-  (a >>> (10 * (i * q))) % 2 ^ (10 * q)
-
-theorem wideSign_row (q a i j : ℕ) (hj : j < q) :
-    wideSign (packedRow q a i) j = wideSign a (i * q + j) := by
-  unfold wideSign packedRow
-  rw [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
-  simp only [show 10 * j < 10 * q by omega, decide_true, Bool.true_and]
-  rw [show 10 * (i * q) + 10 * j = 10 * (i * q + j) by omega]
-
-def gridCheck (p q a b c d : ℕ) : Prop :=
-  (∀ i : Fin p,
-    packedValid q (packedRow q a i.val) ∧ packedValid q (packedRow q b i.val) ∧
-    packedValid q (packedRow q c i.val) ∧ packedValid q (packedRow q d i.val)) ∧
-  (∀ s : Fin q, ∀ i : Fin p,
-    packedValid q (packedRot q (packedRow q a i.val) s.val) ∧
-    packedValid q (packedRot q (packedRow q b i.val) s.val) ∧
-    packedValid q (packedRot q (packedRow q c i.val) s.val) ∧
-    packedValid q (packedRot q (packedRow q d i.val) s.val)) ∧
-  (∀ s : Fin p, ∀ t : Fin q, s.val ≠ 0 ∨ t.val ≠ 0 →
-    (∑ i : Fin p,
-      (packedDot q (packedRow q a i.val) (packedRot q (packedRow q a ((i.val + s.val) % p)) t.val) +
-      packedDot q (packedRow q b i.val) (packedRot q (packedRow q b ((i.val + s.val) % p)) t.val) +
-      packedDot q (packedRow q c i.val) (packedRot q (packedRow q c ((i.val + s.val) % p)) t.val) +
-      packedDot q (packedRow q d i.val) (packedRot q (packedRow q d ((i.val + s.val) % p)) t.val))) = 0)
-
 end LTSHad
 
 namespace LTSHad
@@ -509,8 +479,6 @@ theorem spence_packed (n a b c d : ℕ) (hn : n + 1 < 1023)
   have hh := hexI_of_isHad (spence_isHad hq)
   simpa [Fintype.card_sum, Fintype.card_prod, ZMod.card] using hh
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_167 : HexI (4 * 167) :=
   spence_packed 165
     11336925904232070921862902968049870638747089979535

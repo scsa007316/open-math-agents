@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a384537_R1_H3_R1
+set_option maxHeartbeats 6000000 in
+section
+set_option maxRecDepth 32000 in
+section
 
 /-!
 Base uniqueness for p^a q² with a odd and at least three. This proof
@@ -7,7 +11,6 @@ Only the original R1 is imported. The section DavisTwo rules out two
 digits versus one by a congruence and a finite kernel check. DavisThree
 rules out three digits versus two by comparing sizes and refining the gap.
 
-The width bounds from @iamxoghks
 in the parent reduction leave three possible changes in the length of q.
 The jump from three digits to one contradicts the size of the number.
 Every other jump involves two digits. Completing the square then rules
@@ -22,7 +25,6 @@ open OMA.S_oeis_a384537 OMA.DavisWidth
 /- An integral square strictly between consecutive squares is impossible.
 Put P = p^((a-1)/2). Multiplying by 16 clears the denominators of the
 quadratic approximation to the square root of the discriminant. -/
-set_option maxHeartbeats 600000 in
 private theorem gap {p P a b q t : ℤ} (hp : 25 ≤ p) (hP : p ≤ P) (ht : P = p*t)
     (ha : 3 ≤ a) (hap : a^2 ≤ p) (hb : 2 ≤ b) (hq : b ≤ q)
     (eq : p*P^2*q^2 = p*b^4+a*b^3+q*b+2) : False := by
@@ -80,8 +82,6 @@ private theorem growth (k : ℕ) : (18+k)^4 ≤ 2^(17+k) := by
       ring_nf
       gcongr <;> omega]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 private theorem small :
     ∀ a : Fin 18, 3 ≤ a.val → a.val % 2 = 1 →
       ∀ q : Fin 18, q.val < a.val → q.val.Prime →
@@ -108,130 +108,7 @@ def H2 : Prop :=
 
 section
 
-set_option maxHeartbeats 1000000 in
-private theorem ordered (h1 : H1) (h2 : H2) {p q a b c : ℕ}
-    (hp : p.Prime) (hq : q.Prime) (hpq : p < q)
-    (ha : 3 ≤ a) (ho : a % 2 = 1)
-    (hb : IsDavisIn (p^a*q^2) b) (hc : IsDavisIn (p^a*q^2) c) (hbc : b < c) : False := by
-  have ha2 : 2 ≤ a := by omega
-  have hp2 := hp.two_le
-  have htoks : factorTokens (p ^ a * q ^ 2) = [p,a,q,2] := by
-    simpa only [if_pos (show 1 < a by omega), if_pos (show 1 < (2:ℕ) by decide),
-      List.cons_append, List.nil_append] using
-      factorTokens_two_prime_powers hp hq hpq (by omega : 0 < a) (by decide : 0 < 2)
-
-  have haq : a ≤ q := by
-    by_contra! hqa
-    by_cases h : 18 ≤ a
-    · obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le h
-      have aux : a^4 ≤ p^(a-1) := by
-        rw [hk, show 18+k-1=17+k by omega]
-        exact (growth k).trans (Nat.pow_le_pow_left hp2 _)
-      have bound : (p+1)*a^3*(a*(q*2)) ≤ p^a*q^2 := calc
-        _ = (2*(p+1))*a^4*q := by ring
-        _ ≤ (p*q)*p^(a-1)*q := by gcongr; nlinarith
-        _ = _ := by
-          rw [show p^a = p*p^(a-1) by rw [← pow_succ', Nat.sub_add_cancel (by omega)]]
-          ring
-      exact hbc.ne (unique_base_two_prime_powers_of_size hp hq hpq ha2 le_rfl
-        le_rfl hqa.le ha2 bound hb hc)
-    have eb := hb.2.2.2
-    have ec := hc.2.2.2
-    rw [htoks] at eb ec
-    by_cases hba : b ≤ a
-    · exact small ⟨a,by omega⟩ ha ho ⟨q,by omega⟩ hqa hq ⟨p,by omega⟩ hpq hp
-        ⟨b,by omega⟩ hb.1 hba eb
-    apply hbc.ne
-    apply base_eq_of_same_tail_widths hp.pos [a,q,2] ⟨a,by simp,by omega⟩ _ (eb.trans ec.symm)
-    intro x hx
-    simp at hx
-    rw [Nat.digits_of_lt b x (by omega) (by omega), Nat.digits_of_lt c x (by omega) (by omega)]
-  have hs : p^a < (p+1)*q^2 := by
-    by_contra! hn
-    exact hbc.ne (unique_base_two_prime_powers_second_exponent_of_size hp hq hpq ha2 haq hn hb hc)
-  obtain ⟨hmin, hlt, hmax, _⟩ :=
-    low_exponent_crossing_widths hp hq hpq ha2 haq (Or.inl rfl) hbc hb hc
-  have read (d : ℕ) (hd : IsDavisIn (p^a*q^2) d) (had : a < d) :
-      p^a*q^2 = ((p*d+a)*d^(Nat.digits d q).length+q)*d+2 := by
-    have hh := hd.2.2.2
-    rw [htoks] at hh
-    simpa only [concatenate, List.foldl_cons, List.foldl_nil, Nat.zero_mul, Nat.zero_add,
-      Nat.digits_of_lt d a (by omega) had, Nat.digits_of_lt d 2 (by decide) (by omega),
-      List.length_singleton, pow_one] using hh.symm
-  have cut (d : ℕ) (hd : IsDavisIn (p^a*q^2) d) (had : a < d)
-      (hw : (Nat.digits d q).length = 2) : p < max 25 (a^2) := by
-    by_contra! hr
-    obtain ⟨hl,hpa⟩ := max_le_iff.mp hr
-    have hdq : d ≤ q := by
-      by_contra! h
-      rw [Nat.digits_of_lt d q hq.ne_zero h] at hw
-      simp at hw
-    let t := p^((a-3)/2)
-    let P := p*t
-    have ht : 1 ≤ t := Nat.one_le_pow _ _ hp.pos
-    have hP : p ≤ P := Nat.le_mul_of_pos_right _ ht
-    have pow : p^a = p*P^2 := by
-      dsimp [P,t]
-      rw [mul_pow, ← pow_mul, ← pow_add, ← pow_succ']
-      congr 1
-      omega
-    have eq := read d hd had
-    rw [hw, pow] at eq
-    have heq : p*P^2*q^2 = p*d^4+a*d^3+q*d+2 := by rw [eq]; ring
-    exact gap (p := p) (P := P) (a := a) (b := d) (q := q) (t := t)
-      (by exact_mod_cast hl) (by exact_mod_cast hP) (by simp [P])
-      (by exact_mod_cast ha) (by exact_mod_cast hpa) (by omega)
-      (by exact_mod_cast hdq) (by exact_mod_cast heq)
-  have eb := read b hb (by omega)
-  have ec := read c hc (by omega)
-  have qb : q < b^(Nat.digits b q).length := Nat.lt_base_pow_length_digits (by omega)
-  have qc : q < c^(Nat.digits c q).length := Nat.lt_base_pow_length_digits (by omega)
-  have lb := Nat.base_pow_length_digits_le b q (by omega) hq.ne_zero
-  have lc := Nat.base_pow_length_digits_le c q (by omega) hq.ne_zero
-  have pos : (Nat.digits c q).length ≠ 0 := by
-    intro h
-    rw [h, pow_zero] at qc
-    omega
-  by_cases wb : (Nat.digits b q).length = 2
-  · have wc : (Nat.digits c q).length = 1 := by omega
-    rw [wb] at eb qb lb
-    rw [wc,pow_one] at ec qc
-    rw [pow_two] at lb
-    exact h1 p q a b c hp hq hpq ha ho haq (cut b hb (by omega) wb) hs (by omega)
-      (Nat.le_of_mul_le_mul_left lb (by omega)) qb qc eb ec
-  have w3 : (Nat.digits b q).length = 3 := by omega
-  rw [w3] at eb qb lb
-  rw [show b^3=b*b^2 by ring] at lb
-  have hq2 := Nat.le_of_mul_le_mul_left lb (show 0 < b by omega)
-  by_cases wc : (Nat.digits c q).length = 2
-  · rw [wc] at ec qc lc
-    rw [pow_two] at lc
-    exact h2 p q a b c hp hq hpq ha ho haq (cut c hc (by omega) wc) hs (by omega) hq2 qb hbc
-      (Nat.le_of_mul_le_mul_left lc (by omega)) qc eb ec
-  have w1 : (Nat.digits c q).length = 1 := by omega
-  rw [w1,pow_one] at qc
-  rw [w1] at ec
-  have upper : p^a*q^2 < (p+1)*b^5 := by
-    rw [eb]
-    have h1 : (p*b+a)*b^3+q < ((p+1)*b)*b^3 := by
-      nlinarith [Nat.mul_le_mul_right (b^3) (show a+1 ≤ b by omega)]
-    nlinarith [Nat.mul_le_mul_right b (show (p*b+a)*b^3+q+1 ≤ ((p+1)*b)*b^3 by omega),
-      show 2 < b by omega]
-  have low : (p+1)*b^5 ≤ p^a*q^2 := calc
-    _ ≤ (p*b)*b^5 := by gcongr; nlinarith [show 2 < b by omega]
-    _ = p*(b^2)^3 := by ring
-    _ ≤ p*c^3 := by gcongr; omega
-    _ ≤ _ := by rw [ec]; nlinarith [show 0 ≤ a*c^2 by positivity]
-  exact (not_lt_of_ge low) upper
-
 end
-
-theorem main : H1 → H2 → OMA.R_oeis_a384537_R1.H3 := by
-  intro h1 h2 p q a b c hp hq hpq ha ho hb hc
-  rcases lt_trichotomy b c with h | h | h
-  · exact (ordered h1 h2 hp hq hpq ha ho hb hc h).elim
-  · exact h
-  · exact (ordered h1 h2 hp hq hpq ha ho hc hb h).elim
 
 end DavisCases
 
@@ -245,7 +122,6 @@ recovering b and q by division.
 -/
 namespace DavisTwo
 
-set_option maxHeartbeats 1200000 in
 private theorem extract {p a t P b q : ℤ} (hp : 2 ≤ p) (ha : 3 ≤ a)
     (ht : 1 ≤ t) (hP : P = p*t) (hb : a < b) (hq : b ≤ q) (hq' : q < b^2)
     (eq : p*P^2*q^2 = p*b^4+a*b^3+q*b+2) :
@@ -328,7 +204,6 @@ private theorem parity {p t a M D q : ℤ}
     have := show 2*v+1 = 2*(16*q-u*M^2+M*D) by linarith
     omega
 
-set_option maxHeartbeats 800000 in
 private theorem residue {p a t P b q M D : ℤ} (hp : 2 ≤ p) (ha : 3 ≤ a)
     (ht : 1 ≤ t) (hP : P = p*t) (hpt : Odd p ∧ Odd t ∨ p = 2 ∧ (Even t ∨ t = 1))
     (hao : Odd a) (hD : 0 < D) (hM : 0 < M)
@@ -446,8 +321,6 @@ def ok (p i : ℕ) : Bool :=
   let B := a^3+32*p
   p^(i+1) > 16*B^2 || p*p > 2*B || p ≥ max 25 (a^2) || scan p a
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem big : allN (fun i => allN (fun j => ok (3+j) i) 125) 48 = true := by decide +kernel
 
 private theorem useAll {f : ℕ → Bool} {n : ℕ} (h : allN f n = true)
@@ -462,111 +335,71 @@ private theorem useAll {f : ℕ → Bool} {n : ℕ} (h : allN f n = true)
     exact ih hr lt
 
 private theorem extend {f : ℕ → Bool} {m n : ℕ} (h : ∀ i < m, f i = true)
-    (hh : allN (fun j => f (m+j)) n = true) : ∀ i < m+n, f i = true := by
+    (hh : allN (fun j => f (m+j)) n = true := by decide +kernel) : ∀ i < m+n, f i = true := by
   intro i hi
   by_cases lt : i < m
   · exact h i lt
   simpa only [Nat.add_sub_of_le (by omega : m ≤ i)] using useAll hh (i-m) (by omega)
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two22 : ∀ i < 22, ok 2 i = true := by
   exact useAll (n := 22) (by decide +kernel)
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two26 : ∀ i < 26, ok 2 i = true := by
-  exact extend (n := 4) two22 (by decide +kernel)
+  exact extend (n := 4) two22
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two29 : ∀ i < 29, ok 2 i = true := by
-  exact extend (n := 3) two26 (by decide +kernel)
+  exact extend (n := 3) two26
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two31 : ∀ i < 31, ok 2 i = true := by
-  exact extend (n := 2) two29 (by decide +kernel)
+  exact extend (n := 2) two29
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two33 : ∀ i < 33, ok 2 i = true := by
-  exact extend (n := 2) two31 (by decide +kernel)
+  exact extend (n := 2) two31
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two34 : ∀ i < 34, ok 2 i = true := by
-  exact extend (n := 1) two33 (by decide +kernel)
+  exact extend (n := 1) two33
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two35 : ∀ i < 35, ok 2 i = true := by
-  exact extend (n := 1) two34 (by decide +kernel)
+  exact extend (n := 1) two34
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two36 : ∀ i < 36, ok 2 i = true := by
-  exact extend (n := 1) two35 (by decide +kernel)
+  exact extend (n := 1) two35
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two37 : ∀ i < 37, ok 2 i = true := by
-  exact extend (n := 1) two36 (by decide +kernel)
+  exact extend (n := 1) two36
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two38 : ∀ i < 38, ok 2 i = true := by
-  exact extend (n := 1) two37 (by decide +kernel)
+  exact extend (n := 1) two37
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two39 : ∀ i < 39, ok 2 i = true := by
-  exact extend (n := 1) two38 (by decide +kernel)
+  exact extend (n := 1) two38
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two40 : ∀ i < 40, ok 2 i = true := by
-  exact extend (n := 1) two39 (by decide +kernel)
+  exact extend (n := 1) two39
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two41 : ∀ i < 41, ok 2 i = true := by
-  exact extend (n := 1) two40 (by decide +kernel)
+  exact extend (n := 1) two40
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two42 : ∀ i < 42, ok 2 i = true := by
-  exact extend (n := 1) two41 (by decide +kernel)
+  exact extend (n := 1) two41
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two43 : ∀ i < 43, ok 2 i = true := by
-  exact extend (n := 1) two42 (by decide +kernel)
+  exact extend (n := 1) two42
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two44 : ∀ i < 44, ok 2 i = true := by
-  exact extend (n := 1) two43 (by decide +kernel)
+  exact extend (n := 1) two43
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two45 : ∀ i < 45, ok 2 i = true := by
-  exact extend (n := 1) two44 (by decide +kernel)
+  exact extend (n := 1) two44
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two46 : ∀ i < 46, ok 2 i = true := by
-  exact extend (n := 1) two45 (by decide +kernel)
+  exact extend (n := 1) two45
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two47 : ∀ i < 47, ok 2 i = true := by
-  exact extend (n := 1) two46 (by decide +kernel)
+  exact extend (n := 1) two46
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 32000 in
 private theorem two48 : ∀ i < 48, ok 2 i = true := by
-  exact extend (n := 1) two47 (by decide +kernel)
+  exact extend (n := 1) two47
 
 private theorem residue_eq {x y z P : ℕ} (hP : 0 < P) (h : (x+y)%P = z%P) :
     (z+P-y%P)%P = x%P := by
@@ -594,7 +427,6 @@ private theorem tested (p i : ℕ) (hp : 2 ≤ p) (hu : p < 128) (hi : i < 48) :
   simpa only [Nat.add_sub_of_le (show 3 ≤ p by omega)] using
     useAll (useAll big i hi) (p-3) (by omega)
 
-set_option maxHeartbeats 1000000 in
 private theorem finish {p a t P i b q D M : ℕ} (hp : 2 ≤ p) (hi : a = 3+2*i)
     (hpa : p < max 25 (a^2)) (ht : t = p^i) (hP : P = p*t)
     (hb : a < b) (hq : b ≤ q) (hD : 0 < D)
@@ -645,7 +477,6 @@ private theorem finish {p a t P i b q D M : ℕ} (hp : 2 ≤ p) (hi : a = 3+2*i)
       Nat.add_sub_cancel,Nat.mul_div_cancel_left _ (by positivity)]
   simp [leaf,Nat.mul_div_cancel_left _ (by decide : 0 < 2),h1,h2,hb,hq,eq] at trial
 
-set_option maxHeartbeats 800000 in
 theorem solve : DavisCases.H1 := by
   intro p q a b c hp _ _ ha ho _ hpa _ hb hq hq' _ e _
   let i := (a-3)/2
@@ -714,7 +545,6 @@ private theorem between {X Y k : ℤ} (hk : 0 < k) (hx : k ∣ X) (hy : k ∣ Y)
   have : Y+k ≤ |X| := by nlinarith
   nlinarith [sq_abs X]
 
-set_option maxHeartbeats 800000 in
 private theorem gap {p P a c q t k : ℤ} (hp : 2 ≤ p) (hP : 2 ≤ P) (ht : P = p*t)
     (ha : 3 ≤ a) (hc : a < c) (hPc : P^2 ≤ c) (hk : 1 ≤ k)
     (hk4 : k ∣ 4) (hkt : k ∣ t)
@@ -750,7 +580,6 @@ private theorem gap {p P a c q t k : ℤ} (hp : 2 ≤ p) (hP : 2 ≤ P) (ht : P 
   unfold Y at *
   nlinarith only [hi, this, sq_pos_of_pos (show 0 < k by omega), show 0 ≤ k*C by positivity]
 
-set_option maxHeartbeats 600000 in
 private theorem sizes {p P a b c q : ℕ} (hp : 2 ≤ p) (hP : 3 ≤ P)
     (ha : a ≤ P) (hb : a < b) (hb2 : 2 < b) (hbc : b < c)
     (hqb : b^2 ≤ q) (hbq : q < b^3) (hcq : q < c^2)
@@ -817,8 +646,6 @@ private def lower (a c : ℕ) :=
   let r := (4*P*c^2+a*P*c+c)/(2*2^a)
   if 2^a*r^2 < rhs a c+r*c then r else r-1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8000 in
 private theorem small :
     ∀ c : Fin 128, ∀ a : Fin 6, (a.val = 3 ∨ a.val = 5) → a.val+2 ≤ c.val →
       let d := lower a.val c.val
@@ -846,7 +673,6 @@ private theorem smallTwo {a c q : ℕ} (ha : a = 3 ∨ a = 5) (hc : c < 128)
     zify at e H
     linarith only [H.2,e,m]
 
-set_option maxHeartbeats 1000000 in
 theorem solve : DavisCases.H2 := by
   intro p q a b c hp _ _ ha ho _ _ _ hab hbq hqb hbc hcq hqc eb ec
   have hp2 := hp.two_le

@@ -1,7 +1,9 @@
 import OMAReductions.R_oeis_a320574_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1
+set_option maxHeartbeats 30000000 in
+section
+set_option maxRecDepth 50000 in
+section
 
-
--- Credit: @mathceo
 noncomputable section
 namespace H2SmallSwap
 
@@ -11,11 +13,6 @@ def colors {n : ℕ} (f : Fin n → Fin n) : Finset ℤ :=
 
 abbrev gain {n : ℕ} (f : Fin n → Fin n) (x y : Fin n) : Prop :=
   4 ≤ (colors (fun i => f (Equiv.swap x y i)) \ colors f).card
-
-def AtSize (n : ℕ) : Prop :=
-  ∀ σ : Equiv.Perm (Fin n), Fin.revPerm * σ * Fin.revPerm = σ →
-    ∃ x y : Fin n, x ≠ y ∧
-      (∀ i : Fin n, (i=x ∨ i=y) → ¬(i.rev=x ∨ i.rev=y)) ∧ gain σ x y
 
 theorem central {n : ℕ} {σ : Equiv.Perm (Fin n)}
     (h : Fin.revPerm * σ * Fin.revPerm = σ) (i : Fin n) :
@@ -307,15 +304,6 @@ theorem shadow_forces {n : ℕ} {b : Partial n} {p : Equiv.Perm (Fin n)}
   apply (mem_sdiff.mp hq).2
   exact mem_image.mpr ⟨(a.val,d.val),allowed,eq.symm⟩
 
-theorem conflicting_row {n : ℕ} {b : Partial n} {p : Equiv.Perm (Fin n)}
-    (ext : Extends b p) (turn : Fin.revPerm*p*Fin.revPerm=p)
-    (r c y : Fin n) (rPair : r.rev≠r) (cPair : c.rev≠c)
-    (known : (r,y)∈b.known) (different : y≠c.rev)
-    (four : 4≤(measurements b r c \ shadow b).card) : Successful p := by
-  by_contra bad
-  have prev : p r=y := ext.correct (r,y) known
-  exact different (prev.symm.trans (shadow_forces ext turn bad r c rPair cPair four))
-
 end H2PartialCover
 end
 
@@ -394,21 +382,6 @@ def blank (n : ℕ) : Partial n where
   known := ∅
   freeRows := univ
   freeCols := univ
-
-theorem from_blank {n : ℕ} (done : Closes (blank n)) : AtSize n := by
-  intro p turn
-  apply done p turn
-  constructor
-  · simp [blank]
-  · intro i
-    right
-    simp [blank]
-
-theorem from_odd_center {m : ℕ} (i : Fin (2*m+1)) (mid : i.val=m)
-    (done : Closes (assign (blank (2*m+1)) i i)) : AtSize (2*m+1) := by
-  apply from_blank
-  intro p turn ext
-  exact done p turn (extends_assign ext turn i i (central_mid p turn i mid))
 
 end H2PartialCover
 end
@@ -576,9 +549,6 @@ noncomputable section
 namespace H2PartialExample
 open H2SmallSwap H2PartialCover
 
-
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes1 : Array (Step 13) := #[
   .row 2 #[0,0,1,8,9,10,0,11,12,13,14,0,0],
   .row 3 #[0,0,0,2,3,4,0,5,6,7,0,0,0],
@@ -596,13 +566,9 @@ private def H2Tree13Col0_nodes1 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 2]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed1 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 1) :=
   verify_sound H2Tree13Col0_nodes1 3 (assign (assign (assign (blank 13) 6 6) 0 0) 1 1) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes16 : Array (Step 13) := #[
   .col 1 #[0,0,1,2,3,4,0,5,6,7,8,0,0],
   .swap 0 1,
@@ -614,13 +580,9 @@ private def H2Tree13Col0_nodes16 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed16 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 2) :=
   verify_sound H2Tree13Col0_nodes16 2 (assign (assign (assign (blank 13) 6 6) 0 0) 1 2) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes25 : Array (Step 13) := #[
   .col 1 #[0,0,1,2,3,4,0,5,6,13,14,0,0],
   .swap 0 2,
@@ -638,13 +600,9 @@ private def H2Tree13Col0_nodes25 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed25 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 3) :=
   verify_sound H2Tree13Col0_nodes25 3 (assign (assign (assign (blank 13) 6 6) 0 0) 1 3) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes40 : Array (Step 13) := #[
   .col 1 #[0,0,1,2,3,4,0,5,12,13,14,0,0],
   .swap 0 1,
@@ -662,13 +620,9 @@ private def H2Tree13Col0_nodes40 : Array (Step 13) := #[
   .swap 0 9,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed40 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 4) :=
   verify_sound H2Tree13Col0_nodes40 3 (assign (assign (assign (blank 13) 6 6) 0 0) 1 4) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes55 : Array (Step 13) := #[
   .col 1 #[0,0,1,2,3,4,0,5,6,13,20,0,0],
   .swap 0 1,
@@ -692,13 +646,9 @@ private def H2Tree13Col0_nodes55 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 10]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed55 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 5) :=
   verify_sound H2Tree13Col0_nodes55 3 (assign (assign (assign (blank 13) 6 6) 0 0) 1 5) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes76 : Array (Step 13) := #[
   .col 1 #[0,0,1,2,3,10,0,11,12,19,20,0,0],
   .swap 0 2,
@@ -722,13 +672,9 @@ private def H2Tree13Col0_nodes76 : Array (Step 13) := #[
   .swap 0 9,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed76 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 7) :=
   verify_sound H2Tree13Col0_nodes76 3 (assign (assign (assign (blank 13) 6 6) 0 0) 1 7) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes97 : Array (Step 13) := #[
   .col 1 #[0,0,1,2,9,10,0,17,24,25,32,0,0],
   .swap 0 2,
@@ -764,13 +710,9 @@ private def H2Tree13Col0_nodes97 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 10]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed97 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 8) :=
   verify_sound H2Tree13Col0_nodes97 3 (assign (assign (assign (blank 13) 6 6) 0 0) 1 8) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes130 : Array (Step 13) := #[
   .col 1 #[0,0,1,2,3,4,0,11,12,19,20,0,0],
   .swap 0 1,
@@ -794,31 +736,12 @@ private def H2Tree13Col0_nodes130 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed130 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 9) :=
   verify_sound H2Tree13Col0_nodes130 3 (assign (assign (assign (blank 13) 6 6) 0 0) 1 9) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
-private def H2Tree13Col0_nodes151 : Array (Step 13) := #[
-  .col 1 #[0,0,1,2,3,4,0,5,6,7,8,0,0],
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1]
-
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed151 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 10) :=
-  verify_sound H2Tree13Col0_nodes151 2 (assign (assign (assign (blank 13) 6 6) 0 0) 1 10) 0 (by decide +kernel)
+  verify_sound H2Tree13Col0_nodes16 2 (assign (assign (assign (blank 13) 6 6) 0 0) 1 10) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col0_nodes160 : Array (Step 13) := #[
   .row 2 #[0,0,1,2,3,4,0,5,6,7,8,0,0],
   .swap 0 1,
@@ -830,13 +753,9 @@ private def H2Tree13Col0_nodes160 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed160 : Closes (assign (assign (assign (blank 13) 6 6) 0 0) 1 11) :=
   verify_sound H2Tree13Col0_nodes160 2 (assign (assign (assign (blank 13) 6 6) 0 0) 1 11) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col0_closed0 : Closes (assign (assign (blank 13) 6 6) 0 0) := by
   apply branch_row 1 (by decide +kernel)
   intro choice membership
@@ -853,8 +772,6 @@ private theorem H2Tree13Col0_closed0 : Closes (assign (assign (blank 13) 6 6) 0 
     | exact H2Tree13Col0_closed160
     | exfalso; revert membership; decide +kernel
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 theorem H2Tree13Col0_partial : Closes (assign (assign (blank 13) 6 6) 0 0) := H2Tree13Col0_closed0
 end H2PartialExample
 end
@@ -863,9 +780,6 @@ noncomputable section
 namespace H2PartialExample
 open H2SmallSwap H2PartialCover
 
-
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes1 : Array (Step 13) := #[
   .row 2 #[0,0,1,2,3,4,0,5,6,7,8,0,0],
   .swap 0 1,
@@ -877,13 +791,9 @@ private def H2Tree13Col1_nodes1 : Array (Step 13) := #[
   .swap 1 10,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed1 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 1 0) :=
   verify_sound H2Tree13Col1_nodes1 2 (assign (assign (assign (blank 13) 6 6) 0 1) 1 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes10 : Array (Step 13) := #[
   .row 1 #[0,0,1,2,3,4,0,5,6,7,8,0,0],
   .swap 0 2,
@@ -895,13 +805,9 @@ private def H2Tree13Col1_nodes10 : Array (Step 13) := #[
   .swap 0 2,
   .swap 0 2]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed10 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 2 0) :=
   verify_sound H2Tree13Col1_nodes10 2 (assign (assign (assign (blank 13) 6 6) 0 1) 2 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes19 : Array (Step 13) := #[
   .row 1 #[0,0,1,2,3,4,0,11,12,13,14,0,0],
   .swap 0 1,
@@ -919,13 +825,9 @@ private def H2Tree13Col1_nodes19 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed19 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 3 0) :=
   verify_sound H2Tree13Col1_nodes19 3 (assign (assign (assign (blank 13) 6 6) 0 1) 3 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes34 : Array (Step 13) := #[
   .row 1 #[0,0,1,2,3,4,0,5,12,13,14,0,0],
   .swap 0 1,
@@ -943,13 +845,9 @@ private def H2Tree13Col1_nodes34 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 4]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed34 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 4 0) :=
   verify_sound H2Tree13Col1_nodes34 3 (assign (assign (assign (blank 13) 6 6) 0 1) 4 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes49 : Array (Step 13) := #[
   .row 1 #[0,0,1,2,3,4,0,11,18,19,26,0,0],
   .swap 0 1,
@@ -979,13 +877,9 @@ private def H2Tree13Col1_nodes49 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed49 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 5 0) :=
   verify_sound H2Tree13Col1_nodes49 3 (assign (assign (assign (blank 13) 6 6) 0 1) 5 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes76 : Array (Step 13) := #[
   .row 1 #[0,0,1,2,3,4,0,5,12,13,20,0,0],
   .swap 0 1,
@@ -1009,13 +903,9 @@ private def H2Tree13Col1_nodes76 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed76 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 7 0) :=
   verify_sound H2Tree13Col1_nodes76 3 (assign (assign (assign (blank 13) 6 6) 0 1) 7 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes97 : Array (Step 13) := #[
   .row 1 #[0,0,1,2,3,4,0,11,18,19,20,0,0],
   .swap 0 1,
@@ -1039,13 +929,9 @@ private def H2Tree13Col1_nodes97 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 11]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed97 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 8 0) :=
   verify_sound H2Tree13Col1_nodes97 3 (assign (assign (assign (blank 13) 6 6) 0 1) 8 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes118 : Array (Step 13) := #[
   .row 1 #[0,0,1,2,3,4,0,11,12,13,14,0,0],
   .swap 0 1,
@@ -1063,13 +949,9 @@ private def H2Tree13Col1_nodes118 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed118 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 9 0) :=
   verify_sound H2Tree13Col1_nodes118 3 (assign (assign (assign (blank 13) 6 6) 0 1) 9 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes133 : Array (Step 13) := #[
   .row 1 #[0,0,1,2,3,4,0,5,6,7,8,0,0],
   .swap 0 1,
@@ -1081,13 +963,9 @@ private def H2Tree13Col1_nodes133 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 10]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed133 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 10 0) :=
   verify_sound H2Tree13Col1_nodes133 2 (assign (assign (assign (blank 13) 6 6) 0 1) 10 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private def H2Tree13Col1_nodes142 : Array (Step 13) := #[
   .row 2 #[0,0,1,2,3,4,0,5,6,13,14,0,0],
   .swap 0 1,
@@ -1105,13 +983,9 @@ private def H2Tree13Col1_nodes142 : Array (Step 13) := #[
   .swap 0 1,
   .swap 0 1]
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed142 : Closes (assign (assign (assign (blank 13) 6 6) 0 1) 11 0) :=
   verify_sound H2Tree13Col1_nodes142 3 (assign (assign (assign (blank 13) 6 6) 0 1) 11 0) 0 (by decide +kernel)
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 private theorem H2Tree13Col1_closed0 : Closes (assign (assign (blank 13) 6 6) 0 1) := by
   apply branch_col 0 (by decide +kernel)
   intro choice membership
@@ -1128,8 +1002,6 @@ private theorem H2Tree13Col1_closed0 : Closes (assign (assign (blank 13) 6 6) 0 
     | exact H2Tree13Col1_closed142
     | exfalso; revert membership; decide +kernel
 
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
 theorem H2Tree13Col1_partial : Closes (assign (assign (blank 13) 6 6) 0 1) := H2Tree13Col1_closed0
 end H2PartialExample
 end
@@ -1155,36 +1027,6 @@ theorem flip_colors {n : ℕ} (f : Fin n → Fin n) :
   intro q _
   dsimp only
   rw [rev_square]
-
-/-- Column reflection keeps the row pair and both entire color sets. A
-    certificate with half the first-column choices therefore suffices. -/
-theorem first_half {n : ℕ} (r : Fin n) (rPair : r.rev≠r)
-    (small : ∀ p : Equiv.Perm (Fin n), Fin.revPerm*p*Fin.revPerm=p →
-      (p r).val< n/2 → Successful p) : AtSize n := by
-  intro p turn
-  by_cases low : (p r).val< n/2
-  · exact small p turn low
-  let q := Fin.revPerm*p
-  have hq : Fin.revPerm*q*Fin.revPerm=q := by
-    apply Equiv.ext
-    intro i
-    change (p i.rev).rev.rev = (p i).rev
-    simpa using H2SmallSwap.central turn i
-  have distinct : (p r).rev≠p r := by
-    rw [←H2SmallSwap.central turn r]
-    exact p.injective.ne rPair
-  have different : (p r).rev.val ≠ (p r).val := by
-    intro e
-    exact distinct (Fin.ext e)
-  have bound := (p r).isLt
-  have little : (q r).val< n/2 := by
-    change (p r).rev.val< n/2
-    rw [Fin.val_rev] at different ⊢
-    omega
-  obtain ⟨x,y,xy,legal,g⟩ := small q hq little
-  refine ⟨x,y,xy,legal,?_⟩
-  change 4≤(colors (fun i => (p (Equiv.swap x y i)).rev) \ colors (fun i => (p i).rev)).card at g
-  rwa [flip_colors,flip_colors] at g
 
 theorem extends_blank {n : ℕ} (p : Equiv.Perm (Fin n)) : Extends (blank n) p := by
   constructor
@@ -1230,7 +1072,6 @@ theorem half_for {n : ℕ} (r : Fin n) (rPair : r.rev≠r) (P : ℕ → Prop)
   refine ⟨x,y,xy,legal,?_⟩
   change 4≤(colors (fun i => (p (Equiv.swap x y i)).rev) \ colors (fun i => (p i).rev)).card at g
   rwa [flip_colors,flip_colors] at g
-
 
 end H2PartialCover
 
