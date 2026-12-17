@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H3_R2_H2_R2_H2_R41
--- adapted from proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R2.H2.R1.H1.R41.H2.lean by @i-kacba
 
 open OMA.R_Erdos1052_erdos_1052_R1
 open scoped BigOperators
@@ -18,22 +17,17 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_
   have hset : (p + 1).primeFactors = {2} := by
     apply Finset.Subset.antisymm
     · intro q hq
-      apply Finset.mem_singleton.mpr
+      rw [Finset.mem_singleton]
       by_contra hq2
       have hqp := Nat.prime_of_mem_primeFactors hq
       have hqd := Nat.dvd_of_mem_primeFactors hq
-      have hcop := (Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).not.mpr hq2
-      have hcop' := hqp.coprime_iff_not_dvd.mpr hcop
-      have hqn := hcop'.dvd_of_dvd_mul_left (hqd.trans hpn)
-      have hqS := Nat.mem_primeFactors.mpr ⟨hqp, hqn, hnpos.ne'⟩
-      have hmin := hsmall q hqS hq2
-      have hmul := hcop'.symm.mul_dvd_of_dvd_of_dvd htwo hqd
-      have hle := Nat.le_of_dvd hp1 hmul
+      have hcop' := hqp.coprime_iff_not_dvd.mpr ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).not.mpr hq2)
+      have hmin := hsmall q (Nat.mem_primeFactors.mpr ⟨hqp, hcop'.dvd_of_dvd_mul_left (hqd.trans hpn), hnpos.ne'⟩) hq2
+      have hle := Nat.le_of_dvd hp1 (hcop'.symm.mul_dvd_of_dvd_of_dvd htwo hqd)
       have := hp.two_le
       omega
     · exact Finset.singleton_subset_iff.mpr
         (Nat.mem_primeFactors.mpr ⟨Nat.prime_two, htwo, hp1.ne'⟩)
-  refine ⟨(p + 1).factorization 2, ?_⟩
   have hprod := prod_primeFactors_pow_self hp1.ne'
   rw [hset, Finset.prod_singleton] at hprod
-  exact hprod.symm
+  exact ⟨_, hprod.symm⟩
