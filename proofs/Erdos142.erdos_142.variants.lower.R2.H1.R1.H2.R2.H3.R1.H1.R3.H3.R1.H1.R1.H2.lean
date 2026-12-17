@@ -27,10 +27,8 @@ private lemma pars {p : ℕ} [Fact p.Prime] (G : ZMod p → ℝ) :
     · intro y _ hy; simp [sub_ne_zero.mpr (Ne.symm hy)]
     · simp
   simp_rw [Complex.mul_conj, Complex.normSq_eq_norm_sq] at key
-  have := congrArg Complex.re key
-  simp only [← Complex.ofReal_pow, ← Complex.ofReal_sum, ← Complex.ofReal_natCast,
-    ← Complex.ofReal_mul, Complex.ofReal_re] at this
-  exact this
+  simpa only [← Complex.ofReal_pow, ← Complex.ofReal_sum, ← Complex.ofReal_natCast,
+    ← Complex.ofReal_mul, Complex.ofReal_re] using congrArg Complex.re key
 
 private lemma core {p : ℕ} [Fact p.Prime] (g : ZMod p → ℝ) (hg : ∀ x, |g x| ≤ 1) :
     ∃ r : ZMod p, ∑ a : ZMod p, ∑ b : ZMod p, ∑ x : ZMod p,
@@ -58,16 +56,10 @@ private lemma core {p : ℕ} [Fact p.Prime] (g : ZMod p → ℝ) (hg : ∀ x, |g
     exact sum_congr rfl fun x _ => (Fintype.sum_equiv (Equiv.addLeft x).symm _ _ fun b => by simp).symm
   obtain ⟨r, -, hr⟩ := exists_max_image (univ : Finset (ZMod p)) (fun r => ‖F r‖) univ_nonempty
   refine ⟨r, ?_⟩
-  have hexp (j : ZMod p) :
-      Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℕ) : ℂ) / (p : ℂ)) = ZMod.stdAddChar j := by
-    rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
-  have hFr : ∑ x : ZMod p, (g x : ℂ) * ZMod.stdAddChar (x * r) = F r := rfl
-  simp_rw [hexp]
-  rw [hU, hFr]
-  have hg2 : ∑ x : ZMod p, g x ^ 2 ≤ p := calc
-    ∑ x : ZMod p, g x ^ 2 ≤ ∑ _x : ZMod p, (1 : ℝ) :=
-      sum_le_sum fun x _ => by have := abs_le.mp (hg x); nlinarith
-    _ = p := by simp [ZMod.card]
+  simp_rw [← ZMod.toCircle_apply, ← ZMod.stdAddChar_apply]
+  rw [hU]
+  have hg2 : ∑ x : ZMod p, g x ^ 2 ≤ p :=
+    (sum_le_sum fun x _ => (sq_le_one_iff_abs_le_one _).2 (hg x)).trans_eq (by simp [ZMod.card])
   have h3 : ∑ s : ZMod p, ‖((‖F s‖ ^ 2 : ℝ) : ℂ)‖ ^ 2 ≤ ‖F r‖ ^ 2 * ∑ s, ‖F s‖ ^ 2 := by
     rw [mul_sum]
     refine sum_le_sum fun s _ => ?_

@@ -10,15 +10,14 @@ namespace OMA.P_oeis_a338633
 
 open PowerSeries
 
-private theorem coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
+-- shorter proof of `coeff_sq_zmod2` adapted from merged proofs/arxiv-1807.11899.lean
+theorem coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
     coeff n (f ^ 2) = if Even n then coeff (n / 2) f else 0 := by
-  have hsq : ∀ x : ZMod 2, x ^ 2 = x := by decide
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have hfrob : frobenius (ZMod 2) 2 = RingHom.id _ := RingHom.ext hsq
-  have hs : f ^ 2 = f.expand 2 (by decide) := by
-    simpa only [hfrob, MvPowerSeries.map_id, RingHom.id_apply, PowerSeries.expand] using
-      (MvPowerSeries.map_frobenius_expand 2 (by decide) (f := f)).symm
-  simp only [hs, PowerSeries.coeff_expand, even_iff_two_dvd]
+  have h := congrArg (coeff n)
+    (MvPowerSeries.map_frobenius_expand 2 (by decide) (f := f))
+  change coeff n (map (frobenius (ZMod 2) 2) (expand 2 (by decide) f)) = _ at h
+  simpa only [coeff_map, frobenius_def, ZMod.pow_card, coeff_expand,
+    ← even_iff_two_dvd] using h.symm
 
 private theorem pow_two_iff {n : ℕ} (hn : n ≠ 1) :
     (∃ k : ℕ, n = 2 ^ k) ↔ Even n ∧ ∃ k : ℕ, n / 2 = 2 ^ k := by

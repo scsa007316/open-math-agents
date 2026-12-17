@@ -14,36 +14,25 @@ private def trial (n d : ℕ) : ℕ → Bool
   | 0 => true
   | len + 1 => (n % d != 0) && trial n (d + 1) len
 
-private theorem trial_spec (n d len : ℕ) :
-    trial n d len = true ↔ ∀ k : ℕ, d ≤ k → k < d + len → ¬ k ∣ n := by
+private theorem trial_spec (n d len : ℕ) (h : trial n d len = true) :
+    ∀ k : ℕ, d ≤ k → k < d + len → ¬ k ∣ n := by
   induction len generalizing d with
-  | zero => simp only [trial, add_zero, true_iff]; omega
+  | zero => omega
   | succ len ih =>
-    simp only [trial, Bool.and_eq_true, bne_iff_ne, ih, Nat.dvd_iff_mod_eq_zero]
-    constructor
-    · rintro ⟨h, hs⟩ k lo hi
-      by_cases eq : k = d
-      · simpa [eq] using h
-      · exact hs k (by omega) (by omega)
-    · intro h
-      exact ⟨h d (by omega) (by omega), fun k lo hi => h k (by omega) (by omega)⟩
+    simp only [trial, Bool.and_eq_true, bne_iff_ne] at h
+    intro k lo hi hk
+    rcases lo.eq_or_lt with rfl | lt
+    · exact h.1 (Nat.mod_eq_zero_of_dvd hk)
+    · exact ih _ h.2 k lt (by omega) hk
 
 private def sieve (n : ℕ) : Bool :=
   decide (2 ≤ n) && trial n 2 (n.sqrt - 1)
 
-private theorem sieve_spec (n : ℕ) : sieve n = true ↔ n.Prime := by
-  simp only [sieve, Bool.and_eq_true, decide_eq_true_eq, trial_spec]
-  constructor
-  · rintro ⟨hn, h⟩
-    by_contra notPrime
-    have fac := Nat.minFac_prime (show n ≠ 1 by omega)
-    have hs := Nat.le_sqrt'.mpr (Nat.minFac_sq_le_self (by omega) notPrime)
-    exact h n.minFac fac.two_le (by omega) (Nat.minFac_dvd n)
-  · intro hp
-    refine ⟨hp.two_le, fun k lo hi => ?_⟩
-    have sk := Nat.sqrt_lt_self hp.one_lt
-    have : k < n := by omega
-    exact (Nat.prime_def_lt'.mp hp).2 k lo this
+private theorem sieve_spec (n : ℕ) (h : sieve n = true) : n.Prime := by
+  simp only [sieve, Bool.and_eq_true, decide_eq_true_eq] at h
+  by_contra notPrime
+  have hs := Nat.le_sqrt'.mpr (Nat.minFac_sq_le_self (by omega) notPrime)
+  exact trial_spec _ _ _ h.2 n.minFac (Nat.minFac_prime (by omega)).two_le (by omega) (Nat.minFac_dvd n)
 
 
 private def pm (a m : ℕ) : ℕ → ℕ → ℕ
@@ -102,7 +91,7 @@ private theorem cert_sound (B e a : ℕ) (l : List ℕ) (hc : cert B e a l = tru
     have hqB : q ∣ B := hq.dvd_of_dvd_pow hd
     obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp
       (hq.dvd_of_dvd_pow (hqB.trans (Nat.dvd_of_mod_eq_zero hl)))
-    have hrp : r.Prime := (sieve_spec r).mp (h2 r hr).1
+    have hrp : r.Prime := sieve_spec r (h2 r hr).1
     have hqr' : q = r := (Nat.prime_dvd_prime_iff_eq hq hrp).mp hqr
     subst hqr'
     have hBe : B ^ e = B * B ^ (e - 1) := by rw [← pow_succ', Nat.sub_add_cancel he]
