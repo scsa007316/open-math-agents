@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_88382
 import Mathlib
+open ENNReal
 
 namespace OMA.W256d
 open OMA.S_mo_88382 Finset
@@ -18,7 +19,7 @@ theorem hits_cons {t : ℕ} (a : I) (w : Fin t → I) (i : I) :
 
 theorem cap_cons_zero {t : ℕ} (d : I → ℕ) (a : I) (w : Fin t → I) (ha : d a = 0) :
     (∑ i, min (d i) (hits (Fin.cons a w : Fin (t + 1) → I) i)) = ∑ i, min (d i) (hits w i) := by
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [hits_cons]
   by_cases h : a = i
@@ -37,7 +38,7 @@ theorem cap_cons_pos {t : ℕ} (d : I → ℕ) (a : I) (w : Fin t → I) (ha : d
       simp only [takeOne, Function.update_self, if_true]
       omega
     · simp only [if_neg h, zero_add, takeOne, Function.update_of_ne (Ne.symm h)]
-  simp only [this, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  simp only [this, sum_add_distrib, sum_ite_eq, mem_univ, if_true]
 
 theorem surv_zero_k (p : I → ℝ≥0∞) (d : I → ℕ) (t : ℕ) : surv p 0 d t = 0 := by
   simp [surv]
@@ -56,18 +57,18 @@ theorem surv_succ (p : I → ℝ≥0∞) (k : ℕ) (d : I → ℕ) (t : ℕ) :
   have hce : ∀ (a : I) (w : Fin t → I),
       (Fin.consEquiv (fun _ : Fin (t + 1) => I)) (a, w) = Fin.cons a w := fun _ _ => rfl
   simp only [hce, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
-  rw [rejected, Finset.sum_mul, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [rejected, sum_mul, ← sum_add_distrib]
+  apply sum_congr rfl
   intro a _
   by_cases ha : d a = 0
   · simp only [cap_cons_zero d a _ ha, if_pos ha, zero_mul, add_zero]
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [mul_sum]
+    apply sum_congr rfl
     intro w _
     split_ifs <;> simp
   · simp only [cap_cons_pos d a _ ha, if_neg ha, zero_mul, zero_add]
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [mul_sum]
+    apply sum_congr rfl
     intro w _
     have : (1 + ∑ i, min (takeOne d a i) (hits w i) < k + 1) ↔
         (∑ i, min (takeOne d a i) (hits w i) < k) := by omega
@@ -85,13 +86,13 @@ theorem drawMean_succ (p : I → ℝ≥0∞) (k : ℕ) (d : I → ℕ) :
   rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, add_assoc]
   congr 2
   rw [Summable.tsum_finsetSum (fun i _ => ENNReal.summable)]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [ENNReal.tsum_mul_left, drawMean_eq]
 
 theorem rejected_le (p : I → ℝ≥0∞) (d : I → ℕ) (hp : ∑ i, p i = 1) : rejected p d ≤ 1 := by
   rw [← hp, rejected]
-  apply Finset.sum_le_sum
+  apply sum_le_sum
   intro i _
   split_ifs <;> simp
 
@@ -100,7 +101,7 @@ theorem value_succ (p : I → ℝ≥0∞) (k : ℕ) (d : I → ℕ) :
       (1 + ∑ i, (if d i = 0 then 0 else p i) * value p k (takeOne d i)) := by
   rw [value]
   congr 2
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   split_ifs <;> simp
 
@@ -110,10 +111,10 @@ theorem fixpt (ρ Y : ℝ≥0∞) (hρ : ρ ≤ 1) (hY : 1 ≤ Y) :
   · subst h
     have hY0 : Y ≠ 0 := by
       intro h0; rw [h0] at hY; simp at hY
-    simp [ENNReal.top_mul hY0]
+    simp [top_mul hY0]
   · have ha0 : 1 - ρ ≠ 0 := by
       intro h0; rw [tsub_eq_zero_iff_le] at h0; exact absurd h (not_lt.mpr h0)
-    have hat : 1 - ρ ≠ ⊤ := ENNReal.sub_ne_top ENNReal.one_ne_top
+    have hat : 1 - ρ ≠ ⊤ := sub_ne_top one_ne_top
     have hY' : (1 - ρ) * ((1 - ρ)⁻¹ * Y) = Y := ENNReal.mul_inv_cancel_left ha0 hat
     calc Y + ρ * ((1 - ρ)⁻¹ * Y) = (1 - ρ) * ((1 - ρ)⁻¹ * Y) + ρ * ((1 - ρ)⁻¹ * Y) := by
           rw [hY']
@@ -143,17 +144,17 @@ theorem main_eq (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
     -- upper bound
     have hup : drawMean p (k + 1) d ≤ value p (k + 1) d := by
       rw [drawMean_eq]
-      apply ENNReal.tsum_le_of_sum_range_le
+      apply tsum_le_of_sum_range_le
       intro T
       induction T with
       | zero => simp
       | succ T ihT =>
-        rw [Finset.sum_range_succ', surv_zero_t]
+        rw [sum_range_succ', surv_zero_t]
         simp only [surv_succ]
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_comm]
-        simp only [← Finset.mul_sum]
-        calc ρ * ∑ t ∈ Finset.range T, surv p (k + 1) d t +
-              ∑ i, c i * ∑ t ∈ Finset.range T, surv p k (takeOne d i) t + 1
+        rw [sum_add_distrib, ← mul_sum, sum_comm]
+        simp only [← mul_sum]
+        calc ρ * ∑ t ∈ range T, surv p (k + 1) d t +
+              ∑ i, c i * ∑ t ∈ range T, surv p k (takeOne d i) t + 1
             ≤ ρ * value p (k + 1) d + ∑ i, c i * value p k (takeOne d i) + 1 := by
               gcongr with i
               rw [← ih, drawMean_eq]
@@ -168,7 +169,7 @@ theorem main_eq (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
       exact (top_le_iff.mp hup).symm
     · -- finite case
       set S := drawMean p (k + 1) d
-      have hρS : ρ * S ≠ ⊤ := ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hρ) hfin
+      have hρS : ρ * S ≠ ⊤ := mul_ne_top (ne_top_of_le_ne_top one_ne_top hρ) hfin
       have h1 : (1 - ρ) * S = 1 + X := by
         rw [ENNReal.sub_mul (fun _ _ => hfin), one_mul]
         apply ENNReal.sub_eq_of_eq_add hρS
@@ -178,7 +179,7 @@ theorem main_eq (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
         intro h0; rw [h0, zero_mul] at h1
         have : (1 : ℝ≥0∞) ≤ 0 := h1 ▸ le_self_add
         simp at this
-      have hat : 1 - ρ ≠ ⊤ := ENNReal.sub_ne_top ENNReal.one_ne_top
+      have hat : 1 - ρ ≠ ⊤ := sub_ne_top one_ne_top
       rw [hV, ← h1, ENNReal.inv_mul_cancel_left ha0 hat]
 
 theorem cap_take (p : I → ℝ≥0∞) (d : I → ℕ) (i : I) (hd : d i ≠ 0) (hp : p i ≠ 0) :
@@ -192,14 +193,14 @@ theorem cap_take (p : I → ℝ≥0∞) (d : I → ℕ) (i : I) (hd : d i ≠ 0)
       omega
     · simp [h, takeOne, Function.update_of_ne (Ne.symm h)]
   unfold capacity
-  rw [← Finset.sum_congr rfl (fun j _ => this j), Finset.sum_add_distrib]
+  rw [← sum_congr rfl (fun j _ => this j), sum_add_distrib]
   simp
 
 theorem fin_iff (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
     ∀ k d, (value p k d ≠ ⊤ ↔ k ≤ capacity p d) := by
   have hpt : ∀ i, p i ≠ ⊤ := by
     intro i h
-    have : p i ≤ ∑ j, p j := Finset.single_le_sum (fun j _ => by simp) (Finset.mem_univ i)
+    have : p i ≤ ∑ j, p j := single_le_sum (fun j _ => by simp) (mem_univ i)
     rw [hp, h] at this
     simp at this
   intro k
@@ -212,8 +213,8 @@ theorem fin_iff (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
     have hsplit : ρ + ∑ i, c i = 1 := by
       rw [← hp]
       simp only [ρ, rejected, c]
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+      rw [← sum_add_distrib]
+      apply sum_congr rfl
       intro i _
       split_ifs <;> simp
     have hct : ∀ i, c i ≠ ⊤ := by
@@ -224,18 +225,18 @@ theorem fin_iff (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
     have hY1 : (1 : ℝ≥0∞) ≤ 1 + ∑ i, c i * value p k (takeOne d i) := le_self_add
     have hY0 : (1 + ∑ i, c i * value p k (takeOne d i)) ≠ 0 := by
       intro h; rw [h] at hY1; simp at hY1
-    have hat : 1 - ρ ≠ ⊤ := ENNReal.sub_ne_top ENNReal.one_ne_top
+    have hat : 1 - ρ ≠ ⊤ := sub_ne_top one_ne_top
     constructor
     · intro hv
       have ha0 : 1 - ρ ≠ 0 := by
         intro h0
-        rw [h0, ENNReal.inv_zero, ENNReal.top_mul hY0] at hv
+        rw [h0, ENNReal.inv_zero, top_mul hY0] at hv
         exact hv rfl
       -- some i with c i ≠ 0
       have hex : ∃ i, c i ≠ 0 := by
         by_contra hne
         simp only [not_exists, not_not] at hne
-        simp only [hne, Finset.sum_const_zero, add_zero] at hsplit
+        simp only [hne, sum_const_zero, add_zero] at hsplit
         rw [hsplit] at ha0; simp at ha0
       obtain ⟨i, hi⟩ := hex
       have hdi : d i ≠ 0 := by intro h; simp [c, h] at hi
@@ -243,13 +244,13 @@ theorem fin_iff (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
       have hvi : value p k (takeOne d i) ≠ ⊤ := by
         intro htop
         apply hv
-        apply ENNReal.mul_eq_top.mpr
+        apply mul_eq_top.mpr
         left
         refine ⟨ENNReal.inv_ne_zero.mpr hat, ?_⟩
-        rw [ENNReal.add_eq_top]
+        rw [add_eq_top]
         right
-        rw [ENNReal.sum_eq_top]
-        exact ⟨i, Finset.mem_univ _, by rw [htop]; exact ENNReal.mul_top hi⟩
+        rw [sum_eq_top]
+        exact ⟨i, mem_univ _, by rw [htop]; exact mul_top hi⟩
       have := (ih (takeOne d i)).mp hvi
       have := cap_take p d i hdi hpi
       omega
@@ -259,7 +260,7 @@ theorem fin_iff (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
         simp only [not_exists, not_and, not_not] at hne
         have : capacity p d = 0 := by
           unfold capacity
-          apply Finset.sum_eq_zero
+          apply sum_eq_zero
           intro i _
           split_ifs with h
           · rfl
@@ -272,26 +273,26 @@ theorem fin_iff (p : I → ℝ≥0∞) (hp : ∑ i, p i = 1) :
         have hle : ρ + c i0 ≤ 1 := by
           rw [← hsplit]
           gcongr
-          exact Finset.single_le_sum (f := c) (fun j _ => by simp) (Finset.mem_univ i0)
+          exact single_le_sum (f := c) (fun j _ => by simp) (mem_univ i0)
         have hρ1 : ρ = 1 := le_antisymm (rejected_le p d hp) h0
         rw [hρ1] at hle
         have h2 : 1 + c i0 ≤ 1 + 0 := by rw [add_zero]; exact hle
         have : c i0 = 0 :=
-          le_antisymm ((ENNReal.add_le_add_iff_left ENNReal.one_ne_top).mp h2) (by simp)
+          le_antisymm ((ENNReal.add_le_add_iff_left one_ne_top).mp h2) (by simp)
         simp [c, hd0, hp0] at this
-      apply ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr ha0)
-      rw [Ne, ENNReal.add_eq_top, not_or]
-      refine ⟨ENNReal.one_ne_top, ?_⟩
-      rw [ENNReal.sum_eq_top]
+      apply mul_ne_top (inv_ne_top.mpr ha0)
+      rw [Ne, add_eq_top, not_or]
+      refine ⟨one_ne_top, ?_⟩
+      rw [sum_eq_top]
       simp only [not_exists, not_and]
       intro i _
       by_cases hci : c i = 0
       · have hci' : (if d i = 0 then 0 else p i) = 0 := hci
-        rw [hci', zero_mul]; exact ENNReal.zero_ne_top
+        rw [hci', zero_mul]; exact zero_ne_top
       · have hdi : d i ≠ 0 := by intro h; simp [c, h] at hci
         have hpi : p i ≠ 0 := by intro h; simp [c, h] at hci
         have := cap_take p d i hdi hpi
-        exact ENNReal.mul_ne_top (hct i) ((ih (takeOne d i)).mpr (by omega))
+        exact mul_ne_top (hct i) ((ih (takeOne d i)).mpr (by omega))
 
 end OMA.W256d
 

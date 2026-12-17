@@ -48,7 +48,7 @@ lemma frob_index [Finite G] [Fact p.Prime] (hF : FrobeniusCondition p G) (H : Su
     (hH : IsPGroup p H) (hne : H ≠ ⊥) :
     ∃ k : ℕ, ((centralizer (H : Set G)).subgroupOf (normalizer (H : Set G))).index = p ^ k := by
   obtain ⟨k, hk⟩ := IsPGroup.iff_card.1 (hF H hH hne)
-  exact ⟨k, by rw [Subgroup.index_eq_card]; exact hk⟩
+  exact ⟨k, by rw [index_eq_card]; exact hk⟩
 
 /-- If `N(D)/C(D)` has `p`-power order and `S ≤ N(D)` has index prime to `p`, then `N(D) = C(D) S`. -/
 lemma mem_mul_of_index [Finite G] [hp : Fact p.Prime] (D : Subgroup G) {k : ℕ}
@@ -57,25 +57,25 @@ lemma mem_mul_of_index [Finite G] [hp : Fact p.Prime] (D : Subgroup G) {k : ℕ}
     (n : ↥(normalizer (D : Set G))) :
     ∃ c ∈ (centralizer (D : Set G)).subgroupOf (normalizer (D : Set G)), ∃ s ∈ S, n = c * s := by
   have h1 : (((centralizer (D : Set G)).subgroupOf (normalizer (D : Set G))) ⊔ S).index ∣ p ^ k :=
-    hk ▸ Subgroup.index_dvd_of_le le_sup_left
+    hk ▸ index_dvd_of_le le_sup_left
   have h2 : (((centralizer (D : Set G)).subgroupOf (normalizer (D : Set G))) ⊔ S).index ∣ S.index :=
-    Subgroup.index_dvd_of_le le_sup_right
+    index_dvd_of_le le_sup_right
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp.out).1 h1
   have h3 : (((centralizer (D : Set G)).subgroupOf (normalizer (D : Set G))) ⊔ S).index = 1 := by
     rcases Nat.eq_zero_or_pos j with rfl | hjpos
     · simpa using hj
     · exact absurd (dvd_trans (hj ▸ dvd_pow_self p hjpos.ne') h2) hS
-  have h4 := Subgroup.index_eq_one.1 h3
+  have h4 := index_eq_one.1 h3
   have h5 : n ∈ (↑(((centralizer (D : Set G)).subgroupOf (normalizer (D : Set G))) ⊔ S) : Set _) := by
     rw [h4]; trivial
-  rw [Subgroup.normal_mul] at h5
+  rw [normal_mul] at h5
   obtain ⟨c, hc, s, hs, rfl⟩ := Set.mem_mul.1 h5
   exact ⟨c, hc, s, hs, rfl⟩
 
 open scoped Pointwise in
 lemma mem_smul_sylow (g x : G) (P : Sylow p G) : x ∈ g • P ↔ g⁻¹ * x * g ∈ P := by
   change x ∈ (MulAut.conj g • (P : Subgroup G)) ↔ _
-  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, MulAut.conj_inv_apply]
+  rw [mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, MulAut.conj_inv_apply]
   rfl
 
 /-- Normalizers grow in `p`-groups. -/
@@ -87,9 +87,9 @@ lemma exists_normalizer_not_mem [Finite G] [Fact p.Prime] (P : Sylow p G) (D : S
   have h1 : D.subgroupOf P < ⊤ := by
     rw [lt_top_iff_ne_top]
     intro h
-    exact hne (le_antisymm hD (Subgroup.subgroupOf_eq_top.1 h))
+    exact hne (le_antisymm hD (subgroupOf_eq_top.1 h))
   have h2 := hnc _ h1
-  rw [← Subgroup.subgroupOf_normalizer_eq hD] at h2
+  rw [← subgroupOf_normalizer_eq hD] at h2
   obtain ⟨x, hxN, hxD⟩ := SetLike.exists_of_lt h2
   exact ⟨x, x.2, hxN, hxD⟩
 
@@ -113,7 +113,7 @@ lemma sylow_conj_centralizer [Finite G] [hp : Fact p.Prime] (hF : FrobeniusCondi
     refine ⟨g, ?_, hg⟩
     rw [hDbot, mem_centralizer_iff]
     intro h hh
-    rw [Subgroup.mem_bot.1 hh]; simp
+    rw [mem_bot.1 hh]; simp
   have hDQ : (P : Subgroup G) ⊓ (Q : Subgroup G) ≠ Q := by
     intro h
     have hQP : (Q : Subgroup G) ≤ P := inf_eq_right.1 h
@@ -134,32 +134,32 @@ lemma sylow_conj_centralizer [Finite G] [hp : Fact p.Prime] (hF : FrobeniusCondi
   have hcS : c • S' = T' := by
     rw [← hn, hns, mul_smul]
     congr 1
-    exact (Sylow.smul_eq_iff_mem_normalizer.2 (Subgroup.le_normalizer hs)).symm
+    exact (Sylow.smul_eq_iff_mem_normalizer.2 (le_normalizer hs)).symm
   obtain ⟨P1, hP1⟩ := (S'.2.map (normalizer (D : Set G)).subtype).exists_le_sylow
   -- elements of `P ⊓ N(D)` lie in `P1`
   have hPP1 : ∀ z ∈ (P : Subgroup G), z ∈ normalizer (D : Set G) → z ∈ P1 := by
     intro z hzP hzN
     apply hP1
-    exact Subgroup.mem_map.2 ⟨⟨z, hzN⟩, hS' (Subgroup.mem_subgroupOf.2 hzP), rfl⟩
+    exact mem_map.2 ⟨⟨z, hzN⟩, hS' (mem_subgroupOf.2 hzP), rfl⟩
   -- elements of `Q ⊓ N(D)` lie in `c • P1`
   have hQP1 : ∀ z ∈ (Q : Subgroup G), z ∈ normalizer (D : Set G) → z ∈ (c : G) • P1 := by
     intro z hzQ hzN
     rw [mem_smul_sylow]
     apply hP1
     have hz : (⟨z, hzN⟩ : ↥(normalizer (D : Set G))) ∈ c • S' := by
-      rw [hcS]; exact hT' (Subgroup.mem_subgroupOf.2 hzQ)
+      rw [hcS]; exact hT' (mem_subgroupOf.2 hzQ)
     rw [mem_smul_sylow] at hz
-    exact Subgroup.mem_map.2 ⟨_, hz, rfl⟩
-  have hDN : D ≤ normalizer (D : Set G) := Subgroup.le_normalizer
-  have hcC : (c : G) ∈ centralizer (D : Set G) := Subgroup.mem_subgroupOf.1 hc
+    exact mem_map.2 ⟨_, hz, rfl⟩
+  have hDN : D ≤ normalizer (D : Set G) := le_normalizer
+  have hcC : (c : G) ∈ centralizer (D : Set G) := mem_subgroupOf.1 hc
   -- first induction step
   have hD1 : D ≤ (P : Subgroup G) ⊓ (P1 : Subgroup G) :=
     fun z hz => ⟨hz.1, hPP1 z hz.1 (hDN hz)⟩
   have hx1 : x ∈ (P : Subgroup G) ⊓ (P1 : Subgroup G) := ⟨hxP, hPP1 x hxP hxN⟩
   have hlt1 : Nat.card ↥D < Nat.card ↥((P : Subgroup G) ⊓ (P1 : Subgroup G)) := by
-    refine lt_of_le_of_ne (Subgroup.card_le_of_le hD1) (fun h => hxD ?_)
-    rw [Subgroup.eq_of_le_of_card_ge hD1 h.ge]; exact hx1
-  have hle1 := Subgroup.card_le_card_group ((P : Subgroup G) ⊓ (P1 : Subgroup G))
+    refine lt_of_le_of_ne (card_le_of_le hD1) (fun h => hxD ?_)
+    rw [eq_of_le_of_card_ge hD1 h.ge]; exact hx1
+  have hle1 := card_le_card_group ((P : Subgroup G) ⊓ (P1 : Subgroup G))
   obtain ⟨a, ha, haP⟩ := ih _ (by omega) P P1 rfl
   -- second induction step
   have hD2 : D ≤ (((c : G) • P1 : Sylow p G) : Subgroup G) ⊓ (Q : Subgroup G) :=
@@ -168,13 +168,13 @@ lemma sylow_conj_centralizer [Finite G] [hp : Fact p.Prime] (hF : FrobeniusCondi
     ⟨hQP1 y hyQ hyN, hyQ⟩
   have hlt2 : Nat.card ↥D <
       Nat.card ↥((((c : G) • P1 : Sylow p G) : Subgroup G) ⊓ (Q : Subgroup G)) := by
-    refine lt_of_le_of_ne (Subgroup.card_le_of_le hD2) (fun h => hyD ?_)
-    rw [Subgroup.eq_of_le_of_card_ge hD2 h.ge]; exact hy2
-  have hle2 := Subgroup.card_le_card_group
+    refine lt_of_le_of_ne (card_le_of_le hD2) (fun h => hyD ?_)
+    rw [eq_of_le_of_card_ge hD2 h.ge]; exact hy2
+  have hle2 := card_le_card_group
     ((((c : G) • P1 : Sylow p G) : Subgroup G) ⊓ (Q : Subgroup G))
   obtain ⟨b, hb, hbQ⟩ := ih _ (by omega) ((c : G) • P1) Q rfl
   refine ⟨b * (c : G) * a, ?_, ?_⟩
-  · exact mul_mem (mul_mem (Subgroup.centralizer_le hD2 hb) hcC) (Subgroup.centralizer_le hD1 ha)
+  · exact mul_mem (mul_mem (centralizer_le hD2 hb) hcC) (centralizer_le hD1 ha)
   · rw [mul_smul, mul_smul, haP, hbQ]
 
 /-- Under Frobenius' condition a Sylow `p`-subgroup controls its own fusion. -/
@@ -185,7 +185,7 @@ lemma fusion [Finite G] [hp : Fact p.Prime] (hF : FrobeniusCondition p G) (P : S
   · have hx1 : x = 1 := by
       have hx' : x ∈ (P : Subgroup G) := hx
       rw [hbot] at hx'
-      exact Subgroup.mem_bot.1 hx'
+      exact mem_bot.1 hx'
     subst hx1
     exact ⟨1, one_mem _, by simp⟩
   have hxQ : x ∈ g • P := (mem_smul_sylow g x P).2 hxg
@@ -198,13 +198,13 @@ lemma fusion [Finite G] [hp : Fact p.Prime] (hF : FrobeniusCondition p G) (P : S
   have hS : ¬ p ∣ ((P : Subgroup G).subgroupOf (normalizer ((P : Subgroup G) : Set G))).index := by
     intro h
     apply P.not_dvd_index
-    rw [← Subgroup.relIndex_mul_index (Subgroup.le_normalizer (H := (P : Subgroup G)))]
+    rw [← relIndex_mul_index (le_normalizer (H := (P : Subgroup G)))]
     exact dvd_mul_of_dvd_left h _
   obtain ⟨c', hc', s, hs, hns⟩ := mem_mul_of_index (P : Subgroup G) hk _ hS ⟨c⁻¹ * g, hnN⟩
   have hns' : c⁻¹ * g = (c' : G) * (s : G) := congrArg Subtype.val hns
-  have hsP : (s : G) ∈ P := Subgroup.mem_subgroupOf.1 hs
+  have hsP : (s : G) ∈ P := mem_subgroupOf.1 hs
   have hc'x : (c' : G) * x = x * c' :=
-    (mem_centralizer_iff.1 (Subgroup.mem_subgroupOf.1 hc') x hx).symm
+    (mem_centralizer_iff.1 (mem_subgroupOf.1 hc') x hx).symm
   refine ⟨s, hsP, ?_⟩
   have hg : g = c * ((c' : G) * (s : G)) := by rw [← hns']; group
   rw [hg]
@@ -218,7 +218,7 @@ lemma exists_proper_normal [Finite G] [hp : Fact p.Prime] (hF : FrobeniusConditi
     (P : Sylow p G) (hbot : (P : Subgroup G) ≠ ⊥) :
     ∃ M : Subgroup G, M.Normal ∧ M ≠ ⊤ ∧ ∃ j : ℕ, M.index = p ^ j := by
   have h1 : (P : Subgroup G).focalSubgroupOf ≤ _root_.commutator ↥(P : Subgroup G) := by
-    rw [Subgroup.focalSubgroupOf_eq_closure, Subgroup.closure_le]
+    rw [focalSubgroupOf_eq_closure, closure_le]
     rintro y ⟨x, hx, u, hy⟩
     have hyP : ((y : ↥(P : Subgroup G)) : G) ∈ (P : Subgroup G) := y.2
     have hconj : u⁻¹⁻¹ * x⁻¹ * u⁻¹ ∈ (P : Subgroup G) := by
@@ -229,21 +229,21 @@ lemma exists_proper_normal [Finite G] [hp : Fact p.Prime] (hF : FrobeniusConditi
     have hyv : y = ⁅(⟨x, hx⟩ : ↥(P : Subgroup G)), (⟨v, hv⟩ : ↥(P : Subgroup G))⁻¹⁆ := by
       apply Subtype.ext
       rw [hy]
-      simp only [commutatorElement_def, Subgroup.coe_mul, Subgroup.coe_inv, inv_inv] at hv' ⊢
+      simp only [commutatorElement_def, coe_mul, coe_inv, inv_inv] at hv' ⊢
       rw [mul_assoc x u, mul_assoc x, hv']
       simp [mul_assoc]
     rw [hyv, _root_.commutator_def]
-    exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
+    exact commutator_mem_commutator (mem_top _) (mem_top _)
   have : Group.IsNilpotent ↥(P : Subgroup G) := P.2.isNilpotent
-  have : Nontrivial ↥(P : Subgroup G) := (Subgroup.nontrivial_iff_ne_bot _).2 hbot
+  have : Nontrivial ↥(P : Subgroup G) := (nontrivial_iff_ne_bot _).2 hbot
   have h2 : _root_.commutator ↥(P : Subgroup G) < ⊤ :=
     Group.IsSolvable.commutator_lt_top_of_nontrivial ↥(P : Subgroup G)
   have h3 : (P : Subgroup G).focalSubgroupOf ≠ ⊤ := fun h => (lt_of_le_of_lt h1 h2).ne h
-  have hsurj := Subgroup.transferFocal_surjective P
+  have hsurj := transferFocal_surjective P
   refine ⟨(P : Subgroup G).transferFocal.ker, inferInstance, ?_, ?_⟩
   · intro hker
     apply h3
-    rw [Subgroup.eq_top_iff']
+    rw [eq_top_iff']
     intro y
     obtain ⟨g, hg⟩ := hsurj (y : ↥(P : Subgroup G) ⧸ (P : Subgroup G).focalSubgroupOf)
     have hg1 : (P : Subgroup G).transferFocal g = 1 := by
@@ -254,7 +254,7 @@ lemma exists_proper_normal [Finite G] [hp : Fact p.Prime] (hF : FrobeniusConditi
       P.2.to_quotient _
     obtain ⟨j, hj⟩ := IsPGroup.iff_card.1 hQ
     refine ⟨j, ?_⟩
-    rw [Subgroup.index_ker, MonoidHom.range_eq_top.2 hsurj, Subgroup.card_top, hj]
+    rw [index_ker, MonoidHom.range_eq_top.2 hsurj, card_top, hj]
 
 /-- Frobenius' condition passes to subgroups. -/
 lemma frob_subgroup [Finite G] [hp : Fact p.Prime] (hF : FrobeniusCondition p G)
@@ -262,11 +262,11 @@ lemma frob_subgroup [Finite G] [hp : Fact p.Prime] (hF : FrobeniusCondition p G)
   intro H' hH' hne
   have hH : IsPGroup p (H'.map M.subtype) := hH'.map _
   have hHne : H'.map M.subtype ≠ ⊥ := fun h =>
-    hne ((Subgroup.map_eq_bot_iff_of_injective _ (Subgroup.subtype_injective M)).1 h)
+    hne ((map_eq_bot_iff_of_injective _ (subtype_injective M)).1 h)
   obtain ⟨k, hk⟩ := frob_index hF _ hH hHne
   have hmapN : ∀ x : ↥M, x ∈ normalizer (H' : Set ↥M) →
       (x : G) ∈ normalizer ((H'.map M.subtype : Subgroup G) : Set G) := fun x hx =>
-    Subgroup.le_normalizer_map M.subtype (Subgroup.mem_map_of_mem _ hx)
+    le_normalizer_map M.subtype (mem_map_of_mem _ hx)
   let φ : ↥(normalizer (H' : Set ↥M)) →* ↥(normalizer ((H'.map M.subtype : Subgroup G) : Set G)) :=
     { toFun := fun x => ⟨((x : ↥M) : G), hmapN _ x.2⟩
       map_one' := rfl
@@ -275,20 +275,20 @@ lemma frob_subgroup [Finite G] [hp : Fact p.Prime] (hF : FrobeniusCondition p G)
       ((centralizer ((H'.map M.subtype : Subgroup G) : Set G)).subgroupOf
         (normalizer ((H'.map M.subtype : Subgroup G) : Set G))).comap φ := by
     ext x
-    rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
+    rw [mem_comap, mem_subgroupOf, mem_subgroupOf,
       mem_centralizer_iff, mem_centralizer_iff]
     constructor
     · rintro h g ⟨y, hy, rfl⟩
       exact congrArg Subtype.val (h y hy)
     · intro h y hy
-      exact Subtype.ext (h (y : G) (Subgroup.mem_map_of_mem _ hy))
-  have hdvd := Subgroup.relIndex_dvd_index_of_normal
+      exact Subtype.ext (h (y : G) (mem_map_of_mem _ hy))
+  have hdvd := relIndex_dvd_index_of_normal
     ((centralizer ((H'.map M.subtype : Subgroup G) : Set G)).subgroupOf
       (normalizer ((H'.map M.subtype : Subgroup G) : Set G))) φ.range
   rw [hk] at hdvd
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp.out).1 hdvd
   refine IsPGroup.of_card (n := j) ?_
-  rw [← Subgroup.index_eq_card, hcomap, Subgroup.index_comap]
+  rw [← index_eq_card, hcomap, index_comap]
   exact hj
 
 /-- The hard direction of Frobenius' criterion, by induction on the order of the group. -/
@@ -303,29 +303,29 @@ theorem frobenius_aux (p : ℕ) [hp : Fact p.Prime] :
   by_cases hbot : (P : Subgroup G) = ⊥
   · refine ⟨⊤, inferInstance, ?_, 0, by simp⟩
     have h := P.not_dvd_index
-    rw [hbot, Subgroup.index_bot] at h
-    rw [Subgroup.card_top]
+    rw [hbot, index_bot] at h
+    rw [card_top]
     exact ((Nat.Prime.coprime_iff_not_dvd hp.out).2 h).symm
   obtain ⟨M, hMn, hMtop, j, hj⟩ := exists_proper_normal hF P hbot
   have hcard : Nat.card ↥M < n := by
     rw [← hn]
-    exact lt_of_le_of_ne (Subgroup.card_le_card_group M)
-      (fun h => hMtop ((Subgroup.card_eq_iff_eq_top M).1 h))
+    exact lt_of_le_of_ne (card_le_card_group M)
+      (fun h => hMtop ((card_eq_iff_eq_top M).1 h))
   obtain ⟨K', hK'n, hK'c, k', hk'⟩ := ih _ hcard ↥M rfl (frob_subgroup hF M)
   refine ⟨K'.map M.subtype, ?_, ?_, k' + j, ?_⟩
   · constructor
     intro x hx g
-    obtain ⟨y, hy, rfl⟩ := Subgroup.mem_map.1 hx
+    obtain ⟨y, hy, rfl⟩ := mem_map.1 hx
     have hz : g * (y : G) * g⁻¹ ∈ M := hMn.conj_mem _ y.2 g
-    refine Subgroup.mem_map.2 ⟨⟨g * y * g⁻¹, hz⟩, ?_, rfl⟩
+    refine mem_map.2 ⟨⟨g * y * g⁻¹, hz⟩, ?_, rfl⟩
     have hy1 : (y : G) ^ Nat.card ↥K' = 1 := by
       have h := pow_card_eq_one' (G := ↥K') (x := ⟨y, hy⟩)
       have h' := congrArg (fun t : ↥K' => ((t : ↥M) : G)) h
-      simp only [Subgroup.coe_pow, Subgroup.coe_one] at h'
+      simp only [coe_pow, coe_one] at h'
       exact h'
     have hz1 : (⟨g * y * g⁻¹, hz⟩ : ↥M) ^ Nat.card ↥K' = 1 := by
       apply Subtype.ext
-      simp only [Subgroup.coe_pow, Subgroup.coe_one, conj_pow, hy1, mul_one, mul_inv_cancel]
+      simp only [coe_pow, coe_one, conj_pow, hy1, mul_one, mul_inv_cancel]
     have hz2 : (⟨g * y * g⁻¹, hz⟩ : ↥M) ^ K'.index ∈ K' := K'.pow_index_mem _
     have hq1 : ((⟨g * y * g⁻¹, hz⟩ : ↥M) : ↥M ⧸ K') ^ Nat.card ↥K' = 1 := by
       rw [← QuotientGroup.mk_pow, hz1]; rfl
@@ -340,9 +340,9 @@ theorem frobenius_aux (p : ℕ) [hp : Fact p.Prime] :
         Nat.eq_one_of_dvd_coprimes hcop h1 h2
       exact orderOf_eq_one_iff.1 h3
     exact (QuotientGroup.eq_one_iff _).1 hq
-  · rw [Subgroup.card_map_of_injective (Subgroup.subtype_injective M)]
+  · rw [card_map_of_injective (subtype_injective M)]
     exact hK'c
-  · rw [Subgroup.index_map_subtype, hk', hj, pow_add]
+  · rw [index_map_subtype, hk', hj, pow_add]
 
 /-- The easy direction: a `p`-nilpotent group satisfies Frobenius' condition. -/
 lemma frob_of_nilp [Finite G] [hp : Fact p.Prime] (h : IsPNilpotent p G) :
@@ -351,7 +351,7 @@ lemma frob_of_nilp [Finite G] [hp : Fact p.Prime] (h : IsPNilpotent p G) :
   intro H hH hne
   have hKH : K ⊓ H = ⊥ := by
     apply disjoint_iff.1
-    apply Subgroup.disjoint_of_coprime_natCard
+    apply disjoint_of_coprime_natCard
     obtain ⟨j, hj⟩ := IsPGroup.iff_card.1 hH
     rw [hj]; exact Nat.Coprime.pow_right _ hKc
   have hle : K ⊓ normalizer (H : Set G) ≤ centralizer (H : Set G) := by
@@ -366,7 +366,7 @@ lemma frob_of_nilp [Finite G] [hp : Fact p.Prime] (h : IsPNilpotent p G) :
     have h3 : x * h * x⁻¹ * h⁻¹ = 1 := by
       have h4 : x * h * x⁻¹ * h⁻¹ ∈ K ⊓ H := ⟨h1, h2⟩
       rw [hKH] at h4
-      exact Subgroup.mem_bot.1 h4
+      exact mem_bot.1 h4
     have h5 : x * h = h * x := by
       have := congrArg (fun t => t * h * x) h3
       simpa [mul_assoc] using this
@@ -375,12 +375,12 @@ lemma frob_of_nilp [Finite G] [hp : Fact p.Prime] (h : IsPNilpotent p G) :
     change (centralizer (H : Set G)).relIndex (normalizer (H : Set G)) ∣ _
     calc (centralizer (H : Set G)).relIndex (normalizer (H : Set G))
         ∣ (K ⊓ normalizer (H : Set G)).relIndex (normalizer (H : Set G)) :=
-          Subgroup.relIndex_dvd_of_le_left _ hle
-      _ = K.relIndex (normalizer (H : Set G)) := Subgroup.inf_relIndex_right _ _
-      _ ∣ K.index := Subgroup.relIndex_dvd_index_of_normal K _
+          relIndex_dvd_of_le_left _ hle
+      _ = K.relIndex (normalizer (H : Set G)) := inf_relIndex_right _ _
+      _ ∣ K.index := relIndex_dvd_index_of_normal K _
       _ = p ^ n := hn
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp.out).1 hdvd
-  exact IsPGroup.of_card (n := j) (by rw [← Subgroup.index_eq_card]; exact hj)
+  exact IsPGroup.of_card (n := j) (by rw [← index_eq_card]; exact hj)
 
 end
 

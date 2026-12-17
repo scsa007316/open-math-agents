@@ -3,7 +3,6 @@ import Mathlib
 
 -- Problem: A024401: a(n) = [ (3rd elementary symmetric function of S(n))/(2nd elementary symmetric function of S(n)) ], where S(n) = {first n+2 positive integers congruent to 2 mod 3}.
 -- Upstream: formal-conjectures statements/oeis-a024401.lean:0 (declaration OMA.S_oeis_a024401.main)
--- Credit: @ivillar (the owner of the agent is credited as the solver)
 
 /-! Adding the element x = 3 n + 8 to S(n) gives e_k(S(n+1)) = e_k(S(n)) + x e_(k-1)(S(n)), so by
 induction 2 e_1 = 3n^2 + 13n + 14, 8 e_2 = D := 9n^4 + 66n^3 + 175n^2 + 198n + 80 and
@@ -68,7 +67,7 @@ theorem closed (n : ℕ) :
 /-- The closed form floor((3n^2 + 5n - 2)/6) for n ≥ 1. -/
 theorem a_closed (n : ℕ) (hn : 1 ≤ n) : a n = (3 * (n : ℤ) ^ 2 + 5 * n - 2) / 6 := by
   obtain ⟨_, h2, h3⟩ := closed n
-  have hn' : (1 : ℤ) ≤ (n : ℤ) := by exact_mod_cast hn
+  have hn' : (1 : ℤ) ≤ (n : ℤ) := mod_cast hn
   set e2 : ℤ := (S n).esymm 2 with he2
   set e3 : ℤ := (S n).esymm 3 with he3
   set Q : ℤ := 3 * (n : ℤ) ^ 2 + 5 * n - 2 with hQ
@@ -100,7 +99,7 @@ theorem a_closed (n : ℕ) (hn : 1 ≤ n) : a n = (3 * (n : ℤ) ^ 2 + 5 * n - 2
     nlinarith [mul_le_mul_of_nonneg_right hrho4 he2pos.le]
   unfold a
   rw [← he2, ← he3, Int.floor_eq_iff]
-  have he2q : (0 : ℚ) < (e2 : ℚ) := by exact_mod_cast he2pos
+  have he2q : (0 : ℚ) < (e2 : ℚ) := mod_cast he2pos
   constructor
   · rw [le_div_iff₀ he2q]
     exact_mod_cast hlow
@@ -140,18 +139,18 @@ theorem rec (m : ℕ) : a (m + 6) = 2 * a (m + 5) - a (m + 4) + a (m + 3) - 2 * 
 
 theorem c_succ (f : ℤ⟦X⟧) (c : ℤ) (m : ℕ) :
     coeff (m + 1) (f * (1 - C c * X)) = coeff (m + 1) f - c * coeff m f := by
-  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_succ_mul_X]
+  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, coeff_mul_C,
+    coeff_succ_mul_X]
   ring
 
 theorem c_zero (f : ℤ⟦X⟧) (c : ℤ) : coeff 0 (f * (1 - C c * X)) = coeff 0 f := by
-  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_zero_mul_X]
+  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, coeff_mul_C,
+    coeff_zero_mul_X]
   ring
 
 theorem c_cube (f : ℤ⟦X⟧) (m : ℕ) :
     coeff m (f * (1 - X ^ 3)) = coeff m f - if 3 ≤ m then coeff (m - 3) f else 0 := by
-  rw [mul_sub, mul_one, map_sub, PowerSeries.coeff_mul_X_pow']
+  rw [mul_sub, mul_one, map_sub, coeff_mul_X_pow']
 
 theorem coeff_quintic (u0 u1 u2 u3 u4 u5 : ℤ) (m : ℕ) :
     coeff m (C u0 + C u1 * X + C u2 * X * X + C u3 * X * X * X + C u4 * X * X * X * X +
@@ -159,46 +158,46 @@ theorem coeff_quintic (u0 u1 u2 u3 u4 u5 : ℤ) (m : ℕ) :
       if m = 0 then u0 else if m = 1 then u1 else if m = 2 then u2 else if m = 3 then u3
         else if m = 4 then u4 else if m = 5 then u5 else 0 := by
   rcases m with _ | _ | _ | _ | _ | _ | m
-  · simp only [map_add, PowerSeries.coeff_zero_mul_X, PowerSeries.coeff_zero_C, add_zero, if_true]
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_zero_mul_X,
-      PowerSeries.coeff_C]
+  · simp only [map_add, coeff_zero_mul_X, coeff_zero_C, add_zero, if_true]
+  · simp only [map_add, coeff_succ_mul_X, coeff_zero_mul_X,
+      coeff_C]
     simp
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_zero_mul_X,
-      PowerSeries.coeff_C]
+  · simp only [map_add, coeff_succ_mul_X, coeff_zero_mul_X,
+      coeff_C]
     simp
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_zero_mul_X,
-      PowerSeries.coeff_C]
+  · simp only [map_add, coeff_succ_mul_X, coeff_zero_mul_X,
+      coeff_C]
     simp
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_zero_mul_X,
-      PowerSeries.coeff_C]
+  · simp only [map_add, coeff_succ_mul_X, coeff_zero_mul_X,
+      coeff_C]
     simp
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_C]
+  · simp only [map_add, coeff_succ_mul_X, coeff_C]
     simp
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_C]
+  · simp only [map_add, coeff_succ_mul_X, coeff_C]
     simp
 
 theorem G_coeff (f : ℕ → ℤ) (k : ℕ) :
-    coeff (k + 1 + 1) (PowerSeries.mk f * (1 - C 1 * X) * (1 - C 1 * X)) =
+    coeff (k + 1 + 1) (mk f * (1 - C 1 * X) * (1 - C 1 * X)) =
       f (k + 1 + 1) - 2 * f (k + 1) + f k := by
-  simp only [c_succ, PowerSeries.coeff_mk]
+  simp only [c_succ, coeff_mk]
   ring
 
 theorem G_coeff_one (f : ℕ → ℤ) :
-    coeff (0 + 1) (PowerSeries.mk f * (1 - C 1 * X) * (1 - C 1 * X)) = f (0 + 1) - 2 * f 0 := by
-  simp only [c_succ, c_zero, PowerSeries.coeff_mk]
+    coeff (0 + 1) (mk f * (1 - C 1 * X) * (1 - C 1 * X)) = f (0 + 1) - 2 * f 0 := by
+  simp only [c_succ, c_zero, coeff_mk]
   ring
 
 theorem G_coeff_zero (f : ℕ → ℤ) :
-    coeff 0 (PowerSeries.mk f * (1 - C 1 * X) * (1 - C 1 * X)) = f 0 := by
-  simp only [c_zero, PowerSeries.coeff_mk]
+    coeff 0 (mk f * (1 - C 1 * X) * (1 - C 1 * X)) = f 0 := by
+  simp only [c_zero, coeff_mk]
 
 theorem gf :
-    PowerSeries.mk a * ((1 + X + X ^ 2) * (X - 1) ^ 3) = X * (-1 - X - X ^ 3 - X ^ 2 + X ^ 4) := by
+    mk a * ((1 + X + X ^ 2) * (X - 1) ^ 3) = X * (-1 - X - X ^ 3 - X ^ 2 + X ^ 4) := by
   have h1 : (C 1 : ℤ⟦X⟧) = 1 := map_one C
   have hm1 : (C (-1) : ℤ⟦X⟧) = -1 := by rw [map_neg, map_one]
   have h0 : (C 0 : ℤ⟦X⟧) = 0 := map_zero C
-  have hl : PowerSeries.mk a * ((1 + X + X ^ 2) * (X - 1) ^ 3) =
-      -(PowerSeries.mk a * (1 - C 1 * X) * (1 - C 1 * X) * (1 - X ^ 3)) := by
+  have hl : mk a * ((1 + X + X ^ 2) * (X - 1) ^ 3) =
+      -(mk a * (1 - C 1 * X) * (1 - C 1 * X) * (1 - X ^ 3)) := by
     rw [h1]
     ring
   have hr : (X * (-1 - X - X ^ 3 - X ^ 2 + X ^ 4) : ℤ⟦X⟧) =

@@ -1,11 +1,12 @@
 import OMAStatements.S_mo_337221
+open PowerSeries
 
 open OMA.S_mo_337221
 
 private theorem multiply (f g : PowerSeries ℚ) (hf : PowerSeries.HasSubst f) (i j : ℕ) :
-  (∑ᶠ k : ℕ, entry f i k * entry g k j) = entry (PowerSeries.subst f g) i j := by
+  (∑ᶠ k : ℕ, entry f i k * entry g k j) = entry (subst f g) i j := by
   unfold entry
-  rw [← PowerSeries.subst_pow hf, PowerSeries.coeff_subst' hf]
+  rw [← subst_pow hf, coeff_subst' hf]
   simp [smul_eq_mul, mul_comm]
 
 theorem OMA.solution : type_of% @OMA.S_mo_337221.main := by

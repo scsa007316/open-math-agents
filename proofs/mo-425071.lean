@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_425071
+open Cardinal
 
 open Set OMA.S_mo_425071
 
@@ -6,22 +7,22 @@ namespace OMA.X_mo_425071
 
 universe u
 
-lemma enlarge {A B : Type u} (R : Set B) (h₁ : Cardinal.mk R ≤ Cardinal.mk A)
-    (h₂ : Cardinal.mk A ≤ Cardinal.mk B) :
-    ∃ C : Set B, R ⊆ C ∧ Cardinal.mk C = Cardinal.mk A := by
+lemma enlarge {A B : Type u} (R : Set B) (h₁ : mk R ≤ mk A)
+    (h₂ : mk A ≤ mk B) :
+    ∃ C : Set B, R ⊆ C ∧ mk C = mk A := by
   rcases eq_or_lt_of_le h₁ with he | hlt
   · exact ⟨R, Subset.rfl, he⟩
-  obtain ⟨C, hC⟩ := Cardinal.le_mk_iff_exists_set.1 h₂
-  obtain ⟨D, hDC, hD⟩ := Cardinal.le_mk_iff_exists_subset.1 (show Cardinal.mk R ≤ Cardinal.mk C by rwa [hC])
+  obtain ⟨C, hC⟩ := le_mk_iff_exists_set.1 h₂
+  obtain ⟨D, hDC, hD⟩ := le_mk_iff_exists_subset.1 (show mk R ≤ mk C by rwa [hC])
   obtain ⟨e⟩ := Cardinal.eq.mp hD
   let f : D ↪ B := e.toEmbedding.trans ⟨Subtype.val, Subtype.val_injective⟩
-  obtain ⟨g, hg⟩ := Cardinal.extend_function_of_lt f (hD ▸ hlt.trans_le h₂) ⟨Equiv.refl B⟩
+  obtain ⟨g, hg⟩ := extend_function_of_lt f (hD ▸ hlt.trans_le h₂) ⟨Equiv.refl B⟩
   refine ⟨g '' C, ?_, ?_⟩
   · intro r hr
     let d := e.symm ⟨r, hr⟩
     have hd : g d = r := (hg d).trans (congrArg Subtype.val (e.apply_symm_apply ⟨r, hr⟩))
     exact ⟨d, hDC d.property, hd⟩
-  · exact (Cardinal.mk_image_eq g.injective).trans hC
+  · exact (mk_image_eq g.injective).trans hC
 
 end OMA.X_mo_425071
 
@@ -48,11 +49,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_425071.main := by
         exact ⟨g x, rfl⟩
       · rintro _ ⟨x, rfl⟩
         exact ⟨f x, hprof x⟩
-    exact ⟨he ▸ Cardinal.mk_range_le, Cardinal.mk_le_of_surjective hf⟩
+    exact ⟨he ▸ mk_range_le, mk_le_of_surjective hf⟩
   · rintro ⟨hlo, hhi⟩
     let p : B → range (profile T) := fun b => ⟨profile T b, ⟨b, rfl⟩⟩
     obtain ⟨r, hr⟩ := (rangeFactorization_surjective : Function.Surjective p).hasRightInverse
-    obtain ⟨C, hRC, hC⟩ := enlarge (range r) ((Cardinal.mk_range_le (f := r)).trans hlo) hhi
+    obtain ⟨C, hRC, hC⟩ := enlarge (range r) ((mk_range_le (f := r)).trans hlo) hhi
     obtain ⟨e⟩ := Cardinal.eq.mp hC
     let f₀ (b : B) : C :=
       if hb : b ∈ C then ⟨b, hb⟩ else ⟨r (p b), hRC ⟨p b, rfl⟩⟩

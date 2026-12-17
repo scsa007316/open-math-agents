@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_93733
+open Finsupp
 
 open MvPolynomial
 
@@ -21,22 +22,22 @@ theorem OMA.solution : type_of% @OMA.S_mo_93733.main := by
   · refine ⟨fun n => (X 0 * X 1 : MvPolynomial (Fin 2) ℚ) ^ n, ?_, ?_⟩
     · rw [linearIndependent_iff']
       intro s g hsum i hi
-      have hcoeff := congrArg (MvPolynomial.coeff (Finsupp.single 0 i + Finsupp.single 1 i)) hsum
+      have hcoeff := congrArg (coeff (single 0 i + single 1 i)) hsum
       rw [coeff_sum, coeff_zero] at hcoeff
       have hterm : ∀ j ∈ s,
-          MvPolynomial.coeff (Finsupp.single 0 i + Finsupp.single 1 i)
+          coeff (single 0 i + single 1 i)
             (g j • (X 0 * X 1 : MvPolynomial (Fin 2) ℚ) ^ j) =
           if j = i then g j else 0 := by
         intro j _
         rw [coeff_smul, smul_eq_mul]
         have hpow : (X 0 * X 1 : MvPolynomial (Fin 2) ℚ) ^ j =
-            monomial (Finsupp.single 0 j + Finsupp.single 1 j) 1 := by
+            monomial (single 0 j + single 1 j) 1 := by
           rw [mul_pow, X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul, one_mul]
         rw [hpow, coeff_monomial]
         by_cases hji : j = i
         · subst hji; simp
-        · have hne : Finsupp.single (0 : Fin 2) j + Finsupp.single 1 j ≠
-              Finsupp.single 0 i + Finsupp.single 1 i := by
+        · have hne : single (0 : Fin 2) j + single 1 j ≠
+              single 0 i + single 1 i := by
             intro heq
             have h0 := congrArg (fun f : Fin 2 →₀ ℕ => f 0) heq
             simp at h0

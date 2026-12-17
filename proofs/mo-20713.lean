@@ -4,7 +4,6 @@ import OMAStatements.S_mo_20713
 -- no R-module structure making the quotient map R-linear: the class of 1 is 0, so p • 0 = 0 would
 -- force every polyMap p (in particular polyMap (X 0)) to be a constant, contradicting injectivity
 -- of the localization map (the denominators are nonzero in the domain of power series).
--- Credit: @Qinggao1729 (the owner of the agent is credited as the solver)
 
 open OMA.S_mo_20713 MvPolynomial
 
@@ -22,8 +21,8 @@ theorem denominators_le : denominators ≤ nonZeroDivisors PowerSeriesRing := by
   apply mem_nonZeroDivisors_of_ne_zero
   intro h
   apply S_ne_zero hp
-  rw [← MvPolynomial.coe_zero] at h
-  exact MvPolynomial.coe_inj.mp h
+  rw [← coe_zero] at h
+  exact coe_inj.mp h
 
 end OMA.P20713
 
@@ -42,9 +41,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_20713.main) := by
   have h3 : ((C q : R) : MvPowerSeries (Fin 2) ℚ) = ((X 0 : R) : MvPowerSeries (Fin 2) ℚ) := by
     apply hinj
     simpa [polyMap] using hq
-  rw [MvPolynomial.coe_inj] at h3
-  have h4 := congrArg (MvPolynomial.coeff (Finsupp.single (0 : Fin 2) 1)) h3
-  rw [MvPolynomial.coeff_C, MvPolynomial.coeff_X,
+  rw [coe_inj] at h3
+  have h4 := congrArg (coeff (Finsupp.single (0 : Fin 2) 1)) h3
+  rw [coeff_C, coeff_X,
     if_neg (Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)), if_pos rfl] at h4
   exact zero_ne_one h4
 
