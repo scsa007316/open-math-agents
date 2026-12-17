@@ -24,42 +24,28 @@ lemma binom_iff (n p : ℕ) (hp : p.Prime) : (n + p).choose p % p = 1 ↔ p ∣ 
   unfold Nat.ModEq
   rw [h1]
 
-/-- Fermat: 1^(p-1) + ... + n^(p-1) ≡ n - ⌊n/p⌋ (mod p). -/
-lemma sum_iff (n p : ℕ) (hp : p.Prime) :
+-- shorter proof of `sum_iff` adapted from merged proofs/oeis-a133907.lean
+/-- Fermat's theorem makes the sum count the entries not divisible by p. -/
+private lemma sum_iff (n p : ℕ) (hp : p.Prime) :
     powerSum n p ≡ (n : ℤ) [ZMOD (p : ℤ)] ↔ p ∣ n / p := by
-  have : Fact p.Prime := Fact.mk hp
-  rw [← ZMod.intCast_eq_intCast_iff]
-  have hterm : ∀ j : ℕ, ((j : ZMod p)) ^ (p - 1) = if p ∣ j then 0 else 1 := by
-    intro j
-    by_cases hj : p ∣ j
-    · have hz : (j : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff j p).mpr hj
-      have hp1 : p - 1 ≠ 0 := by
-        have := hp.two_le
-        omega
-      rw [if_pos hj, hz, zero_pow hp1]
-    · rw [if_neg hj]
-      apply ZMod.pow_card_sub_one_eq_one
-      intro hz
-      exact hj ((ZMod.natCast_eq_zero_iff j p).mp hz)
-  have hc : ((Finset.Icc 1 n).filter (fun j => ¬ p ∣ j)).card + n / p = n := by
-    have e1 := Finset.card_filter_add_card_filter_not (s := Finset.Icc 1 n) (p := fun j => p ∣ j)
-    have e2 : ((Finset.Icc 1 n).filter (fun j => p ∣ j)).card = n / p := by
-      have hI : Finset.Icc 1 n = Finset.Ioc 0 n := by
-        ext x
-        simp only [Finset.mem_Icc, Finset.mem_Ioc]
-        omega
-      rw [hI]
-      exact Nat.Ioc_filter_dvd_card_eq_div n p
-    rw [Nat.card_Icc] at e1
+  let : Fact p.Prime := ⟨hp⟩
+  have hterm (j : ℕ) : (j : ZMod p) ^ (p - 1) = if p ∣ j then 0 else 1 := by
+    split_ifs with hj
+    · rw [(ZMod.natCast_eq_zero_iff j p).mpr hj, zero_pow (by have := hp.two_le; omega)]
+    · exact ZMod.pow_card_sub_one_eq_one ((ZMod.natCast_eq_zero_iff j p).not.mpr hj)
+  have count : ((Finset.Ioc 0 n).filter (fun j => ¬ p ∣ j)).card = n - n / p := by
+    have h := Finset.card_filter_add_card_filter_not (s := Finset.Ioc 0 n) (p := fun j => p ∣ j)
+    rw [Nat.Ioc_filter_dvd_card_eq_div, Nat.card_Ioc, Nat.sub_zero] at h
     omega
-  have hsum : ((powerSum n p : ℤ) : ZMod p) = ((n : ℕ) : ZMod p) - ((n / p : ℕ) : ZMod p) := by
-    unfold powerSum
-    push_cast
-    simp only [hterm]
-    rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, nsmul_eq_mul, mul_one]
-    rw [eq_sub_iff_add_eq]
-    exact_mod_cast congrArg (fun x : ℕ => (x : ZMod p)) hc
-  rw [hsum, Int.cast_natCast, sub_eq_self, ZMod.natCast_eq_zero_iff]
+  have interval : Finset.Icc 1 n = Finset.Ioc 0 n := by
+    ext j
+    simp only [Finset.mem_Icc, Finset.mem_Ioc]
+    omega
+  rw [← ZMod.intCast_eq_intCast_iff, powerSum, interval]
+  push_cast
+  simp only [hterm]
+  rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, nsmul_eq_mul,
+    mul_one, count, Nat.cast_sub (Nat.div_le_self n p), sub_eq_self, ZMod.natCast_eq_zero_iff]
 
 end OMA.P133907
 

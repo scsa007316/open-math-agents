@@ -98,6 +98,11 @@ def flip (l : Lit) : Lit := (l.1, !l.2)
 def Holds (v : Nat → Bool) (l : Lit) : Prop := v l.1 = l.2
 def Sat (v : Nat → Bool) (c : Clause) : Prop := ∃ l ∈ c, Holds v l
 
+theorem Sc {v} {l : Lit} {m c} : Sat v (l :: m :: c) ↔ v l.1 = l.2 ∨ Sat v (m :: c) := by
+  simp [Sat, Holds]
+
+theorem Sn {v} {l : Lit} : Sat v [l] ↔ v l.1 = l.2 := by simp [Sat, Holds]
+
 abbrev P := Fin 16
 abbrev Table := P → P → P → Bool
 
@@ -106,13 +111,13 @@ def digit (n : Nat) : P := ⟨n%16, Nat.mod_lt _ (by decide)⟩
 def value (g : Table) (n : Nat) : Bool := g (digit (n/256)) (digit (n/16)) (digit n)
 def lt (x y : P) : Bool := Nat.blt x.val y.val
 
-theorem lt_sound {x y : P} (h : lt x y = true) : x < y :=
-  @Nat.le_of_ble_eq_true (x.val + 1) y.val h
-
 theorem value_turn (g : Table) (a b c : P) : value g (turn a b c) = g a b c := by
   have ha := a.isLt; have hb := b.isLt; have hc := c.isLt
   unfold value turn
   congr 1 <;> apply Fin.ext <;> simp only [digit] <;> omega
+
+theorem V (g : Table) (n : Nat) (a b c : P) (e : turn a b c = n := by decide) : value g n = g a b c := by
+  subst e; exact value_turn g a b c
 
 def stripe (x y z : Nat) : List Clause :=
   [[(x,false),(y,true),(z,false)],[(x,true),(y,false),(z,true)]]
@@ -173,9 +178,8 @@ theorem quads_sat {g : Table} (hp : Packet g) {a b c d : P} (ab : a < b) (bc : b
     List.not_mem_nil, or_false] at h
   revert pa
   rcases h with h|h|h|h|h|h|h|h <;> subst r <;>
-    simp only [Sat, Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-      exists_eq_left, value_turn] <;>
-    cases g a b c <;> cases g a b d <;> cases g a c d <;> cases g b c d <;> first | decide | simp
+    simp only [Sc, Sn, value_turn] <;>
+    cases g a b c <;> cases g a b d <;> cases g a c d <;> cases g b c d <;> decide
 
 theorem clause_of {v : Nat → Bool} {c : Clause} (h : (∀ l ∈ c, v l.1 = !l.2) → False) :
     Sat v c := by
@@ -202,49 +206,37 @@ theorem premise_sat {g : Table} (hp : Packet g) (hg : ∀ r ∈ pins, Sat (value
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
-      exact read_sat (quads_sat hp (lt_sound h.1) (lt_sound h.2.1) (lt_sound h.2.2)) _
-    next => exact trueRow_sat _
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
+      exact read_sat (quads_sat hp h.1 h.2.1 h.2.2) _
+    exact trueRow_sat _
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
       obtain ⟨h1, h2, h3, h4⟩ := h
-      apply clause_of; intro hc; apply n5 _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-        value_turn, Bool.not_false] at hc
-      exact hc
-    next => exact trueRow_sat _
+      exact clause_of fun hc => n5 _ _ _ _ _ h1 h2 h3 h4 (by simpa [value_turn] using hc)
+    exact trueRow_sat _
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
       obtain ⟨h1, h2, h3, h4, h5⟩ := h
-      apply clause_of; intro hc; apply n6 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-        value_turn, Bool.not_true] at hc
-      exact hc
-    next => exact trueRow_sat _
+      exact clause_of fun hc => n6 _ _ _ _ _ _ h1 h2 h3 h4 h5 (by simpa [value_turn] using hc)
+    exact trueRow_sat _
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
       obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
-      apply clause_of; intro hc; apply n44 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5) (lt_sound h6)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-        value_turn, Bool.not_true, Bool.not_false] at hc
-      exact hc
-    next => exact trueRow_sat _
+      exact clause_of fun hc => n44 _ _ _ _ _ _ h1 h2 h3 h4 h5 h6 (by simpa [value_turn] using hc)
+    exact trueRow_sat _
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
       obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
-      apply clause_of; intro hc; apply n35 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5) (lt_sound h6)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-        value_turn, Bool.not_true, Bool.not_false] at hc
-      exact hc
-    next => exact trueRow_sat _
+      exact clause_of fun hc => n35 _ _ _ _ _ _ h1 h2 h3 h4 h5 h6 (by simpa [value_turn] using hc)
+    exact trueRow_sat _
   exact trueRow_sat _
 
 /-! ## Clauses as bit masks -/
@@ -270,10 +262,6 @@ theorem tb_or (x y i : Nat) : (Nat.lor x y).testBit i = (x.testBit i || y.testBi
 theorem tb_and (x y i : Nat) : (Nat.land x y).testBit i = (x.testBit i && y.testBit i) :=
   Nat.testBit_and x y i
 
-theorem tb_one (u i : Nat) : (Nat.shiftLeft 1 u).testBit i = decide (u = i) := by
-  show (1 <<< u).testBit i = _
-  rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow]
-
 def addLit (c : Cl) (l : Lit) : Cl :=
   cond l.2 ⟨Nat.lor c.p (Nat.shiftLeft 1 l.1), c.q⟩ ⟨c.p, Nat.lor c.q (Nat.shiftLeft 1 l.1)⟩
 
@@ -285,41 +273,21 @@ theorem addLit_mono {g : Table} {c : Cl} (l : Lit) (h : CSat g c) : CSat g (addL
   obtain ⟨i, hi⟩ := h
   obtain ⟨x, t⟩ := l
   refine ⟨i, ?_⟩
-  cases t
-  · show ((c.p).testBit i = true ∧ _) ∨ ((Nat.lor c.q (Nat.shiftLeft 1 x)).testBit i = true ∧ _)
-    rw [tb_or]
-    rcases hi with h | h
-    · exact Or.inl h
-    · exact Or.inr ⟨by rw [h.1]; rfl, h.2⟩
-  · show ((Nat.lor c.p (Nat.shiftLeft 1 x)).testBit i = true ∧ _) ∨ ((c.q).testBit i = true ∧ _)
-    rw [tb_or]
-    rcases hi with h | h
-    · exact Or.inl ⟨by rw [h.1]; rfl, h.2⟩
-    · exact Or.inr h
+  cases t <;> rcases hi with h | h <;> simp [addLit, h]
 
 theorem addLit_hit {g : Table} (c : Cl) (l : Lit) (h : Holds (value g) l) : CSat g (addLit c l) := by
   obtain ⟨x, t⟩ := l
   refine ⟨x, ?_⟩
-  unfold Holds at h
-  cases t
-  · show ((c.p).testBit x = true ∧ _) ∨ ((Nat.lor c.q (Nat.shiftLeft 1 x)).testBit x = true ∧ _)
-    rw [tb_or, tb_one]
-    exact Or.inr ⟨by simp, h⟩
-  · show ((Nat.lor c.p (Nat.shiftLeft 1 x)).testBit x = true ∧ _) ∨ ((c.q).testBit x = true ∧ _)
-    rw [tb_or, tb_one]
-    exact Or.inl ⟨by simp, h⟩
+  cases t <;> simp_all [Holds, addLit]
 
 theorem ofClause_sat {g : Table} : ∀ (cl : Clause), Sat (value g) cl → CSat g (ofClause cl) := by
   intro cl
   induction cl with
-  | nil => intro h; obtain ⟨_, hl, _⟩ := h; exact absurd hl List.not_mem_nil
+  | nil => rintro ⟨_, ⟨⟩, _⟩
   | cons l ls ih =>
-    intro h
-    obtain ⟨x, hx, hv⟩ := h
-    show CSat g (addLit (ofClause ls) l)
-    rcases List.mem_cons.mp hx with e | hx'
-    · subst e; exact addLit_hit _ _ hv
-    · exact addLit_mono l (ih ⟨x, hx', hv⟩)
+    rintro ⟨x, hx, hv⟩
+    rcases List.mem_cons.mp hx with rfl | hx
+    exacts [addLit_hit _ _ hv, addLit_mono _ (ih ⟨x, hx, hv⟩)]
 
 /-! ## Resolution on masks -/
 
@@ -329,16 +297,14 @@ theorem pow2_of_and_pred : ∀ R : Nat, R ≠ 0 → R &&& (R - 1) = 0 → ∃ u,
   | ind R ih =>
     intro h0 h
     rcases Nat.mod_two_eq_zero_or_one R with hk | hk
-    · have hR : R = 2 * (R / 2) := by omega
-      have hk0 : R / 2 ≠ 0 := by omega
-      have : (R / 2) &&& (R / 2 - 1) = 0 := by
+    · have : (R / 2) &&& (R / 2 - 1) = 0 := by
         apply Nat.eq_of_testBit_eq; intro i
         have := congrArg (fun x => x.testBit (i + 1)) h
         simp only [Nat.testBit_and, Nat.zero_testBit] at this ⊢
         rw [Nat.testBit_succ, Nat.testBit_succ] at this
         rwa [show (R - 1) / 2 = R / 2 - 1 by omega] at this
-      obtain ⟨u, hu⟩ := ih (R / 2) (by omega) hk0 this
-      exact ⟨u + 1, by rw [hR, hu, Nat.pow_succ]; omega⟩
+      obtain ⟨u, hu⟩ := ih (R / 2) (by omega) (by omega) this
+      exact ⟨u + 1, by rw [Nat.pow_succ, ← hu]; omega⟩
     · have : R / 2 = 0 := by
         apply Nat.eq_of_testBit_eq; intro i
         have := congrArg (fun x => x.testBit (i + 1)) h
@@ -368,10 +334,8 @@ theorem single_bit {c x : Nat} (h : single c x = true) : ∃ u, x = 2 ^ u ∧ c.
   have hx0 : x ≠ 0 := fun e => by rw [e] at h2; exact absurd h2 (by decide)
   obtain ⟨u, hu⟩ := pow2_of_and_pred x hx0 (Nat.eq_of_beq_eq_true h1)
   refine ⟨u, hu, ?_⟩
-  have h3' : Nat.land c x = x := Nat.eq_of_beq_eq_true h3
-  have := congrArg (fun y => y.testBit u) h3'
-  simp only [tb_and, hu, Nat.testBit_two_pow_self, Bool.and_true] at this
-  exact this
+  simpa only [tb_and, hu, Nat.testBit_two_pow_self, Bool.and_true] using
+    congrArg (fun y => y.testBit u) (Nat.eq_of_beq_eq_true h3)
 
 /-- resolve on a variable that is positive in the first clause and negative in the second -/
 theorem resolve_core {g : Table} {ap aq bp bq u : Nat} (_hau : ap.testBit u = true)
@@ -381,18 +345,14 @@ theorem resolve_core {g : Table} {ap aq bp bq u : Nat} (_hau : ap.testBit u = tr
   · obtain ⟨i, h | h⟩ := ha
     · have hi : u ≠ i := fun e => by subst e; rw [hv] at h; exact Bool.false_ne_true h.2
       refine ⟨i, Or.inl ⟨?_, h.2⟩⟩
-      show (Nat.lor (drop ap (2 ^ u)) bp).testBit i = true
       rw [tb_or, tb_drop, Nat.testBit_two_pow, h.1]; simp [hi]
     · refine ⟨i, Or.inr ⟨?_, h.2⟩⟩
-      show (Nat.lor aq (drop bq (2 ^ u))).testBit i = true
       rw [tb_or, h.1]; rfl
   · obtain ⟨i, h | h⟩ := hb
     · refine ⟨i, Or.inl ⟨?_, h.2⟩⟩
-      show (Nat.lor (drop ap (2 ^ u)) bp).testBit i = true
       rw [tb_or, h.1, Bool.or_true]
     · have hi : u ≠ i := fun e => by subst e; rw [hv] at h; exact Bool.false_ne_true h.2.symm
       refine ⟨i, Or.inr ⟨?_, h.2⟩⟩
-      show (Nat.lor aq (drop bq (2 ^ u))).testBit i = true
       rw [tb_or, tb_drop, Nat.testBit_two_pow, h.1]; simp [hi]
 
 /-- Linear resolution step: the first clash, positive in `a` first. No clash keeps `a`. -/
@@ -420,18 +380,14 @@ theorem resolve_sound {g : Table} {a b : Cl} (ha : CSat g a) (hb : CSat g b) :
   · cases hs : single (Nat.land ap bq) (low (Nat.land ap bq))
     · exact taut_sat g
     · obtain ⟨u, hu, hcu⟩ := single_bit hs
-      show CSat g ⟨Nat.lor (drop ap (low (Nat.land ap bq))) bp, Nat.lor aq (drop bq (low (Nat.land ap bq)))⟩
       rw [hu]
-      rw [tb_and] at hcu
-      simp only [Bool.and_eq_true] at hcu
+      simp only [tb_and, Bool.and_eq_true] at hcu
       exact resolve_core hcu.1 hcu.2 ha hb
   · cases hs : single (Nat.land aq bp) (low (Nat.land aq bp))
     · exact taut_sat g
     · obtain ⟨u, hu, hcu⟩ := single_bit hs
-      show CSat g ⟨Nat.lor (drop bp (low (Nat.land aq bp))) ap, Nat.lor bq (drop aq (low (Nat.land aq bp)))⟩
       rw [hu]
-      rw [tb_and] at hcu
-      simp only [Bool.and_eq_true] at hcu
+      simp only [tb_and, Bool.and_eq_true] at hcu
       exact resolve_core hcu.2 hcu.1 hb ha
 
 /-! ## The clause database: a binary trie keyed by `index + 2 ^ D` -/
@@ -473,25 +429,21 @@ def Good (g : Table) : DB → Prop
 theorem get_sat {g : Table} : ∀ (t : DB) (k : Nat), Good g t → CSat g (t.get k)
   | .e, _, _ => taut_sat g
   | .n v l r, k, h => by
-    have h' : CSat g v ∧ Good g l ∧ Good g r := h
+    obtain ⟨h1, h2, h3⟩ := h
     unfold DB.get
     cases Nat.beq k 1
     · cases Nat.beq (Nat.land k 1) 0
-      · exact get_sat r _ h'.2.2
-      · exact get_sat l _ h'.2.1
-    · exact h'.1
+      · exact get_sat r _ h3
+      · exact get_sat l _ h2
+    · exact h1
 
 theorem nl_good {g : Table} {v : Cl} {l r : DB} (hv : CSat g v) (hl : Good g l) (hr : Good g r) :
     Good g (DB.nl v l r) := by
-  cases l with
-  | e => exact ⟨hv, trivial, hr⟩
-  | n a b c => exact ⟨hv, hl, hr⟩
+  cases l <;> exact ⟨hv, hl, hr⟩
 
 theorem nr_good {g : Table} {v : Cl} {l r : DB} (hv : CSat g v) (hl : Good g l) (hr : Good g r) :
     Good g (DB.nr v l r) := by
-  cases r with
-  | e => exact ⟨hv, hl, trivial⟩
-  | n a b c => exact ⟨hv, hl, hr⟩
+  cases r <;> exact ⟨hv, hl, hr⟩
 
 theorem set_good {g : Table} {x : Cl} (hx : CSat g x) :
     ∀ (f : Nat) (t : DB) (k : Nat), Good g t → Good g (DB.set f t k x)
@@ -504,13 +456,13 @@ theorem set_good {g : Table} {x : Cl} (hx : CSat g x) :
       · exact nl_good (taut_sat g) (set_good hx f .e _ trivial) trivial
     · exact (⟨hx, trivial, trivial⟩ : CSat g x ∧ True ∧ True)
   | f + 1, .n v l r, k, h => by
-    have h' : CSat g v ∧ Good g l ∧ Good g r := h
+    obtain ⟨h1, h2, h3⟩ := h
     unfold DB.set
     cases Nat.beq k 1
     · cases Nat.beq (Nat.land k 1) 0
-      · exact nr_good h'.1 h'.2.1 (set_good hx f r _ h'.2.2)
-      · exact nl_good h'.1 (set_good hx f l _ h'.2.1) h'.2.2
-    · exact (⟨hx, h'.2.1, h'.2.2⟩ : CSat g x ∧ Good g l ∧ Good g r)
+      · exact nr_good h1 h2 (set_good hx f r _ h3)
+      · exact nl_good h1 (set_good hx f l _ h2) h3
+    · exact (⟨hx, h2, h3⟩ : CSat g x ∧ Good g l ∧ Good g r)
 
 /-! ## The certificate stream
 
@@ -578,10 +530,9 @@ theorem join_sat {g : Table} {acc : Option Cl} {x : Cl} (ha : ∀ c, acc = some 
   | none => simp only [join, Option.some.injEq] at h; subst h; exact hx
   | some a =>
     simp only [join] at h
-    cases hb : Nat.beq (Nat.land (resolve a x).p (resolve a x).q) 0
-    · rw [hb] at h; simp only [cond_false, Option.some.injEq] at h; subst h; exact taut_sat g
-    · rw [hb] at h; simp only [cond_true, Option.some.injEq] at h; subst h
-      exact resolve_sound (ha a rfl) hx
+    cases hb : Nat.beq (Nat.land (resolve a x).p (resolve a x).q) 0 <;>
+      simp only [hb, cond_false, cond_true, Option.some.injEq] at h <;> subst h
+    exacts [taut_sat g, resolve_sound (ha a rfl) hx]
 
 theorem inner_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) :
     ∀ f t s, St.ok g t → St.ok g (inner f t s) := by
@@ -605,7 +556,7 @@ theorem inner_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) :
       · cases ha : t.acc with
         | none => exact ih _ _ ⟨hdb, hacc, hlast⟩
         | some c =>
-          exact ih _ _ ⟨set_good (hacc c ha) _ _ _ hdb, (fun _ h => by cases h), hacc c ha⟩
+          exact ih _ _ ⟨set_good (hacc c ha) _ _ _ hdb, nofun, hacc c ha⟩
     · exact ⟨hdb, hacc, hlast⟩
 
 theorem outer_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) (blk : Nat → Nat)
@@ -619,10 +570,7 @@ theorem outer_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) (b
     cases Nat.blt j NB
     · exact ht
     · simp only [cond_true]
-      have h' := inner_ok hprem F t (blk j) ht
-      cases Nat.beq (inner F t (blk j)).n 0
-      · exact ih _ _ h'
-      · exact ih _ _ h'
+      cases Nat.beq (inner F t (blk j)).n 0 <;> exact ih _ _ (inner_ok hprem F t (blk j) ht)
 
 def empty (c : Cl) : Bool := match c with
   | ⟨p, q⟩ => Nat.beq p 0 && Nat.beq q 0
@@ -631,13 +579,11 @@ def start : St := ⟨.e, 0, none, taut⟩
 
 theorem refute {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) (blk : Nat → Nat)
     (NB F G : Nat) (h : empty (outer blk NB F G 0 start).last = true) : False := by
-  have hs := (outer_ok hprem blk NB F G 0 start ⟨trivial, (fun _ h => by cases h), taut_sat g⟩).2.2
+  have hs := (outer_ok hprem blk NB F G 0 start ⟨trivial, nofun, taut_sat g⟩).2.2
   generalize (outer blk NB F G 0 start).last = r at h hs
   obtain ⟨p, q⟩ := r
-  simp only [empty, Bool.and_eq_true] at h
-  have hp : p = 0 := Nat.eq_of_beq_eq_true h.1
-  have hq : q = 0 := Nat.eq_of_beq_eq_true h.2
-  subst hp hq
+  simp [empty] at h
+  obtain ⟨rfl, rfl⟩ := h
   obtain ⟨i, hi | hi⟩ := hs <;> simp at hi
 
 end CC8
@@ -653,89 +599,58 @@ end CC8
 theorem Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_case1Proof : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_R1.H1 := by
   dsimp only [OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_R1.H1]
   intro h hp h678 h789 hl hr c0 c1 c2 c3 c4 c5
-  refine Classical.byContradiction fun hc => ?_
+  by_contra hc
   refine CC8.refute (g := h) ?_ CC8.blk 40 700 41 CC8.ok
   apply CC8.premise_sat (g := h) hp
   · intro r hr
-    have v18 : CC8.value h 18 = h 0 1 2 := CC8.value_turn h 0 1 2
-    have v564 : CC8.value h 564 = h 2 3 4 := CC8.value_turn h 2 3 4
-    have v1110 : CC8.value h 1110 = h 4 5 6 := CC8.value_turn h 4 5 6
-    have v1383 : CC8.value h 1383 = h 5 6 7 := CC8.value_turn h 5 6 7
-    have v1656 : CC8.value h 1656 = h 6 7 8 := CC8.value_turn h 6 7 8
-    have v1929 : CC8.value h 1929 = h 7 8 9 := CC8.value_turn h 7 8 9
-    have v2202 : CC8.value h 2202 = h 8 9 10 := CC8.value_turn h 8 9 10
-    have v2475 : CC8.value h 2475 = h 9 10 11 := CC8.value_turn h 9 10 11
-    have v2748 : CC8.value h 2748 = h 10 11 12 := CC8.value_turn h 10 11 12
-    have v3021 : CC8.value h 3021 = h 11 12 13 := CC8.value_turn h 11 12 13
-    have v3038 : CC8.value h 3038 = h 11 13 14 := CC8.value_turn h 11 13 14
-    simp only [CC8.pins, List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp [CC8.pins] at hr
     rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
     · revert h678
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1656]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1656 6 7 8]
       cases h 6 7 8 <;> decide
     · revert h789
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1929]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1929 7 8 9]
       cases h 7 8 9 <;> decide
     · revert hl
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1383, v2202]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1383 5 6 7, CC8.V h 2202 8 9 10]
       cases h 5 6 7 <;> cases h 8 9 10 <;> decide
     · revert hl
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1383, v2202]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1383 5 6 7, CC8.V h 2202 8 9 10]
       cases h 5 6 7 <;> cases h 8 9 10 <;> decide
     · revert hr
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1110, v2202]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1110 4 5 6, CC8.V h 2202 8 9 10]
       cases h 4 5 6 <;> cases h 8 9 10 <;> decide
     · revert hr
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1110, v2202]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1110 4 5 6, CC8.V h 2202 8 9 10]
       cases h 4 5 6 <;> cases h 8 9 10 <;> decide
     · revert c0
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v2475, v1383]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 2475 9 10 11, CC8.V h 1383 5 6 7]
       cases h 9 10 11 <;> cases h 5 6 7 <;> decide
     · revert c0
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v2475, v1383]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 2475 9 10 11, CC8.V h 1383 5 6 7]
       cases h 9 10 11 <;> cases h 5 6 7 <;> decide
     · revert c1
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v3021, v3038]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 3021 11 12 13, CC8.V h 3038 11 13 14]
       cases h 11 12 13 <;> cases h 11 13 14 <;> decide
     · revert c2
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v3021]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 3021 11 12 13]
       cases h 11 12 13 <;> decide
     · revert c3
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v564]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 564 2 3 4]
       cases h 2 3 4 <;> decide
     · revert c4
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v3038]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 3038 11 13 14]
       cases h 11 13 14 <;> cases h 0 1 2 <;> decide
     · revert c4
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v18]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 18 0 1 2]
       cases h 11 13 14 <;> cases h 0 1 2 <;> decide
     · revert c5
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v2748]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 2748 10 11 12]
       cases h 10 11 12 <;> decide
-  · intro a b c d e ab bc cd de hx
-    exact hc (Or.inl ⟨a, b, c, d, e, ab, bc, cd, de, hx.1, hx.2.1, hx.2.2⟩)
-  · intro a b c d e f ab bc cd de ef hx
-    exact hc (Or.inr (Or.inl ⟨a, b, c, d, e, f, ab, bc, cd, de, ef, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩))
-  · intro a b x y u v ax xy yb au uv vb hx
-    exact hc (Or.inr (Or.inr (Or.inl
-      ⟨a, b, x, y, u, v, ax, xy, yb, au, uv, vb, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩)))
-  · intro a b x u v w ax xb au uv vw wb hx
-    exact hc (Or.inr (Or.inr (Or.inr
-      ⟨a, b, x, u, v, w, ax, xb, au, uv, vw, wb, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩)))
+  · exact fun a b c d e ab bc cd de hx => hc (.inl ⟨a, b, c, d, e, ab, bc, cd, de, hx⟩)
+  · exact fun a b c d e f ab bc cd de ef hx => hc (.inr (.inl ⟨a, b, c, d, e, f, ab, bc, cd, de, ef, hx⟩))
+  · exact fun a b x y u v ax xy yb au uv vb hx => hc (.inr (.inr (.inl ⟨a, b, x, y, u, v, ax, xy, yb, au, uv, vb, hx⟩)))
+  · exact fun a b x u v w ax xb au uv vw wb hx => hc (.inr (.inr (.inr ⟨a, b, x, u, v, w, ax, xb, au, uv, vw, wb, hx⟩)))
 
 end OMACombCase1
 
@@ -767,6 +682,11 @@ def flip (l : Lit) : Lit := (l.1, !l.2)
 def Holds (v : Nat → Bool) (l : Lit) : Prop := v l.1 = l.2
 def Sat (v : Nat → Bool) (c : Clause) : Prop := ∃ l ∈ c, Holds v l
 
+theorem Sc {v} {l : Lit} {m c} : Sat v (l :: m :: c) ↔ v l.1 = l.2 ∨ Sat v (m :: c) := by
+  simp [Sat, Holds]
+
+theorem Sn {v} {l : Lit} : Sat v [l] ↔ v l.1 = l.2 := by simp [Sat, Holds]
+
 abbrev P := Fin 16
 abbrev Table := P → P → P → Bool
 
@@ -775,13 +695,13 @@ def digit (n : Nat) : P := ⟨n%16, Nat.mod_lt _ (by decide)⟩
 def value (g : Table) (n : Nat) : Bool := g (digit (n/256)) (digit (n/16)) (digit n)
 def lt (x y : P) : Bool := Nat.blt x.val y.val
 
-theorem lt_sound {x y : P} (h : lt x y = true) : x < y :=
-  @Nat.le_of_ble_eq_true (x.val + 1) y.val h
-
 theorem value_turn (g : Table) (a b c : P) : value g (turn a b c) = g a b c := by
   have ha := a.isLt; have hb := b.isLt; have hc := c.isLt
   unfold value turn
   congr 1 <;> apply Fin.ext <;> simp only [digit] <;> omega
+
+theorem V (g : Table) (n : Nat) (a b c : P) (e : turn a b c = n := by decide) : value g n = g a b c := by
+  subst e; exact value_turn g a b c
 
 def stripe (x y z : Nat) : List Clause :=
   [[(x,false),(y,true),(z,false)],[(x,true),(y,false),(z,true)]]
@@ -842,9 +762,8 @@ theorem quads_sat {g : Table} (hp : Packet g) {a b c d : P} (ab : a < b) (bc : b
     List.not_mem_nil, or_false] at h
   revert pa
   rcases h with h|h|h|h|h|h|h|h <;> subst r <;>
-    simp only [Sat, Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-      exists_eq_left, value_turn] <;>
-    cases g a b c <;> cases g a b d <;> cases g a c d <;> cases g b c d <;> first | decide | simp
+    simp only [Sc, Sn, value_turn] <;>
+    cases g a b c <;> cases g a b d <;> cases g a c d <;> cases g b c d <;> decide
 
 theorem clause_of {v : Nat → Bool} {c : Clause} (h : (∀ l ∈ c, v l.1 = !l.2) → False) :
     Sat v c := by
@@ -871,49 +790,37 @@ theorem premise_sat {g : Table} (hp : Packet g) (hg : ∀ r ∈ pins, Sat (value
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
-      exact read_sat (quads_sat hp (lt_sound h.1) (lt_sound h.2.1) (lt_sound h.2.2)) _
-    next => exact trueRow_sat _
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
+      exact read_sat (quads_sat hp h.1 h.2.1 h.2.2) _
+    exact trueRow_sat _
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
       obtain ⟨h1, h2, h3, h4⟩ := h
-      apply clause_of; intro hc; apply n5 _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-        value_turn, Bool.not_false] at hc
-      exact hc
-    next => exact trueRow_sat _
+      exact clause_of fun hc => n5 _ _ _ _ _ h1 h2 h3 h4 (by simpa [value_turn] using hc)
+    exact trueRow_sat _
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
       obtain ⟨h1, h2, h3, h4, h5⟩ := h
-      apply clause_of; intro hc; apply n6 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-        value_turn, Bool.not_true] at hc
-      exact hc
-    next => exact trueRow_sat _
+      exact clause_of fun hc => n6 _ _ _ _ _ _ h1 h2 h3 h4 h5 (by simpa [value_turn] using hc)
+    exact trueRow_sat _
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
       obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
-      apply clause_of; intro hc; apply n44 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5) (lt_sound h6)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-        value_turn, Bool.not_true, Bool.not_false] at hc
-      exact hc
-    next => exact trueRow_sat _
+      exact clause_of fun hc => n44 _ _ _ _ _ _ h1 h2 h3 h4 h5 h6 (by simpa [value_turn] using hc)
+    exact trueRow_sat _
   split
   · split
     next h =>
-      simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true, lt, Nat.blt_eq] at h
       obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
-      apply clause_of; intro hc; apply n35 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5) (lt_sound h6)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-        value_turn, Bool.not_true, Bool.not_false] at hc
-      exact hc
-    next => exact trueRow_sat _
+      exact clause_of fun hc => n35 _ _ _ _ _ _ h1 h2 h3 h4 h5 h6 (by simpa [value_turn] using hc)
+    exact trueRow_sat _
   exact trueRow_sat _
 
 /-! ## Clauses as bit masks -/
@@ -939,10 +846,6 @@ theorem tb_or (x y i : Nat) : (Nat.lor x y).testBit i = (x.testBit i || y.testBi
 theorem tb_and (x y i : Nat) : (Nat.land x y).testBit i = (x.testBit i && y.testBit i) :=
   Nat.testBit_and x y i
 
-theorem tb_one (u i : Nat) : (Nat.shiftLeft 1 u).testBit i = decide (u = i) := by
-  show (1 <<< u).testBit i = _
-  rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow]
-
 def addLit (c : Cl) (l : Lit) : Cl :=
   cond l.2 ⟨Nat.lor c.p (Nat.shiftLeft 1 l.1), c.q⟩ ⟨c.p, Nat.lor c.q (Nat.shiftLeft 1 l.1)⟩
 
@@ -954,41 +857,21 @@ theorem addLit_mono {g : Table} {c : Cl} (l : Lit) (h : CSat g c) : CSat g (addL
   obtain ⟨i, hi⟩ := h
   obtain ⟨x, t⟩ := l
   refine ⟨i, ?_⟩
-  cases t
-  · show ((c.p).testBit i = true ∧ _) ∨ ((Nat.lor c.q (Nat.shiftLeft 1 x)).testBit i = true ∧ _)
-    rw [tb_or]
-    rcases hi with h | h
-    · exact Or.inl h
-    · exact Or.inr ⟨by rw [h.1]; rfl, h.2⟩
-  · show ((Nat.lor c.p (Nat.shiftLeft 1 x)).testBit i = true ∧ _) ∨ ((c.q).testBit i = true ∧ _)
-    rw [tb_or]
-    rcases hi with h | h
-    · exact Or.inl ⟨by rw [h.1]; rfl, h.2⟩
-    · exact Or.inr h
+  cases t <;> rcases hi with h | h <;> simp [addLit, h]
 
 theorem addLit_hit {g : Table} (c : Cl) (l : Lit) (h : Holds (value g) l) : CSat g (addLit c l) := by
   obtain ⟨x, t⟩ := l
   refine ⟨x, ?_⟩
-  unfold Holds at h
-  cases t
-  · show ((c.p).testBit x = true ∧ _) ∨ ((Nat.lor c.q (Nat.shiftLeft 1 x)).testBit x = true ∧ _)
-    rw [tb_or, tb_one]
-    exact Or.inr ⟨by simp, h⟩
-  · show ((Nat.lor c.p (Nat.shiftLeft 1 x)).testBit x = true ∧ _) ∨ ((c.q).testBit x = true ∧ _)
-    rw [tb_or, tb_one]
-    exact Or.inl ⟨by simp, h⟩
+  cases t <;> simp_all [Holds, addLit]
 
 theorem ofClause_sat {g : Table} : ∀ (cl : Clause), Sat (value g) cl → CSat g (ofClause cl) := by
   intro cl
   induction cl with
-  | nil => intro h; obtain ⟨_, hl, _⟩ := h; exact absurd hl List.not_mem_nil
+  | nil => rintro ⟨_, ⟨⟩, _⟩
   | cons l ls ih =>
-    intro h
-    obtain ⟨x, hx, hv⟩ := h
-    show CSat g (addLit (ofClause ls) l)
-    rcases List.mem_cons.mp hx with e | hx'
-    · subst e; exact addLit_hit _ _ hv
-    · exact addLit_mono l (ih ⟨x, hx', hv⟩)
+    rintro ⟨x, hx, hv⟩
+    rcases List.mem_cons.mp hx with rfl | hx
+    exacts [addLit_hit _ _ hv, addLit_mono _ (ih ⟨x, hx, hv⟩)]
 
 /-! ## Resolution on masks -/
 
@@ -998,16 +881,14 @@ theorem pow2_of_and_pred : ∀ R : Nat, R ≠ 0 → R &&& (R - 1) = 0 → ∃ u,
   | ind R ih =>
     intro h0 h
     rcases Nat.mod_two_eq_zero_or_one R with hk | hk
-    · have hR : R = 2 * (R / 2) := by omega
-      have hk0 : R / 2 ≠ 0 := by omega
-      have : (R / 2) &&& (R / 2 - 1) = 0 := by
+    · have : (R / 2) &&& (R / 2 - 1) = 0 := by
         apply Nat.eq_of_testBit_eq; intro i
         have := congrArg (fun x => x.testBit (i + 1)) h
         simp only [Nat.testBit_and, Nat.zero_testBit] at this ⊢
         rw [Nat.testBit_succ, Nat.testBit_succ] at this
         rwa [show (R - 1) / 2 = R / 2 - 1 by omega] at this
-      obtain ⟨u, hu⟩ := ih (R / 2) (by omega) hk0 this
-      exact ⟨u + 1, by rw [hR, hu, Nat.pow_succ]; omega⟩
+      obtain ⟨u, hu⟩ := ih (R / 2) (by omega) (by omega) this
+      exact ⟨u + 1, by rw [Nat.pow_succ, ← hu]; omega⟩
     · have : R / 2 = 0 := by
         apply Nat.eq_of_testBit_eq; intro i
         have := congrArg (fun x => x.testBit (i + 1)) h
@@ -1037,10 +918,8 @@ theorem single_bit {c x : Nat} (h : single c x = true) : ∃ u, x = 2 ^ u ∧ c.
   have hx0 : x ≠ 0 := fun e => by rw [e] at h2; exact absurd h2 (by decide)
   obtain ⟨u, hu⟩ := pow2_of_and_pred x hx0 (Nat.eq_of_beq_eq_true h1)
   refine ⟨u, hu, ?_⟩
-  have h3' : Nat.land c x = x := Nat.eq_of_beq_eq_true h3
-  have := congrArg (fun y => y.testBit u) h3'
-  simp only [tb_and, hu, Nat.testBit_two_pow_self, Bool.and_true] at this
-  exact this
+  simpa only [tb_and, hu, Nat.testBit_two_pow_self, Bool.and_true] using
+    congrArg (fun y => y.testBit u) (Nat.eq_of_beq_eq_true h3)
 
 /-- resolve on a variable that is positive in the first clause and negative in the second -/
 theorem resolve_core {g : Table} {ap aq bp bq u : Nat} (_hau : ap.testBit u = true)
@@ -1050,18 +929,14 @@ theorem resolve_core {g : Table} {ap aq bp bq u : Nat} (_hau : ap.testBit u = tr
   · obtain ⟨i, h | h⟩ := ha
     · have hi : u ≠ i := fun e => by subst e; rw [hv] at h; exact Bool.false_ne_true h.2
       refine ⟨i, Or.inl ⟨?_, h.2⟩⟩
-      show (Nat.lor (drop ap (2 ^ u)) bp).testBit i = true
       rw [tb_or, tb_drop, Nat.testBit_two_pow, h.1]; simp [hi]
     · refine ⟨i, Or.inr ⟨?_, h.2⟩⟩
-      show (Nat.lor aq (drop bq (2 ^ u))).testBit i = true
       rw [tb_or, h.1]; rfl
   · obtain ⟨i, h | h⟩ := hb
     · refine ⟨i, Or.inl ⟨?_, h.2⟩⟩
-      show (Nat.lor (drop ap (2 ^ u)) bp).testBit i = true
       rw [tb_or, h.1, Bool.or_true]
     · have hi : u ≠ i := fun e => by subst e; rw [hv] at h; exact Bool.false_ne_true h.2.symm
       refine ⟨i, Or.inr ⟨?_, h.2⟩⟩
-      show (Nat.lor aq (drop bq (2 ^ u))).testBit i = true
       rw [tb_or, tb_drop, Nat.testBit_two_pow, h.1]; simp [hi]
 
 /-- Linear resolution step: the first clash, positive in `a` first. No clash keeps `a`. -/
@@ -1089,18 +964,14 @@ theorem resolve_sound {g : Table} {a b : Cl} (ha : CSat g a) (hb : CSat g b) :
   · cases hs : single (Nat.land ap bq) (low (Nat.land ap bq))
     · exact taut_sat g
     · obtain ⟨u, hu, hcu⟩ := single_bit hs
-      show CSat g ⟨Nat.lor (drop ap (low (Nat.land ap bq))) bp, Nat.lor aq (drop bq (low (Nat.land ap bq)))⟩
       rw [hu]
-      rw [tb_and] at hcu
-      simp only [Bool.and_eq_true] at hcu
+      simp only [tb_and, Bool.and_eq_true] at hcu
       exact resolve_core hcu.1 hcu.2 ha hb
   · cases hs : single (Nat.land aq bp) (low (Nat.land aq bp))
     · exact taut_sat g
     · obtain ⟨u, hu, hcu⟩ := single_bit hs
-      show CSat g ⟨Nat.lor (drop bp (low (Nat.land aq bp))) ap, Nat.lor bq (drop aq (low (Nat.land aq bp)))⟩
       rw [hu]
-      rw [tb_and] at hcu
-      simp only [Bool.and_eq_true] at hcu
+      simp only [tb_and, Bool.and_eq_true] at hcu
       exact resolve_core hcu.2 hcu.1 hb ha
 
 /-! ## The clause database: a binary trie keyed by `index + 2 ^ D` -/
@@ -1142,25 +1013,21 @@ def Good (g : Table) : DB → Prop
 theorem get_sat {g : Table} : ∀ (t : DB) (k : Nat), Good g t → CSat g (t.get k)
   | .e, _, _ => taut_sat g
   | .n v l r, k, h => by
-    have h' : CSat g v ∧ Good g l ∧ Good g r := h
+    obtain ⟨h1, h2, h3⟩ := h
     unfold DB.get
     cases Nat.beq k 1
     · cases Nat.beq (Nat.land k 1) 0
-      · exact get_sat r _ h'.2.2
-      · exact get_sat l _ h'.2.1
-    · exact h'.1
+      · exact get_sat r _ h3
+      · exact get_sat l _ h2
+    · exact h1
 
 theorem nl_good {g : Table} {v : Cl} {l r : DB} (hv : CSat g v) (hl : Good g l) (hr : Good g r) :
     Good g (DB.nl v l r) := by
-  cases l with
-  | e => exact ⟨hv, trivial, hr⟩
-  | n a b c => exact ⟨hv, hl, hr⟩
+  cases l <;> exact ⟨hv, hl, hr⟩
 
 theorem nr_good {g : Table} {v : Cl} {l r : DB} (hv : CSat g v) (hl : Good g l) (hr : Good g r) :
     Good g (DB.nr v l r) := by
-  cases r with
-  | e => exact ⟨hv, hl, trivial⟩
-  | n a b c => exact ⟨hv, hl, hr⟩
+  cases r <;> exact ⟨hv, hl, hr⟩
 
 theorem set_good {g : Table} {x : Cl} (hx : CSat g x) :
     ∀ (f : Nat) (t : DB) (k : Nat), Good g t → Good g (DB.set f t k x)
@@ -1173,13 +1040,13 @@ theorem set_good {g : Table} {x : Cl} (hx : CSat g x) :
       · exact nl_good (taut_sat g) (set_good hx f .e _ trivial) trivial
     · exact (⟨hx, trivial, trivial⟩ : CSat g x ∧ True ∧ True)
   | f + 1, .n v l r, k, h => by
-    have h' : CSat g v ∧ Good g l ∧ Good g r := h
+    obtain ⟨h1, h2, h3⟩ := h
     unfold DB.set
     cases Nat.beq k 1
     · cases Nat.beq (Nat.land k 1) 0
-      · exact nr_good h'.1 h'.2.1 (set_good hx f r _ h'.2.2)
-      · exact nl_good h'.1 (set_good hx f l _ h'.2.1) h'.2.2
-    · exact (⟨hx, h'.2.1, h'.2.2⟩ : CSat g x ∧ Good g l ∧ Good g r)
+      · exact nr_good h1 h2 (set_good hx f r _ h3)
+      · exact nl_good h1 (set_good hx f l _ h2) h3
+    · exact (⟨hx, h2, h3⟩ : CSat g x ∧ Good g l ∧ Good g r)
 
 /-! ## The certificate stream
 
@@ -1247,10 +1114,9 @@ theorem join_sat {g : Table} {acc : Option Cl} {x : Cl} (ha : ∀ c, acc = some 
   | none => simp only [join, Option.some.injEq] at h; subst h; exact hx
   | some a =>
     simp only [join] at h
-    cases hb : Nat.beq (Nat.land (resolve a x).p (resolve a x).q) 0
-    · rw [hb] at h; simp only [cond_false, Option.some.injEq] at h; subst h; exact taut_sat g
-    · rw [hb] at h; simp only [cond_true, Option.some.injEq] at h; subst h
-      exact resolve_sound (ha a rfl) hx
+    cases hb : Nat.beq (Nat.land (resolve a x).p (resolve a x).q) 0 <;>
+      simp only [hb, cond_false, cond_true, Option.some.injEq] at h <;> subst h
+    exacts [taut_sat g, resolve_sound (ha a rfl) hx]
 
 theorem inner_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) :
     ∀ f t s, St.ok g t → St.ok g (inner f t s) := by
@@ -1274,7 +1140,7 @@ theorem inner_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) :
       · cases ha : t.acc with
         | none => exact ih _ _ ⟨hdb, hacc, hlast⟩
         | some c =>
-          exact ih _ _ ⟨set_good (hacc c ha) _ _ _ hdb, (fun _ h => by cases h), hacc c ha⟩
+          exact ih _ _ ⟨set_good (hacc c ha) _ _ _ hdb, nofun, hacc c ha⟩
     · exact ⟨hdb, hacc, hlast⟩
 
 theorem outer_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) (blk : Nat → Nat)
@@ -1288,10 +1154,7 @@ theorem outer_ok {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) (b
     cases Nat.blt j NB
     · exact ht
     · simp only [cond_true]
-      have h' := inner_ok hprem F t (blk j) ht
-      cases Nat.beq (inner F t (blk j)).n 0
-      · exact ih _ _ h'
-      · exact ih _ _ h'
+      cases Nat.beq (inner F t (blk j)).n 0 <;> exact ih _ _ (inner_ok hprem F t (blk j) ht)
 
 def empty (c : Cl) : Bool := match c with
   | ⟨p, q⟩ => Nat.beq p 0 && Nat.beq q 0
@@ -1300,13 +1163,11 @@ def start : St := ⟨.e, 0, none, taut⟩
 
 theorem refute {g : Table} (hprem : ∀ code, Sat (value g) (premise code)) (blk : Nat → Nat)
     (NB F G : Nat) (h : empty (outer blk NB F G 0 start).last = true) : False := by
-  have hs := (outer_ok hprem blk NB F G 0 start ⟨trivial, (fun _ h => by cases h), taut_sat g⟩).2.2
+  have hs := (outer_ok hprem blk NB F G 0 start ⟨trivial, nofun, taut_sat g⟩).2.2
   generalize (outer blk NB F G 0 start).last = r at h hs
   obtain ⟨p, q⟩ := r
-  simp only [empty, Bool.and_eq_true] at h
-  have hp : p = 0 := Nat.eq_of_beq_eq_true h.1
-  have hq : q = 0 := Nat.eq_of_beq_eq_true h.2
-  subst hp hq
+  simp [empty] at h
+  obtain ⟨rfl, rfl⟩ := h
   obtain ⟨i, hi | hi⟩ := hs <;> simp at hi
 
 end CC8
@@ -1322,89 +1183,58 @@ end CC8
 theorem Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_case2Proof : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_R1.H2 := by
   dsimp only [OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_R1.H2]
   intro h hp h678 h789 hl hr c0 c1 c2 c3 c4 c5
-  refine Classical.byContradiction fun hc => ?_
+  by_contra hc
   refine CC8.refute (g := h) ?_ CC8.blk 47 700 48 CC8.ok
   apply CC8.premise_sat (g := h) hp
   · intro r hr
-    have v18 : CC8.value h 18 = h 0 1 2 := CC8.value_turn h 0 1 2
-    have v564 : CC8.value h 564 = h 2 3 4 := CC8.value_turn h 2 3 4
-    have v1110 : CC8.value h 1110 = h 4 5 6 := CC8.value_turn h 4 5 6
-    have v1383 : CC8.value h 1383 = h 5 6 7 := CC8.value_turn h 5 6 7
-    have v1656 : CC8.value h 1656 = h 6 7 8 := CC8.value_turn h 6 7 8
-    have v1929 : CC8.value h 1929 = h 7 8 9 := CC8.value_turn h 7 8 9
-    have v2202 : CC8.value h 2202 = h 8 9 10 := CC8.value_turn h 8 9 10
-    have v2475 : CC8.value h 2475 = h 9 10 11 := CC8.value_turn h 9 10 11
-    have v2748 : CC8.value h 2748 = h 10 11 12 := CC8.value_turn h 10 11 12
-    have v3021 : CC8.value h 3021 = h 11 12 13 := CC8.value_turn h 11 12 13
-    have v3038 : CC8.value h 3038 = h 11 13 14 := CC8.value_turn h 11 13 14
-    simp only [CC8.pins, List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp [CC8.pins] at hr
     rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
     · revert h678
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1656]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1656 6 7 8]
       cases h 6 7 8 <;> decide
     · revert h789
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1929]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1929 7 8 9]
       cases h 7 8 9 <;> decide
     · revert hl
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1383, v2202]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1383 5 6 7, CC8.V h 2202 8 9 10]
       cases h 5 6 7 <;> cases h 8 9 10 <;> decide
     · revert hl
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1383, v2202]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1383 5 6 7, CC8.V h 2202 8 9 10]
       cases h 5 6 7 <;> cases h 8 9 10 <;> decide
     · revert hr
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1110, v2202]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1110 4 5 6, CC8.V h 2202 8 9 10]
       cases h 4 5 6 <;> cases h 8 9 10 <;> decide
     · revert hr
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v1110, v2202]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 1110 4 5 6, CC8.V h 2202 8 9 10]
       cases h 4 5 6 <;> cases h 8 9 10 <;> decide
     · revert c0
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v2475, v1383]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 2475 9 10 11, CC8.V h 1383 5 6 7]
       cases h 9 10 11 <;> cases h 5 6 7 <;> decide
     · revert c0
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v2475, v1383]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 2475 9 10 11, CC8.V h 1383 5 6 7]
       cases h 9 10 11 <;> cases h 5 6 7 <;> decide
     · revert c1
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v3021, v3038]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 3021 11 12 13, CC8.V h 3038 11 13 14]
       cases h 11 12 13 <;> cases h 11 13 14 <;> decide
     · revert c2
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v3021]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 3021 11 12 13]
       cases h 11 12 13 <;> decide
     · revert c3
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v564]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 564 2 3 4]
       cases h 2 3 4 <;> decide
     · revert c4
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v3038]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 3038 11 13 14]
       cases h 11 13 14 <;> cases h 0 1 2 <;> decide
     · revert c4
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v18]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 18 0 1 2]
       cases h 11 13 14 <;> cases h 0 1 2 <;> decide
     · revert c5
-      simp only [CC8.Sat, CC8.Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
-        exists_eq_left, v2748]
+      simp only [CC8.Sc, CC8.Sn, CC8.V h 2748 10 11 12]
       cases h 10 11 12 <;> decide
-  · intro a b c d e ab bc cd de hx
-    exact hc (Or.inl ⟨a, b, c, d, e, ab, bc, cd, de, hx.1, hx.2.1, hx.2.2⟩)
-  · intro a b c d e f ab bc cd de ef hx
-    exact hc (Or.inr (Or.inl ⟨a, b, c, d, e, f, ab, bc, cd, de, ef, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩))
-  · intro a b x y u v ax xy yb au uv vb hx
-    exact hc (Or.inr (Or.inr (Or.inl
-      ⟨a, b, x, y, u, v, ax, xy, yb, au, uv, vb, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩)))
-  · intro a b x u v w ax xb au uv vw wb hx
-    exact hc (Or.inr (Or.inr (Or.inr
-      ⟨a, b, x, u, v, w, ax, xb, au, uv, vw, wb, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩)))
+  · exact fun a b c d e ab bc cd de hx => hc (.inl ⟨a, b, c, d, e, ab, bc, cd, de, hx⟩)
+  · exact fun a b c d e f ab bc cd de ef hx => hc (.inr (.inl ⟨a, b, c, d, e, f, ab, bc, cd, de, ef, hx⟩))
+  · exact fun a b x y u v ax xy yb au uv vb hx => hc (.inr (.inr (.inl ⟨a, b, x, y, u, v, ax, xy, yb, au, uv, vb, hx⟩)))
+  · exact fun a b x u v w ax xb au uv vw wb hx => hc (.inr (.inr (.inr ⟨a, b, x, u, v, w, ax, xb, au, uv, vw, wb, hx⟩)))
 
 end OMACombCase2
 

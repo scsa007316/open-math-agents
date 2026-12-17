@@ -9,62 +9,32 @@ open Finset
 namespace LB2k1052
 
 
-theorem mod3 : ∀ p e : ℕ, (p % 3 = 2 ∧ Odd e → 3 ∣ 1 + p ^ e) ∧ ((p % 3 = 1 ∨ (p % 3 = 2 ∧ Even e)) → ¬ 3 ∣ 1 + p ^ e) := by
-  intro p e
-  have h4 : ∀ k : ℕ, 4 ^ k % 3 = 1 := by
-    intro k
+-- shorter proof of `prod3` adapted from merged proofs/Erdos1052.erdos_1052.R2.H2.R2.H1.R3.H2.R1.H1.R2.H3.lean
+lemma sq_mod3 {p : ℕ} (h : p % 3 = 1 ∨ p % 3 = 2) (k : ℕ) : (p ^ 2) ^ k % 3 = 1 := by
+  have h2 : p ^ 2 % 3 = 1 := by
     rw [Nat.pow_mod]
-    simp
-  constructor
-  · rintro ⟨hp, k, hk⟩
-    have h1 : p ^ e % 3 = 2 := by
-      rw [Nat.pow_mod, hp, hk, pow_succ, pow_mul]
-      have := h4 k
-      norm_num at this ⊢
-      omega
-    omega
-  · rintro (hp | ⟨hp, k, hk⟩)
-    · have h1 : p ^ e % 3 = 1 := by
-        rw [Nat.pow_mod, hp]
-        simp
-      omega
-    · have h1 : p ^ e % 3 = 1 := by
-        rw [Nat.pow_mod, hp, hk, ← two_mul, pow_mul]
-        have := h4 k
-        norm_num at this ⊢
-        exact this
-      omega
+    rcases h with h | h <;> rw [h]
+  rw [Nat.pow_mod, h2, Nat.one_pow]
 
+lemma pow_mod3_two {p e : ℕ} (h2 : p % 3 = 2) (he : Odd e) : p ^ e % 3 = 2 := by
+  obtain ⟨k, rfl⟩ := he
+  rw [pow_succ, pow_mul, Nat.mul_mod, sq_mod3 (Or.inr h2) k, h2]
 
-theorem prod3 : ∀ (P : Finset ℕ) (e : ℕ → ℕ), (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ≤ (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := by
+theorem prod3 : ∀ (P : Finset ℕ) (e : ℕ → ℕ),
+    (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ≤ (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := by
   intro P e
-  induction P using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.filter_insert]
-    have h1 : 1 + a ^ e a ≠ 0 := by positivity
-    have h2 : ∏ p ∈ s, (1 + p ^ e p) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun p _ => by positivity
-    rw [Nat.factorization_mul h1 h2, Finsupp.add_apply]
-    by_cases hc : a % 3 = 2 ∧ Odd (e a)
-    · rw [if_pos hc, Finset.card_insert_of_notMem (fun h => ha (Finset.mem_filter.mp h).1)]
-      have hd : 3 ∣ 1 + a ^ e a := (mod3 a (e a)).1 hc
-      have := (Nat.prime_three.dvd_iff_one_le_factorization h1).mp hd
-      omega
-    · rw [if_neg hc]
-      omega
-
-
-
-
-
-
-
-
-
-
-
-
+  rw [Nat.factorization_prod (fun _ _ => by positivity), Finsupp.finsetSum_apply]
+  calc (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card
+      = ∑ _p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), 1 := by simp
+    _ ≤ ∑ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p).factorization 3 := by
+        refine Finset.sum_le_sum fun p hp => ?_
+        obtain ⟨_, h2, he⟩ := Finset.mem_filter.mp hp
+        have h3 : 3 ∣ 1 + p ^ e p := by
+          have := pow_mod3_two h2 he
+          omega
+        exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp h3
+    _ ≤ ∑ p ∈ P, (1 + p ^ e p).factorization 3 :=
+        Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
 
 end LB2k1052
 
