@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_9311
+open Finset
 
 open scoped BigOperators ContDiff
 open OMA.S_mo_9311
@@ -27,14 +28,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_9311.main := by
     calc
       interpolate B C data (u, v) = ∑ k, ∑ l, ∑ r, ∑ s, term k l r s := by
         unfold interpolate
-        refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+        refine sum_congr rfl fun k _ => sum_congr rfl fun l _ => ?_
         change data k l * (B k u * C l v) = ∑ r, ∑ s, term k l r s
         rw [hb k u hu, hc l v hv, Fintype.sum_mul_sum]
-        simp only [Finset.mul_sum, term]
-        refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun s _ => ?_
+        simp only [mul_sum, term]
+        refine sum_congr rfl fun r _ => sum_congr rfl fun s _ => ?_
         ring
       _ = ∑ r, ∑ s, ∑ k, ∑ l, term k l r s := by
         simpa only [Fintype.sum_prod_type] using
-          (Finset.sum_comm (f := fun (kl : Fin m × Fin n) (rs : Fin 4 × Fin 4) =>
-            term kl.1 kl.2 rs.1 rs.2) (s := Finset.univ) (t := Finset.univ))
-      _ = _ := by simp only [Finset.sum_mul, term]
+          (sum_comm (f := fun (kl : Fin m × Fin n) (rs : Fin 4 × Fin 4) =>
+            term kl.1 kl.2 rs.1 rs.2) (s := univ) (t := univ))
+      _ = _ := by simp only [sum_mul, term]

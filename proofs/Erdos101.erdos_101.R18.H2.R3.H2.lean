@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R18_H2_R3
+open Finset
 
 open EuclideanGeometry
 
@@ -13,12 +14,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R18_H2_R3.H2 := by
     S.sigma (fun b => A b ×ˢ S ×ˢ S)
   apply le_trans (b := (B.card : ℝ))
   · apply Nat.cast_le.mpr
-    apply Finset.card_le_card_of_injOn (fun q => ⟨q.2.1, q.1, q.2.2⟩)
+    apply card_le_card_of_injOn (fun q => ⟨q.2.1, q.1, q.2.2⟩)
     · rintro ⟨a,b,c,d⟩ h
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product] at h
-      exact Finset.mem_sigma.mpr ⟨h.1.2.1, Finset.mem_product.mpr
-        ⟨Finset.mem_filter.mpr ⟨h.1.1, h.2.1, h.2.2.2.2.1⟩,
-          Finset.mem_product.mpr h.1.2.2⟩⟩
+      simp only [mem_coe, mem_filter, mem_product] at h
+      exact mem_sigma.mpr ⟨h.1.2.1, mem_product.mpr
+        ⟨mem_filter.mpr ⟨h.1.1, h.2.1, h.2.2.2.2.1⟩,
+          mem_product.mpr h.1.2.2⟩⟩
     · rintro ⟨a,b,c,d⟩ _ ⟨a',b',c',d'⟩ _ h
       cases h
       rfl
@@ -26,14 +27,14 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R18_H2_R3.H2 := by
     have hn : 0 ≤ n := Nat.cast_nonneg _
     calc
       (B.card : ℝ) = ∑ b ∈ S, ((A b).card : ℝ) * (n * n) := by
-        simp [B, Finset.card_sigma, n]
+        simp [B, card_sigma, n]
       _ ≤ ∑ b ∈ S, (t * n ^ 3 + (if high b then n ^ 3 else 0)) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro b _
         by_cases h : high b
         · rw [if_pos h]
           have hd : ((A b).card : ℝ) ≤ n := by
-            exact Nat.cast_le.mpr (Finset.card_filter_le S _)
+            exact Nat.cast_le.mpr (card_filter_le S _)
           have := mul_le_mul_of_nonneg_right hd (mul_nonneg hn hn)
           nlinarith [mul_nonneg ht.le (pow_nonneg hn 3)]
         · rw [if_neg h]
@@ -41,6 +42,6 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R18_H2_R3.H2 := by
           have := mul_le_mul_of_nonneg_right hd (mul_nonneg hn hn)
           linarith only [this]
       _ = _ := by
-        rw [Finset.sum_add_distrib, ← Finset.sum_filter]
+        rw [sum_add_distrib, ← sum_filter]
         simp [n]
         ring
