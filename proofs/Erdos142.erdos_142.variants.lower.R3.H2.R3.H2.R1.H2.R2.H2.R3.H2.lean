@@ -3,7 +3,6 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R1_H2_R2_H2
 /-!
 # A colouring with 3^k colours whose monochromatic three-term progressions have step divisible by 12^k
 
-Step H2 of reduction R3.H2.R3.H2.R1.H2.R2.H2.R3 of Erdős 142 (reduction by @DPS0340): for every k
 there is c : ℕ → Fin (3^k) such that c a = c (a + t) = c (a + 2t) forces 12^k ∣ t.
 
 Proof. The residues mod 12 have a colouring `gl` with three colours, 0 0 1 0 0 1 1 2 2 1 2 2,
@@ -25,6 +24,7 @@ theorem gl_spec : ∀ r < 12, ∀ s < 12, gl r = gl ((r + s) % 12) →
     gl ((r + s) % 12) = gl ((r + 2 * s) % 12) → s = 0 := by decide
 
 /-- Colour a by the colours of its first k digits in base 12. -/
+-- shorter proof of `col` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R3.H2.R2.H2.R1.H2.R3.H2.R2.H2.lean
 theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
     c a = c (a + t) → c (a + t) = c (a + 2 * t) → 12 ^ k ∣ t := by
   intro k
@@ -33,16 +33,15 @@ theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
   | succ k ih =>
     obtain ⟨c, hc⟩ := ih
     have hg : ∀ a : ℕ, gl (a % 12) < 3 := fun a => gl_lt _ (Nat.mod_lt _ (by norm_num))
-    refine ⟨fun a => ⟨gl (a % 12) + 3 * (c (a / 12)).val, by
+    have hlt : ∀ a : ℕ, gl (a % 12) + 3 * (c (a / 12)).val < 3 ^ (k + 1) := by
+      intro a
       have h1 := hg a
       have h2 := (c (a / 12)).isLt
       rw [pow_succ]
-      omega⟩, ?_⟩
+      omega
+    refine ⟨fun a => ⟨gl (a % 12) + 3 * (c (a / 12)).val, hlt a⟩, ?_⟩
     intro a t h1 h2
-    have e1 : gl (a % 12) + 3 * (c (a / 12)).val
-        = gl ((a + t) % 12) + 3 * (c ((a + t) / 12)).val := congrArg Fin.val h1
-    have e2 : gl ((a + t) % 12) + 3 * (c ((a + t) / 12)).val
-        = gl ((a + 2 * t) % 12) + 3 * (c ((a + 2 * t) / 12)).val := congrArg Fin.val h2
+    simp only [Fin.ext_iff] at h1 h2
     have g0 := hg a
     have g1 := hg (a + t)
     have g2 := hg (a + 2 * t)
@@ -50,9 +49,8 @@ theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
     have d2 : gl ((a + t) % 12) = gl ((a + 2 * t) % 12) := by omega
     have v1 : (c (a / 12)).val = (c ((a + t) / 12)).val := by omega
     have v2 : (c ((a + t) / 12)).val = (c ((a + 2 * t) / 12)).val := by omega
-    have m1 : (a + t) % 12 = (a % 12 + t % 12) % 12 := Nat.add_mod _ _ _
     have m2 : (a + 2 * t) % 12 = (a % 12 + 2 * (t % 12)) % 12 := by omega
-    rw [m1] at d1 d2
+    rw [Nat.add_mod] at d1 d2
     rw [m2] at d2
     have hs := gl_spec (a % 12) (Nat.mod_lt _ (by norm_num)) (t % 12)
       (Nat.mod_lt _ (by norm_num)) d1 d2
@@ -61,7 +59,9 @@ theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
     have q2 : (a + 2 * (12 * t')) / 12 = a / 12 + 2 * t' := by omega
     rw [q1] at v1 v2
     rw [q2] at v2
-    exact pow_succ' 12 k ▸ Nat.mul_dvd_mul_left 12 (hc _ _ (Fin.ext v1) (Fin.ext v2))
+    have hk := hc (a / 12) t' (Fin.ext v1) (Fin.ext v2)
+    rw [pow_succ']
+    exact Nat.mul_dvd_mul_left 12 hk
 
 end OMABase12
 

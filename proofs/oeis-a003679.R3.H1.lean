@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a003679_R3
 import Mathlib
 
--- Credit: @longvvy
 -- Reuses Ankeny's squarefree three-square core (specialized to `m ≡ 3 (mod 8)`)
 -- from proofs/Erdos1107.erdos_1107.variants.two.R2.H1.lean / proofs/oeis-a283617.R1.H3.lean.
 
@@ -32,13 +31,13 @@ theorem three_squares_mod8_three_of_squarefree
   obtain ⟨x, y, z, hxyz⟩ := T m hm hmk
   exact ⟨s * x, s * y, s * z, by rw [← hsm, ← hxyz]; ring⟩
 
+-- shorter proof of `dvd_of_dvd_sq_add` adapted from merged proofs/oeis-a023105.lean
 lemma dvd_of_dvd_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : ℤ)
     (hmR : (p : ℤ) ∣ m - R ^ 2) (hpm : ¬ (p : ℤ) ∣ m) (e y : ℤ)
     (h : (p : ℤ) ∣ e ^ 2 + m * y ^ 2) : (p : ℤ) ∣ e ∧ (p : ℤ) ∣ y := by
   have hm' : (m : ZMod p) = (R : ZMod p) ^ 2 := by
     have h0 := (ZMod.intCast_zmod_eq_zero_iff_dvd (m - R ^ 2) p).mpr hmR
-    push_cast at h0
-    linear_combination h0
+    grind
   have hR : (R : ZMod p) ≠ 0 := by
     intro hR
     apply hpm
@@ -46,9 +45,7 @@ lemma dvd_of_dvd_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : ℤ)
     simp
   have h' : (e : ZMod p) ^ 2 + (R : ZMod p) ^ 2 * (y : ZMod p) ^ 2 = 0 := by
     have h0 := (ZMod.intCast_zmod_eq_zero_iff_dvd (e ^ 2 + m * y ^ 2) p).mpr h
-    push_cast at h0
-    rw [hm'] at h0
-    exact h0
+    grind
   have hy : (y : ZMod p) = 0 := by
     by_contra hy
     have hRy : (R : ZMod p) * (y : ZMod p) ≠ 0 := mul_ne_zero hR hy
@@ -57,12 +54,11 @@ lemma dvd_of_dvd_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : ℤ)
       field_simp
       linear_combination -h'
     exact (ZMod.exists_sq_eq_neg_one_iff.mp hsq) hp
-  have he : (e : ZMod p) = 0 := by
-    rw [hy] at h'
-    simpa using h'
+  have he : (e : ZMod p) = 0 := by grind
   exact ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd e p).mp he,
     (ZMod.intCast_zmod_eq_zero_iff_dvd y p).mp hy⟩
 
+-- shorter proof of `even_padicValNat_sq_add` adapted from merged proofs/oeis-a023105.lean
 lemma even_padicValNat_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : ℤ)
     (hmR : (p : ℤ) ∣ m - R ^ 2) (hpm : ¬ (p : ℤ) ∣ m) :
     ∀ (N : ℕ) (e y : ℤ), (N : ℤ) = e ^ 2 + m * y ^ 2 → Even (padicValNat p N) := by
@@ -84,8 +80,7 @@ lemma even_padicValNat_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : �
       obtain ⟨N', rfl⟩ := hdvd
       have hN'0 : N' ≠ 0 := by rintro rfl; simp at hN0
       have hN' : (N' : ℤ) = e' ^ 2 + m * y' ^ 2 := by
-        have h2 : (p : ℤ) ^ 2 * (N' : ℤ) = (p : ℤ) ^ 2 * (e' ^ 2 + m * y' ^ 2) := by
-          have := hN; push_cast at this; linear_combination this
+        have h2 : (p : ℤ) ^ 2 * (N' : ℤ) = (p : ℤ) ^ 2 * (e' ^ 2 + m * y' ^ 2) := by grind
         exact mul_left_cancel₀ (pow_ne_zero 2 hp0) h2
       have hlt : N' < p ^ 2 * N' := by
         have h1 : 1 < p ^ 2 := Nat.one_lt_pow (by norm_num) hpp.one_lt
@@ -95,6 +90,7 @@ lemma even_padicValNat_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : �
       exact Even.add even_two hev
     · rw [padicValNat.eq_zero_of_not_dvd hpN]; exact Even.zero
 
+-- shorter proof of `form_is_two_squares` adapted from merged proofs/oeis-a023105.lean
 lemma form_is_two_squares (m Q : ℕ) (hQ0 : 0 < Q) (hm : Squarefree m) (hQm : m ∣ Q + 1)
     (hQ : ∀ p : ℕ, p.Prime → p % 4 = 3 → ¬ p ∣ Q) (G : ℕ) (R e y : ℤ)
     (h1 : (m : ℤ) = R ^ 2 + G) (h2 : (Q : ℤ) * G = e ^ 2 + m * y ^ 2) (h3 : (m : ℤ) ∣ R - e) :
@@ -126,9 +122,7 @@ lemma form_is_two_squares (m Q : ℕ) (hQ0 : 0 < Q) (hm : Squarefree m) (hQm : m
       rw [← hm', h1, hG']; ring
     have e2 : G' * (Q - y ^ 2) = p * (e' ^ 2 + R' ^ 2 * y ^ 2) := by
       apply mul_left_cancel₀ hp0
-      have h2' := h2
-      rw [hG', hm', e1] at h2'
-      linear_combination h2'
+      grind
     have hdvd : (p : ℤ) ∣ G' * (Q - y ^ 2) := ⟨_, e2⟩
     rcases hprime.dvd_or_dvd hdvd with hG'p | hQy
     · have hm'p : (p : ℤ) ∣ m' := by rw [e1]; exact dvd_add (dvd_mul_right _ _) hG'p
@@ -160,6 +154,7 @@ lemma form_is_two_squares (m Q : ℕ) (hQ0 : 0 < Q) (hm : Squarefree m) (hQm : m
   rw [padicValNat.mul hQ0.ne' hG0, padicValNat.eq_zero_of_not_dvd (hQ p hpp hp4), zero_add] at hev
   exact hev
 
+-- shorter proof of `mink` adapted from merged proofs/oeis-a023105.lean
 lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
     ∃ x y z : ℤ, ¬(x = 0 ∧ y = 0 ∧ z = 0) ∧
       (Q : ℤ) * (Q * x + b * y + m * z) ^ 2 + (Q * x + b * y) ^ 2 + m * y ^ 2 < 2 * m * Q := by
@@ -177,8 +172,7 @@ lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
     simp [M, Matrix.det_fin_three]
     ring
   let f : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ) := Matrix.toLin' M
-  have hfdet : LinearMap.det f = a * c * m * Q := by
-    rw [LinearMap.det_toLin', hdet]
+  have hfdet : LinearMap.det f = a * c * m * Q := by aesop
   have hdpos : 0 < a * c * m * Q := by positivity
   let g : (Fin 3 → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin 3) :=
     (WithLp.linearEquiv 2 ℝ (Fin 3 → ℝ)).symm.toLinearMap
@@ -196,13 +190,8 @@ lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
     rw [hfdet, hBvol] at h1
     exact h1
   have fund := ZSpan.isAddFundamentalDomain' (Pi.basisFun ℝ (Fin 3)) (volume : Measure (Fin 3 → ℝ))
-  have hF : volume (ZSpan.fundamentalDomain (Pi.basisFun ℝ (Fin 3))) = 1 := by
-    rw [ZSpan.fundamentalDomain_pi_basisFun, volume_pi, Measure.pi_pi]
-    simp
-  have h_symm : ∀ v ∈ s, -v ∈ s := by
-    intro v hv
-    simp only [s, B, Set.mem_preimage, mem_ball_zero_iff, map_neg, norm_neg] at hv ⊢
-    exact hv
+  have hF : volume (ZSpan.fundamentalDomain (Pi.basisFun ℝ (Fin 3))) = 1 := by simp [ZSpan.fundamentalDomain_pi_basisFun, volume_pi, Measure.pi_pi]
+  have h_symm : ∀ v ∈ s, -v ∈ s := by simp [s, B, Set.mem_preimage, map_neg, norm_neg]
   have h_conv : Convex ℝ s :=
     ((convex_ball (0 : EuclideanSpace ℝ (Fin 3)) r).linear_preimage g).linear_preimage f
   have hvol : volume (ZSpan.fundamentalDomain (Pi.basisFun ℝ (Fin 3))) *
@@ -213,29 +202,16 @@ lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
     rw [h8, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
     rw [abs_of_pos (by positivity)]
     have hac : (a * c) ^ 2 = m * Q := by rw [mul_pow, ha2, hc2]; ring
-    have hr3 : r ^ 3 = 2 * (a * c) ^ 2 * r := by
-      have : r ^ 3 = r ^ 2 * r := by ring
-      rw [this, hr2, hac]; ring
-    have hrac : 14 / 10 * (a * c) < r := by
-      have h0 : 0 < a * c := by positivity
-      by_contra hcon
-      have hcon' := not_lt.mp hcon
-      have h1 : r ^ 2 ≤ (14 / 10 * (a * c)) ^ 2 := by gcongr
-      have h2 : (14 / 10 * (a * c)) ^ 2 = 196 / 100 * ((m : ℝ) * Q) := by
-        rw [mul_pow, hac]; norm_num
-      have hmQ : 0 < (m : ℝ) * Q := by positivity
-      rw [hr2, h2] at h1
-      nlinarith
+    have hr3 : r ^ 3 = 2 * (a * c) ^ 2 * r := by grind
+    have hrac : 14 / 10 * (a * c) < r := by nlinarith
     have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
-    have hden : a * c * m * Q = (a * c) ^ 3 := by
-      have : a * c * m * Q = (a * c) * (m * Q) := by ring
-      rw [this, ← hac]; ring
+    have hden : a * c * m * Q = (a * c) ^ 3 := by grind
     rw [hden, hr3]
     have h0 : 0 < a * c := by positivity
     rw [show ((a * c) ^ 3)⁻¹ * (2 * (a * c) ^ 2 * r * (Real.pi * 4 / 3)) =
       (8 * (r * Real.pi)) / (3 * (a * c)) by field_simp; ring]
     rw [lt_div_iff₀ (by positivity)]
-    nlinarith
+    linarith [mul_lt_mul_of_pos_left hpi hr0]
   have hcount : Countable (Submodule.span ℤ (Set.range (Pi.basisFun ℝ (Fin 3)))).toAddSubgroup := by
     change Countable (Submodule.span ℤ (Set.range (Pi.basisFun ℝ (Fin 3))))
     infer_instance
@@ -279,6 +255,7 @@ lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
 
 /-- The heart of the three-square theorem: from the auxiliary data `Q, b, h` to a
 representation of the squarefree number `m`. -/
+-- shorter proof of `three_squares_core` adapted from merged proofs/oeis-a023105.lean
 lemma three_squares_core (m Q : ℕ) (b h : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) (hm : Squarefree m)
     (hQm : m ∣ Q + 1) (hQ : ∀ p : ℕ, p.Prime → p % 4 = 3 → ¬ p ∣ Q)
     (hb : (Q : ℤ) * h = b ^ 2 + m) : S3 m := by
@@ -288,75 +265,38 @@ lemma three_squares_core (m Q : ℕ) (b h : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) (hm
   obtain ⟨e, he⟩ : ∃ e : ℤ, e = Q * x + b * y := ⟨_, rfl⟩
   obtain ⟨R, hR⟩ : ∃ R : ℤ, R = e + m * z := ⟨_, rfl⟩
   obtain ⟨Gi, hGi⟩ : ∃ Gi : ℤ, Gi = Q * x ^ 2 + 2 * b * x * y + h * y ^ 2 := ⟨_, rfl⟩
-  have hlt' : (Q : ℤ) * R ^ 2 + e ^ 2 + m * y ^ 2 < 2 * m * Q := by
-    rw [hR, he]; exact hlt
-  have hQG : (Q : ℤ) * Gi = e ^ 2 + m * y ^ 2 := by
-    rw [hGi, he]; linear_combination y ^ 2 * hb
-  have hG0 : 0 ≤ Gi := by
-    by_contra hneg
-    have h1 : (Q : ℤ) * Gi < 0 := mul_neg_of_pos_of_neg hQz (lt_of_not_ge hneg)
-    have h2 : 0 ≤ e ^ 2 + (m : ℤ) * y ^ 2 := by positivity
-    linarith
-  have hF2 : R ^ 2 + Gi < 2 * m := by
-    by_contra hcon
-    have h1 : (Q : ℤ) * (2 * m) ≤ Q * (R ^ 2 + Gi) :=
-      mul_le_mul_of_nonneg_left (not_lt.mp hcon) hQz.le
-    nlinarith
+  have hlt' : (Q : ℤ) * R ^ 2 + e ^ 2 + m * y ^ 2 < 2 * m * Q := by grind
+  have hQG : (Q : ℤ) * Gi = e ^ 2 + m * y ^ 2 := by grind
+  have hG0 : 0 ≤ Gi := by nlinarith
+  have hF2 : R ^ 2 + Gi < 2 * m := by nlinarith
   have hFpos : 0 < R ^ 2 + Gi := by
     by_contra hcon
-    have hR2 : R ^ 2 = 0 := by nlinarith [sq_nonneg R]
-    have hGi0 : Gi = 0 := by nlinarith [sq_nonneg R]
+    have hR2 : R ^ 2 = 0 := by linarith [sq_nonneg R]
+    have hGi0 : Gi = 0 := by linarith [sq_nonneg R]
     have hR0 : R = 0 := by simpa using hR2
-    have hsum : e ^ 2 + (m : ℤ) * y ^ 2 = 0 := by rw [← hQG, hGi0]; ring
-    have hy0 : y = 0 := by
-      by_contra hy
-      have h1 : 0 < y ^ 2 := by positivity
-      have h2 : 0 < (m : ℤ) * y ^ 2 := mul_pos hmz h1
-      nlinarith [sq_nonneg e]
-    have he0 : e = 0 := by
-      rw [hy0] at hsum
-      have : e ^ 2 = 0 := by linarith
-      simpa using this
-    have hx0 : x = 0 := by
-      rw [he0, hy0] at he
-      have h1 : (Q : ℤ) * x = 0 := by linarith
-      rcases mul_eq_zero.mp h1 with h2 | h2
-      · exact absurd h2 hQz.ne'
-      · exact h2
-    have hz0 : z = 0 := by
-      rw [hR0, he0] at hR
-      have h1 : (m : ℤ) * z = 0 := by linarith
-      rcases mul_eq_zero.mp h1 with h2 | h2
-      · exact absurd h2 hmz.ne'
-      · exact h2
+    have hy0 : y = 0 := by nlinarith
+    have he0 : e = 0 := by aesop
+    have hx0 : x = 0 := by aesop
+    have hz0 : z = 0 := by aesop
     exact hne ⟨hx0, hy0, hz0⟩
   obtain ⟨k, hk⟩ := hQm
   have hk' : (Q : ℤ) + 1 = m * k := by exact_mod_cast hk
   have hmF : (m : ℤ) ∣ R ^ 2 + Gi := by
     have h1 : (m : ℤ) ∣ Q * (R ^ 2 + Gi) := by
       refine ⟨k * e ^ 2 + 2 * Q * e * z + Q * m * z ^ 2 + y ^ 2, ?_⟩
-      rw [hR]
-      linear_combination hQG + e ^ 2 * hk'
+      grind
     have hcop : IsCoprime (m : ℤ) (Q : ℤ) := ⟨k, -1, by linear_combination -hk'⟩
     exact hcop.dvd_of_dvd_mul_left h1
   have hFm : R ^ 2 + Gi = m := by
     obtain ⟨t, ht⟩ := hmF
-    have ht0 : 0 < t := by
-      by_contra hcon
-      have : (m : ℤ) * t ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hmz.le (not_lt.mp hcon)
-      linarith
-    have ht2 : t < 2 := by
-      by_contra hcon
-      have : (m : ℤ) * 2 ≤ m * t := mul_le_mul_of_nonneg_left (not_lt.mp hcon) hmz.le
-      linarith
-    have ht1 : t = 1 := by omega
-    rw [ht, ht1, mul_one]
+    have ht0 : 0 < t := by aesop
+    have ht2 : t < 2 := by nlinarith
+    grind
   obtain ⟨G, hG⟩ : ∃ G : ℕ, (G : ℤ) = Gi := ⟨Gi.toNat, Int.toNat_of_nonneg hG0⟩
   obtain ⟨u, w, huw⟩ := form_is_two_squares m Q hQ0 hm ⟨k, hk⟩ hQ G R e y
     (by rw [hG]; exact hFm.symm) (by rw [hG]; exact hQG) ⟨z, by rw [hR]; ring⟩
   refine ⟨R.natAbs, u, w, ?_⟩
   have hcast : ((R.natAbs ^ 2 + u ^ 2 + w ^ 2 : ℕ) : ℤ) = (m : ℤ) := by
-    have hG' : (G : ℤ) = (u : ℤ) ^ 2 + (w : ℤ) ^ 2 := by exact_mod_cast huw
     push_cast
     rw [sq_abs]
     linarith

@@ -2,9 +2,7 @@ import OMAReductions.R_Erdos677_erdos_677_R2_H1_R1
 import Mathlib
 
 -- Step Erdos677.erdos_677.R2.H1.R1.H1: hypothesis H1 of reduction Erdos677.erdos_677.R2.H1.R1
--- Credit: @Valentinhse
 -- The Eisenstein-integer descent for Euler's theorem `x³ + y³ = 2 z³` below is reused verbatim from
--- the merged proof proofs/Erdos672.erdos_672.variants.oblath.R1.H2.lean by @aqron7.
 
 /-! Lemma L (Euler): if `gcd(s, 3t) = 1`, `s + t` is odd and `s ^ 2 + 3 t ^ 2` is a cube, then
 `s + t √-3 = (u + v √-3) ^ 3` for integers `u, v`. Proved in the Eisenstein integers. -/
@@ -33,12 +31,13 @@ lemma ω_sq : ω ^ 2 = -ω - 1 := eta_sq hζ3
 lemma ω_cube : ω ^ 3 = 1 := hζ3.toInteger_cube_eq_one
 
 /-- Integer coordinates in the basis `1, ω` are unique. -/
+-- shorter proof of `coord_zero` adapted from merged proofs/Erdos672.erdos_672.variants.oblath.R1.H2.lean
 lemma coord_zero {a b : ℤ} (h : (a : 𝓞 K3) + b * ω = 0) : a = 0 ∧ b = 0 := by
   have hn : ((a ^ 2 - a * b + b ^ 2 : ℤ) : 𝓞 K3) = 0 := by
     have : ((a ^ 2 - a * b + b ^ 2 : ℤ) : 𝓞 K3) = ((a : 𝓞 K3) + b * ω) * (a + b * ω ^ 2) := by
       push_cast
       linear_combination (-(b : 𝓞 K3) ^ 2 * ω - (a : 𝓞 K3) * b + (b : 𝓞 K3) ^ 2) * ω_sq
-    rw [this, h, zero_mul]
+    grind
   have hz : a ^ 2 - a * b + b ^ 2 = 0 := by exact_mod_cast hn
   constructor <;> nlinarith [sq_nonneg (a - b), sq_nonneg a, sq_nonneg b]
 
@@ -72,6 +71,7 @@ noncomputable abbrev r3 : 𝓞 K3 := 1 + 2 * ω
 lemma r3_sq : r3 ^ 2 = -3 := by
   linear_combination 4 * ω_sq
 
+-- shorter proof of `lemma_L` adapted from merged proofs/Erdos672.erdos_672.variants.oblath.R1.H2.lean
 theorem lemma_L {s t b : ℤ} (hc : IsCoprime s (3 * t)) (hpar : Odd (s + t))
     (hb : s ^ 2 + 3 * t ^ 2 = b ^ 3) :
     ∃ u v : ℤ, s = u ^ 3 - 9 * u * v ^ 2 ∧ t = 3 * u ^ 2 * v - 3 * v ^ 3 := by
@@ -93,8 +93,7 @@ theorem lemma_L {s t b : ℤ} (hc : IsCoprime s (3 * t)) (hpar : Odd (s + t))
     have hB : IsCoprime (s ^ 2 + 3 * t ^ 2) 2 := by
       obtain ⟨k, hk⟩ := hpar
       refine ⟨1, -(2 * k ^ 2 + 2 * k - 2 * k * t - t + 2 * t ^ 2), ?_⟩
-      have : s = 2 * k + 1 - t := by omega
-      rw [this]; ring
+      grind
     obtain ⟨A, B, hAB⟩ := hA.mul_right hB
     refine ⟨A * ρ' + B, B, ?_⟩
     have : ((A * (s ^ 2 + 3 * t ^ 2) + B * (s * 2) : ℤ) : 𝓞 K3) = 1 := by rw [hAB]; simp
@@ -133,8 +132,7 @@ theorem lemma_L {s t b : ℤ} (hc : IsCoprime s (3 * t)) (hpar : Odd (s + t))
         rw [hw] at e2; push_cast at e2
         rw [e2]; ring
       · -- ω γ1 = -d + (c - d) ω, and c - d is even
-        obtain ⟨w, hw⟩ : Even (c - d) := by
-          rcases hco with ⟨i, hi⟩; rcases hd with ⟨j, hj⟩; exact ⟨i - j, by omega⟩
+        obtain ⟨w, hw⟩ : Even (c - d) := by grind
         refine ⟨-d - w, w, ?_⟩
         have : γ1 ^ 3 = (ω * γ1) ^ 3 := by rw [mul_pow, ω_cube, one_mul]
         rw [this, hcd]
@@ -184,17 +182,16 @@ lemma odd_add_of_odd_PQ {u v : ℤ}
     exact ⟨4 * m ^ 3 - 12 * m * v ^ 2 + 4 * v ^ 3, by rw [hu]; ring⟩
   · exact ho
 
-lemma isCoprime_two_of_odd {n : ℤ} (h : Odd n) : IsCoprime n 2 := by
-  obtain ⟨k, rfl⟩ := h
-  exact ⟨1, -k, by ring⟩
+-- shorter proof of `isCoprime_two_of_odd` adapted from merged proofs/Erdos672.erdos_672.variants.oblath.R1.H2.lean
+lemma isCoprime_two_of_odd {n : ℤ} (h : Odd n) : IsCoprime n 2 := by aesop
 
 lemma cube_left {a b c : ℤ} (h : IsCoprime a b) (habc : a * b = c ^ 3) : ∃ d, a = d ^ 3 :=
   Int.eq_pow_of_mul_eq_pow_odd_left h (by decide) habc
 
-lemma natAbs_le_of_mul {a b : ℤ} (hb : b ≠ 0) : a.natAbs ≤ (a * b).natAbs := by
-  rw [Int.natAbs_mul]
-  exact Nat.le_mul_of_pos_right _ (Int.natAbs_pos.mpr hb)
+-- shorter proof of `natAbs_le_of_mul` adapted from merged proofs/Erdos672.erdos_672.variants.oblath.R1.H2.lean
+lemma natAbs_le_of_mul {a b : ℤ} (hb : b ≠ 0) : a.natAbs ≤ (a * b).natAbs := by simp_all [Int.natAbs_mul, Nat.le_mul_of_pos_right]
 
+-- shorter proof of `euler_aux` adapted from merged proofs/Erdos672.erdos_672.variants.oblath.R1.H2.lean
 theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 2 * z ^ 3 → x ≠ y →
     z ≠ 0 → False := by
   induction n using Nat.strong_induction_on with
@@ -211,7 +208,7 @@ theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 
     obtain ⟨p, hp, hpx, hpy⟩ := Nat.Prime.not_coprime_iff_dvd.mp hg
     obtain ⟨x1, rfl⟩ := Int.natCast_dvd.mpr hpx
     obtain ⟨y1, rfl⟩ := Int.natCast_dvd.mpr hpy
-    have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
+    have hp0 : (p : ℤ) ≠ 0 := by grind
     have hpz : (p : ℤ) ∣ z := by
       have h3 : (p : ℤ) ^ 3 ∣ 2 * z ^ 3 := ⟨x1 ^ 3 + y1 ^ 3, by rw [← h]; ring⟩
       have hpp : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
@@ -230,24 +227,21 @@ theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 
     have h1 : x1 ^ 3 + y1 ^ 3 = 2 * z1 ^ 3 := by
       have hp3 : (p : ℤ) ^ 3 ≠ 0 := pow_ne_zero _ hp0
       apply mul_left_cancel₀ hp3
-      linear_combination h
+      grind
     apply ih' x1 y1 z1 h1 (fun e => hxy (by rw [e])) (fun e => hz (by rw [e, mul_zero]))
-    have hz1 : z1.natAbs ≠ 0 := by
-      intro h0; apply hz; simp [Int.natAbs_eq_zero.mp h0]
+    have hz1 : z1.natAbs ≠ 0 := by grind
     rw [Int.natAbs_mul, Int.natAbs_natCast]
     exact lt_mul_left (Nat.pos_of_ne_zero hz1) hp.one_lt
   -- Step B: x, y odd; write x = s + t, y = s - t
   have hxy_even : Even (x + y) := by
     have h2 : Even (x ^ 3 + y ^ 3) := ⟨z ^ 3, by rw [h]; ring⟩
     rw [Int.even_add, Int.even_pow' (by norm_num), Int.even_pow' (by norm_num)] at h2
-    rw [Int.even_add]; exact h2
+    grind
   obtain ⟨s, hs⟩ := hxy_even
   have hxodd : Odd x := by
     rcases Int.even_or_odd x with hx | hx
     · exfalso
-      have hy : Even y := by
-        obtain ⟨r, hr⟩ := hx
-        exact ⟨s - r, by omega⟩
+      have hy : Even y := by grind
       have h2 := Int.isCoprime_iff_gcd_eq_one.mp hcop
       have : (2 : ℤ) ∣ (Int.gcd x y : ℤ) := Int.dvd_coe_gcd hx.two_dvd hy.two_dvd
       rw [h2] at this; norm_num at this
@@ -255,11 +249,9 @@ theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 
   set t := x - s with ht
   have hx' : x = s + t := by omega
   have hy' : y = s - t := by omega
-  have hpar : Odd (s + t) := by rw [← hx']; exact hxodd
-  have ht0 : t ≠ 0 := by intro h0; apply hxy; omega
-  have heq : s * (s ^ 2 + 3 * t ^ 2) = z ^ 3 := by
-    have : (s + t) ^ 3 + (s - t) ^ 3 = 2 * z ^ 3 := by rw [← hx', ← hy']; exact h
-    linarith [this]
+  have hpar : Odd (s + t) := by grind
+  have ht0 : t ≠ 0 := by omega
+  have heq : s * (s ^ 2 + 3 * t ^ 2) = z ^ 3 := by grind
   have hs0 : s ≠ 0 := by
     intro h0; apply hz; rw [h0, zero_mul] at heq; exact pow_eq_zero_iff (by norm_num) |>.mp heq.symm
   have hst : IsCoprime s t := by
@@ -267,7 +259,7 @@ theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 
     exact ⟨a + b, a - b, by rw [← hab, hx', hy']; ring⟩
   have hM3 : 3 ≤ (s ^ 2 + 3 * t ^ 2).natAbs := by
     have : 0 < t ^ 2 := by positivity
-    have : 3 ≤ s ^ 2 + 3 * t ^ 2 := by nlinarith [sq_nonneg s]
+    have : 3 ≤ s ^ 2 + 3 * t ^ 2 := by nlinarith
     omega
   by_cases h3s : (3 : ℤ) ∣ s
   · -- Case 2: 3 ∣ s
@@ -276,18 +268,13 @@ theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 
       rw [isCoprime_comm, Prime.coprime_iff_not_dvd Int.prime_three]
       intro h3; exact Int.prime_three.not_isUnit (hst.isUnit_of_dvd' (dvd_mul_right 3 s') h3)
     have hs't : IsCoprime s' t := hst.of_mul_left_right
-    have h3z : (3 : ℤ) ∣ z := by
-      apply Int.prime_three.dvd_of_dvd_pow (n := 3)
-      exact ⟨s' * (9 * s' ^ 2 + 3 * t ^ 2), by rw [← heq]; ring⟩
+    have h3z : (3 : ℤ) ∣ z := by grind [Int.prime_three.dvd_of_dvd_pow]
     obtain ⟨w, rfl⟩ := h3z
     set M := t ^ 2 + 3 * s' ^ 2 with hM
-    have hw : s' * M = 3 * w ^ 3 := by
-      have : 27 * (s' * M) = 27 * (3 * w ^ 3) := by rw [hM]; linear_combination 3 * heq
-      linarith
+    have hw : s' * M = 3 * w ^ 3 := by grind
     have hM3' : ¬ (3 : ℤ) ∣ M := by
       intro h3
-      have : (3 : ℤ) ∣ t ^ 2 := by
-        have := dvd_sub h3 (dvd_mul_right 3 (s' ^ 2)); rwa [hM, add_sub_cancel_right] at this
+      have : (3 : ℤ) ∣ t ^ 2 := by omega
       have := Int.prime_three.dvd_of_dvd_pow this
       exact Int.prime_three.not_isUnit (h3t.isUnit_of_dvd' this (dvd_refl 3))
     have h3s' : (3 : ℤ) ∣ s' := by
@@ -304,16 +291,9 @@ theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 
     obtain ⟨c, hc⟩ := cube_left hs''M hw'
     obtain ⟨b, hb⟩ := cube_left hs''M.symm (by rw [mul_comm]; exact hw')
     have hL1 : IsCoprime t (3 * (3 * s'')) := h3t.mul_right hs't.symm
-    have hL2 : Odd (t + 3 * s'') := by
-      have : t + 3 * s'' = 3 * (3 * s'') + t - 2 * (3 * s'') := by ring
-      rw [this]
-      obtain ⟨k, hk⟩ := hpar
-      exact ⟨k - 3 * s'', by omega⟩
+    have hL2 : Odd (t + 3 * s'') := by grind
     obtain ⟨u, v, hu, hv⟩ := lemma_L hL1 hL2 (by have := hb; rw [hM] at this; exact this)
-    have hvc : v * ((u - v) * (u + v)) = c ^ 3 := by
-      rw [← hc]
-      have : 3 * (v * ((u - v) * (u + v))) = 3 * s'' := by linear_combination -hv
-      omega
+    have hvc : v * ((u - v) * (u + v)) = c ^ 3 := by grind
     have huv : IsCoprime u v := by
       have h1 : IsCoprime t (3 * s'') := hs't.symm
       rw [hu, hv] at h1
@@ -340,31 +320,19 @@ theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 
     obtain ⟨γ, hγ⟩ := cube_left (hvm.mul_right hvp) hvc
     obtain ⟨α, hα⟩ := cube_left (hmp.mul_right hvm.symm) (by rw [← hvc]; ring)
     obtain ⟨β, hβ⟩ := cube_left (hmp.symm.mul_right hvp.symm) (by rw [← hvc]; ring)
-    have hv0 : v ≠ 0 := by
-      intro h0; apply hs0; rw [h0] at hv; linarith [hv]
-    have hu0 : u ≠ 0 := by
-      intro h0; apply ht0; rw [hu, h0]; ring
-    have hγ0 : γ ≠ 0 := by rintro rfl; apply hv0; rw [hγ]; ring
+    have hγ0 : γ ≠ 0 := by grind
     apply ih' β (-α) γ (by linear_combination -hβ + hα + 2 * hγ) ?_ hγ0 ?_
-    · intro e
-      apply hu0
-      have : β ^ 3 = -(α ^ 3) := by rw [e]; ring
-      linarith [hα, hβ, this]
+    · grind
     · -- |γ| ≤ |c| ≤ |w| < 3 |w| = |z|
-      have hc0 : c ≠ 0 := by
-        rintro rfl; apply hs0; rw [hc]; ring
+      have hc0 : c ≠ 0 := by grind
       have hγc : γ.natAbs ^ 3 ≤ c.natAbs ^ 3 := by
         rw [← Int.natAbs_pow, ← Int.natAbs_pow, ← hγ, ← hvc]
-        have hm : (u - v) * (u + v) ≠ 0 := by
-          intro h0; apply hc0; have := hvc; rw [h0, mul_zero] at this
-          exact pow_eq_zero_iff (by norm_num) |>.mp this.symm
+        have hm : (u - v) * (u + v) ≠ 0 := by grind
         exact natAbs_le_of_mul hm
       have hγc' : γ.natAbs ≤ c.natAbs :=
         (Nat.pow_le_pow_iff_left (by norm_num)).mp hγc
-      have hb0 : b ≠ 0 := by
-        rintro rfl; have : M = 0 := by rw [hb]; ring
-        rw [hM] at this; nlinarith [sq_pos_of_ne_zero ht0, sq_nonneg s'']
-      have hwcb : w ^ 3 = (c * b) ^ 3 := by rw [mul_pow, ← hc, ← hb, hw']
+      have hb0 : b ≠ 0 := by grind
+      have hwcb : w ^ 3 = (c * b) ^ 3 := by grind
       have hw : w.natAbs = c.natAbs * b.natAbs := by
         rw [← Int.natAbs_mul]
         have := congrArg Int.natAbs hwcb
@@ -417,23 +385,18 @@ theorem euler_aux (n : ℕ) : ∀ x y z : ℤ, z.natAbs = n → x ^ 3 + y ^ 3 = 
         rw [e]; exact (huv.symm.add_mul_left_right _).symm
       have h6 : IsCoprime (u - 3 * v) (6 * v) := by
         have := (h2.mul_right h3').mul_right hv'
-        convert this using 2; ring
+        grind
       have e : u + 3 * v = 6 * v + (u - 3 * v) * 1 := by ring
       rw [e]; exact h6.add_mul_left_right _
     rw [hsfac] at ha
     obtain ⟨α, hα⟩ := cube_left (hum.mul_right hup) ha
     obtain ⟨β, hβ⟩ := cube_left (hmp.mul_right hum.symm) (by rw [← ha]; ring)
     obtain ⟨γ, hγ⟩ := cube_left (hmp.symm.mul_right hup.symm) (by rw [← ha]; ring)
-    have hu0 : u ≠ 0 := by intro h0; apply hs0; rw [hsfac, h0, zero_mul]
-    have hv0 : v ≠ 0 := by intro h0; apply ht0; rw [hv, h0]; ring
-    have hα0 : α ≠ 0 := by rintro rfl; apply hu0; rw [hα]; ring
+    have hα0 : α ≠ 0 := by grind
     apply ih' β γ α (by linear_combination -hβ - hγ + 2 * hα) ?_ hα0 ?_
-    · intro e; apply hv0
-      have : β ^ 3 = γ ^ 3 := by rw [e]
-      linarith [hβ, hγ, this]
+    · grind
     · -- |α|^3 = |u| ≤ |s| < |z|^3
-      have hm : (u - 3 * v) * (u + 3 * v) ≠ 0 := by
-        intro h0; apply hs0; rw [hsfac, h0, mul_zero]
+      have hm : (u - 3 * v) * (u + 3 * v) ≠ 0 := by grind
       have h1 : α.natAbs ^ 3 ≤ s.natAbs := by
         rw [← Int.natAbs_pow, ← hα, hsfac]; exact natAbs_le_of_mul hm
       have h2 : z.natAbs ^ 3 = s.natAbs * (s ^ 2 + 3 * t ^ 2).natAbs := by

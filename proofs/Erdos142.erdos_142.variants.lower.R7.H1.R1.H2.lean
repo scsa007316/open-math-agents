@@ -61,6 +61,7 @@ lemma rm {k : ℕ} : Monotone (r k) := by
   rw [zc]
   exact cr (hS.trans (Icc_subset_Icc_right hMN)) hf
 
+-- shorter proof of `ra` adapted from merged proofs/Erdos142.erdos_142.variants.lower.R7.H1.R2.H2.lean
 lemma ra {k : ℕ} (M N : ℕ) : r k (M + N) ≤ r k M + r k N := by
   classical
   obtain ⟨S, hS, hf, zc⟩ := em (M + N)
@@ -83,20 +84,16 @@ lemma ra {k : ℕ} (M N : ℕ) : r k (M + N) ≤ r k M + r k N := by
       obtain ⟨hxS, hxM⟩ := mem_filter.1 hx
       obtain ⟨hx1, hxN⟩ := mem_Icc.1 (hS hxS)
       have hMx : M < x := lt_of_not_ge hxM
+      dsimp only
       refine mem_filter.2 ⟨mem_Icc.2 ⟨?_, ?_⟩, ?_⟩
-      · exact Nat.succ_le_of_lt (Nat.sub_pos_of_lt hMx)
-      · exact (Nat.sub_le_sub_right hxN M).trans_eq (by rw [Nat.add_comm M N]; exact Nat.add_sub_cancel N M)
-      · rw [Nat.add_sub_cancel' hMx.le]
-        exact hxS
+      · omega
+      · omega
+      · rwa [Nat.add_sub_cancel' hMx.le]
     · intro x hx y hy hxy
       obtain ⟨-, hxM⟩ := mem_filter.1 hx
       obtain ⟨-, hyM⟩ := mem_filter.1 hy
-      have hx' : M ≤ x := (lt_of_not_ge hxM).le
-      have hy' : M ≤ y := (lt_of_not_ge hyM).le
       have hxy' : x - M = y - M := hxy
-      calc x = x - M + M := (Nat.sub_add_cancel hx').symm
-        _ = y - M + M := by rw [hxy']
-        _ = y := Nat.sub_add_cancel hy'
+      omega
   have zp : S.card = L.card + R.card := (card_filter_add_card_filter_not (· ≤ M)).symm
   calc r k (M + N) = S.card := zc
     _ = L.card + R.card := zp

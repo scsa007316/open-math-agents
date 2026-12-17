@@ -5,7 +5,6 @@ import OMAReductions.R_Erdos694_erdos_694_R1
 -- Mertens contributions include Terence Tao, A. J. Irving, Giuseppe Sorge,
 -- Robby Sneiderman and Yan Yablonovskiy. The comparison uses the reciprocal product.
 -- The last step inverts the standard prime product to match the target.
--- Credit: @marcusbuffett
 
 section
 open Finset Interval MeasureTheory
@@ -809,125 +808,9 @@ theorem E₂Λ.bound : E₂Λ =O[atTop] (fun x ↦ 1 / log x) := by
 
 theorem E₂Λ.bound' : E₂Λ =o[atTop] (fun _ ↦ (1:ℝ)) := E₂Λ.bound.trans_isLittleO inv_log_eq_o_one
 
+-- shorter proof of `log_zeta_eq_sum` adapted from merged proofs/Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1.H4.R1.H3.lean
 theorem log_zeta_eq_sum (s : ℝ) (hs : 1 < s) :
-    log (riemannZeta (s:ℂ)).re = ∑' n, Λ n / (n^s * log n) := by
-  have hsc : (1 : ℝ) < ((s : ℂ)).re := by simpa using hs
-  
-  have hep := riemannZeta_eulerProduct_exp_log (s := (s : ℂ)) hsc
-  set S : ℂ := ∑' p : Nat.Primes, -Complex.log (1 - (p : ℂ) ^ (-(s : ℂ))) with hS
-  
-  have hcpow : ∀ p : Nat.Primes, (p : ℂ) ^ (-(s : ℂ)) = (((p : ℝ) ^ (-s) : ℝ) : ℂ) := by
-    intro p
-    rw [Complex.ofReal_cpow (by positivity)]
-    push_cast; ring_nf
-  
-  set z : Nat.Primes → ℝ := fun p => (p : ℝ) ^ (-s) with hz
-  
-  have hz_pos : ∀ p : Nat.Primes, 0 < z p := fun p => by
-    have : (0 : ℝ) < (p : ℝ) := by exact_mod_cast p.prop.pos
-    positivity
-  have hz_lt_one : ∀ p : Nat.Primes, z p < 1 := by
-    intro p
-    have hp1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast p.prop.one_lt
-    change (p : ℝ) ^ (-s) < 1
-    rw [Real.rpow_neg (by positivity), inv_lt_one_iff₀]
-    right
-    exact (Real.one_lt_rpow_iff_of_pos (by positivity)).mpr (Or.inl ⟨hp1, by linarith⟩)
-  
-  have hterm : ∀ p : Nat.Primes,
-      -Complex.log (1 - (p : ℂ) ^ (-(s : ℂ))) = ((-Real.log (1 - z p) : ℝ) : ℂ) := by
-    intro p
-    rw [hcpow p]
-    have h1z : (0 : ℝ) < 1 - z p := by have := hz_lt_one p; linarith
-    rw [show (1 : ℂ) - ((z p : ℝ) : ℂ) = (((1 - z p : ℝ)) : ℂ) by push_cast; ring]
-    rw [← Complex.ofReal_log h1z.le]
-    push_cast; ring
-  
-  set Sr : ℝ := ∑' p : Nat.Primes, -Real.log (1 - z p) with hSr
-  have hSeq : S = (Sr : ℂ) := by
-    rw [hS, hSr, Complex.ofReal_tsum]
-    exact tsum_congr hterm
-  have hSim : S.im = 0 := by rw [hSeq]; exact Complex.ofReal_im _
-  have hSre : S.re = Sr := by rw [hSeq]; exact Complex.ofReal_re _
-  
-  have hlog_zeta : Complex.log (riemannZeta (s : ℂ)) = S := by
-    rw [← hep, Complex.log_exp (by rw [hSim]; exact neg_lt_zero.mpr Real.pi_pos)
-      (by rw [hSim]; exact Real.pi_pos.le)]
-  
-  have hkey : Real.log (riemannZeta (s : ℂ)).re = Sr := by
-    have hζim : (riemannZeta (s : ℂ)).im = 0 := riemannZeta_im_eq_zero_of_one_lt hs
-    have hζeq : riemannZeta (s : ℂ) = ((riemannZeta (s : ℂ)).re : ℂ) := by
-      apply Complex.ext <;> simp [hζim]
-    have : Real.log (riemannZeta (s : ℂ)).re
-        = (Complex.log (riemannZeta (s : ℂ))).re := by
-      conv_rhs => rw [hζeq]
-      rw [Complex.log_ofReal_re]
-    rw [this, hlog_zeta, hSre]
-  rw [hkey]
-
-  have habs : ∀ p : Nat.Primes, |z p| < 1 := by
-    intro p
-    rw [abs_of_pos (hz_pos p)]; exact hz_lt_one p
-  have htaylor : ∀ p : Nat.Primes,
-      HasSum (fun n : ℕ => (z p) ^ (n + 1) / (n + 1)) (-Real.log (1 - z p)) :=
-    fun p => hasSum_pow_div_log_of_abs_lt_one (habs p)
-  have hSr_double : Sr = ∑' (p : Nat.Primes) (n : ℕ), (z p) ^ (n + 1) / (n + 1) := by
-    rw [hSr]
-    exact tsum_congr fun p => ((htaylor p).tsum_eq).symm
-  
-  have hsummable_z : Summable z := Nat.Primes.summable_rpow.mpr (by linarith)
-  
-  have hsummable_prime : Summable (fun p : Nat.Primes => -Real.log (1 - z p)) := by
-    have := Real.summable_log_one_add_of_summable hsummable_z.neg
-    convert! this.neg using 1
-  
-  have hg_nonneg : ∀ pk : Nat.Primes × ℕ, 0 ≤ (z pk.1) ^ (pk.2 + 1) / (pk.2 + 1) := by
-    intro pk; positivity [hz_pos pk.1]
-  have hsummable_g : Summable (fun pk : Nat.Primes × ℕ => (z pk.1) ^ (pk.2 + 1) / (pk.2 + 1)) := by
-    rw [summable_prod_of_nonneg hg_nonneg]
-    refine ⟨fun p => (htaylor p).summable, ?_⟩
-    refine hsummable_prime.congr (fun p => ?_)
-    exact ((htaylor p).tsum_eq).symm
-  
-  have hpoint : ∀ (p : Nat.Primes) (n : ℕ),
-      Λ ((p : ℕ) ^ (n + 1)) /
-        ((((p : ℕ) ^ (n + 1) : ℕ) : ℝ) ^ s * Real.log (((p : ℕ) ^ (n + 1) : ℕ) : ℝ))
-      = (z p) ^ (n + 1) / (n + 1) := by
-    intro p n
-    have hp1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast p.prop.one_lt
-    have hlogp : 0 < Real.log (p : ℝ) := Real.log_pos hp1
-    rw [vonMangoldt_apply_pow (Nat.succ_ne_zero n), vonMangoldt_apply_prime p.prop]
-    have hcast : (((p : ℕ) ^ (n + 1) : ℕ) : ℝ) = (p : ℝ) ^ (n + 1) := by push_cast; ring
-    rw [hcast, Real.log_pow]
-    rw [show (z p) ^ (n + 1) = ((p : ℝ) ^ (n + 1)) ^ (-s) by
-      rw [hz]; rw [← Real.rpow_natCast ((p : ℝ) ^ (-s)) (n + 1),
-        ← Real.rpow_natCast ((p : ℝ)) (n + 1), ← Real.rpow_mul (by positivity),
-        ← Real.rpow_mul (by positivity)]; ring_nf]
-    rw [Real.rpow_neg (by positivity)]
-    field_simp
-    push_cast
-    ring
-  
-  set F : ℕ → ℝ := fun n => Λ n / ((n : ℝ) ^ s * Real.log n) with hF
-  
-  have hsupp : Function.support F ⊆ {n : ℕ | IsPrimePow n} := by
-    intro n hn
-    rw [Function.mem_support] at hn
-    simp only [Set.mem_setOf_eq]
-    by_contra hpp
-    apply hn
-    simp only [hF, vonMangoldt_eq_zero_iff.mpr hpp, zero_div]
-  
-  have hprod_eq : (∑' pk : Nat.Primes × ℕ, (z pk.1) ^ (pk.2 + 1) / (pk.2 + 1))
-      = ∑' m : {n : ℕ // IsPrimePow n}, F m.val := by
-    rw [← Equiv.tsum_eq Nat.Primes.prodNatEquiv (fun m : {n : ℕ // IsPrimePow n} => F m.val)]
-    apply tsum_congr
-    intro pk
-    rw [Nat.Primes.coe_prodNatEquiv_apply, hF]
-    exact (hpoint pk.1 pk.2).symm
-  
-  rw [hSr_double, ← hsummable_g.tsum_prod' (fun p => (htaylor p).summable), hprod_eq]
-  exact tsum_subtype_eq_of_support_subset hsupp
+    log (riemannZeta (s:ℂ)).re = ∑' n, Λ n / (n^s * log n) := log_riemannZeta_eq hs
 
 section
 open MeasureTheory Set

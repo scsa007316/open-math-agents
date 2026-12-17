@@ -17,10 +17,10 @@ theorem aurif_identity (v : ℕ) :
 theorem two_pow_four_mul_add_two (k : ℕ) : 2 ^ (4 * k + 2) = 4 * (2 ^ k) ^ 4 := by
   ring
 /-- The plus factor is never divisible by 11 (it is (v+1)^2 + (v+2)^2). -/
+-- shorter proof of `not_z_dvd_plus` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H2.R1.H2.R3.H1.R2.H4.lean
 theorem not_z_dvd_plus (v : ℕ) : ¬ 11 ∣ 2 * v * v + 6 * v + 5 := by
   intro h
-  have h' : ((2 * v * v + 6 * v + 5 : ℕ) : ZMod 11) = 0 := by
-    rw [ZMod.natCast_eq_zero_iff]; exact h
+  have h' := (ZMod.natCast_eq_zero_iff _ _).mpr h
   push_cast at h'
   generalize (v : ZMod 11) = x at h'
   revert x; decide
@@ -35,6 +35,7 @@ theorem plus_mod_fifteen (v : ℕ) (hv : v % 15 = 3) : (2 * v * v + 6 * v + 5) %
   rw [e, Nat.add_mul_mod_self_left]
 /-- A factor F of 2^a + 1 with F = 2 (mod 3), 11 not dividing F and 5 not dividing F
 contradicts the uniqueness of the supplier of 3. -/
+-- shorter proof of `no_bad_factor` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H2.R1.H2.R3.H1.R2.H4.lean
 theorem no_bad_factor {n F : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hu : ∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p = 11)
     (hm : padicValNat 2 n % 4 = 2) (hF : F ∣ 2 ^ padicValNat 2 n + 1)
@@ -43,15 +44,9 @@ theorem no_bad_factor {n F : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   obtain ⟨hzn, hsimp⟩ := simple_of_unique_repeated hn.2.ne' hu
   have hzf : 11 ∈ n.primeFactors := Nat.mem_primeFactors.mpr
     ⟨by decide, hzn, hn.2.ne'⟩
-  let P := (n.primeFactors.erase 2).filter (fun p => ¬ p ∈ ({11} : Finset ℕ))
   obtain ⟨hP, E⟩ := kernel_balance_one hn hzf (by decide) hsimp
-  change ∀ p ∈ P, p.Prime ∧ p ≠ 2 at hP
-  change (2 ^ n.factorization 2 + 1) * (1 + 11 ^ n.factorization 11) *
-      ∏ p ∈ P, (p + 1) = 2 ^ (n.factorization 2 + 1) *
-      11 ^ n.factorization 11 * ∏ p ∈ P, p at E
   rw [Nat.factorization_def n Nat.prime_two] at E
-  have hK := prime_dvd_prime_pow (e := n.factorization 11) (z := 11) (by decide)
-  obtain ⟨_, seed, uniq, _, _, _, _, _⟩ := facts hP hK E
+  obtain ⟨_, seed, uniq, _, _, _, _, _⟩ := facts hP (prime_dvd_prime_pow (z := 11) (by decide)) E
   have h5P := seed 5 (by decide) (by decide) (by decide) (five_dvd_two_pow_add_one hm)
   obtain ⟨c, hc, hcF, hc3⟩ := exists_prime_mod3 F hF3
   have hc2 : c ≠ 2 := by
@@ -59,15 +54,13 @@ theorem no_bad_factor {n F : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     have h2 : 2 ∣ 2 ^ padicValNat 2 n + 1 := hcF.trans hF
     have h2' : 2 ∣ 2 ^ padicValNat 2 n := dvd_pow_self 2 (by omega)
     omega
-  have hcz : c ∉ ({11} : Finset ℕ) := by
-    intro h
+  have hcz : c ∉ ({11} : Finset ℕ) := fun h => by
     rw [Finset.mem_singleton.mp h] at hcF
     exact hFz hcF
   have hcP := seed c hc hc2 hcz (hcF.trans hF)
   have hc5 : c = 5 := uniq 3 (by decide) (by decide) (by decide) c hcP 5 h5P
     (by omega) (by decide)
-  rw [hc5] at hcF
-  exact hF5 hcF
+  exact hF5 (hc5 ▸ hcF)
 /-- The class a = 10 (mod 16) of a = padicValNat 2 n is impossible. -/
 theorem no_class_ten {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hu : ∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p = 11)

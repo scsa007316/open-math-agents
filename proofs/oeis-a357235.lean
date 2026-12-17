@@ -477,6 +477,7 @@ private lemma regVertex_three (n : ℕ) :
   · linear_combination -2 * Real.cos (2 * Real.pi / (n : ℝ)) * hsc
   · ring
 
+-- shorter proof of `no_triple_000` adapted from merged proofs/oeis-a357254.lean
 private lemma no_triple_000 {n k j1 j2 j3 : ℕ} (hn : 3 ≤ n)
     (h12 : j1 ≠ j2) (h13 : j1 ≠ j3) (h23 : j2 ≠ j3) (p : ℝ × ℝ)
     (hp1 : OnInternalSeg n k j1 0 p)
@@ -498,31 +499,7 @@ private lemma no_triple_000 {n k j1 j2 j3 : ℕ} (hn : 3 ≤ n)
   set t3 := (j3 : ℝ) / ((k + 1 : ℕ) : ℝ)
   have hsc : s ^ 2 + c ^ 2 = 1 := Real.sin_sq_add_cos_sq _
   have hfact : 4 * (c - 1) ^ 3 * (c + 1) * (t1 - t2) * (t2 - t3) * (t3 - t1) = 0 := by
-    -- Match polynomial identity modulo s^2 + c^2 = 1
-    have hpoly :
-        ((1 - t1) * 0 + t1 * s - ((1 - t1) * s + t1 * (2 * s * c))) *
-          ((((1 - t2) * c + t2 * (2 * c ^ 2 - 1) - ((1 - t2) * 1 + t2 * c)) *
-            (((1 - t3) * 1 + t3 * c) * ((1 - t3) * s + t3 * (2 * s * c)) -
-             ((1 - t3) * 0 + t3 * s) * ((1 - t3) * c + t3 * (2 * c ^ 2 - 1))) -
-           ((1 - t3) * c + t3 * (2 * c ^ 2 - 1) - ((1 - t3) * 1 + t3 * c)) *
-            (((1 - t2) * 1 + t2 * c) * ((1 - t2) * s + t2 * (2 * s * c)) -
-             ((1 - t2) * 0 + t2 * s) * ((1 - t2) * c + t2 * (2 * c ^ 2 - 1))))) -
-        ((1 - t1) * c + t1 * (2 * c ^ 2 - 1) - ((1 - t1) * 1 + t1 * c)) *
-          ((((1 - t2) * 0 + t2 * s - ((1 - t2) * s + t2 * (2 * s * c))) *
-            (((1 - t3) * 1 + t3 * c) * ((1 - t3) * s + t3 * (2 * s * c)) -
-             ((1 - t3) * 0 + t3 * s) * ((1 - t3) * c + t3 * (2 * c ^ 2 - 1))) -
-           ((1 - t3) * 0 + t3 * s - ((1 - t3) * s + t3 * (2 * s * c))) *
-            (((1 - t2) * 1 + t2 * c) * ((1 - t2) * s + t2 * (2 * s * c)) -
-             ((1 - t2) * 0 + t2 * s) * ((1 - t2) * c + t2 * (2 * c ^ 2 - 1))))) +
-        (((1 - t1) * 1 + t1 * c) * ((1 - t1) * s + t1 * (2 * s * c)) -
-         ((1 - t1) * 0 + t1 * s) * ((1 - t1) * c + t1 * (2 * c ^ 2 - 1))) *
-          (((1 - t2) * 0 + t2 * s - ((1 - t2) * s + t2 * (2 * s * c))) *
-           ((1 - t3) * c + t3 * (2 * c ^ 2 - 1) - ((1 - t3) * 1 + t3 * c)) -
-           ((1 - t3) * 0 + t3 * s - ((1 - t3) * s + t3 * (2 * s * c))) *
-           ((1 - t2) * c + t2 * (2 * c ^ 2 - 1) - ((1 - t2) * 1 + t2 * c))) =
-        4 * s ^ 2 * (c - 1) ^ 2 * (t1 - t2) * (t2 - t3) * (t3 - t1) := by ring
     dsimp only at hdet
-    rw [hpoly] at hdet
     linear_combination -hdet + 4 * (c - 1) ^ 2 * (t1 - t2) * (t2 - t3) * (t3 - t1) * hsc
   have hθ_pos : 0 < 2 * Real.pi / (n : ℝ) := by positivity
   have hθ_lt_pi : 2 * Real.pi / (n : ℝ) < Real.pi := by
@@ -553,6 +530,7 @@ private lemma no_triple_000 {n k j1 j2 j3 : ℕ} (hn : 3 ≤ n)
     · exact sub_ne_zero.mpr ht31
   exact hne hfact
 
+-- shorter proof of `cos_rat_of_triple_001` adapted from merged proofs/oeis-a357254.lean
 private lemma cos_rat_of_triple_001 {n k j1 j2 j3 : ℕ} (hn : 3 ≤ n)
     (_hj1 : 1 ≤ j1) (hj1k : j1 ≤ k) (_hj2 : 1 ≤ j2) (hj2k : j2 ≤ k)
     (hj3 : 1 ≤ j3) (_hj3k : j3 ≤ k) (h12 : j1 ≠ j2) (p : ℝ × ℝ)
@@ -578,32 +556,7 @@ private lemma cos_rat_of_triple_001 {n k j1 j2 j3 : ℕ} (hn : 3 ≤ n)
   set Pval : ℝ := (1 - t3 + t3 ^ 2) - (1 - t3) * (t1 + t2) + (1 - 2 * t3) * t1 * t2
   have hfact : 4 * (c - 1) ^ 3 * (c + 1) * (t1 - t2) *
       (Pval + 2 * t3 * (1 - t1) * (1 - t2) * c) = 0 := by
-    have hpoly :
-        ((1 - t1) * 0 + t1 * s - ((1 - t1) * s + t1 * (2 * s * c))) *
-          ((((1 - t2) * c + t2 * (2 * c ^ 2 - 1) - ((1 - t2) * 1 + t2 * c)) *
-            (((1 - t3) * c + t3 * (2 * c ^ 2 - 1)) * ((1 - t3) * (2 * s * c) + t3 * (s * (4 * c ^ 2 - 1))) -
-             ((1 - t3) * s + t3 * (2 * s * c)) * ((1 - t3) * (2 * c ^ 2 - 1) + t3 * (4 * c ^ 3 - 3 * c))) -
-           ((1 - t3) * (2 * c ^ 2 - 1) + t3 * (4 * c ^ 3 - 3 * c) - ((1 - t3) * c + t3 * (2 * c ^ 2 - 1))) *
-            (((1 - t2) * 1 + t2 * c) * ((1 - t2) * s + t2 * (2 * s * c)) -
-             ((1 - t2) * 0 + t2 * s) * ((1 - t2) * c + t2 * (2 * c ^ 2 - 1))))) -
-        ((1 - t1) * c + t1 * (2 * c ^ 2 - 1) - ((1 - t1) * 1 + t1 * c)) *
-          ((((1 - t2) * 0 + t2 * s - ((1 - t2) * s + t2 * (2 * s * c))) *
-            (((1 - t3) * c + t3 * (2 * c ^ 2 - 1)) * ((1 - t3) * (2 * s * c) + t3 * (s * (4 * c ^ 2 - 1))) -
-             ((1 - t3) * s + t3 * (2 * s * c)) * ((1 - t3) * (2 * c ^ 2 - 1) + t3 * (4 * c ^ 3 - 3 * c))) -
-           ((1 - t3) * s + t3 * (2 * s * c) - ((1 - t3) * (2 * s * c) + t3 * (s * (4 * c ^ 2 - 1)))) *
-            (((1 - t2) * 1 + t2 * c) * ((1 - t2) * s + t2 * (2 * s * c)) -
-             ((1 - t2) * 0 + t2 * s) * ((1 - t2) * c + t2 * (2 * c ^ 2 - 1))))) +
-        (((1 - t1) * 1 + t1 * c) * ((1 - t1) * s + t1 * (2 * s * c)) -
-         ((1 - t1) * 0 + t1 * s) * ((1 - t1) * c + t1 * (2 * c ^ 2 - 1))) *
-          (((1 - t2) * 0 + t2 * s - ((1 - t2) * s + t2 * (2 * s * c))) *
-           ((1 - t3) * (2 * c ^ 2 - 1) + t3 * (4 * c ^ 3 - 3 * c) - ((1 - t3) * c + t3 * (2 * c ^ 2 - 1))) -
-           ((1 - t3) * s + t3 * (2 * s * c) - ((1 - t3) * (2 * s * c) + t3 * (s * (4 * c ^ 2 - 1)))) *
-           ((1 - t2) * c + t2 * (2 * c ^ 2 - 1) - ((1 - t2) * 1 + t2 * c))) =
-        -4 * s ^ 2 * (c - 1) ^ 2 * (t1 - t2) *
-          (((1 - t3 + t3 ^ 2) - (1 - t3) * (t1 + t2) + (1 - 2 * t3) * t1 * t2) +
-           2 * t3 * (1 - t1) * (1 - t2) * c) := by ring
     dsimp only at hdet
-    rw [hpoly] at hdet
     dsimp only [Pval]
     linear_combination hdet +
       4 * (c - 1) ^ 2 * (t1 - t2) *

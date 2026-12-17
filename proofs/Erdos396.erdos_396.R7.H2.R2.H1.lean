@@ -51,23 +51,14 @@ private lemma padicValNat_factorial_rec (p : ℕ) [Fact p.Prime] :
       rw [hval0, hdiv_eq]
       omega
 
+-- shorter proof of `legendre_digits_factorial` adapted from merged proofs/Erdos396.erdos_396.R7.H2.R3.H2.lean
 private lemma legendre_digits_factorial (p : ℕ) (hp : p.Prime) :
     ∀ n : ℕ, (p - 1) * padicValNat p n.factorial + (Nat.digits p n).sum = n := by
   haveI : Fact p.Prime := ⟨hp⟩
   intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    · have hlt : n / p < n := Nat.div_lt_self (Nat.pos_of_ne_zero hn) hp.one_lt
-      have hih := ih (n / p) hlt
-      have hdig : (Nat.digits p n).sum = n % p + (Nat.digits p (n / p)).sum := by
-        rw [Nat.digits_def' hp.one_lt (Nat.pos_of_ne_zero hn), List.sum_cons]
-      rw [padicValNat_factorial_rec p n, hdig]
-      have hdm := Nat.div_add_mod n p
-      have hp1 : 1 ≤ p := hp.one_lt.le
-      zify [hp1] at hih hdm ⊢
-      linarith
+  have := sub_one_mul_padicValNat_factorial (p := p) n
+  have := Nat.digit_sum_le p n
+  omega
 
 private lemma legendre_sum_factorial (p : ℕ) [Fact p.Prime] :
     ∀ K m : ℕ, Nat.log p m ≤ K →
