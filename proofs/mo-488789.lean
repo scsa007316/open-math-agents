@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_488789
+open Finset
 
 namespace OMA.S_mo_488789
 
@@ -17,57 +18,57 @@ private theorem laminar_card_bound (ground : Finset ℕ) (family : Finset (Finse
     · let proper := family.filter (· ⊂ ground)
       have hproper_ne : proper.Nonempty := by
         obtain ⟨s, hs, hsg⟩ := hproper
-        exact ⟨s, Finset.mem_filter.mpr ⟨hs, hsg⟩⟩
-      obtain ⟨block, hblock, hmax⟩ := Finset.exists_max_image proper Finset.card hproper_ne
-      obtain ⟨hblock_in, hblock_lt⟩ := Finset.mem_filter.mp hblock
+        exact ⟨s, mem_filter.mpr ⟨hs, hsg⟩⟩
+      obtain ⟨block, hblock, hmax⟩ := exists_max_image proper card hproper_ne
+      obtain ⟨hblock_in, hblock_lt⟩ := mem_filter.mp hblock
       have hblock_ne := (hmember block hblock_in).1
       have hblock_le := hblock_lt.subset
       let rest := ground \ block
       have hrest_ne : rest.Nonempty :=
-        Finset.sdiff_nonempty_of_card_lt_card (Finset.card_lt_card hblock_lt)
+        sdiff_nonempty_of_card_lt_card (card_lt_card hblock_lt)
       have hpartition : rest.card + block.card = ground.card :=
-        Finset.card_sdiff_add_card_eq_card hblock_le
+        card_sdiff_add_card_eq_card hblock_le
       let inside := family.filter (· ⊆ block)
       let outside := family.filter (· ⊆ rest)
       have hcover : family ⊆ insert ground (inside ∪ outside) := by
         intro s hs
         by_cases heq : s = ground
-        · exact Finset.mem_insert.mpr (Or.inl heq)
-        have hsproper : s ∈ proper := Finset.mem_filter.mpr
+        · exact mem_insert.mpr (Or.inl heq)
+        have hsproper : s ∈ proper := mem_filter.mpr
           ⟨hs, Finset.ssubset_iff_subset_ne.mpr ⟨(hmember s hs).2, heq⟩⟩
-        refine Finset.mem_insert.mpr (Or.inr (Finset.mem_union.mpr ?_))
+        refine mem_insert.mpr (Or.inr (mem_union.mpr ?_))
         rcases hlam s hs block hblock_in with hsub | hsup | hdisj
-        · exact Or.inl (Finset.mem_filter.mpr ⟨hs, hsub⟩)
-        · have heq' : block = s := Finset.eq_of_subset_of_card_le hsup (hmax s hsproper)
-          exact Or.inl (Finset.mem_filter.mpr ⟨hs, heq'.ge⟩)
-        · refine Or.inr (Finset.mem_filter.mpr ⟨hs, ?_⟩)
+        · exact Or.inl (mem_filter.mpr ⟨hs, hsub⟩)
+        · have heq' : block = s := eq_of_subset_of_card_le hsup (hmax s hsproper)
+          exact Or.inl (mem_filter.mpr ⟨hs, heq'.ge⟩)
+        · refine Or.inr (mem_filter.mpr ⟨hs, ?_⟩)
           intro x hx
-          exact Finset.mem_sdiff.mpr ⟨(hmember s hs).2 hx, Finset.disjoint_left.mp hdisj hx⟩
+          exact mem_sdiff.mpr ⟨(hmember s hs).2 hx, disjoint_left.mp hdisj hx⟩
       have filter_bound (region : Finset ℕ) (hne : region.Nonempty) (hlt : region.card < n) :
           (family.filter (· ⊆ region)).card + 1 ≤ 2 * region.card := by
         refine ih region.card hlt region (family.filter (· ⊆ region)) hne ?_ ?_ rfl
         · intro s hs
-          obtain ⟨hs, hsub⟩ := Finset.mem_filter.mp hs
+          obtain ⟨hs, hsub⟩ := mem_filter.mp hs
           exact ⟨(hmember s hs).1, hsub⟩
         · intro s hs t ht
-          exact hlam s (Finset.mem_filter.mp hs).1 t (Finset.mem_filter.mp ht).1
+          exact hlam s (mem_filter.mp hs).1 t (mem_filter.mp ht).1
       have hinside : inside.card + 1 ≤ 2 * block.card := by
         apply filter_bound block hblock_ne
-        have := Finset.card_lt_card hblock_lt
+        have := card_lt_card hblock_lt
         omega
       have houtside : outside.card + 1 ≤ 2 * rest.card := by
         apply filter_bound rest hrest_ne
         have := hblock_ne.card_pos
         omega
       have hcount : family.card ≤ inside.card + outside.card + 1 := calc
-        family.card ≤ (insert ground (inside ∪ outside)).card := Finset.card_le_card hcover
-        _ ≤ (inside ∪ outside).card + 1 := Finset.card_insert_le _ _
+        family.card ≤ (insert ground (inside ∪ outside)).card := card_le_card hcover
+        _ ≤ (inside ∪ outside).card + 1 := card_insert_le _ _
         _ ≤ inside.card + outside.card + 1 :=
-          Nat.add_le_add_right (Finset.card_union_le inside outside) 1
+          Nat.add_le_add_right (card_union_le inside outside) 1
       omega
     · have hsub : family ⊆ {ground} := by
         intro s hs
-        refine Finset.mem_singleton.mpr ?_
+        refine mem_singleton.mpr ?_
         by_contra hne
         exact hproper ⟨s, hs, Finset.ssubset_iff_subset_ne.mpr ⟨(hmember s hs).2, hne⟩⟩
       have hcount : family.card ≤ 1 := by simpa using Finset.card_le_card hsub
@@ -78,7 +79,7 @@ private theorem edge_in_interval {a b : ℕ} {family : Finset (Finset ℕ)}
     (hf : NoncrossingBetween a b family) {s : Finset ℕ} (hs : s ∈ family) :
     s.Nonempty ∧ s ⊆ Finset.Ico a b := by
   obtain ⟨i, j, hai, hij, hjb, rfl⟩ := hf.1 s hs
-  exact ⟨Finset.nonempty_Ico.mpr hij, Finset.Ico_subset_Ico hai hjb⟩
+  exact ⟨nonempty_Ico.mpr hij, Finset.Ico_subset_Ico hai hjb⟩
 
 /-- Joining two recursively triangulated subpolygons adds exactly the closing edge. -/
 private theorem merge_edges {a c b : ℕ} {left right : Finset (Finset ℕ)}
@@ -88,17 +89,17 @@ private theorem merge_edges {a c b : ℕ} {left right : Finset (Finset ℕ)}
     (insert (Finset.Ico a b) (left ∪ right)).card = left.card + right.card + 1 := by
   let root := Finset.Ico a b
   have hseparate {s t : Finset ℕ} (hs : s ∈ left) (ht : t ∈ right) : Disjoint s t := by
-    refine Finset.disjoint_left.mpr ?_
+    refine disjoint_left.mpr ?_
     intro x hx hxt
-    have hxc := (Finset.mem_Ico.mp ((edge_in_interval hl hs).2 hx)).2
-    have hcx := (Finset.mem_Ico.mp ((edge_in_interval hr ht).2 hxt)).1
+    have hxc := (mem_Ico.mp ((edge_in_interval hl hs).2 hx)).2
+    have hcx := (mem_Ico.mp ((edge_in_interval hr ht).2 hxt)).1
     exact (Nat.not_lt_of_ge hcx) hxc
   have hbounded : ∀ s ∈ insert root (left ∪ right),
       ∃ i j : ℕ, a ≤ i ∧ i < j ∧ j ≤ b ∧ s = Finset.Ico i j := by
     intro s hs
-    rcases Finset.mem_insert.mp hs with rfl | hs
+    rcases mem_insert.mp hs with rfl | hs
     · exact ⟨a, b, le_rfl, hac.trans hcb, le_rfl, rfl⟩
-    rcases Finset.mem_union.mp hs with hs | hs
+    rcases mem_union.mp hs with hs | hs
     · obtain ⟨i, j, hai, hij, hjc, heq⟩ := hl.1 s hs
       exact ⟨i, j, hai, hij, hjc.trans hcb.le, heq⟩
     · obtain ⟨i, j, hci, hij, hjb, heq⟩ := hr.1 s hs
@@ -108,30 +109,30 @@ private theorem merge_edges {a c b : ℕ} {left right : Finset (Finset ℕ)}
     exact Finset.Ico_subset_Ico hai hjb
   have hlam : Laminar (insert root (left ∪ right)) := by
     intro s hs t ht
-    rcases Finset.mem_insert.mp hs with rfl | hs'
+    rcases mem_insert.mp hs with rfl | hs'
     · exact Or.inr (Or.inl (hsubset ht))
-    rcases Finset.mem_insert.mp ht with rfl | ht'
+    rcases mem_insert.mp ht with rfl | ht'
     · exact Or.inl (hsubset hs)
-    rcases Finset.mem_union.mp hs' with hs' | hs' <;>
-      rcases Finset.mem_union.mp ht' with ht' | ht'
+    rcases mem_union.mp hs' with hs' | hs' <;>
+      rcases mem_union.mp ht' with ht' | ht'
     · exact hl.2 s hs' t ht'
     · exact Or.inr (Or.inr (hseparate hs' ht'))
     · exact Or.inr (Or.inr (hseparate ht' hs').symm)
     · exact hr.2 s hs' t ht'
   have hdisjoint : Disjoint left right := by
-    refine Finset.disjoint_left.mpr ?_
+    refine disjoint_left.mpr ?_
     intro s hs ht
     obtain ⟨x, hx⟩ := (edge_in_interval hl hs).1
-    exact (Finset.disjoint_left.mp (hseparate hs ht) hx) hx
+    exact (disjoint_left.mp (hseparate hs ht) hx) hx
   have hroot : root ∉ left ∪ right := by
     intro hs
-    rcases Finset.mem_union.mp hs with hs | hs
-    · have hc : c ∈ root := Finset.mem_Ico.mpr ⟨hac.le, hcb⟩
-      exact Nat.lt_irrefl c (Finset.mem_Ico.mp ((edge_in_interval hl hs).2 hc)).2
-    · have ha : a ∈ root := Finset.mem_Ico.mpr ⟨le_rfl, hac.trans hcb⟩
-      exact (Nat.not_le_of_lt hac) (Finset.mem_Ico.mp ((edge_in_interval hr hs).2 ha)).1
+    rcases mem_union.mp hs with hs | hs
+    · have hc : c ∈ root := mem_Ico.mpr ⟨hac.le, hcb⟩
+      exact Nat.lt_irrefl c (mem_Ico.mp ((edge_in_interval hl hs).2 hc)).2
+    · have ha : a ∈ root := mem_Ico.mpr ⟨le_rfl, hac.trans hcb⟩
+      exact (Nat.not_le_of_lt hac) (mem_Ico.mp ((edge_in_interval hr hs).2 ha)).1
   exact ⟨⟨hbounded, hlam⟩, by
-    rw [Finset.card_insert_of_notMem hroot, Finset.card_union_eq_card_add_card.mpr hdisjoint]⟩
+    rw [card_insert_of_notMem hroot, card_union_eq_card_add_card.mpr hdisjoint]⟩
 
 private theorem draw_edges_spec {m : ℕ} (choices : SplitChoices m) (a b : Fin (m + 1))
     (hab : a.val < b.val) :
@@ -161,11 +162,11 @@ private theorem draw_edges_spec {m : ℕ} (choices : SplitChoices m) (a b : Fin 
   next h =>
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · intro s hs
-      exact ⟨a.val, b.val, le_rfl, hab, le_rfl, Finset.mem_singleton.mp hs⟩
+      exact ⟨a.val, b.val, le_rfl, hab, le_rfl, mem_singleton.mp hs⟩
     · intro s hs t ht
-      rw [Finset.mem_singleton.mp hs, Finset.mem_singleton.mp ht]
+      rw [mem_singleton.mp hs, mem_singleton.mp ht]
       exact Or.inl (Finset.Subset.refl _)
-    · rw [Finset.card_singleton]
+    · rw [card_singleton]
       omega
 termination_by b.val - a.val
 decreasing_by all_goals omega
@@ -177,7 +178,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_488789.main := by
   intro m hm
   constructor
   · intro edges hedges
-    have hground : (Finset.Ico 0 m).Nonempty := Finset.nonempty_Ico.mpr (by omega)
+    have hground : (Finset.Ico 0 m).Nonempty := nonempty_Ico.mpr (by omega)
     have hbound := laminar_card_bound (Finset.Ico 0 m) edges hground
       (fun _ hs => edge_in_interval hedges hs) hedges.2
     rw [Nat.card_Ico, Nat.sub_zero] at hbound

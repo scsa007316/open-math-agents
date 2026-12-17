@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a223291
+open Fin
+open Real
 
 namespace OMA.S_oeis_a223291
 
@@ -25,9 +27,9 @@ instance {n : ℕ} : DecidablePred (@Valid n) := fun g => by unfold Valid; infer
 
 lemma a_eq (n : ℕ) : a n = ((univ : Finset (Fin n → S)).filter Valid).card := by
   unfold a
-  apply Finset.card_bij (fun f _ => fun i => ((f i 0, f i 1) : S))
+  apply card_bij (fun f _ => fun i => ((f i 0, f i 1) : S))
   · intro f hf
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+    simp only [mem_filter, mem_univ, true_and] at hf ⊢
     obtain ⟨h1, h2⟩ := hf
     exact ⟨fun i => h1 i, fun i j hij => ⟨h2 i j hij 0, h2 i j hij 1⟩⟩
   · intro f _ g _ hfg
@@ -39,7 +41,7 @@ lemma a_eq (n : ℕ) : a n = ((univ : Finset (Fin n → S)).filter Valid).card :
     · exact this.2
   · intro g hg
     refine ⟨fun i j => if j = 0 then (g i).1 else (g i).2, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+    · simp only [mem_filter, mem_univ, true_and] at hg ⊢
       obtain ⟨h1, h2⟩ := hg
       refine ⟨fun i => by simpa [rowOK] using h1 i, fun i i' hii j => ?_⟩
       fin_cases j
@@ -81,14 +83,14 @@ lemma valid_cons {n : ℕ} (s : S) (g : Fin (n + 1) → S) :
       induction j using Fin.cases with
       | zero => simp at hij
       | succ j =>
-        simp only [Fin.cons_succ]
+        simp only [cons_succ]
         exact hg i j (by simp at hij; omega)
 
 lemma a_succ (n : ℕ) : a (n + 1) = ∑ s : S, W n s := by
   rw [a_eq]
   unfold W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun s _ => ?_)
+  rw [card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+  refine sum_congr rfl (fun s _ => ?_)
   congr 1
   ext g
   simp
@@ -96,22 +98,22 @@ lemma a_succ (n : ℕ) : a (n + 1) = ∑ s : S, W n s := by
 lemma W_zero (s : S) : W 0 s = if rowOK s then 1 else 0 := by
   unfold W
   split_ifs with hs
-  · rw [Finset.card_eq_one]
+  · rw [card_eq_one]
     refine ⟨fun _ => s, ?_⟩
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · rintro ⟨_, hg⟩
       funext i
-      rw [Fin.fin_one_eq_zero i, hg]
+      rw [fin_one_eq_zero i, hg]
     · rintro rfl
       refine ⟨⟨fun _ => hs, ?_⟩, rfl⟩
       intro i j hij
       have := j.isLt
       omega
-  · rw [Finset.card_eq_zero]
+  · rw [card_eq_zero]
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+    simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
     rintro ⟨⟨hr, _⟩, h0⟩
     exact hs (h0 ▸ hr 0)
 
@@ -132,39 +134,39 @@ lemma W_succ (n : ℕ) (s : S) :
       (((univ : Finset (Fin (n + 1) → S)).filter
         (fun g => rowOK s ∧ step s (g 0) ∧ Valid g)).map (consEmb n s)) := by
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
+    simp only [mem_filter, mem_univ, true_and, mem_map, consEmb_apply]
     constructor
     · rintro ⟨hv, h0⟩
-      refine ⟨Fin.tail g, ?_, ?_⟩
-      · have hg : g = Fin.cons s (Fin.tail g) := by
-          rw [← h0]; exact (Fin.cons_self_tail g).symm
+      refine ⟨tail g, ?_, ?_⟩
+      · have hg : g = Fin.cons s (tail g) := by
+          rw [← h0]; exact (cons_self_tail g).symm
         rw [hg, valid_cons] at hv
         exact hv
-      · rw [← h0]; exact Fin.cons_self_tail g
+      · rw [← h0]; exact cons_self_tail g
     · rintro ⟨g', hg', rfl⟩
       exact ⟨(valid_cons s g').2 hg', by simp⟩
   unfold W
-  rw [e, Finset.card_map]
+  rw [e, card_map]
   split_ifs with hs
-  · rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-    refine Finset.sum_congr rfl (fun t _ => ?_)
+  · rw [card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+    refine sum_congr rfl (fun t _ => ?_)
     split_ifs with hst
     · congr 1
       ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
       constructor
       · rintro ⟨⟨_, _, hg⟩, h0⟩
         exact ⟨hg, h0⟩
       · rintro ⟨hg, h0⟩
         exact ⟨⟨hs, h0 ▸ hst, hg⟩, h0⟩
-    · rw [Finset.card_eq_zero]
+    · rw [card_eq_zero]
       ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+      simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
       rintro ⟨⟨_, hst', _⟩, h0⟩
       exact hst (h0 ▸ hst')
-  · rw [Finset.card_eq_zero]
+  · rw [card_eq_zero]
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+    simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
     rintro ⟨hs', _⟩
     exact hs hs'
 
@@ -213,16 +215,16 @@ lemma W_rec (n : ℕ) (s : S) : W (n + 2) s + 6 * W n s = 9 * W (n + 1) s := by
   | succ n ih =>
     rw [W_succ (n + 2), W_succ n, W_succ (n + 1)]
     split_ifs
-    · rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun t _ => ?_)
+    · rw [mul_sum, mul_sum, ← sum_add_distrib]
+      refine sum_congr rfl (fun t _ => ?_)
       split_ifs
       · exact ih t
       · simp
     · simp
 
 lemma a_rec (n : ℕ) : a (n + 3) + 6 * a (n + 1) = 9 * a (n + 2) := by
-  rw [a_succ, a_succ, a_succ, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl (fun s _ => W_rec n s)
+  rw [a_succ, a_succ, a_succ, mul_sum, mul_sum, ← sum_add_distrib]
+  exact sum_congr rfl (fun s _ => W_rec n s)
 
 lemma a_one : a 1 = 24 := by
   rw [a_succ]
@@ -261,20 +263,20 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
 
 /-- Barker's closed form, for n >= 1. -/
 theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-    (2 : ℝ) ^ ((2 : ℝ) - n) * ((9 - Real.sqrt 57) ^ n * (3 + Real.sqrt 57) +
-      (-3 + Real.sqrt 57) * (9 + Real.sqrt 57) ^ n) / Real.sqrt 57 := by
-  have s57 : Real.sqrt 57 ^ 2 = 57 := Real.sq_sqrt (by norm_num)
-  have hpos : 0 < Real.sqrt 57 := Real.sqrt_pos.2 (by norm_num)
-  have hrp : ∀ n : ℕ, (2 : ℝ) ^ ((2 : ℝ) - n) * ((9 - Real.sqrt 57) ^ n * (3 + Real.sqrt 57) +
-      (-3 + Real.sqrt 57) * (9 + Real.sqrt 57) ^ n) =
-      4 * (((9 - Real.sqrt 57) / 2) ^ n * (3 + Real.sqrt 57) +
-        (-3 + Real.sqrt 57) * ((9 + Real.sqrt 57) / 2) ^ n) := by
+    (2 : ℝ) ^ ((2 : ℝ) - n) * ((9 - sqrt 57) ^ n * (3 + sqrt 57) +
+      (-3 + sqrt 57) * (9 + sqrt 57) ^ n) / sqrt 57 := by
+  have s57 : sqrt 57 ^ 2 = 57 := sq_sqrt (by norm_num)
+  have hpos : 0 < sqrt 57 := sqrt_pos.2 (by norm_num)
+  have hrp : ∀ n : ℕ, (2 : ℝ) ^ ((2 : ℝ) - n) * ((9 - sqrt 57) ^ n * (3 + sqrt 57) +
+      (-3 + sqrt 57) * (9 + sqrt 57) ^ n) =
+      4 * (((9 - sqrt 57) / 2) ^ n * (3 + sqrt 57) +
+        (-3 + sqrt 57) * ((9 + sqrt 57) / 2) ^ n) := by
     intro n
-    rw [Real.rpow_sub (by norm_num), Real.rpow_natCast, Real.rpow_two, div_pow, div_pow]
+    rw [rpow_sub (by norm_num), rpow_natCast, rpow_two, div_pow, div_pow]
     have h2 : (2 : ℝ) ^ n ≠ 0 := by positivity
     field_simp
     ring
-  set s := Real.sqrt 57 with hs
+  set s := sqrt 57 with hs
   set H : ℕ → ℝ := fun n =>
     4 * (((9 - s) / 2) ^ n * (3 + s) + (-3 + s) * ((9 + s) / 2) ^ n) with hH
   have H1 : H 1 = 24 * s := by
@@ -324,8 +326,8 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
 theorem conjecture : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     (1 - 9 * X + 6 * X ^ 2) = 24 * X * (1 - 2 * X) ∧
     ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-      (2 : ℝ) ^ ((2 : ℝ) - n) * ((9 - Real.sqrt 57) ^ n * (3 + Real.sqrt 57) +
-        (-3 + Real.sqrt 57) * (9 + Real.sqrt 57) ^ n) / Real.sqrt 57 :=
+      (2 : ℝ) ^ ((2 : ℝ) - n) * ((9 - sqrt 57) ^ n * (3 + sqrt 57) +
+        (-3 + sqrt 57) * (9 + sqrt 57) ^ n) / sqrt 57 :=
   ⟨gf, closed_form⟩
 
 end OMA.S_oeis_a223291

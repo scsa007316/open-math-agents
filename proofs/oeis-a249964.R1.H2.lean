@@ -1,7 +1,7 @@
 import OMAReductions.R_oeis_a249964_R1
+open Finset
 
 -- Step oeis-a249964.R1.H2: hypothesis H2 of reduction oeis-a249964.R1
--- Credit: @jeroenwollaars
 
 namespace OMA.Proof_oeis_a249964_R1_H2
 
@@ -22,7 +22,7 @@ private lemma inf_eq_coe_iff {α : Type*} (S : Finset α) (hS : S.Nonempty) (v :
     have hle : ∀ k ∈ S, m ≤ v k := by
       intro k hk
       have h1 : ((m : ℕ) : WithTop ℕ) ≤ (v k : WithTop ℕ) := by
-        rw [heq]; exact Finset.inf_le hk
+        rw [heq]; exact inf_le hk
       exact WithTop.coe_le_coe.mp h1
     refine ⟨hle, ?_⟩
     obtain ⟨k₀, hk₀, hmin⟩ := S.exists_min_image v hS
@@ -37,14 +37,14 @@ private lemma inf_eq_coe_iff {α : Type*} (S : Finset α) (hS : S.Nonempty) (v :
     apply le_antisymm
     · exact Finset.le_inf fun k hk => WithTop.coe_le_coe.mpr (hle k hk)
     · calc
-        S.inf (fun k => (v k : WithTop ℕ)) ≤ (v k₀ : WithTop ℕ) := Finset.inf_le hk₀
+        S.inf (fun k => (v k : WithTop ℕ)) ≤ (v k₀ : WithTop ℕ) := inf_le hk₀
         _ = ((m : ℕ) : WithTop ℕ) := by rw [hvk₀]
 
 private lemma compl_pair_nonempty (i j : Fin 6) : ({i, j}ᶜ : Finset (Fin 6)).Nonempty := by
-  have h1 : ({i, j} : Finset (Fin 6)).card ≤ 2 := Finset.card_le_two
+  have h1 : ({i, j} : Finset (Fin 6)).card ≤ 2 := card_le_two
   have hpos : 0 < ({i, j}ᶜ : Finset (Fin 6)).card := by
-    rw [Finset.card_compl, Fintype.card_fin]; omega
-  exact Finset.card_pos.mp hpos
+    rw [card_compl, Fintype.card_fin]; omega
+  exact card_pos.mp hpos
 
 private lemma maxPairEqMinRest_comp {g : ℕ → ℕ} (hg : StrictMono g) (w : Fin 6 → ℕ) :
     MaxPairEqMinRest (g ∘ w) ↔ MaxPairEqMinRest w := by
@@ -70,12 +70,12 @@ private lemma goodFn_comp {g : ℕ → ℕ} (hg : StrictMono g) (w : Fin 9 → �
 
 private noncomputable def surjGoodCount (k : ℕ) : ℕ := by
   classical
-  exact (Finset.univ.filter fun y : Fin 9 → Fin k =>
+  exact (univ.filter fun y : Fin 9 → Fin k =>
     Function.Surjective y ∧ GoodFn (fun i => (y i).val)).card
 
 private lemma card_fiber_eq (n : ℕ) (S : Finset (Fin (n + 1))) :
-    (Finset.univ.filter fun x : Fin 9 → Fin (n + 1) =>
-      GoodFn (fun i => (x i).val) ∧ Finset.univ.image x = S).card = surjGoodCount S.card := by
+    (univ.filter fun x : Fin 9 → Fin (n + 1) =>
+      GoodFn (fun i => (x i).val) ∧ univ.image x = S).card = surjGoodCount S.card := by
   classical
   let e : Fin S.card ↪o Fin (n + 1) := S.orderEmbOfFin rfl
   have he_strict : StrictMono (fun t : ℕ => if h : t < S.card then (e ⟨t, h⟩).val else n + 1 + t) := by
@@ -101,104 +101,104 @@ private lemma card_fiber_eq (n : ℕ) (S : Finset (Fin (n + 1))) :
       simp only [Function.comp_apply, φ, (y i).isLt, ↓reduceDIte, Fin.eta]
     rw [hcomp]
     exact goodFn_comp he_strict _
-  have himg_eq : Finset.univ.filter (fun x : Fin 9 → Fin (n + 1) =>
-      GoodFn (fun i => (x i).val) ∧ Finset.univ.image x = S) =
-      (Finset.univ.filter fun y : Fin 9 → Fin S.card =>
+  have himg_eq : univ.filter (fun x : Fin 9 → Fin (n + 1) =>
+      GoodFn (fun i => (x i).val) ∧ univ.image x = S) =
+      (univ.filter fun y : Fin 9 → Fin S.card =>
         Function.Surjective y ∧ GoodFn (fun i => (y i).val)).image φ := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    simp only [mem_filter, mem_univ, true_and, mem_image]
     constructor
     · rintro ⟨hgood, himg⟩
-      have hmem : ∀ i : Fin 9, x i ∈ S := fun i => by rw [← himg]; exact Finset.mem_image_of_mem x (Finset.mem_univ i)
+      have hmem : ∀ i : Fin 9, x i ∈ S := fun i => by rw [← himg]; exact mem_image_of_mem x (mem_univ i)
       have hrange : ∀ a ∈ S, ∃ j : Fin S.card, e j = a := by
         intro a ha
-        have := Finset.range_orderEmbOfFin S rfl
+        have := range_orderEmbOfFin S rfl
         have : a ∈ Set.range e := by rw [this]; exact ha
         exact this
       choose y hy using fun i => hrange (x i) (hmem i)
       have hφy : φ y = x := funext hy
       refine ⟨y, ⟨?_, ?_⟩, hφy⟩
       · intro j
-        have hej : e j ∈ Finset.univ.image x := himg.symm ▸ Finset.orderEmbOfFin_mem S rfl j
-        rw [Finset.mem_image] at hej
+        have hej : e j ∈ univ.image x := himg.symm ▸ orderEmbOfFin_mem S rfl j
+        rw [mem_image] at hej
         obtain ⟨i, _, hi⟩ := hej
         exact ⟨i, e.injective ((hy i).trans hi)⟩
       · exact (hgood_iff y).mp (hφy.symm ▸ hgood)
     · rintro ⟨y, ⟨hsurj, hgood⟩, rfl⟩
       refine ⟨(hgood_iff y).mpr hgood, ?_⟩
       ext a
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_image, mem_univ, true_and]
       constructor
       · rintro ⟨i, rfl⟩
-        exact Finset.orderEmbOfFin_mem S rfl (y i)
+        exact orderEmbOfFin_mem S rfl (y i)
       · intro ha
-        have hrange := Finset.range_orderEmbOfFin S rfl
+        have hrange := range_orderEmbOfFin S rfl
         have : a ∈ Set.range e := by rw [hrange]; exact ha
         obtain ⟨j, rfl⟩ := this
         obtain ⟨i, rfl⟩ := hsurj j
         exact ⟨i, rfl⟩
   unfold surjGoodCount
-  rw [himg_eq, Finset.card_image_of_injective _ hφ_inj]
+  rw [himg_eq, card_image_of_injective _ hφ_inj]
 
 private lemma a_eq_sum (n : ℕ) :
-    a n = ∑ k ∈ Finset.range 10, surjGoodCount k * (n + 1).choose k := by
+    a n = ∑ k ∈ range 10, surjGoodCount k * (n + 1).choose k := by
   classical
-  have ha_eq : a n = (Finset.univ.filter fun x : Fin 9 → Fin (n + 1) =>
+  have ha_eq : a n = (univ.filter fun x : Fin 9 → Fin (n + 1) =>
       GoodFn (fun i => (x i).val)).card := by
     unfold a GoodFn window
     congr 1
   rw [ha_eq]
-  have hpart : (Finset.univ.filter fun x : Fin 9 → Fin (n + 1) =>
+  have hpart : (univ.filter fun x : Fin 9 → Fin (n + 1) =>
       GoodFn (fun i => (x i).val)).card =
-      ∑ S ∈ (Finset.univ : Finset (Finset (Fin (n + 1)))),
-        (Finset.univ.filter fun x : Fin 9 → Fin (n + 1) =>
-          GoodFn (fun i => (x i).val) ∧ Finset.univ.image x = S).card := by
-    rw [← Finset.card_biUnion]
+      ∑ S ∈ (univ : Finset (Finset (Fin (n + 1)))),
+        (univ.filter fun x : Fin 9 → Fin (n + 1) =>
+          GoodFn (fun i => (x i).val) ∧ univ.image x = S).card := by
+    rw [← card_biUnion]
     · congr 1
       ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
-      exact ⟨fun h => ⟨Finset.univ.image x, h, rfl⟩, fun ⟨_, h, _⟩ => h⟩
+      simp only [mem_filter, mem_univ, true_and, mem_biUnion]
+      exact ⟨fun h => ⟨univ.image x, h, rfl⟩, fun ⟨_, h, _⟩ => h⟩
     · intro S₁ _ S₂ _ hne
-      exact Finset.disjoint_left.mpr fun x hx1 hx2 => by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx1 hx2
+      exact disjoint_left.mpr fun x hx1 hx2 => by
+        simp only [mem_filter, mem_univ, true_and] at hx1 hx2
         exact hne (hx1.2.symm.trans hx2.2)
   rw [hpart]
   simp_rw [card_fiber_eq]
   have hzero : ∀ k, 10 ≤ k → surjGoodCount k = 0 := by
     intro k hk
     unfold surjGoodCount
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [card_eq_zero, filter_eq_empty_iff]
     intro y _ ⟨hsurj, _⟩
     have hcard := Fintype.card_le_of_surjective y hsurj
     simp only [Fintype.card_fin] at hcard
     omega
   have hsplit : ∑ S : Finset (Fin (n + 1)), surjGoodCount S.card =
-      ∑ k ∈ Finset.range 10,
-        ∑ S ∈ (Finset.univ : Finset (Fin (n + 1))).powersetCard k, surjGoodCount S.card := by
-    rw [← Finset.sum_biUnion]
+      ∑ k ∈ range 10,
+        ∑ S ∈ (univ : Finset (Fin (n + 1))).powersetCard k, surjGoodCount S.card := by
+    rw [← sum_biUnion]
     · symm
-      apply Finset.sum_subset (Finset.subset_univ _)
+      apply sum_subset (subset_univ _)
       intro S _ hnot
       by_contra hnz
       have hlt : S.card < 10 := by
         by_contra hge
         exact hnz (hzero S.card (by omega))
       apply hnot
-      rw [Finset.mem_biUnion]
-      exact ⟨S.card, Finset.mem_range.mpr hlt, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ S, rfl⟩⟩
+      rw [mem_biUnion]
+      exact ⟨S.card, mem_range.mpr hlt, mem_powersetCard.mpr ⟨subset_univ S, rfl⟩⟩
     · intro k₁ _ k₂ _ hne
-      exact Finset.disjoint_left.mpr fun S h1 h2 => by
-        rw [Finset.mem_powersetCard] at h1 h2
+      exact disjoint_left.mpr fun S h1 h2 => by
+        rw [mem_powersetCard] at h1 h2
         exact hne (h1.2.symm.trans h2.2)
   rw [hsplit]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
-  have hconst : ∀ S ∈ (Finset.univ : Finset (Fin (n + 1))).powersetCard k,
+  have hconst : ∀ S ∈ (univ : Finset (Fin (n + 1))).powersetCard k,
       surjGoodCount S.card = surjGoodCount k := by
     intro S hS
-    rw [(Finset.mem_powersetCard.mp hS).2]
-  rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_powersetCard,
-      Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
+    rw [(mem_powersetCard.mp hS).2]
+  rw [sum_congr rfl hconst, sum_const, card_powersetCard,
+      card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
 
 private def bdiff : ℕ → (ℕ → ℤ) → ℕ → ℤ
   | 0, f, m => f m
@@ -264,15 +264,15 @@ end OMA.Proof_oeis_a249964_R1_H2
 theorem OMA.solution : OMA.R_oeis_a249964_R1.H2 := by
   open OMA.S_oeis_a249964 OMA.Proof_oeis_a249964_R1_H2 in
   intro n hn
-  have ha : ∀ m : ℕ, (a m : ℤ) = ∑ k ∈ Finset.range 10, (surjGoodCount k : ℤ) * ((m + 1).choose k : ℤ) := by
+  have ha : ∀ m : ℕ, (a m : ℤ) = ∑ k ∈ range 10, (surjGoodCount k : ℤ) * ((m + 1).choose k : ℤ) := by
     intro m
     rw [a_eq_sum m]
     push_cast
     rfl
   rw [ha n, ha (n - 1), ha (n - 2), ha (n - 3), ha (n - 4), ha (n - 5),
       ha (n - 6), ha (n - 7), ha (n - 8), ha (n - 9), ha (n - 10)]
-  simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  simp only [mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
+  apply sum_congr rfl
   intro k hk
-  have hrec := choose_rec10 k n (Finset.mem_range.mp hk) hn
+  have hrec := choose_rec10 k n (mem_range.mp hk) hn
   linear_combination (surjGoodCount k : ℤ) * hrec

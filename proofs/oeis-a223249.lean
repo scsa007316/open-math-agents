@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a223249
+open Fin
+open Real
 
 namespace OMA.S_oeis_a223249
 
@@ -58,8 +60,8 @@ lemma valid_cons {n : ℕ} (x : Fin 2 → Fin 5) (g : Fin (n + 1) → Fin 2 → 
 lemma a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 2 → Fin 5, W n r := by
   rw [a_eq]
   unfold W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun f => f 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
+  rw [card_eq_sum_card_fiberwise (f := fun f => f 0) (t := univ) (by simp)]
+  refine sum_congr rfl (fun x _ => ?_)
   congr 1
   ext f
   simp
@@ -67,21 +69,21 @@ lemma a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 2 → Fin 5, W n r := by
 lemma W_zero (r : Fin 2 → Fin 5) : W 0 r = if rowOK r then 1 else 0 := by
   unfold W
   split_ifs with hr
-  · rw [Finset.card_eq_one]
+  · rw [card_eq_one]
     refine ⟨fun _ => r, ?_⟩
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · rintro ⟨_, hf⟩
       funext i
-      rw [Fin.fin_one_eq_zero i, hf]
+      rw [fin_one_eq_zero i, hf]
     · rintro rfl
       refine ⟨⟨fun _ => hr, fun i i' hii => ?_⟩, rfl⟩
       have := i'.isLt
       omega
-  · rw [Finset.card_eq_zero]
+  · rw [card_eq_zero]
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+    simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
     rintro ⟨⟨hrow, _⟩, h0⟩
     exact hr (h0 ▸ hrow 0)
 
@@ -104,33 +106,33 @@ lemma W_succ (n : ℕ) (x : Fin 2 → Fin 5) :
       (((univ : Finset (Fin (n + 1) → Fin 2 → Fin 5)).filter
         (fun g => rowOK x ∧ stepOK x (g 0) ∧ Valid g)).map (consEmb n x)) := by
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
+    simp only [mem_filter, mem_univ, true_and, mem_map, consEmb_apply]
     constructor
     · rintro ⟨hv, h0⟩
-      refine ⟨Fin.tail f, ?_, ?_⟩
-      · have hf : f = Fin.cons x (Fin.tail f) := by
-          rw [← h0]; exact (Fin.cons_self_tail f).symm
+      refine ⟨tail f, ?_, ?_⟩
+      · have hf : f = Fin.cons x (tail f) := by
+          rw [← h0]; exact (cons_self_tail f).symm
         rw [hf, valid_cons] at hv
         exact hv
-      · rw [← h0]; exact Fin.cons_self_tail f
+      · rw [← h0]; exact cons_self_tail f
     · rintro ⟨g, hg, rfl⟩
       exact ⟨(valid_cons x g).2 hg, by simp⟩
   unfold W
-  rw [e, Finset.card_map]
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun y _ => ?_)
+  rw [e, card_map]
+  rw [card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+  refine sum_congr rfl (fun y _ => ?_)
   split_ifs with hxy
   · congr 1
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     constructor
     · rintro ⟨⟨_, _, hg⟩, h0⟩
       exact ⟨hg, h0⟩
     · rintro ⟨hg, h0⟩
       exact ⟨⟨hxy.1, h0 ▸ hxy.2, hg⟩, h0⟩
-  · rw [Finset.card_eq_zero]
+  · rw [card_eq_zero]
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+    simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
     rintro ⟨⟨hr, hs, _⟩, h0⟩
     exact hxy ⟨hr, h0 ▸ hs⟩
 
@@ -143,15 +145,15 @@ lemma W_rec (n : ℕ) (x : Fin 2 → Fin 5) : W (n + 2) x + 2 * W n x = 5 * W (n
     decide
   | succ n ih =>
     rw [W_succ (n + 2), W_succ (n + 1), W_succ n]
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
+    rw [mul_sum, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl (fun y _ => ?_)
     split_ifs
     · exact ih y
     · simp
 
 lemma a_rec (n : ℕ) : a (n + 3) + 2 * a (n + 1) = 5 * a (n + 2) := by
-  rw [a_succ, a_succ, a_succ, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl (fun x _ => W_rec n x)
+  rw [a_succ, a_succ, a_succ, mul_sum, mul_sum, ← sum_add_distrib]
+  exact sum_congr rfl (fun x _ => W_rec n x)
 
 lemma a_one : a 1 = 12 := by
   rw [a_succ]
@@ -192,25 +194,25 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
 
 /-- Barker's closed form, for n >= 1. -/
 theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-    (2 ^ ((1 : ℤ) - n) * ((5 - Real.sqrt 17) ^ n * (-1 + Real.sqrt 17) +
-      (1 + Real.sqrt 17) * (5 + Real.sqrt 17) ^ n)) / Real.sqrt 17 := by
-  have s17 : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have hpos : 0 < Real.sqrt 17 := Real.sqrt_pos.2 (by norm_num)
-  set p := (5 + Real.sqrt 17) / 2 with hp
-  set q := (5 - Real.sqrt 17) / 2 with hq
-  set G : ℕ → ℝ := fun n => 2 * (q ^ n * (-1 + Real.sqrt 17) + (1 + Real.sqrt 17) * p ^ n) /
-    Real.sqrt 17 with hG
-  have hrew : ∀ n : ℕ, (2 ^ ((1 : ℤ) - n) * ((5 - Real.sqrt 17) ^ n * (-1 + Real.sqrt 17) +
-      (1 + Real.sqrt 17) * (5 + Real.sqrt 17) ^ n)) / Real.sqrt 17 = G n := by
+    (2 ^ ((1 : ℤ) - n) * ((5 - sqrt 17) ^ n * (-1 + sqrt 17) +
+      (1 + sqrt 17) * (5 + sqrt 17) ^ n)) / sqrt 17 := by
+  have s17 : sqrt 17 ^ 2 = 17 := sq_sqrt (by norm_num)
+  have hpos : 0 < sqrt 17 := sqrt_pos.2 (by norm_num)
+  set p := (5 + sqrt 17) / 2 with hp
+  set q := (5 - sqrt 17) / 2 with hq
+  set G : ℕ → ℝ := fun n => 2 * (q ^ n * (-1 + sqrt 17) + (1 + sqrt 17) * p ^ n) /
+    sqrt 17 with hG
+  have hrew : ∀ n : ℕ, (2 ^ ((1 : ℤ) - n) * ((5 - sqrt 17) ^ n * (-1 + sqrt 17) +
+      (1 + sqrt 17) * (5 + sqrt 17) ^ n)) / sqrt 17 = G n := by
     intro n
     have h2 : (2 : ℝ) ^ ((1 : ℤ) - n) * 2 ^ n = 2 := by
       rw [← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
       norm_num
-    have e5 : (5 - Real.sqrt 17) ^ n = 2 ^ n * q ^ n := by rw [hq, ← mul_pow]; ring
-    have e6 : (5 + Real.sqrt 17) ^ n = 2 ^ n * p ^ n := by rw [hp, ← mul_pow]; ring
+    have e5 : (5 - sqrt 17) ^ n = 2 ^ n * q ^ n := by rw [hq, ← mul_pow]; ring
+    have e6 : (5 + sqrt 17) ^ n = 2 ^ n * p ^ n := by rw [hp, ← mul_pow]; ring
     rw [e5, e6, hG]
     congr 1
-    linear_combination (q ^ n * (-1 + Real.sqrt 17) + (1 + Real.sqrt 17) * p ^ n) * h2
+    linear_combination (q ^ n * (-1 + sqrt 17) + (1 + sqrt 17) * p ^ n) * h2
 
   have hp2 : p ^ 2 = 5 * p - 2 := by rw [hp]; nlinarith [s17]
   have hq2 : q ^ 2 = 5 * q - 2 := by rw [hq]; nlinarith [s17]
@@ -241,7 +243,7 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
       rw [show n + 1 + 2 = n + 3 by omega, Grec]
       have h := a_rec n
       have hr : (a (n + 3) : ℝ) = 5 * a (n + 2) - 2 * a (n + 1) := by
-        have : (a (n + 3) : ℝ) + 2 * a (n + 1) = 5 * a (n + 2) := by exact_mod_cast h
+        have : (a (n + 3) : ℝ) + 2 * a (n + 1) = 5 * a (n + 2) := mod_cast h
         linarith
       rw [hr, ih.1, ih.2]
   intro n hn

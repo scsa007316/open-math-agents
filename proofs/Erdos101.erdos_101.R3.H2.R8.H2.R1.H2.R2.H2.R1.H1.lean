@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R8_H2_R1_H2_R2_H2_R1
+open Finset
 
 -- Step Erdos101.erdos_101.R3.H2.R8.H2.R1.H2.R2.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R8.H2.R1.H2.R2.H2.R1
 -- H1 := a dense count of rectangles forces a complete bipartite K(m,m).
@@ -17,26 +18,26 @@ lemma noninj_card {α : Type} [DecidableEq α] (X : Finset α) (k : ℕ) :
     ((Fintype.piFinset (fun _ : Fin (k + 1) => X)).filter (fun u => ¬ Function.Injective u)).card
       ≤ ((k + 1) * (k + 1)) * X.card ^ k := by
   have hsub : (Fintype.piFinset (fun _ : Fin (k + 1) => X)).filter (fun u => ¬ Function.Injective u) ⊆
-      (Finset.univ ×ˢ Finset.univ : Finset (Fin (k + 1) × Fin (k + 1))).biUnion (fun ij =>
+      (univ ×ˢ univ : Finset (Fin (k + 1) × Fin (k + 1))).biUnion (fun ij =>
         ((Fintype.piFinset (fun _ : Fin (k + 1) => X)).filter
           (fun u => ij.1 ≠ ij.2 ∧ u ij.1 = u ij.2))) := by
     intro u hu
-    obtain ⟨hP, hni⟩ := Finset.mem_filter.1 hu
+    obtain ⟨hP, hni⟩ := mem_filter.1 hu
     simp only [Function.Injective, not_forall] at hni
     obtain ⟨i, j, hij, hne⟩ := hni
-    exact Finset.mem_biUnion.2 ⟨(i, j), Finset.mem_product.2 ⟨Finset.mem_univ _, Finset.mem_univ _⟩,
-      Finset.mem_filter.2 ⟨hP, hne, hij⟩⟩
-  refine (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans ?_)
+    exact mem_biUnion.2 ⟨(i, j), mem_product.2 ⟨mem_univ _, mem_univ _⟩,
+      mem_filter.2 ⟨hP, hne, hij⟩⟩
+  refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
   have hb : ∀ ij : Fin (k + 1) × Fin (k + 1), ((Fintype.piFinset (fun _ : Fin (k + 1) => X)).filter
       (fun u => ij.1 ≠ ij.2 ∧ u ij.1 = u ij.2)).card ≤ X.card ^ k := by
     rintro ⟨i, j⟩
-    refine (Finset.card_le_card_of_injOn (fun u => Fin.removeNth j u) ?_ ?_).trans
+    refine (card_le_card_of_injOn (fun u => Fin.removeNth j u) ?_ ?_).trans
       (le_of_eq (Fintype.card_piFinset_const X k))
     · intro u hu
-      have hu' := Fintype.mem_piFinset.1 (Finset.mem_filter.1 hu).1
+      have hu' := Fintype.mem_piFinset.1 (mem_filter.1 hu).1
       exact Fintype.mem_piFinset.2 fun t => hu' _
     · intro u hu v hv huv
-      simp only [Finset.coe_filter, Set.mem_setOf_eq] at hu hv
+      simp only [coe_filter, Set.mem_setOf_eq] at hu hv
       obtain ⟨-, hij, hu2⟩ := hu
       obtain ⟨-, -, hv2⟩ := hv
       obtain ⟨z, hz⟩ := Fin.exists_succAbove_eq hij
@@ -47,11 +48,11 @@ lemma noninj_card {α : Type} [DecidableEq α] (X : Finset α) (k : ℕ) :
       calc u = Fin.insertNth j (u j) (Fin.removeNth j u) := (Fin.insertNth_self_removeNth j u).symm
         _ = Fin.insertNth j (v j) (Fin.removeNth j v) := by rw [hj, huv']
         _ = v := Fin.insertNth_self_removeNth j v
-  calc ∑ ij ∈ (Finset.univ ×ˢ Finset.univ : Finset (Fin (k + 1) × Fin (k + 1))),
+  calc ∑ ij ∈ (univ ×ˢ univ : Finset (Fin (k + 1) × Fin (k + 1))),
         ((Fintype.piFinset (fun _ : Fin (k + 1) => X)).filter
           (fun u => ij.1 ≠ ij.2 ∧ u ij.1 = u ij.2)).card
-      ≤ ∑ _ij ∈ (Finset.univ ×ˢ Finset.univ : Finset (Fin (k + 1) × Fin (k + 1))), X.card ^ k :=
-        Finset.sum_le_sum fun ij _ => hb ij
+      ≤ ∑ _ij ∈ (univ ×ˢ univ : Finset (Fin (k + 1) × Fin (k + 1))), X.card ^ k :=
+        sum_le_sum fun ij _ => hb ij
     _ = _ := by simp
 
 end OMA.E101E1K
@@ -60,8 +61,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R8_H2_R1_H2_R2_H2_R1.H1 :=
   intro s m hs
   cases m with
   | zero =>
-    exact ⟨0, fun n _ X Y _ _ R _ => ⟨∅, Finset.empty_subset _, ∅, Finset.empty_subset _,
-      Finset.card_empty, Finset.card_empty, fun x hx => absurd hx (Finset.notMem_empty x)⟩⟩
+    exact ⟨0, fun n _ X Y _ _ R _ => ⟨∅, empty_subset _, ∅, empty_subset _,
+      card_empty, card_empty, fun x hx => absurd hx (notMem_empty x)⟩⟩
   | succ k =>
   set K := (2 * s) ^ 4 with hK
   refine ⟨K ^ (k + 1) * ((k + 1) + (k + 1) * (k + 1)) + 1, ?_⟩
@@ -70,26 +71,26 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R8_H2_R1_H2_R2_H2_R1.H1 :=
   let dY : ℝ² → ℕ := fun y => (X.filter (fun x => R x y)).card
   let e := ∑ y ∈ Y, dY y
   let c : ℝ² × ℝ² → ℕ := fun xx => (Y.filter (fun y => R xx.1 y ∧ R xx.2 y)).card
-  have hc : ∀ xx, c xx ≤ n := fun xx => (Finset.card_filter_le _ _).trans hY
-  have hd : ∀ y, dY y ≤ n := fun y => (Finset.card_filter_le _ _).trans hX
+  have hc : ∀ xx, c xx ≤ n := fun xx => (card_filter_le _ _).trans hY
+  have hd : ∀ y, dY y ≤ n := fun y => (card_filter_le _ _).trans hX
   have I2 : ∑ xx ∈ X ×ˢ X, c xx = ∑ y ∈ Y, dY y ^ 2 := by
-    simp only [c, Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    rw [← Finset.card_filter, sq]
+    simp only [c, card_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun y _ => ?_
+    rw [← card_filter, sq]
     simp only [dY]
-    rw [← Finset.card_product]
+    rw [← card_product]
     congr 1
     ext x
-    simp only [Finset.mem_filter, Finset.mem_product]
+    simp only [mem_filter, mem_product]
     tauto
   have h1 : n ^ 2 ≤ K * e := by
     have a1 : ∑ xx ∈ X ×ˢ X, c xx ^ 2 ≤ n * ∑ xx ∈ X ×ˢ X, c xx := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun xx _ => by rw [sq]; exact Nat.mul_le_mul_right _ (hc xx)
+      rw [mul_sum]
+      exact sum_le_sum fun xx _ => by rw [sq]; exact Nat.mul_le_mul_right _ (hc xx)
     have a2 : ∑ y ∈ Y, dY y ^ 2 ≤ n * e := by
-      simp only [e]; rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun y _ => by rw [sq]; exact Nat.mul_le_mul_right _ (hd y)
+      simp only [e]; rw [mul_sum]
+      exact sum_le_sum fun y _ => by rw [sq]; exact Nat.mul_le_mul_right _ (hd y)
     have a3 : n ^ 2 * n ^ 2 ≤ n ^ 2 * (K * e) := by
       calc n ^ 2 * n ^ 2 = n ^ 4 := by ring
         _ ≤ K * ∑ xx ∈ X ×ˢ X, c xx ^ 2 := hR
@@ -100,14 +101,14 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R8_H2_R1_H2_R2_H2_R1.H1 :=
   let P := Fintype.piFinset (fun _ : Fin (k + 1) => X)
   let com : (Fin (k + 1) → ℝ²) → ℕ := fun u => (Y.filter (fun y => ∀ i, R (u i) y)).card
   have hS : ∑ u ∈ P, com u = ∑ y ∈ Y, dY y ^ (k + 1) := by
-    simp only [com, Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    rw [← Finset.card_filter]
+    simp only [com, card_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun y _ => ?_
+    rw [← card_filter]
     have : P.filter (fun u => ∀ i, R (u i) y) =
         Fintype.piFinset (fun _ : Fin (k + 1) => X.filter (fun x => R x y)) := by
       ext u
-      simp only [P, Finset.mem_filter, Fintype.mem_piFinset]
+      simp only [P, mem_filter, Fintype.mem_piFinset]
       constructor
       · rintro ⟨h1, h2⟩ i; exact ⟨h1 i, h2 i⟩
       · intro h; exact ⟨fun i => (h i).1, fun i => (h i).2⟩
@@ -130,31 +131,31 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R8_H2_R1_H2_R2_H2_R1.H1 :=
     by_contra hbig
     push_neg at hbig
     apply hno
-    obtain ⟨D, hD, hDc⟩ := Finset.exists_subset_card_eq (show k + 1 ≤ com u from hbig)
-    refine ⟨Finset.univ.image u, ?_, D, fun y hy => (Finset.mem_filter.1 (hD hy)).1, ?_, hDc, ?_⟩
+    obtain ⟨D, hD, hDc⟩ := exists_subset_card_eq (show k + 1 ≤ com u from hbig)
+    refine ⟨univ.image u, ?_, D, fun y hy => (mem_filter.1 (hD hy)).1, ?_, hDc, ?_⟩
     · intro x hx
-      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
+      obtain ⟨i, -, rfl⟩ := mem_image.1 hx
       exact Fintype.mem_piFinset.1 hu i
-    · rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
+    · rw [card_image_of_injective _ hinj, card_univ, Fintype.card_fin]
     · intro x hx y hy
-      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
-      exact (Finset.mem_filter.1 (hD hy)).2 i
-  have hsplit := Finset.sum_filter_add_sum_filter_not P (fun u => Function.Injective u) com
+      obtain ⟨i, -, rfl⟩ := mem_image.1 hx
+      exact (mem_filter.1 (hD hy)).2 i
+  have hsplit := sum_filter_add_sum_filter_not P (fun u => Function.Injective u) com
   have hPc : P.card ≤ n ^ (k + 1) := by
     simp only [P]; rw [Fintype.card_piFinset_const]; exact Nat.pow_le_pow_left hX _
   have s1 : ∑ u ∈ P.filter (fun u => Function.Injective u), com u ≤ n ^ (k + 1) * k := by
     calc _ ≤ ∑ _u ∈ P.filter (fun u => Function.Injective u), k :=
-          Finset.sum_le_sum fun u hu =>
-            hsmall u (Finset.mem_filter.1 hu).1 (Finset.mem_filter.1 hu).2
+          sum_le_sum fun u hu =>
+            hsmall u (mem_filter.1 hu).1 (mem_filter.1 hu).2
       _ = (P.filter (fun u => Function.Injective u)).card * k := by
-          rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ n ^ (k + 1) * k := Nat.mul_le_mul_right _ ((Finset.card_filter_le _ _).trans hPc)
+          rw [sum_const, smul_eq_mul]
+      _ ≤ n ^ (k + 1) * k := Nat.mul_le_mul_right _ ((card_filter_le _ _).trans hPc)
   have s2 : ∑ u ∈ P.filter (fun u => ¬ Function.Injective u), com u ≤
       ((k + 1) * (k + 1)) * n ^ k * n := by
     calc _ ≤ ∑ _u ∈ P.filter (fun u => ¬ Function.Injective u), n :=
-          Finset.sum_le_sum fun u _ => (Finset.card_filter_le _ _).trans hY
+          sum_le_sum fun u _ => (card_filter_le _ _).trans hY
       _ = (P.filter (fun u => ¬ Function.Injective u)).card * n := by
-          rw [Finset.sum_const, smul_eq_mul]
+          rw [sum_const, smul_eq_mul]
       _ ≤ ((k + 1) * (k + 1)) * X.card ^ k * n :=
           Nat.mul_le_mul_right _ (OMA.E101E1K.noninj_card X k)
       _ ≤ ((k + 1) * (k + 1)) * n ^ k * n :=

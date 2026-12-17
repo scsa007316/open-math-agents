@@ -1,7 +1,8 @@
 import OMAReductions.R_GoldbachConjecture_goldbach_R2_H2_R1_H1_R1_H2_R1
+open Real
+open Finset
 
 -- Proof of GoldbachConjecture.goldbach.R2.H2.R1.H1.R1.H2.R1.H1
--- Credit: @Oceanswave
 
 /-!
 # Proof of `GoldbachConjecture.goldbach.R2.H2.R1.H1.R1.H2.R1.H1`
@@ -13,12 +14,12 @@ and the unconditional cutoff bound `58 ≤ ⌊√((2m) / ⌊√⌊√(2m)⌋⌋)
 private lemma selberg_log_factorization (D N : ℕ) :
     (∑ d ∈ (Finset.Icc 2 D).filter
         (fun d => Nat.Coprime d N ∧ Squarefree d ∧ ArithmeticFunction.cardFactors d % 2 = 1),
-      Real.log (d : ℝ) / (Nat.totient d : ℝ)) -
+      log (d : ℝ) / (Nat.totient d : ℝ)) -
     (∑ d ∈ (Finset.Icc 2 D).filter
         (fun d => Nat.Coprime d N ∧ Squarefree d ∧ ArithmeticFunction.cardFactors d % 2 = 0),
-      Real.log (d : ℝ) / (Nat.totient d : ℝ)) =
+      log (d : ℝ) / (Nat.totient d : ℝ)) =
     ∑ p ∈ (Finset.Icc 2 D).filter (fun p => p.Prime ∧ Nat.Coprime p N),
-      (Real.log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) *
+      (log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) *
         ∑ k ∈ (Finset.Icc 1 (D / p)).filter (fun k => Nat.Coprime k (N * p) ∧ Squarefree k),
           ((-1 : ℝ) ^ ArithmeticFunction.cardFactors k / (Nat.totient k : ℝ)) := by
   let S := (Finset.Icc 2 D).filter (fun d => Nat.Coprime d N ∧ Squarefree d)
@@ -30,37 +31,37 @@ private lemma selberg_log_factorization (D N : ℕ) :
   let K : ℕ → Finset ℕ := fun p =>
     (Finset.Icc 1 (D / p)).filter (fun k => Nat.Coprime k (N * p) ∧ Squarefree k)
   let g : ℕ → ℝ := fun d =>
-    -((-1 : ℝ) ^ ArithmeticFunction.cardFactors d) * (Real.log (d : ℝ) / (Nat.totient d : ℝ))
+    -((-1 : ℝ) ^ ArithmeticFunction.cardFactors d) * (log (d : ℝ) / (Nat.totient d : ℝ))
   have hS1 : S1 = S.filter (fun d => ArithmeticFunction.cardFactors d % 2 = 1) := by
     ext d
-    simp only [S1, S, Finset.mem_filter]
+    simp only [S1, S, mem_filter]
     tauto
   have hS0 : S0 = S.filter (fun d => ¬ ArithmeticFunction.cardFactors d % 2 = 1) := by
     ext d
-    simp only [S0, S, Finset.mem_filter]
+    simp only [S0, S, mem_filter]
     constructor
     · rintro ⟨h1, h2, h3, h4⟩
       exact ⟨⟨h1, h2, h3⟩, by omega⟩
     · rintro ⟨⟨h1, h2, h3⟩, h4⟩
       exact ⟨h1, h2, h3, by omega⟩
   have hdiff :
-      (∑ d ∈ S1, Real.log (d : ℝ) / (Nat.totient d : ℝ)) -
-      (∑ d ∈ S0, Real.log (d : ℝ) / (Nat.totient d : ℝ)) =
+      (∑ d ∈ S1, log (d : ℝ) / (Nat.totient d : ℝ)) -
+      (∑ d ∈ S0, log (d : ℝ) / (Nat.totient d : ℝ)) =
       ∑ d ∈ S, g d := by
-    have hsplit := (Finset.sum_filter_add_sum_filter_not S
+    have hsplit := (sum_filter_add_sum_filter_not S
       (fun d => ArithmeticFunction.cardFactors d % 2 = 1) g).symm
     rw [← hS1, ← hS0] at hsplit
-    have h1 : ∑ d ∈ S1, g d = ∑ d ∈ S1, Real.log (d : ℝ) / (Nat.totient d : ℝ) := by
-      refine Finset.sum_congr rfl fun d hd => ?_
-      have hmod : ArithmeticFunction.cardFactors d % 2 = 1 := (Finset.mem_filter.mp hd).2.2.2
+    have h1 : ∑ d ∈ S1, g d = ∑ d ∈ S1, log (d : ℝ) / (Nat.totient d : ℝ) := by
+      refine sum_congr rfl fun d hd => ?_
+      have hmod : ArithmeticFunction.cardFactors d % 2 = 1 := (mem_filter.mp hd).2.2.2
       have hodd : Odd (ArithmeticFunction.cardFactors d) :=
         ⟨ArithmeticFunction.cardFactors d / 2, by omega⟩
       simp only [g, hodd.neg_one_pow]
       ring
-    have h0 : ∑ d ∈ S0, g d = -(∑ d ∈ S0, Real.log (d : ℝ) / (Nat.totient d : ℝ)) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun d hd => ?_
-      have hmod : ArithmeticFunction.cardFactors d % 2 = 0 := (Finset.mem_filter.mp hd).2.2.2
+    have h0 : ∑ d ∈ S0, g d = -(∑ d ∈ S0, log (d : ℝ) / (Nat.totient d : ℝ)) := by
+      rw [← sum_neg_distrib]
+      refine sum_congr rfl fun d hd => ?_
+      have hmod : ArithmeticFunction.cardFactors d % 2 = 0 := (mem_filter.mp hd).2.2.2
       have heven : Even (ArithmeticFunction.cardFactors d) :=
         ⟨ArithmeticFunction.cardFactors d / 2, by omega⟩
       simp only [g, heven.neg_one_pow]
@@ -70,53 +71,53 @@ private lemma selberg_log_factorization (D N : ℕ) :
       ∑ d ∈ S, g d =
       ∑ d ∈ S, ∑ p ∈ d.primeFactors,
         -((-1 : ℝ) ^ ArithmeticFunction.cardFactors d) *
-          (Real.log (p : ℝ) / (Nat.totient d : ℝ)) := by
-    refine Finset.sum_congr rfl fun d hd => ?_
-    have hdIcc : d ∈ Finset.Icc 2 D := (Finset.mem_filter.mp hd).1
-    have hsf : Squarefree d := (Finset.mem_filter.mp hd).2.2
+          (log (p : ℝ) / (Nat.totient d : ℝ)) := by
+    refine sum_congr rfl fun d hd => ?_
+    have hdIcc : d ∈ Finset.Icc 2 D := (mem_filter.mp hd).1
+    have hsf : Squarefree d := (mem_filter.mp hd).2.2
     have hd0 : d ≠ 0 := by
-      have hd2 : 2 ≤ d := (Finset.mem_Icc.mp hdIcc).1
+      have hd2 : 2 ≤ d := (mem_Icc.mp hdIcc).1
       omega
     have hprod_nat : ∏ p ∈ d.primeFactors, p = d := by
       calc ∏ p ∈ d.primeFactors, p
           = ∏ p ∈ d.primeFactors, p ^ d.factorization p := by
-            refine Finset.prod_congr rfl fun p hp => ?_
+            refine prod_congr rfl fun p hp => ?_
             rw [Nat.factorization_eq_one_of_squarefree hsf (Nat.prime_of_mem_primeFactors hp)
               (Nat.dvd_of_mem_primeFactors hp), pow_one]
         _ = d := (Nat.prod_primeFactors_pow_factorization hd0).symm
-    have hlog : Real.log (d : ℝ) = ∑ p ∈ d.primeFactors, Real.log (p : ℝ) := by
+    have hlog : log (d : ℝ) = ∑ p ∈ d.primeFactors, log (p : ℝ) := by
       have hcast : (d : ℝ) = ∏ p ∈ d.primeFactors, (p : ℝ) := by
         conv_lhs => rw [← hprod_nat]
         push_cast
         rfl
-      rw [hcast, Real.log_prod]
+      rw [hcast, log_prod]
       intro p hp
       exact Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
-    simp only [g, hlog, Finset.sum_div, Finset.mul_sum]
+    simp only [g, hlog, sum_div, mul_sum]
   calc
-    (∑ d ∈ S1, Real.log (d : ℝ) / (Nat.totient d : ℝ)) -
-      (∑ d ∈ S0, Real.log (d : ℝ) / (Nat.totient d : ℝ))
+    (∑ d ∈ S1, log (d : ℝ) / (Nat.totient d : ℝ)) -
+      (∑ d ∈ S0, log (d : ℝ) / (Nat.totient d : ℝ))
       = ∑ d ∈ S, g d := hdiff
     _ = ∑ d ∈ S, ∑ p ∈ d.primeFactors,
           -((-1 : ℝ) ^ ArithmeticFunction.cardFactors d) *
-            (Real.log (p : ℝ) / (Nat.totient d : ℝ)) := hlog_expand
+            (log (p : ℝ) / (Nat.totient d : ℝ)) := hlog_expand
     _ = ∑ x ∈ S.sigma (fun d => d.primeFactors),
           -((-1 : ℝ) ^ ArithmeticFunction.cardFactors x.1) *
-            (Real.log (x.2 : ℝ) / (Nat.totient x.1 : ℝ)) := Finset.sum_sigma' _ _ _
+            (log (x.2 : ℝ) / (Nat.totient x.1 : ℝ)) := sum_sigma' _ _ _
     _ = ∑ y ∈ P.sigma K,
-          (Real.log (y.1 : ℝ) / ((y.1 - 1 : ℕ) : ℝ)) *
+          (log (y.1 : ℝ) / ((y.1 - 1 : ℕ) : ℝ)) *
             ((-1 : ℝ) ^ ArithmeticFunction.cardFactors y.2 / (Nat.totient y.2 : ℝ)) := by
-          refine Finset.sum_nbij'
+          refine sum_nbij'
             (fun x : Σ _ : ℕ, ℕ => (⟨x.2, x.1 / x.2⟩ : Σ _ : ℕ, ℕ))
             (fun y : Σ _ : ℕ, ℕ => (⟨y.1 * y.2, y.1⟩ : Σ _ : ℕ, ℕ)) ?_ ?_ ?_ ?_ ?_
           · rintro ⟨d, p⟩ hx
-            rw [Finset.mem_sigma] at hx ⊢
+            rw [mem_sigma] at hx ⊢
             obtain ⟨hd, hp⟩ := hx
-            have hdIcc : d ∈ Finset.Icc 2 D := (Finset.mem_filter.mp hd).1
-            have hdN : Nat.Coprime d N := (Finset.mem_filter.mp hd).2.1
-            have hdsf : Squarefree d := (Finset.mem_filter.mp hd).2.2
-            have hd2 : 2 ≤ d := (Finset.mem_Icc.mp hdIcc).1
-            have hdD : d ≤ D := (Finset.mem_Icc.mp hdIcc).2
+            have hdIcc : d ∈ Finset.Icc 2 D := (mem_filter.mp hd).1
+            have hdN : Nat.Coprime d N := (mem_filter.mp hd).2.1
+            have hdsf : Squarefree d := (mem_filter.mp hd).2.2
+            have hd2 : 2 ≤ d := (mem_Icc.mp hdIcc).1
+            have hdD : d ≤ D := (mem_Icc.mp hdIcc).2
             have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
             have hpd : p ∣ d := Nat.dvd_of_mem_primeFactors hp
             have hpk : p * (d / p) = d := Nat.mul_div_cancel' hpd
@@ -130,24 +131,24 @@ private lemma selberg_log_factorization (D N : ℕ) :
             have hkN : Nat.Coprime (d / p) N := hdN.coprime_dvd_left hkd
             have hkp : Nat.Coprime (d / p) p := (Nat.coprime_of_squarefree_mul (by rwa [hpk])).symm
             have hksf : Squarefree (d / p) := hdsf.squarefree_of_dvd hkd
-            refine ⟨Finset.mem_filter.mpr
-              ⟨Finset.mem_Icc.mpr ⟨hpp.two_le, le_trans (Nat.le_of_dvd (by omega) hpd) hdD⟩,
+            refine ⟨mem_filter.mpr
+              ⟨mem_Icc.mpr ⟨hpp.two_le, le_trans (Nat.le_of_dvd (by omega) hpd) hdD⟩,
                 hpp, hdN.coprime_dvd_left hpd⟩, ?_⟩
-            exact Finset.mem_filter.mpr
-              ⟨Finset.mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr hk_ne, hk_le⟩,
+            exact mem_filter.mpr
+              ⟨mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr hk_ne, hk_le⟩,
                 Nat.coprime_mul_iff_right.mpr ⟨hkN, hkp⟩, hksf⟩
           · rintro ⟨p, k⟩ hy
-            rw [Finset.mem_sigma] at hy ⊢
+            rw [mem_sigma] at hy ⊢
             obtain ⟨hp, hk⟩ := hy
-            have hpIcc : p ∈ Finset.Icc 2 D := (Finset.mem_filter.mp hp).1
-            have hpp : p.Prime := (Finset.mem_filter.mp hp).2.1
-            have hpN : Nat.Coprime p N := (Finset.mem_filter.mp hp).2.2
-            have hkIcc : k ∈ Finset.Icc 1 (D / p) := (Finset.mem_filter.mp hk).1
-            have hkNp : Nat.Coprime k (N * p) := (Finset.mem_filter.mp hk).2.1
-            have hksf : Squarefree k := (Finset.mem_filter.mp hk).2.2
-            have hp2 : 2 ≤ p := (Finset.mem_Icc.mp hpIcc).1
-            have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hkIcc).1
-            have hkD : k ≤ D / p := (Finset.mem_Icc.mp hkIcc).2
+            have hpIcc : p ∈ Finset.Icc 2 D := (mem_filter.mp hp).1
+            have hpp : p.Prime := (mem_filter.mp hp).2.1
+            have hpN : Nat.Coprime p N := (mem_filter.mp hp).2.2
+            have hkIcc : k ∈ Finset.Icc 1 (D / p) := (mem_filter.mp hk).1
+            have hkNp : Nat.Coprime k (N * p) := (mem_filter.mp hk).2.1
+            have hksf : Squarefree k := (mem_filter.mp hk).2.2
+            have hp2 : 2 ≤ p := (mem_Icc.mp hpIcc).1
+            have hk1 : 1 ≤ k := (mem_Icc.mp hkIcc).1
+            have hkD : k ≤ D / p := (mem_Icc.mp hkIcc).2
             have hpkD : p * k ≤ D := by
               rw [mul_comm]
               exact (Nat.le_div_iff_mul_le hpp.pos).mp hkD
@@ -155,21 +156,21 @@ private lemma selberg_log_factorization (D N : ℕ) :
             have hpk_cop : Nat.Coprime p k := (Nat.coprime_mul_iff_right.mp hkNp).2.symm
             have hpksf : Squarefree (p * k) :=
               (Nat.squarefree_mul hpk_cop).mpr ⟨hpp.prime.squarefree, hksf⟩
-            refine ⟨Finset.mem_filter.mpr
-              ⟨Finset.mem_Icc.mpr ⟨by nlinarith, hpkD⟩,
+            refine ⟨mem_filter.mpr
+              ⟨mem_Icc.mpr ⟨by nlinarith, hpkD⟩,
                 Nat.coprime_mul_iff_left.mpr ⟨hpN, hkN⟩, hpksf⟩, ?_⟩
             exact Nat.mem_primeFactors.mpr
               ⟨hpp, dvd_mul_right p k, mul_ne_zero hpp.ne_zero (Nat.one_le_iff_ne_zero.mp hk1)⟩
           · rintro ⟨d, p⟩ hx
-            have hpd : p ∣ d := Nat.dvd_of_mem_primeFactors (Finset.mem_sigma.mp hx).2
+            have hpd : p ∣ d := Nat.dvd_of_mem_primeFactors (mem_sigma.mp hx).2
             simp only [Nat.mul_div_cancel' hpd]
           · rintro ⟨p, k⟩ hy
-            have hpp : p.Prime := (Finset.mem_filter.mp (Finset.mem_sigma.mp hy).1).2.1
+            have hpp : p.Prime := (mem_filter.mp (mem_sigma.mp hy).1).2.1
             simp only [Nat.mul_div_cancel_left k hpp.pos]
           · rintro ⟨d, p⟩ hx
-            obtain ⟨hd, hp⟩ := Finset.mem_sigma.mp hx
-            have hd2 : 2 ≤ d := (Finset.mem_Icc.mp (Finset.mem_filter.mp hd).1).1
-            have hdsf : Squarefree d := (Finset.mem_filter.mp hd).2.2
+            obtain ⟨hd, hp⟩ := mem_sigma.mp hx
+            have hd2 : 2 ≤ d := (mem_Icc.mp (mem_filter.mp hd).1).1
+            have hdsf : Squarefree d := (mem_filter.mp hd).2.2
             have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
             have hpd : p ∣ d := Nat.dvd_of_mem_primeFactors hp
             have hpk : p * (d / p) = d := Nat.mul_div_cancel' hpd
@@ -190,12 +191,12 @@ private lemma selberg_log_factorization (D N : ℕ) :
             rw [hΩ, pow_add, pow_one, hφ, Nat.cast_mul, div_mul_div_comm]
             ring
     _ = ∑ p ∈ P, ∑ k ∈ K p,
-          (Real.log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) *
+          (log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) *
             ((-1 : ℝ) ^ ArithmeticFunction.cardFactors k / (Nat.totient k : ℝ)) := by
-          rw [Finset.sum_sigma']
-    _ = ∑ p ∈ P, (Real.log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) *
+          rw [sum_sigma']
+    _ = ∑ p ∈ P, (log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) *
           ∑ k ∈ K p, ((-1 : ℝ) ^ ArithmeticFunction.cardFactors k / (Nat.totient k : ℝ)) := by
-          refine Finset.sum_congr rfl fun p _ => (Finset.mul_sum _ _ _).symm
+          refine sum_congr rfl fun p _ => (mul_sum _ _ _).symm
 
 private lemma cutoff_ge_58 {m : ℕ} (hm : 25000 < m) :
     58 ≤ Nat.sqrt ((2 * m) / Nat.sqrt (Nat.sqrt (2 * m))) := by
