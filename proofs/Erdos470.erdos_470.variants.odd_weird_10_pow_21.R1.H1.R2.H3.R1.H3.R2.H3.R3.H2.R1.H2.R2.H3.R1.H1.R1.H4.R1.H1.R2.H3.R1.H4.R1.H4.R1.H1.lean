@@ -66,10 +66,9 @@ private lemma sigmaPE_succ_eq (p e : ℕ) :
   induction e with
   | zero => simp [sigmaPE]
   | succ e ih =>
-    change sigmaPE p (e + 1) + p ^ (e + 2) = 1 + p * (sigmaPE p e + p ^ (e + 1))
-    rw [ih]
-    have hpow : p * p ^ (e + 1) = p ^ (e + 2) := by rw [← pow_succ']
-    rw [mul_add, hpow]; ring
+    simp only [sigmaPE] at ih ⊢
+    zify at ih ⊢
+    linear_combination ih
 
 private lemma sigmaPE_mul_sub_add_one {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
     sigmaPE p e * (p - 1) + 1 = p ^ (e + 1) := by
@@ -77,11 +76,8 @@ private lemma sigmaPE_mul_sub_add_one {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
   | zero => simp [sigmaPE]; omega
   | succ e ih =>
     simp only [sigmaPE]
-    have h1 : (sigmaPE p e + p ^ (e + 1)) * (p - 1) + 1 =
-        (sigmaPE p e * (p - 1) + 1) + p ^ (e + 1) * (p - 1) := by ring
-    rw [h1, ih]
-    have h2 : p ^ (e + 1) + p ^ (e + 1) * (p - 1) = p ^ (e + 1) * (1 + (p - 1)) := by ring
-    rw [h2, show 1 + (p - 1) = p by omega, ← pow_succ]
+    zify [hp] at ih ⊢
+    linear_combination ih
 
 private lemma sigmaPE_mul_sub_lt {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
     sigmaPE p e * (p - 1) < p * p ^ e := by
@@ -91,18 +87,10 @@ private lemma sigmaPE_mul_sub_lt {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
 
 private lemma sigmaPE_mul_sub_lt_of_le {p b : ℕ} (hb : 2 ≤ b) (hbp : b ≤ p) (e : ℕ) :
     sigmaPE p e * (b - 1) < p ^ e * b := by
-  have hp1 : 1 ≤ p := by omega
-  have h1 : sigmaPE p e * (p - 1) < p * p ^ e := sigmaPE_mul_sub_lt hp1 e
+  have h1 : sigmaPE p e * (p - 1) < p * p ^ e := sigmaPE_mul_sub_lt (by omega) e
   have h2 : (b - 1) * p ≤ b * (p - 1) := by
-    have ha : (b - 1) * p + p = b * p := by
-      have : b - 1 + 1 = b := by omega
-      calc (b - 1) * p + p = (b - 1 + 1) * p := by ring
-        _ = b * p := by rw [this]
-    have hc : b * (p - 1) + b = b * p := by
-      have : p - 1 + 1 = p := by omega
-      calc b * (p - 1) + b = b * (p - 1 + 1) := by ring
-        _ = b * p := by rw [this]
-    omega
+    zify [(by omega : 1 ≤ b), (by omega : 1 ≤ p)]
+    nlinarith
   have h3 : (sigmaPE p e * (b - 1)) * p < (p ^ e * b) * p := by
     calc (sigmaPE p e * (b - 1)) * p
         = sigmaPE p e * ((b - 1) * p) := by ring
@@ -114,10 +102,8 @@ private lemma sigmaPE_mul_sub_lt_of_le {p b : ℕ} (hb : 2 ≤ b) (hbp : b ≤ p
 
 private lemma sum_divisors_mul_coprime {a b : ℕ} (h : Nat.Coprime a b) :
     ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
+  simpa [ArithmeticFunction.sigma_apply] using
+    (ArithmeticFunction.isMultiplicative_sigma (k := 1)).map_mul_of_coprime h
 
 private lemma coprime_prod_prime_pow {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.Prime)
     (hl : ∀ x ∈ l, x.1.Prime ∧ p < x.1) :
@@ -407,15 +393,7 @@ private lemma tail_ratio_bound {e a1 p2 a2 p3 a3 b2 b3 : ℕ}
   have h3 : sigmaPE p3 a3 * (b3 - 1) < p3 ^ a3 * b3 :=
     sigmaPE_mul_sub_lt_of_le hb3 hp3 a3
   have hm := Nat.mul_lt_mul_of_lt_of_lt (Nat.mul_lt_mul_of_lt_of_lt (Nat.mul_lt_mul_of_lt_of_lt hA hB) h2) h3
-  have hmul := Nat.mul_lt_mul_of_pos_left hm (by decide : 0 < 2304 * 1155)
-  calc (2304 * sigmaPE 1223 e * sigmaPE 1361 a1 * sigmaPE p2 a2 * sigmaPE p3 a3) *
-        (1222 * 1360 * (b2 - 1) * (b3 - 1)) * 1155
-      = (2304 * 1155) * ((((sigmaPE 1223 e * 1222) * (sigmaPE 1361 a1 * 1360)) *
-          (sigmaPE p2 a2 * (b2 - 1))) * (sigmaPE p3 a3 * (b3 - 1))) := by ring
-    _ < (2304 * 1155) * ((((1223 ^ e * 1223) * (1361 ^ a1 * 1361)) *
-          (p2 ^ a2 * b2)) * (p3 ^ a3 * b3)) := hmul
-    _ = (1155 * 1223 ^ e * 1361 ^ a1 * p2 ^ a2 * p3 ^ a3) *
-        (2304 * 1223 * 1361 * b2 * b3) := by ring
+  linarith [hm]
 
 private lemma p2_lt_1909 {e a1 p2 a2 p3 a3 : ℕ}
     (hp23 : p2 + 2 ≤ p3)
@@ -425,19 +403,8 @@ private lemma p2_lt_1909 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1909) (b3 := 1911) (by decide) (by decide) (by omega) (by omega)
-  have hconst : 2304 * 1223 * 1361 * 1909 * 1911 ≤
-      2 * (1222 * 1360 * (1909 - 1) * (1911 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1361 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1361 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1360 * (1909 - 1) * (1911 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1360 * (1909 - 1) * (1911 - 1)) * 1155) := by
-    calc s * ((1222 * 1360 * (1909 - 1) * (1911 - 1)) * 1155)
-        = s * (1222 * 1360 * (1909 - 1) * (1911 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1361 * 1909 * 1911) := hlt
-      _ ≤ n * (2 * (1222 * 1360 * (1909 - 1) * (1911 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1360 * (1909 - 1) * (1911 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1361 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma p3_lt_3188 {e a1 p2 a2 p3 a3 : ℕ}
     (hp2 : 1363 ≤ p2)
@@ -447,19 +414,8 @@ private lemma p3_lt_3188 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1363) (b3 := 3188) (by decide) (by decide) hp2 (by omega)
-  have hconst : 2304 * 1223 * 1361 * 1363 * 3188 ≤
-      2 * (1222 * 1360 * (1363 - 1) * (3188 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1361 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1361 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1360 * (1363 - 1) * (3188 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1360 * (1363 - 1) * (3188 - 1)) * 1155) := by
-    calc s * ((1222 * 1360 * (1363 - 1) * (3188 - 1)) * 1155)
-        = s * (1222 * 1360 * (1363 - 1) * (3188 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1361 * 1363 * 3188) := hlt
-      _ ≤ n * (2 * (1222 * 1360 * (1363 - 1) * (3188 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1360 * (1363 - 1) * (3188 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1361 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1363 ≤ p2) (hp3 : 1363 ≤ p3) :
     sigmaPE p2 a2 * sigmaPE p3 a3 < 2 * (p2 ^ a2 * p3 ^ a3) := by
@@ -867,19 +823,8 @@ private lemma p2_lt_1903 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1903) (b3 := 1905) (by decide) (by decide) (by omega) (by omega)
-  have hconst : 2304 * 1223 * 1367 * 1903 * 1905 ≤
-      2 * (1222 * 1366 * (1903 - 1) * (1905 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1367 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1367 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1366 * (1903 - 1) * (1905 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1366 * (1903 - 1) * (1905 - 1)) * 1155) := by
-    calc s * ((1222 * 1366 * (1903 - 1) * (1905 - 1)) * 1155)
-        = s * (1222 * 1366 * (1903 - 1) * (1905 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1367 * 1903 * 1905) := hlt
-      _ ≤ n * (2 * (1222 * 1366 * (1903 - 1) * (1905 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1366 * (1903 - 1) * (1905 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1367 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma p3_lt_3123 {e a1 p2 a2 p3 a3 : ℕ}
     (hp2 : 1369 ≤ p2)
@@ -889,19 +834,8 @@ private lemma p3_lt_3123 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1369) (b3 := 3123) (by decide) (by decide) hp2 (by omega)
-  have hconst : 2304 * 1223 * 1367 * 1369 * 3123 ≤
-      2 * (1222 * 1366 * (1369 - 1) * (3123 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1367 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1367 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1366 * (1369 - 1) * (3123 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1366 * (1369 - 1) * (3123 - 1)) * 1155) := by
-    calc s * ((1222 * 1366 * (1369 - 1) * (3123 - 1)) * 1155)
-        = s * (1222 * 1366 * (1369 - 1) * (3123 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1367 * 1369 * 3123) := hlt
-      _ ≤ n * (2 * (1222 * 1366 * (1369 - 1) * (3123 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1366 * (1369 - 1) * (3123 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1367 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1369 ≤ p2) (hp3 : 1369 ≤ p3) :
     sigmaPE p2 a2 * sigmaPE p3 a3 < 2 * (p2 ^ a2 * p3 ^ a3) := by
@@ -909,18 +843,7 @@ private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1369 ≤ p2) (hp3 : 1
     sigmaPE_mul_sub_lt_of_le (b := 1369) (by decide) hp2 a2
   have hq3 : sigmaPE p3 a3 * 1368 < p3 ^ a3 * 1369 :=
     sigmaPE_mul_sub_lt_of_le (b := 1369) (by decide) hp3 a3
-  have hm := Nat.mul_lt_mul_of_lt_of_lt hq2 hq3
-  have h1 : (sigmaPE p2 a2 * sigmaPE p3 a3) * (1368 * 1368) <
-      (p2 ^ a2 * p3 ^ a3) * (1369 * 1369) := by
-    calc (sigmaPE p2 a2 * sigmaPE p3 a3) * (1368 * 1368)
-        = (sigmaPE p2 a2 * 1368) * (sigmaPE p3 a3 * 1368) := by ring
-      _ < (p2 ^ a2 * 1369) * (p3 ^ a3 * 1369) := hm
-      _ = (p2 ^ a2 * p3 ^ a3) * (1369 * 1369) := by ring
-  have h2 : (p2 ^ a2 * p3 ^ a3) * (1369 * 1369) ≤ (2 * (p2 ^ a2 * p3 ^ a3)) * (1368 * 1368) := by
-    calc (p2 ^ a2 * p3 ^ a3) * (1369 * 1369)
-        ≤ (p2 ^ a2 * p3 ^ a3) * (2 * (1368 * 1368)) := Nat.mul_le_mul_left _ (by norm_num)
-      _ = (2 * (p2 ^ a2 * p3 ^ a3)) * (1368 * 1368) := by ring
-  exact Nat.lt_of_mul_lt_mul_right (lt_of_lt_of_le h1 h2)
+  nlinarith [Nat.mul_lt_mul_of_lt_of_lt hq2 hq3, Nat.zero_le (p2 ^ a2 * p3 ^ a3)]
 
 /-- Proper divisors of 1155 * 1223 * 1367, in decreasing order. -/
 private def base11 : List ℕ :=
@@ -1309,19 +1232,8 @@ private lemma p2_lt_1897 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1897) (b3 := 1899) (by decide) (by decide) (by omega) (by omega)
-  have hconst : 2304 * 1223 * 1373 * 1897 * 1899 ≤
-      2 * (1222 * 1372 * (1897 - 1) * (1899 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1373 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1373 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1372 * (1897 - 1) * (1899 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1372 * (1897 - 1) * (1899 - 1)) * 1155) := by
-    calc s * ((1222 * 1372 * (1897 - 1) * (1899 - 1)) * 1155)
-        = s * (1222 * 1372 * (1897 - 1) * (1899 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1373 * 1897 * 1899) := hlt
-      _ ≤ n * (2 * (1222 * 1372 * (1897 - 1) * (1899 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1372 * (1897 - 1) * (1899 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1373 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma p3_lt_3062 {e a1 p2 a2 p3 a3 : ℕ}
     (hp2 : 1375 ≤ p2)
@@ -1331,19 +1243,8 @@ private lemma p3_lt_3062 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1375) (b3 := 3062) (by decide) (by decide) hp2 (by omega)
-  have hconst : 2304 * 1223 * 1373 * 1375 * 3062 ≤
-      2 * (1222 * 1372 * (1375 - 1) * (3062 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1373 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1373 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1372 * (1375 - 1) * (3062 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1372 * (1375 - 1) * (3062 - 1)) * 1155) := by
-    calc s * ((1222 * 1372 * (1375 - 1) * (3062 - 1)) * 1155)
-        = s * (1222 * 1372 * (1375 - 1) * (3062 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1373 * 1375 * 3062) := hlt
-      _ ≤ n * (2 * (1222 * 1372 * (1375 - 1) * (3062 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1372 * (1375 - 1) * (3062 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1373 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1375 ≤ p2) (hp3 : 1375 ≤ p3) :
     sigmaPE p2 a2 * sigmaPE p3 a3 < 2 * (p2 ^ a2 * p3 ^ a3) := by
@@ -1751,19 +1652,8 @@ private lemma p2_lt_1890 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1890) (b3 := 1892) (by decide) (by decide) (by omega) (by omega)
-  have hconst : 2304 * 1223 * 1381 * 1890 * 1892 ≤
-      2 * (1222 * 1380 * (1890 - 1) * (1892 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1381 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1381 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1380 * (1890 - 1) * (1892 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1380 * (1890 - 1) * (1892 - 1)) * 1155) := by
-    calc s * ((1222 * 1380 * (1890 - 1) * (1892 - 1)) * 1155)
-        = s * (1222 * 1380 * (1890 - 1) * (1892 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1381 * 1890 * 1892) := hlt
-      _ ≤ n * (2 * (1222 * 1380 * (1890 - 1) * (1892 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1380 * (1890 - 1) * (1892 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1381 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma p3_lt_2985 {e a1 p2 a2 p3 a3 : ℕ}
     (hp2 : 1383 ≤ p2)
@@ -1773,19 +1663,8 @@ private lemma p3_lt_2985 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1383) (b3 := 2985) (by decide) (by decide) hp2 (by omega)
-  have hconst : 2304 * 1223 * 1381 * 1383 * 2985 ≤
-      2 * (1222 * 1380 * (1383 - 1) * (2985 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1381 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1381 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1380 * (1383 - 1) * (2985 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1380 * (1383 - 1) * (2985 - 1)) * 1155) := by
-    calc s * ((1222 * 1380 * (1383 - 1) * (2985 - 1)) * 1155)
-        = s * (1222 * 1380 * (1383 - 1) * (2985 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1381 * 1383 * 2985) := hlt
-      _ ≤ n * (2 * (1222 * 1380 * (1383 - 1) * (2985 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1380 * (1383 - 1) * (2985 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1381 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1383 ≤ p2) (hp3 : 1383 ≤ p3) :
     sigmaPE p2 a2 * sigmaPE p3 a3 < 2 * (p2 ^ a2 * p3 ^ a3) := by
@@ -2193,19 +2072,8 @@ private lemma p2_lt_1873 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1873) (b3 := 1875) (by decide) (by decide) (by omega) (by omega)
-  have hconst : 2304 * 1223 * 1399 * 1873 * 1875 ≤
-      2 * (1222 * 1398 * (1873 - 1) * (1875 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1399 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1399 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1398 * (1873 - 1) * (1875 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1398 * (1873 - 1) * (1875 - 1)) * 1155) := by
-    calc s * ((1222 * 1398 * (1873 - 1) * (1875 - 1)) * 1155)
-        = s * (1222 * 1398 * (1873 - 1) * (1875 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1399 * 1873 * 1875) := hlt
-      _ ≤ n * (2 * (1222 * 1398 * (1873 - 1) * (1875 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1398 * (1873 - 1) * (1875 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1399 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma p3_lt_2828 {e a1 p2 a2 p3 a3 : ℕ}
     (hp2 : 1401 ≤ p2)
@@ -2215,19 +2083,8 @@ private lemma p3_lt_2828 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1401) (b3 := 2828) (by decide) (by decide) hp2 (by omega)
-  have hconst : 2304 * 1223 * 1399 * 1401 * 2828 ≤
-      2 * (1222 * 1398 * (1401 - 1) * (2828 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1399 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1399 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1398 * (1401 - 1) * (2828 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1398 * (1401 - 1) * (2828 - 1)) * 1155) := by
-    calc s * ((1222 * 1398 * (1401 - 1) * (2828 - 1)) * 1155)
-        = s * (1222 * 1398 * (1401 - 1) * (2828 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1399 * 1401 * 2828) := hlt
-      _ ≤ n * (2 * (1222 * 1398 * (1401 - 1) * (2828 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1398 * (1401 - 1) * (2828 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1399 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1401 ≤ p2) (hp3 : 1401 ≤ p3) :
     sigmaPE p2 a2 * sigmaPE p3 a3 < 2 * (p2 ^ a2 * p3 ^ a3) := by
@@ -2635,19 +2492,8 @@ private lemma p2_lt_1864 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1864) (b3 := 1866) (by decide) (by decide) (by omega) (by omega)
-  have hconst : 2304 * 1223 * 1409 * 1864 * 1866 ≤
-      2 * (1222 * 1408 * (1864 - 1) * (1866 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1409 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1409 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1408 * (1864 - 1) * (1866 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1408 * (1864 - 1) * (1866 - 1)) * 1155) := by
-    calc s * ((1222 * 1408 * (1864 - 1) * (1866 - 1)) * 1155)
-        = s * (1222 * 1408 * (1864 - 1) * (1866 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1409 * 1864 * 1866) := hlt
-      _ ≤ n * (2 * (1222 * 1408 * (1864 - 1) * (1866 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1408 * (1864 - 1) * (1866 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1409 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma p3_lt_2749 {e a1 p2 a2 p3 a3 : ℕ}
     (hp2 : 1411 ≤ p2)
@@ -2657,19 +2503,8 @@ private lemma p3_lt_2749 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1411) (b3 := 2749) (by decide) (by decide) hp2 (by omega)
-  have hconst : 2304 * 1223 * 1409 * 1411 * 2749 ≤
-      2 * (1222 * 1408 * (1411 - 1) * (2749 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1409 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1409 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1408 * (1411 - 1) * (2749 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1408 * (1411 - 1) * (2749 - 1)) * 1155) := by
-    calc s * ((1222 * 1408 * (1411 - 1) * (2749 - 1)) * 1155)
-        = s * (1222 * 1408 * (1411 - 1) * (2749 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1409 * 1411 * 2749) := hlt
-      _ ≤ n * (2 * (1222 * 1408 * (1411 - 1) * (2749 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1408 * (1411 - 1) * (2749 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1409 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1411 ≤ p2) (hp3 : 1411 ≤ p3) :
     sigmaPE p2 a2 * sigmaPE p3 a3 < 2 * (p2 ^ a2 * p3 ^ a3) := by
@@ -3077,19 +2912,8 @@ private lemma p2_lt_1852 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1852) (b3 := 1854) (by decide) (by decide) (by omega) (by omega)
-  have hconst : 2304 * 1223 * 1423 * 1852 * 1854 ≤
-      2 * (1222 * 1422 * (1852 - 1) * (1854 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1423 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1423 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1422 * (1852 - 1) * (1854 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1422 * (1852 - 1) * (1854 - 1)) * 1155) := by
-    calc s * ((1222 * 1422 * (1852 - 1) * (1854 - 1)) * 1155)
-        = s * (1222 * 1422 * (1852 - 1) * (1854 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1423 * 1852 * 1854) := hlt
-      _ ≤ n * (2 * (1222 * 1422 * (1852 - 1) * (1854 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1422 * (1852 - 1) * (1854 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1423 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma p3_lt_2648 {e a1 p2 a2 p3 a3 : ℕ}
     (hp2 : 1425 ≤ p2)
@@ -3099,19 +2923,8 @@ private lemma p3_lt_2648 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1425) (b3 := 2648) (by decide) (by decide) hp2 (by omega)
-  have hconst : 2304 * 1223 * 1423 * 1425 * 2648 ≤
-      2 * (1222 * 1422 * (1425 - 1) * (2648 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1423 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1423 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1422 * (1425 - 1) * (2648 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1422 * (1425 - 1) * (2648 - 1)) * 1155) := by
-    calc s * ((1222 * 1422 * (1425 - 1) * (2648 - 1)) * 1155)
-        = s * (1222 * 1422 * (1425 - 1) * (2648 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1423 * 1425 * 2648) := hlt
-      _ ≤ n * (2 * (1222 * 1422 * (1425 - 1) * (2648 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1422 * (1425 - 1) * (2648 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1423 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1425 ≤ p2) (hp3 : 1425 ≤ p3) :
     sigmaPE p2 a2 * sigmaPE p3 a3 < 2 * (p2 ^ a2 * p3 ^ a3) := by
@@ -3519,19 +3332,8 @@ private lemma p2_lt_1849 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1849) (b3 := 1851) (by decide) (by decide) (by omega) (by omega)
-  have hconst : 2304 * 1223 * 1427 * 1849 * 1851 ≤
-      2 * (1222 * 1426 * (1849 - 1) * (1851 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1427 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1427 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1426 * (1849 - 1) * (1851 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1426 * (1849 - 1) * (1851 - 1)) * 1155) := by
-    calc s * ((1222 * 1426 * (1849 - 1) * (1851 - 1)) * 1155)
-        = s * (1222 * 1426 * (1849 - 1) * (1851 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1427 * 1849 * 1851) := hlt
-      _ ≤ n * (2 * (1222 * 1426 * (1849 - 1) * (1851 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1426 * (1849 - 1) * (1851 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1427 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma p3_lt_2621 {e a1 p2 a2 p3 a3 : ℕ}
     (hp2 : 1429 ≤ p2)
@@ -3541,19 +3343,8 @@ private lemma p3_lt_2621 {e a1 p2 a2 p3 a3 : ℕ}
   by_contra hge
   have hlt := tail_ratio_bound (e := e) (a1 := a1) (p2 := p2) (a2 := a2) (p3 := p3) (a3 := a3)
     (b2 := 1429) (b3 := 2621) (by decide) (by decide) hp2 (by omega)
-  have hconst : 2304 * 1223 * 1427 * 1429 * 2621 ≤
-      2 * (1222 * 1426 * (1429 - 1) * (2621 - 1)) * 1155 := by norm_num
-  set n := 1155 * 1223 ^ e * 1427 ^ a1 * p2 ^ a2 * p3 ^ a3
-  set s := 2304 * sigmaPE 1223 e * sigmaPE 1427 a1 * sigmaPE p2 a2 * sigmaPE p3 a3
-  have hfin : s * ((1222 * 1426 * (1429 - 1) * (2621 - 1)) * 1155) <
-      (2 * n) * ((1222 * 1426 * (1429 - 1) * (2621 - 1)) * 1155) := by
-    calc s * ((1222 * 1426 * (1429 - 1) * (2621 - 1)) * 1155)
-        = s * (1222 * 1426 * (1429 - 1) * (2621 - 1)) * 1155 := by ring
-      _ < n * (2304 * 1223 * 1427 * 1429 * 2621) := hlt
-      _ ≤ n * (2 * (1222 * 1426 * (1429 - 1) * (2621 - 1)) * 1155) := Nat.mul_le_mul_left _ hconst
-      _ = (2 * n) * ((1222 * 1426 * (1429 - 1) * (2621 - 1)) * 1155) := by ring
-  have := Nat.lt_of_mul_lt_mul_right hfin
-  omega
+  norm_num at hlt
+  linarith [Nat.zero_le (1155 * 1223 ^ e * 1427 ^ a1 * p2 ^ a2 * p3 ^ a3)]
 
 private lemma sigma_tail_lt_two {p2 a2 p3 a3 : ℕ} (hp2 : 1429 ≤ p2) (hp3 : 1429 ≤ p3) :
     sigmaPE p2 a2 * sigmaPE p3 a3 < 2 * (p2 ^ a2 * p3 ^ a3) := by
