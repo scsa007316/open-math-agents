@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H1_R1
 import Mathlib
+open ZMod
 
 /-!
 # Step: four-term progressions of the image of `S ⊆ [1, N]` in `ZMod p`, `2 N < p`
@@ -21,7 +22,7 @@ open Finset
 
 lemma cast_inj {p M a b : ℕ} (hp : M < p) (ha : a ≤ M) (hb : b ≤ M)
     (h : (a : ZMod p) = (b : ZMod p)) : a = b := by
-  rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h
+  rw [natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h
   exact h
 
 /-- the constant progression at `x` -/
@@ -41,9 +42,9 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
       S.card + 2 * ((S ×ˢ Finset.Icc 1 N).filter (fun z =>
         z.1 + z.2 ∈ S ∧ z.1 + 2 * z.2 ∈ S ∧ z.1 + 3 * z.2 ∈ S)).card := by
   intro N p hp S hS E
-  have hSb : ∀ x ∈ S, 1 ≤ x ∧ x ≤ N := fun x hx => Finset.mem_Icc.1 (hS hx)
-  have hE : ∀ x ∈ S, (x : ZMod p) ∈ E := fun x hx => Finset.mem_image.2 ⟨x, hx, rfl⟩
-  have hEx : ∀ t ∈ E, ∃ x ∈ S, (x : ZMod p) = t := fun t ht => Finset.mem_image.1 ht
+  have hSb : ∀ x ∈ S, 1 ≤ x ∧ x ≤ N := fun x hx => mem_Icc.1 (hS hx)
+  have hE : ∀ x ∈ S, (x : ZMod p) ∈ E := fun x hx => mem_image.2 ⟨x, hx, rfl⟩
+  have hEx : ∀ t ∈ E, ∃ x ∈ S, (x : ZMod p) = t := fun t ht => mem_image.1 ht
   obtain ⟨B, hB⟩ : ∃ B : Finset (ℕ × ℕ), B = (S ×ˢ Finset.Icc 1 N).filter (fun z =>
       z.1 + z.2 ∈ S ∧ z.1 + 2 * z.2 ∈ S ∧ z.1 + 3 * z.2 ∈ S) := ⟨_, rfl⟩
   rw [← hB]
@@ -51,22 +52,22 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
       x ∈ S ∧ 1 ≤ d ∧ x + d ∈ S ∧ x + 2 * d ∈ S ∧ x + 3 * d ∈ S := by
     intro x d hz
     rw [hB] at hz
-    obtain ⟨h1, h2, h3, h4⟩ := Finset.mem_filter.1 hz
-    obtain ⟨h5, h6⟩ := Finset.mem_product.1 h1
-    exact ⟨h5, (Finset.mem_Icc.1 h6).1, h2, h3, h4⟩
+    obtain ⟨h1, h2, h3, h4⟩ := mem_filter.1 hz
+    obtain ⟨h5, h6⟩ := mem_product.1 h1
+    exact ⟨h5, (mem_Icc.1 h6).1, h2, h3, h4⟩
   have hBmk : ∀ x d : ℕ, x ∈ S → 1 ≤ d → d ≤ N → x + d ∈ S → x + 2 * d ∈ S → x + 3 * d ∈ S →
       (x, d) ∈ B := by
     intro x d h1 h2 h3 h4 h5 h6
     rw [hB]
-    exact Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨h1, Finset.mem_Icc.2 ⟨h2, h3⟩⟩, h4, h5, h6⟩
+    exact mem_filter.2 ⟨mem_product.2 ⟨h1, mem_Icc.2 ⟨h2, h3⟩⟩, h4, h5, h6⟩
   have hset : (E ×ˢ E).filter (fun z => 2 * z.2 - z.1 ∈ E ∧ 3 * z.2 - 2 * z.1 ∈ E)
       = S.image (diag p) ∪ (B.image (up p) ∪ B.image (down p)) := by
     ext z
     constructor
     · intro hz
       obtain ⟨z1, z2⟩ := z
-      obtain ⟨h1, h2, h3⟩ := Finset.mem_filter.1 hz
-      obtain ⟨hz1, hz2⟩ := Finset.mem_product.1 h1
+      obtain ⟨h1, h2, h3⟩ := mem_filter.1 hz
+      obtain ⟨hz1, hz2⟩ := mem_product.1 h1
       obtain ⟨x, hx, rfl⟩ := hEx _ hz1
       obtain ⟨y, hy, rfl⟩ := hEx _ hz2
       obtain ⟨s, hs, hsz⟩ := hEx _ h2
@@ -88,8 +89,8 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
         rw [hsz2, hsz1]
         ring
       rcases lt_trichotomy x y with hlt | heq | hgt
-      · refine Finset.mem_union.2 (Or.inr (Finset.mem_union.2 (Or.inl
-          (Finset.mem_image.2 ⟨(x, y - x), ?_, ?_⟩))))
+      · refine mem_union.2 (Or.inr (mem_union.2 (Or.inl
+          (mem_image.2 ⟨(x, y - x), ?_, ?_⟩))))
         · refine hBmk x (y - x) hx (by omega) (by omega) ?_ ?_ ?_
           · rw [show x + (y - x) = y by omega]
             exact hy
@@ -100,9 +101,9 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
         · show ((x : ZMod p), ((x + (y - x) : ℕ) : ZMod p)) = ((x : ZMod p), (y : ZMod p))
           rw [show x + (y - x) = y by omega]
       · subst heq
-        exact Finset.mem_union.2 (Or.inl (Finset.mem_image.2 ⟨x, hx, rfl⟩))
-      · refine Finset.mem_union.2 (Or.inr (Finset.mem_union.2 (Or.inr
-          (Finset.mem_image.2 ⟨(s', x - y), ?_, ?_⟩))))
+        exact mem_union.2 (Or.inl (mem_image.2 ⟨x, hx, rfl⟩))
+      · refine mem_union.2 (Or.inr (mem_union.2 (Or.inr
+          (mem_image.2 ⟨(s', x - y), ?_, ?_⟩))))
         · refine hBmk s' (x - y) hs' (by omega) (by omega) ?_ ?_ ?_
           · rw [show s' + (x - y) = s by omega]
             exact hs
@@ -114,19 +115,19 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
             = ((x : ZMod p), (y : ZMod p))
           rw [show s' + 3 * (x - y) = x by omega, show s' + 2 * (x - y) = y by omega]
     · intro hz
-      rcases Finset.mem_union.1 hz with hD | hF
-      · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hD
-        refine Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨hE x hx, hE x hx⟩, ?_, ?_⟩
+      rcases mem_union.1 hz with hD | hF
+      · obtain ⟨x, hx, rfl⟩ := mem_image.1 hD
+        refine mem_filter.2 ⟨mem_product.2 ⟨hE x hx, hE x hx⟩, ?_, ?_⟩
         · show 2 * (x : ZMod p) - (x : ZMod p) ∈ E
           rw [show (2 : ZMod p) * (x : ZMod p) - (x : ZMod p) = (x : ZMod p) by ring]
           exact hE x hx
         · show 3 * (x : ZMod p) - 2 * (x : ZMod p) ∈ E
           rw [show (3 : ZMod p) * (x : ZMod p) - 2 * (x : ZMod p) = (x : ZMod p) by ring]
           exact hE x hx
-      · rcases Finset.mem_union.1 hF with hP | hM
-        · obtain ⟨⟨x, d⟩, hb, rfl⟩ := Finset.mem_image.1 hP
+      · rcases mem_union.1 hF with hP | hM
+        · obtain ⟨⟨x, d⟩, hb, rfl⟩ := mem_image.1 hP
           obtain ⟨h1, h2, h3, h4, h5⟩ := hBmem x d hb
-          refine Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨hE x h1, hE _ h3⟩, ?_, ?_⟩
+          refine mem_filter.2 ⟨mem_product.2 ⟨hE x h1, hE _ h3⟩, ?_, ?_⟩
           · show 2 * ((x + d : ℕ) : ZMod p) - (x : ZMod p) ∈ E
             rw [show (2 : ZMod p) * ((x + d : ℕ) : ZMod p) - (x : ZMod p)
               = ((x + 2 * d : ℕ) : ZMod p) by push_cast; ring]
@@ -135,9 +136,9 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
             rw [show (3 : ZMod p) * ((x + d : ℕ) : ZMod p) - 2 * (x : ZMod p)
               = ((x + 3 * d : ℕ) : ZMod p) by push_cast; ring]
             exact hE _ h5
-        · obtain ⟨⟨a, d⟩, hb, rfl⟩ := Finset.mem_image.1 hM
+        · obtain ⟨⟨a, d⟩, hb, rfl⟩ := mem_image.1 hM
           obtain ⟨h1, h2, h3, h4, h5⟩ := hBmem a d hb
-          refine Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨hE _ h5, hE _ h4⟩, ?_, ?_⟩
+          refine mem_filter.2 ⟨mem_product.2 ⟨hE _ h5, hE _ h4⟩, ?_, ?_⟩
           · show 2 * ((a + 2 * d : ℕ) : ZMod p) - ((a + 3 * d : ℕ) : ZMod p) ∈ E
             rw [show (2 : ZMod p) * ((a + 2 * d : ℕ) : ZMod p) - ((a + 3 * d : ℕ) : ZMod p)
               = ((a + d : ℕ) : ZMod p) by push_cast; ring]
@@ -148,13 +149,13 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
             exact hE _ h1
   have hinjD : Set.InjOn (diag p) (S : Set ℕ) := by
     intro a ha b hb hab
-    have ba := hSb a (Finset.mem_coe.1 ha)
-    have bb := hSb b (Finset.mem_coe.1 hb)
+    have ba := hSb a (mem_coe.1 ha)
+    have bb := hSb b (mem_coe.1 hb)
     exact cast_inj hp (M := 2 * N) (by omega) (by omega) (Prod.ext_iff.1 hab).1
   have hinjP : Set.InjOn (up p) (B : Set (ℕ × ℕ)) := by
     rintro ⟨a, d⟩ ha ⟨b, e⟩ hb hab
-    obtain ⟨a1, a2, a3, a4, a5⟩ := hBmem a d (Finset.mem_coe.1 ha)
-    obtain ⟨b1, b2, b3, b4, b5⟩ := hBmem b e (Finset.mem_coe.1 hb)
+    obtain ⟨a1, a2, a3, a4, a5⟩ := hBmem a d (mem_coe.1 ha)
+    obtain ⟨b1, b2, b3, b4, b5⟩ := hBmem b e (mem_coe.1 hb)
     have ba := hSb a a1
     have bb := hSb b b1
     have ba3 := hSb _ a3
@@ -166,8 +167,8 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
     exact ⟨e1, by omega⟩
   have hinjM : Set.InjOn (down p) (B : Set (ℕ × ℕ)) := by
     rintro ⟨a, d⟩ ha ⟨b, e⟩ hb hab
-    obtain ⟨a1, a2, a3, a4, a5⟩ := hBmem a d (Finset.mem_coe.1 ha)
-    obtain ⟨b1, b2, b3, b4, b5⟩ := hBmem b e (Finset.mem_coe.1 hb)
+    obtain ⟨a1, a2, a3, a4, a5⟩ := hBmem a d (mem_coe.1 ha)
+    obtain ⟨b1, b2, b3, b4, b5⟩ := hBmem b e (mem_coe.1 hb)
     have ba4 := hSb _ a4
     have bb4 := hSb _ b4
     have ba5 := hSb _ a5
@@ -179,19 +180,19 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
     rw [Prod.mk.injEq]
     exact ⟨by omega, by omega⟩
   have hdis1 : Disjoint (S.image (diag p)) (B.image (up p) ∪ B.image (down p)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro z hzD hzF
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hzD
+    obtain ⟨x, hx, rfl⟩ := mem_image.1 hzD
     have bx := hSb x hx
-    rcases Finset.mem_union.1 hzF with hP | hM
-    · obtain ⟨⟨a, d⟩, hb, hab⟩ := Finset.mem_image.1 hP
+    rcases mem_union.1 hzF with hP | hM
+    · obtain ⟨⟨a, d⟩, hb, hab⟩ := mem_image.1 hP
       obtain ⟨a1, a2, a3, a4, a5⟩ := hBmem a d hb
       have ba := hSb a a1
       have ba3 := hSb _ a3
       have e1 : a = x := cast_inj hp (M := 2 * N) (by omega) (by omega) (Prod.ext_iff.1 hab).1
       have e2 : a + d = x := cast_inj hp (M := 2 * N) (by omega) (by omega) (Prod.ext_iff.1 hab).2
       omega
-    · obtain ⟨⟨a, d⟩, hb, hab⟩ := Finset.mem_image.1 hM
+    · obtain ⟨⟨a, d⟩, hb, hab⟩ := mem_image.1 hM
       obtain ⟨a1, a2, a3, a4, a5⟩ := hBmem a d hb
       have ba4 := hSb _ a4
       have ba5 := hSb _ a5
@@ -201,10 +202,10 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
         cast_inj hp (M := 2 * N) (by omega) (by omega) (Prod.ext_iff.1 hab).2
       omega
   have hdis2 : Disjoint (B.image (up p)) (B.image (down p)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro z hzP hzM
-    obtain ⟨⟨a, d⟩, hb, rfl⟩ := Finset.mem_image.1 hzP
-    obtain ⟨⟨b, e⟩, hb', hab⟩ := Finset.mem_image.1 hzM
+    obtain ⟨⟨a, d⟩, hb, rfl⟩ := mem_image.1 hzP
+    obtain ⟨⟨b, e⟩, hb', hab⟩ := mem_image.1 hzM
     obtain ⟨a1, a2, a3, a4, a5⟩ := hBmem a d hb
     obtain ⟨b1, b2, b3, b4, b5⟩ := hBmem b e hb'
     have ba := hSb a a1
@@ -216,9 +217,9 @@ theorem count4 : ∀ (N p : ℕ), 2 * N < p → ∀ S : Finset ℕ, S ⊆ Finset
     have e2 : b + 2 * e = a + d :=
       cast_inj hp (M := 2 * N) (by omega) (by omega) (Prod.ext_iff.1 hab).2
     omega
-  rw [hset, Finset.card_union_of_disjoint hdis1, Finset.card_union_of_disjoint hdis2,
-    Finset.card_image_of_injOn hinjD, Finset.card_image_of_injOn hinjP,
-    Finset.card_image_of_injOn hinjM]
+  rw [hset, card_union_of_disjoint hdis1, card_union_of_disjoint hdis2,
+    card_image_of_injOn hinjD, card_image_of_injOn hinjP,
+    card_image_of_injOn hinjM]
   ring
 
 end E142Count4

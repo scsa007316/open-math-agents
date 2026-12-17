@@ -1,6 +1,6 @@
 import OMAReductions.R_opg_weak_pentagon_problem_R2
+open Finset
 
--- Credit: @longvvy
 
 open SimpleGraph
 
@@ -26,20 +26,20 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
       · exact G.loopless.irrefl x.1 h⟩
   }
   have hcardW : Fintype.card W < Fintype.card V := by
-    have hdisj : Disjoint (Finset.univ.filter (fun v : V => v ∈ S)) (Finset.univ.image q) := by
+    have hdisj : Disjoint (univ.filter (fun v : V => v ∈ S)) (univ.image q) := by
       rw [Finset.disjoint_left]
       intro v hvS hvq
-      rw [Finset.mem_filter] at hvS
-      rw [Finset.mem_image] at hvq
+      rw [mem_filter] at hvS
+      rw [mem_image] at hvq
       obtain ⟨i, _, rfl⟩ := hvq
       exact hqS i hvS.2
-    have hsum : (Finset.univ.filter (fun v : V => v ∈ S)).card + (Finset.univ.image q).card ≤
+    have hsum : (univ.filter (fun v : V => v ∈ S)).card + (univ.image q).card ≤
         Fintype.card V := by
-      rw [← Finset.card_union_of_disjoint hdisj]
-      exact Finset.card_le_univ _
-    have hqcard : (Finset.univ.image q).card = 3 := by
-      rw [Finset.card_image_of_injective _ hq, Finset.card_univ, Fintype.card_fin]
-    have hScard : Fintype.card {v : V // v ∈ S} = (Finset.univ.filter (fun v : V => v ∈ S)).card :=
+      rw [← card_union_of_disjoint hdisj]
+      exact card_le_univ _
+    have hqcard : (univ.image q).card = 3 := by
+      rw [card_image_of_injective _ hq, card_univ, Fintype.card_fin]
+    have hScard : Fintype.card {v : V // v ∈ S} = (univ.filter (fun v : V => v ∈ S)).card :=
       Fintype.card_subtype _
     change Fintype.card (Option {v : V // v ∈ S}) < Fintype.card V
     rw [Fintype.card_option, hScard]
@@ -50,9 +50,9 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
     | none =>
       rw [← card_neighborFinset_eq_degree]
       have hset : J.neighborFinset none =
-          Finset.univ.image (fun i : Fin 3 => some (⟨p i, hpS i⟩ : {v : V // v ∈ S})) := by
+          univ.image (fun i : Fin 3 => some (⟨p i, hpS i⟩ : {v : V // v ∈ S})) := by
         ext u
-        simp only [mem_neighborFinset, Finset.mem_image, Finset.mem_univ, true_and]
+        simp only [mem_neighborFinset, mem_image, mem_univ, true_and]
         cases u with
         | none => simp [J]
         | some y =>
@@ -61,7 +61,7 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
             exact ⟨i, congrArg some (Subtype.ext hi.symm)⟩
           · rintro ⟨i, hi⟩
             exact ⟨i, (congrArg Subtype.val (Option.some.inj hi)).symm⟩
-      rw [hset, Finset.card_image_of_injective]
+      rw [hset, card_image_of_injective]
       · simp
       · intro i j hij
         exact hp (congrArg Subtype.val (Option.some.inj hij))
@@ -71,13 +71,13 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
         rw [card_neighborFinset_eq_degree]
         exact hreg x.1
       let inS : Finset V := (G.neighborFinset x.1).filter (fun y => y ∈ S)
-      let liftS : Finset W := inS.attach.image (fun y => some ⟨y.1, (Finset.mem_filter.mp y.2).2⟩)
+      let liftS : Finset W := inS.attach.image (fun y => some ⟨y.1, (mem_filter.mp y.2).2⟩)
       have hlift_card : liftS.card = inS.card := by
-        rw [Finset.card_image_of_injective]
-        · exact Finset.card_attach
+        rw [card_image_of_injective]
+        · exact card_attach
         · intro a b hab
-          have h1 : (⟨a.1, (Finset.mem_filter.mp a.2).2⟩ : {v : V // v ∈ S}) =
-              ⟨b.1, (Finset.mem_filter.mp b.2).2⟩ := Option.some.inj hab
+          have h1 : (⟨a.1, (mem_filter.mp a.2).2⟩ : {v : V // v ∈ S}) =
+              ⟨b.1, (mem_filter.mp b.2).2⟩ := Option.some.inj hab
           exact Subtype.ext (congrArg (fun t : {v : V // v ∈ S} => t.1) h1)
       have hnone_not_mem : (none : W) ∉ liftS := by
         simp [liftS]
@@ -85,7 +85,7 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
       · obtain ⟨i, hxi⟩ := hxp
         have hGsplit : G.neighborFinset x.1 = insert (q i) inS := by
           ext y
-          simp only [mem_neighborFinset, Finset.mem_insert, inS, Finset.mem_filter]
+          simp only [mem_neighborFinset, mem_insert, inS, mem_filter]
           constructor
           · intro hadj
             by_cases hy : y ∈ S
@@ -99,13 +99,13 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
             · exact (hcut x.1 x.2 (q i) (hqS i)).mpr ⟨i, hxi, rfl⟩
             · exact hadj
         have hqi_not : q i ∉ inS := by
-          simp only [inS, Finset.mem_filter, not_and]
+          simp only [inS, mem_filter, not_and]
           intro _
           exact hqS i
         have hJsplit : J.neighborFinset (some x) = insert none liftS := by
           ext u
-          simp only [mem_neighborFinset, Finset.mem_insert, liftS, Finset.mem_image,
-            Finset.mem_attach, true_and, Subtype.exists, inS, Finset.mem_filter]
+          simp only [mem_neighborFinset, mem_insert, liftS, mem_image,
+            mem_attach, true_and, Subtype.exists, inS, mem_filter]
           cases u with
           | none =>
             exact ⟨fun _ => Or.inl rfl, fun _ => ⟨i, hxi⟩⟩
@@ -117,20 +117,20 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
             · rintro ⟨v, ⟨hadj, _⟩, hv⟩
               have hvy : v = y.1 := congrArg Subtype.val (Option.some.inj hv)
               exact hvy ▸ hadj
-        rw [hJsplit, Finset.card_insert_of_notMem hnone_not_mem, hlift_card]
-        rw [hGsplit, Finset.card_insert_of_notMem hqi_not] at hGx
+        rw [hJsplit, card_insert_of_notMem hnone_not_mem, hlift_card]
+        rw [hGsplit, card_insert_of_notMem hqi_not] at hGx
         exact hGx
       · have hGin : G.neighborFinset x.1 = inS := by
           ext y
-          simp only [inS, Finset.mem_filter, mem_neighborFinset]
+          simp only [inS, mem_filter, mem_neighborFinset]
           refine ⟨fun hadj => ⟨hadj, ?_⟩, fun h => h.1⟩
           by_contra hy
           obtain ⟨i, hxi, _⟩ := (hcut x.1 x.2 y hy).mp hadj
           exact hxp ⟨i, hxi⟩
         have hJeq : J.neighborFinset (some x) = liftS := by
           ext u
-          simp only [mem_neighborFinset, liftS, Finset.mem_image, Finset.mem_attach, true_and,
-            Subtype.exists, inS, Finset.mem_filter]
+          simp only [mem_neighborFinset, liftS, mem_image, mem_attach, true_and,
+            Subtype.exists, inS, mem_filter]
           cases u with
           | none =>
             simp only [J, reduceCtorEq, exists_false, iff_false]
@@ -149,7 +149,7 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
     intro t ht
     rw [isNClique_iff] at ht
     obtain ⟨hcl, hcard⟩ := ht
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hcard
+    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := card_eq_three.mp hcard
     have hab' : J.Adj a b := hcl (by simp) (by simp) hab
     have hac' : J.Adj a c := hcl (by simp) (by simp) hac
     have hbc' : J.Adj b c := hcl (by simp) (by simp) hbc
@@ -187,7 +187,7 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
           rw [isNClique_iff]
           refine ⟨?_, ?_⟩
           · intro u hu v hv huv
-            simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+            simp only [coe_insert, coe_singleton, Set.mem_insert_iff,
               Set.mem_singleton_iff] at hu hv
             rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
             · exact (huv rfl).elim
@@ -199,8 +199,8 @@ theorem OMA.solution : OMA.R_opg_weak_pentagon_problem_R2.H1 := by
             · exact (G.adj_comm _ _).mp hac'
             · exact (G.adj_comm _ _).mp hbc'
             · exact (huv rfl).elim
-          · rw [Finset.card_insert_of_notMem (by simp [hxy, hxz]),
-              Finset.card_insert_of_notMem (by simp [hyz]), Finset.card_singleton]
+          · rw [card_insert_of_notMem (by simp [hxy, hxz]),
+              card_insert_of_notMem (by simp [hyz]), card_singleton]
   refine ⟨W, inferInstance, J, inferInstance, hcardW, hJreg, hJtri,
     fun v => if hv : v ∈ S then some ⟨v, hv⟩ else none, none, ?_, ?_⟩
   · intro x hx y hy hadj

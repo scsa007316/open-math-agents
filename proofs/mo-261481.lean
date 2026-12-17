@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_261481
+open Real
+open Finset
 
 namespace Proof_S_mo_261481
 
@@ -12,7 +14,7 @@ private theorem exists_hadamard (e : ℕ) :
       apply Unitary.mem_iff_eq_one_or_eq_neg_one.mpr
       fin_cases i <;> fin_cases j <;> decide
     · ext i j
-      rw [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_apply, Fin.sum_univ_two,
+      rw [conjTranspose_eq_transpose_of_trivial, Matrix.mul_apply, Fin.sum_univ_two,
         Matrix.smul_apply, Matrix.one_apply]
       fin_cases i <;> fin_cases j <;> decide
     · exact IsRegular.of_ne_zero (by simp)
@@ -48,9 +50,9 @@ private theorem radix_minor_zero (b p n : ℕ) :
   have hTri : ((radixMatrix b p (n + 1)).submatrix Fin.succ Fin.succ).IsUpperTriangular := by
     intro i j hij
     have hlt : j.val < i.val := hij
-    simp only [Matrix.submatrix_apply, radixMatrix, Fin.val_succ]
+    simp only [submatrix_apply, radixMatrix, Fin.val_succ]
     rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-  rw [Matrix.det_of_isUpperTriangular hTri]
+  rw [det_of_isUpperTriangular hTri]
   simp [radixMatrix]
 
 private theorem radix_minor_one (b p n : ℕ) :
@@ -62,24 +64,24 @@ private theorem radix_minor_one (b p n : ℕ) :
   · have hj : (1 : Fin (n + 2)) ≤ j.succ.castSucc := by
       change 1 ≤ j.val + 1
       omega
-    rw [Matrix.submatrix_apply, Fin.succAbove_of_le_castSucc _ _ hj]
+    rw [submatrix_apply, Fin.succAbove_of_le_castSucc _ _ hj]
     simp [radixMatrix]
 
 private theorem radix_det (b p n : ℕ) (hp : p < b ^ (n + 1)) :
     (radixMatrix b p (n + 1)).det = (p : ℤ) := by
   induction n generalizing p with
   | zero =>
-    rw [Matrix.det_fin_one]
+    rw [det_fin_one]
     have hp' : p < b := by simpa using hp
     simp [radixMatrix, digit, Nat.mod_eq_of_lt hp']
   | succ n ih =>
     have hdiv : p / b < b ^ (n + 1) := Nat.div_lt_of_lt_mul (by simpa [pow_succ'] using hp)
-    rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ, Fin.sum_univ_succ]
-    have hMinor := congrArg Matrix.det (radix_minor_one b p n)
+    rw [det_succ_row_zero, Fin.sum_univ_succ, Fin.sum_univ_succ]
+    have hMinor := congrArg det (radix_minor_one b p n)
     simp only [Fin.succ_zero_eq_one, hMinor, ih _ hdiv]
     have hz (j : Fin n) : radixMatrix b p (n + 2) 0 j.succ.succ = 0 := by
       simp [radixMatrix]
-    simp only [hz, mul_zero, zero_mul, Finset.sum_const_zero, add_zero]
+    simp only [hz, mul_zero, zero_mul, sum_const_zero, add_zero]
     norm_num [radixMatrix, digit]
     rw [radix_minor_zero b p (n + 1), mul_one]
     exact_mod_cast Nat.mod_add_div p b
@@ -87,10 +89,10 @@ private theorem radix_det (b p n : ℕ) (hp : p < b ^ (n + 1)) :
 private theorem sum_digit_indicator {b d : ℕ} (hd : d < b) :
     (∑ l : Fin b, if l.val < d then (1 : ℤ) else 0) = (d : ℤ) := by
   let d' : Fin b := ⟨d, hd⟩
-  have hfilter : (Finset.univ.filter fun l : Fin b => l.val < d) = Finset.Iio d' := by
+  have hfilter : (univ.filter fun l : Fin b => l.val < d) = Finset.Iio d' := by
     ext l
     simp [d', Fin.lt_def]
-  rw [Finset.sum_boole, hfilter, Fin.card_Iio]
+  rw [sum_boole, hfilter, Fin.card_Iio]
 
 private def previous {b : ℕ} (j : Fin b) : Fin b :=
   ⟨j.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) j.isLt⟩
@@ -119,12 +121,12 @@ private theorem bounded_matrix (e p : ℕ) (hp : p < (2 ^ e) ^ (2 ^ e)) :
     rw [Matrix.sub_apply, Matrix.mul_apply, Fintype.sum_sum_type]
     simp only [X, Y, Z, Sum.elim_inl, Sum.elim_inr, radixMatrix]
     by_cases hj : j.val = 0
-    · simp only [if_pos hj, mul_zero, Finset.sum_const_zero, zero_add, mul_neg,
-        mul_one, Finset.sum_neg_distrib, zero_sub, neg_neg]
+    · simp only [if_pos hj, mul_zero, sum_const_zero, zero_add, mul_neg,
+        mul_one, sum_neg_distrib, zero_sub, neg_neg]
       exact sum_digit_indicator (hDigit i)
-    · simp only [if_neg hj, mul_zero, Finset.sum_const_zero, add_zero]
+    · simp only [if_neg hj, mul_zero, sum_const_zero, add_zero]
       have horth := congrFun (congrFun hH.mul_conjTranspose i) (previous j)
-      rw [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_apply,
+      rw [conjTranspose_eq_transpose_of_trivial, Matrix.mul_apply,
         Matrix.smul_apply, Matrix.one_apply, Fintype.card_fin] at horth
       simp only [Matrix.transpose_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at horth
       rw [horth]
@@ -140,24 +142,24 @@ private theorem bounded_matrix (e p : ℕ) (hp : p < (2 ^ e) ^ (2 ^ e)) :
   let eqv : (Fin b ⊕ Fin b) ⊕ Fin b ≃ Fin (3 * b) :=
     ((finSumFinEquiv.sumCongr (Equiv.refl (Fin b))).trans finSumFinEquiv).trans
       (finCongr (by omega))
-  refine ⟨Matrix.reindex eqv eqv (Matrix.fromBlocks 1 Y X Z), ?_, ?_⟩
+  refine ⟨reindex eqv eqv (fromBlocks 1 Y X Z), ?_, ?_⟩
   · intro i j
-    rw [Matrix.reindex_apply, Matrix.submatrix_apply]
+    rw [reindex_apply, submatrix_apply]
     rcases eqv.symm i with i | i <;> rcases eqv.symm j with j | j
-    · rw [Matrix.fromBlocks_apply₁₁, Matrix.one_apply]
+    · rw [fromBlocks_apply₁₁, Matrix.one_apply]
       split <;> simp
-    · rw [Matrix.fromBlocks_apply₁₂]
+    · rw [fromBlocks_apply₁₂]
       cases i <;> dsimp [Y] <;> split <;> simp [hEntry]
-    · rw [Matrix.fromBlocks_apply₂₁]
+    · rw [fromBlocks_apply₂₁]
       cases j <;> dsimp [X]
       · exact hEntry _ _
       · split <;> simp
-    · rw [Matrix.fromBlocks_apply₂₂]
+    · rw [fromBlocks_apply₂₂]
       dsimp only [Z]
       split
       · simp
       · split <;> simp
-  · rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_one₁₁, hComp]
+  · rw [det_reindex_self, det_fromBlocks_one₁₁, hComp]
     obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hb.ne'
     have hDet (l : ℕ) (hl : l = n + 1) (hp' : p < b ^ l) :
         (radixMatrix b p l).det = (p : ℤ) := by
@@ -168,7 +170,7 @@ private theorem bounded_matrix (e p : ℕ) (hp : p < (2 ^ e) ^ (2 ^ e)) :
 /-- Choose the first dyadic base whose expansion with one digit per row can hold `p`. -/
 private theorem choose_base (p : ℕ) (hp : 3 ≤ p) :
     ∃ e : ℕ, p < (2 ^ e) ^ (2 ^ e) ∧
-      ((3 * 2 ^ e : ℕ) : ℝ) ≤ 24 * Real.log p / Real.log (Real.log p) := by
+      ((3 * 2 ^ e : ℕ) : ℝ) ≤ 24 * log p / log (log p) := by
   let base (t : ℕ) : ℕ := 2 ^ (t + 1)
   have hBaseTwo (t : ℕ) : 2 ≤ base t :=
     Nat.pow_le_pow_right (show 0 < (2 : ℕ) by decide) (show 1 ≤ t + 1 by omega)
@@ -181,55 +183,55 @@ private theorem choose_base (p : ℕ) (hp : 3 ≤ p) :
   let b := base t
   have hb : 2 ≤ b := hBaseTwo t
   have hbR : (1 : ℝ) < (b : ℝ) := by exact_mod_cast (show 1 < b by omega)
-  have hpR : (3 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp
-  have hpOne : 1 < Real.log (p : ℝ) := by
-    have h := Real.log_le_log (by norm_num) hpR
-    linarith [Real.log_three_gt_d9]
-  have hpLog : 0 < Real.log (p : ℝ) := by linarith
-  have hbLog : 0 < Real.log (b : ℝ) := Real.log_pos hbR
+  have hpR : (3 : ℝ) ≤ (p : ℝ) := mod_cast hp
+  have hpOne : 1 < log (p : ℝ) := by
+    have h := log_le_log (by norm_num) hpR
+    linarith [log_three_gt_d9]
+  have hpLog : 0 < log (p : ℝ) := by linarith
+  have hbLog : 0 < log (b : ℝ) := log_pos hbR
   have hUpperNat : p < b ^ b := Nat.find_spec hExist
-  have hUpper : Real.log (p : ℝ) < (b : ℝ) * Real.log (b : ℝ) := by
-    rw [← Real.log_pow]
-    apply Real.log_lt_log (by positivity)
+  have hUpper : log (p : ℝ) < (b : ℝ) * log (b : ℝ) := by
+    rw [← log_pow]
+    apply log_lt_log (by positivity)
     exact_mod_cast hUpperNat
-  have hLogLog : Real.log (Real.log (p : ℝ)) ≤ 2 * Real.log (b : ℝ) := by
-    have h := Real.log_lt_log hpLog hUpper
-    rw [Real.log_mul (by linarith : (b : ℝ) ≠ 0) hbLog.ne'] at h
-    linarith [Real.log_le_sub_one_of_pos hbLog]
-  have hBound : (3 * (b : ℝ)) * Real.log (Real.log (p : ℝ)) ≤ 24 * Real.log (p : ℝ) := by
+  have hLogLog : log (log (p : ℝ)) ≤ 2 * log (b : ℝ) := by
+    have h := log_lt_log hpLog hUpper
+    rw [log_mul (by linarith : (b : ℝ) ≠ 0) hbLog.ne'] at h
+    linarith [log_le_sub_one_of_pos hbLog]
+  have hBound : (3 * (b : ℝ)) * log (log (p : ℝ)) ≤ 24 * log (p : ℝ) := by
     cases ht : t with
     | zero =>
       have hb' : (b : ℝ) = 2 := by norm_num [b, base, ht]
       rw [hb']
-      linarith [Real.log_le_sub_one_of_pos hpLog]
+      linarith [log_le_sub_one_of_pos hpLog]
     | succ e =>
       let a := base e
       have ha : 2 ≤ a := hBaseTwo e
-      have haR : (2 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
+      have haR : (2 : ℝ) ≤ (a : ℝ) := mod_cast ha
       have hba : b = 2 * a := by simp [b, base, ht, a, pow_succ']
-      have hbaR : (b : ℝ) = 2 * (a : ℝ) := by exact_mod_cast hba
+      have hbaR : (b : ℝ) = 2 * (a : ℝ) := mod_cast hba
       have hLowNat : a ^ a ≤ p := by
         apply Nat.le_of_not_gt
         exact Nat.find_min hExist (show e < t by omega)
-      have hLow : (a : ℝ) * Real.log (a : ℝ) ≤ Real.log (p : ℝ) := by
-        rw [← Real.log_pow]
-        apply Real.log_le_log (pow_pos (by linarith) _)
+      have hLow : (a : ℝ) * log (a : ℝ) ≤ log (p : ℝ) := by
+        rw [← log_pow]
+        apply log_le_log (pow_pos (by linarith) _)
         exact_mod_cast hLowNat
-      have hLogBase : Real.log (b : ℝ) ≤ 2 * Real.log (a : ℝ) := by
-        rw [hbaR, Real.log_mul (by norm_num) (by linarith : (a : ℝ) ≠ 0)]
-        linarith [Real.log_le_log (by norm_num) haR]
+      have hLogBase : log (b : ℝ) ≤ 2 * log (a : ℝ) := by
+        rw [hbaR, log_mul (by norm_num) (by linarith : (a : ℝ) ≠ 0)]
+        linarith [log_le_log (by norm_num) haR]
       calc
-        (3 * (b : ℝ)) * Real.log (Real.log (p : ℝ)) ≤
-            6 * ((b : ℝ) * Real.log (b : ℝ)) := by
+        (3 * (b : ℝ)) * log (log (p : ℝ)) ≤
+            6 * ((b : ℝ) * log (b : ℝ)) := by
           calc
-            _ ≤ (3 * (b : ℝ)) * (2 * Real.log (b : ℝ)) :=
+            _ ≤ (3 * (b : ℝ)) * (2 * log (b : ℝ)) :=
               mul_le_mul_of_nonneg_left hLogLog (by positivity)
             _ = _ := by ring
-        _ ≤ 6 * ((b : ℝ) * (2 * Real.log (a : ℝ))) := by gcongr
-        _ = 24 * ((a : ℝ) * Real.log (a : ℝ)) := by rw [hbaR]; ring
-        _ ≤ 24 * Real.log (p : ℝ) := by gcongr
-  refine ⟨t + 1, hUpperNat, (le_div_iff₀ (Real.log_pos hpOne)).2 ?_⟩
-  change ((3 * b : ℕ) : ℝ) * Real.log (Real.log (p : ℝ)) ≤ 24 * Real.log (p : ℝ)
+        _ ≤ 6 * ((b : ℝ) * (2 * log (a : ℝ))) := by gcongr
+        _ = 24 * ((a : ℝ) * log (a : ℝ)) := by rw [hbaR]; ring
+        _ ≤ 24 * log (p : ℝ) := by gcongr
+  refine ⟨t + 1, hUpperNat, (le_div_iff₀ (log_pos hpOne)).2 ?_⟩
+  change ((3 * b : ℕ) : ℝ) * log (log (p : ℝ)) ≤ 24 * log (p : ℝ)
   simpa only [Nat.cast_mul, Nat.cast_ofNat] using hBound
 
 end Proof_S_mo_261481

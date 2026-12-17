@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos544_erdos_544_parts_i_R2
+open Fin
+open Finset
 
 -- Step Erdos544.erdos_544.parts.i.R2.H2
 open SimpleGraph
@@ -9,7 +11,7 @@ lemma fc_mono {n m k l : ℕ} (hnm : n ≤ m)
     (hn : ∀ G : SimpleGraph (Fin n), ¬ (G.CliqueFree k ∧ Gᶜ.CliqueFree l)) :
     ∀ G : SimpleGraph (Fin m), ¬ (G.CliqueFree k ∧ Gᶜ.CliqueFree l) := by
   intro G hG
-  let e : Fin n ↪ Fin m := Fin.castLEEmb hnm
+  let e : Fin n ↪ Fin m := castLEEmb hnm
   let H := G.comap e
   let f : H ↪g G := SimpleGraph.Embedding.comap e G
   exact hn H ⟨hG.1.comap f.isContained, hG.2.comap f.complEquiv.isContained⟩
@@ -20,30 +22,30 @@ lemma fc_choose (k l : ℕ) :
   classical
   let c (s : Finset (Fin ((l + k).choose l))) : Bool :=
     decide (G.IsClique (s : Set _))
-  rcases Combinatorics.Diagonal.hasRamseyProperty_choose l k c Finset.univ (by simp)
+  rcases Combinatorics.Diagonal.hasRamseyProperty_choose l k c univ (by simp)
     with ⟨s, _, hs, hm⟩ | ⟨s, _, hs, hm⟩
   · apply hG.2 s
     refine ⟨?_, hs⟩
     intro x hx y hy hxy
     have hc := hm {x, y}
-      (Finset.insert_subset hx (Finset.singleton_subset_iff.mpr hy)) (Finset.card_pair hxy)
+      (insert_subset hx (singleton_subset_iff.mpr hy)) (card_pair hxy)
     have hn : ¬ G.Adj x y := by simpa [c, hxy] using hc
     exact (G.compl_adj x y).2 ⟨hxy, hn⟩
   · apply hG.1 s
     refine ⟨?_, hs⟩
     intro x hx y hy hxy
     have hc := hm {x, y}
-      (Finset.insert_subset hx (Finset.singleton_subset_iff.mpr hy)) (Finset.card_pair hxy)
+      (insert_subset hx (singleton_subset_iff.mpr hy)) (card_pair hxy)
     simpa [c, hxy] using hc
 
 lemma lt_R {n k l : ℕ}
     (hG : ∃ G : SimpleGraph (Fin n), G.CliqueFree k ∧ Gᶜ.CliqueFree l) :
-    n < SimpleGraph.classicalRamsey k l := by
-  have heq : SimpleGraph.classicalRamsey k l = sInf {m | ∀ G : SimpleGraph (Fin m),
+    n < classicalRamsey k l := by
+  have heq : classicalRamsey k l = sInf {m | ∀ G : SimpleGraph (Fin m),
       ¬ (G.CliqueFree k ∧ Gᶜ.CliqueFree l)} := by
-    simp only [SimpleGraph.classicalRamsey, SimpleGraph.graphRamsey,
-      not_and_or, SimpleGraph.not_cliqueFree_iff_top_isContained]
-  have hmem : SimpleGraph.classicalRamsey k l ∈ {m | ∀ G : SimpleGraph (Fin m),
+    simp only [classicalRamsey, graphRamsey,
+      not_and_or, not_cliqueFree_iff_top_isContained]
+  have hmem : classicalRamsey k l ∈ {m | ∀ G : SimpleGraph (Fin m),
       ¬ (G.CliqueFree k ∧ Gᶜ.CliqueFree l)} :=
     heq ▸ Nat.sInf_mem ⟨_, fc_choose k l⟩
   by_contra hle
@@ -124,26 +126,26 @@ theorem OMA.solution : OMA.R_Erdos544_erdos_544_parts_i_R2.H2 := by
     have hcl := hs.1
     have hns : ∀ u ∈ s, ∀ v ∈ s, u ≠ v → ¬ adjH G u v := fun u hu v hv huv =>
       ((compl_adj (Hg G) u v).1 (hcl hu hv huv)).2
-    let sA : Finset (Fin r) := Finset.univ.filter (fun a => ∃ b, Sum.inr (b, some a) ∈ s)
+    let sA : Finset (Fin r) := univ.filter (fun a => ∃ b, Sum.inr (b, some a) ∈ s)
     let t := s.toLeft.disjSum sA
     have ht : (Gᶜ).IsClique (t : Set (Fin o ⊕ Fin r)) := by
       intro u hu v hv huv
       rw [compl_adj]
       refine ⟨huv, ?_⟩
-      simp only [Finset.mem_coe, t] at hu hv
+      simp only [mem_coe, t] at hu hv
       rcases u with x | a <;> rcases v with y | a'
-      · rw [Finset.inl_mem_disjSum, Finset.mem_toLeft] at hu hv
+      · rw [inl_mem_disjSum, mem_toLeft] at hu hv
         have := hns _ hu _ hv (by simpa using huv)
         simpa [adjH] using this
-      · rw [Finset.inl_mem_disjSum, Finset.mem_toLeft] at hu
-        rw [Finset.inr_mem_disjSum] at hv
-        obtain ⟨b, hb⟩ := (Finset.mem_filter.mp hv).2
+      · rw [inl_mem_disjSum, mem_toLeft] at hu
+        rw [inr_mem_disjSum] at hv
+        obtain ⟨b, hb⟩ := (mem_filter.mp hv).2
         have := hns _ hu _ hb (by simp)
         simp only [adjH] at this
         exact fun h => this ⟨a', rfl, h⟩
-      · rw [Finset.inl_mem_disjSum, Finset.mem_toLeft] at hv
-        rw [Finset.inr_mem_disjSum] at hu
-        obtain ⟨b, hb⟩ := (Finset.mem_filter.mp hu).2
+      · rw [inl_mem_disjSum, mem_toLeft] at hv
+        rw [inr_mem_disjSum] at hu
+        obtain ⟨b, hb⟩ := (mem_filter.mp hu).2
         have := hns _ hv _ hb (by simp)
         simp only [adjH] at this
         exact fun h => this ⟨a, rfl, G.adj_symm h⟩
@@ -151,22 +153,22 @@ theorem OMA.solution : OMA.R_Erdos544_erdos_544_parts_i_R2.H2 := by
     have htk : t.card < k := by
       by_contra hle
       push Not at hle
-      obtain ⟨u, hu, hcu⟩ := Finset.exists_subset_card_eq hle
+      obtain ⟨u, hu, hcu⟩ := exists_subset_card_eq hle
       exact small u ⟨ht.subset (by exact_mod_cast hu), hcu⟩
     have hS2 : s.toRight.card ≤ sA.card + 1 := by
       by_cases h : ∃ p ∈ s.toRight, ∃ q ∈ s.toRight, p.1 ≠ q.1
       · obtain ⟨⟨b, i⟩, hp, ⟨c, j⟩, hq, hbc⟩ := h
-        rw [Finset.mem_toRight] at hp hq
+        rw [mem_toRight] at hp hq
         have h1 := hns _ hp _ hq (by simp_all)
         simp only [adjH, not_and, not_or] at h1
         obtain ⟨hij, hi⟩ := h1 hbc
         push Not at hij
         subst hij
         obtain ⟨a, rfl⟩ := Option.ne_none_iff_exists'.mp hi
-        have haA : a ∈ sA := Finset.mem_filter.mpr ⟨Finset.mem_univ _, b, hp⟩
+        have haA : a ∈ sA := mem_filter.mpr ⟨mem_univ _, b, hp⟩
         have hsub : s.toRight ⊆ {(true, some a), (false, some a)} := by
           intro ⟨d, l⟩ hd
-          rw [Finset.mem_toRight] at hd
+          rw [mem_toRight] at hd
           have hl : l = some a := by
             by_contra hl
             have e1 : d = b := by
@@ -182,10 +184,10 @@ theorem OMA.solution : OMA.R_Erdos544_erdos_544_parts_i_R2.H2 := by
             exact hbc (e1 ▸ e2)
           subst hl
           cases d <;> simp
-        have h2 := Finset.card_le_card hsub
+        have h2 := card_le_card hsub
         have h3 : ({(true, some a), (false, some a)} : Finset (Bool × Option (Fin r))).card ≤ 2 :=
-          Finset.card_le_two
-        have h4 : 1 ≤ sA.card := Finset.card_pos.mpr ⟨a, haA⟩
+          card_le_two
+        have h4 : 1 ≤ sA.card := card_pos.mpr ⟨a, haA⟩
         omega
       · push Not at h
         rcases s.toRight.eq_empty_or_nonempty with he | ⟨⟨b0, i0⟩, h0⟩
@@ -195,21 +197,21 @@ theorem OMA.solution : OMA.R_Erdos544_erdos_544_parts_i_R2.H2 := by
             intro ⟨d, l⟩ hd
             have hdb : d = b0 := h _ hd _ h0
             subst hdb
-            rw [Finset.mem_image]
+            rw [mem_image]
             refine ⟨l, ?_, rfl⟩
             rcases l with _ | a
             · simp
-            · rw [Finset.mem_toRight] at hd
-              simp only [Finset.mem_insert, Finset.mem_map, Function.Embedding.coeFn_mk]
-              exact Or.inr ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, d, hd⟩, rfl⟩
-          have h2 := Finset.card_le_card hsub
-          have h3 := Finset.card_image_le (s := insert none (sA.map ⟨some, Option.some_injective _⟩))
+            · rw [mem_toRight] at hd
+              simp only [mem_insert, mem_map, Function.Embedding.coeFn_mk]
+              exact Or.inr ⟨a, mem_filter.mpr ⟨mem_univ _, d, hd⟩, rfl⟩
+          have h2 := card_le_card hsub
+          have h3 := card_image_le (s := insert none (sA.map ⟨some, Option.some_injective _⟩))
             (f := fun i => (b0, i))
-          have h4 := Finset.card_insert_le none (sA.map ⟨some, Option.some_injective _⟩)
-          rw [Finset.card_map] at h4
+          have h4 := card_insert_le none (sA.map ⟨some, Option.some_injective _⟩)
+          rw [card_map] at h4
           omega
-    have hcs := Finset.card_toLeft_add_card_toRight (u := s)
-    have hct : t.card = s.toLeft.card + sA.card := Finset.card_disjSum _ _
+    have hcs := card_toLeft_add_card_toRight (u := s)
+    have hct : t.card = s.toLeft.card + sA.card := card_disjSum _ _
     have := hs.2
     omega
   -- transfer to Fin

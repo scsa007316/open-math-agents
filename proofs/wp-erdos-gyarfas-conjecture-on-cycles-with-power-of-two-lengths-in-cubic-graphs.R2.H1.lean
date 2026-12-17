@@ -1,6 +1,6 @@
 import OMAReductions.R_wp_erdos_gyarfas_conjecture_on_cycles_with_power_of_two_lengths_in_cubic_graphs_R2
+open Finset
 
--- Credit: @longvvy
 
 namespace ErdosGyarfasR2H1Aux
 
@@ -10,50 +10,50 @@ open scoped Classical
 private lemma degree_induce_eq_filter {V : Type} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (U : Set V) (x : U) :
     (G.induce U).degree x = ((G.neighborFinset x.1).filter (fun w => w ∈ U)).card := by
-  rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun (y : U) _ => y.1) ?_ ?_ ?_
+  rw [← card_neighborFinset_eq_degree]
+  refine card_bij (fun (y : U) _ => y.1) ?_ ?_ ?_
   · intro y hy
-    rw [SimpleGraph.mem_neighborFinset] at hy
-    rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
+    rw [mem_neighborFinset] at hy
+    rw [mem_filter, mem_neighborFinset]
     exact ⟨hy, y.2⟩
   · intro y₁ _ y₂ _ h
     exact Subtype.ext h
   · intro w hw
-    rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hw
+    rw [mem_filter, mem_neighborFinset] at hw
     refine ⟨⟨w, hw.2⟩, ?_, rfl⟩
-    rw [SimpleGraph.mem_neighborFinset]
+    rw [mem_neighborFinset]
     exact hw.1
 
 private lemma degree_induce_eq_of_closed {V : Type} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (U : Set V) (x : U)
     (hclosed : ∀ w, G.Adj x.1 w → w ∈ U) :
     (G.induce U).degree x = G.degree x.1 := by
-  rw [degree_induce_eq_filter, ← SimpleGraph.card_neighborFinset_eq_degree]
+  rw [degree_induce_eq_filter, ← card_neighborFinset_eq_degree]
   congr 1
-  rw [Finset.filter_eq_self]
+  rw [filter_eq_self]
   intro w hw
-  exact hclosed w ((SimpleGraph.mem_neighborFinset _ _ _).mp hw)
+  exact hclosed w ((mem_neighborFinset _ _ _).mp hw)
 
 private lemma degree_induce_ge_sub_one {V : Type} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (U : Set V) (x : U) (c : V)
     (hclosed : ∀ w, G.Adj x.1 w → w ≠ c → w ∈ U) :
     G.degree x.1 - 1 ≤ (G.induce U).degree x := by
-  rw [degree_induce_eq_filter, ← SimpleGraph.card_neighborFinset_eq_degree]
+  rw [degree_induce_eq_filter, ← card_neighborFinset_eq_degree]
   have hsub : (G.neighborFinset x.1).erase c ⊆ (G.neighborFinset x.1).filter (fun w => w ∈ U) := by
     intro w hw
-    rw [Finset.mem_erase, SimpleGraph.mem_neighborFinset] at hw
-    rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
+    rw [mem_erase, mem_neighborFinset] at hw
+    rw [mem_filter, mem_neighborFinset]
     exact ⟨hw.2, hclosed w hw.2 hw.1⟩
   have h1 : (G.neighborFinset x.1).card - 1 ≤ ((G.neighborFinset x.1).erase c).card :=
-    Finset.pred_card_le_card_erase
-  exact h1.trans (Finset.card_le_card hsub)
+    pred_card_le_card_erase
+  exact h1.trans (card_le_card hsub)
 
 private lemma card_filter_mono {α : Type} (s : Finset α) {p q : α → Prop}
     {dp : DecidablePred p} {dq : DecidablePred q} (h : ∀ x, p x → q x) :
-    (@Finset.filter α p dp s).card ≤ (@Finset.filter α q dq s).card :=
-  Finset.card_le_card fun x hx =>
-    (@Finset.mem_filter α q dq s x).mpr
-      ⟨((@Finset.mem_filter α p dp s x).mp hx).1, h x ((@Finset.mem_filter α p dp s x).mp hx).2⟩
+    (@filter α p dp s).card ≤ (@filter α q dq s).card :=
+  card_le_card fun x hx =>
+    (@mem_filter α q dq s x).mpr
+      ⟨((@mem_filter α p dp s x).mp hx).1, h x ((@mem_filter α p dp s x).mp hx).2⟩
 
 end ErdosGyarfasR2H1Aux
 
@@ -149,9 +149,9 @@ theorem OMA.solution :
         · intro w hvw
           rcases hCclosed w₀ hw₀ w hvw with rfl | hwC
           · have hmem : w₀ ∈ N := by
-              rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
+              rw [mem_filter, mem_neighborFinset]
               exact ⟨(G.adj_comm _ _).mp hvw, hw₀⟩
-            have hpos : 0 < N.card := Finset.card_pos.mpr ⟨w₀, hmem⟩
+            have hpos : 0 < N.card := card_pos.mpr ⟨w₀, hmem⟩
             omega
           · exact hwC
       · intro v _
@@ -161,16 +161,16 @@ theorem OMA.solution :
         · intro w hvw
           rcases hCclosed v.1 v.2 w hvw with rfl | hwC
           · have hmem : v.1 ∈ N := by
-              rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
+              rw [mem_filter, mem_neighborFinset]
               exact ⟨(G.adj_comm _ _).mp hvw, v.2⟩
-            have hpos : 0 < N.card := Finset.card_pos.mpr ⟨v.1, hmem⟩
+            have hpos : 0 < N.card := card_pos.mpr ⟨v.1, hmem⟩
             omega
           · exact hwC
     · -- Case 2: c has a unique neighbor u in C; take U = C, s = u
       have hN1 : N.card = 1 := by omega
-      obtain ⟨u, huEq⟩ := Finset.card_eq_one.mp hN1
-      have huN : u ∈ N := huEq ▸ Finset.mem_singleton_self u
-      have huC : u ∈ C := (Finset.mem_filter.mp huN).2
+      obtain ⟨u, huEq⟩ := card_eq_one.mp hN1
+      have huN : u ∈ N := huEq ▸ mem_singleton_self u
+      have huC : u ∈ C := (mem_filter.mp huN).2
       have hur : u ≠ r := fun heq => hrC (heq ▸ huC)
       refine ⟨C, ?_, ⟨u, huC⟩, ?_, ?_⟩
       · intro hC
@@ -188,8 +188,8 @@ theorem OMA.solution :
         · intro w hvw
           rcases hCclosed v.1 v.2 w hvw with rfl | hwC
           · have hmem : v.1 ∈ N := by
-              rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
+              rw [mem_filter, mem_neighborFinset]
               exact ⟨(G.adj_comm _ _).mp hvw, v.2⟩
-            rw [huEq, Finset.mem_singleton] at hmem
+            rw [huEq, mem_singleton] at hmem
             exact False.elim (hvu hmem)
           · exact hwC

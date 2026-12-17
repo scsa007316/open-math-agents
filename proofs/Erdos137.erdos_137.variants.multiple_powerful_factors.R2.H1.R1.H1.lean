@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos137_erdos_137_variants_multiple_powerful_factors_R2_H1_R1
 
 -- Step Erdos137.erdos_137.variants.multiple_powerful_factors.R2.H1.R1.H1: hypothesis H1 of reduction Erdos137.erdos_137.variants.multiple_powerful_factors.R2.H1.R1
--- Credit: @NickPlaysCrypto
 -- H1 := ∀ D k : ℕ, ∀ᶠ n in Filter.atTop, ∀ m : ℕ, 0 < m → m ≤ n →     ∃ P : Finset ℕ, P.card = k ∧ ∀ p ∈ P, p.Prime ∧       p ∣ (∏ x ∈ Finset.Ioc m (m + n), x) ∧ ¬ p ^ 2 ∣ (∏ x ∈ Finset.Ioc m (m + n), x)
 
 /-
@@ -32,71 +31,71 @@ private theorem pow_four_le_two_pow {m : ℕ} (hm : 16 ≤ m) : m ^ 4 ≤ 2 ^ m 
 
 private theorem centralBinom_le_with_top_primes (t : ℕ) (ht : 2 < t) :
     let Q := (Finset.Ioc t (2 * t)).filter Nat.Prime
-    t.centralBinom ≤ (2 * t) ^ Nat.sqrt (2 * t) * 4 ^ (2 * t / 3) * (2 * t) ^ Q.card := by
+    t.centralBinom ≤ (2 * t) ^ sqrt (2 * t) * 4 ^ (2 * t / 3) * (2 * t) ^ Q.card := by
   dsimp only
   set Q := (Finset.Ioc t (2 * t)).filter Nat.Prime
   have ht_pos : 0 < t := by omega
   have h2t_pos : 1 ≤ 2 * t := by omega
   let f : ℕ → ℕ := fun p => p ^ t.centralBinom.factorization p
   have hlow_eq :
-      ∏ p ∈ (Finset.range (2 * t / 3 + 1)).filter Nat.Prime, f p =
-      ∏ p ∈ Finset.range (2 * t / 3 + 1), f p := by
-    refine Finset.prod_filter_of_ne fun p _ h => ?_
+      ∏ p ∈ (range (2 * t / 3 + 1)).filter Nat.Prime, f p =
+      ∏ p ∈ range (2 * t / 3 + 1), f p := by
+    refine prod_filter_of_ne fun p _ h => ?_
     contrapose h
     dsimp only [f]
-    rw [Nat.factorization_eq_zero_of_not_prime t.centralBinom h, pow_zero]
-  have hdisj : Disjoint (Finset.range (2 * t / 3 + 1)) Q := by
-    rw [Finset.disjoint_left]
+    rw [factorization_eq_zero_of_not_prime t.centralBinom h, pow_zero]
+  have hdisj : Disjoint (range (2 * t / 3 + 1)) Q := by
+    rw [disjoint_left]
     intro p hp1 hp2
-    rw [Finset.mem_range] at hp1
-    have hp2' := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp2).1).1
+    rw [mem_range] at hp1
+    have hp2' := (mem_Ioc.mp (mem_filter.mp hp2).1).1
     omega
-  have hsub : Finset.range (2 * t / 3 + 1) ∪ Q ⊆ Finset.range (2 * t + 1) := by
+  have hsub : range (2 * t / 3 + 1) ∪ Q ⊆ range (2 * t + 1) := by
     intro p hp
-    rw [Finset.mem_range]
-    rcases Finset.mem_union.mp hp with hp1 | hp2
-    · rw [Finset.mem_range] at hp1; omega
-    · have hp2' := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp2).1).2
+    rw [mem_range]
+    rcases mem_union.mp hp with hp1 | hp2
+    · rw [mem_range] at hp1; omega
+    · have hp2' := (mem_Ioc.mp (mem_filter.mp hp2).1).2
       omega
-  have hsplit : t.centralBinom = (∏ p ∈ Finset.range (2 * t / 3 + 1), f p) * (∏ p ∈ Q, f p) := by
-    rw [← Finset.prod_union hdisj]
+  have hsplit : t.centralBinom = (∏ p ∈ range (2 * t / 3 + 1), f p) * (∏ p ∈ Q, f p) := by
+    rw [← prod_union hdisj]
     refine (Eq.trans ?_ t.prod_pow_factorization_centralBinom).symm
-    apply Finset.prod_subset hsub
+    apply prod_subset hsub
     intro p hp hpnot
-    rw [Finset.mem_range] at hp
-    have hnot1 : ¬ p < 2 * t / 3 + 1 := fun h => hpnot (Finset.mem_union_left _ (Finset.mem_range.mpr h))
+    rw [mem_range] at hp
+    have hnot1 : ¬ p < 2 * t / 3 + 1 := fun h => hpnot (mem_union_left _ (mem_range.mpr h))
     have hnot2 : ¬ (t < p ∧ p ≤ 2 * t ∧ p.Prime) := fun ⟨h1, h2, h3⟩ =>
-      hpnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨h1, h2⟩, h3⟩))
+      hpnot (mem_union_right _ (mem_filter.mpr ⟨mem_Ioc.mpr ⟨h1, h2⟩, h3⟩))
     dsimp only [f]
     by_cases hpP : p.Prime
     · have hpt : p ≤ t := by by_contra hgt; exact hnot2 ⟨by omega, by omega, hpP⟩
       have h3p : 2 * t < 3 * p := by omega
-      rw [Nat.factorization_centralBinom_of_two_mul_self_lt_three_mul ht hpt h3p, pow_zero]
-    · rw [Nat.factorization_eq_zero_of_not_prime t.centralBinom hpP, pow_zero]
-  have hlow_bound : ∏ p ∈ Finset.range (2 * t / 3 + 1), f p ≤
-      (2 * t) ^ Nat.sqrt (2 * t) * 4 ^ (2 * t / 3) := by
-    let S := (Finset.range (2 * t / 3 + 1)).filter Nat.Prime
-    rw [← hlow_eq, ← Finset.prod_filter_mul_prod_filter_not S (· ≤ Nat.sqrt (2 * t))]
+      rw [factorization_centralBinom_of_two_mul_self_lt_three_mul ht hpt h3p, pow_zero]
+    · rw [factorization_eq_zero_of_not_prime t.centralBinom hpP, pow_zero]
+  have hlow_bound : ∏ p ∈ range (2 * t / 3 + 1), f p ≤
+      (2 * t) ^ sqrt (2 * t) * 4 ^ (2 * t / 3) := by
+    let S := (range (2 * t / 3 + 1)).filter Nat.Prime
+    rw [← hlow_eq, ← prod_filter_mul_prod_filter_not S (· ≤ sqrt (2 * t))]
     apply Nat.mul_le_mul
-    · refine (Finset.prod_le_prod' fun p _ => (?_ : f p ≤ 2 * t)).trans ?_
-      · exact Nat.pow_factorization_choose_le (by omega)
-      have hcard : (Finset.Icc 1 (Nat.sqrt (2 * t))).card = Nat.sqrt (2 * t) := by
-        rw [Nat.card_Icc, Nat.add_sub_cancel]
-      rw [Finset.prod_const]
-      refine Nat.pow_le_pow_right h2t_pos ((Finset.card_le_card fun x hx => ?_).trans hcard.le)
-      obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hx
-      exact Finset.mem_Icc.mpr ⟨(Finset.mem_filter.mp h1).2.one_lt.le, h2⟩
+    · refine (prod_le_prod' fun p _ => (?_ : f p ≤ 2 * t)).trans ?_
+      · exact pow_factorization_choose_le (by omega)
+      have hcard : (Finset.Icc 1 (sqrt (2 * t))).card = sqrt (2 * t) := by
+        rw [card_Icc, Nat.add_sub_cancel]
+      rw [prod_const]
+      refine Nat.pow_le_pow_right h2t_pos ((card_le_card fun x hx => ?_).trans hcard.le)
+      obtain ⟨h1, h2⟩ := mem_filter.mp hx
+      exact mem_Icc.mpr ⟨(mem_filter.mp h1).2.one_lt.le, h2⟩
     · refine le_trans ?_ (primorial_le_four_pow (2 * t / 3))
-      refine (Finset.prod_le_prod' fun p hp => (?_ : f p ≤ p)).trans ?_
-      · obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hp
-        refine (Nat.pow_le_pow_right (Finset.mem_filter.mp h1).2.one_lt.le ?_).trans (pow_one p).le
-        exact Nat.factorization_choose_le_one (Nat.sqrt_lt'.mp (not_le.mp h2))
-      refine Finset.prod_le_prod_of_subset_of_one_le' (Finset.filter_subset _ _) ?_
-      exact fun p hp _ => (Finset.mem_filter.mp hp).2.one_lt.le
+      refine (prod_le_prod' fun p hp => (?_ : f p ≤ p)).trans ?_
+      · obtain ⟨h1, h2⟩ := mem_filter.mp hp
+        refine (Nat.pow_le_pow_right (mem_filter.mp h1).2.one_lt.le ?_).trans (pow_one p).le
+        exact factorization_choose_le_one (sqrt_lt'.mp (not_le.mp h2))
+      refine prod_le_prod_of_subset_of_one_le' (filter_subset _ _) ?_
+      exact fun p hp _ => (mem_filter.mp hp).2.one_lt.le
   have hQ_bound : ∏ p ∈ Q, f p ≤ (2 * t) ^ Q.card := by
     calc ∏ p ∈ Q, f p ≤ ∏ _p ∈ Q, (2 * t) :=
-          Finset.prod_le_prod' fun p _ => Nat.pow_factorization_choose_le (by omega)
-      _ = (2 * t) ^ Q.card := Finset.prod_const (2 * t)
+          prod_le_prod' fun p _ => pow_factorization_choose_le (by omega)
+      _ = (2 * t) ^ Q.card := prod_const (2 * t)
   rw [hsplit]
   exact Nat.mul_le_mul hlow_bound hQ_bound
 
@@ -108,10 +107,10 @@ private theorem card_primes_Ioc_ge (k t : ℕ) (ht : max 1000000 ((k + 2) ^ 2) �
   have ht1 : 1000000 ≤ t := (le_max_left _ _).trans ht
   have htk : (k + 2) ^ 2 ≤ t := (le_max_right _ _).trans ht
   have hcb := centralBinom_le_with_top_primes t (by omega)
-  have h4 := Nat.four_pow_lt_mul_centralBinom t (by omega)
+  have h4 := four_pow_lt_mul_centralBinom t (by omega)
   have hQle : Q.card ≤ k := hlt.le
-  set a := Nat.sqrt (2 * t)
-  set b := Nat.sqrt (a + 1)
+  set a := sqrt (2 * t)
+  set b := sqrt (a + 1)
   set r := b + 1
   have ha_le : a ^ 2 ≤ 2 * t := by simpa [sq] using Nat.sqrt_le (2 * t)
   have ha_lt : 2 * t < (a + 1) ^ 2 := by simpa [sq] using Nat.lt_succ_sqrt (2 * t)
@@ -191,24 +190,24 @@ theorem OMA.solution : OMA.R_Erdos137_erdos_137_variants_multiple_powerful_facto
   have ht_ge : max 1000000 ((k + 2) ^ 2) ≤ t := by dsimp [t]; omega
   let Q := (Finset.Ioc t (2 * t)).filter Nat.Prime
   have hQcard : k ≤ Q.card := card_primes_Ioc_ge k t ht_ge
-  obtain ⟨P, hPQ, hPcard⟩ := Finset.exists_subset_card_eq hQcard
+  obtain ⟨P, hPQ, hPcard⟩ := exists_subset_card_eq hQcard
   refine ⟨P, hPcard, fun p hp => ?_⟩
-  have hpQ := Finset.mem_filter.mp (hPQ hp)
-  have hpIoc := Finset.mem_Ioc.mp hpQ.1
+  have hpQ := mem_filter.mp (hPQ hp)
+  have hpIoc := mem_Ioc.mp hpQ.1
   have hpPrime : p.Prime := hpQ.2
   have hpm : m < p := by dsimp [t] at hpIoc; omega
   have hpmn : p ≤ m + n := by dsimp [t] at hpIoc; omega
-  have hpMem : p ∈ Finset.Ioc m (m + n) := Finset.mem_Ioc.mpr ⟨hpm, hpmn⟩
-  refine ⟨hpPrime, Finset.dvd_prod_of_mem (fun x => x) hpMem, ?_⟩
+  have hpMem : p ∈ Finset.Ioc m (m + n) := mem_Ioc.mpr ⟨hpm, hpmn⟩
+  refine ⟨hpPrime, dvd_prod_of_mem (fun x => x) hpMem, ?_⟩
   intro hdvd2
   have hprod : ∏ x ∈ Finset.Ioc m (m + n), x = p * ∏ x ∈ (Finset.Ioc m (m + n)).erase p, x :=
-    (Finset.mul_prod_erase (Finset.Ioc m (m + n)) (fun x => x) hpMem).symm
+    (mul_prod_erase (Finset.Ioc m (m + n)) (fun x => x) hpMem).symm
   rw [hprod, sq] at hdvd2
   have hdvd_rest : p ∣ ∏ x ∈ (Finset.Ioc m (m + n)).erase p, x :=
     (Nat.mul_dvd_mul_iff_left hpPrime.pos).mp hdvd2
   obtain ⟨x, hx, hpx⟩ := (hpPrime.prime.dvd_finsetProd_iff (fun x => x)).mp hdvd_rest
-  have hxne : x ≠ p := (Finset.mem_erase.mp hx).1
-  have hxIoc := Finset.mem_Ioc.mp (Finset.mem_erase.mp hx).2
+  have hxne : x ≠ p := (mem_erase.mp hx).1
+  have hxIoc := mem_Ioc.mp (mem_erase.mp hx).2
   obtain ⟨q, rfl⟩ := hpx
   have hq2 : 2 ≤ q := by
     by_contra hq

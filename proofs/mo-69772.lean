@@ -3,6 +3,7 @@ import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic
+open Function
 
 open OMA.S_mo_69772 Finset Polynomial
 open scoped BigOperators
@@ -16,18 +17,18 @@ lemma doubleRoots (f : Fin N → K) :
   classical
   constructor
   · rintro ⟨hp, hd⟩
-    obtain ⟨i, _, hi⟩ := Finset.prod_eq_zero_iff.mp hp
-    rw [Finset.sum_eq_single i (fun j _ hji =>
-      Finset.prod_eq_zero (by simp [hji.symm]) hi) (by simp)] at hd
-    obtain ⟨j, hj, hj0⟩ := Finset.prod_eq_zero_iff.mp hd
-    exact ⟨i, j, Ne.symm (Finset.ne_of_mem_erase hj), hi, hj0⟩
+    obtain ⟨i, _, hi⟩ := prod_eq_zero_iff.mp hp
+    rw [sum_eq_single i (fun j _ hji =>
+      prod_eq_zero (by simp [hji.symm]) hi) (by simp)] at hd
+    obtain ⟨j, hj, hj0⟩ := prod_eq_zero_iff.mp hd
+    exact ⟨i, j, Ne.symm (ne_of_mem_erase hj), hi, hj0⟩
   · rintro ⟨i, j, hij, hi, hj⟩
-    refine ⟨Finset.prod_eq_zero (mem_univ i) hi, Finset.sum_eq_zero ?_⟩
+    refine ⟨prod_eq_zero (mem_univ i) hi, sum_eq_zero ?_⟩
     intro k _
     by_cases h : k = i
     · subst k
-      exact Finset.prod_eq_zero (by simp [hij.symm]) hj
-    · exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨Ne.symm h, mem_univ i⟩) hi
+      exact prod_eq_zero (by simp [hij.symm]) hj
+    · exact prod_eq_zero (mem_erase.mpr ⟨Ne.symm h, mem_univ i⟩) hi
 
 noncomputable abbrev pp (a : Fin N → K) : K[X] := ∏ i, (X + C (a i ^ 2))
 noncomputable def qq (a : Fin N → K) : K[X] :=
@@ -37,47 +38,47 @@ noncomputable def qq (a : Fin N → K) : K[X] :=
 lemma pp_eq (a : Fin N → K) : pp a = X * qq a + C ((∏ i, a i) ^ 2) := by
   classical
   unfold pp qq
-  rw [Finset.prod_add, ← Finset.sum_filter_add_sum_filter_not _ Finset.Nonempty,
-    Finset.mul_sum]
+  rw [prod_add, ← sum_filter_add_sum_filter_not _ Finset.Nonempty,
+    mul_sum]
   congr 1
-  · apply Finset.sum_congr rfl
+  · apply sum_congr rfl
     intro s hs
-    have h : 0 < s.card := Finset.card_pos.mpr (Finset.mem_filter.mp hs).2
+    have h : 0 < s.card := card_pos.mpr (mem_filter.mp hs).2
     have he : s.card = (s.card - 1) + 1 := by omega
     have hf : (univ \ s) = univ.filter (fun i => i ∉ s) := by ext; simp
-    rw [Finset.prod_const, hf, ← map_prod, ← mul_assoc, mul_comm X, ← pow_succ, ← he]
-  · rw [Finset.sum_eq_single ∅]
-    · simp only [Finset.prod_empty, Finset.sdiff_empty, one_mul, ← map_prod, ← Finset.prod_pow]
+    rw [prod_const, hf, ← map_prod, ← mul_assoc, mul_comm X, ← pow_succ, ← he]
+  · rw [sum_eq_single ∅]
+    · simp only [prod_empty, sdiff_empty, one_mul, ← map_prod, ← prod_pow]
     · intro s hs hne
-      exact ((Finset.mem_filter.mp hs).2 (Finset.nonempty_iff_ne_empty.mpr hne)).elim
+      exact ((mem_filter.mp hs).2 (nonempty_iff_ne_empty.mpr hne)).elim
     · simp
 
 lemma qeval (a : Fin N → K) (z : K) : (qq a).eval z = Q_D a z := by
-  simp only [qq, Q_D, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_pow,
-    Polynomial.eval_X, Polynomial.eval_C]
+  simp only [qq, Q_D, eval_finsetSum, eval_mul, eval_pow,
+    eval_X, eval_C]
 
 lemma qder (a : Fin N → K) (z : K) : (qq a).derivative.eval z = dQ_D_dz a z := by
   unfold qq dQ_D_dz
-  simp only [Polynomial.derivative_sum, Polynomial.derivative_mul, Polynomial.derivative_C,
-    mul_zero, add_zero, Polynomial.derivative_X_pow, Polynomial.eval_finsetSum,
-    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
-  apply Finset.sum_congr rfl
+  simp only [derivative_sum, derivative_mul, derivative_C,
+    mul_zero, add_zero, derivative_X_pow, eval_finsetSum,
+    eval_mul, eval_C, eval_pow, eval_X]
+  apply sum_congr rfl
   intro s _
   congr 2
 
 lemma peval (a : Fin N → K) (z : K) :
     (∏ i, (z + a i ^ 2)) = z * Q_D a z + (∏ i, a i) ^ 2 := by
-  simpa only [pp, Polynomial.eval_prod, Polynomial.eval_add, Polynomial.eval_mul,
-    Polynomial.eval_X, Polynomial.eval_C, qeval] using congrArg (Polynomial.eval z) (pp_eq a)
+  simpa only [pp, eval_prod, eval_add, eval_mul,
+    eval_X, eval_C, qeval] using congrArg (Polynomial.eval z) (pp_eq a)
 
 lemma pder (a : Fin N → K) (z : K) :
     (∑ i, ∏ j ∈ univ.erase i, (z + a j ^ 2)) = Q_D a z + z * dQ_D_dz a z := by
   have h := congrArg (fun p : K[X] => p.derivative.eval z) (pp_eq a)
-  simpa only [pp, Polynomial.derivative_prod_finset, Polynomial.derivative_add,
-    Polynomial.derivative_X_add_C, Polynomial.derivative_C, Polynomial.derivative_mul,
-    Polynomial.derivative_X, mul_one, one_mul, add_zero, Polynomial.eval_add,
-    Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_prod,
-    Polynomial.eval_finsetSum, qeval, qder] using h
+  simpa only [pp, derivative_prod_finset, derivative_add,
+    derivative_X_add_C, derivative_C, derivative_mul,
+    derivative_X, mul_one, one_mul, add_zero, eval_add,
+    eval_mul, eval_X, eval_C, eval_prod,
+    eval_finsetSum, qeval, qder] using h
 
 lemma dSurface (a : Fin N → K) (h2 : (2 : K) ≠ 0) :
     IsSingular_D a ↔ ∃ i j : Fin N, i ≠ j ∧ a i ^ 2 = a j ^ 2 := by
@@ -99,7 +100,7 @@ lemma dSurface (a : Fin N → K) (h2 : (2 : K) ≠ 0) :
     let r := ∏ k ∈ s, a k
     have hj : j ∈ (univ : Finset (Fin N)).erase i := by simp [hij.symm]
     have hp : (∏ k, a k) = a i * a j * r := by
-      rw [← Finset.mul_prod_erase _ _ (mem_univ i), ← Finset.mul_prod_erase _ _ hj, mul_assoc]
+      rw [← mul_prod_erase _ _ (mem_univ i), ← mul_prod_erase _ _ hj, mul_assoc]
     have hroots := (doubleRoots (fun k => z + a k ^ 2)).mpr
       ⟨i, j, hij, by simp [z], by simp [z, ha]⟩
     obtain ⟨y, hy, hy2⟩ : ∃ y : K, y * z = ∏ k, a k ∧ y ^ 2 = r ^ 2 := by
@@ -133,14 +134,14 @@ lemma dSurface (a : Fin N → K) (h2 : (2 : K) ≠ 0) :
         let p : K[X] := ∏ k ∈ s, (X + C (a k ^ 2))
         have hpoly : pp a = X * (X * p) := by
           unfold pp
-          rw [← Finset.mul_prod_erase _ _ (mem_univ i), ← Finset.mul_prod_erase _ _ hj]
+          rw [← mul_prod_erase _ _ (mem_univ i), ← mul_prod_erase _ _ hj]
           simp [hi0, hj0, p, s]
         have hqq : qq a = X * p := by
           apply mul_left_cancel₀ Polynomial.X_ne_zero
           rw [← hpoly, pp_eq, hp]
           simp [hi0]
-        rw [hz, ← qder, hqq, Polynomial.derivative_mul, hy2]
-        simp [p, r, Polynomial.eval_prod, Finset.prod_pow]
+        rw [hz, ← qder, hqq, derivative_mul, hy2]
+        simp [p, r, eval_prod, prod_pow]
       · apply mul_left_cancel₀ hz
         rw [hq] at hdiff
         linear_combination hdiff
@@ -162,7 +163,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_69772.main := by
   · intro N a
     refine ⟨?_, by simp [W_A], ?_, ?_⟩
     · intro σ x₁ x₂ x₃
-      simp only [W_A, Function.comp_apply]
+      simp only [W_A, comp_apply]
       rw [σ.prod_comp univ (fun i => x₁ - a i) (by simp)]
     · constructor
       · rintro ⟨x, y, z, hw, hd, hy, hz⟩
@@ -182,11 +183,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_69772.main := by
         have hp : (∏ i, (m - a i)) = 0 := by
           simpa [F_A_fund, W_A, X_A_fund, hx', (mul_eq_zero.mp hy).resolve_left h2,
             (mul_eq_zero.mp hz).resolve_left h2] using hw
-        obtain ⟨i, _, hi⟩ := Finset.prod_eq_zero_iff.mp hp
+        obtain ⟨i, _, hi⟩ := prod_eq_zero_iff.mp hp
         exact ⟨i, (sub_eq_zero.mp hi).symm⟩
       · rintro ⟨i, hi⟩
         have hp : (∏ k, (m - a k)) = 0 :=
-          Finset.prod_eq_zero (mem_univ i) (by simp [hi])
+          prod_eq_zero (mem_univ i) (by simp [hi])
         exact ⟨m, 0, 0, -dW_A_dx₁ a m, by simp [F_A_fund, W_A, X_A_fund, hp],
           by simp, by simp, by simp, by simp [X_A_fund]⟩
   · intro N hN a
@@ -196,7 +197,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_69772.main := by
       have hb : ∀ i, b i ^ 2 = a (σ i) ^ 2 := fun i => by simp [b, mul_pow, hε]
       have he : (∏ i, b i) = ∏ i, a i := by
         unfold b
-        rw [Finset.prod_mul_distrib, hp, one_mul, σ.prod_comp univ a (by simp)]
+        rw [prod_mul_distrib, hp, one_mul, σ.prod_comp univ a (by simp)]
       have hq : qq b = qq a := by
         apply mul_left_cancel₀ Polynomial.X_ne_zero
         have hf : pp b = pp a := by
@@ -211,7 +212,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_69772.main := by
       rw [hz]
     · intro x y z
       let b : Fin N → K := fun _ => 0
-      have hp : (∏ i, b i) = 0 := Finset.prod_eq_zero
+      have hp : (∏ i, b i) = 0 := prod_eq_zero
         (mem_univ (⟨0, by omega⟩ : Fin N)) rfl
       have he : N = (N - 1) + 1 := by omega
       have hq : qq b = X ^ (N - 1) := by
@@ -223,7 +224,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_69772.main := by
       have hz := congrArg (Polynomial.eval z) hq
       change W_D b x y z = _
       simp only [W_D, hp, mul_zero, sub_zero]
-      simpa only [qeval, Polynomial.eval_pow, Polynomial.eval_X] using
+      simpa only [qeval, eval_pow, eval_X] using
         congrArg (fun v : K => x ^ 2 + y ^ 2 * z - v) hz
     · intro m hm
       obtain ⟨u, hu⟩ := hm
@@ -244,14 +245,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_69772.main := by
           simp [W_D] at h
           linear_combination -h + 2 * y * hy'
         have hp : (∏ i, (z + a i ^ 2)) = 0 := by rw [peval, hq, ← hy']; ring
-        obtain ⟨i, _, hi⟩ := Finset.prod_eq_zero_iff.mp hp
+        obtain ⟨i, _, hi⟩ := prod_eq_zero_iff.mp hp
         refine ⟨i, sq_eq_sq_iff_eq_or_eq_neg.mp ?_⟩
         dsimp [z] at hi
         linear_combination hi
       · rintro ⟨i, hi⟩
         have hi' := sq_eq_sq_iff_eq_or_eq_neg.mpr hi
         have hp : (∏ k, (z + a k ^ 2)) = 0 :=
-          Finset.prod_eq_zero (mem_univ i) (by simp [z, hi'])
+          prod_eq_zero (mem_univ i) (by simp [z, hi'])
         let y := -(u ^ 2) * ∏ k, a k
         have hy : y * z = ∏ i, a i := by
           calc

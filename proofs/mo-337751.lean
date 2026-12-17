@@ -17,27 +17,27 @@ lemma upperElem (p q : Fin n) (hpq : p < q) (m : ℤ) :
     IsUpperUni (elemSL p q (ne_of_lt hpq) m) := by
   constructor
   · intro i
-    change (1 + Matrix.single p q m) i i = 1
-    simp [Matrix.add_apply, Matrix.single_apply, hpq.ne]
+    change (1 + single p q m) i i = 1
+    simp [Matrix.add_apply, single_apply, hpq.ne]
     aesop
   · intro i j hij
-    change (1 + Matrix.single p q m) i j = 0
-    rw [Matrix.add_apply, Matrix.one_apply_ne hij.ne.symm, zero_add]
-    apply Matrix.single_apply_of_ne
+    change (1 + single p q m) i j = 0
+    rw [Matrix.add_apply, one_apply_ne hij.ne.symm, zero_add]
+    apply single_apply_of_ne
     rintro ⟨rfl, rfl⟩
     exact (not_lt_of_ge hpq.le) hij
 lemma commuteSingle (A : SL n) (hA : InCenterU A) (p q : Fin n) (h : p < q) :
-    Commute (Matrix.single p q (1 : ℤ)) A.1 := by
+    Commute (single p q (1 : ℤ)) A.1 := by
   have he := congrArg Subtype.val (hA.2 (elemSL p q h.ne 1) (upperElem p q h 1))
-  change A.1 * (1 + Matrix.single p q 1) = (1 + Matrix.single p q 1) * A.1 at he
+  change A.1 * (1 + single p q 1) = (1 + single p q 1) * A.1 at he
   simp only [mul_add, add_mul, mul_one, one_mul, add_right_inj] at he
   exact he.symm
 lemma cornerCenter (h : 2 ≤ n) (m : ℤ) : InCenterU (cornerSL h m) := by
   refine ⟨upperElem (first h) (last h) (fl h) m, ?_⟩
   intro B hB
   apply Subtype.ext
-  change (1 + Matrix.single (first h) (last h) m) * B.1 =
-    B.1 * (1 + Matrix.single (first h) (last h) m)
+  change (1 + single (first h) (last h) m) * B.1 =
+    B.1 * (1 + single (first h) (last h) m)
   simp only [add_mul, mul_add, one_mul, mul_one, add_right_inj]
   ext i j
   by_cases hi : i = first h <;> by_cases hj : j = last h
@@ -60,49 +60,49 @@ lemma centerIff (h : 2 ≤ n) (A : SL n) :
     InCenterU A ↔ ∃ m : ℤ, A = cornerSL h m := by
   refine ⟨?_, ?_⟩
   · intro hA
-    refine ⟨A.1 (first h) (last h), Subtype.ext (Matrix.ext fun i j => ?_)⟩
-    change A.1 i j = (1 + Matrix.single (first h) (last h) (A.1 (first h) (last h))) i j
+    refine ⟨A.1 (first h) (last h), Subtype.ext (ext fun i j => ?_)⟩
+    change A.1 i j = (1 + single (first h) (last h) (A.1 (first h) (last h))) i j
     by_cases hij : i = j
     · subst j
       have hd : A.1 i i = 1 := hA.1.1 i
       have hne : ¬ (first h = i ∧ last h = i) :=
         fun ⟨e,f⟩ => nefl h (e.trans f.symm)
-      simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.single_apply, if_neg hne, add_zero]
+      simp only [Matrix.add_apply, one_apply_eq, single_apply, if_neg hne, add_zero]
       exact hd
-    · rw [Matrix.add_apply, Matrix.one_apply_ne hij, zero_add]
+    · rw [Matrix.add_apply, one_apply_ne hij, zero_add]
       by_cases hi : i = first h
       · by_cases hj : j = last h
         · subst i; subst j; simp
         · have hne : ¬ (first h = i ∧ last h = j) := fun e => hj e.2.symm
-          simp only [Matrix.single_apply, if_neg hne]
+          simp only [single_apply, if_neg hne]
           have hj' : j < last h := by
             change j.val < n-1
             have hh : j.val ≠ n-1 := fun e => hj (Fin.ext e)
             have := j.isLt
             omega
-          exact Matrix.col_eq_zero_of_commute_single (commuteSingle A hA _ _ hj') hij
+          exact col_eq_zero_of_commute_single (commuteSingle A hA _ _ hj') hij
       · have hne : ¬ (first h = i ∧ last h = j) := fun e => hi e.1.symm
-        simp only [Matrix.single_apply, if_neg hne]
+        simp only [single_apply, if_neg hne]
         have hi' : first h < i := by
           change 0 < i.val
           have hh : i.val ≠ 0 := fun e => hi (Fin.ext e)
           omega
-        exact Matrix.row_eq_zero_of_commute_single (commuteSingle A hA _ _ hi') (Ne.symm hij)
+        exact row_eq_zero_of_commute_single (commuteSingle A hA _ _ hi') (Ne.symm hij)
   · rintro ⟨m, rfl⟩
     exact cornerCenter h m
 
 lemma cZero (h : 2 ≤ n) : cornerSL h 0 = 1 :=
-  Subtype.ext (by change 1 + Matrix.single (first h) (last h) 0 = 1; simp)
+  Subtype.ext (by change 1 + single (first h) (last h) 0 = 1; simp)
 lemma cAdd (h : 2 ≤ n) (m k : ℤ) : cornerSL h m * cornerSL h k = cornerSL h (m + k) := by
   apply Subtype.ext
-  change (1 + Matrix.single (first h) (last h) m) * (1 + Matrix.single (first h) (last h) k) =
-    1 + Matrix.single (first h) (last h) (m+k)
-  simp [mul_add, add_mul, (nefl h).symm, Matrix.single_add, add_assoc]
+  change (1 + single (first h) (last h) m) * (1 + single (first h) (last h) k) =
+    1 + single (first h) (last h) (m+k)
+  simp [mul_add, add_mul, (nefl h).symm, single_add, add_assoc]
 lemma cInj (h : 2 ≤ n) : Function.Injective (cornerSL h) := by
   intro m k e
   have he := congrArg (fun A : SL n => A.1 (first h) (last h)) e
-  change (1 + Matrix.single (first h) (last h) m) (first h) (last h) =
-    (1 + Matrix.single (first h) (last h) k) (first h) (last h) at he
+  change (1 + single (first h) (last h) m) (first h) (last h) =
+    (1 + single (first h) (last h) k) (first h) (last h) at he
   simpa [Matrix.add_apply, Matrix.one_apply, nefl] using he
 lemma cPow (h : 2 ≤ n) (m k : ℤ) : (cornerSL h m)^k = cornerSL h (m*k) := by
   let f : Multiplicative ℤ →* SL n :=
@@ -136,36 +136,36 @@ lemma commutator (p q r : Fin n) (hpq : p ≠ q) (hqr : q ≠ r) (hpr : p ≠ r)
       (elemSL q r hqr m)⁻¹ = elemSL p r hpr m := by
   rw [mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul]
   apply Subtype.ext
-  change (1 + Matrix.single p q 1) * (1 + Matrix.single q r m) =
-    (1 + Matrix.single p r m) * (1 + Matrix.single q r m) * (1 + Matrix.single p q 1)
+  change (1 + single p q 1) * (1 + single q r m) =
+    (1 + single p r m) * (1 + single q r m) * (1 + single p q 1)
   simp [mul_add, add_mul, hpq, hpq.symm, hqr, hqr.symm, hpr, hpr.symm]
   abel
 
 lemma wMat (h : 2 ≤ n) :
-    (weylTheta h).1 = 1 + Matrix.single (first h) (last h) 1 +
-      Matrix.single (last h) (first h) (-1) + Matrix.single (first h) (first h) (-1) +
-      Matrix.single (last h) (last h) (-1) := by
-  change (1 + Matrix.single (first h) (last h) 1) * (1 + Matrix.single (last h) (first h) (-1)) *
-    (1 + Matrix.single (first h) (last h) 1) = _
-  simp [add_mul, mul_add, nefl h, (nefl h).symm, ← Matrix.single_neg]
+    (weylTheta h).1 = 1 + single (first h) (last h) 1 +
+      single (last h) (first h) (-1) + single (first h) (first h) (-1) +
+      single (last h) (last h) (-1) := by
+  change (1 + single (first h) (last h) 1) * (1 + single (last h) (first h) (-1)) *
+    (1 + single (first h) (last h) 1) = _
+  simp [add_mul, mul_add, nefl h, (nefl h).symm, ← single_neg]
   abel
 lemma wConj (h : 2 ≤ n) (m : ℤ) :
     weylTheta h * cornerSL h m * (weylTheta h)⁻¹ = oppCornerSL h (-m) := by
   rw [mul_inv_eq_iff_eq_mul]
   apply Subtype.ext
-  change (weylTheta h).1 * (1 + Matrix.single (first h) (last h) m) =
-    (1 + Matrix.single (last h) (first h) (-m)) * (weylTheta h).1
+  change (weylTheta h).1 * (1 + single (first h) (last h) m) =
+    (1 + single (last h) (first h) (-m)) * (weylTheta h).1
   rw [wMat]
-  simp [add_mul, mul_add, nefl h, (nefl h).symm, ← Matrix.single_neg]
+  simp [add_mul, mul_add, nefl h, (nefl h).symm, ← single_neg]
   abel
 lemma wFour (h : 2 ≤ n) : (weylTheta h)^4 = 1 := by
   have hs : (weylTheta h * weylTheta h).1 =
-      1 + Matrix.single (first h) (first h) (-2) + Matrix.single (last h) (last h) (-2) := by
+      1 + single (first h) (first h) (-2) + single (last h) (last h) (-2) := by
     change (weylTheta h).1 * (weylTheta h).1 = _
     rw [wMat]
-    simp [add_mul, mul_add, nefl h, (nefl h).symm, ← Matrix.single_neg]
+    simp [add_mul, mul_add, nefl h, (nefl h).symm, ← single_neg]
     ext i j
-    simp [Matrix.add_apply, Matrix.neg_apply, Matrix.single_apply]
+    simp [Matrix.add_apply, Matrix.neg_apply, single_apply]
     split_ifs <;> ring
   rw [show (4 : ℕ) = 2+2 by decide, pow_add, pow_two]
   apply Subtype.ext
@@ -173,20 +173,20 @@ lemma wFour (h : 2 ≤ n) : (weylTheta h)^4 = 1 := by
   rw [hs]
   simp [add_mul, mul_add, nefl h, (nefl h).symm]
   ext i j
-  simp [Matrix.add_apply, Matrix.single_apply]
+  simp [Matrix.add_apply, single_apply]
   split_ifs <;> ring
 
 lemma upperRight (h : 2 ≤ n) (A : SL n) (ha : IsUpperUni A) (m : ℤ) :
     IsUpperUni (A * cornerSL h m) := by
   constructor
   · intro i
-    change (A.1 * (1 + Matrix.single (first h) (last h) m)) i i = 1
+    change (A.1 * (1 + single (first h) (last h) m)) i i = 1
     rw [mul_add, mul_one, Matrix.add_apply, ha.1]
     by_cases hi : i = last h
     · subst i; simp [ha.2 _ _ (fl h)]
     · simp [hi]
   · intro i j hij
-    change (A.1 * (1 + Matrix.single (first h) (last h) m)) i j = 0
+    change (A.1 * (1 + single (first h) (last h) m)) i j = 0
     rw [mul_add, mul_one, Matrix.add_apply, ha.2 _ _ hij]
     have hj : j ≠ last h := by
       intro e

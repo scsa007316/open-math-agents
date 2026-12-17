@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_224332
 import Mathlib
+open Function
+open Finset
 
 namespace OMA.Mo224332Proof
 
@@ -8,15 +10,15 @@ open Polynomial Matrix
 theorem herm {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
     (G.adjMatrix ℝ).IsHermitian := by
   ext i j
-  simp [Matrix.conjTranspose_apply, SimpleGraph.adjMatrix_apply, G.adj_comm]
+  simp [conjTranspose_apply, SimpleGraph.adjMatrix_apply, G.adj_comm]
 
 theorem sum_transfer {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (lam : Fin n → ℝ)
-    (hroots : (G.adjMatrix ℝ).charpoly.roots = Multiset.map lam Finset.univ.val) (f : ℝ → ℝ) :
+    (hroots : (G.adjMatrix ℝ).charpoly.roots = Multiset.map lam univ.val) (f : ℝ → ℝ) :
     ∑ i, f (lam i) = ∑ i, f ((herm G).eigenvalues i) := by
   have h := (herm G).roots_charpoly_eq_eigenvalues
-  rw [hroots, RCLike.ofReal_real_eq_id, Function.id_comp] at h
+  rw [hroots, RCLike.ofReal_real_eq_id, id_comp] at h
   have := congrArg (fun s => (s.map f).sum) h
-  simpa [Multiset.map_map, Finset.sum_eq_multiset_sum, Function.comp_def] using this
+  simpa [Multiset.map_map, sum_eq_multiset_sum, comp_def] using this
 
 theorem sum_eig {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
     ∑ i, (herm G).eigenvalues i = 0 := by
@@ -29,7 +31,7 @@ theorem sum_eig_sq {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     ∑ i, (herm G).eigenvalues i ^ 2 = n * k := by
   set hA := herm G
   set U := hA.eigenvectorUnitary
-  set D : Matrix (Fin n) (Fin n) ℝ := Matrix.diagonal (RCLike.ofReal ∘ hA.eigenvalues)
+  set D : Matrix (Fin n) (Fin n) ℝ := diagonal (RCLike.ofReal ∘ hA.eigenvalues)
   have hspec : G.adjMatrix ℝ = (U : Matrix (Fin n) (Fin n) ℝ) * D * star (U : Matrix _ _ ℝ) := by
     have := hA.spectral_theorem
     rw [Unitary.conjStarAlgAut_apply] at this
@@ -45,43 +47,43 @@ theorem sum_eig_sq {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
           (U : Matrix _ _ ℝ)) * D * star (U : Matrix _ _ ℝ) := by
           simp only [Matrix.mul_assoc]
       _ = _ := by rw [hu, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-  have htr := congrArg Matrix.trace hsq
-  rw [Matrix.trace_mul_cycle, ← Matrix.mul_assoc, Unitary.coe_star_mul_self, Matrix.one_mul,
-    Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal] at htr
+  have htr := congrArg trace hsq
+  rw [trace_mul_cycle, ← Matrix.mul_assoc, Unitary.coe_star_mul_self, Matrix.one_mul,
+    diagonal_mul_diagonal, trace_diagonal] at htr
   have hl : (G.adjMatrix ℝ * G.adjMatrix ℝ).trace = n * k := by
-    unfold Matrix.trace
+    unfold trace
     simp only [Matrix.diag, SimpleGraph.adjMatrix_mul_self_apply_self, hreg.degree_eq]
     simp
   rw [hl] at htr
   rw [htr]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   simp [sq]
 
 theorem root_le {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hreg : G.IsRegularOfDegree k) (t : ℝ) (ht : (G.adjMatrix ℝ).charpoly.IsRoot t) :
     t ≤ k := by
-  rw [IsRoot, Matrix.eval_charpoly] at ht
-  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr ht
-  obtain ⟨j, -, hj⟩ := Finset.exists_max_image Finset.univ (fun l => |v l|)
-    ⟨(Classical.choose (Function.ne_iff.mp hv0)), Finset.mem_univ _⟩
+  rw [IsRoot, eval_charpoly] at ht
+  obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.mpr ht
+  obtain ⟨j, -, hj⟩ := exists_max_image univ (fun l => |v l|)
+    ⟨(Classical.choose (ne_iff.mp hv0)), mem_univ _⟩
   have hvj : 0 < |v j| := by
-    obtain ⟨l, hl⟩ := Function.ne_iff.mp hv0
-    exact lt_of_lt_of_le (abs_pos.mpr hl) (hj l (Finset.mem_univ l))
+    obtain ⟨l, hl⟩ := ne_iff.mp hv0
+    exact lt_of_lt_of_le (abs_pos.mpr hl) (hj l (mem_univ l))
   have heq : t * v j = (G.adjMatrix ℝ *ᵥ v) j := by
     have := congrFun hv j
-    simp only [Matrix.sub_mulVec, Pi.sub_apply, Pi.zero_apply, Matrix.scalar_apply] at this
-    rw [Matrix.mulVec_diagonal] at this
+    simp only [sub_mulVec, Pi.sub_apply, Pi.zero_apply, scalar_apply] at this
+    rw [mulVec_diagonal] at this
     linarith
   have hbound : |(G.adjMatrix ℝ *ᵥ v) j| ≤ k * |v j| := by
     rw [← SimpleGraph.adjMatrix_mulVec_const_apply_of_regular (α := ℝ) hreg (a := |v j|)]
-    simp only [Matrix.mulVec, dotProduct]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun l _ => ?_)
+    simp only [mulVec, dotProduct]
+    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun l _ => ?_)
     rw [abs_mul]
     have h0 : 0 ≤ G.adjMatrix ℝ j l := by
       rw [SimpleGraph.adjMatrix_apply]; split_ifs <;> norm_num
     rw [abs_of_nonneg h0]
-    exact mul_le_mul_of_nonneg_left (hj l (Finset.mem_univ l)) h0
+    exact mul_le_mul_of_nonneg_left (hj l (mem_univ l)) h0
   rw [← heq, abs_mul] at hbound
   have : |t| ≤ k := le_of_mul_le_mul_right hbound hvj
   exact (le_abs_self t).trans this
@@ -89,16 +91,16 @@ theorem root_le {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
 theorem k_root {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hreg : G.IsRegularOfDegree k) (hn : 0 < n) :
     (G.adjMatrix ℝ).charpoly.IsRoot (k : ℝ) := by
-  rw [IsRoot, Matrix.eval_charpoly]
-  apply Matrix.exists_mulVec_eq_zero_iff.mp
-  refine ⟨Function.const _ 1, ?_, ?_⟩
+  rw [IsRoot, eval_charpoly]
+  apply exists_mulVec_eq_zero_iff.mp
+  refine ⟨const _ 1, ?_, ?_⟩
   · intro h
     have := congrFun h ⟨0, hn⟩
     simp at this
   · ext i
-    simp only [Matrix.sub_mulVec, Pi.sub_apply, Pi.zero_apply, Matrix.scalar_apply,
-      Matrix.mulVec_diagonal, SimpleGraph.adjMatrix_mulVec_const_apply_of_regular hreg,
-      Function.const_apply]
+    simp only [sub_mulVec, Pi.sub_apply, Pi.zero_apply, scalar_apply,
+      mulVec_diagonal, SimpleGraph.adjMatrix_mulVec_const_apply_of_regular hreg,
+      const_apply]
     ring
 
 theorem top_of_deg {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
@@ -108,15 +110,15 @@ theorem top_of_deg {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
   constructor
   · exact fun h => h.ne
   · intro hvw
-    have hsub : G.neighborFinset v ⊆ Finset.univ.erase v := by
+    have hsub : G.neighborFinset v ⊆ univ.erase v := by
       intro x hx
       rw [SimpleGraph.mem_neighborFinset] at hx
-      exact Finset.mem_erase.mpr ⟨hx.ne.symm, Finset.mem_univ x⟩
-    have hcard : (Finset.univ.erase v).card ≤ (G.neighborFinset v).card := by
-      rw [Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ, Fintype.card_fin,
+      exact mem_erase.mpr ⟨hx.ne.symm, mem_univ x⟩
+    have hcard : (univ.erase v).card ≤ (G.neighborFinset v).card := by
+      rw [card_erase_of_mem (mem_univ v), card_univ, Fintype.card_fin,
         SimpleGraph.card_neighborFinset_eq_degree, hreg.degree_eq]
-    have := Finset.eq_of_subset_of_card_le hsub hcard
-    have hw : w ∈ Finset.univ.erase v := Finset.mem_erase.mpr ⟨Ne.symm hvw, Finset.mem_univ w⟩
+    have := eq_of_subset_of_card_le hsub hcard
+    have hw : w ∈ univ.erase v := mem_erase.mpr ⟨Ne.symm hvw, mem_univ w⟩
     rw [← this, SimpleGraph.mem_neighborFinset] at hw
     exact hw
 
@@ -133,7 +135,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_224332.main := by
   have hmem : ∀ i, (G.adjMatrix ℝ).charpoly.IsRoot (lam i) := by
     intro i
     have : lam i ∈ (G.adjMatrix ℝ).charpoly.roots := by
-      rw [hroots]; exact Multiset.mem_map_of_mem _ (Finset.mem_univ i)
+      rw [hroots]; exact Multiset.mem_map_of_mem _ (mem_univ i)
     exact (Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero).mp this
   have hle : ∀ i, lam i ≤ k := fun i => OMA.Mo224332Proof.root_le G hreg _ (hmem i)
   have hk0 : lam 0 = k := by
@@ -154,13 +156,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_224332.main := by
     have a1 : lam i.succ ≤ θ := hanti (by simp [Fin.le_def])
     have a2 : τ ≤ lam i.succ := hanti (by simp [Fin.le_def] <;> omega)
     nlinarith
-  have hS := Finset.sum_nonpos (fun i (_ : i ∈ Finset.univ) => hbox i)
+  have hS := sum_nonpos (fun i (_ : i ∈ univ) => hbox i)
   have hexp : ∑ i : Fin m, (lam i.succ - θ) * (lam i.succ - τ) =
       ∑ i : Fin m, lam i.succ ^ 2 - (θ + τ) * ∑ i : Fin m, lam i.succ + m * (θ * τ) := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    rw [Finset.mul_sum, ← sum_sub_distrib]
     have : (m : ℝ) * (θ * τ) = ∑ _i : Fin m, θ * τ := by simp
-    rw [this, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [this, ← sum_add_distrib]
+    apply sum_congr rfl
     intro i _
     ring
   rw [hexp] at hS
@@ -172,7 +174,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_224332.main := by
     rw [← hs1]
     have : (m : ℝ) * τ = ∑ _i : Fin m, τ := by simp
     rw [this]
-    exact Finset.sum_le_sum fun i _ => hτlow i
+    exact sum_le_sum fun i _ => hτlow i
   have hcast : ((m + 1 : ℕ) : ℝ) = (m : ℝ) + 1 := by push_cast; ring
   rw [hcast]
   rcases lt_or_eq_of_le hsumτ with hlt | heq
@@ -187,7 +189,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_224332.main := by
       have : (m : ℝ) * τ < ∑ j : Fin m, lam j.succ := by
         have : (m : ℝ) * τ = ∑ _j : Fin m, τ := by simp
         rw [this]
-        exact Finset.sum_lt_sum (fun j _ => hτlow j) ⟨i, Finset.mem_univ i, hlt'⟩
+        exact sum_lt_sum (fun j _ => hτlow j) ⟨i, mem_univ i, hlt'⟩
       linarith
     have hs2' : ∑ i : Fin m, lam i.succ ^ 2 = m * τ ^ 2 := by
       simp [hall]

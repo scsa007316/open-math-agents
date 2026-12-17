@@ -16,8 +16,8 @@ private noncomputable def polyConj (p : ℂ[X]) : ℂ[X] :=
 private lemma polyConj_eval (p : ℂ[X]) (z : ℂ) :
     (polyConj p).eval z = star (p.eval (star z)) := by
   unfold polyConj
-  rw [Polynomial.eval_map]
-  have h1 : Polynomial.eval₂ (starRingEnd ℂ) z p =
+  rw [eval_map]
+  have h1 : eval₂ (starRingEnd ℂ) z p =
       (starRingEnd ℂ) (p.eval ((starRingEnd ℂ) z)) := by
     induction p using Polynomial.induction_on' with
     | add p q hp hq => simp [eval₂_add, eval_add, map_add, hp, hq]
@@ -27,37 +27,37 @@ private lemma polyConj_eval (p : ℂ[X]) (z : ℂ) :
   simpa using h1
 
 private lemma polyConj_natDegree_le (p : ℂ[X]) : (polyConj p).natDegree ≤ p.natDegree :=
-  Polynomial.natDegree_map_le
+  natDegree_map_le
 
 private lemma polyConj_derivative (p : ℂ[X]) :
     (polyConj p).derivative = polyConj p.derivative := by
   unfold polyConj
-  exact Polynomial.derivative_map p (starRingEnd ℂ)
+  exact derivative_map p (starRingEnd ℂ)
 
 private noncomputable def rotPoly (G : ℂ[X]) (θ : ℝ) : ℂ[X] :=
-  G.comp (C (Complex.exp ((θ : ℂ) * Complex.I)) * X)
+  G.comp (C (exp ((θ : ℂ) * Complex.I)) * X)
 
 private lemma rotPoly_eval (G : ℂ[X]) (θ : ℝ) (z : ℂ) :
-    (rotPoly G θ).eval z = G.eval (Complex.exp ((θ : ℂ) * Complex.I) * z) := by
+    (rotPoly G θ).eval z = G.eval (exp ((θ : ℂ) * Complex.I) * z) := by
   simp [rotPoly, eval_comp]
 
 private lemma rotPoly_natDegree_le (G : ℂ[X]) (θ : ℝ) : (rotPoly G θ).natDegree ≤ G.natDegree := by
   unfold rotPoly
-  calc (G.comp (C (Complex.exp ((θ : ℂ) * Complex.I)) * X)).natDegree
-      ≤ G.natDegree * (C (Complex.exp ((θ : ℂ) * Complex.I)) * X).natDegree :=
-        Polynomial.natDegree_comp_le
+  calc (G.comp (C (exp ((θ : ℂ) * Complex.I)) * X)).natDegree
+      ≤ G.natDegree * (C (exp ((θ : ℂ) * Complex.I)) * X).natDegree :=
+        natDegree_comp_le
     _ ≤ G.natDegree * 1 := by
         apply Nat.mul_le_mul_left
-        exact (Polynomial.natDegree_C_mul_le _ _).trans (by simp)
+        exact (natDegree_C_mul_le _ _).trans (by simp)
     _ = G.natDegree := Nat.mul_one _
 
 private lemma rotPoly_derivative_eval (G : ℂ[X]) (θ : ℝ) (z : ℂ) :
     (rotPoly G θ).derivative.eval z =
-      Complex.exp ((θ : ℂ) * Complex.I) *
-        G.derivative.eval (Complex.exp ((θ : ℂ) * Complex.I) * z) := by
+      exp ((θ : ℂ) * Complex.I) *
+        G.derivative.eval (exp ((θ : ℂ) * Complex.I) * z) := by
   unfold rotPoly
-  rw [Polynomial.derivative_comp, eval_mul, eval_comp]
-  simp only [Polynomial.derivative_C_mul, Polynomial.derivative_X, mul_one, eval_C, eval_mul,
+  rw [derivative_comp, eval_mul, eval_comp]
+  simp only [derivative_C_mul, derivative_X, mul_one, eval_C, eval_mul,
     eval_X]
 
 private noncomputable def slicePolyC (G : ℂ[X]) (θ h : ℝ) : ℂ[X] :=
@@ -67,8 +67,8 @@ private noncomputable def slicePolyC (G : ℂ[X]) (θ h : ℝ) : ℂ[X] :=
 
 private lemma slicePolyC_eval (G : ℂ[X]) (θ h : ℝ) (w : ℂ) :
     (slicePolyC G θ h).eval w =
-      (G.eval (Complex.exp ((θ : ℂ) * Complex.I) * (w + (h : ℂ) * Complex.I)) -
-        star (G.eval (Complex.exp ((θ : ℂ) * Complex.I) * (star w + (h : ℂ) * Complex.I)))) /
+      (G.eval (exp ((θ : ℂ) * Complex.I) * (w + (h : ℂ) * Complex.I)) -
+        star (G.eval (exp ((θ : ℂ) * Complex.I) * (star w + (h : ℂ) * Complex.I)))) /
         (2 * Complex.I) := by
   unfold slicePolyC
   simp only [eval_mul, eval_C, eval_sub, eval_comp, eval_add, eval_X, rotPoly_eval, polyConj_eval,
@@ -78,18 +78,18 @@ private lemma slicePolyC_eval (G : ℂ[X]) (θ h : ℝ) (w : ℂ) :
   congr 1
   congr 1
   congr 1
-  simp [star_sub, star_mul, Complex.conj_ofReal, Complex.conj_I]
+  simp [star_sub, star_mul, conj_ofReal, conj_I]
   ring
 
 private lemma slicePolyC_eval_real (G : ℂ[X]) (θ h x : ℝ) :
     (slicePolyC G θ h).eval (x : ℂ) =
-      ((G.eval (Complex.exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I))).im : ℂ) := by
+      ((G.eval (exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I))).im : ℂ) := by
   rw [slicePolyC_eval]
-  have hstar : star (x : ℂ) = (x : ℂ) := Complex.conj_ofReal x
+  have hstar : star (x : ℂ) = (x : ℂ) := conj_ofReal x
   rw [hstar]
-  set z := G.eval (Complex.exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I))
+  set z := G.eval (exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I))
   have him : (z.im : ℂ) = (z - star z) / (2 * Complex.I) := by
-    rw [Complex.star_def, Complex.sub_conj]
+    rw [star_def, sub_conj]
     have h2I : (2 * Complex.I : ℂ) ≠ 0 := by norm_num [Complex.I_ne_zero]
     field_simp [h2I]
     push_cast; ring
@@ -98,22 +98,22 @@ private lemma slicePolyC_eval_real (G : ℂ[X]) (θ h x : ℝ) :
 private lemma slicePolyC_natDegree_le (G : ℂ[X]) (θ h : ℝ) :
     (slicePolyC G θ h).natDegree ≤ G.natDegree := by
   unfold slicePolyC
-  refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-  refine (Polynomial.natDegree_sub_le _ _).trans ?_
+  refine (natDegree_C_mul_le _ _).trans ?_
+  refine (natDegree_sub_le _ _).trans ?_
   apply max_le
   · calc ((rotPoly G θ).comp (X + C ((h : ℂ) * Complex.I))).natDegree
         ≤ (rotPoly G θ).natDegree * (X + C ((h : ℂ) * Complex.I)).natDegree :=
-          Polynomial.natDegree_comp_le
+          natDegree_comp_le
       _ ≤ G.natDegree * 1 := by
           apply Nat.mul_le_mul (rotPoly_natDegree_le G θ)
-          rw [Polynomial.natDegree_X_add_C]
+          rw [natDegree_X_add_C]
       _ = G.natDegree := Nat.mul_one _
   · calc ((polyConj (rotPoly G θ)).comp (X - C ((h : ℂ) * Complex.I))).natDegree
         ≤ (polyConj (rotPoly G θ)).natDegree * (X - C ((h : ℂ) * Complex.I)).natDegree :=
-          Polynomial.natDegree_comp_le
+          natDegree_comp_le
       _ ≤ G.natDegree * 1 := by
           apply Nat.mul_le_mul ((polyConj_natDegree_le _).trans (rotPoly_natDegree_le G θ))
-          rw [Polynomial.natDegree_X_sub_C]
+          rw [natDegree_X_sub_C]
       _ = G.natDegree := Nat.mul_one _
 
 private noncomputable def slicePolyR (G : ℂ[X]) (θ h : ℝ) : ℝ[X] :=
@@ -127,21 +127,21 @@ private lemma slicePolyC_coeff_im_zero (G : ℂ[X]) (θ h : ℝ) (j : ℕ) :
     intro w
     rw [polyConj_eval, slicePolyC_eval, slicePolyC_eval]
     simp only [star_div₀, star_sub, star_mul, star_star]
-    simp only [Complex.star_def, map_ofNat, Complex.conj_I]
+    simp only [star_def, map_ofNat, conj_I]
     ring
   have hc := congrArg (fun p : ℂ[X] => p.coeff j) hconj
-  simp only [polyConj, Polynomial.coeff_map] at hc
-  have him := congrArg Complex.im hc
-  simp only [Complex.conj_im] at him
+  simp only [polyConj, coeff_map] at hc
+  have him := congrArg im hc
+  simp only [conj_im] at him
   linarith
 
 private lemma slicePolyR_map (G : ℂ[X]) (θ h : ℝ) :
     (slicePolyR G θ h).map (algebraMap ℝ ℂ) = slicePolyC G θ h := by
   ext j
-  rw [Polynomial.coeff_map]
+  rw [coeff_map]
   unfold slicePolyR
-  rw [Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_C_mul_X_pow]
+  rw [finsetSum_coeff]
+  simp only [coeff_C_mul_X_pow]
   by_cases hj : j < G.natDegree + 1
   · rw [Finset.sum_eq_single j]
     · simp only [↓reduceIte]
@@ -153,7 +153,7 @@ private lemma slicePolyR_map (G : ℂ[X]) (θ h : ℝ) :
   · rw [Finset.sum_eq_zero]
     · simp only [map_zero]
       symm
-      exact Polynomial.coeff_eq_zero_of_natDegree_lt
+      exact coeff_eq_zero_of_natDegree_lt
         (lt_of_le_of_lt (slicePolyC_natDegree_le G θ h) (by omega))
     · intro b hb
       have hb' : b < G.natDegree + 1 := Finset.mem_range.mp hb
@@ -161,54 +161,54 @@ private lemma slicePolyR_map (G : ℂ[X]) (θ h : ℝ) :
 
 private lemma slicePolyR_eval (G : ℂ[X]) (θ h x : ℝ) :
     (slicePolyR G θ h).eval x =
-      (G.eval (Complex.exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
+      (G.eval (exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
   have h1 : (((slicePolyR G θ h).eval x : ℝ) : ℂ) = (slicePolyC G θ h).eval (x : ℂ) := by
-    rw [← slicePolyR_map G θ h, Polynomial.eval_map]
-    simpa using (Polynomial.hom_eval₂ (slicePolyR G θ h) (RingHom.id ℝ) (algebraMap ℝ ℂ) x)
+    rw [← slicePolyR_map G θ h, eval_map]
+    simpa using (hom_eval₂ (slicePolyR G θ h) (RingHom.id ℝ) (algebraMap ℝ ℂ) x)
   rw [slicePolyC_eval_real] at h1
-  exact Complex.ofReal_injective h1
+  exact ofReal_injective h1
 
 private lemma slicePolyC_derivative (G : ℂ[X]) (θ h : ℝ) :
     (slicePolyC G θ h).derivative =
-      slicePolyC (C (Complex.exp ((θ : ℂ) * Complex.I)) * G.derivative) θ h := by
+      slicePolyC (C (exp ((θ : ℂ) * Complex.I)) * G.derivative) θ h := by
   apply Polynomial.funext
   intro w
   unfold slicePolyC
-  rw [Polynomial.derivative_C_mul, Polynomial.derivative_sub,
-    Polynomial.derivative_comp, Polynomial.derivative_comp]
+  rw [derivative_C_mul, derivative_sub,
+    derivative_comp, derivative_comp]
   have hst : star (w - (h : ℂ) * Complex.I) = star w + (h : ℂ) * Complex.I := by
-    simp [star_sub, star_mul, Complex.conj_ofReal, Complex.conj_I]; ring
-  simp only [Polynomial.derivative_add, Polynomial.derivative_sub, Polynomial.derivative_X,
-    Polynomial.derivative_C, add_zero, sub_zero, eval_mul, eval_C, eval_sub, eval_comp,
+    simp [star_sub, star_mul, conj_ofReal, conj_I]; ring
+  simp only [derivative_add, derivative_sub, derivative_X,
+    derivative_C, add_zero, sub_zero, eval_mul, eval_C, eval_sub, eval_comp,
     eval_add, eval_X, one_mul, polyConj_derivative, rotPoly_derivative_eval,
     polyConj_eval, rotPoly_eval, hst]
 
 private lemma slicePolyR_derivative (G : ℂ[X]) (θ h : ℝ) :
     (slicePolyR G θ h).derivative =
-      slicePolyR (C (Complex.exp ((θ : ℂ) * Complex.I)) * G.derivative) θ h := by
-  apply Polynomial.map_injective (algebraMap ℝ ℂ) (algebraMap ℝ ℂ).injective
-  rw [← Polynomial.derivative_map, slicePolyR_map, slicePolyC_derivative, ← slicePolyR_map]
+      slicePolyR (C (exp ((θ : ℂ) * Complex.I)) * G.derivative) θ h := by
+  apply map_injective (algebraMap ℝ ℂ) (algebraMap ℝ ℂ).injective
+  rw [← derivative_map, slicePolyR_map, slicePolyC_derivative, ← slicePolyR_map]
 
 private lemma slicePolyR_iterate_derivative (G : ℂ[X]) (θ h : ℝ) :
-    ∀ k : ℕ, (Polynomial.derivative^[k] (slicePolyR G θ h)) =
+    ∀ k : ℕ, (derivative^[k] (slicePolyR G θ h)) =
       slicePolyR
-        (C (Complex.exp ((k : ℂ) * (θ : ℂ) * Complex.I)) * (Polynomial.derivative^[k] G)) θ h := by
+        (C (exp ((k : ℂ) * (θ : ℂ) * Complex.I)) * (derivative^[k] G)) θ h := by
   intro k
   induction k with
   | zero => simp
   | succ k ih =>
     rw [Function.iterate_succ_apply', ih, slicePolyR_derivative]
     congr 1
-    rw [Polynomial.derivative_C_mul, ← mul_assoc, ← C_mul, ← Complex.exp_add,
+    rw [derivative_C_mul, ← mul_assoc, ← C_mul, ← exp_add,
       Function.iterate_succ_apply']
     congr 2
     push_cast; ring
 
 private lemma slicePolyR_iterate_derivative_eval (G : ℂ[X]) (θ h : ℝ) (k : ℕ) (x : ℝ) :
-    ((Polynomial.derivative^[k] (slicePolyR G θ h))).eval x =
-      (Complex.exp ((k : ℂ) * (θ : ℂ) * Complex.I) *
-        (Polynomial.derivative^[k] G).eval
-          (Complex.exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
+    ((derivative^[k] (slicePolyR G θ h))).eval x =
+      (exp ((k : ℂ) * (θ : ℂ) * Complex.I) *
+        (derivative^[k] G).eval
+          (exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
   rw [slicePolyR_iterate_derivative, slicePolyR_eval]
   simp [eval_mul, eval_C]
 
@@ -216,27 +216,27 @@ private lemma real_poly_roots_card_le (p : ℝ[X]) (hp : p ≠ 0) :
     ({x : ℝ | p.eval x = 0}).Finite ∧ ({x : ℝ | p.eval x = 0}).ncard ≤ p.natDegree := by
   have hfin : ({x : ℝ | p.eval x = 0}).Finite := by
     refine (p.roots.toFinset.finite_toSet).subset fun x hx => ?_
-    rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hp]
+    rw [Finset.mem_coe, Multiset.mem_toFinset, mem_roots hp]
     exact hx
   refine ⟨hfin, ?_⟩
-  rw [Set.ncard_eq_toFinset_card _ hfin]
+  rw [ncard_eq_toFinset_card _ hfin]
   calc (hfin.toFinset).card ≤ p.roots.toFinset.card := by
         apply Finset.card_le_card
         intro x hx
         rw [Set.Finite.mem_toFinset] at hx
-        rw [Multiset.mem_toFinset, Polynomial.mem_roots hp]
+        rw [Multiset.mem_toFinset, mem_roots hp]
         exact hx
     _ ≤ p.roots.card := Multiset.toFinset_card_le _
-    _ ≤ p.natDegree := Polynomial.card_roots' p
+    _ ≤ p.natDegree := card_roots' p
 
 private lemma real_poly_roots_ncard_le_derivative_succ (q : ℝ[X]) (hq' : q.derivative ≠ 0) :
     ({x : ℝ | q.eval x = 0}).ncard ≤ ({x : ℝ | q.derivative.eval x = 0}).ncard + 1 := by
   have hq : q ≠ 0 := by
-    intro h0; rw [h0, Polynomial.derivative_zero] at hq'; exact hq' rfl
+    intro h0; rw [h0, derivative_zero] at hq'; exact hq' rfl
   have hfin_q := (real_poly_roots_card_le q hq).1
   have hfin_q' := (real_poly_roots_card_le q.derivative hq').1
   let S : Finset ℝ := hfin_q.toFinset
-  have hScard : ({x : ℝ | q.eval x = 0}).ncard = S.card := Set.ncard_eq_toFinset_card _ hfin_q
+  have hScard : ({x : ℝ | q.eval x = 0}).ncard = S.card := ncard_eq_toFinset_card _ hfin_q
   rw [hScard]
   by_cases hS0 : S.card = 0
   · omega
@@ -269,52 +269,52 @@ private lemma real_poly_roots_ncard_le_derivative_succ (q : ℝ[X]) (hq' : q.der
         e.monotone (show (⟨j.val + 1, by omega⟩ : Fin S.card) ≤ ⟨i.val, by omega⟩ by
           exact hgt)
       linarith [(hcIoo j).2, (hcIoo i).1]
-  have hsub : Set.range c ⊆ {x : ℝ | q.derivative.eval x = 0} := by
+  have hsub : range c ⊆ {x : ℝ | q.derivative.eval x = 0} := by
     rintro _ ⟨i, rfl⟩; exact hc0 i
-  have hcard_range : (Set.range c).ncard = S.card - 1 := by
-    rw [Set.ncard_range_of_injective hc_inj, Nat.card_eq_fintype_card, Fintype.card_fin]
+  have hcard_range : (range c).ncard = S.card - 1 := by
+    rw [ncard_range_of_injective hc_inj, Nat.card_eq_fintype_card, Fintype.card_fin]
   have hle : S.card - 1 ≤ ({x : ℝ | q.derivative.eval x = 0}).ncard := by
     rw [← hcard_range]
-    exact Set.ncard_le_ncard hsub hfin_q'
+    exact ncard_le_ncard hsub hfin_q'
   omega
 
 private lemma real_poly_natDegree_lt_of_iterate_derivative_eq_zero (p : ℝ[X]) (k : ℕ)
-    (hp : p ≠ 0) (hk : Polynomial.derivative^[k] p = 0) : p.natDegree < k := by
+    (hp : p ≠ 0) (hk : derivative^[k] p = 0) : p.natDegree < k := by
   induction k generalizing p with
   | zero => exact absurd hk hp
   | succ k ih =>
     rw [Function.iterate_succ_apply] at hk
     by_cases hp' : p.derivative = 0
-    · have hdeg0 : p.natDegree = 0 := Polynomial.derivative_eq_zero.mp hp'
+    · have hdeg0 : p.natDegree = 0 := derivative_eq_zero.mp hp'
       omega
     · have hlt := ih p.derivative hp' hk
-      have hdeg_deriv : p.derivative.natDegree = p.natDegree - 1 := Polynomial.natDegree_derivative p
+      have hdeg_deriv : p.derivative.natDegree = p.natDegree - 1 := natDegree_derivative p
       omega
 
 private lemma real_poly_roots_ncard_le_iterate_derivative (p : ℝ[X]) (k : ℕ) :
     ({x : ℝ | p.eval x = 0}).ncard ≤
-      ({x : ℝ | (Polynomial.derivative^[k] p).eval x = 0}).ncard + k := by
+      ({x : ℝ | (derivative^[k] p).eval x = 0}).ncard + k := by
   by_cases hp : p = 0
   · subst hp
-    have huniv : ({x : ℝ | (0 : ℝ[X]).eval x = 0} : Set ℝ) = Set.univ := by
+    have huniv : ({x : ℝ | (0 : ℝ[X]).eval x = 0} : Set ℝ) = univ := by
       ext x; simp
-    rw [huniv, Set.Infinite.ncard Set.infinite_univ]
+    rw [huniv, Set.Infinite.ncard infinite_univ]
     exact Nat.zero_le _
-  by_cases hpk : Polynomial.derivative^[k] p = 0
+  by_cases hpk : derivative^[k] p = 0
   · have hdeg := real_poly_natDegree_lt_of_iterate_derivative_eq_zero p k hp hpk
     have hcard := (real_poly_roots_card_le p hp).2
     omega
   · induction k with
     | zero => simp
     | succ k ih =>
-      have hpk' : Polynomial.derivative^[k] p ≠ 0 := by
+      have hpk' : derivative^[k] p ≠ 0 := by
         intro h0
-        rw [Function.iterate_succ_apply', h0, Polynomial.derivative_zero] at hpk
+        rw [Function.iterate_succ_apply', h0, derivative_zero] at hpk
         exact hpk rfl
       have h1 := ih hpk'
-      have h2 := real_poly_roots_ncard_le_derivative_succ (Polynomial.derivative^[k] p)
-        (by rw [← Function.iterate_succ_apply' Polynomial.derivative k p]; exact hpk)
-      rw [← Function.iterate_succ_apply' Polynomial.derivative k p] at h2
+      have h2 := real_poly_roots_ncard_le_derivative_succ (derivative^[k] p)
+        (by rw [← Function.iterate_succ_apply' derivative k p]; exact hpk)
+      rw [← Function.iterate_succ_apply' derivative k p] at h2
       dsimp only [Nat.succ_eq_add_one] at h2
       omega
 
@@ -357,7 +357,7 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H3_R1_H1_R1_H2_R1.H2 :=
       ({x : ℝ | (Polynomial.derivative^[k] p).eval x = 0}).ncard + k :=
     OMA.Erdos114H1H2H2.real_poly_roots_ncard_le_iterate_derivative p k
   have hcard_real : (({x : ℝ | p.eval x = 0}).ncard : ℝ) ≤
-      (({x : ℝ | (Polynomial.derivative^[k] p).eval x = 0}).ncard : ℝ) + (k : ℝ) := by
-    exact_mod_cast hcard
+      (({x : ℝ | (Polynomial.derivative^[k] p).eval x = 0}).ncard : ℝ) + (k : ℝ) :=
+    mod_cast hcard
   have hsub : ((n - k : ℕ) : ℝ) = (n : ℝ) - (k : ℝ) := Nat.cast_sub hk
   linarith

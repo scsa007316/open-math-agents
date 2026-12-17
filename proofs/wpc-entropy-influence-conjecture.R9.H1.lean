@@ -1,4 +1,6 @@
 import OMAReductions.R_wpc_entropy_influence_conjecture_R9
+open Function
+open Finset
 
 /-!
 # Unconditional proof of `wpc-entropy-influence-conjecture.R9.H1`
@@ -19,7 +21,6 @@ We prove `OMA.R_wpc_entropy_influence_conjecture_R9.H1` completely elementarily:
    yields `⟨f, ψ⟩ - T · totalInfluence F ≤ ⟨u*, f⟩ ≤ ‖u*‖₁`.
 -/
 
--- Credit: @asystemoffields
 
 namespace OMA.FEIR9H1
 
@@ -29,7 +30,7 @@ open OMA.S_wpc_entropy_influence_conjecture
 private noncomputable def rofEnergy {n : ℕ} (T : ℝ) (ψ u : (Fin n → Bool) → ℝ) : ℝ :=
   (1 / 2 : ℝ) * ((∑ x : Fin n → Bool, (u x - ψ x) ^ 2) / (2 : ℝ) ^ n) +
     T * (∑ j : Fin n,
-      (∑ x : Fin n → Bool, |u x - u (Function.update x j !(x j))| / 2) / (2 : ℝ) ^ n)
+      (∑ x : Fin n → Bool, |u x - u (update x j !(x j))| / 2) / (2 : ℝ) ^ n)
 
 private lemma rofEnergy_continuous {n : ℕ} (T : ℝ) (ψ : (Fin n → Bool) → ℝ) :
     Continuous (rofEnergy T ψ) := by
@@ -39,14 +40,14 @@ private lemma rofEnergy_continuous {n : ℕ} (T : ℝ) (ψ : (Fin n → Bool) �
     exact continuous_finsetSum _ fun x _ => ((continuous_apply x).sub continuous_const).pow 2
   · refine continuous_const.mul (continuous_finsetSum _ fun j _ => Continuous.div_const ?_ _)
     refine continuous_finsetSum _ fun x _ => Continuous.div_const ?_ _
-    exact ((continuous_apply x).sub (continuous_apply (Function.update x j !(x j)))).abs
+    exact ((continuous_apply x).sub (continuous_apply (update x j !(x j)))).abs
 
 private lemma exists_rof_min {n : ℕ} (T : ℝ) (hT : 0 ≤ T) (ψ : (Fin n → Bool) → ℝ) :
     ∃ u : (Fin n → Bool) → ℝ, ∀ v : (Fin n → Bool) → ℝ, rofEnergy T ψ u ≤ rofEnergy T ψ v := by
   let M : ℝ := ∑ x : Fin n → Bool, ψ x ^ 2
   let R : ℝ := M + (∑ x : Fin n → Bool, |ψ x|) + 1
-  have hM_nn : 0 ≤ M := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hS_nn : 0 ≤ ∑ x : Fin n → Bool, |ψ x| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have hM_nn : 0 ≤ M := sum_nonneg fun _ _ => sq_nonneg _
+  have hS_nn : 0 ≤ ∑ x : Fin n → Bool, |ψ x| := sum_nonneg fun _ _ => abs_nonneg _
   have hR_nn : 0 ≤ R := by dsimp [R]; linarith
   let K : Set ((Fin n → Bool) → ℝ) := Set.pi Set.univ (fun _ => Set.Icc (-R) R)
   have hK_compact : IsCompact K := isCompact_univ_pi fun _ => isCompact_Icc
@@ -64,7 +65,7 @@ private lemma exists_rof_min {n : ℕ} (T : ℝ) (hT : 0 ≤ T) (ψ : (Fin n →
       exact hv fun x _ => abs_le.mp (hall x)
     obtain ⟨x₀, hx₀⟩ := hex
     have hψx₀ : |ψ x₀| ≤ ∑ x : Fin n → Bool, |ψ x| :=
-      Finset.single_le_sum (f := fun x => |ψ x|) (fun _ _ => abs_nonneg _) (Finset.mem_univ x₀)
+      single_le_sum (f := fun x => |ψ x|) (fun _ _ => abs_nonneg _) (mem_univ x₀)
     have hdiff_gt : M + 1 < |v x₀ - ψ x₀| := by
       have htri : |v x₀| - |ψ x₀| ≤ |v x₀ - ψ x₀| := abs_sub_abs_le_abs_sub (v x₀) (ψ x₀)
       dsimp [R] at hx₀
@@ -74,20 +75,20 @@ private lemma exists_rof_min {n : ℕ} (T : ℝ) (hT : 0 ≤ T) (ψ : (Fin n →
       rw [sq_abs] at h1
       nlinarith
     have hsum_ge : M ≤ ∑ x : Fin n → Bool, (v x - ψ x) ^ 2 :=
-      le_trans hsq_ge (Finset.single_le_sum (f := fun x => (v x - ψ x) ^ 2)
-        (fun _ _ => sq_nonneg _) (Finset.mem_univ x₀))
+      le_trans hsq_ge (single_le_sum (f := fun x => (v x - ψ x) ^ 2)
+        (fun _ _ => sq_nonneg _) (mem_univ x₀))
     have htv_nn : 0 ≤ T * (∑ j : Fin n,
-        (∑ x : Fin n → Bool, |v x - v (Function.update x j !(x j))| / 2) / (2 : ℝ) ^ n) :=
-      mul_nonneg hT (Finset.sum_nonneg fun _ _ =>
-        div_nonneg (Finset.sum_nonneg fun _ _ => div_nonneg (abs_nonneg _) (by norm_num))
+        (∑ x : Fin n → Bool, |v x - v (update x j !(x j))| / 2) / (2 : ℝ) ^ n) :=
+      mul_nonneg hT (sum_nonneg fun _ _ =>
+        div_nonneg (sum_nonneg fun _ _ => div_nonneg (abs_nonneg _) (by norm_num))
           (by positivity))
     have h0_eq : rofEnergy T ψ 0 = (1 / 2 : ℝ) * (M / (2 : ℝ) ^ n) := by
       unfold rofEnergy
       have h1 : ∑ x : Fin n → Bool, ((0 : (Fin n → Bool) → ℝ) x - ψ x) ^ 2 = M := by
         dsimp [M]
-        refine Finset.sum_congr rfl fun x _ => by simp
+        refine sum_congr rfl fun x _ => by simp
       have h2 : ∑ j : Fin n, (∑ x : Fin n → Bool,
-          |(0 : (Fin n → Bool) → ℝ) x - (0 : (Fin n → Bool) → ℝ) (Function.update x j !(x j))| / 2) /
+          |(0 : (Fin n → Bool) → ℝ) x - (0 : (Fin n → Bool) → ℝ) (update x j !(x j))| / 2) /
           (2 : ℝ) ^ n = 0 := by simp
       rw [h1, h2, mul_zero, add_zero]
     have hv_ge : rofEnergy T ψ 0 ≤ rofEnergy T ψ v := by
@@ -121,45 +122,45 @@ private lemma rof_calibration {n : ℕ} (T : ℝ) (hT : 0 ≤ T) (ψ u : (Fin n 
           rw [sq, OMA.R_wpc_entropy_influence_conjecture_R9.sgn_sq]
         dsimp only [v]
         linear_combination ε ^ 2 * hfsq
-      simp_rw [hpt, Finset.sum_add_distrib, ← Finset.mul_sum]
+      simp_rw [hpt, sum_add_distrib, ← mul_sum]
       have hcard : (∑ _ : Fin n → Bool, ε ^ 2) = (2 : ℝ) ^ n * ε ^ 2 := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
+        rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_bool,
           Fintype.card_fin, nsmul_eq_mul]
         push_cast; rfl
       rw [hcard]
       have h2n : (2 : ℝ) ^ n ≠ 0 := by positivity
       field_simp [h2n]
     have htv : ∑ j : Fin n,
-        (∑ x : Fin n → Bool, |v x - v (Function.update x j !(x j))| / 2) / (2 : ℝ) ^ n ≤
+        (∑ x : Fin n → Bool, |v x - v (update x j !(x j))| / 2) / (2 : ℝ) ^ n ≤
         (∑ j : Fin n,
-          (∑ x : Fin n → Bool, |u x - u (Function.update x j !(x j))| / 2) / (2 : ℝ) ^ n) +
+          (∑ x : Fin n → Bool, |u x - u (update x j !(x j))| / 2) / (2 : ℝ) ^ n) +
         ε * totalInfluence F := by
       rw [← OMA.R_wpc_entropy_influence_conjecture_R9.sum_tv_bool_eq_totalInfluence F,
-        Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_le_sum fun j _ => ?_
-      rw [← mul_div_assoc, ← add_div, Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun x _ => ?_) (by positivity)
-      have hrew : v x - v (Function.update x j !(x j)) =
-          (u x - u (Function.update x j !(x j))) +
-            ε * (f x - f (Function.update x j !(x j))) := by
+        mul_sum, ← sum_add_distrib]
+      refine sum_le_sum fun j _ => ?_
+      rw [← mul_div_assoc, ← add_div, mul_sum, ← sum_add_distrib]
+      refine div_le_div_of_nonneg_right (sum_le_sum fun x _ => ?_) (by positivity)
+      have hrew : v x - v (update x j !(x j)) =
+          (u x - u (update x j !(x j))) +
+            ε * (f x - f (update x j !(x j))) := by
         dsimp only [v]; ring
-      have htri : |v x - v (Function.update x j !(x j))| ≤
-          |u x - u (Function.update x j !(x j))| +
-            ε * |f x - f (Function.update x j !(x j))| := by
+      have htri : |v x - v (update x j !(x j))| ≤
+          |u x - u (update x j !(x j))| +
+            ε * |f x - f (update x j !(x j))| := by
         rw [hrew]
-        calc |(u x - u (Function.update x j !(x j))) +
-                ε * (f x - f (Function.update x j !(x j)))|
-            ≤ |u x - u (Function.update x j !(x j))| +
-                |ε * (f x - f (Function.update x j !(x j)))| := abs_add_le _ _
-          _ = |u x - u (Function.update x j !(x j))| +
-                ε * |f x - f (Function.update x j !(x j))| := by
+        calc |(u x - u (update x j !(x j))) +
+                ε * (f x - f (update x j !(x j)))|
+            ≤ |u x - u (update x j !(x j))| +
+                |ε * (f x - f (update x j !(x j)))| := abs_add_le _ _
+          _ = |u x - u (update x j !(x j))| +
+                ε * |f x - f (update x j !(x j))| := by
               rw [abs_mul, abs_of_pos hε]
       dsimp only [f] at htri
       linarith
     have hTtv : T * (∑ j : Fin n,
-        (∑ x : Fin n → Bool, |v x - v (Function.update x j !(x j))| / 2) / (2 : ℝ) ^ n) ≤
+        (∑ x : Fin n → Bool, |v x - v (update x j !(x j))| / 2) / (2 : ℝ) ^ n) ≤
         T * (∑ j : Fin n,
-          (∑ x : Fin n → Bool, |u x - u (Function.update x j !(x j))| / 2) / (2 : ℝ) ^ n) +
+          (∑ x : Fin n → Bool, |u x - u (update x j !(x j))| / 2) / (2 : ℝ) ^ n) +
         T * (ε * totalInfluence F) := by
       have hm := mul_le_mul_of_nonneg_left htv hT
       linarith
@@ -178,12 +179,12 @@ private lemma rof_calibration {n : ℕ} (T : ℝ) (hT : 0 ≤ T) (ψ u : (Fin n 
   have hsplit : (∑ x : Fin n → Bool, (u x - ψ x) * f x) / (2 : ℝ) ^ n =
       (∑ x : Fin n → Bool, u x * f x) / (2 : ℝ) ^ n -
       (∑ x : Fin n → Bool, f x * ψ x) / (2 : ℝ) ^ n := by
-    rw [← sub_div, ← Finset.sum_sub_distrib]
+    rw [← sub_div, ← sum_sub_distrib]
     congr 1
-    refine Finset.sum_congr rfl fun x _ => by ring
+    refine sum_congr rfl fun x _ => by ring
   have hl1 : (∑ x : Fin n → Bool, u x * f x) / (2 : ℝ) ^ n ≤
       (∑ x : Fin n → Bool, |u x|) / (2 : ℝ) ^ n := by
-    refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun x _ => ?_) (by positivity)
+    refine div_le_div_of_nonneg_right (sum_le_sum fun x _ => ?_) (by positivity)
     dsimp only [f]
     cases F x
     · simp [sgn, le_abs_self]

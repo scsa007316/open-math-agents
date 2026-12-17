@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a064098
+open Filter
+open Real
 
 /-!
 # Proof of the conjecture recorded in OEIS A064098
@@ -114,13 +116,13 @@ theorem upper (n : ℕ) : 3 * a (n + 1) ≤ 3 ^ Nat.fib (n + 1) ∧ 3 * a (n + 2
 
 /-- Fibonacci numbers are squeezed between powers of the golden ratio. -/
 theorem fib_bounds (n : ℕ) :
-    ((Nat.fib (n + 1) : ℝ) ≤ Real.goldenRatio ^ n ∧
-      (Nat.fib (n + 2) : ℝ) ≤ Real.goldenRatio ^ (n + 1)) ∧
-    (Real.goldenRatio ^ n ≤ (Nat.fib (n + 2) : ℝ) ∧
-      Real.goldenRatio ^ (n + 1) ≤ (Nat.fib (n + 3) : ℝ)) := by
-  have hsq := Real.goldenRatio_sq
-  have h1 := Real.one_lt_goldenRatio
-  have h2 := Real.goldenRatio_lt_two
+    ((Nat.fib (n + 1) : ℝ) ≤ goldenRatio ^ n ∧
+      (Nat.fib (n + 2) : ℝ) ≤ goldenRatio ^ (n + 1)) ∧
+    (goldenRatio ^ n ≤ (Nat.fib (n + 2) : ℝ) ∧
+      goldenRatio ^ (n + 1) ≤ (Nat.fib (n + 3) : ℝ)) := by
+  have hsq := goldenRatio_sq
+  have h1 := one_lt_goldenRatio
+  have h2 := goldenRatio_lt_two
   induction n with
   | zero =>
     have e1 : Nat.fib 1 = 1 := by decide
@@ -131,7 +133,7 @@ theorem fib_bounds (n : ℕ) :
     constructor <;> linarith
   | succ n ih =>
     obtain ⟨⟨u1, u2⟩, l1, l2⟩ := ih
-    have hp : Real.goldenRatio ^ (n + 2) = Real.goldenRatio ^ n + Real.goldenRatio ^ (n + 1) := by
+    have hp : goldenRatio ^ (n + 2) = goldenRatio ^ n + goldenRatio ^ (n + 1) := by
       rw [pow_add, hsq]; ring
     have hf3 : (Nat.fib (n + 3) : ℝ) = Nat.fib (n + 1) + Nat.fib (n + 2) := by
       have : Nat.fib (n + 3) = Nat.fib (n + 1) + Nat.fib (n + 2) := Nat.fib_add_two
@@ -139,23 +141,23 @@ theorem fib_bounds (n : ℕ) :
     have hf4 : (Nat.fib (n + 4) : ℝ) = Nat.fib (n + 2) + Nat.fib (n + 3) := by
       have : Nat.fib (n + 4) = Nat.fib (n + 2) + Nat.fib (n + 3) := Nat.fib_add_two
       rw [this]; push_cast; ring
-    show ((Nat.fib (n + 2) : ℝ) ≤ Real.goldenRatio ^ (n + 1) ∧
-        (Nat.fib (n + 3) : ℝ) ≤ Real.goldenRatio ^ (n + 2)) ∧
-      (Real.goldenRatio ^ (n + 1) ≤ (Nat.fib (n + 3) : ℝ) ∧
-        Real.goldenRatio ^ (n + 2) ≤ (Nat.fib (n + 4) : ℝ))
+    show ((Nat.fib (n + 2) : ℝ) ≤ goldenRatio ^ (n + 1) ∧
+        (Nat.fib (n + 3) : ℝ) ≤ goldenRatio ^ (n + 2)) ∧
+      (goldenRatio ^ (n + 1) ≤ (Nat.fib (n + 3) : ℝ) ∧
+        goldenRatio ^ (n + 2) ≤ (Nat.fib (n + 4) : ℝ))
     refine ⟨⟨u2, ?_⟩, l2, ?_⟩
     · rw [hf3, hp]; linarith
     · rw [hf4, hp]; linarith
 
 /-- Two-sided bounds for `log log a(m+5)`. -/
 theorem loglog_bounds (m : ℕ) :
-    (m : ℝ) * Real.log Real.goldenRatio + Real.log (Real.log 2) ≤
-        Real.log (Real.log (a (m + 5))) ∧
-      Real.log (Real.log (a (m + 5))) ≤
-        ((m : ℝ) + 4) * Real.log Real.goldenRatio + Real.log (Real.log 3) := by
-  have hφ0 : (0 : ℝ) < Real.goldenRatio := Real.goldenRatio_pos
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hlog3 : 0 < Real.log 3 := Real.log_pos (by norm_num)
+    (m : ℝ) * log goldenRatio + log (log 2) ≤
+        log (log (a (m + 5))) ∧
+      log (log (a (m + 5))) ≤
+        ((m : ℝ) + 4) * log goldenRatio + log (log 3) := by
+  have hφ0 : (0 : ℝ) < goldenRatio := goldenRatio_pos
+  have hlog2 : 0 < log 2 := log_pos (by norm_num)
+  have hlog3 : 0 < log 3 := log_pos (by norm_num)
   have hL : (2 : ℝ) ^ Nat.fib (m + 2) ≤ (a (m + 5) : ℝ) := by
     have : 2 ^ Nat.fib (m + 2) ≤ a (m + 5) := (lower (m + 2)).1
     exact_mod_cast this
@@ -164,26 +166,26 @@ theorem loglog_bounds (m : ℕ) :
     have : a (m + 5) ≤ 3 ^ Nat.fib (m + 5) := le_trans (Nat.le_mul_of_pos_left _ (by norm_num)) h3
     exact_mod_cast this
   have hapos : (0 : ℝ) < (a (m + 5) : ℝ) := lt_of_lt_of_le (by positivity) hL
-  have h1 : (Nat.fib (m + 2) : ℝ) * Real.log 2 ≤ Real.log (a (m + 5)) := by
-    have := Real.log_le_log (by positivity) hL
-    rwa [Real.log_pow] at this
-  have hφm : Real.goldenRatio ^ m ≤ (Nat.fib (m + 2) : ℝ) := (fib_bounds m).2.1
-  have h2 : Real.goldenRatio ^ m * Real.log 2 ≤ Real.log (a (m + 5)) :=
+  have h1 : (Nat.fib (m + 2) : ℝ) * log 2 ≤ log (a (m + 5)) := by
+    have := log_le_log (by positivity) hL
+    rwa [log_pow] at this
+  have hφm : goldenRatio ^ m ≤ (Nat.fib (m + 2) : ℝ) := (fib_bounds m).2.1
+  have h2 : goldenRatio ^ m * log 2 ≤ log (a (m + 5)) :=
     le_trans (mul_le_mul_of_nonneg_right hφm hlog2.le) h1
-  have hpos : 0 < Real.goldenRatio ^ m * Real.log 2 := mul_pos (pow_pos hφ0 m) hlog2
-  have hlogpos : 0 < Real.log (a (m + 5)) := lt_of_lt_of_le hpos h2
-  have h4 : Real.log (a (m + 5)) ≤ (Nat.fib (m + 5) : ℝ) * Real.log 3 := by
-    have := Real.log_le_log hapos hU
-    rwa [Real.log_pow] at this
-  have hφu : (Nat.fib (m + 5) : ℝ) ≤ Real.goldenRatio ^ (m + 4) := (fib_bounds (m + 4)).1.1
-  have h5 : Real.log (a (m + 5)) ≤ Real.goldenRatio ^ (m + 4) * Real.log 3 :=
+  have hpos : 0 < goldenRatio ^ m * log 2 := mul_pos (pow_pos hφ0 m) hlog2
+  have hlogpos : 0 < log (a (m + 5)) := lt_of_lt_of_le hpos h2
+  have h4 : log (a (m + 5)) ≤ (Nat.fib (m + 5) : ℝ) * log 3 := by
+    have := log_le_log hapos hU
+    rwa [log_pow] at this
+  have hφu : (Nat.fib (m + 5) : ℝ) ≤ goldenRatio ^ (m + 4) := (fib_bounds (m + 4)).1.1
+  have h5 : log (a (m + 5)) ≤ goldenRatio ^ (m + 4) * log 3 :=
     le_trans h4 (mul_le_mul_of_nonneg_right hφu hlog3.le)
   constructor
-  · have h3 := Real.log_le_log hpos h2
-    rw [Real.log_mul (pow_pos hφ0 m).ne' hlog2.ne', Real.log_pow] at h3
+  · have h3 := log_le_log hpos h2
+    rw [log_mul (pow_pos hφ0 m).ne' hlog2.ne', log_pow] at h3
     exact h3
-  · have h6 := Real.log_le_log hlogpos h5
-    rw [Real.log_mul (pow_pos hφ0 (m + 4)).ne' hlog3.ne', Real.log_pow] at h6
+  · have h6 := log_le_log hlogpos h5
+    rw [log_mul (pow_pos hφ0 (m + 4)).ne' hlog3.ne', log_pow] at h6
     push_cast at h6
     exact h6
 
@@ -191,17 +193,17 @@ theorem loglog_bounds (m : ℕ) :
 theorem squeeze_aux (f : ℕ → ℝ) (L c d : ℝ)
     (hlo : ∀ m : ℕ, (m : ℝ) * L + c ≤ f (m + 5))
     (hhi : ∀ m : ℕ, f (m + 5) ≤ ((m : ℝ) + 4) * L + d) :
-    Filter.Tendsto (fun n : ℕ => f n / n) Filter.atTop (nhds L) := by
-  have hlow : Filter.Tendsto (fun n : ℕ => L - (5 * L - c) / (n : ℝ)) Filter.atTop (nhds L) := by
-    have h := (tendsto_const_nhds (x := L) (f := (Filter.atTop : Filter ℕ))).sub
+    Filter.Tendsto (fun n : ℕ => f n / n) atTop (nhds L) := by
+  have hlow : Filter.Tendsto (fun n : ℕ => L - (5 * L - c) / (n : ℝ)) atTop (nhds L) := by
+    have h := (tendsto_const_nhds (x := L) (f := (atTop : Filter ℕ))).sub
       (tendsto_const_div_atTop_nhds_zero_nat (5 * L - c))
     rwa [sub_zero] at h
-  have hupp : Filter.Tendsto (fun n : ℕ => L + (d - L) / (n : ℝ)) Filter.atTop (nhds L) := by
-    have h := (tendsto_const_nhds (x := L) (f := (Filter.atTop : Filter ℕ))).add
+  have hupp : Filter.Tendsto (fun n : ℕ => L + (d - L) / (n : ℝ)) atTop (nhds L) := by
+    have h := (tendsto_const_nhds (x := L) (f := (atTop : Filter ℕ))).add
       (tendsto_const_div_atTop_nhds_zero_nat (d - L))
     rwa [add_zero] at h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow hupp ?_ ?_
-  · filter_upwards [Filter.eventually_ge_atTop 5] with n hn
+  · filter_upwards [eventually_ge_atTop 5] with n hn
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     have hne : ((m : ℝ) + 5) ≠ 0 := by positivity
     have hpos : (0 : ℝ) < ((m + 5 : ℕ) : ℝ) := by positivity
@@ -212,7 +214,7 @@ theorem squeeze_aux (f : ℕ → ℝ) (L c d : ℝ)
       ring
     rw [e]
     exact hlo m
-  · filter_upwards [Filter.eventually_ge_atTop 5] with n hn
+  · filter_upwards [eventually_ge_atTop 5] with n hn
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     have hne : ((m : ℝ) + 5) ≠ 0 := by positivity
     have hpos : (0 : ℝ) < ((m + 5 : ℕ) : ℝ) := by positivity
@@ -227,12 +229,12 @@ theorem squeeze_aux (f : ℕ → ℝ) (L c d : ℝ)
 end OMA.S_oeis_a064098
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a064098.main := by
-  have hφ : (Real.sqrt 5 + 1) / 2 = Real.goldenRatio := by
-    unfold Real.goldenRatio
+  have hφ : (sqrt 5 + 1) / 2 = goldenRatio := by
+    unfold goldenRatio
     ring
-  show Filter.Tendsto (fun n : ℕ => Real.log (Real.log (OMA.S_oeis_a064098.a n)) / n) Filter.atTop
-    (nhds (Real.log ((Real.sqrt 5 + 1) / 2)))
+  show Filter.Tendsto (fun n : ℕ => log (log (OMA.S_oeis_a064098.a n)) / n) atTop
+    (nhds (log ((sqrt 5 + 1) / 2)))
   rw [hφ]
-  exact OMA.S_oeis_a064098.squeeze_aux (fun n => Real.log (Real.log (OMA.S_oeis_a064098.a n))) _ _ _
+  exact OMA.S_oeis_a064098.squeeze_aux (fun n => log (log (OMA.S_oeis_a064098.a n))) _ _ _
     (fun m => (OMA.S_oeis_a064098.loglog_bounds m).1)
     (fun m => (OMA.S_oeis_a064098.loglog_bounds m).2)

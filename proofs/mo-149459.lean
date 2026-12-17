@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_149459
 import Mathlib
+open Finset
 
 namespace OMA.W280b
 
@@ -20,14 +21,14 @@ theorem clause2 (n : ℕ) (hn : Even n) (r : Profile n) (hr : Valid r) :
   have hh : (h + h) / 2 = h := by omega
   rw [hh]
   let Ms : Finset (Fin (h + h) → Fin (h + h)) :=
-    Finset.univ.filter (fun m => ∀ i, m i ≠ i ∧ m (m i) = i)
+    univ.filter (fun m => ∀ i, m i ≠ i ∧ m (m i) = i)
   let nice : (Fin (h + h) → Fin (h + h)) → Fin (h + h) → Prop :=
     fun m a => (r a (m a)).val < h ∧ (r (m a) a).val < h
   let score : (Fin (h + h) → Fin (h + h)) → ℕ :=
-    fun m => (Finset.univ.filter (nice m)).card
+    fun m => (univ.filter (nice m)).card
   have hMs : Ms.Nonempty := by
     refine ⟨fun i => if hi : i.val % 2 = 0 then ⟨i.val + 1, by have := i.isLt; omega⟩ else ⟨i.val - 1, by have := i.isLt; omega⟩, ?_⟩
-    simp only [Ms, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [Ms, mem_filter, mem_univ, true_and]
     intro i
     constructor
     · split_ifs with h1
@@ -41,8 +42,8 @@ theorem clause2 (n : ℕ) (hn : Even n) (r : Profile n) (hr : Valid r) :
       · have h2 : (i.val - 1) % 2 = 0 := by omega
         simp only [hi, h2, ↓reduceDIte]
         ext; simp only; omega
-  obtain ⟨m, hmMs, hmax⟩ := Finset.exists_max_image Ms score hMs
-  simp only [Ms, Finset.mem_filter, Finset.mem_univ, true_and] at hmMs
+  obtain ⟨m, hmMs, hmax⟩ := exists_max_image Ms score hMs
+  simp only [Ms, mem_filter, mem_univ, true_and] at hmMs
   refine ⟨m, hmMs, ?_⟩
   intro i j hij hmij hb
   obtain ⟨hb1, hb2⟩ := hb
@@ -72,7 +73,7 @@ theorem clause2 (n : ℕ) (hn : Even n) (r : Profile n) (hr : Valid r) :
   have hm'mi : m' (m i) = m j := by simp [m', hmi.1, hmij]
   have hm'mj : m' (m j) = m i := by simp [m', hmji, hmj.1, Ne.symm hmm]
   have hm'Ms : m' ∈ Ms := by
-    simp only [Ms, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [Ms, mem_filter, mem_univ, true_and]
     intro a
     by_cases a1 : a = i
     · subst a1; rw [hm'i, hm'j]; exact ⟨Ne.symm hij, rfl⟩
@@ -90,10 +91,10 @@ theorem clause2 (n : ℕ) (hn : Even n) (r : Profile n) (hr : Valid r) :
   have hnj : ¬ nice m j := fun hn => by simp only [nice] at hn; omega
   have hnmi : ¬ nice m (m i) := fun hn => by simp only [nice, hmi.2] at hn; omega
   have hnmj : ¬ nice m (m j) := fun hn => by simp only [nice, hmj.2] at hn; omega
-  have hsub : insert i (insert j (Finset.univ.filter (nice m))) ⊆
-      Finset.univ.filter (nice m') := by
+  have hsub : insert i (insert j (univ.filter (nice m))) ⊆
+      univ.filter (nice m') := by
     intro a ha
-    simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+    simp only [mem_insert, mem_filter, mem_univ, true_and] at ha ⊢
     rcases ha with rfl | rfl | ha
     · simp only [nice, hm'i]; omega
     · simp only [nice, hm'j]; omega
@@ -103,10 +104,10 @@ theorem clause2 (n : ℕ) (hn : Even n) (r : Profile n) (hr : Valid r) :
       have a4 : a ≠ m j := fun e => hnmj (e ▸ ha)
       simp only [nice, hother a a1 a2 a3 a4]
       exact ha
-  have hc := Finset.card_le_card hsub
-  have hjS : j ∉ Finset.univ.filter (nice m) := by simp [hnj]
-  have hiS : i ∉ insert j (Finset.univ.filter (nice m)) := by simp [hni, hij]
-  rw [Finset.card_insert_of_notMem hiS, Finset.card_insert_of_notMem hjS] at hc
+  have hc := card_le_card hsub
+  have hjS : j ∉ univ.filter (nice m) := by simp [hnj]
+  have hiS : i ∉ insert j (univ.filter (nice m)) := by simp [hni, hij]
+  rw [card_insert_of_notMem hiS, card_insert_of_notMem hjS] at hc
   simp only [score] at hsc
   omega
 
@@ -179,15 +180,15 @@ theorem clause1 (n t : ℕ) (hn : Even n) (ht : 1 ≤ t) (h8 : 8 * t ≤ n + 2) 
     rw [e1] at nb
     simp only [fr, off] at nb hy3 ⊢
     split_ifs at nb hy3 ⊢ <;> omega
-  let A := Finset.univ.filter (fun y : Fin n => y.val ≠ n - 1 ∧ y.val ≠ X ∧ off n X y.val ≤ n - 1 - t)
-  let L := Finset.univ.filter (fun y : Fin n => y.val ≠ n - 1 ∧ y.val ≠ X ∧ off n X y.val < t)
-  let T := Finset.univ.filter (fun y : Fin n => y.val ≠ n - 1 ∧ y.val ≠ X ∧ n - 1 - t < off n X y.val)
+  let A := univ.filter (fun y : Fin n => y.val ≠ n - 1 ∧ y.val ≠ X ∧ off n X y.val ≤ n - 1 - t)
+  let L := univ.filter (fun y : Fin n => y.val ≠ n - 1 ∧ y.val ≠ X ∧ off n X y.val < t)
+  let T := univ.filter (fun y : Fin n => y.val ≠ n - 1 ∧ y.val ≠ X ∧ n - 1 - t < off n X y.val)
   have hsub : A ⊆ L ∪ (L ∪ T).image m := by
     intro y hy
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+    simp only [A, mem_filter, mem_univ, true_and] at hy
     obtain ⟨z1, z2, hk⟩ := key y hy.1 hy.2.1 hy.2.2
     have hyz : m (m y) = y := (hm1 y).2
-    simp only [L, T, Finset.mem_union, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
+    simp only [L, T, mem_union, mem_image, mem_filter, mem_univ,
       true_and]
     rcases hk with hk | hk
     · exact Or.inr ⟨m y, Or.inl ⟨z1, z2, hk⟩, hyz⟩
@@ -206,53 +207,53 @@ theorem clause1 (n t : ℕ) (hn : Even n) (ht : 1 ≤ t) (h8 : 8 * t ≤ n + 2) 
     apply Fin.ext
     unfold off at h; split_ifs at h <;> omega
   have cL : L.card ≤ t - 1 := by
-    have := Finset.card_le_card_of_injOn (fun y : Fin n => off n X y.val) (t := Finset.Ico 1 t)
+    have := card_le_card_of_injOn (fun y : Fin n => off n X y.val) (t := Finset.Ico 1 t)
       (s := L) (by
         intro a ha
-        simp only [L, Finset.coe_filter, Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_coe] at ha
-        simp only [Finset.mem_coe, Finset.mem_Ico]
+        simp only [L, coe_filter, mem_filter, mem_univ, true_and,
+          mem_coe] at ha
+        simp only [mem_coe, mem_Ico]
         have := offpos a ha.1 ha.2.1
         have := ha.2.2
         omega)
       (by
         intro a ha b hb h
-        simp only [L, Finset.coe_filter, Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_coe] at ha hb
+        simp only [L, coe_filter, mem_filter, mem_univ, true_and,
+          mem_coe] at ha hb
         exact offinj a b ha.1 hb.1 ha.2.1 hb.2.1 h)
     simpa using this
   have cT : T.card ≤ t - 1 := by
-    have := Finset.card_le_card_of_injOn (fun y : Fin n => off n X y.val)
+    have := card_le_card_of_injOn (fun y : Fin n => off n X y.val)
       (t := Finset.Ioo (n - 1 - t) (n - 1)) (s := T) (by
         intro a ha
-        simp only [T, Finset.coe_filter, Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_coe] at ha
-        simp only [Finset.mem_coe, Finset.mem_Ioo]
+        simp only [T, coe_filter, mem_filter, mem_univ, true_and,
+          mem_coe] at ha
+        simp only [mem_coe, mem_Ioo]
         have := offpos a ha.1 ha.2.1
         have := ha.2.2
         omega)
       (by
         intro a ha b hb h
-        simp only [T, Finset.coe_filter, Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_coe] at ha hb
+        simp only [T, coe_filter, mem_filter, mem_univ, true_and,
+          mem_coe] at ha hb
         exact offinj a b ha.1 hb.1 ha.2.1 hb.2.1 h)
     simp only [Nat.card_Ioo] at this
     omega
   have cA : n - 1 - t ≤ A.card := by
     have hs : Finset.Icc 1 (n - 1 - t) ⊆ A.image (fun y : Fin n => off n X y.val) := by
       intro v hv
-      simp only [Finset.mem_Icc] at hv
-      simp only [Finset.mem_image, A, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_Icc] at hv
+      simp only [mem_image, A, mem_filter, mem_univ, true_and]
       refine ⟨⟨if X + v < n - 1 then X + v else X + v - (n - 1), by split_ifs <;> omega⟩, ?_⟩
       simp only
       unfold off
       split_ifs <;> omega
-    have := (Finset.card_le_card hs).trans Finset.card_image_le
+    have := (card_le_card hs).trans card_image_le
     simpa using this
-  have c1 := Finset.card_le_card hsub
-  have c2 := Finset.card_union_le L ((L ∪ T).image m)
-  have c3 := Finset.card_image_le (s := L ∪ T) (f := m)
-  have c4 := Finset.card_union_le L T
+  have c1 := card_le_card hsub
+  have c2 := card_union_le L ((L ∪ T).image m)
+  have c3 := card_image_le (s := L ∪ T) (f := m)
+  have c4 := card_union_le L T
   omega
 
 end OMA.W280b

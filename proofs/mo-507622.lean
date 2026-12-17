@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_507622
+open Finset
 
 open Polynomial Filter Topology
 
@@ -29,7 +30,7 @@ private lemma poly_tendsto_zero_eq_zero (p : Polynomial ℝ)
     (h : Tendsto (fun t : ℝ => p.eval t) atTop (nhds 0)) : p = 0 := by
   by_contra hp
   by_cases hdeg : p.natDegree = 0
-  · rw [Polynomial.eq_C_of_natDegree_eq_zero hdeg] at h hp
+  · rw [eq_C_of_natDegree_eq_zero hdeg] at h hp
     have hc : p.coeff 0 ≠ 0 := by
       intro h0
       apply hp
@@ -40,18 +41,18 @@ private lemma poly_tendsto_zero_eq_zero (p : Polynomial ℝ)
     rw [hsimp] at h
     exact hc (tendsto_nhds_unique hconst h)
   · have hpos : (0 : WithBot ℕ) < p.degree := by
-      rw [Polynomial.degree_eq_natDegree hp]
+      rw [degree_eq_natDegree hp]
       exact_mod_cast Nat.pos_of_ne_zero hdeg
     have hnorm : Tendsto (fun t : ℝ => ‖p.eval t‖) atTop atTop := by
-      have hlead : p.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hp
+      have hlead : p.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hp
       rcases lt_or_gt_of_ne hlead with hneg | hpos_lc
       · have hbot : Tendsto (fun t : ℝ => p.eval t) atTop atBot :=
-          Polynomial.tendsto_atBot_of_leadingCoeff_nonpos p hpos (le_of_lt hneg)
+          tendsto_atBot_of_leadingCoeff_nonpos p hpos (le_of_lt hneg)
         have hneg_top : Tendsto (fun t : ℝ => -p.eval t) atTop atTop :=
           tendsto_neg_atBot_atTop.comp hbot
         exact (tendsto_norm_atTop_atTop.comp hneg_top).congr fun t => norm_neg (p.eval t)
       · have htop : Tendsto (fun t : ℝ => p.eval t) atTop atTop :=
-          Polynomial.tendsto_atTop_of_leadingCoeff_nonneg p hpos (le_of_lt hpos_lc)
+          tendsto_atTop_of_leadingCoeff_nonneg p hpos (le_of_lt hpos_lc)
         exact Filter.Tendsto.comp tendsto_norm_atTop_atTop htop
     have hnorm0 : Tendsto (fun t : ℝ => ‖p.eval t‖) atTop (nhds 0) := by
       simpa using h.norm
@@ -64,16 +65,16 @@ private lemma poly_tendsto_zero_eq_zero (p : Polynomial ℝ)
 private lemma poly_mul_exp_neg_tendsto_zero (p : Polynomial ℝ) (k : ℕ) (hk : 0 < k) :
     Tendsto (fun t : ℝ => p.eval t * Real.exp (-((k : ℝ) * t))) atTop (nhds 0) := by
   have heq : (fun t : ℝ => p.eval t * Real.exp (-((k : ℝ) * t))) =
-      fun t => ∑ i ∈ Finset.range (p.natDegree + 1),
+      fun t => ∑ i ∈ range (p.natDegree + 1),
         p.coeff i * (t ^ i * Real.exp (-((k : ℝ) * t))) := by
     ext t
-    rw [Polynomial.eval_eq_sum_range, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [eval_eq_sum_range, sum_mul]
+    refine sum_congr rfl fun i _ => ?_
     ring
   rw [heq]
-  have hsum : Tendsto (fun t : ℝ => ∑ i ∈ Finset.range (p.natDegree + 1),
+  have hsum : Tendsto (fun t : ℝ => ∑ i ∈ range (p.natDegree + 1),
       p.coeff i * (t ^ i * Real.exp (-((k : ℝ) * t)))) atTop
-      (nhds (∑ _i ∈ Finset.range (p.natDegree + 1), (0 : ℝ))) := by
+      (nhds (∑ _i ∈ range (p.natDegree + 1), (0 : ℝ))) := by
     refine tendsto_finset_sum _ fun i _ => ?_
     have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr hk
     have hmul : Tendsto (fun t : ℝ => (k : ℝ) * t) atTop atTop :=
@@ -91,40 +92,40 @@ private lemma poly_mul_exp_neg_tendsto_zero (p : Polynomial ℝ) (k : ℕ) (hk :
   simpa using hsum
 
 private lemma alg_indep_id_exp (G : Polynomial (Polynomial ℝ))
-    (hG : ∀ t : ℝ, 3 < t → (G.map (Polynomial.evalRingHom t)).eval (Real.exp t) = 0) :
+    (hG : ∀ t : ℝ, 3 < t → (G.map (evalRingHom t)).eval (Real.exp t) = 0) :
     G = 0 := by
   by_contra hne
   set d := G.natDegree
-  have hcd : G.coeff d ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hne
+  have hcd : G.coeff d ≠ 0 := leadingCoeff_ne_zero.mpr hne
   have hlim : Tendsto (fun t : ℝ => (G.coeff d).eval t) atTop (nhds 0) := by
-    have hrhs : Tendsto (fun t : ℝ => - ∑ k ∈ Finset.range d,
+    have hrhs : Tendsto (fun t : ℝ => - ∑ k ∈ range d,
         (G.coeff k).eval t * Real.exp (-(((d - k : ℕ) : ℝ) * t))) atTop (nhds 0) := by
-      have h1 : Tendsto (fun t : ℝ => ∑ k ∈ Finset.range d,
+      have h1 : Tendsto (fun t : ℝ => ∑ k ∈ range d,
           (G.coeff k).eval t * Real.exp (-(((d - k : ℕ) : ℝ) * t))) atTop
-          (nhds (∑ _k ∈ Finset.range d, (0 : ℝ))) := by
+          (nhds (∑ _k ∈ range d, (0 : ℝ))) := by
         refine tendsto_finset_sum _ fun k hk => ?_
-        have hlt : k < d := Finset.mem_range.mp hk
+        have hlt : k < d := mem_range.mp hk
         exact poly_mul_exp_neg_tendsto_zero (G.coeff k) (d - k) (Nat.sub_pos_of_lt hlt)
       simpa using h1.neg
     refine hrhs.congr' ?_
     filter_upwards [eventually_gt_atTop (3 : ℝ)] with t ht
     have h0 := hG t ht
-    rw [Polynomial.eval_eq_sum_range' (n := d + 1)] at h0
-    · simp only [Polynomial.coeff_map, Polynomial.coe_evalRingHom] at h0
+    rw [eval_eq_sum_range' (n := d + 1)] at h0
+    · simp only [coeff_map, coe_evalRingHom] at h0
       rw [Finset.sum_range_succ] at h0
       have hexp_pos : 0 < (Real.exp t) ^ d := pow_pos (Real.exp_pos t) d
       have hexp_ne : (Real.exp t) ^ d ≠ 0 := ne_of_gt hexp_pos
-      have hdiv : (∑ k ∈ Finset.range d, (G.coeff k).eval t * (Real.exp t) ^ k) / (Real.exp t) ^ d +
+      have hdiv : (∑ k ∈ range d, (G.coeff k).eval t * (Real.exp t) ^ k) / (Real.exp t) ^ d +
           (G.coeff d).eval t = 0 := by
         have hmul := congrArg (fun x => x / (Real.exp t) ^ d) h0
         simp only [zero_div, add_div] at hmul
         rw [mul_div_cancel_right₀ _ hexp_ne] at hmul
         exact hmul
-      have hsum_div : (∑ k ∈ Finset.range d, (G.coeff k).eval t * (Real.exp t) ^ k) / (Real.exp t) ^ d =
-          ∑ k ∈ Finset.range d, (G.coeff k).eval t * Real.exp (-(((d - k : ℕ) : ℝ) * t)) := by
-        rw [Finset.sum_div]
-        refine Finset.sum_congr rfl fun k hk => ?_
-        have hle : k ≤ d := le_of_lt (Finset.mem_range.mp hk)
+      have hsum_div : (∑ k ∈ range d, (G.coeff k).eval t * (Real.exp t) ^ k) / (Real.exp t) ^ d =
+          ∑ k ∈ range d, (G.coeff k).eval t * Real.exp (-(((d - k : ℕ) : ℝ) * t)) := by
+        rw [sum_div]
+        refine sum_congr rfl fun k hk => ?_
+        have hle : k ≤ d := le_of_lt (mem_range.mp hk)
         rw [mul_div_assoc]
         congr 1
         rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_sub]
@@ -134,11 +135,11 @@ private lemma alg_indep_id_exp (G : Polynomial (Polynomial ℝ))
         ring
       rw [hsum_div] at hdiv
       linarith
-    · exact Nat.lt_succ_of_le Polynomial.natDegree_map_le
+    · exact Nat.lt_succ_of_le natDegree_map_le
   exact hcd (poly_tendsto_zero_eq_zero (G.coeff d) hlim)
 
 private noncomputable def clearOne (m : ℕ) (p : Polynomial ℝ) : Polynomial ℝ :=
-  ∑ i ∈ Finset.range (m + 1),
+  ∑ i ∈ range (m + 1),
     Polynomial.C (p.coeff i) * (Polynomial.C 2 * (Polynomial.C 3 - Polynomial.X)) ^ i *
       (Polynomial.C 2 - Polynomial.X) ^ (m - i)
 
@@ -146,11 +147,11 @@ private lemma eval_clearOne (m : ℕ) (p : Polynomial ℝ) (hm : p.natDegree ≤
     (clearOne m p).eval u = (2 - u) ^ m * p.eval (2 * (3 - u) / (2 - u)) := by
   have h2u : 2 - u ≠ 0 := sub_ne_zero.mpr (Ne.symm hu)
   unfold clearOne
-  rw [Polynomial.eval_finset_sum, Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hm), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hle : i ≤ m := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
-  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
-    Polynomial.eval_C, Polynomial.eval_X]
+  rw [eval_finset_sum, eval_eq_sum_range' (Nat.lt_succ_of_le hm), mul_sum]
+  refine sum_congr rfl fun i hi => ?_
+  have hle : i ≤ m := Nat.le_of_lt_succ (mem_range.mp hi)
+  simp only [eval_mul, eval_pow, eval_sub,
+    eval_C, eval_X]
   rw [div_pow]
   have hpow : (2 - u) ^ m = (2 - u) ^ i * (2 - u) ^ (m - i) := by
     rw [← pow_add, Nat.add_sub_cancel' hle]
@@ -160,7 +161,7 @@ private lemma eval_clearOne (m : ℕ) (p : Polynomial ℝ) (hm : p.natDegree ≤
 
 private noncomputable def clearTwo (m n : ℕ) (F : Polynomial (Polynomial ℝ)) :
     Polynomial (Polynomial ℝ) :=
-  ∑ k ∈ Finset.range (n + 1),
+  ∑ k ∈ range (n + 1),
     Polynomial.C (clearOne m (F.coeff k)) *
       (Polynomial.C (Polynomial.C 2) * (Polynomial.C (Polynomial.C 3) - Polynomial.X)) ^ k *
       (Polynomial.C (Polynomial.C 2) - Polynomial.X) ^ (n - k)
@@ -168,20 +169,20 @@ private noncomputable def clearTwo (m n : ℕ) (F : Polynomial (Polynomial ℝ))
 private lemma eval_clearTwo (m n : ℕ) (F : Polynomial (Polynomial ℝ))
     (hn : F.natDegree ≤ n) (hm : ∀ k, (F.coeff k).natDegree ≤ m)
     (u v : ℝ) (hu : u ≠ 2) (hv : v ≠ 2) :
-    ((clearTwo m n F).map (Polynomial.evalRingHom u)).eval v =
+    ((clearTwo m n F).map (evalRingHom u)).eval v =
       (2 - u) ^ m * (2 - v) ^ n *
-        (F.map (Polynomial.evalRingHom (2 * (3 - u) / (2 - u)))).eval (2 * (3 - v) / (2 - v)) := by
+        (F.map (evalRingHom (2 * (3 - u) / (2 - u)))).eval (2 * (3 - v) / (2 - v)) := by
   have h2v : 2 - v ≠ 0 := sub_ne_zero.mpr (Ne.symm hv)
   unfold clearTwo
-  rw [Polynomial.map_sum, Polynomial.eval_finset_sum]
-  have hdeg : (F.map (Polynomial.evalRingHom (2 * (3 - u) / (2 - u)))).natDegree < n + 1 :=
-    Nat.lt_succ_of_le (le_trans Polynomial.natDegree_map_le hn)
-  rw [Polynomial.eval_eq_sum_range' hdeg, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hle : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
-  simp only [Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, Polynomial.map_C,
-    Polynomial.map_X, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
-    Polynomial.eval_C, Polynomial.eval_X, Polynomial.coe_evalRingHom, Polynomial.coeff_map]
+  rw [Polynomial.map_sum, eval_finset_sum]
+  have hdeg : (F.map (evalRingHom (2 * (3 - u) / (2 - u)))).natDegree < n + 1 :=
+    Nat.lt_succ_of_le (le_trans natDegree_map_le hn)
+  rw [eval_eq_sum_range' hdeg, mul_sum]
+  refine sum_congr rfl fun k hk => ?_
+  have hle : k ≤ n := Nat.le_of_lt_succ (mem_range.mp hk)
+  simp only [Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_C,
+    map_X, eval_mul, eval_pow, eval_sub,
+    eval_C, eval_X, coe_evalRingHom, coeff_map]
   rw [eval_clearOne m (F.coeff k) (hm k) u hu, div_pow]
   have hpow : (2 - v) ^ n = (2 - v) ^ k * (2 - v) ^ (n - k) := by
     rw [← pow_add, Nat.add_sub_cancel' hle]
@@ -196,7 +197,7 @@ private lemma poly_eq_zero_of_eval_ne_two (p : Polynomial ℝ)
     (Set.infinite_univ (α := ℝ)).sdiff (Set.finite_singleton 2)
   have hsub : (Set.univ \ ({2} : Set ℝ)) ⊆ (p.roots.toFinset : Set ℝ) := by
     intro x hx
-    simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hp]
+    simp only [mem_coe, Multiset.mem_toFinset, mem_roots hp]
     exact h x (by simpa using hx)
   exact hinf ((p.roots.toFinset.finite_toSet).subset hsub)
 
@@ -213,13 +214,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_507622.main := by
     field_simp [hdet, hs14, hs23, h1, h2, h3, h4]
   · intro F hF
     set n := F.natDegree
-    set m := (Finset.range (n + 1)).sup (fun k => (F.coeff k).natDegree)
+    set m := (range (n + 1)).sup (fun k => (F.coeff k).natDegree)
     have hm : ∀ k, (F.coeff k).natDegree ≤ m := by
       intro k
       by_cases hk : k < n + 1
-      · exact Finset.le_sup (f := fun k => (F.coeff k).natDegree) (Finset.mem_range.mpr hk)
+      · exact le_sup (f := fun k => (F.coeff k).natDegree) (mem_range.mpr hk)
       · have hgt : F.natDegree < k := by omega
-        rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt]
+        rw [coeff_eq_zero_of_natDegree_lt hgt]
         simp
     have hG0 : clearTwo m n F = 0 := by
       apply alg_indep_id_exp
@@ -233,7 +234,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_507622.main := by
       rw [cr1_eq, cr2_eq] at hFt
       rw [hFt, mul_zero]
     have hFxy : ∀ x y : ℝ, x ≠ 2 → y ≠ 2 →
-        (F.map (Polynomial.evalRingHom x)).eval y = 0 := by
+        (F.map (evalRingHom x)).eval y = 0 := by
       intro x y hx hy
       set u := (2 * x - 6) / (x - 2)
       set v := (2 * y - 6) / (y - 2)
@@ -258,7 +259,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_507622.main := by
         field_simp [hy2, h2v]
         ring
       have heval := eval_clearTwo m n F le_rfl hm u v hu2 hv2
-      rw [hG0, Polynomial.map_zero, Polynomial.eval_zero, hux, hvy] at heval
+      rw [hG0, Polynomial.map_zero, eval_zero, hux, hvy] at heval
       have h2u : (2 - u) ^ m ≠ 0 := pow_ne_zero m (sub_ne_zero.mpr (Ne.symm hu2))
       have h2v : (2 - v) ^ n ≠ 0 := pow_ne_zero n (sub_ne_zero.mpr (Ne.symm hv2))
       have hprod : (2 - u) ^ m * (2 - v) ^ n ≠ 0 := mul_ne_zero h2u h2v
@@ -266,7 +267,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_507622.main := by
     exact Polynomial.ext fun k => by
       have hcoeff : ∀ x : ℝ, x ≠ 2 → (F.coeff k).eval x = 0 := by
         intro x hx
-        have hpoly : F.map (Polynomial.evalRingHom x) = 0 :=
+        have hpoly : F.map (evalRingHom x) = 0 :=
           poly_eq_zero_of_eval_ne_two _ (fun y hy => hFxy x y hx hy)
         have hk0 := congrArg (fun P => P.coeff k) hpoly
         simpa using hk0

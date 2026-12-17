@@ -1,5 +1,6 @@
 import OMAReductions.R_Green69_green_69_R5
 import Mathlib
+open Finset
 
 /-!
 The triple lines of A are the lines through the ordered pairs counted by
@@ -34,12 +35,12 @@ lemma tl_eq (A : Finset Pt) : Green69.tripleLines A = ↑(LF A) := by
   ext L
   constructor
   · rintro ⟨x, hx, y, hy, z, hz, hxy, hzx, hzy, hzl, rfl⟩
-    exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(x, y), Finset.mem_filter.mpr
-      ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hxy, z, hz, hzx, hzy, hzl⟩, rfl⟩)
+    exact mem_coe.mpr (mem_image.mpr ⟨(x, y), mem_filter.mpr
+      ⟨mem_product.mpr ⟨hx, hy⟩, hxy, z, hz, hzx, hzy, hzl⟩, rfl⟩)
   · intro h
-    obtain ⟨⟨x, y⟩, hS, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp h)
-    obtain ⟨hxy', hxy, z, hz, hzx, hzy, hzl⟩ := Finset.mem_filter.mp hS
-    exact ⟨x, (Finset.mem_product.mp hxy').1, y, (Finset.mem_product.mp hxy').2, z, hz, hxy,
+    obtain ⟨⟨x, y⟩, hS, rfl⟩ := mem_image.mp (mem_coe.mp h)
+    obtain ⟨hxy', hxy, z, hz, hzx, hzy, hzl⟩ := mem_filter.mp hS
+    exact ⟨x, (mem_product.mp hxy').1, y, (mem_product.mp hxy').2, z, hz, hxy,
       hzx, hzy, hzl, rfl⟩
 
 lemma col_sub {x y : Pt} {T : Set Pt} (h : T ⊆ (line[ℝ, x, y] : Set Pt)) : Collinear ℝ T := by
@@ -53,64 +54,64 @@ lemma col_sub {x y : Pt} {T : Set Pt} (h : T ⊆ (line[ℝ, x, y] : Set Pt)) : C
 lemma fiber_ge (A : Finset Pt) (L : AffineSubspace ℝ Pt) (hL : L ∈ LF A) :
     6 ≤ ((S A).filter (fun pq => line[ℝ, pq.1, pq.2] = L)).card := by
   unfold LF at hL
-  obtain ⟨⟨x, y⟩, hS, rfl⟩ := Finset.mem_image.mp hL
-  obtain ⟨hxyA, hxy, z, hz, hzx, hzy, hzl⟩ := Finset.mem_filter.mp hS
-  obtain ⟨hx, hy⟩ := Finset.mem_product.mp hxyA
+  obtain ⟨⟨x, y⟩, hS, rfl⟩ := mem_image.mp hL
+  obtain ⟨hxyA, hxy, z, hz, hzx, hzy, hzl⟩ := mem_filter.mp hS
+  obtain ⟨hx, hy⟩ := mem_product.mp hxyA
   show 6 ≤ ((S A).filter (fun pq => line[ℝ, pq.1, pq.2] = line[ℝ, x, y])).card
   have hT : ({x, y, z} : Finset Pt).card = 3 :=
-    Finset.card_eq_three.mpr ⟨x, y, z, hxy, fun h => hzx h.symm, fun h => hzy h.symm, rfl⟩
+    card_eq_three.mpr ⟨x, y, z, hxy, fun h => hzx h.symm, fun h => hzy h.symm, rfl⟩
   have hTL : ∀ w ∈ ({x, y, z} : Finset Pt), w ∈ line[ℝ, x, y] := by
     intro w hw
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+    simp only [mem_insert, mem_singleton] at hw
     rcases hw with rfl | rfl | rfl
     · exact left_mem_affineSpan_pair _ _ _
     · exact right_mem_affineSpan_pair _ _ _
     · exact hzl
   have hTA : ({x, y, z} : Finset Pt) ⊆ A := by
     intro w hw
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+    simp only [mem_insert, mem_singleton] at hw
     rcases hw with rfl | rfl | rfl <;> assumption
   have hsub : ({x, y, z} : Finset Pt).offDiag ⊆
       (S A).filter (fun pq => line[ℝ, pq.1, pq.2] = line[ℝ, x, y]) := by
     intro ab hab
-    obtain ⟨ha, hb, hne⟩ := Finset.mem_offDiag.mp hab
+    obtain ⟨ha, hb, hne⟩ := mem_offDiag.mp hab
     have hline : line[ℝ, ab.1, ab.2] = line[ℝ, x, y] :=
       affineSpan_pair_eq_of_mem_of_mem_of_ne (hTL _ ha) (hTL _ hb) hne
     have h3 : ((({x, y, z} : Finset Pt).erase ab.1).erase ab.2).Nonempty := by
-      rw [← Finset.card_pos, Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨fun h => hne h.symm, hb⟩),
-        Finset.card_erase_of_mem ha, hT]
+      rw [← card_pos, card_erase_of_mem (mem_erase.mpr ⟨fun h => hne h.symm, hb⟩),
+        card_erase_of_mem ha, hT]
       norm_num
     obtain ⟨w, hw⟩ := h3
-    obtain ⟨hwb, hw'⟩ := Finset.mem_erase.mp hw
-    obtain ⟨hwa, hwT⟩ := Finset.mem_erase.mp hw'
-    refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
+    obtain ⟨hwb, hw'⟩ := mem_erase.mp hw
+    obtain ⟨hwa, hwT⟩ := mem_erase.mp hw'
+    refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_product.mpr
       ⟨hTA ha, hTA hb⟩, hne, w, hTA hwT, hwa, hwb, ?_⟩, hline⟩
     rw [hline]
     exact hTL w hwT
-  calc 6 = (({x, y, z} : Finset Pt).offDiag).card := by rw [Finset.offDiag_card, hT]
-    _ ≤ _ := Finset.card_le_card hsub
+  calc 6 = (({x, y, z} : Finset Pt).offDiag).card := by rw [offDiag_card, hT]
+    _ ≤ _ := card_le_card hsub
 
 lemma fiber_le (A : Finset Pt) (k : ℕ) (hA : Green69.AtMostOnLine k A)
     (L : AffineSubspace ℝ Pt) (hL : L ∈ LF A) :
     ((S A).filter (fun pq => line[ℝ, pq.1, pq.2] = L)).card ≤ k * (k - 1) := by
   unfold LF at hL
-  obtain ⟨⟨x, y⟩, hS, rfl⟩ := Finset.mem_image.mp hL
+  obtain ⟨⟨x, y⟩, hS, rfl⟩ := mem_image.mp hL
   show ((S A).filter (fun pq => line[ℝ, pq.1, pq.2] = line[ℝ, x, y])).card ≤ k * (k - 1)
   have hM : (A.filter (fun w => w ∈ line[ℝ, x, y])).card ≤ k :=
-    hA _ (Finset.filter_subset _ _) (col_sub (fun w hw => (Finset.mem_filter.mp hw).2))
+    hA _ (filter_subset _ _) (col_sub (fun w hw => (mem_filter.mp hw).2))
   have hsub : (S A).filter (fun pq => line[ℝ, pq.1, pq.2] = line[ℝ, x, y]) ⊆
       (A.filter (fun w => w ∈ line[ℝ, x, y])).offDiag := by
     intro ab hab
-    obtain ⟨hS', hl⟩ := Finset.mem_filter.mp hab
-    obtain ⟨hAB, hne, -⟩ := Finset.mem_filter.mp hS'
-    obtain ⟨ha, hb⟩ := Finset.mem_product.mp hAB
-    refine Finset.mem_offDiag.mpr ⟨Finset.mem_filter.mpr ⟨ha, ?_⟩,
-      Finset.mem_filter.mpr ⟨hb, ?_⟩, hne⟩
+    obtain ⟨hS', hl⟩ := mem_filter.mp hab
+    obtain ⟨hAB, hne, -⟩ := mem_filter.mp hS'
+    obtain ⟨ha, hb⟩ := mem_product.mp hAB
+    refine mem_offDiag.mpr ⟨mem_filter.mpr ⟨ha, ?_⟩,
+      mem_filter.mpr ⟨hb, ?_⟩, hne⟩
     · rw [← hl]; exact left_mem_affineSpan_pair _ _ _
     · rw [← hl]; exact right_mem_affineSpan_pair _ _ _
   set m := (A.filter (fun w => w ∈ line[ℝ, x, y])).card
-  calc _ ≤ _ := Finset.card_le_card hsub
-    _ = m * m - m := Finset.offDiag_card _
+  calc _ ≤ _ := card_le_card hsub
+    _ = m * m - m := offDiag_card _
     _ = m * (m - 1) := by rw [Nat.mul_sub_one]
     _ ≤ k * (k - 1) := Nat.mul_le_mul hM (Nat.sub_le_sub_right hM 1)
 
@@ -121,7 +122,7 @@ def dist3 (a b e : ZMod 3) : Bool := decide (a ≠ b ∧ a ≠ e ∧ b ≠ e)
 
 lemma count3 (A : Finset Pt) (x y z : Pt) (hx : x ∈ A) (hy : y ∈ A) (hz : z ∈ A)
     (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
-    9 * (Finset.univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
+    9 * (univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
       dist3 (col A c x) (col A c y) (col A c z))).card = 2 * 3 ^ A.card := by
   let d : ZMod 3 × ZMod 3 × ZMod 3 → ({w // w ∈ A} → ZMod 3) := fun v w =>
     (if w.1 = x then v.1 else 0) + (if w.1 = y then v.2.1 else 0) + (if w.1 = z then v.2.2 else 0)
@@ -131,26 +132,26 @@ lemma count3 (A : Finset Pt) (x y z : Pt) (hx : x ∈ A) (hy : y ∈ A) (hz : z 
     intro c v; simp [col, hy, d, hxy.symm, hyz]
   have hcz : ∀ c v, col A (c + d v) z = col A c z + v.2.2 := by
     intro c v; simp [col, hz, d, hxz.symm, hyz.symm]
-  have key : ∀ a b e : ZMod 3, (Finset.univ.filter (fun v : ZMod 3 × ZMod 3 × ZMod 3 =>
+  have key : ∀ a b e : ZMod 3, (univ.filter (fun v : ZMod 3 × ZMod 3 × ZMod 3 =>
       dist3 (a + v.1) (b + v.2.1) (e + v.2.2))).card = 6 := by decide
-  have hshift : ∀ v, (Finset.univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
+  have hshift : ∀ v, (univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
       dist3 (col A (c + d v) x) (col A (c + d v) y) (col A (c + d v) z))).card =
-      (Finset.univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
+      (univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
       dist3 (col A c x) (col A c y) (col A c z))).card := by
     intro v
-    refine Finset.card_bij' (fun c _ => c + d v) (fun c _ => c - d v) ?_ ?_ ?_ ?_
+    refine card_bij' (fun c _ => c + d v) (fun c _ => c - d v) ?_ ?_ ?_ ?_
     · intro c hc; simpa using hc
     · intro c hc; simpa using hc
     · intro c _; simp
     · intro c _; simp
-  have hswap : ∑ v : ZMod 3 × ZMod 3 × ZMod 3, (Finset.univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
+  have hswap : ∑ v : ZMod 3 × ZMod 3 × ZMod 3, (univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
       dist3 (col A (c + d v) x) (col A (c + d v) y) (col A (c + d v) z))).card =
-      ∑ c : {w // w ∈ A} → ZMod 3, (Finset.univ.filter (fun v : ZMod 3 × ZMod 3 × ZMod 3 =>
+      ∑ c : {w // w ∈ A} → ZMod 3, (univ.filter (fun v : ZMod 3 × ZMod 3 × ZMod 3 =>
       dist3 (col A (c + d v) x) (col A (c + d v) y) (col A (c + d v) z))).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
-  rw [Finset.sum_congr rfl (fun v _ => hshift v)] at hswap
-  simp only [hcx, hcy, hcz, key, Finset.sum_const, Finset.card_univ, smul_eq_mul] at hswap
+    simp only [card_filter]
+    exact sum_comm
+  rw [sum_congr rfl (fun v _ => hshift v)] at hswap
+  simp only [hcx, hcy, hcz, key, sum_const, card_univ, smul_eq_mul] at hswap
   have h27 : Fintype.card (ZMod 3 × ZMod 3 × ZMod 3) = 27 := by
     simp [Fintype.card_prod, ZMod.card]
   have hC : Fintype.card ({w // w ∈ A} → ZMod 3) = 3 ^ A.card := by
@@ -168,23 +169,23 @@ lemma pick_col (f : Pt → ZMod 3) (x y z : Pt) (i : ZMod 3) (h1 : f x ≠ f y) 
 theorem main : OMA.R_Green69_green_69_R5.H1 := by
   intro k _ A hA
   have htl := tl_eq A
-  refine ⟨by rw [htl]; exact Finset.finite_toSet _, ?_, ?_, ?_⟩
+  refine ⟨by rw [htl]; exact finite_toSet _, ?_, ?_, ?_⟩
   · rw [htl, Set.ncard_coe_finset, pairs_eq,
-      Finset.card_eq_sum_card_image (fun pq : Pt × Pt => line[ℝ, pq.1, pq.2]) (S A)]
-    calc 6 * (LF A).card = ∑ L ∈ LF A, 6 := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-      _ ≤ _ := Finset.sum_le_sum fun L hL => fiber_ge A L hL
+      card_eq_sum_card_image (fun pq : Pt × Pt => line[ℝ, pq.1, pq.2]) (S A)]
+    calc 6 * (LF A).card = ∑ L ∈ LF A, 6 := by rw [sum_const, smul_eq_mul, mul_comm]
+      _ ≤ _ := sum_le_sum fun L hL => fiber_ge A L hL
   · rw [htl, Set.ncard_coe_finset, pairs_eq,
-      Finset.card_eq_sum_card_image (fun pq : Pt × Pt => line[ℝ, pq.1, pq.2]) (S A)]
-    calc _ ≤ ∑ L ∈ LF A, k * (k - 1) := Finset.sum_le_sum fun L hL => fiber_le A k hA L hL
-      _ = k * (k - 1) * (LF A).card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+      card_eq_sum_card_image (fun pq : Pt × Pt => line[ℝ, pq.1, pq.2]) (S A)]
+    calc _ ≤ ∑ L ∈ LF A, k * (k - 1) := sum_le_sum fun L hL => fiber_le A k hA L hL
+      _ = k * (k - 1) * (LF A).card := by rw [sum_const, smul_eq_mul, mul_comm]
   · have hch : ∀ L ∈ LF A, ∃ x, x ∈ A ∧ ∃ y, y ∈ A ∧ ∃ z, z ∈ A ∧ x ≠ y ∧ z ≠ x ∧ z ≠ y ∧
         z ∈ line[ℝ, x, y] ∧ L = line[ℝ, x, y] := by
       intro L hL
-      have h : L ∈ Green69.tripleLines A := by rw [htl]; exact Finset.mem_coe.mpr hL
+      have h : L ∈ Green69.tripleLines A := by rw [htl]; exact mem_coe.mpr hL
       obtain ⟨x, hx, y, hy, z, hz, h1, h2, h3, h4, h5⟩ := h
       exact ⟨x, hx, y, hy, z, hz, h1, h2, h3, h4, h5⟩
     choose! X hXA Y hYA Z hZA hXY hZX hZY hZl hLe using hch
-    have hN : ∀ L ∈ LF A, 9 * (Finset.univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
+    have hN : ∀ L ∈ LF A, 9 * (univ.filter (fun c : {w // w ∈ A} → ZMod 3 =>
         dist3 (col A c (X L)) (col A c (Y L)) (col A c (Z L)))).card = 2 * 3 ^ A.card :=
       fun L hL => count3 A _ _ _ (hXA L hL) (hYA L hL) (hZA L hL) (hXY L hL)
         (fun h => hZX L hL h.symm) (fun h => hZY L hL h.symm)
@@ -194,14 +195,14 @@ theorem main : OMA.R_Green69_green_69_R5.H1 := by
       by_contra hcon
       push Not at hcon
       have h1 : ∑ c, 9 * (gl c).card < ∑ _c : ({w // w ∈ A} → ZMod 3), 2 * (LF A).card :=
-        Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun c _ => hcon c)
-      have h2 : ∑ c, 9 * (gl c).card = ∑ L ∈ LF A, 9 * (Finset.univ.filter
+        sum_lt_sum_of_nonempty univ_nonempty (fun c _ => hcon c)
+      have h2 : ∑ c, 9 * (gl c).card = ∑ L ∈ LF A, 9 * (univ.filter
           (fun c : {w // w ∈ A} → ZMod 3 =>
             dist3 (col A c (X L)) (col A c (Y L)) (col A c (Z L)))).card := by
-        simp only [gl, Finset.card_filter, Finset.mul_sum]
-        exact Finset.sum_comm
-      rw [h2, Finset.sum_congr rfl hN] at h1
-      simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul] at h1
+        simp only [gl, card_filter, mul_sum]
+        exact sum_comm
+      rw [h2, sum_congr rfl hN] at h1
+      simp only [sum_const, card_univ, smul_eq_mul] at h1
       have hC : Fintype.card ({w // w ∈ A} → ZMod 3) = 3 ^ A.card := by
         simp [ZMod.card]
       rw [hC] at h1
@@ -213,7 +214,7 @@ theorem main : OMA.R_Green69_green_69_R5.H1 := by
     have hgood : ∀ L ∈ gl c, L ∈ LF A ∧ col A c (X L) ≠ col A c (Y L) ∧
         col A c (X L) ≠ col A c (Z L) ∧ col A c (Y L) ≠ col A c (Z L) := by
       intro L hL
-      obtain ⟨hL1, hL2⟩ := Finset.mem_filter.mp hL
+      obtain ⟨hL1, hL2⟩ := mem_filter.mp hL
       simp only [dist3, decide_eq_true_eq] at hL2
       exact ⟨hL1, hL2⟩
     have hpcol : ∀ L ∈ gl c, ∀ i, col A c (pick i L) = i := by
@@ -241,18 +242,18 @@ theorem main : OMA.R_Green69_green_69_R5.H1 := by
         (hLe L hL1).symm
     refine ⟨A.filter (fun w => col A c w = 0), A.filter (fun w => col A c w = 1),
       A.filter (fun w => col A c w = 2), (gl c).image (fun L => (pick 0 L, pick 1 L, pick 2 L)),
-      Finset.filter_subset _ _, Finset.filter_subset _ _, Finset.filter_subset _ _,
+      filter_subset _ _, filter_subset _ _, filter_subset _ _,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · exact Finset.disjoint_filter.mpr fun w _ h1 h2 => by rw [h1] at h2; exact absurd h2 (by decide)
-    · exact Finset.disjoint_filter.mpr fun w _ h1 h2 => by rw [h1] at h2; exact absurd h2 (by decide)
-    · exact Finset.disjoint_filter.mpr fun w _ h1 h2 => by rw [h1] at h2; exact absurd h2 (by decide)
+    · exact disjoint_filter.mpr fun w _ h1 h2 => by rw [h1] at h2; exact absurd h2 (by decide)
+    · exact disjoint_filter.mpr fun w _ h1 h2 => by rw [h1] at h2; exact absurd h2 (by decide)
+    · exact disjoint_filter.mpr fun w _ h1 h2 => by rw [h1] at h2; exact absurd h2 (by decide)
     · intro t ht
-      obtain ⟨L, hL, rfl⟩ := Finset.mem_image.mp ht
+      obtain ⟨L, hL, rfl⟩ := mem_image.mp ht
       have hL1 := (hgood L hL).1
-      exact Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨(hpmem L hL1 0).1, hpcol L hL 0⟩,
-        Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨(hpmem L hL1 1).1, hpcol L hL 1⟩,
-          Finset.mem_filter.mpr ⟨(hpmem L hL1 2).1, hpcol L hL 2⟩⟩⟩
-    · rw [htl, Set.ncard_coe_finset, Finset.card_image_of_injOn]
+      exact mem_product.mpr ⟨mem_filter.mpr ⟨(hpmem L hL1 0).1, hpcol L hL 0⟩,
+        mem_product.mpr ⟨mem_filter.mpr ⟨(hpmem L hL1 1).1, hpcol L hL 1⟩,
+          mem_filter.mpr ⟨(hpmem L hL1 2).1, hpcol L hL 2⟩⟩⟩
+    · rw [htl, Set.ncard_coe_finset, card_image_of_injOn]
       · exact hc
       · intro L1 h1 L2 h2 heq
         simp only [Prod.mk.injEq] at heq
@@ -260,13 +261,13 @@ theorem main : OMA.R_Green69_green_69_R5.H1 := by
           _ = line[ℝ, pick 0 L2, pick 1 L2] := by rw [heq.1, heq.2.1]
           _ = L2 := hdet L2 h2 0 1 (by decide)
     · intro t ht
-      obtain ⟨L, hL, rfl⟩ := Finset.mem_image.mp ht
+      obtain ⟨L, hL, rfl⟩ := mem_image.mp ht
       show pick 2 L ∈ line[ℝ, pick 0 L, pick 1 L]
       rw [hdet L hL 0 1 (by decide)]
       exact hpL L (hgood L hL).1 2
     · intro a b c₁ c₂ h1 h2
-      obtain ⟨L1, hL1, e1⟩ := Finset.mem_image.mp h1
-      obtain ⟨L2, hL2, e2⟩ := Finset.mem_image.mp h2
+      obtain ⟨L1, hL1, e1⟩ := mem_image.mp h1
+      obtain ⟨L2, hL2, e2⟩ := mem_image.mp h2
       simp only [Prod.mk.injEq] at e1 e2
       have : L1 = L2 := by
         calc L1 = line[ℝ, pick 0 L1, pick 1 L1] := (hdet L1 hL1 0 1 (by decide)).symm
@@ -275,8 +276,8 @@ theorem main : OMA.R_Green69_green_69_R5.H1 := by
       subst this
       exact e1.2.2.symm.trans e2.2.2
     · intro a b₁ b₂ c₀ h1 h2
-      obtain ⟨L1, hL1, e1⟩ := Finset.mem_image.mp h1
-      obtain ⟨L2, hL2, e2⟩ := Finset.mem_image.mp h2
+      obtain ⟨L1, hL1, e1⟩ := mem_image.mp h1
+      obtain ⟨L2, hL2, e2⟩ := mem_image.mp h2
       simp only [Prod.mk.injEq] at e1 e2
       have : L1 = L2 := by
         calc L1 = line[ℝ, pick 0 L1, pick 2 L1] := (hdet L1 hL1 0 2 (by decide)).symm
@@ -285,8 +286,8 @@ theorem main : OMA.R_Green69_green_69_R5.H1 := by
       subst this
       exact e1.2.1.symm.trans e2.2.1
     · intro a₁ a₂ b c₀ h1 h2
-      obtain ⟨L1, hL1, e1⟩ := Finset.mem_image.mp h1
-      obtain ⟨L2, hL2, e2⟩ := Finset.mem_image.mp h2
+      obtain ⟨L1, hL1, e1⟩ := mem_image.mp h1
+      obtain ⟨L2, hL2, e2⟩ := mem_image.mp h2
       simp only [Prod.mk.injEq] at e1 e2
       have : L1 = L2 := by
         calc L1 = line[ℝ, pick 1 L1, pick 2 L1] := (hdet L1 hL1 1 2 (by decide)).symm
