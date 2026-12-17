@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos995_erdos_995_R1
+open Real
 
 open MeasureTheory Filter Asymptotics Set
 
@@ -18,7 +19,7 @@ theorem OMA.solution :
     rw [hsmul, eLpNorm_const_smul]
     have hfin : eLpNorm f 2 μ ≠ ⊤ := hf.eLpNorm_lt_top.ne
     have hc_enn : (‖c⁻¹‖ₑ : ENNReal) = ENNReal.ofReal c⁻¹ := by
-      rw [Real.enorm_eq_ofReal (by positivity)]
+      rw [enorm_eq_ofReal (by positivity)]
     rw [hc_enn, ← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul (by positivity)]
     rw [← ENNReal.ofReal_one]
     refine ENNReal.ofReal_le_ofReal ?_
@@ -32,8 +33,8 @@ theorem OMA.solution :
   filter_upwards [hae] with α hα
   rw [Asymptotics.isLittleO_iff]
   intro ε hε
-  have hlog2_gt : (1 / 2 : ℝ) < Real.log 2 := lt_trans (by norm_num) Real.log_two_gt_d9
-  have hlog2_pos : 0 < Real.log 2 := by linarith
+  have hlog2_gt : (1 / 2 : ℝ) < log 2 := lt_trans (by norm_num) log_two_gt_d9
+  have hlog2_pos : 0 < log 2 := by linarith
   obtain ⟨K0, hK0⟩ := exists_nat_gt (2 * c / ε)
   set K : ℕ := max K0 1
   have hK1 : 1 ≤ K := le_max_right _ _
@@ -53,59 +54,59 @@ theorem OMA.solution :
     dsimp only [g]
     rw [← Finset.mul_sum]
   rw [hps_eq] at hbound
-  have hnatlog : ∀ m : ℕ, 1 ≤ m → (Nat.log 2 m : ℝ) ≤ Real.log (m : ℝ) / Real.log 2 := by
+  have hnatlog : ∀ m : ℕ, 1 ≤ m → (Nat.log 2 m : ℝ) ≤ log (m : ℝ) / log 2 := by
     intro m hm
     rw [le_div_iff₀ hlog2_pos]
     have hpow : (2 : ℝ) ^ (Nat.log 2 m) ≤ (m : ℝ) := by
       exact_mod_cast Nat.pow_log_le_self 2 (by omega)
-    have hlog := Real.log_le_log (by positivity) hpow
-    rwa [Real.log_pow] at hlog
+    have hlog := log_le_log (by positivity) hpow
+    rwa [log_pow] at hlog
   have hlogN_ge1 : 1 ≤ Nat.log 2 N := by
     have h4 : 4 ≤ Nat.log 2 N := by
       rw [Nat.le_log_iff_pow_le (by omega) (by omega)]
       norm_num
       omega
     omega
-  have hlogN_gt_e : Real.exp 1 < Real.log (N : ℝ) := by
-    have h16 : (16 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN16
-    have hlog16 : Real.log 16 ≤ Real.log (N : ℝ) := Real.log_le_log (by norm_num) h16
-    have h16eq : Real.log 16 = 4 * Real.log 2 := by
-      rw [show (16 : ℝ) = (2 : ℝ) ^ (4 : ℕ) by norm_num, Real.log_pow]
+  have hlogN_gt_e : exp 1 < log (N : ℝ) := by
+    have h16 : (16 : ℝ) ≤ (N : ℝ) := mod_cast hN16
+    have hlog16 : log 16 ≤ log (N : ℝ) := log_le_log (by norm_num) h16
+    have h16eq : log 16 = 4 * log 2 := by
+      rw [show (16 : ℝ) = (2 : ℝ) ^ (4 : ℕ) by norm_num, log_pow]
       norm_num
-    have he := Real.exp_one_lt_d9
-    have hl2 := Real.log_two_gt_d9
+    have he := exp_one_lt_d9
+    have hl2 := log_two_gt_d9
     linarith
-  have hloglog_gt1 : 1 < Real.log (Real.log (N : ℝ)) := by
-    rw [← Real.log_exp 1]
-    exact Real.log_lt_log (Real.exp_pos 1) hlogN_gt_e
-  have hloglog_pos : 0 < Real.log (Real.log (N : ℝ)) := by linarith
-  have hnatlog_le_2log : (Nat.log 2 N : ℝ) ≤ 2 * Real.log (N : ℝ) := by
+  have hloglog_gt1 : 1 < log (log (N : ℝ)) := by
+    rw [← log_exp 1]
+    exact log_lt_log (exp_pos 1) hlogN_gt_e
+  have hloglog_pos : 0 < log (log (N : ℝ)) := by linarith
+  have hnatlog_le_2log : (Nat.log 2 N : ℝ) ≤ 2 * log (N : ℝ) := by
     have h1 := hnatlog N (by omega)
-    have h2 : Real.log (N : ℝ) / Real.log 2 ≤ 2 * Real.log (N : ℝ) := by
+    have h2 : log (N : ℝ) / log 2 ≤ 2 * log (N : ℝ) := by
       rw [div_le_iff₀ hlog2_pos]
-      have hlogN_nn : 0 ≤ Real.log (N : ℝ) := by linarith [Real.exp_pos 1]
+      have hlogN_nn : 0 ≤ log (N : ℝ) := by linarith [exp_pos 1]
       nlinarith
     exact le_trans h1 h2
-  have hloglog_nat : (Nat.log 2 (Nat.log 2 N) : ℝ) ≤ 4 * Real.log (Real.log (N : ℝ)) := by
+  have hloglog_nat : (Nat.log 2 (Nat.log 2 N) : ℝ) ≤ 4 * log (log (N : ℝ)) := by
     have h1 := hnatlog (Nat.log 2 N) hlogN_ge1
-    have h2 : Real.log (Nat.log 2 N : ℝ) ≤ Real.log (2 * Real.log (N : ℝ)) :=
-      Real.log_le_log (by exact_mod_cast (by omega : 0 < Nat.log 2 N)) hnatlog_le_2log
-    rw [Real.log_mul (by norm_num) (by linarith [Real.exp_pos 1])] at h2
-    have hl2_le1 : Real.log 2 ≤ 1 := by linarith [Real.log_two_lt_d9]
-    have h3 : Real.log (Nat.log 2 N : ℝ) ≤ 2 * Real.log (Real.log (N : ℝ)) := by linarith
-    have h4 : Real.log (Nat.log 2 N : ℝ) / Real.log 2 ≤ 2 * Real.log (Nat.log 2 N : ℝ) := by
+    have h2 : log (Nat.log 2 N : ℝ) ≤ log (2 * log (N : ℝ)) :=
+      log_le_log (by exact_mod_cast (by omega : 0 < Nat.log 2 N)) hnatlog_le_2log
+    rw [log_mul (by norm_num) (by linarith [exp_pos 1])] at h2
+    have hl2_le1 : log 2 ≤ 1 := by linarith [log_two_lt_d9]
+    have h3 : log (Nat.log 2 N : ℝ) ≤ 2 * log (log (N : ℝ)) := by linarith
+    have h4 : log (Nat.log 2 N : ℝ) / log 2 ≤ 2 * log (Nat.log 2 N : ℝ) := by
       rw [div_le_iff₀ hlog2_pos]
-      have hnn : 0 ≤ Real.log (Nat.log 2 N : ℝ) :=
-        Real.log_nonneg (by exact_mod_cast hlogN_ge1)
+      have hnn : 0 ≤ log (Nat.log 2 N : ℝ) :=
+        log_nonneg (by exact_mod_cast hlogN_ge1)
       nlinarith
     linarith
   have hsq : (Erdos995.partialSum n f α N) ^ 2 ≤
-      (ε * ((N : ℝ) * Real.sqrt (Real.log (Real.log (N : ℝ))))) ^ 2 := by
+      (ε * ((N : ℝ) * sqrt (log (log (N : ℝ))))) ^ 2 := by
     have h1 : (K : ℝ) ^ 2 * (c⁻¹ * Erdos995.partialSum n f α N) ^ 2 ≤
-        (N : ℝ) ^ 2 * (4 * Real.log (Real.log (N : ℝ))) :=
+        (N : ℝ) ^ 2 * (4 * log (log (N : ℝ))) :=
       le_trans hbound (mul_le_mul_of_nonneg_left hloglog_nat (by positivity))
     have h2 : (Erdos995.partialSum n f α N) ^ 2 ≤
-        (2 * c / (K : ℝ)) ^ 2 * ((N : ℝ) ^ 2 * Real.log (Real.log (N : ℝ))) := by
+        (2 * c / (K : ℝ)) ^ 2 * ((N : ℝ) ^ 2 * log (log (N : ℝ))) := by
       have hrew : (K : ℝ) ^ 2 * (c⁻¹ * Erdos995.partialSum n f α N) ^ 2 =
           ((K : ℝ) / c) ^ 2 * (Erdos995.partialSum n f α N) ^ 2 := by
         field_simp [hc_pos.ne']
@@ -115,18 +116,18 @@ theorem OMA.solution :
       have hL : ((K : ℝ) / c) ^ 2 * (Erdos995.partialSum n f α N) ^ 2 / ((K : ℝ) / c) ^ 2 =
           (Erdos995.partialSum n f α N) ^ 2 := by
         field_simp [hK_pos.ne', hc_pos.ne']
-      have hR : (N : ℝ) ^ 2 * (4 * Real.log (Real.log (N : ℝ))) / ((K : ℝ) / c) ^ 2 =
-          (2 * c / (K : ℝ)) ^ 2 * ((N : ℝ) ^ 2 * Real.log (Real.log (N : ℝ))) := by
+      have hR : (N : ℝ) ^ 2 * (4 * log (log (N : ℝ))) / ((K : ℝ) / c) ^ 2 =
+          (2 * c / (K : ℝ)) ^ 2 * ((N : ℝ) ^ 2 * log (log (N : ℝ))) := by
         field_simp [hK_pos.ne', hc_pos.ne']
         ring
       linarith
     have h3 : (2 * c / (K : ℝ)) ^ 2 ≤ ε ^ 2 :=
       pow_le_pow_left₀ (by positivity) h2cK 2
-    have h4 : (ε * ((N : ℝ) * Real.sqrt (Real.log (Real.log (N : ℝ))))) ^ 2 =
-        ε ^ 2 * ((N : ℝ) ^ 2 * Real.log (Real.log (N : ℝ))) := by
-      rw [mul_pow, mul_pow, Real.sq_sqrt hloglog_pos.le]
+    have h4 : (ε * ((N : ℝ) * sqrt (log (log (N : ℝ))))) ^ 2 =
+        ε ^ 2 * ((N : ℝ) ^ 2 * log (log (N : ℝ))) := by
+      rw [mul_pow, mul_pow, sq_sqrt hloglog_pos.le]
     rw [h4]
     exact le_trans h2 (mul_le_mul_of_nonneg_right h3 (by positivity))
-  rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
+  rw [norm_eq_abs, norm_of_nonneg (by positivity)]
   rw [← sq_abs] at hsq
   exact le_of_pow_le_pow_left₀ (by norm_num : (2 : ℕ) ≠ 0) (by positivity) hsq

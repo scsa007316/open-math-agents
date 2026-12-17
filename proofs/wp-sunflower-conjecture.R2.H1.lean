@@ -1,7 +1,7 @@
 import OMAReductions.R_wp_sunflower_conjecture_R2
+open Finset
 
 -- Proof of step wp-sunflower-conjecture.R2.H1 (Erdős–Rado Sunflower Lemma)
--- Credit: @bigdegenenergy
 
 /-!
 # Proof of the Erdős–Rado Sunflower Lemma (`H1`)
@@ -21,8 +21,8 @@ private lemma erdos_rado_sunflower (r n : ℕ) :
     intro F hunif hcard
     have hsub : F ⊆ {∅} := by
       intro A hA
-      rw [Finset.mem_singleton]
-      exact Finset.card_eq_zero.mp (hunif A hA)
+      rw [mem_singleton]
+      exact card_eq_zero.mp (hunif A hA)
     have hle : F.card ≤ 1 := by
       simpa using Finset.card_le_card hsub
     simp at hcard
@@ -32,23 +32,23 @@ private lemma erdos_rado_sunflower (r n : ℕ) :
     let S : Finset (Finset (Finset (Fin n))) :=
       F.powerset.filter (fun M => ∀ A ∈ M, ∀ B ∈ M, A ≠ B → Disjoint A B)
     have hS_nonempty : S.Nonempty := by
-      refine ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset F), ?_⟩⟩
+      refine ⟨∅, mem_filter.mpr ⟨mem_powerset.mpr (empty_subset F), ?_⟩⟩
       intro A hA
-      exact False.elim (Finset.notMem_empty A hA)
-    obtain ⟨M, hMS, hMmax⟩ := Finset.exists_max_image S Finset.card hS_nonempty
-    have hMF : M ⊆ F := Finset.mem_powerset.mp (Finset.mem_filter.mp hMS).1
-    have hMdisj : ∀ A ∈ M, ∀ B ∈ M, A ≠ B → Disjoint A B := (Finset.mem_filter.mp hMS).2
+      exact False.elim (notMem_empty A hA)
+    obtain ⟨M, hMS, hMmax⟩ := exists_max_image S card hS_nonempty
+    have hMF : M ⊆ F := mem_powerset.mp (mem_filter.mp hMS).1
+    have hMdisj : ∀ A ∈ M, ∀ B ∈ M, A ≠ B → Disjoint A B := (mem_filter.mp hMS).2
     by_cases hMr : r ≤ M.card
-    · obtain ⟨G, hGM, hGr⟩ := Finset.exists_subset_card_eq hMr
+    · obtain ⟨G, hGM, hGr⟩ := exists_subset_card_eq hMr
       refine ⟨G, Finset.Subset.trans hGM hMF, hGr, ∅, ?_⟩
       intro A hA B hB hne
-      exact Finset.disjoint_iff_inter_eq_empty.mp (hMdisj A (hGM hA) B (hGM hB) hne)
+      exact disjoint_iff_inter_eq_empty.mp (hMdisj A (hGM hA) B (hGM hB) hne)
     · have hMlt : M.card ≤ r - 1 := by omega
       let U : Finset (Fin n) := M.biUnion id
       have hUcard : U.card ≤ (r - 1) * (k + 1) := by
         calc U.card
-            ≤ ∑ A ∈ M, (id A).card := Finset.card_biUnion_le
-          _ = ∑ _A ∈ M, (k + 1) := Finset.sum_congr rfl (fun A hA => hunif A (hMF hA))
+            ≤ ∑ A ∈ M, (id A).card := card_biUnion_le
+          _ = ∑ _A ∈ M, (k + 1) := sum_congr rfl (fun A hA => hunif A (hMF hA))
           _ = M.card * (k + 1) := by simp
           _ ≤ (r - 1) * (k + 1) := Nat.mul_le_mul_right (k + 1) hMlt
       have hinter : ∀ A ∈ F, ∃ x ∈ U, x ∈ A := by
@@ -58,25 +58,25 @@ private lemma erdos_rado_sunflower (r n : ℕ) :
         have hAnotM : A ∉ M := by
           intro hAM
           have hApos : 0 < A.card := by rw [hunif A hA]; omega
-          obtain ⟨x, hxA⟩ := Finset.card_pos.mp hApos
-          have hxU : x ∈ U := Finset.mem_biUnion.mpr ⟨A, hAM, hxA⟩
+          obtain ⟨x, hxA⟩ := card_pos.mp hApos
+          have hxU : x ∈ U := mem_biUnion.mpr ⟨A, hAM, hxA⟩
           exact hnone x hxU hxA
         have hAdisjM : ∀ B ∈ M, Disjoint A B := by
           intro B hBM
-          rw [Finset.disjoint_left]
+          rw [disjoint_left]
           intro x hxA hxB
-          exact hnone x (Finset.mem_biUnion.mpr ⟨B, hBM, hxB⟩) hxA
+          exact hnone x (mem_biUnion.mpr ⟨B, hBM, hxB⟩) hxA
         have hM'S : insert A M ∈ S := by
-          refine Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.insert_subset hA hMF), ?_⟩
+          refine mem_filter.mpr ⟨mem_powerset.mpr (insert_subset hA hMF), ?_⟩
           intro X hX Y hY hne
-          rcases Finset.mem_insert.mp hX with rfl | hXM <;>
-            rcases Finset.mem_insert.mp hY with rfl | hYM
+          rcases mem_insert.mp hX with rfl | hXM <;>
+            rcases mem_insert.mp hY with rfl | hYM
           · exact False.elim (hne rfl)
           · exact hAdisjM Y hYM
           · exact (hAdisjM X hXM).symm
           · exact hMdisj X hXM Y hYM hne
         have hle := hMmax (insert A M) hM'S
-        rw [Finset.card_insert_of_notMem hAnotM] at hle
+        rw [card_insert_of_notMem hAnotM] at hle
         omega
       have hex_x : ∃ x ∈ U, k.factorial * (r - 1) ^ k < (F.filter (fun A => x ∈ A)).card := by
         by_contra hall
@@ -84,12 +84,12 @@ private lemma erdos_rado_sunflower (r n : ℕ) :
         have hFsub : F ⊆ U.biUnion (fun x => F.filter (fun A => x ∈ A)) := by
           intro A hA
           obtain ⟨x, hxU, hxA⟩ := hinter A hA
-          exact Finset.mem_biUnion.mpr ⟨x, hxU, Finset.mem_filter.mpr ⟨hA, hxA⟩⟩
+          exact mem_biUnion.mpr ⟨x, hxU, mem_filter.mpr ⟨hA, hxA⟩⟩
         have hFle : F.card ≤ (k + 1).factorial * (r - 1) ^ (k + 1) := by
           calc F.card
-              ≤ (U.biUnion (fun x => F.filter (fun A => x ∈ A))).card := Finset.card_le_card hFsub
-            _ ≤ ∑ x ∈ U, (F.filter (fun A => x ∈ A)).card := Finset.card_biUnion_le
-            _ ≤ ∑ _x ∈ U, k.factorial * (r - 1) ^ k := Finset.sum_le_sum hall
+              ≤ (U.biUnion (fun x => F.filter (fun A => x ∈ A))).card := card_le_card hFsub
+            _ ≤ ∑ x ∈ U, (F.filter (fun A => x ∈ A)).card := card_biUnion_le
+            _ ≤ ∑ _x ∈ U, k.factorial * (r - 1) ^ k := sum_le_sum hall
             _ = U.card * (k.factorial * (r - 1) ^ k) := by simp
             _ ≤ ((r - 1) * (k + 1)) * (k.factorial * (r - 1) ^ k) :=
                 Nat.mul_le_mul_right _ hUcard
@@ -101,39 +101,39 @@ private lemma erdos_rado_sunflower (r n : ℕ) :
       let Fx : Finset (Finset (Fin n)) := F.filter (fun A => x ∈ A)
       let F' : Finset (Finset (Fin n)) := Fx.image (fun A => A.erase x)
       have hF'card : F'.card = Fx.card := by
-        apply Finset.card_image_of_injOn
+        apply card_image_of_injOn
         intro A hA B hB hEq
-        have hxA : x ∈ A := (Finset.mem_filter.mp hA).2
-        have hxB : x ∈ B := (Finset.mem_filter.mp hB).2
+        have hxA : x ∈ A := (mem_filter.mp hA).2
+        have hxB : x ∈ B := (mem_filter.mp hB).2
         have h1 : insert x (A.erase x) = insert x (B.erase x) := congrArg (insert x) hEq
-        rwa [Finset.insert_erase hxA, Finset.insert_erase hxB] at h1
+        rwa [insert_erase hxA, insert_erase hxB] at h1
       have hF'unif : ∀ A' ∈ F', A'.card = k := by
         intro A' hA'
-        obtain ⟨A, hAFx, rfl⟩ := Finset.mem_image.mp hA'
-        have hAF : A ∈ F := (Finset.mem_filter.mp hAFx).1
-        have hxA : x ∈ A := (Finset.mem_filter.mp hAFx).2
-        rw [Finset.card_erase_of_mem hxA, hunif A hAF]
+        obtain ⟨A, hAFx, rfl⟩ := mem_image.mp hA'
+        have hAF : A ∈ F := (mem_filter.mp hAFx).1
+        have hxA : x ∈ A := (mem_filter.mp hAFx).2
+        rw [card_erase_of_mem hxA, hunif A hAF]
         omega
       obtain ⟨G', hG'F', hG'r, Y', hY'⟩ := ih F' hF'unif (hF'card.symm ▸ hxcard)
       have hnotmem : ∀ A' ∈ G', x ∉ A' := by
         intro A' hA'
-        obtain ⟨A, _hAFx, rfl⟩ := Finset.mem_image.mp (hG'F' hA')
-        exact Finset.notMem_erase x A
+        obtain ⟨A, _hAFx, rfl⟩ := mem_image.mp (hG'F' hA')
+        exact notMem_erase x A
       let G : Finset (Finset (Fin n)) := G'.image (fun A' => insert x A')
       refine ⟨G, ?_, ?_, insert x Y', ?_⟩
       · intro A hA
-        obtain ⟨A', hA'G', rfl⟩ := Finset.mem_image.mp hA
-        obtain ⟨B, hBFx, rfl⟩ := Finset.mem_image.mp (hG'F' hA'G')
-        have hBF : B ∈ F := (Finset.mem_filter.mp hBFx).1
-        have hxB : x ∈ B := (Finset.mem_filter.mp hBFx).2
-        rwa [Finset.insert_erase hxB]
-      · rw [Finset.card_image_of_injOn, hG'r]
+        obtain ⟨A', hA'G', rfl⟩ := mem_image.mp hA
+        obtain ⟨B, hBFx, rfl⟩ := mem_image.mp (hG'F' hA'G')
+        have hBF : B ∈ F := (mem_filter.mp hBFx).1
+        have hxB : x ∈ B := (mem_filter.mp hBFx).2
+        rwa [insert_erase hxB]
+      · rw [card_image_of_injOn, hG'r]
         intro A' hA' B' hB' hEq
         have h1 : (insert x A').erase x = (insert x B').erase x := congrArg (fun s => s.erase x) hEq
-        rwa [Finset.erase_insert (hnotmem A' hA'), Finset.erase_insert (hnotmem B' hB')] at h1
+        rwa [erase_insert (hnotmem A' hA'), erase_insert (hnotmem B' hB')] at h1
       · intro A hA B hB hne
-        obtain ⟨A', hA'G', rfl⟩ := Finset.mem_image.mp hA
-        obtain ⟨B', hB'G', rfl⟩ := Finset.mem_image.mp hB
+        obtain ⟨A', hA'G', rfl⟩ := mem_image.mp hA
+        obtain ⟨B', hB'G', rfl⟩ := mem_image.mp hB
         have hne' : A' ≠ B' := fun h => hne (congrArg (insert x) h)
         rw [← hY' A' hA'G' B' hB'G' hne']
         ext y

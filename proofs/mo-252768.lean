@@ -1,35 +1,36 @@
 import OMAStatements.S_mo_252768
+open Real
 
 open OMA.S_mo_252768
 
 private lemma sqrt_lipschitz_of_lower_bound {m u v : ℝ}
     (hm : 0 < m) (hmu : m ≤ u) (hmv : m ≤ v) :
-    |Real.sqrt u - Real.sqrt v| ≤ |u - v| / (2 * Real.sqrt m) := by
+    |sqrt u - sqrt v| ≤ |u - v| / (2 * sqrt m) := by
   have hu : 0 ≤ u := hm.le.trans hmu
   have hv : 0 ≤ v := hm.le.trans hmv
-  have hs : 0 < Real.sqrt m := Real.sqrt_pos.2 hm
-  have hsum : 2 * Real.sqrt m ≤ Real.sqrt u + Real.sqrt v := by
-    have h₁ : Real.sqrt m ≤ Real.sqrt u := Real.sqrt_le_sqrt hmu
-    have h₂ : Real.sqrt m ≤ Real.sqrt v := Real.sqrt_le_sqrt hmv
+  have hs : 0 < sqrt m := sqrt_pos.2 hm
+  have hsum : 2 * sqrt m ≤ sqrt u + sqrt v := by
+    have h₁ : sqrt m ≤ sqrt u := sqrt_le_sqrt hmu
+    have h₂ : sqrt m ≤ sqrt v := sqrt_le_sqrt hmv
     linarith
-  have hnonneg : 0 ≤ Real.sqrt u + Real.sqrt v := by
+  have hnonneg : 0 ≤ sqrt u + sqrt v := by
     positivity
   have hid :
-      (Real.sqrt u - Real.sqrt v) * (Real.sqrt u + Real.sqrt v) = u - v := by
-    have hu_sq : (Real.sqrt u) ^ 2 = u := Real.sq_sqrt hu
-    have hv_sq : (Real.sqrt v) ^ 2 = v := Real.sq_sqrt hv
+      (sqrt u - sqrt v) * (sqrt u + sqrt v) = u - v := by
+    have hu_sq : (sqrt u) ^ 2 = u := sq_sqrt hu
+    have hv_sq : (sqrt v) ^ 2 = v := sq_sqrt hv
     nlinarith
   have hid_abs :
-      |Real.sqrt u - Real.sqrt v| * (Real.sqrt u + Real.sqrt v) = |u - v| := by
+      |sqrt u - sqrt v| * (sqrt u + sqrt v) = |u - v| := by
     calc
-      |Real.sqrt u - Real.sqrt v| * (Real.sqrt u + Real.sqrt v) =
-          |(Real.sqrt u - Real.sqrt v) * (Real.sqrt u + Real.sqrt v)| := by
+      |sqrt u - sqrt v| * (sqrt u + sqrt v) =
+          |(sqrt u - sqrt v) * (sqrt u + sqrt v)| := by
             rw [abs_mul, abs_of_nonneg hnonneg]
       _ = |u - v| := by rw [hid]
-  apply (le_div_iff₀ (by positivity : 0 < 2 * Real.sqrt m)).2
+  apply (le_div_iff₀ (by positivity : 0 < 2 * sqrt m)).2
   calc
-    |Real.sqrt u - Real.sqrt v| * (2 * Real.sqrt m) ≤
-        |Real.sqrt u - Real.sqrt v| * (Real.sqrt u + Real.sqrt v) :=
+    |sqrt u - sqrt v| * (2 * sqrt m) ≤
+        |sqrt u - sqrt v| * (sqrt u + sqrt v) :=
       mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
     _ = |u - v| := hid_abs
 
@@ -41,7 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_252768.main := by
     have hrad : 0 ≤ 1 - d ^ 2 / 4 := by
       linarith
     have hheight : (height d) ^ 2 = 1 - d ^ 2 / 4 := by
-      exact Real.sq_sqrt hrad
+      exact sq_sqrt hrad
     constructor
     · rintro ⟨h₁, h₂, hy⟩
       have hxprod : d * x = d * (d / 2) := by
@@ -52,11 +53,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_252768.main := by
         nlinarith
       refine ⟨hx, ?_⟩
       calc
-        y = Real.sqrt (y ^ 2) := (Real.sqrt_sq hy).symm
-        _ = Real.sqrt (1 - d ^ 2 / 4) := by rw [hy2]
+        y = sqrt (y ^ 2) := (sqrt_sq hy).symm
+        _ = sqrt (1 - d ^ 2 / 4) := by rw [hy2]
         _ = height d := rfl
     · rintro ⟨rfl, rfl⟩
-      refine ⟨?_, ?_, Real.sqrt_nonneg _⟩
+      refine ⟨?_, ?_, sqrt_nonneg _⟩
       · nlinarith [hheight]
       · nlinarith [hheight]
   constructor
@@ -74,12 +75,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_252768.main := by
         mul_pos (by linarith) (by positivity)
       dsimp [m]
       nlinarith
-    have hsm : 0 < Real.sqrt m := Real.sqrt_pos.2 hm
-    have hden : 0 < 2 * Real.sqrt m := by
+    have hsm : 0 < sqrt m := sqrt_pos.2 hm
+    have hden : 0 < 2 * sqrt m := by
       linarith
-    have hC : 0 ≤ 1 / (2 * Real.sqrt m) := by
+    have hC : 0 ≤ 1 / (2 * sqrt m) := by
       exact div_nonneg (by norm_num) hden.le
-    refine ⟨(2 - d) / 2, 1 / (2 * Real.sqrt m), by linarith, hC, ?_⟩
+    refine ⟨(2 - d) / 2, 1 / (2 * sqrt m), by linarith, hC, ?_⟩
     intro a b ha ha2 hb hb2 had hbd
     have hae : a < e := by
       have hlt := (abs_lt.mp had).2
@@ -105,7 +106,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_252768.main := by
       nlinarith
     have hsqrt :
         |height a - height b| ≤
-          |(1 - a ^ 2 / 4) - (1 - b ^ 2 / 4)| / (2 * Real.sqrt m) := by
+          |(1 - a ^ 2 / 4) - (1 - b ^ 2 / 4)| / (2 * sqrt m) := by
       simpa [height] using sqrt_lipschitz_of_lower_bound hm hma hmb
     have huv :
         |(1 - a ^ 2 / 4) - (1 - b ^ 2 / 4)| = |a - b| * (a + b) / 4 := by
@@ -123,10 +124,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_252768.main := by
       nlinarith
     calc
       |height a - height b| ≤
-          |(1 - a ^ 2 / 4) - (1 - b ^ 2 / 4)| / (2 * Real.sqrt m) := hsqrt
-      _ = (1 / (2 * Real.sqrt m)) *
+          |(1 - a ^ 2 / 4) - (1 - b ^ 2 / 4)| / (2 * sqrt m) := hsqrt
+      _ = (1 / (2 * sqrt m)) *
           |(1 - a ^ 2 / 4) - (1 - b ^ 2 / 4)| := by ring
-      _ ≤ (1 / (2 * Real.sqrt m)) * |a - b| :=
+      _ ≤ (1 / (2 * sqrt m)) * |a - b| :=
         mul_le_mul_of_nonneg_left hpoly hC
   constructor
   · intro r C hr hC
@@ -158,10 +159,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_252768.main := by
     have hsq : (C * t) ^ 2 < (height (2 - t)) ^ 2 := by
       have hs := mul_lt_mul_of_pos_left hkey ht
       have hh : (height (2 - t)) ^ 2 = 1 - (2 - t) ^ 2 / 4 :=
-        Real.sq_sqrt hrad
+        sq_sqrt hrad
       nlinarith [hs, hh]
     have hCt : 0 ≤ C * t := mul_nonneg hC ht.le
-    have hht : 0 ≤ height (2 - t) := Real.sqrt_nonneg _
+    have hht : 0 ≤ height (2 - t) := sqrt_nonneg _
     have hgoal : C * t < height (2 - t) := by
       by_contra h
       have hle : height (2 - t) ≤ C * t := le_of_not_gt h

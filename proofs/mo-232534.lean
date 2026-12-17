@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_232534
 import Mathlib
+open Function
+open Real
+open Finset
 
 /-!
 Idea. Everything is fiberwise linear algebra plus the chain rule.
@@ -36,8 +39,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_232534.main := by
       rw [← h']
       funext i
       show ∑ α : Fin r, ρ γ i α * (v * a t α) = v * ∑ α : Fin r, ρ γ i α * a t α
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun α _ => by ring
+      rw [mul_sum]
+      exact sum_congr rfl fun α _ => by ring
   refine ⟨?_, P2, ?_, ?_, ?_⟩
   · intro r
     refine ⟨?_, ?_, ?_⟩
@@ -67,7 +70,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_232534.main := by
       exact h1.unique (hasDerivAt_pi.mp hγ i)
     · intro m hm η hη v
       have hsc : ∀ (u : Fin m → Fin r → ℝ) (j : Fin m) (c : ℝ),
-          η (Function.update u j (fun α => c * u j α)) = c * η u := And.left hη
+          η (update u j (fun α => c * u j α)) = c * η u := And.left hη
       have halt : ∀ (u : Fin m → Fin r → ℝ) (j₁ j₂ : Fin m), j₁ ≠ j₂ → u j₁ = u j₂ →
           η u = 0 := And.right hη
       show η (fun j => pathBundleMorphism a t (v j)) = 0
@@ -79,14 +82,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_232534.main := by
         ⟨⟨0, by omega⟩, ⟨1, by omega⟩, fun h => Nat.zero_ne_one (congrArg Fin.val h)⟩
       have hz : ∀ j : Fin m, v j = 0 → η u = 0 := by
         intro j hj
-        have e : Function.update u j (fun α => 0 * u j α) = u := by
+        have e : update u j (fun α => 0 * u j α) = u := by
           funext i
           by_cases hi : i = j
-          · rw [hi, Function.update_self]
+          · rw [hi, update_self]
             funext α
             rw [hrow, hj]
             ring
-          · rw [Function.update_of_ne hi]
+          · rw [update_of_ne hi]
         have e' := hsc u j 0
         rw [e] at e'
         rw [e', zero_mul]
@@ -95,12 +98,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_232534.main := by
       · by_cases h1 : v j1 = 0
         · exact hz j1 h1
         · have e1 := hsc u j0 (v j1)
-          have e2 := hsc (Function.update u j0 (fun α => v j1 * u j0 α)) j1 (v j0)
-          have e3 : η (Function.update (Function.update u j0 (fun α => v j1 * u j0 α)) j1
-              (fun α => v j0 * Function.update u j0 (fun α => v j1 * u j0 α) j1 α)) = 0 := by
+          have e2 := hsc (update u j0 (fun α => v j1 * u j0 α)) j1 (v j0)
+          have e3 : η (update (update u j0 (fun α => v j1 * u j0 α)) j1
+              (fun α => v j0 * update u j0 (fun α => v j1 * u j0 α) j1 α)) = 0 := by
             apply halt _ j0 j1 h01
-            rw [Function.update_of_ne h01, Function.update_self, Function.update_self,
-              Function.update_of_ne (Ne.symm h01)]
+            rw [update_of_ne h01, update_self, update_self,
+              update_of_ne (Ne.symm h01)]
             funext α
             rw [hrow, hrow]
             ring
@@ -115,11 +118,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_232534.main := by
     have hC' : ∀ α β γ : Fin r, C α β γ = -C α γ β := hC
     have e : ∑ β : Fin r, ∑ γ : Fin r, (f₁ t * a t β) * (f₂ t * a t γ) * C α β γ =
         -∑ β : Fin r, ∑ γ : Fin r, (f₁ t * a t β) * (f₂ t * a t γ) * C α β γ := by
-      conv_lhs => rw [Finset.sum_comm]
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun β _ => ?_
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun γ _ => ?_
+      conv_lhs => rw [sum_comm]
+      rw [← sum_neg_distrib]
+      refine sum_congr rfl fun β _ => ?_
+      rw [← sum_neg_distrib]
+      refine sum_congr rfl fun γ _ => ?_
       rw [hC' α β γ]
       ring
     have hS : ∑ β : Fin r, ∑ γ : Fin r, (f₁ t * a t β) * (f₂ t * a t γ) * C α β γ = 0 := by
@@ -134,45 +137,45 @@ theorem OMA.solution : type_of% @OMA.S_mo_232534.main := by
       dsimp only
       have hlin : HasDerivAt (fun s => ω * s) (ω * 1) t := (hasDerivAt_id t).const_mul ω
       have hD : HasDerivAt
-          (fun s => (![R * Real.cos (ω * s), R * Real.sin (ω * s), 0] : Fin 3 → ℝ))
-          ![-(R * ω * Real.sin (ω * t)), R * ω * Real.cos (ω * t), 0] t := by
+          (fun s => (![R * cos (ω * s), R * sin (ω * s), 0] : Fin 3 → ℝ))
+          ![-(R * ω * sin (ω * t)), R * ω * cos (ω * t), 0] t := by
         rw [hasDerivAt_pi]
         intro i
         fin_cases i
-        · show HasDerivAt (fun s => R * Real.cos (ω * s)) (-(R * ω * Real.sin (ω * t))) t
+        · show HasDerivAt (fun s => R * cos (ω * s)) (-(R * ω * sin (ω * t))) t
           exact (hlin.cos.const_mul R).congr_deriv (by ring)
-        · show HasDerivAt (fun s => R * Real.sin (ω * s)) (R * ω * Real.cos (ω * t)) t
+        · show HasDerivAt (fun s => R * sin (ω * s)) (R * ω * cos (ω * t)) t
           exact (hlin.sin.const_mul R).congr_deriv (by ring)
         · show HasDerivAt (fun _ => (0 : ℝ)) 0 t
           exact hasDerivAt_const _ _
       have hA : IsAPathAt so3Anchor
-          (![R * Real.cos (ω * t), R * Real.sin (ω * t), 0] : Fin 3 → ℝ)
-          ![-(R * ω * Real.sin (ω * t)), R * ω * Real.cos (ω * t), 0]
+          (![R * cos (ω * t), R * sin (ω * t), 0] : Fin 3 → ℝ)
+          ![-(R * ω * sin (ω * t)), R * ω * cos (ω * t), 0]
           (fun _ => ![0, 0, ω]) t := by
         show anchorEval so3Anchor
-          (![R * Real.cos (ω * t), R * Real.sin (ω * t), 0] : Fin 3 → ℝ)
+          (![R * cos (ω * t), R * sin (ω * t), 0] : Fin 3 → ℝ)
           (![0, 0, ω] : Fin 3 → ℝ) =
-          ![-(R * ω * Real.sin (ω * t)), R * ω * Real.cos (ω * t), 0]
+          ![-(R * ω * sin (ω * t)), R * ω * cos (ω * t), 0]
         funext i
         fin_cases i
         · show (∑ α : Fin 3, so3Anchor
-              (![R * Real.cos (ω * t), R * Real.sin (ω * t), 0] : Fin 3 → ℝ) 0 α *
-              (![0, 0, ω] : Fin 3 → ℝ) α) = -(R * ω * Real.sin (ω * t))
+              (![R * cos (ω * t), R * sin (ω * t), 0] : Fin 3 → ℝ) 0 α *
+              (![0, 0, ω] : Fin 3 → ℝ) α) = -(R * ω * sin (ω * t))
           rw [Fin.sum_univ_three]
-          show (0 : ℝ) * 0 + 0 * 0 + -(R * Real.sin (ω * t)) * ω =
-            -(R * ω * Real.sin (ω * t))
+          show (0 : ℝ) * 0 + 0 * 0 + -(R * sin (ω * t)) * ω =
+            -(R * ω * sin (ω * t))
           ring
         · show (∑ α : Fin 3, so3Anchor
-              (![R * Real.cos (ω * t), R * Real.sin (ω * t), 0] : Fin 3 → ℝ) 1 α *
-              (![0, 0, ω] : Fin 3 → ℝ) α) = R * ω * Real.cos (ω * t)
+              (![R * cos (ω * t), R * sin (ω * t), 0] : Fin 3 → ℝ) 1 α *
+              (![0, 0, ω] : Fin 3 → ℝ) α) = R * ω * cos (ω * t)
           rw [Fin.sum_univ_three]
-          show -(0 : ℝ) * 0 + 0 * 0 + R * Real.cos (ω * t) * ω =
-            R * ω * Real.cos (ω * t)
+          show -(0 : ℝ) * 0 + 0 * 0 + R * cos (ω * t) * ω =
+            R * ω * cos (ω * t)
           ring
         · show (∑ α : Fin 3, so3Anchor
-              (![R * Real.cos (ω * t), R * Real.sin (ω * t), 0] : Fin 3 → ℝ) 2 α *
+              (![R * cos (ω * t), R * sin (ω * t), 0] : Fin 3 → ℝ) 2 α *
               (![0, 0, ω] : Fin 3 → ℝ) α) = 0
           rw [Fin.sum_univ_three]
-          show R * Real.sin (ω * t) * 0 + -(R * Real.cos (ω * t)) * 0 + 0 * ω = (0 : ℝ)
+          show R * sin (ω * t) * 0 + -(R * cos (ω * t)) * 0 + 0 * ω = (0 : ℝ)
           ring
       exact ⟨hD, hA, (P2 3 3 so3Anchor _ _ _ t).mpr hA⟩

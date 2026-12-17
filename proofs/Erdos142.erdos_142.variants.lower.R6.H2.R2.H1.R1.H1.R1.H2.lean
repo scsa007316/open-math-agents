@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H1_R1_H1_R1
 import Mathlib
+open ZMod
 
 /-! Varnavides-type averaging over affine intervals in ZMod p. -/
 
@@ -15,12 +16,12 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H1_R1_H1
     rcases Nat.eq_zero_or_pos M with h | h
     · subst h; norm_num at hδM
     · exact h
-  have hM0 : (0:ℝ) < M := by exact_mod_cast hMpos
-  have hM1 : (1:ℝ) ≤ M := by exact_mod_cast hMpos
+  have hM0 : (0:ℝ) < M := mod_cast hMpos
+  have hM1 : (1:ℝ) ≤ M := mod_cast hMpos
   have hdiag : E.card ≤ Q.card := by
-    apply Finset.card_le_card_of_injOn (fun x => (x, x))
+    apply card_le_card_of_injOn (fun x => (x, x))
     · intro x hx
-      simp only [hQ, Finset.mem_coe, Finset.mem_filter, Finset.mem_product] at hx ⊢
+      simp only [hQ, mem_coe, mem_filter, mem_product] at hx ⊢
       refine ⟨⟨hx, hx⟩, ?_, ?_⟩
       · have : (2:ZMod p) * x - x = x := by ring
         rw [this]; exact hx
@@ -29,7 +30,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H1_R1_H1
     · intro x _ y _ h
       simpa using congrArg Prod.fst h
   by_cases hpM : p ≤ M
-  · have hpMr : (p:ℝ) ≤ M := by exact_mod_cast hpM
+  · have hpMr : (p:ℝ) ≤ M := mod_cast hpM
     have h1 : (p:ℝ) ^ 2 / (M:ℝ) ^ 4 ≤ 1 := by
       rw [div_le_one (by positivity)]
       have h2 : (p:ℝ) ^ 2 ≤ (M:ℝ) ^ 2 := by gcongr
@@ -37,33 +38,33 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H1_R1_H1
         have : (1:ℝ) ≤ (M:ℝ) ^ 2 := by nlinarith
         nlinarith
       linarith
-    have hE1 : (1:ℝ) ≤ E.card := by exact_mod_cast hE
-    have hEQ : (E.card:ℝ) ≤ Q.card := by exact_mod_cast hdiag
+    have hE1 : (1:ℝ) ≤ E.card := mod_cast hE
+    have hEQ : (E.card:ℝ) ≤ Q.card := mod_cast hdiag
     linarith
   push Not at hpM
   let S : ZMod p × ZMod p → Finset ℕ :=
     fun g => (range M).filter (fun i => g.1 + g.2 * (i : ZMod p) ∈ E)
   have hsum_b : ∀ b : ZMod p, ∑ a : ZMod p, (S (a, b)).card = M * E.card := by
     intro b
-    simp only [S, Finset.card_filter]
-    rw [Finset.sum_comm]
+    simp only [S, card_filter]
+    rw [sum_comm]
     have : ∀ i ∈ range M,
         ∑ a : ZMod p, (if a + b * (i : ZMod p) ∈ E then 1 else 0) = E.card := by
       intro i _
       rw [Fintype.sum_equiv (Equiv.addRight (b * (i : ZMod p)))
         (fun a => if a + b * (i : ZMod p) ∈ E then 1 else 0)
         (fun x => if x ∈ E then 1 else 0) (fun _ => rfl)]
-      rw [Finset.sum_boole]
+      rw [sum_boole]
       simp
-    rw [Finset.sum_congr rfl this]
+    rw [sum_congr rfl this]
     simp
   set T : Finset (ZMod p × ZMod p) := (univ : Finset (ZMod p)) ×ˢ (univ.erase 0) with hT
   have hTcard : T.card = p * (p - 1) := by
-    simp [hT, Finset.card_product, Finset.card_erase_of_mem, ZMod.card]
+    simp [hT, card_product, card_erase_of_mem, ZMod.card]
   have hTsum : ∑ g ∈ T, (S g).card = (p - 1) * (M * E.card) := by
-    rw [hT, Finset.sum_product_right]
-    rw [Finset.sum_congr rfl (fun b _ => hsum_b b)]
-    simp [Finset.card_erase_of_mem, ZMod.card]
+    rw [hT, sum_product_right]
+    rw [sum_congr rfl (fun b _ => hsum_b b)]
+    simp [card_erase_of_mem, ZMod.card]
   set G := T.filter (fun g => δ * M ≤ 2 * ((S g).card : ℝ)) with hG
   have hSle : ∀ g, (S g).card ≤ M := fun g => by
     simpa using Finset.card_filter_le (range M) (fun i => g.1 + g.2 * (i : ZMod p) ∈ E)
@@ -75,40 +76,40 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H1_R1_H1
       rw [hTsum]; push_cast [hp1]; ring
     rw [← h0]
     push_cast
-    rw [← Finset.sum_filter_add_sum_filter_not T (fun g => δ * M ≤ 2 * ((S g).card : ℝ))]
+    rw [← sum_filter_add_sum_filter_not T (fun g => δ * M ≤ 2 * ((S g).card : ℝ))]
     gcongr
     · calc ∑ x ∈ G, ((S x).card : ℝ) ≤ ∑ x ∈ G, (M : ℝ) :=
-            Finset.sum_le_sum (fun g _ => by exact_mod_cast hSle g)
+            sum_le_sum (fun g _ => by exact_mod_cast hSle g)
         _ = G.card * M := by simp
     · calc ∑ x ∈ T.filter (fun g => ¬ δ * M ≤ 2 * ((S g).card : ℝ)), ((S x).card : ℝ)
             ≤ ∑ x ∈ T.filter (fun g => ¬ δ * M ≤ 2 * ((S g).card : ℝ)), (δ * M / 2) :=
-            Finset.sum_le_sum (fun g hg => by
-              simp only [Finset.mem_filter] at hg; linarith [hg.2])
+            sum_le_sum (fun g hg => by
+              simp only [mem_filter] at hg; linarith [hg.2])
         _ ≤ ∑ x ∈ T, (δ * M / 2) :=
-            Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+            sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
               (fun _ _ _ => by linarith)
         _ = T.card * (δ * M / 2) := by simp
   -- injection
   have hch : ∀ g ∈ G, ∃ id : ℕ × ℕ, 0 < id.2 ∧ ∀ j : ℕ, j < 4 → id.1 + j * id.2 ∈ S g := by
     intro g hg
-    simp only [hG, Finset.mem_filter] at hg
-    obtain ⟨a, d, hd, h⟩ := hF (S g) (Finset.filter_subset _ _) hg.2
+    simp only [hG, mem_filter] at hg
+    obtain ⟨a, d, hd, h⟩ := hF (S g) (filter_subset _ _) hg.2
     exact ⟨(a, d), hd, h⟩
   choose! f hf0 hf using hch
   have hGQ : G.card ≤ Q.card * (M * M) := by
-    have := Finset.card_le_card_of_injOn
+    have := card_le_card_of_injOn
       (s := G) (t := Q ×ˢ (range M ×ˢ range M))
       (fun g => ((g.1 + g.2 * ((f g).1 : ZMod p),
         g.1 + g.2 * (((f g).1 + (f g).2 : ℕ) : ZMod p)), f g)) ?_ ?_
-    · simpa [Finset.card_product] using this
+    · simpa [card_product] using this
     · intro g hg
       have hg' : g ∈ G := hg
       have h0 := hf g hg' 0 (by norm_num)
       have h1 := hf g hg' 1 (by norm_num)
       have h2 := hf g hg' 2 (by norm_num)
       have h3 := hf g hg' 3 (by norm_num)
-      simp only [S, Finset.mem_filter, Finset.mem_range] at h0 h1 h2 h3
-      simp only [Finset.mem_coe, Finset.mem_product, hQ, Finset.mem_filter, Finset.mem_range]
+      simp only [S, mem_filter, mem_range] at h0 h1 h2 h3
+      simp only [mem_coe, mem_product, hQ, mem_filter, mem_range]
       push_cast at h0 h1 h2 h3 ⊢
       refine ⟨⟨⟨by simpa using h0.2, by simpa using h1.2⟩, ?_, ?_⟩, by simpa using h0.1, ?_⟩
       · have e : 2 * (g.1 + g.2 * (((f g).1 : ZMod p) + ((f g).2 : ZMod p))) -
@@ -127,13 +128,13 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H1_R1_H1
       rw [hfe] at hx hy
       have hdM : (f g').2 < M := by
         have h1 := hf g hg1 1 (by norm_num)
-        simp only [S, Finset.mem_filter, Finset.mem_range] at h1
+        simp only [S, mem_filter, mem_range] at h1
         rw [hfe] at h1; omega
       have hd0 : ((f g').2 : ZMod p) ≠ 0 := by
         have hpos := hf0 g hg1
         rw [hfe] at hpos
         intro h
-        rw [ZMod.natCast_eq_zero_iff] at h
+        rw [natCast_eq_zero_iff] at h
         have := Nat.le_of_dvd hpos h
         omega
       push_cast at hy
@@ -154,8 +155,8 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H1_R1_H1
     have : ((p:ℝ) - 1) * (M * E.card) / 2 ≤ G.card * M := by linarith
     have h' : (((p:ℝ) - 1) * E.card / 2) * M ≤ G.card * M := by linarith
     exact le_of_mul_le_mul_right h' hM0
-  have hGQr : (G.card : ℝ) ≤ Q.card * ((M:ℝ) * M) := by exact_mod_cast hGQ
-  have hp5r : (5:ℝ) ≤ p := by exact_mod_cast hp5
+  have hGQr : (G.card : ℝ) ≤ Q.card * ((M:ℝ) * M) := mod_cast hGQ
+  have hp5r : (5:ℝ) ≤ p := mod_cast hp5
   rw [div_le_iff₀ (by positivity)]
   have hE0 : (0:ℝ) ≤ E.card := by positivity
   have hQ0 : (0:ℝ) ≤ Q.card := by positivity

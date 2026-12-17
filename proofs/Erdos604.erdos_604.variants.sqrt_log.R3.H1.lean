@@ -1,10 +1,11 @@
 import OMAReductions.R_Erdos604_erdos_604_variants_sqrt_log_R3
 import Mathlib
+open Real
+open Finset
 
 /-!
 # Proof of Step H1 for Erdős Problem 604 (√log variant, Reduction R3)
 
--- Credit: @bigdegenenergy
 
 We prove `OMA.R_Erdos604_erdos_604_variants_sqrt_log_R3.H1`: for any finite planar set
 `A : Finset ℝ²` in which every collinear subset has size at most `k`,
@@ -51,7 +52,7 @@ private lemma collinear_equidistant (y z : ℝ²) (hyz : y ≠ z) :
     rw [hx']
   rw [EuclideanSpace.dist_sq_eq, EuclideanSpace.dist_sq_eq,
       Fin.sum_univ_two, Fin.sum_univ_two] at hsq
-  simp only [Real.dist_eq, sq_abs] at hsq
+  simp only [dist_eq, sq_abs] at hsq
   have horth : (x 0 - p0 0) * a + (x 1 - p0 1) * b = 0 := by
     have hp00 : p0 0 = (y 0 + z 0) / 2 := by simp [p0]; ring
     have hp01 : p0 1 = (y 1 + z 1) / 2 := by simp [p0]; ring
@@ -71,7 +72,7 @@ private lemma collinear_equidistant (y z : ℝ²) (hyz : y ≠ z) :
 /-- For any finite set `s`, `s.offDiag.card + s.card = s.card ^ 2`. -/
 private lemma card_offDiag_add_card {α : Type*} [DecidableEq α] (s : Finset α) :
     s.offDiag.card + s.card = s.card ^ 2 := by
-  rw [Finset.offDiag_card, sq]
+  rw [offDiag_card, sq]
   exact Nat.sub_add_cancel (Nat.le_mul_self s.card)
 
 end OMA.Proof_Erdos604_R3_H1
@@ -92,29 +93,29 @@ theorem OMA.solution : OMA.R_Erdos604_erdos_604_variants_sqrt_log_R3.H1 := by
   have hdouble : ∑ x ∈ A, T_x x = ∑ p ∈ A.offDiag, B_p p := by
     have hL : ∑ x ∈ A, T_x x =
         ∑ x ∈ A, ∑ p ∈ A.offDiag, (if dist p.1 x = dist p.2 x then 1 else 0) := by
-      refine Finset.sum_congr rfl fun x _ => ?_
-      exact Finset.card_filter _ _
+      refine sum_congr rfl fun x _ => ?_
+      exact card_filter _ _
     have hR : ∑ p ∈ A.offDiag, B_p p =
         ∑ p ∈ A.offDiag, ∑ x ∈ A, (if dist p.1 x = dist p.2 x then 1 else 0) := by
-      refine Finset.sum_congr rfl fun p _ => ?_
-      exact Finset.card_filter _ _
-    rw [hL, hR, Finset.sum_comm]
+      refine sum_congr rfl fun p _ => ?_
+      exact card_filter _ _
+    rw [hL, hR, sum_comm]
   -- Upper bound via perpendicular bisector collinearity.
   have hupper : ∑ p ∈ A.offDiag, B_p p ≤ n * (n - 1) * k := by
     have hterm : ∀ p ∈ A.offDiag, B_p p ≤ k := by
       intro p hp
-      have hpne : p.1 ≠ p.2 := (Finset.mem_offDiag.mp hp).2.2
-      have hsub : A.filter (fun x => dist p.1 x = dist p.2 x) ⊆ A := Finset.filter_subset _ _
+      have hpne : p.1 ≠ p.2 := (mem_offDiag.mp hp).2.2
+      have hsub : A.filter (fun x => dist p.1 x = dist p.2 x) ⊆ A := filter_subset _ _
       have hcol : Collinear ℝ ((A.filter (fun x => dist p.1 x = dist p.2 x) : Finset ℝ²) : Set ℝ²) := by
         refine (OMA.Proof_Erdos604_R3_H1.collinear_equidistant p.1 p.2 hpne).subset ?_
         intro x hx
-        exact (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).2
+        exact (mem_filter.mp (mem_coe.mp hx)).2
       exact hk _ hsub hcol
     calc
-      ∑ p ∈ A.offDiag, B_p p ≤ ∑ _p ∈ A.offDiag, k := Finset.sum_le_sum hterm
-      _ = A.offDiag.card * k := by rw [Finset.sum_const, smul_eq_mul]
+      ∑ p ∈ A.offDiag, B_p p ≤ ∑ _p ∈ A.offDiag, k := sum_le_sum hterm
+      _ = A.offDiag.card * k := by rw [sum_const, smul_eq_mul]
       _ = n * (n - 1) * k := by
-        rw [Finset.offDiag_card, ← hn_def, Nat.mul_sub_one]
+        rw [offDiag_card, ← hn_def, Nat.mul_sub_one]
   -- Lower bound per pin `x ∈ A` via Cauchy–Schwarz on distance fibers.
   have hpin_lower : ∀ x ∈ A, (n - 1) ^ 2 ≤ M * (T_x x + (n - 1)) := by
     intro x hx
@@ -127,12 +128,12 @@ theorem OMA.solution : OMA.R_Erdos604_erdos_604_variants_sqrt_log_R3.H1 := by
       simp [D]
     have hDleM : D.card ≤ M := by
       rw [hDcard]
-      exact Finset.le_sup hx
+      exact le_sup hx
     have hsumF : ∑ r ∈ D, (F r).card = n - 1 := by
       have hmaps : ∀ y ∈ A.erase x, dist y x ∈ D :=
-        fun y hy => Finset.mem_image_of_mem _ hy
-      have hfib := Finset.card_eq_sum_card_fiberwise hmaps
-      rw [Finset.card_erase_of_mem hx, ← hn_def] at hfib
+        fun y hy => mem_image_of_mem _ hy
+      have hfib := card_eq_sum_card_fiberwise hmaps
+      rw [card_erase_of_mem hx, ← hn_def] at hfib
       exact hfib.symm
     have hcs : (∑ r ∈ D, (F r).card) ^ 2 ≤ D.card * ∑ r ∈ D, (F r).card ^ 2 := by
       have hcs_int :
@@ -143,32 +144,32 @@ theorem OMA.solution : OMA.R_Erdos604_erdos_604_variants_sqrt_log_R3.H1 := by
     have hsum_sq : ∑ r ∈ D, (F r).card ^ 2 ≤ T_x x + (n - 1) := by
       have hsplit : ∑ r ∈ D, (F r).card ^ 2 =
           (∑ r ∈ D, (F r).offDiag.card) + ∑ r ∈ D, (F r).card := by
-        rw [← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun r _ =>
+        rw [← sum_add_distrib]
+        exact sum_congr rfl fun r _ =>
           (OMA.Proof_Erdos604_R3_H1.card_offDiag_add_card (F r)).symm
       rw [hsplit, hsumF]
       refine Nat.add_le_add_right ?_ (n - 1)
       have hdisj : Set.PairwiseDisjoint (D : Set ℝ) (fun r => (F r).offDiag) := by
         intro r1 _ r2 _ hne
         dsimp only [Function.onFun]
-        rw [Finset.disjoint_left]
+        rw [disjoint_left]
         intro p hp1 hp2
-        have h1 : dist p.1 x = r1 := (Finset.mem_filter.mp (Finset.mem_offDiag.mp hp1).1).2
-        have h2 : dist p.1 x = r2 := (Finset.mem_filter.mp (Finset.mem_offDiag.mp hp2).1).2
+        have h1 : dist p.1 x = r1 := (mem_filter.mp (mem_offDiag.mp hp1).1).2
+        have h2 : dist p.1 x = r2 := (mem_filter.mp (mem_offDiag.mp hp2).1).2
         exact hne (h1.symm.trans h2)
       have hsub : D.biUnion (fun r => (F r).offDiag) ⊆
           A.offDiag.filter (fun p => dist p.1 x = dist p.2 x) := by
         intro p hp
-        obtain ⟨r, _, hpr⟩ := Finset.mem_biUnion.mp hp
-        obtain ⟨hp1, hp2, hpne⟩ := Finset.mem_offDiag.mp hpr
-        obtain ⟨hp1E, hd1⟩ := Finset.mem_filter.mp hp1
-        obtain ⟨hp2E, hd2⟩ := Finset.mem_filter.mp hp2
-        refine Finset.mem_filter.mpr ⟨Finset.mem_offDiag.mpr ?_, hd1.trans hd2.symm⟩
-        exact ⟨Finset.mem_of_mem_erase hp1E, Finset.mem_of_mem_erase hp2E, hpne⟩
+        obtain ⟨r, _, hpr⟩ := mem_biUnion.mp hp
+        obtain ⟨hp1, hp2, hpne⟩ := mem_offDiag.mp hpr
+        obtain ⟨hp1E, hd1⟩ := mem_filter.mp hp1
+        obtain ⟨hp2E, hd2⟩ := mem_filter.mp hp2
+        refine mem_filter.mpr ⟨mem_offDiag.mpr ?_, hd1.trans hd2.symm⟩
+        exact ⟨mem_of_mem_erase hp1E, mem_of_mem_erase hp2E, hpne⟩
       calc
         ∑ r ∈ D, (F r).offDiag.card = (D.biUnion (fun r => (F r).offDiag)).card :=
-          (Finset.card_biUnion hdisj).symm
-        _ ≤ T_x x := Finset.card_le_card hsub
+          (card_biUnion hdisj).symm
+        _ ≤ T_x x := card_le_card hsub
     calc
       (n - 1) ^ 2 = (∑ r ∈ D, (F r).card) ^ 2 := by rw [hsumF]
       _ ≤ D.card * ∑ r ∈ D, (F r).card ^ 2 := hcs
@@ -178,11 +179,11 @@ theorem OMA.solution : OMA.R_Erdos604_erdos_604_variants_sqrt_log_R3.H1 := by
   have htotal : n * (n - 1) * (n - 1) ≤ n * (n - 1) * ((k + 1) * M) := by
     calc
       n * (n - 1) * (n - 1) = ∑ _x ∈ A, (n - 1) ^ 2 := by
-        rw [Finset.sum_const, smul_eq_mul, ← hn_def, sq, mul_assoc]
-      _ ≤ ∑ x ∈ A, M * (T_x x + (n - 1)) := Finset.sum_le_sum hpin_lower
-      _ = M * ∑ x ∈ A, (T_x x + (n - 1)) := by rw [Finset.mul_sum]
+        rw [sum_const, smul_eq_mul, ← hn_def, sq, mul_assoc]
+      _ ≤ ∑ x ∈ A, M * (T_x x + (n - 1)) := sum_le_sum hpin_lower
+      _ = M * ∑ x ∈ A, (T_x x + (n - 1)) := by rw [mul_sum]
       _ = M * ((∑ x ∈ A, T_x x) + n * (n - 1)) := by
-        rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, ← hn_def]
+        rw [sum_add_distrib, sum_const, smul_eq_mul, ← hn_def]
       _ = M * ((∑ p ∈ A.offDiag, B_p p) + n * (n - 1)) := by rw [hdouble]
       _ ≤ M * (n * (n - 1) * k + n * (n - 1)) :=
         Nat.mul_le_mul_left M (Nat.add_le_add_right hupper _)

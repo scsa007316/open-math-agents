@@ -1,6 +1,7 @@
 import OMAReductions.R_arxiv_2606_12271_R2
+open Finset
 
-/- Credit: @bigdegenenergy. -/
+/-. -/
 
 open OMA.S_arxiv_2606_12271
 
@@ -8,7 +9,7 @@ namespace OMA.H1aux
 
 open Classical in
 noncomputable def inc {n m : ℕ} (ends : Ends n m) (v : Fin n) : Finset (Fin m) :=
-  (Finset.univ : Finset (Fin m)).filter fun e => Incident ends e v
+  (univ : Finset (Fin m)).filter fun e => Incident ends e v
 
 theorem mem_inc {n m : ℕ} (ends : Ends n m) (v : Fin n) (e : Fin m) :
     e ∈ inc ends v ↔ Incident ends e v := by
@@ -18,7 +19,7 @@ theorem card_inc_le {n m : ℕ} (ends : Ends n m) (v : Fin n) :
     (inc ends v).card ≤ maxDegree ends := by
   classical
   unfold maxDegree inc
-  have := Finset.le_sup (f := fun v => ((Finset.univ : Finset (Fin m)).filter fun e => Incident ends e v).card) (Finset.mem_univ v)
+  have := le_sup (f := fun v => ((univ : Finset (Fin m)).filter fun e => Incident ends e v).card) (mem_univ v)
   exact this
 
 theorem sum_card_inc {n m : ℕ} (ends : Ends n m) (h : ∀ e, (ends e).1 ≠ (ends e).2) :
@@ -26,35 +27,35 @@ theorem sum_card_inc {n m : ℕ} (ends : Ends n m) (h : ∀ e, (ends e).1 ≠ (e
   classical
   have h1 : ∀ v, (inc ends v).card = ∑ e : Fin m, if Incident ends e v then 1 else 0 := by
     intro v
-    rw [← Finset.card_filter]
+    rw [← card_filter]
     congr 1
   have h2 : ∀ e : Fin m, (∑ v : Fin n, if Incident ends e v then 1 else 0) = 2 := by
     intro e
-    have : (Finset.univ.filter fun v => Incident ends e v) = {(ends e).1, (ends e).2} := by
+    have : (univ.filter fun v => Incident ends e v) = {(ends e).1, (ends e).2} := by
       ext v; simp [Incident, eq_comm]
-    rw [← Finset.card_filter, this, Finset.card_pair (h e)]
+    rw [← card_filter, this, card_pair (h e)]
   simp only [h1]
-  rw [Finset.sum_comm]
+  rw [sum_comm]
   simp [h2, mul_comm]
 
 theorem no_zero {n m : ℕ} (ends : Ends n m) (hcrit : EdgeCritical ends) (v : Fin n)
     (h0 : (inc ends v).card = 0) : False := by
   obtain ⟨_, hnc, hmin⟩ := hcrit
   apply hnc
-  apply hmin (Finset.univ.erase v) Finset.univ
+  apply hmin (univ.erase v) univ
   · intro e _
     have hne : e ∉ inc ends v := by
       intro hm
-      rw [Finset.card_eq_zero] at h0
+      rw [card_eq_zero] at h0
       rw [h0] at hm
       simp at hm
     rw [mem_inc] at hne
     unfold Incident at hne
     push_neg at hne
-    simp [Finset.mem_erase, hne.1, hne.2]
+    simp [mem_erase, hne.1, hne.2]
   · left
     intro h
-    have : v ∈ Finset.univ.erase v := by rw [h]; exact Finset.mem_univ v
+    have : v ∈ univ.erase v := by rw [h]; exact mem_univ v
     simp at this
 
 theorem key {n m : ℕ} (ends : Ends n m) (hl : ∀ e, (ends e).1 ≠ (ends e).2)
@@ -93,43 +94,43 @@ theorem key {n m : ℕ} (ends : Ends n m) (hl : ∀ e, (ends e).1 ≠ (ends e).2
   by_contra hfg
   have hsub : ({e, f, g} : Finset (Fin m)) ⊆ inc ends u := by
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [mem_insert, mem_singleton] at hx
     rw [mem_inc]
     rcases hx with rfl | rfl | rfl <;> assumption
   have hc : ({e, f, g} : Finset (Fin m)).card = 3 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_pair hfg]
-    simp only [Finset.mem_insert, Finset.mem_singleton]
+    rw [card_insert_of_notMem, card_pair hfg]
+    simp only [mem_insert, mem_singleton]
     rintro (h | h)
     · exact hf h.symm
     · exact hg h.symm
-  have := Finset.card_le_card hsub
+  have := card_le_card hsub
   have := card_inc_le ends u
   omega
 
 theorem no_one {n m : ℕ} (ends : Ends n m) (hl : ∀ e, (ends e).1 ≠ (ends e).2)
     (hd : maxDegree ends = 2) (hcrit : EdgeCritical ends) (v : Fin n)
     (h1 : (inc ends v).card = 1) : False := by
-  obtain ⟨e, hv⟩ := Finset.card_eq_one.1 h1
+  obtain ⟨e, hv⟩ := card_eq_one.1 h1
   obtain ⟨_, hnc, hmin⟩ := hcrit
-  have hcol : Colorable ends (Finset.univ.erase e) (maxDegree ends) := by
-    apply hmin Finset.univ (Finset.univ.erase e)
+  have hcol : Colorable ends (univ.erase e) (maxDegree ends) := by
+    apply hmin univ (univ.erase e)
     · intro e' _
-      exact ⟨Finset.mem_univ _, Finset.mem_univ _⟩
+      exact ⟨mem_univ _, mem_univ _⟩
     · right
       intro h
-      have : e ∈ Finset.univ.erase e := by rw [h]; exact Finset.mem_univ e
+      have : e ∈ univ.erase e := by rw [h]; exact mem_univ e
       simp at this
   apply hnc
   rw [hd] at hcol ⊢
   obtain ⟨c, hc⟩ := hcol
   have hex : ∃ col : Fin 2, ∀ (f : Fin m) (hf : f ≠ e),
       (∃ u, Incident ends f u ∧ Incident ends e u) →
-        c ⟨f, Finset.mem_erase.2 ⟨hf, Finset.mem_univ _⟩⟩ ≠ col := by
+        c ⟨f, mem_erase.2 ⟨hf, mem_univ _⟩⟩ ≠ col := by
     by_cases hs : ∃ (f : Fin m), ∃ (_ : f ≠ e), ∃ u, Incident ends f u ∧ Incident ends e u
     · obtain ⟨f0, hf0, hu0⟩ := hs
       obtain ⟨col, hcol⟩ : ∃ col : Fin 2,
-          col ≠ c ⟨f0, Finset.mem_erase.2 ⟨hf0, Finset.mem_univ _⟩⟩ := by
-        generalize c ⟨f0, Finset.mem_erase.2 ⟨hf0, Finset.mem_univ _⟩⟩ = x
+          col ≠ c ⟨f0, mem_erase.2 ⟨hf0, mem_univ _⟩⟩ := by
+        generalize c ⟨f0, mem_erase.2 ⟨hf0, mem_univ _⟩⟩ = x
         revert x; decide
       refine ⟨col, fun f hf hu => ?_⟩
       obtain ⟨u, hu1, hu2⟩ := hu
@@ -140,7 +141,7 @@ theorem no_one {n m : ℕ} (ends : Ends n m) (hl : ∀ e, (ends e).1 ≠ (ends e
     · exact ⟨0, fun f hf hu => absurd ⟨f, hf, hu⟩ hs⟩
   obtain ⟨col, hcol⟩ := hex
   refine ⟨fun x => if hx : x.val = e then col
-    else c ⟨x.val, Finset.mem_erase.2 ⟨hx, Finset.mem_univ _⟩⟩, ?_⟩
+    else c ⟨x.val, mem_erase.2 ⟨hx, mem_univ _⟩⟩, ?_⟩
   intro x y w hxy hxw hyw
   by_cases hx : x.val = e <;> by_cases hy : y.val = e
   · exact absurd (Subtype.ext (hx.trans hy.symm)) hxy
@@ -151,8 +152,8 @@ theorem no_one {n m : ℕ} (ends : Ends n m) (hl : ∀ e, (ends e).1 ≠ (ends e
     have hew : Incident ends e w := by rwa [hy] at hyw
     exact hcol x.val hx ⟨w, hxw, hew⟩
   · simp only [dif_neg hx, dif_neg hy]
-    exact hc ⟨x.val, Finset.mem_erase.2 ⟨hx, Finset.mem_univ _⟩⟩
-      ⟨y.val, Finset.mem_erase.2 ⟨hy, Finset.mem_univ _⟩⟩ w
+    exact hc ⟨x.val, mem_erase.2 ⟨hx, mem_univ _⟩⟩
+      ⟨y.val, mem_erase.2 ⟨hy, mem_univ _⟩⟩ w
       (fun h => hxy (Subtype.ext (Subtype.mk.inj h))) hxw hyw
 
 end OMA.H1aux
@@ -169,7 +170,7 @@ theorem OMA.solution : OMA.R_arxiv_2606_12271_R2.H1 := by
     · exact OMA.H1aux.no_one ends hl hd hcrit v h
   have hs := OMA.H1aux.sum_card_inc ends hl
   have h3 : ∑ v : Fin n, 2 ≤ ∑ v, (OMA.H1aux.inc ends v).card :=
-    Finset.sum_le_sum fun v _ => h2 v
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at h3
+    sum_le_sum fun v _ => h2 v
+  rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at h3
   rw [hd]
   omega
