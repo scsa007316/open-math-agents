@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_407270
 import Mathlib
+open Ideal.Quotient
 
 open CategoryTheory
 
@@ -13,7 +14,7 @@ noncomputable def eq0 (A : LocalData) : loops A ≃* (H0 A)ˣ :=
 lemma eq0_val (A : LocalData) (p : loops A) : ((eq0 A p : (H0 A)ˣ) : H0 A) = underlying A p := rfl
 
 lemma mem_bd (A : LocalData) (x : A.Z) : cls A x = 0 ↔ ∃ h, A.d h = x := by
-  rw [Ideal.Quotient.eq_zero_iff_mem]
+  rw [eq_zero_iff_mem]
   rfl
 
 end OMA.P_mo_407270
@@ -24,14 +25,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_407270.main := by
   · constructor
     · rintro ⟨p, hp⟩
       set u := eq0 A p
-      obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective ((u⁻¹ : (H0 A)ˣ) : H0 A)
+      obtain ⟨b, hb⟩ := mk_surjective ((u⁻¹ : (H0 A)ˣ) : H0 A)
       have e1 : ∃ h, A.d h = a * b - 1 := by
         rw [← mem_bd, map_sub, map_mul, map_one, ← hp]
-        change (u : H0 A) * Ideal.Quotient.mk _ b - 1 = 0
+        change (u : H0 A) * mk _ b - 1 = 0
         rw [hb, Units.mul_inv, sub_self]
       have e2 : ∃ k, A.d k = b * a - 1 := by
         rw [← mem_bd, map_sub, map_mul, map_one, ← hp]
-        change Ideal.Quotient.mk _ b * (u : H0 A) - 1 = 0
+        change mk _ b * (u : H0 A) - 1 = 0
         rw [hb, Units.inv_mul, sub_self]
       obtain ⟨h, hh⟩ := e1
       obtain ⟨k, hk⟩ := e2
@@ -45,20 +46,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_407270.main := by
         rwa [map_sub, map_mul, map_one, sub_eq_zero] at this
       let U : (H0 A)ˣ := ⟨cls A a, cls A b, h1, h2⟩
       exact ⟨(eq0 A).symm U, by rw [MulEquiv.apply_symm_apply]⟩
-  · let g : H0 A →+* H0 B := Ideal.Quotient.lift (boundaries A)
-      ((Ideal.Quotient.mk (boundaries B)).comp f) (fun x hx => by
+  · let g : H0 A →+* H0 B := lift (boundaries A)
+      ((mk (boundaries B)).comp f) (fun x hx => by
         rw [RingHom.comp_apply, mem_bd]
         exact (hiff x).mp hx)
-    have hg : ∀ x, g (cls A x) = cls B (f x) := fun x => Ideal.Quotient.lift_mk _ _ _
+    have hg : ∀ x, g (cls A x) = cls B (f x) := fun x => lift_mk _ _ _
     have hinj : Function.Injective g := by
       rw [injective_iff_map_eq_zero]
       intro y hy
-      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+      obtain ⟨x, rfl⟩ := mk_surjective y
       rw [hg, mem_bd] at hy
       exact (mem_bd A x).mpr ((hiff x).mpr hy)
     have hsur : Function.Surjective g := by
       intro y
-      obtain ⟨y0, rfl⟩ := Ideal.Quotient.mk_surjective y
+      obtain ⟨y0, rfl⟩ := mk_surjective y
       obtain ⟨x, h, hh⟩ := hsurj y0
       refine ⟨cls A x, ?_⟩
       rw [hg]
