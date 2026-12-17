@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_292406
+open Finset
 
 open OMA.S_mo_292406
 
@@ -33,9 +34,9 @@ theorem termwise (S : Finset (ℝ × ℝ))
         (({x} : Finset (ℝ × ℝ)) ×ˢ S.erase x) ∪ (S.erase x ×ˢ ({x} : Finset (ℝ × ℝ))) := by
       intro p hp
       unfold pairsThrough at hp
-      simp only [Finset.mem_filter, Finset.mem_product] at hp
+      simp only [mem_filter, mem_product] at hp
       obtain ⟨⟨h1, h2⟩, hne, hc⟩ := hp
-      simp only [Finset.mem_union, Finset.mem_product, Finset.mem_singleton, Finset.mem_erase]
+      simp only [mem_union, mem_product, mem_singleton, mem_erase]
       by_cases e1 : p.1 = x
       · left
         refine ⟨e1, ?_, h2⟩
@@ -47,24 +48,24 @@ theorem termwise (S : Finset (ℝ × ℝ))
         · exact absurd hc (H p.1 h1 p.2 h2 x hx hne e1 e2)
     calc (pairsThrough S x).card
         ≤ ((({x} : Finset (ℝ × ℝ)) ×ˢ S.erase x) ∪ (S.erase x ×ˢ ({x} : Finset (ℝ × ℝ)))).card :=
-          Finset.card_le_card hsub
+          card_le_card hsub
       _ ≤ (({x} : Finset (ℝ × ℝ)) ×ˢ S.erase x).card + (S.erase x ×ˢ ({x} : Finset (ℝ × ℝ))).card :=
-          Finset.card_union_le _ _
+          card_union_le _ _
       _ = 2 * (S.card - 1) := by
-          rw [Finset.card_product, Finset.card_product, Finset.card_singleton,
-            Finset.card_erase_of_mem hx]
+          rw [card_product, card_product, card_singleton,
+            card_erase_of_mem hx]
           ring
-  · apply Finset.card_le_card_of_injOn (fun p => p.1)
+  · apply card_le_card_of_injOn (fun p => p.1)
     · intro p hp
       have hp' : p ∈ pairsThrough S x := hp
       unfold pairsThrough at hp'
-      simp only [Finset.mem_filter, Finset.mem_product] at hp'
+      simp only [mem_filter, mem_product] at hp'
       exact hp'.1.1
     · intro p hp q hq hpq
       have hp' : p ∈ pairsThrough S x := hp
       have hq' : q ∈ pairsThrough S x := hq
       unfold pairsThrough at hp' hq'
-      simp only [Finset.mem_filter, Finset.mem_product] at hp' hq'
+      simp only [mem_filter, mem_product] at hp' hq'
       obtain ⟨⟨hp1, hp2⟩, hpne, hpc⟩ := hp'
       obtain ⟨⟨hq1, hq2⟩, hqne, hqc⟩ := hq'
       replace hpq : p.1 = q.1 := hpq
@@ -80,4 +81,4 @@ end OMA.P_mo_292406
 
 theorem OMA.solution : type_of% @OMA.S_mo_292406.main := by
   intro S N H
-  exact Finset.sum_le_sum fun x _ => OMA.P_mo_292406.termwise S H x
+  exact sum_le_sum fun x _ => OMA.P_mo_292406.termwise S H x

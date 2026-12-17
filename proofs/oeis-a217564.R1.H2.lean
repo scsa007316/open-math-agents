@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a217564_R1
+open Real
 
 /-!
 # The number of primes in `(x/2, x]` is unbounded
@@ -43,27 +44,27 @@ theorem real_bound (C k : ℕ) (hk : Nat.primeCounting (2 ^ k) ≤ C * k) :
     2 ^ k ≤ k + 1 + C * k * k := by
   have A := Chebyshev.psi_ge (2 ^ k)
   have B := Chebyshev.psi_le_primeCounting_mul_log (2 ^ k)
-  have hc : (Nat.primeCounting (2 ^ k) : ℝ) ≤ (C : ℝ) * k := by exact_mod_cast hk
-  have l2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hlog : Real.log ((2 ^ k : ℕ) : ℝ) = k * Real.log 2 := by
+  have hc : (Nat.primeCounting (2 ^ k) : ℝ) ≤ (C : ℝ) * k := mod_cast hk
+  have l2 : 0 < log 2 := log_pos (by norm_num)
+  have hlog : log ((2 ^ k : ℕ) : ℝ) = k * log 2 := by
     push_cast
-    rw [Real.log_pow]
-  have hlog1 : Real.log (((2 ^ k : ℕ) : ℝ) + 1) ≤ (k + 1) * Real.log 2 := by
+    rw [log_pow]
+  have hlog1 : log (((2 ^ k : ℕ) : ℝ) + 1) ≤ (k + 1) * log 2 := by
     have hle : (((2 ^ k : ℕ) : ℝ) + 1) ≤ (2 : ℝ) ^ (k + 1) := by
       have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
-      have h' : (1 : ℝ) ≤ ((2 ^ k : ℕ) : ℝ) := by exact_mod_cast this
+      have h' : (1 : ℝ) ≤ ((2 ^ k : ℕ) : ℝ) := mod_cast this
       push_cast at h' ⊢
       rw [pow_succ]
       linarith
-    calc Real.log (((2 ^ k : ℕ) : ℝ) + 1) ≤ Real.log ((2 : ℝ) ^ (k + 1)) :=
-          Real.log_le_log (by positivity) hle
-      _ = (k + 1) * Real.log 2 := by
-          rw [Real.log_pow]; push_cast; ring
+    calc log (((2 ^ k : ℕ) : ℝ) + 1) ≤ log ((2 : ℝ) ^ (k + 1)) :=
+          log_le_log (by positivity) hle
+      _ = (k + 1) * log 2 := by
+          rw [log_pow]; push_cast; ring
   rw [hlog] at B
-  have hk0 : (0 : ℝ) ≤ k * Real.log 2 := by positivity
-  have hB2 : (Nat.primeCounting (2 ^ k) : ℝ) * (k * Real.log 2) ≤ ((C : ℝ) * k) * (k * Real.log 2) :=
+  have hk0 : (0 : ℝ) ≤ k * log 2 := by positivity
+  have hB2 : (Nat.primeCounting (2 ^ k) : ℝ) * (k * log 2) ≤ ((C : ℝ) * k) * (k * log 2) :=
     mul_le_mul_of_nonneg_right hc hk0
-  have hmain : (((2 ^ k : ℕ) : ℝ)) * Real.log 2 ≤ ((k : ℝ) + 1 + C * k * k) * Real.log 2 := by
+  have hmain : (((2 ^ k : ℕ) : ℝ)) * log 2 ≤ ((k : ℝ) + 1 + C * k * k) * log 2 := by
     nlinarith
   have hreal : (((2 ^ k : ℕ) : ℝ)) ≤ (k : ℝ) + 1 + C * k * k := le_of_mul_le_mul_right hmain l2
   exact_mod_cast hreal

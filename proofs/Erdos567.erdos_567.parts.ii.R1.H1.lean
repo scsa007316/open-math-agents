@@ -1,34 +1,35 @@
 import OMAReductions.R_Erdos567_erdos_567_parts_ii_R1
+open Finset
 
 open SimpleGraph Erdos567
 open scoped Classical
 
 private lemma card_ordered_edges_eq_ncard {n : ℕ} (H : SimpleGraph (Fin n)) :
-    (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ H.Adj p.1 p.2)).card =
+    (univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ H.Adj p.1 p.2)).card =
       H.edgeSet.ncard := by
   classical
   let E_ord : Finset (Fin n × Fin n) :=
-    Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ H.Adj p.1 p.2)
+    univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ H.Adj p.1 p.2)
   have hbij : E_ord.card = H.edgeFinset.card := by
-    refine Finset.card_bij (fun p _ => s(p.1, p.2)) ?_ ?_ ?_
+    refine card_bij (fun p _ => s(p.1, p.2)) ?_ ?_ ?_
     · intro p hp
-      rw [SimpleGraph.mem_edgeFinset]
-      exact (Finset.mem_filter.mp hp).2.2
+      rw [mem_edgeFinset]
+      exact (mem_filter.mp hp).2.2
     · intro p₁ hp₁ p₂ hp₂ heq
-      have h1 := (Finset.mem_filter.mp hp₁).2.1
-      have h2 := (Finset.mem_filter.mp hp₂).2.1
+      have h1 := (mem_filter.mp hp₁).2.1
+      have h2 := (mem_filter.mp hp₂).2.1
       rcases Sym2.eq_iff.mp heq with ⟨ha, hb⟩ | ⟨ha, hb⟩
       · exact Prod.ext ha hb
       · omega
     · intro e he
       induction e using Sym2.ind with
       | _ u v =>
-        have huv : H.Adj u v := SimpleGraph.mem_edgeFinset.mp he
+        have huv : H.Adj u v := mem_edgeFinset.mp he
         have hne : u ≠ v := huv.ne
         rcases lt_or_gt_of_ne hne with hlt | hgt
-        · exact ⟨(u, v), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, huv⟩, rfl⟩
-        · exact ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, huv.symm⟩, Sym2.eq_swap⟩
-  rw [hbij, ← Set.ncard_coe_finset, SimpleGraph.coe_edgeFinset]
+        · exact ⟨(u, v), mem_filter.mpr ⟨mem_univ _, hlt, huv⟩, rfl⟩
+        · exact ⟨(v, u), mem_filter.mpr ⟨mem_univ _, hgt, huv.symm⟩, Sym2.eq_swap⟩
+  rw [hbij, ← Set.ncard_coe_finset, coe_edgeFinset]
 
 theorem OMA.solution : OMA.R_Erdos567_erdos_567_parts_ii_R1.H1 := by
   rintro ⟨C₀, hC₀, hram⟩
@@ -37,10 +38,10 @@ theorem OMA.solution : OMA.R_Erdos567_erdos_567_parts_ii_R1.H1 := by
   have hnoiso : ∀ v : Fin n, ∃ w : Fin n, H.Adj v w := by
     intro v
     have hpos : 0 < (H.neighborFinset v).card := hdeg v
-    obtain ⟨w, hw⟩ := Finset.card_pos.mp hpos
-    exact ⟨w, (SimpleGraph.mem_neighborFinset H v w).mp hw⟩
+    obtain ⟨w, hw⟩ := card_pos.mp hpos
+    exact ⟨w, (mem_neighborFinset H v w).mp hw⟩
   clear hdeg inst
-  let m : ℕ := (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ H.Adj p.1 p.2)).card
+  let m : ℕ := (univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ H.Adj p.1 p.2)).card
   have hm_eq : m = H.edgeSet.ncard := card_ordered_edges_eq_ncard H
   have hle_nat : graphRamsey K33 H ≤ C₀ * m := by
     apply Nat.sInf_le
