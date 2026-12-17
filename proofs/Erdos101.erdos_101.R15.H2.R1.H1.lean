@@ -30,30 +30,28 @@ private lemma mem_line_iff_exists_lineMap (p q r : ℝ²) :
   · rintro ⟨s, rfl⟩
     exact AffineMap.lineMap_mem s (left_mem_affineSpan_pair ℝ p q) (right_mem_affineSpan_pair ℝ p q)
 
+-- shorter proof of `line_eq_of_mem_of_ne` adapted from merged proofs/Erdos101.erdos_101.R1.H1.R2.H2.R1.H2.R1.H3.R2.H2.R1.H1.lean
 private lemma line_eq_of_mem_of_ne {a b p q : ℝ²} (hpq : p ≠ q)
     (hp : p ∈ line[ℝ, a, b]) (hq : q ∈ line[ℝ, a, b]) :
     line[ℝ, p, q] = line[ℝ, a, b] := by
-  have hle : line[ℝ, p, q] ≤ line[ℝ, a, b] := affineSpan_le.mpr (by
-    intro z hz; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-    rcases hz with rfl | rfl <;> assumption)
-  obtain ⟨sp, hsp⟩ := (mem_line_iff_exists_lineMap a b p).mp hp
-  obtain ⟨sq, hsq⟩ := (mem_line_iff_exists_lineMap a b q).mp hq
-  have hsne : sq - sp ≠ 0 := fun h => hpq (by
-    have h' : sp = sq := by linarith
-    rw [← hsp, ← hsq, h'])
-  have ha : a ∈ line[ℝ, p, q] := (mem_line_iff_exists_lineMap p q a).mpr ⟨-sp / (sq - sp), by
-    rw [← hsp, ← hsq, AffineMap.lineMap_apply, AffineMap.lineMap_apply, AffineMap.lineMap_apply]
-    ext i; simp only [vsub_eq_sub, vadd_eq_add, PiLp.add_apply, PiLp.smul_apply,
-      PiLp.sub_apply, smul_eq_mul]
-    field_simp [hsne]; ring⟩
-  have hb : b ∈ line[ℝ, p, q] := (mem_line_iff_exists_lineMap p q b).mpr ⟨(1 - sp) / (sq - sp), by
-    rw [← hsp, ← hsq, AffineMap.lineMap_apply, AffineMap.lineMap_apply, AffineMap.lineMap_apply]
-    ext i; simp only [vsub_eq_sub, vadd_eq_add, PiLp.add_apply, PiLp.smul_apply,
-      PiLp.sub_apply, smul_eq_mul]
-    field_simp [hsne]; ring⟩
-  exact le_antisymm hle (affineSpan_le.mpr (by
-    intro z hz; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-    rcases hz with rfl | rfl <;> assumption))
+  have hle : line[ℝ, p, q] ≤ line[ℝ, a, b] :=
+    affineSpan_le.2 fun x hx => by rcases hx with rfl | rfl <;> assumption
+  apply le_antisymm hle
+  intro r hr
+  rw [mem_affineSpan_pair_iff_exists_lineMap_eq] at hp hq hr ⊢
+  obtain ⟨tp, htp⟩ := hp
+  obtain ⟨tq, htq⟩ := hq
+  obtain ⟨tr, htr⟩ := hr
+  have hne : tq - tp ≠ 0 := by
+    intro h0
+    apply hpq
+    rw [← htp, ← htq, sub_eq_zero.mp h0]
+  refine ⟨(tr - tp) / (tq - tp), ?_⟩
+  ext i
+  rw [← htp, ← htq, ← htr]
+  simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+  field_simp [hne]
+  ring
 
 private theorem h1_80519 :
     ∀ η : ℝ, 0 < η → ∃ ρ : ℝ, 0 < ρ ∧ ∃ N : ℕ,

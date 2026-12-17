@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R2_H2
 import Mathlib
 
 /-
-Erdos 142, step lower.R1.H2.R3.H1.R3.H2.R2.H2.R4.H1 (reduction by @drdedge): for a prime p,
 M <= p, d != 0 and A in ZMod p with no k-term progression of nonzero step, the set B of j < M
 with a + j d in A has no k-term progression of positive step, and |B| <= r_k(M). A pullback
 argument.
@@ -13,7 +12,6 @@ one gives a progression-free subset of [1, M], so |B| <= r_k(M) (`le_r`).
 
 The lemma `xl.Dp` (progression-free means no a, d > 0 with a + i d in the set for all i < k) is
 taken unchanged from the merged proof of step lower.R1.H2.R1.H2 in this repository (first
-submitted by @adammcarter, current shorter version by @weizj99). The namespace OMADel is mine;
 `le_r` is from my filing for step lower.R1.H2.R3.H1.R3.H1.R3.H2.R4.H1.
 -/
 section
@@ -23,27 +21,16 @@ theorem Dp {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
     S.IsAPOfLengthFree k ↔ ∀ a d : ℕ, 0 < d → ¬ (∀ i < k, a + i * d ∈ S) := by
   constructor
   · intro h a d hd yW
-    have hinj : Function.Injective (fun i : ℕ => a + i * d) := by
-      intro i j hij
-      have : i * d = j * d := by simpa using hij
-      exact Nat.eq_of_mul_eq_mul_right hd this
-    have E0 : Set.IsAPOfLength (((Finset.range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) (k : ℕ∞) := by
-      refine ⟨a, d, ?_, ?_⟩
-      · show Set.encard _ = _
-        rw [Set.encard_coe_eq_coe_finsetCard, card_image_of_injective _ hinj, card_range]
-      · ext x
-        simp [smul_eq_mul]
-    have uI : (((Finset.range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) ⊆ S := by
-      intro x hx
-      simp only [coe_image, coe_range, Set.mem_image, Set.mem_Iio] at hx
-      obtain ⟨i, hi, rfl⟩ := hx
-      exact yW i hi
-    have := h _ uI E0
-    have : k ≤ 1 := by exact_mod_cast this
+    have hinj : Function.Injective (a + · * d) := fun i j hij => Nat.eq_of_mul_eq_mul_right hd (by simpa using hij)
+    have : k ≤ 1 := by
+      exact_mod_cast h ((range k).image (a + · * d) : Set ℕ)
+        (fun x hx => by obtain ⟨i, hi, rfl⟩ := mem_image.1 (mem_coe.1 hx); exact yW i (mem_range.1 hi))
+        ⟨a, d, by
+          show Set.encard _ = _
+          rw [Set.encard_coe_eq_coe_finsetCard, card_image_of_injective _ hinj, card_range], by ext x; simp [smul_eq_mul]⟩
     omega
-  · intro h t ht E0
+  · rintro h t ht ⟨a, d, fE, heq⟩
     exfalso
-    obtain ⟨a, d, fE, heq⟩ := E0
     rcases Nat.eq_zero_or_pos d with hd | hd
     · subst hd
       have : t = {a} := by
@@ -55,8 +42,7 @@ theorem Dp {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
           rfl
         · rintro rfl
           exact ⟨0, by exact_mod_cast (by omega : 0 < k), rfl⟩
-      rw [this] at fE
-      simp at fE
+      simp [this] at fE
       have : k = 1 := by exact_mod_cast fE.symm
       omega
     · apply h a d hd
@@ -79,9 +65,7 @@ theorem le_r (k N : ℕ) (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N)
   apply le_csSup
   · refine ⟨N, ?_⟩
     rintro _ ⟨T, hT, _, rfl⟩
-    have h1 := Finset.card_le_card hT
-    rw [Nat.card_Icc] at h1
-    omega
+    simpa using Finset.card_le_card hT
   · exact ⟨S, hS, hf, rfl⟩
 
 /-- Pulling a progression-free subset of ZMod p back along j ↦ a + j d, j < M ≤ p. -/
