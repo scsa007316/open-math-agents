@@ -1,4 +1,6 @@
 import OMAReductions.R_Green62_green_62_R2
+open Nat
+open Finset
 
 /-!
 # Counting proper prime powers below `p`
@@ -13,11 +15,11 @@ most `sqrt p * log 2 p`.
 namespace OMAGreen62H2
 
 theorem cover (p : ℕ) :
-    (((Finset.range p).filter IsPrimePow).filter fun a => ¬a.Prime) ⊆
-      ((Finset.Icc 2 p.sqrt) ×ˢ (Finset.Icc 2 (Nat.log 2 p))).image
+    (((range p).filter IsPrimePow).filter fun a => ¬a.Prime) ⊆
+      ((Finset.Icc 2 p.sqrt) ×ˢ (Finset.Icc 2 (log 2 p))).image
         (fun x : ℕ × ℕ => x.1 ^ x.2) := by
   intro a ha
-  simp only [Finset.mem_filter, Finset.mem_range] at ha
+  simp only [mem_filter, mem_range] at ha
   obtain ⟨⟨hap, hpow⟩, hnp⟩ := ha
   obtain ⟨q, k, hq, hk, rfl⟩ := (isPrimePow_nat_iff _).mp hpow
   have hk2 : 2 ≤ k := by
@@ -32,16 +34,16 @@ theorem cover (p : ℕ) :
     calc q * q = q ^ 2 := by ring
       _ ≤ q ^ k := Nat.pow_le_pow_right hq.pos hk2
   have h2k : 2 ^ k ≤ q ^ k := Nat.pow_le_pow_left hq2 k
-  refine Finset.mem_image.mpr ⟨(q, k), ?_, rfl⟩
-  simp only [Finset.mem_product, Finset.mem_Icc]
-  refine ⟨⟨hq2, Nat.le_sqrt.mpr (by omega)⟩, hk2, ?_⟩
-  exact Nat.le_log_of_pow_le (by norm_num) (by omega)
+  refine mem_image.mpr ⟨(q, k), ?_, rfl⟩
+  simp only [mem_product, mem_Icc]
+  refine ⟨⟨hq2, le_sqrt.mpr (by omega)⟩, hk2, ?_⟩
+  exact le_log_of_pow_le (by norm_num) (by omega)
 
 end OMAGreen62H2
 
 theorem OMA.solution : OMA.R_Green62_green_62_R2.H2 := by
   intro p
-  refine (Finset.card_le_card (OMAGreen62H2.cover p)).trans ?_
-  refine Finset.card_image_le.trans ?_
-  rw [Finset.card_product, Nat.card_Icc, Nat.card_Icc]
+  refine (card_le_card (OMAGreen62H2.cover p)).trans ?_
+  refine card_image_le.trans ?_
+  rw [card_product, card_Icc, card_Icc]
   exact Nat.mul_le_mul (by omega) (by omega)

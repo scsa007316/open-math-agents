@@ -1,19 +1,20 @@
 import OMAStatements.S_mo_266711
+open Complex
 
 open OMA.S_mo_266711
 
 theorem OMA.solution : type_of% @OMA.S_mo_266711.main := by
   intro α β a c ha hc hnc
-  have har := congrArg Complex.re ha
-  have hai := congrArg Complex.im ha
-  have hcr := congrArg Complex.re hc
-  have hci := congrArg Complex.im hc
-  simp only [Complex.add_re, Complex.add_im] at har hai
-  simp only [Complex.mul_re, Complex.mul_im] at hcr hci
+  have har := congrArg re ha
+  have hai := congrArg im ha
+  have hcr := congrArg re hc
+  have hci := congrArg im hc
+  simp only [add_re, add_im] at har hai
+  simp only [mul_re, mul_im] at hcr hci
   constructor
   · intro h
-    have hr := congrArg Complex.re h
-    have hi := congrArg Complex.im h
+    have hr := congrArg re h
+    have hi := congrArg im h
     change β.re = α.re at hr
     change β.im = -α.im at hi
     rw [hr] at har
@@ -23,22 +24,22 @@ theorem OMA.solution : type_of% @OMA.S_mo_266711.main := by
     rcases hnc with hz | hn
     · left
       refine ⟨hz, ?_⟩
-      rw [hz, Complex.zero_re] at hcr
+      rw [hz, zero_re] at hcr
       have hx : α.re = 0 := by nlinarith [sq_nonneg α.re, sq_nonneg α.im]
       have hy : α.im = 0 := by nlinarith [sq_nonneg α.re, sq_nonneg α.im]
-      apply Complex.ext
-      · simp only [Complex.zero_re]
+      apply ext
+      · simp only [zero_re]
         linarith
-      · simp only [Complex.zero_im]
+      · simp only [zero_im]
         linarith
     · right
       have hci0 : c.im = 0 := by linarith
-      rw [Complex.normSq_apply, hci0] at hn
+      rw [normSq_apply, hci0] at hn
       have hc1 : c.re = 1 := by nlinarith
       refine ⟨?_, by linarith, ?_⟩
-      · apply Complex.ext
-        · simpa only [Complex.one_re] using hc1
-        · simpa only [Complex.one_im] using hci0
+      · apply ext
+        · simpa only [one_re] using hc1
+        · simpa only [one_im] using hci0
       · rw [hc1] at hcr
         rw [← har]
         nlinarith [sq_nonneg α.im]
@@ -50,11 +51,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_266711.main := by
         simp_all
       · subst β
         simp_all
-    · rw [hz, Complex.one_re] at hcr
-      rw [hz, Complex.one_im] at hci
+    · rw [hz, one_re] at hcr
+      rw [hz, one_im] at hci
       have hi : β.im = -α.im := by linarith
       rw [hi] at hcr hci
-      apply Complex.ext
+      apply ext
       · change β.re = α.re
         have hprod : α.im * (β.re - α.re) = 0 := by nlinarith
         rcases mul_eq_zero.mp hprod with hy | hx
