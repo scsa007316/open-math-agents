@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a002485
+open Rat
+open intervalIntegral
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a002485.main := by
   intro n
@@ -11,10 +13,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002485.main := by
     push_cast
     field_simp
     ring
-  rw [h, intervalIntegral.integral_sub intervalIntegrable_const
-    (intervalIntegral.intervalIntegrable_inv_one_add_sq.const_mul _),
-    intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_inv_one_add_sq, hr,
-    Rat.cast_def]
+  rw [h, integral_sub intervalIntegrable_const
+    (intervalIntegrable_inv_one_add_sq.const_mul _),
+    integral_const, integral_const_mul, integral_inv_one_add_sq, hr,
+    cast_def]
   push_cast
   simp [abs_mul]
   field_simp

@@ -1,13 +1,15 @@
 import OMAStatements.S_mo_461307
+open EuclideanSpace
+open ENNReal
 
 open OMA.S_mo_461307
 open Set
 
 namespace OMA.P_mo_461307
 
-lemma singlePoint (x : ℝ) : EuclideanSpace.single (0 : Fin 2) x = point x 0 := by
+lemma singlePoint (x : ℝ) : single (0 : Fin 2) x = point x 0 := by
   ext i
-  fin_cases i <;> simp [point, EuclideanSpace.single_apply]
+  fin_cases i <;> simp [point, single_apply]
 
 lemma isoVar {f : ℝ → Plane} (hf : Isometry f) (s : Set ℝ) :
     eVariationOn f s = eVariationOn id s := by
@@ -25,9 +27,9 @@ open OMA.P_mo_461307
 theorem OMA.solution : type_of% @OMA.S_mo_461307.main := by
   let b : ℝ := Real.exp 1
   have hb : 0 < b := Real.exp_pos _
-  let f : ℝ → Plane := fun t => EuclideanSpace.single 0 (1 + min t (b - t))
-  have hsing : Isometry (EuclideanSpace.single (0 : Fin 2) : ℝ → Plane) :=
-    fun x y => EuclideanSpace.edist_single_same _ _ _
+  let f : ℝ → Plane := fun t => single 0 (1 + min t (b - t))
+  have hsing : Isometry (single (0 : Fin 2) : ℝ → Plane) :=
+    fun x y => edist_single_same _ _ _
   have hc : Continuous f :=
     hsing.continuous.comp (continuous_const.add (continuous_id.min
       (continuous_const.sub continuous_id)))
@@ -41,16 +43,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_461307.main := by
   refine ⟨b, hb, f, hc.continuousOn, hstart ▸ ?_, hend ▸ ?_, ?_, ?_⟩
   · exact hpt
   · exact hpt
-  · let g : ℝ → Plane := fun t => EuclideanSpace.single 0 (1 + t)
-    let k : ℝ → Plane := fun t => EuclideanSpace.single 0 (1 + (b - t))
+  · let g : ℝ → Plane := fun t => single 0 (1 + t)
+    let k : ℝ → Plane := fun t => single 0 (1 + (b - t))
     have hg : Isometry g := by
       intro x y
-      simp only [g, edist_dist, EuclideanSpace.dist_single_same, Real.dist_eq]
+      simp only [g, edist_dist, dist_single_same, Real.dist_eq]
       congr 2
       ring
     have hk : Isometry k := by
       intro x y
-      simp only [k, edist_dist, EuclideanSpace.dist_single_same, Real.dist_eq]
+      simp only [k, edist_dist, dist_single_same, Real.dist_eq]
       rw [show 1 + (b - x) - (1 + (b - y)) = -(x-y) by ring, abs_neg]
     have hfg : EqOn f g (Icc 0 (b/2)) := by
       intro t ht
@@ -66,7 +68,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_461307.main := by
     simp only [univ_inter] at hadd
     rw [← hadd, eVariationOn.congr hfg, eVariationOn.congr hfk,
       isoVar hg, isoVar hk, idVar, idVar,
-      ← ENNReal.ofReal_add (by linarith) (by linarith)]
+      ← ofReal_add (by linarith) (by linarith)]
     congr 1
     change b/2 - 0 + (b - b/2) = b
     ring

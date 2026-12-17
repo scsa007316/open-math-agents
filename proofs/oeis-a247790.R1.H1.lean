@@ -1,4 +1,3 @@
--- Credit: @MBimrose
 import OMAReductions.R_oeis_a247790_R1
 
 /-!
@@ -367,37 +366,20 @@ private theorem pell_classification {p k : ℕ} (hp : p.Prime) (hkpos : 0 < k)
   obtain ⟨s, hs⟩ := hx
   obtain ⟨y, hy⟩ := hsigma'
   -- Since p^k = s * s, k is even: k = 2 * j with j ≥ 1
-  have hk_even : Even k := by
-    have : Fact p.Prime := ⟨hp⟩
-    have hs0 : s ≠ 0 := by intro h0; rw [h0, mul_zero] at hs; exact pow_ne_zero k hp.ne_zero hs
+  have hk_even : ∃ j, k = 2 * j := by
+    haveI := Fact.mk hp
+    have hs0 : s ≠ 0 := by rintro rfl; exact pow_ne_zero k hp.ne_zero hs
     have hval := congrArg (padicValNat p) hs
     rw [padicValNat.prime_pow, padicValNat.mul hs0 hs0] at hval
     exact ⟨padicValNat p s, by omega⟩
-  obtain ⟨j, hj⟩ := hk_even
+  obtain ⟨j, rfl⟩ := hk_even
   have hjpos : 1 ≤ j := by omega
-  have h2j : k = 2 * j := by omega
-  subst h2j
   -- Compute σ(p^(2j)) = ∑ i ∈ range (2j + 1), p^i and multiply by (p - 1)
-  have hsigma : sigma 1 (p ^ (2 * j)) = ∑ i ∈ Finset.range (2 * j + 1), p ^ i := by
-    rw [sigma_one_apply_prime_pow hp]
-  have hgeom_all : ∀ n, (p - 1) * (∑ i ∈ Finset.range n, p ^ i) + 1 = p ^ n := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Finset.sum_range_succ, mul_add, pow_succ]
-      have hp1 : p = (p - 1) + 1 := by have := hp.two_le; omega
-      calc (p - 1) * (∑ i ∈ Finset.range n, p ^ i) + (p - 1) * p ^ n + 1
-          = ((p - 1) * (∑ i ∈ Finset.range n, p ^ i) + 1) + (p - 1) * p ^ n := by ring
-        _ = p ^ n + (p - 1) * p ^ n := by rw [ih]
-        _ = p ^ n * ((p - 1) + 1) := by ring
-        _ = p ^ n * p := by rw [← hp1]
-  have hgeom : (p - 1) * (∑ i ∈ Finset.range (2 * j + 1), p ^ i) + 1 = p ^ (2 * j + 1) :=
-    hgeom_all (2 * j + 1)
+  have hgeom := geom_sum_mul_add (p - 1) (2 * j + 1)
+  rw [Nat.sub_add_cancel hp.one_le, mul_comm] at hgeom
   have hpell : p * (p ^ j) ^ 2 = (p - 1) * y ^ 2 + 1 := by
-    have hy2 : sigma 1 (p ^ (2 * j)) = y ^ 2 := by rw [hy, sq]
-    rw [hsigma] at hy2
-    rw [← hy2, ← pow_mul, mul_comm j 2, ← pow_succ']
+    rw [sigma_one_apply_prime_pow hp, ← sq] at hy
+    rw [← hy, ← pow_mul, mul_comm j 2, ← pow_succ']
     exact hgeom.symm
   -- Rule out p = 2 modulo 4
   have hp3 : 3 ≤ p := by
@@ -406,22 +388,14 @@ private theorem pell_classification {p k : ℕ} (hp : p.Prime) (hkpos : 0 < k)
     subst hp2
     have h2 : 2 * (2 ^ j) ^ 2 = y ^ 2 + 1 := by simpa using hpell
     have h4 : 4 ∣ 2 * (2 ^ j) ^ 2 := by
-      have : 2 ∣ 2 ^ j := dvd_pow_self 2 (by omega)
-      obtain ⟨t, ht⟩ := this
-      rw [ht]; exact ⟨2 * t ^ 2, by ring⟩
+      obtain ⟨t, ht⟩ : 2 ∣ 2 ^ j := dvd_pow_self 2 (by omega)
+      exact ⟨2 * t ^ 2, by rw [ht]; ring⟩
     have hmod : y ^ 2 % 4 = 3 := by omega
-    have hsq4 : y ^ 2 % 4 = 0 ∨ y ^ 2 % 4 = 1 := by
-      rcases Nat.mod_two_eq_zero_or_one y with h0 | h1
-      · left; have : y = 2 * (y / 2) := by omega
-        rw [this]; ring_nf; omega
-      · right; have : y = 2 * (y / 2) + 1 := by omega
-        rw [this]; ring_nf; omega
-    omega
+    obtain ⟨r, rfl | rfl⟩ := Nat.even_or_odd' y <;> ring_nf at hmod <;> omega
   -- Apply Pell parametrization
   have hypos : 0 < y := by
     by_contra! hy0
-    have hyz : y = 0 := by omega
-    rw [hyz] at hpell
+    rw [show y = 0 by omega] at hpell
     have : 2 ≤ p * (p ^ j) ^ 2 := by nlinarith [Nat.one_le_pow j p hp.pos]
     omega
   obtain ⟨h, hu_eq, _⟩ := pell_param hp3 (p ^ j) y (pow_pos hp.pos j) hypos hpell
@@ -434,11 +408,7 @@ private theorem pell_classification {p k : ℕ} (hp : p.Prime) (hkpos : 0 < k)
   by_cases hp5 : 5 ≤ p
   · have hodd_p : p % 2 = 1 := hp.eq_two_or_odd.resolve_left (by omega)
     obtain ⟨q, hq⟩ := hp_dvd_m
-    have hq_odd : q % 2 = 1 := by
-      by_contra hq0
-      have : 2 ∣ q := by omega
-      have : 2 ∣ 2 * h + 1 := by rw [hq]; exact dvd_mul_of_dvd_right this p
-      omega
+    have hq_odd : q % 2 = 1 := Nat.odd_iff.1 (Nat.odd_mul.1 (hq ▸ odd_two_mul_add_one h)).2
     set h₁ := (p - 1) / 2
     set h₂ := (q - 1) / 2
     have hm_eq : h = 2 * h₁ * h₂ + h₁ + h₂ := by
@@ -475,11 +445,7 @@ private theorem pell_classification {p k : ℕ} (hp : p.Prime) (hkpos : 0 < k)
     have hnot9 : ¬ 9 ∣ 2 * h + 1 := by
       intro h9
       obtain ⟨q, hq⟩ := h9
-      have hq_odd : q % 2 = 1 := by
-        by_contra hq0
-        have : 2 ∣ q := by omega
-        have : 2 ∣ 2 * h + 1 := by rw [hq]; exact dvd_mul_of_dvd_right this 9
-        omega
+      have hq_odd : q % 2 = 1 := Nat.odd_iff.1 (Nat.odd_mul.1 (hq ▸ odd_two_mul_add_one h)).2
       set h₂ := (q - 1) / 2
       have hm_eq : h = 2 * 4 * h₂ + 4 + h₂ := by omega
       have hdvd9 : oddU 3 1 1 4 ∣ 3 ^ j := by
@@ -492,15 +458,8 @@ private theorem pell_classification {p k : ℕ} (hp : p.Prime) (hkpos : 0 < k)
       omega
     -- Write 2h + 1 = 3 * s with s odd and ¬ 3 ∣ s
     obtain ⟨s, hs_eq⟩ := hp_dvd_m
-    have hs_odd : s % 2 = 1 := by
-      by_contra hs0
-      have : 2 ∣ s := by omega
-      have : 2 ∣ 2 * h + 1 := by rw [hs_eq]; exact dvd_mul_of_dvd_right this 3
-      omega
-    have hnot3s : ¬ 3 ∣ s := by
-      intro h3s
-      obtain ⟨t, ht⟩ := h3s
-      exact hnot9 ⟨t, by linarith⟩
+    have hs_odd : s % 2 = 1 := Nat.odd_iff.1 (Nat.odd_mul.1 (hs_eq ▸ odd_two_mul_add_one h)).2
+    have hnot3s : ¬ 3 ∣ s := fun ⟨t, ht⟩ => hnot9 ⟨t, by linarith⟩
     set h₂ := (s - 1) / 2
     have hm_eq : h = 2 * h₂ * 1 + h₂ + 1 := by omega
     have hdvd_Us : oddU 3 1 1 h₂ ∣ 3 ^ j := by
@@ -524,9 +483,7 @@ private theorem pell_classification {p k : ℕ} (hp : p.Prime) (hkpos : 0 < k)
     have hU3 : oddU 3 1 1 1 = 9 := by
       rw [← (recUV_eq_oddUV (by decide : Nat.Prime 3) 1).1]; rfl
     rw [hh1, hU3] at hu_eq
-    have hj2 : j = 2 := by
-      have : 3 ^ j = 3 ^ 2 := by omega
-      exact Nat.pow_right_injective (by omega) this
+    have hj2 : j = 2 := Nat.pow_right_injective (Nat.le_succ 2) (by omega : 3 ^ j = 3 ^ 2)
     rw [hj2]
     norm_num
 
