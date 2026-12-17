@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a285775
 -- oeis-a285775: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 namespace OMA.S_oeis_a285775
 
@@ -20,11 +19,7 @@ def bg : ℕ → Bool
 
 lemma countP_const (p : ℤ × ℤ) (f : ℤ × ℤ → Bool) (b : Bool) (h : ∀ q ∈ nbrs p, f q = b) :
     (nbrs p).countP f = cond b 4 0 := by
-  have h1 := h (p.1 + 1, p.2) (by simp [nbrs])
-  have h2 := h (p.1 - 1, p.2) (by simp [nbrs])
-  have h3 := h (p.1, p.2 + 1) (by simp [nbrs])
-  have h4 := h (p.1, p.2 - 1) (by simp [nbrs])
-  cases b <;> simp [nbrs, h1, h2, h3, h4]
+  cases b <;> simp_all [nbrs]
 
 /-- `p` lies outside the light cone of the origin at time `t`: `t < |x| + |y|`. -/
 def far (t : ℕ) (p : ℤ × ℤ) : Prop :=
@@ -84,12 +79,8 @@ lemma init_ok (s : Bool × List ℕ) (h : initOK s = true) : ∀ p, state 0 p = 
   · obtain ⟨i, hi, j, hj, rfl⟩ := in_window p hw
     rw [hcells i hi j hj]
     rfl
-  · unfold decode
-    rw [if_neg hw, hbg]
-    show decide (p = (0, 0)) = false
-    simp only [decide_eq_false_iff_not]
-    rintro rfl
-    exact hw ⟨by simp, by simp, by simp, by simp⟩
+  · rw [decode, if_neg hw, hbg]
+    exact decide_eq_false (by rintro rfl; exact hw ⟨by simp, by simp, by simp, by simp⟩)
 
 lemma step_ok (t : ℕ) (s s' : Bool × List ℕ) (ht : t + 1 ≤ W) (hs : ∀ p, state t p = decode s p)
     (hb : s.1 = bg t) (hok : stepOK s s' = true) : ∀ p, state (t + 1) p = decode s' p := by
@@ -144,7 +135,7 @@ lemma step_border (t : ℕ) (s s' : Bool × List ℕ) (hs : ∀ p, state t p = d
     rw [hcells i hi j hj]
     show rule (state t (cell i j)) ((nbrs (cell i j)).countP (fun q => state t q)) = _
     rw [hs, show (fun q => state t q) = decode s from funext hs]
-  · have hp : decode s p = s.1 := by unfold decode; rw [if_neg hw]
+  · have hp : decode s p = s.1 := if_neg hw
     have hn : ∀ q ∈ nbrs p, decode s q = s.1 := by
       intro q hq
       by_cases hqw : -(W : ℤ) ≤ q.1 ∧ q.1 ≤ W ∧ -(W : ℤ) ≤ q.2 ∧ q.2 ≤ W
@@ -152,7 +143,7 @@ lemma step_border (t : ℕ) (s s' : Bool × List ℕ) (hs : ∀ p, state t p = d
         have := (List.all_eq_true.mp ((List.all_eq_true.mp hbd) i (List.mem_range.mpr hi)))
           j (List.mem_range.mpr hj)
         rcases hb with rfl | rfl | rfl | rfl <;> simpa using this
-      · unfold decode; rw [if_neg hqw]
+      · exact if_neg hqw
     show rule (state t p) ((nbrs p).countP (fun q => state t q)) = decode s' p
     rw [hs, show (fun q => state t q) = decode s from funext hs, hp, countP_const p _ s.1 hn]
     unfold decode
@@ -381,28 +372,8 @@ theorem closed2 (n : ℕ) (hn : 4 ≤ n) (hp : n % 2 = 1) : (a n : ℚ) = ((((10
 
 /-- a(n) = 101*a(n-2) - 100*a(n-4) for n>7 -/
 theorem recurrence3 (n : ℕ) (hn : 8 ≤ n) : (a n : ℤ) = (((101 : ℤ) * (a (n - 2) : ℤ)) - ((100 : ℤ) * (a (n - 4) : ℤ))) := by
-  rcases Nat.lt_or_ge n 10 with hlt | hge
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10] at *
-  · suffices hq : (a n : ℚ) = (((101 : ℚ) * (a (n - 2) : ℚ)) - ((100 : ℚ) * (a (n - 4) : ℚ))) by exact_mod_cast hq
-    rcases Nat.mod_two_eq_zero_or_one n with hpar | hpar
-    · obtain ⟨q, rfl⟩ : ∃ q, n = 10 + 2 * q := ⟨(n - 10) / 2, by omega⟩
-      have c0 := cfn0 (10 + 2 * q) (by omega) (by omega)
-      rw [show 10 + 2 * q - 2 = 8 + 2 * q by omega]
-      have c2 := cfn0 (8 + 2 * q) (by omega) (by omega)
-      rw [show 10 + 2 * q - 4 = 6 + 2 * q by omega]
-      have c4 := cfn0 (6 + 2 * q) (by omega) (by omega)
-      simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul] at c0 c2 c4 ⊢
-      push_cast at c0 c2 c4 ⊢
-      linear_combination (1 / ((10 : ℚ) - 1)) * c0 + (-((101 : ℚ)) / ((10 : ℚ) - 1)) * c2 + (-((-100 : ℚ)) / ((10 : ℚ) - 1)) * c4
-    · obtain ⟨q, rfl⟩ : ∃ q, n = 11 + 2 * q := ⟨(n - 11) / 2, by omega⟩
-      have c0 := cfn1 (11 + 2 * q) (by omega) (by omega)
-      rw [show 11 + 2 * q - 2 = 9 + 2 * q by omega]
-      have c2 := cfn1 (9 + 2 * q) (by omega) (by omega)
-      rw [show 11 + 2 * q - 4 = 7 + 2 * q by omega]
-      have c4 := cfn1 (7 + 2 * q) (by omega) (by omega)
-      simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul] at c0 c2 c4 ⊢
-      push_cast at c0 c2 c4 ⊢
-      linear_combination (1 / ((10 : ℚ) - 1)) * c0 + (-((101 : ℚ)) / ((10 : ℚ) - 1)) * c2 + (-((-100 : ℚ)) / ((10 : ℚ) - 1)) * c4
+  suffices hq : (a n : ℚ) = (((101 : ℚ) * (a (n - 2) : ℚ)) - ((100 : ℚ) * (a (n - 4) : ℚ))) by exact_mod_cast hq
+  linear_combination gfrec0 n hn
 
 
 open PowerSeries in
