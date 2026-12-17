@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a183626
 import Mathlib
 
--- Proof of the conjectures in OEIS A183626 (statement by @ivillar).
 -- Idea: the subblock conditions involve only consecutive rows, so the count is a walk count on rows
 -- (transfer matrix). A successor of row s is fixed by its first entry. Writing
 -- w(s) = (s0, 2-s1, s2, 2-s3), the number of successors is 3 minus the spread max(w) - min(w), and
@@ -51,37 +50,26 @@ theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
 
 theorem F_succ (n : ℕ) (s : R) :
     F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
-  classical
   unfold F
-  rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp,
-    Fintype.sum_prod_type, Finset.sum_comm]
-  trans ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0
-  · refine Finset.sum_congr rfl fun y _ => ?_
-    trans ∑ r : R, if r = s then (if ok r ∧ compat r (y 0) ∧ Walk y then 1 else 0) else 0
-    · refine Finset.sum_congr rfl fun r _ => ?_
-      change (if Walk (Fin.cons r y : Fin (n + 2) → R) ∧ (Fin.cons r y : Fin (n + 2) → R) 0 = s then 1 else 0) = _
-      simp only [walk_cons, Fin.cons_zero]
-      by_cases hr : r = s <;> simp only [hr, and_true, and_false, if_true, if_false]
-    · simp
-  · have h (t : R) : (if ok s ∧ compat s t then
-        ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = t then 1 else 0 else 0) =
-        ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-      by_cases ht : ok s ∧ compat s t
-      · simp only [ht]
-        refine Finset.sum_congr rfl fun y _ => ?_
-        by_cases hy : y 0 = t <;> simp only [hy, ht, true_and, and_true, and_false, if_true, if_false]
-      · simp only [ht, if_false]
-        symm
-        refine Finset.sum_eq_zero fun y _ => ?_
-        by_cases hy : y 0 = t
-        · simp only [hy, if_true]
-          exact if_neg (fun h => ht ⟨h.1, h.2.1⟩)
-        · exact if_neg hy
-    simp_rw [h]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun y _ => by simp
-
-/-- Walk counts by row type: 3^n, 2^n or 1 (each class is closed under succession). -/
+  rw [← (Fin.consEquiv fun _ : Fin (n + 2) => R).sum_comp, Fintype.sum_prod_type]
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, walk_cons, Fin.cons_zero]
+  rw [Finset.sum_eq_single s, ← Finset.sum_fiberwise Finset.univ fun y : Fin (n + 1) → R => y 0]
+  · refine Finset.sum_congr rfl fun t _ => ?_
+    rw [Finset.sum_filter]
+    split_ifs with h
+    · refine Finset.sum_congr rfl fun y _ => ?_
+      by_cases hy : y 0 = t
+      · rw [if_pos hy, hy]
+        exact if_congr ⟨fun h' => ⟨h'.1.2.2, rfl⟩, fun h' => ⟨⟨h.1, h.2, h'.1⟩, rfl⟩⟩ rfl rfl
+      · simp [hy]
+    · refine Finset.sum_eq_zero fun y _ => ?_
+      by_cases hy : y 0 = t
+      · rw [if_pos hy]
+        exact if_neg fun h' => h ⟨h'.1.1, hy ▸ h'.1.2.1⟩
+      · simp [hy]
+  · intro r _ hr
+    exact Finset.sum_eq_zero fun y _ => if_neg fun h => hr h.2
+  · simp
 def f : ℕ → ℕ
   | 0 => 1
   | n + 1 => 3 * f n

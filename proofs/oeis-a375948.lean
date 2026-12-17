@@ -4,23 +4,15 @@ namespace OMA.S_oeis_a375948
 
 open PowerSeries
 
-lemma coeff_egf_mul (f g : ℕ → ℚ) (n : ℕ) :
+-- shorter proof of `coeff_egf_mul` adapted from merged proofs/oeis-a379459.lean
+theorem coeff_egf_mul (f g : ℕ → ℚ) (n : ℕ) :
     coeff n ((PowerSeries.mk fun k => f k / (k.factorial : ℚ)) *
       (PowerSeries.mk fun k => g k / (k.factorial : ℚ))) =
-    (∑ k ∈ Finset.range (n + 1), (n.choose k : ℚ) * f k * g (n - k)) / (n.factorial : ℚ) := by
-  rw [coeff_mul]
-  simp only [coeff_mk]
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => (f i / (i.factorial : ℚ)) * (g j / (j.factorial : ℚ))), Finset.sum_div]
+      (∑ k ∈ Finset.range (n + 1), (n.choose k : ℚ) * f k * g (n - k)) / (n.factorial : ℚ) := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_div]
   refine Finset.sum_congr rfl fun k hk => ?_
-  have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have h := Nat.choose_mul_factorial_mul_factorial hk'
-  have h' : ((n.choose k : ℚ) * (k.factorial : ℚ) * ((n - k).factorial : ℚ)) = (n.factorial : ℚ) := by
-    exact_mod_cast h
-  rw [← h']
-  have : (k.factorial : ℚ) ≠ 0 := by positivity
-  have : ((n - k).factorial : ℚ) ≠ 0 := by positivity
-  have : (n.choose k : ℚ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hk').ne'
+  simp only [coeff_mk]
+  rw [Nat.cast_choose ℚ (Finset.mem_range_succ_iff.1 hk)]
   field_simp
 
 lemma h3 : (3 : ℚ⟦X⟧) = PowerSeries.C 3 := (map_ofNat PowerSeries.C 3).symm

@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a269682
 -- oeis-a269682: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 /-!
 OEIS A269682 (R. H. Hardin, Mar 03 2016): Number of length-7 0..n arrays with no repeated value differing from the previous repeated value by other than plus or minus one modulo n+1.
@@ -100,61 +99,18 @@ lemma G_succ {n : ℕ} (m : ℕ) (v : Fin (n + 1)) (r : Option (Fin (n + 1))) :
       ∑ a : Fin (n + 1), if a = v then 0 else G m a r := by
   rw [← split_sum]
   unfold G
-  rw [card_eq_sum_card_fiberwise (f := fun t => t 0) (t := univ) (by simp)]
-  refine sum_congr rfl (fun a _ => ?_)
-  rw [filter_filter]
+  simp only [Finset.card_filter]
+  rw [← (Fin.consEquiv fun _ : Fin (m + 1) => Fin (n + 1)).sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, Vd_cons]
   by_cases ha : a = v
-  · subst ha
-    rw [if_pos rfl]
+  · rw [if_pos ha]
+    simp only [if_pos ha.symm]
+    rw [ha]
     split_ifs with hr
-    · refine card_bij' (fun t _ => Fin.tail t) (fun s _ => Fin.cons a s) ?_ ?_ ?_ ?_
-      · intro t ht
-        simp only [mem_filter, mem_univ, true_and] at ht ⊢
-        obtain ⟨hV, h0⟩ := ht
-        have e : t = Fin.cons a (Fin.tail t) := by
-          rw [← h0]
-          exact (Fin.cons_self_tail t).symm
-        rw [e, Vd_cons, if_pos rfl] at hV
-        exact hV.2
-      · intro s hs
-        simp only [mem_filter, mem_univ, true_and] at hs ⊢
-        refine ⟨?_, rfl⟩
-        rw [Vd_cons, if_pos rfl]
-        exact ⟨hr, hs⟩
-      · intro t ht
-        simp only [mem_filter, mem_univ, true_and] at ht
-        rw [← ht.2]
-        exact Fin.cons_self_tail t
-      · intro s _
-        simp
-    · rw [card_eq_zero, filter_eq_empty_iff]
-      rintro t - ⟨hV, h0⟩
-      have e : t = Fin.cons a (Fin.tail t) := by
-        rw [← h0]
-        exact (Fin.cons_self_tail t).symm
-      rw [e, Vd_cons, if_pos rfl] at hV
-      exact hr hV.1
-  · rw [if_neg ha]
-    refine card_bij' (fun t _ => Fin.tail t) (fun s _ => Fin.cons a s) ?_ ?_ ?_ ?_
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht ⊢
-      obtain ⟨hV, h0⟩ := ht
-      have e : t = Fin.cons a (Fin.tail t) := by
-        rw [← h0]
-        exact (Fin.cons_self_tail t).symm
-      rw [e, Vd_cons, if_neg (Ne.symm ha)] at hV
-      exact hV
-    · intro s hs
-      simp only [mem_filter, mem_univ, true_and] at hs ⊢
-      refine ⟨?_, rfl⟩
-      rw [Vd_cons, if_neg (Ne.symm ha)]
-      exact hs
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht
-      rw [← ht.2]
-      exact Fin.cons_self_tail t
-    · intro s _
-      simp
+    · simp only [eq_true hr, true_and]
+    · exact Finset.sum_eq_zero fun s _ => if_neg fun h => hr h.1
+  · simp only [if_neg ha, if_neg (Ne.symm ha)]
 
 lemma a_eq (n : ℕ) : a n = ∑ v : Fin (n + 1), G 6 v none := by
   unfold a G

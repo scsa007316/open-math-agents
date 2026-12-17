@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a235880
 import Mathlib
 
--- Proof of the conjectures in OEIS A235880 (statement by @ivillar).
 -- Idea: the subblock conditions involve only consecutive rows, so the count is a walk count on rows
 -- (transfer matrix; the walk lemmas and the class bookkeeping are adapted from the accepted site proof
 -- proofs/oeis-a235878.lean, the 3-column sibling). A 2 X 2 block p q / r s satisfies the median condition
@@ -65,52 +64,26 @@ theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
 
 theorem F_succ (n : ℕ) (s : R) :
     F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
-  have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0 := by
-    unfold F
-    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    have h : ∀ r : R, (if Walk ((Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
-        (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
-        if r = s then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-      intro r
-      rw [show (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
-        from rfl]
-      simp only [walk_cons, Fin.cons_zero]
-      by_cases hr : r = s
-      · subst hr
-        rw [if_pos rfl]
-        exact if_congr ⟨fun h => h.1, fun h => ⟨h, rfl⟩⟩ rfl rfl
-      · rw [if_neg hr, if_neg (show ¬((ok r ∧ compat r (y 0) ∧ Walk y) ∧ r = s) from fun h => hr h.2)]
-    rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq', if_pos (Finset.mem_univ _)]
-  rw [lhs]
   unfold F
-  have h2 : ∀ t : R, (if ok s ∧ compat s t then
-      ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = t then 1 else 0) else 0) =
-      ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-    intro t
-    split_ifs with ht
-    · apply Finset.sum_congr rfl
-      intro y _
+  rw [← (Fin.consEquiv fun _ : Fin (n + 2) => R).sum_comp, Fintype.sum_prod_type]
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, walk_cons, Fin.cons_zero]
+  rw [Finset.sum_eq_single s, ← Finset.sum_fiberwise Finset.univ fun y : Fin (n + 1) → R => y 0]
+  · refine Finset.sum_congr rfl fun t _ => ?_
+    rw [Finset.sum_filter]
+    split_ifs with h
+    · refine Finset.sum_congr rfl fun y _ => ?_
       by_cases hy : y 0 = t
-      · subst hy
-        rw [if_pos (rfl : y 0 = y 0)]
-        exact if_congr ⟨fun h => ⟨ht.1, ht.2, h.1⟩, fun h => ⟨h.2.2, rfl⟩⟩ rfl rfl
-      · rw [if_neg hy, if_neg (show ¬(Walk y ∧ y 0 = t) from fun h => hy h.2)]
-    · symm
-      apply Finset.sum_eq_zero
-      intro y _
+      · rw [if_pos hy, hy]
+        exact if_congr ⟨fun h' => ⟨h'.1.2.2, rfl⟩, fun h' => ⟨⟨h.1, h.2, h'.1⟩, rfl⟩⟩ rfl rfl
+      · simp [hy]
+    · refine Finset.sum_eq_zero fun y _ => ?_
       by_cases hy : y 0 = t
-      · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
-      · rw [if_neg hy]
-  rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y _
-  rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
-
-/-! ### The successors of a row -/
-
-/-- The lower right entry of a block with upper row a, b and lower left entry c. -/
+      · rw [if_pos hy]
+        exact if_neg fun h' => h ⟨h'.1.1, hy ▸ h'.1.2.1⟩
+      · simp [hy]
+  · intro r _ hr
+    exact Finset.sum_eq_zero fun y _ => if_neg fun h => hr h.2
+  · simp
 def nxt (a b c : Fin 3) : Fin 3 := if a = b then c else if c = a then b else a
 
 /-- The lower left entry c is admissible below the upper row a, b. -/

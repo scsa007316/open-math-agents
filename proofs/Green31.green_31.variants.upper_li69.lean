@@ -4,140 +4,114 @@ open Finset
 
 namespace OMA.G31
 
-private lemma sum_ge (D : Finset ℕ) (hD : ∀ x ∈ D, 1 ≤ x) :
+-- shorter proof of `lindstrom` adapted from merged proofs/Erdos30.erdos_30.variants.lindstrom.lean
+private lemma sum_ge_tri (D : Finset ℕ) (hD : ∀ x ∈ D, 1 ≤ x) :
     D.card * (D.card + 1) ≤ 2 * ∑ x ∈ D, x := by
-  let e := D.orderIsoOfFin rfl
-  have hge : ∀ i (hi : i < D.card), i + 1 ≤ (e ⟨i, hi⟩ : ℕ) := fun i => by
-    induction i with
-    | zero => exact fun hi => hD _ (e ⟨0, hi⟩).2
-    | succ i ih =>
-      intro hi
-      have hlt : (e ⟨i, by omega⟩ : ℕ) < e ⟨i + 1, hi⟩ := e.strictMono (Fin.mk_lt_mk.2 (Nat.lt_succ_self i))
-      have := ih (by omega); omega
-  have hsum : ∑ x ∈ D, x = ∑ i : Fin D.card, (e i : ℕ) := by
-    rw [← sum_coe_sort D (fun x => x)]
-    exact (Fintype.sum_equiv e.toEquiv (fun i => (e i : ℕ)) (fun x : ↥D => (x : ℕ)) fun _ => rfl).symm
-  have hle : ∑ i : Fin D.card, (i.1 + 1) ≤ ∑ i : Fin D.card, (e i : ℕ) :=
-    sum_le_sum fun i _ => hge i.1 i.2
-  have hid : 2 * ∑ i : Fin D.card, (i.1 + 1) = D.card * (D.card + 1) := by
-    rw [Fin.sum_univ_eq_sum_range (· + 1)]
-    induction D.card with
-    | zero => simp
-    | succ m ih => rw [sum_range_succ, mul_add, ih]; ring
-  omega
+  induction hn : D.card generalizing D with
+  | zero => simp
+  | succ m ih =>
+    have hne : D.Nonempty := card_pos.mp (by omega)
+    let M := D.max' hne
+    have hM : M ∈ D := max'_mem D hne
+    have hle : D.card ≤ M :=
+      (card_le_card (t := Icc 1 M) fun x hx => mem_Icc.mpr ⟨hD x hx, le_max' D x hx⟩).trans (by simp)
+    have hih := ih (D.erase M) (fun x hx => hD x (mem_of_mem_erase hx)) (by rw [card_erase_of_mem hM, hn]; omega)
+    rw [← add_sum_erase _ _ hM]
+    nlinarith
 
 private lemma lindstrom (N : ℕ) (A : Finset ℕ) (hA : A ⊆ Icc 1 N) (hS : IsSidon (A : Set ℕ)) :
     (A.card : ℝ) ≤ (N : ℝ).sqrt + (N : ℝ) ^ (4⁻¹ : ℝ) + 1 := by
-  rcases eq_or_ne N 0 with rfl | hN0
-  · simp [subset_empty.1 (by simpa using hA)]
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
+  by_cases hN0 : N = 0
+  · subst hN0; simp [subset_empty.mp (by simpa using hA)]
+  have hNreal : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN0)
   set k := A.card; set u : ℝ := (N : ℝ) ^ (4⁻¹ : ℝ); set r : ℕ := ⌊u⌋₊ + 1
-  have hu : 0 ≤ u := by positivity
-  have hr_gt : u < r := by push_cast [r]; exact Nat.lt_floor_add_one u
-  have hr_le : (r : ℝ) ≤ u + 1 := by push_cast [r]; linarith [Nat.floor_le hu]
+  have hu_nn : 0 ≤ u := by positivity
+  have hr_gt : u < r := by exact_mod_cast Nat.lt_floor_add_one u
+  have hr_le : (r : ℝ) ≤ u + 1 := by have := Nat.floor_le hu_nn; push_cast [r]; linarith
   by_cases hkr : k ≤ r
-  · linarith [show (k : ℝ) ≤ r from Nat.cast_le.2 hkr, Real.sqrt_nonneg (N : ℝ)]
+  · have : (k : ℝ) ≤ r := Nat.cast_le.mpr hkr; linarith [Real.sqrt_nonneg N]
   let e := A.orderIsoOfFin rfl
-  let a : Fin k → ℕ := fun i => (e i : ℕ)
-  have hm : StrictMono a := fun _ _ h => e.strictMono h
-  let P : Finset (ℕ × ℕ) := (Icc 1 r).biUnion fun d => (range (k - d)).image (d, ·)
-  have hP : ∀ p ∈ P, 1 ≤ p.1 ∧ p.1 ≤ r ∧ p.2 + p.1 < k := fun ⟨d, j⟩ hp => by
-    simp only [P, mem_biUnion, mem_Icc, mem_image, mem_range] at hp
-    rcases hp with ⟨d', ⟨h1, h2⟩, j', hj', h⟩
-    rcases Prod.ext_iff.1 h with ⟨rfl, rfl⟩; exact ⟨h1, h2, by omega⟩
-  let f : ℕ × ℕ → ℕ := fun p => if h : p.2 + p.1 < k then a ⟨p.2 + p.1, h⟩ - a ⟨p.2, by omega⟩ else 0
-  have hinj : Set.InjOn f (P : Set (ℕ × ℕ)) := fun ⟨d₁, j₁⟩ h1 ⟨d₂, j₂⟩ h2 heq => by
-    have m1 := hP _ (mem_coe.1 h1); have m2 := hP _ (mem_coe.1 h2)
-    simp only [f, dif_pos m1.2.2, dif_pos m2.2.2] at heq
-    have hp := Finset.IsSidon.eq_of_tsub hS
-      (e ⟨j₁ + d₁, m1.2.2⟩).2 (e ⟨j₁, by omega⟩).2 (e ⟨j₂ + d₂, m2.2.2⟩).2 (e ⟨j₂, by omega⟩).2
-      (hm (Fin.mk_lt_mk.2 (by omega))) (hm (Fin.mk_lt_mk.2 (by omega))) heq
-    have e1 : j₁ + d₁ = j₂ + d₂ := congrArg Fin.val (hm.injective hp.1)
-    have e2 : j₁ = j₂ := congrArg Fin.val (hm.injective hp.2)
-    ext <;> omega
-  have hdisj : (Icc 1 r : Set ℕ).PairwiseDisjoint fun d => (range (k - d)).image (d, ·) := fun _ _ _ _ hne =>
-    disjoint_left.2 fun _ h1 h2 => by
-      simp only [mem_image] at h1 h2; rcases h1 with ⟨_, _, e1⟩; rcases h2 with ⟨_, _, e2⟩
-      exact hne (congrArg Prod.fst (e1.trans e2.symm))
-  have htri : 2 * ∑ d ∈ Icc 1 r, d = r * (r + 1) := by
+  let a (i : ℕ) : ℕ := if h : i < k then (e ⟨i, h⟩ : ℕ) else 0
+  have ha_mono {i j} (hij : i < j) (hj : j < k) : a i < a j := by
+    simp only [a, dif_pos (lt_trans hij hj), dif_pos hj]; exact e.strictMono hij
+  have ha_mem {i} (hi : i < k) : a i ∈ A := by simp only [a, dif_pos hi]; exact (e ⟨i, hi⟩).2
+  have ha_le (i : ℕ) : a i ≤ N := by
+    by_cases hi : i < k
+    · exact (mem_Icc.mp (hA (ha_mem hi))).2
+    · simp [a, hi]
+  let P : Finset (Σ _ : ℕ, ℕ) := (Icc 1 r).sigma fun d => range (k - d)
+  let df (p : Σ _ : ℕ, ℕ) : ℕ := a (p.2 + p.1) - a p.2
+  have hmem {p} (hp : p ∈ P) : 1 ≤ p.1 ∧ p.1 ≤ r ∧ p.2 + p.1 < k := by
+    simp only [P, mem_sigma, mem_Icc, mem_range] at hp; omega
+  have hinj : Set.InjOn df (P : Set _) := fun p1 h1 p2 h2 heq => by
+    have hm1 := hmem (mem_coe.mp h1); have hm2 := hmem (mem_coe.mp h2)
+    have hpair := Finset.IsSidon.eq_of_tsub hS (ha_mem hm1.2.2) (ha_mem (by omega))
+      (ha_mem hm2.2.2) (ha_mem (by omega)) (ha_mono (by omega) hm1.2.2) (ha_mono (by omega) hm2.2.2) heq
+    have h1' : p1.2 + p1.1 = p2.2 + p2.1 := by
+      have := hpair.1; simp only [a, dif_pos hm1.2.2, dif_pos hm2.2.2] at this
+      exact congrArg Fin.val (e.injective (Subtype.ext this))
+    have h2' : p1.2 = p2.2 := by
+      have := hpair.2; simp only [a, dif_pos (show p1.2 < k by omega), dif_pos (show p2.2 < k by omega)] at this
+      exact congrArg Fin.val (e.injective (Subtype.ext this))
+    cases p1; cases p2; simp only at h1' h2'; congr 1; omega
+  have htri : ∑ d ∈ Icc 1 r, d = r * (r + 1) / 2 := by
+    suffices 2 * ∑ d ∈ Icc 1 r, d = r * (r + 1) by omega
     induction r with
     | zero => simp
     | succ m ih => rw [sum_Icc_succ_top (by omega), mul_add, ih]; ring
-  have hPcard : P.card = r * k - r * (r + 1) / 2 := by
-    dsimp [P]; rw [card_biUnion hdisj, sum_congr rfl fun d _ => by
-      rw [card_image_of_injective _ fun _ _ h => congrArg Prod.snd h, card_range]]
+  have hP_card : P.card = r * k - r * (r + 1) / 2 := by
+    rw [card_sigma]; simp only [card_range]
     have h1 : ∑ d ∈ Icc 1 r, (k - d) + ∑ d ∈ Icc 1 r, d = r * k := by
-      rw [← sum_add_distrib, sum_congr rfl fun d hd => Nat.sub_add_cancel (by have := (mem_Icc.1 hd).2; omega)]
-      simp [Nat.card_Icc]
-    rw [Nat.eq_sub_of_add_eq h1, show ∑ d ∈ Icc 1 r, d = r * (r + 1) / 2 by omega]
-  have hlow := sum_ge (P.image f) fun x hx => by
-    rcases mem_image.1 hx with ⟨⟨d, j⟩, hp, rfl⟩
-    have m := hP _ hp
-    have hlt : a ⟨j, by omega⟩ < a ⟨j + d, m.2.2⟩ := hm (Fin.mk_lt_mk.2 (by omega))
-    simp only [f, dif_pos m.2.2]; omega
-  rw [card_image_of_injOn hinj, sum_image hinj] at hlow
-  have hup : ∑ p ∈ P, f p ≤ (r * (r + 1) / 2) * N := by
-    dsimp [P]; rw [sum_biUnion hdisj]
-    have heach d (hd : d ∈ Icc 1 r) : ∑ p ∈ (range (k - d)).image (d, ·), f p ≤ d * N := by
-      have ⟨hd1, hdr⟩ := mem_Icc.1 hd
-      rw [sum_image fun _ _ _ _ h => congrArg Prod.snd h]
-      let g : ℕ → ℝ := fun i => if h : i < k then (a ⟨i, h⟩ : ℝ) else 0
-      have hcast : ((∑ j ∈ range (k - d), f (d, j) : ℕ) : ℝ) = ∑ j ∈ range (k - d), (g (j + d) - g j) := by
-        rw [Nat.cast_sum]; refine sum_congr rfl fun j hj => ?_
-        rw [mem_range] at hj
-        have h1 : j + d < k := by omega
-        have h2 : j < k := by omega
-        simp only [f, g, dif_pos h1, dif_pos h2]
-        exact Nat.cast_sub (hm.monotone (Fin.mk_le_mk.2 (by omega)))
-      have htele : ∑ j ∈ range (k - d), (g (j + d) - g j) ≤ (d : ℝ) * N := by
-        rw [sum_sub_distrib, show ∑ j ∈ range (k - d), g (j + d) = ∑ i ∈ Ico d k, g i from
-          sum_bij (fun j _ => j + d) (fun j hj => mem_Ico.2 (by rw [mem_range] at hj; omega))
-            (fun _ _ _ _ h => by omega) (fun i hi => ⟨i - d, mem_range.2 (by rw [mem_Ico] at hi; omega), by rw [mem_Ico] at hi; omega⟩)
-            fun _ _ => rfl]
-        rw [← sum_inter_add_sum_sdiff (Ico d k) (range (k - d)),
-            ← sum_inter_add_sum_sdiff (range (k - d)) (Ico d k), inter_comm (range (k - d))]
-        have hnn : 0 ≤ ∑ i ∈ range (k - d) \ Ico d k, g i := sum_nonneg fun i _ => by dsimp [g]; split_ifs <;> positivity
-        have hsub : Ico d k \ range (k - d) ⊆ Ico (k - d) k := fun x hx => by
-          simp only [mem_sdiff, mem_Ico, mem_range] at hx ⊢; omega
-        have hcard : ((Ico d k \ range (k - d)).card : ℝ) ≤ d := by
-          exact_mod_cast (card_le_card hsub).trans (by rw [Nat.card_Ico]; omega)
-        have hbd : ∑ i ∈ Ico d k \ range (k - d), g i ≤ (Ico d k \ range (k - d)).card * (N : ℝ) :=
-          (sum_le_sum (g := fun _ => (N : ℝ)) fun i hi => by
-            have hik : i < k := (mem_Ico.1 (mem_sdiff.1 hi).1).2
-            simp only [g, dif_pos hik]; exact_mod_cast (mem_Icc.1 (hA (e ⟨i, hik⟩).2)).2).trans_eq (by simp)
-        nlinarith [Nat.cast_nonneg (α := ℝ) N]
-      exact_mod_cast hcast.symm ▸ htele
-    calc _ ≤ ∑ d ∈ Icc 1 r, d * N := sum_le_sum heach
-      _ = (∑ d ∈ Icc 1 r, d) * N := (sum_mul ..).symm
-      _ = (r * (r + 1) / 2) * N := by congr 1; omega
-  have hev : 2 ∣ r * (r + 1) := (Nat.even_mul_succ_self r).two_dvd
-  have hnat : P.card * (P.card + 1) ≤ r * (r + 1) * N := by
-    have : 2 * (r * (r + 1) / 2 * N) = r * (r + 1) * N := by rw [← mul_assoc, Nat.mul_div_cancel' hev]
-    linarith
-  have hPr : (P.card : ℝ) = r * k - r * ((r : ℝ) + 1) / 2 := by
-    have hle : r * (r + 1) / 2 ≤ r * k := Nat.div_le_of_le_mul (by nlinarith [show r + 1 ≤ k by omega])
-    rw [hPcard, Nat.cast_sub hle, Nat.cast_div hev (by norm_num)]; push_cast; ring
-  have hsq : (P.card : ℝ) ^ 2 ≤ r * ((r : ℝ) + 1) * N := by
-    have : (P.card : ℝ) * (P.card + 1) ≤ r * ((r : ℝ) + 1) * N := by exact_mod_cast hnat
+      rw [← sum_add_distrib]
+      refine (sum_congr rfl fun d hd => Nat.sub_add_cancel ?_).trans (by simp [Nat.card_Icc])
+      have := (mem_Icc.mp hd).2; omega
+    rw [htri] at h1; exact eq_tsub_of_add_eq h1
+  have h_upper : ∑ p ∈ P, df p ≤ (r * (r + 1) / 2) * N := by
+    rw [sum_sigma, ← htri, sum_mul]
+    refine sum_le_sum fun d hd => ?_
+    have hd1 := (mem_Icc.mp hd).1; have hdr := (mem_Icc.mp hd).2
+    have hadd : ∑ j ∈ range (k - d), df ⟨d, j⟩ + ∑ j ∈ range (k - d), a j =
+        ∑ j ∈ range (k - d), a (j + d) := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl fun j hj => by
+        dsimp only [df]
+        exact Nat.sub_add_cancel (le_of_lt (ha_mono (by omega) (by rw [mem_range] at hj; omega)))
+    have h1 : ∑ j ∈ range (k - d), a (j + d) + ∑ j ∈ range d, a j = ∑ i ∈ range k, a i := by
+      have := sum_range_add a d (k - d)
+      rw [Nat.add_sub_of_le (by omega)] at this
+      rw [this, add_comm]; congr 1; exact sum_congr rfl fun j _ => by ring_nf
+    have h2 : ∑ j ∈ range (k - d), a j + ∑ j ∈ range d, a (k - d + j) = ∑ i ∈ range k, a i := by
+      have := sum_range_add a (k - d) d; rw [Nat.sub_add_cancel (by omega)] at this; exact this.symm
+    have htail : ∑ j ∈ range d, a (k - d + j) ≤ d * N :=
+      (sum_le_sum fun j _ => ha_le _).trans_eq (by simp)
+    omega
+  have h_lower := sum_ge_tri (P.image df) fun x hx => by
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp hx; have hm := hmem hp
+    have := ha_mono (i := p.2) (j := p.2 + p.1) (by omega) hm.2.2; dsimp [df]; omega
+  rw [card_image_of_injOn hinj, sum_image fun _ hx _ hy h => hinj hx hy h] at h_lower
+  have heven : 2 ∣ r * (r + 1) := (Nat.even_mul_succ_self r).two_dvd
+  have hineq : (P.card : ℝ) ^ 2 ≤ r * (r + 1) * N := by
+    have hn : P.card * (P.card + 1) ≤ r * (r + 1) * N := by
+      have : 2 * (r * (r + 1) / 2 * N) = r * (r + 1) * N := by rw [← mul_assoc, Nat.mul_div_cancel' heven]
+      linarith
+    have : (P.card : ℝ) * (P.card + 1) ≤ r * (r + 1) * N := by exact_mod_cast hn
     nlinarith [Nat.cast_nonneg (α := ℝ) P.card]
+  have hP_real : (P.card : ℝ) = r * (k : ℝ) - r * (r + 1) / 2 := by
+    have hle : r * (r + 1) / 2 ≤ r * k := Nat.div_le_of_le_mul (by nlinarith)
+    rw [hP_card, Nat.cast_sub hle, Nat.cast_div heven (by norm_num)]; push_cast; ring
   by_contra! hgt
   have hu2 : u ^ 2 = (N : ℝ).sqrt := by
-    dsimp [u]; rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast _ 2, ← Real.rpow_mul hNr.le]; norm_num
-  have hrr : (0 : ℝ) < r := Nat.cast_pos.2 (by omega)
-  have hPgt : (r : ℝ) * ((N : ℝ).sqrt + u / 2) < P.card := by rw [hPr]; nlinarith
-  have hPsq : (r : ℝ) ^ 2 * ((N : ℝ) + u * (N : ℝ).sqrt + u ^ 2 / 4) < (P.card : ℝ) ^ 2 := by
-    have h1 : ((r : ℝ) * ((N : ℝ).sqrt + u / 2)) ^ 2 < (P.card : ℝ) ^ 2 := by
-      nlinarith [show (0 : ℝ) ≤ (r : ℝ) * ((N : ℝ).sqrt + u / 2) by positivity]
-    have h2 : ((r : ℝ) * ((N : ℝ).sqrt + u / 2)) ^ 2 = (r : ℝ) ^ 2 * ((N : ℝ) + u * (N : ℝ).sqrt + u ^ 2 / 4) := by
-      linear_combination (r : ℝ) ^ 2 * Real.sq_sqrt hNr.le
-    linarith
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast u 2, ← Real.rpow_mul hNreal.le]; norm_num
+  have hsqN : (N : ℝ).sqrt ^ 2 = N := Real.sq_sqrt hNreal.le
+  have hr_pos : (0 : ℝ) < r := Nat.cast_pos.mpr (by omega)
+  have hP_gt : (r : ℝ) * ((N : ℝ).sqrt + u / 2) < P.card := by rw [hP_real]; nlinarith
+  have h1 : ((r : ℝ) * ((N : ℝ).sqrt + u / 2)) ^ 2 < (P.card : ℝ) ^ 2 := by
+    nlinarith [show 0 ≤ (r : ℝ) * ((N : ℝ).sqrt + u / 2) by positivity]
   have hru : (N : ℝ) < r * u * (N : ℝ).sqrt := by
-    have : (N : ℝ) = u * u * (N : ℝ).sqrt := by
-      calc (N : ℝ) = (N : ℝ).sqrt ^ 2 := (Real.sq_sqrt hNr.le).symm
-        _ = u ^ 2 * (N : ℝ).sqrt := by rw [sq, hu2]
-        _ = u * u * (N : ℝ).sqrt := by ring
-    nlinarith [Real.rpow_pos_of_pos hNr 4⁻¹, Real.sqrt_pos.2 hNr]
-  nlinarith [show (0 : ℝ) ≤ (r : ℝ) ^ 2 * (u ^ 2 / 4) by positivity]
+    have : (N : ℝ) = u * u * (N : ℝ).sqrt := by linear_combination -hsqN + (N : ℝ).sqrt * hu2.symm
+    nlinarith [Real.rpow_pos_of_pos hNreal (4⁻¹ : ℝ), Real.sqrt_pos.mpr hNreal]
+  nlinarith [show ((r : ℝ) * ((N : ℝ).sqrt + u / 2)) ^ 2 = r ^ 2 * (N + u * (N : ℝ).sqrt + u ^ 2 / 4) by
+    linear_combination (r : ℝ) ^ 2 * hsqN, show 0 ≤ (r : ℝ) ^ 2 * (u ^ 2 / 4) by positivity]
 
 end OMA.G31
 

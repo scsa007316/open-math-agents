@@ -88,46 +88,11 @@ private lemma digits_two_double (n : ℕ) : (Nat.digits 2 (2 * n)).sum = (Nat.di
   · rw [Nat.digits_def' (by decide) (by omega)]
     simp [Nat.mul_mod_right, Nat.mul_div_cancel_left n (by decide : 0 < 2)]
 
-private lemma digits_two_succ_add_padicValNat (n : ℕ) :
-    (Nat.digits 2 (n + 1)).sum + padicValNat 2 (n + 1) = (Nat.digits 2 n).sum + 1 := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    rcases Nat.even_or_odd n with ⟨r, rfl⟩ | ⟨r, rfl⟩
-    · have hodd : ¬ 2 ∣ (r + r + 1) := by omega
-      have hv : padicValNat 2 (r + r + 1) = 0 := padicValNat.eq_zero_of_not_dvd hodd
-      have h1 : (Nat.digits 2 (r + r + 1)).sum = 1 + (Nat.digits 2 r).sum := by
-        rw [Nat.digits_def' (by decide) (by omega)]
-        have hm : (r + r + 1) % 2 = 1 := by omega
-        have hd : (r + r + 1) / 2 = r := by omega
-        rw [hm, hd]
-        simp
-      have h2 : (Nat.digits 2 (r + r)).sum = (Nat.digits 2 r).sum := by
-        rw [show r + r = 2 * r by omega]
-        exact digits_two_double r
-      omega
-    · have h2r : 2 * r + 1 + 1 = 2 * (r + 1) := by omega
-      rw [h2r, digits_two_double (r + 1)]
-      have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-      have hv : padicValNat 2 (2 * (r + 1)) = 1 + padicValNat 2 (r + 1) := by
-        rw [padicValNat.mul (by decide) (by omega), padicValNat.self (by decide)]
-      have h1 : (Nat.digits 2 (2 * r + 1)).sum = 1 + (Nat.digits 2 r).sum := by
-        rw [Nat.digits_def' (by decide) (by omega)]
-        have hm : (2 * r + 1) % 2 = 1 := by omega
-        have hd : (2 * r + 1) / 2 = r := by omega
-        rw [hm, hd]
-        simp
-      have hih := ih r (by omega)
-      omega
-
-private lemma padicValNat_factorial_add_digits (n : ℕ) :
-    padicValNat 2 n.factorial + (Nat.digits 2 n).sum = n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    rw [Nat.factorial_succ, padicValNat.mul (by omega) (Nat.factorial_ne_zero n)]
-    have hstep := digits_two_succ_add_padicValNat n
-    omega
+-- shorter proof of `padicValNat_factorial_add_digits` adapted from merged proofs/oeis-a127823.lean
+lemma padicValNat_factorial_add_digits (n : ℕ) : padicValNat 2 n.factorial + (Nat.digits 2 n).sum = n := by
+  have h := sub_one_mul_padicValNat_factorial (p := 2) n
+  have h2 := Nat.digit_sum_le 2 n
+  omega
 
 private lemma padicValNat_centralBinom (m : ℕ) :
     padicValNat 2 m.centralBinom = (Nat.digits 2 m).sum := by
