@@ -4,6 +4,7 @@ import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.Abel
+open Finset
 
 /-!
 # Proof of MO 280989: Two-Term DGLA Controlling Deformations of Non-Associative Algebras
@@ -136,7 +137,7 @@ lemma iterate_linear_smul (T : (ℕ → M) →ₗ[k] (ℕ → M)) :
 
 lemma iterate_add_comm {A B : (ℕ → M) →ₗ[k] (ℕ → M)} (hAB : ∀ y, A (B y) = B (A y)) :
     ∀ (n : ℕ) (y : ℕ → M),
-      (A + B)^[n] y = ∑ r ∈ Finset.range (n + 1), (n.choose r : ℕ) • (A^[r] (B^[n - r] y)) := by
+      (A + B)^[n] y = ∑ r ∈ range (n + 1), (n.choose r : ℕ) • (A^[r] (B^[n - r] y)) := by
   have hcomm_iter : ∀ (r : ℕ) (y : ℕ → M), A^[r] (B y) = B (A^[r] y) := by
     intro r
     induction r with
@@ -150,36 +151,36 @@ lemma iterate_add_comm {A B : (ℕ → M) →ₗ[k] (ℕ → M)} (hAB : ∀ y, A
   | succ n ih =>
       intro y
       rw [Function.iterate_succ_apply', ih]
-      change A (∑ r ∈ Finset.range (n + 1), (n.choose r : ℕ) • (A^[r] (B^[n - r] y))) +
-        B (∑ r ∈ Finset.range (n + 1), (n.choose r : ℕ) • (A^[r] (B^[n - r] y))) = _
+      change A (∑ r ∈ range (n + 1), (n.choose r : ℕ) • (A^[r] (B^[n - r] y))) +
+        B (∑ r ∈ range (n + 1), (n.choose r : ℕ) • (A^[r] (B^[n - r] y))) = _
       rw [map_sum, map_sum]
-      have hA : ∑ r ∈ Finset.range (n + 1), A ((n.choose r : ℕ) • (A^[r] (B^[n - r] y))) =
-          ∑ r ∈ Finset.range (n + 1), (n.choose r : ℕ) • (A^[r + 1] (B^[n - r] y)) := by
-        apply Finset.sum_congr rfl
+      have hA : ∑ r ∈ range (n + 1), A ((n.choose r : ℕ) • (A^[r] (B^[n - r] y))) =
+          ∑ r ∈ range (n + 1), (n.choose r : ℕ) • (A^[r + 1] (B^[n - r] y)) := by
+        apply sum_congr rfl
         intro r _
         rw [map_nsmul, ← Function.iterate_succ_apply' A r]
-      have hB : ∑ r ∈ Finset.range (n + 1), B ((n.choose r : ℕ) • (A^[r] (B^[n - r] y))) =
-          ∑ r ∈ Finset.range (n + 1), (n.choose r : ℕ) • (A^[r] (B^[n + 1 - r] y)) := by
-        apply Finset.sum_congr rfl
+      have hB : ∑ r ∈ range (n + 1), B ((n.choose r : ℕ) • (A^[r] (B^[n - r] y))) =
+          ∑ r ∈ range (n + 1), (n.choose r : ℕ) • (A^[r] (B^[n + 1 - r] y)) := by
+        apply sum_congr rfl
         intro r hr
-        rw [Finset.mem_range] at hr
+        rw [mem_range] at hr
         have hsub : n + 1 - r = (n - r) + 1 := by omega
         rw [hsub, map_nsmul, ← hcomm_iter, ← Function.iterate_succ_apply' B (n - r)]
       rw [hA, hB]
-      rw [Finset.sum_range_succ' (fun r => (n.choose r : ℕ) • (A^[r] (B^[n + 1 - r] y)))]
+      rw [sum_range_succ' (fun r => (n.choose r : ℕ) • (A^[r] (B^[n + 1 - r] y)))]
       rw [Finset.sum_range_succ (fun r => (n.choose r : ℕ) • (A^[r + 1] (B^[n - r] y)))]
-      rw [Finset.sum_range_succ' (fun r => ((n + 1).choose r : ℕ) • (A^[r] (B^[n + 1 - r] y)))]
+      rw [sum_range_succ' (fun r => ((n + 1).choose r : ℕ) • (A^[r] (B^[n + 1 - r] y)))]
       rw [Finset.sum_range_succ (fun r => ((n + 1).choose (r + 1) : ℕ) •
         (A^[r + 1] (B^[n + 1 - (r + 1)] y)))]
       simp only [Nat.choose_zero_right, Nat.choose_self, Nat.sub_self, Nat.sub_zero,
         Nat.succ_sub_succ_eq_sub]
       have hmid :
-          (∑ x ∈ Finset.range n, (n.choose x : ℕ) • A^[x + 1] (B^[n - x] y)) +
-          (∑ x ∈ Finset.range n, (n.choose (x + 1) : ℕ) • A^[x + 1] (B^[n - x] y)) =
-          ∑ x ∈ Finset.range n,
+          (∑ x ∈ range n, (n.choose x : ℕ) • A^[x + 1] (B^[n - x] y)) +
+          (∑ x ∈ range n, (n.choose (x + 1) : ℕ) • A^[x + 1] (B^[n - x] y)) =
+          ∑ x ∈ range n,
             ((n + 1).choose (x + 1) : ℕ) • A^[x + 1] (B^[n - x] y) := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        rw [← sum_add_distrib]
+        apply sum_congr rfl
         intro x _
         rw [← add_nsmul, Nat.choose_succ_succ]
       rw [← hmid]
@@ -225,7 +226,7 @@ lemma invFact_choose (n r : ℕ) (hr : r ≤ n) :
 
 /-- Formal exponential of a linear operator `T` on `ℕ → M`, truncated at degree `m`. -/
 noncomputable def expOp (T : (ℕ → M) →ₗ[k] (ℕ → M)) : (ℕ → M) →ₗ[k] (ℕ → M) where
-  toFun y m := ∑ r ∈ Finset.range (m + 1), invFact k r • (T^[r] y m)
+  toFun y m := ∑ r ∈ range (m + 1), invFact k r • (T^[r] y m)
   map_add' y₁ y₂ := by
     funext m
     have hlin : ∀ (r : ℕ), T^[r] (y₁ + y₂) = T^[r] y₁ + T^[r] y₂ := by
@@ -233,7 +234,7 @@ noncomputable def expOp (T : (ℕ → M) →ₗ[k] (ℕ → M)) : (ℕ → M) �
       induction r with
       | zero => rfl
       | succ r ih => simp only [Function.iterate_succ_apply', ih, map_add]
-    simp only [Pi.add_apply, hlin, smul_add, Finset.sum_add_distrib]
+    simp only [Pi.add_apply, hlin, smul_add, sum_add_distrib]
   map_smul' c y := by
     funext m
     have hlin : ∀ (r : ℕ), T^[r] (c • y) = c • T^[r] y := by
@@ -241,12 +242,12 @@ noncomputable def expOp (T : (ℕ → M) →ₗ[k] (ℕ → M)) : (ℕ → M) �
       induction r with
       | zero => rfl
       | succ r ih => simp only [Function.iterate_succ_apply', ih, map_smul]
-    simp only [Pi.smul_apply, hlin, RingHom.id_apply, Finset.smul_sum, smul_comm c]
+    simp only [Pi.smul_apply, hlin, RingHom.id_apply, smul_sum, smul_comm c]
 
 lemma expOp_zero (y : ℕ → M) : expOp (0 : (ℕ → M) →ₗ[k] (ℕ → M)) y = y := by
   funext m
   simp only [expOp, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Finset.sum_eq_single 0]
+  rw [sum_eq_single 0]
   · simp [invFact]
   · intro r _ hr
     obtain ⟨r', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
@@ -255,11 +256,11 @@ lemma expOp_zero (y : ℕ → M) : expOp (0 : (ℕ → M) →ₗ[k] (ℕ → M))
 
 lemma expOp_eq_sum_of_ge {T : (ℕ → M) →ₗ[k] (ℕ → M)} (hT : IsDegRaising T)
     (y : ℕ → M) {m N : ℕ} (hN : m ≤ N) :
-    expOp T y m = ∑ r ∈ Finset.range (N + 1), invFact k r • (T^[r] y m) := by
+    expOp T y m = ∑ r ∈ range (N + 1), invFact k r • (T^[r] y m) := by
   simp only [expOp, LinearMap.coe_mk, AddHom.coe_mk]
-  apply Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hN))
+  apply sum_subset (range_mono (Nat.succ_le_succ hN))
   intro r hr hrm
-  rw [Finset.mem_range] at hr hrm
+  rw [mem_range] at hr hrm
   rw [iterate_eq_zero_of_lt hT r y m (by omega), smul_zero]
 
 /-- `exp(A + B) = exp(A) ∘ exp(B)` for commuting degree-raising operators on `ℕ → M`. -/
@@ -269,63 +270,63 @@ theorem expOp_add {A B : (ℕ → M) →ₗ[k] (ℕ → M)}
   funext m
   simp only [expOp, LinearMap.coe_mk, AddHom.coe_mk]
   have hLHS :
-      ∑ n ∈ Finset.range (m + 1), invFact k n • ((A + B)^[n] y m) =
-      ∑ r ∈ Finset.range (m + 1), ∑ j ∈ Finset.range (m + 1 - r),
+      ∑ n ∈ range (m + 1), invFact k n • ((A + B)^[n] y m) =
+      ∑ r ∈ range (m + 1), ∑ j ∈ range (m + 1 - r),
         invFact k r • (invFact k j • (A^[r] (B^[j] y) m)) := by
     have h1 :
-        ∑ n ∈ Finset.range (m + 1), invFact k n • ((A + B)^[n] y m) =
-        ∑ n ∈ Finset.range (m + 1), ∑ r ∈ Finset.range (n + 1),
+        ∑ n ∈ range (m + 1), invFact k n • ((A + B)^[n] y m) =
+        ∑ n ∈ range (m + 1), ∑ r ∈ range (n + 1),
           invFact k r • (invFact k (n - r) • (A^[r] (B^[n - r] y) m)) := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro n _
-      rw [iterate_add_comm hAB n y, Finset.sum_apply, Finset.smul_sum]
-      apply Finset.sum_congr rfl
+      rw [iterate_add_comm hAB n y, Finset.sum_apply, smul_sum]
+      apply sum_congr rfl
       intro r hr
-      rw [Finset.mem_range] at hr
+      rw [mem_range] at hr
       rw [Pi.smul_apply, ← Nat.cast_smul_eq_nsmul k (n.choose r), smul_smul,
         invFact_choose n r (Nat.lt_succ_iff.mp hr), mul_smul]
     rw [h1]
-    rw [Finset.sum_sigma', Finset.sum_sigma']
-    refine Finset.sum_bij (fun p _ => ⟨p.2, p.1 - p.2⟩) ?_ ?_ ?_ ?_
+    rw [sum_sigma', sum_sigma']
+    refine sum_bij (fun p _ => ⟨p.2, p.1 - p.2⟩) ?_ ?_ ?_ ?_
     · intro p hp
-      simp only [Finset.mem_sigma, Finset.mem_range] at hp ⊢
+      simp only [mem_sigma, mem_range] at hp ⊢
       omega
     · intro p₁ hp₁ p₂ hp₂ heq
-      simp only [Finset.mem_sigma, Finset.mem_range] at hp₁ hp₂
+      simp only [mem_sigma, mem_range] at hp₁ hp₂
       have h2 : p₁.2 = p₂.2 := congrArg Sigma.fst heq
       have h1' : p₁.1 - p₁.2 = p₂.1 - p₂.2 := by
         simpa [Sigma.ext_iff, h2] using heq
       exact Sigma.ext (by omega) (heq_of_eq h2)
     · intro q hq
-      simp only [Finset.mem_sigma, Finset.mem_range] at hq
+      simp only [mem_sigma, mem_range] at hq
       refine ⟨⟨q.1 + q.2, q.1⟩, ?_, ?_⟩
-      · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+      · simp only [mem_sigma, mem_range]; omega
       · simp
     · intro p _
       rfl
   rw [hLHS]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro r hr
-  rw [Finset.mem_range] at hr
+  rw [mem_range] at hr
   have hcongr :
-      A^[r] (fun p => ∑ j ∈ Finset.range (p + 1), invFact k j • (B^[j] y p)) m =
-      A^[r] (fun p => ∑ j ∈ Finset.range (m + 1), invFact k j • (B^[j] y p)) m := by
+      A^[r] (fun p => ∑ j ∈ range (p + 1), invFact k j • (B^[j] y p)) m =
+      A^[r] (fun p => ∑ j ∈ range (m + 1), invFact k j • (B^[j] y p)) m := by
     apply iterate_congr_upto hA r m
     intro p hp
     exact expOp_eq_sum_of_ge hB y hp
   rw [hcongr]
-  have hfun : (fun p => ∑ j ∈ Finset.range (m + 1), invFact k j • (B^[j] y p)) =
-      ∑ j ∈ Finset.range (m + 1), invFact k j • (B^[j] y) := by
+  have hfun : (fun p => ∑ j ∈ range (m + 1), invFact k j • (B^[j] y p)) =
+      ∑ j ∈ range (m + 1), invFact k j • (B^[j] y) := by
     funext p
     simp [Finset.sum_apply]
-  rw [hfun, iterate_linear_sum A r, Finset.sum_apply, Finset.smul_sum]
+  rw [hfun, iterate_linear_sum A r, Finset.sum_apply, smul_sum]
   symm
-  rw [← Finset.sum_subset (Finset.range_mono (Nat.sub_le (m + 1) r))]
-  · apply Finset.sum_congr rfl
+  rw [← sum_subset (range_mono (Nat.sub_le (m + 1) r))]
+  · apply sum_congr rfl
     intro j _
     rw [iterate_linear_smul A r, Pi.smul_apply]
   · intro j hj hjm
-    rw [Finset.mem_range] at hj hjm
+    rw [mem_range] at hj hjm
     rw [iterate_linear_smul A r, Pi.smul_apply]
     have hBj : ∀ i < j, (B^[j] y) i = 0 := fun i hi => iterate_eq_zero_of_lt hB j y i hi
     have hABj : (A^[r] (B^[j] y)) m = 0 :=
@@ -353,12 +354,12 @@ def oneEnd : ℕ → Module.End k V :=
 
 /-- Cauchy composition product in `End_k(V)[[ε]]`. -/
 def compEnd (φ ψ : ℕ → Module.End k V) : ℕ → Module.End k V :=
-  fun m => ∑ i ∈ Finset.range (m + 1), (φ i).comp (ψ (m - i))
+  fun m => ∑ i ∈ range (m + 1), (φ i).comp (ψ (m - i))
 
 lemma compEnd_one_left (φ : ℕ → Module.End k V) : compEnd oneEnd φ = φ := by
   funext m
   simp only [compEnd]
-  rw [Finset.sum_eq_single 0]
+  rw [sum_eq_single 0]
   · simp [oneEnd]
   · intro i _ hi; simp [oneEnd, hi]
   · simp
@@ -366,10 +367,10 @@ lemma compEnd_one_left (φ : ℕ → Module.End k V) : compEnd oneEnd φ = φ :=
 lemma compEnd_one_right (φ : ℕ → Module.End k V) : compEnd φ oneEnd = φ := by
   funext m
   simp only [compEnd]
-  rw [Finset.sum_eq_single m]
+  rw [sum_eq_single m]
   · simp [oneEnd]
   · intro i hi hne
-    rw [Finset.mem_range] at hi
+    rw [mem_range] at hi
     have : m - i ≠ 0 := by omega
     simp [oneEnd, this]
   · simp
@@ -379,22 +380,22 @@ lemma compEnd_assoc (φ ψ χ : ℕ → Module.End k V) :
   funext m
   ext a
   simp only [compEnd, LinearMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply, map_sum]
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  refine Finset.sum_bij (fun p _ => ⟨p.2, p.1 - p.2⟩) ?_ ?_ ?_ ?_
+  rw [sum_sigma', sum_sigma']
+  refine sum_bij (fun p _ => ⟨p.2, p.1 - p.2⟩) ?_ ?_ ?_ ?_
   · intro p hp
-    simp only [Finset.mem_sigma, Finset.mem_range] at hp ⊢; omega
+    simp only [mem_sigma, mem_range] at hp ⊢; omega
   · intro p₁ hp₁ p₂ hp₂ heq
-    simp only [Finset.mem_sigma, Finset.mem_range] at hp₁ hp₂
+    simp only [mem_sigma, mem_range] at hp₁ hp₂
     have h2 : p₁.2 = p₂.2 := congrArg Sigma.fst heq
     have h1' : p₁.1 - p₁.2 = p₂.1 - p₂.2 := by simpa [Sigma.ext_iff, h2] using heq
     exact Sigma.ext (by omega) (heq_of_eq h2)
   · intro q hq
-    simp only [Finset.mem_sigma, Finset.mem_range] at hq
+    simp only [mem_sigma, mem_range] at hq
     refine ⟨⟨q.1 + q.2, q.1⟩, ?_, ?_⟩
-    · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+    · simp only [mem_sigma, mem_range]; omega
     · simp
   · intro p hp
-    simp only [Finset.mem_sigma, Finset.mem_range] at hp
+    simp only [mem_sigma, mem_range] at hp
     have hsub : m - p.1 = m - p.2 - (p.1 - p.2) := by omega
     dsimp only
     rw [hsub]
@@ -405,18 +406,18 @@ def leftMulEnd (α : ℕ → Module.End k V) :
   toFun := compEnd α
   map_add' f g := by
     funext m; ext a
-    simp [compEnd, LinearMap.coe_sum, Finset.sum_apply, Finset.sum_add_distrib]
+    simp [compEnd, LinearMap.coe_sum, Finset.sum_apply, sum_add_distrib]
   map_smul' c f := by
     funext m; ext a
-    simp [compEnd, LinearMap.coe_sum, Finset.sum_apply, Finset.smul_sum]
+    simp [compEnd, LinearMap.coe_sum, Finset.sum_apply, smul_sum]
 
 lemma isDegRaising_leftMulEnd {α : ℕ → Module.End k V} (hα : α 0 = 0) :
     IsDegRaising (leftMulEnd α) := by
   intro n y hy m hm
   simp only [leftMulEnd, LinearMap.coe_mk, AddHom.coe_mk, compEnd]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [mem_range] at hi
   by_cases hi0 : i = 0
   · subst hi0; simp [hα]
   · rw [hy (m - i) (by omega), LinearMap.comp_zero]
@@ -441,11 +442,11 @@ lemma leftMulEnd_iter_one_congr_lt {α₁ α₂ : ℕ → Module.End k V}
   | 0, _, _ => rfl
   | r + 1, i, hi => by
       rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      change ∑ j ∈ Finset.range (i + 1), (α₁ j).comp ((leftMulEnd α₁)^[r] oneEnd (i - j)) =
-        ∑ j ∈ Finset.range (i + 1), (α₂ j).comp ((leftMulEnd α₂)^[r] oneEnd (i - j))
-      apply Finset.sum_congr rfl
+      change ∑ j ∈ range (i + 1), (α₁ j).comp ((leftMulEnd α₁)^[r] oneEnd (i - j)) =
+        ∑ j ∈ range (i + 1), (α₂ j).comp ((leftMulEnd α₂)^[r] oneEnd (i - j))
+      apply sum_congr rfl
       intro j hj
-      rw [Finset.mem_range] at hj
+      rw [mem_range] at hj
       rw [h j (by omega), leftMulEnd_iter_one_congr_lt h1 h2 m h r (i - j) (by omega)]
 
 lemma leftMulEnd_iter_one_congr_ge_two {α₁ α₂ : ℕ → Module.End k V}
@@ -455,11 +456,11 @@ lemma leftMulEnd_iter_one_congr_ge_two {α₁ α₂ : ℕ → Module.End k V}
   intro r hr
   obtain ⟨r', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : r ≠ 0)
   rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-  change ∑ j ∈ Finset.range (m + 1), (α₁ j).comp ((leftMulEnd α₁)^[r'] oneEnd (m - j)) =
-    ∑ j ∈ Finset.range (m + 1), (α₂ j).comp ((leftMulEnd α₂)^[r'] oneEnd (m - j))
-  apply Finset.sum_congr rfl
+  change ∑ j ∈ range (m + 1), (α₁ j).comp ((leftMulEnd α₁)^[r'] oneEnd (m - j)) =
+    ∑ j ∈ range (m + 1), (α₂ j).comp ((leftMulEnd α₂)^[r'] oneEnd (m - j))
+  apply sum_congr rfl
   intro j hj
-  rw [Finset.mem_range] at hj
+  rw [mem_range] at hj
   by_cases hj0 : j = 0
   · subst hj0; simp [h1, h2]
   · by_cases hjm : j = m
@@ -498,17 +499,17 @@ lemma expEnd_surjective [Algebra ℚ k] (φ : ℕ → Module.End k V) (hφ : φ 
   | succ m =>
       simp only [expEnd, expOp, LinearMap.coe_mk, AddHom.coe_mk]
       have hsplit :
-          ∑ r ∈ Finset.range (m + 2),
+          ∑ r ∈ range (m + 2),
             invFact k r • ((leftMulEnd (logEndAux φ))^[r] oneEnd (m + 1)) =
           invFact k 0 • ((leftMulEnd (logEndAux φ))^[0] oneEnd (m + 1)) +
           invFact k 1 • ((leftMulEnd (logEndAux φ))^[1] oneEnd (m + 1)) +
           ∑ r ∈ Finset.Ico 2 (m + 2),
             invFact k r • ((leftMulEnd (logEndAux φ))^[r] oneEnd (m + 1)) := by
-        have h1 : Finset.range (m + 2) = insert 0 (insert 1 (Finset.Ico 2 (m + 2))) := by
+        have h1 : range (m + 2) = insert 0 (insert 1 (Finset.Ico 2 (m + 2))) := by
           ext r
-          simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]
+          simp only [mem_range, mem_insert, mem_Ico]
           omega
-        rw [h1, Finset.sum_insert, Finset.sum_insert]
+        rw [h1, sum_insert, sum_insert]
         · rw [add_assoc]
         · simp
         · simp
@@ -530,9 +531,9 @@ lemma expEnd_surjective [Algebra ℚ k] (φ : ℕ → Module.End k V) (hφ : φ 
             invFact k r • ((leftMulEnd (logEndAux φ))^[r] oneEnd (m + 1)) =
           ∑ r ∈ Finset.Ico 2 (m + 2),
             invFact k r • ((leftMulEnd αPrev)^[r] oneEnd (m + 1)) := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro r hr
-        rw [Finset.mem_Ico] at hr
+        rw [mem_Ico] at hr
         congr 1
         exact leftMulEnd_iter_one_congr_ge_two hlog0 hαPrev0 (m + 1)
           (fun i hi => by simp [αPrev, hi]) r hr.1
@@ -583,35 +584,35 @@ lemma bilinAction_eq_comp (f : Module.End k V) (x : V →ₗ[k] V →ₗ[k] V) :
 /-- Formal series post-composition operator `opL α`. -/
 def opL (α : ℕ → Module.End k V) :
     (ℕ → (V →ₗ[k] V →ₗ[k] V)) →ₗ[k] (ℕ → (V →ₗ[k] V →ₗ[k] V)) where
-  toFun y m := ∑ i ∈ Finset.range (m + 1), compOut (α i) (y (m - i))
+  toFun y m := ∑ i ∈ range (m + 1), compOut (α i) (y (m - i))
   map_add' y₁ y₂ := by
     funext m; ext a b
-    simp [compOut, LinearMap.coe_sum, Finset.sum_apply, Finset.sum_add_distrib]
+    simp [compOut, LinearMap.coe_sum, Finset.sum_apply, sum_add_distrib]
   map_smul' c y := by
     funext m; ext a b
-    simp [compOut, LinearMap.coe_sum, Finset.sum_apply, Finset.smul_sum]
+    simp [compOut, LinearMap.coe_sum, Finset.sum_apply, smul_sum]
 
 /-- Formal series first-argument pre-composition operator `opR₁ α`. -/
 def opR₁ (α : ℕ → Module.End k V) :
     (ℕ → (V →ₗ[k] V →ₗ[k] V)) →ₗ[k] (ℕ → (V →ₗ[k] V →ₗ[k] V)) where
-  toFun y m := ∑ i ∈ Finset.range (m + 1), compIn1 (α i) (y (m - i))
+  toFun y m := ∑ i ∈ range (m + 1), compIn1 (α i) (y (m - i))
   map_add' y₁ y₂ := by
     funext m; ext a b
-    simp [compIn1, LinearMap.coe_sum, Finset.sum_apply, Finset.sum_add_distrib]
+    simp [compIn1, LinearMap.coe_sum, Finset.sum_apply, sum_add_distrib]
   map_smul' c y := by
     funext m; ext a b
-    simp [compIn1, LinearMap.coe_sum, Finset.sum_apply, Finset.smul_sum]
+    simp [compIn1, LinearMap.coe_sum, Finset.sum_apply, smul_sum]
 
 /-- Formal series second-argument pre-composition operator `opR₂ α`. -/
 def opR₂ (α : ℕ → Module.End k V) :
     (ℕ → (V →ₗ[k] V →ₗ[k] V)) →ₗ[k] (ℕ → (V →ₗ[k] V →ₗ[k] V)) where
-  toFun y m := ∑ i ∈ Finset.range (m + 1), compIn2 (α i) (y (m - i))
+  toFun y m := ∑ i ∈ range (m + 1), compIn2 (α i) (y (m - i))
   map_add' y₁ y₂ := by
     funext m; ext a b
-    simp [compIn2, LinearMap.coe_sum, Finset.sum_apply, Finset.sum_add_distrib]
+    simp [compIn2, LinearMap.coe_sum, Finset.sum_apply, sum_add_distrib]
   map_smul' c y := by
     funext m; ext a b
-    simp [compIn2, LinearMap.coe_sum, Finset.sum_apply, Finset.smul_sum]
+    simp [compIn2, LinearMap.coe_sum, Finset.sum_apply, smul_sum]
 
 lemma opL_neg (α : ℕ → Module.End k V) : opL (-α) = -opL α := by
   ext y m a b
@@ -622,9 +623,9 @@ lemma isDegRaising_opL {α : ℕ → Module.End k V} (hα : α 0 = 0) : IsDegRai
   ext a b
   simp only [opL, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     compOut, LinearMap.mk₂_apply, LinearMap.zero_apply]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [mem_range] at hi
   by_cases hi0 : i = 0
   · subst hi0; simp [hα]
   · rw [hy (m - i) (by omega)]; simp
@@ -634,9 +635,9 @@ lemma isDegRaising_opR₁ {α : ℕ → Module.End k V} (hα : α 0 = 0) : IsDeg
   ext a b
   simp only [opR₁, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     compIn1, LinearMap.mk₂_apply, LinearMap.zero_apply]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [mem_range] at hi
   by_cases hi0 : i = 0
   · subst hi0; simp [hα]
   · rw [hy (m - i) (by omega)]; simp
@@ -646,29 +647,29 @@ lemma isDegRaising_opR₂ {α : ℕ → Module.End k V} (hα : α 0 = 0) : IsDeg
   ext a b
   simp only [opR₂, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     compIn2, LinearMap.mk₂_apply, LinearMap.zero_apply]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [mem_range] at hi
   by_cases hi0 : i = 0
   · subst hi0; simp [hα]
   · rw [hy (m - i) (by omega)]; simp
 
 /-- Helper: swap two nested Cauchy sums `∑ i ≤ m, ∑ j ≤ m - i, f i j`. -/
 lemma sum_cauchy_swap {M : Type*} [AddCommMonoid M] (m : ℕ) (f : ℕ → ℕ → M) :
-    (∑ i ∈ Finset.range (m + 1), ∑ j ∈ Finset.range (m - i + 1), f i j) =
-    (∑ j ∈ Finset.range (m + 1), ∑ i ∈ Finset.range (m - j + 1), f i j) := by
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  refine Finset.sum_bij (fun p _ => ⟨p.2, p.1⟩) ?_ ?_ ?_ ?_
+    (∑ i ∈ range (m + 1), ∑ j ∈ range (m - i + 1), f i j) =
+    (∑ j ∈ range (m + 1), ∑ i ∈ range (m - j + 1), f i j) := by
+  rw [sum_sigma', sum_sigma']
+  refine sum_bij (fun p _ => ⟨p.2, p.1⟩) ?_ ?_ ?_ ?_
   · intro p hp
-    simp only [Finset.mem_sigma, Finset.mem_range] at hp ⊢; omega
+    simp only [mem_sigma, mem_range] at hp ⊢; omega
   · intro p₁ _ p₂ _ heq
     have h2 : p₁.2 = p₂.2 := congrArg Sigma.fst heq
     have h1 : p₁.1 = p₂.1 := by simpa [Sigma.ext_iff, h2] using heq
     exact Sigma.ext h1 (heq_of_eq h2)
   · intro q hq
-    simp only [Finset.mem_sigma, Finset.mem_range] at hq
+    simp only [mem_sigma, mem_range] at hq
     refine ⟨⟨q.2, q.1⟩, ?_, rfl⟩
-    simp only [Finset.mem_sigma, Finset.mem_range]; omega
+    simp only [mem_sigma, mem_range]; omega
   · intro _ _; rfl
 
 lemma opL_opR₁_comm (α β : ℕ → Module.End k V) (y : ℕ → (V →ₗ[k] V →ₗ[k] V)) :
@@ -677,9 +678,9 @@ lemma opL_opR₁_comm (α β : ℕ → Module.End k V) (y : ℕ → (V →ₗ[k]
   simp only [opL, opR₁, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     compOut, compIn1, LinearMap.mk₂_apply, map_sum]
   rw [sum_cauchy_swap m]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [Nat.sub_right_comm]
 
@@ -689,9 +690,9 @@ lemma opL_opR₂_comm (α β : ℕ → Module.End k V) (y : ℕ → (V →ₗ[k]
   simp only [opL, opR₂, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     compOut, compIn2, LinearMap.mk₂_apply, map_sum]
   rw [sum_cauchy_swap m]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [Nat.sub_right_comm]
 
@@ -701,33 +702,33 @@ lemma opR₁_opR₂_comm (α β : ℕ → Module.End k V) (y : ℕ → (V →ₗ
   simp only [opR₁, opR₂, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     compIn1, compIn2, LinearMap.mk₂_apply]
   rw [sum_cauchy_swap m]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [Nat.sub_right_comm]
 
 /-- Helper: reindex double Cauchy sum `∑ i ≤ m, ∑ j ≤ m - i, g i j (m - i - j)`
 by total degree `s = i + j`. -/
 lemma sum_cauchy_reindex {M : Type*} [AddCommMonoid M] (m : ℕ) (g : ℕ → ℕ → ℕ → M) :
-    (∑ i ∈ Finset.range (m + 1), ∑ j ∈ Finset.range (m - i + 1), g i j (m - i - j)) =
-    (∑ s ∈ Finset.range (m + 1), ∑ i ∈ Finset.range (s + 1), g i (s - i) (m - s)) := by
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  refine Finset.sum_bij (fun p _ => ⟨p.1 + p.2, p.1⟩) ?_ ?_ ?_ ?_
+    (∑ i ∈ range (m + 1), ∑ j ∈ range (m - i + 1), g i j (m - i - j)) =
+    (∑ s ∈ range (m + 1), ∑ i ∈ range (s + 1), g i (s - i) (m - s)) := by
+  rw [sum_sigma', sum_sigma']
+  refine sum_bij (fun p _ => ⟨p.1 + p.2, p.1⟩) ?_ ?_ ?_ ?_
   · intro p hp
-    simp only [Finset.mem_sigma, Finset.mem_range] at hp ⊢; omega
+    simp only [mem_sigma, mem_range] at hp ⊢; omega
   · intro p₁ _ p₂ _ heq
     have h1 : p₁.1 + p₁.2 = p₂.1 + p₂.2 := congrArg Sigma.fst heq
     have h2 : p₁.1 = p₂.1 := by simpa [Sigma.ext_iff, h1] using heq
     exact Sigma.ext h2 (heq_of_eq (by omega))
   · rintro ⟨q1, q2⟩ hq
-    simp only [Finset.mem_sigma, Finset.mem_range] at hq
+    simp only [mem_sigma, mem_range] at hq
     refine ⟨⟨q2, q1 - q2⟩, ?_, ?_⟩
-    · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+    · simp only [mem_sigma, mem_range]; omega
     · have hqle : q2 ≤ q1 := by omega
       exact Sigma.ext (Nat.add_sub_of_le hqle) (heq_of_eq rfl)
   · intro p hp
-    simp only [Finset.mem_sigma, Finset.mem_range] at hp
+    simp only [mem_sigma, mem_range] at hp
     dsimp only
     have h1 : p.1 + p.2 - p.1 = p.2 := Nat.add_sub_cancel_left p.1 p.2
     have h2 : m - p.1 - p.2 = m - (p.1 + p.2) := Nat.sub_sub m p.1 p.2
@@ -735,34 +736,34 @@ lemma sum_cauchy_reindex {M : Type*} [AddCommMonoid M] (m : ℕ) (g : ℕ → �
 
 /-- Reverse summation order over `Finset.range (s + 1)`. -/
 lemma sum_range_rev {M : Type*} [AddCommMonoid M] (s : ℕ) (f : ℕ → M) :
-    (∑ i ∈ Finset.range (s + 1), f (s - i)) = ∑ i ∈ Finset.range (s + 1), f i := by
-  refine Finset.sum_bij (fun i _ => s - i) ?_ ?_ ?_ ?_
-  · intro i hi; rw [Finset.mem_range] at hi ⊢; omega
-  · intro i₁ hi₁ i₂ hi₂ heq; rw [Finset.mem_range] at hi₁ hi₂; omega
+    (∑ i ∈ range (s + 1), f (s - i)) = ∑ i ∈ range (s + 1), f i := by
+  refine sum_bij (fun i _ => s - i) ?_ ?_ ?_ ?_
+  · intro i hi; rw [mem_range] at hi ⊢; omega
+  · intro i₁ hi₁ i₂ hi₂ heq; rw [mem_range] at hi₁ hi₂; omega
   · intro j hj
-    rw [Finset.mem_range] at hj
-    exact ⟨s - j, Finset.mem_range.mpr (by omega), by omega⟩
+    rw [mem_range] at hj
+    exact ⟨s - j, mem_range.mpr (by omega), by omega⟩
   · intro _ _; rfl
 
 lemma opL_iter (α : ℕ → Module.End k V) :
     ∀ (r : ℕ) (y : ℕ → (V →ₗ[k] V →ₗ[k] V)) (m : ℕ) (a b : V),
       ((opL α)^[r] y m) a b =
-        ∑ i ∈ Finset.range (m + 1), ((leftMulEnd α)^[r] oneEnd i) (y (m - i) a b)
+        ∑ i ∈ range (m + 1), ((leftMulEnd α)^[r] oneEnd i) (y (m - i) a b)
   | 0, y, m, a, b => by
       simp only [Function.iterate_zero_apply]
-      rw [Finset.sum_eq_single 0]
+      rw [sum_eq_single 0]
       · simp [oneEnd]
       · intro i _ hi; simp [oneEnd, hi]
-      · intro h; exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ m)) h
+      · intro h; exact absurd (mem_range.mpr (Nat.zero_lt_succ m)) h
   | r + 1, y, m, a, b => by
       rw [Function.iterate_succ_apply' (opL α) r]
       have hstep : (opL α ((opL α)^[r] y) m) a b =
-          ∑ i ∈ Finset.range (m + 1), α i (((opL α)^[r] y (m - i)) a b) := by
+          ∑ i ∈ range (m + 1), α i (((opL α)^[r] y (m - i)) a b) := by
         simp [opL, compOut, LinearMap.coe_sum, Finset.sum_apply]
       rw [hstep]
       simp_rw [opL_iter α r y _ a b, map_sum]
       rw [sum_cauchy_reindex m (fun i j d => α i (((leftMulEnd α)^[r] oneEnd j) (y d a b)))]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro s _
       rw [Function.iterate_succ_apply' (leftMulEnd α) r]
       simp [leftMulEnd, compEnd, LinearMap.coe_sum, Finset.sum_apply]
@@ -770,100 +771,100 @@ lemma opL_iter (α : ℕ → Module.End k V) :
 lemma opR₁_iter (α : ℕ → Module.End k V) :
     ∀ (r : ℕ) (y : ℕ → (V →ₗ[k] V →ₗ[k] V)) (m : ℕ) (a b : V),
       ((opR₁ α)^[r] y m) a b =
-        ∑ i ∈ Finset.range (m + 1), y (m - i) (((leftMulEnd α)^[r] oneEnd i) a) b
+        ∑ i ∈ range (m + 1), y (m - i) (((leftMulEnd α)^[r] oneEnd i) a) b
   | 0, y, m, a, b => by
       simp only [Function.iterate_zero_apply]
-      rw [Finset.sum_eq_single 0]
+      rw [sum_eq_single 0]
       · simp [oneEnd]
       · intro i _ hi; simp [oneEnd, hi]
-      · intro h; exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ m)) h
+      · intro h; exact absurd (mem_range.mpr (Nat.zero_lt_succ m)) h
   | r + 1, y, m, a, b => by
       rw [Function.iterate_succ_apply' (opR₁ α) r]
       have hstep : (opR₁ α ((opR₁ α)^[r] y) m) a b =
-          ∑ i ∈ Finset.range (m + 1), ((opR₁ α)^[r] y (m - i)) (α i a) b := by
+          ∑ i ∈ range (m + 1), ((opR₁ α)^[r] y (m - i)) (α i a) b := by
         simp [opR₁, compIn1, LinearMap.coe_sum, Finset.sum_apply]
       rw [hstep]
       simp_rw [opR₁_iter α r y _ _ b]
       rw [sum_cauchy_reindex m (fun i j d => y d (((leftMulEnd α)^[r] oneEnd j) (α i a)) b)]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro s _
       rw [← leftMulEnd_iter_comm_right α r]
       simp only [compEnd, LinearMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply, map_sum]
       rw [← sum_range_rev s (fun c => y (m - s) (((leftMulEnd α)^[r] oneEnd c) (α (s - c) a)) b)]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hi
-      rw [Finset.mem_range] at hi
+      rw [mem_range] at hi
       have hsub2 : s - (s - i) = i := by omega
       rw [hsub2]
 
 lemma opR₂_iter (α : ℕ → Module.End k V) :
     ∀ (r : ℕ) (y : ℕ → (V →ₗ[k] V →ₗ[k] V)) (m : ℕ) (a b : V),
       ((opR₂ α)^[r] y m) a b =
-        ∑ i ∈ Finset.range (m + 1), y (m - i) a (((leftMulEnd α)^[r] oneEnd i) b)
+        ∑ i ∈ range (m + 1), y (m - i) a (((leftMulEnd α)^[r] oneEnd i) b)
   | 0, y, m, a, b => by
       simp only [Function.iterate_zero_apply]
-      rw [Finset.sum_eq_single 0]
+      rw [sum_eq_single 0]
       · simp [oneEnd]
       · intro i _ hi; simp [oneEnd, hi]
-      · intro h; exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ m)) h
+      · intro h; exact absurd (mem_range.mpr (Nat.zero_lt_succ m)) h
   | r + 1, y, m, a, b => by
       rw [Function.iterate_succ_apply' (opR₂ α) r]
       have hstep : (opR₂ α ((opR₂ α)^[r] y) m) a b =
-          ∑ i ∈ Finset.range (m + 1), ((opR₂ α)^[r] y (m - i)) a (α i b) := by
+          ∑ i ∈ range (m + 1), ((opR₂ α)^[r] y (m - i)) a (α i b) := by
         simp [opR₂, compIn2, LinearMap.coe_sum, Finset.sum_apply]
       rw [hstep]
       simp_rw [opR₂_iter α r y _ a _]
       rw [sum_cauchy_reindex m (fun i j d => y d a (((leftMulEnd α)^[r] oneEnd j) (α i b)))]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro s _
       rw [← leftMulEnd_iter_comm_right α r]
       simp only [compEnd, LinearMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply, map_sum]
       rw [← sum_range_rev s (fun c => y (m - s) a (((leftMulEnd α)^[r] oneEnd c) (α (s - c) b)))]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hi
-      rw [Finset.mem_range] at hi
+      rw [mem_range] at hi
       have hsub2 : s - (s - i) = i := by omega
       rw [hsub2]
 
 lemma expOp_opL_apply [Algebra ℚ k] {α : ℕ → Module.End k V} (hα : α 0 = 0)
     (y : ℕ → (V →ₗ[k] V →ₗ[k] V)) (m : ℕ) (a b : V) :
     (expOp (opL α) y m) a b =
-      ∑ i ∈ Finset.range (m + 1), expEnd α i (y (m - i) a b) := by
+      ∑ i ∈ range (m + 1), expEnd α i (y (m - i) a b) := by
   simp only [expOp, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     LinearMap.smul_apply]
-  simp_rw [opL_iter α _ y m a b, Finset.smul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp_rw [opL_iter α _ y m a b, smul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [mem_range] at hi
   rw [expEnd, expOp_eq_sum_of_ge (isDegRaising_leftMulEnd hα) oneEnd (Nat.lt_succ_iff.mp hi)]
   simp [LinearMap.coe_sum, Finset.sum_apply]
 
 lemma expOp_opR₁_apply [Algebra ℚ k] {α : ℕ → Module.End k V} (hα : α 0 = 0)
     (y : ℕ → (V →ₗ[k] V →ₗ[k] V)) (m : ℕ) (a b : V) :
     (expOp (opR₁ α) y m) a b =
-      ∑ i ∈ Finset.range (m + 1), y (m - i) (expEnd α i a) b := by
+      ∑ i ∈ range (m + 1), y (m - i) (expEnd α i a) b := by
   simp only [expOp, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     LinearMap.smul_apply]
-  simp_rw [opR₁_iter α _ y m a b, Finset.smul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp_rw [opR₁_iter α _ y m a b, smul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [mem_range] at hi
   rw [expEnd, expOp_eq_sum_of_ge (isDegRaising_leftMulEnd hα) oneEnd (Nat.lt_succ_iff.mp hi)]
   simp [LinearMap.coe_sum, Finset.sum_apply]
 
 lemma expOp_opR₂_apply [Algebra ℚ k] {α : ℕ → Module.End k V} (hα : α 0 = 0)
     (y : ℕ → (V →ₗ[k] V →ₗ[k] V)) (m : ℕ) (a b : V) :
     (expOp (opR₂ α) y m) a b =
-      ∑ i ∈ Finset.range (m + 1), y (m - i) a (expEnd α i b) := by
+      ∑ i ∈ range (m + 1), y (m - i) a (expEnd α i b) := by
   simp only [expOp, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_sum, Finset.sum_apply,
     LinearMap.smul_apply]
-  simp_rw [opR₂_iter α _ y m a b, Finset.smul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp_rw [opR₂_iter α _ y m a b, smul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
   intro i hi
-  rw [Finset.mem_range] at hi
+  rw [mem_range] at hi
   rw [expEnd, expOp_eq_sum_of_ge (isDegRaising_leftMulEnd hα) oneEnd (Nat.lt_succ_iff.mp hi)]
   simp [LinearMap.coe_sum, Finset.sum_apply]
 
@@ -879,8 +880,8 @@ lemma adOp_eq_adSeries (μ : V →ₗ[k] V →ₗ[k] V) (α : ℕ → Module.End
   simp only [adOp, LinearMap.add_apply, Pi.add_apply, opL, opR₁, opR₂, LinearMap.coe_mk,
     AddHom.coe_mk, adSeries]
   simp only [LinearMap.coe_sum, Finset.sum_apply]
-  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib, ← sum_add_distrib]
+  apply sum_congr rfl
   intro i _
   have h := congrArg (fun f : V →ₗ[k] V →ₗ[k] V => f a b) (bilinAction_eq_comp (α i) (y (m - i)))
   simpa [compOut, compIn1, compIn2, add_assoc] using h.symm
@@ -907,7 +908,7 @@ lemma expOp_adOp_eq_deform [Algebra ℚ k] (μ : V →ₗ[k] V →ₗ[k] V)
         intro y
         rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, adOp_eq_adSeries]
   have h1 : expOp (adOp α) (perturb star) m =
-      ∑ r ∈ Finset.range (m + 1),
+      ∑ r ∈ range (m + 1),
         algebraMap ℚ k ((r.factorial : ℚ)⁻¹) •
           ((adSeries (nonAssocDGLA k V μ) α)^[r] (perturb star) m) := by
     simp only [expOp, LinearMap.coe_mk, AddHom.coe_mk, invFact, hiter_eq]
@@ -915,24 +916,24 @@ lemma expOp_adOp_eq_deform [Algebra ℚ k] (μ : V →ₗ[k] V →ₗ[k] V)
     rw [adOp_eq_adSeries μ α]
     funext i
     simp only [adSeries]
-    rw [Finset.sum_eq_single i]
+    rw [sum_eq_single i]
     · simp [trivialDeform]
     · intro j hj hne
-      rw [Finset.mem_range] at hj
+      rw [mem_range] at hj
       have : i - j ≠ 0 := by omega
       simp [trivialDeform, this]
     · simp
   have h2 : expOp (adOp α) (trivialDeform μ) m =
       trivialDeform μ m +
-        ∑ r ∈ Finset.range m,
+        ∑ r ∈ range m,
           algebraMap ℚ k (((r + 1).factorial : ℚ)⁻¹) •
             ((adSeries (nonAssocDGLA k V μ) α)^[r] (fun i => (nonAssocDGLA k V μ).d (α i)) m) := by
     simp only [expOp, LinearMap.coe_mk, AddHom.coe_mk, invFact]
-    rw [Finset.sum_range_succ']
+    rw [sum_range_succ']
     rw [add_comm]
     congr 1
     · simp
-    · apply Finset.sum_congr rfl
+    · apply sum_congr rfl
       intro r _
       congr 1
       rw [Function.iterate_succ_apply, had_triv, hiter_eq]
@@ -953,9 +954,9 @@ lemma part1_equiv [Algebra ℚ k] (μ : V →ₗ[k] V →ₗ[k] V)
   have hkey : ∀ (α : ℕ → Module.End k V), α 0 = 0 →
       (perturb star' = dglaGaugeAct (nonAssocDGLA k V μ) α (perturb star) ↔
         ∀ (m : ℕ) (a b : V),
-          ∑ i ∈ Finset.range (m + 1), expEnd (-α) i (star' (m - i) a b) =
-            ∑ i ∈ Finset.range (m + 1),
-              ∑ j ∈ Finset.range (m + 1 - i),
+          ∑ i ∈ range (m + 1), expEnd (-α) i (star' (m - i) a b) =
+            ∑ i ∈ range (m + 1),
+              ∑ j ∈ range (m + 1 - i),
                 star (m - i - j) (expEnd (-α) i a) (expEnd (-α) j b)) := by
     intro α hα
     have hnegα : (-α) 0 = 0 := by simp [hα]
@@ -998,9 +999,9 @@ lemma part1_equiv [Algebra ℚ k] (μ : V →ₗ[k] V →ₗ[k] V)
       rw [expOp_opL_apply hnegα star' m a b, expOp_opR₁_apply hnegα _ m a b] at hm
       simp_rw [expOp_opR₂_apply hnegα star _ _ b] at hm
       convert hm using 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hi
-      rw [Finset.mem_range] at hi
+      rw [mem_range] at hi
       have hsub : m + 1 - i = m - i + 1 := by omega
       rw [hsub]
     · intro h
@@ -1008,9 +1009,9 @@ lemma part1_equiv [Algebra ℚ k] (μ : V →ₗ[k] V →ₗ[k] V)
       rw [expOp_opL_apply hnegα star' m a b, expOp_opR₁_apply hnegα _ m a b]
       simp_rw [expOp_opR₂_apply hnegα star _ _ b]
       convert h m a b using 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hi
-      rw [Finset.mem_range] at hi
+      rw [mem_range] at hi
       have hsub : m + 1 - i = m - i + 1 := by omega
       rw [hsub]
   constructor
@@ -1032,67 +1033,67 @@ lemma part2_obstruction (μ : V →ₗ[k] V →ₗ[k] V)
   have heval_lt : ∀ (φ : ℕ → Module.End k V),
       φ 0 = LinearMap.id → (∀ i, 0 < i → i < r → φ i = 0) →
       ∀ m < r, ∀ a b : V,
-        ∑ i ∈ Finset.range (m + 1), φ i (star' (m - i) a b) =
-          ∑ i ∈ Finset.range (m + 1),
-            ∑ j ∈ Finset.range (m + 1 - i), star (m - i - j) (φ i a) (φ j b) := by
+        ∑ i ∈ range (m + 1), φ i (star' (m - i) a b) =
+          ∑ i ∈ range (m + 1),
+            ∑ j ∈ range (m + 1 - i), star (m - i - j) (φ i a) (φ j b) := by
     intro φ hφ0 hφzero m hm a b
-    rw [Finset.sum_eq_single 0]
-    · rw [Finset.sum_eq_single 0]
-      · rw [Finset.sum_eq_single 0]
+    rw [sum_eq_single 0]
+    · rw [sum_eq_single 0]
+      · rw [sum_eq_single 0]
         · simp [hφ0, hagree m hm]
         · intro j hj hj0
-          rw [Finset.mem_range] at hj
+          rw [mem_range] at hj
           simp [hφzero j (Nat.pos_of_ne_zero hj0) (by omega)]
         · simp
       · intro i hi hi0
-        rw [Finset.mem_range] at hi
-        apply Finset.sum_eq_zero
+        rw [mem_range] at hi
+        apply sum_eq_zero
         intro j _
         simp [hφzero i (Nat.pos_of_ne_zero hi0) (by omega)]
       · simp
     · intro i hi hi0
-      rw [Finset.mem_range] at hi
+      rw [mem_range] at hi
       simp [hφzero i (Nat.pos_of_ne_zero hi0) (by omega)]
     · simp
   have heval_r : ∀ (φ : ℕ → Module.End k V),
       φ 0 = LinearMap.id → (∀ i, 0 < i → i < r → φ i = 0) → ∀ a b : V,
-        (∑ i ∈ Finset.range (r + 1), φ i (star' (r - i) a b) =
-          ∑ i ∈ Finset.range (r + 1),
-            ∑ j ∈ Finset.range (r + 1 - i), star (r - i - j) (φ i a) (φ j b)) ↔
+        (∑ i ∈ range (r + 1), φ i (star' (r - i) a b) =
+          ∑ i ∈ range (r + 1),
+            ∑ j ∈ range (r + 1 - i), star (r - i - j) (φ i a) (φ j b)) ↔
         star' r a b - star r a b = (nonAssocDGLA k V μ).d (-φ r) a b := by
     intro φ hφ0 hφzero a b
     have hLHS :
-        ∑ i ∈ Finset.range (r + 1), φ i (star' (r - i) a b) =
+        ∑ i ∈ range (r + 1), φ i (star' (r - i) a b) =
           star' r a b + φ r (μ a b) := by
-      rw [Finset.sum_range_succ, Finset.sum_eq_single 0]
+      rw [Finset.sum_range_succ, sum_eq_single 0]
       · simp [hφ0, hstar']
       · intro i hi hi0
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         simp [hφzero i (Nat.pos_of_ne_zero hi0) hi]
       · simp [Nat.pos_of_ne_zero (by omega : r ≠ 0)]
     have hRHS :
-        ∑ i ∈ Finset.range (r + 1),
-          ∑ j ∈ Finset.range (r + 1 - i), star (r - i - j) (φ i a) (φ j b) =
+        ∑ i ∈ range (r + 1),
+          ∑ j ∈ range (r + 1 - i), star (r - i - j) (φ i a) (φ j b) =
           star r a b + μ a (φ r b) + μ (φ r a) b := by
       rw [Finset.sum_range_succ]
       have hlast :
-          ∑ j ∈ Finset.range (r + 1 - r), star (r - r - j) (φ r a) (φ j b) =
+          ∑ j ∈ range (r + 1 - r), star (r - r - j) (φ r a) (φ j b) =
             μ (φ r a) b := by
         have h1 : r + 1 - r = 1 := by omega
-        rw [h1, Finset.sum_range_one]
+        rw [h1, sum_range_one]
         simp [hφ0, hstar]
       rw [hlast]
       congr 1
-      rw [Finset.sum_eq_single 0]
-      · rw [Nat.sub_zero, Finset.sum_range_succ, Finset.sum_eq_single 0]
+      rw [sum_eq_single 0]
+      · rw [Nat.sub_zero, Finset.sum_range_succ, sum_eq_single 0]
         · simp [hφ0, hstar]
         · intro j hj hj0
-          rw [Finset.mem_range] at hj
+          rw [mem_range] at hj
           simp [hφzero j (Nat.pos_of_ne_zero hj0) hj]
         · simp [Nat.pos_of_ne_zero (by omega : r ≠ 0)]
       · intro i hi hi0
-        rw [Finset.mem_range] at hi
-        apply Finset.sum_eq_zero
+        rw [mem_range] at hi
+        apply sum_eq_zero
         intro j _
         simp [hφzero i (Nat.pos_of_ne_zero hi0) hi]
       · simp [Nat.pos_of_ne_zero (by omega : r ≠ 0)]
@@ -1146,7 +1147,7 @@ def rigidityRhs (μ : V →ₗ[k] V →ₗ[k] V) (star : ℕ → (V →ₗ[k] V 
       (∑ i ∈ Finset.Ico 1 n,
         μ (if h : i < n then prev i h a else 0)
           (if h : n - i < n then prev (n - i) h b else 0)) -
-      (∑ i ∈ Finset.range n,
+      (∑ i ∈ range n,
         (if h : i < n then prev i h (star (n - i) a b) else 0)))
     (fun a₁ a₂ b => by
       have h1 :
@@ -1159,22 +1160,22 @@ def rigidityRhs (μ : V →ₗ[k] V →ₗ[k] V) (star : ℕ → (V →ₗ[k] V 
           (∑ i ∈ Finset.Ico 1 n,
             μ (if h : i < n then prev i h a₂ else 0)
               (if h : n - i < n then prev (n - i) h b else 0)) := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        rw [← sum_add_distrib]
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_Ico] at hi
+        rw [mem_Ico] at hi
         simp [hi.2, map_add]
       have h2 :
-          ∑ i ∈ Finset.range n,
+          ∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) (a₁ + a₂) b) else 0) =
-          (∑ i ∈ Finset.range n,
+          (∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) a₁ b) else 0)) +
-          (∑ i ∈ Finset.range n,
+          (∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) a₂ b) else 0)) := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        rw [← sum_add_distrib]
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         simp [hi, map_add]
       rw [h1, h2]; abel)
     (fun c a b => by
@@ -1185,20 +1186,20 @@ def rigidityRhs (μ : V →ₗ[k] V →ₗ[k] V) (star : ℕ → (V →ₗ[k] V 
           c • ∑ i ∈ Finset.Ico 1 n,
             μ (if h : i < n then prev i h a else 0)
               (if h : n - i < n then prev (n - i) h b else 0) := by
-        rw [Finset.smul_sum]
-        apply Finset.sum_congr rfl
+        rw [smul_sum]
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_Ico] at hi
+        rw [mem_Ico] at hi
         simp [hi.2]
       have h2 :
-          ∑ i ∈ Finset.range n,
+          ∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) (c • a) b) else 0) =
-          c • ∑ i ∈ Finset.range n,
+          c • ∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) a b) else 0) := by
-        rw [Finset.smul_sum]
-        apply Finset.sum_congr rfl
+        rw [smul_sum]
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         simp [hi]
       rw [h1, h2, smul_sub])
     (fun a b₁ b₂ => by
@@ -1212,23 +1213,23 @@ def rigidityRhs (μ : V →ₗ[k] V →ₗ[k] V) (star : ℕ → (V →ₗ[k] V 
           (∑ i ∈ Finset.Ico 1 n,
             μ (if h : i < n then prev i h a else 0)
               (if h : n - i < n then prev (n - i) h b₂ else 0)) := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        rw [← sum_add_distrib]
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_Ico] at hi
+        rw [mem_Ico] at hi
         have hni : n - i < n := by omega
         simp [hni, map_add]
       have h2 :
-          ∑ i ∈ Finset.range n,
+          ∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) a (b₁ + b₂)) else 0) =
-          (∑ i ∈ Finset.range n,
+          (∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) a b₁) else 0)) +
-          (∑ i ∈ Finset.range n,
+          (∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) a b₂) else 0)) := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        rw [← sum_add_distrib]
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         simp [hi, map_add]
       rw [h1, h2]; abel)
     (fun c a b => by
@@ -1239,21 +1240,21 @@ def rigidityRhs (μ : V →ₗ[k] V →ₗ[k] V) (star : ℕ → (V →ₗ[k] V 
           c • ∑ i ∈ Finset.Ico 1 n,
             μ (if h : i < n then prev i h a else 0)
               (if h : n - i < n then prev (n - i) h b else 0) := by
-        rw [Finset.smul_sum]
-        apply Finset.sum_congr rfl
+        rw [smul_sum]
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_Ico] at hi
+        rw [mem_Ico] at hi
         have hni : n - i < n := by omega
         simp [hni]
       have h2 :
-          ∑ i ∈ Finset.range n,
+          ∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) a (c • b)) else 0) =
-          c • ∑ i ∈ Finset.range n,
+          c • ∑ i ∈ range n,
             (if h : i < n then prev i h (star (n - i) a b) else 0) := by
-        rw [Finset.smul_sum]
-        apply Finset.sum_congr rfl
+        rw [smul_sum]
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         simp [hi]
       rw [h1, h2, smul_sub])
 
@@ -1275,22 +1276,22 @@ lemma part3_rigidity (μ : V →ₗ[k] V →ₗ[k] V)
   refine ⟨φ, hφ0, ?_⟩
   intro m a b
   have hRHS_simp :
-      ∑ i ∈ Finset.range (m + 1),
-        ∑ j ∈ Finset.range (m + 1 - i), trivialDeform μ (m - i - j) (φ i a) (φ j b) =
-      ∑ i ∈ Finset.range (m + 1), μ (φ i a) (φ (m - i) b) := by
-    apply Finset.sum_congr rfl
+      ∑ i ∈ range (m + 1),
+        ∑ j ∈ range (m + 1 - i), trivialDeform μ (m - i - j) (φ i a) (φ j b) =
+      ∑ i ∈ range (m + 1), μ (φ i a) (φ (m - i) b) := by
+    apply sum_congr rfl
     intro i hi
-    rw [Finset.mem_range] at hi
-    rw [Finset.sum_eq_single (m - i)]
+    rw [mem_range] at hi
+    rw [sum_eq_single (m - i)]
     · simp [trivialDeform]
     · intro j hj hne
-      rw [Finset.mem_range] at hj
+      rw [mem_range] at hj
       have h0 : m - i - j ≠ 0 := by omega
       simp [trivialDeform, h0]
     · intro hnot
       exfalso
       apply hnot
-      rw [Finset.mem_range]
+      rw [mem_range]
       omega
   rw [hRHS_simp]
   cases m with
@@ -1308,52 +1309,52 @@ lemma part3_rigidity (μ : V →ₗ[k] V →ₗ[k] V)
         (∑ i ∈ Finset.Ico 1 (n + 1),
           μ (if _h : i < n + 1 then φ i a else 0)
             (if _h : n + 1 - i < n + 1 then φ (n + 1 - i) b else 0)) -
-        (∑ i ∈ Finset.range (n + 1),
+        (∑ i ∈ range (n + 1),
           (if _h : i < n + 1 then φ i (star (n + 1 - i) a b) else 0)) at hd
       have hsum1 :
           ∑ i ∈ Finset.Ico 1 (n + 1),
             μ (if _h : i < n + 1 then φ i a else 0)
               (if _h : n + 1 - i < n + 1 then φ (n + 1 - i) b else 0) =
           ∑ i ∈ Finset.Ico 1 (n + 1), μ (φ i a) (φ (n + 1 - i) b) := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_Ico] at hi
+        rw [mem_Ico] at hi
         have hni : n + 1 - i < n + 1 := by omega
         rw [dif_pos hi.2, dif_pos hni]
       have hsum2 :
-          ∑ i ∈ Finset.range (n + 1),
+          ∑ i ∈ range (n + 1),
             (if _h : i < n + 1 then φ i (star (n + 1 - i) a b) else 0) =
-          ∑ i ∈ Finset.range (n + 1), φ i (star (n + 1 - i) a b) := by
-        apply Finset.sum_congr rfl
+          ∑ i ∈ range (n + 1), φ i (star (n + 1 - i) a b) := by
+        apply sum_congr rfl
         intro i hi
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         rw [dif_pos hi]
       rw [hsum1, hsum2] at hd
       rw [Finset.sum_range_succ (fun i => φ i (star (n + 1 - i) a b))]
       rw [Finset.sum_range_succ (fun i => μ (φ i a) (φ (n + 1 - i) b))]
       have hsplit_rhs :
-          ∑ i ∈ Finset.range (n + 1), μ (φ i a) (φ (n + 1 - i) b) =
+          ∑ i ∈ range (n + 1), μ (φ i a) (φ (n + 1 - i) b) =
           μ a (φ (n + 1) b) + ∑ i ∈ Finset.Ico 1 (n + 1), μ (φ i a) (φ (n + 1 - i) b) := by
-        have hset : Finset.range (n + 1) = insert 0 (Finset.Ico 1 (n + 1)) := by
-          ext i; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-        rw [hset, Finset.sum_insert (by simp)]
+        have hset : range (n + 1) = insert 0 (Finset.Ico 1 (n + 1)) := by
+          ext i; simp only [mem_range, mem_insert, mem_Ico]; omega
+        rw [hset, sum_insert (by simp)]
         simp [φ, rigidityGauge]
       rw [hsplit_rhs]
       simp only [Nat.sub_self, hstar]
       rw [hφ0, LinearMap.id_apply]
       have hgoal :
-          (∑ i ∈ Finset.range (n + 1), φ i (star (n + 1 - i) a b)) + φ (n + 1) (μ a b) -
+          (∑ i ∈ range (n + 1), φ i (star (n + 1 - i) a b)) + φ (n + 1) (μ a b) -
             (μ a (φ (n + 1) b) +
               (∑ i ∈ Finset.Ico 1 (n + 1), μ (φ i a) (φ (n + 1 - i) b)) +
               μ (φ (n + 1) a) b) = 0 := by
         calc
-          (∑ i ∈ Finset.range (n + 1), φ i (star (n + 1 - i) a b)) + φ (n + 1) (μ a b) -
+          (∑ i ∈ range (n + 1), φ i (star (n + 1 - i) a b)) + φ (n + 1) (μ a b) -
               (μ a (φ (n + 1) b) +
                 (∑ i ∈ Finset.Ico 1 (n + 1), μ (φ i a) (φ (n + 1 - i) b)) +
                 μ (φ (n + 1) a) b)
             = (φ (n + 1) (μ a b) - μ (φ (n + 1) a) b - μ a (φ (n + 1) b)) -
               ((∑ i ∈ Finset.Ico 1 (n + 1), μ (φ i a) (φ (n + 1 - i) b)) -
-                ∑ i ∈ Finset.range (n + 1), φ i (star (n + 1 - i) a b)) := by abel
+                ∑ i ∈ range (n + 1), φ i (star (n + 1 - i) a b)) := by abel
           _ = 0 := by rw [hd, sub_self]
       exact sub_eq_zero.mp hgoal
 

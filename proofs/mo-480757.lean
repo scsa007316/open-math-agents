@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_480757
 import Mathlib
--- Credit: @pankajarm
 
 namespace OMA.X174w3C
 open OMA.S_mo_480757 Finset
@@ -13,35 +12,35 @@ theorem sgn_eq {a b : ℕ} (h : a % 2 = b % 2) : (-1 : R) ^ a = (-1) ^ b := by
 theorem inv_eq_sum (S T : Finset (Fin n)) :
     invCount S T = ∑ s ∈ S, (T.filter (fun t => t < s)).card := by
   unfold invCount
-  rw [Finset.card_filter, Finset.product_eq_sprod, Finset.sum_product]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Finset.card_filter]
+  rw [card_filter, product_eq_sprod, sum_product]
+  refine sum_congr rfl fun s _ => ?_
+  rw [card_filter]
 
 theorem inv_insert_left {j : Fin n} {S : Finset (Fin n)} (h : j ∉ S) (T : Finset (Fin n)) :
     invCount (insert j S) T = invCount S T + posIn j T := by
-  rw [inv_eq_sum, inv_eq_sum, Finset.sum_insert h, posIn, add_comm]
+  rw [inv_eq_sum, inv_eq_sum, sum_insert h, posIn, add_comm]
 
 theorem inv_insert_right {j : Fin n} {T : Finset (Fin n)} (h : j ∉ T) (S : Finset (Fin n)) :
     invCount S (insert j T) = invCount S T + (S.filter (fun s => j < s)).card := by
-  rw [inv_eq_sum, inv_eq_sum, Finset.card_filter (fun s => j < s), ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Finset.filter_insert]
+  rw [inv_eq_sum, inv_eq_sum, card_filter (fun s => j < s), ← sum_add_distrib]
+  refine sum_congr rfl fun s _ => ?_
+  rw [filter_insert]
   split_ifs with hjs
-  · rw [Finset.card_insert_of_notMem (by simp [h])]
+  · rw [card_insert_of_notMem (by simp [h])]
   · simp
 
 theorem pos_union {j : Fin n} {A B : Finset (Fin n)} (h : Disjoint A B) :
     posIn j (A ∪ B) = posIn j A + posIn j B := by
   unfold posIn
-  rw [Finset.filter_union, Finset.card_union_of_disjoint (Finset.disjoint_filter_filter h)]
+  rw [filter_union, card_union_of_disjoint (disjoint_filter_filter h)]
 
 theorem pos_add_gt {j : Fin n} {S : Finset (Fin n)} (h : j ∉ S) :
     posIn j S + (S.filter (fun s => j < s)).card = S.card := by
   unfold posIn
-  rw [← Finset.card_filter_add_card_filter_not (s := S) (fun i => i < j)]
+  rw [← card_filter_add_card_filter_not (s := S) (fun i => i < j)]
   congr 2
   ext x
-  simp only [Finset.mem_filter, not_lt]
+  simp only [mem_filter, not_lt]
   constructor
   · rintro ⟨hx, hjx⟩; exact ⟨hx, le_of_lt hjx⟩
   · rintro ⟨hx, hjx⟩
@@ -51,9 +50,9 @@ theorem pos_add_gt {j : Fin n} {S : Finset (Fin n)} (h : j ∉ S) :
 theorem pos_insert {j k : Fin n} {S : Finset (Fin n)} (h : j ∉ S) :
     posIn k (insert j S) = posIn k S + if j < k then 1 else 0 := by
   unfold posIn
-  rw [Finset.filter_insert]
+  rw [filter_insert]
   split_ifs with hjk
-  · rw [Finset.card_insert_of_notMem (by simp [h])]
+  · rw [card_insert_of_notMem (by simp [h])]
   · simp
 
 theorem cc (X : Fin n → R) (ω : Finset (Fin n) → R) : contract X (contract X ω) = 0 := by
@@ -70,8 +69,8 @@ theorem cc (X : Fin n → R) (ω : Finset (Fin n) → R) : contract X (contract 
     simp only [hf]
     split_ifs with hj
     · simp
-    · rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
+    · rw [mul_sum]
+      refine sum_congr rfl fun k _ => ?_
       split_ifs <;> simp
   have anti : ∀ j k, f j k = - f k j := by
     intro j k
@@ -79,17 +78,17 @@ theorem cc (X : Fin n → R) (ω : Finset (Fin n) → R) : contract X (contract 
     by_cases hj : j ∈ S
     · by_cases hk : k ∈ S
       · simp [hj, hk]
-      · have : j ∈ insert k S := Finset.mem_insert_of_mem hj
+      · have : j ∈ insert k S := mem_insert_of_mem hj
         simp [hj, hk, this]
     · by_cases hk : k ∈ S
-      · have : k ∈ insert j S := Finset.mem_insert_of_mem hk
+      · have : k ∈ insert j S := mem_insert_of_mem hk
         simp [hj, hk, this]
       · by_cases hjk : j = k
         · subst hjk; simp
         · have h1 : k ∉ insert j S := by simp [hk, Ne.symm hjk]
           have h2 : j ∉ insert k S := by simp [hj, hjk]
           simp only [hj, hk, h1, h2, if_false]
-          rw [pos_insert hj, pos_insert hk, Finset.insert_comm]
+          rw [pos_insert hj, pos_insert hk, insert_comm]
           rcases lt_or_gt_of_ne hjk with hl | hl
           · have : ¬ k < j := not_lt.2 (le_of_lt hl)
             simp only [hl, this, if_true, if_false, pow_add, pow_one, add_zero]
@@ -99,7 +98,7 @@ theorem cc (X : Fin n → R) (ω : Finset (Fin n) → R) : contract X (contract 
             ring
   have diag : ∀ j, f j j = 0 := by
     intro j; simp [hf]
-  rw [Finset.sum_congr rfl fun j _ => e1 j]
+  rw [sum_congr rfl fun j _ => e1 j]
   have split : ∀ j k, f j k = (if j < k then f j k else 0) + (if k < j then f j k else 0) := by
     intro j k
     rcases lt_trichotomy j k with h | h | h
@@ -108,15 +107,15 @@ theorem cc (X : Fin n → R) (ω : Finset (Fin n) → R) : contract X (contract 
     · simp [h, not_lt.2 (le_of_lt h)]
   have : ∑ j, ∑ k, f j k = ∑ j, ∑ k, (if j < k then f j k else 0) +
       ∑ j, ∑ k, (if k < j then f j k else 0) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun k _ => split j k
-  rw [this, Finset.sum_comm (f := fun j k => if k < j then f j k else 0)]
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun j _ => ?_
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun k _ => ?_
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun j _ => ?_
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun k _ => split j k
+  rw [this, sum_comm (f := fun j k => if k < j then f j k else 0)]
+  rw [← sum_add_distrib]
+  refine sum_eq_zero fun j _ => ?_
+  rw [← sum_add_distrib]
+  refine sum_eq_zero fun k _ => ?_
   rw [anti k j]
   split_ifs <;> simp
 
@@ -137,42 +136,42 @@ theorem wedge_eq (α β : Finset (Fin n) → R) (V : Finset (Fin n)) :
     wedge α β V = ∑ S, ∑ T, if Disjoint S T ∧ S ∪ T = V then
       (-1 : R) ^ invCount S T * α S * β T else 0 := by
   unfold wedge
-  rw [← Finset.sum_subset (Finset.subset_univ V.powerset)]
-  · refine Finset.sum_congr rfl fun S hS => ?_
-    rw [Finset.mem_powerset] at hS
-    rw [Finset.sum_eq_single (V \ S)]
-    · rw [if_pos ⟨Finset.disjoint_sdiff, Finset.union_sdiff_of_subset hS⟩]
+  rw [← sum_subset (subset_univ V.powerset)]
+  · refine sum_congr rfl fun S hS => ?_
+    rw [mem_powerset] at hS
+    rw [sum_eq_single (V \ S)]
+    · rw [if_pos ⟨disjoint_sdiff, union_sdiff_of_subset hS⟩]
     · intro T _ hT
       rw [if_neg]
       rintro ⟨hd, hu⟩
       apply hT
-      rw [← hu, Finset.union_sdiff_cancel_left hd]
+      rw [← hu, union_sdiff_cancel_left hd]
     · simp
   · intro S _ hS
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro T _
     rw [if_neg]
     rintro ⟨_, hu⟩
     apply hS
-    rw [Finset.mem_powerset, ← hu]
-    exact Finset.subset_union_left
+    rw [mem_powerset, ← hu]
+    exact subset_union_left
 
 theorem reindex (j : Fin n) (H : Finset (Fin n) → Finset (Fin n) → R) :
     ∑ S, (if j ∈ S then 0 else H S (insert j S)) = ∑ S, (if j ∈ S then H (S.erase j) S else 0) := by
-  rw [Finset.sum_ite, Finset.sum_ite]
-  simp only [Finset.sum_const_zero, zero_add, add_zero]
-  refine Finset.sum_nbij' (insert j) (fun S => S.erase j) ?_ ?_ ?_ ?_ ?_
+  rw [sum_ite, sum_ite]
+  simp only [sum_const_zero, zero_add, add_zero]
+  refine sum_nbij' (insert j) (fun S => S.erase j) ?_ ?_ ?_ ?_ ?_
   · intro S hS; simp
   · intro S hS; simp
   · intro S hS
     simp at hS
-    exact Finset.erase_insert hS
+    exact erase_insert hS
   · intro S hS
     simp at hS
-    exact Finset.insert_erase hS
+    exact insert_erase hS
   · intro S hS
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS
-    rw [Finset.erase_insert hS]
+    simp only [mem_filter, mem_univ, true_and] at hS
+    rw [erase_insert hS]
 
 theorem pw (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset (Fin n)) (j : Fin n)
     (S T : Finset (Fin n)) :
@@ -186,54 +185,54 @@ theorem pw (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset (Fin n))
   by_cases hS : j ∈ S <;> by_cases hT : j ∈ T
   · -- both
     obtain ⟨S', hS', rfl⟩ : ∃ S', j ∉ S' ∧ S = insert j S' :=
-      ⟨S.erase j, Finset.notMem_erase j S, (Finset.insert_erase hS).symm⟩
+      ⟨S.erase j, notMem_erase j S, (insert_erase hS).symm⟩
     obtain ⟨T', hT', rfl⟩ : ∃ T', j ∉ T' ∧ T = insert j T' :=
-      ⟨T.erase j, Finset.notMem_erase j T, (Finset.insert_erase hT).symm⟩
+      ⟨T.erase j, notMem_erase j T, (insert_erase hT).symm⟩
     have hL : ¬ Disjoint (insert j S') (insert j T') := by
-      rw [Finset.disjoint_insert_left]; simp
-    simp only [hL, false_and, if_false, ite_self, Finset.mem_insert_self, if_true,
-      Finset.erase_insert hS', Finset.erase_insert hT']
+      rw [disjoint_insert_left]; simp
+    simp only [hL, false_and, if_false, ite_self, mem_insert_self, if_true,
+      erase_insert hS', erase_insert hT']
     by_cases hc : Disjoint S' T' ∧ insert j (S' ∪ T') = U
     · obtain ⟨hd, rfl⟩ := hc
       have c1 : Disjoint S' (insert j T') ∧ S' ∪ insert j T' = insert j (S' ∪ T') :=
-        ⟨Finset.disjoint_insert_right.2 ⟨hS', hd⟩, Finset.union_insert _ _ _⟩
+        ⟨disjoint_insert_right.2 ⟨hS', hd⟩, union_insert _ _ _⟩
       have c2 : Disjoint (insert j S') T' ∧ insert j S' ∪ T' = insert j (S' ∪ T') :=
-        ⟨Finset.disjoint_insert_left.2 ⟨hT', hd⟩, Finset.insert_union _ _ _⟩
+        ⟨disjoint_insert_left.2 ⟨hT', hd⟩, insert_union _ _ _⟩
       rw [if_pos c1, if_pos c2]
       have hs : (-1 : R) ^ invCount (insert j S') T' * (-1) ^ (insert j S').card *
           (-1) ^ posIn j T' = -((-1) ^ invCount S' (insert j T') * (-1) ^ posIn j S') := by
         apply sgc
-        rw [inv_insert_left hS', inv_insert_right hT', Finset.card_insert_of_notMem hS',
+        rw [inv_insert_left hS', inv_insert_right hT', card_insert_of_notMem hS',
           ← pos_add_gt hS']
         omega
       linear_combination (-(X j * α (insert j S') * β (insert j T'))) * hs
     · have c1 : ¬ (Disjoint S' (insert j T') ∧ S' ∪ insert j T' = U) := by
         rintro ⟨h1, h2⟩
         apply hc
-        refine ⟨(Finset.disjoint_insert_right.1 h1).2, ?_⟩
-        rw [← h2, Finset.union_insert]
+        refine ⟨(disjoint_insert_right.1 h1).2, ?_⟩
+        rw [← h2, union_insert]
       have c2 : ¬ (Disjoint (insert j S') T' ∧ insert j S' ∪ T' = U) := by
         rintro ⟨h1, h2⟩
         apply hc
-        refine ⟨(Finset.disjoint_insert_left.1 h1).2, ?_⟩
-        rw [← h2, Finset.insert_union]
+        refine ⟨(disjoint_insert_left.1 h1).2, ?_⟩
+        rw [← h2, insert_union]
       rw [if_neg c1, if_neg c2]; simp
   · -- j ∈ S, j ∉ T
     obtain ⟨S', hS', rfl⟩ : ∃ S', j ∉ S' ∧ S = insert j S' :=
-      ⟨S.erase j, Finset.notMem_erase j S, (Finset.insert_erase hS).symm⟩
-    simp only [hT, if_false, add_zero, Finset.mem_insert_self, if_true, Finset.erase_insert hS']
+      ⟨S.erase j, notMem_erase j S, (insert_erase hS).symm⟩
+    simp only [hT, if_false, add_zero, mem_insert_self, if_true, erase_insert hS']
     by_cases hU : j ∈ U
     · rw [if_pos hU, if_neg]
       rintro ⟨_, h2⟩
       rw [← h2] at hU
-      rcases Finset.mem_union.1 hU with h | h
+      rcases mem_union.1 hU with h | h
       · exact hS' h
       · exact hT h
     · rw [if_neg hU]
       by_cases hc : Disjoint S' T ∧ S' ∪ T = U
       · obtain ⟨hd, rfl⟩ := hc
         have c1 : Disjoint (insert j S') T ∧ insert j S' ∪ T = insert j (S' ∪ T) :=
-          ⟨Finset.disjoint_insert_left.2 ⟨hT, hd⟩, Finset.insert_union _ _ _⟩
+          ⟨disjoint_insert_left.2 ⟨hT, hd⟩, insert_union _ _ _⟩
         rw [if_pos c1, if_pos ⟨hd, rfl⟩]
         have hs : (-1 : R) ^ posIn j (S' ∪ T) * (-1) ^ invCount (insert j S') T =
             (-1) ^ invCount S' T * (-1) ^ posIn j S' := by
@@ -244,27 +243,27 @@ theorem pw (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset (Fin n))
       · rw [if_neg hc, if_neg]
         rintro ⟨h1, h2⟩
         apply hc
-        refine ⟨(Finset.disjoint_insert_left.1 h1).2, ?_⟩
-        rw [Finset.insert_union] at h2
+        refine ⟨(disjoint_insert_left.1 h1).2, ?_⟩
+        rw [insert_union] at h2
         have hn : j ∉ S' ∪ T := by simp [hS', hT]
-        have := congrArg (fun A => Finset.erase A j) h2
-        simpa only [Finset.erase_insert hn, Finset.erase_insert hU] using this
+        have := congrArg (fun A => erase A j) h2
+        simpa only [erase_insert hn, erase_insert hU] using this
   · -- j ∉ S, j ∈ T
     obtain ⟨T', hT', rfl⟩ : ∃ T', j ∉ T' ∧ T = insert j T' :=
-      ⟨T.erase j, Finset.notMem_erase j T, (Finset.insert_erase hT).symm⟩
-    simp only [hS, if_false, zero_add, Finset.mem_insert_self, if_true, Finset.erase_insert hT']
+      ⟨T.erase j, notMem_erase j T, (insert_erase hT).symm⟩
+    simp only [hS, if_false, zero_add, mem_insert_self, if_true, erase_insert hT']
     by_cases hU : j ∈ U
     · rw [if_pos hU, if_neg]
       rintro ⟨_, h2⟩
       rw [← h2] at hU
-      rcases Finset.mem_union.1 hU with h | h
+      rcases mem_union.1 hU with h | h
       · exact hS h
       · exact hT' h
     · rw [if_neg hU]
       by_cases hc : Disjoint S T' ∧ S ∪ T' = U
       · obtain ⟨hd, rfl⟩ := hc
         have c1 : Disjoint S (insert j T') ∧ S ∪ insert j T' = insert j (S ∪ T') :=
-          ⟨Finset.disjoint_insert_right.2 ⟨hS, hd⟩, Finset.union_insert _ _ _⟩
+          ⟨disjoint_insert_right.2 ⟨hS, hd⟩, union_insert _ _ _⟩
         rw [if_pos c1, if_pos ⟨hd, rfl⟩]
         have hs : (-1 : R) ^ posIn j (S ∪ T') * (-1) ^ invCount S (insert j T') =
             (-1) ^ invCount S T' * (-1) ^ S.card * (-1) ^ posIn j T' := by
@@ -275,18 +274,18 @@ theorem pw (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset (Fin n))
       · rw [if_neg hc, if_neg]
         rintro ⟨h1, h2⟩
         apply hc
-        refine ⟨(Finset.disjoint_insert_right.1 h1).2, ?_⟩
-        rw [Finset.union_insert] at h2
+        refine ⟨(disjoint_insert_right.1 h1).2, ?_⟩
+        rw [union_insert] at h2
         have hn : j ∉ S ∪ T' := by simp [hS, hT']
-        have := congrArg (fun A => Finset.erase A j) h2
-        simpa only [Finset.erase_insert hn, Finset.erase_insert hU] using this
+        have := congrArg (fun A => erase A j) h2
+        simpa only [erase_insert hn, erase_insert hU] using this
   · -- neither
     simp only [hS, hT, if_false, add_zero]
     split_ifs with h1 h2
     · rfl
     · exfalso
-      have : j ∈ S ∪ T := by rw [h2.2]; exact Finset.mem_insert_self _ _
-      rcases Finset.mem_union.1 this with h | h
+      have : j ∈ S ∪ T := by rw [h2.2]; exact mem_insert_self _ _
+      rcases mem_union.1 this with h | h
       · exact hS h
       · exact hT h
     · rfl
@@ -307,8 +306,8 @@ def H2 (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset (Fin n)) (j 
 
 theorem swap3 (F : Fin n → Finset (Fin n) → Finset (Fin n) → R) :
     ∑ S, ∑ T, ∑ j, F j S T = ∑ j, ∑ S, ∑ T, F j S T := by
-  rw [Finset.sum_congr rfl fun S _ => Finset.sum_comm]
-  exact Finset.sum_comm
+  rw [sum_congr rfl fun S _ => sum_comm]
+  exact sum_comm
 
 theorem cartan_gen (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset (Fin n)) :
     contract X (wedge α β) U = wedge (contract X α) β U + wedge (par α) (contract X β) U := by
@@ -316,14 +315,14 @@ theorem cartan_gen (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset 
       (if Disjoint S T ∧ S ∪ T = insert j U then
         X j * (-1) ^ posIn j U * ((-1) ^ invCount S T * α S * β T) else 0)) := by
     unfold contract
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun j _ => ?_
     by_cases hj : j ∈ U
     · simp [hj]
     · simp only [hj, if_false]
-      rw [wedge_eq, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun S _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun T _ => ?_
+      rw [wedge_eq, mul_sum]
+      refine sum_congr rfl fun S _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun T _ => ?_
       rw [mul_ite, mul_zero]
   have hR1 : wedge (contract X α) β U = ∑ j, ∑ S, ∑ T,
       (if j ∈ S then H1 X α β U j T (S.erase j) S else 0) := by
@@ -335,15 +334,15 @@ theorem cartan_gen (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset 
       unfold H1 contract
       by_cases hc : Disjoint S T ∧ S ∪ T = U
       · simp only [hc, and_self, if_true]
-        rw [Finset.mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [mul_sum, sum_mul]
+        refine sum_congr rfl fun j _ => ?_
         split_ifs <;> ring
       · simp [hc]
-    rw [Finset.sum_congr rfl fun S _ => Finset.sum_congr rfl fun T _ => step S T, swap3]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_comm]
-    rw [Finset.sum_congr rfl fun T _ => reindex j (fun S S2 => H1 X α β U j T S S2)]
-    exact Finset.sum_comm
+    rw [sum_congr rfl fun S _ => sum_congr rfl fun T _ => step S T, swap3]
+    refine sum_congr rfl fun j _ => ?_
+    rw [sum_comm]
+    rw [sum_congr rfl fun T _ => reindex j (fun S S2 => H1 X α β U j T S S2)]
+    exact sum_comm
   have hR2 : wedge (par α) (contract X β) U = ∑ j, ∑ S, ∑ T,
       (if j ∈ T then H2 X α β U j S (T.erase j) T else 0) := by
     rw [wedge_eq]
@@ -354,25 +353,25 @@ theorem cartan_gen (X : Fin n → R) (α β : Finset (Fin n) → R) (U : Finset 
       unfold H2 contract par
       by_cases hc : Disjoint S T ∧ S ∪ T = U
       · simp only [hc, and_self, if_true]
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun j _ => ?_
         split_ifs <;> ring
       · simp [hc]
-    rw [Finset.sum_congr rfl fun S _ => Finset.sum_congr rfl fun T _ => step S T, swap3]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    exact Finset.sum_congr rfl fun S _ => reindex j (fun T T2 => H2 X α β U j S T T2)
-  rw [hL, hR1, hR2, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun S _ => ?_
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun T _ => ?_
+    rw [sum_congr rfl fun S _ => sum_congr rfl fun T _ => step S T, swap3]
+    refine sum_congr rfl fun j _ => ?_
+    exact sum_congr rfl fun S _ => reindex j (fun T T2 => H2 X α β U j S T T2)
+  rw [hL, hR1, hR2, ← sum_add_distrib]
+  refine sum_congr rfl fun j _ => ?_
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun S _ => ?_
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun T _ => ?_
   exact pw X α β U j S T
 
 theorem wedge_smul_left (c : R) (α β : Finset (Fin n) → R) (U : Finset (Fin n)) :
     wedge (fun S => c * α S) β U = c * wedge α β U := by
-  unfold wedge; rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun S _ => ?_; ring
+  unfold wedge; rw [mul_sum]
+  refine sum_congr rfl fun S _ => ?_; ring
 
 theorem cartan_hom (X : Fin n → R) (p : ℕ) (α β : Finset (Fin n) → R)
     (h : ∀ S, S.card ≠ p → α S = 0) :
@@ -396,22 +395,22 @@ theorem contract_zero (X : Fin n → R) : contract X (0 : Finset (Fin n) → R) 
 theorem contract_add (X : Fin n → R) (α β : Finset (Fin n) → R) :
     contract X (α + β) = contract X α + contract X β := by
   funext S
-  simp only [contract, Pi.add_apply, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [contract, Pi.add_apply, ← sum_add_distrib]
+  refine sum_congr rfl fun j _ => ?_
   split_ifs <;> ring
 
 theorem contract_smul (X : Fin n → R) (r : R) (α : Finset (Fin n) → R) :
     contract X (fun S => r * α S) = fun S => r * contract X α S := by
   funext S
-  simp only [contract, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [contract, mul_sum]
+  refine sum_congr rfl fun j _ => ?_
   split_ifs <;> ring
 
 theorem contract_homog_zero (X : Fin n → R) (ω : Finset (Fin n) → R) :
     contract X (homogPart 0 ω) = 0 := by
   funext S
   simp only [contract, homogPart, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun j _ => ?_
+  refine sum_eq_zero fun j _ => ?_
   split_ifs with h1 h2
   · rfl
   · exact absurd h2 (by simp)
@@ -423,15 +422,15 @@ theorem contract_homog_succ (X : Fin n → R) (ω : Finset (Fin n) → R) (q : �
   simp only [contract, homogPart]
   by_cases hS : S.card = q
   · rw [if_pos hS]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun j _ => ?_
     by_cases hj : j ∈ S
     · simp [hj]
-    · rw [if_neg hj, if_neg hj, if_pos (by rw [Finset.card_insert_of_notMem hj, hS])]
+    · rw [if_neg hj, if_neg hj, if_pos (by rw [card_insert_of_notMem hj, hS])]
   · rw [if_neg hS]
-    refine Finset.sum_eq_zero fun j _ => ?_
+    refine sum_eq_zero fun j _ => ?_
     by_cases hj : j ∈ S
     · simp [hj]
-    · rw [if_neg hj, if_neg (by rw [Finset.card_insert_of_notMem hj]; omega)]; ring
+    · rw [if_neg hj, if_neg (by rw [card_insert_of_notMem hj]; omega)]; ring
 
 section ideal
 variable {I : Set (Finset (Fin n) → R)}
@@ -449,20 +448,20 @@ theorem hI_sum (h : IsHomogIdeal I) {ι : Type*} (s : Finset ι) (f : ι → Fin
   induction s using Finset.induction_on with
   | empty => simpa using hI_zero h
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact hI_add h (hf a (Finset.mem_insert_self _ _))
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+    rw [sum_insert ha]
+    exact hI_add h (hf a (mem_insert_self _ _))
+      (ih fun i hi => hf i (mem_insert_of_mem hi))
 
 theorem hI_par (h : IsHomogIdeal I) {α} (hα : α ∈ I) : par α ∈ I := by
-  have e : par α = ∑ p ∈ Finset.range (n + 1), (fun S => (-1 : R) ^ p * homogPart p α S) := by
+  have e : par α = ∑ p ∈ range (n + 1), (fun S => (-1 : R) ^ p * homogPart p α S) := by
     funext S
     rw [Finset.sum_apply]
     simp only [par, homogPart, mul_ite, mul_zero]
-    rw [Finset.sum_ite_eq]
+    rw [sum_ite_eq]
     rw [if_pos]
-    have := Finset.card_le_univ S
+    have := card_le_univ S
     simp only [Fintype.card_fin] at this
-    exact Finset.mem_range.2 (by omega)
+    exact mem_range.2 (by omega)
   rw [e]
   exact hI_sum h _ _ fun p _ => hI_smul h _ (hI_homog h hα p)
 
@@ -606,19 +605,19 @@ theorem Qs_ideal (wt : Finset (Fin n) → ℕ) (hmono : ∀ S U, S ⊆ U → wt 
   · intro r α hα S hS; simp [hα S hS]
   · intro α β hα U hU
     unfold wedge
-    refine Finset.sum_eq_zero fun S hS => ?_
-    rw [hα S (lt_of_le_of_lt (hmono S U (Finset.mem_powerset.1 hS)) hU)]; ring
+    refine sum_eq_zero fun S hS => ?_
+    rw [hα S (lt_of_le_of_lt (hmono S U (mem_powerset.1 hS)) hU)]; ring
   · intro α β hβ U hU
     unfold wedge
-    refine Finset.sum_eq_zero fun S _ => ?_
-    rw [hβ _ (lt_of_le_of_lt (hmono _ U Finset.sdiff_subset) hU)]; ring
+    refine sum_eq_zero fun S _ => ?_
+    rw [hβ _ (lt_of_le_of_lt (hmono _ U sdiff_subset) hU)]; ring
   · intro α hα p S hS
     simp [homogPart, hα S hS]
 
 theorem contract_single (j : Fin n) (ω : Finset (Fin n) → R) (S : Finset (Fin n)) :
     contract (Pi.single j 1) ω S = if j ∈ S then 0 else (-1) ^ posIn j S * ω (insert j S) := by
   unfold contract
-  rw [Finset.sum_eq_single j]
+  rw [sum_eq_single j]
   · split_ifs <;> simp
   · intro i _ hi
     split_ifs <;> simp [Pi.single_apply, hi]
@@ -635,12 +634,12 @@ theorem Qs_step (wt : Finset (Fin n) → ℕ)
     · exact h1 S hS'
     · obtain ⟨j, hj, hj'⟩ := hdec S (by omega)
       have := h2 (Pi.single j 1) (S.erase j) (by omega)
-      rw [contract_single, if_neg (Finset.notMem_erase j S), Finset.insert_erase hj] at this
+      rw [contract_single, if_neg (notMem_erase j S), insert_erase hj] at this
       exact ((isUnit_neg_one (α := R)).pow _).mul_right_eq_zero.1 this
   · intro h
     refine ⟨fun S hS => h S (by omega), fun X S hS => ?_⟩
     unfold contract
-    refine Finset.sum_eq_zero fun j _ => ?_
+    refine sum_eq_zero fun j _ => ?_
     split_ifs with hj
     · rfl
     · rw [h _ (by have := hins j S hj; omega)]; ring
@@ -665,8 +664,8 @@ theorem sgl_zero (A : Finset (Fin n)) : sgl A (0 : R) = 0 := by
 theorem wedge_sgl (A B : Finset (Fin n)) (a b : R) (h : Disjoint A B) :
     wedge (sgl A a) (sgl B b) = sgl (A ∪ B) ((-1) ^ invCount A B * a * b) := by
   funext U
-  rw [wedge_eq, Finset.sum_eq_single A]
-  · rw [Finset.sum_eq_single B]
+  rw [wedge_eq, sum_eq_single A]
+  · rw [sum_eq_single B]
     · simp only [sgl, if_true]
       by_cases hU : U = A ∪ B
       · rw [if_pos hU, if_pos ⟨h, hU.symm⟩]
@@ -674,7 +673,7 @@ theorem wedge_sgl (A B : Finset (Fin n)) (a b : R) (h : Disjoint A B) :
     · intro T _ hT; simp [sgl, hT]
     · simp
   · intro S _ hS
-    refine Finset.sum_eq_zero fun T _ => ?_
+    refine sum_eq_zero fun T _ => ?_
     simp [sgl, hS]
   · simp
 
@@ -685,9 +684,9 @@ theorem pow_sum {I : Set (Finset (Fin n) → R)} {k : ℕ} {ι : Type*} (s : Fin
   induction s using Finset.induction_on with
   | empty => simpa using (InIdealPow.zero : InIdealPow I k 0)
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact InIdealPow.add (hf a (Finset.mem_insert_self _ _))
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+    rw [sum_insert ha]
+    exact InIdealPow.add (hf a (mem_insert_self _ _))
+      (ih fun i hi => hf i (mem_insert_of_mem hi))
 
 theorem pow_of_sgl {I : Set (Finset (Fin n) → R)} (L : ℕ → Finset (Fin n) → Prop)
     (h1 : ∀ S c, L 1 S → sgl S c ∈ I)
@@ -730,30 +729,30 @@ theorem pow_of_Q {I : Set (Finset (Fin n) → R)} (L : ℕ → Finset (Fin n) �
 def cnt (r : ℕ) (S : Finset (Fin n)) : ℕ := (S.filter (fun i => i.val < r)).card
 
 theorem cnt_mono (r : ℕ) : ∀ S U : Finset (Fin n), S ⊆ U → cnt r S ≤ cnt r U :=
-  fun _ _ h => Finset.card_le_card (Finset.filter_subset_filter _ h)
+  fun _ _ h => card_le_card (filter_subset_filter _ h)
 
 theorem cnt_ins (r : ℕ) : ∀ (j : Fin n) S, j ∉ S → cnt r (insert j S) ≤ cnt r S + 1 := by
   intro j S _
   unfold cnt
-  rw [Finset.filter_insert]
+  rw [filter_insert]
   split_ifs
-  · exact Finset.card_insert_le _ _
+  · exact card_insert_le _ _
   · omega
 
 theorem cnt_dec (r : ℕ) : ∀ S : Finset (Fin n), 1 ≤ cnt r S →
     ∃ j ∈ S, j.val < r ∧ cnt r (S.erase j) + 1 = cnt r S := by
   intro S hS
   unfold cnt at *
-  obtain ⟨j, hj⟩ := Finset.card_pos.1 hS
-  have hj' := Finset.mem_filter.1 hj
+  obtain ⟨j, hj⟩ := card_pos.1 hS
+  have hj' := mem_filter.1 hj
   refine ⟨j, hj'.1, hj'.2, ?_⟩
-  rw [Finset.filter_erase, Finset.card_erase_of_mem hj]
+  rw [filter_erase, card_erase_of_mem hj]
   omega
 
 theorem card_dec : ∀ S : Finset (Fin n), 1 ≤ S.card → ∃ j ∈ S, (S.erase j).card + 1 ≤ S.card := by
   intro S hS
-  obtain ⟨j, hj⟩ := Finset.card_pos.1 hS
-  exact ⟨j, hj, by rw [Finset.card_erase_of_mem hj]; omega⟩
+  obtain ⟨j, hj⟩ := card_pos.1 hS
+  exact ⟨j, hj, by rw [card_erase_of_mem hj]; omega⟩
 
 theorem pf_eq (r : ℕ) : pfaffianIdeal R n r = Qs (cnt r) 1 := by
   ext ω
@@ -762,22 +761,22 @@ theorem pf_eq (r : ℕ) : pfaffianIdeal R n r = Qs (cnt r) 1 := by
   · intro h S hS; exact h S (by omega)
   · intro h S hS; exact h S (by omega)
 
-theorem deg_eq (d : ℕ) : degIdeal R n d = Qs Finset.card d := rfl
+theorem deg_eq (d : ℕ) : degIdeal R n d = Qs card d := rfl
 
 theorem deg_pow_le {d : ℕ} : ∀ {k} {ω : Finset (Fin n) → R}, InIdealPow (degIdeal R n d) k ω →
     ω ∈ degIdeal R n (k * d) := by
   intro k ω h
   induction h with
   | base hα => simpa using hα
-  | zero => exact (Qs_ideal (R := R) Finset.card (fun _ _ h => Finset.card_le_card h) _).1
+  | zero => exact (Qs_ideal (R := R) card (fun _ _ h => card_le_card h) _).1
   | add _ _ ih1 ih2 =>
-    exact (Qs_ideal (R := R) Finset.card (fun _ _ h => Finset.card_le_card h) _).2.1 _ _ ih1 ih2
+    exact (Qs_ideal (R := R) card (fun _ _ h => card_le_card h) _).2.1 _ _ ih1 ih2
   | @mul k α β hα _ ih =>
     intro U hU
     unfold wedge
-    refine Finset.sum_eq_zero fun S hS => ?_
-    have hsub := Finset.mem_powerset.1 hS
-    have hc := Finset.card_sdiff_add_card_eq_card hsub
+    refine sum_eq_zero fun S hS => ?_
+    have hsub := mem_powerset.1 hS
+    have hc := card_sdiff_add_card_eq_card hsub
     by_cases h1 : S.card < d
     · rw [hα S h1]; ring
     · rw [ih (U \ S) (by rw [Nat.add_mul] at hU; omega)]; ring

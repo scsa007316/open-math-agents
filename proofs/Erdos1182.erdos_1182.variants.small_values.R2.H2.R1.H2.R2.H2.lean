@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1182_erdos_1182_variants_small_values_R2_H2_R1_H2_R2
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 The extension checker adapts jonradoff’s generic proof in pull request 165298
@@ -148,11 +152,11 @@ theorem rowv_testBit {p k M : ℕ} (hM : rowsOK p k M = true) {v : ℕ} (hv : v 
     rw [Nat.testBit_mod_two_pow]
     simp [hu]
 
-theorem rowv_adj {p k M : ℕ} (hM : rowsOK p k M = true) {v u : ℕ} (hv : v < k) :
+theorem rowv_adj {p k M : ℕ} (hM : rowsOK p k M = true) {v u : ℕ} (hv : v < k := by omega) :
     (rowv M k v).testBit u = true ↔ u < k ∧ edgeP p v u := by
   rw [rowv_testBit hM hv u, Bool.and_eq_true, decide_eq_true_eq, eb_iff]
 
-theorem testBit_false_of_lt {x i u : ℕ} (hx : x < 2 ^ i) (hu : i ≤ u) : x.testBit u = false :=
+theorem testBit_false_of_lt {x i u : ℕ} (hx : x < 2 ^ i) (hu : i ≤ u := by omega) : x.testBit u = false :=
   Nat.testBit_eq_false_of_lt (lt_of_lt_of_le hx (Nat.pow_le_pow_right (by norm_num) hu))
 
 /- ### The extended graph -/
@@ -247,30 +251,6 @@ theorem Erow_testBit {p k M : ℕ} (hM : rowsOK p k M = true) (acc : ℕ) (x y :
 
 /- ### Pruning rules -/
 
-/-- A decided vertex outside `s` whose neighbours are all decided outside `s`. -/
-noncomputable def prune1 (M k i acc : ℕ) : Bool :=
-  anyBelow (fun v => !tb acc v && Nat.blt (rowv M k v) (2 ^ i) && Nat.beq (rowv M k v &&& acc) 0) i
-
-theorem prune1_sound {p k M i acc : ℕ} (hM : rowsOK p k M = true) (hik : i ≤ k)
-    (h : prune1 M k i acc = true) (s : ℕ) (hs : ∀ u < i, s.testBit u = acc.testBit u) :
-    ∃ v : Fin k, ¬ s.testBit v.val = true ∧ ∀ u : Fin k, s.testBit u.val = true → ¬ edgeP p u.val v.val := by
-  obtain ⟨v, hv, hc⟩ := (anyBelow_iff _ _).1 h
-  simp only [Bool.and_eq_true, Bool.not_eq_true', Nat.blt_eq, Nat.beq_eq, tb_eq] at hc
-  obtain ⟨⟨hacc, hlt⟩, hzero⟩ := hc
-  refine ⟨⟨v, by omega⟩, ?_, ?_⟩
-  · rw [hs v hv, hacc]
-    simp
-  · intro u hu he
-    have hrow : (rowv M k v).testBit u.val = true := (rowv_adj hM (by omega)).2 ⟨u.isLt, (edgeP_comm _ _ _).1 he⟩
-    have hui : u.val < i := by
-      by_contra hui
-      rw [testBit_false_of_lt hlt (by omega)] at hrow
-      exact Bool.noConfusion hrow
-    have hand : (rowv M k v &&& acc).testBit u.val = false := by rw [hzero]; simp
-    rw [Nat.testBit_and, hrow, Bool.true_and] at hand
-    rw [hs u.val hui, hand] at hu
-    exact Bool.noConfusion hu
-
 /-- A decided pair, `x` in `s` and `y` outside, not adjacent, whose common neighbours are all
 decided inside `s`: they have no common neighbour in `E`. -/
 noncomputable def prune2 (M k i acc : ℕ) : Bool :=
@@ -298,7 +278,7 @@ theorem prune2_sound {p k M i acc : ℕ} (hM : rowsOK p k M = true) (hik : i ≤
   · unfold EP
     simp only [Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel]
     rintro ⟨he, _⟩
-    have := (rowv_adj hM (by omega)).2 ⟨by omega, he⟩
+    have := (rowv_adj hM).2 ⟨by omega, he⟩
     rw [hxy] at this
     exact Bool.noConfusion this
   · intro z
@@ -311,47 +291,19 @@ theorem prune2_sound {p k M i acc : ℕ} (hM : rowsOK p k M = true) (hik : i ≤
       exact Bool.noConfusion h2
     · simp only [hz, if_false] at h1 h2
       have hzk := z.isLt
-      have bx := (rowv_adj hM (by omega)).2 ⟨by omega, h1.1⟩
-      have by' := (rowv_adj hM (by omega)).2 ⟨by omega, h2.1⟩
+      have bx := (rowv_adj hM).2 ⟨by omega, h1.1⟩
+      have by' := (rowv_adj hM).2 ⟨by omega, h2.1⟩
       have hb : (rowv M k x &&& rowv M k y).testBit (z.val - 1) = true := by
         rw [Nat.testBit_and, bx, by']; rfl
       have hzi : z.val - 1 < i := by
         by_contra hzi
-        rw [testBit_false_of_lt hlt (by omega)] at hb
+        rw [testBit_false_of_lt hlt] at hb
         exact Bool.noConfusion hb
       have hacc : acc.testBit (z.val - 1) = true := by
         have := hb
         rw [← hsub, Nat.testBit_and, Bool.and_eq_true] at this
         exact this.2
       exact h1.2 ⟨sx, by rw [hs _ hzi]; exact hacc⟩
-
-/-- Verify one specified obstruction to maximality. The lower five bits give the excluded
-vertex; the upper five give the selected vertex, with 31 marking a domination obstruction. -/
-def pruneAt (M k i acc w : ℕ) : Bool :=
-  let y := w % 32
-  let x := w / 32
-  Nat.blt y i && !tb acc y &&
-    (if x = 31 then Nat.blt (rowv M k y) (2 ^ i) && Nat.beq (rowv M k y &&& acc) 0
-     else Nat.blt x i && tb acc x && !tb (rowv M k x) y &&
-       Nat.blt (rowv M k x &&& rowv M k y) (2 ^ i) &&
-       Nat.beq ((rowv M k x &&& rowv M k y) &&& acc) (rowv M k x &&& rowv M k y))
-
-theorem pruneAt_sound {M k i acc w : ℕ} (h : pruneAt M k i acc w = true) :
-    prune1 M k i acc = true ∨ prune2 M k i acc = true := by
-  by_cases hx : w / 32 = 31
-  · simp only [pruneAt, if_pos hx, Bool.and_eq_true, Nat.blt_eq] at h
-    exact Or.inl ((anyBelow_iff _ _).2 ⟨w % 32, h.1.1, by
-      simpa only [Bool.and_eq_true, Nat.blt_eq] using And.intro (And.intro h.1.2 h.2.1) h.2.2⟩)
-  · simp only [pruneAt, if_neg hx, Bool.and_eq_true, Nat.blt_eq] at h
-    apply Or.inr
-    apply (anyBelow_iff _ _).2
-    refine ⟨w / 32, h.2.1.1.1.1, ?_⟩
-    rw [Bool.and_eq_true]
-    refine ⟨h.2.1.1.1.2, ?_⟩
-    apply (anyBelow_iff _ _).2
-    refine ⟨w % 32, h.1.1, ?_⟩
-    simp only [Bool.and_eq_true, Nat.blt_eq]
-    exact ⟨⟨⟨h.1.2, h.2.1.1.2⟩, h.2.1.2⟩, h.2.2⟩
 
 /- ### Packed fields and decoding (the decoders are untrusted: their output is checked) -/
 
@@ -402,51 +354,6 @@ theorem freshAux_sound (F : ℕ) : ∀ fuel x seen, freshAux F fuel x seen = tru
 /-- Target adjacency read from its mask (set bits are non-edges). -/
 def gadj (mG n a b : ℕ) : Bool := !(mG.testBit (min a b * n + max a b))
 
-/-- The pair `X, Y` of `E` is a non-edge for every subset that agrees with `acc` below `i`. -/
-def detNon (M k i acc X Y : ℕ) : Bool :=
-  cond (Nat.beq X 0) (!Nat.beq Y 0 && Nat.blt (Y - 1) i && !tb acc (Y - 1))
-    (cond (Nat.beq Y 0) (Nat.blt (X - 1) i && !tb acc (X - 1))
-      (!tb (rowv M k (X - 1)) (Y - 1) ||
-        (Nat.blt (X - 1) i && Nat.blt (Y - 1) i && tb acc (X - 1) && tb acc (Y - 1))))
-
-theorem beq_zero_false {x : ℕ} (h : x ≠ 0) : Nat.beq x 0 = false := by
-  cases hb : Nat.beq x 0
-  · rfl
-  · exact absurd (Nat.eq_of_beq_eq_true hb) h
-
-theorem detNon_sound {p k M i acc : ℕ} (hM : rowsOK p k M = true) (s : ℕ)
-    (hs : ∀ u < i, s.testBit u = acc.testBit u) (X Y : Fin (k + 1))
-    (h : detNon M k i acc X.val Y.val = true) : ¬ EP k p s X Y := by
-  have hX := X.isLt
-  have hY := Y.isLt
-  unfold detNon at h
-  unfold EP
-  by_cases h0 : X.val = 0
-  · rw [h0] at h
-    simp only [show Nat.beq 0 0 = true from rfl, cond_true, Bool.and_eq_true, Bool.not_eq_true',
-      Nat.blt_eq, tb_eq] at h
-    rw [if_pos h0]
-    rintro ⟨_, hb⟩
-    rw [hs _ h.1.2, h.2] at hb
-    exact Bool.noConfusion hb
-  · rw [beq_zero_false h0, cond_false] at h
-    rw [if_neg h0]
-    by_cases hy0 : Y.val = 0
-    · rw [hy0] at h
-      simp only [show Nat.beq 0 0 = true from rfl, cond_true, Bool.and_eq_true, Bool.not_eq_true',
-        Nat.blt_eq, tb_eq] at h
-      rw [if_pos hy0, hs _ h.1, h.2]
-      simp
-    · rw [beq_zero_false hy0, cond_false] at h
-      simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_true, Nat.blt_eq, tb_eq] at h
-      rw [if_neg hy0]
-      rintro ⟨he, hn⟩
-      rcases h with h | ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩
-      · have := (rowv_adj hM (by omega)).2 ⟨by omega, he⟩
-        rw [h] at this
-        exact Bool.noConfusion this
-      · exact hn ⟨by rw [hs _ h1]; exact h3, by rw [hs _ h2]; exact h4⟩
-
 theorem fin_min_val {n : ℕ} (x y : Fin n) : (min x y).val = min x.val y.val := by
   rcases le_total x y with h | h
   · rw [min_eq_left h, min_eq_left (Fin.le_iff_val_le_val.mp h)]
@@ -491,41 +398,6 @@ theorem edgesOK_sound {mG n : ℕ} {ge : List (ℕ × ℕ)} (h : edgesOK mG n ge
   have := (allBelow_iff _ _).1 ((allBelow_iff _ _).1 h b hb) a hab
   rw [hg, Bool.not_true, Bool.false_or] at this
   exact memPair_sound a b ge this
-
-/-- The packed map is injective into `0..k` and sends every listed target edge to a determined non-edge. -/
-noncomputable def embOK (n k M i acc F : ℕ) (ge : List (ℕ × ℕ)) : Bool :=
-  allBelow (fun a => Nat.blt (fld F a) (k + 1)) n && freshAux F n 0 0 &&
-  allL (fun q => detNon M k i acc (fld F q.1) (fld F q.2)) ge
-
-theorem embOK_sound {p k M i acc n mG F : ℕ} {ge : List (ℕ × ℕ)} (hge : edgesListed mG n ge)
-    (hM : rowsOK p k M = true) (h : embOK n k M i acc F ge = true) (s : ℕ)
-    (hs : ∀ u < i, s.testBit u = acc.testBit u) :
-    ∃ f : Fin n ↪ Fin (k + 1), ∀ x y, (gr mG n).Adj x y → ¬ EP k p s (f x) (f y) := by
-  unfold embOK at h
-  rw [Bool.and_eq_true, Bool.and_eq_true, allBelow_iff, allL_iff] at h
-  obtain ⟨⟨hle, hfresh⟩, hedge⟩ := h
-  have dist := (freshAux_sound F n 0 0 hfresh).2
-  let f : Fin n → Fin (k + 1) := fun a => ⟨fld F a.val, by have := hle a.val a.isLt; simpa using this⟩
-  have inj : Function.Injective f := by
-    intro a b hab
-    have hv : fld F a.val = fld F b.val := congrArg Fin.val hab
-    by_contra hne
-    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
-    · exact dist a.val b.val (Nat.zero_le _) h (by omega) hv
-    · exact dist b.val a.val (Nat.zero_le _) h (by omega) hv.symm
-  have edge : ∀ x y : Fin n, x < y → (gr mG n).Adj x y → ¬ EP k p s (f x) (f y) := by
-    intro x y hxy hadj
-    have hg : gadj mG n x.val y.val = true := by
-      unfold gadj
-      have := hadj.2
-      rw [fin_min_val, fin_max_val] at this
-      rw [this]; rfl
-    exact detNon_sound hM s hs (f x) (f y) (hedge (x.val, y.val) (hge x.val y.val hxy y.isLt hg))
-  refine ⟨⟨f, inj⟩, fun x y hxy => ?_⟩
-  rcases lt_or_gt_of_ne hxy.1 with h | h
-  · exact edge x y h hxy
-  · rw [EP_symm]
-    exact edge y x h hxy.symm
 
 /- ### Isomorphisms to listed children -/
 
@@ -598,148 +470,6 @@ theorem isoOK_sound {p k M acc b MB c : ℕ} (hM : rowsOK p k M = true) (hB : ro
     exact hb
 
 /- ### The search -/
-
-/-- One node of the depth-first search over the bits of `s`: node `(i, acc)` stands for every subset
-that agrees with `acc` below `i`. A ternary flag read from the certificate says: `0` a pruning rule
-closes the node, `1` an embedding closes it, `2` branch (at a leaf: an isomorphism onto a listed
-child). Returns the unread part of the certificate. -/
-noncomputable def dfsStep (n k M : ℕ) (ge : List (ℕ × ℕ)) (nxt : List (ℕ × ℕ))
-    (rec : ℕ → ℕ → ℕ → Option ℕ) (i acc X : ℕ) : Option ℕ :=
-  cond (Nat.beq (X % 3) 0)
-    (cond (pruneAt M k i acc ((X / 3) % 1024)) (some (X / 3 / 1024)) none)
-    (cond (Nat.beq (X % 3) 1)
-      (cond (embOK n k M i acc ((X / 3) % (32 ^ n)) ge)
-        (some ((X / 3) / (32 ^ n))) none)
-      (cond (Nat.beq i k)
-        (cond (Nat.blt ((X / 3) % nxt.length) nxt.length &&
-            isoOK M k acc (nxt.getD ((X / 3) % nxt.length) (0, 0)).2
-              (((X / 3) / nxt.length) % (32 ^ (k + 1))))
-          (some (((X / 3) / nxt.length) / (32 ^ (k + 1)))) none)
-        (match rec (i + 1) (acc ||| 2 ^ i) (X / 3) with
-          | none => none
-          | some Y => rec (i + 1) acc Y)))
-
-/-- The search with `fuel` levels. -/
-noncomputable def dfs (n k M : ℕ) (ge : List (ℕ × ℕ)) (nxt : List (ℕ × ℕ)) (fuel : ℕ) :
-    ℕ → ℕ → ℕ → Option ℕ :=
-  Nat.rec (fun _ _ _ => none) (fun _ rec => dfsStep n k M ge nxt rec) fuel
-
-theorem dfs_sound {n mG k p M : ℕ} {ge : List (ℕ × ℕ)} (hge : edgesListed mG n ge)
-    {nxt : List (ℕ × ℕ)} {A : ℕ → List ℕ} (hM : rowsOK p k M = true)
-    (hnxt : ∀ q ∈ nxt, rowsOK q.1 (k + 1) q.2 = true) (hA : A (k + 1) = nxt.map Prod.fst) :
-    ∀ fuel i acc X Y, dfs n k M ge nxt fuel i acc X = some Y → i ≤ k →
-      (∀ u, i ≤ u → acc.testBit u = false) →
-      ∀ s, (∀ u < i, s.testBit u = acc.testBit u) → Good n (gr mG n) A k p s := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro i acc X Y h
-    change (none : Option ℕ) = some Y at h
-    cases h
-  | succ fuel ih =>
-    intro i acc X Y h hik hacc s hs
-    change dfsStep n k M ge nxt (dfs n k M ge nxt fuel) i acc X = some Y at h
-    unfold dfsStep at h
-    cases f0 : Nat.beq (X % 3) 0
-    · rw [f0, cond_false] at h
-      cases f1 : Nat.beq (X % 3) 1
-      · rw [f1, cond_false] at h
-        cases hl : Nat.beq i k
-        · rw [hl, cond_false] at h
-          have hik' : i < k := by
-            have : i ≠ k := fun e => by rw [e] at hl; simp at hl
-            omega
-          cases h1 : dfs n k M ge nxt fuel (i + 1) (acc ||| 2 ^ i) (X / 3) with
-          | none => rw [h1] at h; simp at h
-          | some Z =>
-            rw [h1] at h
-            by_cases hsi : s.testBit i = true
-            · refine ih (i + 1) (acc ||| 2 ^ i) (X / 3) Z h1 hik' ?_ s ?_
-              · intro u hu
-                rw [Nat.testBit_or, hacc u (by omega), Nat.testBit_two_pow]
-                simp
-                omega
-              · intro u hu
-                rw [Nat.testBit_or, Nat.testBit_two_pow]
-                by_cases hui : u = i
-                · subst hui; simp [hsi]
-                · rw [hs u (by omega)]
-                  simp
-                  omega
-            · refine ih (i + 1) acc Z Y h hik' (fun u hu => hacc u (by omega)) s ?_
-              intro u hu
-              by_cases hui : u = i
-              · subst hui
-                rw [hacc u le_rfl]
-                simpa using hsi
-              · exact hs u (by omega)
-        · rw [hl, cond_true] at h
-          have hik' : i = k := Nat.eq_of_beq_eq_true hl
-          subst hik'
-          cases hc : (Nat.blt ((X / 3) % nxt.length) nxt.length &&
-              isoOK M i acc (nxt.getD ((X / 3) % nxt.length) (0, 0)).2
-                (((X / 3) / nxt.length) % (32 ^ (i + 1))))
-          · rw [hc, cond_false] at h; simp at h
-          · rw [Bool.and_eq_true, Nat.blt_eq] at hc
-            obtain ⟨hlt, hiso⟩ := hc
-            set q := nxt.getD ((X / 3) % nxt.length) (0, 0) with hq
-            have qmem : q ∈ nxt := by
-              rw [hq, List.getD_eq_getElem _ _ hlt]
-              exact List.getElem_mem hlt
-            obtain ⟨f, hf'⟩ := isoOK_sound hM (hnxt q qmem) hiso s hs
-            refine Or.inr (Or.inr (Or.inr ⟨q.1, ?_, f, hf'⟩))
-            rw [hA]
-            exact List.mem_map.mpr ⟨q, qmem, rfl⟩
-      · rw [f1, cond_true] at h
-        cases he : embOK n k M i acc ((X / 3) % (32 ^ n)) ge
-        · rw [he, cond_false] at h; simp at h
-        · exact Or.inr (Or.inr (Or.inl (embOK_sound hge hM he s hs)))
-    · rw [f0, cond_true] at h
-      cases hp : pruneAt M k i acc ((X / 3) % 1024)
-      · rw [hp, cond_false] at h; simp at h
-      · rcases pruneAt_sound hp with hp | hp
-        · exact Or.inl (prune1_sound hM hik hp s hs)
-        · exact Or.inr (Or.inl (prune2_sound hM hik hp s hs))
-
-
-/-- One parent, its children and one certificate for each fixed low-order prefix. -/
-noncomputable def checkedParent (n k : ℕ) (ge : List (ℕ × ℕ)) (p : ℕ × ℕ)
-    (next : List (ℕ × ℕ)) (d : ℕ) (xs : List ℕ) : Bool :=
-  rowsOK p.1 k p.2 && Nat.ble d k &&
-    allBelow (fun t => (dfs n k p.2 ge next (k + 1) d t (xs.getD t 0)).isSome) (2 ^ d)
-
-def parentCovered (n k : ℕ) (ge : List (ℕ × ℕ)) (next : List (ℕ × ℕ)) (p : ℕ × ℕ) : Prop :=
-  ∃ d xs, checkedParent n k ge p next d xs = true
-
-theorem universal {n mG N : ℕ} (ge : List (ℕ × ℕ)) (L : ℕ → List (ℕ × ℕ))
-    (hge : edgesOK mG n ge = true) (h0 : L 0 = [(0, 0)]) (hN : L N = [])
-    (checked : ∀ k < N, ∀ q ∈ L k, parentCovered n k ge (L (k + 1)) q) :
-    ∀ H : SimpleGraph (Fin N), H.CliqueFree 3 → gr mG n ⊑ Hᶜ := by
-  have hr : ∀ k ≤ N, ∀ q ∈ L k, rowsOK q.1 k q.2 = true := by
-    intro k hk q hq
-    rcases lt_or_eq_of_le hk with hk | rfl
-    · obtain ⟨d,xs,h⟩ := checked k hk q hq
-      simp only [checkedParent, Bool.and_eq_true] at h
-      exact h.1.1
-    · rw [hN] at hq; simp at hq
-  let A := fun k => (L k).map Prod.fst
-  apply BBHFinite.covers (gr mG n) N
-  refine ⟨A, ?_, ?_, ?_⟩
-  · show 0 ∈ (L 0).map Prod.fst
-    rw [h0]; simp
-  · show (L N).map Prod.fst = []
-    rw [hN]; rfl
-  · intro k hk p hp s
-    obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
-    obtain ⟨d,xs,h⟩ := checked k hk q hq
-    simp only [checkedParent, Bool.and_eq_true, Nat.ble_eq] at h
-    obtain ⟨⟨hrow,hdk⟩,hf⟩ := h
-    have ht := (allBelow_iff _ _).1 hf (s.val % 2 ^ d) (Nat.mod_lt _ (Nat.two_pow_pos _))
-    obtain ⟨Y,hY⟩ := Option.isSome_iff_exists.mp ht
-    exact dfs_sound (A := A) (edgesOK_sound hge) hrow (fun z hz => hr (k+1) hk z hz)
-      rfl (k+1) d _ _ Y hY hdk
-      (fun u hu => by rw [Nat.testBit_mod_two_pow]; simp [show ¬ u < d by omega]) s.val
-      (fun u hu => by rw [Nat.testBit_mod_two_pow]; simp [hu])
 
 end E1182Large
 
@@ -826,7 +556,7 @@ theorem detCube_sound {p k M pos neg s : ℕ} (hM : rowsOK p k M = true)
       simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', tb_eq] at h
       rintro ⟨he,hn⟩
       rcases h with he0 | ⟨h1,h2⟩
-      · have := (rowv_adj hM (by omega)).2 ⟨by omega, he⟩
+      · have := (rowv_adj hM).2 ⟨by omega, he⟩
         simp_all
       · exact hn ⟨hf.1 _ (by omega) h1, hf.1 _ (by omega) h2⟩
 
@@ -864,7 +594,6 @@ theorem embedOK_sound {p k M pos neg n mG F : ℕ} {ge : List (ℕ × ℕ)} (hge
   · rw [EP_symm]
     exact edge y x h hxy.symm
 
-
 theorem dominated_sound {p k M s y : ℕ} (hM : rowsOK p k M = true) (hy : y < k)
     (hf : Fits k 0 ((2^y) ||| rowv M k y) s) :
     ∃ v : Fin k, ¬s.testBit v.val = true ∧ ∀ u : Fin k, s.testBit u.val = true → ¬edgeP p u.val v.val := by
@@ -899,10 +628,9 @@ theorem separated_sound {p k M s x y : ℕ} (hM : rowsOK p k M = true)
       | false => simp
       | true =>
         have hvk : v < k := by
-          by_contra h; rw [testBit_false_of_lt hlt (by omega)] at hv; contradiction
+          by_contra h; rw [testBit_false_of_lt hlt] at hv; contradiction
         simp [hf.1 v hvk (by simp [Nat.testBit_or,hv])]
   exact prune2_sound hM le_rfl hp s (fun _ _ => rfl)
-
 
 inductive Witness where
   | dominated (y : ℕ)
@@ -959,40 +687,8 @@ noncomputable def covered (n k M : ℕ) (ge next : List (ℕ × ℕ)) : List Wit
   | [] => 0
   | w :: ws => support n k M ge next w ||| covered n k M ge next ws
 
-theorem covered_sound {n mG k p M s : ℕ} {ge next : List (ℕ × ℕ)} {A : ℕ → List ℕ}
-    (hs : s < 2^k) (hM : rowsOK p k M = true) (hge : edgesListed mG n ge)
-    (hn : ∀ q ∈ next, rowsOK q.1 (k+1) q.2 = true) (hA : A (k+1) = next.map Prod.fst)
-    (ws : List Witness) (h : (covered n k M ge next ws).testBit s = true) :
-    Good n (gr mG n) A k p s := by
-  induction ws with
-  | nil => simp [covered] at h
-  | cons w ws ih =>
-    rw [covered, Nat.testBit_or, Bool.or_eq_true] at h
-    exact h.elim (support_sound hs hM hge hn hA w) ih
-
 def certified (n k : ℕ) (ge next : List (ℕ × ℕ)) (p : ℕ × ℕ) : Prop :=
   rowsOK p.1 k p.2 = true ∧ ∃ ws, covered n k p.2 ge next ws = 2^(2^k)-1
-
-theorem universal {n mG N : ℕ} (ge : List (ℕ × ℕ)) (L : ℕ → List (ℕ × ℕ))
-    (hge : edgesOK mG n ge = true) (h0 : L 0 = [(0,0)]) (hN : L N = [])
-    (hcert : ∀ k < N, ∀ q ∈ L k, certified n k ge (L (k+1)) q) :
-    ∀ H : SimpleGraph (Fin N), H.CliqueFree 3 → gr mG n ⊑ Hᶜ := by
-  let A := fun k => (L k).map Prod.fst
-  apply BBHFinite.covers (gr mG n) N
-  refine ⟨A, ?_, ?_, ?_⟩
-  · show 0 ∈ (L 0).map Prod.fst
-    rw [h0]; simp
-  · show (L N).map Prod.fst = []
-    rw [hN]; rfl
-  · intro k hk p hp s
-    obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
-    obtain ⟨hrow, ws, eq⟩ := hcert k hk q hq
-    apply covered_sound s.isLt hrow (edgesOK_sound hge) (A := A) (next := L (k+1)) _ rfl ws
-    · rw [eq, Nat.testBit_two_pow_sub_one]; exact decide_eq_true s.isLt
-    · intro a ha
-      rcases lt_or_eq_of_le (show k + 1 ≤ N by omega) with lt | eq
-      · exact (hcert _ lt a ha).1
-      · rw [eq,hN] at ha; simp at ha
 
 end Erdos1182Cubes
 
@@ -1112,36 +808,6 @@ theorem symmetries_sound {k p s n : ℕ} {G : SimpleGraph (Fin n)} {A : ℕ → 
 def certified (n k : ℕ) (ge next : List (ℕ × ℕ)) (q : ℕ × ℕ) : Prop :=
   rowsOK q.1 k q.2 = true ∧ ∃ twins ws,
     symmetries q.1 k twins ||| covered n k q.2 ge next ws = 2^(2^k)-1
-
-theorem universal {n mG N : ℕ} (ge : List (ℕ × ℕ)) (L : ℕ → List (ℕ × ℕ))
-    (hge : edgesOK mG n ge = true) (h0 : L 0 = [(0,0)]) (hN : L N = [])
-    (hcert : ∀ k < N, ∀ q ∈ L k, certified n k ge (L (k+1)) q) :
-    ∀ H : SimpleGraph (Fin N), H.CliqueFree 3 → gr mG n ⊑ Hᶜ := by
-  let A := fun k => (L k).map Prod.fst
-  apply BBHFinite.covers (gr mG n) N
-  refine ⟨A, ?_, ?_, ?_⟩
-  · show 0 ∈ (L 0).map Prod.fst
-    rw [h0]; simp
-  · show (L N).map Prod.fst = []
-    rw [hN]; rfl
-  · intro k hk p hp s
-    obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
-    obtain ⟨hrow,tw,ws,eq⟩ := hcert k hk q hq
-    have all (t : ℕ) : t < 2^k → Good n (gr mG n) A k q.1 t := by
-      induction t using Nat.strong_induction_on with
-      | h t ih =>
-        intro ht
-        have allBits : (symmetries q.1 k tw ||| covered n k q.2 ge (L (k+1)) ws).testBit t = true := by
-          rw [eq,Nat.testBit_two_pow_sub_one]; exact decide_eq_true ht
-        rw [Nat.testBit_or,Bool.or_eq_true] at allBits
-        rcases allBits with h | h
-        · exact symmetries_sound ht (fun l hl => ih l hl (by omega)) tw h
-        · apply covered_sound ht hrow (edgesOK_sound hge) (A := A) (next := L (k+1)) _ rfl ws h
-          intro a ha
-          rcases lt_or_eq_of_le (show k+1 ≤ N by omega) with lt | eq
-          · exact (hcert _ lt a ha).1
-          · rw [eq,hN] at ha; simp at ha
-    exact all s.val s.isLt
 
 end Erdos1182Twins
 
@@ -1296,20 +962,6 @@ theorem Tree.mem_of_lookup (T : Tree) (j : ℕ) {q : ℕ × ℕ} (h : T.lookup j
     · exact Or.inl (hl _ h)
     · exact Or.inr (hr _ h)
 
-def Tree.All (P : ℕ × ℕ → Prop) : Tree → Prop
-  | .empty => True
-  | .leaf q => P q
-  | .branch _ l r => l.All P ∧ r.All P
-
-theorem Tree.all_mem {P : ℕ × ℕ → Prop} (T : Tree) (h : T.All P) :
-    ∀ q ∈ T.entries, P q := by
-  induction T with
-  | empty => simp [entries]
-  | leaf a => simpa [entries,All] using h
-  | branch c l r hl hr =>
-    intro q hq
-    exact (List.mem_append.mp hq).elim (hl h.1 q) (hr h.2 q)
-
 noncomputable def supportFast (n k M : ℕ) (ge : List (ℕ × ℕ)) (T : Tree) : Witness → ℕ
   | .child s j F =>
     match T.lookup j with
@@ -1363,46 +1015,12 @@ def certified (n k : ℕ) (ge : List (ℕ × ℕ)) (T : Tree) (q : ℕ × ℕ) :
   rowsOK q.1 k q.2 = true ∧ ∃ twins ws,
     Erdos1182Twins.symmetries q.1 k twins ||| coveredFast n k q.2 ge T ws = 2^(2^k)-1
 
-theorem universal {n mG N : ℕ} (ge : List (ℕ × ℕ)) (L : ℕ → Tree)
-    (hge : edgesOK mG n ge = true) (h0 : (L 0).entries = [(0,0)]) (hN : (L N).entries = [])
-    (hcert : ∀ k < N, (L k).All (certified n k ge (L (k+1)))) :
-    ∀ H : SimpleGraph (Fin N), H.CliqueFree 3 → gr mG n ⊑ Hᶜ := by
-  let A := fun k => (L k).entries.map Prod.fst
-  apply BBHFinite.covers (gr mG n) N
-  refine ⟨A, ?_, ?_, ?_⟩
-  · show 0 ∈ (L 0).entries.map Prod.fst
-    rw [h0]; simp
-  · show (L N).entries.map Prod.fst = []
-    rw [hN]; rfl
-  · intro k hk p hp s
-    obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
-    obtain ⟨hrow,tw,ws,eq⟩ := (L k).all_mem (hcert k hk) q hq
-    have all (t : ℕ) : t < 2^k → Good n (gr mG n) A k q.1 t := by
-      induction t using Nat.strong_induction_on with
-      | h t ih =>
-        intro ht
-        have allBits : (Erdos1182Twins.symmetries q.1 k tw ||| coveredFast n k q.2 ge (L (k+1)) ws).testBit t = true := by
-          rw [eq,Nat.testBit_two_pow_sub_one]; exact decide_eq_true ht
-        rw [Nat.testBit_or,Bool.or_eq_true] at allBits
-        rcases allBits with h | h
-        · exact Erdos1182Twins.symmetries_sound ht (fun l hl => ih l hl (by omega)) tw h
-        · apply coveredFast_sound ht hrow (edgesOK_sound hge) (A := A) (T := L (k+1)) _ rfl ws h
-          intro a ha
-          rcases lt_or_eq_of_le (show k+1 ≤ N by omega) with lt | eq
-          · exact ((L (k+1)).all_mem (hcert _ lt) a ha).1
-          · rw [eq,hN] at ha; simp at ha
-    exact all s.val s.isLt
-
 end Erdos1182Quick
 namespace Erdos1182TerminalNine
 open E1182Large Erdos1182Cubes Erdos1182Quick SimpleGraph
 def edges : List (ℕ × ℕ) := [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
 abbrev level17 : Tree := .empty
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem edgeCheck : edgesOK 2251801971660822 9 edges = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_0 : Erdos1182Quick.certified 9 16 edges level17 (1318843439238699244352997527627302144,57444615611531029093413262361596598872265922372644761621151776394328923984416) :=
   ⟨by decide +kernel, [], [.separated 2 0,
 .separated 0 2,
@@ -1479,8 +1097,6 @@ theorem row16_0 : Erdos1182Quick.certified 9 16 edges level17 (13188434392386992
 .embedding 0 479 1101898458213,
 .embedding 0 9503 1102032868457], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_1 : Erdos1182Quick.certified 9 16 edges level17 (1287690319280806491066596463275649376,56087684264268411285064989894051423644598432111328567994800100413415509467600) :=
   ⟨by decide +kernel, [], [.separated 3 0,
 .separated 0 3,
@@ -1580,8 +1196,6 @@ theorem row16_1 : Erdos1182Quick.certified 9 16 edges level17 (12876903192808064
 .embedding 0 21031 3333274638818,
 .embedding 36354 0 2245533251076], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_2 : Erdos1182Quick.certified 9 16 edges level17 (1287691166064733713166726773793331576,56087693484615011204963835170788257359498052637245427735494827368765100396760) :=
   ⟨by decide +kernel, [], [.embedding 8704 0 3344137929065,
 .embedding 36 0 3342934196558,
@@ -1681,8 +1295,6 @@ theorem row16_2 : Erdos1182Quick.certified 9 16 edges level17 (12876911660647337
 .embedding 12355 0 2236850056717,
 .embedding 51716 0 3344137990505], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_3 : Erdos1182Quick.certified 9 16 edges level17 (1318843753660050843090577124499918976,57444619035423275249256351921667521955340086777201262773735779998755483302016) :=
   ⟨by decide +kernel, [], [.separated 1 0,
 .separated 0 1,
@@ -1752,8 +1364,6 @@ theorem row16_3 : Erdos1182Quick.certified 9 16 edges level17 (13188437536600508
 .embedding 0 13867 2210201535691,
 .embedding 0 18191 1109253274755], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_4 : Erdos1182Quick.certified 9 16 edges level17 (1287691842033177487442260313080241400,56087700844752852652518981784995583120727321603575590996497408991478146416760) :=
   ⟨by decide +kernel, [], [.embedding 65 0 2244526522727,
 .separated 12 0,
@@ -1842,8 +1452,6 @@ theorem row16_4 : Erdos1182Quick.certified 9 16 edges level17 (12876918420331774
 .embedding 0 15623 1102141826467,
 .embedding 24611 0 2236816535054], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_5 : Erdos1182Quick.certified 9 16 edges level17 (172421132978818605135872583788412961,7509324905007082963991601937160718133597008422568779969265450624496296875010) :=
   ⟨by decide +kernel, [], [.separated 3 0,
 .separated 10 1,
@@ -1922,8 +1530,6 @@ theorem row16_5 : Erdos1182Quick.certified 9 16 edges level17 (17242113297881860
 .embedding 0 10461 1102872721671,
 .embedding 0 8637 1102872623366], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_6 : Erdos1182Quick.certified 9 16 edges level17 (1318843468928410422455213092258226432,57444615935022004503401373323125239996305944220560728426404449576060077499456) :=
   ⟨by decide +kernel, [], [.separated 2 0,
 .separated 0 2,
@@ -2003,8 +1609,6 @@ theorem row16_6 : Erdos1182Quick.certified 9 16 edges level17 (13188434689284104
 .embedding 0 19117 3300120727754,
 .embedding 0 18030 3301193388234], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_7 : Erdos1182Quick.certified 9 16 edges level17 (179561145417945451700646942714425536,7820296566830883847751508007879362016411023401653618075682514910116165210192) :=
   ⟨by decide +kernel, [], [.separated 1 0,
 .separated 0 1,
@@ -2080,8 +1684,6 @@ theorem row16_7 : Erdos1182Quick.certified 9 16 edges level17 (17956114541794545
 .embedding 0 41897 1108410319172,
 .embedding 0 9131 1106090862888], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_8 : Erdos1182Quick.certified 9 16 edges level17 (1287690601564075801183227566786582872,56087687337747171094623708353557233479522699175360240759093792965072970584280) :=
   ⟨by decide +kernel, [], [.embedding 8704 0 12144090785162,
 .embedding 258 0 12131614828652,
@@ -2200,8 +1802,6 @@ theorem row16_8 : Erdos1182Quick.certified 9 16 edges level17 (12876906015640758
 .embedding 53249 0 2245734674858,
 .embedding 57346 0 2245734674890], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_9 : Erdos1182Quick.certified 9 16 edges level17 (1287690982812995371122531307069464851,56087691489529177707292520629176800997408297144882829522654313123783320875270) :=
   ⟨by decide +kernel, [], [.embedding 1090 0 7768797359561,
 .embedding 148 0 5602929025450,
@@ -2416,8 +2016,6 @@ theorem row16_9 : Erdos1182Quick.certified 9 16 edges level17 (12876909828129953
 .embedding 34824 0 13333094187339,
 .embedding 393 0 4438027118888], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_10 : Erdos1182Quick.certified 9 16 edges level17 (1318843907162808599475974688433312256,57444620706937500889318569603902138304567806926287749413898315204622947460736) :=
   ⟨by decide +kernel, [], [.embedding 33024 0 17628931499141,
 .separated 0 8,
@@ -2481,8 +2079,6 @@ theorem row16_10 : Erdos1182Quick.certified 9 16 edges level17 (1318843907162808
 .embedding 0 33135 1101897671814,
 .embedding 0 22897 1112578434278], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_11 : Erdos1182Quick.certified 9 16 edges level17 (505225093045159508025507432330429712,22004649124182672702266344722006461404169255544399479249591971814347133959200) :=
   ⟨by decide +kernel, [(12, 13), (14, 15)], [.embedding 4160 0 14502329786604,
 .embedding 16388 0 16631564080233,
@@ -2575,8 +2171,6 @@ theorem row16_11 : Erdos1182Quick.certified 9 16 edges level17 (5052250930451595
 .embedding 0 735 1101798844643,
 .embedding 65280 0 11318696878572], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_12 : Erdos1182Quick.certified 9 16 edges level17 (10102638955368575210987026624217088,439966677082867269117151234042898519037077735570063922406098805113781017600) :=
   ⟨by decide +kernel, [(1, 2), (3, 4), (0, 5)], [.embedding 1025 0 2236810079401,
 .embedding 130 0 2236879120676,
@@ -2623,8 +2217,6 @@ theorem row16_12 : Erdos1182Quick.certified 9 16 edges level17 (1010263895536857
 .embedding 0 46048 15403072274632,
 .embedding 0 8697 1106227174569], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_13 : Erdos1182Quick.certified 9 16 edges level17 (1318843439222374171970348813165594112,57444615611508814392711704651200111955011990804139228563316210814118166288416) :=
   ⟨by decide +kernel, [(9, 10)], [.separated 9 0,
 .separated 0 10,
@@ -2692,8 +2284,6 @@ theorem row16_13 : Erdos1182Quick.certified 9 16 edges level17 (1318843439222374
 .embedding 0 16140 9906479902093,
 .embedding 0 1943 1102000267369], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_14 : Erdos1182Quick.certified 9 16 edges level17 (1287691879123034405995643122550511096,56087701249086233563444635900366461829705389719059407893219429019602415784120) :=
   ⟨by decide +kernel, [], [.embedding 68 0 3340789858638,
 .separated 12 2,
@@ -2783,8 +2373,6 @@ theorem row16_14 : Erdos1182Quick.certified 9 16 edges level17 (1287691879123034
 .embedding 12307 0 2236782947853,
 .embedding 0 14214 3310624356674], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_15 : Erdos1182Quick.certified 9 16 edges level17 (1318843476357854529135797656627578944,57444616015904311951945162143780224029252866237673659539544223219673699727376) :=
   ⟨by decide +kernel, [(8, 9), (9, 10)], [.separated 8 0,
 .separated 0 10,
@@ -2839,8 +2427,6 @@ theorem row16_15 : Erdos1182Quick.certified 9 16 edges level17 (1318843476357854
 .embedding 0 22285 9897118241099,
 .embedding 0 8446 5499914565763], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_16 : Erdos1182Quick.certified 9 16 edges level17 (46286704808848601332102857979406852,2015996954223463245620180232659836970066002747812461354909505420359463401472) :=
   ⟨by decide +kernel, [(5, 6), (7, 8)], [.separated 7 6,
 .separated 5 8,
@@ -2920,8 +2506,6 @@ theorem row16_16 : Erdos1182Quick.certified 9 16 edges level17 (4628670480884860
 .embedding 49163 0 2244628292101,
 .embedding 49173 0 3345248229860], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_17 : Erdos1182Quick.certified 9 16 edges level17 (49937330414795984622392176593609216,2175010925215593465204380591894384138742087170656006779276845397153044035584) :=
   ⟨by decide +kernel, [(0, 1), (1, 2)], [.embedding 2051 0 2237011270917,
 .separated 3 2,
@@ -2985,8 +2569,6 @@ theorem row16_17 : Erdos1182Quick.certified 9 16 edges level17 (4993733041479598
 .embedding 12289 0 7735574208621,
 .embedding 16415 0 2236776488422], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_18 : Erdos1182Quick.certified 9 16 edges level17 (1308460036537225441735730447442549171,56992315730841724588575210627360317514658404633578097071391839020029690058950) :=
   ⟨by decide +kernel, [(1, 2), (0, 3), (4, 5), (6, 7), (9, 10), (11, 12), (13, 14), (8, 15)], [.embedding 18 0 7774001337868,
 .embedding 768 0 4443518510286,
@@ -3012,8 +2594,6 @@ theorem row16_18 : Erdos1182Quick.certified 9 16 edges level17 (1308460036537225
 .embedding 1600 0 6770186883594,
 .embedding 0 34296 5504307047943], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_19 : Erdos1182Quick.certified 9 16 edges level17 (258464361427662659673498149751648478,11256864658237012950085871992283007026347866095235702486212771998716894421020) :=
   ⟨by decide +kernel, [(0, 1), (2, 3), (3, 4), (1, 5), (6, 7), (8, 9), (9, 10), (7, 11)], [.embedding 7 0 2236813226249,
 .embedding 448 0 2240135147786,
@@ -3045,16 +2625,11 @@ theorem row16_19 : Erdos1182Quick.certified 9 16 edges level17 (2584643614276626
 .embedding 0 43228 3303070450056,
 .embedding 0 43676 3303305259528], by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem row16_20 : Erdos1182Quick.certified 9 16 edges level17 (1324036013401543794060754707472711680,57670775055344505029577492857624719642556707624488685658111678000344690884480) :=
   ⟨by decide +kernel, [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (7, 8), (8, 9), (9, 10), (10, 11), (11, 12), (12, 13), (13, 14), (6, 15)], [.embedding 143 0 2236776718566,
 .embedding 0 32888 5641676000320,
 .embedding 0 32640 8806136757676], by decide +kernel⟩
 
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private theorem conclude {n k m : ℕ} {q : ℕ × ℕ} {ge : List (ℕ × ℕ)}
     (hedges : edgesOK m n ge = true) (hc : Erdos1182Quick.certified n k ge .empty q) (s : Fin (2^k)) :
     (∃ v : Fin k, ¬s.val.testBit v.val = true ∧
@@ -3081,8 +2656,6 @@ private theorem conclude {n k m : ℕ} {q : ℕ × ℕ} {ge : List (ℕ × ℕ)}
   · simp at h
 
 end Erdos1182TerminalNine
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem OMA.solution : OMA.R_Erdos1182_erdos_1182_variants_small_values_R2_H2_R1_H2_R2.H2 := by
   intro p hp s
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hp

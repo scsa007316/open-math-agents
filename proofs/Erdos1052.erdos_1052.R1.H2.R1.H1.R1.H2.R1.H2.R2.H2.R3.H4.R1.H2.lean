@@ -1,9 +1,10 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R2_H2_R3_H4_R1
+set_option maxHeartbeats 0 in
+section
 
 /-!
 Candidate enumeration for the residual primes after removing the factor of `5 ^ 4`.
 
-The window search and its membership proofs are adapted from @aroth01, Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.
 -/
 
 namespace OMA.FiveFrontier
@@ -162,15 +163,6 @@ def minOpt : List ℕ → Option ℕ
     | none => some v
     | some u => some (min v u)
 
-/-- The least member of `l` that is not dead, with the members of `l` above it (the candidates are looked at in
-increasing order, so that the expensive test `comp` is run on few of them). -/
-def firstLive (X Y : List ℕ) : ℕ → List ℕ → Option (ℕ × List ℕ)
-  | 0, _ => none
-  | f + 1, l => match minOpt l with
-    | none => none
-    | some v => if dead X Y v then firstLive X Y f (l.filter (fun u => u != v))
-      else some (v, l.filter (fun u => u != v))
-
 -- Section 2. The setting and the state of the search.
 
 /-- What is known about the set `P` of simple odd primes. -/
@@ -282,56 +274,6 @@ theorem dead_cons {X Y : List ℕ} {y v : ℕ} (h : dead X (y :: Y) v = false) :
   rw [Bool.not_eq_false, memB_iff] at hc
   exact h2 (List.mem_cons_of_mem _ hc)
 
-theorem firstLive_some (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ) (y : ℕ) (r : List ℕ),
-    firstLive X Y f l = some (y, r) →
-    y ∈ l ∧ dead X Y y = false ∧ (∀ v ∈ l, dead X Y v = false → y ≤ v) ∧
-      (∀ v ∈ l, dead X Y v = false → v ≠ y → v ∈ r) ∧ ∀ v ∈ r, v ∈ l
-  | 0, _, _, _, h => by simp [firstLive] at h
-  | f + 1, l, y, r, h => by
-    unfold firstLive at h
-    split at h
-    · exact absurd h (by simp)
-    · rename_i v hv
-      obtain ⟨hvl, hvmin⟩ := minOpt_some l v hv
-      split_ifs at h with hd
-      · obtain ⟨hy, hyd, hymin, hrest, hsub⟩ := firstLive_some X Y f _ y r h
-        have hne : ∀ w ∈ l, dead X Y w = false → (w != v) = true := fun w _ hwd => by
-          rw [bne_iff_ne]
-          rintro rfl
-          rw [hd] at hwd
-          exact absurd hwd (by simp)
-        exact ⟨(List.mem_filter.mp hy).1, hyd,
-          fun w hw hwd => hymin w (List.mem_filter.mpr ⟨hw, hne w hw hwd⟩) hwd,
-          fun w hw hwd hwy => hrest w (List.mem_filter.mpr ⟨hw, hne w hw hwd⟩) hwd hwy,
-          fun w hw => (List.mem_filter.mp (hsub w hw)).1⟩
-      · rw [Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl⟩ := h
-        exact ⟨hvl, by simpa using hd, fun w hw _ => hvmin w hw,
-          fun w hw _ hwy => List.mem_filter.mpr ⟨hw, by rw [bne_iff_ne]; exact hwy⟩,
-          fun w hw => (List.mem_filter.mp hw).1⟩
-
-theorem firstLive_none (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ), l.length < f → firstLive X Y f l = none →
-    ∀ v ∈ l, dead X Y v = true
-  | 0, _, hf, _ => absurd hf (Nat.not_lt_zero _)
-  | f + 1, l, hf, h => by
-    unfold firstLive at h
-    split at h
-    · rename_i hn
-      rw [minOpt_none l hn]
-      intro v hv
-      exact absurd hv List.not_mem_nil
-    · rename_i v hv
-      obtain ⟨hvl, -⟩ := minOpt_some l v hv
-      split_ifs at h with hd
-      · have hlen : (l.filter (fun u => u != v)).length < l.length :=
-          List.length_filter_lt_length_iff_exists.mpr ⟨v, hvl, by simp⟩
-        have ih := firstLive_none X Y f _ (by omega) h
-        intro w hw
-        by_cases hwv : w = v
-        · rw [hwv]
-          exact hd
-        · exact ih w (List.mem_filter.mpr ⟨hw, by rw [bne_iff_ne]; exact hwv⟩)
-
 theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d)
     (h : ∀ c : ℕ, c.Prime → c ∣ d → c ∣ D) : d ∣ D := by
   refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).mpr fun c k hc hck => ?_
@@ -375,7 +317,7 @@ theorem prod_mul_dvd {P : Finset ℕ} {X : List ℕ} (hXP : ∀ x ∈ X, x ∈ P
   exact Finset.prod_dvd_prod_of_subset _ _ _
     (Finset.union_subset hT fun x hx => hXP x (List.mem_toFinset.mp hx))
 
-theorem pow_mul_dvd {a b s : ℕ} (hab : a ≤ b) (h : 5 ^ 4 ∣ 5 ^ a * s) : 5 ^ 4 ∣ 5 ^ b * s :=
+theorem pow_mul_dvd {a b s : ℕ} (h : 5 ^ 4 ∣ 5 ^ a * s) (hab : a ≤ b := by omega) : 5 ^ 4 ∣ 5 ^ b * s :=
   h.trans (Nat.mul_dvd_mul_right (pow_dvd_pow 5 hab) s)
 
 /-- The only `2 ^ i * w` in `(N, 2 * N)` is the one given by the binary logarithm of `N / w`. -/
@@ -488,7 +430,6 @@ theorem extend {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N N' :
   have := hchk p hc hd
   omega
 
-
 /-- Map and test each element in one traversal. -/
 private def mapIf (f : ℕ → ℕ) (ok : ℕ → Bool) : List ℕ → List ℕ
   | [] => []
@@ -563,7 +504,6 @@ theorem fastCandsA_eq (O : List ℕ) (S N : ℕ) :
     fastCandsA O S N = candsA O S N := by
   exact fastCandsFor_eq O S N (List.range 4)
 
-
 /-- Filter out dead candidates before selecting the least surviving candidate. -/
 def firstFast (X Y l : List ℕ) : Option (ℕ × List ℕ) :=
   let live := l.filter (fun v => !dead X Y v)
@@ -609,7 +549,6 @@ theorem firstFast_none (X Y l : List ℕ) (h : firstFast X Y l = none) :
   have hv' : v ∈ live := List.mem_filter.mpr ⟨hv, by simpa using hd⟩
   exact List.not_mem_nil (hnil ▸ hv')
 
--- Adapted from @aroth01's proof for the repeated prime 5 with exponent 2,
 -- Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.lean.
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (path_bound tail_bound exists_child two_mul_le B_step B_anti
@@ -819,10 +758,10 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
     by_contra hlt
     apply hledB
     split_ifs at hlt with h1 h2 h3
-    · exact pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h1))
-    · exact pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h2))
-    · exact pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h3))
-    · exact pow_mul_dvd (by omega : 4 ≤ _) (Dvd.intro _ rfl)
+    · exact pow_mul_dvd (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h1))
+    · exact pow_mul_dvd (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h2))
+    · exact pow_mul_dvd (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h3))
+    · exact pow_mul_dvd (Dvd.intro _ rfl) (by omega : 4 ≤ _)
   have hpow : ∀ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => ¬ 5 ∣ q + 1), ∃ k, q + 1 = 2 ^ k :=
     fun q hq => by
       obtain ⟨hq1, hzq⟩ := Finset.mem_filter.mp hq
@@ -1029,7 +968,7 @@ theorem five_dvd_two_pow_add_one {m : ℕ} (hm : m % 4 = 2) : 5 ∣ 2 ^ m + 1 :=
   norm_num
 
 /-- Transfer the initial search contradiction to the statement.
-The initial-state argument adapts @aroth01's exponent-two proof. -/
+The initial-state argument adapts 's exponent-two proof. -/
 theorem from_initial
     (initial : ∀ {m P}, Ctx P m → St P [79, 157, 313, 59] [2, 5, 29] 3 → False) :
     OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R2_H2_R3_H4_R1.H2 := by
@@ -1138,349 +1077,177 @@ private def c (u : WorkUnit) (deps : List ValidatedUnit)
     exact hinted_chunk_sound C _ (valid_mem C deps) _ _ _ _ _
       (Nat.ble_eq.mp hn) (beq_iff_eq.mp checked)⟩
 
-set_option maxHeartbeats 0 in
 def e0 := c (u [1048447,131071,74167,13183,8191,127,103,73,61,37,31,19,13,7,3] [3866623,2096893,524287,499711,262111,241663,31231,18541,16381,15493,9343,1951,823,487] 2096893 12 0xac1e61e451853d16cf1b899ade55089a0cb6b0042e14095a45a5b48f23) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e1 := c (δ e0 0 2 [] [] 1048447 17 0x126623ee7e048abd33f32eb6411ec56601a528f0eb9d1e0c25bb3611cc950d745b57eb73) [e0] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e2 := c (δ e0 2 6 [241663] [499711,262111,131071] 483325 12 0xf37f29360234df2c96c39b381c4ac0025825e5beb4f1f954f5d5fc) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e3 := c (δ e2 1 2 [262111] [499711,241663] 262111 16 0x1a8e9a1c7a4b5e092dce44dc51d7721c9f036da165ed48af1b5e2e3ba82fe85ee8bbe55d8beeca93) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e4 := c (δ e3 1 1 [] [262111] 148333 11 0x270d1fd74805ee40848598c5b40a45ebed700f203c1e99907f56b7a06c7f1db4b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e5 := c (δ e2 1 2 [] [] 74167 20 0x3a8f376b91c672b0af7e441231f33f8ad1d916c4382c81fcfa185fb1f9a4b61abe8a1d109c22013762785f9b0bb) [e3,e4,e2] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e6 := c (δ e0 3 6 [7995391,4194271,262111,241663,149503,131071] [6433303,3348481,524287,524221,499711,74167] 7995391 23 0xea48f8b594e22fbd25e7e80365ee87c30e82625c76d9522d18c5a4222cd3d7c86) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e7 := c (δ e6 1 1 [] [] 4194271 18 0x863e67d38b8cbfe7acd445961472ed0f573e36f100f335bc9ce4e96abd49dbca049ebfbb5ef14003d2) [e6] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e8 := c (δ e6 3 5 [4194271,524287,499711] [3348481,1048573,1048447,262111] 4194271 19 0x32c7b14acadfe59193c880ac6214edf8f3380c14cbb7161decbf310604844a8c8313a1900fcdfe4b547) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e9 := c (δ e8 1 3 [] [] 524287 24 0x50a23bb17402ba7155bb948056d685ac23edc563c99d313a410c9169928367c91c4c6da091ef6bdd627e8206) [e8] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e10 := c (δ e8 3 3 [2147477503,1073733343,33554167,7995391,4194271,1048573,1048447,524287] [255852511,151895047,15990781,13393927,6433303,3348481,2096893,499711] 2147477503 12 0x1caf6b0ec451a3b7558297190ba7d9889a0c603c0ce72996af2f5b0918) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e11 := c (δ e10 2 0 [] [1073733343] 1073733313 12 0x254b6fb5bfd6081f971a74de0905008be30116e3c5a054b6d8d5ee7b349164ee4258dfcb2fbb) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e12 := c (δ e10 3 4 [] [] 7995391 25 0x76bda0699f0b681e65e4fecd8465da3d9d4900a2b2ad747c113ea01fb981e7920e6257c86) [e10,e11] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e13 := c (δ e10 4 5 [6433303] [] 6433303 20 0xbcd78c4ac1f648164f95c9cd7499daec5ea3136974685dceb250168433e9651501f4a0863c8b4d) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e14 := c (δ e10 4 5 [] [] 4194271 15 0x7a59ad3b47e8ab54be302c182b4bc987fcb0061f626a566a0b39ed2f89705a) [e12,e13] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e15 := c (δ e10 6 7 [4194271,2096893] [3348481,1048573] 4194271 12 0x3ba110f201f0d18fbbd577337d4485af2d0f5ca8965f06c363d99668f8836d83743ce4cabb915af36) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e16 := c (δ e15 1 1 [3348481] [] 3348481 11 0x108dfaaab4e2f8cb97de9168e79ca83ebf3b6a072078f70f4bd88ad25ab867178d5faef99e8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e17 := c (δ e15 2 1 [] [3348481,2096893] 2096893 12 0x173dc3309baf715ab83ec0ff94b3dd442eb04b64ae26880075e86e31bc2e14e537cc9f3) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e18 := c (δ e10 5 7 [] [] 1048573 17 0x866994a76c553a40036f194229912f8eef72b1c8ea386b4d99868127f65aaad40dc7b4a07fc61e9e36) [e14] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e19 := c (δ e10 6 7 [] [] 1048447 16 0x2f34b07e5bdb6c8fb3ce7562346a3b32a1873cbf2c7e83cdf6ea71ae57bdf0cf7fb3c7c72c7e8031ce) [e17,e15,e16,e18] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e20 := c (δ e10 7 7 [] [] 524287 14 0x3bc034441ed3dd1bb9296ff838cec4ca37612e84c1fef269ebe2952adc87b5b73b7d20e7844e1429e) [e19] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e21 := c (δ e8 2 3 [] [] 499711 15 0x113b069f9dfc7cd0428fc400a1308a27b0534f7276b17253556b513d746d5c9e) [e9] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e22 := c (δ e6 2 5 [] [] 262111 20 0x46d0e0318be8d2caa31b7e7b83795f508f2ec4a891d7b567c33ff9bd659d1e76c14c97b5028dc26) [e7] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e23 := c (δ e6 4 5 [4194271,3348481,524221,499711,262111] [3866623,524287,241663] 4194271 19 0x1e8c1a71a33d06d24cb008ba1c6d457b6d3583ee4e5aceb7873b2bd89a95cf8ad6166b1e70f7acd70fe62cf21) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e24 := c (δ e23 2 1 [13393927,4194271,3866623] [3348481] 13393927 23 0x1bd745cfaffa6ee0d45ef4bf311486f69fad1e0d0204761e6b7cfe9d54c2a731e9e13) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e25 := c (δ e24 3 0 [] [] 2096881 13 0x9f55e07012dd7de33d00f6dd1ac681538e0dc931cf69d2eef807b68f6f90c7f3fc0c55c3dfcf2718) [e24] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e26 := c (δ e23 3 2 [35282707,33554167,4194271,3348481,524287] [16777183,3866623,1048573,524221] 35282707 18 0x169a246d55449d9c26f890c8391fc925f3c7e4d6b78622f2c926a0f9aef9644060a8e237eb35c31f94) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e27 := c (δ e26 2 0 [] [] 16777081 11 0xf3852993c6fc67b6785e681346fdb56ab7393d8b80bd38e8a2f123) [e26] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e28 := c (δ e26 3 1 [] [] 3348481 24 0x1e46e5af6dc90d2cc2e222cb83cdc0d4eefbf6af881bdfd325b4d73bedb64cc4d4ef7dfb7f4ff9dae827b7542) [e27] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e29 := c (δ e26 4 2 [4194271,3866623] [13393927,3348481] 8388541 14 0xbcd99ce42c842ae0763ded18b6eec9f5b2fa111bea3c773ac62672c9d8a0e5e8ef861390722d3b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e30 := c (δ e29 0 1 [] [] 4194271 23 0xb0f8d71df96e3756a4c82af59368015c13921bf5c8822460493644134ba25d46b41dcc20041b3) [e29] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e31 := c (δ e29 2 1 [13393927,4194271] [3866623] 13393927 9 0x1927a013085253ba3197ab61395f8d3eecb149fa5baf292cc) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e32 := c (δ e31 2 0 [] [] 2097145 14 0x254ae794ff21a4528cca8af68efdeb5c66f1b831def778cdcd65172d0f9d68ec6648be33088e) [e31] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e33 := c (δ e26 4 3 [] [] 524287 22 0xc9a38fe3bd5cf9303384ed4ce43eb869ca0f3a87338ee4f6d750de34afad0a0c088796bbb8af66fe0a1c07) [e28,e30,e32] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e34 := c (δ e23 4 2 [16777183,4194271,3348481,524287,524221] [7995391,3866623,1828291,1048573,499711] 16777183 11 0x4390c3af9e588466fccac8e356a55ff9431aa8c0b51421d4) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e35 := c (δ e34 1 1 [7995391] [] 7995391 19 0x7144d96e5af9544a111e650511f1cac1ebd9647cbe14daacc16763aef47a299114bd64693231d7163dcf) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e36 := c (δ e34 2 1 [] [4194271] 3348481 12 0x2c1f3d1d0b2d8a7530f110fb8a0683182f6ac506f5ef25bb74efee9659d1eb83c3ea4fc847) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e37 := c (δ e34 2 2 [3866623] [] 3866623 19 0x6352c96313ca06b1527948dd595ab9f2297d7e23b45c37683486d63099dc81cf10235ec07c6) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e38 := c (δ e34 3 2 [1073733343,511705021,255852511,33554167,16777183,7995391,4194271,3866623] [1023410041,151895047,15990781,13393927,6433303,3348481] 1073733343 20 0x12e80f7a4b4df5cf279dacea7fedc765a5901de0311ce0b62f149ecf44a92b4a67007bf9a07c690f4f58) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e39 := c (δ e38 1 1 [] [] 511705021 17 0x7a59abfe442c3a04b15f43fd858acea0c994d73f1b9ddbb09e505e73239173) [e38] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e40 := c (δ e38 3 2 [] [] 33554167 18 0x2a86cdfb01628401ef46efd74f22c0d9ddf4ef283b241ddbb5fbb2e72626d244c459c1cc759cc2b9f17f5) [e39] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e41 := c (δ e38 5 3 [] [] 7995391 21 0xb55642c3b50a1f55decb9456b0d76c8eeed9cbb231c8b72de11eb757f24990b8b9dc1f8b2eeb9e5299a09eb73) [e40] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e42 := c (δ e38 6 4 [] [13393927,7995391] 8388541 11 0xd3b21fa39a66d118518727f557bd8af61b4e0360b2bdb) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e43 := c (δ e38 6 4 [] [] 4194271 17 0x22f415cf97e7293156ca4b47d5abdfabc731a845f8904bfe0e8ed22dfe08adc3949560f13e4) [e41,e42] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e44 := c (δ e38 7 5 [] [6433303,4194271] 3866623 12 0x9f18cbb5418b80e735a44b682531335cdaf2bbcd9316ac7f8798546d24712731844b3b6e2c68ffeb) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e45 := c (δ e38 8 5 [7995391,4194271] [13393927,7313167,6433303,3866623] 7995391 11 0x57196f49d61d14780dd5c1af5ea93a63c8bf64dfec91eb6a123fb494570ebe88eb) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e46 := c (δ e45 1 1 [] [7995391] 4194271 12 0x23e22ef5a5b072f4d13266a384aabf8fee17e001c09c7c5865eb542c9698e87543b190d74f93e915f7b868b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e47 := c (δ e45 1 2 [] [] 4194271 12 0x25feeb3d5465ebaabb523b1887352b945ce08b5b6a12911ac1025b9b91c5a70022885c5af36) [e45,e46] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e48 := c (δ e45 2 3 [] [7313167,6433303,4194271] 4194289 12 0xb5a90d9b95ec8a8dd7db4eec0e97b8ef769901b8dd3535b2be8d4cb7e6412ab3ea2ce689cf4411a3865754fbc) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e49 := c (δ e38 7 5 [] [] 3866623 22 0x72bf60d9fb4dfa80ffd9f7f83c5bbf54c8891f1bdabf4c84f5fb1861108c8) [e44,e43] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e50 := c (δ e34 2 2 [] [] 3348481 15 0x2cb8a77d4dd8a9e43df32287f349f6e8e35927419280ce6ce42) [e34,e35,e36,e37] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e51 := c (δ e34 3 4 [] [] 524287 17 0xd1937a537534bb679300d39f29db3fbc440301231ce7625ce859115866985ba17ce092f7a0f) [e48,e47,e49,e50] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e52 := c (δ e34 5 4 [1048573,524287] [524221] 1048573 13 0x44230190f9ada8a6c5435bf205dd9f5f99fe2e8acbcb211c51824dfd32e76599cd739d5a21854724384343a57e) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e53 := c (δ e52 2 0 [] [] 524221 15 0x32504fc6daa2e4f0025cc8244be4f71e96c35d6b996804617ca9f5526aacf4a29ba24e030c8da0440be) [e52] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e54 := c (δ e23 3 2 [] [] 499711 19 0x14644705df41f06ff53260acd38f2132bdb19638b773b89fe7460ccdcd9178) [e33,e23,e25] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e55 := c (δ e23 5 2 [1048447,524287,499711] [262111] 1048447 10 0x7144a483eefb848183499a7b52309188c55562a2feecdea0fefa07f9122eb6b007e0842e6c40a0524e2c) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e56 := c (δ e55 3 0 [1048573,1048447,524287] [499711] 1048573 12 0x3e165b8046be89c198241936d4ac7950384610ba93ca60566049db748782a3f25b8498) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e57 := c (δ e56 3 0 [] [] 299005 13 0x3e199f8209ac09c395e808092deb3f63da95b7bfb6fc119c5d58f516a106f45e93bb64) [e56] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e58 := c (δ e55 3 0 [] [] 149503 13 0x47a29c485476170068b5e70b8a0cda23057f6bd69e475575641295fb) [e55,e57] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e59 := c (δ e23 5 2 [] [] 149503 17 0x22a058ff9a8b55da47c4e69c04cfe2ead5add9f36d93cce40151ed8) [e51,e53,e54,e58] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e60 := c (δ e6 5 5 [2046816223,63963007,3348481,1048573,524287,524221,499711,262111,241663] [9032396287,2147483647,2147477503,1955512903,1714422271,612366631,127926013,67108351,38273023,4194271,149503] 16374529777 16 0x198b75503ff77e595372a41a2a0597671b2a53a2c96f7dc9961a4903dd33911ea323c737f8d98fda01e66b5f1ce) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e61 := c (δ e60 1 3 [] [2147477503,2046816223] 2046816193 17 0x1691df2d4b26e16c75e6fbbaf3fb7242d489d0644ea91e3a2312cd31a00c30305c3bf239b9f07c2392) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e62 := c (δ e60 1 5 [] [] 511704049 24 0x35d6ed090e8f47f55fe47047413c4b0eb2afa5e7b621a305b525e8c2a9f4a26f6e5421c69ad23f213007bfb22bf) [e60,e61] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e63 := c (δ e60 2 8 [] [63963007] 53575681 20 0x19bccc251b712ba850c71193203da1775d9abbe7441d01ee88531c1c8b7f96f30e7a63791ebf8690dd85e4d2f2a) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e64 := c (δ e61 2 9 [127926013,63963007,61590973,30795487,4194271] [33554167,13393927,3348481] 127926013 13 0x2a79be368bb53671e6d3d681610ec56416479e1192852639bcb8bb15870df56fe49b0fd83769b2c68214f) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e65 := c (δ e64 4 1 [63963007,38273023,33554167] [1073733343,127926013,30795487] 1023408097 10 0x673ba78dd42f5778fd3da409b682e2c13d60cd988a435a108636c1778b024e2b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e66 := c (δ e65 1 2 [] [] 38273023 16 0x3e1a712facbe5a38a46ad2555d65a56c2f460481cdd8f94c8f8474fda1c64353ca408e) [e65] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e67 := c (δ e65 3 2 [] [] 16777081 13 0x5b735f5b9551809d8e43bb4006e9e9e69d3ee6be6ed08e22e7ce3c3) [e66] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e68 := c (δ e64 4 2 [] [] 4194271 25 0x21a28eca02b67478be84f5b0368234be3982f379649f3992c590dc8dea5029a50c6901f398024351afb737) [e64,e67] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e69 := c (δ e61 2 9 [] [] 1048573 16 0xb5a6bb749068234e2cc7ca92499c2e010c43e2d30e71a2ca62b44ec94264d21e4914c883a2c6d4a95472e3793) [e62,e63,e68] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e70 := c (δ e61 6 9 [569983,524287,524221] [499711] 569983 14 0x96e61294009059af3c389f2df8c09ddcfc71339a03d945e16) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e71 := c (δ e70 2 0 [] [] 524221 14 0x18344603760beb0e3d26d5dd511633ca3e24fbc559245b9d5c27776ab7b8) [e70] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e72 := c (δ e61 5 9 [] [] 499711 15 0x13a65282004f664105a0799ed892834874790840492f225c65038ccd97d8ce350caf2cc58) [e69] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e73 := c (δ e61 7 9 [] [499711,262111] 483325 10 0x11349c1a2719d2113ba1a19b5b42af489d32ded1a41968467819e4d945f930cc) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e74 := c (δ e61 6 9 [] [] 262111 15 0x21ffae30ff29be8265435f85b4f781f315035418e84b16e70d9b98be) [e71,e72] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e75 := c (δ e61 8 9 [262111] [499711,241663] 262111 13 0x9f55ee700419bbd5bbec20ff54b94eeca2f53fa270254b007d0b19e7f0a0ade71b32daf4ab40ac6b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e76 := c (δ e75 1 1 [] [262111] 131071 12 0x408ab0db6f828c767b00206180d271076408828d92f9399aa6d6518d1cb) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e77 := c (δ e75 1 1 [] [] 131071 13 0xf641043dfce6b3c9cdab586636b9f4902a607753b17ce3b586d7c) [e75,e76] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e78 := c (δ e61 8 9 [] [] 131071 13 0x123d4c35d4321a47a846dd249f8940f5762add213040e51c7418) [e73,e74,e77] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e79 := c (δ e9 5 1 [262111,241663,149503] [131071] 262111 13 0x4a2136ceb96859f46d8732deab53acf8104b62c9daa2174b66995372de6e3e569114) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e80 := c (δ e79 2 0 [262111] [241663] 262111 12 0xcbfbdbd4059fdafa09672a7e4590cde7fd2addbd88839f0c38c2b294) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e81 := c (δ e79 3 0 [241663] [149503] 241663 10 0x9f04c622d26ae63baf070c75645f3c168a574161aa6cc449b5ce0da0cfe8cb0df9776e9e3a0a297c) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e82 := c (δ e79 2 0 [] [] 149503 12 0x12de327af37f8a5318fa98946f7b0ecde064da7c73d67f4226ceb1e0a6a445a5757105928a0a4e232c18) [e80,e79] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e83 := c (δ e79 3 0 [] [] 105457 14 0x570e6b07af168d34cc9e2028f6fbdb3da2073ef374d225aa7c995c055e7423b3be) [e81,e82] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e84 := c (δ e14 7 4 [] [] 52729 19 0x231752bbdef8e1d23e1e750c5444d56606a18a0121bca9438c641eb) [e20,e21,e22,e59,e78,e83] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e85 := c (δ e15 8 9 [524221,262111,149503,131071,97231,15493] [16381,13183] 524221 17 0x20f242f98592dad909e9006466a4fadaa94e2a09562464f12a5e8fb85ed76449476) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e86 := c (δ e85 2 0 [] [] 149503 12 0xe89cd9e47fa3d548f8ef6520dc0583a183db00255dc6fd1063f328d516c9daa3e) [e85] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e87 := c (δ e85 5 0 [241663,210943,149503,131071] [97231] 241663 12 0x12de327ab7727a06fab63a52806fa8afea66511333af289b930986b9081bae41657007d782fd2adef836) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e88 := c (δ e87 2 0 [241663] [210943] 241663 12 0x2fa8eecf69699a5c059838ca9cae9544c5e5fc0067d41d17ca36) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e89 := c (δ e87 1 0 [] [] 210943 13 0x7a48f6edf2f2cd0041d021ca89cedb197a1fc04cdb50fc19616ce82bb375ba) [e87] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e90 := c (δ e87 3 0 [] [240607,210943,149503] 131071 11 0x5736322ac94568b34f86b8a0a7ab2b39ed3b1ad3de64271a75c0dab7afdb99eaa8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e91 := c (δ e90 0 2 [210943] [] 210943 10 0x26b116209c854e90210e07aa73450103efdd1d9db7177fcf474954c0ffda62d48) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e92 := c (δ e90 0 2 [] [] 131071 12 0x1fd55762913bdd0c7353705c25a5fecf2106f7e7ca7f9ffaee38d72) [e90,e91] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e93 := c (δ e87 4 0 [149503] [131071] 149503 11 0x2c1f408e7f0cbba5806fb1f7a2837f8fd3ad846e597505a3d6080b4273fc29527ffdbf35b4) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e94 := c (δ e93 1 0 [] [] 123937 11 0x11349be08a235a937f9204f8b7e36c38af0e50f13dc646d70172ee3720b0cd72) [e93] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e95 := c (δ e85 4 0 [] [] 97231 13 0xb556406628bf7659794dc71d55b6fb567b7817a37c210a74e725055dd0cf69503d1a44a21de75128927d71e60) [e86] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e96 := c (δ e85 6 1 [31231,16381] [210943,149503,131071,97231,74167,26161,18541,15493] 124921 14 0x86708b5c061d8b8a9fde8851b5a96453b369921c49cbe04ff2c804320bf429f256a1e0f97f08673ba8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e97 := c (δ e96 1 5 [12766801,4194271,1048573,524287,149503,131071,50263] [33548287,3866623,241663,74167,31231] 25533601 18 0x75b17590cbf316b9dd8b44037f001e13fbef3feca4fe62ab6063aed478ba48d19b80d9c88) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e98 := c (δ e97 1 1 [] [12766801] 8388541 12 0x2ad8da8ab95d92888938479f3f90969348587286c3ee37a309e0c8909d42d119b3b2f92d94409fc77180b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e99 := c (δ e97 1 1 [] [] 4194271 20 0x5c58d2a7579857faf571612692df5dc69a70490acc38ec9c31c267) [e97,e98] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e100 := c (δ e97 2 2 [3866623] [] 3866623 17 0xff397ecd984e2456f840342317b8bbcbeb583f349e41e09faaa2b984351b4ad19d83dffda66a776dd3746) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e101 := c (δ e97 3 2 [] [] 524287 18 0x166851f9a1a7855553dcb0b88faa171a3eb3ff0bba9380c45ad2a0fac7b0913f3818e1559b3ed2fd77) [e99,e100] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e102 := c (δ e97 6 3 [] [] 50263 14 0x108dfad58cfb6fc378e4903bccbe11e4635c82e5dc99bb535309403f039e85d57f8a4d079bb) [e101] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e103 := c (δ e97 7 4 [131071,74167] [97231,50263] 131071 12 0xd6ea0cee4ea6e65b80754023f2e9202b1ae96edfdfe2bbd16894ed3cfbd89a1093df4dccbffcce69d3e72c8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e104 := c (δ e97 7 4 [97231,74167] [50263] 97231 13 0x8042fb536196e309ffb24e5f079d45da1ef2fb6a6f7206a8c76) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e105 := c (δ e97 7 4 [131071] [210943,149503,97231,74167,50263] 131071 11 0x40874adec0d6d1eac029744ba34fc85cf82089a96171aa6f8198b215648) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e106 := c (δ e97 7 4 [149503,131071] [97231,74167,50263] 149503 11 0x4d0cfe7a139a8c34f710ec60bf6635e509e623a32707a21bf1c3cf8c8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e107 := c (δ e97 7 4 [] [131071,97231,74167,50263] 131041 10 0x20b613803e92ae91c4c42cc90cd9b5767c353056894d6d4495abc690c73c2c805b4) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e108 := c (δ e97 7 4 [97231] [74167,50263] 97231 11 0x4c796aceb7cfece3a7deccf343bcfcced919246e15491ef91983cf8c8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e109 := c (δ e97 7 4 [] [50263] 32761 16 0x3358c4f1fda5ead129398d90ecfb9ca3805198e4017906dd328e55a188949b332dfa0fe6c3fd811fc3) [e105,e106,e107,e108,e103,e104] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e110 := c (δ e96 2 7 [2373247,241663,131071,31231,18541] [4194271,1048447,524287,262111,210943,97231,16381] 2373247 21 0x1f77a8f78e7dc895539da8438031752362bfe8a90fc7157da4cf80e6af2b755357548d563aa383) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e111 := c (δ e110 2 4 [262111] [1555711,524287,524221,241663] 1048441 13 0x23e1e094fa409e6b7dd77682cc3e07b53d3f9c094466f5d030ccaa336f1545e81947d78eff8089480d63ceb) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e112 := c (δ e110 2 4 [2096893,1555711,1048573,1048447,524287] [1158107941,607551487,151887871,67108351,12445687,9492991,4194271,2373247,262111,241663] 1073608705 10 0x2a899b8b7f398c9b670904008fd05453471c074ec1ef10ceaea5bb88db0ff81ae1c3d914839ffec47db4b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e113 := c (δ e110 2 4 [2096893,1555711,1048573,1048447,524287] [262111,241663] 2096893 25 0x21a19268d604914f31632d57d4d2837c6e769e1a5aeb649871a564e360bc9be4fb46d0c6fd81caef3ab086) [e112] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e114 := c (δ e110 2 4 [3866623,2096893,1048573,1048447,524287] [2373247,1555711,262111,241663] 3866623 14 0x1834461fb2e819de1de6cfd28632bd7ab9eb727cafc3fb429aa5f4dc20ae) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e115 := c (δ e110 2 4 [2373247,1048573,1048447,524287] [2096893,1555711,262111,241663] 2373247 11 0x28a523e6eda30cf9c0686334ebca924a1570c4f6c8f10b6a38e694) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e116 := c (δ e110 2 4 [2096893,1048573,1048447,524287] [1555711,262111,241663] 2096893 21 0x46b67803235482f9178d885c2451ee46e500a336e0d548f9f35dcf06680721ab16dc7a55cd98a50) [e114] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e117 := c (δ e110 2 4 [1555711,1048573,1048447,524287] [262111,241663] 1555711 15 0xad5bc521bd709ed842b05017086f8a84582804d04d3142fec55b0a99c2) [e113] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e118 := c (δ e110 2 4 [2373247,2096893,1555711,1048447,524287] [1048573,262111,241663] 2373247 17 0x44a088d71575f2125af9dee357f016c7e0d222d08985e8ca7f7f5a3f268ccd2b081a93b17c83b6099d50044648) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e119 := c (δ e110 2 4 [1555711,1048447,524287] [2096893,1048573,262111,241663] 1555711 10 0x173da9e15a2207e80ae2009f62c16950fa0b72ae0d62cba3997e6c05b4023c8c3bbda74) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e120 := c (δ e110 2 4 [2096893,1048447,524287] [1555711,1048573,262111,241663] 2096893 12 0x50bbeb0a8b395211087f9343ea9f950ec933a4e069979ee8afc611436a6b26d429aab26b64fba325afeb9fbc) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e121 := c (δ e110 2 4 [1048447,524287] [1555711,1048573,262111,241663] 1048447 12 0x91309f2b5f7c4ef1d5cc3363beae3d3295ddf472f13e649270c06ce6e76f) [e120] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e122 := c (δ e110 2 4 [1048573,524287] [1555711,1048447,262111,241663] 1048573 11 0x1a8cf42af0fbd9adad12780e123af7d168345cf55363d015f219f33be6e9b0a6fddf1f9133f4250b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e123 := c (δ e110 2 4 [524287] [1048573,1048447,262111,241663] 1048573 10 0xe89cd9cf1f71783fe2a18d7bc685629cf5fe3fbe3edbe308adb1e281d11c6333c) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e124 := c (δ e110 2 4 [1048447,524287] [262111,241663] 1048447 15 0x1a06028e8f77d1311409ca59adb5db99fac90ca711ea23fb9da359c9eca3a7dea58fa869409b2a08045a8b4520) [e115,e116,e117,e118,e119,e121] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e125 := c (δ e110 2 4 [] [524287,262111,241663] 524281 11 0x5faf4ce128204860e78e6f0a39937322eb9688e3707b35b00b42bc29861a113a6688170ac33d9fd9f9aa8c) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e126 := c (δ e110 2 4 [262111] [241663] 262111 18 0x1ae10778677052377f0ef3c92dff53c3e9e68e6fd2aa1b1ed61fd98cf) [e111] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e127 := c (δ e110 1 4 [] [] 241663 20 0x7b6ba27807165159a8b2241f87b651b9fa1d24e3ccfe7ab1f7b4690c61bd86) [e110] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e128 := c (δ e110 3 5 [524287,241663,210943] [262111,131071] 524287 14 0x2c1f41214cbb6a11eb6de6cc5df0e178e59530f85a1b20e9035dc814a92cbc47e4c15a7a48) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e129 := c (δ e110 3 5 [262111,210943] [524221,241663,131071] 524221 12 0xac113051a13ba4af3b00595cf60db6017bc0fca9b6eeed3dc07f9d9b6e) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e130 := c (δ e110 3 5 [210943] [262111,241663,131071] 210943 11 0x9138256ff0194854857ec0b0e740d3b7650594bc758fcdb4a9cb51b7fbcb) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e131 := c (δ e110 3 5 [262111,241663] [210943,131071] 262111 18 0x53ceec282fb3bda01fcba66acaa4b51c9edcc15644699f48938b236abd6cc69db39705098a593) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e132 := c (δ e110 3 5 [] [241663,210943,131071] 124921 14 0x1e467823f4357cf82e0b7392cc1cc834cd625da7391ffd378e792623743d62c087b35ba9f0584553a0bf79047) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e133 := c (δ e110 3 5 [210943] [131071] 210943 21 0x200f167b8283099ae159de3faba79b4fbc5041c5946d67f5c715bc25c72cbc6d7c8ddc4ea5aa8) [e128,e129,e130] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e134 := c (δ e110 2 5 [] [] 131071 21 0x3dac4664633889b6563a0ea564a07e48e5c3ad1cd6ff23a075a00ea0c5a1296f6c885a2546420950) [e122,e123,e124,e125,e126,e127] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e135 := c (δ e110 3 6 [97231] [] 97231 19 0x8767e4a66624952a036f6f545fa1098f814a26b2e6858bf1cb36a121aa4f6b333de98f9c7480861e06) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e136 := c (δ e110 4 6 [131071,50263] [31231] 131071 13 0x46cc2f2bb8a9f77e9b7a0998259c794c0a543b34c4d2b4d14821ff23453cff2dccfebea8e9ba8c8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e137 := c (δ e110 4 6 [210943,131071] [97231,50263,31231] 210943 8 0x2836865b24efe6dc3e9ba25cdd0a885bdc4fac321c7f8dbf21566c) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e138 := c (δ e110 4 6 [] [97231,50263,31231] 74161 10 0x57365abeed6b30d83ea3c4d9517081a0929c78d566049ac97be80b9f994420ebf0) [e137] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e139 := c (δ e110 4 6 [] [31231] 18541 14 0x310fd6977b02d6e2b29248fe45f73e5ea9a077ebf77fa105b72a297cf2879fc1946da57) [e136,e138] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e140 := c (δ e110 5 6 [4194271,3866623,1048447,131071,52321,31231,26161] [2096893,1674271,524287,262111,241663,149503,18541] 4194271 14 0x3917b982c0b421eb8e788557381fefa407fcd20f614fbf63fe) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e141 := c (δ e110 5 6 [1048447,131071,52321,31231,26161] [3866623,2096893,1674271,524287,262111,241663,149503,18541] 2096893 13 0x3e159152a639bc3c56a199cf3f8f632be1e9f5e7b782ccde34da6362147e2a6490cc33) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e142 := c (δ e110 5 6 [2096893,1048447,131071,52321,31231,26161] [1674271,524287,262111,241663,149503,18541] 2096893 20 0x1691a3d8dbb5f2ebf19b723d3224afd9de38655bb072d503e6d8a813b1d331ba9d87b44bfd60747c26) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e143 := c (δ e110 5 6 [131071,52321,31231,26161] [1048447,524287,262111,241663,149503,18541] 524281 13 0x223eaa666f4e284e2970e0908da0a79b7d9e581e198ff987ebe39207) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e144 := c (δ e110 5 6 [149503,52321,31231,26161] [524287,262111,241663,131071,18541] 299005 12 0x284b0844f80ce55209a54631cbeeee0b030f96eaec645bd3ef7bab) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e145 := c (δ e110 5 6 [241663,52321,31231,26161] [262111,149503,131071,18541] 483325 15 0x19bcbde7e1308f1ce16a630b2e8829b426344d2e54a28b226c466160ea2e9a22150484398fa2a80c113e31710ac) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e146 := c (δ e110 5 6 [524287,524221,262111,52321,31231,26161] [241663,149503,131071,18541] 524287 15 0xa07f16db903fcfe20b807a0288cc5937e18a71bf8c63fef1fc45f8ee0497e803c087a35800bd3db3) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e147 := c (δ e110 5 6 [52321,31231,26161] [262111,241663,149503,131071,18541] 209281 10 0xb282eee6fe066f672e59998f3c27975537f5e1ebf485f4b) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e148 := c (δ e110 5 6 [52321,31231,26161] [149503,131071,18541] 104641 15 0xb7cdad12fcf50b541d5edcaec8637d8dcea448baff8aa000a89ca4d9a10cba3353) [e145,e146,e147] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e149 := c (δ e110 5 6 [131071,52321,31231,26161] [18541] 131071 23 0x4de85a0d222288e85d94219ce475dab0556d23f90fd89540914c1152) [e140,e141,e142,e143] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e150 := c (δ e110 5 6 [241663,149503,131071,31231,26161] [52321,18541] 241663 13 0x9101f90d500a1d85ba07c2476b5d80159eea86ba9abc836e67659387ac76) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e151 := c (δ e110 5 6 [131071,31231,26161] [149503,52321,18541] 131071 11 0x11e74a4adba6ba1a87eeb050cd1a5fdbd942896639e165c3cf8c8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e152 := c (δ e110 5 6 [31231,26161] [131071,52321,18541] 124921 10 0xc3ddeecfc7d9f6e8fe92d0ea64fd72381784dc378c16e50d58f178b88a5a089a4b4) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e153 := c (δ e110 5 6 [52321,31231,26161] [18541] 52321 22 0xcfc0eff0528a4a42037f7784a3d45a8f81c938d62eb1f2b9653a84f) [e144,e148,e149] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e154 := c (δ e110 5 6 [149503,131071,52321,26161] [31231,18541] 149503 11 0xdf5e2563089671332327051657b3ba0bc6bb07613ebc7bcd3a28f7f9cc1db23e092fff9fde6c) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e155 := c (δ e110 5 6 [131071,52321,26161] [31231,18541] 131071 11 0x53c1f0f05edce1d1865540d3bcd0fbd874821c3805462d72c2bc0e0e4f736a9e04996e2882752) [e154] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e156 := c (δ e110 5 6 [26161] [31231,18541] 26161 13 0xff28b5d8020fb396939aac95af3c6a5c4ff3e3485b7fc709359980f799edb66c068bd4a2d71457bc6f9b7) [e155] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e157 := c (δ e110 5 6 [31231] [74167,26161,18541] 62461 11 0x197fcfde3338a4d21c1e0d63a106393da9fc40bfc3dfe5328e804d6b322821fb70a6f75e05a24327a2e4827f4bc) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e158 := c (δ e110 5 6 [] [50263,31231,26161,18541] 32761 12 0x3672272bf2f41b1ab889056ba84ce48952199683de5513d3aadd8511961cb) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e159 := c (δ e110 5 6 [] [26161,18541] 16381 11 0x1d78673cc52b11b37e1766d83718111db45eae532519033d3220b209ddd157b89a91590eca486) [e158,e157] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e160 := c (δ e110 5 6 [] [18541] 16381 19 0x1286665d17d62d462d2816fe8f79322a5c81f071897750df5834) [e150,e151,e152,e153,e156,e159] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e161 := c (δ e96 1 7 [] [] 16381 26 0x694bf14f1d2903374e044be241177debd2a2ac958ad48c4cd4c7e322679f552) [e102,e109,e96] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e162 := c (δ e93 1 3 [] [] 15493 19 0xf63b84cb702ce80651a0019b9c3670f2f79ec47571b5ad9a1a7de) [e88,e89,e92,e94,e95] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e163 := c (δ e93 2 4 [13183] [] 13183 25 0x199f5f6df37af5933ee05a3eacd3a3dcabb855f756b06fd2) [e1,e5,e84] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e164 := c (δ e95 3 3 [26161,9343] [15493,13183,8191] 26161 13 0x1827b25b4f946f1414fb3edf50ce79acf96a190ec7a14620d4cd61de44c8) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e165 := c (δ e164 1 2 [13183] [] 13183 18 0x11349be3f0e2c969323810d5f4245e48897e81c1899a372a4da672b2568e9aa6) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e166 := c (δ e164 2 2 [] [9343] 8065 11 0x1f693fb5da958b90dc9cf9913cfc3a54726468031febd42c8ba9c454b62fd9e5e98e2fe53576c0) [] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e167 := c (δ e164 2 2 [] [] 8065 15 0x2b0605378c8d92cf0a00ad8da975716816487d1af43cf909f8ca1f2f8e1280) [e164,e165,e166] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e168 := c (δ e161 4 6 [] [] 73 35 0x24270b54255dd10e5ac20d8f3b1dc9263701b28839a17e9b72ee63441f7e248c5097709d5697facf38df998) [e131,e132,e133,e134,e135,e139,e160,e161,e162,e163,e167] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e169 := c (δ e161 6 6 [] [] 37 12 0x4d0c51d13dd28f00f568e067956077af6dfd4a131d60c34bb01cf0590) [e168] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e170 := c (u [13,7,3] [] 13 13 0x1010f0dcebec2a952b063f61737a7dca3d80d460b8f0f7f06c374fb158160733178f9e08810a33dd814294) [e169] ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
 def e171 := c (u [] [] 3 15 0x186089f4e3f06d57e476394d8eb26936fa7a17d95a496d0153f7145dea4e) [e170] ⟨by decide +kernel⟩
 
 end CompressedFrontier

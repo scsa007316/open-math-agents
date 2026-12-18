@@ -1,7 +1,9 @@
 import OMAReductions.R_oeis_a219842_R1_H4_R1_H1_R1
+set_option maxRecDepth 4000 in
+section
+open OMA.R_oeis_a219842_R1_H4_R1 (excluded_residues)
 
 -- Proof of oeis-a219842.R1.H4.R1.H1.R1.H1
--- Credit: @mattdax
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a219842.R1.H4.R1.lean
 -- Earlier simultaneous-sieve lemmas by the same author are specialized below.
 
@@ -651,7 +653,6 @@ theorem factor_bound {B : ℕ → Finset ℕ} {p : ℕ} (hp : 5 ≤ p)
   rw [factor,div_le_div_iff₀ (sub_pos.mpr (rate_lt_one hp hc)) hpos]
   linarith
 
-set_option maxRecDepth 4000 in
 theorem initial_product {j : ℕ} (hj : 2 ≤ j) (hu : j ≤ 8) :
     (∏ p ∈ band j, (p+12)) * (j+1)^18 ≤ (j+2)^18 * (∏ p ∈ band j, (p-4)) := by
   interval_cases j <;> decide +kernel
@@ -842,7 +843,6 @@ theorem by_band (B : ℕ → Finset ℕ)
     rw [mul_assoc] at he
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right he (by positivity)) hv.le
 
-
 theorem next_primes (j : ℕ) (hj : 2 ≤ j) :
     primesTo (j+1) = primesTo j ∪ band j := by
   have hD : 4 ≤ 2^j := Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) hj
@@ -881,88 +881,6 @@ theorem discrepancy (B : ℕ → Finset ℕ)
     exact (by_band B hgood j hj ih (band j) (Subset.refl _) A Y N hN hd).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (band_cost B j N hj hc) hy.le) hv.le)
 
-/-- A lower bound on the surviving proportion. This deliberately uses the
-same weights as the error estimate, so no prime number theorem is required. -/
-theorem density_lower (B : ℕ → Finset ℕ)
-    (hc : ∀ p, p.Prime → 5 ≤ p → (B p).card ≤ 4) (j : ℕ) (hj : 2 ≤ j) :
-    1 ≤ (scale j)^18 * density B (primesTo j) := by
-  induction j, hj using Nat.le_induction with
-  | base => rw [show primesTo 2 = ∅ by decide]; norm_num [density,scale]
-  | succ j hj ih =>
-    have hcard (p : ℕ) (hp : p ∈ band j) := hc p (mem_filter.mp hp).2 (band_lower hj hp)
-    have hpos := density_pos (B := B) (P := primesTo j) (fun p hp =>
-      ⟨(prefix_ok hp).2,hc p (prefix_ok hp).1 (prefix_ok hp).2⟩)
-    have hpos' := density_pos (B := B) (P := band j) fun p hp => ⟨band_lower hj hp,hcard p hp⟩
-    have hdis : Disjoint (primesTo j) (band j) := by
-      apply disjoint_filter_filter
-      exact Ioc_disjoint_Ioc_of_le le_rfl
-    have hstep : 1 ≤ ((scale (j+1)/scale j)^18) * density B (band j) := by
-      apply le_trans _ (mul_le_mul_of_nonneg_right (band_weight B j hj hcard) hpos'.le)
-      unfold density
-      rw [← prod_mul_distrib]
-      apply Finset.one_le_prod
-      intro p hp
-      rw [factor, div_mul_cancel₀ _ (sub_pos.mpr (rate_lt_one (band_lower hj hp) (hcard p hp))).ne']
-      linarith [rate_nonneg B p]
-    have h := one_le_mul_of_one_le_of_one_le ih hstep
-    rw [next_primes j hj, show density B (primesTo j ∪ band j) =
-      density B (primesTo j) * density B (band j) from prod_union hdis]
-    apply h.trans
-    have hj0 := scale_pos j
-    apply le_of_eq
-    rw [div_pow]
-    field_simp
-
-/-- At a sieving prime p ≥ 5, the exact number of excluded split residues is
-the sum of the numbers of square roots of n²−2 and n²+2 in the residue field. -/
-theorem excluded_residues {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) (n : ZMod p) :
-    ({a : ZMod p | 6*a*(n-3*a)=1 ∨ 6*a*(n-3*a) = -1}.toFinset.card : ℤ) =
-      2 + quadraticChar (ZMod p) (n^2-2) + quadraticChar (ZMod p) (n^2+2) := by
-  classical
-  let f (a : ZMod p) := 6*a-n
-  let S (c : ZMod p) := {x : ZMod p | x^2=c}.toFinset
-  let A := {a : ZMod p | 6*a*(n-3*a)=1 ∨ 6*a*(n-3*a) = -1}.toFinset
-  have hcast {k : ℕ} (hk : 0 < k) (hkp : k < p) : (k : ZMod p) ≠ 0 :=
-    fun hz => (Nat.not_dvd_of_pos_of_lt hk hkp) ((ZMod.natCast_eq_zero_iff k p).mp hz)
-  have h2 : (2 : ZMod p) ≠ 0 := hcast (k := 2) (by decide) (by omega)
-  have h3 : (3 : ZMod p) ≠ 0 := hcast (k := 3) (by decide) (by omega)
-  have h4 : (4 : ZMod p) ≠ 0 := hcast (k := 4) (by decide) (by omega)
-  have h6 : (6 : ZMod p) ≠ 0 := by convert mul_ne_zero h2 h3 using 1; norm_num
-  have hf : Function.Injective f := fun a b h => mul_left_cancel₀ h6 (sub_left_inj.mp h)
-  have identity (a : ZMod p) : (f a)^2 = n^2-2*(6*a*(n-3*a)) := by dsimp [f]; ring
-  have eqv (a : ZMod p) : a ∈ A ↔ f a ∈ S (n^2-2) ∪ S (n^2+2) := by
-    simp only [A,S,Set.mem_toFinset,Set.mem_ofPred_eq,Finset.mem_union,identity]
-    constructor
-    · rintro (h|h)
-      · left; rw [h]; ring
-      · right; rw [h]; ring
-    · rintro (h|h)
-      · left; apply mul_left_cancel₀ h2; linear_combination -h
-      · right; apply mul_left_cancel₀ h2; linear_combination -h
-  have hs : A.image f = S (n^2-2) ∪ S (n^2+2) := by
-    ext x
-    constructor
-    · rintro hx
-      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hx
-      exact (eqv a).mp ha
-    · intro hx
-      have he : f ((x+n)/6) = x := by dsimp [f]; field_simp; ring
-      exact Finset.mem_image.mpr ⟨_,(eqv _).mpr (by rw [he]; exact hx), he⟩
-  have hdis : Disjoint (S (n^2-2)) (S (n^2+2)) := by
-    rw [Finset.disjoint_left]
-    intro a ha hb
-    simp only [S,Set.mem_toFinset,Set.mem_ofPred_eq] at ha hb
-    apply h4
-    linear_combination ha - hb
-  have hchar : ringChar (ZMod p) ≠ 2 := by rw [ZMod.ringChar_zmod_n]; omega
-  have cnt (c : ZMod p) : ((S c).card : ℤ)=quadraticChar (ZMod p) c + 1 :=
-    quadraticChar_card_sqrts hchar c
-  change (A.card : ℤ) = _
-  rw [← Finset.card_image_of_injective A hf, hs, Finset.card_union_of_disjoint hdis, Nat.cast_add, cnt, cnt]
-  ring
-
-
-
 /-- At most four residue classes of the split variable can be forbidden at a prime. -/
 theorem bad_card {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) (n : ℕ) :
     {x : ZMod p | 6*x*((n : ZMod p)-3*x)=1 ∨ 6*x*((n : ZMod p)-3*x) = -1}.toFinset.card ≤ 4 := by
@@ -972,8 +890,6 @@ theorem bad_card {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) (n : ℕ) :
   have h₁ := bound ((n : ZMod p)^2-2)
   have h₂ := bound ((n : ZMod p)^2+2)
   omega
-
-
 
 /-- A forbidden split modulo p makes one of the two neighbors zero modulo p. -/
 def forbidden (n p : ℕ) : Finset ℕ :=
@@ -1521,11 +1437,6 @@ theorem exception_count {n z U : ℕ} (hz : 6 ≤ z) (A : Finset ℕ)
 /-- The bounded ranges only need a progression in the split variable. -/
 def progression (M X : ℕ) := (Icc 1 X).image fun x => M*x
 
-theorem prog_card {M : ℕ} (hm : 0 < M) (X : ℕ) : (progression M X).card = X := by
-  unfold progression
-  rw [card_image_of_injective _ (fun _ _ h => Nat.eq_of_mul_eq_mul_left hm h),Nat.card_Icc]
-  omega
-
 theorem prog_mod {M d : ℕ} (hm : 0 < M) (hd : 0 < d) (hc : d.Coprime M)
     (X r : ℕ) :
     (((progression M X).filter fun a => a%d=r).card:ℝ) ≤ (X:ℝ)/d+1 := by
@@ -1573,7 +1484,6 @@ namespace A219842.Weighted
 open Finset PowerSieve
 open Real (log)
 
-set_option maxRecDepth 4000 in
 private theorem initial_density (B : ℕ → Finset ℕ)
     (hc : ∀ p, p.Prime → 5 ≤ p → (B p).card ≤ 4) :
     1 ≤ 512 * density B (primesTo 8) := by
@@ -1608,7 +1518,6 @@ private theorem log_density_term (u p : ℝ) (hp : 256 ≤ p) (hu : u*p ≤ 4) :
     mul_le_mul_of_nonneg_left (show u*p ≤ 4 by assumption) (by positivity : 0 ≤ p+4),
     mul_nonneg (sub_nonneg.mpr (show (20:ℝ) ≤ p by linarith)) (sub_nonneg.mpr hu)]
 
-set_option maxRecDepth 4000 in
 /-- A lower bound with the fourth power of the logarithm, independently
 of the positions and multiplicities of the local roots. -/
 theorem density_fourth (B : ℕ → Finset ℕ)
@@ -1744,7 +1653,6 @@ theorem low_repeats {n j t N : ℕ} (hj : 650 ≤ j) (ht : t = N-j) (hN : 10*j �
   rw [sum_add_distrib,sum_const,nsmul_eq_mul,mul_one]
   linarith
 
-
 theorem flex_density {n j t N : ℕ} (hj : 650 ≤ j) (ht : t = N-j) (hN : 10*j ≤ N) :
     (3000000:ℝ)*2^t ≤ expected n j N := by
   have h₁ := density_fourth (forbidden n) (fun p hp h5 => (forbidden_ok n p hp h5).1)
@@ -1780,9 +1688,6 @@ has as many occurrences as there are choices of its positions. -/
 def bend (X : Multiset ℝ) (t : ℝ) : ℝ :=
   (X.powerset.map (fun S => (-1:ℝ)^S.card * max (t-S.sum) 0 ^ 2)).sum
 
-def balance (X : Multiset ℝ) (t : ℝ) : ℝ :=
-  bend X t + (-1:ℝ)^X.card * bend X (X.sum-t)
-
 theorem bend_zero (t : ℝ) : bend 0 t = max t 0 ^ 2 := by
   simp [bend]
 
@@ -1798,39 +1703,6 @@ theorem bend_cons (a : ℝ) (X : Multiset ℝ) (t : ℝ) :
   simp only [Function.comp_apply,card_cons,sum_cons,pow_succ]
   rw [←sub_sub]
   ring
-
-theorem balance_zero (t : ℝ) : balance 0 t = t^2 := by
-  simp only [balance,bend_zero,card_zero,pow_zero,sum_zero,zero_sub,one_mul]
-  rcases le_total t 0 with h|h
-  · rw [max_eq_right h,max_eq_left (neg_nonneg.mpr h)]
-    ring
-  · rw [max_eq_left h,max_eq_right (neg_nonpos.mpr h)]
-    ring
-
-theorem balance_cons (a : ℝ) (X : Multiset ℝ) (t : ℝ) :
-    balance (a ::ₘ X) t = balance X t - balance X (t-a) := by
-  unfold balance
-  rw [sum_cons,card_cons,pow_succ,bend_cons,bend_cons,
-    show a+X.sum-t-a = X.sum-t by ring, show a+X.sum-t=X.sum-(t-a) by ring]
-  ring
-
-theorem balance_two (a b t : ℝ) :
-    balance (a ::ₘ b ::ₘ 0) t = 2*a*b := by
-  simp only [balance_cons,balance_zero]
-  ring
-
-theorem balance_vanish {X : Multiset ℝ} (h : 3 ≤ X.card) (t : ℝ) :
-    balance X t = 0 := by
-  induction X using Multiset.induction_on generalizing t with
-  | empty => simp at h
-  | @cons a X ih =>
-    rw [card_cons] at h
-    rw [balance_cons]
-    by_cases hp : 3 ≤ X.card
-    · rw [ih hp,ih hp,sub_zero]
-    obtain ⟨b,c,rfl⟩ := Multiset.card_eq_two.mp (show X.card = 2 by omega)
-    change balance (b ::ₘ c ::ₘ 0) t - balance (b ::ₘ c ::ₘ 0) (t-a) = 0
-    rw [balance_two,balance_two,sub_self]
 
 theorem bend_left {X : Multiset ℝ} (h : ∀ x ∈ X, 0 ≤ x) {t : ℝ} (ht : t ≤ 0) :
     bend X t = 0 := by
@@ -2250,10 +2122,6 @@ noncomputable section
 
 def start (n : ℕ) := log ((2 ^ scaleIndex n : ℕ) : ℝ)
 def credit (n : ℕ) : ℝ := if 16900 ≤ Nat.log 2 n then 7/3 else 4
-
-theorem start_pos (n : ℕ) : 0 < start n := by
-  have hj : scaleIndex n ≠ 0 := by unfold scaleIndex; split <;> omega
-  exact Real.log_pos (by exact_mod_cast one_lt_pow₀ (by decide : 1 < (2:ℕ)) hj)
 
 /-- Absolute population estimate and the first nontrivial lower bound on the
 alternating sum. The second estimate includes divisors as large as z². -/
