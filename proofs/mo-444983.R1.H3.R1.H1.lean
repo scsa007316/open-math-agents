@@ -33,7 +33,10 @@ import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Algebra.Module.Prod
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Push
-
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /- Module CellJet -/
 section
@@ -73,9 +76,7 @@ theorem cell_product_jet {α : Type*} (S : Finset α) (u : α → ℚ) :
 
 end YoungBand
 
-
 end
-
 
 /- Module RationalJet -/
 section
@@ -86,7 +87,6 @@ namespace YoungBand
 
 noncomputable def jetLin (u : ℚ) : ℚ[X] := 1 - C u * X
 noncomputable def nodeJet (u r : ℚ) : ℚ[X] := C r * X^2 + C (r*u)*X^3 + C (r*u^2)*X^4
-
 
 theorem jet_sub_mul {a b c d : ℚ[X]} (h : ((X : ℚ[X])^5) ∣ a-b) (k : ((X : ℚ[X])^5) ∣ c-d) :
     ((X : ℚ[X])^5) ∣ a*c-b*d := by
@@ -185,7 +185,6 @@ end YoungBand
 
 end
 
-
 /- Module BetaInterpolation -/
 section
 open scoped BigOperators Polynomial
@@ -282,9 +281,7 @@ theorem beta_local_weight {i : ι} (hi : i ∈ s) :
 
 end YoungBand
 
-
 end
-
 
 /- Module BetaTelescope -/
 section
@@ -381,9 +378,7 @@ theorem beta_eval_product (z : ℚ) (nz : ∀ a : ℤ, z+(a:ℚ)≠0)
 
 end YoungBand
 
-
 end
-
 
 /- Module BetaMoments -/
 section
@@ -516,7 +511,6 @@ end YoungBand
 
 end
 
-
 /- Module BetaCorners -/
 section
 open Finset YoungDiagram
@@ -567,32 +561,6 @@ theorem betaCornerWeight_zero {r : ℕ → ℕ} (hr : Antitone r) {l i : ℕ}
       ring
     rw [hb, zero_mul]
 
-theorem betaCornerWeight_pos {r : ℕ → ℕ} (hr : Antitone r) {l i : ℕ}
-    (hi : i < l) (hc : r (i+1) < r i) : 0 < betaCornerWeight r l i := by
-  rw [betaCornerWeight_eq hi]
-  apply mul_pos
-  · unfold betaRow
-    have h1 : ((i+1 : ℕ) : ℚ) ≤ l := Nat.cast_le.mpr hi
-    have h2 : (0 : ℚ) < r i := Nat.cast_pos.mpr (Nat.zero_lt_of_lt hc)
-    linarith
-  · apply Finset.prod_pos
-    intro j hj
-    rcases lt_or_gt_of_ne (mem_erase.mp hj).1 with h | h
-    · have hlt := betaRow_strictAnti hr h
-      rw [← neg_div_neg_eq]
-      exact div_pos (by linarith) (by linarith)
-    · have h1 : (r j : ℚ) < r i := Nat.cast_lt.mpr ((hr (show i+1 ≤ j from h)).trans_lt hc)
-      have h2 : ((i+1 : ℕ) : ℚ) + 1 ≤ ((j+1 : ℕ) : ℚ) := by
-        exact_mod_cast Nat.succ_le_succ h
-      unfold betaRow
-      exact div_pos (by linarith) (by linarith)
-
-theorem betaCornerWeight_ne_zero_iff {r : ℕ → ℕ} (hr : Antitone r) {l i : ℕ}
-    (hl : r l = 0) (hi : i < l) :
-    betaCornerWeight r l i ≠ 0 ↔ r (i+1) < r i :=
-  ⟨fun hn => by_contra fun h => hn (betaCornerWeight_zero hr hl hi h),
-   fun h => (betaCornerWeight_pos hr hi h).ne'⟩
-
 def betaCorners (μ : YoungDiagram) (l : ℕ) : Finset ℕ :=
   (range l).filter (fun i => μ.rowLen (i+1) < μ.rowLen i)
 
@@ -611,12 +579,9 @@ theorem betaCorners_sum (μ : YoungDiagram) {l : ℕ} (hl : μ.rowLen l = 0)
     fun h => hnot (mem_filter.mpr ⟨hi, h⟩)
   rw [betaCornerWeight_zero (fun a b => μ.rowLen_anti a b) hl (mem_range.mp hi) hor, zero_mul]
 
-
 end YoungBand
 
-
 end
-
 
 /- Module DiagramMoments -/
 section
@@ -682,7 +647,6 @@ theorem beta_diagram_moments (μ : YoungDiagram) (l : ℕ) (hl : μ.rowLen l = 0
 end YoungBand
 
 end
-
 
 /- Module BetaPredecessors -/
 section
@@ -751,19 +715,6 @@ theorem betaPred_padding (μ : YoungDiagram) {l i : ℕ} (hl : μ.rowLen l = 0)
     (betaPred μ i hc).rowLen l = 0 := by
   rw [betaPred_rowLen, Function.update_of_ne hi.ne', hl]
 
-theorem betaPred_node (μ : YoungDiagram) (i : ℕ) (hc : μ.rowLen (i+1) < μ.rowLen i) :
-    betaRow (betaPred μ i hc).rowLen =
-      Function.update (betaRow μ.rowLen) i (betaRow μ.rowLen i - 1) := by
-  funext k
-  rw [betaPred_rowLen]
-  by_cases hk : k = i
-  · subst k
-    unfold betaRow
-    rw [Function.update_self, Function.update_self, Nat.cast_sub (by omega), Nat.cast_one]
-    ring
-  · unfold betaRow
-    rw [Function.update_of_ne hk, Function.update_of_ne hk]
-
 /-- Converse: any legitimate single-cell erasure is uniquely at a strict row drop. -/
 theorem betaPred_of_erase {μ ν : YoungDiagram} {i j : ℕ}
     (hm : (i,j) ∈ μ) (he : ν.cells = μ.cells.erase (i,j)) :
@@ -825,12 +776,9 @@ noncomputable def betaPredEquiv (μ : YoungDiagram) {l : ℕ} (hl : μ.rowLen l 
     ↥(betaCorners μ l) ≃ BetaPredecessors μ :=
   Equiv.ofBijective _ (betaCornerToPred_bijective μ hl)
 
-
 end YoungBand
 
-
 end
-
 
 /- Module ContentRecurrence -/
 section
@@ -910,9 +858,7 @@ theorem constant_ratio4 (n H H' : ℚ)
 
 end YoungBand
 
-
 end
-
 
 /- Module ContentCoupling -/
 section
@@ -969,7 +915,6 @@ theorem betaProb_moments (μ : YoungDiagram) (l : ℕ) (hl : μ.rowLen l=0)
 end YoungBand
 
 end
-
 
 /- Module BetaDeletion -/
 section
@@ -1083,12 +1028,9 @@ noncomputable def betaDeletionEquiv (μ : YoungDiagram) {l : ℕ}
       Σ i : ↥(betaCorners μ l), publishedDeletions (betaDown μ i.1) k :=
   (Equiv.ofBijective _ (betaConsDeletion_bijective μ hl k)).symm
 
-
 end YoungBand
 
-
 end
-
 
 /- Module RankTwoOffsets -/
 section
@@ -1288,12 +1230,6 @@ theorem Htop8_diff (n J C2 C3 C4 C5 C6 C7 C8 C9 δ : ℚ) :
     Htop8 n J C2 (C3+δ) C4 C5 (C6+16*J*δ) C7 C8 C9 - Htop8 n J C2 C3 C4 C5 C6 C7 C8 C9
     = 2*δ*(2*C3+δ-(4*n+82)*J) := by unfold Htop8; ring
 
-theorem Htop9_diff (n J C2 C3 C4 C5 C6 C7 C8 C9 χ ε : ℚ) :
-    let δ := (4*n+82)*J-2*C3
-    Htop9 n J C2 (C3+δ) C4 (C5+χ) (C6+16*J*δ) C7 (C8+ε) C9 -
-      Htop9 n J C2 C3 C4 C5 C6 C7 C8 C9
-    = ε-24*J*χ+J*δ*(-32*n+7720/3) := by dsimp [Htop9]; ring
-
 theorem Htop10_diff (n J C2 C3 C4 C5 C6 C7 C8 C9 χ ε : ℚ) :
     let δ := (4*n+82)*J-2*C3
     let r9 := Htop9 n J C2 (C3+δ) C4 (C5+χ) (C6+16*J*δ) C7 (C8+ε) C9 -
@@ -1307,7 +1243,6 @@ theorem Htop10_diff (n J C2 C3 C4 C5 C6 C7 C8 C9 χ ε : ℚ) :
 end YoungBand
 
 end
-
 
 /- Module RankMomentPolys -/
 section
@@ -1448,7 +1383,6 @@ end YoungBand
 
 end
 
-
 /- Module RankMoment7 -/
 section
 open scoped BigOperators
@@ -1502,7 +1436,6 @@ def Htop7B4 (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ) : ℚ :=
 def Htop7B6 (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ) : ℚ :=
     1
 
-set_option maxHeartbeats 0 in
 theorem Htop7_drop (n J C2 C3 C4 C5 C6 C7 C8 C9 y : ℚ) :
     Htop7 n J C2 C3 C4 C5 C6 C7 C8 C9 - Htop7 (n-y^0) (J-y^1) (C2-y^2) (C3-y^3) (C4-y^4) (C5-y^5) (C6-y^6) (C7-y^7) (C8-y^8) (C9-y^9)
     = Htop7B0 n J C2 C3 C4 C5 C6 C7 C8 C9 * y^0 +
@@ -1514,7 +1447,6 @@ theorem Htop7_drop (n J C2 C3 C4 C5 C6 C7 C8 C9 y : ℚ) :
   unfold Htop7 Htop7B0 Htop7B1 Htop7B2 Htop7B3 Htop7B4 Htop7B6
   ring
 
-set_option maxHeartbeats 0 in
 theorem Htop7_eigen {ι : Type*} (S : Finset ι) (r y : ι → ℚ) (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ)
     (hm0 : (∑ i ∈ S,r i*y i^0) = rankMoment0 n J C2 C3 C4 C5 C6 C7 C8 C9)
     (hm1 : (∑ i ∈ S,r i*y i^1) = rankMoment1 n J C2 C3 C4 C5 C6 C7 C8 C9)
@@ -1532,7 +1464,6 @@ theorem Htop7_eigen {ι : Type*} (S : Finset ι) (r y : ι → ℚ) (n J C2 C3 C
 end YoungBand
 
 end
-
 
 /- Module RankMoment8 -/
 section
@@ -1608,7 +1539,6 @@ def Htop8B6 (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ) : ℚ :=
     -32 +
     n
 
-set_option maxHeartbeats 0 in
 theorem Htop8_drop (n J C2 C3 C4 C5 C6 C7 C8 C9 y : ℚ) :
     Htop8 n J C2 C3 C4 C5 C6 C7 C8 C9 - Htop8 (n-y^0) (J-y^1) (C2-y^2) (C3-y^3) (C4-y^4) (C5-y^5) (C6-y^6) (C7-y^7) (C8-y^8) (C9-y^9)
     = Htop8B0 n J C2 C3 C4 C5 C6 C7 C8 C9 * y^0 +
@@ -1620,7 +1550,6 @@ theorem Htop8_drop (n J C2 C3 C4 C5 C6 C7 C8 C9 y : ℚ) :
   unfold Htop8 Htop8B0 Htop8B1 Htop8B2 Htop8B3 Htop8B4 Htop8B6
   ring
 
-set_option maxHeartbeats 0 in
 theorem Htop8_eigen {ι : Type*} (S : Finset ι) (r y : ι → ℚ) (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ)
     (hm0 : (∑ i ∈ S,r i*y i^0) = rankMoment0 n J C2 C3 C4 C5 C6 C7 C8 C9)
     (hm1 : (∑ i ∈ S,r i*y i^1) = rankMoment1 n J C2 C3 C4 C5 C6 C7 C8 C9)
@@ -1638,7 +1567,6 @@ theorem Htop8_eigen {ι : Type*} (S : Finset ι) (r y : ι → ℚ) (n J C2 C3 C
 end YoungBand
 
 end
-
 
 /- Module RankMoment9 -/
 section
@@ -1748,7 +1676,6 @@ def Htop9B6 (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ) : ℚ :=
 def Htop9B8 (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ) : ℚ :=
     1
 
-set_option maxHeartbeats 0 in
 theorem Htop9_drop (n J C2 C3 C4 C5 C6 C7 C8 C9 y : ℚ) :
     Htop9 n J C2 C3 C4 C5 C6 C7 C8 C9 - Htop9 (n-y^0) (J-y^1) (C2-y^2) (C3-y^3) (C4-y^4) (C5-y^5) (C6-y^6) (C7-y^7) (C8-y^8) (C9-y^9)
     = Htop9B0 n J C2 C3 C4 C5 C6 C7 C8 C9 * y^0 +
@@ -1762,7 +1689,6 @@ theorem Htop9_drop (n J C2 C3 C4 C5 C6 C7 C8 C9 y : ℚ) :
   unfold Htop9 Htop9B0 Htop9B1 Htop9B2 Htop9B3 Htop9B4 Htop9B5 Htop9B6 Htop9B8
   ring
 
-set_option maxHeartbeats 0 in
 theorem Htop9_eigen {ι : Type*} (S : Finset ι) (r y : ι → ℚ) (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ)
     (hm0 : (∑ i ∈ S,r i*y i^0) = rankMoment0 n J C2 C3 C4 C5 C6 C7 C8 C9)
     (hm1 : (∑ i ∈ S,r i*y i^1) = rankMoment1 n J C2 C3 C4 C5 C6 C7 C8 C9)
@@ -1782,7 +1708,6 @@ theorem Htop9_eigen {ι : Type*} (S : Finset ι) (r y : ι → ℚ) (n J C2 C3 C
 end YoungBand
 
 end
-
 
 /- Module RankMoment10 -/
 section
@@ -1934,7 +1859,6 @@ def Htop10B8 (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ) : ℚ :=
     -50 +
     n
 
-set_option maxHeartbeats 0 in
 theorem Htop10_drop (n J C2 C3 C4 C5 C6 C7 C8 C9 y : ℚ) :
     Htop10 n J C2 C3 C4 C5 C6 C7 C8 C9 - Htop10 (n-y^0) (J-y^1) (C2-y^2) (C3-y^3) (C4-y^4) (C5-y^5) (C6-y^6) (C7-y^7) (C8-y^8) (C9-y^9)
     = Htop10B0 n J C2 C3 C4 C5 C6 C7 C8 C9 * y^0 +
@@ -1948,7 +1872,6 @@ theorem Htop10_drop (n J C2 C3 C4 C5 C6 C7 C8 C9 y : ℚ) :
   unfold Htop10 Htop10B0 Htop10B1 Htop10B2 Htop10B3 Htop10B4 Htop10B5 Htop10B6 Htop10B8
   ring
 
-set_option maxHeartbeats 0 in
 theorem Htop10_eigen {ι : Type*} (S : Finset ι) (r y : ι → ℚ) (n J C2 C3 C4 C5 C6 C7 C8 C9 : ℚ)
     (hm0 : (∑ i ∈ S,r i*y i^0) = rankMoment0 n J C2 C3 C4 C5 C6 C7 C8 C9)
     (hm1 : (∑ i ∈ S,r i*y i^1) = rankMoment1 n J C2 C3 C4 C5 C6 C7 C8 C9)
@@ -1968,7 +1891,6 @@ theorem Htop10_eigen {ι : Type*} (S : Finset ι) (r y : ι → ℚ) (n J C2 C3 
 end YoungBand
 
 end
-
 
 /- Module RankCharts -/
 section
@@ -2098,7 +2020,6 @@ end YoungBand
 
 end
 
-
 /- Module RankTwoTranspose -/
 section
 open scoped BigOperators
@@ -2145,7 +2066,6 @@ end YoungBand
 
 end
 
-
 /- Module BetaVandermonde -/
 section
 /-! Ordered differences for the decreasing beta nodes of a Young diagram. -/
@@ -2170,15 +2090,6 @@ theorem betaV_range (l : ℕ) (v : ℕ → F) :
     exact and_iff_right_of_imp (fun h => lt_trans h (mem_range.mp hj))
   rw [← hf, Finset.prod_filter]
 
-theorem betaV_ne_zero (hinj : Set.InjOn y s) : betaV s y ≠ 0 := by
-  simp only [betaV, Finset.prod_ne_zero_iff]
-  intro a ha b hb
-  by_cases h : a < b
-  · rw [if_pos h]
-    exact sub_ne_zero.mpr (fun e => h.ne (hinj ha hb e))
-  · rw [if_neg h]
-    exact one_ne_zero
-
 theorem betaV_erase {i : ι} (hi : i ∈ s) :
     betaV s y = betaV (s.erase i) y *
       ∏ j ∈ s.erase i, if i < j then y i - y j else y j - y i := by
@@ -2195,9 +2106,7 @@ theorem betaV_erase {i : ι} (hi : i ∈ s) :
   congr 1
   refine Finset.prod_congr rfl ?_
   intro j hj
-  rcases lt_or_gt_of_ne (mem_erase.mp hj).1 with h | h
-  · simp [f, h, not_lt_of_ge h.le]
-  · simp [f, h, not_lt_of_ge h.le]
+  rcases lt_or_gt_of_ne (mem_erase.mp hj).1 with h | h <;> simp [f, h, not_lt_of_ge h.le]
 
 /-- Only the old nodes must be distinct. The updated node may collide. -/
 theorem betaV_update (hinj : Set.InjOn y s) {i : ι} (hi : i ∈ s) (z : F) :
@@ -2227,15 +2136,9 @@ theorem betaV_decrement (hinj : Set.InjOn y s) {i : ι} (hi : i ∈ s) :
       betaV s y * ∏ j ∈ s.erase i, (y i - 1 - y j) / (y i - y j) :=
   betaV_update s y hinj hi (y i - 1)
 
-theorem betaV_decrement_ratio (hinj : Set.InjOn y s) {i : ι} (hi : i ∈ s) :
-    betaV s (Function.update y i (y i - 1)) / betaV s y =
-      ∏ j ∈ s.erase i, (y i - 1 - y j) / (y i - y j) := by
-  rw [betaV_decrement s y hinj hi, mul_comm, mul_div_cancel_right₀ _ (betaV_ne_zero s y hinj)]
-
 end YoungBand
 
 end
-
 
 /- Module BetaFactorial -/
 section
@@ -2303,7 +2206,6 @@ theorem betaEmpty_row (j : ℕ) :
   unfold betaRow
   push_cast
   ring
-
 
 theorem betaV_zero_rows (l : ℕ) : betaV (range l) (betaRow (fun _ => 0)) =
     betaFac l (fun _ => 0) := by
@@ -2376,7 +2278,6 @@ theorem betaDim_rec (μ : YoungDiagram) {l n : ℕ}
 end YoungBand
 
 end
-
 
 /- Module BetaCount -/
 section
@@ -2487,7 +2388,6 @@ end YoungBand
 
 end
 
-
 /- Module BetaEigen -/
 section
 open Finset YoungDiagram
@@ -2569,7 +2469,6 @@ theorem betaEigen_formula (m : ℕ) (P : YoungDiagram → ℚ)
   rw [eq_div_iff (betaCount_full_pos μ).ne', mul_comm]
   exact betaEigen_count m P base eig μ hm
 
-
 /-- If the operator identity was proved on every diagram, it already
 forces the polynomial to vanish at every rank below its eigenvalue. -/
 theorem betaEigen_small (m : ℕ) (P : YoungDiagram → ℚ)
@@ -2621,7 +2520,6 @@ end YoungBand
 
 end
 
-
 /- Module TerminalRows -/
 section
 open scoped BigOperators
@@ -2635,25 +2533,6 @@ def boundedRows : ℕ → ℕ → ℕ → List (List ℕ)
   | _+1, _, 0 => [[]]
   | f+1, cap, n+1 => (List.range (min cap (n+1))).flatMap fun k =>
       (boundedRows f (k+1) (n-k)).map (List.cons (k+1))
-
-theorem boundedRows_nodup (f cap n : ℕ) : (boundedRows f cap n).Nodup := by
-  induction f generalizing cap n with
-  | zero => simp [boundedRows]; split <;> simp
-  | succ f ih =>
-    cases n with
-    | zero => simp [boundedRows]
-    | succ n =>
-      rw [boundedRows,List.nodup_flatMap]
-      constructor
-      · intro k _
-        exact List.Nodup.map (fun _ _ h => (List.cons.inj h).2) (ih _ _)
-      · apply List.nodup_range.pairwise_of_forall_ne
-        intro a _ b _ hab
-        apply List.disjoint_iff_ne.mpr
-        intro l hl r hr h
-        obtain ⟨l',_,rfl⟩ := List.mem_map.mp hl
-        obtain ⟨r',_,rfl⟩ := List.mem_map.mp hr
-        exact hab (Nat.succ.inj (List.cons.inj h).1)
 
 theorem boundedRows_zero {r : List ℕ} {cap : ℕ} :
     r ∈ ([[]] : List (List ℕ)) ↔
@@ -2713,8 +2592,6 @@ theorem mem_boundedRows (f cap n : ℕ) (r : List ℕ) (hf : n ≤ f) :
 
 def terminalRows (n : ℕ) := boundedRows n n n
 
-theorem terminalRows_nodup (n : ℕ) : (terminalRows n).Nodup := boundedRows_nodup _ _ _
-
 theorem mem_terminalRows (n : ℕ) (r : List ℕ) :
     r ∈ terminalRows n ↔ r.SortedGE ∧ (∀ a ∈ r, 0 < a) ∧ r.sum = n := by
   rw [terminalRows,mem_boundedRows _ _ _ _ le_rfl]
@@ -2747,11 +2624,6 @@ theorem terminal_rows_exact (n : ℕ) (r : List ℕ) :
 theorem terminal_check (n : ℕ) (p : List ℕ → Bool) (h : (terminalRows n).all p = true)
     (μ : YoungDiagram) (hn : μ.cells.card = n) : p μ.rowLens = true :=
   List.all_eq_true.mp h _ ((terminal_rows_exact _ _).mpr ⟨μ,hn,rfl⟩)
-
-theorem terminal_rows_through_ten :
-    ((List.range 11).map fun n => (terminalRows n).length) =
-      [1,1,2,3,5,7,11,15,22,30,42] := by decide +kernel
-
 
 /-- Operational padded lengths, requiring no YoungDiagram instances. -/
 def rowEntry (r : List ℕ) (i : ℕ) := r[i]?.getD 0
@@ -2826,10 +2698,6 @@ theorem rowFull_actual (μ : YoungDiagram) :
     exact (eq_div_iff hd).mp h
   rw [rowFull,← e,Nat.mul_div_cancel _ (rowDenominator_pos _)]
 
-theorem rowFull_actual_rat (μ : YoungDiagram) :
-    (rowFull μ.rowLens : ℚ) = betaCount μ μ.cells.card := by
-  rw [rowFull_actual,betaCount]
-
 /-- A single kernel-reduced Boolean terminal predicate can now mix the full
 path count with any integer content moments, without rational arithmetic. -/
 theorem terminal_mixed_check (n : ℕ) (p : ℕ → (ℕ → ℤ) → Bool)
@@ -2842,7 +2710,6 @@ theorem terminal_mixed_check (n : ℕ) (p : ℕ → (ℕ → ℤ) → Bool)
 end YoungBand
 
 end
-
 
 /- Module TerminalOffsets -/
 section
@@ -2859,7 +2726,6 @@ theorem Htop7_checked :
     (terminalRows 7).all (fun r => Htop7Bool (rowFull r) (rowPower r)) = true := by
   decide +kernel
 
-
 def Htop8Int (J C2 C3 C4 C6 : ℤ) : ℤ :=
     109*C2^2 + 2*C2*C4 - 20*C2*J^2 - 736*C2 + 4*C3^2 + 184*C3*J - 68*C4 - 40*C6 + J^4 - 600*J^2 + 1920
 
@@ -2869,7 +2735,6 @@ def Htop8Bool (f : ℕ) (p : ℕ → ℤ) : Bool :=
 theorem Htop8_checked :
     (terminalRows 8).all (fun r => Htop8Bool (rowFull r) (rowPower r)) = true := by
   decide +kernel
-
 
 def Htop9Int (J C2 C3 C4 C5 C6 C8 : ℤ) : ℤ :=
     10*C2^3 - 1359*C2^2 - 252*C2*C4 + 744*C2*J^2 + 29736*C2 - 36*C3^2 - 4632*C3*J + 6*C4*J^2 - 4146*C4 - 144*C5*J + 1412*C6 + 6*C8 - 9*J^4 + 17712*J^2 - 57936
@@ -2881,7 +2746,6 @@ theorem Htop9_checked :
     (terminalRows 9).all (fun r => Htop9Bool (rowFull r) (rowPower r)) = true := by
   decide +kernel
 
-
 def Htop10Int (J C2 C3 C4 C5 C6 C8 : ℤ) : ℤ :=
     -53*C2^3 + 12*C2^2*J^2 + 8661*C2^2 - 240*C2*C3*J + 2199*C2*C4 + 6*C2*C6 - 6684*C2*J^2 - 787752*C2 + 1416*C3^2 + 5472*C3*J + 18*C4^2 - 126*C4*J^2 + 99327*C4 + 2880*C5*J - 12790*C6 - 210*C8 + 138*J^4 - 18774*J^2 + 6776412
 
@@ -2891,7 +2755,6 @@ def Htop10Bool (f : ℕ) (p : ℕ → ℤ) : Bool :=
 theorem Htop10_checked :
     (terminalRows 10).all (fun r => Htop10Bool (rowFull r) (rowPower r)) = true := by
   decide +kernel
-
 
 theorem Htop7_scale (p : ℕ → ℤ) :
     (Htop7Int (p 1) (p 2) (p 3) (p 4) (p 6) : ℚ) =
@@ -2921,7 +2784,6 @@ theorem Htop7_terminal (μ : YoungDiagram) (hn : μ.cells.card = 7) :
   apply mul_left_cancel₀ (show (2:ℚ) ≠ 0 by norm_num)
   exact e.trans (by norm_num [Nat.factorial])
 
-
 theorem Htop8_scale (p : ℕ → ℤ) :
     (Htop8Int (p 1) (p 2) (p 3) (p 4) (p 6) : ℚ) =
       2 * Htop8 8 (p 1) (p 2) (p 3) (p 4) (p 5) (p 6) (p 7) (p 8) (p 9) := by
@@ -2950,7 +2812,6 @@ theorem Htop8_terminal (μ : YoungDiagram) (hn : μ.cells.card = 8) :
   apply mul_left_cancel₀ (show (2:ℚ) ≠ 0 by norm_num)
   exact e.trans (by norm_num [Nat.factorial])
 
-
 theorem Htop9_scale (p : ℕ → ℤ) :
     (Htop9Int (p 1) (p 2) (p 3) (p 4) (p 5) (p 6) (p 8) : ℚ) =
       6 * Htop9 9 (p 1) (p 2) (p 3) (p 4) (p 5) (p 6) (p 7) (p 8) (p 9) := by
@@ -2978,7 +2839,6 @@ theorem Htop9_terminal (μ : YoungDiagram) (hn : μ.cells.card = 9) :
   rw [show (μ.cells.card:ℚ) = 9 by exact_mod_cast hn]
   apply mul_left_cancel₀ (show (6:ℚ) ≠ 0 by norm_num)
   exact e.trans (by norm_num [Nat.factorial])
-
 
 theorem Htop10_scale (p : ℕ → ℤ) :
     (Htop10Int (p 1) (p 2) (p 3) (p 4) (p 5) (p 6) (p 8) : ℚ) =
@@ -3011,7 +2871,6 @@ theorem Htop10_terminal (μ : YoungDiagram) (hn : μ.cells.card = 10) :
 end YoungBand
 
 end
-
 
 /- Module HarmonicPath -/
 section
@@ -3232,12 +3091,10 @@ theorem same_JSq (M : D.Moments) (B : D.Small) {x x' : α} (hx : 4 ≤ D.size x)
   unfold H at hh
   linarith
 
-
 end DeletionProcess
 end YoungBand
 
 end
-
 
 /- Module DiagramHarmonic -/
 section
@@ -3276,63 +3133,9 @@ def harmonicDown (l : ℕ) (x : Padded l) (i : ℕ) : Padded l :=
     (harmonicDown l x i).1 = betaPred x.1 i (betaCorners_mem.mp h).2 := by
   simp [harmonicDown,h]
 
-noncomputable def paddedProcess (l : ℕ) (cnt : YoungDiagram → ℕ → ℚ)
-    (hz : ∀ μ : YoungDiagram, cnt μ 0 = 1)
-    (hs : ∀ (x : Padded l) k, k < x.1.cells.card →
-         cnt x.1 (k+1) = ∑ i ∈ betaCorners x.1 l, cnt (harmonicDown l x i).1 k) :
-    DeletionProcess (Padded l) ℕ where
-  size x := x.1.cells.card
-  edges x := betaCorners x.1 l
-  down := harmonicDown l
-  count x := cnt x.1
-  J x := ∑ c ∈ x.1.cells, boxContent c
-  C x := ∑ c ∈ x.1.cells, (boxContent c)^2
-  y x := betaRow x.1.rowLen
-  zero x := hz x.1
-  step := hs
-  drop x i h := by
-    rw [harmonicDown_val l x i h]
-    exact betaPred_size x.1 i (betaCorners_mem.mp h).2
-  dropJ x i h := by
-    rw [harmonicDown_val l x i h]
-    exact betaPred_content_sum x.1 i (betaCorners_mem.mp h).2 id
-  dropC x i h := by
-    rw [harmonicDown_val l x i h]
-    exact betaPred_content_sum x.1 i (betaCorners_mem.mp h).2 (fun c => c^2)
-
-theorem paddedProcess_moments (l : ℕ) (cnt : YoungDiagram → ℕ → ℚ) (hz hs)
-    (hprob : ∀ (x : Padded l) (i : ℕ), i ∈ betaCorners x.1 l →
-       cnt (harmonicDown l x i).1 (harmonicDown l x i).1.cells.card /
-         cnt x.1 x.1.cells.card = betaProb x.1 l i) :
-    (paddedProcess l cnt hz hs).Moments := by
-  let D := paddedProcess l cnt hz hs
-  have hp (x : Padded l) (f : ℕ → ℚ) :
-      avg (D.edges x) (D.p x) f = avg (betaCorners x.1 l) (betaProb x.1 l) f := by
-    unfold avg
-    apply sum_congr rfl
-    intro i hi
-    exact congrArg (fun y : ℚ => y*f i) (hprob x i hi)
-  have hp0 (x : Padded l) :
-      (∑ i ∈ D.edges x, D.p x i) = ∑ i ∈ betaCorners x.1 l,betaProb x.1 l i := by
-    simpa only [avg,mul_one] using hp x (fun _ => 1)
-  refine ⟨?_,?_,?_⟩
-  · intro x hx
-    change (∑ i ∈ D.edges x,D.p x i)=1
-    rw [hp0]
-    exact (betaProb_moments x.1 l x.2 (Nat.ne_zero_of_lt hx)).1
-  · intro x hx
-    change avg (D.edges x) (D.p x) (D.y x)=_
-    rw [hp]
-    exact (betaProb_moments x.1 l x.2 (Nat.ne_zero_of_lt hx)).2.1
-  · intro x hx
-    change avg (D.edges x) (D.p x) (fun i => D.y x i ^ 2)=_
-    rw [hp]
-    exact (betaProb_moments x.1 l x.2 (Nat.ne_zero_of_lt hx)).2.2
-
 end YoungBand
 
 end
-
 
 /- Module RankChartTransfer -/
 section
@@ -3396,7 +3199,6 @@ theorem rankChart10_terminal (μ : YoungDiagram) (hn : μ.cells.card = 10) :
 end YoungBand
 
 end
-
 
 /- Module RationalJet11 -/
 section
@@ -3566,7 +3368,6 @@ end YoungBand
 
 end
 
-
 /- Module CellJet11 -/
 section
 open scoped Polynomial BigOperators
@@ -3601,70 +3402,60 @@ def BetaJetShift (k : ℕ) : Prop :=
       betaJetValue c (k+2) -
         ∑ j ∈ range (k+1), ((j:ℚ)+1) * u^j * betaJetValue c (k-j)
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift0 : BetaJetShift 0 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment0]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift1 : BetaJetShift 1 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment1]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift2 : BetaJetShift 2 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment0, rankMoment2]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift3 : BetaJetShift 3 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment0, rankMoment1, rankMoment3]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift4 : BetaJetShift 4 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment0, rankMoment1, rankMoment2, rankMoment4]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift5 : BetaJetShift 5 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment0, rankMoment1, rankMoment2, rankMoment3, rankMoment5]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift6 : BetaJetShift 6 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment0, rankMoment1, rankMoment2, rankMoment3, rankMoment4, rankMoment6]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift7 : BetaJetShift 7 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment0, rankMoment1, rankMoment2, rankMoment3, rankMoment4, rankMoment5, rankMoment7]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift8 : BetaJetShift 8 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
     rankMoment0, rankMoment1, rankMoment2, rankMoment3, rankMoment4, rankMoment5, rankMoment6, rankMoment8]
   ring
 
-set_option maxHeartbeats 2000000 in
 theorem betaJetShift9 : BetaJetShift 9 := by
   intro c u
   norm_num [Finset.sum_range_succ, betaJetValue, betaMoment,
@@ -3687,7 +3478,6 @@ theorem betaJetShift (k : ℕ) (hk : k ≤ 9) : BetaJetShift k := by
 end YoungBand
 
 end
-
 
 /- Module BetaAllJets -/
 section
@@ -3779,7 +3569,6 @@ end YoungBand
 
 end
 
-
 /- Module BetaLocalMoments -/
 section
 open scoped Polynomial BigOperators
@@ -3833,7 +3622,6 @@ end YoungBand
 
 end
 
-
 /- Module RankChartComplete -/
 section
 namespace YoungBand
@@ -3872,7 +3660,6 @@ theorem rankChart10_by_census {μ ν : YoungDiagram} (hn : μ.cells.card = ν.ce
 end YoungBand
 
 end
-
 
 /- Module RankTwoOffsetConsequence -/
 section
@@ -3917,7 +3704,6 @@ theorem rankTwo_branch_offsets (n J C2 C3 C4 C5 C6 C7 C8 C9 δ ε χ ψ : ℚ)
 end YoungBand
 
 end
-
 
 /- Module CanonicalProcess -/
 section
@@ -4007,7 +3793,6 @@ end YoungBand
 
 end
 
-
 /- Module TableauContent -/
 section
 open scoped BigOperators
@@ -4020,22 +3805,9 @@ noncomputable def tableauProcess : DeletionProcess YoungDiagram ℕ :=
 theorem tableauProcess_moments : tableauProcess.Moments :=
   canonicalProcess_moments betaCount _ _ (fun μ _ hl => betaCount_eq_dim μ hl)
 
-theorem tableau_same_box_content (small : tableauProcess.Small)
-    {μ ν : YoungDiagram} (h4 : 4 ≤ μ.cells.card) (hn : μ.cells.card = ν.cells.card)
-    (hs : ∀ k : ℕ, (publishedDeletions μ k).ncard = (publishedDeletions ν k).ncard) :
-    (∑ c ∈ μ.cells, (boxContent c)^2) = (∑ c ∈ ν.cells, (boxContent c)^2) ∧
-    |∑ c ∈ μ.cells, boxContent c| = |∑ c ∈ ν.cells, boxContent c| := by
-  have hc (k : ℕ) : tableauProcess.count μ k = tableauProcess.count ν k :=
-    congrArg Nat.cast (hs k)
-  have h3 : 3 ≤ tableauProcess.size μ := by change 3 ≤ μ.cells.card; omega
-  exact ⟨tableauProcess.same_C tableauProcess_moments small h3 hn hc,
-    (sq_eq_sq_iff_abs_eq_abs _ _).mp
-      (tableauProcess.same_JSq tableauProcess_moments small h4 hn hc)⟩
-
 end YoungBand
 
 end
-
 
 /- Module SmallTable -/
 section
@@ -4166,7 +3938,6 @@ end YoungBand
 
 end
 
-
 /- Module TableauInvariant -/
 section
 open scoped BigOperators
@@ -4176,19 +3947,9 @@ theorem tableauProcess_small : tableauProcess.Small :=
   smallTable tableauProcess (fun _ => rfl) mem_betaCorners_card_iff
     (fun _ _ h => betaDown_eq h) (fun _ => rfl) (fun _ => rfl)
 
-/-- Equal deletion profiles of equal-size Young diagrams determine total squared
-content and the magnitude of total signed content, without using characters. -/
-theorem deletion_profile_content_invariants
-    {μ ν : YoungDiagram} (h4 : 4 ≤ μ.cells.card) (hn : μ.cells.card = ν.cells.card)
-    (hs : ∀ k : ℕ, (publishedDeletions μ k).ncard = (publishedDeletions ν k).ncard) :
-    (∑ c ∈ μ.cells, (boxContent c)^2) = (∑ c ∈ ν.cells, (boxContent c)^2) ∧
-    |∑ c ∈ μ.cells, boxContent c| = |∑ c ∈ ν.cells, boxContent c| :=
-  tableau_same_box_content tableauProcess_small h4 hn hs
-
 end YoungBand
 
 end
-
 
 /- Module TinyContent -/
 section
@@ -4260,7 +4021,6 @@ end YoungBand
 
 end
 
-
 /- Module RankBranchActual -/
 section
 open scoped BigOperators
@@ -4317,7 +4077,6 @@ end YoungBand
 
 end
 
-
 /- Module CellJet6 -/
 section
 open scoped Polynomial BigOperators
@@ -4327,7 +4086,6 @@ namespace YoungBand
 noncomputable def cellFactor6 (u : ℚ) : ℚ[X] :=
   cellFactor u - C (4*u^3)*X^5 - C (5*u^4)*X^6
 
-set_option maxHeartbeats 2000000 in
 theorem cellFactor6_low (u : ℚ) (p : ℚ[X]) :
     ((cellFactor6 u*p).coeff 0=p.coeff 0) ∧
     ((cellFactor6 u*p).coeff 1=p.coeff 1) ∧
@@ -4368,7 +4126,6 @@ end YoungBand
 
 end
 
-
 /- Module RationalJet6 -/
 section
 open scoped Polynomial BigOperators
@@ -4377,7 +4134,6 @@ open Polynomial Finset
 namespace YoungBand
 
 noncomputable def nodeJet6 (u r : ℚ) : ℚ[X] := nodeJet u r + C (r*u^3)*X^5 + C (r*u^4)*X^6
-
 
 theorem jet_sub_mul6 {a b c d : ℚ[X]} (h : ((X : ℚ[X])^7) ∣ a-b) (k : ((X : ℚ[X])^7) ∣ c-d) :
     ((X : ℚ[X])^7) ∣ a*c-b*d := by
@@ -4476,7 +4232,6 @@ theorem rational_jet_moments6 {α β : Type*} (s : Finset α) (t : Finset β)
 end YoungBand
 
 end
-
 
 /- Module BetaHigherMoments -/
 section
@@ -4587,7 +4342,6 @@ end YoungBand
 
 end
 
-
 /- Module TableauFourth -/
 section
 open scoped BigOperators
@@ -4618,7 +4372,6 @@ theorem tableau_fourth_moment (μ : YoungDiagram) (hn : 0 < μ.cells.card) :
 end YoungBand
 
 end
-
 
 /- Module FifthPath -/
 section
@@ -4727,8 +4480,6 @@ theorem G5_harmonic (M4 : FourthInput) (μ : YoungDiagram) (hx : 5 < tableauProc
     tableauProcess.avg_const h μ (by omega), tableauProcess.t3_harmonic h μ (by omega),
     tableauProcess.t4_harmonic h μ (by omega), t5_harmonic M4 μ hx]
 
-
-
 /-- Padding bound independent of the choice of legal row cut-off. -/
 theorem five_pad (μ : YoungDiagram) (h : μ.cells.card ≤ 5) : μ.rowLen 5 = 0 := by
   have hcol : μ.colLen 0 ≤ 5 := by
@@ -4797,7 +4548,6 @@ theorem five_count (k : ℕ) (μ : YoungDiagram) (hl : μ.rowLen 5 = 0) (hk : k 
     rw [hb 0 (by decide), hb 1 (by decide), hb 2 (by decide), hb 3 (by decide), hb 4 (by decide)]
     simp [fiveCount,hl]
 
-
 theorem five_checked (a b c d e : ℕ) (ha : b ≤ a) (hb : c ≤ b) (hc : d ≤ c)
     (hd : e ≤ d) (hn : a+b+c+d+e = 5) :
     fiveCount 5 a b c d e *
@@ -4812,7 +4562,6 @@ theorem five_checked (a b c d e : ℕ) (ha : b ≤ a) (hb : c ≤ b) (hc : d ≤
   rcases h with ⟨rfl,rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl,rfl⟩ |
     ⟨rfl,rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl,rfl⟩ |
     ⟨rfl,rfl,rfl,rfl,rfl⟩ <;> decide +kernel
-
 
 theorem G5_base (μ : YoungDiagram) (hm : tableauProcess.size μ = 5) :
     tableauProcess.full μ * G5 μ = 120 := by
@@ -4868,7 +4617,6 @@ theorem same_fourth_large (M4 : FourthInput) {μ ν : YoungDiagram}
   have hl := (div_left_inj' hz).mp ht
   linarith
 
-
 def lowFourth (C : ℚ) : ℚ :=
   if C = 14 then 98 else if C = 6 then 18 else if C = 5 then 17 else C
 
@@ -4902,7 +4650,7 @@ theorem low_fourth_checked (a b c d : ℕ) (ha : b ≤ a) (hb : c ≤ b) (hc : d
     ⟨rfl,rfl,rfl,rfl⟩ |
     ⟨rfl,rfl,rfl,rfl⟩ <;> decide +kernel
 
-theorem low_fourth_sum (μ : YoungDiagram) (h : μ.cells.card < 5) :
+theorem low_fourth_sum (μ : YoungDiagram) (h : μ.cells.card < 5 := by omega) :
     fourthSum μ = lowFourth (∑ c ∈ μ.cells, (boxContent c)^2) := by
   have hl := tiny_pad μ (by omega)
   have hs := tiny_size μ hl
@@ -4920,9 +4668,8 @@ theorem deletion_profile_fourth_sum (M4 : FourthInput) {μ ν : YoungDiagram}
   by_cases h : 5 ≤ μ.cells.card
   · exact same_fourth_large M4 (μ := μ) (ν := ν) h hn hc
   · change fourthSum μ = fourthSum ν
-    rw [low_fourth_sum μ (by omega),low_fourth_sum ν (by omega),
+    rw [low_fourth_sum μ,low_fourth_sum ν,
       (deletion_profile_content_any_size hn hs).1]
-
 
 theorem deletion_profile_fourth {μ ν : YoungDiagram}
     (hn : μ.cells.card = ν.cells.card)
@@ -4933,7 +4680,6 @@ theorem deletion_profile_fourth {μ ν : YoungDiagram}
 end YoungBand
 
 end
-
 
 /- Module FrobeniusHooks -/
 section
@@ -4997,14 +4743,6 @@ theorem frobLeg_lt {μ : YoungDiagram} {i j : ℕ} (h : i < j) (hj : j < durfee 
     frobLeg μ j < frobLeg μ i := by
   simpa using (frobArm_lt (μ:=μ.transpose) h (by simpa using hj))
 
-theorem frobX_lt {μ : YoungDiagram} {i j : ℕ} (h : i < j) (hj : j < durfee μ) :
-    frobX μ j < frobX μ i := by
-  exact add_lt_add_left (Nat.cast_lt.mpr (frobArm_lt h hj)) _
-
-theorem frobY_lt {μ : YoungDiagram} {i j : ℕ} (h : i < j) (hj : j < durfee μ) :
-    frobY μ j < frobY μ i := by
-  exact add_lt_add_left (Nat.cast_lt.mpr (frobLeg_lt h hj)) _
-
 theorem mem_arm_iff (μ : YoungDiagram) {i j : ℕ} (h : i ≤ j) :
     (i,j) ∈ μ ↔ i < durfee μ ∧ j ≤ i + frobArm μ i := by
   rw [← diag_mem_iff, YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_rowLen]
@@ -5041,11 +4779,9 @@ theorem hookCell_injective (i b : ℕ) : Function.Injective (hookCell i b) := by
 theorem boxContent_hookCell (i b k : ℕ) :
     boxContent (hookCell i b k) = (k:ℚ)-b := by
   simp only [boxContent,hookCell,Nat.cast_add]
-  rcases le_total k b with h|h
-  · rw [Nat.sub_eq_zero_of_le h,Nat.cast_zero,Nat.cast_sub h]
-    ring
-  · rw [Nat.sub_eq_zero_of_le h,Nat.cast_zero,Nat.cast_sub h]
-    ring
+  rcases le_total k b with h|h <;> (
+    rw [Nat.sub_eq_zero_of_le h,Nat.cast_zero,Nat.cast_sub h]
+    ring)
 
 theorem diagonal_hook_eq (μ : YoungDiagram) {i : ℕ} (hi : i < durfee μ) :
     μ.cells.filter (fun c => min c.1 c.2 = i) =
@@ -5108,9 +4844,7 @@ theorem frob_shifted_power (μ : YoungDiagram) (p : ℕ) :
 
 end YoungBand
 
-
 end
-
 
 /- Module FrobeniusQuartic -/
 section
@@ -5128,7 +4862,7 @@ def frobSeparator (μ ν : YoungDiagram) (x : ℚ) : ℚ :=
     frobWindow (frobArm μ 0) (frobArm ν 1) x *
     frobWindow (frobLeg μ 0) (frobLeg ν 1) (-x)
 
-theorem frobWindow_nonpos (a b : ℕ) {x : ℚ} (hx : x ≤ 0) :
+theorem frobWindow_nonpos (a b : ℕ) {x : ℚ} (hx : x ≤ 0 := by simp) :
     0 < frobWindow a b x := by
   unfold frobWindow
   exact mul_pos_of_neg_of_neg
@@ -5189,12 +4923,12 @@ theorem frobSeparator_left {μ ν : YoungDiagram} (hμ : durfee μ ≤ 2)
   · have ⟨ha,hb⟩ := frob_only_upper_left hμ hd h hm hn
     rw [show boxContent (i,j) = ((j-i:ℕ):ℚ) by simp [boxContent,Nat.cast_sub h]]
     exact mul_neg_of_neg_of_pos (frobWindow_neg ha hb)
-      (frobWindow_nonpos _ _ (by simp))
+      (frobWindow_nonpos _ _)
   · have hx := frob_only_upper_left (μ:=μ.transpose) (ν:=ν.transpose)
       (by simpa using hμ) (by simpa using hd) h (by simpa using hm) (by simpa using hn)
     simp only [frobArm_transpose] at hx
     rw [show boxContent (i,j) = -((i-j:ℕ):ℚ) by simp [boxContent,Nat.cast_sub h],neg_neg]
-    exact mul_neg_of_pos_of_neg (frobWindow_nonpos _ _ (by simp))
+    exact mul_neg_of_pos_of_neg (frobWindow_nonpos _ _)
       (frobWindow_neg hx.1 hx.2)
 
 theorem frobSeparator_right {μ ν : YoungDiagram} {c : ℕ × ℕ} (hc : c ∈ ν.cells \ μ.cells) :
@@ -5205,12 +4939,12 @@ theorem frobSeparator_right {μ ν : YoungDiagram} {c : ℕ × ℕ} (hc : c ∈ 
   rcases le_total i j with h|h
   · have he := frob_only_upper_right (μ:=μ) (ν:=ν) h hm hn
     rw [show boxContent (i,j) = ((j-i:ℕ):ℚ) by simp [boxContent,Nat.cast_sub h]]
-    exact mul_pos (frobWindow_pos he) (frobWindow_nonpos _ _ (by simp))
+    exact mul_pos (frobWindow_pos he) (frobWindow_nonpos _ _)
   · have hx := frob_only_upper_right (μ:=μ.transpose) (ν:=ν.transpose)
       h (by simpa using hm) (by simpa using hn)
     simp only [frobArm_transpose] at hx
     rw [show boxContent (i,j) = -((i-j:ℕ):ℚ) by simp [boxContent,Nat.cast_sub h],neg_neg]
-    exact mul_pos (frobWindow_nonpos _ _ (by simp)) (frobWindow_pos hx)
+    exact mul_pos (frobWindow_nonpos _ _) (frobWindow_pos hx)
 
 theorem frob_quartic_sum_eq {μ ν : YoungDiagram}
     (hn : μ.cells.card = ν.cells.card)
@@ -5265,9 +4999,7 @@ theorem frob_small_identical {μ ν : YoungDiagram} (hμ : durfee μ ≤ 2)
 
 end YoungBand
 
-
 end
-
 
 /- Module TerminalRecoveryCore -/
 section
@@ -5339,7 +5071,6 @@ theorem deletion_shape_upto10 {μ ν : YoungDiagram} (h : μ.cells.card ≤ 10)
 end YoungBand.TerminalCore
 
 end
-
 
 /- Module RankTwoOuterCore -/
 section
@@ -5443,7 +5174,6 @@ end YoungBand
 
 end
 
-
 /- Module RankTwoResidue -/
 section
 open scoped BigOperators
@@ -5499,7 +5229,6 @@ end YoungBand
 
 end
 
-
 /- Module RankTwoEnumerate -/
 section
 namespace YoungBand
@@ -5509,81 +5238,12 @@ def triZ (a : ℤ) : ℤ := a*(a+1)/2
 def side2 (a b : ℤ) : RankTwoSig :=
   (triZ a+triZ b,(triZ a*(2*a+1)+triZ b*(2*b+1))/3,triZ a^2+triZ b^2)
 
-def rankTwoScreen (n A a c : ℕ) : Option RankTwoSig := Id.run do
-  let b : ℤ := (A:ℤ)-a-1
-  let B : ℤ := (n:ℤ)-A
-  let d : ℤ := B-c-1
-  let (j1,q1,r1) := side2 a b
-  let (j2,q2,r2) := side2 c d
-  let J := j1-j2
-  let q := q1+q2
-  let δ := (4*(n:ℤ)+82)*J-2*(r1-r2)
-  if J=0 || δ≤0 then return none
-  let ell := -6*q+3*(n:ℤ)^2+265*n+15741
-  if (ell-525)*δ%10800 ≠ 0 then return none
-  let u := (2*(a:ℤ)+1)*(2*b+1)
-  let v := (2*(c:ℤ)+1)*(2*d+1)
-  let P := ((a:ℤ)+c+1)*((a:ℤ)+d+1)*(b+c+1)*(b+d+1)
-  let b2 := (n:ℤ)^2+2*J
-  let c2 := (n:ℤ)^2-2*J
-  if (n:ℤ)*δ≤((A:ℤ)-B)*P then return none
-  if (4*(A:ℤ)^2-u)*P<2*c2*δ || u*P<2*b2*δ then return none
-  if 180*c2*δ+(4*ell-360*(A:ℤ)^2+90*(u+v))*P<0 then return none
-  if 180*b2*δ+(360*B^2-90*(u+v)-4*ell)*P<0 then return none
-  return some (J,q,r1-r2+δ)
-
 def rankTwoSideIndices (A : ℕ) : List ℕ :=
   List.range' ((A+1)/2) (A-(A+1)/2)
 
-def rankTwoEnumerate (n : ℕ) : List RankTwoSig :=
-  (List.range' 2 (n-3)).flatMap fun A =>
-    (rankTwoSideIndices A).flatMap fun a =>
-      (rankTwoSideIndices (n-A)).filterMap (rankTwoScreen n A a)
-
-def rankTwoExpected : ℕ → List RankTwoSig
-  | 32 => [((-60),1108,(-5490))]
-  | 36 => [((-216),2274,(-23436)),((-90),1590,(-7020)),((-25),1435,(-1725)),((-18),2274,(-666))]
-  | 38 => [((-105),1703,(-10395))]
-  | 39 => [((-163),2211,(-17247))]
-  | 40 => [((-162),2036,(-19386)),((-25),2355,5075)]
-  | 42 => [((-45),1693,(-5265))]
-  | 43 => [((-135),2797,(-15795)),((-145),2297,(-15715))]
-  | 44 => [((-174),2514,(-20988)),((-144),2514,(-12798)),((-102),2586,(-6408)),((-90),2514,(-3348))]
-  | 45 => [((-144),2586,(-16398)),((-125),3115,(-13275)),((-90),2730,(-10440))]
-  | 46 => [((-113),2959,(-4661)),((-73),3159,1199),((-27),2235,(-2241))]
-  | 47 => [((-105),2423,(-13365))]
-  | 48 => [((-125),2937,(-11625)),((-100),2712,(-10200)),((-90),2912,(-10530)),((-72),3608,(-3816))]
-  | 49 => [((-108),2936,(-12312))]
-  | 50 => [((-225),3625,(-23625)),((-225),3725,(-22275)),((-192),3586,(-20916)),((-150),3250,(-15750)),((-150),3850,(-10350)),((-141),4021,(-10431)),((-84),3586,(-10548)),((-75),2725,(-9225)),((-81),2893,(-7371)),((-75),3025,(-7875)),((-75),3325,(-6525))]
-  | 51 => [((-167),3389,(-17649)),((-117),3289,(-11349))]
-  | 52 => [((-180),4378,(-19620)),((-100),3338,(-11800)),((-90),3598,(-4140))]
-  | 53 => [((-195),3927,(-20565)),((-150),4782,(-20700))]
-  | 54 => [((-135),3627,(-14715)),((-153),4311,(-5247)),((-135),4707,(-6615))]
-  | 55 => [((-225),4635,(-21825)),((-211),5011,(-20251)),((-184),4276,(-14824)),((-175),4135,(-18325)),((-121),4411,143)]
-  | 56 => [((-252),4844,(-21924)),((-252),5012,(-19656)),((-228),5300,(-21384)),((-168),5292,(-6804)),((-132),4244,(-14904))]
-  | 57 => [((-270),5168,(-22680)),((-180),5492,(-19800)),((-180),4628,(-17640))]
-  | 58 => [((-155),4893,(-7595)),((-135),4793,(-14445))]
-  | 60 => [((-225),5845,(-6525)),((-175),6095,(-20475))]
-  | 63 => [((-225),6423,(-17505)),((-225),6927,(-11925)),((-216),6360,(-6372))]
-  | 65 => [((-234),7436,5616)]
-  | 66 => [((-243),7829,(-15021)),((-225),6965,(-15075))]
-  | 70 => [((-305),8975,(-10655))]
-  | 71 => [((-321),9759,(-8091))]
-  | 72 => [((-360),9588,(-7380)),((-340),10108,(-10320)),((-290),9028,(-6330))]
-  | 76 => [((-378),11114,(-216))]
-  | _ => []
-
-
-def rankTwoEnumerateSplit (n A : ℕ) : List RankTwoSig :=
-    (rankTwoSideIndices A).flatMap fun a =>
-      (rankTwoSideIndices (n-A)).filterMap (rankTwoScreen n A a)
-
-set_option maxHeartbeats 0 in
-theorem rankTwoEnumExample : rankTwoEnumerateSplit 107 53 = [] := by decide +kernel
 end YoungBand
 
 end
-
 
 /- Module RankTwoFrontier -/
 section
@@ -5621,94 +5281,9 @@ def rankTwoFrontierMalformed (r : RankTwoRow) : Bool :=
   let (_,r) := rankTwoDetPair n A a c true
   decide (p<0 ∨ q<0 ∨ r<0)
 
-def rankTwoFrontierChecked : List RankTwoRow :=
-    [(32,13,8,13),
-    (36,6,3,15),
-    (36,14,8,15),
-    (36,17,11,13),
-    (36,17,14,15),
-    (38,14,8,15),
-    (39,11,8,16),
-    (40,12,6,15),
-    (40,21,12,16),
-    (42,19,10,13),
-    (43,14,12,16),
-    (43,15,8,16),
-    (44,14,8,15),
-    (44,16,8,17),
-    (44,18,11,17),
-    (44,19,10,17),
-    (45,16,10,16),
-    (45,16,13,17),
-    (45,18,13,16),
-    (46,19,11,18),
-    (46,21,13,18),
-    (46,22,12,14),
-    (47,19,10,14),
-    (48,19,11,17),
-    (48,20,11,16),
-    (48,20,13,16),
-    (48,21,15,18),
-    (49,20,12,16),
-    (50,16,8,17),
-    (50,16,9,18),
-    (50,17,11,17),
-    (50,19,11,17),
-    (50,19,13,19),
-    (50,19,14,19),
-    (50,21,15,17),
-    (50,22,11,14),
-    (50,22,11,16),
-    (50,22,13,16),
-    (50,22,14,17),
-    (51,19,10,17),
-    (51,21,12,17),
-    (52,18,14,18),
-    (52,22,13,16),
-    (52,23,13,18),
-    (53,19,11,17),
-    (53,19,16,17),
-    (54,22,11,16),
-    (54,22,12,20),
-    (54,22,15,20),
-    (55,19,12,18),
-    (55,19,14,19),
-    (55,21,11,19),
-    (55,21,12,17),
-    (55,24,12,20),
-    (56,19,10,19),
-    (56,19,11,20),
-    (56,19,14,19),
-    (56,22,15,21),
-    (56,23,14,17),
-    (57,19,10,19),
-    (57,21,16,19),
-    (57,22,13,18),
-    (58,24,13,20),
-    (58,24,15,18),
-    (60,23,12,22),
-    (60,23,17,19),
-    (63,24,15,20),
-    (63,24,16,22),
-    (63,25,13,22),
-    (65,26,14,24),
-    (66,25,17,22),
-    (66,26,15,20),
-    (70,26,16,23),
-    (71,26,17,24),
-    (72,26,13,23),
-    (72,26,17,23),
-    (72,28,14,23),
-    (76,28,15,24)]
-
-set_option maxHeartbeats 0 in
-theorem rankTwoFrontierRejected :
-    rankTwoFrontierChecked.all rankTwoFrontierMalformed = true := by decide +kernel
-
 end YoungBand
 
 end
-
 
 /- Module RankTwoCoverage -/
 section
@@ -5766,100 +5341,9 @@ theorem rankTwoInputs_cast {n A a b c d : ℤ} (hb : 0 ≤ b) (hab : b < a)
     ((n.toNat-A.toNat : ℕ) : ℤ) = c+d+1 := by
   omega
 
-theorem rankTwoEnumerateSplit_iff {n A : ℕ} {s : RankTwoSig} :
-    s ∈ rankTwoEnumerateSplit n A ↔
-      ∃ a ∈ rankTwoSideIndices A, ∃ c ∈ rankTwoSideIndices (n-A),
-        rankTwoScreen n A a c = some s := by
-  simp only [rankTwoEnumerateSplit, List.mem_flatMap, List.mem_filterMap]
-
-theorem rankTwoEnumerate_iff {n : ℕ} {s : RankTwoSig} :
-    s ∈ rankTwoEnumerate n ↔
-      ∃ A a c : ℕ, RankTwoIndices n A a c ∧ rankTwoScreen n A a c = some s := by
-  simp only [rankTwoEnumerate, List.mem_flatMap, List.mem_filterMap]
-  constructor
-  · rintro ⟨A,hA,a,ha,c,hc,hs⟩
-    exact ⟨A,a,c,⟨hA,ha,hc⟩,hs⟩
-  · rintro ⟨A,a,c,⟨hA,ha,hc⟩,hs⟩
-    exact ⟨A,hA,a,ha,c,hc,hs⟩
-
-theorem rankTwoScreen_mem {n A a c : ℕ} {s : RankTwoSig}
-    (hi : RankTwoIndices n A a c) (hs : rankTwoScreen n A a c = some s) :
-    s ∈ rankTwoEnumerateSplit n A ∧ s ∈ rankTwoEnumerate n :=
-  ⟨rankTwoEnumerateSplit_iff.mpr ⟨a,hi.2.1,c,hi.2.2,hs⟩,
-   rankTwoEnumerate_iff.mpr ⟨A,a,c,hi,hs⟩⟩
-
-theorem rankTwoScreen_mem_int {n A a b c d : ℤ} {s : RankTwoSig}
-    (hb : 0 ≤ b) (hab : b < a) (hd : 0 ≤ d) (hcd : d < c)
-    (hA : A = a+b+1) (hn : n = a+b+c+d+2)
-    (hs : rankTwoScreen n.toNat A.toNat a.toNat c.toNat = some s) :
-    s ∈ rankTwoEnumerateSplit n.toNat A.toNat ∧ s ∈ rankTwoEnumerate n.toNat :=
-  rankTwoScreen_mem (rankTwoIndices_int hb hab hd hcd hA hn) hs
-
-/-- Coordinate-preserving version. It does not assume that signatures are
-injective in the input: a successful screen retains its original row. -/
-def rankTwoRowsSplit (n A : ℕ) : List RankTwoRow :=
-  (rankTwoSideIndices A).flatMap fun a =>
-    (rankTwoSideIndices (n-A)).filterMap fun c =>
-      (rankTwoScreen n A a c).map (fun _ => (n,A,a,c))
-
-theorem rankTwoRowsSplit_iff {n A : ℕ} {r : RankTwoRow} :
-    r ∈ rankTwoRowsSplit n A ↔
-      ∃ a ∈ rankTwoSideIndices A, ∃ c ∈ rankTwoSideIndices (n-A),
-        ∃ s, rankTwoScreen n A a c = some s ∧ (n,A,a,c) = r := by
-  simp only [rankTwoRowsSplit, List.mem_flatMap, List.mem_filterMap, Option.map_eq_some_iff]
-
-theorem rankTwoScreen_row {n A a c : ℕ} {s : RankTwoSig}
-    (hi : RankTwoIndices n A a c) (hs : rankTwoScreen n A a c = some s) :
-    (n,A,a,c) ∈ rankTwoRowsSplit n A :=
-  rankTwoRowsSplit_iff.mpr ⟨a,hi.2.1,c,hi.2.2,s,hs,rfl⟩
-
-theorem rankTwoRowsSplit_empty_iff {n A : ℕ} :
-    rankTwoRowsSplit n A = [] ↔ rankTwoEnumerateSplit n A = [] := by
-  constructor
-  · intro h
-    apply List.eq_nil_iff_forall_not_mem.mpr
-    intro s hs
-    obtain ⟨a,ha,c,hc,he⟩ := rankTwoEnumerateSplit_iff.mp hs
-    have hm : (n,A,a,c) ∈ rankTwoRowsSplit n A :=
-      rankTwoRowsSplit_iff.mpr ⟨a,ha,c,hc,s,he,rfl⟩
-    rw [h] at hm
-    contradiction
-  · intro h
-    apply List.eq_nil_iff_forall_not_mem.mpr
-    intro r hr
-    obtain ⟨a,ha,c,hc,s,he,_⟩ := rankTwoRowsSplit_iff.mp hr
-    have hm : s ∈ rankTwoEnumerateSplit n A :=
-      rankTwoEnumerateSplit_iff.mpr ⟨a,ha,c,hc,he⟩
-    rw [h] at hm
-    contradiction
-
-/-- The still finite computational obligation. Empty splits can use the
-signature-only empty certificate by rankTwoRowsSplit_empty_iff. -/
-def RankTwoSplitCoverage : Prop :=
-  ∀ n ∈ List.range' 4 104, ∀ A ∈ List.range' 2 (n-3),
-    rankTwoRowsSplit n A ⊆ rankTwoFrontierChecked
-
-theorem rankTwoScreen_malformed (cover : RankTwoSplitCoverage)
-    {n A a c : ℕ} {s : RankTwoSig} (hn : n ≤ 107)
-    (hi : RankTwoIndices n A a c) (hs : rankTwoScreen n A a c = some s) :
-    rankTwoFrontierMalformed (n,A,a,c) = true := by
-  have hsize := rankTwoSplitIndices_iff.mp hi.1
-  have hr : n ∈ List.range' 4 104 := List.mem_range'_1.mpr (by omega)
-  exact List.all_eq_true.mp rankTwoFrontierRejected _
-    (cover n hr A hi.1 (rankTwoScreen_row hi hs))
-
-theorem rankTwoScreen_malformed_int (cover : RankTwoSplitCoverage)
-    {n A a b c d : ℤ} {s : RankTwoSig} (hb : 0 ≤ b) (hab : b < a)
-    (hd : 0 ≤ d) (hcd : d < c) (hA : A = a+b+1) (hn : n = a+b+c+d+2)
-    (hle : n ≤ 107)
-    (hs : rankTwoScreen n.toNat A.toNat a.toNat c.toNat = some s) :
-    rankTwoFrontierMalformed (n.toNat,A.toNat,a.toNat,c.toNat) = true :=
-  rankTwoScreen_malformed cover (by omega) (rankTwoIndices_int hb hab hd hcd hA hn) hs
-
 end YoungBand
 
 end
-
 
 /- Module RankTwoWeakScreen -/
 section
@@ -5929,42 +5413,9 @@ theorem rankTwoWeakScreen_accept {n A a b c d J q R δ E u v P : ℤ}
   rw [hb', hd', hB', hn', hA', ha', hc', ← hJ, ← hq, ← hR, ← hδ, ← hE, ← hu, ← hv, ← hP]
   exact rankTwoWeakTest_accept tests
 
-/-- Keep coordinates in the finite certificate; signatures need not be injective. -/
-def rankTwoWeakRowsSplit (n A : ℕ) : List RankTwoRow :=
-  (rankTwoSideIndices A).flatMap fun a =>
-    (rankTwoSideIndices (n-A)).filterMap fun c =>
-      (rankTwoWeakScreen n A a c).map (fun _ => (n,A,a,c))
-
-theorem rankTwoWeakScreen_row {n A a c : ℕ} {s : RankTwoSig}
-    (hi : RankTwoIndices n A a c) (hs : rankTwoWeakScreen n A a c = some s) :
-    (n,A,a,c) ∈ rankTwoWeakRowsSplit n A := by
-  exact List.mem_flatMap.mpr ⟨a,hi.2.1, List.mem_filterMap.mpr
-    ⟨c,hi.2.2, Option.map_eq_some_iff.mpr ⟨s,hs,rfl⟩⟩⟩
-
-def RankTwoWeakCoverage : Prop :=
-  ∀ n ∈ List.range' 4 104, ∀ A ∈ List.range' 2 (n-3),
-    rankTwoWeakRowsSplit n A ⊆ rankTwoFrontierChecked
-
-theorem rankTwoWeakScreen_malformed (cover : RankTwoWeakCoverage)
-    {n A a c : ℕ} {s : RankTwoSig} (hn : n ≤ 107) (hi : RankTwoIndices n A a c)
-    (hs : rankTwoWeakScreen n A a c = some s) :
-    rankTwoFrontierMalformed (n,A,a,c) = true := by
-  have hsize := rankTwoSplitIndices_iff.mp hi.1
-  have hr : n ∈ List.range' 4 104 := List.mem_range'_1.mpr (by omega)
-  exact List.all_eq_true.mp rankTwoFrontierRejected _
-    (cover n hr A hi.1 (rankTwoWeakScreen_row hi hs))
-
-def rankTwoWeakPass (r : RankTwoRow) : Bool :=
-  rankTwoWeakScreen r.1 r.2.1 r.2.2.1 r.2.2.2 |>.isSome
-
-set_option maxHeartbeats 0 in
-theorem rankTwoWeakPass_frontier :
-    rankTwoFrontierChecked.all rankTwoWeakPass = true := by decide +kernel
-
 end YoungBand
 
 end
-
 
 /- Module RankTwoSchur -/
 section
@@ -6007,7 +5458,6 @@ theorem rankTwo_cross (x y z w : ℚ) :
 end YoungBand
 
 end
-
 
 /- Module RankTwoCutoff -/
 section
@@ -6063,7 +5513,6 @@ theorem rankTwo_cutoff (n A B U V P q δ C ℓ : ℚ)
 end YoungBand
 
 end
-
 
 /- Module RankTwoSchurCast -/
 section
@@ -6145,7 +5594,6 @@ theorem rankTwoSchur_to_tests {n A B J δ E u v P : ℤ}
         (4*(E:ℚ)-360*(A:ℚ)^2+90*((u:ℚ)+v))*P by linarith only [h₃])
   · exact_mod_cast (show 0 ≤ 180*((n:ℚ)^2+2*J)*δ +
         (360*(B:ℚ)^2-90*((u:ℚ)+v)-4*E)*P by linarith only [h₄])
-
 
 theorem rankTwoProd4_cast (a b : ℤ) :
     (rankTwoProd4 a b : ℚ)/4 = halfShift a * halfShift b := by
@@ -6244,7 +5692,6 @@ theorem rankTwoWeakScreen_shifted {n A a b c d : ℤ}
   exact rankTwoWeakScreen_accept hb hab hd hcd hA hn rfl rfl rfl rfl rfl rfl rfl rfl
     (rankTwoSchur_to_tests hJ hδ hmod (rankTwoShift_cast hA hn h))
 
-
 /-- The actual four nonnegativities before factoring the rank-two determinant
 expressions. The s333 term is used algebraically, never assumed positive. -/
 def RankTwoDetNonneg (A B U V δ ℓ : ℚ) : Prop :=
@@ -6321,30 +5768,9 @@ theorem rankTwoShift_size {n a b c d : ℤ}
   have hnat : n < 108 := by exact_mod_cast hsmall
   omega
 
-/-- End-to-end implication subject only to the finite split coverage obligation,
-the four rational Schur bounds, and the branch/residue conditions. -/
-theorem rankTwoWeakShift_malformed (cover : RankTwoWeakCoverage)
-    {n A a b c d : ℤ}
-    (hb : 0 ≤ b) (hab : b < a) (hd : 0 ≤ d) (hcd : d < c)
-    (hA : A = a+b+1) (hn : n = a+b+c+d+2)
-    (h : RankTwoShiftBounds (halfShift a) (halfShift b) (halfShift c) (halfShift d)) :
-    let J := rankTwoJ a b c d
-    let q := rankTwoC2 a b c d
-    let R := rankTwoC3 a b c d
-    let δ := rankTwoDelta n J R
-    let E := rankTwoEll90 n q
-    J ≠ 0 → 0 < δ → (10800:ℤ) ∣ (E-525)*δ →
-      rankTwoFrontierMalformed (n.toNat,A.toNat,a.toNat,c.toNat) = true := by
-  dsimp only
-  intro hJ hδ hmod
-  exact rankTwoWeakScreen_malformed cover (rankTwoShift_size hb hab hd hcd hn hδ h)
-    (rankTwoIndices_int hb hab hd hcd hA hn)
-    (rankTwoWeakScreen_shifted hb hab hd hcd hA hn h hJ hδ hmod)
-
 end YoungBand
 
 end
-
 
 /- Module FrobeniusTwo -/
 section
@@ -6352,24 +5778,6 @@ open scoped BigOperators
 open Finset
 
 namespace YoungBand
-
-theorem durfee_eq_two_iff {μ : YoungDiagram} :
-    durfee μ = 2 ↔ (1,1) ∈ μ ∧ (2,2) ∉ μ := by
-  rw [diag_mem_iff,diag_mem_iff]
-  omega
-
-theorem frobTwo_ext {μ ν : YoungDiagram} (hμ : durfee μ = 2) (hν : durfee ν = 2)
-    (hx : frobX μ 0 = frobX ν 0) (hy : frobX μ 1 = frobX ν 1)
-    (hz : frobY μ 0 = frobY ν 0) (hw : frobY μ 1 = frobY ν 1) : μ = ν := by
-  apply frob_ext (hμ.trans hν.symm)
-  · intro i hi
-    rcases (show i=0 ∨ i=1 by omega) with rfl|rfl
-    · exact hx
-    · exact hy
-  · intro i hi
-    rcases (show i=0 ∨ i=1 by omega) with rfl|rfl
-    · exact hz
-    · exact hw
 
 def frobShift (μ : YoungDiagram) (p : ℕ) : ℚ :=
   ∑ i ∈ range (durfee μ), ((frobX μ i)^p - (-frobY μ i)^p)
@@ -6457,14 +5865,6 @@ theorem frobShift_5 (μ : YoungDiagram) :
   simp only [e, sum_add_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
   ring
 
-theorem frobTwo_p5 {μ : YoungDiagram} (hd : durfee μ = 2) :
-    (frobX μ 0)^5 + (frobX μ 1)^5 + (frobY μ 0)^5 + (frobY μ 1)^5 =
-      5 * (∑ c ∈ μ.cells, (boxContent c)^4) +
-      (5/2) * (∑ c ∈ μ.cells, (boxContent c)^2) +
-      (1/16) * (μ.cells.card:ℚ) := by
-  rw [← frobShift_5,frobShift_two hd]
-  ring
-
 theorem frobShift_6 (μ : YoungDiagram) :
     frobShift μ 6 = 6 * (∑ c ∈ μ.cells, (boxContent c)^5) +
       5 * (∑ c ∈ μ.cells, (boxContent c)^3) +
@@ -6476,104 +5876,6 @@ theorem frobShift_6 (μ : YoungDiagram) :
     ring
   simp only [e, sum_add_distrib, ← mul_sum]
 
-theorem frobTwo_p6 {μ : YoungDiagram} (hd : durfee μ = 2) :
-    (frobX μ 0)^6 + (frobX μ 1)^6 - (frobY μ 0)^6 - (frobY μ 1)^6 =
-      6 * (∑ c ∈ μ.cells, (boxContent c)^5) +
-      5 * (∑ c ∈ μ.cells, (boxContent c)^3) +
-      (3/8) * (∑ c ∈ μ.cells, boxContent c) := by
-  rw [← frobShift_6,frobShift_two hd]
-  ring
-
-theorem frobShift_7 (μ : YoungDiagram) :
-    frobShift μ 7 = 7 * (∑ c ∈ μ.cells, (boxContent c)^6) +
-      (35/4) * (∑ c ∈ μ.cells, (boxContent c)^4) +
-      (21/16) * (∑ c ∈ μ.cells, (boxContent c)^2) +
-      (1/64) * (μ.cells.card:ℚ) := by
-  unfold frobShift
-  rw [← frob_shifted_power]
-  have e : ∀ x : ℚ, (x+1/2)^7 - (x-1/2)^7 = 7 * x^6 + (35/4) * x^4 + (21/16) * x^2 + (1/64) := by
-    intro x
-    ring
-  simp only [e, sum_add_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
-  ring
-
-theorem frobTwo_p7 {μ : YoungDiagram} (hd : durfee μ = 2) :
-    (frobX μ 0)^7 + (frobX μ 1)^7 + (frobY μ 0)^7 + (frobY μ 1)^7 =
-      7 * (∑ c ∈ μ.cells, (boxContent c)^6) +
-      (35/4) * (∑ c ∈ μ.cells, (boxContent c)^4) +
-      (21/16) * (∑ c ∈ μ.cells, (boxContent c)^2) +
-      (1/64) * (μ.cells.card:ℚ) := by
-  rw [← frobShift_7,frobShift_two hd]
-  ring
-
-theorem frobShift_8 (μ : YoungDiagram) :
-    frobShift μ 8 = 8 * (∑ c ∈ μ.cells, (boxContent c)^7) +
-      14 * (∑ c ∈ μ.cells, (boxContent c)^5) +
-      (7/2) * (∑ c ∈ μ.cells, (boxContent c)^3) +
-      (1/8) * (∑ c ∈ μ.cells, boxContent c) := by
-  unfold frobShift
-  rw [← frob_shifted_power]
-  have e : ∀ x : ℚ, (x+1/2)^8 - (x-1/2)^8 = 8 * x^7 + 14 * x^5 + (7/2) * x^3 + (1/8) * x := by
-    intro x
-    ring
-  simp only [e, sum_add_distrib, ← mul_sum]
-
-theorem frobTwo_p8 {μ : YoungDiagram} (hd : durfee μ = 2) :
-    (frobX μ 0)^8 + (frobX μ 1)^8 - (frobY μ 0)^8 - (frobY μ 1)^8 =
-      8 * (∑ c ∈ μ.cells, (boxContent c)^7) +
-      14 * (∑ c ∈ μ.cells, (boxContent c)^5) +
-      (7/2) * (∑ c ∈ μ.cells, (boxContent c)^3) +
-      (1/8) * (∑ c ∈ μ.cells, boxContent c) := by
-  rw [← frobShift_8,frobShift_two hd]
-  ring
-
-theorem frobShift_9 (μ : YoungDiagram) :
-    frobShift μ 9 = 9 * (∑ c ∈ μ.cells, (boxContent c)^8) +
-      21 * (∑ c ∈ μ.cells, (boxContent c)^6) +
-      (63/8) * (∑ c ∈ μ.cells, (boxContent c)^4) +
-      (9/16) * (∑ c ∈ μ.cells, (boxContent c)^2) +
-      (1/256) * (μ.cells.card:ℚ) := by
-  unfold frobShift
-  rw [← frob_shifted_power]
-  have e : ∀ x : ℚ, (x+1/2)^9 - (x-1/2)^9 = 9 * x^8 + 21 * x^6 + (63/8) * x^4 + (9/16) * x^2 + (1/256) := by
-    intro x
-    ring
-  simp only [e, sum_add_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
-  ring
-
-theorem frobTwo_p9 {μ : YoungDiagram} (hd : durfee μ = 2) :
-    (frobX μ 0)^9 + (frobX μ 1)^9 + (frobY μ 0)^9 + (frobY μ 1)^9 =
-      9 * (∑ c ∈ μ.cells, (boxContent c)^8) +
-      21 * (∑ c ∈ μ.cells, (boxContent c)^6) +
-      (63/8) * (∑ c ∈ μ.cells, (boxContent c)^4) +
-      (9/16) * (∑ c ∈ μ.cells, (boxContent c)^2) +
-      (1/256) * (μ.cells.card:ℚ) := by
-  rw [← frobShift_9,frobShift_two hd]
-  ring
-
-theorem frobShift_10 (μ : YoungDiagram) :
-    frobShift μ 10 = 10 * (∑ c ∈ μ.cells, (boxContent c)^9) +
-      30 * (∑ c ∈ μ.cells, (boxContent c)^7) +
-      (63/4) * (∑ c ∈ μ.cells, (boxContent c)^5) +
-      (15/8) * (∑ c ∈ μ.cells, (boxContent c)^3) +
-      (5/128) * (∑ c ∈ μ.cells, boxContent c) := by
-  unfold frobShift
-  rw [← frob_shifted_power]
-  have e : ∀ x : ℚ, (x+1/2)^10 - (x-1/2)^10 = 10 * x^9 + 30 * x^7 + (63/4) * x^5 + (15/8) * x^3 + (5/128) * x := by
-    intro x
-    ring
-  simp only [e, sum_add_distrib, ← mul_sum]
-
-theorem frobTwo_p10 {μ : YoungDiagram} (hd : durfee μ = 2) :
-    (frobX μ 0)^10 + (frobX μ 1)^10 - (frobY μ 0)^10 - (frobY μ 1)^10 =
-      10 * (∑ c ∈ μ.cells, (boxContent c)^9) +
-      30 * (∑ c ∈ μ.cells, (boxContent c)^7) +
-      (63/4) * (∑ c ∈ μ.cells, (boxContent c)^5) +
-      (15/8) * (∑ c ∈ μ.cells, (boxContent c)^3) +
-      (5/128) * (∑ c ∈ μ.cells, boxContent c) := by
-  rw [← frobShift_10,frobShift_two hd]
-  ring
-
 theorem frobTwo_card {μ : YoungDiagram} (hd : durfee μ = 2) :
     μ.cells.card = frobArm μ 0 + frobArm μ 1 + frobLeg μ 0 + frobLeg μ 1 + 2 := by
   have h := frobTwo_p1 hd
@@ -6582,22 +5884,9 @@ theorem frobTwo_card {μ : YoungDiagram} (hd : durfee μ = 2) :
     by linarith
   exact_mod_cast e
 
-theorem frobTwo_lower_C2 {μ : YoungDiagram} (hd : durfee μ = 2) :
-    ((frobX μ 0+frobX μ 1)^3+(frobY μ 0+frobY μ 1)^3-(μ.cells.card:ℚ))/12 ≤
-    ∑ c ∈ μ.cells, (boxContent c)^2 := by
-  have hp : ∀ x y : ℚ, 0 < x → 0 < y → (x+y)^3 ≤ 4*(x^3+y^3) := by
-    intro x y hx hy
-    have e : 0 ≤ 3*(x+y)*(x-y)^2 := by positivity
-    linarith
-  have ha := hp _ _ (frobX_pos μ 0) (frobX_pos μ 1)
-  have hb := hp _ _ (frobY_pos μ 0) (frobY_pos μ 1)
-  linarith [frobTwo_p3 hd]
-
 end YoungBand
 
-
 end
-
 
 /- Module RankTwoCellInt -/
 section
@@ -6676,7 +5965,6 @@ theorem rankTwo_integral_branch {μ ν : YoungDiagram} (hd : durfee μ = 2)
 end YoungBand
 
 end
-
 
 /- Module RankTwoPositive -/
 section
@@ -6815,8 +6103,6 @@ theorem bGood : Good w := by
 
 end
 
-
-
 section Growth
 variable {v w : ℕ → Row} {a : ℚ} (hv : Good v) (ha : 0 < a) (hs : StepA a v w)
 include hv ha hs
@@ -6931,8 +6217,6 @@ theorem Regular.linear {q : ℕ} {h g : ℕ → ℚ} {b : ℚ}
   · intro hq i j k hij hjk
     exact (hh.third hq hij hjk).trans_le (bMono hh.good hb hs hij hjk)
 
-
-
 theorem two_eq {h : ℕ → ℚ} (ho : h 0 = 1) (i j : ℕ) :
     R h 0 (i+1) (j+1) = h i * lag h j - lag h i * h j := by
   simp [R,D,detThree,row,lag,ho]
@@ -7028,14 +6312,11 @@ theorem regular_coeffs (as bs : List ℚ)
     have h := ih (fun x hx => hb x (List.mem_cons_of_mem _ hx))
     exact h.linear (hb b List.mem_cons_self) ⟨rfl,fun _ => rfl⟩
 
-
 end MinorPos
 
 end YoungBand
 
-
 end
-
 
 /- Module RankTwoNewton -/
 section
@@ -7144,7 +6425,6 @@ theorem newton_coeffs (as bs : List ℚ) :
     rw [hp]
     exact ih.linear ⟨rfl,fun _ => rfl⟩
 
-
 theorem Newton.jet {h P : ℕ → ℚ} (e : Newton h P) (one : h 0 = 1) :
     h 1 = P 0 ∧
     2*h 2 = P 0*h 1 + P 1 ∧
@@ -7186,57 +6466,14 @@ theorem Newton.compare {h P g Q : ℕ → ℚ} {δ ℓ : ℚ}
     linear_combination (b6 - a6 - δ*a2)/6
   exact ⟨h1,h2,h3,h4,h5,h6⟩
 
-
 end YoungBand.MinorPos
 
-
 end
-
 
 /- Module RankTwoSquare -/
 section
-namespace YoungBand
-
-theorem schurSquare3_threeFactors (a b c : ℚ) :
-    let e1 := a+b+c
-    let e2 := a*b+a*c+b*c
-    let e3 := a*b*c
-    let h1 := e1
-    let h2 := e1*h1-e2
-    let h3 := e1*h2-e2*h1+e3
-    let h4 := e1*h3-e2*h2+e3*h1
-    let h5 := e1*h4-e2*h3+e3*h2
-    detThree h3 h4 h5 h2 h3 h4 h1 h2 h3=(a*b*c)^3 := by
-  dsimp [detThree]
-  ring
-
-theorem schurSquare3_twoFactors (A U h1 h2 : ℚ) :
-    let h3 := A*h2-U*h1
-    let h4 := A*h3-U*h2
-    let h5 := A*h4-U*h3
-    detThree h3 h4 h5 h2 h3 h4 h1 h2 h3=0 := by
-  dsimp [detThree]
-  ring
-
-theorem schurSquare2_twoFactors (a b : ℚ) :
-    let h1 := a+b
-    let h2 := (a+b)*h1-a*b
-    let h3 := (a+b)*h2-a*b*h1
-    h2^2-h1*h3=(a*b)^2 := by
-  dsimp
-  ring
-
-theorem schurSquare2_oneFactor (A h1 : ℚ) :
-    let h2 := A*h1
-    let h3 := A*h2
-    h2^2-h1*h3=0 := by
-  dsimp
-  ring
-
-end YoungBand
 
 end
-
 
 /- Module RankTwoActualPos -/
 section
@@ -7310,29 +6547,6 @@ theorem frobH_compare {μ ν : YoungDiagram} {δ ℓ : ℚ}
   · rw [frobShift_6,frobShift_6,h1]
     linear_combination 6*h5 + 5*h3
 
-theorem frobH_agree5 {μ ν : YoungDiagram} (hn : μ.cells.card = ν.cells.card)
-    (h1 : boxPow μ 1 = boxPow ν 1) (h2 : boxPow μ 2 = boxPow ν 2)
-    (h3 : boxPow μ 3 = boxPow ν 3) (h4 : boxPow μ 4 = boxPow ν 4) :
-    frobH μ 1 = frobH ν 1 ∧ frobH μ 2 = frobH ν 2 ∧ frobH μ 3 = frobH ν 3 ∧
-    frobH μ 4 = frobH ν 4 ∧ frobH μ 5 = frobH ν 5 := by
-  have a := (frobH_newton μ).jet (frobH_regular μ).one
-  have b := (frobH_newton ν).jet (frobH_regular ν).one
-  simp only [boxPow,pow_one] at h1 h2 h3 h4
-  norm_num only [frobShift_1,frobShift_2,frobShift_3,frobShift_4,frobShift_5,
-    hn,h1,h2,h3,h4] at a b
-  obtain ⟨a1,a2,a3,a4,a5,_⟩ := a
-  obtain ⟨b1,b2,b3,b4,b5,_⟩ := b
-  have e1 : frobH μ 1 = frobH ν 1 := a1.trans b1.symm
-  rw [e1] at a2 a3 a4 a5
-  have e2 : frobH μ 2 = frobH ν 2 := by linarith only [a2,b2]
-  rw [e2] at a3 a4 a5
-  have e3 : frobH μ 3 = frobH ν 3 := by linarith only [a3,b3]
-  rw [e3] at a4 a5
-  have e4 : frobH μ 4 = frobH ν 4 := by linarith only [a4,b4]
-  rw [e4] at a5
-  exact ⟨e1,e2,e3,e4,by linarith only [a5,b5]⟩
-
-
 private theorem geom_succ (a : ℚ) (h : ℕ → ℚ) (i : ℕ) :
     geom a h (i+1) = h (i+1) + a*geom a h i := rfl
 
@@ -7396,37 +6610,9 @@ theorem frobH_s22_iff (μ : YoungDiagram) :
       ring
     exact hp.ne' z
 
-theorem frobH_s333_zero {μ : YoungDiagram} (hd : durfee μ = 2) :
-    detThree (frobH μ 3) (frobH μ 4) (frobH μ 5)
-      (frobH μ 2) (frobH μ 3) (frobH μ 4)
-      (frobH μ 1) (frobH μ 2) (frobH μ 3) = 0 := by
-  have he := schurSquare3_twoFactors (frobX μ 0 + frobX μ 1)
-    (frobX μ 0 * frobX μ 1) (frobH μ 1) (frobH μ 2)
-  rw [show frobH μ 5 = _ from frobH_two_rec hd 2,
-      show frobH μ 4 = _ from frobH_two_rec hd 1,
-      show frobH μ 3 = _ from frobH_two_rec hd 0]
-  exact he
-
-theorem frobH_rank_of_equal {μ ν : YoungDiagram} (hd : durfee μ = 2)
-    (hn : μ.cells.card = ν.cells.card)
-    (h1 : boxPow μ 1 = boxPow ν 1) (h2 : boxPow μ 2 = boxPow ν 2)
-    (h3 : boxPow μ 3 = boxPow ν 3) (h4 : boxPow μ 4 = boxPow ν 4) :
-    durfee ν = 2 := by
-  obtain ⟨a,b,c,d,e⟩ := frobH_agree5 hn h1 h2 h3 h4
-  have hp := (frobH_s22_iff μ).mpr hd.ge
-  rw [a,b,c] at hp
-  have hlo := (frobH_s22_iff ν).mp hp
-  have hz := frobH_s333_zero hd
-  rw [a,b,c,d,e] at hz
-  by_contra hne
-  exact ((frobH_regular ν).squares.2 (by omega)).ne' hz
-
-
 end YoungBand
 
-
 end
-
 
 /- Module RankTwoKillScale -/
 section
@@ -7482,9 +6668,7 @@ theorem rankTwo_det_scaled (n A a c : ℕ) (swap : Bool) :
 
 end YoungBand
 
-
 end
-
 
 /- Module RankTwoActualDet -/
 section
@@ -7600,9 +6784,7 @@ end
 
 end YoungBand
 
-
 end
-
 
 /- Module RankTwoSmallPos -/
 section
@@ -7673,19 +6855,14 @@ theorem rank_equal_one {μ ν : YoungDiagram} (hd : durfee μ ≤ 1)
     conv_lhs => rw [← a]
     conv_rhs => rw [← c]
     linear_combination b-d
-  apply frob_ext hd'
-  · intro i hi
+  apply frob_ext hd' <;> (
+    intro i hi
     rw [show i=0 by omega]
-    linarith only [a,c,hdiff]
-  · intro i hi
-    rw [show i=0 by omega]
-    linarith only [a,c,hdiff]
+    linarith only [a,c,hdiff])
 
 end YoungBand
 
-
 end
-
 
 /- Module RankTwoKillCast -/
 section
@@ -7738,7 +6915,6 @@ theorem rankTwo_integer_det_nonneg {n A a b c d : ℤ}
 end YoungBand
 
 end
-
 
 /- Module RankTwoAssembly -/
 section
@@ -7853,7 +7029,6 @@ end YoungBand
 
 end
 
-
 /- Module BetaSupport -/
 section
 namespace YoungBand
@@ -7896,33 +7071,9 @@ theorem betaCount_zero_iff (μ : YoungDiagram) (k : ℕ) :
   rw [← not_le, ← betaCount_pos_iff, not_lt]
   exact ⟨fun h => h.le, fun h => le_antisymm h (Nat.cast_nonneg _)⟩
 
-theorem betaCount_size_eq {μ ν : YoungDiagram} (h : ∀ k, betaCount μ k = betaCount ν k) :
-    μ.cells.card = ν.cells.card := by
-  apply le_antisymm
-  · rw [← betaCount_pos_iff, ← h]
-    exact betaCount_full_pos μ
-  · rw [← betaCount_pos_iff, h]
-    exact betaCount_full_pos ν
-
-theorem betaCount_eq_of_ncard_eq {μ ν : YoungDiagram}
-    (h : ∀ k, (publishedDeletions μ k).ncard = (publishedDeletions ν k).ncard) :
-    ∀ k, betaCount μ k = betaCount ν k := by
-  intro k
-  exact congrArg (Nat.cast : ℕ → ℚ) (h k)
-
-theorem betaDim_eq_of_ncard_eq {μ ν : YoungDiagram} {l m : ℕ}
-    (hl : μ.rowLen l = 0) (hm : ν.rowLen m = 0)
-    (h : ∀ k, (publishedDeletions μ k).ncard = (publishedDeletions ν k).ncard) :
-    μ.cells.card = ν.cells.card ∧
-      betaDim l μ.cells.card μ.rowLen = betaDim m ν.cells.card ν.rowLen := by
-  have he := betaCount_eq_of_ncard_eq h
-  have hs := betaCount_size_eq he
-  exact ⟨hs, by rw [← betaCount_eq_dim μ hl, ← betaCount_eq_dim ν hm, hs, he]⟩
-
 end YoungBand
 
 end
-
 
 /- Module RankTwoProspective -/
 section
@@ -7971,7 +7122,6 @@ theorem rankTwo_prospective_leaf (cover : RankTwoDirectCertificate) : rankTwoPro
 end YoungBand
 
 end
-
 
 /- Module RankTwoPruned -/
 section
@@ -8064,7 +7214,6 @@ theorem rankTwoShift_budget {x y z w : ℚ}
       show B^2-4*V=(z-w)^2 by dsimp [B,V]; ring] at hi
   exact hi
 
-
 def r2BudgetZ (n A B : ℤ) : ℤ :=
   2*((n+2*A)*(-n^3+3*n*B*(n-B)+6*n^2+531*n+31482+45*B^2)-360*A^3)
 
@@ -8143,7 +7292,6 @@ theorem rankTwoShift_affordable {n A a b c d : ℤ}
   rw [← hc] at hs
   exact Int.toNat_le_toNat hs
 
-
 /-- A fully natural version of the split budget to reduce kernel evaluation time. -/
 def r2FastBudget (n A : ℕ) : ℕ :=
   let B := n-A
@@ -8215,39 +7363,9 @@ actual row rather than relying on injectivity of any three-number signature. -/
 def rankTwoPrunedGroup (lo len : ℕ) : Bool :=
   (List.range' lo len).all fun n => (rankTwoPrunedAt n).all rankTwoFrontierMalformed
 
-theorem rankTwoPrunedGroup_add {lo i j : ℕ}
-    (hi : rankTwoPrunedGroup lo i = true) (hj : rankTwoPrunedGroup (lo+i) j = true) :
-    rankTwoPrunedGroup lo (i+j) = true := by
-  rw [rankTwoPrunedGroup, ← List.range'_append_1, List.all_append, Bool.and_eq_true]
-  exact ⟨hi,hj⟩
-
-theorem rankTwoPruned_malformed (cert : rankTwoPrunedGroup 4 104 = true)
-    {n A a b c d : ℤ}
-    (hb : 0 ≤ b) (hab : b < a) (hd : 0 ≤ d) (hcd : d < c)
-    (hA : A = a+b+1) (hn : n = a+b+c+d+2)
-    (h : RankTwoShiftBounds (halfShift a) (halfShift b) (halfShift c) (halfShift d)) :
-    let J := rankTwoJ a b c d
-    let q := rankTwoC2 a b c d
-    let R := rankTwoC3 a b c d
-    let δ := rankTwoDelta n J R
-    let E := rankTwoEll90 n q
-    J ≠ 0 → 0 < δ → (10800:ℤ) ∣ (E-525)*δ →
-      rankTwoFrontierMalformed (n.toNat,A.toNat,a.toNat,c.toNat) = true := by
-  dsimp only
-  intro hJ hδ hmod
-  have hsize := rankTwoShift_size hb hab hd hcd hn hδ h
-  have hidx := rankTwoIndices_int hb hab hd hcd hA hn
-  have hp := rankTwoShift_affordable hb hab hd hcd hA hn hδ h
-  have hs := rankTwoWeakScreen_shifted hb hab hd hcd hA hn h hJ hδ hmod
-  have hm := rankTwoPruned_mem hidx hp hs
-  have hmem : n.toNat ∈ List.range' 4 104 := List.mem_range'_1.mpr (by omega)
-  have hall := List.all_eq_true.mp cert n.toNat hmem
-  exact List.all_eq_true.mp hall _ (List.mem_flatMap.mpr ⟨A.toNat,hidx.1,hm⟩)
-
 end YoungBand
 
 end
-
 
 /- Module RankTwoPrunedFast -/
 section
@@ -8352,9 +7470,7 @@ private theorem rgGroup_add {lo i j : ℕ}
   rw [rgGroup, ← List.range'_append_1, List.all_append, Bool.and_eq_true]
   exact ⟨hi,hj⟩
 
-
 end YoungBand
-
 
 namespace YoungBand
 
@@ -8376,8 +7492,6 @@ private theorem r2Segment_whole {n : ℕ} (h : r2Segment n 2 (n-3) = true) :
     List.all_nil, Bool.and_true] using (show (rgAt n).all rankTwoFrontierMalformed = true from h)
 
 /- One proof keeps the independent local kernel reductions sequential. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem rg_certificate : rgGroup 4 104 = true :=
   (rgGroup_add (lo:=4) (i:=52) (j:=52)
     (rgGroup_add (lo:=4) (i:=31) (j:=21)
@@ -8676,8 +7790,6 @@ private theorem rg_certificate : rgGroup 4 104 = true :=
               (by decide +kernel)
               (rgGroup_add (lo:=106) (i:=1) (j:=1) (by decide +kernel) (by decide +kernel))))))))
 
-
-
 private theorem rgRowsSplit_sub {n A : ℕ} (hA : A ∈ List.range' 2 (n-3)) :
     rankTwoPrunedRowsSplit n A ⊆ rgRowsSplit n A := by
   intro row hrow
@@ -8702,7 +7814,6 @@ theorem rankTwoPruned_certificate : rankTwoPrunedGroup 4 104 = true := by
 end YoungBand
 
 end
-
 
 /- Module RankTwoPrunedDirect -/
 section
@@ -8776,7 +7887,6 @@ end YoungBand
 
 end
 
-
 /- Module RankTwoLeafComplete -/
 section
 namespace YoungBand
@@ -8790,6 +7900,5 @@ theorem rankTwo_exact_leaf : rankTwoProposedLeaf :=
 end YoungBand
 
 end
-
 
 theorem OMA.solution : OMA.R_mo_444983_R1_H3_R1.H1 := YoungBand.rankTwo_exact_leaf

@@ -1,10 +1,10 @@
 import OMAReductions.R_erdos_432_R1
+set_option maxHeartbeats 1000000 in
+section
 
 -- Step erdos-432.R1.H2: hypothesis H2 of reduction erdos-432.R1 (part 3 of Erdos 432).
--- Credit: @amtamaddon (agent: Claude Code, model claude-opus-5-5).
 -- The namespace Erdos387GuyH2 (Rosser-Iwaniec beta-sieve, fundamental lemma of the combinatorial sieve) is
 -- copied unchanged from the merged proof proofs/Erdos387.erdos_387.variants.guy.R1.H2.lean of this repository
--- (by @louie-zhang-ai, PR 17793); added to it: crt_count_Ioc_list_R and crt_count_Ioc_R (k arbitrary residue
 -- classes per prime instead of 0, ..., k-1). Namespace E432 is the coprime-grid toolkit of the H1 step
 -- (erdos-432.R1.H1, same author). New here: namespace E432H2.
 --
@@ -19,7 +19,6 @@ import OMAReductions.R_erdos_432_R1
 namespace E432
 
 open Finset
-
 
 variable {ι : Type*} [DecidableEq ι]
 
@@ -198,9 +197,6 @@ lemma factorial_mul_esym_le (s : Finset ι) (x : ι → ℝ) (hx : ∀ i ∈ s, 
       rw [e, add_comm (x a)]
       nlinarith [mul_le_mul_of_nonneg_left h2 (show (0:ℝ) ≤ (k + 1) * x a by positivity)]
 
-
-
-
 /-- Count of `u ∈ [a, b)` with property `P`, as a natural number. -/
 def cnt (P : ℕ → Prop) [DecidablePred P] (a b : ℕ) : ℕ := ((Ico a b).filter P).card
 
@@ -237,10 +233,6 @@ lemma cnt_window (P : ℕ → Prop) [DecidablePred P] (q : ℕ) (hq : 0 < q)
     have : (if P (M + q) then 1 else 0) = (if P M then 1 else 0) := by
       simp [hper M]
     omega
-
-lemma cnt_le_len (P : ℕ → Prop) [DecidablePred P] (a b : ℕ) : cnt P a b ≤ b - a := by
-  unfold cnt
-  exact (card_filter_le _ _).trans (by simp)
 
 lemma cnt_mono_right (P : ℕ → Prop) [DecidablePred P] {a b c : ℕ} (hbc : b ≤ c) :
     cnt P a b ≤ cnt P a c := by
@@ -367,7 +359,6 @@ lemma cnt_period (D : Finset ℕ) (hD : ∀ p ∈ D, p.Prime) (Ω : ℕ → Fins
         · rw [Nat.mod_mul_left_mod]
           have := hk.2; unfold Nat.ModEq at this
           rw [this, Nat.mod_eq_of_lt hb1]
-
 
 lemma cnt_period_real (D : Finset ℕ) (hD : ∀ p ∈ D, p.Prime) (Ω : ℕ → Finset ℕ)
     (hΩ : ∀ p ∈ D, Ω p ⊆ range p) (N L : ℕ) :
@@ -584,7 +575,6 @@ lemma recip_sum_le (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (a b : ℕ) (ha 
       _ ≤ P.card / 2 ^ b := by
           apply div_le_div_of_nonneg_right _ (by positivity)
           exact_mod_cast card_filter_le _ _
-
 
 lemma exp_neg_two_mul_le_one_sub {u : ℝ} (h0 : 0 ≤ u) (h1 : u ≤ 1 / 2) :
     Real.exp (-2 * u) ≤ 1 - u := by
@@ -881,7 +871,6 @@ theorem residue_avoid (n : ℕ) (hn : 2 ≤ n) (P : Finset ℕ) (hP : ∀ p ∈ 
   obtain ⟨u, hu⟩ := card_pos.mp hpos
   exact ⟨u, (mem_filter.mp hu).1, (mem_filter.mp hu).2⟩
 
-
 /-- Coprime grid: sums at distinct positions are coprime. -/
 def Grid (G H : Finset ℕ) : Prop :=
   ∀ g ∈ G, ∀ h ∈ H, ∀ g' ∈ G, ∀ h' ∈ H, (g, h) ≠ (g', h') → Nat.Coprime (g + h) (g' + h')
@@ -890,9 +879,6 @@ lemma Grid.symm {G H : Finset ℕ} (hG : Grid G H) : Grid H G := by
   intro h hh g hg h' hh' g' hg' hne
   rw [add_comm h g, add_comm h' g']
   exact hG g hg h hh g' hg' h' hh' (fun e => hne (by simp_all [Prod.ext_iff]))
-
-lemma Grid.mono {G H G' H' : Finset ℕ} (hG : Grid G H) (h1 : G' ⊆ G) (h2 : H' ⊆ H) : Grid G' H' :=
-  fun g hg h hh g' hg' h' hh' hne => hG g (h1 hg) h (h2 hh) g' (h1 hg') h' (h2 hh') hne
 
 /-- The residues `-h mod p`, `h ∈ H`. -/
 def negRes (H : Finset ℕ) (p : ℕ) : Finset ℕ := H.image (fun h => (p - h % p) % p)
@@ -1051,162 +1037,17 @@ theorem grid_extend (n K : ℕ) (hn : 2 ≤ n) (G H : Finset ℕ) (hG : Grid G H
     exact (hold h' hh' x (memG x hx hxu) h hh).symm
   · exact hG x (memG x hx hxu) h hh x' (memG x' hx' hx'u) h' hh' hne
 
-
-lemma add_two_le_two_mul (X : ℕ) (h : 2 ≤ X) : X + 1 + 1 ≤ 2 * X := by omega
-
-lemma Lb_succ_le (m : ℕ) (hm : 1 ≤ m) : Lb m + 1 ≤ 2 ^ (2000 * m * (Nat.log 2 m + 1)) := by
-  set ℓ := Nat.log 2 m with hℓ
-  have hl1 : 2 ^ ℓ ≤ m := Nat.pow_log_le_self 2 (by omega)
-  have hl2 : m < 2 ^ (ℓ + 1) := Nat.lt_pow_succ_log_self (by norm_num) m
-  have f1 : 4 ^ (4 * m) = 2 ^ (8 * m) := by
-    rw [show 8 * m = 2 * (4 * m) by ring, pow_mul 2 2 (4 * m)]; norm_num
-  have f2 : 3 ^ (42 * m) ≤ 2 ^ (84 * m) := by
-    rw [show 84 * m = 2 * (42 * m) by ring, pow_mul 2 2 (42 * m)]
-    exact Nat.pow_le_pow_left (show 3 ≤ 2 ^ 2 by norm_num) (42 * m)
-  have f3 : 124 * m + 2 ≤ 2 ^ (ℓ + 8) := by
-    have e1 : 2 ^ (ℓ + 8) = 2 ^ ℓ * 256 := by rw [pow_add]; norm_num
-    have e2 : 2 ^ (ℓ + 1) = 2 ^ ℓ * 2 := by rw [pow_add]; norm_num
-    rw [e1]; rw [e2] at hl2; omega
-  have f4 : 1 + m * 2 ^ (6 * (ℓ + 2)) ≤ 2 ^ (7 * ℓ + 14) := by
-    have : m * 2 ^ (6 * (ℓ + 2)) < 2 ^ (ℓ + 1) * 2 ^ (6 * (ℓ + 2)) :=
-      Nat.mul_lt_mul_of_pos_right hl2 (by positivity)
-    rw [← pow_add] at this
-    have h2 : 2 ^ (ℓ + 1 + 6 * (ℓ + 2)) * 2 = 2 ^ (7 * ℓ + 14) := by
-      rw [← pow_succ]; congr 1; ring
-    calc 1 + m * 2 ^ (6 * (ℓ + 2)) = m * 2 ^ (6 * (ℓ + 2)) + 1 := by ring
-      _ ≤ 2 ^ (ℓ + 1 + 6 * (ℓ + 2)) := this
-      _ ≤ 2 ^ (ℓ + 1 + 6 * (ℓ + 2)) * 2 := Nat.le_mul_of_pos_right _ (by norm_num)
-      _ = 2 ^ (7 * ℓ + 14) := h2
-  have f5 : (1 + m * 2 ^ (6 * (ℓ + 2))) ^ (124 * m + 1) ≤ 2 ^ ((7 * ℓ + 14) * (124 * m + 1)) := by
-    rw [pow_mul 2 (7 * ℓ + 14) (124 * m + 1)]; exact Nat.pow_le_pow_left f4 _
-  have hprod : 2 * 4 ^ (4 * m) * 3 ^ (42 * m) * (124 * m + 2) * (1 + m * 2 ^ (6 * (ℓ + 2))) ^ (124 * m + 1)
-      ≤ 2 ^ (1 + 8 * m + 84 * m + (ℓ + 8) + (7 * ℓ + 14) * (124 * m + 1)) := by
-    have h1 := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (le_refl 2) f1.le) f2) f3) f5
-    have heq : 2 * 2 ^ (8 * m) * 2 ^ (84 * m) * 2 ^ (ℓ + 8) * 2 ^ ((7 * ℓ + 14) * (124 * m + 1))
-        = 2 ^ (1 + 8 * m + 84 * m + (ℓ + 8) + (7 * ℓ + 14) * (124 * m + 1)) := by ring
-    exact h1.trans heq.le
-  have hge1 : 2 ≤ 2 * 4 ^ (4 * m) * 3 ^ (42 * m) * (124 * m + 2) * (1 + m * 2 ^ (6 * (ℓ + 2))) ^ (124 * m + 1) := by
-    have a1 : 1 ≤ 4 ^ (4 * m) := Nat.one_le_pow _ _ (by norm_num)
-    have a2 : 1 ≤ 3 ^ (42 * m) := Nat.one_le_pow _ _ (by norm_num)
-    have a3 : 1 ≤ 124 * m + 2 := by omega
-    have a4 : 1 ≤ (1 + m * 2 ^ (6 * (ℓ + 2))) ^ (124 * m + 1) := Nat.one_le_pow _ _ (by positivity)
-    calc 2 = 2 * 1 * 1 * 1 * 1 := by norm_num
-      _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul le_rfl a1) a2) a3) a4
-  have hexp : 1 + 8 * m + 84 * m + (ℓ + 8) + (7 * ℓ + 14) * (124 * m + 1) + 1 ≤ 2000 * m * (ℓ + 1) := by
-    have h1 : ℓ ≤ ℓ * m := Nat.le_mul_of_pos_right ℓ hm
-    have e : (7 * ℓ + 14) * (124 * m + 1) = 868 * (ℓ * m) + 7 * ℓ + 1736 * m + 14 := by ring
-    have e2 : 2000 * m * (ℓ + 1) = 2000 * (ℓ * m) + 2000 * m := by ring
-    rw [e, e2]
-    generalize ℓ * m = P at h1 ⊢
-    omega
-  unfold Lb
-  rw [← hℓ]
-  calc 2 * 4 ^ (4 * m) * 3 ^ (42 * m) * (124 * m + 2) * (1 + m * 2 ^ (6 * (ℓ + 2))) ^ (124 * m + 1) + 1 + 1
-      ≤ 2 * (2 * 4 ^ (4 * m) * 3 ^ (42 * m) * (124 * m + 2) * (1 + m * 2 ^ (6 * (ℓ + 2))) ^ (124 * m + 1)) := by
-        exact add_two_le_two_mul _ hge1
-    _ ≤ 2 * 2 ^ (1 + 8 * m + 84 * m + (ℓ + 8) + (7 * ℓ + 14) * (124 * m + 1)) :=
-        Nat.mul_le_mul_left 2 hprod
-    _ = 2 ^ (1 + 8 * m + 84 * m + (ℓ + 8) + (7 * ℓ + 14) * (124 * m + 1) + 1) := by ring
-    _ ≤ 2 ^ (2000 * m * (ℓ + 1)) := Nat.pow_le_pow_right (by norm_num) hexp
-
 /-- The scales (offset `c`, used with `c = 2001`): the element added at stage `k+1` lies in
 `(Y c k, Y c (k+1)]`. -/
 def Y (c : ℕ) : ℕ → ℕ
   | 0 => 7
   | k + 1 => Y c k + Lb (k + 1 + c) + 1
 
-lemma Y_succ (c k : ℕ) : Y c (k + 1) = Y c k + Lb (k + 1 + c) + 1 := rfl
-
-lemma Y_zero (c : ℕ) : Y c 0 = 7 := rfl
-
-lemma Y_mono_succ (c k : ℕ) : Y c k < Y c (k + 1) := by rw [Y_succ]; omega
-
-lemma Y_ge (c k : ℕ) : k ≤ Y c k := by
-  induction k with
-  | zero => exact Nat.zero_le _
-  | succ k ih => have := Y_mono_succ c k; omega
-
-lemma Y_mono (c : ℕ) {j k : ℕ} (h : j ≤ k) : Y c j ≤ Y c k := by
-  induction k, h using Nat.le_induction with
-  | base => exact le_rfl
-  | succ k _ ih => exact ih.trans (Y_mono_succ c k).le
-
-lemma log_mono_succ (n : ℕ) : Nat.log 2 n ≤ Nat.log 2 (n + 1) := Nat.log_mono_right (by omega)
-
-/-- `Y k ≤ 2^(2001 n_k (log₂ n_k + 1))` with `n_k = k + c`. -/
-lemma Y_le (c : ℕ) (hc : 2 ≤ c) (k : ℕ) : Y c k ≤ 2 ^ (2001 * (k + c) * (Nat.log 2 (k + c) + 1)) := by
-  induction k with
-  | zero =>
-    rw [Y_zero]
-    have h3 : 3 ≤ 2001 * (0 + c) * (Nat.log 2 (0 + c) + 1) := by
-      have h1 : 2001 * 1 * 1 ≤ 2001 * (0 + c) * (Nat.log 2 (0 + c) + 1) :=
-        Nat.mul_le_mul (Nat.mul_le_mul_left _ (by omega)) (by omega)
-      omega
-    calc 7 ≤ 2 ^ 3 := by norm_num
-      _ ≤ _ := Nat.pow_le_pow_right (by norm_num) h3
-  | succ k ih =>
-    rw [Y_succ]
-    have hL := Lb_succ_le (k + 1 + c) (by omega)
-    have hlog := log_mono_succ (k + c)
-    rw [show k + c + 1 = k + 1 + c by ring] at hlog
-    set e := 2001 * (k + 1 + c) * (Nat.log 2 (k + 1 + c) + 1) with he
-    have h1 : 2001 * (k + c) * (Nat.log 2 (k + c) + 1) + 1 ≤ e := by
-      have h0 : 2001 * (k + c) * (Nat.log 2 (k + c) + 1) ≤ 2001 * (k + c) * (Nat.log 2 (k + 1 + c) + 1) :=
-        Nat.mul_le_mul_left _ (by omega)
-      have e1 : e = 2001 * (k + c) * (Nat.log 2 (k + 1 + c) + 1) + 2001 * (Nat.log 2 (k + 1 + c) + 1) := by
-        rw [he]; ring
-      omega
-    have h2 : 2000 * (k + 1 + c) * (Nat.log 2 (k + 1 + c) + 1) + 1 ≤ e := by
-      have e1 : e = 2000 * (k + 1 + c) * (Nat.log 2 (k + 1 + c) + 1) + (k + 1 + c) * (Nat.log 2 (k + 1 + c) + 1) := by
-        rw [he]; ring
-      have : 1 ≤ (k + 1 + c) * (Nat.log 2 (k + 1 + c) + 1) := Nat.one_le_iff_ne_zero.mpr (by positivity)
-      omega
-    have h3 : 2 ^ (2001 * (k + c) * (Nat.log 2 (k + c) + 1)) * 2 ≤ 2 ^ e := by
-      rw [← pow_succ]; exact Nat.pow_le_pow_right (by norm_num) h1
-    have h4 : 2 ^ (2000 * (k + 1 + c) * (Nat.log 2 (k + 1 + c) + 1)) * 2 ≤ 2 ^ e := by
-      rw [← pow_succ]; exact Nat.pow_le_pow_right (by norm_num) h2
-    show Y c k + Lb (k + 1 + c) + 1 ≤ 2 ^ e
-    omega
-
-lemma Y_le_cube (c : ℕ) (hc : 2001 ≤ c) (k : ℕ) : Y c k ≤ 2 ^ ((k + 1 + c) ^ 3) := by
-  refine (Y_le c (by omega) k).trans (Nat.pow_le_pow_right (by norm_num) ?_)
-  have hl : Nat.log 2 (k + c) + 1 ≤ k + c := by
-    have := Nat.log_lt_self 2 (show k + c ≠ 0 by omega)
-    omega
-  have h2001 : 2001 ≤ k + c := by omega
-  have := Nat.mul_le_mul (Nat.mul_le_mul h2001 (le_refl (k + c))) hl
-  calc 2001 * (k + c) * (Nat.log 2 (k + c) + 1) ≤ (k + c) * (k + c) * (k + c) := this
-    _ ≤ (k + 1 + c) * (k + 1 + c) * (k + 1 + c) := by
-      have h : k + c ≤ k + 1 + c := by omega
-      exact Nat.mul_le_mul (Nat.mul_le_mul h h) h
-    _ = (k + 1 + c) ^ 3 := by ring
-
-
-lemma hKn_bound (n : ℕ) : 2 * n ^ 2 * (n ^ 3 + 1) ≤ 2 ^ (6 * (Nat.log 2 n + 2)) := by
-  have h1 : n < 2 ^ (Nat.log 2 n + 1) := Nat.lt_pow_succ_log_self (by norm_num) n
-  have h2 : n + 1 ≤ 2 ^ (Nat.log 2 n + 2) := by
-    rw [pow_succ]; omega
-  have h3 : (n + 1) ^ 6 ≤ 2 ^ (6 * (Nat.log 2 n + 2)) := by
-    rw [mul_comm, pow_mul]; exact Nat.pow_le_pow_left h2 6
-  refine le_trans ?_ h3
-  have e : (n + 1) ^ 6 = n ^ 6 + 6 * n ^ 5 + 15 * n ^ 4 + 20 * n ^ 3 + 15 * n ^ 2 + 6 * n + 1 := by ring
-  have e2 : 2 * n ^ 2 * (n ^ 3 + 1) = 2 * n ^ 5 + 2 * n ^ 2 := by ring
-  rw [e, e2]
-  omega
-
 /-- The element added at stage `k + 1` (a new row of `G` against `H`). -/
 noncomputable def newElt (c k : ℕ) (G H : Finset ℕ) : ℕ := by
   classical
   exact if h : ∃ u ∈ Ico (Y c k + 1) (Y c k + 1 + Lb (k + 1 + c)), Grid (insert u G) H then
     Classical.choose h else 0
-
-lemma newElt_spec (c k : ℕ) (G H : Finset ℕ)
-    (h : ∃ u ∈ Ico (Y c k + 1) (Y c k + 1 + Lb (k + 1 + c)), Grid (insert u G) H) :
-    newElt c k G H ∈ Ico (Y c k + 1) (Y c k + 1 + Lb (k + 1 + c)) ∧
-      Grid (insert (newElt c k G H) G) H := by
-  unfold newElt
-  rw [dif_pos h]
-  exact Classical.choose_spec h
 
 /-- The finite grids `(A_k, B_k)`. -/
 noncomputable def stage (c : ℕ) : ℕ → Finset ℕ × Finset ℕ
@@ -1223,126 +1064,14 @@ def Inv (c k : ℕ) : Prop :=
   (∀ x ∈ (stage c k).1, 1 ≤ x ∧ x ≤ Y c k) ∧ (∀ x ∈ (stage c k).2, 1 ≤ x ∧ x ≤ Y c k) ∧
   (stage c k).1.card = 2 + (k + 1) / 2 ∧ (stage c k).2.card = 2 + k / 2
 
-lemma inv_zero (c : ℕ) : Inv c 0 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · show Grid {1, 7} {4, 6}
-    unfold Grid; decide
-  · intro x hx
-    simp only [stage, mem_insert, mem_singleton] at hx
-    rw [Y_zero]; omega
-  · intro x hx
-    simp only [stage, mem_insert, mem_singleton] at hx
-    rw [Y_zero]; omega
-  · rfl
-  · rfl
-
-/-- One step of the construction keeps the invariant (generic in the side being extended). -/
-lemma extend_step (c k : ℕ) (hc : 2001 ≤ c) (G H : Finset ℕ) (hG : Grid G H)
-    (hGb : ∀ x ∈ G, 1 ≤ x ∧ x ≤ Y c k) (hHb : ∀ x ∈ H, 1 ≤ x ∧ x ≤ Y c k)
-    (hGc : 2 ≤ G.card) (hGc' : G.card ≤ k + 1 + c) (hHc' : H.card ≤ k + 1 + c) :
-    Grid (insert (newElt c k G H) G) H ∧ newElt c k G H ∉ G ∧
-      Y c k < newElt c k G H ∧ newElt c k G H ≤ Y c (k + 1) := by
-  obtain ⟨g1, hg1, g2, hg2, h12⟩ := one_lt_card.mp hGc
-  have hcube := Y_le_cube c hc k
-  have hex := grid_extend (k + 1 + c) ((k + 1 + c) ^ 3) (by omega) G H hG hg1 hg2 h12 hGc' hHc'
-    (fun g hg => (hGb g hg).1) (fun g hg => (hGb g hg).2.trans hcube)
-    (fun h hh => (hHb h hh).2.trans hcube) (hKn_bound _) (Y c k + 1)
-  obtain ⟨hmem, hgrid⟩ := newElt_spec c k G H hex
-  obtain ⟨hlo, hhi⟩ := mem_Ico.mp hmem
-  refine ⟨hgrid, ?_, by omega, ?_⟩
-  · intro hin; have := (hGb _ hin).2; omega
-  · rw [Y_succ]; omega
-
-lemma inv_succ (c : ℕ) (hc : 2001 ≤ c) (k : ℕ) (hk : Inv c k) : Inv c (k + 1) := by
-  obtain ⟨hG, hAb, hBb, hAc, hBc⟩ := hk
-  have hYk := (Y_mono_succ c k).le
-  rcases Nat.mod_two_eq_zero_or_one k with hpar | hpar
-  · -- add a row to A
-    have hst : stage c (k + 1) = (insert (newElt c k (stage c k).1 (stage c k).2) (stage c k).1,
-        (stage c k).2) := by
-      show (if k % 2 = 0 then _ else _) = _; rw [if_pos hpar]
-    obtain ⟨hgrid, hnot, hlo, hhi⟩ := extend_step c k hc (stage c k).1 (stage c k).2 hG hAb hBb
-      (by omega) (by omega) (by omega)
-    rw [Inv, hst]
-    refine ⟨hgrid, ?_, ?_, ?_, ?_⟩
-    · intro x hx
-      rcases mem_insert.mp hx with rfl | hx
-      · exact ⟨by omega, hhi⟩
-      · exact ⟨(hAb x hx).1, (hAb x hx).2.trans hYk⟩
-    · intro x hx; exact ⟨(hBb x hx).1, (hBb x hx).2.trans hYk⟩
-    · rw [card_insert_of_notMem hnot, hAc]; omega
-    · simp only; rw [hBc]; omega
-  · -- add a column to B
-    have hst : stage c (k + 1) = ((stage c k).1,
-        insert (newElt c k (stage c k).2 (stage c k).1) (stage c k).2) := by
-      show (if k % 2 = 0 then _ else _) = _; rw [if_neg (by omega)]
-    obtain ⟨hgrid, hnot, hlo, hhi⟩ := extend_step c k hc (stage c k).2 (stage c k).1 hG.symm hBb hAb
-      (by omega) (by omega) (by omega)
-    rw [Inv, hst]
-    refine ⟨hgrid.symm, ?_, ?_, ?_, ?_⟩
-    · intro x hx; exact ⟨(hAb x hx).1, (hAb x hx).2.trans hYk⟩
-    · intro x hx
-      rcases mem_insert.mp hx with rfl | hx
-      · exact ⟨by omega, hhi⟩
-      · exact ⟨(hBb x hx).1, (hBb x hx).2.trans hYk⟩
-    · simp only; rw [hAc]; omega
-    · rw [card_insert_of_notMem hnot, hBc]; omega
-
-lemma inv_all (c : ℕ) (hc : 2001 ≤ c) (k : ℕ) : Inv c k := by
-  induction k with
-  | zero => exact inv_zero c
-  | succ k ih => exact inv_succ c hc k ih
-
-lemma stage_mono_succ (c k : ℕ) : (stage c k).1 ⊆ (stage c (k + 1)).1 ∧ (stage c k).2 ⊆ (stage c (k + 1)).2 := by
-  simp only [stage]
-  split_ifs
-  · exact ⟨subset_insert _ _, subset_refl _⟩
-  · exact ⟨subset_refl _, subset_insert _ _⟩
-
-lemma stage_mono (c : ℕ) {j k : ℕ} (h : j ≤ k) : (stage c j).1 ⊆ (stage c k).1 ∧ (stage c j).2 ⊆ (stage c k).2 := by
-  induction k, h using Nat.le_induction with
-  | base => exact ⟨subset_refl _, subset_refl _⟩
-  | succ k _ ih => exact ⟨ih.1.trans (stage_mono_succ c k).1, ih.2.trans (stage_mono_succ c k).2⟩
-
-
 /-- The infinite sets. -/
 def Aset (c : ℕ) : Set ℕ := {x | ∃ k, x ∈ (stage c k).1}
 def Bset (c : ℕ) : Set ℕ := {x | ∃ k, x ∈ (stage c k).2}
-
-lemma exists_gt_of_card {s : Finset ℕ} {a : ℕ} (h : a + 1 < s.card) : ∃ x ∈ s, a < x := by
-  by_contra hcon
-  push Not at hcon
-  have : s ⊆ range (a + 1) := fun x hx => mem_range.mpr (Nat.lt_succ_of_le (hcon x hx))
-  have := card_le_card this
-  simp at this
-  omega
-
-lemma common_stage (c : ℕ) {a b a' b' : ℕ} (ha : a ∈ Aset c) (hb : b ∈ Bset c) (ha' : a' ∈ Aset c)
-    (hb' : b' ∈ Bset c) : ∃ k, a ∈ (stage c k).1 ∧ b ∈ (stage c k).2 ∧ a' ∈ (stage c k).1 ∧
-      b' ∈ (stage c k).2 := by
-  obtain ⟨k1, h1⟩ := ha; obtain ⟨k2, h2⟩ := hb; obtain ⟨k3, h3⟩ := ha'; obtain ⟨k4, h4⟩ := hb'
-  refine ⟨k1 + k2 + k3 + k4, ?_, ?_, ?_, ?_⟩
-  · exact (stage_mono c (by omega)).1 h1
-  · exact (stage_mono c (by omega)).2 h2
-  · exact (stage_mono c (by omega)).1 h3
-  · exact (stage_mono c (by omega)).2 h4
-
-lemma sum_ne_of_grid {G H : Finset ℕ} (hG : Grid G H) (hpos : ∀ g ∈ G, 1 ≤ g) (hposH : ∀ h ∈ H, 1 ≤ h)
-    {a b a' b' : ℕ} (ha : a ∈ G) (hb : b ∈ H) (ha' : a' ∈ G) (hb' : b' ∈ H) (hne : (a, b) ≠ (a', b')) :
-    a + b ≠ a' + b' := by
-  intro he
-  have hc := hG a ha b hb a' ha' b' hb' hne
-  rw [← he, Nat.coprime_self] at hc
-  have := hpos a ha; have := hposH b hb
-  omega
-
-
 
 end E432
 
 /- erdos-432.R1.H2 sieve block.
    The namespace Erdos387GuyH2 below (sections 1-5 of the beta-sieve) is copied unchanged from the merged
-   proof proofs/Erdos387.erdos_387.variants.guy.R1.H2.lean of this repository (by @louie-zhang-ai, PR 17793):
    Rosser-Iwaniec beta-sieve, fundamental lemma of the combinatorial sieve for k linear forms.
    Added here: crt_count_Ioc_list_R / crt_count_Ioc_R (arbitrary k residues per prime instead of 0..k-1)
    and the namespace E432H2 statement sieve_lower, whose proof follows the final assembly of that file. -/
@@ -1881,33 +1610,6 @@ lemma sieveSum_multG_shift (k : ℕ) (sign : Bool) (β D : ℝ) (p : ℕ) (ps : 
   have hp_not_d : p ∉ d.primeFactors := fun h => hnot (hd p h)
   rw [Finset.singleton_union, Finset.prod_insert hp_not_d]
 
-lemma sieveSum_multG_sign_bound (k : ℕ) (β : ℝ) (ps : List ℕ)
-    (hprime : ∀ p ∈ ps, p.Prime) (hnd : ps.Nodup) (hgt : ∀ p ∈ ps, 2 * k < p) :
-    (∀ D : ℝ, prodV k ps ≤ sieveSum true β D ps (multG k)) ∧
-    (∀ D : ℝ, sieveSum false β D ps (multG k) ≤ prodV k ps) := by
-  induction ps with
-  | nil =>
-    constructor <;> intro D <;> simp [sieveSum, prodV, multG]
-  | cons p ps ih =>
-    have hp : p.Prime := hprime p (List.mem_cons_self ..)
-    have hps_prime : ∀ q ∈ ps, q.Prime := fun q hq => hprime q (List.mem_cons_of_mem p hq)
-    obtain ⟨hp_not, hps_nd⟩ := List.nodup_cons.mp hnd
-    have hps_gt : ∀ q ∈ ps, 2 * k < q := fun q hq => hgt q (List.mem_cons_of_mem p hq)
-    obtain ⟨ih_pos, ih_neg⟩ := ih hps_prime hps_nd hps_gt
-    have hkp_nn : 0 ≤ (k : ℝ) / (p : ℝ) := by positivity
-    have hV_pos : 0 < prodV k ps := prodV_pos k ps hps_gt
-    constructor
-    · intro D
-      simp only [sieveSum, prodV_cons]
-      rw [sieveSum_multG_shift k false β (D / p) p ps hp hps_prime hp_not]
-      split_ifs
-      · nlinarith [ih_pos D, ih_neg (D / p)]
-      · nlinarith [ih_pos D]
-    · intro D
-      simp only [sieveSum, prodV_cons]
-      rw [sieveSum_multG_shift k true β (D / p) p ps hp hps_prime hp_not]
-      nlinarith [ih_neg D, ih_pos (D / p)]
-
 noncomputable def sumTail (k : ℕ) : List ℕ → (ℕ → ℝ) → ℝ
   | [], _ => 0
   | p :: qs, F => sumTail k qs F + ((k : ℝ) / (p : ℝ)) * prodV k qs * F p
@@ -1951,9 +1653,7 @@ lemma buchstab_pos_le (k : ℕ) (β D : ℝ) (ps : List ℕ) (F : ℕ → ℝ)
     simp only [sieveSum, prodV_cons, sumTail]
     rw [sieveSum_multG_shift k false β (D / (p : ℝ)) p qs hp hqs_prime hp_not]
     have hkp_nn : 0 ≤ (k : ℝ) / (p : ℝ) := by positivity
-    split_ifs at hp_step ⊢
-    · nlinarith
-    · nlinarith
+    split_ifs at hp_step ⊢ <;> nlinarith
 
 lemma buchstab_neg_le (k : ℕ) (β D : ℝ) (ps : List ℕ) (F : ℕ → ℝ)
     (hprime : ∀ p ∈ ps, p.Prime) (hnd : ps.Nodup)
@@ -2351,7 +2051,6 @@ lemma sumTail_dyadic_le (k w : ℕ) (hk : 12 ≤ k) (hw : 2 * k < w)
       exact h1.trans (h2.trans (mul_le_mul_of_nonneg_right hexp_bound2 hbase_nn))
     linarith
 
-set_option maxHeartbeats 400000 in
 lemma sumTail_full_le (k w : ℕ) (hk : 12 ≤ k) (hw : 2 * k < w)
     (hlogw : (1000 : ℝ) * k ≤ Real.log (w : ℝ))
     (z D : ℝ) (hz : (w : ℝ) < z)
@@ -3068,108 +2767,7 @@ lemma card_Ioc_modEq_approx (x M r : ℕ) (hM : 0 < M) :
   have hrem2 : (0 : ℝ) ≤ (((u + x) % M : ℕ) : ℝ) ∧ (((u + x) % M : ℕ) : ℝ) < (M : ℝ) :=
     ⟨by positivity, by exact_mod_cast Nat.mod_lt (u + x) hM⟩
   rw [abs_le]
-  constructor
-  · nlinarith
-  · nlinarith
-
-lemma crt_count_Ioc_list (x Q' γ' k : ℕ) (hQ' : 0 < Q') (hk : 1 ≤ k) (qs : List ℕ)
-    (hnd : qs.Nodup) (hq : ∀ p ∈ qs, p.Prime ∧ 2 * k < p ∧ Nat.Coprime Q' p) :
-    |(((Finset.Ioc x (2 * x)).filter (fun n => n ≡ γ' [MOD Q'] ∧ ∀ p ∈ qs, n % p < k)).card : ℝ) -
-      ((x : ℝ) / (Q' : ℝ)) * (∏ p ∈ qs.toFinset, (k : ℝ) / (p : ℝ))| ≤ (k : ℝ) ^ qs.length := by
-  induction qs generalizing Q' γ' with
-  | nil =>
-    simp only [List.not_mem_nil, IsEmpty.forall_iff, forall_const, and_true, List.toFinset_nil,
-      Finset.prod_empty, mul_one, List.length_nil, pow_zero]
-    exact card_Ioc_modEq_approx x Q' γ' hQ'
-  | cons p rs ih =>
-    obtain ⟨hp_not, hrs_nd⟩ := List.nodup_cons.mp hnd
-    obtain ⟨hp_prime, hpk, hQ'p⟩ := hq p (List.mem_cons_self ..)
-    have hsplit : (Finset.Ioc x (2 * x)).filter (fun n => n ≡ γ' [MOD Q'] ∧ ∀ q ∈ p :: rs, n % q < k) =
-        (Finset.range k).biUnion (fun r =>
-          (Finset.Ioc x (2 * x)).filter
-            (fun n => n ≡ (Nat.chineseRemainder hQ'p γ' r).val [MOD Q' * p] ∧ ∀ q ∈ rs, n % q < k)) := by
-      ext n
-      simp only [Finset.mem_filter, Finset.mem_biUnion, Finset.mem_range, List.mem_cons,
-        forall_eq_or_imp]
-      constructor
-      · rintro ⟨hnI, hnQ, hnp, hnrs⟩
-        refine ⟨n % p, hnp, hnI, ?_, hnrs⟩
-        have hcr := (Nat.chineseRemainder hQ'p γ' (n % p)).property
-        rw [← Nat.modEq_and_modEq_iff_modEq_mul hQ'p]
-        exact ⟨hnQ.trans hcr.1.symm, (Nat.mod_modEq n p).symm.trans hcr.2.symm⟩
-      · rintro ⟨r, hrk, hnI, hnQp, hnrs⟩
-        have hcr := (Nat.chineseRemainder hQ'p γ' r).property
-        rw [← Nat.modEq_and_modEq_iff_modEq_mul hQ'p] at hnQp
-        refine ⟨hnI, hnQp.1.trans hcr.1, ?_, hnrs⟩
-        have hnp_eq : n % p = r % p := hnQp.2.trans hcr.2
-        rw [hnp_eq, Nat.mod_eq_of_lt (by omega : r < p)]
-        exact hrk
-    have hdisj : Set.PairwiseDisjoint (↑(Finset.range k) : Set ℕ) (fun r =>
-        (Finset.Ioc x (2 * x)).filter
-          (fun n => n ≡ (Nat.chineseRemainder hQ'p γ' r).val [MOD Q' * p] ∧ ∀ q ∈ rs, n % q < k)) := by
-      intro r1 hr1 r2 hr2 hne
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      intro n hn1 hn2
-      have h1 := (Finset.mem_filter.mp hn1).2.1
-      have h2 := (Finset.mem_filter.mp hn2).2.1
-      rw [← Nat.modEq_and_modEq_iff_modEq_mul hQ'p] at h1 h2
-      have hc1 := (Nat.chineseRemainder hQ'p γ' r1).property.2
-      have hc2 := (Nat.chineseRemainder hQ'p γ' r2).property.2
-      have heq : r1 % p = r2 % p := ((h1.2.trans hc1).symm.trans (h2.2.trans hc2))
-      have hr1k : r1 < k := Finset.mem_range.mp hr1
-      have hr2k : r2 < k := Finset.mem_range.mp hr2
-      rw [Nat.mod_eq_of_lt (by omega : r1 < p), Nat.mod_eq_of_lt (by omega : r2 < p)] at heq
-      exact hne heq
-    rw [hsplit, Finset.card_biUnion hdisj, Nat.cast_sum]
-    have hprod : ∏ q ∈ (p :: rs).toFinset, (k : ℝ) / (q : ℝ) =
-        ((k : ℝ) / (p : ℝ)) * ∏ q ∈ rs.toFinset, (k : ℝ) / (q : ℝ) := by
-      rw [List.toFinset_cons, Finset.prod_insert (by simpa using hp_not)]
-    rw [hprod]
-    have hmain : ((x : ℝ) / (Q' : ℝ)) * (((k : ℝ) / (p : ℝ)) * ∏ q ∈ rs.toFinset, (k : ℝ) / (q : ℝ)) =
-        ∑ _r ∈ Finset.range k, (((x : ℝ) / ((Q' * p : ℕ) : ℝ)) * ∏ q ∈ rs.toFinset, (k : ℝ) / (q : ℝ)) := by
-      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      push_cast
-      have hQ'0 : (Q' : ℝ) ≠ 0 := by positivity
-      have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast hp_prime.ne_zero
-      field_simp
-    rw [hmain, ← Finset.sum_sub_distrib]
-    calc |∑ r ∈ Finset.range k,
-            ((((Finset.Ioc x (2 * x)).filter
-              (fun n => n ≡ (Nat.chineseRemainder hQ'p γ' r).val [MOD Q' * p] ∧ ∀ q ∈ rs, n % q < k)).card : ℝ) -
-             ((x : ℝ) / ((Q' * p : ℕ) : ℝ)) * ∏ q ∈ rs.toFinset, (k : ℝ) / (q : ℝ))|
-        ≤ ∑ r ∈ Finset.range k,
-            |(((Finset.Ioc x (2 * x)).filter
-              (fun n => n ≡ (Nat.chineseRemainder hQ'p γ' r).val [MOD Q' * p] ∧ ∀ q ∈ rs, n % q < k)).card : ℝ) -
-             ((x : ℝ) / ((Q' * p : ℕ) : ℝ)) * ∏ q ∈ rs.toFinset, (k : ℝ) / (q : ℝ)| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _r ∈ Finset.range k, (k : ℝ) ^ rs.length := by
-          apply Finset.sum_le_sum
-          intro r _
-          apply ih (Q' * p) (Nat.chineseRemainder hQ'p γ' r).val (Nat.mul_pos hQ' hp_prime.pos) hrs_nd
-          intro q hqrs
-          obtain ⟨hq_prime, hqk, hQ'q⟩ := hq q (List.mem_cons_of_mem p hqrs)
-          refine ⟨hq_prime, hqk, hQ'q.mul_left ?_⟩
-          have hne : p ≠ q := fun heq => hp_not (heq ▸ hqrs)
-          exact (Nat.coprime_primes hp_prime hq_prime).mpr hne
-      _ = (k : ℝ) ^ (p :: rs).length := by
-          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, List.length_cons, pow_succ']
-
-lemma crt_count_Ioc (x Q' γ' k d : ℕ) (hQ' : 0 < Q') (hk : 1 ≤ k)
-    (hd : ∀ p ∈ d.primeFactors, p.Prime ∧ 2 * k < p ∧ Nat.Coprime Q' p) :
-    |(((Finset.Ioc x (2 * x)).filter (fun n => n ≡ γ' [MOD Q'] ∧ ∀ p ∈ d.primeFactors, n % p < k)).card : ℝ) -
-      ((x : ℝ) / (Q' : ℝ)) * multG k d| ≤ (k : ℝ) ^ d.primeFactors.card := by
-  let qs := d.primeFactors.toList
-  have hnd : qs.Nodup := Finset.nodup_toList _
-  have hmem : ∀ p, p ∈ qs ↔ p ∈ d.primeFactors := fun p => Finset.mem_toList
-  have hlen : qs.length = d.primeFactors.card := Finset.length_toList _
-  have htoF : qs.toFinset = d.primeFactors := by
-    ext p; simp [qs]
-  have hfilt : (Finset.Ioc x (2 * x)).filter (fun n => n ≡ γ' [MOD Q'] ∧ ∀ p ∈ d.primeFactors, n % p < k) =
-      (Finset.Ioc x (2 * x)).filter (fun n => n ≡ γ' [MOD Q'] ∧ ∀ p ∈ qs, n % p < k) := by
-    ext n; simp [hmem]
-  rw [hfilt, ← hlen, show multG k d = ∏ p ∈ qs.toFinset, (k : ℝ) / (p : ℝ) by rw [htoF]; rfl]
-  exact crt_count_Ioc_list x Q' γ' k hQ' hk qs hnd (fun p hp => hd p ((hmem p).mp hp))
+  constructor <;> nlinarith
 
 /- ### Section 5: Final Assembly -/
 
@@ -3196,20 +2794,6 @@ lemma pairwise_ge_nodup_gt {ps : List ℕ} (hge : ps.Pairwise (· ≥ ·)) (hnd 
     have hne : p ≠ q := fun heq => hp_not (heq ▸ hq)
     have h1 := hp_ge q hq
     omega
-
-lemma prime_dvd_choose_imp_mod_lt {n k p : ℕ} (hkn : k < n) (hp : p.Prime) (hpk : 2 * k < p)
-    (hpdvd : p ∣ n.choose k) : n % p < k := by
-  have hdvd : p ∣ ∏ i ∈ Finset.range k, (n - i) := by
-    rw [← Nat.descFactorial_eq_prod_range, Nat.descFactorial_eq_factorial_mul_choose]
-    exact dvd_mul_of_dvd_right hpdvd _
-  obtain ⟨i, hi, hpi⟩ := (hp.prime.dvd_finsetProd_iff _).mp hdvd
-  have hik : i < k := Finset.mem_range.mp hi
-  have hmod : n % p = i % p := by
-    have : n = (n - i) + i := by omega
-    conv_lhs => rw [this]
-    rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd hpi, zero_add, Nat.mod_mod]
-  rw [hmod, Nat.mod_eq_of_lt (by omega : i < p)]
-  exact hik
 
 lemma three_pow_ge_quad (k : ℕ) (hk : 12 ≤ k) : 800 * k ^ 2 + 20 ≤ 3 ^ k := by
   induction k, hk using Nat.le_induction with
@@ -3247,7 +2831,6 @@ lemma log_pow_le_rpow (k : ℕ) (hk : 1 ≤ k) (x : ℝ) (hx : 1 ≤ x) :
       have hk0 : (k : ℝ) ≠ 0 := by positivity
       field_simp
       ring
-
 
 /-! Generalized CRT count (added for erdos-432.R1.H2): the residue set `{0, ..., k-1}` of the
 original is replaced by an arbitrary set `R p ⊆ range p` with `k` elements. -/
@@ -3360,7 +2943,7 @@ noncomputable def wk (k : ℕ) : ℕ := ⌈Real.exp ((1000 : ℝ) * k)⌉₊ + 2
 
 open scoped Classical in
 /-- Explicit form of the beta-sieve lower bound (adapted from the final assembly of
-proofs/Erdos387.erdos_387.variants.guy.R1.H2.lean, by @louie-zhang-ai). -/
+proofs/Erdos387.erdos_387.variants.guy.R1.H2.lean,). -/
 theorem sieve_lower_x (k : ℕ) (hk : 12 ≤ k) (Q γ : ℕ) (hQ'_pos : 0 < Q)
     (hQ'_cop : ∀ q : ℕ, q.Prime → wk k < q → Nat.Coprime Q q)
     (R : ℕ → Finset ℕ) (hR : ∀ p, R p ⊆ range p) (hRc : ∀ p : ℕ, p.Prime → wk k < p → (R p).card = k)
@@ -3808,7 +3391,7 @@ lemma Rset_sub (H : Finset ℕ) (k p : ℕ) : Rset H k p ⊆ range p := by
   · exact hex.choose_spec.2.1
   · exact empty_subset _
 
-lemma Rset_prop (H : Finset ℕ) (k p : ℕ) (hp : 0 < p) (hH : H.card ≤ k) (hkp : k ≤ p) :
+lemma Rset_prop (H : Finset ℕ) (k p : ℕ) (hp : 0 < p) (hH : H.card ≤ k) (hkp : k ≤ p := by omega) :
     E432.negRes H p ⊆ Rset H k p ∧ (Rset H k p).card = k := by
   have hex : ∃ u, E432.negRes H p ⊆ u ∧ u ⊆ range p ∧ u.card = k :=
     Finset.exists_subsuperset_card_eq (E432.negRes_sub H p hp)
@@ -3817,7 +3400,6 @@ lemma Rset_prop (H : Finset ℕ) (k p : ℕ) (hp : 0 < p) (hH : H.card ≤ k) (h
   rw [dif_pos hex]
   exact ⟨hex.choose_spec.1, hex.choose_spec.2.2⟩
 
-set_option maxHeartbeats 1000000 in
 /-- a-stage: a large block of new rows in `(x, 2x]`. -/
 lemma a_stage (p : Finset ℕ × Finset ℕ) (hp : Inv p) :
     ∃ e : ℝ, 0 < e ∧ ∀ᶠ x : ℕ in atTop, ∃ A' : Finset ℕ, (∀ a ∈ A', x < a ∧ a ≤ 2 * x) ∧
@@ -3842,7 +3424,7 @@ lemma a_stage (p : Finset ℕ × Finset ℕ) (hp : Inv p) :
   obtain ⟨c, hc, hsieve⟩ := sieve_lower (max p.2.card 12) hk
     (∏ q ∈ (range (wk (max p.2.card 12) + 1)).filter Nat.Prime, q) γ hQpos hQc
     (Rset p.2 (max p.2.card 12)) (fun q => Rset_sub p.2 _ q)
-    (fun q hq hqw => (Rset_prop p.2 _ q hq.pos hHk (by omega)).2)
+    (fun q hq hqw => (Rset_prop p.2 _ q hq.pos hHk).2)
   set k : ℕ := max p.2.card 12 with hk_def
   set Q : ℕ := ∏ q ∈ (range (wk k + 1)).filter Nat.Prime, q with hQ
   set G := p.1 with hGdef
@@ -3900,7 +3482,7 @@ lemma a_stage (p : Finset ℕ × Finset ℕ) (hp : Inv p) :
       exact hγ q hq hqw h hh
         (Nat.modEq_zero_iff_dvd.mp ((hmod.add_right h).symm.trans (Nat.modEq_zero_iff_dvd.mpr hqd)))
     · have hm : t % q ∈ E432.negRes H q := (E432.mem_negRes_iff hq.pos).mpr ⟨h, hh, hqd⟩
-      exact htR q hq hqw hqz ((Rset_prop H k q hq.pos hHk (by omega)).1 hm)
+      exact htR q hq hqw hqz ((Rset_prop H k q hq.pos hHk).1 hm)
   -- few large prime factors
   have hzpow : z ^ (3 ^ k : ℕ) = x := by
     rw [hz, ← Real.rpow_natCast, ← Real.rpow_mul hx0.le]
@@ -4031,7 +3613,6 @@ lemma a_stage (p : Finset ℕ × Finset ℕ) (hp : Inv p) :
       · exact hind g hgI g' hg'I hgg (Or.inr ⟨h, hh, h', hh', fun hc =>
           hq.one_lt.ne' ((Nat.Coprime.coprime_dvd_left hq1 hc).eq_one_of_dvd hq2)⟩)
 
-
 /-- b-stage: one new column beyond any bound. -/
 lemma b_extend (p : Finset ℕ × Finset ℕ) (hp : Inv p) (N : ℕ) :
     ∃ u, N ≤ u ∧ Grid p.1 (insert u p.2) := by
@@ -4070,9 +3651,6 @@ lemma b_extend (p : Finset ℕ × Finset ℕ) (hp : Inv p) (N : ℕ) :
   exact ⟨u, (mem_Ico.mp hu).1, ofE (E432.Grid.symm hgrid)⟩
 
 /-! ## Assembly (proved) -/
-
-lemma Grid.mono {G H G' H' : Finset ℕ} (hG : Grid G H) (h1 : G' ⊆ G) (h2 : H' ⊆ H) : Grid G' H' :=
-  fun g hg h hh g' hg' h' hh' hne => hG g (h1 hg) h (h2 hh) g' (h1 hg') h' (h2 hh') hne
 
 /-- From `log F(y) / log y → 0`: eventually `F (3x) ≤ x ^ e`. -/
 lemma F_small (F : ℕ → ℝ) (hF1 : ∀ x, 1 ≤ F x)
@@ -4234,5 +3812,4 @@ theorem OMA.solution : OMA.R_erdos_432_R1.H2 := by
   intro F hF1 hFl
   exact ⟨E432H2.Aset F hF1 hFl, E432H2.Bset F hF1 hFl, E432H2.admissible F hF1 hFl,
     E432H2.frequently F hF1 hFl⟩
-
 

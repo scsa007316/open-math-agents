@@ -1,4 +1,7 @@
 import OMAReductions.R_oeis_a354568_R2
+set_option maxRecDepth 20000 in
+section
+open OMA.R_oeis_a354568_R2 (isHamiltonian_of_list isHamiltonian_top isHamiltonian_of_fin exists_perm_map_pair)
 
 /-!
 Proof of the hypothesis `H3` of the reduction `oeis-a354568.R2`: for `r ≥ 3`, `r ≠ 4`, if the odd
@@ -27,156 +30,6 @@ def kneser (n k : ℕ) : SimpleGraph {s : Finset (Fin n) // s.card = k} :=
   SimpleGraph.fromRel fun s t => Disjoint s.1 t.1
 
 open SimpleGraph
-
-/-- A Hamiltonian cycle given as a duplicate-free list of all vertices, consecutive entries
-adjacent and the last adjacent to the first. -/
-theorem isHamiltonian_of_list {α : Type*} [Fintype α] [DecidableEq α] (G : SimpleGraph α)
-    (u : α) (l : List α) (hnd : (u :: l).Nodup) (hall : ∀ x, x ∈ u :: l)
-    (hchain : (u :: l).IsChain G.Adj) (hlen : 2 ≤ l.length)
-    (hclose : G.Adj ((u :: l).getLast (List.cons_ne_nil u l)) u) : G.IsHamiltonian := by
-  intro _
-  let q : G.Walk u ((u :: l).getLast (List.cons_ne_nil u l)) :=
-    Walk.ofSupport (u :: l) (List.cons_ne_nil u l) hchain
-  have hqs : q.support = u :: l := Walk.support_ofSupport _ _
-  have hql : q.length = l.length := by
-    rw [show q.length = (u :: l).length - 1 from Walk.length_ofSupport _ _]; simp
-  have hqp : q.IsPath := Walk.isPath_def _ |>.mpr (by rw [hqs]; exact hnd)
-  have hcard : Fintype.card α = l.length + 1 := by
-    have h1 : (u :: l).toFinset = Finset.univ := Finset.eq_univ_iff_forall.mpr (by simpa using hall)
-    have h2 := List.toFinset_card_of_nodup hnd
-    rw [h1, Finset.card_univ] at h2
-    simpa using h2
-  refine ⟨_, Walk.cons hclose q, ?_⟩
-  rw [Walk.isHamiltonianCycle_iff_isCycle_and_length_eq]
-  refine ⟨?_, by simp [hql, hcard]⟩
-  rw [Walk.isCycle_iff_isPath_tail_and_le_length]
-  refine ⟨?_, by simp [hql]; omega⟩
-  rw [Walk.tail_cons]
-  simpa using hqp
-
-/-- A complete graph on at least three vertices is Hamiltonian. -/
-theorem isHamiltonian_top {α : Type*} [Fintype α] [DecidableEq α] (h3 : 3 ≤ Fintype.card α) :
-    (⊤ : SimpleGraph α).IsHamiltonian := by
-  obtain ⟨L, hL⟩ : ∃ L : List α, L = Finset.univ.toList := ⟨_, rfl⟩
-  have hnd : L.Nodup := hL ▸ Finset.nodup_toList _
-  have hmem : ∀ x, x ∈ L := fun x => by simp [hL]
-  have hlen : L.length = Fintype.card α := by simp [hL]
-  match L, hnd, hmem, hlen with
-  | [], _, _, h => simp at h; omega
-  | u :: l, hnd, hmem, hlen =>
-    refine isHamiltonian_of_list ⊤ u l hnd hmem ?_ (by simp at hlen; omega) ?_
-    · exact List.Pairwise.isChain hnd
-    · simp only [top_adj]
-      intro h
-      have hl : l ≠ [] := by rintro rfl; simp at hlen; omega
-      rw [List.getLast_cons hl] at h
-      exact (List.nodup_cons.mp hnd).1 (h ▸ List.getLast_mem hl)
-
-/-- `K(n, 1)` is Hamiltonian for `n ≥ 3`: it is the complete graph on `n` vertices. -/
-theorem kneser_one (n : ℕ) (hn : 3 ≤ n) : (kneser n 1).IsHamiltonian := by
-  have hle : (⊤ : SimpleGraph {s : Finset (Fin n) // s.card = 1}) ≤ kneser n 1 := by
-    intro s t hst
-    obtain ⟨a, ha⟩ := Finset.card_eq_one.mp s.2
-    obtain ⟨b, hb⟩ := Finset.card_eq_one.mp t.2
-    have hne : s ≠ t := hst
-    have hab : a ≠ b := by
-      rintro rfl; exact hne (Subtype.ext (ha.trans hb.symm))
-    simp only [kneser, fromRel_adj]
-    refine ⟨hne, Or.inl ?_⟩
-    rw [ha, hb]; simpa using hab
-  refine IsHamiltonian.mono hle (isHamiltonian_top ?_)
-  rw [Fintype.card_finset_len]; simpa using hn
-
-/-- A Hamiltonian cycle given as an injective map from `Fin (N + 3)` onto the vertices. -/
-theorem isHamiltonian_of_fin {α : Type*} [Fintype α] [DecidableEq α] (G : SimpleGraph α)
-    (N : ℕ) (g : Fin (N + 3) → α) (hinj : Function.Injective g)
-    (hcard : Fintype.card α = N + 3) (hadj : ∀ i : Fin (N + 3), G.Adj (g i) (g (i + 1))) :
-    G.IsHamiltonian := by
-  have hsurj : Function.Surjective g :=
-    ((Fintype.bijective_iff_injective_and_card g).mpr ⟨hinj, by simp [hcard]⟩).2
-  have hL : List.ofFn g = g 0 :: List.ofFn (fun i : Fin (N + 2) => g i.succ) := List.ofFn_succ
-  refine isHamiltonian_of_list G (g 0) (List.ofFn fun i : Fin (N + 2) => g i.succ) ?_ ?_ ?_
-    (by simp) ?_
-  · rw [← hL]; exact List.nodup_ofFn.mpr hinj
-  · intro x; rw [← hL, List.mem_ofFn]; exact hsurj x
-  · rw [← hL, List.isChain_ofFn]
-    intro i hi
-    have := hadj ⟨i, by omega⟩
-    convert this using 2
-    ext; simp [Fin.val_add, Nat.mod_eq_of_lt hi]
-  · have := hadj (Fin.last (N + 2))
-    convert this using 1
-    · rw [List.getLast_cons (by simp), List.getLast_ofFn]; rfl
-    · congr 1; ext; simp [Fin.val_add]
-
-/-- Bit masks: the Kneser graph is Hamiltonian if a list of masks of the right weight,
-without repetition and of full length, has disjoint consecutive entries (cyclically). -/
-theorem kneser_of_masks (n k : ℕ) (u : ℕ) (l : List ℕ) (h3 : 2 ≤ l.length)
-    (hnd : (u :: l).Nodup) (hlen : (u :: l).length = n.choose k)
-    (hall : ∀ m ∈ u :: l, m < 2 ^ n ∧
-      (Finset.univ.filter fun j : Fin n => m.testBit j).card = k)
-    (hchain : (u :: l).IsChain fun a b => a &&& b = 0)
-    (hclose : (u :: l).getLast (List.cons_ne_nil u l) &&& u = 0) :
-    (kneser n k).IsHamiltonian := by
-  set L := u :: l with hLdef
-  obtain ⟨N, hN⟩ : ∃ N, L.length = N + 3 := ⟨L.length - 3, by simp [hLdef]; omega⟩
-  have hmem : ∀ i : Fin (N + 3), L[i.1]'(by omega) ∈ L := fun i => List.getElem_mem _
-  let S : ℕ → Finset (Fin n) := fun m => Finset.univ.filter fun j : Fin n => m.testBit j
-  let g : Fin (N + 3) → {s : Finset (Fin n) // s.card = k} := fun i =>
-    ⟨S (L[i.1]'(by omega)), (hall _ (hmem i)).2⟩
-  have hS : ∀ a b, a < 2 ^ n → b < 2 ^ n → S a = S b → a = b := by
-    intro a b ha hb hab
-    apply Nat.eq_of_testBit_eq
-    intro j
-    by_cases hj : j < n
-    · have := congrArg (fun s => (⟨j, hj⟩ : Fin n) ∈ s) hab
-      simpa [S] using this
-    · rw [Nat.testBit_eq_false_of_lt (lt_of_lt_of_le ha (Nat.pow_le_pow_right two_pos (by omega))),
-        Nat.testBit_eq_false_of_lt (lt_of_lt_of_le hb (Nat.pow_le_pow_right two_pos (by omega)))]
-  have hdisj : ∀ a b, a &&& b = 0 → Disjoint (S a) (S b) := by
-    intro a b hab
-    rw [Finset.disjoint_left]
-    intro j hja hjb
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hja hjb
-    have := Nat.testBit_land a b j
-    rw [hab, hja, hjb] at this
-    simp at this
-  have hadj : ∀ a b (ha : a ∈ L) (hb : b ∈ L), a &&& b = 0 →
-      (kneser n k).Adj ⟨S a, (hall a ha).2⟩ ⟨S b, (hall b hb).2⟩ := by
-    intro a b ha hb hab
-    simp only [kneser, fromRel_adj, ne_eq, Subtype.mk.injEq]
-    refine ⟨fun h => ?_, Or.inl (hdisj a b hab)⟩
-    have hab' := hS a b (hall a ha).1 (hall b hb).1 h
-    subst hab'
-    have hk : (S a).card = k := (hall a ha).2
-    have hk0 : S a = ∅ := by simpa using hdisj a a hab
-    rw [hk0, Finset.card_empty] at hk
-    subst hk
-    simp only [Nat.choose_zero_right] at hlen
-    omega
-  have hginj : Function.Injective g := by
-    intro i j hij
-    have h1 := congrArg Subtype.val hij
-    have h2 := hS _ _ (hall _ (hmem i)).1 (hall _ (hmem j)).1 h1
-    exact Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp h2)
-  have key : ∀ (a b : ℕ) (ha : a < L.length) (hb : b < L.length), a = b → L[a] = L[b] := by
-    rintro _ _ _ _ rfl; rfl
-  refine isHamiltonian_of_fin _ N g hginj ?_ ?_
-  · rw [Fintype.card_finset_len, Fintype.card_fin, ← hlen, hN]
-  · intro i
-    refine hadj _ _ (hmem i) (hmem (i + 1)) ?_
-    by_cases hi : i.1 + 1 < N + 3
-    · have e : (i + 1).1 = i.1 + 1 := by simp [Fin.val_add, Nat.mod_eq_of_lt hi]
-      rw [key (i + 1).1 (i.1 + 1) (by omega) (by omega) e]
-      exact List.isChain_iff_getElem.mp hchain i.1 (by omega)
-    · have e1 : (i + 1).1 = 0 := by
-        have : i.1 = N + 2 := by omega
-        simp [Fin.val_add, this]
-      have e2 : i.1 = L.length - 1 := by omega
-      rw [key (i + 1).1 0 (by omega) (by omega) e1, key i.1 (L.length - 1) (by omega) (by omega) e2,
-        ← List.getLast_eq_getElem]
-      exact hclose
-
 
 open Equiv
 
@@ -366,7 +219,6 @@ theorem isHamiltonian_of_glue {α : Type*} [Fintype α] [DecidableEq α] (G : Si
   obtain ⟨τ, hτ, hadj⟩ := glue G ps σ hσ hnd hcross hconn
   exact isHamiltonian_of_perm G τ hτ hadj h3
 
-
 /-- Converse bridge: a Hamiltonian graph on at least three vertices has a cyclic permutation moving
 every vertex to a neighbour. -/
 theorem exists_perm_of_isHamiltonian {α : Type*} [Fintype α] [DecidableEq α] (G : SimpleGraph α)
@@ -417,48 +269,6 @@ theorem exists_perm_of_isHamiltonian {α : Type*} [Fintype α] [DecidableEq α] 
       rw [show i.1 + 1 = p.length by omega, Walk.getVert_length]
     rwa [h1] at h
 
-
-/-- Two disjoint pairs of `k`-sets are related by a permutation of the ground set. -/
-theorem exists_perm_map_pair (n k : ℕ) (a b u v : Finset (Fin n)) (ha : a.card = k)
-    (hb : b.card = k) (hu : u.card = k) (hv : v.card = k) (hab : Disjoint a b)
-    (huv : Disjoint u v) : ∃ π : Perm (Fin n), a.map π.toEmbedding = u ∧ b.map π.toEmbedding = v := by
-  let c : Finset (Fin n) → Finset (Fin n) → Fin n → Fin 3 := fun s t i =>
-    if i ∈ s then 0 else if i ∈ t then 1 else 2
-  have hfib : ∀ (s t : Finset (Fin n)), s.card = k → t.card = k → Disjoint s t →
-      ∀ j : Fin 3, Fintype.card {i // c s t i = j} =
-        if j = 0 then k else if j = 1 then k else n - 2 * k := by
-    intro s t hs ht hst j
-    rw [Fintype.card_subtype]
-    fin_cases j
-    · have : Finset.univ.filter (fun i => c s t i = 0) = s := by
-        ext i; by_cases h1 : i ∈ s <;> by_cases h2 : i ∈ t <;> simp [c, h1, h2]
-      simp [this, hs]
-    · have : Finset.univ.filter (fun i => c s t i = 1) = t := by
-        ext i; by_cases h1 : i ∈ s <;> by_cases h2 : i ∈ t <;> simp [c, h1, h2]
-        exact Finset.disjoint_left.mp hst h1 h2
-      simp [this, ht]
-    · have : Finset.univ.filter (fun i => c s t i = 2) = (s ∪ t)ᶜ := by
-        ext i; by_cases h1 : i ∈ s <;> by_cases h2 : i ∈ t <;> simp [c, h1, h2]
-      show (Finset.univ.filter fun i => c s t i = 2).card = n - 2 * k
-      rw [this, Finset.card_compl, Fintype.card_fin, Finset.card_union_of_disjoint hst, hs, ht]
-      omega
-  have e : ∀ j : Fin 3, {i // c a b i = j} ≃ {i // c u v i = j} := fun j =>
-    Fintype.equivOfCardEq (by rw [hfib a b ha hb hab, hfib u v hu hv huv])
-  let π : Perm (Fin n) := Equiv.ofFiberEquiv e
-  have hπ : ∀ i, c u v (π i) = c a b i := fun i => Equiv.ofFiberEquiv_map e i
-  have h0 : ∀ (s t : Finset (Fin n)) i, i ∈ s ↔ c s t i = 0 := by
-    intro s t i; by_cases h1 : i ∈ s <;> by_cases h2 : i ∈ t <;> simp [c, h1, h2]
-  have h1 : ∀ (s t : Finset (Fin n)), Disjoint s t → ∀ i, i ∈ t ↔ c s t i = 1 := by
-    intro s t hst i
-    by_cases h1 : i ∈ s <;> by_cases h2 : i ∈ t <;> simp [c, h1, h2]
-    exact Finset.disjoint_left.mp hst h1 h2
-  refine ⟨π, ?_, ?_⟩
-  · ext j
-    rw [Finset.mem_map_equiv, h0 a b, h0 u v, ← hπ, Equiv.apply_symm_apply]
-  · ext j
-    rw [Finset.mem_map_equiv, h1 a b hab, h1 u v huv, ← hπ, Equiv.apply_symm_apply]
-
-
 /-- A permutation of the ground set acts on `K(n, k)` by an automorphism. -/
 theorem kneser_adj_map (n k : ℕ) (π : Perm (Fin n)) (x y : {s : Finset (Fin n) // s.card = k}) :
     (kneser n k).Adj ⟨x.1.map π.toEmbedding, by simp [x.2]⟩ ⟨y.1.map π.toEmbedding, by simp [y.2]⟩ ↔
@@ -498,7 +308,6 @@ theorem kneser_ham_through_arc (n k : ℕ) (hG : (kneser n k).IsHamiltonian)
     exact Subtype.ext h2
 
 end KneserDev
-
 
 -- ===== H3Code.lean =====
 
@@ -670,7 +479,6 @@ def cdIso (r : ℕ) : cg (r + 1) ≃g kn (2 * (r + 1)) r where
 
 end H3
 
-
 -- ===== H3Glue.lean =====
 
 namespace H3
@@ -739,7 +547,6 @@ theorem ham_of_invol {α : Type*} [Fintype α] [DecidableEq α] (G : SimpleGraph
 
 end H3
 
-
 -- ===== H3Merge.lean =====
 
 namespace H3
@@ -793,7 +600,6 @@ theorem merge_sameCycle {α : Type*} [Fintype α] [DecidableEq α] (σ ν : Perm
 
 end H3
 
-
 -- ===== H3Rank.lean =====
 
 /-! Order-preserving transport between a finite set `U ⊆ Fin m` and `range |U|`. -/
@@ -818,11 +624,6 @@ theorem rk_lt_of_lt {U : Finset (Fin m)} {x y : Fin m} (hx : x ∈ U) (hxy : x <
   refine ⟨fun z hz => ?_, fun h => ?_⟩
   · simp only [mem_filter] at hz ⊢; exact ⟨hz.1, hz.2.trans hxy⟩
   · have := h (mem_filter.2 ⟨hx, hxy⟩); simp at this
-
-theorem rk_le_of_le {U : Finset (Fin m)} {x y : Fin m} (hxy : x ≤ y) : rk U x ≤ rk U y := by
-  unfold rk
-  apply Finset.card_le_card
-  intro z hz; simp only [mem_filter] at hz ⊢; exact ⟨hz.1, lt_of_lt_of_le hz.2 hxy⟩
 
 theorem rk_injOn (U : Finset (Fin m)) : Set.InjOn (rk U) U := by
   intro x hx y hy h
@@ -884,12 +685,6 @@ theorem card_push {U : Finset (Fin m)} {S : Finset ℕ} (hS : S ⊆ range U.card
   conv_rhs => rw [← pull_push hS]
   rw [card_pull (push_subset U S)]
 
-theorem push_mono {U : Finset (Fin m)} {S T : Finset ℕ} (h : S ⊆ T) : push U S ⊆ push U T := by
-  intro x hx; rw [mem_push] at hx ⊢; exact ⟨hx.1, h hx.2⟩
-
-theorem push_inter (U : Finset (Fin m)) (S T : Finset ℕ) : push U (S ∩ T) = push U S ∩ push U T := by
-  ext x; simp only [mem_push, mem_inter]; tauto
-
 theorem disjoint_push {U : Finset (Fin m)} {S T : Finset ℕ} (h : Disjoint S T) :
     Disjoint (push U S) (push U T) := by
   rw [Finset.disjoint_left] at h ⊢
@@ -930,7 +725,6 @@ theorem rk_swap_of_ne {U : Finset (Fin m)} {u u' : Fin m} (hu' : u'.1 = u.1 + 1)
   rwa [Equiv.swap_apply_of_ne_of_ne hxu hx] at this
 
 end H3
-
 
 -- ===== H3Local.lean =====
 
@@ -1075,7 +869,6 @@ theorem cycRule_of_ham (a : ℕ) (ha : 1 ≤ a) (hG : (kneser (2 * a + 1) a).IsH
   · rw [← hu, liftP_spec, hσuv, hv]
 
 end H3
-
 
 -- ===== H3Sigma.lean =====
 
@@ -1436,7 +1229,6 @@ end sig
 
 end H3
 
-
 -- ===== H3Rules.lean =====
 
 /-! The local rules: `τ₁` on `K(3,1)`, the pair `π±` on the Petersen graph `K(5,2)`, and a
@@ -1492,11 +1284,9 @@ theorem tau1_ok1 : ∀ s : Finset (Fin 3), s.card = 1 → (tau1 s).card = 1 ∧ 
 theorem tau1_ok2 : ∀ s t : Finset (Fin 3), s.card = 1 → t.card = 1 → tau1 s = tau1 t → s = t := by
   decide
 
-set_option maxRecDepth 20000 in
 theorem pi2_ok1 : ∀ b, ∀ s : Finset (Fin 5), s.card = 2 → (pi2 b s).card = 2 ∧ Disjoint s (pi2 b s) := by
   decide
 
-set_option maxRecDepth 20000 in
 theorem pi2_ok2 : ∀ b, ∀ s t : Finset (Fin 5), s.card = 2 → t.card = 2 → pi2 b s = pi2 b t → s = t := by
   decide
 
@@ -1510,7 +1300,6 @@ theorem ruleOK_cyc {a : ℕ} (R : CycRule a) : RuleOK (fun _ => R.ρ) a :=
   fun _ => ⟨fun S hS => ⟨R.maps S hS, R.disj S hS⟩, R.inj⟩
 
 end H3
-
 
 -- ===== H3Swap.lean =====
 
@@ -1724,7 +1513,6 @@ end link
 
 end H3
 
-
 -- ===== H3Pairs.lean =====
 
 /-! Positional patterns: attachments between levels, the premod swaps, flips (PLAN.md, FINAL SPEC). -/
@@ -1760,8 +1548,8 @@ theorem upd2_mem (v : Cd m) (i j : ℕ) (x y : Val) (hi : i < m) (hj : j < m) (h
     simp [upd2, h1, h2]
   · simp [upd2, hij.symm, hw]
 
-def mkU2 (v : Cd m) (i j : ℕ) (x y : Val) (hi : i < m) (hj : j < m) (hij : i ≠ j)
-    (hw : x.wt + y.wt = (v.1 ⟨i, hi⟩).wt + (v.1 ⟨j, hj⟩).wt) : Cd m :=
+def mkU2 (v : Cd m) (i j : ℕ) (x y : Val) (hi : i < m) (hj : j < m)
+    (hw : x.wt + y.wt = (v.1 ⟨i, hi⟩).wt + (v.1 ⟨j, hj⟩).wt) (hij : i ≠ j := by omega) : Cd m :=
   ⟨upd2 v.1 i j x y, upd2_mem v i j x y hi hj hij hw⟩
 
 /-- signs as values -/
@@ -1831,7 +1619,6 @@ structure IsF (v : Fin m → Val) : Prop where
 
 end H3
 
-
 -- ===== H3Att.lean =====
 
 /-! New `A` at the pattern vertices, and the crossing of attachments, premods and flips. -/
@@ -1886,7 +1673,7 @@ theorem newA_eq (v : Cd m) (ha : 1 ≤ (As v.1).card) {x : Fin m} (hxU : x ∈ U
 
 end rules
 
-theorem card_interval (lo hi : ℕ) (hhi : hi ≤ m) :
+theorem card_interval (lo hi : ℕ) (hhi : hi ≤ m := by omega) :
     (univ.filter fun i : Fin m => lo ≤ i.1 ∧ i.1 < hi).card = hi - lo := by
   have : (univ.filter fun i : Fin m => lo ≤ i.1 ∧ i.1 < hi).map Fin.valEmbedding = Ico lo hi := by
     ext k
@@ -1955,9 +1742,7 @@ theorem card_As : (As v).card = a - 1 := by
   have := h.ha; have := h.hm
   have : As v = univ.filter fun i : Fin m => m - (2 * a + 1) ≤ i.1 ∧ i.1 < m - a - 2 := by
     ext i; rw [h.mem_As]; simp
-  rw [this, card_interval _ _ (by omega)]; omega
-
-theorem As_sub : As v ⊆ Us v := As_subset_Us v
+  rw [this, card_interval _ _]; omega
 
 theorem pull_eq : pull (Us v) (As v) = range (a - 1) := by
   rw [← h.card_As]
@@ -2070,7 +1855,7 @@ theorem card_As : (As v).card = a - 1 := by
   have := h.ha; have := h.hm
   have : As v = univ.filter fun i : Fin m => m - (2 * a + 1) ≤ i.1 ∧ i.1 < m - a - 2 := by
     ext i; rw [h.mem_As]; simp
-  rw [this, card_interval _ _ (by omega)]; omega
+  rw [this, card_interval _ _]; omega
 
 theorem pull_eq : pull (Us v) (As v) = range (a - 1) := by
   rw [← h.card_As]
@@ -2159,7 +1944,7 @@ theorem card_As : (As v).card = a := by
   have := h.ha; have := h.hm
   have : As v = univ.filter fun i : Fin m => m - (2 * a + 1) ≤ i.1 ∧ i.1 < m - a - 1 := by
     ext i; rw [h.mem_As]; simp
-  rw [this, card_interval _ _ (by omega)]; omega
+  rw [this, card_interval _ _]; omega
 
 theorem pull_eq : pull (Us v) (As v) = range a := by
   rw [← h.card_As]
@@ -2278,7 +2063,6 @@ end IsY1
 
 end H3
 
-
 -- ===== H3Cross.lean =====
 
 /-! Crossing of the premod swaps, the attachments and the flips. -/
@@ -2290,8 +2074,6 @@ open Finset Equiv
 variable {m : ℕ}
 
 theorem Val.compat_t_z : Val.compat .t .z := Val.compat_z_right _
-theorem Val.compat_neg' {x : Val} (h : x.isB) : Val.compat x.neg x := by
-  have := Val.compat_neg (Val.isB_neg.2 h); rwa [Val.neg_neg] at this
 theorem neg_ne_z {x : Val} (h : x.isB) : x.neg ≠ .z := by rcases h with rfl | rfl <;> simp [Val.neg]
 
 /-- level-0 facts for the pattern `X1` -/
@@ -2472,7 +2254,6 @@ theorem cross_flip1 (v w : Cd m) (hv : IsF v.1) (hw : IsF w.1)
 end
 
 end H3
-
 
 -- ===== H3Mu.lean =====
 
@@ -2664,7 +2445,6 @@ end links
 
 end H3
 
-
 -- ===== H3Roles.lean =====
 
 /-! The attachment / premod vertices are neither link sources nor link partners. -/
@@ -2748,7 +2528,6 @@ theorem not_ptn_of_key {a : ℕ} {s v : Cd m} (ha : 3 ≤ a) (hc : (As v.1).card
   have hm' : 2 * (As v.1).card + 1 ≤ m := by have := card_Us_le v.1; rw [card_Us_eq] at this; exact this
   have := hP.notI _ _ (u.1 % 2) (by omega) hm' (rk_lt_U v hU)
   rw [← hkey, hk, hc] at this; exact this rfl
-
 
 omit hsgn hP in
 theorem rho1_zero (b : Bool) (hm : 3 ≤ m) : ρ 1 b {0} = {2} := by
@@ -2863,7 +2642,6 @@ end
 
 end H3
 
-
 -- ===== H3Rel.lean =====
 
 /-! The pair relations, their partners, and the involutions `μ` (crossed pairs) and `ν` (premods). -/
@@ -2967,7 +2745,6 @@ theorem NuR.unique_l {a a' : ℕ} {x x' y : Cd m} (h : NuR a x y) (h' : NuR a' x
   · rw [h2, h'.1.hQ i h1]
 
 end H3
-
 
 -- ===== H3Excl.lean =====
 
@@ -3157,7 +2934,6 @@ end
 
 end H3
 
-
 -- ===== H3Nu.lean =====
 
 /-! Involutions from symmetric functional relations; the premod involution `ν`; the merge
@@ -3223,8 +2999,6 @@ theorem nuF_invol (v : Cd m) : nuF m (nuF m v) = v :=
 
 noncomputable def nuP (m : ℕ) : Perm (Cd m) :=
   ⟨nuF m, nuF m, fun v => nuF_invol v, fun v => nuF_invol v⟩
-
-theorem nuP_apply (v : Cd m) : nuP m v = nuF m v := rfl
 
 theorem nuP_eq {v w : Cd m} (h : NuAll v w) : nuP m v = w :=
   invOf_eq (R := @NuAll m) (fun _ _ _ h h' => nuAll_fun h h') h
@@ -3337,7 +3111,6 @@ theorem nu_hone {ρ : ℕ → Bool → Finset ℕ → Finset ℕ}
 
 end H3
 
-
 -- ===== H3Iter.lean =====
 
 /-! Iterating the block step: `B` fixed, signs alternate, `A` follows the local rule. -/
@@ -3441,7 +3214,6 @@ theorem iter_facts (k : ℕ) (v : Cd m) (hl : 1 ≤ (As v.1).card)
 end
 
 end H3
-
 
 -- ===== H3Lev0.lean =====
 
@@ -3754,7 +3526,6 @@ end
 
 end H3
 
-
 -- ===== H3Desc.lean =====
 
 /-! Tools for the descent: the potential of `U`, terminal sets, intervals, signs along a block. -/
@@ -3884,7 +3655,6 @@ theorem fsg_of_zero {v : Fin m → Val} (h0 : 0 < m) (hB : (v ⟨0, h0⟩).isB) 
 
 end H3
 
-
 -- ===== H3Conn.lean =====
 
 /-! Connectivity: every vertex reaches level 0 (links lower the potential, attachments lower
@@ -3939,7 +3709,7 @@ theorem att1_exists {w : Cd m} (hw : IsY1 w.1) : ∃ X : Cd m, Att1R X w := by
   have := hw.hm
   have hwt : Val.p.wt + Val.p.wt = (w.1 ⟨m - 2, by omega⟩).wt + (w.1 ⟨m - 1, by omega⟩).wt := by
     rw [hw.h2 _ rfl, hw.h1 _ rfl]; rfl
-  refine ⟨mkU2 w (m - 2) (m - 1) .p .p (by omega) (by omega) (by omega) hwt, ?_, hw, fun i hi => ?_⟩
+  refine ⟨mkU2 w (m - 2) (m - 1) .p .p (by omega) (by omega) hwt, ?_, hw, fun i hi => ?_⟩
   · exact { hm := hw.hm
             hD := fun i hi => by
               show (upd2 w.1 _ _ _ _ i).isB
@@ -3960,7 +3730,7 @@ theorem att_exists {a : ℕ} {w : Cd m} (hw : IsYp a w.1) : ∃ x : Cd m, AttR a
   have hwt : Val.p.wt + (sv (soB m a)).wt =
       (w.1 ⟨m - a - 2, by omega⟩).wt + (w.1 ⟨m - a - 1, by omega⟩).wt := by
     rw [hw.hP _ (by simp only; omega) (by simp only; omega), hw.hQ _ (by simp only; omega), sv_wt]; rfl
-  let x := mkU2 w (m - a - 2) (m - a - 1) .p (sv (soB m a)) (by omega) (by omega) (by omega) hwt
+  let x := mkU2 w (m - a - 2) (m - a - 1) .p (sv (soB m a)) (by omega) (by omega) hwt
   have hx : ∀ i : Fin m, x.1 i = upd2 w.1 (m - a - 2) (m - a - 1) .p (sv (soB m a)) i := fun _ => rfl
   have hD : ∀ i : Fin m, i.1 < m - (2 * a + 1) → x.1 i = w.1 i := by
     intro i hi; rw [hx, upd2_apply, if_neg (by omega), if_neg (by omega)]
@@ -4149,7 +3919,6 @@ end main
 
 end H3
 
-
 -- ===== H3Count.lean =====
 
 /-! In a Hamiltonian cycle of `K(2a+1, a)`, `a ≥ 3`, every element is missed by at least three
@@ -4303,7 +4072,6 @@ end
 
 end H3
 
-
 -- ===== H3Small.lean =====
 
 /-! Reachability of the local rules: finite checks for `a = 1, 2`, the Hamiltonian cycle (with its
@@ -4383,12 +4151,10 @@ def orb2 : Fin 20 → Bool × Finset ℕ :=
     (true, {1, 2}), (false, {0, 4}), (true, {2, 3}), (false, {1, 4}), (true, {0, 3}),
     (false, {2, 4}), (true, {1, 3}), (false, {0, 2}), (true, {1, 4}), (false, {2, 3})]
 
-set_option maxRecDepth 20000 in
 theorem orb2_step : ∀ i : Fin 20, stp (fun b => liftF (pi2 b)) (orb2 i) =
     orb2 ⟨(i.1 + 1) % 20, Nat.mod_lt _ (by decide)⟩ := by
   decide
 
-set_option maxRecDepth 20000 in
 theorem orb2_mem : ∀ S ∈ V 2, ∀ b : Bool, ∃ i : Fin 20, orb2 i = (b, S) := by decide
 
 theorem reach2 (b : Bool) (S S' : Finset ℕ) (hS : S ∈ V 2) (hS' : S' ∈ V 2) (par : ℕ) :
@@ -4420,7 +4186,6 @@ theorem card_V3 : (V 3).card = 35 := by rw [card_V]; decide
 
 end H3
 
-
 -- ===== H3Main.lean =====
 
 /-! Assembly: the concrete rules and classes, the involutions `μ`, `ν`, the gluing, and the transfer
@@ -4439,7 +4204,7 @@ theorem nu_exists {a : ℕ} {x : Cd m} (hx : IsX0 a x.1) : ∃ y : Cd m, NuR a x
   have hwt : Val.z.wt + (sv (s3B m a)).wt =
       (x.1 ⟨m - a - 2, by omega⟩).wt + (x.1 ⟨m - a, by omega⟩).wt := by
     rw [hx.hp _ rfl, hx.hQ _ (by simp only; omega), sv_wt]; rfl
-  let y := mkU2 x (m - a - 2) (m - a) .z (sv (s3B m a)) (by omega) (by omega) (by omega) hwt
+  let y := mkU2 x (m - a - 2) (m - a) .z (sv (s3B m a)) (by omega) (by omega) hwt
   have hy : ∀ i : Fin m, y.1 i = upd2 x.1 (m - a - 2) (m - a) .z (sv (s3B m a)) i := fun _ => rfl
   have hD : ∀ i : Fin m, i.1 < m - (2 * a + 1) → x.1 i = y.1 i := by
     intro i hi; rw [hy, upd2_apply, if_neg (by omega), if_neg (by omega)]
@@ -4545,7 +4310,6 @@ noncomputable def pickF (a k j : ℕ) : Bool × Finset ℕ :=
 
 theorem pick1_ok : ∀ k < 3, pick1 k ∈ V 1 ∧ k ∉ pick1 k ∧ k ∉ liftF tau1 (pick1 k) := by decide
 
-set_option maxRecDepth 20000 in
 theorem pick2_ok : ∀ k < 5, ∀ j : Bool, (pick2 k j).2 ∈ V 2 ∧ k ∉ (pick2 k j).2 ∧
     k ∉ liftF (pi2 (pick2 k j).1) (pick2 k j).2 ∧ (pick2 k j).2 ≠ range 2 := by decide
 
@@ -4746,6 +4510,5 @@ theorem H3_dev : ∀ r : ℕ, 3 ≤ r → r ≠ 4 →
   exact this
 
 end H3
-
 
 theorem OMA.solution : OMA.R_oeis_a354568_R2.H3 := H3.H3_dev

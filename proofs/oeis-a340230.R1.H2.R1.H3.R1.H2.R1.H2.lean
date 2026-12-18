@@ -11,6 +11,10 @@ import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.NumberTheory.Primorial
 import Mathlib.Tactic
 import Mathlib.Tactic.FinCases
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 section
 
 namespace A340230
@@ -105,109 +109,11 @@ inductive Chain : ℕ → ℕ → ℕ → Prop
       (tail : Chain (p+1) k u) :
       Chain lo (v+k) (p ^ (2^v-1) * u)
 
-private theorem eq_one_of_card_one {n : ℕ} (hn : n ≠ 0) (h : n.divisors.card = 1) : n = 1 := by
-  by_contra hh
-  have hs : ({1,n} : Finset ℕ) ⊆ n.divisors := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> simp [Nat.mem_divisors, hn]
-  have bound := Finset.card_le_card hs
-  simp [Ne.symm hh, h] at bound
-
-/-- Every integer in the specified divisor-count class is represented. -/
-theorem chain_of_tau (k n lo : ℕ) (hn : n ≠ 0) (ht : n.divisors.card = 2^k)
-    (rough : ∀ p : ℕ, p.Prime → p ∣ n → lo ≤ p) : Chain lo k n := by
-  induction k using Nat.strong_induction_on generalizing n lo with
-  | h k ih =>
-    by_cases hk : k = 0
-    · subst k
-      have h1 := eq_one_of_card_one hn (by simpa using ht)
-      subst n
-      exact .one lo
-    have hn1 : n ≠ 1 := by
-      rintro rfl
-      simp at ht
-      exact hk (Nat.pow_right_injective (by decide : 2 ≤ 2) (by simpa using ht.symm : 2^k = 2^0))
-    let p := n.minFac
-    let e := n.factorization p
-    let u := n / p^e
-    have hp : p.Prime := Nat.minFac_prime hn1
-    have hpn : p ∣ n := Nat.minFac_dvd n
-    have he : 0 < e := hp.factorization_pos_of_dvd hn hpn
-    have hu : 0 < u := Nat.ordCompl_pos p hn
-    have hnot : ¬ p ∣ u := Nat.not_dvd_ordCompl hp hn
-    have hm : p ^ e * u = n := Nat.ordProj_mul_ordCompl_eq_self n p
-    have htau : n.divisors.card = (e+1)*u.divisors.card := by
-      conv_lhs => rw [← hm]
-      rw [((Nat.coprime_ordCompl hp hn).pow_left e).card_divisors_mul, Nat.divisors_prime_pow hp]
-      simp [u,e]
-    have hd : e+1 ∣ 2^k := ⟨u.divisors.card, ht.symm.trans htau⟩
-    obtain ⟨v,hvk,hv⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hd
-    have hvpos : 0 < v := by
-      by_contra! h
-      have : v = 0 := by omega
-      simp [this] at hv
-      omega
-    have hchild : u.divisors.card = 2^(k-v) := by
-      rw [← Nat.pow_div hvk (by decide : 0 < 2), ← ht, htau, hv,
-        Nat.mul_div_cancel_left _ (by positivity)]
-    have hrough (q : ℕ) (hq : q.Prime) (hqu : q ∣ u) : p+1 ≤ q := by
-      have hl : p ≤ q := Nat.minFac_le_of_dvd hq.two_le (hqu.trans (Nat.ordCompl_dvd n p))
-      have hne : q ≠ p := by rintro rfl; exact hnot hqu
-      omega
-    have tail := ih (k-v) (by omega) u (p+1) hu.ne' hchild hrough
-    have chain := Chain.step hp (rough p hp hpn) hvpos tail
-    have hk' : v + (k-v) = k := by omega
-    have he' : 2^v-1 = e := by omega
-    rwa [hk', he', hm] at chain
-
-/-- The exponent sum gives a cheap safe stop in every prime loop. -/
-theorem Chain.pow_le {lo k n : ℕ} (c : Chain lo k n) : lo^k ≤ n := by
-  induction c with
-  | one => simp
-  | @step lo p k v u hp hlo hv tail ih =>
-    have he : v ≤ 2^v-1 := by have := Nat.lt_two_pow_self (n:=v); omega
-    calc
-      lo^(v+k) = lo^v * lo^k := by rw [pow_add]
-      _ ≤ p^(2^v-1) * (p+1)^k := Nat.mul_le_mul
-        ((Nat.pow_le_pow_left hlo _).trans (Nat.pow_le_pow_right hp.pos he))
-        (Nat.pow_le_pow_left (by omega) _)
-      _ ≤ _ := Nat.mul_le_mul_left _ ih
-
 theorem Chain.zero {lo n : ℕ} (c : Chain lo 0 n) : n = 1 := by
   generalize hk : 0 = k at c
   cases c with
   | one => rfl
   | step hp hlo hv tail => omega
-
-private theorem odd_power_unit {p v : ℕ} (hp : p.Prime) (hlo : 7 ≤ p) (hv : 0 < v) :
-    p^(2^v-1) ≡ p [MOD 24] := by
-  have hh (q : ℕ) (hq : 2 ≤ q) (hq' : q < p) : p % q ≠ 0 := by
-    intro h
-    have := (Nat.dvd_prime_two_le hp hq).mp (Nat.dvd_of_mod_eq_zero h)
-    omega
-  have tab : ∀ s : Fin 24, s.val%2 ≠ 0 → s.val%3 ≠ 0 → s.val^2 % 24 = 1 := by decide +kernel
-  have a := tab ⟨p%24, Nat.mod_lt p (by decide)⟩
-  have h2 : (p%24)%2 ≠ 0 := by rw [Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 24)]; exact hh 2 (by decide) (by omega)
-  have h3 : (p%24)%3 ≠ 0 := by rw [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 24)]; exact hh 3 (by decide) (by omega)
-  have hs : p^2 ≡ 1 [MOD 24] := by
-    change p^2 % 24 = 1
-    rw [Nat.pow_mod]
-    exact a h2 h3
-  obtain ⟨v,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hv)
-  have hpos : 0 < 2^v := by positivity
-  have e : 2^(v+1)-1 = 2*(2^v-1)+1 := by rw [pow_succ]; omega
-  rw [e, pow_succ, pow_mul]
-  simpa using (hs.pow (2^v-1)).mul (Nat.ModEq.refl p)
-
-/-- With an odd-prime terminal power, the target residue determines its prime residue. -/
-theorem terminal_residue {base p v : ℕ} (hp : p.Prime) (hlo : 7 ≤ p) (hv : 0 < v)
-    (hm : (base*p^(2^v-1)) % 24 = 19) : p % 24 = (19*(base%24))%24 := by
-  have he := (Nat.ModEq.refl base).mul (odd_power_unit hp hlo hv)
-  have h : (base*p)%24 = 19 := Eq.trans (show (base*p)%24 = _ from he.symm) hm
-  have tab : ∀ a r : Fin 24, (a.val*r.val)%24 = 19 → r.val = (19*a.val)%24 := by decide +kernel
-  apply tab ⟨base%24,Nat.mod_lt _ (by decide)⟩ ⟨p%24,Nat.mod_lt _ (by decide)⟩
-  simpa only [← Nat.mul_mod] using h
 
 /-- Walk an arithmetic progression, stopping as soon as its power exceeds the cap. -/
 def scan (visit : ℕ → Bool) (cap exp step : ℕ) : ℕ → ℕ → Bool
@@ -229,112 +135,6 @@ theorem scan_mem (visit : ℕ → Bool) (cap exp step fuel start j : ℕ)
       have eq : start+(j+1)*step = (start+step)+j*step := by ring
       rw [eq] at hu ⊢
       exact ih _ j hh.2 (by omega) hu
-
-/-- Check one possible contribution v to the binary logarithm of the divisor count. -/
-def inspect (bound : ℕ) (primeOK reject : ℕ → Bool) (recur : ℕ → ℕ → ℕ → Bool)
-    (k lo base v : ℕ) : Bool :=
-  let ex := 2^v-1
-  let remaining := k-v
-  let cap := bound/base
-  if remaining = 0 then
-    let strt := (lo/24)*24 + (19*(base%24))%24
-    scan (fun p => decide (p < lo) || !primeOK p || reject (base*p^ex)) cap ex 24 (bound+1) strt
-  else
-    scan (fun p => !primeOK p || recur remaining (p+1) (base*p^ex))
-      cap (ex+remaining) 1 (bound+1) lo
-
-/-- The initial depth is k. Each recursive factor consumes at least one unit. -/
-def verify (bound : ℕ) (primeOK reject : ℕ → Bool) : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, _, base => reject base
-  | depth+1, k, lo, base =>
-    if k = 0 then reject base
-    else (List.range k).all fun j => inspect bound primeOK reject
-      (verify bound primeOK reject depth) k lo base (j+1)
-
-theorem verify_sound (bound : ℕ) (primeOK reject : ℕ → Bool)
-    (prime_ok : ∀ p : ℕ, p.Prime → primeOK p = true) (depth k lo base n : ℕ)
-    (hd : k ≤ depth) (hlo : 7 ≤ lo) (hb : 0 < base) (c : Chain lo k n)
-    (hbound : base*n ≤ bound) (hmod : (base*n)%24 = 19)
-    (checked : verify bound primeOK reject depth k lo base = true) : reject (base*n) = true := by
-  induction depth generalizing k lo base n with
-  | zero =>
-    have hk : k = 0 := by omega
-    subst k
-    simpa [c.zero,verify] using checked
-  | succ depth ih =>
-    cases c with
-    | one => simpa [verify] using checked
-    | @step lo p k v u hp hlp hv tail =>
-      have ht : v+k ≠ 0 := by omega
-      simp only [verify,if_neg ht,List.all_eq_true,List.mem_range] at checked
-      have jlt : v-1 < v+k := by omega
-      have hi := checked (v-1) jlt
-      rw [show v-1+1 = v by omega] at hi
-      let e := 2^v-1
-      have he : 0 < e := by
-        change 0 < 2^v-1
-        have := Nat.lt_two_pow_self (n:=v)
-        omega
-      have hlower : p^k ≤ u :=
-        (Nat.pow_le_pow_left (by omega : p ≤ p+1) k).trans tail.pow_le
-      have hcap : p^(e+k) ≤ bound/base := by
-        apply (Nat.le_div_iff_mul_le hb).mpr
-        rw [pow_add, Nat.mul_comm _ base]
-        exact (Nat.mul_le_mul_left base (Nat.mul_le_mul_left _ hlower)).trans hbound
-      have pbound : p ≤ bound := (Nat.le_self_pow (by omega : e+k ≠ 0) p).trans
-        (hcap.trans (Nat.div_le_self _ _))
-      have hrem : v+k-v = k := by omega
-      by_cases hk : k=0
-      · subst k
-        have hu := tail.zero
-        subst u
-        simp only [Nat.mul_one] at hmod hbound ⊢
-        have hr := terminal_residue hp (hlo.trans hlp) hv hmod
-        let start := lo/24*24+(19*(base%24))%24
-        let j := p/24-lo/24
-        have hidx : start+j*24 = p := by
-          dsimp [start,j]
-          omega
-        have hj : j < bound+1 := by dsimp [j]; omega
-        simp only [inspect,hrem,ite_true] at hi
-        have hh := scan_mem _ _ _ _ _ start j hi hj
-          (by simpa only [hidx,Nat.add_zero] using hcap)
-        rw [hidx] at hh
-        simpa [not_lt.mpr hlp,prime_ok p hp,e] using hh
-      · simp only [inspect,hrem,if_neg hk] at hi
-        have hidx : lo+(p-lo)*1=p := by omega
-        have hh := scan_mem _ _ _ _ _ lo (p-lo) hi (by omega)
-          (by simpa only [hidx] using hcap)
-        rw [hidx] at hh
-        simp only [prime_ok p hp,Bool.not_true,Bool.false_or] at hh
-        have hnext :=  ih k (p+1) (base*p^e) u (by omega) (by omega) (Nat.mul_pos hb (pow_pos hp.pos _)) tail
-          (by simpa only [Nat.mul_assoc] using hbound) (by simpa only [Nat.mul_assoc] using hmod) hh
-        simpa only [Nat.mul_assoc] using hnext
-
-/-- Reduce the prime-start branch to one reflected enumeration and a rejection rule. -/
-theorem prime_start_bound (primeOK reject : ℕ → Bool)
-    (prime_ok : ∀ p : ℕ, p.Prime → primeOK p = true)
-    (checked : verify 213536830506 primeOK reject 7 7 7 1 = true)
-    (reject_sound : ∀ m : ℕ, m < 213536830501 → m.Prime → m % 24 = 13 → ((m+1)/2).Prime →
-      (m+6).Coprime 30 → (∀ i : ℕ, i < 7 →
-        (m+i).divisors.card = 2^i*m.divisors.card) → reject (m+6) = false)
-    (m : ℕ) (hp : m.Prime) (hres : m%24=13) (hh : ((m+1)/2).Prime)
-    (hc : (m+6).Coprime 30)
-    (hrun : ∀ i : ℕ, i < 7 → (m+i).divisors.card = 2^i*m.divisors.card) :
-    213536830501 ≤ m := by
-  by_contra! small
-  have ht : m.divisors.card = 2 := by simp [hp.divisors, ne_of_lt hp.one_lt]
-  have htq : (m+6).divisors.card = 2^7 := by
-    simpa [ht] using hrun 6 (by decide)
-  have rough (p : ℕ) (hprime : p.Prime) (hd : p ∣ m+6) : 7 ≤ p := by
-    by_contra! h
-    have hh30 : p ∣ 30 := by
-      interval_cases p <;> first | decide | norm_num at hprime
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hprime,hd,hh30⟩) hc
-  have rep := chain_of_tau 7 (m+6) 7 (by omega) htq rough
-  have yes := verify_sound 213536830506 primeOK reject prime_ok 7 7 7 1 (m+6)
-    (by decide) (by decide) (by decide) rep (by omega) (by omega) checked
-  simp [reject_sound m small hp hres hh hc hrun] at yes
 
 end A340230.PrimePower
 end
@@ -371,105 +171,6 @@ private theorem count_pos {lo t n : ℕ} (c : DivisorChain lo t n) : 0 < t := by
   | one => decide
   | step hp hlo he tail ih => exact Nat.mul_pos (by omega) ih
 
-private theorem one_tail {lo t n : ℕ} (c : DivisorChain lo t n) (ht : t=1) : n=1 := by
-  cases c with
-  | one => rfl
-  | @step lo p e t u hp hl he tail =>
-    have h := Nat.mul_le_mul_left (e+1) (count_pos tail)
-    have : e+1 ≤ (e+1)*t := by simpa using h
-    omega
-
-/-- The caller can supply an over-approximation of divisor choices and terminal
-prime residue classes. Their completeness is a hypothesis of the soundness theorem. -/
-def inspect (bound modulus : ℕ) (primes reject : ℕ → Bool)
-    (residues : ℕ → ℕ → List ℕ) (recur : ℕ → ℕ → ℕ → Bool)
-    (t lo base d : ℕ) : Bool :=
-  let e := d-1
-  let rest := t/d
-  if rest=1 then
-    (residues base e).all fun r =>
-      scan (fun p => decide (p<lo) || !primes p || reject (base*p^e))
-        (bound/base) e modulus (bound+1) (lo/modulus*modulus+r)
-  else
-    scan (fun p => !primes p || recur rest (p+1) (base*p^e))
-      (bound/base) (e+needed rest) 1 (bound+1) lo
-
-def verify (bound modulus : ℕ) (primes reject : ℕ → Bool) (choices : ℕ → List ℕ)
-    (residues : ℕ → ℕ → List ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, t, _, base => decide (t=1) && reject base
-  | depth+1, t, lo, base =>
-    if t=1 then reject base else (choices t).all fun d =>
-      inspect bound modulus primes reject residues
-        (verify bound modulus primes reject choices residues depth) t lo base d
-
-theorem verify_sound (bound modulus minPrime : ℕ) (primes reject : ℕ → Bool)
-    (choices : ℕ → List ℕ) (residues : ℕ → ℕ → List ℕ) (allowed : ℕ → Prop)
-    (choice_ok : ∀ d u : ℕ, 2≤d → 0<u → d ∈ choices (d*u))
-    (residue_ok : ∀ base p e : ℕ, minPrime≤p → p.Prime → 0<e →
-      allowed (base*p^e) → p%modulus ∈ residues base e)
-    (depth lo t n base : ℕ) (hb : 0<base) (hlo : minPrime≤lo)
-    (prime_ok : ∀ p : ℕ, p.Prime → p ∣ n → primes p=true)
-    (c : DivisorChain lo t n) (hbound : base*n≤bound) (hallow : allowed (base*n))
-    (checked : verify bound modulus primes reject choices residues depth t lo base=true) :
-    reject (base*n)=true := by
-  induction depth generalizing lo t n base with
-  | zero =>
-    simp only [verify,Bool.and_eq_true,decide_eq_true_eq] at checked
-    simpa [one_tail c checked.1] using checked.2
-  | succ depth ih =>
-    cases c with
-    | one => simpa [verify] using checked
-    | @step lo p e t u hp hlp he tail =>
-      have pd : p ∣ p^e*u := dvd_mul_of_dvd_left (dvd_pow_self p he.ne') _
-      have pok := prime_ok p hp pd
-      have qok (q : ℕ) (hq : q.Prime) (hd : q ∣ u) : primes q=true :=
-        prime_ok q hq (dvd_mul_of_dvd_right hd _)
-      have hpos := count_pos tail
-      have hne : (e+1)*t ≠ 1 := by
-        have h := Nat.mul_le_mul_left (e+1) hpos
-        simp only [Nat.mul_one] at h
-        omega
-      simp only [verify,if_neg hne,List.all_eq_true] at checked
-      have choice := checked (e+1) (choice_ok (e+1) t (by omega) hpos)
-      have rest : ((e+1)*t)/(e+1)=t := Nat.mul_div_cancel_left _ (by omega)
-      have pover : p^(needed t) ≤ u := (Nat.pow_le_pow_left (by omega : p≤p+1) _).trans
-        (tail.rough_power (by omega) (needed_bound t))
-      have cap : p^(e+needed t) ≤ bound/base := by
-        apply (Nat.le_div_iff_mul_le hb).mpr
-        rw [pow_add,Nat.mul_comm _ base]
-        exact (Nat.mul_le_mul_left base (Nat.mul_le_mul_left _ pover)).trans hbound
-      have pb : p ≤ bound := (Nat.le_self_pow (by omega : e+needed t ≠ 0) p).trans
-        (cap.trans (Nat.div_le_self _ _))
-      by_cases ht : t=1
-      · have hu := one_tail tail ht
-        subst u
-        simp only [Nat.mul_one] at hallow hbound ⊢
-        simp only [inspect,rest,Nat.add_sub_cancel] at choice
-        rw [if_pos ht, List.all_eq_true] at choice
-        have hrow := choice (p%modulus) (residue_ok base p e (hlo.trans hlp) hp he hallow)
-        let j := p/modulus-lo/modulus
-        let s := lo/modulus*modulus+p%modulus
-        have hd : lo/modulus ≤ p/modulus := Nat.div_le_div_right hlp
-        have hsum : lo/modulus + j = p/modulus := by dsimp [j]; omega
-        have idx : s+j*modulus=p := by
-          calc
-            _ = p%modulus+(lo/modulus+j)*modulus := by dsimp [s]; ring
-            _ = p := by rw [hsum,Nat.mul_comm (p/modulus),Nat.mod_add_div]
-        have jbound : j < bound+1 := Nat.lt_succ_of_le
-          (((Nat.sub_le (p/modulus) (lo/modulus)).trans (Nat.div_le_self p modulus)).trans pb)
-        have hpbound : p^e ≤ bound/base := (Nat.le_div_iff_mul_le hb).mpr (by simpa [Nat.mul_comm] using hbound)
-        have hh := scan_mem _ _ _ _ _ s j hrow jbound (by rwa [idx])
-        rw [idx] at hh
-        simpa [not_lt.mpr hlp,pok] using hh
-      · simp only [inspect,rest,if_neg ht,Nat.add_sub_cancel] at choice
-        have idx : lo+(p-lo)*1=p := by omega
-        have hh := scan_mem _ _ _ _ _ lo (p-lo) choice (by omega) (by rwa [idx])
-        rw [idx] at hh
-        simp only [pok,Bool.not_true,Bool.false_or] at hh
-        have next := ih (p+1) t u (base*p^e) (Nat.mul_pos hb (pow_pos hp.pos _)) (by omega)
-          qok tail (by simpa [Nat.mul_assoc] using hbound) (by simpa [Nat.mul_assoc] using hallow) hh
-        simpa [Nat.mul_assoc] using next
-
 end A340230.ExactEnumeration
 end
 section
@@ -496,20 +197,6 @@ def Covers (b mask : ℕ) : Prop :=
 instance (b mask : ℕ) : Decidable (Covers b mask) := inferInstanceAs
   (Decidable (∀ p : Fin b, p.val.Prime → p.val ∣ mask))
 
-theorem rough_tau {q b mask h : ℕ} (hq : q ≠ 0) (hb : 0 < b) (hc : Covers b mask)
-    (hg : q.Coprime mask) (hu : q < b ^ (h + 1)) : q.divisors.card ≤ 2 ^ h := by
-  have hmin (p : ℕ) (hp : p ∈ q.primeFactorsList) : b ≤ p := by
-    by_contra! hh
-    have hd := hc ⟨p, hh⟩ (Nat.prime_of_mem_primeFactorsList hp)
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr
-      ⟨p, Nat.prime_of_mem_primeFactorsList hp, Nat.dvd_of_mem_primeFactorsList hp, hd⟩) hg
-  have hprod := q.primeFactorsList.pow_card_le_prod b hmin
-  rw [Nat.prod_primeFactorsList hq] at hprod
-  have hlength : q.primeFactorsList.length ≤ h := by
-    by_contra! hh
-    exact (not_lt_of_ge ((Nat.pow_le_pow_right hb hh).trans hprod)) hu
-  exact (tau_le_two_pow_length hq).trans (Nat.pow_le_pow_right (by decide) hlength)
-
 /-- Counts divisors from the list of prime factors. Used only for small smooth parts. -/
 def smallTau (d : ℕ) : ℕ :=
   ∏ p ∈ d.primeFactorsList.toFinset, (d.primeFactorsList.count p + 1)
@@ -527,54 +214,6 @@ structure Rule where
   offset_lt : offset < 7
   excludes : ∀ q : ℕ, q ≠ 0 → q.Coprime mask → q < cap →
     (smooth * q).divisors.card < 3 * 2 ^ offset
-
-def mkRule (i d b mask h td : ℕ)
-    (hi : i < 7) (hd : d ≠ 0) (hb : 0 < b) (hc : Covers b mask)
-    (ht : smallTau d = td) (hu : td * 2 ^ h < 3 * 2 ^ i) : Rule where
-  offset := i
-  smooth := d
-  cap := b ^ (h + 1)
-  mask := d * mask
-  offset_lt := hi
-  excludes := by
-    intro q hq hg hcap
-    obtain ⟨hqd, hqm⟩ := Nat.coprime_mul_iff_right.mp hg
-    rw [hqd.symm.card_divisors_mul, ← smallTau_eq hd, ht]
-    exact (Nat.mul_le_mul_left td (rough_tau hq hb hc hqm hcap)).trans_lt hu
-
-theorem square_three_divisors {r : ℕ} (hr : 2 ≤ r) : 3 ≤ (r*r).divisors.card := by
-  have h1 : 1 < r := by omega
-  have hr2 : r < r*r := by nlinarith
-  have hn : r*r ≠ 0 := by positivity
-  have hs : ({1,r,r*r} : Finset ℕ) ⊆ (r*r).divisors := by
-    intro d hd
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hd
-    rcases hd with h | h | h <;> subst d <;> simp [Nat.mem_divisors, hn]
-  have hz := Finset.card_le_card hs
-  simpa [ne_of_lt h1, ne_of_lt hr2, ne_of_lt (h1.trans hr2)] using hz
-
-def Rule.accepts (w : Rule) (r : ℕ) : Bool :=
-  let n := r*r + w.offset
-  let q := n / w.smooth
-  w.smooth * q == n && q < w.cap && q.gcd w.mask == 1
-
-theorem Rule.sound (w : Rule) {r : ℕ} (hr : 2 ≤ r) (hw : w.accepts r = true) :
-    ¬Run (r*r) := by
-  let q := (r*r + w.offset) / w.smooth
-  change (w.smooth*q == r*r+w.offset && q < w.cap && q.gcd w.mask == 1) = true at hw
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hw
-  obtain ⟨⟨heq,hcap⟩,hg⟩ := hw
-  have hq : q ≠ 0 := by
-    intro h
-    rw [h, Nat.mul_zero] at heq
-    have : 0 < r*r := by positivity
-    omega
-  have ht := w.excludes q hq hg hcap
-  rw [heq] at ht
-  intro hrun
-  rw [hrun w.offset w.offset_lt] at ht
-  have hs := Nat.mul_le_mul_left (2 ^ w.offset) (square_three_divisors hr)
-  omega
 
 /-- The interval is half-open so adjacent checked blocks compose directly. -/
 def NoSquares (start stop : ℕ) : Prop :=
@@ -602,48 +241,6 @@ structure Family where
   smooth_ne : smooth ≠ 0
   count_eq : smallTau smooth = count
   limit : count * 2 ^ height < 3 * 2 ^ offset
-
-def Family.rule (f : Family) (c : Cutoff) : Rule :=
-  mkRule f.offset f.smooth c.base c.mask f.height f.count
-    f.offset_lt f.smooth_ne c.pos c.cover f.count_eq f.limit
-
-/-- Read a unary index from the low bits. The fuel bounds work even on invalid data. -/
-def popChoice : ℕ → ℕ → ℕ × ℕ
-  | 0, bits => (0, bits)
-  | fuel+1, bits =>
-    if bits % 2 = 0 then (0, bits / 2)
-    else
-      match popChoice fuel (bits/2) with
-      | (n, rest) => (n+1, rest)
-
-def pickRule (families : ℕ → ℕ → Family) (cut : ℕ → ℕ → Cutoff)
-    (r bits : ℕ) : Rule × ℕ :=
-  match popChoice 64 bits with
-  | (n, rest) =>
-    let f := families (r % 210) n
-    let q := (r*r + f.offset) / f.smooth
-    (f.rule (cut f.height q), rest)
-
-def checkEncoded (choose : ℕ → ℕ → Rule × ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, _, _ => true
-  | len+1, r, bits =>
-    match choose r bits with
-    | (w, rest) => w.accepts r && checkEncoded choose len (r+1) rest
-
-theorem checkEncoded_sound (choose : ℕ → ℕ → Rule × ℕ) (len start bits : ℕ)
-    (hstart : 2 ≤ start) (hc : checkEncoded choose len start bits = true) :
-    NoSquares start (start + len) := by
-  induction len generalizing start bits with
-  | zero => intro r h₁ h₂; omega
-  | succ len ih =>
-    obtain ⟨w,z,hchoose⟩ : ∃ w z, choose start bits = (w,z) := ⟨_,_,rfl⟩
-    simp only [checkEncoded, hchoose, Bool.and_eq_true] at hc
-    obtain ⟨hw,hrest⟩ := hc
-    intro r hlo hhi
-    by_cases heq : r = start
-    · subst r
-      exact w.sound hstart hw
-    · exact ih (start+1) z (by omega) hrest r (by omega) (by omega)
 
 end A340230
 end
@@ -793,8 +390,6 @@ end A340230.StripCounts
 end
 section
 
-
-
 namespace A340230.SmallSquarefreeMasks
 
 /-- Inclusive cutoffs for the six squarefree masks. -/
@@ -823,7 +418,6 @@ end A340230.SmallSquarefreeMasks
 marks all proper multiples of each eligible divisor. The word is proved correct for
 the entire search interval. Numerical checks multiply disjoint slices of this word
 in a balanced tree and identify each of the six constants with its primorial. -/
-
 
 namespace A340230.SmallSquarefreeMasks.PeriodicBits
 
@@ -1070,9 +664,7 @@ theorem primorial_piece (bits depth start len : ℕ)
 
 end A340230.SmallSquarefreeMasks
 
-
 namespace A340230.SmallSquarefreeMasks
-
 
 private def window (a len : ℕ) := piece (flags 255) 9 a len
 
@@ -1080,29 +672,28 @@ private theorem window_correct (a len : ℕ) (hr : a + len ≤ 65521) :
     primorial (a + len) = primorial a * window a len :=
   primorial_piece _ _ _ _ (fun _ hn => flags_prime hn) hr
 
-private theorem advance (a len x y : ℕ) (hr : a + len ≤ 65521)
-    (prior : primorial a = x) (step : x * window a len = y) :
+private theorem advance (a len x y : ℕ)
+    (prior : primorial a = x) (hr : a + len ≤ 65521 := by decide) (step : x * window a len = y := by decide +kernel) :
     primorial (a + len) = y := by
   rw [window_correct a len hr, prior, step]
 
 private theorem tier0 : primorial 53 = value 0 :=
-  advance 0 53 1 (value 0) (by decide) primorial_zero (by decide +kernel)
+  advance 0 53 1 (value 0) primorial_zero
 
 private theorem tier1 : primorial 251 = value 1 :=
-  advance 53 198 (value 0) (value 1) (by decide) tier0 (by decide +kernel)
+  advance 53 198 (value 0) (value 1) tier0
 
 private theorem tier2 : primorial 997 = value 2 :=
-  advance 251 746 (value 1) (value 2) (by decide) tier1 (by decide +kernel)
+  advance 251 746 (value 1) (value 2) tier1
 
 private theorem tier3 : primorial 4093 = value 3 :=
-  advance 997 3096 (value 2) (value 3) (by decide) tier2 (by decide +kernel)
+  advance 997 3096 (value 2) (value 3) tier2
 
 private theorem tier4 : primorial 16381 = value 4 :=
-  advance 4093 12288 (value 3) (value 4) (by decide) tier3 (by decide +kernel)
+  advance 4093 12288 (value 3) (value 4) tier3
 
 private theorem tier5 : primorial 65521 = value 5 :=
-  advance 16381 49140 (value 4) (value 5) (by decide) tier4 (by decide +kernel)
-
+  advance 16381 49140 (value 4) (value 5) tier4
 
 theorem value_eq_primorial (i : Fin 6) : value i = primorial (cut i) := by
   fin_cases i
@@ -1144,8 +735,6 @@ private def valid (w : ℕ × ℕ × ℕ × ℕ) : Bool :=
   decide (j<7 ∧ d≠0 ∧ d*u=n ∧ d.gcd u=1 ∧
     ((u=1 ∧ t≠target) ∨ (1<u ∧ (target%t≠0 ∨ target<2*t))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checked : witnesses.all valid = true := by decide +kernel
 
 private theorem two_le_tau {u : ℕ} (h : 1<u) : 2 ≤ u.divisors.card := by
@@ -1268,24 +857,6 @@ theorem alone_false {m K : ℕ} (hm : 0 < m) (h : ∀ i<7, (m+i).divisors.card=2
     omega
   simp [alone,offsets_false hm h _ hi,except_false h]
 
-theorem paired_left_false {l K : ℕ} (hl : 0<l) (h : ∀ i<7, (l+i).divisors.card=2^i*K) : paired l K=false := by
-  have hi (i : ℕ) (hh : i∈[5,4,3,2,1]) : i<7 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at hh; omega
-  have start : l.divisors.card=K := by simpa using h 0 (by decide)
-  simp [paired,offsets_false hl h _ hi,term_false (by omega : l≠0) start,except_false h]
-
-theorem paired_right_false {l K : ℕ} (h : ∀ i<7, (l+1+i).divisors.card=2^i*(2*K)) : paired l K=false := by
-  have common : runOffsets l K [5,4,3,2,1]=false := by
-    simp only [runOffsets,List.any_eq_false]
-    intro i hi yes
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
-    have hi1 : 1 ≤ i := by omega
-    have eq := h (i-1) (by omega)
-    have power : 2^(i-1)*(2*K)=2^i*K := by rw [←Nat.mul_assoc,←Nat.pow_succ,show (i-1).succ=i by omega]
-    rw [show l+1+(i-1)=l+i by omega,power] at eq
-    simp [term_false (by omega : l+i≠0) eq] at yes
-  have last : (l+7).divisors.card=128*K := by simpa [Nat.add_assoc,←Nat.mul_assoc] using h 6 (by decide)
-  simp [paired,common,term_false (by omega : l+7≠0) last,except_false h]
-
 end A340230.ReducedCheck
 end
 section
@@ -1298,10 +869,6 @@ inductive Family where
 
 def bound (f : Family) : ℕ := if f=.half then 106768415253 else 213536830506
 
-def divisorCount (f : Family) (K : ℕ) : ℕ := match f with
-  | .left | .paired => 64*K
-  | .right | .half => 32*K
-
 def lower (f : Family) : ℕ := if f=.half then 5 else 3
 
 def allowed (f : Family) (q : ℕ) : Bool := if f=.half then q%4 == 1 else true
@@ -1311,59 +878,6 @@ end
 section
 
 namespace A340230.PrimePower
-
-theorem scan_mono (f g : ℕ → Bool) (hfg : ∀ p, f p=true → g p=true)
-    (cap exp step fuel start : ℕ) (h : scan f cap exp step fuel start=true) :
-    scan g cap exp step fuel start=true := by
-  induction fuel generalizing start with
-  | zero => rfl
-  | succ fuel ih =>
-    by_cases hs : start^exp ≤ cap
-    · simp only [scan,if_pos hs,Bool.and_eq_true] at h ⊢
-      exact ⟨hfg start h.1,ih _ h.2⟩
-    · simp [scan,hs]
-
-private theorem inspect_mono (bound : ℕ) (primeOK reject : ℕ → Bool)
-    (f g : ℕ → ℕ → ℕ → Bool) (hfg : ∀ k l b, f k l b=true → g k l b=true)
-    (k lo base v : ℕ) (h : inspect bound primeOK reject f k lo base v = true) :
-    inspect bound primeOK reject g k lo base v = true := by
-  by_cases hz : k-v=0
-  · simpa only [inspect,if_pos hz] using h
-  · simp only [inspect,if_neg hz] at h ⊢
-    apply scan_mono _ _ _ _ _ _ _ _ h
-    intro p hp
-    simp only [Bool.or_eq_true] at hp ⊢
-    exact hp.imp_right (hfg _ _ _)
-
-def checkedTree (bound : ℕ) (primeOK reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool) :
-    ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, k, lo, base => known 0 k lo base || reject base
-  | depth+1, k, lo, base =>
-    known (depth+1) k lo base ||
-      (if k=0 then reject base else (List.range k).all fun j =>
-        inspect bound primeOK reject (checkedTree bound primeOK reject known depth) k lo base (j+1))
-
-theorem checkedTree_sound (bound : ℕ) (primeOK reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool)
-    (hk : ∀ d k l b, known d k l b=true → verify bound primeOK reject d k l b=true)
-    (depth k lo base : ℕ) (h : checkedTree bound primeOK reject known depth k lo base=true) :
-    verify bound primeOK reject depth k lo base=true := by
-  induction depth generalizing k lo base with
-  | zero =>
-    simp only [checkedTree,Bool.or_eq_true] at h
-    exact h.elim (hk _ _ _ _) id
-  | succ depth ih =>
-    simp only [checkedTree,Bool.or_eq_true] at h
-    rcases h with h | h
-    · exact hk _ _ _ _ h
-    by_cases hz : k=0
-    · simpa only [verify,if_pos hz] using (show reject base=true by simpa [hz] using h)
-    · simp only [verify,if_neg hz,List.all_eq_true] at h ⊢
-      intro j hj
-      exact inspect_mono _ _ _ _ _ ih _ _ _ _ (h j hj)
-
-/-- One packed row represents a depth, remaining weight, prime lower bound and product. -/
-def rowCheck (bound : ℕ) (primeOK reject : ℕ → Bool) (row : ℕ) : Bool :=
-  verify bound primeOK reject (row%8) (row/8%8) (row/64%32768) (row/2097152)
 
 def RowSpan (ok : ℕ → Bool) (start stop : ℕ) : Prop :=
   ∀ i, start ≤ i → i < stop → ok i=true
@@ -1394,83 +908,11 @@ theorem rowBlock_sound (ok : ℕ → Bool) (len start : ℕ) (hh : rowBlock ok l
     · simpa [hi] using hh.1
     · exact ih _ hh.2 i (by omega) (by omega)
 
-def recognizedBy (rowAt indexOf : ℕ → ℕ) (size depth k lo base : ℕ) : Bool :=
-  let i := indexOf base
-  let row := rowAt i
-  decide (i<size) && row%8 == depth && row/8%8 == k &&
-    row/64%32768 == lo && row/2097152 == base
-
-theorem recognizedBy_sound (bound : ℕ) (primeOK reject : ℕ → Bool) (rowAt indexOf : ℕ → ℕ)
-    (size : ℕ) (hRows : RowSpan (fun i => rowCheck bound primeOK reject (rowAt i)) 0 size)
-    (d k l b : ℕ) (hit : recognizedBy rowAt indexOf size d k l b=true) :
-    verify bound primeOK reject d k l b=true := by
-  simp only [recognizedBy,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at hit
-  obtain ⟨⟨⟨⟨hi,hd⟩,hk⟩,hl⟩,hb⟩ := hit
-  have h := hRows (indexOf b) (by omega) hi
-  simpa only [rowCheck,hd,hk,hl,hb] using h
-
 end A340230.PrimePower
 end
 section
 
 namespace A340230.PrimeFilter
-
-/-- Modular binary exponentiation. The fuel counts exponent bits. -/
-def powLoop (modulus : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, acc, _, _ => acc % modulus
-  | fuel+1, acc, a, e =>
-    if e=0 then acc % modulus else
-      powLoop modulus fuel (if e%2=1 then (acc*a)%modulus else acc)
-        ((a*a)%modulus) (e/2)
-
-theorem powLoop_eq (n fuel acc a e : ℕ) (limit : e < 2^fuel) :
-    powLoop n fuel acc a e = (acc*a^e)%n := by
-  induction fuel generalizing acc a e with
-  | zero =>
-    have he : e = 0 := by simpa using limit
-    simp [powLoop,he]
-  | succ fuel ih =>
-    by_cases hz : e=0
-    · simp [powLoop,hz]
-    rw [powLoop,if_neg hz]
-    have hl : e/2 < 2^fuel := by rw [pow_succ] at limit; omega
-    rw [ih _ _ _ hl]
-    have hsq : ((a*a)%n)^(e/2) ≡ (a*a)^(e/2) [MOD n] := (Nat.mod_modEq _ _).pow _
-    by_cases he : e%2=1
-    · rw [if_pos he]
-      have hmod := (Nat.mod_modEq (acc*a) n).mul hsq
-      have eq : (acc*a)*(a*a)^(e/2) = acc*a^e := by
-        calc
-          _ = acc*(a^(2*(e/2))*a) := by rw [pow_mul,pow_two]; ring
-          _ = _ := by rw [←pow_succ, show 2*(e/2)+1=e by omega]
-      rw [eq] at hmod
-      exact hmod
-    · rw [if_neg he]
-      have hmod := (Nat.ModEq.refl acc).mul hsq
-      have eq : acc*(a*a)^(e/2) = acc*a^e := by
-        rw [←pow_two, ←pow_mul, show 2*(e/2)=e by omega]
-      rw [eq] at hmod
-      exact hmod
-
-/-- A one-sided Fermat test. Its rejection proves compositeness. -/
-def fermatTwo (n : ℕ) : Bool := powLoop n 38 1 2 (n-1) == 1
-
-theorem fermatTwo_prime {p : ℕ} (hp : p.Prime) (h₂ : 2 < p) (hhi : p ≤ 2^38) :
-    fermatTwo p = true := by
-  have hf : ¬p ∣ 2 := fun h => (not_le_of_gt h₂) (Nat.le_of_dvd (by decide) h)
-  have h := Nat.ModEq.pow_totient (hp.coprime_iff_not_dvd.mpr hf).symm
-  rw [Nat.totient_prime hp] at h
-  change (2^(p-1))%p = 1%p at h
-  rw [Nat.mod_eq_of_lt hp.one_lt] at h
-  simp [fermatTwo, powLoop_eq p 38 1 2 (p-1) (by omega),h]
-
-
-/-- Product of the primes through 997. The sole mathematical fact used about
-the stored integer is its verified divisibility into 997 factorial. -/
-def smallMask : ℕ := 0xbe0f0c31d0243c3e18b15e7eb8fd4a97f3ae4a5a61753efe596658ed204dbc89152cce4f6d45ff31e75e47af0d9ee0769cc2359ed51b3d07670fa3841bfb1ab25c81a32286bc76a00d1099cda6579441ac501c02fc26f0af5f8cc3be08a0bf94463ca1907448cce8674a9e295c0ae0e69e87c82733ac3152cbb92ef1bcbd031323b19855bf71377f659746fb77fab5061f6f26bf8cac3eb81bfac313af73f48414820594f2bbfa1772ed42696
-
-set_option maxRecDepth 4096 in
-private theorem smallMask_dvd : smallMask ∣ (997 : ℕ).factorial := by decide +kernel
 
 /-- The trial mask covers the small divisors needed for the factor enumeration.
 For a large input, the test may pass composites. This is safe for enumeration. -/
@@ -1490,33 +932,9 @@ theorem possiblePrime_prime (p : ℕ) (hp : p.Prime) : possiblePrime p = true :=
   · have hno : ¬p ∣ trialMask := fun d => h (hp.dvd_factorial.mp (d.trans trialMask_dvd))
     simp [possiblePrime,h,hp.coprime_iff_not_dvd.mpr hno]
 
-def viable (m : ℕ) : Bool :=
-  let half := (m+1)/2
-  (m%48 == 37 || m%768 == 637) &&
-  (m%9 == 1 || m%9 == 4 || m%81 == 25 || m%81 == 52) &&
-  (decide (m ≤ 1994) || (m*half).gcd smallMask == 1) &&
-  fermatTwo m && fermatTwo half
-
-theorem viable_of {m : ℕ} (hm : m.Prime) (hh : ((m+1)/2).Prime) (hu : m ≤ 2^38)
-    (h₂ : m%48=37 ∨ m%768=637)
-    (h₃ : m%9=1 ∨ m%9=4 ∨ m%81=25 ∨ m%81=52) : viable m = true := by
-  have bound : (m+1)/2 ≤ 2^38 := by omega
-  have hc : m ≤ 1994 ∨ (m*((m+1)/2)).gcd smallMask=1 := by
-    by_cases h : m ≤ 1994
-    · exact Or.inl h
-    · have cop (p : ℕ) (hp : p.Prime) (big : 997<p) : p.Coprime smallMask :=
-        hp.coprime_iff_not_dvd.mpr fun d =>
-          (not_le_of_gt big) (hp.dvd_factorial.mp (d.trans smallMask_dvd))
-      exact Or.inr (Nat.coprime_mul_iff_left.mpr
-        ⟨cop m hm (by omega), cop _ hh (by omega)⟩)
-  simp only [viable,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq]
-  exact ⟨⟨⟨⟨h₂,by tauto⟩,hc⟩,fermatTwo_prime hm (by omega) hu⟩,
-    fermatTwo_prime hh (by omega) bound⟩
-
 end A340230.PrimeFilter
 end
 section
-
 
 namespace A340230.PrimeGaps
 
@@ -1531,27 +949,21 @@ def gap (n : ℕ) : ℕ := if n<768 then (word (n/32) >>> (6*(n%32)))%64 else 0
 
 private def linked (n : ℕ) : Bool := gap n == 0 || (!PrimeFilter.possiblePrime n && gap n == gap (n+1)+1)
 
-set_option maxRecDepth 4096 in
 private def cert0 : RowCertificate linked 0 128 :=
   ⟨rowBlock_sound linked 128 0 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert128 : RowCertificate linked 128 256 :=
   ⟨rowBlock_sound linked 128 128 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert256 : RowCertificate linked 256 384 :=
   ⟨rowBlock_sound linked 128 256 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert384 : RowCertificate linked 384 512 :=
   ⟨rowBlock_sound linked 128 384 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert512 : RowCertificate linked 512 640 :=
   ⟨rowBlock_sound linked 128 512 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert640 : RowCertificate linked 640 768 :=
   ⟨rowBlock_sound linked 128 640 (by decide +kernel)⟩
 
@@ -1623,307 +1035,231 @@ def gap1 (n : ℕ) : ℕ := if n<9728 then (w1p (n/32) >>> (7*(n%32)))%128 else 
 
 private def linked1 (n : ℕ) : Bool := gap1 n == 0 || (!okMod4 1 n && gap1 n == gap1 (n+1)+1)
 
-set_option maxRecDepth 4096 in
 private def c1_0 : RowCertificate linked1 0 128 :=
   ⟨rowBlock_sound linked1 128 0 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_128 : RowCertificate linked1 128 256 :=
   ⟨rowBlock_sound linked1 128 128 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_256 : RowCertificate linked1 256 384 :=
   ⟨rowBlock_sound linked1 128 256 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_384 : RowCertificate linked1 384 512 :=
   ⟨rowBlock_sound linked1 128 384 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_512 : RowCertificate linked1 512 640 :=
   ⟨rowBlock_sound linked1 128 512 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_640 : RowCertificate linked1 640 768 :=
   ⟨rowBlock_sound linked1 128 640 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_768 : RowCertificate linked1 768 896 :=
   ⟨rowBlock_sound linked1 128 768 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_896 : RowCertificate linked1 896 1024 :=
   ⟨rowBlock_sound linked1 128 896 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_1024 : RowCertificate linked1 1024 1152 :=
   ⟨rowBlock_sound linked1 128 1024 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_1152 : RowCertificate linked1 1152 1280 :=
   ⟨rowBlock_sound linked1 128 1152 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_1280 : RowCertificate linked1 1280 1408 :=
   ⟨rowBlock_sound linked1 128 1280 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_1408 : RowCertificate linked1 1408 1536 :=
   ⟨rowBlock_sound linked1 128 1408 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_1536 : RowCertificate linked1 1536 1664 :=
   ⟨rowBlock_sound linked1 128 1536 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_1664 : RowCertificate linked1 1664 1792 :=
   ⟨rowBlock_sound linked1 128 1664 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_1792 : RowCertificate linked1 1792 1920 :=
   ⟨rowBlock_sound linked1 128 1792 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_1920 : RowCertificate linked1 1920 2048 :=
   ⟨rowBlock_sound linked1 128 1920 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_2048 : RowCertificate linked1 2048 2176 :=
   ⟨rowBlock_sound linked1 128 2048 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_2176 : RowCertificate linked1 2176 2304 :=
   ⟨rowBlock_sound linked1 128 2176 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_2304 : RowCertificate linked1 2304 2432 :=
   ⟨rowBlock_sound linked1 128 2304 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_2432 : RowCertificate linked1 2432 2560 :=
   ⟨rowBlock_sound linked1 128 2432 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_2560 : RowCertificate linked1 2560 2688 :=
   ⟨rowBlock_sound linked1 128 2560 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_2688 : RowCertificate linked1 2688 2816 :=
   ⟨rowBlock_sound linked1 128 2688 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_2816 : RowCertificate linked1 2816 2944 :=
   ⟨rowBlock_sound linked1 128 2816 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_2944 : RowCertificate linked1 2944 3072 :=
   ⟨rowBlock_sound linked1 128 2944 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_3072 : RowCertificate linked1 3072 3200 :=
   ⟨rowBlock_sound linked1 128 3072 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_3200 : RowCertificate linked1 3200 3328 :=
   ⟨rowBlock_sound linked1 128 3200 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_3328 : RowCertificate linked1 3328 3456 :=
   ⟨rowBlock_sound linked1 128 3328 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_3456 : RowCertificate linked1 3456 3584 :=
   ⟨rowBlock_sound linked1 128 3456 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_3584 : RowCertificate linked1 3584 3712 :=
   ⟨rowBlock_sound linked1 128 3584 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_3712 : RowCertificate linked1 3712 3840 :=
   ⟨rowBlock_sound linked1 128 3712 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_3840 : RowCertificate linked1 3840 3968 :=
   ⟨rowBlock_sound linked1 128 3840 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_3968 : RowCertificate linked1 3968 4096 :=
   ⟨rowBlock_sound linked1 128 3968 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_4096 : RowCertificate linked1 4096 4224 :=
   ⟨rowBlock_sound linked1 128 4096 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_4224 : RowCertificate linked1 4224 4352 :=
   ⟨rowBlock_sound linked1 128 4224 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_4352 : RowCertificate linked1 4352 4480 :=
   ⟨rowBlock_sound linked1 128 4352 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_4480 : RowCertificate linked1 4480 4608 :=
   ⟨rowBlock_sound linked1 128 4480 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_4608 : RowCertificate linked1 4608 4736 :=
   ⟨rowBlock_sound linked1 128 4608 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_4736 : RowCertificate linked1 4736 4864 :=
   ⟨rowBlock_sound linked1 128 4736 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_4864 : RowCertificate linked1 4864 4992 :=
   ⟨rowBlock_sound linked1 128 4864 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_4992 : RowCertificate linked1 4992 5120 :=
   ⟨rowBlock_sound linked1 128 4992 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_5120 : RowCertificate linked1 5120 5248 :=
   ⟨rowBlock_sound linked1 128 5120 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_5248 : RowCertificate linked1 5248 5376 :=
   ⟨rowBlock_sound linked1 128 5248 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_5376 : RowCertificate linked1 5376 5504 :=
   ⟨rowBlock_sound linked1 128 5376 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_5504 : RowCertificate linked1 5504 5632 :=
   ⟨rowBlock_sound linked1 128 5504 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_5632 : RowCertificate linked1 5632 5760 :=
   ⟨rowBlock_sound linked1 128 5632 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_5760 : RowCertificate linked1 5760 5888 :=
   ⟨rowBlock_sound linked1 128 5760 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_5888 : RowCertificate linked1 5888 6016 :=
   ⟨rowBlock_sound linked1 128 5888 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_6016 : RowCertificate linked1 6016 6144 :=
   ⟨rowBlock_sound linked1 128 6016 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_6144 : RowCertificate linked1 6144 6272 :=
   ⟨rowBlock_sound linked1 128 6144 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_6272 : RowCertificate linked1 6272 6400 :=
   ⟨rowBlock_sound linked1 128 6272 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_6400 : RowCertificate linked1 6400 6528 :=
   ⟨rowBlock_sound linked1 128 6400 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_6528 : RowCertificate linked1 6528 6656 :=
   ⟨rowBlock_sound linked1 128 6528 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_6656 : RowCertificate linked1 6656 6784 :=
   ⟨rowBlock_sound linked1 128 6656 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_6784 : RowCertificate linked1 6784 6912 :=
   ⟨rowBlock_sound linked1 128 6784 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_6912 : RowCertificate linked1 6912 7040 :=
   ⟨rowBlock_sound linked1 128 6912 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_7040 : RowCertificate linked1 7040 7168 :=
   ⟨rowBlock_sound linked1 128 7040 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_7168 : RowCertificate linked1 7168 7296 :=
   ⟨rowBlock_sound linked1 128 7168 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_7296 : RowCertificate linked1 7296 7424 :=
   ⟨rowBlock_sound linked1 128 7296 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_7424 : RowCertificate linked1 7424 7552 :=
   ⟨rowBlock_sound linked1 128 7424 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_7552 : RowCertificate linked1 7552 7680 :=
   ⟨rowBlock_sound linked1 128 7552 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_7680 : RowCertificate linked1 7680 7808 :=
   ⟨rowBlock_sound linked1 128 7680 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_7808 : RowCertificate linked1 7808 7936 :=
   ⟨rowBlock_sound linked1 128 7808 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_7936 : RowCertificate linked1 7936 8064 :=
   ⟨rowBlock_sound linked1 128 7936 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_8064 : RowCertificate linked1 8064 8192 :=
   ⟨rowBlock_sound linked1 128 8064 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_8192 : RowCertificate linked1 8192 8320 :=
   ⟨rowBlock_sound linked1 128 8192 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_8320 : RowCertificate linked1 8320 8448 :=
   ⟨rowBlock_sound linked1 128 8320 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_8448 : RowCertificate linked1 8448 8576 :=
   ⟨rowBlock_sound linked1 128 8448 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_8576 : RowCertificate linked1 8576 8704 :=
   ⟨rowBlock_sound linked1 128 8576 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_8704 : RowCertificate linked1 8704 8832 :=
   ⟨rowBlock_sound linked1 128 8704 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_8832 : RowCertificate linked1 8832 8960 :=
   ⟨rowBlock_sound linked1 128 8832 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_8960 : RowCertificate linked1 8960 9088 :=
   ⟨rowBlock_sound linked1 128 8960 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_9088 : RowCertificate linked1 9088 9216 :=
   ⟨rowBlock_sound linked1 128 9088 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_9216 : RowCertificate linked1 9216 9344 :=
   ⟨rowBlock_sound linked1 128 9216 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_9344 : RowCertificate linked1 9344 9472 :=
   ⟨rowBlock_sound linked1 128 9344 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_9472 : RowCertificate linked1 9472 9600 :=
   ⟨rowBlock_sound linked1 128 9472 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c1_9600 : RowCertificate linked1 9600 9728 :=
   ⟨rowBlock_sound linked1 128 9600 (by decide +kernel)⟩
 
@@ -1985,307 +1321,231 @@ def gap3 (n : ℕ) : ℕ := if n<9728 then (w3p (n/32) >>> (7*(n%32)))%128 else 
 
 private def linked3 (n : ℕ) : Bool := gap3 n == 0 || (!okMod4 3 n && gap3 n == gap3 (n+1)+1)
 
-set_option maxRecDepth 4096 in
 private def c3_0 : RowCertificate linked3 0 128 :=
   ⟨rowBlock_sound linked3 128 0 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_128 : RowCertificate linked3 128 256 :=
   ⟨rowBlock_sound linked3 128 128 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_256 : RowCertificate linked3 256 384 :=
   ⟨rowBlock_sound linked3 128 256 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_384 : RowCertificate linked3 384 512 :=
   ⟨rowBlock_sound linked3 128 384 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_512 : RowCertificate linked3 512 640 :=
   ⟨rowBlock_sound linked3 128 512 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_640 : RowCertificate linked3 640 768 :=
   ⟨rowBlock_sound linked3 128 640 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_768 : RowCertificate linked3 768 896 :=
   ⟨rowBlock_sound linked3 128 768 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_896 : RowCertificate linked3 896 1024 :=
   ⟨rowBlock_sound linked3 128 896 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_1024 : RowCertificate linked3 1024 1152 :=
   ⟨rowBlock_sound linked3 128 1024 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_1152 : RowCertificate linked3 1152 1280 :=
   ⟨rowBlock_sound linked3 128 1152 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_1280 : RowCertificate linked3 1280 1408 :=
   ⟨rowBlock_sound linked3 128 1280 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_1408 : RowCertificate linked3 1408 1536 :=
   ⟨rowBlock_sound linked3 128 1408 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_1536 : RowCertificate linked3 1536 1664 :=
   ⟨rowBlock_sound linked3 128 1536 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_1664 : RowCertificate linked3 1664 1792 :=
   ⟨rowBlock_sound linked3 128 1664 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_1792 : RowCertificate linked3 1792 1920 :=
   ⟨rowBlock_sound linked3 128 1792 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_1920 : RowCertificate linked3 1920 2048 :=
   ⟨rowBlock_sound linked3 128 1920 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_2048 : RowCertificate linked3 2048 2176 :=
   ⟨rowBlock_sound linked3 128 2048 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_2176 : RowCertificate linked3 2176 2304 :=
   ⟨rowBlock_sound linked3 128 2176 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_2304 : RowCertificate linked3 2304 2432 :=
   ⟨rowBlock_sound linked3 128 2304 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_2432 : RowCertificate linked3 2432 2560 :=
   ⟨rowBlock_sound linked3 128 2432 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_2560 : RowCertificate linked3 2560 2688 :=
   ⟨rowBlock_sound linked3 128 2560 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_2688 : RowCertificate linked3 2688 2816 :=
   ⟨rowBlock_sound linked3 128 2688 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_2816 : RowCertificate linked3 2816 2944 :=
   ⟨rowBlock_sound linked3 128 2816 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_2944 : RowCertificate linked3 2944 3072 :=
   ⟨rowBlock_sound linked3 128 2944 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_3072 : RowCertificate linked3 3072 3200 :=
   ⟨rowBlock_sound linked3 128 3072 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_3200 : RowCertificate linked3 3200 3328 :=
   ⟨rowBlock_sound linked3 128 3200 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_3328 : RowCertificate linked3 3328 3456 :=
   ⟨rowBlock_sound linked3 128 3328 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_3456 : RowCertificate linked3 3456 3584 :=
   ⟨rowBlock_sound linked3 128 3456 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_3584 : RowCertificate linked3 3584 3712 :=
   ⟨rowBlock_sound linked3 128 3584 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_3712 : RowCertificate linked3 3712 3840 :=
   ⟨rowBlock_sound linked3 128 3712 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_3840 : RowCertificate linked3 3840 3968 :=
   ⟨rowBlock_sound linked3 128 3840 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_3968 : RowCertificate linked3 3968 4096 :=
   ⟨rowBlock_sound linked3 128 3968 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_4096 : RowCertificate linked3 4096 4224 :=
   ⟨rowBlock_sound linked3 128 4096 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_4224 : RowCertificate linked3 4224 4352 :=
   ⟨rowBlock_sound linked3 128 4224 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_4352 : RowCertificate linked3 4352 4480 :=
   ⟨rowBlock_sound linked3 128 4352 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_4480 : RowCertificate linked3 4480 4608 :=
   ⟨rowBlock_sound linked3 128 4480 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_4608 : RowCertificate linked3 4608 4736 :=
   ⟨rowBlock_sound linked3 128 4608 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_4736 : RowCertificate linked3 4736 4864 :=
   ⟨rowBlock_sound linked3 128 4736 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_4864 : RowCertificate linked3 4864 4992 :=
   ⟨rowBlock_sound linked3 128 4864 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_4992 : RowCertificate linked3 4992 5120 :=
   ⟨rowBlock_sound linked3 128 4992 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_5120 : RowCertificate linked3 5120 5248 :=
   ⟨rowBlock_sound linked3 128 5120 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_5248 : RowCertificate linked3 5248 5376 :=
   ⟨rowBlock_sound linked3 128 5248 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_5376 : RowCertificate linked3 5376 5504 :=
   ⟨rowBlock_sound linked3 128 5376 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_5504 : RowCertificate linked3 5504 5632 :=
   ⟨rowBlock_sound linked3 128 5504 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_5632 : RowCertificate linked3 5632 5760 :=
   ⟨rowBlock_sound linked3 128 5632 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_5760 : RowCertificate linked3 5760 5888 :=
   ⟨rowBlock_sound linked3 128 5760 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_5888 : RowCertificate linked3 5888 6016 :=
   ⟨rowBlock_sound linked3 128 5888 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_6016 : RowCertificate linked3 6016 6144 :=
   ⟨rowBlock_sound linked3 128 6016 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_6144 : RowCertificate linked3 6144 6272 :=
   ⟨rowBlock_sound linked3 128 6144 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_6272 : RowCertificate linked3 6272 6400 :=
   ⟨rowBlock_sound linked3 128 6272 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_6400 : RowCertificate linked3 6400 6528 :=
   ⟨rowBlock_sound linked3 128 6400 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_6528 : RowCertificate linked3 6528 6656 :=
   ⟨rowBlock_sound linked3 128 6528 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_6656 : RowCertificate linked3 6656 6784 :=
   ⟨rowBlock_sound linked3 128 6656 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_6784 : RowCertificate linked3 6784 6912 :=
   ⟨rowBlock_sound linked3 128 6784 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_6912 : RowCertificate linked3 6912 7040 :=
   ⟨rowBlock_sound linked3 128 6912 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_7040 : RowCertificate linked3 7040 7168 :=
   ⟨rowBlock_sound linked3 128 7040 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_7168 : RowCertificate linked3 7168 7296 :=
   ⟨rowBlock_sound linked3 128 7168 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_7296 : RowCertificate linked3 7296 7424 :=
   ⟨rowBlock_sound linked3 128 7296 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_7424 : RowCertificate linked3 7424 7552 :=
   ⟨rowBlock_sound linked3 128 7424 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_7552 : RowCertificate linked3 7552 7680 :=
   ⟨rowBlock_sound linked3 128 7552 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_7680 : RowCertificate linked3 7680 7808 :=
   ⟨rowBlock_sound linked3 128 7680 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_7808 : RowCertificate linked3 7808 7936 :=
   ⟨rowBlock_sound linked3 128 7808 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_7936 : RowCertificate linked3 7936 8064 :=
   ⟨rowBlock_sound linked3 128 7936 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_8064 : RowCertificate linked3 8064 8192 :=
   ⟨rowBlock_sound linked3 128 8064 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_8192 : RowCertificate linked3 8192 8320 :=
   ⟨rowBlock_sound linked3 128 8192 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_8320 : RowCertificate linked3 8320 8448 :=
   ⟨rowBlock_sound linked3 128 8320 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_8448 : RowCertificate linked3 8448 8576 :=
   ⟨rowBlock_sound linked3 128 8448 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_8576 : RowCertificate linked3 8576 8704 :=
   ⟨rowBlock_sound linked3 128 8576 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_8704 : RowCertificate linked3 8704 8832 :=
   ⟨rowBlock_sound linked3 128 8704 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_8832 : RowCertificate linked3 8832 8960 :=
   ⟨rowBlock_sound linked3 128 8832 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_8960 : RowCertificate linked3 8960 9088 :=
   ⟨rowBlock_sound linked3 128 8960 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_9088 : RowCertificate linked3 9088 9216 :=
   ⟨rowBlock_sound linked3 128 9088 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_9216 : RowCertificate linked3 9216 9344 :=
   ⟨rowBlock_sound linked3 128 9216 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_9344 : RowCertificate linked3 9344 9472 :=
   ⟨rowBlock_sound linked3 128 9344 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_9472 : RowCertificate linked3 9472 9600 :=
   ⟨rowBlock_sound linked3 128 9472 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def c3_9600 : RowCertificate linked3 9600 9728 :=
   ⟨rowBlock_sound linked3 128 9600 (by decide +kernel)⟩
 
@@ -2387,7 +1647,7 @@ theorem fastChoices_eq (t : ℕ) : fastChoices t=divisorChoices t := by
   unfold fastChoices
   exact (if h : t<64 then by rw [if_pos h]; exact (if h : t<12 then by rw [if_pos h]; exact (if h : t<4 then by rw [if_pos h]; exact (if h : t<2 then by rw [if_pos h]; exact select_eq list1 t else by rw [if_neg h]; exact (if h : t<3 then by rw [if_pos h]; exact select_eq list2 t else by rw [if_neg h]; exact select_eq list3 t)) else by rw [if_neg h]; exact (if h : t<8 then by rw [if_pos h]; exact (if h : t<6 then by rw [if_pos h]; exact select_eq list4 t else by rw [if_neg h]; exact select_eq list6 t) else by rw [if_neg h]; exact (if h : t<9 then by rw [if_pos h]; exact select_eq list8 t else by rw [if_neg h]; exact select_eq list9 t))) else by rw [if_neg h]; exact (if h : t<24 then by rw [if_pos h]; exact (if h : t<16 then by rw [if_pos h]; exact select_eq list12 t else by rw [if_neg h]; exact (if h : t<18 then by rw [if_pos h]; exact select_eq list16 t else by rw [if_neg h]; exact select_eq list18 t)) else by rw [if_neg h]; exact (if h : t<36 then by rw [if_pos h]; exact (if h : t<32 then by rw [if_pos h]; exact select_eq list24 t else by rw [if_neg h]; exact select_eq list32 t) else by rw [if_neg h]; exact (if h : t<48 then by rw [if_pos h]; exact select_eq list36 t else by rw [if_neg h]; exact select_eq list48 t)))) else by rw [if_neg h]; exact (if h : t<288 then by rw [if_pos h]; exact (if h : t<128 then by rw [if_pos h]; exact (if h : t<72 then by rw [if_pos h]; exact select_eq list64 t else by rw [if_neg h]; exact (if h : t<96 then by rw [if_pos h]; exact select_eq list72 t else by rw [if_neg h]; exact select_eq list96 t)) else by rw [if_neg h]; exact (if h : t<192 then by rw [if_pos h]; exact (if h : t<144 then by rw [if_pos h]; exact select_eq list128 t else by rw [if_neg h]; exact select_eq list144 t) else by rw [if_neg h]; exact (if h : t<256 then by rw [if_pos h]; exact select_eq list192 t else by rw [if_neg h]; exact select_eq list256 t))) else by rw [if_neg h]; exact (if h : t<576 then by rw [if_pos h]; exact (if h : t<384 then by rw [if_pos h]; exact select_eq list288 t else by rw [if_neg h]; exact (if h : t<512 then by rw [if_pos h]; exact select_eq list384 t else by rw [if_neg h]; exact select_eq list512 t)) else by rw [if_neg h]; exact (if h : t<1152 then by rw [if_pos h]; exact (if h : t<768 then by rw [if_pos h]; exact select_eq list576 t else by rw [if_neg h]; exact select_eq list768 t) else by rw [if_neg h]; exact (if h : t<1536 then by rw [if_pos h]; exact select_eq list1152 t else by rw [if_neg h]; exact select_eq list1536 t)))))
 
-theorem mem_fastChoices (d u : ℕ) (hd : 2 ≤ d) (hu : 0 < u) :
+theorem mem_fastChoices (d u : ℕ) (hu : 0 < u) (hd : 2 ≤ d := by omega) :
     d ∈ fastChoices (d*u) := fastChoices_eq (d*u) ▸ mem_divisorChoices d u hd hu
 
 end A340230.ExactEnumeration
@@ -2429,18 +1689,6 @@ private theorem walk_mono (f g : ℕ → Bool) (fg : ∀ p, f p=true → g p=tru
       exact ⟨fg _ h.1, ih _ h.2⟩
     · simp [walk,show ¬(lo+PrimeGaps.gap lo)^e≤cap from hc]
 
-def branch (B : ℕ) (allowed reject : ℕ → Bool) (next : ℕ → ℕ → ℕ → Bool) (t lo b d : ℕ) : Bool :=
-  let e := d-1
-  let u := t/d
-  if u=1 then walk (fun p => let q := b*p^e; !allowed q || reject q) (B/b) e (B+1) lo else
-    walk (fun p => next u (p+1) (b*p^e)) (B/b) (e+needed u) (B+1) lo
-
-def tree (B : ℕ) (allowed reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool) : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, t, lo, b => known 0 t lo b || (decide (t=1) && reject b)
-  | depth+1, t, lo, b => known (depth+1) t lo b ||
-    (if t=1 then reject b else (fastChoices t).all fun d =>
-      branch B allowed reject (tree B allowed reject known depth) t lo b d)
-
 def empty (_ _ _ _ : ℕ) : Bool := false
 
 private theorem count_pos {lo t n : ℕ} (c : DivisorChain lo t n) : 0<t := by
@@ -2455,71 +1703,6 @@ private theorem tail_one {lo t n : ℕ} (c : DivisorChain lo t n) (ht : t=1) : n
     have := count_pos tail
     have := Nat.mul_le_mul_left (e+1) this
     omega
-
-theorem tree_sound (B : ℕ) (allowed reject : ℕ → Bool) (depth t lo n b : ℕ)
-    (hb : 0<b) (c : DivisorChain lo t n) (bound : b*n≤B) (valid : allowed (b*n)=true)
-    (h : tree B allowed reject empty depth t lo b=true) : reject (b*n)=true := by
-  induction depth generalizing t lo n b with
-  | zero =>
-    simp only [tree,empty,Bool.false_or,Bool.and_eq_true,decide_eq_true_eq] at h
-    simpa [tail_one c h.1] using h.2
-  | succ depth ih =>
-    cases c with
-    | one => simpa [tree,empty] using h
-    | @step lo p e t u hp hlp he tail =>
-      have ht := count_pos tail
-      have hne : (e+1)*t ≠ 1 := by
-        have := Nat.mul_le_mul_left (e+1) ht
-        omega
-      simp only [tree,empty,Bool.false_or,if_neg hne,List.all_eq_true] at h
-      have br := h (e+1) (mem_fastChoices (e+1) t (by omega) ht)
-      have rest : ((e+1)*t)/(e+1)=t := Nat.mul_div_cancel_left _ (by omega)
-      have lowerBound : p^(needed t)≤u := (Nat.pow_le_pow_left (by omega : p≤p+1) _).trans
-        (tail.rough_power (by omega) (needed_bound t))
-      have cap : p^(e+needed t) ≤ B/b := by
-        apply (Nat.le_div_iff_mul_le hb).mpr
-        rw [pow_add,Nat.mul_comm _ b]
-        exact (Nat.mul_le_mul_left b (Nat.mul_le_mul_left _ lowerBound)).trans bound
-      have pb : p ≤ B := (Nat.le_self_pow (by omega : e+needed t ≠ 0) p).trans
-        (cap.trans (Nat.div_le_self _ _))
-      by_cases hone : t=1
-      · have hu := tail_one tail hone
-        subst u
-        simp only [Nat.mul_one] at bound valid ⊢
-        simp only [branch,rest,Nat.add_sub_cancel,if_pos hone] at br
-        have last : p^e ≤ B/b := (Nat.le_div_iff_mul_le hb).mpr (by simpa [Nat.mul_comm] using bound)
-        have hh := walk_mem _ _ _ _ _ p hp hlp last (by omega) br
-        simpa [valid] using hh
-      · simp only [branch,rest,Nat.add_sub_cancel,if_neg hone] at br
-        have hh := walk_mem _ _ _ _ _ p hp hlp cap (by omega) br
-        have next := ih t (p+1) u (b*p^e) (Nat.mul_pos hb (pow_pos hp.pos e)) tail
-          (by simpa [Nat.mul_assoc] using bound) (by simpa [Nat.mul_assoc] using valid) hh
-        simpa [Nat.mul_assoc] using next
-
-theorem expand (B : ℕ) (allowed reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool)
-    (hk : ∀ d t lo b, known d t lo b=true → tree B allowed reject empty d t lo b=true)
-    (d t lo b : ℕ) (h : tree B allowed reject known d t lo b=true) :
-    tree B allowed reject empty d t lo b=true := by
-  induction d generalizing t lo b with
-  | zero =>
-    simp only [tree,Bool.or_eq_true] at h
-    simp only [tree,empty,Bool.false_or] at hk ⊢
-    exact h.elim (hk _ _ _ _) id
-  | succ d ih =>
-    simp only [tree,Bool.or_eq_true] at h
-    rcases h with hk' | h
-    · exact hk _ _ _ _ hk'
-    simp only [tree,empty,Bool.false_or]
-    by_cases ht : t=1
-    · simpa only [if_pos ht] using (show reject b=true by simpa only [if_pos ht] using h)
-    · simp only [if_neg ht,List.all_eq_true] at h ⊢
-      intro e he
-      have hh := h e he
-      by_cases hu : t/e=1
-      · simpa only [branch,if_pos hu] using hh
-      · simp only [branch,if_neg hu] at hh ⊢
-        exact walk_mono _ _ (fun p => ih _ _ _) _ _ _ _ hh
-
 
 def walk1 (yes : ℕ → Bool) (cap : ℕ) : ℕ → ℕ → Bool
   | 0, _ => true
@@ -2605,7 +1788,7 @@ theorem treeHalf_sound (B : ℕ) (allowed reject : ℕ → Bool)
         have := Nat.mul_le_mul_left (e+1) ht
         omega
       simp only [treeHalf,empty,Bool.false_or,if_neg hne,List.all_eq_true] at h
-      have br := h (e+1) (mem_fastChoices (e+1) t (by omega) ht)
+      have br := h (e+1) (mem_fastChoices (e+1) t ht)
       have rest : ((e+1)*t)/(e+1)=t := Nat.mul_div_cancel_left _ (by omega)
       have lowerBound : p^(needed t)≤u := (Nat.pow_le_pow_left (by omega : p≤p+1) _).trans
         (tail.rough_power (by omega) (needed_bound t))
@@ -2678,19 +1861,6 @@ def reject (f : SquarefulTrees.Family) (K q : ℕ) : Bool := match f with
   | .paired => ReducedCheck.paired (q-6) K
   | .half => ReducedCheck.alone (2*q-6) K 6
 
-def subtree (f : SquarefulTrees.Family) (K : ℕ) (hint : ℕ → ℕ → ℕ → ℕ → Bool) :=
-  PrimeScan.tree (bound f) (allowed f) (reject f K) hint
-
-def search (f : SquarefulTrees.Family) (K : ℕ) := subtree f K PrimeScan.empty 12 (divisorCount f K) (lower f) 1
-
-theorem search_sound {f : SquarefulTrees.Family} {K q : ℕ} (hq : 0<q) (small : q≤bound f)
-    (ht : q.divisors.card=divisorCount f K) (hlo : ∀ p, p.Prime → p∣q → lower f≤p)
-    (hres : allowed f q=true) (checked : search f K=true) : reject f K q=true := by
-  have c := divisorChain_of_pos q (lower f) (by omega) hlo
-  rw [ht] at c
-  simpa using PrimeScan.tree_sound (bound f) (allowed f) (reject f K) 12 (divisorCount f K)
-    (lower f) q 1 (by decide) c (by simpa using small) (by simpa using hres) checked
-
 end A340230.ReducedRuns
 end
 section
@@ -2698,22 +1868,10 @@ section
 namespace A340230.ReducedRuns
 open PrimePower
 
-/-- A tree state packs a depth, a divisor count, the lower prime and the prefix product. -/
-def packedCheck (f : SquarefulTrees.Family) (K : ℕ) (known : ℕ → ℕ → ℕ → ℕ → Bool) (x : ℕ) : Bool :=
-  subtree f K known (x%16) (x/16%2048) (x/32768%32768) (x/1073741824)
-
 def hit (atRow index : ℕ → ℕ) (size d t l b : ℕ) : Bool :=
   let i := index b
   let x := atRow i
   decide (i<size) && x%16 == d && x/16%2048 == t && x/32768%32768 == l && x/1073741824 == b
-
-theorem hit_sound (f : SquarefulTrees.Family) (K : ℕ) (atRow index : ℕ → ℕ) (size : ℕ)
-    (cert : RowSpan (fun i => packedCheck f K PrimeScan.empty (atRow i)) 0 size)
-    (d t l b : ℕ) (h : hit atRow index size d t l b=true) : subtree f K PrimeScan.empty d t l b=true := by
-  simp only [hit,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at h
-  obtain ⟨⟨⟨⟨hi,hd⟩,ht⟩,hl⟩,hb⟩ := h
-  have hrow := cert (index b) (by omega) hi
-  simpa only [packedCheck,hd,ht,hl,hb] using hrow
 
 end A340230.ReducedRuns
 end
@@ -3046,503 +2204,303 @@ private def baseK := hit baseAt baseIx 1930
 
 private def baseOK (i : ℕ) := packedCheckHalf PrimeScan.empty (baseAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC0 : RowSpan baseOK 0 24 :=
   rowBlock_sound _ 24 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC24 : RowSpan baseOK 24 48 :=
   rowBlock_sound _ 24 24 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC48 : RowSpan baseOK 48 63 :=
   rowBlock_sound _ 15 48 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC63 : RowSpan baseOK 63 87 :=
   rowBlock_sound _ 24 63 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC87 : RowSpan baseOK 87 93 :=
   rowBlock_sound _ 6 87 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC93 : RowSpan baseOK 93 109 :=
   rowBlock_sound _ 16 93 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC109 : RowSpan baseOK 109 130 :=
   rowBlock_sound _ 21 109 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC130 : RowSpan baseOK 130 143 :=
   rowBlock_sound _ 13 130 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC143 : RowSpan baseOK 143 159 :=
   rowBlock_sound _ 16 143 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC159 : RowSpan baseOK 159 176 :=
   rowBlock_sound _ 17 159 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC176 : RowSpan baseOK 176 193 :=
   rowBlock_sound _ 17 176 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC193 : RowSpan baseOK 193 217 :=
   rowBlock_sound _ 24 193 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC217 : RowSpan baseOK 217 241 :=
   rowBlock_sound _ 24 217 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC241 : RowSpan baseOK 241 265 :=
   rowBlock_sound _ 24 241 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC265 : RowSpan baseOK 265 285 :=
   rowBlock_sound _ 20 265 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC285 : RowSpan baseOK 285 298 :=
   rowBlock_sound _ 13 285 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC298 : RowSpan baseOK 298 312 :=
   rowBlock_sound _ 14 298 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC312 : RowSpan baseOK 312 336 :=
   rowBlock_sound _ 24 312 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC336 : RowSpan baseOK 336 360 :=
   rowBlock_sound _ 24 336 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC360 : RowSpan baseOK 360 384 :=
   rowBlock_sound _ 24 360 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC384 : RowSpan baseOK 384 401 :=
   rowBlock_sound _ 17 384 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC401 : RowSpan baseOK 401 419 :=
   rowBlock_sound _ 18 401 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC419 : RowSpan baseOK 419 436 :=
   rowBlock_sound _ 17 419 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC436 : RowSpan baseOK 436 451 :=
   rowBlock_sound _ 15 436 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC451 : RowSpan baseOK 451 459 :=
   rowBlock_sound _ 8 451 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC459 : RowSpan baseOK 459 483 :=
   rowBlock_sound _ 24 459 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC483 : RowSpan baseOK 483 507 :=
   rowBlock_sound _ 24 483 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC507 : RowSpan baseOK 507 531 :=
   rowBlock_sound _ 24 507 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC531 : RowSpan baseOK 531 555 :=
   rowBlock_sound _ 24 531 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC555 : RowSpan baseOK 555 578 :=
   rowBlock_sound _ 23 555 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC578 : RowSpan baseOK 578 602 :=
   rowBlock_sound _ 24 578 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC602 : RowSpan baseOK 602 626 :=
   rowBlock_sound _ 24 602 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC626 : RowSpan baseOK 626 649 :=
   rowBlock_sound _ 23 626 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC649 : RowSpan baseOK 649 673 :=
   rowBlock_sound _ 24 649 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC673 : RowSpan baseOK 673 691 :=
   rowBlock_sound _ 18 673 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC691 : RowSpan baseOK 691 715 :=
   rowBlock_sound _ 24 691 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC715 : RowSpan baseOK 715 731 :=
   rowBlock_sound _ 16 715 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC731 : RowSpan baseOK 731 746 :=
   rowBlock_sound _ 15 731 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC746 : RowSpan baseOK 746 770 :=
   rowBlock_sound _ 24 746 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC770 : RowSpan baseOK 770 794 :=
   rowBlock_sound _ 24 770 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC794 : RowSpan baseOK 794 817 :=
   rowBlock_sound _ 23 794 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC817 : RowSpan baseOK 817 831 :=
   rowBlock_sound _ 14 817 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC831 : RowSpan baseOK 831 855 :=
   rowBlock_sound _ 24 831 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC855 : RowSpan baseOK 855 879 :=
   rowBlock_sound _ 24 855 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC879 : RowSpan baseOK 879 896 :=
   rowBlock_sound _ 17 879 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC896 : RowSpan baseOK 896 920 :=
   rowBlock_sound _ 24 896 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC920 : RowSpan baseOK 920 944 :=
   rowBlock_sound _ 24 920 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC944 : RowSpan baseOK 944 959 :=
   rowBlock_sound _ 15 944 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC959 : RowSpan baseOK 959 968 :=
   rowBlock_sound _ 9 959 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC968 : RowSpan baseOK 968 979 :=
   rowBlock_sound _ 11 968 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC979 : RowSpan baseOK 979 1003 :=
   rowBlock_sound _ 24 979 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1003 : RowSpan baseOK 1003 1015 :=
   rowBlock_sound _ 12 1003 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1015 : RowSpan baseOK 1015 1039 :=
   rowBlock_sound _ 24 1015 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1039 : RowSpan baseOK 1039 1062 :=
   rowBlock_sound _ 23 1039 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1062 : RowSpan baseOK 1062 1079 :=
   rowBlock_sound _ 17 1062 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1079 : RowSpan baseOK 1079 1099 :=
   rowBlock_sound _ 20 1079 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1099 : RowSpan baseOK 1099 1123 :=
   rowBlock_sound _ 24 1099 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1123 : RowSpan baseOK 1123 1136 :=
   rowBlock_sound _ 13 1123 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1136 : RowSpan baseOK 1136 1144 :=
   rowBlock_sound _ 8 1136 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1144 : RowSpan baseOK 1144 1165 :=
   rowBlock_sound _ 21 1144 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1165 : RowSpan baseOK 1165 1189 :=
   rowBlock_sound _ 24 1165 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1189 : RowSpan baseOK 1189 1207 :=
   rowBlock_sound _ 18 1189 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1207 : RowSpan baseOK 1207 1231 :=
   rowBlock_sound _ 24 1207 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1231 : RowSpan baseOK 1231 1242 :=
   rowBlock_sound _ 11 1231 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1242 : RowSpan baseOK 1242 1255 :=
   rowBlock_sound _ 13 1242 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1255 : RowSpan baseOK 1255 1279 :=
   rowBlock_sound _ 24 1255 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1279 : RowSpan baseOK 1279 1303 :=
   rowBlock_sound _ 24 1279 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1303 : RowSpan baseOK 1303 1312 :=
   rowBlock_sound _ 9 1303 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1312 : RowSpan baseOK 1312 1334 :=
   rowBlock_sound _ 22 1312 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1334 : RowSpan baseOK 1334 1358 :=
   rowBlock_sound _ 24 1334 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1358 : RowSpan baseOK 1358 1382 :=
   rowBlock_sound _ 24 1358 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1382 : RowSpan baseOK 1382 1406 :=
   rowBlock_sound _ 24 1382 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1406 : RowSpan baseOK 1406 1426 :=
   rowBlock_sound _ 20 1406 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1426 : RowSpan baseOK 1426 1450 :=
   rowBlock_sound _ 24 1426 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1450 : RowSpan baseOK 1450 1469 :=
   rowBlock_sound _ 19 1450 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1469 : RowSpan baseOK 1469 1480 :=
   rowBlock_sound _ 11 1469 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1480 : RowSpan baseOK 1480 1489 :=
   rowBlock_sound _ 9 1480 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1489 : RowSpan baseOK 1489 1513 :=
   rowBlock_sound _ 24 1489 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1513 : RowSpan baseOK 1513 1537 :=
   rowBlock_sound _ 24 1513 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1537 : RowSpan baseOK 1537 1561 :=
   rowBlock_sound _ 24 1537 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1561 : RowSpan baseOK 1561 1585 :=
   rowBlock_sound _ 24 1561 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1585 : RowSpan baseOK 1585 1603 :=
   rowBlock_sound _ 18 1585 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1603 : RowSpan baseOK 1603 1623 :=
   rowBlock_sound _ 20 1603 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1623 : RowSpan baseOK 1623 1644 :=
   rowBlock_sound _ 21 1623 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1644 : RowSpan baseOK 1644 1668 :=
   rowBlock_sound _ 24 1644 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1668 : RowSpan baseOK 1668 1692 :=
   rowBlock_sound _ 24 1668 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1692 : RowSpan baseOK 1692 1715 :=
   rowBlock_sound _ 23 1692 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1715 : RowSpan baseOK 1715 1735 :=
   rowBlock_sound _ 20 1715 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1735 : RowSpan baseOK 1735 1759 :=
   rowBlock_sound _ 24 1735 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1759 : RowSpan baseOK 1759 1772 :=
   rowBlock_sound _ 13 1759 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1772 : RowSpan baseOK 1772 1792 :=
   rowBlock_sound _ 20 1772 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1792 : RowSpan baseOK 1792 1816 :=
   rowBlock_sound _ 24 1792 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1816 : RowSpan baseOK 1816 1822 :=
   rowBlock_sound _ 6 1816 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1822 : RowSpan baseOK 1822 1846 :=
   rowBlock_sound _ 24 1822 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1846 : RowSpan baseOK 1846 1859 :=
   rowBlock_sound _ 13 1846 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1859 : RowSpan baseOK 1859 1883 :=
   rowBlock_sound _ 24 1859 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1883 : RowSpan baseOK 1883 1902 :=
   rowBlock_sound _ 19 1883 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1902 : RowSpan baseOK 1902 1926 :=
   rowBlock_sound _ 24 1902 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseC1926 : RowSpan baseOK 1926 1930 :=
   rowBlock_sound _ 4 1926 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem baseAll : RowSpan baseOK 0 1930 :=
   (RowSpan.join (RowSpan.join (RowSpan.join (RowSpan.join (RowSpan.join (RowSpan.join baseC0 (RowSpan.join baseC24 baseC48)) (RowSpan.join baseC63 (RowSpan.join baseC87 baseC93))) (RowSpan.join (RowSpan.join baseC109 (RowSpan.join baseC130 baseC143)) (RowSpan.join baseC159 (RowSpan.join baseC176 baseC193)))) (RowSpan.join (RowSpan.join (RowSpan.join baseC217 (RowSpan.join baseC241 baseC265)) (RowSpan.join baseC285 (RowSpan.join baseC298 baseC312))) (RowSpan.join (RowSpan.join baseC336 (RowSpan.join baseC360 baseC384)) (RowSpan.join baseC401 (RowSpan.join baseC419 baseC436))))) (RowSpan.join (RowSpan.join (RowSpan.join (RowSpan.join baseC451 (RowSpan.join baseC459 baseC483)) (RowSpan.join baseC507 (RowSpan.join baseC531 baseC555))) (RowSpan.join (RowSpan.join baseC578 (RowSpan.join baseC602 baseC626)) (RowSpan.join baseC649 (RowSpan.join baseC673 baseC691)))) (RowSpan.join (RowSpan.join (RowSpan.join baseC715 (RowSpan.join baseC731 baseC746)) (RowSpan.join baseC770 (RowSpan.join baseC794 baseC817))) (RowSpan.join (RowSpan.join baseC831 (RowSpan.join baseC855 baseC879)) (RowSpan.join (RowSpan.join baseC896 baseC920) (RowSpan.join baseC944 baseC959)))))) (RowSpan.join (RowSpan.join (RowSpan.join (RowSpan.join (RowSpan.join baseC968 (RowSpan.join baseC979 baseC1003)) (RowSpan.join baseC1015 (RowSpan.join baseC1039 baseC1062))) (RowSpan.join (RowSpan.join baseC1079 (RowSpan.join baseC1099 baseC1123)) (RowSpan.join baseC1136 (RowSpan.join baseC1144 baseC1165)))) (RowSpan.join (RowSpan.join (RowSpan.join baseC1189 (RowSpan.join baseC1207 baseC1231)) (RowSpan.join baseC1242 (RowSpan.join baseC1255 baseC1279))) (RowSpan.join (RowSpan.join baseC1303 (RowSpan.join baseC1312 baseC1334)) (RowSpan.join (RowSpan.join baseC1358 baseC1382) (RowSpan.join baseC1406 baseC1426))))) (RowSpan.join (RowSpan.join (RowSpan.join (RowSpan.join baseC1450 (RowSpan.join baseC1469 baseC1480)) (RowSpan.join baseC1489 (RowSpan.join baseC1513 baseC1537))) (RowSpan.join (RowSpan.join baseC1561 (RowSpan.join baseC1585 baseC1603)) (RowSpan.join baseC1623 (RowSpan.join baseC1644 baseC1668)))) (RowSpan.join (RowSpan.join (RowSpan.join baseC1692 (RowSpan.join baseC1715 baseC1735)) (RowSpan.join baseC1759 (RowSpan.join baseC1772 baseC1792))) (RowSpan.join (RowSpan.join baseC1816 (RowSpan.join baseC1822 baseC1846)) (RowSpan.join (RowSpan.join baseC1859 baseC1883) (RowSpan.join baseC1902 baseC1926)))))))
 
@@ -3572,23 +2530,15 @@ private def midK := hit midAt midIx 22
 
 private def midOK (i : ℕ) := packedCheckHalf baseK (midAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem midC0 : RowSpan midOK 0 11 :=
   rowBlock_sound _ 11 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem midC11 : RowSpan midOK 11 18 :=
   rowBlock_sound _ 7 11 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem midC18 : RowSpan midOK 18 22 :=
   rowBlock_sound _ 4 18 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem midAll : RowSpan midOK 0 22 :=
   (RowSpan.join midC0 (RowSpan.join midC11 midC18))
 
@@ -3600,8 +2550,6 @@ private theorem midJoin_sound (d t l b : ℕ) (h : midJoin d t l b = true) : sub
   simp only [midJoin,Bool.or_eq_true] at h
   exact h.elim (midSound d t l b) (baseSound d t l b)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem cert1 : checkedState 1 = true :=
   PrimeScan.expandHalf _ _ _ midJoin midJoin_sound _ _ _ _ (by decide +kernel)
 
