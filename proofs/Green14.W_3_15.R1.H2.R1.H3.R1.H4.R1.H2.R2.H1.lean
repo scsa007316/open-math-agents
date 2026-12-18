@@ -1,4 +1,8 @@
 import OMAReductions.R_Green14_W_3_15_R1_H2_R1_H3_R1_H4_R1_H2_R2
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 12000 in
+section
 
 /-! A blue endpoint extends the board to 218 sites. Each open 15-term progression
 needs a red site. Choosing one eliminates all red triples it would complete.
@@ -18,7 +22,6 @@ private structure State where
   doubled : Nat
   evenHalf : Nat
   oddHalf : Nat
-
 
 private def erase (s : State) (p : Nat) : State :=
   {s with candidates := s.candidates ^^^ (s.candidates &&& point p)}
@@ -75,7 +78,7 @@ private def NoBlueRuns (c : Nat → Bool) : Prop :=
 
 private lemma no_red_middle {c : Nat → Bool} (h : NoRedTriples c)
     {p q r : Nat} (hp : HasRed c p) (hq : HasRed c q) (hr : HasRed c r)
-    (he : p + q = 2*r) (hne : p ≠ q) : False := by
+    (hne : p ≠ q := by intro he; omega) (he : p + q = 2*r := by omega) : False := by
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have mid : p + (r-p) = r := by omega
     have last : p + 2*(r-p) = q := by omega
@@ -108,19 +111,19 @@ private lemma avoid_correct {s : State} {c : Nat → Bool} {p q : Nat}
   · obtain ⟨r, hr, hidx⟩ := valid.reflect _ hmark
     have hrlt := hr.1
     simp only [board, stride] at hidx hbound hrlt
-    exact no_red_middle h hq hr hp (by omega) (by intro he; omega)
+    exact no_red_middle h hq hr hp
   · obtain ⟨r, hr, hidx⟩ := valid.double _ hmark
     simp only [stride] at hidx
-    exact no_red_middle h hp hq hr (by omega) hne
+    exact no_red_middle h hp hq hr hne
   · split at hmark
     · rename_i hpEven
       obtain ⟨r, hr, hrEven, hidx⟩ := valid.even _ hmark
       simp only [stride] at hidx hbound
-      exact no_red_middle h hp hr hq (by omega) (by intro he; omega)
+      exact no_red_middle h hp hr hq
     · rename_i hpOdd
       obtain ⟨r, hr, hrOdd, hidx⟩ := valid.odd _ hmark
       simp only [stride] at hidx hbound
-      exact no_red_middle h hp hr hq (by omega) (by intro he; omega)
+      exact no_red_middle h hp hr hq
 
 private lemma erase_compatible {s : State} {c : Nat → Bool} {p : Nat}
     (valid : Compatible s c) (hp : ¬ HasRed c p) : Compatible (erase s p) c := by
@@ -370,2312 +373,1542 @@ private theorem finish (complete : Closed seed) : OMA.R_Green14_W_3_15_R1_H2_R1_
   · intro hr hb hs
     exact complete c hr hb (choose_compatible (choose_compatible hs hr (p := 126) ⟨by decide, (agree 126).trans h1⟩) hr (p := 57) ⟨by decide, (agree 57).trans h2⟩)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g0 : Closed (route [214,248,202]) := by
   refine (fork 100 (fork 98 (fork 85 (tip ?_) (tip ?_)) (tip ?_)) (fork 85 (fork 98 (fork 105 (tip ?_) (fork 130 (tip ?_) (fork 135 (tip ?_) (tip ?_)))) (fork 86 (fork 135 (tip ?_) (tip ?_)) (fork 102 (tip ?_) (tip ?_)))) (fork 103 (tip ?_) (fork 97 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g1 : Closed (route [214,248,203,210]) := by
   refine (fork 94 (fork 89 (tip ?_) (fork 85 (tip ?_) (tip ?_))) (fork 85 (fork 151 (tip ?_) (tip ?_)) (fork 89 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g2 : Closed (route [214,248,203,211,194]) := by
   refine (fork 133 (tip ?_) (fork 153 (fork 85 (tip ?_) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g3 : Closed (route [214,248,203,211,195,266]) := by
   refine (fork 89 (fork 134 (fork 100 (tip ?_) (tip ?_)) (fork 146 (fork 130 (tip ?_) (tip ?_)) (fork 152 (tip ?_) (tip ?_)))) (fork 85 (fork 146 (tip ?_) (fork 151 (tip ?_) (fork 171 (tip ?_) (tip ?_)))) (fork 77 (fork 153 (tip ?_) (fork 161 (tip ?_) (tip ?_))) (fork 73 (fork 79 (tip ?_) (fork 99 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g4 : Closed (route [214,248,203,211,195,267]) := by
   refine (fork 137 (fork 89 (fork 85 (fork 103 (tip ?_) (tip ?_)) (tip ?_)) (fork 85 (fork 100 (tip ?_) (fork 95 (fork 132 (tip ?_) (tip ?_)) (fork 135 (tip ?_) (fork 155 (fork 103 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_))) (fork 89 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g5 : Closed (route [214,249,260,188]) := by
   refine (fork 96 (fork 89 (fork 133 (tip ?_) (tip ?_)) (fork 105 (fork 79 (fork 74 (tip ?_) (tip ?_)) (tip ?_)) (fork 97 (fork 83 (tip ?_) (tip ?_)) (fork 77 (tip ?_) (tip ?_))))) (fork 125 (fork 103 (tip ?_) (tip ?_)) (fork 105 (fork 89 (tip ?_) (tip ?_)) (fork 133 (fork 146 (tip ?_) (tip ?_)) (fork 141 (fork 89 (fork 169 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g6 : Closed (route [214,249,260,189,206]) := by
   refine (fork 89 (fork 141 (tip ?_) (tip ?_)) (fork 104 (fork 125 (tip ?_) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g7 : Closed (route [214,249,260,189,207]) := by
   refine (fork 100 (fork 140 (fork 89 (tip ?_) (tip ?_)) (fork 98 (tip ?_) (fork 80 (fork 158 (tip ?_) (tip ?_)) (tip ?_)))) (fork 97 (fork 104 (fork 70 (fork 92 (tip ?_) (tip ?_)) (fork 98 (tip ?_) (tip ?_))) (fork 99 (fork 66 (tip ?_) (tip ?_)) (fork 89 (fork 133 (tip ?_) (fork 141 (tip ?_) (tip ?_))) (tip ?_)))) (fork 85 (fork 89 (fork 101 (tip ?_) (fork 76 (tip ?_) (tip ?_))) (fork 99 (tip ?_) (fork 149 (fork 79 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g8 : Closed (route [214,249,261,272,188,210]) := by
   refine (fork 154 (fork 128 (tip ?_) (fork 137 (tip ?_) (fork 155 (tip ?_) (tip ?_)))) (fork 134 (fork 98 (tip ?_) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g9 : Closed (route [214,249,261,272,188,211,194]) := by
   refine (fork 61 (fork 85 (tip ?_) (tip ?_)) (fork 96 (tip ?_) (fork 76 (fork 125 (tip ?_) (tip ?_)) (fork 66 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g10 : Closed (route [214,249,261,272,188,211,195]) := by
   refine (fork 89 (fork 133 (fork 134 (tip ?_) (tip ?_)) (fork 141 (tip ?_) (tip ?_))) (fork 85 (fork 137 (tip ?_) (fork 125 (fork 153 (fork 75 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))) (fork 77 (fork 125 (fork 104 (tip ?_) (fork 182 (tip ?_) (fork 39 (tip ?_) (fork 26 (tip ?_) (tip ?_))))) (tip ?_)) (fork 73 (fork 125 (fork 87 (tip ?_) (fork 83 (tip ?_) (tip ?_))) (tip ?_)) (fork 69 (fork 125 (fork 103 (tip ?_) (fork 79 (tip ?_) (tip ?_))) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g11 : Closed (route [214,249,261,272,189,206]) := by
   refine (fork 134 (fork 102 (fork 125 (tip ?_) (tip ?_)) (fork 86 (tip ?_) (fork 74 (fork 125 (tip ?_) (tip ?_)) (tip ?_)))) (fork 102 (tip ?_) (fork 154 (fork 86 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g12 : Closed (route [214,249,261,272,189,207]) := by
   refine (fork 100 (fork 134 (fork 98 (fork 125 (tip ?_) (fork 97 (tip ?_) (tip ?_))) (fork 102 (tip ?_) (fork 86 (fork 154 (tip ?_) (fork 162 (tip ?_) (tip ?_))) (tip ?_)))) (fork 98 (tip ?_) (tip ?_))) (fork 97 (fork 98 (fork 134 (fork 140 (tip ?_) (fork 150 (tip ?_) (tip ?_))) (fork 104 (tip ?_) (tip ?_))) (fork 74 (fork 125 (tip ?_) (tip ?_)) (fork 66 (tip ?_) (tip ?_)))) (fork 127 (fork 85 (fork 134 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g13 : Closed (route [214,249,261,273,254]) := by
   refine (fork 97 (fork 134 (tip ?_) (fork 152 (fork 104 (tip ?_) (tip ?_)) (tip ?_))) (fork 105 (fork 94 (tip ?_) (tip ?_)) (fork 101 (tip ?_) (fork 133 (tip ?_) (fork 137 (fork 85 (fork 160 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g14 : Closed (route [214,249,261,273,255,266,206]) := by
   refine (fork 134 (fork 100 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (fork 104 (tip ?_) (fork 154 (fork 146 (tip ?_) (fork 152 (tip ?_) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g15 : Closed (route [214,249,261,273,255,266,207]) := by
   refine (fork 100 (fork 134 (fork 96 (tip ?_) (fork 176 (tip ?_) (tip ?_))) (fork 98 (tip ?_) (fork 86 (fork 176 (tip ?_) (tip ?_)) (tip ?_)))) (fork 97 (fork 134 (tip ?_) (fork 154 (fork 152 (tip ?_) (tip ?_)) (fork 164 (fork 131 (tip ?_) (tip ?_)) (tip ?_)))) (fork 94 (fork 125 (fork 96 (tip ?_) (fork 75 (tip ?_) (tip ?_))) (fork 105 (fork 146 (fork 96 (tip ?_) (tip ?_)) (tip ?_)) (fork 85 (fork 146 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g16 : Closed (route [214,249,261,273,255,267]) := by
   refine (fork 103 (fork 142 (fork 154 (tip ?_) (tip ?_)) (fork 148 (fork 141 (fork 154 (tip ?_) (tip ?_)) (fork 125 (fork 134 (tip ?_) (tip ?_)) (fork 153 (fork 101 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))) (fork 100 (fork 142 (fork 128 (tip ?_) (fork 140 (tip ?_) (fork 98 (tip ?_) (fork 86 (tip ?_) (tip ?_))))) (tip ?_)) (fork 97 (fork 142 (fork 99 (tip ?_) (fork 94 (tip ?_) (fork 89 (tip ?_) (tip ?_)))) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g17 : Closed (route [215,210,268,194]) := by
   refine (fork 98 (fork 106 (fork 83 (tip ?_) (tip ?_)) (tip ?_)) (fork 104 (fork 94 (tip ?_) (fork 78 (tip ?_) (tip ?_))) (fork 95 (fork 106 (fork 80 (tip ?_) (tip ?_)) (fork 91 (tip ?_) (tip ?_))) (fork 92 (fork 128 (tip ?_) (fork 135 (tip ?_) (fork 156 (fork 72 (tip ?_) (fork 65 (tip ?_) (tip ?_))) (fork 72 (tip ?_) (tip ?_))))) (fork 83 (fork 125 (fork 106 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g18 : Closed (route [215,210,268,195,184]) := by
   refine (fork 106 (fork 103 (tip ?_) (fork 96 (tip ?_) (fork 131 (tip ?_) (fork 75 (fork 180 (fork 128 (tip ?_) (tip ?_)) (fork 152 (tip ?_) (fork 166 (tip ?_) (tip ?_)))) (fork 68 (fork 152 (tip ?_) (tip ?_)) (fork 152 (tip ?_) (tip ?_))))))) (fork 103 (fork 136 (tip ?_) (tip ?_)) (fork 94 (fork 89 (fork 91 (tip ?_) (tip ?_)) (fork 75 (fork 166 (tip ?_) (tip ?_)) (tip ?_))) (fork 91 (fork 136 (tip ?_) (tip ?_)) (fork 88 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g19 : Closed (route [215,210,268,195,185,254]) := by
   refine (fork 101 (fork 124 (tip ?_) (fork 96 (tip ?_) (fork 152 (fork 61 (tip ?_) (tip ?_)) (tip ?_)))) (fork 95 (fork 77 (tip ?_) (fork 72 (tip ?_) (fork 62 (tip ?_) (fork 165 (tip ?_) (tip ?_))))) (fork 104 (fork 91 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g20 : Closed (route [215,210,268,195,185,255,264]) := by
   refine (fork 124 (fork 98 (tip ?_) (fork 104 (tip ?_) (fork 101 (tip ?_) (tip ?_)))) (fork 139 (fork 103 (tip ?_) (fork 106 (tip ?_) (fork 100 (tip ?_) (tip ?_)))) (fork 106 (fork 148 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g21 : Closed (route [215,210,268,195,185,255,265]) := by
   refine (fork 137 (fork 67 (fork 103 (tip ?_) (fork 133 (tip ?_) (fork 139 (tip ?_) (fork 157 (tip ?_) (tip ?_))))) (fork 77 (tip ?_) (fork 72 (fork 133 (tip ?_) (fork 139 (fork 91 (tip ?_) (tip ?_)) (tip ?_))) (fork 62 (fork 139 (fork 91 (tip ?_) (tip ?_)) (fork 133 (tip ?_) (tip ?_))) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g22 : Closed (route [215,210,269,150,208]) := by
   refine (fork 97 (tip ?_) (fork 94 (fork 127 (tip ?_) (fork 132 (fork 139 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g23 : Closed (route [215,210,269,150,209,248]) := by
   refine (fork 131 (tip ?_) (fork 137 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g24 : Closed (route [215,210,269,150,209,249]) := by
   refine (fork 94 (fork 98 (fork 128 (tip ?_) (fork 136 (tip ?_) (fork 72 (tip ?_) (tip ?_)))) (fork 92 (fork 128 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (fork 95 (tip ?_) (fork 125 (tip ?_) (tip ?_))))) (fork 139 (fork 125 (fork 97 (tip ?_) (tip ?_)) (fork 128 (fork 106 (tip ?_) (tip ?_)) (fork 137 (tip ?_) (fork 101 (tip ?_) (tip ?_))))) (fork 89 (fork 100 (tip ?_) (tip ?_)) (fork 149 (fork 79 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g25 : Closed (route [215,210,269,151,132,312]) := by
   refine (fork 137 (fork 124 (fork 98 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 139 (fork 145 (tip ?_) (tip ?_)) (fork 104 (tip ?_) (fork 99 (fork 154 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (tip ?_))))) (fork 127 (tip ?_) (fork 97 (fork 125 (tip ?_) (fork 131 (tip ?_) (tip ?_))) (fork 92 (fork 94 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (fork 99 (tip ?_) (tip ?_))))) (fork 142 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g26 : Closed (route [215,210,269,151,132,313,330]) := by
   refine (fork 104 (fork 97 (tip ?_) (fork 94 (tip ?_) (fork 91 (fork 127 (tip ?_) (tip ?_)) (tip ?_)))) (fork 128 (fork 106 (fork 139 (tip ?_) (tip ?_)) (fork 103 (tip ?_) (tip ?_))) (fork 125 (fork 139 (tip ?_) (fork 149 (tip ?_) (fork 154 (tip ?_) (fork 99 (tip ?_) (tip ?_))))) (fork 131 (fork 124 (tip ?_) (fork 99 (tip ?_) (tip ?_))) (fork 101 (fork 137 (tip ?_) (tip ?_)) (fork 98 (fork 137 (tip ?_) (tip ?_)) (fork 95 (fork 137 (tip ?_) (tip ?_)) (tip ?_))))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g27 : Closed (route [215,210,269,151,132,313,331,348,274]) := by
   refine (fork 124 (tip ?_) (fork 139 (fork 145 (tip ?_) (tip ?_)) (fork 99 (fork 127 (tip ?_) (tip ?_)) (fork 104 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g28 : Closed (route [215,210,269,151,132,313,331,348,275]) := by
   refine (fork 125 (fork 132 (fork 104 (tip ?_) (fork 94 (tip ?_) (tip ?_))) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_)))) (fork 128 (fork 142 (fork 145 (tip ?_) (tip ?_)) (fork 132 (tip ?_) (tip ?_))) (fork 131 (fork 149 (tip ?_) (fork 133 (tip ?_) (tip ?_))) (fork 104 (fork 149 (tip ?_) (fork 143 (tip ?_) (tip ?_))) (fork 101 (tip ?_) (fork 98 (tip ?_) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g29 : Closed (route [215,210,269,151,132,313,331,349,366,324]) := by
   refine (fork 124 (fork 104 (tip ?_) (tip ?_)) (fork 104 (tip ?_) (fork 139 (tip ?_) (fork 149 (fork 133 (tip ?_) (tip ?_)) (fork 154 (tip ?_) (fork 164 (tip ?_) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g30 : Closed (route [215,210,269,151,132,313,331,349,366,325,336]) := by
   refine (fork 149 (fork 124 (tip ?_) (fork 106 (tip ?_) (fork 100 (tip ?_) (tip ?_)))) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 154 (tip ?_) (fork 164 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g31 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,342,264]) := by
   refine (fork 149 (fork 79 (tip ?_) (tip ?_)) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g32 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,342,265,384]) := by
   refine (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 152 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g33 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,342,265,385,396]) := by
   refine (fork 42 (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_))) (fork 36 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 30 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 21 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g34 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,342,265,385,397,408]) := by
   refine (fork 36 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 30 (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_))) (fork 21 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 15 (fork 149 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g35 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,342,265,385,397,409]) := by
   refine (fork 210 (fork 30 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 21 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 18 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (tip ?_)))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g36 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,343,354,264]) := by
   refine (fork 149 (fork 91 (tip ?_) (tip ?_)) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g37 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,343,354,265,270,384]) := by
   refine (fork 137 (tip ?_) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g38 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,343,354,265,270,385,396]) := by
   refine (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 45 (fork 42 (tip ?_) (fork 36 (tip ?_) (fork 30 (tip ?_) (fork 3 (tip ?_) (tip ?_))))) (fork 42 (tip ?_) (fork 36 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g39 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,343,354,265,270,385,397,420]) := by
   refine (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 15 (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 45 (fork 30 (tip ?_) (fork 18 (tip ?_) (fork 12 (tip ?_) (tip ?_)))) (fork 30 (fork 137 (tip ?_) (tip ?_)) (fork 18 (tip ?_) (fork 12 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g40 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,343,354,265,270,385,397,421]) := by
   refine (fork 216 (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 45 (fork 42 (tip ?_) (fork 18 (tip ?_) (fork 12 (tip ?_) (tip ?_)))) (fork 42 (fork 137 (tip ?_) (tip ?_)) (fork 18 (tip ?_) (fork 12 (fork 137 (tip ?_) (tip ?_)) (tip ?_))))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g41 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,343,354,265,271]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g42 : Closed (route [215,210,269,151,132,313,331,349,366,325,337,343,355]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g43 : Closed (route [215,210,269,151,132,313,331,349,367,384,324]) := by
   refine (fork 171 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 154 (tip ?_) (fork 164 (tip ?_) (tip ?_)))))) (fork 207 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 154 (tip ?_) (fork 164 (tip ?_) (tip ?_)))))) (fork 213 (fork 149 (fork 82 (tip ?_) (fork 92 (tip ?_) (tip ?_))) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 154 (tip ?_) (tip ?_))))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g44 : Closed (route [215,210,269,151,132,313,331,349,367,384,325,336]) := by
   refine (fork 124 (tip ?_) (fork 139 (fork 145 (tip ?_) (tip ?_)) (fork 149 (fork 133 (fork 88 (tip ?_) (tip ?_)) (tip ?_)) (fork 154 (fork 125 (tip ?_) (tip ?_)) (fork 164 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g45 : Closed (route [215,210,269,151,132,313,331,349,367,384,325,337]) := by
   refine (fork 171 (fork 124 (fork 104 (tip ?_) (tip ?_)) (fork 149 (fork 100 (tip ?_) (tip ?_)) (fork 139 (tip ?_) (fork 154 (tip ?_) (fork 164 (tip ?_) (tip ?_)))))) (fork 177 (fork 132 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 135 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_))))) (tip ?_))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g46 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,336]) := by
   refine (fork 137 (fork 127 (tip ?_) (fork 155 (tip ?_) (fork 99 (fork 103 (tip ?_) (fork 143 (tip ?_) (tip ?_))) (tip ?_)))) (fork 125 (fork 132 (tip ?_) (tip ?_)) (fork 149 (fork 132 (tip ?_) (fork 142 (tip ?_) (tip ?_))) (fork 133 (tip ?_) (fork 145 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g47 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,342,264]) := by
   refine (fork 69 (fork 42 (fork 149 (tip ?_) (tip ?_)) (fork 36 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 149 (tip ?_) (tip ?_)) (fork 18 (fork 149 (tip ?_) (tip ?_)) (tip ?_))))) (fork 149 (fork 79 (tip ?_) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g48 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,342,265,396]) := by
   refine (fork 33 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 21 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 42 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 36 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 30 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g49 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,342,265,397,408]) := by
   refine (fork 33 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 36 (fork 142 (tip ?_) (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_)))) (fork 30 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_))))) (fork 18 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g50 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,342,265,397,409]) := by
   refine (fork 210 (fork 33 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 21 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_))))) (fork 30 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_))))) (fork 18 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 12 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (tip ?_)))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g51 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,343,354,264]) := by
   refine (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g52 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,343,354,265,270,126]) := by
   refine (fork 198 (fork 42 (tip ?_) (fork 36 (tip ?_) (tip ?_))) (fork 210 (fork 30 (tip ?_) (tip ?_)) (fork 216 (fork 42 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g53 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,343,354,265,270,127,396]) := by
   refine (fork 42 (tip ?_) (fork 36 (tip ?_) (fork 30 (tip ?_) (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g54 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,343,354,265,270,127,397]) := by
   refine (fork 210 (fork 30 (fork 137 (tip ?_) (tip ?_)) (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 18 (fork 137 (tip ?_) (tip ?_)) (fork 12 (fork 137 (tip ?_) (tip ?_)) (tip ?_))))) (fork 216 (fork 42 (fork 137 (tip ?_) (tip ?_)) (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 18 (tip ?_) (fork 12 (fork 137 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g55 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,343,354,265,271]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g56 : Closed (route [215,210,269,151,132,313,331,349,367,385,402,337,343,355]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g57 : Closed (route [215,210,269,151,132,313,331,349,367,385,403]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g58 : Closed (route [215,210,269,151,133,312,198,96]) := by
   refine (fork 137 (fork 127 (tip ?_) (fork 67 (tip ?_) (fork 92 (tip ?_) (fork 82 (tip ?_) (tip ?_))))) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 142 (tip ?_) (fork 92 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g59 : Closed (route [215,210,269,151,133,312,198,97,72,354]) := by
   refine (fork 137 (fork 139 (tip ?_) (tip ?_)) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g60 : Closed (route [215,210,269,151,133,312,198,97,72,355,366]) := by
   refine (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g61 : Closed (route [215,210,269,151,133,312,198,97,72,355,367,402]) := by
   refine (fork 137 (fork 127 (tip ?_) (fork 155 (tip ?_) (fork 176 (tip ?_) (fork 190 (tip ?_) (tip ?_))))) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g62 : Closed (route [215,210,269,151,133,312,198,97,72,355,367,403]) := by
   refine (fork 192 (fork 135 (fork 137 (tip ?_) (tip ?_)) (fork 165 (fork 127 (tip ?_) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 171 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))) (fork 198 (fork 135 (fork 137 (tip ?_) (tip ?_)) (fork 165 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 171 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g63 : Closed (route [215,210,269,151,133,312,198,97,73,60]) := by
   refine (fork 137 (fork 127 (tip ?_) (fork 67 (tip ?_) (fork 92 (tip ?_) (fork 82 (tip ?_) (tip ?_))))) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (fork 142 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g64 : Closed (route [215,210,269,151,133,312,198,97,73,61,48]) := by
   refine (fork 137 (fork 139 (fork 82 (tip ?_) (tip ?_)) (fork 124 (tip ?_) (tip ?_))) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g65 : Closed (route [215,210,269,151,133,312,198,97,73,61,49,36,354]) := by
   refine (fork 137 (fork 127 (tip ?_) (tip ?_)) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g66 : Closed (route [215,210,269,151,133,312,198,97,73,61,49,36,355,366]) := by
   refine (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g67 : Closed (route [215,210,269,151,133,312,198,97,73,61,49,36,355,367]) := by
   refine (fork 201 (fork 137 (fork 127 (tip ?_) (tip ?_)) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_))))) (fork 171 (fork 174 (fork 137 (tip ?_) (tip ?_)) (fork 210 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (tip ?_))) (fork 174 (fork 135 (fork 137 (tip ?_) (tip ?_)) (tip ?_)) (fork 210 (fork 165 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g68 : Closed (route [215,210,269,151,133,312,198,97,73,61,49,37]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g69 : Closed (route [215,210,269,151,133,312,199,156]) := by
   refine (fork 124 (fork 104 (tip ?_) (fork 131 (tip ?_) (tip ?_))) (fork 139 (fork 103 (tip ?_) (fork 145 (tip ?_) (fork 89 (tip ?_) (tip ?_)))) (fork 149 (tip ?_) (fork 154 (tip ?_) (fork 104 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g70 : Closed (route [215,210,269,151,133,312,199,157,144]) := by
   refine (fork 124 (fork 104 (tip ?_) (tip ?_)) (fork 139 (fork 145 (tip ?_) (fork 103 (tip ?_) (tip ?_))) (fork 149 (tip ?_) (fork 154 (tip ?_) (fork 104 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g71 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,402]) := by
   refine (fork 127 (tip ?_) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g72 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,342,348]) := by
   refine (fork 24 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (tip ?_)) (fork 3 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g73 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,342,349,360]) := by
   refine (fork 42 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 24 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 3 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g74 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,342,349,361,384]) := by
   refine (fork 42 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 36 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 3 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g75 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,342,349,361,385,420]) := by
   refine (fork 24 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 3 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g76 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,342,349,361,385,421]) := by
   refine (fork 213 (fork 42 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 36 (fork 127 (tip ?_) (tip ?_)) (fork 24 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (tip ?_)) (tip ?_)))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g77 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,343,330,360]) := by
   refine (fork 42 (tip ?_) (fork 24 (fork 127 (tip ?_) (tip ?_)) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (tip ?_)) (fork 3 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g78 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,343,330,361]) := by
   refine (fork 192 (fork 42 (fork 127 (tip ?_) (tip ?_)) (fork 36 (fork 127 (tip ?_) (tip ?_)) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 3 (fork 127 (tip ?_) (tip ?_)) (tip ?_))))) (fork 210 (fork 24 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (tip ?_)) (fork 3 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g79 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,343,331,270,348]) := by
   refine (fork 24 (fork 127 (tip ?_) (tip ?_)) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g80 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,343,331,270,349]) := by
   refine (fork 180 (fork 42 (fork 127 (tip ?_) (tip ?_)) (fork 24 (fork 127 (tip ?_) (tip ?_)) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (tip ?_)) (tip ?_))))) (fork 192 (fork 42 (fork 127 (tip ?_) (tip ?_)) (fork 36 (fork 127 (tip ?_) (tip ?_)) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g81 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,343,331,271,426,348]) := by
   refine (fork 24 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g82 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,343,331,271,426,349]) := by
   refine (fork 180 (fork 42 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 24 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 127 (tip ?_) (tip ?_)) (tip ?_))))) (fork 192 (fork 42 (fork 127 (tip ?_) (tip ?_)) (fork 36 (fork 127 (tip ?_) (tip ?_)) (fork 21 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g83 : Closed (route [215,210,269,151,133,312,199,157,145,138,96,403,343,331,271,427]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g84 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,84,402]) := by
   refine (fork 127 (tip ?_) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g85 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,84,403,342]) := by
   refine (fork 180 (fork 127 (tip ?_) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 192 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 198 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g86 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,84,403,343,360]) := by
   refine (fork 135 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 165 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g87 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,84,403,343,361]) := by
   refine (fork 192 (fork 135 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 165 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_)))) (fork 198 (fork 135 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 165 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 213 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g88 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,72,402]) := by
   refine (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g89 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,72,403,384]) := by
   refine (fork 135 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 165 (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 171 (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g90 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,72,403,385]) := by
   refine (fork 198 (fork 135 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 165 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 171 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 213 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_))))) (fork 213 (fork 171 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g91 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,48,402]) := by
   refine (fork 127 (tip ?_) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g92 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,48,403,342]) := by
   refine (fork 174 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_))))) (fork 180 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 198 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 210 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g93 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,48,403,343,330]) := by
   refine (fork 180 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 198 (fork 127 (tip ?_) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (fork 210 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g94 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,48,403,343,331]) := by
   refine (fork 135 (fork 174 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 180 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 198 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))) (fork 213 (fork 174 (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_))) (fork 180 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 198 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g95 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,49,36,402]) := by
   refine (fork 127 (tip ?_) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g96 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,49,36,403,342]) := by
   refine (fork 174 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_))))) (fork 180 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 210 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g97 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,49,36,403,343,330]) := by
   refine (fork 180 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 210 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g98 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,49,36,403,343,331]) := by
   refine (fork 135 (fork 174 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 180 (fork 127 (tip ?_) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (tip ?_))) (fork 213 (fork 174 (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_))) (fork 180 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g99 : Closed (route [215,210,269,151,133,312,199,157,145,138,97,85,73,49,37]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g100 : Closed (route [215,210,269,151,133,312,199,157,145,139,126,96]) := by
   refine (fork 127 (tip ?_) (fork 137 (fork 155 (tip ?_) (fork 176 (tip ?_) (tip ?_))) (fork 97 (tip ?_) (fork 142 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g101 : Closed (route [215,210,269,151,133,312,199,157,145,139,126,97,84]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g102 : Closed (route [215,210,269,151,133,312,199,157,145,139,126,97,85,72,354]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g103 : Closed (route [215,210,269,151,133,312,199,157,145,139,126,97,85,72,355,402]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g104 : Closed (route [215,210,269,151,133,312,199,157,145,139,126,97,85,72,355,403,384]) := by
   refine (fork 135 (fork 104 (tip ?_) (tip ?_)) (fork 165 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 171 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g105 : Closed (route [215,210,269,151,133,312,199,157,145,139,126,97,85,72,355,403,385]) := by
   refine (fork 198 (fork 135 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 165 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 171 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_))))) (fork 213 (fork 171 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g106 : Closed (route [215,210,269,151,133,312,199,157,145,139,126,97,85,73]) := by
   refine (fork 30 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (fork 89 (tip ?_) (tip ?_))))) (fork 24 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g107 : Closed (route [215,210,269,151,133,312,199,157,145,139,127]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g108 : Closed (route [215,210,269,151,133,313,330,208]) := by
   refine (fork 97 (tip ?_) (fork 94 (fork 127 (tip ?_) (fork 132 (tip ?_) (tip ?_))) (fork 91 (fork 86 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g109 : Closed (route [215,210,269,151,133,313,330,209,248]) := by
   refine (fork 131 (fork 142 (tip ?_) (tip ?_)) (fork 137 (fork 101 (fork 100 (tip ?_) (fork 72 (tip ?_) (tip ?_))) (fork 98 (tip ?_) (tip ?_))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g110 : Closed (route [215,210,269,151,133,313,330,209,249,278]) := by
   refine (fork 128 (fork 103 (tip ?_) (fork 97 (tip ?_) (fork 106 (tip ?_) (tip ?_)))) (fork 125 (fork 137 (tip ?_) (fork 97 (tip ?_) (tip ?_))) (fork 101 (fork 143 (tip ?_) (tip ?_)) (fork 95 (fork 137 (tip ?_) (fork 140 (fork 74 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g111 : Closed (route [215,210,269,151,133,313,330,209,249,279]) := by
   refine (fork 99 (fork 149 (tip ?_) (fork 154 (tip ?_) (fork 164 (tip ?_) (fork 169 (tip ?_) (fork 174 (fork 142 (fork 128 (tip ?_) (fork 140 (tip ?_) (tip ?_))) (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_)))))) (tip ?_)))))) (fork 94 (fork 125 (fork 149 (tip ?_) (tip ?_)) (fork 128 (tip ?_) (fork 98 (tip ?_) (tip ?_)))) (fork 89 (fork 149 (tip ?_) (fork 154 (tip ?_) (tip ?_))) (fork 149 (fork 79 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g112 : Closed (route [215,210,269,151,133,313,331,348,120,270]) := by
   refine (fork 137 (fork 124 (tip ?_) (tip ?_)) (fork 125 (fork 132 (tip ?_) (tip ?_)) (fork 149 (fork 132 (tip ?_) (tip ?_)) (fork 133 (tip ?_) (fork 145 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g113 : Closed (route [215,210,269,151,133,313,331,348,120,271,342]) := by
   refine (fork 149 (fork 132 (tip ?_) (tip ?_)) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 86 (fork 133 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g114 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,264,354]) := by
   refine (fork 149 (tip ?_) (fork 125 (tip ?_) (fork 137 (tip ?_) (fork 133 (tip ?_) (fork 145 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g115 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,264,355,366]) := by
   refine (fork 149 (tip ?_) (fork 125 (tip ?_) (fork 137 (tip ?_) (fork 133 (tip ?_) (fork 145 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g116 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,264,355,367,402]) := by
   refine (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 100 (tip ?_) (fork 142 (tip ?_) (fork 86 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g117 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,264,355,367,403,426,60]) := by
   refine (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 100 (tip ?_) (fork 142 (tip ?_) (fork 86 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g118 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,264,355,367,403,426,61]) := by
   refine (fork 27 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 100 (tip ?_) (fork 142 (tip ?_) (fork 86 (tip ?_) (tip ?_)))))) (fork 24 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 21 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 18 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (tip ?_))))) (fork 45 (fork 0 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g119 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,264,355,367,403,427]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g120 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,265,324,354]) := by
   refine (fork 137 (fork 149 (tip ?_) (tip ?_)) (fork 92 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g121 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,265,324,355,366]) := by
   refine (fork 137 (tip ?_) (fork 92 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g122 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,265,324,355,367,414]) := by
   refine (fork 33 (fork 137 (tip ?_) (fork 92 (tip ?_) (tip ?_))) (fork 30 (fork 137 (tip ?_) (fork 92 (tip ?_) (fork 127 (tip ?_) (tip ?_)))) (fork 27 (fork 137 (tip ?_) (fork 92 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_))))) (fork 24 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 21 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 18 (fork 137 (tip ?_) (fork 92 (tip ?_) (fork 127 (tip ?_) (tip ?_)))) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g123 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,265,324,355,367,415,426,60]) := by
   refine (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g124 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,265,324,355,367,415,426,61]) := by
   refine (fork 27 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_))))) (fork 24 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 21 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 18 (fork 137 (fork 103 (tip ?_) (tip ?_)) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_))))) (fork 45 (fork 0 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g125 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,265,324,355,367,415,427]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g126 : Closed (route [215,210,269,151,133,313,331,348,120,271,343,265,325]) := by
   refine (fork 168 (fork 177 (fork 137 (fork 127 (tip ?_) (tip ?_)) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_))))) (fork 183 (fork 142 (tip ?_) (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_)))) (fork 201 (fork 142 (tip ?_) (fork 137 (fork 128 (tip ?_) (fork 86 (tip ?_) (tip ?_))) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_))))) (fork 207 (fork 142 (tip ?_) (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_)))) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g127 : Closed (route [215,210,269,151,133,313,331,348,121,192,342,60]) := by
   refine (fork 149 (tip ?_) (fork 125 (tip ?_) (fork 137 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g128 : Closed (route [215,210,269,151,133,313,331,348,121,192,342,61,48]) := by
   refine (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g129 : Closed (route [215,210,269,151,133,313,331,348,121,192,342,61,49,24]) := by
   refine (fork 149 (fork 132 (tip ?_) (tip ?_)) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 163 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g130 : Closed (route [215,210,269,151,133,313,331,348,121,192,342,61,49,25,96]) := by
   refine (fork 33 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 163 (tip ?_) (tip ?_)))))) (fork 27 (fork 149 (tip ?_) (tip ?_)) (fork 15 (fork 149 (tip ?_) (tip ?_)) (fork 3 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 163 (tip ?_) (tip ?_)))))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g131 : Closed (route [215,210,269,151,133,313,331,348,121,192,342,61,49,25,97]) := by
   refine (fork 54 (fork 33 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 86 (tip ?_) (tip ?_)))))) (fork 27 (fork 149 (tip ?_) (tip ?_)) (fork 15 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g132 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,264,354,60]) := by
   refine (fork 149 (tip ?_) (fork 125 (tip ?_) (fork 137 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g133 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,264,354,61]) := by
   refine (fork 24 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (fork 12 (fork 149 (tip ?_) (fork 125 (tip ?_) (fork 137 (tip ?_) (tip ?_)))) (fork 48 (fork 27 (fork 149 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (fork 21 (fork 104 (tip ?_) (tip ?_)) (fork 3 (fork 149 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (tip ?_)))) (fork 54 (fork 27 (fork 149 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (fork 21 (fork 79 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g134 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,264,355,366,108]) := by
   refine (fork 39 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 30 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 24 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 15 (fork 149 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g135 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,264,355,366,109]) := by
   refine (fork 48 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 163 (tip ?_) (tip ?_)))))) (fork 30 (fork 149 (tip ?_) (fork 125 (tip ?_) (fork 137 (tip ?_) (tip ?_)))) (fork 24 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (fork 12 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 163 (tip ?_) (tip ?_)))))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g136 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,264,355,367,402,108]) := by
   refine (fork 39 (fork 149 (tip ?_) (tip ?_)) (fork 33 (fork 149 (tip ?_) (tip ?_)) (fork 30 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 27 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 24 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g137 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,264,355,367,402,109]) := by
   refine (fork 48 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 86 (tip ?_) (tip ?_)))))) (fork 30 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 24 (fork 149 (tip ?_) (tip ?_)) (fork 12 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g138 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,264,355,367,403,426]) := by
   refine (fork 30 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 24 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 12 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 54 (fork 27 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 21 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (tip ?_))) (fork 48 (fork 27 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 21 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g139 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,264,355,367,403,427]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g140 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,265,324,48]) := by
   refine (fork 177 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 183 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (fork 89 (tip ?_) (tip ?_))))) (fork 207 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 213 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g141 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,265,324,49]) := by
   refine (fork 12 (fork 177 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (fork 183 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (fork 207 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (fork 213 (fork 137 (fork 149 (tip ?_) (tip ?_)) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g142 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,265,325,336,108,354]) := by
   refine (fork 30 (tip ?_) (fork 27 (tip ?_) (fork 21 (fork 137 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g143 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,265,325,336,108,355,366]) := by
   refine (fork 39 (fork 142 (tip ?_) (tip ?_)) (fork 30 (tip ?_) (fork 21 (fork 142 (tip ?_) (tip ?_)) (fork 15 (fork 142 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g144 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,265,325,336,108,355,367]) := by
   refine (fork 201 (fork 39 (fork 142 (tip ?_) (tip ?_)) (fork 33 (fork 142 (tip ?_) (tip ?_)) (fork 30 (fork 142 (tip ?_) (tip ?_)) (fork 27 (tip ?_) (fork 21 (fork 142 (tip ?_) (tip ?_)) (tip ?_)))))) (fork 207 (fork 33 (tip ?_) (fork 30 (tip ?_) (fork 27 (tip ?_) (fork 21 (fork 142 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g145 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,265,325,336,109]) := by
   refine (fork 30 (fork 177 (fork 104 (tip ?_) (tip ?_)) (fork 183 (fork 142 (tip ?_) (tip ?_)) (fork 201 (fork 142 (tip ?_) (tip ?_)) (fork 207 (fork 127 (tip ?_) (tip ?_)) (tip ?_))))) (fork 12 (fork 177 (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_))) (fork 183 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 201 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 207 (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_))) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g146 : Closed (route [215,210,269,151,133,313,331,348,121,192,343,265,325,337]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g147 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,264,270]) := by
   refine (fork 125 (tip ?_) (fork 137 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g148 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,264,271,342]) := by
   refine (fork 33 (fork 128 (tip ?_) (tip ?_)) (fork 30 (fork 128 (tip ?_) (tip ?_)) (fork 21 (fork 128 (tip ?_) (tip ?_)) (fork 18 (tip ?_) (fork 12 (fork 128 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g149 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,264,271,343,354]) := by
   refine (fork 30 (fork 125 (tip ?_) (fork 137 (tip ?_) (fork 149 (tip ?_) (tip ?_)))) (fork 27 (fork 140 (tip ?_) (fork 74 (tip ?_) (fork 85 (tip ?_) (fork 151 (tip ?_) (tip ?_))))) (fork 18 (fork 140 (tip ?_) (fork 74 (tip ?_) (fork 85 (tip ?_) (tip ?_)))) (fork 12 (fork 86 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g150 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,264,271,343,355,366]) := by
   refine (fork 39 (fork 128 (tip ?_) (tip ?_)) (fork 30 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 21 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 18 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 12 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g151 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,264,271,343,355,367]) := by
   refine (fork 201 (fork 128 (tip ?_) (fork 149 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 86 (tip ?_) (tip ?_)))))) (fork 213 (fork 30 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 27 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 21 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 18 (fork 128 (tip ?_) (tip ?_)) (fork 12 (fork 128 (tip ?_) (tip ?_)) (tip ?_)))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g152 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,265,270]) := by
   refine (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g153 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,265,271,336,354]) := by
   refine (fork 27 (tip ?_) (fork 18 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g154 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,265,271,336,355,366]) := by
   refine (fork 39 (tip ?_) (fork 21 (fork 142 (tip ?_) (tip ?_)) (fork 18 (fork 142 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g155 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,265,271,336,355,367]) := by
   refine (fork 201 (fork 39 (fork 142 (tip ?_) (tip ?_)) (fork 33 (fork 142 (tip ?_) (tip ?_)) (fork 27 (fork 142 (tip ?_) (tip ?_)) (fork 21 (fork 142 (tip ?_) (tip ?_)) (fork 18 (fork 142 (tip ?_) (tip ?_)) (fork 12 (fork 142 (tip ?_) (tip ?_)) (tip ?_))))))) (fork 207 (fork 33 (tip ?_) (fork 27 (fork 142 (tip ?_) (tip ?_)) (fork 21 (fork 142 (tip ?_) (tip ?_)) (fork 18 (fork 142 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g156 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,108,265,271,337]) := by
   refine (fork 171 (fork 33 (fork 142 (tip ?_) (tip ?_)) (fork 30 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 21 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 18 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 12 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_)))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g157 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,96,264,270]) := by
   refine (fork 74 (tip ?_) (fork 98 (tip ?_) (fork 106 (tip ?_) (fork 82 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g158 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,96,264,271,342]) := by
   refine (fork 33 (fork 149 (tip ?_) (tip ?_)) (fork 30 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 18 (fork 128 (tip ?_) (tip ?_)) (fork 12 (fork 149 (tip ?_) (tip ?_)) (fork 3 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g159 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,96,264,271,343,354,60]) := by
   refine (fork 125 (tip ?_) (fork 137 (tip ?_) (fork 149 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g160 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,96,264,271,343,354,61]) := by
   refine (fork 27 (fork 140 (tip ?_) (fork 74 (tip ?_) (fork 85 (tip ?_) (fork 151 (tip ?_) (fork 173 (tip ?_) (tip ?_)))))) (fork 18 (fork 140 (tip ?_) (fork 74 (tip ?_) (fork 85 (tip ?_) (fork 151 (tip ?_) (tip ?_))))) (fork 12 (fork 125 (tip ?_) (fork 137 (tip ?_) (fork 149 (tip ?_) (tip ?_)))) (fork 3 (fork 74 (tip ?_) (tip ?_)) (fork 45 (fork 0 (fork 74 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g161 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,96,264,271,343,355,366]) := by
   refine (fork 30 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 21 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 18 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 12 (fork 74 (tip ?_) (tip ?_)) (fork 3 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 45 (fork 0 (fork 128 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g162 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,96,264,271,343,355,367,402]) := by
   refine (fork 128 (tip ?_) (fork 149 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 86 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g163 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,96,264,271,343,355,367,403]) := by
   refine (fork 213 (fork 30 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 27 (fork 128 (tip ?_) (tip ?_)) (fork 21 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 18 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 12 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 45 (fork 0 (fork 128 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g164 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,96,265]) := by
   refine (fork 135 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_))))) (fork 171 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g165 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,97,60,264]) := by
   refine (fork 135 (fork 125 (tip ?_) (fork 137 (tip ?_) (fork 149 (tip ?_) (tip ?_)))) (fork 171 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 177 (fork 125 (tip ?_) (fork 137 (tip ?_) (fork 149 (tip ?_) (tip ?_)))) (fork 183 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 201 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 213 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g166 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,97,60,265,270]) := by
   refine (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (fork 97 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g167 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,97,60,265,271]) := by
   refine (fork 162 (fork 171 (fork 137 (tip ?_) (tip ?_)) (fork 177 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_))))) (fork 183 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (fork 207 (fork 137 (tip ?_) (tip ?_)) (fork 213 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (tip ?_)))))) (fork 171 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g168 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,97,61,36,270]) := by
   refine (fork 137 (tip ?_) (fork 125 (tip ?_) (fork 149 (tip ?_) (fork 133 (tip ?_) (fork 145 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g169 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,97,61,36,271,342]) := by
   refine (fork 128 (tip ?_) (fork 149 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 163 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g170 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,97,61,36,271,343,264]) := by
   refine (fork 177 (fork 125 (tip ?_) (fork 137 (tip ?_) (fork 149 (tip ?_) (tip ?_)))) (fork 183 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 201 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 213 (fork 128 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g171 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,97,61,36,271,343,265]) := by
   refine (fork 162 (fork 177 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (fork 183 (fork 137 (tip ?_) (tip ?_)) (fork 207 (fork 137 (tip ?_) (tip ?_)) (fork 213 (fork 137 (tip ?_) (tip ?_)) (tip ?_))))) (fork 168 (fork 177 (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_))) (fork 183 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 201 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 207 (fork 142 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g172 : Closed (route [215,210,269,151,133,313,331,348,121,193,198,109,97,61,37]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g173 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,96,270]) := by
   refine (fork 24 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 18 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g174 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,96,271,342]) := by
   refine (fork 24 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 21 (fork 149 (tip ?_) (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 18 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 3 (fork 149 (tip ?_) (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g175 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,96,271,343]) := by
   refine (fork 132 (fork 201 (fork 24 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 149 (tip ?_) (tip ?_)) (fork 18 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 3 (fork 149 (tip ?_) (tip ?_)) (tip ?_))))) (fork 213 (fork 24 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 149 (tip ?_) (tip ?_)) (fork 18 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g176 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,108,54]) := by
   refine (fork 135 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 171 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 132 (fork 201 (fork 149 (tip ?_) (tip ?_)) (fork 213 (fork 149 (tip ?_) (tip ?_)) (tip ?_))) (fork 168 (fork 201 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g177 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,108,55,48]) := by
   refine (fork 135 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 171 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 132 (fork 201 (fork 149 (tip ?_) (tip ?_)) (fork 213 (fork 149 (tip ?_) (tip ?_)) (tip ?_))) (fork 168 (fork 201 (fork 142 (tip ?_) (tip ?_)) (fork 207 (fork 142 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g178 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,108,55,49,42]) := by
   refine (fork 135 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 171 (fork 149 (tip ?_) (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))))) (fork 132 (fork 201 (fork 149 (tip ?_) (tip ?_)) (fork 213 (fork 149 (tip ?_) (tip ?_)) (tip ?_))) (fork 168 (fork 201 (fork 142 (tip ?_) (tip ?_)) (fork 207 (fork 142 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g179 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,108,55,49,43]) := by
   refine (fork 18 (fork 135 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 171 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 132 (fork 201 (fork 149 (tip ?_) (tip ?_)) (fork 213 (fork 149 (tip ?_) (tip ?_)) (tip ?_))) (fork 168 (fork 201 (fork 142 (tip ?_) (tip ?_)) (fork 207 (fork 142 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g180 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,109,48,270]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g181 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,109,48,271,342]) := by
   refine (fork 149 (tip ?_) (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g182 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,109,48,271,343]) := by
   refine (fork 132 (fork 201 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 213 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (tip ?_))) (fork 162 (fork 207 (fork 149 (tip ?_) (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 213 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (tip ?_))) (fork 168 (fork 201 (fork 142 (tip ?_) (tip ?_)) (fork 207 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g183 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,109,49,36,270]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g184 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,109,49,36,271,342]) := by
   refine (fork 149 (tip ?_) (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g185 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,109,49,36,271,343]) := by
   refine (fork 132 (fork 201 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 213 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (tip ?_))) (fork 162 (fork 207 (fork 149 (tip ?_) (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 213 (fork 149 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (tip ?_))) (fork 168 (fork 201 (fork 142 (tip ?_) (tip ?_)) (fork 207 (fork 142 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g186 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,138,97,109,49,37]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g187 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,108,270]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (fork 139 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g188 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,108,271,342]) := by
   refine (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g189 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,108,271,343,264]) := by
   refine (fork 177 (fork 30 (fork 149 (tip ?_) (tip ?_)) (fork 27 (tip ?_) (fork 24 (tip ?_) (fork 15 (tip ?_) (fork 12 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))))) (fork 213 (fork 30 (fork 149 (tip ?_) (tip ?_)) (fork 27 (tip ?_) (fork 24 (tip ?_) (fork 15 (tip ?_) (fork 12 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g190 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,108,271,343,265,336,354]) := by
   refine (fork 30 (tip ?_) (fork 27 (tip ?_) (fork 24 (tip ?_) (fork 15 (tip ?_) (fork 12 (fork 127 (tip ?_) (fork 92 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g191 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,108,271,343,265,336,355]) := by
   refine (fork 201 (fork 39 (tip ?_) (fork 33 (tip ?_) (fork 30 (tip ?_) (fork 27 (tip ?_) (fork 24 (tip ?_) (fork 12 (fork 142 (tip ?_) (tip ?_)) (tip ?_))))))) (fork 207 (fork 33 (tip ?_) (fork 30 (tip ?_) (fork 27 (tip ?_) (fork 24 (tip ?_) (fork 15 (tip ?_) (fork 12 (fork 142 (tip ?_) (tip ?_)) (tip ?_))))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g192 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,108,271,343,265,337]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g193 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,96,264,270]) := by
   refine (fork 30 (fork 104 (tip ?_) (tip ?_)) (fork 27 (tip ?_) (fork 24 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 15 (tip ?_) (fork 12 (fork 104 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g194 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,96,264,271]) := by
   refine (fork 171 (fork 30 (tip ?_) (fork 27 (tip ?_) (fork 24 (tip ?_) (fork 15 (tip ?_) (tip ?_))))) (fork 177 (fork 30 (tip ?_) (fork 27 (tip ?_) (fork 24 (tip ?_) (fork 15 (tip ?_) (tip ?_))))) (fork 213 (fork 30 (fork 149 (tip ?_) (tip ?_)) (fork 27 (tip ?_) (fork 24 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 15 (tip ?_) (fork 12 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_)))))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g195 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,96,265,270]) := by
   refine (fork 30 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 27 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 24 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 15 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 12 (fork 127 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g196 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,96,265,271]) := by
   refine (fork 171 (fork 30 (fork 142 (tip ?_) (tip ?_)) (fork 27 (fork 142 (tip ?_) (tip ?_)) (fork 24 (fork 142 (tip ?_) (tip ?_)) (fork 15 (fork 142 (tip ?_) (tip ?_)) (fork 12 (fork 142 (tip ?_) (tip ?_)) (tip ?_)))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g197 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,60,270]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g198 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,60,271,342]) := by
   refine (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g199 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,60,271,343,264]) := by
   refine (fork 177 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (fork 213 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g200 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,60,271,343,265]) := by
   refine (fork 162 (fork 177 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (fork 207 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 213 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_)))) (fork 168 (fork 177 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (fork 201 (fork 142 (tip ?_) (tip ?_)) (fork 207 (fork 142 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g201 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,61,48,270]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g202 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,61,48,271,342]) := by
   refine (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g203 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,61,48,271,343,264]) := by
   refine (fork 177 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g204 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,61,48,271,343,265]) := by
   refine (fork 162 (fork 177 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (fork 207 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 213 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 94 (tip ?_) (tip ?_)))) (tip ?_)))) (fork 168 (fork 177 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 201 (fork 142 (tip ?_) (tip ?_)) (fork 207 (fork 142 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g205 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,126,109,97,61,49]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g206 : Closed (route [215,210,269,151,133,313,331,348,121,193,199,139,127]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g207 : Closed (route [215,210,269,151,133,313,331,349,366,300,198,108]) := by
   refine (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g208 : Closed (route [215,210,269,151,133,313,331,349,366,300,198,109]) := by
   refine (fork 42 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 36 (fork 137 (tip ?_) (fork 125 (tip ?_) (fork 149 (tip ?_) (tip ?_)))) (fork 30 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 24 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 18 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g209 : Closed (route [215,210,269,151,133,313,331,349,366,300,199]) := by
   refine (fork 78 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 72 (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 94 (fork 149 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g210 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,198,84]) := by
   refine (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (fork 154 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g211 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,198,85,120]) := by
   refine (fork 39 (fork 149 (tip ?_) (fork 128 (tip ?_) (tip ?_))) (fork 30 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (fork 24 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 18 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (fork 45 (fork 3 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (fork 0 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g212 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,198,85,121]) := by
   refine (fork 30 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 24 (fork 149 (fork 106 (tip ?_) (tip ?_)) (fork 169 (tip ?_) (fork 139 (tip ?_) (fork 154 (tip ?_) (tip ?_))))) (fork 18 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 96 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g213 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,199,192]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g214 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,199,193,156]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g215 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,199,193,157,144,60]) := by
   refine (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g216 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,199,193,157,144,61,48]) := by
   refine (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g217 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,199,193,157,144,61,49]) := by
   refine (fork 15 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 12 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 45 (fork 3 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 0 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g218 : Closed (route [215,210,269,151,133,313,331,349,366,301,324,199,193,157,145]) := by
   refine (fork 60 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g219 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,198,72]) := by
   refine (fork 137 (tip ?_) (fork 125 (tip ?_) (fork 149 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g220 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,198,73,48]) := by
   refine (fork 137 (tip ?_) (fork 125 (tip ?_) (fork 149 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g221 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,198,73,49,36]) := by
   refine (fork 137 (tip ?_) (fork 125 (tip ?_) (fork 149 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g222 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,198,73,49,37,120]) := by
   refine (fork 39 (fork 137 (tip ?_) (fork 157 (tip ?_) (fork 127 (tip ?_) (fork 132 (tip ?_) (tip ?_))))) (fork 45 (fork 3 (fork 137 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (fork 0 (fork 137 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (tip ?_))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g223 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,198,73,49,37,121]) := by
   refine (fork 54 (fork 39 (fork 137 (tip ?_) (fork 157 (tip ?_) (fork 127 (tip ?_) (fork 132 (tip ?_) (tip ?_))))) (fork 21 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))) (fork 12 (fork 96 (fork 137 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g224 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,199,192]) := by
   refine (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g225 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,199,193,144,60]) := by
   refine (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g226 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,199,193,144,61,48]) := by
   refine (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g227 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,199,193,144,61,49]) := by
   refine (fork 15 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))))) (fork 12 (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 45 (fork 3 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 0 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g228 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,336,199,193,145]) := by
   refine (fork 60 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g229 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,198]) := by
   refine (fork 149 (tip ?_) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g230 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,192]) := by
   refine (fork 149 (fork 132 (fork 79 (tip ?_) (tip ?_)) (fork 137 (tip ?_) (fork 142 (tip ?_) (tip ?_)))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g231 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,156]) := by
   refine (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g232 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,144,60]) := by
   refine (fork 132 (fork 149 (tip ?_) (tip ?_)) (fork 192 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 198 (fork 104 (tip ?_) (tip ?_)) (fork 204 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 210 (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_)))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g233 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,144,61,48]) := by
   refine (fork 132 (fork 149 (tip ?_) (tip ?_)) (fork 198 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 204 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 210 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g234 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,144,61,49,30]) := by
   refine (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g235 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,144,61,49,31,24]) := by
   refine (fork 186 (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 192 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 210 (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g236 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,144,61,49,31,25]) := by
   refine (fork 48 (fork 3 (fork 132 (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 186 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 192 (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 210 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_))))) (tip ?_)) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g237 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,145,120,264]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g238 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,145,120,265,360]) := by
   refine (fork 42 (tip ?_) (fork 24 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 18 (fork 104 (tip ?_) (tip ?_)) (fork 48 (fork 3 (fork 104 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g239 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,145,120,265,361,396]) := by
   refine (fork 42 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 36 (fork 104 (tip ?_) (tip ?_)) (fork 30 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 24 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g240 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,145,120,265,361,397,408]) := by
   refine (fork 36 (fork 104 (tip ?_) (tip ?_)) (fork 30 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 24 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 21 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 18 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g241 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,145,120,265,361,397,409]) := by
   refine (fork 210 (fork 30 (fork 149 (tip ?_) (tip ?_)) (fork 24 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 149 (tip ?_) (tip ?_)) (fork 18 (fork 142 (tip ?_) (fork 137 (tip ?_) (tip ?_))) (fork 3 (fork 48 (fork 149 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g242 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,342,199,193,157,145,121]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g243 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,354,198]) := by
   refine (fork 137 (tip ?_) (fork 125 (tip ?_) (fork 149 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g244 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,354,199,156,372]) := by
   refine (fork 42 (tip ?_) (fork 18 (tip ?_) (fork 15 (tip ?_) (fork 12 (fork 104 (tip ?_) (tip ?_)) (fork 45 (fork 3 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g245 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,354,199,156,373,396]) := by
   refine (fork 42 (tip ?_) (fork 24 (fork 104 (tip ?_) (tip ?_)) (fork 15 (tip ?_) (fork 45 (fork 3 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g246 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,354,199,156,373,397,408]) := by
   refine (fork 24 (fork 104 (tip ?_) (tip ?_)) (fork 18 (fork 104 (tip ?_) (tip ?_)) (fork 15 (tip ?_) (fork 45 (fork 3 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g247 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,354,199,156,373,397,409]) := by
   refine (fork 210 (fork 24 (fork 104 (tip ?_) (tip ?_)) (fork 18 (fork 104 (tip ?_) (tip ?_)) (fork 15 (tip ?_) (fork 12 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_))))) (fork 216 (fork 42 (tip ?_) (fork 24 (fork 104 (tip ?_) (tip ?_)) (fork 18 (tip ?_) (fork 15 (tip ?_) (fork 12 (fork 104 (tip ?_) (tip ?_)) (tip ?_)))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g248 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,354,199,157,144]) := by
   refine (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g249 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,354,199,157,145]) := by
   refine (fork 60 (fork 132 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 198 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 204 (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 216 (fork 42 (tip ?_) (fork 24 (tip ?_) (fork 21 (fork 104 (tip ?_) (tip ?_)) (fork 18 (tip ?_) (fork 3 (fork 48 (tip ?_) (tip ?_)) (tip ?_)))))) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g250 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,355,360,198,84]) := by
   refine (fork 137 (tip ?_) (fork 125 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g251 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,355,360,198,85,48]) := by
   refine (fork 137 (tip ?_) (fork 125 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g252 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,355,360,198,85,49]) := by
   refine (fork 48 (fork 21 (fork 137 (tip ?_) (tip ?_)) (fork 12 (fork 137 (tip ?_) (tip ?_)) (fork 3 (fork 137 (tip ?_) (tip ?_)) (fork 45 (fork 0 (fork 137 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))) (fork 60 (fork 39 (tip ?_) (fork 45 (fork 3 (tip ?_) (tip ?_)) (tip ?_))) (fork 54 (fork 39 (fork 137 (tip ?_) (tip ?_)) (fork 21 (fork 137 (tip ?_) (tip ?_)) (fork 12 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g253 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,355,360,199]) := by
   refine (fork 78 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 60 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g254 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,270,355,361]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g255 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,271,264,354,198]) := by
   refine (fork 149 (tip ?_) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g256 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,271,264,354,199,192]) := by
   refine (fork 149 (fork 79 (tip ?_) (tip ?_)) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g257 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,271,264,354,199,193,144]) := by
   refine (fork 30 (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 104 (tip ?_) (tip ?_)))) (fork 24 (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 104 (tip ?_) (tip ?_)))) (fork 15 (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 45 (fork 3 (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 0 (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (tip ?_))) (fork 48 (fork 3 (fork 124 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g258 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,271,264,354,199,193,145]) := by
   refine (fork 60 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g259 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,271,264,355]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g260 : Closed (route [215,210,269,151,133,313,331,349,366,301,325,337,343,271,265]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g261 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,156]) := by
   refine (fork 42 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 27 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 21 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g262 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,157,144,66]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g263 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,157,144,67,60]) := by
   refine (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g264 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,157,144,67,61]) := by
   refine (fork 27 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 149 (tip ?_) (tip ?_))))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 12 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 48 (fork 3 (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g265 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,157,145,192,96]) := by
   refine (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g266 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,157,145,192,97]) := by
   refine (fork 42 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 154 (tip ?_) (fork 164 (tip ?_) (tip ?_)))))) (fork 36 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 154 (tip ?_) (tip ?_))))) (fork 30 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 12 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 154 (tip ?_) (fork 164 (tip ?_) (tip ?_)))))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g267 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,157,145,193,198]) := by
   refine (fork 48 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 42 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 36 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 30 (fork 149 (tip ?_) (fork 169 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g268 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,157,145,193,199,138]) := by
   refine (fork 42 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 154 (tip ?_) (tip ?_))))) (fork 36 (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 149 (tip ?_) (tip ?_)))) (fork 48 (fork 21 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 3 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g269 : Closed (route [215,210,269,151,133,313,331,349,367,384,342,157,145,193,199,139]) := by
   refine (fork 63 (fork 48 (fork 139 (tip ?_) (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_)))) (fork 42 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 36 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 30 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g270 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,414,144]) := by
   refine (fork 33 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 30 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 27 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g271 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,414,145,156]) := by
   refine (fork 42 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 27 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 21 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 15 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 12 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g272 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,414,145,157,84]) := by
   refine (fork 99 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (fork 92 (tip ?_) (tip ?_))))) (fork 96 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 69 (fork 149 (tip ?_) (tip ?_)) (fork 63 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g273 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,414,145,157,85]) := by
   refine (fork 36 (fork 96 (fork 149 (tip ?_) (tip ?_)) (fork 69 (fork 149 (tip ?_) (tip ?_)) (fork 63 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))) (fork 30 (fork 99 (fork 137 (tip ?_) (tip ?_)) (fork 63 (fork 149 (tip ?_) (tip ?_)) (tip ?_))) (fork 12 (fork 96 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g274 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,415,426,144]) := by
   refine (fork 30 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 27 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 94 (tip ?_) (tip ?_))))) (fork 45 (fork 0 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g275 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,415,426,145,156]) := by
   refine (fork 42 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 27 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 21 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 15 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 12 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 45 (fork 0 (fork 149 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g276 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,415,426,145,157,84]) := by
   refine (fork 99 (fork 137 (tip ?_) (fork 127 (tip ?_) (fork 97 (tip ?_) (tip ?_)))) (fork 96 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 69 (fork 149 (tip ?_) (tip ?_)) (fork 63 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g277 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,415,426,145,157,85]) := by
   refine (fork 36 (fork 96 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 69 (fork 149 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 63 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))) (fork 30 (fork 99 (fork 137 (tip ?_) (tip ?_)) (fork 63 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_))) (fork 12 (fork 96 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g278 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,324,415,427]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g279 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,144,270]) := by
   refine (fork 124 (tip ?_) (fork 139 (tip ?_) (fork 149 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g280 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,144,271,354]) := by
   refine (fork 30 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 27 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 45 (fork 3 (fork 104 (tip ?_) (tip ?_)) (fork 0 (fork 104 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g281 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,144,271,355,402]) := by
   refine (fork 33 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 30 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 27 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 12 (fork 149 (tip ?_) (fork 139 (tip ?_) (fork 124 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g282 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,144,271,355,403]) := by
   refine (fork 207 (fork 33 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 30 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 27 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 104 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (tip ?_)))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g283 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,145,72,198]) := by
   refine (fork 135 (fork 137 (tip ?_) (tip ?_)) (fork 177 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (fork 201 (fork 149 (tip ?_) (fork 128 (tip ?_) (fork 142 (tip ?_) (fork 100 (tip ?_) (fork 86 (tip ?_) (tip ?_)))))) (fork 207 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g284 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,145,72,199,192]) := by
   refine (fork 177 (tip ?_) (fork 201 (tip ?_) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g285 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,145,72,199,193]) := by
   refine (fork 69 (fork 135 (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 201 (fork 149 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 207 (fork 127 (tip ?_) (tip ?_)) (tip ?_)))) (fork 63 (fork 135 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 177 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 201 (fork 104 (tip ?_) (tip ?_)) (fork 207 (fork 149 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g286 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,145,73,60]) := by
   refine (fork 96 (fork 177 (fork 104 (tip ?_) (tip ?_)) (fork 201 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 207 (fork 149 (tip ?_) (tip ?_)) (tip ?_)))) (fork 63 (fork 135 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 177 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 201 (fork 104 (tip ?_) (tip ?_)) (fork 207 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g287 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,336,145,73,61]) := by
   refine (fork 12 (fork 96 (fork 177 (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_))) (fork 201 (fork 137 (tip ?_) (fork 127 (tip ?_) (tip ?_))) (fork 207 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_)) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g288 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,354,264,192]) := by
   refine (fork 42 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 36 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 30 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 48 (fork 27 (fork 149 (tip ?_) (tip ?_)) (fork 21 (fork 149 (tip ?_) (tip ?_)) (fork 12 (fork 149 (tip ?_) (tip ?_)) (fork 3 (fork 149 (tip ?_) (tip ?_)) (tip ?_))))) (fork 12 (fork 149 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g289 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,354,264,193,198]) := by
   refine (fork 48 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (fork 42 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (fork 36 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (fork 30 (fork 149 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g290 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,354,264,193,199]) := by
   refine (fork 63 (fork 42 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 36 (fork 124 (tip ?_) (tip ?_)) (fork 30 (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (fork 48 (fork 27 (tip ?_) (fork 15 (tip ?_) (tip ?_))) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g291 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,354,265,270,144,60]) := by
   refine (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g292 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,354,265,270,144,61]) := by
   refine (fork 27 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 15 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 12 (fork 124 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 45 (fork 3 (fork 124 (tip ?_) (tip ?_)) (fork 0 (fork 124 (tip ?_) (tip ?_)) (tip ?_))) (fork 48 (fork 3 (fork 124 (tip ?_) (fork 104 (tip ?_) (tip ?_))) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g293 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,354,265,270,145,198]) := by
   refine (fork 48 (fork 137 (tip ?_) (tip ?_)) (fork 42 (fork 137 (tip ?_) (tip ?_)) (fork 36 (fork 137 (tip ?_) (tip ?_)) (fork 30 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g294 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,354,265,270,145,199]) := by
   refine (fork 63 (fork 42 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 36 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 30 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 48 (fork 27 (tip ?_) (fork 15 (tip ?_) (fork 12 (fork 104 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g295 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,354,265,271]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g296 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,355,360,270,96]) := by
   refine (fork 99 (fork 137 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (fork 69 (fork 42 (fork 124 (tip ?_) (tip ?_)) (fork 21 (fork 124 (tip ?_) (tip ?_)) (tip ?_))) (fork 63 (fork 42 (tip ?_) (fork 27 (fork 104 (tip ?_) (tip ?_)) (fork 15 (fork 104 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g297 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,355,360,270,97]) := by
   refine (fork 42 (fork 99 (fork 137 (tip ?_) (fork 125 (tip ?_) (tip ?_))) (fork 69 (fork 104 (tip ?_) (tip ?_)) (fork 63 (fork 104 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g298 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,355,360,271]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g299 : Closed (route [215,210,269,151,133,313,331,349,367,384,343,325,337,355,361]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g300 : Closed (route [215,210,269,151,133,313,331,349,367,385]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g301 : Closed (route [215,211,206,202,268,172]) := by
   refine (fork 127 (fork 104 (tip ?_) (tip ?_)) (fork 92 (fork 171 (tip ?_) (tip ?_)) (fork 87 (fork 61 (tip ?_) (fork 171 (tip ?_) (fork 50 (tip ?_) (tip ?_)))) (fork 77 (tip ?_) (fork 132 (tip ?_) (fork 137 (fork 67 (tip ?_) (tip ?_)) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g302 : Closed (route [215,211,206,202,268,173]) := by
   refine (fork 106 (fork 135 (fork 84 (tip ?_) (tip ?_)) (fork 125 (tip ?_) (fork 150 (tip ?_) (tip ?_)))) (fork 78 (fork 100 (fork 132 (tip ?_) (tip ?_)) (fork 135 (tip ?_) (fork 156 (fork 65 (tip ?_) (tip ?_)) (fork 163 (tip ?_) (tip ?_))))) (fork 74 (fork 135 (tip ?_) (fork 156 (fork 65 (tip ?_) (tip ?_)) (fork 163 (tip ?_) (tip ?_)))) (fork 70 (fork 50 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g303 : Closed (route [215,211,206,202,269,208]) := by
   refine (fork 130 (fork 135 (tip ?_) (fork 163 (tip ?_) (tip ?_))) (fork 124 (tip ?_) (fork 136 (fork 74 (tip ?_) (fork 86 (tip ?_) (tip ?_))) (fork 88 (fork 139 (tip ?_) (tip ?_)) (fork 154 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g304 : Closed (route [215,211,206,202,269,209,248]) := by
   refine (fork 146 (fork 86 (tip ?_) (fork 74 (tip ?_) (tip ?_))) (fork 131 (tip ?_) (fork 137 (fork 152 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g305 : Closed (route [215,211,206,202,269,209,249,278]) := by
   refine (fork 125 (fork 137 (fork 150 (tip ?_) (tip ?_)) (fork 97 (fork 128 (tip ?_) (fork 135 (tip ?_) (tip ?_))) (fork 92 (tip ?_) (tip ?_)))) (fork 137 (fork 140 (fork 89 (tip ?_) (tip ?_)) (fork 150 (tip ?_) (tip ?_))) (fork 128 (tip ?_) (fork 140 (fork 161 (fork 147 (fork 97 (tip ?_) (fork 48 (tip ?_) (tip ?_))) (tip ?_)) (fork 153 (fork 89 (tip ?_) (tip ?_)) (tip ?_))) (fork 146 (fork 135 (tip ?_) (fork 130 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g306 : Closed (route [215,211,206,202,269,209,249,279]) := by
   refine (fork 89 (fork 154 (fork 125 (tip ?_) (tip ?_)) (tip ?_)) (fork 84 (fork 154 (fork 146 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g307 : Closed (route [215,211,206,203,208,250]) := by
   refine (fork 130 (fork 132 (tip ?_) (fork 97 (tip ?_) (tip ?_))) (fork 136 (fork 74 (fork 154 (tip ?_) (fork 139 (tip ?_) (fork 174 (tip ?_) (tip ?_)))) (fork 66 (fork 162 (tip ?_) (tip ?_)) (fork 94 (tip ?_) (fork 86 (tip ?_) (tip ?_))))) (fork 133 (fork 145 (tip ?_) (tip ?_)) (fork 139 (fork 154 (fork 97 (tip ?_) (tip ?_)) (tip ?_)) (fork 145 (fork 154 (tip ?_) (fork 169 (fork 94 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g308 : Closed (route [215,211,206,203,208,251]) := by
   refine (fork 97 (fork 95 (fork 141 (fork 161 (tip ?_) (tip ?_)) (fork 145 (tip ?_) (tip ?_))) (fork 131 (fork 130 (tip ?_) (tip ?_)) (tip ?_))) (fork 133 (tip ?_) (fork 137 (fork 89 (tip ?_) (fork 81 (fork 145 (tip ?_) (tip ?_)) (fork 77 (fork 179 (tip ?_) (fork 99 (tip ?_) (tip ?_))) (tip ?_)))) (fork 141 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g309 : Closed (route [215,211,206,203,209,190,250]) := by
   refine (fork 132 (fork 136 (tip ?_) (fork 130 (tip ?_) (fork 145 (tip ?_) (tip ?_)))) (fork 97 (fork 79 (tip ?_) (fork 89 (tip ?_) (fork 85 (tip ?_) (tip ?_)))) (fork 102 (fork 136 (fork 89 (tip ?_) (tip ?_)) (fork 130 (tip ?_) (tip ?_))) (fork 92 (fork 85 (tip ?_) (fork 77 (tip ?_) (fork 73 (tip ?_) (tip ?_)))) (fork 137 (fork 77 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g310 : Closed (route [215,211,206,203,209,190,251,274]) := by
   refine (fork 77 (fork 89 (fork 102 (tip ?_) (tip ?_)) (fork 49 (tip ?_) (tip ?_))) (fork 85 (fork 102 (fork 51 (tip ?_) (fork 63 (tip ?_) (tip ?_))) (fork 106 (tip ?_) (fork 89 (tip ?_) (tip ?_)))) (fork 89 (fork 62 (fork 61 (tip ?_) (tip ?_)) (fork 102 (tip ?_) (tip ?_))) (fork 81 (fork 72 (tip ?_) (fork 62 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g311 : Closed (route [215,211,206,203,209,190,251,275]) := by
   refine (fork 128 (fork 141 (fork 97 (tip ?_) (fork 89 (tip ?_) (tip ?_))) (fork 145 (fork 97 (fork 106 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))) (fork 131 (fork 97 (fork 134 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 89 (tip ?_) (tip ?_))) (fork 134 (fork 97 (fork 141 (tip ?_) (tip ?_)) (fork 141 (fork 77 (tip ?_) (tip ?_)) (tip ?_))) (fork 140 (fork 139 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g312 : Closed (route [215,211,206,203,209,191,184,256]) := by
   refine (fork 125 (fork 136 (tip ?_) (tip ?_)) (fork 97 (tip ?_) (fork 89 (fork 145 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g313 : Closed (route [215,211,206,203,209,191,184,257,268]) := by
   refine (fork 125 (fork 136 (fork 86 (tip ?_) (fork 79 (tip ?_) (fork 156 (tip ?_) (tip ?_)))) (fork 148 (tip ?_) (tip ?_))) (fork 89 (tip ?_) (fork 97 (tip ?_) (fork 85 (fork 137 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g314 : Closed (route [215,211,206,203,209,191,184,257,269]) := by
   refine (fork 125 (fork 139 (fork 140 (tip ?_) (fork 146 (tip ?_) (fork 164 (tip ?_) (fork 176 (tip ?_) (tip ?_))))) (fork 99 (fork 164 (tip ?_) (fork 169 (tip ?_) (tip ?_))) (fork 94 (fork 164 (tip ?_) (tip ?_)) (tip ?_)))) (fork 131 (fork 130 (fork 97 (tip ?_) (tip ?_)) (tip ?_)) (fork 137 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g315 : Closed (route [215,211,206,203,209,191,185,178,250]) := by
   refine (fork 100 (fork 102 (tip ?_) (fork 132 (tip ?_) (fork 137 (tip ?_) (tip ?_)))) (fork 85 (fork 102 (fork 74 (tip ?_) (tip ?_)) (fork 132 (tip ?_) (fork 137 (tip ?_) (tip ?_)))) (fork 65 (fork 71 (tip ?_) (fork 131 (tip ?_) (fork 51 (tip ?_) (tip ?_)))) (fork 60 (fork 102 (tip ?_) (fork 174 (tip ?_) (fork 165 (fork 154 (tip ?_) (tip ?_)) (tip ?_)))) (fork 50 (fork 135 (fork 136 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g316 : Closed (route [215,211,206,203,209,191,185,178,251,256]) := by
   refine (fork 145 (fork 85 (fork 139 (tip ?_) (fork 154 (tip ?_) (tip ?_))) (fork 99 (tip ?_) (fork 141 (tip ?_) (tip ?_)))) (fork 137 (fork 142 (tip ?_) (tip ?_)) (fork 141 (fork 100 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g317 : Closed (route [215,211,206,203,209,191,185,178,251,257]) := by
   refine (fork 131 (fork 100 (fork 132 (tip ?_) (tip ?_)) (fork 65 (tip ?_) (tip ?_))) (fork 134 (fork 137 (fork 135 (tip ?_) (fork 100 (tip ?_) (tip ?_))) (fork 133 (fork 155 (tip ?_) (tip ?_)) (fork 141 (fork 155 (tip ?_) (fork 161 (tip ?_) (fork 167 (tip ?_) (tip ?_)))) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g318 : Closed (route [215,211,206,203,209,191,185,179]) := by
   refine (fork 86 (fork 125 (fork 77 (fork 99 (fork 136 (fork 65 (tip ?_) (fork 85 (tip ?_) (tip ?_))) (tip ?_)) (fork 94 (tip ?_) (tip ?_))) (fork 85 (fork 102 (fork 99 (tip ?_) (tip ?_)) (tip ?_)) (fork 73 (fork 132 (tip ?_) (fork 102 (tip ?_) (tip ?_))) (fork 65 (fork 79 (tip ?_) (tip ?_)) (tip ?_))))) (fork 128 (fork 137 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g319 : Closed (route [215,211,207,202,212,248,274]) := by
   refine (fork 135 (fork 154 (tip ?_) (tip ?_)) (fork 100 (tip ?_) (fork 95 (fork 160 (tip ?_) (fork 165 (tip ?_) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g320 : Closed (route [215,211,207,202,212,248,275]) := by
   refine (fork 131 (fork 97 (fork 135 (tip ?_) (fork 100 (tip ?_) (tip ?_))) (fork 133 (tip ?_) (fork 91 (tip ?_) (tip ?_)))) (fork 134 (fork 152 (fork 150 (tip ?_) (tip ?_)) (fork 127 (tip ?_) (fork 132 (tip ?_) (fork 102 (tip ?_) (fork 97 (tip ?_) (tip ?_)))))) (fork 143 (fork 127 (tip ?_) (fork 97 (fork 135 (tip ?_) (tip ?_)) (fork 157 (tip ?_) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g321 : Closed (route [215,211,207,202,212,249,268,262]) := by
   refine (fork 133 (fork 97 (tip ?_) (tip ?_)) (fork 97 (tip ?_) (fork 91 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g322 : Closed (route [215,211,207,202,212,249,268,263]) := by
   refine (fork 75 (fork 152 (fork 84 (tip ?_) (fork 74 (tip ?_) (tip ?_))) (fork 166 (fork 132 (tip ?_) (tip ?_)) (fork 173 (fork 71 (tip ?_) (tip ?_)) (fork 180 (fork 132 (tip ?_) (fork 147 (tip ?_) (tip ?_))) (tip ?_))))) (fork 152 (fork 61 (fork 125 (tip ?_) (fork 135 (tip ?_) (fork 150 (tip ?_) (tip ?_)))) (fork 54 (tip ?_) (fork 47 (fork 125 (tip ?_) (fork 135 (tip ?_) (tip ?_))) (tip ?_)))) (fork 166 (fork 61 (fork 127 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g323 : Closed (route [215,211,207,202,212,249,269]) := by
   refine (fork 128 (fork 99 (fork 125 (tip ?_) (tip ?_)) (fork 139 (fork 69 (fork 173 (tip ?_) (tip ?_)) (fork 64 (fork 82 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_))) (fork 99 (fork 131 (tip ?_) (fork 152 (tip ?_) (fork 82 (tip ?_) (tip ?_)))) (fork 139 (fork 125 (fork 92 (tip ?_) (tip ?_)) (tip ?_)) (fork 84 (fork 149 (tip ?_) (fork 154 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g324 : Closed (route [215,211,207,202,213,200,268]) := by
   refine (fork 98 (fork 87 (fork 124 (tip ?_) (fork 89 (tip ?_) (tip ?_))) (fork 97 (tip ?_) (fork 72 (tip ?_) (fork 67 (tip ?_) (tip ?_))))) (fork 86 (fork 154 (fork 87 (tip ?_) (tip ?_)) (fork 162 (tip ?_) (tip ?_))) (fork 78 (fork 154 (tip ?_) (fork 162 (tip ?_) (tip ?_))) (fork 70 (fork 154 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g325 : Closed (route [215,211,207,202,213,200,269]) := by
   refine (fork 130 (fork 140 (fork 82 (tip ?_) (fork 97 (tip ?_) (fork 87 (tip ?_) (tip ?_)))) (fork 125 (tip ?_) (fork 131 (tip ?_) (tip ?_)))) (fork 124 (fork 131 (tip ?_) (fork 137 (fork 98 (tip ?_) (fork 86 (tip ?_) (tip ?_))) (tip ?_))) (fork 89 (fork 139 (fork 82 (tip ?_) (tip ?_)) (fork 133 (tip ?_) (tip ?_))) (fork 84 (fork 139 (tip ?_) (fork 149 (tip ?_) (tip ?_))) (fork 139 (fork 69 (fork 82 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g326 : Closed (route [215,211,207,202,213,201,194,284]) := by
   refine (fork 124 (fork 141 (tip ?_) (fork 153 (tip ?_) (tip ?_))) (fork 89 (fork 133 (tip ?_) (fork 141 (tip ?_) (tip ?_))) (fork 84 (fork 128 (tip ?_) (tip ?_)) (fork 139 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g327 : Closed (route [215,211,207,202,213,201,194,285,256]) := by
   refine (fork 136 (fork 134 (tip ?_) (fork 104 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 139 (fork 82 (fork 140 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g328 : Closed (route [215,211,207,202,213,201,194,285,257,270]) := by
   refine (fork 130 (fork 131 (tip ?_) (fork 143 (tip ?_) (tip ?_))) (fork 134 (fork 124 (fork 158 (tip ?_) (fork 48 (tip ?_) (fork 180 (tip ?_) (tip ?_)))) (fork 127 (tip ?_) (tip ?_))) (fork 124 (tip ?_) (fork 139 (fork 140 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g329 : Closed (route [215,211,207,202,213,201,194,285,257,271,312]) := by
   refine (fork 72 (fork 125 (tip ?_) (tip ?_)) (fork 65 (fork 130 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 58 (fork 130 (tip ?_) (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_)))) (fork 51 (fork 130 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g330 : Closed (route [215,211,207,202,213,201,194,285,257,271,313]) := by
   refine (fork 72 (fork 163 (fork 95 (tip ?_) (tip ?_)) (fork 170 (fork 124 (tip ?_) (fork 136 (tip ?_) (tip ?_))) (fork 177 (fork 124 (tip ?_) (tip ?_)) (tip ?_)))) (fork 163 (fork 65 (fork 134 (fork 127 (tip ?_) (fork 50 (tip ?_) (tip ?_))) (tip ?_)) (fork 58 (fork 124 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (tip ?_))) (fork 65 (fork 170 (fork 124 (fork 143 (tip ?_) (tip ?_)) (fork 130 (fork 104 (tip ?_) (tip ?_)) (fork 136 (tip ?_) (tip ?_)))) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g331 : Closed (route [215,211,207,202,213,201,195,182,260]) := by
   refine (fork 149 (fork 65 (fork 127 (tip ?_) (fork 133 (tip ?_) (tip ?_))) (fork 58 (fork 89 (tip ?_) (tip ?_)) (fork 51 (fork 89 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 44 (fork 92 (tip ?_) (fork 82 (tip ?_) (tip ?_))) (fork 37 (tip ?_) (tip ?_)))))) (fork 135 (fork 131 (tip ?_) (tip ?_)) (fork 142 (fork 131 (tip ?_) (fork 143 (tip ?_) (tip ?_))) (fork 156 (fork 65 (tip ?_) (tip ?_)) (fork 163 (fork 65 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g332 : Closed (route [215,211,207,202,213,201,195,182,261,248]) := by
   refine (fork 135 (fork 98 (tip ?_) (fork 82 (tip ?_) (fork 66 (tip ?_) (fork 154 (fork 102 (tip ?_) (tip ?_)) (tip ?_))))) (fork 150 (fork 82 (tip ?_) (tip ?_)) (fork 95 (fork 170 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g333 : Closed (route [215,211,207,202,213,201,195,182,261,249,272]) := by
   refine (fork 135 (fork 139 (tip ?_) (fork 154 (tip ?_) (tip ?_))) (fork 140 (fork 98 (tip ?_) (fork 82 (tip ?_) (fork 102 (tip ?_) (tip ?_)))) (fork 95 (fork 104 (tip ?_) (fork 84 (tip ?_) (tip ?_))) (fork 85 (fork 150 (tip ?_) (tip ?_)) (fork 150 (fork 75 (fork 134 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g334 : Closed (route [215,211,207,202,213,201,195,182,261,249,273]) := by
   refine (fork 127 (fork 134 (fork 152 (fork 54 (tip ?_) (tip ?_)) (tip ?_)) (fork 152 (fork 104 (tip ?_) (tip ?_)) (fork 82 (tip ?_) (tip ?_)))) (fork 133 (fork 135 (tip ?_) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g335 : Closed (route [215,211,207,202,213,201,195,183,176,248]) := by
   refine (fork 130 (fork 146 (tip ?_) (tip ?_)) (fork 135 (fork 134 (fork 70 (tip ?_) (fork 59 (tip ?_) (fork 48 (tip ?_) (tip ?_)))) (fork 104 (tip ?_) (tip ?_))) (fork 150 (fork 95 (tip ?_) (fork 85 (tip ?_) (tip ?_))) (fork 155 (fork 85 (fork 146 (tip ?_) (tip ?_)) (fork 95 (tip ?_) (fork 80 (fork 127 (tip ?_) (tip ?_)) (tip ?_)))) (fork 95 (fork 165 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g336 : Closed (route [215,211,207,202,213,201,195,183,176,249,260]) := by
   refine (fork 131 (fork 133 (fork 142 (tip ?_) (tip ?_)) (tip ?_)) (fork 96 (tip ?_) (fork 89 (fork 102 (tip ?_) (tip ?_)) (fork 82 (fork 140 (fork 142 (tip ?_) (tip ?_)) (fork 146 (fork 133 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g337 : Closed (route [215,211,207,202,213,201,195,183,176,249,261]) := by
   refine (fork 127 (fork 134 (fork 96 (tip ?_) (fork 152 (fork 61 (tip ?_) (fork 54 (tip ?_) (tip ?_))) (tip ?_))) (fork 140 (fork 82 (tip ?_) (tip ?_)) (fork 152 (fork 104 (tip ?_) (tip ?_)) (tip ?_)))) (fork 133 (fork 125 (fork 86 (tip ?_) (fork 135 (tip ?_) (fork 72 (tip ?_) (tip ?_)))) (fork 135 (tip ?_) (fork 85 (tip ?_) (fork 80 (fork 150 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g338 : Closed (route [215,211,207,202,213,201,195,183,177,170,248]) := by
   refine (fork 137 (fork 135 (fork 127 (tip ?_) (tip ?_)) (fork 155 (fork 142 (tip ?_) (fork 86 (tip ?_) (tip ?_))) (fork 160 (tip ?_) (tip ?_)))) (fork 134 (fork 153 (fork 87 (tip ?_) (tip ?_)) (fork 133 (tip ?_) (fork 141 (tip ?_) (fork 149 (fork 127 (tip ?_) (tip ?_)) (tip ?_))))) (fork 143 (fork 153 (fork 132 (tip ?_) (fork 157 (tip ?_) (tip ?_))) (fork 169 (tip ?_) (tip ?_))) (fork 146 (fork 142 (tip ?_) (fork 132 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g339 : Closed (route [215,211,207,202,213,201,195,183,177,170,249]) := by
   refine (fork 127 (fork 137 (fork 96 (tip ?_) (fork 82 (tip ?_) (tip ?_))) (fork 177 (fork 134 (tip ?_) (tip ?_)) (fork 185 (tip ?_) (tip ?_)))) (fork 130 (fork 89 (fork 102 (tip ?_) (fork 92 (tip ?_) (tip ?_))) (fork 96 (fork 99 (tip ?_) (tip ?_)) (fork 82 (fork 99 (tip ?_) (fork 84 (tip ?_) (fork 74 (tip ?_) (tip ?_)))) (fork 75 (fork 166 (tip ?_) (fork 173 (tip ?_) (tip ?_))) (fork 68 (tip ?_) (tip ?_)))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g340 : Closed (route [215,211,207,202,213,201,195,183,177,171]) := by
   refine (fork 82 (fork 124 (fork 130 (fork 133 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 135 (tip ?_) (fork 150 (tip ?_) (tip ?_)))) (fork 127 (fork 130 (fork 140 (fork 65 (tip ?_) (tip ?_)) (tip ?_)) (fork 140 (fork 139 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g341 : Closed (route [215,211,207,203,198,250,260]) := by
   refine (fork 97 (fork 89 (fork 100 (tip ?_) (tip ?_)) (fork 104 (tip ?_) (fork 92 (tip ?_) (fork 83 (fork 132 (tip ?_) (fork 157 (tip ?_) (tip ?_))) (tip ?_))))) (fork 132 (fork 85 (fork 183 (tip ?_) (tip ?_)) (fork 79 (tip ?_) (tip ?_))) (fork 102 (fork 85 (tip ?_) (tip ?_)) (fork 92 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g342 : Closed (route [215,211,207,203,198,250,261,272]) := by
   refine (fork 97 (fork 104 (tip ?_) (fork 92 (tip ?_) (fork 89 (tip ?_) (fork 83 (fork 134 (tip ?_) (tip ?_)) (tip ?_))))) (fork 106 (fork 98 (tip ?_) (fork 95 (tip ?_) (tip ?_))) (fork 100 (fork 102 (tip ?_) (fork 132 (tip ?_) (fork 137 (tip ?_) (tip ?_)))) (fork 94 (fork 85 (tip ?_) (fork 81 (tip ?_) (fork 77 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g343 : Closed (route [215,211,207,203,198,250,261,273,266]) := by
   refine (fork 97 (fork 104 (tip ?_) (fork 92 (tip ?_) (fork 89 (tip ?_) (tip ?_)))) (fork 106 (tip ?_) (fork 100 (tip ?_) (fork 94 (tip ?_) (fork 88 (fork 89 (tip ?_) (fork 85 (tip ?_) (tip ?_))) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g344 : Closed (route [215,211,207,203,198,250,261,273,267,278]) := by
   refine (fork 97 (fork 104 (tip ?_) (fork 89 (tip ?_) (fork 92 (tip ?_) (fork 83 (tip ?_) (tip ?_))))) (fork 106 (tip ?_) (fork 100 (fork 82 (tip ?_) (tip ?_)) (fork 94 (fork 85 (tip ?_) (fork 81 (tip ?_) (tip ?_))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g345 : Closed (route [215,211,207,203,198,250,261,273,267,279]) := by
   refine (fork 106 (fork 145 (fork 132 (fork 95 (tip ?_) (fork 98 (tip ?_) (tip ?_))) (fork 137 (tip ?_) (tip ?_))) (fork 148 (fork 132 (tip ?_) (tip ?_)) (tip ?_))) (fork 145 (fork 100 (fork 140 (fork 162 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g346 : Closed (route [215,211,207,203,198,251,178]) := by
   refine (fork 100 (fork 134 (fork 102 (tip ?_) (tip ?_)) (fork 128 (fork 102 (tip ?_) (fork 145 (tip ?_) (tip ?_))) (tip ?_))) (fork 97 (fork 85 (tip ?_) (fork 80 (tip ?_) (fork 65 (tip ?_) (tip ?_)))) (fork 91 (fork 130 (fork 102 (tip ?_) (tip ?_)) (fork 124 (tip ?_) (tip ?_))) (fork 88 (fork 124 (tip ?_) (tip ?_)) (fork 85 (fork 124 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g347 : Closed (route [215,211,207,203,198,251,179,194]) := by
   refine (fork 104 (fork 130 (fork 131 (tip ?_) (tip ?_)) (fork 135 (tip ?_) (tip ?_))) (fork 92 (fork 130 (fork 131 (fork 157 (tip ?_) (tip ?_)) (tip ?_)) (fork 134 (tip ?_) (tip ?_))) (fork 128 (fork 83 (fork 85 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g348 : Closed (route [215,211,207,203,198,251,179,195,266]) := by
   refine (fork 77 (fork 104 (tip ?_) (fork 98 (fork 85 (tip ?_) (tip ?_)) (tip ?_))) (fork 85 (tip ?_) (fork 81 (tip ?_) (fork 73 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g349 : Closed (route [215,211,207,203,198,251,179,195,267,274]) := by
   refine (fork 85 (fork 98 (fork 124 (fork 95 (tip ?_) (fork 135 (tip ?_) (tip ?_))) (fork 127 (tip ?_) (fork 106 (tip ?_) (tip ?_)))) (fork 95 (fork 124 (tip ?_) (fork 96 (tip ?_) (fork 68 (tip ?_) (fork 54 (tip ?_) (tip ?_))))) (tip ?_))) (fork 81 (fork 95 (fork 106 (tip ?_) (tip ?_)) (tip ?_)) (fork 77 (fork 127 (fork 95 (tip ?_) (tip ?_)) (fork 91 (tip ?_) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g350 : Closed (route [215,211,207,203,198,251,179,195,267,275]) := by
   refine (fork 85 (fork 145 (fork 128 (fork 95 (fork 81 (tip ?_) (fork 181 (tip ?_) (tip ?_))) (fork 83 (fork 149 (tip ?_) (tip ?_)) (fork 98 (tip ?_) (tip ?_)))) (fork 98 (fork 140 (tip ?_) (fork 143 (fork 130 (tip ?_) (fork 132 (tip ?_) (tip ?_))) (tip ?_))) (fork 95 (fork 140 (fork 80 (tip ?_) (fork 143 (tip ?_) (tip ?_))) (tip ?_)) (tip ?_)))) (tip ?_)) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g351 : Closed (route [215,211,207,203,199,194,208,260,270]) := by
   refine (fork 131 (tip ?_) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g352 : Closed (route [215,211,207,203,199,194,208,260,271]) := by
   refine (fork 79 (fork 170 (fork 92 (tip ?_) (fork 127 (tip ?_) (fork 141 (tip ?_) (tip ?_)))) (fork 177 (fork 127 (tip ?_) (fork 94 (tip ?_) (fork 72 (fork 92 (tip ?_) (tip ?_)) (tip ?_)))) (fork 184 (fork 125 (tip ?_) (fork 131 (tip ?_) (tip ?_))) (tip ?_)))) (fork 72 (fork 170 (fork 146 (tip ?_) (fork 140 (tip ?_) (tip ?_))) (fork 177 (fork 127 (tip ?_) (fork 92 (tip ?_) (tip ?_))) (tip ?_))) (fork 65 (fork 170 (fork 131 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g353 : Closed (route [215,211,207,203,199,194,208,261,248]) := by
   refine (fork 135 (fork 134 (tip ?_) (fork 131 (tip ?_) (tip ?_))) (fork 95 (fork 141 (fork 163 (tip ?_) (fork 170 (tip ?_) (tip ?_))) (tip ?_)) (fork 145 (fork 80 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g354 : Closed (route [215,211,207,203,199,194,208,261,249,272]) := by
   refine (fork 135 (fork 152 (tip ?_) (fork 145 (tip ?_) (tip ?_))) (fork 128 (fork 125 (fork 145 (tip ?_) (tip ?_)) (fork 95 (tip ?_) (tip ?_))) (fork 79 (fork 125 (fork 94 (tip ?_) (fork 160 (tip ?_) (tip ?_))) (fork 143 (tip ?_) (tip ?_))) (fork 65 (tip ?_) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g355 : Closed (route [215,211,207,203,199,194,208,261,249,273]) := by
   refine (fork 127 (fork 140 (tip ?_) (tip ?_)) (fork 133 (fork 134 (tip ?_) (tip ?_)) (fork 139 (fork 94 (fork 125 (tip ?_) (fork 95 (tip ?_) (tip ?_))) (fork 88 (tip ?_) (fork 76 (fork 125 (tip ?_) (tip ?_)) (fork 154 (tip ?_) (tip ?_))))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g356 : Closed (route [215,211,207,203,199,194,209,196,256]) := by
   refine (fork 106 (fork 131 (tip ?_) (fork 95 (fork 145 (tip ?_) (tip ?_)) (fork 59 (tip ?_) (fork 167 (tip ?_) (tip ?_))))) (fork 91 (tip ?_) (fork 81 (fork 145 (tip ?_) (fork 131 (tip ?_) (fork 82 (tip ?_) (fork 75 (tip ?_) (tip ?_))))) (fork 76 (fork 131 (tip ?_) (fork 59 (fork 185 (tip ?_) (tip ?_)) (tip ?_))) (fork 134 (tip ?_) (fork 94 (tip ?_) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g357 : Closed (route [215,211,207,203,199,194,209,196,257,268]) := by
   refine (fork 100 (fork 136 (tip ?_) (fork 80 (tip ?_) (fork 72 (tip ?_) (tip ?_)))) (fork 135 (tip ?_) (fork 156 (fork 136 (tip ?_) (tip ?_)) (fork 163 (tip ?_) (fork 79 (tip ?_) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g358 : Closed (route [215,211,207,203,199,194,209,196,257,269]) := by
   refine (fork 140 (fork 94 (tip ?_) (tip ?_)) (fork 125 (fork 130 (fork 100 (tip ?_) (fork 156 (tip ?_) (fork 79 (fork 177 (tip ?_) (tip ?_)) (tip ?_)))) (fork 136 (tip ?_) (tip ?_))) (fork 131 (fork 124 (fork 141 (fork 95 (tip ?_) (tip ?_)) (fork 106 (tip ?_) (fork 78 (tip ?_) (tip ?_)))) (tip ?_)) (fork 143 (fork 145 (fork 124 (fork 158 (tip ?_) (fork 152 (tip ?_) (tip ?_))) (tip ?_)) (fork 141 (tip ?_) (fork 153 (tip ?_) (tip ?_)))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g359 : Closed (route [215,211,207,203,199,194,209,197,190,268]) := by
   refine (fork 131 (fork 124 (tip ?_) (tip ?_)) (fork 124 (fork 141 (fork 161 (tip ?_) (fork 167 (tip ?_) (fork 143 (tip ?_) (tip ?_)))) (tip ?_)) (fork 89 (fork 91 (tip ?_) (tip ?_)) (fork 152 (fork 61 (tip ?_) (fork 54 (tip ?_) (fork 75 (tip ?_) (tip ?_)))) (fork 166 (fork 75 (tip ?_) (fork 61 (fork 74 (tip ?_) (tip ?_)) (tip ?_))) (fork 75 (fork 180 (fork 125 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g360 : Closed (route [215,211,207,203,199,194,209,197,190,269,256]) := by
   refine (fork 106 (fork 139 (fork 145 (tip ?_) (tip ?_)) (fork 94 (fork 145 (tip ?_) (tip ?_)) (tip ?_))) (fork 139 (fork 145 (tip ?_) (tip ?_)) (fork 136 (tip ?_) (fork 142 (fork 94 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g361 : Closed (route [215,211,207,203,199,194,209,197,190,269,257,280]) := by
   refine (fork 139 (fork 145 (fork 125 (tip ?_) (fork 173 (tip ?_) (fork 165 (tip ?_) (tip ?_)))) (tip ?_)) (fork 94 (fork 164 (tip ?_) (fork 169 (fork 74 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g362 : Closed (route [215,211,207,203,199,194,209,197,190,269,257,281]) := by
   refine (fork 125 (fork 130 (fork 100 (tip ?_) (fork 79 (fork 170 (tip ?_) (tip ?_)) (fork 156 (tip ?_) (tip ?_)))) (fork 136 (fork 92 (tip ?_) (tip ?_)) (fork 139 (fork 146 (tip ?_) (fork 92 (tip ?_) (tip ?_))) (tip ?_)))) (fork 131 (fork 124 (fork 146 (fork 74 (tip ?_) (tip ?_)) (fork 80 (tip ?_) (fork 152 (tip ?_) (tip ?_)))) (fork 130 (tip ?_) (tip ?_))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g363 : Closed (route [215,211,207,203,199,194,209,197,191,184]) := by
   refine (fork 134 (fork 106 (fork 131 (fork 135 (tip ?_) (tip ?_)) (fork 96 (tip ?_) (fork 75 (tip ?_) (tip ?_)))) (fork 136 (tip ?_) (tip ?_))) (fork 128 (fork 139 (fork 106 (tip ?_) (fork 82 (tip ?_) (tip ?_))) (tip ?_)) (fork 125 (fork 130 (fork 79 (fork 170 (tip ?_) (fork 156 (tip ?_) (tip ?_))) (fork 156 (tip ?_) (tip ?_))) (fork 139 (fork 140 (tip ?_) (fork 167 (fork 75 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_))) (fork 131 (fork 130 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g364 : Closed (route [215,211,207,203,199,194,209,197,191,185,178,250]) := by
   refine (fork 136 (fork 134 (tip ?_) (fork 139 (fork 128 (tip ?_) (tip ?_)) (tip ?_))) (fork 130 (fork 96 (tip ?_) (fork 80 (tip ?_) (fork 140 (tip ?_) (tip ?_)))) (fork 133 (fork 145 (tip ?_) (fork 185 (fork 139 (tip ?_) (tip ?_)) (tip ?_))) (fork 139 (fork 140 (tip ?_) (fork 158 (fork 100 (tip ?_) (fork 82 (tip ?_) (tip ?_))) (fork 167 (tip ?_) (fork 176 (tip ?_) (fork 59 (tip ?_) (tip ?_)))))) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g365 : Closed (route [215,211,207,203,199,194,209,197,191,185,178,251,256]) := by
   refine (fork 141 (fork 142 (tip ?_) (tip ?_)) (fork 145 (fork 85 (tip ?_) (fork 78 (tip ?_) (tip ?_))) (fork 153 (fork 85 (tip ?_) (fork 134 (tip ?_) (fork 78 (tip ?_) (tip ?_)))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g366 : Closed (route [215,211,207,203,199,194,209,197,191,185,178,251,257]) := by
   refine (fork 131 (fork 133 (fork 79 (fork 75 (tip ?_) (tip ?_)) (fork 87 (tip ?_) (tip ?_))) (fork 141 (fork 124 (fork 135 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))) (fork 134 (fork 133 (fork 91 (tip ?_) (fork 96 (tip ?_) (fork 76 (tip ?_) (tip ?_)))) (fork 141 (fork 136 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (fork 153 (fork 91 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g367 : Closed (route [215,211,207,203,199,194,209,197,191,185,179,166,250,260]) := by
   refine (fork 100 (tip ?_) (fork 156 (fork 147 (tip ?_) (tip ?_)) (fork 170 (tip ?_) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g368 : Closed (route [215,211,207,203,199,194,209,197,191,185,179,166,250,261]) := by
   refine (fork 136 (fork 134 (fork 79 (tip ?_) (fork 87 (tip ?_) (fork 151 (tip ?_) (tip ?_)))) (fork 94 (tip ?_) (fork 106 (tip ?_) (fork 139 (tip ?_) (tip ?_))))) (fork 139 (fork 140 (tip ?_) (fork 158 (fork 59 (tip ?_) (fork 50 (tip ?_) (fork 32 (tip ?_) (tip ?_)))) (fork 59 (fork 176 (tip ?_) (fork 185 (tip ?_) (tip ?_))) (tip ?_)))) (fork 106 (fork 134 (fork 148 (fork 100 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g369 : Closed (route [215,211,207,203,199,194,209,197,191,185,179,166,251]) := by
   refine (fork 128 (fork 141 (fork 106 (tip ?_) (tip ?_)) (fork 157 (fork 85 (tip ?_) (fork 61 (fork 139 (tip ?_) (tip ?_)) (fork 53 (fork 131 (tip ?_) (fork 50 (tip ?_) (tip ?_))) (fork 45 (fork 106 (tip ?_) (fork 78 (tip ?_) (tip ?_))) (tip ?_))))) (fork 165 (tip ?_) (fork 85 (tip ?_) (tip ?_))))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g370 : Closed (route [215,211,207,203,199,194,209,197,191,185,179,167]) := by
   refine (fork 80 (fork 125 (fork 79 (fork 106 (tip ?_) (fork 139 (fork 82 (tip ?_) (tip ?_)) (tip ?_))) (fork 87 (tip ?_) (fork 75 (fork 84 (tip ?_) (tip ?_)) (fork 67 (fork 84 (tip ?_) (tip ?_)) (tip ?_))))) (tip ?_)) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g371 : Closed (route [215,211,207,203,199,195,190,170,274,248]) := by
   refine (fork 102 (fork 86 (tip ?_) (fork 74 (tip ?_) (tip ?_))) (fork 87 (fork 106 (fork 139 (tip ?_) (tip ?_)) (tip ?_)) (fork 77 (tip ?_) (fork 72 (fork 106 (tip ?_) (fork 94 (tip ?_) (fork 74 (tip ?_) (fork 86 (tip ?_) (tip ?_))))) (fork 127 (fork 139 (tip ?_) (tip ?_)) (fork 132 (fork 139 (tip ?_) (fork 145 (tip ?_) (tip ?_))) (tip ?_)))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g372 : Closed (route [215,211,207,203,199,195,190,170,274,249]) := by
   refine (fork 136 (fork 89 (tip ?_) (fork 96 (tip ?_) (fork 68 (fork 145 (tip ?_) (fork 152 (tip ?_) (tip ?_))) (fork 61 (tip ?_) (tip ?_))))) (fork 127 (fork 139 (tip ?_) (fork 69 (tip ?_) (tip ?_))) (fork 139 (fork 106 (tip ?_) (fork 100 (tip ?_) (tip ?_))) (fork 142 (tip ?_) (fork 145 (fork 106 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g373 : Closed (route [215,211,207,203,199,195,190,170,275,250]) := by
   refine (fork 130 (fork 102 (tip ?_) (fork 92 (tip ?_) (fork 87 (tip ?_) (fork 132 (tip ?_) (fork 147 (fork 77 (tip ?_) (fork 72 (fork 54 (tip ?_) (tip ?_)) (tip ?_))) (tip ?_)))))) (fork 106 (fork 132 (fork 145 (tip ?_) (tip ?_)) (fork 102 (tip ?_) (fork 92 (tip ?_) (tip ?_)))) (fork 100 (fork 132 (tip ?_) (tip ?_)) (fork 94 (fork 136 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g374 : Closed (route [215,211,207,203,199,195,190,170,275,251,256]) := by
   refine (fork 141 (fork 87 (tip ?_) (fork 102 (tip ?_) (fork 92 (tip ?_) (fork 77 (tip ?_) (tip ?_))))) (fork 145 (fork 91 (fork 77 (tip ?_) (fork 92 (tip ?_) (fork 102 (tip ?_) (tip ?_)))) (fork 81 (fork 92 (tip ?_) (fork 87 (tip ?_) (tip ?_))) (fork 61 (fork 143 (tip ?_) (fork 149 (tip ?_) (fork 173 (tip ?_) (tip ?_)))) (fork 51 (fork 181 (tip ?_) (tip ?_)) (fork 181 (fork 41 (fork 96 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)))))) (tip ?_)))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g375 : Closed (route [215,211,207,203,199,195,190,170,275,251,257]) := by
   refine (fork 134 (fork 141 (fork 124 (fork 102 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_)) (fork 140 (fork 130 (fork 145 (fork 180 (tip ?_) (fork 210 (tip ?_) (fork 15 (tip ?_) (tip ?_)))) (tip ?_)) (fork 136 (tip ?_) (fork 145 (fork 139 (tip ?_) (tip ?_)) (tip ?_)))) (fork 143 (fork 98 (fork 141 (tip ?_) (fork 145 (fork 102 (tip ?_) (fork 87 (tip ?_) (tip ?_))) (tip ?_))) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g376 : Closed (route [215,211,207,203,199,195,190,171,178,182]) := by
   refine (fork 102 (fork 84 (tip ?_) (fork 86 (tip ?_) (fork 72 (fork 79 (tip ?_) (tip ?_)) (tip ?_)))) (fork 77 (fork 94 (fork 142 (tip ?_) (tip ?_)) (fork 98 (tip ?_) (tip ?_))) (fork 72 (fork 137 (fork 94 (tip ?_) (tip ?_)) (fork 132 (tip ?_) (fork 142 (fork 69 (tip ?_) (tip ?_)) (fork 147 (fork 141 (fork 61 (tip ?_) (tip ?_)) (tip ?_)) (tip ?_))))) (fork 132 (fork 149 (fork 139 (tip ?_) (tip ?_)) (tip ?_)) (fork 137 (fork 62 (tip ?_) (tip ?_)) (tip ?_))))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g377 : Closed (route [215,211,207,203,199,195,190,171,178,183]) := by
   refine (fork 100 (fork 139 (tip ?_) (fork 145 (fork 79 (tip ?_) (tip ?_)) (tip ?_))) (fork 94 (fork 139 (fork 79 (tip ?_) (fork 61 (fork 66 (tip ?_) (tip ?_)) (tip ?_))) (fork 145 (fork 79 (tip ?_) (tip ?_)) (tip ?_))) (fork 88 (fork 130 (tip ?_) (fork 124 (tip ?_) (tip ?_))) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g378 : Closed (route [215,211,207,203,199,195,190,171,179,250,212]) := by
   refine (fork 73 (fork 134 (tip ?_) (fork 94 (tip ?_) (tip ?_))) (fork 81 (fork 79 (tip ?_) (fork 139 (tip ?_) (tip ?_))) (fork 77 (fork 145 (tip ?_) (tip ?_)) (fork 69 (fork 79 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g379 : Closed (route [215,211,207,203,199,195,190,171,179,250,213]) := by
   refine (fork 100 (fork 73 (fork 139 (tip ?_) (tip ?_)) (fork 81 (tip ?_) (tip ?_))) (fork 94 (fork 139 (fork 73 (tip ?_) (tip ?_)) (fork 130 (fork 79 (tip ?_) (tip ?_)) (fork 136 (fork 145 (tip ?_) (tip ?_)) (tip ?_)))) (fork 88 (fork 130 (tip ?_) (tip ?_)) (tip ?_))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g380 : Closed (route [215,211,207,203,199,195,190,171,179,251,274,162]) := by
   refine (fork 91 (fork 77 (tip ?_) (fork 61 (fork 100 (tip ?_) (fork 34 (tip ?_) (tip ?_))) (fork 141 (tip ?_) (tip ?_)))) (fork 106 (fork 127 (fork 124 (tip ?_) (tip ?_)) (fork 139 (tip ?_) (fork 145 (fork 61 (tip ?_) (tip ?_)) (tip ?_)))) (fork 100 (fork 127 (tip ?_) (tip ?_)) (fork 94 (fork 127 (tip ?_) (tip ?_)) (tip ?_)))))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g381 : Closed (route [215,211,207,203,199,195,190,171,179,251,274,163]) := by
   refine (fork 77 (fork 127 (fork 149 (fork 94 (tip ?_) (tip ?_)) (fork 69 (fork 91 (tip ?_) (tip ?_)) (tip ?_))) (fork 91 (fork 124 (tip ?_) (fork 136 (tip ?_) (tip ?_))) (fork 145 (fork 106 (tip ?_) (tip ?_)) (tip ?_)))) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g382 : Closed (route [215,211,207,203,199,195,190,171,179,251,275]) := by
   refine (fork 141 (fork 81 (fork 127 (tip ?_) (fork 92 (tip ?_) (fork 87 (tip ?_) (fork 77 (tip ?_) (fork 72 (fork 142 (tip ?_) (fork 147 (fork 91 (fork 79 (tip ?_) (tip ?_)) (fork 79 (tip ?_) (tip ?_))) (tip ?_))) (tip ?_)))))) (tip ?_)) (tip ?_))
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem g383 : Closed (route [215,211,207,203,199,195,191]) := by
   refine (tip ?_)
   all_goals decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem covered : Closed seed :=
   (fork 107 (fork 124 (fork 101 g0 (fork 105 g1 (fork 97 g2 (fork 133 g3 g4)))) (fork 130 (fork 94 g5 (fork 103 g6 g7)) (fork 136 (fork 94 (fork 105 g8 (fork 97 g9 g10)) (fork 103 g11 g12)) (fork 127 g13 (fork 133 (fork 103 g14 g15) g16))))) (fork 105 (fork 134 (fork 97 g17 (fork 92 g18 (fork 127 g19 (fork 132 g20 g21)))) (fork 75 (fork 104 g22 (fork 124 g23 g24)) (fork 66 (fork 156 g25 (fork 165 g26 (fork 174 (fork 137 g27 g28) (fork 183 (fork 162 g29 (fork 168 g30 (fork 171 (fork 132 g31 (fork 192 g32 (fork 198 g33 (fork 204 g34 g35)))) (fork 177 (fork 132 g36 (fork 135 (fork 192 g37 (fork 198 g38 (fork 210 g39 g40))) g41)) g42)))) (fork 192 (fork 162 g43 (fork 168 g44 g45)) (fork 201 (fork 168 g46 (fork 171 (fork 132 g47 (fork 198 g48 (fork 204 g49 g50))) (fork 177 (fork 132 g51 (fork 135 (fork 63 g52 (fork 198 g53 g54)) g55)) g56))) g57)))))) (fork 156 (fork 99 (fork 48 g58 (fork 36 (fork 177 g59 (fork 183 g60 (fork 201 g61 g62))) (fork 30 g63 (fork 24 g64 (fork 18 (fork 177 g65 (fork 183 g66 g67)) g68))))) (fork 78 g69 (fork 72 g70 (fork 69 (fork 48 (fork 201 g71 (fork 171 (fork 174 g72 (fork 180 g73 (fork 192 g74 (fork 210 g75 g76)))) (fork 165 (fork 180 g77 g78) (fork 135 (fork 174 g79 g80) (fork 213 (fork 174 g81 g82) g83))))) (fork 42 (fork 201 g84 (fork 171 g85 (fork 180 g86 g87))) (fork 36 (fork 201 g88 (fork 192 g89 g90)) (fork 24 (fork 201 g91 (fork 171 g92 (fork 165 g93 g94))) (fork 18 (fork 201 g95 (fork 171 g96 (fork 165 g97 g98))) g99))))) (fork 63 (fork 48 g100 (fork 42 g101 (fork 36 (fork 177 g102 (fork 201 g103 (fork 192 g104 g105))) g106))) g107))))) (fork 165 (fork 104 g108 (fork 124 g109 (fork 139 g110 g111))) (fork 174 (fork 60 (fork 135 g112 (fork 171 g113 (fork 132 (fork 177 g114 (fork 183 g115 (fork 201 g116 (fork 213 (fork 30 g117 g118) g119)))) (fork 162 (fork 177 g120 (fork 183 g121 (fork 207 g122 (fork 213 (fork 30 g123 g124) g125)))) g126)))) (fork 96 (fork 171 (fork 30 g127 (fork 24 g128 (fork 12 g129 (fork 48 g130 g131)))) (fork 132 (fork 177 (fork 30 g132 g133) (fork 183 (fork 54 g134 g135) (fork 201 (fork 54 g136 g137) (fork 213 g138 g139)))) (fork 162 (fork 24 g140 g141) (fork 168 (fork 54 (fork 177 g142 (fork 183 g143 g144)) g145) g146)))) (fork 99 (fork 54 (fork 132 (fork 135 g147 (fork 171 g148 (fork 177 g149 (fork 183 g150 g151)))) (fork 135 g152 (fork 168 (fork 177 g153 (fork 183 g154 g155)) g156))) (fork 48 (fork 132 (fork 135 g157 (fork 171 g158 (fork 177 (fork 30 g159 g160) (fork 183 g161 (fork 201 g162 g163))))) g164) (fork 30 (fork 132 g165 (fork 135 g166 g167)) (fork 18 (fork 135 g168 (fork 171 g169 (fork 132 g170 g171))) g172)))) (fork 69 (fork 48 (fork 135 g173 (fork 171 g174 g175)) (fork 54 (fork 27 g176 (fork 24 g177 (fork 21 g178 g179))) (fork 24 (fork 135 g180 (fork 171 g181 g182)) (fork 18 (fork 135 g183 (fork 171 g184 g185)) g186)))) (fork 63 (fork 54 (fork 135 g187 (fork 171 g188 (fork 132 g189 (fork 168 (fork 177 g190 g191) g192)))) (fork 48 (fork 132 (fork 135 g193 g194) (fork 135 g195 g196)) (fork 30 (fork 135 g197 (fork 171 g198 (fork 132 g199 g200))) (fork 24 (fork 135 g201 (fork 171 g202 (fork 132 g203 g204))) g205)))) g206))))) (fork 183 (fork 150 (fork 99 (fork 54 g207 g208) g209) (fork 162 (fork 99 (fork 42 g210 (fork 60 g211 g212)) (fork 96 g213 (fork 78 g214 (fork 72 (fork 30 g215 (fork 24 g216 g217)) g218)))) (fork 168 (fork 99 (fork 36 g219 (fork 24 g220 (fork 18 g221 (fork 60 g222 g223)))) (fork 96 g224 (fork 72 (fork 30 g225 (fork 24 g226 g227)) g228))) (fork 171 (fork 99 g229 (fork 96 g230 (fork 78 g231 (fork 72 (fork 30 g232 (fork 24 g233 (fork 15 g234 (fork 12 g235 g236)))) (fork 60 (fork 132 g237 (fork 180 g238 (fork 198 g239 (fork 204 g240 g241)))) g242))))) (fork 135 (fork 177 (fork 99 g243 (fork 78 (fork 186 g244 (fork 198 g245 (fork 204 g246 g247))) (fork 72 g248 g249))) (fork 180 (fork 99 (fork 42 g250 (fork 24 g251 g252)) g253) g254)) (fork 132 (fork 177 (fork 99 g255 (fork 96 g256 (fork 72 g257 g258))) g259) g260)))))) (fork 192 (fork 171 (fork 78 g261 (fork 72 (fork 33 g262 (fork 30 g263 g264)) (fork 96 (fork 48 g265 g266) (fork 99 g267 (fork 69 g268 g269))))) (fork 162 (fork 207 (fork 72 g270 (fork 78 g271 (fork 42 g272 g273))) (fork 213 (fork 72 g274 (fork 78 g275 (fork 42 g276 g277))) g278)) (fork 168 (fork 72 (fork 135 g279 (fork 177 g280 (fork 201 g281 g282))) (fork 36 (fork 99 g283 (fork 96 g284 g285)) (fork 30 g286 g287))) (fork 177 (fork 132 (fork 96 g288 (fork 99 g289 g290)) (fork 135 (fork 72 (fork 30 g291 g292) (fork 99 g293 g294)) g295)) (fork 180 (fork 135 (fork 48 g296 g297) g298) g299))))) g300)))))))) (fork 103 (fork 101 (fork 134 (fork 86 g301 g302) (fork 104 g303 (fork 124 g304 (fork 139 g305 g306)))) (fork 104 (fork 125 g307 g308) (fork 95 (fork 125 g309 (fork 137 g310 g311)) (fork 92 (fork 128 g312 (fork 134 g313 g314)) (fork 89 (fork 125 g315 (fork 128 g316 g317)) g318))))) (fork 101 (fork 106 (fork 124 (fork 137 g319 g320) (fork 134 (fork 131 g321 g322) g323)) (fork 100 (fork 134 g324 g325) (fork 97 (fork 142 g326 (fork 128 g327 (fork 135 g328 (fork 156 g329 g330)))) (fork 91 (fork 130 g331 (fork 124 g332 (fork 136 g333 g334))) (fork 88 (fork 124 g335 (fork 130 g336 g337)) (fork 85 (fork 124 g338 g339) g340)))))) (fork 99 (fork 125 (fork 130 g341 (fork 136 g342 (fork 133 g343 (fork 139 g344 g345)))) (fork 89 g346 (fork 97 g347 (fork 133 g348 (fork 137 g349 g350))))) (fork 97 (fork 104 (fork 130 (fork 135 g351 g352) (fork 124 g353 (fork 136 g354 g355))) (fork 98 (fork 128 g356 (fork 134 g357 g358)) (fork 95 (fork 134 g359 (fork 128 g360 (fork 140 g361 g362))) (fork 92 g363 (fork 89 (fork 125 g364 (fork 128 g365 g366)) (fork 83 (fork 125 (fork 130 g367 g368) g369) g370)))))) (fork 95 (fork 85 (fork 137 (fork 124 g371 g372) (fork 125 g373 (fork 128 g374 g375))) (fork 89 (fork 91 g376 g377) (fork 125 (fork 106 g378 g379) (fork 137 (fork 81 g380 g381) g382)))) g383)))))))
 

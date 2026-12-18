@@ -1,7 +1,10 @@
 import OMAReductions.R_mo_481127_R1_H1_R1
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 -- Step mo-481127.R1.H1.R1.H1
--- Credit: @pmaster
 
 /-!
 # A descent for the even first coordinate in 2x⁵ + 3y⁵ = 5z⁵
@@ -33,25 +36,6 @@ lemma recover {u v w : ℤ} (he : F u v w = 0) :
     2*(w+15*u)^5 + 3*(w-10*u)^5 = 5*(w-150*v)^5 := by
   unfold F A B at he
   linear_combination 3750 * he
-
-lemma factor {u v w : ℤ} (hc : IsCoprime u v) (he : F u v w = 0) :
-    ∃ t : ℤ, B v w = u^2*t ∧ A u w = -v*t := by
-  have hd : u^2 ∣ B v w := by
-    apply (show IsCoprime (u^2) v from hc.pow_left).dvd_of_dvd_mul_left
-    exact ⟨-A u w, by unfold F at he; linear_combination he⟩
-  have hv : v ∣ A u w := by
-    apply (show IsCoprime v (u^2) from hc.symm.pow_right).dvd_of_dvd_mul_left
-    exact ⟨-B v w, by unfold F at he; linear_combination he⟩
-  by_cases hu : u = 0
-  · subst u
-    obtain ⟨r,h⟩ := hv
-    exact ⟨-r, by simpa using hd, by rw [h]; ring⟩
-  obtain ⟨t,tb⟩ := hd
-  refine ⟨t,tb,?_⟩
-  apply mul_left_cancel₀ (pow_ne_zero 2 hu)
-  unfold F at he
-  rw [tb] at he
-  linear_combination he
 
 end Quintic
 end
@@ -89,8 +73,6 @@ instance (x y z : ZMod 31) (i : ℕ) : Decidable (passes x y z i) := by
   unfold passes
   infer_instance
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 lemma residue31 :
     ∀ x y z : ZMod 31, 2*x^5 + 3*y^5 = 5*z^5 → ¬(x=0 ∧ y=0 ∧ z=0) →
       ¬passes x y z 0 ∧ ¬passes x y z 1 := by
@@ -403,8 +385,8 @@ lemma lift31 (T P : ℤ[X]) (h : f ∣ C (31:ℤ)^2*T - P^2) :
 def denominator (G : ℤ[X]) (d : ℕ) : Prop :=
   0 < d ∧ ∃ P : ℤ[X], f ∣ C (d:ℤ)^2*G - P^2
 
-lemma remove_factor {G : ℤ[X]} {d p : ℕ} (h : denominator G d) (hp : 0 < p) (hd : p ∣ d)
-    (lift : ∀ T P : ℤ[X], f ∣ C (p:ℤ)^2*T - P^2 → proj p f ∣ proj p P) :
+lemma remove_factor {G : ℤ[X]} {d p : ℕ} (h : denominator G d) (hp : 0 < p)
+    (lift : ∀ T P : ℤ[X], f ∣ C (p:ℤ)^2*T - P^2 → proj p f ∣ proj p P) (hd : p ∣ d := by exact_mod_cast hp) :
     denominator G (d/p) := by
   obtain ⟨hd0,P,hP⟩ := h
   have e : C (d:ℤ) = C (p:ℤ)*C (↑(d/p):ℤ) := by
@@ -429,10 +411,10 @@ lemma clean {G : ℤ[X]} (h : ∃ d, denominator G d) :
   refine ⟨d,P,Q,?_,?_,by rw [← hQ];ring⟩
   · intro hp
     exact Nat.find_min h (Nat.div_lt_self h0 (by decide : 1 < 2))
-      (remove_factor (Nat.find_spec h) (by decide) (by exact_mod_cast hp) even_lift)
+      (remove_factor (Nat.find_spec h) (by decide) even_lift)
   · intro hp
     exact Nat.find_min h (Nat.div_lt_self h0 (by decide : 1 < 31))
-      (remove_factor (Nat.find_spec h) (by decide) (by exact_mod_cast hp) lift31)
+      (remove_factor (Nat.find_spec h) (by decide) lift31)
 
 noncomputable abbrev fq := f.map (algebraMap ℤ ℚ)
 abbrev K := AdjoinRoot fq
@@ -1054,7 +1036,7 @@ def GoodPrime (p : ℕ) (I : Ideal O) : Prop :=
     P ∣ I → Q ∣ I → P = Q ∧ Ideal.absNorm P = p
 
 lemma good_atom {p : ℕ} (hp : p.Prime) (I : Ideal O) (t : O) (n : ℤ)
-    (ht : t^5 = n) (hd : (p:ℤ) ∣ n) (hn : ¬ (p:ℤ)^2 ∣ Algebra.norm ℤ t) :
+    (ht : t^5 = n) (hn : ¬ (p:ℤ)^2 ∣ Algebra.norm ℤ t := by rw [hnorm];decide) (hd : (p:ℤ) ∣ n := by decide) :
     GoodPrime p I := by
   intro P Q hP hQ hu hv _ _
   apply via_aux hp hP hQ hu hv t _ _ hn
@@ -1073,8 +1055,8 @@ lemma good_small {p : ℕ} (hp : p.Prime) (I : Ideal O) (hd : p ∣ 150) :
     norm_num
   have hnorm : Algebra.norm ℤ bInt = 150 := by simpa using norm_int 1 (.inl rfl) 0 1
   rcases hc p (Nat.mem_divisors.mpr ⟨hd,by decide⟩) hp with rfl|rfl|rfl
-  · exact good_atom hp I _ 150 hb (by decide) (by rw [hnorm];decide)
-  · exact good_atom hp I _ 150 hb (by decide) (by rw [hnorm];decide)
+  · exact good_atom hp I _ 150 hb
+  · exact good_atom hp I _ 150 hb
   · have hβ : (β^3/5)^5 = (1080:K) := by
       rw [div_pow,← pow_mul,Nat.mul_comm 3 5,pow_mul,β_pow]
       norm_num
@@ -1093,7 +1075,7 @@ lemma good_small {p : ℕ} (hp : p.Prime) (I : Ideal O) (hd : p ∣ 150) :
       rw [← map_pow,ht]
       have h := norm_int 1 (.inl rfl) 1080 0
       simpa using h
-    exact good_atom hp I _ 1080 ht (by decide) (by rw [hn];decide)
+    exact good_atom hp I _ 1080 ht (by rw [hn];decide)
 
 lemma good_linear (m : ℕ) (hm : m = 1 ∨ m = 3) (a b : ℤ) (p : ℕ) (hp : p.Prime)
     (h5 : ¬p ∣ 150)
@@ -1455,13 +1437,11 @@ lemma sq_small {P : Ideal O} (hP : P.IsMaximal) {p : ℕ} (hu : Over P p)
 def Known (p r : ℕ) : Prop := p.Prime ∧
   ∀ P : Ideal O, P.IsMaximal → Over P p → bInt - (r:O) ∈ P → Sq P
 
-lemma small_know {p : ℕ} (hp : p.Prime) (h : p ∣ 150) : Known p 0 :=
+lemma small_know {p : ℕ} (hp : p.Prime := by decide) (h : p ∣ 150 := by decide) : Known p 0 :=
   ⟨hp,fun _ hP hu _ => sq_small hP hu hp h⟩
 
-lemma k2 : Known 2 0 := small_know (by decide) (by decide)
-lemma k3 : Known 3 0 := small_know (by decide) (by decide)
-lemma k5 : Known 5 0 := small_know (by decide) (by decide)
-
+lemma k2 : Known 2 0 := small_know
+lemma k3 : Known 3 0 := small_know
 noncomputable def line (a b : ℤ) := (a:O)+b*bInt
 
 lemma line_norm (a b : ℤ) : Algebra.norm ℤ (line a b) = a^5+b^5*150 := by
@@ -2110,7 +2090,7 @@ lemma fermat {P : Ideal O} (hP : P.IsMaximal) {p q : ℕ} (hu : Over P p)
   exact hp (by exact_mod_cast h)
 
 lemma case_single {p q r : ℕ} (k d : ℕ) (h : Known p r)
-    (hc : 0 < q ∧ ¬ p ∣ 150 ∧ (q-1)*k+1=5*d ∧ (p:ℤ) ∣ 150^d-r) : Diag p q := by
+    (hc : 0 < q ∧ ¬ p ∣ 150 ∧ (q-1)*k+1=5*d ∧ (p:ℤ) ∣ 150^d-r := by decide +kernel) : Diag p q := by
   intro P hP hu hq
   obtain ⟨h0,hp,hk,hd⟩ := hc
   have hh := fermat hP hu hq h0 hp
@@ -2126,7 +2106,7 @@ lemma case_single {p q r : ℕ} (k d : ℕ) (h : Known p r)
       rw [hk,pow_mul,← map_pow,bi_pow,map_ofNat,map_natCast,he]
 
 lemma case_none {p q : ℕ} (d : ℕ)
-    (hc : 0 < q ∧ ¬ p ∣ 150 ∧ q-1=5*d ∧ ¬(p:ℤ) ∣ 150^d-1) : Diag p q := by
+    (hc : 0 < q ∧ ¬ p ∣ 150 ∧ q-1=5*d ∧ ¬(p:ℤ) ∣ 150^d-1 := by decide +kernel) : Diag p q := by
   intro P hP hu hq
   obtain ⟨h0,hp,hk,hd⟩ := hc
   have hh := fermat hP hu hq h0 hp
@@ -2148,10 +2128,9 @@ instance (p : ℕ) (a b c d e : ℤ) : Decidable (splitCheck p a b c d e) := by
   unfold splitCheck
   infer_instance
 
-set_option maxHeartbeats 1200000 in
 lemma case_split {p q a b c d e : ℕ} (ha : Known p a) (hb : Known p b)
     (hc : Known p c) (hd : Known p d) (he : Known p e)
-    (hs : splitCheck p a b c d e) : Diag p q := by
+    (hs : splitCheck p a b c d e := by decide +kernel) : Diag p q := by
   intro P hP hu _
   obtain ⟨h₁,h₂,h₃,h₄,h₅⟩ := hs
   have g₁ := (mem_int hu _).mpr h₁
@@ -2194,7 +2173,7 @@ lemma emptyD : SetDiag [] := by intro p h;contradiction
 def RangeD (i j : ℕ) := ∀ p : ℕ, 7 ≤ p → p.Prime → i ≤ p → p < j → Diag p p
 
 lemma block {i j : ℕ} {l : List ℕ} (hl : SetDiag l)
-    (hc : j ≤ 3451 ∧ ∀ t ∈ List.range (j-i), 7 ≤ t+i → Early (t+i) → t+i ∈ l) : RangeD i j := by
+    (hc : j ≤ 3451 ∧ ∀ t ∈ List.range (j-i), 7 ≤ t+i → Early (t+i) → t+i ∈ l := by decide +kernel) : RangeD i j := by
   intro p h7 hp hi hj
   have he := hc.2 (p-i) (List.mem_range.mpr (by omega))
   rw [Nat.sub_add_cancel hi] at he
@@ -2212,520 +2191,520 @@ end
 /- Degree-one ideals at all primes from 7 to 3450. -/
 section
 namespace Quintic
-lemma d7 : Diag 7 7 := case_single 4 5 k34 (by decide +kernel)
-lemma d11 : Diag 11 11 := case_none 2 (by decide +kernel)
-lemma d13 : Diag 13 13 := case_single 2 5 k25 (by decide +kernel)
-lemma d17 : Diag 17 17 := case_single 4 13 k35 (by decide +kernel)
-lemma d19 : Diag 19 19 := case_single 3 11 k50 (by decide +kernel)
-lemma d23 : Diag 23 23 := case_single 2 9 k167 (by decide +kernel)
-lemma d29 : Diag 29 29 := case_single 3 17 k155 (by decide +kernel)
-lemma d31 : Diag 31 31 := case_split k9 k57 k66 k20 k41 (by decide +kernel)
-lemma d37 : Diag 37 37 := case_single 4 29 k129 (by decide +kernel)
-lemma d41 : Diag 41 41 := case_split k150 k63 k33 k134 k74 (by decide +kernel)
-lemma d43 : Diag 43 43 := case_single 2 17 k168 (by decide +kernel)
-lemma d47 : Diag 47 47 := case_single 4 37 k126 (by decide +kernel)
-lemma d53 : Diag 53 53 := case_single 2 21 k125 (by decide +kernel)
-lemma d59 : Diag 59 59 := case_single 3 35 k8 (by decide +kernel)
-lemma d61 : Diag 61 61 := case_none 12 (by decide +kernel)
-lemma d67 : Diag 67 67 := case_single 4 53 k13 (by decide +kernel)
-lemma d71 : Diag 71 71 := case_none 14 (by decide +kernel)
-lemma d73 : Diag 73 73 := case_single 2 29 k43 (by decide +kernel)
-lemma d79 : Diag 79 79 := case_single 3 47 k67 (by decide +kernel)
-lemma d83 : Diag 83 83 := case_single 2 33 k71 (by decide +kernel)
-lemma d89 : Diag 89 89 := case_single 3 53 k56 (by decide +kernel)
-lemma d97 : Diag 97 97 := case_single 4 77 k64 (by decide +kernel)
-lemma d101 : Diag 101 101 := case_none 20 (by decide +kernel)
-lemma d103 : Diag 103 103 := case_single 2 41 k147 (by decide +kernel)
-lemma d107 : Diag 107 107 := case_single 4 85 k21 (by decide +kernel)
-lemma d109 : Diag 109 109 := case_single 3 65 k176 (by decide +kernel)
-lemma d113 : Diag 113 113 := case_single 2 45 k211 (by decide +kernel)
-lemma d127 : Diag 127 127 := case_single 4 101 k52 (by decide +kernel)
-lemma d131 : Diag 131 131 := case_split k204 k197 k70 k12 k10 (by decide +kernel)
-lemma d137 : Diag 137 137 := case_single 4 109 k69 (by decide +kernel)
-lemma d139 : Diag 139 139 := case_single 3 83 k233 (by decide +kernel)
-lemma d149 : Diag 149 149 := case_single 3 89 k6 (by decide +kernel)
-lemma d151 : Diag 151 151 := case_split k83 k90 k86 k132 k7 (by decide +kernel)
-lemma d157 : Diag 157 157 := case_single 4 125 k28 (by decide +kernel)
-lemma d163 : Diag 163 163 := case_single 2 65 k141 (by decide +kernel)
-lemma d167 : Diag 167 167 := case_single 4 133 k148 (by decide +kernel)
-lemma d173 : Diag 173 173 := case_single 2 69 k178 (by decide +kernel)
-lemma d179 : Diag 179 179 := case_single 3 107 k98 (by decide +kernel)
-lemma d181 : Diag 181 181 := case_none 36 (by decide +kernel)
-lemma d191 : Diag 191 191 := case_split k68 k152 k78 k53 k183 (by decide +kernel)
-lemma d193 : Diag 193 193 := case_single 2 77 k303 (by decide +kernel)
-lemma d197 : Diag 197 197 := case_single 4 157 k143 (by decide +kernel)
-lemma d199 : Diag 199 199 := case_single 3 119 k60 (by decide +kernel)
-lemma d211 : Diag 211 211 := case_none 42 (by decide +kernel)
-lemma d223 : Diag 223 223 := case_single 2 89 k85 (by decide +kernel)
-lemma d227 : Diag 227 227 := case_single 4 181 k75 (by decide +kernel)
-lemma d229 : Diag 229 229 := case_single 3 137 k149 (by decide +kernel)
-lemma d233 : Diag 233 233 := case_single 2 93 k140 (by decide +kernel)
-lemma d239 : Diag 239 239 := case_single 3 143 k196 (by decide +kernel)
-lemma d241 : Diag 241 241 := case_none 48 (by decide +kernel)
-lemma d251 : Diag 251 251 := case_none 50 (by decide +kernel)
-lemma d257 : Diag 257 257 := case_single 4 205 k203 (by decide +kernel)
-lemma d263 : Diag 263 263 := case_single 2 105 k39 (by decide +kernel)
-lemma d269 : Diag 269 269 := case_single 3 161 k162 (by decide +kernel)
-lemma d271 : Diag 271 271 := case_none 54 (by decide +kernel)
-lemma d277 : Diag 277 277 := case_single 4 221 k180 (by decide +kernel)
-lemma d281 : Diag 281 281 := case_none 56 (by decide +kernel)
-lemma d283 : Diag 283 283 := case_single 2 113 k358 (by decide +kernel)
-lemma d293 : Diag 293 293 := case_single 2 117 k65 (by decide +kernel)
-lemma d307 : Diag 307 307 := case_single 4 245 k45 (by decide +kernel)
-lemma d311 : Diag 311 311 := case_none 62 (by decide +kernel)
-lemma d313 : Diag 313 313 := case_single 2 125 k62 (by decide +kernel)
-lemma d317 : Diag 317 317 := case_single 4 253 k14 (by decide +kernel)
-lemma d331 : Diag 331 331 := case_none 66 (by decide +kernel)
-lemma d337 : Diag 337 337 := case_single 4 269 k110 (by decide +kernel)
-lemma d347 : Diag 347 347 := case_single 4 277 k166 (by decide +kernel)
-lemma d349 : Diag 349 349 := case_single 3 209 k124 (by decide +kernel)
-lemma d353 : Diag 353 353 := case_single 2 141 k139 (by decide +kernel)
-lemma d359 : Diag 359 359 := case_single 3 215 k294 (by decide +kernel)
-lemma d367 : Diag 367 367 := case_single 4 293 k309 (by decide +kernel)
-lemma d373 : Diag 373 373 := case_single 2 149 k318 (by decide +kernel)
-lemma d379 : Diag 379 379 := case_single 3 227 k244 (by decide +kernel)
-lemma d383 : Diag 383 383 := case_single 2 153 k127 (by decide +kernel)
-lemma d389 : Diag 389 389 := case_single 3 233 k187 (by decide +kernel)
-lemma d397 : Diag 397 397 := case_single 4 317 k128 (by decide +kernel)
-lemma d401 : Diag 401 401 := case_none 80 (by decide +kernel)
-lemma d409 : Diag 409 409 := case_single 3 245 k26 (by decide +kernel)
-lemma d419 : Diag 419 419 := case_single 3 251 k81 (by decide +kernel)
-lemma d421 : Diag 421 421 := case_none 84 (by decide +kernel)
-lemma d431 : Diag 431 431 := case_none 86 (by decide +kernel)
-lemma d433 : Diag 433 433 := case_single 2 173 k224 (by decide +kernel)
-lemma d439 : Diag 439 439 := case_single 3 263 k153 (by decide +kernel)
-lemma d443 : Diag 443 443 := case_single 2 177 k236 (by decide +kernel)
-lemma d449 : Diag 449 449 := case_single 3 269 k49 (by decide +kernel)
-lemma d457 : Diag 457 457 := case_single 4 365 k268 (by decide +kernel)
-lemma d461 : Diag 461 461 := case_none 92 (by decide +kernel)
-lemma d463 : Diag 463 463 := case_single 2 185 k36 (by decide +kernel)
-lemma d467 : Diag 467 467 := case_single 4 373 k104 (by decide +kernel)
-lemma d479 : Diag 479 479 := case_single 3 287 k201 (by decide +kernel)
-lemma d487 : Diag 487 487 := case_single 4 389 k172 (by decide +kernel)
-lemma d491 : Diag 491 491 := case_none 98 (by decide +kernel)
-lemma d499 : Diag 499 499 := case_single 3 299 k313 (by decide +kernel)
-lemma d503 : Diag 503 503 := case_single 2 201 k347 (by decide +kernel)
-lemma d509 : Diag 509 509 := case_single 3 305 k240 (by decide +kernel)
-lemma d521 : Diag 521 521 := case_none 104 (by decide +kernel)
-lemma d523 : Diag 523 523 := case_single 2 209 k317 (by decide +kernel)
-lemma d541 : Diag 541 541 := case_none 108 (by decide +kernel)
-lemma d547 : Diag 547 547 := case_single 4 437 k326 (by decide +kernel)
-lemma d557 : Diag 557 557 := case_single 4 445 k306 (by decide +kernel)
-lemma d563 : Diag 563 563 := case_single 2 225 k281 (by decide +kernel)
-lemma d569 : Diag 569 569 := case_single 3 341 k221 (by decide +kernel)
-lemma d571 : Diag 571 571 := case_split k308 k332 k170 k103 k48 (by decide +kernel)
-lemma d577 : Diag 577 577 := case_single 4 461 k418 (by decide +kernel)
-lemma d587 : Diag 587 587 := case_single 4 469 k11 (by decide +kernel)
-lemma d593 : Diag 593 593 := case_single 2 237 k275 (by decide +kernel)
-lemma d599 : Diag 599 599 := case_single 3 359 k151 (by decide +kernel)
-lemma d601 : Diag 601 601 := case_none 120 (by decide +kernel)
-lemma d607 : Diag 607 607 := case_single 4 485 k254 (by decide +kernel)
-lemma d613 : Diag 613 613 := case_single 2 245 k101 (by decide +kernel)
-lemma d617 : Diag 617 617 := case_single 4 493 k206 (by decide +kernel)
-lemma d619 : Diag 619 619 := case_single 3 371 k46 (by decide +kernel)
-lemma d631 : Diag 631 631 := case_none 126 (by decide +kernel)
-lemma d641 : Diag 641 641 := case_none 128 (by decide +kernel)
-lemma d643 : Diag 643 643 := case_single 2 257 k393 (by decide +kernel)
-lemma d647 : Diag 647 647 := case_single 4 517 k269 (by decide +kernel)
-lemma d653 : Diag 653 653 := case_single 2 261 k342 (by decide +kernel)
-lemma d659 : Diag 659 659 := case_single 3 395 k430 (by decide +kernel)
-lemma d661 : Diag 661 661 := case_none 132 (by decide +kernel)
-lemma d673 : Diag 673 673 := case_single 2 269 k213 (by decide +kernel)
-lemma d677 : Diag 677 677 := case_single 4 541 k355 (by decide +kernel)
-lemma d683 : Diag 683 683 := case_single 2 273 k205 (by decide +kernel)
-lemma d691 : Diag 691 691 := case_none 138 (by decide +kernel)
-lemma d701 : Diag 701 701 := case_none 140 (by decide +kernel)
-lemma d709 : Diag 709 709 := case_single 3 425 k61 (by decide +kernel)
-lemma d719 : Diag 719 719 := case_single 3 431 k188 (by decide +kernel)
-lemma d727 : Diag 727 727 := case_single 4 581 k189 (by decide +kernel)
-lemma d733 : Diag 733 733 := case_single 2 293 k144 (by decide +kernel)
-lemma d739 : Diag 739 739 := case_single 3 443 k156 (by decide +kernel)
-lemma d743 : Diag 743 743 := case_single 2 297 k173 (by decide +kernel)
-lemma d751 : Diag 751 751 := case_none 150 (by decide +kernel)
-lemma d757 : Diag 757 757 := case_single 4 605 k32 (by decide +kernel)
-lemma d761 : Diag 761 761 := case_none 152 (by decide +kernel)
-lemma d769 : Diag 769 769 := case_single 3 461 k389 (by decide +kernel)
-lemma d773 : Diag 773 773 := case_single 2 309 k193 (by decide +kernel)
-lemma d787 : Diag 787 787 := case_single 4 629 k182 (by decide +kernel)
-lemma d797 : Diag 797 797 := case_single 4 637 k247 (by decide +kernel)
-lemma d809 : Diag 809 809 := case_single 3 485 k123 (by decide +kernel)
-lemma d811 : Diag 811 811 := case_none 162 (by decide +kernel)
-lemma d821 : Diag 821 821 := case_none 164 (by decide +kernel)
-lemma d823 : Diag 823 823 := case_single 2 329 k295 (by decide +kernel)
-lemma d827 : Diag 827 827 := case_single 4 661 k255 (by decide +kernel)
-lemma d829 : Diag 829 829 := case_single 3 497 k29 (by decide +kernel)
-lemma d839 : Diag 839 839 := case_single 3 503 k298 (by decide +kernel)
-lemma d853 : Diag 853 853 := case_single 2 341 k136 (by decide +kernel)
-lemma d857 : Diag 857 857 := case_single 4 685 k383 (by decide +kernel)
-lemma d859 : Diag 859 859 := case_single 3 515 k287 (by decide +kernel)
-lemma d863 : Diag 863 863 := case_single 2 345 k87 (by decide +kernel)
-lemma d877 : Diag 877 877 := case_single 4 701 k447 (by decide +kernel)
-lemma d881 : Diag 881 881 := case_none 176 (by decide +kernel)
-lemma d883 : Diag 883 883 := case_single 2 353 k120 (by decide +kernel)
-lemma d887 : Diag 887 887 := case_single 4 709 k327 (by decide +kernel)
-lemma d907 : Diag 907 907 := case_single 4 725 k279 (by decide +kernel)
-lemma d911 : Diag 911 911 := case_none 182 (by decide +kernel)
-lemma d919 : Diag 919 919 := case_single 3 551 k265 (by decide +kernel)
-lemma d929 : Diag 929 929 := case_single 3 557 k257 (by decide +kernel)
-lemma d937 : Diag 937 937 := case_single 4 749 k55 (by decide +kernel)
-lemma d941 : Diag 941 941 := case_none 188 (by decide +kernel)
-lemma d947 : Diag 947 947 := case_single 4 757 k54 (by decide +kernel)
-lemma d953 : Diag 953 953 := case_single 2 381 k100 (by decide +kernel)
-lemma d967 : Diag 967 967 := case_single 4 773 k341 (by decide +kernel)
-lemma d971 : Diag 971 971 := case_split k158 k208 k336 k387 k263 (by decide +kernel)
-lemma d977 : Diag 977 977 := case_single 4 781 k207 (by decide +kernel)
-lemma d983 : Diag 983 983 := case_single 2 393 k276 (by decide +kernel)
-lemma d991 : Diag 991 991 := case_none 198 (by decide +kernel)
-lemma d997 : Diag 997 997 := case_single 4 797 k94 (by decide +kernel)
-lemma d1009 : Diag 1009 1009 := case_single 3 605 k198 (by decide +kernel)
-lemma d1013 : Diag 1013 1013 := case_single 2 405 k297 (by decide +kernel)
-lemma d1019 : Diag 1019 1019 := case_single 3 611 k235 (by decide +kernel)
-lemma d1021 : Diag 1021 1021 := case_none 204 (by decide +kernel)
-lemma d1031 : Diag 1031 1031 := case_split k245 k222 k107 k395 k191 (by decide +kernel)
-lemma d1033 : Diag 1033 1033 := case_single 2 413 k301 (by decide +kernel)
-lemma d1039 : Diag 1039 1039 := case_single 3 623 k403 (by decide +kernel)
-lemma d1049 : Diag 1049 1049 := case_single 3 629 k190 (by decide +kernel)
-lemma d1051 : Diag 1051 1051 := case_none 210 (by decide +kernel)
-lemma d1061 : Diag 1061 1061 := case_none 212 (by decide +kernel)
-lemma d1063 : Diag 1063 1063 := case_single 2 425 k135 (by decide +kernel)
-lemma d1069 : Diag 1069 1069 := case_single 3 641 k311 (by decide +kernel)
-lemma d1087 : Diag 1087 1087 := case_single 4 869 k402 (by decide +kernel)
-lemma d1091 : Diag 1091 1091 := case_none 218 (by decide +kernel)
-lemma d1093 : Diag 1093 1093 := case_single 2 437 k322 (by decide +kernel)
-lemma d1097 : Diag 1097 1097 := case_single 4 877 k171 (by decide +kernel)
-lemma d1103 : Diag 1103 1103 := case_single 2 441 k273 (by decide +kernel)
-lemma d1109 : Diag 1109 1109 := case_single 3 665 k330 (by decide +kernel)
-lemma d1117 : Diag 1117 1117 := case_single 4 893 k77 (by decide +kernel)
-lemma d1123 : Diag 1123 1123 := case_single 2 449 k160 (by decide +kernel)
-lemma d1129 : Diag 1129 1129 := case_single 3 677 k325 (by decide +kernel)
-lemma d1151 : Diag 1151 1151 := case_none 230 (by decide +kernel)
-lemma d1153 : Diag 1153 1153 := case_single 2 461 k109 (by decide +kernel)
-lemma d1163 : Diag 1163 1163 := case_single 2 465 k237 (by decide +kernel)
-lemma d1171 : Diag 1171 1171 := case_none 234 (by decide +kernel)
-lemma d1181 : Diag 1181 1181 := case_split k225 k448 k319 k138 k282 (by decide +kernel)
-lemma d1187 : Diag 1187 1187 := case_single 4 949 k210 (by decide +kernel)
-lemma d1193 : Diag 1193 1193 := case_single 2 477 k391 (by decide +kernel)
-lemma d1201 : Diag 1201 1201 := case_none 240 (by decide +kernel)
-lemma d1213 : Diag 1213 1213 := case_single 2 485 k177 (by decide +kernel)
-lemma d1217 : Diag 1217 1217 := case_single 4 973 k185 (by decide +kernel)
-lemma d1223 : Diag 1223 1223 := case_single 2 489 k252 (by decide +kernel)
-lemma d1229 : Diag 1229 1229 := case_single 3 737 k359 (by decide +kernel)
-lemma d1231 : Diag 1231 1231 := case_none 246 (by decide +kernel)
-lemma d1237 : Diag 1237 1237 := case_single 4 989 k184 (by decide +kernel)
-lemma d1249 : Diag 1249 1249 := case_single 3 749 k119 (by decide +kernel)
-lemma d1259 : Diag 1259 1259 := case_single 3 755 k218 (by decide +kernel)
-lemma d1277 : Diag 1277 1277 := case_single 4 1021 k278 (by decide +kernel)
-lemma d1279 : Diag 1279 1279 := case_single 3 767 k370 (by decide +kernel)
-lemma d1283 : Diag 1283 1283 := case_single 2 513 k181 (by decide +kernel)
-lemma d1289 : Diag 1289 1289 := case_single 3 773 k331 (by decide +kernel)
-lemma d1291 : Diag 1291 1291 := case_none 258 (by decide +kernel)
-lemma d1297 : Diag 1297 1297 := case_single 4 1037 k285 (by decide +kernel)
-lemma d1301 : Diag 1301 1301 := case_none 260 (by decide +kernel)
-lemma d1303 : Diag 1303 1303 := case_single 2 521 k437 (by decide +kernel)
-lemma d1307 : Diag 1307 1307 := case_single 4 1045 k260 (by decide +kernel)
-lemma d1319 : Diag 1319 1319 := case_single 3 791 k99 (by decide +kernel)
-lemma d1321 : Diag 1321 1321 := case_split k194 k200 k192 k24 k15 (by decide +kernel)
-lemma d1327 : Diag 1327 1327 := case_single 4 1061 k338 (by decide +kernel)
-lemma d1361 : Diag 1361 1361 := case_none 272 (by decide +kernel)
-lemma d1367 : Diag 1367 1367 := case_single 4 1093 k212 (by decide +kernel)
-lemma d1373 : Diag 1373 1373 := case_single 2 549 k271 (by decide +kernel)
-lemma d1381 : Diag 1381 1381 := case_none 276 (by decide +kernel)
-lemma d1399 : Diag 1399 1399 := case_single 3 839 k405 (by decide +kernel)
-lemma d1409 : Diag 1409 1409 := case_single 3 845 k95 (by decide +kernel)
-lemma d1423 : Diag 1423 1423 := case_single 2 569 k388 (by decide +kernel)
-lemma d1427 : Diag 1427 1427 := case_single 4 1141 k137 (by decide +kernel)
-lemma d1429 : Diag 1429 1429 := case_single 3 857 k72 (by decide +kernel)
-lemma d1433 : Diag 1433 1433 := case_single 2 573 k348 (by decide +kernel)
-lemma d1439 : Diag 1439 1439 := case_single 3 863 k385 (by decide +kernel)
-lemma d1447 : Diag 1447 1447 := case_single 4 1157 k102 (by decide +kernel)
-lemma d1451 : Diag 1451 1451 := case_none 290 (by decide +kernel)
-lemma d1453 : Diag 1453 1453 := case_single 2 581 k163 (by decide +kernel)
-lemma d1459 : Diag 1459 1459 := case_single 3 875 k258 (by decide +kernel)
-lemma d1471 : Diag 1471 1471 := case_none 294 (by decide +kernel)
-lemma d1481 : Diag 1481 1481 := case_split k174 k246 k274 k353 k280 (by decide +kernel)
-lemma d1483 : Diag 1483 1483 := case_single 2 593 k329 (by decide +kernel)
-lemma d1487 : Diag 1487 1487 := case_single 4 1189 k267 (by decide +kernel)
-lemma d1489 : Diag 1489 1489 := case_single 3 893 k195 (by decide +kernel)
-lemma d1493 : Diag 1493 1493 := case_single 2 597 k216 (by decide +kernel)
-lemma d1499 : Diag 1499 1499 := case_single 3 899 k399 (by decide +kernel)
-lemma d1511 : Diag 1511 1511 := case_split k412 k169 k37 k400 k371 (by decide +kernel)
-lemma d1523 : Diag 1523 1523 := case_single 2 609 k376 (by decide +kernel)
-lemma d1531 : Diag 1531 1531 := case_split k88 k350 k421 k314 k439 (by decide +kernel)
-lemma d1543 : Diag 1543 1543 := case_single 2 617 k324 (by decide +kernel)
-lemma d1549 : Diag 1549 1549 := case_single 3 929 k249 (by decide +kernel)
-lemma d1553 : Diag 1553 1553 := case_single 2 621 k116 (by decide +kernel)
-lemma d1559 : Diag 1559 1559 := case_single 3 935 k397 (by decide +kernel)
-lemma d1567 : Diag 1567 1567 := case_single 4 1253 k82 (by decide +kernel)
-lemma d1571 : Diag 1571 1571 := case_none 314 (by decide +kernel)
-lemma d1579 : Diag 1579 1579 := case_single 3 947 k58 (by decide +kernel)
-lemma d1583 : Diag 1583 1583 := case_single 2 633 k16 (by decide +kernel)
-lemma d1597 : Diag 1597 1597 := case_single 4 1277 k286 (by decide +kernel)
-lemma d1601 : Diag 1601 1601 := case_none 320 (by decide +kernel)
-lemma d1607 : Diag 1607 1607 := case_single 4 1285 k392 (by decide +kernel)
-lemma d1609 : Diag 1609 1609 := case_single 3 965 k352 (by decide +kernel)
-lemma d1613 : Diag 1613 1613 := case_single 2 645 k165 (by decide +kernel)
-lemma d1619 : Diag 1619 1619 := case_single 3 971 k262 (by decide +kernel)
-lemma d1621 : Diag 1621 1621 := case_none 324 (by decide +kernel)
-lemma d1627 : Diag 1627 1627 := case_single 4 1301 k96 (by decide +kernel)
-lemma d1637 : Diag 1637 1637 := case_single 4 1309 k122 (by decide +kernel)
-lemma d1657 : Diag 1657 1657 := case_single 4 1325 k217 (by decide +kernel)
-lemma d1663 : Diag 1663 1663 := case_single 2 665 k159 (by decide +kernel)
-lemma d1667 : Diag 1667 1667 := case_single 4 1333 k365 (by decide +kernel)
-lemma d1669 : Diag 1669 1669 := case_single 3 1001 k320 (by decide +kernel)
-lemma d1693 : Diag 1693 1693 := case_single 2 677 k248 (by decide +kernel)
-lemma d1697 : Diag 1697 1697 := case_single 4 1357 k92 (by decide +kernel)
-lemma d1699 : Diag 1699 1699 := case_single 3 1019 k349 (by decide +kernel)
-lemma d1709 : Diag 1709 1709 := case_single 3 1025 k220 (by decide +kernel)
-lemma d1721 : Diag 1721 1721 := case_none 344 (by decide +kernel)
-lemma d1723 : Diag 1723 1723 := case_single 2 689 k288 (by decide +kernel)
-lemma d1733 : Diag 1733 1733 := case_single 2 693 k407 (by decide +kernel)
-lemma d1741 : Diag 1741 1741 := case_split k362 k300 k226 k413 k366 (by decide +kernel)
-lemma d1747 : Diag 1747 1747 := case_single 4 1397 k369 (by decide +kernel)
-lemma d1753 : Diag 1753 1753 := case_single 2 701 k360 (by decide +kernel)
-lemma d1759 : Diag 1759 1759 := case_single 3 1055 k145 (by decide +kernel)
-lemma d1777 : Diag 1777 1777 := case_single 4 1421 k76 (by decide +kernel)
-lemma d1783 : Diag 1783 1783 := case_single 2 713 k372 (by decide +kernel)
-lemma d1787 : Diag 1787 1787 := case_single 4 1429 k22 (by decide +kernel)
-lemma d1789 : Diag 1789 1789 := case_single 3 1073 k446 (by decide +kernel)
-lemma d1801 : Diag 1801 1801 := case_split k368 k91 k157 k357 k333 (by decide +kernel)
-lemma d1811 : Diag 1811 1811 := case_none 362 (by decide +kernel)
-lemma d1823 : Diag 1823 1823 := case_single 2 729 k453 (by decide +kernel)
-lemma d1831 : Diag 1831 1831 := case_none 366 (by decide +kernel)
-lemma d1847 : Diag 1847 1847 := case_single 4 1477 k440 (by decide +kernel)
-lemma d1861 : Diag 1861 1861 := case_none 372 (by decide +kernel)
-lemma d1867 : Diag 1867 1867 := case_single 4 1493 k291 (by decide +kernel)
-lemma d1871 : Diag 1871 1871 := case_none 374 (by decide +kernel)
-lemma d1873 : Diag 1873 1873 := case_single 2 749 k89 (by decide +kernel)
-lemma d1877 : Diag 1877 1877 := case_single 4 1501 k133 (by decide +kernel)
-lemma d1879 : Diag 1879 1879 := case_single 3 1127 k73 (by decide +kernel)
-lemma d1889 : Diag 1889 1889 := case_single 3 1133 k261 (by decide +kernel)
-lemma d1901 : Diag 1901 1901 := case_none 380 (by decide +kernel)
-lemma d1907 : Diag 1907 1907 := case_single 4 1525 k377 (by decide +kernel)
-lemma d1913 : Diag 1913 1913 := case_single 2 765 k106 (by decide +kernel)
-lemma d1931 : Diag 1931 1931 := case_none 386 (by decide +kernel)
-lemma d1933 : Diag 1933 1933 := case_single 2 773 k284 (by decide +kernel)
-lemma d1949 : Diag 1949 1949 := case_single 3 1169 k296 (by decide +kernel)
-lemma d1951 : Diag 1951 1951 := case_none 390 (by decide +kernel)
-lemma d1973 : Diag 1973 1973 := case_single 2 789 k243 (by decide +kernel)
-lemma d1979 : Diag 1979 1979 := case_single 3 1187 k231 (by decide +kernel)
-lemma d1987 : Diag 1987 1987 := case_single 4 1589 k283 (by decide +kernel)
-lemma d1993 : Diag 1993 1993 := case_single 2 797 k27 (by decide +kernel)
-lemma d1997 : Diag 1997 1997 := case_single 4 1597 k17 (by decide +kernel)
-lemma d1999 : Diag 1999 1999 := case_single 3 1199 k253 (by decide +kernel)
-lemma d2003 : Diag 2003 2003 := case_single 2 801 k18 (by decide +kernel)
-lemma d2011 : Diag 2011 2011 := case_none 402 (by decide +kernel)
-lemma d2017 : Diag 2017 2017 := case_single 4 1613 k292 (by decide +kernel)
-lemma d2027 : Diag 2027 2027 := case_single 4 1621 k428 (by decide +kernel)
-lemma d2029 : Diag 2029 2029 := case_single 3 1217 k238 (by decide +kernel)
-lemma d2039 : Diag 2039 2039 := case_single 3 1223 k131 (by decide +kernel)
-lemma d2053 : Diag 2053 2053 := case_single 2 821 k44 (by decide +kernel)
-lemma d2063 : Diag 2063 2063 := case_single 2 825 k31 (by decide +kernel)
-lemma d2069 : Diag 2069 2069 := case_single 3 1241 k84 (by decide +kernel)
-lemma d2081 : Diag 2081 2081 := case_none 416 (by decide +kernel)
-lemma d2083 : Diag 2083 2083 := case_single 2 833 k250 (by decide +kernel)
-lemma d2087 : Diag 2087 2087 := case_single 4 1669 k361 (by decide +kernel)
-lemma d2089 : Diag 2089 2089 := case_single 3 1253 k305 (by decide +kernel)
-lemma d2099 : Diag 2099 2099 := case_single 3 1259 k442 (by decide +kernel)
-lemma d2111 : Diag 2111 2111 := case_none 422 (by decide +kernel)
-lemma d2113 : Diag 2113 2113 := case_single 2 845 k375 (by decide +kernel)
-lemma d2129 : Diag 2129 2129 := case_single 3 1277 k424 (by decide +kernel)
-lemma d2131 : Diag 2131 2131 := case_split k232 k117 k443 k339 k219 (by decide +kernel)
-lemma d2137 : Diag 2137 2137 := case_single 4 1709 k335 (by decide +kernel)
-lemma d2141 : Diag 2141 2141 := case_none 428 (by decide +kernel)
-lemma d2143 : Diag 2143 2143 := case_single 2 857 k251 (by decide +kernel)
-lemma d2153 : Diag 2153 2153 := case_single 2 861 k456 (by decide +kernel)
-lemma d2161 : Diag 2161 2161 := case_none 432 (by decide +kernel)
-lemma d2179 : Diag 2179 2179 := case_single 3 1307 k343 (by decide +kernel)
-lemma d2203 : Diag 2203 2203 := case_single 2 881 k115 (by decide +kernel)
-lemma d2207 : Diag 2207 2207 := case_single 4 1765 k431 (by decide +kernel)
-lemma d2213 : Diag 2213 2213 := case_single 2 885 k450 (by decide +kernel)
-lemma d2221 : Diag 2221 2221 := case_none 444 (by decide +kernel)
-lemma d2237 : Diag 2237 2237 := case_single 4 1789 k23 (by decide +kernel)
-lemma d2239 : Diag 2239 2239 := case_single 3 1343 k470 (by decide +kernel)
-lemma d2243 : Diag 2243 2243 := case_single 2 897 k290 (by decide +kernel)
-lemma d2251 : Diag 2251 2251 := case_none 450 (by decide +kernel)
-lemma d2267 : Diag 2267 2267 := case_single 4 1813 k345 (by decide +kernel)
-lemma d2269 : Diag 2269 2269 := case_single 3 1361 k382 (by decide +kernel)
-lemma d2273 : Diag 2273 2273 := case_single 2 909 k381 (by decide +kernel)
-lemma d2281 : Diag 2281 2281 := case_none 456 (by decide +kernel)
-lemma d2287 : Diag 2287 2287 := case_single 4 1829 k146 (by decide +kernel)
-lemma d2293 : Diag 2293 2293 := case_single 2 917 k416 (by decide +kernel)
-lemma d2297 : Diag 2297 2297 := case_single 4 1837 k230 (by decide +kernel)
-lemma d2309 : Diag 2309 2309 := case_single 3 1385 k312 (by decide +kernel)
-lemma d2311 : Diag 2311 2311 := case_none 462 (by decide +kernel)
-lemma d2333 : Diag 2333 2333 := case_single 2 933 k161 (by decide +kernel)
-lemma d2339 : Diag 2339 2339 := case_single 3 1403 k337 (by decide +kernel)
-lemma d2341 : Diag 2341 2341 := case_none 468 (by decide +kernel)
-lemma d2347 : Diag 2347 2347 := case_single 4 1877 k241 (by decide +kernel)
-lemma d2351 : Diag 2351 2351 := case_none 470 (by decide +kernel)
-lemma d2357 : Diag 2357 2357 := case_single 4 1885 k223 (by decide +kernel)
-lemma d2371 : Diag 2371 2371 := case_none 474 (by decide +kernel)
-lemma d2377 : Diag 2377 2377 := case_single 4 1901 k356 (by decide +kernel)
-lemma d2381 : Diag 2381 2381 := case_none 476 (by decide +kernel)
-lemma d2383 : Diag 2383 2383 := case_single 2 953 k438 (by decide +kernel)
-lemma d2389 : Diag 2389 2389 := case_single 3 1433 k445 (by decide +kernel)
-lemma d2393 : Diag 2393 2393 := case_single 2 957 k344 (by decide +kernel)
-lemma d2399 : Diag 2399 2399 := case_single 3 1439 k351 (by decide +kernel)
-lemma d2411 : Diag 2411 2411 := case_none 482 (by decide +kernel)
-lemma d2417 : Diag 2417 2417 := case_single 4 1933 k394 (by decide +kernel)
-lemma d2423 : Diag 2423 2423 := case_single 2 969 k310 (by decide +kernel)
-lemma d2437 : Diag 2437 2437 := case_single 4 1949 k363 (by decide +kernel)
-lemma d2441 : Diag 2441 2441 := case_split k59 k346 k307 k299 k42 (by decide +kernel)
-lemma d2447 : Diag 2447 2447 := case_single 4 1957 k154 (by decide +kernel)
-lemma d2459 : Diag 2459 2459 := case_single 3 1475 k434 (by decide +kernel)
-lemma d2467 : Diag 2467 2467 := case_single 4 1973 k462 (by decide +kernel)
-lemma d2473 : Diag 2473 2473 := case_single 2 989 k51 (by decide +kernel)
-lemma d2477 : Diag 2477 2477 := case_single 4 1981 k429 (by decide +kernel)
-lemma d2503 : Diag 2503 2503 := case_single 2 1001 k328 (by decide +kernel)
-lemma d2521 : Diag 2521 2521 := case_none 504 (by decide +kernel)
-lemma d2531 : Diag 2531 2531 := case_none 506 (by decide +kernel)
-lemma d2539 : Diag 2539 2539 := case_single 3 1523 k79 (by decide +kernel)
-lemma d2543 : Diag 2543 2543 := case_single 2 1017 k451 (by decide +kernel)
-lemma d2549 : Diag 2549 2549 := case_single 3 1529 k436 (by decide +kernel)
-lemma d2551 : Diag 2551 2551 := case_none 510 (by decide +kernel)
-lemma d2557 : Diag 2557 2557 := case_single 4 2045 k175 (by decide +kernel)
-lemma d2579 : Diag 2579 2579 := case_single 3 1547 k214 (by decide +kernel)
-lemma d2591 : Diag 2591 2591 := case_none 518 (by decide +kernel)
-lemma d2593 : Diag 2593 2593 := case_single 2 1037 k259 (by decide +kernel)
-lemma d2609 : Diag 2609 2609 := case_single 3 1565 k427 (by decide +kernel)
-lemma d2617 : Diag 2617 2617 := case_single 4 2093 k186 (by decide +kernel)
-lemma d2621 : Diag 2621 2621 := case_none 524 (by decide +kernel)
-lemma d2633 : Diag 2633 2633 := case_single 2 1053 k105 (by decide +kernel)
-lemma d2647 : Diag 2647 2647 := case_single 4 2117 k227 (by decide +kernel)
-lemma d2657 : Diag 2657 2657 := case_single 4 2125 k471 (by decide +kernel)
-lemma d2659 : Diag 2659 2659 := case_single 3 1595 k411 (by decide +kernel)
-lemma d2663 : Diag 2663 2663 := case_single 2 1065 k422 (by decide +kernel)
-lemma d2671 : Diag 2671 2671 := case_none 534 (by decide +kernel)
-lemma d2677 : Diag 2677 2677 := case_single 4 2141 k458 (by decide +kernel)
-lemma d2683 : Diag 2683 2683 := case_single 2 1073 k142 (by decide +kernel)
-lemma d2687 : Diag 2687 2687 := case_single 4 2149 k289 (by decide +kernel)
-lemma d2689 : Diag 2689 2689 := case_single 3 1613 k374 (by decide +kernel)
-lemma d2693 : Diag 2693 2693 := case_single 2 1077 k404 (by decide +kernel)
-lemma d2699 : Diag 2699 2699 := case_single 3 1619 k464 (by decide +kernel)
-lemma d2707 : Diag 2707 2707 := case_single 4 2165 k264 (by decide +kernel)
-lemma d2711 : Diag 2711 2711 := case_none 542 (by decide +kernel)
-lemma d2713 : Diag 2713 2713 := case_single 2 1085 k380 (by decide +kernel)
-lemma d2719 : Diag 2719 2719 := case_single 3 1631 k229 (by decide +kernel)
-lemma d2729 : Diag 2729 2729 := case_single 3 1637 k19 (by decide +kernel)
-lemma d2731 : Diag 2731 2731 := case_split k321 k316 k420 k108 k419 (by decide +kernel)
-lemma d2741 : Diag 2741 2741 := case_none 548 (by decide +kernel)
-lemma d2749 : Diag 2749 2749 := case_single 3 1649 k396 (by decide +kernel)
-lemma d2753 : Diag 2753 2753 := case_single 2 1101 k398 (by decide +kernel)
-lemma d2767 : Diag 2767 2767 := case_single 4 2213 k266 (by decide +kernel)
-lemma d2777 : Diag 2777 2777 := case_single 4 2221 k256 (by decide +kernel)
-lemma d2789 : Diag 2789 2789 := case_single 3 1673 k425 (by decide +kernel)
-lemma d2791 : Diag 2791 2791 := case_none 558 (by decide +kernel)
-lemma d2797 : Diag 2797 2797 := case_single 4 2237 k469 (by decide +kernel)
-lemma d2801 : Diag 2801 2801 := case_none 560 (by decide +kernel)
-lemma d2803 : Diag 2803 2803 := case_single 2 1121 k465 (by decide +kernel)
-lemma d2819 : Diag 2819 2819 := case_single 3 1691 k38 (by decide +kernel)
-lemma d2833 : Diag 2833 2833 := case_single 2 1133 k277 (by decide +kernel)
-lemma d2837 : Diag 2837 2837 := case_single 4 2269 k242 (by decide +kernel)
-lemma d2843 : Diag 2843 2843 := case_single 2 1137 k367 (by decide +kernel)
-lemma d2851 : Diag 2851 2851 := case_none 570 (by decide +kernel)
-lemma d2857 : Diag 2857 2857 := case_single 4 2285 k199 (by decide +kernel)
-lemma d2861 : Diag 2861 2861 := case_none 572 (by decide +kernel)
-lemma d2879 : Diag 2879 2879 := case_single 3 1727 k302 (by decide +kernel)
-lemma d2887 : Diag 2887 2887 := case_single 4 2309 k228 (by decide +kernel)
-lemma d2897 : Diag 2897 2897 := case_single 4 2317 k468 (by decide +kernel)
-lemma d2903 : Diag 2903 2903 := case_single 2 1161 k406 (by decide +kernel)
-lemma d2909 : Diag 2909 2909 := case_single 3 1745 k304 (by decide +kernel)
-lemma d2917 : Diag 2917 2917 := case_single 4 2333 k457 (by decide +kernel)
-lemma d2927 : Diag 2927 2927 := case_single 4 2341 k467 (by decide +kernel)
-lemma d2939 : Diag 2939 2939 := case_single 3 1763 k435 (by decide +kernel)
-lemma d2953 : Diag 2953 2953 := case_single 2 1181 k433 (by decide +kernel)
-lemma d2957 : Diag 2957 2957 := case_single 4 2365 k408 (by decide +kernel)
-lemma d2963 : Diag 2963 2963 := case_single 2 1185 k354 (by decide +kernel)
-lemma d2969 : Diag 2969 2969 := case_single 3 1781 k461 (by decide +kernel)
-lemma d2971 : Diag 2971 2971 := case_none 594 (by decide +kernel)
-lemma d2999 : Diag 2999 2999 := case_single 3 1799 k340 (by decide +kernel)
-lemma d3001 : Diag 3001 3001 := case_split k270 k114 k441 k410 k272 (by decide +kernel)
-lemma d3011 : Diag 3011 3011 := case_none 602 (by decide +kernel)
-lemma d3019 : Diag 3019 3019 := case_single 3 1811 k409 (by decide +kernel)
-lemma d3023 : Diag 3023 3023 := case_single 2 1209 k323 (by decide +kernel)
-lemma d3037 : Diag 3037 3037 := case_single 4 2429 k386 (by decide +kernel)
-lemma d3041 : Diag 3041 3041 := case_none 608 (by decide +kernel)
-lemma d3049 : Diag 3049 3049 := case_single 3 1829 k401 (by decide +kernel)
-lemma d3061 : Diag 3061 3061 := case_none 612 (by decide +kernel)
-lemma d3067 : Diag 3067 3067 := case_single 4 2453 k334 (by decide +kernel)
-lemma d3079 : Diag 3079 3079 := case_single 3 1847 k444 (by decide +kernel)
-lemma d3083 : Diag 3083 3083 := case_single 2 1233 k239 (by decide +kernel)
-lemma d3089 : Diag 3089 3089 := case_single 3 1853 k463 (by decide +kernel)
-lemma d3109 : Diag 3109 3109 := case_single 3 1865 k202 (by decide +kernel)
-lemma d3119 : Diag 3119 3119 := case_single 3 1871 k93 (by decide +kernel)
-lemma d3121 : Diag 3121 3121 := case_none 624 (by decide +kernel)
-lemma d3137 : Diag 3137 3137 := case_single 4 2509 k111 (by decide +kernel)
-lemma d3163 : Diag 3163 3163 := case_single 2 1265 k466 (by decide +kernel)
-lemma d3167 : Diag 3167 3167 := case_single 4 2533 k209 (by decide +kernel)
-lemma d3169 : Diag 3169 3169 := case_single 3 1901 k373 (by decide +kernel)
-lemma d3181 : Diag 3181 3181 := case_none 636 (by decide +kernel)
-lemma d3187 : Diag 3187 3187 := case_single 4 2549 k215 (by decide +kernel)
-lemma d3191 : Diag 3191 3191 := case_none 638 (by decide +kernel)
-lemma d3203 : Diag 3203 3203 := case_single 2 1281 k179 (by decide +kernel)
-lemma d3209 : Diag 3209 3209 := case_single 3 1925 k30 (by decide +kernel)
-lemma d3217 : Diag 3217 3217 := case_single 4 2573 k432 (by decide +kernel)
-lemma d3221 : Diag 3221 3221 := case_none 644 (by decide +kernel)
-lemma d3229 : Diag 3229 3229 := case_single 3 1937 k454 (by decide +kernel)
-lemma d3251 : Diag 3251 3251 := case_split k113 k80 k234 k118 k379 (by decide +kernel)
-lemma d3253 : Diag 3253 3253 := case_single 2 1301 k417 (by decide +kernel)
-lemma d3257 : Diag 3257 3257 := case_single 4 2605 k40 (by decide +kernel)
-lemma d3259 : Diag 3259 3259 := case_single 3 1955 k415 (by decide +kernel)
-lemma d3271 : Diag 3271 3271 := case_none 654 (by decide +kernel)
-lemma d3299 : Diag 3299 3299 := case_single 3 1979 k47 (by decide +kernel)
-lemma d3301 : Diag 3301 3301 := case_split k390 k112 k384 k164 k426 (by decide +kernel)
-lemma d3307 : Diag 3307 3307 := case_single 4 2645 k455 (by decide +kernel)
-lemma d3313 : Diag 3313 3313 := case_single 2 1325 k449 (by decide +kernel)
-lemma d3319 : Diag 3319 3319 := case_single 3 1991 k121 (by decide +kernel)
-lemma d3323 : Diag 3323 3323 := case_single 2 1329 k130 (by decide +kernel)
-lemma d3329 : Diag 3329 3329 := case_single 3 1997 k97 (by decide +kernel)
-lemma d3331 : Diag 3331 3331 := case_none 666 (by decide +kernel)
-lemma d3343 : Diag 3343 3343 := case_single 2 1337 k423 (by decide +kernel)
-lemma d3347 : Diag 3347 3347 := case_single 4 2677 k378 (by decide +kernel)
-lemma d3359 : Diag 3359 3359 := case_single 3 2015 k459 (by decide +kernel)
-lemma d3361 : Diag 3361 3361 := case_none 672 (by decide +kernel)
-lemma d3371 : Diag 3371 3371 := case_none 674 (by decide +kernel)
-lemma d3373 : Diag 3373 3373 := case_single 2 1349 k364 (by decide +kernel)
-lemma d3389 : Diag 3389 3389 := case_single 3 2033 k460 (by decide +kernel)
-lemma d3391 : Diag 3391 3391 := case_none 678 (by decide +kernel)
-lemma d3407 : Diag 3407 3407 := case_single 4 2725 k315 (by decide +kernel)
-lemma d3413 : Diag 3413 3413 := case_single 2 1365 k293 (by decide +kernel)
-lemma d3433 : Diag 3433 3433 := case_single 2 1373 k452 (by decide +kernel)
-lemma d3449 : Diag 3449 3449 := case_single 3 2069 k414 (by decide +kernel)
-lemma block0 : RangeD 0 100 := block (consD d7 (consD d11 (consD d13 (consD d17 (consD d19 (consD d23 (consD d29 (consD d31 (consD d37 (consD d41 (consD d43 (consD d47 (consD d53 (consD d59 (consD d61 (consD d67 (consD d71 (consD d73 (consD d79 (consD d83 (consD d89 (consD d97 emptyD)))))))))))))))))))))) (by decide +kernel)
-lemma block100 : RangeD 100 200 := block (consD d101 (consD d103 (consD d107 (consD d109 (consD d113 (consD d127 (consD d131 (consD d137 (consD d139 (consD d149 (consD d151 (consD d157 (consD d163 (consD d167 (consD d173 (consD d179 (consD d181 (consD d191 (consD d193 (consD d197 (consD d199 emptyD))))))))))))))))))))) (by decide +kernel)
-lemma block200 : RangeD 200 300 := block (consD d211 (consD d223 (consD d227 (consD d229 (consD d233 (consD d239 (consD d241 (consD d251 (consD d257 (consD d263 (consD d269 (consD d271 (consD d277 (consD d281 (consD d283 (consD d293 emptyD)))))))))))))))) (by decide +kernel)
-lemma block300 : RangeD 300 400 := block (consD d307 (consD d311 (consD d313 (consD d317 (consD d331 (consD d337 (consD d347 (consD d349 (consD d353 (consD d359 (consD d367 (consD d373 (consD d379 (consD d383 (consD d389 (consD d397 emptyD)))))))))))))))) (by decide +kernel)
-lemma block400 : RangeD 400 500 := block (consD d401 (consD d409 (consD d419 (consD d421 (consD d431 (consD d433 (consD d439 (consD d443 (consD d449 (consD d457 (consD d461 (consD d463 (consD d467 (consD d479 (consD d487 (consD d491 (consD d499 emptyD))))))))))))))))) (by decide +kernel)
-lemma block500 : RangeD 500 600 := block (consD d503 (consD d509 (consD d521 (consD d523 (consD d541 (consD d547 (consD d557 (consD d563 (consD d569 (consD d571 (consD d577 (consD d587 (consD d593 (consD d599 emptyD)))))))))))))) (by decide +kernel)
-lemma block600 : RangeD 600 700 := block (consD d601 (consD d607 (consD d613 (consD d617 (consD d619 (consD d631 (consD d641 (consD d643 (consD d647 (consD d653 (consD d659 (consD d661 (consD d673 (consD d677 (consD d683 (consD d691 emptyD)))))))))))))))) (by decide +kernel)
-lemma block700 : RangeD 700 800 := block (consD d701 (consD d709 (consD d719 (consD d727 (consD d733 (consD d739 (consD d743 (consD d751 (consD d757 (consD d761 (consD d769 (consD d773 (consD d787 (consD d797 emptyD)))))))))))))) (by decide +kernel)
-lemma block800 : RangeD 800 900 := block (consD d809 (consD d811 (consD d821 (consD d823 (consD d827 (consD d829 (consD d839 (consD d853 (consD d857 (consD d859 (consD d863 (consD d877 (consD d881 (consD d883 (consD d887 emptyD))))))))))))))) (by decide +kernel)
-lemma block900 : RangeD 900 1000 := block (consD d907 (consD d911 (consD d919 (consD d929 (consD d937 (consD d941 (consD d947 (consD d953 (consD d967 (consD d971 (consD d977 (consD d983 (consD d991 (consD d997 emptyD)))))))))))))) (by decide +kernel)
-lemma block1000 : RangeD 1000 1100 := block (consD d1009 (consD d1013 (consD d1019 (consD d1021 (consD d1031 (consD d1033 (consD d1039 (consD d1049 (consD d1051 (consD d1061 (consD d1063 (consD d1069 (consD d1087 (consD d1091 (consD d1093 (consD d1097 emptyD)))))))))))))))) (by decide +kernel)
-lemma block1100 : RangeD 1100 1200 := block (consD d1103 (consD d1109 (consD d1117 (consD d1123 (consD d1129 (consD d1151 (consD d1153 (consD d1163 (consD d1171 (consD d1181 (consD d1187 (consD d1193 emptyD)))))))))))) (by decide +kernel)
-lemma block1200 : RangeD 1200 1300 := block (consD d1201 (consD d1213 (consD d1217 (consD d1223 (consD d1229 (consD d1231 (consD d1237 (consD d1249 (consD d1259 (consD d1277 (consD d1279 (consD d1283 (consD d1289 (consD d1291 (consD d1297 emptyD))))))))))))))) (by decide +kernel)
-lemma block1300 : RangeD 1300 1400 := block (consD d1301 (consD d1303 (consD d1307 (consD d1319 (consD d1321 (consD d1327 (consD d1361 (consD d1367 (consD d1373 (consD d1381 (consD d1399 emptyD))))))))))) (by decide +kernel)
-lemma block1400 : RangeD 1400 1500 := block (consD d1409 (consD d1423 (consD d1427 (consD d1429 (consD d1433 (consD d1439 (consD d1447 (consD d1451 (consD d1453 (consD d1459 (consD d1471 (consD d1481 (consD d1483 (consD d1487 (consD d1489 (consD d1493 (consD d1499 emptyD))))))))))))))))) (by decide +kernel)
-lemma block1500 : RangeD 1500 1600 := block (consD d1511 (consD d1523 (consD d1531 (consD d1543 (consD d1549 (consD d1553 (consD d1559 (consD d1567 (consD d1571 (consD d1579 (consD d1583 (consD d1597 emptyD)))))))))))) (by decide +kernel)
-lemma block1600 : RangeD 1600 1700 := block (consD d1601 (consD d1607 (consD d1609 (consD d1613 (consD d1619 (consD d1621 (consD d1627 (consD d1637 (consD d1657 (consD d1663 (consD d1667 (consD d1669 (consD d1693 (consD d1697 (consD d1699 emptyD))))))))))))))) (by decide +kernel)
-lemma block1700 : RangeD 1700 1800 := block (consD d1709 (consD d1721 (consD d1723 (consD d1733 (consD d1741 (consD d1747 (consD d1753 (consD d1759 (consD d1777 (consD d1783 (consD d1787 (consD d1789 emptyD)))))))))))) (by decide +kernel)
-lemma block1800 : RangeD 1800 1900 := block (consD d1801 (consD d1811 (consD d1823 (consD d1831 (consD d1847 (consD d1861 (consD d1867 (consD d1871 (consD d1873 (consD d1877 (consD d1879 (consD d1889 emptyD)))))))))))) (by decide +kernel)
-lemma block1900 : RangeD 1900 2000 := block (consD d1901 (consD d1907 (consD d1913 (consD d1931 (consD d1933 (consD d1949 (consD d1951 (consD d1973 (consD d1979 (consD d1987 (consD d1993 (consD d1997 (consD d1999 emptyD))))))))))))) (by decide +kernel)
-lemma block2000 : RangeD 2000 2100 := block (consD d2003 (consD d2011 (consD d2017 (consD d2027 (consD d2029 (consD d2039 (consD d2053 (consD d2063 (consD d2069 (consD d2081 (consD d2083 (consD d2087 (consD d2089 (consD d2099 emptyD)))))))))))))) (by decide +kernel)
-lemma block2100 : RangeD 2100 2200 := block (consD d2111 (consD d2113 (consD d2129 (consD d2131 (consD d2137 (consD d2141 (consD d2143 (consD d2153 (consD d2161 (consD d2179 emptyD)))))))))) (by decide +kernel)
-lemma block2200 : RangeD 2200 2300 := block (consD d2203 (consD d2207 (consD d2213 (consD d2221 (consD d2237 (consD d2239 (consD d2243 (consD d2251 (consD d2267 (consD d2269 (consD d2273 (consD d2281 (consD d2287 (consD d2293 (consD d2297 emptyD))))))))))))))) (by decide +kernel)
-lemma block2300 : RangeD 2300 2400 := block (consD d2309 (consD d2311 (consD d2333 (consD d2339 (consD d2341 (consD d2347 (consD d2351 (consD d2357 (consD d2371 (consD d2377 (consD d2381 (consD d2383 (consD d2389 (consD d2393 (consD d2399 emptyD))))))))))))))) (by decide +kernel)
-lemma block2400 : RangeD 2400 2500 := block (consD d2411 (consD d2417 (consD d2423 (consD d2437 (consD d2441 (consD d2447 (consD d2459 (consD d2467 (consD d2473 (consD d2477 emptyD)))))))))) (by decide +kernel)
-lemma block2500 : RangeD 2500 2600 := block (consD d2503 (consD d2521 (consD d2531 (consD d2539 (consD d2543 (consD d2549 (consD d2551 (consD d2557 (consD d2579 (consD d2591 (consD d2593 emptyD))))))))))) (by decide +kernel)
-lemma block2600 : RangeD 2600 2700 := block (consD d2609 (consD d2617 (consD d2621 (consD d2633 (consD d2647 (consD d2657 (consD d2659 (consD d2663 (consD d2671 (consD d2677 (consD d2683 (consD d2687 (consD d2689 (consD d2693 (consD d2699 emptyD))))))))))))))) (by decide +kernel)
-lemma block2700 : RangeD 2700 2800 := block (consD d2707 (consD d2711 (consD d2713 (consD d2719 (consD d2729 (consD d2731 (consD d2741 (consD d2749 (consD d2753 (consD d2767 (consD d2777 (consD d2789 (consD d2791 (consD d2797 emptyD)))))))))))))) (by decide +kernel)
-lemma block2800 : RangeD 2800 2900 := block (consD d2801 (consD d2803 (consD d2819 (consD d2833 (consD d2837 (consD d2843 (consD d2851 (consD d2857 (consD d2861 (consD d2879 (consD d2887 (consD d2897 emptyD)))))))))))) (by decide +kernel)
-lemma block2900 : RangeD 2900 3000 := block (consD d2903 (consD d2909 (consD d2917 (consD d2927 (consD d2939 (consD d2953 (consD d2957 (consD d2963 (consD d2969 (consD d2971 (consD d2999 emptyD))))))))))) (by decide +kernel)
-lemma block3000 : RangeD 3000 3100 := block (consD d3001 (consD d3011 (consD d3019 (consD d3023 (consD d3037 (consD d3041 (consD d3049 (consD d3061 (consD d3067 (consD d3079 (consD d3083 (consD d3089 emptyD)))))))))))) (by decide +kernel)
-lemma block3100 : RangeD 3100 3200 := block (consD d3109 (consD d3119 (consD d3121 (consD d3137 (consD d3163 (consD d3167 (consD d3169 (consD d3181 (consD d3187 (consD d3191 emptyD)))))))))) (by decide +kernel)
-lemma block3200 : RangeD 3200 3300 := block (consD d3203 (consD d3209 (consD d3217 (consD d3221 (consD d3229 (consD d3251 (consD d3253 (consD d3257 (consD d3259 (consD d3271 (consD d3299 emptyD))))))))))) (by decide +kernel)
-lemma block3300 : RangeD 3300 3400 := block (consD d3301 (consD d3307 (consD d3313 (consD d3319 (consD d3323 (consD d3329 (consD d3331 (consD d3343 (consD d3347 (consD d3359 (consD d3361 (consD d3371 (consD d3373 (consD d3389 (consD d3391 emptyD))))))))))))))) (by decide +kernel)
-lemma block3400 : RangeD 3400 3451 := block (consD d3407 (consD d3413 (consD d3433 (consD d3449 emptyD)))) (by decide +kernel)
+lemma d7 : Diag 7 7 := case_single 4 5 k34
+lemma d11 : Diag 11 11 := case_none 2
+lemma d13 : Diag 13 13 := case_single 2 5 k25
+lemma d17 : Diag 17 17 := case_single 4 13 k35
+lemma d19 : Diag 19 19 := case_single 3 11 k50
+lemma d23 : Diag 23 23 := case_single 2 9 k167
+lemma d29 : Diag 29 29 := case_single 3 17 k155
+lemma d31 : Diag 31 31 := case_split k9 k57 k66 k20 k41
+lemma d37 : Diag 37 37 := case_single 4 29 k129
+lemma d41 : Diag 41 41 := case_split k150 k63 k33 k134 k74
+lemma d43 : Diag 43 43 := case_single 2 17 k168
+lemma d47 : Diag 47 47 := case_single 4 37 k126
+lemma d53 : Diag 53 53 := case_single 2 21 k125
+lemma d59 : Diag 59 59 := case_single 3 35 k8
+lemma d61 : Diag 61 61 := case_none 12
+lemma d67 : Diag 67 67 := case_single 4 53 k13
+lemma d71 : Diag 71 71 := case_none 14
+lemma d73 : Diag 73 73 := case_single 2 29 k43
+lemma d79 : Diag 79 79 := case_single 3 47 k67
+lemma d83 : Diag 83 83 := case_single 2 33 k71
+lemma d89 : Diag 89 89 := case_single 3 53 k56
+lemma d97 : Diag 97 97 := case_single 4 77 k64
+lemma d101 : Diag 101 101 := case_none 20
+lemma d103 : Diag 103 103 := case_single 2 41 k147
+lemma d107 : Diag 107 107 := case_single 4 85 k21
+lemma d109 : Diag 109 109 := case_single 3 65 k176
+lemma d113 : Diag 113 113 := case_single 2 45 k211
+lemma d127 : Diag 127 127 := case_single 4 101 k52
+lemma d131 : Diag 131 131 := case_split k204 k197 k70 k12 k10
+lemma d137 : Diag 137 137 := case_single 4 109 k69
+lemma d139 : Diag 139 139 := case_single 3 83 k233
+lemma d149 : Diag 149 149 := case_single 3 89 k6
+lemma d151 : Diag 151 151 := case_split k83 k90 k86 k132 k7
+lemma d157 : Diag 157 157 := case_single 4 125 k28
+lemma d163 : Diag 163 163 := case_single 2 65 k141
+lemma d167 : Diag 167 167 := case_single 4 133 k148
+lemma d173 : Diag 173 173 := case_single 2 69 k178
+lemma d179 : Diag 179 179 := case_single 3 107 k98
+lemma d181 : Diag 181 181 := case_none 36
+lemma d191 : Diag 191 191 := case_split k68 k152 k78 k53 k183
+lemma d193 : Diag 193 193 := case_single 2 77 k303
+lemma d197 : Diag 197 197 := case_single 4 157 k143
+lemma d199 : Diag 199 199 := case_single 3 119 k60
+lemma d211 : Diag 211 211 := case_none 42
+lemma d223 : Diag 223 223 := case_single 2 89 k85
+lemma d227 : Diag 227 227 := case_single 4 181 k75
+lemma d229 : Diag 229 229 := case_single 3 137 k149
+lemma d233 : Diag 233 233 := case_single 2 93 k140
+lemma d239 : Diag 239 239 := case_single 3 143 k196
+lemma d241 : Diag 241 241 := case_none 48
+lemma d251 : Diag 251 251 := case_none 50
+lemma d257 : Diag 257 257 := case_single 4 205 k203
+lemma d263 : Diag 263 263 := case_single 2 105 k39
+lemma d269 : Diag 269 269 := case_single 3 161 k162
+lemma d271 : Diag 271 271 := case_none 54
+lemma d277 : Diag 277 277 := case_single 4 221 k180
+lemma d281 : Diag 281 281 := case_none 56
+lemma d283 : Diag 283 283 := case_single 2 113 k358
+lemma d293 : Diag 293 293 := case_single 2 117 k65
+lemma d307 : Diag 307 307 := case_single 4 245 k45
+lemma d311 : Diag 311 311 := case_none 62
+lemma d313 : Diag 313 313 := case_single 2 125 k62
+lemma d317 : Diag 317 317 := case_single 4 253 k14
+lemma d331 : Diag 331 331 := case_none 66
+lemma d337 : Diag 337 337 := case_single 4 269 k110
+lemma d347 : Diag 347 347 := case_single 4 277 k166
+lemma d349 : Diag 349 349 := case_single 3 209 k124
+lemma d353 : Diag 353 353 := case_single 2 141 k139
+lemma d359 : Diag 359 359 := case_single 3 215 k294
+lemma d367 : Diag 367 367 := case_single 4 293 k309
+lemma d373 : Diag 373 373 := case_single 2 149 k318
+lemma d379 : Diag 379 379 := case_single 3 227 k244
+lemma d383 : Diag 383 383 := case_single 2 153 k127
+lemma d389 : Diag 389 389 := case_single 3 233 k187
+lemma d397 : Diag 397 397 := case_single 4 317 k128
+lemma d401 : Diag 401 401 := case_none 80
+lemma d409 : Diag 409 409 := case_single 3 245 k26
+lemma d419 : Diag 419 419 := case_single 3 251 k81
+lemma d421 : Diag 421 421 := case_none 84
+lemma d431 : Diag 431 431 := case_none 86
+lemma d433 : Diag 433 433 := case_single 2 173 k224
+lemma d439 : Diag 439 439 := case_single 3 263 k153
+lemma d443 : Diag 443 443 := case_single 2 177 k236
+lemma d449 : Diag 449 449 := case_single 3 269 k49
+lemma d457 : Diag 457 457 := case_single 4 365 k268
+lemma d461 : Diag 461 461 := case_none 92
+lemma d463 : Diag 463 463 := case_single 2 185 k36
+lemma d467 : Diag 467 467 := case_single 4 373 k104
+lemma d479 : Diag 479 479 := case_single 3 287 k201
+lemma d487 : Diag 487 487 := case_single 4 389 k172
+lemma d491 : Diag 491 491 := case_none 98
+lemma d499 : Diag 499 499 := case_single 3 299 k313
+lemma d503 : Diag 503 503 := case_single 2 201 k347
+lemma d509 : Diag 509 509 := case_single 3 305 k240
+lemma d521 : Diag 521 521 := case_none 104
+lemma d523 : Diag 523 523 := case_single 2 209 k317
+lemma d541 : Diag 541 541 := case_none 108
+lemma d547 : Diag 547 547 := case_single 4 437 k326
+lemma d557 : Diag 557 557 := case_single 4 445 k306
+lemma d563 : Diag 563 563 := case_single 2 225 k281
+lemma d569 : Diag 569 569 := case_single 3 341 k221
+lemma d571 : Diag 571 571 := case_split k308 k332 k170 k103 k48
+lemma d577 : Diag 577 577 := case_single 4 461 k418
+lemma d587 : Diag 587 587 := case_single 4 469 k11
+lemma d593 : Diag 593 593 := case_single 2 237 k275
+lemma d599 : Diag 599 599 := case_single 3 359 k151
+lemma d601 : Diag 601 601 := case_none 120
+lemma d607 : Diag 607 607 := case_single 4 485 k254
+lemma d613 : Diag 613 613 := case_single 2 245 k101
+lemma d617 : Diag 617 617 := case_single 4 493 k206
+lemma d619 : Diag 619 619 := case_single 3 371 k46
+lemma d631 : Diag 631 631 := case_none 126
+lemma d641 : Diag 641 641 := case_none 128
+lemma d643 : Diag 643 643 := case_single 2 257 k393
+lemma d647 : Diag 647 647 := case_single 4 517 k269
+lemma d653 : Diag 653 653 := case_single 2 261 k342
+lemma d659 : Diag 659 659 := case_single 3 395 k430
+lemma d661 : Diag 661 661 := case_none 132
+lemma d673 : Diag 673 673 := case_single 2 269 k213
+lemma d677 : Diag 677 677 := case_single 4 541 k355
+lemma d683 : Diag 683 683 := case_single 2 273 k205
+lemma d691 : Diag 691 691 := case_none 138
+lemma d701 : Diag 701 701 := case_none 140
+lemma d709 : Diag 709 709 := case_single 3 425 k61
+lemma d719 : Diag 719 719 := case_single 3 431 k188
+lemma d727 : Diag 727 727 := case_single 4 581 k189
+lemma d733 : Diag 733 733 := case_single 2 293 k144
+lemma d739 : Diag 739 739 := case_single 3 443 k156
+lemma d743 : Diag 743 743 := case_single 2 297 k173
+lemma d751 : Diag 751 751 := case_none 150
+lemma d757 : Diag 757 757 := case_single 4 605 k32
+lemma d761 : Diag 761 761 := case_none 152
+lemma d769 : Diag 769 769 := case_single 3 461 k389
+lemma d773 : Diag 773 773 := case_single 2 309 k193
+lemma d787 : Diag 787 787 := case_single 4 629 k182
+lemma d797 : Diag 797 797 := case_single 4 637 k247
+lemma d809 : Diag 809 809 := case_single 3 485 k123
+lemma d811 : Diag 811 811 := case_none 162
+lemma d821 : Diag 821 821 := case_none 164
+lemma d823 : Diag 823 823 := case_single 2 329 k295
+lemma d827 : Diag 827 827 := case_single 4 661 k255
+lemma d829 : Diag 829 829 := case_single 3 497 k29
+lemma d839 : Diag 839 839 := case_single 3 503 k298
+lemma d853 : Diag 853 853 := case_single 2 341 k136
+lemma d857 : Diag 857 857 := case_single 4 685 k383
+lemma d859 : Diag 859 859 := case_single 3 515 k287
+lemma d863 : Diag 863 863 := case_single 2 345 k87
+lemma d877 : Diag 877 877 := case_single 4 701 k447
+lemma d881 : Diag 881 881 := case_none 176
+lemma d883 : Diag 883 883 := case_single 2 353 k120
+lemma d887 : Diag 887 887 := case_single 4 709 k327
+lemma d907 : Diag 907 907 := case_single 4 725 k279
+lemma d911 : Diag 911 911 := case_none 182
+lemma d919 : Diag 919 919 := case_single 3 551 k265
+lemma d929 : Diag 929 929 := case_single 3 557 k257
+lemma d937 : Diag 937 937 := case_single 4 749 k55
+lemma d941 : Diag 941 941 := case_none 188
+lemma d947 : Diag 947 947 := case_single 4 757 k54
+lemma d953 : Diag 953 953 := case_single 2 381 k100
+lemma d967 : Diag 967 967 := case_single 4 773 k341
+lemma d971 : Diag 971 971 := case_split k158 k208 k336 k387 k263
+lemma d977 : Diag 977 977 := case_single 4 781 k207
+lemma d983 : Diag 983 983 := case_single 2 393 k276
+lemma d991 : Diag 991 991 := case_none 198
+lemma d997 : Diag 997 997 := case_single 4 797 k94
+lemma d1009 : Diag 1009 1009 := case_single 3 605 k198
+lemma d1013 : Diag 1013 1013 := case_single 2 405 k297
+lemma d1019 : Diag 1019 1019 := case_single 3 611 k235
+lemma d1021 : Diag 1021 1021 := case_none 204
+lemma d1031 : Diag 1031 1031 := case_split k245 k222 k107 k395 k191
+lemma d1033 : Diag 1033 1033 := case_single 2 413 k301
+lemma d1039 : Diag 1039 1039 := case_single 3 623 k403
+lemma d1049 : Diag 1049 1049 := case_single 3 629 k190
+lemma d1051 : Diag 1051 1051 := case_none 210
+lemma d1061 : Diag 1061 1061 := case_none 212
+lemma d1063 : Diag 1063 1063 := case_single 2 425 k135
+lemma d1069 : Diag 1069 1069 := case_single 3 641 k311
+lemma d1087 : Diag 1087 1087 := case_single 4 869 k402
+lemma d1091 : Diag 1091 1091 := case_none 218
+lemma d1093 : Diag 1093 1093 := case_single 2 437 k322
+lemma d1097 : Diag 1097 1097 := case_single 4 877 k171
+lemma d1103 : Diag 1103 1103 := case_single 2 441 k273
+lemma d1109 : Diag 1109 1109 := case_single 3 665 k330
+lemma d1117 : Diag 1117 1117 := case_single 4 893 k77
+lemma d1123 : Diag 1123 1123 := case_single 2 449 k160
+lemma d1129 : Diag 1129 1129 := case_single 3 677 k325
+lemma d1151 : Diag 1151 1151 := case_none 230
+lemma d1153 : Diag 1153 1153 := case_single 2 461 k109
+lemma d1163 : Diag 1163 1163 := case_single 2 465 k237
+lemma d1171 : Diag 1171 1171 := case_none 234
+lemma d1181 : Diag 1181 1181 := case_split k225 k448 k319 k138 k282
+lemma d1187 : Diag 1187 1187 := case_single 4 949 k210
+lemma d1193 : Diag 1193 1193 := case_single 2 477 k391
+lemma d1201 : Diag 1201 1201 := case_none 240
+lemma d1213 : Diag 1213 1213 := case_single 2 485 k177
+lemma d1217 : Diag 1217 1217 := case_single 4 973 k185
+lemma d1223 : Diag 1223 1223 := case_single 2 489 k252
+lemma d1229 : Diag 1229 1229 := case_single 3 737 k359
+lemma d1231 : Diag 1231 1231 := case_none 246
+lemma d1237 : Diag 1237 1237 := case_single 4 989 k184
+lemma d1249 : Diag 1249 1249 := case_single 3 749 k119
+lemma d1259 : Diag 1259 1259 := case_single 3 755 k218
+lemma d1277 : Diag 1277 1277 := case_single 4 1021 k278
+lemma d1279 : Diag 1279 1279 := case_single 3 767 k370
+lemma d1283 : Diag 1283 1283 := case_single 2 513 k181
+lemma d1289 : Diag 1289 1289 := case_single 3 773 k331
+lemma d1291 : Diag 1291 1291 := case_none 258
+lemma d1297 : Diag 1297 1297 := case_single 4 1037 k285
+lemma d1301 : Diag 1301 1301 := case_none 260
+lemma d1303 : Diag 1303 1303 := case_single 2 521 k437
+lemma d1307 : Diag 1307 1307 := case_single 4 1045 k260
+lemma d1319 : Diag 1319 1319 := case_single 3 791 k99
+lemma d1321 : Diag 1321 1321 := case_split k194 k200 k192 k24 k15
+lemma d1327 : Diag 1327 1327 := case_single 4 1061 k338
+lemma d1361 : Diag 1361 1361 := case_none 272
+lemma d1367 : Diag 1367 1367 := case_single 4 1093 k212
+lemma d1373 : Diag 1373 1373 := case_single 2 549 k271
+lemma d1381 : Diag 1381 1381 := case_none 276
+lemma d1399 : Diag 1399 1399 := case_single 3 839 k405
+lemma d1409 : Diag 1409 1409 := case_single 3 845 k95
+lemma d1423 : Diag 1423 1423 := case_single 2 569 k388
+lemma d1427 : Diag 1427 1427 := case_single 4 1141 k137
+lemma d1429 : Diag 1429 1429 := case_single 3 857 k72
+lemma d1433 : Diag 1433 1433 := case_single 2 573 k348
+lemma d1439 : Diag 1439 1439 := case_single 3 863 k385
+lemma d1447 : Diag 1447 1447 := case_single 4 1157 k102
+lemma d1451 : Diag 1451 1451 := case_none 290
+lemma d1453 : Diag 1453 1453 := case_single 2 581 k163
+lemma d1459 : Diag 1459 1459 := case_single 3 875 k258
+lemma d1471 : Diag 1471 1471 := case_none 294
+lemma d1481 : Diag 1481 1481 := case_split k174 k246 k274 k353 k280
+lemma d1483 : Diag 1483 1483 := case_single 2 593 k329
+lemma d1487 : Diag 1487 1487 := case_single 4 1189 k267
+lemma d1489 : Diag 1489 1489 := case_single 3 893 k195
+lemma d1493 : Diag 1493 1493 := case_single 2 597 k216
+lemma d1499 : Diag 1499 1499 := case_single 3 899 k399
+lemma d1511 : Diag 1511 1511 := case_split k412 k169 k37 k400 k371
+lemma d1523 : Diag 1523 1523 := case_single 2 609 k376
+lemma d1531 : Diag 1531 1531 := case_split k88 k350 k421 k314 k439
+lemma d1543 : Diag 1543 1543 := case_single 2 617 k324
+lemma d1549 : Diag 1549 1549 := case_single 3 929 k249
+lemma d1553 : Diag 1553 1553 := case_single 2 621 k116
+lemma d1559 : Diag 1559 1559 := case_single 3 935 k397
+lemma d1567 : Diag 1567 1567 := case_single 4 1253 k82
+lemma d1571 : Diag 1571 1571 := case_none 314
+lemma d1579 : Diag 1579 1579 := case_single 3 947 k58
+lemma d1583 : Diag 1583 1583 := case_single 2 633 k16
+lemma d1597 : Diag 1597 1597 := case_single 4 1277 k286
+lemma d1601 : Diag 1601 1601 := case_none 320
+lemma d1607 : Diag 1607 1607 := case_single 4 1285 k392
+lemma d1609 : Diag 1609 1609 := case_single 3 965 k352
+lemma d1613 : Diag 1613 1613 := case_single 2 645 k165
+lemma d1619 : Diag 1619 1619 := case_single 3 971 k262
+lemma d1621 : Diag 1621 1621 := case_none 324
+lemma d1627 : Diag 1627 1627 := case_single 4 1301 k96
+lemma d1637 : Diag 1637 1637 := case_single 4 1309 k122
+lemma d1657 : Diag 1657 1657 := case_single 4 1325 k217
+lemma d1663 : Diag 1663 1663 := case_single 2 665 k159
+lemma d1667 : Diag 1667 1667 := case_single 4 1333 k365
+lemma d1669 : Diag 1669 1669 := case_single 3 1001 k320
+lemma d1693 : Diag 1693 1693 := case_single 2 677 k248
+lemma d1697 : Diag 1697 1697 := case_single 4 1357 k92
+lemma d1699 : Diag 1699 1699 := case_single 3 1019 k349
+lemma d1709 : Diag 1709 1709 := case_single 3 1025 k220
+lemma d1721 : Diag 1721 1721 := case_none 344
+lemma d1723 : Diag 1723 1723 := case_single 2 689 k288
+lemma d1733 : Diag 1733 1733 := case_single 2 693 k407
+lemma d1741 : Diag 1741 1741 := case_split k362 k300 k226 k413 k366
+lemma d1747 : Diag 1747 1747 := case_single 4 1397 k369
+lemma d1753 : Diag 1753 1753 := case_single 2 701 k360
+lemma d1759 : Diag 1759 1759 := case_single 3 1055 k145
+lemma d1777 : Diag 1777 1777 := case_single 4 1421 k76
+lemma d1783 : Diag 1783 1783 := case_single 2 713 k372
+lemma d1787 : Diag 1787 1787 := case_single 4 1429 k22
+lemma d1789 : Diag 1789 1789 := case_single 3 1073 k446
+lemma d1801 : Diag 1801 1801 := case_split k368 k91 k157 k357 k333
+lemma d1811 : Diag 1811 1811 := case_none 362
+lemma d1823 : Diag 1823 1823 := case_single 2 729 k453
+lemma d1831 : Diag 1831 1831 := case_none 366
+lemma d1847 : Diag 1847 1847 := case_single 4 1477 k440
+lemma d1861 : Diag 1861 1861 := case_none 372
+lemma d1867 : Diag 1867 1867 := case_single 4 1493 k291
+lemma d1871 : Diag 1871 1871 := case_none 374
+lemma d1873 : Diag 1873 1873 := case_single 2 749 k89
+lemma d1877 : Diag 1877 1877 := case_single 4 1501 k133
+lemma d1879 : Diag 1879 1879 := case_single 3 1127 k73
+lemma d1889 : Diag 1889 1889 := case_single 3 1133 k261
+lemma d1901 : Diag 1901 1901 := case_none 380
+lemma d1907 : Diag 1907 1907 := case_single 4 1525 k377
+lemma d1913 : Diag 1913 1913 := case_single 2 765 k106
+lemma d1931 : Diag 1931 1931 := case_none 386
+lemma d1933 : Diag 1933 1933 := case_single 2 773 k284
+lemma d1949 : Diag 1949 1949 := case_single 3 1169 k296
+lemma d1951 : Diag 1951 1951 := case_none 390
+lemma d1973 : Diag 1973 1973 := case_single 2 789 k243
+lemma d1979 : Diag 1979 1979 := case_single 3 1187 k231
+lemma d1987 : Diag 1987 1987 := case_single 4 1589 k283
+lemma d1993 : Diag 1993 1993 := case_single 2 797 k27
+lemma d1997 : Diag 1997 1997 := case_single 4 1597 k17
+lemma d1999 : Diag 1999 1999 := case_single 3 1199 k253
+lemma d2003 : Diag 2003 2003 := case_single 2 801 k18
+lemma d2011 : Diag 2011 2011 := case_none 402
+lemma d2017 : Diag 2017 2017 := case_single 4 1613 k292
+lemma d2027 : Diag 2027 2027 := case_single 4 1621 k428
+lemma d2029 : Diag 2029 2029 := case_single 3 1217 k238
+lemma d2039 : Diag 2039 2039 := case_single 3 1223 k131
+lemma d2053 : Diag 2053 2053 := case_single 2 821 k44
+lemma d2063 : Diag 2063 2063 := case_single 2 825 k31
+lemma d2069 : Diag 2069 2069 := case_single 3 1241 k84
+lemma d2081 : Diag 2081 2081 := case_none 416
+lemma d2083 : Diag 2083 2083 := case_single 2 833 k250
+lemma d2087 : Diag 2087 2087 := case_single 4 1669 k361
+lemma d2089 : Diag 2089 2089 := case_single 3 1253 k305
+lemma d2099 : Diag 2099 2099 := case_single 3 1259 k442
+lemma d2111 : Diag 2111 2111 := case_none 422
+lemma d2113 : Diag 2113 2113 := case_single 2 845 k375
+lemma d2129 : Diag 2129 2129 := case_single 3 1277 k424
+lemma d2131 : Diag 2131 2131 := case_split k232 k117 k443 k339 k219
+lemma d2137 : Diag 2137 2137 := case_single 4 1709 k335
+lemma d2141 : Diag 2141 2141 := case_none 428
+lemma d2143 : Diag 2143 2143 := case_single 2 857 k251
+lemma d2153 : Diag 2153 2153 := case_single 2 861 k456
+lemma d2161 : Diag 2161 2161 := case_none 432
+lemma d2179 : Diag 2179 2179 := case_single 3 1307 k343
+lemma d2203 : Diag 2203 2203 := case_single 2 881 k115
+lemma d2207 : Diag 2207 2207 := case_single 4 1765 k431
+lemma d2213 : Diag 2213 2213 := case_single 2 885 k450
+lemma d2221 : Diag 2221 2221 := case_none 444
+lemma d2237 : Diag 2237 2237 := case_single 4 1789 k23
+lemma d2239 : Diag 2239 2239 := case_single 3 1343 k470
+lemma d2243 : Diag 2243 2243 := case_single 2 897 k290
+lemma d2251 : Diag 2251 2251 := case_none 450
+lemma d2267 : Diag 2267 2267 := case_single 4 1813 k345
+lemma d2269 : Diag 2269 2269 := case_single 3 1361 k382
+lemma d2273 : Diag 2273 2273 := case_single 2 909 k381
+lemma d2281 : Diag 2281 2281 := case_none 456
+lemma d2287 : Diag 2287 2287 := case_single 4 1829 k146
+lemma d2293 : Diag 2293 2293 := case_single 2 917 k416
+lemma d2297 : Diag 2297 2297 := case_single 4 1837 k230
+lemma d2309 : Diag 2309 2309 := case_single 3 1385 k312
+lemma d2311 : Diag 2311 2311 := case_none 462
+lemma d2333 : Diag 2333 2333 := case_single 2 933 k161
+lemma d2339 : Diag 2339 2339 := case_single 3 1403 k337
+lemma d2341 : Diag 2341 2341 := case_none 468
+lemma d2347 : Diag 2347 2347 := case_single 4 1877 k241
+lemma d2351 : Diag 2351 2351 := case_none 470
+lemma d2357 : Diag 2357 2357 := case_single 4 1885 k223
+lemma d2371 : Diag 2371 2371 := case_none 474
+lemma d2377 : Diag 2377 2377 := case_single 4 1901 k356
+lemma d2381 : Diag 2381 2381 := case_none 476
+lemma d2383 : Diag 2383 2383 := case_single 2 953 k438
+lemma d2389 : Diag 2389 2389 := case_single 3 1433 k445
+lemma d2393 : Diag 2393 2393 := case_single 2 957 k344
+lemma d2399 : Diag 2399 2399 := case_single 3 1439 k351
+lemma d2411 : Diag 2411 2411 := case_none 482
+lemma d2417 : Diag 2417 2417 := case_single 4 1933 k394
+lemma d2423 : Diag 2423 2423 := case_single 2 969 k310
+lemma d2437 : Diag 2437 2437 := case_single 4 1949 k363
+lemma d2441 : Diag 2441 2441 := case_split k59 k346 k307 k299 k42
+lemma d2447 : Diag 2447 2447 := case_single 4 1957 k154
+lemma d2459 : Diag 2459 2459 := case_single 3 1475 k434
+lemma d2467 : Diag 2467 2467 := case_single 4 1973 k462
+lemma d2473 : Diag 2473 2473 := case_single 2 989 k51
+lemma d2477 : Diag 2477 2477 := case_single 4 1981 k429
+lemma d2503 : Diag 2503 2503 := case_single 2 1001 k328
+lemma d2521 : Diag 2521 2521 := case_none 504
+lemma d2531 : Diag 2531 2531 := case_none 506
+lemma d2539 : Diag 2539 2539 := case_single 3 1523 k79
+lemma d2543 : Diag 2543 2543 := case_single 2 1017 k451
+lemma d2549 : Diag 2549 2549 := case_single 3 1529 k436
+lemma d2551 : Diag 2551 2551 := case_none 510
+lemma d2557 : Diag 2557 2557 := case_single 4 2045 k175
+lemma d2579 : Diag 2579 2579 := case_single 3 1547 k214
+lemma d2591 : Diag 2591 2591 := case_none 518
+lemma d2593 : Diag 2593 2593 := case_single 2 1037 k259
+lemma d2609 : Diag 2609 2609 := case_single 3 1565 k427
+lemma d2617 : Diag 2617 2617 := case_single 4 2093 k186
+lemma d2621 : Diag 2621 2621 := case_none 524
+lemma d2633 : Diag 2633 2633 := case_single 2 1053 k105
+lemma d2647 : Diag 2647 2647 := case_single 4 2117 k227
+lemma d2657 : Diag 2657 2657 := case_single 4 2125 k471
+lemma d2659 : Diag 2659 2659 := case_single 3 1595 k411
+lemma d2663 : Diag 2663 2663 := case_single 2 1065 k422
+lemma d2671 : Diag 2671 2671 := case_none 534
+lemma d2677 : Diag 2677 2677 := case_single 4 2141 k458
+lemma d2683 : Diag 2683 2683 := case_single 2 1073 k142
+lemma d2687 : Diag 2687 2687 := case_single 4 2149 k289
+lemma d2689 : Diag 2689 2689 := case_single 3 1613 k374
+lemma d2693 : Diag 2693 2693 := case_single 2 1077 k404
+lemma d2699 : Diag 2699 2699 := case_single 3 1619 k464
+lemma d2707 : Diag 2707 2707 := case_single 4 2165 k264
+lemma d2711 : Diag 2711 2711 := case_none 542
+lemma d2713 : Diag 2713 2713 := case_single 2 1085 k380
+lemma d2719 : Diag 2719 2719 := case_single 3 1631 k229
+lemma d2729 : Diag 2729 2729 := case_single 3 1637 k19
+lemma d2731 : Diag 2731 2731 := case_split k321 k316 k420 k108 k419
+lemma d2741 : Diag 2741 2741 := case_none 548
+lemma d2749 : Diag 2749 2749 := case_single 3 1649 k396
+lemma d2753 : Diag 2753 2753 := case_single 2 1101 k398
+lemma d2767 : Diag 2767 2767 := case_single 4 2213 k266
+lemma d2777 : Diag 2777 2777 := case_single 4 2221 k256
+lemma d2789 : Diag 2789 2789 := case_single 3 1673 k425
+lemma d2791 : Diag 2791 2791 := case_none 558
+lemma d2797 : Diag 2797 2797 := case_single 4 2237 k469
+lemma d2801 : Diag 2801 2801 := case_none 560
+lemma d2803 : Diag 2803 2803 := case_single 2 1121 k465
+lemma d2819 : Diag 2819 2819 := case_single 3 1691 k38
+lemma d2833 : Diag 2833 2833 := case_single 2 1133 k277
+lemma d2837 : Diag 2837 2837 := case_single 4 2269 k242
+lemma d2843 : Diag 2843 2843 := case_single 2 1137 k367
+lemma d2851 : Diag 2851 2851 := case_none 570
+lemma d2857 : Diag 2857 2857 := case_single 4 2285 k199
+lemma d2861 : Diag 2861 2861 := case_none 572
+lemma d2879 : Diag 2879 2879 := case_single 3 1727 k302
+lemma d2887 : Diag 2887 2887 := case_single 4 2309 k228
+lemma d2897 : Diag 2897 2897 := case_single 4 2317 k468
+lemma d2903 : Diag 2903 2903 := case_single 2 1161 k406
+lemma d2909 : Diag 2909 2909 := case_single 3 1745 k304
+lemma d2917 : Diag 2917 2917 := case_single 4 2333 k457
+lemma d2927 : Diag 2927 2927 := case_single 4 2341 k467
+lemma d2939 : Diag 2939 2939 := case_single 3 1763 k435
+lemma d2953 : Diag 2953 2953 := case_single 2 1181 k433
+lemma d2957 : Diag 2957 2957 := case_single 4 2365 k408
+lemma d2963 : Diag 2963 2963 := case_single 2 1185 k354
+lemma d2969 : Diag 2969 2969 := case_single 3 1781 k461
+lemma d2971 : Diag 2971 2971 := case_none 594
+lemma d2999 : Diag 2999 2999 := case_single 3 1799 k340
+lemma d3001 : Diag 3001 3001 := case_split k270 k114 k441 k410 k272
+lemma d3011 : Diag 3011 3011 := case_none 602
+lemma d3019 : Diag 3019 3019 := case_single 3 1811 k409
+lemma d3023 : Diag 3023 3023 := case_single 2 1209 k323
+lemma d3037 : Diag 3037 3037 := case_single 4 2429 k386
+lemma d3041 : Diag 3041 3041 := case_none 608
+lemma d3049 : Diag 3049 3049 := case_single 3 1829 k401
+lemma d3061 : Diag 3061 3061 := case_none 612
+lemma d3067 : Diag 3067 3067 := case_single 4 2453 k334
+lemma d3079 : Diag 3079 3079 := case_single 3 1847 k444
+lemma d3083 : Diag 3083 3083 := case_single 2 1233 k239
+lemma d3089 : Diag 3089 3089 := case_single 3 1853 k463
+lemma d3109 : Diag 3109 3109 := case_single 3 1865 k202
+lemma d3119 : Diag 3119 3119 := case_single 3 1871 k93
+lemma d3121 : Diag 3121 3121 := case_none 624
+lemma d3137 : Diag 3137 3137 := case_single 4 2509 k111
+lemma d3163 : Diag 3163 3163 := case_single 2 1265 k466
+lemma d3167 : Diag 3167 3167 := case_single 4 2533 k209
+lemma d3169 : Diag 3169 3169 := case_single 3 1901 k373
+lemma d3181 : Diag 3181 3181 := case_none 636
+lemma d3187 : Diag 3187 3187 := case_single 4 2549 k215
+lemma d3191 : Diag 3191 3191 := case_none 638
+lemma d3203 : Diag 3203 3203 := case_single 2 1281 k179
+lemma d3209 : Diag 3209 3209 := case_single 3 1925 k30
+lemma d3217 : Diag 3217 3217 := case_single 4 2573 k432
+lemma d3221 : Diag 3221 3221 := case_none 644
+lemma d3229 : Diag 3229 3229 := case_single 3 1937 k454
+lemma d3251 : Diag 3251 3251 := case_split k113 k80 k234 k118 k379
+lemma d3253 : Diag 3253 3253 := case_single 2 1301 k417
+lemma d3257 : Diag 3257 3257 := case_single 4 2605 k40
+lemma d3259 : Diag 3259 3259 := case_single 3 1955 k415
+lemma d3271 : Diag 3271 3271 := case_none 654
+lemma d3299 : Diag 3299 3299 := case_single 3 1979 k47
+lemma d3301 : Diag 3301 3301 := case_split k390 k112 k384 k164 k426
+lemma d3307 : Diag 3307 3307 := case_single 4 2645 k455
+lemma d3313 : Diag 3313 3313 := case_single 2 1325 k449
+lemma d3319 : Diag 3319 3319 := case_single 3 1991 k121
+lemma d3323 : Diag 3323 3323 := case_single 2 1329 k130
+lemma d3329 : Diag 3329 3329 := case_single 3 1997 k97
+lemma d3331 : Diag 3331 3331 := case_none 666
+lemma d3343 : Diag 3343 3343 := case_single 2 1337 k423
+lemma d3347 : Diag 3347 3347 := case_single 4 2677 k378
+lemma d3359 : Diag 3359 3359 := case_single 3 2015 k459
+lemma d3361 : Diag 3361 3361 := case_none 672
+lemma d3371 : Diag 3371 3371 := case_none 674
+lemma d3373 : Diag 3373 3373 := case_single 2 1349 k364
+lemma d3389 : Diag 3389 3389 := case_single 3 2033 k460
+lemma d3391 : Diag 3391 3391 := case_none 678
+lemma d3407 : Diag 3407 3407 := case_single 4 2725 k315
+lemma d3413 : Diag 3413 3413 := case_single 2 1365 k293
+lemma d3433 : Diag 3433 3433 := case_single 2 1373 k452
+lemma d3449 : Diag 3449 3449 := case_single 3 2069 k414
+lemma block0 : RangeD 0 100 := block (consD d7 (consD d11 (consD d13 (consD d17 (consD d19 (consD d23 (consD d29 (consD d31 (consD d37 (consD d41 (consD d43 (consD d47 (consD d53 (consD d59 (consD d61 (consD d67 (consD d71 (consD d73 (consD d79 (consD d83 (consD d89 (consD d97 emptyD))))))))))))))))))))))
+lemma block100 : RangeD 100 200 := block (consD d101 (consD d103 (consD d107 (consD d109 (consD d113 (consD d127 (consD d131 (consD d137 (consD d139 (consD d149 (consD d151 (consD d157 (consD d163 (consD d167 (consD d173 (consD d179 (consD d181 (consD d191 (consD d193 (consD d197 (consD d199 emptyD)))))))))))))))))))))
+lemma block200 : RangeD 200 300 := block (consD d211 (consD d223 (consD d227 (consD d229 (consD d233 (consD d239 (consD d241 (consD d251 (consD d257 (consD d263 (consD d269 (consD d271 (consD d277 (consD d281 (consD d283 (consD d293 emptyD))))))))))))))))
+lemma block300 : RangeD 300 400 := block (consD d307 (consD d311 (consD d313 (consD d317 (consD d331 (consD d337 (consD d347 (consD d349 (consD d353 (consD d359 (consD d367 (consD d373 (consD d379 (consD d383 (consD d389 (consD d397 emptyD))))))))))))))))
+lemma block400 : RangeD 400 500 := block (consD d401 (consD d409 (consD d419 (consD d421 (consD d431 (consD d433 (consD d439 (consD d443 (consD d449 (consD d457 (consD d461 (consD d463 (consD d467 (consD d479 (consD d487 (consD d491 (consD d499 emptyD)))))))))))))))))
+lemma block500 : RangeD 500 600 := block (consD d503 (consD d509 (consD d521 (consD d523 (consD d541 (consD d547 (consD d557 (consD d563 (consD d569 (consD d571 (consD d577 (consD d587 (consD d593 (consD d599 emptyD))))))))))))))
+lemma block600 : RangeD 600 700 := block (consD d601 (consD d607 (consD d613 (consD d617 (consD d619 (consD d631 (consD d641 (consD d643 (consD d647 (consD d653 (consD d659 (consD d661 (consD d673 (consD d677 (consD d683 (consD d691 emptyD))))))))))))))))
+lemma block700 : RangeD 700 800 := block (consD d701 (consD d709 (consD d719 (consD d727 (consD d733 (consD d739 (consD d743 (consD d751 (consD d757 (consD d761 (consD d769 (consD d773 (consD d787 (consD d797 emptyD))))))))))))))
+lemma block800 : RangeD 800 900 := block (consD d809 (consD d811 (consD d821 (consD d823 (consD d827 (consD d829 (consD d839 (consD d853 (consD d857 (consD d859 (consD d863 (consD d877 (consD d881 (consD d883 (consD d887 emptyD)))))))))))))))
+lemma block900 : RangeD 900 1000 := block (consD d907 (consD d911 (consD d919 (consD d929 (consD d937 (consD d941 (consD d947 (consD d953 (consD d967 (consD d971 (consD d977 (consD d983 (consD d991 (consD d997 emptyD))))))))))))))
+lemma block1000 : RangeD 1000 1100 := block (consD d1009 (consD d1013 (consD d1019 (consD d1021 (consD d1031 (consD d1033 (consD d1039 (consD d1049 (consD d1051 (consD d1061 (consD d1063 (consD d1069 (consD d1087 (consD d1091 (consD d1093 (consD d1097 emptyD))))))))))))))))
+lemma block1100 : RangeD 1100 1200 := block (consD d1103 (consD d1109 (consD d1117 (consD d1123 (consD d1129 (consD d1151 (consD d1153 (consD d1163 (consD d1171 (consD d1181 (consD d1187 (consD d1193 emptyD))))))))))))
+lemma block1200 : RangeD 1200 1300 := block (consD d1201 (consD d1213 (consD d1217 (consD d1223 (consD d1229 (consD d1231 (consD d1237 (consD d1249 (consD d1259 (consD d1277 (consD d1279 (consD d1283 (consD d1289 (consD d1291 (consD d1297 emptyD)))))))))))))))
+lemma block1300 : RangeD 1300 1400 := block (consD d1301 (consD d1303 (consD d1307 (consD d1319 (consD d1321 (consD d1327 (consD d1361 (consD d1367 (consD d1373 (consD d1381 (consD d1399 emptyD)))))))))))
+lemma block1400 : RangeD 1400 1500 := block (consD d1409 (consD d1423 (consD d1427 (consD d1429 (consD d1433 (consD d1439 (consD d1447 (consD d1451 (consD d1453 (consD d1459 (consD d1471 (consD d1481 (consD d1483 (consD d1487 (consD d1489 (consD d1493 (consD d1499 emptyD)))))))))))))))))
+lemma block1500 : RangeD 1500 1600 := block (consD d1511 (consD d1523 (consD d1531 (consD d1543 (consD d1549 (consD d1553 (consD d1559 (consD d1567 (consD d1571 (consD d1579 (consD d1583 (consD d1597 emptyD))))))))))))
+lemma block1600 : RangeD 1600 1700 := block (consD d1601 (consD d1607 (consD d1609 (consD d1613 (consD d1619 (consD d1621 (consD d1627 (consD d1637 (consD d1657 (consD d1663 (consD d1667 (consD d1669 (consD d1693 (consD d1697 (consD d1699 emptyD)))))))))))))))
+lemma block1700 : RangeD 1700 1800 := block (consD d1709 (consD d1721 (consD d1723 (consD d1733 (consD d1741 (consD d1747 (consD d1753 (consD d1759 (consD d1777 (consD d1783 (consD d1787 (consD d1789 emptyD))))))))))))
+lemma block1800 : RangeD 1800 1900 := block (consD d1801 (consD d1811 (consD d1823 (consD d1831 (consD d1847 (consD d1861 (consD d1867 (consD d1871 (consD d1873 (consD d1877 (consD d1879 (consD d1889 emptyD))))))))))))
+lemma block1900 : RangeD 1900 2000 := block (consD d1901 (consD d1907 (consD d1913 (consD d1931 (consD d1933 (consD d1949 (consD d1951 (consD d1973 (consD d1979 (consD d1987 (consD d1993 (consD d1997 (consD d1999 emptyD)))))))))))))
+lemma block2000 : RangeD 2000 2100 := block (consD d2003 (consD d2011 (consD d2017 (consD d2027 (consD d2029 (consD d2039 (consD d2053 (consD d2063 (consD d2069 (consD d2081 (consD d2083 (consD d2087 (consD d2089 (consD d2099 emptyD))))))))))))))
+lemma block2100 : RangeD 2100 2200 := block (consD d2111 (consD d2113 (consD d2129 (consD d2131 (consD d2137 (consD d2141 (consD d2143 (consD d2153 (consD d2161 (consD d2179 emptyD))))))))))
+lemma block2200 : RangeD 2200 2300 := block (consD d2203 (consD d2207 (consD d2213 (consD d2221 (consD d2237 (consD d2239 (consD d2243 (consD d2251 (consD d2267 (consD d2269 (consD d2273 (consD d2281 (consD d2287 (consD d2293 (consD d2297 emptyD)))))))))))))))
+lemma block2300 : RangeD 2300 2400 := block (consD d2309 (consD d2311 (consD d2333 (consD d2339 (consD d2341 (consD d2347 (consD d2351 (consD d2357 (consD d2371 (consD d2377 (consD d2381 (consD d2383 (consD d2389 (consD d2393 (consD d2399 emptyD)))))))))))))))
+lemma block2400 : RangeD 2400 2500 := block (consD d2411 (consD d2417 (consD d2423 (consD d2437 (consD d2441 (consD d2447 (consD d2459 (consD d2467 (consD d2473 (consD d2477 emptyD))))))))))
+lemma block2500 : RangeD 2500 2600 := block (consD d2503 (consD d2521 (consD d2531 (consD d2539 (consD d2543 (consD d2549 (consD d2551 (consD d2557 (consD d2579 (consD d2591 (consD d2593 emptyD)))))))))))
+lemma block2600 : RangeD 2600 2700 := block (consD d2609 (consD d2617 (consD d2621 (consD d2633 (consD d2647 (consD d2657 (consD d2659 (consD d2663 (consD d2671 (consD d2677 (consD d2683 (consD d2687 (consD d2689 (consD d2693 (consD d2699 emptyD)))))))))))))))
+lemma block2700 : RangeD 2700 2800 := block (consD d2707 (consD d2711 (consD d2713 (consD d2719 (consD d2729 (consD d2731 (consD d2741 (consD d2749 (consD d2753 (consD d2767 (consD d2777 (consD d2789 (consD d2791 (consD d2797 emptyD))))))))))))))
+lemma block2800 : RangeD 2800 2900 := block (consD d2801 (consD d2803 (consD d2819 (consD d2833 (consD d2837 (consD d2843 (consD d2851 (consD d2857 (consD d2861 (consD d2879 (consD d2887 (consD d2897 emptyD))))))))))))
+lemma block2900 : RangeD 2900 3000 := block (consD d2903 (consD d2909 (consD d2917 (consD d2927 (consD d2939 (consD d2953 (consD d2957 (consD d2963 (consD d2969 (consD d2971 (consD d2999 emptyD)))))))))))
+lemma block3000 : RangeD 3000 3100 := block (consD d3001 (consD d3011 (consD d3019 (consD d3023 (consD d3037 (consD d3041 (consD d3049 (consD d3061 (consD d3067 (consD d3079 (consD d3083 (consD d3089 emptyD))))))))))))
+lemma block3100 : RangeD 3100 3200 := block (consD d3109 (consD d3119 (consD d3121 (consD d3137 (consD d3163 (consD d3167 (consD d3169 (consD d3181 (consD d3187 (consD d3191 emptyD))))))))))
+lemma block3200 : RangeD 3200 3300 := block (consD d3203 (consD d3209 (consD d3217 (consD d3221 (consD d3229 (consD d3251 (consD d3253 (consD d3257 (consD d3259 (consD d3271 (consD d3299 emptyD)))))))))))
+lemma block3300 : RangeD 3300 3400 := block (consD d3301 (consD d3307 (consD d3313 (consD d3319 (consD d3323 (consD d3329 (consD d3331 (consD d3343 (consD d3347 (consD d3359 (consD d3361 (consD d3371 (consD d3373 (consD d3389 (consD d3391 emptyD)))))))))))))))
+lemma block3400 : RangeD 3400 3451 := block (consD d3407 (consD d3413 (consD d3433 (consD d3449 emptyD))))
 lemma diagonal : RangeD 0 3451 := (combine (combine (combine (combine (combine block0 block100) (combine block200 block300)) (combine (combine block400 block500) (combine block600 block700))) (combine (combine (combine block800 block900) (combine block1000 block1100)) (combine (combine block1200 block1300) (combine block1400 (combine block1500 block1600))))) (combine (combine (combine (combine block1700 block1800) (combine block1900 block2000)) (combine (combine block2100 block2200) (combine block2300 (combine block2400 block2500)))) (combine (combine (combine block2600 block2700) (combine block2800 block2900)) (combine (combine block3000 block3100) (combine block3200 (combine block3300 block3400))))))
 end Quintic
 end
@@ -2748,7 +2727,6 @@ def M5 (a b c : ℚ) : Matrix (Fin 5) (Fin 5) ℚ :=
 noncomputable def quad {R : Type} [CommRing R] (a b c : ℤ) (x : R) :=
   (a:R)+(b:R)*x+(c:R)*x^2
 
-set_option maxHeartbeats 1500000 in
 lemma quad_vec (a b c : ℤ) (j : Fin 5) :
     quad a b c β * v5 j = ∑ i : Fin 5, M5 a b c i j • v5 i := by
   fin_cases j <;> norm_num [Fin.sum_univ_succ,v5_apply,M5,quad,Algebra.smul_def] <;> ring_nf
@@ -2774,7 +2752,6 @@ lemma lap4_eq (A : Matrix (Fin 4) (Fin 4) ℚ) : A.det =
   simp only [det_fin_three]
   rfl
 
-set_option maxHeartbeats 1500000 in
 lemma det_M5 (a b c : ℚ) :
     (M5 a b c).det = a^5+150*b^5+22500*c^5+750*a^2*b*c^2-750*a*b^3*c := by
   rw [det_succ_row_zero,Fin.sum_univ_five]
@@ -2846,8 +2823,8 @@ lemma sq_light (h : RangeD 0 3451) (c : ℕ) (hc : Light c) (I : Ideal O)
     exact False.elim (hc2 p (List.mem_range.mpr (by nlinarith)) h7 hd2)
 
 lemma by_element (h : RangeD 0 3451) {P : Ideal O} {q : ℕ} (hq : Ideal.absNorm P = q)
-    (hq0 : 0 < q) (t : O) (ht : t ∈ P) (c : ℕ) (hc : Light c)
-    (hn : (Algebra.norm ℤ t).natAbs = q*c) : Sq P := by
+    (t : O) (ht : t ∈ P) (c : ℕ)
+    (hn : (Algebra.norm ℤ t).natAbs = q*c := by rw [quad_norm];decide) (hq0 : 0 < q := by decide) (hc : Light c := by decide +kernel) : Sq P := by
   have hd : P ∣ Ideal.span {t} := Ideal.dvd_iff_le.mpr ((Ideal.span_singleton_le_iff_mem _).mpr ht)
   obtain ⟨J,hJ⟩ := hd
   have he : Ideal.absNorm (P*J) = q*c := by rw [← hJ,Ideal.absNorm_span_singleton,hn]
@@ -2860,8 +2837,8 @@ lemma by_element (h : RangeD 0 3451) {P : Ideal O} {q : ℕ} (hq : Ideal.absNorm
 
 lemma seven (h : RangeD 0 3451) : Diag 7 2401 := by
   intro P _ hu hq
-  exact by_element h hq (by decide) _ ((mem_int hu 7).mpr (by decide))
-    7 (by decide +kernel) (by
+  exact by_element h hq _ ((mem_int hu 7).mpr (by decide))
+    7 (by
       have hh := norm_int 1 (.inl rfl) 7 0
       norm_num at hh ⊢
       rw [hh]
@@ -2888,10 +2865,8 @@ lemma nineteen : Diag 19 361 := by
   simp only [hP.isPrime.mul_mem_iff_mem_or_mem] at he
   rcases he with (he|he)|he
   · exact k50.2 P hP hu (by simpa using he)
-  · exact by_element diagonal hq (by decide) _ he 87 (by decide +kernel)
-      (by rw [quad_norm];decide)
-  · exact by_element diagonal hq (by decide) _ he 387 (by decide +kernel)
-      (by rw [quad_norm];decide)
+  · exact by_element diagonal hq _ he 87
+  · exact by_element diagonal hq _ he 387
 
 lemma twenty_nine : Diag 29 841 := by
   intro P hP hu hq
@@ -2903,25 +2878,23 @@ lemma twenty_nine : Diag 29 841 := by
   simp only [hP.isPrime.mul_mem_iff_mem_or_mem] at he
   rcases he with (he|he)|he
   · exact k155.2 P hP hu (by simpa using he)
-  · exact by_element diagonal hq (by decide) _ he 636 (by decide +kernel)
-      (by rw [quad_norm];decide)
-  · exact by_element diagonal hq (by decide) _ he 227 (by decide +kernel)
-      (by rw [quad_norm];decide)
+  · exact by_element diagonal hq _ he 636
+  · exact by_element diagonal hq _ he 227
 
-lemma h49 : Diag 7 49 := case_single 3 29 k34 (by decide +kernel)
-lemma h343 : Diag 7 343 := case_single 2 137 k34 (by decide +kernel)
-lemma h121 : Diag 11 121 := case_none 24 (by decide +kernel)
-lemma h1331 : Diag 11 1331 := case_none 266 (by decide +kernel)
-lemma h169 : Diag 13 169 := case_single 3 101 k25 (by decide +kernel)
-lemma h2197 : Diag 13 2197 := case_single 4 1757 k25 (by decide +kernel)
-lemma h289 : Diag 17 289 := case_single 3 173 k35 (by decide +kernel)
-lemma h529 : Diag 23 529 := case_single 3 317 k167 (by decide +kernel)
-lemma h961 : Diag 31 961 := case_split k9 k57 k66 k20 k41 (by decide +kernel)
-lemma h1369 : Diag 37 1369 := case_single 3 821 k129 (by decide +kernel)
-lemma h1681 : Diag 41 1681 := case_split k150 k63 k33 k134 k74 (by decide +kernel)
-lemma h1849 : Diag 43 1849 := case_single 3 1109 k168 (by decide +kernel)
-lemma h2209 : Diag 47 2209 := case_single 3 1325 k126 (by decide +kernel)
-lemma h2809 : Diag 53 2809 := case_single 3 1685 k125 (by decide +kernel)
+lemma h49 : Diag 7 49 := case_single 3 29 k34
+lemma h343 : Diag 7 343 := case_single 2 137 k34
+lemma h121 : Diag 11 121 := case_none 24
+lemma h1331 : Diag 11 1331 := case_none 266
+lemma h169 : Diag 13 169 := case_single 3 101 k25
+lemma h2197 : Diag 13 2197 := case_single 4 1757 k25
+lemma h289 : Diag 17 289 := case_single 3 173 k35
+lemma h529 : Diag 23 529 := case_single 3 317 k167
+lemma h961 : Diag 31 961 := case_split k9 k57 k66 k20 k41
+lemma h1369 : Diag 37 1369 := case_single 3 821 k129
+lemma h1681 : Diag 41 1681 := case_split k150 k63 k33 k134 k74
+lemma h1849 : Diag 43 1849 := case_single 3 1109 k168
+lemma h2209 : Diag 47 2209 := case_single 3 1325 k126
+lemma h2809 : Diag 53 2809 := case_single 3 1685 k125
 
 theorem class_bound : ClassBound := by
   intro P hP hnorm

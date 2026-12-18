@@ -1,4 +1,8 @@
 import OMAReductions.R_arxiv_2008_00561_R1
+set_option maxHeartbeats 20000000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 namespace PathCuts
 
@@ -32,46 +36,6 @@ theorem rank_add_le (A B : Matrix (Fin n) (Fin n) (ZMod 2)) :
   rw [Matrix.mulVecLin_add]
   exact (Submodule.finrank_mono (LinearMap.range_add_le _ _)).trans
     (Submodule.finrank_add_le_finrank_add_finrank _ _)
-
-/-- A prefix of a path in any pivoted graph witnesses every shorter path. -/
-theorem hasPath_of_le {G : SimpleGraph (Fin n)} {k l : ℕ} (kl : k ≤ l)
-    (h : HasPathPivotMinor G l) : HasPathPivotMinor G k := by
-  obtain ⟨H,chain,f,path⟩ := h
-  let first := Fin.castLEEmb kl
-  exact ⟨H,chain,first.trans f,fun i j => path (first i) (first j)⟩
-
-/-- Three distinct vertices with exactly the two consecutive edges give a path
-pivot-minor with zero pivots. -/
-private theorem hasThree (G : SimpleGraph (Fin n)) {a b c : Fin n}
-    (hab : G.Adj a b) (hbc : G.Adj b c) (hac : a ≠ c) (hn : ¬ G.Adj a c) :
-    HasPathPivotMinor G 3 := by
-  let f : Fin 3 → Fin n := ![a, b, c]
-  have hba := hab.symm
-  have hcb := hbc.symm
-  have hca : ¬ G.Adj c a := fun h => hn h.symm
-  have hf : Function.Injective f := by
-    intro i j h
-    fin_cases i <;> fin_cases j <;> simp_all [f, hab.ne, hbc.ne, Ne.symm]
-  refine ⟨G, .refl, ⟨f, hf⟩, ?_⟩
-  intro i j
-  fin_cases i <;> fin_cases j <;> simp [f, hab, hbc, hba, hcb, hn, hca]
-
-/-- In a graph excluding the three-vertex path, the closed neighborhoods
-are equivalence classes. -/
-private def cliqueSetoid (G : SimpleGraph (Fin n)) (h : ¬ HasPathPivotMinor G 3) :
-    Setoid (Fin n) where
-  r a b := a = b ∨ G.Adj a b
-  iseqv := {
-    refl := fun _ => Or.inl rfl
-    symm := fun h => h.elim (fun e => Or.inl e.symm) (fun adj => Or.inr adj.symm)
-    trans := by
-      intro a b c hab hbc
-      rcases hab with rfl | hab
-      · exact hbc
-      rcases hbc with rfl | hbc
-      · exact Or.inr hab
-      by_contra! contra
-      exact h (hasThree G hab hbc contra.1 contra.2) }
 
 /-- For a disjoint union of cliques, an order sorted by clique label has cut
 rank at most one. Only the clique at the boundary can straddle the cut. -/
@@ -127,21 +91,6 @@ theorem rank_le_one_of_clique_labels {α : Type*} [LinearOrder α]
       simp [all, cutMat]
     simp [zero]
 
-/-- The catalog conjecture for the three-vertex path, with bound one. -/
-theorem excludes_three (G : SimpleGraph (Fin n)) (h : ¬ HasPathPivotMinor G 3) :
-    ∃ order : Equiv.Perm (Fin n), ∀ j ≤ n, cutRank G order j ≤ 1 := by
-  classical
-  let s := cliqueSetoid G h
-  let label := fun x : Fin n => (Quotient.mk s x).out
-  have adj_iff (x y : Fin n) (hne : x ≠ y) : G.Adj x y ↔ label x = label y := by
-    constructor
-    · intro adj
-      exact congrArg Quotient.out (Quotient.sound (s := s) (show s.r x y from Or.inr adj))
-    · intro eq
-      have rel : s.r x y := Quotient.exact (Quotient.out_injective eq)
-      exact (show x = y ∨ G.Adj x y from rel).resolve_left hne
-  exact ⟨Tuple.sort label, fun j _ => rank_le_one_of_clique_labels G label adj_iff j⟩
-
 section Pivot
 
 open scoped Classical
@@ -158,28 +107,6 @@ private theorem local_incident (G : SimpleGraph (Fin n)) (v x : Fin n) :
   by_cases e : v = x
   · subst x; simp
   · simpa using local_adj G v v x e
-
-/-- Pivoting swaps the incidences at the two endpoints. -/
-theorem pivot_incident (G : SimpleGraph (Fin n)) {u v x : Fin n} (uv : G.Adj u v)
-    (ux : u ≠ x) (vx : v ≠ x) :
-    (localComplement (localComplement (localComplement G u) v) u).Adj u x ↔ G.Adj v x := by
-  rw [local_incident,local_adj _ _ _ _ ux]
-  rw [(localComplement G u).adj_comm v u,local_incident,local_incident,local_adj _ _ _ _ vx]
-  by_cases a : G.Adj u x <;> by_cases b : G.Adj v x <;> simp [uv,a,b]
-
-/-- At two other vertices, an edge is toggled by the determinant of their
-two incidence vectors at the pivot endpoints over the binary field. -/
-theorem pivot_outside (G : SimpleGraph (Fin n)) {u v x y : Fin n} (uv : G.Adj u v)
-    (ux : u ≠ x) (uy : u ≠ y) (vx : v ≠ x) (vy : v ≠ y) (xy : x ≠ y) :
-    (localComplement (localComplement (localComplement G u) v) u).Adj x y ↔
-      (if (G.Adj u x ∧ G.Adj v y) ↔ ¬ (G.Adj v x ∧ G.Adj u y) then ¬ G.Adj x y else G.Adj x y) := by
-  have swap (z : Fin n) (uz : u ≠ z) (vz : v ≠ z) :
-      (localComplement (localComplement G u) v).Adj u z ↔ G.Adj v z :=
-    (local_incident _ u z).symm.trans (pivot_incident G uv uz vz)
-  rw [local_adj _ _ _ _ xy,swap x ux vx,swap y uy vy,local_adj _ _ _ _ xy,
-    local_adj _ _ _ _ vx,local_adj _ _ _ _ vy,local_adj _ _ _ _ xy]
-  by_cases a : G.Adj u x <;> by_cases b : G.Adj v x <;>
-    by_cases c : G.Adj u y <;> by_cases d : G.Adj v y <;> simp [uv,a,b,c,d]
 
 private theorem local_twice (G : SimpleGraph (Fin n)) (v : Fin n) :
     localComplement (localComplement G v) v = G := by
@@ -349,7 +276,6 @@ theorem hasFour_of_square {G : SimpleGraph (Fin n)} (f : square ↪g G) :
 
 end Pivot
 
-
 end PathCuts
 
 namespace PathAttachments
@@ -392,7 +318,7 @@ def verifies {m k : ℕ} (t : Table m) (c : Certificate m k) : Bool :=
 
 theorem certificate_sound {m k : ℕ} (G : SimpleGraph (Fin m)) (t : Table m)
     (ht : ∀ i j, G.Adj i j ↔ t i j = true) (cert : Certificate m k)
-    (hc : verifies t cert = true) : HasPathPivotMinor G k := by
+    (hc : verifies t cert = true := by decide) : HasPathPivotMinor G k := by
   obtain ⟨edge,p⟩ := cert
   rcases edge with _ | ⟨u,v⟩
   · obtain ⟨inj,hp⟩ := of_decide_eq_true (show isPath t p = true from hc)
@@ -501,8 +427,6 @@ def permitted (a b c : Fin 4) : Bool :=
   | 3,3,3 => true
   | _,_,_ => false
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem certificates : ∀ a b c : Fin 4,
     (witness a b c).all (Trace.check (smallTable a b c)) = true := by decide
 
@@ -554,64 +478,12 @@ theorem triple {m n : ℕ} (G : SimpleGraph (Fin n)) (letter : Fin m → Fin 4)
     exact False.elim (noPath (PathCuts.hasPath_of_induced (SimpleGraph.Embedding.comap e G)
       (Trace.sound _ _ ht cert hv)))
 
-set_option maxRecDepth 8192 in
-private theorem cover : ∀ a b c d : Fin 4,
-    permitted a b c → permitted a b d →
-    permitted a c d → permitted b c d → a = b ∨ b = c ∨ c = d := by decide
-
-/-- In a graph excluding the five-vertex path as a pivot-minor, an outside
-vertex has at most three consecutive runs of pair-neighborhood types along
-any induced pair of half-graph-joined cliques. -/
-theorem attachment_runs {m n : ℕ} (G : SimpleGraph (Fin n)) (letter : Fin m → Fin 4)
-    (vertices : Option (Fin m × Fin 2) ↪ Fin n)
-    (representation : ∀ x y, G.Adj (vertices x) (vertices y) ↔ adjacency letter x y = true)
-    (noPath : ¬ HasPathPivotMinor G 5) {i j k l : Fin m}
-    (hij : i < j) (hjk : j < k) (hkl : k < l) :
-    letter i = letter j ∨ letter j = letter k ∨ letter k = letter l := by
-  apply cover
-  · exact triple G letter vertices representation noPath hij hjk
-  · exact triple G letter vertices representation noPath hij (hjk.trans hkl)
-  · exact triple G letter vertices representation noPath (hij.trans hjk) hkl
-  · exact triple G letter vertices representation noPath hjk hkl
-
-/-- Pairwise description of the entire interior between any two endpoints.
-The 1→3 and 3→2 interiors are monotone in the indicated two letters.
-The 2→1 interior consists of 2s, optionally one 0, then 1s.
-Every other admissible endpoint pair forces the indicated constant interior. -/
-def interiorShape (a d x y : Fin 4) : Bool :=
-  match a.val,d.val with
-  | 1,3 => decide ((x = 1 ∧ y = 1) ∨ (x = 1 ∧ y = 3) ∨ (x = 3 ∧ y = 3))
-  | 3,2 => decide ((x = 3 ∧ y = 3) ∨ (x = 3 ∧ y = 2) ∨ (x = 2 ∧ y = 2))
-  | 2,1 => decide ((x = 2 ∧ (y = 2 ∨ y = 0 ∨ y = 1)) ∨ ((x = 0 ∨ x = 1) ∧ y = 1))
-  | 0,0 => decide (x = 0 ∧ y = 0)
-  | 0,1 | 0,3 | 1,1 => decide (x = 1 ∧ y = 1)
-  | 2,0 | 2,2 | 3,0 => decide (x = 2 ∧ y = 2)
-  | 3,3 => decide (x = 3 ∧ y = 3)
-  | _,_ => false
-
-private theorem shape_of_four : ∀ a x y d : Fin 4,
-    permitted a x y → permitted a x d → permitted a y d → permitted x y d →
-      interiorShape a d x y = true := by decide
-
-/-- On a staircase of length at least four, fix its first and last pairs
-and apply this to every ordered pair of interior indices. Their allowed
-values give the word families in `interiorShape`, independent of length. -/
-theorem attachment_shape {m n : ℕ} (G : SimpleGraph (Fin n)) (letter : Fin m → Fin 4)
-    (vertices : Option (Fin m × Fin 2) ↪ Fin n)
-    (representation : ∀ x y, G.Adj (vertices x) (vertices y) ↔ adjacency letter x y = true)
-    (noPath : ¬ HasPathPivotMinor G 5) {i j k l : Fin m}
-    (hij : i < j) (hjk : j < k) (hkl : k < l) :
-    interiorShape (letter i) (letter l) (letter j) (letter k) = true := by
-  have P := @triple m n G letter vertices representation noPath
-  exact shape_of_four _ _ _ _ (P hij hjk) (P hij (hjk.trans hkl)) (P (hij.trans hjk) hkl) (P hjk hkl)
-
 /-- The anchor words 1133, 3322 and 2211 are the three classes covered by
 the common width-two ordering. Digits encode adjacency to a staircase pair. -/
 def anchoredSwitch (a b c d : Fin 4) : Bool :=
   decide (a = b ∧ c = d ∧ ((a = 1 ∧ c = 3) ∨ (a = 3 ∧ c = 2) ∨ (a = 2 ∧ c = 1)))
 
 -- Test the ten three-point subsequences of the five sampled pairs.
-set_option maxRecDepth 8192 in
 private theorem middle_of_five : ∀ a b x c d : Fin 4,
     permitted a b x → permitted a x c → permitted a x d →
     permitted b x c → permitted b x d → permitted x c d →
@@ -633,8 +505,6 @@ theorem middle_mask {m n : ℕ} (G : SimpleGraph (Fin n)) (letter : Fin m → Fi
     (P (hij.trans hjx) (hxk.trans hkl)) (P hjx hxk) (P hjx (hxk.trans hkl))
     (P hxk hkl) (P hij hjk) (P hij (hjk.trans hkl)) (P (hij.trans hjk) hkl) (P hjk hkl)).resolve_left
   simp [fixed]
-
-
 
 end PathAttachments
 
@@ -766,8 +636,6 @@ private def boundaryCert (s : Shape) (w : Fin 32) : Certificate 7 :=
   | .gem,31 => ⟨some (0,4), ![2,3,1,5,6]⟩
   | _,_ => ⟨none, ![0,1,2,3,4]⟩
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem boundaries (s : Shape) : ∀ w : Fin 32, w ≠ 0 →
     verifies (sample s ![w,0] boundaryEdges) (boundaryCert s w) := by
   cases s <;> decide
@@ -881,8 +749,6 @@ private def singleCert (s : Shape) (w : Fin 32) : Trace 6 :=
   | .gem,29 => ⟨none, ⟨some (0,4), ![2,3,1,4,5]⟩⟩
   | _,_ => ⟨none, ⟨none, ![0,1,2,3,4]⟩⟩
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem singles (s : Shape) : ∀ w : Fin 32, w = 0 ∨
     (∃ i : Fin 11, w = profile s i) ∨ (singleCert s w).check (sample s ![w] (fun _ _ => false)) := by
   cases s <;> decide
@@ -1112,14 +978,10 @@ private def tripleCert : Fin 25 → Trace 8 :=
     ⟨none, ⟨none, ![6,1,5,3,7]⟩⟩,
     ⟨none, ⟨none, ![6,3,5,1,7]⟩⟩]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 12000000 in
 private theorem pairs (s : Shape) : ∀ a b : Fin 11, pairCode s a b ≠ 0 →
     (pairCert (pairCode s a b)).check (sample s ![profile s a,profile s b] (fun _ _ => false)) := by
   cases s <;> decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 20000000 in
 private theorem triples (s : Shape) : ∀ a b c : Fin 11,
     pairCode s a b = 0 → pairCode s a c = 0 → pairCode s b c = 0 →
     (tripleCert (tripleCode s a b c)).check
@@ -1245,7 +1107,6 @@ theorem complement_triangle_free (S : Core G) (hn : ¬ HasPathPivotMinor G 5)
   have ne : i ≠ j := fun eq => h.ne (congrArg f eq)
   have both := f.map_adj_iff.mpr (show (SimpleGraph.completeGraph (Fin 3)).Adj i j from ne)
   exact (G.compl_adj _ _).mp both |>.2 h
-
 
 end Core
 end ObstructionCores
@@ -1512,7 +1373,6 @@ theorem of_connected {k w : ℕ}
   exact of_hereditary_connected (fun H => ¬ HasPathPivotMinor H k)
     (fun f h hp => h (PathCuts.hasPath_of_induced f hp)) known G hn
 
-
 end LayoutOperations
 
 namespace CographLayouts
@@ -1688,7 +1548,6 @@ theorem threshold_bound (m : ℕ) {n : ℕ} (G : SimpleGraph (Fin n)) (hc : NoFo
         obtain ⟨r,out⟩ := outside_connected dis kconn f
         refine ih K (h.1.complement.of_embedding f) ⟨fun p => ?_⟩
         exact h.2.false (extend_threshold H (p.trans f) r (fun i => out (p i))).some
-
 
 end CographLayouts
 
@@ -1886,7 +1745,6 @@ private def pairCert (a b : Fin 8) : Obstruction 6 :=
   | 7,7 => .path ⟨none,⟨some (3,4),![0,1,3,4,5]⟩⟩
   | _,_ => .core .pentagon Fin.castSucc
 
-set_option maxRecDepth 8192 in
 private theorem singles : ∀ w, (∃ i, w = profile i) ∨ (singleCert w).check
     (sample ![w] (fun _ _ => false)) := by decide
 
@@ -1901,8 +1759,6 @@ noncomputable def kind (S : Anchor G) (x : S.Outside) : Fin 8 := (classified S x
 theorem kind_spec (S : Anchor G) (x : S.Outside) : S.mask x = profile (S.kind x) :=
   (classified S x).choose_spec
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem pairs : ∀ a b e, pairRule a b = some (!e) → (pairCert a b).check
     (sample ![profile a,profile b] (pairEdges e)) := by decide
 
@@ -1955,8 +1811,6 @@ theorem middle_width (S : Anchor G) {m : ℕ} (K : SimpleGraph (Fin m)) (f : Fin
       (.path ⟨some (1,4),⟨some (6,7),![3,2,7,4,5]⟩⟩) (by decide)
     intro i j
     exact (edges (g i) (g j)).trans (g.map_adj_iff.trans ((threshold_adj i j).trans (by simp [thresholdBits])))
-
-
 
 end Anchor
 end PathFourClasses
@@ -2268,7 +2122,6 @@ theorem leaves_transitive (S : Anchor G) {p x y z : S.Outside} (mp : S.mask p = 
   by_contra miss
   exact zero_induced_p3 S p x y z mp hx.1 hy.1 hz.1 hx.2 hy.2 hz.2 xy ne miss yz
 
-
 private theorem zero_neighbor (S : Anchor G) {u z : S.Outside} (mz : S.mask z = 0)
     (edge : G.Adj u z) : S.mask u = 0 ∨ S.mask u = 6 := by
   by_contra! h
@@ -2310,7 +2163,6 @@ theorem zero_covered (S : Anchor G) (conn : G.Connected) {z : S.Outside}
     | refl => exact start
     | tail _ e ih => exact step ih e
   exact allgood z z rfl mz
-
 
 end PathFourClasses.Anchor
 
@@ -2428,7 +2280,6 @@ theorem width_of_cluster {n : ℕ} (G : SimpleGraph (Fin n))
         · exact Or.inl eq
         · exact Or.inr (ih.elim (fun ax => ax ▸ e) (fun xa => h _ _ _ xa e eq))
     exact r.resolve_left lt.ne
-
 
 end LayoutOperations
 
@@ -2587,7 +2438,6 @@ theorem residual_width (S : Anchor G) (conn : G.Connected) {m : ℕ} (K : Simple
           apply (edges _ _).mp
           exact S.leaves_transitive mp hx hy hz ((edges _ _).mpr xy) ((edges _ _).mpr yz)
             (v.injective.ne (f.injective.ne (g.injective.ne ne)))
-
 
 end PathFourClasses.Anchor
 
@@ -2770,11 +2620,6 @@ theorem width_two (G : SimpleGraph (Fin n)) (hn : ¬ HasPathPivotMinor G 4) : Wi
   rw [matrix]
   exact (PathCuts.rank_add_le A _).trans (Nat.add_le_add small (rank_vecMulVec_le L R))
 
-theorem width_two_of_le_four {k : ℕ} (hk : k ≤ 4) (G : SimpleGraph (Fin n))
-    (hn : ¬ HasPathPivotMinor G k) : WidthAtMost G 2 :=
-  width_two G (fun h => hn (PathCuts.hasPath_of_le hk h))
-
-
 end FourVertexPath
 
 namespace FiveVertexPath
@@ -2797,7 +2642,7 @@ theorem hasFive_of_compl_subdividedClaw {n : ℕ} {G : SimpleGraph (Fin n)}
     (copy : subdividedClawᶜ ↪g G) : HasPathPivotMinor G 5 := by
   apply PathCuts.hasPath_of_induced copy
   let a : Table 6 := fun i j => decide (subdividedClawᶜ.Adj i j)
-  exact certificate_sound _ a (by simp [a]) ⟨some (1,2), ![3,1,5,0,4]⟩ (by decide)
+  exact certificate_sound _ a (by simp [a]) ⟨some (1,2), ![3,1,5,0,4]⟩
 
 /-- The complement of every P₅-pivot-minor-free host excludes the subdivided claw. -/
 theorem complement_excludes_subdividedClaw {n : ℕ} (G : SimpleGraph (Fin n))
@@ -2805,119 +2650,11 @@ theorem complement_excludes_subdividedClaw {n : ℕ} (G : SimpleGraph (Fin n))
   refine ⟨fun f => hn (hasFive_of_compl_subdividedClaw ?_)⟩
   simpa only [compl_compl] using SimpleGraph.Embedding.complEquiv f
 
-
 end FiveVertexPath
 
 namespace FiveVertexPath
 
 open SimpleGraph OMA.S_arxiv_2008_00561 ObstructionCores LayoutOperations
-
-/-- Every induced path realizes the distance between its endpoints. This is
-the induced-path characterization of distance-hereditary graphs. -/
-def IsometricPaths {n : ℕ} (G : SimpleGraph (Fin n)) : Prop :=
-  ∀ (m : ℕ) (f : pathGraph (m+1) ↪g G), G.edist (f 0) (f (Fin.last m)) = m
-
-private def extra (b c : Bool) : Fin 5 → Bool := ![true,b,c,true,false]
-
-private def shortcutEdge (b c : Bool) (i j : Fin 5) : Bool :=
-  if i = 4 then extra b c j else if j = 4 then extra b c i
-  else decide (i.val+1 = j.val ∨ j.val+1 = i.val)
-
-private def shortcutShape : Bool → Bool → Shape
-  | false,false => .pentagon
-  | true,true => .gem
-  | _,_ => .house
-
-private def labels : Bool → Bool → Fin 5 → Fin 5
-  | false,true => ![2,4,0,1,3]
-  | true,false => ![1,4,3,2,0]
-  | _,_ => id
-
-private theorem labels_ok : ∀ b c : Bool, Function.Injective (labels b c) ∧
-    ∀ i j, shortcutEdge b c (labels b c i) (labels b c j) = bit (row (shortcutShape b c) i) j := by decide
-
-/-- A common neighbor of the endpoints of an induced three-edge path makes a
-pentagon, a house or a gem according to its two interior adjacencies. -/
-private theorem core_of_shortcut {n : ℕ} {G : SimpleGraph (Fin n)} (f : pathGraph 4 ↪g G)
-    {z : Fin n} (hz0 : G.Adj (f 0) z) (hz3 : G.Adj (f 3) z) : Nonempty (Core G) := by
-  classical
-  have edges (i j : Fin 4) := f.map_adj_iff.trans (pathGraph_adj (u := i) (v := j))
-  have distinct (i : Fin 4) : f i ≠ z := by
-    fin_cases i
-    · exact hz0.ne
-    · rintro rfl; exact (by decide : ¬ ((3:Fin 4).val+1 = (1:Fin 4).val ∨ (1:Fin 4).val+1 = (3:Fin 4).val)) ((edges _ _).mp hz3)
-    · rintro rfl; exact (by decide : ¬ ((0:Fin 4).val+1 = (2:Fin 4).val ∨ (2:Fin 4).val+1 = (0:Fin 4).val)) ((edges _ _).mp hz0)
-    · exact hz3.ne
-  let points : Fin 5 → Fin n := ![f 0,f 1,f 2,f 3,z]
-  have inj : Function.Injective points := by
-    intro i j h
-    fin_cases i <;> fin_cases j <;> simp [points] at h ⊢ <;> grind [f.injective.eq_iff]
-  let b := decide (G.Adj (f 1) z)
-  let c := decide (G.Adj (f 2) z)
-  have repr (i j : Fin 5) : G.Adj (points i) (points j) ↔ shortcutEdge b c i j := by
-    fin_cases i <;> fin_cases j <;>
-      simp [points,shortcutEdge,extra,b,c,edges,hz0,hz3,
-        G.adj_comm z (f 0),G.adj_comm z (f 1),G.adj_comm z (f 2),G.adj_comm z (f 3)]
-  obtain ⟨hl,shape⟩ := labels_ok b c
-  exact ⟨⟨shortcutShape b c,⟨points ∘ labels b c,inj.comp hl⟩,fun i j => by
-    change G.Adj (points (labels b c i)) (points (labels b c j)) ↔ _
-    rw [repr,shape]⟩⟩
-
-private theorem short_of_no_five {n m : ℕ} {G : SimpleGraph (Fin n)}
-    (hn : ¬ HasPathPivotMinor G 5) (f : pathGraph (m+1) ↪g G) : m ≤ 3 := by
-  by_contra! h
-  let first : Fin 5 ↪ Fin (m+1) := Fin.castLEEmb (by omega)
-  apply hn
-  refine ⟨G,.refl,first.trans f.toEmbedding,fun i j => ?_⟩
-  exact f.map_adj_iff.trans (pathGraph_adj (u := first i) (v := first j))
-
-/-- The no-core branch is distance-hereditary directly: paths with at least
-four edges contain P₅, and a shortcut on three edges creates a core. -/
-theorem isometric_of_no_core {n : ℕ} {G : SimpleGraph (Fin n)} (hn : ¬ HasPathPivotMinor G 5)
-    (none : IsEmpty (Core G)) : IsometricPaths G := by
-  intro m f
-  have bound := short_of_no_five hn f
-  interval_cases m
-  · simp
-  · exact edist_eq_one_iff_adj.mpr (f.map_adj_iff.mpr (pathGraph_adj.mpr (by decide)))
-  · apply edist_eq_two_iff.mpr
-    exact ⟨f.injective.ne (by decide),fun h => (by rw [pathGraph_adj]; decide : ¬ (pathGraph 3).Adj 0 2) (f.map_adj_iff.mp h),
-      f 1,f.map_adj_iff.mpr (pathGraph_adj.mpr (by decide)),f.map_adj_iff.mpr (pathGraph_adj.mpr (by decide))⟩
-  · have step (i j : Fin 4) (h : i.val+1 = j.val) : G.Adj (f i) (f j) :=
-      f.map_adj_iff.mpr (pathGraph_adj.mpr (Or.inl h))
-    let p : G.Walk (f 0) (f 3) := .cons (step 0 1 rfl) (.cons (step 1 2 rfl) (.cons (step 2 3 rfl) .nil))
-    have top : G.edist (f 0) (f 3) ≤ 3 := p.edist_le
-    have low : 2 < G.edist (f 0) (f 3) := by
-      apply two_lt_edist_iff.mpr
-      refine ⟨f.injective.ne (by decide),fun h => (by rw [pathGraph_adj]; decide : ¬ (pathGraph 4).Adj 0 3) (f.map_adj_iff.mp h),?_⟩
-      apply Set.eq_empty_iff_forall_notMem.mpr
-      intro z hz
-      obtain ⟨l,r⟩ := G.mem_commonNeighbors.mp hz
-      exact none.false (core_of_shortcut f l r).some
-    exact le_antisymm top ((ENat.natCast_add_one_le_iff (m := 2)).mpr low)
-
-/-- The two width estimates from Theorems 1.5 (at k=5) and 1.10 of
-Dabrowski et al. suffice for the five-vertex instance of the catalog problem.
-They are explicit hypotheses of this reduction. -/
-theorem five_of_width_bounds {d t : ℕ}
-    (distance_bound : ∀ {m : ℕ} (H : SimpleGraph (Fin m)), H.Connected →
-      IsometricPaths H → ¬ HasPathPivotMinor H 5 → WidthAtMost H d)
-    (triangle_bound : ∀ {m : ℕ} (H : SimpleGraph (Fin m)), H.CliqueFree 3 →
-      IsEmpty (subdividedClaw ↪g H) → WidthAtMost H t)
-    {n : ℕ} (G : SimpleGraph (Fin n)) (hn : ¬ HasPathPivotMinor G 5) :
-    WidthAtMost G (max d (t+1)) := by
-  refine of_connected (k := 5) ?_ G hn
-  intro m H conn noPath
-  by_cases cores : Nonempty (Core H)
-  · obtain ⟨S⟩ := cores
-    have comp := triangle_bound Hᶜ (S.complement_triangle_free noPath conn)
-      (complement_excludes_subdividedClaw H noPath)
-    obtain ⟨order,h⟩ := width_of_complement comp
-    exact ⟨order,fun k hk => (h k hk).trans (Nat.le_max_right _ _)⟩
-  · have iso := isometric_of_no_core noPath (not_nonempty_iff.mp cores)
-    obtain ⟨order,h⟩ := distance_bound H conn iso noPath
-    exact ⟨order,fun k hk => (h k hk).trans (Nat.le_max_left _ _)⟩
-
 
 end FiveVertexPath
 
@@ -2981,30 +2718,6 @@ theorem core_to_pentagon {n : ℕ} {G : SimpleGraph (Fin n)} (S : Core G) :
   obtain ⟨T,chain,⟨p⟩⟩ := model_to_pentagon S.shape
   obtain ⟨H,steps,⟨g⟩⟩ := PathCuts.lift_pivots f chain
   exact ⟨H,steps,⟨p.trans g⟩⟩
-
-/-- It suffices to bound connected distance-hereditary hosts and connected
-hosts with an induced pentagon. Both bounds concern P₅-pivot-minor-free graphs. -/
-theorem five_of_pentagon_and_isometric {d p : ℕ}
-    (distance_bound : ∀ {m : ℕ} (H : SimpleGraph (Fin m)), H.Connected →
-      IsometricPaths H → ¬ HasPathPivotMinor H 5 → WidthAtMost H d)
-    (pentagon_bound : ∀ {m : ℕ} (H : SimpleGraph (Fin m)), H.Connected →
-      (model .pentagon ↪g H) → ¬ HasPathPivotMinor H 5 → WidthAtMost H p)
-    {n : ℕ} (G : SimpleGraph (Fin n)) (hn : ¬ HasPathPivotMinor G 5) :
-    WidthAtMost G (max d p) := by
-  refine of_connected (k := 5) ?_ G hn
-  intro m H conn noPath
-  by_cases cores : Nonempty (Core H)
-  · obtain ⟨J,chain,⟨copy⟩⟩ := core_to_pentagon cores.some
-    have hJ : ¬ HasPathPivotMinor J 5 := by
-      rintro ⟨T,next,path⟩
-      exact noPath ⟨T,chain.trans next,path⟩
-    obtain ⟨order,bound⟩ := pentagon_bound J (PathCuts.connected_of_pivots conn chain) copy hJ
-    exact ⟨order,fun k hk => (PathCuts.cutRank_of_pivots chain order k) ▸
-      (bound k hk).trans (Nat.le_max_right d p)⟩
-  · obtain ⟨order,bound⟩ := distance_bound H conn
-      (isometric_of_no_core noPath (not_nonempty_iff.mp cores)) noPath
-    exact ⟨order,fun k hk => (bound k hk).trans (Nat.le_max_left d p)⟩
-
 
 end PentagonReduction
 
@@ -3152,12 +2865,6 @@ theorem letter_order (S : Nice G) : ∃ order : Equiv.Perm (Fin n), ∀ i j, i <
     simp [S.independent same,same,diag]
   · exact (show before S (order i) (order j) from h i j ij same).2
 
-/-- Each cut factors through the three colors of its left endpoints. -/
-theorem width_three (S : Nice G) : WidthAtMost G 3 := by
-  obtain ⟨order,adj⟩ := letter_order S
-  exact width_of_word G order S.color successor adj
-
-
 end ThreePartiteLayouts
 
 namespace PentagonClasses
@@ -3295,7 +3002,6 @@ private def emptyTriple (a b c : Fin 3) : Obstruction 8 :=
   | 2,1,0 => .claw ![0,7,1,4,6,5]
   | _,_,_ => .triangle 0 0 0
 
-
 private def matching (a b : Fin 3) : Obstruction 9 :=
   match a.val,b.val with
   | 0,1 => .claw ![0,4,5,7,6,8]
@@ -3305,7 +3011,6 @@ private def matching (a b : Fin 3) : Obstruction 9 :=
   | 2,0 => .claw ![0,1,6,8,5,7]
   | 2,1 => .claw ![1,0,6,8,5,7]
   | _,_ => .triangle 0 0 0
-
 
 private def emptySecond (a b c : Fin 3) : Obstruction 8 :=
   match a.val,b.val,c.val with
@@ -3327,14 +3032,10 @@ private def matchingSecond (a b : Fin 3) : Obstruction 9 :=
   | 2,1 => .claw ![1,0,5,7,6,8]
   | _,_ => .triangle 0 0 0
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem empty_bad : ∀ (s : Bool) i a b c, a ≠ b → b ≠ c → c ≠ a →
     (((if s then emptySecond else emptyTriple) a b c).rotate i).check
       (sample ![tripleMask s i a,tripleMask s i b,tripleMask s i c] (fun _ _ => false)) := by decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem matching_bad : ∀ (s : Bool) i a b, a ≠ b →
     (((if s then matchingSecond else matching) a b).rotate i).check
       (sample ![tripleMask s i a,tripleMask s i b,tripleMask s i a,tripleMask s i b] matchEdges) := by decide
@@ -3380,11 +3081,6 @@ def nice (S : Setting H) (s : Bool) (t : Fin 5) {m : ℕ} (f : Fin m ↪ Fin n) 
         simp [v,a,a.symm,b,b.symm,c,d,xx,yy,
           H.adj_comm (f w) (f x),H.adj_comm (f y) (f z),H.adj_comm (f z) (f x),H.adj_comm (f w) (f y)] <;> decide
 
-theorem width_three (S : Setting H) (s : Bool) (t : Fin 5) {m : ℕ} (f : Fin m ↪ Fin n) (color : Fin m → Fin 3)
-    (profile : ∀ x, InClass S (f x) (groupKind s t (color x))) : WidthAtMost (H.comap f) 3 :=
-  ThreePartiteLayouts.width_three (nice S s t f color profile)
-
-
 private theorem classify_mask (S : Setting H) (x : Fin n) :
     HasMask S x 0 ∨ ∃ k, InClass S x k := by
   let C : Core H := ⟨.pentagon,S.cycle.toEmbedding,fun _ _ => S.cycle.map_adj_iff⟩
@@ -3427,8 +3123,6 @@ private def basePair (a b : Bool) (d : Fin 5) : Obstruction 7 :=
 private def boundary (a : Bool) : Obstruction 7 :=
   if a then .claw ![1,0,2,6,3,5] else .claw ![0,1,4,6,3,5]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem bad_pair : ∀ k l e, prescribed k l = some (!e) →
     ((basePair k.1 l.1 (l.2-k.2)).rotate k.2).check (sample ![mask k,mask l] (pairEdges e)) := by decide
 
@@ -3453,16 +3147,8 @@ theorem adjacency_between_classes (S : Setting H) {x y : Fin n} {k l : Kind}
   have wrong : v = !e := by cases v <;> cases h : e <;> simp_all
   exact pair_impossible S hx hy e he _ (bad_pair k l e (wrong ▸ hv))
 
-set_option maxRecDepth 8192 in
 private theorem bad_boundary : ∀ k : Kind, ((boundary k.1).rotate k.2).check
     (sample ![0,mask k] (pairEdges true)) := by decide
-
-/-- The nonzero classes are closed under taking neighbors. -/
-theorem classified_neighbor (S : Setting H) {x y : Fin n} {k : Kind}
-    (hx : InClass S x k) (e : H.Adj x y) : ∃ l, InClass S y l := by
-  apply (classify_mask S y).resolve_left
-  intro zero
-  exact pair_impossible S zero hx true (by simp [e.symm]) _ (bad_boundary k)
 
 private def isolatedEdge := sample ![0,0] (pairEdges true)
 
@@ -3486,7 +3172,7 @@ private theorem zero_edge (S : Setting H) {x y : Fin n} (hx : HasMask S x 0) (hy
   let emb : Fin 7 ↪ Fin n := ⟨f,inj⟩
   let t : Table 7 := fun i j => (i != j) && !(isolatedEdge i j)
   apply PathCuts.hasPath_of_induced (Embedding.comap emb Hᶜ)
-  apply certificate_sound _ t _ ⟨some (0,5), ![1,4,3,5,6]⟩ (by decide)
+  apply certificate_sound _ t _ ⟨some (0,5), ![1,4,3,5,6]⟩
   intro i j
   change Hᶜ.Adj (f i) (f j) ↔ _
   simp [H.compl_adj,t,repr,inj.eq_iff]
@@ -3581,7 +3267,6 @@ theorem complete_neighbor (S : Setting H) {x y : Fin n} {i : Fin 5} {r : Bool}
   · simp [xz]
   · simp [far_side w hw]
   · simp [zw]
-
 
 end PentagonClasses
 
@@ -3688,8 +3373,6 @@ private def compatible (t u : Tag) (e : Bool) : Bool :=
   (prescribed t.1 u.1 != some (!e)) && allows t u false e && allows t u true e &&
     allows u t false e && allows u t true e
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem determined : ∀ t u, block t ≠ block u →
     ¬ (compatible t u false = true ∧ compatible t u true = true) := by decide
 
@@ -3789,14 +3472,6 @@ theorem pentagon_bound {G : SimpleGraph (Fin n)} (conn : G.Connected)
     (C : PentagonReduction.model .pentagon ↪g G) (hn : ¬ HasPathPivotMinor G 5) : WidthAtMost G 32 := by
   apply width_of_complement (w := 31)
   exact width_thirty_one (of_pentagon conn hn C) (by simpa only [compl_compl] using hn)
-
-/-- Only the distance-hereditary case remains for the five-vertex instance. -/
-theorem five_of_distance_hereditary {d : ℕ}
-    (distance_bound : ∀ {m : ℕ} (H : SimpleGraph (Fin m)), H.Connected →
-      FiveVertexPath.IsometricPaths H → ¬ HasPathPivotMinor H 5 → WidthAtMost H d)
-    (G : SimpleGraph (Fin n)) (hn : ¬ HasPathPivotMinor G 5) : WidthAtMost G (max d 32) :=
-  PentagonReduction.five_of_pentagon_and_isometric distance_bound (fun _ => pentagon_bound) G hn
-
 
 end PentagonLayout
 
@@ -3951,11 +3626,6 @@ theorem width_thirty_two {n : ℕ} (G : SimpleGraph (Fin n)) (hn : ¬ HasPathPiv
     obtain ⟨o,ho⟩ := bound
     exact ⟨o,fun k hk => (PathCuts.cutRank_of_pivots chain o k) ▸ ho k hk⟩
   · exact (FourVertexPath.width_two H has).mono (by decide)
-
-theorem width_of_le_five {n k : ℕ} (hk : k ≤ 5) (G : SimpleGraph (Fin n))
-    (hn : ¬ HasPathPivotMinor G k) : WidthAtMost G 32 :=
-  width_thirty_two G (fun h => hn (PathCuts.hasPath_of_le hk h))
-
 
 end FiveVertexPath
 

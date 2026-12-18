@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
 namespace Erdos114H2Proof
 
 open MeasureTheory Filter Set Complex
@@ -26,12 +28,6 @@ private lemma det_complex_smul (c : ℂ) :
 
 private noncomputable def f2 (t : ℝ) (a b z : ℂ) : ℝ :=
   ‖1 / (z - a)‖ + t * ‖1 / (z - b)‖ - ‖1 / (z - a) + (t : ℂ) * (1 / (z - b))‖
-
-private lemma f2_nonneg {t : ℝ} (ht : 0 ≤ t) (a b z : ℂ) : 0 ≤ f2 t a b z := by
-  unfold f2
-  have htri := norm_add_le (1 / (z - a)) ((t : ℂ) * (1 / (z - b)))
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht] at htri
-  linarith
 
 private lemma measurable_f2 (t : ℝ) (a b : ℂ) : Measurable (fun z : ℂ => f2 t a b z) := by
   unfold f2
@@ -948,7 +944,6 @@ end PartTwoLowerBound
 
 end Erdos114H2Proof
 
-
 namespace Erdos114H3A
 
 open MeasureTheory Set
@@ -1082,7 +1077,6 @@ lemma hasFDerivAt_of_hasDerivAt_complex {f : ℂ → ℂ} {c z : ℂ}
   rw [heq] at h1
   exact h1.restrictScalars ℝ
 
-
 private lemma integral_sin_sq_div_add_cos_pi {A B : ℝ} (hAB : |B| < A) :
     ∫ v in (0 : ℝ)..Real.pi, Real.sin v ^ 2 / (A + B * Real.cos v) =
       Real.pi / (A + Real.sqrt (A ^ 2 - B ^ 2)) := by
@@ -1204,7 +1198,6 @@ lemma semicircle_stieltjes {d h : ℝ} (hdh : |h| < d) :
   rw [neg_sq]
   ring
 
-
 lemma cs_bound {a b x : ℝ} (hab : a ^ 2 + b ^ 2 ≤ 1) (hx : x ^ 2 ≤ 1) :
     |a| * |x| + |b| * Real.sqrt (1 - x ^ 2) ≤ 1 := by
   have hs : Real.sqrt (1 - x ^ 2) ^ 2 = 1 - x ^ 2 := Real.sq_sqrt (by linarith)
@@ -1295,7 +1288,6 @@ lemma LHSx_eq {C a b : ℝ} (hC : 1 < C) (hab : a ^ 2 + b ^ 2 ≤ 1) :
   congr 1
   rw [mul_pow, hs2]
   ring
-
 
 lemma mem_Ioo_sqrt_iff {u Y : ℝ} (hu : 0 ≤ u) :
     Y ∈ Ioo (-Real.sqrt u) (Real.sqrt u) ↔ Y ^ 2 < u := by
@@ -1449,7 +1441,6 @@ lemma Qxy_eq {C a b : ℝ} :
   refine setLIntegral_congr_fun measurableSet_Ioo (fun s _ => ?_)
   unfold Dk
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-
 
 noncomputable def Dball (C : ℝ) (ω : ℂ) : ℝ≥0∞ :=
   ∫⁻ p : ℂ, if ‖p‖ < 1 then ENNReal.ofReal (1 / (C + (ω * p).re)) else 0
@@ -1797,8 +1788,6 @@ theorem pair_bound : PairBound := by
 
 end Erdos114H2Proof
 
-
-
 namespace Erdos114H3B
 open MeasureTheory
 open scoped ENNReal
@@ -1839,7 +1828,7 @@ lemma tri_le (ri aj ak p q R : ℝ) (_hri : 0 ≤ ri) (haj : 0 ≤ aj) (hak : 0 
 
 def pt (T p q D : ℝ) : ℝ := 2 * (T / (2 * p) * (T / (2 * q)) / (T / (2 * p) + T / (2 * q))) * D
 
-lemma pt_nonneg (T p q D : ℝ) (hT : 0 ≤ T) (hp : 0 ≤ p) (hq : 0 ≤ q) (hD : 0 ≤ D) :
+lemma pt_nonneg (T p q D : ℝ) (hp : 0 ≤ p) (hq : 0 ≤ q) (hD : 0 ≤ D) (hT : 0 ≤ T := by linarith) :
     0 ≤ pt T p q D := by
   unfold pt
   have h1 : 0 ≤ T / (2 * p) := div_nonneg hT (by linarith)
@@ -1933,9 +1922,9 @@ lemma three_real (a1 a2 a3 p1 p2 p3 D12 D13 D23 R12 R13 R23 : ℝ)
   have t3 := tri_le (a3 * p3) a1 a2 p1 p2 R12 r3 h1 h2 hp1 hp2 hR12' hc3
   have t2 := tri_le (a2 * p2) a1 a3 p1 p3 R13 r2 h1 h3 hp1 hp3 hR13' hc2
   have t1 := tri_le (a1 * p1) a2 a3 p2 p3 R23 r1 h2 h3 hp2 hp3 hR23' hc1
-  have n3 := pt_nonneg (a1 * p1 + a2 * p2 - a3 * p3) p1 p2 D12 (by linarith) hp1 hp2 hd12
-  have n2 := pt_nonneg (a1 * p1 + a3 * p3 - a2 * p2) p1 p3 D13 (by linarith) hp1 hp3 hd13
-  have n1 := pt_nonneg (a2 * p2 + a3 * p3 - a1 * p1) p2 p3 D23 (by linarith) hp2 hp3 hd23
+  have n3 := pt_nonneg (a1 * p1 + a2 * p2 - a3 * p3) p1 p2 D12 hp1 hp2 hd12
+  have n2 := pt_nonneg (a1 * p1 + a3 * p3 - a2 * p2) p1 p3 D13 hp1 hp3 hd13
+  have n1 := pt_nonneg (a2 * p2 + a3 * p3 - a1 * p1) p2 p3 D23 hp2 hp3 hd23
   rcases (add_nonneg (add_nonneg r1 r2) r3).eq_or_lt with hS | hS
   · rw [← hS]; linarith
   · have P3 := pair_real (a1 * p1 + a2 * p2 + a3 * p3) (a3 * p3) a1 a2 p1 p2 D12 R12 hS r3
@@ -1967,7 +1956,7 @@ lemma scaled_re (a b : ℝ) (z1 z2 : ℂ) :
       = ((a * b : ℝ) : ℂ) * (z1 * (starRingEnd ℂ) z2) by push_cast; ring, Complex.re_ofReal_mul]
 
 lemma cos_real (a1 a2 a3 : ℝ) (z1 z2 z3 : ℂ)
-    (h : (a1 : ℂ) * z1 + (a2 : ℂ) * z2 + (a3 : ℂ) * z3 = 0) :
+    (h : (a1 : ℂ) * z1 + (a2 : ℂ) * z2 + (a3 : ℂ) * z3 = 0 := by linear_combination hm) :
     (a3 * ‖z3‖) ^ 2 = (a1 * ‖z1‖) ^ 2 + (a2 * ‖z2‖) ^ 2
       + 2 * a1 * a2 * (z1 * (starRingEnd ℂ) z2).re := by
   have := cos_rule _ _ _ h
@@ -2154,7 +2143,7 @@ lemma three_measure (hp : PairBound) (ξ : Fin m → ℂ) (i1 i2 i3 : Fin m) (a1
   exact add_le_add (add_le_add (pairle hp ξ i1 i2 h12 k12) (pairle hp ξ i1 i3 h13 k13))
     (pairle hp ξ i2 i3 h23 k23)
 
-lemma mass_le (a p T T' : ℝ) (ha : 0 ≤ a) (hp : 0 ≤ p) (h : T + T' = 2 * a * p) :
+lemma mass_le (a p T T' : ℝ) (ha : 0 ≤ a) (hp : 0 ≤ p) (h : T + T' = 2 * a * p := by ring) :
     T / (2 * p) + T' / (2 * p) ≤ a := by
   rcases hp.eq_or_lt with h0 | h0
   · rw [← h0]; simp [ha]
@@ -2167,8 +2156,8 @@ lemma three_claim (hp : PairBound) (ξ : Fin m → ℂ) (i1 i2 i3 : Fin m) (a1 a
     ENNReal.ofReal (Kc * (a1 * ‖ξ i1‖ + a2 * ‖ξ i2‖ + a3 * ‖ξ i3‖))
       ≤ Ww ξ (Pi.single i1 a1 + Pi.single i2 a2 + Pi.single i3 a3) := by
   have hc3 := cos_real a1 a2 a3 (ξ i1) (ξ i2) (ξ i3) hm
-  have hc2 := cos_real a1 a3 a2 (ξ i1) (ξ i3) (ξ i2) (by linear_combination hm)
-  have hc1 := cos_real a2 a3 a1 (ξ i2) (ξ i3) (ξ i1) (by linear_combination hm)
+  have hc2 := cos_real a1 a3 a2 (ξ i1) (ξ i3) (ξ i2)
+  have hc1 := cos_real a2 a3 a1 (ξ i2) (ξ i3) (ξ i1)
   obtain ⟨hR12, hR12'⟩ := re_bound (ξ i1) (ξ i2)
   obtain ⟨hR13, hR13'⟩ := re_bound (ξ i1) (ξ i3)
   obtain ⟨hR23, hR23'⟩ := re_bound (ξ i2) (ξ i3)
@@ -2197,8 +2186,8 @@ lemma three_claim (hp : PairBound) (ξ : Fin m → ℂ) (i1 i2 i3 : Fin m) (a1 a
     (div_nonneg T3 (by linarith)) (div_nonneg T3 (by linarith))
     (div_nonneg T2 (by linarith)) (div_nonneg T2 (by linarith))
     (div_nonneg T1 (by linarith)) (div_nonneg T1 (by linarith))
-    (mass_le _ _ _ _ h1 hp1 (by ring)) (mass_le _ _ _ _ h2 hp2 (by ring))
-    (mass_le _ _ _ _ h3 hp3 (by ring))
+    (mass_le _ _ _ _ h1 hp1) (mass_le _ _ _ _ h2 hp2)
+    (mass_le _ _ _ _ h3 hp3)
   refine le_trans (ENNReal.ofReal_le_ofReal ?_) key
   unfold pt at hreal
   have hpi : 0 ≤ Real.pi * (913 / 1000) := by positivity
@@ -2466,8 +2455,6 @@ theorem central_abs (hp : PairBound) : CentralAbs := by
 
 end Erdos114H3B
 
-
-
 namespace Erdos114Radius
 open Complex Polynomial Finset Metric MeasureTheory Real
 open scoped ENNReal
@@ -2550,40 +2537,6 @@ private theorem weightedRootEnergy_finset_sum {ι : Type*} {m : ℕ} (ξ : Fin m
         (hw j (Finset.mem_insert_self _ _))
         (fun i => Finset.sum_nonneg (fun k hk => hw k (Finset.mem_insert_of_mem hk) i)))
 
-private theorem weightedRootEnergy_smul {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ)
-    (c : ℝ) (hc : 0 ≤ c) :
-    weightedRootEnergy ξ (fun i => c * w i) = ENNReal.ofReal c * weightedRootEnergy ξ w := by
-  unfold weightedRootEnergy
-  have he : ∀ z : ℂ, ENNReal.ofReal (weightedRootDefect ξ (fun i => c * w i) z) =
-      ENNReal.ofReal c * ENNReal.ofReal (weightedRootDefect ξ w z) := by
-    intro z
-    rw [← ENNReal.ofReal_mul hc]
-    congr 1
-    unfold weightedRootDefect
-    have h1 : (∑ i, c * w i * ‖(z - ξ i)⁻¹‖) = c * ∑ i, w i * ‖(z - ξ i)⁻¹‖ := by
-      rw [mul_sum]; exact sum_congr rfl fun _ _ => by ring
-    have h2 : (∑ i, ((c * w i : ℝ) : ℂ) * (z - ξ i)⁻¹) = (c : ℂ) * ∑ i, (w i : ℂ) * (z - ξ i)⁻¹ := by
-      rw [mul_sum]; exact sum_congr rfl fun _ _ => by push_cast; ring
-    rw [h1, h2, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc]
-    ring
-  rw [lintegral_congr he, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  ring
-
-
-private theorem weightedRootEnergy_translate {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ) (a : ℂ) :
-    weightedRootEnergy (fun i => ξ i + a) w = weightedRootEnergy ξ w := by
-  unfold weightedRootEnergy
-  congr 1
-  have hmp : MeasurePreserving (fun z : ℂ => z + a) volume volume :=
-    MeasureTheory.measurePreserving_add_right volume a
-  rw [← hmp.lintegral_comp_emb (Homeomorph.addRight a).measurableEmbedding]
-  apply lintegral_congr
-  intro z
-  congr 1
-  unfold weightedRootDefect
-  have hsub (i : Fin m) : z + a - (ξ i + a) = z - ξ i := by ring
-  simp only [hsub]
-
 private theorem weightedRootEnergy_ones {m : ℕ} (ξ : Fin m → ℂ) :
     weightedRootEnergy ξ (fun _ => 1) =
       ENNReal.ofReal (1 / Real.pi) *
@@ -2601,15 +2554,6 @@ private abbrev CentralAbsProp : Prop :=
   ∀ (m : ℕ) (ξ : Fin m → ℂ), ∑ i, ξ i = 0 →
     ENNReal.ofReal (Real.pi * (913 / 1000) * (433 / 500) * ∑ i, ‖ξ i‖) ≤
       ∫⁻ z : ℂ, ENNReal.ofReal ((∑ j, ‖(z - ξ j)⁻¹‖) - ‖∑ j, (z - ξ j)⁻¹‖)
-
-private abbrev OrderedExcessProp : Prop :=
-  ∀ m : ℕ, 5 ≤ m → ∀ ξ : Fin m → ℂ, ∑ i, ξ i = 0 →
-    ∀ A : ℝ, 0 < A →
-      ENNReal.ofReal (1 / Real.pi) *
-        ∫⁻ z : ℂ, ENNReal.ofReal ((∑ j, ‖(z - ξ j)⁻¹‖) - ‖∑ j, (z - ξ j)⁻¹‖) ≤
-        ENNReal.ofReal (913 / 500 * A) →
-      (∑ i, max (‖ξ i‖ - (1000 / 433 * A + A) / ((m : ℝ) - 1)) 0) ≤
-        A - (1000 / 433 * A + A) / ((m : ℝ) - 1)
 
 private theorem pair_weightedRootEnergy (hpair : PairBoundProp) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
     (p q : ℂ) :
@@ -2701,106 +2645,6 @@ private theorem centered_root_sharp_radius (hpair : PairBoundProp) {m : ℕ} (hm
     linarith
   exact hlow.trans ((sum_le_sum fun j _ => hpair_j j).trans hwhole)
 
-private theorem peeled_pair_budget (hpair : PairBoundProp) {m : ℕ} (hm : 0 < m)
-    (ξ : Fin (m + 1) → ℂ) (i : Fin (m + 1)) (b : ℝ) (hb : 0 ≤ b) (hb₁ : b ≤ 1) :
-    ENNReal.ofReal ((913 / 500) * (b / (1 + (m : ℝ) * b)) * ∑ j : Fin m, ‖ξ i - ξ (i.succAbove j)‖) +
-      ENNReal.ofReal (1 - b) * weightedRootEnergy (fun j => ξ (i.succAbove j)) (fun _ => 1) ≤
-      weightedRootEnergy ξ (fun _ => 1) := by
-  classical
-  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  let a : ℝ := 1 / (m : ℝ)
-  have ha : 0 < a := by positivity
-  let f (j : Fin m) : Fin 2 → Fin (m + 1) := ![i, i.succAbove j]
-  let w : Fin 2 → ℝ := ![a, b]
-  let v (j : Fin m) : Fin (m + 1) → ℝ := indexWeights (f j) w
-  let rest : Fin (m + 1) → ℝ := indexWeights i.succAbove (fun _ => 1 - b)
-  have hv (j : Fin m) (k : Fin (m + 1)) : 0 ≤ v j k := by
-    apply sum_nonneg
-    intro r _
-    split_ifs <;> fin_cases r <;> simp [w, ha.le, hb]
-  have hrest (k : Fin (m + 1)) : 0 ≤ rest k := by
-    apply sum_nonneg
-    intro r _
-    split_ifs <;> linarith
-  have hsum (k : Fin (m + 1)) : (∑ j, v j k) + rest k = 1 := by
-    induction k using Fin.succAboveCases i with
-    | x =>
-      simpa [v, f, w, rest, indexWeights, Fin.sum_univ_two, Fin.ne_succAbove, a, hm'.ne']
-    | p j =>
-      simp [v, f, w, rest, indexWeights, Fin.sum_univ_two, Fin.succAbove_ne, Fin.succAbove_right_inj]
-  have hcomb : (fun k => (∑ j, v j k) + rest k) = fun _ => 1 := funext hsum
-  have hwhole := weightedRootEnergy_add ξ (fun k => ∑ j, v j k) rest
-    (fun k => sum_nonneg (fun j _ => hv j k)) hrest
-  rw [hcomb] at hwhole
-  have hpieces := weightedRootEnergy_finset_sum ξ univ v (fun j _ k => hv j k)
-  have hres : weightedRootEnergy ξ rest =
-      ENNReal.ofReal (1 - b) * weightedRootEnergy (fun j => ξ (i.succAbove j)) (fun _ => 1) := by
-    rw [show rest = indexWeights i.succAbove (fun _ => (1 - b) * 1) by simp [rest],
-      weightedRootEnergy_indexWeights, weightedRootEnergy_smul _ _ _ (sub_nonneg.mpr hb₁)]
-    rfl
-  let c := (913 / 500 : ℝ) * (b / (1 + (m : ℝ) * b))
-  have hc : 0 ≤ c := by dsimp [c]; positivity
-  have hpair_j (j : Fin m) :
-      ENNReal.ofReal (c * ‖ξ i - ξ (i.succAbove j)‖) ≤ weightedRootEnergy ξ (v j) := by
-    have hp := pair_weightedRootEnergy hpair a b ha.le hb (ξ i) (ξ (i.succAbove j))
-    have hcoef : a * b / (a + b) = b / (1 + (m : ℝ) * b) := by
-      dsimp only [a]
-      field_simp [hm'.ne', (add_pos_of_pos_of_nonneg ha hb).ne',
-        (add_pos_of_pos_of_nonneg (by norm_num : (0 : ℝ) < 1) (mul_nonneg hm'.le hb)).ne'] <;> ring
-    rw [hcoef] at hp
-    have hf : ξ ∘ f j = ![ξ i, ξ (i.succAbove j)] := by funext k; fin_cases k <;> rfl
-    simpa only [v, weightedRootEnergy_indexWeights, hf, w, c] using hp
-  rw [← hres]
-  apply le_trans _ ((add_le_add hpieces (le_refl (weightedRootEnergy ξ rest))).trans hwhole)
-  apply add_le_add _ (le_refl (weightedRootEnergy ξ rest))
-  rw [Finset.mul_sum, ENNReal.ofReal_sum_of_nonneg (fun j _ => mul_nonneg hc (norm_nonneg _))]
-  exact sum_le_sum (fun j _ => hpair_j j)
-
-private theorem centered_peeled_root_energy (hpair : PairBoundProp) {m : ℕ} (hm : 0 < m)
-    (ξ : Fin (m + 1) → ℂ) (hc : ∑ j, ξ j = 0) (i : Fin (m + 1)) (A l b s : ℝ)
-    (hA : 0 < A) (hx : l * A ≤ ‖ξ i‖) (hb : 0 ≤ b) (hb₁ : b < 1) (hs : 0 ≤ s)
-    (hnum : 1 ≤ ((m : ℝ) + 1) * (b / (1 + (m : ℝ) * b)) * l + (1 - b) * s)
-    (hU : weightedRootEnergy ξ (fun _ => 1) ≤ ENNReal.ofReal ((913 / 500) * A)) :
-    weightedRootEnergy (fun j => ξ (i.succAbove j) + ξ i / (m : ℂ)) (fun _ => 1) ≤
-      ENNReal.ofReal ((913 / 500) * (s * A)) := by
-  let y (j : Fin m) := ξ (i.succAbove j)
-  let U := weightedRootEnergy y (fun _ => 1)
-  let k := b / (1 + (m : ℝ) * b)
-  have hk : 0 ≤ k := by dsimp [k]; positivity
-  have hC : (0 : ℝ) < 913 / 500 := by norm_num
-  have hbpos := sub_pos.mpr hb₁
-  have hp := (peeled_pair_budget hpair hm ξ i b hb hb₁.le).trans hU
-  change ENNReal.ofReal ((913 / 500) * k * (∑ j, ‖ξ i - y j‖)) +
-    ENNReal.ofReal (1 - b) * U ≤ _ at hp
-  have hfin : U ≠ ⊤ := by
-    intro htop
-    rw [htop, ENNReal.mul_top (ne_of_gt (ENNReal.ofReal_pos.mpr hbpos)), add_top] at hp
-    exact ENNReal.ofReal_ne_top (top_unique hp)
-  have hp' := ENNReal.toReal_mono ENNReal.ofReal_ne_top hp
-  rw [ENNReal.toReal_add ENNReal.ofReal_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin),
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal hbpos.le, ENNReal.toReal_ofReal (mul_nonneg hC.le hA.le),
-    ENNReal.toReal_ofReal (mul_nonneg (mul_nonneg hC.le hk) (sum_nonneg (fun j _ => norm_nonneg _)))] at hp'
-  have hsum : (∑ j, y j) = -ξ i := by
-    rw [Fin.sum_univ_succAbove ξ i] at hc
-    exact eq_neg_of_add_eq_zero_right hc
-  have hid : (∑ j, (ξ i - y j)) = ((m : ℂ) + 1) * ξ i := by
-    simp only [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hsum]
-    ring
-  have hdist := norm_sum_le univ (fun j => ξ i - y j)
-  rw [hid, norm_mul, show (m : ℂ) + 1 = (((m : ℝ) + 1 : ℝ) : ℂ) by push_cast; rfl,
-    Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ (m : ℝ) + 1)] at hdist
-  have hdist' := (mul_le_mul_of_nonneg_left hx (show 0 ≤ (m : ℝ) + 1 by positivity)).trans hdist
-  have hlow := mul_le_mul_of_nonneg_left hdist' (mul_nonneg hC.le hk)
-  have hnumeric := mul_le_mul_of_nonneg_right hnum (mul_nonneg hC.le hA.le)
-  have hU' : U.toReal ≤ (913 / 500) * (s * A) := by
-    apply (mul_le_mul_iff_right₀ hbpos).mp
-    dsimp only [k] at hlow hp' hnumeric ⊢
-    nlinarith only [hp', hlow, hnumeric]
-  rw [weightedRootEnergy_translate]
-  change U ≤ _
-  rw [← ENNReal.ofReal_toReal hfin]
-  exact ENNReal.ofReal_le_ofReal hU'
-
 private theorem peeled_total_radius (hcent : CentralAbsProp) {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA : 0 < A)
     (hc : ∑ i, ξ i = 0)
     (hU : weightedRootEnergy ξ (fun _ => 1) ≤ ENNReal.ofReal ((913 / 500) * A)) :
@@ -2818,7 +2662,6 @@ private theorem peeled_total_radius (hcent : CentralAbsProp) {m : ℕ} (ξ : Fin
   rw [hsimp] at h4
   linarith
 
-
 private theorem normEnergy {m : ℕ} (ξ : Fin m → ℂ) :
     weightedRootEnergy ξ (fun _ => 1) =
       (ENNReal.ofReal Real.pi)⁻¹ * ∫⁻ z : ℂ, ENNReal.ofReal
@@ -2830,7 +2673,6 @@ end Erdos114Radius
 
 open Erdos114Radius MeasureTheory Finset
 open scoped ENNReal
-set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H2_R1_H2_R1_H2_R1.H1 := by
   intro m ξ A hA hc hU
   rw [← normEnergy] at hU

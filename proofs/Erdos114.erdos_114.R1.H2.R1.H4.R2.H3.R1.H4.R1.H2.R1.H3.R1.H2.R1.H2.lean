@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H2_R1_H3_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
 namespace Erdos114H2Proof
 
 open MeasureTheory Filter Set Complex
@@ -26,12 +28,6 @@ private lemma det_complex_smul (c : ℂ) :
 
 private noncomputable def f2 (t : ℝ) (a b z : ℂ) : ℝ :=
   ‖1 / (z - a)‖ + t * ‖1 / (z - b)‖ - ‖1 / (z - a) + (t : ℂ) * (1 / (z - b))‖
-
-private lemma f2_nonneg {t : ℝ} (ht : 0 ≤ t) (a b z : ℂ) : 0 ≤ f2 t a b z := by
-  unfold f2
-  have htri := norm_add_le (1 / (z - a)) ((t : ℂ) * (1 / (z - b)))
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht] at htri
-  linarith
 
 private lemma measurable_f2 (t : ℝ) (a b : ℂ) : Measurable (fun z : ℂ => f2 t a b z) := by
   unfold f2
@@ -948,7 +944,6 @@ end PartTwoLowerBound
 
 end Erdos114H2Proof
 
-
 namespace Erdos114H3A
 
 open MeasureTheory Set
@@ -1082,7 +1077,6 @@ lemma hasFDerivAt_of_hasDerivAt_complex {f : ℂ → ℂ} {c z : ℂ}
   rw [heq] at h1
   exact h1.restrictScalars ℝ
 
-
 private lemma integral_sin_sq_div_add_cos_pi {A B : ℝ} (hAB : |B| < A) :
     ∫ v in (0 : ℝ)..Real.pi, Real.sin v ^ 2 / (A + B * Real.cos v) =
       Real.pi / (A + Real.sqrt (A ^ 2 - B ^ 2)) := by
@@ -1204,7 +1198,6 @@ lemma semicircle_stieltjes {d h : ℝ} (hdh : |h| < d) :
   rw [neg_sq]
   ring
 
-
 lemma cs_bound {a b x : ℝ} (hab : a ^ 2 + b ^ 2 ≤ 1) (hx : x ^ 2 ≤ 1) :
     |a| * |x| + |b| * Real.sqrt (1 - x ^ 2) ≤ 1 := by
   have hs : Real.sqrt (1 - x ^ 2) ^ 2 = 1 - x ^ 2 := Real.sq_sqrt (by linarith)
@@ -1295,7 +1288,6 @@ lemma LHSx_eq {C a b : ℝ} (hC : 1 < C) (hab : a ^ 2 + b ^ 2 ≤ 1) :
   congr 1
   rw [mul_pow, hs2]
   ring
-
 
 lemma mem_Ioo_sqrt_iff {u Y : ℝ} (hu : 0 ≤ u) :
     Y ∈ Ioo (-Real.sqrt u) (Real.sqrt u) ↔ Y ^ 2 < u := by
@@ -1449,7 +1441,6 @@ lemma Qxy_eq {C a b : ℝ} :
   refine setLIntegral_congr_fun measurableSet_Ioo (fun s _ => ?_)
   unfold Dk
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-
 
 noncomputable def Dball (C : ℝ) (ω : ℂ) : ℝ≥0∞ :=
   ∫⁻ p : ℂ, if ‖p‖ < 1 then ENNReal.ofReal (1 / (C + (ω * p).re)) else 0
@@ -1797,8 +1788,6 @@ theorem pair_bound : PairBound := by
 
 end Erdos114H2Proof
 
-
-
 namespace Erdos114H3B
 open MeasureTheory
 open scoped ENNReal
@@ -1809,664 +1798,25 @@ def PairBound : Prop :=
       ∫⁻ z : ℂ, ENNReal.ofReal (α * ‖(z - p)⁻¹‖ + β * ‖(z - q)⁻¹‖ -
         ‖(α : ℂ) * (z - p)⁻¹ + (β : ℂ) * (z - q)⁻¹‖)
 
-def CentralAbs : Prop :=
-  ∀ (m : ℕ) (ξ : Fin m → ℂ), ∑ i, ξ i = 0 →
-    ENNReal.ofReal (Real.pi * (913 / 1000) * (433 / 500) * ∑ i, ‖ξ i‖) ≤
-      ∫⁻ z : ℂ, ENNReal.ofReal ((∑ j, ‖(z - ξ j)⁻¹‖) - ‖∑ j, (z - ξ j)⁻¹‖)
-
 noncomputable section
 
 /-! Real algebra for the three point base case. -/
 
-lemma tangent (x t P : ℝ) (hx : 0 ≤ x) (ht : 0 ≤ t) (hP : 0 ≤ P) (h : t ≤ x ^ 2 * P) :
-    (3 * (433 / 500) / 2) * t - ((433 / 500) ^ 3 / 2) * P ≤ t * x := by
-  rcases le_total x (3 * (433 / 500) / 2) with hc | hc
-  · have h1 : x ^ 2 * P * (x - 3 * (433 / 500) / 2) ≤ t * (x - 3 * (433 / 500) / 2) :=
-      mul_le_mul_of_nonpos_right h (by linarith)
-    have h2 : 0 ≤ P * ((x - 433 / 500) ^ 2 * (x + (433 / 500) / 2)) :=
-      mul_nonneg hP (mul_nonneg (sq_nonneg _) (by linarith))
-    nlinarith [h1, h2]
-  · nlinarith [mul_le_mul_of_nonneg_left hc ht]
-
-lemma tri_le (ri aj ak p q R : ℝ) (_hri : 0 ≤ ri) (haj : 0 ≤ aj) (hak : 0 ≤ ak)
-    (hp : 0 ≤ p) (hq : 0 ≤ q) (hR' : R ≤ p * q)
-    (hc : ri ^ 2 = (aj * p) ^ 2 + (ak * q) ^ 2 + 2 * aj * ak * R) :
-    ri ≤ aj * p + ak * q := by
-  have hX : 0 ≤ aj * p + ak * q := add_nonneg (mul_nonneg haj hp) (mul_nonneg hak hq)
-  have h : ri ^ 2 ≤ (aj * p + ak * q) ^ 2 := by
-    nlinarith [mul_le_mul_of_nonneg_left hR' (mul_nonneg haj hak)]
-  nlinarith [h, _hri, hX]
-
-def pt (T p q D : ℝ) : ℝ := 2 * (T / (2 * p) * (T / (2 * q)) / (T / (2 * p) + T / (2 * q))) * D
-
-lemma pt_nonneg (T p q D : ℝ) (hT : 0 ≤ T) (hp : 0 ≤ p) (hq : 0 ≤ q) (hD : 0 ≤ D) :
-    0 ≤ pt T p q D := by
-  unfold pt
-  have h1 : 0 ≤ T / (2 * p) := div_nonneg hT (by linarith)
-  have h2 : 0 ≤ T / (2 * q) := div_nonneg hT (by linarith)
-  exact mul_nonneg (mul_nonneg (by norm_num) (div_nonneg (mul_nonneg h1 h2) (add_nonneg h1 h2))) hD
-
-lemma pair_real (S ri aj ak p q D R : ℝ) (hS : 0 < S) (hri : 0 ≤ ri) (haj : 0 ≤ aj)
-    (hak : 0 ≤ ak) (hp : 0 ≤ p) (hq : 0 ≤ q) (hD : 0 ≤ D)
-    (hDsq : D ^ 2 = p ^ 2 + q ^ 2 - 2 * R) (hR : -(p * q) ≤ R) (hR' : R ≤ p * q)
-    (hc : ri ^ 2 = (aj * p) ^ 2 + (ak * q) ^ 2 + 2 * aj * ak * R)
-    (hSdef : S = ri + aj * p + ak * q) :
-    (3 * (433 / 500) / 2) * (aj * p + ak * q - ri)
-      - ((433 / 500) ^ 3 / 2) * (4 * (aj * p) * (ak * q)) / S
-      ≤ pt (aj * p + ak * q - ri) p q D := by
-  have hT0 : 0 ≤ aj * p + ak * q - ri := by
-    have := tri_le ri aj ak p q R hri haj hak hp hq hR' hc
-    linarith
-  have hQ : 0 ≤ ((433 / 500 : ℝ) ^ 3 / 2) * (4 * (aj * p) * (ak * q)) / S :=
-    div_nonneg (mul_nonneg (by norm_num)
-      (mul_nonneg (mul_nonneg (by norm_num) (mul_nonneg haj hp)) (mul_nonneg hak hq))) hS.le
-  rcases hT0.eq_or_lt with h0 | hpos
-  · have hz : pt (aj * p + ak * q - ri) p q D = 0 := by rw [← h0]; simp [pt]
-    rw [hz, ← h0]
-    linarith
-  · have hlow : (aj * p - ak * q) ^ 2 ≤ ri ^ 2 := by
-      nlinarith [mul_le_mul_of_nonneg_left hR (mul_nonneg haj hak)]
-    have h1 : ak * q - aj * p ≤ ri := by nlinarith [hlow, hri]
-    have h2 : aj * p - ak * q ≤ ri := by nlinarith [hlow, hri]
-    have hrj : 0 < aj * p := by linarith
-    have hrk : 0 < ak * q := by linarith
-    have hp0 : 0 < p := by
-      rcases hp.eq_or_lt with h | h
-      · rw [← h] at hrj; simp at hrj
-      · exact h
-    have hq0 : 0 < q := by
-      rcases hq.eq_or_lt with h | h
-      · rw [← h] at hrk; simp at hrk
-      · exact h
-    have hpq : 0 < p + q := by linarith
-    have hTne : aj * p + ak * q - ri ≠ 0 := hpos.ne'
-    have hpne : p ≠ 0 := hp0.ne'
-    have hqne : q ≠ 0 := hq0.ne'
-    have hpqne : p + q ≠ 0 := hpq.ne'
-    have hx : pt (aj * p + ak * q - ri) p q D = (aj * p + ak * q - ri) * (D / (p + q)) := by
-      unfold pt
-      field_simp
-      ring
-    rw [hx]
-    subst hSdef
-    have e : D ^ 2 * (4 * (aj * p) * (ak * q))
-        - (aj * p + ak * q - ri) * (ri + aj * p + ak * q) * (p + q) ^ 2
-        = 2 * aj * ak * (p - q) ^ 2 * (p * q + R) := by
-      linear_combination (4 * aj * ak * p * q) * hDsq + (p + q) ^ 2 * hc
-    have e2 : 0 ≤ 2 * aj * ak * (p - q) ^ 2 * (p * q + R) :=
-      mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) haj) hak) (sq_nonneg _))
-        (by linarith)
-    have hxn : 0 ≤ D / (p + q) := div_nonneg hD hpq.le
-    have hyp : (aj * p + ak * q - ri) * (ri + aj * p + ak * q)
-        ≤ (D / (p + q)) ^ 2 * (4 * (aj * p) * (ak * q)) := by
-      rw [div_pow, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-      linarith
-    have ht := tangent (D / (p + q)) ((aj * p + ak * q - ri) * (ri + aj * p + ak * q))
-      (4 * (aj * p) * (ak * q)) hxn (mul_nonneg hT0 hS.le)
-      (by positivity) hyp
-    have hdiv : (3 * (433 / 500) / 2 * (aj * p + ak * q - ri)
-        - (aj * p + ak * q - ri) * (D / (p + q))) * (ri + aj * p + ak * q)
-        ≤ (433 / 500) ^ 3 / 2 * (4 * (aj * p) * (ak * q)) := by
-      linarith
-    have := (le_div_iff₀ hS).mpr hdiv
-    linarith
-
-lemma three_real (a1 a2 a3 p1 p2 p3 D12 D13 D23 R12 R13 R23 : ℝ)
-    (h1 : 0 ≤ a1) (h2 : 0 ≤ a2) (h3 : 0 ≤ a3) (hp1 : 0 ≤ p1) (hp2 : 0 ≤ p2) (hp3 : 0 ≤ p3)
-    (hd12 : 0 ≤ D12) (hd13 : 0 ≤ D13) (hd23 : 0 ≤ D23)
-    (hD12 : D12 ^ 2 = p1 ^ 2 + p2 ^ 2 - 2 * R12)
-    (hD13 : D13 ^ 2 = p1 ^ 2 + p3 ^ 2 - 2 * R13)
-    (hD23 : D23 ^ 2 = p2 ^ 2 + p3 ^ 2 - 2 * R23)
-    (hR12 : -(p1 * p2) ≤ R12) (hR12' : R12 ≤ p1 * p2)
-    (hR13 : -(p1 * p3) ≤ R13) (hR13' : R13 ≤ p1 * p3)
-    (hR23 : -(p2 * p3) ≤ R23) (hR23' : R23 ≤ p2 * p3)
-    (hc3 : (a3 * p3) ^ 2 = (a1 * p1) ^ 2 + (a2 * p2) ^ 2 + 2 * a1 * a2 * R12)
-    (hc2 : (a2 * p2) ^ 2 = (a1 * p1) ^ 2 + (a3 * p3) ^ 2 + 2 * a1 * a3 * R13)
-    (hc1 : (a1 * p1) ^ 2 = (a2 * p2) ^ 2 + (a3 * p3) ^ 2 + 2 * a2 * a3 * R23) :
-    (433 / 500) * (a1 * p1 + a2 * p2 + a3 * p3) ≤
-      pt (a1 * p1 + a2 * p2 - a3 * p3) p1 p2 D12
-      + pt (a1 * p1 + a3 * p3 - a2 * p2) p1 p3 D13
-      + pt (a2 * p2 + a3 * p3 - a1 * p1) p2 p3 D23 := by
-  have r1 : 0 ≤ a1 * p1 := mul_nonneg h1 hp1
-  have r2 : 0 ≤ a2 * p2 := mul_nonneg h2 hp2
-  have r3 : 0 ≤ a3 * p3 := mul_nonneg h3 hp3
-  have t3 := tri_le (a3 * p3) a1 a2 p1 p2 R12 r3 h1 h2 hp1 hp2 hR12' hc3
-  have t2 := tri_le (a2 * p2) a1 a3 p1 p3 R13 r2 h1 h3 hp1 hp3 hR13' hc2
-  have t1 := tri_le (a1 * p1) a2 a3 p2 p3 R23 r1 h2 h3 hp2 hp3 hR23' hc1
-  have n3 := pt_nonneg (a1 * p1 + a2 * p2 - a3 * p3) p1 p2 D12 (by linarith) hp1 hp2 hd12
-  have n2 := pt_nonneg (a1 * p1 + a3 * p3 - a2 * p2) p1 p3 D13 (by linarith) hp1 hp3 hd13
-  have n1 := pt_nonneg (a2 * p2 + a3 * p3 - a1 * p1) p2 p3 D23 (by linarith) hp2 hp3 hd23
-  rcases (add_nonneg (add_nonneg r1 r2) r3).eq_or_lt with hS | hS
-  · rw [← hS]; linarith
-  · have P3 := pair_real (a1 * p1 + a2 * p2 + a3 * p3) (a3 * p3) a1 a2 p1 p2 D12 R12 hS r3
-      h1 h2 hp1 hp2 hd12 hD12 hR12 hR12' hc3 (by ring)
-    have P2 := pair_real (a1 * p1 + a2 * p2 + a3 * p3) (a2 * p2) a1 a3 p1 p3 D13 R13 hS r2
-      h1 h3 hp1 hp3 hd13 hD13 hR13 hR13' hc2 (by ring)
-    have P1 := pair_real (a1 * p1 + a2 * p2 + a3 * p3) (a1 * p1) a2 a3 p2 p3 D23 R23 hS r1
-      h2 h3 hp2 hp3 hd23 hD23 hR23 hR23' hc1 (by ring)
-    have hσ : ((433 / 500 : ℝ) ^ 3 / 2) * (4 * (a1 * p1) * (a2 * p2)) / (a1 * p1 + a2 * p2 + a3 * p3)
-        + ((433 / 500 : ℝ) ^ 3 / 2) * (4 * (a1 * p1) * (a3 * p3)) / (a1 * p1 + a2 * p2 + a3 * p3)
-        + ((433 / 500 : ℝ) ^ 3 / 2) * (4 * (a2 * p2) * (a3 * p3)) / (a1 * p1 + a2 * p2 + a3 * p3)
-        ≤ (433 / 500) / 2 * (a1 * p1 + a2 * p2 + a3 * p3) := by
-      rw [← add_div, ← add_div, div_le_iff₀ hS]
-      nlinarith [sq_nonneg (a1 * p1 - a2 * p2), sq_nonneg (a1 * p1 - a3 * p3),
-        sq_nonneg (a2 * p2 - a3 * p3), mul_nonneg r1 r2, mul_nonneg r1 r3, mul_nonneg r2 r3]
-    linarith
-
 /-! Complex facts. -/
-
-lemma cos_rule (u v w : ℂ) (h : u + v + w = 0) :
-    Complex.normSq w = Complex.normSq u + Complex.normSq v + 2 * (u * (starRingEnd ℂ) v).re := by
-  have hw : w = -(u + v) := by linear_combination h
-  rw [hw, Complex.normSq_neg, Complex.normSq_add]
-
-lemma scaled_re (a b : ℝ) (z1 z2 : ℂ) :
-    ((a : ℂ) * z1 * (starRingEnd ℂ) ((b : ℂ) * z2)).re = a * b * (z1 * (starRingEnd ℂ) z2).re := by
-  rw [map_mul, Complex.conj_ofReal]
-  rw [show (a : ℂ) * z1 * ((b : ℂ) * (starRingEnd ℂ) z2)
-      = ((a * b : ℝ) : ℂ) * (z1 * (starRingEnd ℂ) z2) by push_cast; ring, Complex.re_ofReal_mul]
-
-lemma cos_real (a1 a2 a3 : ℝ) (z1 z2 z3 : ℂ)
-    (h : (a1 : ℂ) * z1 + (a2 : ℂ) * z2 + (a3 : ℂ) * z3 = 0) :
-    (a3 * ‖z3‖) ^ 2 = (a1 * ‖z1‖) ^ 2 + (a2 * ‖z2‖) ^ 2
-      + 2 * a1 * a2 * (z1 * (starRingEnd ℂ) z2).re := by
-  have := cos_rule _ _ _ h
-  rw [scaled_re, Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_mul,
-    Complex.normSq_ofReal, Complex.normSq_ofReal, Complex.normSq_ofReal,
-    Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq] at this
-  linear_combination this
-
-lemma re_bound (z1 z2 : ℂ) :
-    -(‖z1‖ * ‖z2‖) ≤ (z1 * (starRingEnd ℂ) z2).re ∧ (z1 * (starRingEnd ℂ) z2).re ≤ ‖z1‖ * ‖z2‖ := by
-  have h := Complex.abs_re_le_norm (z1 * (starRingEnd ℂ) z2)
-  rw [norm_mul, Complex.norm_conj] at h
-  exact abs_le.mp h
-
-lemma dist_sq (z1 z2 : ℂ) :
-    ‖z1 - z2‖ ^ 2 = ‖z1‖ ^ 2 + ‖z2‖ ^ 2 - 2 * (z1 * (starRingEnd ℂ) z2).re := by
-  rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq]
-  exact Complex.normSq_sub z1 z2
 
 /-! Weighted energy. -/
 
-def linR {m : ℕ} (w f : Fin m → ℝ) : ℝ := ∑ j, w j * f j
-
-def linC {m : ℕ} (w : Fin m → ℝ) (g : Fin m → ℂ) : ℂ := ∑ j, (w j : ℂ) * g j
-
-def Fw {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ) (z : ℂ) : ℝ :=
-  linR w (fun j => ‖(z - ξ j)⁻¹‖) - ‖linC w (fun j => (z - ξ j)⁻¹)‖
-
-def Ww {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ) : ℝ≥0∞ :=
-  ∫⁻ z : ℂ, ENNReal.ofReal (Fw ξ w z)
-
-def Kc : ℝ := Real.pi * (913 / 1000) * (433 / 500)
-
-def Claim {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ) : Prop :=
-  ENNReal.ofReal (Kc * linR w (fun j => ‖ξ j‖)) ≤ Ww ξ w
-
-def supp {m : ℕ} (w : Fin m → ℝ) : Finset (Fin m) := Finset.univ.filter (fun j => w j ≠ 0)
-
 variable {m : ℕ}
-
-lemma mem_supp {w : Fin m → ℝ} {j : Fin m} : j ∈ supp w ↔ w j ≠ 0 := by
-  simp [supp]
-
-lemma linR_comb (a b f : Fin m → ℝ) (l μ : ℝ) :
-    linR (fun j => l * a j + μ * b j) f = l * linR a f + μ * linR b f := by
-  simp only [linR, Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun j _ => by ring
-
-lemma linC_comb (a b : Fin m → ℝ) (g : Fin m → ℂ) (l μ : ℝ) :
-    linC (fun j => l * a j + μ * b j) g = (l : ℂ) * linC a g + (μ : ℂ) * linC b g := by
-  simp only [linC, Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun j _ => by push_cast; ring
-
-lemma linR_add (a b f : Fin m → ℝ) : linR (a + b) f = linR a f + linR b f := by
-  simp only [linR, Pi.add_apply, add_mul, Finset.sum_add_distrib]
-
-lemma linC_add (a b : Fin m → ℝ) (g : Fin m → ℂ) : linC (a + b) g = linC a g + linC b g := by
-  simp only [linC, Pi.add_apply, Complex.ofReal_add, add_mul, Finset.sum_add_distrib]
-
-lemma linR_single (j : Fin m) (α : ℝ) (f : Fin m → ℝ) : linR (Pi.single j α) f = α * f j := by
-  unfold linR
-  rw [Finset.sum_eq_single j]
-  · simp
-  · intro b _ hb
-    simp [hb]
-  · intro h
-    exact absurd (Finset.mem_univ j) h
-
-lemma linC_single (j : Fin m) (α : ℝ) (g : Fin m → ℂ) : linC (Pi.single j α) g = α * g j := by
-  unfold linC
-  rw [Finset.sum_eq_single j]
-  · simp
-  · intro b _ hb
-    simp [hb]
-  · intro h
-    exact absurd (Finset.mem_univ j) h
-
-lemma linC_eq {w w' c : Fin m → ℝ} {ε : ℝ} (h : ∀ j, w' j = w j + ε * c j) (g : Fin m → ℂ) :
-    linC w' g = linC w g + (ε : ℂ) * linC c g := by
-  simp only [linC, Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun j _ => by rw [h j]; push_cast; ring
-
-lemma linR_nonneg {w f : Fin m → ℝ} (hw : ∀ j, 0 ≤ w j) (hf : ∀ j, 0 ≤ f j) : 0 ≤ linR w f :=
-  Finset.sum_nonneg fun j _ => mul_nonneg (hw j) (hf j)
-
-lemma norm_linC_le {w : Fin m → ℝ} (hw : ∀ j, 0 ≤ w j) (g : Fin m → ℂ) :
-    ‖linC w g‖ ≤ linR w (fun j => ‖g j‖) := by
-  unfold linC linR
-  refine (norm_sum_le _ _).trans (le_of_eq (Finset.sum_congr rfl fun j _ => ?_))
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hw j)]
-
-lemma Fw_nonneg (ξ : Fin m → ℂ) {w : Fin m → ℝ} (hw : ∀ j, 0 ≤ w j) (z : ℂ) :
-    0 ≤ Fw ξ w z :=
-  sub_nonneg.2 (norm_linC_le hw _)
-
-lemma Fw_concave (ξ : Fin m → ℂ) {l μ : ℝ} (hl : 0 ≤ l) (hμ : 0 ≤ μ) (a b : Fin m → ℝ) (z : ℂ) :
-    l * Fw ξ a z + μ * Fw ξ b z ≤ Fw ξ (fun j => l * a j + μ * b j) z := by
-  unfold Fw
-  rw [linR_comb, linC_comb]
-  have h1 : ‖(l : ℂ) * linC a (fun j => (z - ξ j)⁻¹) + (μ : ℂ) * linC b (fun j => (z - ξ j)⁻¹)‖
-      ≤ l * ‖linC a (fun j => (z - ξ j)⁻¹)‖ + μ * ‖linC b (fun j => (z - ξ j)⁻¹)‖ := by
-    refine (norm_add_le _ _).trans (le_of_eq ?_)
-    rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hl,
-      Real.norm_of_nonneg hμ]
-  linarith
-
-lemma Ww_concave (ξ : Fin m → ℂ) {l μ : ℝ} (hl : 0 ≤ l) (hμ : 0 ≤ μ) {a b w : Fin m → ℝ}
-    (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j) (hw : ∀ j, w j = l * a j + μ * b j) :
-    ENNReal.ofReal l * Ww ξ a + ENNReal.ofReal μ * Ww ξ b ≤ Ww ξ w := by
-  have hw' : w = fun j => l * a j + μ * b j := funext hw
-  subst hw'
-  unfold Ww
-  calc ENNReal.ofReal l * (∫⁻ z, ENNReal.ofReal (Fw ξ a z))
-        + ENNReal.ofReal μ * (∫⁻ z, ENNReal.ofReal (Fw ξ b z))
-      ≤ (∫⁻ z, ENNReal.ofReal l * ENNReal.ofReal (Fw ξ a z))
-        + ∫⁻ z, ENNReal.ofReal μ * ENNReal.ofReal (Fw ξ b z) :=
-        add_le_add (lintegral_const_mul_le _ _) (lintegral_const_mul_le _ _)
-    _ ≤ ∫⁻ z, (ENNReal.ofReal l * ENNReal.ofReal (Fw ξ a z)
-        + ENNReal.ofReal μ * ENNReal.ofReal (Fw ξ b z)) := le_lintegral_add _ _
-    _ ≤ _ := by
-      refine lintegral_mono fun z => ?_
-      rw [← ENNReal.ofReal_mul hl, ← ENNReal.ofReal_mul hμ,
-        ← ENNReal.ofReal_add (mul_nonneg hl (Fw_nonneg ξ ha z)) (mul_nonneg hμ (Fw_nonneg ξ hb z))]
-      exact ENNReal.ofReal_le_ofReal (Fw_concave ξ hl hμ a b z)
-
-lemma Ww_superadd (ξ : Fin m → ℂ) {a b : Fin m → ℝ} (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j) :
-    Ww ξ a + Ww ξ b ≤ Ww ξ (a + b) := by
-  have h := Ww_concave ξ zero_le_one zero_le_one ha hb (w := a + b)
-    (fun j => by simp)
-  simpa using h
-
-lemma nn_add {a b : Fin m → ℝ} (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j) : ∀ j, 0 ≤ (a + b) j :=
-  fun j => by simp only [Pi.add_apply]; exact add_nonneg (ha j) (hb j)
-
-lemma single_nn (i : Fin m) {α : ℝ} (h : 0 ≤ α) : ∀ j, 0 ≤ (Pi.single i α : Fin m → ℝ) j := by
-  intro j
-  by_cases hj : j = i
-  · subst hj; simp [h]
-  · simp [hj]
-
-lemma Ww_pair (ξ : Fin m → ℂ) (j k : Fin m) (α β : ℝ) :
-    Ww ξ (Pi.single j α + Pi.single k β) = ∫⁻ z : ℂ, ENNReal.ofReal (α * ‖(z - ξ j)⁻¹‖
-      + β * ‖(z - ξ k)⁻¹‖ - ‖(α : ℂ) * (z - ξ j)⁻¹ + (β : ℂ) * (z - ξ k)⁻¹‖) := by
-  unfold Ww Fw
-  simp only [linR_add, linC_add, linR_single, linC_single]
-
-lemma pairle (hp : PairBound) (ξ : Fin m → ℂ) (j k : Fin m) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) :
-    ENNReal.ofReal (Real.pi * (913 / 500) * (α * β / (α + β)) * ‖ξ j - ξ k‖)
-      ≤ Ww ξ (Pi.single j α + Pi.single k β) :=
-  (hp α β hα hβ (ξ j) (ξ k)).trans (Ww_pair ξ j k α β).ge
-
-lemma X_nonneg (D : ℝ) (hD : 0 ≤ D) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) :
-    0 ≤ Real.pi * (913 / 500) * (α * β / (α + β)) * D :=
-  mul_nonneg (mul_nonneg (by positivity) (div_nonneg (mul_nonneg hα hβ) (add_nonneg hα hβ))) hD
-
-lemma three_measure (hp : PairBound) (ξ : Fin m → ℂ) (i1 i2 i3 : Fin m) (a1 a2 a3 : ℝ)
-    (α12 β12 α13 β13 α23 β23 : ℝ) (h12 : 0 ≤ α12) (k12 : 0 ≤ β12) (h13 : 0 ≤ α13)
-    (k13 : 0 ≤ β13) (h23 : 0 ≤ α23) (k23 : 0 ≤ β23)
-    (hm1 : α12 + α13 ≤ a1) (hm2 : β12 + α23 ≤ a2) (hm3 : β13 + β23 ≤ a3) :
-    ENNReal.ofReal (Real.pi * (913 / 500) * (α12 * β12 / (α12 + β12)) * ‖ξ i1 - ξ i2‖
-      + Real.pi * (913 / 500) * (α13 * β13 / (α13 + β13)) * ‖ξ i1 - ξ i3‖
-      + Real.pi * (913 / 500) * (α23 * β23 / (α23 + β23)) * ‖ξ i2 - ξ i3‖)
-      ≤ Ww ξ (Pi.single i1 a1 + Pi.single i2 a2 + Pi.single i3 a3) := by
-  have hw : (Pi.single i1 a1 + Pi.single i2 a2 + Pi.single i3 a3 : Fin m → ℝ) =
-      (((Pi.single i1 α12 + Pi.single i2 β12) + (Pi.single i1 α13 + Pi.single i3 β13))
-        + (Pi.single i2 α23 + Pi.single i3 β23))
-      + (Pi.single i1 (a1 - (α12 + α13)) + Pi.single i2 (a2 - (β12 + α23))
-        + Pi.single i3 (a3 - (β13 + β23))) := by
-    simp only [Pi.single_sub, Pi.single_add]
-    abel
-  rw [hw, ENNReal.ofReal_add (add_nonneg (X_nonneg _ (norm_nonneg _) h12 k12)
-      (X_nonneg _ (norm_nonneg _) h13 k13)) (X_nonneg _ (norm_nonneg _) h23 k23),
-    ENNReal.ofReal_add (X_nonneg _ (norm_nonneg _) h12 k12) (X_nonneg _ (norm_nonneg _) h13 k13)]
-  have n12 := nn_add (single_nn (m := m) i1 h12) (single_nn i2 k12)
-  have n13 := nn_add (single_nn (m := m) i1 h13) (single_nn i3 k13)
-  have n23 := nn_add (single_nn (m := m) i2 h23) (single_nn i3 k23)
-  have nd := nn_add (nn_add (single_nn (m := m) i1 (show 0 ≤ a1 - (α12 + α13) by linarith))
-    (single_nn i2 (show 0 ≤ a2 - (β12 + α23) by linarith)))
-    (single_nn i3 (show 0 ≤ a3 - (β13 + β23) by linarith))
-  refine le_trans ?_ (Ww_superadd ξ (nn_add (nn_add n12 n13) n23) nd)
-  refine le_trans ?_ le_self_add
-  refine le_trans ?_ (Ww_superadd ξ (nn_add n12 n13) n23)
-  refine le_trans ?_ (add_le_add (Ww_superadd ξ n12 n13) le_rfl)
-  exact add_le_add (add_le_add (pairle hp ξ i1 i2 h12 k12) (pairle hp ξ i1 i3 h13 k13))
-    (pairle hp ξ i2 i3 h23 k23)
-
-lemma mass_le (a p T T' : ℝ) (ha : 0 ≤ a) (hp : 0 ≤ p) (h : T + T' = 2 * a * p) :
-    T / (2 * p) + T' / (2 * p) ≤ a := by
-  rcases hp.eq_or_lt with h0 | h0
-  · rw [← h0]; simp [ha]
-  · rw [← add_div, div_le_iff₀ (by positivity)]
-    linarith
-
-lemma three_claim (hp : PairBound) (ξ : Fin m → ℂ) (i1 i2 i3 : Fin m) (a1 a2 a3 : ℝ)
-    (h1 : 0 ≤ a1) (h2 : 0 ≤ a2) (h3 : 0 ≤ a3)
-    (hm : (a1 : ℂ) * ξ i1 + (a2 : ℂ) * ξ i2 + (a3 : ℂ) * ξ i3 = 0) :
-    ENNReal.ofReal (Kc * (a1 * ‖ξ i1‖ + a2 * ‖ξ i2‖ + a3 * ‖ξ i3‖))
-      ≤ Ww ξ (Pi.single i1 a1 + Pi.single i2 a2 + Pi.single i3 a3) := by
-  have hc3 := cos_real a1 a2 a3 (ξ i1) (ξ i2) (ξ i3) hm
-  have hc2 := cos_real a1 a3 a2 (ξ i1) (ξ i3) (ξ i2) (by linear_combination hm)
-  have hc1 := cos_real a2 a3 a1 (ξ i2) (ξ i3) (ξ i1) (by linear_combination hm)
-  obtain ⟨hR12, hR12'⟩ := re_bound (ξ i1) (ξ i2)
-  obtain ⟨hR13, hR13'⟩ := re_bound (ξ i1) (ξ i3)
-  obtain ⟨hR23, hR23'⟩ := re_bound (ξ i2) (ξ i3)
-  have hp1 := norm_nonneg (ξ i1)
-  have hp2 := norm_nonneg (ξ i2)
-  have hp3 := norm_nonneg (ξ i3)
-  have r1 : 0 ≤ a1 * ‖ξ i1‖ := mul_nonneg h1 hp1
-  have r2 : 0 ≤ a2 * ‖ξ i2‖ := mul_nonneg h2 hp2
-  have r3 : 0 ≤ a3 * ‖ξ i3‖ := mul_nonneg h3 hp3
-  have t3 := tri_le _ _ _ _ _ _ r3 h1 h2 hp1 hp2 hR12' hc3
-  have t2 := tri_le _ _ _ _ _ _ r2 h1 h3 hp1 hp3 hR13' hc2
-  have t1 := tri_le _ _ _ _ _ _ r1 h2 h3 hp2 hp3 hR23' hc1
-  have hreal := three_real a1 a2 a3 ‖ξ i1‖ ‖ξ i2‖ ‖ξ i3‖ ‖ξ i1 - ξ i2‖ ‖ξ i1 - ξ i3‖
-    ‖ξ i2 - ξ i3‖ _ _ _ h1 h2 h3 hp1 hp2 hp3 (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
-    (dist_sq _ _) (dist_sq _ _) (dist_sq _ _) hR12 hR12' hR13 hR13' hR23 hR23' hc3 hc2 hc1
-  have T3 : 0 ≤ a1 * ‖ξ i1‖ + a2 * ‖ξ i2‖ - a3 * ‖ξ i3‖ := by linarith
-  have T2 : 0 ≤ a1 * ‖ξ i1‖ + a3 * ‖ξ i3‖ - a2 * ‖ξ i2‖ := by linarith
-  have T1 : 0 ≤ a2 * ‖ξ i2‖ + a3 * ‖ξ i3‖ - a1 * ‖ξ i1‖ := by linarith
-  have key := three_measure hp ξ i1 i2 i3 a1 a2 a3
-    ((a1 * ‖ξ i1‖ + a2 * ‖ξ i2‖ - a3 * ‖ξ i3‖) / (2 * ‖ξ i1‖))
-    ((a1 * ‖ξ i1‖ + a2 * ‖ξ i2‖ - a3 * ‖ξ i3‖) / (2 * ‖ξ i2‖))
-    ((a1 * ‖ξ i1‖ + a3 * ‖ξ i3‖ - a2 * ‖ξ i2‖) / (2 * ‖ξ i1‖))
-    ((a1 * ‖ξ i1‖ + a3 * ‖ξ i3‖ - a2 * ‖ξ i2‖) / (2 * ‖ξ i3‖))
-    ((a2 * ‖ξ i2‖ + a3 * ‖ξ i3‖ - a1 * ‖ξ i1‖) / (2 * ‖ξ i2‖))
-    ((a2 * ‖ξ i2‖ + a3 * ‖ξ i3‖ - a1 * ‖ξ i1‖) / (2 * ‖ξ i3‖))
-    (div_nonneg T3 (by linarith)) (div_nonneg T3 (by linarith))
-    (div_nonneg T2 (by linarith)) (div_nonneg T2 (by linarith))
-    (div_nonneg T1 (by linarith)) (div_nonneg T1 (by linarith))
-    (mass_le _ _ _ _ h1 hp1 (by ring)) (mass_le _ _ _ _ h2 hp2 (by ring))
-    (mass_le _ _ _ _ h3 hp3 (by ring))
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) key
-  unfold pt at hreal
-  have hpi : 0 ≤ Real.pi * (913 / 1000) := by positivity
-  have := mul_le_mul_of_nonneg_left hreal hpi
-  unfold Kc
-  linarith
 
 /-! Base case: support of size at most three. -/
 
-lemma claim_of_rep (hp : PairBound) (ξ : Fin m → ℂ) (w : Fin m → ℝ) (x y z : Fin m)
-    (b1 b2 b3 : ℝ) (h1 : 0 ≤ b1) (h2 : 0 ≤ b2) (h3 : 0 ≤ b3)
-    (hrep : w = Pi.single x b1 + Pi.single y b2 + Pi.single z b3) (hm : linC w ξ = 0) :
-    Claim ξ w := by
-  subst hrep
-  rw [linC_add, linC_add, linC_single, linC_single, linC_single] at hm
-  unfold Claim
-  simp only [linR_add, linR_single]
-  exact three_claim hp ξ x y z b1 b2 b3 h1 h2 h3 hm
-
-lemma base (hp : PairBound) (ξ : Fin m → ℂ) (w : Fin m → ℝ) (h3 : (supp w).card ≤ 3)
-    (hw : ∀ j, 0 ≤ w j) (hm : linC w ξ = 0) : Claim ξ w := by
-  rcases (by omega : (supp w).card = 0 ∨ (supp w).card = 1 ∨ (supp w).card = 2 ∨
-      (supp w).card = 3) with h | h | h | h
-  · have h0 := Finset.card_eq_zero.mp h
-    have hz : ∀ j, w j = 0 := by
-      intro j
-      by_contra hj
-      have := mem_supp.mpr hj
-      rw [h0] at this
-      simp at this
-    have : linR w (fun j => ‖ξ j‖) = 0 := by simp [linR, hz]
-    unfold Claim
-    rw [this, mul_zero, ENNReal.ofReal_zero]
-    exact bot_le
-  · obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h
-    have hs : ∀ j, w j ≠ 0 → j = x := fun j hj => by
-      have := mem_supp.mpr hj
-      rw [hx] at this
-      simpa using this
-    refine claim_of_rep hp ξ w x x x (w x) 0 0 (hw x) le_rfl le_rfl ?_ hm
-    funext j
-    simp only [Pi.add_apply, Pi.single_apply]
-    by_cases hj : j = x
-    · subst hj; simp
-    · simp only [hj, if_false, add_zero]
-      by_contra hne
-      exact hj (hs j hne)
-  · obtain ⟨x, y, hxy, hs0⟩ := Finset.card_eq_two.mp h
-    have hs : ∀ j, w j ≠ 0 → j = x ∨ j = y := fun j hj => by
-      have := mem_supp.mpr hj
-      rw [hs0] at this
-      simpa using this
-    refine claim_of_rep hp ξ w x y y (w x) (w y) 0 (hw x) (hw y) le_rfl ?_ hm
-    funext j
-    simp only [Pi.add_apply, Pi.single_apply]
-    by_cases hjx : j = x
-    · subst hjx; simp [hxy]
-    · by_cases hjy : j = y
-      · subst hjy; simp [hjx]
-      · simp only [hjx, hjy, if_false, add_zero]
-        by_contra hne
-        rcases hs j hne with h' | h'
-        · exact hjx h'
-        · exact hjy h'
-  · obtain ⟨x, y, z, hxy, hxz, hyz, hs0⟩ := Finset.card_eq_three.mp h
-    have hs : ∀ j, w j ≠ 0 → j = x ∨ j = y ∨ j = z := fun j hj => by
-      have := mem_supp.mpr hj
-      rw [hs0] at this
-      simpa using this
-    refine claim_of_rep hp ξ w x y z (w x) (w y) (w z) (hw x) (hw y) (hw z) ?_ hm
-    funext j
-    simp only [Pi.add_apply, Pi.single_apply]
-    by_cases hjx : j = x
-    · subst hjx; simp [hxy, hxz]
-    · by_cases hjy : j = y
-      · subst hjy; simp [hjx, hyz]
-      · by_cases hjz : j = z
-        · subst hjz; simp [hjx, hjy]
-        · simp only [hjx, hjy, hjz, if_false, add_zero]
-          by_contra hne
-          rcases hs j hne with h' | h' | h'
-          · exact hjx h'
-          · exact hjy h'
-          · exact hjz h'
-
 /-! Reduction step. -/
-
-lemma step (w c : Fin m → ℝ) (hw : ∀ j, 0 ≤ w j) (hsupp : ∀ j, w j = 0 → c j = 0)
-    (hneg : ∃ j, c j < 0) :
-    ∃ ε > 0, ∃ w' : Fin m → ℝ, (∀ j, w' j = w j + ε * c j) ∧ (∀ j, 0 ≤ w' j) ∧
-      (supp w').card < (supp w).card := by
-  have hN : (Finset.univ.filter (fun j => c j < 0)).Nonempty := by
-    obtain ⟨j, hj⟩ := hneg
-    exact ⟨j, by simp [hj]⟩
-  obtain ⟨j0, hj0N, hmin⟩ := Finset.exists_min_image _ (fun j => w j / (-c j)) hN
-  have hc0 : c j0 < 0 := by simpa using hj0N
-  have hw0 : 0 < w j0 := lt_of_le_of_ne (hw j0) (fun h => by
-    have := hsupp j0 h.symm
-    linarith)
-  have hεpos : 0 < w j0 / (-c j0) := div_pos hw0 (by linarith)
-  refine ⟨w j0 / (-c j0), hεpos, fun j => w j + w j0 / (-c j0) * c j, fun j => rfl, ?_, ?_⟩
-  · intro j
-    by_cases hcj : c j < 0
-    · have h1 := hmin j (by simp [hcj])
-      have h' : w j0 / (-c j0) * (-c j) ≤ w j := (le_div_iff₀ (by linarith)).mp h1
-      show 0 ≤ w j + w j0 / (-c j0) * c j
-      linarith
-    · push Not at hcj
-      have := mul_nonneg hεpos.le hcj
-      show 0 ≤ w j + w j0 / (-c j0) * c j
-      linarith [hw j]
-  · apply Finset.card_lt_card
-    rw [Finset.ssubset_iff_of_subset]
-    · refine ⟨j0, mem_supp.mpr hw0.ne', ?_⟩
-      rw [mem_supp, not_not]
-      have : w j0 / (-c j0) * c j0 = -w j0 := by
-        rw [div_mul_eq_mul_div, div_eq_iff (neg_ne_zero.mpr hc0.ne)]
-        ring
-      show w j0 + w j0 / (-c j0) * c j0 = 0
-      linarith
-    · intro j hj
-      rw [mem_supp] at hj ⊢
-      intro h
-      apply hj
-      show w j + w j0 / (-c j0) * c j = 0
-      rw [h, hsupp j h]
-      ring
-
-lemma reduce (ξ : Fin m → ℂ) (w c : Fin m → ℝ) (hw : ∀ j, 0 ≤ w j) (hm : linC w ξ = 0)
-    (hsupp : ∀ j, w j = 0 → c j = 0) (hcm : linC c ξ = 0) (hneg : ∃ j, c j < 0)
-    (hpos : ∃ j, 0 < c j)
-    (ih : ∀ w' : Fin m → ℝ, (supp w').card < (supp w).card → (∀ j, 0 ≤ w' j) →
-      linC w' ξ = 0 → Claim ξ w') : Claim ξ w := by
-  obtain ⟨e1, he1, w1, hw1, hn1, hc1⟩ := step w c hw hsupp hneg
-  obtain ⟨e2, he2, w2, hw2, hn2, hc2⟩ := step w (fun j => -c j) hw
-    (fun j h => by simp [hsupp j h]) (by obtain ⟨j, hj⟩ := hpos; exact ⟨j, by linarith⟩)
-  have hm1 : linC w1 ξ = 0 := by rw [linC_eq hw1, hm, hcm]; simp
-  have hcm' : linC (fun j => -c j) ξ = 0 := by
-    have : linC (fun j => -c j) ξ = -linC c ξ := by
-      simp only [linC, Complex.ofReal_neg, neg_mul, Finset.sum_neg_distrib]
-    rw [this, hcm, neg_zero]
-  have hm2 : linC w2 ξ = 0 := by rw [linC_eq hw2, hm, hcm']; simp
-  have H1 := ih w1 hc1 hn1 hm1
-  have H2 := ih w2 hc2 hn2 hm2
-  have hsum : 0 < e1 + e2 := by linarith
-  have hl : 0 ≤ e2 / (e1 + e2) := div_nonneg he2.le hsum.le
-  have hμ : 0 ≤ e1 / (e1 + e2) := div_nonneg he1.le hsum.le
-  have hcomb : ∀ j, w j = e2 / (e1 + e2) * w1 j + e1 / (e1 + e2) * w2 j := by
-    intro j
-    rw [hw1 j, hw2 j]
-    field_simp
-    ring
-  have hM : linR w (fun j => ‖ξ j‖)
-      = e2 / (e1 + e2) * linR w1 (fun j => ‖ξ j‖) + e1 / (e1 + e2) * linR w2 (fun j => ‖ξ j‖) := by
-    rw [← linR_comb]
-    congr 1
-    exact funext hcomb
-  have hM1 : 0 ≤ Kc * linR w1 (fun j => ‖ξ j‖) :=
-    mul_nonneg (by unfold Kc; positivity) (linR_nonneg hn1 (fun j => norm_nonneg _))
-  have hM2 : 0 ≤ Kc * linR w2 (fun j => ‖ξ j‖) :=
-    mul_nonneg (by unfold Kc; positivity) (linR_nonneg hn2 (fun j => norm_nonneg _))
-  unfold Claim at H1 H2 ⊢
-  calc ENNReal.ofReal (Kc * linR w (fun j => ‖ξ j‖))
-      = ENNReal.ofReal (e2 / (e1 + e2) * (Kc * linR w1 (fun j => ‖ξ j‖))
-          + e1 / (e1 + e2) * (Kc * linR w2 (fun j => ‖ξ j‖))) := by
-        rw [hM]; ring_nf
-    _ = ENNReal.ofReal (e2 / (e1 + e2)) * ENNReal.ofReal (Kc * linR w1 (fun j => ‖ξ j‖))
-          + ENNReal.ofReal (e1 / (e1 + e2)) * ENNReal.ofReal (Kc * linR w2 (fun j => ‖ξ j‖)) := by
-        rw [ENNReal.ofReal_add (mul_nonneg hl hM1) (mul_nonneg hμ hM2),
-          ENNReal.ofReal_mul hl, ENNReal.ofReal_mul hμ]
-    _ ≤ ENNReal.ofReal (e2 / (e1 + e2)) * Ww ξ w1 + ENNReal.ofReal (e1 / (e1 + e2)) * Ww ξ w2 :=
-        by gcongr
-    _ ≤ Ww ξ w := Ww_concave ξ hl hμ hn1 hn2 hcomb
 
 /-! Existence of a signed relation on a support of size at least four. -/
 
-lemma exists_rel (ξ : Fin m → ℂ) (w : Fin m → ℝ) (h4 : 4 ≤ (supp w).card) :
-    ∃ c : Fin m → ℝ, (∀ j, w j = 0 → c j = 0) ∧ linC c ξ = 0 ∧ ∑ j, c j = 0 ∧
-      ∃ j, c j ≠ 0 := by
-  classical
-  by_cases hinj : Set.InjOn ξ (supp w)
-  · have ht : ((supp w).image ξ).card = (supp w).card := Finset.card_image_of_injOn hinj
-    have hfr : Module.finrank ℝ ℂ + 1 < ((supp w).image ξ).card := by
-      rw [Complex.finrank_real_complex, ht]; omega
-    obtain ⟨f, hf1, hf2, x, hx, hfx⟩ :=
-      Module.exists_nontrivial_relation_sum_zero_of_finrank_succ_lt_card hfr
-    refine ⟨fun j => if j ∈ supp w then f (ξ j) else 0, ?_, ?_, ?_, ?_⟩
-    · intro j hj
-      have : j ∉ supp w := fun h => (mem_supp.mp h) hj
-      simp [this]
-    · calc linC (fun j => if j ∈ supp w then f (ξ j) else 0) ξ
-          = ∑ j ∈ supp w, (f (ξ j) : ℂ) * ξ j := by
-            unfold linC
-            rw [← Finset.sum_subset (Finset.subset_univ (supp w))]
-            · exact Finset.sum_congr rfl (fun j hj => by simp [hj])
-            · intro j _ hj
-              simp [hj]
-        _ = ∑ e ∈ (supp w).image ξ, (f e : ℂ) * e :=
-            (Finset.sum_image (f := fun e => (f e : ℂ) * e) hinj).symm
-        _ = ∑ e ∈ (supp w).image ξ, f e • e :=
-            Finset.sum_congr rfl (fun e _ => Complex.real_smul.symm)
-        _ = 0 := hf1
-    · calc ∑ j, (if j ∈ supp w then f (ξ j) else 0)
-          = ∑ j ∈ supp w, f (ξ j) := by
-            rw [← Finset.sum_subset (Finset.subset_univ (supp w))]
-            · exact Finset.sum_congr rfl (fun j hj => by simp [hj])
-            · intro j _ hj
-              simp [hj]
-        _ = ∑ e ∈ (supp w).image ξ, f e := (Finset.sum_image hinj).symm
-        _ = 0 := hf2
-    · obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hx
-      exact ⟨j, by simp [hj, hfx]⟩
-  · unfold Set.InjOn at hinj
-    push Not at hinj
-    obtain ⟨a, ha, b, hb, hab, hne⟩ := hinj
-    have ha' : w a ≠ 0 := mem_supp.mp ha
-    have hb' : w b ≠ 0 := mem_supp.mp hb
-    refine ⟨Pi.single a 1 + Pi.single b (-1), ?_, ?_, ?_, ?_⟩
-    · intro j hj
-      have hja : j ≠ a := fun h => ha' (h ▸ hj)
-      have hjb : j ≠ b := fun h => hb' (h ▸ hj)
-      simp [hja, hjb]
-    · rw [linC_add, linC_single, linC_single, hab]
-      push_cast
-      ring
-    · simp [Finset.sum_add_distrib]
-    · exact ⟨a, by simp [hne]⟩
-
-lemma signs (c : Fin m → ℝ) (hs : ∑ j, c j = 0) (hne : ∃ j, c j ≠ 0) :
-    (∃ j, c j < 0) ∧ ∃ j, 0 < c j := by
-  obtain ⟨j, hj⟩ := hne
-  constructor
-  · by_contra h
-    push Not at h
-    have := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => h i)).mp hs
-    exact hj (this j (Finset.mem_univ j))
-  · by_contra h
-    push Not at h
-    have := (Finset.sum_eq_zero_iff_of_nonpos (fun i _ => h i)).mp hs
-    exact hj (this j (Finset.mem_univ j))
-
-theorem claim_main (hp : PairBound) (ξ : Fin m → ℂ) :
-    ∀ n : ℕ, ∀ w : Fin m → ℝ, (supp w).card ≤ n → (∀ j, 0 ≤ w j) → linC w ξ = 0 →
-      Claim ξ w := by
-  intro n
-  induction n with
-  | zero => intro w hc hw hm; exact base hp ξ w (by omega) hw hm
-  | succ n ih =>
-    intro w hc hw hm
-    by_cases h3 : (supp w).card ≤ 3
-    · exact base hp ξ w h3 hw hm
-    · obtain ⟨c, hcs, hcm, hcsum, hcne⟩ := exists_rel ξ w (by omega)
-      obtain ⟨hneg, hpos⟩ := signs c hcsum hcne
-      exact reduce ξ w c hw hm hcs hcm hneg hpos
-        (fun w' hlt hw' hm' => ih w' (by omega) hw' hm')
-
 end
 
-theorem central_abs (hp : PairBound) : CentralAbs := by
-  intro m ξ hsum
-  have h := claim_main hp ξ m (fun _ => 1)
-    ((Finset.card_le_univ _).trans (by simp)) (fun _ => zero_le_one)
-    (by simp [linC, hsum])
-  simpa [Claim, Kc, linR, linC, Ww, Fw] using h
-
 end Erdos114H3B
-
-
 
 namespace Erdos114Radius
 open Complex Polynomial Finset Metric MeasureTheory Real
@@ -2569,7 +1919,6 @@ private theorem weightedRootEnergy_smul {m : ℕ} (ξ : Fin m → ℂ) (w : Fin 
   rw [lintegral_congr he, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   ring
 
-
 private theorem weightedRootEnergy_translate {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ) (a : ℂ) :
     weightedRootEnergy (fun i => ξ i + a) w = weightedRootEnergy ξ w := by
   unfold weightedRootEnergy
@@ -2597,20 +1946,6 @@ private abbrev PairBoundProp : Prop :=
       ∫⁻ z : ℂ, ENNReal.ofReal (α * ‖(z - p)⁻¹‖ + β * ‖(z - q)⁻¹‖ -
         ‖(α : ℂ) * (z - p)⁻¹ + (β : ℂ) * (z - q)⁻¹‖)
 
-private abbrev CentralAbsProp : Prop :=
-  ∀ (m : ℕ) (ξ : Fin m → ℂ), ∑ i, ξ i = 0 →
-    ENNReal.ofReal (Real.pi * (913 / 1000) * (433 / 500) * ∑ i, ‖ξ i‖) ≤
-      ∫⁻ z : ℂ, ENNReal.ofReal ((∑ j, ‖(z - ξ j)⁻¹‖) - ‖∑ j, (z - ξ j)⁻¹‖)
-
-private abbrev OrderedExcessProp : Prop :=
-  ∀ m : ℕ, 5 ≤ m → ∀ ξ : Fin m → ℂ, ∑ i, ξ i = 0 →
-    ∀ A : ℝ, 0 < A →
-      ENNReal.ofReal (1 / Real.pi) *
-        ∫⁻ z : ℂ, ENNReal.ofReal ((∑ j, ‖(z - ξ j)⁻¹‖) - ‖∑ j, (z - ξ j)⁻¹‖) ≤
-        ENNReal.ofReal (913 / 500 * A) →
-      (∑ i, max (‖ξ i‖ - (1000 / 433 * A + A) / ((m : ℝ) - 1)) 0) ≤
-        A - (1000 / 433 * A + A) / ((m : ℝ) - 1)
-
 private theorem pair_weightedRootEnergy (hpair : PairBoundProp) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
     (p q : ℂ) :
     ENNReal.ofReal ((913 / 500) * (a * b / (a + b)) * ‖p - q‖) ≤
@@ -2630,76 +1965,6 @@ private theorem pair_weightedRootEnergy (hpair : PairBoundProp) (a b : ℝ) (ha 
   intro z
   unfold weightedRootDefect
   simp [Fin.sum_univ_two]
-
-private theorem centered_root_sharp_radius (hpair : PairBoundProp) {m : ℕ} (hm : 2 ≤ m)
-    (ξ : Fin m → ℂ) (hc : ∑ j, ξ j = 0) (i : Fin m) :
-    ENNReal.ofReal ((913 / 500) * ‖ξ i‖) ≤ weightedRootEnergy ξ (fun _ => 1) := by
-  classical
-  have hm1_pos : (0 : ℝ) < (m : ℝ) - 1 := by
-    have : (2 : ℝ) ≤ m := by exact_mod_cast hm
-    linarith
-  have hm_pos : (0 : ℝ) < m := by positivity
-  let a : ℝ := 1 / ((m : ℝ) - 1)
-  have ha : 0 < a := div_pos one_pos hm1_pos
-  let f (j : Fin m) : Fin 2 → Fin m := ![i, j]
-  let w : Fin 2 → ℝ := ![a, 1]
-  let v (j : Fin m) : Fin m → ℝ := indexWeights (f j) w
-  have hv (j : Fin m) (k : Fin m) : 0 ≤ v j k := by
-    apply sum_nonneg
-    intro r _
-    split_ifs <;> fin_cases r <;> simp [w, ha.le]
-  let s : Finset (Fin m) := univ.erase i
-  have hscard : s.card = m - 1 := by
-    rw [card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin]
-  have hsum_v (k : Fin m) : (∑ j ∈ s, v j k) = 1 := by
-    by_cases hki : k = i
-    · subst k
-      have hterm (j : Fin m) (hj : j ∈ s) : v j i = a := by
-        have hji : i ≠ j := (mem_erase.mp hj).1.symm
-        simp [v, f, w, indexWeights, Fin.sum_univ_two, hji]
-      rw [sum_congr rfl hterm, sum_const, hscard, nsmul_eq_mul, Nat.cast_sub (by omega : 1 ≤ m),
-        Nat.cast_one]
-      dsimp [a]
-      field_simp [hm1_pos.ne']
-    · have hks : k ∈ s := mem_erase.mpr ⟨hki, mem_univ k⟩
-      rw [sum_eq_single k]
-      · simp [v, f, w, indexWeights, Fin.sum_univ_two, hki]
-      · intro j hj hjk
-        simp [v, f, w, indexWeights, Fin.sum_univ_two, hki, hjk.symm]
-      · intro hnk; exact absurd hks hnk
-  have hwhole : (∑ j ∈ s, weightedRootEnergy ξ (v j)) ≤ weightedRootEnergy ξ (fun _ => 1) := by
-    have h := weightedRootEnergy_finset_sum ξ s v (fun j _ k => hv j k)
-    simpa only [show (fun k => ∑ j ∈ s, v j k) = (fun _ => 1) from funext hsum_v] using h
-  have hcoef : a * 1 / (a + 1) = 1 / (m : ℝ) := by
-    dsimp [a]
-    field_simp [hm1_pos.ne', hm_pos.ne'] <;> ring
-  have hpair_j (j : Fin m) :
-      ENNReal.ofReal ((913 / 500) * (1 / (m : ℝ)) * ‖ξ i - ξ j‖) ≤ weightedRootEnergy ξ (v j) := by
-    have hp := pair_weightedRootEnergy hpair a 1 ha.le zero_le_one (ξ i) (ξ j)
-    rw [hcoef] at hp
-    have hf : ξ ∘ f j = ![ξ i, ξ j] := by funext r; fin_cases r <;> rfl
-    simpa only [v, weightedRootEnergy_indexWeights, hf, w] using hp
-  have hsum_dist : (m : ℝ) * ‖ξ i‖ ≤ ∑ j ∈ s, ‖ξ i - ξ j‖ := by
-    have hid : (∑ j ∈ s, (ξ i - ξ j)) = (m : ℂ) * ξ i := by
-      have h1 : (∑ j ∈ s, ξ j) = -ξ i := by
-        have := add_sum_erase univ ξ (mem_univ i)
-        rw [hc] at this
-        exact eq_neg_of_add_eq_zero_right this
-      rw [sum_sub_distrib, sum_const, hscard, nsmul_eq_mul, h1, Nat.cast_sub (by omega : 1 ≤ m),
-        Nat.cast_one]
-      ring
-    have htri := norm_sum_le s (fun j => ξ i - ξ j)
-    rw [hid, norm_mul, Complex.norm_natCast] at htri
-    exact htri
-  have hlow : ENNReal.ofReal ((913 / 500) * ‖ξ i‖) ≤
-      ∑ j ∈ s, ENNReal.ofReal ((913 / 500) * (1 / (m : ℝ)) * ‖ξ i - ξ j‖) := by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun j _ => by positivity), ← mul_sum]
-    apply ENNReal.ofReal_le_ofReal
-    have hmul := mul_le_mul_of_nonneg_left hsum_dist (by positivity : 0 ≤ (913 / 500 : ℝ) * (1 / (m : ℝ)))
-    have hsimp : (913 / 500 : ℝ) * (1 / (m : ℝ)) * ((m : ℝ) * ‖ξ i‖) = (913 / 500 : ℝ) * ‖ξ i‖ := by
-      field_simp [hm_pos.ne']
-    linarith
-  exact hlow.trans ((sum_le_sum fun j _ => hpair_j j).trans hwhole)
 
 private theorem peeled_pair_budget (hpair : PairBoundProp) {m : ℕ} (hm : 0 < m)
     (ξ : Fin (m + 1) → ℂ) (i : Fin (m + 1)) (b : ℝ) (hb : 0 ≤ b) (hb₁ : b ≤ 1) :
@@ -2801,24 +2066,6 @@ private theorem centered_peeled_root_energy (hpair : PairBoundProp) {m : ℕ} (h
   rw [← ENNReal.ofReal_toReal hfin]
   exact ENNReal.ofReal_le_ofReal hU'
 
-private theorem peeled_total_radius (hcent : CentralAbsProp) {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA : 0 < A)
-    (hc : ∑ i, ξ i = 0)
-    (hU : weightedRootEnergy ξ (fun _ => 1) ≤ ENNReal.ofReal ((913 / 500) * A)) :
-    (∑ i, ‖ξ i‖) ≤ (1000 / 433) * A := by
-  have h1 := hcent m ξ hc
-  have hpi : 0 < Real.pi := Real.pi_pos
-  have h2 := mul_le_mul' (le_refl (ENNReal.ofReal (1 / Real.pi))) h1
-  rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ 1 / Real.pi)] at h2
-  rw [weightedRootEnergy_ones] at hU
-  have h3 := h2.trans hU
-  have h4 := (ENNReal.ofReal_le_ofReal_iff (by positivity : 0 ≤ (913 / 500 : ℝ) * A)).mp h3
-  have hsimp : (1 / Real.pi) * (Real.pi * (913 / 1000) * (433 / 500) * ∑ i, ‖ξ i‖) =
-      (913 / 500) * (433 / 1000) * ∑ i, ‖ξ i‖ := by
-    field_simp [hpi.ne'] <;> ring
-  rw [hsimp] at h4
-  linarith
-
-
 private theorem normEnergy {m : ℕ} (ξ : Fin m → ℂ) :
     weightedRootEnergy ξ (fun _ => 1) =
       (ENNReal.ofReal Real.pi)⁻¹ * ∫⁻ z : ℂ, ENNReal.ofReal
@@ -2830,7 +2077,6 @@ end Erdos114Radius
 
 open Erdos114Radius MeasureTheory Finset
 open scoped ENNReal
-set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H2_R1_H3_R1_H2_R1.H2 := by
   intro m hm ξ hc i A l b s hA hx hb hb₁ hs hnum hU
   rw [← normEnergy] at hU
