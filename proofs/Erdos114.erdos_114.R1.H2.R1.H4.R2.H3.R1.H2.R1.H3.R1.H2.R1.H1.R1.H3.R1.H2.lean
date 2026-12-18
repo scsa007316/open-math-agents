@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H3_R1_H2_R1_H1_R1_H3_R1
 import Mathlib
+set_option maxHeartbeats 6000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 noncomputable section
 open Set MeasureTheory
@@ -13,15 +17,12 @@ def cubicPhaseTest (n α β f g θ h : ℝ) : ℝ :=
   4 * h ^ 3 * g * Real.cos (n * θ + α) * Real.sin ((n - 3) * θ + α + β) +
   4 * h ^ 4 * f * Real.cos (2 * θ) - 4 * h ^ 6
 
-
 def cubicEvenSlice (n α f θ h : ℝ) : ℝ :=
   4/27*Real.sin (n*θ+α)*(f*Real.sin ((n-2)*θ+α))^3 +
   h^2*((f*Real.sin (2*θ))^2-4/3*(f*Real.sin ((n-2)*θ+α))^2) +
   4*h^4*f*Real.cos (2*θ)-4*h^6
 
-
 end EHP
-
 
 namespace EHP.Certificates
 
@@ -50,8 +51,6 @@ def absLo (I : IntSpan) : ℤ := max 0 (max I.lo (-I.hi))
 def absHi (I : IntSpan) : ℤ := max (-I.lo) I.hi
 def square (I : IntSpan) : IntSpan := ⟨I.absLo^2,I.absHi^2⟩
 
-theorem point_mem (a : ℤ) : (point a).Contains (a:ℝ) := ⟨le_rfl,le_rfl⟩
-
 theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
     (I.add J).Contains (x+y) := by
   simpa only [Contains,add,Int.cast_add] using ⟨add_le_add hx.1 hy.1,add_le_add hx.2 hy.2⟩
@@ -59,10 +58,6 @@ theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains
 theorem sub_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
     (I.sub J).Contains (x-y) := by
   simpa only [Contains,sub,Int.cast_sub] using ⟨sub_le_sub hx.1 hy.2,sub_le_sub hx.2 hy.1⟩
-
-theorem neg_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    I.neg.Contains (-x) := by
-  simpa only [Contains,neg,Int.cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
 
 theorem scale_mem (n : ℕ) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
     (scale n I).Contains ((n:ℝ)*x) := by
@@ -121,7 +116,6 @@ structure IntRectangle where
 namespace IntRectangle
 
 def Contains (I : IntRectangle) (z : ℂ) : Prop := I.re.Contains z.re ∧ I.im.Contains z.im
-def realPoint (a : ℤ) : IntRectangle := ⟨.point a,.point 0⟩
 def add (I J : IntRectangle) : IntRectangle := ⟨I.re.add J.re,I.im.add J.im⟩
 def sub (I J : IntRectangle) : IntRectangle := ⟨I.re.sub J.re,I.im.sub J.im⟩
 def neg (I : IntRectangle) : IntRectangle := ⟨I.re.neg,I.im.neg⟩
@@ -130,21 +124,11 @@ def mul (I J : IntRectangle) : IntRectangle :=
   ⟨(I.re.mul J.re).sub (I.im.mul J.im),(I.re.mul J.im).add (I.im.mul J.re)⟩
 def square (I : IntRectangle) : IntRectangle :=
   ⟨I.re.square.sub I.im.square,.scale 2 (I.re.mul I.im)⟩
-def normSq (I : IntRectangle) : IntSpan := I.re.square.add I.im.square
-def det (I J : IntRectangle) : IntSpan := (I.re.mul J.im).sub (I.im.mul J.re)
-
-theorem realPoint_mem (a : ℤ) : (realPoint a).Contains (a:ℂ) := by
-  simpa only [Contains,realPoint,Complex.intCast_re,Complex.intCast_im,Int.cast_zero] using
-    And.intro (IntSpan.point_mem a) (IntSpan.point_mem 0)
-
 theorem add_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
     (I.add J).Contains (z+w) := ⟨IntSpan.add_mem hz.1 hw.1,IntSpan.add_mem hz.2 hw.2⟩
 
 theorem sub_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
     (I.sub J).Contains (z-w) := ⟨IntSpan.sub_mem hz.1 hw.1,IntSpan.sub_mem hz.2 hw.2⟩
-
-theorem neg_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.neg.Contains (-z) := ⟨IntSpan.neg_mem hz.1,IntSpan.neg_mem hz.2⟩
 
 theorem scale_mem (n : ℕ) {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
     (scale n I).Contains ((n:ℂ)*z) := by
@@ -168,18 +152,8 @@ theorem square_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
   · rw [show z.re*z.im+z.im*z.re=2*(z.re*z.im) by ring]
     exact hi
 
-theorem normSq_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.normSq.Contains (‖z‖^2) := by
-  rw [Complex.sq_norm,Complex.normSq_apply,←sq,←sq]
-  exact IntSpan.add_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
-
-theorem det_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.det J).Contains (z.re*w.im-z.im*w.re) :=
-  IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)
-
 end IntRectangle
 end EHP.Certificates
-
 
 noncomputable section
 
@@ -204,9 +178,6 @@ theorem trigZeroCoeff_spec (n : ℕ) :
 
 def sinTaylor (n : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).1 : ℝ) * x ^ k / (k.factorial : ℝ)
-
-def cosTaylor (n : ℕ) (x : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).2 : ℝ) * x ^ k / (k.factorial : ℝ)
 
 /-- A Taylor bound with the factorial of the first omitted degree. -/
 theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
@@ -251,48 +222,7 @@ theorem sinTaylor_error (n : ℕ) (x : ℝ) :
     taylor_at_zero_bound Real.sin n x Real.contDiff_sin
       (Real.abs_iteratedDeriv_sin_le_one (n + 1))
 
-theorem cosTaylor_error (n : ℕ) (x : ℝ) :
-    |Real.cos x - cosTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
-  simpa only [cosTaylor, (trigZeroCoeff_spec _).2] using
-    taylor_at_zero_bound Real.cos n x Real.contDiff_cos
-      (Real.abs_iteratedDeriv_cos_le_one (n + 1))
-
-/-- Rational data enclose a sine value once the polynomial and remainder
-bounds have been checked. -/
-theorem sin_mem_of_taylor (n : ℕ) (x a b e : ℝ)
-    (ha : a + e  ≤  sinTaylor n x) (hb : sinTaylor n x  ≤  b - e)
-    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
-    Real.sin x ∈ Set.Icc a b := by
-  have H := abs_le.mp ((sinTaylor_error n x).trans he)
-  constructor <;> linarith
-
-theorem cos_mem_of_taylor (n : ℕ) (x a b e : ℝ)
-    (ha : a + e  ≤  cosTaylor n x) (hb : cosTaylor n x  ≤  b - e)
-    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
-    Real.cos x ∈ Set.Icc a b := by
-  have H := abs_le.mp ((cosTaylor_error n x).trans he)
-  constructor <;> linarith
-
-/-- Evaluation at a rational center also encloses a nearby irrational
-argument. The displacement is controlled by the exact Lipschitz constant. -/
-theorem sin_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
-    (ha : a + e + δ  ≤  sinTaylor n y) (hb : sinTaylor n y  ≤  b - e - δ)
-    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
-    (hδ : |x - y|  ≤  δ) : Real.sin x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((sinTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_sin_sub_sin_le x y).trans hδ)
-  constructor <;> linarith
-
-theorem cos_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
-    (ha : a + e + δ  ≤  cosTaylor n y) (hb : cosTaylor n y  ≤  b - e - δ)
-    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
-    (hδ : |x - y|  ≤  δ) : Real.cos x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((cosTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_cos_sub_cos_le x y).trans hδ)
-  constructor <;> linarith
-
 end EHP
-
 
 namespace EHP.Certificates.QuinticSineGrid
 
@@ -552,7 +482,6 @@ theorem Cubic.positive_sound (p : Cubic) (w : Band) (hw : w.lo<w.hi)
 
 end EHP.Certificates.QuinticPaired
 
-
 noncomputable section
 
 namespace EHP
@@ -594,33 +523,7 @@ theorem interpolation_lower_bound (f f₁ f₂ : ℝ → ℝ) (a b M t : ℝ)
     mul_nonneg (mul_nonneg hM (sq_nonneg _)) (sq_nonneg _)
   nlinarith [hchord, herr]
 
-theorem positive_on_interval_of_endpoint_bounds (f f₁ f₂ : ℝ → ℝ) (a b M m : ℝ)
-    (hab : a < b) (hM : 0  ≤  M)
-    (hc : ContinuousOn f (Set.Icc a b))
-    (h₁ : ∀ x ∈ Set.Ioo a b, HasDerivAt f (f₁ x) x)
-    (h₂ : ∀ x ∈ Set.Ioo a b, HasDerivAt f₁ (f₂ x) x)
-    (hbound : ∀ x ∈ Set.Ioo a b, f₂ x  ≤  M)
-    (ha : m  ≤  f a) (hb : m  ≤  f b) (hm : M * (b - a) ^ 2 / 8 < m) :
-    ∀ x ∈ Set.Icc a b, 0 < f x := by
-  intro x hx
-  let t := (x - a) / (b - a)
-  have hwidth : 0 < b - a := sub_pos.mpr hab
-  have ht : t ∈ Set.Icc (0 : ℝ) 1 := by
-    refine ⟨div_nonneg (sub_nonneg.mpr hx.1) hwidth.le, ?_⟩
-    exact (div_le_one hwidth).mpr (by linarith [hx.2])
-  have heq : (1 - t) * a + t * b = x := by
-    dsimp [t]
-    field_simp
-    ring
-  have hlower := interpolation_lower_bound f f₁ f₂ a b M t hab.le hM ht hc h₁ h₂ hbound
-  rw [heq] at hlower
-  have hweights : m  ≤  (1 - t) * f a + t * f b := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr ht.2) (sub_nonneg.mpr ha),
-      mul_nonneg ht.1 (sub_nonneg.mpr hb)]
-  linarith
-
 end EHP
-
 
 noncomputable section
 
@@ -776,7 +679,6 @@ theorem HasSecondBounds.interpolation {f : ℝ → ℝ} {A B C : ℝ}
 
 end EHP
 
-
 noncomputable section
 
 namespace EHP
@@ -786,18 +688,6 @@ def cubicAngularError (n f g r : ℝ) : ℝ :=
   2 * (2 * n - 1) ^ 2 * f * g * r +
   (8 + 8 / 3 * (n - 2) ^ 2) * f ^ 2 * r ^ 2 +
   (4 * n - 6) ^ 2 * g * r ^ 3 + 16 * f * r ^ 4
-
-theorem cubicAngularError_nonneg (n f g r : ℝ) (hf : 0  ≤  f) (hg : 0  ≤  g) (hr : 0  ≤  r) :
-    0  ≤  cubicAngularError n f g r := by unfold cubicAngularError; positivity
-
-theorem cubicAngularError_mono (n f g r F G R : ℝ)
-    (hf : 0  ≤  f) (hg : 0  ≤  g) (hr : 0  ≤  r) (hF : f  ≤  F) (hG : g  ≤  G) (hR : r  ≤  R) :
-    cubicAngularError n f g r  ≤  cubicAngularError n F G R := by
-  have hF0 : 0  ≤  F := hf.trans hF
-  have hG0 : 0  ≤  G := hg.trans hG
-  have hR0 : 0  ≤  R := hr.trans hR
-  unfold cubicAngularError
-  gcongr
 
 /-- The angular second-derivative bound is proved term by term, with the
 sharper bound for squared sine factors required by the certificate constants. -/
@@ -859,18 +749,7 @@ theorem cubicPhase_angular_bounds (n α β f g h : ℝ) (hn : 4  ≤  n) (hf : 0
   rw [HF] at H
   exact ⟨_, _, H⟩
 
-theorem cubicPhase_angular_interpolation (n α β f g F G h r a b t : ℝ)
-    (hn : 4  ≤  n) (hf : 0  ≤  f) (hg : 0  ≤  g) (hF : f  ≤  F) (hG : g  ≤  G)
-    (hr : |h|  ≤  r) (hab : a  ≤  b) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    (1 - t) * cubicPhaseTest n α β f g a h + t * cubicPhaseTest n α β f g b h -
-      cubicAngularError n F G r * (b - a) ^ 2 / 8  ≤ 
-    cubicPhaseTest n α β f g ((1 - t) * a + t * b) h := by
-  obtain ⟨A, B, H⟩ := cubicPhase_angular_bounds n α β f g h hn hf hg
-  exact (H.mono le_rfl le_rfl
-    (cubicAngularError_mono n f g |h| F G r hf hg (abs_nonneg h) hF hG hr)).interpolation a b t hab ht
-
 end EHP
-
 
 noncomputable section
 
@@ -901,92 +780,6 @@ theorem interval_lower_bound_from_interpolation (f : ℝ → ℝ) (a b E m : ℝ
     nlinarith [mul_nonneg (sub_nonneg.mpr ht.2) (sub_nonneg.mpr ha),
       mul_nonneg ht.1 (sub_nonneg.mpr hb)]
 
-def InClosedBox {ι : Type*} (a b x : ι → ℝ) : Prop :=
-  ∀ i, x i ∈ Set.Icc (a i) (b i)
-
-def IsBoxVertex {ι : Type*} (a b x : ι → ℝ) : Prop :=
-  ∀ i, x i = a i ∨ x i = b i
-
-theorem inClosedBox_update {ι : Type*} [DecidableEq ι] (a b x : ι → ℝ)
-    (hx : InClosedBox a b x) (i : ι) (t : ℝ) (ht : t ∈ Set.Icc (a i) (b i)) :
-    InClosedBox a b (Function.update x i t) := by
-  intro j
-  by_cases hji : j = i
-  · subst j
-    simpa using ht
-  · simpa only [Function.update_of_ne hji] using hx j
-
-/-- Tensor interpolation transfers a lower bound at every vertex to the
-whole closed box. The accumulated error is a sum, not an unchecked sample
-margin. Degenerate coordinate intervals are permitted. -/
-theorem closed_box_lower_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (f : (ι → ℝ) → ℝ) (a b E : ι → ℝ) (m : ℝ)
-    (hab : ∀ i, a i  ≤  b i) (hE : ∀ i, 0  ≤  E i)
-    (hinterp : ∀ x, InClosedBox a b x → ∀ i, ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      (1 - t) * f (Function.update x i (a i)) + t * f (Function.update x i (b i)) - E i  ≤ 
-        f (Function.update x i ((1 - t) * a i + t * b i)))
-    (hv : ∀ x, IsBoxVertex a b x → m  ≤  f x) :
-    ∀ x, InClosedBox a b x → m - ∑ i, E i  ≤  f x := by
-  have hfree : ∀ s : Finset ι, ∀ x, InClosedBox a b x →
-      (∀ i, i ∉ s → x i = a i ∨ x i = b i) → m - ∑ i ∈ s, E i  ≤  f x := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty =>
-      intro x hx hfix
-      simpa using hv x (fun i => hfix i (by simp))
-    | @insert i s hi ih =>
-      intro x hx hfix
-      have hleft : m - ∑ j ∈ s, E j  ≤  f (Function.update x i (a i)) := by
-        apply ih _ (inClosedBox_update a b x hx i (a i) ⟨le_rfl, hab i⟩)
-        intro j hjs
-        by_cases hji : j = i
-        · subst j
-          simp
-        · simp only [Function.update_of_ne hji]
-          exact hfix j (by simp [hji, hjs])
-      have hright : m - ∑ j ∈ s, E j  ≤  f (Function.update x i (b i)) := by
-        apply ih _ (inClosedBox_update a b x hx i (b i) ⟨hab i, le_rfl⟩)
-        intro j hjs
-        by_cases hji : j = i
-        · subst j
-          simp
-        · simp only [Function.update_of_ne hji]
-          exact hfix j (by simp [hji, hjs])
-      have hh := interval_lower_bound_from_interpolation
-        (fun t => f (Function.update x i t)) (a i) (b i) (E i)
-        (m - ∑ j ∈ s, E j) (hab i) (hE i) (hinterp x hx i) hleft hright (x i) (hx i)
-      simp only [Function.update_eq_self] at hh
-      rw [Finset.sum_insert hi]
-      linarith
-  intro x hx
-  exact hfree Finset.univ x hx (by simp)
-
-/-- The vertex test and diagonal second-derivative bounds certify strict
-positivity on every point of a closed finite-dimensional parameter box. -/
-theorem positive_on_closed_box_of_second_derivative_bounds
-    {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (f : (ι → ℝ) → ℝ) (f₁ f₂ : (ι → ℝ) → ι → ℝ → ℝ) (a b M : ι → ℝ) (m : ℝ)
-    (hab : ∀ i, a i  ≤  b i) (hM : ∀ i, 0  ≤  M i)
-    (hc : ∀ x, InClosedBox a b x → ∀ i,
-      ContinuousOn (fun t => f (Function.update x i t)) (Set.Icc (a i) (b i)))
-    (h₁ : ∀ x, InClosedBox a b x → ∀ i, ∀ t ∈ Set.Ioo (a i) (b i),
-      HasDerivAt (fun t => f (Function.update x i t)) (f₁ x i t) t)
-    (h₂ : ∀ x, InClosedBox a b x → ∀ i, ∀ t ∈ Set.Ioo (a i) (b i),
-      HasDerivAt (f₁ x i) (f₂ x i t) t)
-    (hbound : ∀ x, InClosedBox a b x → ∀ i, ∀ t ∈ Set.Ioo (a i) (b i),
-      f₂ x i t  ≤  M i)
-    (hv : ∀ x, IsBoxVertex a b x → m  ≤  f x)
-    (hm : (∑ i, M i * (b i - a i) ^ 2 / 8) < m) :
-    ∀ x, InClosedBox a b x → 0 < f x := by
-  have hh := closed_box_lower_bound f a b (fun i => M i * (b i - a i) ^ 2 / 8) m hab
-    (fun i => div_nonneg (mul_nonneg (hM i) (sq_nonneg _)) (by norm_num))
-    (fun x hx i t ht => interpolation_lower_bound _ (f₁ x i) (f₂ x i)
-      (a i) (b i) (M i) t (hab i) (hM i) ht (hc x hx i) (h₁ x hx i)
-        (h₂ x hx i) (hbound x hx i)) hv
-  intro x hx
-  have h := hh x hx
-  linarith
-
 end EHP
 
 noncomputable section
@@ -1006,8 +799,6 @@ theorem angle_step (k : ℕ) : angle (k+1)-angle k=Real.pi/512 := by
 
 theorem phase_step (i : ℕ) : angle (2*(i+1))-angle (2*i)=Real.pi/256 := by
   unfold angle; push_cast; ring
-
-theorem angle_nonneg (k : ℕ) : 0 ≤ angle k := by unfold angle; positivity
 
 private theorem strict_between (F : ℝ→ℝ) (a b M m : ℝ) (hab : a ≤ b)
     (hF : ∃ A B, HasSecondBounds F A B M)
@@ -1257,8 +1048,6 @@ def packedQuarter : ℕ → ℕ
 def quarter (k : ℕ) : ℤ :=
   (((packedQuarter (k/16)) >>> (17*(k%16))) % 131072 : ℕ)
 
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 theorem quarter_valid : (List.range 257).all (QuinticSineGrid.quarterCheck quarter) = true := by
   decide +kernel
 
@@ -1400,7 +1189,6 @@ theorem Segment.area_lower {i k n u : ℕ} (seg : Segment quarter i k n u)
   | join x y hx hy =>
     exact ⟨hx.1.trans hy.1,add_cells α hx.1 hy.1 hx.2 hy.2⟩
 
-
 end EHP.Certificates.QuinticPaired
 namespace EHP
 theorem exists_closed_strip_cell (N : ℕ) (hN : 0 < N) (a x : ℝ) (hx : 0  ≤  x)
@@ -1418,14 +1206,10 @@ theorem exists_closed_strip_cell (N : ℕ) (hN : 0 < N) (a x : ℝ) (hx : 0  ≤
       obtain ⟨i,hi,hh⟩ := ih hn0 (le_of_not_ge hn)
       exact ⟨i, Nat.lt_succ_of_lt hi, hh⟩
 
-
 end EHP
 
 namespace EHP.Certificates.QuinticPaired
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_000 : Segment quarter 72 0 32 21215 :=
   Segment.checked 0 32 21215 [
     ⟨228, [⟨0,192⟩, ⟨192,442⟩]⟩, ⟨232, [⟨0,192⟩, ⟨192,439⟩]⟩,
@@ -1447,8 +1231,6 @@ theorem segment072_000 : Segment quarter 72 0 32 21215 :=
     ⟨288, [⟨0,288⟩, ⟨288,332⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_032 : Segment quarter 72 32 64 15983 :=
   Segment.checked 32 64 15983 [
     ⟨286, [⟨0,288⟩, ⟨288,328⟩]⟩, ⟨285, [⟨0,288⟩, ⟨288,323⟩]⟩,
@@ -1470,8 +1252,6 @@ theorem segment072_032 : Segment quarter 72 32 64 15983 :=
     ⟨145, [⟨0,156⟩, ⟨218,334⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_064 : Segment quarter 72 64 96 9336 :=
   Segment.checked 64 96 9336 [
     ⟨137, [⟨0,147⟩, ⟨212,339⟩]⟩, ⟨127, [⟨0,138⟩, ⟨206,343⟩]⟩,
@@ -1493,8 +1273,6 @@ theorem segment072_064 : Segment quarter 72 64 96 9336 :=
     ⟨0, [⟨71,398⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_096 : Segment quarter 72 96 128 11786 :=
   Segment.checked 96 128 11786 [
     ⟨0, [⟨68,398⟩]⟩, ⟨0, [⟨64,398⟩]⟩,
@@ -1516,8 +1294,6 @@ theorem segment072_096 : Segment quarter 72 96 128 11786 :=
     ⟨83, [⟨6,360⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_128 : Segment quarter 72 128 160 14340 :=
   Segment.checked 128 160 14340 [
     ⟨92, [⟨5,357⟩]⟩, ⟨100, [⟨0,354⟩]⟩,
@@ -1539,8 +1315,6 @@ theorem segment072_128 : Segment quarter 72 128 160 14340 :=
     ⟨160, [⟨0,216⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_160 : Segment quarter 72 160 192 3832 :=
   Segment.checked 160 192 3832 [
     ⟨157, [⟨0,209⟩]⟩, ⟨154, [⟨0,202⟩]⟩,
@@ -1562,8 +1336,6 @@ theorem segment072_160 : Segment quarter 72 160 192 3832 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_192 : Segment quarter 72 192 224 0 :=
   Segment.checked 192 224 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -1585,8 +1357,6 @@ theorem segment072_192 : Segment quarter 72 192 224 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_224 : Segment quarter 72 224 256 0 :=
   Segment.checked 224 256 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -1608,8 +1378,6 @@ theorem segment072_224 : Segment quarter 72 224 256 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_256 : Segment quarter 72 256 288 683 :=
   Segment.checked 256 288 683 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -1631,8 +1399,6 @@ theorem segment072_256 : Segment quarter 72 256 288 683 :=
     ⟨47, [⟨19,88⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_288 : Segment quarter 72 288 320 2058 :=
   Segment.checked 288 320 2058 [
     ⟨43, [⟨19,93⟩]⟩, ⟨38, [⟨19,98⟩]⟩,
@@ -1654,8 +1420,6 @@ theorem segment072_288 : Segment quarter 72 288 320 2058 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_320 : Segment quarter 72 320 352 0 :=
   Segment.checked 320 352 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -1677,8 +1441,6 @@ theorem segment072_320 : Segment quarter 72 320 352 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_352 : Segment quarter 72 352 384 328 :=
   Segment.checked 352 384 328 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -1700,8 +1462,6 @@ theorem segment072_352 : Segment quarter 72 352 384 328 :=
     ⟨76, [⟨0,87⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_384 : Segment quarter 72 384 416 14202 :=
   Segment.checked 384 416 14202 [
     ⟨92, [⟨0,106⟩]⟩, ⟨105, [⟨0,121⟩]⟩,
@@ -1723,8 +1483,6 @@ theorem segment072_384 : Segment quarter 72 384 416 14202 :=
     ⟨243, [⟨0,349⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_416 : Segment quarter 72 416 448 19926 :=
   Segment.checked 416 448 19926 [
     ⟨243, [⟨0,353⟩]⟩, ⟨243, [⟨0,358⟩]⟩,
@@ -1746,8 +1504,6 @@ theorem segment072_416 : Segment quarter 72 416 448 19926 :=
     ⟨145, [⟨0,462⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_448 : Segment quarter 72 448 480 16319 :=
   Segment.checked 448 480 16319 [
     ⟨139, [⟨0,465⟩]⟩, ⟨133, [⟨0,467⟩]⟩,
@@ -1769,8 +1525,6 @@ theorem segment072_448 : Segment quarter 72 448 480 16319 :=
     ⟨0, [⟨50,493⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment072_480 : Segment quarter 72 480 512 18430 :=
   Segment.checked 480 512 18430 [
     ⟨0, [⟨54,493⟩]⟩, ⟨0, [⟨59,492⟩]⟩,
@@ -1792,8 +1546,6 @@ theorem segment072_480 : Segment quarter 72 480 512 18430 :=
     ⟨223, [⟨0,192⟩, ⟨192,444⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row072 : Segment quarter 72 0 512 148438 :=
   (Segment.join (Segment.join (Segment.join (Segment.join segment072_000 segment072_032) (Segment.join segment072_064 segment072_096)) (Segment.join (Segment.join segment072_128 segment072_160) (Segment.join segment072_192 segment072_224))) (Segment.join (Segment.join (Segment.join segment072_256 segment072_288) (Segment.join segment072_320 segment072_352)) (Segment.join (Segment.join segment072_384 segment072_416) (Segment.join segment072_448 segment072_480))))
 
@@ -1801,9 +1553,6 @@ end EHP.Certificates.QuinticPaired
 
 namespace EHP.Certificates.QuinticPaired
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_000 : Segment quarter 73 0 32 21177 :=
   Segment.checked 0 32 21177 [
     ⟨230, [⟨0,192⟩, ⟨192,440⟩]⟩, ⟨235, [⟨0,192⟩, ⟨192,437⟩]⟩,
@@ -1825,8 +1574,6 @@ theorem segment073_000 : Segment quarter 73 0 32 21177 :=
     ⟨287, [⟨0,288⟩, ⟨288,329⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_032 : Segment quarter 73 32 64 15945 :=
   Segment.checked 32 64 15945 [
     ⟨286, [⟨0,288⟩, ⟨288,325⟩]⟩, ⟨284, [⟨0,288⟩, ⟨288,321⟩]⟩,
@@ -1848,8 +1595,6 @@ theorem segment073_032 : Segment quarter 73 32 64 15945 :=
     ⟨142, [⟨0,152⟩, ⟨213,339⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_064 : Segment quarter 73 64 96 9391 :=
   Segment.checked 64 96 9391 [
     ⟨133, [⟨0,144⟩, ⟨208,343⟩]⟩, ⟨123, [⟨0,134⟩, ⟨202,347⟩]⟩,
@@ -1871,8 +1616,6 @@ theorem segment073_064 : Segment quarter 73 64 96 9391 :=
     ⟨0, [⟨69,399⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_096 : Segment quarter 73 96 128 11895 :=
   Segment.checked 96 128 11895 [
     ⟨0, [⟨65,399⟩]⟩, ⟨0, [⟨62,400⟩]⟩,
@@ -1894,8 +1637,6 @@ theorem segment073_096 : Segment quarter 73 96 128 11895 :=
     ⟨89, [⟨5,360⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_128 : Segment quarter 73 128 160 14364 :=
   Segment.checked 128 160 14364 [
     ⟨97, [⟨1,357⟩]⟩, ⟨105, [⟨0,354⟩]⟩,
@@ -1917,8 +1658,6 @@ theorem segment073_128 : Segment quarter 73 128 160 14364 :=
     ⟨160, [⟨0,213⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_160 : Segment quarter 73 160 192 3693 :=
   Segment.checked 160 192 3693 [
     ⟨156, [⟨0,206⟩]⟩, ⟨152, [⟨0,199⟩]⟩,
@@ -1940,8 +1679,6 @@ theorem segment073_160 : Segment quarter 73 160 192 3693 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_192 : Segment quarter 73 192 224 0 :=
   Segment.checked 192 224 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -1963,8 +1700,6 @@ theorem segment073_192 : Segment quarter 73 192 224 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_224 : Segment quarter 73 224 256 0 :=
   Segment.checked 224 256 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -1986,8 +1721,6 @@ theorem segment073_224 : Segment quarter 73 224 256 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_256 : Segment quarter 73 256 288 697 :=
   Segment.checked 256 288 697 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2009,8 +1742,6 @@ theorem segment073_256 : Segment quarter 73 256 288 697 :=
     ⟨44, [⟨20,89⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_288 : Segment quarter 73 288 320 1904 :=
   Segment.checked 288 320 1904 [
     ⟨40, [⟨19,94⟩]⟩, ⟨34, [⟨19,99⟩]⟩,
@@ -2032,8 +1763,6 @@ theorem segment073_288 : Segment quarter 73 288 320 1904 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_320 : Segment quarter 73 320 352 0 :=
   Segment.checked 320 352 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2055,8 +1784,6 @@ theorem segment073_320 : Segment quarter 73 320 352 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_352 : Segment quarter 73 352 384 400 :=
   Segment.checked 352 384 400 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2078,8 +1805,6 @@ theorem segment073_352 : Segment quarter 73 352 384 400 :=
     ⟨83, [⟨0,95⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_384 : Segment quarter 73 384 416 14351 :=
   Segment.checked 384 416 14351 [
     ⟨97, [⟨0,112⟩]⟩, ⟨110, [⟨0,127⟩]⟩,
@@ -2101,8 +1826,6 @@ theorem segment073_384 : Segment quarter 73 384 416 14351 :=
     ⟨242, [⟨0,350⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_416 : Segment quarter 73 416 448 19899 :=
   Segment.checked 416 448 19899 [
     ⟨242, [⟨0,355⟩]⟩, ⟨242, [⟨0,360⟩]⟩,
@@ -2124,8 +1847,6 @@ theorem segment073_416 : Segment quarter 73 416 448 19899 :=
     ⟨142, [⟨0,463⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_448 : Segment quarter 73 448 480 16194 :=
   Segment.checked 448 480 16194 [
     ⟨136, [⟨0,465⟩]⟩, ⟨129, [⟨0,467⟩]⟩,
@@ -2147,8 +1868,6 @@ theorem segment073_448 : Segment quarter 73 448 480 16194 :=
     ⟨0, [⟨52,493⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment073_480 : Segment quarter 73 480 512 18518 :=
   Segment.checked 480 512 18518 [
     ⟨0, [⟨57,492⟩]⟩, ⟨0, [⟨62,492⟩]⟩,
@@ -2170,8 +1889,6 @@ theorem segment073_480 : Segment quarter 73 480 512 18518 :=
     ⟨226, [⟨0,192⟩, ⟨192,442⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row073 : Segment quarter 73 0 512 148428 :=
   (Segment.join (Segment.join (Segment.join (Segment.join segment073_000 segment073_032) (Segment.join segment073_064 segment073_096)) (Segment.join (Segment.join segment073_128 segment073_160) (Segment.join segment073_192 segment073_224))) (Segment.join (Segment.join (Segment.join segment073_256 segment073_288) (Segment.join segment073_320 segment073_352)) (Segment.join (Segment.join segment073_384 segment073_416) (Segment.join segment073_448 segment073_480))))
 
@@ -2179,9 +1896,6 @@ end EHP.Certificates.QuinticPaired
 
 namespace EHP.Certificates.QuinticPaired
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_000 : Segment quarter 74 0 32 21131 :=
   Segment.checked 0 32 21131 [
     ⟨232, [⟨0,192⟩, ⟨192,438⟩]⟩, ⟨237, [⟨0,192⟩, ⟨192,435⟩]⟩,
@@ -2203,8 +1917,6 @@ theorem segment074_000 : Segment quarter 74 0 32 21131 :=
     ⟨287, [⟨0,288⟩, ⟨288,327⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_032 : Segment quarter 74 32 64 15914 :=
   Segment.checked 32 64 15914 [
     ⟨285, [⟨0,288⟩, ⟨288,322⟩]⟩, ⟨284, [⟨0,288⟩, ⟨288,318⟩]⟩,
@@ -2226,8 +1938,6 @@ theorem segment074_032 : Segment quarter 74 32 64 15914 :=
     ⟨138, [⟨0,149⟩, ⟨209,343⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_064 : Segment quarter 74 64 96 9467 :=
   Segment.checked 64 96 9467 [
     ⟨129, [⟨0,140⟩, ⟨204,347⟩]⟩, ⟨119, [⟨0,130⟩, ⟨198,351⟩]⟩,
@@ -2249,8 +1959,6 @@ theorem segment074_064 : Segment quarter 74 64 96 9467 :=
     ⟨0, [⟨67,401⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_096 : Segment quarter 74 96 128 12026 :=
   Segment.checked 96 128 12026 [
     ⟨0, [⟨63,401⟩]⟩, ⟨0, [⟨59,401⟩]⟩,
@@ -2272,8 +1980,6 @@ theorem segment074_096 : Segment quarter 74 96 128 12026 :=
     ⟨94, [⟨3,359⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_128 : Segment quarter 74 128 160 14379 :=
   Segment.checked 128 160 14379 [
     ⟨102, [⟨0,356⟩]⟩, ⟨110, [⟨0,353⟩]⟩,
@@ -2295,8 +2001,6 @@ theorem segment074_128 : Segment quarter 74 128 160 14379 :=
     ⟨159, [⟨0,211⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_160 : Segment quarter 74 160 192 3542 :=
   Segment.checked 160 192 3542 [
     ⟨155, [⟨0,204⟩]⟩, ⟨151, [⟨0,196⟩]⟩,
@@ -2318,8 +2022,6 @@ theorem segment074_160 : Segment quarter 74 160 192 3542 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_192 : Segment quarter 74 192 224 0 :=
   Segment.checked 192 224 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2341,8 +2043,6 @@ theorem segment074_192 : Segment quarter 74 192 224 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_224 : Segment quarter 74 224 256 0 :=
   Segment.checked 224 256 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2364,8 +2064,6 @@ theorem segment074_224 : Segment quarter 74 224 256 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_256 : Segment quarter 74 256 288 736 :=
   Segment.checked 256 288 736 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2387,8 +2085,6 @@ theorem segment074_256 : Segment quarter 74 256 288 736 :=
     ⟨41, [⟨20,90⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_288 : Segment quarter 74 288 320 1758 :=
   Segment.checked 288 320 1758 [
     ⟨35, [⟨20,95⟩]⟩, ⟨28, [⟨19,99⟩]⟩,
@@ -2410,8 +2106,6 @@ theorem segment074_288 : Segment quarter 74 288 320 1758 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_320 : Segment quarter 74 320 352 0 :=
   Segment.checked 320 352 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2433,8 +2127,6 @@ theorem segment074_320 : Segment quarter 74 320 352 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_352 : Segment quarter 74 352 384 455 :=
   Segment.checked 352 384 455 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2456,8 +2148,6 @@ theorem segment074_352 : Segment quarter 74 352 384 455 :=
     ⟨89, [⟨0,102⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_384 : Segment quarter 74 384 416 14503 :=
   Segment.checked 384 416 14503 [
     ⟨102, [⟨0,118⟩]⟩, ⟨114, [⟨0,132⟩]⟩,
@@ -2479,8 +2169,6 @@ theorem segment074_384 : Segment quarter 74 384 416 14503 :=
     ⟨242, [⟨0,352⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_416 : Segment quarter 74 416 448 19870 :=
   Segment.checked 416 448 19870 [
     ⟨242, [⟨0,357⟩]⟩, ⟨241, [⟨0,362⟩]⟩,
@@ -2502,8 +2190,6 @@ theorem segment074_416 : Segment quarter 74 416 448 19870 :=
     ⟨138, [⟨0,464⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_448 : Segment quarter 74 448 480 16075 :=
   Segment.checked 448 480 16075 [
     ⟨132, [⟨0,466⟩]⟩, ⟨126, [⟨0,468⟩]⟩,
@@ -2525,8 +2211,6 @@ theorem segment074_448 : Segment quarter 74 448 480 16075 :=
     ⟨0, [⟨55,492⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment074_480 : Segment quarter 74 480 512 18595 :=
   Segment.checked 480 512 18595 [
     ⟨0, [⟨59,491⟩]⟩, ⟨0, [⟨64,491⟩]⟩,
@@ -2548,8 +2232,6 @@ theorem segment074_480 : Segment quarter 74 480 512 18595 :=
     ⟨228, [⟨0,192⟩, ⟨192,441⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row074 : Segment quarter 74 0 512 148451 :=
   (Segment.join (Segment.join (Segment.join (Segment.join segment074_000 segment074_032) (Segment.join segment074_064 segment074_096)) (Segment.join (Segment.join segment074_128 segment074_160) (Segment.join segment074_192 segment074_224))) (Segment.join (Segment.join (Segment.join segment074_256 segment074_288) (Segment.join segment074_320 segment074_352)) (Segment.join (Segment.join segment074_384 segment074_416) (Segment.join segment074_448 segment074_480))))
 
@@ -2557,9 +2239,6 @@ end EHP.Certificates.QuinticPaired
 
 namespace EHP.Certificates.QuinticPaired
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_000 : Segment quarter 75 0 32 21092 :=
   Segment.checked 0 32 21092 [
     ⟨235, [⟨0,192⟩, ⟨192,436⟩]⟩, ⟨239, [⟨0,192⟩, ⟨192,433⟩]⟩,
@@ -2581,8 +2260,6 @@ theorem segment075_000 : Segment quarter 75 0 32 21092 :=
     ⟨286, [⟨0,288⟩, ⟨288,324⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_032 : Segment quarter 75 32 64 15884 :=
   Segment.checked 32 64 15884 [
     ⟨285, [⟨0,288⟩, ⟨288,320⟩]⟩, ⟨283, [⟨0,288⟩, ⟨288,315⟩]⟩,
@@ -2604,8 +2281,6 @@ theorem segment075_032 : Segment quarter 75 32 64 15884 :=
     ⟨134, [⟨0,145⟩, ⟨205,347⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_064 : Segment quarter 75 64 96 9501 :=
   Segment.checked 64 96 9501 [
     ⟨125, [⟨0,135⟩, ⟨200,351⟩]⟩, ⟨115, [⟨0,125⟩, ⟨194,354⟩]⟩,
@@ -2627,8 +2302,6 @@ theorem segment075_064 : Segment quarter 75 64 96 9501 :=
     ⟨0, [⟨64,402⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_096 : Segment quarter 75 96 128 12152 :=
   Segment.checked 96 128 12152 [
     ⟨0, [⟨61,402⟩]⟩, ⟨0, [⟨57,402⟩]⟩,
@@ -2650,8 +2323,6 @@ theorem segment075_096 : Segment quarter 75 96 128 12152 :=
     ⟨100, [⟨0,359⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_128 : Segment quarter 75 128 160 14392 :=
   Segment.checked 128 160 14392 [
     ⟨107, [⟨0,356⟩]⟩, ⟨114, [⟨0,353⟩]⟩,
@@ -2673,8 +2344,6 @@ theorem segment075_128 : Segment quarter 75 128 160 14392 :=
     ⟨158, [⟨0,208⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_160 : Segment quarter 75 160 192 3420 :=
   Segment.checked 160 192 3420 [
     ⟨154, [⟨0,201⟩]⟩, ⟨150, [⟨0,193⟩]⟩,
@@ -2696,8 +2365,6 @@ theorem segment075_160 : Segment quarter 75 160 192 3420 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_192 : Segment quarter 75 192 224 0 :=
   Segment.checked 192 224 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2719,8 +2386,6 @@ theorem segment075_192 : Segment quarter 75 192 224 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_224 : Segment quarter 75 224 256 0 :=
   Segment.checked 224 256 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2742,8 +2407,6 @@ theorem segment075_224 : Segment quarter 75 224 256 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_256 : Segment quarter 75 256 288 752 :=
   Segment.checked 256 288 752 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2765,8 +2428,6 @@ theorem segment075_256 : Segment quarter 75 256 288 752 :=
     ⟨37, [⟨20,91⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_288 : Segment quarter 75 288 320 1615 :=
   Segment.checked 288 320 1615 [
     ⟨30, [⟨20,96⟩]⟩, ⟨19, [⟨19,100⟩]⟩,
@@ -2788,8 +2449,6 @@ theorem segment075_288 : Segment quarter 75 288 320 1615 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_320 : Segment quarter 75 320 352 0 :=
   Segment.checked 320 352 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2811,8 +2470,6 @@ theorem segment075_320 : Segment quarter 75 320 352 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_352 : Segment quarter 75 352 384 569 :=
   Segment.checked 352 384 569 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -2834,8 +2491,6 @@ theorem segment075_352 : Segment quarter 75 352 384 569 :=
     ⟨94, [⟨0,109⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_384 : Segment quarter 75 384 416 14649 :=
   Segment.checked 384 416 14649 [
     ⟨107, [⟨0,124⟩]⟩, ⟨119, [⟨0,138⟩]⟩,
@@ -2857,8 +2512,6 @@ theorem segment075_384 : Segment quarter 75 384 416 14649 :=
     ⟨241, [⟨0,354⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_416 : Segment quarter 75 416 448 19836 :=
   Segment.checked 416 448 19836 [
     ⟨241, [⟨0,359⟩]⟩, ⟨240, [⟨0,364⟩]⟩,
@@ -2880,8 +2533,6 @@ theorem segment075_416 : Segment quarter 75 416 448 19836 :=
     ⟨134, [⟨0,464⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_448 : Segment quarter 75 448 480 15957 :=
   Segment.checked 448 480 15957 [
     ⟨128, [⟨0,466⟩]⟩, ⟨122, [⟨0,468⟩]⟩,
@@ -2903,8 +2554,6 @@ theorem segment075_448 : Segment quarter 75 448 480 15957 :=
     ⟨0, [⟨57,491⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment075_480 : Segment quarter 75 480 512 18678 :=
   Segment.checked 480 512 18678 [
     ⟨0, [⟨62,491⟩]⟩, ⟨0, [⟨67,490⟩]⟩,
@@ -2926,8 +2575,6 @@ theorem segment075_480 : Segment quarter 75 480 512 18678 :=
     ⟨230, [⟨0,192⟩, ⟨192,439⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row075 : Segment quarter 75 0 512 148497 :=
   (Segment.join (Segment.join (Segment.join (Segment.join segment075_000 segment075_032) (Segment.join segment075_064 segment075_096)) (Segment.join (Segment.join segment075_128 segment075_160) (Segment.join segment075_192 segment075_224))) (Segment.join (Segment.join (Segment.join segment075_256 segment075_288) (Segment.join segment075_320 segment075_352)) (Segment.join (Segment.join segment075_384 segment075_416) (Segment.join segment075_448 segment075_480))))
 
@@ -2935,9 +2582,6 @@ end EHP.Certificates.QuinticPaired
 
 namespace EHP.Certificates.QuinticPaired
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_000 : Segment quarter 76 0 32 21041 :=
   Segment.checked 0 32 21041 [
     ⟨237, [⟨0,192⟩, ⟨192,434⟩]⟩, ⟨241, [⟨0,192⟩, ⟨192,431⟩]⟩,
@@ -2959,8 +2603,6 @@ theorem segment076_000 : Segment quarter 76 0 32 21041 :=
     ⟨286, [⟨0,288⟩, ⟨288,321⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_032 : Segment quarter 76 32 64 15861 :=
   Segment.checked 32 64 15861 [
     ⟨284, [⟨0,288⟩, ⟨288,317⟩]⟩, ⟨282, [⟨0,288⟩, ⟨288,312⟩]⟩,
@@ -2982,8 +2624,6 @@ theorem segment076_032 : Segment quarter 76 32 64 15861 :=
     ⟨130, [⟨0,141⟩, ⟨201,351⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_064 : Segment quarter 76 64 96 9588 :=
   Segment.checked 64 96 9588 [
     ⟨121, [⟨0,131⟩, ⟨196,355⟩]⟩, ⟨111, [⟨0,121⟩, ⟨191,358⟩]⟩,
@@ -3005,8 +2645,6 @@ theorem segment076_064 : Segment quarter 76 64 96 9588 :=
     ⟨0, [⟨62,403⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_096 : Segment quarter 76 96 128 12263 :=
   Segment.checked 96 128 12263 [
     ⟨0, [⟨58,403⟩]⟩, ⟨0, [⟨55,403⟩]⟩,
@@ -3028,8 +2666,6 @@ theorem segment076_096 : Segment quarter 76 96 128 12263 :=
     ⟨105, [⟨0,358⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_128 : Segment quarter 76 128 160 14396 :=
   Segment.checked 128 160 14396 [
     ⟨112, [⟨0,355⟩]⟩, ⟨118, [⟨0,352⟩]⟩,
@@ -3051,8 +2687,6 @@ theorem segment076_128 : Segment quarter 76 128 160 14396 :=
     ⟨157, [⟨0,206⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_160 : Segment quarter 76 160 192 3254 :=
   Segment.checked 160 192 3254 [
     ⟨153, [⟨0,198⟩]⟩, ⟨148, [⟨0,190⟩]⟩,
@@ -3074,8 +2708,6 @@ theorem segment076_160 : Segment quarter 76 160 192 3254 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_192 : Segment quarter 76 192 224 0 :=
   Segment.checked 192 224 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3097,8 +2729,6 @@ theorem segment076_192 : Segment quarter 76 192 224 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_224 : Segment quarter 76 224 256 0 :=
   Segment.checked 224 256 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3120,8 +2750,6 @@ theorem segment076_224 : Segment quarter 76 224 256 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_256 : Segment quarter 76 256 288 768 :=
   Segment.checked 256 288 768 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3143,8 +2771,6 @@ theorem segment076_256 : Segment quarter 76 256 288 768 :=
     ⟨32, [⟨20,92⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_288 : Segment quarter 76 288 320 1474 :=
   Segment.checked 288 320 1474 [
     ⟨23, [⟨20,96⟩]⟩, ⟨0, [⟨19,100⟩]⟩,
@@ -3166,8 +2792,6 @@ theorem segment076_288 : Segment quarter 76 288 320 1474 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_320 : Segment quarter 76 320 352 0 :=
   Segment.checked 320 352 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3189,8 +2813,6 @@ theorem segment076_320 : Segment quarter 76 320 352 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_352 : Segment quarter 76 352 384 644 :=
   Segment.checked 352 384 644 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3212,8 +2834,6 @@ theorem segment076_352 : Segment quarter 76 352 384 644 :=
     ⟨100, [⟨0,115⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_384 : Segment quarter 76 384 416 14792 :=
   Segment.checked 384 416 14792 [
     ⟨112, [⟨0,130⟩]⟩, ⟨123, [⟨0,143⟩]⟩,
@@ -3235,8 +2855,6 @@ theorem segment076_384 : Segment quarter 76 384 416 14792 :=
     ⟨241, [⟨0,356⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_416 : Segment quarter 76 416 448 19802 :=
   Segment.checked 416 448 19802 [
     ⟨240, [⟨0,361⟩]⟩, ⟨240, [⟨0,365⟩]⟩,
@@ -3258,8 +2876,6 @@ theorem segment076_416 : Segment quarter 76 416 448 19802 :=
     ⟨130, [⟨0,465⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_448 : Segment quarter 76 448 480 15837 :=
   Segment.checked 448 480 15837 [
     ⟨124, [⟨0,467⟩]⟩, ⟨117, [⟨0,469⟩]⟩,
@@ -3281,8 +2897,6 @@ theorem segment076_448 : Segment quarter 76 448 480 15837 :=
     ⟨0, [⟨60,490⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment076_480 : Segment quarter 76 480 512 18763 :=
   Segment.checked 480 512 18763 [
     ⟨0, [⟨64,490⟩]⟩, ⟨0, [⟨69,489⟩]⟩,
@@ -3304,8 +2918,6 @@ theorem segment076_480 : Segment quarter 76 480 512 18763 :=
     ⟨232, [⟨0,192⟩, ⟨192,437⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row076 : Segment quarter 76 0 512 148483 :=
   (Segment.join (Segment.join (Segment.join (Segment.join segment076_000 segment076_032) (Segment.join segment076_064 segment076_096)) (Segment.join (Segment.join segment076_128 segment076_160) (Segment.join segment076_192 segment076_224))) (Segment.join (Segment.join (Segment.join segment076_256 segment076_288) (Segment.join segment076_320 segment076_352)) (Segment.join (Segment.join segment076_384 segment076_416) (Segment.join segment076_448 segment076_480))))
 
@@ -3313,9 +2925,6 @@ end EHP.Certificates.QuinticPaired
 
 namespace EHP.Certificates.QuinticPaired
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_000 : Segment quarter 77 0 32 21000 :=
   Segment.checked 0 32 21000 [
     ⟨239, [⟨0,192⟩, ⟨192,432⟩]⟩, ⟨243, [⟨0,192⟩, ⟨192,429⟩]⟩,
@@ -3337,8 +2946,6 @@ theorem segment077_000 : Segment quarter 77 0 32 21000 :=
     ⟨285, [⟨0,288⟩, ⟨288,319⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_032 : Segment quarter 77 32 64 15841 :=
   Segment.checked 32 64 15841 [
     ⟨283, [⟨0,288⟩, ⟨288,314⟩]⟩, ⟨281, [⟨0,300⟩, ⟨300,310⟩]⟩,
@@ -3360,8 +2967,6 @@ theorem segment077_032 : Segment quarter 77 32 64 15841 :=
     ⟨127, [⟨0,137⟩, ⟨197,355⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_064 : Segment quarter 77 64 96 9650 :=
   Segment.checked 64 96 9650 [
     ⟨117, [⟨0,127⟩, ⟨192,358⟩]⟩, ⟨106, [⟨0,116⟩, ⟨187,361⟩]⟩,
@@ -3383,8 +2988,6 @@ theorem segment077_064 : Segment quarter 77 64 96 9650 :=
     ⟨0, [⟨59,405⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_096 : Segment quarter 77 96 128 12397 :=
   Segment.checked 96 128 12397 [
     ⟨0, [⟨56,405⟩]⟩, ⟨0, [⟨53,404⟩]⟩,
@@ -3406,8 +3009,6 @@ theorem segment077_096 : Segment quarter 77 96 128 12397 :=
     ⟨110, [⟨0,358⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_128 : Segment quarter 77 128 160 14399 :=
   Segment.checked 128 160 14399 [
     ⟨116, [⟨0,355⟩]⟩, ⟨123, [⟨0,352⟩]⟩,
@@ -3429,8 +3030,6 @@ theorem segment077_128 : Segment quarter 77 128 160 14399 :=
     ⟨156, [⟨0,203⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_160 : Segment quarter 77 160 192 3138 :=
   Segment.checked 160 192 3138 [
     ⟨152, [⟨0,195⟩]⟩, ⟨147, [⟨0,187⟩]⟩,
@@ -3452,8 +3051,6 @@ theorem segment077_160 : Segment quarter 77 160 192 3138 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_192 : Segment quarter 77 192 224 0 :=
   Segment.checked 192 224 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3475,8 +3072,6 @@ theorem segment077_192 : Segment quarter 77 192 224 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_224 : Segment quarter 77 224 256 0 :=
   Segment.checked 224 256 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3498,8 +3093,6 @@ theorem segment077_224 : Segment quarter 77 224 256 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_256 : Segment quarter 77 256 288 778 :=
   Segment.checked 256 288 778 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3521,8 +3114,6 @@ theorem segment077_256 : Segment quarter 77 256 288 778 :=
     ⟨27, [⟨20,93⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_288 : Segment quarter 77 288 320 1349 :=
   Segment.checked 288 320 1349 [
     ⟨13, [⟨20,97⟩]⟩, ⟨0, [⟨19,100⟩]⟩,
@@ -3544,8 +3135,6 @@ theorem segment077_288 : Segment quarter 77 288 320 1349 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_320 : Segment quarter 77 320 352 0 :=
   Segment.checked 320 352 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3567,8 +3156,6 @@ theorem segment077_320 : Segment quarter 77 320 352 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_352 : Segment quarter 77 352 384 751 :=
   Segment.checked 352 384 751 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3590,8 +3177,6 @@ theorem segment077_352 : Segment quarter 77 352 384 751 :=
     ⟨105, [⟨0,121⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_384 : Segment quarter 77 384 416 14927 :=
   Segment.checked 384 416 14927 [
     ⟨116, [⟨0,135⟩]⟩, ⟨127, [⟨0,148⟩]⟩,
@@ -3613,8 +3198,6 @@ theorem segment077_384 : Segment quarter 77 384 416 14927 :=
     ⟨240, [⟨0,358⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_416 : Segment quarter 77 416 448 19765 :=
   Segment.checked 416 448 19765 [
     ⟨239, [⟨0,363⟩]⟩, ⟨239, [⟨0,367⟩]⟩,
@@ -3636,8 +3219,6 @@ theorem segment077_416 : Segment quarter 77 416 448 19765 :=
     ⟨127, [⟨0,466⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_448 : Segment quarter 77 448 480 15717 :=
   Segment.checked 448 480 15717 [
     ⟨120, [⟨0,468⟩]⟩, ⟨113, [⟨0,469⟩]⟩,
@@ -3659,8 +3240,6 @@ theorem segment077_448 : Segment quarter 77 448 480 15717 :=
     ⟨0, [⟨62,490⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment077_480 : Segment quarter 77 480 512 18843 :=
   Segment.checked 480 512 18843 [
     ⟨0, [⟨67,489⟩]⟩, ⟨0, [⟨72,488⟩]⟩,
@@ -3682,8 +3261,6 @@ theorem segment077_480 : Segment quarter 77 480 512 18843 :=
     ⟨235, [⟨0,192⟩, ⟨192,435⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row077 : Segment quarter 77 0 512 148555 :=
   (Segment.join (Segment.join (Segment.join (Segment.join segment077_000 segment077_032) (Segment.join segment077_064 segment077_096)) (Segment.join (Segment.join segment077_128 segment077_160) (Segment.join segment077_192 segment077_224))) (Segment.join (Segment.join (Segment.join segment077_256 segment077_288) (Segment.join segment077_320 segment077_352)) (Segment.join (Segment.join segment077_384 segment077_416) (Segment.join segment077_448 segment077_480))))
 
@@ -3691,9 +3268,6 @@ end EHP.Certificates.QuinticPaired
 
 namespace EHP.Certificates.QuinticPaired
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_000 : Segment quarter 78 0 32 20947 :=
   Segment.checked 0 32 20947 [
     ⟨241, [⟨0,192⟩, ⟨192,430⟩]⟩, ⟨245, [⟨0,192⟩, ⟨192,384⟩, ⟨384,427⟩]⟩,
@@ -3715,8 +3289,6 @@ theorem segment078_000 : Segment quarter 78 0 32 20947 :=
     ⟨284, [⟨0,288⟩, ⟨288,316⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_032 : Segment quarter 78 32 64 15827 :=
   Segment.checked 32 64 15827 [
     ⟨282, [⟨0,288⟩, ⟨288,312⟩]⟩, ⟨280, [⟨0,288⟩, ⟨288,307⟩]⟩,
@@ -3738,8 +3310,6 @@ theorem segment078_032 : Segment quarter 78 32 64 15827 :=
     ⟨123, [⟨0,132⟩, ⟨194,359⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_064 : Segment quarter 78 64 96 9705 :=
   Segment.checked 64 96 9705 [
     ⟨113, [⟨0,122⟩, ⟨189,362⟩]⟩, ⟨102, [⟨0,111⟩, ⟨184,365⟩]⟩,
@@ -3761,8 +3331,6 @@ theorem segment078_064 : Segment quarter 78 64 96 9705 :=
     ⟨0, [⟨57,406⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_096 : Segment quarter 78 96 128 12525 :=
   Segment.checked 96 128 12525 [
     ⟨0, [⟨54,406⟩]⟩, ⟨0, [⟨50,406⟩]⟩,
@@ -3784,8 +3352,6 @@ theorem segment078_096 : Segment quarter 78 96 128 12525 :=
     ⟨114, [⟨0,357⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_128 : Segment quarter 78 128 160 14394 :=
   Segment.checked 128 160 14394 [
     ⟨121, [⟨0,354⟩]⟩, ⟨127, [⟨0,351⟩]⟩,
@@ -3807,8 +3373,6 @@ theorem segment078_128 : Segment quarter 78 128 160 14394 :=
     ⟨154, [⟨0,200⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_160 : Segment quarter 78 160 192 3004 :=
   Segment.checked 160 192 3004 [
     ⟨150, [⟨0,193⟩]⟩, ⟨145, [⟨0,184⟩]⟩,
@@ -3830,8 +3394,6 @@ theorem segment078_160 : Segment quarter 78 160 192 3004 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_192 : Segment quarter 78 192 224 0 :=
   Segment.checked 192 224 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3853,8 +3415,6 @@ theorem segment078_192 : Segment quarter 78 192 224 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_224 : Segment quarter 78 224 256 0 :=
   Segment.checked 224 256 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3876,8 +3436,6 @@ theorem segment078_224 : Segment quarter 78 224 256 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_256 : Segment quarter 78 256 288 789 :=
   Segment.checked 256 288 789 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3899,8 +3457,6 @@ theorem segment078_256 : Segment quarter 78 256 288 789 :=
     ⟨19, [⟨20,93⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_288 : Segment quarter 78 288 320 1227 :=
   Segment.checked 288 320 1227 [
     ⟨0, [⟨20,97⟩]⟩, ⟨0, [⟨19,101⟩]⟩,
@@ -3922,8 +3478,6 @@ theorem segment078_288 : Segment quarter 78 288 320 1227 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_320 : Segment quarter 78 320 352 0 :=
   Segment.checked 320 352 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3945,8 +3499,6 @@ theorem segment078_320 : Segment quarter 78 320 352 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_352 : Segment quarter 78 352 384 845 :=
   Segment.checked 352 384 845 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -3968,8 +3520,6 @@ theorem segment078_352 : Segment quarter 78 352 384 845 :=
     ⟨110, [⟨0,127⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_384 : Segment quarter 78 384 416 15062 :=
   Segment.checked 384 416 15062 [
     ⟨121, [⟨0,140⟩]⟩, ⟨131, [⟨0,152⟩]⟩,
@@ -3991,8 +3541,6 @@ theorem segment078_384 : Segment quarter 78 384 416 15062 :=
     ⟨239, [⟨0,360⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_416 : Segment quarter 78 416 448 19721 :=
   Segment.checked 416 448 19721 [
     ⟨238, [⟨0,364⟩]⟩, ⟨238, [⟨0,369⟩]⟩,
@@ -4014,8 +3562,6 @@ theorem segment078_416 : Segment quarter 78 416 448 19721 :=
     ⟨123, [⟨0,466⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_448 : Segment quarter 78 448 480 15607 :=
   Segment.checked 448 480 15607 [
     ⟨116, [⟨0,468⟩]⟩, ⟨109, [⟨0,470⟩]⟩,
@@ -4037,8 +3583,6 @@ theorem segment078_448 : Segment quarter 78 448 480 15607 :=
     ⟨0, [⟨64,489⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment078_480 : Segment quarter 78 480 512 18936 :=
   Segment.checked 480 512 18936 [
     ⟨0, [⟨69,488⟩]⟩, ⟨12, [⟨75,487⟩]⟩,
@@ -4060,8 +3604,6 @@ theorem segment078_480 : Segment quarter 78 480 512 18936 :=
     ⟨237, [⟨0,192⟩, ⟨192,433⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row078 : Segment quarter 78 0 512 148589 :=
   (Segment.join (Segment.join (Segment.join (Segment.join segment078_000 segment078_032) (Segment.join segment078_064 segment078_096)) (Segment.join (Segment.join segment078_128 segment078_160) (Segment.join segment078_192 segment078_224))) (Segment.join (Segment.join (Segment.join segment078_256 segment078_288) (Segment.join segment078_320 segment078_352)) (Segment.join (Segment.join segment078_384 segment078_416) (Segment.join segment078_448 segment078_480))))
 
@@ -4069,9 +3611,6 @@ end EHP.Certificates.QuinticPaired
 
 namespace EHP.Certificates.QuinticPaired
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_000 : Segment quarter 79 0 32 20894 :=
   Segment.checked 0 32 20894 [
     ⟨243, [⟨0,192⟩, ⟨192,408⟩, ⟨408,428⟩]⟩, ⟨247, [⟨0,192⟩, ⟨192,288⟩, ⟨288,425⟩]⟩,
@@ -4093,8 +3632,6 @@ theorem segment079_000 : Segment quarter 79 0 32 20894 :=
     ⟨284, [⟨0,288⟩, ⟨288,313⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_032 : Segment quarter 79 32 64 15813 :=
   Segment.checked 32 64 15813 [
     ⟨282, [⟨0,288⟩, ⟨288,309⟩]⟩, ⟨280, [⟨0,288⟩, ⟨288,304⟩]⟩,
@@ -4116,8 +3653,6 @@ theorem segment079_032 : Segment quarter 79 32 64 15813 :=
     ⟨118, [⟨0,128⟩, ⟨190,362⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_064 : Segment quarter 79 64 96 9779 :=
   Segment.checked 64 96 9779 [
     ⟨108, [⟨0,118⟩, ⟨185,365⟩]⟩, ⟨97, [⟨0,106⟩, ⟨180,368⟩]⟩,
@@ -4139,8 +3674,6 @@ theorem segment079_064 : Segment quarter 79 64 96 9779 :=
     ⟨0, [⟨55,407⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_096 : Segment quarter 79 96 128 12639 :=
   Segment.checked 96 128 12639 [
     ⟨0, [⟨51,407⟩]⟩, ⟨0, [⟨48,407⟩]⟩,
@@ -4162,8 +3695,6 @@ theorem segment079_096 : Segment quarter 79 96 128 12639 :=
     ⟨119, [⟨0,357⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_128 : Segment quarter 79 128 160 14392 :=
   Segment.checked 128 160 14392 [
     ⟨125, [⟨0,354⟩]⟩, ⟨130, [⟨0,351⟩]⟩,
@@ -4185,8 +3716,6 @@ theorem segment079_128 : Segment quarter 79 128 160 14392 :=
     ⟨153, [⟨0,198⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_160 : Segment quarter 79 160 192 2863 :=
   Segment.checked 160 192 2863 [
     ⟨149, [⟨0,190⟩]⟩, ⟨144, [⟨0,181⟩]⟩,
@@ -4208,8 +3737,6 @@ theorem segment079_160 : Segment quarter 79 160 192 2863 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_192 : Segment quarter 79 192 224 0 :=
   Segment.checked 192 224 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -4231,8 +3758,6 @@ theorem segment079_192 : Segment quarter 79 192 224 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_224 : Segment quarter 79 224 256 0 :=
   Segment.checked 224 256 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -4254,8 +3779,6 @@ theorem segment079_224 : Segment quarter 79 224 256 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_256 : Segment quarter 79 256 288 789 :=
   Segment.checked 256 288 789 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -4277,8 +3800,6 @@ theorem segment079_256 : Segment quarter 79 256 288 789 :=
     ⟨0, [⟨20,94⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_288 : Segment quarter 79 288 320 1114 :=
   Segment.checked 288 320 1114 [
     ⟨0, [⟨20,97⟩]⟩, ⟨0, [⟨19,100⟩]⟩,
@@ -4300,8 +3821,6 @@ theorem segment079_288 : Segment quarter 79 288 320 1114 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_320 : Segment quarter 79 320 352 0 :=
   Segment.checked 320 352 0 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -4323,8 +3842,6 @@ theorem segment079_320 : Segment quarter 79 320 352 0 :=
     ⟨0, []⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_352 : Segment quarter 79 352 384 921 :=
   Segment.checked 352 384 921 [
     ⟨0, []⟩, ⟨0, []⟩,
@@ -4346,8 +3863,6 @@ theorem segment079_352 : Segment quarter 79 352 384 921 :=
     ⟨114, [⟨0,132⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_384 : Segment quarter 79 384 416 15188 :=
   Segment.checked 384 416 15188 [
     ⟨125, [⟨0,145⟩]⟩, ⟨134, [⟨0,157⟩]⟩,
@@ -4369,8 +3884,6 @@ theorem segment079_384 : Segment quarter 79 384 416 15188 :=
     ⟨238, [⟨0,362⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_416 : Segment quarter 79 416 448 19681 :=
   Segment.checked 416 448 19681 [
     ⟨238, [⟨0,366⟩]⟩, ⟨237, [⟨0,371⟩]⟩,
@@ -4392,8 +3905,6 @@ theorem segment079_416 : Segment quarter 79 416 448 19681 :=
     ⟨118, [⟨0,467⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_448 : Segment quarter 79 448 480 15485 :=
   Segment.checked 448 480 15485 [
     ⟨112, [⟨0,469⟩]⟩, ⟨104, [⟨0,470⟩]⟩,
@@ -4415,8 +3926,6 @@ theorem segment079_448 : Segment quarter 79 448 480 15485 :=
     ⟨0, [⟨67,488⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem segment079_480 : Segment quarter 79 480 512 19021 :=
   Segment.checked 480 512 19021 [
     ⟨0, [⟨72,487⟩]⟩, ⟨24, [⟨77,487⟩]⟩,
@@ -4438,8 +3947,6 @@ theorem segment079_480 : Segment quarter 79 480 512 19021 :=
     ⟨239, [⟨0,192⟩, ⟨192,431⟩]⟩
   ] (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
 theorem row079 : Segment quarter 79 0 512 148579 :=
   (Segment.join (Segment.join (Segment.join (Segment.join segment079_000 segment079_032) (Segment.join segment079_064 segment079_096)) (Segment.join (Segment.join segment079_128 segment079_160) (Segment.join segment079_192 segment079_224))) (Segment.join (Segment.join (Segment.join segment079_256 segment079_288) (Segment.join segment079_320 segment079_352)) (Segment.join (Segment.join segment079_384 segment079_416) (Segment.join segment079_448 segment079_480))))
 

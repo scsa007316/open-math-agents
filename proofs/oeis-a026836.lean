@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a026836
 import Mathlib
+open Finset
 
 open OMA.S_oeis_a026836
 
@@ -12,39 +13,39 @@ private def D (n : ℕ) : Finset (Finset ℕ) :=
 private lemma T_eq_card_D (n k : ℕ) :
     T n k = ((D n).filter (fun S => S.sup id = k)).card := by
   unfold T D
-  refine Finset.card_nbij'
+  refine card_nbij'
     (fun P => P.parts.toFinset)
     (fun S =>
       if h : S ⊆ Finset.Icc 1 n ∧ S.sum id = n then
         ⟨S.val,
-          fun hi => (Finset.mem_Icc.mp (h.1 hi)).1,
+          fun hi => (mem_Icc.mp (h.1 hi)).1,
           by
             have h2 : (S.val.map id).sum = n := h.2
             rwa [Multiset.map_id] at h2⟩
       else Nat.Partition.indiscrete n)
     ?_ ?_ ?_ ?_
   · intro P hP
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_powerset] at hP ⊢
+    simp only [mem_coe, mem_filter, mem_univ, true_and, mem_powerset] at hP ⊢
     refine ⟨⟨?_, ?_⟩, hP.2⟩
     · intro x hx
       rw [Multiset.mem_toFinset] at hx
-      exact Finset.mem_Icc.mpr ⟨P.parts_pos hx, P.le_of_mem_parts hx⟩
+      exact mem_Icc.mpr ⟨P.parts_pos hx, P.le_of_mem_parts hx⟩
     · have heq : P.parts.toFinset.val = P.parts := Multiset.dedup_eq_self.mpr hP.1
       change (P.parts.toFinset.val.map id).sum = n
       rw [heq, Multiset.map_id, P.parts_sum]
   · intro S hS
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_powerset] at hS ⊢
+    simp only [mem_coe, mem_filter, mem_univ, true_and, mem_powerset] at hS ⊢
     rw [dif_pos hS.1]
     have hto : (S.val).toFinset = S := by
       ext x; simp
     exact ⟨S.nodup, by rw [hto]; exact hS.2⟩
   · intro P hP
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hP
+    simp only [mem_coe, mem_filter, mem_univ, true_and] at hP
     dsimp only
     have hcond : P.parts.toFinset ⊆ Finset.Icc 1 n ∧ P.parts.toFinset.sum id = n := by
       refine ⟨fun x hx => ?_, ?_⟩
       · rw [Multiset.mem_toFinset] at hx
-        exact Finset.mem_Icc.mpr ⟨P.parts_pos hx, P.le_of_mem_parts hx⟩
+        exact mem_Icc.mpr ⟨P.parts_pos hx, P.le_of_mem_parts hx⟩
       · have heq : P.parts.toFinset.val = P.parts := Multiset.dedup_eq_self.mpr hP.1
         change (P.parts.toFinset.val.map id).sum = n
         rw [heq, Multiset.map_id, P.parts_sum]
@@ -52,7 +53,7 @@ private lemma T_eq_card_D (n k : ℕ) :
     apply Nat.Partition.ext
     exact Multiset.dedup_eq_self.mpr hP.1
   · intro S hS
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_powerset] at hS
+    simp only [mem_coe, mem_filter, mem_powerset] at hS
     dsimp only
     rw [dif_pos hS.1]
     ext x; simp
@@ -62,21 +63,21 @@ private lemma sum_T_eq_sum_D {n : ℕ} (hn : 1 ≤ n) :
     ∑ S ∈ D n, (-1 : ℤ) ^ (n - S.sup id) := by
   have hmaps : ∀ S ∈ D n, S.sup id ∈ Finset.Icc 1 n := by
     intro S hS
-    simp only [D, Finset.mem_filter, Finset.mem_powerset] at hS
+    simp only [D, mem_filter, mem_powerset] at hS
     have hne : S.Nonempty := by
       by_contra hemp
-      rw [Finset.not_nonempty_iff_eq_empty] at hemp
-      rw [hemp, Finset.sum_empty] at hS
+      rw [not_nonempty_iff_eq_empty] at hemp
+      rw [hemp, sum_empty] at hS
       omega
-    obtain ⟨x, hx, hsup⟩ := Finset.exists_mem_eq_sup S hne id
+    obtain ⟨x, hx, hsup⟩ := exists_mem_eq_sup S hne id
     rw [hsup]
     exact hS.1 hx
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [← sum_fiberwise_of_maps_to hmaps]
+  refine sum_congr rfl fun k _ => ?_
   have hconst : ∀ S ∈ (D n).filter (fun S => S.sup id = k),
       (-1 : ℤ) ^ (n - S.sup id) = (-1 : ℤ) ^ (n - k) :=
-    fun S hS => by rw [(Finset.mem_filter.mp hS).2]
-  rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul, mul_comm, T_eq_card_D]
+    fun S hS => by rw [(mem_filter.mp hS).2]
+  rw [sum_congr rfl hconst, sum_const, nsmul_eq_mul, mul_comm, T_eq_card_D]
 
 /-- Length of the top consecutive run ending at `m` inside `S`. -/
 private def slopeAux (S : Finset ℕ) : ℕ → ℕ
@@ -152,9 +153,9 @@ private lemma sum_Icc_eq (a b : ℕ) (hab : a ≤ b) :
     · subst hak; simp; ring
     · have hle : a ≤ k := by omega
       have hsplit : Finset.Icc a (k + 1) = insert (k + 1) (Finset.Icc a k) := by
-        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+        ext x; simp only [mem_Icc, mem_insert]; omega
       have hnot : k + 1 ∉ Finset.Icc a k := by simp
-      rw [hsplit, Finset.sum_insert hnot, mul_add, ih hle]
+      rw [hsplit, sum_insert hnot, mul_add, ih hle]
       have hsub : k + 1 + 1 - a = (k + 1 - a) + 1 := by omega
       rw [hsub]
       dsimp only [id]
@@ -172,65 +173,65 @@ private lemma isFixed_iff_params {S : Finset ℕ} (hne : S.Nonempty) (hpos : ∀
     isFixed S ↔ (s = t ∧ M = 2 * t - 1) ∨ (s = t + 1 ∧ M = 2 * t) := by
   intro s M t
   have h0not : 0 ∉ S := fun h0 => by have := hpos 0 h0; omega
-  have hM_mem : M ∈ S := Finset.max'_mem S hne
-  have hs_mem : s ∈ S := Finset.min'_mem S hne
+  have hM_mem : M ∈ S := max'_mem S hne
+  have hs_mem : s ∈ S := min'_mem S hne
   have hs_pos : 1 ≤ s := hpos s hs_mem
   have hM_pos : 1 ≤ M := hpos M hM_mem
   have ht_pos : 1 ≤ t := slopeAux_pos hM_pos hM_mem
   have ht_le : t ≤ M := slopeAux_le S M
   have hrun : ∀ x, M + 1 - t ≤ x → x ≤ M → x ∈ S := mem_of_slopeAux
   have hgap : M - t ∉ S := notMem_sub_slopeAux h0not M
-  have hs_le : s ≤ M + 1 - t := Finset.min'_le S _ (hrun (M + 1 - t) le_rfl (by omega))
+  have hs_le : s ≤ M + 1 - t := min'_le S _ (hrun (M + 1 - t) le_rfl (by omega))
   constructor
   · rintro (⟨r, hr, rfl⟩ | ⟨r, hr, rfl⟩)
     · have hMeq : M = 2 * r - 1 := by
         apply le_antisymm
-        · exact Finset.max'_le _ _ _ fun x hx => (Finset.mem_Icc.mp hx).2
-        · exact Finset.le_max' _ _ (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)
+        · exact max'_le _ _ _ fun x hx => (mem_Icc.mp hx).2
+        · exact le_max' _ _ (mem_Icc.mpr ⟨by omega, le_rfl⟩)
       have hseq : s = r := by
         apply le_antisymm
-        · exact Finset.min'_le _ _ (Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩)
-        · exact Finset.le_min' _ _ _ fun x hx => (Finset.mem_Icc.mp hx).1
+        · exact min'_le _ _ (mem_Icc.mpr ⟨le_rfl, by omega⟩)
+        · exact le_min' _ _ _ fun x hx => (mem_Icc.mp hx).1
       have hteq : t = r := by
         dsimp only [t]; rw [hMeq]
         refine slopeAux_eq_of_run (by omega) ?_ ?_
-        · intro x hx1 hx2; exact Finset.mem_Icc.mpr ⟨by omega, hx2⟩
-        · simp [Finset.mem_Icc]; omega
+        · intro x hx1 hx2; exact mem_Icc.mpr ⟨by omega, hx2⟩
+        · simp [mem_Icc]; omega
       left; exact ⟨by omega, by omega⟩
     · have hMeq : M = 2 * r := by
         apply le_antisymm
-        · exact Finset.max'_le _ _ _ fun x hx => (Finset.mem_Icc.mp hx).2
-        · exact Finset.le_max' _ _ (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)
+        · exact max'_le _ _ _ fun x hx => (mem_Icc.mp hx).2
+        · exact le_max' _ _ (mem_Icc.mpr ⟨by omega, le_rfl⟩)
       have hseq : s = r + 1 := by
         apply le_antisymm
-        · exact Finset.min'_le _ _ (Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩)
-        · exact Finset.le_min' _ _ _ fun x hx => (Finset.mem_Icc.mp hx).1
+        · exact min'_le _ _ (mem_Icc.mpr ⟨le_rfl, by omega⟩)
+        · exact le_min' _ _ _ fun x hx => (mem_Icc.mp hx).1
       have hteq : t = r := by
         dsimp only [t]; rw [hMeq]
         refine slopeAux_eq_of_run (by omega) ?_ ?_
-        · intro x hx1 hx2; exact Finset.mem_Icc.mpr ⟨by omega, hx2⟩
-        · simp [Finset.mem_Icc]; omega
+        · intro x hx1 hx2; exact mem_Icc.mpr ⟨by omega, hx2⟩
+        · simp [mem_Icc]; omega
       right; exact ⟨by omega, by omega⟩
   · rintro (⟨hst, hMt⟩ | ⟨hst, hMt⟩)
     · left
       refine ⟨t, ht_pos, ?_⟩
       ext x
-      simp only [Finset.mem_Icc]
+      simp only [mem_Icc]
       constructor
       · intro hx
-        have h1 : s ≤ x := Finset.min'_le S x hx
-        have h2 : x ≤ M := Finset.le_max' S x hx
+        have h1 : s ≤ x := min'_le S x hx
+        have h2 : x ≤ M := le_max' S x hx
         omega
       · intro ⟨h1, h2⟩
         exact hrun x (by omega) (by omega)
     · right
       refine ⟨t, ht_pos, ?_⟩
       ext x
-      simp only [Finset.mem_Icc]
+      simp only [mem_Icc]
       constructor
       · intro hx
-        have h1 : s ≤ x := Finset.min'_le S x hx
-        have h2 : x ≤ M := Finset.le_max' S x hx
+        have h1 : s ≤ x := min'_le S x hx
+        have h2 : x ≤ M := le_max' S x hx
         omega
       · intro ⟨h1, h2⟩
         exact hrun x (by omega) (by omega)
@@ -270,26 +271,26 @@ private lemma franklin_case2 {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
     franklin S ∈ D n ∧
     franklin (franklin S) = S ∧
     (¬ isFixed S → (-1 : ℤ) ^ (n - (franklin S).sup id) = -((-1 : ℤ) ^ (n - S.sup id))) := by
-  have hS_sub : S ⊆ Finset.Icc 1 n := (Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1)
-  have hS_sum : S.sum id = n := (Finset.mem_filter.mp hS).2
-  have hpos : ∀ x ∈ S, 1 ≤ x := fun x hx => (Finset.mem_Icc.mp (hS_sub hx)).1
+  have hS_sub : S ⊆ Finset.Icc 1 n := (mem_powerset.mp (mem_filter.mp hS).1)
+  have hS_sum : S.sum id = n := (mem_filter.mp hS).2
+  have hpos : ∀ x ∈ S, 1 ≤ x := fun x hx => (mem_Icc.mp (hS_sub hx)).1
   have h0not : 0 ∉ S := fun h0 => by have := hpos 0 h0; omega
   set s := S.min' hne
   set M := S.max' hne
   set t := slopeAux S M
-  have hs_mem : s ∈ S := Finset.min'_mem S hne
-  have hM_mem : M ∈ S := Finset.max'_mem S hne
+  have hs_mem : s ∈ S := min'_mem S hne
+  have hM_mem : M ∈ S := max'_mem S hne
   have hs_pos : 1 ≤ s := hpos s hs_mem
   have hM_pos : 1 ≤ M := hpos M hM_mem
   have ht_pos : 1 ≤ t := slopeAux_pos hM_pos hM_mem
   have ht_le : t ≤ M := slopeAux_le S M
   have hrun : ∀ x, M + 1 - t ≤ x → x ≤ M → x ∈ S := mem_of_slopeAux
   have hgap : M - t ∉ S := notMem_sub_slopeAux h0not M
-  have hs_le_run : s ≤ M + 1 - t := Finset.min'_le S _ (hrun (M + 1 - t) le_rfl (by omega))
+  have hs_le_run : s ≤ M + 1 - t := min'_le S _ (hrun (M + 1 - t) le_rfl (by omega))
   have hsup_eq : S.sup id = M := by
     apply le_antisymm
-    · exact Finset.sup_le fun x hx => Finset.le_max' S x hx
-    · exact Finset.le_sup (f := id) hM_mem
+    · exact Finset.sup_le fun x hx => le_max' S x hx
+    · exact le_sup (f := id) hM_mem
   have hnotB : ¬ (s = t + 1 ∧ M = 2 * t) := fun h => hfix (Or.inr h)
   have hlt_cut : t + 1 < M + 1 - t := by
     by_contra hge
@@ -299,8 +300,8 @@ private lemma franklin_case2 {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
   set f2 : ℕ → ℕ := fun x => if M + 1 - t ≤ x then x - 1 else x
   have hf2_inj : Set.InjOn f2 (S : Set ℕ) := by
     intro x hx y hy hxy
-    have hxS : x ∈ S := Finset.mem_coe.mp hx
-    have hyS : y ∈ S := Finset.mem_coe.mp hy
+    have hxS : x ∈ S := mem_coe.mp hx
+    have hyS : y ∈ S := mem_coe.mp hy
     have hxne : x ≠ M - t := fun h => hgap (h ▸ hxS)
     have hyne : y ≠ M - t := fun h => hgap (h ▸ hyS)
     dsimp only [f2] at hxy
@@ -309,62 +310,62 @@ private lemma franklin_case2 {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
   have hfS : franklin S = S' := franklin_of_gt hne hfix hst
   have ht_not_im : t ∉ S.image f2 := by
     intro hmem
-    rcases Finset.mem_image.mp hmem with ⟨x, hxS, hfx⟩
-    have hxge : s ≤ x := Finset.min'_le S x hxS
+    rcases mem_image.mp hmem with ⟨x, hxS, hfx⟩
+    have hxge : s ≤ x := min'_le S x hxS
     dsimp only [f2] at hfx
     split_ifs at hfx <;> omega
-  have hne' : S'.Nonempty := ⟨t, Finset.mem_insert_self t _⟩
+  have hne' : S'.Nonempty := ⟨t, mem_insert_self t _⟩
   have hS'_sum : S'.sum id = n := by
-    rw [Finset.sum_insert ht_not_im, Finset.sum_image hf2_inj]
+    rw [sum_insert ht_not_im, sum_image hf2_inj]
     have hrew : ∀ x ∈ S, id (f2 x) + (if M + 1 - t ≤ x then 1 else 0) = id x := by
       intro x hxS; dsimp only [id, f2]; have := hpos x hxS; split_ifs <;> omega
     have hsum_add : (∑ x ∈ S, id (f2 x)) + (∑ x ∈ S, if M + 1 - t ≤ x then 1 else 0) = n := by
-      rw [← Finset.sum_add_distrib, Finset.sum_congr rfl hrew, hS_sum]
+      rw [← sum_add_distrib, sum_congr rfl hrew, hS_sum]
     have hfilt : S.filter (fun x => M + 1 - t ≤ x) = Finset.Icc (M + 1 - t) M := by
       ext x
-      simp only [Finset.mem_filter, Finset.mem_Icc]
+      simp only [mem_filter, mem_Icc]
       constructor
-      · rintro ⟨hxS, hge⟩; exact ⟨hge, Finset.le_max' S x hxS⟩
+      · rintro ⟨hxS, hge⟩; exact ⟨hge, le_max' S x hxS⟩
       · rintro ⟨h1, h2⟩; exact ⟨hrun x h1 h2, h1⟩
-    rw [Finset.sum_boole, Nat.cast_id, hfilt, Nat.card_Icc] at hsum_add
+    rw [sum_boole, Nat.cast_id, hfilt, Nat.card_Icc] at hsum_add
     dsimp only [id] at hsum_add ⊢
     omega
   have hS'_sub : S' ⊆ Finset.Icc 1 n := by
     intro y hy
     have h1 : 1 ≤ y := by
-      rcases Finset.mem_insert.mp hy with rfl | him
+      rcases mem_insert.mp hy with rfl | him
       · exact ht_pos
-      · rcases Finset.mem_image.mp him with ⟨x, hxS, rfl⟩
+      · rcases mem_image.mp him with ⟨x, hxS, rfl⟩
         have := hpos x hxS
         dsimp only [f2]; split_ifs <;> omega
     have h2 : y ≤ n := by
       rw [← hS'_sum]
-      exact Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hy
-    exact Finset.mem_Icc.mpr ⟨h1, h2⟩
-  have hS'_mem : S' ∈ D n := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hS'_sub, hS'_sum⟩
+      exact single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hy
+    exact mem_Icc.mpr ⟨h1, h2⟩
+  have hS'_mem : S' ∈ D n := mem_filter.mpr ⟨mem_powerset.mpr hS'_sub, hS'_sum⟩
   have hM' : S'.max' hne' = M - 1 := by
     apply le_antisymm
-    · refine Finset.max'_le _ _ _ fun y hy => ?_
-      rcases Finset.mem_insert.mp hy with rfl | him
+    · refine max'_le _ _ _ fun y hy => ?_
+      rcases mem_insert.mp hy with rfl | him
       · omega
-      · rcases Finset.mem_image.mp him with ⟨x, hxS, rfl⟩
-        have hxle : x ≤ M := Finset.le_max' S x hxS
+      · rcases mem_image.mp him with ⟨x, hxS, rfl⟩
+        have hxle : x ≤ M := le_max' S x hxS
         have hxne : x ≠ M - t := fun h => hgap (h ▸ hxS)
         dsimp only [f2]; split_ifs <;> omega
     · have hfM : f2 M = M - 1 := by dsimp only [f2]; rw [if_pos (by omega)]
-      exact hfM ▸ Finset.le_max' S' (f2 M) (Finset.mem_insert_of_mem (Finset.mem_image_of_mem f2 hM_mem))
+      exact hfM ▸ le_max' S' (f2 M) (mem_insert_of_mem (mem_image_of_mem f2 hM_mem))
   have hsup' : S'.sup id = M - 1 := by
     apply le_antisymm
-    · exact Finset.sup_le fun y hy => (Finset.le_max' S' y hy).trans_eq hM'
-    · exact hM' ▸ Finset.le_sup (f := id) (Finset.max'_mem S' hne')
+    · exact Finset.sup_le fun y hy => (le_max' S' y hy).trans_eq hM'
+    · exact hM' ▸ le_sup (f := id) (max'_mem S' hne')
   have hs' : S'.min' hne' = t := by
     apply le_antisymm
-    · exact Finset.min'_le S' t (Finset.mem_insert_self t _)
-    · refine Finset.le_min' S' hne' _ fun y hy => ?_
-      rcases Finset.mem_insert.mp hy with rfl | him
+    · exact min'_le S' t (mem_insert_self t _)
+    · refine le_min' S' hne' _ fun y hy => ?_
+      rcases mem_insert.mp hy with rfl | him
       · exact le_rfl
-      · rcases Finset.mem_image.mp him with ⟨x, hxS, rfl⟩
-        have hxge : s ≤ x := Finset.min'_le S x hxS
+      · rcases mem_image.mp him with ⟨x, hxS, rfl⟩
+        have hxge : s ≤ x := min'_le S x hxS
         dsimp only [f2]; split_ifs <;> omega
   have ht'_ge : t ≤ slopeAux S' (M - 1) := by
     have hrun' : ∀ j : ℕ, j ≤ t → j ≤ slopeAux S' (M - 1) := by
@@ -373,9 +374,9 @@ private lemma franklin_case2 {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
         intro x hx1 hx2
         have hx1S : x + 1 ∈ S := hrun (x + 1) (by omega) (by omega)
         have hfx : f2 (x + 1) = x := by dsimp only [f2]; rw [if_pos (by omega)]; omega
-        exact Finset.mem_insert_of_mem (hfx ▸ Finset.mem_image_of_mem f2 hx1S)
+        exact mem_insert_of_mem (hfx ▸ mem_image_of_mem f2 hx1S)
       by_contra hlt
-      have h0' : 0 ∉ S' := fun h0 => by have := (Finset.mem_Icc.mp (hS'_sub h0)).1; omega
+      have h0' : 0 ∉ S' := fun h0 => by have := (mem_Icc.mp (hS'_sub h0)).1; omega
       have hgap' : (M - 1) - slopeAux S' (M - 1) ∉ S' := notMem_sub_slopeAux h0' (M - 1)
       exact hgap' (hmem_run ((M - 1) - slopeAux S' (M - 1)) (by omega) (by omega))
     exact hrun' t le_rfl
@@ -389,10 +390,10 @@ private lemma franklin_case2 {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
     unfold franklin
     rw [dif_pos hne']; dsimp only
     rw [if_neg hnotfix', hM', hs', if_pos ht'_ge]
-    have her : S'.erase t = S.image f2 := Finset.erase_insert ht_not_im
+    have her : S'.erase t = S.image f2 := erase_insert ht_not_im
     rw [her]
     ext z
-    simp only [Finset.mem_image]
+    simp only [mem_image]
     constructor
     · rintro ⟨y, ⟨x, hxS, rfl⟩, rfl⟩
       have hxne : x ≠ M - t := fun h => hgap (h ▸ hxS)
@@ -405,7 +406,7 @@ private lemma franklin_case2 {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
       dsimp only [f2]; have := hpos z hzS; split_ifs <;> omega
   refine ⟨hfS ▸ hS'_mem, by rw [hfS, hinv], fun _ => ?_⟩
   rw [hfS, hsup', hsup_eq]
-  have hMle : M ≤ n := (Finset.mem_Icc.mp (hS_sub hM_mem)).2
+  have hMle : M ≤ n := (mem_Icc.mp (hS_sub hM_mem)).2
   have hsub : n - (M - 1) = (n - M) + 1 := by omega
   rw [hsub, pow_succ]
   ring
@@ -414,30 +415,30 @@ private lemma franklin_props {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
     franklin S ∈ D n ∧
     franklin (franklin S) = S ∧
     (¬ isFixed S → (-1 : ℤ) ^ (n - (franklin S).sup id) = -((-1 : ℤ) ^ (n - S.sup id))) := by
-  have hS_sub : S ⊆ Finset.Icc 1 n := (Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1)
-  have hS_sum : S.sum id = n := (Finset.mem_filter.mp hS).2
-  have hpos : ∀ x ∈ S, 1 ≤ x := fun x hx => (Finset.mem_Icc.mp (hS_sub hx)).1
+  have hS_sub : S ⊆ Finset.Icc 1 n := (mem_powerset.mp (mem_filter.mp hS).1)
+  have hS_sum : S.sum id = n := (mem_filter.mp hS).2
+  have hpos : ∀ x ∈ S, 1 ≤ x := fun x hx => (mem_Icc.mp (hS_sub hx)).1
   have h0not : 0 ∉ S := fun h0 => by have := hpos 0 h0; omega
   have hne : S.Nonempty := by
     by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    rw [hemp, Finset.sum_empty] at hS_sum; omega
+    rw [not_nonempty_iff_eq_empty] at hemp
+    rw [hemp, sum_empty] at hS_sum; omega
   set s := S.min' hne
   set M := S.max' hne
   set t := slopeAux S M
-  have hs_mem : s ∈ S := Finset.min'_mem S hne
-  have hM_mem : M ∈ S := Finset.max'_mem S hne
+  have hs_mem : s ∈ S := min'_mem S hne
+  have hM_mem : M ∈ S := max'_mem S hne
   have hs_pos : 1 ≤ s := hpos s hs_mem
   have hM_pos : 1 ≤ M := hpos M hM_mem
   have ht_pos : 1 ≤ t := slopeAux_pos hM_pos hM_mem
   have ht_le : t ≤ M := slopeAux_le S M
   have hrun : ∀ x, M + 1 - t ≤ x → x ≤ M → x ∈ S := mem_of_slopeAux
   have hgap : M - t ∉ S := notMem_sub_slopeAux h0not M
-  have hs_le_run : s ≤ M + 1 - t := Finset.min'_le S _ (hrun (M + 1 - t) le_rfl (by omega))
+  have hs_le_run : s ≤ M + 1 - t := min'_le S _ (hrun (M + 1 - t) le_rfl (by omega))
   have hsup_eq : S.sup id = M := by
     apply le_antisymm
-    · exact Finset.sup_le fun x hx => Finset.le_max' S x hx
-    · exact Finset.le_sup (f := id) hM_mem
+    · exact Finset.sup_le fun x hx => le_max' S x hx
+    · exact le_sup (f := id) hM_mem
   have hfix_iff := isFixed_iff_params hne hpos
   by_cases hfix : (s = t ∧ M = 2 * t - 1) ∨ (s = t + 1 ∧ M = 2 * t)
   · have hfS : franklin S = S := by
@@ -461,56 +462,56 @@ private lemma franklin_props {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
         unfold franklin; rw [dif_pos hne]; dsimp only; rw [if_neg hfix, if_pos hst]
       have htop_mem : ∀ x, M + 1 - s ≤ x → x ≤ M → x ∈ S.erase s := by
         intro x hx1 hx2
-        exact Finset.mem_erase.mpr ⟨by omega, hrun x (by omega) hx2⟩
+        exact mem_erase.mpr ⟨by omega, hrun x (by omega) hx2⟩
       have hM_er : M ∈ S.erase s := htop_mem M (by omega) le_rfl
-      have hne' : S'.Nonempty := ⟨f1 M, Finset.mem_image_of_mem f1 hM_er⟩
+      have hne' : S'.Nonempty := ⟨f1 M, mem_image_of_mem f1 hM_er⟩
       have hS'_sum : S'.sum id = n := by
-        rw [Finset.sum_image (fun a _ b _ h => hf1_strict.injective h)]
+        rw [sum_image (fun a _ b _ h => hf1_strict.injective h)]
         have hrew : ∀ x ∈ S.erase s, id (f1 x) = id x + if M + 1 - s ≤ x then 1 else 0 := by
           intro x _; dsimp only [id, f1]; split_ifs <;> omega
-        rw [Finset.sum_congr rfl hrew, Finset.sum_add_distrib]
+        rw [sum_congr rfl hrew, sum_add_distrib]
         have hfilt : (S.erase s).filter (fun x => M + 1 - s ≤ x) = Finset.Icc (M + 1 - s) M := by
           ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_Icc]
+          simp only [mem_filter, mem_erase, mem_Icc]
           constructor
-          · rintro ⟨⟨_, hxS⟩, hge⟩; exact ⟨hge, Finset.le_max' S x hxS⟩
+          · rintro ⟨⟨_, hxS⟩, hge⟩; exact ⟨hge, le_max' S x hxS⟩
           · rintro ⟨h1, h2⟩; exact ⟨⟨by omega, hrun x (by omega) h2⟩, h1⟩
-        rw [Finset.sum_boole, Nat.cast_id, hfilt, Nat.card_Icc]
+        rw [sum_boole, Nat.cast_id, hfilt, Nat.card_Icc]
         have her_sum : s + (S.erase s).sum id = n := by
-          have := Finset.add_sum_erase S id hs_mem
+          have := add_sum_erase S id hs_mem
           rw [hS_sum] at this
           exact this
         change (S.erase s).sum id + (M + 1 - (M + 1 - s)) = n
         omega
       have hS'_sub : S' ⊆ Finset.Icc 1 n := by
         intro y hy
-        rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
-        have hxS : x ∈ S := Finset.mem_of_mem_erase hx
+        rcases mem_image.mp hy with ⟨x, hx, rfl⟩
+        have hxS : x ∈ S := mem_of_mem_erase hx
         have h1 : 1 ≤ f1 x := by dsimp only [f1]; have := hpos x hxS; split_ifs <;> omega
         have h2 : f1 x ≤ n := by
           rw [← hS'_sum]
-          exact Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _)
-            (Finset.mem_image_of_mem f1 hx)
-        exact Finset.mem_Icc.mpr ⟨h1, h2⟩
-      have hS'_mem : S' ∈ D n := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hS'_sub, hS'_sum⟩
+          exact single_le_sum (f := id) (fun _ _ => Nat.zero_le _)
+            (mem_image_of_mem f1 hx)
+        exact mem_Icc.mpr ⟨h1, h2⟩
+      have hS'_mem : S' ∈ D n := mem_filter.mpr ⟨mem_powerset.mpr hS'_sub, hS'_sum⟩
       have hM' : S'.max' hne' = M + 1 := by
         apply le_antisymm
-        · refine Finset.max'_le _ _ _ fun y hy => ?_
-          rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
-          have hxle : x ≤ M := Finset.le_max' S x (Finset.mem_of_mem_erase hx)
+        · refine max'_le _ _ _ fun y hy => ?_
+          rcases mem_image.mp hy with ⟨x, hx, rfl⟩
+          have hxle : x ≤ M := le_max' S x (mem_of_mem_erase hx)
           dsimp only [f1]; split_ifs <;> omega
         · have hfM : f1 M = M + 1 := by dsimp only [f1]; rw [if_pos (by omega)]
-          exact hfM ▸ Finset.le_max' S' (f1 M) (Finset.mem_image_of_mem f1 hM_er)
+          exact hfM ▸ le_max' S' (f1 M) (mem_image_of_mem f1 hM_er)
       have hsup' : S'.sup id = M + 1 := by
         apply le_antisymm
-        · exact Finset.sup_le fun y hy => (Finset.le_max' S' y hy).trans_eq hM'
-        · exact hM' ▸ Finset.le_sup (f := id) (Finset.max'_mem S' hne')
+        · exact Finset.sup_le fun y hy => (le_max' S' y hy).trans_eq hM'
+        · exact hM' ▸ le_sup (f := id) (max'_mem S' hne')
       have hs'_gt : s < S'.min' hne' := by
         have hle : s + 1 ≤ S'.min' hne' := by
-          refine Finset.le_min' S' hne' (s + 1) fun y hy => ?_
-          rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
-          have hxne : x ≠ s := (Finset.mem_erase.mp hx).1
-          have hxge : s ≤ x := Finset.min'_le S x (Finset.mem_of_mem_erase hx)
+          refine le_min' S' hne' (s + 1) fun y hy => ?_
+          rcases mem_image.mp hy with ⟨x, hx, rfl⟩
+          have hxne : x ≠ s := (mem_erase.mp hx).1
+          have hxge : s ≤ x := min'_le S x (mem_of_mem_erase hx)
           dsimp only [f1]; split_ifs <;> omega
         omega
       have ht' : slopeAux S' (M + 1) = s := by
@@ -518,9 +519,9 @@ private lemma franklin_props {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
         · intro y hy1 hy2
           have hx : y - 1 ∈ S.erase s := htop_mem (y - 1) (by omega) (by omega)
           have hfx : f1 (y - 1) = y := by dsimp only [f1]; rw [if_pos (by omega)]; omega
-          exact hfx ▸ Finset.mem_image_of_mem f1 hx
+          exact hfx ▸ mem_image_of_mem f1 hx
         · intro hmem
-          rcases Finset.mem_image.mp hmem with ⟨x, _, hfx⟩
+          rcases mem_image.mp hmem with ⟨x, _, hfx⟩
           dsimp only [f1] at hfx
           split_ifs at hfx <;> omega
       have hnotfix' : ¬ ((S'.min' hne' = slopeAux S' (S'.max' hne') ∧
@@ -532,10 +533,10 @@ private lemma franklin_props {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
         · omega
         · -- If M + 1 = 2 * s, then every x ∈ S.erase s has x ≥ s + 1 = M + 2 - s, so f1 x ≥ s + 2
           have hge2 : s + 2 ≤ S'.min' hne' := by
-            refine Finset.le_min' S' hne' _ fun y hy => ?_
-            rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
-            have hxne : x ≠ s := (Finset.mem_erase.mp hx).1
-            have hxge : s ≤ x := Finset.min'_le S x (Finset.mem_of_mem_erase hx)
+            refine le_min' S' hne' _ fun y hy => ?_
+            rcases mem_image.mp hy with ⟨x, hx, rfl⟩
+            have hxne : x ≠ s := (mem_erase.mp hx).1
+            have hxge : s ≤ x := min'_le S x (mem_of_mem_erase hx)
             dsimp only [f1]; rw [if_pos (by omega)]; omega
           omega
       have hinv : franklin S' = S := by
@@ -543,7 +544,7 @@ private lemma franklin_props {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
         rw [dif_pos hne']; dsimp only
         rw [if_neg hnotfix', hM', ht', if_neg (by omega)]
         ext z
-        simp only [S', Finset.mem_insert, Finset.mem_image, Finset.mem_erase]
+        simp only [S', mem_insert, mem_image, mem_erase]
         constructor
         · rintro (rfl | ⟨y, ⟨x, ⟨hxne, hxS⟩, rfl⟩, rfl⟩)
           · exact hs_mem
@@ -559,7 +560,7 @@ private lemma franklin_props {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S �
       refine ⟨hfS ▸ hS'_mem, by rw [hfS, hinv], fun _ => ?_⟩
       rw [hfS, hsup', hsup_eq]
       have hMlt : M + 1 ≤ n := by
-        have := Finset.mem_Icc.mp (hS'_sub (hM' ▸ Finset.max'_mem S' hne'))
+        have := mem_Icc.mp (hS'_sub (hM' ▸ max'_mem S' hne'))
         exact this.2
       have hsub : n - M = (n - (M + 1)) + 1 := by omega
       rw [hsub, pow_succ]
@@ -715,18 +716,18 @@ private lemma main_proof (n : ℕ) (hn : 1 ≤ n) :
   set NF := (D n).filter (fun S => ¬ isFixed S)
   have hsplit : (∑ S ∈ D n, (-1 : ℤ) ^ (n - S.sup id)) =
       (∑ S ∈ F, (-1 : ℤ) ^ (n - S.sup id)) + (∑ S ∈ NF, (-1 : ℤ) ^ (n - S.sup id)) := by
-    rw [← Finset.sum_union (Finset.disjoint_filter.mpr fun _ _ h1 h2 => h2 h1)]
-    congr 1; ext S; simp only [Finset.mem_union, Finset.mem_filter]; tauto
+    rw [← sum_union (disjoint_filter.mpr fun _ _ h1 h2 => h2 h1)]
+    congr 1; ext S; simp only [mem_union, mem_filter]; tauto
   have hNF_zero : ∑ S ∈ NF, (-1 : ℤ) ^ (n - S.sup id) = 0 := by
-    refine Finset.sum_involution (fun S _ => franklin S) ?_ ?_ ?_ ?_
+    refine sum_involution (fun S _ => franklin S) ?_ ?_ ?_ ?_
     · intro S hS
-      have hS_D : S ∈ D n := (Finset.mem_filter.mp hS).1
-      have hS_nf : ¬ isFixed S := (Finset.mem_filter.mp hS).2
+      have hS_D : S ∈ D n := (mem_filter.mp hS).1
+      have hS_nf : ¬ isFixed S := (mem_filter.mp hS).2
       have hp := (franklin_props hn hS_D).2.2 hS_nf
       linarith
     · intro S hS _
-      have hS_D : S ∈ D n := (Finset.mem_filter.mp hS).1
-      have hS_nf : ¬ isFixed S := (Finset.mem_filter.mp hS).2
+      have hS_D : S ∈ D n := (mem_filter.mp hS).1
+      have hS_nf : ¬ isFixed S := (mem_filter.mp hS).2
       intro heq
       have hp := (franklin_props hn hS_D).2.2 hS_nf
       rw [heq] at hp
@@ -734,20 +735,20 @@ private lemma main_proof (n : ℕ) (hn : 1 ≤ n) :
         neg_one_pow_eq_or ℤ (n - S.sup id)
       rcases hpow with h | h <;> linarith
     · intro S hS
-      have hS_D : S ∈ D n := (Finset.mem_filter.mp hS).1
-      have hS_nf : ¬ isFixed S := (Finset.mem_filter.mp hS).2
+      have hS_D : S ∈ D n := (mem_filter.mp hS).1
+      have hS_nf : ¬ isFixed S := (mem_filter.mp hS).2
       have hfp := franklin_props hn hS_D
-      refine Finset.mem_filter.mpr ⟨hfp.1, fun hfix' => ?_⟩
+      refine mem_filter.mpr ⟨hfp.1, fun hfix' => ?_⟩
       have hp := hfp.2.2 hS_nf
       have hinv := hfp.2.1
       -- If franklin S were fixed, franklin (franklin S) = franklin S, contradicting S ≠ franklin S
       have hS'_D := hfp.1
-      have hS'_sub := Finset.mem_powerset.mp (Finset.mem_filter.mp hS'_D).1
-      have hS'_sum := (Finset.mem_filter.mp hS'_D).2
+      have hS'_sub := mem_powerset.mp (mem_filter.mp hS'_D).1
+      have hS'_sum := (mem_filter.mp hS'_D).2
       have hne' : (franklin S).Nonempty := by
-        by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
-        rw [hemp, Finset.sum_empty] at hS'_sum; omega
-      have hpos' : ∀ x ∈ franklin S, 1 ≤ x := fun x hx => (Finset.mem_Icc.mp (hS'_sub hx)).1
+        by_contra hemp; rw [not_nonempty_iff_eq_empty] at hemp
+        rw [hemp, sum_empty] at hS'_sum; omega
+      have hpos' : ∀ x ∈ franklin S, 1 ≤ x := fun x hx => (mem_Icc.mp (hS'_sub hx)).1
       have hpar' := (isFixed_iff_params hne' hpos').mp hfix'
       have hff : franklin (franklin S) = franklin S := franklin_of_fixed hne' hpar'
       rw [hinv] at hff
@@ -756,7 +757,7 @@ private lemma main_proof (n : ℕ) (hn : 1 ≤ n) :
         neg_one_pow_eq_or ℤ (n - S.sup id)
       rcases hpow with h | h <;> linarith
     · intro S hS
-      exact (franklin_props hn (Finset.mem_filter.mp hS).1).2.1
+      exact (franklin_props hn (mem_filter.mp hS).1).2.1
   rw [hsplit, hNF_zero, add_zero]
   -- Evaluate the sum over fixed points F and match a199918 n
   unfold a199918
@@ -781,7 +782,7 @@ private lemma main_proof (n : ℕ) (hn : 1 ≤ n) :
         omega
       have hF_eq : F = {Finset.Icc (t + 1) (2 * t)} := by
         ext S
-        simp only [F, D, Finset.mem_filter, Finset.mem_powerset, Finset.mem_singleton]
+        simp only [F, D, mem_filter, mem_powerset, mem_singleton]
         constructor
         · rintro ⟨⟨_, hSsum⟩, (⟨r, hr, rfl⟩ | ⟨r, hr, rfl⟩)⟩
           · have hA := (fixed_sum_A r hr).2
@@ -796,15 +797,15 @@ private lemma main_proof (n : ℕ) (hn : 1 ≤ n) :
             rw [hr_eq]
         · rintro rfl
           have hB := (fixed_sum_B t ht1).1
-          refine ⟨⟨fun x hx => Finset.mem_Icc.mpr ⟨by have := (Finset.mem_Icc.mp hx).1; omega, ?_⟩,
+          refine ⟨⟨fun x hx => mem_Icc.mpr ⟨by have := (mem_Icc.mp hx).1; omega, ?_⟩,
             by rw [hB, hn_eq]⟩, Or.inr ⟨t, ht1, rfl⟩⟩
-          have hxle := Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
+          have hxle := single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
           exact hxle.trans (by rw [hB, hn_eq])
-      rw [hF_eq, Finset.sum_singleton]
+      rw [hF_eq, sum_singleton]
       have hsup : (Finset.Icc (t + 1) (2 * t)).sup id = 2 * t := by
         apply le_antisymm
-        · exact Finset.sup_le fun x hx => (Finset.mem_Icc.mp hx).2
-        · exact Finset.le_sup (f := id) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)
+        · exact Finset.sup_le fun x hx => (mem_Icc.mp hx).2
+        · exact le_sup (f := id) (mem_Icc.mpr ⟨by omega, le_rfl⟩)
       rw [hsup, hn_eq, hm_eq]
       exact (fixed_sign_B t ht1).symm
     · -- m = 6 * t - 1 (Type A fixed point)
@@ -818,7 +819,7 @@ private lemma main_proof (n : ℕ) (hn : 1 ≤ n) :
         omega
       have hF_eq : F = {Finset.Icc t (2 * t - 1)} := by
         ext S
-        simp only [F, D, Finset.mem_filter, Finset.mem_powerset, Finset.mem_singleton]
+        simp only [F, D, mem_filter, mem_powerset, mem_singleton]
         constructor
         · rintro ⟨⟨_, hSsum⟩, (⟨r, hr, rfl⟩ | ⟨r, hr, rfl⟩)⟩
           · have hA := (fixed_sum_A r hr).2
@@ -834,21 +835,21 @@ private lemma main_proof (n : ℕ) (hn : 1 ≤ n) :
             omega
         · rintro rfl
           have hA := (fixed_sum_A t ht1).1
-          refine ⟨⟨fun x hx => Finset.mem_Icc.mpr ⟨by have := (Finset.mem_Icc.mp hx).1; omega, ?_⟩,
+          refine ⟨⟨fun x hx => mem_Icc.mpr ⟨by have := (mem_Icc.mp hx).1; omega, ?_⟩,
             by rw [hA, hn_eq]⟩, Or.inl ⟨t, ht1, rfl⟩⟩
-          have hxle := Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
+          have hxle := single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
           exact hxle.trans (by rw [hA, hn_eq])
-      rw [hF_eq, Finset.sum_singleton]
+      rw [hF_eq, sum_singleton]
       have hsup : (Finset.Icc t (2 * t - 1)).sup id = 2 * t - 1 := by
         apply le_antisymm
-        · exact Finset.sup_le fun x hx => (Finset.mem_Icc.mp hx).2
-        · exact Finset.le_sup (f := id) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)
+        · exact Finset.sup_le fun x hx => (mem_Icc.mp hx).2
+        · exact le_sup (f := id) (mem_Icc.mpr ⟨by omega, le_rfl⟩)
       rw [hsup, hn_eq, hm_eq]
       exact (fixed_sign_A t ht1).symm
   · rw [if_neg hsq]
     have hF_empty : F = ∅ := by
       ext S
-      simp only [F, D, Finset.mem_filter, Finset.mem_powerset, Finset.notMem_empty, iff_false]
+      simp only [F, D, mem_filter, mem_powerset, notMem_empty, iff_false]
       rintro ⟨⟨_, hSsum⟩, (⟨r, hr, rfl⟩ | ⟨r, hr, rfl⟩)⟩
       · have hA := (fixed_sum_A r hr).2
         rw [hSsum] at hA
@@ -862,7 +863,7 @@ private lemma main_proof (n : ℕ) (hn : 1 ≤ n) :
           dsimp only [m]; rw [hB, sq, Nat.sqrt_eq]
         rw [hm_eq, ← sq] at hsq
         exact hsq hB.symm
-    rw [hF_empty, Finset.sum_empty]
+    rw [hF_empty, sum_empty]
 
 end OMA.S_oeis_a026836.Proof
 

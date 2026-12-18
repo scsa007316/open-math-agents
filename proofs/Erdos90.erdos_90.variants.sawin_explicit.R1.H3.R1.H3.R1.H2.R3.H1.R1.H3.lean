@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos90_erdos_90_variants_sawin_explicit_R1_H3_R1_H3_R1_H2_R3_H1_R1
 
--- Credit: @rautej1
 /-!
 # Exact primitive Dirichlet Euler factors of cyclotomic subfields
 
@@ -12,10 +11,8 @@ conductors vanish at p. The remaining factors follow from the unramified
 calculation in the earlier ERH proof.
 
 The ERH portion below is from the registered proof
-ERH.extended_riemann_hypothesis.R2.H3.R1.H1, credited to @deepqntm,
 at https://github.com/lefttosolve2/open-math-agents/blob/d44e41b3fd4fc90b108c65a46aa7e090b1905fa2/proofs/ERH.extended_riemann_hypothesis.R2.H3.R1.H1.lean .
 The original acknowledgments and Apache-2.0 notice are retained. Earlier
-Sawin research by @snekkers identified the parity and primitive-character
 issue, the comparison at primes dividing the common level, and the good-prime
 ERH input (team note 987546). The residue-field descent, its combination with
 the character comparison, and the resulting full primitive product were
@@ -25,7 +22,6 @@ formalized here.
 /-
 # Zeros of Dedekind continuations in cyclotomic subfields
 
-Credit: @deepqntm.
 
 A rational cyclotomic embedding identifies the field with an intermediate field.
 Away from the primes dividing the cyclotomic level, its local Euler polynomial is
@@ -569,45 +565,6 @@ namespace OMA.AbelianERH
 open Complex Filter Set NumberField
 open scoped Topology NumberField
 
-/-- The extra Euler factors of an induced character have no zeros on the open right half-plane. -/
-theorem changeLevelFactor_ne_zero {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
-    {p : ℕ} (hp : p.Prime) {s : ℂ} (hs : 0 < s.re) :
-    1 - χ p * (p : ℂ) ^ (-s) ≠ 0 := by
-  have hp' : 0 < (p : ℝ) := by exact_mod_cast hp.pos
-  have hpow : ‖(p : ℂ) ^ (-s)‖ < 1 := by
-    change ‖((p : ℝ) : ℂ) ^ (-s)‖ < 1
-    rw [norm_cpow_eq_rpow_re_of_pos hp']
-    exact Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast hp.one_lt) (by simpa)
-  have hlt : ‖χ p * (p : ℂ) ^ (-s)‖ < 1 := by
-    rw [norm_mul]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (χ.norm_le_one p)).trans_lt hpow
-  intro h
-  rw [← sub_eq_zero.mp h, norm_one] at hlt
-  exact hlt.false
-
-theorem lFunction_zero_iff_primitive_zero {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
-    [NeZero χ.conductor] {s : ℂ} (hpos : 0 < s.re) (hs : s ≠ 1) :
-    χ.LFunction s = 0 ↔ χ.primitiveCharacter.LFunction s = 0 := by
-  have h := DirichletCharacter.LFunction_changeLevel χ.conductor_dvd_level χ.primitiveCharacter
-    (s := s) (Or.inr hs)
-  rw [χ.changeLevel_primitiveCharacter] at h
-  rw [h, mul_eq_zero]
-  exact or_iff_left (Finset.prod_ne_zero_iff.mpr fun p hp =>
-    changeLevelFactor_ne_zero χ.primitiveCharacter (Nat.prime_of_mem_primeFactors hp) hpos)
-
-/-- Agreement on the half-plane of convergence determines both functions off the pole. -/
-theorem eqOffOne_of_halfPlane {Z W : ℂ → ℂ}
-    (hZ : DifferentiableOn ℂ Z ({1}ᶜ : Set ℂ)) (hW : DifferentiableOn ℂ W ({1}ᶜ : Set ℂ))
-    (heq : ∀ s : ℂ, 1 < s.re → Z s = W s) : EqOn Z W ({1}ᶜ : Set ℂ) := by
-  apply (hZ.analyticOnNhd isOpen_compl_singleton).eqOn_of_preconnected_of_eventuallyEq
-    (hW.analyticOnNhd isOpen_compl_singleton)
-    (isConnected_compl_singleton_of_one_lt_rank
-      (Complex.rank_real_complex ▸ Nat.one_lt_ofNat) _).isPreconnected
-    (show (2 : ℂ) ∈ ({1}ᶜ : Set ℂ) by norm_num)
-  have hneigh : ∀ᶠ z : ℂ in 𝓝 2, 1 < z.re :=
-    (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by norm_num)
-  exact hneigh.mono heq
-
 end OMA.AbelianERH
 
 /- The Euler product over rational primes, with one finite factor for the prime ideals above each. -/
@@ -660,35 +617,6 @@ private noncomputable def primesAboveEquiv (K : Type*) [Field K] [NumberField K]
 noncomputable def localPolynomial (K : Type*) [Field K] [NumberField K] (p : Nat.Primes)
     (s : ℂ) : ℂ := ∏ P ∈ primeIdealsAbove K p, (1 - (P.absNorm : ℂ) ^ (-s))
 
-private theorem one_lt_ideal_norm {K : Type*} [Field K] [NumberField K] {p : Nat.Primes}
-    {P : Ideal (𝓞 K)} (hP : P ∈ primeIdealsAbove K p) : 1 < P.absNorm := by
-  obtain ⟨hprime, hlies⟩ := (above_spec p).mp hP
-  have hne := Ideal.ne_bot_of_liesOver_of_ne_bot (p := Ideal.span {(p.val : ℤ)})
-    (by simp [p.property.ne_zero]) P
-  have hz := mt Ideal.absNorm_eq_zero_iff.mp hne
-  have ho := mt Ideal.absNorm_eq_one_iff.mp hprime.ne_top
-  omega
-
-theorem localPolynomial_differentiable (K : Type*) [Field K] [NumberField K] (p : Nat.Primes) :
-    Differentiable ℂ (localPolynomial K p) := by
-  apply Differentiable.fun_finsetProd
-  intro P hP
-  have hn : 0 < P.absNorm := lt_trans zero_lt_one (one_lt_ideal_norm hP)
-  let : NeZero (P.absNorm : ℂ) := ⟨Nat.cast_ne_zero.mpr hn.ne'⟩
-  fun_prop
-
-theorem localPolynomial_ne_zero (K : Type*) [Field K] [NumberField K] (p : Nat.Primes)
-    {s : ℂ} (hs : 0 < s.re) : localPolynomial K p s ≠ 0 := by
-  apply Finset.prod_ne_zero_iff.mpr
-  intro P hP hzero
-  have hn : 1 < (P.absNorm : ℝ) := by exact_mod_cast one_lt_ideal_norm hP
-  have hn' : ‖(P.absNorm : ℂ) ^ (-s)‖ < 1 := by
-    change ‖((P.absNorm : ℝ) : ℂ) ^ (-s)‖ < 1
-    rw [Complex.norm_cpow_eq_rpow_re_of_pos (by linarith)]
-    exact Real.rpow_lt_one_of_one_lt_of_neg hn (by simpa)
-  rw [← sub_eq_zero.mp hzero, norm_one] at hn'
-  exact hn'.false
-
 theorem dedekindZeta_hasProd_rationalPrimes (K : Type*) [Field K] [NumberField K]
     {s : ℂ} (hs : 1 < s.re) :
     HasProd (fun p : Nat.Primes => (localPolynomial K p s)⁻¹) (dedekindZeta K s) := by
@@ -723,26 +651,13 @@ theorem card_primeIdealsAbove (K : Type*) [Field K] [NumberField K] (p : Nat.Pri
   rw [← IsDedekindDomain.coe_primesOverFinset (p := Ideal.span {(p.val : ℤ)})
     (by simp [p.property.ne_zero]) (𝓞 K), Set.ncard_coe_finset]
 
-noncomputable def excludedPrimes (n : ℕ) : Finset Nat.Primes := n.primeFactors.subtype Nat.Prime
-
-noncomputable def ramifiedFactors (n : ℕ) (K : Type*) [Field K] [NumberField K] (s : ℂ) : ℂ :=
-  ∏ p ∈ excludedPrimes n, localPolynomial K p s
-
-theorem ramifiedFactors_ne_zero (n : ℕ) (K : Type*) [Field K] [NumberField K]
-    {s : ℂ} (hs : 0 < s.re) : ramifiedFactors n K s ≠ 0 :=
-  Finset.prod_ne_zero_iff.mpr fun p _ => localPolynomial_ne_zero K p hs
-
-theorem ramifiedFactors_differentiable (n : ℕ) (K : Type*) [Field K] [NumberField K] :
-    Differentiable ℂ (ramifiedFactors n K) :=
-  Differentiable.fun_finsetProd fun p _ => localPolynomial_differentiable K p
-
 end OMA.AbelianERH
 
 /- Grouping the Euler factors of all Dirichlet characters according to their values
 at one unit. The finite root-product identity is from the merged RegularPrimes
 R3.H2.R1.H1 proof, adapted there from Riccardo Brasca et al., KummerCriterion, Apache-2.0. -/
 
-/- The merged RegularPrimes proof credits Hanan Beer (@hananzlt) for its integration.
+/- The merged RegularPrimes proof credits Hanan Beer () for its integration.
 Its source history credits Riccardo Brasca and the KummerCriterion contributors,
 the flt-regular contributors, Ruben Van de Velde, Chris Birkbeck, Andrew Yang and
 Kim Morrison. The finite root-product proof below is adapted from KummerCriterion.
@@ -1004,10 +919,6 @@ noncomputable abbrev SubfieldCharacters (F : IntermediateField ℚ M) :=
   (MulChar.subgroupOrderIsoSubgroupMulChar (ZMod n) ℂ
     ((galEquivZMod n M).mapSubgroup F.fixingSubgroup)).ofDual
 
-/-- Regard a member of the annihilator as its underlying Dirichlet character. -/
-abbrev SubfieldCharacters.character {F : IntermediateField ℚ M}
-    (χ : SubfieldCharacters n M F) : DirichletCharacter ℂ n := χ.val
-
 /-- The denominator of the product of the level-`n` Euler factors in the subfield. -/
 noncomputable def subfieldCharacterPolynomial (F : IntermediateField ℚ M)
     (p : Nat.Primes) (s : ℂ) : ℂ :=
@@ -1042,7 +953,6 @@ theorem subfield_good_localPolynomial (F : IntermediateField ℚ M) (p : Nat.Pri
   change _ = ∏ χ : SubfieldCharacters n M F, (1 - χ.val u * (p.val : ℂ) ^ (-s))
   rw [quotient_character_product H u, hcard, ← hcount,
     Nat.mul_div_cancel _ (orderOf_pos (QuotientGroup.mk' H u))]
-
 
 end OMA.NormalERH
 
@@ -1318,7 +1228,7 @@ end OMA.SawinBadPrime
 
 /- The local Dedekind polynomial of a cyclotomic subfield is unchanged on
 intersecting with the prime-to-p field. Uses the public ERH definition
-of the local polynomial, credited to @deepqntm. -/
+of the local polynomial, credited to . -/
 
 namespace OMA.SawinBadPrime
 open OMA.AbelianERH NumberField Ideal IntermediateField IsCyclotomicExtension.Rat

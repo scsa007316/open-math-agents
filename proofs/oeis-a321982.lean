@@ -50,18 +50,18 @@ noncomputable def q71 (m k : ℕ) : R m :=
 
 /-- Elementary symmetric polynomial excluding variable `i`. -/
 noncomputable def q76 (i : Fin m) (k : ℕ) : R m :=
-  q77 (Finset.univ.erase i) k
+  q77 (univ.erase i) k
 
 /-- Elementary symmetric polynomial excluding variables `i` and `j`. -/
 noncomputable def q74 (i j : Fin m) (k : ℕ) : R m :=
-  q77 ((Finset.univ.erase i).erase j) k
+  q77 ((univ.erase i).erase j) k
 
 /-- Vertex-rooted elementary symmetric polynomial `e_k^{(i)} = X_i * e_{k-1}(univ \ {i})`. -/
 noncomputable def q73 (i : Fin m) : ℕ → R m
   | 0 => 0
   | k + 1 => MvPolynomial.X i * q76 i k
 
-lemma q49 (k : ℕ) : q77 (Finset.univ : Finset (Fin m)) k = q71 m k := by
+lemma q49 (k : ℕ) : q77 (univ : Finset (Fin m)) k = q71 m k := by
   rfl
 
 lemma q47 (S : Finset (Fin m)) : q77 S 0 = 1 := by
@@ -77,53 +77,53 @@ lemma q42 (i j : Fin m) : q74 i j 0 = 1 :=
   q47 _
 
 lemma q31 (i j : Fin m) (k : ℕ) : q74 i j k = q74 j i k := by
-  simp only [q74, Finset.erase_right_comm]
+  simp only [q74, erase_right_comm]
 
 lemma q38 (S : Finset (Fin m)) {i : Fin m} (hi : i ∈ S) (k : ℕ) :
     q77 S (k + 1) = q77 (S.erase i) (k + 1) + MvPolynomial.X i * q77 (S.erase i) k := by
   unfold q77
-  rw [← Finset.sum_filter_add_sum_filter_not (S.powersetCard (k + 1)) (fun A => i ∉ A)]
+  rw [← sum_filter_add_sum_filter_not (S.powersetCard (k + 1)) (fun A => i ∉ A)]
   congr 1
   · congr 1
     ext A
-    simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_erase]
+    simp only [mem_filter, mem_powersetCard, subset_erase]
     tauto
-  · rw [Finset.mul_sum]
+  · rw [mul_sum]
     symm
-    refine Finset.sum_bij (fun B _ => insert i B) ?_ ?_ ?_ ?_
+    refine sum_bij (fun B _ => insert i B) ?_ ?_ ?_ ?_
     · intro B hB
-      simp only [Finset.mem_powersetCard, Finset.subset_erase] at hB
-      simp only [Finset.mem_filter, Finset.mem_powersetCard, not_not, Finset.mem_insert,
+      simp only [mem_powersetCard, subset_erase] at hB
+      simp only [mem_filter, mem_powersetCard, not_not, mem_insert,
         true_or, and_true]
-      refine ⟨Finset.insert_subset hi hB.1.1, ?_⟩
-      rw [Finset.card_insert_of_notMem hB.1.2, hB.2]
+      refine ⟨insert_subset hi hB.1.1, ?_⟩
+      rw [card_insert_of_notMem hB.1.2, hB.2]
     · intro B₁ hB₁ B₂ hB₂ heq
-      simp only [Finset.mem_powersetCard, Finset.subset_erase] at hB₁ hB₂
-      have h1 : (insert i B₁).erase i = B₁ := Finset.erase_insert hB₁.1.2
-      have h2 : (insert i B₂).erase i = B₂ := Finset.erase_insert hB₂.1.2
+      simp only [mem_powersetCard, subset_erase] at hB₁ hB₂
+      have h1 : (insert i B₁).erase i = B₁ := erase_insert hB₁.1.2
+      have h2 : (insert i B₂).erase i = B₂ := erase_insert hB₂.1.2
       rw [← h1, ← h2, heq]
     · intro A hA
-      simp only [Finset.mem_filter, Finset.mem_powersetCard, not_not] at hA
-      refine ⟨A.erase i, ?_, Finset.insert_erase hA.2⟩
-      simp only [Finset.mem_powersetCard, Finset.subset_erase]
-      refine ⟨⟨(Finset.erase_subset i A).trans hA.1.1, Finset.notMem_erase i A⟩, ?_⟩
-      rw [Finset.card_erase_of_mem hA.2, hA.1.2]
+      simp only [mem_filter, mem_powersetCard, not_not] at hA
+      refine ⟨A.erase i, ?_, insert_erase hA.2⟩
+      simp only [mem_powersetCard, subset_erase]
+      refine ⟨⟨(erase_subset i A).trans hA.1.1, notMem_erase i A⟩, ?_⟩
+      rw [card_erase_of_mem hA.2, hA.1.2]
       simp
     · intro B hB
-      simp only [Finset.mem_powersetCard, Finset.subset_erase] at hB
-      rw [Finset.prod_insert hB.1.2]
+      simp only [mem_powersetCard, subset_erase] at hB
+      rw [prod_insert hB.1.2]
 
 lemma q0 (i : Fin m) (k : ℕ) :
     q71 m k = q76 i k + q73 i k := by
   cases k with
   | zero => simp [q30, q46, q73]
   | succ k =>
-    rw [← q49, q38 Finset.univ (Finset.mem_univ i) k]
+    rw [← q49, q38 univ (mem_univ i) k]
     rfl
 
 lemma q7 {i j : Fin m} (hij : i ≠ j) (k : ℕ) :
     q76 i (k + 1) = q74 i j (k + 1) + MvPolynomial.X j * q74 i j k := by
-  exact q38 (Finset.univ.erase i) (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩) k
+  exact q38 (univ.erase i) (mem_erase.mpr ⟨hij.symm, mem_univ j⟩) k
 
 lemma q12 {i j : Fin m} (hij : i ≠ j) (k : ℕ) :
     q73 i (k + 2) =
@@ -145,55 +145,55 @@ lemma q4 (S : Finset (Fin m)) (k : ℕ) :
   calc
     ∑ i ∈ S, MvPolynomial.X i * ∑ B ∈ (S.erase i).powersetCard k, ∏ v ∈ B, MvPolynomial.X v
       = ∑ i ∈ S, ∑ B ∈ (S.erase i).powersetCard k, ∏ v ∈ insert i B, MvPolynomial.X v := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun B hB => ?_
-        simp only [Finset.mem_powersetCard, Finset.subset_erase] at hB
-        rw [Finset.prod_insert hB.1.2]
+        refine sum_congr rfl fun i _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun B hB => ?_
+        simp only [mem_powersetCard, subset_erase] at hB
+        rw [prod_insert hB.1.2]
     _ = ∑ i ∈ S, ∑ A ∈ (S.powersetCard (k + 1)).filter (fun A => i ∈ A), ∏ v ∈ A, MvPolynomial.X v := by
-        refine Finset.sum_congr rfl fun i hi => ?_
-        refine Finset.sum_bij (fun B _ => insert i B) ?_ ?_ ?_ ?_
+        refine sum_congr rfl fun i hi => ?_
+        refine sum_bij (fun B _ => insert i B) ?_ ?_ ?_ ?_
         · intro B hB
-          simp only [Finset.mem_powersetCard, Finset.subset_erase] at hB
-          simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.mem_insert, true_or,
+          simp only [mem_powersetCard, subset_erase] at hB
+          simp only [mem_filter, mem_powersetCard, mem_insert, true_or,
             and_true]
-          refine ⟨Finset.insert_subset hi hB.1.1, ?_⟩
-          rw [Finset.card_insert_of_notMem hB.1.2, hB.2]
+          refine ⟨insert_subset hi hB.1.1, ?_⟩
+          rw [card_insert_of_notMem hB.1.2, hB.2]
         · intro B₁ hB₁ B₂ hB₂ heq
-          simp only [Finset.mem_powersetCard, Finset.subset_erase] at hB₁ hB₂
-          rw [← Finset.erase_insert hB₁.1.2, ← Finset.erase_insert hB₂.1.2, heq]
+          simp only [mem_powersetCard, subset_erase] at hB₁ hB₂
+          rw [← erase_insert hB₁.1.2, ← erase_insert hB₂.1.2, heq]
         · intro A hA
-          simp only [Finset.mem_filter, Finset.mem_powersetCard] at hA
-          refine ⟨A.erase i, ?_, Finset.insert_erase hA.2⟩
-          simp only [Finset.mem_powersetCard, Finset.subset_erase]
-          refine ⟨⟨(Finset.erase_subset i A).trans hA.1.1, Finset.notMem_erase i A⟩, ?_⟩
-          rw [Finset.card_erase_of_mem hA.2, hA.1.2]
+          simp only [mem_filter, mem_powersetCard] at hA
+          refine ⟨A.erase i, ?_, insert_erase hA.2⟩
+          simp only [mem_powersetCard, subset_erase]
+          refine ⟨⟨(erase_subset i A).trans hA.1.1, notMem_erase i A⟩, ?_⟩
+          rw [card_erase_of_mem hA.2, hA.1.2]
           simp
         · intro B _; rfl
     _ = ∑ A ∈ S.powersetCard (k + 1), ∑ _i ∈ S.filter (fun i => i ∈ A), ∏ v ∈ A, MvPolynomial.X v := by
-        simp only [Finset.sum_filter]
-        exact Finset.sum_comm
+        simp only [sum_filter]
+        exact sum_comm
     _ = ∑ A ∈ S.powersetCard (k + 1), ((k + 1 : ℕ) : R m) * ∏ v ∈ A, MvPolynomial.X v := by
-        refine Finset.sum_congr rfl fun A hA => ?_
-        simp only [Finset.mem_powersetCard] at hA
+        refine sum_congr rfl fun A hA => ?_
+        simp only [mem_powersetCard] at hA
         have hfilt : S.filter (fun i => i ∈ A) = A := by
           ext i
-          simp only [Finset.mem_filter]
+          simp only [mem_filter]
           exact ⟨fun h => h.2, fun hi => ⟨hA.1 hi, hi⟩⟩
-        rw [hfilt, Finset.sum_const, hA.2, nsmul_eq_mul]
+        rw [hfilt, sum_const, hA.2, nsmul_eq_mul]
     _ = ((k + 1 : ℕ) : R m) * ∑ A ∈ S.powersetCard (k + 1), ∏ v ∈ A, MvPolynomial.X v := by
-        rw [Finset.mul_sum]
+        rw [mul_sum]
 
 lemma q44 (k : ℕ) : ∑ i : Fin m, q73 i k = (k : R m) * q71 m k := by
   cases k with
   | zero => simp [q73]
   | succ k =>
-    simpa only [q73, q76, q49] using q4 (Finset.univ : Finset (Fin m)) k
+    simpa only [q73, q76, q49] using q4 (univ : Finset (Fin m)) k
 
 lemma q15 (i : Fin m) (k : ℕ) :
-    ∑ j ∈ Finset.univ.erase i, MvPolynomial.X j * q74 i j k =
+    ∑ j ∈ univ.erase i, MvPolynomial.X j * q74 i j k =
       ((k + 1 : ℕ) : R m) * q76 i (k + 1) :=
-  q4 (Finset.univ.erase i) k
+  q4 (univ.erase i) k
 
 /-- Two-line telescoping step for `e_a^{(i)} * e_b^{(i)}`. -/
 lemma q2 (i : Fin m) (a b : ℕ) :
@@ -208,22 +208,22 @@ lemma q2 (i : Fin m) (a b : ℕ) :
 /-- Telescoping expansion of `e_{a+1}^{(i)} * e_b^{(i)}`. -/
 lemma q9 (i : Fin m) (a b : ℕ) :
     q73 i (a + 1) * q73 i b =
-      ∑ k ∈ Finset.range b,
+      ∑ k ∈ range b,
         (q73 i (b - k) * q71 m (a + 1 + k) - q73 i (a + 2 + k) * q71 m (b - 1 - k)) := by
   induction b generalizing a with
   | zero => simp [q73]
   | succ b ih =>
-    rw [Finset.sum_range_succ']
+    rw [sum_range_succ']
     have hstep := q2 i a b
     have hih := ih (a + 1)
     have hrew :
-        ∑ k ∈ Finset.range b,
+        ∑ k ∈ range b,
           (q73 i (b + 1 - (k + 1)) * q71 m (a + 1 + (k + 1)) -
             q73 i (a + 2 + (k + 1)) * q71 m (b + 1 - 1 - (k + 1))) =
-        ∑ k ∈ Finset.range b,
+        ∑ k ∈ range b,
           (q73 i (b - k) * q71 m (a + 1 + 1 + k) -
             q73 i (a + 1 + 2 + k) * q71 m (b - 1 - k)) := by
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine sum_congr rfl fun k _ => ?_
       have h1 : b + 1 - (k + 1) = b - k := by omega
       have h2 : a + 1 + (k + 1) = a + 1 + 1 + k := by omega
       have h3 : a + 2 + (k + 1) = a + 1 + 2 + k := by omega
@@ -242,54 +242,54 @@ lemma q3 (a b : ℕ) (ha : 1 ≤ a) (hab : b ≤ a) :
   obtain ⟨a', rfl⟩ := Nat.exists_eq_add_of_le' ha
   have h0 :
       ∑ p : Fin m, q73 p (a' + 1) * q73 p b =
-        ∑ k ∈ Finset.range b,
+        ∑ k ∈ range b,
           (((b - k : ℕ) : R m) * q71 m (b - k) * q71 m (a' + 1 + k) -
             ((a' + 2 + k : ℕ) : R m) * q71 m (a' + 2 + k) * q71 m (b - 1 - k)) := by
     simp_rw [q9]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.sum_mul, q44, q44]
+    rw [sum_comm]
+    refine sum_congr rfl fun k _ => ?_
+    rw [sum_sub_distrib, ← sum_mul, ← sum_mul, q44, q44]
   rw [h0]
   cases b with
   | zero => simp
   | succ b' =>
-    rw [Finset.sum_sub_distrib]
+    rw [sum_sub_distrib]
     have hfirst :
-        ∑ k ∈ Finset.range (b' + 1),
+        ∑ k ∈ range (b' + 1),
           ((b' + 1 - k : ℕ) : R m) * q71 m (b' + 1 - k) * q71 m (a' + 1 + k) =
         ((b' + 1 : ℕ) : R m) * (q71 m (a' + 1) * q71 m (b' + 1)) +
           ∑ j ∈ Finset.Ico 1 (b' + 1),
             ((b' + 1 - j : ℕ) : R m) * (q71 m (a' + 1 + j) * q71 m (b' + 1 - j)) := by
-      rw [Finset.sum_range_succ']
+      rw [sum_range_succ']
       rw [add_comm]
       congr 1
       · simp only [Nat.sub_zero, Nat.add_zero]
         ring
-      · refine Finset.sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
+      · refine sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
         · intro k hk
-          simp only [Finset.mem_range] at hk
-          simp only [Finset.mem_Ico]
+          simp only [mem_range] at hk
+          simp only [mem_Ico]
           omega
         · intro k₁ _ k₂ _ h; omega
         · intro j hj
-          simp only [Finset.mem_Ico] at hj
-          exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
+          simp only [mem_Ico] at hj
+          exact ⟨j - 1, mem_range.mpr (by omega), by omega⟩
         · intro k _
           ring
     have hsecond :
-        ∑ k ∈ Finset.range (b' + 1),
+        ∑ k ∈ range (b' + 1),
           ((a' + 2 + k : ℕ) : R m) * q71 m (a' + 2 + k) * q71 m (b' + 1 - 1 - k) =
         ∑ j ∈ Finset.Ico 1 (b' + 1 + 1),
           ((a' + 1 + j : ℕ) : R m) * (q71 m (a' + 1 + j) * q71 m (b' + 1 - j)) := by
-      refine Finset.sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
+      refine sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
       · intro k hk
-        simp only [Finset.mem_range] at hk
-        simp only [Finset.mem_Ico]
+        simp only [mem_range] at hk
+        simp only [mem_Ico]
         omega
       · intro k₁ _ k₂ _ h; omega
       · intro j hj
-        simp only [Finset.mem_Ico] at hj
-        exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
+        simp only [mem_Ico] at hj
+        exact ⟨j - 1, mem_range.mpr (by omega), by omega⟩
       · intro k _
         have h1 : a' + 2 + k = a' + 1 + (k + 1) := by omega
         have h2 : b' + 1 - 1 - k = b' + 1 - (k + 1) := by omega
@@ -302,7 +302,7 @@ lemma q3 (a b : ℕ) (ha : 1 ≤ a) (hab : b ≤ a) :
         ∑ j ∈ Finset.Ico 1 (b' + 1),
           ((a' + 1 + j : ℕ) : R m) * (q71 m (a' + 1 + j) * q71 m (b' + 1 - j)) +
           ((a' + 1 + (b' + 1) : ℕ) : R m) * (q71 m (a' + 1 + (b' + 1)) * q71 m 0) := by
-      rw [Finset.sum_Ico_succ_top (by omega)]
+      rw [sum_Ico_succ_top (by omega)]
       simp
     have hsplit_rhs :
         ∑ k ∈ Finset.Ico 1 (b' + 1 + 1),
@@ -310,7 +310,7 @@ lemma q3 (a b : ℕ) (ha : 1 ≤ a) (hab : b ≤ a) :
         ∑ k ∈ Finset.Ico 1 (b' + 1),
           ((a' + 1 - (b' + 1) + 2 * k : ℕ) : R m) * (q71 m (a' + 1 + k) * q71 m (b' + 1 - k)) +
           ((a' + 1 - (b' + 1) + 2 * (b' + 1) : ℕ) : R m) * (q71 m (a' + 1 + (b' + 1)) * q71 m 0) := by
-      rw [Finset.sum_Ico_succ_top (by omega)]
+      rw [sum_Ico_succ_top (by omega)]
       simp
     rw [hsplit_ico, hsplit_rhs]
     have htop : a' + 1 - (b' + 1) + 2 * (b' + 1) = a' + 1 + (b' + 1) := by omega
@@ -322,9 +322,9 @@ lemma q3 (a b : ℕ) (ha : 1 ≤ a) (hab : b ≤ a) :
           ((a' + 1 + j : ℕ) : R m) * (q71 m (a' + 1 + j) * q71 m (b' + 1 - j)) =
         - ∑ j ∈ Finset.Ico 1 (b' + 1),
           ((a' + 1 - (b' + 1) + 2 * j : ℕ) : R m) * (q71 m (a' + 1 + j) * q71 m (b' + 1 - j)) := by
-      rw [← Finset.sum_sub_distrib, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun j hj => ?_
-      simp only [Finset.mem_Ico] at hj
+      rw [← sum_sub_distrib, ← sum_neg_distrib]
+      refine sum_congr rfl fun j hj => ?_
+      simp only [mem_Ico] at hj
       have hcast :
           ((a' + 1 + j : ℕ) : R m) =
             ((b' + 1 - j : ℕ) : R m) + ((a' + 1 - (b' + 1) + 2 * j : ℕ) : R m) := by
@@ -349,16 +349,16 @@ lemma q33 {d : ℕ} {P Q : R m} (hP : q65 d P) (hQ : q65 d Q) :
   rcases hP with ⟨c₁, hc₁, rfl⟩
   rcases hQ with ⟨c₂, hc₂, rfl⟩
   refine ⟨fun p => c₁ p + c₂ p, fun p => add_nonneg (hc₁ p) (hc₂ p), ?_⟩
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun p _ => ?_
   rw [map_add, add_mul]
 
 lemma q28 {d : ℕ} {P : R m} (q : ℚ) (hq : 0 ≤ q) (hP : q65 d P) :
     q65 d (MvPolynomial.C q * P) := by
   rcases hP with ⟨c, hc, rfl⟩
   refine ⟨fun p => q * c p, fun p => mul_nonneg hq (hc p), ?_⟩
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [mul_sum]
+  refine sum_congr rfl fun p _ => ?_
   rw [map_mul, mul_assoc]
 
 lemma q5 {d : ℕ} {P : R m} (n : ℕ) (hP : q65 d P) :
@@ -373,9 +373,9 @@ lemma q36 {ι : Type*} (s : Finset ι) (d : ℕ) (f : ι → R m)
   induction s using Finset.induction with
   | empty => simpa using q27 d
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact q33 (hf a (Finset.mem_insert_self a s))
-      (ih fun x hx => hf x (Finset.mem_insert_of_mem hx))
+    rw [sum_insert ha]
+    exact q33 (hf a (mem_insert_self a s))
+      (ih fun x hx => hf x (mem_insert_of_mem hx))
 
 lemma q20 (k : ℕ) : q65 k (q71 m k) := by
   classical
@@ -383,18 +383,18 @@ lemma q20 (k : ℕ) : q65 k (q71 m k) := by
   | zero =>
     let p0 : Nat.Partition 0 := ⟨0, fun {_} h => by simp at h, by simp⟩
     refine ⟨fun p => if p = p0 then 1 else 0, fun p => by dsimp; split_ifs <;> norm_num, ?_⟩
-    rw [Finset.sum_eq_single p0]
+    rw [sum_eq_single p0]
     · simp [p0, q30]
     · intro p _ hp; simp [hp]
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    · intro hnot; exact absurd (mem_univ _) hnot
   | succ k =>
     let pk : Nat.Partition (k + 1) :=
       ⟨{k + 1}, fun {i} hi => by simp at hi; omega, by simp⟩
     refine ⟨fun p => if p = pk then 1 else 0, fun p => by dsimp; split_ifs <;> norm_num, ?_⟩
-    rw [Finset.sum_eq_single pk]
+    rw [sum_eq_single pk]
     · simp [pk]
     · intro p _ hp; simp [hp]
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    · intro hnot; exact absurd (mem_univ _) hnot
 
 /-- Addition of integer partitions by multiset addition of parts. -/
 def q60 {d₁ d₂ : ℕ} (p₁ : Nat.Partition d₁) (p₂ : Nat.Partition d₂) :
@@ -414,11 +414,11 @@ lemma q43 {d₁ d₂ : ℕ} {P Q : R m} (hP : q65 d₁ P) (hQ : q65 d₂ Q) :
   let c : Nat.Partition (d₁ + d₂) → ℚ := fun p =>
     ∑ p₁ : Nat.Partition d₁, ∑ p₂ : Nat.Partition d₂,
       if q60 p₁ p₂ = p then c₁ p₁ * c₂ p₂ else 0
-  refine ⟨c, fun p => Finset.sum_nonneg fun p₁ _ => Finset.sum_nonneg fun p₂ _ => by
+  refine ⟨c, fun p => sum_nonneg fun p₁ _ => sum_nonneg fun p₂ _ => by
     split_ifs
     · exact mul_nonneg (hc₁ p₁) (hc₂ p₂)
     · exact le_rfl, ?_⟩
-  rw [Finset.sum_mul]
+  rw [sum_mul]
   calc
     ∑ p₁ : Nat.Partition d₁,
       MvPolynomial.C (c₁ p₁) * (p₁.parts.map (fun i => q71 m i)).prod *
@@ -427,27 +427,27 @@ lemma q43 {d₁ d₂ : ℕ} {P Q : R m} (hP : q65 d₁ P) (hQ : q65 d₂ Q) :
       = ∑ p₁ : Nat.Partition d₁, ∑ p₂ : Nat.Partition d₂,
           MvPolynomial.C (c₁ p₁ * c₂ p₂) *
             ((q60 p₁ p₂).parts.map (fun i => q71 m i)).prod := by
-        refine Finset.sum_congr rfl fun p₁ _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun p₂ _ => ?_
+        refine sum_congr rfl fun p₁ _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun p₂ _ => ?_
         simp only [q60, Multiset.map_add, Multiset.prod_add, map_mul]
         ring
     _ = ∑ p₁ : Nat.Partition d₁, ∑ p₂ : Nat.Partition d₂, ∑ p : Nat.Partition (d₁ + d₂),
           if q60 p₁ p₂ = p then
             MvPolynomial.C (c₁ p₁ * c₂ p₂) * (p.parts.map (fun i => q71 m i)).prod
           else 0 := by
-        refine Finset.sum_congr rfl fun p₁ _ => Finset.sum_congr rfl fun p₂ _ => ?_
+        refine sum_congr rfl fun p₁ _ => sum_congr rfl fun p₂ _ => ?_
         simp
     _ = ∑ p : Nat.Partition (d₁ + d₂), MvPolynomial.C (c p) *
           (p.parts.map (fun i => q71 m i)).prod := by
         conv_lhs =>
           arg 2
           ext p₁
-          rw [Finset.sum_comm]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun p _ => ?_
-        simp only [c, map_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun p₁ _ => Finset.sum_congr rfl fun p₂ _ => ?_
+          rw [sum_comm]
+        rw [sum_comm]
+        refine sum_congr rfl fun p _ => ?_
+        simp only [c, map_sum, sum_mul]
+        refine sum_congr rfl fun p₁ _ => sum_congr rfl fun p₂ _ => ?_
         split_ifs <;> simp
 
 lemma q25 {d₁ d₂ : ℕ} (hd : d₁ = d₂) {P : R m} (h : q65 d₁ P) : q65 d₂ P :=
@@ -456,13 +456,13 @@ lemma q25 {d₁ d₂ : ℕ} (hd : d₁ = d₂) {P : R m} (h : q65 d₁ P) : q65 
 /-! ### Edge-Rooted Operator `T` and Basis Families `q64`, `q66`, `q67` -/
 
 noncomputable def tot (h : Fin m → Fin m → R m) : R m :=
-  ∑ i : Fin m, ∑ j ∈ Finset.univ.erase i, h i j
+  ∑ i : Fin m, ∑ j ∈ univ.erase i, h i j
 
 noncomputable def g1 (h : Fin m → Fin m → R m) (i : Fin m) : R m :=
-  ∑ j ∈ Finset.univ.erase i, h i j
+  ∑ j ∈ univ.erase i, h i j
 
 noncomputable def g2 (h : Fin m → Fin m → R m) (j : Fin m) : R m :=
-  ∑ i ∈ Finset.univ.erase j, h i j
+  ∑ i ∈ univ.erase j, h i j
 
 noncomputable def T (h : Fin m → Fin m → R m) (i j : Fin m) : R m :=
   if i = j then 0
@@ -472,35 +472,35 @@ lemma q56 : tot (0 : Fin m → Fin m → R m) = 0 := by
   simp [tot]
 
 lemma q63 (h₁ h₂ : Fin m → Fin m → R m) : tot (h₁ + h₂) = tot h₁ + tot h₂ := by
-  simp only [tot, Pi.add_apply, Finset.sum_add_distrib]
+  simp only [tot, Pi.add_apply, sum_add_distrib]
 
 lemma q21 (P : R m) (h : Fin m → Fin m → R m) :
     tot (fun i j => P * h i j) = P * tot h := by
-  simp only [tot, Finset.mul_sum]
+  simp only [tot, mul_sum]
 
 lemma q58 {ι : Type*} (s : Finset ι) (f : ι → Fin m → Fin m → R m) :
     tot (fun i j => ∑ x ∈ s, f x i j) = ∑ x ∈ s, tot (f x) := by
   simp only [tot]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_comm]
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_comm]
 
 lemma q59 (i : Fin m) : g1 (0 : Fin m → Fin m → R m) i = 0 := by simp [g1]
 lemma q61 (j : Fin m) : g2 (0 : Fin m → Fin m → R m) j = 0 := by simp [g2]
 
 lemma q70 (h₁ h₂ : Fin m → Fin m → R m) (i : Fin m) : g1 (h₁ + h₂) i = g1 h₁ i + g1 h₂ i := by
-  simp only [g1, Pi.add_apply, Finset.sum_add_distrib]
+  simp only [g1, Pi.add_apply, sum_add_distrib]
 
 lemma q69 (h₁ h₂ : Fin m → Fin m → R m) (j : Fin m) : g2 (h₁ + h₂) j = g2 h₁ j + g2 h₂ j := by
-  simp only [g2, Pi.add_apply, Finset.sum_add_distrib]
+  simp only [g2, Pi.add_apply, sum_add_distrib]
 
 lemma q26 (P : R m) (h : Fin m → Fin m → R m) (i : Fin m) :
     g1 (fun a b => P * h a b) i = P * g1 h i := by
-  simp only [g1, Finset.mul_sum]
+  simp only [g1, mul_sum]
 
 lemma q23 (P : R m) (h : Fin m → Fin m → R m) (j : Fin m) :
     g2 (fun a b => P * h a b) j = P * g2 h j := by
-  simp only [g2, Finset.mul_sum]
+  simp only [g2, mul_sum]
 
 lemma q68 : T (0 : Fin m → Fin m → R m) = 0 := by
   funext i j
@@ -528,14 +528,14 @@ lemma q72 {ι : Type*} (s : Finset ι) (f : ι → Fin m → Fin m → R m) :
   | empty =>
     funext i j
     have h0 : (fun (_ _ : Fin m) => (0 : R m)) = 0 := rfl
-    simpa only [Finset.sum_empty, h0, Pi.zero_apply] using congrFun (congrFun (q68 (m := m)) i) j
+    simpa only [sum_empty, h0, Pi.zero_apply] using congrFun (congrFun (q68 (m := m)) i) j
   | insert a s ha ih =>
     have hfun : (fun i j => ∑ x ∈ insert a s, f x i j) = f a + fun i j => ∑ x ∈ s, f x i j := by
       funext i j
-      simp [Finset.sum_insert ha]
+      simp [sum_insert ha]
     rw [hfun, q75, ih]
     funext i j
-    simp [Finset.sum_insert ha]
+    simp [sum_insert ha]
 
 /-- Same-block edge-rooted basis element `S_c^{(i,j)} = X_i X_j e_{c-2}(univ \ {i, j})`. -/
 noncomputable def q64 (c : ℕ) (i j : Fin m) : R m :=
@@ -547,7 +547,7 @@ noncomputable def q66 (a b : ℕ) (i j : Fin m) : R m :=
 
 /-- Combined invariant basis element `M(a, b) = ∑_{t=0}^{b-1} 2^t * q66 (a + t) (b - t)`. -/
 noncomputable def q67 (a b : ℕ) (i j : Fin m) : R m :=
-  ∑ t ∈ Finset.range b, ((2 ^ t : ℕ) : R m) * q66 (a + t) (b - t) i j
+  ∑ t ∈ range b, ((2 ^ t : ℕ) : R m) * q66 (a + t) (b - t) i j
 
 lemma q41 (a : ℕ) : (q67 a 1 : Fin m → Fin m → R m) = q66 a 1 := by
   funext i j
@@ -580,12 +580,12 @@ lemma q50 (c : ℕ) (hc : 2 ≤ c) (i : Fin m) :
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hc
   simp only [g1, q64, Nat.add_sub_cancel]
   have h0 :
-      ∑ j ∈ Finset.univ.erase i,
+      ∑ j ∈ univ.erase i,
         (if i = j then 0 else MvPolynomial.X i * MvPolynomial.X j * q74 i j k) =
-      MvPolynomial.X i * ∑ j ∈ Finset.univ.erase i, MvPolynomial.X j * q74 i j k := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    have hij : i ≠ j := (Finset.mem_erase.mp hj).1.symm
+      MvPolynomial.X i * ∑ j ∈ univ.erase i, MvPolynomial.X j * q74 i j k := by
+    rw [mul_sum]
+    refine sum_congr rfl fun j hj => ?_
+    have hij : i ≠ j := (mem_erase.mp hj).1.symm
     rw [if_neg hij]
     ring
   rw [h0, q15]
@@ -599,8 +599,8 @@ lemma q51 (c : ℕ) (hc : 2 ≤ c) (j : Fin m) :
     g2 (q64 c) j = ((c - 1 : ℕ) : R m) * q73 j c := by
   have hsymm : g2 (q64 c) j = g1 (q64 c) j := by
     simp only [g1, g2, q64]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hij : i ≠ j := (Finset.mem_erase.mp hi).1
+    refine sum_congr rfl fun i hi => ?_
+    have hij : i ≠ j := (mem_erase.mp hi).1
     rw [if_neg hij, if_neg hij.symm, q31]
     ring
   rw [hsymm, q50 c hc j]
@@ -610,7 +610,7 @@ lemma q34 (c : ℕ) (hc : 2 ≤ c) :
   have h : tot (q64 c) = ∑ i : Fin m, g1 (q64 c) i := rfl
   rw [h]
   simp_rw [q50 c hc]
-  rw [← Finset.mul_sum, q44, Nat.cast_mul]
+  rw [← mul_sum, q44, Nat.cast_mul]
   ring
 
 lemma q54 (c : ℕ) (hc : 2 ≤ c) :
@@ -656,20 +656,20 @@ lemma q48 (a b : ℕ) (i : Fin m) :
         2 * (q73 i a * q73 i b) := by
   simp only [g1, q66]
   have h0 :
-      ∑ j ∈ Finset.univ.erase i,
+      ∑ j ∈ univ.erase i,
         (if i = j then 0 else q73 i a * q73 j b + q73 i b * q73 j a) =
-      q73 i a * ∑ j ∈ Finset.univ.erase i, q73 j b +
-        q73 i b * ∑ j ∈ Finset.univ.erase i, q73 j a := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    rw [if_neg (Finset.mem_erase.mp hj).1.symm]
+      q73 i a * ∑ j ∈ univ.erase i, q73 j b +
+        q73 i b * ∑ j ∈ univ.erase i, q73 j a := by
+    rw [mul_sum, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun j hj => ?_
+    rw [if_neg (mem_erase.mp hj).1.symm]
   rw [h0]
-  have he1 : ∑ j ∈ Finset.univ.erase i, q73 j b = (b : R m) * q71 m b - q73 i b := by
-    have := Finset.add_sum_erase Finset.univ (fun j => q73 j b) (Finset.mem_univ i)
+  have he1 : ∑ j ∈ univ.erase i, q73 j b = (b : R m) * q71 m b - q73 i b := by
+    have := add_sum_erase univ (fun j => q73 j b) (mem_univ i)
     rw [q44] at this
     linear_combination this
-  have he2 : ∑ j ∈ Finset.univ.erase i, q73 j a = (a : R m) * q71 m a - q73 i a := by
-    have := Finset.add_sum_erase Finset.univ (fun j => q73 j a) (Finset.mem_univ i)
+  have he2 : ∑ j ∈ univ.erase i, q73 j a = (a : R m) * q71 m a - q73 i a := by
+    have := add_sum_erase univ (fun j => q73 j a) (mem_univ i)
     rw [q44] at this
     linear_combination this
   rw [he1, he2]
@@ -678,8 +678,8 @@ lemma q48 (a b : ℕ) (i : Fin m) :
 lemma q52 (a b : ℕ) (j : Fin m) :
     g2 (q66 a b) j = g1 (q66 a b) j := by
   simp only [g1, g2, q66]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hij : i ≠ j := (Finset.mem_erase.mp hi).1
+  refine sum_congr rfl fun i hi => ?_
+  have hij : i ≠ j := (mem_erase.mp hi).1
   rw [if_neg hij, if_neg hij.symm]
   ring
 
@@ -691,22 +691,22 @@ lemma q40 (a b : ℕ) (ha : 1 ≤ a) (hab : b ≤ a) :
   have h : tot (q66 a b) = ∑ i : Fin m, g1 (q66 a b) i := rfl
   rw [h]
   simp_rw [q48]
-  rw [Finset.sum_sub_distrib, Finset.sum_add_distrib]
+  rw [sum_sub_distrib, sum_add_distrib]
   have hs1 : ∑ i : Fin m, (b : R m) * (q73 i a * q71 m b) =
       (b : R m) * (a : R m) * (q71 m a * q71 m b) := by
     have : ∀ i : Fin m, (b : R m) * (q73 i a * q71 m b) =
         q73 i a * ((b : R m) * q71 m b) := fun i => by ring
-    simp_rw [this, ← Finset.sum_mul, q44]
+    simp_rw [this, ← sum_mul, q44]
     ring
   have hs2 : ∑ i : Fin m, (a : R m) * (q73 i b * q71 m a) =
       (a : R m) * (b : R m) * (q71 m a * q71 m b) := by
     have : ∀ i : Fin m, (a : R m) * (q73 i b * q71 m a) =
         q73 i b * ((a : R m) * q71 m a) := fun i => by ring
-    simp_rw [this, ← Finset.sum_mul, q44]
+    simp_rw [this, ← sum_mul, q44]
     ring
   have hs3 : ∑ i : Fin m, (2 : R m) * (q73 i a * q73 i b) =
       2 * ∑ i : Fin m, q73 i a * q73 i b := by
-    rw [Finset.mul_sum]
+    rw [mul_sum]
   rw [hs1, hs2, hs3, q3 a b ha hab]
   have hcast : ((2 * (a - 1) * b : ℕ) : R m) = 2 * ((a : R m) - 1) * (b : R m) := by
     rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub ha]
@@ -717,8 +717,8 @@ lemma q40 (a b : ℕ) (ha : 1 ≤ a) (hab : b ≤ a) :
         ((a - b + 2 * k : ℕ) : R m) * (q71 m (a + k) * q71 m (b - k)) =
       ∑ k ∈ Finset.Ico 1 (b + 1),
         ((2 * (a - b + 2 * k) : ℕ) : R m) * (q71 m (a + k) * q71 m (b - k)) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun k _ => ?_
     rw [Nat.cast_mul]
     simp only [Nat.cast_ofNat]
     ring
@@ -729,13 +729,13 @@ lemma q1 {i j : Fin m} (hij : i ≠ j) (a b : ℕ) (ha : 1 ≤ a) :
     MvPolynomial.X i * MvPolynomial.X j * (q73 i a * q73 i b + q73 j a * q73 j b) =
       2 * (q71 m a * q71 m b * q64 2 i j) -
       2 * (q71 m (a + b) * q64 2 i j) +
-      ∑ k ∈ Finset.range b,
+      ∑ k ∈ range b,
         (q71 m (b - 1 - k) * q66 (a + k + 2) 1 i j -
           q71 m (a + k) * q66 (b - k + 1) 1 i j) := by
   obtain ⟨a', rfl⟩ := Nat.exists_eq_add_of_le' ha
   rw [q9 i a' b, q9 j a' b]
-  rw [← Finset.sum_add_distrib, Finset.mul_sum]
-  have hterm : ∀ k ∈ Finset.range b,
+  rw [← sum_add_distrib, mul_sum]
+  have hterm : ∀ k ∈ range b,
       MvPolynomial.X i * MvPolynomial.X j *
         ((q73 i (b - k) * q71 m (a' + 1 + k) - q73 i (a' + 2 + k) * q71 m (b - 1 - k)) +
          (q73 j (b - k) * q71 m (a' + 1 + k) - q73 j (a' + 2 + k) * q71 m (b - 1 - k))) =
@@ -764,25 +764,25 @@ lemma q1 {i j : Fin m} (hij : i ≠ j) (a b : ℕ) (ha : 1 ≤ a) :
     rw [hri1, hrj1, hri2, hrj2, hd1, hd2, hd3, hd4]
     simp only [q73, q46, mul_one]
     ring
-  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
+  rw [sum_congr rfl hterm, sum_add_distrib]
   congr 1
   have htele :
-      ∑ k ∈ Finset.range b,
+      ∑ k ∈ range b,
         (q71 m (a' + 1 + k) * q71 m (b - k) - q71 m (a' + 2 + k) * q71 m (b - 1 - k)) =
       q71 m (a' + 1) * q71 m b - q71 m (a' + 1 + b) := by
     clear hterm ha
     induction b generalizing a' with
     | zero => simp [q30]
     | succ b ih =>
-      rw [Finset.sum_range_succ']
+      rw [sum_range_succ']
       have hrew :
-          ∑ k ∈ Finset.range b,
+          ∑ k ∈ range b,
             (q71 m (a' + 1 + (k + 1)) * q71 m (b + 1 - (k + 1)) -
               q71 m (a' + 2 + (k + 1)) * q71 m (b + 1 - 1 - (k + 1))) =
-          ∑ k ∈ Finset.range b,
+          ∑ k ∈ range b,
             (q71 m (a' + 1 + 1 + k) * q71 m (b - k) -
               q71 m (a' + 1 + 2 + k) * q71 m (b - 1 - k)) := by
-        refine Finset.sum_congr rfl fun k _ => ?_
+        refine sum_congr rfl fun k _ => ?_
         have h1 : a' + 1 + (k + 1) = a' + 1 + 1 + k := by omega
         have h2 : b + 1 - (k + 1) = b - k := by omega
         have h3 : a' + 2 + (k + 1) = a' + 1 + 2 + k := by omega
@@ -794,13 +794,13 @@ lemma q1 {i j : Fin m} (hij : i ≠ j) (a b : ℕ) (ha : 1 ≤ a) :
       simp only [Nat.add_zero, Nat.sub_zero, Nat.add_sub_cancel, h5, h6]
       ring
   have hfac :
-      ∑ k ∈ Finset.range b,
+      ∑ k ∈ range b,
         2 * (q71 m (a' + 1 + k) * q71 m (b - k) - q71 m (a' + 2 + k) * q71 m (b - 1 - k)) *
           q64 2 i j =
-      2 * (∑ k ∈ Finset.range b,
+      2 * (∑ k ∈ range b,
         (q71 m (a' + 1 + k) * q71 m (b - k) - q71 m (a' + 2 + k) * q71 m (b - 1 - k))) *
           q64 2 i j := by
-    rw [Finset.mul_sum, Finset.sum_mul]
+    rw [mul_sum, sum_mul]
   rw [hfac, htele]
   ring
 
@@ -830,7 +830,7 @@ lemma q57 (a b : ℕ) (hb : 1 ≤ b) (hab : b ≤ a) :
         ∑ k ∈ Finset.Ico 1 b,
           ((2 * (a - b + 2 * k) : ℕ) : R m) * (q71 m (a + k) * q71 m (b - k)) +
           ((2 * (a - b + 2 * b) : ℕ) : R m) * (q71 m (a + b) * q71 m 0) := by
-      rw [Finset.sum_Ico_succ_top hb]
+      rw [sum_Ico_succ_top hb]
       simp
     rw [hsplit_tot, q30, mul_one]
     have htop_cast : ((2 * (a - b + 2 * b) : ℕ) : R m) = 2 * ((a : R m) + b) := by
@@ -842,16 +842,16 @@ lemma q57 (a b : ℕ) (hb : 1 ≤ b) (hab : b ≤ a) :
     have hsq := q1 hij a b ha
     -- Split the range b sum in hsq into k = 0 and k = 1..b-1, and reindex q66 (a+k+2) 1
     have hsum_split :
-        ∑ k ∈ Finset.range b,
+        ∑ k ∈ range b,
           (q71 m (b - 1 - k) * q66 (a + k + 2) 1 i j -
             q71 m (a + k) * q66 (b - k + 1) 1 i j) =
         q66 (a + b + 1) 1 i j - q71 m a * q66 (b + 1) 1 i j +
         ∑ k ∈ Finset.Ico 1 b,
           (q71 m (b - k) * q66 (a + k + 1) 1 i j -
             q71 m (a + k) * q66 (b - k + 1) 1 i j) := by
-      rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib]
+      rw [sum_sub_distrib, sum_sub_distrib]
       have hA :
-          ∑ k ∈ Finset.range b, q71 m (b - 1 - k) * q66 (a + k + 2) 1 i j =
+          ∑ k ∈ range b, q71 m (b - 1 - k) * q66 (a + k + 2) 1 i j =
           q66 (a + b + 1) 1 i j +
             ∑ k ∈ Finset.Ico 1 b, q71 m (b - k) * q66 (a + k + 1) 1 i j := by
         obtain ⟨b', rfl⟩ := Nat.exists_eq_add_of_le' hb
@@ -860,36 +860,36 @@ lemma q57 (a b : ℕ) (hb : 1 ≤ b) (hab : b ≤ a) :
         · have h0 : b' + 1 - 1 - b' = 0 := by omega
           have h1 : a + b' + 2 = a + (b' + 1) + 1 := by omega
           rw [h0, h1, q30, one_mul]
-        · refine Finset.sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
+        · refine sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
           · intro k hk
-            simp only [Finset.mem_range] at hk
-            simp only [Finset.mem_Ico]
+            simp only [mem_range] at hk
+            simp only [mem_Ico]
             omega
           · intro k₁ _ k₂ _ h; omega
           · intro j hj
-            simp only [Finset.mem_Ico] at hj
-            exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
+            simp only [mem_Ico] at hj
+            exact ⟨j - 1, mem_range.mpr (by omega), by omega⟩
           · intro k _
             have h1 : b' + 1 - 1 - k = b' + 1 - (k + 1) := by omega
             have h2 : a + k + 2 = a + (k + 1) + 1 := by omega
             rw [h1, h2]
       have hB :
-          ∑ k ∈ Finset.range b, q71 m (a + k) * q66 (b - k + 1) 1 i j =
+          ∑ k ∈ range b, q71 m (a + k) * q66 (b - k + 1) 1 i j =
           q71 m a * q66 (b + 1) 1 i j +
             ∑ k ∈ Finset.Ico 1 b, q71 m (a + k) * q66 (b - k + 1) 1 i j := by
         obtain ⟨b', rfl⟩ := Nat.exists_eq_add_of_le' hb
-        rw [Finset.sum_range_succ', add_comm]
+        rw [sum_range_succ', add_comm]
         apply congrArg₂ (· + ·)
         · simp only [Nat.add_zero, Nat.sub_zero]
-        · refine Finset.sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
+        · refine sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
           · intro k hk
-            simp only [Finset.mem_range] at hk
-            simp only [Finset.mem_Ico]
+            simp only [mem_range] at hk
+            simp only [mem_Ico]
             omega
           · intro k₁ _ k₂ _ h; omega
           · intro j hj
-            simp only [Finset.mem_Ico] at hj
-            exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
+            simp only [mem_Ico] at hj
+            exact ⟨j - 1, mem_range.mpr (by omega), by omega⟩
           · intro k _
             rfl
       rw [hA, hB]
@@ -925,8 +925,8 @@ lemma q57 (a b : ℕ) (hb : 1 ≤ b) (hab : b ≤ a) :
             ((2 * (a - b + 2 * k) : ℕ) : R m) * (q71 m (a + k) * q71 m (b - k)) =
         ∑ k ∈ Finset.Ico 1 b,
           ((2 * (a - b + 2 * k) : ℕ) : R m) * (q71 m (a + k) * q71 m (b - k) * q64 2 i j) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun k _ => ?_
       rw [hS2]
       ring
     have hico_rhs :
@@ -939,8 +939,8 @@ lemma q57 (a b : ℕ) (hb : 1 ≤ b) (hab : b ≤ a) :
         2 * ∑ k ∈ Finset.Ico 1 b,
           (q71 m (b - k) * q66 (a + k + 1) 1 i j -
             q71 m (a + k) * q66 (b - k + 1) 1 i j) := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [mul_sum, ← sum_add_distrib]
+      refine sum_congr rfl fun k _ => ?_
       ring
     rw [hico_rhs]
     have hD_ij : q66 a b i j = q73 i a * q73 j b + q73 i b * q73 j a := by
@@ -981,8 +981,8 @@ lemma q19 (a : ℕ) (ha : 1 ≤ a) :
   have h := q57 (m := m) a 1 le_rfl ha
   rw [h]
   funext i j
-  simp only [Finset.Ico_self, Finset.sum_empty, add_zero, q67, Finset.sum_range_succ,
-    Finset.sum_range_zero, zero_add, pow_zero, pow_one, Nat.cast_one, Nat.cast_ofNat,
+  simp only [Finset.Ico_self, sum_empty, add_zero, q67, Finset.sum_range_succ,
+    sum_range_zero, zero_add, pow_zero, pow_one, Nat.cast_one, Nat.cast_ofNat,
     Nat.sub_zero]
   have h21 : q66 2 1 i j = q71 m 1 * q64 2 i j + q64 3 i j :=
     congrFun (congrFun (q11 (m := m)) i) j
@@ -1025,13 +1025,13 @@ lemma q32 {ι : Type*} (s : Finset ι) (d : ℕ) (f : ι → Fin m → Fin m →
   induction s using Finset.induction with
   | empty =>
     have h0 : (fun (_ _ : Fin m) => (0 : R m)) = 0 := rfl
-    simpa only [Finset.sum_empty, h0] using InCone.zero (m := m) d
+    simpa only [sum_empty, h0] using InCone.zero (m := m) d
   | insert a s ha ih =>
     have hfun : (fun i j => ∑ x ∈ insert a s, f x i j) = f a + fun i j => ∑ x ∈ s, f x i j := by
-      funext i j; simp [Finset.sum_insert ha]
+      funext i j; simp [sum_insert ha]
     rw [hfun]
-    exact InCone.add (hf a (Finset.mem_insert_self a s))
-      (ih fun x hx => hf x (Finset.mem_insert_of_mem hx))
+    exact InCone.add (hf a (mem_insert_self a s))
+      (ih fun x hx => hf x (mem_insert_of_mem hx))
 
 lemma q35 {d : ℕ} {h : Fin m → Fin m → R m} (hh : InCone d h) :
     q65 d (tot h) := by
@@ -1049,12 +1049,12 @@ lemma q35 {d : ℕ} {h : Fin m → Fin m → R m} (hh : InCone d h) :
     rw [q34 c hc]
     exact q5 _ (q20 c)
   | of_M a b ha hb hab _ =>
-    rw [show tot (q67 a b) = ∑ t ∈ Finset.range b, ((2 ^ t : ℕ) : R m) * tot (q66 (a + t) (b - t)) by
+    rw [show tot (q67 a b) = ∑ t ∈ range b, ((2 ^ t : ℕ) : R m) * tot (q66 (a + t) (b - t)) by
       unfold q67
       rw [q58]
-      refine Finset.sum_congr rfl fun t _ => q21 _ _]
+      refine sum_congr rfl fun t _ => q21 _ _]
     refine q36 _ _ _ fun t ht => ?_
-    simp only [Finset.mem_range] at ht
+    simp only [mem_range] at ht
     have h1 : 1 ≤ a + t := by omega
     have h2 : b - t ≤ a + t := by omega
     have hd : (a + t) + (b - t) = a + b := by omega
@@ -1063,7 +1063,7 @@ lemma q35 {d : ℕ} {h : Fin m → Fin m → R m} (hh : InCone d h) :
     refine q33 ?_ ?_
     · exact q25 hd (q5 _ (q43 (q20 _) (q20 _)))
     · refine q36 _ _ _ fun k hk => ?_
-      simp only [Finset.mem_Ico] at hk
+      simp only [mem_Ico] at hk
       have hdk : (a + t + k) + (b - t - k) = a + b := by omega
       exact q25 hdk (q5 _ (q43 (q20 _) (q20 _)))
 
@@ -1107,7 +1107,7 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
       exact hb1 (h3 this)
     -- Split q67 a b = ∑_{t=0}^{b-2} 2^t q66 (a+t) (b-t) + 2^{b-1} q66 (a+b-1) 1
     have hsplit : T (q67 a b) = fun i j =>
-        (∑ t ∈ Finset.range (b - 1), ((2 ^ t : ℕ) : R m) * T (q66 (a + t) (b - t)) i j) +
+        (∑ t ∈ range (b - 1), ((2 ^ t : ℕ) : R m) * T (q66 (a + t) (b - t)) i j) +
         ((2 ^ (b - 1) : ℕ) : R m) * T (q66 (a + (b - 1)) 1) i j := by
       unfold q67
       rw [q72]
@@ -1116,12 +1116,12 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
         rw [show b = (b - 1) + 1 by omega, Finset.sum_range_succ]
       simp only [q39, show (b - 1) + 1 - (b - 1) = 1 by omega]
       apply congrArg₂ (· + ·)
-      · refine Finset.sum_congr rfl fun t _ => ?_
+      · refine sum_congr rfl fun t _ => ?_
         rw [show (b - 1) + 1 = b by omega]
       · rfl
     -- Define the explicitly positive RHS and show equality pointwise
     let P_body : Fin m → Fin m → R m := fun i j =>
-      ∑ t ∈ Finset.range (b - 1),
+      ∑ t ∈ range (b - 1),
         (((2 ^ t * (2 * ((a + t - 2) * (b - t - 1) + 1)) : ℕ) : R m) *
           (q71 m (a + t) * q71 m (b - t) * q64 2 i j) +
         ((2 ^ t * (b - t - 1) : ℕ) : R m) * (q71 m (b - t) * q67 (a + t + 1) 1 i j) +
@@ -1148,7 +1148,7 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
       funext i j
       simp only [Pi.add_apply, P_body, P_r0, P_mid, P_tail]
       -- Expand T (q66 (a + t) (b - t)) and T (q66 (a + (b - 1)) 1)
-      have hterm_t : ∀ t ∈ Finset.range (b - 1),
+      have hterm_t : ∀ t ∈ range (b - 1),
           ((2 ^ t : ℕ) : R m) * T (q66 (a + t) (b - t)) i j =
           ((2 ^ t : ℕ) : R m) * q66 (a + 1 + t) (b + 1 - t) i j +
           (((2 ^ t * (2 * ((a + t - 2) * (b - t - 1) + 1)) : ℕ) : R m) *
@@ -1165,7 +1165,7 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
           ∑ k ∈ Finset.Ico 1 (b - t),
             ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + t + k) * q66 (b - t - k + 1) 1 i j) := by
         intro t ht
-        simp only [Finset.mem_range] at ht
+        simp only [mem_range] at ht
         rw [q57 (a + t) (b - t) (by omega) (by omega)]
         simp only [q41]
         have h1 : a + t + (b - t) = a + b := by omega
@@ -1190,8 +1190,8 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
             ((2 ^ t : ℕ) : R m) * (2 * (((a + t : ℕ) : R m) + ((b - t : ℕ) : R m) - 2)) =
             ((2 ^ t * (2 * (a + b - 2)) : ℕ) : R m) := by
           have heq' : (a + t) + (b - t) = a + b := by omega
-          have : (((a + t : ℕ) : R m) + ((b - t : ℕ) : R m)) = ((a + b : ℕ) : R m) := by
-            exact_mod_cast heq'
+          have : (((a + t : ℕ) : R m) + ((b - t : ℕ) : R m)) = ((a + b : ℕ) : R m) :=
+            mod_cast heq'
           rw [this]
           push_cast [Nat.cast_sub (show 2 ≤ a + b by omega)]; ring
         have hico :
@@ -1207,8 +1207,8 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
               ((2 ^ t * 2 : ℕ) : R m) * (q71 m (b - t - k) * q66 (a + t + k + 1) 1 i j)) -
             ∑ k ∈ Finset.Ico 1 (b - t),
               ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + t + k) * q66 (b - t - k + 1) 1 i j) := by
-          rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun k _ => ?_
+          rw [mul_sum, ← sum_sub_distrib]
+          refine sum_congr rfl fun k _ => ?_
           have hk : (a + t) - (b - t) + 2 * k = a - b + 2 * t + 2 * k := by omega
           rw [hk, pow_succ]
           push_cast
@@ -1248,63 +1248,63 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
           push_cast; ring
         rw [hmul_dist, hc1, hc2, hc3, hico, h2, h3]
         ring
-      rw [Finset.sum_congr rfl hterm_t]
-      rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib]
+      rw [sum_congr rfl hterm_t]
+      rw [sum_sub_distrib, sum_add_distrib, sum_add_distrib]
       -- Combine the negative double sum by r = t + k ∈ Ico 1 b
       have hneg_double :
-          ∑ t ∈ Finset.range (b - 1), ∑ k ∈ Finset.Ico 1 (b - t),
+          ∑ t ∈ range (b - 1), ∑ k ∈ Finset.Ico 1 (b - t),
             ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + t + k) * q66 (b - t - k + 1) 1 i j) =
           ∑ r ∈ Finset.Ico 1 (b - 1),
             ((2 ^ (r + 1) - 2 : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j) +
           ((2 ^ b - 2 : ℕ) : R m) * (q71 m (a + b - 1) * q66 2 1 i j) := by
         have hrew :
-            ∑ t ∈ Finset.range (b - 1), ∑ k ∈ Finset.Ico 1 (b - t),
+            ∑ t ∈ range (b - 1), ∑ k ∈ Finset.Ico 1 (b - t),
               ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + t + k) * q66 (b - t - k + 1) 1 i j) =
-            ∑ t ∈ Finset.range (b - 1), ∑ r ∈ Finset.Ico (t + 1) b,
+            ∑ t ∈ range (b - 1), ∑ r ∈ Finset.Ico (t + 1) b,
               ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j) := by
-          refine Finset.sum_congr rfl fun t ht => ?_
-          simp only [Finset.mem_range] at ht
-          refine Finset.sum_bij (fun k _ => t + k) ?_ ?_ ?_ ?_
+          refine sum_congr rfl fun t ht => ?_
+          simp only [mem_range] at ht
+          refine sum_bij (fun k _ => t + k) ?_ ?_ ?_ ?_
           · intro k hk
-            simp only [Finset.mem_Ico] at hk ⊢; omega
+            simp only [mem_Ico] at hk ⊢; omega
           · intro k₁ _ k₂ _ h; omega
           · intro r hr
-            simp only [Finset.mem_Ico] at hr
-            exact ⟨r - t, Finset.mem_Ico.mpr (by omega), by omega⟩
+            simp only [mem_Ico] at hr
+            exact ⟨r - t, mem_Ico.mpr (by omega), by omega⟩
           · intro k _
             have h1 : a + t + k = a + (t + k) := by omega
             have h2 : b - t - k + 1 = b - (t + k) + 1 := by omega
             rw [h1, h2]
         rw [hrew]
         have hswap :
-            ∑ t ∈ Finset.range (b - 1), ∑ r ∈ Finset.Ico (t + 1) b,
+            ∑ t ∈ range (b - 1), ∑ r ∈ Finset.Ico (t + 1) b,
               ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j) =
-            ∑ r ∈ Finset.Ico 1 b, ∑ t ∈ Finset.range r,
+            ∑ r ∈ Finset.Ico 1 b, ∑ t ∈ range r,
               ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j) := by
           have h1 :
-              ∑ t ∈ Finset.range (b - 1), ∑ r ∈ Finset.Ico (t + 1) b,
+              ∑ t ∈ range (b - 1), ∑ r ∈ Finset.Ico (t + 1) b,
                 ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j) =
-              ∑ t ∈ Finset.range (b - 1), ∑ r ∈ Finset.Ico 1 b,
+              ∑ t ∈ range (b - 1), ∑ r ∈ Finset.Ico 1 b,
                 if t < r then
                   ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j)
                 else 0 := by
-            refine Finset.sum_congr rfl fun t ht => ?_
-            simp only [Finset.mem_range] at ht
-            rw [← Finset.sum_filter]
+            refine sum_congr rfl fun t ht => ?_
+            simp only [mem_range] at ht
+            rw [← sum_filter]
             congr 1
             ext r
-            simp only [Finset.mem_Ico, Finset.mem_filter]
+            simp only [mem_Ico, mem_filter]
             omega
-          rw [h1, Finset.sum_comm]
-          refine Finset.sum_congr rfl fun r hr => ?_
-          simp only [Finset.mem_Ico] at hr
-          rw [← Finset.sum_filter]
+          rw [h1, sum_comm]
+          refine sum_congr rfl fun r hr => ?_
+          simp only [mem_Ico] at hr
+          rw [← sum_filter]
           congr 1
           ext t
-          simp only [Finset.mem_range, Finset.mem_filter]
+          simp only [mem_range, mem_filter]
           omega
         rw [hswap]
-        have hgeom : ∀ r : ℕ, ∑ t ∈ Finset.range r, ((2 ^ (t + 1) : ℕ) : R m) =
+        have hgeom : ∀ r : ℕ, ∑ t ∈ range r, ((2 ^ (t + 1) : ℕ) : R m) =
             ((2 ^ (r + 1) - 2 : ℕ) : R m) := by
           intro r
           induction r with
@@ -1317,16 +1317,16 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
             exact_mod_cast (show (2 ^ (r + 1) - 2) + 2 ^ (r + 1) = 2 ^ (r + 1 + 1) - 2 by
               rw [pow_succ]; omega)
         have hcol :
-            ∑ r ∈ Finset.Ico 1 b, ∑ t ∈ Finset.range r,
+            ∑ r ∈ Finset.Ico 1 b, ∑ t ∈ range r,
               ((2 ^ (t + 1) : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j) =
             ∑ r ∈ Finset.Ico 1 b,
               ((2 ^ (r + 1) - 2 : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j) := by
-          refine Finset.sum_congr rfl fun r _ => ?_
-          rw [← Finset.sum_mul, hgeom]
+          refine sum_congr rfl fun r _ => ?_
+          rw [← sum_mul, hgeom]
         rw [hcol]
         have hlast : Finset.Ico 1 b = insert (b - 1) (Finset.Ico 1 (b - 1)) := by
-          ext r; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-        rw [hlast, Finset.sum_insert (by simp), add_comm]
+          ext r; simp only [mem_Ico, mem_insert]; omega
+        rw [hlast, sum_insert (by simp), add_comm]
         apply congrArg₂ (· + ·) rfl
         have h1 : b - 1 + 1 = b := by omega
         have h2 : a + (b - 1) = a + b - 1 := by omega
@@ -1335,16 +1335,16 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
       rw [hneg_double]
       -- Split the positive `a + t - 3` sum into t = 0 and t ∈ Ico 1 (b - 1)
       have hpos_split :
-          ∑ t ∈ Finset.range (b - 1),
+          ∑ t ∈ range (b - 1),
             ((2 ^ t : ℕ) : R m) * (((a + t : ℕ) : R m) - 3) *
               (q71 m (a + t) * q66 (b - t + 1) 1 i j) =
           ((a - 3 : ℕ) : R m) * (q71 m a * q67 (b + 1) 1 i j) +
           ∑ r ∈ Finset.Ico 1 (b - 1),
             ((2 ^ r : ℕ) : R m) * (((a + r : ℕ) : R m) - 3) *
               (q71 m (a + r) * q66 (b - r + 1) 1 i j) := by
-        have hrange : Finset.range (b - 1) = insert 0 (Finset.Ico 1 (b - 1)) := by
-          ext r; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-        rw [hrange, Finset.sum_insert (by simp)]
+        have hrange : range (b - 1) = insert 0 (Finset.Ico 1 (b - 1)) := by
+          ext r; simp only [mem_range, mem_insert, mem_Ico]; omega
+        rw [hrange, sum_insert (by simp)]
         apply congrArg₂ (· + ·) _ rfl
         simp only [pow_zero, Nat.cast_one, one_mul, Nat.add_zero, Nat.sub_zero, q41]
         rw [Nat.cast_sub (by omega)]
@@ -1359,9 +1359,9 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
             ((2 ^ (r + 1) - 2 : ℕ) : R m) * (q71 m (a + r) * q66 (b - r + 1) 1 i j) =
           ∑ r ∈ Finset.Ico 1 (b - 1),
             ((2 ^ r * (a + r - 5) + 2 : ℕ) : R m) * (q71 m (a + r) * q67 (b - r + 1) 1 i j) := by
-        rw [← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun r hr => ?_
-        simp only [Finset.mem_Ico] at hr
+        rw [← sum_sub_distrib]
+        refine sum_congr rfl fun r hr => ?_
+        simp only [mem_Ico] at hr
         simp only [q41]
         have hpow : 2 ≤ 2 ^ (r + 1) := by
           have : 1 ≤ 2 ^ r := Nat.one_le_pow r 2 (by omega)
@@ -1376,12 +1376,12 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
       -- Split q67 (a + 1) (b + 1) into range (b - 1) plus the last two terms (b - 1 and b)
       have hM_split :
           q67 (a + 1) (b + 1) i j =
-          (∑ t ∈ Finset.range (b - 1), ((2 ^ t : ℕ) : R m) * q66 (a + 1 + t) (b + 1 - t) i j) +
+          (∑ t ∈ range (b - 1), ((2 ^ t : ℕ) : R m) * q66 (a + 1 + t) (b + 1 - t) i j) +
           ((2 ^ (b - 1) : ℕ) : R m) * q67 (a + (b - 1) + 1) 2 i j := by
         unfold q67
         have hb_eq : b + 1 = (b - 1) + 2 := by omega
         rw [hb_eq, Finset.sum_range_succ, Finset.sum_range_succ]
-        simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one,
+        simp only [Finset.sum_range_succ, sum_range_zero, zero_add, pow_zero, pow_one,
           Nat.cast_one, Nat.cast_ofNat, Nat.add_zero, Nat.sub_zero]
         have h1 : a + 1 + (b - 1) = a + (b - 1) + 1 := by omega
         have h2 : (b - 1) + 2 - (b - 1) = 2 := by omega
@@ -1452,7 +1452,7 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
         (InCone.of_M (a + 1) (b + 1) (by omega) (by omega) (by omega) (by omega))
     · -- P_body
       refine q32 _ _ _ fun t ht => ?_
-      simp only [Finset.mem_range] at ht
+      simp only [mem_range] at ht
       refine InCone.add (InCone.add (InCone.add (InCone.add ?_ ?_) ?_) ?_) ?_
       · exact q29 (by omega) (q6 _
           (InCone.mul_e (q71 m (a + t) * q71 m (b - t))
@@ -1465,7 +1465,7 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
       · exact q29 (by omega) (q6 _
           (InCone.of_M (a + b + 1) 1 (by omega) le_rfl (by omega) (by omega)))
       · refine q32 _ _ _ fun k hk => ?_
-        simp only [Finset.mem_Ico] at hk
+        simp only [mem_Ico] at hk
         refine InCone.add ?_ ?_
         · exact q29 (by omega) (q6 _
             (InCone.mul_e (q71 m (a + t + k) * q71 m (b - t - k))
@@ -1479,7 +1479,7 @@ lemma q10 (a b : ℕ) (ha : 3 ≤ a) (hb : 1 ≤ b) (hab : b ≤ a) (h3 : a = 3 
           (InCone.of_M (b + 1) 1 (by omega) le_rfl (by omega) (by omega))))
     · -- P_mid
       refine q32 _ _ _ fun r hr => ?_
-      simp only [Finset.mem_Ico] at hr
+      simp only [mem_Ico] at hr
       exact q29 (by omega) (q6 _
         (InCone.mul_e (q71 m (a + r)) (q20 _)
           (InCone.of_M (b - r + 1) 1 (by omega) le_rfl (by omega) (by omega))))
@@ -1521,7 +1521,7 @@ lemma q55 {d : ℕ} {h : Fin m → Fin m → R m} (hh : InCone d h) :
 open scoped Classical in
 /-- Uniform chromatic symmetric function of the `n`-ladder in `m` variables. -/
 noncomputable def q53 (m n : ℕ) : R m :=
-  ∑ f ∈ (Finset.univ : Finset ((Fin n × Fin 2) → Fin m)).filter
+  ∑ f ∈ (univ : Finset ((Fin n × Fin 2) → Fin m)).filter
       (fun f => ∀ u v, ladderAdj n u v → f u ≠ f v),
     ∏ v, MvPolynomial.X (f v)
 
@@ -1529,7 +1529,7 @@ open scoped Classical in
 /-- Edge-rooted chromatic symmetric function of the `(k + 1)`-ladder in `m` variables,
 tracking the colors `(i, j)` of the rightmost rung `(⟨k, _⟩, 0)` and `(⟨k, _⟩, 1)`. -/
 noncomputable def q62 (k : ℕ) (i j : Fin m) : R m :=
-  ∑ f ∈ (Finset.univ : Finset ((Fin (k + 1) × Fin 2) → Fin m)).filter
+  ∑ f ∈ (univ : Finset ((Fin (k + 1) × Fin 2) → Fin m)).filter
       (fun f => (∀ u v, ladderAdj (k + 1) u v → f u ≠ f v) ∧
         f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
     ∏ v, MvPolynomial.X (f v)
@@ -1537,9 +1537,9 @@ noncomputable def q62 (k : ℕ) (i j : Fin m) : R m :=
 lemma q16 (k : ℕ) (i : Fin m) : q62 (m := m) k i i = 0 := by
   classical
   unfold q62
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro f hf
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
+  simp only [mem_filter, mem_univ, true_and] at hf
   have hadj : ladderAdj (k + 1) (Fin.last k, 0) (Fin.last k, 1) := Or.inl ⟨rfl, by simp⟩
   exact absurd (hf.2.1.trans hf.2.2.symm) (hf.1 _ _ hadj)
 
@@ -1548,43 +1548,43 @@ lemma q22 (k : ℕ) : tot (q62 (m := m) k) = q53 m (k + 1) := by
   let P : ((Fin (k + 1) × Fin 2) → Fin m) → Prop :=
     fun f => ∀ u v, ladderAdj (k + 1) u v → f u ≠ f v
   unfold tot q62 q53
-  change ∑ i : Fin m, ∑ j ∈ Finset.univ.erase i,
-      ∑ f ∈ Finset.univ.filter (fun f => P f ∧ f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
+  change ∑ i : Fin m, ∑ j ∈ univ.erase i,
+      ∑ f ∈ univ.filter (fun f => P f ∧ f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
         ∏ v, MvPolynomial.X (f v) =
-    ∑ f ∈ Finset.univ.filter P, ∏ v, MvPolynomial.X (f v)
+    ∑ f ∈ univ.filter P, ∏ v, MvPolynomial.X (f v)
   have h1 :
-      ∑ i : Fin m, ∑ j ∈ Finset.univ.erase i,
-        ∑ f ∈ Finset.univ.filter (fun f => P f ∧ f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
+      ∑ i : Fin m, ∑ j ∈ univ.erase i,
+        ∑ f ∈ univ.filter (fun f => P f ∧ f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
           ∏ v, MvPolynomial.X (f v) =
-      ∑ f ∈ Finset.univ.filter P,
-        ∑ i : Fin m, ∑ j ∈ Finset.univ.erase i,
+      ∑ f ∈ univ.filter P,
+        ∑ i : Fin m, ∑ j ∈ univ.erase i,
           if f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j then
             ∏ v, MvPolynomial.X (f v)
           else (0 : R m) := by
-    simp only [Finset.sum_filter]
+    simp only [sum_filter]
     conv_lhs =>
-      arg 2; ext i; rw [Finset.sum_comm]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun f _ => ?_
+      arg 2; ext i; rw [sum_comm]
+    rw [sum_comm]
+    refine sum_congr rfl fun f _ => ?_
     by_cases hp : P f
     · simp only [hp, true_and, ↓reduceIte]
-    · simp only [hp, false_and, ↓reduceIte, Finset.sum_const_zero]
+    · simp only [hp, false_and, ↓reduceIte, sum_const_zero]
   rw [h1]
-  refine Finset.sum_congr rfl fun f hf => ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
+  refine sum_congr rfl fun f hf => ?_
+  simp only [mem_filter, mem_univ, true_and] at hf
   have hne : f (Fin.last k, 0) ≠ f (Fin.last k, 1) :=
     hf _ _ (Or.inl ⟨rfl, by simp⟩)
-  rw [Finset.sum_eq_single (f (Fin.last k, 0))]
-  · rw [Finset.sum_eq_single (f (Fin.last k, 1))]
+  rw [sum_eq_single (f (Fin.last k, 0))]
+  · rw [sum_eq_single (f (Fin.last k, 1))]
     · simp only [and_self, ↓reduceIte]
     · intro j _ hjn; simp only [hjn.symm, and_false, ↓reduceIte]
     · intro hnot
       exfalso
-      exact hnot (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩)
+      exact hnot (mem_erase.mpr ⟨hne.symm, mem_univ _⟩)
   · intro i _ hin
-    refine Finset.sum_eq_zero fun j _ => ?_
+    refine sum_eq_zero fun j _ => ?_
     simp only [hin.symm, false_and, ↓reduceIte]
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+  · intro hnot; exact absurd (mem_univ _) hnot
 
 lemma q18 : q62 (m := m) 0 = q64 2 := by
   classical
@@ -1595,10 +1595,10 @@ lemma q18 : q62 (m := m) 0 = q64 2 := by
     simpa [q62] using q16 (m := m) 0 i
   · let f₀ : (Fin 1 × Fin 2) → Fin m := fun v => if v.2 = 0 then i else j
     have hij' : i ≠ j := hij
-    have hf₀_mem : f₀ ∈ (Finset.univ : Finset ((Fin 1 × Fin 2) → Fin m)).filter
+    have hf₀_mem : f₀ ∈ (univ : Finset ((Fin 1 × Fin 2) → Fin m)).filter
         (fun f => (∀ u v, ladderAdj 1 u v → f u ≠ f v) ∧
           f (Fin.last 0, 0) = i ∧ f (Fin.last 0, 1) = j) := by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
       refine ⟨fun u v huv => ?_, by simp [f₀], by simp [f₀]⟩
       rcases huv with ⟨_, hne⟩ | ⟨_, h1 | h2⟩
       · rcases u with ⟨u1, u2⟩; rcases v with ⟨v1, v2⟩
@@ -1609,12 +1609,12 @@ lemma q18 : q62 (m := m) 0 = q64 2 := by
         · exact absurd rfl hne
       · omega
       · omega
-    rw [Finset.sum_eq_single f₀]
+    rw [sum_eq_single f₀]
     · simp only [Fintype.prod_prod_type, Fin.prod_univ_two, f₀]
       simp
     · intro f hf hne
       exfalso
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
+      simp only [mem_filter, mem_univ, true_and] at hf
       apply hne
       funext ⟨a, b⟩
       fin_cases a; fin_cases b
@@ -1647,16 +1647,16 @@ lemma q17 (k : ℕ) : q62 (m := m) (k + 1) = T (q62 (m := m) k) := by
     have hbij :
         q62 (m := m) (k + 1) i j =
         MvPolynomial.X i * MvPolynomial.X j *
-          ∑ f ∈ (Finset.univ : Finset ((Fin (k + 1) × Fin 2) → Fin m)).filter
+          ∑ f ∈ (univ : Finset ((Fin (k + 1) × Fin 2) → Fin m)).filter
             (fun f => (∀ u v, ladderAdj (k + 1) u v → f u ≠ f v) ∧
               f (Fin.last k, 0) ≠ i ∧ f (Fin.last k, 1) ≠ j),
             ∏ v, MvPolynomial.X (f v) := by
       unfold q62
-      rw [Finset.mul_sum]
+      rw [mul_sum]
       symm
-      refine Finset.sum_bij (fun f _ => q45 f i j) ?_ ?_ ?_ ?_
+      refine sum_bij (fun f _ => q45 f i j) ?_ ?_ ?_ ?_
       · intro f hf
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+        simp only [mem_filter, mem_univ, true_and] at hf ⊢
         refine ⟨fun u v huv => ?_, ?_, ?_⟩
         · rcases u with ⟨u1, u2⟩; rcases v with ⟨v1, v2⟩
           rcases huv with ⟨h1, h2⟩ | ⟨h2, h1 | h1⟩
@@ -1706,9 +1706,9 @@ lemma q17 (k : ℕ) : q62 (m := m) (k + 1) = T (q62 (m := m) k) := by
         simp only [q45, Fin.val_castSucc, a.isLt, ↓reduceDIte, Fin.eta] at h
         exact h
       · intro g hg
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
+        simp only [mem_filter, mem_univ, true_and] at hg
         refine ⟨q24 g, ?_, ?_⟩
-        · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        · simp only [mem_filter, mem_univ, true_and]
           refine ⟨fun u v huv => ?_, ?_, ?_⟩
           · rcases huv with ⟨h1, h2⟩ | ⟨h2, h1 | h1⟩
             · exact hg.1 _ _ (Or.inl ⟨congrArg Fin.castSucc h1, h2⟩)
@@ -1746,14 +1746,14 @@ lemma q17 (k : ℕ) : q62 (m := m) (k + 1) = T (q62 (m := m) k) := by
         have hprev :
             (∏ a : Fin (k + 1), ∏ b : Fin 2, (MvPolynomial.X (q45 f i j (a.castSucc, b)) : R m)) =
             ∏ a : Fin (k + 1), ∏ b : Fin 2, (MvPolynomial.X (f (a, b)) : R m) := by
-          refine Finset.prod_congr rfl fun a _ => Finset.prod_congr rfl fun b _ => ?_
+          refine prod_congr rfl fun a _ => prod_congr rfl fun b _ => ?_
           simp [q45, a.isLt]
         rw [hprev]
         ring
     rw [hbij]
     congr 1
     -- Inclusion-exclusion on the two conditions f (last k, 0) ≠ i and f (last k, 1) ≠ j
-    let S_all := (Finset.univ : Finset ((Fin (k + 1) × Fin 2) → Fin m)).filter
+    let S_all := (univ : Finset ((Fin (k + 1) × Fin 2) → Fin m)).filter
       (fun f => ∀ u v, ladderAdj (k + 1) u v → f u ≠ f v)
     let w : ((Fin (k + 1) × Fin 2) → Fin m) → R m := fun f => ∏ v, MvPolynomial.X (f v)
     have hinc :
@@ -1762,17 +1762,17 @@ lemma q17 (k : ℕ) : q62 (m := m) (k + 1) = T (q62 (m := m) k) := by
         ∑ f ∈ S_all.filter (fun f => f (Fin.last k, 0) = i), w f -
         ∑ f ∈ S_all.filter (fun f => f (Fin.last k, 1) = j), w f +
         ∑ f ∈ S_all.filter (fun f => f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j), w f := by
-      simp only [Finset.sum_filter]
-      rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun f _ => ?_
+      simp only [sum_filter]
+      rw [← sum_sub_distrib, ← sum_sub_distrib, ← sum_add_distrib]
+      refine sum_congr rfl fun f _ => ?_
       by_cases h1 : f (Fin.last k, 0) = i <;> by_cases h2 : f (Fin.last k, 1) = j <;> simp [h1, h2]
     have hfilt_eq :
-        (Finset.univ : Finset ((Fin (k + 1) × Fin 2) → Fin m)).filter
+        (univ : Finset ((Fin (k + 1) × Fin 2) → Fin m)).filter
           (fun f => (∀ u v, ladderAdj (k + 1) u v → f u ≠ f v) ∧
             f (Fin.last k, 0) ≠ i ∧ f (Fin.last k, 1) ≠ j) =
         S_all.filter (fun f => f (Fin.last k, 0) ≠ i ∧ f (Fin.last k, 1) ≠ j) := by
       ext f
-      simp only [S_all, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [S_all, mem_filter, mem_univ, true_and]
     rw [hfilt_eq, hinc]
     have htot : ∑ f ∈ S_all, w f = tot (q62 (m := m) k) := by
       rw [q22]; rfl
@@ -1781,13 +1781,13 @@ lemma q17 (k : ℕ) : q62 (m := m) (k + 1) = T (q62 (m := m) k) := by
       let P : ((Fin (k + 1) × Fin 2) → Fin m) → Prop :=
         fun f => ∀ u v, ladderAdj (k + 1) u v → f u ≠ f v
       unfold g1 q62
-      change ∑ f ∈ (Finset.univ.filter P).filter (fun f => f (Fin.last k, 0) = i), w f =
-        ∑ j ∈ Finset.univ.erase i,
-          ∑ f ∈ Finset.univ.filter (fun f => P f ∧ f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
+      change ∑ f ∈ (univ.filter P).filter (fun f => f (Fin.last k, 0) = i), w f =
+        ∑ j ∈ univ.erase i,
+          ∑ f ∈ univ.filter (fun f => P f ∧ f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
             w f
-      simp only [Finset.sum_filter]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun f _ => ?_
+      simp only [sum_filter]
+      rw [sum_comm]
+      refine sum_congr rfl fun f _ => ?_
       by_cases hp : P f
       · by_cases hi : f (Fin.last k, 0) = i
         · have hadj : ladderAdj (k + 1) (Fin.last k, 0) (Fin.last k, 1) := Or.inl ⟨rfl, by simp⟩
@@ -1795,24 +1795,24 @@ lemma q17 (k : ℕ) : q62 (m := m) (k + 1) = T (q62 (m := m) k) := by
             rw [← hi]; exact (hp _ _ hadj).symm
           simp only [hp, hi, true_and, ↓reduceIte]
           symm
-          rw [Finset.sum_eq_single (f (Fin.last k, 1))]
+          rw [sum_eq_single (f (Fin.last k, 1))]
           · simp only [↓reduceIte]
           · intro b _ hbn; simp only [hbn.symm, ↓reduceIte]
-          · intro hnot; exact absurd (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ _⟩) hnot
-        · simp only [hp, hi, true_and, false_and, ↓reduceIte, Finset.sum_const_zero]
-      · simp only [hp, false_and, ↓reduceIte, Finset.sum_const_zero]
+          · intro hnot; exact absurd (mem_erase.mpr ⟨hne, mem_univ _⟩) hnot
+        · simp only [hp, hi, true_and, false_and, ↓reduceIte, sum_const_zero]
+      · simp only [hp, false_and, ↓reduceIte, sum_const_zero]
     have hg2 : ∑ f ∈ S_all.filter (fun f => f (Fin.last k, 1) = j), w f =
         g2 (q62 (m := m) k) j := by
       let P : ((Fin (k + 1) × Fin 2) → Fin m) → Prop :=
         fun f => ∀ u v, ladderAdj (k + 1) u v → f u ≠ f v
       unfold g2 q62
-      change ∑ f ∈ (Finset.univ.filter P).filter (fun f => f (Fin.last k, 1) = j), w f =
-        ∑ i ∈ Finset.univ.erase j,
-          ∑ f ∈ Finset.univ.filter (fun f => P f ∧ f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
+      change ∑ f ∈ (univ.filter P).filter (fun f => f (Fin.last k, 1) = j), w f =
+        ∑ i ∈ univ.erase j,
+          ∑ f ∈ univ.filter (fun f => P f ∧ f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j),
             w f
-      simp only [Finset.sum_filter]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun f _ => ?_
+      simp only [sum_filter]
+      rw [sum_comm]
+      refine sum_congr rfl fun f _ => ?_
       by_cases hp : P f
       · by_cases hj : f (Fin.last k, 1) = j
         · have hadj : ladderAdj (k + 1) (Fin.last k, 0) (Fin.last k, 1) := Or.inl ⟨rfl, by simp⟩
@@ -1820,19 +1820,19 @@ lemma q17 (k : ℕ) : q62 (m := m) (k + 1) = T (q62 (m := m) k) := by
             rw [← hj]; exact hp _ _ hadj
           simp only [hp, hj, true_and, and_true, ↓reduceIte]
           symm
-          rw [Finset.sum_eq_single (f (Fin.last k, 0))]
+          rw [sum_eq_single (f (Fin.last k, 0))]
           · simp only [↓reduceIte]
           · intro a _ han; simp only [han.symm, ↓reduceIte]
-          · intro hnot; exact absurd (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ _⟩) hnot
-        · simp only [hp, hj, and_false, ↓reduceIte, Finset.sum_const_zero]
-      · simp only [hp, false_and, ↓reduceIte, Finset.sum_const_zero]
+          · intro hnot; exact absurd (mem_erase.mpr ⟨hne, mem_univ _⟩) hnot
+        · simp only [hp, hj, and_false, ↓reduceIte, sum_const_zero]
+      · simp only [hp, false_and, ↓reduceIte, sum_const_zero]
     have hij_term :
         ∑ f ∈ S_all.filter (fun f => f (Fin.last k, 0) = i ∧ f (Fin.last k, 1) = j), w f =
         q62 (m := m) k i j := by
       unfold q62
       congr 1
       ext f
-      simp only [S_all, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [S_all, mem_filter, mem_univ, true_and]
     rw [htot, hg1, hg2, hij_term]
 
 lemma q14 (k : ℕ) : InCone (2 * (k + 1)) (q62 (m := m) k) := by

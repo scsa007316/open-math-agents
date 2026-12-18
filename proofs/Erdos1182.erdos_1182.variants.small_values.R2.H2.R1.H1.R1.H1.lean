@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1182_erdos_1182_variants_small_values_R2_H2_R1_H1_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-! Universal containment for Brandt-Brinkmann-Harmuth templates (Erdos 1182 small values).
 Each template gets a vertex-extension certificate in the format of `BBHFinite.covers` (R2 reduction).
@@ -86,7 +90,7 @@ def adjE (p k x y : ℕ) : ℕ :=
   if x = y then 0 else if x = 0 then ind k (y - 1) else if y = 0 then ind k (x - 1)
   else if edge p (x - 1) (y - 1) then full k ^^^ (ind k (x - 1) &&& ind k (y - 1)) else 0
 
-theorem testBit_adjE (p k x y s : ℕ) (hs : s < 2 ^ k) (hx : x ≤ k) (hy : y ≤ k) :
+theorem testBit_adjE (p k x y s : ℕ) (hs : s < 2 ^ k) (hx : x ≤ k) (hy : y ≤ k := by omega) :
     (adjE p k x y).testBit s = ebit p s x y := by
   unfold adjE ebit
   by_cases hxy : x = y
@@ -144,9 +148,6 @@ def okPlace (k n : ℕ) (f : List ℕ) : Bool := f.length == n && f.Nodup && f.a
 
 def c2 (p k n : ℕ) (es : List (ℕ × ℕ)) (fs : List (List ℕ)) : ℕ :=
   fs.foldr (fun f a => (if okPlace k n f then c2one p k es f else 0) ||| a) 0
-
-
-
 
 /-! ### Fast isomorphism check: adjacency matrices packed in one number -/
 
@@ -373,11 +374,6 @@ def allc (p k n : ℕ) (ps : List (ℕ × ℕ)) (es : List (ℕ × ℕ)) (fs : L
     (ents : List (ℕ × ℕ × ℕ)) : ℕ :=
   c0 p k ||| c1 p k ps ||| c2 p k n es fs ||| c3 p k B ents
 
-/-- Every neighbourhood `s` with `lo ≤ s < hi` is covered. -/
-def okR (p k n : ℕ) (ps : List (ℕ × ℕ)) (es : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ)
-    (ents : List (ℕ × ℕ × ℕ)) (lo hi : ℕ) : Bool :=
-  (allc p k n ps es fs B ents >>> lo) % 2 ^ (hi - lo) == 2 ^ (hi - lo) - 1
-
 theorem edge_symm (p i j : ℕ) : edge p i j = edge p j i := by
   simp [edge, max_comm, min_comm, bne_comm]
 
@@ -466,8 +462,8 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
         have := hz'.1 z.val (List.mem_range.mpr z.isLt)
         simp only [Nat.testBit_xor, testBit_full, hs, decide_true, Bool.true_xor, Bool.not_eq_true',
           Nat.testBit_and] at this
-        rw [testBit_adjE p k _ z s.val hs (by omega) (by omega),
-          testBit_adjE p k _ z s.val hs hyk (by omega)] at this
+        rw [testBit_adjE p k _ z s.val hs (by omega),
+          testBit_adjE p k _ z s.val hs hyk] at this
         rw [hE] at hz1 hz2
         simp [hz1, hz2] at this
     · simp at hb
@@ -530,25 +526,6 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
       rw [hE, hrel x.val x.isLt y.val y.isLt]
       exact edge_iff _ _ _
     · simp at hb
-
-theorem soundR {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ))
-    (hes : ∀ i j : Fin n, G.Adj i j → (i.val, j.val) ∈ es ∨ (j.val, i.val) ∈ es)
-    (ps : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ)) (lo hi : ℕ)
-    (h : okR p k n ps es fs B ents lo hi = true) (s : Fin (2 ^ k)) (h1 : lo ≤ s.val) (h2 : s.val < hi) :
-    let edge := fun (p i j : ℕ) => i≠j ∧ p.testBit (max i j * (max i j-1)/2 + min i j) = true
-    let S := fun i : ℕ => s.val.testBit i = true
-    let E := fun i j : Fin (k+1) =>
-      if i.val=0 then j.val≠0 ∧ S (j.val-1) else if j.val=0 then S (i.val-1)
-      else edge p (i.val-1) (j.val-1) ∧ ¬(S (i.val-1) ∧ S (j.val-1))
-    (∃ v : Fin k, ¬S v.val ∧ ∀ u : Fin k, S u.val → ¬edge p u.val v.val) ∨
-    (∃ x y, x≠y ∧ ¬E x y ∧ ∀ z, ¬(E x z ∧ E y z)) ∨
-    (∃ f : Fin n ↪ Fin (k+1), ∀ x y, G.Adj x y → ¬E (f x) (f y)) ∨
-    ∃ b∈B, ∃ f : Fin (k+1) ≃ Fin (k+1), ∀ x y, E x y ↔ edge b (f x).val (f y).val := by
-  apply sound_bit G es hes fs B ents s ps
-  have h3 := congrArg (fun m => m.testBit (s.val - lo)) (beq_iff_eq.mp h)
-  simp only [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one,
-    show s.val - lo < hi - lo by omega, decide_true, Bool.true_and] at h3
-  rwa [show lo + (s.val - lo) = s.val by omega] at h3
 
 end E1182BP
 
@@ -1038,470 +1015,336 @@ end E1182BP
 
 namespace E1182BP
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_0_0 : okC 0 0 7 (unpackP 0 0x0) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [0] (unpackR 0 1 0x0)
     [] 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_1_1 : okC 0 1 7 (unpackP 1 0x10) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [1] (unpackR 1 1 0x801)
     [] 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_2_2 : okC 1 2 7 (unpackP 1 0x10) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [6] (unpackR 2 2 0x1020312001)
     [(unpackP 1 0x10)] 1 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_3_3 : okC 6 3 7 (unpackP 2 0x2110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [51, 56] (unpackR 3 3 0x108183cc84018642003)
     [(unpackP 1 0x10)] 1 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_4_4 : okC 51 4 7 (unpackP 2 0x4110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [787, 504, 960] (unpackR 4 3 0xc84102f243100590c84003)
     [(unpackP 1 0x21), (unpackP 2 0x3210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_4_5 : okC 56 4 7 (unpackP 2 0x2110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [787, 504, 960] (unpackR 4 3 0xc84102f432100a10840c17)
     [(unpackP 1 0x21), (unpackP 1 0x10)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_5_6 : okC 787 5 7 (unpackP 2 0x1041) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [15169, 31744, 15243, 16320] (unpackR 5 2 0x10c84141f882a19006)
     [(unpackP 2 0x4321), (unpackP 2 0x3210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_5_7 : okC 504 5 7 (unpackP 4 0x54402110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [15169, 31744, 15243, 16320] (unpackR 5 5 0x21908283f5432100f082064a02d50c84004aa1908047)
     [(unpackP 1 0x43), (unpackP 1 0x21), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_5_8 : okC 960 5 7 (unpackP 2 0x2110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [15169, 31744, 15243, 16320] (unpackR 5 3 0x86420a0fd50c8401829908206f)
     [(unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_6_9 : okC 15169 6 7 (unpackP 4 0x10613031) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [946323, 514624, 1012737, 2064384, 1047552, 507840] (unpackR 6 4 0x54321060ff65431020b05621430052246501300d)
     [(unpackP 1 0x32), (unpackP 2 0x5410)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_6_10 : okC 31744 6 7 (unpackP 2 0x2110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [946323, 514624, 1012737, 2064384, 1047552, 507840] (unpackR 6 3 0x54321060ff65432100e0643210511f)
     [(unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_6_11 : okC 15243 6 7 (unpackP 2 0x5110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [946323, 514624, 1012737, 2064384, 1047552, 507840] (unpackR 6 5 0x54321060ff5342106057326541014e65243010076543210003)
     [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 3 0x534210)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_6_12 : okC 16320 6 7 (unpackP 4 0x65502110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 0 0x0) [946323, 514624, 1012737, 2064384, 1047552, 507840] (unpackR 6 6 0x54321060ff6543210130510432609765213040536543210091653210414f)
     [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_7_13 : okC 946323 7 7 (unpackP 4 0x10406241) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [57925920, 127797387, 63927297, 60117131, 66980864, 132022273, 134184960, 66059264, 63928395] (unpackR 7 4 0x425176300d4a1bb2881047151d84c0813286a4ec20006)
     [(unpackP 1 0x65), (unpackP 1 0x43), (unpackP 3 0x645321)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_7_14 : okC 514624 7 7 (unpackP 5 0x5075211061) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [57925920, 127797387, 63927297, 60117131, 66980864, 132022273, 134184960, 66059264, 63928395] (unpackR 7 3 0x3ab208190941d5850c0802ce206a84c08f)
     [(unpackP 1 0x21), (unpackP 3 0x543210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_7_15 : okC 1012737 7 7 (unpackP 4 0x10713031) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [57925920, 127797387, 63927297, 60117131, 66980864, 132022273, 134184960, 66059264, 63928395] (unpackR 7 3 0x3b2a18810b819d0c9440444ae86402c11d)
     [(unpackP 1 0x43), (unpackP 1 0x32), (unpackP 2 0x6510)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_7_16 : okC 2064384 7 7 (unpackP 2 0x2110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x32564104367521) [57925920, 127797387, 63927297, 60117131, 66980864, 132022273, 134184960, 66059264, 63928395] (unpackR 7 1 0xea86420c33f)
     [(unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_7_17 : okC 1047552 7 7 (unpackP 4 0x76602110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [57925920, 127797387, 63927297, 60117131, 66980864, 132022273, 134184960, 66059264, 63928395] (unpackR 7 6 0x1d950c8406c0c20a864e2af75104326113bb219082888dd950c840542ec86420a39f)
     [(unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_7_18 : okC 507840 7 7 (unpackP 4 0x65502110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [57925920, 127797387, 63927297, 60117131, 66980864, 132022273, 134184960, 66059264, 63928395] (unpackR 7 8 0x765432101f83082a19388dd90d4841c066aec864021317601432508bbb0aa190024dd950c840222eca8642040f)
     [(unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_19 : okC 57925920 8 7 (unpackP 4 0x30831031) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 4 0x8765432100f01e1194c408258583762104046d9c40c952000f)
     [(unpackP 1 0x43), (unpackP 1 0x10), (unpackP 3 0x765432)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_20 : okC 127797387 8 7 (unpackP 6 0x705330107151) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 5 0x21d50c81846c18632107451551e1508580c04643876510210f1d8c95204010e)
     [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 3 0x534210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_21 : okC 63927297 8 7 (unpackP 7 0x70763032107131) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 7 0x21d950c4088e08763215041b05860d5009c04d86754231001159610c9c402225428761031c7a1d90c841441d)
     [(unpackP 1 0x76), (unpackP 1 0x43), (unpackP 1 0x32)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_22 : okC 60117131 8 7 (unpackP 2 0x1051) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 3 0x19c84d502053926385714014648c421d95000e)
     [(unpackP 3 0x765421), (unpackP 4 0x75634210)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_23 : okC 66980864 8 7 (unpackP 7 0x60861071306331) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x436752143526103257410) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 3 0x21d884150c34386743210508f2180c8551c61f)
     [(unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x10)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_24 : okC 132022273 8 7 (unpackP 4 0x10813031) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x43675215462103) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 1 0x1a150c805c83d)
     [(unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 2 0x7610)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_25 : okC 134184960 8 7 (unpackP 4 0x87702110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x43650213467521) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 1 0x21d50c841893f)
     [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 9 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_26 : okC 66059264 8 7 (unpackP 4 0x76602110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x5472631) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 9 0x21d950c8409e07546321080d9e1950c841c26368754320121861c0550c9882f870543216189e1d8c8550062387654321020861d90c8414a1f)
     [(unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 8 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_8_27 : okC 63928395 8 7 (unpackP 2 0x6110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x2847361) [16221241363, 4154330304, 8530063360, 14931206656, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 17045618688, 8387558400] (unpackR 8 6 0x65174320808bdd8550c820127432876510287a1d8950c0470f432876510101e1d950c840703)
     [(unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 4 0x74635210)] 9 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_28 : okC 16221241363 9 7 (unpackP 9 0x907043305010739151) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 4 0x6420135631240551386046249315) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 7 0x2cea80653024c5a1d50c842446643b2a0c811884c68932075410c8c6f2a90c20410f1d650c1a04811b4c3aa189030033)
     [(unpackP 1 0x54), (unpackP 3 0x763210)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_29 : okC 4154330304 9 7 (unpackP 6 0x905031109571) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4738521) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 6 0x2619d4c90403a83b2cc219080f30687915432010a2ecb306420830f210e5d4805810ecc3b2a19080a0f)
     [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x10), (unpackP 4 0x75643120)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_30 : okC 8530063360 9 7 (unpackP 7 0x60963083106131) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x325641043528103647521) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 4 0x98765431022138ed3042086a398e5da0c81054313cb9932a0840c1f)
     [(unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_31 : okC 14931206656 9 7 (unpackP 4 0x40941041) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x327541016382503457621) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 1 0x4ba32990840e37)
     [(unpackP 1 0x54), (unpackP 1 0x21), (unpackP 1 0x10), (unpackP 3 0x876543)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_32 : okC 8116958209 9 7 (unpackP 6 0x863060103181) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 7 0x130eca8620457820dca5504184564bc32a099000a4329865471018c4a901264e2c10b90da149e44011310b2cc381a121d)
     [(unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 3 0x867510)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_33 : okC 4086633664 9 7 (unpackP 5 0x4110955071) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x436752134725103749150) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 3 0x50ae9262c05c1a5441a1cc9040e289904c3b2000f)
     [(unpackP 3 0x765421), (unpackP 3 0x653210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_34 : okC 16773514304 9 7 (unpackP 10 0x70878050108120527521) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x361504245169325461023) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 4 0x96532041870d0f30eca4208639c260c859501c91f4c18832a390c0f)
     [(unpackP 1 0x87), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_35 : okC 16233924755 9 7 (unpackP 4 0x40721041) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x4367521) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 6 0x1cca105942436ca183a94b0c025954832796010892a8730ec20460f195261cc80491caa1bb14c081006)
     [(unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 4 0x85746321)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_36 : okC 16775020545 9 7 (unpackP 7 0x80873032108131) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x546120345692134560123) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 2 0x261950c841cc1f4c3aa19083143d)
     [(unpackP 1 0x87), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_37 : okC 17045618688 9 7 (unpackP 4 0x87702110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x43650213469521) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 1 0x4c3aa190831a3f)
     [(unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 10 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_9_38 : okC 8387558400 9 7 (unpackP 4 0x76602110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x63847214395821) [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 8140821373451, 4277380481025, 20072748419211, 4277382578177, 4346372653056, 4277382612043] (unpackR 9 11 0x130eca864206f82150dd88424871b4c3aa190098e198436521071ccf3064ca820e318e61d950c840a30cc380aa193182f9870216543244f30e6ca8420488e61d950c840c10cc3b2a19081c1f)
     [(unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 10 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_39 : okC 4000346439713 10 7 (unpackP 6 0xa75070511091) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 5 0x53462105469210792a4808376a206439215) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 0 0x0)
     [(unpackP 1 0x54), (unpackP 3 0x987632), (unpackP 3 0x978610), (unpackP 3 0x873120)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_40 : okC 1866082771232 10 7 (unpackP 8 0x9070a71030a37131) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 6 0x6810a2351927045729104427350159187247402915) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 3 0x98a03542167086562418a97305041ba9876521430000f)
     [(unpackP 1 0x43), (unpackP 5 0x9876543210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_41 : okC 20963438015233 10 7 (unpackP 6 0x837010a73031) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 5 0x69201754a1280354682134285a138a12034) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 2 0xa89754321060bc03a9276541800d81)
     [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 5 0x9876534210), (unpackP 3 0x978610)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_42 : okC 2176647089152 10 7 (unpackP 9 0xa0801060a820328172) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 4 0x295a170239851035471024285613) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 2 0x93a581760240c8da2310687549041f)
     [(unpackP 1 0x32), (unpackP 4 0x87654321)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_43 : okC 27226439286803 10 7 (unpackP 11 0x71a1801087503093534151) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 7 0x53a862098137404367521a576210974a81053684206124a05) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 1 0x69a35487102083c)
     [(unpackP 1 0x54), (unpackP 3 0x873210)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_44 : okC 2094048417867 10 7 (unpackP 2 0x1061) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 1 0x9a26871) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 3 0x68721a93054043a62130a98754101e654329a8710080b)
     [(unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x21), (unpackP 4 0x86754231), (unpackP 4 0x64539210)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_45 : okC 7933641765632 10 7 (unpackP 10 0x90805093309810855131) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 4 0x6791825527360154736217502816) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 5 0xa89354761020db098a7654310218f0764a98321051473a93874126500417a9365487210100f)
     [(unpackP 1 0x98), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x10)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_46 : okC 7105820778496 10 7 (unpackP 10 0x80909860864094106141) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 5 0x1539240357462163047214356a213465021) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 2 0x76a981043251867a9821306547101f)
     [(unpackP 1 0x98), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x21), (unpackP 1 0x10)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_47 : okC 4107987063072 10 7 (unpackP 4 0x30a31031) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x7382a1032847105843621) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 2 0x9a437652108183ba97654321080c0f)
     [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x10), (unpackP 4 0x98756432)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_48 : okC 8140821373451 10 7 (unpackP 10 0x40208480525010814251) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x637450275831267502136) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 5 0xa76310854290db1a914650872304b1a98432165071c76a98765132401471765432a9810180e)
     [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x21)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_49 : okC 4277380481025 10 7 (unpackP 6 0x977030103191) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x46581234560213) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 1 0x6543a9870121c3d)
     [(unpackP 1 0x98), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 3 0x978610)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_50 : okC 20072748419211 10 7 (unpackP 2 0x1051) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x436752143a8520186a950) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 0 0x0)
     [(unpackP 4 0x98765432), (unpackP 3 0x978632), (unpackP 4 0x87956421), (unpackP 4 0x98534210)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_51 : okC 4277382578177 10 7 (unpackP 7 0x80873032108131) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x546120354682134650123) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 2 0x6542a987103203e4326a9871051c3d)
     [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_52 : okC 4346372653056 10 7 (unpackP 4 0x87702110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x4365021246a531) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 1 0xa9875432106243f)
     [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 10 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_10_53 : okC 4277382612043 10 7 (unpackP 2 0x7110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x76938425467312) [2117293422282827, 17485535040021746, 3983689165845249, 2089557274923264, 4159897539182643, 8319792966635456, 1106375850487808, 4371416900207765, 4371416900241555, 2220961814249472] (unpackR 10 7 0x7651984320a184fa981765320414475432a987610243ea9872654301201fa98765432011c0fa98743265101c07a98765432102003)
     [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 5 0x9584736210)] 14 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_54 : okC 2117293422282827 11 7 (unpackP 2 0x1061) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x97a5b619a76b01) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 0 0x0)
     [(unpackP 5 0xa987654321), (unpackP 5 0xa694735210)] 10 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_55 : okC 17485535040021746 11 7 (unpackP 9 0x50a03010866053a381) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 6 0x2ab4310b429a01725a603879251687925069643805) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 0 0x0)
     [(unpackP 1 0xa9), (unpackP 1 0x87), (unpackP 1 0x65), (unpackP 4 0x86753210)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_56 : okC 3983689165845249 11 7 (unpackP 9 0xa8a380717030109131) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 6 0x735421037b54204367521a945b10412a703a394b10) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 0 0x0)
     [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 3 0xa98710), (unpackP 5 0xa897534210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_57 : okC 2089557274923264 11 7 (unpackP 9 0xa09031301050b39551) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 6 0x73948215a6b4905462a10348502152674012748631) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 1 0x156ea8c730420000f)
     [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x10), (unpackP 4 0xa9756432)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_58 : okC 4159897539182643 11 7 (unpackP 6 0x80a85010a151) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 4 0x65742105978632547b6014672135) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 1 0xed74a86330040876)
     [(unpackP 1 0xa9), (unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x21), (unpackP 4 0xa8973210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_59 : okC 8319792966635456 11 7 (unpackP 6 0x506010319165) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 4 0x3b497212ab5109a2b390193b4a21) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 2 0x295248618dc2c06e0a86ec4375300080f)
     [(unpackP 1 0xa9), (unpackP 1 0x98), (unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x32), (unpackP 1 0x10), (unpackP 5 0xa796853120)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_60 : okC 1106375850487808 11 7 (unpackP 10 0xb09060b69330b9106131) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 5 0x7682b1095a1034374652132475015491a23) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 1 0x1374a86ec4210081f)
     [(unpackP 1 0x98), (unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_61 : okC 4371416900207765 11 7 (unpackP 10 0x60206380823010816231) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 5 0x6571043a9b120854617039ba42189ba0128) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 0 0x0)
     [(unpackP 1 0xa9), (unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_62 : okC 4371416900241555 11 7 (unpackP 4 0x40821041) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x657130487a49515760134) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 0 0x0)
     [(unpackP 1 0xa9), (unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 5 0xa695847321)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_11_63 : okC 2220961814249472 11 7 (unpackP 4 0x87702110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x4365021265b431) [11189698072728314371, 2127788630785921312, 4544070348013864011] (unpackR 11 1 0x17530eca86420103f)
     [(unpackP 1 0xa9), (unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 9 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_12_64 : okC 11189698072728314371 12 7 (unpackP 4 0x90a91041) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 3 0x4875c01c807b4186c7b41) [] (unpackR 12 0 0x0)
     [(unpackP 1 0x54), (unpackP 1 0x21), (unpackP 4 0xba986543), (unpackP 4 0xb9a87210), (unpackP 5 0xa976524130)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_12_65 : okC 2127788630785921312 12 7 (unpackP 6 0x9010b930b331) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 5 0x7384b12327480196a1054156a2045843621) [] (unpackR 12 0 0x0)
     [(unpackP 1 0xba), (unpackP 1 0x98), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x10), (unpackP 5 0xb9a8756432)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_8757838336_12_66 : okC 4544070348013864011 12 7 (unpackP 2 0x8110) [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 3), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (3, 5), (4, 6), (5, 6)]
     (unpackF 7 2 0x54670233768452) [] (unpackR 12 0 0x0)
     [(unpackP 1 0xba), (unpackP 1 0xa9), (unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 6 0xb6a594837210)] 6 = true := by
@@ -1512,8 +1355,6 @@ end E1182BP
 namespace E1182BP
 open SimpleGraph
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem univ_7_8757838336 (C : SimpleGraph (Fin 13)) (hC : C.CliqueFree 3) :
     let G : SimpleGraph (Fin 7) :=
       { Adj := fun i j => i ≠ j ∧ (8757838336 : ℕ).testBit ((min i j).val*7+(max i j).val) = false

@@ -1,8 +1,6 @@
 import OMAReductions.R_oeis_a023887_R1_H2_R1_H2_R1_H1_R1
 
--- Credit: @longvvy
 -- Aurifeuillean factorization proof adapted from the upstream proof of oeis-a023887.R1.H2.R1.H2.R1.H1.
--- Credit: @dicksonsam
 -- Aurifeuillean factorization of Phi_q(q^(q^(q-1))) for primes q = 1 (mod 4)
 
 namespace OMA.Proof_oeis_a023887_R1_H2_R1_H2_R1_H1
@@ -82,57 +80,57 @@ private lemma tau_sq (hq4 : q % 4 = 1) : (tau q) ^ 2 = (q : ℂ) := by
 
 private noncomputable def Rset : Finset (ZMod q) := by
   classical
-  exact Finset.univ.filter fun a : ZMod q => a ≠ 0 ∧ IsSquare a
+  exact univ.filter fun a : ZMod q => a ≠ 0 ∧ IsSquare a
 
 private noncomputable def Nset : Finset (ZMod q) := by
   classical
-  exact Finset.univ.filter fun a : ZMod q => a ≠ 0 ∧ ¬ IsSquare a
+  exact univ.filter fun a : ZMod q => a ≠ 0 ∧ ¬ IsSquare a
 
 private lemma disjoint_Rset_Nset : Disjoint (Rset q) (Nset q) := by
   classical
-  rw [Finset.disjoint_left]
+  rw [disjoint_left]
   intro a ha hb
-  simp only [Rset, Nset, Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
+  simp only [Rset, Nset, mem_filter, mem_univ, true_and] at ha hb
   exact hb.2 ha.2
 
-private lemma Rset_union_Nset : Rset q ∪ Nset q = Finset.univ.erase (0 : ZMod q) := by
+private lemma Rset_union_Nset : Rset q ∪ Nset q = univ.erase (0 : ZMod q) := by
   classical
   ext a
-  simp only [Rset, Nset, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
-    true_and, Finset.mem_erase]
+  simp only [Rset, Nset, mem_union, mem_filter, mem_univ,
+    true_and, mem_erase]
   by_cases h0 : a = 0
   · simp [h0]
   · by_cases hs : IsSquare a <;> simp [h0, hs]
 
 private lemma card_Rset_add_Nset : (Rset q).card + (Nset q).card = q - 1 := by
-  rw [← Finset.card_union_of_disjoint (disjoint_Rset_Nset q), Rset_union_Nset q,
-    Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, ZMod.card q]
+  rw [← card_union_of_disjoint (disjoint_Rset_Nset q), Rset_union_Nset q,
+    card_erase_of_mem (mem_univ _), card_univ, ZMod.card q]
 
 private lemma sum_psi_Rset_add_Nset :
     (∑ a ∈ Rset q, psi q a) + (∑ b ∈ Nset q, psi q b) = -1 := by
   have htot : ∑ a : ZMod q, psi q a = 0 := AddChar.sum_eq_zero_of_ne_one (psi_ne_one q)
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : ZMod q)),
-    ← Rset_union_Nset q, Finset.sum_union (disjoint_Rset_Nset q),
+  rw [← add_sum_erase _ _ (mem_univ (0 : ZMod q)),
+    ← Rset_union_Nset q, sum_union (disjoint_Rset_Nset q),
     AddChar.map_zero_eq_one] at htot
   linear_combination htot
 
 private lemma tau_eq_sum_Rset_sub_Nset :
     tau q = (∑ a ∈ Rset q, psi q a) - (∑ b ∈ Nset q, psi q b) := by
   classical
-  rw [tau, gaussSum, ← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : ZMod q)),
+  rw [tau, gaussSum, ← add_sum_erase _ _ (mem_univ (0 : ZMod q)),
     chiC, MulChar.ringHomComp_apply, MulChar.map_zero, map_zero, zero_mul, zero_add,
-    ← Rset_union_Nset q, Finset.sum_union (disjoint_Rset_Nset q)]
+    ← Rset_union_Nset q, sum_union (disjoint_Rset_Nset q)]
   have hR : ∑ a ∈ Rset q, (quadraticChar (ZMod q) a : ℂ) * psi q a = ∑ a ∈ Rset q, psi q a := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro a ha
-    simp only [Rset, Finset.mem_filter, Finset.mem_univ, true_and] at ha
+    simp only [Rset, mem_filter, mem_univ, true_and] at ha
     rw [(quadraticChar_one_iff_isSquare ha.1).mpr ha.2]
     simp
   have hN : ∑ b ∈ Nset q, (quadraticChar (ZMod q) b : ℂ) * psi q b = -(∑ b ∈ Nset q, psi q b) := by
-    rw [← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
+    rw [← sum_neg_distrib]
+    apply sum_congr rfl
     intro b hb
-    simp only [Nset, Finset.mem_filter, Finset.mem_univ, true_and] at hb
+    simp only [Nset, mem_filter, mem_univ, true_and] at hb
     rw [quadraticChar_neg_one_iff_not_isSquare.mpr hb.2]
     simp
   simp only [MulChar.ringHomComp_apply, Int.coe_castRingHom]
@@ -157,7 +155,7 @@ private lemma evalPsi_apply (x : AddMonoidAlgebra ℤ (ZMod q)) :
   rw [evalPsi, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AddMonoidAlgebra.lift_apply]
   change x.coeff.sum (fun a c => c • psi q a) = ∑ a : ZMod q, (x.coeff a : ℂ) * psi q a
   rw [Finsupp.sum_fintype]
-  · apply Finset.sum_congr rfl
+  · apply sum_congr rfl
     intro a _
     simp [zsmul_eq_mul]
   · intro a
@@ -196,10 +194,10 @@ private lemma natDegree_prod_linear_le {R : Type*} [CommRing R] {ι : Type*}
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s has ih =>
-    rw [Finset.prod_insert has, Finset.card_insert_of_notMem has]
-    have h1 := Polynomial.natDegree_mul_le (p := f a) (q := ∏ i ∈ s, f i)
-    have hfa := hf a (Finset.mem_insert_self a s)
-    have hs := ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
+    rw [prod_insert has, card_insert_of_notMem has]
+    have h1 := natDegree_mul_le (p := f a) (q := ∏ i ∈ s, f i)
+    have hfa := hf a (mem_insert_self a s)
+    have hs := ih (fun i hi => hf i (mem_insert_of_mem hi))
     omega
 
 private lemma natDegree_polyP_le : (polyP q).natDegree ≤ q - 1 := by
@@ -209,11 +207,11 @@ private lemma natDegree_polyP_le : (polyP q).natDegree ≤ q - 1 := by
   have h2 : (∏ b ∈ Nset q, (X + C (AddMonoidAlgebra.single b (1 : ℤ)))).natDegree ≤
       (Nset q).card :=
     natDegree_prod_linear_le (Nset q) _ fun b _ =>
-      le_trans (Polynomial.natDegree_add_le _ _) (by simp [Polynomial.natDegree_C])
+      le_trans (natDegree_add_le _ _) (by simp [natDegree_C])
   calc (polyP q).natDegree
       ≤ (∏ a ∈ Rset q, (X - C (AddMonoidAlgebra.single a (1 : ℤ)))).natDegree +
         (∏ b ∈ Nset q, (X + C (AddMonoidAlgebra.single b (1 : ℤ)))).natDegree :=
-        Polynomial.natDegree_mul_le
+        natDegree_mul_le
     _ ≤ (Rset q).card + (Nset q).card := Nat.add_le_add h1 h2
     _ = q - 1 := card_Rset_add_Nset q
 
@@ -250,35 +248,35 @@ private lemma map_polyP_of_isSquare (u : (ZMod q)ˣ)
   have hmul_inv : ∀ y : ZMod q, (u : ZMod q) * (((u⁻¹ : (ZMod q)ˣ) : ZMod q) * y) = y := fun y => by
     rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
   simp only [polyP, Polynomial.map_mul, Polynomial.map_prod, Polynomial.map_sub,
-    Polynomial.map_add, Polynomial.map_X, Polynomial.map_C, scaleHom_single]
+    Polynomial.map_add, map_X, map_C, scaleHom_single]
   congr 1
-  · refine Finset.prod_nbij (fun a => (u : ZMod q) * a) ?_ ?_ ?_ ?_
+  · refine prod_nbij (fun a => (u : ZMod q) * a) ?_ ?_ ?_ ?_
     · intro a ha
-      simp only [Rset, Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      simp only [Rset, mem_filter, mem_univ, true_and] at ha ⊢
       exact ⟨mul_ne_zero u.ne_zero ha.1,
         (isSquare_mul_iff_of_unit q u ha.1).mpr (iff_of_true hu ha.2)⟩
     · intro a _ b _ h; exact u.isUnit.mul_left_cancel h
     · intro y hy
-      rw [Finset.mem_coe] at hy
-      simp only [Rset, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+      rw [mem_coe] at hy
+      simp only [Rset, mem_filter, mem_univ, true_and] at hy
       refine ⟨((u⁻¹ : (ZMod q)ˣ) : ZMod q) * y, ?_, hmul_inv y⟩
-      rw [Finset.mem_coe]
-      simp only [Rset, Finset.mem_filter, Finset.mem_univ, true_and]
+      rw [mem_coe]
+      simp only [Rset, mem_filter, mem_univ, true_and]
       exact ⟨mul_ne_zero u⁻¹.ne_zero hy.1,
         (isSquare_mul_iff_of_unit q u⁻¹ hy.1).mpr (iff_of_true huinv hy.2)⟩
     · intro _ _; rfl
-  · refine Finset.prod_nbij (fun b => (u : ZMod q) * b) ?_ ?_ ?_ ?_
+  · refine prod_nbij (fun b => (u : ZMod q) * b) ?_ ?_ ?_ ?_
     · intro b hb
-      simp only [Nset, Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
+      simp only [Nset, mem_filter, mem_univ, true_and] at hb ⊢
       exact ⟨mul_ne_zero u.ne_zero hb.1,
         mt (isSquare_mul_iff_of_unit q u hb.1).mp (fun h => hb.2 (h.mp hu))⟩
     · intro a _ b _ h; exact u.isUnit.mul_left_cancel h
     · intro y hy
-      rw [Finset.mem_coe] at hy
-      simp only [Nset, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+      rw [mem_coe] at hy
+      simp only [Nset, mem_filter, mem_univ, true_and] at hy
       refine ⟨((u⁻¹ : (ZMod q)ˣ) : ZMod q) * y, ?_, hmul_inv y⟩
-      rw [Finset.mem_coe]
-      simp only [Nset, Finset.mem_filter, Finset.mem_univ, true_and]
+      rw [mem_coe]
+      simp only [Nset, mem_filter, mem_univ, true_and]
       exact ⟨mul_ne_zero u⁻¹.ne_zero hy.1,
         mt (isSquare_mul_iff_of_unit q u⁻¹ hy.1).mp (fun h => hy.2 (h.mp huinv))⟩
     · intro _ _; rfl
@@ -295,36 +293,36 @@ private lemma map_polyP_of_not_isSquare (u : (ZMod q)ˣ)
   have hmul_inv : ∀ y : ZMod q, (u : ZMod q) * (((u⁻¹ : (ZMod q)ˣ) : ZMod q) * y) = y := fun y => by
     rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
   simp only [polyP, polyQ, Polynomial.map_mul, Polynomial.map_prod, Polynomial.map_sub,
-    Polynomial.map_add, Polynomial.map_X, Polynomial.map_C, scaleHom_single]
+    Polynomial.map_add, map_X, map_C, scaleHom_single]
   rw [mul_comm]
   congr 1
-  · refine Finset.prod_nbij (fun b => (u : ZMod q) * b) ?_ ?_ ?_ ?_
+  · refine prod_nbij (fun b => (u : ZMod q) * b) ?_ ?_ ?_ ?_
     · intro b hb
-      simp only [Nset, Rset, Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
+      simp only [Nset, Rset, mem_filter, mem_univ, true_and] at hb ⊢
       exact ⟨mul_ne_zero u.ne_zero hb.1,
         (isSquare_mul_iff_of_unit q u hb.1).mpr (iff_of_false hu hb.2)⟩
     · intro a _ b _ h; exact u.isUnit.mul_left_cancel h
     · intro y hy
-      rw [Finset.mem_coe] at hy
-      simp only [Rset, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+      rw [mem_coe] at hy
+      simp only [Rset, mem_filter, mem_univ, true_and] at hy
       refine ⟨((u⁻¹ : (ZMod q)ˣ) : ZMod q) * y, ?_, hmul_inv y⟩
-      rw [Finset.mem_coe]
-      simp only [Nset, Finset.mem_filter, Finset.mem_univ, true_and]
+      rw [mem_coe]
+      simp only [Nset, mem_filter, mem_univ, true_and]
       exact ⟨mul_ne_zero u⁻¹.ne_zero hy.1,
         mt (isSquare_mul_iff_of_unit q u⁻¹ hy.1).mp (fun h => huinv (h.mpr hy.2))⟩
     · intro _ _; rfl
-  · refine Finset.prod_nbij (fun a => (u : ZMod q) * a) ?_ ?_ ?_ ?_
+  · refine prod_nbij (fun a => (u : ZMod q) * a) ?_ ?_ ?_ ?_
     · intro a ha
-      simp only [Rset, Nset, Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      simp only [Rset, Nset, mem_filter, mem_univ, true_and] at ha ⊢
       exact ⟨mul_ne_zero u.ne_zero ha.1,
         mt (isSquare_mul_iff_of_unit q u ha.1).mp (fun h => hu (h.mpr ha.2))⟩
     · intro a _ b _ h; exact u.isUnit.mul_left_cancel h
     · intro y hy
-      rw [Finset.mem_coe] at hy
-      simp only [Nset, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+      rw [mem_coe] at hy
+      simp only [Nset, mem_filter, mem_univ, true_and] at hy
       refine ⟨((u⁻¹ : (ZMod q)ˣ) : ZMod q) * y, ?_, hmul_inv y⟩
-      rw [Finset.mem_coe]
-      simp only [Rset, Finset.mem_filter, Finset.mem_univ, true_and]
+      rw [mem_coe]
+      simp only [Rset, mem_filter, mem_univ, true_and]
       exact ⟨mul_ne_zero u⁻¹.ne_zero hy.1,
         (isSquare_mul_iff_of_unit q u⁻¹ hy.1).mpr (iff_of_false huinv hy.2)⟩
     · intro _ _; rfl
@@ -332,20 +330,20 @@ private lemma map_polyP_of_not_isSquare (u : (ZMod q)ˣ)
 private lemma polyP_comp_neg_X (hq4 : q % 4 = 1) :
     (polyP q).comp (-X) = polyQ q := by
   have heven : Even (q - 1) := ⟨(q - 1) / 2, by omega⟩
-  simp only [polyP, polyQ, Polynomial.mul_comp, Polynomial.prod_comp,
-    Polynomial.sub_comp, Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp]
+  simp only [polyP, polyQ, mul_comp, Polynomial.prod_comp,
+    sub_comp, add_comp, Polynomial.X_comp, Polynomial.C_comp]
   have h1 : ∏ a ∈ Rset q, (-X - C (AddMonoidAlgebra.single a (1 : ℤ))) =
       (-1) ^ (Rset q).card * ∏ a ∈ Rset q, (X + C (AddMonoidAlgebra.single a (1 : ℤ))) := by
     have ha : ∏ a ∈ Rset q, (-X - C (AddMonoidAlgebra.single a (1 : ℤ))) =
         ∏ a ∈ Rset q, ((-1) * (X + C (AddMonoidAlgebra.single a (1 : ℤ)))) :=
-      Finset.prod_congr rfl fun _ _ => by ring
-    rw [ha, Finset.prod_mul_distrib, Finset.prod_const]
+      prod_congr rfl fun _ _ => by ring
+    rw [ha, prod_mul_distrib, prod_const]
   have h2 : ∏ b ∈ Nset q, (-X + C (AddMonoidAlgebra.single b (1 : ℤ))) =
       (-1) ^ (Nset q).card * ∏ b ∈ Nset q, (X - C (AddMonoidAlgebra.single b (1 : ℤ))) := by
     have hb : ∏ b ∈ Nset q, (-X + C (AddMonoidAlgebra.single b (1 : ℤ))) =
         ∏ b ∈ Nset q, ((-1) * (X - C (AddMonoidAlgebra.single b (1 : ℤ)))) :=
-      Finset.prod_congr rfl fun _ _ => by ring
-    rw [hb, Finset.prod_mul_distrib, Finset.prod_const]
+      prod_congr rfl fun _ _ => by ring
+    rw [hb, prod_mul_distrib, prod_const]
   rw [h1, h2]
   have hsign : (-1 : Polynomial (AddMonoidAlgebra ℤ (ZMod q))) ^ (Rset q).card *
       (-1) ^ (Nset q).card = 1 := by
@@ -365,15 +363,15 @@ private lemma coeff_comp_neg_X {R : Type*} [CommRing R] (p : Polynomial R) (k : 
     (p.comp (-X)).coeff k = (-1 : R) ^ k * p.coeff k := by
   induction p using Polynomial.induction_on' with
   | add p1 p2 ih1 ih2 =>
-    rw [Polynomial.add_comp, Polynomial.coeff_add, Polynomial.coeff_add, ih1, ih2, mul_add]
+    rw [add_comp, Polynomial.coeff_add, Polynomial.coeff_add, ih1, ih2, mul_add]
   | monomial n c =>
     have hmon : (Polynomial.monomial n c).comp (-X) = Polynomial.monomial n ((-1) ^ n * c) := by
-      rw [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.mul_comp, Polynomial.C_comp,
-        Polynomial.pow_comp, Polynomial.X_comp, neg_eq_neg_one_mul, mul_pow,
+      rw [← Polynomial.C_mul_X_pow_eq_monomial, mul_comp, Polynomial.C_comp,
+        pow_comp, Polynomial.X_comp, neg_eq_neg_one_mul, mul_pow,
         show (-1 : Polynomial R) = C (-1) from (map_neg C 1).symm, ← map_pow C,
         ← mul_assoc, mul_comm (C c), ← map_mul C,
         Polynomial.C_mul_X_pow_eq_monomial]
-    rw [hmon, Polynomial.coeff_monomial, Polynomial.coeff_monomial]
+    rw [hmon, coeff_monomial, coeff_monomial]
     by_cases hnk : n = k
     · subst hnk; simp
     · simp [hnk]
@@ -386,11 +384,11 @@ private lemma coeff_polyP_const_Rset (k : ℕ) {a : ZMod q}
     (ha : a ∈ Rset q) :
     ((polyP q).coeff k).coeff a = ((polyP q).coeff k).coeff 1 := by
   classical
-  simp only [Rset, Finset.mem_filter, Finset.mem_univ, true_and] at ha
+  simp only [Rset, mem_filter, mem_univ, true_and] at ha
   let u : (ZMod q)ˣ := Units.mk0 a ha.1
   have hmap := map_polyP_of_isSquare q u ha.2
   have hcoeff : scaleHom q u ((polyP q).coeff k) = (polyP q).coeff k := by
-    rw [← Polynomial.coeff_map, hmap]
+    rw [← coeff_map, hmap]
   have hval := congrArg (fun f : AddMonoidAlgebra ℤ (ZMod q) => f.coeff ((u : ZMod q) * 1)) hcoeff
   rw [scaleHom_coeff_mul] at hval
   have hu1 : (u : ZMod q) * 1 = a := by simp [u]
@@ -401,7 +399,7 @@ private lemma coeff_polyP_const_Nset (k : ℕ) (u0 : (ZMod q)ˣ)
     (hu0 : ¬ IsSquare (u0 : ZMod q)) {b : ZMod q} (hb : b ∈ Nset q) :
     ((polyP q).coeff k).coeff b = ((polyP q).coeff k).coeff (u0 : ZMod q) := by
   classical
-  simp only [Nset, Finset.mem_filter, Finset.mem_univ, true_and] at hb
+  simp only [Nset, mem_filter, mem_univ, true_and] at hb
   let u : (ZMod q)ˣ := Units.mk0 b hb.1 * u0⁻¹
   have hbu : (u : ZMod q) * (u0 : ZMod q) = b := by
     dsimp only [u]
@@ -413,7 +411,7 @@ private lemma coeff_polyP_const_Nset (k : ℕ) (u0 : (ZMod q)ˣ)
     tauto
   have hmap := map_polyP_of_isSquare q u hu_sq
   have hcoeff : scaleHom q u ((polyP q).coeff k) = (polyP q).coeff k := by
-    rw [← Polynomial.coeff_map, hmap]
+    rw [← coeff_map, hmap]
   have hval := congrArg
     (fun f : AddMonoidAlgebra ℤ (ZMod q) => f.coeff ((u : ZMod q) * (u0 : ZMod q))) hcoeff
   rw [scaleHom_coeff_mul] at hval
@@ -430,26 +428,26 @@ private lemma evalPsi_coeff_even (hq4 : q % 4 = 1) (j : ℕ) :
     rw [coeff_polyQ q hq4 (2 * j), Even.neg_one_pow (even_two_mul j), one_mul]
   have hmap := map_polyP_of_not_isSquare q u0 hu0
   have hcoeff : scaleHom q u0 ((polyP q).coeff (2 * j)) = (polyP q).coeff (2 * j) := by
-    rw [← Polynomial.coeff_map, hmap, hQeq]
+    rw [← coeff_map, hmap, hQeq]
   have hu0_eq : ((polyP q).coeff (2 * j)).coeff (u0 : ZMod q) =
       ((polyP q).coeff (2 * j)).coeff 1 := by
     have hval := congrArg
       (fun f : AddMonoidAlgebra ℤ (ZMod q) => f.coeff ((u0 : ZMod q) * 1)) hcoeff
     rw [scaleHom_coeff_mul, mul_one] at hval
     exact hval.symm
-  rw [evalPsi_apply, ← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : ZMod q)),
-    ← Rset_union_Nset q, Finset.sum_union (disjoint_Rset_Nset q),
+  rw [evalPsi_apply, ← add_sum_erase _ _ (mem_univ (0 : ZMod q)),
+    ← Rset_union_Nset q, sum_union (disjoint_Rset_Nset q),
     AddChar.map_zero_eq_one, mul_one]
   have hR : ∑ a ∈ Rset q, ((((polyP q).coeff (2 * j)).coeff a : ℤ) : ℂ) * psi q a =
       ((((polyP q).coeff (2 * j)).coeff 1 : ℤ) : ℂ) * ∑ a ∈ Rset q, psi q a := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [mul_sum]
+    apply sum_congr rfl
     intro a ha
     rw [coeff_polyP_const_Rset q (2 * j) ha]
   have hN : ∑ b ∈ Nset q, ((((polyP q).coeff (2 * j)).coeff b : ℤ) : ℂ) * psi q b =
       ((((polyP q).coeff (2 * j)).coeff 1 : ℤ) : ℂ) * ∑ b ∈ Nset q, psi q b := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [mul_sum]
+    apply sum_congr rfl
     intro b hb
     rw [coeff_polyP_const_Nset q (2 * j) u0 hu0 hb, hu0_eq]
   rw [hR, hN, ← mul_add, sum_psi_Rset_add_Nset q]
@@ -466,7 +464,7 @@ private lemma evalPsi_coeff_odd (hq4 : q % 4 = 1) (j : ℕ) :
     rw [coeff_polyQ q hq4 (2 * j + 1), Odd.neg_one_pow ⟨j, rfl⟩, neg_one_mul]
   have hmap := map_polyP_of_not_isSquare q u0 hu0
   have hcoeff : scaleHom q u0 ((polyP q).coeff (2 * j + 1)) = -((polyP q).coeff (2 * j + 1)) := by
-    rw [← Polynomial.coeff_map, hmap, hQeq]
+    rw [← coeff_map, hmap, hQeq]
   have h0_eq : ((polyP q).coeff (2 * j + 1)).coeff 0 = 0 := by
     have hval := congrArg
       (fun f : AddMonoidAlgebra ℤ (ZMod q) => f.coeff ((u0 : ZMod q) * 0)) hcoeff
@@ -484,19 +482,19 @@ private lemma evalPsi_coeff_odd (hq4 : q % 4 = 1) (j : ℕ) :
         -(((polyP q).coeff (2 * j + 1)).coeff (u0 : ZMod q)) := rfl
     rw [hneg] at hval
     omega
-  rw [evalPsi_apply, ← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : ZMod q)),
-    ← Rset_union_Nset q, Finset.sum_union (disjoint_Rset_Nset q),
+  rw [evalPsi_apply, ← add_sum_erase _ _ (mem_univ (0 : ZMod q)),
+    ← Rset_union_Nset q, sum_union (disjoint_Rset_Nset q),
     h0_eq, Int.cast_zero, zero_mul, zero_add]
   have hR : ∑ a ∈ Rset q, ((((polyP q).coeff (2 * j + 1)).coeff a : ℤ) : ℂ) * psi q a =
       ((((polyP q).coeff (2 * j + 1)).coeff 1 : ℤ) : ℂ) * ∑ a ∈ Rset q, psi q a := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [mul_sum]
+    apply sum_congr rfl
     intro a ha
     rw [coeff_polyP_const_Rset q (2 * j + 1) ha]
   have hN : ∑ b ∈ Nset q, ((((polyP q).coeff (2 * j + 1)).coeff b : ℤ) : ℂ) * psi q b =
       -(((((polyP q).coeff (2 * j + 1)).coeff 1 : ℤ) : ℂ) * ∑ b ∈ Nset q, psi q b) := by
-    rw [← neg_mul, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [← neg_mul, mul_sum]
+    apply sum_congr rfl
     intro b hb
     rw [coeff_polyP_const_Nset q (2 * j + 1) u0 hu0 hb, hu0_eq]
     simp
@@ -507,8 +505,8 @@ private lemma prod_X_sub_psi :
   classical
   have hroot : ∀ d : ZMod q, (X ^ q - 1 : Polynomial ℂ).IsRoot (psi q d) := by
     intro d
-    simp only [Polynomial.IsRoot, Polynomial.eval_sub, Polynomial.eval_pow,
-      Polynomial.eval_X, Polynomial.eval_one, sub_eq_zero]
+    simp only [Polynomial.IsRoot, eval_sub, eval_pow,
+      eval_X, eval_one, sub_eq_zero]
     rw [psi, AddChar.zmodChar_apply, ← pow_mul, mul_comm, pow_mul,
       (isPrimitiveRoot_zeta q).pow_eq_one, one_pow]
   have hdvd : ∀ s : Finset (ZMod q),
@@ -517,61 +515,61 @@ private lemma prod_X_sub_psi :
     induction s using Finset.induction_on with
     | empty => simp
     | insert a s has ih =>
-      rw [Finset.prod_insert has]
+      rw [prod_insert has]
       have hcop : IsCoprime (X - C (psi q a) : Polynomial ℂ)
           (∏ d ∈ s, (X - C (psi q d))) := by
         refine IsCoprime.prod_right fun d hd => ?_
         have hne : psi q a ≠ psi q d := fun h => has (psi_injective q h ▸ hd)
-        exact Polynomial.isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hne).isUnit
-      exact hcop.mul_dvd (Polynomial.dvd_iff_isRoot.mpr (hroot a)) ih
+        exact isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hne).isUnit
+      exact hcop.mul_dvd (dvd_iff_isRoot.mpr (hroot a)) ih
   have hmon_lhs : (∏ d : ZMod q, (X - C (psi q d) : Polynomial ℂ)).Monic :=
-    Polynomial.monic_prod_of_monic _ _ fun _ _ => Polynomial.monic_X_sub_C _
+    monic_prod_of_monic _ _ fun _ _ => monic_X_sub_C _
   have hmon_rhs : (X ^ q - 1 : Polynomial ℂ).Monic :=
-    Polynomial.monic_X_pow_sub_C 1 (Fact.out : q.Prime).ne_zero
+    monic_X_pow_sub_C 1 (Fact.out : q.Prime).ne_zero
   have hdeg_lhs : (∏ d : ZMod q, (X - C (psi q d) : Polynomial ℂ)).natDegree = q := by
-    rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)]
+    rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
     simp [ZMod.card q]
   have hdeg_rhs : (X ^ q - 1 : Polynomial ℂ).natDegree = q := by
-    rw [show (1 : Polynomial ℂ) = C 1 from rfl, Polynomial.natDegree_X_pow_sub_C]
-  obtain ⟨r, hr⟩ := hdvd Finset.univ
+    rw [show (1 : Polynomial ℂ) = C 1 from rfl, natDegree_X_pow_sub_C]
+  obtain ⟨r, hr⟩ := hdvd univ
   have hr0 : r ≠ 0 := by
     intro h
     rw [h, mul_zero] at hr
     exact hmon_rhs.ne_zero hr
   have hrdeg : r.natDegree = 0 := by
-    have hmul := congrArg Polynomial.natDegree hr
-    rw [hdeg_rhs, Polynomial.natDegree_mul hmon_lhs.ne_zero hr0, hdeg_lhs] at hmul
+    have hmul := congrArg natDegree hr
+    rw [hdeg_rhs, natDegree_mul hmon_lhs.ne_zero hr0, hdeg_lhs] at hmul
     omega
   have hrmon : r.Monic := by
-    have hlc := congrArg Polynomial.leadingCoeff hr
-    rw [hmon_rhs.leadingCoeff, Polynomial.leadingCoeff_mul, hmon_lhs.leadingCoeff, one_mul] at hlc
+    have hlc := congrArg leadingCoeff hr
+    rw [hmon_rhs.leadingCoeff, leadingCoeff_mul, hmon_lhs.leadingCoeff, one_mul] at hlc
     exact hlc.symm
-  have hr1 : r = 1 := Polynomial.eq_one_of_monic_natDegree_zero hrmon hrdeg
+  have hr1 : r = 1 := eq_one_of_monic_natDegree_zero hrmon hrdeg
   rw [hr, hr1, mul_one]
 
 private lemma eval_polyP_eq (t : ℂ) :
     ((polyP q).map (evalPsi q)).eval t =
       (∏ a ∈ Rset q, (t - psi q a)) * (∏ b ∈ Nset q, (t + psi q b)) := by
-  simp [polyP, Polynomial.map_mul, Polynomial.map_prod, Polynomial.eval_mul,
-    Polynomial.eval_prod, evalPsi_single]
+  simp [polyP, Polynomial.map_mul, Polynomial.map_prod, eval_mul,
+    eval_prod, evalPsi_single]
 
 private lemma eval_polyQ_eq (t : ℂ) :
     ((polyQ q).map (evalPsi q)).eval t =
       (∏ a ∈ Rset q, (t + psi q a)) * (∏ b ∈ Nset q, (t - psi q b)) := by
-  simp [polyQ, Polynomial.map_mul, Polynomial.map_prod, Polynomial.eval_mul,
-    Polynomial.eval_prod, evalPsi_single]
+  simp [polyQ, Polynomial.map_mul, Polynomial.map_prod, eval_mul,
+    eval_prod, evalPsi_single]
 
 private lemma eval_polyP_mul_polyQ (hq4 : q % 4 = 1) (t : ℂ) (ht : t ^ 2 ≠ 1) :
     ((polyP q).map (evalPsi q)).eval t * ((polyQ q).map (evalPsi q)).eval t =
-      ∑ j ∈ Finset.range q, (t ^ 2) ^ j := by
+      ∑ j ∈ range q, (t ^ 2) ^ j := by
   classical
   have hprod : ((polyP q).map (evalPsi q)).eval t * ((polyQ q).map (evalPsi q)).eval t =
-      ∏ c ∈ Finset.univ.erase (0 : ZMod q), (t ^ 2 - psi q (2 * c)) := by
+      ∏ c ∈ univ.erase (0 : ZMod q), (t ^ 2 - psi q (2 * c)) := by
     rw [eval_polyP_eq q t, eval_polyQ_eq q t]
     have hR : (∏ a ∈ Rset q, (t - psi q a)) * (∏ a ∈ Rset q, (t + psi q a)) =
         ∏ a ∈ Rset q, (t ^ 2 - psi q (2 * a)) := by
-      rw [← Finset.prod_mul_distrib]
-      apply Finset.prod_congr rfl
+      rw [← prod_mul_distrib]
+      apply prod_congr rfl
       intro a _
       have h2 : psi q (2 * a) = psi q a * psi q a := by
         rw [two_mul, AddChar.map_add_eq_mul]
@@ -579,8 +577,8 @@ private lemma eval_polyP_mul_polyQ (hq4 : q % 4 = 1) (t : ℂ) (ht : t ^ 2 ≠ 1
       ring
     have hN : (∏ b ∈ Nset q, (t + psi q b)) * (∏ b ∈ Nset q, (t - psi q b)) =
         ∏ b ∈ Nset q, (t ^ 2 - psi q (2 * b)) := by
-      rw [← Finset.prod_mul_distrib]
-      apply Finset.prod_congr rfl
+      rw [← prod_mul_distrib]
+      apply prod_congr rfl
       intro b _
       have h2 : psi q (2 * b) = psi q b * psi q b := by
         rw [two_mul, AddChar.map_add_eq_mul]
@@ -592,8 +590,8 @@ private lemma eval_polyP_mul_polyQ (hq4 : q % 4 = 1) (t : ℂ) (ht : t ^ 2 ≠ 1
           ((∏ b ∈ Nset q, (t + psi q b)) * (∏ b ∈ Nset q, (t - psi q b))) := by ring
       _ = (∏ a ∈ Rset q, (t ^ 2 - psi q (2 * a))) *
           (∏ b ∈ Nset q, (t ^ 2 - psi q (2 * b))) := by rw [hR, hN]
-      _ = ∏ c ∈ Finset.univ.erase (0 : ZMod q), (t ^ 2 - psi q (2 * c)) := by
-          rw [← Finset.prod_union (disjoint_Rset_Nset q), Rset_union_Nset q]
+      _ = ∏ c ∈ univ.erase (0 : ZMod q), (t ^ 2 - psi q (2 * c)) := by
+          rw [← prod_union (disjoint_Rset_Nset q), Rset_union_Nset q]
   have h2ne : (2 : ZMod q) ≠ 0 := by
     intro h
     have hdvd : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp (by simpa using h)
@@ -601,30 +599,30 @@ private lemma eval_polyP_mul_polyQ (hq4 : q % 4 = 1) (t : ℂ) (ht : t ^ 2 ≠ 1
     have hqp : q.Prime := Fact.out
     have := hqp.two_le
     omega
-  have hreindex : ∏ c ∈ Finset.univ.erase (0 : ZMod q), (t ^ 2 - psi q (2 * c)) =
-      ∏ d ∈ Finset.univ.erase (0 : ZMod q), (t ^ 2 - psi q d) := by
-    refine Finset.prod_nbij (fun c => (2 : ZMod q) * c) ?_ ?_ ?_ ?_
+  have hreindex : ∏ c ∈ univ.erase (0 : ZMod q), (t ^ 2 - psi q (2 * c)) =
+      ∏ d ∈ univ.erase (0 : ZMod q), (t ^ 2 - psi q d) := by
+    refine prod_nbij (fun c => (2 : ZMod q) * c) ?_ ?_ ?_ ?_
     · intro c hc
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hc ⊢
+      simp only [mem_erase, mem_univ, and_true] at hc ⊢
       exact mul_ne_zero h2ne hc
     · intro a _ b _ h
       exact mul_left_cancel₀ h2ne h
     · intro d hd
-      rw [Finset.mem_coe] at hd
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hd
+      rw [mem_coe] at hd
+      simp only [mem_erase, mem_univ, and_true] at hd
       refine ⟨(2 : ZMod q)⁻¹ * d, ?_, by simp [h2ne]⟩
-      rw [Finset.mem_coe]
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true]
+      rw [mem_coe]
+      simp only [mem_erase, mem_univ, and_true]
       exact mul_ne_zero (inv_ne_zero h2ne) hd
     · intro _ _; rfl
-  have hfull : (t ^ 2 - 1) * (∏ d ∈ Finset.univ.erase (0 : ZMod q), (t ^ 2 - psi q d)) =
+  have hfull : (t ^ 2 - 1) * (∏ d ∈ univ.erase (0 : ZMod q), (t ^ 2 - psi q d)) =
       (t ^ 2) ^ q - 1 := by
     have h0 : t ^ 2 - 1 = t ^ 2 - psi q 0 := by simp [AddChar.map_zero_eq_one]
-    rw [h0, Finset.mul_prod_erase Finset.univ (fun d => t ^ 2 - psi q d)
-      (Finset.mem_univ (0 : ZMod q))]
+    rw [h0, mul_prod_erase univ (fun d => t ^ 2 - psi q d)
+      (mem_univ (0 : ZMod q))]
     have hev := congrArg (Polynomial.eval (t ^ 2)) (prod_X_sub_psi q)
-    simpa [Polynomial.eval_prod] using hev
-  have hgeom : (∑ j ∈ Finset.range q, (t ^ 2) ^ j) * (t ^ 2 - 1) = (t ^ 2) ^ q - 1 :=
+    simpa [eval_prod] using hev
+  have hgeom : (∑ j ∈ range q, (t ^ 2) ^ j) * (t ^ 2 - 1) = (t ^ 2) ^ q - 1 :=
     geom_sum_mul (t ^ 2) q
   apply mul_left_cancel₀ (sub_ne_zero.mpr ht)
   rw [hprod, hreindex, hfull, mul_comm (t ^ 2 - 1), hgeom]
@@ -639,7 +637,7 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
     have hne3 : q ≠ 3 := by omega
     omega
   have hsigma : ArithmeticFunction.sigma (q ^ (q - 1)) (q ^ (q - 1)) =
-      ∑ j ∈ Finset.range q, (q ^ (q ^ (q - 1))) ^ j := by
+      ∑ j ∈ range q, (q ^ (q ^ (q - 1))) ^ j := by
     have h := OMA.R_oeis_a023887_R1_H2_R1.sigma_eq_geom q (q - 1) hq
     rwa [Nat.sub_add_cancel (by omega : 1 ≤ q)] at h
   rw [hsigma]
@@ -666,7 +664,7 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
   let t : ℝ := Real.sqrt (b : ℝ)
   have ht_nonneg : 0 ≤ t := Real.sqrt_nonneg _
   have ht_sq_real : t ^ 2 = (b : ℝ) := Real.sq_sqrt (Nat.cast_nonneg b)
-  have ht_sq : (t : ℂ) ^ 2 = (b : ℂ) := by exact_mod_cast ht_sq_real
+  have ht_sq : (t : ℂ) ^ 2 = (b : ℂ) := mod_cast ht_sq_real
   have ht_gt3 : (3 : ℝ) < t := by
     have h9 : (3 : ℝ) ^ 2 < (b : ℝ) := by
       norm_num
@@ -680,29 +678,29 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
     exact h.symm
   have hsign : (t : ℂ) * tau q = (s : ℂ) ∨ (t : ℂ) * tau q = -(s : ℂ) :=
     sq_eq_sq_iff_eq_or_eq_neg.mp ht_tau_sq
-  let cInt : ℤ := ∑ j ∈ Finset.range ((q + 1) / 2),
+  let cInt : ℤ := ∑ j ∈ range ((q + 1) / 2),
     (((polyP q).coeff (2 * j)).coeff 0 - ((polyP q).coeff (2 * j)).coeff 1) * (b : ℤ) ^ j
-  let dInt : ℤ := ∑ j ∈ Finset.range ((q - 1) / 2),
+  let dInt : ℤ := ∑ j ∈ range ((q - 1) / 2),
     (((polyP q).coeff (2 * j + 1)).coeff 1) * (b : ℤ) ^ j
   have hsplit : ∀ (u : ℂ),
       ((polyP q).map (evalPsi q)).eval u =
-        (∑ j ∈ Finset.range ((q + 1) / 2),
+        (∑ j ∈ range ((q + 1) / 2),
           evalPsi q ((polyP q).coeff (2 * j)) * u ^ (2 * j)) +
-        (∑ j ∈ Finset.range ((q - 1) / 2),
+        (∑ j ∈ range ((q - 1) / 2),
           evalPsi q ((polyP q).coeff (2 * j + 1)) * u ^ (2 * j + 1)) := by
     intro u
-    rw [Polynomial.eval_eq_sum_range' (n := q) (by
+    rw [eval_eq_sum_range' (n := q) (by
       have hd1 : ((polyP q).map (evalPsi q)).natDegree ≤ (polyP q).natDegree :=
-        Polynomial.natDegree_map_le
+        natDegree_map_le
       have hd2 := natDegree_polyP_le q
       omega)]
     have hq_eq : q = 2 * ((q - 1) / 2) + 1 := by omega
     have hq1_eq : (q + 1) / 2 = (q - 1) / 2 + 1 := by omega
     rw [hq1_eq]
     have hsum_split : ∀ (N : ℕ) (f : ℕ → ℂ),
-        ∑ k ∈ Finset.range (2 * N + 1), f k =
-          (∑ j ∈ Finset.range (N + 1), f (2 * j)) +
-          (∑ j ∈ Finset.range N, f (2 * j + 1)) := by
+        ∑ k ∈ range (2 * N + 1), f k =
+          (∑ j ∈ range (N + 1), f (2 * j)) +
+          (∑ j ∈ range N, f (2 * j + 1)) := by
       intro N f
       induction N with
       | zero => simp
@@ -716,26 +714,26 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
         ring
     have hres := hsum_split ((q - 1) / 2) (fun k => ((polyP q).map (evalPsi q)).coeff k * u ^ k)
     rw [← hq_eq] at hres
-    simpa [Polynomial.coeff_map] using hres
+    simpa [coeff_map] using hres
   have hP_eval : ((polyP q).map (evalPsi q)).eval (t : ℂ) =
       (cInt : ℂ) + ((t : ℂ) * tau q) * (dInt : ℂ) := by
     rw [hsplit (t : ℂ)]
-    have hE : ∑ j ∈ Finset.range ((q + 1) / 2),
+    have hE : ∑ j ∈ range ((q + 1) / 2),
         evalPsi q ((polyP q).coeff (2 * j)) * (t : ℂ) ^ (2 * j) = (cInt : ℂ) := by
       dsimp only [cInt]
       push_cast
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j _
       rw [evalPsi_coeff_even q hq4 j, pow_mul, ht_sq]
       push_cast
       ring
-    have hO : ∑ j ∈ Finset.range ((q - 1) / 2),
+    have hO : ∑ j ∈ range ((q - 1) / 2),
         evalPsi q ((polyP q).coeff (2 * j + 1)) * (t : ℂ) ^ (2 * j + 1) =
         ((t : ℂ) * tau q) * (dInt : ℂ) := by
       dsimp only [dInt]
       push_cast
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [mul_sum]
+      apply sum_congr rfl
       intro j _
       rw [evalPsi_coeff_odd q hq4 j, pow_succ, pow_mul, ht_sq]
       ring
@@ -743,25 +741,25 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
   have hQ_eval : ((polyQ q).map (evalPsi q)).eval (t : ℂ) =
       (cInt : ℂ) - ((t : ℂ) * tau q) * (dInt : ℂ) := by
     have hQcomp : (polyQ q).map (evalPsi q) = ((polyP q).map (evalPsi q)).comp (-X) := by
-      rw [← polyP_comp_neg_X q hq4, Polynomial.map_comp]
+      rw [← polyP_comp_neg_X q hq4, map_comp]
       simp
-    rw [hQcomp, Polynomial.eval_comp, Polynomial.eval_neg, Polynomial.eval_X, hsplit (-(t : ℂ))]
-    have hE : ∑ j ∈ Finset.range ((q + 1) / 2),
+    rw [hQcomp, eval_comp, eval_neg, eval_X, hsplit (-(t : ℂ))]
+    have hE : ∑ j ∈ range ((q + 1) / 2),
         evalPsi q ((polyP q).coeff (2 * j)) * (-(t : ℂ)) ^ (2 * j) = (cInt : ℂ) := by
       dsimp only [cInt]
       push_cast
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j _
       rw [evalPsi_coeff_even q hq4 j, Even.neg_pow (even_two_mul j), pow_mul, ht_sq]
       push_cast
       ring
-    have hO : ∑ j ∈ Finset.range ((q - 1) / 2),
+    have hO : ∑ j ∈ range ((q - 1) / 2),
         evalPsi q ((polyP q).coeff (2 * j + 1)) * (-(t : ℂ)) ^ (2 * j + 1) =
         -(((t : ℂ) * tau q) * (dInt : ℂ)) := by
       dsimp only [dInt]
       push_cast
-      rw [← neg_mul, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [← neg_mul, mul_sum]
+      apply sum_congr rfl
       intro j _
       rw [evalPsi_coeff_odd q hq4 j, Odd.neg_pow ⟨j, rfl⟩, pow_succ, pow_mul, ht_sq]
       ring
@@ -769,21 +767,21 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
   have ht2_ne : (t : ℂ) ^ 2 ≠ 1 := by
     rw [ht_sq]
     intro h
-    have hb1 : b = 1 := by exact_mod_cast h
+    have hb1 : b = 1 := mod_cast h
     omega
   have hmul_C : (((cInt - s * dInt) * (cInt + s * dInt) : ℤ) : ℂ) =
-      ((∑ j ∈ Finset.range q, b ^ j : ℕ) : ℂ) := by
+      ((∑ j ∈ range q, b ^ j : ℕ) : ℂ) := by
     have hprod := eval_polyP_mul_polyQ q hq4 (t : ℂ) ht2_ne
     rw [hP_eval, hQ_eval, ht_sq] at hprod
-    have hcast : ((∑ j ∈ Finset.range q, b ^ j : ℕ) : ℂ) = ∑ j ∈ Finset.range q, (b : ℂ) ^ j := by
+    have hcast : ((∑ j ∈ range q, b ^ j : ℕ) : ℂ) = ∑ j ∈ range q, (b : ℂ) ^ j := by
       push_cast
       rfl
     rw [hcast, ← hprod]
     rcases hsign with hs1 | hs1
     · rw [hs1]; push_cast; ring
     · rw [hs1]; push_cast; ring
-  have hmul_Z : (cInt - s * dInt) * (cInt + s * dInt) = (∑ j ∈ Finset.range q, b ^ j : ℕ) := by
-    exact_mod_cast hmul_C
+  have hmul_Z : (cInt - s * dInt) * (cInt + s * dInt) = (∑ j ∈ range q, b ^ j : ℕ) :=
+    mod_cast hmul_C
   have hterm_sub : ∀ a : ZMod q, (2 : ℝ) ≤ ‖(t : ℂ) - psi q a‖ := by
     intro a
     have htri := norm_sub_norm_le (t : ℂ) (psi q a)
@@ -804,11 +802,11 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
     have h1 : (2 : ℝ) ^ (Rset q).card ≤ ∏ a ∈ Rset q, ‖(t : ℂ) - psi q a‖ := by
       calc (2 : ℝ) ^ (Rset q).card = ∏ _a ∈ Rset q, (2 : ℝ) := by simp
         _ ≤ ∏ a ∈ Rset q, ‖(t : ℂ) - psi q a‖ :=
-          Finset.prod_le_prod (fun _ _ => by norm_num) (fun a _ => hterm_sub a)
+          prod_le_prod (fun _ _ => by norm_num) (fun a _ => hterm_sub a)
     have h2 : (2 : ℝ) ^ (Nset q).card ≤ ∏ a ∈ Nset q, ‖(t : ℂ) + psi q a‖ := by
       calc (2 : ℝ) ^ (Nset q).card = ∏ _a ∈ Nset q, (2 : ℝ) := by simp
         _ ≤ ∏ a ∈ Nset q, ‖(t : ℂ) + psi q a‖ :=
-          Finset.prod_le_prod (fun _ _ => by norm_num) (fun a _ => hterm_add a)
+          prod_le_prod (fun _ _ => by norm_num) (fun a _ => hterm_add a)
     have h12 : (2 : ℝ) ^ (q - 1) ≤
         (∏ a ∈ Rset q, ‖(t : ℂ) - psi q a‖) * (∏ a ∈ Nset q, ‖(t : ℂ) + psi q a‖) := by
       rw [← card_Rset_add_Nset q, pow_add]
@@ -819,11 +817,11 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
     have h1 : (2 : ℝ) ^ (Rset q).card ≤ ∏ a ∈ Rset q, ‖(t : ℂ) + psi q a‖ := by
       calc (2 : ℝ) ^ (Rset q).card = ∏ _a ∈ Rset q, (2 : ℝ) := by simp
         _ ≤ ∏ a ∈ Rset q, ‖(t : ℂ) + psi q a‖ :=
-          Finset.prod_le_prod (fun _ _ => by norm_num) (fun a _ => hterm_add a)
+          prod_le_prod (fun _ _ => by norm_num) (fun a _ => hterm_add a)
     have h2 : (2 : ℝ) ^ (Nset q).card ≤ ∏ a ∈ Nset q, ‖(t : ℂ) - psi q a‖ := by
       calc (2 : ℝ) ^ (Nset q).card = ∏ _a ∈ Nset q, (2 : ℝ) := by simp
         _ ≤ ∏ a ∈ Nset q, ‖(t : ℂ) - psi q a‖ :=
-          Finset.prod_le_prod (fun _ _ => by norm_num) (fun a _ => hterm_sub a)
+          prod_le_prod (fun _ _ => by norm_num) (fun a _ => hterm_sub a)
     have h12 : (2 : ℝ) ^ (q - 1) ≤
         (∏ a ∈ Rset q, ‖(t : ℂ) + psi q a‖) * (∏ a ∈ Nset q, ‖(t : ℂ) - psi q a‖) := by
       rw [← card_Rset_add_Nset q, pow_add]
@@ -850,7 +848,7 @@ private lemma not_prime_sigma_of_mod_four_eq_one (hq4 : q % 4 = 1) :
       · simpa [neg_mul, sub_eq_add_neg] using hnorm_P
       · simpa [neg_mul, sub_eq_add_neg] using hnorm_Q
   have hmul_nat : (cInt - s * dInt).natAbs * (cInt + s * dInt).natAbs =
-      ∑ j ∈ Finset.range q, b ^ j := by
+      ∑ j ∈ range q, b ^ j := by
     have h := congrArg Int.natAbs hmul_Z
     rw [Int.natAbs_mul, Int.natAbs_natCast] at h
     exact h

@@ -34,47 +34,47 @@ open scoped Topology
 
 /-- The Helfgott profile in log-coordinates `u = log r`. -/
 noncomputable def G (u : ℝ) : ℝ :=
-  if u ≤ Real.log 2 then
-    Real.exp (2 * u) * (2 - Real.exp u) ^ 3 * Real.exp (Real.exp u - 1 / 2)
+  if u ≤ log 2 then
+    exp (2 * u) * (2 - exp u) ^ 3 * exp (exp u - 1 / 2)
   else 0
 
 /-- First derivative of `G`. -/
 noncomputable def G' (u : ℝ) : ℝ :=
-  if u ≤ Real.log 2 then
-    Real.exp (2 * u) * (2 - Real.exp u) ^ 2 * (4 - 3 * Real.exp u - Real.exp u ^ 2) *
-      Real.exp (Real.exp u - 1 / 2)
+  if u ≤ log 2 then
+    exp (2 * u) * (2 - exp u) ^ 2 * (4 - 3 * exp u - exp u ^ 2) *
+      exp (exp u - 1 / 2)
   else 0
 
 /-- Second derivative of `G`. -/
 noncomputable def G'' (u : ℝ) : ℝ :=
-  if u ≤ Real.log 2 then
-    Real.exp (2 * u) * (2 - Real.exp u) *
-      (16 - 26 * Real.exp u - 3 * Real.exp u ^ 2 + 7 * Real.exp u ^ 3 + Real.exp u ^ 4) *
-      Real.exp (Real.exp u - 1 / 2)
+  if u ≤ log 2 then
+    exp (2 * u) * (2 - exp u) *
+      (16 - 26 * exp u - 3 * exp u ^ 2 + 7 * exp u ^ 3 + exp u ^ 4) *
+      exp (exp u - 1 / 2)
   else 0
 
 private noncomputable def G_raw (u : ℝ) : ℝ :=
-  Real.exp (2 * u) * (2 - Real.exp u) ^ 3 * Real.exp (Real.exp u - 1 / 2)
+  exp (2 * u) * (2 - exp u) ^ 3 * exp (exp u - 1 / 2)
 
 private noncomputable def G'_raw (u : ℝ) : ℝ :=
-  Real.exp (2 * u) * (2 - Real.exp u) ^ 2 * (4 - 3 * Real.exp u - Real.exp u ^ 2) *
-    Real.exp (Real.exp u - 1 / 2)
+  exp (2 * u) * (2 - exp u) ^ 2 * (4 - 3 * exp u - exp u ^ 2) *
+    exp (exp u - 1 / 2)
 
 private noncomputable def G''_raw (u : ℝ) : ℝ :=
-  Real.exp (2 * u) * (2 - Real.exp u) *
-    (16 - 26 * Real.exp u - 3 * Real.exp u ^ 2 + 7 * Real.exp u ^ 3 + Real.exp u ^ 4) *
-    Real.exp (Real.exp u - 1 / 2)
+  exp (2 * u) * (2 - exp u) *
+    (16 - 26 * exp u - 3 * exp u ^ 2 + 7 * exp u ^ 3 + exp u ^ 4) *
+    exp (exp u - 1 / 2)
 
 private lemma hasDerivAt_G_raw (u : ℝ) : HasDerivAt G_raw (G'_raw u) u := by
-  have h1 : HasDerivAt (fun x : ℝ => Real.exp (2 * x)) (Real.exp (2 * u) * (2 * 1)) u :=
+  have h1 : HasDerivAt (fun x : ℝ => exp (2 * x)) (exp (2 * u) * (2 * 1)) u :=
     ((hasDerivAt_id u).const_mul (2 : ℝ)).exp
-  have hsub : HasDerivAt (fun x : ℝ => 2 - Real.exp x) (0 - Real.exp u) u :=
+  have hsub : HasDerivAt (fun x : ℝ => 2 - exp x) (0 - exp u) u :=
     (hasDerivAt_const u (2 : ℝ)).sub (Real.hasDerivAt_exp u)
-  have h2 : HasDerivAt (fun x : ℝ => (2 - Real.exp x) ^ 3)
-      ((3 : ℕ) * (2 - Real.exp u) ^ 2 * (0 - Real.exp u)) u :=
+  have h2 : HasDerivAt (fun x : ℝ => (2 - exp x) ^ 3)
+      ((3 : ℕ) * (2 - exp u) ^ 2 * (0 - exp u)) u :=
     hsub.pow 3
-  have h3 : HasDerivAt (fun x : ℝ => Real.exp (Real.exp x - 1 / 2))
-      (Real.exp (Real.exp u - 1 / 2) * Real.exp u) u :=
+  have h3 : HasDerivAt (fun x : ℝ => exp (exp x - 1 / 2))
+      (exp (exp u - 1 / 2) * exp u) u :=
     ((Real.hasDerivAt_exp u).sub_const (1 / 2 : ℝ)).exp
   have hprod := (h1.mul h2).mul h3
   refine hprod.congr_deriv ?_
@@ -84,21 +84,21 @@ private lemma hasDerivAt_G_raw (u : ℝ) : HasDerivAt G_raw (G'_raw u) u := by
   ring
 
 private lemma hasDerivAt_G'_raw (u : ℝ) : HasDerivAt G'_raw (G''_raw u) u := by
-  have h1 : HasDerivAt (fun x : ℝ => Real.exp (2 * x)) (Real.exp (2 * u) * (2 * 1)) u :=
+  have h1 : HasDerivAt (fun x : ℝ => exp (2 * x)) (exp (2 * u) * (2 * 1)) u :=
     ((hasDerivAt_id u).const_mul (2 : ℝ)).exp
-  have hsub : HasDerivAt (fun x : ℝ => 2 - Real.exp x) (0 - Real.exp u) u :=
+  have hsub : HasDerivAt (fun x : ℝ => 2 - exp x) (0 - exp u) u :=
     (hasDerivAt_const u (2 : ℝ)).sub (Real.hasDerivAt_exp u)
-  have h2 : HasDerivAt (fun x : ℝ => (2 - Real.exp x) ^ 2)
-      ((2 : ℕ) * (2 - Real.exp u) ^ 1 * (0 - Real.exp u)) u :=
+  have h2 : HasDerivAt (fun x : ℝ => (2 - exp x) ^ 2)
+      ((2 : ℕ) * (2 - exp u) ^ 1 * (0 - exp u)) u :=
     hsub.pow 2
-  have h3a : HasDerivAt (fun x : ℝ => 4 - 3 * Real.exp x) (0 - 3 * Real.exp u) u :=
+  have h3a : HasDerivAt (fun x : ℝ => 4 - 3 * exp x) (0 - 3 * exp u) u :=
     (hasDerivAt_const u (4 : ℝ)).sub ((Real.hasDerivAt_exp u).const_mul 3)
-  have h3b : HasDerivAt (fun x : ℝ => Real.exp x ^ 2)
-      ((2 : ℕ) * Real.exp u ^ 1 * Real.exp u) u :=
+  have h3b : HasDerivAt (fun x : ℝ => exp x ^ 2)
+      ((2 : ℕ) * exp u ^ 1 * exp u) u :=
     (Real.hasDerivAt_exp u).pow 2
   have h3 := h3a.sub h3b
-  have h4 : HasDerivAt (fun x : ℝ => Real.exp (Real.exp x - 1 / 2))
-      (Real.exp (Real.exp u - 1 / 2) * Real.exp u) u :=
+  have h4 : HasDerivAt (fun x : ℝ => exp (exp x - 1 / 2))
+      (exp (exp u - 1 / 2) * exp u) u :=
     ((Real.hasDerivAt_exp u).sub_const (1 / 2 : ℝ)).exp
   have hprod := ((h1.mul h2).mul h3).mul h4
   refine hprod.congr_deriv ?_
@@ -140,13 +140,13 @@ private lemma hasDerivAt_ite_le {f f' : ℝ → ℝ} {c : ℝ}
 
 theorem hasDerivAt_G (u : ℝ) : HasDerivAt G (G' u) u := by
   refine hasDerivAt_ite_le hasDerivAt_G_raw ?_ ?_ u
-  · simp [G_raw, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
-  · simp [G'_raw, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
+  · simp [G_raw, exp_log (by norm_num : (0 : ℝ) < 2)]
+  · simp [G'_raw, exp_log (by norm_num : (0 : ℝ) < 2)]
 
 theorem hasDerivAt_G' (u : ℝ) : HasDerivAt G' (G'' u) u := by
   refine hasDerivAt_ite_le hasDerivAt_G'_raw ?_ ?_ u
-  · simp [G'_raw, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
-  · simp [G''_raw, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
+  · simp [G'_raw, exp_log (by norm_num : (0 : ℝ) < 2)]
+  · simp [G''_raw, exp_log (by norm_num : (0 : ℝ) < 2)]
 
 /-- Key polynomial bound: for `r ∈ [0, 2]`, `|r * (2 - r) * (16 - 26r - 3r^2 + 7r^3 + r^4)| ≤ 7`. -/
 private lemma abs_G''_poly_le {r : ℝ} (hr0 : 0 ≤ r) (hr2 : r ≤ 2) :
@@ -200,44 +200,44 @@ private lemma abs_G''_poly_le {r : ℝ} (hr0 : 0 ≤ r) (hr2 : r ≤ 2) :
         nlinarith [sq_nonneg u]
       nlinarith
 
-private lemma exp_three_halves_le : Real.exp (3 / 2) ≤ 4.5 := by
-  have he_lt : Real.exp 1 < 2.72 := by linarith [Real.exp_one_lt_d9]
-  have hsq : Real.exp (3 / 2) ^ 2 < 4.5 ^ 2 := by
-    rw [← Real.exp_nat_mul]
+private lemma exp_three_halves_le : exp (3 / 2) ≤ 4.5 := by
+  have he_lt : exp 1 < 2.72 := by linarith [exp_one_lt_d9]
+  have hsq : exp (3 / 2) ^ 2 < 4.5 ^ 2 := by
+    rw [← exp_nat_mul]
     have h3 : (2 : ℕ) * (3 / 2 : ℝ) = (3 : ℕ) * (1 : ℝ) := by norm_num
-    rw [h3, Real.exp_nat_mul]
-    have : Real.exp 1 ^ 3 < 2.72 ^ 3 := by gcongr
+    rw [h3, exp_nat_mul]
+    have : exp 1 ^ 3 < 2.72 ^ 3 := by gcongr
     nlinarith
-  nlinarith [Real.exp_pos (3 / 2)]
+  nlinarith [exp_pos (3 / 2)]
 
-private lemma exp_neg_half_ge : (1 / 2 : ℝ) ≤ Real.exp (-(1 / 2)) := by
-  have he_lt : Real.exp 1 < 2.72 := by linarith [Real.exp_one_lt_d9]
-  have hsq : (1 / 2 : ℝ) ^ 2 < Real.exp (-(1 / 2)) ^ 2 := by
-    rw [← Real.exp_nat_mul]
+private lemma exp_neg_half_ge : (1 / 2 : ℝ) ≤ exp (-(1 / 2)) := by
+  have he_lt : exp 1 < 2.72 := by linarith [exp_one_lt_d9]
+  have hsq : (1 / 2 : ℝ) ^ 2 < exp (-(1 / 2)) ^ 2 := by
+    rw [← exp_nat_mul]
     have h1 : (2 : ℕ) * (-(1 / 2) : ℝ) = -1 := by norm_num
-    rw [h1, Real.exp_neg, inv_eq_one_div, lt_div_iff₀ (Real.exp_pos 1)]
+    rw [h1, exp_neg, inv_eq_one_div, lt_div_iff₀ (exp_pos 1)]
     nlinarith
-  nlinarith [Real.exp_pos (-(1 / 2))]
+  nlinarith [exp_pos (-(1 / 2))]
 
-private lemma exp_half_bound : Real.exp (3 / 2) - Real.exp (-(1 / 2)) ≤ 4 := by
+private lemma exp_half_bound : exp (3 / 2) - exp (-(1 / 2)) ≤ 4 := by
   linarith [exp_three_halves_le, exp_neg_half_ge]
 
-private lemma exp_shift_le_five {u : ℝ} (hu : u ≤ Real.log 2) :
-    Real.exp (Real.exp u - 1 / 2) ≤ 5 := by
-  have hr2 : Real.exp u ≤ 2 := by
-    simpa [Real.exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hu
-  have h1 : Real.exp (Real.exp u - 1 / 2) ≤ Real.exp (3 / 2) :=
-    Real.exp_le_exp.mpr (by linarith)
+private lemma exp_shift_le_five {u : ℝ} (hu : u ≤ log 2) :
+    exp (exp u - 1 / 2) ≤ 5 := by
+  have hr2 : exp u ≤ 2 := by
+    simpa [exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hu
+  have h1 : exp (exp u - 1 / 2) ≤ exp (3 / 2) :=
+    exp_le_exp.mpr (by linarith)
   linarith [exp_three_halves_le]
 
 private lemma integrable_exp_Iic (c : ℝ) :
-    Integrable (fun u : ℝ => if u ≤ c then Real.exp u else 0) volume := by
-  have h1 : IntegrableOn (fun u : ℝ => Real.exp (-(1 : ℝ) * u)) (Ioi (-c)) volume :=
+    Integrable (fun u : ℝ => if u ≤ c then exp u else 0) volume := by
+  have h1 : IntegrableOn (fun u : ℝ => exp (-(1 : ℝ) * u)) (Ioi (-c)) volume :=
     exp_neg_integrableOn_Ioi (-c) (by norm_num : (0 : ℝ) < 1)
   rw [← integrable_indicator_iff measurableSet_Ioi] at h1
   have h2 := h1.comp_neg
-  have hae : (fun u : ℝ => Set.indicator (Ioi (-c)) (fun x : ℝ => Real.exp (-(1 : ℝ) * x)) (-u)) =ᵐ[volume]
-      (fun u : ℝ => if u ≤ c then Real.exp u else 0) := by
+  have hae : (fun u : ℝ => indicator (Ioi (-c)) (fun x : ℝ => exp (-(1 : ℝ) * x)) (-u)) =ᵐ[volume]
+      (fun u : ℝ => if u ≤ c then exp u else 0) := by
     have hne : ∀ᵐ u : ℝ ∂volume, u ≠ c := by
       rw [ae_iff]
       simp [measure_singleton c]
@@ -246,123 +246,123 @@ private lemma integrable_exp_Iic (c : ℝ) :
     · have hlt : -c < -u := by
         have : u < c := lt_of_le_of_ne hle hu
         linarith
-      simp [Set.indicator, hlt, hle]
+      simp [indicator, hlt, hle]
     · have hge : ¬(-c < -u) := by linarith
-      simp [Set.indicator, hge, hle]
+      simp [indicator, hge, hle]
   exact h2.congr hae
 
 private lemma integrable_of_bound_exp_Iic {f : ℝ → ℝ} (hf_cont : Continuous f) (C : ℝ)
-    (hbound : ∀ u, ‖f u‖ ≤ if u ≤ Real.log 2 then C * Real.exp u else 0) :
+    (hbound : ∀ u, ‖f u‖ ≤ if u ≤ log 2 then C * exp u else 0) :
     Integrable f volume := by
-  refine ((integrable_exp_Iic (Real.log 2)).const_mul C).mono' hf_cont.aestronglyMeasurable
+  refine ((integrable_exp_Iic (log 2)).const_mul C).mono' hf_cont.aestronglyMeasurable
     (Filter.Eventually.of_forall fun u => ?_)
-  by_cases hu : u ≤ Real.log 2
+  by_cases hu : u ≤ log 2
   · simpa [hu] using hbound u
   · simpa [hu] using hbound u
 
-private lemma norm_G_le {u : ℝ} (hu : u ≤ Real.log 2) : ‖G u‖ ≤ 100 * Real.exp u := by
-  simp only [G, if_pos hu, Real.norm_eq_abs]
-  have hr0 : 0 ≤ Real.exp u := (Real.exp_pos u).le
-  have hr2 : Real.exp u ≤ 2 := by
-    simpa [Real.exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hu
-  have hexp_le : Real.exp (Real.exp u - 1 / 2) ≤ 5 := exp_shift_le_five hu
-  have he2 : Real.exp (2 * u) = Real.exp u * Real.exp u := by rw [← Real.exp_add]; ring_nf
+private lemma norm_G_le {u : ℝ} (hu : u ≤ log 2) : ‖G u‖ ≤ 100 * exp u := by
+  simp only [G, if_pos hu, norm_eq_abs]
+  have hr0 : 0 ≤ exp u := (exp_pos u).le
+  have hr2 : exp u ≤ 2 := by
+    simpa [exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hu
+  have hexp_le : exp (exp u - 1 / 2) ≤ 5 := exp_shift_le_five hu
+  have he2 : exp (2 * u) = exp u * exp u := by rw [← exp_add]; ring_nf
   rw [he2, abs_of_nonneg (by positivity)]
-  have hpow : (2 - Real.exp u) ^ 3 ≤ 8 := by nlinarith [sq_nonneg (2 - Real.exp u)]
-  have h1 : Real.exp u * (2 - Real.exp u) ^ 3 ≤ 16 := by nlinarith
-  have h2 : Real.exp u * (2 - Real.exp u) ^ 3 * Real.exp (Real.exp u - 1 / 2) ≤ 100 := by
-    nlinarith [Real.exp_pos (Real.exp u - 1 / 2)]
-  calc Real.exp u * Real.exp u * (2 - Real.exp u) ^ 3 * Real.exp (Real.exp u - 1 / 2)
-      = Real.exp u * (Real.exp u * (2 - Real.exp u) ^ 3 * Real.exp (Real.exp u - 1 / 2)) := by ring
-    _ ≤ Real.exp u * 100 := mul_le_mul_of_nonneg_left h2 hr0
-    _ = 100 * Real.exp u := by ring
+  have hpow : (2 - exp u) ^ 3 ≤ 8 := by nlinarith [sq_nonneg (2 - exp u)]
+  have h1 : exp u * (2 - exp u) ^ 3 ≤ 16 := by nlinarith
+  have h2 : exp u * (2 - exp u) ^ 3 * exp (exp u - 1 / 2) ≤ 100 := by
+    nlinarith [exp_pos (exp u - 1 / 2)]
+  calc exp u * exp u * (2 - exp u) ^ 3 * exp (exp u - 1 / 2)
+      = exp u * (exp u * (2 - exp u) ^ 3 * exp (exp u - 1 / 2)) := by ring
+    _ ≤ exp u * 100 := mul_le_mul_of_nonneg_left h2 hr0
+    _ = 100 * exp u := by ring
 
-private lemma norm_G'_le {u : ℝ} (hu : u ≤ Real.log 2) : ‖G' u‖ ≤ 400 * Real.exp u := by
-  simp only [G', if_pos hu, Real.norm_eq_abs]
-  have hr0 : 0 ≤ Real.exp u := (Real.exp_pos u).le
-  have hr2 : Real.exp u ≤ 2 := by
-    simpa [Real.exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hu
-  have hexp_le : Real.exp (Real.exp u - 1 / 2) ≤ 5 := exp_shift_le_five hu
-  have he2 : Real.exp (2 * u) = Real.exp u * Real.exp u := by rw [← Real.exp_add]; ring_nf
+private lemma norm_G'_le {u : ℝ} (hu : u ≤ log 2) : ‖G' u‖ ≤ 400 * exp u := by
+  simp only [G', if_pos hu, norm_eq_abs]
+  have hr0 : 0 ≤ exp u := (exp_pos u).le
+  have hr2 : exp u ≤ 2 := by
+    simpa [exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hu
+  have hexp_le : exp (exp u - 1 / 2) ≤ 5 := exp_shift_le_five hu
+  have he2 : exp (2 * u) = exp u * exp u := by rw [← exp_add]; ring_nf
   rw [he2, abs_mul, abs_mul, abs_mul,
     abs_of_nonneg (mul_nonneg hr0 hr0),
     abs_of_nonneg (sq_nonneg _),
-    abs_of_nonneg (Real.exp_pos _).le]
-  have hpoly : |4 - 3 * Real.exp u - Real.exp u ^ 2| ≤ 10 := by
+    abs_of_nonneg (exp_pos _).le]
+  have hpoly : |4 - 3 * exp u - exp u ^ 2| ≤ 10 := by
     rw [abs_le]; constructor <;> nlinarith
-  have hsq : (2 - Real.exp u) ^ 2 ≤ 4 := by nlinarith
-  have h1 : Real.exp u * (2 - Real.exp u) ^ 2 ≤ 8 := by nlinarith
-  have h2 : Real.exp u * (2 - Real.exp u) ^ 2 * |4 - 3 * Real.exp u - Real.exp u ^ 2| ≤ 80 := by
-    nlinarith [abs_nonneg (4 - 3 * Real.exp u - Real.exp u ^ 2)]
-  have h3 : Real.exp u * (2 - Real.exp u) ^ 2 * |4 - 3 * Real.exp u - Real.exp u ^ 2| *
-      Real.exp (Real.exp u - 1 / 2) ≤ 400 := by
-    nlinarith [Real.exp_pos (Real.exp u - 1 / 2)]
-  calc Real.exp u * Real.exp u * (2 - Real.exp u) ^ 2 *
-        |4 - 3 * Real.exp u - Real.exp u ^ 2| * Real.exp (Real.exp u - 1 / 2)
-      = Real.exp u * (Real.exp u * (2 - Real.exp u) ^ 2 *
-          |4 - 3 * Real.exp u - Real.exp u ^ 2| * Real.exp (Real.exp u - 1 / 2)) := by ring
-    _ ≤ Real.exp u * 400 := mul_le_mul_of_nonneg_left h3 hr0
-    _ = 400 * Real.exp u := by ring
+  have hsq : (2 - exp u) ^ 2 ≤ 4 := by nlinarith
+  have h1 : exp u * (2 - exp u) ^ 2 ≤ 8 := by nlinarith
+  have h2 : exp u * (2 - exp u) ^ 2 * |4 - 3 * exp u - exp u ^ 2| ≤ 80 := by
+    nlinarith [abs_nonneg (4 - 3 * exp u - exp u ^ 2)]
+  have h3 : exp u * (2 - exp u) ^ 2 * |4 - 3 * exp u - exp u ^ 2| *
+      exp (exp u - 1 / 2) ≤ 400 := by
+    nlinarith [exp_pos (exp u - 1 / 2)]
+  calc exp u * exp u * (2 - exp u) ^ 2 *
+        |4 - 3 * exp u - exp u ^ 2| * exp (exp u - 1 / 2)
+      = exp u * (exp u * (2 - exp u) ^ 2 *
+          |4 - 3 * exp u - exp u ^ 2| * exp (exp u - 1 / 2)) := by ring
+    _ ≤ exp u * 400 := mul_le_mul_of_nonneg_left h3 hr0
+    _ = 400 * exp u := by ring
 
-private lemma norm_G''_le_maj {u : ℝ} (hu : u ≤ Real.log 2) :
-    ‖G'' u‖ ≤ 7 * Real.exp u * Real.exp (Real.exp u - 1 / 2) := by
-  simp only [G'', if_pos hu, Real.norm_eq_abs]
-  have hr0 : 0 ≤ Real.exp u := (Real.exp_pos u).le
-  have hr2 : Real.exp u ≤ 2 := by
-    simpa [Real.exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hu
-  have he2 : Real.exp (2 * u) = Real.exp u * Real.exp u := by rw [← Real.exp_add]; ring_nf
-  have hsplit : Real.exp (2 * u) * (2 - Real.exp u) *
-      (16 - 26 * Real.exp u - 3 * Real.exp u ^ 2 + 7 * Real.exp u ^ 3 + Real.exp u ^ 4) *
-      Real.exp (Real.exp u - 1 / 2) =
-      (Real.exp u * Real.exp (Real.exp u - 1 / 2)) *
-        (Real.exp u * (2 - Real.exp u) *
-          (16 - 26 * Real.exp u - 3 * Real.exp u ^ 2 + 7 * Real.exp u ^ 3 + Real.exp u ^ 4)) := by
+private lemma norm_G''_le_maj {u : ℝ} (hu : u ≤ log 2) :
+    ‖G'' u‖ ≤ 7 * exp u * exp (exp u - 1 / 2) := by
+  simp only [G'', if_pos hu, norm_eq_abs]
+  have hr0 : 0 ≤ exp u := (exp_pos u).le
+  have hr2 : exp u ≤ 2 := by
+    simpa [exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hu
+  have he2 : exp (2 * u) = exp u * exp u := by rw [← exp_add]; ring_nf
+  have hsplit : exp (2 * u) * (2 - exp u) *
+      (16 - 26 * exp u - 3 * exp u ^ 2 + 7 * exp u ^ 3 + exp u ^ 4) *
+      exp (exp u - 1 / 2) =
+      (exp u * exp (exp u - 1 / 2)) *
+        (exp u * (2 - exp u) *
+          (16 - 26 * exp u - 3 * exp u ^ 2 + 7 * exp u ^ 3 + exp u ^ 4)) := by
     rw [he2]; ring
-  rw [hsplit, abs_mul, abs_of_nonneg (mul_nonneg hr0 (Real.exp_pos _).le)]
+  rw [hsplit, abs_mul, abs_of_nonneg (mul_nonneg hr0 (exp_pos _).le)]
   have hbd := abs_G''_poly_le hr0 hr2
-  calc (Real.exp u * Real.exp (Real.exp u - 1 / 2)) *
-        |Real.exp u * (2 - Real.exp u) *
-          (16 - 26 * Real.exp u - 3 * Real.exp u ^ 2 + 7 * Real.exp u ^ 3 + Real.exp u ^ 4)|
-      ≤ (Real.exp u * Real.exp (Real.exp u - 1 / 2)) * 7 :=
-        mul_le_mul_of_nonneg_left hbd (mul_nonneg hr0 (Real.exp_pos _).le)
-    _ = 7 * Real.exp u * Real.exp (Real.exp u - 1 / 2) := by ring
+  calc (exp u * exp (exp u - 1 / 2)) *
+        |exp u * (2 - exp u) *
+          (16 - 26 * exp u - 3 * exp u ^ 2 + 7 * exp u ^ 3 + exp u ^ 4)|
+      ≤ (exp u * exp (exp u - 1 / 2)) * 7 :=
+        mul_le_mul_of_nonneg_left hbd (mul_nonneg hr0 (exp_pos _).le)
+    _ = 7 * exp u * exp (exp u - 1 / 2) := by ring
 
 theorem integrable_G : Integrable G volume := by
   have hcont : Continuous G := continuous_iff_continuousAt.mpr fun u => (hasDerivAt_G u).continuousAt
   refine integrable_of_bound_exp_Iic hcont 100 fun u => ?_
-  by_cases hu : u ≤ Real.log 2
+  by_cases hu : u ≤ log 2
   · rw [if_pos hu]; exact norm_G_le hu
   · simp [G, hu]
 
 theorem integrable_G' : Integrable G' volume := by
   have hcont : Continuous G' := continuous_iff_continuousAt.mpr fun u => (hasDerivAt_G' u).continuousAt
   refine integrable_of_bound_exp_Iic hcont 400 fun u => ?_
-  by_cases hu : u ≤ Real.log 2
+  by_cases hu : u ≤ log 2
   · rw [if_pos hu]; exact norm_G'_le hu
   · simp [G', hu]
 
 theorem integrable_G'' : Integrable G'' volume := by
   have hcont : Continuous G'' := by
     have hraw : Continuous G''_raw := by unfold G''_raw; fun_prop
-    have hzero : G''_raw (Real.log 2) = 0 := by
-      simp [G''_raw, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
+    have hzero : G''_raw (log 2) = 0 := by
+      simp [G''_raw, exp_log (by norm_num : (0 : ℝ) < 2)]
     rw [continuous_iff_continuousAt]
     intro u
-    rcases lt_trichotomy u (Real.log 2) with hlt | rfl | hgt
+    rcases lt_trichotomy u (log 2) with hlt | rfl | hgt
     · refine hraw.continuousAt.congr ?_
       filter_upwards [eventually_lt_nhds hlt] with x hx
       exact (if_pos hx.le).symm
-    · have hl : Tendsto G'' (𝓝[≤] (Real.log 2)) (𝓝 0) := by
-        have h1 : Tendsto G''_raw (𝓝[≤] (Real.log 2)) (𝓝 0) := by
+    · have hl : Tendsto G'' (𝓝[≤] (log 2)) (𝓝 0) := by
+        have h1 : Tendsto G''_raw (𝓝[≤] (log 2)) (𝓝 0) := by
           rw [← hzero]; exact hraw.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
         refine h1.congr' ?_
-        filter_upwards [self_mem_nhdsWithin] with x (hx : x ≤ Real.log 2)
+        filter_upwards [self_mem_nhdsWithin] with x (hx : x ≤ log 2)
         exact (if_pos hx).symm
-      have hr : Tendsto G'' (𝓝[>] (Real.log 2)) (𝓝 0) := by
+      have hr : Tendsto G'' (𝓝[>] (log 2)) (𝓝 0) := by
         refine tendsto_const_nhds.congr' ?_
-        filter_upwards [self_mem_nhdsWithin] with x (hx : Real.log 2 < x)
+        filter_upwards [self_mem_nhdsWithin] with x (hx : log 2 < x)
         exact (if_neg (not_le.mpr hx)).symm
-      have hG''_at : G'' (Real.log 2) = 0 := by
+      have hG''_at : G'' (log 2) = 0 := by
         simpa [G'', G''_raw] using hzero
       rw [ContinuousAt, hG''_at, ← nhdsLE_sup_nhdsGT]
       exact hl.sup hr
@@ -370,161 +370,161 @@ theorem integrable_G'' : Integrable G'' volume := by
       filter_upwards [eventually_gt_nhds hgt] with x hx
       exact (if_neg (not_le.mpr hx)).symm
   refine integrable_of_bound_exp_Iic hcont 35 fun u => ?_
-  by_cases hu : u ≤ Real.log 2
+  by_cases hu : u ≤ log 2
   · rw [if_pos hu]
     have h1 := norm_G''_le_maj hu
-    have hexp_le : Real.exp (Real.exp u - 1 / 2) ≤ 5 := exp_shift_le_five hu
-    nlinarith [Real.exp_pos u]
+    have hexp_le : exp (exp u - 1 / 2) ≤ 5 := exp_shift_le_five hu
+    nlinarith [exp_pos u]
   · simp [G'', hu]
 
 theorem tendsto_G_atTop : Tendsto G atTop (𝓝 0) := by
   refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_gt_atTop (Real.log 2)] with u hu
+  filter_upwards [eventually_gt_atTop (log 2)] with u hu
   exact (if_neg (not_le.mpr hu)).symm
 
 theorem tendsto_G'_atTop : Tendsto G' atTop (𝓝 0) := by
   refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_gt_atTop (Real.log 2)] with u hu
+  filter_upwards [eventually_gt_atTop (log 2)] with u hu
   exact (if_neg (not_le.mpr hu)).symm
 
 theorem tendsto_G_atBot : Tendsto G atBot (𝓝 0) := by
-  have h1 : Tendsto (fun u : ℝ => 100 * Real.exp u) atBot (𝓝 0) := by
+  have h1 : Tendsto (fun u : ℝ => 100 * exp u) atBot (𝓝 0) := by
     simpa using Real.tendsto_exp_atBot.const_mul (100 : ℝ)
   refine squeeze_zero_norm' ?_ h1
-  filter_upwards [eventually_le_atBot (Real.log 2)] with u hu
+  filter_upwards [eventually_le_atBot (log 2)] with u hu
   exact norm_G_le hu
 
 theorem tendsto_G'_atBot : Tendsto G' atBot (𝓝 0) := by
-  have h1 : Tendsto (fun u : ℝ => 400 * Real.exp u) atBot (𝓝 0) := by
+  have h1 : Tendsto (fun u : ℝ => 400 * exp u) atBot (𝓝 0) := by
     simpa using Real.tendsto_exp_atBot.const_mul (400 : ℝ)
   refine squeeze_zero_norm' ?_ h1
-  filter_upwards [eventually_le_atBot (Real.log 2)] with u hu
+  filter_upwards [eventually_le_atBot (log 2)] with u hu
   exact norm_G'_le hu
 
 /-- `∫ u : ℝ, ‖G'' u‖ ≤ 30` (in fact `≤ 28`). -/
 theorem integral_norm_G''_le : ∫ u : ℝ, ‖G'' u‖ ≤ 30 := by
-  let maj : ℝ → ℝ := fun u => if u ≤ Real.log 2 then 7 * Real.exp u * Real.exp (Real.exp u - 1 / 2) else 0
-  have hind : maj = Set.indicator (Iic (Real.log 2))
-      (fun u => 7 * Real.exp u * Real.exp (Real.exp u - 1 / 2)) := by
-    funext u; by_cases hu : u ≤ Real.log 2 <;> simp [maj, Set.indicator, hu]
+  let maj : ℝ → ℝ := fun u => if u ≤ log 2 then 7 * exp u * exp (exp u - 1 / 2) else 0
+  have hind : maj = indicator (Iic (log 2))
+      (fun u => 7 * exp u * exp (exp u - 1 / 2)) := by
+    funext u; by_cases hu : u ≤ log 2 <;> simp [maj, indicator, hu]
   have hmaj_int : Integrable maj volume := by
-    have hcont : Continuous (fun u : ℝ => 7 * Real.exp u * Real.exp (Real.exp u - 1 / 2)) := by
+    have hcont : Continuous (fun u : ℝ => 7 * exp u * exp (exp u - 1 / 2)) := by
       fun_prop
-    refine ((integrable_exp_Iic (Real.log 2)).const_mul 35).mono' ?_ (Filter.Eventually.of_forall fun u => ?_)
+    refine ((integrable_exp_Iic (log 2)).const_mul 35).mono' ?_ (Filter.Eventually.of_forall fun u => ?_)
     · rw [hind]
       exact hcont.aestronglyMeasurable.indicator measurableSet_Iic
-    · by_cases hu : u ≤ Real.log 2
-      · simp only [maj, if_pos hu, Real.norm_eq_abs]
-        have hexp_le : Real.exp (Real.exp u - 1 / 2) ≤ 5 := exp_shift_le_five hu
+    · by_cases hu : u ≤ log 2
+      · simp only [maj, if_pos hu, norm_eq_abs]
+        have hexp_le : exp (exp u - 1 / 2) ≤ 5 := exp_shift_le_five hu
         rw [abs_of_nonneg (by positivity)]
-        nlinarith [Real.exp_pos u]
+        nlinarith [exp_pos u]
       · simp [maj, hu]
   have hle : ∫ u : ℝ, ‖G'' u‖ ≤ ∫ u : ℝ, maj u := by
     refine integral_mono integrable_G''.norm hmaj_int fun u => ?_
-    by_cases hu : u ≤ Real.log 2
+    by_cases hu : u ≤ log 2
     · simp only [maj, if_pos hu]; exact norm_G''_le_maj hu
     · simp [G'', maj, hu]
-  have hmaj_eval : ∫ u : ℝ, maj u = 7 * (Real.exp (3 / 2) - Real.exp (-(1 / 2))) := by
+  have hmaj_eval : ∫ u : ℝ, maj u = 7 * (exp (3 / 2) - exp (-(1 / 2))) := by
     rw [hind, integral_indicator measurableSet_Iic]
-    have hderiv : ∀ u ∈ Iic (Real.log 2),
-        HasDerivAt (fun x => 7 * Real.exp (Real.exp x - 1 / 2))
-          (7 * Real.exp u * Real.exp (Real.exp u - 1 / 2)) u := by
+    have hderiv : ∀ u ∈ Iic (log 2),
+        HasDerivAt (fun x => 7 * exp (exp x - 1 / 2))
+          (7 * exp u * exp (exp u - 1 / 2)) u := by
       intro u _
       exact (((Real.hasDerivAt_exp u).sub_const (1 / 2 : ℝ)).exp.const_mul (7 : ℝ)).congr_deriv
         (by ring)
-    have htend : Tendsto (fun x : ℝ => 7 * Real.exp (Real.exp x - 1 / 2)) atBot
-        (𝓝 (7 * Real.exp (-(1 / 2)))) := by
-      have h1 : Tendsto (fun x : ℝ => Real.exp x - 1 / 2) atBot (𝓝 (0 - 1 / 2)) :=
-        Real.tendsto_exp_atBot.sub_const (1 / 2 : ℝ)
-      simpa using (Real.continuous_exp.continuousAt.tendsto.comp h1).const_mul 7
-    have hint_on : IntegrableOn (fun u => 7 * Real.exp u * Real.exp (Real.exp u - 1 / 2))
-        (Iic (Real.log 2)) volume := by
+    have htend : Tendsto (fun x : ℝ => 7 * exp (exp x - 1 / 2)) atBot
+        (𝓝 (7 * exp (-(1 / 2)))) := by
+      have h1 : Tendsto (fun x : ℝ => exp x - 1 / 2) atBot (𝓝 (0 - 1 / 2)) :=
+        tendsto_exp_atBot.sub_const (1 / 2 : ℝ)
+      simpa using (continuous_exp.continuousAt.tendsto.comp h1).const_mul 7
+    have hint_on : IntegrableOn (fun u => 7 * exp u * exp (exp u - 1 / 2))
+        (Iic (log 2)) volume := by
       rw [← integrable_indicator_iff measurableSet_Iic, ← hind]
       exact hmaj_int
     have hftc := integral_Iic_of_hasDerivAt_of_tendsto' hderiv hint_on htend
-    rw [hftc, Real.exp_log (by norm_num : (0 : ℝ) < 2),
+    rw [hftc, exp_log (by norm_num : (0 : ℝ) < 2),
       show (2 : ℝ) - 1 / 2 = 3 / 2 by norm_num]
     ring
   linarith [exp_half_bound]
 
 /-- Pointwise main-term bound: `|G (log t) * (t * exp (-t^2/2))| ≤ 1` for all `t > 0`. -/
 theorem main_term_bound {t : ℝ} (ht : 0 < t) :
-    |G (Real.log t) * (t * Real.exp (-(t ^ 2) / 2))| ≤ 1 := by
-  by_cases hle : Real.log t ≤ Real.log 2
+    |G (log t) * (t * exp (-(t ^ 2) / 2))| ≤ 1 := by
+  by_cases hle : log t ≤ log 2
   · simp only [G, if_pos hle]
     have ht2 : t ≤ 2 := by
-      have := Real.exp_le_exp.mpr hle
-      rwa [Real.exp_log ht, Real.exp_log (by norm_num : (0 : ℝ) < 2)] at this
-    have he2 : Real.exp (2 * Real.log t) = t ^ 2 := by
-      rw [mul_comm, Real.exp_mul, Real.exp_log ht]; norm_cast
-    rw [he2, Real.exp_log ht]
-    have hprod : t ^ 2 * (2 - t) ^ 3 * Real.exp (t - 1 / 2) * (t * Real.exp (-(t ^ 2) / 2)) =
-        (1 - (t - 1) ^ 2) ^ 3 * Real.exp (-((t - 1) ^ 2 / 2)) := by
-      have hexp : Real.exp (t - 1 / 2) * Real.exp (-(t ^ 2) / 2) = Real.exp (-((t - 1) ^ 2 / 2)) := by
-        rw [← Real.exp_add]; congr 1; ring
-      calc t ^ 2 * (2 - t) ^ 3 * Real.exp (t - 1 / 2) * (t * Real.exp (-(t ^ 2) / 2))
-          = (t * (2 - t)) ^ 3 * (Real.exp (t - 1 / 2) * Real.exp (-(t ^ 2) / 2)) := by ring
-        _ = (1 - (t - 1) ^ 2) ^ 3 * Real.exp (-((t - 1) ^ 2 / 2)) := by rw [hexp]; ring
+      have := exp_le_exp.mpr hle
+      rwa [exp_log ht, exp_log (by norm_num : (0 : ℝ) < 2)] at this
+    have he2 : exp (2 * log t) = t ^ 2 := by
+      rw [mul_comm, exp_mul, exp_log ht]; norm_cast
+    rw [he2, exp_log ht]
+    have hprod : t ^ 2 * (2 - t) ^ 3 * exp (t - 1 / 2) * (t * exp (-(t ^ 2) / 2)) =
+        (1 - (t - 1) ^ 2) ^ 3 * exp (-((t - 1) ^ 2 / 2)) := by
+      have hexp : exp (t - 1 / 2) * exp (-(t ^ 2) / 2) = exp (-((t - 1) ^ 2 / 2)) := by
+        rw [← exp_add]; congr 1; ring
+      calc t ^ 2 * (2 - t) ^ 3 * exp (t - 1 / 2) * (t * exp (-(t ^ 2) / 2))
+          = (t * (2 - t)) ^ 3 * (exp (t - 1 / 2) * exp (-(t ^ 2) / 2)) := by ring
+        _ = (1 - (t - 1) ^ 2) ^ 3 * exp (-((t - 1) ^ 2 / 2)) := by rw [hexp]; ring
     rw [hprod]
     have h1 : 0 ≤ 1 - (t - 1) ^ 2 := by nlinarith
     have h2 : 1 - (t - 1) ^ 2 ≤ 1 := by nlinarith [sq_nonneg (t - 1)]
     have h3 : (1 - (t - 1) ^ 2) ^ 3 ≤ 1 := by nlinarith [sq_nonneg (1 - (t - 1) ^ 2)]
-    have h4 : Real.exp (-((t - 1) ^ 2 / 2)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [sq_nonneg (t - 1)])
+    have h4 : exp (-((t - 1) ^ 2 / 2)) ≤ 1 := exp_le_one_iff.mpr (by nlinarith [sq_nonneg (t - 1)])
     rw [abs_of_nonneg (by positivity)]
-    nlinarith [Real.exp_pos (-((t - 1) ^ 2 / 2))]
+    nlinarith [exp_pos (-((t - 1) ^ 2 / 2))]
   · simp [G, hle]
 
-theorem gauss_weight_nonneg {t : ℝ} (ht : 0 < t) : 0 ≤ t * Real.exp (-(t ^ 2) / 2) :=
-  mul_nonneg ht.le (Real.exp_pos _).le
+theorem gauss_weight_nonneg {t : ℝ} (ht : 0 < t) : 0 ≤ t * exp (-(t ^ 2) / 2) :=
+  mul_nonneg ht.le (exp_pos _).le
 
-theorem gauss_weight_le_one {t : ℝ} (_ht : 0 < t) : t * Real.exp (-(t ^ 2) / 2) ≤ 1 := by
-  have h1 : t ^ 2 ≤ Real.exp (t ^ 2) := by
-    have := Real.add_one_le_exp (t ^ 2)
+theorem gauss_weight_le_one {t : ℝ} (_ht : 0 < t) : t * exp (-(t ^ 2) / 2) ≤ 1 := by
+  have h1 : t ^ 2 ≤ exp (t ^ 2) := by
+    have := add_one_le_exp (t ^ 2)
     linarith
-  have hsq : (t * Real.exp (-(t ^ 2) / 2)) ^ 2 ≤ 1 := by
-    have : (t * Real.exp (-(t ^ 2) / 2)) ^ 2 = t ^ 2 * (Real.exp (t ^ 2))⁻¹ := by
-      rw [mul_pow, ← Real.exp_nat_mul, ← Real.exp_neg]
+  have hsq : (t * exp (-(t ^ 2) / 2)) ^ 2 ≤ 1 := by
+    have : (t * exp (-(t ^ 2) / 2)) ^ 2 = t ^ 2 * (exp (t ^ 2))⁻¹ := by
+      rw [mul_pow, ← exp_nat_mul, ← exp_neg]
       congr 2; ring
-    rw [this, mul_inv_le_iff₀ (Real.exp_pos _)]
+    rw [this, mul_inv_le_iff₀ (exp_pos _)]
     linarith
   nlinarith
 
 /-- Change of variables `r = e^u` rewriting the `[0, 2]` interval integral as an integral over `ℝ`. -/
 theorem integral_eq_G_conv {t : ℝ} (ht : 0 < t) :
-    (∫ r in (0 : ℝ)..2, r * (2 - r) ^ 3 * Real.exp (r - 1 / 2) *
-        (200 / Real.pi * Real.sinc (200 * Real.log (t / r)))) =
-      ∫ u : ℝ, G u * (200 / Real.pi * Real.sinc (200 * (Real.log t - u))) := by
-  let K : ℝ → ℝ := fun r => r * (2 - r) ^ 3 * Real.exp (r - 1 / 2) *
-      (200 / Real.pi * Real.sinc (200 * Real.log (t / r)))
+    (∫ r in (0 : ℝ)..2, r * (2 - r) ^ 3 * exp (r - 1 / 2) *
+        (200 / Real.pi * sinc (200 * log (t / r)))) =
+      ∫ u : ℝ, G u * (200 / Real.pi * sinc (200 * (log t - u))) := by
+  let K : ℝ → ℝ := fun r => r * (2 - r) ^ 3 * exp (r - 1 / 2) *
+      (200 / Real.pi * sinc (200 * log (t / r)))
   have hIoc : (∫ r in (0 : ℝ)..2, K r) = ∫ r in Ioc (0 : ℝ) 2, K r :=
     intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 2)
   have hIoo : ∫ r in Ioc (0 : ℝ) 2, K r = ∫ r in Ioo (0 : ℝ) 2, K r :=
-    MeasureTheory.setIntegral_congr_set Ioo_ae_eq_Ioc.symm
+    setIntegral_congr_set Ioo_ae_eq_Ioc.symm
   rw [hIoc, hIoo]
-  have himg : Real.exp '' (Iio (Real.log 2)) = Ioo (0 : ℝ) 2 := by
+  have himg : exp '' (Iio (log 2)) = Ioo (0 : ℝ) 2 := by
     ext r
-    simp only [Set.mem_image, Set.mem_Iio, Set.mem_Ioo]
+    simp only [mem_image, Set.mem_Iio, mem_Ioo]
     constructor
     · rintro ⟨u, hu, rfl⟩
-      exact ⟨Real.exp_pos u, by simpa [Real.exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_lt_exp.mpr hu⟩
+      exact ⟨exp_pos u, by simpa [exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_lt_exp.mpr hu⟩
     · rintro ⟨hr0, hr2⟩
-      refine ⟨Real.log r, Real.log_lt_log hr0 hr2, Real.exp_log hr0⟩
-  rw [← himg, MeasureTheory.integral_image_eq_integral_abs_deriv_smul measurableSet_Iio
-    (fun u _ => (Real.hasDerivAt_exp u).hasDerivWithinAt) Real.exp_injective.injOn]
-  have heq_Iio : ∫ u in Iio (Real.log 2), |Real.exp u| • K (Real.exp u) =
-      ∫ u in Iic (Real.log 2), G u * (200 / Real.pi * Real.sinc (200 * (Real.log t - u))) := by
-    rw [MeasureTheory.setIntegral_congr_set Iio_ae_eq_Iic]
-    refine MeasureTheory.setIntegral_congr_fun measurableSet_Iic fun u hu => ?_
-    have hule : u ≤ Real.log 2 := Set.mem_Iic.mp hu
-    simp only [K, G, if_pos hule, smul_eq_mul, abs_of_pos (Real.exp_pos u)]
-    rw [Real.log_div ht.ne' (Real.exp_pos u).ne', Real.log_exp]
-    have he2 : Real.exp (2 * u) = Real.exp u * Real.exp u := by rw [← Real.exp_add]; ring_nf
+      refine ⟨log r, log_lt_log hr0 hr2, exp_log hr0⟩
+  rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Iio
+    (fun u _ => (Real.hasDerivAt_exp u).hasDerivWithinAt) exp_injective.injOn]
+  have heq_Iio : ∫ u in Iio (log 2), |exp u| • K (exp u) =
+      ∫ u in Iic (log 2), G u * (200 / Real.pi * sinc (200 * (log t - u))) := by
+    rw [setIntegral_congr_set Iio_ae_eq_Iic]
+    refine setIntegral_congr_fun measurableSet_Iic fun u hu => ?_
+    have hule : u ≤ log 2 := mem_Iic.mp hu
+    simp only [K, G, if_pos hule, smul_eq_mul, abs_of_pos (exp_pos u)]
+    rw [log_div ht.ne' (exp_pos u).ne', log_exp]
+    have he2 : exp (2 * u) = exp u * exp u := by rw [← exp_add]; ring_nf
     rw [he2]; ring
   rw [heq_Iio, ← integral_indicator measurableSet_Iic]
   refine integral_congr_ae (Filter.Eventually.of_forall fun u => ?_)
-  by_cases hu : u ≤ Real.log 2
-  · simp [Set.indicator, hu]
-  · simp [Set.indicator, G, hu]
+  by_cases hu : u ≤ log 2
+  · simp [indicator, hu]
+  · simp [indicator, G, hu]
 
 end HelfgottProfile
 
@@ -590,7 +590,7 @@ private lemma ibp_fourier (f f' : ℝ → ℂ) (hf : ∀ u, HasDerivAt f (f' u) 
     rw [tendsto_zero_iff_norm_tendsto_zero]
     have h := tendsto_zero_iff_norm_tendsto_zero.mp hf_top
     simpa [norm_mul, hnorm1] using h
-  have hzero := MeasureTheory.integral_of_hasDerivAt_of_tendsto hderiv
+  have hzero := integral_of_hasDerivAt_of_tendsto hderiv
     ((hint1.const_mul c).add hint2) hbot htop
   rw [sub_self, integral_add (hint1.const_mul c) hint2, integral_const_mul] at hzero
   have hrew1 : (∫ u : ℝ, Complex.exp ((-(2 * Real.pi * η * u) : ℝ) * Complex.I) * f u) =
@@ -605,7 +605,7 @@ private lemma ibp_fourier (f f' : ℝ → ℂ) (hf : ∀ u, HasDerivAt f (f' u) 
 private lemma fourier_eq_exp_integral (f : ℝ → ℂ) (η : ℝ) :
     FourierTransform.fourier f η =
       ∫ u : ℝ, Complex.exp ((-(2 * Real.pi * η * u) : ℝ) * Complex.I) * f u := by
-  rw [Real.fourier_eq']
+  rw [fourier_eq']
   refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
   simp only [smul_eq_mul, RCLike.inner_apply, conj_trivial]
   congr 2
@@ -615,7 +615,7 @@ private lemma fourier_eq_exp_integral (f : ℝ → ℂ) (η : ℝ) :
 private lemma fourierInv_eq_exp_integral (f : ℝ → ℂ) (x : ℝ) :
     FourierTransform.fourierInv f x =
       ∫ η : ℝ, Complex.exp (((2 * Real.pi * η * x) : ℝ) * Complex.I) * f η := by
-  rw [Real.fourierInv_eq']
+  rw [fourierInv_eq']
   refine integral_congr_ae (Eventually.of_forall fun η ↦ ?_)
   simp only [smul_eq_mul, RCLike.inner_apply, conj_trivial]
   congr 2
@@ -654,8 +654,8 @@ private lemma norm_fourier_le_second_deriv (G G' G'' : ℝ → ℝ)
     rw [fourier_eq_exp_integral g η, fourier_eq_exp_integral g'' η, sq, mul_assoc, hibp1,
       mul_neg, hibp2, neg_neg]
   have hnorm_c : ‖c‖ = 2 * Real.pi * |η| := by
-    simp only [c, norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I, mul_one,
-      abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_of_pos Real.pi_pos]
+    simp only [c, norm_mul, Complex.norm_real, norm_eq_abs, Complex.norm_I, mul_one,
+      abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_of_pos pi_pos]
   have hnorm_csq : ‖c ^ 2‖ = 4 * Real.pi ^ 2 * η ^ 2 := by
     rw [norm_pow, hnorm_c, mul_pow, mul_pow, sq_abs]
     ring
@@ -672,7 +672,7 @@ private lemma norm_fourier_le_second_deriv (G G' G'' : ℝ → ℝ)
           dsimp only
           rw [norm_mul, norm_exp_imag, one_mul, Complex.norm_real]
   have hden_pos : 0 < 4 * Real.pi ^ 2 * η ^ 2 := by
-    have hpi : 0 < Real.pi := Real.pi_pos
+    have hpi : 0 < Real.pi := pi_pos
     have hη2 : 0 < η ^ 2 := sq_pos_of_ne_zero hη
     positivity
   rw [le_div_iff₀ hden_pos, mul_comm]
@@ -687,7 +687,7 @@ private lemma integrable_fourier_of_second_deriv (G G' G'' : ℝ → ℝ)
     Integrable (FourierTransform.fourier (fun u : ℝ ↦ (G u : ℂ))) := by
   let g : ℝ → ℂ := fun u ↦ (G u : ℂ)
   have hcont : Continuous (FourierTransform.fourier g) :=
-    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+    VectorFourier.fourierIntegral_continuous continuous_fourierChar
       (by
         change Continuous (fun p : ℝ × ℝ ↦ inner ℝ p.1 p.2)
         exact continuous_inner) hG_int.ofReal
@@ -705,8 +705,8 @@ private lemma integrable_fourier_of_second_deriv (G G' G'' : ℝ → ℝ)
       hG_bot hG_top hG'_bot hG'_top hη_ne
     have hrew : (∫ u : ℝ, ‖G'' u‖) / (4 * Real.pi ^ 2 * η ^ 2) =
         ((∫ u : ℝ, ‖G'' u‖) / (4 * Real.pi ^ 2)) * η ^ (-2 : ℝ) := by
-      rw [Real.rpow_neg (by linarith : 0 ≤ η), show (2 : ℝ) = ((2 : ℕ) : ℝ) from by norm_num,
-        Real.rpow_natCast]
+      rw [rpow_neg (by linarith : 0 ≤ η), show (2 : ℝ) = ((2 : ℕ) : ℝ) from by norm_num,
+        rpow_natCast]
       ring
     rwa [hrew] at hbd
   have hinv_Iio : IntegrableOn (fun η : ℝ ↦ ((∫ u : ℝ, ‖G'' u‖) / (4 * Real.pi ^ 2)) * (-η) ^ (-2 : ℝ))
@@ -724,11 +724,11 @@ private lemma integrable_fourier_of_second_deriv (G G' G'' : ℝ → ℝ)
       hG_bot hG_top hG'_bot hG'_top hη_ne
     have hrew : (∫ u : ℝ, ‖G'' u‖) / (4 * Real.pi ^ 2 * η ^ 2) =
         ((∫ u : ℝ, ‖G'' u‖) / (4 * Real.pi ^ 2)) * (-η) ^ (-2 : ℝ) := by
-      rw [Real.rpow_neg (by linarith : 0 ≤ -η), show (2 : ℝ) = ((2 : ℕ) : ℝ) from by norm_num,
-        Real.rpow_natCast, neg_sq]
+      rw [rpow_neg (by linarith : 0 ≤ -η), show (2 : ℝ) = ((2 : ℕ) : ℝ) from by norm_num,
+        rpow_natCast, neg_sq]
       ring
     rwa [hrew] at hbd
-  have hunion : Iio (-1 : ℝ) ∪ Icc (-1 : ℝ) 1 ∪ Ioi (1 : ℝ) = Set.univ := by
+  have hunion : Iio (-1 : ℝ) ∪ Icc (-1 : ℝ) 1 ∪ Ioi (1 : ℝ) = univ := by
     ext η
     simp only [mem_union, mem_Iio, mem_Icc, mem_Ioi, mem_univ, iff_true]
     rcases lt_or_ge η (-1) with h1 | h1
@@ -742,20 +742,20 @@ private lemma integrable_fourier_of_second_deriv (G G' G'' : ℝ → ℝ)
 private lemma integral_exp_Icc_eq_sinc (y : ℝ) :
     (∫ η in Icc (-(100 / Real.pi)) (100 / Real.pi),
       Complex.exp (((2 * Real.pi * η * y) : ℝ) * Complex.I)) =
-    ((200 / Real.pi * Real.sinc (200 * y) : ℝ) : ℂ) := by
+    ((200 / Real.pi * sinc (200 * y) : ℝ) : ℂ) := by
   set L : ℝ := 100 / Real.pi
-  have hL_pos : 0 < L := div_pos (by norm_num) Real.pi_pos
-  rw [MeasureTheory.integral_Icc_eq_integral_Ioc,
+  have hL_pos : 0 < L := div_pos (by norm_num) pi_pos
+  rw [integral_Icc_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by linarith : -L ≤ L)]
   by_cases hy : y = 0
   · subst hy
     simp only [mul_zero, Complex.ofReal_zero, zero_mul, Complex.exp_zero,
-      intervalIntegral.integral_const, mul_one, Real.sinc_zero, Complex.real_smul]
+      intervalIntegral.integral_const, mul_one, sinc_zero, Complex.real_smul]
     have hsub : L - -L = 200 / Real.pi := by dsimp only [L]; ring
     rw [hsub]
   · set ω : ℂ := ((2 * Real.pi * y : ℝ) : ℂ) * Complex.I
     have hω_ne : ω ≠ 0 := by
-      simp [ω, Complex.I_ne_zero, Real.pi_ne_zero, hy]
+      simp [ω, Complex.I_ne_zero, pi_ne_zero, hy]
     have hderiv : ∀ η ∈ uIcc (-L) L,
         HasDerivAt (fun t : ℝ ↦ Complex.exp (ω * (t : ℂ)) / ω)
           (Complex.exp (((2 * Real.pi * η * y) : ℝ) * Complex.I)) η := by
@@ -774,7 +774,7 @@ private lemma integral_exp_Icc_eq_sinc (y : ℝ) :
           continuous_const)).intervalIntegrable _ _
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
     have harg : ω * (L : ℂ) = ((200 * y : ℝ) : ℂ) * Complex.I := by
-      have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+      have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr pi_ne_zero
       simp only [ω, L, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat]
       field_simp [hpi]
       ring
@@ -783,14 +783,14 @@ private lemma integral_exp_Icc_eq_sinc (y : ℝ) :
     rw [harg, harg_neg, ← sub_div]
     have hsin : Complex.exp (((200 * y : ℝ) : ℂ) * Complex.I) -
         Complex.exp (-(((200 * y : ℝ) : ℂ) * Complex.I)) =
-        2 * Complex.I * ((Real.sin (200 * y) : ℝ) : ℂ) := by
+        2 * Complex.I * ((sin (200 * y) : ℝ) : ℂ) := by
       rw [Complex.ofReal_sin, Complex.sin]
       have h2i : (2 : ℂ) * Complex.I ≠ 0 := by simp [Complex.I_ne_zero]
       field_simp [h2i]
       rw [Complex.I_sq]
       ring
-    rw [hsin, Real.sinc_of_ne_zero (mul_ne_zero (by norm_num) hy)]
-    have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+    rw [hsin, sinc_of_ne_zero (mul_ne_zero (by norm_num) hy)]
+    have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr pi_ne_zero
     have hyC : (y : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hy
     simp only [ω, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat]
     field_simp [hpi, hyC, Complex.I_ne_zero]
@@ -808,11 +808,11 @@ private lemma integral_Ioi_inv_sq {L : ℝ} (hL : 0 < L) :
     have h := integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) hL
     refine h.congr_fun (fun η (hη : L < η) ↦ ?_) measurableSet_Ioi
     dsimp only
-    rw [Real.rpow_neg (by linarith : 0 ≤ η), show (2 : ℝ) = ((2 : ℕ) : ℝ) from by norm_num,
-      Real.rpow_natCast, one_div]
+    rw [rpow_neg (by linarith : 0 ≤ η), show (2 : ℝ) = ((2 : ℕ) : ℝ) from by norm_num,
+      rpow_natCast, one_div]
   have htop : Tendsto (fun t : ℝ ↦ -(1 / t)) atTop (𝓝 0) := by
     simpa [one_div] using (tendsto_inv_atTop_zero (𝕜 := ℝ)).neg
-  have h := MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto hcont hderiv hint htop
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto hcont hderiv hint htop
   simpa using h
 
 /-- Main Fourier-inversion + 2x-IBP sinc-convolution error bound. -/
@@ -823,10 +823,10 @@ theorem sinc_conv_sub_le (G G' G'' : ℝ → ℝ)
     (hG_bot : Tendsto G atBot (𝓝 0)) (hG_top : Tendsto G atTop (𝓝 0))
     (hG'_bot : Tendsto G' atBot (𝓝 0)) (hG'_top : Tendsto G' atTop (𝓝 0))
     (x : ℝ) :
-    |(∫ u : ℝ, G u * (200 / Real.pi * Real.sinc (200 * (x - u)))) - G x| ≤
+    |(∫ u : ℝ, G u * (200 / Real.pi * sinc (200 * (x - u)))) - G x| ≤
       (∫ u : ℝ, ‖G'' u‖) / (200 * Real.pi) := by
   set L : ℝ := 100 / Real.pi
-  have hL_pos : 0 < L := div_pos (by norm_num) Real.pi_pos
+  have hL_pos : 0 < L := div_pos (by norm_num) pi_pos
   let g : ℝ → ℂ := fun u ↦ (G u : ℂ)
   have hg_cont : Continuous g := Complex.continuous_ofReal.comp (continuous_iff_continuousAt.mpr
     fun u ↦ (hG u).continuousAt)
@@ -842,7 +842,7 @@ theorem sinc_conv_sub_le (G G' G'' : ℝ → ℝ)
   have hswap :
       (∫ η in Icc (-L) L,
         Complex.exp (((2 * Real.pi * η * x) : ℝ) * Complex.I) * FourierTransform.fourier g η) =
-      ((∫ u : ℝ, G u * (200 / Real.pi * Real.sinc (200 * (x - u))) : ℝ) : ℂ) := by
+      ((∫ u : ℝ, G u * (200 / Real.pi * sinc (200 * (x - u))) : ℝ) : ℂ) := by
     let F : ℝ → ℝ → ℂ := fun η u ↦
       Complex.exp (((2 * Real.pi * η * (x - u)) : ℝ) * Complex.I) * g u
     have hF_meas : AEStronglyMeasurable (Function.uncurry F)
@@ -864,7 +864,7 @@ theorem sinc_conv_sub_le (G G' G'' : ℝ → ℝ)
       refine hprod_int.mono' hF_meas ?_
       filter_upwards with p
       simp only [Function.uncurry, F, norm_mul, norm_exp_imag, one_mul, le_rfl]
-    have hfub := MeasureTheory.integral_integral_swap hF_int
+    have hfub := integral_integral_swap hF_int
     have hLHS : (∫ η in Icc (-L) L, ∫ u : ℝ, F η u) =
         ∫ η in Icc (-L) L,
           Complex.exp (((2 * Real.pi * η * x) : ℝ) * Complex.I) * FourierTransform.fourier g η := by
@@ -876,9 +876,9 @@ theorem sinc_conv_sub_le (G G' G'' : ℝ → ℝ)
       push_cast
       ring
     have hRHS : (∫ u : ℝ, ∫ η in Icc (-L) L, F η u) =
-        ((∫ u : ℝ, G u * (200 / Real.pi * Real.sinc (200 * (x - u))) : ℝ) : ℂ) := by
-      have hofR : ((∫ u : ℝ, G u * (200 / Real.pi * Real.sinc (200 * (x - u))) : ℝ) : ℂ) =
-          ∫ u : ℝ, ((G u * (200 / Real.pi * Real.sinc (200 * (x - u))) : ℝ) : ℂ) :=
+        ((∫ u : ℝ, G u * (200 / Real.pi * sinc (200 * (x - u))) : ℝ) : ℂ) := by
+      have hofR : ((∫ u : ℝ, G u * (200 / Real.pi * sinc (200 * (x - u))) : ℝ) : ℂ) =
+          ∫ u : ℝ, ((G u * (200 / Real.pi * sinc (200 * (x - u))) : ℝ) : ℂ) :=
         (integral_ofReal (𝕜 := ℂ)).symm
       rw [hofR]
       refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
@@ -900,22 +900,22 @@ theorem sinc_conv_sub_le (G G' G'' : ℝ → ℝ)
     filter_upwards with η
     simp only [φ, norm_mul, norm_exp_imag, one_mul, le_rfl]
   have hsplit := integral_add_compl (s := Icc (-L) L) measurableSet_Icc hφ_int
-  have hdiff : (((∫ u : ℝ, G u * (200 / Real.pi * Real.sinc (200 * (x - u)))) - G x : ℝ) : ℂ) =
+  have hdiff : (((∫ u : ℝ, G u * (200 / Real.pi * sinc (200 * (x - u)))) - G x : ℝ) : ℂ) =
       -(∫ η in (Icc (-L) L)ᶜ, φ η) := by
     rw [Complex.ofReal_sub, ← hswap]
     change (∫ η in Icc (-L) L, φ η) - g x = -(∫ η in (Icc (-L) L)ᶜ, φ η)
     rw [hinv]
     change (∫ η in Icc (-L) L, φ η) - (∫ η : ℝ, φ η) = -(∫ η in (Icc (-L) L)ᶜ, φ η)
     linear_combination hsplit
-  have habs_eq : |(∫ u : ℝ, G u * (200 / Real.pi * Real.sinc (200 * (x - u)))) - G x| =
+  have habs_eq : |(∫ u : ℝ, G u * (200 / Real.pi * sinc (200 * (x - u)))) - G x| =
       ‖∫ η in (Icc (-L) L)ᶜ, φ η‖ := by
-    rw [← Real.norm_eq_abs, ← Complex.norm_real, hdiff, norm_neg]
+    rw [← norm_eq_abs, ← Complex.norm_real, hdiff, norm_neg]
   rw [habs_eq]
   have hcompl_eq : (Icc (-L) L)ᶜ = Iio (-L) ∪ Ioi L := by
     ext η
     simp only [mem_compl_iff, mem_Icc, mem_union, mem_Iio, mem_Ioi, not_and_or, not_le]
   have hdisj : Disjoint (Iio (-L)) (Ioi L) := by
-    rw [Set.disjoint_left]
+    rw [disjoint_left]
     intro η h1 h2
     simp only [mem_Iio] at h1
     simp only [mem_Ioi] at h2
@@ -938,8 +938,8 @@ theorem sinc_conv_sub_le (G G' G'' : ℝ → ℝ)
       (integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) hL_pos).const_mul M
     refine h.congr_fun (fun η (hη : L < η) ↦ ?_) measurableSet_Ioi
     dsimp only
-    rw [Real.rpow_neg (by linarith : 0 ≤ η), show (2 : ℝ) = ((2 : ℕ) : ℝ) from by norm_num,
-      Real.rpow_natCast, one_div]
+    rw [rpow_neg (by linarith : 0 ≤ η), show (2 : ℝ) = ((2 : ℕ) : ℝ) from by norm_num,
+      rpow_natCast, one_div]
   have hpos_le : ∫ η in Ioi L, ‖FourierTransform.fourier g η‖ ≤ M * (1 / L) := by
     calc ∫ η in Ioi L, ‖FourierTransform.fourier g η‖
         ≤ ∫ η in Ioi L, M * (1 / η ^ 2) := by
@@ -961,9 +961,9 @@ theorem sinc_conv_sub_le (G G' G'' : ℝ → ℝ)
       refine integral_congr_ae (Eventually.of_forall fun η ↦ ?_)
       by_cases hη : L < η
       · have hneg : -η < -L := by linarith
-        simp [Set.indicator_of_mem, hη, hneg]
+        simp [indicator_of_mem, hη, hneg]
       · have hneg : ¬(-η < -L) := by linarith
-        simp [Set.indicator_of_notMem, hη, hneg]
+        simp [indicator_of_notMem, hη, hneg]
     rw [hchange]
     calc ∫ η in Ioi L, ‖FourierTransform.fourier g (-η)‖
         ≤ ∫ η in Ioi L, M * (1 / η ^ 2) := by
@@ -983,7 +983,7 @@ theorem sinc_conv_sub_le (G G' G'' : ℝ → ℝ)
     _ ≤ M * (1 / L) + M * (1 / L) := add_le_add hneg_le hpos_le
     _ = (∫ u : ℝ, ‖G'' u‖) / (200 * Real.pi) := by
         dsimp only [M, L]
-        have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
+        have hpi : Real.pi ≠ 0 := pi_ne_zero
         field_simp [hpi]
         ring
 

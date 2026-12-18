@@ -34,22 +34,22 @@ open Filter Topology Real Finset BigOperators OMA.S_oeis_a010767
 
 /-! ### Section 1: Power series inversion, absolute summability, and Cauchy product -/
 
-noncomputable def q : ℝ := Real.exp (-Real.pi)
+noncomputable def q : ℝ := exp (-Real.pi)
 
-lemma q12 : 0 < q := Real.exp_pos _
+lemma q12 : 0 < q := exp_pos _
 
 lemma q46 : q < 1 / 4 := by
   unfold q
-  rw [Real.exp_neg, inv_eq_one_div, one_div_lt_one_div (Real.exp_pos _) (by norm_num)]
-  have h1 : Real.pi + 1 ≤ Real.exp Real.pi := Real.add_one_le_exp Real.pi
-  have h2 : (3 : ℝ) < Real.pi := Real.pi_gt_three
+  rw [exp_neg, inv_eq_one_div, one_div_lt_one_div (exp_pos _) (by norm_num)]
+  have h1 : Real.pi + 1 ≤ exp Real.pi := add_one_le_exp Real.pi
+  have h2 : (3 : ℝ) < Real.pi := pi_gt_three
   linarith
 
 lemma q32 : q < 1 := lt_trans q46 (by norm_num)
 
-lemma q53 (k : ℕ) : (1 : ℝ) / Real.exp ((k : ℝ) * Real.pi) = q ^ k := by
+lemma q53 (k : ℕ) : (1 : ℝ) / exp ((k : ℝ) * Real.pi) = q ^ k := by
   unfold q
-  rw [← Real.exp_nat_mul, one_div, ← Real.exp_neg]
+  rw [← exp_nat_mul, one_div, ← exp_neg]
   congr 1; ring
 
 lemma q10 (n : ℕ) : 0 ≤ t3 n := by
@@ -87,7 +87,7 @@ lemma q21 (n : ℕ) :
   have hcongr : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n,
         PowerSeries.coeff p.1 P4 * PowerSeries.coeff p.2 (P4⁻¹) =
       ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n, ((-1 : ℝ) ^ p.1 * t3 p.1) * b p.2 := by
-    refine Finset.sum_congr rfl fun p _ => ?_
+    refine sum_congr rfl fun p _ => ?_
     simp [P4, b]
   rw [← hcongr]
   exact h
@@ -97,34 +97,34 @@ lemma q33 (n : ℕ) :
   unfold A007096
   change PowerSeries.coeff n (P3 * P4⁻¹) = _
   rw [PowerSeries.coeff_mul]
-  refine Finset.sum_congr rfl fun p _ => ?_
+  refine sum_congr rfl fun p _ => ?_
   simp [P3, b]
 
 lemma q58 {n : ℕ} (hn : 1 ≤ n) :
-    |b n| ≤ ∑ k ∈ Finset.range n, t3 (n - k) * |b k| := by
+    |b n| ≤ ∑ k ∈ range n, t3 (n - k) * |b k| := by
   have h0 := q21 n
   rw [if_neg (by omega : n ≠ 0), Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h0
-  have hrev : ∑ k ∈ Finset.range (n + 1), ((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k = 0 := by
-    have := Finset.sum_range_reflect (fun k => ((-1 : ℝ) ^ k * t3 k) * b (n - k)) (n + 1)
-    have hcongr : ∑ k ∈ Finset.range (n + 1), ((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k =
-        ∑ k ∈ Finset.range (n + 1), ((-1 : ℝ) ^ (n + 1 - 1 - k) * t3 (n + 1 - 1 - k)) *
+  have hrev : ∑ k ∈ range (n + 1), ((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k = 0 := by
+    have := sum_range_reflect (fun k => ((-1 : ℝ) ^ k * t3 k) * b (n - k)) (n + 1)
+    have hcongr : ∑ k ∈ range (n + 1), ((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k =
+        ∑ k ∈ range (n + 1), ((-1 : ℝ) ^ (n + 1 - 1 - k) * t3 (n + 1 - 1 - k)) *
           b (n - (n + 1 - 1 - k)) := by
-      refine Finset.sum_congr rfl fun k hk => ?_
-      rw [Finset.mem_range] at hk
+      refine sum_congr rfl fun k hk => ?_
+      rw [mem_range] at hk
       have h1 : n + 1 - 1 - k = n - k := by omega
       have h2 : n - (n - k) = k := by omega
       rw [h1, h2]
     rw [hcongr, this]
     exact h0
   rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, q51, one_mul, one_mul] at hrev
-  have hbn : b n = -(∑ k ∈ Finset.range n, ((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k) := by
+  have hbn : b n = -(∑ k ∈ range n, ((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k) := by
     linarith
   rw [hbn, abs_neg]
-  calc |∑ k ∈ Finset.range n, ((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k|
-      ≤ ∑ k ∈ Finset.range n, |((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k| :=
-        Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ Finset.range n, t3 (n - k) * |b k| := by
-        refine Finset.sum_congr rfl fun k _ => ?_
+  calc |∑ k ∈ range n, ((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k|
+      ≤ ∑ k ∈ range n, |((-1 : ℝ) ^ (n - k) * t3 (n - k)) * b k| :=
+        abs_sum_le_sum_abs _ _
+    _ = ∑ k ∈ range n, t3 (n - k) * |b k| := by
+        refine sum_congr rfl fun k _ => ?_
         rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
           abs_of_nonneg (q10 _)]
 
@@ -133,21 +133,21 @@ lemma q31 (N : ℕ) :
   have h1 : ∑ m ∈ Finset.Icc 1 N, t3 m * q ^ m ≤ ∑ m ∈ Finset.Icc 1 N, 2 * q ^ m := by
     refine Finset.sum_le_sum fun m _ => ?_
     exact mul_le_mul_of_nonneg_right (q56 m) (pow_nonneg q12.le m)
-  have h2 : ∑ m ∈ Finset.Icc 1 N, (2 : ℝ) * q ^ m = 2 * q * ∑ j ∈ Finset.range N, q ^ j := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_nbij (· - 1) ?_ ?_ ?_ ?_
-    · intro m hm; simp only [Finset.mem_Icc, Finset.mem_range] at hm ⊢; omega
-    · intro a ha b hb h; simp only [Finset.mem_coe, Finset.mem_Icc] at ha hb; dsimp only at h; omega
+  have h2 : ∑ m ∈ Finset.Icc 1 N, (2 : ℝ) * q ^ m = 2 * q * ∑ j ∈ range N, q ^ j := by
+    rw [mul_sum]
+    refine sum_nbij (· - 1) ?_ ?_ ?_ ?_
+    · intro m hm; simp only [mem_Icc, mem_range] at hm ⊢; omega
+    · intro a ha b hb h; simp only [mem_coe, mem_Icc] at ha hb; dsimp only at h; omega
     · intro j hj
-      simp only [Finset.mem_coe, Finset.mem_range, Set.mem_image, Finset.mem_Icc] at hj ⊢
+      simp only [mem_coe, mem_range, Set.mem_image, mem_Icc] at hj ⊢
       exact ⟨j + 1, by omega, by omega⟩
     · intro m hm
-      rw [Finset.mem_Icc] at hm
+      rw [mem_Icc] at hm
       have hm' : m = (m - 1) + 1 := by omega
       conv_lhs => rw [hm']
       rw [pow_succ']
       ring
-  have hgeom : ∑ j ∈ Finset.range N, q ^ j ≤ (1 - q)⁻¹ := by
+  have hgeom : ∑ j ∈ range N, q ^ j ≤ (1 - q)⁻¹ := by
     rw [geom_sum_eq q32.ne]
     have hden : 0 < 1 - q := by linarith [q32]
     have hnum : 1 - q ^ N ≤ 1 := by linarith [pow_nonneg q12.le N]
@@ -161,68 +161,68 @@ lemma q31 (N : ℕ) :
     have hden : 0 < 1 - q := by linarith [q32]
     rw [← div_eq_mul_inv, div_le_iff₀ hden]
     linarith [q46]
-  have h4 : 2 * q * ∑ j ∈ Finset.range N, q ^ j ≤ 2 * q * (1 - q)⁻¹ :=
+  have h4 : 2 * q * ∑ j ∈ range N, q ^ j ≤ 2 * q * (1 - q)⁻¹ :=
     mul_le_mul_of_nonneg_left hgeom (by linarith [q12])
   linarith
 
 lemma q52 (N : ℕ) :
-    ∑ n ∈ Finset.range (N + 1), |b n| * q ^ n ≤ 3 := by
-  set S : ℝ := ∑ n ∈ Finset.range (N + 1), |b n| * q ^ n
-  have hS_nn : 0 ≤ S := Finset.sum_nonneg fun n _ => mul_nonneg (abs_nonneg _) (pow_nonneg q12.le n)
+    ∑ n ∈ range (N + 1), |b n| * q ^ n ≤ 3 := by
+  set S : ℝ := ∑ n ∈ range (N + 1), |b n| * q ^ n
+  have hS_nn : 0 ≤ S := sum_nonneg fun n _ => mul_nonneg (abs_nonneg _) (pow_nonneg q12.le n)
   have hsplit : S = |b 0| * q ^ 0 + ∑ n ∈ Finset.Icc 1 N, |b n| * q ^ n := by
     dsimp only [S]
-    have hset : Finset.range (N + 1) = insert 0 (Finset.Icc 1 N) := by
-      ext x; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]; omega
-    rw [hset, Finset.sum_insert (by simp)]
+    have hset : range (N + 1) = insert 0 (Finset.Icc 1 N) := by
+      ext x; simp only [mem_range, mem_insert, mem_Icc]; omega
+    rw [hset, sum_insert (by simp)]
   have h0 : |b 0| * q ^ 0 = 1 := by rw [q64, abs_one, pow_zero, mul_one]
   have hstep1 : ∑ n ∈ Finset.Icc 1 N, |b n| * q ^ n ≤
-      ∑ n ∈ Finset.Icc 1 N, ∑ k ∈ Finset.range (N + 1),
+      ∑ n ∈ Finset.Icc 1 N, ∑ k ∈ range (N + 1),
         if k < n then (t3 (n - k) * q ^ (n - k)) * (|b k| * q ^ k) else 0 := by
     refine Finset.sum_le_sum fun n hn => ?_
-    rw [Finset.mem_Icc] at hn
-    have hfilter : (Finset.range (N + 1)).filter (· < n) = Finset.range n := by
-      ext k; simp only [Finset.mem_filter, Finset.mem_range]; omega
-    rw [← Finset.sum_filter, hfilter]
+    rw [mem_Icc] at hn
+    have hfilter : (range (N + 1)).filter (· < n) = range n := by
+      ext k; simp only [mem_filter, mem_range]; omega
+    rw [← sum_filter, hfilter]
     calc |b n| * q ^ n
-        ≤ (∑ k ∈ Finset.range n, t3 (n - k) * |b k|) * q ^ n :=
+        ≤ (∑ k ∈ range n, t3 (n - k) * |b k|) * q ^ n :=
           mul_le_mul_of_nonneg_right (q58 hn.1) (pow_nonneg q12.le n)
-      _ = ∑ k ∈ Finset.range n, t3 (n - k) * |b k| * q ^ n := Finset.sum_mul _ _ _
-      _ = ∑ k ∈ Finset.range n, (t3 (n - k) * q ^ (n - k)) * (|b k| * q ^ k) := by
-          refine Finset.sum_congr rfl fun k hk => ?_
-          rw [Finset.mem_range] at hk
+      _ = ∑ k ∈ range n, t3 (n - k) * |b k| * q ^ n := sum_mul _ _ _
+      _ = ∑ k ∈ range n, (t3 (n - k) * q ^ (n - k)) * (|b k| * q ^ k) := by
+          refine sum_congr rfl fun k hk => ?_
+          rw [mem_range] at hk
           have hpow : q ^ n = q ^ (n - k) * q ^ k := by
             rw [← pow_add, Nat.sub_add_cancel hk.le]
           rw [hpow]; ring
-  have hstep2 : (∑ n ∈ Finset.Icc 1 N, ∑ k ∈ Finset.range (N + 1),
+  have hstep2 : (∑ n ∈ Finset.Icc 1 N, ∑ k ∈ range (N + 1),
         if k < n then (t3 (n - k) * q ^ (n - k)) * (|b k| * q ^ k) else 0) ≤
       (∑ m ∈ Finset.Icc 1 N, t3 m * q ^ m) * S := by
     rw [Finset.sum_comm]
     dsimp only [S]
-    rw [Finset.mul_sum]
+    rw [mul_sum]
     refine Finset.sum_le_sum fun k hk => ?_
-    rw [Finset.mem_range] at hk
+    rw [mem_range] at hk
     have hfactor : (∑ n ∈ Finset.Icc 1 N,
           if k < n then (t3 (n - k) * q ^ (n - k)) * (|b k| * q ^ k) else 0) =
         (∑ n ∈ (Finset.Icc 1 N).filter (k < ·), t3 (n - k) * q ^ (n - k)) * (|b k| * q ^ k) := by
-      rw [← Finset.sum_filter, ← Finset.sum_mul]
+      rw [← sum_filter, ← sum_mul]
     rw [hfactor]
     refine mul_le_mul_of_nonneg_right ?_ (mul_nonneg (abs_nonneg _) (pow_nonneg q12.le k))
     have hsub : (∑ n ∈ (Finset.Icc 1 N).filter (k < ·), t3 (n - k) * q ^ (n - k)) =
         ∑ m ∈ Finset.Icc 1 (N - k), t3 m * q ^ m := by
-      refine Finset.sum_nbij (· - k) ?_ ?_ ?_ ?_
-      · intro n hn; simp only [Finset.mem_filter, Finset.mem_Icc] at hn ⊢; omega
+      refine sum_nbij (· - k) ?_ ?_ ?_ ?_
+      · intro n hn; simp only [mem_filter, mem_Icc] at hn ⊢; omega
       · intro a ha b hb h
-        simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at ha hb
+        simp only [mem_coe, mem_filter, mem_Icc] at ha hb
         dsimp only at h
         omega
       · intro m hm
-        simp only [Finset.mem_coe, Finset.mem_Icc, Set.mem_image, Finset.mem_filter] at hm ⊢
+        simp only [mem_coe, mem_Icc, Set.mem_image, mem_filter] at hm ⊢
         exact ⟨m + k, by omega, by omega⟩
       · intro _ _; rfl
     rw [hsub]
-    refine Finset.sum_le_sum_of_subset_of_nonneg (fun m hm => ?_) (fun m _ _ =>
+    refine sum_le_sum_of_subset_of_nonneg (fun m hm => ?_) (fun m _ _ =>
       mul_nonneg (q10 m) (pow_nonneg q12.le m))
-    rw [Finset.mem_Icc] at hm ⊢; omega
+    rw [mem_Icc] at hm ⊢; omega
   have htail : ∑ n ∈ Finset.Icc 1 N, |b n| * q ^ n ≤ (2 / 3) * S := by
     calc _ ≤ (∑ m ∈ Finset.Icc 1 N, t3 m * q ^ m) * S := le_trans hstep1 hstep2
       _ ≤ (2 / 3) * S := mul_le_mul_of_nonneg_right (q31 N) hS_nn
@@ -231,16 +231,16 @@ lemma q52 (N : ℕ) :
 lemma q22 : Summable (fun n : ℕ => |b n| * q ^ n) := by
   refine summable_of_sum_range_le (c := 3)
     (fun n => mul_nonneg (abs_nonneg _) (pow_nonneg q12.le n)) fun N => ?_
-  calc ∑ n ∈ Finset.range N, |b n| * q ^ n
-      ≤ ∑ n ∈ Finset.range (N + 1), |b n| * q ^ n :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.le_succ N))
+  calc ∑ n ∈ range N, |b n| * q ^ n
+      ≤ ∑ n ∈ range (N + 1), |b n| * q ^ n :=
+        sum_le_sum_of_subset_of_nonneg (range_mono (Nat.le_succ N))
           (fun n _ _ => mul_nonneg (abs_nonneg _) (pow_nonneg q12.le n))
     _ ≤ 3 := q52 N
 
 lemma q45 : Summable (fun n : ℕ => b n * q ^ n) := by
   refine Summable.of_norm ?_
   have heq : (fun n : ℕ => ‖b n * q ^ n‖) = (fun n : ℕ => |b n| * q ^ n) := by
-    ext n; rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg q12.le n)]
+    ext n; rw [norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg q12.le n)]
   rw [heq]
   exact q22
 
@@ -253,7 +253,7 @@ lemma q24 : Summable (fun n : ℕ => ((-1 : ℝ) ^ n * t3 n) * q ^ n) := by
   refine Summable.of_norm ?_
   have heq : (fun n : ℕ => ‖((-1 : ℝ) ^ n * t3 n) * q ^ n‖) = (fun n : ℕ => t3 n * q ^ n) := by
     ext n
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+    rw [norm_eq_abs, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
       abs_of_nonneg (q10 n), abs_of_nonneg (pow_nonneg q12.le n)]
   rw [heq]
   exact q11
@@ -265,7 +265,7 @@ lemma q43 :
     (fun n => mul_nonneg (q10 n) (pow_nonneg q12.le n))
     (fun n => mul_nonneg (abs_nonneg _) (pow_nonneg q12.le n))
   refine hmul.congr fun p => ?_
-  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
+  rw [norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
     one_mul, abs_of_nonneg (q10 p.1), abs_of_nonneg (pow_nonneg q12.le p.1),
     abs_of_nonneg (pow_nonneg q12.le p.2)]
 
@@ -276,7 +276,7 @@ lemma q26 :
     (fun n => mul_nonneg (q10 n) (pow_nonneg q12.le n))
     (fun n => mul_nonneg (abs_nonneg _) (pow_nonneg q12.le n))
   refine hmul.congr fun p => ?_
-  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul,
+  rw [norm_eq_abs, abs_mul, abs_mul, abs_mul,
     abs_of_nonneg (q10 p.1), abs_of_nonneg (pow_nonneg q12.le p.1),
     abs_of_nonneg (pow_nonneg q12.le p.2)]
 
@@ -290,12 +290,12 @@ lemma q42 :
     intro n
     have h1 := q21 n
     rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h1 ⊢
-    have hfactor : (∑ k ∈ Finset.range (n + 1),
+    have hfactor : (∑ k ∈ range (n + 1),
           (((-1 : ℝ) ^ k * t3 k) * q ^ k) * (b (n - k) * q ^ (n - k))) =
-        (∑ k ∈ Finset.range (n + 1), ((-1 : ℝ) ^ k * t3 k) * b (n - k)) * q ^ n := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun k hk => ?_
-      rw [Finset.mem_range] at hk
+        (∑ k ∈ range (n + 1), ((-1 : ℝ) ^ k * t3 k) * b (n - k)) * q ^ n := by
+      rw [sum_mul]
+      refine sum_congr rfl fun k hk => ?_
+      rw [mem_range] at hk
       have hpow : q ^ k * q ^ (n - k) = q ^ n := by
         rw [← pow_add, Nat.add_sub_cancel' (Nat.le_of_lt_succ hk)]
       calc (((-1 : ℝ) ^ k * t3 k) * q ^ k) * (b (n - k) * q ^ (n - k))
@@ -309,16 +309,16 @@ lemma q42 :
   exact tsum_ite_eq (0 : ℕ) (fun _ : ℕ => (1 : ℝ))
 
 lemma q35 :
-    HasSum (fun k : ℕ => A007096 k / Real.exp ((k : ℝ) * Real.pi))
+    HasSum (fun k : ℕ => A007096 k / exp ((k : ℝ) * Real.pi))
       ((∑' n : ℕ, t3 n * q ^ n) / (∑' n : ℕ, ((-1 : ℝ) ^ n * t3 n) * q ^ n)) := by
   have hconv : ∀ k : ℕ,
       (∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, (t3 p.1 * q ^ p.1) * (b p.2 * q ^ p.2)) =
       A007096 k * q ^ k := by
     intro k
     rw [q33, Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-      Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    rw [Finset.mem_range] at hj
+      Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_mul]
+    refine sum_congr rfl fun j hj => ?_
+    rw [mem_range] at hj
     have hpow : q ^ j * q ^ (k - j) = q ^ k := by
       rw [← pow_add, Nat.add_sub_cancel' (Nat.le_of_lt_succ hj)]
     calc (t3 j * q ^ j) * (b (k - j) * q ^ (k - j))
@@ -336,7 +336,7 @@ lemma q35 :
     exact tsum_congr fun k => (hconv k).symm
   have hb_eq : (∑' n : ℕ, b n * q ^ n) = (∑' n : ℕ, ((-1 : ℝ) ^ n * t3 n) * q ^ n)⁻¹ :=
     eq_inv_of_mul_eq_one_right q42
-  have heq_fn : (fun k : ℕ => A007096 k / Real.exp ((k : ℝ) * Real.pi)) =
+  have heq_fn : (fun k : ℕ => A007096 k / exp ((k : ℝ) * Real.pi)) =
       (fun k : ℕ => A007096 k * q ^ k) := by
     ext k
     rw [div_eq_mul_one_div, q53]
@@ -378,63 +378,63 @@ lemma q37 (m : ℕ) : (-1 : ℝ) ^ (m * m) = (-1 : ℝ) ^ m := by
   · have h1 : Odd ((2 * k + 1) * (2 * k + 1)) := ⟨2 * k * k + 2 * k, by ring⟩
     rw [h1.neg_one_pow, Odd.neg_one_pow ⟨k, rfl⟩]
 
-noncomputable def T3 (c : ℝ) : ℝ := ∑' n : ℤ, Real.exp (-Real.pi * c * (n : ℝ) ^ 2)
+noncomputable def T3 (c : ℝ) : ℝ := ∑' n : ℤ, exp (-Real.pi * c * (n : ℝ) ^ 2)
 
-noncomputable def T4 (c : ℝ) : ℝ := ∑' n : ℤ, q1 n * Real.exp (-Real.pi * c * (n : ℝ) ^ 2)
+noncomputable def T4 (c : ℝ) : ℝ := ∑' n : ℤ, q1 n * exp (-Real.pi * c * (n : ℝ) ^ 2)
 
-noncomputable def T2 (c : ℝ) : ℝ := ∑' n : ℤ, Real.exp (-Real.pi * c * ((n : ℝ) + 1 / 2) ^ 2)
+noncomputable def T2 (c : ℝ) : ℝ := ∑' n : ℤ, exp (-Real.pi * c * ((n : ℝ) + 1 / 2) ^ 2)
 
 lemma q4 {c : ℝ} (hc : 0 < c) :
-    Summable (fun n : ℕ => Real.exp (-Real.pi * c * (n : ℝ) ^ 2)) := by
-  have hpc : 0 < Real.pi * c := mul_pos Real.pi_pos hc
-  refine Summable.of_nonneg_of_le (fun n => (Real.exp_pos _).le) (fun n => ?_)
-    (summable_geometric_of_lt_one (r := Real.exp (-Real.pi * c)) (Real.exp_pos _).le
-      (Real.exp_lt_one_iff.2 (by linarith)))
-  rw [← Real.exp_nat_mul]
-  refine Real.exp_le_exp.2 ?_
+    Summable (fun n : ℕ => exp (-Real.pi * c * (n : ℝ) ^ 2)) := by
+  have hpc : 0 < Real.pi * c := mul_pos pi_pos hc
+  refine Summable.of_nonneg_of_le (fun n => (exp_pos _).le) (fun n => ?_)
+    (summable_geometric_of_lt_one (r := exp (-Real.pi * c)) (exp_pos _).le
+      (exp_lt_one_iff.2 (by linarith)))
+  rw [← exp_nat_mul]
+  refine exp_le_exp.2 ?_
   have hle : (n : ℝ) ≤ (n : ℝ) ^ 2 := by
     have : n ≤ n * n := Nat.le_mul_self n
-    have : (n : ℝ) ≤ ((n * n : ℕ) : ℝ) := by exact_mod_cast this
+    have : (n : ℝ) ≤ ((n * n : ℕ) : ℝ) := mod_cast this
     push_cast at this; linarith
   have : (n : ℝ) * (Real.pi * c) ≤ (Real.pi * c) * (n : ℝ) ^ 2 := by nlinarith
   linarith
 
 lemma q6 {c : ℝ} (hc : 0 < c) :
-    Summable (fun n : ℤ => Real.exp (-Real.pi * c * (n : ℝ) ^ 2)) := by
+    Summable (fun n : ℤ => exp (-Real.pi * c * (n : ℝ) ^ 2)) := by
   rw [summable_int_iff_summable_nat_and_neg]
   refine ⟨?_, ?_⟩
   · simpa using q4 hc
-  · have heq : (fun n : ℕ => Real.exp (-Real.pi * c * ((-(n : ℤ) : ℤ) : ℝ) ^ 2)) =
-        (fun n : ℕ => Real.exp (-Real.pi * c * (n : ℝ) ^ 2)) := by
+  · have heq : (fun n : ℕ => exp (-Real.pi * c * ((-(n : ℤ) : ℤ) : ℝ) ^ 2)) =
+        (fun n : ℕ => exp (-Real.pi * c * (n : ℝ) ^ 2)) := by
       ext n; push_cast; ring_nf
     rw [heq]
     exact q4 hc
 
 lemma q48 {c : ℝ} (hc : 0 < c) :
-    Summable (fun n : ℤ => q1 n * Real.exp (-Real.pi * c * (n : ℝ) ^ 2)) := by
+    Summable (fun n : ℤ => q1 n * exp (-Real.pi * c * (n : ℝ) ^ 2)) := by
   refine Summable.of_norm ?_
   refine (q6 hc).congr fun n => ?_
-  rw [Real.norm_eq_abs, abs_mul, q25, one_mul, abs_of_pos (Real.exp_pos _)]
+  rw [norm_eq_abs, abs_mul, q25, one_mul, abs_of_pos (exp_pos _)]
 
 lemma q16 {c : ℝ} (hc : 0 < c) :
-    Summable (fun n : ℤ => Real.exp (-Real.pi * c * ((n : ℝ) + 1 / 2) ^ 2)) := by
-  have hpc : 0 < Real.pi * c := mul_pos Real.pi_pos hc
+    Summable (fun n : ℤ => exp (-Real.pi * c * ((n : ℝ) + 1 / 2) ^ 2)) := by
+  have hpc : 0 < Real.pi * c := mul_pos pi_pos hc
   rw [summable_int_iff_summable_nat_and_neg]
   refine ⟨?_, ?_⟩
-  · refine Summable.of_nonneg_of_le (fun n => (Real.exp_pos _).le) (fun n => ?_)
-      (summable_geometric_of_lt_one (r := Real.exp (-Real.pi * c)) (Real.exp_pos _).le
-        (Real.exp_lt_one_iff.2 (by linarith)))
-    rw [← Real.exp_nat_mul]
-    refine Real.exp_le_exp.2 ?_
+  · refine Summable.of_nonneg_of_le (fun n => (exp_pos _).le) (fun n => ?_)
+      (summable_geometric_of_lt_one (r := exp (-Real.pi * c)) (exp_pos _).le
+        (exp_lt_one_iff.2 (by linarith)))
+    rw [← exp_nat_mul]
+    refine exp_le_exp.2 ?_
     have hle : (n : ℝ) ≤ ((n : ℝ) + 1 / 2) ^ 2 := by nlinarith [sq_nonneg ((n : ℝ) - 1 / 2)]
     push_cast
     have : (n : ℝ) * (Real.pi * c) ≤ (Real.pi * c) * ((n : ℝ) + 1 / 2) ^ 2 := by nlinarith
     linarith
-  · refine Summable.of_nonneg_of_le (fun n => (Real.exp_pos _).le) (fun n => ?_)
-      ((summable_geometric_of_lt_one (r := Real.exp (-Real.pi * c)) (Real.exp_pos _).le
-        (Real.exp_lt_one_iff.2 (by linarith))).mul_left (Real.exp (Real.pi * c)))
-    rw [← Real.exp_nat_mul, ← Real.exp_add]
-    refine Real.exp_le_exp.2 ?_
+  · refine Summable.of_nonneg_of_le (fun n => (exp_pos _).le) (fun n => ?_)
+      ((summable_geometric_of_lt_one (r := exp (-Real.pi * c)) (exp_pos _).le
+        (exp_lt_one_iff.2 (by linarith))).mul_left (exp (Real.pi * c)))
+    rw [← exp_nat_mul, ← exp_add]
+    refine exp_le_exp.2 ?_
     have hle : (n : ℝ) - 1 ≤ (-(n : ℝ) + 1 / 2) ^ 2 := by nlinarith [sq_nonneg ((n : ℝ) - 1)]
     push_cast
     have : ((n : ℝ) - 1) * (Real.pi * c) ≤ (Real.pi * c) * (-(n : ℝ) + 1 / 2) ^ 2 := by nlinarith
@@ -465,24 +465,24 @@ lemma q9 {α β : Type*} (f : α ⊕ β → ℝ)
   hf1.tsum_sum hf2
 
 lemma q44 : (∑' n : ℕ, t3 n * q ^ n) = T3 1 := by
-  have hq_sq : ∀ m : ℕ, Real.exp (-Real.pi * 1 * (m : ℝ) ^ 2) = q ^ (m * m) := by
+  have hq_sq : ∀ m : ℕ, exp (-Real.pi * 1 * (m : ℝ) ^ 2) = q ^ (m * m) := by
     intro m
     unfold q
-    rw [← Real.exp_nat_mul]
+    rw [← exp_nat_mul]
     congr 1; push_cast; ring
   have hT3 : T3 1 = 1 + 2 * ∑' m : ℕ, q ^ ((m + 1) * (m + 1)) := by
     unfold T3
-    let f : ℕ ⊕ ℕ → ℝ := fun x => Real.exp (-Real.pi * 1 * (q3 x : ℝ) ^ 2)
-    have hrew : (∑' n : ℤ, Real.exp (-Real.pi * 1 * (n : ℝ) ^ 2)) = ∑' x : ℕ ⊕ ℕ, f x :=
-      (q3.tsum_eq (fun n : ℤ => Real.exp (-Real.pi * 1 * (n : ℝ) ^ 2))).symm
+    let f : ℕ ⊕ ℕ → ℝ := fun x => exp (-Real.pi * 1 * (q3 x : ℝ) ^ 2)
+    have hrew : (∑' n : ℤ, exp (-Real.pi * 1 * (n : ℝ) ^ 2)) = ∑' x : ℕ ⊕ ℕ, f x :=
+      (q3.tsum_eq (fun n : ℤ => exp (-Real.pi * 1 * (n : ℝ) ^ 2))).symm
     have hs1 : Summable (f ∘ Sum.inl) := by
       refine (q4 one_pos).congr fun m => ?_
-      change Real.exp (-Real.pi * 1 * (m : ℝ) ^ 2) = Real.exp (-Real.pi * 1 * (q3 (Sum.inl m) : ℝ) ^ 2)
+      change exp (-Real.pi * 1 * (m : ℝ) ^ 2) = exp (-Real.pi * 1 * (q3 (Sum.inl m) : ℝ) ^ 2)
       rw [q5, Int.cast_natCast]
     have hs2 : Summable (f ∘ Sum.inr) := by
       refine ((q4 one_pos).comp_injective Nat.succ_injective).congr fun m => ?_
-      change Real.exp (-Real.pi * 1 * ((m + 1 : ℕ) : ℝ) ^ 2) =
-        Real.exp (-Real.pi * 1 * (q3 (Sum.inr m) : ℝ) ^ 2)
+      change exp (-Real.pi * 1 * ((m + 1 : ℕ) : ℝ) ^ 2) =
+        exp (-Real.pi * 1 * (q3 (Sum.inr m) : ℝ) ^ 2)
       rw [q13, Int.cast_neg, Int.cast_natCast, neg_sq]
     rw [hrew, q9 f hs1 hs2]
     have h1 : (∑' m : ℕ, f (Sum.inl m)) = 1 + ∑' m : ℕ, q ^ ((m + 1) * (m + 1)) := by
@@ -521,32 +521,32 @@ lemma q44 : (∑' n : ℕ, t3 n * q ^ n) = T3 1 := by
   rw [ht3_sum, hT3]
 
 lemma q29 : (∑' n : ℕ, ((-1 : ℝ) ^ n * t3 n) * q ^ n) = T4 1 := by
-  have hq_sq : ∀ m : ℕ, Real.exp (-Real.pi * 1 * (m : ℝ) ^ 2) = q ^ (m * m) := by
+  have hq_sq : ∀ m : ℕ, exp (-Real.pi * 1 * (m : ℝ) ^ 2) = q ^ (m * m) := by
     intro m
     unfold q
-    rw [← Real.exp_nat_mul]
+    rw [← exp_nat_mul]
     congr 1; push_cast; ring
   have hT4 : T4 1 = 1 + 2 * ∑' m : ℕ, (-1 : ℝ) ^ (m + 1) * q ^ ((m + 1) * (m + 1)) := by
     unfold T4
     let f : ℕ ⊕ ℕ → ℝ := fun x =>
-      q1 (q3 x) * Real.exp (-Real.pi * 1 * (q3 x : ℝ) ^ 2)
-    have hrew : (∑' n : ℤ, q1 n * Real.exp (-Real.pi * 1 * (n : ℝ) ^ 2)) =
+      q1 (q3 x) * exp (-Real.pi * 1 * (q3 x : ℝ) ^ 2)
+    have hrew : (∑' n : ℤ, q1 n * exp (-Real.pi * 1 * (n : ℝ) ^ 2)) =
         ∑' x : ℕ ⊕ ℕ, f x :=
-      (q3.tsum_eq (fun n : ℤ => q1 n * Real.exp (-Real.pi * 1 * (n : ℝ) ^ 2))).symm
+      (q3.tsum_eq (fun n : ℤ => q1 n * exp (-Real.pi * 1 * (n : ℝ) ^ 2))).symm
     have hs1 : Summable (f ∘ Sum.inl) := by
       refine Summable.of_norm ?_
       refine (q4 one_pos).congr fun m => ?_
-      change Real.exp (-Real.pi * 1 * (m : ℝ) ^ 2) =
-        ‖q1 (q3 (Sum.inl m)) * Real.exp (-Real.pi * 1 * (q3 (Sum.inl m) : ℝ) ^ 2)‖
-      rw [q5, Real.norm_eq_abs, abs_mul, q25, one_mul,
-        abs_of_pos (Real.exp_pos _), Int.cast_natCast]
+      change exp (-Real.pi * 1 * (m : ℝ) ^ 2) =
+        ‖q1 (q3 (Sum.inl m)) * exp (-Real.pi * 1 * (q3 (Sum.inl m) : ℝ) ^ 2)‖
+      rw [q5, norm_eq_abs, abs_mul, q25, one_mul,
+        abs_of_pos (exp_pos _), Int.cast_natCast]
     have hs2 : Summable (f ∘ Sum.inr) := by
       refine Summable.of_norm ?_
       refine ((q4 one_pos).comp_injective Nat.succ_injective).congr fun m => ?_
-      change Real.exp (-Real.pi * 1 * ((m + 1 : ℕ) : ℝ) ^ 2) =
-        ‖q1 (q3 (Sum.inr m)) * Real.exp (-Real.pi * 1 * (q3 (Sum.inr m) : ℝ) ^ 2)‖
-      rw [q13, Real.norm_eq_abs, abs_mul, q25, one_mul,
-        abs_of_pos (Real.exp_pos _), Int.cast_neg, Int.cast_natCast, neg_sq]
+      change exp (-Real.pi * 1 * ((m + 1 : ℕ) : ℝ) ^ 2) =
+        ‖q1 (q3 (Sum.inr m)) * exp (-Real.pi * 1 * (q3 (Sum.inr m) : ℝ) ^ 2)‖
+      rw [q13, norm_eq_abs, abs_mul, q25, one_mul,
+        abs_of_pos (exp_pos _), Int.cast_neg, Int.cast_natCast, neg_sq]
     rw [hrew, q9 f hs1 hs2]
     have h1 : (∑' m : ℕ, f (Sum.inl m)) =
         1 + ∑' m : ℕ, (-1 : ℝ) ^ (m + 1) * q ^ ((m + 1) * (m + 1)) := by
@@ -616,18 +616,18 @@ lemma q27 (k : ℤ) : q8 (Sum.inr k) = 2 * k + 1 := rfl
 
 lemma q61 : T3 (1 / 2) = T3 2 + T2 2 := by
   unfold T3 T2
-  let f : ℤ ⊕ ℤ → ℝ := fun x => Real.exp (-Real.pi * (1 / 2) * (q8 x : ℝ) ^ 2)
-  have hrew : (∑' n : ℤ, Real.exp (-Real.pi * (1 / 2) * (n : ℝ) ^ 2)) = ∑' x : ℤ ⊕ ℤ, f x :=
-    (q8.tsum_eq (fun n : ℤ => Real.exp (-Real.pi * (1 / 2) * (n : ℝ) ^ 2))).symm
+  let f : ℤ ⊕ ℤ → ℝ := fun x => exp (-Real.pi * (1 / 2) * (q8 x : ℝ) ^ 2)
+  have hrew : (∑' n : ℤ, exp (-Real.pi * (1 / 2) * (n : ℝ) ^ 2)) = ∑' x : ℤ ⊕ ℤ, f x :=
+    (q8.tsum_eq (fun n : ℤ => exp (-Real.pi * (1 / 2) * (n : ℝ) ^ 2))).symm
   have hs1 : Summable (f ∘ Sum.inl) := by
     refine (q6 (by norm_num : (0 : ℝ) < 2)).congr fun k => ?_
-    change Real.exp (-Real.pi * 2 * (k : ℝ) ^ 2) =
-      Real.exp (-Real.pi * (1 / 2) * (q8 (Sum.inl k) : ℝ) ^ 2)
+    change exp (-Real.pi * 2 * (k : ℝ) ^ 2) =
+      exp (-Real.pi * (1 / 2) * (q8 (Sum.inl k) : ℝ) ^ 2)
     rw [q28]; push_cast; congr 1; ring
   have hs2 : Summable (f ∘ Sum.inr) := by
     refine (q16 (by norm_num : (0 : ℝ) < 2)).congr fun k => ?_
-    change Real.exp (-Real.pi * 2 * ((k : ℝ) + 1 / 2) ^ 2) =
-      Real.exp (-Real.pi * (1 / 2) * (q8 (Sum.inr k) : ℝ) ^ 2)
+    change exp (-Real.pi * 2 * ((k : ℝ) + 1 / 2) ^ 2) =
+      exp (-Real.pi * (1 / 2) * (q8 (Sum.inr k) : ℝ) ^ 2)
     rw [q27]; push_cast; congr 1; ring
   rw [hrew, q9 f hs1 hs2]
   congr 1
@@ -636,19 +636,19 @@ lemma q61 : T3 (1 / 2) = T3 2 + T2 2 := by
   · refine tsum_congr fun k => ?_
     dsimp only [f]; rw [q27]; push_cast; congr 1; ring
 
-lemma q57 : T2 2 = (Real.sqrt 2 - 1) * T3 2 := by
-  have hpois := Real.tsum_exp_neg_mul_int_sq (by norm_num : (0 : ℝ) < 2)
-  have hlhs : (∑' n : ℤ, Real.exp (-Real.pi * 2 * (n : ℝ) ^ 2)) = T3 2 := rfl
-  have hrhs : (∑' n : ℤ, Real.exp (-Real.pi / 2 * (n : ℝ) ^ 2)) = T3 (1 / 2) := by
+lemma q57 : T2 2 = (sqrt 2 - 1) * T3 2 := by
+  have hpois := tsum_exp_neg_mul_int_sq (by norm_num : (0 : ℝ) < 2)
+  have hlhs : (∑' n : ℤ, exp (-Real.pi * 2 * (n : ℝ) ^ 2)) = T3 2 := rfl
+  have hrhs : (∑' n : ℤ, exp (-Real.pi / 2 * (n : ℝ) ^ 2)) = T3 (1 / 2) := by
     unfold T3
     refine tsum_congr fun n => ?_
     congr 1; ring
-  rw [hlhs, hrhs, ← Real.sqrt_eq_rpow 2, q61] at hpois
-  have hsq2 : 0 < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
-  have hmul : Real.sqrt 2 * T3 2 = T3 2 + T2 2 := by
-    calc Real.sqrt 2 * T3 2
-        = Real.sqrt 2 * (1 / Real.sqrt 2 * (T3 2 + T2 2)) := congr_arg (Real.sqrt 2 * ·) hpois
-      _ = (Real.sqrt 2 * (1 / Real.sqrt 2)) * (T3 2 + T2 2) := by ring
+  rw [hlhs, hrhs, ← sqrt_eq_rpow 2, q61] at hpois
+  have hsq2 : 0 < sqrt 2 := sqrt_pos.2 (by norm_num)
+  have hmul : sqrt 2 * T3 2 = T3 2 + T2 2 := by
+    calc sqrt 2 * T3 2
+        = sqrt 2 * (1 / sqrt 2 * (T3 2 + T2 2)) := congr_arg (sqrt 2 * ·) hpois
+      _ = (sqrt 2 * (1 / sqrt 2)) * (T3 2 + T2 2) := by ring
       _ = T3 2 + T2 2 := by rw [mul_one_div_cancel hsq2.ne', one_mul]
   linarith
 
@@ -689,16 +689,16 @@ lemma q17 (p : ℤ × ℤ) : (q2 (Sum.inr p)).2 = p.1 - p.2 := rfl
 
 lemma q15 (c : ℝ) (hc : 0 < c) :
     Summable (fun p : ℤ × ℤ =>
-      Real.exp (-Real.pi * c * (p.1 : ℝ) ^ 2) * Real.exp (-Real.pi * c * (p.2 : ℝ) ^ 2)) :=
+      exp (-Real.pi * c * (p.1 : ℝ) ^ 2) * exp (-Real.pi * c * (p.2 : ℝ) ^ 2)) :=
   (q6 hc).mul_of_nonneg (q6 hc)
-    (fun _ => (Real.exp_pos _).le) (fun _ => (Real.exp_pos _).le)
+    (fun _ => (exp_pos _).le) (fun _ => (exp_pos _).le)
 
 lemma q23 (c : ℝ) (hc : 0 < c) :
     Summable (fun p : ℤ × ℤ =>
-      Real.exp (-Real.pi * c * ((p.1 : ℝ) + 1 / 2) ^ 2) *
-      Real.exp (-Real.pi * c * ((p.2 : ℝ) + 1 / 2) ^ 2)) :=
+      exp (-Real.pi * c * ((p.1 : ℝ) + 1 / 2) ^ 2) *
+      exp (-Real.pi * c * ((p.2 : ℝ) + 1 / 2) ^ 2)) :=
   (q16 hc).mul_of_nonneg (q16 hc)
-    (fun _ => (Real.exp_pos _).le) (fun _ => (Real.exp_pos _).le)
+    (fun _ => (exp_pos _).le) (fun _ => (exp_pos _).le)
 
 lemma q14 {f : ℤ → ℝ} (hf : Summable f)
     (hprod : Summable (fun p : ℤ × ℤ => f p.1 * f p.2)) :
@@ -708,40 +708,40 @@ lemma q14 {f : ℤ → ℝ} (hf : Summable f)
 
 lemma q30 {c : ℝ} (hc : 0 < c) :
     T3 c ^ 2 = ∑' p : ℤ × ℤ,
-      Real.exp (-Real.pi * c * (p.1 : ℝ) ^ 2) * Real.exp (-Real.pi * c * (p.2 : ℝ) ^ 2) :=
+      exp (-Real.pi * c * (p.1 : ℝ) ^ 2) * exp (-Real.pi * c * (p.2 : ℝ) ^ 2) :=
   q14 (q6 hc) (q15 c hc)
 
 lemma q41 {c : ℝ} (hc : 0 < c) :
     T2 c ^ 2 = ∑' p : ℤ × ℤ,
-      Real.exp (-Real.pi * c * ((p.1 : ℝ) + 1 / 2) ^ 2) *
-      Real.exp (-Real.pi * c * ((p.2 : ℝ) + 1 / 2) ^ 2) :=
+      exp (-Real.pi * c * ((p.1 : ℝ) + 1 / 2) ^ 2) *
+      exp (-Real.pi * c * ((p.2 : ℝ) + 1 / 2) ^ 2) :=
   q14 (q16 hc) (q23 c hc)
 
 lemma q63 : T3 1 ^ 2 = T3 2 ^ 2 + T2 2 ^ 2 := by
   let f : (ℤ × ℤ) ⊕ (ℤ × ℤ) → ℝ := fun x =>
-    Real.exp (-Real.pi * 1 * ((q2 x).1 : ℝ) ^ 2) *
-    Real.exp (-Real.pi * 1 * ((q2 x).2 : ℝ) ^ 2)
+    exp (-Real.pi * 1 * ((q2 x).1 : ℝ) ^ 2) *
+    exp (-Real.pi * 1 * ((q2 x).2 : ℝ) ^ 2)
   have hinl : ∀ p : ℤ × ℤ,
-      Real.exp (-Real.pi * 2 * (p.1 : ℝ) ^ 2) * Real.exp (-Real.pi * 2 * (p.2 : ℝ) ^ 2) =
+      exp (-Real.pi * 2 * (p.1 : ℝ) ^ 2) * exp (-Real.pi * 2 * (p.2 : ℝ) ^ 2) =
       f (Sum.inl p) := by
     intro p
     dsimp only [f]
-    rw [q20, q19, ← Real.exp_add, ← Real.exp_add]
+    rw [q20, q19, ← exp_add, ← exp_add]
     congr 1; push_cast; ring
   have hinr : ∀ p : ℤ × ℤ,
-      Real.exp (-Real.pi * 2 * ((p.1 : ℝ) + 1 / 2) ^ 2) *
-      Real.exp (-Real.pi * 2 * ((p.2 : ℝ) + 1 / 2) ^ 2) = f (Sum.inr p) := by
+      exp (-Real.pi * 2 * ((p.1 : ℝ) + 1 / 2) ^ 2) *
+      exp (-Real.pi * 2 * ((p.2 : ℝ) + 1 / 2) ^ 2) = f (Sum.inr p) := by
     intro p
     dsimp only [f]
-    rw [q18, q17, ← Real.exp_add, ← Real.exp_add]
+    rw [q18, q17, ← exp_add, ← exp_add]
     congr 1; push_cast; ring
   have hs1 : Summable (f ∘ Sum.inl) := (q15 2 (by norm_num)).congr hinl
   have hs2 : Summable (f ∘ Sum.inr) := (q23 2 (by norm_num)).congr hinr
   have hrew : (∑' p : ℤ × ℤ,
-      Real.exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2) * Real.exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2)) =
+      exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2) * exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2)) =
       ∑' x : (ℤ × ℤ) ⊕ (ℤ × ℤ), f x :=
     (q2.tsum_eq (fun p : ℤ × ℤ =>
-      Real.exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2) * Real.exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2))).symm
+      exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2) * exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2))).symm
   rw [q30 one_pos, q30 (by norm_num), q41 (by norm_num),
     hrew, q9 f hs1 hs2]
   congr 1
@@ -750,56 +750,56 @@ lemma q63 : T3 1 ^ 2 = T3 2 ^ 2 + T2 2 ^ 2 := by
 
 lemma q36 :
     Summable (fun p : ℤ × ℤ =>
-      (q1 p.1 * Real.exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2)) *
-      (q1 p.2 * Real.exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2))) := by
+      (q1 p.1 * exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2)) *
+      (q1 p.2 * exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2))) := by
   refine Summable.of_norm ?_
   refine (q15 1 one_pos).congr fun p => ?_
-  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, q25, q25,
-    one_mul, one_mul, abs_of_pos (Real.exp_pos _), abs_of_pos (Real.exp_pos _)]
+  rw [norm_eq_abs, abs_mul, abs_mul, abs_mul, q25, q25,
+    one_mul, one_mul, abs_of_pos (exp_pos _), abs_of_pos (exp_pos _)]
 
 lemma q62 : T4 1 ^ 2 = T3 2 ^ 2 - T2 2 ^ 2 := by
   have hsq_T41 : T4 1 ^ 2 = ∑' p : ℤ × ℤ,
-      (q1 p.1 * Real.exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2)) *
-      (q1 p.2 * Real.exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2)) :=
+      (q1 p.1 * exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2)) *
+      (q1 p.2 * exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2)) :=
     q14 (q48 one_pos) q36
   let f : (ℤ × ℤ) ⊕ (ℤ × ℤ) → ℝ := fun x =>
-    (q1 (q2 x).1 * Real.exp (-Real.pi * 1 * ((q2 x).1 : ℝ) ^ 2)) *
-    (q1 (q2 x).2 * Real.exp (-Real.pi * 1 * ((q2 x).2 : ℝ) ^ 2))
+    (q1 (q2 x).1 * exp (-Real.pi * 1 * ((q2 x).1 : ℝ) ^ 2)) *
+    (q1 (q2 x).2 * exp (-Real.pi * 1 * ((q2 x).2 : ℝ) ^ 2))
   have hinl : ∀ p : ℤ × ℤ,
-      Real.exp (-Real.pi * 2 * (p.1 : ℝ) ^ 2) * Real.exp (-Real.pi * 2 * (p.2 : ℝ) ^ 2) =
+      exp (-Real.pi * 2 * (p.1 : ℝ) ^ 2) * exp (-Real.pi * 2 * (p.2 : ℝ) ^ 2) =
       f (Sum.inl p) := by
     intro p
     dsimp only [f]
     rw [q20, q19]
-    have hmul_sign : q1 (p.1 + p.2) * Real.exp (-Real.pi * 1 * ((p.1 + p.2 : ℤ) : ℝ) ^ 2) *
-        (q1 (p.1 - p.2) * Real.exp (-Real.pi * 1 * ((p.1 - p.2 : ℤ) : ℝ) ^ 2)) =
+    have hmul_sign : q1 (p.1 + p.2) * exp (-Real.pi * 1 * ((p.1 + p.2 : ℤ) : ℝ) ^ 2) *
+        (q1 (p.1 - p.2) * exp (-Real.pi * 1 * ((p.1 - p.2 : ℤ) : ℝ) ^ 2)) =
         (q1 (p.1 + p.2) * q1 (p.1 - p.2)) *
-        (Real.exp (-Real.pi * 1 * ((p.1 + p.2 : ℤ) : ℝ) ^ 2) *
-         Real.exp (-Real.pi * 1 * ((p.1 - p.2 : ℤ) : ℝ) ^ 2)) := by ring
-    rw [hmul_sign, q49, one_mul, ← Real.exp_add, ← Real.exp_add]
+        (exp (-Real.pi * 1 * ((p.1 + p.2 : ℤ) : ℝ) ^ 2) *
+         exp (-Real.pi * 1 * ((p.1 - p.2 : ℤ) : ℝ) ^ 2)) := by ring
+    rw [hmul_sign, q49, one_mul, ← exp_add, ← exp_add]
     congr 1; push_cast; ring
   have hinr : ∀ p : ℤ × ℤ,
-      -(Real.exp (-Real.pi * 2 * ((p.1 : ℝ) + 1 / 2) ^ 2) *
-        Real.exp (-Real.pi * 2 * ((p.2 : ℝ) + 1 / 2) ^ 2)) = f (Sum.inr p) := by
+      -(exp (-Real.pi * 2 * ((p.1 : ℝ) + 1 / 2) ^ 2) *
+        exp (-Real.pi * 2 * ((p.2 : ℝ) + 1 / 2) ^ 2)) = f (Sum.inr p) := by
     intro p
     dsimp only [f]
     rw [q18, q17]
-    have hmul_sign : q1 (p.1 + p.2 + 1) * Real.exp (-Real.pi * 1 * ((p.1 + p.2 + 1 : ℤ) : ℝ) ^ 2) *
-        (q1 (p.1 - p.2) * Real.exp (-Real.pi * 1 * ((p.1 - p.2 : ℤ) : ℝ) ^ 2)) =
+    have hmul_sign : q1 (p.1 + p.2 + 1) * exp (-Real.pi * 1 * ((p.1 + p.2 + 1 : ℤ) : ℝ) ^ 2) *
+        (q1 (p.1 - p.2) * exp (-Real.pi * 1 * ((p.1 - p.2 : ℤ) : ℝ) ^ 2)) =
         (q1 (p.1 + p.2 + 1) * q1 (p.1 - p.2)) *
-        (Real.exp (-Real.pi * 1 * ((p.1 + p.2 + 1 : ℤ) : ℝ) ^ 2) *
-         Real.exp (-Real.pi * 1 * ((p.1 - p.2 : ℤ) : ℝ) ^ 2)) := by ring
-    rw [hmul_sign, q50, neg_one_mul, ← Real.exp_add, ← Real.exp_add]
+        (exp (-Real.pi * 1 * ((p.1 + p.2 + 1 : ℤ) : ℝ) ^ 2) *
+         exp (-Real.pi * 1 * ((p.1 - p.2 : ℤ) : ℝ) ^ 2)) := by ring
+    rw [hmul_sign, q50, neg_one_mul, ← exp_add, ← exp_add]
     congr 2; push_cast; ring
   have hs1 : Summable (f ∘ Sum.inl) := (q15 2 (by norm_num)).congr hinl
   have hs2 : Summable (f ∘ Sum.inr) := (q23 2 (by norm_num)).neg.congr hinr
   have hrew : (∑' p : ℤ × ℤ,
-      (q1 p.1 * Real.exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2)) *
-      (q1 p.2 * Real.exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2))) =
+      (q1 p.1 * exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2)) *
+      (q1 p.2 * exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2))) =
       ∑' x : (ℤ × ℤ) ⊕ (ℤ × ℤ), f x :=
     (q2.tsum_eq (fun p : ℤ × ℤ =>
-      (q1 p.1 * Real.exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2)) *
-      (q1 p.2 * Real.exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2)))).symm
+      (q1 p.1 * exp (-Real.pi * 1 * (p.1 : ℝ) ^ 2)) *
+      (q1 p.2 * exp (-Real.pi * 1 * (p.2 : ℝ) ^ 2)))).symm
   rw [hsq_T41, q30 (by norm_num), q41 (by norm_num),
     hrew, q9 f hs1 hs2, sub_eq_add_neg, ← tsum_neg]
   congr 1
@@ -808,7 +808,7 @@ lemma q62 : T4 1 ^ 2 = T3 2 ^ 2 - T2 2 ^ 2 := by
 
 lemma q60 : 0 < T3 1 := by
   have h1 : (1 : ℝ) ≤ T3 1 := by
-    have h0 := (q6 one_pos).le_tsum (0 : ℤ) (fun _ _ => (Real.exp_pos _).le)
+    have h0 := (q6 one_pos).le_tsum (0 : ℤ) (fun _ _ => (exp_pos _).le)
     simpa [T3] using h0
   linarith
 
@@ -816,15 +816,15 @@ lemma q54 : 0 < T4 1 := by
   rw [← q29, q24.tsum_eq_zero_add]
   simp only [pow_zero, q51, mul_one]
   have htail_le : ∑' m : ℕ, t3 (m + 1) * q ^ (m + 1) ≤ 2 / 3 := by
-    refine Real.tsum_le_of_sum_range_le
+    refine tsum_le_of_sum_range_le
       (fun m => mul_nonneg (q10 (m + 1)) (pow_nonneg q12.le (m + 1))) fun N => ?_
-    have hshift : ∑ m ∈ Finset.range N, t3 (m + 1) * q ^ (m + 1) =
+    have hshift : ∑ m ∈ range N, t3 (m + 1) * q ^ (m + 1) =
         ∑ m ∈ Finset.Icc 1 N, t3 m * q ^ m := by
-      refine Finset.sum_nbij (· + 1) ?_ ?_ ?_ ?_
-      · intro m hm; simp only [Finset.mem_range, Finset.mem_Icc] at hm ⊢; omega
+      refine sum_nbij (· + 1) ?_ ?_ ?_ ?_
+      · intro m hm; simp only [mem_range, mem_Icc] at hm ⊢; omega
       · intro a _ b _ h; dsimp only at h; omega
       · intro m hm
-        simp only [Finset.mem_coe, Finset.mem_Icc, Set.mem_image, Finset.mem_range] at hm ⊢
+        simp only [mem_coe, mem_Icc, Set.mem_image, mem_range] at hm ⊢
         exact ⟨m - 1, by omega, by omega⟩
       · intro _ _; rfl
     rw [hshift]
@@ -847,14 +847,14 @@ lemma q54 : 0 < T4 1 := by
   linarith
 
 lemma q47 : T3 1 / T4 1 = (2 : ℝ) ^ ((1 : ℝ) / 4) := by
-  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hT3sq : T3 1 ^ 2 = (4 - 2 * Real.sqrt 2) * T3 2 ^ 2 := by
+  have hsq2 : sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
+  have hT3sq : T3 1 ^ 2 = (4 - 2 * sqrt 2) * T3 2 ^ 2 := by
     rw [q63, q57]
     nlinarith [hsq2]
-  have hT4sq : T4 1 ^ 2 = (2 * Real.sqrt 2 - 2) * T3 2 ^ 2 := by
+  have hT4sq : T4 1 ^ 2 = (2 * sqrt 2 - 2) * T3 2 ^ 2 := by
     rw [q62, q57]
     nlinarith [hsq2]
-  have hratio2 : T3 1 ^ 2 = Real.sqrt 2 * T4 1 ^ 2 := by
+  have hratio2 : T3 1 ^ 2 = sqrt 2 * T4 1 ^ 2 := by
     rw [hT3sq, hT4sq]
     nlinarith [hsq2]
   have hratio4 : (T3 1 / T4 1) ^ 4 = 2 := by
@@ -862,19 +862,19 @@ lemma q47 : T3 1 / T4 1 = (2 : ℝ) ^ ((1 : ℝ) / 4) := by
     have hT4_ne : T4 1 ^ 4 ≠ 0 := pow_ne_zero 4 q54.ne'
     rw [div_eq_iff hT4_ne]
     calc T3 1 ^ 4 = (T3 1 ^ 2) ^ 2 := by ring
-      _ = (Real.sqrt 2 * T4 1 ^ 2) ^ 2 := by rw [hratio2]
-      _ = Real.sqrt 2 ^ 2 * T4 1 ^ 4 := by ring
+      _ = (sqrt 2 * T4 1 ^ 2) ^ 2 := by rw [hratio2]
+      _ = sqrt 2 ^ 2 * T4 1 ^ 4 := by ring
       _ = 2 * T4 1 ^ 4 := by rw [hsq2]
   have hrpow4 : ((2 : ℝ) ^ ((1 : ℝ) / 4)) ^ 4 = 2 := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+    rw [← rpow_natCast, ← rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
     norm_num
   have hpos_lhs : 0 ≤ T3 1 / T4 1 := div_nonneg q60.le q54.le
-  have hpos_rhs : 0 ≤ (2 : ℝ) ^ ((1 : ℝ) / 4) := Real.rpow_nonneg (by norm_num) _
+  have hpos_rhs : 0 ≤ (2 : ℝ) ^ ((1 : ℝ) / 4) := rpow_nonneg (by norm_num) _
   have heq_pow : (T3 1 / T4 1) ^ 4 = ((2 : ℝ) ^ ((1 : ℝ) / 4)) ^ 4 := by rw [hratio4, hrpow4]
   exact (pow_left_inj₀ hpos_lhs hpos_rhs (by norm_num : 4 ≠ 0)).1 heq_pow
 
 theorem main_proof :
-    HasSum (fun k : ℕ => A007096 k / Real.exp ((k : ℝ) * Real.pi)) ((2 : ℝ) ^ ((1 : ℝ) / 4)) := by
+    HasSum (fun k : ℕ => A007096 k / exp ((k : ℝ) * Real.pi)) ((2 : ℝ) ^ ((1 : ℝ) / 4)) := by
   have h := q35
   rwa [q44, q29, q47] at h
 

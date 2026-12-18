@@ -2,6 +2,10 @@ import OMAReductions.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R2_H3_R1
 import Mathlib.Algebra.Group.Nat.Defs
 import Mathlib.Data.Finset.Card
 import Mathlib.Order.Fin.Basic
+set_option maxHeartbeats 16000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 /-!
 Bitset-based SubRup and mono5 proof certificate for Erdős Problem 107
@@ -90,7 +94,7 @@ private theorem triCoord_valid :
       tri (triA i.val) (triB i.val) (triC i.val) = i.val := by
   decide +kernel
 
-@[simp] private theorem val_tri (g : Table) (a b c : P) (ab : a < b) (bc : b < c) :
+@[simp] private theorem val_tri (g : Table) (a b c : P) (ab : a < b) (bc : b < c := by decide) :
     val g (tri a.val b.val c.val) = g a b c := by
   have h := tri_roundtrip a b c ab bc
   unfold val
@@ -908,27 +912,27 @@ private theorem initState_sound {g : Table} (hp : Packet g) (hm : NoMono5 g) (ha
     Extends (val g) initState := by
   have hraw : OptOk (val g) rawInit := by
     unfold rawInit
-    refine bindOpt_sound (addLit_sound hm ⟨by simp, by simp⟩ ((val_tri g 0 1 15 (by decide) (by decide)).trans ha.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 2 15 (by decide) (by decide)).trans ha.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 3 15 (by decide) (by decide)).trans ha.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 4 15 (by decide) (by decide)).trans ha.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 5 15 (by decide) (by decide)).trans ha.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 6 15 (by decide) (by decide)).trans ha.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 7 15 (by decide) (by decide)).trans ha.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 8 15 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 9 15 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 10 15 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 11 15 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 12 15 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 13 15 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 14 15 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 5 6 7 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 6 7 8 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 7 8 9 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 8 9 10 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 5 6 9 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 6 9 10 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
-    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 3 4 5 (by decide) (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm ⟨by simp, by simp⟩ ((val_tri g 0 1 15 (by decide)).trans ha.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 2 15 (by decide)).trans ha.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 3 15 (by decide)).trans ha.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 4 15 (by decide)).trans ha.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 5 15 (by decide)).trans ha.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 6 15 (by decide)).trans ha.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 7 15 (by decide)).trans ha.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 8 15 (by decide)).trans ha.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 9 15 (by decide)).trans ha.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 10 15 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 11 15 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 12 15 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 13 15 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 0 14 15 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 5 6 7 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 6 7 8 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 7 8 9 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 8 9 10 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 5 6 9 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 6 9 10 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) fun s hs => ?_
+    refine bindOpt_sound (addLit_sound hm hs ((val_tri g 3 4 5 (by decide)).trans ha.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)) fun s hs => ?_
     exact buildInit_sound hp hm initPktList s hs
   unfold initState
   cases h : rawInit with
@@ -1131,329 +1135,113 @@ private theorem checkRange_sound {g : Table} (hp : Packet g) (hm : NoMono5 g)
 
 open T8 in private def ad0 : T8 := (n (n (l 0x1182200e0041e0090532cb060299648644a1347885c15004048070e0d628df8c6012e8210220c40b00c0280860f02e0041803c00e70649588a572b5fa704484484e00124b27d0dc26c0d8514c8180b101a45320b0460800700420c80e84203214ac59a4d2ad66930aa5984b2a56592892482390150088034012005000bfe7f8 0x440bc0e44a01c160a970ad7e9d082c20380fc0b95c09c56c168083a3015c0448609053249463309009d72e533f00d182225a2d93cac6235a1802002f0111280705828552d9849fc02d0f80301107a4040290580250980e82b00a0056ac1e0041803c00e270e4c22220fc02490c5360b2482a168c26025d042044008580618185 0x652c18c918b118197c2682c232c40fa26c0d80003c006c2020510230580fc0e0172c00cc619032be00c0390380a81a14201a8641408101b03e13c228050242800a09f0080844f04e02206c1f040263150140080503806f014205c671c8a7b8000312061e03208c20a7038990e13063148279310888af15d17ac000c43c568600 0x41414b38472cc0f8030100224100b02603a0ac028170521513a00c520c6066446112c21440ca8c188c50580d02c854b2844018590300100a2091289d0032c81eac626402710d4f70081c208897c990e302530100d182044020f004829ca5d291789a662c990854060510a0340441104006002c1c40083c0120a607242e92cbc 0x702431cb485314a10420808068172332953dc02050320107802414d32c17cd86b351158160084647a02283a1200908906019c1c00c044e4721510301869a9019911844009461102021c05c6fb40c100e104108041e009053830099ca6613416ccc502020518c16310c21500c0444a14840c033080878ca402706821cc42a284 0x758200696b1901440008201b43f01a40d282460195318a81f83e0e4007710401c0184990a80105d02ca140680800a01a0644082414c32ed32968dc41544614c07098c03488080d161ac8461d05a13808849212018130100140241c420b501502002881341d05604542414b38472cc0180810404c0741f016b804e09218106052 0x183ebb307903a8000500a89d008038806290270332230881b0fa0660c04588090420c90180e02a32c3700c2da1500d821000c569d00364808009d0658c13804052392d029ee1903c3e6d2297b28b0c072264384c18d62394083490c120a75968c45b3398ce8732a12d8068228c192404624163245396402002878d25f2811040 0x8c68854661712e02a40c1802688710c1661001400040c5ee441385bc1d001b44041881cc2140f0027348e4008852c2a7bc0732e338860501a01c1e00905320939e86d2f1a0ea6e21b0a80c8008382490802a005e833931382160502e04850041940811080a82c70c2162a0b70270c2010048408181380cc40038168550000061) (l 0x785a40380201a14c048298a5ce611b8ec5e351c0c0773a95090507c11c0801100c0980e8c19840402414e236974ec753a14005e0683442a1100a06019ad92c0368e640273c94616008174060150280840ad00c520332230881520a5050ad602009d09584c8ae71290d00c3342cc2002828812a09104680004485845ee3f1001 0x80100d24341ccf46f443816b0b1050bc8a406644749946f0194bb9762ea06866174103190000c86260391717c0407800f3329e4f06e62a80e0f10a801641720a2d16390200440500d27310a14a0c0a0c6d904829827833994e06c3c988806e928868dc9248480604c0400500e0c2a92d4054008c0528c702e04820cb20900841 0xe416f864ca070bd8000c805a83c214717c5445ee69620240682101980c2420303307015013370cb1560301896610036028108072130883002728c4e0101486402831d672229784c848e67314b28808068ca0a602414f632998da77371a0fe7e3e907049152054f49400590216320099838020086a7b249071070035383b02202 0x1248629808069c19cd06f3c9c0800a00afe4130900c0980800a152b1ac5520542484850804180511e00701261420bc21218a78307af040e5808c0835601069b9fcce733c9f8800a1b0a80c82c8042428004e008610b15020cb70272fe18402011a8cfa1661b014144410722fc0c5b200c506082f4710cbbe8ce2f83208717202 0x4440a02181c0c90d41115e3b2643b95b858a06eb1800305a440608091b2fc3ae87e2738cdaad1300c3c2b1c9d0d268359bcea436150190690884850019c008304e01010d466e1962ac060412cc2006c05031418519c413861008104720400880a1c670a801cc43201465031da74229784c8c80702608c198430a0d58e58f5824 0xf84d06652406454688280e300bb599c6803a00017c1cc1e0c40e9020acc620728be108001819341f018f9200082e0700dc0c0460046e47ff0a0012851e01844425e4217f0c5ee85043068c9f67020f0be2b48a00022633c5606605c0dc0c1d9b4ec6e201082c0c1d474b0e10741911203743603641aa3a1870344120335860e6 0x23045c290061a838beae04043100c03cc481fa067c940041c037030008b99dc8ffe2915207c8c344809e183991102834038c622b80781ea0400c2de346d30ec5c00f15c46602521a0180ed2e6860741881cc880c40a0463100080a3c940e01b8183723ff804fe9806112b0883635900971210b8408b00a10228c690290000b01 0x6793d391e4e64ee024e81a01b024a0a3d12026242398280e33d023a6c0b001e05c1703703010779e08ffef16d70ba0300a1cf2084d4e040270e819b0aa82891931c144c58a331a3143dff1862c1602d61ab9e01280619a1668006208c8680cc061490181988007075045422288821a3987706a1c78a0424d615e082b13128d5) (l 0x3806e0ffed70241e4051c100140370e91d1ba370450751b6648c88350120e83d8471b401880d620ac378010700dc00147ff0499c08958e0f6762b438641c020180c704c425a6c84188720470208c9d86310c00721e604025719c73e10054020183a9f9e88f00481706c2c0e8c6c8207601e4681c0370560a012963c890d70ac1 0x10115c6704fc4840f4058480221705c36c1019501237c00ed394c3a008068180821214a1041c8040e687d38900d40858c04b22e2300586701800eb94123220ad02811801003a806e2e06a007714005e068034025ca3158011163000b07c23c010290d501e0041c0370ee1d02b809339931ba004500d41d026a6f00604c03c008 0xa8047ca2c14565c6f0060180980cc400a4ca801847699258740584911a05c158332066580180e23a3706e88a1b6047240d4048470740181307b0020e01b83ffb6860c03e8842e1914111c0307b04c13800c4f42d2400801080822b02540377ab06818092300838e11f2c35a1c200280089c98e294c804119320d461200e004b9 0xb00e00700f86f0d20e00c06707ff880281a00201611d8350918901cc022bac8c3e47c348d98e00103ff8ac80b500dc032b19106c0d40482aa588190de1a41c00628ffe670544281b33b18f053408052559e462a03247c348d98e01ffe243f5be5a21e05a806e019585a1fa210b8342c8a5e3b01402792022ea54c2c83104d601 0xae03005867173179490370460280080a3fd300cf29b2462cc1493c098e103606414010a07afe40050003b05d59302823810828220340021782072f67f2000e40781518980eaa816066017138016d0301690400cc400208b07e164006118b2a53ecd022a81497310a0400e01a2838cee361991019222420d81a8090e38a024002 0x4866c08c4c330132e87a4c870c99c578e316a4982281f3f35a00824003c6b8d902428020cf40c0a4a0201519a000145b88bb82fabb0cc133000720541b81201e028118c4064050f13919990e370267c6611b300dd661a4170020300ffe710034708f383c9e8802a10ba046204005502941058bdc1a084005025480460cc8060 0xb56207d0686e4025993c098e113606c050511041c8bf05131c155c38be97c19c0c4a0ac3df32830a58dec000641c5f151017011201e10a09c02941c677f2e3420c320603050f72030331000e1222286e1a033e3901919e0240ec4f800244674109e9321c6c1cc3b8091a8090e35a0da03e11419057024000938ac33824057114 0xa00293c1990465006c050e50d668800b490420920481d8011954358c88160c684e085c6629540132e3420c301800c0cc400384888a340370cf8360126845a01a03e1a41703ffc2587c5a06905c4800c806e321c80982281207630601a38389d1085c040340c09120d46043b3e1031403504962f7048c40b50094b01402000400) (l 0xcd5c0901c806260087301800819803d40250554c870986905c0dc2c9a306c1a050c2314861826110480cbe9f880aa00a814a0b283c1a112c8cb19d2300b07c00200aa072812ad122a1d0140770e30785f2520008ab2b8ac19e4459203300105c0dc2c9a306001abf905147ff0e90f00e0841b06814308c5218609807c204281c 0x7280aa0d2836a0a2804a0ca83c2f80806f43726900c2a281b56941b10d69c80c81a90481a50006899d348084020730e304540950114c8747001140770128f032118d8148680c350c1310816bf9001408501d40222c0b005a820a702584ac0f84f08a01595c598518ac008580200100f55afc64048950e70002c49399c0f42405 0x9118ad09a485b466a2b39699995404029020f078095b86d17014c2d00b0c62665f0c7754c402bae4123317038030004145321c724d980806019826390080328ffe218745b00704200cd401100d40f5055407506947e24c000011cc715a716e0e09d01341c91d6410da69864ca60a689808360198c56c00c048861d00e026a0 0x4c7728c566265e300d0c2c1040800418cb600406064035041415502d41b59480f22a014140ea2d394b1dd024b8db36c12e1d26ac369aa0a60ecad30280b07a1081701825c360d58e90101b4d50118ea80289808e481633c817024107a90f44a8040e70d41e04980b34c18c1d10e725663b8fc1d00007347a1ce2e6ad1d02dc2d 0x835010691841f3565a01618c150640220ba899e51602018066099640804c2d8190183107940e503141852800b0b013c5385181005d59c0faa664c5c98d81af19d72cb96b1f10f68164c87613105d704e2df2586d012f5c02008c880f49841a801017f83cd68ea0794118f08bc6b0221301d602610796848cc60e60200e1f0059 0x998a4acfe3138c9830a03a828a082a36f3826e4b49a1a98b42a8080040300cc133084c2d8210183900832a04a81ea05a83ea0b04410496320510096e69c0082672c7f42726e138da86d0fc000168080a65e032935034000d89b507e5ae0e4047b41c4194d981c26c06dece26a6c854d33000091395f16e6c4969342601442a80 0x65b062030180664904ce20b2822a04a836a462de045a3586d08a444a76171968770ed03c6ec000130b600c0694105970442059250001a563e0c875416243744e41d8af16a38cda1b91d202c358921d81401e8432175c302bc718b53725b0b1089cf5808ee50bac85442220d114709ff358f700143c81736e65cbcc080c619db1 0xc10944056580424f08a700507cb82503cc2603c68c400ec0b8062826a2eb8c80900108c2241864623196c1c9b001819944133c81ca052816a0ba824a49a2496fcdf065648a24111e81611c88d4502541603d0ee0f3070241730cef4770ed03214607aa83ed1880175c1ae93200010f8399b0098293880402330b04b0483c088c) (l 0x41c41de1540480c06019ba6e1986290134483aa092ae64da66898f93480c34c2653c04993609853d0580fc075f864f0e104ba868ef0964810731884e05a086e2b82c2cf581101186a0954a2184008050d182030c524eca2b080c9ea655013408041c505d411508d4da14cdc12c03e4e82286960503402c358016921200f49d1 0x643c8170240ec20dc03c0538b2342f21c03c0499360a35c6058070075e3270c289142a1414089f481283cd01f2b86860b052fa8be284f20093a89c4070126d791840a0a2990e1029ac06658e20c9ceca4b2715b36c3bcd4cc3168551c304029004026910501107940e503d413506541a50955e20bc591b19706482327c08836b 0x916c1304485a0161a67162f0b85002ad1548742b84ccf0626e604a18c2a508de02026531dc941509721cc01871a542601111029fe0f38e45c2900100c1d46a00d2b8be1811329d0d0175c4303809a64140642300836a10a83eaf023614ca340ac0e8de08e3a44980b0ca4fc17852a159b9a342e04927c0bafb700c14884c555b 0xc22298380620de29ee5921b0680b22866304cfd20b906c00c048950980442c53c82c13cc2bd0bc080893926c65c2c02c4280572a18190741e03784a2133cd3384cc60a8133f430a554f73ab5a1d1015805945d700826a10502108c120ba82aa102cf0431422827202b502595884a3a8d680f2b2d0e148030d4002034ae2f9663 0x28b85a10f60e82394400ae221807a01844d1a4062b02e00425011679842a0e2a9ee09aa5100a4ac04630076004220ca82ca08a824a0ba96e8b65bf37c188530f10cac320681c84a2132606c0161a679f2c948b93940d801828012254260110b80bc2d51689e62c0738181132cd0703b03109442679a46a7bb44e59ca0ee0a038 0xd2c7c0140084a16c1303600b0d33cce82e48c80c3cb4a84c02234c6b05f2179cd390224dccf61702f515c1e85e2e60761aa246522860140781700212808b20cf30ad54f7009f5a2007545d71803b0121186413588c417508941e504941358e9a51ba0040307502150715c5f2ed2e44505d28880c140090f2d2a1300882f0b817 0x1121702b9cc00a364310401d418880c575a1c5580802330d2e7240c2407a9b8350a21840084d815285fe4c39e02c34c0c2059000f8399880880838e0a0cc8d1a26b188c98822008238061980245175e501660c2990e4f16604c18fe37092339c06c8f0010503904c23506941b507d573160a6182a584e830111c2fd018a20260 0x1985d8940860505d02c130187d5006102e0906154f72e94512c51ceb9697657119083350e8eb1a912e1e84b0940cc465a2e9d50022c0f37a8e1a15830aa7b92007021044024017988230027500381562905a5200b1421509d41e50654be74c7a065232558590c32151c0a14628a026132807a47440f863a1e8632e8062a2d008) (l 0x141f535d1aca8c51418c98de06b0d55db0d44431ee2e8a581e2e2f7604c14864a182838118f70d35320d244b09acd140934125ced09615310ef3978160f801c020098881082ea14a854a10b80aa010637b01116812283ea0029476833d524390430543ac0a141e50cdb5f644e1d80229800619c86610c0a0ba19e0b04c059040 0x8980b2066a10baa6232f302542c1f000831850ab5f804263d802031a402d04405aa4107d42354f80100019032960d941e0034b803302e6e2102c0c90a85f5800858610462580cc1c5342194c032007825265801ac800000487c1cd030c8066c2bcbbab0d14217675c222102ac443d470c0804c7b0291681628e41e50c9422509 0xd023341998443852c860a0f2846a21c2b4a06ea359793b610c7b86e23201aa901f4b1200780981ba9448170f8bc0039b1534783981009542f536d774a788d64909d41f52a0580a0000118896bb1281b001819880560460000469c1a83690901cccc4e094a64f0d742602c8e60c300c52066a102842ebb006080258eb1187704c 0xb0d21d2aec78c060384c86613c33c2e8f90b208408d42171a0f800e088e8d7a06402610c943950916980643891c28e04ac2a02a0261c0a447784f8df29e0d438d78400478132a1bf4980000a301704b06a2a60f0025e68b02c01ca8815a862a1baad7e710080d4d09747c0072a2062a1bab8ce6fa74ea003830cde409884110b 0x386080d30d5420f10c0e025021b2850a4d1441c8bc678834c2853c84ca34002f1f84070911321984f0ac13e3e42c82102177c0bc1be064f0143008052a2838000ca459c6b12c3c005780d010f7c478014604b132278a800cf9b01a0a98044581600e0100b943455afc295575c1211118bd3a308c52220e219a876a13280c7c8b 0x9a60d18c2f87d87724b8fa08612609845121b2862a1ba878a142852a162f9024ced4ed12afd02f40003f1a43a03b1470341e70581d68ea418298bfc03cc004b41d28e8439d1c0001d78d673a690257e52a61cc943070910f3e430300c21751862fa159caaa41342184117c126972c37d83318c3e806809876a182802ef50aa 0xa0e15d2fb03c570d86d97a8d15e8c9ef8c17b8b9218b13d12a7c6284134cd5471065366070f601b286de822f41e6a947acaa1ea133120bf143070911c407c9a899d283c91e290348b0f01ea842ea996c34c1a3ec308272c37d04309304c32640021baa442d50c95233c17643bd7a45f85e0a3a90600430b07c00e0100083196c 0x64c07c52d83ea9f0880534cd33ccf3e703b2b86119ee86f57b03829ec8735ea039afb04ab77834acd01a944025018d7cc5a60e0660bca0d0c20baa0806a51a546859182b2b501654f80b2b29a541415780a2a911dc094aed276094b3804b51489904455d02b2f8810555204010144e082a680d81642d09703657cf5c0dd5e27a) (l 0xaa3e0a80eb0ff4a22600d4650fa0fe42c29fa85756f94f0555f387e23ed3e41454be53285a2ac82cd408166a000b2532058a81c2c548e5102284f04c0ac1a1480fa54b04152b97bc080b4c03f52b17d007ca980a858f04e2926a4a292aa4a290641d46e108d584c8c508b23d46323d51e112a7ca2317144ac7205611c0660180 0xe8124052861ca896a3d28faa1926306d41c519942651bd41ac2174012081f16d2666646e510544351a945a5f68498c2a1f28caa1dab189c878a36a80ab91079470508547250d872281838d55e1c4a160e2538867a8c833946019ca1d0cd50906628ec33154e1bc6a876074128310a816607c0981700203c8600304408c1689e0 0x90ca45151b146d5d4f12033e8623a5613720967285a429212862f64265e8421457d65e7de2e02ab105c480b0a1b2878027f524b10746010652194a0aaa236a8aea5e17c06ca04fa088e25353c42242ae56bf28d5308d44050c955d718140233abe4275149421554841e09283eb991c542251cd64a7b840d2240d5f29532a40a5 0xf0d968287a38d4d3f3f03c3b643450e953ac4a507940a2682103628aaa01a88aa2ba862e48172c11d542f51a17f2f10a140752c84aa107924a201f982112143c30742ad07e1649313977a1b6aa7f89ea182806a3428d2bf23e21507ce43191b5457574087214545c5b48704886ca04f868a4e665e7a14357c04809961a2726e8 0x81480947722b2888a3c2b243057081ca4968862b0934864285035412920d6268a68900d211d81321135af1a9f258892445108a56f8d8a2b286aa2328b0a5181478fc4c559786baa33e31129752011d9400564b442f57c9640c504bf0061403524005182db0e3535bf0e004b69b082aa3f38d2a15aa20bac2687cc840c6aa5033 0xce8ca210016922ac0d4a4903b54b03d3e55c04205101452500e45802e0964865e2e174b647a50cd43251b540458c85aa2c2820a813c8a42a584f244233ad851848bafa0c90d1f160c2252c9c443651fa5382c0c14597144553f42c0c1451002ff1f48056a305243f44d0519fee3728dea2c29861ba80cb599e2a17f890a2d2 0x50299055492c1b46f1a3a81e53f8012814a571f80146cba41a538a247208a805d330c70504a30170702b3be4b11c4012806a0f2be5e28b0e9535bcb208aa0463d1148deb510f55225404700844015ba8422ac0aea4911b4ec03b5191602102872b0107152102d28b6a32a814a11a9842177cf32c30037e89b94358382e88469 0xb563311028010b142e504aa4b23b292627a8b0b21211d11f94027f3ea016bb1d48aaa1a01d546bc21501551f4743a2a17e0027fd8ea6422aa852ab11d30815e301147e503151e47ca851efc00a40412e97c838a172a1aff50fe042a05ae78d8ea7022aac0039d47ff048f0b29005c1e50754f2297846a09a8440d51c943450c9) (l 0x4802a05023190b5412107c842e50c1432b934b8c40a4896a00cbf9a46aaa2d0fc03c292638a8dea39288ea840e65677f522528e47b58c858a68281404c842d50bd422b100ae4c2d83dc74c489084a3ba8f2a9a2ae242bee7d8240f9e85e758e6a3728dea79034fac866b994811dca6a7f243f50d944554eb15542955082cab10 0x3f28fea0a28aeb89899f210fd453491e80fca31aa06942171d2743cb88ca210594915ee1a1a8948508b2a432820b69a4846a1eade4327d6792805101d6a090507aa8049317543e504547654997e4f91f700850257e024a9ca7c4ab85d6c11e954171ed46557cc44544b1b146e500ce44051d56d21aa8c0aa106543150bd4d159 0x6947551789726b14612d52148e720f4bc16cc80520541851694023ea87aaf1005d2c4f212b4f305e724d8e9a0cca402902be1830a2d28d8a2a04cf0c8b43d4743031422e6001f128090c8861567aa883e8db8d0b11321e6369719c495ac84ca13a914a20a828b99c4e44723124152a45bacc61a07254425514d00179194a5266 0x6883ea4929179b8b24ea1f0a6b7907a4264ba27404c5130a727900b511695fa0f4028c11cea356102ed2af3990e403b07e41a5d4b4c14e782267820a0fa8b8a1e2ae41b56992148e52d605e024a7b39a6e68d34acb874bd0bc0395962681e866b824b0186582e2f900a40aba41851696e205202102d382306a0f0170a35a9c00 0x902e5799c9d6b3809c294d254f722b4dd26c8055dc8c6a222ca53552710573ab3d950ef3efff47241a590802a808bf918d4221e8a3ffd44c77e8ba604a862a4103fc0f54d108419512831aa66bba1f2a4da875e02aa359e2a2d79047e704f444c578c8d505944320951b7d4840a643b8ce40ae664da814e11d0924a20a2c0601 0x804b2514fd7448011aa0b2a7c9b2402a7a81354f16c59d4f61b8a7689b53a3c2250a145f56883ca0508d55b07da9adef1e64535fe1fb0e8285834a5fa80aa022ee463511153a41729fc0454ae3f0988041b502981a4854a11aba6a7b812a3920842f018c82cbe109b5097c8d51957f47241a590802a808bb918d444506d53943 0x8d09209ea017882eb999cd849051294475069792202846531909d4126930a88903587dc9d550d0f4ea126d1f401f51c14f610cb012a28d07c024a0bab061c28daa412884b311195d20b2e44495e0984b2422832a2f1415b1b24788d905165351bc8faa1c2a808f75437c8e5dc802ba113540c504167c012e2228a6a1baf661f2 0x4fd345140971e54521960ae49264391eae98c44241ec847c211d084433504866a010fd52221a86481750844405049c5807220ba858af1a0922a1dabc7b915d7f67f00794c350254085ec8cea2429fca8884185d08f80b9485511d54f74c81aa81856b213096421700882b3908b8ce19389a486506d45e28aa7e01aa4960c2ee6)) (n (l 0xcd2035f15952d214a6a7860a19717c62128abf14a41679262fa8b8a0900dc5a52414085141469510c4249083cb31c941904b2d11cb267a2a8e10787904af408b5239692020ac164944b37102989dcb4486807550c4f0dab4ca9290310d51b75215250e28e8b30c8390445219477505557c118aa321e9c8e570c6571a949252 0xcb8be3ca81ca4da912aa822ad479725549652754132ad4017ac8b82327bc5c1582846346287bf902a44acf4550a7a7a1580835aa1ea08f50455431d54017e0b539033ea6a00912a862b02e0c614218a21821d4895008b0a2628cce1b798586aefe0bc6503c3cb2f7aec20d2c5de0c2820a3ca918aa6fd043c02514c418a9203 0xfd2a62b6ab210ebc96ad2e315915940eaff4aa1c561c05a5790fe2aa298c8d0bf0d9ff30a1115887e820b8aac21f5c4cf55d0c4120bf0320caa29791ca012595564498c2a2f2864926900dc34042a09288e4b2d918b8438024a08a8c4c2873e6564705128162924a29abfca00aaa55124c4cb4cd534781524520135545564705 0x7cf42663fd826545e525140c515143051f141052694a1500850a01a814dc82482f11c984f26974945fc46c581468449621f0a1742de023557d2bc88f50514975fc0498c4a2fa884025d8808b7109d40a6a4023138ba5c2492cbfc788aea0755f325d492503d40a51494380f4a172ab88ad5083c0cf039498527d5c03f8075763 0x64ca045168249433ccdf04abcee2fabae63f892eb1b946a190594023ebbefe1caac898231558a91c80504701fc320ca8440217f942aa100ae6b1a9200e2afcf482b3aac3e84f2fb424c6958c884320104a44129cb8b2b2114a17ea988824b3848042a52482475580826f2f90083cb3f1fe052a6039ad624ff025558555cfc979 0x59d50492b329c838a1100899ea03aca8b951c864e1f27950241195c801050205142b110f268287163cf04050f1682495afd1c7 0 0) z z z z z z z) z z z z z z)
 open T8 in private def allData : T8 := n ad0 z z z z z z z
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c0_ok : checkRange allData 4 0 (BR.at allData 0 0) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c1_ok : checkRange allData 4 4 (BR.at allData 0 0) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c2_ok : checkRange allData 4 8 (BR.at allData 0 0) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c3_ok : checkRange allData 4 12 (BR.at allData 0 35) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c4_ok : checkRange allData 4 16 (BR.at allData 0 74) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c5_ok : checkRange allData 4 20 (BR.at allData 0 100) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c6_ok : checkRange allData 4 24 (BR.at allData 0 127) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c7_ok : checkRange allData 4 28 (BR.at allData 0 187) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c8_ok : checkRange allData 4 32 (BR.at allData 0 247) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c9_ok : checkRange allData 4 36 (BR.at allData 0 357) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c10_ok : checkRange allData 4 40 (BR.at allData 0 859) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c11_ok : checkRange allData 1 44 (BR.at allData 1 585) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c12_ok : checkRange allData 3 45 (BR.at allData 2 921) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c13_ok : checkRange allData 4 48 (BR.at allData 4 22) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c14_ok : checkRange allData 4 52 (BR.at allData 4 706) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c15_ok : checkRange allData 4 56 (BR.at allData 5 784) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c16_ok : checkRange allData 2 60 (BR.at allData 6 118) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c17_ok : checkRange allData 1 62 (BR.at allData 7 453) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c18_ok : checkRange allData 4 63 (BR.at allData 8 628) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c19_ok : checkRange allData 4 67 (BR.at allData 9 602) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c20_ok : checkRange allData 2 71 (BR.at allData 10 195) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c21_ok : checkRange allData 2 73 (BR.at allData 11 453) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c22_ok : checkRange allData 3 75 (BR.at allData 12 618) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c23_ok : checkRange allData 4 78 (BR.at allData 15 539) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c24_ok : checkRange allData 1 82 (BR.at allData 16 274) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c25_ok : checkRange allData 2 83 (BR.at allData 17 644) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c26_ok : checkRange allData 2 85 (BR.at allData 18 1019) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c27_ok : checkRange allData 4 87 (BR.at allData 20 436) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c28_ok : checkRange allData 1 91 (BR.at allData 21 46) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c29_ok : checkRange allData 2 92 (BR.at allData 22 1016) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c30_ok : checkRange allData 3 94 (BR.at allData 23 1007) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c31_ok : checkRange allData 4 97 (BR.at allData 25 305) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c32_ok : checkRange allData 1 101 (BR.at allData 26 342) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c33_ok : checkRange allData 4 102 (BR.at allData 27 784) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c34_ok : checkRange allData 1 106 (BR.at allData 29 625) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c35_ok : checkRange allData 3 107 (BR.at allData 30 652) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c36_ok : checkRange allData 3 110 (BR.at allData 32 190) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c37_ok : checkRange allData 2 113 (BR.at allData 34 309) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c38_ok : checkRange allData 2 115 (BR.at allData 36 587) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c39_ok : checkRange allData 1 117 (BR.at allData 38 129) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c40_ok : checkRange allData 2 118 (BR.at allData 39 114) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c41_ok : checkRange allData 4 120 (BR.at allData 40 133) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c42_ok : checkRange allData 3 124 (BR.at allData 40 947) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c43_ok : checkRange allData 3 127 (BR.at allData 42 484) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c44_ok : checkRange allData 3 130 (BR.at allData 43 702) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c45_ok : checkRange allData 2 133 (BR.at allData 44 793) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c46_ok : checkRange allData 2 135 (BR.at allData 45 779) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c47_ok : checkRange allData 4 137 (BR.at allData 46 783) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c48_ok : checkRange allData 4 141 (BR.at allData 46 864) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c49_ok : checkRange allData 4 145 (BR.at allData 46 944) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c50_ok : checkRange allData 4 149 (BR.at allData 47 43) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c51_ok : checkRange allData 4 153 (BR.at allData 47 99) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c52_ok : checkRange allData 4 157 (BR.at allData 47 146) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c53_ok : checkRange allData 4 161 (BR.at allData 47 207) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c54_ok : checkRange allData 4 165 (BR.at allData 47 257) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c55_ok : checkRange allData 4 169 (BR.at allData 47 329) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c56_ok : checkRange allData 4 173 (BR.at allData 47 390) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c57_ok : checkRange allData 4 177 (BR.at allData 47 475) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c58_ok : checkRange allData 4 181 (BR.at allData 47 528) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c59_ok : checkRange allData 4 185 (BR.at allData 47 578) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c60_ok : checkRange allData 4 189 (BR.at allData 47 614) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c61_ok : checkRange allData 4 193 (BR.at allData 47 635) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c62_ok : checkRange allData 4 197 (BR.at allData 47 682) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c63_ok : checkRange allData 4 201 (BR.at allData 47 755) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c64_ok : checkRange allData 4 205 (BR.at allData 47 859) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c65_ok : checkRange allData 4 209 (BR.at allData 47 879) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c66_ok : checkRange allData 4 213 (BR.at allData 47 924) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c67_ok : checkRange allData 4 217 (BR.at allData 47 996) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c68_ok : checkRange allData 4 221 (BR.at allData 48 17) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c69_ok : checkRange allData 4 225 (BR.at allData 48 60) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c70_ok : checkRange allData 4 229 (BR.at allData 48 134) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c71_ok : checkRange allData 4 233 (BR.at allData 48 233) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c72_ok : checkRange allData 4 237 (BR.at allData 48 253) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c73_ok : checkRange allData 4 241 (BR.at allData 48 305) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c74_ok : checkRange allData 4 245 (BR.at allData 48 394) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c75_ok : checkRange allData 4 249 (BR.at allData 48 510) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c76_ok : checkRange allData 4 253 (BR.at allData 48 554) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c77_ok : checkRange allData 4 257 (BR.at allData 48 598) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c78_ok : checkRange allData 4 261 (BR.at allData 48 698) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c79_ok : checkRange allData 4 265 (BR.at allData 48 800) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c80_ok : checkRange allData 4 269 (BR.at allData 48 860) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c81_ok : checkRange allData 4 273 (BR.at allData 48 936) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c82_ok : checkRange allData 4 277 (BR.at allData 48 982) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c83_ok : checkRange allData 4 281 (BR.at allData 49 2) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c84_ok : checkRange allData 4 285 (BR.at allData 49 46) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c85_ok : checkRange allData 4 289 (BR.at allData 49 90) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c86_ok : checkRange allData 4 293 (BR.at allData 49 134) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c87_ok : checkRange allData 4 297 (BR.at allData 49 178) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c88_ok : checkRange allData 4 301 (BR.at allData 49 222) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c89_ok : checkRange allData 4 305 (BR.at allData 49 322) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c90_ok : checkRange allData 4 309 (BR.at allData 49 422) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c91_ok : checkRange allData 2 313 (BR.at allData 51 556) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c92_ok : checkRange allData 4 315 (BR.at allData 52 728) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c93_ok : checkRange allData 4 319 (BR.at allData 54 415) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c94_ok : checkRange allData 3 323 (BR.at allData 55 883) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c95_ok : checkRange allData 4 326 (BR.at allData 56 875) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c96_ok : checkRange allData 4 330 (BR.at allData 57 593) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c97_ok : checkRange allData 1 334 (BR.at allData 58 160) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c98_ok : checkRange allData 3 335 (BR.at allData 59 906) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c99_ok : checkRange allData 3 338 (BR.at allData 61 996) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c100_ok : checkRange allData 4 341 (BR.at allData 63 114) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c101_ok : checkRange allData 4 345 (BR.at allData 63 696) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c102_ok : checkRange allData 4 349 (BR.at allData 63 820) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c103_ok : checkRange allData 1 353 (BR.at allData 64 586) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c104_ok : checkRange allData 2 354 (BR.at allData 66 277) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c105_ok : checkRange allData 4 356 (BR.at allData 67 311) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c106_ok : checkRange allData 4 360 (BR.at allData 68 214) = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private def c107_ok : checkRange allData 4 364 (BR.at allData 68 579) = true := by decide +kernel
 
 private theorem core_false {g : Table} (hp : Packet g) (hm : NoMono5 g)
@@ -1573,149 +1361,6 @@ private theorem core_false {g : Table} (hp : Packet g) (hm : NoMono5 g)
   have hzero : multiLits.get 9 367 = 0 := by decide +kernel
   rw [hzero] at hlast
   exact not_holds_empty (val g) hlast
-
-private theorem packet_middle {g : Table} (hp : Packet g) {a b c d : P} {t : Bool}
-    (ab : a < b) (bc : b < c) (cd : c < d) (h1 : g a b c = t) (h2 : g b c d = t) :
-    g a b d = t ∧ g a c d = t := by
-  rcases hp a b c d ab bc cd with h | h | h <;> simp_all
-
-private theorem chain_triple {g : Table} (hp : Packet g) {S : Finset P} {t : Bool}
-    (hch : ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, a < b → b < c → (∀ x ∈ S, a < x → x < c → x = b) → g a b c = t)
-    (a b c : P) (ha : a ∈ S) (hb : b ∈ S) (hc : c ∈ S) (ab : a < b) (bc : b < c) : g a b c = t := by
-  classical
-  by_cases hcon : ∀ x ∈ S, a < x → x < c → x = b
-  · exact hch a ha b hb c hc ab bc hcon
-  · push Not at hcon
-    obtain ⟨x, hx, ax, xc, ne⟩ := hcon
-    rcases lt_or_gt_of_ne ne with xb | bx
-    · exact (packet_middle hp ax xb bc (chain_triple hp hch a x b ha hx hb ax xb) (chain_triple hp hch x b c hx hb hc xb bc)).2
-    · exact (packet_middle hp ab bx xc (chain_triple hp hch a b x ha hb hx ab bx) (chain_triple hp hch b x c hb hx hc bx xc)).1
-termination_by c.val - a.val
-decreasing_by
-  all_goals
-    first
-    | exact Nat.sub_lt_sub_right (Nat.le_of_lt ab) bc
-    | exact Nat.sub_lt_sub_left (ab.trans bc) ax
-    | exact Nat.sub_lt_sub_right (Nat.le_of_lt (ab.trans bx)) xc
-    | exact Nat.sub_lt_sub_left (ab.trans bc) ab
-
-private theorem card_cons {a : P} {S : Finset P} (h : ∀ x ∈ S, a < x) :
-    (insert a S).card = S.card + 1 :=
-  Finset.card_insert_of_notMem fun ha => (lt_irrefl a) (h a ha)
-
-private theorem chain3_of {g : Table} {t : Bool} {a b c : P} (ab : a < b) (bc : b < c) (h1 : g a b c = t) :
-    ∀ u ∈ ({a, b, c} : Finset P), ∀ v ∈ ({a, b, c} : Finset P), ∀ w ∈ ({a, b, c} : Finset P),
-      u < v → v < w → (∀ x ∈ ({a, b, c} : Finset P), u < x → x < w → x = v) → g u v w = t := by
-  intro u hu v hv w hw uv vw _
-  have hab : a.val < b.val := ab; have hbc : b.val < c.val := bc
-  have huv : u.val < v.val := uv; have hvw : v.val < w.val := vw
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv hw
-  rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl <;> rcases hw with rfl | rfl | rfl <;>
-    first | exact h1 | omega
-
-private theorem chain4_of {g : Table} {t : Bool} {a b c d : P} (ab : a < b) (bc : b < c) (cd : c < d)
-    (h1 : g a b c = t) (h2 : g b c d = t) :
-    ∀ u ∈ ({a, b, c, d} : Finset P), ∀ v ∈ ({a, b, c, d} : Finset P), ∀ w ∈ ({a, b, c, d} : Finset P),
-      u < v → v < w → (∀ x ∈ ({a, b, c, d} : Finset P), u < x → x < w → x = v) → g u v w = t := by
-  intro u hu v hv w hw uv vw hcon
-  have hab : a.val < b.val := ab; have hbc : b.val < c.val := bc; have hcd : c.val < d.val := cd
-  have huv : u.val < v.val := uv; have hvw : v.val < w.val := vw
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv hw
-  rcases hu with rfl | rfl | rfl | rfl
-  · have hv' : v = b := by
-      rcases hv with rfl | rfl | rfl | rfl
-      · omega
-      · rfl
-      · exact (hcon b (by simp) ab (bc.trans vw)).symm
-      · rcases hw with rfl | rfl | rfl | rfl <;> omega
-    subst hv'
-    rcases hw with rfl | rfl | rfl | rfl
-    · omega
-    · omega
-    · exact h1
-    · exfalso; have := hcon c (by simp) (ab.trans bc) cd; exact bc.ne' this
-  · rcases hv with rfl | rfl | rfl | rfl <;> rcases hw with rfl | rfl | rfl | rfl <;>
-      first | exact h2 | omega
-  · rcases hv with rfl | rfl | rfl | rfl <;> rcases hw with rfl | rfl | rfl | rfl <;> omega
-  · rcases hv with rfl | rfl | rfl | rfl <;> omega
-
-private theorem chain5_of {g : Table} {t : Bool} {a b c d e : P}
-    (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e)
-    (h1 : g a b c = t) (h2 : g b c d = t) (h3 : g c d e = t) :
-    ∀ u ∈ ({a, b, c, d, e} : Finset P), ∀ v ∈ ({a, b, c, d, e} : Finset P), ∀ w ∈ ({a, b, c, d, e} : Finset P),
-      u < v → v < w → (∀ x ∈ ({a, b, c, d, e} : Finset P), u < x → x < w → x = v) → g u v w = t := by
-  intro u hu v hv w hw uv vw hcon
-  have hab : a.val < b.val := ab; have hbc : b.val < c.val := bc
-  have hcd : c.val < d.val := cd; have hde : d.val < e.val := de
-  have huv : u.val < v.val := uv; have hvw : v.val < w.val := vw
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-  rcases hu with rfl | hu'
-  · simp only [Finset.mem_insert, Finset.mem_singleton] at hv hw
-    have hv' : v = b := by
-      rcases hv with rfl | rfl | rfl | rfl | rfl
-      · omega
-      · rfl
-      · exact (hcon b (by simp) ab (bc.trans vw)).symm
-      · exact (hcon b (by simp) ab ((bc.trans cd).trans vw)).symm
-      · rcases hw with rfl | rfl | rfl | rfl | rfl <;> omega
-    subst hv'
-    rcases hw with rfl | rfl | rfl | rfl | rfl
-    · omega
-    · omega
-    · exact h1
-    · exfalso; exact bc.ne' (hcon c (by simp) (ab.trans bc) cd)
-    · exfalso; exact bc.ne' (hcon c (by simp) (ab.trans bc) (cd.trans de))
-  · have hv' : v ∈ ({b, c, d, e} : Finset P) := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hv hu' ⊢
-      rcases hv with rfl | hv'
-      · rcases hu' with rfl | rfl | rfl | rfl <;> omega
-      · exact hv'
-    have hw' : w ∈ ({b, c, d, e} : Finset P) := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw hu' ⊢
-      rcases hw with rfl | hw'
-      · rcases hu' with rfl | rfl | rfl | rfl <;> omega
-      · exact hw'
-    exact chain4_of bc cd de h2 h3 u (by simpa using hu') v hv' w hw' uv vw (fun x hx => hcon x (Finset.mem_insert_of_mem hx))
-
-private theorem chain6_of {g : Table} {t : Bool} {a b c d e f : P}
-    (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e) (ef : e < f)
-    (h1 : g a b c = t) (h2 : g b c d = t) (h3 : g c d e = t) (h4 : g d e f = t) :
-    ∀ u ∈ ({a, b, c, d, e, f} : Finset P), ∀ v ∈ ({a, b, c, d, e, f} : Finset P), ∀ w ∈ ({a, b, c, d, e, f} : Finset P),
-      u < v → v < w → (∀ x ∈ ({a, b, c, d, e, f} : Finset P), u < x → x < w → x = v) → g u v w = t := by
-  intro u hu v hv w hw uv vw hcon
-  have hab : a.val < b.val := ab; have hbc : b.val < c.val := bc
-  have hcd : c.val < d.val := cd; have hde : d.val < e.val := de; have hef : e.val < f.val := ef
-  have huv : u.val < v.val := uv; have hvw : v.val < w.val := vw
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-  rcases hu with rfl | hu'
-  · simp only [Finset.mem_insert, Finset.mem_singleton] at hv hw
-    have hv' : v = b := by
-      rcases hv with rfl | rfl | rfl | rfl | rfl | rfl
-      · omega
-      · rfl
-      · exact (hcon b (by simp) ab (bc.trans vw)).symm
-      · exact (hcon b (by simp) ab ((bc.trans cd).trans vw)).symm
-      · exact (hcon b (by simp) ab (((bc.trans cd).trans de).trans vw)).symm
-      · rcases hw with rfl | rfl | rfl | rfl | rfl | rfl <;> omega
-    subst hv'
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
-    · omega
-    · omega
-    · exact h1
-    · exfalso; exact bc.ne' (hcon c (by simp) (ab.trans bc) cd)
-    · exfalso; exact bc.ne' (hcon c (by simp) (ab.trans bc) (cd.trans de))
-    · exfalso; exact bc.ne' (hcon c (by simp) (ab.trans bc) ((cd.trans de).trans ef))
-  · have hv' : v ∈ ({b, c, d, e, f} : Finset P) := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hv hu' ⊢
-      rcases hv with rfl | hv'
-      · rcases hu' with rfl | rfl | rfl | rfl | rfl <;> omega
-      · exact hv'
-    have hw' : w ∈ ({b, c, d, e, f} : Finset P) := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw hu' ⊢
-      rcases hw with rfl | hw'
-      · rcases hu' with rfl | rfl | rfl | rfl | rfl <;> omega
-      · exact hw'
-    exact chain5_of bc cd de ef h2 h3 h4 u (by simpa using hu') v hv' w hw' uv vw (fun x hx => hcon x (Finset.mem_insert_of_mem hx))
 
 end OMA.E107S112B9FFT
 

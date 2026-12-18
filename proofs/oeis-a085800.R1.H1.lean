@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a085800_R1
 
 -- Step oeis-a085800.R1.H1: hypothesis H1 of reduction oeis-a085800.R1
--- Credit: @rongou
 
 namespace OMA.P_oeis_a085800_R1_H1
 
@@ -22,7 +21,7 @@ private lemma sum_extendedStaircase (k : ℕ) (hk : 1 ≤ k) :
         have hik : i < k := mem_range.mp hi
         unfold extendedStaircase
         split_ifs <;> omega
-      rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range,
+      rw [sum_congr rfl hterm, sum_add_distrib, sum_const, card_range,
         smul_eq_mul, mul_one]
     have hlast : extendedStaircase (k + 1) k = 1 := by
       unfold extendedStaircase
@@ -48,7 +47,7 @@ private lemma exists_extendedStaircase_partition (k : ℕ) (hk : 6 ≤ k) :
     split_ifs <;> omega
   have hL_sum : L.sum = n := by
     have hs : L.sum = ∑ i ∈ range k, extendedStaircase k i := by
-      simp [L, Finset.sum_range]
+      simp [L, sum_range]
       rw [← List.sum_ofFn]
       congr 1
       apply List.ext_getElem
@@ -99,7 +98,7 @@ private noncomputable def setCoeff {n : ℕ} (P : MvPolynomial (Fin n) ℤ) (S :
   if hS : S.card = n then P.coeff (expOfSet S hS) else 0
 
 private def revCompl (n : ℕ) (S : Finset ℕ) : Finset ℕ :=
-  (Finset.range (2 * n) \ S).image (fun x => 2 * n - 1 - x)
+  (range (2 * n) \ S).image (fun x => 2 * n - 1 - x)
 
 private lemma descOfSet_strictAnti {n : ℕ} (S : Finset ℕ) (hS : S.card = n) :
     StrictAnti (descOfSet S hS) := by
@@ -112,24 +111,24 @@ private lemma descOfSet_mem {n : ℕ} (S : Finset ℕ) (hS : S.card = n) (i : Fi
   S.orderEmbOfFin_mem hS i.rev
 
 private lemma descOfSet_image {n : ℕ} (S : Finset ℕ) (hS : S.card = n) :
-    Finset.univ.image (descOfSet S hS) = S := by
-  apply Finset.eq_of_subset_of_card_le
+    univ.image (descOfSet S hS) = S := by
+  apply eq_of_subset_of_card_le
   · intro x hx
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hx
     exact descOfSet_mem S hS i
-  · rw [Finset.card_image_of_injective _ (descOfSet_strictAnti S hS).injective,
-      Finset.card_univ, Fintype.card_fin, hS]
+  · rw [card_image_of_injective _ (descOfSet_strictAnti S hS).injective,
+      card_univ, Fintype.card_fin, hS]
 
 private lemma descOfSet_eq_of_strictAnti {n : ℕ} (f : Fin n → ℕ) (hf : StrictAnti f) :
-    ∃ hS : (Finset.univ.image f).card = n, descOfSet (Finset.univ.image f) hS = f := by
-  have hS : (Finset.univ.image f).card = n := by
-    rw [Finset.card_image_of_injective _ hf.injective, Finset.card_univ, Fintype.card_fin]
+    ∃ hS : (univ.image f).card = n, descOfSet (univ.image f) hS = f := by
+  have hS : (univ.image f).card = n := by
+    rw [card_image_of_injective _ hf.injective, card_univ, Fintype.card_fin]
   refine ⟨hS, ?_⟩
   let g : Fin n ↪o ℕ :=
     OrderEmbedding.ofStrictMono (fun i => f i.rev) fun a b hab => hf (Fin.rev_lt_rev.mpr hab)
-  have hg_mem : ∀ i, g i ∈ Finset.univ.image f := fun i => Finset.mem_image_of_mem f (mem_univ _)
-  have hg_eq : (g : Fin n → ℕ) = ((Finset.univ.image f).orderEmbOfFin hS : Fin n → ℕ) :=
-    Finset.orderEmbOfFin_unique hS hg_mem g.strictMono
+  have hg_mem : ∀ i, g i ∈ univ.image f := fun i => mem_image_of_mem f (mem_univ _)
+  have hg_eq : (g : Fin n → ℕ) = ((univ.image f).orderEmbOfFin hS : Fin n → ℕ) :=
+    orderEmbOfFin_unique hS hg_mem g.strictMono
   funext i
   unfold descOfSet
   rw [← congrFun hg_eq i.rev]
@@ -163,16 +162,16 @@ private lemma beta_strictAnti {n : ℕ} (s : Nat.Partition n) :
   omega
 
 private lemma revCompl_subset {n : ℕ} (S : Finset ℕ) :
-    revCompl n S ⊆ Finset.range (2 * n) := by
+    revCompl n S ⊆ range (2 * n) := by
   intro y hy
-  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-  have hx' : x < 2 * n := Finset.mem_range.mp (Finset.mem_sdiff.mp hx).1
-  exact Finset.mem_range.mpr (by omega)
+  obtain ⟨x, hx, rfl⟩ := mem_image.mp hy
+  have hx' : x < 2 * n := mem_range.mp (mem_sdiff.mp hx).1
+  exact mem_range.mpr (by omega)
 
 private lemma mem_revCompl_iff {n : ℕ} {S : Finset ℕ} (y : ℕ) :
     y ∈ revCompl n S ↔ y < 2 * n ∧ 2 * n - 1 - y ∉ S := by
   unfold revCompl
-  simp only [Finset.mem_image, Finset.mem_sdiff, Finset.mem_range]
+  simp only [mem_image, mem_sdiff, mem_range]
   constructor
   · rintro ⟨x, ⟨hx1, hx2⟩, rfl⟩
     refine ⟨by omega, ?_⟩
@@ -180,24 +179,24 @@ private lemma mem_revCompl_iff {n : ℕ} {S : Finset ℕ} (y : ℕ) :
   · rintro ⟨hy1, hy2⟩
     exact ⟨2 * n - 1 - y, ⟨by omega, hy2⟩, by omega⟩
 
-private lemma revCompl_card {n : ℕ} {S : Finset ℕ} (hsub : S ⊆ Finset.range (2 * n))
+private lemma revCompl_card {n : ℕ} {S : Finset ℕ} (hsub : S ⊆ range (2 * n))
     (hS : S.card = n) : (revCompl n S).card = n := by
   unfold revCompl
-  rw [Finset.card_image_of_injOn]
-  · rw [Finset.card_sdiff_of_subset hsub, Finset.card_range, hS]
+  rw [card_image_of_injOn]
+  · rw [card_sdiff_of_subset hsub, card_range, hS]
     omega
   · intro x hx y hy hxy
-    have hx' : x < 2 * n := Finset.mem_range.mp (Finset.mem_sdiff.mp hx).1
-    have hy' : y < 2 * n := Finset.mem_range.mp (Finset.mem_sdiff.mp hy).1
+    have hx' : x < 2 * n := mem_range.mp (mem_sdiff.mp hx).1
+    have hy' : y < 2 * n := mem_range.mp (mem_sdiff.mp hy).1
     dsimp only at hxy
     omega
 
-private lemma revCompl_range (n : ℕ) : revCompl n (Finset.range n) = Finset.range n := by
+private lemma revCompl_range (n : ℕ) : revCompl n (range n) = range n := by
   ext y
-  rw [mem_revCompl_iff, Finset.mem_range, Finset.mem_range]
+  rw [mem_revCompl_iff, mem_range, mem_range]
   omega
 
-private lemma revCompl_invol {n : ℕ} {S : Finset ℕ} (hsub : S ⊆ Finset.range (2 * n)) :
+private lemma revCompl_invol {n : ℕ} {S : Finset ℕ} (hsub : S ⊆ range (2 * n)) :
     revCompl n (revCompl n S) = S := by
   ext y
   rw [mem_revCompl_iff, mem_revCompl_iff]
@@ -207,7 +206,7 @@ private lemma revCompl_invol {n : ℕ} {S : Finset ℕ} (hsub : S ⊆ Finset.ran
     apply hnot
     exact ⟨by omega, by rwa [show 2 * n - 1 - (2 * n - 1 - y) = y by omega]⟩
   · intro hy
-    have hylt : y < 2 * n := Finset.mem_range.mp (hsub hy)
+    have hylt : y < 2 * n := mem_range.mp (hsub hy)
     refine ⟨hylt, ?_⟩
     rintro ⟨_, hnot⟩
     apply hnot
@@ -217,36 +216,36 @@ private lemma beta_conjugate_eq_revCompl {n k : ℕ} (hk : 6 ≤ k) (hn : n = k 
     (c s : Nat.Partition n)
     (hc : ∀ i : Fin n, rowLength c i.val = extendedStaircase k i.val)
     (hs : ∀ i : Fin n, rowLength s i.val =
-      ((Finset.range k).filter (fun j => i.val < extendedStaircase k j)).card) :
-    Finset.univ.image (fun i : Fin n => rowLength s i.val + (n - 1 - i.val)) =
-      revCompl n (Finset.univ.image (fun i : Fin n => rowLength c i.val + (n - 1 - i.val))) := by
+      ((range k).filter (fun j => i.val < extendedStaircase k j)).card) :
+    univ.image (fun i : Fin n => rowLength s i.val + (n - 1 - i.val)) =
+      revCompl n (univ.image (fun i : Fin n => rowLength c i.val + (n - 1 - i.val))) := by
   have hkn : k + 2 ≤ n := by
     have : 2 * (k * (k + 1) / 2) = k * (k + 1) := by
       have hev : 2 ∣ k * (k + 1) := (Nat.even_mul_succ_self k).two_dvd
       exact Nat.mul_div_cancel' hev
     nlinarith
-  let Bc := Finset.univ.image (fun i : Fin n => rowLength c i.val + (n - 1 - i.val))
-  let Bs := Finset.univ.image (fun i : Fin n => rowLength s i.val + (n - 1 - i.val))
+  let Bc := univ.image (fun i : Fin n => rowLength c i.val + (n - 1 - i.val))
+  let Bs := univ.image (fun i : Fin n => rowLength s i.val + (n - 1 - i.val))
   have hBc_card : Bc.card = n := by
-    rw [Finset.card_image_of_injective _ (beta_strictAnti c).injective, Finset.card_univ, Fintype.card_fin]
+    rw [card_image_of_injective _ (beta_strictAnti c).injective, card_univ, Fintype.card_fin]
   have hBs_card : Bs.card = n := by
-    rw [Finset.card_image_of_injective _ (beta_strictAnti s).injective, Finset.card_univ, Fintype.card_fin]
-  have hBc_sub : Bc ⊆ Finset.range (2 * n) := by
+    rw [card_image_of_injective _ (beta_strictAnti s).injective, card_univ, Fintype.card_fin]
+  have hBc_sub : Bc ⊆ range (2 * n) := by
     intro x hx
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx
-    rw [hc j, Finset.mem_range]
+    obtain ⟨j, _, rfl⟩ := mem_image.mp hx
+    rw [hc j, mem_range]
     unfold extendedStaircase
     split_ifs <;> omega
-  apply Finset.eq_of_subset_of_card_le
+  apply eq_of_subset_of_card_le
   · intro y hy
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hy
     rw [mem_revCompl_iff]
     have hsi_le : rowLength s i.val ≤ k := by
       rw [hs i]
-      exact (Finset.card_filter_le _ _).trans (by simp)
+      exact (card_filter_le _ _).trans (by simp)
     refine ⟨by omega, ?_⟩
     intro hmem
-    obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hmem
+    obtain ⟨j, _, hj⟩ := mem_image.mp hmem
     have hsum : rowLength s i.val + rowLength c j.val = i.val + j.val + 1 := by omega
     rw [hc j, hs i] at hsum
     have hanti_es : ∀ a b : ℕ, a ≤ b → extendedStaircase k b ≤ extendedStaircase k a := by
@@ -259,24 +258,24 @@ private lemma beta_conjugate_eq_revCompl {n k : ℕ} (hk : 6 ≤ k) (hn : n = k 
         have : extendedStaircase k j.val = 0 := by
           unfold extendedStaircase; split_ifs <;> omega
         omega
-      have hsub : Finset.range (j.val + 1) ⊆
-          (Finset.range k).filter (fun l => i.val < extendedStaircase k l) := by
+      have hsub : range (j.val + 1) ⊆
+          (range k).filter (fun l => i.val < extendedStaircase k l) := by
         intro l hl
-        rw [Finset.mem_range] at hl
-        rw [Finset.mem_filter, Finset.mem_range]
+        rw [mem_range] at hl
+        rw [mem_filter, mem_range]
         exact ⟨by omega, lt_of_lt_of_le hlt (hanti_es l j.val (by omega))⟩
-      have hcard : j.val + 1 ≤ ((Finset.range k).filter (fun l => i.val < extendedStaircase k l)).card := by
+      have hcard : j.val + 1 ≤ ((range k).filter (fun l => i.val < extendedStaircase k l)).card := by
         simpa using Finset.card_le_card hsub
       omega
-    · have hsub : (Finset.range k).filter (fun l => i.val < extendedStaircase k l) ⊆
-          Finset.range j.val := by
+    · have hsub : (range k).filter (fun l => i.val < extendedStaircase k l) ⊆
+          range j.val := by
         intro l hl
-        rw [Finset.mem_filter, Finset.mem_range] at hl
-        rw [Finset.mem_range]
+        rw [mem_filter, mem_range] at hl
+        rw [mem_range]
         by_contra hge
         have hle := hanti_es j.val l (by omega)
         omega
-      have hcard : ((Finset.range k).filter (fun l => i.val < extendedStaircase k l)).card ≤ j.val := by
+      have hcard : ((range k).filter (fun l => i.val < extendedStaircase k l)).card ≤ j.val := by
         simpa using Finset.card_le_card hsub
       omega
   · rw [revCompl_card hBc_sub hBc_card, hBs_card]
@@ -284,7 +283,7 @@ private lemma beta_conjugate_eq_revCompl {n k : ℕ} (hk : 6 ≤ k) (hn : n = k 
 /-! ### Part 3: Antisymmetric polynomials and signed rim-hook formula -/
 
 private noncomputable def vand (n : ℕ) : MvPolynomial (Fin n) ℤ :=
-  ∏ ij ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun ij => ij.1 < ij.2),
+  ∏ ij ∈ (univ : Finset (Fin n × Fin n)).filter (fun ij => ij.1 < ij.2),
     (X ij.1 - X ij.2)
 
 private noncomputable def powSum (n r : ℕ) : MvPolynomial (Fin n) ℤ :=
@@ -298,10 +297,10 @@ private lemma vand_antisymm (n : ℕ) : IsAntisymm (vand n) := by
   let V := Matrix.vandermonde (fun a : Fin n => -(X a : MvPolynomial (Fin n) ℤ))
   have hvand : vand n = V.det := by
     unfold vand
-    rw [Matrix.det_vandermonde, Finset.prod_filter, ← Finset.univ_product_univ, Finset.prod_product]
-    apply Finset.prod_congr rfl
+    rw [Matrix.det_vandermonde, prod_filter, ← univ_product_univ, prod_product]
+    apply prod_congr rfl
     intro a _
-    rw [← Finset.prod_filter]
+    rw [← prod_filter]
     congr 1
     · ext b; simp
     · funext b; dsimp [V]; ring
@@ -358,7 +357,7 @@ private lemma coeff_shift_right {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (hP : I
       (∀ a : Fin n, i < a.val → a.val ≤ i + m → f ⟨i, by omega⟩ < f a) →
       (∀ a : Fin n, i + m < a.val → f a < f ⟨i, by omega⟩) →
       P.coeff (Finsupp.equivFunOnFinite.symm f) =
-        (-1 : ℤ) ^ m * setCoeff P (Finset.univ.image f) := by
+        (-1 : ℤ) ^ m * setCoeff P (univ.image f) := by
   intro m
   induction m with
   | zero =>
@@ -388,9 +387,9 @@ private lemma coeff_shift_right {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (hP : I
     have hf'_other : ∀ x : Fin n, x ≠ u → x ≠ v → f' x = f x := by
       intro x hxu hxv
       simp [f', Equiv.swap_apply_of_ne_of_ne hxu hxv]
-    have himg : Finset.univ.image f' = Finset.univ.image f := by
+    have himg : univ.image f' = univ.image f := by
       ext y
-      simp only [Finset.mem_image, Finset.mem_univ, true_and, f', Function.comp]
+      simp only [mem_image, mem_univ, true_and, f', Function.comp]
       constructor
       · rintro ⟨x, rfl⟩; exact ⟨Equiv.swap u v x, rfl⟩
       · rintro ⟨x, rfl⟩; exact ⟨Equiv.swap u v x, by simp⟩
@@ -455,11 +454,11 @@ private lemma setCoeff_mul_psum {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (hP : I
   unfold setCoeff
   rw [dif_pos hS]
   unfold powSum
-  rw [Finset.mul_sum, coeff_sum]
+  rw [mul_sum, coeff_sum]
   let e : Fin n →₀ ℕ := expOfSet S hS
   let d : Fin n → ℕ := descOfSet S hS
   have hd_anti : StrictAnti d := descOfSet_strictAnti S hS
-  have hd_img : Finset.univ.image d = S := descOfSet_image S hS
+  have hd_img : univ.image d = S := descOfSet_image S hS
   have hterm : ∀ i : Fin n,
       (P * (X i : MvPolynomial (Fin n) ℤ) ^ r).coeff e =
       if r ≤ d i ∧ d i - r ∉ S then
@@ -487,63 +486,63 @@ private lemma setCoeff_mul_psum {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (hP : I
       by_cases hmem : d i - r ∈ S
       · rw [if_neg (by tauto)]
         rw [← hd_img] at hmem
-        obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hmem
+        obtain ⟨j, _, hj⟩ := mem_image.mp hmem
         have hij : i ≠ j := by
           intro h; subst h; omega
         apply coeff_eq_zero_of_eq hP i j hij f
         simp [f, hij.symm, hj]
       · rw [if_pos ⟨hle, hmem⟩]
-        let M : Finset (Fin n) := Finset.univ.filter (fun x => i < x ∧ d i - r < d x)
+        let M : Finset (Fin n) := univ.filter (fun x => i < x ∧ d i - r < d x)
         let m : ℕ := M.card
         have hm_eq : m = (S.filter (fun b => d i - r < b ∧ b < d i)).card := by
           unfold m M
-          refine Finset.card_bij (fun x _ => d x) ?_ ?_ ?_
+          refine card_bij (fun x _ => d x) ?_ ?_ ?_
           · intro x hx
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+            simp only [mem_filter, mem_univ, true_and] at hx ⊢
             exact ⟨descOfSet_mem S hS x, hx.2, hd_anti hx.1⟩
           · intro x _ y _ hxy; exact hd_anti.injective hxy
           · intro b hb
-            simp only [Finset.mem_filter] at hb
-            have hbS : b ∈ Finset.univ.image d := hd_img ▸ hb.1
-            obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hbS
+            simp only [mem_filter] at hb
+            have hbS : b ∈ univ.image d := hd_img ▸ hb.1
+            obtain ⟨x, _, rfl⟩ := mem_image.mp hbS
             refine ⟨x, ?_, rfl⟩
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+            simp only [mem_filter, mem_univ, true_and]
             have hix : i < x := by
               by_contra hle'
               have := hd_anti.antitone (le_of_not_gt hle')
               omega
             exact ⟨hix, hb.2.1⟩
         have hm_le : i.val + m < n := by
-          have hsub : M ⊆ Finset.univ.filter (fun x : Fin n => i.val < x.val) := by
+          have hsub : M ⊆ univ.filter (fun x : Fin n => i.val < x.val) := by
             intro x hx
-            simp only [M, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+            simp only [M, mem_filter, mem_univ, true_and] at hx ⊢
             exact hx.1
-          have hc1 : m ≤ (Finset.univ.filter (fun x : Fin n => i.val < x.val)).card :=
-            Finset.card_le_card hsub
-          have hc2 : (Finset.univ.filter (fun x : Fin n => i.val < x.val)).card = n - 1 - i.val := by
-            have hbij : (Finset.univ.filter (fun x : Fin n => i.val < x.val)).card =
-                (Finset.range (n - 1 - i.val)).card := by
-              refine Finset.card_bij (fun x _ => x.val - i.val - 1) ?_ ?_ ?_
+          have hc1 : m ≤ (univ.filter (fun x : Fin n => i.val < x.val)).card :=
+            card_le_card hsub
+          have hc2 : (univ.filter (fun x : Fin n => i.val < x.val)).card = n - 1 - i.val := by
+            have hbij : (univ.filter (fun x : Fin n => i.val < x.val)).card =
+                (range (n - 1 - i.val)).card := by
+              refine card_bij (fun x _ => x.val - i.val - 1) ?_ ?_ ?_
               · intro x hx
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-                simp only [Finset.mem_range]
+                simp only [mem_filter, mem_univ, true_and] at hx
+                simp only [mem_range]
                 have := x.isLt
                 omega
               · intro x hx y hy hxy
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+                simp only [mem_filter, mem_univ, true_and] at hx hy
                 ext; omega
               · intro t ht
-                rw [Finset.mem_range] at ht
+                rw [mem_range] at ht
                 refine ⟨⟨i.val + 1 + t, by omega⟩, ?_, by dsimp; omega⟩
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+                simp only [mem_filter, mem_univ, true_and]
                 omega
-            rw [hbij, Finset.card_range]
+            rw [hbij, card_range]
           have := i.isLt
           omega
-        have himg_f : Finset.univ.image f = (S.erase (d i)) ∪ {d i - r} := by
+        have himg_f : univ.image f = (S.erase (d i)) ∪ {d i - r} := by
           ext y
-          simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_union,
-            Finset.mem_erase, Finset.mem_singleton]
+          simp only [mem_image, mem_univ, true_and, mem_union,
+            mem_erase, mem_singleton]
           constructor
           · rintro ⟨x, rfl⟩
             by_cases hxi : x = i
@@ -553,7 +552,7 @@ private lemma setCoeff_mul_psum {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (hP : I
               · simp [f, hxi]; exact descOfSet_mem S hS x
           · rintro (⟨hne, hyS⟩ | rfl)
             · rw [← hd_img] at hyS
-              obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hyS
+              obtain ⟨x, _, rfl⟩ := mem_image.mp hyS
               have hxi : x ≠ i := fun h => hne (congrArg d h)
               exact ⟨x, by simp [f, hxi]⟩
             · exact ⟨i, by simp [f]⟩
@@ -577,33 +576,33 @@ private lemma setCoeff_mul_psum {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (hP : I
           rw [heq_i]
           simp only [f, ↓reduceIte, hai]
           by_contra hle'
-          have hsub : M ⊆ Finset.univ.filter (fun x : Fin n => i.val < x.val ∧ x.val < a.val) := by
+          have hsub : M ⊆ univ.filter (fun x : Fin n => i.val < x.val ∧ x.val < a.val) := by
             intro x hx
-            simp only [M, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+            simp only [M, mem_filter, mem_univ, true_and] at hx ⊢
             refine ⟨hx.1, ?_⟩
             by_contra hge
             have hxa : d x ≤ d a := hd_anti.antitone (le_of_not_gt hge)
             omega
-          have hcard_le : m ≤ (Finset.univ.filter (fun x : Fin n => i.val < x.val ∧ x.val < a.val)).card :=
-            Finset.card_le_card hsub
-          have hcard_eq : (Finset.univ.filter (fun x : Fin n => i.val < x.val ∧ x.val < a.val)).card =
+          have hcard_le : m ≤ (univ.filter (fun x : Fin n => i.val < x.val ∧ x.val < a.val)).card :=
+            card_le_card hsub
+          have hcard_eq : (univ.filter (fun x : Fin n => i.val < x.val ∧ x.val < a.val)).card =
               a.val - i.val - 1 := by
-            have hbij : (Finset.univ.filter (fun x : Fin n => i.val < x.val ∧ x.val < a.val)).card =
-                (Finset.range (a.val - i.val - 1)).card := by
-              refine Finset.card_bij (fun x _ => x.val - i.val - 1) ?_ ?_ ?_
+            have hbij : (univ.filter (fun x : Fin n => i.val < x.val ∧ x.val < a.val)).card =
+                (range (a.val - i.val - 1)).card := by
+              refine card_bij (fun x _ => x.val - i.val - 1) ?_ ?_ ?_
               · intro x hx
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-                simp only [Finset.mem_range]; omega
+                simp only [mem_filter, mem_univ, true_and] at hx
+                simp only [mem_range]; omega
               · intro x hx y hy hxy
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+                simp only [mem_filter, mem_univ, true_and] at hx hy
                 ext; omega
               · intro t ht
-                rw [Finset.mem_range] at ht
+                rw [mem_range] at ht
                 have ha_lt := a.isLt
                 refine ⟨⟨i.val + 1 + t, by omega⟩, ?_, by dsimp; omega⟩
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+                simp only [mem_filter, mem_univ, true_and]
                 omega
-            rw [hbij, Finset.card_range]
+            rw [hbij, card_range]
           omega
         · intro a ha
           have hai : a ≠ i := fun h => by subst h; omega
@@ -613,54 +612,54 @@ private lemma setCoeff_mul_psum {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (hP : I
           have hne_val : d a ≠ d i - r := fun h => hmem (h ▸ descOfSet_mem S hS a)
           by_contra hge
           have hlt' : d i - r < d a := by omega
-          have hsub : Finset.univ.filter (fun x : Fin n => i.val < x.val ∧ x.val ≤ a.val) ⊆ M := by
+          have hsub : univ.filter (fun x : Fin n => i.val < x.val ∧ x.val ≤ a.val) ⊆ M := by
             intro x hx
-            simp only [M, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+            simp only [M, mem_filter, mem_univ, true_and] at hx ⊢
             refine ⟨hx.1, lt_of_lt_of_le hlt' (hd_anti.antitone hx.2)⟩
-          have hcard_le : (Finset.univ.filter (fun x : Fin n => i.val < x.val ∧ x.val ≤ a.val)).card ≤ m :=
-            Finset.card_le_card hsub
-          have hcard_eq : (Finset.univ.filter (fun x : Fin n => i.val < x.val ∧ x.val ≤ a.val)).card =
+          have hcard_le : (univ.filter (fun x : Fin n => i.val < x.val ∧ x.val ≤ a.val)).card ≤ m :=
+            card_le_card hsub
+          have hcard_eq : (univ.filter (fun x : Fin n => i.val < x.val ∧ x.val ≤ a.val)).card =
               a.val - i.val := by
-            have hbij : (Finset.univ.filter (fun x : Fin n => i.val < x.val ∧ x.val ≤ a.val)).card =
-                (Finset.range (a.val - i.val)).card := by
-              refine Finset.card_bij (fun x _ => x.val - i.val - 1) ?_ ?_ ?_
+            have hbij : (univ.filter (fun x : Fin n => i.val < x.val ∧ x.val ≤ a.val)).card =
+                (range (a.val - i.val)).card := by
+              refine card_bij (fun x _ => x.val - i.val - 1) ?_ ?_ ?_
               · intro x hx
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-                simp only [Finset.mem_range]; omega
+                simp only [mem_filter, mem_univ, true_and] at hx
+                simp only [mem_range]; omega
               · intro x hx y hy hxy
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+                simp only [mem_filter, mem_univ, true_and] at hx hy
                 ext; omega
               · intro t ht
-                rw [Finset.mem_range] at ht
+                rw [mem_range] at ht
                 have ha_lt := a.isLt
                 refine ⟨⟨i.val + 1 + t, by omega⟩, ?_, by dsimp; omega⟩
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+                simp only [mem_filter, mem_univ, true_and]
                 omega
-            rw [hbij, Finset.card_range]
+            rw [hbij, card_range]
           omega
     · rw [if_neg hle, if_neg (by tauto)]
-  rw [Finset.sum_congr rfl fun i _ => hterm i]
-  rw [← Finset.sum_filter]
-  refine Finset.sum_bij (fun i _ => d i) ?_ ?_ ?_ ?_
+  rw [sum_congr rfl fun i _ => hterm i]
+  rw [← sum_filter]
+  refine sum_bij (fun i _ => d i) ?_ ?_ ?_ ?_
   · intro i hi
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+    simp only [mem_filter, mem_univ, true_and] at hi ⊢
     exact ⟨descOfSet_mem S hS i, hi⟩
   · intro x _ y _ hxy; exact hd_anti.injective hxy
   · intro a ha
-    simp only [Finset.mem_filter] at ha
-    have ha' : a ∈ Finset.univ.image d := hd_img ▸ ha.1
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ha'
+    simp only [mem_filter] at ha
+    have ha' : a ∈ univ.image d := hd_img ▸ ha.1
+    obtain ⟨i, _, rfl⟩ := mem_image.mp ha'
     exact ⟨i, by simp [ha.2], rfl⟩
   · intro i _; rfl
 
 /-! ### Part 4: Base case and sign-twist induction under `revCompl` -/
 
 private lemma vand_totalDegree_le (n : ℕ) :
-    (vand n).totalDegree ≤ ∑ i ∈ Finset.range n, i := by
+    (vand n).totalDegree ≤ ∑ i ∈ range n, i := by
   unfold vand
-  have h1 : (∏ ij ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2),
+  have h1 : (∏ ij ∈ (univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2),
       ((X ij.1 : MvPolynomial (Fin n) ℤ) - X ij.2)).totalDegree ≤
-      ∑ ij ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2),
+      ∑ ij ∈ (univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2),
         ((X ij.1 : MvPolynomial (Fin n) ℤ) - X ij.2).totalDegree :=
     MvPolynomial.totalDegree_finsetProd _ _
   have h2 : ∀ ij : Fin n × Fin n,
@@ -668,33 +667,33 @@ private lemma vand_totalDegree_le (n : ℕ) :
     intro ij
     exact (MvPolynomial.totalDegree_sub _ _).trans
       (max_le (MvPolynomial.totalDegree_X _).le (MvPolynomial.totalDegree_X _).le)
-  have h3 : (∑ ij ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2),
+  have h3 : (∑ ij ∈ (univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2),
       ((X ij.1 : MvPolynomial (Fin n) ℤ) - X ij.2).totalDegree) ≤
-      ((Finset.univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2)).card := by
-    calc _ ≤ ∑ _ij ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2), 1 :=
-          Finset.sum_le_sum fun ij _ => h2 ij
+      ((univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2)).card := by
+    calc _ ≤ ∑ _ij ∈ (univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2), 1 :=
+          sum_le_sum fun ij _ => h2 ij
       _ = _ := by simp
-  have h4 : ((Finset.univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2)).card =
-      ∑ i ∈ Finset.range n, i := by
-    rw [Finset.card_filter, ← Finset.univ_product_univ, Finset.sum_product_right]
+  have h4 : ((univ : Finset (Fin n × Fin n)).filter (fun ij : Fin n × Fin n => ij.1 < ij.2)).card =
+      ∑ i ∈ range n, i := by
+    rw [card_filter, ← univ_product_univ, sum_product_right]
     have hrow : ∀ j : Fin n,
         (∑ i : Fin n, if i < j then 1 else 0) = j.val := by
       intro j
-      rw [← Finset.card_filter]
-      have hbij : (Finset.univ.filter (fun i : Fin n => i < j)).card = (Finset.range j.val).card := by
-        refine Finset.card_bij (fun i _ => i.val) ?_ ?_ ?_
-        · intro i hi; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi; exact Finset.mem_range.mpr hi
+      rw [← card_filter]
+      have hbij : (univ.filter (fun i : Fin n => i < j)).card = (range j.val).card := by
+        refine card_bij (fun i _ => i.val) ?_ ?_ ?_
+        · intro i hi; simp only [mem_filter, mem_univ, true_and] at hi; exact mem_range.mpr hi
         · intro x _ y _ hxy; exact Fin.ext hxy
-        · intro t ht; rw [Finset.mem_range] at ht
+        · intro t ht; rw [mem_range] at ht
           have hj := j.isLt
-          exact ⟨⟨t, by omega⟩, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact ht, rfl⟩
-      rw [hbij, Finset.card_range]
+          exact ⟨⟨t, by omega⟩, by simp only [mem_filter, mem_univ, true_and]; exact ht, rfl⟩
+      rw [hbij, card_range]
     simp_rw [hrow]
     exact Fin.sum_univ_eq_sum_range (fun i => i) n
   omega
 
 private lemma setCoeff_vand_eq_zero_of_ne_range {n : ℕ} (S : Finset ℕ) (hS : S.card = n)
-    (hne : S ≠ Finset.range n) : setCoeff (vand n) S = 0 := by
+    (hne : S ≠ range n) : setCoeff (vand n) S = 0 := by
   unfold setCoeff
   rw [dif_pos hS]
   by_contra hnz
@@ -704,8 +703,8 @@ private lemma setCoeff_vand_eq_zero_of_ne_range {n : ℕ} (S : Finset ℕ) (hS :
     rw [Finsupp.sum_fintype _ _ (fun _ => rfl)]
     change (∑ i : Fin n, descOfSet S hS i) = ∑ x ∈ S, x
     conv_rhs => rw [← descOfSet_image S hS]
-    rw [Finset.sum_image (fun x _ y _ hxy => (descOfSet_strictAnti S hS).injective hxy)]
-  have hlt : ∑ i ∈ Finset.range n, i < ∑ x ∈ S, x := by
+    rw [sum_image (fun x _ y _ hxy => (descOfSet_strictAnti S hS).injective hxy)]
+  have hlt : ∑ i ∈ range n, i < ∑ x ∈ S, x := by
     let e := S.orderEmbOfFin hS
     have hle_i : ∀ i : Fin n, i.val ≤ e i := by
       intro i
@@ -721,37 +720,37 @@ private lemma setCoeff_vand_eq_zero_of_ne_range {n : ℕ} (S : Finset ℕ) (hS :
       by_contra hall
       push Not at hall
       apply hne
-      apply Finset.eq_of_subset_of_card_le
+      apply eq_of_subset_of_card_le
       · intro x hx
-        have hx' : x ∈ Finset.univ.image e := by
-          have := Finset.range_orderEmbOfFin S hS
-          rw [Finset.mem_image]
+        have hx' : x ∈ univ.image e := by
+          have := range_orderEmbOfFin S hS
+          rw [mem_image]
           have hmem : x ∈ Set.range e := by rw [this]; exact hx
           obtain ⟨i, rfl⟩ := hmem
-          exact ⟨i, Finset.mem_univ i, rfl⟩
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx'
+          exact ⟨i, mem_univ i, rfl⟩
+        obtain ⟨i, _, rfl⟩ := mem_image.mp hx'
         have := hall i
         have := hle_i i
-        exact Finset.mem_range.mpr (by omega)
-      · rw [Finset.card_range, hS]
+        exact mem_range.mpr (by omega)
+      · rw [card_range, hS]
     have hsum_e : ∑ x ∈ S, x = ∑ i : Fin n, e i := by
-      have himg : Finset.univ.image e = S := by
-        apply Finset.eq_of_subset_of_card_le
+      have himg : univ.image e = S := by
+        apply eq_of_subset_of_card_le
         · intro x hx
-          obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+          obtain ⟨i, _, rfl⟩ := mem_image.mp hx
           exact S.orderEmbOfFin_mem hS i
-        · rw [Finset.card_image_of_injective _ e.injective, Finset.card_univ, Fintype.card_fin, hS]
-      rw [← himg, Finset.sum_image (fun x _ y _ hxy => e.injective hxy)]
+        · rw [card_image_of_injective _ e.injective, card_univ, Fintype.card_fin, hS]
+      rw [← himg, sum_image (fun x _ y _ hxy => e.injective hxy)]
     rw [hsum_e, ← Fin.sum_univ_eq_sum_range (fun i => i) n]
     obtain ⟨i₀, hi₀⟩ := hex_lt
-    exact Finset.sum_lt_sum (fun i _ => hle_i i) ⟨i₀, Finset.mem_univ i₀, hi₀⟩
+    exact sum_lt_sum (fun i _ => hle_i i) ⟨i₀, mem_univ i₀, hi₀⟩
   omega
 
-private lemma setCoeff_vand_revCompl {n : ℕ} (S : Finset ℕ) (hsub : S ⊆ Finset.range (2 * n))
+private lemma setCoeff_vand_revCompl {n : ℕ} (S : Finset ℕ) (hsub : S ⊆ range (2 * n))
     (hS : S.card = n) : setCoeff (vand n) (revCompl n S) = setCoeff (vand n) S := by
-  by_cases hR : S = Finset.range n
+  by_cases hR : S = range n
   · subst hR; rw [revCompl_range]
-  · have hR' : revCompl n S ≠ Finset.range n := by
+  · have hR' : revCompl n S ≠ range n := by
       intro heq
       apply hR
       rw [← revCompl_invol hsub, heq, revCompl_range]
@@ -760,19 +759,19 @@ private lemma setCoeff_vand_revCompl {n : ℕ} (S : Finset ℕ) (hsub : S ⊆ Fi
 
 private lemma setCoeff_revCompl_step {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (hP : IsAntisymm P)
     (c : ℤ)
-    (hrec : ∀ S : Finset ℕ, S ⊆ Finset.range (2 * n) → S.card = n →
+    (hrec : ∀ S : Finset ℕ, S ⊆ range (2 * n) → S.card = n →
       setCoeff P (revCompl n S) = c * setCoeff P S)
     (r : ℕ) (hr : 0 < r)
-    (S : Finset ℕ) (hsub : S ⊆ Finset.range (2 * n)) (hS : S.card = n) :
+    (S : Finset ℕ) (hsub : S ⊆ range (2 * n)) (hS : S.card = n) :
     setCoeff (P * powSum n r) (revCompl n S) =
       ((-1 : ℤ) ^ (r - 1) * c) * setCoeff (P * powSum n r) S := by
   have hSc : (revCompl n S).card = n := revCompl_card hsub hS
-  rw [setCoeff_mul_psum hP r hr (revCompl n S) hSc, setCoeff_mul_psum hP r hr S hS, Finset.mul_sum]
+  rw [setCoeff_mul_psum hP r hr (revCompl n S) hSc, setCoeff_mul_psum hP r hr S hS, mul_sum]
   symm
-  refine Finset.sum_bij (fun a _ => 2 * n - 1 - (a - r)) ?_ ?_ ?_ ?_
+  refine sum_bij (fun a _ => 2 * n - 1 - (a - r)) ?_ ?_ ?_ ?_
   · intro a ha
-    simp only [Finset.mem_filter] at ha ⊢
-    have ha_lt : a < 2 * n := Finset.mem_range.mp (hsub ha.1)
+    simp only [mem_filter] at ha ⊢
+    have ha_lt : a < 2 * n := mem_range.mp (hsub ha.1)
     rw [mem_revCompl_iff, mem_revCompl_iff]
     refine ⟨⟨by omega, ?_⟩, by omega, ?_⟩
     · rw [show 2 * n - 1 - (2 * n - 1 - (a - r)) = a - r by omega]
@@ -782,12 +781,12 @@ private lemma setCoeff_revCompl_step {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (h
       rw [show 2 * n - 1 - (2 * n - 1 - (a - r) - r) = a by omega] at h'
       exact h' ha.1
   · intro a₁ ha₁ a₂ ha₂ heq
-    simp only [Finset.mem_filter] at ha₁ ha₂
-    have h1 : a₁ < 2 * n := Finset.mem_range.mp (hsub ha₁.1)
-    have h2 : a₂ < 2 * n := Finset.mem_range.mp (hsub ha₂.1)
+    simp only [mem_filter] at ha₁ ha₂
+    have h1 : a₁ < 2 * n := mem_range.mp (hsub ha₁.1)
+    have h2 : a₂ < 2 * n := mem_range.mp (hsub ha₂.1)
     omega
   · intro a' ha'
-    simp only [Finset.mem_filter] at ha'
+    simp only [mem_filter] at ha'
     rw [mem_revCompl_iff] at ha'
     have hnot : ¬ (a' - r < 2 * n ∧ 2 * n - 1 - (a' - r) ∉ S) := by
       rw [← mem_revCompl_iff]
@@ -796,17 +795,17 @@ private lemma setCoeff_revCompl_step {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (h
       by_contra hno
       exact hnot ⟨by omega, hno⟩
     refine ⟨2 * n - 1 - (a' - r), ?_, by omega⟩
-    simp only [Finset.mem_filter]
+    simp only [mem_filter]
     refine ⟨ha_in, by omega, ?_⟩
     rw [show 2 * n - 1 - (a' - r) - r = 2 * n - 1 - a' by omega]
     exact ha'.1.2
   · intro a ha
-    simp only [Finset.mem_filter] at ha
-    have ha_lt : a < 2 * n := Finset.mem_range.mp (hsub ha.1)
+    simp only [mem_filter] at ha
+    have ha_lt : a < 2 * n := mem_range.mp (hsub ha.1)
     let a' : ℕ := 2 * n - 1 - (a - r)
     have hS'_eq : ((revCompl n S).erase a') ∪ {a' - r} = revCompl n ((S.erase a) ∪ {a - r}) := by
       ext y
-      simp only [Finset.mem_union, Finset.mem_erase, Finset.mem_singleton, mem_revCompl_iff]
+      simp only [mem_union, mem_erase, mem_singleton, mem_revCompl_iff]
       constructor
       · rintro (⟨hne, hy1, hy2⟩ | rfl)
         · refine ⟨hy1, ?_⟩
@@ -827,43 +826,43 @@ private lemma setCoeff_revCompl_step {n : ℕ} {P : MvPolynomial (Fin n) ℤ} (h
           · intro hmem
             apply hnot
             exact Or.inl ⟨by dsimp [a'] at hya; omega, hmem⟩
-    have hS'_sub : (S.erase a) ∪ {a - r} ⊆ Finset.range (2 * n) := by
+    have hS'_sub : (S.erase a) ∪ {a - r} ⊆ range (2 * n) := by
       intro x hx
-      rcases Finset.mem_union.mp hx with hx | hx
-      · exact hsub (Finset.mem_of_mem_erase hx)
-      · rw [Finset.mem_singleton.mp hx, Finset.mem_range]; omega
+      rcases mem_union.mp hx with hx | hx
+      · exact hsub (mem_of_mem_erase hx)
+      · rw [mem_singleton.mp hx, mem_range]; omega
     have hS'_card : ((S.erase a) ∪ {a - r}).card = n := by
-      rw [Finset.card_union_of_disjoint, Finset.card_erase_of_mem ha.1, Finset.card_singleton, hS]
-      · have : 0 < n := by rw [← hS]; exact Finset.card_pos.mpr ⟨a, ha.1⟩
+      rw [card_union_of_disjoint, card_erase_of_mem ha.1, card_singleton, hS]
+      · have : 0 < n := by rw [← hS]; exact card_pos.mpr ⟨a, ha.1⟩
         omega
-      · rw [Finset.disjoint_singleton_right]
+      · rw [disjoint_singleton_right]
         intro hmem
-        exact ha.2.2 (Finset.mem_of_mem_erase hmem)
+        exact ha.2.2 (mem_of_mem_erase hmem)
     have hcount :
         ((revCompl n S).filter (fun b' => a' - r < b' ∧ b' < a')).card +
           (S.filter (fun b => a - r < b ∧ b < a)).card = r - 1 := by
       have hbij :
           ((revCompl n S).filter (fun b' => a' - r < b' ∧ b' < a')).card =
           ((Finset.Ioo (a - r) a).filter (fun b => b ∉ S)).card := by
-        refine Finset.card_bij (fun b' _ => 2 * n - 1 - b') ?_ ?_ ?_
+        refine card_bij (fun b' _ => 2 * n - 1 - b') ?_ ?_ ?_
         · intro b' hb'
-          simp only [Finset.mem_filter, Finset.mem_Ioo, mem_revCompl_iff] at hb' ⊢
+          simp only [mem_filter, mem_Ioo, mem_revCompl_iff] at hb' ⊢
           exact ⟨⟨by dsimp [a'] at hb'; omega, by dsimp [a'] at hb'; omega⟩, hb'.1.2⟩
         · intro x hx y hy hxy
-          simp only [Finset.mem_filter, mem_revCompl_iff] at hx hy
+          simp only [mem_filter, mem_revCompl_iff] at hx hy
           omega
         · intro b hb
-          simp only [Finset.mem_filter, Finset.mem_Ioo] at hb
+          simp only [mem_filter, mem_Ioo] at hb
           refine ⟨2 * n - 1 - b, ?_, by omega⟩
-          simp only [Finset.mem_filter, mem_revCompl_iff]
+          simp only [mem_filter, mem_revCompl_iff]
           exact ⟨⟨by omega, by rw [show 2 * n - 1 - (2 * n - 1 - b) = b by omega]; exact hb.2⟩,
             by dsimp [a']; omega, by dsimp [a']; omega⟩
       have hSfilt : S.filter (fun b => a - r < b ∧ b < a) =
           (Finset.Ioo (a - r) a).filter (fun b => b ∈ S) := by
         ext b
-        simp only [Finset.mem_filter, Finset.mem_Ioo]
+        simp only [mem_filter, mem_Ioo]
         tauto
-      rw [hbij, hSfilt, add_comm, Finset.card_filter_add_card_filter_not, Nat.card_Ioo]
+      rw [hbij, hSfilt, add_comm, card_filter_add_card_filter_not, Nat.card_Ioo]
       omega
     have hpow : (-1 : ℤ) ^ ((revCompl n S).filter (fun b' => a' - r < b' ∧ b' < a')).card =
         (-1 : ℤ) ^ (r - 1) * (-1 : ℤ) ^ (S.filter (fun b => a - r < b ∧ b < a)).card := by
@@ -890,7 +889,7 @@ private lemma prod_powSum_symm {n : ℕ} (L : Multiset ℕ) (σ : Equiv.Perm (Fi
   | cons a t iht => simp [psum_symm, iht]
 
 private lemma setCoeff_revCompl_multiset {n : ℕ} (L : Multiset ℕ) (hL : ∀ r ∈ L, 0 < r) :
-    ∀ S : Finset ℕ, S ⊆ Finset.range (2 * n) → S.card = n →
+    ∀ S : Finset ℕ, S ⊆ range (2 * n) → S.card = n →
       setCoeff (vand n * (L.map (powSum n)).prod) (revCompl n S) =
         (L.map (fun r => (-1 : ℤ) ^ (r - 1))).prod *
           setCoeff (vand n * (L.map (powSum n)).prod) S := by

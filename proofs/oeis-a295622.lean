@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a295622
 import Mathlib
+open Finset
 
 /-!
 # Proof of OEIS A295622
@@ -33,7 +34,7 @@ open Classical
 
 private lemma mem_diagonals_iff {n : ℕ} {d : Diag} :
     d ∈ diagonals n ↔ d.1 < n ∧ d.2 < n ∧ d.1 + 1 < d.2 ∧ d.2 + 1 < n + d.1 := by
-  simp only [diagonals, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  simp only [diagonals, mem_filter, mem_product, mem_range]
   tauto
 
 private lemma rotate_mem_diagonals {n j : ℕ} {d : Diag} (hd : d ∈ diagonals n) :
@@ -202,34 +203,34 @@ private lemma rotate_preserves_crosses {n j : ℕ} {a b : Diag}
 private lemma two_mul_card_diagonals {n : ℕ} (hn : 4 < n) :
     2 * (diagonals n).card = n * (n - 3) := by
   let S : Finset (ℕ × ℕ) :=
-    (Finset.range n ×ˢ Finset.range n).filter fun p =>
+    (range n ×ˢ range n).filter fun p =>
       p.1 ≠ p.2 ∧ (p.1 + 1) % n ≠ p.2 ∧ (p.2 + 1) % n ≠ p.1
   have hS_card : S.card = n * (n - 3) := by
-    have hsplit : S = (Finset.range n).biUnion fun a =>
-        ((Finset.range n).filter fun b => a ≠ b ∧ (a + 1) % n ≠ b ∧ (b + 1) % n ≠ a).image
+    have hsplit : S = (range n).biUnion fun a =>
+        ((range n).filter fun b => a ≠ b ∧ (a + 1) % n ≠ b ∧ (b + 1) % n ≠ a).image
           fun b => (a, b) := by
       ext ⟨a, b⟩
-      simp only [S, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-        Finset.mem_biUnion, Finset.mem_image, Prod.mk.injEq]
+      simp only [S, mem_filter, mem_product, mem_range,
+        mem_biUnion, mem_image, Prod.mk.injEq]
       constructor
       · rintro ⟨⟨ha, hb⟩, h1, h2, h3⟩
         exact ⟨a, ha, b, ⟨hb, h1, h2, h3⟩, rfl, rfl⟩
       · rintro ⟨a', ha', b', ⟨hb', h1, h2, h3⟩, rfl, rfl⟩
         exact ⟨⟨ha', hb'⟩, h1, h2, h3⟩
-    rw [hsplit, Finset.card_biUnion]
-    · have heach : ∀ a ∈ Finset.range n,
-          (((Finset.range n).filter fun b => a ≠ b ∧ (a + 1) % n ≠ b ∧ (b + 1) % n ≠ a).image
+    rw [hsplit, card_biUnion]
+    · have heach : ∀ a ∈ range n,
+          (((range n).filter fun b => a ≠ b ∧ (a + 1) % n ≠ b ∧ (b + 1) % n ≠ a).image
             fun b => (a, b)).card = n - 3 := by
         intro a ha
-        have ha_lt : a < n := Finset.mem_range.mp ha
-        rw [Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)]
+        have ha_lt : a < n := mem_range.mp ha
+        rw [card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)]
         let bad : Finset ℕ := {a, (a + 1) % n, (a + n - 1) % n}
         have hfilt_eq :
-            ((Finset.range n).filter fun b => a ≠ b ∧ (a + 1) % n ≠ b ∧ (b + 1) % n ≠ a) =
-              Finset.range n \ bad := by
+            ((range n).filter fun b => a ≠ b ∧ (a + 1) % n ≠ b ∧ (b + 1) % n ≠ a) =
+              range n \ bad := by
           ext b
-          simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_sdiff, bad,
-            Finset.mem_insert, Finset.mem_singleton, not_or]
+          simp only [mem_filter, mem_range, mem_sdiff, bad,
+            mem_insert, mem_singleton, not_or]
           refine and_congr_right fun hb => ?_
           have hbad3 : (b + 1) % n = a ↔ b = (a + n - 1) % n := by
             by_cases ha0 : a = 0
@@ -249,7 +250,7 @@ private lemma two_mul_card_diagonals {n : ℕ} (hn : 4 < n) :
               · rw [hb1, Nat.mod_self]; omega
               · rw [Nat.mod_eq_of_lt (by omega)]; omega
           tauto
-        rw [hfilt_eq, Finset.card_sdiff, Finset.inter_eq_left.mpr, Finset.card_range]
+        rw [hfilt_eq, card_sdiff, inter_eq_left.mpr, card_range]
         · have hbad_card : bad.card = 3 := by
             have h12 : a ≠ (a + 1) % n := by
               by_cases h : a + 1 = n
@@ -272,22 +273,22 @@ private lemma two_mul_card_diagonals {n : ℕ} (hn : 4 < n) :
             simp [bad, h12, h13, h23]
           rw [hbad_card]
         · intro x hx
-          simp only [bad, Finset.mem_insert, Finset.mem_singleton] at hx
+          simp only [bad, mem_insert, mem_singleton] at hx
           rcases hx with rfl | rfl | rfl <;>
-            exact Finset.mem_range.mpr (by first | exact ha_lt | exact Nat.mod_lt _ (by omega))
-      rw [Finset.sum_congr rfl heach, Finset.sum_const, Finset.card_range, smul_eq_mul]
+            exact mem_range.mpr (by first | exact ha_lt | exact Nat.mod_lt _ (by omega))
+      rw [sum_congr rfl heach, sum_const, card_range, smul_eq_mul]
     · intro a1 _ a2 _ hne
       change Disjoint _ _
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro p hp1 hp2
-      rcases Finset.mem_image.mp hp1 with ⟨_, _, rfl⟩
-      rcases Finset.mem_image.mp hp2 with ⟨_, _, heq⟩
+      rcases mem_image.mp hp1 with ⟨_, _, rfl⟩
+      rcases mem_image.mp hp2 with ⟨_, _, heq⟩
       exact hne (Prod.mk.inj heq).1.symm
   -- Partition S into {p.1 < p.2} (= diagonals n) and {p.2 < p.1} (= swap of diagonals n)
   have hS_split : S = diagonals n ∪ (diagonals n).image Prod.swap := by
     ext ⟨a, b⟩
-    simp only [S, Finset.mem_union, mem_diagonals_iff, Finset.mem_image,
-      Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+    simp only [S, mem_union, mem_diagonals_iff, mem_image,
+      mem_filter, mem_product, mem_range]
     constructor
     · rintro ⟨⟨ha, hb⟩, hne, h1, h2⟩
       rcases lt_or_gt_of_ne hne with hab | hba
@@ -314,13 +315,13 @@ private lemma two_mul_card_diagonals {n : ℕ} (hn : 4 < n) :
           · rw [Nat.mod_eq_of_lt (by omega)]; omega
         · rw [Nat.mod_eq_of_lt (by omega)]; omega
   have hdisj : Disjoint (diagonals n) ((diagonals n).image Prod.swap) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro p hp1 hp2
-    rcases Finset.mem_image.mp hp2 with ⟨q, hq, rfl⟩
+    rcases mem_image.mp hp2 with ⟨q, hq, rfl⟩
     rw [mem_diagonals_iff] at hp1 hq
     dsimp at hp1; omega
-  rw [hS_split, Finset.card_union_of_disjoint hdisj,
-    Finset.card_image_of_injective _ Prod.swap_injective] at hS_card
+  rw [hS_split, card_union_of_disjoint hdisj,
+    card_image_of_injective _ Prod.swap_injective] at hS_card
   omega
 
 private def ncPairs (n : ℕ) : Finset (Finset Diag) :=
@@ -329,51 +330,51 @@ private def ncPairs (n : ℕ) : Finset (Finset Diag) :=
 private lemma card_crossing_pairs {n : ℕ} (_hn : 4 < n) :
     (((diagonals n).powersetCard 2).filter fun ds =>
       ¬ ∀ a ∈ ds, ∀ b ∈ ds, ¬ crosses a b).card = n.choose 4 := by
-  conv_rhs => rw [← Finset.card_range n, ← Finset.card_powersetCard 4 (Finset.range n)]
-  refine Finset.card_bij
+  conv_rhs => rw [← card_range n, ← card_powersetCard 4 (range n)]
+  refine card_bij
     (fun ds _ => ds.biUnion fun d => ({d.1, d.2} : Finset ℕ)) ?_ ?_ ?_
   · intro ds hds
-    simp only [Finset.mem_filter, Finset.mem_powersetCard] at hds
+    simp only [mem_filter, mem_powersetCard] at hds
     rcases hds with ⟨⟨hsub, hcard2⟩, hcr⟩
-    obtain ⟨d1, d2, hne, rfl⟩ := Finset.card_eq_two.mp hcard2
+    obtain ⟨d1, d2, hne, rfl⟩ := card_eq_two.mp hcard2
     have hd1 : d1 ∈ diagonals n := hsub (by simp)
     have hd2 : d2 ∈ diagonals n := hsub (by simp)
     rw [mem_diagonals_iff] at hd1 hd2
     have hcr12 : crosses d1 d2 := by
       push Not at hcr
       rcases hcr with ⟨a, ha, b, hb, hab⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+      simp only [mem_insert, mem_singleton] at ha hb
       rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
       · unfold crosses at hab; omega
       · exact hab
       · unfold crosses at hab ⊢; tauto
       · unfold crosses at hab; omega
-    rw [Finset.mem_powersetCard]
+    rw [mem_powersetCard]
     have hunion : ({d1, d2} : Finset Diag).biUnion (fun d => ({d.1, d.2} : Finset ℕ)) =
         {d1.1, d1.2, d2.1, d2.2} := by
       ext x
-      simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_singleton,
+      simp only [mem_biUnion, mem_insert, mem_singleton,
         exists_eq_or_imp, exists_eq_left]
       tauto
     rw [hunion]
     refine ⟨?_, ?_⟩
     · intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [mem_insert, mem_singleton] at hx
       rcases hx with rfl | rfl | rfl | rfl <;>
-        exact Finset.mem_range.mpr (by first | exact hd1.1 | exact hd1.2.1 | exact hd2.1 | exact hd2.2.1)
+        exact mem_range.mpr (by first | exact hd1.1 | exact hd1.2.1 | exact hd2.1 | exact hd2.2.1)
     · unfold crosses at hcr12
       rcases hcr12 with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ <;>
         simp [show d1.1 ≠ d1.2 by omega, show d1.1 ≠ d2.1 by omega, show d1.1 ≠ d2.2 by omega,
           show d1.2 ≠ d2.1 by omega, show d1.2 ≠ d2.2 by omega, show d2.1 ≠ d2.2 by omega]
   · -- Injective: from 4 sorted vertices x0 < x1 < x2 < x3, the unique crossing pair is {(x0,x2), (x1,x3)}!
     intro ds1 hds1 ds2 hds2 heq
-    simp only [Finset.mem_filter, Finset.mem_powersetCard] at hds1 hds2
-    obtain ⟨a1, b1, hne1, rfl⟩ := Finset.card_eq_two.mp hds1.1.2
-    obtain ⟨a2, b2, hne2, rfl⟩ := Finset.card_eq_two.mp hds2.1.2
+    simp only [mem_filter, mem_powersetCard] at hds1 hds2
+    obtain ⟨a1, b1, hne1, rfl⟩ := card_eq_two.mp hds1.1.2
+    obtain ⟨a2, b2, hne2, rfl⟩ := card_eq_two.mp hds2.1.2
     have hcr1 : crosses a1 b1 := by
       have h := hds1.2; push Not at h
       rcases h with ⟨x, hx, y, hy, hxy⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+      simp only [mem_insert, mem_singleton] at hx hy
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
       · unfold crosses at hxy; omega
       · exact hxy
@@ -382,7 +383,7 @@ private lemma card_crossing_pairs {n : ℕ} (_hn : 4 < n) :
     have hcr2 : crosses a2 b2 := by
       have h := hds2.2; push Not at h
       rcases h with ⟨x, hx, y, hy, hxy⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+      simp only [mem_insert, mem_singleton] at hx hy
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
       · unfold crosses at hxy; omega
       · exact hxy
@@ -416,21 +417,21 @@ private lemma card_crossing_pairs {n : ℕ} (_hn : 4 < n) :
     have hset1 : ({a1, b1} : Finset Diag).biUnion (fun d => ({d.1, d.2} : Finset ℕ)) =
         {a1.1, a1.2, b1.1, b1.2} := by
       ext x
-      simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_singleton,
+      simp only [mem_biUnion, mem_insert, mem_singleton,
         exists_eq_or_imp, exists_eq_left]
       tauto
     have hset2 : ({a2, b2} : Finset Diag).biUnion (fun d => ({d.1, d.2} : Finset ℕ)) =
         {a2.1, a2.2, b2.1, b2.2} := by
       ext x
-      simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_singleton,
+      simp only [mem_biUnion, mem_insert, mem_singleton,
         exists_eq_or_imp, exists_eq_left]
       tauto
     have hset : ({a1.1, a1.2, b1.1, b1.2} : Finset ℕ) = {a2.1, a2.2, b2.1, b2.2} := by
       rw [← hset1, ← hset2, heq]
     have hpermA : ∀ w x y z : ℕ, ({w, x, y, z} : Finset ℕ) = {w, y, x, z} := by
-      intro w x y z; ext u; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+      intro w x y z; ext u; simp only [mem_insert, mem_singleton]; tauto
     have hpermB : ∀ w x y z : ℕ, ({w, x, y, z} : Finset ℕ) = {y, w, z, x} := by
-      intro w x y z; ext u; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+      intro w x y z; ext u; simp only [mem_insert, mem_singleton]; tauto
     unfold crosses at hcr1 hcr2
     rcases hcr1 with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ <;> rcases hcr2 with ⟨g1, g2, g3⟩ | ⟨g1, g2, g3⟩
     · have hs : ({a1.1, b1.1, a1.2, b1.2} : Finset ℕ) = {a2.1, b2.1, a2.2, b2.2} := by
@@ -444,13 +445,13 @@ private lemma card_crossing_pairs {n : ℕ} (_hn : 4 < n) :
       obtain ⟨e0, e1, e2, e3⟩ := hsort4 _ _ _ _ _ _ _ _ h1 h2 h3 g1 g2 g3 hs
       have ha : a1 = b2 := Prod.ext e0 e2
       have hb : b1 = a2 := Prod.ext e1 e3
-      rw [ha, hb, Finset.pair_comm]
+      rw [ha, hb, pair_comm]
     · have hs : ({b1.1, a1.1, b1.2, a1.2} : Finset ℕ) = {a2.1, b2.1, a2.2, b2.2} := by
         rw [← hpermB, hset, hpermA]
       obtain ⟨e0, e1, e2, e3⟩ := hsort4 _ _ _ _ _ _ _ _ h1 h2 h3 g1 g2 g3 hs
       have hb : b1 = a2 := Prod.ext e0 e2
       have ha : a1 = b2 := Prod.ext e1 e3
-      rw [ha, hb, Finset.pair_comm]
+      rw [ha, hb, pair_comm]
     · have hs : ({b1.1, a1.1, b1.2, a1.2} : Finset ℕ) = {b2.1, a2.1, b2.2, a2.2} := by
         rw [← hpermB, hset, hpermB]
       obtain ⟨e0, e1, e2, e3⟩ := hsort4 _ _ _ _ _ _ _ _ h1 h2 h3 g1 g2 g3 hs
@@ -459,14 +460,14 @@ private lemma card_crossing_pairs {n : ℕ} (_hn : 4 < n) :
       rw [ha, hb]
   · -- Surjective: given S ⊆ range n of card 4, sort it x0 < x1 < x2 < x3 and take {(x0,x2),(x1,x3)}
     intro S hS
-    rw [Finset.mem_powersetCard] at hS
+    rw [mem_powersetCard] at hS
     rcases hS with ⟨hSsub, hScard⟩
     let e := S.orderEmbOfFin hScard
     let x0 := e 0; let x1 := e 1; let x2 := e 2; let x3 := e 3
     have hx01 : x0 < x1 := e.strictMono (by decide)
     have hx12 : x1 < x2 := e.strictMono (by decide)
     have hx23 : x2 < x3 := e.strictMono (by decide)
-    have hx3_lt : x3 < n := Finset.mem_range.mp (hSsub (Finset.orderEmbOfFin_mem S hScard 3))
+    have hx3_lt : x3 < n := mem_range.mp (hSsub (orderEmbOfFin_mem S hScard 3))
     let d1 : Diag := (x0, x2)
     let d2 : Diag := (x1, x3)
     have hd1 : d1 ∈ diagonals n := by
@@ -475,18 +476,18 @@ private lemma card_crossing_pairs {n : ℕ} (_hn : 4 < n) :
       rw [mem_diagonals_iff]; dsimp [d2]; omega
     have hne : d1 ≠ d2 := by intro h; have := (Prod.mk.inj h).1; omega
     refine ⟨{d1, d2}, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_powersetCard]
-      refine ⟨⟨?_, Finset.card_pair hne⟩, ?_⟩
+    · simp only [mem_filter, mem_powersetCard]
+      refine ⟨⟨?_, card_pair hne⟩, ?_⟩
       · intro d hd
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hd
+        simp only [mem_insert, mem_singleton] at hd
         rcases hd with rfl | rfl <;> assumption
       · intro hall
         exact hall d1 (by simp) d2 (by simp) (Or.inl ⟨hx01, hx12, hx23⟩)
     · ext y
       have hmemS : y ∈ S ↔ ∃ i : Fin 4, e i = y := by
-        rw [← Finset.mem_coe, ← Finset.range_orderEmbOfFin S hScard, Set.mem_range]
+        rw [← mem_coe, ← range_orderEmbOfFin S hScard, Set.mem_range]
       rw [hmemS]
-      simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_singleton, d1, d2]
+      simp only [mem_biUnion, mem_insert, mem_singleton, d1, d2]
       constructor
       · rintro ⟨d, (rfl | rfl), (rfl | rfl)⟩
         · exact ⟨0, rfl⟩
@@ -508,7 +509,7 @@ private lemma four_mul_card_configs {n : ℕ} (hn : 4 < n) :
           ¬ ∀ a ∈ ds, ∀ b ∈ ds, ¬ crosses a b).card =
         (diagonals n).card.choose 2 := by
     unfold ncPairs
-    rw [Finset.card_filter_add_card_filter_not, Finset.card_powersetCard]
+    rw [card_filter_add_card_filter_not, card_powersetCard]
   rw [card_crossing_pairs hn] at hnc_sum
   have hcfg : (configs n).card = 3 * (ncPairs n).card := by
     have hbi :
@@ -517,31 +518,31 @@ private lemma four_mul_card_configs {n : ℕ} (hn : 4 < n) :
             (fun ds => insert (ds, none) (ds.image fun d => (ds, some d))) := by
       ext c
       unfold configs ncPairs
-      simp only [Finset.mem_biUnion, Finset.mem_filter]
+      simp only [mem_biUnion, mem_filter]
       constructor
       · rintro ⟨ds, hds, hc⟩
         split_ifs at hc with h
         · exact ⟨ds, ⟨hds, h⟩, hc⟩
-        · exact absurd hc (Finset.notMem_empty _)
+        · exact absurd hc (notMem_empty _)
       · rintro ⟨ds, ⟨hds, h⟩, hc⟩
         refine ⟨ds, hds, ?_⟩
         rw [if_pos h]
         exact hc
-    rw [hbi, Finset.card_biUnion]
+    rw [hbi, card_biUnion]
     · have heach : ∀ ds ∈ ncPairs n,
           (insert (ds, (none : Option Diag)) (ds.image fun d => (ds, some d))).card = 3 := by
         intro ds hds
         have hcard2 : ds.card = 2 := by
           unfold ncPairs at hds
-          exact (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hds).1).2
-        rw [Finset.card_insert_of_notMem (by simp),
-          Finset.card_image_of_injective _ (fun _ _ h => Option.some.inj (Prod.mk.inj h).2), hcard2]
-      rw [Finset.sum_congr rfl heach, Finset.sum_const, smul_eq_mul, mul_comm]
+          exact (mem_powersetCard.mp (mem_filter.mp hds).1).2
+        rw [card_insert_of_notMem (by simp),
+          card_image_of_injective _ (fun _ _ h => Option.some.inj (Prod.mk.inj h).2), hcard2]
+      rw [sum_congr rfl heach, sum_const, smul_eq_mul, mul_comm]
     · intro ds1 _ ds2 _ hne
       change Disjoint _ _
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro c hc1 hc2
-      simp only [Finset.mem_insert, Finset.mem_image] at hc1 hc2
+      simp only [mem_insert, mem_image] at hc1 hc2
       rcases hc1 with rfl | ⟨_, _, rfl⟩ <;> rcases hc2 with h | ⟨_, _, h⟩
       · exact hne (Prod.mk.inj h).1
       · exact hne (Prod.mk.inj h).1.symm
@@ -587,49 +588,49 @@ private def act (n j : ℕ) (c : Config) : Config :=
 private lemma act_mem_configs {n j : ℕ} {c : Config} (hc : c ∈ configs n) :
     act n j c ∈ configs n := by
   unfold configs at hc ⊢
-  rcases Finset.mem_biUnion.mp hc with ⟨ds, hds, hc_in⟩
+  rcases mem_biUnion.mp hc with ⟨ds, hds, hc_in⟩
   split_ifs at hc_in with hnc
-  · have hds_sub : ds ⊆ diagonals n := (Finset.mem_powersetCard.mp hds).1
-    have hds_card : ds.card = 2 := (Finset.mem_powersetCard.mp hds).2
+  · have hds_sub : ds ⊆ diagonals n := (mem_powersetCard.mp hds).1
+    have hds_card : ds.card = 2 := (mem_powersetCard.mp hds).2
     let ds' := ds.image (rotate n j)
     have hds'_mem : ds' ∈ (diagonals n).powersetCard 2 := by
-      rw [Finset.mem_powersetCard]
+      rw [mem_powersetCard]
       refine ⟨?_, ?_⟩
       · intro d' hd'
-        rcases Finset.mem_image.mp hd' with ⟨d, hd, rfl⟩
+        rcases mem_image.mp hd' with ⟨d, hd, rfl⟩
         exact rotate_mem_diagonals (hds_sub hd)
-      · rw [Finset.card_image_of_injOn (fun d1 hd1 d2 hd2 h =>
+      · rw [card_image_of_injOn (fun d1 hd1 d2 hd2 h =>
           rotate_inj (hds_sub hd1) (hds_sub hd2) h), hds_card]
     have hnc' : ∀ a ∈ ds', ∀ b ∈ ds', ¬ crosses a b := by
       intro a ha b hb
-      rcases Finset.mem_image.mp ha with ⟨a0, ha0, rfl⟩
-      rcases Finset.mem_image.mp hb with ⟨b0, hb0, rfl⟩
+      rcases mem_image.mp ha with ⟨a0, ha0, rfl⟩
+      rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
       rw [rotate_preserves_crosses (hds_sub ha0) (hds_sub hb0)]
       exact hnc a0 ha0 b0 hb0
-    refine Finset.mem_biUnion.mpr ⟨ds', hds'_mem, ?_⟩
+    refine mem_biUnion.mpr ⟨ds', hds'_mem, ?_⟩
     rw [if_pos hnc']
-    simp only [Finset.mem_insert, Finset.mem_image] at hc_in ⊢
+    simp only [mem_insert, mem_image] at hc_in ⊢
     rcases hc_in with rfl | ⟨d, hd, rfl⟩
     · exact Or.inl rfl
-    · exact Or.inr ⟨rotate n j d, Finset.mem_image_of_mem _ hd, rfl⟩
-  · exact absurd hc_in (Finset.notMem_empty _)
+    · exact Or.inr ⟨rotate n j d, mem_image_of_mem _ hd, rfl⟩
+  · exact absurd hc_in (notMem_empty _)
 
 private lemma act_zero {n : ℕ} {c : Config} (hc : c ∈ configs n) :
     act n 0 c = c := by
   unfold configs at hc
-  rcases Finset.mem_biUnion.mp hc with ⟨ds, hds, hc_in⟩
+  rcases mem_biUnion.mp hc with ⟨ds, hds, hc_in⟩
   split_ifs at hc_in with hnc
-  · have hds_sub : ds ⊆ diagonals n := (Finset.mem_powersetCard.mp hds).1
-    simp only [Finset.mem_insert, Finset.mem_image] at hc_in
+  · have hds_sub : ds ⊆ diagonals n := (mem_powersetCard.mp hds).1
+    simp only [mem_insert, mem_image] at hc_in
     have hds0 : ds.image (rotate n 0) = ds := by
-      ext d; simp only [Finset.mem_image]
+      ext d; simp only [mem_image]
       constructor
       · rintro ⟨d0, hd0, rfl⟩; rwa [rotate_zero (hds_sub hd0)]
       · intro hd; exact ⟨d, hd, rotate_zero (hds_sub hd)⟩
     rcases hc_in with rfl | ⟨d, hd, rfl⟩
     · simp [act, hds0]
     · simp [act, hds0, rotate_zero (hds_sub hd)]
-  · exact absurd hc_in (Finset.notMem_empty _)
+  · exact absurd hc_in (notMem_empty _)
 
 private lemma act_add {n j1 j2 : ℕ} {c : Config} :
     act n j1 (act n j2 c) = act n (j1 + j2) c := by
@@ -637,8 +638,8 @@ private lemma act_add {n j1 j2 : ℕ} {c : Config} :
   unfold act
   ext1
   · dsimp only
-    rw [Finset.image_image]
-    refine Finset.image_congr fun d _ => rotate_add
+    rw [image_image]
+    refine image_congr fun d _ => rotate_add
   · dsimp only
     cases m with
     | none => rfl
@@ -649,7 +650,7 @@ private lemma act_mod {n j : ℕ} {c : Config} :
   rcases c with ⟨ds, m⟩
   unfold act
   ext1
-  · dsimp only; refine Finset.image_congr fun d _ => rotate_mod
+  · dsimp only; refine image_congr fun d _ => rotate_mod
   · dsimp only; cases m with | none => rfl | some d => simp [rotate_mod]
 
 private lemma rotate_fix_diag_iff {n j : ℕ} (hn : 4 < n) (hj : j < n)
@@ -666,7 +667,7 @@ private lemma rotate_fix_diag_iff {n j : ℕ} (hn : 4 < n) (hj : j < n)
       have h1 := (Prod.mk.inj heq).1
       have h2 := (Prod.mk.inj heq).2
       ext x
-      simp only [Finset.mem_insert, Finset.mem_singleton]
+      simp only [mem_insert, mem_singleton]
       by_cases hle : (a + j) % n ≤ (b + j) % n
       · rw [min_eq_left hle] at h1; rw [max_eq_right hle] at h2
         rw [h1, h2]
@@ -674,7 +675,7 @@ private lemma rotate_fix_diag_iff {n j : ℕ} (hn : 4 < n) (hj : j < n)
         rw [h1, h2, or_comm]
     have ha_in : (a + j) % n ∈ ({a, b} : Finset ℕ) := by rw [← hpair]; simp
     have hb_in : (b + j) % n ∈ ({a, b} : Finset ℕ) := by rw [← hpair]; simp
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha_in hb_in
+    simp only [mem_insert, mem_singleton] at ha_in hb_in
     rcases ha_in with haa | hab
     · left
       by_cases hlt : a + j < n
@@ -725,27 +726,27 @@ private lemma rotate_fix_diag_iff {n j : ℕ} (hn : 4 < n) (hj : j < n)
 private lemma fix_eq_zero_of_ne {n j : ℕ} (hn : 4 < n) (hj : j < n)
     (hj0 : j ≠ 0) (hjhalf : 2 * j ≠ n) :
     ((configs n).filter fun c => act n j c = c).card = 0 := by
-  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rw [card_eq_zero, filter_eq_empty_iff]
   intro c hc hfix
   unfold configs at hc
-  rcases Finset.mem_biUnion.mp hc with ⟨ds, hds, hc_in⟩
+  rcases mem_biUnion.mp hc with ⟨ds, hds, hc_in⟩
   split_ifs at hc_in with hnc
-  · have hds_sub : ds ⊆ diagonals n := (Finset.mem_powersetCard.mp hds).1
-    have hds_card : ds.card = 2 := (Finset.mem_powersetCard.mp hds).2
+  · have hds_sub : ds ⊆ diagonals n := (mem_powersetCard.mp hds).1
+    have hds_card : ds.card = 2 := (mem_powersetCard.mp hds).2
     have hds_eq : c.1 = ds := by
-      simp only [Finset.mem_insert, Finset.mem_image] at hc_in
+      simp only [mem_insert, mem_image] at hc_in
       rcases hc_in with rfl | ⟨_, _, rfl⟩ <;> rfl
     have hds_fix : ds.image (rotate n j) = ds := by
       have := congrArg Prod.fst hfix
       simpa [act, hds_eq] using this
-    obtain ⟨d1, d2, hne, rfl⟩ := Finset.card_eq_two.mp hds_card
+    obtain ⟨d1, d2, hne, rfl⟩ := card_eq_two.mp hds_card
     have hd1 : d1 ∈ diagonals n := hds_sub (by simp)
     have hd2 : d2 ∈ diagonals n := hds_sub (by simp)
     have hr1 : rotate n j d1 ∈ ({d1, d2} : Finset Diag) := by
-      rw [← hds_fix]; exact Finset.mem_image_of_mem _ (by simp)
+      rw [← hds_fix]; exact mem_image_of_mem _ (by simp)
     have hr2 : rotate n j d2 ∈ ({d1, d2} : Finset Diag) := by
-      rw [← hds_fix]; exact Finset.mem_image_of_mem _ (by simp)
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hr1 hr2
+      rw [← hds_fix]; exact mem_image_of_mem _ (by simp)
+    simp only [mem_insert, mem_singleton] at hr1 hr2
     rcases hr1 with h11 | h12
     · have := (rotate_fix_diag_iff hn hj hd1).mp h11
       omega
@@ -815,7 +816,7 @@ private lemma fix_eq_zero_of_ne {n j : ℕ} (hn : 4 < n) (hj : j < n)
           exact hnc d1 (by simp) d2 (by simp) hcross
       · have := (rotate_fix_diag_iff hn hj hd2).mp h22
         omega
-  · exact absurd hc_in (Finset.notMem_empty _)
+  · exact absurd hc_in (notMem_empty _)
 
 private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
     4 * ((configs n).filter fun c => act n (n / 2) c = c).card = n * (n - 4) := by
@@ -826,20 +827,20 @@ private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
     let diams : Finset Diag := (diagonals n).filter fun d => d.2 = d.1 + h
     have hsum : nonDiam.card + diams.card = (diagonals n).card := by
       simpa [nonDiam, diams] using
-        Finset.card_filter_add_card_filter_not (s := diagonals n) (p := fun d => d.2 ≠ d.1 + h)
+        card_filter_add_card_filter_not (s := diagonals n) (p := fun d => d.2 ≠ d.1 + h)
     have hdiams_card : diams.card = h := by
-      rw [← Finset.card_range h]
-      refine Finset.card_bij (fun d _ => d.1) ?_ ?_ ?_
+      rw [← card_range h]
+      refine card_bij (fun d _ => d.1) ?_ ?_ ?_
       · intro d hd
-        simp only [diams, Finset.mem_filter, mem_diagonals_iff, Finset.mem_range] at hd ⊢
+        simp only [diams, mem_filter, mem_diagonals_iff, mem_range] at hd ⊢
         omega
       · intro d1 hd1 d2 hd2 heq
-        simp only [diams, Finset.mem_filter] at hd1 hd2
+        simp only [diams, mem_filter] at hd1 hd2
         exact Prod.ext heq (by omega)
       · intro a ha
-        have halt : a < h := Finset.mem_range.mp ha
+        have halt : a < h := mem_range.mp ha
         refine ⟨(a, a + h), ?_, rfl⟩
-        simp only [diams, Finset.mem_filter, mem_diagonals_iff]
+        simp only [diams, mem_filter, mem_diagonals_iff]
         exact ⟨⟨by omega, by omega, by omega, by omega⟩, trivial⟩
     have h2D := two_mul_card_diagonals hn
     have hsum2 : 2 * nonDiam.card + 2 * h = n * (n - 3) := by
@@ -856,7 +857,7 @@ private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
     let toF (d : Diag) : Config := ({d, rotate n h d}, none)
     have htoF_mem : ∀ d ∈ nonDiam, toF d ∈ F := by
       intro d hd
-      simp only [nonDiam, Finset.mem_filter] at hd
+      simp only [nonDiam, mem_filter] at hd
       rcases hd with ⟨hd_diag, hnd⟩
       have hd_rot : rotate n h d ∈ diagonals n := rotate_mem_diagonals hd_diag
       have hne : d ≠ rotate n h d := by
@@ -886,30 +887,30 @@ private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
             have : d.2 + h = (d.2 - h) + n := by omega
             conv_lhs => rw [this]; rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
           rw [m1, m2, min_eq_left (by omega), max_eq_right (by omega)]; omega
-      simp only [F, Finset.mem_filter]
+      simp only [F, mem_filter]
       refine ⟨?_, ?_⟩
       · unfold configs
-        refine Finset.mem_biUnion.mpr ⟨{d, rotate n h d}, ?_, ?_⟩
-        · rw [Finset.mem_powersetCard]
+        refine mem_biUnion.mpr ⟨{d, rotate n h d}, ?_, ?_⟩
+        · rw [mem_powersetCard]
           refine ⟨fun x hx => by
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-            rcases hx with rfl | rfl <;> assumption, Finset.card_pair hne⟩
+            simp only [mem_insert, mem_singleton] at hx
+            rcases hx with rfl | rfl <;> assumption, card_pair hne⟩
         · have hnc_all : ∀ a ∈ ({d, rotate n h d} : Finset Diag),
               ∀ b ∈ ({d, rotate n h d} : Finset Diag), ¬ crosses a b := by
             intro a ha b hb
-            simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+            simp only [mem_insert, mem_singleton] at ha hb
             rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
             · unfold crosses; omega
             · exact hnc_d
             · intro hcr; exact hnc_d (by unfold crosses at hcr ⊢; tauto)
             · unfold crosses; omega
           rw [if_pos hnc_all]
-          exact Finset.mem_insert_self _ _
+          exact mem_insert_self _ _
       · unfold act toF
         ext1
         · dsimp only
           ext x
-          simp only [Finset.mem_image, Finset.mem_insert, Finset.mem_singleton]
+          simp only [mem_image, mem_insert, mem_singleton]
           constructor
           · rintro ⟨y, rfl | rfl, rfl⟩
             · exact Or.inr rfl
@@ -919,21 +920,21 @@ private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
             · exact ⟨d, Or.inl rfl, hx.symm⟩
         · rfl
     -- Each fiber of toF over F has card exactly 2!
-    rw [Finset.card_eq_sum_card_fiberwise htoF_mem]
+    rw [card_eq_sum_card_fiberwise htoF_mem]
     have heach : ∀ c ∈ F, (nonDiam.filter fun d => toF d = c).card = 2 := by
       intro c hc
-      simp only [F, Finset.mem_filter] at hc
+      simp only [F, mem_filter] at hc
       rcases hc with ⟨hc_cfg, hfix⟩
       unfold configs at hc_cfg
-      rcases Finset.mem_biUnion.mp hc_cfg with ⟨ds, hds, hc_in⟩
+      rcases mem_biUnion.mp hc_cfg with ⟨ds, hds, hc_in⟩
       split_ifs at hc_in with hnc
-      · have hds_sub : ds ⊆ diagonals n := (Finset.mem_powersetCard.mp hds).1
-        have hds_card : ds.card = 2 := (Finset.mem_powersetCard.mp hds).2
-        obtain ⟨d1, d2, hne, rfl⟩ := Finset.card_eq_two.mp hds_card
+      · have hds_sub : ds ⊆ diagonals n := (mem_powersetCard.mp hds).1
+        have hds_card : ds.card = 2 := (mem_powersetCard.mp hds).2
+        obtain ⟨d1, d2, hne, rfl⟩ := card_eq_two.mp hds_card
         have hd1 : d1 ∈ diagonals n := hds_sub (by simp)
         have hd2 : d2 ∈ diagonals n := hds_sub (by simp)
         have hc1_eq : c.1 = {d1, d2} := by
-          simp only [Finset.mem_insert, Finset.mem_image] at hc_in
+          simp only [mem_insert, mem_image] at hc_in
           rcases hc_in with rfl | ⟨_, _, rfl⟩ <;> rfl
         have hds_fix : ({d1, d2} : Finset Diag).image (rotate n h) = {d1, d2} := by
           have := congrArg Prod.fst hfix
@@ -942,8 +943,8 @@ private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
           intro h11
           have h22 : rotate n h d2 = d2 := by
             have hr2 : rotate n h d2 ∈ ({d1, d2} : Finset Diag) := by
-              rw [← hds_fix]; exact Finset.mem_image_of_mem _ (by simp)
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hr2
+              rw [← hds_fix]; exact mem_image_of_mem _ (by simp)
+            simp only [mem_insert, mem_singleton] at hr2
             rcases hr2 with h21 | h22
             · exfalso; exact hne (rotate_inj hd1 hd2 (h11.trans h21.symm))
             · exact h22
@@ -962,8 +963,8 @@ private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
           exact hnc d1 (by simp) d2 (by simp) hcr
         have h12 : rotate n h d1 = d2 := by
           have hr1 : rotate n h d1 ∈ ({d1, d2} : Finset Diag) := by
-            rw [← hds_fix]; exact Finset.mem_image_of_mem _ (by simp)
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hr1
+            rw [← hds_fix]; exact mem_image_of_mem _ (by simp)
+          simp only [mem_insert, mem_singleton] at hr1
           rcases hr1 with h11 | h12
           · exact absurd h11 hno_fix
           · exact h12
@@ -971,28 +972,28 @@ private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
           rw [← h12, rotate_add, show h + h = n by omega, ← rotate_mod, Nat.mod_self,
             rotate_zero hd1]
         have hc2_none : c.2 = none := by
-          simp only [Finset.mem_insert, Finset.mem_image] at hc_in
+          simp only [mem_insert, mem_image] at hc_in
           rcases hc_in with rfl | ⟨d, hd, rfl⟩
           · rfl
           · exfalso
             have hm := congrArg Prod.snd hfix
             simp only [act, Option.map_some, Option.some.injEq] at hm
-            simp only [Finset.mem_singleton] at hd
+            simp only [mem_singleton] at hd
             rcases hd with rfl | rfl
             · exact hno_fix hm
             · exact hne (h21.symm.trans hm)
         have hc_eq : c = ({d1, d2}, none) := Prod.ext hc1_eq hc2_none
         have hd1_nd : d1 ∈ nonDiam := by
-          simp only [nonDiam, Finset.mem_filter]
+          simp only [nonDiam, mem_filter]
           refine ⟨hd1, fun hdiam => hno_fix ((rotate_fix_diag_iff hn (by omega) hd1).mpr (Or.inr ⟨h2h, hdiam⟩))⟩
         have hd2_nd : d2 ∈ nonDiam := by
-          simp only [nonDiam, Finset.mem_filter]
+          simp only [nonDiam, mem_filter]
           refine ⟨hd2, fun hdiam => ?_⟩
           have h22 := (rotate_fix_diag_iff hn (by omega) hd2).mpr (Or.inr ⟨h2h, hdiam⟩)
           exact hne (h21.symm.trans h22)
         have hfilt_eq : nonDiam.filter (fun d => toF d = c) = {d1, d2} := by
           ext d
-          simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, hc_eq, toF,
+          simp only [mem_filter, mem_insert, mem_singleton, hc_eq, toF,
             Prod.mk.injEq, and_true]
           constructor
           · rintro ⟨_, hpair⟩
@@ -1000,23 +1001,23 @@ private lemma four_mul_fix_half {n : ℕ} (hn : 4 < n) (heven : Even n) :
             simpa using hd_in
           · rintro (rfl | rfl)
             · exact ⟨hd1_nd, by rw [h12]⟩
-            · exact ⟨hd2_nd, by rw [h21, Finset.pair_comm]⟩
-        rw [hfilt_eq, Finset.card_pair hne]
-      · exact absurd hc_in (Finset.notMem_empty _)
-    rw [Finset.sum_congr rfl heach, Finset.sum_const, smul_eq_mul, mul_comm]
+            · exact ⟨hd2_nd, by rw [h21, pair_comm]⟩
+        rw [hfilt_eq, card_pair hne]
+      · exact absurd hc_in (notMem_empty _)
+    rw [sum_congr rfl heach, sum_const, smul_eq_mul, mul_comm]
   omega
 
 private lemma burnside_configs {n : ℕ} (hn : 4 < n) :
-    n * ((configs n).image (fun c => (Finset.range n).image (fun j => act n j c))).card =
-      ∑ j ∈ Finset.range n, ((configs n).filter fun c => act n j c = c).card := by
-  let orb (c : Config) : Finset Config := (Finset.range n).image (fun j => act n j c)
-  let stab (c : Config) : Finset ℕ := (Finset.range n).filter (fun j => act n j c = c)
+    n * ((configs n).image (fun c => (range n).image (fun j => act n j c))).card =
+      ∑ j ∈ range n, ((configs n).filter fun c => act n j c = c).card := by
+  let orb (c : Config) : Finset Config := (range n).image (fun j => act n j c)
+  let stab (c : Config) : Finset ℕ := (range n).filter (fun j => act n j c = c)
   -- Key property: for c ∈ configs n and c' ∈ orb c, orb c' = orb c and (stab c').card * (orb c).card = n!
   have horb_eq : ∀ c ∈ configs n, ∀ c' ∈ orb c, orb c' = orb c := by
     intro c hc c' hc'
-    rcases Finset.mem_image.mp hc' with ⟨j0, hj0, rfl⟩
+    rcases mem_image.mp hc' with ⟨j0, hj0, rfl⟩
     ext x
-    simp only [orb, Finset.mem_image, Finset.mem_range]
+    simp only [orb, mem_image, mem_range]
     constructor
     · rintro ⟨j, hj, rfl⟩
       rw [act_add, ← act_mod]
@@ -1035,15 +1036,15 @@ private lemma burnside_configs {n : ℕ} (hn : 4 < n) :
       rw [hmod]
   have hstab_mul_orb : ∀ c ∈ configs n, (stab c).card * (orb c).card = n := by
     intro c hc
-    have hfib : (Finset.range n).card = ∑ x ∈ orb c, ((Finset.range n).filter fun j => act n j c = x).card :=
-      Finset.card_eq_sum_card_fiberwise (fun j hj => Finset.mem_image_of_mem _ hj)
-    have heach : ∀ x ∈ orb c, ((Finset.range n).filter fun j => act n j c = x).card = (stab c).card := by
+    have hfib : (range n).card = ∑ x ∈ orb c, ((range n).filter fun j => act n j c = x).card :=
+      card_eq_sum_card_fiberwise (fun j hj => mem_image_of_mem _ hj)
+    have heach : ∀ x ∈ orb c, ((range n).filter fun j => act n j c = x).card = (stab c).card := by
       intro x hx
-      rcases Finset.mem_image.mp hx with ⟨j0, hj0, rfl⟩
-      have hj0_lt : j0 < n := Finset.mem_range.mp hj0
-      refine Finset.card_bij (fun j _ => (j + n - j0) % n) ?_ ?_ ?_
+      rcases mem_image.mp hx with ⟨j0, hj0, rfl⟩
+      have hj0_lt : j0 < n := mem_range.mp hj0
+      refine card_bij (fun j _ => (j + n - j0) % n) ?_ ?_ ?_
       · intro j hj
-        simp only [Finset.mem_filter, Finset.mem_range, stab] at hj ⊢
+        simp only [mem_filter, mem_range, stab] at hj ⊢
         refine ⟨Nat.mod_lt _ (by omega), ?_⟩
         have h2 := congrArg (act n (n - j0)) hj.2
         rw [act_add, act_add, ← act_mod (j := n - j0 + j), ← act_mod (j := n - j0 + j0),
@@ -1051,7 +1052,7 @@ private lemma burnside_configs {n : ℕ} (hn : 4 < n) :
           show n - j0 + j = j + n - j0 by omega] at h2
         exact h2
       · intro j1 hj1 j2 hj2 heq
-        simp only [Finset.mem_filter, Finset.mem_range] at hj1 hj2
+        simp only [mem_filter, mem_range] at hj1 hj2
         have h1 : (j1 + n - j0) % n = if j0 ≤ j1 then j1 - j0 else j1 + n - j0 := by
           split_ifs with h
           · rw [show j1 + n - j0 = (j1 - j0) + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
@@ -1063,9 +1064,9 @@ private lemma burnside_configs {n : ℕ} (hn : 4 < n) :
         rw [h1, h2] at heq
         split_ifs at heq <;> omega
       · intro s hs
-        simp only [stab, Finset.mem_filter, Finset.mem_range] at hs
+        simp only [stab, mem_filter, mem_range] at hs
         refine ⟨(s + j0) % n, ?_, ?_⟩
-        · simp only [Finset.mem_filter, Finset.mem_range]
+        · simp only [mem_filter, mem_range]
           refine ⟨Nat.mod_lt _ (by omega), ?_⟩
           rw [act_mod, show s + j0 = j0 + s by omega, ← act_add, hs.2]
         · by_cases hlt : s + j0 < n
@@ -1075,77 +1076,77 @@ private lemma burnside_configs {n : ℕ} (hn : 4 < n) :
               have : s + j0 = (s + j0 - n) + n := by omega
               conv_lhs => rw [this]; rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
             rw [hmod, show s + j0 - n + n - j0 = s by omega, Nat.mod_eq_of_lt hs.1]
-    rw [Finset.sum_congr rfl heach, Finset.sum_const, smul_eq_mul, Finset.card_range] at hfib
+    rw [sum_congr rfl heach, sum_const, smul_eq_mul, card_range] at hfib
     linarith
   -- Double count {(c, j) ∈ configs n ×ˢ range n | act n j c = c}
   have hdouble :
-      ∑ j ∈ Finset.range n, ((configs n).filter fun c => act n j c = c).card =
+      ∑ j ∈ range n, ((configs n).filter fun c => act n j c = c).card =
         ∑ c ∈ configs n, (stab c).card := by
     have hL :
-        ∑ j ∈ Finset.range n, ((configs n).filter fun c => act n j c = c).card =
-          ((configs n ×ˢ Finset.range n).filter fun p => act n p.2 p.1 = p.1).card := by
-      rw [Finset.card_eq_sum_card_fiberwise (f := Prod.snd) (t := Finset.range n)
-        (fun p hp => (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).2)]
-      refine Finset.sum_congr rfl fun j hj => ?_
-      refine Finset.card_bij (fun c _ => (c, j)) ?_ ?_ ?_
+        ∑ j ∈ range n, ((configs n).filter fun c => act n j c = c).card =
+          ((configs n ×ˢ range n).filter fun p => act n p.2 p.1 = p.1).card := by
+      rw [card_eq_sum_card_fiberwise (f := Prod.snd) (t := range n)
+        (fun p hp => (mem_product.mp (mem_filter.mp hp).1).2)]
+      refine sum_congr rfl fun j hj => ?_
+      refine card_bij (fun c _ => (c, j)) ?_ ?_ ?_
       · intro c hc
-        simp only [Finset.mem_filter, Finset.mem_product] at hc ⊢
+        simp only [mem_filter, mem_product] at hc ⊢
         exact ⟨⟨⟨hc.1, hj⟩, hc.2⟩, trivial⟩
       · intro c1 _ c2 _ h; exact (Prod.mk.inj h).1
       · rintro ⟨c, j'⟩ hp
-        simp only [Finset.mem_filter, Finset.mem_product] at hp
+        simp only [mem_filter, mem_product] at hp
         rcases hp with ⟨⟨⟨hc, _⟩, hact⟩, rfl⟩
-        exact ⟨c, Finset.mem_filter.mpr ⟨hc, hact⟩, rfl⟩
+        exact ⟨c, mem_filter.mpr ⟨hc, hact⟩, rfl⟩
     have hR :
         ∑ c ∈ configs n, (stab c).card =
-          ((configs n ×ˢ Finset.range n).filter fun p => act n p.2 p.1 = p.1).card := by
-      rw [Finset.card_eq_sum_card_fiberwise (f := Prod.fst) (t := configs n)
-        (fun p hp => (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1)]
-      refine Finset.sum_congr rfl fun c hc => ?_
-      refine Finset.card_bij (fun j _ => (c, j)) ?_ ?_ ?_
+          ((configs n ×ˢ range n).filter fun p => act n p.2 p.1 = p.1).card := by
+      rw [card_eq_sum_card_fiberwise (f := Prod.fst) (t := configs n)
+        (fun p hp => (mem_product.mp (mem_filter.mp hp).1).1)]
+      refine sum_congr rfl fun c hc => ?_
+      refine card_bij (fun j _ => (c, j)) ?_ ?_ ?_
       · intro j hj
-        simp only [stab, Finset.mem_filter, Finset.mem_product] at hj ⊢
+        simp only [stab, mem_filter, mem_product] at hj ⊢
         exact ⟨⟨⟨hc, hj.1⟩, hj.2⟩, trivial⟩
       · intro j1 _ j2 _ h; exact (Prod.mk.inj h).2
       · rintro ⟨c', j⟩ hp
-        simp only [Finset.mem_filter, Finset.mem_product] at hp
+        simp only [mem_filter, mem_product] at hp
         rcases hp with ⟨⟨⟨_, hj⟩, hact⟩, rfl⟩
-        exact ⟨j, Finset.mem_filter.mpr ⟨hj, hact⟩, rfl⟩
+        exact ⟨j, mem_filter.mpr ⟨hj, hact⟩, rfl⟩
     rw [hL, hR]
   rw [hdouble]
   -- Group ∑ c ∈ configs n, (stab c).card by O = orb c ∈ (configs n).image orb
-  rw [← Finset.sum_fiberwise_of_maps_to (g := orb) (t := (configs n).image orb)
-    (fun c hc => Finset.mem_image_of_mem orb hc)]
+  rw [← sum_fiberwise_of_maps_to (g := orb) (t := (configs n).image orb)
+    (fun c hc => mem_image_of_mem orb hc)]
   have heach_orb : ∀ O ∈ (configs n).image orb,
       ∑ c ∈ (configs n).filter (fun c => orb c = O), (stab c).card = n := by
     intro O hO
-    rcases Finset.mem_image.mp hO with ⟨c0, hc0, rfl⟩
+    rcases mem_image.mp hO with ⟨c0, hc0, rfl⟩
     have hfilt : (configs n).filter (fun c => orb c = orb c0) = orb c0 := by
       ext c
-      simp only [Finset.mem_filter]
+      simp only [mem_filter]
       constructor
       · rintro ⟨hc, heq⟩
         rw [← heq]
-        exact Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr (by omega), act_zero hc⟩
+        exact mem_image.mpr ⟨0, mem_range.mpr (by omega), act_zero hc⟩
       · intro hc_orb
         refine ⟨?_, horb_eq c0 hc0 c hc_orb⟩
-        rcases Finset.mem_image.mp hc_orb with ⟨j, _, rfl⟩
+        rcases mem_image.mp hc_orb with ⟨j, _, rfl⟩
         exact act_mem_configs hc0
     rw [hfilt]
     have hconst : ∀ c ∈ orb c0, (stab c).card = (stab c0).card := by
       intro c hc
       have hc_cfg : c ∈ configs n := by
-        rcases Finset.mem_image.mp hc with ⟨j, _, rfl⟩
+        rcases mem_image.mp hc with ⟨j, _, rfl⟩
         exact act_mem_configs hc0
       have h1 := hstab_mul_orb c hc_cfg
       have h2 := hstab_mul_orb c0 hc0
       rw [horb_eq c0 hc0 c hc] at h1
       have horb_pos : 0 < (orb c0).card :=
-        Finset.card_pos.mpr ⟨c0, Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr (by omega), act_zero hc0⟩⟩
+        card_pos.mpr ⟨c0, mem_image.mpr ⟨0, mem_range.mpr (by omega), act_zero hc0⟩⟩
       exact Nat.eq_of_mul_eq_mul_right horb_pos (h1.trans h2.symm)
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm,
+    rw [sum_congr rfl hconst, sum_const, smul_eq_mul, mul_comm,
       hstab_mul_orb c0 hc0]
-  rw [Finset.sum_congr rfl heach_orb, Finset.sum_const, smul_eq_mul, mul_comm]
+  rw [sum_congr rfl heach_orb, sum_const, smul_eq_mul, mul_comm]
 
 end
 
@@ -1154,12 +1155,12 @@ end OMA.Proof_oeis_a295622
 theorem OMA.solution : type_of% @OMA.S_oeis_a295622.main := by
   intro n hn
   have hburn := OMA.Proof_oeis_a295622.burnside_configs hn
-  have hcnt_eq : count n = (((configs n).image (fun c => (Finset.range n).image
+  have hcnt_eq : count n = (((configs n).image (fun c => (range n).image
       (fun j => OMA.Proof_oeis_a295622.act n j c))).card : ℤ) := rfl
   have hfix0 : ((configs n).filter fun c => OMA.Proof_oeis_a295622.act n 0 c = c).card =
       (configs n).card := by
     congr 1
-    rw [Finset.filter_eq_self]
+    rw [filter_eq_self]
     intro c hc
     exact OMA.Proof_oeis_a295622.act_zero hc
   have h4cfg := OMA.Proof_oeis_a295622.four_mul_card_configs hn
@@ -1168,66 +1169,66 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a295622.main := by
     set h := n / 2
     have h2h : 2 * h = n := by rcases heven with ⟨k, rfl⟩; omega
     have hsum :
-        ∑ j ∈ Finset.range n,
+        ∑ j ∈ range n,
             ((configs n).filter fun c => OMA.Proof_oeis_a295622.act n j c = c).card =
           (configs n).card +
             ((configs n).filter fun c => OMA.Proof_oeis_a295622.act n h c = c).card := by
-      have hmem0 : 0 ∈ Finset.range n := Finset.mem_range.mpr (by omega)
-      have hmemh : h ∈ (Finset.range n).erase 0 :=
-        Finset.mem_erase.mpr ⟨by omega, Finset.mem_range.mpr (by omega)⟩
-      rw [← Finset.add_sum_erase _ _ hmem0, ← Finset.add_sum_erase _ _ hmemh, hfix0]
+      have hmem0 : 0 ∈ range n := mem_range.mpr (by omega)
+      have hmemh : h ∈ (range n).erase 0 :=
+        mem_erase.mpr ⟨by omega, mem_range.mpr (by omega)⟩
+      rw [← add_sum_erase _ _ hmem0, ← add_sum_erase _ _ hmemh, hfix0]
       have hzero :
-          ∑ j ∈ ((Finset.range n).erase 0).erase h,
+          ∑ j ∈ ((range n).erase 0).erase h,
               ((configs n).filter fun c => OMA.Proof_oeis_a295622.act n j c = c).card = 0 := by
-        refine Finset.sum_eq_zero fun j hj => ?_
-        simp only [Finset.mem_erase, Finset.mem_range] at hj
+        refine sum_eq_zero fun j hj => ?_
+        simp only [mem_erase, mem_range] at hj
         exact OMA.Proof_oeis_a295622.fix_eq_zero_of_ne hn hj.2.2 hj.2.1 (by omega)
       rw [hzero, add_zero]
     rw [hsum] at hburn
     have h4half := OMA.Proof_oeis_a295622.four_mul_fix_half hn heven
-    have h4burn : 4 * (n * ((configs n).image (fun c => (Finset.range n).image
+    have h4burn : 4 * (n * ((configs n).image (fun c => (range n).image
         (fun j => OMA.Proof_oeis_a295622.act n j c))).card) =
         n * (n - 3) * (n - 4) * (n + 1) + n * (n - 4) := by
       linarith
-    have h8nat : 8 * ((configs n).image (fun c => (Finset.range n).image
+    have h8nat : 8 * ((configs n).image (fun c => (range n).image
         (fun j => OMA.Proof_oeis_a295622.act n j c))).card =
         2 * ((n - 3) * (n - 4) * (n + 1) + (n - 4)) := by
       apply Nat.eq_of_mul_eq_mul_left (show 0 < n by omega)
       linarith
     rw [hcnt_eq, heven.neg_one_pow]
-    have h8int : (8 : ℤ) * (((configs n).image (fun c => (Finset.range n).image
+    have h8int : (8 : ℤ) * (((configs n).image (fun c => (range n).image
         (fun j => OMA.Proof_oeis_a295622.act n j c))).card : ℤ) =
-        2 * (((n - 3 : ℕ) : ℤ) * ((n - 4 : ℕ) : ℤ) * ((n : ℤ) + 1) + ((n - 4 : ℕ) : ℤ)) := by
-      exact_mod_cast h8nat
+        2 * (((n - 3 : ℕ) : ℤ) * ((n - 4 : ℕ) : ℤ) * ((n : ℤ) + 1) + ((n - 4 : ℕ) : ℤ)) :=
+      mod_cast h8nat
     rw [h8int, Nat.cast_sub (by omega : 3 ≤ n), Nat.cast_sub (by omega : 4 ≤ n)]
     push_cast
     ring
   · -- Odd n: only j = 0 survives
     have hsum :
-        ∑ j ∈ Finset.range n,
+        ∑ j ∈ range n,
             ((configs n).filter fun c => OMA.Proof_oeis_a295622.act n j c = c).card =
           (configs n).card := by
-      have hmem0 : 0 ∈ Finset.range n := Finset.mem_range.mpr (by omega)
-      rw [← Finset.add_sum_erase _ _ hmem0, hfix0]
+      have hmem0 : 0 ∈ range n := mem_range.mpr (by omega)
+      rw [← add_sum_erase _ _ hmem0, hfix0]
       have hzero :
-          ∑ j ∈ (Finset.range n).erase 0,
+          ∑ j ∈ (range n).erase 0,
               ((configs n).filter fun c => OMA.Proof_oeis_a295622.act n j c = c).card = 0 := by
-        refine Finset.sum_eq_zero fun j hj => ?_
-        simp only [Finset.mem_erase, Finset.mem_range] at hj
+        refine sum_eq_zero fun j hj => ?_
+        simp only [mem_erase, mem_range] at hj
         have h2ne : 2 * j ≠ n := by rcases hodd with ⟨k, rfl⟩; omega
         exact OMA.Proof_oeis_a295622.fix_eq_zero_of_ne hn hj.2 hj.1 h2ne
       rw [hzero, add_zero]
     rw [hsum] at hburn
-    have h8nat : 8 * ((configs n).image (fun c => (Finset.range n).image
+    have h8nat : 8 * ((configs n).image (fun c => (range n).image
         (fun j => OMA.Proof_oeis_a295622.act n j c))).card =
         2 * ((n - 3) * (n - 4) * (n + 1)) := by
       apply Nat.eq_of_mul_eq_mul_left (show 0 < n by omega)
       linarith
     rw [hcnt_eq, hodd.neg_one_pow]
-    have h8int : (8 : ℤ) * (((configs n).image (fun c => (Finset.range n).image
+    have h8int : (8 : ℤ) * (((configs n).image (fun c => (range n).image
         (fun j => OMA.Proof_oeis_a295622.act n j c))).card : ℤ) =
-        2 * (((n - 3 : ℕ) : ℤ) * ((n - 4 : ℕ) : ℤ) * ((n : ℤ) + 1)) := by
-      exact_mod_cast h8nat
+        2 * (((n - 3 : ℕ) : ℤ) * ((n - 4 : ℕ) : ℤ) * ((n : ℤ) + 1)) :=
+      mod_cast h8nat
     rw [h8int, Nat.cast_sub (by omega : 3 ≤ n), Nat.cast_sub (by omega : 4 ≤ n)]
     push_cast
     ring

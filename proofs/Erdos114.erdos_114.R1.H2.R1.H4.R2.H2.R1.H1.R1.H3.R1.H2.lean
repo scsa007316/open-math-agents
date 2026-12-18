@@ -9,81 +9,7 @@ variable {𝕜 E H : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℂ E] [SMulCommClass 𝕜 ℂ E]
   [NormedAddCommGroup H] [NormedSpace 𝕜 H]
   {c : ℂ} {R : ℝ} {s : Set H} {bound : ℂ → ℝ}
-section Aux
-theorem aestronglyMeasurable_deriv_circleMap_smul {f : ℂ → E}
-    (hf : AEStronglyMeasurable (f <| circleMap c R ·) (volume.restrict (Ι 0 (2 * π)))) :
-    AEStronglyMeasurable (fun θ : ℝ ↦ deriv (circleMap c R) θ • f (circleMap c R θ))
-      (volume.restrict (Ι 0 (2 * π))) := by
-  have : Continuous (deriv (circleMap c R) ·) := by simp only [deriv_circleMap]; fun_prop
-  exact this.aestronglyMeasurable.smul hf
-theorem lipschitzOnWith_deriv_circleMap_smul {α : Type*} [PseudoEMetricSpace α]
-    {t : Set α} {g : α → E} {θ b : ℝ} (hg : LipschitzOnWith ‖b‖₊ g t) :
-    LipschitzOnWith ‖|R| * b‖₊ (fun x ↦ deriv (circleMap c R) θ • g x) t := by
-  have := (lipschitzWith_smul (deriv (circleMap c R) θ)).comp_lipschitzOnWith hg
-  refine this.weaken (le_of_eq ?_)
-  ext
-  simp [deriv_circleMap]
-theorem norm_deriv_circleMap_smul_le {v : E} {θ b : ℝ} (h : ‖v‖ ≤ b) :
-    ‖deriv (circleMap c R) θ • v‖ ≤ |R| * b := by
-  rw [norm_smul, deriv_circleMap, norm_mul, norm_circleMap_zero, Complex.norm_I, mul_one]
-  exact mul_le_mul_of_nonneg_left h (abs_nonneg R)
-end Aux
-theorem hasDerivAt_circleIntegral_of_dominated_loc_of_deriv_le
-    {F : 𝕜 → ℂ → E} {F' : 𝕜 → ℂ → E} {x₀ : 𝕜} {s : Set 𝕜} (hs : s ∈ 𝓝 x₀)
-    (hF_meas : ∀ᶠ x in 𝓝 x₀, AEStronglyMeasurable (fun θ : ℝ ↦ F x (circleMap c R θ))
-      (volume.restrict (Ι 0 (2 * π))))
-    (hF_int : CircleIntegrable (F x₀) c R)
-    (hF'_meas : AEStronglyMeasurable (fun θ : ℝ ↦ F' x₀ (circleMap c R θ))
-      (volume.restrict (Ι 0 (2 * π))))
-    (h_bound : ∀ z ∈ sphere c |R|, ∀ x ∈ s, ‖F' x z‖ ≤ bound z)
-    (bound_integrable : CircleIntegrable bound c R)
-    (h_diff : ∀ z ∈ sphere c |R|, ∀ x ∈ s, HasDerivAt (fun x ↦ F x z) (F' x z) x) :
-    CircleIntegrable (F' x₀) c R ∧
-      HasDerivAt (fun x ↦ ∮ z in C(c, R), F x z) (∮ z in C(c, R), F' x₀ z) x₀ := by
-  rw [circleIntegrable_iff]
-  exact intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (bound := fun θ ↦ |R| * bound (circleMap c R θ)) hs
-    (hF_meas.mono fun _ hx ↦ aestronglyMeasurable_deriv_circleMap_smul hx)
-    ((circleIntegrable_iff R).mp hF_int) (aestronglyMeasurable_deriv_circleMap_smul hF'_meas)
-    (.of_forall fun θ _ x hx ↦
-      norm_deriv_circleMap_smul_le (h_bound _ (circleMap_mem_sphere' c R θ) x hx))
-    (bound_integrable.const_mul _)
-    (.of_forall fun θ _ x hx ↦ (h_diff _ (circleMap_mem_sphere' c R θ) x hx).const_smul _)
 end ParametricCircleIntegralBackport
-theorem Multiset.coe_toFinset {α : Type*} [DecidableEq α] (s : Multiset α) :
-    (s.toFinset : Set α) = {a | a ∈ s} := by
-  ext; simp
-theorem Polynomial.natDegree_add_one {R : Type*} [Semiring R] {p : Polynomial R} :
-    (p + 1).natDegree = p.natDegree := by
-  rw [← Polynomial.C_1, Polynomial.natDegree_add_C]
-section SqGeomBackport
-open Filter
-theorem hasSum_sq_mul_geometric_of_norm_lt_one {r : ℝ} (hr : ‖r‖ < 1) :
-    HasSum (fun n : ℕ ↦ (n:ℝ) ^ 2 * r ^ n) (r * (1 + r) / (1 - r) ^ 3) := by
-  have hs : Summable (fun n : ℕ ↦ (n:ℝ) ^ 2 * r ^ n) := summable_pow_mul_geometric_of_norm_lt_one 2 hr
-  have h1 := hasSum_coe_mul_geometric_of_norm_lt_one hr
-  have h0 := hasSum_geometric_of_norm_lt_one hr
-  have hr1 : r < 1 := (le_abs_self r).trans_lt (by simpa [Real.norm_eq_abs] using hr)
-  have hne : (1 - r) ≠ 0 := by linarith
-  set S := ∑' n : ℕ, (n:ℝ)^2 * r^n
-  have hS := hs.hasSum
-  have hshift : HasSum (fun n : ℕ ↦ ((n:ℝ)+1)^2 * r^(n+1)) S := by
-    have := (hasSum_nat_add_iff' 1).mpr hS
-    simpa using this
-  have hcomb : HasSum (fun n : ℕ ↦ ((n:ℝ)+1)^2 * r^(n+1)) (r * (S + 2 * (r / (1-r)^2) + (1-r)⁻¹)) := by
-    have := ((hS.add (h1.mul_left 2)).add h0).mul_left r
-    convert this using 1
-    all_goals try with_reducible_and_instances rfl
-    funext n; ring
-  have heq := hshift.unique hcomb
-  have hS' : S = r*(1+r)/(1-r)^3 := by
-    rw [eq_div_iff (pow_ne_zero 3 hne)]
-    have e2 : r * (S + 2 * (r / (1-r)^2) + (1-r)⁻¹) * (1-r)^2 = r * S * (1-r)^2 + 2*r^2 + r*(1-r) := by
-      field_simp
-    have : S * (1-r)^2 = r * S * (1-r)^2 + 2*r^2 + r*(1-r) := by rw [← e2, ← heq]
-    linear_combination this
-  rw [← hS']; exact hS
-end SqGeomBackport
 section
 open Polynomial
 open scoped MeasureTheory ENNReal
@@ -151,42 +77,24 @@ end
 section
 open Metric Filter
 open scoped Topology
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-end EHP
 end
 section
 open Metric Filter
 open scoped Topology
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-end EHP
 end
 section
 open Metric Filter
 open scoped Topology
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-end EHP
 end
 section
 open Metric
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-end EHP
 end
 section
 open Metric Filter Set
 open scoped Topology
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-end EHP
 end
 section
 open Metric Set
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-end EHP
 end
 section
 open Polynomial MeasureTheory
@@ -425,19 +333,10 @@ end EHP
 end
 section
 open Metric Set
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-variable [CompleteSpace E] [ProperSpace E]
-end EHP
 end
 section
 open Polynomial MeasureTheory Topology Filter
 open scoped ENNReal NNReal Topology
-namespace EHP
-section Branches
-variable {I : Type*} [TopologicalSpace I] (p : ℂ[X]) (e : Bundle.Trivialization I p.eval)
-end Branches
-end EHP
 end
 section
 open Polynomial MeasureTheory Topology Filter Metric
@@ -2229,56 +2128,32 @@ end
 section
 open Finset Complex AddChar
 open scoped BigOperators ComplexConjugate
-namespace EHP
-variable (m : ℕ) [NeZero m]
-end EHP
 end
 section
 open Filter
 open scoped Topology BigOperators
-namespace EHP
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-end EHP
 end
 section
 open Finset Complex
 open scoped BigOperators
-namespace EHP
-variable (m : ℕ) [NeZero m]
-end EHP
 end
 section
 open Metric Set
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-end EHP
 end
 section
 open Metric Set Filter
 open scoped Topology
-namespace EHP
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-end EHP
 end
 section
 open Polynomial Metric Set MeasureTheory
 open scoped ENNReal NNReal
-namespace EHP
-section Flow
-variable (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
-end Flow
-end EHP
 end
 section
 open Polynomial
 open scoped BigOperators
-namespace EHP
-end EHP
 end
 section
 open scoped BigOperators
-namespace EHP
-end EHP
 end
 
 end

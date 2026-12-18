@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1
 import Mathlib
+set_option maxHeartbeats 40000000 in
+section
+set_option maxRecDepth 24000 in
+section
 
 -- Reused by lts-wiki: OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1.H2 states the same proposition as OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H1_R1_H3_R1_H1_R1_H1_R1_H3_R1.H2,
 -- solved in proofs/Erdos114.erdos_114.R1.H2.R1.H4.R2.H4.R1.H1.R1.H3.R1.H1.R1.H1.R1.H3.R1.H2.lean (LTS c660daf). Not compiled here: LTS CI decides.
@@ -23,24 +27,10 @@ theorem imaginaryPart_natDegree_le (p : ℂ[X]) :
   intro j hj
   simp [coeff_eq_zero_of_natDegree_lt hj]
 
-theorem imaginaryPart_eval (p : ℂ[X]) (x : ℝ) :
-    (imaginaryPart p).eval x = (p.eval (x : ℂ)).im := by
-  rw [eval_eq_sum_range' ((imaginaryPart_natDegree_le p).trans_lt (Nat.lt_succ_self _)),
-    eval_eq_sum_range]
-  simp only [imaginaryPart_coeff, Complex.im_sum, ← Complex.ofReal_pow,
-    Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re, mul_zero, zero_add]
-
 /-- Restriction to the source line `u * (ℝ + i h)`. Taking its
 imaginary part detects the inverse image of the target real axis. -/
 def realSlice (p : ℂ[X]) (u : ℂ) (h : ℝ) : ℝ[X] :=
   imaginaryPart (p.comp (C u * X + C (u * (h : ℂ) * Complex.I)))
-
-theorem realSlice_eval (p : ℂ[X]) (u : ℂ) (h x : ℝ) :
-    (realSlice p u h).eval x = (p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
-  rw [realSlice, imaginaryPart_eval, eval_comp]
-  congr 2
-  simp only [eval_add, eval_mul, eval_C, eval_X]
-  ring
 
 theorem realSlice_natDegree_le (p : ℂ[X]) (u : ℂ) (h : ℝ) :
     (realSlice p u h).natDegree ≤ p.natDegree := by
@@ -59,19 +49,10 @@ theorem imaginaryPart_C_ofReal_mul (L : ℝ) (p : ℂ[X]) :
   ext j
   simp [coeff_C_mul, Complex.mul_im]
 
-
 def normalizedSliceDerivative (p : ℂ[X]) (u : ℂ) (h : ℝ) : ℝ[X] :=
   C (p.natDegree : ℝ)⁻¹ * (realSlice p u h).derivative
 end
 end EHP
-
-
-
-
-
-
-
-
 
 noncomputable section
 
@@ -153,25 +134,6 @@ private theorem split_forward_sum_numerator (q : ℝ[X]) (hs : q.Splits) (hm : 2
     coeff_reverse, revAt_le hm] at h
   exact h
 
-/-- Cauchy's inequality for the roots of a real-rooted polynomial. This
-form also covers a zero constant coefficient and roots of any multiplicity. -/
-theorem split_real_centered_sum_nonneg (q : ℝ[X]) (hs : q.Splits) (hm : 2 ≤ q.natDegree) :
-    q.coeff (q.natDegree-1)^2 ≤ (q.natDegree:ℝ)*
-      (q.coeff (q.natDegree-1)^2-2*q.leadingCoeff*q.coeff (q.natDegree-2)) := by
-  classical
-  obtain ⟨r,hr⟩ := enumerate_split_real_roots q hs
-  have h₁ := hs.nextCoeff_eq_neg_sum_roots_mul_leadingCoeff
-  rw [nextCoeff_of_natDegree_pos (by omega),←hr] at h₁
-  simp only [Multiset.sum_coe,List.sum_ofFn] at h₁
-  rw [split_forward_sum_numerator q hs hm r hr,h₁]
-  have hsum := Finset.sum_mul_sq_le_sq_mul_sq univ (fun _ : Fin q.natDegree => (1:ℝ)) r
-  simp only [one_mul,one_pow,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,mul_one] at hsum
-  calc
-    _ = q.leadingCoeff^2 * (∑ i, r i)^2 := by ring
-    _ ≤ q.leadingCoeff^2 * ((q.natDegree:ℝ) * ∑ i, r i^2) :=
-      mul_le_mul_of_nonneg_left hsum (sq_nonneg _)
-    _ = _ := by ring
-
 /-- The two Newton identities at the two ends of a real-rooted polynomial.
 The tuple lists roots with multiplicity, even when the polynomial has repeated zeros. -/
 theorem split_real_root_moments (q : ℝ[X]) (hs : q.Splits) (hm : 2 ≤ q.natDegree)
@@ -226,27 +188,7 @@ theorem split_real_reciprocal_moment_bound (q : ℝ[X]) (hs : q.Splits)
   simpa only [mul_inv_cancel₀ (hnz _), sum_const, card_univ, Fintype.card_fin,
     nsmul_eq_mul, mul_one] using h
 
-/-- A polynomial with more than degree minus two distinct real roots splits. -/
-theorem real_root_count_add_two_le_of_not_splits (q : ℝ[X]) (hs : ¬q.Splits) :
-    q.roots.toFinset.card + 2 ≤ q.natDegree := by
-  classical
-  obtain ⟨g, he, hd, _⟩ := q.exists_prod_multiset_X_sub_C_mul
-  have hg : 2 ≤ g.natDegree := by
-    by_contra! hh
-    apply hs
-    rw [← he]
-    apply Splits.mul _ (Splits.of_natDegree_le_one (by omega))
-    apply Splits.multisetProd
-    intro f hf
-    obtain ⟨a, _, rfl⟩ := Multiset.mem_map.mp hf
-    exact Splits.X_sub_C _
-  have := Multiset.toFinset_card_le q.roots
-  omega
-
 end EHP
-
-
-
 
 noncomputable section
 
@@ -324,9 +266,6 @@ theorem split_real_reciprocal_product_bound (q : ℝ[X]) (hs : q.Splits)
 
 end EHP
 
-
-
-
 noncomputable section
 
 open Polynomial
@@ -383,11 +322,6 @@ theorem not_splits_of_reciprocal_product_test (q : ℝ[X]) (hm : 2 ≤ q.natDegr
 
 end EHP
 
-
-
-
-
-
 noncomputable section
 
 open Polynomial Complex Finset
@@ -425,7 +359,7 @@ theorem normalizedSliceDerivative_coeff_hasse (p : ℂ[X]) (u : ℂ) (h : ℝ) (
   simp [v]
 
 theorem normalizedSliceDerivative_coeff_sum (p : ℂ[X]) (u : ℂ) (h : ℝ) (j M : ℕ)
-    (hM : p.natDegree ≤ j+M+1) :
+    (hM : p.natDegree ≤ j+M+1 := by omega) :
     (normalizedSliceDerivative p u h).coeff j =
       (∑ l ∈ range (M+1), (((l+j).choose j : ℂ) *
         (rotatedFirstDerivative p u).coeff (l+j)) * ((h:ℂ)*I)^l).im := by
@@ -457,7 +391,6 @@ theorem hasse_eval_tail_bound (P : ℂ[X]) (k j : ℕ) (hp : P.natDegree<k) (hj 
   exact mul_le_mul (mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg _))
     (pow_le_pow_left₀ (norm_nonneg _) hw _) (pow_nonneg (norm_nonneg _) _) (by positivity)
 
-
  theorem normalizedSliceDerivative_coeff_error (p : ℂ[X]) (u : ℂ) (h H : ℝ)
     (hh : |h| ≤ H) (j : ℕ) (hj : j < p.natDegree) (B : ℕ → ℝ)
     (hB : ∀ t, j < t → t < p.natDegree → ‖(rotatedFirstDerivative p u).coeff t‖ ≤ B t) :
@@ -471,10 +404,6 @@ theorem hasse_eval_tail_bound (P : ℂ[X]) (k j : ℕ) (hp : P.natDegree<k) (hj 
     (hasse_eval_tail_bound _ p.natDegree j (by omega) hj H _ harg B hB)
 
 end EHP
-
-
-
-
 
 noncomputable section
 
@@ -497,9 +426,9 @@ theorem nonic_derivative_slice_top (p : ℂ[X]) (hp : p.Monic) (hd : p.natDegree
     dsimp only [G]; rw [rotatedFirstDerivative_coeff, hd]; norm_num [hc₈]
   have h₈ : G.coeff 8 = u^9 := by
     dsimp only [G]; rw [rotatedFirstDerivative_coeff, hd]; norm_num [hc₉]
-  have ht := normalizedSliceDerivative_coeff_sum p u h 8 0 (by omega)
-  have hs := normalizedSliceDerivative_coeff_sum p u h 7 1 (by omega)
-  have hf := normalizedSliceDerivative_coeff_sum p u h 6 2 (by omega)
+  have ht := normalizedSliceDerivative_coeff_sum p u h 8 0
+  have hs := normalizedSliceDerivative_coeff_sum p u h 7 1
+  have hf := normalizedSliceDerivative_coeff_sum p u h 6 2
   change (normalizedSliceDerivative p u h).coeff _ =
     (∑ l ∈ range _, (((l+_).choose _ : ℂ)*G.coeff (l+_))*((h:ℂ)*I)^l).im at ht hs hf
   norm_num [sum_range_succ, Nat.choose, h₆, h₇, h₈, Complex.mul_im, Complex.mul_re,
@@ -571,11 +500,6 @@ theorem nonic_slice_direct_moment (p : ℂ[X]) (hp : p.Monic) (hd : p.natDegree 
 
 end EHP
 
-
-
-
-
-
 open Finset
 namespace EHP
 
@@ -600,16 +524,9 @@ def sliceProductTest {K : Type*} [Field K] [LinearOrder K] (m : ℕ)
 
 end EHP
 
-
-
-
-
-
 noncomputable section
 open Polynomial Complex Finset
 namespace EHP
-
-
 
 theorem derivative_slice_coefficient_bounds (p : ℂ[X]) (hp : p.Monic) (m : ℕ) (hm : 2 ≤ m)
     (hd : p.natDegree = m+1) (u : ℂ) (hu : ‖u‖ = 1) (h H X S : ℝ) (hh : |h| ≤ H)
@@ -634,7 +551,7 @@ theorem derivative_slice_coefficient_bounds (p : ℂ[X]) (hp : p.Monic) (m : ℕ
     rw [rotatedFirstDerivative_coeff,hd,hmon,div_self (by exact_mod_cast Nat.succ_ne_zero m)]
     simp
   have htop : q.coeff m = (u^(m+1)).im := by
-    have he := normalizedSliceDerivative_coeff_sum p u h m 0 (by omega)
+    have he := normalizedSliceDerivative_coeff_sum p u h m 0
     change q.coeff m = (∑ l ∈ range (0+1), (((l+m).choose m:ℂ) * G.coeff (l+m))*((h:ℂ)*I)^l).im at he
     simpa only [zero_add,sum_range_one,Nat.choose_self,Nat.cast_one,one_mul,pow_zero,mul_one,hGm] using he
   have hdeg : q.natDegree = m := by
@@ -709,18 +626,11 @@ theorem sliceProductTest_cast (m : ℕ) (caps : ℕ → ℚ) (H X S : ℚ)
 
 end EHP
 
-
-
-
-
-
 noncomputable section
 
 open Polynomial Complex Finset
 
 namespace EHP
-
-
 
 def nonicDerivativeCaps {K : Type*} [Field K] (caps : ℕ → K) (j : ℕ) : K :=
   (((j+1:ℕ):K)/9)*caps (j+1)
@@ -811,9 +721,6 @@ theorem nonic_derivative_slice_not_splits
 
 end EHP
 
-
-
-
 namespace EHP.Certificates
 
 /-- Distance, in mesh units, of a closed cell to the nearest multiple
@@ -829,15 +736,7 @@ def stripSineLower (N d : ℕ) : ℚ :=
 
 end EHP.Certificates
 
-
-
-
-
-
-
 namespace EHP.Certificates
-
-
 
 theorem stripSineLower_nonneg (N d : ℕ) : 0 ≤ stripSineLower N d :=
   (by positivity : 0 ≤ 2*((d:ℚ)/N)).trans (le_max_left ..)
@@ -905,10 +804,6 @@ theorem stripSineLower_le {N start width d : ℕ} (hN : 0 < N)
 
 end EHP.Certificates
 
-
-
-
-
 namespace EHP.Certificates
 
 def octicStripCaps : ℕ → ℚ
@@ -943,19 +838,7 @@ instance (x y b : ℕ) : Decidable (OcticGridHeight x y b) := by
 
 end EHP.Certificates
 
-
-
-
-
-
 namespace EHP.Certificates
-
-/-- The upper bounds apply to coefficients 2 through 7 of the original
-nonic. The last two entries express centering and monicity. -/
-def nonicStripCaps : ℕ → ℚ
-  | 2 => 115/1000 | 3 => 20/1000 | 4 => 96/1000
-  | 5 => 352/1000 | 6 => 600/1000 | 7 => 830/1000
-  | 9 => 1 | _ => 0
 
 def NonicGridHeight (caps : ℕ → ℚ) (linear : ℚ) (den x y b : ℕ) : Prop :=
   0 < b → nonicStripTest caps ((b:ℚ)/den)
@@ -965,8 +848,6 @@ instance (caps : ℕ → ℚ) (linear : ℚ) (den x y b : ℕ) :
     Decidable (NonicGridHeight caps linear den x y b) := by
   unfold NonicGridHeight nonicStripTest
   infer_instance
-
-abbrev CheckedStripHeight := NonicGridHeight nonicStripCaps (1/3) 256
 
 /-- Real coefficients of the Taylor error are the images of the exact
 rational certificate coefficients. -/
@@ -1011,11 +892,6 @@ theorem stripGridY_lt (k i : ℕ) : stripGridY k i < 37 := by
 
 end EHP.Certificates
 
-
-
-
-
-
 noncomputable section
 
 open Polynomial Complex Finset MeasureTheory
@@ -1055,7 +931,6 @@ theorem exists_closed_strip_cell (N : ℕ) (hN : 0 < N) (a x : ℝ) (hx : 0 ≤ 
       obtain ⟨i,hi,hh⟩ := ih hn0 (le_of_not_ge hn)
       exact ⟨i, Nat.lt_succ_of_lt hi, hh⟩
 
-
 end EHP
 
 namespace EHP.Certificates
@@ -1069,248 +944,149 @@ abbrev NonicDescentHeight := NonicGridHeight nonicDescentCaps (4/13) 512
 
 end EHP.Certificates
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row0 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked0 : ∀ y : Fin 65, OcticGridHeight 0 y (row0.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row1 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9, 14, 19, 23, 27, 30, 33, 36, 39, 42, 44, 47, 49, 51, 53, 55, 56, 58, 60, 61, 62, 64, 65, 66, 67, 68, 70, 70, 71, 72, 73, 74, 75, 75, 76, 76, 77, 77, 78, 78, 79, 79, 79, 80, 80, 80, 80, 80, 80, 81, 82, 83, 83]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked1 : ∀ y : Fin 65, OcticGridHeight 1 y (row1.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row2 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 12, 18, 23, 27, 32, 35, 39, 42, 45, 48, 51, 53, 56, 58, 60, 62, 64, 65, 67, 69, 70, 72, 73, 74, 76, 77, 78, 79, 80, 81, 82, 83, 83, 84, 85, 85, 86, 87, 87, 88, 88, 88, 89, 89, 89, 89, 90, 90, 90, 90, 90, 91, 92, 93]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked2 : ∀ y : Fin 65, OcticGridHeight 2 y (row2.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row3 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 11, 17, 23, 28, 32, 37, 40, 44, 47, 50, 53, 56, 58, 61, 63, 65, 67, 69, 71, 72, 74, 75, 77, 78, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 89, 90, 91, 91, 92, 93, 93, 93, 94, 94, 94, 95, 95, 95, 95, 95, 95, 96, 97, 98, 99]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked3 : ∀ y : Fin 65, OcticGridHeight 3 y (row3.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row4 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 15, 21, 26, 31, 36, 40, 44, 47, 51, 54, 57, 59, 62, 64, 66, 68, 70, 72, 74, 76, 78, 79, 81, 82, 83, 84, 86, 87, 88, 89, 90, 91, 92, 92, 93, 94, 95, 95, 96, 96, 97, 97, 98, 98, 98, 99, 99, 99, 99, 99, 99, 100, 101, 102, 103]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked4 : ∀ y : Fin 65, OcticGridHeight 4 y (row4.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row5 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 3, 10, 17, 23, 29, 34, 38, 42, 46, 50, 53, 56, 59, 62, 64, 67, 69, 71, 73, 75, 77, 79, 80, 82, 83, 85, 86, 87, 88, 90, 91, 92, 93, 94, 94, 95, 96, 97, 97, 98, 99, 99, 100, 100, 100, 101, 101, 101, 102, 102, 102, 102, 102, 103, 104, 104, 105]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked5 : ∀ y : Fin 65, OcticGridHeight 5 y (row5.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row6 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 5, 12, 19, 25, 31, 36, 40, 44, 48, 52, 55, 58, 61, 64, 66, 69, 71, 73, 75, 77, 79, 81, 82, 84, 85, 87, 88, 89, 91, 92, 93, 94, 95, 96, 97, 97, 98, 99, 100, 100, 101, 101, 102, 102, 103, 103, 103, 104, 104, 104, 104, 104, 104, 105, 106, 107, 108]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked6 : ∀ y : Fin 65, OcticGridHeight 6 y (row6.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row7 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 6, 14, 21, 27, 32, 37, 42, 46, 50, 53, 57, 60, 63, 65, 68, 70, 73, 75, 77, 79, 81, 82, 84, 86, 87, 89, 90, 91, 92, 94, 95, 96, 97, 98, 98, 99, 100, 101, 101, 102, 103, 103, 104, 104, 104, 105, 105, 105, 106, 106, 106, 106, 106, 107, 108, 109, 109]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked7 : ∀ y : Fin 65, OcticGridHeight 7 y (row7.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row8 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 8, 15, 22, 28, 34, 39, 43, 47, 51, 55, 58, 61, 64, 67, 69, 72, 74, 76, 78, 80, 82, 84, 85, 87, 89, 90, 91, 93, 94, 95, 96, 97, 98, 99, 100, 101, 101, 102, 103, 103, 104, 105, 105, 106, 106, 106, 107, 107, 107, 107, 107, 108, 108, 108, 109, 110, 111]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked8 : ∀ y : Fin 65, OcticGridHeight 8 y (row8.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row9 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 9, 16, 23, 29, 35, 40, 44, 48, 52, 56, 59, 62, 65, 68, 70, 73, 75, 77, 79, 81, 83, 85, 87, 88, 90, 91, 92, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 103, 104, 105, 105, 106, 106, 107, 107, 108, 108, 108, 108, 109, 109, 109, 109, 109, 110, 111, 112]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked9 : ∀ y : Fin 65, OcticGridHeight 9 y (row9.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row10 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 1, 10, 17, 24, 30, 36, 40, 45, 49, 53, 57, 60, 63, 66, 69, 71, 74, 76, 78, 80, 82, 84, 86, 87, 89, 91, 92, 93, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 104, 105, 106, 106, 107, 107, 108, 108, 108, 109, 109, 109, 109, 110, 110, 110, 110, 111, 112, 113]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked10 : ∀ y : Fin 65, OcticGridHeight 10 y (row10.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row11 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 2, 10, 18, 25, 31, 36, 41, 46, 50, 54, 57, 61, 64, 67, 69, 72, 74, 77, 79, 81, 83, 85, 87, 88, 90, 91, 93, 94, 95, 97, 98, 99, 100, 101, 102, 103, 104, 104, 105, 106, 106, 107, 108, 108, 108, 109, 109, 110, 110, 110, 110, 110, 110, 111, 111, 112, 113, 114]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked11 : ∀ y : Fin 65, OcticGridHeight 11 y (row11.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row12 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 2, 11, 18, 25, 31, 37, 42, 46, 50, 54, 58, 61, 64, 67, 70, 73, 75, 77, 80, 82, 84, 85, 87, 89, 90, 92, 93, 95, 96, 97, 98, 99, 101, 102, 102, 103, 104, 105, 106, 106, 107, 108, 108, 109, 109, 109, 110, 110, 110, 111, 111, 111, 111, 111, 112, 113, 114, 115]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked12 : ∀ y : Fin 65, OcticGridHeight 12 y (row12.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row13 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 3, 11, 19, 26, 32, 37, 42, 47, 51, 55, 58, 62, 65, 68, 70, 73, 75, 78, 80, 82, 84, 86, 88, 89, 91, 92, 94, 95, 96, 98, 99, 100, 101, 102, 103, 104, 105, 105, 106, 107, 107, 108, 109, 109, 110, 110, 110, 111, 111, 111, 111, 111, 112, 112, 112, 113, 114, 115]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked13 : ∀ y : Fin 65, OcticGridHeight 13 y (row13.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row14 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 3, 11, 19, 26, 32, 37, 42, 47, 51, 55, 59, 62, 65, 68, 71, 73, 76, 78, 80, 82, 84, 86, 88, 89, 91, 93, 94, 95, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 106, 107, 108, 108, 109, 109, 110, 110, 111, 111, 111, 111, 112, 112, 112, 112, 112, 113, 114, 115]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked14 : ∀ y : Fin 65, OcticGridHeight 14 y (row14.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.OcticProductStrips
 
 def row15 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 3, 12, 19, 26, 32, 37, 42, 47, 51, 55, 59, 62, 65, 68, 71, 73, 76, 78, 80, 82, 84, 86, 88, 90, 91, 93, 94, 95, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 106, 107, 108, 108, 109, 109, 110, 110, 111, 111, 111, 111, 112, 112, 112, 112, 113, 114, 114, 115]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 24000000 in
 theorem checked15 : ∀ y : Fin 65, OcticGridHeight 15 y (row15.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 open Finset
 namespace EHP.Certificates.OcticProductStrips
@@ -1357,134 +1133,82 @@ theorem height_checked (x y : ℕ) (hx : x < 16) (hy : y < 65) :
 
 def cellHeight (k i : ℕ) : ℕ := height (octicGridX i) (octicGridY k i)
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 40000000 in
 theorem area_checked : ∀ k : Fin 64, 16250 ≤ ∑ i ∈ range 256, cellHeight k i := by
   decide +kernel
 
 end EHP.Certificates.OcticProductStrips
 
-
-
-
 namespace EHP.Certificates.NonicDescentStrips
 
 def row0 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
 theorem checked0 : ∀ y : Fin 37, NonicDescentHeight 0 y (row0.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.NonicDescentStrips
 
-
-
-
 namespace EHP.Certificates.NonicDescentStrips
 
 def row1 : Array ℕ := #[0, 0, 0, 0, 0, 7, 23, 35, 44, 52, 59, 64, 69, 73, 77, 80, 83, 86, 88, 91, 92, 94, 96, 97, 99, 100, 101, 102, 103, 103, 104, 104, 104, 105, 105, 106, 108]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
 theorem checked1 : ∀ y : Fin 37, NonicDescentHeight 1 y (row1.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.NonicDescentStrips
 
-
-
-
 namespace EHP.Certificates.NonicDescentStrips
 
 def row2 : Array ℕ := #[0, 0, 0, 0, 0, 16, 30, 42, 51, 59, 65, 71, 75, 80, 83, 87, 90, 92, 95, 97, 99, 101, 102, 104, 105, 106, 107, 108, 109, 110, 110, 111, 111, 111, 111, 113, 114]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
 theorem checked2 : ∀ y : Fin 37, NonicDescentHeight 2 y (row2.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.NonicDescentStrips
 
-
-
-
 namespace EHP.Certificates.NonicDescentStrips
 
 def row3 : Array ℕ := #[0, 0, 0, 0, 4, 20, 34, 45, 55, 62, 69, 74, 79, 83, 87, 90, 93, 96, 98, 100, 102, 104, 106, 107, 109, 110, 111, 112, 113, 113, 114, 114, 115, 115, 115, 116, 118]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
 theorem checked3 : ∀ y : Fin 37, NonicDescentHeight 3 y (row3.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.NonicDescentStrips
 
-
-
-
 namespace EHP.Certificates.NonicDescentStrips
 
 def row4 : Array ℕ := #[0, 0, 0, 0, 13, 26, 37, 48, 57, 64, 71, 76, 81, 85, 89, 92, 95, 98, 100, 103, 105, 106, 108, 110, 111, 112, 113, 114, 115, 116, 116, 117, 117, 117, 117, 119, 120]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
 theorem checked4 : ∀ y : Fin 37, NonicDescentHeight 4 y (row4.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.NonicDescentStrips
 
-
-
-
 namespace EHP.Certificates.NonicDescentStrips
 
 def row5 : Array ℕ := #[0, 0, 0, 0, 18, 31, 41, 49, 58, 66, 72, 78, 82, 87, 90, 94, 97, 99, 102, 104, 106, 108, 110, 111, 112, 114, 115, 116, 117, 117, 118, 118, 118, 119, 119, 120, 122]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
 theorem checked5 : ∀ y : Fin 37, NonicDescentHeight 5 y (row5.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.NonicDescentStrips
 
-
-
-
 namespace EHP.Certificates.NonicDescentStrips
 
 def row6 : Array ℕ := #[0, 0, 0, 2, 21, 34, 44, 53, 60, 67, 73, 79, 83, 88, 91, 95, 98, 100, 103, 105, 107, 109, 111, 112, 113, 115, 116, 117, 117, 118, 119, 119, 119, 120, 120, 121, 123]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
 theorem checked6 : ∀ y : Fin 37, NonicDescentHeight 6 y (row6.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.NonicDescentStrips
 
-
-
-
 namespace EHP.Certificates.NonicDescentStrips
 
 def row7 : Array ℕ := #[0, 0, 0, 4, 22, 36, 46, 54, 61, 67, 74, 79, 84, 88, 92, 95, 98, 101, 103, 106, 108, 109, 111, 113, 114, 115, 116, 117, 118, 119, 119, 120, 120, 120, 120, 122, 123]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
 theorem checked7 : ∀ y : Fin 37, NonicDescentHeight 7 y (row7.getD y 0) := by
   decide +kernel
 
 end EHP.Certificates.NonicDescentStrips
-
-
-
-
-
-
-
-
-
-
 
 open Finset
 namespace EHP.Certificates.NonicDescentStrips
@@ -1515,8 +1239,6 @@ theorem height_checked (x y : ℕ) (hx : x < 8) (hy : y < 37) :
 
 def cellHeight (k i : ℕ) : ℕ := height (stripGridX i) (stripGridY k i)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 12000000 in
 theorem area_checked : ∀ k : Fin 36, 9661 ≤ ∑ i ∈ range 144, cellHeight k i := by
   decide +kernel
 
