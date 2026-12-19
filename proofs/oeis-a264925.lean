@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a264925
 import Mathlib
 import Mathlib.RingTheory.PowerSeries.Expand
+open PowerSeries
 
 open OMA.S_oeis_a264925
 
@@ -40,18 +41,18 @@ private lemma finite_supportedPart {α : Type*} [DecidableEq α] (S : Finset α)
   exact Finite.of_injective _ hinj
 
 private noncomputable def genSeries {α : Type*} (S : Finset α) (w : α → ℕ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => (Nat.card (SupportedPart S w n) : ℤ)
+  mk fun n => (Nat.card (SupportedPart S w n) : ℤ)
 
 private lemma one_sub_X_pow_mul_geom (d : ℕ) (hd : 1 ≤ d) :
     (1 - PowerSeries.X ^ d : PowerSeries ℤ) *
-      PowerSeries.mk (fun n => if d ∣ n then (1 : ℤ) else 0) = 1 := by
-  have h : PowerSeries.expand d (by omega) (PowerSeries.mk 1 : PowerSeries ℤ) =
-      PowerSeries.mk (fun n => if d ∣ n then (1 : ℤ) else 0) := by
+      mk (fun n => if d ∣ n then (1 : ℤ) else 0) = 1 := by
+  have h : expand d (by omega) (mk 1 : PowerSeries ℤ) =
+      mk (fun n => if d ∣ n then (1 : ℤ) else 0) := by
     ext n
-    simp [PowerSeries.coeff_expand]
+    simp [coeff_expand]
   simpa only [map_mul, map_sub, map_one, h,
-    PowerSeries.expand_X (R := ℤ) d (by omega), mul_comm] using
-    congrArg (PowerSeries.expand d (by omega)) (PowerSeries.mk_one_mul_one_sub_eq_one ℤ)
+    expand_X (R := ℤ) d (by omega), mul_comm] using
+    congrArg (expand d (by omega)) (mk_one_mul_one_sub_eq_one ℤ)
 
 private lemma euler_prod_genSeries {α : Type*} [DecidableEq α] (S : Finset α) (w : α → ℕ)
     (hw : ∀ x ∈ S, 1 ≤ w x) :
@@ -61,24 +62,19 @@ private lemma euler_prod_genSeries {α : Type*} [DecidableEq α] (S : Finset α)
     rw [Finset.prod_empty, one_mul]
     ext n
     unfold genSeries
-    rw [PowerSeries.coeff_mk, PowerSeries.coeff_one]
+    rw [coeff_mk, PowerSeries.coeff_one]
     cases n with
     | zero =>
       have : Unique (SupportedPart (∅ : Finset α) w 0) :=
         { default := ⟨0, fun _ h => absurd h (Multiset.notMem_zero _), rfl⟩
-          uniq := fun P => by
-            apply SupportedPart.ext'
-            ext a
-            simp only [Multiset.count_zero]
-            exact Multiset.count_eq_zero.mpr fun hm => Finset.notMem_empty a (P.mem_S a hm) }
+          uniq := fun P => SupportedPart.ext' (Multiset.eq_zero_of_forall_notMem fun a hm =>
+            Finset.notMem_empty a (P.mem_S a hm)) }
       simp
     | succ m =>
       have : IsEmpty (SupportedPart (∅ : Finset α) w (m + 1)) :=
         ⟨fun P => by
-          have hp0 : P.parts = 0 := by
-            ext a
-            simp only [Multiset.count_zero]
-            exact Multiset.count_eq_zero.mpr fun hm => Finset.notMem_empty a (P.mem_S a hm)
+          have hp0 : P.parts = 0 := Multiset.eq_zero_of_forall_notMem fun a hm =>
+            Finset.notMem_empty a (P.mem_S a hm)
           have hs := P.sum_w
           rw [hp0, Multiset.map_zero, Multiset.sum_zero] at hs
           omega⟩
@@ -87,16 +83,16 @@ private lemma euler_prod_genSeries {α : Type*} [DecidableEq α] (S : Finset α)
     have hw_a : 1 ≤ w a := hw a (Finset.mem_insert_self a S)
     have hw_S : ∀ x ∈ S, 1 ≤ w x := fun x hx => hw x (Finset.mem_insert_of_mem hx)
     have hgen_ins : genSeries (insert a S) w =
-        PowerSeries.mk (fun n => if w a ∣ n then (1 : ℤ) else 0) * genSeries S w := by
+        mk (fun n => if w a ∣ n then (1 : ℤ) else 0) * genSeries S w := by
       ext n
       unfold genSeries
-      rw [PowerSeries.coeff_mk, PowerSeries.coeff_mul]
+      rw [coeff_mk, PowerSeries.coeff_mul]
       have hterm : ∀ p : ℕ × ℕ,
-          PowerSeries.coeff p.1 (PowerSeries.mk (fun m => if w a ∣ m then (1 : ℤ) else 0)) *
-          PowerSeries.coeff p.2 (PowerSeries.mk fun m => (Nat.card (SupportedPart S w m) : ℤ)) =
+          coeff p.1 (mk (fun m => if w a ∣ m then (1 : ℤ) else 0)) *
+          coeff p.2 (mk fun m => (Nat.card (SupportedPart S w m) : ℤ)) =
           if w a ∣ p.1 then (Nat.card (SupportedPart S w p.2) : ℤ) else 0 := by
         intro p
-        rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk]
+        rw [coeff_mk, coeff_mk]
         split_ifs <;> simp
       simp_rw [hterm]
       -- Equivalence: SupportedPart (insert a S) w n ≃ Σ k : Fin (n / w a + 1), SupportedPart S w (n - k * w a)
@@ -161,14 +157,8 @@ private lemma euler_prod_genSeries {α : Type*} [DecidableEq α] (S : Finset α)
             exact hQ _ (Fin.ext hcnt) _ hparts_eq }
       have : ∀ k : Fin (n / w a + 1), Finite (SupportedPart S w (n - k.1 * w a)) :=
         fun k => finite_supportedPart S w hw_S (n - k.1 * w a)
-      have hcard_nat : Nat.card (SupportedPart (insert a S) w n) =
-          ∑ k ∈ Finset.range (n / w a + 1), Nat.card (SupportedPart S w (n - k * w a)) := by
-        rw [Nat.card_congr e, Nat.card_sigma]
-        rw [Fin.sum_univ_eq_sum_range (fun k => Nat.card (SupportedPart S w (n - k * w a)))]
-      have hcard_Z : (Nat.card (SupportedPart (insert a S) w n) : ℤ) =
-          ∑ k ∈ Finset.range (n / w a + 1), (Nat.card (SupportedPart S w (n - k * w a)) : ℤ) := by
-        exact_mod_cast hcard_nat
-      rw [hcard_Z]
+      rw [Nat.card_congr e, Nat.card_sigma,
+        Fin.sum_univ_eq_sum_range (fun k => Nat.card (SupportedPart S w (n - k * w a))), Nat.cast_sum]
       rw [← Finset.sum_filter]
       symm
       refine Finset.sum_bij (fun p _ => p.1 / w a) ?_ ?_ ?_ ?_
@@ -199,13 +189,7 @@ private lemma euler_prod_genSeries {α : Type*} [DecidableEq α] (S : Finset α)
         have h1 : p.1 / w a * w a = p.1 := Nat.div_mul_cancel hp.2
         have h2 : p.2 = n - p.1 / w a * w a := by omega
         rw [h2]
-    rw [Finset.prod_insert ha, hgen_ins]
-    calc (1 - PowerSeries.X ^ w a) * (∏ x ∈ S, (1 - PowerSeries.X ^ w x)) *
-            (PowerSeries.mk (fun n => if w a ∣ n then (1 : ℤ) else 0) * genSeries S w)
-        = ((1 - PowerSeries.X ^ w a) * PowerSeries.mk (fun n => if w a ∣ n then (1 : ℤ) else 0)) *
-            ((∏ x ∈ S, (1 - PowerSeries.X ^ w x)) * genSeries S w) := by ring
-      _ = 1 * 1 := by rw [one_sub_X_pow_mul_geom (w a) hw_a, ih hw_S]
-      _ = 1 := mul_one 1
+    rw [Finset.prod_insert ha, hgen_ins, mul_mul_mul_comm, one_sub_X_pow_mul_geom (w a) hw_a, ih hw_S, one_mul]
 
 /-- Number of positive `d`-tuples summing to `m` equals `Nat.choose (m - 1) (d - 1)`. -/
 private lemma card_pos_tuples :
@@ -222,8 +206,8 @@ private lemma card_pos_tuples :
     | zero =>
       -- d = 1
       by_cases hm : m < 1
-      · have hm0 : m = 0 := by omega
-        subst hm0; simp
+      · obtain rfl : m = 0 := by omega
+        simp
       · rw [if_neg hm, Nat.sub_self, Nat.choose_zero_right]
         have hsing : ((Fintype.piFinset (fun _ : Fin 1 => Finset.Icc 1 m)).filter
             (fun c : Fin 1 → ℕ => ∑ i : Fin 1, c i = m)) = {fun _ => m} := by
@@ -249,8 +233,7 @@ private lemma card_pos_tuples :
             Finset.notMem_empty, iff_false]
           rintro ⟨hc, hsum⟩
           have hge : q + 2 ≤ ∑ i : Fin (q + 2), c i := by
-            calc q + 2 = ∑ _i : Fin (q + 2), (1 : ℕ) := by simp
-              _ ≤ ∑ i : Fin (q + 2), c i := Finset.sum_le_sum fun i _ => (hc i).1
+            simpa using Finset.sum_le_sum fun (i : Fin (q + 2)) (_ : i ∈ Finset.univ) => (hc i).1
           omega
         rw [hemp, Finset.card_empty]
       · rw [if_neg hm]
@@ -266,9 +249,7 @@ private lemma card_pos_tuples :
               have hc' := Finset.mem_filter.mp hc
               have hpos := Fintype.mem_piFinset.mp hc'.1
               have htail : q + 1 ≤ ∑ i : Fin (q + 1), c i.succ := by
-                calc q + 1 = ∑ _i : Fin (q + 1), (1 : ℕ) := by simp
-                  _ ≤ ∑ i : Fin (q + 1), c i.succ :=
-                    Finset.sum_le_sum fun i _ => (Finset.mem_Icc.mp (hpos i.succ)).1
+                simpa using Finset.sum_le_sum fun (i : Fin (q + 1)) (_ : i ∈ Finset.univ) => (Finset.mem_Icc.mp (hpos i.succ)).1
               have hsum := hc'.2
               rw [Fin.sum_univ_succ] at hsum
               exact ⟨c 0, ⟨(Finset.mem_Icc.mp (hpos 0)).1, by omega⟩, hc, rfl⟩
@@ -338,14 +319,11 @@ private lemma card_pos_tuples :
             exact ⟨m - 1 - k, by simp [Finset.mem_Icc]; omega, by omega⟩
           · intro _ _; rfl
         rw [hshift, show q + 2 - 1 = q + 1 by omega]
-        exact Nat.sum_range_add_choose (m - 1) q |>.symm |> fun _ => by
-          have hhs : ∀ N : ℕ, ∑ k ∈ Finset.range N, Nat.choose k q = Nat.choose N (q + 1) := by
-            intro N
-            induction N with
-            | zero => simp
-            | succ t iht =>
-              rw [Finset.sum_range_succ, iht, Nat.choose_succ_succ, add_comm]
-          exact hhs (m - 1)
+        have hhs : ∀ N : ℕ, ∑ k ∈ Finset.range N, Nat.choose k q = Nat.choose N (q + 1) := fun N => by
+          induction N with
+          | zero => simp
+          | succ t iht => rw [Finset.sum_range_succ, iht, Nat.choose_succ_succ, add_comm]
+        exact hhs (m - 1)
 
 private lemma binomExp_eq_choose (k : ℕ) :
     binomExp k = Nat.choose (k + 4) 4 := by
@@ -434,8 +412,8 @@ private lemma main_proof (n : ℕ) : a n = (Nat.card (FiveColorPartition n) : �
       _ = genSeries S tupleSize * 1 := by rw [h1]
       _ = genSeries S tupleSize := mul_one _
   unfold a
-  change PowerSeries.coeff n (Ring.inverse (denomProd M)) = (Nat.card (FiveColorPartition n) : ℤ)
-  rw [hinv, genSeries, PowerSeries.coeff_mk]
+  change coeff n (Ring.inverse (denomProd M)) = (Nat.card (FiveColorPartition n) : ℤ)
+  rw [hinv, genSeries, coeff_mk]
   congr 1
   -- Equivalence between SupportedPart S tupleSize n and FiveColorPartition n
   have e : SupportedPart S tupleSize n ≃ FiveColorPartition n :=

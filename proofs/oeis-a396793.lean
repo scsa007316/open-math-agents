@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a396793
 import Mathlib.Tactic
+open Finset
 
 namespace OMA.P_oeis_a396793
 
@@ -13,23 +14,23 @@ private lemma powSeq_zero_of_lt {g : ℕ → ℤ} (hg0 : g 0 = 0) :
   | succ k ih =>
     intro n hn
     simp only [powSeq]
-    refine Finset.sum_eq_zero (fun i hi => ?_)
-    have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+    refine sum_eq_zero (fun i hi => ?_)
+    have hin : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
     by_cases hi0 : i = 0
     · subst hi0; simp [hg0]
     · rw [ih (n - i) (by omega), mul_zero]
 
 private lemma powSeq_one (g : ℕ → ℤ) (n : ℕ) : powSeq g 1 n = g n := by
   simp only [powSeq]
-  have hterm : ∀ i ∈ Finset.range (n + 1), g i * (if n - i = 0 then (1 : ℤ) else 0) =
+  have hterm : ∀ i ∈ range (n + 1), g i * (if n - i = 0 then (1 : ℤ) else 0) =
       if i = n then g n else 0 := by
     intro i hi
-    have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+    have hin : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
     by_cases h : i = n
     · subst h; simp
     · simp [h, show n - i ≠ 0 by omega]
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' _ n,
-    if_pos (Finset.mem_range.mpr (Nat.lt_succ_self n))]
+  rw [sum_congr rfl hterm, sum_ite_eq' _ n,
+    if_pos (mem_range.mpr (Nat.lt_succ_self n))]
 
 private lemma powSeq_diag {g : ℕ → ℤ} (hg0 : g 0 = 0) :
     ∀ k : ℕ, powSeq g k k = (g 1) ^ k := by
@@ -38,17 +39,17 @@ private lemma powSeq_diag {g : ℕ → ℤ} (hg0 : g 0 = 0) :
   | zero => simp [powSeq]
   | succ k ih =>
     simp only [powSeq]
-    have hterm : ∀ i ∈ Finset.range (k + 2),
+    have hterm : ∀ i ∈ range (k + 2),
         g i * powSeq g k (k + 1 - i) = if i = 1 then g 1 * (g 1) ^ k else 0 := by
       intro i hi
-      have hik : i ≤ k + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      have hik : i ≤ k + 1 := Nat.lt_succ_iff.mp (mem_range.mp hi)
       by_cases hi0 : i = 0
       · subst hi0; simp [hg0]
       · by_cases hi1 : i = 1
         · subst hi1; simp [ih]
         · rw [if_neg hi1, powSeq_zero_of_lt hg0 k (k + 1 - i) (by omega), mul_zero]
-    rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' _ 1,
-      if_pos (Finset.mem_range.mpr (by omega)), pow_succ']
+    rw [sum_congr rfl hterm, sum_ite_eq' _ 1,
+      if_pos (mem_range.mpr (by omega)), pow_succ']
 
 private lemma powSeq_congr {g1 g2 : ℕ → ℤ} {N : ℕ}
     (hg : ∀ i ≤ N, g1 i = g2 i) : ∀ k n : ℕ, n ≤ N → powSeq g1 k n = powSeq g2 k n := by
@@ -58,8 +59,8 @@ private lemma powSeq_congr {g1 g2 : ℕ → ℤ} {N : ℕ}
   | succ k ih =>
     intro n hn
     simp only [powSeq]
-    refine Finset.sum_congr rfl (fun i hi => ?_)
-    have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+    refine sum_congr rfl (fun i hi => ?_)
+    have hin : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
     rw [hg i (le_trans hin hn), ih (n - i) (by omega)]
 
 private lemma powSeq_congr_lt {g1 g2 : ℕ → ℤ} {N : ℕ}
@@ -71,8 +72,8 @@ private lemma powSeq_congr_lt {g1 g2 : ℕ → ℤ} {N : ℕ}
   | succ k ih =>
     intro n hn
     simp only [powSeq]
-    refine Finset.sum_congr rfl (fun i hi => ?_)
-    have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+    refine sum_congr rfl (fun i hi => ?_)
+    have hin : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
     by_cases hi0 : i = 0
     · subst hi0; simp [hg10, hg20]
     · by_cases hin' : i = n
@@ -86,8 +87,8 @@ private lemma comp_congr {f1 f2 g1 g2 : ℕ → ℤ} {N : ℕ}
     ∀ n ≤ N, comp f1 g1 n = comp f2 g2 n := by
   intro n hn
   simp only [comp]
-  refine Finset.sum_congr rfl (fun k hk => ?_)
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  refine sum_congr rfl (fun k hk => ?_)
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
   rw [hf k (le_trans hkn hn), powSeq_congr hg k n hn]
 
 private lemma iterComp_congr {f1 f2 : ℕ → ℤ} {N : ℕ}
@@ -109,7 +110,7 @@ private lemma iterComp_one {f : ℕ → ℤ} (hf0 : f 0 = 0) (hf1 : f 1 = 1) :
   induction r with
   | zero => simp [iterComp]
   | succ r ih =>
-    simp only [iterComp, comp, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+    simp only [iterComp, comp, Finset.sum_range_succ, sum_range_zero, zero_add]
     rw [hf0, zero_mul, zero_add, hf1, one_mul, powSeq_one, ih]
 
 private lemma comp_split {f g : ℕ → ℤ}
@@ -117,23 +118,21 @@ private lemma comp_split {f g : ℕ → ℤ}
     comp f g n = f n + g n + ∑ k ∈ Finset.Icc 2 (n - 1), f k * powSeq g k n := by
   simp only [comp]
   rw [Finset.sum_range_succ]
-  have hn1 : n = (n - 1) + 1 := by omega
-  have hn2 : n - 1 = (n - 2) + 1 := by omega
   conv_lhs =>
     arg 1
-    rw [hn1, Finset.sum_range_succ', hn2, Finset.sum_range_succ']
+    rw [show n = n - 1 + 1 by omega, sum_range_succ', show n - 1 = n - 2 + 1 by omega,
+      sum_range_succ']
   simp only [hf0, zero_mul, add_zero, zero_add, hf1, one_mul, powSeq_one,
     powSeq_diag hg0, hg1, one_pow, mul_one]
-  have hmid : ∑ x ∈ Finset.range (n - 2), f (x + 1 + 1) * powSeq g (x + 1 + 1) n =
+  have hmid : ∑ x ∈ range (n - 2), f (x + 1 + 1) * powSeq g (x + 1 + 1) n =
       ∑ k ∈ Finset.Icc 2 (n - 1), f k * powSeq g k n := by
-    refine Finset.sum_bij (fun x _ => x + 2) ?_ ?_ ?_ ?_
-    · intro x hx; simp only [Finset.mem_range, Finset.mem_Icc] at hx ⊢; omega
+    refine sum_bij (fun x _ => x + 2) ?_ ?_ ?_ ?_
+    · intro x hx; simp only [mem_range, mem_Icc] at hx ⊢; omega
     · intro _ _ _ _ h; omega
-    · intro k hk; simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢
+    · intro k hk; simp only [mem_Icc, mem_range] at hk ⊢
       exact ⟨k - 2, by omega, by omega⟩
     · intro x _; rfl
-  have hsubn : n - 2 + 1 + 1 = n := by omega
-  rw [hsubn, hmid]
+  rw [show n - 2 + 1 + 1 = n by omega, hmid]
   ring
 
 private lemma iterComp_trunc_diff {a u : ℕ → ℤ} {n : ℕ} (hn : 2 ≤ n)
@@ -149,10 +148,9 @@ private lemma iterComp_trunc_diff {a u : ℕ → ℤ} {n : ℕ} (hn : 2 ≤ n)
       comp_split hu0 hu1 (iterComp_zero hu0 r) (iterComp_one hu0 hu1 r) hn, hun, zero_add, ih]
     have hsum : ∑ k ∈ Finset.Icc 2 (n - 1), a k * powSeq (iterComp a r) k n =
         ∑ k ∈ Finset.Icc 2 (n - 1), u k * powSeq (iterComp u r) k n := by
-      refine Finset.sum_congr rfl (fun k hk => ?_)
-      have hk2 : 2 ≤ k := (Finset.mem_Icc.mp hk).1
-      have hkn : k < n := by have := (Finset.mem_Icc.mp hk).2; omega
-      rw [hagree k hkn, powSeq_congr_lt (N := n) (iterComp_zero ha0 r) (iterComp_zero hu0 r)
+      refine sum_congr rfl (fun k hk => ?_)
+      obtain ⟨hk2, hkn⟩ := mem_Icc.mp hk
+      rw [hagree k (by omega), powSeq_congr_lt (N := n) (iterComp_zero ha0 r) (iterComp_zero hu0 r)
         (fun i hi => iterComp_congr (N := n - 1) (fun j hj => hagree j (by omega)) r i (by omega))
         k hk2 n le_rfl]
     rw [hsum]
@@ -170,33 +168,32 @@ private lemma dvd_powSeq_sub_delta {m : ℤ} {u : ℕ → ℤ}
     intro n
     simp only [powSeq]
     -- Write `u i * powSeq u k (n - i) = (u i - [i=1]) * powSeq u k (n - i) + [i=1] * powSeq u k (n - i)`.
-    have hsplit : ∑ i ∈ Finset.range (n + 1), u i * powSeq u k (n - i) - (if n = k + 1 then (1 : ℤ) else 0) =
-        (∑ i ∈ Finset.range (n + 1), (u i - if i = 1 then 1 else 0) * powSeq u k (n - i)) +
-        ((∑ i ∈ Finset.range (n + 1), (if i = 1 then (1 : ℤ) else 0) * powSeq u k (n - i)) -
+    have hsplit : ∑ i ∈ range (n + 1), u i * powSeq u k (n - i) - (if n = k + 1 then (1 : ℤ) else 0) =
+        (∑ i ∈ range (n + 1), (u i - if i = 1 then 1 else 0) * powSeq u k (n - i)) +
+        ((∑ i ∈ range (n + 1), (if i = 1 then (1 : ℤ) else 0) * powSeq u k (n - i)) -
           if n = k + 1 then 1 else 0) := by
-      rw [← add_sub_assoc, ← Finset.sum_add_distrib]
-      have : ∀ i ∈ Finset.range (n + 1),
+      rw [← add_sub_assoc, ← sum_add_distrib]
+      have : ∀ i ∈ range (n + 1),
           (u i - if i = 1 then 1 else 0) * powSeq u k (n - i) +
             (if i = 1 then (1 : ℤ) else 0) * powSeq u k (n - i) =
           u i * powSeq u k (n - i) := fun i _ => by ring
-      rw [Finset.sum_congr rfl this]
+      rw [sum_congr rfl this]
     rw [hsplit]
-    refine dvd_add (Finset.dvd_sum (fun i _ => dvd_mul_of_dvd_left (hu i) _)) ?_
-    have hterm : ∑ i ∈ Finset.range (n + 1), (if i = 1 then (1 : ℤ) else 0) * powSeq u k (n - i) =
+    refine dvd_add (dvd_sum (fun i _ => dvd_mul_of_dvd_left (hu i) _)) ?_
+    have hterm : ∑ i ∈ range (n + 1), (if i = 1 then (1 : ℤ) else 0) * powSeq u k (n - i) =
         if 1 ≤ n then powSeq u k (n - 1) else 0 := by
-      have ht : ∀ i ∈ Finset.range (n + 1),
+      have ht : ∀ i ∈ range (n + 1),
           (if i = 1 then (1 : ℤ) else 0) * powSeq u k (n - i) =
           if i = 1 then powSeq u k (n - 1) else 0 := by
         intro i _; split_ifs with h <;> simp [h]
-      rw [Finset.sum_congr rfl ht, Finset.sum_ite_eq' _ 1]
+      rw [sum_congr rfl ht, sum_ite_eq' _ 1]
       by_cases hn1 : 1 ≤ n
-      · rw [if_pos (Finset.mem_range.mpr (by omega)), if_pos hn1]
-      · rw [if_neg (by simp only [Finset.mem_range]; omega), if_neg hn1]
+      · rw [if_pos (mem_range.mpr (by omega)), if_pos hn1]
+      · rw [if_neg (by simp only [mem_range]; omega), if_neg hn1]
     rw [hterm]
     by_cases hn1 : 1 ≤ n
     · rw [if_pos hn1]
-      have hiff : (n - 1 = k) ↔ (n = k + 1) := by omega
-      simpa [hiff] using ih (n - 1)
+      simpa [show n - 1 = k ↔ n = k + 1 by omega] using ih (n - 1)
     · rw [if_neg hn1, if_neg (by omega), sub_self]; exact dvd_zero m
 
 /-- Key mod `m^2` lemma: if `u 0 = 0, u 1 = 1` and `m ∣ u i` for `i ≥ 2`, then
@@ -229,57 +226,57 @@ private lemma sq_dvd_iterComp {m : ℤ} {u : ℕ → ℤ}
       ((if n = 1 then 1 else 0) + ((r + 1 : ℕ) : ℤ) * (u n - if n = 1 then 1 else 0))
     -- Rewrite `comp u g n = g n + ∑_{k ∈ range (n+1)} (u k - [k=1]) * powSeq g k n`!
     have hcomp_split : comp u (iterComp u r) n =
-        iterComp u r n + ∑ k ∈ Finset.range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n := by
+        iterComp u r n + ∑ k ∈ range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n := by
       simp only [comp]
-      have h1 : ∑ k ∈ Finset.range (n + 1), u k * powSeq (iterComp u r) k n =
-          (∑ k ∈ Finset.range (n + 1), (if k = 1 then (1 : ℤ) else 0) * powSeq (iterComp u r) k n) +
-          (∑ k ∈ Finset.range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl (fun k _ => by ring)
+      have h1 : ∑ k ∈ range (n + 1), u k * powSeq (iterComp u r) k n =
+          (∑ k ∈ range (n + 1), (if k = 1 then (1 : ℤ) else 0) * powSeq (iterComp u r) k n) +
+          (∑ k ∈ range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) := by
+        rw [← sum_add_distrib]
+        refine sum_congr rfl (fun k _ => by ring)
       rw [h1]
       congr 1
-      have h2 : ∀ k ∈ Finset.range (n + 1),
+      have h2 : ∀ k ∈ range (n + 1),
           (if k = 1 then (1 : ℤ) else 0) * powSeq (iterComp u r) k n =
           if k = 1 then iterComp u r n else 0 := by
         intro k _; split_ifs with h <;> simp [h, powSeq_one]
-      rw [Finset.sum_congr rfl h2, Finset.sum_ite_eq' _ 1]
+      rw [sum_congr rfl h2, sum_ite_eq' _ 1]
       by_cases hn1 : 1 ≤ n
-      · rw [if_pos (Finset.mem_range.mpr (by omega))]
-      · have hn0 : n = 0 := by omega
-        subst hn0; simp [iterComp_zero hu0]
+      · rw [if_pos (mem_range.mpr (by omega))]
+      · obtain rfl : n = 0 := by omega
+        simp [iterComp_zero hu0]
     rw [hcomp_split]
     -- Split off `u n - [n=1]` from the sum!
     have hsum_diff : m ^ 2 ∣
-        (∑ k ∈ Finset.range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) -
+        (∑ k ∈ range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) -
         (u n - if n = 1 then 1 else 0) := by
-      have hrew : (∑ k ∈ Finset.range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) -
+      have hrew : (∑ k ∈ range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) -
           (u n - if n = 1 then 1 else 0) =
-          ∑ k ∈ Finset.range (n + 1),
+          ∑ k ∈ range (n + 1),
             (u k - if k = 1 then 1 else 0) * (powSeq (iterComp u r) k n - if n = k then 1 else 0) := by
-        have h1 : ∑ k ∈ Finset.range (n + 1),
+        have h1 : ∑ k ∈ range (n + 1),
             (u k - if k = 1 then 1 else 0) * (if n = k then (1 : ℤ) else 0) =
             u n - if n = 1 then 1 else 0 := by
-          have ht : ∀ k ∈ Finset.range (n + 1),
+          have ht : ∀ k ∈ range (n + 1),
               (u k - if k = 1 then 1 else 0) * (if n = k then (1 : ℤ) else 0) =
               if k = n then (u n - if n = 1 then 1 else 0) else 0 := by
             intro k _; by_cases h : k = n
             · subst h; simp
             · simp [h, Ne.symm h]
-          rw [Finset.sum_congr rfl ht, Finset.sum_ite_eq' _ n,
-            if_pos (Finset.mem_range.mpr (Nat.lt_succ_self n))]
-        rw [← h1, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl (fun k _ => by ring)
+          rw [sum_congr rfl ht, sum_ite_eq' _ n,
+            if_pos (mem_range.mpr (Nat.lt_succ_self n))]
+        rw [← h1, ← sum_sub_distrib]
+        refine sum_congr rfl (fun k _ => by ring)
       rw [hrew]
-      refine Finset.dvd_sum (fun k _ => ?_)
+      refine dvd_sum (fun k _ => ?_)
       have h1 := hu_all k
       have h2 := dvd_powSeq_sub_delta hih_m k n
       rw [sq]
       exact mul_dvd_mul h1 h2
     have hcomb := dvd_add (ih n) hsum_diff
     have heq : iterComp u r n - ((if n = 1 then 1 else 0) + (r : ℤ) * (u n - if n = 1 then 1 else 0)) +
-        ((∑ k ∈ Finset.range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) -
+        ((∑ k ∈ range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) -
           (u n - if n = 1 then 1 else 0)) =
-        iterComp u r n + (∑ k ∈ Finset.range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) -
+        iterComp u r n + (∑ k ∈ range (n + 1), (u k - if k = 1 then 1 else 0) * powSeq (iterComp u r) k n) -
         ((if n = 1 then 1 else 0) + ((r + 1 : ℕ) : ℤ) * (u n - if n = 1 then 1 else 0)) := by
       push_cast; ring
     rwa [heq] at hcomb
@@ -315,7 +312,7 @@ private lemma sq_dvd_mulSeq_iterComp {p q : ℕ} {u : ℕ → ℤ}
     rwa [heq] at h3
   -- Expand `mulSeq` around `i = 1`, `i = n`, and middle terms `2 ≤ i ≤ n - 1`!
   simp only [mulSeq]
-  have hsplit : ∑ i ∈ Finset.range (n + 2), iterComp u p i * iterComp u q (n + 1 - i) =
+  have hsplit : ∑ i ∈ range (n + 2), iterComp u p i * iterComp u q (n + 1 - i) =
       iterComp u q n + iterComp u p n +
       ∑ i ∈ Finset.Icc 2 (n - 1), iterComp u p i * iterComp u q (n + 1 - i) := by
     rw [Finset.sum_range_succ, Nat.sub_self, iterComp_zero hu0, mul_zero, add_zero]
@@ -324,22 +321,22 @@ private lemma sq_dvd_mulSeq_iterComp {p q : ℕ} {u : ℕ → ℤ}
     have hn2 : n - 1 = (n - 2) + 1 := by omega
     conv_lhs =>
       arg 1
-      rw [hn1, Finset.sum_range_succ', hn2, Finset.sum_range_succ']
+      rw [hn1, sum_range_succ', hn2, sum_range_succ']
     simp only [iterComp_zero hu0, zero_mul, add_zero, zero_add, iterComp_one hu0 hu1, one_mul]
     have hsub1 : n - 2 + 1 + 1 + 1 - 1 = n := by omega
     have hsub2 : n - 2 + 1 + 1 + 1 = n + 1 := by omega
     rw [hsub1, hsub2]
-    have hmid : ∑ x ∈ Finset.range (n - 2), iterComp u p (x + 1 + 1) * iterComp u q (n + 1 - (x + 1 + 1)) =
+    have hmid : ∑ x ∈ range (n - 2), iterComp u p (x + 1 + 1) * iterComp u q (n + 1 - (x + 1 + 1)) =
         ∑ i ∈ Finset.Icc 2 (n - 1), iterComp u p i * iterComp u q (n + 1 - i) := by
-      refine Finset.sum_bij (fun x _ => x + 2) ?_ ?_ ?_ ?_
-      · intro x hx; simp only [Finset.mem_range, Finset.mem_Icc] at hx ⊢; omega
+      refine sum_bij (fun x _ => x + 2) ?_ ?_ ?_ ?_
+      · intro x hx; simp only [mem_range, mem_Icc] at hx ⊢; omega
       · intro _ _ _ _ h; omega
-      · intro i hi; simp only [Finset.mem_Icc, Finset.mem_range] at hi ⊢
+      · intro i hi; simp only [mem_Icc, mem_range] at hi ⊢
         exact ⟨i - 2, by omega, by omega⟩
       · intro x _; rfl
     rw [hmid]; ring
   rw [hsplit]
-  refine dvd_add ?_ (Finset.dvd_sum (fun i hi => ?_))
+  refine dvd_add ?_ (dvd_sum (fun i hi => ?_))
   · -- `m^2 ∣ iterComp u q n + iterComp u p n`!
     have h1 := sq_dvd_iterComp hu0 hu1 hum p n
     have h2 := sq_dvd_iterComp hu0 hu1 hum q n
@@ -355,8 +352,8 @@ private lemma sq_dvd_mulSeq_iterComp {p q : ℕ} {u : ℕ → ℤ}
         ((q : ℤ) * u n + (p : ℤ) * u n) = iterComp u q n + iterComp u p n := by ring
     rwa [heq] at h5
   · -- For `2 ≤ i ≤ n - 1`, both `i ≠ 1` and `n + 1 - i ≠ 1`, so `m ∣ iterComp u p i` and `m ∣ iterComp u q (n+1-i)`!
-    have hi2 : 2 ≤ i := (Finset.mem_Icc.mp hi).1
-    have hin : i ≤ n - 1 := (Finset.mem_Icc.mp hi).2
+    have hi2 : 2 ≤ i := (mem_Icc.mp hi).1
+    have hin : i ≤ n - 1 := (mem_Icc.mp hi).2
     have h1 := hp_m i
     have h2 := hq_m (n + 1 - i)
     simp only [show i ≠ 1 by omega, show n + 1 - i ≠ 1 by omega, ↓reduceIte, sub_zero] at h1 h2
@@ -398,17 +395,17 @@ private lemma prove_a396793 (a : ℕ → ℤ) (ha0 : a 0 = 0) (ha1 : a 1 = 1)
           have hk2' : k - 1 = (k - 2) + 1 := by omega
           conv_lhs =>
             arg 1
-            rw [hk1, Finset.sum_range_succ', hk2', Finset.sum_range_succ']
+            rw [hk1, sum_range_succ', hk2', sum_range_succ']
           simp only [iterComp_zero hf0, zero_mul, add_zero, zero_add, iterComp_one hf0 hf1, one_mul]
           have hsub1 : k - 2 + 1 + 1 + 1 - 1 = k := by omega
           have hsub2 : k - 2 + 1 + 1 + 1 = k + 1 := by omega
           rw [hsub1, hsub2]
-          have hmid : ∑ x ∈ Finset.range (k - 2), iterComp f 1 (x + 1 + 1) * iterComp f 2 (k + 1 - (x + 1 + 1)) =
+          have hmid : ∑ x ∈ range (k - 2), iterComp f 1 (x + 1 + 1) * iterComp f 2 (k + 1 - (x + 1 + 1)) =
               ∑ i ∈ Finset.Icc 2 (k - 1), iterComp f 1 i * iterComp f 2 (k + 1 - i) := by
-            refine Finset.sum_bij (fun x _ => x + 2) ?_ ?_ ?_ ?_
-            · intro x hx; simp only [Finset.mem_range, Finset.mem_Icc] at hx ⊢; omega
+            refine sum_bij (fun x _ => x + 2) ?_ ?_ ?_ ?_
+            · intro x hx; simp only [mem_range, mem_Icc] at hx ⊢; omega
             · intro _ _ _ _ h; omega
-            · intro i hi; simp only [Finset.mem_Icc, Finset.mem_range] at hi ⊢
+            · intro i hi; simp only [mem_Icc, mem_range] at hi ⊢
               exact ⟨i - 2, by omega, by omega⟩
             · intro x _; rfl
           rw [hmid]; ring
@@ -417,9 +414,9 @@ private lemma prove_a396793 (a : ℕ → ℤ) (ha0 : a 0 = 0) (ha1 : a 1 = 1)
           iterComp_trunc_diff hk2 ha0 ha1 hu0 hu1 hagree hun 2]
         have hmid_eq : ∑ i ∈ Finset.Icc 2 (k - 1), iterComp a 1 i * iterComp a 2 (k + 1 - i) =
             ∑ i ∈ Finset.Icc 2 (k - 1), iterComp u 1 i * iterComp u 2 (k + 1 - i) := by
-          refine Finset.sum_congr rfl (fun i hi => ?_)
-          have hi2 : 2 ≤ i := (Finset.mem_Icc.mp hi).1
-          have hik : i ≤ k - 1 := (Finset.mem_Icc.mp hi).2
+          refine sum_congr rfl (fun i hi => ?_)
+          have hi2 : 2 ≤ i := (mem_Icc.mp hi).1
+          have hik : i ≤ k - 1 := (mem_Icc.mp hi).2
           rw [iterComp_congr (N := k - 1) (fun j hj => hagree j (by omega)) 1 i (by omega),
               iterComp_congr (N := k - 1) (fun j hj => hagree j (by omega)) 2 (k + 1 - i) (by omega)]
         rw [hmid_eq]

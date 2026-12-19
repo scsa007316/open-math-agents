@@ -21,16 +21,6 @@ private theorem at_app {A B : SSet} {f g : SSetHom A B} (h : f = g)
 private theorem assoc {A B C D : SSet} (h : SSetHom C D) (g : SSetHom B C)
     (f : SSetHom A B) : sComp h (sComp g f) = sComp (sComp h g) f := rfl
 
-private theorem id_comp {A B : SSet} (f : SSetHom A B) : sComp (sId B) f = f := by
-  apply hom_ext
-  intros
-  rfl
-
-private theorem comp_id {A B : SSet} (f : SSetHom A B) : sComp f (sId A) = f := by
-  apply hom_ext
-  intros
-  rfl
-
 private theorem pb_pair {D X T S : SSet} {p : SSetHom X S} {f : SSetHom T S}
     (a : SSetHom D X) (b : SSetHom D T) (h : sComp p a = sComp f b) :
     ∃ k : SSetHom D (sPullback p f),
@@ -88,6 +78,5 @@ private theorem cart_stability : H2 := by
     obtain ⟨e', he', ht, hg⟩ := hp.2 (g.app 1 e) x.val.1 hc
     let z : (sPullback p g).obj 1 := ⟨⟨e', e⟩, hg⟩
     exact ⟨z, cart_edge_pull p g z he', Subtype.ext (Prod.ext ht h.symm), rfl⟩
-
 
 theorem OMA.solution : OMA.R_mo_417403_R1.H2 := cart_stability

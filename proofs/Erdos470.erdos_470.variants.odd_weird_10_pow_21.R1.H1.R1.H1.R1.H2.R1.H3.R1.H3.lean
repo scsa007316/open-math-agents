@@ -1,8 +1,11 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H1_R1_H2_R1_H3_R1
 import Mathlib.Tactic
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 50000 in
+section
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R1.H1.R1.H2.R1.H3.R1.H3: hypothesis H3 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R1.H1.R1.H2.R1.H3.R1
--- Credit: @para1lel
 -- H3 := ∀ b q : ℕ, 9 ≤ b.factorization 3 → b.factorization 3 < 24 →     1 < b → q.Prime → 3 ≤ q → b.Coprime q →     (∀ p ∈ b.primeFactors, p < q) →     let n := b*q     n < 10^21 → Odd n → n.Abundant → (∀ d ∈ n.properDivisors, d.Deficient) → 3 ∣ n →     (¬ (n.primeFactors.card ≤ 4 ∨       (1000000 ≤ q ∧ ∃ u v w x : ℕ, 0 < u ∧ 0 < v ∧ 0 < w ∧ 0 < x ∧         b = 3^u * 5^v * 17^w * 233^x))) →     let E : ℤ := (sigma 1 n : ℤ) - 2*(n : ℤ)     let P := ∑ d ∈ b.properDivisors, (d : ℤ)     let R := fun x : ℤ => ∃ s ⊆ b.properDivisors, (∑ d ∈ s, (d : ℤ)) = x     let G : ℤ := Nat.gcd (sigma 1 b) (2*b)     (¬ ∃ s ⊆ b.divisors, (∑ d ∈ s, (d : ℤ)) = E) →     G ∣ E → 0 < E →     (∀ L g : ℤ, 1 ≤ L → 1 ≤ g → (2*g+1)*(2*L+8*g+8) ≤ P →     2 ≤ (b : ℤ)-P →       (∀ y : ℤ, L ≤ y → y ≤ P-L → R y) →       (∀ k : ℤ, 0 ≤ k → k < P → ∃ i : ℤ, R i ∧ k-g < i ∧ i ≤ k) →       E < L ∧ G < L) →     ∃ s ⊆ n.properDivisors.filter (fun d : ℕ => (d : ℤ) ≤ E), (∑ d ∈ s, (d : ℤ)) = E
 
 /- The sorted prime estimates adapt AndrewRegnier's PR #15985 and the
@@ -298,8 +301,6 @@ theorem primeCoordinates_three {n : ℕ} (hodd : Odd n) (hthree : 3 ∣ n) :
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
     exact htail p ((Finset.mem_sort (· ≤ ·)).mp hp)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 theorem lastSingle_of_max {xs : Coordinates} {q e : ℕ}
     (ho : xs.Pairwise (fun x y => x.1<y.1)) (mem : (q,e)∈xs)
     (max : ∀ x∈xs, x.1≤q) (rep : e=1) : LastSingle xs := by
@@ -343,7 +344,6 @@ def sieve (m s z : ℕ) (next : ℕ → ℕ → ℕ → Bool) : Bool :=
    let a := (c*(2*m))%s
    let b := (c*z)%s
    decide (0 < a ∧ 0 < b) && next a b ((a*(10^21/m)+b)/s))
-
 
 def powLoop (p cap : ℕ) (f : ℕ → ℕ → Bool) : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _ => true
@@ -516,8 +516,8 @@ theorem pow_loop {k p cap s₀ m₀ d e : ℕ} {f : ℕ → ℕ → Bool}
     · exact ih h (by omega) ok.2
 
 theorem powers_sound {p cap m s e : ℕ} {f : ℕ → ℕ → Bool}
-    (hp : 5≤p) (ep : 0<e) (mp : 0 < m) (capH : cap≤10^21) (ub : m*p^e<cap)
-    (ok : powers p cap m s f = true) : f (m*p^e) (s*powerSum p e) = true := by
+    (ep : 0<e) (mp : 0 < m) (capH : cap≤10^21) (ub : m*p^e<cap)
+    (ok : powers p cap m s f = true) (hp : 5≤p := by omega) : f (m*p^e) (s*powerSum p e) = true := by
   have eu : e ≤ 30 := by
     by_contra! bad
     have lt : 5^31 ≤ m*p^e := (Nat.pow_le_pow_left hp _).trans
@@ -692,7 +692,7 @@ theorem walk_sound {z k b m s t e : ℕ} {xs : Coordinates}
         apply (Nat.le_div_iff_mul_le tp).mpr
         have := (Nat.mul_le_mul_left (m*t^e) power).trans_lt lt'
         omega
-      have child := powers_sound (by omega) ep mp limit l next
+      have child := powers_sound ep mp limit l next
       exact ih child (by omega) (Nat.mul_pos mp (pow_pos tp _))
         (sz.trans_le (Nat.le_mul_of_pos_right _ (sPos tp e))) tl rep (by omega) (by omega) lt'
         (by simpa only [number,divisorSum,List.map_cons,List.prod_cons,mul_assoc] using eq)
@@ -741,7 +741,7 @@ theorem bootstrap_extend {b m s i t e : ℕ} (ok : bootstrap i b m s = true) (df
     have v := List.all_eq_true.mp (ok.resolve_left (by omega)).2 (t-b) (List.mem_range.mpr (by omega))
     simp only [Nat.add_sub_of_le tlo,Bool.or_eq_true] at v
     have nt : ¬(!rough t) = true := by rw [rough_sound prime tp];decide
-    exact powers_sound (by omega) ep mp (by decide) le (v.resolve_left nt)
+    exact powers_sound ep mp (by decide) le (v.resolve_left nt)
 def Case.base (C : Case) := 243*C.p*C.q
 
 def Covers (C : Case) (A : Finset ℕ) (n : ℕ) : Prop :=
@@ -834,7 +834,7 @@ private instance (C : Case) (g k n last : ℕ) (L D : List ℕ) :
     Decidable (seedCheck C g k n last L D) := by unfold seedCheck; infer_instance
 
 private theorem start {C : Case} {g k n last : ℕ} {L D : List ℕ}
-    (check : seedCheck C g k n last L D) : Seeded C := by
+    (check : seedCheck C g k n last L D := by decide +kernel) : Seeded C := by
   obtain ⟨low,gg,gb,safe,tiny,sparse,nd,h,ok,cert,le,bank⟩ := check
   have init : Covers C L.toFinset k := by
     intro z hz s
@@ -852,7 +852,7 @@ def Reserve (C : Case) (B p : ℕ) : Prop :=
     ∃ T ⊆ B.properDivisors, (∀ d ∈ T, ¬p ∣ d) ∧ ∑ d ∈ T, d = z%p+v*p
 
 private theorem small_reserve {C : Case} {p : ℕ} (hm : Seeded C) (hp : p.Prime)
-    (mem : p ∈ [3,C.p,C.q]) : Reserve C C.base p := by
+    (mem : p ∈ [3,C.p,C.q] := by simp) : Reserve C C.base p := by
   intro z le
   have low : 1215*p ≤ C.base := by
     have pl := hm.lower.1
@@ -877,8 +877,8 @@ private theorem small_reserve {C : Case} {p : ℕ} (hm : Seeded C) (hp : p.Prime
   · exact fun d hd dv => (facts d (List.mem_toFinset.mp (hT hd))).2.2 dv
 
 private theorem reserve_at {C : Case} {p B a : ℕ} (hm : Seeded C) (sc : Scaled C B)
-    (hp : p.Prime) (size : 4*((a+10)*p) ≤ B) (nd : ¬p ∣ B)
-    (tiny : ∀ z ∈ C.gaps, z < a*p) : Reserve C B p := by
+    (hp : p.Prime) (nd : ¬p ∣ B)
+    (tiny : ∀ z ∈ C.gaps, z < a*p) (size : 4*((a+10)*p) ≤ B := by omega) : Reserve C B p := by
   intro z le
   have ub : a+10 ≤ z/p := (Nat.le_div_iff_mul_le hp.pos).mpr (by omega)
   obtain ⟨i,ii,out⟩ : ∃ i ∈ List.range 10, z/p-(a+9)+i ∉ C.gaps := by
@@ -900,8 +900,8 @@ private theorem reserve_at {C : Case} {p B a : ℕ} (hm : Seeded C) (sc : Scaled
 private theorem large_reserve {C : Case} {p B : ℕ} (hm : Seeded C) (sc : Scaled C B)
     (hp : p.Prime) (pl : C.q+2≤p) (size : 13365 ≤ B ∧ 48*p ≤ B) (nd : ¬p ∣ B) : Reserve C B p := by
   by_cases h : 155 < p
-  · exact reserve_at (a:=2) hm sc hp (by omega) nd (fun z hz => by have := hm.small z hz;omega)
-  · exact reserve_at (a:=11) hm sc hp (by omega) nd (fun z hz => by have := hm.tiny z hz;omega)
+  · exact reserve_at (a:=2) hm sc hp nd (fun z hz => by have := hm.small z hz;omega)
+  · exact reserve_at (a:=11) hm sc hp nd (fun z hz => by have := hm.tiny z hz;omega)
 
 private theorem lift {C : Case} {A B p : ℕ} (dv : B ∣ A) (np : 0 < A)
     (sc : Scaled C A) (hp : p.Prime) (reserve : Reserve C B p) : Scaled C (A*p) := by
@@ -1005,7 +1005,6 @@ def case19_31 : Case := ⟨19,31,[2, 5, 6, 7, 8, 11, 14, 15, 16, 17, 18, 21, 24,
 def case23_29 : Case := ⟨23,29,[2, 5, 6, 7, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25, 34, 43, 44, 45, 46, 47, 48, 49, 58, 67, 71, 74, 75, 76, 77, 86, 103, 226, 254, 310]⟩
 def casesList := [case5_7, case5_11, case5_13, case5_17, case5_19, case5_23, case5_29, case5_31, case5_37, case5_41, case5_43, case5_47, case5_53, case5_59, case5_61, case5_67, case5_71, case5_73, case5_79, case5_83, case5_89, case5_97, case5_101, case5_103, case7_11, case7_13, case7_17, case7_19, case7_23, case7_29, case7_31, case7_37, case7_41, case7_43, case7_47, case7_53, case11_13, case11_17, case11_19, case11_23, case11_29, case11_31, case11_37, case13_17, case13_19, case13_23, case13_29, case13_31, case17_19, case17_23, case17_29, case17_31, case19_23, case19_29, case19_31, case23_29]
 
-
 theorem width {m s t e b i : ℕ} {xs : Coordinates}
     (ok : m<220000000000 → bootstrap i b m s = true) (df : s < 2*m)
     (fit : TailFits b ((t,e)::xs))
@@ -1069,8 +1068,6 @@ def possiblePair (a b c : ℕ) := ∃ r ∈ List.range 13, 2 ≤ r ∧
 
 instance (a b c : ℕ) : Decidable (possiblePair a b c) := by unfold possiblePair; infer_instance
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 theorem window {p q i j : ℕ} {xs : Coordinates}
     (pp : p.Prime) (qp : q.Prime) (ip : 0 < i) (jp : 0 < j)
     (len : 2 ≤ xs.length) (lu : xs.length < 13)
@@ -1104,8 +1101,6 @@ theorem window {p q i j : ℕ} {xs : Coordinates}
   rw [div_lt_div_iff₀ (by norm_num) hp,mul_comm _ (3:ℚ)] at ub
   exact_mod_cast ub
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem candidates : ∀ p ∈ List.range 28, 5 ≤ p → p.Prime →
     ∀ q ∈ List.range 104, p+2 ≤ q → q.Prime →
       possiblePair p q (q+2) →
@@ -1207,12 +1202,12 @@ theorem first_lift {C : Case} {a i j : ℕ} (hm : Seeded C) (pp : C.p.Prime) (qp
     (a5 : 5≤a) (ip : 0 < i) (jp : 0 < j) : Scaled C (3^a*C.p^i*C.q^j) := by
   have bp : 0<C.base := Nat.mul_pos (Nat.mul_pos (by decide) pp.pos) qp.pos
   have sf := lift_powers (dvd_refl _) bp hm.seed (by decide : Nat.Prime 3)
-    (small_reserve hm (by decide) (by simp)) (a-5)
+    (small_reserve hm (by decide)) (a-5)
   have sp := lift_powers (dvd_mul_right C.base (3^(a-5))) (Nat.mul_pos bp (by positivity)) sf pp
-    (small_reserve hm pp (by simp)) (i-1)
+    (small_reserve hm pp) (i-1)
   have sq := lift_powers (dvd_mul_of_dvd_left (dvd_mul_right C.base (3^(a-5))) _)
     (Nat.mul_pos (Nat.mul_pos bp (by positivity)) (pow_pos pp.pos _)) sp qp
-    (small_reserve hm qp (by simp)) (j-1)
+    (small_reserve hm qp) (j-1)
   have e3 : 3^a=243*3^(a-5) := by
     rw [show (243:ℕ)=3^5 by decide,←pow_add,show 5+(a-5)=a by omega]
   have ep : C.p^i=C.p*C.p^(i-1) := by rw [←pow_succ',show i-1+1=i by omega]
@@ -1238,8 +1233,8 @@ theorem scan_extract {C : Case} {a i j : ℕ} (hm : Seeded C) (ok : scan C = tru
     Nat.lt_succ_of_le ((Nat.le_div_iff_mul_le qpow).mpr (by omega))
   have qpos : 0<C.q^j := by positivity
   have ppos : 0<C.p^i := by positivity
-  have a₁ := powers_sound pl ip (by positivity) cap ((Nat.le_mul_of_pos_right _ qpos).trans_lt small) h
-  have a₂ := powers_sound (by omega) jp (by positivity) cap small a₁
+  have a₁ := powers_sound ip (by positivity) cap ((Nat.le_mul_of_pos_right _ qpos).trans_lt small) h pl
+  have a₂ := powers_sound jp (by positivity) cap small a₁
   simp only [Bool.and_eq_true] at a₂
   refine ⟨a₂.1,?_⟩
   intro z hz mod4 dvd
@@ -1247,7 +1242,6 @@ theorem scan_extract {C : Case} {a i j : ℕ} (hm : Seeded C) (ok : scan C = tru
   simp only [Bool.or_eq_true,decide_eq_true_eq] at x
   exact x.resolve_left (by rintro (⟨h,u⟩|v);exact u (mod4 h);exact v dvd)
 
-set_option maxHeartbeats 1200000 in
 theorem apply_case {C : Case} {a i j t e z : ℕ} {xs : Coordinates}
     (hm : Seeded C) (scanOK : scan C = true) (pp : C.p.Prime) (qp : C.q.Prime)
     (pq : C.p+2 ≤ C.q) (a9 : 9≤a) (au : a<24) (ip : 0 < i) (jp : 0 < j)
@@ -1306,7 +1300,6 @@ theorem apply_case {C : Case} {a i j t e z : ℕ} {xs : Coordinates}
     omega
   exact walk_sound (checks z gap mod4 gd) (by omega) mp sz zp fit rep lu lu lt eq
 
-set_option maxHeartbeats 1400000 in
 theorem select_case (certificate : ∀ C ∈ casesList, Seeded C ∧ scan C = true)
     {n p q t i j e : ℕ} {xs : Coordinates} (a9 : 9≤n.factorization 3) (au : n.factorization 3<24)
     (hn : n<10^21) (odd : Odd n) (ha : n.Abundant) (prim : ∀ d∈n.properDivisors,d.Deficient)
@@ -1339,7 +1332,6 @@ theorem select_case (certificate : ∀ C ∈ casesList, Seeded C ∧ scan C = tr
   rw [←nform] at r
   exact r hn prim (by rw [←eq,sv];simp only [divisorSum,List.map_cons,List.prod_cons,mul_assoc]) half
 
-set_option maxHeartbeats 1600000 in
 theorem represent (certificate : ∀ C ∈ casesList, Seeded C ∧ scan C = true)
     (b q : ℕ) (hb : 1<b) (hq : q.Prime)
     (largest : ∀ p∈b.primeFactors,p<q) (exp3 : 9≤b.factorization 3) (expU : b.factorization 3<24)
@@ -1410,459 +1402,287 @@ theorem represent (certificate : ∀ C ∈ casesList, Seeded C ∧ scan C = true
   exact select_case certificate ep eu bound odd abundant primitive coords tail
     single (by simp only [List.length_cons] at len;omega)
 
-
-set_option maxHeartbeats 0 in
 theorem seed5_7 : Seeded case5_7 :=
   start (g:=2) (k:=13) (n:=2127) (last:=7)
-    (L:=[1, 3, 5, 7]) (D:=[9, 15, 21, 27, 35, 45, 63, 81, 105, 135, 189, 243, 315, 405, 567]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 7]) (D:=[9, 15, 21, 27, 35, 45, 63, 81, 105, 135, 189, 243, 315, 405, 567])
 theorem seed5_11 : Seeded case5_11 :=
   start (g:=22) (k:=81) (n:=3342) (last:=33)
-    (L:=[1, 3, 5, 9, 11, 15, 27, 33]) (D:=[45, 55, 81, 99, 135, 165, 243, 297, 405, 495, 891, 1215]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 11, 15, 27, 33]) (D:=[45, 55, 81, 99, 135, 165, 243, 297, 405, 495, 891, 1215])
 theorem seed5_13 : Seeded case5_13 :=
   start (g:=11) (k:=61) (n:=3949) (last:=27)
-    (L:=[1, 3, 5, 9, 13, 15, 27]) (D:=[39, 45, 65, 81, 117, 135, 195, 243, 351, 405, 585, 1053, 1215]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 13, 15, 27]) (D:=[39, 45, 65, 81, 117, 135, 195, 243, 351, 405, 585, 1053, 1215])
 theorem seed5_17 : Seeded case5_17 :=
   start (g:=11) (k:=38) (n:=5164) (last:=17)
-    (L:=[1, 3, 5, 9, 15, 17]) (D:=[27, 45, 51, 81, 85, 135, 153, 243, 255, 405, 459, 765, 1215, 1377]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 17]) (D:=[27, 45, 51, 81, 85, 135, 153, 243, 255, 405, 459, 765, 1215, 1377])
 theorem seed5_19 : Seeded case5_19 :=
   start (g:=26) (k:=97) (n:=5772) (last:=45)
-    (L:=[1, 3, 5, 9, 15, 19, 27, 45]) (D:=[57, 81, 95, 135, 171, 243, 285, 405, 513, 855, 1215, 1539, 2565]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 19, 27, 45]) (D:=[57, 81, 95, 135, 171, 243, 285, 405, 513, 855, 1215, 1539, 2565])
 theorem seed5_23 : Seeded case5_23 :=
   start (g:=34) (k:=162) (n:=6987) (last:=69)
-    (L:=[1, 3, 5, 9, 15, 23, 27, 45, 69]) (D:=[81, 115, 135, 207, 243, 345, 405, 621, 1035, 1215, 1863, 3105]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 23, 27, 45, 69]) (D:=[81, 115, 135, 207, 243, 345, 405, 621, 1035, 1215, 1863, 3105])
 theorem seed5_29 : Seeded case5_29 :=
   start (g:=67) (k:=234) (n:=8809) (last:=87)
-    (L:=[1, 3, 5, 9, 15, 27, 29, 45, 81, 87]) (D:=[135, 145, 243, 261, 405, 435, 783, 1215, 1305, 2349, 3915]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 29, 45, 81, 87]) (D:=[135, 145, 243, 261, 405, 435, 783, 1215, 1305, 2349, 3915])
 theorem seed5_31 : Seeded case5_31 :=
   start (g:=38) (k:=178) (n:=9417) (last:=81)
-    (L:=[1, 3, 5, 9, 15, 27, 31, 45, 81]) (D:=[93, 135, 155, 243, 279, 405, 465, 837, 1215, 1395, 2511, 4185]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 31, 45, 81]) (D:=[93, 135, 155, 243, 279, 405, 465, 837, 1215, 1395, 2511, 4185])
 theorem seed5_37 : Seeded case5_37 :=
   start (g:=71) (k:=262) (n:=11239) (last:=111)
-    (L:=[1, 3, 5, 9, 15, 27, 37, 45, 81, 111]) (D:=[135, 185, 243, 333, 405, 555, 999, 1215, 1665, 2997, 4995]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 37, 45, 81, 111]) (D:=[135, 185, 243, 333, 405, 555, 999, 1215, 1665, 2997, 4995])
 theorem seed5_41 : Seeded case5_41 :=
   start (g:=79) (k:=270) (n:=12454) (last:=123)
-    (L:=[1, 3, 5, 9, 15, 27, 41, 45, 81, 123]) (D:=[135, 205, 243, 369, 405, 615, 1107, 1215, 1845, 3321, 5535]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 41, 45, 81, 123]) (D:=[135, 205, 243, 369, 405, 615, 1107, 1215, 1845, 3321, 5535])
 theorem seed5_43 : Seeded case5_43 :=
   start (g:=38) (k:=190) (n:=13062) (last:=81)
-    (L:=[1, 3, 5, 9, 15, 27, 43, 45, 81]) (D:=[129, 135, 215, 243, 387, 405, 645, 1161, 1215, 1935, 3483, 5805]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 43, 45, 81]) (D:=[129, 135, 215, 243, 387, 405, 645, 1161, 1215, 1935, 3483, 5805])
 theorem seed5_47 : Seeded case5_47 :=
   start (g:=38) (k:=194) (n:=14277) (last:=81)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 47, 81]) (D:=[135, 141, 235, 243, 405, 423, 705, 1215, 1269, 2115, 3807, 6345]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 47, 81]) (D:=[135, 141, 235, 243, 405, 423, 705, 1215, 1269, 2115, 3807, 6345])
 theorem seed5_53 : Seeded case5_53 :=
   start (g:=79) (k:=294) (n:=16099) (last:=135)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 53, 81, 135]) (D:=[159, 243, 265, 405, 477, 795, 1215, 1431, 2385, 4293, 7155]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 53, 81, 135]) (D:=[159, 243, 265, 405, 477, 795, 1215, 1431, 2385, 4293, 7155])
 theorem seed5_59 : Seeded case5_59 :=
   start (g:=38) (k:=125) (n:=17922) (last:=59)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 59]) (D:=[81, 135, 177, 243, 295, 405, 531, 885, 1215, 1593, 2655, 4779, 7965]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 59]) (D:=[81, 135, 177, 243, 295, 405, 531, 885, 1215, 1593, 2655, 4779, 7965])
 theorem seed5_61 : Seeded case5_61 :=
   start (g:=83) (k:=298) (n:=18529) (last:=135)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 61, 81, 135]) (D:=[183, 243, 305, 405, 549, 915, 1215, 1647, 2745, 4941, 8235]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 61, 81, 135]) (D:=[183, 243, 305, 405, 549, 915, 1215, 1647, 2745, 4941, 8235])
 theorem seed5_67 : Seeded case5_67 :=
   start (g:=38) (k:=133) (n:=20352) (last:=67)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 67]) (D:=[81, 135, 201, 243, 335, 405, 603, 1005, 1215, 1809, 3015, 5427, 9045]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 67]) (D:=[81, 135, 201, 243, 335, 405, 603, 1005, 1215, 1809, 3015, 5427, 9045])
 theorem seed5_71 : Seeded case5_71 :=
   start (g:=67) (k:=324) (n:=21567) (last:=135)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 71, 81, 135]) (D:=[213, 243, 355, 405, 639, 1065, 1215, 1917, 3195, 5751, 9585]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 71, 81, 135]) (D:=[213, 243, 355, 405, 639, 1065, 1215, 1917, 3195, 5751, 9585])
 theorem seed5_73 : Seeded case5_73 :=
   start (g:=107) (k:=505) (n:=22174) (last:=219)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 73, 81, 135, 219]) (D:=[243, 365, 405, 657, 1095, 1215, 1971, 3285, 5913, 9855]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 73, 81, 135, 219]) (D:=[243, 365, 405, 657, 1095, 1215, 1971, 3285, 5913, 9855])
 theorem seed5_79 : Seeded case5_79 :=
   start (g:=71) (k:=328) (n:=23997) (last:=135)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 79, 81, 135]) (D:=[237, 243, 395, 405, 711, 1185, 1215, 2133, 3555, 6399, 10665]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 79, 81, 135]) (D:=[237, 243, 395, 405, 711, 1185, 1215, 2133, 3555, 6399, 10665])
 theorem seed5_83 : Seeded case5_83 :=
   start (g:=202) (k:=693) (n:=25212) (last:=249)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 83, 135, 243, 249]) (D:=[405, 415, 747, 1215, 1245, 2241, 3735, 6723, 11205]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 83, 135, 243, 249]) (D:=[405, 415, 747, 1215, 1245, 2241, 3735, 6723, 11205])
 theorem seed5_89 : Seeded case5_89 :=
   start (g:=115) (k:=537) (n:=27034) (last:=243)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 89, 135, 243]) (D:=[267, 405, 445, 801, 1215, 1335, 2403, 4005, 7209, 12015]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 89, 135, 243]) (D:=[267, 405, 445, 801, 1215, 1335, 2403, 4005, 7209, 12015])
 theorem seed5_97 : Seeded case5_97 :=
   start (g:=119) (k:=541) (n:=29464) (last:=243)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 97, 135, 243]) (D:=[291, 405, 485, 873, 1215, 1455, 2619, 4365, 7857, 13095]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 97, 135, 243]) (D:=[291, 405, 485, 873, 1215, 1455, 2619, 4365, 7857, 13095])
 theorem seed5_101 : Seeded case5_101 :=
   start (g:=103) (k:=561) (n:=30679) (last:=243)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 101, 135, 243]) (D:=[303, 405, 505, 909, 1215, 1515, 2727, 4545, 8181, 13635]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 101, 135, 243]) (D:=[303, 405, 505, 909, 1215, 1515, 2727, 4545, 8181, 13635])
 theorem seed5_103 : Seeded case5_103 :=
   start (g:=218) (k:=757) (n:=31287) (last:=309)
-    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 103, 135, 243, 309]) (D:=[405, 515, 927, 1215, 1545, 2781, 4635, 8343, 13905]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 5, 9, 15, 27, 45, 81, 103, 135, 243, 309]) (D:=[405, 515, 927, 1215, 1545, 2781, 4635, 8343, 13905])
 theorem seed7_11 : Seeded case7_11 :=
   start (g:=26) (k:=148) (n:=4678) (last:=63)
-    (L:=[1, 3, 7, 9, 11, 21, 27, 33, 63]) (D:=[77, 81, 99, 189, 231, 243, 297, 567, 693, 891, 1701]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 11, 21, 27, 33, 63]) (D:=[77, 81, 99, 189, 231, 243, 297, 567, 693, 891, 1701])
 theorem seed7_13 : Seeded case7_13 :=
   start (g:=18) (k:=62) (n:=5529) (last:=27)
-    (L:=[1, 3, 7, 9, 13, 21, 27]) (D:=[39, 63, 81, 91, 117, 189, 243, 273, 351, 567, 819, 1053, 1701]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 13, 21, 27]) (D:=[39, 63, 81, 91, 117, 189, 243, 273, 351, 567, 819, 1053, 1701])
 theorem seed7_17 : Seeded case7_17 :=
   start (g:=23) (k:=112) (n:=7230) (last:=51)
-    (L:=[1, 3, 7, 9, 17, 21, 27, 51]) (D:=[63, 81, 119, 153, 189, 243, 357, 459, 567, 1071, 1377, 1701, 3213]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 17, 21, 27, 51]) (D:=[63, 81, 119, 153, 189, 243, 357, 459, 567, 1071, 1377, 1701, 3213])
 theorem seed7_19 : Seeded case7_19 :=
   start (g:=45) (k:=161) (n:=8080) (last:=63)
-    (L:=[1, 3, 7, 9, 19, 21, 27, 57, 63]) (D:=[81, 133, 171, 189, 243, 399, 513, 567, 1197, 1539, 1701, 3591]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 19, 21, 27, 57, 63]) (D:=[81, 133, 171, 189, 243, 399, 513, 567, 1197, 1539, 1701, 3591])
 theorem seed7_23 : Seeded case7_23 :=
   start (g:=18) (k:=204) (n:=9781) (last:=69)
-    (L:=[1, 3, 7, 9, 21, 23, 27, 63, 69]) (D:=[81, 161, 189, 207, 243, 483, 567, 621, 1449, 1701, 1863, 4347]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 21, 23, 27, 63, 69]) (D:=[81, 161, 189, 207, 243, 483, 567, 621, 1449, 1701, 1863, 4347])
 theorem seed7_29 : Seeded case7_29 :=
   start (g:=26) (k:=133) (n:=12333) (last:=63)
-    (L:=[1, 3, 7, 9, 21, 27, 29, 63]) (D:=[81, 87, 189, 203, 243, 261, 567, 609, 783, 1701, 1827, 2349, 5481]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 21, 27, 29, 63]) (D:=[81, 87, 189, 203, 243, 261, 567, 609, 783, 1701, 1827, 2349, 5481])
 theorem seed7_31 : Seeded case7_31 :=
   start (g:=54) (k:=188) (n:=13183) (last:=81)
-    (L:=[1, 3, 7, 9, 21, 27, 31, 63, 81]) (D:=[93, 189, 217, 243, 279, 567, 651, 837, 1701, 1953, 2511, 5859]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 21, 27, 31, 63, 81]) (D:=[93, 189, 217, 243, 279, 567, 651, 837, 1701, 1953, 2511, 5859])
 theorem seed7_37 : Seeded case7_37 :=
   start (g:=42) (k:=125) (n:=15735) (last:=63)
-    (L:=[1, 3, 7, 9, 21, 27, 37, 63]) (D:=[81, 111, 189, 243, 259, 333, 567, 777, 999, 1701, 2331, 2997, 6993]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 21, 27, 37, 63]) (D:=[81, 111, 189, 243, 259, 333, 567, 777, 999, 1701, 2331, 2997, 6993])
 theorem seed7_41 : Seeded case7_41 :=
   start (g:=86) (k:=289) (n:=17436) (last:=123)
-    (L:=[1, 3, 7, 9, 21, 27, 41, 63, 81, 123]) (D:=[189, 243, 287, 369, 567, 861, 1107, 1701, 2583, 3321, 7749]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 21, 27, 41, 63, 81, 123]) (D:=[189, 243, 287, 369, 567, 861, 1107, 1701, 2583, 3321, 7749])
 theorem seed7_43 : Seeded case7_43 :=
   start (g:=69) (k:=314) (n:=18286) (last:=129)
-    (L:=[1, 3, 7, 9, 21, 27, 43, 63, 81, 129]) (D:=[189, 243, 301, 387, 567, 903, 1161, 1701, 2709, 3483, 8127]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 21, 27, 43, 63, 81, 129]) (D:=[189, 243, 301, 387, 567, 903, 1161, 1701, 2709, 3483, 8127])
 theorem seed7_47 : Seeded case7_47 :=
   start (g:=62) (k:=337) (n:=19987) (last:=141)
-    (L:=[1, 3, 7, 9, 21, 27, 47, 63, 81, 141]) (D:=[189, 243, 329, 423, 567, 987, 1269, 1701, 2961, 3807, 8883]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 21, 27, 47, 63, 81, 141]) (D:=[189, 243, 329, 423, 567, 987, 1269, 1701, 2961, 3807, 8883])
 theorem seed7_53 : Seeded case7_53 :=
   start (g:=50) (k:=133) (n:=22539) (last:=63)
-    (L:=[1, 3, 7, 9, 21, 27, 53, 63]) (D:=[81, 159, 189, 243, 371, 477, 567, 1113, 1431, 1701, 3339, 4293, 10017]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 7, 9, 21, 27, 53, 63]) (D:=[81, 159, 189, 243, 371, 477, 567, 1113, 1431, 1701, 3339, 4293, 10017])
 theorem seed11_13 : Seeded case11_13 :=
   start (g:=68) (k:=247) (n:=8688) (last:=99)
-    (L:=[1, 3, 9, 11, 13, 27, 33, 39, 81, 99]) (D:=[117, 143, 243, 297, 351, 429, 891, 1053, 1287, 2673, 3159]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 11, 13, 27, 33, 39, 81, 99]) (D:=[117, 143, 243, 297, 351, 429, 891, 1053, 1287, 2673, 3159])
 theorem seed11_17 : Seeded case11_17 :=
   start (g:=76) (k:=255) (n:=11361) (last:=99)
-    (L:=[1, 3, 9, 11, 17, 27, 33, 51, 81, 99]) (D:=[153, 187, 243, 297, 459, 561, 891, 1377, 1683, 2673, 4131]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 11, 17, 27, 33, 51, 81, 99]) (D:=[153, 187, 243, 297, 459, 561, 891, 1377, 1683, 2673, 4131])
 theorem seed11_19 : Seeded case11_19 :=
   start (g:=35) (k:=124) (n:=12697) (last:=57)
-    (L:=[1, 3, 9, 11, 19, 27, 33, 57]) (D:=[81, 99, 171, 209, 243, 297, 513, 627, 891, 1539, 1881, 2673, 4617]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 11, 19, 27, 33, 57]) (D:=[81, 99, 171, 209, 243, 297, 513, 627, 891, 1539, 1881, 2673, 4617])
 theorem seed11_23 : Seeded case11_23 :=
   start (g:=88) (k:=474) (n:=15370) (last:=207)
-    (L:=[1, 3, 9, 11, 23, 27, 33, 69, 81, 99, 207]) (D:=[243, 253, 297, 621, 759, 891, 1863, 2277, 2673, 5589]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 11, 23, 27, 33, 69, 81, 99, 207]) (D:=[243, 253, 297, 621, 759, 891, 1863, 2277, 2673, 5589])
 theorem seed11_29 : Seeded case11_29 :=
   start (g:=106) (k:=516) (n:=19380) (last:=243)
-    (L:=[1, 3, 9, 11, 27, 29, 33, 81, 87, 99, 243]) (D:=[261, 297, 319, 783, 891, 957, 2349, 2673, 2871, 7047, 8613]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 11, 27, 29, 33, 81, 87, 99, 243]) (D:=[261, 297, 319, 783, 891, 957, 2349, 2673, 2871, 7047, 8613])
 theorem seed11_31 : Seeded case11_31 :=
   start (g:=98) (k:=532) (n:=20716) (last:=243)
-    (L:=[1, 3, 9, 11, 27, 31, 33, 81, 93, 99, 243]) (D:=[279, 297, 341, 837, 891, 1023, 2511, 2673, 3069, 7533, 9207]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 11, 27, 31, 33, 81, 93, 99, 243]) (D:=[279, 297, 341, 837, 891, 1023, 2511, 2673, 3069, 7533, 9207])
 theorem seed11_37 : Seeded case11_37 :=
   start (g:=116) (k:=538) (n:=24726) (last:=243)
-    (L:=[1, 3, 9, 11, 27, 33, 37, 81, 99, 111, 243]) (D:=[297, 333, 407, 891, 999, 1221, 2673, 2997, 3663, 8991, 10989]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 11, 27, 33, 37, 81, 99, 111, 243]) (D:=[297, 333, 407, 891, 999, 1221, 2673, 2997, 3663, 8991, 10989])
 theorem seed13_17 : Seeded case13_17 :=
   start (g:=46) (k:=194) (n:=13426) (last:=81)
-    (L:=[1, 3, 9, 13, 17, 27, 39, 51, 81]) (D:=[117, 153, 221, 243, 351, 459, 663, 1053, 1377, 1989, 3159, 4131]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 13, 17, 27, 39, 51, 81]) (D:=[117, 153, 221, 243, 351, 459, 663, 1053, 1377, 1989, 3159, 4131])
 theorem seed13_19 : Seeded case13_19 :=
   start (g:=54) (k:=194) (n:=15006) (last:=81)
-    (L:=[1, 3, 9, 13, 19, 27, 39, 57, 81]) (D:=[117, 171, 243, 247, 351, 513, 741, 1053, 1539, 2223, 3159, 4617]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 13, 19, 27, 39, 57, 81]) (D:=[117, 171, 243, 247, 351, 513, 741, 1053, 1539, 2223, 3159, 4617])
 theorem seed13_23 : Seeded case13_23 :=
   start (g:=77) (k:=304) (n:=18165) (last:=117)
-    (L:=[1, 3, 9, 13, 23, 27, 39, 69, 81, 117]) (D:=[207, 243, 299, 351, 621, 897, 1053, 1863, 2691, 3159, 5589, 8073]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 13, 23, 27, 39, 69, 81, 117]) (D:=[207, 243, 299, 351, 621, 897, 1053, 1863, 2691, 3159, 5589, 8073])
 theorem seed13_29 : Seeded case13_29 :=
   start (g:=203) (k:=706) (n:=22903) (last:=261)
-    (L:=[1, 3, 9, 13, 27, 29, 39, 81, 87, 117, 243, 261]) (D:=[351, 377, 783, 1053, 1131, 2349, 3159, 3393, 7047, 10179]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 13, 27, 29, 39, 81, 87, 117, 243, 261]) (D:=[351, 377, 783, 1053, 1131, 2349, 3159, 3393, 7047, 10179])
 theorem seed13_31 : Seeded case13_31 :=
   start (g:=99) (k:=557) (n:=24483) (last:=243)
-    (L:=[1, 3, 9, 13, 27, 31, 39, 81, 93, 117, 243]) (D:=[279, 351, 403, 837, 1053, 1209, 2511, 3159, 3627, 7533, 10881]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 13, 27, 31, 39, 81, 93, 117, 243]) (D:=[279, 351, 403, 837, 1053, 1209, 2511, 3159, 3627, 7533, 10881])
 theorem seed17_19 : Seeded case17_19 :=
   start (g:=146) (k:=442) (n:=19623) (last:=171)
-    (L:=[1, 3, 9, 17, 19, 27, 51, 57, 81, 153, 171]) (D:=[243, 323, 459, 513, 969, 1377, 1539, 2907, 4131, 4617, 8721]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 17, 19, 27, 51, 57, 81, 153, 171]) (D:=[243, 323, 459, 513, 969, 1377, 1539, 2907, 4131, 4617, 8721])
 theorem seed17_23 : Seeded case17_23 :=
   start (g:=115) (k:=525) (n:=23754) (last:=207)
-    (L:=[1, 3, 9, 17, 23, 27, 51, 69, 81, 153, 207]) (D:=[243, 391, 459, 621, 1173, 1377, 1863, 3519, 4131, 5589, 10557]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 17, 23, 27, 51, 69, 81, 153, 207]) (D:=[243, 391, 459, 621, 1173, 1377, 1863, 3519, 4131, 5589, 10557])
 theorem seed17_29 : Seeded case17_29 :=
   start (g:=103) (k:=354) (n:=29950) (last:=153)
-    (L:=[1, 3, 9, 17, 27, 29, 51, 81, 87, 153]) (D:=[243, 261, 459, 493, 783, 1377, 1479, 2349, 4131, 4437, 7047, 13311]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 17, 27, 29, 51, 81, 87, 153]) (D:=[243, 261, 459, 493, 783, 1377, 1479, 2349, 4131, 4437, 7047, 13311])
 theorem seed17_31 : Seeded case17_31 :=
   start (g:=131) (k:=577) (n:=32016) (last:=243)
-    (L:=[1, 3, 9, 17, 27, 31, 51, 81, 93, 153, 243]) (D:=[279, 459, 527, 837, 1377, 1581, 2511, 4131, 4743, 7533, 14229]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 17, 27, 31, 51, 81, 93, 153, 243]) (D:=[279, 459, 527, 837, 1377, 1581, 2511, 4131, 4743, 7533, 14229])
 theorem seed19_23 : Seeded case19_23 :=
   start (g:=245) (k:=1101) (n:=26548) (last:=437)
-    (L:=[1, 3, 9, 19, 23, 27, 57, 69, 81, 171, 207, 243, 437]) (D:=[513, 621, 1311, 1539, 1863, 3933, 4617, 5589, 11799]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 19, 23, 27, 57, 69, 81, 171, 207, 243, 437]) (D:=[513, 621, 1311, 1539, 1863, 3933, 4617, 5589, 11799])
 theorem seed19_29 : Seeded case19_29 :=
   start (g:=242) (k:=1258) (n:=33474) (last:=513)
-    (L:=[1, 3, 9, 19, 27, 29, 57, 81, 87, 171, 243, 261, 513]) (D:=[551, 783, 1539, 1653, 2349, 4617, 4959, 7047, 14877]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 19, 27, 29, 57, 81, 87, 171, 243, 261, 513]) (D:=[551, 783, 1539, 1653, 2349, 4617, 4959, 7047, 14877])
 theorem seed19_31 : Seeded case19_31 :=
   start (g:=195) (k:=818) (n:=35782) (last:=279)
-    (L:=[1, 3, 9, 19, 27, 31, 57, 81, 93, 171, 243, 279]) (D:=[513, 589, 837, 1539, 1767, 2511, 4617, 5301, 7533, 15903]) (by decide +kernel)
-set_option maxHeartbeats 0 in
+    (L:=[1, 3, 9, 19, 27, 31, 57, 81, 93, 171, 243, 279]) (D:=[513, 589, 837, 1539, 1767, 2511, 4617, 5301, 7533, 15903])
 theorem seed23_29 : Seeded case23_29 :=
   start (g:=310) (k:=1350) (n:=40521) (last:=621)
-    (L:=[1, 3, 9, 23, 27, 29, 69, 81, 87, 207, 243, 261, 621]) (D:=[667, 783, 1863, 2001, 2349, 5589, 6003, 7047, 18009]) (by decide +kernel)
+    (L:=[1, 3, 9, 23, 27, 29, 69, 81, 87, 207, 243, 261, 621]) (D:=[667, 783, 1863, 2001, 2349, 5589, 6003, 7047, 18009])
 
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_7 : scan case5_7 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_11 : scan case5_11 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_13 : scan case5_13 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_17 : scan case5_17 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_19 : scan case5_19 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_23 : scan case5_23 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_29 : scan case5_29 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_31 : scan case5_31 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_37 : scan case5_37 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_41 : scan case5_41 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_43 : scan case5_43 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_47 : scan case5_47 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_53 : scan case5_53 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_59 : scan case5_59 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_61 : scan case5_61 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_67 : scan case5_67 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_71 : scan case5_71 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_73 : scan case5_73 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_79 : scan case5_79 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_83 : scan case5_83 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_89 : scan case5_89 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_97 : scan case5_97 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_101 : scan case5_101 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan5_103 : scan case5_103 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_11 : scan case7_11 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_13 : scan case7_13 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_17 : scan case7_17 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_19 : scan case7_19 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_23 : scan case7_23 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_29 : scan case7_29 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_31 : scan case7_31 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_37 : scan case7_37 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_41 : scan case7_41 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_43 : scan case7_43 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_47 : scan case7_47 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan7_53 : scan case7_53 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan11_13 : scan case11_13 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan11_17 : scan case11_17 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan11_19 : scan case11_19 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan11_23 : scan case11_23 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan11_29 : scan case11_29 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan11_31 : scan case11_31 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan11_37 : scan case11_37 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan13_17 : scan case13_17 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan13_19 : scan case13_19 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan13_23 : scan case13_23 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan13_29 : scan case13_29 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan13_31 : scan case13_31 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan17_19 : scan case17_19 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan17_23 : scan case17_23 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan17_29 : scan case17_29 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan17_31 : scan case17_31 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan19_23 : scan case19_23 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan19_29 : scan case19_29 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan19_31 : scan case19_31 = true := by decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 theorem scan23_29 : scan case23_29 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1800000 in
 theorem verified : ∀ C ∈ casesList, Seeded C ∧ scan C = true := by
   simp only [casesList,List.forall_mem_cons]
   exact ⟨⟨seed5_7,scan5_7⟩,

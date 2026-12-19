@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a259731_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- Prime counts by a gcd-with-factorial primality test, chained over blocks;
 -- then nth_count gives prime(k*n) for explicit primes x^2+1.
@@ -17,7 +21,7 @@ theorem T2_eq : T2 = (906 : ℕ).factorial := by decide +kernel
 def fp (B T n : ℕ) : Bool :=
   if n ≤ B then decide n.Prime else n.gcd T == 1
 
-theorem fp_spec {B T n : ℕ} (hB : 1 ≤ B) (hT : T = B.factorial) (hn : n < (B + 1) ^ 2) :
+theorem fp_spec {B T n : ℕ} (hB : 1 ≤ B) (hT : T = B.factorial) (hn : n < (B + 1) ^ 2 := by omega) :
     fp B T n = true ↔ n.Prime := by
   by_cases hsmall : n ≤ B
   · simp [fp, hsmall]
@@ -36,15 +40,15 @@ theorem fp_spec {B T n : ℕ} (hB : 1 ≤ B) (hT : T = B.factorial) (hn : n < (B
     · intro hp
       exact hp.coprime_factorial_of_lt (by omega)
 
-theorem extendCount {B T lo hi base total : ℕ} (hB : 1 ≤ B) (hT : T = B.factorial) (hle : lo ≤ hi)
-    (hhi : hi < (B + 1) ^ 2) (hbase : Nat.count Nat.Prime lo = base)
-    (htotal : base + Nat.count (fun k => fp B T (lo + k) = true) (hi - lo) = total) :
+theorem extendCount {B T lo hi base total : ℕ} (hT : T = B.factorial)
+    (hbase : Nat.count Nat.Prime lo = base) (hB : 1 ≤ B := by norm_num) (hle : lo ≤ hi := by norm_num) (hhi : hi < (B + 1) ^ 2 := by norm_num)
+    (htotal : base + Nat.count (fun k => fp B T (lo + k) = true) (hi - lo) = total := by decide +kernel) :
     Nat.count Nat.Prime hi = total := by
   have hcount : Nat.count (fun k => (lo + k).Prime) (hi - lo) =
       Nat.count (fun k => fp B T (lo + k) = true) (hi - lo) := by
     apply le_antisymm
-    · exact Nat.count_mono_left (fun k hk => (fp_spec hB hT (by omega)).2)
-    · exact Nat.count_mono_left (fun k hk => (fp_spec hB hT (by omega)).1)
+    · exact Nat.count_mono_left (fun k hk => (fp_spec hB hT).2)
+    · exact Nat.count_mono_left (fun k hk => (fp_spec hB hT).1)
   calc
     Nat.count Nat.Prime hi = Nat.count Nat.Prime (lo + (hi - lo)) := by
       rw [Nat.add_sub_of_le hle]
@@ -52,345 +56,209 @@ theorem extendCount {B T lo hi base total : ℕ} (hB : 1 ≤ B) (hT : T = B.fact
 
 theorem cb2 : Nat.count Nat.Prime 2 = 0 := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb5 : Nat.count Nat.Prime 5 = 2 :=
-  extendCount (by norm_num) T1_eq (by norm_num) (by norm_num) cb2 (by decide +kernel)
+  extendCount T1_eq cb2
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb17 : Nat.count Nat.Prime 17 = 6 :=
-  extendCount (by norm_num) T1_eq (by norm_num) (by norm_num) cb5 (by decide +kernel)
+  extendCount T1_eq cb5
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb37 : Nat.count Nat.Prime 37 = 11 :=
-  extendCount (by norm_num) T1_eq (by norm_num) (by norm_num) cb17 (by decide +kernel)
+  extendCount T1_eq cb17
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb101 : Nat.count Nat.Prime 101 = 25 :=
-  extendCount (by norm_num) T1_eq (by norm_num) (by norm_num) cb37 (by decide +kernel)
+  extendCount T1_eq cb37
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb197 : Nat.count Nat.Prime 197 = 44 :=
-  extendCount (by norm_num) T1_eq (by norm_num) (by norm_num) cb101 (by decide +kernel)
+  extendCount T1_eq cb101
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb257 : Nat.count Nat.Prime 257 = 54 :=
-  extendCount (by norm_num) T1_eq (by norm_num) (by norm_num) cb197 (by decide +kernel)
+  extendCount T1_eq cb197
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb677 : Nat.count Nat.Prime 677 = 122 :=
-  extendCount (by norm_num) T1_eq (by norm_num) (by norm_num) cb257 (by decide +kernel)
+  extendCount T1_eq cb257
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb1024 : Nat.count Nat.Prime 1024 = 172 :=
-  extendCount (by norm_num) T1_eq (by norm_num) (by norm_num) cb677 (by decide +kernel)
+  extendCount T1_eq cb677
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb1601 : Nat.count Nat.Prime 1601 = 251 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb1024 (by decide +kernel)
+  extendCount T2_eq cb1024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb4357 : Nat.count Nat.Prime 4357 = 594 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb1601 (by decide +kernel)
+  extendCount T2_eq cb1601
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb12101 : Nat.count Nat.Prime 12101 = 1447 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb4357 (by decide +kernel)
+  extendCount T2_eq cb4357
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb13457 : Nat.count Nat.Prime 13457 = 1594 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb12101 (by decide +kernel)
+  extendCount T2_eq cb12101
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb15877 : Nat.count Nat.Prime 15877 = 1848 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb13457 (by decide +kernel)
+  extendCount T2_eq cb13457
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb21024 : Nat.count Nat.Prime 21024 = 2366 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb15877 (by decide +kernel)
+  extendCount T2_eq cb15877
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb22501 : Nat.count Nat.Prime 22501 = 2515 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb21024 (by decide +kernel)
+  extendCount T2_eq cb21024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb28901 : Nat.count Nat.Prime 28901 = 3145 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb22501 (by decide +kernel)
+  extendCount T2_eq cb22501
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb32401 : Nat.count Nat.Prime 32401 = 3476 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb28901 (by decide +kernel)
+  extendCount T2_eq cb28901
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb41024 : Nat.count Nat.Prime 41024 = 4294 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb32401 (by decide +kernel)
+  extendCount T2_eq cb32401
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb44101 : Nat.count Nat.Prime 44101 = 4589 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb41024 (by decide +kernel)
+  extendCount T2_eq cb41024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb61024 : Nat.count Nat.Prime 61024 = 6147 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb44101 (by decide +kernel)
+  extendCount T2_eq cb44101
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb67601 : Nat.count Nat.Prime 67601 = 6735 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb61024 (by decide +kernel)
+  extendCount T2_eq cb61024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb81024 : Nat.count Nat.Prime 81024 = 7930 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb67601 (by decide +kernel)
+  extendCount T2_eq cb67601
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb93637 : Nat.count Nat.Prime 93637 = 9041 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb81024 (by decide +kernel)
+  extendCount T2_eq cb81024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb101024 : Nat.count Nat.Prime 101024 = 9675 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb93637 (by decide +kernel)
+  extendCount T2_eq cb93637
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb106277 : Nat.count Nat.Prime 106277 = 10127 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb101024 (by decide +kernel)
+  extendCount T2_eq cb101024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb121024 : Nat.count Nat.Prime 121024 = 11394 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb106277 (by decide +kernel)
+  extendCount T2_eq cb106277
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb122501 : Nat.count Nat.Prime 122501 = 11522 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb121024 (by decide +kernel)
+  extendCount T2_eq cb121024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb141024 : Nat.count Nat.Prime 141024 = 13098 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb122501 (by decide +kernel)
+  extendCount T2_eq cb122501
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb147457 : Nat.count Nat.Prime 147457 = 13631 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb141024 (by decide +kernel)
+  extendCount T2_eq cb141024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb161024 : Nat.count Nat.Prime 161024 = 14770 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb147457 (by decide +kernel)
+  extendCount T2_eq cb147457
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb181024 : Nat.count Nat.Prime 181024 = 16416 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb161024 (by decide +kernel)
+  extendCount T2_eq cb161024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb190097 : Nat.count Nat.Prime 190097 = 17175 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb181024 (by decide +kernel)
+  extendCount T2_eq cb181024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb201024 : Nat.count Nat.Prime 201024 = 18063 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb190097 (by decide +kernel)
+  extendCount T2_eq cb190097
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb221024 : Nat.count Nat.Prime 221024 = 19697 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb201024 (by decide +kernel)
+  extendCount T2_eq cb201024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb241024 : Nat.count Nat.Prime 241024 = 21302 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb221024 (by decide +kernel)
+  extendCount T2_eq cb221024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb261024 : Nat.count Nat.Prime 261024 = 22917 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb241024 (by decide +kernel)
+  extendCount T2_eq cb241024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb281024 : Nat.count Nat.Prime 281024 = 24520 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb261024 (by decide +kernel)
+  extendCount T2_eq cb261024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb301024 : Nat.count Nat.Prime 301024 = 26083 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb281024 (by decide +kernel)
+  extendCount T2_eq cb281024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb321024 : Nat.count Nat.Prime 321024 = 27689 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb301024 (by decide +kernel)
+  extendCount T2_eq cb301024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb341024 : Nat.count Nat.Prime 341024 = 29267 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb321024 (by decide +kernel)
+  extendCount T2_eq cb321024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb361024 : Nat.count Nat.Prime 361024 = 30828 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb341024 (by decide +kernel)
+  extendCount T2_eq cb341024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb381024 : Nat.count Nat.Prime 381024 = 32375 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb361024 (by decide +kernel)
+  extendCount T2_eq cb361024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb401024 : Nat.count Nat.Prime 401024 = 33931 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb381024 (by decide +kernel)
+  extendCount T2_eq cb381024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb417317 : Nat.count Nat.Prime 417317 = 35174 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb401024 (by decide +kernel)
+  extendCount T2_eq cb401024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb421024 : Nat.count Nat.Prime 421024 = 35467 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb417317 (by decide +kernel)
+  extendCount T2_eq cb417317
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb441024 : Nat.count Nat.Prime 441024 = 37021 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb421024 (by decide +kernel)
+  extendCount T2_eq cb421024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb461024 : Nat.count Nat.Prime 461024 = 38538 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb441024 (by decide +kernel)
+  extendCount T2_eq cb441024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb481024 : Nat.count Nat.Prime 481024 = 40086 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb461024 (by decide +kernel)
+  extendCount T2_eq cb461024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb501024 : Nat.count Nat.Prime 501024 = 41620 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb481024 (by decide +kernel)
+  extendCount T2_eq cb481024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb509797 : Nat.count Nat.Prime 509797 = 42275 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb501024 (by decide +kernel)
+  extendCount T2_eq cb501024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb521024 : Nat.count Nat.Prime 521024 = 43137 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb509797 (by decide +kernel)
+  extendCount T2_eq cb509797
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb541024 : Nat.count Nat.Prime 541024 = 44647 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb521024 (by decide +kernel)
+  extendCount T2_eq cb521024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb561024 : Nat.count Nat.Prime 561024 = 46159 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb541024 (by decide +kernel)
+  extendCount T2_eq cb541024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb581024 : Nat.count Nat.Prime 581024 = 47661 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb561024 (by decide +kernel)
+  extendCount T2_eq cb561024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb601024 : Nat.count Nat.Prime 601024 = 49175 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb581024 (by decide +kernel)
+  extendCount T2_eq cb581024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb614657 : Nat.count Nat.Prime 614657 = 50203 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb601024 (by decide +kernel)
+  extendCount T2_eq cb601024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb621024 : Nat.count Nat.Prime 621024 = 50692 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb614657 (by decide +kernel)
+  extendCount T2_eq cb614657
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb641024 : Nat.count Nat.Prime 641024 = 52151 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb621024 (by decide +kernel)
+  extendCount T2_eq cb621024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb661024 : Nat.count Nat.Prime 661024 = 53649 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb641024 (by decide +kernel)
+  extendCount T2_eq cb641024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb681024 : Nat.count Nat.Prime 681024 = 55141 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb661024 (by decide +kernel)
+  extendCount T2_eq cb661024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb701024 : Nat.count Nat.Prime 701024 = 56621 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb681024 (by decide +kernel)
+  extendCount T2_eq cb681024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb721024 : Nat.count Nat.Prime 721024 = 58109 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb701024 (by decide +kernel)
+  extendCount T2_eq cb701024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb741024 : Nat.count Nat.Prime 741024 = 59601 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb721024 (by decide +kernel)
+  extendCount T2_eq cb721024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb761024 : Nat.count Nat.Prime 761024 = 61058 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb741024 (by decide +kernel)
+  extendCount T2_eq cb741024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb781024 : Nat.count Nat.Prime 781024 = 62541 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb761024 (by decide +kernel)
+  extendCount T2_eq cb761024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb792101 : Nat.count Nat.Prime 792101 = 63363 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb781024 (by decide +kernel)
+  extendCount T2_eq cb781024
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb801024 : Nat.count Nat.Prime 801024 = 64040 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb792101 (by decide +kernel)
+  extendCount T2_eq cb792101
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem cb820837 : Nat.count Nat.Prime 820837 = 65479 :=
-  extendCount (by norm_num) T2_eq (by norm_num) (by norm_num) cb801024 (by decide +kernel)
+  extendCount T2_eq cb801024
 
 theorem w1 : ∃ k : ℕ, 1 ≤ k ∧ IsSquare (Nat.nth Nat.Prime (k * 1 - 1) - 1) := by
   have h := Nat.nth_count (p := Nat.Prime) (n := 2) (by norm_num)

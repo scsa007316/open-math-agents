@@ -10,33 +10,33 @@ open Filter Topology Real
 
 theorem OMA.solution : type_of% @OMA.S_mo_297274.main := by
   intro A I p L T F hL hT hsum r hr v hv
-  have hlow : ∀ s i, L s i ≤ 2 * Real.log (|T s i| + 2) := by
+  have hlow : ∀ s i, L s i ≤ 2 * log (|T s i| + 2) := by
     intro s i
-    have h1 : Real.exp (L s i / 2) ≤ |T s i| + 2 := by
-      rw [hT, Real.cosh_eq]
-      have := Real.exp_pos (-(L s i / 2))
+    have h1 : exp (L s i / 2) ≤ |T s i| + 2 := by
+      rw [hT, cosh_eq]
+      have := exp_pos (-(L s i / 2))
       linarith
-    have h2 := Real.log_le_log (Real.exp_pos _) h1
-    rw [Real.log_exp] at h2
+    have h2 := log_le_log (exp_pos _) h1
+    rw [log_exp] at h2
     linarith
-  have hup : ∀ s i, 2 * Real.log (|T s i| + 2) ≤ L s i + 2 * Real.log 4 := by
+  have hup : ∀ s i, 2 * log (|T s i| + 2) ≤ L s i + 2 * log 4 := by
     intro s i
     have hx : 0 ≤ L s i / 2 := by linarith [hL s i]
-    have e1 : Real.exp (-(L s i / 2)) ≤ 1 := by
-      rw [Real.exp_le_one_iff]; linarith
-    have e2 : 1 ≤ Real.exp (L s i / 2) := Real.one_le_exp hx
-    have h1 : |T s i| + 2 ≤ 4 * Real.exp (L s i / 2) := by
-      rw [hT, Real.cosh_eq]
+    have e1 : exp (-(L s i / 2)) ≤ 1 := by
+      rw [exp_le_one_iff]; linarith
+    have e2 : 1 ≤ exp (L s i / 2) := one_le_exp hx
+    have h1 : |T s i| + 2 ≤ 4 * exp (L s i / 2) := by
+      rw [hT, cosh_eq]
       linarith
     have hpos : 0 < |T s i| + 2 := by positivity
-    have h2 := Real.log_le_log hpos h1
-    rw [Real.log_mul (by norm_num) (Real.exp_pos _).ne', Real.log_exp] at h2
+    have h2 := log_le_log hpos h1
+    rw [log_mul (by norm_num) (exp_pos _).ne', log_exp] at h2
     linarith
   have key : ∀ Y : A → I → ℝ, (∀ s i, L s i ≤ Y s i) →
       (∀ i, Tendsto (fun s => Y s i / r s) p (𝓝 (v i))) → Tendsto r p atTop := by
     intro Y hY h
     have hev : ∀ᶠ s in p, ∀ i ∈ F, Y s i / r s ≤ v i + 1 := by
-      rw [Filter.eventually_all_finset]
+      rw [eventually_all_finset]
       intro i _
       exact (h i).eventually (eventually_le_nhds (by linarith : v i < v i + 1))
     set C := max (∑ i ∈ F, (v i + 1)) 1 with hCdef
@@ -56,9 +56,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_297274.main := by
       mul_le_mul_of_nonneg_right (le_max_left _ _) (hr s).le
     linarith [mul_comm C (r s)]
   have hdiff : Tendsto r p atTop → ∀ i,
-      Tendsto (fun s => (2 * Real.log (|T s i| + 2) - L s i) / r s) p (𝓝 0) := by
+      Tendsto (fun s => (2 * log (|T s i| + 2) - L s i) / r s) p (𝓝 0) := by
     intro hr' i
-    have h0 : Tendsto (fun s => 2 * Real.log 4 / r s) p (𝓝 0) :=
+    have h0 : Tendsto (fun s => 2 * log 4 / r s) p (𝓝 0) :=
       tendsto_const_nhds.div_atTop hr'
     apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0
     · intro s

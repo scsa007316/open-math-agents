@@ -1,12 +1,10 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H1_R1_H2_R1_H3_R1_H2_R1_H1_R1_H3_R1
 import Mathlib
+set_option maxHeartbeats 1200000 in
+section
 
 noncomputable section
 section
-
-
-
-
 
 open Polynomial MeasureTheory Set Filter
 open scoped Topology ENNReal
@@ -45,42 +43,6 @@ theorem realBetaIntegral_eq_gamma (s t : ℝ) (hs : 0 < s) (ht : 0 < t) :
   rw [← Complex.ofReal_add, Complex.Gamma_ofReal]
   simp only [Complex.ofReal_div, Complex.ofReal_mul, Complex.Gamma_ofReal]
 
-theorem realBetaIntegral_pos (s t : ℝ) (hs : 0 < s) (ht : 0 < t) :
-    0 < realBetaIntegral s t := by
-  rw [realBetaIntegral_eq_gamma s t hs ht]
-  exact div_pos (mul_pos (Real.Gamma_pos_of_pos hs) (Real.Gamma_pos_of_pos ht))
-    (Real.Gamma_pos_of_pos (add_pos hs ht))
-
-theorem realBetaIntegral_add_one_left (s t : ℝ) (hs : 0 < s) (ht : 0 < t) :
-    realBetaIntegral (s + 1) t = s / (s + t) * realBetaIntegral s t := by
-  rw [realBetaIntegral_eq_gamma (s + 1) t (by linarith) ht,
-    realBetaIntegral_eq_gamma s t hs ht,
-    show s + 1 + t = (s + t) + 1 by ring,
-    Real.Gamma_add_one hs.ne', Real.Gamma_add_one (add_pos hs ht).ne']
-  simp only [div_eq_mul_inv, mul_inv_rev]
-  ring
-
-theorem realBetaIntegral_add_nat (s t : ℝ) (hs : 0 < s) (ht : 0 < t) (k : ℕ) :
-    realBetaIntegral (s + k) t =
-      (ascPochhammer ℝ k).eval s / (ascPochhammer ℝ k).eval (s + t) * realBetaIntegral s t := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Nat.cast_add, Nat.cast_one, ← add_assoc,
-      realBetaIntegral_add_one_left (s + k) t (by positivity) ht, ih,
-      ascPochhammer_succ_eval, ascPochhammer_succ_eval]
-    have h₁ : s + (k : ℝ) + t ≠ 0 := by positivity
-    have h₂ : s + t + (k : ℝ) ≠ 0 := by positivity
-    have h₃ := (ascPochhammer_pos k (s + t) (add_pos hs ht)).ne'
-    field_simp
-    ring
-
-theorem realBetaIntegral_unit_sum_moment (a : ℝ) (ha : 0 < a) (ha1 : a < 1) (k : ℕ) :
-    realBetaIntegral (a + k) (1 - a) =
-      (ascPochhammer ℝ k).eval a / (k.factorial : ℝ) * realBetaIntegral a (1 - a) := by
-  rw [realBetaIntegral_add_nat a (1 - a) ha (by linarith) k]
-  simp only [add_sub_cancel, ascPochhammer_eval_one]
-
 theorem choose_shift_eq_pochhammer (a : ℝ) (k : ℕ) :
     Ring.choose (a + k - 1) k = (ascPochhammer ℝ k).eval a / (k.factorial : ℝ) := by
   rw [← Ring.multichoose_eq]
@@ -101,10 +63,6 @@ end EHP
 end
 section
 
-
-
-
-
 open Polynomial MeasureTheory Set Filter
 open scoped Topology ENNReal
 
@@ -113,96 +71,14 @@ namespace EHP
 def pochhammerCoefficient (a : ℝ) (k : ℕ) : ℝ :=
   (ascPochhammer ℝ k).eval a / (k.factorial : ℝ)
 
-theorem pochhammerCoefficient_pos (a : ℝ) (ha : 0 < a) (k : ℕ) :
+theorem pochhammerCoefficient_pos (a : ℝ) (k : ℕ) (ha : 0 < a := by linarith) :
     0 < pochhammerCoefficient a k :=
   div_pos (ascPochhammer_pos k a ha) (by positivity)
-
-def hypergeometricSquareSeries (a u : ℝ) : ℝ≥0∞ :=
-  ∑' k : ℕ, ENNReal.ofReal (pochhammerCoefficient a k ^ 2 * u ^ k)
-
-theorem lintegral_beta_kernel (s t : ℝ) (hs : 0 < s) (ht : 0 < t) :
-    (∫⁻ x in Ioc (0 : ℝ) 1, ENNReal.ofReal (x ^ (s - 1) * (1 - x) ^ (t - 1))) =
-      ENNReal.ofReal (realBetaIntegral s t) := by
-  rw [realBetaIntegral, intervalIntegral.integral_of_le zero_le_one,
-    ofReal_integral_eq_lintegral_ofReal (realBetaIntegral_convergent s t hs ht).1]
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-  exact mul_nonneg (Real.rpow_nonneg hx.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr hx.2) _)
-
-theorem euler_integrand_series (a u t : ℝ) (ha : 0 < a)
-    (hu : 0 ≤ u) (hu1 : u < 1) (ht : t ∈ Ioc (0 : ℝ) 1) :
-    ENNReal.ofReal (t ^ (a - 1) * (1 - t) ^ (-a) / (1 - u * t) ^ a) =
-      ∑' k : ℕ, ENNReal.ofReal (pochhammerCoefficient a k * u ^ k *
-        (t ^ (a + k - 1) * (1 - t) ^ (-a))) := by
-  have hut : |u * t| < 1 := by
-    rw [abs_of_nonneg (mul_nonneg hu ht.1.le)]
-    exact (mul_le_of_le_one_right hu ht.2).trans_lt hu1
-  have H := (hasSum_pochhammer_rpow a (u * t) hut).mul_left
-    (t ^ (a - 1) * (1 - t) ^ (-a))
-  have he (k : ℕ) : t ^ (a - 1) * (1 - t) ^ (-a) *
-      ((ascPochhammer ℝ k).eval a / (k.factorial : ℝ) * (u * t) ^ k) =
-      pochhammerCoefficient a k * u ^ k * (t ^ (a + k - 1) * (1 - t) ^ (-a)) := by
-    rw [show a + (k : ℝ) - 1 = (a - 1) + k by ring,
-      Real.rpow_add ht.1, Real.rpow_natCast, mul_pow]
-    dsimp only [pochhammerCoefficient]
-    ring
-  have H' : HasSum (fun k : ℕ => pochhammerCoefficient a k * u ^ k *
-        (t ^ (a + k - 1) * (1 - t) ^ (-a)))
-      (t ^ (a - 1) * (1 - t) ^ (-a) / (1 - u * t) ^ a) := by
-    simpa only [he, mul_one_div] using H
-  rw [← H'.tsum_eq]
-  apply ENNReal.ofReal_tsum_of_nonneg _ H'.summable
-  intro k
-  exact mul_nonneg (mul_nonneg (pochhammerCoefficient_pos a ha k).le (pow_nonneg hu k))
-    (mul_nonneg (Real.rpow_nonneg ht.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr ht.2) _))
-
-/-- Euler's integral for the particular hypergeometric series in the
-parameter Parseval formula, proved by nonnegative termwise integration. -/
-theorem hypergeometricSquareSeries_euler (a u : ℝ) (ha : 0 < a) (ha1 : a < 1)
-    (hu : 0 ≤ u) (hu1 : u < 1) :
-    (∫⁻ t in Ioc (0 : ℝ) 1,
-      ENNReal.ofReal (t ^ (a - 1) * (1 - t) ^ (-a) / (1 - u * t) ^ a)) =
-      ENNReal.ofReal (realBetaIntegral a (1 - a)) * hypergeometricSquareSeries a u := by
-  have hbeta : 0 < realBetaIntegral a (1 - a) := realBetaIntegral_pos a (1 - a) ha (by linarith)
-  calc
-    _ = ∫⁻ t in Ioc (0 : ℝ) 1,
-        ∑' k : ℕ, ENNReal.ofReal (pochhammerCoefficient a k * u ^ k *
-          (t ^ (a + k - 1) * (1 - t) ^ (-a))) := by
-      apply setLIntegral_congr_fun measurableSet_Ioc
-      exact fun t ht => euler_integrand_series a u t ha hu hu1 ht
-    _ = ∑' k : ℕ, ∫⁻ t in Ioc (0 : ℝ) 1,
-        ENNReal.ofReal (pochhammerCoefficient a k * u ^ k *
-          (t ^ (a + k - 1) * (1 - t) ^ (-a))) := by
-      apply lintegral_tsum
-      intro k
-      have hm : Measurable (fun t : ℝ => ENNReal.ofReal (pochhammerCoefficient a k * u ^ k *
-          (t ^ (a + k - 1) * (1 - t) ^ (-a)))) := by fun_prop
-      exact hm.aemeasurable
-    _ = ∑' k : ℕ, ENNReal.ofReal (realBetaIntegral a (1 - a)) *
-        ENNReal.ofReal (pochhammerCoefficient a k ^ 2 * u ^ k) := by
-      apply tsum_congr
-      intro k
-      have hc : 0 ≤ pochhammerCoefficient a k * u ^ k :=
-        mul_nonneg (pochhammerCoefficient_pos a ha k).le (pow_nonneg hu k)
-      simp_rw [ENNReal.ofReal_mul hc]
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      have Hb := lintegral_beta_kernel (a + k) (1 - a) (by positivity) (by linarith)
-      rw [show 1 - a - 1 = -a by ring] at Hb
-      rw [Hb, realBetaIntegral_unit_sum_moment a ha ha1 k]
-      change ENNReal.ofReal (pochhammerCoefficient a k * u ^ k) *
-        ENNReal.ofReal (pochhammerCoefficient a k * realBetaIntegral a (1 - a)) = _
-      rw [← ENNReal.ofReal_mul hc, ← ENNReal.ofReal_mul hbeta.le]
-      congr 1
-      ring
-    _ = _ := ENNReal.tsum_mul_left
 
 end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial MeasureTheory Set Filter
 open scoped Topology ENNReal BigOperators
@@ -231,7 +107,7 @@ def betaHalfTerm (s : ℝ) (k : ℕ) : ℝ :=
 theorem betaHalfTerm_nonneg (s : ℝ) (hs : 0 < s) (hs1 : s < 1) (k : ℕ) :
     0 ≤ betaHalfTerm s k := by
   unfold betaHalfTerm
-  exact div_nonneg (mul_nonneg (pochhammerCoefficient_pos _ (by linarith) k).le
+  exact div_nonneg (mul_nonneg (pochhammerCoefficient_pos _ k).le
     (pow_nonneg (by norm_num) k)) (by positivity)
 
 theorem betaHalfTerm_le_geometric (s : ℝ) (hs : 0 < s) (hs1 : s < 1) (k : ℕ) :
@@ -282,7 +158,7 @@ theorem beta_half_integrand_series (s t : ℝ) (hs : 0 < s) (hs1 : s < 1)
   rw [← H'.tsum_eq]
   apply ENNReal.ofReal_tsum_of_nonneg _ H'.summable
   intro k
-  exact mul_nonneg (pochhammerCoefficient_pos _ (by linarith) k).le (Real.rpow_nonneg ht.1.le _)
+  exact mul_nonneg (pochhammerCoefficient_pos _ k).le (Real.rpow_nonneg ht.1.le _)
 
 theorem lintegral_beta_half_series (s : ℝ) (hs : 0 < s) (hs1 : s < 1) :
     (∫⁻ t in Ioc (0 : ℝ) (1 / 2), ENNReal.ofReal (t ^ (s - 1) * (1 - t) ^ (s - 1))) =
@@ -304,10 +180,10 @@ theorem lintegral_beta_half_series (s : ℝ) (hs : 0 < s) (hs1 : s < 1) :
       rw [show (fun t : ℝ => ENNReal.ofReal (pochhammerCoefficient (1 - s) k * t ^ (s + k - 1))) =
         (fun t : ℝ => ENNReal.ofReal (pochhammerCoefficient (1 - s) k) *
           ENNReal.ofReal (t ^ (s + k - 1))) by
-        funext t; exact ENNReal.ofReal_mul (pochhammerCoefficient_pos _ (by linarith) k).le]
+        funext t; exact ENNReal.ofReal_mul (pochhammerCoefficient_pos _ k).le]
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
         lintegral_rpow_zero_Ioc (1 / 2) (s + k) (by norm_num) (by positivity),
-        ← ENNReal.ofReal_mul (pochhammerCoefficient_pos _ (by linarith) k).le,
+        ← ENNReal.ofReal_mul (pochhammerCoefficient_pos _ k).le,
         Real.rpow_add (by norm_num : (0 : ℝ) < 1 / 2), Real.rpow_natCast]
       congr 1
       unfold betaHalfTerm
@@ -362,10 +238,6 @@ end EHP
 
 end
 section
-
-
-
-
 
 open Polynomial MeasureTheory Set Filter
 open scoped Topology ENNReal BigOperators
@@ -425,18 +297,13 @@ theorem negative_gamma_ratio_beta (x : ℝ) (hx : 0 < x) (hx1 : x < 1) :
     show (1 - x) / 2 + (1 - x) / 2 = -x + 1 by ring, hrec]
   field_simp
 
-
 end EHP
-
-
-
 
 open Polynomial
 open scoped BigOperators
 
 namespace EHP
 
-set_option maxHeartbeats 1200000 in
 private theorem octic_beta_lower :
     (376253741/100000000 : ℝ) ≤ realBetaIntegral (7/16) (7/16) := by
   have hp : (2*(1/2 : ℝ)^(7/16 : ℝ))^16 = 512 := by
@@ -453,7 +320,6 @@ private theorem octic_beta_lower :
   have hh := (mul_le_mul hfac hpart (by norm_num) (by positivity)).trans
     (realBetaIntegral_diagonal_bounds (7/16) (by norm_num) (by norm_num) 20).1
   linarith only [hh]
-
 
 end EHP
 open Polynomial

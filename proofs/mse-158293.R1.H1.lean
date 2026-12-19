@@ -1,6 +1,5 @@
 import OMAReductions.R_mse_158293_R1
 
--- Credit: @science-prince. Shorter proof after @7fff-zip (#160277) and #271986.
 -- The shift by 1/3 makes the average increment exactly 2/9 for either parity.
 namespace OMA.Dyadic
 open OMA.S_mse_158293 OMA.R_mse_158293_R1 Finset
@@ -53,9 +52,6 @@ lemma bound (n : ℕ) :
   linarith [sq_nonneg (s n r - 1/3)]
 
 -- At length one the previous uniform constant 5/18 is attained.
-lemma one : ∑ r ∈ range 4, s 1 r ^ 2 = 4 * (5/18 : ℝ) := by
-  simp only [s, sum_range_one]; norm_num [sum_range_succ, Nat.odd_iff]
-
 end OMA.Dyadic
 
 theorem OMA.solution : OMA.R_mse_158293_R1.H1 := by

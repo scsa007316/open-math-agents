@@ -82,6 +82,7 @@ private lemma padicValNat_sub_eq {q e n j : ℕ} (hq : q.Prime) (hn : 1 ≤ n) (
     have hd_sub : q ^ padicValNat q j ∣ n - j := Nat.dvd_sub hd_n hd_j
     exact (padicValNat_dvd_iff_le (by omega : n - j ≠ 0)).mp hd_sub
 
+-- shorter proof of `not_dvd_choose_pred_prime_pow` adapted from merged proofs/oeis-a343249.lean
 private lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
     (hdvd : q ^ e ∣ n) : ¬ q ∣ Nat.choose (n - 1) (q ^ e - 1) := by
   have : Fact q.Prime := ⟨hq⟩
@@ -101,14 +102,8 @@ private lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1
       · intro i _; omega
     exact hbij
   have hfac_prod : (q ^ e - 1).factorial = ∏ j ∈ Finset.Ico 1 (q ^ e), j := by
-    have h1 : ∀ m : ℕ, m.factorial = ∏ j ∈ Finset.Ico 1 (m + 1), j := by
-      intro m
-      induction m with
-      | zero => simp
-      | succ r ih =>
-        rw [Finset.prod_Ico_succ_top (by omega : 1 ≤ r + 1), ← ih, Nat.factorial_succ, mul_comm]
-    have := h1 (q ^ e - 1)
-    rwa [Nat.sub_add_cancel hqe_pos] at this
+    rw [Finset.prod_Ico_eq_prod_range]
+    simp only [Nat.factorial_eq_prod_range_add_one, Nat.add_comm]
   have hval_finset_prod : ∀ (s : Finset ℕ) (f : ℕ → ℕ),
       (∀ x ∈ s, f x ≠ 0) → padicValNat q (∏ x ∈ s, f x) = ∑ x ∈ s, padicValNat q (f x) := by
     intro s f
@@ -143,6 +138,7 @@ private lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1
     (padicValNat_dvd_iff_le hch_ne).mp (by simpa using hqdvd)
   omega
 
+-- shorter proof of `den_choose_div_at_prime_pow` adapted from merged proofs/oeis-a343249.lean
 private lemma den_choose_div_at_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
     (hdvd : q ^ e ∣ n) : ((Nat.choose n (q ^ e) : ℚ) / (n : ℚ)).den = q ^ e := by
   have hqe_pos : 1 ≤ q ^ e := Nat.one_le_pow e q hq.pos
@@ -167,24 +163,9 @@ private lemma den_choose_div_at_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 �
     apply Nat.Coprime.pow_right
     exact (hq.coprime_iff_not_dvd.mpr (not_dvd_choose_pred_prime_pow hq hn hdvd)).symm
   rw [hq_eq]
-  set r : ℚ := ((Nat.choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) / ((q ^ e : ℕ) : ℚ)
-  have hd_dvd : r.den ∣ q ^ e := rat_den_dvd_of_nat_div _ _
-  have hqe_dvd : q ^ e ∣ r.den := by
-    have hmulQ : ((Nat.choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) * (r.den : ℚ) =
-        ((q ^ e : ℕ) : ℚ) * (r.num : ℚ) := by
-      have h1 : r * (r.den : ℚ) = (r.num : ℚ) := Rat.mul_den_eq_num r
-      have h2 : ((q ^ e : ℕ) : ℚ) * r = ((Nat.choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) := by
-        dsimp [r]; field_simp [hqe0]
-      calc ((Nat.choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) * (r.den : ℚ)
-          = ((q ^ e : ℕ) : ℚ) * (r * (r.den : ℚ)) := by rw [← mul_assoc, h2]
-        _ = ((q ^ e : ℕ) : ℚ) * (r.num : ℚ) := by rw [h1]
-    have hmulZ : ((Nat.choose (n - 1) (q ^ e - 1) * r.den : ℕ) : ℤ) =
-        ((q ^ e : ℕ) : ℤ) * r.num := by
-      exact_mod_cast hmulQ
-    have hdvdN : q ^ e ∣ Nat.choose (n - 1) (q ^ e - 1) * r.den :=
-      Int.ofNat_dvd.mp ⟨r.num, hmulZ⟩
-    exact hcop.symm.dvd_of_dvd_mul_left hdvdN
-  exact Nat.dvd_antisymm hd_dvd hqe_dvd
+  exact_mod_cast Rat.den_div_eq_of_coprime
+    (a := (Nat.choose (n - 1) (q ^ e - 1) : ℤ)) (b := (q ^ e : ℕ))
+    (by exact_mod_cast (show 0 < q ^ e by positivity)) (by simpa using hcop)
 
 private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     let k₀ := OMA.S_oeis_a343251.maxOtherPrimePow p n

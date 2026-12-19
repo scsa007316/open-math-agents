@@ -1,4 +1,6 @@
 import OMAReductions.R_mo_165529_R1
+set_option maxHeartbeats 800000 in
+section
 
 namespace OMA.S_mo_165529
 open Finset Filter
@@ -121,7 +123,6 @@ private noncomputable def momentP8 (x : ℝ) : ℝ := (490000*x^12+823200*x^11-5
 private lemma rawSum_succ (n k : ℕ) : rawSum (n+1) k = rawSum n k + ((n:ℝ)+1)^k := by
   simp only [rawSum,sum_range_succ,Nat.cast_add,Nat.cast_one]
 
-set_option maxHeartbeats 800000 in
 private lemma raw_moments (n : ℕ) :
     rawSum n 0 = rawP0 n ∧
     rawSum n 1 = rawP1 n ∧
@@ -152,7 +153,6 @@ private lemma digits_expand (n r : ℕ) : digits n r =
   intro k _
   simp only [rawSum,sum_mul,neg_div]
 
-set_option maxHeartbeats 800000 in
 private lemma digit_moments (n : ℕ) :
     digits n 0 = digitP0 n ∧
     digits n 1 = digitP1 n ∧
@@ -175,7 +175,6 @@ private lemma digit_moments (n : ℕ) :
 private lemma mom_zero (k : ℕ) : mom 0 k = (0:ℝ)^k := by
   simp [mom,average,inversions,center,Perm]
 
-set_option maxHeartbeats 800000 in
 private lemma moments (n : ℕ) :
     mom n 0 = momentP0 n ∧ mom n 1 = momentP1 n ∧ mom n 2 = momentP2 n ∧
     mom n 3 = momentP3 n ∧ mom n 4 = momentP4 n ∧ mom n 5 = momentP5 n ∧
@@ -300,30 +299,6 @@ private lemma estimate (n : ℕ) (hn : 2≤n) :
   obtain ⟨ha,hb⟩ := envelopes (n:ℝ) (by exact_mod_cast hn)
   dsimp only [denom,center] at hl hh
   exact abs_le.mpr ⟨by linarith [ha.trans hl],by linarith [hh.trans hb]⟩
-
-private lemma second_limit :
-    Tendsto (fun n : ℕ => (n:ℝ)^3*(reciprocal n-4/(n:ℝ)^2)) atTop (𝓝 (52/9:ℝ)) := by
-  apply tendsto_iff_norm_sub_tendsto_zero.mpr
-  have hup : ∀ᶠ n : ℕ in atTop,
-      ‖(n:ℝ)^3*(reciprocal n-4/(n:ℝ)^2)-52/9‖ ≤ 100/(n:ℝ) := by
-    filter_upwards [eventually_ge_atTop 2] with n hn
-    have hp : 0 < (n:ℝ) := by exact_mod_cast (by omega : 0<n)
-    have hid : (n:ℝ)^3*(reciprocal n-4/(n:ℝ)^2)-52/9 =
-        (n:ℝ)^3*(reciprocal n-(4/(n:ℝ)^2+52/(9*(n:ℝ)^3))) := by field_simp; ring
-    rw [hid,Real.norm_eq_abs,abs_mul,abs_of_nonneg (by positivity : 0≤(n:ℝ)^3)]
-    calc
-      _ ≤ (n:ℝ)^3*(100/(n:ℝ)^4) := mul_le_mul_of_nonneg_left (estimate n hn) (by positivity)
-      _ = _ := by field_simp
-  apply squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) hup
-  exact tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-
-private lemma raw_infinite (n : ℕ) : unshifted n = ⊤ := by
-  have h : inversions (1:Perm n)=0 := by
-    have hh (i j : Fin n) : ¬(i < j ∧ j < i) := fun h => (lt_asymm h.1 h.2)
-    simp [inversions,hh]
-  have hs : (∑ σ : Perm n, ((inversions σ:ℝ≥0∞))⁻¹) = ⊤ :=
-    ENNReal.sum_eq_top.mpr ⟨1,mem_univ _,by simp [h]⟩
-  rw [unshifted,hs,ENNReal.top_div_of_ne_top (by simp)]
 
 end OMA.S_mo_165529
 theorem OMA.solution : OMA.R_mo_165529_R1.H2 := by
